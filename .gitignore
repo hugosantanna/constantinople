@@ -1,0 +1,22 @@
+# Unreal creates these on startup.
+**/Unreal/DerivedDataCache/
+**/Unreal/Intermediate/
+**/Unreal/Saved/
+**/Unreal/Binaries/
+**/Unreal/Content/Developers/
+**/Unreal/Content/Collections/
+*.blend[0-9]*
+*.lnk
+*.tmp
+*.log
+__pycache__/
+.DS_Store
+Thumbs.db
+.env*
+*.pem
+*.key
+.vs/
+.vscode/
+Constantinople562/Checks/*
+!Constantinople562/Checks/*.py
+!Constantinople562/Checks/*.cjs

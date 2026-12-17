@@ -1,0 +1,14 @@
+name,latitude,longitude,role,coordinate_reference
+Hagia Sophia,41.00833,28.98000,Model origin near the dome,https://en.wikipedia.org/wiki/Hagia_Sophia
+Hagia Eirene,41.00972,28.98111,Church site only,https://en.wikipedia.org/wiki/Hagia_Irene
+Milion,41.00805,28.97800,Reference point for the start of the Mese,https://en.wikipedia.org/wiki/Milion
+Basilica Cistern,41.00806,28.97778,Underground site marker only,https://en.wikipedia.org/wiki/Basilica_Cistern
+Obelisk of Theodosius,41.0059000,28.9753972,Hippodrome axis reference,https://en.wikipedia.org/wiki/Obelisk_of_Theodosius
+Serpent Column,41.0056472,28.9751194,Hippodrome axis reference,https://en.wikipedia.org/wiki/Serpent_Column
+Column of Constantine,41.00861,28.97111,Forum location reference,https://en.wikipedia.org/wiki/Column_of_Constantine
+Saints Sergius and Bacchus,41.00278,28.97194,Church site only,https://en.wikipedia.org/wiki/Little_Hagia_Sophia
+St Polyeuctus,41.014,28.953,Coarse site locator,https://en.wikipedia.org/wiki/Church_of_St._Polyeuctus
+Aqueduct of Valens,41.015944,28.95556,Single point along surviving bridge,https://en.wikipedia.org/wiki/Aqueduct_of_Valens
+Column of Marcian,41.01543,28.95030,Monument reference,https://en.wikipedia.org/wiki/Column_of_Marcian
+Holy Apostles,41.01972,28.94972,Approximate lost church site,https://en.wikipedia.org/wiki/Church_of_the_Holy_Apostles
+Golden Gate,40.993,28.9227,Western limit reference,https://de.wikipedia.org/wiki/Goldenes_Tor_(Konstantinopel)

@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Augustaion · Constantinople, 562</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--g:#e0bb7c;--line:#e9d1a332}
+body{margin:0;background:#111817;color:#fff6e4;font:15px Georgia,serif}
+main{max-width:1840px;margin:auto;display:grid;height:100svh;grid-template-rows:auto minmax(0,1fr) auto auto;padding:0 3vw}
+header,section,nav,.controls,.mark,aside{display:flex;align-items:center}
+header,section{justify-content:space-between;gap:20px;padding:19px 0}
+.mark{gap:16px}
+h1,h2{font-weight:normal;margin:0}
+h1{font-size:clamp(24px,2.55vw,46px);letter-spacing:-.035em}
+h2{font-size:clamp(21px,2vw,34px);margin-bottom:5px}
+small,button,a,aside{font:500 11px/1.5 system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--g)}
+svg{color:var(--g);width:43px}
+a{text-decoration:none}
+aside{gap:18px}
+button{cursor:pointer;background:none;border:1px solid var(--line);padding:9px 14px;color:inherit}
+button:hover,a:hover,button[aria-current=true]{border-color:var(--g);color:var(--g)}
+figure{margin:0;background:#0a0e0e;display:grid;position:relative;overflow:hidden}
+figure img{position:absolute;width:100%;height:100%;object-fit:contain;cursor:zoom-in}
+figure:fullscreen img{cursor:zoom-out}
+p{margin:0;color:#c8c9bf;font:14px/1.55 system-ui,sans-serif}
+.controls{gap:10px}
+.controls button{font-size:22px;line-height:1;letter-spacing:0;width:48px;height:43px}
+.controls small{white-space:nowrap;margin-right:14px}
+nav{gap:10px;padding:0 0 20px;overflow:auto}
+nav button{flex:1;min-width:85px;padding:0;overflow:hidden;position:relative}
+nav img{width:100%;height:clamp(44px,8vh,105px);object-fit:cover;display:block;opacity:.6}
+nav button:hover img,nav button[aria-current=true] img{opacity:1}
+nav button[aria-current=true]{outline:1px solid var(--g);outline-offset:-2px}
+@media(max-width:760px){aside a,.mark svg{display:none}main{padding:0 12px}section{flex-wrap:wrap;gap:10px;padding:12px 0}p{font-size:13px}header{padding:10px 0}.controls{margin-left:auto}.controls button{width:42px;height:36px;padding:4px}small{font-size:10px}}
+#locator,#sites{display:none;position:absolute}
+#locator{inset:0;width:100%;height:100%;pointer-events:none}
+#sites{left:14px;top:14px;max-width:90%;padding:9px;background:#121d1d;color:#ffdf99;font:15px Georgia;border:1px solid var(--g)}
+figure.map #sites,figure.map #locator{display:block}
+nav button::after{content:attr(data-key);position:absolute;left:0;bottom:0;background:#101615da;color:#ffe9bc;padding:1px 6px;letter-spacing:0}
+@media(max-width:950px){#jump{display:none}}
+#tools{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#111817ed;color:#f7dfab;border:1px solid #ebc08388;font:14px Georgia}
+#old,#line{pointer-events:none}
+#line{position:absolute;top:0;height:100%;border-left:2px solid #ffdc98;box-shadow:0 0 6px #111}
+#scrub{padding:0 12px}
+#slide{width:min(28vw,280px);accent-color:#ffdc98;vertical-align:middle;cursor:ew-resize}
+@media(max-width:520px){#tools{font-size:12px}#tools button{padding:8px}#scrub{padding:0 6px}#slide{width:23vw}}
+dialog{background:#101615;color:#f8db9a;max-width:min(96vw,1320px);border:1px solid var(--line);padding:10px}
+dialog::backdrop{background:#050808ee}
+dialog video{display:block;width:100%;max-height:77svh}
+dialog div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 2px 0}
+dialog a{color:#f8db9a}dialog div{flex-wrap:wrap}#angle{background:#101615;color:#ffdf99;font:15px Georgia;padding:8px;border:1px solid var(--g)}
+@media(max-width:760px){aside{gap:6px}aside button{padding:6px 7px;letter-spacing:.04em;font-size:10px}h1{font-size:19px}}
+
+#detail img{display:block;width:min(91vw,1280px);max-height:75svh;object-fit:contain}
+#detail div{justify-content:flex-start}
+#detail button:last-child{margin-left:auto}
+#detail p{margin:8px 2px 0}
+@media(max-width:1180px){#jump{display:none}}
+@media(max-width:650px){header{flex-wrap:wrap;gap:8px}aside{flex-wrap:wrap}#detail div{gap:4px}#detail button{padding:6px}}
+</style>
+<main>
+<header>
+<div class="mark">
+<svg viewBox="0 0 48 48" fill="none" stroke="currentColor"><circle cx="24" cy="24" r="22"/><circle cx="24" cy="24" r="19"/><path d="M20 10H28L26 22L38 20V28L26 26L28 38H20L22 26L10 28V20L22 22Z" fill="currentColor"/></svg>
+<div><small>Constantinople &nbsp; · &nbsp; AD 562</small><h1>The Augustaion &amp; Hagia Sophia</h1></div>
+</div>
+<aside><button id="details">Details</button><button id="fountain">Fountain film</button><button id="jump">Enter Hagia Sophia</button><a href="README.md">Model notes</a><button id="full">Full screen</button></aside>
+</header>
+<figure><img id="view" alt=""><svg id="locator" viewBox="0 0 1600 1000" aria-hidden="true"><g id="pin" stroke="#161c19" stroke-width="3"><circle r="13" fill="#ffbd41"/><circle r="23" stroke="#fff6da" fill="none"/><path d="M0 -23V-57" stroke="#fff6da" stroke-width="4"/></g></svg>
+<select id="sites" aria-label="Locate a site"></select><img id="old" alt="" hidden>
+<div id="line" hidden></div>
+<div id="tools" hidden><button id="compare" aria-pressed="false">Compare</button>
+<label id="scrub" hidden>Before <input id="slide" type="range" min="0" max="100" value="50" aria-label="Reveal previous detail"> After</label></div></figure>
+<section>
+<div aria-live="polite"><h2></h2><p></p></div>
+<div class="controls"><small id="index"></small><button id="prev" aria-label="Previous view">←</button><button id="next" aria-label="Next view">→</button></div>
+</section>
+<nav aria-label="Camera views"></nav>
+</main>
+<dialog id="detail" aria-label="Hagia Sophia in Unreal">
+<img alt="">
+<div><button data-key="j">J · Canopy</button><button data-key="k">K · Vaults</button><button data-key="l">L · Tower</button><button data-key="m">M · Roof</button><button id="dismiss">Close</button></div>
+<p aria-live="polite"></p></dialog>
+<dialog id="film" aria-label="The fountain in the atrium">
+<video controls loop playsinline preload="none" poster="Preview/Fountain-Unreal.png" src="Preview/Fountain-Unreal.mp4"></video>
+<div><span>Hagia Sophia · The atrium fountain</span><select id="angle" aria-label="Fountain view"><option value="Fountain-Unreal">Unreal · Fountain</option><option value="Fountain-Close">Unreal · Water level</option><option value="Fountain">Blender · Fountain</option></select><a id="openMovie" href="Preview/Fountain-Unreal.mp4">Open film</a><button id="closeFilm">Close</button></div>
+</dialog>
+<script>
+const shots=[["Procession", "Across the Augustaion", "Look north across the marble court. Beyond the colonnade, the dome of Hagia Sophia rises beside the imperial monument."], ["Augustaion", "The church and the square", "This study places the courtyard south of the church. Its edges, levels and entrances remain open to revision."], ["Column", "The column of Justinian", "Seven steps lead to a metal-clad shaft. The garlands follow Procopius’s account. The shaft height and proportions are estimates."], ["Horseman", "Facing east", "Justinian holds a cross above a globe and extends his right arm. The horse raises its left forefoot. The lost bronze is interpreted here from written evidence."], ["Senate", "The Senate porch", "Four freestanding columns and two at the wall support the vaulted porch. The figures above stand in for a lost sculptural group."], ["Portico", "Under the portico", "The spacing of the piers follows one proposed plan. The stone inlays and painted details are conjectural."], ["Narthex", "Nine vaults in gold", "In the entrance hall of Hagia Sophia, crosses and borders repeat overhead. The patterns are new designs in a sixth-century vocabulary."], ["Capital", "Carving the marble", "Look for the deeply cut leaves and circular ornament under the arches. The sculpted details are original interpretations of the carving."], ["Nave", "Inside the Great Church", "From the imperial entrance, the ambo and the sanctuary sit beneath the rebuilt dome. The furnishings are interpretive."], ["Peninsula", "The peninsula", "Choose a site to locate it on the provisional terrain. Only the cathedral precinct has been modeled. North is up."]];
+const sites=[["Hagia Sophia", 1240.0, 603.77], ["Hagia Eirene", 1254.94, 582.71], ["Milion", 1213.09, 608.01], ["Basilica Cistern", 1210.11, 607.86], ["Obelisk of Theodosius", 1178.05, 640.57], ["Serpent Column", 1174.3, 644.39], ["Column of Constantine", 1120.34, 599.53], ["Saints Sergius and Bacchus", 1131.5, 687.81], ["St Polyeuctus", 876.61, 517.86], ["Aqueduct of Valens", 911.07, 488.42], ["Column of Marcian", 840.29, 496.19], ["Holy Apostles", 832.5, 431.23], ["Golden Gate", 468.56, 835.7]];
+const $=s=>document.querySelector(s),stage=$('figure'),view=$('#view');
+const selector=$('#sites');
+sites.forEach(([name],i)=>selector.add(new Option(name,i)));
+selector.onchange=()=>{
+ const [name,x,y]=sites[selector.selectedIndex];
+ $('#pin').setAttribute('transform','translate('+x+' '+y+')');
+};
+selector.onchange();
+let current=0,down;
+const old=$('#old'),slide=$('#slide'),line=$('#line'),toggle=$('#compare');
+slide.oninput=()=>{
+ line.style.left=slide.value+'%';
+ old.style.clipPath='inset(0 '+(100-slide.value)+'% 0 0)';
+};
+function compare(active){
+ old.hidden=line.hidden=$('#scrub').hidden=!active;
+ toggle.textContent=active?'Done':'Compare';
+ toggle.setAttribute('aria-pressed',active);
+ if(active){
+  old.src='Preview/'+shots[current][0]+'-before.png';
+  slide.value=50;
+  slide.oninput();
+ }
+}
+toggle.onclick=()=>compare(old.hidden);
+function show(i){
+ current=(i+shots.length)%shots.length;
+ const [name,title,note]=shots[current];
+ compare(false);
+ $('#tools').hidden=!['Nave','Capital','Narthex'].includes(name);
+ stage.classList.toggle('map',name==='Peninsula');
+ $('#jump').textContent=current>=6 && current<=8?'Return to the square':'Enter Hagia Sophia';
+ view.src='Preview/'+name+'.png';view.alt=title;
+ $('h2').textContent=title;$('p').textContent=note;
+ $('#index').textContent=String(current+1).padStart(2,'0')+' / 10';
+ document.querySelectorAll('nav button').forEach((el,j)=>el.setAttribute('aria-current',j===current));
+ $('nav button[aria-current=true]').scrollIntoView({block:'nearest',inline:'nearest'});
+}
+shots.forEach(([name,title],i)=>{
+ const btn=document.createElement('button');
+ btn.setAttribute('data-key',(i+1)%10);btn.title=title;btn.innerHTML='<img alt="'+title+'" src="Preview/'+name+'.png">';
+ btn.onclick=()=>show(i);$('nav').append(btn);
+});
+$('#prev').onclick=()=>show(current-1);$('#next').onclick=()=>show(current+1);
+$('#full').onclick=view.onclick=()=>document.fullscreenElement?document.exitFullscreen():stage.requestFullscreen();
+document.addEventListener('keydown',e=>{
+ if(detail.open||film.open||e.target===selector||e.target===slide)return;
+ if(e.key.toLowerCase()==='b'&&!$('#tools').hidden)toggle.click();
+ if(e.key==='ArrowLeft')show(current-1);
+ if(e.key==='ArrowRight')show(current+1);
+ if(e.key.toLowerCase()==='f')view.click();
+ if(e.key==="0")show(9);
+ if(/^[1-9]$/.test(e.key))show(+e.key-1);
+});
+view.ontouchstart=e=>down=e.touches[0].clientX;
+view.ontouchend=e=>{let dx=e.changedTouches[0].clientX-down;if(Math.abs(dx)>50){e.preventDefault();show(current-Math.sign(dx))}};
+$('#jump').onclick=()=>show(current>=6 && current<=8 ? 0 : 6);
+show(Math.max(0,shots.findIndex(([n])=>n.toLowerCase()===location.hash.slice(1).toLowerCase())))
+const film=$('#film'),movie=$('video');
+$('#fountain').onclick=()=>{film.showModal();movie.volume=.48;movie.play().catch(()=>{});};
+$('#angle').onchange=()=>{
+ const file='Preview/'+$('#angle').value;
+ movie.poster=file+'.png';movie.src=file+'.mp4';
+ $('#openMovie').href=movie.src;
+ movie.play().catch(()=>{});
+};
+$('#closeFilm').onclick=()=>film.close();
+film.onclose=()=>movie.pause();
+
+const detail=$('#detail'), closeups={
+ j:['Canopy','Gilded ribs follow the four slopes above the sanctuary arches.'],
+ k:['Vault','The star band gives way to three smaller vaults beneath the half-dome.'],
+ l:['Tower','Brick window surrounds and marble sills frame the narrow windows of the west tower.'],
+ m:['Roof','A single diagonal cap joins the two tiled roofs at the atrium corner.']
+};
+function showDetail(key){
+ const [photo,text]=closeups[key];
+ $('#detail img').src='Preview/Detail-'+photo+'.png';
+ $('#detail img').alt=text;
+ $('#detail p').textContent=text+'  Press '+key.toUpperCase()+' in Unreal for this view.';
+ for(const b of detail.querySelectorAll('[data-key]')) b.setAttribute('aria-current',b.dataset.key===key);
+ if(!detail.open) detail.showModal();
+}
+$('#details').onclick=()=>showDetail('j');
+$('#dismiss').onclick=()=>detail.close();
+for(const b of detail.querySelectorAll('[data-key]')) b.onclick=()=>showDetail(b.dataset.key);
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||film.open||e.target?.tagName==='SELECT')return;
+ let key=e.key.toLowerCase();
+ if(detail.open && ['arrowleft','arrowright'].includes(key)){
+  let index='jklm'.indexOf($('#detail [aria-current=true]').dataset.key);
+  key='jklm'[(index+(key==='arrowleft'?3:1))%4];
+ }
+ if(Object.hasOwn(closeups,key)){e.preventDefault();showDetail(key)}
+});
+</script></html>
