@@ -20,6 +20,8 @@ Use Git LFS for the Blender, Unreal, simulation and media files. After cloning, 
 | **L · Western tower** | **M · Atrium roof** |
 | ![Tower](Constantinople562/Preview/Detail-Tower.png) | ![Roof](Constantinople562/Preview/Detail-Roof.png) |
 
+[View the fountain in Unreal](Constantinople562/Preview/Detail-Fountain.png)
+
 ## Working files
 
 Keep the two directories together. [HagiaSophia](HagiaSophia/README.md) contains the church generator, texture credits and an earlier standalone presentation. [Constantinople562](Constantinople562/README.md) contains the combined project and the current Unreal experience. Rebuild instructions are in the two project notes.
