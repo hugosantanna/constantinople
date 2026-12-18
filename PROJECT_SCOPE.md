@@ -1,0 +1,59 @@
+# Constantinople 1150 · Project scope
+
+**Reconstruct the entire city of Constantinople as it might have been in 1150, during the reign of Manuel I Komnenos.** A visitor should be able to follow a street from the waterfront to a market, enter a shop, meet the people working there and continue on to a monument. We build this world a district at a time.
+
+The first playable district surrounds **Hagia Sophia**. Its streets, interiors and working households set the standard for later districts. The citywide study gives us a place to plan routes, topography and landmarks before those places are playable.
+
+## What you can explore
+
+| Area | Current state | What comes next |
+| --- | --- | --- |
+| Hagia Sophia and the Augustaion | Walk through the forecourt, the atrium, the narthex, the aisles and the nave. Visit the baptistery and the treasury. | Review dimensions, sightlines, furnishings, light and access against the historical record. |
+| Eastern Mese and side streets | Walk under the porticoes. Visit traders, workshops, a weaver’s house and the house by the well. Some façades are scenery. | Refine shop fronts, yards, thresholds, roofs and connections between streets. |
+| Bakery on the Mese | A working scene with a kneader, an oven tender, a seller and a customer. | Carry fresh dough to the oven. Let the visitor buy a loaf and examine it. |
+| Palace approaches, silk workshops and seaward views | Parts of the approaches and workshops can be visited. The distant skyline establishes scale. | Connect additional palace and Hippodrome areas as the evidence permits. |
+| Wider city | A separate aerial study lays out the peninsula and major landmarks. | Extend the walkable network through other districts to the ports, Golden Horn, Blachernae and city walls. |
+
+A building on the skyline may be only a model of its exterior. A place is described as **playable** when a visitor can reach it in a tested game build. The exact bakery, its staff and their actions are imagined examples of daily life.
+
+## How the parts fit together
+
+- **City** covers terrain, coastlines, water, roads, walls, gates, ports, districts and views between landmarks.
+- **Districts** connect public squares to lanes, courtyards, homes, places of worship, markets and workshops. A route includes what a visitor can see, hear, enter and touch.
+- **Monuments** have individual research records and editable models. Their doors, ground levels and surroundings must also work in the district.
+- **Daily life** covers work, trade, worship, transport, clothing, voices and routines. People use their tools, move through the spaces and respond to nearby actions.
+- **Shared craft** includes materials, lighting, sounds, furniture, animation and construction details. Reuse these across the city with variations appropriate to each place.
+
+## How it should feel
+
+Move freely at human height. See where a stair has worn down, how a timber shutter closes and what is on a baker’s table. A short, unobtrusive prompt should appear when an action is within reach. Picking up an object should let the visitor see it in the light of that place. The surroundings should keep moving during the exchange.
+
+The first interaction follows a loaf from preparation to sale. Test the worker’s feet on the floor, both hands on the peel, the dough on the blade, the loaf on the hearth and the handoff at the counter. A visitor who keeps walking should be free to pass by.
+
+## When a new part is ready
+
+1. Locate it in the city and identify the date, sources, conflicts and gaps. Record which features are proposals.
+2. Build in metres. Connect the entrances to real paths and inspect the skyline, the street approach and close details.
+3. Check the space in Blender and Unreal. Walk it in daylight and lamplight. Test stairs, collisions, visibility, hand contact, sound and movement.
+4. Measure frame time, memory and loading on recorded hardware. Keep the previous playable version while testing its replacement.
+5. Record the route, screenshots, open defects, asset credits and instructions for reproducing the work. Extend the neighbourhood from a tested edge.
+
+## Evidence and other periods
+
+| Grade | Basis |
+| --- | --- |
+| A | Direct evidence for the feature |
+| B | Strong support from several sources |
+| C | Inference from a related example |
+| D | Artistic choice |
+| E | Speculative reconstruction |
+
+A monument may have a measured plan and an imagined roof or interior. Record these separately. Treat later repairs and modern terrain as dated evidence. Preserve gaps and competing interpretations in the notes.
+
+**AD 562** is a separate historical study in this repository. It remains available for comparison. Its buildings, alignments and decoration need independent evidence before they can be used in the 1150 reconstruction.
+
+## Where to contribute
+
+Start with one place, object, historical question or visitor action. Name its location and date, list the evidence, explain what the visitor should experience and describe a way to check the result. For writing, separate what a person in the scene might say from the modern research notes. Keep English and Brazilian Portuguese visitor text together when available.
+
+[Production sequence](Constantinople1150/Docs/MASTER_PLAN.md) · [Art direction](Constantinople1150/Docs/ART_DIRECTION.md) · [Historical sources](Constantinople1150/Docs/HISTORICAL_SOURCES.md) · [Quality checks](Constantinople1150/Docs/QUALITY_CONTROL.md)

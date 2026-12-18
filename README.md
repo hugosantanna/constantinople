@@ -1,29 +1,33 @@
-# Constantinople · AD 562
+# Constantinople · 1150
 
-A personal reconstruction of Hagia Sophia and the Augustaion in the reign of Justinian. The detailed district includes the church, atrium fountain, porticoes and equestrian monument. The peninsula beyond it is a planning model. See the [model notes](Constantinople562/README.md) and [site references](Constantinople562/Planning%20notes.md) for the evidence and the limits of the reconstruction.
+We are rebuilding the entire city of Constantinople for a visitor on foot. **Hagia Sophia and the streets around it are the first playable district.** Each new monument, workshop, house and stretch of road adds to the same city.
 
-![The Augustaion and Hagia Sophia](Constantinople562/Preview/Augustaion.png)
+[Project scope](PROJECT_SCOPE.md) · [Production plan](Constantinople1150/Docs/MASTER_PLAN.md) · [Historical evidence](Constantinople1150/Docs/HISTORICAL_SOURCES.md) · [AD 562 study](AD_562.md)
 
-## Open the project
+![The Augustaion and Hagia Sophia in the 1150 district](Constantinople1150/Preview/Augustaion.png)
 
-Use Git LFS for the Blender, Unreal, simulation and media files. After cloning, run `git lfs pull` in the repository. The gallery stills and source code are stored in regular Git.
+## A walk from the Mese
 
-- Open `Constantinople562/Constantinople.html` locally in a browser for the illustrated tour and fountain films.
-- On Windows with Unreal Engine 5.9, open `Constantinople562/Explore Constantinople.cmd` for free flight or `Constantinople562/Fountain.cmd` to start in the atrium. Use WASD and the mouse. Keys J, K, L and M recall four close-ups.
-- Open `Constantinople562/Phiale.blend` in Blender 5.3 for the animated scene. The textured static model is `Constantinople562/Augustaion.glb`.
+Start under the porticoes. Look into the shops, follow the side streets to a courtyard, then cross the Augustaion and walk through the doors of Hagia Sophia. The Windows build has a map, daylight and evening lighting, English and Brazilian Portuguese controls, and a saved viewpoint.
 
-## Inspect the reconstruction
-
-| J · Sanctuary | K · Eastern half-dome |
+| Shops along the Mese | A residential street |
 | --- | --- |
-| ![Canopy](Constantinople562/Preview/Detail-Canopy.png) | ![Lower vaults](Constantinople562/Preview/Detail-Vault.png) |
-| **L · Western tower** | **M · Atrium roof** |
-| ![Tower](Constantinople562/Preview/Detail-Tower.png) | ![Roof](Constantinople562/Preview/Detail-Roof.png) |
+| ![Porticoes along the Mese](Constantinople1150/Preview/Mese.png) | ![Sunlit lane between houses](Constantinople1150/Preview/Court.png) |
 
-[View the fountain in Unreal](Constantinople562/Preview/Detail-Fountain.png)
+![Inside Hagia Sophia looking towards the sanctuary](Constantinople1150/Preview/FromWest.png)
 
-## Working files
+## The bakery
 
-Keep the two directories together. [HagiaSophia](HagiaSophia/README.md) contains the church generator, texture credits and an earlier standalone presentation. [Constantinople562](Constantinople562/README.md) contains the combined project and the current Unreal experience. Rebuild instructions are in the two project notes.
+At the eastern end of the street, one worker kneads dough, another tends a brick oven and a seller serves a customer. This is a proposed everyday setting. The exact shop, its occupants and their routines are conjectural.
 
-Run `python Constantinople562/Checks/validate.py` to verify assets and cameras and `node Constantinople562/Checks/gallery_test.cjs` to check gallery controls. The optional browser test requires Python Playwright and Microsoft Edge.
+| Kneading at the workbench | Turning a loaf in the oven |
+| --- | --- |
+| ![Hands pressing dough](Constantinople1150/Preview/Kneader.png) | ![Baker with a wooden peel](Constantinople1150/Preview/Oven.png) |
+
+[See the bakery in daylight](Constantinople1150/Preview/Bakery.png) or [by lamplight](Constantinople1150/Preview/Dusk.png). These views come from development builds of the Unreal district.
+
+## Working on the city
+
+- Start with the [scope](PROJECT_SCOPE.md) for what is walkable, what is under construction and where the city will extend.
+- Use the [art direction](Constantinople1150/Docs/ART_DIRECTION.md) and [quality checks](Constantinople1150/Docs/QUALITY_CONTROL.md) when contributing a location or scene.
+- Use the [AD 562 guide](AD_562.md) for the earlier reconstruction under Justinian. Its files remain in [Constantinople562](Constantinople562/) and [HagiaSophia](HagiaSophia/). Keep the two time periods distinct when comparing buildings.
