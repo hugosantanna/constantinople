@@ -1,0 +1,34 @@
+[CmdletBinding()]
+param(
+    [string]$Engine = 'C:\Program Files\Epic Games\UE_5.9',
+    [switch]$GeometryOnly,
+    [switch]$Package,
+    [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Label = 'DistrictBuild'
+)
+$ErrorActionPreference = 'Stop'
+if ($Package -and $GeometryOnly) { throw 'Choose either the geometry build or the package.' }
+function Invoke-SourceStep {
+    param([string]$Script,[string[]]$Arguments=@())
+    & python -X utf8 $Script @Arguments
+    if ($LASTEXITCODE) { throw "Failed to run $Script" }
+}
+Push-Location -LiteralPath $PSScriptRoot
+try {
+    $env:OPENBLAS_NUM_THREADS='1'
+    Invoke-SourceStep 'verify.py'
+    Invoke-SourceStep 'City/Source/relief.py'
+    & ./District/Tools/Run.ps1 Bake -RefreshResidents
+    Invoke-SourceStep 'District/Tools/measure.py' -Arguments @('design')
+    Invoke-SourceStep 'District/Tools/groundcheck.py'
+    Invoke-SourceStep 'verify.py' -Arguments @('--scene')
+    if ($GeometryOnly) { return }
+    & ./District/Tools/Run.ps1 Build -Engine $Engine
+    & ./District/Tools/Run.ps1 Import -Engine $Engine
+    & ./District/Tools/Run.ps1 Review -Route BreadWalk -CheckCrowd -GroundOnly -Engine $Engine
+    if ($Package) {
+        & ./District/Tools/Package.ps1 -Label $Label -Engine $Engine -SkipEditor -Offline
+        & ./District/Tools/PackagedTest.ps1 -Folder (Join-Path $PSScriptRoot "$Label/Windows") -Label $Label -Route BreadWalk -GroundOnly -CheckCrowd
+    }
+} finally {
+    Pop-Location
+}

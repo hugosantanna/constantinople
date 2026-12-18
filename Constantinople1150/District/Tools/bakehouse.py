@@ -1,0 +1,524 @@
+"""Working bakery at the end of the eastern portico.
+
+The layout is a conjectural shop. All stations, hand tools and food use
+one floor datum with the skeletal poses in bakers.py. +Y points outdoors.
+"""
+from trades import *
+from bread import LOT,WIDTH,DEPTH,BOARD,COUNTER,PEOPLE,OVEN,stock as bread_stock
+from street import streetFrame
+from lanes import yardframe
+from avenue import pier,cook_lamps
+from dwellings import roof,roof_tiles
+from house import wood_window
+from occupied import mark
+
+def bake_shell(a,b):
+    W=WIDTH;D=DEPTH;top=3.611;h=7.241
+    a.slab('Ash',0,-.5*D+.042,-.02,W,D+.099,.513,c=.621)
+    b.slab('Collision',0,-.5*D+.042,.0,W,D+.169,.38)
+    # Individual hearth flags. The collision surface is continuous.
+    for j in range(14):
+        y=(.5+j)*D/14
+        step=W/14
+        edges=[-W/2]+[-W*.5+(i-.467*(j%2))*step for i in range(1,14+j%2)]+[W/2]
+        for x0,x1 in zip(edges,edges[1:]):
+            v=a.rng.uniform(.664,.831)
+            m=a.rng.choice(['Bedrock','SlabGrey','SlabGrey','SlabLight','SlabGrey'])
+            a.slab(m,(x0+x1)/2,-y,a.rng.uniform(-.002,.001),x1-x0-.005,D/14-.006,.126,.009,c=v,offset=True,chip=1.296)
+    for i in range(8):
+        x=W*((i+.5)/8-.5)
+        a.slab('Bedrock',x,.101,-.007,W/8-.007,.428,.287,.019,c=.746,chip=1.)
+    b.slab('Collision',0,.1,-.008,W,.424,.283)
+    def return_wall(p,q,w,windows):
+        # Storey wall with functional barred windows and bright reveals.
+        last=-w/2
+        for x,d,z,head in windows+[(w/2,.0,.0,.0)]:
+            l=x-d*.5;r=x+d*.5
+            if l>last:p.box('HoneyLime',.5*(last+l),-.212,-.15,l-last,.429,top+.154,c=.893)
+            last=r
+            if not d:break
+            p.box('OldBrick',x,-.212,-.151,d,.427,z+.151,c=.777)
+            p.box('HoneyLime',x,-.212,head,d,.428,top-head+.07,c=.813)
+            p.box('Bedrock',x,-.213,z-.146,d+.321,.623,.164,.019,c=.811,chip=.89)
+            p.box('Pine',x,-.193,head-.023,d+.497,.496,.171,.012,c=.679,grain=1)
+            for s in (-1,1):p.box('Wood',x+s*(d*.5-.016),-.134,z,.107,.333,head-z,.008,c=.673,grain=3)
+            for i in range(1,9):
+                u=x+d*(i/9-.5)
+                p.rod('Iron',(u,-.187,z),(u,-.187,head),.014,n=8,c=.793)
+            p.rod('Iron',(x-d*.5,-.194,z+.49),(x+d*.5,-.194,z+.49),.021,n=9)
+            p.arch('ArchBrick',x,.034,head+.127,d*.49,.112,.137,.79,21,rise=.197)
+        q.box('Collision',0,-.206,-.103,w,.418,h+.107)
+        p.box('Rubble',0,-.218,-.127,w,.536,.529,.017,c=.691,chip=1.061)
+        p.box('Limestone',0,-.22,.384,w,.562,.092,.009,c=.787)
+        p.box('RedLime',0,-.447,.476,w,.048,.457,c=.77)
+        p.box('Cinnabar',0,-.452,.953,w,.051,.036,c=.722)
+        p.box('Wood',0,-.421,3.176,w,.215,.276,.019,c=.673,grain=1)
+    for s in (-1,1):
+        e=(W*s*.5,-D*.5,0.,-90*s)
+        return_wall(a.sub(*e),b.sub(*e),D,[(-.791,1.947,1.183,2.576),(2.006,1.243,1.607,2.63)] if s<0 else [])
+    e=(0.,-D,0.,180.)
+    return_wall(a.sub(*e),b.sub(*e),W,[(-3.698,1.793,1.183,2.54),(3.441,2.013,1.29,2.672)])
+    points=[-W*.5+.283,-1.409,1.653,W*.5-.283]
+    for j,x in enumerate(points):
+        edge=j in (0,3)
+        pier(a,b,x,0.,2.286,.578 if edge else .397,8 if edge else 7,edge)
+        if not j:continue
+        span=x-points[j-1];u=x-.5*span;rad=.5*span-.177
+        rise=.661 if j!=2 else .792
+        a.spandrel('OldBrick',u,-.219,2.279,rad,.54,3.434,29,.742,rise)
+        a.arch('Mortar',u,-.196,2.28,rad-.023,.628,.313,.823,31,rise=rise-.017)
+        a.voussoirs('ArchBrick',u,-.208,2.28,rad,.702,.259,29,'Limestone',7,.834,rise,.013)
+        a.arch('Bedrock',u,.062,2.28,rad+.275,.149,.042,.814,32,rise=rise+.275)
+        for side in [-1,1]:
+            a.box('OldBrick',u+side*(rad+.091),-.223,2.333,.188,.531,1.062,c=.732)
+            # Turned-back shop leaves at the two outer piers.
+            if (side<0 and j==1) or (side>0 and j==3):
+                p=a.sub(u+side*(rad-.167),-.348,.068,side*83.)
+                for k in range(6):p.box('Wood',(k+.5)*.135*-side,.0,0,.133,.066,2.092,.009,c=.639,grain=3)
+                for z in (.224,1.036,1.864):
+                    p.box('Cedar',-side*.402,0,z,.772,.099,.109,.009,c=.846,grain=1)
+                    for k in range(5):p.rod('Iron',(-side*(.088+.15*k),.067,z+.056),(-side*(.088+.15*k),-.066,z+.056),.011,n=8)
+    a.box('Bedrock',0,-.187,3.378,W+.045,.654,.141,.014,c=.833)
+    a.box('Wood',0,-.157,3.496,W+.022,.655,.169,.011,c=.786,grain=1)
+    a.mesh.flush()
+    # Floor joists bear on two transverse girders.
+    for j in range(17):
+        x=W*((j+.5)/17-.5)
+        a.box('Wood',x,-D*.5,3.339,.162,D-.247,.216,.012,c=.71,grain=2,offset=True)
+    for y in (-3.162,-6.032):
+        a.box('Cedar',0,y,3.099,W-.618,.268,.273,.019,c=.624,grain=1)
+        for s in (-1,1):a.beam('Wood',(s*4.992,y,2.495),(s*4.157,y,3.185),.146,.163,.748)
+    a.box('FloorBoard',0,-D*.5,3.547,W-.052,D-.02,.134,c=.817)
+    a.box('HoneyLime',0,-D*.5,3.646,W,D,h-3.646,c=.845)
+    for x,y,angle,w,count in [(0,0,0,W,5),(0,-D,180,W,4),(-W/2,-D*.5,90,D,3)]:
+        t=a.sub(x,y,0,angle)
+        for j in range(count):
+            wood_window(t,w*((j+.5)/count-.5),.0,4.156,.879,1.253,j%3,(j+1)%3)
+        for z in [3.654,6.916]:
+            t.box('OldBrick',0,.036,z,w,.128,.168,c=.752)
+            t.box('Limestone',0,.074,z+.166,w+.039,.118,.067,.009,c=.788)
+    roof_tiles()
+    roof(dict(width=W,depth=D,stage=False,kind='hip',eaves=[.361,.045,.407,.329],party=[1]),a.sub(z=h),'HoneyLime',random.Random(467713))
+    a.mesh.flush()
+
+
+def splitwood(f,x,y,z,length,r,theta=0.,black=False):
+    p=f.sub(x,y,z,theta)
+    n=8
+    c=p.rng.uniform(.591,.891)
+    p.rod('Char' if black else 'Bark',(-length*.5,.0,0.),(length*.5,.0,0.),r,c,n=n,end=.908)
+    for s in (-1,1):
+        p.rod('Coal' if black else 'Pine',(length*.491*s,.0,0.),((length*.5+.003)*s,.0,0.),r*(.886 if s<0 else .799),c,n=n)
+        if not black:
+            for j in range(2):
+                a=p.rng.uniform(-pi,pi)
+                p.rod('Bark',((length*.5+.004)*s,0.,0.),((length*.5+.004)*s,.67*r*sin(a),.67*r*cos(a)),r*.031,.39,5)
+    if black:
+        for j in range(19):
+            x=p.rng.uniform(-.48,.48)*length
+            angle=p.rng.uniform(0.,pi)
+            y=.926*r*cos(angle);z=.939*r*sin(angle)
+            p.rod('HotCinder' if j%4 else 'Flame',(x,y,z),(x+.057,y-.007,z+.004),p.rng.uniform(.0017,.0064),c=p.rng.uniform(.701,1.),n=5,end=.508)
+def bread_oven(a,b):
+    x0,y0,h=OVEN
+    f=a.sub(x0,y0);g=b.sub(x0,y0)
+    # Roman-type raised hearth, with a storage arch in the substructure.
+    W=3.376;r=.807
+    p=f.sub(0,-.758)
+    g.box('Collision',0,-.768,-.04,W,1.999,2.566)
+    g.box('Collision',0,.326,-.053,W+.068,.416,.963)
+    p.box('Rubble',0,0,-.146,W+.099,1.949,.268,.024,c=.642,chip=1.04)
+    p.box('Char',0,-.422,.073,W-.067,1.047,.718,.019,c=.317)
+    for s in [-1,1]:
+        p.box('OldBrick',s*1.208,0,.047,.96,1.91,.766,c=.632)
+        p.box('Limestone',s*1.23,.891,.113,.881,.247,.656,.029,c=.743,chip=1.272)
+    f.spandrel('Rubble',0,-.207,.371,.772,.821,.811,24,.611,rise=.254)
+    f.voussoirs('PaleBrick',0,.164,.367,.759,.267,.139,19,'ArchBrick',5,.766,.256)
+    for j in range(4):
+        for k in range(7-j):
+            u=(k-(6-j)*.5)*.165
+            # Cut ends towards the opening.
+            splitwood(f,u,-.244+f.rng.uniform(-.087,.091),.176+.111*j,.681,f.rng.uniform(.067,.089),f.rng.uniform(83,96))
+    p.slab('Limestone',0,.109,h-.078,W+.108,2.369,.101,.014,c=.598)
+    for k in range(6):
+        f.slab('Bedrock',(k-2.5)*.581,.217,h-.004,.575,.622,.081,.016,c=.518+.069*cos(k),offset=True,chip=1.311)
+    f.slab('Char',0,-.921,h-.026,3.267,1.687,.102,.008,c=.316)
+    for j in range(5):
+        for i in range(7):
+            f.slab('RedBrick',.373*(i-3),-.268-.325*j,h,.369,.321,.033,.006,c=.319+.083*sin(i-j),chip=1.532,offset=True)
+    # Narrow mouth opens onto a wider sprung vault. The underface is
+    # darkened towards the throat. A clear centre reserved for the peel.
+    m=f.sub(z=h)
+    for s in (-1,1):
+        m.box('OldBrick',1.489*s,-.887,-.038,.393,1.767,.616,.016,c=.524,chip=1.079)
+        m.box('RedBrick',1.234*s,-.132,-.008,.866,.424,.576,.012,c=.583,chip=1.154)
+        m.box('Mortar',s*(r+.086),.081,-.007,.201,.248,.364,.004,c=.451)
+        for j in range(4):
+            m.box('ArchBrick',s*(r+.106),.163,j*.083,.199,.217,.079,.006,c=.704-.051*j,chip=1.082)
+        for j in range(3):
+            m.box('Limestone' if j==1 else 'PaleBrick',s*1.366,.046,.201*j,.657,.172,.194,.019,c=.646,chip=1.137)
+    m.box('Char',0,-1.663,-.069,3.061,.187,1.356,c=.194)
+    m.arch('Char',0,-.862,.496,1.307,1.744,.261,.36,33,rise=.558)
+    m.arch('Mortar',0,-.089,.321,r,.446,.278,.391,31,rise=.449)
+    m.spandrel('OldBrick',0,-.121,.324,r+.036,.43,1.294,32,.548,.476)
+    m.voussoirs('ArchBrick',0,.138,.326,r,.284,.206,27,'Bedrock',7,.692,.448,.008)
+    m.arch('Mortar',0,.127,.329,r+.209,.183,.043,.733,31,rise=.66)
+    for s in [-1,1]:
+        m.box('OldBrick',s*1.261,-.213,.506,.851,.586,.791,.017,c=.536)
+        m.box('Rubble',s*1.506,-.886,.489,.359,1.724,.818,c=.517)
+        m.box('Bedrock',s*1.347,.038,.57,.688,.309,.119,.013,c=.711)
+    m.box('OldBrick',0,-.883,1.162,3.369,1.749,.186,.027,c=.661)
+    # Tapered flue shoulder and chimney pot.
+    m.box('Bedrock',0,-.833,1.288,3.581,2.067,.142,.021,c=.713,chip=1.316)
+    m.box('Limestone',0,-.831,1.417,3.438,1.97,.064,.009,c=.724)
+    for j in range(9):
+        v=j/8.
+        m.box('ArchBrick' if j in (1,2,6) else 'OldBrick',0,-.719,1.466+j*.111,3.351-2.227*v,1.841-.927*v,.117,.007,c=.642+.056*v,chip=.92,offset=True)
+    m.box('OldBrick',0,-.721,2.444,.904,.822,5.638,.016,c=.748)
+    m.box('Limestone',0,-.731,7.673,1.033,.941,.141,.018,c=.773)
+    m.box('ArchBrick',0,-.728,7.979,1.021,.927,.177,.017,c=.817)
+    for i,s in product([-1,1],repeat=2):
+        m.box('Bedrock',.363*s,-.732+.329*i,8.147,.123,.128,.378,.011,c=.683)
+    m.box('RoofClay',0,-.721,8.518,1.119,1.07,.107,.014,c=.675)
+    # A raked bed of charcoal and embers against the back and right side.
+    bed=m.sub()
+    for j in range(156):
+        x=m.rng.uniform(-1.196,1.196);y=m.rng.uniform(-1.529,-1.19)
+        if j<73:x=m.rng.uniform(.71,1.244);y=m.rng.uniform(-1.289,-.331)
+        z=.061*max(0.,-y-.851)+max(.0,x-.552)*.232
+        r=m.rng.uniform(.032,.081)
+        k=m.rng.random()
+        bed.round('Coal' if k<.542 else 'CharcoalRed' if k<.924 else 'HotCinder',x,y,z-.043,r,r*1.417,n=7,c=m.rng.uniform(.543,1.))
+    for j in range(4):
+        splitwood(bed,.944+.105*cos(j*3.),-.993+.147*sin(j*3.),.14+.061*j,.818,.076,74+j*13,True)
+    for j in range(4):
+        x=-.681-.296*(j%2);y=-.928+.37*(j//2)+.048*cos(j)
+        m.instance('BreadBatch'+str(3-j%2),x,y,.001,23*j,.933,24.)
+    lamp(m.pt(.818,-.598,.249),'Oil',54,239,1740)
+    lamp(m.pt(.282,.528,.369),'Oil',39,358,1971)
+    # Soot blooms, hookwork, loose fuel and raking-iron.
+    for s in [-1,1]:
+        for j in range(2):
+            u=s*(1.317+.203*j)
+            m.rod('Iron',(u,.086,1.379),(u,.331,1.379),.019,n=9)
+            m.rod('Iron',(u,.331,1.379),(u,.319,1.441),.016,n=9)
+    m.rod('Iron',(-1.497,.243,1.414),(-1.23,.247,-.792),.014,n=9)
+    m.box('Iron',-1.225,.259,-.866,.286,.036,.116,.013,c=.758)
+    a.mesh.flush()
+
+
+def bread_views():
+    base=streetFrame(None).sub(*LOT)
+    def gaze(name,x,y,u,v,h,fov=74,night=False,z=0,wait=1.763):
+        d=hypot(v-y,u-x)
+        pitch=degrees(atan2(h-1.695-z,d))
+        angle=degrees(atan2(v-y,u-x))+base.a
+        return stop(name,*base.pt(x,y,z),pitch,angle,wait,True,night)+[float(fov)]
+    inspection('Bread',[
+        gaze('Outside',1.572,9.972,0.,-.126,2.69,76,z=-.058),
+        gaze('Door',.088,1.041,.044,-3.43,1.139,82,z=-.052),
+        gaze('Inside',.143,-.83,.223,-3.814,1.218,101),
+        gaze('Knead',1.464,-3.318,3.441,-3.472,1.074,66),
+        gaze('Press',2.032,-2.289,3.522,-3.552,1.027,62),
+        gaze('Fire',-1.672,-4.367,.44,-5.974,1.329,67),
+        gaze('Peel',1.941,-4.204,.104,-5.765,1.237,73),
+        gaze('Sale',-.584,-3.579,-2.639,-3.608,1.229,69),
+        gaze('Other',-4.57,-3.002,-2.641,-3.56,1.217,72),
+        gaze('Walkup',-1.356,-1.103,-2.706,-4.08,1.211,76),
+        gaze('Dusk',.121,.703,.13,-3.7,1.237,96,True),
+        gaze('Coals',1.52,-4.586,.417,-6.286,1.221,71,True),
+        gaze('Counter',-.88,-2.874,-2.61,-3.651,1.227,67,True),
+        gaze('Flour',1.827,-2.452,3.541,-3.501,1.133,62,True)])
+
+
+def shallow(f,x,y,z,r=.203,h=.065,kind=0):
+    # Basket made of spiralling reed. A turned cloth edge lies over it.
+    g=f.sub(x,y,z)
+    mat='Flax' if kind==0 else 'Basket'
+    g.lathe('Basket',0,0,0.,[(.0,r*.747),(.004,r*.889),(h-.011,r+.002),(h,r-.004),(h-.003,r-.016),(.013,r*.861)],29,c=.816,warp=.039)
+    for i in range(3):
+        g.ring('Rope',0,0,h*(i+1.)/3.,r*(.917+i*.043),.008,31,5,.779)
+    for i in range(26):
+        v=tau*i/26.
+        a=(.879*r*cos(v),.879*r*sin(v),.01)
+        b=(1.023*r*cos(v+.096),1.023*r*sin(v+.096),h-.007)
+        g.rod('Rope',a,b,.005,n=5,c=.746)
+    n=37
+    for j in range(4):
+        def pt(v,k):
+            v=v*tau/n; dip=max(0.,cos(v*3.+.141))**8
+            R=r*[.17,.801,.986,1.07,1.13][k]+.008*sin(9.*v+.371*k)
+            Z=[.006,.009,h+.003,h+.004,h-.037*(1.+.55*dip)][k]+.003*sin(11*v+.174*k)
+            return(R*cos(v),R*sin(v),Z)
+        for i in range(n):
+            g.face(mat,[pt(i,j),pt(i,j+1),pt(i+1,j+1),pt(i+1,j)],c=.837)
+    g.drum(mat,0,0,0.,.31*r,.007,21,c=.817)
+def cloth_edge(f,x,y,z,w,d,drop,rich=False):
+    # A folded length of linen over the front of a shelf.
+    n=27
+    def uv(i,j):
+        s=i/n
+        point=[(-d,.0),(-.012,.003),(.009,.001),(.016,-.016),(.021,-drop*.236),(.027,-drop*.782),(.029,-drop*.856),(.031,-drop*.912),(.03,-drop*.937),(.033,-drop)][j]
+        v=-point[1]
+        return x+w*(s-.5)+.012*v*sin(11.*s+v),y+point[0]+(.0036+.07*v)*sin(41.*s+.958*v),z+point[1]+(.0019+.051*v)*sin(14.*s-.819*v)
+    for i in range(n):
+        for j in range(9):
+            color=('Cinnabar' if rich else 'Indigo') if j in (5,7) else 'Flax' if rich else 'MilkCloth'
+            pts=[uv(a,b) for a,b in [(i,j),(i+1,j),(i+1,j+1),(i,j+1)]]
+            f.face(color,pts,c=.836,uv=[(a/n*w/.46,b/9*.83) for a,b in [(i,j),(i+1,j),(i+1,j+1),(i,j+1)]])
+            f.face(color,pts[::-1],c=.714)
+def sell_bread(a,b):
+    x,y,turn=PEOPLE['BreadSeller']
+    p=a.sub(x,y);q=b.sub(x,y)
+    t=stallbench(p,q,0,.589,0.,3.226,.588,COUNTER,'Cedar')
+    # Solid, pegged plank sides and cupboards hide the working reserve.
+    for i in range(19):
+        u=(i-9)*.163
+        t.box('Wood',u,0.,-COUNTER+.122,.16,.393,COUNTER-.172,.006,c=t.rng.uniform(.607,.779),grain=3,offset=True)
+        if i%2==0:
+            for z in [-.156,-.68]:t.rod('Bronze',(u,.228,z),(u,.247,z),.009,n=9)
+    for z in [-.748,-.193]:t.box('Cedar',0,0,z,3.194,.477,.106,.008,c=.776,grain=1)
+    for s in (-1,1):
+        t.box('Wood',1.524*s,0,-.767,.133,.469,.702,.009,c=.711,grain=3)
+        t.box('Cedar',0,.289*s,-.057,3.219,.023,.061,.004,c=.864,grain=1)
+    cloth_edge(t,.017,.291,.003,1.588,.558,.405,True)
+    # The two soft-lined trays bracket the exchange, exactly at hand height.
+    shallow(p,.366,.449,COUNTER+.003,.187,.077)
+    shallow(p,-.367,.74,COUNTER+.003,.19,.084)
+    t.instance('TrayBalance',-1.133,-.033,.001,-7,.832,29.)
+    t.instance('NestedWeights',-1.259,.194,.003,-9,.893,20.)
+    t.instance('Aspron0',-.916,.113,.003,17,1.,13.)
+    t.instance('Aspron2',-.973,.127,.003,-27,1.036,13.)
+    t.instance('Aspron0',-.966,.117,.006,-42,1.,13.)
+    # Loaves to be sold. A few ring loaves cross-stacked at the near end.
+    for i in range(3):
+        for s in (-1,1):
+            u=.783+.311*i;v=.133*s
+            t.instance('BreadBatch'+str([0,3,2][i]),u,v,.006,13*i+23*s,.891,31.)
+            if i>0:t.instance('BreadBatch'+str([3,0,2][i]),u-.031,v+.037,.006+(.079 if i==2 else .096),19*s,.856,30.)
+    for i in range(39):
+        u=t.rng.uniform(.667,1.561)
+        t.round('Wheaten' if i%3 else 'HotCrust',u,t.rng.uniform(-.23,.28),.001,t.rng.uniform(.0014,.006),.005,6,c=.773)
+    # The previous batch is cooling on open slats along the left wall.
+    bread_rack(a,b,-4.622,-6.214,-90,3.162,False)
+    for j in range(3):
+        a.instance('Jar',-3.627+.33*j,-7.568+.287*j,0.,j*27,1.22,32.)
+    b.box('Collision',-3.286,-7.289,.0,1.081,.949,.62)
+    a.mesh.flush()
+
+def bread_rack(a,b,x,y,yaw,w,raw):
+    p=a.sub(x,y,.0,yaw);q=b.sub(x,y,0.,yaw)
+    r=p.rng
+    for side in [-1,1]:
+        for j in [-1,1]:
+            u=side*(w*.5-.085)
+            p.box('Cedar',u,j*.287,.006,.085,.087,1.993,.009,c=.704,grain=3)
+            p.box('Iron',u,j*.287,.023,.093,.093,.127,.004,c=.526)
+            p.box('Bronze',u,j*.287,1.87,.091,.092,.029,.003,c=.767)
+        p.beam('Wood',(u,-.263,.174),(-u,-.263,1.908),.063,.047,.681)
+    q.box('Collision',0,0,.01,w,.634,1.97)
+    for j in range(5):
+        z=.178+.401*j
+        for s in [-1,1]:
+            p.box('Cedar',s*(w/2-.081),.0,z-.116,.068,.678,.084,.007,c=.736,grain=2)
+            p.box('Wood',0,s*.249,z-.071,w-.021,.068,.067,.004,c=.734,grain=1)
+        for i in range(5):
+            p.slab('Pine',0.,(i-2)*.097,z,w-.026,.089,.029,.006,c=.736+r.uniform(-.038,.149),grain=1)
+        if j==0 or j==4:
+            for i in range(1+int(w/.74)):
+                if j==4 and i>1:break
+                u=(i+.5)*w/(1+int(w/.74))-w/2
+                p.instance('ReedBasket' if j==4 or i%2 else 'ReedGrain',u,0,z+.001,i*65.,.91,31.)
+            continue
+        nx=int((w-.186)/.34)
+        cloth_edge(p,.032,.277,z+.004,w-.391,.463,.193 if j==1 else .112,j%2)
+        for i in range(nx):
+            if (i*17+23*j+(1 if raw else 0))%7==3 or (raw and j==1 and i>2):continue
+            u=(i+.5)*(w-.244)/nx-(w-.244)/2
+            v=r.uniform(-.069,.057)
+            key='Unbaked' if raw else 'BreadBatch'+str([1,0,3,2,1][j])
+            p.instance(key,u,v,z+.007,r.uniform(0,180.),r.uniform(.84,1.061),31.)
+            if not raw and i%3==1:
+                p.instance(key,u+.019,v-.017,z+(.087 if j==3 else .11),r.uniform(0,180.),r.uniform(.79,.89),27.)
+    a.mesh.flush()
+
+
+def provisions():
+    finish('Sackcloth',0xffffff,.887,colorMap='Kirtle_C',normalMap='Kirtle_N',both=True)
+    # Two sack variants. Folds buckle a little at the bottom. Open sack
+    # has a turned-down rim and a scooped flour surface just inside it.
+    for i in range(2):
+        p=Frame(Piece('FlourStore'+str(i),df=False))
+        profile=[(0.,.136),(.021,.224),(.076,.272),(.156,.298),(.303,.277),(.447,.288),(.512,.256)]
+        profile+=([(.649,.216),(.724,.076),(.762,.041),(.787,.068),(.841,.099),(.829,.074),(.794,.023)] if i else
+                  [(.564,.221),(.531,.237),(.518,.249),(.533,.274),(.629,.238),(.651,.217),(.619,.197),(.55,.183)])
+        n=47
+        def v(k,j):
+            z,r=profile[k]
+            a=j*tau/n
+            d=r+.014*cos(5*a+z*.891)+.008*sin(12*a-z*9.21)+.013*sin(14.*z-1.217*sin(3*a))
+            return d*cos(a)+.081*z,d*sin(a)*.863,z+.031*(z+.04)*sin(4*a+1.9*z)
+        for k in range(len(profile)-1):
+            for j in range(n):
+                pts=[v(*t) for t in [(k,j),(k,j+1),(k+1,j+1),(k+1,j)]]
+                p.face('Cinnabar' if k==3 and j in (27,28) else 'Sackcloth',pts,c=.708+.119*sin(j),uv=[(j*2.4/n,z*2.13)for j,z in zip((j,j+1,j+1,j),[u[2] for u in pts])])
+        if i:
+            for j in range(4):p.ring('Rope',.057,.0,.742+.01*j,.066,.009,25,6,c=.746)
+        else:
+            p.round('Milled',.046,0,.513,.196,.12,n=27,c=.895)
+            p.rod('Pine',(.092,-.056,.593),(.164,-.17,.782),.014,n=11,end=.722)
+            p.round('Pine',.111,-.055,.577,.044,.068,13,c=.851)
+        p.mesh.save(False)
+def dough_board(a,b):
+    x,y,angle=PEOPLE['Kneader']
+    p=a.sub(x,y,0,angle);q=b.sub(x,y,0,angle)
+    table=stallbench(p,q,0.,.643,0.,2.467,.851,BOARD-.042,'Wood')
+    t=p.sub(.0,.643,BOARD)
+    t.slab('PeelWood',0.,0.,0.,2.436,.827,.046,.012,c=.927,chip=.536,grain=1)
+    t.box('Pine',.0,.4,-.033,2.447,.044,.109,.007,c=.84,grain=1)
+    for s in (-1,1):
+        t.box('Pine',s*1.196,0.,-.038,.038,.814,.086,.006,c=.798,grain=2)
+        for v in [-.354,0,.342]:t.drum('IronTools',1.199*s,v,.047,.007,.005,9,c=.878)
+    # Dusted board, scratches from the bench scraper and loose flour.
+    for i in range(44):
+        y=t.rng.uniform(-.331,.301)
+        t.rod('Wood',(-.516,y,.0001),(t.rng.uniform(-.401,.35),y+.046,.0001),.00057,.543,4,end=.259)
+    for j in range(13):
+        mark(t,'WhiteDust',t.rng.uniform(-.491,.251),t.rng.uniform(-.25,.136),.0007+j*.00013,.29+t.rng.random()*.262,.219+t.rng.random()*.175,t.rng.uniform(0.,180.),.94)
+    for i in range(87):
+        u=t.rng.uniform(-.782,.974);v=t.rng.uniform(-.364,.317)
+        t.round('Milled',u,v,-.001,t.rng.uniform(.001,.008),.005,n=6)
+    for j in range(3):
+        for s in (-1,1):
+            if j==2 and s==1:continue
+            t.instance('Unbaked',-.514-.241*j,.151*s,.002,17.+j*57,t.rng.uniform(.623,.784),18.)
+    t.instance('Pitcher',.988,-.209,.002,-69.,1.041,30.)
+    t.instance('MortarDish',.698,.144,.001,0.,1.22,27.)
+    t.round('Milled',.696,.147,.074,.169,.091,23,c=.951)
+    t.round('Milled',.984,.105,.0,.083,.024,13)
+    scraper=t.sub(.567,-.226,.002,28.)
+    scraper.box('IronTools',0.,0.,.001,.151,.094,.003,.001,c=.737)
+    scraper.rod('Pine',(-.084,-.046,.016),(.084,-.046,.016),.018,n=12)
+    for s in (-1,1):scraper.drum('Iron',s*.048,-.046,.031,.005,.004,9)
+    cloth_edge(t,.869,.426,.005,.46,.133,.332)
+    for i in range(2):p.instance('ReedBasket' if i else 'ReedGrain',.72-i*1.411,.603,.212,0.,1.263,30.)
+    a.mesh.flush()
+    bread_rack(a,b,4.598,-6.479,90.,2.967,True)
+    for k,(u,v,r) in enumerate([(2.894,-6.292,1.),(3.564,-6.319,.881),(3.283,-5.786,.873),(4.569,-1.093,.973),(4.029,-1.199,1.054),(4.581,-1.677,.953)]):
+        a.instance('FlourStore'+str(k%2 if k<3 else 1),u,v,.003,31*k,r,38.)
+        b.drum('Collision',u,v,0,.263*r,.609*r,10)
+        for j in range(3):
+            mark(a,'WhiteDust',u+a.rng.uniform(-.34,.341),v+a.rng.uniform(-.34,.34),.003+.00016*j,.526,.416,37*j,.71)
+    a.mesh.flush()
+
+
+def lighting(a):
+    cook_lamps()
+    for i,(x,y,z) in enumerate([(-2.54,-3.62,2.255),(2.773,-3.133,2.285),(-.71,-4.7,2.457)]):
+        a.instance('ShopLamp' if i==0 else 'LampDish',x,y,z,73*i,limit=51.)
+        a.instance('EveningWick',x,y,z,limit=48.,style='Wick')
+        a.rod('Iron',(x,y,z+.416),(x,y,3.632),.009,n=7)
+        lamp(a.pt(x,y,z+.249),'Vesper',57 if i<2 else 39,471,2330)
+    for x,y,h,lum in [(-2.552,-3.59,2.02,29.4),(2.894,-3.138,1.886,35.6),(.206,-3.57,2.564,21.1),(3.826,-7.861,1.945,12.1)]:
+        lamp(a.pt(x,y,h),'SkyFill',lum,557,5504)
+def bakery():
+    from finishes import clone
+    bread_stock()
+    clone('WhiteDust','Spatter',[1.99,1.955,1.841],rough=.974)
+    finish('CharcoalRed',0x94351b,.87,glow=[.472,.038,.0031])
+    provisions()
+    p,q=yardframe('Bakehouse')
+    a=p.sub(*LOT);b=q.sub(*LOT)
+    bake_shell(a,b)
+    bread_oven(a,b)
+    lighting(a)
+    p.mesh.save()
+    a=a.sub(mesh=Piece('BakeryTables',df=False))
+    sell_bread(a,b)
+    dough_board(a,b)
+    workday(a,b)
+    a.mesh.save(limit=56.)
+    q.mesh.save()
+    bread_views()
+    walking_bread()
+
+
+def workday(a,b):
+    # End-grain chopping block below the rear extent of the peel. Its
+    # actual footprint doubles as the buffer for the cook's working space.
+    u,v=.228,-4.296
+    p=a.sub(u,v,.001,19.)
+    p.lathe('Bark',.0,.0,.0,[(0,.324),(.052,.305),(.237,.281),(.47,.298),(.538,.291)],25,c=.817,warp=.063)
+    p.drum('Wood',0,0,.534,.269,.009,27,c=.799)
+    p.drum('Pine',0,0,.542,.246,.007,25,c=.798)
+    for j in range(5):p.ring('Wood',-.023,.013,.549,.054+.032*j,.002,29,5,c=.718)
+    for j in range(4):splitwood(p,.041,-.131+j*.079,.581+.037*(j==2),.357+.061*sin(j),.04,7.3*j)
+    b.drum('Collision',u,v,.0,.291,.572,13)
+    for k in range(27):
+        x=a.rng.uniform(-.684,.63);y=a.rng.uniform(-.53,.48)
+        if abs(x)+abs(y)<.433:continue
+        g=p.sub(x,y,.002,a.rng.uniform(0,180))
+        g.box('PeelWood',0.,0.,0.,.056+.047*sin(k),.011,.008,.002,c=.776)
+    # Side wall water stand, swab and extra oven peel.
+    t=stallbench(a,b,-2.478,-7.796,.0,2.847,.586,.847,'Cedar')
+    t.instance('Jar',-.828,-.046,.002,26.,1.392,32.)
+    t.instance('Tub',.633,.0,.002,12.,1.036,29.)
+    t.drum('Liquid',.633,.0,.241,.224,.034,23,c=.71)
+    t.instance('Pitcher',-.394,.07,.002,-5,1.123,28.)
+    for j in range(2):
+        x=-2.662+j*.551
+        a.rod('PeelWood',(x,-7.857,1.142),(x,-7.857,2.76),.021,c=.839,n=12)
+        a.rod('Iron',(x,-8.271,2.419),(x,-7.777,2.418),.014,n=8)
+        hoop(a,'Rope',(x,-7.858,2.319),.057,.008,19)
+        if j==0:
+            for s in (-1,1):
+                a.box('Pine',x+s*.096,-7.854,2.339,.191,.048,.427,.023,c=.845,grain=3)
+            a.box('PeelWood',x,-7.859,2.459,.427,.051,.196,.025,c=.848)
+        else:
+            for i in range(13):
+                x0=a.rng.uniform(-.147,.147)
+                a.rod('Flax',(x,-7.857,2.572),(x+x0,-7.828,2.036+abs(x0)),.024,n=6,c=.729)
+    # Batches resting by the street window.
+    t=stallbench(a,b,-4.173,-.951,-3.,1.578,.681,.886,'Pine')
+    cloth_edge(t,0.,.341,.006,1.409,.598,.351)
+    for i in range(5):
+        u=(i-2.)*.26
+        for j in range(2):
+            t.instance('BreadBatch'+str((i+j)%4),u,(j-.5)*.27,.009,t.rng.uniform(0.,180.),.791,42.)
+    for j in range(5):
+        u=2.497+.372*j
+        a.rod('Iron',(u,-4.916,2.661),(u,-5.148,2.661),.012,n=8)
+        hoop(a,'Basket',(u,-5.141,2.478),.16,.008,n=21)
+    a.box('Wood',3.242,-5.176,2.671,2.017,.116,.107,.009,c=.737,grain=1)
+    for s in (-1,1):
+        a.rod('Iron',(3.242+s*.827,-5.176,2.67),(3.242+s*.827,-5.176,3.56),.008,n=7)
+    # Light ash and loose flour pulled along the footpaths.
+    for j in range(24):
+        x,y=(a.rng.uniform(-1.143,1.709),a.rng.uniform(-6.015,-4.102)) if j<11 else (a.rng.uniform(2.577,4.537),a.rng.uniform(-4.896,-2.143))
+        mark(a,'SootTrack' if j<11 else 'FallenLime',x,y,.002+.00011*j,a.rng.uniform(.211,.871),a.rng.uniform(.245,.948),j*14,.669)
+    a.mesh.flush()
+
+
+def walking_bread():
+    f=streetFrame(None).sub(*LOT)
+    def sight(name,x,y,u,v,h=1.178,night=False):
+        theta=degrees(atan2(v-y,u-x))
+        z=-.055 if y>.282 else 0.
+        return stop(name,*f.pt(x,y,z),degrees(atan2(h-z-1.691,hypot(u-x,v-y))),theta+f.a,1.24,False,night)
+    inspection('BreadWalk',[
+        view('Approach',-27.212,3.134,-.019,-1.,26.,2.332),
+        sight('_Road',2.523,5.031,.0,0.),sight('Portico',2.498,2.853,.23,-3.743),
+        sight('_Piers',.074,1.147,0,-3.49),sight('Welcome',.074,.236,.22,-3.7),
+        sight('_Visitor',-.097,-1.671,-2.69,-3.48),
+        sight('Buy',-.642,-3.444,-2.697,-3.585),sight('Tend',-1.392,-4.739,.163,-5.45),
+        sight('_Return',-.603,-3.392,2.6,-3.842),sight('_Cross',.934,-3.299,3.66,-3.542),
+        sight('Oven',1.711,-4.632,.337,-5.996),
+        sight('Kneading',1.671,-3.333,3.53,-3.473,1.06),
+        sight('Scraper',2.133,-2.214,3.508,-3.547,.974),
+        sight('_Round',1.319,-1.293,0.,0.),sight('_ToDoor',.141,-.791,0.,1.482),
+        sight('Night',.137,.799,.132,-3.707,1.179,True),
+        sight('_Back',.07,-1.5,-.2,-2.73,1.,True),
+        sight('Payment',-.693,-3.305,-2.717,-3.661,1.168,True),
+        sight('_Baskets',.061,-1.361,0.,.125,1.,True),
+        sight('_Over',.133,.602,1.277,1.969,1.,True),
+        sight('Home',2.114,2.391,2.618,5.511,1.372,True)])

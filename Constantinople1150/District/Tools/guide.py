@@ -1,0 +1,363 @@
+"""Create graphic overlays for the walk, using the measured collision plan.
+These are original map plates drawn directly from the ground survey and the
+generated routes. No historic engraving or third-party cartography.
+"""
+from stonework import *
+from PIL import Image,ImageDraw,ImageFont,ImageFilter
+from functools import lru_cache
+import cv2
+cv2.setNumThreads(2)
+FONTS=ART/'Reference'/'Fonts'
+FOLDER=ART/'Guide'
+FOLDER.mkdir(parents=True,exist_ok=True)
+W,H=2048,1152
+# Canvas positions must agree with Source/Regia/Guide.cpp. Frame linear
+# transformation from floor metres. Natural church axis appears horizontal.
+ORIGIN=(1623,380)
+RES=3.56
+S=2
+GOLD='#daa665';LIGHT='#f4d39d';INK='#142527';GARNET='#8f3429'
+IVORY='#f6ecd6';MUTED='#b9c7bc';RUBY='#bd5742'
+def world(x,y):return (ORIGIN[0]+RES*x,ORIGIN[1]+RES*y)
+def px(x):return round(x*S)
+def XY(x,y):return (px(x),px(y))
+def box(x,y,w,h):return (*XY(x,y),*XY(x+w,y+h))
+@lru_cache(maxsize=98)
+def font(face,size,weight):
+    group='SourceSans3' if face=='text' else 'CormorantGaramond'
+    suffix='-Italic' if face=='italic' else ''
+    f=ImageFont.truetype(str(FONTS/group/(group+suffix+'[wght].ttf')),px(size))
+    f.set_variation_by_axes([weight])
+    return f
+class Canvas:
+    def __init__(self,w=W,h=H,clr=(0,0,0,0)):
+        self.img=Image.new('RGBA',XY(w,h),clr)
+        self.draw=ImageDraw.Draw(self.img)
+    def text(self,s,x,y,sz,col=IVORY,face='text',weight=500,anchor='lm',tracking=0):
+        f=font(face,sz,weight)
+        if tracking:
+            assert anchor[0] in 'lmr'
+            widths=[self.draw.textlength(c,font=f)/S for c in s]
+            length=sum(widths)+(len(s)-1)*tracking
+            x-=length*{'l':0,'m':.5,'r':1}[anchor[0]]
+            for c,t in zip(s,widths):
+                self.draw.text(XY(x,y),c,font=f,fill=col,anchor='l'+anchor[1])
+                x+=t+tracking
+            return length
+        self.draw.text(XY(x,y),s,font=f,fill=col,anchor=anchor)
+        return self.draw.textlength(s,font=f)/S
+    def disk(self,x,y,r,col=GOLD,border=None,wd=1):
+        self.draw.ellipse(box(x-r,y-r,r*2,r*2),fill=col,outline=border,width=px(wd))
+    def rect(self,x,y,w,h,col,border=None,wd=1,r=0):
+        self.draw.rounded_rectangle(box(x,y,w,h),radius=px(r),fill=col,outline=border,width=px(wd))
+    def line(self,points,col=GOLD,w=1.):
+        self.draw.line([XY(*a) for a in points],fill=col,width=px(w),joint='curve')
+    def poly(self,points,col=GOLD,border=None,w=1):
+        self.draw.polygon([XY(*a) for a in points],fill=col,outline=border,width=px(w))
+    def motif(self,x,y,r,col=GOLD):
+        pts=[(x+r*cos(t*pi/8)*(1 if t%2==0 else .371),y+r*sin(t*pi/8)*(1 if t%2==0 else .371)) for t in range(16)]
+        self.poly(pts,col);self.disk(x,y,r*.209,INK)
+    def rule(self,y,x,w):
+        for s in (-1,1):
+            self.line([(x+.5*w+s*.5*w,y),(x+.5*w+s*15,y)],'#916b45',1)
+            self.disk(x+.5*w+s*16,y,2)
+        self.motif(x+.5*w,y,9.)
+    def key(self,key,x,y,size=36,color=GOLD):
+        w=max(size,size*.355*len(key)+15)
+        self.rect(x,y-size*.5,w,size,None,color,1.5,4)
+        self.text(key,x+w*.5,y-.5,size*.625,color,weight=640,anchor='mm')
+        return w
+    def save(self,name):
+        img=self.img.resize((self.img.width//S,self.img.height//S),Image.Resampling.LANCZOS)
+        if img.getextrema()[-1]==(255,255):img=img.convert('RGB')
+        img.save(FOLDER/(name+'.png'),compress_level=3)
+def route(key):return json.loads((TESTS/(key+'.json')).read_text('utf8'))['stops']
+def stopby(key,label):
+    return next(row for row in route(key) if row[0]==label)
+def stops():
+    return [
+        ('Hagia Sophia','Santa Sofia','Joined','Arrival',0.,0,(-4,-7)),
+        ('Fountain court','Átrio da fonte','Artisans','Phiale',1.,2,(-75,0)),
+        ('Mese bakery','Padaria da Mese','Bread','Door',-6.9,73.29,(-141,132)),
+        ('Weaver’s house','Casa do tecelão','Weavers','Yard',4.,-127,(-193,88)),
+        ('Market square','Praça do mercado','Exchange','Stalls',-1.,162,(-221,143)),
+        ('Augustaion','Augustaion','Headway','West',7.,-4,(-54,105)),
+        ('Baptistery','Batistério','Through','Arcade',0.,0,(-27,51)),
+        ('Silk workshops','Oficinas de seda','Zeuxippos','Door',-2.,90,(-48,167)),
+        ('Sea terrace','Terraço sobre o mar','Terrace','Upper',-5.,17,(73,-4)),
+        ('House by the well','Casa do poço','WellHouse','Facade',12.,76.5,(-172,168))]
+def digit(i):return str((i+1)%10)
+def charts():
+    # Make the native navigation choices and test trip from one set of
+    # validated destinations. The marker shows the point of interest.
+    table=[];trip=[]
+    for en,pt,key,label,pitch,yaw,xy in stops():
+        pos=stopby(key,label)[1:4]
+        table.append('{'+','.join('%.6f'%a for a in (*pos,pitch,yaw,*world(*xy)))+'},')
+        trip.append(stop(label,*pos,pitch,yaw,1.483,True))
+    writebytes(ROOT/'Source'/'Regia'/'Destinations.inl',('// Generated from Tools/guide.py\n'+'\n'.join(table)+'\n').encode())
+    inspection('Landmarks',trip)
+    for name in ('ArrivalEN','ArrivalPT','HelpEN','HelpPT','MapEN','MapPT','OptionsEN','OptionsPT'):
+        inspection(name,[stop(name,*trip[0][1:6],1.81,True)])
+    # Save upstairs, move back to the street, read from disk and return.
+    # Exercise both daylight and oil light at the original location.
+    check=[]
+    for i,(source,key) in enumerate([('WellHouse','Table'),('Hearth','Room'),('Ambo','High'),('Terrace','Upper')]):
+        a=stopby(source,key)[1:6]
+        b=trip[2][1:6]
+        for label,place,dusk in [('Save',a,i%2==1),('Leave',b,i%2==0),('Restore',a,i%2==1)]:
+            check.append(stop(label+str(i),*place,1.162,True,dusk))
+    inspection('Bookmarks',check)
+@lru_cache(maxsize=1)
+def mapbase():
+    # Layered silk paper and a quiet border cut from the ground survey.
+    data=np.load(OUT/'MapAll.npz')
+    hi,wi=H*S,W*S
+    reach=data['reach'].astype('uint8')*255
+    matrix=np.array([[RES*S*data['unit'],0.,(ORIGIN[0]+RES*data['x'])*S],
+                     [0.,RES*S*data['unit'],(ORIGIN[1]+RES*data['y'])*S]])
+    clear=cv2.warpAffine(reach,matrix,(wi,hi))
+    def circle(size):return cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(size*2+1,)*2)
+    # The exterior outline includes the covered east terrace and upper room.
+    outline=cv2.morphologyEx(clear,cv2.MORPH_CLOSE,circle(px(15)))
+    shapes=cv2.findContours(outline,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_SIMPLE)[0]
+    outline.fill(0)
+    cv2.drawContours(outline,shapes,-1,255,cv2.FILLED)
+    outline=cv2.dilate(outline,circle(px(11)))
+    backdrop=np.empty((hi,wi,3),'uint8')
+    backdrop[:]=(18,39,43)
+    for width,color in ((15,(34,56,55)),(13,(18,39,43)),(5,(126,101,66)),(4,(18,39,43)),(1,(210,170,100))):
+        backdrop[cv2.dilate(outline,circle(px(width)))>99]=color
+    backdrop[outline>99]=(108,85,68)
+    venation=np.zeros_like(outline)
+    for k in range(-hi,wi,px(4.)):
+        cv2.line(venation,(k,0),(k+hi,hi),255,1)
+    backdrop[(outline>99)&(venation>99)]=(156,121,91)
+    mask=cv2.dilate(clear,circle(px(1.)))
+    backdrop[mask>98]=(62,54,45)
+    backdrop[clear>99]=(230,212,174)
+    edge=cv2.erode(clear,circle(px(1)))
+    backdrop[(edge<95)&(clear>99)]=(189,165,131)
+    # Soft offset shadows suggest the folded roof edges.
+    shade=cv2.GaussianBlur(cv2.warpAffine(255-clear,np.float32([[1,0,px(2)],[0,1,px(3)]]),(wi,hi)),(19,19),4)
+    rng=np.random.default_rng(4227)
+    pat=cv2.resize(rng.normal(0.,2.61,(74,101)).astype('f'),(wi,hi),interpolation=cv2.INTER_CUBIC)
+    pat+=rng.normal(0.,4.2,pat.shape).astype('f')
+    pat-=(shade.astype('f')*.102)*(clear>99)
+    for c in range(3):backdrop[:,:,c]=np.clip(backdrop[:,:,c]+pat,0,255)
+    return Image.fromarray(backdrop).convert('RGBA')
+def draw_trees(g):
+    # Tree trunks and path junctions provide references for the walker.
+    info=json.loads((DATA/'world.json').read_text('utf8'))
+    reach=np.load(OUT/'MapAll.npz')
+    mask=cv2.dilate(reach['reach'].astype('uint8'),np.ones((35,35),'u1'))
+    for key,x,y,z,yaw,s,*_ in info['actors']:
+        if not key.endswith('Bark'):continue
+        i,j=[round((v-float(reach[k]))/float(reach['unit'])) for k,v in zip(['x','y'],[x,y])]
+        if not (0<=j<mask.shape[0] and 0<=i<mask.shape[1] and mask[j,i]>0):continue
+        a,b=world(x,y);r=(3.24 if key in ('SpireBark','PillarBark') else 5.23)*s
+        g.disk(a+1,b+2,r,INK)
+        g.disk(a,b,r,'#637a58','#43553c',.81)
+        g.disk(a-r*.17,b-r*.27,r*.613,'#839065')
+    x,y=world(-75.595,0)
+    g.disk(x,y,11.,'#587a78','#654f39',1.2)
+    g.disk(x,y,6.,None,'#f2ddae',1.2)
+def dotted(g,xy,color):
+    last=None
+    for p in xy:
+        if last:
+            a,b=world(*last);u,v=world(*p);n=max(1,round(hypot(u-a,v-b)/12.))
+            for i in range(n):g.disk(a+(u-a)*i/n,b+(v-b)*i/n,2.78,color)
+        last=p
+def routes(g):
+    def xy(key,i,j=None):return [r[1:3] for r in route(key)[i:j]]
+    dotted(g,xy('Headway',0,7)+[(-61.38,79.913)]+xy('Headway',7,9)+xy('Passage',2,5)+[(-61.38,.0),(-45.,0.),(-7,0.)],GARNET)
+    dotted(g,xy('Weavers',3,4)+xy('Artisans',0,8)+xy('Artisans',18,None)+[(-81.,0.)],'#2c7068')
+    dotted(g,[(-178.8,130.6)]+xy('Weavers',1,5)+[(-198.1,96.6),(-199.7,94.4),(-193.,92.3)],GARNET)
+    dotted(g,[(-178.6,130.6),(-218.58,142.2)],GARNET)
+    dotted(g,xy('WellHouse',0,7),GARNET)
+def places(g,pt):
+    for i,(en,br,key,label,_,__,xy) in enumerate(stops()):
+        x,y=world(*xy)
+        g.disk(x+2,y+3,19,INK)
+        g.disk(x,y,19,GARNET,IVORY,2.)
+        g.text(digit(i),x,y-.6,25,IVORY,weight=700,anchor='mm')
+    for xy,names in [
+        ((-26,-89),('NORTH PORTICO','PÓRTICO NORTE')),
+        ((-198,51),('STONE YARD','PÁTIO DOS CANTEIROS')),
+        ((47,186),('CHALKE','CHALKE'))]:
+        if not names[pt]:continue
+        x,y=world(*xy)
+        g.text(names[pt],x,y,19,LIGHT,weight=550,anchor='mm',tracking=2.)
+    for xy,ab in [((-119,47),(-160,51)),((48,139),(47,181))]:
+        g.line([world(*xy),world(*ab)],GOLD,1)
+        g.disk(*world(*xy),2.8,GOLD)
+    # True north relative to church axis X, bearing 123.5 degrees.
+    x,y=805,178
+    g.disk(x,y,60,None,'#977b53',1.2)
+    g.disk(x,y,47,None,'#977b53',.8)
+    for j in range(16):
+        t=radians(j*22.5-123.5)
+        def offset(r,n=0):return (x+r*cos(t)-n*sin(t),y+r*sin(t)+n*cos(t))
+        g.line([offset(54),offset(60)],GOLD,1.4)
+        if j%2:continue
+        length=56 if j==0 else 41 if j%4==0 else 22
+        g.poly([offset(0.),offset(9,-7),offset(length)],LIGHT if j else IVORY)
+        g.poly([offset(0.),offset(9,7),offset(length)],'#976443' if j else RUBY)
+    g.disk(x,y,5.2,INK,LIGHT,1.4)
+    g.text('N',763,112,27,IVORY,'title',690,anchor='mm')
+    x,y=746,1051
+    for j in range(4):g.rect(x+12.5*RES*j,y-6,12.5*RES,6,GOLD if j%2==0 else None,GOLD)
+    for j,mark in enumerate(['0','25','50 m']):g.text(mark,x+25*RES*j,y+18,18,MUTED,anchor='mm')
+def plate(pt=False):
+    g=Canvas()
+    g.img.paste(mapbase())
+    draw_trees(g);routes(g);places(g,pt)
+    # List lives on the quiet western side of the map.
+    g.rect(0,0,645,H,'#122224')
+    g.rect(639,0,2,H,'#745833')
+    g.rect(646,0,4,H,'#1d2a29')
+    g.text('CONSTANTINOPLA   /   1150' if pt else 'CONSTANTINOPLE   /   1150',67,94,23,GOLD,weight=610,tracking=4.)
+    g.text('Bairro de Santa Sofia' if pt else 'Hagia Sophia',63,160,56 if pt else 69,IVORY,'title',610)
+    g.rule(224,67,503)
+    g.text('LUGARES PARA VISITAR' if pt else 'PLACES TO VISIT',68,277,22,MUTED,weight=640,tracking=2.61)
+    for i,place in enumerate(stops()):
+        y=331+54*i
+        g.key(digit(i),68,y,34)
+        w=g.text(place[pt],126,y-.5,33,IVORY,weight=510)
+        assert w<428,(place,w)
+    g.rule(868,67,503)
+    for y,col,ttl in [(906,RUBY,'Pelas lojas' if pt else 'By the shops'),
+                      (948,'#5ba499','Pela rua dos artesãos' if pt else 'By the artisans’ lane')]:
+        for x in (72,84,96,108):g.disk(x,y,4.,col)
+        g.text(ttl,126,y-.5,26,MUTED)
+    g.key('0 – 9',68,1011,33)
+    g.text('Ir até o local' if pt else 'Go to a place',159,1011,25,IVORY)
+    g.key('↑ ↓',332,1011,33)
+    g.text('Escolher' if pt else 'Select',402,1011,25,MUTED)
+    g.key('M',68,1061,33)
+    g.text('Fechar mapa' if pt else 'Close map',116,1061,25,IVORY)
+    g.key('P',298,1061,33)
+    g.text('English' if pt else 'Português',348,1061,25,IVORY)
+    g.rect(26,26,W-52,H-52,None,'#886e47',1)
+    for x,y in [(26,26),(W-26,26),(W-26,H-26),(26,H-26)]:
+        g.motif(x,y,12)
+    g.save('PlanPT' if pt else 'PlanEN')
+def pointer():
+    g=Canvas(112,112)
+    # Forward is screen-right at zero. Centre coincides with character.
+    g.disk(56,56,34,'#122224a3')
+    g.disk(56,56,31,None,IVORY,2)
+    g.disk(56,56,23,'#244e59',INK,2)
+    g.poly([(101,56),(34,34),(45,56),(34,78)],IVORY,INK,3)
+    g.poly([(85,56),(43,42),(50,56),(43,70)],'#da8f34')
+    g.disk(56,56,7,IVORY,INK,1.)
+    g.save('Visitor')
+def help_card(pt):
+    g=Canvas(986,956)
+    g.rect(12,12,962,932,'#102326f5')
+    g.rect(24,24,938,908,None,'#846844',1)
+    g.text('CONSTANTINOPLA   /   1150' if pt else 'CONSTANTINOPLE   /   1150',74,84,22,GOLD,weight=620,tracking=3.5)
+    g.text('Explorar Santa Sofia' if pt else 'Explore Hagia Sophia',72,143,57,IVORY,'title',610)
+    g.rule(201,74,837)
+    entries=[
+        [('W A S D','Walk','Andar'),('Mouse','Look around','Olhar ao redor'),('Shift','Run','Correr'),('Ctrl','Walk slowly','Andar devagar'),('RMB','Hold to inspect','Observar de perto'),('R','Back to the shops','Voltar às lojas')],
+        [('M','District map','Mapa do bairro'),('0 – 9','Travel on the map','Viajar pelo mapa'),('L','Day or evening','Dia ou noite'),('Tab','Hide guides','Ocultar texto'),('P','Português','English'),('Esc','Back or quit','Voltar ou sair')]]
+    for i,group in enumerate(entries):
+        for j,(key,en,br) in enumerate(group):
+            x=74+i*438;y=253+j*60
+            if key=='RMB' and pt:key='Dir.'
+            g.key(key,x,y,size=36)
+            w=g.text(br if pt else en,x+116,y-1,27,IVORY,weight=480)
+            assert w<306
+    for x,key,en,br in [(74,'F5','Save view','Salvar vista'),(363,'F9','Return to view','Voltar à vista'),(685,'O','Settings','Opções')]:
+        w=g.key(key,x,627,36)
+        g.text(br if pt else en,x+w+18,626,26,IVORY)
+    g.rule(691,74,837)
+    g.text('DA MESE ATÉ A IGREJA' if pt else 'FROM THE MESE TO THE CHURCH',74,742,22,GOLD,weight=640,tracking=2.)
+    for i,s in enumerate(['Siga pelos toldos até o pavilhão. Atravesse a praça e vire',
+        'à esquerda para o jardim. Passe pela fonte e entre pelos portões.'] if pt else [
+        'Follow the awnings to the pavilion. Go into the square, turn left',
+        'towards the garden and walk past the fountain to the doors.']):
+        w=g.text(s,74,782+i*35,27,IVORY,weight=450);assert w<839
+    g.key('H',74,879,33)
+    g.text('Voltar à rua' if pt else 'Resume walk',122,878,24,MUTED)
+    g.text('Setas do teclado também controlam a visão.' if pt else 'You can also look around with the arrow keys.',912,878,23,MUTED,anchor='rm')
+    g.save('KeysPT' if pt else 'KeysEN')
+def options(pt):
+    # Render labels here once so named settings and text remain legible
+    # in builds without a runtime font atlas. Live values use a small strip.
+    g=Canvas(780,910)
+    g.rect(8,8,764,894,'#102326f6')
+    g.rect(20,20,740,870,None,'#846844',1)
+    g.text('CONSTANTINOPLA   /   1150' if pt else 'CONSTANTINOPLE   /   1150',64,76,21,GOLD,weight=620,tracking=3.4)
+    g.text('Opções' if pt else 'Settings',62,137,58,IVORY,'title',615)
+    g.rule(192,64,652)
+    labels=[('Field of view','Campo de visão'),('Look sensitivity','Sensibilidade'),('Brightness','Brilho'),
+            ('Sound volume','Volume'),('Render scale','Resolução interna'),('Sharpness','Nitidez'),('Frame limit','Limite de quadros')]
+    for i,pair in enumerate(labels):
+        y=238+i*64
+        w=g.text(pair[pt],79,y,29,IVORY,weight=490)
+        assert w<343
+        for s in (-1,1):
+            x=569+123*s
+            g.line([(x-s*4,y-8),(x+s*4,y),(x-s*4,y+8)],GOLD,2.6)
+    g.rule(668,64,652)
+    keys=[(64,718,'↑ ↓','Select','Escolher'),(397,718,'← →','Change','Ajustar'),
+          (64,775,'R','Reset settings','Restaurar padrão'),(397,775,'O','Resume walk','Voltar à rua')]
+    for x,y,key,en,br in keys:
+        g.key(key,x,y,35);g.text(br if pt else en,x+79,y,25,IVORY)
+    g.text('A imagem muda ao ajustar. As opções são salvas.' if pt else
+           'Changes appear as you adjust them and are saved.',64,844,24,MUTED)
+    g.save('OptionsPT' if pt else 'OptionsEN')
+def value_labels():
+    values=[['65°','72°','78°','82°','86°','90°','96°','103°'],
+        ['40%','60%','80%','100%','125%','150%','180%','220%'],
+        ['−1.5','−1.0','−0.75','−0.5','−0.25','0','+0.25','+0.5','+0.75','+1.0','+1.5'],
+        [f'{n*10}%' for n in range(11)],
+        ['50%','58%','67%','75%','83%','90%','100%'],
+        ['0%','15%','30%','40%','55%','70%','85%','100%'],
+        ['30 fps','40 fps','45 fps','50 fps','60 fps','72 fps','90 fps','120 fps','144 fps']]
+    g=Canvas(11*184,len(values)*56)
+    for i,series in enumerate(values):
+        for j,label in enumerate(series):
+            w=g.text(label,j*184+92,i*56+27,31,LIGHT,weight=550,anchor='mm')
+            assert w<172
+    g.save('SettingsValues')
+def captions():
+    hints=[
+        ('View saved   ·   F9 to return','Vista salva   ·   F9 para voltar'),
+        ('Back at your saved view','De volta à vista salva'),
+        ('Press F5 to save your first view','Aperte F5 para salvar uma vista'),
+        ('Stand on clear ground to save','Pare em um local livre para salvar'),
+        ('The path is blocked. Try again shortly.','Passagem obstruída. Tente de novo em breve.'),
+        ('Could not write to the save folder','Não foi possível salvar na pasta do jogo'),
+        ('Settings restored','Opções restauradas'),
+        ('Saved view unavailable in this district','Vista salva indisponível neste bairro')]
+    g=Canvas(720,len(hints)*2*76)
+    for j,pair in enumerate(hints):
+        for i,label in enumerate(pair):
+            y=(j*2+i)*76
+            g.rect(0,y+3,720,70,'#102326ed')
+            g.motif(38,y+38,13)
+            w=g.text(label,380,y+37,27,IVORY,weight=525,anchor='mm')
+            assert w<633,(label,w)
+    g.save('Messages')
+def arrival(pt):
+    g=Canvas(756,174)
+    g.rect(0,0,756,174,'#102326e5')
+    g.rect(0,0,4,174,GOLD)
+    g.motif(48,48,20)
+    g.text('SANTA SOFIA    /    1150' if pt else 'HAGIA SOPHIA    /    1150',88,47,26,LIGHT,weight=620,tracking=3.1)
+    g.line([(31,82),(713,82)],'#957448',1)
+    x=32
+    for key,en,br in [('W A S D','Walk','Andar'),('M','Map','Mapa'),('H','Help','Ajuda'),('P','Português','English')]:
+        x+=g.key(key,x,124,36)+13
+        x+=g.text(br if pt else en,x,124,26,IVORY,weight=520)+36
+    assert x<780,x
+    g.save('ArrivalPT' if pt else 'ArrivalEN')
+if __name__=='__main__':
+    charts();pointer();value_labels();captions()
+    for pt in [False,True]:
+        help_card(pt);arrival(pt);options(pt)
+        if '--quick' not in sys.argv:plate(pt)

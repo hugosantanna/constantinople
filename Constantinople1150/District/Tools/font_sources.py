@@ -1,0 +1,31 @@
+"""Typesetting sources for the off-line walking guide. Fetch once.
+The two font families are provided under the SIL Open Font License v1.1.
+Keep copyright and OFL notices with each unmodified original.
+"""
+from pathlib import Path
+from hashlib import sha1,sha256
+from urllib.parse import quote
+import requests
+root=Path(__file__).resolve().parent.parent/'Art'/'Reference'/'Fonts'
+def fetch():
+    for name,regular,italic,license in [
+        ('CormorantGaramond','d992a83ce525c330fad3a19087746bcb2dc038ee','0d914e7663b7a1429d06ec60a5c5bb026031a2ef','507d70f4565352dbfcf2dfc9b42eb092b57c0be8'),
+        ('SourceSans3','d259aa494fe7117141a2752a998a52c172bbd42b',None,'50ee76cf00fbfe42fb7c74a9b95c9508dec5bb8f')]:
+        folder=root/name;folder.mkdir(exist_ok=True,parents=True)
+        origin='https://raw.githubusercontent.com/google/fonts/main/ofl/'+name.lower()+'/'
+        refs=[]
+        for file,expected in [('OFL.txt',license),(name+'[wght].ttf',regular),(name+'-Italic[wght].ttf',italic)]:
+            if not expected:continue
+            path=folder/file
+            url=origin+quote(file)
+            if path.is_file():buf=path.read_bytes()
+            else:
+                r=requests.get(url,timeout=25);r.raise_for_status()
+                buf=r.content
+            gitid=sha1(('blob '+str(len(buf))+'\0').encode()+buf).hexdigest()
+            if gitid!=expected:raise ValueError('Unexpected version of '+file+' at '+url)
+            if not path.exists():path.write_bytes(buf)
+            refs.append(url+'\n'+sha256(buf).hexdigest()+'  '+file+'\n')
+        (folder/'Source.txt').write_text('\n'.join(refs),encoding='utf8')
+        print(name,(folder/'OFL.txt').read_text(encoding='utf8').splitlines()[0])
+if __name__=='__main__':fetch()

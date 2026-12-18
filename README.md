@@ -2,7 +2,7 @@
 
 We are rebuilding the entire city of Constantinople for a visitor on foot. **Hagia Sophia and the streets around it are the first playable district.** Each new monument, workshop, house and stretch of road adds to the same city.
 
-[Project scope](PROJECT_SCOPE.md) · [Production plan](Constantinople1150/Docs/MASTER_PLAN.md) · [Historical evidence](Constantinople1150/Docs/HISTORICAL_SOURCES.md) · [AD 562 study](AD_562.md)
+[Project scope](PROJECT_SCOPE.md) · [Build and explore](Constantinople1150/README.md) · [Production plan](Constantinople1150/Docs/MASTER_PLAN.md) · [Historical evidence](Constantinople1150/Docs/HISTORICAL_SOURCES.md) · [AD 562 study](AD_562.md)
 
 ![The Augustaion and Hagia Sophia in the 1150 district](Constantinople1150/Preview/Augustaion.png)
 
@@ -28,6 +28,7 @@ At the eastern end of the street, one worker kneads dough, another tends a brick
 
 ## Working on the city
 
+- The [1150 project](Constantinople1150/) contains the [Unreal district](Constantinople1150/District/), [city study](Constantinople1150/City/Source/) and [source credits](Constantinople1150/CREDITS.md). Use Git LFS for the large assets.
 - Start with the [scope](PROJECT_SCOPE.md) for what is walkable, what is under construction and where the city will extend.
 - Use the [art direction](Constantinople1150/Docs/ART_DIRECTION.md) and [quality checks](Constantinople1150/Docs/QUALITY_CONTROL.md) when contributing a location or scene.
 - Use the [AD 562 guide](AD_562.md) for the earlier reconstruction under Justinian. Its files remain in [Constantinople562](Constantinople562/) and [HagiaSophia](HagiaSophia/). Keep the two time periods distinct when comparing buildings.

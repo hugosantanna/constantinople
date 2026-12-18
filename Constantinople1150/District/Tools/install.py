@@ -1,0 +1,380 @@
+"""Unreal 5.9 Python commandlet for the Hagia Sophia district.
+All generated editor assets live under this project's /Game. Rebuilds are
+incremental and do not edit the engine or another project's packages.
+"""
+import unreal as u
+from pathlib import Path
+import os,sys,json,hashlib,time
+from collections import defaultdict
+root=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+lib=u.EditorAssetLibrary
+level=u.get_editor_subsystem(u.LevelEditorSubsystem)
+actors=u.get_editor_subsystem(u.EditorActorSubsystem)
+edit=u.MaterialEditingLibrary
+factory=u.AssetToolsHelpers.get_asset_tools()
+V,R,C=u.Vector,u.Rotator,u.LinearColor
+data=root/'Art'/'Scene'
+world=json.loads((data/'world.json').read_text(encoding='utf8'))
+for name,mesh in world['meshes'].items():
+    bad=[mat for mat in mesh['materials'] if world['materials'][mat].get('person')]
+    assert not bad,(name,'uses skeletal-only materials on architecture',bad)
+memo=root/'Saved'/'MaterialCache.json'
+cache=json.loads(memo.read_text(encoding='utf8')) if memo.exists() else {}
+MESHES=os.environ.get('REGIA_REIMPORT_MESHES')=='1'
+SURFACES=os.environ.get('REGIA_REIMPORT_SURFACES')=='1'
+target='/Game/OldCity/HagiaSophia'
+matfolder='/Game/Minerals/'
+texfolder='/Game/Surfaces/'
+meshfolder='/Game/Architecture/'
+def info(text):u.log('REGIA '+str(text))
+def savecache():
+    tmp=memo.with_suffix('.tmp');tmp.write_text(json.dumps(cache,indent=1),encoding='utf8');tmp.replace(memo)
+def lookup(path):
+    return lib.load_asset(path) if lib.does_asset_exist(path) else None
+def save(asset):
+    assert asset and lib.save_loaded_asset(asset,False),'Could not save '+str(asset)
+def setprops(obj,**values):
+    for key,val in values.items():obj.set_editor_property(key,val)
+    return obj
+def req(condition,msg='Operation failed'):
+    if not condition:raise RuntimeError(msg)
+def asset(source,dest):
+    task=setprops(u.AssetImportTask(),filename=str(source),automated=True,save=False,replace_existing=True,destination_path=dest)
+    factory.import_asset_tasks([task])
+    result=task.get_objects()
+    if not result:raise RuntimeError('Failed to import '+source.name)
+    return result[0]
+def stamp(source):
+    return str(source.stat().st_mtime_ns)+'_'+str(source.stat().st_size)
+info('building '+str(len(world['meshes']))+' models')
+for f in sorted((root/'Art'/'Sound').glob('*.wav')):
+    key='/Game/Soundscapes/'+f.stem
+    if cache.get(key)==stamp(f) and lib.does_asset_exist(key):continue
+    wave=asset(f,'/Game/Soundscapes')
+    if f.stem.startswith('Air') or f.stem.startswith('Loop'):wave.set_editor_property('looping',True)
+    save(wave)
+    cache[key]=stamp(f)
+savecache()
+for f in sorted((root/'Art'/'Guide').glob('*.png')):
+    key='/Game/Guide/'+f.stem
+    sig='GUI1_'+stamp(f)
+    if cache.get(key)==sig and lib.does_asset_exist(key):continue
+    page=asset(f,'/Game/Guide')
+    req(isinstance(page,u.Texture2D),'guide file '+str(f))
+    setprops(page,compression_settings=u.TextureCompressionSettings.TC_EDITOR_ICON,
+        srgb=True,never_stream=True,lod_group=u.TextureGroup.TEXTUREGROUP_UI,
+        mip_gen_settings=u.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+    save(page)
+    cache[key]=sig
+savecache()
+textures={}
+def texture(name,kind):
+    if name in textures:return textures[name]
+    ident=texfolder+name
+    path=root/'Art'/'Textures'/(name+'.png')
+    sig=stamp(path)+'_'+kind+'03'
+    if not SURFACES and cache.get(ident)==sig and lib.does_asset_exist(ident):
+        textures[name]=lib.load_asset(ident)
+        return textures[name]
+    info('surface '+name+' '+kind)
+    obj=asset(path,texfolder.rstrip('/'))
+    assert isinstance(obj,u.Texture2D),obj
+    if kind=='Normal':
+        setprops(obj,compression_settings=u.TextureCompressionSettings.TC_NORMALMAP,srgb=False,flip_green_channel=False)
+    elif kind=='Masks':
+        setprops(obj,compression_settings=u.TextureCompressionSettings.TC_MASKS,srgb=False)
+    else:
+        setprops(obj,compression_settings=u.TextureCompressionSettings.TC_DEFAULT,srgb=True)
+    save(obj)
+    textures[name]=obj
+    cache[ident]=sig;savecache()
+    return obj
+for recipe in world['materials'].values():
+    for field,kind in [('colorMap','Color'),('normalMap','Normal'),('armMap','Masks')]:
+        if field in recipe:texture(recipe[field],kind)
+    if recipe.get('fine'):
+        for key,kind in [('Fine_Grain_N','Normal'),('Fine_Marble_N','Normal'),('Fine_Mask','Masks')]:texture(key,kind)
+    if recipe.get('weathered'):texture('Mottling','Masks')
+u.CityFabric.finish_construction()
+info('surface library prepared')
+def output(pair):
+    if isinstance(pair,tuple):return pair
+    return pair,''
+def wire(src,dst,socket):
+    node,key=output(src)
+    ok=edit.connect_material_expressions(node,key,dst,socket)
+    if not ok:raise RuntimeError('Wire '+str(node)+'/'+key+' to '+str(dst)+'/'+socket)
+def plug(src,key):
+    node,socket=output(src)
+    req(edit.connect_material_property(node,socket,getattr(u.MaterialProperty,'MP_'+key)),key)
+def const(v,col=1):
+    if isinstance(v,(int,float)):return expr('Constant',col,r=float(v))
+    return expr('Constant3Vector',col,constant=C(*v,1.))
+def node(arg):
+    if isinstance(arg,(int,float,list)):return const(arg)
+    return arg
+def op(typename,a,b=None,col=3):
+    out=expr(typename,col)
+    wire(node(a),out,'A' if b is not None else '')
+    if b is not None:wire(node(b),out,'B')
+    return out
+def mul(a,b,col=3):return op('Multiply',a,b,col)
+def add(a,b,col=4):return op('Add',a,b,col)
+def sample(kind,title,value,detailUV=False):
+    if title:
+        out=expr('TextureSampleParameter2D',1,parameter_name=title)
+    else:out=expr('TextureSample',1)
+    setprops(out,texture=textures[value],sampler_type=getattr(u.MaterialSamplerType,'SAMPLERTYPE_'+kind.upper()))
+    if detailUV:wire(detailUV,out,'UVs')
+    return out
+def scalar(name,value):
+    return expr('ScalarParameter',1,parameter_name=name,default_value=float(value))
+def vector(name,value):
+    return expr('VectorParameter',1,parameter_name=name,default_value=C(*value,1.))
+def expr(kind,col,**kwargs):
+    row=nextrow[col];nextrow[col]+=1
+    n=edit.create_material_expression(master,getattr(u,'MaterialExpression'+kind),-2600+col*265,-920+row*255)
+    if not n:raise RuntimeError('Node class unavailable '+kind)
+    return setprops(n,**kwargs)
+def makeparent(label,r):
+    global master,nextrow
+    path=matfolder+label
+    master=lookup(path)
+    if master and not SURFACES and cache.get(path)==version:return master
+    info('master '+label)
+    nextrow=defaultdict(int)
+    if not master:master=factory.create_asset(label,matfolder.rstrip('/'),u.Material,u.MaterialFactoryNew())
+    else:edit.delete_all_material_expressions(master)
+    setprops(master,two_sided=bool(r.get('both',False)))
+    if r.get('thin'):
+        setprops(master,blend_mode=u.BlendMode.BLEND_TRANSLUCENT,translucency_lighting_mode=u.TranslucencyLightingMode.TLM_SURFACE)
+        plug(scalar('Clarity',.34),'OPACITY')
+    if r.get('cutout'):setprops(master,blend_mode=u.BlendMode.BLEND_MASKED,opacity_mask_clip_value=.39)
+    if r.get('foliage'):setprops(master,shading_model=u.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
+    v=expr('VertexColor',2)
+    pigment=vector('Pigment',[1.,1.,1.])
+    base=mul(pigment,v,3)
+    rough=scalar('Roughness',1.)
+    metal=scalar('Metallic',0.)
+    normal=None
+    if r.get('colorMap'):
+        color=sample('Color','Albedo',r['colorMap'])
+        base=mul(base,color,4)
+        if r.get('cutout'):plug((color,'A'),'OPACITY_MASK')
+    if r.get('normalMap'):
+        normal=sample('Normal','Relief',r['normalMap'])
+        if r.get('waves'):
+            # Two close slopes in the vertex tangent basis. A short drift
+            # of the fine normal keeps a stable reflection at distance.
+            first=expr('Panner',1,speed_x=.0047,speed_y=.0082)
+            wire(first,normal,'UVs')
+            second=expr('Panner',1,speed_x=-.0164,speed_y=.0061)
+            scaled=expr('TextureCoordinate',0,u_tiling=1.963,v_tiling=1.474)
+            wire(scaled,second,'Coordinate')
+            ripple=sample('Normal','','WaveRelief_N',second)
+            normal=op('Normalize',add(normal,mul(ripple,[.497,.497,0.],4),5),col=6)
+    if r.get('armMap'):
+        mask=sample('Masks','Properties',r['armMap'])
+        plug((mask,'R'),'AMBIENT_OCCLUSION')
+        rough=mul((mask,'G'),rough)
+        metal=mul((mask,'B'),metal)
+    if r.get('fine'):
+        # UV1 is calibrated by object before import. Rougher surfaces receive
+        # coarser grain. The jitter pass is omitted to keep inlay edges crisp.
+        detail=expr('TextureCoordinate',0,coordinate_index=1)
+        grain=sample('Normal','','Fine_Grain_N',detail)
+        micro=sample('Normal','','Fine_Marble_N',detail)
+        dust=sample('Masks','','Fine_Mask',detail)
+        matte=op('Saturate',mul(add(rough,-.50,4),1./.35,5),col=6)
+        smooth=mul(mul(matte,matte,6),add(3.,mul(matte,-2.,6),7),7)
+        layer=expr('LinearInterpolate',7)
+        wire(micro,layer,'A');wire(grain,layer,'B');wire(smooth,layer,'Alpha')
+        normal=op('Normalize',add(normal or [0.,0.,1.],mul(layer,[1.,1.,0.],7),8),col=9)
+        rough=op('Saturate',add(rough,mul(add((dust,'R'),-.5,4),.36,5),6),col=7)
+        base=mul(base,mul(add(.89,mul((dust,'G'),.22,4),5),(dust,'B'),6),7)
+    if r.get('weathered'):
+        # An oblique world-space projection gives different lime, rain and
+        # exposure over every bay. One extra lookup per weathered material.
+        pos=expr('WorldPosition',0)
+        x=op('DotProduct',pos,[.000684,.000719,0.],1)
+        y=op('DotProduct',pos,[.000014,-.000017,-.001071],1)
+        coords=op('AppendVector',x,y,2)
+        deposits=sample('Masks','','Mottling',coords)
+        level=add(.707,mul((deposits,'R'),.471,4),5)
+        lime=mul((deposits,'G'),[.055,.076,.091],5)
+        base=mul(base,add(level,lime,6),7)
+        rough=op('Saturate',add(rough,mul(add((deposits,'B'),-.5,4),.16,5),6),col=7)
+    if normal:plug(normal,'NORMAL')
+    plug(rough,'ROUGHNESS')
+    plug(metal,'METALLIC')
+    plug(base,'BASE_COLOR')
+    if r.get('sunGlass'):
+        tint=mul(vector('Glow',[1.,.3,.1]),v,5)
+        daylight=expr('AtmosphericLightColor',2)
+        plug(mul(daylight,tint,6),'EMISSIVE_COLOR')
+    elif r.get('litWeave'):
+        glow=mul(vector('Glow',[1.,.3,.1]),v,5)
+        plug(mul(glow,color,6),'EMISSIVE_COLOR')
+    elif r.get('glow'):plug(vector('Glow',[1.,.3,.1]),'EMISSIVE_COLOR')
+    if r.get('foliage'):plug(mul(base,.45,7),'SUBSURFACE_COLOR')
+    if r.get('person'):
+        edit.set_base_material_usage(master,u.MaterialUsage.MATUSAGE_SKELETAL_MESH,True)
+    else:
+        edit.set_base_material_usage(master,u.MaterialUsage.MATUSAGE_NANITE,True)
+        edit.set_base_material_usage(master,u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES,True)
+    # Recompilation requires a renderer. Material graphs are saved here and
+    # compiled by the next rendering or cook pass.
+    if os.environ.get('REGIA_PREVIEW_SHADERS')=='1':edit.recompile_material(master)
+    save(master)
+    cache[path]=version
+    savecache()
+    return master
+parents={}
+materials={}
+version='Finish_v01'
+def use(name,r):
+    key=matfolder+'MI_'+name
+    label='M_Stone'+''.join('_'+tag for field,tag in [('colorMap','C'),('normalMap','N'),('armMap','M'),('fine','Detail'),('glow','Glow'),('both','Shell'),('cutout','Mask'),('foliage','Leaf'),('thin','Glass'),('sunGlass','SunGlass')] if r.get(field))
+    sig=hashlib.sha256((version+json.dumps(r,sort_keys=True)).encode()).hexdigest()
+    if r.get('waves'):label+='_Ripples'
+    if r.get('litWeave'):label+='_Veil'
+    if r.get('weathered'):label+='_Weather01'
+    if r.get('person'):label+='_Portrayal'
+    if label not in parents:parents[label]=makeparent(label,r)
+    mi=lookup(key)
+    if mi and cache.get(key)==sig and not SURFACES:return mi
+    if not mi:mi=factory.create_asset('MI_'+name,matfolder.rstrip('/'),u.MaterialInstanceConstant,u.MaterialInstanceConstantFactoryNew())
+    edit.set_material_instance_parent(mi,parents[label])
+    for field,title in [('colorMap','Albedo'),('normalMap','Relief'),('armMap','Properties')]:
+        if field in r:req(edit.set_material_instance_texture_parameter_value(mi,title,textures[r[field]]),title)
+    req(edit.set_material_instance_vector_parameter_value(mi,'Pigment',C(*r['color'],1.)),'pigment')
+    if r.get('thin'):req(edit.set_material_instance_scalar_parameter_value(mi,'Clarity',float(r.get('opacity',.34))),'clarity')
+    if r.get('glow'):req(edit.set_material_instance_vector_parameter_value(mi,'Glow',C(*r['glow'],1.)),'glow')
+    for field,title in [('rough','Roughness'),('metal','Metallic')]:
+        req(edit.set_material_instance_scalar_parameter_value(mi,title,float(r[field])),title)
+    edit.update_material_instance(mi)
+    save(mi)
+    cache[key]=sig
+    return mi
+for name,r in world['materials'].items():materials[name]=use(name,r)
+savecache()
+info('ready '+str(len(materials))+' materials in '+str(len(parents))+' families')
+meshes={}
+pending=[]
+def commit():
+    if not pending:return
+    u.CityFabric.finish_construction()
+    for path,mesh,sig in pending:
+        save(mesh)
+        cache[path]=sig
+    pending.clear();savecache()
+for name,r in world['meshes'].items():
+    path=meshfolder+name
+    obj=lookup(path)
+    # Version 04 supplies the tangent basis and keeps an undamaged fallback mesh.
+    sig='04'+r['hash']
+    if not obj or MESHES or cache.get(path)!=sig:
+        obj=u.CityFabric.import_piece(name,str(data/(name+'.regia')),[materials[k] for k in r['materials']],r['nanite'],r['collision'],r['df'])
+        req(obj,'import '+name)
+        pending.append((path,obj,sig))
+        if len(pending)>=8:commit()
+    meshes[name]=obj
+commit()
+info('all static meshes ready')
+people=[]
+for rec in world.get('people',[]):
+    key=rec['key']
+    name='P_'+key+'_'+rec['hash'][:12]+'_01'
+    obj=lookup('/Game/People/'+name)
+    if not obj:
+        info('resident '+key)
+        obj=u.CityFabric.import_resident(name,str(data/(key+'.person')),[materials[k] for k in rec['materials']])
+        req(obj,'import skeletal '+key)
+        u.CityFabric.finish_construction()
+        rig=obj.get_editor_property('skeleton')
+        req(rig,'skeleton '+key)
+        save(rig)
+        save(obj)
+    people.append(obj)
+if people:info('resident assets ready '+str(len(people)))
+
+if lib.does_asset_exist(target):
+    req(level.load_level(target),'load study')
+    prior=[a for a in actors.get_all_level_actors() if a.actor_has_tag('Regia')]
+    if prior:req(actors.destroy_actors(prior),'remove previous generated actors')
+else:
+    req(level.new_level(target),'new level')
+def tag(a,name,extra=''):
+    req(a,'spawn '+name)
+    setprops(a,tags=['Regia']+([extra] if extra else []))
+    a.set_actor_label(name)
+    return a
+def spawn(cls,name,pos=(0.,0.,0.),rot=R(),extra=''):
+    return tag(actors.spawn_actor_from_class(cls,V(*pos),rot),name,extra)
+if people:
+    ensemble=spawn(u.Passers,'Inhabitants')
+    count=ensemble.cast_residents(people,str(data/world.get('motions','Motions.regiaanim')),str(data/'Visits.regiapath'))
+    req(count==world['population'],'resident count mismatch')
+    info('resident population '+str(count))
+arrays=defaultdict(list)
+singles=[]
+for row in world['actors']:
+    if row[-2] and not row[-1]:arrays[(row[0],row[-3])].append(row)
+    else:singles.append(row)
+for (name,limit),rows in arrays.items():
+    if len(rows)==1:
+        singles.extend(rows)
+        continue
+    r=world['meshes'][name]
+    obj=spawn(u.RegiaRow,name+' × '+str(len(rows)))
+    transforms=[]
+    for _,x,y,z,a,sx,sy,sz,*_ in rows:
+        transforms.append(u.Transform(location=V(x*100,y*100,z*100),rotation=R(pitch=0,yaw=a,roll=0),scale=V(sx,sy,sz)))
+    total=obj.arrange(meshes[name],transforms,limit*100,r['collision'],r['cast'],r['proxy'])
+    req(total==len(rows),name+' instance count mismatch')
+for row in singles:
+    name,x,y,z,a,sx,sy,sz,limit,static,style=row
+    r=world['meshes'][name]
+    obj=tag(actors.spawn_actor_from_object(meshes[name],V(x*100,y*100,z*100),R(pitch=0,yaw=a,roll=0)),name,style)
+    obj.set_actor_scale3d(V(sx,sy,sz))
+    comp=obj.static_mesh_component
+    comp.set_collision_profile_name('BlockAll' if r['collision'] else 'NoCollision')
+    obj.set_actor_enable_collision(r['collision'])
+    comp.set_cast_shadow(r['cast'])
+    if limit:comp.set_cull_distance(float(limit)*100)
+    if r['proxy']:
+        obj.set_actor_hidden_in_game(True)
+        comp.set_visibility(False)
+    if not static:comp.set_mobility(u.ComponentMobility.MOVABLE)
+info('placed '+str(len(world['actors']))+' elements in '+str(len(singles)+sum(1 for a in arrays.values() if len(a)>1))+' components')
+def light(cls,name,pos,lumens,rot=R(),extra=''):
+    a=spawn(cls,name,pos,rot,extra)
+    c=a.get_component_by_class(u.LightComponentBase)
+    c.set_mobility(u.ComponentMobility.MOVABLE)
+    setprops(c,intensity=float(lumens))
+    return a,c
+spawn(u.SkyAtmosphere,'Above the Bosporus')
+if os.environ.get('REGIA_CLEAR_SKY','0')!='1':
+    cumulus=spawn(u.VolumetricCloud,'Clouds crossing the strait')
+    layer=cumulus.get_component_by_class(u.VolumetricCloudComponent)
+    setprops(layer,layer_bottom_altitude=1.521,layer_height=3.057,view_sample_count_scale=.612,shadow_view_sample_count_scale=.407,sky_light_cloud_bottom_occlusion=.28)
+a,c=light(u.SkyLight,'Sky',(0,0,7250),3.38)
+setprops(c,real_time_capture=True)
+a,c=light(u.DirectionalLight,'Sun',(0.,0.,8200.),21.5,R(pitch=world['sun'][0],yaw=world['sun'][1],roll=0))
+setprops(c,atmosphere_sun_light=True,use_temperature=True,temperature=5530.,volumetric_scattering_intensity=1.78)
+a=spawn(u.ExponentialHeightFog,'Air',(0.,0.,-300.))
+fog=a.get_component_by_class(u.ExponentialHeightFogComponent)
+setprops(fog,fog_density=.0061,fog_height_falloff=.073,fog_max_opacity=.77,fog_inscattering_luminance=C(.277,.397,.513,1.),enable_volumetric_fog=True,volumetric_fog_scattering_distribution=.32,volumetric_fog_extinction_scale=1.61,volumetric_fog_distance=9910.)
+for x,y,z,tagname,lumens,radius,temp in world['lights']:
+    a,c=light(u.PointLight,tagname,(100*x,100*y,100*z),lumens,extra=tagname)
+    islamp=tagname in ('Oil','Vesper')
+    setprops(c,attenuation_radius=float(radius),use_temperature=True,temperature=float(temp),cast_shadows=False,source_radius=23. if islamp else 102.,specular_scale=.135 if islamp else .004,volumetric_scattering_intensity=.107)
+    setprops(c,max_draw_distance=max(2440.,radius*5.5) if islamp else max(5250.,radius*6.),max_distance_fade_range=1090. if islamp else 1760.)
+start=world['start']
+position=[start[0]*100,start[1]*100,start[2]*100+94]
+pose=R(pitch=world['aim'][0],yaw=world['aim'][1],roll=0)
+spawn(u.PlayerStart,'Arrival',position,R(pitch=0.,yaw=world['aim'][1],roll=0))
+u.get_editor_subsystem(u.UnrealEditorSubsystem).set_level_viewport_camera_info(V(*position)+V(0,0,75),pose)
+u.CityFabric.finish_construction()
+req(level.save_current_level(),'save map')
+info('level saved '+target)

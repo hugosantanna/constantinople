@@ -1,0 +1,382 @@
+"""Side aisle chambers, subsidiary colonnades and the returning galleries.
+Y positive is liturgical south. X positive leads to the eastern hemicycle.
+Dimensions are survey fits, simplified for the playable district.
+"""
+from marble import *
+EX=24.055
+EY=13.835
+ER=6.389
+PHI0=141.5
+PHI1=-24.125
+def ex_pos(sx,sy,f,z=0,r=ER):
+    a=radians(mix(PHI0,PHI1,f))
+    return ((EX+r*cos(a))*sx,(EY+r*sin(a))*sy,z)
+def azimuth(u,v):return degrees(atan2(v[1]-u[1],v[0]-u[0]))
+def midpoint(u,v):return tuple(.5*(a+b) for a,b in zip(u,v))
+def edge(p,u,v,interior=(0.,0.,0.)):
+    """A frame with +Y facing the interior of the space, between two points."""
+    mid=midpoint(u,v)
+    angle=azimuth(u,v)
+    left=-(v[1]-u[1])*(interior[0]-u[0])+(v[0]-u[0])*(interior[1]-u[1])
+    if left<0:angle+=180
+    return p.sub(*mid,angle)
+def supports_above():
+    column('ExedraRed',.512,10.476,'Porphyry')
+    column('GalleryMint',.326,6.047,'Verde')
+    column('GalleryPlain',.331,6.047,'Pavonazzetto')
+    column('AisleJasper',.452,7.71,'Verde')
+    column('AisleIvory',.45,7.71,'Proconnesian')
+    column('GalleryAisle',.292,5.646,'Pavonazzetto',deep=False)
+    column('VestibuleGreen',.294,4.356,'Verde')
+    column('UpperRose',.295,4.324,'RedMarble',deep=False)
+    p=Frame(Piece('SquarePost'))
+    p.box('MarbleCut',0,0,-.01,1.308,1.308,.229,.034,chip=.932)
+    p.box('Chalk',0,0,.189,1.198,1.198,.157,.023)
+    p.box('Giallo',0,0,.334,1.121,1.121,.198,.022)
+    p.box('Proconnesian',0,0,.511,.938,.938,6.232,.043,c=.96,offset=True)
+    for i in range(4):
+        q=p.sub(a=90*i)
+        q.box('Verde',0,.461,.713,.714,.054,5.816,.023,c=.84,offset=True)
+        q.box('Pavonazzetto',0,.481,.794,.621,.042,5.651,.019,c=.95,offset=True)
+        for j in range(2):
+            rosette(q,0,.536,6.817+.451*j,.153,'Gilt','Porphyry',6)
+    p.box('Chalk',0,0,6.639,1.031,1.031,.139,.012)
+    p.box('MarbleCut',0,0,6.758,1.126,1.126,.667,.014)
+    p.box('Giallo',0,0,7.327,1.239,1.239,.167,.022)
+    p.box('MarbleCut',0,0,7.478,1.445,1.445,.266,.021)
+    p.mesh.save(False)
+def edge_arch(p,w,z,top,r,deep,style=0):
+    # The centre of a recessed curved colonnade uses chords at both levels.
+    rise=r*.993;inset=w*.5-r
+    p.spandrel('GoldVault' if style else 'RedMarble',0,0,z,r,deep,top,n=25,rise=rise)
+    for s in [-1,1]:
+        p.box('RedMarble' if not style else 'GoldVault',s*(w*.5-.5*inset),0,z-.092,inset+.119,deep,top-z+.104)
+        p.box('Proconnesian',s*(r+.5*inset),0,z-.114,inset+.173,deep+.152,.227,.018)
+    for sign in [-1,1]:
+        q=p.sub(0,sign*deep*.5,0,180 if sign<0 else 0)
+        for m,u,b,y,dep in [('Chalk',-.061,.091,.016,.114),('RedMarble',.029,.079,.063,.092),('Giallo',.107,.195,.056,.063),('Chalk',.268,.073,.111,.077)]:
+            q.arch(m,0,y,z,r+u,dep,b,n=25,rise=rise+u)
+        q.voussoirs('Pavonazzetto',0,.11,z,r+.137,.067,.102,21,'Smalt',4,rise=rise+.137,gap=.016)
+        for side in [-1,1]:
+            u=side*(.5*w-.129)
+            if style==0:rosette(q,u,.041,top-.769,.286,'Giallo','Verde')
+        q.box('Black',0,.022,top-.226,w+.122,.289,.083,.008)
+        q.box('MarbleCut',0,.043,top-.141,w+.114,.321,.187,.014)
+    p.rod('Iron',(-w*.56,0,z-.418),(w*.56,0,z-.418),.043,n=9)
+def gallery_fence(p,w):
+    # Solid parapet slabs including a shallow cross slab on the nave side.
+    p.box('MarbleCut',0,0,13.368,w+.079,1.136,.481,.028,chip=.52)
+    p.box('Verde',0,0,13.739,w+.022,1.166,.105,.014)
+    p.box('Chalk',0,0,13.818,w+.078,.289,1.174,.021,c=.932)
+    p.box('Pavonazzetto',0,.149,13.943,w-.291,.071,.904,.012,c=.951)
+    p.box('MarbleCut',0,.181,14.026,w-.481,.044,.753,.011,c=.966)
+    rosette(p,0,.218,14.412,.318,'Chalk','Verde',6)
+    p.box('Black',0,0,14.899,w+.027,.36,.079,.013)
+    p.box('Chalk',0,0,14.971,w+.066,.429,.117,.017)
+def apsidal_order():
+    # Each of the four radial pairs has two lower shafts (three openings),
+    # six smaller gallery shafts (seven openings) and a separate parapet.
+    for sx,sy in product((-1,1),repeat=2):
+        key='Hemicycle_'+('E' if sx>0 else 'W')+('S' if sy>0 else 'N')
+        p,q=point_pair(key)
+        center=(sx*EX,sy*EY,0)
+        for level in [0,1]:
+            n=7 if level else 3
+            nodes=[ex_pos(sx,sy,i/n) for i in range(n+1)]
+            for i,pos in enumerate(nodes[1:-1]):
+                angle=azimuth(center,pos)-90.
+                xx,yy,_=pos
+                if not level:
+                    p.instance('ExedraRed',xx,yy,0.,angle)
+                    supports(q,xx,yy,.0,.528,10.49)
+                else:p.instance('GalleryMint' if i%3 else 'GalleryPlain',xx,yy,13.813,angle)
+            for j,(u,v) in enumerate(zip(nodes,nodes[1:])):
+                w=dist(u,v)
+                f=edge(p,u,v,center)
+                if level:
+                    gallery_fence(f,w+.078)
+                    edge_arch(f,w+.049,19.861,22.694,w*.5-.318,1.128,1)
+                    bands(f,w+.147,22.673,.53,.746,1.103)
+                    f.box('GoldVault',0,0,22.773,w+.221,1.197,.931)
+                    if j%2==1:hang(f,0,-.113,20.842,16.237,'Lamp_GlassSingle',0.,1.56)
+                else:
+                    edge_arch(f,w+.106,10.502,12.829,w*.5-.988,1.437)
+                    f.box('MarbleCut',0,-.131,12.691,w+.13,1.697,.719)
+                    skirt(f.sub(0,.737),w+.331)
+                    if j==1:hang(f,0,.157,12.631,3.736,'Lamp_SilverDish',1.)
+                    for end in [-1,1]:
+                        f.drum('Giallo',end*w*.5,.368,12.26,.492,.563,n=12)
+        # Short wall extensions connect the arc ends to the springers.
+        for x,y,_ in (ex_pos(sx,sy,0),ex_pos(sx,sy,1)):
+            p.box('GoldVault',x,y,10.463,1.436,1.713,13.294)
+            p.box('MarbleCut',x,y,9.816,1.62,1.771,.748,.031)
+            p.box('Verde',x,y,-.09,1.347,1.55,10.022,.038,c=.914,offset=True)
+            p.box('Proconnesian',x,y,.01,1.526,1.749,.743,.029)
+            p.box('MarbleCut',x,y,12.466,1.728,1.871,1.012,.031)
+            q.box('Collision',x,y,-.171,1.422,1.618,10.647)
+        # Lesser piers at the east and west ends are pierced by a passage on
+        # the transverse axis. The broad imperial door and apse stay clear.
+        for x0,x1 in [(29.720,33.621),(36.231,38.178)]:
+            a=p.sub(.5*(x0+x1)*sx,9.321*sy)
+            b=q.sub(.5*(x0+x1)*sx,9.321*sy)
+            h=x1-x0
+            a.box('PaleBrick',0,0,-.233,h,4.127,25.252)
+            b.box('Collision',0,0,-.246,h+.047,4.211,13.689)
+            for i in range(4):
+                length=4.127 if i%2 else h
+                d=h if i%2 else 4.127
+                f=a.sub(a=90*i).sub(0,d*.5)
+                revet(f,length,8.533,'Proconnesian','Giallo',seed=i+sx+sy)
+                panel(f,0,.072,8.419,length,4.019,'Giallo','RedMarble','Proconnesian')
+                skirt(f,length)
+                revet(f,length,8.414,'Verde','Proconnesian',base=13.402,seed=i)
+                bands(f,length,22.201,.074,.684,1.12)
+                f.box('GoldVault',0,.01,22.749,length,.173,2.134)
+        a=p.sub(34.925*sx,9.321*sy)
+        for z,top in [(6.548,13.568),(19.022,25.165)]:
+            a.spandrel('GoldVault',0,0,z,1.356,4.249,top)
+            for s in [-1,1]:
+                a.arch('Pavonazzetto',0,s*2.127,z,1.224,.373,.342,n=23)
+                a.voussoirs('Chalk',0,s*2.347,z,1.246,.116,.167,21,'Giallo',4)
+                for x in [-1.28,1.28]:
+                    a.box('MarbleCut',x,s*2.172,z-6.649,.187,.419,6.743,.013,c=.912)
+                if z<10:
+                    panel(a.sub(0,s*2.167,0,0 if s==1 else 180),0,0,8.231,2.921,4.226)
+                    skirt(a.sub(0,s*2.153,0,0 if s==1 else 180),2.944)
+        paired(p,q)
+def straight_gallery():
+    for i in (0,180):
+        p=Frame(Piece('SouthernGalleries'+str(i)),0,0,0,i)
+        a=p.sub(0,GAUGE,0,180)
+        w=22.4/7.
+        for j in range(7):
+            x=(j-3)*w
+            f=a.sub(x,0)
+            gallery_fence(f,w)
+            edge_arch(f,w,19.861,22.611,1.183,1.377,1)
+            bands(f,w,22.531,.797,.607,1.409)
+            if j<6:a.instance('GalleryMint',x+1.6,0,13.817)
+        p.box('GoldVault',0,17.47,22.842,22.807,1.884,.974)
+        shell.high_bays(p,1 if i==0 else -1)
+        for x in [-2.35,2.35]:
+            for y in [20.75,30.95]:
+                p.instance('GalleryAisle',x,y,13.388)
+        for x0,x1 in [(-11.22,-2.35),(-2.35,2.35),(2.35,11.22)]:
+            for y0,y1 in [(17.31,20.75),(20.75,30.95),(30.95,35.26)]:
+                a=p.sub(.5*(x0+x1),.5*(y0+y1))
+                vault(a,x1-x0,y1-y0,19.03,3.919,'GoldVault','BlueSmalt',12)
+            if x0>-10:
+                a=p.sub(x0,25.85,0,90)
+                a.spandrel('GoldVault',0,0,19.022,5.105,1.238,23.116,rise=3.282)
+        shell.middle_cover(p)
+        p.mesh.save()
+
+def aisle_light(p,w,style):
+    """Ground-storey window bay seen from outside. Daylight passes through
+    the actual grilles. An additional row of smaller lights sits in the arch.
+    """
+    n=max(1,round(w/2.836))
+    span=min(n*1.926,w-1.142)
+    # Heights of the lower courses and vaults remain tied to the nave.
+    top=13.242;wide=w>8.31
+    sill=2.576 if wide else 2.193
+    p.box('OldBrick',0,0,-.657,w+.014,1.116,sill+.669)
+    shell.ashlar(p,w,.522,-.662,4,.486,.197)
+    shell.ashlar(p,w,.534,1.281,1,.565,.156,1)
+    shell.fabric(p,w,.558,1.873,sill,style,.276)
+    a=p.sub(0,-.556,0,180)
+    revet(a,w,sill-.024,'Proconnesian','Giallo',seed=style)
+    for s in (-1,1):
+        x=s*(span+w)*.25;half=(w-span)*.5
+        p.box('PaleBrick',x,0,sill-.012,half+.016,1.108,top-sill+.035)
+        shell.fabric(p.sub(x),half,.556,sill+.341,12.553,style+round(p.x*7)+s,.474)
+        revet(a.sub(x,0),half,7.562-sill,'Pavonazzetto','Verde',base=sill-.013,seed=style+1)
+        a.box('GoldVault',x,.017,7.618,half+.083,.096,5.163)
+    def low(z,h,rise,m,stop):
+        for j in range(n):
+            size=span/n-.269 if n>1 else span-.119
+            b=p.sub((j+.5-n*.5)*span/n,0)
+            for s in (-1,1):b.box(m,s*(span/n+size)*.25,0,z-.011,(span/n-size)*.5+.01,1.115,stop-z+.018)
+            shell.large_light(b,size,1.119,z,z+h,rise,stop,1,m)
+    low(sill,3.166 if wide else 3.594,.873,'OldBrick',7.628)
+    bands(a,w,7.256,0,.481,.962)
+    if wide:
+        p.box('OldBrick',0,0,7.605,span,1.113,.487)
+        shell.large_light(p,span,1.12,8.078,9.784,2.396,top,3,'PaleBrick')
+    else:
+        p.box('OldBrick',0,0,7.612,span,1.114,.418)
+        low(8.009,2.334,.948,'PaleBrick',top)
+    bands(a,w,12.448,0,.397,1.407)
+    shell.ledge(p,w,.511,12.931,.274,.176)
+def outer_wings():
+    """Eastern and western aisle quadrants. The rear edge follows the curved
+    gallery perimeter. The open centre remains free of flat ceilings.
+    """
+    for sx,sy in product([-1,1],repeat=2):
+        key=('East' if sx==1 else 'West')+('South' if sy==1 else 'North')
+        p,q=point_pair('OuterBay'+key)
+        lo=18.941;hi=38.479 if sx==1 else 38.371
+        cx=.5*(lo+hi);w=hi-lo
+        f=p.sub(cx*sx,35.304*sy,0,0 if sy==1 else 180)
+        # The largest bay is between the two square-column lines.
+        # Service margins narrow into the stair piers at either side.
+        divisions=[lo,21.074,32.764,hi]
+        for i,(u,v) in enumerate(zip(divisions,divisions[1:])):
+            a=f.sub(sx*sy*(.5*(u+v)-cx))
+            if i==1:
+                aisle_light(a,v-u,sx*29+sy+i)
+                shell.small_strip(a,v-u,27*sx+sy)
+            elif i==2:
+                aisle_light(a,v-u,i+sx)
+                shell.light_strip(a,v-u,style=3+sy)
+            else:
+                a.box('OldBrick',0,0,-.653,v-u+.013,1.119,23.799)
+                shell.ashlar(a,v-u,.535,-.663,5,.491,.199)
+                shell.fabric(a,v-u,.565,2.166,22.618,sx*5+sy,.76)
+                revet(a.sub(0,-.561,0,180),v-u,7.626,seed=i)
+                a.box('GoldVault',0,-.55,7.621,v-u,.082,15.419)
+            p.mesh.flush()
+        q.box('Collision',cx*sx,35.248*sy,-.346,w+.088,1.237,13.812)
+        if sx>0:
+            for i,(u,v) in enumerate(((7.511,12.663),(12.663,19.331),(19.331,32.448),(32.448,35.889))):
+                t=p.sub(38.562,sy*.5*(u+v),0,-90)
+                width=v-u
+                if i==2:
+                    aisle_light(t,width,sx+sy+i)
+                    shell.light_strip(t,width,style=sy,centre=True)
+                elif i==1:
+                    aisle_light(t,width,8+sy)
+                    shell.small_strip(t,width,sy)
+                else:
+                    t.box('PaleBrick',0,0,-.61,width+.011,1.121,23.796)
+                    masonry=t.sub(0,-.556,0,180)
+                    revet(masonry,width,7.611,'Proconnesian','Verde',seed=i)
+                    masonry.box('GoldVault',0,.017,7.574,width,.09,15.599)
+                    shell.ashlar(t,width,.538,-.634,5,.489,.176)
+                    shell.fabric(t,width,.566,1.923,22.311,sy*41+i,.763)
+                    if i==3:
+                        blind_arch(t,.146,.548,4.095,1.083,2.944,'OldBrick','Mortar')
+                    shell.ledge(t,width,.552,22.478,.306,.212)
+                p.mesh.flush()
+            q.box('Collision',38.515,sy*21.718,-.52,1.237,28.362,13.712)
+        else:
+            a=p.sub(37.534*sx,22.913*sy,0,-90)
+            for i in range(3):
+                u=8.625*(i-1)
+                a.box('GoldVault',u,0,8.348,8.664,.214,4.546)
+                a.box('PaleBrick',u,-.76,13.094,8.668,1.733,10.611)
+                blind_arch(a,u,.112,15.324,5.145,4.677,'PaleBrick','Glass',3,True)
+                bands(a.sub(u,0),8.627,20.859,.134,.317,1.281)
+        # Ground at the outer quadrants, aligned with the two cut floor tiles
+        # beside the central vaulted passage.
+        x0,x1=(11.199,38.559) if sx>0 else (-37.653,-11.199)
+        y0,y1=(17.371,35.338) if sy>0 else (-35.338,-17.371)
+        q.slab('Collision',.5*(x0+x1),.5*(y0+y1),-.006,x1-x0+.018,y1-y0+.017,.358)
+        floor_field(p,19.023 if sx>0 else -37.651,38.523 if sx>0 else -19.023,y0,y1,-.007,1.772,2.362)
+        p.slab('MarbleCut',18.967*sx,25.86*sy,-.011,.246,17.982,.294,.019,c=.899)
+        p.slab('Verde',29.239*sx,25.85*sy,.008,20.754,.262,.096,.007,c=.87,offset=True)
+        p.slab('Black',28.153*sx,25.679*sy,.009,18.298,.067,.074,.004,c=.9)
+        p.slab('Verde',28.153*sx,25.128*sy,.011,.322,19.42,.113,.011,c=.926,offset=True)
+        # Square columns at each church end, circular towards the main pier.
+        for i,(x,y) in enumerate([(20.192,20.822),(20.192,30.861),(33.864,20.822),(33.864,30.861)]):
+            f=p.sub(x*sx,y*sy)
+            if i>1:
+                f.instance('SquarePost')
+                q.box('Collision',x*sx,y*sy,-.003,1.111,1.117,7.811)
+            else:
+                f.instance('AisleIvory' if sx*sy>0 else 'AisleJasper')
+                supports(q,x*sx,y*sy,0,.459,7.811)
+            f.instance('GalleryAisle',0,0,13.412)
+        x=[20.192,33.864];y=[20.822,30.861]
+        # Domical quadrants bounded by elliptical longitudinal arches.
+        for layer in range(2):
+            z,top,rise=(7.721,12.893,4.936) if layer==0 else (19.04,23.382,4.124)
+            for i in range(4):
+                a=p.sub(27.028*sx,25.841*sy,0,90*i)
+                r,d=((x[1]-x[0])*.5,(y[1]-y[0])*.5) if i%2==0 else ((y[1]-y[0])*.5,(x[1]-x[0])*.5)
+                a.spandrel('GoldVault',0,d,z,r,.904,top,n=28,rise=rise-.297)
+                for s in [-1,1]:
+                    a.arch('BlueSmalt',0,d+s*.467,z,r-.106,.133,.154,n=32,rise=rise-.453)
+                    a.arch('RedSmalt',0,d+s*.481,z,r+.057,.139,.071,n=32,rise=rise-.309)
+                a.rod('Iron',(-r,d,z-.121),(r,d,z-.121),.044,n=9)
+            f=p.sub(27.028*sx,25.841*sy)
+            vault(f,13.692,10.079,z,rise,'GoldVault','BlueSmalt',21)
+            wreath(f.sub(z=z+rise-.031),1.178)
+            for xx0,xx1 in [(18.926,20.192),(20.192,33.864),(33.864,38.312)]:
+                for yy0,yy1 in [(17.411,20.822),(20.822,30.861),(30.861,35.324)]:
+                    if xx0==20.192 and yy0==20.822:continue
+                    if yy0==17.411 and xx0==20.192:continue
+                    f=p.sub(.5*(xx0+xx1)*sx,.5*(yy0+yy1)*sy)
+                    vault(f,xx1-xx0+.017,yy1-yy0+.017,z,rise-.029,'GoldVault','RedSmalt',12,False)
+            for i in range(2):
+                a=p.sub(34.119*sx,15.937*sy)
+                if i==0:
+                    vault(a,8.349,9.934,z,rise-.052,'GoldVault','BlueSmalt',17,False)
+                else:
+                    # The former cross arch terminated in air. Use a low
+                    # transverse return seated over the two masonry ends.
+                    a.spandrel('GoldVault',0,0,z,4.102,.466,top,n=18,rise=rise-.419)
+                    for end in (-1,1):a.box('GoldVault',end*4.108,0,z-.135,.616,.786,top-z+.142)
+                    a.arch('BlueSmalt',0,0,z,4.04,.555,.179,n=22,rise=rise-.556)
+                    for end in (-1,1):
+                        a.box('MarbleCut',end*4.106,0,z-.239,.917,1.002,.312,.023)
+                        if layer==0:
+                            # The return sits above the exterior pier and the
+                            # red column on the end chord of the exedra.
+                            target=ex_pos(sx,sy,1)
+                            v=a.pt(-sx*4.108,0,z-.05)
+                            w=(target[0],target[1],z-.05)
+                            p.beam('Proconnesian',v,w,.814,.612,c=.932)
+                            p.box('GoldVault',.5*(v[0]+w[0]),.5*(v[1]+w[1]),z,.849,abs(w[1]-v[1])+.654,top-z+.011)
+                        else:a.box('GoldVault',end*4.108,0,z-5.618,.71,.911,5.687)
+            # Roof slab cut to the actual curved edge. No opening to the sky
+            # between the three-chord order and seven-chord gallery.
+            xy=[(ex_pos(sx,sy,i/(7 if layer else 3),r=6.032)[:2]) for i in range((7 if layer else 3)+1)]
+            xy+=[(30.67*sx,10.831*sy),(38.504*sx,10.697*sy),(38.504*sx,35.783*sy),(18.923*sx,35.783*sy)]
+            ht=13.396 if layer==0 else 23.518
+            p.floorpoly('GoldVault',xy,ht,ht-top+.134)
+            p.floorpoly('Proconnesian' if layer==0 else 'OldBrick',xy,ht+.049,.127,c=.92)
+        shell.end_cover(sx,sy)
+        hang(p,27.028*sx,25.841*sy,12.809,3.81,'Polykandelon_Cross',1.)
+        lamp(p.pt(27.13*sx,25.92*sy,8.64),'SkyFill',253.,1114,4820)
+        lamp(p.pt(34.41*sx,15.474*sy,7.622),'SkyFill',137.,814,4620)
+        paired(p,q)
+def closing_gates():
+    # Covers the exposed exterior junction between the narthex and walk.
+    for sign in [-1,1]:
+        p,q=point_pair('WindowReturns'+str(int(sign>0)),-51.135,35.706*sign,0,180 if sign<0 else 0)
+        p.box('OldBrick',0,0,9.316,7.818,1.496,5.327)
+        shell.fabric(p,7.617,.756,9.496,14.31,round(sign)*437,.514)
+        p.box('Lead',0,0,14.603,8.189,1.914,.212,.028)
+        for sx in [-1,1]:
+            p.box('RedBrick',3.75*sx,0,-.646,1.022,1.642,15.354)
+            q.box('Collision',3.75*sx,0,-.708,1.062,1.672,15.512)
+        blind_arch(p,0,.788,10.273,4.476,3.36,'OldBrick','Glass',3,True)
+        paired(p,q)
+def aisle_west_east():
+    inspection('Joined',[
+        stop('Arrival',-45.099,0,0,8,0,1.82),
+        stop('Inside',-33.821,0,0,11,0,1.317,False),
+        stop('Light',-24.345,.821,0,15,32,1.312,False),
+        stop('Curve',-17.721,6.63,0,22,56,1.241,False),
+        stop('_Centre',1.17,1.261,0,11,2,.031,False),
+        stop('King',9.44,8.089,0,-31,52,1.41,False),
+        stop('Near',.27,13.09,0,22,97,1.21,False),
+        stop('Ground',0,25.876,0,17,176,1.21,False),
+        stop('Through',-16.611,25.889,0,8,179,1.07,False),
+        stop('NewBays',-27.331,25.815,0,13,174,1.334,False),
+        stop('_Rear',-32.421,28.12,0,7,178,.08,False),
+        stop('Out',-42.413,28.148,0,3,180,1.211,False)])
+    inspection('Returns',[
+        stop('Aisle',-30.064,27.422,0,16,0,1.691),
+        stop('Balconies',-15.082,-5.173,0,28,157,1.416),
+        stop('Gallery',-9.541,-8.958,0,28,71,1.572),
+        stop('Arc',-21.473,9.013,0,30,118,1.471),
+        stop('Porphyry',-23.431,19.902,0,24,-15,1.693),
+        stop('Chamber',-31.786,28.184,0,23,15,1.77),
+        stop('ToPier',-21.01,25.88,0,13,5,1.69),
+        stop('Above',-25.871,23.27,0,74,69,1.446),
+        stop('Court',-87.41,10.64,0,18,-9,1.655),
+        stop('RearView',-32.568,42.811,0,25,-52,1.516)])
+def galleries():
+    supports_above();apsidal_order();straight_gallery();outer_wings();closing_gates();aisle_west_east()

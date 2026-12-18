@@ -1,0 +1,20 @@
+<!doctype html><meta charset=utf-8><title>City review</title>
+<style>*{margin:0}canvas{width:100vw;height:100vh;display:block}</style>
+<canvas></canvas><script src="../three.min.js"></script><script src="../Study/world.js"></script>
+<script src="../Study/surfaces.js"></script><script src="../Study/engine.js"></script>
+<script>
+(async()=>{
+ const canvas=document.querySelector("canvas");
+ const city=await buildCity(canvas,console.log);
+ window.lab=city;
+ let clock=0;
+ window.frame=(x,y,z,a,b,c,key='morning',fov=46,quality=1,steps=1)=>{
+   city.time(key);
+   if(window.quality!==quality)city.setQuality(window.quality=quality);
+   let V=THREE.Vector3;
+   for(let i=0;i<steps;i++)city.draw(new V(x,y,z),new V(a,b,c),fov,clock);
+   return [city.renderer.info.render.calls,city.renderer.info.render.triangles,city.items.filter(o=>o.mesh.visible).reduce((s,o)=>s+o.mesh.count,0)];
+ };
+ window.loaded=1;
+})();
+</script>

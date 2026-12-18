@@ -1,0 +1,13 @@
+# Windows x64, CPython 3.10.11
+numpy==1.26.0
+scipy==1.15.3
+opencv-python==4.6.0.66
+pillow==10.3.0
+soundfile==0.13.1
+requests==2.32.5
+mapbox-earcut==1.0.3
+pyproj==3.6.1
+shapely==2.0.7
+embreex==4.4.0.post1
+fast-simplification==0.2.0
+playwright==1.51.0

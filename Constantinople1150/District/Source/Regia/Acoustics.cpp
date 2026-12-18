@@ -1,0 +1,272 @@
+#include "Acoustics.h"
+#include "DistrictMode.h"
+#include "Engine/World.h"
+#include "AudioDevice.h"
+#include "Audio.h"
+#include "Components/AudioComponent.h"
+#include "Sound/SoundWave.h"
+#include "Sound/SoundAttenuation.h"
+#include "Kismet/GameplayStatics.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+
+namespace
+{
+    const TCHAR* StepsByStone[]={TEXT("Road"),TEXT("StepStone"),TEXT("Nave"),TEXT("WoodStep")};
+    float InBox(const FVector& P,double X1,double X2,double Y1,double Y2,float Blur)
+    {
+        const float D=FMath::Min(FMath::Min(float(P.X)-X1,X2-float(P.X)),FMath::Min(float(P.Y)-Y1,Y2-float(P.Y)));
+        return FMath::SmoothStep(-Blur,Blur,D);
+    }
+    FVector OnStreet(const FVector& P)
+    {
+        return (P-FVector(-128,116,-.46)).RotateAngleAxis(16.15,FVector::UpVector);
+    }
+    FVector InCity(double X,double Y,double Z)
+    {
+        return FVector(-128,116,-.46)+FVector(X,Y,Z).RotateAngleAxis(-16.15,FVector::UpVector);
+    }
+}
+
+USoundWave* URegiaAcoustics::Wave(const FName& Key) const
+{
+    if(const auto* Sound=Sounds.Find(Key))return Sound->Get();
+    return nullptr;
+}
+
+USoundAttenuation* URegiaAcoustics::Attenuate(float Inner,float Falloff)
+{
+    auto* Curve=NewObject<USoundAttenuation>(this);
+    auto& A=Curve->Attenuation;
+    A.bAttenuate=true;
+    A.bSpatialize=true;
+    A.AttenuationShapeExtents=FVector(Inner,0.,0.);
+    A.FalloffDistance=Falloff;
+    A.bAttenuateWithLPF=true;
+    A.LPFRadiusMin=Inner*1.36f;
+    A.LPFRadiusMax=Falloff;
+    A.LPFFrequencyAtMin=15400.f;
+    A.LPFFrequencyAtMax=1707.f;
+    A.bEnableOcclusion=false;
+    return Curve;
+}
+void URegiaAcoustics::Place(FName Name,FVector Metres,float Range,float Gain,bool DayOnly,bool Loop,float Delay,float Pitch)
+{
+    auto& Site=Sources.AddDefaulted_GetRef();
+    Site.Name=Name;Site.Location=Metres*100.;
+    Site.Range=Range*100.f;Site.BaseGain=Gain;Site.bDay=DayOnly;Site.bRepeat=Loop;Site.Next=Delay;Site.Pitch=Pitch;
+}
+void URegiaAcoustics::Open(ADistrictMode* Owner,bool Test,bool Capture)
+{
+    Mode=Owner;
+    if(!Mode)return;
+    auto Read=[&](const FString& Key)
+    {
+        const FString Path=FString::Printf(TEXT("/Game/Soundscapes/%s.%s"),*Key,*Key);
+        auto* Asset=LoadObject<USoundWave>(nullptr,*Path);
+        if(!Asset)return;
+        if(Key.StartsWith(TEXT("Loop")))Asset->bLooping=true;
+        Sounds.Add(FName(*Key),Asset);
+    };
+    for(auto* KindName:StepsByStone)for(int32 I=0;I<6;++I)Read(FString::Printf(TEXT("%s%d"),KindName,I));
+    for(int32 I=0;I<4;++I)Read(FString::Printf(TEXT("OtherStep%d"),I));
+    for(int32 I=0;I<5;++I)Read(FString::Printf(TEXT("Call%d"),I));
+    for(const auto* Name:{TEXT("Timber"),TEXT("Shuttle"),TEXT("Clink"),TEXT("Chisel"),
+         TEXT("LoopCourt"),TEXT("LoopSpout"),TEXT("LoopBosphorus"),TEXT("LoopIslands"),
+         TEXT("LoopVoices0"),TEXT("LoopVoices1"),TEXT("LoopBreeze"),TEXT("LoopStill"),TEXT("LoopEvening")})Read(Name);
+    for(const auto* Name:{TEXT("LoopOven"),TEXT("Knead0"),TEXT("Knead1"),TEXT("Peel0"),TEXT("Peel1"),TEXT("SmallChange")})Read(Name);
+    UE_LOG(LogTemp,Display,TEXT("REGIA sound library=%d expected=52"),Sounds.Num());
+    bActive=(!Test||Capture)&&Mode->GetWorld()->GetAudioDeviceRaw()!=nullptr;
+    bRecord=Capture&&bActive;
+    if(!bActive)return;
+    if(bRecord)Mode->GetWorld()->GetAudioDeviceRaw()->StartRecording(nullptr,60.f);
+    Near=Attenuate(79.f,493.f);
+    Lane=Attenuate(137.f,1410.f);
+    Court=Attenuate(272.f,2530.f);
+    Skyline=Attenuate(781.f,5570.f);
+    for(auto* Name:{TEXT("LoopBreeze"),TEXT("LoopStill"),TEXT("LoopEvening"),TEXT("LoopBosphorus")})
+    {
+        auto* S=Wave(Name);
+        auto* A=S?UGameplayStatics::SpawnSound2D(Mode,S,.00015f,1.f,0.f,nullptr,false,false):nullptr;
+        Beds.Add(A);
+    }
+    Place(TEXT("LoopCourt"),FVector(-75.595,0.,1.033),23,.38f,false,true);
+    const FVector Water[]={
+        #include "Spouts.inl"
+    };
+    for(const auto& Basin:Water)
+        Place(TEXT("LoopSpout"),Basin*.01,13,.304f,false,true,0.f,Dice.FRandRange(.912f,1.079f));
+    Place(TEXT("LoopIslands"),FVector(82.31,-9.1,9.2),52,.167f,true,true);
+    int32 Voice=0;
+    for(FVector Centre:{FVector(-218.7,142.,1.),FVector(-202.5,135.,1.),FVector(-185.,134.,1.),
+        FVector(-168.,124.38,1.),FVector(-151.,119.3,1.),FVector(-130.5,113.8,1.),FVector(-113.,119.,1.),
+        FVector(-81.,115.,1.),FVector(-51.,111.,1.),FVector(-63.,155.,1.),FVector(-117.,33.,1.),FVector(25.,115.,1.)})
+    {
+        Place(Voice%2?TEXT("LoopVoices0"):TEXT("LoopVoices1"),Centre,27.,Voice<7?.2f:.126f,true,true,0.f,Dice.FRandRange(.924f,1.034f));
+        ++Voice;
+    }
+    for(FVector Tree:{FVector(-195.,100.,5.),FVector(-177.,150.,6.),FVector(-124.,61.,7.),
+        FVector(-129.,23.,5.),FVector(-90.,-40.,5.),FVector(-93.,-18.,6.),FVector(-68.,44.,7.),
+        FVector(-58.,57.,6.),FVector(-15.,49.,6.),FVector(25.,51.,4.),FVector(-32.,-59.,6.),
+        FVector(42.,-48.,7.),FVector(24.,-63.,4.),FVector(57.,15.,4.),FVector(54.,-24.,7.),
+        FVector(32.,79.,5.),FVector(-27.,162.,5.),FVector(-131.,89.,5.)})
+        Place(TEXT("Call"),Tree,25.f,.113f,true,false,Dice.FRandRange(1.3f,10.4f));
+    Place(TEXT("LoopOven"),InCity(-17.23,15.88,1.246),9.f,.32f,false,true);
+    Place(TEXT("Clink"),InCity(-28.,-11.,1.),13.f,.148f,true,false,4.9f);
+    Place(TEXT("Shuttle"),InCity(-54.8,-44.1,4.1),11.f,.142f,true,false,2.3f,.951f);
+    Place(TEXT("Shuttle"),FVector(-43.1,171.4,1.3),13.f,.121f,true,false,3.81f,1.05f);
+    Place(TEXT("Chisel"),FVector(-109.1,33.6,1.),19.f,.171f,true,false,2.12f);
+    Place(TEXT("Timber"),FVector(-49.,-3.6,8.1),58.f,.176f,false,false,37.71f);
+}
+int32 URegiaAcoustics::Classify(const FVector& P)
+{
+    const FVector R=OnStreet(P);
+    // Two different sounding storeys in the same house. The listener is
+    // at the centre of the capsule, 90 cm above the supporting surface.
+    if(R.Z>3.3&&InBox(R,-62.7,-44.3,-48.4,-39.5,.17f)>.48f)return 3;
+    if(InBox(R,-59.82,-52.67,35.18,43.79,.11f)>.51f&&
+        (R.Z>3.19||InBox(R,-58.27,-54.27,41.76,43.26,.11f)>.5f))return 3;
+    if(Vault>.48f)return 2;
+    if(Interior>.41f)return 1;
+    if(InBox(P,-94,-55,-29,29,.42f)>.41f&&(FMath::Abs(P.Y)>22.||P.X<-91.))return 1;
+    if(P.Z>2.5&&P.X>60.)return 1;
+    return 0;
+}
+void URegiaAcoustics::Listen(const FVector& Listener,float Dt,bool Night)
+{
+    if(!bActive)return;
+    Time+=Dt;
+    if(Time<NextMix&&FVector::DistSquared(Listener,LastEye)<FMath::Square(75.))return;
+    const float Mix=FMath::Clamp(Time-NextMix+.0625f,.008f,.123f);
+    NextMix=Time+.0625f;
+    LastEye=Listener;
+    const FVector P=Listener*.01;
+    const FVector R=OnStreet(P);
+    Day=FMath::FInterpConstantTo(Day,Night?0.f:1.f,Mix,.681f);
+    Vault=FMath::Max(InBox(P,-38.35,38.1,-34.2,34.2,1.83f),InBox(P,37.,44.,-7.,7.,1.7f));
+    Interior=FMath::Max(Vault,InBox(P,-55.5,-37.,-34.,34.,2.16f));
+    for(auto B:{InBox(P,-38.,-19.,43.,59.,1.3f),InBox(P,-17.,-8.,42.,59.,1.1f),
+        InBox(P,38.,58.,123.,147.,1.6f),InBox(P,30.,64.,78.,108.,1.7f),InBox(P,-67.,-26.,158.,175.,1.7f),
+        InBox(R,-62.,-44.,-48.,-42.,1.22f),InBox(R,-59.82,-52.67,36.86,43.79,1.071f)})
+        Interior=FMath::Max(Interior,B);
+    const float Y=FMath::Abs(R.Y);
+    if(Y>7.7&&Y<20.)
+        Interior=FMath::Max(Interior,FMath::Max(InBox(R,-88.,-57.6,-20.,20.,1.34f),InBox(R,-52.,-22.,-20.,20.,1.34f))*FMath::SmoothStep(7.9f,10.88f,Y));
+    Interior=FMath::Max(Interior,InBox(R,-21.97,-11.06,9.47,18.1,1.17f));
+    Kind=Classify(P);
+    const float Open=1.f-Interior;
+    const float Sea=FMath::SmoothStep(54.f,79.f,float(P.X))*FMath::SmoothStep(1.5f,6.1f,float(P.Z));
+    const float Gains[]={.148f*Open*Day,.098f*Interior,.121f*Open*(1.f-Day),Sea*.314f};
+    for(int32 J=0;J<Beds.Num();++J)
+    {
+        Level[J]=FMath::FInterpTo(Level[J],Gains[J],Mix,2.1f);
+        if(IsValid(Beds[J]))Beds[J]->SetVolumeMultiplier(FMath::Max(.0001f,Level[J]));
+    }
+    int32 Active=0;
+    for(auto& Site:Sources)
+    {
+        const float D=FVector::Dist(Listener,Site.Location);
+        const bool Voices=Site.Name==TEXT("LoopVoices0")||Site.Name==TEXT("LoopVoices1");
+        const bool Daylight=!Site.bDay||Day>.036f;
+        const bool Fire=Site.Name==TEXT("LoopOven");
+        const float Enclosure=(Fire||Site.Name==TEXT("Shuttle")||Site.Name==TEXT("Clink"))?1.f:1.f-Interior*(Voices?.87f:.76f);
+        const float Volume=Site.BaseGain*Enclosure*(Site.bDay?Day:1.f);
+        // Register a source only within earshot. The outer margin allows
+        // distance attenuation to run out before a source is released.
+        auto* Curve=Fire?Near.Get():Site.Range>3000.f?Skyline.Get():Site.Range>1700.f?Court.Get():Lane.Get();
+        if(Site.bRepeat)
+        {
+            auto* A=Site.Voice.Get();
+            if(A&&(!Daylight||D>Site.Range+671.f))
+            {
+                A->FadeOut(.527f,0.f);Site.Voice.Reset();continue;
+            }
+            if(!Daylight)continue;
+            if(!A&&D<Site.Range)
+            {
+                if(auto* S=Wave(Site.Name))
+                {
+                    A=UGameplayStatics::SpawnSoundAtLocation(Mode,S,Site.Location,FRotator::ZeroRotator,.0001f,
+                        Site.Pitch,Dice.FRandRange(.13f,FMath::Max(.31f,S->Duration-.61f)),Curve);
+                    Site.Voice=A;
+                }
+            }
+            if(A)
+            {
+                A->SetVolumeMultiplier(Volume);
+                ++Active;
+            }
+        }
+        else if(Time>=Site.Next&&D<Site.Range&&Daylight)
+        {
+            const bool Birds=Site.Name==TEXT("Call");
+            const bool Board=Site.Name==TEXT("Timber");
+            FName Key=Birds?FName(*FString::Printf(TEXT("Call%d"),Dice.RandRange(0,4))):Site.Name;
+            Site.Next=Time+(Birds?Dice.FRandRange(5.7f,24.f):Board?Dice.FRandRange(114.f,236.f):Dice.FRandRange(4.6f,14.1f));
+            if(auto* S=Wave(Key))
+            {
+                UGameplayStatics::PlaySoundAtLocation(Mode,S,Site.Location,Volume,Site.Pitch*Dice.FRandRange(.889f,1.106f),0.f,Curve);
+                ++Events;
+            }
+        }
+    }
+    Peak=FMath::Max(Peak,Active);
+}
+void URegiaAcoustics::Foot(const FVector& Location,float Speed,int32 Step)
+{
+    if(!bActive)return;
+    const int32 K=Kind;
+    const FName Key(*FString::Printf(TEXT("%s%d"),StepsByStone[K],((Step+2*(Step/6))%6)));
+    if(auto* S=Wave(Key))
+    {
+        ++Footprints[K];
+        const float Pace=FMath::Clamp((Speed-80.f)/320.f,0.f,1.f);
+        const float Gain=(K==3?.238f:K==2?.317f:.294f)*(.711f+.477f*Pace);
+        UGameplayStatics::PlaySound2D(Mode,S,Gain,Dice.FRandRange(.96f,1.022f)+Pace*.084f);
+    }
+}
+void URegiaAcoustics::Work(FName Cue,const FVector& Location,float Volume)
+{
+    if(!bActive||FVector::DistSquared(Location,LastEye)>FMath::Square(582.))return;
+    if(auto* S=Wave(Cue))
+    {
+        UGameplayStatics::PlaySoundAtLocation(Mode,S,Location,Volume,Dice.FRandRange(.945f,1.048f),0.f,Near);
+        ++Events;
+    }
+}
+void URegiaAcoustics::Other(const FVector& Location,int32 Index)
+{
+    if(!bActive||AllowOther>Time||FVector::DistSquared(Location,LastEye)>FMath::Square(537.))return;
+    const FName Key(*FString::Printf(TEXT("OtherStep%d"),Index%4));
+    if(auto* S=Wave(Key))
+    {
+        UGameplayStatics::PlaySoundAtLocation(Mode,S,Location,.171f,Dice.FRandRange(.875f,1.09f),0,Near);
+        AllowOther=Time+.105f;
+        ++Nearby;
+    }
+}
+void URegiaAcoustics::Close(const FString& Folder)
+{
+    if(!bRecord)return;
+    bRecord=false;
+    auto* Device=Mode->GetWorld()->GetAudioDeviceRaw();
+    if(!Device)return;
+    float Channels=0,Rate=0,Ceiling=0;
+    const auto& Data=Device->StopRecording(nullptr,Channels,Rate);
+    if(Data.IsEmpty()||Channels<1.f||Rate<8000.f)return;
+    TArray<int16> PCM;PCM.Reserve(Data.Num());
+    for(float Raw:Data)
+    {
+        Ceiling=FMath::Max(Ceiling,FMath::Abs(Raw));
+        PCM.Add(int16(FMath::RoundToInt(FMath::Clamp(Raw,-1.f,1.f)*32766.f)));
+    }
+    TArray<uint8> WaveFile;
+    SerializeWaveFile(WaveFile,reinterpret_cast<const uint8*>(PCM.GetData()),PCM.Num()*sizeof(int16),int32(Channels),int32(Rate));
+    FFileHelper::SaveArrayToFile(WaveFile,*(Folder/TEXT("Room.wav")));
+    UE_LOG(LogTemp,Display,TEXT("REGIA mix recorded %.2f sec %.0f channels %.0f Hz peak %.5f"),Data.Num()/Rate/Channels,Channels,Rate,Ceiling);
+}
+FString URegiaAcoustics::Report() const
+{
+    return FString::Printf(TEXT("mixed=%d\nroad=%d\nstone=%d\nnave=%d\nwood=%d\npeakEmitters=%d\notherFeet=%d\nsignals=%d\n"),
+        int32(bActive),Footprints[0],Footprints[1],Footprints[2],Footprints[3],Peak,Nearby,Events);
+}

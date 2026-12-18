@@ -1,0 +1,81 @@
+"""Verify a checkout locally. Uses only the Python standard library."""
+import hashlib
+import json
+import re
+import struct
+import sys
+from pathlib import Path
+
+root=Path(__file__).resolve().parent
+district=root/'District'
+art=district/'Art'
+errors=[]
+def check(ok,message):
+    if not ok:
+        errors.append(str(message))
+def read(path):
+    return json.loads(path.read_text('utf-8-sig'))
+def verify(path,expected):
+    check(path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest()==expected,path)
+def check_sources():
+    manifest=root/'SourceFiles.json'
+    entries=read(manifest)
+    total=0
+    for item in entries:
+        rel=item['file']
+        src=root/rel
+        if not src.is_file() or src.stat().st_size!=item['size']:
+            check(False,rel+' missing or wrong size. Run git lfs pull at the repository root.')
+            continue
+        result=hashlib.sha256()
+        with src.open('rb') as stream:
+            for block in iter(lambda:stream.read(1024*1024),b''):
+                result.update(block)
+        check(result.hexdigest()==item['sha256'],rel+' checksum mismatch')
+        total+=item['size']
+    print(f'{len(entries)} input files checked, {total/1048576:.1f} MiB.')
+    body=art/'PublicDomain'/'Body'
+    for entry in read(body/'source.json')['files']:
+        verify(body/Path(entry['name']).name,entry['sha256'])
+    for name,data in read(body/'Portraits.json').items():
+        verify(art/'Textures'/(name+'_C.png'),data['derived'])
+    for font in (art/'Reference'/'Fonts').glob('*/Source.txt'):
+        for code,name in re.findall(r'^([0-9a-f]{64})  (.+)$',font.read_text('utf8'),re.M):
+            verify(font.parent/name.strip(),code)
+    for folder in ('District/Tools','City/Source','Library','Furnishings/Lighting/Source','SouthAisleBay/Source','NaveArcade/Source'):
+        for script in (root/folder).glob('*.py'):
+            compile(script.read_text('utf-8-sig'),str(script),'exec')
+
+def check_scene():
+    folder=art/'Scene'
+    scene=read(folder/'world.json')
+    materials=scene['materials']
+    for key,record in scene['meshes'].items():
+        item=folder/(key+'.regia')
+        check(item.is_file(),item)
+        for finish in record['materials']:
+            check(not materials[finish].get('person'),key+' uses a skeletal-only material '+finish)
+    for name,mat in materials.items():
+        for field in ('colorMap','normalMap','armMap'):
+            if field in mat:
+                check((art/'Textures'/(mat[field]+'.png')).is_file(),name+' '+mat[field])
+    for row in scene['actors']:
+        check(row[0] in scene['meshes'],row[0])
+    people=scene['people']
+    for entry in people:
+        check((folder/(entry['key']+'.person')).is_file(),entry['key'])
+    check({'Kneader','OvenHand','BreadBuyer','BreadSeller'} <= {r['key'] for r in people},'Missing a bakery role')
+    with (folder/scene['motions']).open('rb') as inp:
+        check(struct.unpack('<ii',inp.read(8))==(115073,len(people)),'Resident clip count')
+    for key in ('Bread','BreadWalk','Landmarks','Circuit'):
+        path=district/'Saved'/'DistrictReview'/(key+'.json')
+        check(path.is_file() and read(path)['stops'],key)
+    print(len(scene['meshes']),'models,',len(scene['actors']),'placements,',scene['population'],'residents.')
+if __name__=='__main__':
+    check_sources()
+    if '--scene' in sys.argv:
+        check_scene()
+    if errors:
+        print(*errors[:22],sep='\n')
+        raise SystemExit(f'{len(errors)} checks failed')
+    print('Verified.')
