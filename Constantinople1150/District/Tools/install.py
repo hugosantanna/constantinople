@@ -199,7 +199,12 @@ def makeparent(label,r):
         coverage=(v,'A')
         if r.get('drawing'):
             # Fossati watercolours. Pale paper lets the gold shine through.
-            ink=op('Saturate',add(1.51,mul((image,'G'),-1.96,4),5),col=6)
+            # Ochre wash and lime ground have similar luminance. Isolate
+            # the yellow/red pigments by chroma as well as the dark ink.
+            tint=add((image,'R'),mul((image,'B'),-1.,4),5)
+            line=add(1.16,mul((image,'G'),-1.8,4),5)
+            ink=op('Saturate',add(line,mul(tint,1.73,5),6),col=6)
+            figure=mul(figure,[1.04,1.29,1.67],6)
             coverage=mul(coverage,ink,6)
         blend=expr('LinearInterpolate',6)
         wire(base,blend,'A');wire(figure,blend,'B');wire(coverage,blend,'Alpha')
@@ -361,7 +366,9 @@ def use(name,r):
     if r.get('nap'):label+='_Wool'
     if r.get('flour'):label+='_Dusting01'
     if r.get('mosaic'):label+='_Mosaic01'
-    if r.get('drawing'):label+='_Survey01'
+    if r.get('drawing'):
+        label+='_Survey02'
+        sig+='-survey02'
     if r.get('wind'):
         label+='_Wind02'
         sig+='-wind02'

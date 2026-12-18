@@ -68,6 +68,20 @@ bool APassers::Decode()
         Rig.Crust=Bones.FindBoneIndex(TEXT("OvenBread"));
         Rig.Loaf=Bones.FindBoneIndex(TEXT("SaleBread"));
         Rig.Held=Bones.FindBoneIndex(TEXT("HeldLoaf"));
+        Rig.WoolStart=Bones.FindBoneIndex(TEXT("wool_00_00"));
+        if(Rig.WoolStart!=INDEX_NONE)
+        {
+            const TCHAR* Names[]={TEXT("upperarm_l"),TEXT("lowerarm_l"),TEXT("hand_l"),TEXT("middle_02_l"),TEXT("thigh_l"),TEXT("calf_l"),TEXT("foot_l"),
+                TEXT("upperarm_r"),TEXT("lowerarm_r"),TEXT("hand_r"),TEXT("middle_02_r"),TEXT("thigh_r"),TEXT("calf_r"),TEXT("foot_r"),
+                TEXT("pelvis"),TEXT("spine_03"),TEXT("neck_01")};
+            static_assert(UE_ARRAY_COUNT(Names)==RegiaCloth::Anchors);
+            if(Rig.Held==INDEX_NONE||Bones.FindBoneIndex(TEXT("wool_12_12"))!=Rig.WoolStart+RegiaCloth::Count-1)return false;
+            for(int32 K=0;K<RegiaCloth::Anchors;++K)
+            {
+                Rig.WoolAnchors[K]=Bones.FindBoneIndex(Names[K]);
+                if(Rig.WoolAnchors[K]==INDEX_NONE)return false;
+            }
+        }
         if(Rig.Held!=INDEX_NONE)Traveller.Costume=I;
         FRegiaTrack* Tracks[]={&Rig.Idle,&Rig.Talk,&Rig.Walk,&Rig.Offer,&Rig.Examine,&Rig.SetDown};
         const int32 Length=Rig.Held!=INDEX_NONE&&Token>=115076?(Token==115077?6:5):3;
@@ -294,7 +308,8 @@ FString APassers::MotionReport() const
         Shortest=FMath::Min(Shortest,N.Progress*.01f);
     }
     return FString::Printf(TEXT("ovenTrips=%d\novenTravelM=%.2f\nwindowTrips=%d\nvisitorRig=%d\nhandoffGapCm=%.3f\n"),OvenTrips,OvenTravel*.01f,WindowTrips,HasVisitor()?1:0,HandoffGap)+
-        FString::Printf(TEXT("movingActors=%d\nsmallestWalkM=%.2f\nlongestStallSec=%.3f\n"),Count,Shortest,Longest);
+        FString::Printf(TEXT("movingActors=%d\nsmallestWalkM=%.2f\nlongestStallSec=%.3f\n"),Count,Shortest,Longest)+
+        FString::Printf(TEXT("woolFrames=%d\nwoolMaxCm=%.2f\n"),WoolFrames,WoolExcursion);
 }
 
 void APassers::Move(FNeighbour& N,const FVector& Eye,float Dt)

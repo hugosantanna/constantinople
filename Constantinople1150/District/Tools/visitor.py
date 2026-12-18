@@ -152,7 +152,7 @@ def hold(o,r,move=0.):
     # The lower edge drops below the lens at the belt. At the other
     # extreme the upper crust meets the mouth as the wrists turn up.
     roll=angle(-6.+26.*r+38.*eat-26.*put,'X')
-    centre=np.array([-.051*put,.443-.092*eat-.187*put,1.291+.018*r+.208*eat-.417*put])
+    centre=np.array([-.051*put,.443-.055*eat-.187*put,1.291+.018*r+.208*eat-.417*put])
     pivot=np.array([.0,.0,.053])
     p.bone('HeldLoaf',roll@angle(174.),centre-roll@pivot-p.rig.H[0])
     for s,g in LR:
@@ -160,5 +160,5 @@ def hold(o,r,move=0.):
         # underneath the rounded edge. The thumb points up the shoulder.
         pos=centre+roll@np.array([.13791*g,-.064,.014])
         reach(p,s,g,pos,roll@np.array([.381*g,1.,-.192]),roll@np.array([g,0.,.049]),
-              10.37,elbow=.146,thumb=17.28)
+              10.37,elbow=.146+1.65*eat,thumb=17.28,lower=2.02*eat)
     return p.solve()

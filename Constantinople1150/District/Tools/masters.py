@@ -203,8 +203,15 @@ def material(name):
             connect(nt,art.outputs[0],sheet.inputs[0])
             ink=new(nt,'ShaderNodeMath',-533,1784);ink.operation='MULTIPLY_ADD';ink.use_clamp=True
             connect(nt,sheet.outputs[1],ink.inputs[0])
-            ink.inputs[1].default_value=-1.96;ink.inputs[2].default_value=1.51
-            coverage=factor(nt,coverage,ink.outputs[0],-323,1762)
+            ink.use_clamp=False
+            ink.inputs[1].default_value=-1.8;ink.inputs[2].default_value=1.16
+            tint=new(nt,'ShaderNodeMath',-521,1931);tint.operation='SUBTRACT'
+            connect(nt,sheet.outputs[0],tint.inputs[0]);connect(nt,sheet.outputs[2],tint.inputs[1])
+            wash=new(nt,'ShaderNodeMath',-317,1888);wash.operation='MULTIPLY_ADD';wash.use_clamp=True
+            connect(nt,tint.outputs[0],wash.inputs[0]);wash.inputs[1].default_value=1.73
+            connect(nt,ink.outputs[0],wash.inputs[2])
+            color=product(nt,color,(1.04,1.29,1.67),-244,1476)
+            coverage=factor(nt,coverage,wash.outputs[0],-123,1762)
         connect(nt,coverage,mix.inputs[0])
         connect(nt,base,mix.inputs[1]);connect(nt,color,mix.inputs[2])
         base=mix.outputs[0]

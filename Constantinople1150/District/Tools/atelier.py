@@ -104,34 +104,59 @@ def tailor_cloak(o):
     u=np.linspace(-1.,1.,w)[None,:]
     v=np.linspace(0.,1.,h)[:,None]
     neck=o.a.joint('neck_01')[2]/o.k
-    sweep=ease((v-.009)/.144)
-    q=pi+u*pi*(1.-.646*ease((v-.041)/.279))
-    stretch=.083+(.314-.083)*sweep+.053*v+.031*np.exp(-((v-.286)/.163)**2)
+    # Front fastening at the collar, a short saddle across the shoulder,
+    # two open sides. In a run the sleeve can pass behind the rib cage.
+    # The shoulder starts to slope only after the free edge is clear.
+    from scipy.interpolate import PchipInterpolator
+    def profile(keys):
+        p,z=zip(*keys)
+        return PchipInterpolator(p,z)(v*(h-1))
+    edge=profile([(0,.037),(2,.067),(4,.144),(6,.195),(9,.244),(13,.265),(19,.274),(27,.274),(39,.294),(50,.312),(67,.327)])
+    span=profile([(0,2.74),(2,2.64),(4,1.824),(6,1.174),(9,.884),(14,.692),(20,.618),(31,.709),(47,.812),(67,.94)])
+    q=pi+span*u
+    sweep=ease(v/.148)
+    stretch=edge/np.sin(span)
     g0=15.53*u+2.11*v+.78*np.sin(7.*v+3.44*u)
-    pleat=np.sin(g0)*.0247+np.sin(34.*u+3.1*v)*.0084+np.sin(51.*u-5.73*v)*.005
-    crease=np.sin(41.*v-6.4*u+.721*np.sin(9.*u))*.0115*np.exp(-((v-.252)/.191)**2)
+    pleat=np.sin(g0)*.0215+np.sin(34.*u+3.1*v)*.0084+np.sin(51.*u-5.73*v)*.005
+    crease=np.sin(41.*v-6.4*u+.721*np.sin(9.*u))*.0095*np.exp(-((v-.252)/.191)**2)
     pinch=np.exp(-((u+.61)/.17)**2-((v-.521)/.19)**2)
-    roll=(pleat*(.34+.66*v)+crease-.025*pinch)*sweep
-    X=-(stretch+roll)*np.sin(q)
-    Y=.024+(.076+.117*sweep+.071*v+roll)*np.cos(q)-.097*ease((v-.283)/.421)+.008*np.sin(8.*u+1.8*v)*v
-    # Keep the elbow free as it swings back during the faster third of
-    # the stride. Leave the opening in front for the reaching arm.
-    Y-=.044*np.exp(-((v-.381)/.204)**2)*np.sin(q)**2*sweep
-    # Top of the shoulder tightens at the collarbone, with a heavy hem at
-    # the bottom and a slight draw upwards at the strap.
-    Z=neck+.037-.079*sweep-.898*v**1.189-.008*np.abs(np.sin(q))**3*sweep
-    Z+=.0161*np.sin(14.*u+1.14)*v+.011*np.sin(27.*u+v)*v-.041*np.cos(q)*np.exp(-v*11.)
-    Z+=.024*pinch+.028*np.exp(-((u-.644)/.153)**2-v*7.)
-    # Lay the upper cape over the outer edge of the indigo sleeve.
-    Z+=.042*np.abs(np.sin(q))**3*np.exp(-((v-.153)/.062)**2)
+    roll=(pleat*(.34+.66*v)+crease-.013*pinch)*sweep
+    X=-(stretch+.48*roll)*np.sin(q)
+    back=profile([(0,-.068),(2,-.086),(4,-.113),(6,-.136),(9,-.163),(13,-.18),(21,-.197),(31,-.227),(40,-.262),(55,-.284),(67,-.297)])
+    side=profile([(0,.091),(2,.106),(4,.052),(6,-.044),(9,-.103),(13,-.129),(20,-.145),(28,-.152),(40,-.168),(55,-.162),(67,-.15)])
+    Y=back+(side-back)*(1.+np.cos(q))/(1.-np.cos(span))+roll*np.cos(q)
+    Y+=.008*np.sin(8.*u+1.8*v)*v
+    Z=neck+profile([(0,.051),(2,.019),(4,-.006),(6,-.035),(9,-.078),(13,-.136),(18,-.213),(27,-.337),(40,-.522),(52,-.707),(67,-.934)])
+    Z=Z-.069*np.cos(q)*np.exp(-v*34.)
+    Z+=.0161*np.sin(14.*u+1.14)*v+.011*np.sin(27.*u+v)*v
+    Z+=.021*pinch+.012*np.exp(-((u-.644)/.153)**2-v*7.)
+    Z+=.03*u**2*np.exp(-((v-.088)/.064)**2)
     V=np.stack([X,Y,Z],-1)*o.k
     for _ in range(2):
         V[1:-1]=.55*V[1:-1]+.225*(V[:-2]+V[2:])
         V[:,1:-1]=.69*V[:,1:-1]+.155*(V[:,:-2]+V[:,2:])
-    base=between(b('spine_03'),b('pelvis'),ease((v-.161)/.38))
-    warp=np.linspace(0.,4.,w)
-    fan=sum(b('gore_'+str(j))*np.clip(1.-abs(warp-j),0,1)[:,None] for j in range(5))
-    W=between(base,fan,ease((v-.376)/.448))
+    # Low-resolution simulation nodes. Each rectangle is interpolated in
+    # pattern space. The cowl, straps, bag and braid inherit these weights.
+    rows=[5,8,11,14,18,22,27,32,37,43,50,58,67]
+    cols=np.rint(np.linspace(0,w-1,13)).astype(int)
+    warp=np.interp(np.arange(w),cols,np.arange(len(cols)))
+    weft=np.interp(np.arange(h),rows,np.arange(len(rows)))
+    W=np.zeros((h,w,len(rig.H)),'f')
+    for y,k in enumerate(rows):
+        for x,j in enumerate(cols):
+            i=rig.b['wool_%02d_%02d'%(y,x)]
+            rig.P[i]=rig.b['spine_03' if k<=27 else 'pelvis' if k<=37 else 'gore_'+str(round(x/3))]
+            rig.H[i]=V[k,j]
+            rig.offsets[i]=rig.H[i]-rig.H[rig.P[i]]
+            W[:,:,i]=np.maximum(0.,1.-np.abs(weft-y))[:,None]*np.maximum(0.,1.-np.abs(warp-x))
+    W[:rows[0]]=b('spine_03')
+    # Covered skin is already omitted by exposed(). Keep a continuous
+    # layer around the neck and the sides, remove the hidden centre back.
+    for i in o.pieces['tunic']:
+        m,verts,weights,uv,faces,shades,normal=o.buffers[i]
+        xx,yy,zz=(verts/o.k).T
+        back=(np.abs(xx)<.133)&(yy<-.026)&(zz>1.108)&(zz<neck-.08)
+        o.buffers[i]=(m,verts,weights,uv,faces[~back[faces].all(1)],shades,normal)
     beam=1.+.153*np.sin(g0)+.053*np.sin(37.*u-4.*v)+.073*np.cos(25.*v+3.1*u)
     thread=beam[...,None]*color(0x974835)
     clip01=(.47+.281*np.sin(14.*u+2.2*v)+.141*np.cos(38.*v-18.*u))
@@ -141,6 +166,14 @@ def tailor_cloak(o):
     o.sheet('MadderWool',V,W,thread,scale=.357,cyclic=False,flip=True,tag='mantle')
     idx=o.pieces['mantle'][0]
     normals=o.buffers[idx][-1].reshape(V.shape)
+    # A separate, darker wool lining and the four turned edges close
+    # the silhouette even when looking under the hem from a low angle.
+    inside=V-.0042*normals
+    o.sheet('MadderWool',inside,W,thread*.454,scale=.357,cyclic=False,tag='lining')
+    for i in [0,-1]:
+        for rim in (lambda x:x[:,i],lambda x:x[i]):
+            o.sheet('MadderWool',np.stack((rim(V),rim(inside))),np.stack((rim(W),rim(W))),
+                    0x793724,cyclic=False,tag='turn')
     def at(yy,xx):
         yy,xx=np.broadcast_arrays(yy,xx)
         fy=np.clip(yy*(h-1),0,h-1.001);fx=np.clip((xx+1)*.5*(w-1),0,w-1.001)

@@ -245,6 +245,16 @@ def tympana():
         p.mesh.save()
 
 
+def clerestory():
+    # Diffuse bounce from the high window reveals, dimmed with the other
+    # daylight fills at dusk. Keep the specular response on the glass.
+    from stonework import lamp
+    for side in (-1,1):
+        for x in (-7.11,0.,7.11):
+            lamp((x,side*11.75,25.813),'SkyFill',212. if side<0 else 315.,1140,5530)
+    for x in (-5.8,5.8):
+        lamp((x,1.15,46.34),'SkyFill',311.,1640,5310)
+
 def views():
     from stonework import inspection
     inspection('Smalt',[

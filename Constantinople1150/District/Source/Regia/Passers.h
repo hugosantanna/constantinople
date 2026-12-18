@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Wool.h"
 #include "Passers.generated.h"
 
 class UPoseableMeshComponent;
@@ -21,6 +22,7 @@ struct FRegiaRig
     int32 Joints=0,Head=INDEX_NONE,Neck=INDEX_NONE;
     int32 Drive=INDEX_NONE,Ripeness=INDEX_NONE,Proof=INDEX_NONE,Crust=INDEX_NONE;
     int32 Loaf=INDEX_NONE,Held=INDEX_NONE;
+    int32 WoolStart=INDEX_NONE,WoolAnchors[RegiaCloth::Anchors]{};
     FRegiaTrack Idle,Talk,Walk,Offer,Examine,SetDown;
 };
 struct FNeighbour
@@ -81,6 +83,12 @@ private:
     TArray<FNeighbour> Neighbours;
     TArray<FRegiaRig> Rigs;
     FNeighbour Traveller;
+    RegiaCloth::Mantle Wool;
+    FTransform WoolLast=FTransform::Identity;
+    int32 WoolFrames=0;
+    float NextRoofTest=0.f,WoolExcursion=0.f;
+    bool bWoolOutside=false;
+    void Drape(UPoseableMeshComponent* Figure,const FTransform& Carrier,const FRegiaRig& Rig,float Dt,float Run);
     int32 Seller=INDEX_NONE,Buyer=INDEX_NONE;
     float Sale=0.f,Window=0.f,WindowWait=0.f;
     bool bAtWindow=false,bLeaving=false;

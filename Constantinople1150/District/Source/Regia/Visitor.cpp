@@ -7,6 +7,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
+#include "Engine/SkeletalMesh.h"
 #include "CollisionQueryParams.h"
 #include "CollisionShape.h"
 
@@ -237,7 +238,7 @@ void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
 {
     const auto& T=Mode->Trade;
     const bool Wanted=(Pawn->bShoulder&&!Pawn->bFocus)||T.Close>.0f;
-    if(!Wanted){ShowTraveller(false);return;}
+    if(!Wanted){Wool.ready=false;ShowTraveller(false);return;}
     const auto& Rig=Rigs[Traveller.Costume];
     Traveller.Location=Pawn->Feet;
     Traveller.Heading=Pawn->Yaw;
@@ -324,5 +325,48 @@ void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
         if(I==Rig.Neck&&T.Grip>.79f)Pose.SetScale3D(FVector3f(.0001f));
         Figure->BoneSpaceTransforms[I]=FTransform(Pose);
     }
+    Drape(Figure,Carrier,Rig,Dt,Pawn->Running);
     Figure->RefreshBoneTransforms();
+}
+
+// Carry the actor's previous motion through a local metric cloth grid.
+// Collision uses the current blended skeleton, including the loaf exchange.
+void APassers::Drape(UPoseableMeshComponent* Figure,const FTransform& Carrier,
+                    const FRegiaRig& Rig,float Dt,float Run)
+{
+    using namespace RegiaCloth;
+    if(Rig.WoolStart==INDEX_NONE)return;
+    const auto& Skeleton=Models[Traveller.Costume]->GetRefSkeleton();
+    const auto& Local=Figure->BoneSpaceTransforms;
+    TArray<FTransform,TInlineAllocator<256>> Joints;
+    Joints.AddUninitialized(Rig.Joints);
+    Joints[0]=Local[0];
+    for(int32 I=1;I<Rig.Joints;++I)
+        Joints[I]=Local[I]*Joints[Skeleton.GetParentIndex(I)];
+    auto Vector=[](FVector V){return Point{float(V.X),float(V.Y),float(V.Z)};};
+    Point Target[Count],BodyParts[Anchors];
+    for(int32 I=0;I<Count;++I)Target[I]=Vector(Joints[Rig.WoolStart+I].GetTranslation());
+    for(int32 I=0;I<Anchors;++I)BodyParts[I]=Vector(Joints[Rig.WoolAnchors[I]].GetTranslation());
+    const Point Shift=Vector(Carrier.InverseTransformPosition(WoolLast.GetTranslation()));
+    const float Angle=FMath::DegreesToRadians(float(FMath::FindDeltaAngleDegrees(Carrier.Rotator().Yaw,WoolLast.Rotator().Yaw)));
+    const FVector Roof=Carrier.GetLocation()+FVector(0,0,148.);
+    if(Time>=NextRoofTest||!Wool.ready||Shift.Size2()>6400.f)
+    {
+        NextRoofTest=Time+.187f;
+        bWoolOutside=!GetWorld()->LineTraceTestByChannel(Roof,Roof+FVector(0,0,8400.),ECC_Visibility,
+            FCollisionQueryParams(SCENE_QUERY_STAT(MantleRoof),false,this));
+    }
+    const float Wind=FMath::Clamp(.52f+.31f*FMath::Sin(Time*1.51f)+.22f*FMath::Sin(Time*2.37f),0.f,1.f);
+    const Point Gust=bWoolOutside?Vector(Carrier.InverseTransformVectorNoScale(FVector(84.,-59.,12.)*Wind)):Point{};
+    Wool.Step(Target,BodyParts,Shift,Angle,Dt,Run,Gust);
+    WoolLast=Carrier;
+    ++WoolFrames;
+    for(int32 I=0;I<Count;++I)
+    {
+        const Point P=Wool.pos[I];
+        const int32 B=Rig.WoolStart+I;
+        const FTransform& Parent=Joints[Skeleton.GetParentIndex(B)];
+        Figure->BoneSpaceTransforms[B].SetTranslation(Parent.InverseTransformPosition(FVector(P.x,P.y,P.z)));
+        WoolExcursion=FMath::Max(WoolExcursion,std::sqrt((P-Target[I]).Size2()));
+    }
 }

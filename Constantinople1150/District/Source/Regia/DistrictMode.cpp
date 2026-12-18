@@ -376,6 +376,13 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
     }
     const FWaypoint& W=Route[Leg];
     V->Sight->SetFieldOfView(W.Fov);
+    if(Test==TEXT("AvatarRun")&&!bBenchmark&&!GUsingNullRHI)
+    {
+        // Sample the live chase camera as well as the settled stop frames.
+        // Maintain the same 30 Hz simulation with or without rendering.
+        if((ProofFrame++%3)==0)
+            FScreenshotRequest::RequestScreenshot(CaptureDir/FString::Printf(TEXT("Moving_%04d.png"),ProofFrame),false,false,false);
+    }
     if(Test==TEXT("Portrayal"))
     {
         // Resolve the actual poses at repeatable times, including both

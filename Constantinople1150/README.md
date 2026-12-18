@@ -93,3 +93,9 @@ python -X utf8 District/Tools/take.py District/Checks/Take01/Saved/DistrictRevie
 The [aerial sketch](Open%20City.html) runs in a local browser beside City. Use the mouse to orbit and keys 1–7 for viewpoints. The later terrain study can be rebuilt using `python -X utf8 City/Source/assemble.py --all`. Each construction kit has a Python texture generator and a Blender build script under its Source directory. These editable studies can be regenerated separately. The Unreal build reads the specific released exports in District/Art/Shared.
 
 [Scope](../PROJECT_SCOPE.md) · [Construction and credits](CREDITS.md) · [Historical evidence](Docs/HISTORICAL_SOURCES.md) · [Quality checks](Docs/QUALITY_CONTROL.md)
+
+## Testing the cloak
+
+The traveller's wool, lining, hood, strap and bag share a grid of 169 bones. The solver in [Wool.h](District/Source/Regia/Wool.h) follows the animated arms, torso and legs. It runs only for the traveller. To see the movement, run along the Mese, reverse direction, stop, then enter the bakery and take a loaf. Press **M** and **4** to test the stairs and narrow rooms of the weaver’s house.
+
+The optional `-CheckCloth` switch on Rebuild.ps1 runs the release geometry through [woolcheck.py](District/Tools/woolcheck.py). It needs g++ or clang++ on PATH. With another C++17 compiler, build [testwool.cpp](District/Tools/testwool.cpp) and pass its executable to `python District/Tools/woolcheck.py --solver PATH`. Each pass uses the quantized skin weights from the personal mesh and checks sleeve and hand edges against the outer wool. It also runs turns, starts, stops and transitions at six frame rates. The packaged AvatarRun route drives the actual pawn over those types of paths. Review the moving camera separately to catch visual defects.

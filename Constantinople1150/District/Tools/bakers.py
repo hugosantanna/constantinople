@@ -26,7 +26,7 @@ def axis(forward,up):
     y=unitrow(V(forward,dtype='f8'))
     x=unitrow(np.cross(y,V(up,dtype='f8')))
     return np.column_stack([x,y,np.cross(x,y)])
-def reach(p,s,g,at,direction,back,curl=25.,elbow=0.,thumb=0.):
+def reach(p,s,g,at,direction,back,curl=25.,elbow=0.,thumb=0.,lower=0.):
     """Two segment solve with arm twist carried into the wrist.
     Target at the heel of the palm. Back = dorsal vector. The hand keeps
     its actual length, including the fingers that curl around the handle.
@@ -46,7 +46,7 @@ def reach(p,s,g,at,direction,back,curl=25.,elbow=0.,thumb=0.):
     dist0=np.linalg.norm(delta)
     p.errors.append((float(dist0-a1-a2),s))
     goal=shoulder+unitrow(delta)*min(a1+a2-.00016,dist0)
-    pole=V([(.621+elbow)*g,-.83,-.651])
+    pole=V([(.621+elbow)*g,-.83+.28*lower,-.651-lower])
     pivot=twobone(shoulder,goal,pole,a1,a2)
     source=np.cross(U,L)
     normal=np.cross(pivot-shoulder,goal-pivot)
@@ -432,6 +432,7 @@ def outfit(name):
     portrait.dress(o,extra)
     if name=='Wayfarer':
         extra(o,['gore_'+str(j) for j in range(5)])
+        extra(o,['wool_%02d_%02d'%(i,j) for i in range(13) for j in range(13)])
         visitor.travelling_clothes(o)
         extra(o,['HeldLoaf'])
         tool(o,'HeldLoaf',lambda q:loaf(q,1))

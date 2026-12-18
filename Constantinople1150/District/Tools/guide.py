@@ -447,6 +447,8 @@ if __name__=='__main__':
     film();lighting()
     from mosaic import views
     views()
+    from cape_walk import routes as cape_route
+    cape_route(ROOT/'Saved'/'DistrictReview')
     for pt in [False,True]:
         help_card(pt);credits(pt);arrival(pt);options(pt)
         if '--quick' not in sys.argv:plate(pt)
