@@ -108,7 +108,8 @@ void ADistrictMode::BeginPlay()
     bBookmarkTest=bInspect&&Test==TEXT("Bookmarks");
     bOptions=bPreviewUI&&FParse::Param(FCommandLine::Get(),TEXT("PreviewOptions"));
     bMap=bPreviewUI&&FParse::Param(FCommandLine::Get(),TEXT("PreviewMap"));
-    bHelp=bPreviewUI&&FParse::Param(FCommandLine::Get(),TEXT("PreviewHelp"));
+    bSources=bPreviewUI&&FParse::Param(FCommandLine::Get(),TEXT("PreviewSources"));
+    bHelp=bSources||(bPreviewUI&&FParse::Param(FCommandLine::Get(),TEXT("PreviewHelp")));
     bBenchmark=bInspect && FParse::Param(FCommandLine::Get(),TEXT("ProfileWalk"));
     Acoustics=NewObject<URegiaAcoustics>(this);
     Acoustics->Open(this,bInspect&&!bBenchmark,bInspect&&FParse::Param(FCommandLine::Get(),TEXT("ReviewMix")));

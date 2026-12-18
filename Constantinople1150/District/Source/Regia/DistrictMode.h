@@ -104,7 +104,7 @@ public:
     void FindSite(AVisitor* V,APlayerController* PC,float Dt);
     bool UsePlaque(AVisitor* V,bool Open,bool Close,bool Pad);
     bool PlaqueInput(AVisitor* V,APlayerController* PC);
-    bool bInspect=false,bPortuguese=false,bHelp=false,bPhotograph=false,bNight=false;
+    bool bInspect=false,bPortuguese=false,bHelp=false,bSources=false,bPhotograph=false,bNight=false;
     bool bPreviewUI=false;
     float ProofTime=-1.f;
     FRegiaTrade Trade;

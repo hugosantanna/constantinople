@@ -97,7 +97,7 @@ def charts():
         trip.append(stop(label,*pos,pitch,yaw,1.483,True))
     writebytes(ROOT/'Source'/'Regia'/'Destinations.inl',('// Generated from Tools/guide.py\n'+'\n'.join(table)+'\n').encode())
     inspection('Landmarks',trip)
-    for name in ('ArrivalEN','ArrivalPT','HelpEN','HelpPT','MapEN','MapPT','OptionsEN','OptionsPT'):
+    for name in ('ArrivalEN','ArrivalPT','HelpEN','HelpPT','SourcesEN','SourcesPT','MapEN','MapPT','OptionsEN','OptionsPT'):
         inspection(name,[stop(name,*trip[0][1:6],1.81,True)])
     # Save upstairs, move back to the street, read from disk and return.
     # Exercise both daylight and oil light at the original location.
@@ -283,8 +283,42 @@ def help_card(pt):
     g.text('Voltar à rua' if pt else 'Resume walk',122,878,24,MUTED)
     g.key('F3',386,879,33)
     g.text('Estudo de luz' if pt else 'Light study',443,878,24,MUTED)
-    g.text('Setas para olhar' if pt else 'Arrows to look',912,878,23,MUTED,anchor='rm')
+    g.key('F4',675,879,33)
+    g.text('Mosaicos' if pt else 'Mosaic credits',732,878,24,MUTED)
     g.save('KeysPT' if pt else 'KeysEN')
+def credits(pt):
+    g=Canvas(986,956)
+    g.rect(12,12,962,932,'#102326fa')
+    g.rect(24,24,938,908,None,'#846844',1)
+    def title(s,x,y,sz=21):
+        w=g.text(s,x,y,sz,GOLD,weight=625,tracking=1.7)
+        assert x+w<927,(s,x+w)
+    def item(en,br,y,size=25,shade=IVORY):
+        s=br if pt else en
+        w=g.text(s,74,y,size,shade,weight=485)
+        assert w<842,(s,w)
+    title('CONSTANTINOPLA    /    1150' if pt else 'CONSTANTINOPLE    /    1150',74,78)
+    g.text('Os mosaicos de Santa Sofia' if pt else 'The mosaics of Hagia Sophia',72,137,53,IVORY,'title',610)
+    g.rule(191,74,837)
+    title('IMAGENS DA IGREJA' if pt else 'CHURCH IMAGES',74,232)
+    item('Myrabella  ·  Imperial Door, vestibule and apse.','Myrabella  ·  Porta Imperial, vestíbulo e abside.',274)
+    item('The dome image reuses the Imperial Door as a conjecture.  CC0 1.0','A cúpula usa a Porta Imperial como hipótese.  CC0 1.0',308,24,MUTED)
+    item('Gryffindor  ·  Ignatius the Younger. Public domain.','Gryffindor  ·  Inácio, o Jovem. Domínio público.',347)
+    title('SOB A CÚPULA' if pt else 'UNDER THE DOME',74,413)
+    item('Ignatius of Antioch  ·  Photograph by Dosseman (Dick Osseman).','Inácio de Antioquia  ·  Fotografia de Dosseman (Dick Osseman).',452)
+    item('Hagia Sophia Northern tympanon mosaic in 2012 5960.jpg','Hagia Sophia Northern tympanon mosaic in 2012 5960.jpg',486,23,MUTED)
+    item('The photo and the adapted inlay use CC BY-SA 4.0.','A foto e o mosaico adaptado seguem a licença CC BY-SA 4.0.',524)
+    item('Scaled, masked and projected  ·  creativecommons.org/licenses/by-sa/4.0/','Escala, máscara e projeção  ·  creativecommons.org/licenses/by-sa/4.0/',558,23,MUTED)
+    item('The five southern figures follow Gaspare and Giuseppe Fossati.','As cinco figuras ao sul seguem Gaspare e Giuseppe Fossati.',608)
+    item('Gabriel and John Chrysostom  ·  Public domain reproductions.','Gabriel e João Crisóstomo  ·  Reproduções em domínio público.',644)
+    g.rule(704,74,837)
+    title('IMAGENS E FONTES' if pt else 'IMAGES AND SOURCES',74,746)
+    item('See Mosaics / Credits.html beside the Windows folder for links','Veja Mosaics / Credits.html ao lado da pasta Windows para as fontes',784,24)
+    item('to Wikimedia Commons and the reconstruction notes.','do Wikimedia Commons e as notas da reconstrução.',817,24)
+    for x,key,a,b in [(74,'H','Controls','Controles'),(397,'P','Português','English'),(711,'Esc','Resume','Voltar')]:
+        w=g.key(key,x,878,34)
+        g.text(b if pt else a,x+w+13,878,24,MUTED)
+    g.save('SourcesPT' if pt else 'SourcesEN')
 def options(pt):
     # Render labels here once so named settings and text remain legible
     # in builds without a runtime font atlas. Live values use a small strip.
@@ -411,6 +445,8 @@ if __name__=='__main__':
     pages()
     from walkfilm import film,lighting
     film();lighting()
+    from mosaic import views
+    views()
     for pt in [False,True]:
-        help_card(pt);arrival(pt);options(pt)
+        help_card(pt);credits(pt);arrival(pt);options(pt)
         if '--quick' not in sys.argv:plate(pt)

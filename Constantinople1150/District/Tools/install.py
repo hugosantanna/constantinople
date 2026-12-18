@@ -95,6 +95,7 @@ for recipe in world['materials'].values():
     if recipe.get('fine'):
         for key,kind in [('Fine_Grain_N','Normal'),('Fine_Marble_N','Normal'),('Fine_Mask','Masks')]:texture(key,kind)
     if recipe.get('weathered'):texture('Mottling','Masks')
+    if recipe.get('mosaic'):texture(recipe['mosaic'],'Color')
     if recipe.get('face'):
         texture('Visage_N','Normal')
         texture('Visage_M','Masks')
@@ -188,6 +189,21 @@ def makeparent(label,r):
         plug((mask,'R'),'AMBIENT_OCCLUSION')
         rough=mul((mask,'G'),rough)
         metal=mul((mask,'B'),metal)
+    if r.get('mosaic'):
+        # The image only changes pigment on the glass. One continuous
+        # normal, dirt response and gloss cross the entire lining.
+        coords=expr('TextureCoordinate',0,coordinate_index=1)
+        image=sample('Color','Inlay',r['mosaic'],coords)
+        relief=add(.736,mul((color,'R'),.462,3),4)
+        figure=mul(mul(image,v,4),relief,5)
+        coverage=(v,'A')
+        if r.get('drawing'):
+            # Fossati watercolours. Pale paper lets the gold shine through.
+            ink=op('Saturate',add(1.51,mul((image,'G'),-1.96,4),5),col=6)
+            coverage=mul(coverage,ink,6)
+        blend=expr('LinearInterpolate',6)
+        wire(base,blend,'A');wire(figure,blend,'B');wire(coverage,blend,'Alpha')
+        base=blend
     if r.get('fine'):
         # UV1 is calibrated by object before import. Rougher surfaces receive
         # coarser grain. The jitter pass is omitted to keep inlay edges crisp.
@@ -277,10 +293,15 @@ def makeparent(label,r):
             phase=add(op('DotProduct',loc,wavelength,1),mul(clock,velocity,1),2)
             return op('Sine',phase,col=3)
         if r.get('wind'):
-            breeze=wave(.391,[.0037,.0026,.0008])
-            hem=wave(.932,[.00934,-.00504,-.0021])
-            motion=add(mul(breeze,[2.307,4.215,1.349]),mul(hem,[-.387,1.45,.761]),5)
-            plug(mul(motion,loose,6),'WORLD_POSITION_OFFSET')
+            # Long gusts lift the loose edge with a short lag in the
+            # crosswind. The spar and the rope remain fixed at alpha zero.
+            breeze=wave(.348,[.0016,.0012,.00075])
+            curl=wave(.836,[.00473,-.00328,-.00317])
+            hem=wave(1.163,[.01364,-.00706,-.00467])
+            gust=add(.743,mul(wave(.129,[.000271,.000087,.000163]),.251,4),5)
+            across=add(mul(breeze,[3.14,7.652,2.95]),mul(curl,[-1.12,2.17,2.04]),5)
+            motion=add(mul(gust,across,6),mul(hem,[.404,1.42,1.01],5),7)
+            plug(mul(motion,loose,8),'WORLD_POSITION_OFFSET')
         elif r.get('fire'):
             lift=wave(2.783,[.041,-.0182,-.00934])
             jet=wave(4.16,[-.062,.037,-.0121])
@@ -339,7 +360,11 @@ def use(name,r):
     if r.get('relief'):label+='_Expression01'
     if r.get('nap'):label+='_Wool'
     if r.get('flour'):label+='_Dusting01'
-    if r.get('wind'):label+='_Wind01'
+    if r.get('mosaic'):label+='_Mosaic01'
+    if r.get('drawing'):label+='_Survey01'
+    if r.get('wind'):
+        label+='_Wind02'
+        sig+='-wind02'
     if r.get('fire'):label+='_Gas02'
     if r.get('dust'):label+='_Dust01'
     if r.get('roadway'):label+='_SurfaceWater03'
@@ -348,7 +373,7 @@ def use(name,r):
     if mi and cache.get(key)==sig and not SURFACES:return mi
     if not mi:mi=factory.create_asset('MI_'+name,matfolder.rstrip('/'),u.MaterialInstanceConstant,u.MaterialInstanceConstantFactoryNew())
     edit.set_material_instance_parent(mi,parents[label])
-    for field,title in [('colorMap','Albedo'),('normalMap','Relief'),('armMap','Properties')]:
+    for field,title in [('colorMap','Albedo'),('normalMap','Relief'),('armMap','Properties'),('mosaic','Inlay')]:
         if field in r:req(edit.set_material_instance_texture_parameter_value(mi,title,textures[r[field]]),title)
     req(edit.set_material_instance_vector_parameter_value(mi,'Pigment',C(*r['color'],1.)),'pigment')
     if r.get('thin'):req(edit.set_material_instance_scalar_parameter_value(mi,'Clarity',float(r.get('opacity',.34))),'clarity')

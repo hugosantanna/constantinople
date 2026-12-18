@@ -39,6 +39,8 @@ def check_sources():
         verify(body/Path(entry['name']).name,entry['sha256'])
     for name,data in read(body/'Portraits.json').items():
         verify(art/'Textures'/(name+'_C.png'),data['derived'])
+    for name,data in read(art/'Inlays'/'sources.json').items():
+        verify(art/'Inlays'/name/'source.jpg',data['sha256'])
     for font in (art/'Reference'/'Fonts').glob('*/Source.txt'):
         for code,name in re.findall(r'^([0-9a-f]{64})  (.+)$',font.read_text('utf8'),re.M):
             verify(font.parent/name.strip(),code)
@@ -56,7 +58,7 @@ def check_scene():
         for finish in record['materials']:
             check(not materials[finish].get('person'),key+' uses a skeletal-only material '+finish)
     for name,mat in materials.items():
-        for field in ('colorMap','normalMap','armMap'):
+        for field in ('colorMap','normalMap','armMap','mosaic'):
             if field in mat:
                 check((art/'Textures'/(mat[field]+'.png')).is_file(),name+' '+mat[field])
     for row in scene['actors']:
@@ -86,9 +88,9 @@ def check_scene():
     check(sum(bool(q.get('relief')) for q in scene['materials'].values())==5,'Face charts')
     for surface in ('Visage_N','Visage_M','Expression_N','Expression_M','MeseDrainage03','Fine_Marble_N','Fine_Grain_N','Fine_Mask','Mottling'):
         check((art/'Textures'/(surface+'.png')).is_file(),surface)
-    for page in ('Actions','KeysEN','KeysPT','PlanEN','PlanPT','Neighbourhood','AreaShade','ReadEN','ReadPT','PlaceEN','PlacePT'):
+    for page in ('Actions','KeysEN','KeysPT','SourcesEN','SourcesPT','PlanEN','PlanPT','Neighbourhood','AreaShade','ReadEN','ReadPT','PlaceEN','PlacePT'):
         check((art/'Guide'/(page+'.png')).is_file(),page)
-    for key in ('Bread','BreadWalk','BreadTrade','Shoulder','BakeryFilm','Landmarks','Circuit','LightDesk','LightSweep','Plaques','PlaqueText','Minimap','MarketLight','StoneLight','Lantern','Sightline','Portrayal','WalkFilm'):
+    for key in ('Bread','BreadWalk','BreadTrade','Shoulder','BakeryFilm','Landmarks','Circuit','LightDesk','LightSweep','Plaques','PlaqueText','Minimap','MarketLight','StoneLight','Lantern','Sightline','Portrayal','WalkFilm','Witnesses','Smalt'):
         path=district/'Saved'/'DistrictReview'/(key+'.json')
         check(path.is_file() and read(path)['stops'],key)
     plan=district/'Saved'/'DistrictReview'

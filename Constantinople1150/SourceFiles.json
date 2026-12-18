@@ -2113,5 +2113,65 @@
   "file": "Library/Swatches/white_marble_close.jpg",
   "size": 44360,
   "sha256": "d848d56d5bc49d881e84713fb66cf319b03c8abdc20918b5062e60d9ad9ffc90"
+ },
+ {
+  "file": "District/Art/Inlays/Alexander/source.jpg",
+  "size": 747860,
+  "sha256": "4d6ed28cc65c47da8db30eada6c28eb0166e0aeceacf3533598c26f3b974f564"
+ },
+ {
+  "file": "District/Art/Inlays/Armenia/source.jpg",
+  "size": 179480,
+  "sha256": "b24f616cf5f778e6748d80da28557c1235aa2ed04db752bc61bc078e4005bcd1"
+ },
+ {
+  "file": "District/Art/Inlays/Basil/source.jpg",
+  "size": 191293,
+  "sha256": "d63fac78fffe03c359011dd2a6d57f5e92fbed10612e6450f3e08f4b8671d53c"
+ },
+ {
+  "file": "District/Art/Inlays/Chrysostom/source.jpg",
+  "size": 613746,
+  "sha256": "ba8c7fa58497084a2e5df31207e0f6a0cdea712b3c0630e6f12261fcade3bbf7"
+ },
+ {
+  "file": "District/Art/Inlays/Dionysios/source.jpg",
+  "size": 175266,
+  "sha256": "5ed3a753fddf7c75dd2b215b1fec0eba2000efed278eeb8ac7f8833d5a9dd390"
+ },
+ {
+  "file": "District/Art/Inlays/Gabriel/source.jpg",
+  "size": 427428,
+  "sha256": "56c195879d850382f4c43b92b804931626adc2978d7549ee5dfabbb408a8fa12"
+ },
+ {
+  "file": "District/Art/Inlays/Komnenos/source.jpg",
+  "size": 969875,
+  "sha256": "d2e38454574af3e77b83af2d2e0c56041792d566588b679de5ca5e10eda5d043"
+ },
+ {
+  "file": "District/Art/Inlays/Nicholas/source.jpg",
+  "size": 197581,
+  "sha256": "d65630e03ba06b428dc7432cfe22b8fa3370605fe3dad3932596f0d9e686e2aa"
+ },
+ {
+  "file": "District/Art/Inlays/Theologian/source.jpg",
+  "size": 208233,
+  "sha256": "8945bec09199b16807267351fb2432832857fa4cda1b79e95e608caaacc2d64c"
+ },
+ {
+  "file": "District/Art/Inlays/Theophorus/source.jpg",
+  "size": 3785716,
+  "sha256": "58335326f2569882df8931bfbd7a8649805df2dcb722a7c2960349520759c60d"
+ },
+ {
+  "file": "District/Art/Inlays/Younger/source.jpg",
+  "size": 379465,
+  "sha256": "cc33b047a5936453d8845d448cc5606fee78108fad63e3ed0a17a91e064772b9"
+ },
+ {
+  "file": "District/Art/Inlays/Zoe/source.jpg",
+  "size": 1397641,
+  "sha256": "5375c6eef6297c7335e034b434b410d3f4b8a29c0d36358d9e7309e3bdbe02ca"
  }
 ]

@@ -468,6 +468,12 @@ def track(label,count,seconds,fn):
     assert not reach_error or max(reach_error)<.001,label
     return struct.pack('<if',count,seconds)+frames.tobytes()
 def pack_crew(folder):
+    # Close faces temporarily use the base portrait when fitted. Restore
+    # the base finish before merging the cached materials of the artisans.
+    originals={k:dict(v) for k,v in surfaces.items() if k.startswith('Portrait') and not k.endswith('_Near')}
+    try:_pack_crew(folder)
+    finally:surfaces.update(originals)
+def _pack_crew(folder):
     """Cache the four artisan costumes and motions independently of the
     walkers. Makes animation-only revisions cheap. No file is read in game.
     """

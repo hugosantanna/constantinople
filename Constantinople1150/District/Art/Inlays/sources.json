@@ -1,0 +1,152 @@
+{
+  "Zoe": {
+    "author": "Myrabella",
+    "title": "Empress_Zoe_mosaic_Hagia_Sophia.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Empress_Zoe_mosaic_Hagia_Sophia.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/Empress_Zoe_mosaic_Hagia_Sophia.jpg/1920px-Empress_Zoe_mosaic_Hagia_Sophia.jpg",
+    "license": "CC0 1.0",
+    "size": [
+      1920,
+      1600
+    ],
+    "sha256": "5375c6eef6297c7335e034b434b410d3f4b8a29c0d36358d9e7309e3bdbe02ca",
+    "licenseLink": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "Komnenos": {
+    "author": "Myrabella",
+    "title": "Comnenus_mosaics_Hagia_Sophia.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Comnenus_mosaics_Hagia_Sophia.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/Comnenus_mosaics_Hagia_Sophia.jpg/1920px-Comnenus_mosaics_Hagia_Sophia.jpg",
+    "license": "CC0 1.0",
+    "size": [
+      1920,
+      1011
+    ],
+    "sha256": "d2e38454574af3e77b83af2d2e0c56041792d566588b679de5ca5e10eda5d043",
+    "licenseLink": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "Alexander": {
+    "author": "Gryffindor",
+    "title": "Alexandros_mosaic_Hagia_Sophia.JPG",
+    "source": "https://commons.wikimedia.org/wiki/File:Alexandros_mosaic_Hagia_Sophia.JPG",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/44/Alexandros_mosaic_Hagia_Sophia.JPG/960px-Alexandros_mosaic_Hagia_Sophia.JPG",
+    "license": "Public domain, photographer release",
+    "size": [
+      960,
+      1552
+    ],
+    "sha256": "4d6ed28cc65c47da8db30eada6c28eb0166e0aeceacf3533598c26f3b974f564"
+  },
+  "Gabriel": {
+    "author": "Unidentified photographer of the historic work",
+    "title": "Hagia_Sophia_Constantinople_Angel.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Hagia_Sophia_Constantinople_Angel.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/11/Hagia_Sophia_Constantinople_Angel.jpg/960px-Hagia_Sophia_Constantinople_Angel.jpg",
+    "license": "Public Domain Mark, faithful reproduction",
+    "size": [
+      960,
+      1444
+    ],
+    "sha256": "56c195879d850382f4c43b92b804931626adc2978d7549ee5dfabbb408a8fa12",
+    "licenseLink": "https://creativecommons.org/publicdomain/mark/1.0/"
+  },
+  "Younger": {
+    "author": "Gryffindor",
+    "title": "Hagia_Sophia_Constantinople_2007_(28).JPG",
+    "source": "https://commons.wikimedia.org/wiki/File:Hagia_Sophia_Constantinople_2007_(28).JPG",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Hagia_Sophia_Constantinople_2007_(28).JPG/960px-Hagia_Sophia_Constantinople_2007_(28).JPG",
+    "license": "Public domain, photographer release",
+    "size": [
+      960,
+      1280
+    ],
+    "sha256": "cc33b047a5936453d8845d448cc5606fee78108fad63e3ed0a17a91e064772b9"
+  },
+  "Chrysostom": {
+    "author": "Unidentified photographer of the historic work",
+    "title": "Johnchrysostom.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Johnchrysostom.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cf/Johnchrysostom.jpg/960px-Johnchrysostom.jpg",
+    "license": "Public Domain Mark, faithful reproduction",
+    "size": [
+      960,
+      1140
+    ],
+    "sha256": "ba8c7fa58497084a2e5df31207e0f6a0cdea712b3c0630e6f12261fcade3bbf7",
+    "licenseLink": "https://creativecommons.org/publicdomain/mark/1.0/"
+  },
+  "Theophorus": {
+    "author": "Dosseman",
+    "title": "Hagia Sophia Northern tympanon mosaic in 2012 5960.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Hagia_Sophia_Northern_tympanon_mosaic_in_2012_5960.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Hagia_Sophia_Northern_tympanon_mosaic_in_2012_5960.jpg",
+    "license": "CC BY-SA 4.0",
+    "size": [
+      3840,
+      2556
+    ],
+    "sha256": "58335326f2569882df8931bfbd7a8649805df2dcb722a7c2960349520759c60d",
+    "licenseLink": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "note": "Photograph by Dosseman (Dick Osseman). Distributed at 3840 px. UV projection, partial masking and tessera shader in the game. The adapted inlay is available under CC BY-SA 4.0."
+  },
+  "Basil": {
+    "author": "Gaspare and Giuseppe Fossati",
+    "title": "Agios Basileios Fossati.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Agios_Basileios_Fossati.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Agios_Basileios_Fossati.jpg",
+    "license": "Public domain",
+    "size": [
+      610,
+      776
+    ],
+    "sha256": "d63fac78fffe03c359011dd2a6d57f5e92fbed10612e6450f3e08f4b8671d53c"
+  },
+  "Theologian": {
+    "author": "Gaspare and Giuseppe Fossati",
+    "title": "Agios Gregorios Theologos Fossati.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Agios_Gregorios_Theologos_Fossati.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Agios_Gregorios_Theologos_Fossati.jpg",
+    "license": "Public domain",
+    "size": [
+      602,
+      771
+    ],
+    "sha256": "8945bec09199b16807267351fb2432832857fa4cda1b79e95e608caaacc2d64c"
+  },
+  "Nicholas": {
+    "author": "Gaspare and Giuseppe Fossati",
+    "title": "Agios Nikolaos Fossati.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Agios_Nikolaos_Fossati.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Agios_Nikolaos_Fossati.jpg",
+    "license": "Public domain",
+    "size": [
+      618,
+      603
+    ],
+    "sha256": "d65630e03ba06b428dc7432cfe22b8fa3370605fe3dad3932596f0d9e686e2aa"
+  },
+  "Dionysios": {
+    "author": "Gaspare and Giuseppe Fossati",
+    "title": "Agios Dionysios Fossati.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Agios_Dionysios_Fossati.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Agios_Dionysios_Fossati.jpg",
+    "license": "Public domain",
+    "size": [
+      602,
+      603
+    ],
+    "sha256": "5ed3a753fddf7c75dd2b215b1fec0eba2000efed278eeb8ac7f8833d5a9dd390"
+  },
+  "Armenia": {
+    "author": "Gaspare and Giuseppe Fossati",
+    "title": "Agios Gregorios Armenias Fossati.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Agios_Gregorios_Armenias_Fossati.jpg",
+    "url": "https://commons.wikimedia.org/wiki/File:Agios_Gregorios_Armenias_Fossati.jpg",
+    "license": "Public domain",
+    "size": [
+      597,
+      603
+    ],
+    "sha256": "b24f616cf5f778e6748d80da28557c1235aa2ed04db752bc61bc078e4005bcd1"
+  }
+}

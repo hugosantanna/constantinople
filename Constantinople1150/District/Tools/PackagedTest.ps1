@@ -8,7 +8,7 @@ param(
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Route='Zeuxippos',
     [int]$Width=1920,[int]$Height=1080,[int]$Fps=30,
     [switch]$LiveTiming,[switch]$Mute,[switch]$Direct,[switch]$Portuguese,
-    [switch]$ShowUI,[switch]$Cap,[switch]$ShowMap,[switch]$ShowHelp,
+    [switch]$ShowUI,[switch]$Cap,[switch]$ShowMap,[switch]$ShowHelp,[switch]$ShowSources,
     [switch]$GroundOnly,[switch]$CaptureMix,[switch]$CheckCrowd,[switch]$ShowOptions,
     [switch]$QuietView,[switch]$BackgroundFilm,[switch]$FilmProof
 )
@@ -17,7 +17,7 @@ $ErrorActionPreference='Stop'
 $activity=Get-DistrictEditorState
 Push-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
 try {
-    if($GroundOnly -and ($ShowUI -or $ShowMap -or $ShowHelp -or $ShowOptions -or $LiveTiming)){throw 'Ground checks produce no rendered images or timing profile.'}
+    if($GroundOnly -and ($ShowUI -or $ShowMap -or $ShowHelp -or $ShowSources -or $ShowOptions -or $LiveTiming)){throw 'Ground checks produce no rendered images or timing profile.'}
     if($CaptureMix -and ($Mute -or $LiveTiming)){throw 'Audio review requires a fixed timestep and the audio mixer.'}
     if($activity.Editing -or (Get-Process -Name blender -ErrorAction SilentlyContinue)){throw 'Another render or editor is active.'}
     if(!$GroundOnly -and !$QuietView -and !$BackgroundFilm -and $activity.Playing){throw 'A game is already running.'}
@@ -60,10 +60,11 @@ try {
     if($CaptureMix){$flags+=@('-ForceSound','-DeterministicAudio','-ReviewMix','-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0')}
     elseif($Mute -or $GroundOnly -or $QuietView){ $flags+='-NoSound' }else{ $flags+='-ForceSound' }
     if($Portuguese){$flags+='-PT'}
-    if($ShowUI -or $ShowMap -or $ShowHelp -or $ShowOptions){$flags+='-PreviewUI'}
+    if($ShowUI -or $ShowMap -or $ShowHelp -or $ShowSources -or $ShowOptions){$flags+='-PreviewUI'}
     if($ShowOptions){$flags+='-PreviewOptions'}
     if($ShowMap){$flags+='-PreviewMap'}
     if($ShowHelp){$flags+='-PreviewHelp'}
+    if($ShowSources){$flags+='-PreviewSources'}
     if($Cap){$flags+='-RegiaCap'}
     $start=Get-Date
     Write-Host "Launching $game for $Route in $Label"

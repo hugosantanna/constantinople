@@ -3,6 +3,7 @@ to the windowed dome. Each gallery light is an aperture in a masonry body.
 Dome height above floor ~55.5 m. The exact 1150 profile is uncertain.
 """
 from transept import *
+import mosaic
 def dome_point(r,a,z):
     return circle(0,0,r,a,z)
 def strip(p,mat,low,high,n,a=0,span=360,inward=False,c=.952,ripple=.0,mode='sphere',dx=0.,tilt=0.):
@@ -30,7 +31,7 @@ def strip(p,mat,low,high,n,a=0,span=360,inward=False,c=.952,ripple=.0,mode='sphe
                 uv.append((x*fall/u,y*fall/v))
             else:uv.append((k*step*max(rl,rh)/u,-(dx+(length if z==zh else 0.))/v))
         p.face(mat,pos,c,uv,ns)
-def curved_cap(p,z,r,h,n,rows,outer='Lead',lining='GoldVault',a=0.,span=360.,thickness=.73,seams=0,ribs=0,centre_radius=0.):
+def curved_cap(p,z,r,h,n,rows,outer='Lead',lining='GoldVault',a=0.,span=360.,thickness=.73,seams=0,ribs=0,centre_radius=0.,art=None):
     inner=[];outside=[]
     for j in range(rows+1):
         f=j*pi/(2*rows)
@@ -38,7 +39,7 @@ def curved_cap(p,z,r,h,n,rows,outer='Lead',lining='GoldVault',a=0.,span=360.,thi
         outside.append((z+(h+thickness)*sin(f),max(.017,(r+thickness)*cos(f))))
     for j in range(rows):
         strip(p,outer,outside[j],outside[j+1],n,a,span,c=.837+.043*(j%3))
-        strip(p,lining,inner[j],inner[j+1],n,a,span,True,c=.953-.023*(j%2),dx=0,mode='gold')
+        if not art:strip(p,lining,inner[j],inner[j+1],n,a,span,True,c=.953-.023*(j%2),dx=0,mode='gold')
         if j%3==1:
             height,rr=outside[j]
             p.ring('Lead',0,0,height,rr+.006,.027,n,5,a=a,span=span,c=.731)
@@ -56,7 +57,8 @@ def curved_cap(p,z,r,h,n,rows,outer='Lead',lining='GoldVault',a=0.,span=360.,thi
                 def pt(h,r,q):return dome_point(r-.083,t+(side*.137+q*.079)/max(r,1.),h-.096)
                 p.face(m,[pt(h1,r1,-1),pt(h2,r2,-1),pt(h2,r2,1),pt(h1,r1,1)])
     zi,ri=inner[-1]
-    p.drum(lining,0,0,zi-.013,.09,.091,12)
+    if art:mosaic.cap(p,art,z,r,h,n,rows,a,span)
+    else:p.drum(lining,0,0,zi-.013,.09,.091,12)
     p.drum(outer,0,0,zi+thickness-.04,.128,.09,12)
 def great_arch(p,r,depth,step=0.):
     """Opening under the dome, central section. Local +Y points away from
@@ -204,13 +206,8 @@ def high_lights():
             a.box('Proconnesian',0,-.596,base-.159,step+.012,.58,.183,.015)
         return n*step*.5
     # A full band of niches below the main register.
-    p.box('GoldVault',0,0,22.921,23.013,1.419,3.826)
+    mosaic.tympana()
     p.box('OldBrick',0,.624,23.036,23.123,.398,3.665,c=.812)
-    for i in range(7):
-        x=(i-3)*3.208
-        b=p.sub(x,-.731,0,180)
-        blind_arch(b,0,0,23.786,1.811,2.52,'Giallo','BlueSmalt',1,False)
-        rosette(b,0,.192,25.15,.621,'GoldVault','RedSmalt',8)
     bands(p.sub(0,-.671,0,180),23.016,26.411,.126,.33,.943)
     r1=row(7,3.207,2.122,26.704,2.946,False,31.491)
     r2=row(5,3.977,2.423,31.443,4.821,True,38.844)
@@ -271,7 +268,7 @@ def great_dome():
         p.lathe(m,0,0,base+delta,[(0,16.061),(0,mag),(height,mag),(height,16.024)],n*2,caps=False)
     # Main shell loft. At the window heads the inner surface transitions into
     # a low hemispherical cap. Ribs die away into the central image roundel.
-    curved_cap(p,z,inner,DOME_Z-z,160,31,'Lead','GoldVault',a=0,thickness=.979,seams=80,ribs=40,centre_radius=5.631)
+    curved_cap(p,z,inner,DOME_Z-z,160,31,'Lead','GoldVault',a=0,thickness=.979,seams=80,ribs=40,centre_radius=5.631,art='Crown')
     for j in range(40):
         theta=j*pi/20
         for k in range(18):
@@ -282,23 +279,6 @@ def great_dome():
         # Radial lead ridge fades at the dome's crown.
         a=p.sub(a=9*j)
         a.beam('Lead',(0,18.684,base+3.704),(0,16.683,z+1.099),.536,.233,c=.773)
-    for k in range(5):
-        r=6.238-.186*k
-        height=z+(DOME_Z-z)*sqrt(max(0.,1-r*r/(inner*inner)))
-        p.ring(['BlueSmalt','RedSmalt','GoldVault','GreenSmalt','Smalt'][k],0,0,height-.109,r,.128,104,8)
-    # Iconography above the dome is uncertain. Sample the period Christ
-    # medallion from the surviving lunette as a documented artistic analogy.
-    def top(r,t):
-        return circle(0,0,r,t,z+(DOME_Z-z)*sqrt(max(0.,1-r*r/(inner*inner)))-.157)
-    def tex(r,t):
-        return (.487+.113*r*sin(t)/5.487,.246+.14*r*cos(t)/5.487)
-    for j in range(88):
-        a,b=tau*j/88,tau*(j+1)/88
-        for k in range(12):
-            l=5.578*k/12;h=5.578*(k+1)/12
-            args=[(l,a),(l,b),(h,b),(h,a)]
-            if k==0:args=args[1:]
-            p.face('Panel_RoyalLunette',[top(*i) for i in args],uv=[tex(*i) for i in args])
     p.drum('Lead',0,0,DOME_Z+.831,1.736,.227,n=36,b=.06)
     p.drum('Bronze',0,0,DOME_Z+.991,.554,.692,n=22,top=.318)
     p.round('Gilt',0,0,DOME_Z+1.539,.423,.811,n=22)
@@ -344,7 +324,8 @@ def semidome(angle):
         # A broad band at the join between main half dome and axial barrel.
         depth=3.046 if k else 8.429
         cy=d+depth*.5-.178
-        a.arch('GoldVault',0,cy,Z,rise-.074,depth,1.224,n=41)
+        if angle==0 and not k:mosaic.angel(a,cy,Z,rise-.074,depth,1.224)
+        else:a.arch('GoldVault',0,cy,Z,rise-.074,depth,1.224,n=41)
         a.arch('PaleBrick',0,cy,Z,rise+1.028,depth+.071,.263,n=41)
         a.arch('Lead',0,cy,Z,rise+1.242,depth+.154,.196,n=41)
         for s in [-1,1]:
@@ -448,23 +429,9 @@ def east_apse():
     R=7.276
     shell.bema_end(p,q,R,skirt,revet,bands)
     # The dome over the eastern sanctuary continues the axial barrel.
-    curved_cap(p,23.651,R,7.391,44,21,'Lead','GoldVault',0.,180.,1.17,26,0)
+    curved_cap(p,23.651,R,7.391,44,21,'Lead','GoldVault',0.,180.,1.17,26,0,art='Apse')
     for j in range(3):
         p.arch(['BlueSmalt','RedSmalt','GoldVault'][j],0,-.329+j*.138,23.654,R-.261,.144,.307,n=46,rise=7.032)
-    # Projected inlay follows the underside of the shell. UVs go from the
-    # footstool to the halo, retaining the tessellated image's orientation.
-    def patch(s,t):
-        theta=.036+t*1.224
-        phi=(.5-s)*.863/(cos(theta)**.799)
-        u,v=sin(phi),cos(phi)
-        return ((R-.231)*cos(theta)*u,(R-.231)*cos(theta)*v,23.65+7.16*sin(theta))
-    for j in range(32):
-        for k in range(35):
-            args=[(j/32,k/35),(j/32,(k+1)/35),((j+1)/32,(k+1)/35),((j+1)/32,k/35)]
-            pts=[patch(*a) for a in args]
-            uv=[(s,1-t) for s,t in args]
-            if dot(cross(minus(pts[1],pts[0]),minus(pts[2],pts[0])),minus((0,0,23.653),pts[0]))<0:pts.reverse();uv.reverse()
-            p.face('Panel_Apse',pts,uv=uv)
     # Floor across the curved end and high seating of the clergy.
     p.drum('MarbleCut',0,0,-.32,7.541,.315,48,c=.92)
     q.drum('Collision',0,0,-.479,7.447,.48,48)

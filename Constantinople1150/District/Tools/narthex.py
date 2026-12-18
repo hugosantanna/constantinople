@@ -5,6 +5,7 @@ coursing, the open leaves and most metalwork are interpretive.
 from precinct import *
 import envelope as shell
 from transfer import inject
+import mosaic
 from fixtures import fixtures,hang,standard
 from PIL import Image
 FLOOR=-.013
@@ -21,30 +22,17 @@ CENTRES=(-27.18,-20.874,-14.203,-7.166,0.,7.166,14.203,20.874,27.18)
 HALF=31.09
 def masterpiece():
     # The unmodified digital reproductions are CC0, by Myrabella. Use a UV
-    # crop and a normal detail sampler to give the tesserae their own tilt.
+    # projection over the same glass and foil as the surrounding wall.
     for key,ax,ay in [('RoyalLunette',2048,2048),('Vestibule',2048,2048),('Apse',2048,2048)]:
         name='Panel_'+key
         if not (TEXTURES/(name+'_C.png')).exists():
             im=Image.open(ART/'PublicDomain'/key/'source.jpg')
             inject(name+'_C',im.resize((ax,ay),Image.Resampling.LANCZOS))
-        finish(name,[.922,.881,.806],.591,.169,colorMap=name+'_C',fine=True)
+        mosaic.register(key)
     clone('BronzeDoor','Bronze',[.64,.76,.83],metal=.91)
     clone('BronzeEdge','Gilt',[.82,.61,.451],metal=.919)
     clone('Silver','Gilt',[.743,1.132,3.242],rough=1.28,metal=.87)
     clone('CloudGlass','Glass',0x657e83,glow=[.436,.527,.618])
-def lunette(p,source,y,spring,r,rise):
-    # Positive local X reads to the right from +Y in the UE coordinate frame.
-    u0,v0,du,dv={'RoyalLunette':(.496,.674,.475,.619),'Vestibule':(.506,.946,.394,.611)}[source]
-    cen=(0,y,spring)
-    for i in range(52):
-        alpha=i*pi/52;beta=(i+1)*pi/52
-        def pt(t):return (r*cos(t),y,spring+rise*sin(t))
-        def uv(t):return (u0+du*cos(t),v0-dv*sin(t))
-        p.face('Panel_'+source,[cen,pt(beta),pt(alpha)],uv=[(u0,v0),uv(beta),uv(alpha)])
-    p.arch('BlueSmalt',0,y-.014,spring,r-.013,.075,.106,n=46,rise=rise-.012)
-    p.arch('GoldVault',0,y-.026,spring,r+.076,.102,.105,n=46,rise=rise+.075)
-    p.box('MarbleCut',0,y,spring-.134,r*2+.354,.279,.136,.011)
-    p.box('Verde',0,y+.004,spring-.239,r*2+.274,.198,.121,.009)
 def metal_leaf(key,w,h,ornament=True):
     """Unequal panels with shallow relief, capitals, border studs and pulls.
     Door panels are reusable. Hinge origin at one edge, length along +X.
@@ -295,8 +283,6 @@ def royal_wall():
                 a1.box('Proconnesian',0,.172,h+1.14,w+.043,.04,6.882-h,.006,c=.931,offset=True)
                 rosette(a1,0,.196,6.762,.491,'Verde','Giallo',8)
         else:
-            # Figural scene faces west, towards the visitor.
-            lunette(a,'RoyalLunette',t+.344,8.462,2.662,2.809)
             a.box('Pavonazzetto',0,t+.114,7.618,5.736,.371,.726,.016,c=.956)
             festoon(a.sub(0,t+.216),5.643,7.697,scale=1.)
             a1=a.sub(0,-t,0,180)
@@ -318,8 +304,10 @@ def royal_wall():
         k=abs(i-4)
         w=7.16 if k<2 else 6.63 if k<4 else 6.289
         a=p.sub(x,t)
-        a.box('GoldVault',0,.054,8.351,w+.23,.194,4.701)
-        if k>0:
+        if k==0:
+            mosaic.lunette(a,'RoyalLunette',.054,8.351,w+.23,.194,4.701,8.462,2.662,2.809)
+        else:
+            a.box('GoldVault',0,.054,8.351,w+.23,.194,4.701)
             a.box('GoldVault',0,.041,8.341,w+.1,.198,.862)
             festoon(a.sub(0,.098),w,7.896)
             a.arch('RedSmalt',0,.172,8.531,w*.5-.858,.109,.149,n=22,rise=3.236)
@@ -471,14 +459,16 @@ def endwalls():
                     f.box('Collision',u,0,-.224,width,1.202,ht+.221)
                     revet(c.sub(u,.527),width,6.738,'Pavonazzetto','RedMarble',seed=1+s)
                     revet(c.sub(u,-.527,0,180),width,8.527,'Proconnesian','Verde',seed=side)
-                c.box('GoldVault',0,.516,5.823,w,.118,6.574)
+                if side==1:
+                    mosaic.lunette(c,'Vestibule',.516,5.823,w,.118,6.574,6.522,3.127,3.182)
+                else:
+                    c.box('GoldVault',0,.516,5.823,w,.118,6.574)
+                    rosette(c,0,.607,8.371,1.237,'Proconnesian','Verde')
+                    c.arch('BlueSmalt',0,.713,6.49,3.227,.274,.119,n=36,rise=3.322)
+                    c.arch('GoldVault',0,.731,6.49,3.349,.316,.164,n=36,rise=3.444)
                 c.box('GoldVault',0,-.516,8.212,w,.124,4.978)
-                if side==1:lunette(c,'Vestibule',.647,6.522,3.127,3.182)
-                else:rosette(c,0,.607,8.371,1.237,'Proconnesian','Verde')
                 festoon(c.sub(0,.517),w-.474,5.846)
                 festoon(c.sub(0,-.518,0,180),w-.429,7.797,'RedSmalt')
-                c.arch('BlueSmalt',0,.713,6.49,3.227,.274,.119,n=36,rise=3.322)
-                c.arch('GoldVault',0,.731,6.49,3.349,.316,.164,n=36,rise=3.444)
                 vault(c.sub(0,1.948),8.431,3.361,7.513,3.092,'GoldVault','BlueSmalt')
                 lamp(c.pt(0,1.65,7.909),'SkyFill',87,724,4510)
                 for s in [-1,1]:

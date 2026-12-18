@@ -21,6 +21,7 @@ try {
     Invoke-SourceStep 'District/Tools/measure.py' -Arguments @('design')
     Invoke-SourceStep 'District/Tools/groundcheck.py'
     Invoke-SourceStep 'District/Tools/gripcheck.py'
+    Invoke-SourceStep 'District/Tools/inlaycheck.py'
     Invoke-SourceStep 'verify.py' -Arguments @('--scene')
     if ($GeometryOnly) { return }
     & ./District/Tools/Run.ps1 Build -Engine $Engine
@@ -32,6 +33,7 @@ try {
     & ./District/Tools/Run.ps1 Review -Route PlaqueText -GroundOnly -Portuguese -Engine $Engine
     if ($Package) {
         & ./District/Tools/Package.ps1 -Label $Label -Engine $Engine -SkipEditor -Offline
+        Invoke-SourceStep 'District/Tools/credits.py' -Arguments @((Join-Path $PSScriptRoot "$Label/Mosaics"))
         & ./District/Tools/PackagedTest.ps1 -Folder (Join-Path $PSScriptRoot "$Label/Windows") -Label $Label -Route BreadWalk -GroundOnly -CheckCrowd
         & ./District/Tools/PackagedTest.ps1 -Folder (Join-Path $PSScriptRoot "$Label/Windows") -Label $Label -Route BreadTrade -GroundOnly -CheckCrowd
         & ./District/Tools/PackagedTest.ps1 -Folder (Join-Path $PSScriptRoot "$Label/Windows") -Label $Label -Route WalkFilm -GroundOnly -CheckCrowd -Fps 30

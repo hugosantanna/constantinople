@@ -16,7 +16,7 @@ param(
     [switch]$Cap,
     [switch]$ShowUI,
     [switch]$ShowMap,
-    [switch]$ShowHelp,
+    [switch]$ShowHelp,[switch]$ShowSources,
     [switch]$ShowOptions,
     [switch]$GroundOnly,
     [switch]$QuietView,
@@ -79,7 +79,7 @@ try {
             $gpu=(nvidia-smi --id=0 --query-gpu=memory.free,utilization.gpu --format=csv,noheader,nounits).Split(',')
             if($LASTEXITCODE -or [int]$gpu[0] -lt 7200 -or [int]$gpu[1] -gt 90){throw 'Too little spare graphics capacity for stills.'}
         }elseif($GroundOnly){
-            if($ShowUI -or $ShowMap -or $ShowHelp -or $ShowOptions -or $LiveTiming){throw 'Ground only mode has no render output or graphics timings.'}
+            if($ShowUI -or $ShowMap -or $ShowHelp -or $ShowSources -or $ShowOptions -or $LiveTiming){throw 'Ground only mode has no render output or graphics timings.'}
             Assert-DistrictSourcesFree
         } else { Assert-DistrictReady }
         $dest=Join-Path $root 'Saved\DistrictReview'
@@ -95,10 +95,11 @@ try {
         if($StudyPeople){$timing+='-StudyPeople'}
         if($CheckCrowd){$timing+='-CheckCrowd'}
         if($Cap){$timing+='-RegiaCap'}
-        if($ShowUI -or $ShowMap -or $ShowHelp -or $ShowOptions){$timing+='-PreviewUI'}
+        if($ShowUI -or $ShowMap -or $ShowHelp -or $ShowSources -or $ShowOptions){$timing+='-PreviewUI'}
         if($ShowOptions){$timing+='-PreviewOptions'}
         if($ShowMap){$timing+='-PreviewMap'}
         if($ShowHelp){$timing+='-PreviewHelp'}
+        if($ShowSources){$timing+='-PreviewSources'}
         if($Portuguese){$timing+='-PT'}
         if($GroundOnly){$timing+='-nullrhi'}
         if($CaptureMix){$timing+=@('-ForceSound','-DeterministicAudio','-ReviewMix','-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0')}

@@ -7,6 +7,7 @@ The gate has a sheltered approach open as far as the inner double doors.
 from verger import *
 from marble import opus_panel,skirt
 from vaulting import strip
+import mosaic
 from fixtures import hang
 from forum import patterned_square
 from finishes import cv2,writeimage,noise,norm,maps,scanned
@@ -216,35 +217,10 @@ def colonnade():
     for s in [-1,1]:
         hang(p,s*4.408,5.551,17.291,5.743,'Polykandelon_Disc',1.562,1.266)
     paired(p,q)
-def chalkites(p,z=10.136,w=3.787):
-    # Orthographic colour of an original mosaic with hand-modelled physical
-    # surround. The gold field runs right up to a narrow glass and bronze edge.
-    texture='Panel_Chalkites'
-    if texture not in surfaces:
-        inject(texture+'_C',ART/'Original'/'Chalkites.png')
-        finish(texture,[.786,.729,.693],.521,.237,colorMap=texture+'_C',fine=True)
-    a=p.sub(z=z)
-    h=w*1.5
-    W=w*.5
-    a.box('Giallo',0,.114,-.368,w+.772,.273,h+.694,.025,c=.871)
-    a.box('BlueSmalt',0,.179,-.237,w+.448,.229,h+.441,.017)
-    a.box('Gilt',0,.232,-.087,w+.191,.186,h+.171,.011)
-    a.face(texture,[(-W,.328,0.),(-W,.328,h),(W,.328,h),(W,.328,0.)],uv=[(0,1),(0,0),(1,0),(1,1)])
-    for s in [-1,1]:
-        for j in range(23):
-            a.rod('Gilt',((W+.163)*s,.226,j*h/22),((W+.163)*s,.311,j*h/22),.042,n=9)
-        for j in range(15):
-            v=h+.156 if s>0 else -.159
-            a.rod('Gilt',(-W+w*j/14,.218,v),(-W+w*j/14,.311,v),.042,n=9)
-        a.instance('Lodge',(W+.43)*s,.117,-.296,k=(.686,.686,(h+.671)/3.556))
-    a.box('MarbleCut',0,.191,-.473,w+1.893,.886,.209,.02)
-    a.box('Verde',0,.216,-.342,w+1.786,.703,.093,.012)
-    for x in [-1,1]:
-        f=a.sub((W+.444)*x,.326)
-        f.box('Chalk',0,.023,-.883,.473,.465,.421,.059)
-        f.rod('BronzeEdge',(0,.066,-.651),(0,.299,-.651),.148,n=16)
-    a.box('Proconnesian',0,.187,h+.294,w+1.721,.682,.231,.021)
-    a.box('Lead',0,.224,h+.494,w+1.856,.882,.092,.014)
+def chalkites(p,width,thick,bottom,top):
+    inject('Panel_Chalkites_C',ART/'Original'/'Chalkites.png')
+    mosaic.register('Chalkites')
+    mosaic.gate(p,width,thick,bottom,top)
 def gate_portal(p,q,front=True):
     # Faces +Y. Both ends of the longer axis have gates. The inner leaves
     # close the route. The public can circulate freely under the central dome.
@@ -254,7 +230,8 @@ def gate_portal(p,q,front=True):
     high=16.578
     thick=1.547
     if front:
-        p.spandrel('PaleBrick',0,0,rise,clear*.5,thick,high,42,c=.814)
+        impost=10.247
+        p.spandrel('PaleBrick',0,0,rise,clear*.5,thick,impost,42,c=.814)
         p.arch('GoldVault',0,0,rise,clear*.5-.103,thick+.027,.137,n=57)
         for s in [-1,1]:
             a=p.sub(y=.771*s,a=0 if s==1 else 180)
@@ -264,7 +241,7 @@ def gate_portal(p,q,front=True):
             a.arch('Proconnesian',0,.134,rise,clear*.5+.463,.267,.156,n=43)
         p.slab('Porphyry',0,0,.023,clear+.525,thick+1.164,.181,.021,c=.854,chip=.816)
         q.slab('Collision',0,0,.026,clear+.535,thick+1.169,.214)
-        chalkites(p.sub(y=.773),10.562,3.384)
+        chalkites(p,clear,thick,impost,high)
         for s in [-1,1]:
             a=p.sub((clear*.5+.627)*s,.167)
             a.box('Proconnesian',0,0,-.268,1.371,2.474,5.837,.043,c=.91,chip=.418)

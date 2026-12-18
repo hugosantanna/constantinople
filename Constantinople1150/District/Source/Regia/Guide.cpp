@@ -25,7 +25,7 @@ namespace RegiaGuide
     };
     constexpr int32 PlaceCount=UE_ARRAY_COUNT(Places);
     static_assert(PlaceCount==10);
-    enum EPage : uint8 { Map,MapPT,Help,HelpPT,Start,StartPT,Here,Options,OptionsPT,Values,Captions,Actions,Overview,PlaceEN,PlacePT,ReadEN,ReadPT,AreaShade,PageCount };
+    enum EPage : uint8 { Map,MapPT,Help,HelpPT,Start,StartPT,Here,Options,OptionsPT,Values,Captions,Actions,Overview,PlaceEN,PlacePT,ReadEN,ReadPT,AreaShade,SourcesEN,SourcesPT,PageCount };
     static_assert(SettingCount==7&&int32(ENotice::Count)==8);
 }
 
@@ -123,9 +123,17 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
         if(bMap)V->GetCharacterMovement()->StopMovementImmediately();
         return true;
     }
+    if(Press(EKeys::F4)||(bHelp&&Press(EKeys::Gamepad_RightShoulder)))
+    {
+        bSources=!(bHelp&&bSources);
+        bHelp=bSources||Press(EKeys::Gamepad_RightShoulder);
+        bMap=bOptions=bPhotograph=false;Intro=NoticeSeconds=0;
+        if(bHelp)V->GetCharacterMovement()->StopMovementImmediately();
+        return true;
+    }
     if(Press(EKeys::H)||Press(EKeys::F1)||Press(EKeys::Gamepad_Special_Right))
     {
-        bHelp=!bHelp;bMap=bOptions=bPhotograph=false;Intro=NoticeSeconds=0;
+        bHelp=!bHelp||bSources;bSources=false;bMap=bOptions=bPhotograph=false;Intro=NoticeSeconds=0;
         if(bHelp)V->GetCharacterMovement()->StopMovementImmediately();
         return true;
     }
@@ -219,7 +227,8 @@ void ADistrictHUD::BeginPlay()
     for(const TCHAR* Page:{TEXT("PlanEN"),TEXT("PlanPT"),TEXT("KeysEN"),TEXT("KeysPT"),
         TEXT("ArrivalEN"),TEXT("ArrivalPT"),TEXT("Visitor"),TEXT("OptionsEN"),TEXT("OptionsPT"),
         TEXT("SettingsValues"),TEXT("Messages"),TEXT("Actions"),TEXT("Neighbourhood"),
-        TEXT("PlaceEN"),TEXT("PlacePT"),TEXT("ReadEN"),TEXT("ReadPT"),TEXT("AreaShade")})
+        TEXT("PlaceEN"),TEXT("PlacePT"),TEXT("ReadEN"),TEXT("ReadPT"),TEXT("AreaShade"),
+        TEXT("SourcesEN"),TEXT("SourcesPT")})
     {
         const FString Asset=FString::Printf(TEXT("/Game/Guide/%s.%s"),Page,Page);
         Papers.Add(LoadObject<UTexture2D>(nullptr,*Asset));
@@ -289,7 +298,8 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
     {
         DrawRect(FLinearColor(.002f,.009f,.012f,.51f),0,0,W,H);
         const float A=FMath::Min(W/1046.f,H/1040.f);
-        DrawTexture(Papers[Mode->bPortuguese?HelpPT:Help],(W-986*A)*.5f,(H-956*A)*.5f,986*A,956*A,0,0,1,1);
+        const int32 Page=Mode->bSources?(Mode->bPortuguese?SourcesPT:SourcesEN):(Mode->bPortuguese?HelpPT:Help);
+        DrawTexture(Papers[Page],(W-986*A)*.5f,(H-956*A)*.5f,986*A,956*A,0,0,1,1);
     }
     else if(Mode->Intro>0&&Mode->NoticeSeconds<=0.f&&Mode->Reading==INDEX_NONE&&Mode->Nearby==INDEX_NONE&&!Mode->Trade.Active())
     {

@@ -183,6 +183,31 @@ def material(name):
         mapped=new(nt,'ShaderNodeNormalMap',-218,-594)
         connect(nt,flip.outputs[0],mapped.inputs['Color'])
         connect(nt,mapped.outputs[0],P['Normal'])
+    if r.get('mosaic'):
+        # The second map only locates the subject. Keep the slope and
+        # specular response on the primary, continuous tessera courses.
+        coords=new(nt,'ShaderNodeUVMap',-1524,1590);coords.uv_map='Metres'
+        art=image(nt,r['mosaic'],-1258,1590)
+        connect(nt,coords.outputs[0],art.inputs[0])
+        color=product(nt,art.outputs[0],v.outputs[0],-895,1560)
+        red=new(nt,'ShaderNodeSeparateColor',-915,1234)
+        connect(nt,tex.outputs[0],red.inputs[0])
+        relief=new(nt,'ShaderNodeMath',-661,1234);relief.operation='MULTIPLY_ADD'
+        connect(nt,red.outputs[0],relief.inputs[0])
+        relief.inputs[1].default_value=.462;relief.inputs[2].default_value=.736
+        color=product(nt,color,relief.outputs[0],-434,1471)
+        mix=new(nt,'ShaderNodeMixRGB',-136,1284)
+        coverage=v.outputs[1]
+        if r.get('drawing'):
+            sheet=new(nt,'ShaderNodeSeparateColor',-722,1784)
+            connect(nt,art.outputs[0],sheet.inputs[0])
+            ink=new(nt,'ShaderNodeMath',-533,1784);ink.operation='MULTIPLY_ADD';ink.use_clamp=True
+            connect(nt,sheet.outputs[1],ink.inputs[0])
+            ink.inputs[1].default_value=-1.96;ink.inputs[2].default_value=1.51
+            coverage=factor(nt,coverage,ink.outputs[0],-323,1762)
+        connect(nt,coverage,mix.inputs[0])
+        connect(nt,base,mix.inputs[1]);connect(nt,color,mix.inputs[2])
+        base=mix.outputs[0]
     if r.get('weathered'):
         # Blender reflects Y and image V. The deposit field in install.py
         # uses absolute UE centimetres, here the geometry is in metres.
