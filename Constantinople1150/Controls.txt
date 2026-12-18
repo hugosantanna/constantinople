@@ -1,4 +1,4 @@
-CONSTANTINOPLE 1150     /     HAGIA SOPHIA
+﻿CONSTANTINOPLE 1150     /     HAGIA SOPHIA
 A walk through the district     ·     18 December 2026
 
 Open Windows\Regia.exe. Keep the Windows folder together.
@@ -15,6 +15,16 @@ it while you are examining it. Esc cancels before delivery.
 
 Your purse starts with three coins per visit. The price of one coin is
 a game rule. Saving a viewpoint only saves the place and lighting.
+
+Look for the small bronze book stands. Walk up and press E or gamepad A
+to read. E, Esc or B closes the panel. The corner map shows the nearby
+streets. Tab hides the map, prompts and markers. P changes language.
+
+Press F3 to study the light from where you stand. Drag a slider or change
+tabs with Tab. R sets the morning, D midday and G the late afternoon.
+L switches between day and night. A remembers a comparison and Space
+switches between your adjustments and that view. Use 1, 2 or 3 to pick a
+slot, K to save your lights and J to recall them. F3 or Esc resumes walking.
 
 You start on the Mese. Try the gap between the houses.
 The weaver’s home has a courtyard stair and a furnished upper floor.
@@ -86,6 +96,17 @@ e F para comer enquanto examina. Esc cancela antes da entrega.
 
 Você começa cada visita com três moedas. O preço de uma moeda é uma
 regra do jogo. Salvar uma vista só registra o lugar e a iluminação.
+
+Procure os pequenos suportes de bronze em forma de livro. Aproxime-se
+e use E ou o botão A do controle para ler. Feche com E, Esc ou B. O mapa
+no canto mostra as ruas próximas. Tab oculta o mapa, os avisos e os
+marcadores. P alterna o idioma.
+
+Aperte F3 para ajustar a luz enquanto observa a cena. Arraste os controles
+ou mude de aba com Tab. Use R para a manhã, D para o meio-dia e G para o
+fim da tarde. L alterna entre dia e noite. A guarda uma referência para
+comparar com a barra de espaço. Escolha a posição 1, 2 ou 3. K salva a
+iluminação e J recupera os ajustes. F3 ou Esc retoma o passeio.
 
 O passeio começa na Mese. Entre pela passagem entre as
 casas. Na casa do tecelão, a escada do pátio leva ao andar mobiliado. Do

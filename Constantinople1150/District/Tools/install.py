@@ -95,6 +95,13 @@ for recipe in world['materials'].values():
     if recipe.get('fine'):
         for key,kind in [('Fine_Grain_N','Normal'),('Fine_Marble_N','Normal'),('Fine_Mask','Masks')]:texture(key,kind)
     if recipe.get('weathered'):texture('Mottling','Masks')
+    if recipe.get('face'):
+        texture('Visage_N','Normal')
+        texture('Visage_M','Masks')
+    if recipe.get('roadway'):
+        texture('MeseDrainage03','Masks')
+        texture('Fine_Grain_N','Normal')
+        texture('Fine_Mask','Masks')
 u.CityFabric.finish_construction()
 info('surface library prepared')
 def output(pair):
@@ -204,6 +211,34 @@ def makeparent(label,r):
         lime=mul((deposits,'G'),[.055,.076,.091],5)
         base=mul(base,add(level,lime,6),7)
         rough=op('Saturate',add(rough,mul(add((deposits,'B'),-.5,4),.16,5),6),col=7)
+    if r.get('face'):
+        # A low scatter radius preserves the shape of the lids and lip.
+        setprops(master,shading_model=u.MaterialShadingModel.MSM_SUBSURFACE)
+        coord=expr('TextureCoordinate',0,u_tiling=17.3,v_tiling=17.3)
+        pores=sample('Masks','','Visage_M',coord)
+        normal=sample('Normal','','Visage_N',coord)
+        rough=op('Saturate',mul((pores,'G'),rough),col=6)
+        base=mul(base,add(.918,mul((pores,'B'),.17),4),5)
+        plug(mul(base,[.59,.189,.102],7),'SUBSURFACE_COLOR')
+        plug(scalar('SkinDensity',.876),'OPACITY')
+        plug(scalar('Reflection',.326),'SPECULAR')
+    if r.get('nap'):
+        setprops(master,shading_model=u.MaterialShadingModel.MSM_CLOTH)
+        plug(mul(base,[.64,.56,.52],7),'SUBSURFACE_COLOR')
+        plug(scalar('Wool',.46),'CUSTOM_DATA0')
+    if r.get('roadway'):
+        # The second UV set is laid out once over the Mese and porticoes.
+        # Large-scale deposits and water meet across individual paving joints.
+        chart=expr('TextureCoordinate',0,coordinate_index=1)
+        track=sample('Masks','','MeseDrainage03',chart)
+        grainuv=expr('TextureCoordinate',0,u_tiling=4.97,v_tiling=4.97)
+        stone=sample('Normal','','Fine_Grain_N',grainuv)
+        pits=sample('Masks','','Fine_Mask',grainuv)
+        worn=op('Saturate',add((track,'G'),mul(add((pits,'R'),-.51),.407),4),col=5)
+        colour=add([1.,1.,1.],mul((track,'B'),[-.125,-.166,-.293],4),5)
+        base=mul(mul(base,colour,6),mul((track,'R'),add(.859,mul((pits,'G'),.282),4),5),7)
+        normal=op('Normalize',add(normal,mul(mul(stone,[.897,.897,0.],5),worn,6),8),col=9)
+        rough=op('Saturate',add(.079,mul(rough,worn,5),6),col=7)
     if normal:plug(normal,'NORMAL')
     plug(rough,'ROUGHNESS')
     plug(metal,'METALLIC')
@@ -240,6 +275,9 @@ def use(name,r):
     if r.get('litWeave'):label+='_Veil'
     if r.get('weathered'):label+='_Weather01'
     if r.get('person'):label+='_Portrayal'
+    if r.get('face'):label+='_Visage'
+    if r.get('nap'):label+='_Wool'
+    if r.get('roadway'):label+='_SurfaceWater03'
     if label not in parents:parents[label]=makeparent(label,r)
     mi=lookup(key)
     if mi and cache.get(key)==sig and not SURFACES:return mi
@@ -361,14 +399,15 @@ if os.environ.get('REGIA_CLEAR_SKY','0')!='1':
 a,c=light(u.SkyLight,'Sky',(0,0,7250),3.38)
 setprops(c,real_time_capture=True)
 a,c=light(u.DirectionalLight,'Sun',(0.,0.,8200.),21.5,R(pitch=world['sun'][0],yaw=world['sun'][1],roll=0))
-setprops(c,atmosphere_sun_light=True,use_temperature=True,temperature=5530.,volumetric_scattering_intensity=1.78)
+setprops(c,atmosphere_sun_light=True,use_temperature=True,temperature=5530.,volumetric_scattering_intensity=1.78,
+    contact_shadow_length=12.8,contact_shadow_length_in_ws=True)
 a=spawn(u.ExponentialHeightFog,'Air',(0.,0.,-300.))
 fog=a.get_component_by_class(u.ExponentialHeightFogComponent)
 setprops(fog,fog_density=.0061,fog_height_falloff=.073,fog_max_opacity=.77,fog_inscattering_luminance=C(.277,.397,.513,1.),enable_volumetric_fog=True,volumetric_fog_scattering_distribution=.32,volumetric_fog_extinction_scale=1.61,volumetric_fog_distance=9910.)
 for x,y,z,tagname,lumens,radius,temp in world['lights']:
     a,c=light(u.PointLight,tagname,(100*x,100*y,100*z),lumens,extra=tagname)
     islamp=tagname in ('Oil','Vesper')
-    setprops(c,attenuation_radius=float(radius),use_temperature=True,temperature=float(temp),cast_shadows=False,source_radius=23. if islamp else 102.,specular_scale=.135 if islamp else .004,volumetric_scattering_intensity=.107)
+    setprops(c,attenuation_radius=float(radius),use_temperature=True,temperature=float(temp),cast_shadows=tagname=='ShopDay' and lumens>17.,source_radius=23. if islamp else (43. if tagname=='ShopDay' else 102.),specular_scale=.135 if islamp else (.36 if tagname=='ShopDay' else .004),volumetric_scattering_intensity=.107)
     setprops(c,max_draw_distance=max(2440.,radius*5.5) if islamp else max(5250.,radius*6.),max_distance_fade_range=1090. if islamp else 1760.)
 start=world['start']
 position=[start[0]*100,start[1]*100,start[2]*100+94]

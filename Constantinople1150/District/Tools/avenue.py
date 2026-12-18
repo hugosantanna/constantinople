@@ -160,7 +160,7 @@ def avenue():
         art.mesh.save();proxy.mesh.save()
 
 
-def pier(q,c,x,z,h,w,i,scale):
+def pier(q,c,x,z,h,w,i,scale,spolia='Proconnesian'):
     # The pier projects from the return. Alternating recycled drums or
     # ashlar courses, a worn plinth and a wide stone impost.
     a=q.sub(x,-.197,z)
@@ -173,7 +173,7 @@ def pier(q,c,x,z,h,w,i,scale):
         for j in range(n):
             a.box('Limestone' if j==1 and i%3==1 else mat,0,0,.331+j*(h-.49)/n,w,.636,(h-.49)/n-.006,.013,c=q.rng.uniform(.704,.887),chip=1.194,offset=True)
     else:
-        a.box('Proconnesian' if i%3 else 'Bedrock',0,0,.33,w,.629,h-.481,.026,c=.868,chip=.98,offset=True)
+        a.box(spolia if i%3 else 'Bedrock',0,0,.33,w,.629,h-.481,.026,c=.868,chip=.98,offset=True)
     a.box(mat,0,0,h-.185,w+.073,.738,.124,.013,c=.819,chip=.736)
     a.box('MarbleCut',0,0,h-.086,w+.183,.813,.113,.016,c=.826,chip=.899)
 def front_body(q,c,m,L,R,idx):

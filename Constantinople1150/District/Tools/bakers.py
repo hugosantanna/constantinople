@@ -8,7 +8,7 @@ from wardrobe import Person
 from ensemble import *
 from bread import PEOPLE,COUNTER,BOARD,PAIR,LOT,OVEN,grain_finish,peel,loaf
 from mason import Frame
-import visitor
+import visitor,atelier
 from footwork import Footwork,room_to_local,local_to_room,plant
 from functools import lru_cache
 
@@ -354,6 +354,26 @@ def purchase(p,t,buyer):
         # Exact counterpart of the seller's round in the visitor's basis.
         p.bone('HeldLoaf',angle(180.-6.*present+8.*take),position-p.rig.H[0])
     return p.solve()
+def attend(o,t):
+    # The next customer has a few seconds to approach. One hand rests at
+    # the edge of the bench, the other straightens the corner of the cloth.
+    # This uses the sale's exact position for bread and coin out of sight.
+    p=Pose(o.rig);u=t*tau
+    wipe=schedule(t,.166,.38)-schedule(t,.69,.88)
+    nod=schedule(t,.301,.428)-schedule(t,.515,.653)
+    settle(p,t,4.61+4.67*wipe,[.029*sin(u)-.053*wipe,.017+.044*wipe,-.016-.008*nod],
+           2.15+4.*cos(u+.743)-8.*wipe,.912-1.551*sin(u),
+           (3.47*sin(2*u-.28)-9.57*wipe,-5.-16.*nod+2.1*cos(3*u)),.12,.063)
+    p.bone('SaleBread',angle(-2.),V([.366,.449,.587])-p.rig.H[0])
+    p.bone('Coin',angle(29.,'X'),V([-.189,.996,.712])-p.rig.H[0])
+    for s,g in LR:
+        if g==1:
+            at=V([.208+.018*sin(u),.287+.009*cos(2*u),.924+.009*sin(u)**2])
+            reach(p,s,g,at,[-.449,1.,-.158],[.153,.126,1.],11.,elbow=.031,thumb=13.)
+        else:
+            at=V([-.178-.092*wipe+.023*sin(u),.292+.098*wipe,.928-.009*wipe+.006*cos(u)])
+            reach(p,s,g,at,[.361,1.,-.185],[-.222,.014,1.],9.2,elbow=.01,thumb=10.3)
+    return p.solve()
 def action(o,t):
     p=Pose(o.rig)
     if o.name=='Kneader':return knead(p,t%1.)
@@ -363,6 +383,7 @@ def outfit(name):
     grain_finish()
     o=visitor.TRAVELLER() if name=='Wayfarer' else CREW[name]()
     if name=='Wayfarer':
+        extra(o,['gore_'+str(j) for j in range(5)])
         visitor.travelling_clothes(o)
         extra(o,['HeldLoaf'])
         tool(o,'HeldLoaf',lambda q:loaf(q,1))
@@ -378,13 +399,14 @@ def outfit(name):
         extra(o,['SaleBread','Coin'])
         tool(o,'Coin',lambda q:q.lathe('CopperThin',0,0,0,[(0,.009),(.001,.014),(.004,.014),(.002,.008)],17,c=.83))
         tool(o,'SaleBread',lambda q:loaf(q,1))
+    atelier.fitted(o)
     return o
 
 
 def source_id():
     here=Path(__file__).parent
     return digest(b''.join((here/name).read_bytes() for name in
-                           ('bakers.py','bread.py','footwork.py','visitor.py','motion.py','wardrobe.py','ensemble.py')))
+                           ('bakers.py','bread.py','footwork.py','visitor.py','motion.py','wardrobe.py','ensemble.py','tailor.py','atelier.py')))
 def track(label,count,seconds,fn):
     frames=[];reach_error=[]
     for i in range(count):
@@ -442,11 +464,13 @@ def pack_crew(folder):
             actions+=stub
             if key=='BreadBuyer':
                 actions+=track(key+' at the window',192,6.4,lambda t:visitor.customer(o,t))
+            elif key=='BreadSeller':
+                actions+=track('At the counter',165,5.5,lambda t:attend(o,t))
             else:actions+=stub
         o=outfit('Wayfarer')
         reports.append(rig_mesh(o))
         actions+=struct.pack('<if',len(o.rig.H),visitor.WALK*100.*o.rig.k)
-        actions+=track('Wait',105,5.8,lambda t:motion(o.rig,t,'Idle','Wayfarer'))
+        actions+=track('Wait',105,5.8,lambda t:atelier.garment(motion(o.rig,t,'Idle','Wayfarer'),t,idle=True))
         actions+=track('Run',48,.548,lambda t:visitor.stride(o.rig,t,True))
         actions+=track('Walk',48,.83,lambda t:visitor.stride(o.rig,t))
         actions+=track('Offer',324,10.8,lambda t:purchase(Pose(o.rig),t,True))

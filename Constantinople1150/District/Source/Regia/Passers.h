@@ -66,6 +66,7 @@ public:
     bool Ready() const;
     bool HasVisitor() const {return Rigs.IsValidIndex(Traveller.Costume);}
     float WalkingStride() const;
+    double ClearCamera(const FVector& Pivot,const FVector& Target,double MaxReach) const;
     void ShowTraveller(bool Show);
     int32 OvenTrips=0,WindowTrips=0;
     float OvenTravel=0.f;

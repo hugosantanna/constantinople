@@ -8,11 +8,13 @@ param(
     [switch]$Offline
 )
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/Activity.ps1"
+$activity=Get-DistrictEditorState
 $project=(Split-Path -Parent $PSScriptRoot)
 $dst=Join-Path (Split-Path -Parent $project) $Label
 if((Test-Path -LiteralPath $dst)){throw "Archive path already exists. Choose a fresh Label for this build. $dst"}
-if(Get-Process -Name blender,UnrealEditor,UnrealEditor-Cmd -ErrorAction SilentlyContinue){throw 'Please check the shared job board. A render or edit is active.'}
-if(!$Offline -and (Get-Process -Name Regia-Win64-Shipping -ErrorAction SilentlyContinue)){throw 'A game is active. Use the CPU-only option to leave it running.'}
+if($activity.Editing -or (Get-Process -Name blender -ErrorAction SilentlyContinue)){throw 'Please check the shared job board. A render or edit is active.'}
+if(!$Offline -and $activity.Playing){throw 'A game is active. Use the CPU-only option to leave it running.'}
 Push-Location -LiteralPath $project
 try {
     $log="Checks/Package-$Label.log"

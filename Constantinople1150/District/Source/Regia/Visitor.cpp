@@ -10,6 +10,27 @@
 #include "CollisionQueryParams.h"
 #include "CollisionShape.h"
 
+// The pawn capsule blocks feet. Keep the lens away from faces as well,
+// including when a customer crosses behind the player in a tight space.
+double APassers::ClearCamera(const FVector& Pivot,const FVector& Target,double MaxReach) const
+{
+    const FVector Axis=(Target-Pivot).GetSafeNormal();
+    const double H=Axis.SizeSquared2D();
+    if(H<.01)return MaxReach;
+    for(const FNeighbour& N:Neighbours)
+    {
+        if(!N.bVisible||FVector::DistSquared2D(N.Location,Pivot)>FMath::Square(MaxReach+53.))continue;
+        const FVector Delta=N.Location-Pivot;
+        const double At=(Delta.X*Axis.X+Delta.Y*Axis.Y)/H;
+        if(At<=0.||At>MaxReach+48.)continue;
+        const double Height=Axis.Z*At-Delta.Z;
+        if(Height>194.*N.Scale||Height<-15.)continue;
+        const double Clear=FMath::Square(Height<142.*N.Scale?36.:29.)-(Delta-Axis*At).SizeSquared2D();
+        if(Clear>0.)MaxReach=FMath::Min(MaxReach,FMath::Max(0.,At-FMath::Sqrt(Clear/H)));
+    }
+    return MaxReach;
+}
+
 void AVisitor::CalcCamera(float Dt,FMinimalViewInfo& Out)
 {
     Sight->GetCameraView(Dt,Out);
@@ -28,10 +49,53 @@ void AVisitor::CalcCamera(float Dt,FMinimalViewInfo& Out)
     const FVector Across=FRotationMatrix(Flat).GetUnitAxis(EAxis::Y);
     const bool Far=bShoulder&&!bFocus;
     const double Close=FMath::Clamp(double(T.Close),0.,1.);
-    const double Reach=Far?288.+12.*Running:0.;
-    const FVector Origin=Eye-FVector(0.,0.,Far?20.:0.);
-    const FVector Offset=-R.Vector()*Reach+Across*(Far?62.:0.)+FVector(0.,0.,Far?2.:0.);
-    FVector Goal=Origin+Offset;
+    using S=FLightStudy;
+    const float Response=Mode->LightValue(S::PitchLag);
+    const double Reach=Far?Mode->LightValue(S::Arm)+12.*Running:0.;
+    const double SideGoal=Far?Mode->LightValue(S::Across):0.;
+    const double Phase=Gait*UE_DOUBLE_TWO_PI;
+    const double Swing=Mode->LightValue(S::Drift)*Walking*(.85+Running*.71);
+    const double Up=Eye.Z+(Far?Mode->LightValue(S::Height)-170.:0.);
+    // Smooth out individual stair risers while leaving free look responsive.
+    if(bResetCamera||!Far||Close>.01||FMath::Abs(SmoothHeight-Up)>44.)SmoothHeight=float(Up);
+    else SmoothHeight=FMath::FInterpTo(SmoothHeight,float(Up),FMath::Min(.08f,Dt),13.f);
+    const double Turn=FMath::Clamp((Arm-93.)/125.,0.,1.);
+    const double Ease=bResetCamera?1.:Turn;
+    const FVector Origin=Far?FVector(Eye.X,Eye.Y,SmoothHeight-.58*Swing*FMath::Cos(2.*Phase)):Eye;
+    FCollisionQueryParams Params(SCENE_QUERY_STAT(VisitorCamera),false,this);
+    Params.AddIgnoredActor(Crowd);
+    const FVector Stem=Origin-R.Vector()*Reach;
+    auto Space=[&](const FVector& Aim,double Radius)
+    {
+        double Max=(Aim-Origin).Size();
+        FHitResult Hit;
+        if(Max>1.&&GetWorld()->SweepSingleByChannel(Hit,Origin,Aim,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(float(Radius)),Params))
+            Max=FMath::Max(0.,double(Hit.Distance)-2.);
+        if(Far&&Close<.02)Max=Crowd->ClearCamera(Origin,Aim,Max);
+        return Max;
+    };
+    double Desired=SideGoal+Swing*1.3*FMath::Sin(Phase);
+    if(Far&&Close==0.)
+    {
+        // Look ahead at the space beside the preferred shoulder. Reduce
+        // the lateral distance first if a column covers just that side.
+        const double Primary=Space(Stem+Across*Desired,29.);
+        const double Centre=Primary<Reach-8.?Space(Stem,27.):0.;
+        if(Centre>Primary+23.)
+        {
+            const double Half=Space(Stem+Across*(Desired*.5),26.);
+            Desired*=Half>Centre-21.?.5:0.;
+            ++WallSwitches;
+        }
+    }
+    if(bResetCamera||!Far)Lateral=float(Desired);
+    else Lateral=FMath::FInterpTo(Lateral,float(Desired),Dt,Response+3.5f);
+    FVector Goal=Stem+Across*Lateral;
+    if(Far)
+    {
+        Out.Rotation.Pitch+=Mode->LightValue(S::CameraTilt)*Ease;
+        Out.FOV+=Mode->LightValue(S::RunWide)*Running;
+    }
     // Bring the lens beside the head to see the two hands at the counter.
     // After delivery the same shot follows the bread up towards the light.
     if(Close>.0)
@@ -43,40 +107,72 @@ void AVisitor::CalcCamera(float Dt,FMinimalViewInfo& Out)
         const FVector Station=Feet+FVector(0.,0.,169.+1.75*S)+Forward*(8.+5.5*S)+Side*(39.-37.*S);
         const FVector Subject=Feet+FVector(0.,0.,132.-4.2*S)+Forward*(77.-32.7*S);
         Goal=FMath::Lerp(Goal,Station,Close);
-        Out.Rotation=FQuat::Slerp(R.Quaternion(),(Subject-Station).Rotation().Quaternion(),Close).Rotator();
+        Out.Rotation=FQuat::Slerp(Out.Rotation.Quaternion(),(Subject-Station).Rotation().Quaternion(),Close).Rotator();
     }
     const FVector Ray=Goal-Origin;
     const double Length=Ray.Size();
-    double Free=Length;
-    FCollisionQueryParams Params(SCENE_QUERY_STAT(VisitorCamera),false,this);
-    Params.AddIgnoredActor(Crowd);
-    FHitResult Hit;
-    if(Length>1.&&GetWorld()->SweepSingleByChannel(Hit,Origin,Goal,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(Close>.0?11.5f:21.5f),Params))
+    const double Free=Space(Goal,Close>.0?11.5:24.);
+    if(Far&&Close==0.&&Free+.5<Length)++Obstructions;
+    // A glancing hit shrinks the safe radius very suddenly. Follow two
+    // future sight lines, including the pivot translation during the turn.
+    // The short hard sweep always wins, including on a rapid reversal.
+    double Want=Free;
+    const bool CanLead=Far&&Close==0.&&Length>95.;
+    if(CanLead)
     {
-        Free=FMath::Max(0.,double(Hit.Distance)-1.);
-        if(Far&&Close==0.)++Obstructions;
-    }
-    // Test the sightline to the centre as well. A column that misses the
-    // target ray can still be immediately in front of the lens.
-    if(Far&&Close<.01&&Length>1.)
-    {
-        const FVector ViewEnd=Origin+Ray*(Free/Length);
-        for(double Sign:{-1.,1.})
+        FHitResult Ahead;
+        if(GetWorld()->SweepSingleByChannel(Ahead,Origin,Goal,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(43.f),Params)
+            &&!Ahead.bStartPenetrating)
+            Want=FMath::Min(Free,FMath::Max(Free-55.,double(Ahead.Distance)));
+        if(bHadReach&&!bResetCamera&&Dt>.0001f)
         {
-            FHitResult Edge;
-            const FVector Probe=ViewEnd+Across*(Sign*29.);
-            if(GetWorld()->SweepSingleByChannel(Edge,Origin,Probe,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(13.),Params))
-                Free=FMath::Min(Free,FMath::Max(0.,double(Edge.Distance)-5.));
+            const FVector Slide=((Origin-PreviousPivot)/Dt).GetClampedToMaxSize(343.);
+            const FVector Pan=((Ray-PreviousStem)/Dt).GetClampedToMaxSize(472.);
+            if(Slide.SizeSquared()+Pan.SizeSquared()>196.)
+            {
+                for(const double Lead:{.112,.248})
+                {
+                    const FVector Start=Origin+Slide*Lead;
+                    const FVector End=Start+(Ray+Pan*Lead).GetSafeNormal()*Length;
+                    double Front=Crowd->ClearCamera(Start,End,Length);
+                    if(GetWorld()->SweepSingleByChannel(Ahead,Start,End,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(30.f),Params)&&!Ahead.bStartPenetrating)
+                        Front=FMath::Min(Front,double(Ahead.Distance));
+                    Want=FMath::Min(Want,Front+Lead*166.);
+                }
+            }
         }
     }
-    // Retract immediately. Let the camera recover gently beyond the door.
-    if(bResetCamera||Close>.0||Free<Arm)Arm=Free;
-    else Arm=FMath::FInterpTo(Arm,float(Free),FMath::Min(.1f,Dt),7.9f);
-    if(Far&&Close==0.)ShortestArm=FMath::Min(ShortestArm,double(Arm));
+    PreviousPivot=Origin;PreviousStem=Ray;bHadReach=CanLead;
+    if(bResetCamera||Close>.0||!Far)Arm=float(Want);
+    else
+    {
+        const float Interval=FMath::Min(.1f,Dt);
+        const float Soft=FMath::FInterpTo(Arm,float(Want),Interval,Want<Arm?Response+7.3f:Response);
+        Arm=FMath::Min(float(Free),FMath::Max(Arm-Interval*438.f,Soft));
+    }
+    if(Far&&Close==0.)
+    {
+        ++ChaseFrames;
+        ShortestArm=FMath::Min(ShortestArm,double(Arm));
+        if(!bResetCamera)
+        {
+            if(Mode->bInspect&&PreviousArm-Arm>16.f)
+                UE_LOG(LogTemp,Display,TEXT("REGIA lens %.2f at %s yaw %.2f range %.2f to %.2f lateral %.2f hard %.2f"),GetWorld()->GetTimeSeconds(),*Origin.ToString(),R.Yaw,PreviousArm,Arm,Lateral,Free);
+            CameraSnap=FMath::Max(CameraSnap,PreviousArm-Arm);
+        }
+    }
+    PreviousArm=Arm;
     Out.Location=Origin+Ray.GetSafeNormal()*Arm;
     if(!Far&&Close==0.)Out.Location=Eye;
-    const bool Near=Arm<(bBody?93.f:113.f);
-    if(Far&&Near&&Close==0.)Out.Location=FMath::Lerp(Eye,Out.Location,FMath::SmoothStep(10.,125.,double(Arm)));
+    const bool Near=Arm<(bBody?67.f:82.f);
+    if(Far&&Close==0.)
+    {
+        const double Fraction=FMath::SmoothStep(4.,81.,double(Arm));
+        if(Near)++EyeFrames;
+        Out.Location=FMath::Lerp(Eye,Out.Location,Fraction);
+        // Keep the hero's head out of the centre at arm's length.
+        Out.Rotation.Yaw+=(SideGoal<0.?-1.:1.)*5.7*(1.-Turn)*Fraction;
+    }
     bBody=(Far&&!Near)||(Close>.24&&Arm>21.)||T.Grip>.05f;
     Crowd->ShowTraveller(bBody);
     bResetCamera=false;

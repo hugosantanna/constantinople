@@ -22,8 +22,8 @@ def bake_shell(a,b):
         step=W/14
         edges=[-W/2]+[-W*.5+(i-.467*(j%2))*step for i in range(1,14+j%2)]+[W/2]
         for x0,x1 in zip(edges,edges[1:]):
-            v=a.rng.uniform(.664,.831)
-            m=a.rng.choice(['Bedrock','SlabGrey','SlabGrey','SlabLight','SlabGrey'])
+            v=a.rng.uniform(.651,.862)
+            m=a.rng.choice(['HearthDark','HearthFlag','HearthFlag','HearthChalk','HearthFlag'])
             a.slab(m,(x0+x1)/2,-y,a.rng.uniform(-.002,.001),x1-x0-.005,D/14-.006,.126,.009,c=v,offset=True,chip=1.296)
     for i in range(8):
         x=W*((i+.5)/8-.5)
@@ -34,11 +34,11 @@ def bake_shell(a,b):
         last=-w/2
         for x,d,z,head in windows+[(w/2,.0,.0,.0)]:
             l=x-d*.5;r=x+d*.5
-            if l>last:p.box('HoneyLime',.5*(last+l),-.212,-.15,l-last,.429,top+.154,c=.893)
+            if l>last:p.box('ShopPlaster',.5*(last+l),-.212,-.15,l-last,.429,top+.154,c=.893)
             last=r
             if not d:break
             p.box('OldBrick',x,-.212,-.151,d,.427,z+.151,c=.777)
-            p.box('HoneyLime',x,-.212,head,d,.428,top-head+.07,c=.813)
+            p.box('ShopPlaster',x,-.212,head,d,.428,top-head+.07,c=.813)
             p.box('Bedrock',x,-.213,z-.146,d+.321,.623,.164,.019,c=.811,chip=.89)
             p.box('Pine',x,-.193,head-.023,d+.497,.496,.171,.012,c=.679,grain=1)
             for s in (-1,1):p.box('Wood',x+s*(d*.5-.016),-.134,z,.107,.333,head-z,.008,c=.673,grain=3)
@@ -50,7 +50,7 @@ def bake_shell(a,b):
         q.box('Collision',0,-.206,-.103,w,.418,h+.107)
         p.box('Rubble',0,-.218,-.127,w,.536,.529,.017,c=.691,chip=1.061)
         p.box('Limestone',0,-.22,.384,w,.562,.092,.009,c=.787)
-        p.box('RedLime',0,-.447,.476,w,.048,.457,c=.77)
+        p.box('Reddle',0,-.447,.476,w,.048,.457,c=.77)
         p.box('Cinnabar',0,-.452,.953,w,.051,.036,c=.722)
         p.box('Wood',0,-.421,3.176,w,.215,.276,.019,c=.673,grain=1)
     for s in (-1,1):
@@ -61,7 +61,7 @@ def bake_shell(a,b):
     points=[-W*.5+.283,-1.409,1.653,W*.5-.283]
     for j,x in enumerate(points):
         edge=j in (0,3)
-        pier(a,b,x,0.,2.286,.578 if edge else .397,8 if edge else 7,edge)
+        pier(a,b,x,0.,2.286,.578 if edge else .397,8 if edge else 7,edge,'DoorStone')
         if not j:continue
         span=x-points[j-1];u=x-.5*span;rad=.5*span-.177
         rise=.661 if j!=2 else .792
@@ -89,7 +89,7 @@ def bake_shell(a,b):
         a.box('Cedar',0,y,3.099,W-.618,.268,.273,.019,c=.624,grain=1)
         for s in (-1,1):a.beam('Wood',(s*4.992,y,2.495),(s*4.157,y,3.185),.146,.163,.748)
     a.box('FloorBoard',0,-D*.5,3.547,W-.052,D-.02,.134,c=.817)
-    a.box('HoneyLime',0,-D*.5,3.646,W,D,h-3.646,c=.845)
+    a.box('ShopPlaster',0,-D*.5,3.646,W,D,h-3.646,c=.845)
     for x,y,angle,w,count in [(0,0,0,W,5),(0,-D,180,W,4),(-W/2,-D*.5,90,D,3)]:
         t=a.sub(x,y,0,angle)
         for j in range(count):
@@ -98,7 +98,7 @@ def bake_shell(a,b):
             t.box('OldBrick',0,.036,z,w,.128,.168,c=.752)
             t.box('Limestone',0,.074,z+.166,w+.039,.118,.067,.009,c=.788)
     roof_tiles()
-    roof(dict(width=W,depth=D,stage=False,kind='hip',eaves=[.361,.045,.407,.329],party=[1]),a.sub(z=h),'HoneyLime',random.Random(467713))
+    roof(dict(width=W,depth=D,stage=False,kind='hip',eaves=[.361,.045,.407,.329],party=[1]),a.sub(z=h),'ShopPlaster',random.Random(467713))
     a.mesh.flush()
 
 
@@ -195,7 +195,7 @@ def bread_oven(a,b):
         x=-.681-.296*(j%2);y=-.928+.37*(j//2)+.048*cos(j)
         m.instance('BreadBatch'+str(3-j%2),x,y,.001,23*j,.933,24.)
     lamp(m.pt(.818,-.598,.249),'Oil',54,239,1740)
-    lamp(m.pt(.282,.528,.369),'Oil',39,358,1971)
+    lamp(m.pt(.282,.528,.369),'Oil',26,339,1890)
     # Soot blooms, hookwork, loose fuel and raking-iron.
     for s in [-1,1]:
         for j in range(2):
@@ -262,24 +262,25 @@ def shallow(f,x,y,z,r=.203,h=.065,kind=0):
         a=(.879*r*cos(v),.879*r*sin(v),.01)
         b=(1.023*r*cos(v+.096),1.023*r*sin(v+.096),h-.007)
         g.rod('Rope',a,b,.005,n=5,c=.746)
-    n=37
+    n=67
     for j in range(4):
         def pt(v,k):
             v=v*tau/n; dip=max(0.,cos(v*3.+.141))**8
-            R=r*[.17,.801,.986,1.07,1.13][k]+.008*sin(9.*v+.371*k)
-            Z=[.006,.009,h+.003,h+.004,h-.037*(1.+.55*dip)][k]+.003*sin(11*v+.174*k)
+            R=r*[.17,.761,1.004,1.109,1.171][k]+.0043*sin(9.*v+.371*k)
+            Z=[.012,.023,h+.011,h+.011,h-.034*(1.+.55*dip)][k]+.005*sin(11*v+.174*k)
             return(R*cos(v),R*sin(v),Z)
         for i in range(n):
             g.face(mat,[pt(i,j),pt(i,j+1),pt(i+1,j+1),pt(i+1,j)],c=.837)
-    g.drum(mat,0,0,0.,.31*r,.007,21,c=.817)
+    g.drum(mat,0,0,0.,.31*r,.015,38,c=.817)
 def cloth_edge(f,x,y,z,w,d,drop,rich=False):
     # A folded length of linen over the front of a shelf.
-    n=27
+    n=59
     def uv(i,j):
         s=i/n
         point=[(-d,.0),(-.012,.003),(.009,.001),(.016,-.016),(.021,-drop*.236),(.027,-drop*.782),(.029,-drop*.856),(.031,-drop*.912),(.03,-drop*.937),(.033,-drop)][j]
         v=-point[1]
-        return x+w*(s-.5)+.012*v*sin(11.*s+v),y+point[0]+(.0036+.07*v)*sin(41.*s+.958*v),z+point[1]+(.0019+.051*v)*sin(14.*s-.819*v)
+        crease=(.617*sin(s*48+v*2.1)+.337*sin(s*64.-v*3.96)+.451*sin(s*21.+v*1.74)+.19*cos(89*s))*.711
+        return x+w*(s-.5)+.014*v*sin(11.*s+v),y+point[0]+.0053+(.003+.067*v)*crease,z+point[1]+(.0012+.046*v)*sin(14.*s-.819*v)+.87*v*.009*crease
     for i in range(n):
         for j in range(9):
             color=('Cinnabar' if rich else 'Indigo') if j in (5,7) else 'Flax' if rich else 'MilkCloth'
@@ -300,7 +301,7 @@ def sell_bread(a,b):
     for s in (-1,1):
         t.box('Wood',1.524*s,0,-.767,.133,.469,.702,.009,c=.711,grain=3)
         t.box('Cedar',0,.289*s,-.057,3.219,.023,.061,.004,c=.864,grain=1)
-    cloth_edge(t,.017,.291,.003,1.588,.558,.405,True)
+    cloth_edge(t,.017,.298,.008,1.588,.558,.405,True)
     # The two soft-lined trays bracket the exchange, exactly at hand height.
     shallow(p,.366,.449,COUNTER+.003,.187,.077)
     shallow(p,-.367,.74,COUNTER+.003,.19,.084)
@@ -468,10 +469,19 @@ def lighting(a):
         a.instance('EveningWick',x,y,z,limit=48.,style='Wick')
         a.rod('Iron',(x,y,z+.416),(x,y,3.632),.009,n=7)
         lamp(a.pt(x,y,z+.249),'Vesper',57 if i<2 else 39,471,2330)
-    for x,y,h,lum in [(-2.552,-3.59,2.02,29.4),(2.894,-3.138,1.886,35.6),(.206,-3.57,2.564,21.1),(3.826,-7.861,1.945,12.1)]:
-        lamp(a.pt(x,y,h),'SkyFill',lum,557,5504)
+    # Broad cool sources at the apertures, clear of eyes and hands. The
+    # hot side of the room belongs to the coals. Keep an independent circuit
+    # so that the evening lamps never have to compete with a ceiling fill.
+    for x,y,h,lum,r,temp in [(-4.054,-3.441,2.381,6.32,416,6650),
+                              (-1.509,-1.018,2.474,19.4,608,6230),
+                              (2.639,-1.137,2.118,18.8,521,6690),
+                              (3.296,-7.064,2.265,5.23,381,6200),
+                              (-3.312,-6.884,2.251,4.12,367,5990)]:
+        lamp(a.pt(x,y,h),'ShopDay',lum,r,temp)
 def bakery():
     from finishes import clone
+    from wearing import paving_finish
+    paving_finish()
     bread_stock()
     clone('WhiteDust','Spatter',[1.99,1.955,1.841],rough=.974)
     finish('CharcoalRed',0x94351b,.87,glow=[.472,.038,.0031])

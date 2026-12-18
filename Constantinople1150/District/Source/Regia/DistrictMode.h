@@ -3,6 +3,7 @@
 #include "GameFramework/Character.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/HUD.h"
+#include "LightStudy.h"
 #include "DistrictMode.generated.h"
 
 class UCameraComponent;
@@ -55,9 +56,13 @@ public:
     AVisitor();
     virtual void CalcCamera(float DeltaTime,FMinimalViewInfo& Out) override;
     bool bShoulder=true,bFocus=false,bBody=true,bResetCamera=true;
-    float Arm=0.f,Yaw=0.f,Gait=.25f,Walking=0.f,Running=0.f,Breath=0.f,Floor=0.f;
+    float Arm=0.f,Lateral=0.f,PreviousArm=0.f,SmoothHeight=0.f,Clearance=0.f;
+    float Yaw=0.f,Gait=.25f,Walking=0.f,Running=0.f,Breath=0.f,Floor=0.f;
     FVector Feet=FVector::ZeroVector;
-    int32 Obstructions=0;
+    FVector PreviousPivot=FVector::ZeroVector,PreviousStem=FVector::ZeroVector;
+    bool bHadReach=false;
+    int32 Obstructions=0,WallSwitches=0,EyeFrames=0,ChaseFrames=0;
+    float CameraSnap=0.f;
     double ShortestArm=9999.;
     void PoseVisitor(class ADistrictMode* Mode,float Dt,float Delta,bool Grounded);
     UPROPERTY(VisibleAnywhere) TObjectPtr<UCameraComponent> Sight;
@@ -83,6 +88,20 @@ public:
     virtual void BeginPlay() override;
     virtual void Tick(float Dt) override;
     void SetLight(bool Evening);
+    FLightStudy Study;
+    float LightValue(FLightStudy::EField Key)const{return Study.Read(Key,bNight);}
+    bool UseStudy(AVisitor* V,APlayerController* PC,float Dt);
+    void Grade(AVisitor* V,float Dt);
+    void SetDaylight(bool Evening);
+    bool TestStudy();
+    int32 StudyChecks=0;
+    int32 Area=INDEX_NONE,PendingArea=INDEX_NONE,Nearby=INDEX_NONE,Reading=INDEX_NONE;
+    float AreaTime=0.f,AreaDwell=0.f;
+    bool bSignsHidden=false;
+    int32 ReadChecks=0;
+    void FindSite(AVisitor* V,APlayerController* PC,float Dt);
+    bool UsePlaque(AVisitor* V,bool Open,bool Close,bool Pad);
+    bool PlaqueInput(AVisitor* V,APlayerController* PC);
     bool bInspect=false,bPortuguese=false,bHelp=false,bPhotograph=false,bNight=false;
     bool bPreviewUI=false;
     float ProofTime=-1.f;
@@ -111,6 +130,8 @@ private:
     TArray<TWeakObjectPtr<AActor>> Wicks;
     TArray<TWeakObjectPtr<APointLight>> WindowLights;
     TArray<float> DaylightOutputs;
+    TArray<uint8> ShopLights;
+    TArray<TWeakObjectPtr<AActor>> Guides;
     float NextLightUpdate=0.f;
     TArray<FWaypoint> Route;
     bool bBenchmark=false;
@@ -125,6 +146,9 @@ private:
     int32 TradeCheck=0;
     float TradeSeconds=0.f;
     FString TradeAudit;
+    double LastProof=0.;
+    float FilmStart=-1.f;
+    void WalkFilm(AVisitor* V,APlayerController* PC,float Dt);
     void TestTrade(AVisitor* V,APlayerController* PC,float Dt);
     bool Deal(AVisitor* V,APlayerController* PC,float Dt,const FRegiaInput& Input);
     bool CounterInput(AVisitor* V,APlayerController* PC,float Dt);
@@ -166,4 +190,6 @@ public:
 private:
     UPROPERTY() TArray<TObjectPtr<UTexture2D>> Papers;
     bool DrawGuide(ADistrictMode* Mode);
+    void DrawStudy(ADistrictMode* Mode);
+    void DrawLocation(ADistrictMode* Mode);
 };

@@ -24,6 +24,7 @@ param(
     [switch]$Portuguese
 )
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/Activity.ps1"
 $root=Split-Path -Parent $PSScriptRoot
 $project=Join-Path $root 'Regia.uproject'
 $editor=Join-Path $Engine 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
@@ -40,7 +41,7 @@ function Assert-DistrictReady {
 function Assert-DistrictSourcesFree {
     # Building source and importing with -nullrhi do not use the renderer
     # or touch the standalone archives. Keep the editor exclusive.
-    if(Get-Process -Name UnrealEditor,UnrealEditor-Cmd -ErrorAction SilentlyContinue){throw 'An editor already has the sources open.'}
+    if((Get-DistrictEditorState).Editing){throw 'An editor already has the sources open.'}
 }
 function Confirm-DistrictExit([string]$LogName) {
     if($LASTEXITCODE -ne 0){
@@ -52,7 +53,7 @@ Push-Location -LiteralPath $root
 try {
     if($Task -in 'Build','All'){
         Assert-DistrictSourcesFree
-        $parallel=if(Get-Process -Name blender,Regia-Win64-Shipping -ErrorAction SilentlyContinue){2}else{4}
+        $parallel=if((Get-DistrictEditorState).Playing -or (Get-Process -Name blender -ErrorAction SilentlyContinue)){2}else{4}
         & "$Engine\Engine\Build\BatchFiles\Build.bat" RegiaEditor Win64 Development "-Project=$project" -WaitMutex -NoHotReloadFromIDE "-MaxParallelActions=$parallel" *> Checks/Compile.log
         Confirm-DistrictExit 'Checks/Compile.log'
         Get-Content Checks/Compile.log -Tail 8

@@ -101,6 +101,21 @@ void APassers::Work(FNeighbour& N,ADistrictMode* Mode,const FVector& Eye,float D
     }
     else if(Neighbours.IsValidIndex(Buyer)&&(N.WorkStation==3||N.WorkStation==4))Next=Sale;
     N.Rest=Next;
+    if(N.WorkStation==3&&Mode&&!Fixed)
+    {
+        const auto& T=Mode->Trade;
+        const bool Rest=bLeaving&&!T.Selling()&&T.State!=ETrade::Approach&&
+            (bAtWindow||Window<.84f);
+        N.WalkAlpha=FMath::FInterpConstantTo(N.WalkAlpha,Rest?1.f:0.f,Dt,Rest?2.47f:4.3f);
+        N.Walk=FMath::Frac(N.Walk+Dt/FMath::Max(.1f,Rig.Walk.Duration));
+        const FVector Toward=Eye-N.Location;
+        const float Offset=FMath::FindDeltaAngleDegrees(N.Heading,float(Toward.Rotation().Yaw));
+        const bool Interested=Rest&&Toward.Size2D()<380.&&FMath::Abs(Offset)<70.f;
+        const float Look=Interested?FMath::Clamp(Offset*.83f,-37.f,37.f)*N.WalkAlpha:0.f;
+        N.LookYaw=FMath::FInterpTo(N.LookYaw,Look,Dt,5.35f);
+        N.LookPitch=FMath::FInterpTo(N.LookPitch,Interested?5.f:0.f,Dt,5.2f);
+        if(T.State==ETrade::Exchange){N.WalkAlpha=0.f;N.LookPitch=N.LookYaw=0.f;}
+    }
     if(!Mode||!Mode->Acoustics||!Mode->Acoustics->IsEnabled()||FVector::DistSquared(Eye,N.Location)>FMath::Square(826.))return;
     const auto Crossed=[&](float Phase)
     {
@@ -189,7 +204,7 @@ bool ADistrictMode::Deal(AVisitor* V,APlayerController* PC,float Dt,const FRegia
             return false;
         }
         T.Original=Look;
-        T.ReturnFov=Preferences.Get(RegiaGuide::Lens);
+        T.ReturnFov=V->Sight->FieldOfView;
         T.From=Here;
         T.Facing=Buy?(-Away).Rotation():FRotator(0.,V->Yaw,0.);
         T.Stand=Site+Away*121.;
@@ -284,6 +299,7 @@ bool ADistrictMode::Deal(AVisitor* V,APlayerController* PC,float Dt,const FRegia
         const bool Eat=T.State==ETrade::Eat;
         const float P=Ease((TimeInState-(Eat?.62f:0.f))/.63f);
         T.Close=T.Grip=1.f-P;
+        if(P>0.f)PC->SetControlRotation(FQuat::Slerp(PC->GetControlRotation().Quaternion(),T.Original.Quaternion(),P).Rotator());
         T.Hold=Eat?-Ease(TimeInState/.392f)*(1.f-Ease((TimeInState-.58f)/.49f)):P;
         if(Eat&&T.bBread&&TimeInState>=.454f)
         {

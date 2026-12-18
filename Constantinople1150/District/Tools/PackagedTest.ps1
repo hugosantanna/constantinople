@@ -10,15 +10,23 @@ param(
     [switch]$LiveTiming,[switch]$Mute,[switch]$Direct,[switch]$Portuguese,
     [switch]$ShowUI,[switch]$Cap,[switch]$ShowMap,[switch]$ShowHelp,
     [switch]$GroundOnly,[switch]$CaptureMix,[switch]$CheckCrowd,[switch]$ShowOptions,
-    [switch]$QuietView
+    [switch]$QuietView,[switch]$BackgroundFilm,[switch]$FilmProof
 )
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/Activity.ps1"
+$activity=Get-DistrictEditorState
 Push-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
 try {
     if($GroundOnly -and ($ShowUI -or $ShowMap -or $ShowHelp -or $ShowOptions -or $LiveTiming)){throw 'Ground checks produce no rendered images or timing profile.'}
     if($CaptureMix -and ($Mute -or $LiveTiming)){throw 'Audio review requires a fixed timestep and the audio mixer.'}
-    if(Get-Process -Name blender,UnrealEditor,UnrealEditor-Cmd -ErrorAction SilentlyContinue){throw 'Another render or editor is active.'}
-    if(!$GroundOnly -and !$QuietView -and (Get-Process -Name Regia-Win64-Shipping -ErrorAction SilentlyContinue)){throw 'A game is already running.'}
+    if($activity.Editing -or (Get-Process -Name blender -ErrorAction SilentlyContinue)){throw 'Another render or editor is active.'}
+    if(!$GroundOnly -and !$QuietView -and !$BackgroundFilm -and $activity.Playing){throw 'A game is already running.'}
+    if($FilmProof -and $Route -ne 'WalkFilm'){throw 'FilmProof samples the single take only.'}
+    if($BackgroundFilm){
+        if($Route -ne 'WalkFilm' -or $GroundOnly -or $QuietView -or $LiveTiming -or $Cap -or $Fps -ne 30 -or $Width -gt 1920 -or $Height -gt 1080 -or (!$CaptureMix -and !$Mute)){throw 'Use BackgroundFilm for a fixed 30 Hz offscreen WalkFilm at up to 1080p with CaptureMix or Mute.'}
+        $gpu=(nvidia-smi --id=0 --query-gpu=memory.free,utilization.gpu --format=csv,noheader,nounits).Split(',')
+        if($LASTEXITCODE -or [int]$gpu[0] -lt 7350 -or [int]$gpu[1] -gt 75){throw 'Too little spare graphics capacity for a take.'}
+    }
     if($QuietView){
         if($GroundOnly -or $CaptureMix -or $LiveTiming -or $Cap -or $Width -gt 1440 -or $Height -gt 810){throw 'Use QuietView for silent stills up to 1440x810.'}
         $gpu=(nvidia-smi --id=0 --query-gpu=memory.free,utilization.gpu --format=csv,noheader,nounits).Split(',')
@@ -45,6 +53,8 @@ try {
     Copy-Item -LiteralPath (Join-Path $RouteFolder "$Route.json") -Destination $target
     $flags=@('-unattended','-RenderOffscreen','-windowed',"-ResX=$Width","-ResY=$Height",'-NoSplash','-NoPause',"-RegiaTest=$Route",('-UserDir="'+$test+'"'))
     if($LiveTiming){ $flags+=@('-novsync','-ProfileWalk') }elseif($QuietView){$flags+='-corelimit=4'}else{ $flags+=@('-UseFixedTimeStep',"-fps=$Fps") }
+    if($BackgroundFilm){$flags+=@('-BackgroundFilm','-corelimit=4')}
+    if($FilmProof){$flags+='-FilmProof'}
     if($GroundOnly){$flags+=@('-nullrhi','-corelimit=4')}
     if($CheckCrowd){$flags+='-CheckCrowd'}
     if($CaptureMix){$flags+=@('-ForceSound','-DeterministicAudio','-ReviewMix','-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0')}

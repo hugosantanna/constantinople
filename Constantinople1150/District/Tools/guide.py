@@ -281,7 +281,9 @@ def help_card(pt):
         g.text(br if pt else en,x+w+18,y,26,IVORY)
     g.key('H',74,879,33)
     g.text('Voltar à rua' if pt else 'Resume walk',122,878,24,MUTED)
-    g.text('Setas do teclado também controlam a visão.' if pt else 'You can also look around with the arrow keys.',912,878,23,MUTED,anchor='rm')
+    g.key('F3',386,879,33)
+    g.text('Estudo de luz' if pt else 'Light study',443,878,24,MUTED)
+    g.text('Setas para olhar' if pt else 'Arrows to look',912,878,23,MUTED,anchor='rm')
     g.save('KeysPT' if pt else 'KeysEN')
 def options(pt):
     # Render labels here once so named settings and text remain legible
@@ -405,6 +407,10 @@ def arrival(pt):
     g.save('ArrivalPT' if pt else 'ArrivalEN')
 if __name__=='__main__':
     charts();pointer();value_labels();captions();actions()
+    from places import pages
+    pages()
+    from walkfilm import film,lighting
+    film();lighting()
     for pt in [False,True]:
         help_card(pt);arrival(pt);options(pt)
         if '--quick' not in sys.argv:plate(pt)

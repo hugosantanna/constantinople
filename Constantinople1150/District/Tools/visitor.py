@@ -19,59 +19,18 @@ def travelling_clothes(o):
     """Garment trim, leather strap and a small working satchel.
     Follow the actual mantle grid and its weights for the narrow bands.
     """
-    idx=o.pieces['mantle'][0]
-    _,v,w,uv,faces,c,n=o.buffers[idx]
-    v=v.reshape(-1,72,3);w=w.reshape(*v.shape[:2],-1)
-    # Sew the contrasting warp into the cloth. Slight piping catches light.
-    def strip(rows,key,pattern=0):
-        ids=np.arange(v.shape[0])[rows]
-        b=v[rows].copy()
-        scale=np.maximum(0.,b[:,:,2]-1.28)*.019
-        b[:,:,1]-=.006
-        b[:,:,2]+=.005+scale
-        b[:,:,0]*=1.024
-        t=np.linspace(0.,3.72,len(b[0]))[None,:]+np.zeros(b.shape[:2])
-        u=np.linspace(.01,.99,len(ids))[:,None]+0.*t
-        if pattern:
-            o.sheet('WovenBands',b,w[rows],0xf8e1b1,cyclic=False,uv=np.stack((u,t),-1),tag=key)
-        for i in [0,-1]:
-            o.tube('Brocade',b[i],w[ids[i]],.0026,o.band,n=5,tag=key)
-    strip(slice(10,13),'yoke',1)
-    strip(slice(-6,-3),'hem',1)
-    # Raised leather binding winds across the back from the left shoulder.
-    # The grid is sampled in the same order everywhere along the path.
-    u=np.linspace(0.,1.,51)
-    cols=np.interp(u,[0.,.16,.50,.88,1.],[53.,46.,33.,22.,16.])
-    rows=np.interp(u,[0.,.16,.52,1.],[6.7,10.1,14.3,17.24])
-    def lookup(a,r,s):
-        i=r.astype('i');j=s.astype('i')
-        lo=a[i,j]+(a[i,j+1]-a[i,j])*(s-j)[:,None]
-        hi=a[i+1,j]+(a[i+1,j+1]-a[i+1,j])*(s-j)[:,None]
-        return lo+(hi-lo)*(r-i)[:,None]
-    def line(dx):
-        p=lookup(v,rows+dx,cols+dx*1.3)
-        p[:,1]-=.023
-        p[:,0]*=1.044
-        p[:,2]+=.007+.012*(1.-u)**9
-        return p
-    weights=lookup(w,rows,cols)
-    direction=line(.06)-line(-.06)
-    direction/=np.maximum(np.linalg.norm(direction,axis=1)[:,None],.000001)
-    points=line(0.)[:,None,:]+direction[:,None,:]*np.linspace(-.024,.024,5)[None,:,None]
-    o.sheet('Cobbler',points,weights[:,None,:],0x5d341e,cyclic=False,tag='sling')
-    for j in (0,-1):
-        o.tube('Cobbler',points[:,j],weights,.0027,0x98603a,n=5,tag='sling')
+    from atelier import tailor_cloak
+    anchor,tie=tailor_cloak(o)
     # A two-piece belt bag with a folded flap and a bronze catch.
     z=np.linspace(-1.,1.,17)
     x=np.linspace(-1.,1.,26)
     X,Z=np.meshgrid(x,z)
-    centre=np.array([-.176,-.268,.969])
+    centre=anchor+np.array([.005,-.046,-.061])
     def pocket(depth):
         yy=depth-.017*(1.-X*X)-.019*(1.-Z*Z)
         xx=.123*X*(1.-.13*Z**6)
         zz=.098*Z*(1.-.14*X**8)-.016*X
-        return centre+np.stack([xx,yy-.037*X+.026*Z,zz],-1)*o.k
-    tie=lookup(w,np.array([18.6]),np.array([18.]))[0]
+        return centre+np.stack([xx,yy-.052*X+.022*Z,zz],-1)*o.k
     a=pocket(-.021);b=pocket(.068)
     o.sheet('Cobbler',a,tie,0x784327,cyclic=False,tag='pouch')
     o.sheet('Cobbler',b,tie,0x563821,cyclic=False,flip=True,tag='pouch')
@@ -82,6 +41,8 @@ def travelling_clothes(o):
     flap[:,:,2]+=.031*X[6:]**2
     o.sheet('Cobbler',flap,tie,0x8b5230,cyclic=False,tag='pouch')
     o.tube('Brocade',flap[0],tie,.0031,0xcd9564,n=5,tag='pouch')
+    for j in range(1,24,2):
+        o.tube('Brocade',flap[1,j:j+2]+[0.,-.002,0.],tie,.00083,0xd7b277,4,tag='pouch')
     o.bead('CopperThin',flap[1,13]+np.array([0.,-.006,.0]),tie,[.014,.006,.014],0xdca35b,n=16,tag='pouch')
 
 
@@ -127,12 +88,13 @@ def stride(rig,phase,run=False):
             p.arm(s,g,-9.-22.*g*c,25.+3.6*g*c,13.,5.,roll=8.,curl=19.,wrist=-6.)
     for j in range(8):
         x,y=sin(j*pi/4),cos(j*pi/4)
-        # Weights on the rear mantle share the centre skirt lever.
+        # The inner tunic follows the contact phase of each leg.
         a=(19. if run else 13.)*c*x+(21. if run else 14.)*y*abs(c)
         a+=3.4*q*x+2.1*(1.-c**2)
         if j==4:a-=4.+(14.+4.*cos(2*u+.47) if run else 0.)
         p.bone('fold_'+str(j),angle(a,'X')@angle(1.7*sin(u+4*x),'Y'))
-    return p.solve()
+    from atelier import garment
+    return garment(p,t,run).solve()
 
 # In the first half the neighbour clears the counter and turns towards
 # the side table. In the second half he takes a different line back.

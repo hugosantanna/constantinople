@@ -6,14 +6,20 @@ Start at the arcades of the Mese. Press **M** and then **3** for the bakery. Wal
 
 Face the seller at the middle of the counter. Press **E** and let the previous customer move aside. Move the mouse to turn the loaf in the light. Each visit starts with three coins. The one-coin price is a game mechanic. The purse and food last for the current session.
 
-![At the counter](Preview/Handoff.png)
+![The traveller at the bakery door](Preview/DawnArch.png)
+
+The default view follows the traveller on foot. The corner plan shows your location after each title fades. Approach the bronze book stands to read about 18 sites and their historical uncertainties. Use Tab to hide them and the map together.
+
+Press **F3** to compare the light. Drag any of the 28 sliders. **R**, **D** and **G** set morning, midday and late afternoon. **L** changes day and night. **A** remembers the current version and **Space** toggles the comparison. Select a slot with **1**, **2** or **3**, then **K** to save or **J** to load. Press **F3** or **Esc** to return to the street.
+
+[Lighting panel](Preview/LightDesk.png) · [The interior by morning light](Preview/DawnInside.png) · [The kneader](Preview/DawnKnead.png)
 
 | Key | Action |
 | --- | --- |
 | WASD and mouse | Move and look |
 | Shift or Ctrl | Run or walk slowly |
 | V | Switch between shoulder and eye-level views |
-| E | Buy or stow a loaf |
+| E | Read a place card, buy or stow a loaf |
 | I | Examine bread again |
 | F | Eat while inspecting the loaf |
 | Hold right mouse | Look closely |
@@ -66,6 +72,8 @@ The terrain in [City](City/Source/) and the building and animation generators in
 ./District/Tools/Run.ps1 Review -Route Bread -CheckCrowd
 ./District/Tools/Run.ps1 Review -Route BreadTrade -ShowUI -Fps 30 -CheckCrowd
 ./District/Tools/Run.ps1 Review -Route Shoulder -ShowUI -CheckCrowd
+./District/Tools/Run.ps1 Review -Route Minimap -ShowUI -CheckCrowd
+./District/Tools/Run.ps1 Review -Route LightDesk -ShowUI -CheckCrowd
 ```
 
 To record another bakery video with the game's stereo output, use FFmpeg and FFprobe on the path. This writes a 1080p PNG sequence and a local MP4. Allow several GB for the intermediate frames.
@@ -73,6 +81,13 @@ To record another bakery video with the game's stereo output, use FFmpeg and FFp
 ```powershell
 ./District/Tools/Run.ps1 Review -Route BakeryFilm -Fps 30 -Width 1920 -Height 1080 -CaptureMix
 python -X utf8 District/Tools/reel.py District/Checks/Bakery.mp4
+```
+
+For a single walk from the street to the counter, use the packaged executable. The camera is driven by an input path and there is one starting placement. It includes a real purchase and uses the game mixer. The fixed 30 Hz clock cannot measure interactive frame rate.
+
+```powershell
+./District/Tools/PackagedTest.ps1 -Folder ../DistrictBuild01/Windows -Label Take01 -Route WalkFilm -CheckCrowd -CaptureMix -Fps 30 -Width 1920 -Height 1080
+python -X utf8 District/Tools/take.py District/Checks/Take01/Saved/DistrictReview/WalkFilm District/Checks/Mese.mp4
 ```
 
 The [aerial sketch](Open%20City.html) runs in a local browser beside City. Use the mouse to orbit and keys 1–7 for viewpoints. The later terrain study can be rebuilt using `python -X utf8 City/Source/assemble.py --all`. Each construction kit has a Python texture generator and a Blender build script under its Source directory. These editable studies can be regenerated separately. The Unreal build reads the specific released exports in District/Art/Shared.

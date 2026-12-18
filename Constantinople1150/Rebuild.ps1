@@ -26,10 +26,14 @@ try {
     & ./District/Tools/Run.ps1 Import -Engine $Engine
     & ./District/Tools/Run.ps1 Review -Route BreadWalk -CheckCrowd -GroundOnly -Engine $Engine
     & ./District/Tools/Run.ps1 Review -Route BreadTrade -CheckCrowd -GroundOnly -Engine $Engine
+    & ./District/Tools/Run.ps1 Review -Route WalkFilm -GroundOnly -CheckCrowd -Fps 30 -Engine $Engine
+    & ./District/Tools/Run.ps1 Review -Route Plaques -GroundOnly -Engine $Engine
+    & ./District/Tools/Run.ps1 Review -Route PlaqueText -GroundOnly -Portuguese -Engine $Engine
     if ($Package) {
         & ./District/Tools/Package.ps1 -Label $Label -Engine $Engine -SkipEditor -Offline
         & ./District/Tools/PackagedTest.ps1 -Folder (Join-Path $PSScriptRoot "$Label/Windows") -Label $Label -Route BreadWalk -GroundOnly -CheckCrowd
         & ./District/Tools/PackagedTest.ps1 -Folder (Join-Path $PSScriptRoot "$Label/Windows") -Label $Label -Route BreadTrade -GroundOnly -CheckCrowd
+        & ./District/Tools/PackagedTest.ps1 -Folder (Join-Path $PSScriptRoot "$Label/Windows") -Label $Label -Route WalkFilm -GroundOnly -CheckCrowd -Fps 30
     }
 } finally {
     Pop-Location

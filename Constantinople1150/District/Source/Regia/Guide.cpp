@@ -25,7 +25,7 @@ namespace RegiaGuide
     };
     constexpr int32 PlaceCount=UE_ARRAY_COUNT(Places);
     static_assert(PlaceCount==10);
-    enum EPage : uint8 { Map,MapPT,Help,HelpPT,Start,StartPT,Here,Options,OptionsPT,Values,Captions,Actions,PageCount };
+    enum EPage : uint8 { Map,MapPT,Help,HelpPT,Start,StartPT,Here,Options,OptionsPT,Values,Captions,Actions,Overview,PlaceEN,PlacePT,ReadEN,ReadPT,AreaShade,PageCount };
     static_assert(SettingCount==7&&int32(ENotice::Count)==8);
 }
 
@@ -85,7 +85,7 @@ bool ADistrictMode::Visit(AVisitor* V,APlayerController* PC,int32 Index)
 
 void ADistrictMode::UpdateCursor(APlayerController* PC)
 {
-    const bool Show=bMap||bOptions;
+    const bool Show=bMap||bOptions||Study.bOpen;
     if(bCursorVisible==Show)return;
     bCursorVisible=Show;
     PC->SetShowMouseCursor(Show);
@@ -218,7 +218,8 @@ void ADistrictHUD::BeginPlay()
     Super::BeginPlay();
     for(const TCHAR* Page:{TEXT("PlanEN"),TEXT("PlanPT"),TEXT("KeysEN"),TEXT("KeysPT"),
         TEXT("ArrivalEN"),TEXT("ArrivalPT"),TEXT("Visitor"),TEXT("OptionsEN"),TEXT("OptionsPT"),
-        TEXT("SettingsValues"),TEXT("Messages"),TEXT("Actions")})
+        TEXT("SettingsValues"),TEXT("Messages"),TEXT("Actions"),TEXT("Neighbourhood"),
+        TEXT("PlaceEN"),TEXT("PlacePT"),TEXT("ReadEN"),TEXT("ReadPT"),TEXT("AreaShade")})
     {
         const FString Asset=FString::Printf(TEXT("/Game/Guide/%s.%s"),Page,Page);
         Papers.Add(LoadObject<UTexture2D>(nullptr,*Asset));
@@ -283,13 +284,14 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
         Notice();
         return true;
     }
+    DrawLocation(Mode);
     if(Mode->bHelp)
     {
         DrawRect(FLinearColor(.002f,.009f,.012f,.51f),0,0,W,H);
         const float A=FMath::Min(W/1046.f,H/1040.f);
         DrawTexture(Papers[Mode->bPortuguese?HelpPT:Help],(W-986*A)*.5f,(H-956*A)*.5f,986*A,956*A,0,0,1,1);
     }
-    else if(Mode->Intro>0&&Mode->NoticeSeconds<=0.f)
+    else if(Mode->Intro>0&&Mode->NoticeSeconds<=0.f&&Mode->Reading==INDEX_NONE&&Mode->Nearby==INDEX_NONE&&!Mode->Trade.Active())
     {
         const float A=FMath::Min(H/1190.f,W/875.f);
         DrawTexture(Papers[Mode->bPortuguese?StartPT:Start],W*.03f,H-225*A,756*A,174*A,0,0,1,1,
@@ -299,7 +301,9 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
     {
         const auto& T=Mode->Trade;
         int32 Key=INDEX_NONE;
-        if(T.State==ETrade::Waiting)Key=4;
+        if(Mode->Reading!=INDEX_NONE)Key=11;
+        else if(Mode->Nearby!=INDEX_NONE&&!T.Active()&&!T.bInReach)Key=10;
+        else if(T.State==ETrade::Waiting)Key=4;
         else if(T.State==ETrade::Approach||T.State==ETrade::Exchange)Key=5;
         else if(T.State==ETrade::Examine)Key=6;
         else if(!T.Active())
@@ -321,4 +325,163 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
     }
     Notice();
     return true;
+}
+
+namespace RegiaGuide
+{
+    struct FSite
+    {
+        double X,Y,Z,CentreX,CentreY,RX,RY;
+    };
+    static constexpr FSite Sites[]={
+        #include "GuideSites.inl"
+    };
+    static constexpr int32 SitesCount=UE_ARRAY_COUNT(Sites),Regions=SitesCount+5;
+    static_assert(SitesCount==18);
+}
+void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
+{
+    using namespace RegiaGuide;
+    const bool Hide=bPhotograph||Study.bOpen||(bInspect&&Test!=TEXT("Plaques")&&Test!=TEXT("PlaqueText")&&Test!=TEXT("Minimap"));
+    if(bSignsHidden!=Hide)
+    {
+        for(auto& Ref:Guides)if(auto* Guide=Ref.Get())Guide->SetActorHiddenInGame(Hide);
+        bSignsHidden=Hide;
+    }
+    Nearby=INDEX_NONE;
+    if(Hide||bOptions||bMap||bHelp||Trade.Active()||Reading>=0)return;
+    const auto P=V->GetActorLocation()*.01;
+    const auto Eye=P+FVector(0.,0.,.8);
+    const auto Look=PC->GetControlRotation().Vector();
+    int32 Zone=P.Y< -34.?20:P.X>26.?19:P.X< -113.?21:P.Y>143.?22:18;
+    double Priority=1.e8;
+    for(int32 I=0;I<SitesCount;I++)
+    {
+        const auto& D=Sites[I];
+        const double Weight=D.RX*D.RY;
+        const double Margin=Area==I?.77:0.;
+        if(Weight<Priority&&FMath::Abs(P.X-D.CentreX)<=D.RX+Margin&&FMath::Abs(P.Y-D.CentreY)<=D.RY+Margin)
+        {
+            Zone=I;Priority=Weight;
+        }
+        FVector Centre(D.X,D.Y,D.Z+1.069);
+        FVector Offset=Centre-Eye;
+        if(Offset.SizeSquared2D()>5.45||FMath::Abs(Offset.Z)>1.42||Offset.GetSafeNormal().Dot(Look)<.632)continue;
+        FCollisionQueryParams Params(SCENE_QUERY_STAT(Reader),false,V);
+        Params.AddIgnoredActor(Pedestrians.Get());
+        if(!GetWorld()->LineTraceTestByChannel(Eye*100.,Centre*100.,ECC_Visibility,Params))Nearby=I;
+    }
+    if(PendingArea!=Zone){AreaDwell=0;PendingArea=Zone;}
+    if(Zone!=Area&&(Area==INDEX_NONE||(AreaDwell+=Dt)>.24f))
+    {
+        Area=Zone;AreaTime=0.f;AreaDwell=0.f;
+    }
+    AreaTime=FMath::Min(AreaTime+Dt,30.f);
+}
+bool ADistrictMode::UsePlaque(AVisitor* V,bool Open,bool Close,bool Pad)
+{
+    if(Reading>=0)
+    {
+        if(Open||Close){Reading=INDEX_NONE;bSkipMouse=true;AreaTime=5.f;}
+        return true;
+    }
+    if(!Open||Nearby<0||bSignsHidden||Trade.bInReach||Trade.Active())return false;
+    V->GetCharacterMovement()->StopMovementImmediately();
+    V->bFocus=false;V->Sight->SetFieldOfView(Preferences.Get(RegiaGuide::Lens));
+    Trade.bPad=Pad;
+    Reading=Nearby;
+    NoticeSeconds=Intro=0.f;
+    return true;
+}
+bool ADistrictMode::PlaqueInput(AVisitor* V,APlayerController* PC)
+{
+    if(Reading<0&&Nearby<0)return false;
+    auto Press=[PC](FKey Key){return PC->WasInputKeyJustPressed(Key);};
+    const bool Pad=Press(EKeys::Gamepad_FaceButton_Bottom);
+    if(Reading>=0)
+    {
+        if(Press(EKeys::P)){bPortuguese=!bPortuguese;SavePreferences();}
+        if(Press(EKeys::Tab)){Reading=INDEX_NONE;bPhotograph=true;bSkipMouse=true;return true;}
+    }
+    return UsePlaque(V,Pad||Press(EKeys::E),Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right),Pad);
+}
+void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
+{
+    using namespace RegiaGuide;
+    if(Mode->bHelp||Mode->Trade.Active()||!PlayerOwner)return;
+    const auto* Pawn=Cast<AVisitor>(PlayerOwner->GetPawn());
+    if(!Pawn||Pawn->bFocus)return;
+    const float W=Canvas->SizeX,H=Canvas->SizeY;
+    const float A=FMath::Min(W/1500.f,H/1080.f);
+    const bool PT=Mode->bPortuguese;
+    const float Centre=W*.5f;
+    const FLinearColor Brass(.851f,.581f,.272f),Dark(.005f,.016f,.02f,.913f);
+    if(Mode->Reading>=0)
+    {
+        const float K=FMath::Min(W/1140.f,H/997.f);
+        const int32 Index=Mode->Reading;
+        DrawRect(FLinearColor(.002f,.008f,.011f,.398f),0,0,W,H);
+        DrawTexture(Papers[PT?ReadPT:ReadEN],Centre-512*K,H*.495f-222*K,1024*K,444*K,
+            (Index%2)*.5f,(Index/2)/9.f,.5f,1.f/9);
+        return;
+    }
+    if(Mode->bInspect&&Mode->bSignsHidden)return;
+    if(Mode->Area<0||Mode->Area>=Regions)return;
+    const float T=Mode->AreaTime;
+    const float Fade=FMath::SmoothStep(.08f,.57f,T)*(1.f-FMath::SmoothStep(2.86f,3.66f,T));
+    auto Title=[&](float Mid,float Top,float K,float Alpha)
+    {
+        const float V=Mode->Area/float(Regions);
+        const int32 Key=PT?PlacePT:PlaceEN;
+        for(int32 I=2;I>=0;--I)
+        {
+            const FLinearColor Tint=I==0?FLinearColor(1,1,1,Alpha):FLinearColor(.002f,.006f,.009f,.84f*Alpha);
+            DrawTexture(Papers[Key],Mid-512*K+I*A,Top+I*2*A,1024*K,120*K,0,V,1,1.f/Regions,Tint);
+        }
+    };
+    if(Fade>.001f&&Mode->Nearby<0&&!Mode->Trade.bInReach)
+    {
+        const float Top=H*.312f;
+        const float K=.903f*A;
+        DrawTexture(Papers[AreaShade],Centre-684*K,Top-87*K,1368*K,292*K,0,0,1,1,
+            FLinearColor(.003f,.008f,.012f,Fade*.57f));
+        Title(Centre,Top,K,Fade);
+        for(float Side:{-1.f,1.f})
+        {
+            DrawLine(Centre+Side*16*K,Top+108*K,Centre+Side*138*K,Top+108*K,FLinearColor(.85f,.54f,.229f,Fade),1.52f*A);
+            for(float Y:{-1.f,1.f})DrawLine(Centre,Top+(108+7*Y)*K,Centre+Side*7*K,Top+108*K,FLinearColor(.973f,.681f,.289f,Fade),1.8f*A);
+        }
+    }
+    if(T<3.55f&&Mode->Nearby<0)return;
+    const auto P=Pawn->GetActorLocation()*.01;
+    const float U=1623.f+float(P.X)*3.56f,V=380.f+float(P.Y)*3.56f;
+    const float Span=208.f,Side=202*A,Mid=W-173*A,Top=84*A;
+    const float X=Mid-Side*.5f,R=Side/Span;
+    const float Left=FMath::Clamp(U-.5f*Span,0.f,2048.f-Span);
+    const float Upper=FMath::Clamp(V-.5f*Span,0.f,1152.f-Span);
+    DrawRect(Dark,Mid-154*A,26*A,308*A,51*A);
+    Title(Mid,26*A,.346f*A,1.f);
+    DrawRect(Dark,X-6*A,Top-6*A,Side+12*A,Side+12*A);
+    DrawRect(Brass,X-1.4f*A,Top-1.4f*A,Side+2.8f*A,Side+2.8f*A);
+    DrawTexture(Papers[Overview],X,Top,Side,Side,Left/2048,Upper/1152,Span/2048,Span/1152,FLinearColor(.863f,.901f,.878f,.96f));
+    for(int32 I=0;I<SitesCount;I++)
+    {
+        const auto& D=Sites[I];
+        const float Dx=1623.f+3.56f*D.X-Left,Dy=380.f+3.56f*D.Y-Upper;
+        if(Dx<8||Dy<8||Dx>Span-8||Dy>Span-8)continue;
+        const float Px=X+Dx*R,Py=Top+Dy*R;
+        const float Q=I==Mode->Area?7.6f:6.f;
+        for(float Sign:{-1.f,1.f})for(float Corner:{-1.f,1.f})
+        {
+            DrawLine(Px+Q*Sign*A,Py,Px,Py+Q*Corner*A,Dark,A*4.46f);
+            DrawLine(Px+Q*Sign*A,Py,Px,Py+Q*Corner*A,Brass,2.f*A);
+        }
+        DrawRect(Dark,Px-2*A,Py-2*A,4*A,4*A);
+    }
+    const float CX=X+(U-Left)*R,CY=Top+(V-Upper)*R;
+    DrawTexture(Papers[Here],CX-23*A,CY-23*A,46*A,46*A,0,0,1,1,FLinearColor::White,BLEND_Translucent,1.f,false,float(PlayerOwner->GetControlRotation().Yaw),FVector2D(.5,.5));
+    const float NorthX=X+21*A,NorthY=Top+32*A;
+    DrawRect(Dark,X,Top,43*A,53*A);
+    for(float S:{-1.f,1.f})DrawLine(NorthX-7*A,NorthY-9*A,NorthX+(8+S*6)*A,NorthY+(10-S*4)*A,Brass,A*2.03f);
+    if(auto* Font=GEngine->GetMediumFont())DrawText(TEXT("N"),Brass,X+9*A,Top+3*A,Font,1.46f*A);
 }

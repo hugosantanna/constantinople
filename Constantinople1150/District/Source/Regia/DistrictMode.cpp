@@ -83,7 +83,7 @@ void ADistrictMode::BeginPlay()
     Super::BeginPlay();
     bPortuguese=FParse::Param(FCommandLine::Get(),TEXT("PT"));
     bInspect=FParse::Value(FCommandLine::Get(),TEXT("RegiaTest="),Test);
-    bAvatarTest=bInspect&&(Test==TEXT("Shoulder")||Test==TEXT("BreadTrade")||Test==TEXT("WalkFilm")||Test==TEXT("AvatarRun")||FParse::Param(FCommandLine::Get(),TEXT("Shoulder")));
+    bAvatarTest=bInspect&&(Test==TEXT("Shoulder")||Test==TEXT("BreadWalk")||Test==TEXT("Lantern")||Test==TEXT("LightDesk")||Test==TEXT("BreadTrade")||Test==TEXT("WalkFilm")||Test==TEXT("AvatarRun")||FParse::Param(FCommandLine::Get(),TEXT("Shoulder")));
     bEyeProof=bInspect&&!bAvatarTest&&!FParse::Param(FCommandLine::Get(),TEXT("ProfileWalk"));
     if(FPlatformProperties::RequiresCookedData()&&!GUsingNullRHI&&!UseNanite(GMaxRHIShaderPlatform))
     {
@@ -119,13 +119,20 @@ void ADistrictMode::BeginPlay()
             LampOutputs.Add(It->GetLightComponent()->Intensity);
             DuskOnly.Add(It->ActorHasTag(TEXT("Vesper"))?1:0);
         }
-        else if(It->ActorHasTag(TEXT("SkyFill")))
+        else if(It->ActorHasTag(TEXT("SkyFill"))||It->ActorHasTag(TEXT("ShopDay")))
         {
             WindowLights.Add(*It);
+            ShopLights.Add(It->ActorHasTag(TEXT("ShopDay"))?1:0);
             DaylightOutputs.Add(It->GetLightComponent()->Intensity);
         }
     for(TActorIterator<AActor> It(GetWorld());It;++It)
         if(It->ActorHasTag(TEXT("Wick"))) Wicks.Add(*It);
+        else if(It->ActorHasTag(TEXT("Interpretation"))){Guides.Add(*It);It->SetActorHiddenInGame(bInspect);}
+    bSignsHidden=bInspect;
+    int32 Style=0;
+    if(FParse::Value(FCommandLine::Get(),TEXT("LightStudy="),Style))Study.Preset(Style);
+    Study.Snapshot=Study.Work;
+    Study.bOpen=bPreviewUI&&Test==TEXT("LightDesk");
     SetLight(false);
     if(bInspect)
     {
@@ -182,6 +189,7 @@ void ADistrictMode::Go(AVisitor* V,APlayerController* PC,FVector Location,FRotat
     V->SetActorLocationAndRotation(Location,FRotator(0.,Rotation.Yaw,0.),false,nullptr,ETeleportType::TeleportPhysics);
     PC->SetControlRotation(Rotation);
     V->bResetCamera=true;V->Yaw=Rotation.Yaw;
+    Area=PendingArea=Nearby=Reading=INDEX_NONE;AreaDwell=AreaTime=0.f;
     V->Feet=Location-FVector(0.,0.,90.);
     Last=Location;
     Distance=0.f;
@@ -195,28 +203,21 @@ void ADistrictMode::SetLight(bool Evening)
     bNight=Evening;
     for(int32 I=0;I<Lamps.Num();++I)
         if(auto* Light=Lamps[I].Get())
-            Light->GetLightComponent()->SetIntensity(LampOutputs[I]*(Evening?.27f:(DuskOnly[I]?0.f:.114f)));
+            Light->GetLightComponent()->SetIntensity(LampOutputs[I]*LightValue(FLightStudy::Flame)*(Evening||!DuskOnly[I]?1.f:0.f));
     for(const auto& Wick : Wicks)
         if(auto* Flame=Wick.Get()) Flame->SetActorHiddenInGame(!Evening);
     for(int32 I=0; I<WindowLights.Num(); ++I)
         if(auto* Light=WindowLights[I].Get())
-            Light->GetLightComponent()->SetIntensity(DaylightOutputs[I]*(Evening?.067f:.824f));
-    for(TActorIterator<ADirectionalLight> It(GetWorld());It;++It)
-    {
-        It->GetLightComponent()->SetTemperature(Evening?11400.f:5530.f);
-        It->GetLightComponent()->SetLightColor(Evening?FLinearColor(.46f,.675f,1.f):FLinearColor::White,false);
-        It->GetLightComponent()->SetIntensity(Evening?.195f:21.5f);
-    }
-    for(TActorIterator<ASkyLight> It(GetWorld());It;++It)
-        It->GetLightComponent()->SetIntensity(Evening?.621f:3.38f);
-    for(TActorIterator<AExponentialHeightFog> It(GetWorld());It;++It)
-        It->GetComponent()->SetFogInscatteringColor(Evening?FLinearColor(.0013f,.0022f,.0057f):FLinearColor(.277f,.397f,.513f));
+            Light->GetLightComponent()->SetIntensity(DaylightOutputs[I]*LightValue(ShopLights[I]?FLightStudy::Shop:FLightStudy::Windows));
+    SetDaylight(Evening);
     NextLightUpdate=0;
 }
 void ADistrictMode::Move(AVisitor* V,APlayerController* PC,float Dt)
 {
     auto Held=[PC](FKey K){return PC->IsInputKeyDown(K)?1.f:0.f;};
     auto Press=[PC](FKey K){return PC->WasInputKeyJustPressed(K);};
+    if(PlaqueInput(V,PC))return;
+    if(UseStudy(V,PC,Dt)){UpdateCursor(PC);return;}
     if(CounterInput(V,PC,Dt))return;
     const bool Guided=UseGuide(V,PC);
     UpdateCursor(PC);
@@ -262,6 +263,7 @@ void ADistrictMode::Tick(float Dt)
         PC->SetInputMode(FInputModeGameOnly());
         Intro=8.f;
         if(!bInspect)ApplyPreferences(V);
+        if(Test==TEXT("LightDesk")&&!TestStudy()){Finish(false,TEXT("Study validation failed"));return;}
         if(bBookmarkTest&&!TestPreferences(V)){Finish(false,TEXT("Settings validation failed"));return;}
         UE_LOG(LogTemp,Display,TEXT("REGIA visitor at %s"),*Last.ToString());
     }
@@ -274,7 +276,7 @@ void ADistrictMode::Tick(float Dt)
     Time+=Dt;
     NoticeSeconds=FMath::Max(0.f,NoticeSeconds-Dt);
     ArrivalFade=FMath::Max(0.f,ArrivalFade-Dt);
-    V->Sight->PostProcessSettings.AutoExposureBias=FMath::FInterpTo(V->Sight->PostProcessSettings.AutoExposureBias,(bNight?-2.19f:-.79f)+Preferences.Get(RegiaGuide::Brightness),Dt,3.97f);
+    Grade(V,Dt);
     Intro=FMath::Max(0.f,Intro-Dt);
     const auto VisitorPosition=V->GetActorLocation();
     Acoustics->Listen(VisitorPosition,Dt,bNight);
@@ -287,7 +289,7 @@ void ADistrictMode::Tick(float Dt)
             if(FVector::DistSquared(L->GetActorLocation(),VisitorPosition)>FMath::Square(3800.))continue;
             const float T=Time+J*3.785f;
             const float Flicker=1.f+.043f*FMath::Sin(8.47f*T)+.023f*FMath::Sin(20.f*T);
-            L->GetLightComponent()->SetIntensity(LampOutputs[J]*(bNight?.27f:.114f)*Flicker);
+            L->GetLightComponent()->SetIntensity(LampOutputs[J]*LightValue(FLightStudy::Flame)*Flicker);
         }
     }
     auto Here=V->GetActorLocation();
@@ -296,7 +298,9 @@ void ADistrictMode::Tick(float Dt)
     if(Grounded&&Delta<64.f)Travelled+=Delta;
     V->PoseVisitor(this,Dt,Delta,Grounded);
     Last=Here;
+    FindSite(V,PC,Dt);
     if(bInspect&&Test==TEXT("BreadTrade"))TestTrade(V,PC,Dt);
+    else if(bInspect&&Test==TEXT("WalkFilm"))WalkFilm(V,PC,Dt);
     else if(bInspect)Inspect(V,PC,Dt);
     else if(!bInBackground)Move(V,PC,Dt);
 }
@@ -341,10 +345,15 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
         bOK,*Comment,Leg,StepCount,Acoustics->Count(),Lamps.Num(),int64(Memory.PeakUsedPhysical/1048576),Travelled*.01,MaximumFloorError,MaxAirborne,Size.X,Size.Y,Screen?Screen->GetFloat():0.f);
     if(auto* PC=GetWorld()->GetFirstPlayerController())
         if(auto* V=Cast<AVisitor>(PC->GetPawn()))
-            Record+=FString::Printf(TEXT("thirdPerson=%d\ncameraHits=%d\nshortestArmCm=%.2f\n"),V->bShoulder?1:0,V->Obstructions,V->ShortestArm);
+            Record+=FString::Printf(TEXT("thirdPerson=%d\ncameraHits=%d\nshortestArmCm=%.2f\nchaseFrames=%d\ncloseFrames=%d\ncentreFrames=%d\nmaxRetractCm=%.1f\n"),V->bShoulder?1:0,V->Obstructions,V->ShortestArm,V->ChaseFrames,V->EyeFrames,V->WallSwitches,V->CameraSnap);
     if(Test==TEXT("BreadTrade"))
         Record+=FString::Printf(TEXT("orders=%d\ncoins=%d\nbread=%d\nmeals=%d\nactions=%d\n"),Trade.Orders,Trade.Coins,Trade.bBread?1:0,Trade.Meals,TradeCheck)+TradeAudit;
+    if(Test==TEXT("Plaques")||Test==TEXT("PlaqueText"))
+        Record+=FString::Printf(TEXT("guideStands=%d\nreadChecks=%d\n"),Guides.Num(),ReadChecks);
+    if(Test==TEXT("LightDesk"))Record+=FString::Printf(TEXT("lightChecks=%d\n"),StudyChecks);
     if(Test==TEXT("Plates"))Record+=TEXT("aerial=1\n");
+    if(Test==TEXT("WalkFilm"))
+        Record+=FString::Printf(TEXT("framesPerSecond=30\nframes=%d\nleadIn=%.4f\norders=%d\ncoins=%d\nbread=%d\n"),ProofFrame,FilmStart,Trade.Orders,Trade.Coins,int32(Trade.bBread))+TradeAudit;
     if(Test==TEXT("BakeryFilm"))Record+=TEXT("framesPerSecond=30\n");
     Acoustics->Close(CaptureDir);
     Record+=Acoustics->Report();
@@ -419,6 +428,16 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
     if(!Loading&&W.Dusk!=bNight)SetLight(W.Dusk);
     if(!bApproach)
     {
+        if(Reading>=0&&(!UsePlaque(V,false,true,false)||Reading!=INDEX_NONE))
+        {
+            Finish(false,TEXT("Reader did not close"));return;
+        }
+        if(Test==TEXT("LightDesk"))Study.Page=Leg%FLightStudy::Pages;
+        if(Test==TEXT("LightSweep"))
+        {
+            Study.Preset(FCString::Atoi(*W.Label.Right(1)));
+            SetLight(W.Dusk);
+        }
         if(W.Teleport)
         {
             if(Loading)
@@ -466,6 +485,9 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
         return;
     }
     if(!Loading)PC->SetControlRotation(W.Rotation);
+    const bool SignTest=Test==TEXT("Plaques")||Test==TEXT("PlaqueText");
+    if(SignTest&&Wait>.21f&&Reading==INDEX_NONE&&Test==TEXT("PlaqueText")&&Nearby==Leg)
+        UsePlaque(V,true,false,false);
     if((Wait+=Dt)<W.Pause+(Leg==0?2.25f:0.f))return;
     if(!bGrounded)return;
     const float Error=FMath::Abs(Here.Z-V->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()-2.f-W.Point.Z);
@@ -475,6 +497,14 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
     {
         Finish(false,FString::Printf(TEXT("Wrong landing at %s. Position %s. Floor difference %.1f cm. Plan error %.1f cm."),*W.Label,*Here.ToString(),Error,To.Size()));
         return;
+    }
+    if(SignTest)
+    {
+        if((Test==TEXT("Plaques")?Nearby:Reading)!=Leg||Guides.Num()!=18)
+        {
+            Finish(false,FString::Printf(TEXT("Cannot read %s. Nearby %d. Reading %d. Guides %d"),*W.Label,Nearby,Reading,Guides.Num()));return;
+        }
+        ++ReadChecks;
     }
     if(bBookmarkTest&&W.Label.StartsWith(TEXT("Save"))&&!SaveSpot(V,PC))
     {
@@ -492,6 +522,7 @@ void ADistrictHUD::DrawHUD()
     Super::DrawHUD();
     auto* Mode=Cast<ADistrictMode>(GetWorld()->GetAuthGameMode());
     if(!Mode||(Mode->bInspect&&!Mode->bPreviewUI)||Mode->bPhotograph||!Canvas||!GEngine)return;
+    if(Mode->Study.bOpen){DrawStudy(Mode);return;}
     if(DrawGuide(Mode))return;
     const bool PT=Mode->bPortuguese;
     const float W=Canvas->SizeX,H=Canvas->SizeY,K=FMath::Clamp(H/960.f,.66f,1.9f);

@@ -12,9 +12,11 @@ Start under the porticoes. Look into the shops, follow the side streets to a cou
 
 | Shops along the Mese | A residential street |
 | --- | --- |
-| ![Porticoes along the Mese](Constantinople1150/Preview/Mese.png) | ![Sunlit lane between houses](Constantinople1150/Preview/Court.png) |
+| ![Low light along the Mese](Constantinople1150/Preview/DawnApproach.png) | ![Sunlit lane between houses](Constantinople1150/Preview/Court.png) |
 
 ![Inside Hagia Sophia looking towards the sanctuary](Constantinople1150/Preview/FromWest.png)
+
+The opening view follows a traveller in a madder mantle. Press **V** to see through the traveller’s eyes, **E** at one of 18 bronze stands to learn about a place, or **F3** to adjust the light. [Compare the light from the street](Constantinople1150/Preview/LightDesk.png).
 
 ## The bakery
 
