@@ -64,10 +64,24 @@ def check_scene():
     people=scene['people']
     for entry in people:
         check((folder/(entry['key']+'.person')).is_file(),entry['key'])
-    check({'Kneader','OvenHand','BreadBuyer','BreadSeller'} <= {r['key'] for r in people},'Missing a bakery role')
+    check({'Kneader','OvenHand','BreadBuyer','BreadSeller','Wayfarer'} <= {r['key'] for r in people},'Missing a bakery role')
     with (folder/scene['motions']).open('rb') as inp:
-        check(struct.unpack('<ii',inp.read(8))==(115073,len(people)),'Resident clip count')
-    for key in ('Bread','BreadWalk','Landmarks','Circuit'):
+        check(struct.unpack('<ii',inp.read(8))==(115077,len(people)),'Resident clip count')
+        for entry in people:
+            bones,stride=struct.unpack('<if',inp.read(8))
+            check(bones==entry['bones'] and stride>0,entry['key']+' skeleton')
+            for i in range(6 if entry['key']=='Wayfarer' else 3):
+                keys,seconds=struct.unpack('<if',inp.read(8))
+                check(2<=keys<=1024 and 0<seconds<120,entry['key']+' clip')
+                inp.seek(28*keys*bones,1)
+        check(inp.tell()==(folder/scene['motions']).stat().st_size,'Motion stream length')
+    for surface in ('Road','StepStone','WoodStep','Nave'):
+        for variant in range(8):
+            name=f'{surface}{variant}.wav'
+            check((art/'Sound'/name).is_file(),name)
+    for page in ('Actions','KeysEN','KeysPT','PlanEN','PlanPT'):
+        check((art/'Guide'/(page+'.png')).is_file(),page)
+    for key in ('Bread','BreadWalk','BreadTrade','Shoulder','BakeryFilm','Landmarks','Circuit'):
         path=district/'Saved'/'DistrictReview'/(key+'.json')
         check(path.is_file() and read(path)['stops'],key)
     print(len(scene['meshes']),'models,',len(scene['actors']),'placements,',scene['population'],'residents.')

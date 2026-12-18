@@ -2,6 +2,18 @@
 Use a continuous ember bed and four close-range, individually timed cues.
 """
 from acoustics import *
+def crust():
+    # Short brittle pulses with a soft tear between them, close to the ear.
+    rng=seed('breadcrust')
+    t=times(.81)
+    x=np.zeros_like(t)
+    for at in (.044,.077,.29):
+        x+=.071*colored(t,rng,206,1237)*np.exp(-((t-at)/.055)**2)
+        for _ in range(31):
+            u=t-(at+rng.uniform(0.,.073))
+            attack=np.maximum(0.,u)
+            x+=colored(t,rng,1046,7381,2)*np.exp(-attack*rng.uniform(113.,516.))*(u>0.)*rng.uniform(.026,.264)
+    save('Crust',fade(x,.018,.164))
 def hearth():
     rng=seed('breadfire')
     t=times(18.)
@@ -38,4 +50,5 @@ def hearth():
     save('SmallChange',fade(roomed(fade(x,.0007),'Room').mean(0),.0003,.056))
 if __name__=='__main__':
     hearth()
+    crust()
     measure()

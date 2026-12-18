@@ -214,6 +214,25 @@ def bread_views():
         pitch=degrees(atan2(h-1.695-z,d))
         angle=degrees(atan2(v-y,u-x))+base.a
         return stop(name,*base.pt(x,y,z),pitch,angle,wait,True,night)+[float(fov)]
+    inspection('BakeryFilm',[
+        gaze('Knead',1.287,-3.034,3.418,-3.457,1.201,61,False,0.,5.28),
+        gaze('Hearth',-.991,-3.314,.219,-5.887,1.178,73,False,0.,3.69),
+        gaze('Carry',1.338,-1.529,1.607,-5.487,1.106,84,False,0.,17.89),
+        gaze('Trade',-.846,-3.276,-2.636,-3.576,1.207,77,False,0.,10.8),
+        gaze('Evening',.149,.237,.0,-3.749,1.213,98,True,0.,3.3)])
+    inspection('BreadTrade',[
+        gaze('Street',.088,1.041,.044,-3.43,1.139,82,z=-.052),
+        gaze('Counter',-2.007,-2.186,-2.641,-4.066,1.308,82),
+        gaze('Inspect',-2.007,-2.186,-2.641,-4.066,1.308,82),
+        gaze('Relight',-.139,-1.634,.0,-5.172,1.178,82,True),
+        gaze('Close',-2.246,-2.123,-2.644,-3.919,1.208,82,True)])
+    inspection('Shoulder',[
+        gaze('Mese',1.562,10.14,0.,.371,1.51,82,z=-.058),
+        gaze('Arch',.071,1.028,.0,-3.91,1.189,82,z=-.052),
+        gaze('Interior',-.055,-1.71,-1.89,-3.766,1.07,82),
+        gaze('Baker',1.561,-3.118,3.612,-3.63,1.146,82),
+        gaze('Seller',-1.875,-2.054,-2.641,-4.062,1.343,82),
+        gaze('Wall',1.152,-1.156,1.377,-3.38,1.288,82,True)])
     inspection('Bread',[
         gaze('Outside',1.572,9.972,0.,-.126,2.69,76,z=-.058),
         gaze('Door',.088,1.041,.044,-3.43,1.139,82,z=-.052),
@@ -226,7 +245,7 @@ def bread_views():
         gaze('Other',-4.57,-3.002,-2.641,-3.56,1.217,72),
         gaze('Walkup',-1.356,-1.103,-2.706,-4.08,1.211,76),
         gaze('Dusk',.121,.703,.13,-3.7,1.237,96,True),
-        gaze('Coals',1.52,-4.586,.417,-6.286,1.221,71,True),
+        gaze('Coals',1.37,-4.206,.417,-6.286,1.221,71,True),
         gaze('Counter',-.88,-2.874,-2.61,-3.651,1.227,67,True),
         gaze('Flour',1.827,-2.452,3.541,-3.501,1.133,62,True)])
 
@@ -369,6 +388,35 @@ def provisions():
             p.rod('Pine',(.092,-.056,.593),(.164,-.17,.782),.014,n=11,end=.722)
             p.round('Pine',.111,-.055,.577,.044,.068,13,c=.851)
         p.mesh.save(False)
+def loading_board(a,b):
+    """Two screened shelves, one for proving rounds, one for cooling.
+    The openings face the oven hand and share the stone's elevation.
+    """
+    # The board stops short of the slat rack and kneading trestle.
+    p=stallbench(a,b,3.687,-5.411,90.,1.139,.847,OVEN[2]-.032,'Wood')
+    p.slab('PeelWood',.0,.0,.032,1.151,.861,.035,.006,c=.914,grain=1)
+    # Linen curtains tied back from the loading edge. A slatted shelter
+    # keeps the top ventilated and the rear of each shelf in the shade.
+    p.box('Cedar',.0,-.412,.034,1.159,.041,.364,.007,c=.713)
+    for u in (-.548,.548):
+        p.box('Cedar',u,.0,.033,.038,.835,.371,.006,c=.862,grain=2)
+        for j in range(4):
+            p.drum('Bronze',u,.247-j*.168,.411,.009,.005,9)
+    p.box('Wood',.067,-.292,.031,.012,.181,.373,.003,c=.814)
+    for i in range(7):
+        p.box('Pine',.0,.105*i-.367,.394,1.149,.101,.036,.005,c=.821,grain=1)
+    cloth_edge(p,0.,.42,.433,1.119,.832,.127)
+    for u in (-.531,.534):
+        p.rod('Rope',(u,-.358,.439),(u,.373,.437),.005,n=7)
+    for j in range(13):
+        x=p.rng.uniform(-.481,.509)
+        p.round('Milled',x,p.rng.uniform(.248,.381),.032,.005,.004,n=7)
+    p.instance('Unbaked',.148,.043,.44,12.,.817,24.)
+    p.instance('Unbaked',.366,-.017,.44,26.,.765,24.)
+    p.instance('BreadBatch3',-.247,.015,.44,39.,.879,24.)
+    p.instance('ReedBasket',0.,-.02,.213-OVEN[2]+.032,.0,1.281,29.)
+    a.mesh.flush()
+
 def dough_board(a,b):
     x,y,angle=PEOPLE['Kneader']
     p=a.sub(x,y,0,angle);q=b.sub(x,y,0,angle)
@@ -404,7 +452,8 @@ def dough_board(a,b):
     for i in range(2):p.instance('ReedBasket' if i else 'ReedGrain',.72-i*1.411,.603,.212,0.,1.263,30.)
     a.mesh.flush()
     bread_rack(a,b,4.598,-6.479,90.,2.967,True)
-    for k,(u,v,r) in enumerate([(2.894,-6.292,1.),(3.564,-6.319,.881),(3.283,-5.786,.873),(4.569,-1.093,.973),(4.029,-1.199,1.054),(4.581,-1.677,.953)]):
+    loading_board(a,b)
+    for k,(u,v,r) in enumerate([(2.943,-7.546,1.),(3.561,-7.622,.881),(3.226,-6.923,.873),(4.569,-1.093,.973),(4.029,-1.199,1.054),(4.581,-1.677,.953)]):
         a.instance('FlourStore'+str(k%2 if k<3 else 1),u,v,.003,31*k,r,38.)
         b.drum('Collision',u,v,0,.263*r,.609*r,10)
         for j in range(3):
@@ -495,7 +544,12 @@ def workday(a,b):
     # Light ash and loose flour pulled along the footpaths.
     for j in range(24):
         x,y=(a.rng.uniform(-1.143,1.709),a.rng.uniform(-6.015,-4.102)) if j<11 else (a.rng.uniform(2.577,4.537),a.rng.uniform(-4.896,-2.143))
-        mark(a,'SootTrack' if j<11 else 'FallenLime',x,y,.002+.00011*j,a.rng.uniform(.211,.871),a.rng.uniform(.245,.948),j*14,.669)
+        w,d=a.rng.uniform(.211,.871),a.rng.uniform(.245,.948)
+        if j<11:
+            if j%2:continue
+            w*=.317
+            d*=.33
+        mark(a,'SootTrack' if j<11 else 'FallenLime',x,y,.002+.00011*j,w,d,j*14,.669)
     a.mesh.flush()
 
 
@@ -512,7 +566,7 @@ def walking_bread():
         sight('_Visitor',-.097,-1.671,-2.69,-3.48),
         sight('Buy',-.642,-3.444,-2.697,-3.585),sight('Tend',-1.392,-4.739,.163,-5.45),
         sight('_Return',-.603,-3.392,2.6,-3.842),sight('_Cross',.934,-3.299,3.66,-3.542),
-        sight('Oven',1.711,-4.632,.337,-5.996),
+        sight('Oven',1.591,-4.102,.337,-5.996),
         sight('Kneading',1.671,-3.333,3.53,-3.473,1.06),
         sight('Scraper',2.133,-2.214,3.508,-3.547,.974),
         sight('_Round',1.319,-1.293,0.,0.),sight('_ToDoor',.141,-.791,0.,1.482),

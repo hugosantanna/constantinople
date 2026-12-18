@@ -118,20 +118,25 @@ def footfalls():
             x=fade(x,.011,.137)
             x=normalize(x,-20)
             x=np.tanh(x*1.25)
-            rng=seed('fabric'+str(i))
-            x+=.007*colored(t,rng,1300,6000)*np.exp(-((t-.187)/.092)**2)
             pieces.append(unit(x))
         data[key]=pieces
-    for i in range(6):
-        p=data['Paving'][i]
-        shoe=data['Marble'][i+2]
+    for i in range(8):
+        # Retain the transients and surface sound of the CC0 recordings.
+        # Remove the extra high-frequency noise layer on the outdoor pass.
+        p=band(data['Paving'][i],93.,7540.,2)
+        shoe=data['Marble'][(i+2)%8]
         b=data['Boards'][i]
-        t=np.arange(len(p))/sr
-        grit=.027*colored(t,seed('sole'+str(i)),950,6960)*np.exp(-((t-.157)/.077)**2)
-        for name,sole,where in [('Road',p+grit,'Street'),('Nave',shoe,'Vault'),
+        for name,sole,where in [('Road',p,'Street'),('Nave',shoe,'Vault'),
                                  ('StepStone',data['Marble'][i],'Stone'),('WoodStep',b,'Room')]:
-            x=roomed(sole,where)
-            x[i%2]*=.84
+            if name=='Road':
+                # A single very faint outdoor reflection. Keep the natural
+                # reverb captured with the shoe, avoid a doubled attack.
+                x=np.stack([sole.copy(),sole.copy()])
+                for k in (0,1):
+                    offset=round((.029+.004*k)*sr)
+                    x[k,offset:]+=sole[:-offset]*(.03-.011*k)
+            else:x=roomed(sole,where)
+            x[i%2]*=.938
             save(name+str(i),x)
     # Short monophonic steps for sparingly voiced passers-by.
     for i in range(4):

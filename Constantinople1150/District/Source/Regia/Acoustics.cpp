@@ -68,14 +68,14 @@ void URegiaAcoustics::Open(ADistrictMode* Owner,bool Test,bool Capture)
         if(Key.StartsWith(TEXT("Loop")))Asset->bLooping=true;
         Sounds.Add(FName(*Key),Asset);
     };
-    for(auto* KindName:StepsByStone)for(int32 I=0;I<6;++I)Read(FString::Printf(TEXT("%s%d"),KindName,I));
+    for(auto* KindName:StepsByStone)for(int32 I=0;I<8;++I)Read(FString::Printf(TEXT("%s%d"),KindName,I));
     for(int32 I=0;I<4;++I)Read(FString::Printf(TEXT("OtherStep%d"),I));
     for(int32 I=0;I<5;++I)Read(FString::Printf(TEXT("Call%d"),I));
     for(const auto* Name:{TEXT("Timber"),TEXT("Shuttle"),TEXT("Clink"),TEXT("Chisel"),
          TEXT("LoopCourt"),TEXT("LoopSpout"),TEXT("LoopBosphorus"),TEXT("LoopIslands"),
          TEXT("LoopVoices0"),TEXT("LoopVoices1"),TEXT("LoopBreeze"),TEXT("LoopStill"),TEXT("LoopEvening")})Read(Name);
-    for(const auto* Name:{TEXT("LoopOven"),TEXT("Knead0"),TEXT("Knead1"),TEXT("Peel0"),TEXT("Peel1"),TEXT("SmallChange")})Read(Name);
-    UE_LOG(LogTemp,Display,TEXT("REGIA sound library=%d expected=52"),Sounds.Num());
+    for(const auto* Name:{TEXT("LoopOven"),TEXT("Knead0"),TEXT("Knead1"),TEXT("Peel0"),TEXT("Peel1"),TEXT("SmallChange"),TEXT("Crust")})Read(Name);
+    UE_LOG(LogTemp,Display,TEXT("REGIA sound library=%d expected=61"),Sounds.Num());
     bActive=(!Test||Capture)&&Mode->GetWorld()->GetAudioDeviceRaw()!=nullptr;
     bRecord=Capture&&bActive;
     if(!bActive)return;
@@ -216,13 +216,19 @@ void URegiaAcoustics::Foot(const FVector& Location,float Speed,int32 Step)
 {
     if(!bActive)return;
     const int32 K=Kind;
-    const FName Key(*FString::Printf(TEXT("%s%d"),StepsByStone[K],((Step+2*(Step/6))%6)));
+    int32 Variant=Dice.RandRange(0,7);
+    // Preserve the natural heel and toe pair. Avoid hearing the same
+    // recording twice in three contacts on any given surface.
+    while(Variant==LastSole[K]||Variant==OlderSole[K])Variant=(Variant+1)%8;
+    OlderSole[K]=LastSole[K];LastSole[K]=Variant;
+    const FName Key(*FString::Printf(TEXT("%s%d"),StepsByStone[K],Variant));
     if(auto* S=Wave(Key))
     {
         ++Footprints[K];
-        const float Pace=FMath::Clamp((Speed-80.f)/320.f,0.f,1.f);
-        const float Gain=(K==3?.238f:K==2?.317f:.294f)*(.711f+.477f*Pace);
-        UGameplayStatics::PlaySound2D(Mode,S,Gain,Dice.FRandRange(.96f,1.022f)+Pace*.084f);
+        const float Pace=FMath::Clamp((Speed-80.f)/387.f,0.f,1.f);
+        const float Gain=(K==3?.109f:K==2?.134f:.129f)*(.695f+.44f*Pace);
+        const float Weight=Dice.FRandRange(.91f,1.048f)*((Step%2)?.963f:1.f);
+        UGameplayStatics::PlaySound2D(Mode,S,Gain*Weight,Dice.FRandRange(.952f,1.033f)+Pace*.038f);
     }
 }
 void URegiaAcoustics::Work(FName Cue,const FVector& Location,float Volume)
@@ -240,7 +246,7 @@ void URegiaAcoustics::Other(const FVector& Location,int32 Index)
     const FName Key(*FString::Printf(TEXT("OtherStep%d"),Index%4));
     if(auto* S=Wave(Key))
     {
-        UGameplayStatics::PlaySoundAtLocation(Mode,S,Location,.171f,Dice.FRandRange(.875f,1.09f),0,Near);
+        UGameplayStatics::PlaySoundAtLocation(Mode,S,Location,.116f,Dice.FRandRange(.875f,1.09f),0,Near);
         AllowOther=Time+.105f;
         ++Nearby;
     }

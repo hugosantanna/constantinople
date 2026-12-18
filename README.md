@@ -24,6 +24,12 @@ At the eastern end of the street, one worker kneads dough, another tends a brick
 | --- | --- |
 | ![Hands pressing dough](Constantinople1150/Preview/Kneader.png) | ![Baker with a wooden peel](Constantinople1150/Preview/Oven.png) |
 
+[Watch the workers in motion](Constantinople1150/Preview/Bakery.mp4). Walk up to the seller, press **E** and examine the loaf in your hands. Press **V** to switch between shoulder and eye-level views.
+
+| A purchase | Bread in the hand |
+| --- | --- |
+| ![Receiving the loaf](Constantinople1150/Preview/Handoff.png) | ![Inspecting the crust](Constantinople1150/Preview/Loaf.png) |
+
 [See the bakery in daylight](Constantinople1150/Preview/Bakery.png) or [by lamplight](Constantinople1150/Preview/Dusk.png). These views come from development builds of the Unreal district.
 
 ## Working on the city

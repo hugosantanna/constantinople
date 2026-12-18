@@ -25,7 +25,7 @@ namespace RegiaGuide
     };
     constexpr int32 PlaceCount=UE_ARRAY_COUNT(Places);
     static_assert(PlaceCount==10);
-    enum EPage : uint8 { Map,MapPT,Help,HelpPT,Start,StartPT,Here,Options,OptionsPT,Values,Captions,PageCount };
+    enum EPage : uint8 { Map,MapPT,Help,HelpPT,Start,StartPT,Here,Options,OptionsPT,Values,Captions,Actions,PageCount };
     static_assert(SettingCount==7&&int32(ENotice::Count)==8);
 }
 
@@ -218,7 +218,7 @@ void ADistrictHUD::BeginPlay()
     Super::BeginPlay();
     for(const TCHAR* Page:{TEXT("PlanEN"),TEXT("PlanPT"),TEXT("KeysEN"),TEXT("KeysPT"),
         TEXT("ArrivalEN"),TEXT("ArrivalPT"),TEXT("Visitor"),TEXT("OptionsEN"),TEXT("OptionsPT"),
-        TEXT("SettingsValues"),TEXT("Messages")})
+        TEXT("SettingsValues"),TEXT("Messages"),TEXT("Actions")})
     {
         const FString Asset=FString::Printf(TEXT("/Game/Guide/%s.%s"),Page,Page);
         Papers.Add(LoadObject<UTexture2D>(nullptr,*Asset));
@@ -294,6 +294,25 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
         const float A=FMath::Min(H/1190.f,W/875.f);
         DrawTexture(Papers[Mode->bPortuguese?StartPT:Start],W*.03f,H-225*A,756*A,174*A,0,0,1,1,
             FLinearColor(1,1,1,FMath::Min(1.f,2.f*Mode->Intro)));
+    }
+    if(!Mode->bHelp&&Mode->NoticeSeconds<=0.f)
+    {
+        const auto& T=Mode->Trade;
+        int32 Key=INDEX_NONE;
+        if(T.State==ETrade::Waiting)Key=4;
+        else if(T.State==ETrade::Approach||T.State==ETrade::Exchange)Key=5;
+        else if(T.State==ETrade::Examine)Key=6;
+        else if(!T.Active())
+        {
+            if(T.Reminder>0.f)Key=T.Miss>0.f?9:T.bBread?12:8;
+            else if(T.bInReach)Key=T.bBread?7:T.Coins<=0?3:T.Coins-1;
+        }
+        if(Key!=INDEX_NONE)
+        {
+            const int32 I=14*(2*int32(T.bPad)+int32(Mode->bPortuguese))+Key;
+            const float A=FMath::Min(W/1010.f,H/1012.f);
+            DrawTexture(Papers[Actions],W*.5f-480*A,H-113*A,960*A,72*A,0,I/56.f,1,1.f/56);
+        }
     }
     if(Mode->ArrivalFade>0)
     {

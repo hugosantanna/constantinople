@@ -8,6 +8,8 @@ from wardrobe import Person
 from ensemble import *
 from bread import PEOPLE,COUNTER,BOARD,PAIR,LOT,OVEN,grain_finish,peel,loaf
 from mason import Frame
+import visitor
+from footwork import Footwork,room_to_local,local_to_room,plant
 from functools import lru_cache
 
 CREW={
@@ -17,7 +19,7 @@ CREW={
 'BreadBuyer':Person('BreadBuyer',29,1.712,0,0x805133,.317,0x4b2e19,0x413622,form=(.656,.244,.10),trim=0xe5b276,beard=.168,hat=0x65402c,purse=True,boot=.214)
 }
 # Clip duration, samples, start phase. Seller and customer act in concert.
-CYCLES={'Kneader':(5.28,158,.05),'OvenHand':(7.64,222,.079),
+CYCLES={'Kneader':(5.28,158,.05),'OvenHand':(26.8,804,.0),
         'BreadSeller':(10.8,324,.0),'BreadBuyer':(10.8,324,.0)}
 V=np.array
 def axis(forward,up):
@@ -68,7 +70,8 @@ def settle(p,t,lean,offset,twist=0.,roll=0.,gaze=(0,-21),stance=.116,fore=.048):
         p.bone('spine_0'+str(k+1),angle(twist*amt*.946)@angle(-lean*amt,'X')@angle(roll*amt*.927,'Y'))
     blink=lambda t0:ease((t-t0+.008)/.008)*(1.-ease((t-t0)/.021))
     p.look(gaze[0],gaze[1]+lean*.67,-roll*.44+1.67*sin(u),2.4*cos(8*u),blink(.307)+blink(.817)+blink(.137))
-    p.legs([V([stance*h.k*g,fore*g+.008,h.a.joint('foot'+s)[2]+.012*h.k]) for s,g in LR],8.75,[0.,0.])
+    if hasattr(p,'plants'):plant(p)
+    else:p.legs([V([stance*h.k*g,fore*g+.008,h.a.joint('foot'+s)[2]+.012*h.k]) for s,g in LR],8.75,[0.,0.])
     for j in range(8):
         v=tau*j/8
         p.bone('fold_'+str(j),angle(3.11*sin(v)+.81*sin(2*u-v)+.12*lean,'X')@angle(.437*cos(4*u+v),'Y'))
@@ -179,37 +182,92 @@ def knead(p,t):
         reach(p,s,g,at,[-g*(.075+.031*fold),1.,.118-.245*fold],[g*(.164+.149*fold),0.,1.],
               -3.+10.*fold+.6*g,elbow=.077,thumb=-20.+7.*fold)
     return p.solve()
+# One complete charge. The proofing board and the hearth have the same
+# working height. The two covers on the board have room for the peel.
+@lru_cache(None)
+def oven_path(k):
+    x,y,yaw=PEOPLE['OvenHand']
+    marks=[
+        (2.85,3.29, 1, .042,-5.071,229.,.127,.042),
+        (3.29,3.72,-1, .137,-5.118,251.,.119,.009),
+        (3.72,4.10, 1, .507,-5.201,264.,.118,.006),
+        (4.10,4.49,-1, .838,-5.227,268.,.113,.003),
+        (4.49,4.88, 1,1.214,-5.252,270.,.111,.003),
+        (4.88,5.26,-1,1.542,-5.286,270.,.119,.002),
+        (5.26,5.69, 1,1.782,-5.354,270.,.162,.126),
+        (5.69,6.08,-1,1.782,-5.354,270.,.162,.126)]
+    return Footwork(k,(x,y,yaw,.179,.181),marks)
+
 def oven(p,t):
-    # Draw one loaf to the mouth, turn it towards another hot spot, put
-    # it down and withdraw. Repeat from the opposite side for a closed loop.
-    a=2*t;run=1. if a<1. else -1.
-    v=a%1.
-    def E(lo,hi):return ease((v-lo)/(hi-lo))
-    into=E(.006,.181)-E(.231,.457)+E(.586,.796)-E(.849,.989)
-    aim=run*(1.-2.*E(.421,.627))
-    lift=E(.174,.261)-E(.772,.858)
-    carrying=1. if .204<=v<.817 else 0.
-    lean=12.+15.*into
-    twist=34.+3.1*cos(v*tau)-2.8*aim
-    settle(p,t,lean,[-.017+.044*aim,-.046+.179*into,-.037-.014*into],twist,2.3+aim*1.87,
-           (-twist-3.*aim,-26.+8.*into+3.*sin(t*tau)),.179,.181)
-    # The blade remains horizontal on the hearth, the cook slides one
-    # hand along the shaft as the other hand steers. Local shaft line
-    # stays outside the cook's right hip, even at full extension.
+    sec=t*CYCLES['OvenHand'][0]
+    # First draw the ripe loaf. After stocking the covered tray put
+    # the blade under the waiting dough and walk back keeping it level.
+    # Reverse steps to respect exactly the same planted marks.
+    trip=min(sec,17.6-sec)
+    path=oven_path(p.rig.k)
+    root=path.apply(p,trip)
+    E=lambda a,b:ease((sec-a)/(b-a))
+    into=E(.22,1.139)-E(1.55,2.671)+E(6.252,7.173)-E(7.559,8.355)+E(9.183,10.066)-E(10.466,11.29)+E(14.87,15.943)-E(16.437,17.426)
+    lift=E(1.133,1.548)-E(6.939,7.339)+E(8.263,8.55)-E(8.982,9.25)+E(10.101,10.494)-E(15.87,16.357)
+    # Half a metre separates the cooling and proofing pockets. A
+    # backwards step holds the load steady on the return trip.
+    aim=.15+.85*E(2.49,3.413)-2.*E(8.331,9.15)+1.15*E(11.16,12.15)-.327*(E(19.77,21.14)-E(22.3,24.06))
+    lean=12.+15.*into-3.24*abs(p.sway)+3.*(E(19.17,21.19)-E(21.887,24.35))
+    twist=34.+3.1*cos(t*tau*5.)-2.8*aim+1.5*p.sway
+    offset=[-.017+.044*aim+.039*p.sway,-.046+.179*into,-.04-.019*into+p.bob]
+    glance=13.7*(E(20.3,21.23)-E(23.21,24.99))+36.*(E(2.07,2.87)-E(3.4,4.09))-47.*(E(10.64,11.311)-E(14.021,14.78))
+    settle(p,t,lean,offset,twist,2.3+aim*1.87+1.9*p.sway,
+           (-twist-3.*aim+glance,-26.+8.*into+3.*sin(t*tau)+8.*p.bob),.179,.181)
+    # Pull the paddle right clear of the jamb before swinging it around.
+    # The spine turns with the direction of travel. Elbows take up the rise.
     side=-.301
-    y=1.108+.895*into
-    yaw=atan((.307+aim*.241)/2.003)
+    tend=E(18.09,19.99)-E(24.153,25.95)
+    y=1.012+.991*into+.26*tend
+    yaw=atan((.307+aim*.241-.246*tend)/2.003)
     x=side+y*tan(yaw)
-    height=OVEN[2]+.006+.121*lift+.066*lift*(1.-into)
+    height=OVEN[2]+.006+.119*lift+.041*lift*(1.-into)+.29*p.bob
     origin=V([x,y,height])
     R=angle(-degrees(yaw))
-    p.bone('OvenPeel',R,origin)
-    # A separate joint keeps the bread still on the stone between lifts.
-    mount=E(.1,.182)-E(.847,.916)
-    foot=OVEN[2]+.004
-    position=V([.006+aim*.241,2.003,foot+(height+.024-foot)*mount])
-    if carrying:position=origin+[0.,0.,.024]
-    p.bone('OvenBread',angle(13.*aim),position)
+    p.bone('OvenPeel',R,origin-p.rig.H[0])
+    # Two rounds live independently of the travelling root. A loaf on
+    # the plate stays still while the peel is withdrawn. Transfer the
+    # batch only out of sight beneath a cover or behind the hearth face.
+    def at(which,across):
+        return local_to_room(which,[.006+across*.241,2.003,OVEN[2]+.004])
+    hearth=PEOPLE['OvenHand']
+    station=path.sample(path.final)[0]
+    ready=at(hearth,.15)
+    done=at(station,1.)
+    fresh=at(station,-1.)
+    back=at(hearth,.15)
+    support=local_to_room(root,origin+[0.,0.,.024])
+    def round_on(joint,position,rotation):
+        p.bone(joint,angle(rotation-root[2]),room_to_local(root,position)-p.rig.H[0])
+    if sec<1.14:
+        warm=between(ready,support,E(1.036,1.139)**2)
+    elif sec<7.245:warm=support
+    elif sec<12.71:
+        warm=between(V([done[0],done[1],height+.024]),done,E(7.552,7.727))
+    else:
+        # Once delivered the loaf rests inside the cloth hood and the
+        # baked surface returns to the hot stone while fully concealed.
+        warm=between(done,ready,E(12.71,15.25))
+    if sec<10.066:
+        raw=between(fresh,support,E(9.973,10.065)**2)
+    elif sec<16.314:raw=support
+    elif sec<22.61:
+        raw=between(V([back[0],back[1],height+.024]),back,E(16.419,16.601))
+    else:raw=between(back,fresh,E(22.61,25.56))
+    rot=hearth[2]+11.
+    round_on('OvenBread',warm,rot+69.*(E(3.05,4.689)-E(12.71,15.25)))
+    round_on('ProofRound',raw,rot+69.*(1.-E(12.194,14.514)+E(22.61,25.56)))
+    # The darkening upper crust grows beneath the warm dough skin.
+    # Fractional scales are sampled on the two food bones by Passers.
+    brown=E(18.52,21.82)
+    warm_visible=1.-E(12.283,12.673)+E(17.38,19.02)*(.812+.188*brown)
+    fresh_visible=1.-.114*brown-E(21.161,22.52)*.886+E(25.652,26.208)
+    p.visibility={'OvenBread':warm_visible,'ProofRound':fresh_visible}
+    p.bone('Ripeness',np.eye(3),V([warm_visible*.1,fresh_visible*.1,0.]))
     for s,g in LR:
         near=g<0
         h=(-.128+.41*into) if near else (.318+.274*into)
@@ -243,7 +301,7 @@ def purchase(p,t,buyer):
         hide=R(.628,.676)
         shift=R(.714,.884)
         travel=position+V([.733*shift,-.291*shift,-.294*(hide+1.-R(.038,.103))])
-        p.bone('SaleBread',angle(-6.*present+8.*take-2.*shift),travel)
+        p.bone('SaleBread',angle(-6.*present+8.*take-2.*shift),travel-p.rig.H[0])
     # The buyer reaches down to a purse. After delivery, both
     # palms arrive at the transfer point, the buyer turns their hand, and
     # the seller lowers the coin to the till. The paths stay coupled.
@@ -270,16 +328,18 @@ def purchase(p,t,buyer):
         coin_pos=between(start,contact,before)
         coin_pos=between(coin_pos,end,after)
         coin_pos=between(coin_pos,start,horizontal)
-        p.bone('Coin',angle(38.*coin)@angle(29.*(1.-coin),'X'),coin_pos)
+        p.bone('Coin',angle(38.*coin)@angle(29.*(1.-coin),'X'),coin_pos-p.rig.H[0])
+    visitor_role='HeldLoaf' in p.rig.b
     if buyer:
-        position=V([-position[0],PAIR-position[1],position[2]])
+        margin=.032 if visitor_role else 0.
+        position=V([-position[0],PAIR+margin-position[1],position[2]])
     for s,g in LR:
         home=V([.219*g,.241+.032*sin(3*u+g),1.008+.031*sin(2*u+.55*g)])
         at=position+V([g*(.159+.002*g),-.076,.061] if seller else [g*.142-.003+.011*take,-.133,.069])
         if buyer and g==1 or not buyer and g<0:
             active=(R(.629,.731)-R(.921,.984)) if seller else (R(.605,.683)-R(.801,.912))
             palm=offer(seller)+V([.0,-.026 if seller else -.032,-.003 if seller else .006])
-            if buyer:palm=V([-palm[0],palm[1],palm[2]])
+            if buyer:palm=V([-palm[0],palm[1]+margin,palm[2]])
             home=between(home,palm,active)
         else:
             home[2]+=.107*(.5+.5*sin(4*u+.76))*max(.0,1.-coin)
@@ -290,6 +350,9 @@ def purchase(p,t,buyer):
             aim=between(aim,V([-.21*g,1.,.186 if buyer else -.084]),coin)
             up=between(up,V([g*.138,0.,1. if buyer else -1.]),coin)
         reach(p,s,g,target,aim,up,16.-lift*(11. if seller else 13.)+(coin*6. if buyer else 0.),elbow=.263,thumb=7.+19.*lift)
+    if visitor_role:
+        # Exact counterpart of the seller's round in the visitor's basis.
+        p.bone('HeldLoaf',angle(180.-6.*present+8.*take),position-p.rig.H[0])
     return p.solve()
 def action(o,t):
     p=Pose(o.rig)
@@ -298,13 +361,19 @@ def action(o,t):
     return purchase(p,t%1.,o.name=='BreadBuyer')
 def outfit(name):
     grain_finish()
-    o=CREW[name]()
+    o=visitor.TRAVELLER() if name=='Wayfarer' else CREW[name]()
+    if name=='Wayfarer':
+        visitor.travelling_clothes(o)
+        extra(o,['HeldLoaf'])
+        tool(o,'HeldLoaf',lambda q:loaf(q,1))
+    if name=='BreadBuyer':extra(o,['StationRoot'])
     if name in ('Kneader','OvenHand'):cloth(o)
     if name=='Kneader':dough(o)
     if name=='OvenHand':
-        extra(o,['OvenPeel','OvenBread'])
+        extra(o,['OvenPeel','OvenBread','ProofRound','StationRoot','Ripeness'])
         tool(o,'OvenPeel',peel)
         tool(o,'OvenBread',lambda q:loaf(q,3))
+        tool(o,'ProofRound',lambda q:loaf(q,3,True))
     if name=='BreadSeller':
         extra(o,['SaleBread','Coin'])
         tool(o,'Coin',lambda q:q.lathe('CopperThin',0,0,0,[(0,.009),(.001,.014),(.004,.014),(.002,.008)],17,c=.83))
@@ -315,7 +384,18 @@ def outfit(name):
 def source_id():
     here=Path(__file__).parent
     return digest(b''.join((here/name).read_bytes() for name in
-                           ('bakers.py','bread.py','motion.py','wardrobe.py','ensemble.py')))
+                           ('bakers.py','bread.py','footwork.py','visitor.py','motion.py','wardrobe.py','ensemble.py')))
+def track(label,count,seconds,fn):
+    frames=[];reach_error=[]
+    for i in range(count):
+        p=fn(i/count)
+        frames.append(p.local())
+        reach_error.extend(x for x,_ in getattr(p,'errors',[]))
+    frames=np.stack(frames)
+    assert np.isfinite(frames).all(),label
+    print(label,len(frames),'samples','arm reserve (mm)',round(-max(reach_error,default=0.)*1000,3),flush=True)
+    assert not reach_error or max(reach_error)<.001,label
+    return struct.pack('<if',count,seconds)+frames.tobytes()
 def pack_crew(folder):
     """Cache the four artisan costumes and motions independently of the
     walkers. Makes animation-only revisions cheap. No file is read in game.
@@ -339,7 +419,14 @@ def pack_crew(folder):
                 error.append(max(k for k,s in p.errors))
                 samples.append(p0)
                 tips.append(np.stack([p.pos('hand'+s) for s,g in LR]))
-                joints.append(p.J)
+                # Measure frame deltas in shop coordinates. A planted loaf
+                # can be several metres from a fast turning root. Its
+                # actor-local change includes that rotation.
+                placed=p.J.copy()
+                if hasattr(p,'floor'):
+                    placed=placed@angle(p.floor[2]).T+V([*p.floor[:2],0.])
+                    placed[o.rig.b['StationRoot']]=[*p.floor[:2],0.]
+                joints.append(placed)
             tips=np.array(tips)
             delta=np.diff(np.stack(joints+[joints[0]]),axis=0)
             norms=np.linalg.norm(delta,axis=-1)
@@ -351,8 +438,20 @@ def pack_crew(folder):
             report['motion']=log
             assert max(error)<.001 and peak<.13,(key,log)
             actions+=struct.pack('<if',frames,seconds)+np.stack(samples).tobytes()
-            # Unused conversation and gait slots kept for compatibility.
-            for _ in range(2):actions+=struct.pack('<if',2,seconds)+np.stack([samples[0],samples[1]]).tobytes()
+            stub=struct.pack('<if',2,seconds)+np.stack([samples[0],samples[1]]).tobytes()
+            actions+=stub
+            if key=='BreadBuyer':
+                actions+=track(key+' at the window',192,6.4,lambda t:visitor.customer(o,t))
+            else:actions+=stub
+        o=outfit('Wayfarer')
+        reports.append(rig_mesh(o))
+        actions+=struct.pack('<if',len(o.rig.H),visitor.WALK*100.*o.rig.k)
+        actions+=track('Wait',105,5.8,lambda t:motion(o.rig,t,'Idle','Wayfarer'))
+        actions+=track('Run',48,.548,lambda t:visitor.stride(o.rig,t,True))
+        actions+=track('Walk',48,.83,lambda t:visitor.stride(o.rig,t))
+        actions+=track('Offer',324,10.8,lambda t:purchase(Pose(o.rig),t,True))
+        actions+=track('Examine',41,1.,lambda t:visitor.hold(o,t*41./40.*2.-1.))
+        actions+=track('SetDown',41,1.,lambda t:visitor.hold(o,0.,t*41./40.*2.-1.))
     finally:engine.DATA=old
     writebytes(folder/'Bakers.anim',bytes(actions))
     used={k for r in reports for k in r['materials']}
@@ -373,12 +472,14 @@ def join_crew(people,folder=None):
         blob=(folder/file).read_bytes()
         assert digest(blob+json.dumps(rec['materials']).encode())==rec['hash']
         writebytes(DATA/file,blob)
+    # Format 115077 adds three tracks only to the player model, identified
+    # by the HeldLoaf bone. Ambient workers keep the same memory layout.
     # Leave the base library and its manifest available for older studies.
     motions=(DATA/'Motions.regiaanim').read_bytes()
     magic,count=struct.unpack_from('<ii',motions)
     assert magic==115073 and count==len(people['people'])
-    assert [q['key'] for q in meta['people']]==list(PEOPLE)
-    writebytes(DATA/'District.regiaanim',struct.pack('<ii',magic,count+len(CREW))+motions[8:]+source)
+    assert [q['key'] for q in meta['people']]==list(PEOPLE)+['Wayfarer']
+    writebytes(DATA/'District.regiaanim',struct.pack('<ii',115077,count+len(meta['people']))+motions[8:]+source)
     surfaces.update(meta['materials'])
     people['people'].extend(meta['people'])
     people['motions']='District.regiaanim'
@@ -399,10 +500,13 @@ def pose_group(frame,times):
         o=outfit(name)
         p=action(o,times[j])
         m=Piece('Acting'+name,nanite=False,df=False)
+        for key,scale in getattr(p,'visibility',{}).items():
+            p.R[p.rig.b[key]]*=max(scale,.0001)
         for mat,v,w,uv,f,c,n in o.data():
             v1,n1=p.transform(v,n,w)
             m.raw(mat,v1,n1,uv,f,colors=c)
         m.save(False)
+        x,y,yaw=getattr(p,"floor",(x,y,yaw))
         frame.instance(m.name,x,y,-.004,yaw)
 if __name__=='__main__':
     from finishes import external

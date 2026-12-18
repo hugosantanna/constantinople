@@ -1,0 +1,139 @@
+CONSTANTINOPLE 1150     /     HAGIA SOPHIA
+A walk through the district     ·     18 December 2026
+
+Open Windows\Regia.exe. Keep the Windows folder together.
+This version needs Windows with DirectX 12, Shader Model 6 and Nanite.
+If Windows asks for the Unreal prerequisites, the installer is included in
+Windows\Engine\Extras\Redist\en-us.
+
+Press M, then 3 for the bakery. Walk through the middle arch. The kneader
+is on your right. Watch the baker exchange a baked loaf for fresh dough
+at the side board. Go left to the counter and look at the seller. Press E
+to buy a loaf. Give the customer a moment to step aside. Move the mouse
+to turn your bread in the light. E stows it, I brings it back and F eats
+it while you are examining it. Esc cancels before delivery.
+
+Your purse starts with three coins per visit. The price of one coin is
+a game rule. Saving a viewpoint only saves the place and lighting.
+
+You start on the Mese. Try the gap between the houses.
+The weaver’s home has a courtyard stair and a furnished upper floor.
+Across the main road a second lane leads to a house by a well. Step inside
+and climb to the wooden gallery. Look for a game left on the table.
+
+For the church, follow the awnings to the stone pavilion. Turn left on the
+square toward the garden, go past the fountain and through the large doors.
+You can walk up the reading platform, explore the aisles or visit the
+workshops south of the square. Some doors stay closed.
+
+W A S D                 Walk
+Mouse or arrows         Look around
+Left Shift / Ctrl       Run / walk slowly
+V                       Switch between shoulder and eye-level views
+Hold right mouse        Inspect closely
+E / I / F               Buy or stow / examine bread / eat during inspection
+M                       District map
+0–9 on the map          Travel to a place. You can also click or use ↑ ↓ and Enter.
+H                       Help
+P                       Português
+O                       Settings. Adjust with the arrows or click. R resets settings.
+F5 / F9                 Save one view / return to it, including the light and direction
+L                       Day or evening
+R                       Return to the shops
+Tab                     Hide guides
+Esc                     Close menu or quit
+
+Map places
+1   Hagia Sophia        2   Fountain court     3   Mese bakery
+4   Weaver’s house      5   Market square      6   Augustaion
+7   Baptistery          8   Silk workshops     9   Sea terrace
+0   House by the well
+
+The controls also support a gamepad. Use the sticks to move
+and look. Left shoulder runs, right shoulder focuses. View opens the map,
+Menu opens help, X opens settings, Y changes the light. Use the D-pad and
+A to select, B to return. On the street use D-pad left to save a view
+and right to return to it. Press the right stick to switch cameras. Press
+A at the counter to buy, rotate with the right stick, A or B to stow,
+D-pad up to inspect and D-pad down to eat during inspection.
+
+For smoother walking try O and lower Render scale to 83% or 67%. The frame
+limit is a ceiling. The background window slows to conserve power.
+Settings and one saved viewpoint are local to this computer. F5 replaces
+the previous viewpoint. Save on level ground. If someone occupies a place,
+wait for them to pass and try again. Returning does not rewind pedestrians.
+
+A historical interpretation. These houses, households, workshops, colours,
+street alignments and routes are illustrative. This is an exploration build
+with no quests, dialogue or combat. The wider city is scenery.
+
+────────────────────────────────────────────────────────────────────────────
+
+CONSTANTINOPLA 1150     /     SANTA SOFIA
+Passeio pelo bairro     ·     18 de dezembro de 2026
+
+Abra Windows\Regia.exe e mantenha a pasta Windows inteira. Esta versão
+requer Windows com DirectX 12, Shader Model 6 e Nanite. Se o Windows pedir
+os pré-requisitos do Unreal, o instalador fica na pasta
+Windows\Engine\Extras\Redist\en-us.
+
+Aperte M e depois 3 para ir à padaria. Entre pelo arco do meio. À direita
+o padeiro sova a massa. O forneiro leva o pão assado à bancada e volta
+com uma nova massa na pá. Vá até o balcão à esquerda e olhe para a
+vendedora. Aperte E para comprar pão e espere o freguês dar passagem.
+Gire o pão com o mouse. Use E para guardar, I para examinar de novo
+e F para comer enquanto examina. Esc cancela antes da entrega.
+
+Você começa cada visita com três moedas. O preço de uma moeda é uma
+regra do jogo. Salvar uma vista só registra o lugar e a iluminação.
+
+O passeio começa na Mese. Entre pela passagem entre as
+casas. Na casa do tecelão, a escada do pátio leva ao andar mobiliado. Do
+outro lado da Mese, siga a viela até a casa do poço. Suba até a varanda
+de madeira e repare no jogo de tabuleiro deixado sobre a mesa.
+
+Para chegar à igreja, siga pelos toldos até o pavilhão de pedra. Vire à
+esquerda na praça, em direção ao jardim. Passe pela fonte e atravesse os
+portões. Suba ao ambão, explore as naves laterais ou visite as oficinas
+ao sul da praça. Algumas portas permanecem fechadas.
+
+W A S D                 Andar
+Mouse ou setas          Olhar ao redor
+Shift esquerdo / Ctrl   Correr / andar devagar
+V                       Alternar entre terceira e primeira pessoa
+Botão direito do mouse  Segure para ver de perto
+E / I / F               Comprar ou guardar / examinar / comer ao examinar
+M                       Mapa do bairro
+0–9 no mapa             Ir até o local. Também é possível clicar ou usar ↑ ↓ e Enter.
+H                       Ajuda
+P                       Alternar entre português e inglês
+O                       Opções. Ajuste com as setas ou clique. R restaura o padrão.
+F5 / F9                 Salvar uma vista / voltar a ela, com luz e direção
+L                       Alternar entre dia e noite
+R                       Voltar às lojas
+Tab                     Ocultar os guias
+Esc                     Fechar menu ou sair
+
+Locais no mapa
+1   Santa Sofia         2   Átrio da fonte     3   Padaria da Mese
+4   Casa do tecelão     5   Praça do mercado   6   Augustaion
+7   Batistério          8   Oficinas de seda   9   Terraço sobre o mar
+0   Casa do poço
+
+Com controle, use os analógicos para andar e olhar. LB para correr, RB
+para ver de perto, View para o mapa, Menu para a ajuda, X para as opções
+e Y para mudar a luz. Use o direcional e A para escolher, B para voltar.
+Na rua, aperte o direcional à esquerda para salvar ou à direita para voltar.
+Pressione o analógico direito para trocar de câmera. No balcão, compre com A.
+Gire o pão com o analógico direito, guarde com A ou B e use o direcional
+para cima para examinar ou para baixo para comer enquanto examina.
+
+Se a imagem travar, aperte O e reduza a resolução interna para 83% ou 67%.
+A taxa de quadros diminui quando a janela está em segundo plano.
+O jogo guarda as opções e uma vista neste computador. F5 substitui a vista
+anterior. Salve em piso plano. Se alguém estiver no lugar, espere a pessoa
+passar e tente de novo. Os moradores continuam caminhando durante a visita.
+
+Reconstrução interpretativa. As casas, famílias, oficinas, cores, ruas e
+percursos são hipóteses. Esta versão é de exploração livre, sem missões,
+diálogos nem combate. A cidade ao longe faz parte da paisagem.

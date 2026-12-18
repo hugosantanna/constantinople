@@ -274,12 +274,11 @@ def help_card(pt):
         w=g.key(key,x,627,36)
         g.text(br if pt else en,x+w+18,626,26,IVORY)
     g.rule(691,74,837)
-    g.text('DA MESE ATÉ A IGREJA' if pt else 'FROM THE MESE TO THE CHURCH',74,742,22,GOLD,weight=640,tracking=2.)
-    for i,s in enumerate(['Siga pelos toldos até o pavilhão. Atravesse a praça e vire',
-        'à esquerda para o jardim. Passe pela fonte e entre pelos portões.'] if pt else [
-        'Follow the awnings to the pavilion. Go into the square, turn left',
-        'towards the garden and walk past the fountain to the doors.']):
-        w=g.text(s,74,782+i*35,27,IVORY,weight=450);assert w<839
+    g.text('NA RUA' if pt else 'ON THE STREET',74,728,21,GOLD,weight=640,tracking=2.)
+    for x,y,key,en,br in [(74,775,'V','Change camera','Mudar câmera'),(512,775,'E','Buy or read','Comprar ou ler'),
+                          (74,824,'I','Examine bread','Examinar pão'),(512,824,'F','Eat while holding','Comer o pão na mão')]:
+        w=g.key(key,x,y,35)
+        g.text(br if pt else en,x+w+18,y,26,IVORY)
     g.key('H',74,879,33)
     g.text('Voltar à rua' if pt else 'Resume walk',122,878,24,MUTED)
     g.text('Setas do teclado também controlam a visão.' if pt else 'You can also look around with the arrow keys.',912,878,23,MUTED,anchor='rm')
@@ -324,6 +323,54 @@ def value_labels():
             w=g.text(label,j*184+92,i*56+27,31,LIGHT,weight=550,anchor='mm')
             assert w<172
     g.save('SettingsValues')
+def actions():
+    # One row per state, language and input family. Use the same copper
+    # rule as the district guide. Centre the whole group, including keys.
+    g=Canvas(960,72*4*14)
+    for device in range(2):
+        for pt in range(2):
+            E,I,F,B=('A','↑','↓','B') if device else ('E','I','F','Esc')
+            turn=('Analógico direito' if pt else 'Right stick') if device else ('Mouse' if not pt else 'Mouse')
+            labels=[]
+            for n in (1,2,3):
+                money=('1 moeda' if pt else '1 coin') if n==1 else (f'{n} moedas' if pt else f'{n} coins')
+                labels.append([(E,'Comprar pão  ·  1 moeda' if pt else 'Buy bread  ·  1 coin'),('',('Bolsa  ·  ' if pt else 'Purse  ·  ')+money)])
+            labels+=[
+                [('', 'Sem moedas' if pt else 'Your purse is empty')],
+                [(B, 'Sair da fila' if pt else 'Leave the queue')],
+                [(B, 'Cancelar a compra' if pt else 'Cancel purchase')],
+                [(turn,'Girar' if pt else 'Turn'),(E,'Guardar' if pt else 'Stow'),(F,'Comer' if pt else 'Eat')],
+                [(I, 'Examinar o pão' if pt else 'Examine your bread')],
+                [('', 'Sem pão na bolsa' if pt else 'You have no bread')],
+                [('', 'Aproxime-se pelo centro do balcão' if pt else 'Approach the middle of the counter')],
+                [(E,'Ler' if pt else 'Read')],
+                [(E,'Fechar' if pt else 'Close')],
+                [('', 'Pão guardado' if pt else 'Bread stowed'),(I,'Examinar' if pt else 'Examine')],
+                [('', 'Uma moeda pelo pão' if pt else 'One coin for the loaf')]]
+            assert len(labels)==14
+            for i,items in enumerate(labels):
+                y=((device*2+pt)*14+i)*72+36
+                txt=font('text',30,560)
+                def width(key,value):
+                    k=(max(40.,g.draw.textlength(key,font=font('text',24,640))/S+24.)+15.) if key else 0.
+                    return k+g.draw.textlength(value,font=txt)/S
+                content=sum(width(*v) for v in items)+51.*(len(items)-1)
+                x=480.-content*.5
+                assert x>38,items
+                g.rect(x-31,y-32,content+62,64,'#0b1c1fdf',r=5)
+                g.rect(x-31,y-25,2.4,50,GOLD)
+                for n,(key,value) in enumerate(items):
+                    if n:
+                        g.disk(x-25,y,2.4,GOLD)
+                    start=x
+                    if key:
+                        w=max(40.,g.draw.textlength(key,font=font('text',24,640))/S+24.)
+                        g.rect(x,y-20,w,40,None,LIGHT,1.6,4)
+                        g.text(key,x+w*.5,y-.8,24,LIGHT,weight=640,anchor='mm')
+                        x+=w+15
+                    g.text(value,x,y-1,30,IVORY if key or n==0 else LIGHT,weight=560)
+                    x=start+width(key,value)+51.
+    g.save('Actions')
 def captions():
     hints=[
         ('View saved   ·   F9 to return','Vista salva   ·   F9 para voltar'),
@@ -357,7 +404,7 @@ def arrival(pt):
     assert x<780,x
     g.save('ArrivalPT' if pt else 'ArrivalEN')
 if __name__=='__main__':
-    charts();pointer();value_labels();captions()
+    charts();pointer();value_labels();captions();actions()
     for pt in [False,True]:
         help_card(pt);arrival(pt);options(pt)
         if '--quick' not in sys.argv:plate(pt)

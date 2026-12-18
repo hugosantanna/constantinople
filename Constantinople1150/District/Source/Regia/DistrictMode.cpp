@@ -83,6 +83,8 @@ void ADistrictMode::BeginPlay()
     Super::BeginPlay();
     bPortuguese=FParse::Param(FCommandLine::Get(),TEXT("PT"));
     bInspect=FParse::Value(FCommandLine::Get(),TEXT("RegiaTest="),Test);
+    bAvatarTest=bInspect&&(Test==TEXT("Shoulder")||Test==TEXT("BreadTrade")||Test==TEXT("WalkFilm")||Test==TEXT("AvatarRun")||FParse::Param(FCommandLine::Get(),TEXT("Shoulder")));
+    bEyeProof=bInspect&&!bAvatarTest&&!FParse::Param(FCommandLine::Get(),TEXT("ProfileWalk"));
     if(FPlatformProperties::RequiresCookedData()&&!GUsingNullRHI&&!UseNanite(GMaxRHIShaderPlatform))
     {
         if(!FApp::IsUnattended())
@@ -179,6 +181,8 @@ void ADistrictMode::Go(AVisitor* V,APlayerController* PC,FVector Location,FRotat
     V->GetCharacterMovement()->StopMovementImmediately();
     V->SetActorLocationAndRotation(Location,FRotator(0.,Rotation.Yaw,0.),false,nullptr,ETeleportType::TeleportPhysics);
     PC->SetControlRotation(Rotation);
+    V->bResetCamera=true;V->Yaw=Rotation.Yaw;
+    V->Feet=Location-FVector(0.,0.,90.);
     Last=Location;
     Distance=0.f;
 }
@@ -213,9 +217,15 @@ void ADistrictMode::Move(AVisitor* V,APlayerController* PC,float Dt)
 {
     auto Held=[PC](FKey K){return PC->IsInputKeyDown(K)?1.f:0.f;};
     auto Press=[PC](FKey K){return PC->WasInputKeyJustPressed(K);};
+    if(CounterInput(V,PC,Dt))return;
     const bool Guided=UseGuide(V,PC);
     UpdateCursor(PC);
     if(Guided)return;
+    if(Press(EKeys::V)||Press(EKeys::Gamepad_RightThumbstick))
+    {
+        V->bShoulder=!V->bShoulder;
+        V->bResetCamera=true;
+    }
     if(Press(EKeys::L))SetLight(!bNight);
     if(Press(EKeys::R)||V->GetActorLocation().Z < -2100.)ResetVisitor(V,PC);
     float X=0,Y=0;
@@ -233,8 +243,9 @@ void ADistrictMode::Move(AVisitor* V,APlayerController* PC,float Dt)
     FVector Direction=Basis.GetUnitAxis(EAxis::X)*Forward+Basis.GetUnitAxis(EAxis::Y)*Right;
     if(auto* Crowd=Pedestrians.Get())Direction=Crowd->Guide(V->GetActorLocation(),Direction);
     V->AddMovementInput(Direction.GetSafeNormal2D(),FMath::Min(1.,Direction.Size2D()));
-    V->GetCharacterMovement()->MaxWalkSpeed=Held(EKeys::LeftShift)+Held(EKeys::Gamepad_LeftShoulder)>0?411:Held(EKeys::LeftControl)>0?81:176;
-    V->Sight->SetFieldOfView(FMath::FInterpTo(V->Sight->FieldOfView,Held(EKeys::RightMouseButton)+Held(EKeys::Gamepad_RightShoulder)>0?38.f:Preferences.Get(RegiaGuide::Lens),Dt,10.f));
+    V->GetCharacterMovement()->MaxWalkSpeed=Held(EKeys::LeftShift)+Held(EKeys::Gamepad_LeftShoulder)>0?467:Held(EKeys::LeftControl)>0?81:176;
+    V->bFocus=Held(EKeys::RightMouseButton)+Held(EKeys::Gamepad_RightShoulder)>0;
+    V->Sight->SetFieldOfView(FMath::FInterpTo(V->Sight->FieldOfView,V->bFocus?38.f:Preferences.Get(RegiaGuide::Lens),Dt,10.f));
 }
 void ADistrictMode::Tick(float Dt)
 {
@@ -246,6 +257,8 @@ void ADistrictMode::Tick(float Dt)
     if(bInitial)
     {
         Last=V->GetActorLocation();bInitial=false;
+        V->bShoulder=!bEyeProof;
+        V->Yaw=PC->GetControlRotation().Yaw;
         PC->SetInputMode(FInputModeGameOnly());
         Intro=8.f;
         if(!bInspect)ApplyPreferences(V);
@@ -278,20 +291,13 @@ void ADistrictMode::Tick(float Dt)
         }
     }
     auto Here=V->GetActorLocation();
-    if(V->GetCharacterMovement()->IsMovingOnGround())
-    {
-        const double Delta=FVector::Dist2D(Here,Last);
-        if(Delta<64) { Distance+=Delta; Travelled+=Delta; }
-        const float Stride=FMath::Clamp<float>(53.f+V->GetVelocity().Size2D()*.116f,57.f,104.f);
-        if(Distance>Stride)
-        {
-            Distance-=Stride;
-            Acoustics->Foot(Here,V->GetVelocity().Size2D(),StepCount);
-            StepCount++;
-        }
-    }
+    const bool Grounded=V->GetCharacterMovement()->IsMovingOnGround();
+    const float Delta=FVector::Dist2D(Here,Last);
+    if(Grounded&&Delta<64.f)Travelled+=Delta;
+    V->PoseVisitor(this,Dt,Delta,Grounded);
     Last=Here;
-    if(bInspect)Inspect(V,PC,Dt);
+    if(bInspect&&Test==TEXT("BreadTrade"))TestTrade(V,PC,Dt);
+    else if(bInspect)Inspect(V,PC,Dt);
     else if(!bInBackground)Move(V,PC,Dt);
 }
 
@@ -333,6 +339,11 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
     const auto* Screen=IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage"));
     FString Record=FString::Printf(TEXT("passed=%d\ncomment=%s\nstops=%d\nfootfalls=%d\nsounds=%d\nlamps=%d\npeakResidentMiB=%lld\nmetres=%.2f\nmaxFloorErrorCm=%.2f\nmaxAirborneSec=%.3f\nwidth=%d\nheight=%d\nscreenPercent=%.2f\n"),
         bOK,*Comment,Leg,StepCount,Acoustics->Count(),Lamps.Num(),int64(Memory.PeakUsedPhysical/1048576),Travelled*.01,MaximumFloorError,MaxAirborne,Size.X,Size.Y,Screen?Screen->GetFloat():0.f);
+    if(auto* PC=GetWorld()->GetFirstPlayerController())
+        if(auto* V=Cast<AVisitor>(PC->GetPawn()))
+            Record+=FString::Printf(TEXT("thirdPerson=%d\ncameraHits=%d\nshortestArmCm=%.2f\n"),V->bShoulder?1:0,V->Obstructions,V->ShortestArm);
+    if(Test==TEXT("BreadTrade"))
+        Record+=FString::Printf(TEXT("orders=%d\ncoins=%d\nbread=%d\nmeals=%d\nactions=%d\n"),Trade.Orders,Trade.Coins,Trade.bBread?1:0,Trade.Meals,TradeCheck)+TradeAudit;
     if(Test==TEXT("Plates"))Record+=TEXT("aerial=1\n");
     if(Test==TEXT("BakeryFilm"))Record+=TEXT("framesPerSecond=30\n");
     Acoustics->Close(CaptureDir);
@@ -445,7 +456,7 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
     const bool Stair=Leg>0 && FMath::Abs(Route[Leg-1].Point.Z-W.Point.Z)>30.;
     if(!W.Teleport && To.Size()>(Stair?10.:28.) && Wait<=0.f)
     {
-        V->GetCharacterMovement()->MaxWalkSpeed=FMath::Clamp(float(To.Size())*2.f,110.f,381.f);
+        V->GetCharacterMovement()->MaxWalkSpeed=FMath::Clamp(float(To.Size())*2.f,110.f,Test==TEXT("AvatarRun")?467.f:381.f);
         FVector Aim=To.GetSafeNormal2D();
         if(auto* C=Pedestrians.Get())Aim=C->Guide(Here,Aim);
         V->AddMovementInput(Aim,1,true);

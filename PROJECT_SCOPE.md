@@ -10,11 +10,18 @@ The first playable district surrounds **Hagia Sophia**. Its streets, interiors a
 | --- | --- | --- |
 | Hagia Sophia and the Augustaion | Walk through the forecourt, the atrium, the narthex, the aisles and the nave. Visit the baptistery and the treasury. | Review dimensions, sightlines, furnishings, light and access against the historical record. |
 | Eastern Mese and side streets | Walk under the porticoes. Visit traders, workshops, a weaver’s house and the house by the well. Some façades are scenery. | Refine shop fronts, yards, thresholds, roofs and connections between streets. |
-| Bakery on the Mese | A working scene with a kneader, an oven tender, a seller and a customer. | Carry fresh dough to the oven. Let the visitor buy a loaf and examine it. |
+| Bakery on the Mese | The baker carries a batch between the oven and a covered board. A visitor can buy, inspect, stow and eat a loaf. | Improve how the staff and the queue share space with visitors. Extend the interaction to other trades. |
 | Palace approaches, silk workshops and seaward views | Parts of the approaches and workshops can be visited. The distant skyline establishes scale. | Connect additional palace and Hippodrome areas as the evidence permits. |
 | Wider city | A separate aerial study lays out the peninsula and major landmarks. | Extend the walkable network through other districts to the ports, Golden Horn, Blachernae and city walls. |
 
 A building on the skyline may be only a model of its exterior. A place is described as **playable** when a visitor can reach it in a tested game build. The exact bakery, its staff and their actions are imagined examples of daily life.
+
+## Current priorities
+
+1. Make walking, running and looking closely comfortable. Check the camera near pillars, doors and stairs. Match footsteps to the character’s motion.
+2. Help visitors find their way with bilingual place names, a local map and optional short explanations at landmarks. Keep the guides easy to hide.
+3. Give each monument its own construction, signs of age, lighting and decoration. Check the wall mosaics from close by and at the scale of the room.
+4. Connect the next walkable streets and interiors to the same district. Keep the larger city plan and the sources for each monument together.
 
 ## How the parts fit together
 
@@ -26,9 +33,9 @@ A building on the skyline may be only a model of its exterior. A place is descri
 
 ## How it should feel
 
-Move freely at human height. See where a stair has worn down, how a timber shutter closes and what is on a baker’s table. A short, unobtrusive prompt should appear when an action is within reach. Picking up an object should let the visitor see it in the light of that place. The surroundings should keep moving during the exchange.
+Walk behind the visitor or switch to eye level. Move freely at human height. See where a stair has worn down, how a timber shutter closes and what is on a baker’s table. A short, unobtrusive prompt should appear when an action is within reach. Picking up an object should let the visitor see it in the light of that place. The surroundings should keep moving during the exchange.
 
-The first interaction follows a loaf from preparation to sale. Test the worker’s feet on the floor, both hands on the peel, the dough on the blade, the loaf on the hearth and the handoff at the counter. A visitor who keeps walking should be free to pass by.
+The first interaction follows the work of a bakery from preparation to sale. The oven and the stock at the counter run on separate cycles. The one-coin price and three-coin purse are game choices. Test the worker’s feet on the floor, both hands on the peel, the dough on the blade, the loaf on the hearth and the handoff at the counter. A visitor who keeps walking should be free to pass by.
 
 ## When a new part is ready
 

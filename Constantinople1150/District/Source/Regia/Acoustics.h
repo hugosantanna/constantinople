@@ -45,6 +45,7 @@ private:
     FRandomStream Dice{451150};
     FVector LastEye=FVector::ZeroVector;
     float Time=0,NextMix=0,Day=1,Vault=0,Interior=0;
+    int32 LastSole[4]={-1,-1,-1,-1},OlderSole[4]={-1,-1,-1,-1};
     int32 Kind=0,Peak=0,Nearby=0,Events=0,Footprints[4]={};
     bool bActive=false,bRecord=false;
     void Place(FName Name,FVector Metres,float Range,float Gain,bool DayOnly,bool Loop,float Delay=0.f,float Pitch=1.f);

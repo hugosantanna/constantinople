@@ -11,6 +11,28 @@ class APointLight;
 class APassers;
 class UTexture2D;
 
+enum class ETrade : uint8 { Free,Waiting,Approach,Exchange,Receive,Examine,Raise,Stow,Eat };
+struct FRegiaTrade
+{
+    ETrade State=ETrade::Free;
+    int32 Coins=3,Orders=0,Meals=0;
+    bool bBread=false,bInReach=false,bPad=false;
+    float Clock=0.f,Phase=0.f,Engage=0.f,Grip=0.f,Tilt=0.f,Turn=0.f;
+    float Close=0.f,Reminder=0.f,Hold=0.f,Miss=0.f;
+    float ReturnFov=82.f;
+    FVector Stand=FVector::ZeroVector,From=FVector::ZeroVector;
+    FRotator Facing=FRotator::ZeroRotator,Original=FRotator::ZeroRotator;
+    bool Active() const {return State!=ETrade::Free;}
+    bool Selling() const {return State==ETrade::Approach||State==ETrade::Exchange||State==ETrade::Receive;}
+    bool HideStock() const {return State==ETrade::Receive||(State==ETrade::Exchange&&Phase>.57f);}
+    void Start(ETrade Next){State=Next;Clock=0.f;}
+};
+struct FRegiaInput
+{
+    bool Use=false,Back=false,Bag=false,Eat=false,Pad=false;
+    float X=0.f,Y=0.f;
+};
+
 namespace RegiaGuide
 {
     enum class ENotice : uint8 { Saved,Restored,Empty,Stand,Blocked,WriteFailed,Reset,Obsolete,Count };
@@ -31,6 +53,13 @@ class AVisitor : public ACharacter
     GENERATED_BODY()
 public:
     AVisitor();
+    virtual void CalcCamera(float DeltaTime,FMinimalViewInfo& Out) override;
+    bool bShoulder=true,bFocus=false,bBody=true,bResetCamera=true;
+    float Arm=0.f,Yaw=0.f,Gait=.25f,Walking=0.f,Running=0.f,Breath=0.f,Floor=0.f;
+    FVector Feet=FVector::ZeroVector;
+    int32 Obstructions=0;
+    double ShortestArm=9999.;
+    void PoseVisitor(class ADistrictMode* Mode,float Dt,float Delta,bool Grounded);
     UPROPERTY(VisibleAnywhere) TObjectPtr<UCameraComponent> Sight;
 };
 
@@ -57,6 +86,11 @@ public:
     bool bInspect=false,bPortuguese=false,bHelp=false,bPhotograph=false,bNight=false;
     bool bPreviewUI=false;
     float ProofTime=-1.f;
+    FRegiaTrade Trade;
+    bool bAvatarTest=false;
+    int32 StepCount=0;
+    void RecordFootstep(AVisitor* V,float Speed);
+    bool bEyeProof=false;
     bool bMap=false;
     bool bOptions=false;
     RegiaGuide::FPreferences Preferences;
@@ -87,7 +121,13 @@ private:
     int32 Wanting=0;
     FVector Last=FVector::ZeroVector;
     bool bInitial=true,bApproach=false;
-    int32 StepCount=0,Leg=0;
+    int32 Leg=0;
+    int32 TradeCheck=0;
+    float TradeSeconds=0.f;
+    FString TradeAudit;
+    void TestTrade(AVisitor* V,APlayerController* PC,float Dt);
+    bool Deal(AVisitor* V,APlayerController* PC,float Dt,const FRegiaInput& Input);
+    bool CounterInput(AVisitor* V,APlayerController* PC,float Dt);
     int32 ProofFrame=0;
     float Time=0,Wait=0,Distance=0,Stall=0;
     float LostGround=0,MaxAirborne=0,MaximumFloorError=0;

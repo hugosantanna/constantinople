@@ -50,7 +50,9 @@ bool APassers::Decode()
     FMemoryReader Reader(Animation);
     int32 Token=0,Count=0;
     Reader<<Token<<Count;
-    if(Token!=115073 || Count!=Models.Num())return false;
+    if((Token!=115073&&Token!=115076&&Token!=115077)||Count!=Models.Num())return false;
+    Traveller=FNeighbour();
+    Traveller.Costume=Seller=Buyer=INDEX_NONE;
     for(int32 I=0;I<Count;++I)
     {
         FRegiaRig& Rig=Rigs.AddDefaulted_GetRef();
@@ -59,8 +61,19 @@ bool APassers::Decode()
             Models[I]->GetRefSkeleton().GetNum()!=Rig.Joints)return false;
         Rig.Head=Models[I]->GetRefSkeleton().FindBoneIndex(TEXT("head"));
         Rig.Neck=Models[I]->GetRefSkeleton().FindBoneIndex(TEXT("neck_01"));
-        for(FRegiaTrack* Track:{&Rig.Idle,&Rig.Talk,&Rig.Walk})
+        const auto& Bones=Models[I]->GetRefSkeleton();
+        Rig.Drive=Bones.FindBoneIndex(TEXT("StationRoot"));
+        Rig.Ripeness=Bones.FindBoneIndex(TEXT("Ripeness"));
+        Rig.Proof=Bones.FindBoneIndex(TEXT("ProofRound"));
+        Rig.Crust=Bones.FindBoneIndex(TEXT("OvenBread"));
+        Rig.Loaf=Bones.FindBoneIndex(TEXT("SaleBread"));
+        Rig.Held=Bones.FindBoneIndex(TEXT("HeldLoaf"));
+        if(Rig.Held!=INDEX_NONE)Traveller.Costume=I;
+        FRegiaTrack* Tracks[]={&Rig.Idle,&Rig.Talk,&Rig.Walk,&Rig.Offer,&Rig.Examine,&Rig.SetDown};
+        const int32 Length=Rig.Held!=INDEX_NONE&&Token>=115076?(Token==115077?6:5):3;
+        for(int32 K=0;K<Length;++K)
         {
+            auto* Track=Tracks[K];
             Reader<<Track->Keys<<Track->Duration;
             if(Reader.IsError() || Track->Keys<2 || Track->Keys>1024 || Track->Duration<=0)return false;
             Track->Frames.Reserve(Rig.Joints*Track->Keys);
@@ -75,7 +88,7 @@ bool APassers::Decode()
             }
         }
     }
-    if(!Reader.AtEnd() || Reader.IsError())return false;
+    if(!Reader.AtEnd()||Reader.IsError()||(Token>=115076&&!HasVisitor()))return false;
     FMemoryReader Map(Visits);
     Map<<Token<<Count;
     if((Token!=115074 && Token!=115075) || Count<1 || Count>4096)return false;
@@ -108,6 +121,9 @@ bool APassers::Decode()
             if(Bones.FindBoneIndex(TEXT("OvenPeel"))!=INDEX_NONE)N.WorkStation=2;
             if(Bones.FindBoneIndex(TEXT("SaleBread"))!=INDEX_NONE)N.WorkStation=3;
         }
+        if(N.WorkStation==3)Seller=I;
+        if(Rigs[N.Costume].Drive!=INDEX_NONE&&N.WorkStation==0){Buyer=I;N.WorkStation=4;}
+        N.InitialHeading=N.Heading;
         N.Facing=FRotator(0.,N.Heading,0.).Vector();
         N.Next=1%Stops;
         if(Stops>1&&N.Pause<=0.f)N.WalkAlpha=1.f;
@@ -128,9 +144,7 @@ void APassers::BeginPlay()
     if(auto* Mode=GetWorld()->GetAuthGameMode<ADistrictMode>())
     {
         Mode->Pedestrians=this;
-        FString Inspection;
-        if(FParse::Value(FCommandLine::Get(),TEXT("RegiaTest="),Inspection)&&Inspection==TEXT("BakeryFilm"))
-            AddTickPrerequisiteActor(Mode);
+        AddTickPrerequisiteActor(Mode);
     }
     UE_LOG(LogTemp,Display,TEXT("REGIA visiting residents=%d models=%d tracks=%d"),Neighbours.Num(),Models.Num(),Animation.Num());
 }
@@ -143,7 +157,7 @@ void APassers::SpawnFigure(FNeighbour& N)
     Body->SetGenerateOverlapEvents(false);
     Body->SetCanEverAffectNavigation(false);
     Body->SetCastShadow(true);
-    Body->SetBoundsScale(1.23f);
+    Body->SetBoundsScale(N.WorkStation==2?2.42f:1.23f);
     Body->SetWorldTransform(FTransform(FRotator(0.,N.Heading-90.,0.),N.Location,FVector(N.Scale)));
     Body->SetSkinnedAssetAndUpdate(Models[N.Costume]);
     Body->RegisterComponent();
@@ -161,6 +175,7 @@ void APassers::Pose(FNeighbour& N,float Distance)
     if(Body->BoneSpaceTransforms.Num()!=Rig.Joints)return;
     const FRegiaTrack& Rest=N.Expression==1?Rig.Talk:Rig.Idle;
     const float Alpha=N.WalkAlpha;
+    const FVector3f Food=Rig.Ripeness!=INDEX_NONE?Rest.At(N.Rest,Rig.Joints,Rig.Ripeness).GetTranslation()*.1f:FVector3f::OneVector;
     for(int32 I=0;I<Rig.Joints;++I)
     {
         FTransform3f Local;
@@ -173,6 +188,13 @@ void APassers::Pose(FNeighbour& N,float Distance)
             const FQuat4f Yaw(FVector3f::UpVector,FMath::DegreesToRadians(N.LookYaw*Weight));
             const FQuat4f Pitch(FVector3f::ForwardVector,FMath::DegreesToRadians(N.LookPitch*Weight));
             Local.SetRotation(Yaw*Pitch*Local.GetRotation());
+        }
+        if(I==Rig.Crust||I==Rig.Proof)
+            Local.SetScale3D(FVector3f(FMath::Clamp(I==Rig.Crust?Food.X:Food.Y,.0001f,1.f)));
+        if(I==Rig.Loaf)
+        {
+            auto* District=GetWorld()->GetAuthGameMode<ADistrictMode>();
+            if(District&&District->Trade.HideStock())Local.SetScale3D(FVector3f(.0001f));
         }
         Body->BoneSpaceTransforms[I]=FTransform(Local);
     }
@@ -271,7 +293,8 @@ FString APassers::MotionReport() const
         Longest=FMath::Max(Longest,N.MaxStuck);
         Shortest=FMath::Min(Shortest,N.Progress*.01f);
     }
-    return FString::Printf(TEXT("movingActors=%d\nsmallestWalkM=%.2f\nlongestStallSec=%.3f\n"),Count,Shortest,Longest);
+    return FString::Printf(TEXT("ovenTrips=%d\novenTravelM=%.2f\nwindowTrips=%d\nvisitorRig=%d\nhandoffGapCm=%.3f\n"),OvenTrips,OvenTravel*.01f,WindowTrips,HasVisitor()?1:0,HandoffGap)+
+        FString::Printf(TEXT("movingActors=%d\nsmallestWalkM=%.2f\nlongestStallSec=%.3f\n"),Count,Shortest,Longest);
 }
 
 void APassers::Move(FNeighbour& N,const FVector& Eye,float Dt)
@@ -488,7 +511,7 @@ void APassers::Tick(float Dt)
 {
     Super::Tick(Dt);
     auto* PC=GetWorld()->GetFirstPlayerController();
-    const APawn* Visitor=PC?PC->GetPawn():nullptr;
+    auto* Visitor=PC?Cast<AVisitor>(PC->GetPawn()):nullptr;
     if(!Visitor)return;
     auto* Mode=GetWorld()->GetAuthGameMode<ADistrictMode>();
     const bool Evening=Mode&&Mode->bNight;
@@ -496,41 +519,12 @@ void APassers::Tick(float Dt)
     const float Fov=PC->PlayerCameraManager?PC->PlayerCameraManager->GetFOVAngle():82.f;
     const float Angle=FMath::Clamp(FMath::Tan(FMath::DegreesToRadians(.5f*Fov))/.869f,.29f,1.27f);
     Time+=Dt;
+    if(!bStudy)Market(Mode,Eye,Dt);
     int32 VisibleCount=0;
     for(auto& N:Neighbours)
     {
         const int32 Heel=FMath::FloorToInt(2.f*N.Walk);
-        if(!bStudy&&N.Expression==2)
-        {
-            // All four work tracks share the scene clock. Keep props and
-            // both sides of a transfer in sync while off screen as well.
-            const float Previous=N.Rest;
-            const float Span=Rigs[N.Costume].Idle.Duration;
-            N.Rest=(Mode&&Mode->ProofTime>=0.f)?FMath::Frac(N.WorkStart+Mode->ProofTime/Span):FMath::Frac(N.Rest+Dt/Span);
-            if(Mode&&Mode->Acoustics&&Mode->Acoustics->IsEnabled()&&FVector::DistSquared(Eye,N.Location)<FMath::Square(826.))
-            {
-                const auto Crossed=[&](float Phase)
-                {
-                    return Previous>N.Rest?(Previous<Phase||N.Rest>=Phase):(Previous<Phase&&N.Rest>=Phase);
-                };
-                const FVector Up=FVector::UpVector;
-                if(N.WorkStation==1)
-                {
-                    for(int32 J=0;J<4;++J)
-                        if(Crossed(.027f+.25f*J))Mode->Acoustics->Work(J%2?TEXT("Knead1"):TEXT("Knead0"),N.Location+N.Facing*45.+Up*89.,.274f);
-                }
-                else if(N.WorkStation==2)
-                {
-                    for(float Beat:{.0f,.5f})
-                    {
-                        if(Crossed(Beat+.018f))Mode->Acoustics->Work(TEXT("Peel0"),N.Location+N.Facing*152.+Up*97.,.211f);
-                        if(Crossed(Beat+.395f))Mode->Acoustics->Work(TEXT("Peel1"),N.Location+N.Facing*142.+Up*97.,.158f);
-                    }
-                }
-                else if(N.WorkStation==3&&Crossed(.775f))
-                    Mode->Acoustics->Work(TEXT("SmallChange"),N.Location+N.Facing*58.+Up*114.,.214f);
-            }
-        }
+        if(!bStudy&&N.Expression==2)Work(N,Mode,Eye,Dt);
         else if(!bStudy)Move(N,Eye,FMath::Min(.098f,Dt));
         const float Range=FVector::Dist(Eye,N.Location);
         const bool Visible=(!Evening||!N.bDay)&&Range<(N.bVisible?7530.f:6930.f);
@@ -550,7 +544,7 @@ void APassers::Tick(float Dt)
             Mode->Acoustics->Other(N.Location,int32(&N-Neighbours.GetData())+Heel);
         ++VisibleCount;
         const float Distance=Range*Angle/N.Scale;
-        if(Enter||N.Course.Num()>1)
+        if(Enter||N.Course.Num()>1||Rigs[N.Costume].Drive!=INDEX_NONE)
             Body->SetWorldLocationAndRotation(N.Location,FRotator(0.,N.Heading-90.,0.));
         if(Enter||Time>=N.NextPose||(N.Expression==2&&Range<1150.f))
         {
@@ -579,6 +573,7 @@ void APassers::Tick(float Dt)
             if(Gap<42.f)++Contacts;
         }
     }
+    if(Mode&&HasVisitor())PlayVisitor(Visitor,Mode,Dt);
     MaxVisible=FMath::Max(MaxVisible,VisibleCount);
     if(bAudit&&Time>NextCheck)
     {

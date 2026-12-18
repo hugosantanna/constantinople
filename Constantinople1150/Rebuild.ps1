@@ -25,9 +25,11 @@ try {
     & ./District/Tools/Run.ps1 Build -Engine $Engine
     & ./District/Tools/Run.ps1 Import -Engine $Engine
     & ./District/Tools/Run.ps1 Review -Route BreadWalk -CheckCrowd -GroundOnly -Engine $Engine
+    & ./District/Tools/Run.ps1 Review -Route BreadTrade -CheckCrowd -GroundOnly -Engine $Engine
     if ($Package) {
         & ./District/Tools/Package.ps1 -Label $Label -Engine $Engine -SkipEditor -Offline
         & ./District/Tools/PackagedTest.ps1 -Folder (Join-Path $PSScriptRoot "$Label/Windows") -Label $Label -Route BreadWalk -GroundOnly -CheckCrowd
+        & ./District/Tools/PackagedTest.ps1 -Folder (Join-Path $PSScriptRoot "$Label/Windows") -Label $Label -Route BreadTrade -GroundOnly -CheckCrowd
     }
 } finally {
     Pop-Location

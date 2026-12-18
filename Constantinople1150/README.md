@@ -2,19 +2,27 @@
 
 Start at the arcades of the Mese. Press **M** and then **3** for the bakery. Walk through the middle arch to watch the kneader on the right, the oven at the back and the customer buying bread on the left. Press **L** to see the lamps. On the map, **1** goes to Hagia Sophia and **6** to the Augustaion.
 
-![A shop on the Mese](Preview/Bakery.png)
+[Watch 37 seconds in the bakery](Preview/Bakery.mp4) · [English and Brazilian Portuguese controls](Controls.txt)
+
+Face the seller at the middle of the counter. Press **E** and let the previous customer move aside. Move the mouse to turn the loaf in the light. Each visit starts with three coins. The one-coin price is a game mechanic. The purse and food last for the current session.
+
+![At the counter](Preview/Handoff.png)
 
 | Key | Action |
 | --- | --- |
 | WASD and mouse | Move and look |
 | Shift or Ctrl | Run or walk slowly |
+| V | Switch between shoulder and eye-level views |
+| E | Buy or stow a loaf |
+| I | Examine bread again |
+| F | Eat while inspecting the loaf |
 | Hold right mouse | Look closely |
 | M, then a number | Travel to one of ten local landmarks |
 | L | Day or evening |
 | F5 and F9 | Save and restore one viewpoint |
 | H, P, O | Help, language, settings |
 | Tab | Hide the guide |
-| Esc | Close a menu or quit |
+| Esc | Cancel an order, stow an item, close a menu or leave the district |
 
 ## Source checkout on Windows
 
@@ -56,6 +64,15 @@ The terrain in [City](City/Source/) and the building and animation generators in
 
 ```powershell
 ./District/Tools/Run.ps1 Review -Route Bread -CheckCrowd
+./District/Tools/Run.ps1 Review -Route BreadTrade -ShowUI -Fps 30 -CheckCrowd
+./District/Tools/Run.ps1 Review -Route Shoulder -ShowUI -CheckCrowd
+```
+
+To record another bakery video with the game's stereo output, use FFmpeg and FFprobe on the path. This writes a 1080p PNG sequence and a local MP4. Allow several GB for the intermediate frames.
+
+```powershell
+./District/Tools/Run.ps1 Review -Route BakeryFilm -Fps 30 -Width 1920 -Height 1080 -CaptureMix
+python -X utf8 District/Tools/reel.py District/Checks/Bakery.mp4
 ```
 
 The [aerial sketch](Open%20City.html) runs in a local browser beside City. Use the mouse to orbit and keys 1–7 for viewpoints. The later terrain study can be rebuilt using `python -X utf8 City/Source/assemble.py --all`. Each construction kit has a Python texture generator and a Blender build script under its Source directory. These editable studies can be regenerated separately. The Unreal build reads the specific released exports in District/Art/Shared.
