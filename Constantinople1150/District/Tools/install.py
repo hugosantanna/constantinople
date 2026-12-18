@@ -98,6 +98,9 @@ for recipe in world['materials'].values():
     if recipe.get('face'):
         texture('Visage_N','Normal')
         texture('Visage_M','Masks')
+    if recipe.get('relief'):
+        texture('Expression_M','Masks')
+        texture('Expression_N','Normal')
     if recipe.get('roadway'):
         texture('MeseDrainage03','Masks')
         texture('Fine_Grain_N','Normal')
@@ -219,6 +222,19 @@ def makeparent(label,r):
         normal=sample('Normal','','Visage_N',coord)
         rough=op('Saturate',mul((pores,'G'),rough),col=6)
         base=mul(base,add(.918,mul((pores,'B'),.17),4),5)
+        if r.get('relief'):
+            face=expr('TextureCoordinate',0,coordinate_index=1)
+            tone=sample('Masks','','Expression_M',face)
+            slope=sample('Normal','','Expression_N',face)
+            # The upper neck and both hands use the original pore chart.
+            # Local marks follow the expression on the rig's second UV.
+            k=(v,'A')
+            dy=mul(add((tone,'G'),-.19),[-.082,-.619,-.718],4)
+            dx=mul(add((tone,'R'),-.14),[-.946,-1.,-1.],4)
+            base=mul(base,op('Saturate',add(1.,mul(add(dx,dy,5),k,6),6),col=7),8)
+            weight=mul(k,[.488,.488,0.],4)
+            normal=op('Normalize',add(normal,mul(slope,weight,5),6),col=7)
+            rough=op('Saturate',add(rough,mul(mul(k,-.636),add((tone,'B'),-.42),5),6),col=7)
         plug(mul(base,[.59,.189,.102],7),'SUBSURFACE_COLOR')
         plug(scalar('SkinDensity',.876),'OPACITY')
         plug(scalar('Reflection',.326),'SPECULAR')
@@ -239,6 +255,50 @@ def makeparent(label,r):
         base=mul(mul(base,colour,6),mul((track,'R'),add(.859,mul((pits,'G'),.282),4),5),7)
         normal=op('Normalize',add(normal,mul(mul(stone,[.897,.897,0.],5),worn,6),8),col=9)
         rough=op('Saturate',add(.079,mul(rough,worn,5),6),col=7)
+    if r.get('flour'):
+        mealuv=expr('TextureCoordinate',0,u_tiling=1.79,v_tiling=1.79)
+        meal=sample('Masks','','Fine_Mask',mealuv)
+        powder=op('Saturate',add(mul((meal,'G'),2.67),-.959),col=4)
+        if r.get('person'):
+            veil=mul(powder,.217)
+        else:
+            veil=mul(powder,(v,'A'))
+        dusted=expr('LinearInterpolate',7)
+        wire(base,dusted,'A');wire(const([.747,.591,.354]),dusted,'B');wire(veil,dusted,'Alpha')
+        base=dusted
+        rough=op('Saturate',add(mul(rough,.891),mul(veil,.267)),col=7)
+    if r.get('wind') or r.get('fire') or r.get('dust'):
+        # World position in centimetres. Stable phase at attached edges and
+        # a coherent wind across different meshes. Only loose ends move.
+        loc=expr('WorldPosition',0)
+        clock=expr('Time',0)
+        loose=(v,'A')
+        def wave(velocity,wavelength):
+            phase=add(op('DotProduct',loc,wavelength,1),mul(clock,velocity,1),2)
+            return op('Sine',phase,col=3)
+        if r.get('wind'):
+            breeze=wave(.391,[.0037,.0026,.0008])
+            hem=wave(.932,[.00934,-.00504,-.0021])
+            motion=add(mul(breeze,[2.307,4.215,1.349]),mul(hem,[-.387,1.45,.761]),5)
+            plug(mul(motion,loose,6),'WORLD_POSITION_OFFSET')
+        elif r.get('fire'):
+            lift=wave(2.783,[.041,-.0182,-.00934])
+            jet=wave(4.16,[-.062,.037,-.0121])
+            roll=wave(1.379,[-.013,.021,-.00231])
+            motion=add(add(mul(lift,[2.513,.57,4.702]),mul(jet,[-.932,1.641,1.772]),4),mul(roll,[1.708,1.06,3.37]),5)
+            plug(mul(motion,loose,6),'WORLD_POSITION_OFFSET')
+            setprops(master,shading_model=u.MaterialShadingModel.MSM_UNLIT)
+            hot=mul(v,add(1.,add(mul(lift,.208),mul(roll,.34))),5)
+            warm=add(mul(hot,[2.86,.127,.0031]),mul(mul(hot,hot),[2.92,1.371,.116]),7)
+            plug(warm,'EMISSIVE_COLOR')
+        else:
+            rise=wave(.215,[.003,-.00331,.00238])
+            drift=wave(.154,[.00267,-.003,.00366])
+            sway=wave(.387,[.00861,.00241,.00345])
+            pulse=wave(.415,[.013,-.021,.0042])
+            motion=add(add(mul(rise,[12.,5.1,9.41]),mul(drift,[4.,2.3,8.5]),5),mul(sway,[3.71,5.9,1.8]),6)
+            plug(mul(motion,add(.523,mul(loose,.452),4),7),'WORLD_POSITION_OFFSET')
+            plug(mul(mul(v,add(.217,mul(.207,pulse))),[1.93,1.49,1.05],5),'EMISSIVE_COLOR')
     if normal:plug(normal,'NORMAL')
     plug(rough,'ROUGHNESS')
     plug(metal,'METALLIC')
@@ -276,7 +336,12 @@ def use(name,r):
     if r.get('weathered'):label+='_Weather01'
     if r.get('person'):label+='_Portrayal'
     if r.get('face'):label+='_Visage'
+    if r.get('relief'):label+='_Expression01'
     if r.get('nap'):label+='_Wool'
+    if r.get('flour'):label+='_Dusting01'
+    if r.get('wind'):label+='_Wind01'
+    if r.get('fire'):label+='_Gas02'
+    if r.get('dust'):label+='_Dust01'
     if r.get('roadway'):label+='_SurfaceWater03'
     if label not in parents:parents[label]=makeparent(label,r)
     mi=lookup(key)
@@ -380,6 +445,7 @@ for row in singles:
     obj.set_actor_enable_collision(r['collision'])
     comp.set_cast_shadow(r['cast'])
     if limit:comp.set_cull_distance(float(limit)*100)
+    if style in ('Dust','LiveHearth','ShadeCloth'):setprops(comp,bounds_scale=1.34)
     if r['proxy']:
         obj.set_actor_hidden_in_game(True)
         comp.set_visibility(False)

@@ -42,7 +42,7 @@ def encode(folder,destination):
     audio=f'atrim=start={lead:.6f},asetpts=PTS-STARTPTS,apad,atrim=duration={take:.6f},volume={gain:.5f},afade=t=in:st=0:d=0.06,afade=t=out:st={take-.096:.6f}:d=0.094'
     run(['ffmpeg','-hide_banner','-nostdin','-loglevel','error','-y',
          '-threads','2','-framerate','30','-i',str(folder/'Walk_%05d.png'),'-i',str(folder/'Room.wav'),
-         '-map','0:v','-map','1:a','-af',audio,'-c:v','libx264','-threads','5','-crf','16','-preset','medium',
+         '-map','0:v','-map','1:a','-af',audio,'-c:v','libx264','-threads','5','-crf','17','-preset','medium',
          '-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-movflags','+faststart',
          '-metadata','title=Constantinople 1150 | From the Mese to the bakery',str(tmp)],check=True)
     info=json.loads(check_output(['ffprobe','-v','error','-count_frames','-show_streams','-of','json',str(tmp)]))

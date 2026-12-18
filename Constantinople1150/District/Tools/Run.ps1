@@ -74,7 +74,7 @@ try {
     if($Task -in 'Review','All'){
         if($QuietView){
             Assert-DistrictSourcesFree
-            if(Get-Process -Name blender -ErrorAction SilentlyContinue){throw 'Blender is active.'}
+            if(Get-Process -Name blender,Regia-Win64-Shipping -ErrorAction SilentlyContinue){throw 'Reschedule stills while the Windows game or Blender is in use.'}
             if($GroundOnly -or $CaptureMix -or $LiveTiming -or $Cap -or $Width -gt 1440 -or $Height -gt 810){throw 'Use QuietView only for silent stills up to 1440 by 810.'}
             $gpu=(nvidia-smi --id=0 --query-gpu=memory.free,utilization.gpu --format=csv,noheader,nounits).Split(',')
             if($LASTEXITCODE -or [int]$gpu[0] -lt 7200 -or [int]$gpu[1] -gt 90){throw 'Too little spare graphics capacity for stills.'}

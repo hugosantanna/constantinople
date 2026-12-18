@@ -100,6 +100,12 @@ void AVisitor::CalcCamera(float Dt,FMinimalViewInfo& Out)
     // After delivery the same shot follows the bread up towards the light.
     if(Close>.0)
     {
+        // Keep the same side of a post as we start a transaction. The
+        // sweep radius shrinks for the close-up, but a suddenly unobstructed
+        // ray must not send the lens backwards before it moves in.
+        if(LastClose<=0.f)ApproachLength=Arm;
+        if(Far&&ApproachLength>0.f)
+            Goal=Origin+(Goal-Origin).GetClampedToMaxSize(ApproachLength);
         const double S=T.Grip;
         const double H=FMath::DegreesToRadians(double(Yaw));
         const FVector Forward(FMath::Cos(H),FMath::Sin(H),0.);
@@ -173,6 +179,10 @@ void AVisitor::CalcCamera(float Dt,FMinimalViewInfo& Out)
         // Keep the hero's head out of the centre at arm's length.
         Out.Rotation.Yaw+=(SideGoal<0.?-1.:1.)*5.7*(1.-Turn)*Fraction;
     }
+    if(!bResetCamera&&(LastClose>0.f||Close>0.))
+        MaxEngageStep=FMath::Max(MaxEngageStep,float(FVector::Dist(LastLens,Out.Location)));
+    LastClose=Close;
+    LastLens=Out.Location;
     bBody=(Far&&!Near)||(Close>.24&&Arm>21.)||T.Grip>.05f;
     Crowd->ShowTraveller(bBody);
     bResetCamera=false;

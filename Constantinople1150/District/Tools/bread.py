@@ -37,7 +37,7 @@ def grain_finish():
         rgb=np.stack([187.+28.*baked+rough,107.+37.*baked+rough+28.*bran,48.+20.*baked+rough+44.*bran],2)
         writeimage(TEXTURES/'HotCrust_C.png',rgb)
         writeimage(TEXTURES/'HotCrust_N.png',norm(1.1*patch+.53*spots-.86*pits+.22*grain,.361))
-    finish('HotCrust',0xffffff,.837,.0,(.416,.416),colorMap='HotCrust_C',normalMap='HotCrust_N')
+    finish('HotCrust',0xffffff,.837,.0,(.416,.416),colorMap='HotCrust_C',normalMap='HotCrust_N',flour=True)
     finish('Wheaten',0xf1cd91,.717,.0,(.392,.392),normalMap='HotCrust_N')
     finish('Milled',0xf9e9c6,.973,.0,(.251,.251),normalMap='HotCrust_N')
     if 'Pine' in surfaces:
@@ -52,35 +52,57 @@ def loaf(p,kind=0,raw=False,tone=1.):
     # foot and a dark underside. Profile and surface tones vary per batch.
     r=p.rng
     is_ring=kind==2
-    rx,ry=[(.147,.141),(.16,.127),(.146,.153),(.151,.157)][kind%4]
-    n=72
+    rx,ry=[(.147,.141),(.151,.15),(.146,.153),(.151,.157)][kind%4]
+    n=96 if kind==1 and not raw else 72
     profile=[(.13,.001),(.64,.001),(.849,.008),(.971,.028),(1.,.046),
              (.962,.068),(.903,.082),(.794,.096),(.641,.105),(.511,.111),(.36,.113),(.239,.108),(.061,.105),(.001,.106)]
     if is_ring:profile=[(.327,.003),(.887,.004),(.993,.024),(1.,.044),(.951,.069),(.82,.084),(.537,.087),(.351,.066),(.267,.041),(.237,.025),(.327,.003)]
+    # A flour-dusted break on a naturally blistered crust. Keep the outer
+    # radii near the hand contacts, including a quarter-turn on the palm.
+    from scipy.interpolate import PchipInterpolator
+    count=27 if kind==1 and not raw else 19
+    profile=PchipInterpolator(np.arange(len(profile)),profile,axis=0)(np.linspace(0.,len(profile)-1,count))
     for j in range(len(profile)-1):
         def section(k,i):
             radius,z=profile[k]
             s=tau*i/n
             a=s+.37*kind
             phase=(.031*sin(3*a+.311)+.017*cos(4*a)+.009*sin(9*a-.39)+.006*cos(17*a+z*11.))
-            groove=(min(abs(cos(s)),abs(sin(s))) if kind!=1 else abs(sin(3*s+.22))*.62)
-            cut=0 if is_ring or raw else exp(-(.84*groove/.068)**2)*max(0.,min(1.,(z-.029)*22.))*min(1.,radius*5)
+            furrow=s+.073*sin(7.*s+.4*kind+.37*radius)+.127*cos(2.*s+.43*kind)+.105*radius+.037*cos(25.*radius-3*s)
+            groove=(min(abs(cos(furrow)),abs(sin(furrow))) if kind!=1 else abs(sin(3*furrow+.22))*.53)
+            strength=max(0.,min(1.,(z-.047)*21.))*min(1.,radius*6)
+            cut=0 if is_ring or raw else exp(-(.84*groove/.069)**2)*strength
+            torn=0 if is_ring or raw else exp(-((groove-.077)/.073)**2)*strength
+            fleck=.5*(1.+sin(131*s+57*radius+.63*sin(s*7)))
+            phase+=.0027*sin(39*s-13*radius)+.0013*cos(77*s+9*z)
+            # A small loaf turned on the floured board is roundest at
+            # the grip. Leave the uneven bloom of the upper crust intact.
+            shoulder=min(1.,max(0.,(z-.048)/.052))
+            if kind==1:phase*=.106+.893*shoulder**2
             x=rx*cos(s)*radius*(1.+phase-.045*cut)
             y=ry*sin(s)*radius*(1.+phase-.044*cut)
-            h=z*(1.+.044*sin(3*s)*radius+.028*cos(5*s+.34)*radius+.021*sin(9*s+.11)*(radius**.76))-.0167*cut
+            change=.044*sin(3*s)*radius+.028*cos(5*s+.34)*radius+.021*sin(9*s+.11)*(radius**.76)
+            if kind==1:change*=.209+.791*shoulder
+            h=z*(1.+change)-.0167*cut
+            h+=.0057*torn*(.7+.84*fleck)-.0028*cut*fleck
+            dust=(.41+.176*cos(31.*s+43.*radius)+.17*sin(23*radius+6.*s)+.217*sin(3.521*s+kind))**2
             colour=(.543 if z<.026 else .739 if z<.066 else .939)+.232*cut+.053*sin(11*s)+.065*cos(7*s+.38*kind)
-            return (x,y,h),shade(min(.987,tone*colour),-.139*cut),(.5+x/.353,.5+y/.353-z*.67)
+            c=shade(min(.987,tone*colour),-.139*cut)
+            if not raw:
+                c=shade(min(.986,tone*(colour-.357*torn+.093*dust+.112*fleck)),-.118*cut-.096*dust,
+                        min(.916,.553*dust+.76*cut*(.387+.613*fleck)))
+            return (x,y,h),c,(.5+x/.353,.5+y/.353-z*.67)
         for i in range(n):
             v,c,t=zip(*[section(*pair) for pair in [(j,i),(j,i+1),(j+1,i+1),(j+1,i)]])
             p.face('Wheaten' if raw else 'HotCrust',v,c,uv=t)
     if raw:return
-    if kind==0 or kind==3:
+    if kind==0:
         u=p.sub(0,0,.103,11 if kind==3 else 0.)
         u.drum('HotCrust',0,0,-.019,.036,.024,24,c=.53,b=.002)
         u.ring('Wheaten',0,0,.005,.033,.00184,24,5,c=.828)
         for a in (0,90):u.sub(a=a).box('Wheaten',0.,0.,.004,.048,.007,.003,.001,c=.849)
     if kind in (1,2):
-        for j in range(57):
+        for j in range(89):
             a=r.uniform(0,tau)
             d=r.uniform(.51,.798)
             z=np.interp(d,[.51,.642,.794],[.111,.105,.096]) if not is_ring else np.interp(d,[.51,.798],[.087,.084])

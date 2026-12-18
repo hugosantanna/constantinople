@@ -194,8 +194,8 @@ def bread_oven(a,b):
     for j in range(4):
         x=-.681-.296*(j%2);y=-.928+.37*(j//2)+.048*cos(j)
         m.instance('BreadBatch'+str(3-j%2),x,y,.001,23*j,.933,24.)
-    lamp(m.pt(.818,-.598,.249),'Oil',54,239,1740)
-    lamp(m.pt(.282,.528,.369),'Oil',26,339,1890)
+    lamp(m.pt(.818,-.598,.249),'Oil',37,217,1820)
+    lamp(m.pt(.282,.327,.324),'Oil',12.6,322,2110)
     # Soot blooms, hookwork, loose fuel and raking-iron.
     for s in [-1,1]:
         for j in range(2):
@@ -262,16 +262,33 @@ def shallow(f,x,y,z,r=.203,h=.065,kind=0):
         a=(.879*r*cos(v),.879*r*sin(v),.01)
         b=(1.023*r*cos(v+.096),1.023*r*sin(v+.096),h-.007)
         g.rod('Rope',a,b,.005,n=5,c=.746)
-    n=67
-    for j in range(4):
-        def pt(v,k):
-            v=v*tau/n; dip=max(0.,cos(v*3.+.141))**8
-            R=r*[.17,.761,1.004,1.109,1.171][k]+.0043*sin(9.*v+.371*k)
-            Z=[.012,.023,h+.011,h+.011,h-.034*(1.+.55*dip)][k]+.005*sin(11*v+.174*k)
-            return(R*cos(v),R*sin(v),Z)
+    # One continuously lined tray with a turned rim, avoiding bare sectors
+    # between the reeds when viewed from directly overhead at the counter.
+    from scipy.interpolate import PchipInterpolator
+    n=89
+    arc=[(.002,.022),(.32,.022),(.59,.024),(.728,.032),(.811,.049),(.856,h-.002),(.91,h+.018),(.979,h+.022),(1.071,h+.019),(1.112,h+.008),(1.141,h-.015),(1.155,h-.034)]
+    profile=PchipInterpolator(np.arange(len(arc)),arc,axis=0)(np.linspace(0,len(arc)-1,28))
+    phase=x*10.
+    def sample(i,k):
+        a=tau*i/n
+        v,high=profile[k]
+        wave=sin(9.*a+phase+.31*v)+.672*sin(15.*a-2.13*v)+.262*sin(23.*a+3.*v)
+        dip=max(0.,cos(3.*a+.141+phase))**6
+        R=r*v+.0058*wave*v
+        h1=high+.0038*wave*v+.0035*sin(14*a+v*.57)*v-.026*dip*max(0.,(v-1.)/.155)
+        return (R*cos(a),R*sin(a),h1)
+    P=np.array([[sample(i,j) for i in range(n)] for j in range(len(profile))])
+    N=np.cross(np.gradient(P,axis=0),np.roll(P,-1,axis=1)-np.roll(P,1,axis=1))
+    N/=np.maximum(np.linalg.norm(N,axis=-1,keepdims=True),1.e-9)
+    for j in range(len(profile)-1):
         for i in range(n):
-            g.face(mat,[pt(i,j),pt(i,j+1),pt(i+1,j+1),pt(i+1,j)],c=.837)
-    g.drum(mat,0,0,0.,.31*r,.015,38,c=.817)
+            ix=[(j,i),(j+1,i),(j+1,(i+1)%n),(j,(i+1)%n)]
+            pts=[P[k] for k in ix]
+            normals=[N[k] for k in ix]
+            uv=[(u/.37,v/.37) for u,v,z in pts]
+            g.face('Indigo' if j==23 else mat,pts,c=.888,uv=uv,normal=normals)
+            if j==26:g.rod('Flax',pts[1],pts[2],.00175,n=5,c=.821)
+    g.drum(mat,0,0,.004,.019,.017,19,c=.841)
 def cloth_edge(f,x,y,z,w,d,drop,rich=False):
     # A folded length of linen over the front of a shelf.
     n=59
@@ -313,9 +330,9 @@ def sell_bread(a,b):
     # Loaves to be sold. A few ring loaves cross-stacked at the near end.
     for i in range(3):
         for s in (-1,1):
-            u=.783+.311*i;v=.133*s
-            t.instance('BreadBatch'+str([0,3,2][i]),u,v,.006,13*i+23*s,.891,31.)
-            if i>0:t.instance('BreadBatch'+str([3,0,2][i]),u-.031,v+.037,.006+(.079 if i==2 else .096),19*s,.856,30.)
+            u=.781+.311*i+.018*s;v=(.126+.017*cos(i*.91+s))*s
+            t.instance('BreadBatch'+str([0,3,2][i]),u,v,.006,39*i+73*s,(.824+.053*sin(i+2.*s),.881,.861+.092*s),31.)
+            if i>0:t.instance('BreadBatch'+str([3,0,2][i]),u-.031,v+.017,.006+(.083 if i==2 else .109)*(.861+.092*s),19*s+47*i,(.813,.799,.779),30.)
     for i in range(39):
         u=t.rng.uniform(.667,1.561)
         t.round('Wheaten' if i%3 else 'HotCrust',u,t.rng.uniform(-.23,.28),.001,t.rng.uniform(.0014,.006),.005,6,c=.773)
@@ -351,41 +368,100 @@ def bread_rack(a,b,x,y,yaw,w,raw):
                 p.instance('ReedBasket' if j==4 or i%2 else 'ReedGrain',u,0,z+.001,i*65.,.91,31.)
             continue
         nx=int((w-.186)/.34)
-        cloth_edge(p,.032,.277,z+.004,w-.391,.463,.193 if j==1 else .112,j%2)
+        # The top slats hold drying rings. Fold one cloth back where
+        # the morning rush has already taken much of the middle shelf.
+        half=j==2 and not raw
+        cloth_edge(p,-.473 if half else .032,.277,z+.004,w-(1.397 if half else .391),
+                   .463,.193 if j==1 else .112,j%2)
+        cooled=[(0,1,3,3,0,0,1,1),(1,1,0,0,3,3,3,2),(2,2,2,2,3,1,1,2)]
+        removed=[(1,1),(2,4),(2,5),(3,2),(3,7)]
         for i in range(nx):
-            if (i*17+23*j+(1 if raw else 0))%7==3 or (raw and j==1 and i>2):continue
-            u=(i+.5)*(w-.244)/nx-(w-.244)/2
-            v=r.uniform(-.069,.057)
-            key='Unbaked' if raw else 'BreadBatch'+str([1,0,3,2,1][j])
-            p.instance(key,u,v,z+.007,r.uniform(0,180.),r.uniform(.84,1.061),31.)
-            if not raw and i%3==1:
-                p.instance(key,u+.019,v-.017,z+(.087 if j==3 else .11),r.uniform(0,180.),r.uniform(.79,.89),27.)
+            if raw and ((i*17+23*j+1)%7==3 or (j==1 and i>2)):continue
+            if not raw and (j,i) in removed:continue
+            u=(i+.5)*(w-.244)/nx-(w-.244)/2+r.uniform(-.021,.021)
+            v=r.uniform(-.095,.076)
+            kind=cooled[j-1][i%8]
+            key='Unbaked' if raw else 'BreadBatch'+str(kind)
+            wide=r.uniform(.73,.987)
+            length=wide*r.uniform(.917,1.208)
+            high=wide*r.uniform(.717,1.258)
+            base=z+(.001 if half and i>4 else .007)
+            p.instance(key,u,v,base,r.uniform(0,180.),(wide,length,high),31.)
+            if not raw and (j,i) in [(1,0),(1,4),(1,6),(2,2),(3,1),(3,5)]:
+                lift=high*(.083 if kind==2 else .108)
+                p.instance(key,u+r.uniform(-.034,.039),v-.017,base+lift,
+                           r.uniform(0,180.),(wide*.968,length*.945,high*.843),27.)
+        if not raw:
+            for i in range(21):
+                x=r.uniform(.081,1.251) if half else r.uniform(-1.26,1.25)
+                y=r.uniform(.09,.22)
+                p.round('HotCrust' if i%3 else 'Wheaten',x,y,z+(.001 if half and x>.32 else .005),
+                        r.uniform(.0011,.0041),.0043,6,c=r.uniform(.5,1.))
     a.mesh.flush()
 
 
 def provisions():
-    finish('Sackcloth',0xffffff,.887,colorMap='Kirtle_C',normalMap='Kirtle_N',both=True)
-    # Two sack variants. Folds buckle a little at the bottom. Open sack
-    # has a turned-down rim and a scooped flour surface just inside it.
-    for i in range(2):
+    # The linen sacks are denser at the gathered neck, where the weight of
+    # the meal pulls radial folds down to the wider belly. Each ring has
+    # smooth vertex normals. The repair stitch follows the actual surface.
+    from finishes import clone
+    clone('Sackcloth','Linen',[.822,.712,.523],rough=.978,weathered=True)
+    from scipy.interpolate import PchipInterpolator
+    from wearing import smooth
+    for i in range(4):
         p=Frame(Piece('FlourStore'+str(i),df=False))
-        profile=[(0.,.136),(.021,.224),(.076,.272),(.156,.298),(.303,.277),(.447,.288),(.512,.256)]
-        profile+=([(.649,.216),(.724,.076),(.762,.041),(.787,.068),(.841,.099),(.829,.074),(.794,.023)] if i else
-                  [(.564,.221),(.531,.237),(.518,.249),(.533,.274),(.629,.238),(.651,.217),(.619,.197),(.55,.183)])
-        n=47
-        def v(k,j):
-            z,r=profile[k]
-            a=j*tau/n
-            d=r+.014*cos(5*a+z*.891)+.008*sin(12*a-z*9.21)+.013*sin(14.*z-1.217*sin(3*a))
-            return d*cos(a)+.081*z,d*sin(a)*.863,z+.031*(z+.04)*sin(4*a+1.9*z)
-        for k in range(len(profile)-1):
-            for j in range(n):
-                pts=[v(*t) for t in [(k,j),(k,j+1),(k+1,j+1),(k+1,j)]]
-                p.face('Cinnabar' if k==3 and j in (27,28) else 'Sackcloth',pts,c=.708+.119*sin(j),uv=[(j*2.4/n,z*2.13)for j,z in zip((j,j+1,j+1,j),[u[2] for u in pts])])
+        profile=[(0.,.136),(.021,.231),(.067,.268),(.127,.279),(.184,.282),(.281,.267),(.374,.256),(.443,.258),(.502,.232)]
         if i:
-            for j in range(4):p.ring('Rope',.057,.0,.742+.01*j,.066,.009,25,6,c=.746)
+            profile+=[(.576,.228),(.651,.172),(.686,.114),(.739,.053),(.765,.043),(.789,.058),(.841,.114),(.85,.093),(.822,.064),(.789,.023)]
         else:
-            p.round('Milled',.046,0,.513,.196,.12,n=27,c=.895)
+            profile+=[(.57,.223),(.535,.24),(.521,.252),(.537,.263),(.626,.238),(.66,.221),(.631,.193),(.55,.183)]
+        n=72
+        count=51
+        arr=PchipInterpolator(np.arange(len(profile)),profile,axis=0)(np.linspace(0,len(profile)-1,count))
+        t=.814+i*1.311
+        def v(k,j):
+            z,r=arr[k]
+            a=j*tau/n
+            angle=sin(7.*a+z*3.1+t)+.371*sin(15.*a-7*z+t)
+            lower=exp(-((z-.15)/.167)**2)
+            shoulder=exp(-((z-.695)/.119)**2)
+            fold=sin(62*z+sin(3*a+2.8*z)*1.93+2.*t)*.0099*lower
+            gather=sin(53*z+4.17*sin(a))*shoulder*.007
+            d=r+min(1.,r/.171)*(.013*cos(5*a+z*1.82+t)+.0035*sin(12*a-z*9.21)+fold+gather+
+              (.006+.016*shoulder)*angle+.007*sin(22.*z-2.*sin(4*a+z)+t))
+            d+=.027*sin(9*a+t)*smooth((z-.79)/.04)
+            return (d*cos(a)+(.051+cos(t)*.062)*z+.006*sin(24*z),d*sin(a)*(.887+.054*cos(t))+.032*z*sin(t),
+                z*(1-.051*(i%2))+.021*(z+.04)*sin(4*a+1.9*z+t)+.026*smooth((z-.789)/.027)*cos(11.*a+t))
+        def g(k,j):
+            xyz=pos[k,j]
+            z=xyz[2]
+            seam=min((j+7)%n,n-(j+7)%n)
+            hue=shade(.786-.47*exp(-z*15.)+.041*sin(.72*j+t)-.238*max(0.,(k-count+6)/6),.084)
+            if i in (0,2,3) and seam in [2,4,5] and z<.713:
+                hue=(106,35,24,255) if i==3 else (47,65,67,255)
+            return (xyz,ns[k,j%n],(j*4.5/n,z*2.78),hue)
+        pos=np.array([[v(k,j) for j in range(n+1)] for k in range(count)])
+        grad=np.gradient(pos[:,:n],axis=0)
+        tangent=np.roll(pos[:,:n],-1,axis=1)-np.roll(pos[:,:n],1,axis=1)
+        ns=np.cross(tangent,grad)
+        ns/=np.maximum(1e-8,np.linalg.norm(ns,axis=-1,keepdims=True))
+        for k in range(count-1):
+            for j in range(n):
+                pts,normals,tex,c=zip(*[g(*q) for q in [(k,j),(k,j+1),(k+1,j+1),(k+1,j)]])
+                p.face('Sackcloth',pts,c=c,uv=tex,normal=normals)
+        for k in range(1,count-6):
+            a=pos[k,n-7]+ns[k,n-7]*.002
+            b=pos[k+1,n-7]+ns[k+1,n-7]*.002
+            p.rod('Rope',a,b,.0029,n=4,c=.521)
+        if i:
+            k=np.argmin(abs(arr[:,0]-.756)+abs(arr[:,1]-.045))
+            centre=pos[k,:n].mean(0)
+            for j in range(4):p.ring('Rope',*centre[:2],centre[2]-.012+.008*j,.067-.002*j,.0065,26,6,c=.596)
+            f=p.sub(*centre,87*i)
+            for j in [-1,1]:
+                f.rod('Rope',(0.,-.051,.006),(.082*j,-.122,-.087-.024*j),.0047,n=6,c=.773,end=.81)
+        else:
+            p.round('Milled',.042,0,.515,.196,.115,n=32,c=.83)
             p.rod('Pine',(.092,-.056,.593),(.164,-.17,.782),.014,n=11,end=.722)
             p.round('Pine',.111,-.055,.577,.044,.068,13,c=.851)
         p.mesh.save(False)
@@ -455,7 +531,7 @@ def dough_board(a,b):
     bread_rack(a,b,4.598,-6.479,90.,2.967,True)
     loading_board(a,b)
     for k,(u,v,r) in enumerate([(2.943,-7.546,1.),(3.561,-7.622,.881),(3.226,-6.923,.873),(4.569,-1.093,.973),(4.029,-1.199,1.054),(4.581,-1.677,.953)]):
-        a.instance('FlourStore'+str(k%2 if k<3 else 1),u,v,.003,31*k,r,38.)
+        a.instance('FlourStore'+str([0,2,0,1,3,2][k]),u,v,.003,31*k,r,38.)
         b.drum('Collision',u,v,0,.263*r,.609*r,10)
         for j in range(3):
             mark(a,'WhiteDust',u+a.rng.uniform(-.34,.341),v+a.rng.uniform(-.34,.34),.003+.00016*j,.526,.416,37*j,.71)
@@ -472,7 +548,7 @@ def lighting(a):
     # Broad cool sources at the apertures, clear of eyes and hands. The
     # hot side of the room belongs to the coals. Keep an independent circuit
     # so that the evening lamps never have to compete with a ceiling fill.
-    for x,y,h,lum,r,temp in [(-4.054,-3.441,2.381,6.32,416,6650),
+    for x,y,h,lum,r,temp in [(-4.412,-3.253,2.46,4.82,416,6830),
                               (-1.509,-1.018,2.474,19.4,608,6230),
                               (2.639,-1.137,2.118,18.8,521,6690),
                               (3.296,-7.064,2.265,5.23,381,6200),

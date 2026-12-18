@@ -98,6 +98,8 @@ def world():
         savepoint(key)
     from wearing import street_finish
     zone(street_finish)
+    from breeze import weather
+    weather()
     from places import stands
     stands()
     publish(streetFrame(None).pt(-47.,1.,0.),(4,-14),(-35,-71),dict(population(os.environ.get('REGIA_RESIDENTS')=='1'),parcels=PARCELS))

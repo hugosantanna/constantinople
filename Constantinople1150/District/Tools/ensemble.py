@@ -20,7 +20,7 @@ def clean_geo(V,F):
     a,b,c=V[F[:,0]],V[F[:,1]],V[F[:,2]]
     geo=np.cross(b-a,c-a)
     return F[np.einsum('ij,ij->i',geo,geo)>1.e-18].copy()
-def packed(src,level=0):
+def packed(src,level=0,landmarks=None):
     mats=[];verts=[];faces=[];offset=0
     for mat,V,W,T,F,C,N in src:
         if level:
@@ -47,7 +47,19 @@ def packed(src,level=0):
         keep,indices=np.unique(F,return_inverse=True)
         f=np.zeros((len(F),4),dtype='<i4')
         f[:,:3]=indices.reshape(-1,3)[:,::-1]+offset;f[:,3]=len(mats)
-        verts.append(attributes(V[keep],W[keep],T[keep],C[keep],N[keep]))
+        packed_vertices=attributes(V[keep],W[keep],T[keep],C[keep],N[keep])
+        if mat.endswith('_Near') and landmarks is not None:
+            eyes,scale=landmarks
+            # A metric chart centred on the line through both eyes.
+            # Smoothly close it in front of the ears. The outside border
+            # of the field is neutral on the neck and both hands.
+            x,y,z=((V[keep]-eyes)/scale).T
+            near=np.clip((y+.031)/.046,.0,1.)
+            uv=np.column_stack((.5+x/.194,.358-z/.194))
+            uv=np.clip(uv,.003,.997)
+            packed_vertices['corner']['detail']=uv
+            packed_vertices['corner']['rgba'][:,3]=np.rint(near*255.).astype('u1')
+        verts.append(packed_vertices)
         faces.append(f);mats.append(mat);offset+=len(keep)
     return mats,np.concatenate(verts),np.concatenate(faces)
 
@@ -60,7 +72,7 @@ def rig_mesh(o,levels=4):
         geo+=struct.pack('<32si3f',name.encode('ascii'),int(h.P[i]),*list(h.offsets[i]*100.))
     counts=[]
     for level in range(levels):
-        mats,v,f=packed(src,level)
+        mats,v,f=packed(src,level,(np.mean(o.a.eye,axis=0),o.k))
         geo+=struct.pack('<2i',len(v),len(f))+v.tobytes()+f.tobytes()
         counts.append([len(v),len(f)])
     writebytes(DATA/(o.name+'.person'),bytes(geo))

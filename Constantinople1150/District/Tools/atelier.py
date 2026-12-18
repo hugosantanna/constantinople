@@ -106,7 +106,7 @@ def tailor_cloak(o):
     neck=o.a.joint('neck_01')[2]/o.k
     sweep=ease((v-.009)/.144)
     q=pi+u*pi*(1.-.646*ease((v-.041)/.279))
-    stretch=.083+(.304-.083)*sweep+.048*v
+    stretch=.083+(.314-.083)*sweep+.053*v+.031*np.exp(-((v-.286)/.163)**2)
     g0=15.53*u+2.11*v+.78*np.sin(7.*v+3.44*u)
     pleat=np.sin(g0)*.0247+np.sin(34.*u+3.1*v)*.0084+np.sin(51.*u-5.73*v)*.005
     crease=np.sin(41.*v-6.4*u+.721*np.sin(9.*u))*.0115*np.exp(-((v-.252)/.191)**2)
@@ -114,13 +114,16 @@ def tailor_cloak(o):
     roll=(pleat*(.34+.66*v)+crease-.025*pinch)*sweep
     X=-(stretch+roll)*np.sin(q)
     Y=.024+(.076+.117*sweep+.071*v+roll)*np.cos(q)-.097*ease((v-.283)/.421)+.008*np.sin(8.*u+1.8*v)*v
+    # Keep the elbow free as it swings back during the faster third of
+    # the stride. Leave the opening in front for the reaching arm.
+    Y-=.044*np.exp(-((v-.381)/.204)**2)*np.sin(q)**2*sweep
     # Top of the shoulder tightens at the collarbone, with a heavy hem at
     # the bottom and a slight draw upwards at the strap.
     Z=neck+.037-.079*sweep-.898*v**1.189-.008*np.abs(np.sin(q))**3*sweep
     Z+=.0161*np.sin(14.*u+1.14)*v+.011*np.sin(27.*u+v)*v-.041*np.cos(q)*np.exp(-v*11.)
     Z+=.024*pinch+.028*np.exp(-((u-.644)/.153)**2-v*7.)
     # Lay the upper cape over the outer edge of the indigo sleeve.
-    Z+=.032*np.abs(np.sin(q))**3*np.exp(-((v-.153)/.062)**2)
+    Z+=.042*np.abs(np.sin(q))**3*np.exp(-((v-.153)/.062)**2)
     V=np.stack([X,Y,Z],-1)*o.k
     for _ in range(2):
         V[1:-1]=.55*V[1:-1]+.225*(V[:-2]+V[2:])

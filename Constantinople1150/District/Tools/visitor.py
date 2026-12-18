@@ -156,7 +156,9 @@ def hold(o,r,move=0.):
     pivot=np.array([.0,.0,.053])
     p.bone('HeldLoaf',roll@angle(174.),centre-roll@pivot-p.rig.H[0])
     for s,g in LR:
-        pos=centre+roll@np.array([.146*g,-.082,-.008])
-        reach(p,s,g,pos,roll@np.array([.121*g,1.,.063]),roll@np.array([g,0.,-.27]),
-              16.7,elbow=.225,thumb=23.)
+        # The palm rests against the side while the long fingers pass
+        # underneath the rounded edge. The thumb points up the shoulder.
+        pos=centre+roll@np.array([.13791*g,-.064,.014])
+        reach(p,s,g,pos,roll@np.array([.381*g,1.,-.192]),roll@np.array([g,0.,.049]),
+              10.37,elbow=.146,thumb=17.28)
     return p.solve()

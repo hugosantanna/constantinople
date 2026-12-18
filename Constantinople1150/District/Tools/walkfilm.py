@@ -10,16 +10,16 @@ def film():
         z=-.055 if y>.282 else 0.
         return stop(name,*shop.pt(x,y,z),pitch,yaw,hold,False)+[width]
     inspection('WalkFilm',[
-        view('Start',-42.065,1.331,0.,1.53,-9.4,3.87,True)+[69.],
-        view('Light',-34.67,1.422,0.,2.32,-5.36,0.,False)+[69.],
+        view('Start',-42.065,1.331,0.,2.24,-9.4,3.87,True)+[79.],
+        view('Light',-34.67,1.422,0.,3.11,-5.36,0.,False)+[76.],
         view('Road',-26.8,2.724,0.,-.37,12.,0.,False)+[71.],
         mark('Gutter',3.49,5.384,1.,32.,73.),
         mark('Shade',2.495,3.52,1.03,48.,71.),
         mark('Lintel',.314,1.6,-1.15,69.1,72.),
         mark('Portico',.013,.015,-2.41,74.6,76.),
         mark('Inside',.11,-1.154,-3.76,88.,74.),
-        mark('Worktop',1.431,-2.724,-8.63,138.,60.,2.41),
-        mark('Hearth',1.175,-3.595,-7.53,87.34,58.,2.1),
+        mark('Worktop',1.431,-2.724,-9.33,119.87,56.,2.41),
+        mark('Hearth',1.175,-3.595,-9.05,75.34,63.,2.1),
         mark('Room',.135,-2.493,-6.58,34.7,69.),
         mark('Counter',-2.011,-2.177,-6.63,56.71,77.,1.07)])
 
@@ -62,6 +62,25 @@ def lighting():
         p[6]=2.441
         p[9:]=[74]
     inspection('Lantern',lantern)
+    # Inspect the actual resident at known instants of the same clips
+    # in the live scene. Keep the cameras at the ordinary walking height.
+    from math import atan2,hypot,degrees
+    shop=streetFrame(None).sub(*LOT)
+    poses=[]
+    for name,x,y,u,v,h,w,night in [
+        ('Welcome',-2.014,-2.864,-2.642,-3.993,1.477,32,False),
+        ('Palm',-2.014,-2.864,-2.642,-3.744,1.171,58,False),
+        ('Till',-2.014,-2.864,-2.643,-3.972,1.465,38,False),
+        ('Gather',-1.798,-3.097,-2.501,-3.826,1.331,52,False),
+        ('Meet',-1.989,-2.917,-2.534,-3.906,1.457,36,False),
+        ('Loaf',-2.014,-2.864,-2.647,-3.611,1.167,54,False),
+        ('Kneeling',2.015,-3.163,3.556,-3.546,1.174,43,False),
+        ('Light',1.695,-4.247,.139,-5.937,1.094,73,False),
+        ('Lamplight',-2.013,-2.872,-2.576,-3.888,1.466,39,True)]:
+        pitch=degrees(atan2(h-1.695,hypot(v-y,u-x)))
+        yaw=degrees(atan2(v-y,u-x))+shop.a
+        poses.append(stop(name,*shop.pt(x,y,0.),pitch,yaw,2.35,True,night)+[float(w)])
+    inspection('Portrayal',poses)
     plan=[p.copy() for p in (lantern[0],lantern[2],lantern[4],stone['FromNave'],stone['Chalke'])]
     for p,wait in zip(plan,[3.,1.7,4.6,1.7,4.3]):p[6]=wait
     inspection('Minimap',plan)

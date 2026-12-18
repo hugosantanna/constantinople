@@ -8,7 +8,7 @@ from wardrobe import Person
 from ensemble import *
 from bread import PEOPLE,COUNTER,BOARD,PAIR,LOT,OVEN,grain_finish,peel,loaf
 from mason import Frame
-import visitor,atelier
+import visitor,atelier,portrait
 from footwork import Footwork,room_to_local,local_to_room,plant
 from functools import lru_cache
 
@@ -70,6 +70,7 @@ def settle(p,t,lean,offset,twist=0.,roll=0.,gaze=(0,-21),stance=.116,fore=.048):
         p.bone('spine_0'+str(k+1),angle(twist*amt*.946)@angle(-lean*amt,'X')@angle(roll*amt*.927,'Y'))
     blink=lambda t0:ease((t-t0+.008)/.008)*(1.-ease((t-t0)/.021))
     p.look(gaze[0],gaze[1]+lean*.67,-roll*.44+1.67*sin(u),2.4*cos(8*u),blink(.307)+blink(.817)+blink(.137))
+    portrait.expression(p,t,'working')
     if hasattr(p,'plants'):plant(p)
     else:p.legs([V([stance*h.k*g,fore*g+.008,h.a.joint('foot'+s)[2]+.012*h.k]) for s,g in LR],8.75,[0.,0.])
     for j in range(8):
@@ -286,15 +287,25 @@ def purchase(p,t,buyer):
     present=R(.178,.339);take=R(.416,.531)
     wait=R(.363,.421)-R(.532,.59)
     # Two cloth-lined baskets mask the batch handoff at the bottom.
-    position=V([.366*(1.-present)-.367*take,.449+.138*present+.153*take,.881+.296*raise1+.038*wait])
+    position=V([.366*(1.-present)-.367*take,.449+.138*present+.153*take,.911+.266*raise1+.038*wait])
     coin=R(.661,.764)-R(.834,.936)
     seller=not buyer
-    lift=(R(.023,.115)-R(.359,.442)) if seller else (R(.259,.362)-R(.578,.653))
+    lift=(R(.023,.115)-R(.364,.457)) if seller else (R(.253,.362)-R(.578,.653))
     lean=5.33+6.93*lift+6.3*coin
     glance=R(.07,.25)-R(.39,.52)
     twist=(-1 if buyer else 1)*4.33+(-22. if seller else -19.)*lift*(take if buyer else 1.-present)
+    # The seller meets the customer's eye before and after counting
+    # the coin. Tracking the loaf and following the buyer use separate beats.
+    nod=(R(.361,.387)-R(.396,.438))+(R(.59,.624)-R(.633,.669))
+    down=(R(.018,.099)-R(.26,.365))
+    look=-twist*.62+3.55*cos(3*u)
+    pitch=-6.-19.*coin-23.*lift+5.*glance
+    if seller:
+        look=-twist*.875-11.6*down*(1.-present)+2.*cos(3.*u)+2.24*coin
+        pitch=4.3+1.97*lift-5.26*nod-31.*down-23.*coin-14.*(R(.431,.485)-R(.511,.592))
     settle(p,t,lean,[.013*sin(u)+.051*lift,.022+.061*lift+.051*coin,-.015-.016*lift],twist,
-           1.314+3.27*lift,(-twist*.62+3.55*cos(3*u),-6.-19.*coin-23.*lift+5.*glance),.12,.063)
+           1.314+3.27*lift,(look,pitch),.12,.063)
+    if seller:portrait.expression(p,t,'sale')
     if seller:
         # Set the loaf down out of sight in the basket. Return underneath
         # the wooden counter to prepare the next order.
@@ -335,21 +346,56 @@ def purchase(p,t,buyer):
         position=V([-position[0],PAIR+margin-position[1],position[2]])
     for s,g in LR:
         home=V([.219*g,.241+.032*sin(3*u+g),1.008+.031*sin(2*u+.55*g)])
-        at=position+V([g*(.159+.002*g),-.076,.061] if seller else [g*.142-.003+.011*take,-.133,.069])
+        if seller:
+            # Hands come home beside each basket. The loose hand braces
+            # on the timber with a relaxed palm, clear of the basket lining.
+            if g>0:
+                home=V([.132+.013*sin(u),.369+.016*cos(2*u),.932+.012*sin(2*u+.84)**2])
+            else:
+                home=V([-.21-.043*sin(u),.312+.02*sin(2*u),.935+.012*sin(3*u)**2])
+        # Each person grips the near half, leaving the other clear.
+        # Settle the palm around the curve before curling the fingers.
+        open_hand=sin(pi*ease((1.-lift)/.72))
+        at=position+V([g*.0957,-.1178,.068] if seller else [g*.1018,-.1134,.068])
+        at[0]+=.073*g*open_hand
+        at[1]-=.034*open_hand
+        if buyer and .317<t<.362:
+            at[1]-=.012*sin(pi*ease((t-.317)/.045))
+            at[2]+=(.023 if g>0 else .011)*sin(pi*ease((t-.317)/.045))
+        # Let the leading wrist travel behind the tray on the way down.
+        if seller and t<.114 and g>0:
+            at[0]+=.063*sin(pi*(1.-lift)/.37)*ease((.365-(1.-lift))/.216)
+            at[1]-=.074*sin(pi*ease((1.-lift)/.261))
         if buyer and g==1 or not buyer and g<0:
             active=(R(.629,.731)-R(.921,.984)) if seller else (R(.605,.683)-R(.801,.912))
             palm=offer(seller)+V([.0,-.026 if seller else -.032,-.003 if seller else .006])
             if buyer:palm=V([-palm[0],palm[1]+margin,palm[2]])
             home=between(home,palm,active)
-        else:
+        elif buyer:
             home[2]+=.107*(.5+.5*sin(4*u+.76))*max(.0,1.-coin)
         target=between(home,at,lift)
-        aim=between(V([-.254*g,.711,-.52]),V([.127*g,1.,.015] if seller else [.229*g,1.,.071]),lift)
-        up=between(V([g,0.,.191]),V([g,.0,.111 if seller else .214]),lift)
+        aim=between(V([-.254*g,.711,-.52]),V([1.105*g,1.,-.336] if seller else [.946*g,1.,-.295]),lift)
+        up=between(V([g,0.,.191]),V([g,.0,-.118 if seller else -.082]),lift)
+        if seller:
+            # Roll palm over as the wrist lifts. A continuous sideways
+            # component avoids a singular wrist when the palm faces up.
+            rise=R(.625,.74)-R(.901,.981) if g<0 else 0.
+            blend=ease(lift)+rise*(1.-ease(lift))
+            aim=between(V([-.404*g,.907,-.152]),aim,blend)
+            up=between(V([.29*g,.116,1.]),up,blend)
+            target[2]+=(.161 if t<.135 else .049)*sin(pi*lift)+.042*sin(pi*rise)
+            if .364<t<.457:
+                target[1]-=.064*sin(pi*ease((1.-lift)/.45))
+                target[2]+=.01*sin(pi*ease((t-.364)/.029))
         if buyer and g==1 or not buyer and g<0:
             aim=between(aim,V([-.21*g,1.,.186 if buyer else -.084]),coin)
             up=between(up,V([g*.138,0.,1. if buyer else -1.]),coin)
-        reach(p,s,g,target,aim,up,16.-lift*(11. if seller else 13.)+(coin*6. if buyer else 0.),elbow=.263,thumb=7.+19.*lift)
+        curl=16.-lift*(4.24 if seller else 6.)+(coin*6. if buyer else 0.)
+        if seller:
+            # Slight flexion of the receiving fingers supports the coin.
+            curl=8.6+(-.98 if g>0 else .12)*lift+(6.4*coin if g<0 else 0.)
+            if g<0:up[0]-=.457*sin(coin*pi)
+        reach(p,s,g,target,aim,up,curl,elbow=.061+.134*lift if seller else .263,thumb=7.+(19.77 if seller else 12.4)*lift)
     if visitor_role:
         # Exact counterpart of the seller's round in the visitor's basis.
         p.bone('HeldLoaf',angle(180.-6.*present+8.*take),position-p.rig.H[0])
@@ -364,6 +410,7 @@ def attend(o,t):
     settle(p,t,4.61+4.67*wipe,[.029*sin(u)-.053*wipe,.017+.044*wipe,-.016-.008*nod],
            2.15+4.*cos(u+.743)-8.*wipe,.912-1.551*sin(u),
            (3.47*sin(2*u-.28)-9.57*wipe,-5.-16.*nod+2.1*cos(3*u)),.12,.063)
+    portrait.expression(p,t,'waiting')
     p.bone('SaleBread',angle(-2.),V([.366,.449,.587])-p.rig.H[0])
     p.bone('Coin',angle(29.,'X'),V([-.189,.996,.712])-p.rig.H[0])
     for s,g in LR:
@@ -382,6 +429,7 @@ def action(o,t):
 def outfit(name):
     grain_finish()
     o=visitor.TRAVELLER() if name=='Wayfarer' else CREW[name]()
+    portrait.dress(o,extra)
     if name=='Wayfarer':
         extra(o,['gore_'+str(j) for j in range(5)])
         visitor.travelling_clothes(o)
@@ -400,13 +448,14 @@ def outfit(name):
         tool(o,'Coin',lambda q:q.lathe('CopperThin',0,0,0,[(0,.009),(.001,.014),(.004,.014),(.002,.008)],17,c=.83))
         tool(o,'SaleBread',lambda q:loaf(q,1))
     atelier.fitted(o)
+    portrait.finish_skin(o)
     return o
 
 
 def source_id():
     here=Path(__file__).parent
     return digest(b''.join((here/name).read_bytes() for name in
-                           ('bakers.py','bread.py','footwork.py','visitor.py','motion.py','wardrobe.py','ensemble.py','tailor.py','atelier.py')))
+                           ('bakers.py','bread.py','footwork.py','visitor.py','motion.py','wardrobe.py','ensemble.py','tailor.py','atelier.py','portrait.py')))
 def track(label,count,seconds,fn):
     frames=[];reach_error=[]
     for i in range(count):

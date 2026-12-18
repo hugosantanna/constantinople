@@ -81,11 +81,14 @@ def check_scene():
             check((art/'Sound'/name).is_file(),name)
     check(sum(a[-1]=='Interpretation' for a in scene['actors'])==18,'Guide stand count')
     check(sum(a[0].startswith('StoaSupport') for a in scene['actors'])==32,'Exposed portico supports')
-    for surface in ('Visage_N','Visage_M','MeseDrainage03','Fine_Marble_N','Fine_Grain_N','Fine_Mask','Mottling'):
+    check(sum(a[-1]=='ShadeCloth' for a in scene['actors'])==12,'Awning count')
+    check(sum(a[-1]=='LiveHearth' for a in scene['actors'])==1,'Oven flame')
+    check(sum(bool(q.get('relief')) for q in scene['materials'].values())==5,'Face charts')
+    for surface in ('Visage_N','Visage_M','Expression_N','Expression_M','MeseDrainage03','Fine_Marble_N','Fine_Grain_N','Fine_Mask','Mottling'):
         check((art/'Textures'/(surface+'.png')).is_file(),surface)
     for page in ('Actions','KeysEN','KeysPT','PlanEN','PlanPT','Neighbourhood','AreaShade','ReadEN','ReadPT','PlaceEN','PlacePT'):
         check((art/'Guide'/(page+'.png')).is_file(),page)
-    for key in ('Bread','BreadWalk','BreadTrade','Shoulder','BakeryFilm','Landmarks','Circuit','LightDesk','LightSweep','Plaques','PlaqueText','Minimap','MarketLight','StoneLight','Lantern','Sightline','WalkFilm'):
+    for key in ('Bread','BreadWalk','BreadTrade','Shoulder','BakeryFilm','Landmarks','Circuit','LightDesk','LightSweep','Plaques','PlaqueText','Minimap','MarketLight','StoneLight','Lantern','Sightline','Portrayal','WalkFilm'):
         path=district/'Saved'/'DistrictReview'/(key+'.json')
         check(path.is_file() and read(path)['stops'],key)
     plan=district/'Saved'/'DistrictReview'

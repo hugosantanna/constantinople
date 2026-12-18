@@ -345,7 +345,7 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
         bOK,*Comment,Leg,StepCount,Acoustics->Count(),Lamps.Num(),int64(Memory.PeakUsedPhysical/1048576),Travelled*.01,MaximumFloorError,MaxAirborne,Size.X,Size.Y,Screen?Screen->GetFloat():0.f);
     if(auto* PC=GetWorld()->GetFirstPlayerController())
         if(auto* V=Cast<AVisitor>(PC->GetPawn()))
-            Record+=FString::Printf(TEXT("thirdPerson=%d\ncameraHits=%d\nshortestArmCm=%.2f\nchaseFrames=%d\ncloseFrames=%d\ncentreFrames=%d\nmaxRetractCm=%.1f\n"),V->bShoulder?1:0,V->Obstructions,V->ShortestArm,V->ChaseFrames,V->EyeFrames,V->WallSwitches,V->CameraSnap);
+            Record+=FString::Printf(TEXT("thirdPerson=%d\ncameraHits=%d\nshortestArmCm=%.2f\nchaseFrames=%d\ncloseFrames=%d\ncentreFrames=%d\nmaxRetractCm=%.1f\nmaxEngageStepCm=%.1f\n"),V->bShoulder?1:0,V->Obstructions,V->ShortestArm,V->ChaseFrames,V->EyeFrames,V->WallSwitches,V->CameraSnap,V->MaxEngageStep);
     if(Test==TEXT("BreadTrade"))
         Record+=FString::Printf(TEXT("orders=%d\ncoins=%d\nbread=%d\nmeals=%d\nactions=%d\n"),Trade.Orders,Trade.Coins,Trade.bBread?1:0,Trade.Meals,TradeCheck)+TradeAudit;
     if(Test==TEXT("Plaques")||Test==TEXT("PlaqueText"))
@@ -375,6 +375,14 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
     }
     const FWaypoint& W=Route[Leg];
     V->Sight->SetFieldOfView(W.Fov);
+    if(Test==TEXT("Portrayal"))
+    {
+        // Resolve the actual poses at repeatable times, including both
+        // sides of the transaction and the first flexion of the hands.
+        constexpr float At[]={6.56f,8.25f,9.52f,1.78f,3.69f,4.21f,.58f,1.22f,6.53f};
+        if(Leg>=UE_ARRAY_COUNT(At)){Finish(false,TEXT("Unknown pose"));return;}
+        ProofTime=At[Leg];
+    }
     if(Test==TEXT("BakeryFilm"))
     {
         // Offscreen animation review. Fixed cameras at the same eye height

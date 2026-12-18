@@ -82,7 +82,11 @@ USkeletalMesh* UCityFabric::ImportResident(const FString& Name,const FString& Fi
         FSkeletalMeshAttributes Attr(Desc);
         Attr.Register();
         auto UVs=Attr.GetVertexInstanceUVs();
-        UVs.SetNumChannels(1);
+        // The second coordinate pair follows the face through animation.
+        // Ordinary clothing continues to use the primary cloth atlas.
+        const bool Portrait=Finishes.ContainsByPredicate([](const UMaterialInterface* M)
+        { return M->GetName().EndsWith(TEXT("_Near")); });
+        UVs.SetNumChannels(Portrait?2:1);
         auto Colours=Attr.GetVertexInstanceColors();
         auto Normals=Attr.GetVertexInstanceNormals();
         auto XYZ=Attr.GetVertexPositions();
@@ -132,6 +136,7 @@ USkeletalMesh* UCityFabric::ImportResident(const FString& Name,const FString& Fi
             Normals[Id]=V.N.GetSafeNormal();
             Colours[Id]=FVector4f(V.R,V.G,V.B,V.A)/255.f;
             UVs.Set(Id,0,V.UV);
+            if(Portrait)UVs.Set(Id,1,V.Detail);
             Corners.Add(Id);
         }
         for(int32 I=0;I<Triangles;++I)
