@@ -1,0 +1,14 @@
+{
+  "source": "https://polyhaven.com/a/cobblestone_floor_05",
+  "license": "CC0 1.0",
+  "licenseURL": "https://polyhaven.com/license",
+  "authors": {
+    "Rob Tuytel": "All"
+  },
+  "dimensionsMM": [
+    2000,
+    2000
+  ],
+  "asset": "cobblestone_floor_05",
+  "type": "textures"
+}

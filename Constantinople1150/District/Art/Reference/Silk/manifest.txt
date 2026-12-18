@@ -1,0 +1,32 @@
+[
+ {
+  "source": "https://openaccess-cdn.clevelandart.org/1974.99/1974.99_print.jpg",
+  "image": "1974.99.jpg",
+  "record": "https://www.clevelandart.org/art/1974.99",
+  "name": "Basilisk",
+  "date": "1100s",
+  "credit": "Purchase from the J. H. Wade Fund",
+  "license": "CC0",
+  "sha256": "c88b45bc1536af69b2d2fcb65a5dcaa397b0e54c1bcc0926f88a4765285edaff"
+ },
+ {
+  "source": "https://openaccess-cdn.clevelandart.org/1950.2/1950.2_print.jpg",
+  "image": "1950.2.jpg",
+  "record": "https://www.clevelandart.org/art/1950.2",
+  "name": "Fragment",
+  "date": "900s–1000s",
+  "credit": "Purchase from the J. H. Wade Fund",
+  "license": "CC0",
+  "sha256": "46461e493c349930b52c3e66726c37345f1f8cbf191cd538f9bb4859fd7350d1"
+ },
+ {
+  "source": "https://openaccess-cdn.clevelandart.org/1977.17/1977.17_print.jpg",
+  "image": "1977.17.jpg",
+  "record": "https://www.clevelandart.org/art/1977.17",
+  "name": "Star and Cross Pattern from a Tomb Cover(?)",
+  "date": "800s–900s",
+  "credit": "Purchase from the J. H. Wade Fund",
+  "license": "CC0",
+  "sha256": "e9dd5fcb728993e9089ad5ca92580dd229d8332b04bfdb565a955d7a97f227d2"
+ }
+]

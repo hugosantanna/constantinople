@@ -1,0 +1,15 @@
+{
+  "source": "https://polyhaven.com/a/clay_floor_001",
+  "license": "CC0 1.0",
+  "licenseURL": "https://polyhaven.com/license",
+  "authors": {
+    "Dimitrios Savva": "Photography",
+    "Rico Cilliers": "Processing"
+  },
+  "dimensionsMM": [
+    2000,
+    2000
+  ],
+  "asset": "clay_floor_001",
+  "type": "textures"
+}

@@ -1,0 +1,158 @@
+{
+  "asset": "SouthAisleBay",
+  "what": "Hagia Sophia about AD 1150, central division of an aisle at ground level: one domed compartment, the 4.70 m barrel-vaulted middle strip with both column pairs, and the outer strip to the window wall with its wall piers.",
+  "files": {
+    "model": "SouthAisleBay.glb",
+    "collision": "SouthAisleBay.collision.glb",
+    "source": "Source/build_bay.py, Source/layout.py"
+  },
+  "units": "metres",
+  "axes": {
+    "blender": "+X along the aisle toward the apse, +Y from the nave side to the window wall, +Z up; floor at Z = 0",
+    "glb": "glTF Y-up: glTF X = Blender X, glTF Y = Blender Z, glTF Z = -Blender Y",
+    "handedness_note": "The frame is right-handed. With +X toward the apse and +Z up, +Y points to the LEFT of the apse direction, which is the NORTH side of the church. See placements."
+  },
+  "local_origin": "foot of the east column of the nave-side row (the column behind the third nave column), at pavement level",
+  "anchor": {
+    "name": "dome centre at pavement",
+    "local": [
+      -2.35,
+      -20.75,
+      0.0
+    ],
+    "derivation": "church X = 2.35 + local X; distance from the long axis = 17.35 (colonnade axis, survey fit) + 3.40 (colonnade to first aisle row) + local Y = 20.75 + local Y"
+  },
+  "placements": [
+    {
+      "name": "south aisle, west domed compartment (no mirroring; recommended)",
+      "azimuth_of_local_plus_x_deg_clockwise_from_true_north": 303.5,
+      "note": "Rotate so that local +X points away from the apse. The window wall then faces south-south-west, the pier is the south-west main pier. Anchor point unchanged."
+    },
+    {
+      "name": "north aisle, east domed compartment (no mirroring)",
+      "azimuth_of_local_plus_x_deg_clockwise_from_true_north": 123.5,
+      "note": "As modelled. The window wall is the north wall."
+    },
+    {
+      "name": "south aisle, east domed compartment (mirrored)",
+      "azimuth_of_local_plus_x_deg_clockwise_from_true_north": 123.5,
+      "note": "Scale local Y by -1 about the anchor line. The monogram medallions and all veining come out mirrored; face winding must be flipped by the importer."
+    }
+  ],
+  "azimuth_working_value_deg": 123.5,
+  "extents_local": {
+    "hero_and_strip": {
+      "min": [
+        -6.6,
+        -3.4,
+        0.0
+      ],
+      "max": [
+        8.85,
+        15.1,
+        12.787
+      ]
+    },
+    "with_context": {
+      "min": [
+        -6.6,
+        -3.4,
+        -0.012
+      ],
+      "max": [
+        15.05,
+        15.1,
+        12.787
+      ]
+    }
+  },
+  "nominal_height_m": 12.787,
+  "key_levels_m": {
+    "vault_springing": 7.72,
+    "arch_crown": 11.787,
+    "vault_crown": 12.577,
+    "top_of_marble": 7.587
+  },
+  "plan_m": {
+    "column_pairs_at_local_x": [
+      0.0,
+      -4.7
+    ],
+    "column_rows_at_local_y": [
+      0.0,
+      10.2
+    ],
+    "main_pier_face_x": 8.85,
+    "nave_colonnade_axis_y": -3.4,
+    "window_wall_face_y": 14.0,
+    "wall_pier_face_y": 13.3
+  },
+  "walking_start_points": [
+    {
+      "name": "middle strip, looking east into the domed compartment",
+      "position": [
+        -2.35,
+        5.1,
+        0.0
+      ],
+      "eye_height": 1.7,
+      "view_direction": [
+        1.0,
+        0.03,
+        0.0
+      ],
+      "tested": {
+        "method": "16 horizontal rays at 0.35, 1.0 and 1.65 m and one ray down, against the exported meshes",
+        "nearest_obstacle_m": 5.12,
+        "floor_z_m": -0.004,
+        "passed": true
+      }
+    },
+    {
+      "name": "domed compartment by the nave-side columns, looking at the window wall",
+      "position": [
+        4.3,
+        1.6,
+        0.0
+      ],
+      "eye_height": 1.7,
+      "view_direction": [
+        0.05,
+        1.0,
+        0.1
+      ],
+      "tested": {
+        "method": "16 horizontal rays at 0.35, 1.0 and 1.65 m and one ray down, against the exported meshes",
+        "nearest_obstacle_m": 4.08,
+        "floor_z_m": -0.003,
+        "passed": true
+      }
+    }
+  ],
+  "triangles": 355668,
+  "context_objects_to_drop": [
+    "Context_ArchBands",
+    "Context_ArchSpandrels",
+    "Context_FloorBeyond",
+    "Context_PierCornice",
+    "Context_PierMosaic",
+    "Context_PierResponds",
+    "Context_PierRevetment",
+    "Context_Vaults",
+    "ScaleFigure_1m70"
+  ],
+  "sources": [
+    "Docs/research-nave-arcade-bay.html (plan from Lethaby and Swainson 1894 fig. 5, Salzenberg figures in Prussian feet, survey fit of the nave columns)",
+    "Docs/research-south-aisle-bay.html (revetment, floor, columns, vault mosaic)",
+    "Docs/south-aisle-bay.html (what was built and what is conjecture)"
+  ],
+  "uncertainties": [
+    "Plan dimensions are LIKELY, about +-0.3 m (scaled from a small published plan).",
+    "Main pier face at church X 11.2 could be 11.1 to 11.3; exposed as layout.PIER_X.",
+    "Window wall at 14.0 and wall piers 0.7 deep and 1.30 wide: plan reading and conjecture.",
+    "Springing 7.72 from a Prussian-foot figure for the column height; crowns raised by the same 0.227 m.",
+    "Forms of the vault strips beside the nave and the windows are kept from the earlier model (conjecture).",
+    "Windows, their number and size are conjecture.",
+    "Azimuth 123.5 degrees is the agreed working value, not a survey."
+  ]
+}

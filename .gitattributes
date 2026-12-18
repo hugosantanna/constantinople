@@ -12,3 +12,19 @@
 *.wav filter=lfs diff=lfs merge=lfs -text
 *.uasset filter=lfs diff=lfs merge=lfs -text
 *.umap filter=lfs diff=lfs merge=lfs -text
+
+Constantinople1150/**/*.bin filter=lfs diff=lfs merge=lfs -text
+Constantinople1150/District/Art/PublicDomain/**/*.jpg filter=lfs diff=lfs merge=lfs -text
+Constantinople1150/District/Art/Reference/**/*.jpg filter=lfs diff=lfs merge=lfs -text
+Constantinople1150/City/Research/*.hgt.gz filter=lfs diff=lfs merge=lfs -text
+Constantinople1150/**/*.ttf binary
+Constantinople1150/**/*.gz -text
+Constantinople1150/**/*.obj text eol=lf
+Constantinople1150/**/*.mp3 binary
+
+# Preserve the upstream checksums and license texts byte for byte.
+Constantinople1150/District/Art/PublicDomain/Body/** -text
+Constantinople1150/District/Art/Reference/Fonts/** -text
+Constantinople1150/District/Art/PublicDomain/Body/LICENSE.md -diff
+Constantinople1150/District/Art/Reference/Fonts/**/OFL.txt -diff
+Constantinople1150/District/Art/Reference/Fonts/**/Source.txt text eol=lf

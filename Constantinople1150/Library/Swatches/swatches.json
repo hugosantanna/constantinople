@@ -1,0 +1,130 @@
+{
+ "proconnesian": {
+  "mean_srgb": [
+   0.764,
+   0.765,
+   0.753
+  ],
+  "seconds": 0.4
+ },
+ "white_marble": {
+  "mean_srgb": [
+   0.841,
+   0.834,
+   0.81
+  ],
+  "seconds": 0.3
+ },
+ "verde_antico": {
+  "mean_srgb": [
+   0.159,
+   0.225,
+   0.18
+  ],
+  "seconds": 2.1
+ },
+ "pavonazzetto": {
+  "mean_srgb": [
+   0.682,
+   0.578,
+   0.568
+  ],
+  "seconds": 13.3
+ },
+ "porphyry": {
+  "mean_srgb": [
+   0.37,
+   0.13,
+   0.172
+  ],
+  "seconds": 0.1
+ },
+ "rosso": {
+  "mean_srgb": [
+   0.621,
+   0.444,
+   0.424
+  ],
+  "seconds": 0.2
+ },
+ "giallo": {
+  "mean_srgb": [
+   0.783,
+   0.594,
+   0.367
+  ],
+  "seconds": 1.7
+ },
+ "bigio": {
+  "mean_srgb": [
+   0.392,
+   0.408,
+   0.431
+  ],
+  "seconds": 0.3
+ },
+ "bosporus": {
+  "mean_srgb": [
+   0.1,
+   0.099,
+   0.108
+  ],
+  "seconds": 0.2
+ },
+ "brick": {
+  "mean_srgb": [
+   0.482,
+   0.335,
+   0.263
+  ],
+  "seconds": 0.3
+ },
+ "giallo_antico_2": {
+  "mean_srgb": [
+   0.77,
+   0.557,
+   0.371
+  ],
+  "seconds": 0.9
+ },
+ "bosporus_black_2": {
+  "mean_srgb": [
+   0.11,
+   0.11,
+   0.118
+  ],
+  "seconds": 0.6
+ },
+ "imperial_porphyry_2": {
+  "mean_srgb": [
+   0.387,
+   0.147,
+   0.188
+  ],
+  "seconds": 0.2
+ },
+ "cipollino_verde": {
+  "mean_srgb": [
+   0.709,
+   0.749,
+   0.681
+  ],
+  "seconds": 0.3
+ },
+ "iasian_red_2": {
+  "mean_srgb": [
+   0.438,
+   0.194,
+   0.192
+  ],
+  "seconds": 0.4
+ },
+ "onyx_alabaster": {
+  "mean_srgb": [
+   0.854,
+   0.724,
+   0.525
+  ],
+  "seconds": 0.3
+ }
+}

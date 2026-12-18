@@ -1,0 +1,14 @@
+{
+  "source": "https://polyhaven.com/a/worn_plaster_wall",
+  "license": "CC0 1.0",
+  "licenseURL": "https://polyhaven.com/license",
+  "authors": {
+    "Dimitrios Savva": "All"
+  },
+  "dimensionsMM": [
+    1800.0000715255737,
+    1800.0000715255737
+  ],
+  "asset": "worn_plaster_wall",
+  "type": "textures"
+}

@@ -1,0 +1,16 @@
+{
+  "source": "https://polyhaven.com/a/fern_02",
+  "license": "CC0 1.0",
+  "licenseURL": "https://polyhaven.com/license",
+  "authors": {
+    "Rob Tuytel": "scanning",
+    "Rico Cilliers": "modeling"
+  },
+  "dimensionsMM": [
+    1972.5302457809448,
+    1724.0281701087952,
+    427.6947118341923
+  ],
+  "asset": "fern_02",
+  "type": "models"
+}

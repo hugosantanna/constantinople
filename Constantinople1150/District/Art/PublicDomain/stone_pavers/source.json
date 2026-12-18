@@ -1,0 +1,14 @@
+{
+  "source": "https://polyhaven.com/a/stone_pavers",
+  "license": "CC0 1.0",
+  "licenseURL": "https://polyhaven.com/license",
+  "authors": {
+    "Amal Kumar": "All"
+  },
+  "dimensionsMM": [
+    2000,
+    2000
+  ],
+  "asset": "stone_pavers",
+  "type": "textures"
+}

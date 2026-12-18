@@ -1,0 +1,14 @@
+{
+  "source": "https://polyhaven.com/a/medieval_blocks_05",
+  "license": "CC0 1.0",
+  "licenseURL": "https://polyhaven.com/license",
+  "authors": {
+    "Rob Tuytel": "All"
+  },
+  "dimensionsMM": [
+    2000,
+    2000
+  ],
+  "asset": "medieval_blocks_05",
+  "type": "textures"
+}

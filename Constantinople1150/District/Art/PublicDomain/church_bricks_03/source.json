@@ -1,0 +1,14 @@
+{
+  "source": "https://polyhaven.com/a/church_bricks_03",
+  "license": "CC0 1.0",
+  "licenseURL": "https://polyhaven.com/license",
+  "authors": {
+    "Rob Tuytel": "All"
+  },
+  "dimensionsMM": [
+    1200.0000476837158,
+    1200.0000476837158
+  ],
+  "asset": "church_bricks_03",
+  "type": "textures"
+}

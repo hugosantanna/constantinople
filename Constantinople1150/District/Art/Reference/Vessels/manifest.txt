@@ -1,0 +1,80 @@
+[
+ {
+  "images": [
+   {
+    "url": "https://images.metmuseum.org/CRDImages/md/original/sf1984-302s1.jpg",
+    "image": "466117_0.jpg",
+    "sha256": "367bcf7c211dabf9fdbbf624c8ffcd4901f341f2b287dec4a02316e572212441"
+   },
+   {
+    "url": "https://images.metmuseum.org/CRDImages/md/original/sf1984-302s3.jpg",
+    "image": "466117_1.jpg",
+    "sha256": "bb1a9d77267b51f205017ffccb0b76d4861fb4cfbf8ba3058cc3404eb071731a"
+   },
+   {
+    "url": "https://images.metmuseum.org/CRDImages/md/original/sf1984-302s2.jpg",
+    "image": "466117_2.jpg",
+    "sha256": "18eee8bc44458679af0860af2c3b066eda5bc4592e093603d8636df3b959a0a2"
+   }
+  ],
+  "number": "1984.302",
+  "record": "https://www.metmuseum.org/art/collection/search/466117",
+  "name": "Bowl with Bird of Prey",
+  "date": "11th–13th century",
+  "credit": "Purchase, Anonymous Gift, 1984",
+  "license": "CC0",
+  "rights": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access"
+ },
+ {
+  "images": [
+   {
+    "url": "https://images.metmuseum.org/CRDImages/md/original/BEE19711471.jpg",
+    "image": "465951_0.jpg",
+    "sha256": "e8ec2bdef9b560c8ab296e67c92933295bec136f999894df134a5b208185230a"
+   },
+   {
+    "url": "https://images.metmuseum.org/CRDImages/md/original/sf1971-147-1s3.jpg",
+    "image": "465951_1.jpg",
+    "sha256": "aa59ae7b25a508365c7a9bbdf0d66d5e21b455da44c0dfb7281f91db01692675"
+   },
+   {
+    "url": "https://images.metmuseum.org/CRDImages/md/original/sf1971-147-1s2.jpg",
+    "image": "465951_2.jpg",
+    "sha256": "026fc990eb9159ab0bfddf739c09e9a144c6eea078bac58bdfff74431ee6b64e"
+   }
+  ],
+  "number": "1971.147.1",
+  "record": "https://www.metmuseum.org/art/collection/search/465951",
+  "name": "Bowl with Cheetah",
+  "date": "11th–13th century",
+  "credit": "Rogers Fund, 1971",
+  "license": "CC0",
+  "rights": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access"
+ },
+ {
+  "images": [
+   {
+    "url": "https://images.metmuseum.org/CRDImages/md/original/sf1994-517s1.jpg",
+    "image": "466278_0.jpg",
+    "sha256": "f63e7208da7a79bce3ccdffb7dd61e805bb6a6cc809c4335ca746e8b6f0d7753"
+   },
+   {
+    "url": "https://images.metmuseum.org/CRDImages/md/original/sf1994-517s2.jpg",
+    "image": "466278_1.jpg",
+    "sha256": "4c6a901229da98c83ee421f66ac2195479a264b9cc0bbe54dd32cea7f72fea63"
+   },
+   {
+    "url": "https://images.metmuseum.org/CRDImages/md/original/sf1994-517s3.jpg",
+    "image": "466278_2.jpg",
+    "sha256": "d69ae0233ac5416073a7d5e1e72ae44038eb2d492e10fea60715de312d5ffa05"
+   }
+  ],
+  "number": "1994.517",
+  "record": "https://www.metmuseum.org/art/collection/search/466278",
+  "name": "Bowl with Ornamented Rosette",
+  "date": "11th–13th century",
+  "credit": "Gift of Professor Maan Z. Madina, in honor of Margaret English Frazer, Curator Emeritus of Medieval Art, 1994",
+  "license": "CC0",
+  "rights": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access"
+ }
+]

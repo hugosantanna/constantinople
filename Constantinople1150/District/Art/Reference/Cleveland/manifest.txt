@@ -1,0 +1,32 @@
+[
+ {
+  "source": "https://openaccess-cdn.clevelandart.org/1942.1511/1942.1511_print.jpg",
+  "image": "1942.1511_print.jpg",
+  "record": "https://clevelandart.org/art/1942.1511",
+  "name": "Leaf from a Lectionary with St. Luke",
+  "date": "1057–1063",
+  "credit": "Purchase from the J. H. Wade Fund",
+  "license": "CC0",
+  "sha256": "92ef2eb6a40e2f63e3b3fda1708e30069f5a5c409aa8e07ffdc9f5dc284442b2"
+ },
+ {
+  "source": "https://openaccess-cdn.clevelandart.org/1942.1512/1942.1512_print.jpg",
+  "image": "1942.1512_print.jpg",
+  "record": "https://clevelandart.org/art/1942.1512",
+  "name": "Leaf from a Lectionary with St. Matthew",
+  "date": "1057–1063",
+  "credit": "Purchase from the J. H. Wade Fund",
+  "license": "CC0",
+  "sha256": "c04d84d767aa1342be6666c84b74afe93f4949aebe421c3cad534cb8bbb0cfc1"
+ },
+ {
+  "source": "https://openaccess-cdn.clevelandart.org/1942.152/1942.152_alt6_print.jpg",
+  "image": "1942.152_alt6_print.jpg",
+  "record": "https://clevelandart.org/art/1942.152",
+  "name": "Gospel Book with Commentaries",
+  "date": "c. 1000–1100",
+  "credit": "Purchase from the J. H. Wade Fund",
+  "license": "CC0",
+  "sha256": "2bfdcedb104c3c4705a14d0322ba91686ffebf029d2dce6a6dea40a14aefba9d"
+ }
+]

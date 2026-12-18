@@ -1,0 +1,16 @@
+{
+  "source": "https://polyhaven.com/a/island_tree_02",
+  "license": "CC0 1.0",
+  "licenseURL": "https://polyhaven.com/license",
+  "authors": {
+    "Rob Tuytel": "scanning, processing",
+    "Rico Cilliers": "cleanup, processing"
+  },
+  "dimensionsMM": [
+    8485.51321029663,
+    4078.6155462265015,
+    3408.9039135724306
+  ],
+  "asset": "island_tree_02",
+  "type": "models"
+}

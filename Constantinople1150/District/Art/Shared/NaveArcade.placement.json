@@ -1,0 +1,179 @@
+{
+  "asset": "NaveArcade",
+  "description": "Hagia Sophia, south nave arcade at ground level (four verde antico columns, five arches, first cornice) with a strip of nave floor, about AD 1150",
+  "units": "metres",
+  "files": {
+    "model": "NaveArcade.glb",
+    "collision": "NaveArcade.collision.glb",
+    "source_scene": "NaveArcade.blend"
+  },
+  "axes_as_modelled_in_blender": {
+    "+X": "along the arcade toward the WEST end of the church (the narthex); the apse is toward -X",
+    "+Y": "south, into the south aisle (toward the south window wall); the nave is toward -Y",
+    "+Z": "up",
+    "handedness": "right-handed (Blender). The research table calls +X east; with +Y south and Z up a right-handed frame has +X west. The arcade is symmetric about X = 0. Never mirror the mesh: monograms and veining would flip."
+  },
+  "gltf_note": "The GLB is the normal Blender glTF export with +Y up: glTF X = Blender X, glTF Y = Blender Z, glTF Z = -Blender Y.",
+  "local_origin": "On the nave pavement (Z = 0), on the axis of the colonnade (Y = 0), on the transverse axis of the church (X = 0, the middle of the centre arch)",
+  "anchor": {
+    "name": "dome centre at pavement",
+    "local_xyz": [
+      0.0,
+      -17.35,
+      0.0
+    ]
+  },
+  "azimuth_of_local_plus_x_deg_clockwise_from_true_north": 303.5,
+  "azimuth_of_local_plus_y_deg_clockwise_from_true_north": 213.5,
+  "azimuth_note": "Agreed working value, approximate. The apse direction (local -X) is 123.5. Same convention as the sister asset SouthAisleBay.",
+  "extents_min_xyz": [
+    -12.8,
+    -10.598,
+    -0.022
+  ],
+  "extents_max_xyz": [
+    12.8,
+    6.598,
+    15.32
+  ],
+  "extents_without_context_min_xyz": [
+    -12.8,
+    -6.0,
+    -0.022
+  ],
+  "extents_without_context_max_xyz": [
+    12.8,
+    2.0,
+    13.4
+  ],
+  "nominal_height": {
+    "capital_top_and_arch_springing": 10.51,
+    "arch_crown": 11.97,
+    "gallery_floor_top_of_cornice": 13.4,
+    "top_of_context_parapet": 15.07
+  },
+  "walking_camera_start_points": [
+    {
+      "name": "nave side",
+      "position_xyz": [
+        -6.0,
+        -4.2,
+        1.7
+      ],
+      "look_direction_xyz": [
+        0.78,
+        0.55,
+        0.3
+      ],
+      "tested": "preview A is rendered from near this point with this kind of view"
+    },
+    {
+      "name": "aisle side",
+      "position_xyz": [
+        -0.6,
+        1.6,
+        1.7
+      ],
+      "look_direction_xyz": [
+        -0.52,
+        -0.82,
+        0.24
+      ],
+      "tested": "on the asset floor behind the colonnade; preview H looks the same way from further back on context paving"
+    }
+  ],
+  "floor": {
+    "walkable_rect_min_xy": [
+      -12.8,
+      -6.0
+    ],
+    "walkable_rect_max_xy": [
+      12.8,
+      2.0
+    ],
+    "note": "the pier stubs stand on it for |X| > 11.2 and Y > -1.6"
+  },
+  "key_numbers_and_uncertainty": [
+    {
+      "item": "column axes X",
+      "value": [
+        -7.05,
+        -2.35,
+        2.35,
+        7.05
+      ],
+      "uncertainty": "+-0.03 (survey fit, KNOWN)"
+    },
+    {
+      "item": "colonnade axis to church axis",
+      "value": 17.35,
+      "uncertainty": "+-0.03 (survey fit, KNOWN)"
+    },
+    {
+      "item": "pier faces X",
+      "value": [
+        -11.2,
+        11.2
+      ],
+      "uncertainty": "range 10.97 to 11.30 (LIKELY); parameter PIER_X in layout.py"
+    },
+    {
+      "item": "pier nave face Y",
+      "value": -1.6,
+      "uncertainty": "-1.0 to -1.6 (LIKELY)"
+    },
+    {
+      "item": "whole column height",
+      "value": 10.51,
+      "uncertainty": "KNOWN (Salzenberg 33.5 Prussian ft)"
+    },
+    {
+      "item": "visible white base",
+      "value": 1.075,
+      "uncertainty": "photographs 1.0 to 1.1; subtraction gives 1.31, which here is the top of the lower collar"
+    },
+    {
+      "item": "arch crown",
+      "value": 11.97,
+      "uncertainty": "LIKELY, derived from a semicircle; not measured"
+    },
+    {
+      "item": "wall thickness",
+      "value": 1.7,
+      "uncertainty": "LIKELY, +-0.1"
+    },
+    {
+      "item": "first cornice",
+      "value": [
+        12.45,
+        13.4,
+        0.6
+      ],
+      "uncertainty": "CONJECTURE; gallery floor 13.2 to 13.8 in the sources"
+    },
+    {
+      "item": "azimuth",
+      "value": 303.5,
+      "uncertainty": "approximate working value"
+    }
+  ],
+  "sources": [
+    "Docs/research-nave-arcade-bay.html (Lethaby and Swainson 1894 summarising Salzenberg 1854; survey fit in Constantinople562/Source/bern_controls.json; Wikimedia Commons photographs listed there)"
+  ],
+  "context_objects_to_drop_on_integration": [
+    "Context_FloorBeyond",
+    "Context_GalleryColumnBases",
+    "Context_GalleryColumns",
+    "Context_GalleryParapet",
+    "Context_GalleryStylobate",
+    "Context_PierCornice",
+    "Context_PierUpper_E",
+    "Context_PierUpper_W",
+    "Context_Pier_E",
+    "Context_Pier_W"
+  ],
+  "placeholder_objects": [
+    "ScaleFigure_1m70"
+  ],
+  "triangles": 359168
+}

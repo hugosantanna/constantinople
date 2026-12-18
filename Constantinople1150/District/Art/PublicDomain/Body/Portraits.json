@@ -1,0 +1,66 @@
+{
+ "Portrait0": {
+  "url": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+  "part": "skins/young_caucasian_male/young_lightskinned_male_diffuse.png",
+  "source": "862a26e335e958b70534cb5f0d7c47ef30ab148a56c42b3e9da969cf76f12963",
+  "derived": "72514994d4e46449f6cc5675112c698629d97dfd271a4c1001d05d9870e2b6db",
+  "license": "CC0",
+  "licensePage": "https://static.makehumancommunity.org/assets/assetpacks.html"
+ },
+ "Portrait1": {
+  "url": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+  "part": "skins/young_caucasian_female/young_lightskinned_female_diffuse.png",
+  "source": "b2a6ac8cd4f9febdb447368e29c76cd68410bb66e46d9dcfa2d5f75126eea8fc",
+  "derived": "d71714c6f1de48f0cf65934bb13e75295c09574a62ab3ded489ad9bfcf4b9754",
+  "license": "CC0",
+  "licensePage": "https://static.makehumancommunity.org/assets/assetpacks.html"
+ },
+ "Portrait2": {
+  "url": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+  "part": "skins/middleage_caucasian_male/middleage_lightskinned_male_diffuse.png",
+  "source": "3f94f3f6a5cab92dedf5cce392a87332312fc435f1cb44c6e7b897daef9a5fbb",
+  "derived": "8fcc9731fce6cc3dc835b5452b0f68f7baea3aa7bd3465006a22266f56e55ece",
+  "license": "CC0",
+  "licensePage": "https://static.makehumancommunity.org/assets/assetpacks.html"
+ },
+ "Portrait3": {
+  "url": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+  "part": "skins/middleage_caucasian_female/middleage_lightskinned_female_diffuse.png",
+  "source": "bcb9c2c8ace23880bc4407602a249abbcf4608b6ba0894e423b031913012a363",
+  "derived": "9945baca1b3df4db1c37423a1cab25d515a9224ecb468eeec34e631565aeb179",
+  "license": "CC0",
+  "licensePage": "https://static.makehumancommunity.org/assets/assetpacks.html"
+ },
+ "Portrait4": {
+  "url": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+  "part": "skins/old_caucasian_male/old_lightskinned_male_diffuse.png",
+  "source": "dfb2310ed3e0ad024ea7a3ad321215e2e9e2994cca64043d9f3d07c6543ec847",
+  "derived": "f16e0ca0382b4999230293219722c0136b05916e8e49a7edbd93eb88628056e5",
+  "license": "CC0",
+  "licensePage": "https://static.makehumancommunity.org/assets/assetpacks.html"
+ },
+ "Portrait5": {
+  "url": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+  "part": "skins/old_caucasian_female/old_lightskinned_female_diffuse.png",
+  "source": "00c45246c145562b917371e92de44a1fe394bc5f4bd91418addf24b6adff5e9d",
+  "derived": "485780ca3354bfed10c0a057d32c3b7e5689cc0821dd7e89eb54314e43ac9b4d",
+  "license": "CC0",
+  "licensePage": "https://static.makehumancommunity.org/assets/assetpacks.html"
+ },
+ "Portrait6": {
+  "url": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+  "part": "skins/young_african_male/young_darkskinned_male_diffuse.png",
+  "source": "e3f0dbb634e4c68561338f0087f7a122444e84ec56df102212f1222aa12e4d50",
+  "derived": "5b34d95feeb0147364f8ab9ebec7306e5e6ccbd56aeec98a60db71be58ff4c9b",
+  "license": "CC0",
+  "licensePage": "https://static.makehumancommunity.org/assets/assetpacks.html"
+ },
+ "Portrait7": {
+  "url": "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+  "part": "skins/middleage_african_female/middleage_darkskinned_female_diffuse.png",
+  "source": "c3c9ab972ad46fbda64cedfd1d0a626c2a8e739fd345c4c349102eaacc947699",
+  "derived": "7c26741d2d37844c2f66c5866f9d23ef9091284f83542e8978a8b0d6fbf01b14",
+  "license": "CC0",
+  "licensePage": "https://static.makehumancommunity.org/assets/assetpacks.html"
+ }
+}
