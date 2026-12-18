@@ -122,6 +122,15 @@ public:
     bool bMapPad=false;
     TWeakObjectPtr<APassers> Pedestrians;
     UPROPERTY() TObjectPtr<URegiaAcoustics> Acoustics;
+    static constexpr int32 ReviewBuild=86;
+    bool bFlying=false,bFlyCollide=false,bFreeze=false,bFast=false;
+    FVector FlyEye=FVector::ZeroVector,Parked=FVector::ZeroVector;
+    FRotator FlyFacing=FRotator::ZeroRotator,ParkView=FRotator::ZeroRotator;
+    float FlySpeed=5.f,FlyFov=82.f,FlightNotice=0.f;
+    int32 FlyStatus=0;
+    FVector ReviewPosition(const AActor* V)const{return bFlying?FlyEye:V->GetActorLocation();}
+    float ReviewSpeed()const{return bFast?FMath::Max(25.f,FlySpeed):FlySpeed;}
+    void DescribeView(APlayerController* PC);
     float Intro=0;
     FString Place;
     FString Detail;
@@ -150,6 +159,17 @@ private:
     FString TradeAudit;
     double LastProof=0.;
     float FilmStart=-1.f;
+    void Depart(AVisitor* V,APlayerController* PC);
+    void ReturnFromFlight(AVisitor* V,APlayerController* PC);
+    bool Land(AVisitor* V,APlayerController* PC);
+    void FlyStep(AVisitor* V,const FVector& Axes,float Dt);
+    void FlyInput(AVisitor* V,APlayerController* PC,float Dt);
+    void FlyAdjust(int32 Steps);
+    void FlightCheck(AVisitor* V,APlayerController* PC,float Dt);
+    void Photograph();
+    FString ViewFile;
+    bool bViewPending=false;
+    int32 FlightChecks=0;
     void WalkFilm(AVisitor* V,APlayerController* PC,float Dt);
     void TestTrade(AVisitor* V,APlayerController* PC,float Dt);
     bool Deal(AVisitor* V,APlayerController* PC,float Dt,const FRegiaInput& Input);
@@ -193,5 +213,6 @@ private:
     UPROPERTY() TArray<TObjectPtr<UTexture2D>> Papers;
     bool DrawGuide(ADistrictMode* Mode);
     void DrawStudy(ADistrictMode* Mode);
+    void DrawFlight(ADistrictMode* Mode);
     void DrawLocation(ADistrictMode* Mode);
 };

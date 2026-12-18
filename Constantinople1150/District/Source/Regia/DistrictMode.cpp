@@ -83,7 +83,7 @@ void ADistrictMode::BeginPlay()
     Super::BeginPlay();
     bPortuguese=FParse::Param(FCommandLine::Get(),TEXT("PT"));
     bInspect=FParse::Value(FCommandLine::Get(),TEXT("RegiaTest="),Test);
-    bAvatarTest=bInspect&&(Test==TEXT("Shoulder")||Test==TEXT("BreadWalk")||Test==TEXT("Lantern")||Test==TEXT("LightDesk")||Test==TEXT("BreadTrade")||Test==TEXT("WalkFilm")||Test==TEXT("AvatarRun")||FParse::Param(FCommandLine::Get(),TEXT("Shoulder")));
+    bAvatarTest=bInspect&&(Test==TEXT("Shoulder")||Test==TEXT("BreadWalk")||Test==TEXT("Lantern")||Test==TEXT("LightDesk")||Test==TEXT("BreadTrade")||Test==TEXT("WalkFilm")||Test==TEXT("AvatarRun")||Test==TEXT("Flight")||FParse::Param(FCommandLine::Get(),TEXT("Shoulder")));
     bEyeProof=bInspect&&!bAvatarTest&&!FParse::Param(FCommandLine::Get(),TEXT("ProfileWalk"));
     if(FPlatformProperties::RequiresCookedData()&&!GUsingNullRHI&&!UseNanite(GMaxRHIShaderPlatform))
     {
@@ -217,6 +217,13 @@ void ADistrictMode::Move(AVisitor* V,APlayerController* PC,float Dt)
 {
     auto Held=[PC](FKey K){return PC->IsInputKeyDown(K)?1.f:0.f;};
     auto Press=[PC](FKey K){return PC->WasInputKeyJustPressed(K);};
+    if(Press(EKeys::F12))Photograph();
+    if(bFlying){FlyInput(V,PC,Dt);return;}
+    if(Press(EKeys::G)&&!Study.bOpen&&!bOptions&&!bMap&&!bHelp&&Reading<0&&!Trade.Active())
+    {
+        Depart(V,PC);
+        return;
+    }
     if(PlaqueInput(V,PC))return;
     if(UseStudy(V,PC,Dt)){UpdateCursor(PC);return;}
     if(CounterInput(V,PC,Dt))return;
@@ -279,7 +286,14 @@ void ADistrictMode::Tick(float Dt)
     ArrivalFade=FMath::Max(0.f,ArrivalFade-Dt);
     Grade(V,Dt);
     Intro=FMath::Max(0.f,Intro-Dt);
-    const auto VisitorPosition=V->GetActorLocation();
+    FlightNotice=FMath::Max(0.f,FlightNotice-Dt);
+    if(!ViewFile.IsEmpty()&&!bViewPending&&!FScreenshotRequest::IsScreenshotRequested())
+    {
+        FlyStatus=IFileManager::Get().FileSize(*(ViewFile+TEXT(".png")))>0?1:2;
+        FlightNotice=2.4f;
+        ViewFile.Reset();
+    }
+    const auto VisitorPosition=ReviewPosition(V);
     Acoustics->Listen(VisitorPosition,Dt,bNight);
     if(Time>=NextLightUpdate)
     {
@@ -301,6 +315,7 @@ void ADistrictMode::Tick(float Dt)
     Last=Here;
     FindSite(V,PC,Dt);
     if(bInspect&&Test==TEXT("BreadTrade"))TestTrade(V,PC,Dt);
+    else if(bInspect&&Test==TEXT("Flight"))FlightCheck(V,PC,Dt);
     else if(bInspect&&Test==TEXT("WalkFilm"))WalkFilm(V,PC,Dt);
     else if(bInspect)Inspect(V,PC,Dt);
     else if(!bInBackground)Move(V,PC,Dt);
@@ -352,6 +367,7 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
     if(Test==TEXT("Plaques")||Test==TEXT("PlaqueText"))
         Record+=FString::Printf(TEXT("guideStands=%d\nreadChecks=%d\n"),Guides.Num(),ReadChecks);
     if(Test==TEXT("LightDesk"))Record+=FString::Printf(TEXT("lightChecks=%d\n"),StudyChecks);
+    if(Test==TEXT("Flight"))Record+=FString::Printf(TEXT("flightChecks=%d\n"),FlightChecks);
     if(Test==TEXT("Plates"))Record+=TEXT("aerial=1\n");
     if(Test==TEXT("WalkFilm"))
         Record+=FString::Printf(TEXT("framesPerSecond=30\nframes=%d\nleadIn=%.4f\norders=%d\ncoins=%d\nbread=%d\n"),ProofFrame,FilmStart,Trade.Orders,Trade.Coins,int32(Trade.bBread))+TradeAudit;
@@ -537,8 +553,10 @@ void ADistrictHUD::DrawHUD()
 {
     Super::DrawHUD();
     auto* Mode=Cast<ADistrictMode>(GetWorld()->GetAuthGameMode());
+    if(Mode)Mode->DescribeView(PlayerOwner);
     if(!Mode||(Mode->bInspect&&!Mode->bPreviewUI)||Mode->bPhotograph||!Canvas||!GEngine)return;
     if(Mode->Study.bOpen){DrawStudy(Mode);return;}
+    if(!Mode->bMap&&!Mode->bHelp&&!Mode->bOptions&&(Mode->bFlying||Mode->FlightNotice>0))DrawFlight(Mode);
     if(DrawGuide(Mode))return;
     const bool PT=Mode->bPortuguese;
     const float W=Canvas->SizeX,H=Canvas->SizeY,K=FMath::Clamp(H/960.f,.66f,1.9f);

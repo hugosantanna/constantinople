@@ -97,6 +97,14 @@ def charts():
         trip.append(stop(label,*pos,pitch,yaw,1.483,True))
     writebytes(ROOT/'Source'/'Regia'/'Destinations.inl',('// Generated from Tools/guide.py\n'+'\n'.join(table)+'\n').encode())
     inspection('Landmarks',trip)
+    # Flight starts at the bakery map pin. The remaining positions are
+    # optical centres, in metres. The last shot repeats the first vault
+    # camera with the overlay hidden.
+    inspection('Flight',[
+        ['Bakery',0,0,0,0,0,1.35,True,False,82],
+        ['Vault',28,0,20,25,0,1.6,True,False,65],
+        ['Dusk',-91,50,63,-26,-24,2.6,True,True,76],
+        ['Clear',28,0,20,25,0,2.2,True,False,65]])
     for name in ('ArrivalEN','ArrivalPT','HelpEN','HelpPT','SourcesEN','SourcesPT','MapEN','MapPT','OptionsEN','OptionsPT'):
         inspection(name,[stop(name,*trip[0][1:6],1.81,True)])
     # Save upstairs, move back to the street, read from disk and return.
@@ -274,7 +282,9 @@ def help_card(pt):
         w=g.key(key,x,627,36)
         g.text(br if pt else en,x+w+18,626,26,IVORY)
     g.rule(691,74,837)
-    g.text('NA RUA' if pt else 'ON THE STREET',74,728,21,GOLD,weight=640,tracking=2.)
+    for x,key,en,br in [(74,'G','Fly / return','Voar / voltar'),(512,'F12','Save screenshot','Capturar tela')]:
+        w=g.key(key,x,726,35)
+        g.text(br if pt else en,x+w+18,726,26,LIGHT,weight=600)
     for x,y,key,en,br in [(74,775,'V','Change camera','Mudar câmera'),(512,775,'E','Buy or read','Comprar ou ler'),
                           (74,824,'I','Examine bread','Examinar pão'),(512,824,'F','Eat while holding','Comer o pão na mão')]:
         w=g.key(key,x,y,35)

@@ -94,6 +94,18 @@ The [aerial sketch](Open%20City.html) runs in a local browser beside City. Use t
 
 [Scope](../PROJECT_SCOPE.md) · [Construction and credits](CREDITS.md) · [Historical evidence](Docs/HISTORICAL_SOURCES.md) · [Quality checks](Docs/QUALITY_CONTROL.md)
 
+## Inspecting the district
+
+Press **G** from the street. The camera starts at eye height. Look with the mouse, fly with **W A S D**, rise with **Space**, descend with **Ctrl** and change speed with the wheel. Hold **Shift** to cross the district quickly. Hold the right mouse button to study a detail. **N** pauses the residents, **L** changes the light, and **M** moves the camera to a map location. The character stays put.
+
+**C** turns on a 10 cm collision probe against the walking geometry. Decorative geometry, roofs and unfinished interiors may have no collision. Use **T** to land on clear ground below the camera or **G** to return. Use **Tab** for a clean image. **F12** saves a full viewport PNG plus a text file with the camera position in metres, angles and field of view. In a normal Windows installation, paste `%LOCALAPPDATA%\Regia\Saved\Views` in Explorer.
+
+To test a package, use the Flight route after rebuilding. The test isolates the settings and puts the two F12 captures in `District/Checks/FlightQA/Saved/Views`. The other views and result go to Saved/DistrictReview/Flight under FlightQA.
+
+```powershell
+./District/Tools/PackagedTest.ps1 -Folder ../DistrictBuild01/Windows -Label FlightQA -Route Flight -CheckCrowd -ShowUI -Mute -Width 1440 -Height 810
+```
+
 ## Testing the cloak
 
 The traveller's wool, lining, hood, strap and bag share a grid of 169 bones. The solver in [Wool.h](District/Source/Regia/Wool.h) follows the animated arms, torso and legs. It runs only for the traveller. To see the movement, run along the Mese, reverse direction, stop, then enter the bakery and take a loaf. Press **M** and **4** to test the stairs and narrow rooms of the weaver’s house.

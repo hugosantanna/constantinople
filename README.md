@@ -18,6 +18,8 @@ Start under the porticoes. Look into the shops, follow the side streets to a cou
 
 The opening view follows a traveller in a madder mantle. Press **V** to see through the traveller’s eyes, **E** at one of 18 bronze stands to learn about a place, or **F3** to adjust the light. [Compare the light from the street](Constantinople1150/Preview/LightDesk.png).
 
+Press **G** to inspect the vaults, roofs and streets in the Unreal build. **T** brings the traveller to a clear floor below. **G** returns to where you left him. [Inspection and screenshot controls](Constantinople1150/README.md#inspecting-the-district)
+
 ## The bakery
 
 At the eastern end of the street, one worker kneads dough, another tends a brick oven and a seller serves a customer. This is a proposed everyday setting. The exact shop, its occupants and their routines are conjectural.

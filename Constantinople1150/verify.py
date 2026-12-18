@@ -90,10 +90,12 @@ def check_scene():
         check((art/'Textures'/(surface+'.png')).is_file(),surface)
     for page in ('Actions','KeysEN','KeysPT','SourcesEN','SourcesPT','PlanEN','PlanPT','Neighbourhood','AreaShade','ReadEN','ReadPT','PlaceEN','PlacePT'):
         check((art/'Guide'/(page+'.png')).is_file(),page)
-    for key in ('Bread','BreadWalk','BreadTrade','Shoulder','BakeryFilm','Landmarks','Circuit','LightDesk','LightSweep','Plaques','PlaqueText','Minimap','MarketLight','StoneLight','Lantern','Sightline','Portrayal','WalkFilm','Witnesses','Smalt'):
+    for key in ('Bread','BreadWalk','BreadTrade','Shoulder','BakeryFilm','Landmarks','Circuit','LightDesk','LightSweep','Plaques','PlaqueText','Minimap','MarketLight','StoneLight','Lantern','Sightline','Portrayal','WalkFilm','Witnesses','Smalt','AvatarRun','Flight'):
         path=district/'Saved'/'DistrictReview'/(key+'.json')
         check(path.is_file() and read(path)['stops'],key)
     plan=district/'Saved'/'DistrictReview'
+    flight=read(plan/'Flight.json')['stops']
+    check(len(flight)==4 and flight[1][1:6]==flight[3][1:6] and flight[1][9]==flight[3][9] and flight[2][8], 'Flight pair')
     take=read(plan/'WalkFilm.json')['stops']
     check(take[0][7] and not any(q[7] or q[8]!=take[0][8] for q in take[1:]),'Cut in walk')
     for route in ('Plaques','PlaqueText'):

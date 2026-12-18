@@ -530,17 +530,20 @@ void APassers::Tick(float Dt)
     if(!Visitor)return;
     auto* Mode=GetWorld()->GetAuthGameMode<ADistrictMode>();
     const bool Evening=Mode&&Mode->bNight;
-    const FVector Eye=Visitor->GetActorLocation();
+    const FVector Walker=Visitor->GetActorLocation();
+    const FVector Eye=Mode?Mode->ReviewPosition(Visitor):Walker;
+    const bool Frozen=Mode&&Mode->bFreeze;
+    const bool Active=!bStudy&&!Frozen;
     const float Fov=PC->PlayerCameraManager?PC->PlayerCameraManager->GetFOVAngle():82.f;
     const float Angle=FMath::Clamp(FMath::Tan(FMath::DegreesToRadians(.5f*Fov))/.869f,.29f,1.27f);
-    Time+=Dt;
-    if(!bStudy)Market(Mode,Eye,Dt);
+    if(!Frozen)Time+=Dt;
+    if(Active)Market(Mode,Walker,Dt);
     int32 VisibleCount=0;
     for(auto& N:Neighbours)
     {
         const int32 Heel=FMath::FloorToInt(2.f*N.Walk);
-        if(!bStudy&&N.Expression==2)Work(N,Mode,Eye,Dt);
-        else if(!bStudy)Move(N,Eye,FMath::Min(.098f,Dt));
+        if(Active&&N.Expression==2)Work(N,Mode,Walker,Dt);
+        else if(Active)Move(N,Walker,FMath::Min(.098f,Dt));
         const float Range=FVector::Dist(Eye,N.Location);
         const bool Visible=(!Evening||!N.bDay)&&Range<(N.bVisible?7530.f:6930.f);
         const bool Enter=Visible&&!N.bVisible;
@@ -552,8 +555,8 @@ void APassers::Tick(float Dt)
             Body->SetVisibility(Visible);
             N.bVisible=Visible;
         }
-        const bool Close=Visible&&Range<520.f&&FMath::Abs(Eye.Z-N.Location.Z)<168.;
-        if(Close||N.bSolid)BodySpace(N,Eye,Close);
+        const bool Close=Visible&&FVector::DistSquared(Walker,N.Location)<FMath::Square(520.)&&FMath::Abs(Walker.Z-N.Location.Z)<168.;
+        if(Close||N.bSolid)BodySpace(N,Walker,Close);
         if(!Visible)continue;
         if(Range<539.f&&N.WalkAlpha>.61f&&Heel!=FMath::FloorToInt(2.f*N.Walk)&&Mode&&Mode->Acoustics)
             Mode->Acoustics->Other(N.Location,int32(&N-Neighbours.GetData())+Heel);
@@ -561,7 +564,7 @@ void APassers::Tick(float Dt)
         const float Distance=Range*Angle/N.Scale;
         if(Enter||N.Course.Num()>1||Rigs[N.Costume].Drive!=INDEX_NONE)
             Body->SetWorldLocationAndRotation(N.Location,FRotator(0.,N.Heading-90.,0.));
-        if(Enter||Time>=N.NextPose||(N.Expression==2&&Range<1150.f))
+        if(Enter||Time>=N.NextPose||(N.Expression==2&&Range<1150.f)||(Frozen&&Range<3300.f))
         {
             const float Limit0=N.Requested==0?612.f:544.f;
             const float Limit1=N.Requested==1?1350.f:1220.f;
@@ -582,7 +585,7 @@ void APassers::Tick(float Dt)
         }
         if(Close&&Mode&&Mode->bInspect&&Time>2.f)
         {
-            const float Gap=FVector::Dist2D(Eye,N.Location);
+            const float Gap=FVector::Dist2D(Walker,N.Location);
             if(N.bSolid)Nearest=FMath::Min(Nearest,Gap);
             if(Gap<65.f&&N.Release<Time){++ClosePasses;N.Release=Time+2.1f;}
             if(Gap<42.f)++Contacts;

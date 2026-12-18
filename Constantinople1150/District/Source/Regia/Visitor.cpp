@@ -37,6 +37,13 @@ void AVisitor::CalcCamera(float Dt,FMinimalViewInfo& Out)
     Sight->GetCameraView(Dt,Out);
     const auto* Mode=GetWorld()->GetAuthGameMode<ADistrictMode>();
     if(!Mode)return;
+    if(Mode->bFlying)
+    {
+        Out.Location=Mode->FlyEye;
+        Out.Rotation=Mode->FlyFacing;
+        Out.FOV=Mode->FlyFov;
+        return;
+    }
     auto* Crowd=Mode->Pedestrians.Get();
     const auto& T=Mode->Trade;
     const FRotator R=GetControlRotation().GetNormalized();
@@ -237,7 +244,9 @@ void APassers::ShowTraveller(bool Show)
 void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
 {
     const auto& T=Mode->Trade;
-    const bool Wanted=(Pawn->bShoulder&&!Pawn->bFocus)||T.Close>.0f;
+    const bool Wanted=Mode->bFlying?
+        FVector::DistSquared(Mode->FlyEye,Pawn->GetActorLocation()+FVector(0,0,48.))>FMath::Square(78.):
+        (Pawn->bShoulder&&!Pawn->bFocus)||T.Close>.0f;
     if(!Wanted){Wool.ready=false;ShowTraveller(false);return;}
     const auto& Rig=Rigs[Traveller.Costume];
     Traveller.Location=Pawn->Feet;
@@ -255,7 +264,7 @@ void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
     }
     auto* Figure=Traveller.Body.Get();
     if(!Figure||Figure->BoneSpaceTransforms.Num()!=Rig.Joints)return;
-    if(Pawn->bBody||T.Grip>.01f)ShowTraveller(true);
+    if(Mode->bFlying||Pawn->bBody||T.Grip>.01f)ShowTraveller(true);
     FVector Base=Pawn->Feet;
     // Follow the actual counter datum through the handoff. Character
     // movement intentionally floats the capsule a few mm over the floor.

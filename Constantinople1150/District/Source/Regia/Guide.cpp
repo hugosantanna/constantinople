@@ -64,6 +64,16 @@ bool ADistrictMode::Visit(AVisitor* V,APlayerController* PC,int32 Index)
     if(Index<0||Index>=RegiaGuide::PlaceCount)return false;
     const auto& D=RegiaGuide::Places[Index];
     const FVector Base=FVector(D.X,D.Y,D.Floor)*100.;
+    if(bFlying)
+    {
+        FlyEye=Base+FVector(0.,0.,172.);
+        FlyFacing=FRotator(D.Pitch,D.Yaw,0.);
+        MapIndex=Index;
+        Area=PendingArea=Nearby=INDEX_NONE;
+        AreaTime=AreaDwell=0.f;
+        bSkipMouse=true;
+        return true;
+    }
     FVector Foot=Base;
     if(!FindLanding(V,Base,bNight,Foot,108.))
     {
@@ -208,6 +218,7 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
         if(To!=INDEX_NONE&&Visit(V,PC,To))bMap=false;
         return true;
     }
+    if(bFlying)return bHelp;
     if(Press(EKeys::F5)||Press(EKeys::Gamepad_DPad_Left))
     {
         bPhotograph=bHelp=false;SaveSpot(V,PC);return true;
@@ -284,10 +295,10 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
         }
         if(PlayerOwner&&PlayerOwner->GetPawn())
         {
-            const auto P=PlayerOwner->GetPawn()->GetActorLocation();
+            const auto P=Mode->ReviewPosition(PlayerOwner->GetPawn());
             const float U=1623.f+float(P.X)*.0356f,V=380.f+float(P.Y)*.0356f;
-            const float Angle=float(PlayerOwner->GetControlRotation().Yaw);
-            DrawTexture(Papers[Here],X+(U-40)*K,Y+(V-40)*K,80*K,80*K,0,0,1,1,
+            const float Angle=float(Mode->bFlying?Mode->FlyFacing.Yaw:PlayerOwner->GetControlRotation().Yaw);
+            if(U>=0&&U<=2048&&V>=0&&V<=1152)DrawTexture(Papers[Here],X+(U-40)*K,Y+(V-40)*K,80*K,80*K,0,0,1,1,
                         FLinearColor::White,BLEND_Translucent,1.f,false,Angle,FVector2D(.5,.5));
         }
         Notice();
@@ -307,7 +318,7 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
         DrawTexture(Papers[Mode->bPortuguese?StartPT:Start],W*.03f,H-225*A,756*A,174*A,0,0,1,1,
             FLinearColor(1,1,1,FMath::Min(1.f,2.f*Mode->Intro)));
     }
-    if(!Mode->bHelp&&Mode->NoticeSeconds<=0.f)
+    if(!Mode->bFlying&&!Mode->bHelp&&Mode->NoticeSeconds<=0.f)
     {
         const auto& T=Mode->Trade;
         int32 Key=INDEX_NONE;
@@ -352,7 +363,7 @@ namespace RegiaGuide
 void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
 {
     using namespace RegiaGuide;
-    const bool Hide=bPhotograph||Study.bOpen||(bInspect&&Test!=TEXT("Plaques")&&Test!=TEXT("PlaqueText")&&Test!=TEXT("Minimap"));
+    const bool Hide=bPhotograph||Study.bOpen||(bInspect&&!bFlying&&Test!=TEXT("Plaques")&&Test!=TEXT("PlaqueText")&&Test!=TEXT("Minimap"));
     if(bSignsHidden!=Hide)
     {
         for(auto& Ref:Guides)if(auto* Guide=Ref.Get())Guide->SetActorHiddenInGame(Hide);
@@ -360,7 +371,7 @@ void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
     }
     Nearby=INDEX_NONE;
     if(Hide||bOptions||bMap||bHelp||Trade.Active()||Reading>=0)return;
-    const auto P=V->GetActorLocation()*.01;
+    const auto P=ReviewPosition(V)*.01;
     const auto Eye=P+FVector(0.,0.,.8);
     const auto Look=PC->GetControlRotation().Vector();
     int32 Zone=P.Y< -34.?20:P.X>26.?19:P.X< -113.?21:P.Y>143.?22:18;
@@ -374,6 +385,7 @@ void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
         {
             Zone=I;Priority=Weight;
         }
+        if(bFlying)continue;
         FVector Centre(D.X,D.Y,D.Z+1.069);
         FVector Offset=Centre-Eye;
         if(Offset.SizeSquared2D()>5.45||FMath::Abs(Offset.Z)>1.42||Offset.GetSafeNormal().Dot(Look)<.632)continue;
@@ -449,7 +461,7 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
             DrawTexture(Papers[Key],Mid-512*K+I*A,Top+I*2*A,1024*K,120*K,0,V,1,1.f/Regions,Tint);
         }
     };
-    if(Fade>.001f&&Mode->Nearby<0&&!Mode->Trade.bInReach)
+    if(!Mode->bFlying&&Fade>.001f&&Mode->Nearby<0&&!Mode->Trade.bInReach)
     {
         const float Top=H*.312f;
         const float K=.903f*A;
@@ -462,8 +474,8 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
             for(float Y:{-1.f,1.f})DrawLine(Centre,Top+(108+7*Y)*K,Centre+Side*7*K,Top+108*K,FLinearColor(.973f,.681f,.289f,Fade),1.8f*A);
         }
     }
-    if(T<3.55f&&Mode->Nearby<0)return;
-    const auto P=Pawn->GetActorLocation()*.01;
+    if(!Mode->bFlying&&T<3.55f&&Mode->Nearby<0)return;
+    const auto P=Mode->ReviewPosition(Pawn)*.01;
     const float U=1623.f+float(P.X)*3.56f,V=380.f+float(P.Y)*3.56f;
     const float Span=208.f,Side=202*A,Mid=W-173*A,Top=84*A;
     const float X=Mid-Side*.5f,R=Side/Span;
@@ -489,7 +501,7 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
         DrawRect(Dark,Px-2*A,Py-2*A,4*A,4*A);
     }
     const float CX=X+(U-Left)*R,CY=Top+(V-Upper)*R;
-    DrawTexture(Papers[Here],CX-23*A,CY-23*A,46*A,46*A,0,0,1,1,FLinearColor::White,BLEND_Translucent,1.f,false,float(PlayerOwner->GetControlRotation().Yaw),FVector2D(.5,.5));
+    if(U>=0&&U<=2048&&V>=0&&V<=1152)DrawTexture(Papers[Here],CX-23*A,CY-23*A,46*A,46*A,0,0,1,1,FLinearColor::White,BLEND_Translucent,1.f,false,float(Mode->bFlying?Mode->FlyFacing.Yaw:PlayerOwner->GetControlRotation().Yaw),FVector2D(.5,.5));
     const float NorthX=X+21*A,NorthY=Top+32*A;
     DrawRect(Dark,X,Top,43*A,53*A);
     for(float S:{-1.f,1.f})DrawLine(NorthX-7*A,NorthY-9*A,NorthX+(8+S*6)*A,NorthY+(10-S*4)*A,Brass,A*2.03f);

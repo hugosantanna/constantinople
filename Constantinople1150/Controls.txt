@@ -1,12 +1,43 @@
-﻿CONSTANTINOPLE 1150     /     HAGIA SOPHIA
-A walk through the district     ·     18 December 2026
+CONSTANTINOPLE 1150     /     HAGIA SOPHIA
+A walk through the district     ·     18 December 2026     ·     v86
 
 Open Windows\Regia.exe. Keep the Windows folder together.
 This version needs Windows with DirectX 12, Shader Model 6 and Nanite.
 If Windows asks for the Unreal prerequisites, the installer is included in
 Windows\Engine\Extras\Redist\en-us.
 
-Press M, then 3 for the bakery. Walk through the middle arch. The kneader
+Press G to fly from the traveller's eyes. He stays behind. Move with
+W A S D and look with the mouse. Space goes up, Ctrl goes down. Shift
+moves at least 25 m/s. The wheel adjusts speed from 0.5 to 60 m/s.
+Hold the right mouse button to zoom. C tests collision against the
+walking geometry. By default the camera goes through walls and roofs.
+N freezes the crowd. L changes the light. M moves the camera to a site.
+G returns to your traveller. T brings him to a clear floor below.
+This is an inspection view. Some roofs, backs and distant scenery are
+unfinished. Walk to interact or to use F5 and F9.
+
+F12 saves a PNG and camera coordinates, on foot or in flight.
+Paste %LOCALAPPDATA%\Regia\Saved\Views in the File Explorer address bar.
+Tab hides the guides. F4 shows the mosaic credits.
+
+To try the new cloak, stay in third person. Hold Left Shift and run
+down the street, change direction and stop. The hem swings and settles.
+Try the stairs at the weaver's house (M, then 4) and pick up a loaf in
+the bakery. The new cloth simulation is on the traveller.
+
+Press M, then 1. Look above the central bronze doors, walk into the nave
+and look up. Below the high windows you can see the church fathers.
+Gabriel is on the south side of the arch in front of the apse. Press V
+for a first-person view and hold the right mouse button to look closer.
+Press F4 for mosaic credits. On a controller open help, then press RB.
+See Mosaics/Credits.html alongside the Windows folder for sources.
+The upper galleries are still closed in this version.
+
+Press M, then 3 for the bakery. Back into the road while facing the oven
+and look up to the left of the green marble column. The pale stripes at
+the lower edge of the red awning move with the wind.
+
+Walk through the middle arch. The kneader
 is on your right. Watch the baker exchange a baked loaf for fresh dough
 at the side board. Go left to the counter and look at the seller. Press E
 to buy a loaf. Give the customer a moment to step aside. Move the mouse
@@ -80,14 +111,45 @@ with no quests, dialogue or combat. The wider city is scenery.
 ────────────────────────────────────────────────────────────────────────────
 
 CONSTANTINOPLA 1150     /     SANTA SOFIA
-Passeio pelo bairro     ·     18 de dezembro de 2026
+Passeio pelo bairro     ·     18 de dezembro de 2026     ·     v86
 
 Abra Windows\Regia.exe e mantenha a pasta Windows inteira. Esta versão
 requer Windows com DirectX 12, Shader Model 6 e Nanite. Se o Windows pedir
 os pré-requisitos do Unreal, o instalador fica na pasta
 Windows\Engine\Extras\Redist\en-us.
 
-Aperte M e depois 3 para ir à padaria. Entre pelo arco do meio. À direita
+Aperte G para voar a partir dos olhos do viajante. Ele fica onde está.
+Use W A S D e o mouse. Espaço sobe e Ctrl desce. Shift acelera para ao
+menos 25 m/s. A roda ajusta a velocidade entre 0,5 e 60 m/s. Segure o
+botão direito para aproximar a vista. C ativa a colisão com a geometria
+da caminhada. Por padrão a câmera atravessa paredes e telhados.
+N pausa as pessoas. L muda a luz. M leva a câmera para outro local.
+G volta ao viajante. T leva o viajante para um piso livre abaixo.
+O voo serve para inspecionar a obra. Alguns telhados, fundos e cenários
+distantes estão incompletos. Volte a pé para interagir e usar F5 e F9.
+
+F12 salva uma imagem PNG e as coordenadas da câmera, a pé ou em voo.
+Cole %LOCALAPPDATA%\Regia\Saved\Views no Explorador de Arquivos.
+Tab oculta os guias. F4 mostra os créditos dos mosaicos.
+
+Para testar a capa nova, fique em terceira pessoa. Segure Shift esquerdo,
+corra pela rua, mude de direção e pare. Observe a barra balançar e voltar
+ao lugar. Tente subir a escada da casa do tecelão (M e depois 4) e compre
+um pão na padaria. A nova simulação de tecido se aplica ao viajante.
+
+Aperte M e depois 1. Olhe acima das portas centrais de bronze. Entre
+na nave e olhe para cima. Os padres da Igreja estão logo abaixo das
+janelas altas. Gabriel fica ao sul do arco diante da abside. Aperte V
+para ver em primeira pessoa. Segure o botão direito do mouse para ver
+mais de perto. F4 mostra os créditos dos mosaicos. No controle, abra a
+ajuda e aperte RB. Consulte Mosaics/Credits.html ao lado da pasta Windows.
+As galerias superiores continuam fechadas nesta versão.
+
+Aperte M e depois 3. De frente para o forno, recue até o meio da rua.
+Olhe para o alto, à esquerda da coluna de mármore verde. As listras
+claras na bainha do toldo vermelho se movem com o vento.
+
+Entre pelo arco do meio. À direita
 o padeiro sova a massa. O forneiro leva o pão assado à bancada e volta
 com uma nova massa na pá. Vá até o balcão à esquerda e olhe para a
 vendedora. Aperte E para comprar pão e espere o freguês dar passagem.
