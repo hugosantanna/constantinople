@@ -104,8 +104,9 @@ void FRegiaPause::Navigate(int32 Move)
 void FRegiaPause::Close(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC,bool Leave)
 {
     Commit(Mode);
-    if(PausedWorld&&!PC.SetPause(false))return;
+    if(PausedWorld&&PC.IsPaused()&&!PC.SetPause(false))return;
     PausedWorld=Open=Dragging=false;
+    AwaitRelease=true;
     RegiaPause::Cursor(PC,PreviousCursor);
     Mode.bSkipMouse=true;
     // Consume the click or face button that dismissed the overlay. The
@@ -121,6 +122,13 @@ bool FRegiaPause::Handle(ADistrictMode& Mode,AVisitor& Visitor,APlayerController
     auto Press=[&](FKey Key){return PC.WasInputKeyJustPressed(Key);};
     const bool Menu=Press(EKeys::Gamepad_Special_Right);
     const bool Esc=Press(EKeys::Escape);
+    // When the world switches tick groups the same player input update can
+    // be observed on both sides of the pause. Consume one physical press.
+    if(AwaitRelease)
+    {
+        if(Esc||Menu||PC.IsInputKeyDown(EKeys::Escape)||PC.IsInputKeyDown(EKeys::Gamepad_Special_Right))return true;
+        AwaitRelease=false;
+    }
     if(!Open)
     {
         if((!Esc&&!Menu)||Mode.bInBackground)return false;
@@ -147,6 +155,7 @@ bool FRegiaPause::Handle(ADistrictMode& Mode,AVisitor& Visitor,APlayerController
         LastMouse=FVector2D(-1.,-1.);
         PausedWorld=PC.SetPause(true);
         Open=true;
+        AwaitRelease=true;
         RegiaPause::Cursor(PC,!Menu);
         return true;
     }

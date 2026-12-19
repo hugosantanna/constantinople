@@ -29,6 +29,7 @@ struct FRegiaPause
 
 private:
     bool PreviousCursor=false,PausedWorld=false,Dirty=false,Dragging=false;
+    bool AwaitRelease=false;
     int32 DragRow=0;
     FVector2D LastMouse=FVector2D(-1.,-1.);
     float StartTime=0.f;

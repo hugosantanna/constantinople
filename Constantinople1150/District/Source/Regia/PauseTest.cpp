@@ -16,6 +16,9 @@ void FRegiaPause::Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerControll
     auto& Notes=Mode.FilmNotes;
     auto& C=*Mode.Chapter;
     auto& J=*Mode.Journal;
+    if(F<16||F%10==0)
+        Notes+=FString::Printf(TEXT("menu f=%d open=%d paused=%d row=%d page=%d trigger=%d mouse=%d time=%.2f\n"),
+            F,int32(Open),int32(Mode.GetWorld()->IsPaused()),View.Row,View.Page,int32(AwaitRelease),View.Mouse,Mode.Time);
     auto Key=[&](int32 At,FKey Button,int32 Length=1)
     {
         if(F==At||F==At+Length)
