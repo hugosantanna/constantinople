@@ -3,7 +3,7 @@
 *.ini text eol=crlf
 *.py text eol=lf
 *.ps1 text eol=crlf
-Constantinople1150/District/Source/Regia/*.inl text eol=lf
+*.inl text eol=lf
 Constantinople1150/Chronicle/**/*.mjs text eol=lf
 Constantinople1150/Chronicle/**/*.json text eol=lf
 *.png binary
