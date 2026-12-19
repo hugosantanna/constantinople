@@ -15,6 +15,9 @@ python -X utf8 Tools/playtest.py --lang pt --profile light --width 390 --height 
 python -X utf8 Tools/journeys.py
 python -X utf8 Tools/journeys.py --lang pt --profile light --width 1024 --height 640
 python -X utf8 Tools/workshop.py
+python -X utf8 Characters/check_skylight.py
+python -X utf8 Tools/outfit.py --lang pt --profile light --require-gear
+python -X utf8 Tools/quay.py --walk --captures
 python -X utf8 Tools/journeys.py --lang pt --profile light --width 390 --height 844 --steady
 python -X utf8 Tools/people.py --profile high
 python -X utf8 Tools/blocking.py --hour day shutter message board pay rope catch arch proof
@@ -24,6 +27,8 @@ python -X utf8 Tools/blocking.py --hour day shutter message board pay rope catch
 * `journeys.py` plays the delivery, balances seven pieces of pottery, earns a sash, reaches each authored ending, declines to replace a full slot and reopens each journey after a reload. It uses the map's visit action between scenes. The Node campaign tests also walk the routes with simulated time. Inspect results in `Work/Chronicle/Journeys`.
 * `workshop.py` samples a handoff, checks a frame step, edits fabric, undoes the edit, reloads a trial, rejects an invalid recipe, links to an exact contact frame, tests a transparent capture and exercises multiple widths. The clipboard is simulated inside the test page.
 * Use the [cast review](ChronicleCharacters.md), [district views](ChronicleRendering.md), [light survey](ChronicleLight.md) and [lens studio](ChronicleFilters.md) for focused comparisons. Run the [native checks](QUALITY_CONTROL.md) for the original walk.
+
+Use the [portrait cameras](ChroniclePortraits.md) for individual faces and the [resident review](ChroniclePeople.md) for walkers, workers, feet and sight lines. Check [The Crooked Mast](ChronicleQuay.md) in a disposable profile as it uses the three journey slots.
 
 ## Findings from the district 88 study
 

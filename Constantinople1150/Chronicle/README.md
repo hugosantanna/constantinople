@@ -34,6 +34,7 @@ Use the same server for these pages. Append `?lang=pt` to open a page in Brazili
 * [Story desk](http://127.0.0.1:11500/Story/editor.html) edits the bilingual script. Validate a draft, rehearse the paths and play it in separate journey slots.
 * [City notes](http://127.0.0.1:11500/Story/editor.html?notes=1) previews six discoveries with illustrations and historical sources.
 * [Gallery performance](http://127.0.0.1:11500/workshop.html?asset=zoe&clip=lower_tablet&time=1.2) shares the tablet, attachment points and 4.25 second catch mark with the game. Switch to [the stranger](http://127.0.0.1:11500/workshop.html?asset=stranger&clip=show_tape&time=1.1&frame=bust) to check his grip.
+* [Character materials](../Docs/ChroniclePortraits.md) are shared by the game and the workshop. In the workshop select the traveller, change equipment under **Wardrobe**, then choose **Lighting**. Use **Motion → Copy pose link** to send a teammate the same take with your equipment and lighting settings.
 * [Sparring lab](http://127.0.0.1:11500/Systems/lab.html) compares [combat and inventory rules](../Docs/ChronicleSystems.md).
 
 ### Compare the street

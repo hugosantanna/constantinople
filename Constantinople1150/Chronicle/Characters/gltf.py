@@ -287,6 +287,9 @@ class Model:
         self.actions[key] = dict(seconds=seconds, frames=len(data), **metadata)
 
     def save(self, **metadata):
+        if metadata.get('kind') in ('actor', 'view', 'fitting'):
+            from skylight import bake
+            bake(self)
         self.doc['asset']['extras'] = {'id':self.key,'metres':True,'forward':'+Z','up':'+Y',**metadata}
         data = pack(self.doc,self.bin)
         path = self.folder / (self.key + '.glb')

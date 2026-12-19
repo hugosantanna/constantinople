@@ -1,4 +1,6 @@
 import { Library } from '../Engine/actors.mjs'
+import { complexionMap } from '../Engine/crowd-material.mjs'
+import { portraitPanel } from './portrait-panel.mjs'
 import { Atelier, availableProps, studioLights } from '../Engine/atelier.mjs'
 import { Recipes, swatches, bounds } from '../Engine/dyes.mjs'
 import { read, write } from '../Engine/store.mjs'
@@ -51,7 +53,7 @@ function collection() {
     button(text, () => { section = key; collection() }, '', { active: key === section, id: key })))
   const entries = el('div', 'entries')
   for (const [id, meta] of Object.entries(library.assets)) {
-    if (persons !== !!meta.clips) continue
+    if (meta.kind === 'fitting' || persons !== !!meta.clips) continue
     const tag = meta.trade?.[lang] || name(meta.kind)
     const row = button(block('entry-title', line('', name(id)), el('small', '', tag)), () => selectAsset(id), 'entry', {
       active: selected === id, id: 'asset-' + id
@@ -103,12 +105,16 @@ async function selectAsset(id, params = null) {
   notify(t('Preparing ', 'Preparando ') + name(id) + '…', 0)
   try {
     const meta = library.assets[id]
-    const props = Object.keys(library.assets).filter(key => !library.assets[key].clips)
+    const props = Object.keys(library.assets).filter(key => {
+      const entry = library.assets[key]
+      return entry.kind === 'fitting' ? entry.actor === id : !entry.clips
+    })
     await library.preload(meta.clips ? [...props, id] : [id])
     if (request !== token) return
     const source = books.source[meta.kind === 'view' ? 'player' : id]
     if (!await desk.choose(id, source) || request !== token) return
     if (desk.actor) {
+      if (params) desk.dress({ armor: params.get('armor'), accessory: params.get('accessory') })
       const clip = Object.hasOwn(meta.clips, params?.get('clip')) ? params.get('clip') : presets[id] || 'idle'
       const wanted = params?.get('prop') || (clip.startsWith('staff_') ? 'staff' : null)
       const time = Number(params?.get('time'))
@@ -143,7 +149,8 @@ function cameraBar() {
   const cameras = block('cameras', frames().map(key =>
     button(name(key), () => { desk.frame(key); cameraBar() }, '', { active: key === desk.framing, id: 'view-' + key })))
   get('studio-tools').replaceChildren(cameras)
-  const count = desk.meta.triangles.toLocaleString(lang === 'pt' ? 'pt-BR' : 'en')
+  const extra = specId() === 'player' ? desk.worn?.reduce((n,key) => n + library.assets[key].triangles, 0) : 0
+  const count = (desk.meta.triangles + (extra || 0)).toLocaleString(lang === 'pt' ? 'pt-BR' : 'en')
   get('view-id').replaceChildren(line('', desk.id + '.glb'),
     line('', count + t(' triangles', ' triângulos')), line('', desk.meta.joints && desk.meta.joints + t(' joints',' juntas')))
   desk.canvas.setAttribute('aria-label', name(desk.id))
@@ -166,10 +173,17 @@ function snapshotLink() {
   p.set('lang', lang)
   p.set('asset', desk.id)
   p.set('frame', desk.framing)
+  p.set('lamp', favorite)
+  library.portraits.record(p)
+  for (const key of Object.keys(lampRanges)) p.set(key, desk.light[key])
   if (desk.actor) {
     p.set('clip', desk.clip)
     if (desk.prop) p.set('prop', desk.prop)
     p.set('time', desk.time.toFixed(6))
+    if (specId() === 'player') {
+      p.set('armor', desk.equipment.armor)
+      p.set('accessory', desk.equipment.accessory)
+    }
   }
   return url
 }
@@ -281,16 +295,18 @@ function performancePanel() {
       'Arraste para girar. Use a roda para ampliar. Espaço pausa e as setas avançam um quadro.')))
 }
 
+const lampRanges = { angle:[-180,180,1], pitch:[-15,85,1], power:[0,8,.05], fill:[0,5,.05], edge:[0,6,.05], ev:[.25,2,.01] }
+
 function lightingPanel() {
   const lights = desk.light
   const names = Object.keys(studioLights)
   const change = key => { favorite = key; desk.light = { ...studioLights[key] }; desk.illuminate(); inspector() }
   return block('stack', block('looks', names.map(key => button(name(key), () => change(key),
     'look ' + key, { id: 'light-' + key, active: key === favorite }))),
-    block('stack settings sliders', [['angle', -180, 180, 1],['pitch', -15, 85, 1],['power', 0, 8, .05],
-      ['fill', 0, 5, .05],['edge', 0, 6, .05],['ev', .25, 2, .01]].map(([key, lo, hi, step]) =>
+    block('stack settings sliders', Object.entries(lampRanges).map(([key, [lo, hi, step]]) =>
       range(name(key), lights[key], lo, hi, step, n => { lights[key] = n; desk.illuminate() },
         n => step === 1 ? n + '°' : n.toFixed(2)))),
+    desk.actor && portraitPanel(library.portraits, t, () => { desk.dirty = true }),
     !desk.actor && toggle(t('Wireframe', 'Malha'), desk.flags.wire, value => { desk.flags.wire = value; desk.setFlags() }),
     copy(t('These lights stay in the studio. Open Light & lens for the actual streets.',
       'Estas luzes ficam na oficina. Abra Luz e lente para ver as ruas.')))
@@ -308,6 +324,28 @@ function record() {
   books.record()
   if (get('undo')) get('undo').disabled = !books.index
   if (get('redo')) get('redo').disabled = books.index === books.states.length - 1
+}
+
+function garmentTools() {
+  if (specId() !== 'player') return
+  const field = (key, text, choices) => {
+    const control = select(text, desk.equipment[key], choices, id => {
+      desk.dress({ [key]:id })
+      cameraBar()
+    })
+    control.querySelector('select').dataset.garment = key
+    return control
+  }
+  if (desk.hands) return library.assets.wraps_view &&
+    toggle(t('Hand wraps','Faixas para as mãos'), desk.equipment.accessory === 'wraps', on => {
+      desk.dress({ accessory:on ? 'wraps' : 'none' })
+      cameraBar()
+    })
+  if (!library.assets.quilted) return
+  return block('stack settings',
+    field('armor', t('Armour','Armadura'), { linen:t('Linen','Linho'), quilted:t('Quilted vest','Colete acolchoado') }),
+    field('accessory', t('Accessory','Acessório'), { none:t('None','Nenhum'), wraps:t('Hand wraps','Faixas para as mãos'),
+      sash:t('Carrying sash','Faixa de carga') }))
 }
 
 function wardrobe() {
@@ -363,7 +401,7 @@ function wardrobe() {
   const restore = button(t('Load trial', 'Ler teste'), recall, 'quiet', { id:'load-trial', muted: !read(saveKey) })
   const exportFile = button(t('Export cast','Exportar elenco'), () => download('trial.json', books.data), 'primary',
     { id: 'export', glyph: 'file' })
-  return block('stack', head, shape,
+  return block('stack', garmentTools(), head, shape,
     copy(t('Dyes are a preview. Export the cast and rebuild for exact fabric, proportions and timing.',
       'A cor é uma prévia. Exporte o elenco e gere os modelos para conferir tecido, proporções e ritmo.')),
     block('line-up', save, restore), block('line-up file-tools', exportFile, open))
@@ -424,13 +462,35 @@ function keys(event) {
   }
 }
 
+async function studioCharts() {
+  // The workshop remains usable with only a cast, before the city bake.
+  try {
+    const path = '/assets/district/'
+    const pack = await fetch(path + 'district.json')
+    if (!pack.ok) return
+    const data = (await pack.json()).residents?.complexion
+    if (!data) return
+    const reply = await fetch(path + data.path)
+    if (!reply.ok) return
+    library.portraits.charts = { value: complexionMap(await reply.arrayBuffer(), data.size) }
+  } catch (error) { console.warn('Using the original GLB normal map', error) }
+}
+
 async function init() {
   top()
-  const [response] = await Promise.all([fetch('/Characters/cast.json'), library.init()])
+  const [response] = await Promise.all([fetch('/Characters/cast.json'), library.init(), studioCharts()])
   books = new Recipes(await response.json())
+  library.portraits.read(query)
   desk = new Atelier(get('studio'), library)
+  if (Object.hasOwn(studioLights, query.get('lamp'))) favorite = query.get('lamp')
+  desk.light = { ...studioLights[favorite] }
+  for (const [key,[lo,hi]] of Object.entries(lampRanges)) {
+    const raw = query.get(key), value = Number(raw)
+    if (raw?.trim() && Number.isFinite(value) && value >= lo && value <= hi) desk.light[key] = value
+  }
+  desk.illuminate()
   const id = query.get('asset')
-  await selectAsset(Object.hasOwn(library.assets, id) ? id : 'anna', query)
+  await selectAsset(Object.hasOwn(library.assets, id) && library.assets[id].kind !== 'fitting' ? id : 'anna', query)
   if (!desk.model) return
   document.addEventListener('keydown', keys)
   let previous = performance.now()
@@ -444,7 +504,12 @@ async function init() {
     requestAnimationFrame(draw)
   }
   requestAnimationFrame(draw)
-  window.addEventListener('pagehide', event => { if (!event.persisted) desk.release() })
+  window.addEventListener('pagehide', event => {
+    if (!event.persisted) {
+      library.portraits.charts?.value.dispose()
+      desk.release()
+    }
+  })
   if (query.has('inspect')) window.workshop = { desk, books, library }
   void thumbnails()
 }

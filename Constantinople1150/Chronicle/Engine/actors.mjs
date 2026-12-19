@@ -8,6 +8,7 @@ import { Concession } from './release.mjs'
 import { performance as witnessLine, present, witnesses } from './witnesses.mjs'
 import { fittingIds } from '../Characters/fittings.mjs'
 import { costume } from './costume.mjs'
+import { PortraitLight } from './portrait-light.mjs'
 
 const castRoot = '/assets/characters/'
 const handItems = new Set(['staff', 'sword', 'baton'])
@@ -15,6 +16,8 @@ const inHand = id => id?.startsWith('selvedge') ? 'show_tape' : 'show_' + id
 const yawFlip = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI)
 const up = new THREE.Vector3(0, 1, 0)
 const from = new THREE.Vector3(), to = new THREE.Vector3()
+const lamplight = new THREE.Color(0xffc480)
+const reflectingWall = new THREE.Color(0xffefdd)
 
 export function weaponPose(clips, name, weapon) {
   return weapon === 'staff' && clips['staff_' + name] ? 'staff_' + name : name
@@ -38,6 +41,7 @@ export class Library {
     this.loaded = new Map()
     this.wait = new Map()
     this.loader = new GLTFLoader()
+    this.portraits = new PortraitLight()
   }
 
   async init() {
@@ -65,6 +69,7 @@ export class Library {
           if (mat.map) mat.map.anisotropy = 4
           if (mat.normalMap) mat.normalMap.anisotropy = 2
         })
+        this.portraits.mount(source)
         this.loaded.set(id, source)
         return source
       })
@@ -403,12 +408,21 @@ export class Cast {
     this.concession.update(loser, c.ground, this.onLanding)
     this.shadows.update(c.ground, camera)
     const light = this.portraitLight
-    light.intensity = speaker?.kind === 'person' || this.actors[witnesses[speaker?.id]?.id]
-      ? (c.hour === 'night' ? .72 : 1.65) : 0
-    if (light.intensity) {
+    const subject = this.actors[witnesses[speaker?.id]?.id || speaker?.id]
+    light.intensity = 0
+    if (subject) {
+      const night = c.hour === 'night'
+      const t = this.library.portraits.finish.value.x
+      light.color.setHex(0xffebd5).lerp(night ? lamplight : reflectingWall, t)
       light.position.copy(camera.position)
-      light.position.y += .52
-      light.position.addScaledVector(new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion), -.44)
+      light.position.y += .52 - (night ? .37 * t : 0)
+      light.position.addScaledVector(from.set(1, 0, 0).applyQuaternion(camera.quaternion), -.44 - t * (night ? .55 : .17))
+      // Compensate for the longer distance to the gallery. Limit the gain
+      // as the tablet drops so the camera cannot overlight the street below.
+      subject.eyes.getWorldPosition(to)
+      const distance2 = clamp(to.distanceToSquared(light.position), 1.22, 4.95)
+      const power = (night ? .93 : .62) * distance2
+      light.intensity = THREE.MathUtils.lerp(night ? .72 : 1.65, power, t)
     }
   }
 

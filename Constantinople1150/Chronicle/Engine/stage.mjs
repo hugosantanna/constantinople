@@ -58,6 +58,8 @@ export class Stage {
     ])
     this.cast = actors
     if (data.residents) this.crowd = new Crowd(this.scene, this.district, this.profile)
+    this.portraits = this.cast.library.portraits
+    this.portraits.charts = this.crowd?.charts
     this.lighting.sky = this.district.textures.sky.image.data
   }
 

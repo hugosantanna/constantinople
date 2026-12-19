@@ -87,6 +87,14 @@ def exercise():
             assert page.evaluate('window.workshop.books.data.anna.age') > 0
             click('tab-light')
             click('light-lamp')
+            page.locator('.portrait-light summary').click()
+            assert page.locator('[data-material=amount]').input_value() == '1'
+            click('portrait-compare')
+            assert page.evaluate('window.workshop.library.portraits.settings.amount') == 0
+            click('portrait-compare')
+            assert page.evaluate('window.workshop.library.portraits.settings.amount') == 1
+            page.locator('[data-material=cloth]').fill('1.45')
+            page.locator('.portrait-light summary').click()
             capture('04-lamp')
             with page.expect_download() as shot:
                 click('png')
@@ -97,6 +105,13 @@ def exercise():
             page.locator('#motion').select_option('attack')
             page.locator('#prop').select_option('sword')
             click('cue')
+            if page.evaluate("!!window.workshop.library.assets.quilted"):
+                click('tab-outfit')
+                page.locator('[data-garment=armor]').select_option('quilted')
+                page.locator('[data-garment=accessory]').select_option('sash')
+                assert page.evaluate('window.workshop.desk.worn') == ['quilted','sash_quilted']
+                capture('05-tailoring')
+                click('tab-pose')
             capture('05-sword')
             target = page.evaluate('window.workshop.desk.time')
             click('pose-url')
@@ -106,8 +121,16 @@ def exercise():
             page.goto(pose + '&inspect=1')
             active('player')
             assert abs(page.evaluate('window.workshop.desk.time') - target) < .00001
+            assert page.evaluate('window.workshop.desk.light.angle') == -51
+            assert page.evaluate('window.workshop.library.portraits.settings.cloth') == 1.45
+            if page.evaluate("!!window.workshop.library.assets.quilted"):
+                assert page.evaluate('window.workshop.desk.worn') == ['quilted','sash_quilted']
+                click('tab-outfit')
+                page.locator('[data-garment=accessory]').select_option('wraps')
             click('asset-player_view')
             active('player_view')
+            if page.evaluate("!!window.workshop.library.assets.wraps_view"):
+                assert page.evaluate('window.workshop.desk.worn') == ['wraps_view']
             click('cue')
             capture('06-hands')
             click('props')

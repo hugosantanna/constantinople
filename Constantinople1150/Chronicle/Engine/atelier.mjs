@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { Actor, weaponPose } from './actors.mjs'
 import { Dyes } from './dyes.mjs'
+import { equip } from '../Characters/fittings.mjs'
 import { Concession } from './release.mjs'
 import { softBox } from './display.mjs'
 import { clamp } from './ground.mjs'
@@ -82,6 +83,7 @@ export class Atelier {
     this.light = { ...studioLights.silk }
     this.illuminate()
     this.flags = { rig: false, wire: false, marks: true }
+    this.equipment = { armor: 'linen', accessory: 'none' }
     this.turning = false
     this.playing = true
     this.loop = true
@@ -152,6 +154,7 @@ export class Atelier {
       this.actor = new Actor(lib, id)
       this.model = this.actor.object
       this.dyes = new Dyes(this.model, source)
+      this.dress()
       this.skeleton = new THREE.SkeletonHelper(this.model)
       this.skeleton.material.depthTest = false
       this.skeleton.material.transparent = true
@@ -170,6 +173,15 @@ export class Atelier {
     this.setFlags()
     this.illuminate()
     return true
+  }
+
+  dress(patch = {}) {
+    if (!this.actor || !['player', 'player_view'].includes(this.id)) return
+    for (const [slot, ids] of Object.entries({ armor: ['linen','quilted'], accessory: ['none','wraps','sash'] })) {
+      if (ids.includes(patch[slot])) this.equipment[slot] = patch[slot]
+    }
+    this.worn = equip(this.actor, this.equipment)
+    this.setFlags()
   }
 
   setFlags() {

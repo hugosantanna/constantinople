@@ -24,6 +24,7 @@
   const stage = new Stage(document.querySelector('canvas'), { profile: query.get('profile') || 'high' })
   const note = document.querySelector('output')
   await stage.load(null, p => note.textContent = Math.round(100 * p) + '%')
+  stage.portraits.read(query)
   stage.lighting.setAtmosphere(query.get('atmosphere'))
   const c = new Campaign(stage.world)
   c.hour = query.get('hour') || 'dawn'

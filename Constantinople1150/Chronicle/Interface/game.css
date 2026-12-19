@@ -156,6 +156,8 @@ body[data-screen=play]:has(#hud .interact:not([hidden])) #announcer {bottom:calc
   body[data-screen=play]:has(#hud .interact:not([hidden]) + .interact:not([hidden])) #announcer {bottom:calc(max(11.5vh,72px) + 120px)}
 }
 #announcer:empty {display:none}
+.portrait-light summary {cursor:pointer;color:var(--gold);font-size:.95rem}
+.portrait-light .settings {margin-top:.77rem;gap:.44rem}
 #alert {top:8%;color:#ffd4b2;background:#481c19f2}
 @keyframes reveal {from {opacity:0;transform:translateY(7px)}to {opacity:1;transform:translateY(0)}}
 @media(min-width:1900px) and (min-height:980px) {:root{font-size:20px}}

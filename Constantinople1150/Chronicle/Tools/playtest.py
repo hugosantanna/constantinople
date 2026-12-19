@@ -101,6 +101,15 @@ def main():
                 sky.select_option(choice)
                 assert page.evaluate('window.chronicle.stage.lighting.atmosphere') == choice
             snap('12-light')
+            page.locator('.portrait-light summary').click()
+            page.locator('[data-material=amount]').fill('0.69')
+            click('portrait-compare')
+            assert page.evaluate('window.chronicle.stage.portraits.settings.amount') == 0
+            click('portrait-compare')
+            assert page.evaluate('window.chronicle.stage.portraits.settings.amount') == .69
+            snap('12-materials')
+            click('portrait-reset')
+            page.locator('.portrait-light summary').click()
             click('compare')
             page.wait_for_function('window.chronicle.grade.active && !window.chronicle.grade.busy')
             snap('12-lens')

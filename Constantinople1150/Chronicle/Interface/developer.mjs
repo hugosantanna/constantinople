@@ -1,4 +1,5 @@
 import { catalog, defaults, limits, validateTuning } from '../Systems/index.mjs'
+import { portraitPanel } from './portrait-panel.mjs'
 import { anchor, block, button, copy, download, el, label, line, pickFile, range, select, title, toggle as checkbox } from './elements.mjs'
 
 export const times = t => ({
@@ -48,7 +49,7 @@ function camera(app) {
       button(t('Change view', 'Mudar câmera'), () => app.view(), 'secondary', { glyph: 'eye' }),
       button(t('Capture settings', 'Salvar ajustes'), () => download('mese-camera.json', {
         version: 1, source: c.data.source, player: c.player, view: c.view, camera: stage.options, hour: c.hour,
-        atmosphere: stage.lighting.atmosphere, light: stage.lighting.options
+        atmosphere: stage.lighting.atmosphere, light: stage.lighting.options, portrait: stage.portraits.settings
       }), 'quiet', { glyph: 'file' })))
 }
 
@@ -66,6 +67,7 @@ function lighting(app) {
       [['bloom', t('Bloom', 'Difusão de luz'), .35], ['contact', t('Contact shade', 'Sombras de contato'), 2],
         ['grain', t('Grain', 'Granulação'), .04]].map(([key, text, max]) =>
         range(text, stage.finish.settings[key], 0, max, .001, n => stage.finish.tune({ [key]: n }), n => n.toFixed(3)))),
+    portraitPanel(stage.portraits, t),
     app.grade && button(t('Compare lighting', 'Comparar iluminação'), () => app.grade.open(), 'primary', { glyph: 'lens', id: 'compare' }))
 }
 
