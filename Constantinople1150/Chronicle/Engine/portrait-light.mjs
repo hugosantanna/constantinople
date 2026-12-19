@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { RainCast } from './rain-cast.mjs'
 import { rainPortrait } from './rain-cast-light.mjs'
+import { samplePigment } from './coverage.mjs'
 
 // All lengths in this module are metres in the original, Y-up rest rig.
 // Skin, character and camera are independent: a glance cannot slide a
@@ -187,6 +188,7 @@ const ambient = `
 
 export function shadePortrait(shader, kind, { finish, charts, occlusion, optics }, head, spacing,
                               useDetail, skylight, stubble = false) {
+  samplePigment(shader)
   shader.uniforms.portraitFinish = finish
   let vs = shader.vertexShader
   let fs = shader.fragmentShader
@@ -315,7 +317,18 @@ export class PortraitLight {
   }
 
   mount({ scene, descriptor }) {
-    if (!['actor','view','fitting'].includes(descriptor.kind)) return
+    if (!['actor','view','fitting'].includes(descriptor.kind)) {
+      // A staff can be thinner than a pixel along its whole length.
+      // Retain authored hooks and translucent materials on borrowed props.
+      scene.traverse(part => {
+        const m = part.material
+        if (part.isMesh && m?.isMeshStandardMaterial && m.vertexColors && !m.transparent &&
+            m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile) {
+          m.onBeforeCompile = samplePigment
+        }
+      })
+      return
+    }
     this.outdoors.register(scene, descriptor)
     const marker = scene.getObjectByName('eyes')
     const pos = marker?.getWorldPosition(new THREE.Vector3()) || new THREE.Vector3(0, 8, 0)

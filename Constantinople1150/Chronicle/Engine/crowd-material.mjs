@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { coveredSample } from './coverage.mjs'
 
 // Local classifications only. The district's palette IDs also serve walls,
 // other actors and props, and are free to change whenever art is repacked.
@@ -123,7 +124,7 @@ export function surfacePass(shader, charts, fine) {
   shader.vertexShader = `
     attribute vec2 aChart;
     attribute vec3 aTailor;
-    varying vec4 vChart;
+    ${coveredSample} vec4 vChart;
     flat out vec2 vTailor;
   ` + shader.vertexShader.replace('#include <project_vertex>', `
     vChart = vec4(aChart, aTailor.xy / 255.);
@@ -132,7 +133,7 @@ export function surfacePass(shader, charts, fine) {
   const normals = fine ? '#include <normal_fragment_begin>' :
     THREE.ShaderChunk.normal_fragment_begin.replace('normal *= faceDirection;', 'normal *= faceDirection;' + repair)
   shader.fragmentShader = `
-    varying vec4 vChart;
+    ${coveredSample} vec4 vChart;
     flat in vec2 vTailor;
     ${charts ? 'uniform highp sampler2DArray crowdCharts;' : ''}
   ` + shader.fragmentShader

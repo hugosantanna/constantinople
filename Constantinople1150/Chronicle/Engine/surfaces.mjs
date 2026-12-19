@@ -5,6 +5,7 @@ import { districtFog } from './illumination-sky.mjs'
 import { stoneClasses, stoneWork, stoneShift, stonePigment, stoneColor, stoneSample } from './stone.mjs'
 import { rainBindings, rainFlags } from './rain-surface.mjs'
 import { breadCrust } from './bread-crust.mjs'
+import { samplePigment } from './coverage.mjs'
 import { lampBatches, markOil, orderVessel, oilLight, wick, glassSurface, glassTint } from './lamp-glass.mjs'
 import { rainUniforms, rainWater, rainLevel, rainInterface, rainReflection } from './rain-surface-light.mjs'
 
@@ -287,6 +288,7 @@ function customize(shader, maps, flame, state, isDepth, rain, isGlass) {
     (coating ? 'uniform sampler2D cityCoating;\n' : '') + (rain ? rainUniforms : '') + shader.fragmentShader
     .replace('#include <map_fragment>', cut + (isDepth ? shadow : pigment))
   if (isDepth) return
+  if (!isGlass) samplePigment(shader)
   if (state.sunCaster) shader.uniforms.cityCasterMap = state.sunCaster
   if (stone) shader.fragmentShader = shader.fragmentShader
     .replace('diffuseColor.rgb *= surfaceColor.rgb', stonePigment + 'diffuseColor.rgb *= surfaceColor.rgb')
