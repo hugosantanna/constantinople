@@ -46,14 +46,13 @@ Press **F3** to compare the light. Drag any of the 28 sliders. **R**, **D** and 
 
 ## Source checkout on Windows
 
-Use Git LFS. The repository also contains a separate [AD 562 project](../AD_562.md). The following commands download just the 1150 inputs and the shared top-level files.
+Use Git LFS for the large source assets. The city is developed in one project under `Constantinople1150`. A regular clone checks out the whole active project.
 
 ```powershell
 git lfs install
-git clone --sparse https://github.com/hugosantanna/constantinople.git
+git clone https://github.com/hugosantanna/constantinople.git
 Set-Location constantinople
-git sparse-checkout set Constantinople1150
-git lfs pull --include="Constantinople1150/**"
+git lfs pull
 py -3.10 -m venv .venv
 $env:PATH = (Resolve-Path .venv/Scripts).Path + ';' + $env:PATH
 Set-Location Constantinople1150

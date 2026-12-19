@@ -1,6 +1,6 @@
 # Constantinople 1150 · Project scope
 
-**Reconstruct the entire city of Constantinople as it might have been in 1150, during the reign of Manuel I Komnenos.** A visitor should be able to follow a street from the waterfront to a market, enter a shop, meet the people working there and continue on to a monument. We build this world a district at a time.
+**Build a walkable Constantinople inspired by the city around 1150, during the reign of Manuel I Komnenos.** A visitor should be able to follow a street from the waterfront to a market, enter a shop, meet the people working there and continue on to a monument. We build this world a district at a time.
 
 The first playable district surrounds **Hagia Sophia**. Its streets, interiors and working households set the standard for later districts. The citywide study gives us a place to plan routes, topography and landmarks before those places are playable.
 
@@ -42,7 +42,7 @@ The first interaction follows the work of a bakery from preparation to sale. The
 1. Locate it in the city and identify the date, sources, conflicts and gaps. Record which features are proposals.
 2. Build in metres. Connect the entrances to real paths and inspect the skyline, the street approach and close details.
 3. Check the space in Blender and Unreal. Walk it in daylight and lamplight. Test stairs, collisions, visibility, hand contact, sound and movement.
-4. Measure frame time, memory and loading on recorded hardware. Keep the previous playable version while testing its replacement.
+4. Measure frame time, memory and loading on recorded hardware. Keep the current and previous playable builds. Retire the oldest local build when adding its successor.
 5. Record the route, screenshots, open defects, asset credits and instructions for reproducing the work. Extend the neighbourhood from a tested edge.
 
 ## Evidence and other periods
@@ -57,7 +57,7 @@ The first interaction follows the work of a bakery from preparation to sale. The
 
 A monument may have a measured plan and an imagined roof or interior. Record these separately. Treat later repairs and modern terrain as dated evidence. Preserve gaps and competing interpretations in the notes.
 
-**AD 562** is a separate historical study in this repository. It remains available for comparison. Its buildings, alignments and decoration need independent evidence before they can be used in the 1150 reconstruction.
+The city is loosely based on Constantinople around 1150. Use historical drawings for distinctive shapes, construction, materials and daily objects. Adapt details from nearby periods where they improve the setting. Record which features are interpretations so visitors and contributors can distinguish them from measured evidence.
 
 ## Where to contribute
 

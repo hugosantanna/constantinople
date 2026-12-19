@@ -17,9 +17,6 @@ Thumbs.db
 *.key
 .vs/
 .vscode/
-Constantinople562/Checks/*
-!Constantinople562/Checks/*.py
-!Constantinople562/Checks/*.cjs
 
 # Workstations and derived output
 .venv/
@@ -55,3 +52,13 @@ Constantinople1150/Furnishings/Lighting/Textures/
 Constantinople1150/SouthAisleBay/*.blend
 Constantinople1150/NaveArcade/*.blend
 Constantinople1150/Furnishings/Lighting/*.blend
+
+# Local releases, scratch work and verification records
+/Builds/
+/Work/
+/Archive/
+/Logs/
+/Cache/
+Constantinople1150/District[0-9]*/
+Constantinople1150/DistrictBuild*/
+Constantinople1150/FamilyBuild/
