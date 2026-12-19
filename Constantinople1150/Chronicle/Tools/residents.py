@@ -11,6 +11,7 @@ import hashlib
 
 import numpy as np
 from scipy.spatial.transform import Rotation
+from crowd_details import Ambient, complexion, landmarks
 
 # Layout from District/Tools/ensemble.py. The final two attributes sum to 16
 # bytes. Normals and vertex tints predate glTF and use linear RGB.
@@ -132,7 +133,7 @@ def bake_track(raw, keys, parents, rest):
     return pose
 
 
-def mesh(stream, record, palette, level):
+def mesh(stream, record, palette, level, keys, rest, ambient):
     points, tris = take(stream, '2i')
     require([points, tris] == record['lods'][level] and 0 < points < 2000000 and 0 < tris < 4000000,
             'Resident geometry length mismatch')
@@ -155,10 +156,21 @@ def mesh(stream, record, palette, level):
     out['w'] = src['w']
     out['j'] = src['j']
     index = ids.astype('<u2' if points <= 65535 else '<u4')
-    return out.tobytes() + index.tobytes()
+    names = record['materials']
+    anchors = None
+    if ambient is None:
+        ambient = Ambient(src['p'], ids, material, names)
+        anchors = landmarks(keys, rest, src, ids, material, names)
+    # Preserve the 40-byte record and native index order. An optional
+    # postamble carries one byte of light visibility and the close face UVs.
+    extra = ambient.sample(src, out['surface'], names).tobytes()
+    if ambient.detailed and level < 2:
+        require(np.isfinite(src['detail']).all(), 'Invalid portrait UV')
+        extra = src['detail'].astype('<f2').tobytes() + extra
+    return out.tobytes() + index.tobytes() + extra, len(extra) // points, ambient, anchors
 
 
-def bake_residents(world, folder, surface_index, write):
+def bake_residents(world, folder, surface_index, write, read_map=None, map_size=512):
     records = world['people']
     visits_stream = io.BytesIO((folder / 'Visits.regiapath').read_bytes())
     paths = visits(visits_stream, [rec['key'] for rec in records])
@@ -198,13 +210,20 @@ def bake_residents(world, folder, surface_index, write):
             continue
         palette = [surface_index[k] for k in record['materials']]
         levels = []
+        ambient = None
         for lod, (points, triangles) in enumerate(record['lods']):
-            payload = mesh(geo, record, palette, lod)
-            levels.append(dict(vertices=points, triangles=triangles, path=store(payload)))
+            payload, extra, ambient, marks = mesh(geo, record, palette, lod, keys, rest, ambient)
+            if lod == 0:
+                anchors = marks
+            levels.append(dict(vertices=points, triangles=triangles, appearance=extra, path=store(payload)))
         require(not geo.read(1), 'Trailing resident bytes')
         models[name] = dict(joints=joints, gait=stride*.01, tracks=tracks, palette=palette,
-                            motion=store(b''.join(blocks)), levels=levels)
+                            motion=store(b''.join(blocks)), levels=levels, landmarks=anchors)
     require(not clips.read(1) and set(models) == required, 'Incomplete crowd')
     print('Residents ready.', len(paths), 'people,', len(models), 'wardrobes and',
           sum(len(m['tracks']) for m in models.values()), 'local performances.', flush=True)
-    return dict(version=1, models=models, paths=paths)
+    result = dict(version=1, models=models, paths=paths)
+    if read_map is not None:
+        result['complexion'] = complexion(read_map, map_size, store)
+        result['complexion']['light'] = complexion(read_map, min(128, map_size), store)
+    return result

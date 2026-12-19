@@ -246,7 +246,7 @@ def prepare(force=False, size=512, skip_models=False):
     if 'wares' in world:
         payload['wares'] = world['wares']
     if world.get('people'):
-        payload['residents'] = bake_residents(world, SCENE, index, publish)
+        payload['residents'] = bake_residents(world, SCENE, index, publish, image_array, size)
     publish('district.json.gz', encode(payload))
     print('District ready.', len(models), 'renderable models and', len(routes), 'inspection routes.')
 
