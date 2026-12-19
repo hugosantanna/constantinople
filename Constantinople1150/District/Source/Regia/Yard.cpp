@@ -335,6 +335,26 @@ void FYard::UpdateCamera(float Dt,float Aspect)
         const FRotator Orbit(-4.,A.Yaw+Azimuth+180.f,0);
         Eye=Target-Orbit.Vector()*Distance;View=Orbit;
     }
+    else if(Playback&&!FilmView.IsNone())
+    {
+        // Use the same orbit convention as the F7 study. The visitor stays
+        // on screen left for both views. Look down the axe at close range,
+        // then ease back to a broadside for arrows and long spells.
+        const FVector F=(B.Feet-A.Feet).GetSafeNormal2D();
+        const double Gap=FVector::Dist2D(A.Feet,B.Feet);
+        const double Detail=FilmView=="Contact"?1.-FMath::SmoothStep(174.,375.,Gap):0.;
+        const FVector Mid=(A.Feet+B.Feet)*.5;
+        Target=Mid+F*(Detail*FMath::Min(41.,.27*Gap))+FVector(0,0,103.+9.*Detail);
+        const double Angle=F.Rotation().Yaw-110.-45.*Detail;
+        const double Span=FMath::Max((255.-81.*Detail)*FMath::Max(1.f,Aspect),Gap+195.-60.*Detail);
+        const double Arm=FMath::Lerp(FMath::Min(.85*Radius,Span*.92),160.,Detail);
+        const FVector Want=Target-FRotator(0.,Angle,0.).Vector()*Arm+FVector(0,0,42.+156.*Detail);
+        const float Desired=FMath::RadiansToDegrees(2.*FMath::Atan2(Span*.5,FVector::Distance(Target,Want)));
+        const bool Cut=Dt<=0.f||Eye.IsNearlyZero();
+        Eye=Cut?Want:FMath::VInterpTo(Eye,Want,Dt,9.f);
+        Lens=Cut?Desired:FMath::FInterpTo(Lens,Desired,Dt,9.f);
+        View=(Target-Eye).Rotation();
+    }
     else
     {
         const FVector F=(B.Feet-A.Feet).GetSafeNormal2D();

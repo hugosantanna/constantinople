@@ -146,6 +146,7 @@ struct FYard
     TWeakObjectPtr<UWorld> Stage;
     FRandomStream Dice{115011};
     FName Page="off",Tab="gear",Phase="ready",Reason;
+    FName FilmView;
     bool Portuguese=false,Sound=true,Ready=false;
     float Clock=0,Countdown=0,Range=0,PreviewYaw=0,PreviewZoom=1,Feedback=0;
     int32 Round=1,Score[2]={0,0},Winner=-1;

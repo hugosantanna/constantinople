@@ -18,6 +18,22 @@ Watch a light swing against a still Breaker with the guard down, then swap sides
 
 The pose comparison used the two fighter roles at 94, 113, 127 and 139 cm of separation at impact. These are distances **after** the lunge. All 16 exposed light strikes touched the cloth in that stationary check. The 240 heavy, guarded or shield-equipped controls kept their original bone and gear transforms. Moving and recoiling targets can still separate from the striking surface. The first HUD update can already show recoil, so check the preceding frame too.
 
+## Compare the same swing from three angles
+
+`Player` keeps the game's shoulder camera. `Ringside` shows both fighters from the weapon side, including their footing. `Contact` looks down toward the defender's sleeve at close range. The high camera returns to the side as the fighters move apart for archery. Both review cameras keep the visitor on the left. They run in the offscreen recorder only.
+
+For a short inspection, record the first four weapons. Keep the native 30 Hz clock and compare the numbered frames around the first loss of health. The same cameras can follow a complete `Duel` or a `Guard` exercise. Give each angle its own group.
+
+```powershell
+$yard = '.\Constantinople1150\District\Tools\Yard.ps1'
+$package = '.\Constantinople1150\DistrictBuildDevBasin\Windows'
+foreach ($angle in 'Player', 'Ringside', 'Contact') {
+    & $yard -Windows $package -Shot TestGear -Frames 240 -Step 1 -Clean -View $angle -Group "Observe$angle"
+}
+```
+
+The recorder requires the game to acknowledge an alternate camera in `result.txt`. Compare the numbered action rows, health and range for each recording. The viewpoint affects stereo position and level. For a chaptered movie covering all weapons, use `.\Develop.cmd Film -Cut Armory -View Ringside -Name SideWeapons` with an imported editor build or add `-Windows` with a current package. A camera change always requires recording new frames.
+
 ## Check the moving camera
 
 With the current editor module and district imported, run these commands from the repository root. The [film guide](BronzeYardFilm.md) covers setup and frame output.

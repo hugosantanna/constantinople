@@ -13,9 +13,13 @@ param(
     [ValidateRange(360,4320)][int]$Height=1080,
     [string]$Engine='C:\Program Files\Epic Games\UE_5.9',
     [string]$Windows,
+    [ValidateSet('Player','Ringside','Contact')][string]$View='Player',
     [switch]$Night,[switch]$Clean,[switch]$Mix,[switch]$Portuguese,[switch]$SystemFont
 )
 $ErrorActionPreference='Stop'
+if($View -ne 'Player' -and $Shot -notin 'TestGear','Guard','Bow','Spell','Result','TestAI','Duel'){
+    throw 'Select a fight or weapon trial for an alternate combat camera.'
+}
 if($Shot -in 'TestVisit','TestPad' -and $Frames -lt 360){$Frames=360}
 if($Shot -eq 'TestKnot' -and $Frames -lt 1190){$Frames=1190}
 if($Shot -eq 'TestBench' -and $Frames -lt 420){$Frames=420}
@@ -33,6 +37,7 @@ $flags=@('-unattended','-UseFixedTimeStep','-fps=30','-NoSplash','-nopause','-No
     '-RenderOffscreen','-windowed',"-ResX=$Width","-ResY=$Height","-YardFilm=$Shot","-YardFrames=$Frames",
     "-YardGroup=$Group","-YardStep=$Step",('-UserDir="'+$homeDir+'"'),('-abslog="'+$homeDir+'\Regia.log"'))
 if($Shot -eq 'Check'){$flags+='-nullrhi'}
+if($View -ne 'Player'){$flags+="-YardView=$View"}
 if($Mix){$flags+=@('-ForceSound','-DeterministicAudio','-ReviewMix','-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0')}
 else{$flags+='-NoSound'}
 if($Night){$flags+='-YardNight'}
@@ -72,6 +77,9 @@ if($Shot -eq 'Check'){
     if(!(Select-String -LiteralPath "$dest/result.txt" -Pattern '^success=1' -Quiet)){throw 'Yard evaluation failed.'}
 }else{
     if(!(Select-String -LiteralPath "$dest/result.txt" -Pattern '^complete=1' -Quiet)){throw 'Take incomplete.'}
+    if($View -ne 'Player' -and !(Select-String -LiteralPath "$dest/result.txt" -Pattern "^camera=$View$" -Quiet)){
+        throw "The game did not confirm the $View camera. Check the executable version."
+    }
     if(Select-String -LiteralPath "$dest/result.txt" -Pattern '^FAILED' -Quiet){
         Get-Content -LiteralPath "$dest/result.txt"|Select-String '^FAILED'
         throw 'Unreal player control checks failed.'

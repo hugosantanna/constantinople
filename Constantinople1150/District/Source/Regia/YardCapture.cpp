@@ -260,6 +260,13 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
             Yard->Start(this,V,PC);
             Yard->Portuguese=FParse::Param(FCommandLine::Get(),TEXT("YardPT"));
             Yard->Cinematic=FParse::Param(FCommandLine::Get(),TEXT("YardClean"));
+            FString Angle;
+            if(Duel&&FParse::Value(FCommandLine::Get(),TEXT("YardView="),Angle)&&
+                (Angle==TEXT("Ringside")||Angle==TEXT("Contact")))
+            {
+                Yard->FilmView=FName(*Angle);
+                FilmNotes+=TEXT("camera=")+Angle+TEXT("\n");
+            }
             SetLight(FParse::Param(FCommandLine::Get(),TEXT("YardNight")));
         }
     }

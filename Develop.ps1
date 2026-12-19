@@ -17,6 +17,7 @@ param(
     [ValidateRange(1024,65535)][int]$Port=11500,
     [switch]$NoOpen,
     [ValidateSet('Duel','Combat','Review','Armory')][string]$Cut='Duel',
+    [ValidateSet('Player','Ringside','Contact')][string]$View='Player',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$FromTake,
     [string]$Windows,
     [switch]$Portuguese,
@@ -284,6 +285,9 @@ switch ($Action) {
     }
     'Film' {
         if ($FromTake -and $Windows) { throw 'Use -Windows to capture or -FromTake to edit an existing recording.' }
+        if ($View -ne 'Player' -and ($FromTake -or $Cut -eq 'Review')) {
+            throw 'Camera position is chosen during a new recording. The annotated review uses the normal player view.'
+        }
         if (!$Name) { $Name=$Cut+(Get-Date -Format yyyyMMddHHmmss) }
         $out=Join-Path $work "Film\Takes\$Name"
         if (Test-Path -LiteralPath $out) { throw "Choose a new -Name. The export folder already exists at $out" }
@@ -311,7 +315,8 @@ switch ($Action) {
             # Check encoder dependencies before recording thousands of frames.
             Invoke-RegiaPython @('-c',"import PIL, numpy, scipy, shutil; assert shutil.which('ffmpeg') and shutil.which('ffprobe'), 'Install ffmpeg and ffprobe'")
             foreach ($shot in $plan.Keys) {
-                & "$tools\Yard.ps1" @capture -Shot $shot -Frames $plan[$shot]
+                $camera=if ($shot -eq 'Fitting') { 'Player' } else { $View }
+                & "$tools\Yard.ps1" @capture -Shot $shot -Frames $plan[$shot] -View $camera
             }
         }
         Invoke-RegiaPython ($edit+@("--group=$group","--output=$movie",'--threads=3'))

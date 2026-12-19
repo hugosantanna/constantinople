@@ -9,7 +9,7 @@ from PIL import Image
 
 import yard_duel_review as review
 import yard_duel_review_art as art
-from yard_duel_review_data import make_lesson
+from yard_duel_review_data import make_lesson, read_take
 
 
 def sample(offset=0):
@@ -160,6 +160,14 @@ class Timing(unittest.TestCase):
             for image in [art.cover(None), art.cover(None, True), art.compare(files, lesson, 0),
                           art.compare(files, lesson, lesson.approach)]:
                 self.assertEqual(image.size, (1920, 1080))
+
+    def test_closeups_require_the_original_camera(self):
+        with TemporaryDirectory() as temp, patch('yard_duel.timeline', return_value=(515, 446, None)):
+            for angle in ('Ringside', 'Contact'):
+                folder = Path(temp)
+                (folder/'result.txt').write_text(f'camera={angle}\n', encoding='utf-8')
+                with self.assertRaisesRegex(ValueError, 'player camera'):
+                    read_take(folder)
 
     def test_reject_without_overwriting(self):
         with TemporaryDirectory() as temp:

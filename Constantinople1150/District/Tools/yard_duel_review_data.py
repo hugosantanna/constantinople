@@ -266,6 +266,8 @@ def read_take(folder):
     require(145 <= count <= 2168 and count-score == yard_duel.HOLD,
             'Expected a full Duel with exactly 69 frames of score')
     report = (folder/'result.txt').read_text(encoding='utf-8-sig').splitlines()
+    require(not any(row.startswith('camera=') and row != 'camera=Player' for row in report),
+            'The coaching close-ups use the player camera. Use the uncut film for alternate angles.')
     require(f'PASS rehearsal frames={score+1} hits=5/5 parries=1/1' in report,
             'Expected five hits and a parry for each fighter')
     rows = [line.lower().split() for line in report if line.strip()[:1].isdigit()]
