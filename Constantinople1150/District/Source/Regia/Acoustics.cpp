@@ -88,8 +88,8 @@ void URegiaAcoustics::Open(ADistrictMode* Owner,bool Test,bool Capture)
          TEXT("LoopVoices0"),TEXT("LoopVoices1"),TEXT("LoopBreeze"),TEXT("LoopStill"),TEXT("LoopEvening")})Read(Name);
     for(const auto* Name:{TEXT("LoopOven"),TEXT("Knead0"),TEXT("Knead1"),TEXT("Peel0"),TEXT("Peel1"),TEXT("SmallChange"),TEXT("Crust")})Read(Name);
     for(const auto* Name:{TEXT("Tap_wood"),TEXT("Tap_clay"),TEXT("Tap_metal"),TEXT("Tap_wicker"),
-         TEXT("Tap_cloth"),TEXT("Tap_food"),TEXT("ClayBreak")})Read(Name);
-    UE_LOG(LogTemp,Display,TEXT("REGIA sound library=%d expected=68"),Sounds.Num());
+         TEXT("Tap_cloth"),TEXT("Tap_food"),TEXT("ClayBreak"),TEXT("WaterEntry")})Read(Name);
+    UE_LOG(LogTemp,Display,TEXT("REGIA sound library=%d expected=69"),Sounds.Num());
     bActive=(!Test||Capture)&&Mode->GetWorld()->GetAudioDeviceRaw()!=nullptr;
     bRecord=Capture&&bActive;
     if(!bActive)return;

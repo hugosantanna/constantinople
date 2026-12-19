@@ -475,6 +475,10 @@ def shell():
             stop('Hinge',80.241,206.916,.08,-11,-90,1.724,False)+[52.],
             stop('Lip',81.147,206.649,.08,-11,-137,1.658,False)+[41.],
             stop('Dome',80.241,212.322,.08,41,83,1.74,False)])
+    audience_walk()
+
+
+def audience_walk():
     inspection('Audience',[
         stop('Steps',49.897,216.571,COURT,18,0,1.77),
         stop('Arch',60.856,216.609,.08,19,1,1.54,False),
@@ -485,7 +489,9 @@ def shell():
         stop('Tree',89.607,216.692,.518,15,-34,1.545,False),
         stop('Lions',91.211,216.422,.664,-6,37,1.637,False),
         stop('Gold',92.469,216.649,.664,8,0,1.83,False),
-        stop('Return',89.189,216.547,.372,18,180,1.81,False),
+        # Descend all four risers before the camera holds. The 31 cm
+        # capsule can still rest on the higher tread over a mid-stair mark.
+        stop('Return',88.231,216.547,.08,18,180,1.81,False),
         stop('SideArm',80.209,216.421,.08,6,89,1.74,False),
         stop('Desk',80.231,224.875,.08,1,46,1.68,False),
         stop('Out',80.256,216.623,.08,6,180,1.54,False),

@@ -224,6 +224,7 @@ private:
     int32 FlightChecks=0;
     void WalkFilm(AVisitor* V,APlayerController* PC,float Dt);
     void TestPottery(AVisitor* V,APlayerController* PC,float Dt);
+    void TestSea(AVisitor* V,APlayerController* PC,float Dt);
     void TestTrade(AVisitor* V,APlayerController* PC,float Dt);
     bool Deal(AVisitor* V,APlayerController* PC,float Dt,const FRegiaInput& Input);
     bool CounterInput(AVisitor* V,APlayerController* PC,float Dt);

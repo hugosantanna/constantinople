@@ -8,6 +8,8 @@ from tidewear import exposed_pair,joint
 from headland import lantern
 from upper_trade import post
 
+FISH_STALLS=(-25.113,-20.381,-15.617)
+
 
 def pitcher(k):
     f=Frame(Piece('StowedJar'+str(k),df=False))
@@ -166,7 +168,7 @@ def work():
     paired(p,q)
 
     p,q=exposed_pair('FishQuay',*GATE,WHARF,YAW)
-    for i,u in enumerate((-25.113,-20.381,-15.617)):
+    for i,u in enumerate(FISH_STALLS):
         stall(p,q,u,15.982,0.,i+2,'landing')
         p.instance('Tub',u-.397,18.436,.0,i*36,1.21,limit=43.)
         q.drum('Collision',u-.397,18.436,-.086,.339,.551,n=11)

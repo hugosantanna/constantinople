@@ -17,15 +17,50 @@ STATIONS=(-1.,-.977,-.943,-.901,-.851,-.792,-.731,-.664,-.593,-.518,-.438,
           .518,.593,.664,.731,.792,.851,.901,.943,.977,1.)
 
 
-class Launch(Exposed):
-    """Small hull, fittings and cargo use one coherent wave transform."""
-    def slot(self,mat):
-        name='Tide'+mat if 'Tide'+mat in surfaces else mat
-        key=self.name+'_'+name
-        if key not in surfaces:
-            u,v=self.berth[:2]
-            surfaces[key]=dict(surfaces[name],launch=(*shore(u,v),v))
-        return super().slot(key)
+def secure(f,index):
+    """Local hull solids and mooring lines pivoting at fixed posts.
+
+    Chaos drives a single rigid body. The rope mesh starts at a post and
+    is swung about its own origin when the corresponding cleat moves.
+    """
+    from scipy.spatial import ConvexHull
+    from tide_model import CRAFT, eyes
+    from stonework import mesh_records, place, digest
+    import json
+    name,(u,v,a,length,w),_=CRAFT[index]
+    deck=.679 if index==0 else .239
+    station=pattern(length,w,deck,index!=0)
+    points=[]
+    for s in (-1,1):
+        for t in (-.945,-.71,-.411,0.,.416,.726,.939):
+            for h in (0.,.337,.721,1.):
+                x,y,z=station(t,s,h)
+                # Do not bridge the open boat over its thwarts. Use a
+                # low convex envelope for contact with the water and cargo.
+                points.append((x,y,min(z,deck+.216)))
+    points=np.array(points)
+    cloud=points[ConvexHull(points).vertices].round(6).tolist()
+    assert 4<=len(cloud)<=64
+    x,y=shore(u,v)
+    frame=Frame(None,x,y,SEA,YAW+a)
+    for j,grip in enumerate(eyes(index)):
+        # Register the visible cord at a belaying pin on the inside rail.
+        r=.048 if index==0 else .031
+        f.drum('Cedar',*grip[:2],deck-.052,r,grip[2]-deck+.136,9,c=.743)
+        f.ring('Rope',*grip[:2],grip[2]-.027,r+.012,.016,13,6,c=.724)
+        world=frame.pt(*grip)
+        post=min(POSTS,key=lambda q:dist(q,world))
+        label='PierLine%d_%d'%(index,j)
+        rope=Frame(Piece(label,nanite=False,df=False))
+        cord(rope,(0.,0.,0.),minus(world,post),.036 if index==0 else .022,
+             min(.317,.119*dist(post,world)),n=20)
+        rope.mesh.save(False)
+        place(label,post,static=False,style=label)
+    f.mesh.save(False)
+    meta=mesh_records[name]
+    meta['convex']=[cloud]
+    meta['hash']=digest((meta['hash']+json.dumps(cloud,separators=(',',':'))).encode())
+    place(name,(x,y,SEA),YAW+a,static=False,style='Berth%d'%index)
 
 
 def rigging_materials():
@@ -38,11 +73,9 @@ def rigging_materials():
         surfaces[k]=dict(surfaces[name],both=True)
 
 
-def vessel(name,spec):
-    u,v,a,_,_=spec
-    mesh=Launch(name)
-    mesh.berth=spec
-    return Frame(mesh,*shore(u,v),SEA,YAW+a)
+def vessel(name):
+    # The simulation and hulls use the waterline as their local origin.
+    return Frame(Exposed(name,nanite=False,df=False))
 
 
 def pattern(length,beam,deck,open_boat):
@@ -161,6 +194,8 @@ def rudders(f,length,beam,deck):
     for side in (-1,1):
         base=(-length*.284,side*beam*.417,deck+.476*a)
         out=(-length*.326,side*beam*.541,deck+.27*a)
+        pin=(-length*.278,side*beam*.295,deck-.076)
+        f.beam('Cedar',pin,base,.163*a,.217*a,c=.786)
         f.beam('Wood',base,out,.161*a,.24*a,c=.781)
         top=(-length*.255,side*beam*.438,deck+1.38*a)
         tip=(-length*.474,side*beam*.619,-1.16*a)
@@ -265,7 +300,8 @@ def gangplank(f,g):
         x=side*(BOARD-.083)
         anchor=(x,end-.084,DECK+1.08)
         f.drum('Wood',x,end-.084,DECK-.034,.067,1.161,11,c=.671)
-        cord(f,(x,start+.178,foot+.894),anchor,.032,.077)
+        # Meet the actual rail post on the pier head.
+        cord(f,(side*BOARD,start+.261,foot+.842),anchor,.032,.077)
         g.box('Collision',x,(start+end)*.5,foot-.16,.16,end-start,1.291)
 
 
@@ -321,7 +357,7 @@ def freighter():
 def boats():
     rigging_materials()
     freighter()
-    p=vessel('LittleCoaster',COASTER)
+    p=vessel('LittleCoaster')
     length,w=COASTER[3:]
     hull(p,length,w,.679,trim='OakBlue')
     planking(p,length,w,.679,False)
@@ -329,15 +365,12 @@ def boats():
     mast,low,high=spar(p,.437,.679,w,.678)
     cord(p,mast,(4.331,0.,1.965),.026,.106,n=20)
     cord(p,high,(-4.326,.213,2.073),.021,.191,n=18)
-    for j in (-1,1):
-        tie(p,(j*3.561,-.594,1.216),.037,.317)
     coil(p,-.811,-.602,.697,.233,4,-43)
-    p.mesh.save()
+    secure(p,0)
     for j,spec in enumerate(SKIFFS):
-        p=vessel('MarketSkiff'+str(j),spec)
+        p=vessel('MarketSkiff'+str(j))
         length,w=spec[3:]
         hull(p,length,w,.239,True)
         planking(p,length,w,.239,True)
         coil(p,.271,0,.256,.208,3,113)
-        tie(p,(length*.429,0.,.765),.022,.39)
-        p.mesh.save()
+        secure(p,j+1)

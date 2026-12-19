@@ -43,6 +43,34 @@ def gravity(offset):
     return '\n'.join(lines+['return d * Fade;'])
 
 
+def impulse(api,chart,clock):
+    # Each slot is written once on contact. The material evaluates the
+    # packet independently at full render rate. Keep the height and radial
+    # derivative together so a moving ring refracts and reflects light.
+    params={'Chart':chart,'Seconds':clock}
+    lines=['float3 wave=float3(0.,0.,0.);']
+    for i in range(6):
+        name='Impact'+str(i)
+        v=api['expr']('VectorParameter',0,parameter_name=name,
+                       default_value=api['C'](0.,0.,-20.,0.))
+        params[name]=api['op']('AppendVector',v,(v,'A'),2)
+        lines.append('{ float4 hit='+name+';')
+        lines.append("""
+        float age = Seconds - hit.z;
+        [branch] if(age >= 0. && age < 3.6 && hit.w>0.) {
+            float2 offset = 8.*Chart-hit.xy;
+            float r = max(.001,length(offset));
+            float front = r-1.66*age;
+            float height = .063*hit.w*exp(-2.33*front*front-.72*age)
+                           * saturate(age*13.)*saturate(3.6-age);
+            float s, c;
+            sincos(front*12.1,s,c);
+            wave.z += height*s;
+            wave.xy -= offset/r*height*(12.1*c-4.66*front*s);
+        }}""")
+    return custom(api,'Impact wakes from Chaos','\n'.join(lines+['return wave;']),params,col=4)
+
+
 OPTICS="""
 // The first field ends 1.48 m from the nearest solid. The second
 // interrupts waves in the lee of a pile. The third traces the shallows.
@@ -51,7 +79,7 @@ float lee = Contact.g;
 float shoal = Contact.b;
 float2 distortion = Small.xy + 0.53*Rings.xy;
 float gust = saturate(0.32 + 0.94*Streak.b - 0.28*lee);
-float2 slopes = LongWave.xy + (distortion*gust + Ripples.xy*0.47)*(1.0-0.28*lee);
+float2 slopes = LongWave.xy + Wake.xy + (distortion*gust + Ripples.xy*0.47)*(1.0-0.28*lee);
 // Retreating lace and a much finer, intermittent line on contact.
 float pulse = sin(Seconds*3.61 + Streak.b*4.28 - shore*15.3);
 float front = shore + 0.36*LongWave.z + 0.056*pulse;
@@ -61,6 +89,7 @@ float lace = pow(saturate(1.0-abs(front+curl*0.396-0.926)*14.0),2.0);
 float crest = smoothstep(0.129,0.196,LongWave.z+Streak.r*0.043-0.031);
 float foam = saturate(froth*(0.23+0.77*Cells.g) + 0.40*lace*Streak.g + crest*Cells.g*0.52);
 foam *= saturate(0.27 + Streak.r + Cells.r*0.639);
+foam = saturate(foam+smoothstep(.086,.542,length(Wake.xy)+abs(Wake.z)*7.)*(.28+.72*Cells.g));
 float grain = lerp(0.82,1.18,Cells.b);
 Gloss = saturate(GrainRough*grain + 0.051*lee + 0.368*foam);
 Coverage = saturate(0.023 + 0.035*lee + 0.91*foam);
@@ -88,14 +117,15 @@ def build(api,recipe,paint,rough,normal,vertices):
         wire(coords,node,'Coordinate')
         return node
     params={'Chart':chart,'Seconds':clock,'Fade':(vertices,'A')}
-    plug(custom(api,'Crossed swells in centimetres',gravity(True),params,col=4),
-         'WORLD_POSITION_OFFSET')
+    wakes=impulse(api,chart,clock)
+    swell=custom(api,'Crossed swells in centimetres',gravity(True),params,col=4)
+    plug(api['add'](swell,api['mul'](wakes,[0.,0.,100.],5),6),'WORLD_POSITION_OFFSET')
     wave=custom(api,'Analytic sea slopes',gravity(False),params,col=4)
     wire(flow(.017,.047,1.),normal,'UVs')
     contact=expr('TextureCoordinate',0,coordinate_index=1)
     local=api['op']('Saturate',contact,col=2)
     domain=recipe['marine']
-    feeds=dict(Seconds=clock,LongWave=wave,BodyTint=paint,GrainRough=rough,
+    feeds=dict(Seconds=clock,LongWave=wave,Wake=wakes,BodyTint=paint,GrainRough=rough,
         Contact=sample('Masks','',domain['distance'],local),
         Small=normal,
         Ripples=sample('Normal','',recipe['normalMap'],flow(.091,-.071,3.731)),
@@ -160,22 +190,3 @@ def growth(api,r,base,rough,normal):
              Rock=sample('Normal','','MossFace_N',metric(.591)),
              Colonisation=const(spec)),[('Stained',3),('WornRoughness',1)],col=10)
     return (n,'Stained'),(n,'WornRoughness'),(n,'return')
-
-
-def float_boat(api,recipe):
-    # All parts of one boat use its origin, never the individual vertex's
-    # wave height. A reduced first-order pitch and roll keeps the hull rigid
-    # while waves pass along the rail. The walkable freighter stays still.
-    centre=api['vector']('Keel',recipe['launch'])
-    script=gravity(False).replace('Chart * 8.0','Chart.xy')
-    script=script.replace('return d * Fade;',"""
-    float2 arm = PositionM.xy - Chart.xy;
-    float height = PositionM.z + 34.2;
-    float damp = 0.463 + 0.537 * saturate((Chart.z - 20.0) / 47.0);
-    float roll = 0.227 * damp;
-    return 100.0 * float3(d.xy*height*roll, .757*d.z*damp - dot(arm,d.xy)*roll);
-    """)
-    motion=custom(api,'Rigid motion at the keel',script,
-        dict(Chart=centre,Seconds=api['expr']('Time',0),
-             PositionM=api['mul'](api['expr']('WorldPosition',0),.01,2)),col=6)
-    api['plug'](motion,'WORLD_POSITION_OFFSET')
