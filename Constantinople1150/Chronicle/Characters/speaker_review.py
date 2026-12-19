@@ -38,7 +38,7 @@ SETUP = """async ([site,node,hour]) => {
 }"""
 # Seek through the production delivery curve rather than advancing the
 # animation mixer directly. The same timestamp may be sampled repeatedly.
-FRAME = """async ([id,language,seconds,range]) => {
+FRAME = """async ([id,language,seconds,range,measure]) => {
     const {stage:s,game,state}=window.blocking
     const actor=s.cast.actors[id],camera=s.camera
     s.paint(game,0,{...state,take:seconds,lang:language})
@@ -63,7 +63,16 @@ FRAME = """async ([id,language,seconds,range]) => {
     const eye=at.clone().project(camera)
     if (Math.abs(eye.x)>1 || Math.abs(eye.y)>1) throw Error('Speaker outside the frame')
     const bone=id=>actor.object.getObjectByName(id)
+    let gaze
+    if (measure) {
+        const frame=bone('head').matrixWorld.clone().invert()
+        const local=o=>o.matrixWorld.clone().premultiply(frame).toArray()
+        const pose={}
+        actor.object.traverse(o=>{ if (o.isBone) pose[o.name]=local(o) })
+        gaze={pose,view:local(camera)}
+    }
     return {
+        gaze,
         line:actor.part.text,clip:actor.current,
         eye:eye.toArray(),jaw:actor.cue?.jaw,
         lid:['l','r'].map(side=>bone('lid_'+side).quaternion.x),
@@ -82,6 +91,20 @@ def atomic(path,data):
 def capture(page,args):
     report = []
     for role in args.speakers:
+        instrument = None
+        if args.gaze:
+            from check import File
+            from check_gaze import Aperture
+            assets = json.loads((args.library/'manifest.json').read_text('utf8'))['assets']
+            instrument = Aperture(File(args.library,role,assets[role]))
+
+        def sample(language,seconds,distance):
+            data = page.evaluate(FRAME,[role,language,seconds,distance,args.gaze])
+            pose = data.pop('gaze',None)
+            if instrument:
+                data['aperture'] = instrument.on_stage(**pose)
+            return data
+
         site,hour,say,show = SPEAKERS[role]
         cases = [('reply',say,'en',1.12),('object',show,'pt',1.85)]
         for kind,node,lang,time in cases:
@@ -90,7 +113,7 @@ def capture(page,args):
                 raise RuntimeError('Missing speaker '+role)
             for camera in ('street','portrait'):
                 image = f'{role}-{kind}-{camera}.png'
-                data = page.evaluate(FRAME,[role,lang,time,.68 if camera=='portrait' else 0.])
+                data = sample(lang,time,.68 if camera=='portrait' else 0.)
                 atomic(args.output/image,page.screenshot(type='png'))
                 report.append(dict(id=role,hour=hour,node=node,lang=lang,camera=camera,
                                    kind=kind,seconds=time,file=image,**data))
@@ -99,7 +122,7 @@ def capture(page,args):
             for i in range(round(args.motion*args.fps)):
                 time = round(i/args.fps,6)
                 image = f'{role}-motion-{i:04}.png'
-                data = page.evaluate(FRAME,[role,'en',time,.68])
+                data = sample('en',time,.68)
                 atomic(args.output/image,page.screenshot(type='png'))
                 report.append(dict(id=role,hour=hour,node=say,lang='en',camera='motion',
                                    kind='reply',seconds=time,file=image,**data))
@@ -140,6 +163,7 @@ def main():
     p.add_argument('--profile',choices=('light','high','study'),default='high')
     p.add_argument('--motion',type=float,default=0.,help='Include this many seconds of the first line')
     p.add_argument('--fps',type=int,default=25)
+    p.add_argument('--gaze',action='store_true',help='Measure lid and iris coverage from the game camera')
     p.add_argument('--width',type=int,default=1024)
     p.add_argument('--height',type=int,default=576)
     args = p.parse_args()

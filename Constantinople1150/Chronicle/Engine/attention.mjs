@@ -16,6 +16,19 @@ const hand = new THREE.Vector3(), front = new THREE.Vector3()
 const pitchOf = v => -Math.atan2(v.y, Math.hypot(v.x, v.z))
 const yawOf = v => Math.atan2(v.x, v.z)
 const residual = (a, cap) => a - clamp(a * .39, -cap, cap)
+const lidArc=THREE.MathUtils.degToRad(34)
+const pitchLimit=THREE.MathUtils.degToRad(14)
+const openLimit=THREE.MathUtils.degToRad(-.68)
+const followPitch=pitch=>clamp(pitch,-pitchLimit,pitchLimit)*(pitch>=0?.78:.57)
+
+// Recover the travel left by the authored pitch before tracking the
+// listener. The globe already includes the contact blend. At the peak
+// of a blink no travel remains, so the two lids stay together.
+export function lidChange(before,after,angle) {
+  const following=followPitch(before)
+  const free=clamp((lidArc-angle)/(lidArc-following),0,1)
+  return Math.max(openLimit-angle,(followPitch(after)-following)*free)
+}
 
 function sampleFace(root, source) {
   const take = {}
@@ -68,6 +81,7 @@ export class Attention {
     this.tongue = joint('tongue')
     this.corners = [joint('crease_l'), joint('crease_r')]
     this.k = source.descriptor.height / 1.731
+    this.fittedGaze=source.descriptor.gaze?.version===1
     this.face = sampleFace(root, source)
     this.fields = []
     const watch = target => this.fields.push({ target, base: target.clone(), posed: target.clone() })
@@ -186,12 +200,20 @@ export class Attention {
       // The opening and pupil centre sit slightly below the rotation
       // centre. Moving the origin preserves the straight-ahead +Z ray.
       local.y += this.k * .00248
+      const prior=this.fittedGaze ? axes.setFromQuaternion(globe.quaternion,'YXZ').x : 0
       const rotation = orient(local, .252, .197)
       globe.quaternion.slerp(rotation, contact * .953)
-      // Follow a downward glance with the upper rim. Leave full closure
-      // untouched, including the outward travel over the cornea.
       const lid = this.lids[index]
       if (!lid) continue
+      if (this.fittedGaze) {
+        const next=axes.setFromQuaternion(globe.quaternion,'YXZ').x
+        const tilt=lidChange(prior,next,2*Math.atan2(lid.quaternion.x,lid.quaternion.w))
+        const travel=.00132*this.k, rest=this.lidRest[index]
+        lid.quaternion.multiply(q.setFromEuler(axes.set(tilt,0,0,'YXZ')))
+        lid.position.z=clamp(lid.position.z+tilt*travel/lidArc,rest,rest+travel)
+        continue
+      }
+      // Earlier rigs baked a single downward correction.
       const open = clamp(1 - lid.quaternion.x / .29, 0, 1)
       const tilt = Math.max(0, globe.quaternion.x) * 1.52 * contact * open
       lid.quaternion.multiply(q.setFromEuler(axes.set(tilt, 0, 0, 'YXZ')))

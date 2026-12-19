@@ -17,6 +17,7 @@ import forearm
 from gltf import orientation, xyz
 from kit import LR, Pose, angle, atelier, ease, unit
 from performance import beat, expression, socket, torso
+from gaze import aim_at
 from presentation import curl, finger, reach
 
 
@@ -122,9 +123,7 @@ def show(o,t):
     clasp(p,'_r',-1,at,axes,0.,7.4,admit=admit)
     away = 0. if above else 1.-ease((t-.183)/.173)
     spare(p,at,axes,away,0. if above else 1.-ease((t-.288)/.103))
-    expression(p,o.name,t,'show_letter')
-    for s,g in LR:
-        p.bone('globe'+s,angle(1.21*g+2.3*g*glance)@angle(-13.7*glance,'X'))
+    expression(p,o.name,t,'show_letter',aim_at(p,at,glance))
     return atelier.garment(p,t,idle=True).solve()
 
 
@@ -186,9 +185,7 @@ def traveller(o,name,t):
     axes = angle(yaw)@angle(pitch,'X')@angle(roll,'Y')
     clasp(p,'_r',-1,at,axes,loose,7.4+7.*high,decoy)
     spare(p,at,axes if not decoy else angle(1.6*sin(u)),away,open_hand)
-    expression(p,o.name,t,name)
-    for s,g in LR:
-        p.bone('globe'+s,angle(1.13*g+2.3*g*glance)@angle(-14.11*glance,'X'))
+    expression(p,o.name,t,name,aim_at(p,at,glance))
     return atelier.garment(p,t,idle=True).solve()
 
 

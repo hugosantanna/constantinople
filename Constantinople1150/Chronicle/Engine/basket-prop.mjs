@@ -238,9 +238,8 @@ function tie(b) {
   }
 }
 
-// Anna displays the stamped face. Here the rounds are upright, so we see
-// almost exclusively the rim where planar UVs stretch. Project from just
-// beneath the loaf onto a hemisphere. The cast library stays unmodified.
+// Earlier libraries used planar UVs on the display loaf. For those only,
+// project a local copy from beneath the bread to avoid streaks on the rim.
 function roundCrust(source) {
   const surface = source.clone()
   const { position, uv } = surface.attributes
@@ -286,11 +285,12 @@ export class BasketProp {
     this.mark.rotation.x = .38
     this.bread = []
     if (library?.loaded.has('loaf')) {
+      const mapped = library.loaded.get('loaf')?.descriptor?.crustUV === 1
       for (let i = 0; i < 3; i++) {
         const seat = new THREE.Group()
         const loaf = library.copy('loaf')
         const crust = loaf.getObjectByName('loaf_HotCrust')
-        if (crust?.geometry?.attributes.uv) {
+        if (!mapped && crust?.geometry?.attributes.uv) {
           this.crust ??= roundCrust(crust.geometry)
           crust.geometry = this.crust
         }

@@ -232,14 +232,24 @@ export function talkPanel(app) {
   const options = []
   const end = c.status.complete
   let words = lineNow && l(lineNow.text)
-  const visiting=lineNow?.node?.startsWith('household.')
+  const enquiry=lineNow?.node?.startsWith('water.')
+  const visiting=enquiry || lineNow?.node?.startsWith('household.')
   const lamp=c.lamp
   const option = (id, text, run, glyph) => options.push({ id, text, run, glyph })
   if (lineNow) for (const choice of lineNow.choices) {
     const glyph = choice.duel ? 'hands' : choice.stat ? 'stat' : choice.delta?.coins < 0 ? 'coin' : null
-    const id = choice.id === 'leave' && lineNow.node?.startsWith('knock.') ? 'knock-leave' : choice.id
+    const id = enquiry ? 'water-'+choice.id :
+      choice.id === 'leave' && lineNow.node?.startsWith('knock.') ? 'knock-leave' : choice.id
     options.push({ id, text: l(choice.text), disabled: choice.disabled, reason: l(choice.reason), glyph,
       run: () => app.reply(lineNow.node, choice.id) })
+  }
+  if (!visiting && c.waterLead?.target===s.id) {
+    option('water',l(c.waterLead.action),()=>{
+      const question=c.askWater(s)
+      if (!question) return app.play()
+      app.dialogue=question
+      app.draw()
+    },'ask')
   }
   if (!visiting && lamp?.target===s.id && !lamp.available) {
     const evening=lamp.phase==='invite'
@@ -262,7 +272,7 @@ export function talkPanel(app) {
   if (!visiting && s.id === 'leon') {
     if (!lineNow) words = t('“The square is clear. Shall we practise? No iron, no grudges.”',
       '“A praça está livre. Vamos treinar? Sem ferro, sem rancor.”')
-    if (!c.intervening && !lineNow?.node?.startsWith('table.') && (!lineNow || options.length <= 4)) {
+    if (!c.carryingCup && !c.intervening && !lineNow?.node?.startsWith('table.') && (!lineNow || options.length <= 4)) {
       option('spar', t('Ask for a lesson', 'Pedir uma lição'), () => app.readyBout('spar'), 'hands')
       if (c.game.claimed.includes('duel:spar')) {
         option('master', t('Try the harder drill', 'Tentar o treino avançado'), () => app.readyBout('master'), 'hands')
@@ -281,7 +291,8 @@ export function talkPanel(app) {
   if (s.id === 'irene' && !lineNow) words = t('The shuttle slips through the warp. Irene counts under her breath.',
     'A lançadeira cruza a trama. Irene conta em voz baixa.')
   const echo = c.knock?.echo(s.id) ?? c.table.echo(s.id) ?? c.basket.echo(s.id) ?? c.quay.echo(s.id)
-  if (!lineNow && echo) words = l(echo)
+  if (!lineNow && c.carryingCup && ['irene','leon'].includes(s.id)) words=l(c.waterLead.objective)
+  else if (!lineNow && echo) words = l(echo)
   if (!lineNow && !words && s.kind === 'trade') return inventory(app)
   if (!lineNow && !words) words = t('You listen. The street carries on around you.', 'Você escuta. A rua segue seu ritmo ao redor.')
   if (!lineNow) option('rest', t('Sit and catch your breath', 'Sentar e tomar fôlego'), () => app.command({ type: 'rest' }), 'sun')
@@ -290,10 +301,22 @@ export function talkPanel(app) {
     button(t('Look closer', 'Ver de perto'), () => app.examine(prop), 'quiet', { glyph: 'eye', id: 'examine' })
   const pottery = s.kind === 'errand' && button(t('Ask about the pottery', 'Perguntar pela cerâmica'),
     () => app.pottery(), 'quiet', { id:'pottery', glyph:'pack' })
-  const badge = visiting ? l(lamp?.title) :
+  const badge = enquiry ? l(c.waterLead?.title) : visiting ? l(lamp?.title) :
     letterVoice(app, lineNow) ?? (s.id === 'scale' ? t('The weigher', 'O pesador') : l(s.role || s.place))
+  const repeat=enquiry && lineNow.cue && button(t('Replay','Repetir'),()=>app.replayWater(),'quiet',
+    {glyph:'eye',id:'repeat-water'})
+  const cup=enquiry && lineNow.phase==='terms' && lineNow.choice==='buy' &&
+    button(t('Turn the cup','Virar a caneca'),()=>{
+      app.bottom=!app.bottom
+      app.draw()
+    },'quiet',{glyph:'eye',id:'turn-cup',active:!!app.bottom})
+  const caption=repeat && el('p','water-caption')
+  if (caption) {
+    caption.id='water-caption'
+    caption.setAttribute('role','status')
+  }
   return conversation(app, { badge, head: l(s.name), words, options,
-    art:basketPlate(lineNow,app.lang), tools: [details,pottery] })
+    art:caption || basketPlate(lineNow,app.lang), tools: [details,pottery,repeat,cup] })
 }
 
 export function offerBout(app) {

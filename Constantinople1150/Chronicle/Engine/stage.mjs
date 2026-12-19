@@ -4,6 +4,7 @@ import { District, profiles } from './district.mjs'
 import { Lighting } from './lighting.mjs'
 import { Rain } from './rain.mjs'
 import { BandRoll,rollerShot } from './band-roll.mjs'
+import { WaterStand,waterShot } from './water-stand.mjs'
 import { Finish } from './finish.mjs'
 import { Cast } from './actors.mjs'
 import { Crowd } from './crowd.mjs'
@@ -58,6 +59,7 @@ export class Stage {
     this.lighting = new Lighting(this.scene, this.renderer, data, profiles[this.profile])
     this.rain = new Rain(this.scene,data,this.lighting,this.profile)
     this.band = new BandRoll(this.scene)
+    this.water = new WaterStand(this.scene)
     this.finish = new Finish(this.renderer, this.profile !== 'light')
     this.district = new District(this.scene, data, this.profile)
     let cast = 0, surface = 0
@@ -202,6 +204,25 @@ export class Stage {
 
   frame(c, dt, state = {}) {
     const { speaker, result } = state
+    const water=this.water?.arrange(c,state,dt)
+    if (water) {
+      const aspect=this.camera.aspect
+      const shot=waterShot(this.water.root,water,state.water.desk,aspect,
+        aspect<=1.15 || (this.canvas.clientWidth<=800 && aspect<=1.5),this.canvas.clientHeight<=555)
+      const w=this.canvas.clientWidth,h=this.canvas.clientHeight
+      this.camera.setViewOffset(w,h,w*(.5-shot.x),h*(.5-shot.y),w,h)
+      this.camera.position.copy(shot.eye)
+      this.waterView=true
+      this.face(shot.yaw,shot.pitch,shot.fov)
+      this.first=false
+      this.finish.tune({focus:shot.focus,aperture:.74})
+      return
+    }
+    if (this.waterView) {
+      this.camera.clearViewOffset()
+      this.waterView=false
+      this.district.dirty=true
+    }
     if (state.roller) {
       const shot=rollerShot(c.band.site.frame,state.roller,this.camera.aspect)
       this.camera.position.copy(shot.eye)
@@ -351,6 +372,7 @@ export class Stage {
     this.crowd?.update(c, this.camera, state.playing ? 0 : dt, state.speaker)
     this.rain.update(this.camera, dt)
     this.practiceLight.update(c.lesson,this.lighting,this.cast.portraitLight,this.options.bob===0,this.rain.sound.rain)
+    if (this.waterView) this.water.light(this.cast.portraitLight,hour)
     this.band.update(c,state.roller)
     this.portraits.weather(this.cast.actors,this.rain,c.player)
     this.district.update(this.camera, dt)
@@ -370,6 +392,7 @@ export class Stage {
 
   release() {
     this.practiceLight?.release()
+    this.water?.release()
     this.band?.release()
     this.rain?.release()
     this.crowd?.release()

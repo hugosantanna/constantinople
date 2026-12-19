@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102226">
+  <title>The Second Handle · A segunda alça</title>
+  <link rel="icon" href="seal.svg">
+  <link rel="stylesheet" href="water-lab.css">
+  <script type="module" src="water-lab.mjs"></script>
+</head>
+<body>
+  <div id="desk">
+    <header id="head"></header>
+    <main>
+      <div id="settings"></div>
+      <div class="spread">
+        <section class="plate">
+          <div id="figure-head"></div>
+          <svg id="plate" viewBox="0 0 640 330" role="img" aria-labelledby="plate-title plate-info">
+            <title id="plate-title">Two handles</title>
+            <desc id="plate-info"></desc>
+            <defs>
+              <linearGradient id="clay">
+                <stop stop-color="#8d462e"/><stop offset=".14" stop-color="#cb7043"/>
+                <stop offset=".33" stop-color="#f1ac66"/><stop offset=".59" stop-color="#c47947"/>
+                <stop offset=".8" stop-color="#934429"/><stop offset="1" stop-color="#542823"/>
+              </linearGradient>
+              <linearGradient id="glaze">
+                <stop stop-color="#423725"/><stop offset=".25" stop-color="#d4b66f"/>
+                <stop offset=".51" stop-color="#ae7542"/><stop offset=".86" stop-color="#745137"/>
+                <stop offset="1" stop-color="#463d25"/>
+              </linearGradient>
+              <linearGradient id="sea" x2="0" y2="1">
+                <stop stop-color="#8be2d1"/><stop offset=".17" stop-color="#429d9a"/>
+                <stop offset=".67" stop-color="#225d66"/><stop offset="1" stop-color="#163e4b"/>
+              </linearGradient>
+              <radialGradient id="cream" fx=".32" fy=".3">
+                <stop stop-color="#fff5ce"/><stop offset="1" stop-color="#c9ab75"/>
+              </radialGradient>
+              <pattern id="scale" width="24" height="24" patternUnits="userSpaceOnUse">
+                <path d="M0 0H24M0 0V24" fill="none" stroke="#b3ebd8" stroke-opacity=".09"/>
+              </pattern>
+              <pattern id="waves" width="36" height="22" patternUnits="userSpaceOnUse">
+                <path d="M0 12q8-13 19-2t17 0M0 17q8-13 19-2t17 0" fill="none" stroke="#f9d691" stroke-width="1.3"/>
+              </pattern>
+              <path id="outer" d="M-53-92Q-45-62-67-50C-100-34-111 5-97 46Q-87 74-48 100L-47 106Q0 114 47 106L48 100Q87 74 97 46C111 5 100-34 67-50Q45-62 53-92Z"/>
+              <clipPath id="inside">
+                <path d="M-45-87Q-35-57-62-43C-94-27-101 6-89 44Q-80 68-44 93Q0 102 44 93Q80 68 89 44C101 6 94-27 62-43Q35-57 45-87Z"/>
+              </clipPath>
+              <clipPath id="cover"><use href="#outer"/></clipPath>
+              <clipPath id="cup-in"><path d="M-40-46Q-40-9-29-2Q-10 3 29-2Q40-9 40-46Z"/></clipPath>
+              <g id="arm">
+                <path d="M50-65C108-115 143-56 102-12L95-3" fill="none" stroke="#662d21" stroke-width="22"/>
+                <path d="M50-68C108-118 143-59 102-15L95-6" fill="none" stroke="url(#clay)" stroke-width="17"/>
+                <path d="M55-73C104-117 140-67 109-22" fill="none" stroke="#edbd83" stroke-width="2"/>
+                <path d="M78-102l4 23m1-24 4 23m1-23 4 23m1-22 4 23" fill="none" stroke="#d8b773" stroke-width="3"/>
+              </g>
+            </defs>
+            <rect width="640" height="330" fill="url(#scale)"/>
+            <circle cx="265" cy="157" r="148" fill="none" stroke="#e3c384" opacity=".23"/>
+            <path d="M0 107H640M0 279H640M265 0V330" fill="none" stroke="#bdd5ca" stroke-opacity=".25" stroke-dasharray="5 4"/>
+            <ellipse cx="268" cy="306" rx="188" ry="10" fill="#030b10" opacity=".48"/>
+            <path d="M84 276Q84 286 126 301Q248 319 401 301Q444 286 446 276Z" fill="url(#glaze)" stroke="#f0ce88"/>
+            <ellipse cx="265" cy="275" rx="181" ry="9" fill="#2d2521" stroke="#f0ce88"/>
+            <ellipse id="puddle" cx="355" cy="277" rx="44" ry="3" fill="#93ede8" opacity="0"/>
+            <path id="sling" stroke="#b79359" stroke-width="4" fill="none"/>
+            <g id="vessel" transform="translate(265 160)">
+              <use href="#arm"/><use href="#arm" transform="scale(-1 1)"/>
+              <use href="#outer" fill="url(#clay)" stroke="#eab774" stroke-width="1.5"/>
+              <g clip-path="url(#inside)">
+                <use href="#outer" fill="#3b251d"/>
+                <g id="level">
+                  <rect x="-150" y="0" width="300" height="210" fill="url(#sea)"/>
+                  <path d="M-140 0H140" stroke="#c0fff2" stroke-width="3"/>
+                  <path d="M-90 8Q-27 4-4 8T102 9M-72 19Q-44 14-19 19" stroke="#e6fff5" fill="none" opacity=".5"/>
+                </g>
+                <path d="M-36-72Q-30-48-58-30Q-100-3-75 46" fill="none" stroke="#eeffdc" stroke-opacity=".24" stroke-width="7"/>
+                <ellipse cx="-50" cy="67" rx="13" ry="4" fill="#f3e0b8" opacity=".39" transform="rotate(30 -50 67)"/>
+              </g>
+              <g clip-path="url(#cover)">
+                <path d="M-111-10Q0 6 111-10V23Q0 41-111 23Z" fill="#482721" opacity=".64"/>
+                <rect x="-110" y="-2" width="220" height="23" fill="url(#waves)" opacity=".87"/>
+                <path d="M-110-8Q0 7 110-8M-110 22Q0 37 110 22" fill="none" stroke="#dfbe75" stroke-width="2"/>
+              </g>
+              <path d="M-55-92Q0-84 55-92L58-100Q0-94-58-100Z" fill="url(#glaze)" stroke="#ebbd7a"/>
+              <ellipse cy="-99" rx="58" ry="5" fill="#4a2a1e" stroke="#f2cb8b"/>
+              <path id="crack" d="M53-61l6 6-2 3 12 9-4 3 8 14" stroke="#c5fff3" fill="none" stroke-width="3" opacity="0"/>
+              <circle id="ring-left" cx="-121" cy="-50" r="13" stroke="#fff0ab" fill="none" opacity="0"/>
+              <circle id="ring-right" cx="121" cy="-50" r="13" stroke="#fff0ab" fill="none" opacity="0"/>
+            </g>
+            <g id="drops" fill="#87f2e5" stroke="#134553" stroke-width="1.1">
+              <path d="M0-8Q8 6 0 5Q-8 6 0-8" opacity="0"/>
+              <path d="M0-8Q8 6 0 5Q-8 6 0-8" opacity="0"/>
+              <path d="M0-8Q8 6 0 5Q-8 6 0-8" opacity="0"/>
+            </g>
+            <g id="side-labels" fill="#efcc85" font-size="17" text-anchor="middle">
+              <text id="side-left" x="68" y="102"></text>
+              <text id="side-right" x="458" y="102"></text>
+            </g>
+            <g transform="translate(531 279)">
+              <path d="M-54 1H65" stroke="#c7a36b"/>
+              <g id="standing-cup">
+                <path d="M41-37C71-54 72-13 39-12" fill="none" stroke="#c6a369" stroke-width="9"/>
+                <path d="M-46-47Q-43-8-31 0Q0 6 31 0Q43-8 46-47Z" fill="url(#cream)" stroke="#efd49a"/>
+                <g clip-path="url(#cup-in)">
+                  <rect id="cup-level" x="-45" y="1" width="90" height="51" fill="url(#sea)"/>
+                </g>
+                <path d="M-41-39Q0-35 41-39 M-33-5Q0-1 33-5" stroke="#235868" stroke-width="2" fill="none"/>
+                <path id="stream" d="M-20-154Q0-150 0-47" stroke="#80dfdd" stroke-width="6" fill="none" opacity="0"/>
+              </g>
+              <g id="foot" transform="translate(0 -38)" opacity="0">
+                <circle r="43" fill="url(#cream)" stroke="#f0d49e" stroke-width="2"/>
+                <circle r="34" fill="none" stroke="#966949" stroke-width="4"/>
+                <g fill="#2b6577" stroke="#224859" stroke-width="1.6">
+                  <path d="M-22-11L-11-5Q6-17 24-2Q9 12-11 4L-21 13Q-17 0-22-11Z"/>
+                  <path d="M-8-6Q-4-19 7-10M-3 6Q4 14 10 6" fill="none"/>
+                </g>
+                <circle cx="16" cy="-3" r="1.8" fill="#f4d99e"/>
+                <path d="M10-9Q5-3 10 5M-6-5Q0 0-6 5M0-6Q6 0 0 5" stroke="#ebd29c" fill="none"/>
+              </g>
+            </g>
+          </svg>
+          <div id="timing"></div>
+        </section>
+        <section id="dialogue" aria-live="polite"></section>
+      </div>
+      <section id="record"></section>
+      <details id="edit"><summary id="edit-label"></summary><div id="editor"></div></details>
+    </main>
+    <footer id="foot-links"></footer>
+  </div>
+</body>
+</html>
