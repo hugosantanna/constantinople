@@ -61,7 +61,8 @@ def clusters(c):
         ('Granite','Visitor',-121.73,50.4,-13.),
         ('Water','Dyer',-136.57,101.4,99.),
         ('Treadles','Spinner',-191.31,88.41,-95.),
-        ('Passage','Cook',-180.85,154.34,43.),
+        # Leave two walking lanes to the well between home visits.
+        ('Passage','Cook',-176.80,154.124,43.),
         ('Screen','Courier',-225.62,138.31,74.),
         ('Roof','Baker',-118.7,143.25,26.),
         ('Witness','Clerk',-67.33,104.5,-1.),
@@ -175,7 +176,19 @@ def population(fresh=False):
     traders(c);commons(c);clusters(c);marketviews();seating(c);newviews(c)
     import bakers
     bakers.position(c,len(TAILORS))
+    from plots import PARCELS
+    from neighbours_cast import record,append_library
+    from routines import populate,views
+    from bread import PEOPLE
+    extra=record(PARCELS)
+    # The visitor follows the cast of the bakery.
+    first=len(TAILORS)+len(PEOPLE)+1
+    if extra:
+        assert populate(c,PARCELS,first)==len(extra)
+        views(PARCELS)
     count=c.save()
     people=library(list(TAILORS.values())) if fresh or not (OUT/'Residents.json').exists() else prior_library()
     if fresh:bakers.pack_crew(bakers.library_folder())
-    return dict(bakers.join_crew(people),population=count)
+    cast=bakers.join_crew(people)
+    assert len(cast['people'])==first
+    return dict(append_library(cast,extra),population=count)

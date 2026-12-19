@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The lane by the well · Constantinople 1150</title>
+<style>
+:root{--sky:#101f24;--slate:#183138;--mist:#a9c1be;--gold:#eabe7e;--chalk:#fbf1dc;--rule:#385054;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;color:var(--chalk);font:16px/1.45 system-ui,sans-serif;background:radial-gradient(ellipse at 30% 0%,#203a3e,transparent 55%),var(--sky);min-height:100vh}
+main{max-width:1540px;margin:auto;padding:clamp(16px,3.6vw,66px)}
+header,nav,.line,.tools{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+header{align-items:end;padding:0 0 26px;border-bottom:1px solid var(--rule)}
+.overline,small{font-size:11px;letter-spacing:.19em;text-transform:uppercase;font-weight:650;color:var(--gold)}
+h1,h2{margin:.16em 0 .11em;font:normal clamp(40px,4.9vw,80px)/1.01 Georgia,serif;letter-spacing:-.033em}
+h2{font-size:clamp(34px,3.2vw,47px);margin:.5em 0 .16em}
+p{margin:.26em 0 .8em}header p{color:#c6d6d1;margin:0;max-width:60ch}
+.counts{display:flex;gap:27px;padding-bottom:2px}
+.counts div{display:grid;color:var(--mist);font-size:13px}.counts b{color:var(--chalk);font:normal 38px/1.12 Georgia}
+main>section{display:grid;grid-template-columns:minmax(0,1fr) minmax(255px,22%);gap:clamp(18px,2.6vw,50px);margin:24px 0}
+button,select{appearance:none;border:1px solid #537075;border-radius:5px;background:var(--slate);padding:.63em .9em;color:inherit;font:inherit;font-size:14px;font-weight:560;cursor:pointer}
+select{background:var(--slate) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='9'%3E%3Cpath fill='none' stroke='%23efcd95' d='M1 1L6 6L11 1'/%3E%3C/svg%3E") no-repeat right .85em center;padding-right:2.4em;max-width:100%}
+button:hover,select:hover,button.chosen{border-color:var(--gold);background:#28434a}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+aside{border-left:1px solid var(--rule);padding-left:clamp(16px,2.2vw,36px);min-width:0}
+aside select{width:100%;margin-top:11px}aside .role{color:var(--mist);margin-bottom:14px}
+fieldset{border:0;margin:0;padding:0}legend{color:var(--mist);font-size:13px}
+#job{font-size:18px;color:var(--gold);margin:0}#next{font-size:14px;color:var(--mist)}
+#itinerary{margin:15px 0 12px;display:flex;align-items:center;flex-wrap:wrap;gap:7px;color:#95aeae}
+#itinerary button{font-size:13px;padding:5px 9px;border:1px solid #385054;background:transparent}
+#itinerary button.chosen{background:#eabe7e;color:#142629}
+#jump{width:100%;text-align:left;display:flex;justify-content:space-between}
+.info{border-top:1px solid var(--rule);padding-top:16px;margin-top:20px}
+#home{font:24px/1.23 Georgia,serif;margin:.27em 0}#facts{color:var(--mist);font-size:14px}
+#kin{display:flex;gap:6px;flex-wrap:wrap}
+#kin button{font-size:14px}
+.plate{position:relative;overflow:hidden;background:#cfc2a5;aspect-ratio:1.91;cursor:crosshair;border-radius:5px}
+canvas{width:100%;height:100%;position:absolute;inset:0}
+nav{margin-bottom:13px;gap:8px}.tools{gap:9px}
+#play{background:var(--gold);color:#1a2221;border-color:var(--gold);min-width:94px}
+#pace{min-width:83px}time{font-variant-numeric:tabular-nums;font-size:15px;letter-spacing:.08em}
+.range{display:flex;align-items:center;gap:12px;margin:17px 0 13px}
+input[type=range]{flex:1;min-width:60px;accent-color:var(--gold);cursor:pointer}
+input[type=checkbox]{accent-color:var(--gold)}
+label,.key{color:#c6d6d1;font-size:14px}
+.key{display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:13px;line-height:1.2}
+.key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.key .dash{width:19px;height:0;border-bottom:2px dashed #f0c27c;vertical-align:middle}
+footer{font-size:14px;color:var(--mist);border-top:1px solid var(--rule);padding:19px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:2.2em}
+footer strong,b{color:var(--chalk)}kbd{display:inline-block;color:var(--gold);border:1px solid #506564;padding:.08em .41em;border-radius:4px}
+@media(max-width:960px){main>section{display:block}aside{margin-top:23px;display:grid;grid-template-columns:1fr 1fr;gap:25px;border:0;padding:18px 0 0;border-top:1px solid var(--rule)}.info{margin:0;border:0;padding:0}}
+@media(max-width:590px){aside,footer{display:block}#facts{margin-bottom:9px}.info{padding-top:22px}footer p{margin-bottom:14px}nav{align-items:center}.counts b{font-size:30px}.counts{gap:25px}main{padding:19px 14px}section{margin-top:12px}header{padding-bottom:14px}.key{gap:10px}.key span{font-size:12px}button,select{font-size:13px}#itinerary{margin-bottom:12px}.tools{gap:6px}.range{margin:10px 0 16px}.scroll{overflow-x:auto;scrollbar-width:thin}.plate{min-width:630px}}
+</style></head>
+<body><main>
+<header><div><div class="overline">Constantinople 1150 &nbsp; / &nbsp; District study</div>
+<h1>The lane by the well</h1><p>Choose a house or a moving dot to follow someone through the neighborhood.</p></div>
+<div class="counts"><div><b>15</b> homes</div><div><b>19</b> neighbors</div><div><b>5</b> household trades</div></div></header>
+<section>
+<div>
+<nav><div class="tools">
+<button type="button" id="play">Pause</button><select id="pace" aria-label="Animation speed"><option value="1">1×</option><option value="3" selected>3×</option><option value="6">6×</option><option value="12">12×</option></select>
+<button type="button" id="start">Restart</button></div>
+<div class="tools"><label><input id="all" type="checkbox"> All paths</label>
+<select id="filter" aria-label="Show households by trade"><option value="">Every trade</option></select></div></nav>
+<div class="scroll" id="viewport"><div class="plate" id="map">
+<canvas id="town" aria-hidden="true"></canvas>
+<canvas id="visits" aria-label="Map of houses, the well and the residents' planned routes. Use the neighbor menu to choose anyone."></canvas></div></div>
+<div class="range"><time id="timer">0:00</time><input type="range" id="time" aria-label="Elapsed time" min="0" max="600" value="0" step=".05"><time>10:00</time></div>
+<div class="key"><span><i style="background:#f4c071"></i>Selected</span><span><i style="background:#76c2bf"></i>Walking</span><span><i style="background:#fff3cf"></i>At a stop</span><span><i class="dash"></i>Route</span></div>
+</div>
+<aside>
+<div><small>Follow a neighbor</small>
+<select id="who" aria-label="Follow a neighbor"></select>
+<h2 id="name"></h2><p class="role" id="role"></p>
+<div id="job"></div><div id="next"></div><div id="itinerary" aria-label="Select a destination to jump there"></div>
+<button type="button" id="jump">Next stop <span>→</span></button></div>
+<div class="info"><small id="plot"></small><div id="home"></div><p id="facts"></p><div id="kin"></div></div>
+</aside>
+</section>
+<footer><p><strong>In the walkable district</strong> &nbsp; In the build 89 trial, press <kbd>M</kbd> then <kbd>0</kbd> to visit the lane. Use <kbd>E</kbd> to greet a neighbor. At dusk, residents head home.</p>
+<p><strong>About the map</strong> &nbsp; The footprints, passages and stops come from the game. This illustration uses estimated timing. Turns, other walkers and conversations can change a trip in Unreal. The households are fictional.</p></footer></main>
+<script>
+"use strict";
+const data=__HOUSEHOLDS__;
+const {houses,folk}=data, el=id=>document.getElementById(id);
+const W=90.6, H=47.4, paper=el("town"), dots=el("visits");
+const activity=["Walking","At home","Working","In the yard","At the well","Visiting a neighbor","At the market"], stage=["","Home","Work","Yard","Well","Visit","Market"], dest=["","home","work","the yard","the well","a neighbor","the market"];
+const job={vegetables:"Kitchen garden",poultry:"Poultry",weaving:"Weaving",pottery:"Pottery",provisions:"Provisions",housework:"Housework",errands:"Errands"};
+const patterns={back_room:"Back room",two_bays:"Two bays",curtain:"Curtained room",side_bay:"Side bay",one_room:"Single room"};
+const roof={buff:"#bf976a",rose:"#c77a5b",smoked:"#805947",russet:"#995743",kiln:"#ad654b"};
+const dist=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+const average=pts=>pts.reduce((a,b)=>[a[0]+b[0]/pts.length,a[1]+b[1]/pts.length],[0,0]);
+for(const h of houses)h.center=average(h.shape);
+for(const person of folk){
+ let clock=0;person.legs=[];person.stops=[];
+ person.points.forEach((p,i)=>{
+   let q=person.points[(i+1)%person.points.length],task=p[3],delay=i===0?person.delay:p[2];
+   if(task){person.legs.push({t:clock,end:clock+delay,p,q:p,task});person.stops.push({t:clock,task});clock+=delay}
+   const end=clock+dist(p,q)/person.pace;
+   person.legs.push({t:clock,end,p,q,task:0});clock=end;
+ });
+ person.period=clock;
+}
+let focus=folk.findIndex(p=>p.name==="Eudokia"),current=0,run=!matchMedia("(prefers-reduced-motion:reduce)").matches,prev=0;
+function position(person){
+ const t=current%person.period,leg=person.legs.find(v=>v.end>t)||person.legs[0],f=(t-leg.t)/Math.max(.00001,leg.end-leg.t);
+ const next=person.stops.find(s=>s.t>t+.00001)||person.stops[0];
+ return {point:[0,1].map(i=>leg.p[i]+f*(leg.q[i]-leg.p[i])),task:leg.task,next,eta:Math.ceil((next.t-t+person.period)%person.period),at:t};
+}
+const fits=p=>!el("filter").value||houses[p.home].trade===el("filter").value;
+function context(canvas){
+ if(!canvas.width||canvas.width!==2265){canvas.width=2265;canvas.height=1185}
+ const c=canvas.getContext("2d");c.setTransform(25,0,0,25,0,0);c.lineJoin="round";c.lineCap="round";return c;
+}
+function path(c,v,close=false){c.beginPath();v.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));if(close)c.closePath()}
+function line(c,v,color,width=.12){path(c,v);c.strokeStyle=color;c.lineWidth=width;c.stroke()}
+function disc(c,[x,y],r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
+function text(c,txt,x,y,color="#3c3427",size=1.04){c.font="600 "+size+"px system-ui";c.textAlign="center";c.textBaseline="middle";c.fillStyle=color;c.fillText(txt,x,y)}
+function drawMap(){
+ const c=context(paper),p=folk[focus],g=data.grid;
+ c.fillStyle="#a49b81";c.fillRect(0,0,W,H);
+ for(let u=0;u<56;u++)line(c,[[u*2,0],[u*2-25,47.4]],"#736e5c35",.05);
+ c.fillStyle="#e4d5b6";
+ for(let j=0;j<data.mask.length;j+=3){let [x,y,len]=data.mask.slice(j,j+3);c.fillRect(x*g,y*g,len*g+.017,g+.017)}
+ for(let i=0;i<3800;i++){
+   const x=((i*2397)%9143)/100,y=((i*9349)%4741)/100;
+   disc(c,[x,y],.021+i%8*.006,i%2?"#42372922":"#fffeed48")
+ }
+ for(const [i,h] of houses.entries()){
+  const [x,y]=h.center,active=i===p.home;
+  c.save();if(el("filter").value&&h.trade!==el("filter").value)c.globalAlpha=.55;
+  const xx=Math.min(...h.shape.map(v=>v[0])),yy=Math.min(...h.shape.map(v=>v[1]));
+  const w=(x-xx)*2,d=(y-yy)*2;
+  c.fillStyle=active?"#843f2c":roof[h.roof];c.fillRect(xx,yy,w,d);
+  c.strokeStyle=active?"#583528":"#694d39";c.lineWidth=active?.27:.111;c.strokeRect(xx+.08,yy+.08,w-.16,d-.16);
+  for(let t=.48;t<w-.25;t+=.47)line(c,[[xx+t,yy+.26],[xx+t,yy+d-.26]],"#ffd1a134",.049);
+  c.fillStyle="#46291532";c.fillRect(xx+.21,y,w-.42,d/2-.21);
+  line(c,[[xx+.2,y],[xx+w-.2,y]],"#522e22a4",.12);
+  const dx=h.entry[0][0];line(c,[[dx,yy+.48],[dx,yy-.22]],"#efdfc1",1.07);
+  const label=String(h.no);
+  disc(c,[x,y],1.34,active?"#f6ca79":"#fff0d6db");
+  text(c,label,x,y+.04,"#503725",1.39);
+  c.restore()
+ }
+ c.fillStyle="#294747";c.fillRect(0,0,W,3.52);
+ text(c,"M E S E     /     M A R K E T",W/2,1.8,"#ffefcc",1.17);
+ text(c,"TO HAGIA SOPHIA    →",W-10,1.8,"#ffefcc",1.06);
+ for(const [i,col] of [[1.08,"#785d3f"],[.87,"#ffedc1"],[.66,"#246775"]])disc(c,[42.056,28.893],i,col);
+ text(c,"WELL",42.1,31.4,"#1e535c",1.1);
+ line(c,[[75,46.1],[85,46.1]],"#403628",.16);
+ for(const x of [75,80,85])line(c,[[x,45.86],[x,46.34]],"#403628");
+ text(c,"10 m",87.18,46.03,"#302b27",1.08);
+}
+function update(){
+ const c=context(dots);c.clearRect(0,0,W,H);
+ const p=folk[focus], mark=position(p);
+ for(const a of folk)if(el("all").checked&&a!==p&&fits(a))line(c,[...a.points,a.points[0]],"#0c605c4d",.139);
+ const curve=[...p.points,p.points[0]];
+ line(c,curve,"#642f1fb3",.49);c.setLineDash([.45,.41]);line(c,curve,"#ffdb89",.219);c.setLineDash([]);
+ for(const a of folk)if(a!==p&&fits(a)){
+   const {point,task}=position(a);
+   disc(c,point,.55,"#142d30");disc(c,point,.356,task?"#fff2c4":"#76c2bf")
+ }
+ const [x,y]=mark.point;
+ disc(c,mark.point,1.19,"#ffc76571");disc(c,mark.point,.785,"#102a2e");disc(c,mark.point,.53,"#ffd180");
+ const boxW=Math.max(6,p.name.length*.83+2.2),boxH=2.45,bx=Math.max(boxW/2+.25,Math.min(W-boxW/2-.25,x)),by=y<7?y+2.95:y-2.92;
+ c.fillStyle="#102a2e";c.beginPath();c.roundRect(bx-boxW/2,by-boxH/2,boxW,boxH,.37);c.fill();
+ line(c,[[bx,by],[x,y+(by>y?.777:-.777)]],"#102a2e",.21);
+ text(c,p.name,bx,by,"#ffdf9c",1.43);
+ const clock=Math.floor(current);
+ el("timer").textContent=Math.floor(clock/60)+":"+String(clock%60).padStart(2,"0");el("time").value=current;
+ el("job").textContent=mark.task?activity[mark.task]:"Walking to "+dest[mark.next.task];
+ el("next").textContent=(mark.task?"Next, ":"Arriving at ")+dest[mark.next.task]+" in about "+(mark.eta||1)+"s";
+ for(let item of el("itinerary").children)item.classList.toggle("chosen",Number(item.dataset.task)===(mark.task||mark.next.task));
+}
+function label(i){const p=folk[i];return p.name+"  ·  "+houses[p.home].no}
+function menu(){
+ const s=el("who");s.replaceChildren();
+ for(const i of folk.map((_,i)=>i).sort((a,b)=>label(a).localeCompare(label(b)))){
+   if(fits(folk[i]))s.add(new Option(label(i),i));
+ }
+}
+function choose(i,center=false){
+ focus=i;const p=folk[i],h=houses[p.home];
+ if(!fits(p)){el("filter").value="";menu()}
+ el("who").value=i;el("name").textContent=p.name;
+ el("role").textContent=job[p.role]+"   ·   House "+h.no;
+ el("plot").textContent="House "+h.no+"   /   "+h.floors+(h.floors===1?" floor":" floors");
+ el("home").textContent=job[h.trade];
+ el("facts").textContent=patterns[h.plan]+" · "+({painted:"Painted façade",stone:"Stone",brick:"Brick",lime:"Limewash",oak:"Oak"})[h.style]+" · "+({smoked:"Smoke-darkened tiles",russet:"Russet tiles",kiln:"Red tiles",rose:"Rose tiles",buff:"Buff tiles"})[h.roof];
+ el("kin").replaceChildren();el("itinerary").replaceChildren();
+ folk.forEach((q,j)=>{if(q.home!==p.home)return;const b=document.createElement("button");b.textContent=q.name;b.className=i===j?"chosen":"";b.onclick=()=>choose(j,true);el("kin").append(b)});
+ for(const task of new Set(p.stops.map(e=>e.task))){const b=document.createElement("button");b.textContent=stage[task];b.title="Jump to "+dest[task];b.dataset.task=task;b.onclick=()=>jump(task);el("itinerary").append(b)}
+ drawMap();update();
+ if(center)reveal()
+}
+function reveal(){const view=el("viewport");view.scrollLeft=dots.offsetWidth*position(folk[focus]).point[0]/W-view.offsetWidth/2}
+function jump(task=0){
+ const p=folk[focus],start=current%p.period,ok=p.stops.filter(s=>!task||s.task===task);
+ const event=ok.find(s=>s.t>start+.02)||ok[0];
+ current+=((event.t-start+p.period)%p.period)+.026;
+ if(current>600)current=event.t+.026;
+ update();reveal()
+}
+function playback(play){run=play;el("play").textContent=run?"Pause":"Play"}
+for(const name of [...new Set(houses.map(h=>h.trade))].sort())el("filter").add(new Option(job[name],name));
+el("filter").onchange=()=>{menu();choose(fits(folk[focus])?focus:folk.findIndex(fits),true)};
+el("who").onchange=()=>choose(+el("who").value,true);
+el("time").oninput=e=>{current=+e.target.value;playback(false);update()};
+el("start").onclick=()=>{current=0;update();reveal()};
+el("play").onclick=()=>playback(!run);
+el("all").onchange=update;el("jump").onclick=()=>jump();
+dots.addEventListener("click",e=>{
+ const b=dots.getBoundingClientRect(),p=[(e.clientX-b.left)/b.width*W,(e.clientY-b.top)/b.height*H];
+ const near=folk.map((a,i)=>[i,fits(a)?dist(position(a).point,p):999]).sort((a,b)=>a[1]-b[1])[0];
+ if(near[1]<1.15){choose(near[0]);return}
+ const index=houses.findIndex(h=>p.every((q,j)=>Math.abs(q-h.center[j])<=Math.abs(h.shape[0][j]-h.center[j])));
+ if(index>=0){let group=folk.map((_,i)=>i).filter(i=>folk[i].home===index);choose(group[(group.indexOf(focus)+1)%group.length])}
+});
+function tick(t){
+ if(run&&prev&&t-prev>32){current=(current+Math.min(.095,(t-prev)/1e3)*Number(el("pace").value))%600;update();prev=t}
+ if(!run||!prev)prev=t;
+ requestAnimationFrame(tick)
+}
+menu();choose(focus,true);playback(run);requestAnimationFrame(tick);
+</script></body></html>

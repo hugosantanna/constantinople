@@ -164,12 +164,13 @@ def south_lane():
     courtyard_well(f,b,3.573,.381,-.021,False)
     bed(f,b,-4.94,-1.03,3.982,8.728,-.028)
     tree(f,'Orchard',-4.813,-1.46,.185,157.,1.476)
-    support_wall(back,coll,30.3,-33.004,36.152,180,2.71,'OldBrick',doors=(4,))
-    support_wall(back,coll,81.513,-33.241,40.214,180,2.748,'Battered',doors=(1,4,7))
-    support_wall(back,coll,46.207,-28.866,12.084,-90,2.841,'Blocks',doors=(1,))
-    support_wall(back,coll,62.661,-29.21,12.432,90,2.834,'Battered',doors=(2,))
-    for k,x in enumerate([-36.4,-65.4,-73.92,-80.36,-86.21]):
-        tree(p,['Shade','Spire','Pillar'][k%3],x,34.68,-.068,17+k*36,1.054+k*.092)
+    # The inhabited first rank encloses the lane. A second masonry wall
+    # here would pinch the thresholds of the opposite houses. Keep short
+    # returns at the orchard, leaving the full width behind both rows.
+    support_wall(back,coll,46.671,-27.803,9.998,-90,2.841,'Blocks',doors=(1,))
+    support_wall(back,coll,62.432,-28.292,10.516,90,2.834,'Battered',doors=(2,))
+    for k,x in enumerate([-36.4,-65.4,-73.92,-83.41,-90.48]):
+        tree(p,['Shade','Spire','Pillar'][k%3],x,[33.62,34.36,33.98,33.59,33.46][k],-.068,17+k*36,1.054+k*.092)
     clothesline(f,(-10.281,4.42,5.767),(10.415,4.173,5.618),p.rng,7)
     for s in [-1,1]:
         a=f.sub(6.901,s*3.49,0,86)

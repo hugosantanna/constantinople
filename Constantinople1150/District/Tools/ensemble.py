@@ -111,6 +111,7 @@ def prior_library():
 class Roster:
     def __init__(self):
         self.visits=[]
+        self.routines=[]
     def add(self,model,route,facing=0.,talk=False,sun=False,pace=1.,rest=.427,stride=.134,scale=1.,delay=0.,clearance=.84,margins=None):
         assert route and len(route)<8096
         if facing is None:
@@ -122,7 +123,11 @@ class Roster:
             row+=struct.pack('<5f',100*x,100*y,100*z,dwell,100*radius)
         self.visits.append(row)
     def save(self):
-        b=struct.pack('<2i',115075,len(self.visits))+b''.join(self.visits)
+        header=115080 if self.routines else 115075
+        b=struct.pack('<2i',header,len(self.visits))+b''.join(self.visits)
+        if self.routines:
+            from routines import timetable,local_ground
+            b+=timetable(self.routines)+local_ground(self.routines)
         writebytes(DATA/'Visits.regiapath',b)
         return len(self.visits)
 def trial():

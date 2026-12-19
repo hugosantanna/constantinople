@@ -24,8 +24,25 @@ struct FRegiaRig
     int32 Drive=INDEX_NONE,Ripeness=INDEX_NONE,Proof=INDEX_NONE,Crust=INDEX_NONE;
     int32 Loaf=INDEX_NONE,Held=INDEX_NONE;
     int32 WoolStart=INDEX_NONE,WoolAnchors[RegiaCloth::Anchors]{};
-    FRegiaTrack Idle,Talk,Walk,Offer,Examine,SetDown;
+    FRegiaTrack Idle,Talk,Walk,Offer,Examine,SetDown,Work,Fetch;
 };
+struct FVisitStop
+{
+    int32 Activity=0;
+    float Heading=0.f;
+};
+
+struct FHousehold
+{
+    FString Name;
+    TMap<int32,FVisitStop> Stops;
+    int32 Seed=0,Duty=0,Step=1,Task=0,Trips=0,AtWork=0,Visits=0;
+    float Heading=0.f,Blend=0.f,Clock=0.f,Speaking=0.f,GreetYaw=0.f;
+    float NextTick=0.f,Elapsed=0.f;
+    bool bEvening=false,bIndoors=false;
+    bool Resident()const{return !Name.IsEmpty();}
+};
+
 struct FNeighbour
 {
     TWeakObjectPtr<UPoseableMeshComponent> Body;
@@ -36,6 +53,7 @@ struct FNeighbour
     FVector Last=FVector::ZeroVector;
     FVector Offset=FVector::ZeroVector;
     FVector Detour=FVector::ZeroVector;
+    FHousehold Home;
     TArray<FVector> Course;
     TArray<float> Wait;
     TArray<float> Margins;
@@ -45,6 +63,10 @@ struct FNeighbour
     float Heading=0,Walk=0,Rest=0,WalkAlpha=0,Motion=1.f,Speed=0,Pause=0;
     float NextPose=0,Scale=1.f,Clearance=0,LookYaw=0,LookPitch=0,LookTime=0;
     float Halt=0,Release=0,BlockedTime=0;
+    TArray<FVector> Bypass;
+    int32 Rejoin=INDEX_NONE;
+    float RetryAt=0.f;
+    bool Yielding=false;
     float Until=0,Stuck=0,MaxStuck=0,Progress=0;
     int32 Level=-1,Requested=-1;
     bool bVisible=false,bDay=false,bSolid=false;
@@ -65,6 +87,9 @@ public:
     FVector Guide(const FVector& Visitor,const FVector& Input) const;
     bool LandingClear(const FVector& Location,bool Evening) const;
     FString MotionReport() const;
+    void LookForNeighbour(AVisitor* Pawn,APlayerController* PC,ADistrictMode* Mode);
+    bool Greet(bool Pad);
+    bool Greeting(FString& Label,FString& Answer,bool PT,bool& Pad) const;
     bool Counter(FVector& Site,FVector& Forward) const;
     bool Ready() const;
     bool HasVisitor() const {return Rigs.IsValidIndex(Traveller.Costume);}
@@ -105,6 +130,17 @@ private:
     void SpawnFigure(FNeighbour& Person);
     void Pose(FNeighbour& Person,float Distance);
     void BodySpace(FNeighbour& Person,const FVector& Visitor,bool Enable);
-    void Move(FNeighbour& Person,const FVector& Eye,float Delta);
+    void Move(FNeighbour& Person,const FVector& Eye,bool Evening,float Delta);
+    // A local diversion never drops a task from the timetable. Offsets in
+    // the baked footpath are centimetres, like the regular route samples.
+    int32 FloorWidth=0,FloorHeight=0,FloorOffset=0;
+    float FloorX=0.f,FloorY=0.f,FloorStep=0.f;
+    bool FindPassingRoute(FNeighbour& N,const FVector& Walker,bool Evening);
+    void FollowPassingRoute(FNeighbour& N,const FVector& Walker,bool Evening,float Dt);
     bool bStudy=false,bAudit=false;
+    int32 Focus=INDEX_NONE,Speaker=INDEX_NONE;
+    bool bUsedPad=false;
+    void Routine(FNeighbour& N,const FVector& Walker,bool Evening,float Dt);
+    void Arrive(FNeighbour& N);
+    void Describe(const FNeighbour& N,FString& Reply,bool PT)const;
 };

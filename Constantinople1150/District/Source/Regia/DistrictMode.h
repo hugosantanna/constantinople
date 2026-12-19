@@ -7,7 +7,9 @@
 #include "DistrictMode.generated.h"
 
 class UCameraComponent;
+class UMaterialInstanceDynamic;
 class URegiaAcoustics;
+class ARegiaProps;
 class APointLight;
 class APassers;
 class UTexture2D;
@@ -56,6 +58,8 @@ public:
     AVisitor();
     virtual void CalcCamera(float DeltaTime,FMinimalViewInfo& Out) override;
     bool bShoulder=true,bFocus=false,bBody=true,bResetCamera=true;
+    int32 FocusStep=0;
+    void InspectLens(bool Hold,int32 Wheel,bool Cycle,float DefaultAngle,float Dt);
     float Arm=0.f,Lateral=0.f,PreviousArm=0.f,SmoothHeight=0.f,Clearance=0.f;
     float Yaw=0.f,Gait=.25f,Walking=0.f,Running=0.f,Breath=0.f,Floor=0.f;
     FVector Feet=FVector::ZeroVector;
@@ -109,6 +113,12 @@ public:
     bool PlaqueInput(AVisitor* V,APlayerController* PC);
     bool bInspect=false,bPortuguese=false,bHelp=false,bSources=false,bPhotograph=false,bNight=false;
     bool bPreviewUI=false;
+    // Only the disputed or extensively reconstructed compositions change.
+    // Leave the gold ground, relief, arch and adjacent glass untouched.
+    UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> UncertainGlass;
+    bool bShowInferred=true;
+    float GlassNotice=0.f;
+    bool GlassSetting(bool Show);
     float ProofTime=-1.f;
     FRegiaTrade Trade;
     bool bAvatarTest=false;
@@ -125,7 +135,8 @@ public:
     bool bMapPad=false;
     TWeakObjectPtr<APassers> Pedestrians;
     UPROPERTY() TObjectPtr<URegiaAcoustics> Acoustics;
-    static constexpr int32 ReviewBuild=88;
+    TWeakObjectPtr<ARegiaProps> Market;
+    static constexpr int32 ReviewBuild=89;
     bool bFlying=false,bFlyCollide=false,bFreeze=false,bFast=false;
     FVector FlyVelocity=FVector::ZeroVector;
     FVector FlyEye=FVector::ZeroVector,Parked=FVector::ZeroVector;
@@ -175,6 +186,7 @@ private:
     bool bViewPending=false;
     int32 FlightChecks=0;
     void WalkFilm(AVisitor* V,APlayerController* PC,float Dt);
+    void TestPottery(AVisitor* V,APlayerController* PC,float Dt);
     void TestTrade(AVisitor* V,APlayerController* PC,float Dt);
     bool Deal(AVisitor* V,APlayerController* PC,float Dt,const FRegiaInput& Input);
     bool CounterInput(AVisitor* V,APlayerController* PC,float Dt);

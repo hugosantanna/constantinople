@@ -122,5 +122,11 @@ def world():
         return True
     chunks[:]=[row for row in chunks if unique_post(row)]
     apply(dict(meshes=mesh_records,actors=chunks,materials=surfaces))
-    publish(streetFrame(None).pt(-47.,1.,0.),(4,-14),(-35,-71),dict(population(os.environ.get('REGIA_RESIDENTS')=='1'),parcels=PARCELS))
+    from wares import library
+    from courtyard import residents_wares
+    from market_sounds import sounds
+    book=library()
+    residents_wares(book)
+    sounds()
+    publish(streetFrame(None).pt(-47.,1.,0.),(4,-14),(-35,-71),dict(population(os.environ.get('REGIA_RESIDENTS')=='1'),parcels=PARCELS,wares=book))
 if __name__=='__main__':world()

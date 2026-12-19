@@ -23,6 +23,8 @@ try {
     Invoke-SourceStep 'District/Tools/groundcheck.py'
     Invoke-SourceStep 'District/Tools/gripcheck.py'
     Invoke-SourceStep 'District/Tools/inlaycheck.py'
+    Invoke-SourceStep 'District/Tools/lightpaths.py'
+    Invoke-SourceStep 'District/Tools/laneaudit.py'
     Invoke-SourceStep 'District/Tools/renewalcheck.py'
     Invoke-SourceStep 'District/Tools/postcheck.py' -Arguments @('--strict')
     if ($CheckCloth) { Invoke-SourceStep 'District/Tools/woolcheck.py' }

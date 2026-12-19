@@ -44,7 +44,7 @@ def check_sources():
     for font in (art/'Reference'/'Fonts').glob('*/Source.txt'):
         for code,name in re.findall(r'^([0-9a-f]{64})  (.+)$',font.read_text('utf8'),re.M):
             verify(font.parent/name.strip(),code)
-    for folder in ('District/Tools','City/Source','Library','Furnishings/Lighting/Source','SouthAisleBay/Source','NaveArcade/Source','AisleVaults/Source','NarthexVaults/Source'):
+    for folder in ('District/Tools','City/Source','Library','Furnishings/Lighting/Source','SouthAisleBay/Source','NaveArcade/Source','AisleVaults/Source','NarthexVaults/Source','Furnishings/Props/Source'):
         for script in (root/folder).glob('*.py'):
             compile(script.read_text('utf-8-sig'),str(script),'exec')
 
@@ -68,15 +68,26 @@ def check_scene():
         check((folder/(entry['key']+'.person')).is_file(),entry['key'])
     check({'Kneader','OvenHand','BreadBuyer','BreadSeller','Wayfarer'} <= {r['key'] for r in people},'Missing a bakery role')
     with (folder/scene['motions']).open('rb') as inp:
-        check(struct.unpack('<ii',inp.read(8))==(115077,len(people)),'Resident clip count')
-        for entry in people:
+        token,count,first=struct.unpack('<iii',inp.read(12))
+        check(token==115078 and count==len(people) and 0<first<count,'Resident clip count')
+        households=[p['household'] for p in scene['parcels'] if p.get('household')]
+        members=sum(len(q['members']) for q in households)
+        check(members==count-first and len(households)==15,'Roster and street plan disagree')
+        for number,entry in enumerate(people):
             bones,stride=struct.unpack('<if',inp.read(8))
             check(bones==entry['bones'] and stride>0,entry['key']+' skeleton')
-            for i in range(6 if entry['key']=='Wayfarer' else 3):
+            for i in range(5 if number>=first else 6 if entry['key']=='Wayfarer' else 3):
                 keys,seconds=struct.unpack('<if',inp.read(8))
                 check(2<=keys<=1024 and 0<seconds<120,entry['key']+' clip')
                 inp.seek(28*keys*bones,1)
         check(inp.tell()==(folder/scene['motions']).stat().st_size,'Motion stream length')
+    with (folder/'Visits.regiapath').open('rb') as inp:
+        check(struct.unpack('<2i',inp.read(8))==(115080,scene['population']),'Visit header')
+    shop=scene['wares']
+    check(len(shop['types'])==29 and len(shop['places'])>0,'Empty inventory')
+    check(len({p['id'] for p in shop['places']})==len(shop['places']),'Repeated object id')
+    for key,item in shop['types'].items():
+        check(scene['meshes'][item['mesh']].get('convex'),key+' missing collision')
     for surface in ('Road','StepStone','WoodStep','Nave'):
         for variant in range(8):
             name=f'{surface}{variant}.wav'
@@ -90,7 +101,7 @@ def check_scene():
         check((art/'Textures'/(surface+'.png')).is_file(),surface)
     for page in ('Actions','KeysEN','KeysPT','SourcesEN','SourcesPT','PlanEN','PlanPT','Neighbourhood','AreaShade','ReadEN','ReadPT','PlaceEN','PlacePT'):
         check((art/'Guide'/(page+'.png')).is_file(),page)
-    for key in ('Bread','BreadWalk','BreadTrade','Shoulder','BakeryFilm','Landmarks','Circuit','LightDesk','LightSweep','Plaques','PlaqueText','Minimap','MarketLight','StoneLight','Lantern','Sightline','Portrayal','WalkFilm','Witnesses','Smalt','AvatarRun','Flight','PorticoVault','CloakLight','RelicStudy','RenewalFlight','PorchFlight','PorchChecks','PierVaults','HallVaults','LimeFlight','CrownFlight'):
+    for key in ('Bread','BreadWalk','BreadTrade','Shoulder','BakeryFilm','Landmarks','Circuit','LightDesk','LightSweep','Plaques','PlaqueText','Minimap','MarketLight','StoneLight','Lantern','Sightline','Portrayal','WalkFilm','Witnesses','Smalt','AvatarRun','Flight','PorticoVault','CloakLight','RelicStudy','RenewalFlight','PorchFlight','PorchChecks','PierVaults','HallVaults','LimeFlight','CrownFlight','WellWalk','WellLane','WalkHouses','LaneWatch','Virgin','StudyLens'):
         path=district/'Saved'/'DistrictReview'/(key+'.json')
         check(path.is_file() and read(path)['stops'],key)
     plan=district/'Saved'/'DistrictReview'

@@ -1,0 +1,92 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "RegiaProps.generated.h"
+
+class ADistrictMode;
+class AVisitor;
+class UPhysicsHandleComponent;
+class UStaticMeshComponent;
+class UStaticMesh;
+
+// Cooked once per distinct item. Local distances are centimetres here.
+USTRUCT()
+struct FWareType
+{
+    GENERATED_BODY()
+    UPROPERTY() FName Key;
+    UPROPERTY() TObjectPtr<UStaticMesh> Mesh;
+    UPROPERTY() FName Surface;
+    UPROPERTY() FVector Centre=FVector::ZeroVector;
+    UPROPERTY() FVector HalfSize=FVector::ZeroVector;
+    UPROPERTY() float Mass=1.f;
+    UPROPERTY() float BreakSpeed=0.f;
+    UPROPERTY() bool Lift=false;
+};
+
+USTRUCT()
+struct FWarePlace
+{
+    GENERATED_BODY()
+    UPROPERTY() FName Id;
+    UPROPERTY() int32 TypeIndex=INDEX_NONE;
+    UPROPERTY() FTransform Home;
+};
+
+struct FWareState
+{
+    double LastContact=-10.,Released=-10.,ArmedAt=0.;
+    FVector Previous=FVector::ZeroVector;
+    bool Active=false,Broken=false,Separated=true;
+};
+
+UCLASS()
+class ARegiaProps : public AActor
+{
+    GENERATED_BODY()
+    friend class ADistrictMode;
+public:
+    ARegiaProps();
+    UFUNCTION(BlueprintCallable,Category="Market")
+    bool Stock(const TArray<UStaticMesh*>& Models,const FString& Manifest);
+
+    virtual void BeginPlay() override;
+    virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+    void Update(ADistrictMode* WorldMode,AVisitor* Visitor,APlayerController* PC,float Dt);
+    bool Input(AVisitor* Visitor,APlayerController* PC);
+    void Drop();
+    bool Holding() const {return Held!=INDEX_NONE;}
+    bool HasFocus() const {return Focus!=INDEX_NONE;}
+    bool UsingPad() const {return bPad;}
+    const FWareType* Subject() const;
+    FString Summary() const;
+private:
+    UPROPERTY() TArray<FWareType> Types;
+    UPROPERTY() TArray<FWarePlace> Places;
+    UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Props;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UPhysicsHandleComponent> Hand;
+    TArray<FWareState> State;
+    TMap<UPrimitiveComponent*,int32> Index;
+    TWeakObjectPtr<ADistrictMode> District;
+    TWeakObjectPtr<AVisitor> Player;
+    struct FContact {int32 Item; FVector Point; float Speed;};
+    TArray<FContact> Contacts;
+    int32 Held=INDEX_NONE,Focus=INDEX_NONE;
+    int32 Grabs=0,Drops=0,Throws=0,Pushes=0,Smashes=0,Restored=0,Taps=0;
+    float Reach=0.f,Strain=0.f,HandYaw=0.f,NextScan=0.f;
+    bool bPad=false;
+    FRotator Grip=FRotator::ZeroRotator;
+    FVector StartHold=FVector::ZeroVector;
+    double Now=0.,NoSoundUntil=0.;
+    const FWareType& Kind(int32 Id) const {return Types[Places[Id].TypeIndex];}
+    void WakeArea(const FVector& Location);
+    void SetActive(int32 Id,bool bActive);
+    void Aim(AVisitor* Visitor,APlayerController* PC);
+    void Follow(AVisitor* Visitor,const FRotator& View,float Dt);
+    void Release(FVector Direction);
+    bool Use(AVisitor* Visitor,const FRotator& View);
+    void Impacts();
+    UFUNCTION()
+    void Hit(UPrimitiveComponent* Self,AActor* Other,UPrimitiveComponent* Obstacle,
+        FVector Impulse,const FHitResult& Contact);
+};

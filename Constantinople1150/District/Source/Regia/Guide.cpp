@@ -1,4 +1,5 @@
 #include "DistrictMode.h"
+#include "RegiaProps.h"
 #include "Passers.h"
 #include "Engine/Canvas.h"
 #include "Engine/World.h"
@@ -119,6 +120,15 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
         return true;
     }
     if(Press(EKeys::P)){bPortuguese=!bPortuguese;SavePreferences();}
+    if(Press(EKeys::K)&&!bMap&&!bOptions)
+    {
+        if(GlassSetting(!bShowInferred))
+        {
+            bHelp=false;
+            Intro=NoticeSeconds=0.f;
+        }
+        return true;
+    }
     if(Press(EKeys::Tab)){bPhotograph=!bPhotograph;bMap=bHelp=bOptions=false;return true;}
     if(Press(EKeys::O)||Press(EKeys::F2)||Press(EKeys::Gamepad_FaceButton_Left))
     {
@@ -258,6 +268,21 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
     const float X=(W-2048.f*K)*.5f,Y=(H-1152.f*K)*.5f;
     auto Notice=[&]()
     {
+        if(Mode->GlassNotice>0.f&&!Mode->bHelp&&!Mode->bMap&&!Mode->bOptions)
+        {
+            const float Fade=FMath::Min(1.f,Mode->GlassNotice*4.f);
+            const FString Caption=Mode->bShowInferred?
+                (Mode->bPortuguese?TEXT("K    Mosaicos hipotéticos visíveis"):TEXT("K    Conjectural mosaics shown")):
+                (Mode->bPortuguese?TEXT("K    Mosaicos hipotéticos ocultos"):TEXT("K    Conjectural mosaics hidden"));
+            if(auto* Type=GEngine->GetMediumFont())
+            {
+                float Wide=0,High=0;
+                GetTextSize(Caption,Wide,High,Type,1.62f*K);
+                const float Top=H*.094f;
+                DrawRect(FLinearColor(.008f,.018f,.021f,.96f*Fade),(W-Wide)*.5f-24.f*K,Top-13*K,Wide+48.f*K,High+26.f*K);
+                DrawText(Caption,FLinearColor(1.f,.897f,.672f,Fade),(W-Wide)*.5f,Top,Type,1.62f*K);
+            }
+        }
         if(Mode->NoticeSeconds<=0.f)return;
         const int32 Index=int32(Mode->Message)*2+int32(Mode->bPortuguese);
         const float A=FMath::Min(W/800.f,H/1096.f);
@@ -304,9 +329,16 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
         Notice();
         return true;
     }
+    const auto* Goods=Mode->Market.Get();
+    const auto* Object=Goods?Goods->Subject():nullptr;
+    const bool ShowGoods=Object&&!Mode->bFlying&&!Mode->bHelp&&!Mode->Trade.Active()&&Mode->Reading<0;
     const bool OpenRelic=Mode->Reading==ADistrictMode::Relic;
     const bool OfferRelic=Mode->Nearby==ADistrictMode::Relic&&Mode->Reading<0;
-    if((OpenRelic||OfferRelic)&&!Mode->bHelp&&!Mode->bFlying&&!Mode->Trade.Active())
+    FString Resident,Reply;
+    bool GreetPad=Mode->Trade.bPad;
+    const bool Meeting=Mode->Nearby<0&&Mode->Reading<0&&!Mode->Study.bOpen&&!Mode->bSignsHidden&&
+        Mode->Pedestrians.IsValid()&&Mode->Pedestrians->Greeting(Resident,Reply,Mode->bPortuguese,GreetPad);
+    if((Meeting||ShowGoods||OpenRelic||OfferRelic)&&!Mode->bHelp&&!Mode->bFlying&&!Mode->Trade.Active())
     {
         const bool PT=Mode->bPortuguese,Pad=Mode->Trade.bPad;
         const float A=FMath::Min(H/960.f,W/1450.f);
@@ -320,7 +352,84 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
             const float Scale=A*FMath::Min(Width/FMath::Max(1.f,DX),Size/FMath::Max(1.f,DY));
             DrawText(Text,Tint,X0,Y0-.5f*Scale*DY,Font,Scale);
         };
-        if(OpenRelic)
+        if(ShowGoods)
+        {
+            const bool PadKeys=Goods->UsingPad()||Pad;
+            const bool Held=Goods->Holding();
+            struct FLabel {FName K;const TCHAR* En;const TCHAR* Pt;};
+            static const FLabel Names[]={
+                {TEXT("Amphora_Tall"),TEXT("Tall amphora"),TEXT("Ânfora alta")},
+                {TEXT("Amphora_Round"),TEXT("Round amphora"),TEXT("Ânfora redonda")},
+                {TEXT("Jug"),TEXT("Jug"),TEXT("Jarro")},
+                {TEXT("Cup"),TEXT("Clay cup"),TEXT("Copo de barro")},
+                {TEXT("Bowl"),TEXT("Bowl"),TEXT("Tigela")},
+                {TEXT("CookingPot"),TEXT("Cooking pot"),TEXT("Panela")},
+                {TEXT("Basket_Round"),TEXT("Basket"),TEXT("Cesta")},
+                {TEXT("Basket_Shallow"),TEXT("Shallow basket"),TEXT("Cesto raso")},
+                {TEXT("Sack"),TEXT("Sack"),TEXT("Saco")},
+                {TEXT("Box_Wooden"),TEXT("Wooden crate"),TEXT("Caixa de madeira")},
+                {TEXT("Stool"),TEXT("Stool"),TEXT("Banquinho")},
+                {TEXT("Bench"),TEXT("Bench"),TEXT("Banco")},
+                {TEXT("TrestleTable"),TEXT("Table"),TEXT("Mesa")},
+                {TEXT("Bucket"),TEXT("Bucket"),TEXT("Balde")},
+                {TEXT("Barrel"),TEXT("Barrel"),TEXT("Barril")},
+                {TEXT("BreadLoaf"),TEXT("Loaf"),TEXT("Pão")},
+                {TEXT("Melon"),TEXT("Melon"),TEXT("Melão")},
+                {TEXT("Fish"),TEXT("Fish"),TEXT("Peixe")},
+                {TEXT("OilLamp"),TEXT("Clay lamp"),TEXT("Lamparina")},
+                {TEXT("Balance"),TEXT("Scales"),TEXT("Balança")},
+                {TEXT("Weight_Bronze"),TEXT("Bronze weight"),TEXT("Peso de bronze")},
+                {TEXT("Broom"),TEXT("Broom"),TEXT("Vassoura")},
+                {TEXT("Ladder"),TEXT("Ladder"),TEXT("Escada")},
+                {TEXT("SilkBolt"),TEXT("Silk"),TEXT("Seda")},
+                {TEXT("HandCart"),TEXT("Handcart"),TEXT("Carroça")},
+                {TEXT("RoastingPan"),TEXT("Roasting pan"),TEXT("Frigideira")},
+                {TEXT("CoffeeCup"),TEXT("Small cup"),TEXT("Copinho")},
+                {TEXT("Mortar"),TEXT("Mortar"),TEXT("Almofariz")},
+                {TEXT("Pestle"),TEXT("Pestle"),TEXT("Mão de pilão")},
+            };
+            FString Caption;
+            for(const auto& L:Names)if(L.K==Object->Key){Caption=PT?L.Pt:L.En;break;}
+            const float Centre=W*.5f,Left=Centre-204.f*A,Top=H-118.f*A;
+            DrawRect(Ink,Left,Top,408*A,55*A);
+            DrawRect(Gold,Left,Top,2*A,55*A);
+            Line(PadKeys?TEXT("A"):TEXT("E"),Left+22*A,Top+28*A,29,23,Gold);
+            if(Held)
+            {
+                Line(PT?TEXT("Soltar"):TEXT("Drop"),Left+57*A,Top+28*A,112,22,Ivory);
+                Line(PadKeys?TEXT("RT"):(PT?TEXT("Clique"):TEXT("LMB")),Left+164*A,Top+28*A,76,21,Gold);
+                Line(PT?TEXT("Arremessar"):TEXT("Throw"),Left+251*A,Top+28*A,145,22,Ivory);
+            }
+            else
+            {
+                const TCHAR* Verb=Object->Lift?(PT?TEXT("Pegar"):TEXT("Pick up")):(PT?TEXT("Empurrar"):TEXT("Push"));
+                Line(Verb,Left+59*A,Top+28*A,113,21,Ivory);
+                Line(Caption,Left+183*A,Top+28*A,201,21,Gold);
+                DrawRect(Ink,Centre-3*A,H*.5f-3*A,6*A,6*A);
+                DrawRect(Ivory,Centre-2*A,H*.5f-2*A,4*A,4*A);
+            }
+        }
+        else if(Meeting)
+        {
+            const float Centre=W*.5f;
+            if(Reply.IsEmpty())
+            {
+                const float Left=Centre-168*A,Top=H-118*A;
+                DrawRect(Ink,Left,Top,336*A,53*A);
+                DrawRect(Gold,Left,Top,2*A,53*A);
+                Line(GreetPad?TEXT("A"):TEXT("E"),Left+22*A,Top+26*A,32,24,Gold);
+                Line((PT?TEXT("Saudar "):TEXT("Greet "))+Resident,Left+59*A,Top+26*A,263,24,Ivory);
+            }
+            else
+            {
+                const float Left=Centre-344*A,Top=H-146*A;
+                DrawRect(Ink,Left,Top,688*A,88*A);
+                DrawRect(Gold,Left,Top,2*A,88*A);
+                Line(Resident,Left+24*A,Top+25*A,613,22,Gold);
+                Line(Reply,Left+24*A,Top+59*A,637,25,Ivory);
+            }
+        }
+        else if(OpenRelic)
         {
             const float Left=.66f*W,Top=H*.49f-128.f*A;
             DrawRect(Ink,Left,Top,438*A,256*A);
@@ -408,7 +517,7 @@ namespace RegiaGuide
 void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
 {
     using namespace RegiaGuide;
-    const bool Hide=bPhotograph||Study.bOpen||(bInspect&&!bFlying&&Test!=TEXT("Plaques")&&Test!=TEXT("PlaqueText")&&Test!=TEXT("RelicStudy")&&Test!=TEXT("Minimap"));
+    const bool Hide=bPhotograph||Study.bOpen||(bInspect&&!bFlying&&Test!=TEXT("Plaques")&&Test!=TEXT("PlaqueText")&&Test!=TEXT("RelicStudy")&&Test!=TEXT("Minimap")&&Test!=TEXT("Neighbour"));
     if(bSignsHidden!=Hide)
     {
         for(auto& Ref:Guides)if(auto* Guide=Ref.Get())Guide->SetActorHiddenInGame(Hide);

@@ -1,5 +1,8 @@
 #include "DistrictMode.h"
+#include "RegiaProps.h"
 #include "Passers.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Components/StaticMeshComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkyLightComponent.h"
@@ -67,6 +70,12 @@ AVisitor::AVisitor()
     Movement->BrakingDecelerationWalking=1200;
     Movement->AirControl=0.1f;
     Movement->GroundFriction=6.6f;
+    // Cap pawn impulses on contact with very light objects. Interact to
+    // give a heavy object an intentional two-handed push.
+    Movement->PushForceFactor=310.f;
+    Movement->InitialPushForceFactor=35.f;
+    Movement->bPushForceScaledToMass=true;
+    Movement->RepulsionForce=1.5f;
     Movement->bOrientRotationToMovement=false;
     Sight=CreateDefaultSubobject<UCameraComponent>(TEXT("Eyes"));
     Sight->SetupAttachment(GetCapsuleComponent());
@@ -87,12 +96,21 @@ ADistrictMode::ADistrictMode()
     DefaultPawnClass=AVisitor::StaticClass();
     HUDClass=ADistrictHUD::StaticClass();
 }
+bool ADistrictMode::GlassSetting(bool Show)
+{
+    if(UncertainGlass.IsEmpty())return false;
+    bShowInferred=Show;
+    for(auto& Pane:UncertainGlass)Pane->SetScalarParameterValue(TEXT("ShowImage"),Show?1.f:0.f);
+    GlassNotice=bInspect&&!bPreviewUI?0.f:3.3f;
+    UE_LOG(LogTemp,Display,TEXT("REGIA inferred mosaics %s slots=%d"),Show?TEXT("on"):TEXT("off"),UncertainGlass.Num());
+    return true;
+}
 void ADistrictMode::BeginPlay()
 {
     Super::BeginPlay();
     bPortuguese=FParse::Param(FCommandLine::Get(),TEXT("PT"));
     bInspect=FParse::Value(FCommandLine::Get(),TEXT("RegiaTest="),Test);
-    bAvatarTest=bInspect&&(Test==TEXT("Shoulder")||Test==TEXT("BreadWalk")||Test==TEXT("Lantern")||Test==TEXT("LightDesk")||Test==TEXT("BreadTrade")||Test==TEXT("WalkFilm")||Test==TEXT("AvatarRun")||Test==TEXT("Flight")||Test==TEXT("CloakLight")||FParse::Param(FCommandLine::Get(),TEXT("Shoulder")));
+    bAvatarTest=bInspect&&(Test==TEXT("Shoulder")||Test==TEXT("WellWalk")||Test==TEXT("BreadWalk")||Test==TEXT("Lantern")||Test==TEXT("LightDesk")||Test==TEXT("BreadTrade")||Test==TEXT("WalkFilm")||Test==TEXT("AvatarRun")||Test==TEXT("Flight")||Test==TEXT("CloakLight")||FParse::Param(FCommandLine::Get(),TEXT("Shoulder")));
     bEyeProof=bInspect&&!bAvatarTest&&!FParse::Param(FCommandLine::Get(),TEXT("ProfileWalk"));
     if(FPlatformProperties::RequiresCookedData()&&!GUsingNullRHI&&!UseNanite(GMaxRHIShaderPlatform))
     {
@@ -120,6 +138,7 @@ void ADistrictMode::BeginPlay()
     bSources=bPreviewUI&&FParse::Param(FCommandLine::Get(),TEXT("PreviewSources"));
     bHelp=bSources||(bPreviewUI&&FParse::Param(FCommandLine::Get(),TEXT("PreviewHelp")));
     bBenchmark=bInspect && FParse::Param(FCommandLine::Get(),TEXT("ProfileWalk"));
+    for(TActorIterator<ARegiaProps> It(GetWorld());It;++It){Market=*It;break;}
     Acoustics=NewObject<URegiaAcoustics>(this);
     Acoustics->Open(this,bInspect&&!bBenchmark,bInspect&&FParse::Param(FCommandLine::Get(),TEXT("ReviewMix")));
     for(TActorIterator<APointLight> It(GetWorld());It;++It)
@@ -139,6 +158,31 @@ void ADistrictMode::BeginPlay()
         if(It->ActorHasTag(TEXT("Wick"))) Wicks.Add(*It);
         else if(It->ActorHasTag(TEXT("Interpretation"))){Guides.Add(*It);It->SetActorHiddenInGame(bInspect);}
     bSignsHidden=bInspect;
+    for(TActorIterator<AActor> It(GetWorld());It;++It)
+    {
+        if(!It->ActorHasTag(TEXT("ChurchGlass")))continue;
+        if(auto* Facade=It->FindComponentByClass<UStaticMeshComponent>())
+        {
+            for(int32 I=0;I<Facade->GetNumMaterials();++I)
+            {
+                const UMaterialInterface* Surface=Facade->GetMaterial(I);
+                if(!Surface)continue;
+                const FString Key=Surface->GetName();
+                // These are original compositions, including the reconstructions
+                // from fragments or drawings. See Mosaics/Credits.html.
+                static const TSet<FString> Inferred={
+                    TEXT("MI_Panel_Hexapterygon"),TEXT("MI_Panel_Pantokrator"),TEXT("MI_Panel_Michael"),
+                    TEXT("MI_Panel_Basil"),TEXT("MI_Panel_Theologian"),TEXT("MI_Panel_Dionysios"),
+                    TEXT("MI_Panel_Nicholas"),TEXT("MI_Panel_Armenia"),TEXT("MI_Panel_Anthimos"),
+                    TEXT("MI_Panel_Unidentified"),TEXT("MI_Panel_Methodios"),TEXT("MI_Panel_Thaumaturge"),
+                    TEXT("MI_Panel_Cyril"),TEXT("MI_Panel_Athanasius")};
+                if(Inferred.Contains(Key))
+                    if(auto* Glass=Facade->CreateDynamicMaterialInstance(I))UncertainGlass.Add(Glass);
+            }
+        }
+    }
+    UE_LOG(LogTemp,Display,TEXT("REGIA selectable mosaic slots %d"),UncertainGlass.Num());
+    if(FParse::Param(FCommandLine::Get(),TEXT("WithoutInferences")))GlassSetting(false);
     int32 Style=0;
     if(FParse::Value(FCommandLine::Get(),TEXT("LightStudy="),Style))Study.Preset(Style);
     Study.Snapshot=Study.Work;
@@ -187,7 +231,7 @@ void ADistrictMode::BeginPlay()
                 Finish(false,TEXT("Architectural views require fixed, teleported camera stops"));
                 return;
             }
-            if(Args.Num()>9)W.Fov=FMath::Clamp(float(Args[9]->AsNumber()),20.f,110.f);
+            if(Args.Num()>9)W.Fov=FMath::Clamp(float(Args[9]->AsNumber()),10.f,110.f);
             Route.Add(W);
         }
         UE_LOG(LogTemp,Display,TEXT("REGIA start %s stops=%d audio=%d"),*Test,Route.Num(),Acoustics->Count());
@@ -196,6 +240,7 @@ void ADistrictMode::BeginPlay()
 void ADistrictMode::Go(AVisitor* V,APlayerController* PC,FVector Location,FRotator Rotation)
 {
     V->GetCharacterMovement()->StopMovementImmediately();
+    if(Market.IsValid())Market->Drop();
     V->SetActorLocationAndRotation(Location,FRotator(0.,Rotation.Yaw,0.),false,nullptr,ETeleportType::TeleportPhysics);
     PC->SetControlRotation(Rotation);
     V->bResetCamera=true;V->Yaw=Rotation.Yaw;
@@ -223,20 +268,44 @@ void ADistrictMode::SetLight(bool Evening)
     SetDaylight(Evening);
     NextLightUpdate=0;
 }
+void AVisitor::InspectLens(bool Hold,int32 Wheel,bool Cycle,float DefaultAngle,float Dt)
+{
+    constexpr float Angles[]={38.f,27.f,20.f,14.f,10.f};
+    constexpr int32 Count=UE_ARRAY_COUNT(Angles);
+    if(!bFocus||!Hold)FocusStep=0;
+    bFocus=Hold;
+    if(Hold)
+    {
+        FocusStep=FMath::Clamp(FocusStep+Wheel,0,Count-1);
+        if(Cycle)FocusStep=(FocusStep+1)%Count;
+    }
+    const float Target=Hold?Angles[FocusStep]:DefaultAngle;
+    Sight->SetFieldOfView(FMath::FInterpTo(Sight->FieldOfView,Target,Dt,12.f));
+}
 void ADistrictMode::Move(AVisitor* V,APlayerController* PC,float Dt)
 {
     auto Held=[PC](FKey K){return PC->IsInputKeyDown(K)?1.f:0.f;};
     auto Press=[PC](FKey K){return PC->WasInputKeyJustPressed(K);};
     if(Press(EKeys::F12))Photograph();
     if(bFlying){FlyInput(V,PC,Dt);return;}
+    if(auto* Goods=Market.Get())
+    {
+        if(Goods->Holding()&&(Press(EKeys::G)||Press(EKeys::R)||Press(EKeys::F9)||
+            Press(EKeys::F3)||Press(EKeys::M)||Press(EKeys::O)||Press(EKeys::H)))Goods->Drop();
+        if((Goods->Holding()||Goods->HasFocus())&&Goods->Input(V,PC))return;
+    }
     if(Press(EKeys::G)&&!Study.bOpen&&!bOptions&&!bMap&&!bHelp&&Reading<0&&!Trade.Active())
     {
         Depart(V,PC);
         return;
     }
-    if(PlaqueInput(V,PC))return;
+    const bool Carrying=Market.IsValid()&&Market->Holding();
+    if(!Carrying&&Nearby<0&&Reading<0&&(!Market.IsValid()||!Market->HasFocus())&&
+       (Press(EKeys::E)||Press(EKeys::Gamepad_FaceButton_Bottom))&&Pedestrians.IsValid()&&
+       Pedestrians->Greet(Press(EKeys::Gamepad_FaceButton_Bottom)))return;
+    if(!Carrying&&PlaqueInput(V,PC))return;
     if(UseStudy(V,PC,Dt)){UpdateCursor(PC);return;}
-    if(CounterInput(V,PC,Dt))return;
+    if(!Carrying&&CounterInput(V,PC,Dt))return;
     const bool Guided=UseGuide(V,PC);
     UpdateCursor(PC);
     if(Guided)return;
@@ -251,7 +320,14 @@ void ADistrictMode::Move(AVisitor* V,APlayerController* PC,float Dt)
     PC->GetInputMouseDelta(X,Y);
     if(bSkipMouse){X=Y=0.f;bSkipMouse=false;}
     auto View=PC->GetControlRotation().GetNormalized();
-    const float Look=Preferences.Get(RegiaGuide::Speed);
+    const float Lens=Preferences.Get(RegiaGuide::Lens);
+    V->InspectLens(Held(EKeys::RightMouseButton)+Held(EKeys::Gamepad_RightShoulder)>0,
+        int32(Press(EKeys::MouseScrollUp))-int32(Press(EKeys::MouseScrollDown)),
+        Press(EKeys::Gamepad_LeftTrigger),Lens,Dt);
+    // Keep the length of a mouse movement on screen predictable at high magnification.
+    const float Ratio=FMath::Tan(FMath::DegreesToRadians(V->Sight->FieldOfView*.5f))
+                     /FMath::Tan(FMath::DegreesToRadians(Lens*.5f));
+    const float Look=Preferences.Get(RegiaGuide::Speed)*FMath::Clamp(Ratio,.089f,1.f);
     View.Yaw+=Look*(X*.135f+(Held(EKeys::Right)-Held(EKeys::Left)+PC->GetInputAnalogKeyState(EKeys::Gamepad_RightX))*Dt*94.f);
     View.Pitch=FMath::Clamp(View.Pitch+Look*(Y*.124f+(Held(EKeys::Up)-Held(EKeys::Down)+PC->GetInputAnalogKeyState(EKeys::Gamepad_RightY))*Dt*71.f),-82.,86.);
     View.Roll=0;
@@ -263,8 +339,6 @@ void ADistrictMode::Move(AVisitor* V,APlayerController* PC,float Dt)
     if(auto* Crowd=Pedestrians.Get())Direction=Crowd->Guide(V->GetActorLocation(),Direction);
     V->AddMovementInput(Direction.GetSafeNormal2D(),FMath::Min(1.,Direction.Size2D()));
     V->GetCharacterMovement()->MaxWalkSpeed=Held(EKeys::LeftShift)+Held(EKeys::Gamepad_LeftShoulder)>0?467:Held(EKeys::LeftControl)>0?81:176;
-    V->bFocus=Held(EKeys::RightMouseButton)+Held(EKeys::Gamepad_RightShoulder)>0;
-    V->Sight->SetFieldOfView(FMath::FInterpTo(V->Sight->FieldOfView,V->bFocus?38.f:Preferences.Get(RegiaGuide::Lens),Dt,10.f));
 }
 void ADistrictMode::Tick(float Dt)
 {
@@ -297,6 +371,7 @@ void ADistrictMode::Tick(float Dt)
     RelicView=FMath::FInterpConstantTo(RelicView,Reading==Relic?1.f:0.f,FMath::Min(Dt,.083f),2.f);
     Grade(V,Dt);
     Intro=FMath::Max(0.f,Intro-Dt);
+    GlassNotice=FMath::Max(0.f,GlassNotice-Dt);
     FlightNotice=FMath::Max(0.f,FlightNotice-Dt);
     if(!ViewFile.IsEmpty()&&!bViewPending&&!FScreenshotRequest::IsScreenshotRequested())
     {
@@ -337,7 +412,14 @@ void ADistrictMode::Tick(float Dt)
     V->PoseVisitor(this,Dt,Delta,Grounded);
     Last=Here;
     FindSite(V,PC,Dt);
-    if(bInspect&&Test==TEXT("BreadTrade"))TestTrade(V,PC,Dt);
+    if(auto* People=Pedestrians.Get())People->LookForNeighbour(V,PC,this);
+    if(auto* Goods=Market.Get())
+    {
+        Goods->Update(this,V,PC,Dt);
+        if(Goods->Holding()){Nearby=INDEX_NONE;Trade.bInReach=false;}
+    }
+    if(bInspect&&(Test==TEXT("Pottery")||Test==TEXT("MarketDay")))TestPottery(V,PC,Dt);
+    else if(bInspect&&Test==TEXT("BreadTrade"))TestTrade(V,PC,Dt);
     else if(bInspect&&Test==TEXT("Flight"))FlightCheck(V,PC,Dt);
     else if(bInspect&&Test==TEXT("WalkFilm"))WalkFilm(V,PC,Dt);
     else if(bInspect)Inspect(V,PC,Dt);
@@ -401,6 +483,7 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
         Record+=FString::Printf(TEXT("peakResidents=%d\nclosePasses=%d\nnearestSolidCm=%.2f\ncontactFrames=%d\nauditSamples=%d\nwaits=%d\n"),C->MaxVisible,C->ClosePasses,C->Nearest,C->Contacts,C->Updates,C->Stalls);
     if(auto* C=Pedestrians.Get())Record+=C->MotionReport();
     if(bBookmarkTest)Record+=FString::Printf(TEXT("bookmarks=%d\npreferences=%d\n"),BookmarksChecked,BookmarksChecked>0);
+    if(Market.IsValid())Record+=Market->Summary();
     FFileHelper::SaveStringToFile(Record,*(CaptureDir/TEXT("result.txt")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
     UE_LOG(LogTemp,Display,TEXT("REGIA ends %s"),*Record);
     RequestEngineExit(TEXT("Inspection finished"));
@@ -414,7 +497,28 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
         return;
     }
     const FWaypoint& W=Route[Leg];
-    V->Sight->SetFieldOfView(W.Fov);
+    if(!bApproach&&Test==TEXT("Layers")&&!GlassSetting(!W.Label.StartsWith(TEXT("Ground"))))
+    {
+        Finish(false,TEXT("Missing alternative mosaic layer"));return;
+    }
+    const bool LensTest=Test==TEXT("StudyLens");
+    const float BaseLens=Preferences.Get(RegiaGuide::Lens);
+    if(LensTest)
+    {
+        const int32 Scroll[]={0,0,1,1,1,1,1,-1,0,0,0,0};
+        const int32 Goal[]={0,0,1,2,3,4,4,3,4,0,0,0};
+        if(Leg>=UE_ARRAY_COUNT(Scroll))
+        {
+            Finish(false,TEXT("Unexpected lens step"));return;
+        }
+        const bool Focus=Leg!=0&&Leg!=10;
+        V->InspectLens(Focus,!bApproach?Scroll[Leg]:0,!bApproach&&(Leg==8||Leg==9),BaseLens,Dt);
+        if(V->bFocus!=Focus||V->FocusStep!=Goal[Leg])
+        {
+            Finish(false,TEXT("Incorrect focus setting"));return;
+        }
+    }
+    else V->Sight->SetFieldOfView(W.Fov);
     if(Test==TEXT("AvatarRun")&&!bBenchmark&&!GUsingNullRHI)
     {
         // Sample the live chase camera as well as the settled stop frames.
@@ -522,7 +626,8 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
     const bool bGrounded=V->GetCharacterMovement()->IsMovingOnGround();
     LostGround=bGrounded?0.f:LostGround+Dt;
     if(!W.Teleport) MaxAirborne=FMath::Max(MaxAirborne,LostGround);
-    if(Here.Z < -2000. || Stall>3.f || LostGround>.48f || Time>700.f)
+    const float Limit=Test==TEXT("LaneWatch")?1490.f:700.f;
+    if(Here.Z < -2000. || Stall>3.f || LostGround>.48f || Time>Limit)
     {
         Finish(false,FString::Printf(TEXT("Blocked toward %s at %s"),*W.Label,*Here.ToString()));
         return;
@@ -548,8 +653,30 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
     const bool SignTest=Test==TEXT("Plaques")||Test==TEXT("PlaqueText");
     if(SignTest&&Wait>.21f&&Reading==INDEX_NONE&&Test==TEXT("PlaqueText")&&Nearby==Leg)
         UsePlaque(V,true,false,false);
+    if(Test==TEXT("Neighbour")&&Leg==0&&Wait>.33f&&ReadChecks==0&&Pedestrians.IsValid())
+    {
+        if(Pedestrians->Greet(false))++ReadChecks;
+    }
     if((Wait+=Dt)<W.Pause+(Leg==0?2.25f:0.f))return;
     if(!bGrounded)return;
+    if(Test==TEXT("Neighbour"))
+    {
+        FString Who,Answer;
+        bool Pad=false;
+        if(!Pedestrians.IsValid()||!ReadChecks||
+            (Leg==0&&(!Pedestrians->Greeting(Who,Answer,bPortuguese,Pad)||Answer.IsEmpty())))
+        {
+            Finish(false,TEXT("Missing resident greeting"));return;
+        }
+    }
+    if(LensTest)
+    {
+        const float Expected=V->bFocus?W.Fov:BaseLens;
+        if(!FMath::IsNearlyEqual(V->Sight->FieldOfView,Expected,.025f))
+        {
+            Finish(false,TEXT("Focus did not settle"));return;
+        }
+    }
     const float Error=FMath::Abs(Here.Z-V->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()-2.f-W.Point.Z);
     MaximumFloorError=FMath::Max(MaximumFloorError,Error);
     if(Error>8.f)UE_LOG(LogTemp,Display,TEXT("REGIA floor %s expected %.2f cm, difference %.2f cm, plan error %.2f cm"),*W.Label,W.Point.Z,Error,To.Size());
@@ -614,7 +741,7 @@ void ADistrictHUD::DrawHUD()
         Line(PT?TEXT("Constantinopla   1150"):TEXT("Constantinople   1150"),X+27*K,Y+23*K,1.68f,Gold);
         const TArray<FString> Rows=PT?
             TArray<FString>{TEXT("W A S D   Andar       Mouse ou setas   Olhar"),TEXT("Shift   Correr       Ctrl   Passos curtos"),TEXT("Mouse direito   Observar     L   Luzes"),TEXT("R   Voltar ao início     Tab   Ocultar texto"),TEXT("P   English      H   Fechar ajuda     Esc   Sair")}:
-            TArray<FString>{TEXT("W A S D   Walk       Mouse or arrows   Look"),TEXT("Shift   Run        Ctrl   Walk slowly"),TEXT("Hold right mouse   Focus      L   Lighting"),TEXT("R   Return to start      Tab   Hide text"),TEXT("P   Português      H   Close help     Esc   Exit")};
+            TArray<FString>{TEXT("W A S D   Walk       Mouse or arrows   Look"),TEXT("Shift   Run        Ctrl   Walk slowly"),TEXT("Right mouse + wheel   Zoom       L   Lighting"),TEXT("R   Return to start      Tab   Hide text"),TEXT("P   Português      H   Close help     Esc   Exit")};
         for(int32 I=0;I<Rows.Num();I++)Line(Rows[I],X+27*K,Y+(93+I*40)*K,1.12f,Ivory);
     }
     else if(Mode->Intro>0.f)

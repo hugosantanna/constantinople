@@ -7,6 +7,7 @@
 #include "Camera/PlayerCameraManager.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
+#include "CollisionQueryParams.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/FileHelper.h"
 #include "Serialization/MemoryReader.h"
@@ -50,7 +51,10 @@ bool APassers::Decode()
     FMemoryReader Reader(Animation);
     int32 Token=0,Count=0;
     Reader<<Token<<Count;
-    if((Token!=115073&&Token!=115076&&Token!=115077)||Count!=Models.Num())return false;
+    if((Token!=115073&&Token!=115076&&Token!=115077&&Token!=115078)||Count!=Models.Num())return false;
+    int32 FirstLane=Count;
+    if(Token==115078)Reader<<FirstLane;
+    if(FirstLane<1||FirstLane>Count||Reader.IsError())return false;
     Traveller=FNeighbour();
     Traveller.Costume=Seller=Buyer=INDEX_NONE;
     for(int32 I=0;I<Count;++I)
@@ -84,7 +88,9 @@ bool APassers::Decode()
         }
         if(Rig.Held!=INDEX_NONE)Traveller.Costume=I;
         FRegiaTrack* Tracks[]={&Rig.Idle,&Rig.Talk,&Rig.Walk,&Rig.Offer,&Rig.Examine,&Rig.SetDown};
-        const int32 Length=Rig.Held!=INDEX_NONE&&Token>=115076?(Token==115077?6:5):3;
+        const bool Lane=I>=FirstLane;
+        if(Lane){Tracks[3]=&Rig.Work;Tracks[4]=&Rig.Fetch;}
+        const int32 Length=Lane?5:(Rig.Held!=INDEX_NONE&&Token>=115076?(Token>=115077?6:5):3);
         for(int32 K=0;K<Length;++K)
         {
             auto* Track=Tracks[K];
@@ -105,7 +111,7 @@ bool APassers::Decode()
     if(!Reader.AtEnd()||Reader.IsError()||(Token>=115076&&!HasVisitor()))return false;
     FMemoryReader Map(Visits);
     Map<<Token<<Count;
-    if((Token!=115074 && Token!=115075) || Count<1 || Count>4096)return false;
+    if((Token!=115074 && Token!=115075 && Token!=115079 && Token!=115080) || Count<1 || Count>4096)return false;
     for(int32 I=0;I<Count;++I)
     {
         auto& N=Neighbours.AddDefaulted_GetRef();
@@ -141,6 +147,58 @@ bool APassers::Decode()
         N.Facing=FRotator(0.,N.Heading,0.).Vector();
         N.Next=1%Stops;
         if(Stops>1&&N.Pause<=0.f)N.WalkAlpha=1.f;
+    }
+    if(Token==115079||Token==115080)
+    {
+        int32 Number=0;
+        Map<<Number;
+        if(Number<1||Number>Neighbours.Num()||Number!=Models.Num()-FirstLane)return false;
+        for(int32 K=0;K<Number;K++)
+        {
+            int32 Index,Seed,DutyCode,Tasks,Bytes;
+            Map<<Index<<Seed<<DutyCode<<Tasks<<Bytes;
+            if(Map.IsError()||!Neighbours.IsValidIndex(Index)||Seed<0||DutyCode<0||DutyCode>8||
+               Bytes<1||Bytes>100||Tasks<2||Tasks>120)return false;
+            auto& N=Neighbours[Index];
+            auto& H=N.Home;
+            if(N.Costume!=FirstLane+K||H.Resident()||N.Expression==2||N.Course.Num()<2)return false;
+            ANSICHAR Name[101]={};
+            Map.Serialize(Name,Bytes);
+            H.Name=UTF8_TO_TCHAR(Name);
+            H.Seed=Seed;
+            H.Duty=DutyCode;
+            H.Clock=N.Rest;
+            H.NextTick=.01f*(Seed%11);
+            bool bReturns=false;
+            for(int32 I=0;I<Tasks;I++)
+            {
+                int32 StopIndex=INDEX_NONE;
+                FVisitStop Task;
+                Map<<StopIndex<<Task.Activity<<Task.Heading;
+                if(Map.IsError()||!N.Wait.IsValidIndex(StopIndex)||N.Wait[StopIndex]<=0.f||
+                   Task.Activity<1||Task.Activity>6||!FMath::IsFinite(Task.Heading)||H.Stops.Contains(StopIndex))return false;
+                H.Stops.Add(StopIndex,Task);
+                bReturns|=Task.Activity==1;
+                if(!StopIndex)
+                {
+                    H.Task=Task.Activity;
+                    H.Heading=Task.Heading;
+                    H.bIndoors=Task.Activity==1;
+                    H.Blend=H.Task==1?0.f:1.f;
+                }
+            }
+            if(!bReturns)return false;
+        }
+    }
+    FloorOffset=FloorWidth=FloorHeight=0;
+    if(Token==115080)
+    {
+        Map<<FloorWidth<<FloorHeight<<FloorX<<FloorY<<FloorStep;
+        if(Map.IsError()||FloorWidth<1||FloorHeight<1||!FMath::IsFinite(FloorX)||!FMath::IsFinite(FloorY)||
+           !(FloorStep>4.f&&FloorStep<20.f)||int64(FloorWidth)*FloorHeight>=4000000||
+           Map.TotalSize()-Map.Tell()!=int64(FloorWidth)*FloorHeight)return false;
+        FloorOffset=int32(Map.Tell());
+        Map.Seek(Map.TotalSize());
     }
     return Map.AtEnd()&&!Map.IsError();
 }
@@ -189,6 +247,8 @@ void APassers::Pose(FNeighbour& N,float Distance)
     if(Body->BoneSpaceTransforms.Num()!=Rig.Joints)return;
     const FRegiaTrack& Rest=N.Expression==1?Rig.Talk:Rig.Idle;
     const float Alpha=N.WalkAlpha;
+    const auto& H=N.Home;
+    const auto& Job=(H.Speaking>0.f||H.Task>=5)?Rig.Talk:(H.Task==2?Rig.Work:Rig.Fetch);
     const FVector3f Food=Rig.Ripeness!=INDEX_NONE?Rest.At(N.Rest,Rig.Joints,Rig.Ripeness).GetTranslation()*.1f:FVector3f::OneVector;
     for(int32 I=0;I<Rig.Joints;++I)
     {
@@ -196,6 +256,11 @@ void APassers::Pose(FNeighbour& N,float Distance)
         if(Alpha>.999f)Local=Rig.Walk.At(N.Walk,Rig.Joints,I);
         else if(Alpha<.001f)Local=Rest.At(N.Rest,Rig.Joints,I);
         else Local.Blend(Rest.At(N.Rest,Rig.Joints,I),Rig.Walk.At(N.Walk,Rig.Joints,I),Alpha);
+        if(H.Blend>.001f&&Alpha<.999f&&H.Resident()&&(H.Task!=1||H.Speaking>0.f))
+        {
+            const auto Working=Job.At(H.Clock,Rig.Joints,I);
+            Local.BlendWith(Working,H.Blend*(1.f-Alpha));
+        }
         if(I==Rig.Head||I==Rig.Neck)
         {
             const float Weight=I==Rig.Head?.63f:.37f;
@@ -307,12 +372,24 @@ FString APassers::MotionReport() const
         Longest=FMath::Max(Longest,N.MaxStuck);
         Shortest=FMath::Min(Shortest,N.Progress*.01f);
     }
-    return FString::Printf(TEXT("ovenTrips=%d\novenTravelM=%.2f\nwindowTrips=%d\nvisitorRig=%d\nhandoffGapCm=%.3f\n"),OvenTrips,OvenTravel*.01f,WindowTrips,HasVisitor()?1:0,HandoffGap)+
+    int32 Residents=0,Arrivals=0,Working=0,Inside=0;
+    for(const auto& N:Neighbours)
+    {
+        if(!N.Home.Resident())continue;
+        ++Residents;
+        Arrivals+=N.Home.Trips;
+        Working+=N.Home.AtWork;
+        if(N.Home.bIndoors)++Inside;
+    }
+    return FString::Printf(TEXT("laneResidents=%d\nhomecomings=%d\nworkStops=%d\ninsideAtHome=%d\n"),Residents,Arrivals,Working,Inside)+
+        FString::Printf(TEXT("ovenTrips=%d\novenTravelM=%.2f\nwindowTrips=%d\nvisitorRig=%d\nhandoffGapCm=%.3f\n"),OvenTrips,OvenTravel*.01f,WindowTrips,HasVisitor()?1:0,HandoffGap)+
         FString::Printf(TEXT("movingActors=%d\nsmallestWalkM=%.2f\nlongestStallSec=%.3f\n"),Count,Shortest,Longest)+
         FString::Printf(TEXT("woolFrames=%d\nwoolMaxCm=%.2f\n"),WoolFrames,WoolExcursion);
 }
 
-void APassers::Move(FNeighbour& N,const FVector& Eye,float Dt)
+#include "StreetPassing.inl"
+
+void APassers::Move(FNeighbour& N,const FVector& Eye,bool Evening,float Dt)
 {
     const auto& Rig=Rigs[N.Costume];
     const auto& Idle=N.Expression==1?Rig.Talk:Rig.Idle;
@@ -338,7 +415,26 @@ void APassers::Move(FNeighbour& N,const FVector& Eye,float Dt)
     N.LookYaw=FMath::FInterpTo(N.LookYaw,Look,Dt,5.61f);
     N.LookPitch=FMath::FInterpTo(N.LookPitch,Pitch,Dt,5.27f);
     if(N.Course.Num()<2)return;
-    N.Clearance=N.Margins[N.Next];
+    if(N.Home.Resident())
+    {
+        if(!N.Bypass.Num()&&N.Stuck>.87f&&N.Pause<=0.f&&Time>=N.RetryAt)
+        {
+            N.RetryAt=Time+.25f+float(N.Home.Seed%17)*.012f;
+            FindPassingRoute(N,Eye,Evening);
+        }
+        if(N.Bypass.Num())
+        {
+            FollowPassingRoute(N,Eye,Evening,Dt);
+            return;
+        }
+    }
+    const int32 MarginIndex=N.Home.Step>0?N.Next:(N.Next+1)%N.Course.Num();
+    N.Clearance=N.Margins[MarginIndex];
+    if(N.Home.Step<0)
+    {
+        const int32 Count=N.Course.Num();
+        N.Clearance=FMath::Min(N.Clearance,FMath::Min(N.Margins[(MarginIndex+Count-1)%Count],N.Margins[(MarginIndex+Count-2)%Count]));
+    }
     if(N.Pause>0.f)N.Stuck=0.f;
     else
     {
@@ -376,7 +472,8 @@ void APassers::Move(FNeighbour& N,const FVector& Eye,float Dt)
     for(const auto& Other:Neighbours)
     {
         if(&N==&Other||FMath::Abs(Other.Location.Z-N.Location.Z)>150.)continue;
-        if(Other.bDay&&!Other.bVisible&&N.bVisible)continue;
+        // Draw distance is independent of the street population.
+        if(Evening&&Other.bDay)continue;
         const FVector Delta=Other.Location-N.Base;
         if(Delta.SizeSquared2D()>FMath::Square(241.))continue;
         const float Ahead=Delta.Dot(Dir);
@@ -385,7 +482,9 @@ void APassers::Move(FNeighbour& N,const FVector& Eye,float Dt)
         const float Gap=FMath::Abs(Lat-Current);
         const bool Moving=Other.Course.Num()>1&&Other.Pause<=0.f;
         const float Alignment=Moving?Dir.Dot(Other.Facing):0.f;
-        if(Alignment>.74f&&Other.BlockedTime<.49f)
+        // Queue behind a moving neighbour. At a bend two stalled
+        // people abreast must be allowed to attempt a side step.
+        if(Alignment>.74f&&Other.BlockedTime<.49f&&Ahead>37.f&&N.Halt<.68f&&Other.Halt<.68f)
         {
             if(Ahead>0.f&&Gap<61.f)Wanted=FMath::Min(Wanted,FMath::Max(0.f,Other.Speed+(Ahead-94.f)*1.85f));
             continue;
@@ -413,7 +512,7 @@ void APassers::Move(FNeighbour& N,const FVector& Eye,float Dt)
         Wanted=FMath::Max(Wanted,Pace*.47f);
     }
     if(N.Pause<=0.f&&(Wanted<5.f||N.BlockedTime>.04f)&&FMath::Abs(Turn)<54.f)N.Halt+=Dt;
-    else if(Wanted>4.f&&N.Speed>4.f)N.Halt=0.f;
+    else if(Wanted>30.f&&N.Speed>24.f)N.Halt=0.f;
     if(bAudit&&N.Halt>3.f&&N.Halt-Dt<=3.f)
     {
         ++Stalls;
@@ -437,7 +536,7 @@ void APassers::Move(FNeighbour& N,const FVector& Eye,float Dt)
     if(!bBlocked)
     for(const auto& Other:Neighbours)
     {
-        if(&N==&Other||(Other.bDay&&!Other.bVisible&&N.bVisible))continue;
+        if(&N==&Other||(Evening&&Other.bDay))continue;
         if(FMath::Abs(Position.Z-Other.Location.Z)>139.)continue;
         const double After=FVector::DistSquared2D(Position,Other.Location);
         if(After<FMath::Square(48.)&&After<FVector::DistSquared2D(N.Location,Other.Location))
@@ -456,7 +555,7 @@ void APassers::Move(FNeighbour& N,const FVector& Eye,float Dt)
             if(Near&&FVector::DistSquared2D(Q,Eye)<FMath::Square(56.))return false;
             for(const auto& Person:Neighbours)
             {
-                if(&N==&Person||(Person.bDay&&!Person.bVisible&&N.bVisible))continue;
+                if(&N==&Person||(Evening&&Person.bDay))continue;
                 if(FMath::Abs(Person.Location.Z-Q.Z)<140.f&&FVector::DistSquared2D(Person.Location,Q)<FMath::Square(48.))return false;
             }
             return true;
@@ -519,9 +618,213 @@ void APassers::Move(FNeighbour& N,const FVector& Eye,float Dt)
     {
         N.Pause=N.Wait[N.Next];
         if(N.Pause>0.f)N.Speed=0.f;
-        N.Next=(N.Next+1)%N.Course.Num();
+        if(N.Home.Resident())Arrive(N);
+        else N.Next=(N.Next+1)%N.Course.Num();
     }
 }
+void APassers::Arrive(FNeighbour& N)
+{
+    auto& H=N.Home;
+    const FVisitStop* Visit=H.Stops.Find(N.Next);
+    H.Task=Visit?Visit->Activity:0;
+    H.bIndoors=H.Task==1;
+    if(Visit)
+    {
+        H.Heading=Visit->Heading;
+        ++H.Visits;
+        const uint32 Seed=uint32(H.Seed)+uint32(H.Visits)*15803u;
+        N.Pause*=.83f+.0034f*float(Seed%101u);
+        if(H.Task==1)++H.Trips;
+        if(H.Task==2||H.Task==3)++H.AtWork;
+        if(H.bEvening&&!H.bIndoors)N.Pause=0.f;
+        if(bAudit)UE_LOG(LogTemp,Display,TEXT("REGIA home %s task=%d stop=%d time=%.1f"),*H.Name,H.Task,N.Next,Time);
+    }
+    // Stay on the tested path in both directions. The turn is made at
+    // a surveyed sample, including when the light changes inside a door.
+    N.Next=(N.Next+H.Step+N.Course.Num())%N.Course.Num();
+}
+
+void APassers::Routine(FNeighbour& N,const FVector& Walker,bool Evening,float Dt)
+{
+    auto& H=N.Home;
+    const int32 Count=N.Course.Num();
+    if(H.bEvening!=Evening)
+    {
+        H.bEvening=Evening;
+        // Finish a short diversion before changing route direction. Its
+        // end is a point on the validated path. Re-evaluate there.
+        if(N.Bypass.Num())
+        {
+            H.bEvening=!Evening;
+            Move(N,Walker,Evening,Dt);
+            return;
+        }
+        // Every outbound trip and return ends at a separate copy of
+        // the same home anchor. The nearest one may lie behind us.
+        const int32 Last=(N.Next-H.Step+Count)%Count;
+        if(Evening)
+        {
+            auto Length=[&](int32 Start,int32 Step)
+            {
+                float Total=0.f;
+                FVector Prev=N.Base;
+                for(int32 J=0;J<Count;++J)
+                {
+                    const int32 I=(Start+J*Step+Count)%Count;
+                    Total+=float(FVector::Dist2D(Prev,N.Course[I]));
+                    if(auto* Visit=H.Stops.Find(I);Visit&&Visit->Activity==1)break;
+                    Prev=N.Course[I];
+                }
+                return Total;
+            };
+            if(!H.bIndoors&&Length(Last,-H.Step)<Length(N.Next,H.Step))
+            {
+                H.Step=-H.Step;
+                N.Next=Last;
+            }
+            if(!H.bIndoors)N.Pause=FMath::Min(N.Pause,.43f+.037f*(H.Seed%92));
+        }
+        else
+        {
+            if(H.Step<0)
+            {
+                H.Step=1;
+                N.Next=H.bIndoors?(Last+1)%Count:Last;
+            }
+            if(H.bIndoors)N.Pause=1.1f+.053f*(H.Seed%317);
+        }
+    }
+    const bool GreetingNow=H.Speaking>0.f;
+    if(GreetingNow)
+    {
+        H.Speaking=FMath::Max(0.f,H.Speaking-Dt);
+        H.GreetYaw=(Walker-N.Location).Rotation().Yaw;
+    }
+    // A resident can be interrupted while walking. Ease back to the
+    // task or stride once the other person goes on their way.
+    const bool AtHome=H.bIndoors&&Evening;
+    const bool Resting=N.Pause>.48f||AtHome||GreetingNow;
+    if(!Resting&&H.Speaking<=0.f)H.bIndoors=false;
+    if(!Resting&&!H.bEvening&&N.Pause<=0.f)H.Task=0;
+    const bool Busy=Resting&&(GreetingNow||H.Task>=2);
+    H.Blend=FMath::FInterpConstantTo(H.Blend,Busy?1.f:0.f,Dt,2.56f);
+    const auto& Rig=Rigs[N.Costume];
+    const auto& Clip=(GreetingNow||H.Task>=5)?Rig.Talk:(H.Task==2?Rig.Work:Rig.Fetch);
+    H.Clock=FMath::Frac(H.Clock+Dt*N.Motion/Clip.Duration);
+    if(GreetingNow||AtHome||N.Pause>.48f)
+    {
+        const float Aim=GreetingNow?H.GreetYaw:H.Heading;
+        N.Heading+=FMath::Clamp(FMath::FindDeltaAngleDegrees(N.Heading,Aim),-148.f*Dt,148.f*Dt);
+        N.Facing=FRotator(0.,N.Heading,0.).Vector();
+        N.Stuck=N.Halt=N.BlockedTime=0.f;
+        N.Speed=0.f;
+        N.Rest=FMath::Frac(N.Rest+Dt*N.Motion/Rig.Idle.Duration);
+        N.WalkAlpha=FMath::Max(0.f,N.WalkAlpha-Dt*4.7f);
+        N.LookPitch=FMath::FInterpTo(N.LookPitch,0.f,Dt,4.f);
+        N.LookYaw=FMath::FInterpTo(N.LookYaw,0.f,Dt,4.f);
+        if(!AtHome&&!GreetingNow)N.Pause=FMath::Max(0.f,N.Pause-Dt);
+        if(AtHome)N.Pause=1.f;
+        return;
+    }
+    Move(N,Walker,Evening,Dt);
+}
+
+void APassers::LookForNeighbour(AVisitor* Pawn,APlayerController* PC,ADistrictMode* Mode)
+{
+    Focus=INDEX_NONE;
+    if(!Pawn||!PC||Mode->bFlying||Mode->bHelp||Mode->bMap||Mode->bOptions||Mode->Reading>=0||
+        Mode->Trade.Active()||Mode->Trade.bInReach||Mode->bSignsHidden||Mode->Study.bOpen)return;
+    const FVector Origin=Pawn->GetActorLocation();
+    const FVector Eye=Origin+FVector(0,0,62.);
+    const FVector View=PC->GetControlRotation().Vector().GetSafeNormal2D();
+    float Score=268.f;
+    for(int32 I=0;I<Neighbours.Num();++I)
+    {
+        auto& N=Neighbours[I];
+        if(!N.Home.Resident()||!N.bVisible)continue;
+        const FVector Delta=N.Location-Origin;
+        if(FMath::Abs(Delta.Z)>162.||Delta.SizeSquared2D()>FMath::Square(240.))continue;
+        const float Cosine=Delta.GetSafeNormal2D().Dot(View);
+        if(Cosine<.779f)continue;
+        const float Cost=Delta.Size2D()+215.f*(1.f-Cosine);
+        if(Cost>=Score)continue;
+        FCollisionQueryParams Q(SCENE_QUERY_STAT(NeighbourSight),false,Pawn);
+        Q.AddIgnoredActor(this);
+        const auto Head=N.Location+FVector(0.,0.,146.*N.Scale);
+        if(GetWorld()->LineTraceTestByChannel(Eye,Head,ECC_Visibility,Q))continue;
+        Score=Cost;
+        Focus=I;
+    }
+    if(Speaker!=INDEX_NONE&&FVector::DistSquared2D(Origin,Neighbours[Speaker].Location)>FMath::Square(325.))
+    {
+        Neighbours[Speaker].Home.Speaking=0.f;
+        Speaker=INDEX_NONE;
+    }
+}
+
+bool APassers::Greet(bool Pad)
+{
+    if(!Neighbours.IsValidIndex(Focus))return false;
+    if(Neighbours.IsValidIndex(Speaker))Neighbours[Speaker].Home.Speaking=0.f;
+    auto& N=Neighbours[Focus];
+    Speaker=Focus;
+    bUsedPad=Pad;
+    N.Home.Speaking=4.6f;
+    N.Home.Clock=0.f;
+    N.NextPose=-1.f;
+    return true;
+}
+
+bool APassers::Greeting(FString& Label,FString& Answer,bool PT,bool& Pad) const
+{
+    if(Neighbours.IsValidIndex(Speaker)&&Neighbours[Speaker].Home.Speaking>0.f)
+    {
+        const auto& N=Neighbours[Speaker];
+        Label=N.Home.Name;
+        Describe(N,Answer,PT);
+        Pad=bUsedPad;
+        return true;
+    }
+    if(!Neighbours.IsValidIndex(Focus))return false;
+    Label=Neighbours[Focus].Home.Name;
+    Answer.Reset();
+    return true;
+}
+
+void APassers::Describe(const FNeighbour& N,FString& Reply,bool PT) const
+{
+    const auto& H=N.Home;
+    auto Say=[&](const TCHAR* EN,const TCHAR* BR){Reply=PT?BR:EN;};
+    if(H.bEvening)
+    {
+        if(H.bIndoors)Say(TEXT("Come in. There's room by the lamp."),TEXT("Entre. Tem lugar perto da candeia."));
+        else Say(TEXT("Time to get home. It's dark past the well."),TEXT("Hora de voltar. Já escureceu lá depois do poço."));
+        return;
+    }
+    int32 Place=N.Pause>.1f?H.Task:0;
+    if(!Place)
+    {
+        for(int32 J=0;J<N.Course.Num();++J)
+        {
+            if(const auto* End=H.Stops.Find((N.Next+J)%N.Course.Num())){Place=End->Activity;break;}
+        }
+    }
+    if(Place==4){Say(TEXT("I'm fetching water. Mind the wet stones."),TEXT("Vou buscar água. Cuidado com as pedras molhadas."));return;}
+    if(Place==5){Say(TEXT("I promised to call on a neighbour today."),TEXT("Prometi visitar um vizinho hoje."));return;}
+    if(Place==6){Say(TEXT("To the market, before the good olives go."),TEXT("Vou ao mercado antes que acabem as azeitonas boas."));return;}
+    if(Place==1&&N.Pause<.1f){Say(TEXT("Just on my way home. Walk with me."),TEXT("Estou voltando para casa. Venha comigo."));return;}
+    switch(H.Duty)
+    {
+    case 0: Say(TEXT("The greens need water twice in this heat."),TEXT("Neste calor, rego a horta duas vezes por dia."));break;
+    case 1: Say(TEXT("That brown hen lays her eggs under the straw."),TEXT("Aquela galinha marrom põe os ovos debaixo da palha."));break;
+    case 2: Say(TEXT("Hold the thread to the light. See the two colours?"),TEXT("Olhe o fio contra a luz. Vê as duas cores?"));break;
+    case 3: Say(TEXT("Tap the rim. A good jug sings."),TEXT("Bata de leve na borda. Um bom jarro canta."));break;
+    case 4: Say(TEXT("The scale is honest. Check the weights yourself."),TEXT("A balança é justa. Pode conferir os pesos."));break;
+    case 5: Say(TEXT("Three errands today, all at opposite ends of the lane."),TEXT("Três entregas hoje, cada uma numa ponta da rua."));break;
+    default: Say(TEXT("I still have the sheets to hang before dusk."),TEXT("Ainda tenho que estender os lençóis antes do anoitecer."));break;
+    }
+}
+
 void APassers::Tick(float Dt)
 {
     Super::Tick(Dt);
@@ -543,7 +846,21 @@ void APassers::Tick(float Dt)
     {
         const int32 Heel=FMath::FloorToInt(2.f*N.Walk);
         if(Active&&N.Expression==2)Work(N,Mode,Walker,Dt);
-        else if(Active)Move(N,Walker,FMath::Min(.098f,Dt));
+        else if(Active&&N.Home.Resident())
+        {
+            auto& H=N.Home;
+            const bool Distant=FVector::DistSquared(Eye,N.Location)>FMath::Square(8200.);
+            H.Elapsed+=FMath::Min(.12f,Dt);
+            if(!Distant||Time>=H.NextTick||Evening!=H.bEvening)
+            {
+                // Background households keep walking while invisible.
+                // One update per tenth of a second with staggered phases.
+                Routine(N,Walker,Evening,H.Elapsed);
+                H.NextTick=Time+.092f+.003f*(H.Seed%11);
+                H.Elapsed=0.f;
+            }
+        }
+        else if(Active)Move(N,Walker,Evening,FMath::Min(.098f,Dt));
         const float Range=FVector::Dist(Eye,N.Location);
         const bool Visible=(!Evening||!N.bDay)&&Range<(N.bVisible?7530.f:6930.f);
         const bool Enter=Visible&&!N.bVisible;

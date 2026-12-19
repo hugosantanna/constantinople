@@ -180,16 +180,17 @@ def variations():
                 p.round(rng.choice(['Dust','Tiles','Bedrock','Blocks']),x+rng.uniform(-.252,.291),y+rng.uniform(-.191,.162),-.043,stone,stone*.992,n=5,c=rng.uniform(.487,.819))
         # House-yard corners. Natural boundaries close narrow slots behind
         # the housing rows, preserving the long way across both alleys.
-        support_wall(p,q,-18.29,sign*33.75,18.338,90.,3.362,'Rubble',doors=(1,3))
         if sign<0:
+            support_wall(p,q,-18.29,sign*33.75,18.338,90.,3.362,'Rubble',doors=(1,3))
             # Leave room for the inhabited weaver's house and its loom.
             for left,right in ((-100.23,-62.391),(-44.299,-17.032)):
                 support_wall(p,q,(left+right)*.5,-48.134,right-left,0.,3.152,'OldBrick',roots=False)
         else:
-            # The rear of the inhabited courtyard house closes this gap.
-            # Keep the eaves and piers out of the internal stairwell.
-            for left,right in ((-100.23,-60.101),(-52.411,-17.032)):
-                support_wall(p,q,(left+right)*.5,43.37,right-left,180.,3.152,'OldBrick',roots=False)
+            # The lane now reaches the second rank of open houses. Keep
+            # its enclosure clear of the rooms, including the old stairwell.
+            left,right=-100.23,-15.31
+            support_wall(p,q,-15.43,35.05,21.112,90.,3.362,'Rubble',roots=False)
+            support_wall(p,q,(left+right)*.5,45.52,right-left,180.,3.152,'OldBrick',roots=False)
         a=p.sub(0,0,0,0 if sign==-1 else 180)
         for x in ([-90.48,-77.16,-68.52,-60.72,-45.31,-37.27,-24.93] if sign<0 else [21.77,32.78,42.38,64.67,73.33,78.81,86.32]):
             for k in range(11):

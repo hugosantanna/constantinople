@@ -85,7 +85,7 @@ def stops():
         ('Baptistery','Batistério','Through','Arcade',0.,0,(-27,51)),
         ('Silk workshops','Oficinas de seda','Zeuxippos','Door',-2.,90,(-48,167)),
         ('Sea terrace','Terraço sobre o mar','Terrace','Upper',-5.,17,(73,-4)),
-        ('House by the well','Casa do poço','WellHouse','Facade',12.,76.5,(-172,168))]
+        ('Lane by the well','Rua do poço','WellLane','Arrival',-4.5,117.,(-175.62,159.87))]
 def digit(i):return str((i+1)%10)
 def charts():
     # Make the native navigation choices and test trip from one set of
@@ -269,7 +269,7 @@ def help_card(pt):
     g.text('Explorar Santa Sofia' if pt else 'Explore Hagia Sophia',72,143,57,IVORY,'title',610)
     g.rule(201,74,837)
     entries=[
-        [('W A S D','Walk','Andar'),('Mouse','Look around','Olhar ao redor'),('Shift','Run','Correr'),('Ctrl','Walk slowly','Andar devagar'),('RMB','Hold to inspect','Observar de perto'),('R','Back to the shops','Voltar às lojas')],
+        [('W A S D','Walk','Andar'),('Mouse','Look around','Olhar ao redor'),('Shift','Run','Correr'),('Ctrl','Walk slowly','Andar devagar'),('RMB','Hold + wheel to zoom','Segure e role p/ zoom'),('R','Back to the shops','Voltar às lojas')],
         [('M','District map','Mapa do bairro'),('0 – 9','Travel on the map','Viajar pelo mapa'),('L','Day or evening','Dia ou noite'),('Tab','Hide guides','Ocultar texto'),('P','Português','English'),('Esc','Back or quit','Voltar ou sair')]]
     for i,group in enumerate(entries):
         for j,(key,en,br) in enumerate(group):
@@ -282,10 +282,10 @@ def help_card(pt):
         w=g.key(key,x,627,36)
         g.text(br if pt else en,x+w+18,626,26,IVORY)
     g.rule(691,74,837)
-    for x,key,en,br in [(74,'G','Fly / return','Voar / voltar'),(512,'F12','Save screenshot','Capturar tela')]:
+    for x,key,en,br in [(74,'G','Fly / return','Voar / voltar'),(329,'F12','Capture','Capturar'),(577,'K','Mosaic hypotheses','Mosaicos hipotéticos')]:
         w=g.key(key,x,726,35)
         g.text(br if pt else en,x+w+18,726,26,LIGHT,weight=600)
-    for x,y,key,en,br in [(74,775,'V','Change camera','Mudar câmera'),(512,775,'E','Buy or read','Comprar ou ler'),
+    for x,y,key,en,br in [(74,775,'V','Change camera','Mudar câmera'),(512,775,'E','Greet / pick up / read','Saudar / pegar / ler'),
                           (74,824,'I','Examine bread','Examinar pão'),(512,824,'F','Eat while holding','Comer o pão na mão')]:
         w=g.key(key,x,y,35)
         g.text(br if pt else en,x+w+18,y,26,IVORY)
@@ -311,8 +311,8 @@ def credits(pt):
     g.text('Os mosaicos de Santa Sofia' if pt else 'The mosaics of Hagia Sophia',72,137,53,IVORY,'title',610)
     g.rule(191,74,837)
     title('IMAGENS DA IGREJA' if pt else 'CHURCH IMAGES',74,232)
-    item('Myrabella  ·  Imperial Door, vestibule and apse.','Myrabella  ·  Porta Imperial, vestíbulo e abside.',274)
-    item('The dome image reuses the Imperial Door as a conjecture.  CC0 1.0','A cúpula usa a Porta Imperial como hipótese.  CC0 1.0',308,24,MUTED)
+    item('Apse and door studies after Myrabella’s CC0 records.','Abside e portas com base nos registros CC0 de Myrabella.',274)
+    item('K   ·   Hide or show the more conjectural figures.','K   ·   Ocultar ou mostrar as figuras mais incertas.',308,24,GOLD)
     item('Gryffindor  ·  Ignatius the Younger. Public domain.','Gryffindor  ·  Inácio, o Jovem. Domínio público.',347)
     title('SOB A CÚPULA' if pt else 'UNDER THE DOME',74,413)
     item('Ignatius of Antioch  ·  Photograph by Dosseman (Dick Osseman).','Inácio de Antioquia  ·  Fotografia de Dosseman (Dick Osseman).',452)
@@ -320,7 +320,7 @@ def credits(pt):
     item('The photo and the adapted inlay use CC BY-SA 4.0.','A foto e o mosaico adaptado seguem a licença CC BY-SA 4.0.',524)
     item('Scaled, masked and projected  ·  creativecommons.org/licenses/by-sa/4.0/','Escala, máscara e projeção  ·  creativecommons.org/licenses/by-sa/4.0/',558,23,MUTED)
     item('The five southern figures follow Gaspare and Giuseppe Fossati.','As cinco figuras ao sul seguem Gaspare e Giuseppe Fossati.',608)
-    item('Gabriel and John Chrysostom  ·  Public domain reproductions.','Gabriel e João Crisóstomo  ·  Reproduções em domínio público.',644)
+    item('K also affects the dome, the six-winged figures and Michael.','K também afeta a cúpula, as figuras de seis asas e Miguel.',644)
     g.rule(704,74,837)
     title('IMAGENS E FONTES' if pt else 'IMAGES AND SOURCES',74,746)
     item('See Mosaics / Credits.html beside the Windows folder for links','Veja Mosaics / Credits.html ao lado da pasta Windows para as fontes',784,24)

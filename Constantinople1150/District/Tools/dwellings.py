@@ -156,7 +156,7 @@ def screens():
 GA=[(1.526,2.163),(1.358,2.064),(1.031,2.166),(1.154,2.017),(1.41,2.087),(1.113,1.986)]
 WA=[(.576,.619),(.749,.803),(.835,.647),(.902,1.063),(1.017,1.428),(1.431,1.38),(.917,1.192),(.843,1.318),(1.58,1.47),(.977,1.297),(1.512,1.561),(.942,1.286)]
 
-def commit_skin(p,w,h,depth,m,openings,floor,stage=False):
+def commit_skin(p,w,h,depth,m,openings,floor,stage=False,house=None):
     """Place solids between the specified voids. Wall surfaces on the
     same course use the same UV origin through jambs and spandrels.
     """
@@ -170,7 +170,10 @@ def commit_skin(p,w,h,depth,m,openings,floor,stage=False):
         x=right+.5*b
         if z-bed>.0001:p.box(m,x,-.5*thick,bed,b,thick,z-bed,c=tint)
         if h-z-u>.0001:p.box(m,x,-.5*thick,z+u,b,thick,h-z-u+.004,c=tint)
-        if isgate:p.instance('Domus_Gate%02d'%key,x,0,z,limit=142 if not stage else 181)
+        if isgate and house:
+            from courtyard import entrance
+            entrance(p.sub(x,0,z),b,u,house)
+        elif isgate:p.instance('Domus_Gate%02d'%key,x,0,z,limit=142 if not stage else 181)
         else:p.instance('Domus_Light%02d'%key,x,0,z,limit=132. if not stage else 174.)
         left=right+b
 def apertures(row,face,w,floor,rng,m,grand):
@@ -181,6 +184,9 @@ def apertures(row,face,w,floor,rng,m,grand):
         x=gate['x']
         key=rng.choice([0,1,3,4,0,1] if grand else [1,2,2,3,4,5,5])
         width,height=GA[key]
+        if row.get('household'):
+            from courtyard import DOOR
+            width,height=DOOR
         fits.append((x-width*.5,0,width,height,key,True))
         fields=[(fields[0][0],x-width*.5-.823),(x+width*.5+.823,fields[0][1])]
     if row['exposure'][face]<.36 or face>1 and (1 if face==2 else -1) in row['party']:return fits
@@ -378,6 +384,9 @@ def roof(row,f,mwall,rng):
     near=not row['stage']
     m=rng.choice(['PanCovers','PanCovers','BurntTiles','StrawTiles'])
     tint=rng.uniform(.699,.975)
+    if row.get('household'):
+        from courtyard import ROOFS
+        m,tint=ROOFS[row['household']['roof']]
     kind=row['kind']
     W=w+l+r;D=d+b+v
     center=f.sub((r-l)*.5,(-d+v-b)*.5,.13)
@@ -499,18 +508,27 @@ def building(row,p,q):
     if port:
         H[0]=3.753
         H[1]=3.206
+    house=row.get('household')
+    if house:
+        from courtyard import FRONTS,wall_proxy,hall
+        grand=house['means']=='wealthy'
+        n=house['floors']-1
+        H=H[:n+1]
+        while len(H)<=n:H.append(rng.uniform(2.931,3.217))
     row['heights']=H
     total=sum(H)
     base=rng.choices(['OldBrick','PaleBrick','Battered','Rubble','Blocks','RedBrick'],[4,2,3,2,1,1])[0]
     upper=rng.choice(['PaleBrick','Ivory','Flaking','Lime','Ash','OldBrick','Milk','Flaking','HoneyLime','PaleBrick','Lime'])
     if grand and rng.random()<.684:upper=rng.choice(['OldBrick','PaleBrick','RedLime','Ivory'])
     if n and rng.random()<.129:base=upper
+    if house:base,upper,_=FRONTS[house['front']]
     row['materials']=[base,upper]
     gallery=near and n>0 and w>6.13 and d>5.4 and rng.random()<(.401 if ID in (2,5,6,11,12) else .164)
     if port:gallery=False
     row['gallery']=bool(gallery)
     row['openings']=[]
-    if q:
+    if house:wall_proxy(row,q,w,d,h0)
+    elif q:
         q.box('Collision',0,-.5*d,-.766,w,d+.017,total+.811)
     y=0
     for k,h in enumerate(H):
@@ -536,7 +554,7 @@ def building(row,p,q):
             else:
                 cells=apertures(row,j,width,k,rng,m,grand)
                 row['openings'].append([j,k,cells])
-                commit_skin(f,width,h,d,m,cells,k,row['stage'])
+                commit_skin(f,width,h,d,m,cells,k,row['stage'],house)
                 if near and not k:
                     vestiges(f,width,cells,h,m,j==0 or row['exposure'][j]>.883,row['seed']+j)
                     for start,z,b,ht,typ,door in cells:
@@ -562,7 +580,8 @@ def building(row,p,q):
                 for s in [-1,1]:
                     f.box('Wood',s*(width*.5-.122),-.051,-.014,.186,.163,h+.039,.011,c=.717,grain=3)
                     f.beam('Cedar',(s*(width*.5-.183),.036,h-.656),(s*(width*.5-.886),.014,h-.098),.103,.127,c=.743)
-        fit_room(row,bank,w,d,h,k,rng,k==1 and gallery)
+        if house and not k:hall(row,bank,q,w,d,h)
+        else:fit_room(row,bank,w,d,h,k,rng,k==1 and gallery)
         y+=h
         p.mesh.flush()
     p.box('Wood',0,-d*.5,total-.174,w-.038,d-.026,.281,c=.774,grain=1)
@@ -575,6 +594,11 @@ def building(row,p,q):
 def build_streets():
     screens();roof_tiles()
     rows=setting(REQUESTS,dict(meshes=mesh_records,actors=chunks))
+    from households import assign,typology
+    from courtyard import commodities
+    houses=assign(rows)
+    commodities()
+    print('Inhabited plots',len(houses),typology(houses))
     cells=defaultdict(list)
     for a in rows:
         x,y=a['origin'][:2]
