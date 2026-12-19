@@ -27,7 +27,7 @@ FPS = 30
 LENGTHS = {
     'Arrival': 180, 'Nave': 240, 'Gold': 150, 'Dusk': 150,
     'Senate': 150, 'Reading': 120, 'Chalke': 150, 'Triumph': 150,
-    'Map': 99, 'Market': 180, 'Weaver': 105,
+    'Headland': 180, 'Map': 99, 'Market': 180, 'Weaver': 105,
     'Well': 150, 'Bakery': 420, 'Pottery': 159, 'Arm': 150, 'Fitting': 150,
     'Talent': 120, 'Magic': 120, 'Train': 120, 'Study': 180, 'Guard': 210,
     'Bow': 180, 'Spell': 240, 'TestAI': 210, 'Result': 140,
@@ -43,6 +43,7 @@ CHAPTERS = {
     'Nave': ('Beneath the dome', 'Sob a cúpula'),
     'Study': ('Combat study', 'Estudo de combate'),
     'Senate': ('The Augustaion', 'O Augustaion'),
+    'Headland': ('The upper street', 'A rua alta'),
     'Map': ('The guide and the market', 'O guia e o mercado'),
     'Bakery': ('Bread and clay', 'Pão e barro'),
     'Arm': ('The Bronze Yard', 'Pátio de Bronze'),
@@ -58,8 +59,18 @@ CHAPTERS = {
 BEATS = {
     'Bakery': [99, 176, 279, 333], 'Pottery': [29, 74, 100, 139],
     'Well': [2, 31, 73, 123], 'Dusk': [18, 58, 74, 133],
-    'Fitting': [31, 69, 105, 144], 'TestAI': [29, 44, 47, 117]
+    'Fitting': [31, 69, 105, 144], 'TestAI': [29, 44, 47, 117],
+    'Headland': [39, 68, 112, 153]
 }
+
+
+def digest(path):
+    """Bind a measured delivery to its ledger, even after moving the MP4."""
+    result = sha256()
+    with path.open('rb') as source:
+        while chunk := source.read(1024*1024):
+            result.update(chunk)
+    return result.hexdigest()
 
 
 def tool(name):
@@ -362,12 +373,23 @@ def actions(shot, log, mix, strict):
                 raise ValueError('Bite timing changed. Review the Bakery cut before delivery')
             previous = timings[key]
         if shot.name == 'Reading':
-            first = re.search(r'film read frame=(\d+) plaque=(\d+)', log)
-            last = re.search(r'film guide plaque=(\d+)', log)
-            if not (first and last and first[2] == last[1] == '14' and
-                    shot.start <= int(first[1]) < shot.stop-60):
+            # Shipping writes result.txt. Development also logs this
+            # observation. Accept identical copies, never contradictory ones.
+            reads = set(re.findall(r'film read frame=(-?\d+) plaque=(-?\d+)', log))
+            final = set(re.findall(r'film guide plaque=(-?\d+)', log))
+            if len(reads) != 1 or final != {'14'}:
+                raise ValueError('Missing or conflicting Senate House plaque evidence')
+            frame, plaque = reads.pop()
+            if plaque != '14' or not shot.start <= int(frame) < shot.stop-60:
                 raise ValueError('Missing Senate House plaque or too little time to see it')
-            timings['plaque'] = int(first[1])
+            timings['plaque'] = int(frame)
+        if shot.name == 'Headland':
+            hours = re.findall(r'film street frame=(\d+) evening=(\d+) late=(\d+)', log)
+            if hours != [('0', '0', '0'), ('52', '1', '0'), ('124', '1', '1')]:
+                raise ValueError('Missing upper street clock transition')
+            if shot.start >= 52 or shot.stop <= 124:
+                raise ValueError('Upper street cut omits a clock transition')
+            timings.update(evening=52, late=124)
         if shot.name == 'Journal':
             if not re.search(r'(?m)^journal=5 focus=1 confirm=1\s*$', log):
                 raise ValueError('Missing journal choice or confirmation')
@@ -378,6 +400,10 @@ def actions(shot, log, mix, strict):
             if not re.search(r'(?m)^PASS equipment focus\b', log):
                 raise ValueError('Incomplete equipment inspection')
             timings['equipment_focus'] = True
+        if shot.name == 'Result' and 'bout review' in log:
+            if 'FAILED bout review' in log or 'PASS bout review' not in log:
+                raise ValueError('Incomplete bout review')
+            timings['bout_review'] = True
         if shot.name in ('Balance', 'Knot'):
             if not re.search(rf'(?im)^PASS 3D evidence {shot.name}\s*$', log):
                 raise ValueError(f'No settlement object found for {shot.name}')
@@ -401,6 +427,7 @@ def actions(shot, log, mix, strict):
         # Confirm that each narrated action actually happened. A queued
         # attack during a reload can expire before the character is free.
         expected = {
+            'Fitting': ['equip', 'equip'],
             'Talent': ['learn', 'learn'],
             'Magic': ['select'],
             'Train': ['select', 'select'],
@@ -412,7 +439,7 @@ def actions(shot, log, mix, strict):
         if shot.short:
             expected = companion.BEATS.get(shot.name, expected)
         if expected:
-            if mix['native_mix'] != 'Yard.wav' and not (shot.name in ('Talent', 'Magic', 'Train')
+            if mix['native_mix'] != 'Yard.wav' and not (shot.name in ('Fitting', 'Talent', 'Magic', 'Train')
                     and mix['native_mix'] == 'Room.wav' and mix.get('menu_cues')):
                 raise ValueError(f'Missing native yard recording for {shot.name}')
             audible = iter(e for e in mix.get('events', [])
@@ -457,7 +484,8 @@ def assemble(shots, folder, output, lang, threads, decode, require_events=False)
         raise ValueError('Stereo sample count does not match frame count')
     print(f"  {report['captured_wavs']} recorded takes, {len(report['native_assets'])} "
           f"district sounds. {report['samples']} samples per channel", flush=True)
-    listing = dict(shots=rows, audio=report, frames=cursor, fps=FPS, duration=cursor/FPS)
+    listing = dict(shots=rows, audio=report, frames=cursor, fps=FPS, duration=cursor/FPS,
+                   checked_events=bool(require_events))
     ledger = folder / 'reel.json'
     ledger.write_text(json.dumps(listing, indent=2, ensure_ascii=False), encoding='utf-8')
     if not output:
@@ -492,6 +520,7 @@ def assemble(shots, folder, output, lang, threads, decode, require_events=False)
     listing['movie'] = probe(tmp, cursor, chapters)
     if decode:
         listing['movie'].update(verify_delivery(tmp, (en, pt), threads))
+    listing['movie']['sha256'] = digest(tmp)
     listing['chapters'] = chapters
     ledger.write_text(json.dumps(listing, indent=2, ensure_ascii=False), encoding='utf-8')
     tmp.replace(output)
@@ -521,7 +550,7 @@ def main(argv=None):
     p.add_argument('--require-events', action='store_true', help='Verify the greeting, purchase, throw and combat cues')
     p.add_argument('--threads', type=int, choices=range(1, 17), default=3)
     args = p.parse_args(argv)
-    pickups = {'Balance', 'Knot', 'TestAI', 'Study', 'Fitting', 'Triumph', 'Weaver'}
+    pickups = {'Balance', 'Knot', 'TestAI', 'Study', 'Fitting', 'Triumph', 'Weaver', 'Headland'}
     if not args.journal:
         pickups.add('Journal')
     if not args.reading:

@@ -6,8 +6,8 @@ The two viewer controls in this film are chapters and optional English or Brazil
 
 | Cut | Length | Scenes | Frames | Samples per channel | Chapters |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| City and yard, `--features` | 2 min 35 s | 29 | 4,650 | 7,440,000 | 14 |
-| Action first, `--short` | 1 min 35 s | 25 | 2,850 | 4,560,000 | 8 |
+| City and yard, `--features` | 2 min 41 s | 30 | 4,830 | 7,728,000 | 15 |
+| Action first, `--short` | 1 min 35 s | 26 | 2,850 | 4,560,000 | 9 |
 
 Both versions show combat and both story endings. The longer cut also shows the Senate House plaque, district map, equipment inspection and a comparison in the F7 combat study. Pause the film to read a page in full.
 
@@ -35,6 +35,7 @@ For production, capture each named shot from `--plan --features` with the indica
 | --- | --- |
 | Arrival, Nave, Gold, Dusk | A clear skyline and unbroken sightline under the dome. The camera reads the southwest offering mosaic. The actual light changes at Dusk frame 62. |
 | Senate, Reading, Chalke, Triumph, Map | The visitor reads the Senate House plaque. The rail under the inner gate tilts up to the reconstructed dome mosaic. The city map changes targets. |
+| Headland | Look across the [upper street](Headland.md) during the day. The real L control advances to evening on frame 52 and late night on 124. Compare the same windows and lamps as the camera passes. |
 | Market, Weaver, Well | The player moves among other people. The camera approaches the weaver’s indigo cover and wool. A neighbour gives one reply when greeted. |
 | Bakery, Pottery | A single purchase and transfer. A jug leaves the hand, hits the ground and breaks into physical pieces. |
 | Arm, Talent, Magic, Train | Weapon preview, a prerequisite learned before its child, a spell assigned to a slot and a change of opponent. |
@@ -52,14 +53,18 @@ One action can be recaptured without repeating the others. In a repair group cap
 
 ```powershell
 & $python -B -X utf8 "$tools\yard_reel_test.py" --movie -v
+& $python -B -X utf8 "$tools\yard_reel_audit_test.py" -v
 & $python -B -X utf8 "$tools\yard_reel.py" --group Film1 --features --dry-run --sheets --require-events
 & $python -B -X utf8 "$tools\yard_reel.py" --group Film1 --features --decode --require-events
 & $python -B -X utf8 "$tools\yard_reel.py" --group Film1 --short --decode --require-events
+& $python -B -X utf8 "$tools\yard_reel_audit.py"
 ```
 
-The first command exercises the native sound sources, cue timing, caption pacing and malformed inputs. The encoder test uses generated timing plates in a temporary directory. Only the shot folders supply the actual edit. The second command checks the sequence, produces the 48 kHz stereo edit and writes representative frames, a cue ledger and source counts. The last two commands create H.264/AAC, check the MP4 timing, chapters and subtitle dispositions, measure decoded loudness and true peak, and decode the movie and both caption streams before replacing each destination.
+The tests exercise native sound sources, cue timing, caption pacing and malformed inputs. The encoder test uses generated timing plates in a temporary directory. Only the shot folders supply the actual edit. The dry run checks the sequence, produces the 48 kHz stereo edit and writes representative frames, a cue ledger and source counts. The two cuts use H.264 and AAC. Each edit checks timing, chapters and subtitle settings, measures decoded loudness and true peak, then decodes the entire movie and both caption streams before replacing its destination.
 
-Keep the Unreal log beside each shot. The first Bakery trial had a full set of images but ended eight frames before the loaf changed hands. The next take ran for 420 frames. The coin landed on 176, the visitor took the bread on 278 and ate it on 370. The editor checks the actual markers and their order with `--require-events`. Use the same switch for the greeting, clay fracture and yard cues.
+Run the [delivery audit](../District/Tools/yard_reel_audit.py) after both movies exist. It checks the files against their edit records, scans for unexpected black frames, frozen action and silence, and compares the sources of shared shots. It writes `Audit-en.json`, `WATCH.md` and `ASSISTA.md` under `Work/Film`. The two guides list scene times for both movies. Use `--lang pt` to check a pair with Portuguese title cards. Always watch the takes for framing and legibility. A moving camera can still pass behind a wall.
+
+Keep the Unreal log beside each shot. Reading and Headland also record the plaque and hour observations in `result.txt` for packaged players with diagnostic logging disabled. The first Bakery trial had a full set of images but ended eight frames before the loaf changed hands. The next take ran for 420 frames. The coin landed on 176, the visitor took the bread on 278 and ate it on 370. The editor checks the actual markers and their order with `--require-events`. Use the same switch for the greeting, clay fracture and yard cues.
 
 The regular cut leaves the bakery on the bite. The last 20 frames of sound continue under the view of the clay stall. If that action changes, check the new transfer and meal markers before changing `BITE_CUT`. The extended cut and a stand-alone view of the bakery keep the hand recovery in view.
 

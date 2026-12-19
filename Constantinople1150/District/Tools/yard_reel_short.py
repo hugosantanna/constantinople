@@ -5,8 +5,11 @@ native clock. The bite carries over into Pottery as in the long edit.
 """
 WINDOWS = {
     'Guard': (4, 158), 'Bow': (27, 71), 'Spell': (74, 146),
-    'Arrival': (8, 147), 'Nave': (31, 218), 'Gold': (37, 118),
-    'Dusk': (36, 135), 'Senate': (7, 118), 'Chalke': (10, 110), 'Triumph': (22, 147),
+    # Leave time for day, evening and late night on the upper street.
+    # Shorter approaches preserve the reveal at the top of the gate.
+    'Arrival': (8, 125), 'Nave': (53, 195), 'Gold': (37, 118),
+    'Dusk': (38, 126), 'Senate': (13, 104), 'Chalke': (15, 105), 'Triumph': (52, 147),
+    'Headland': (22, 160),
     'Market': (4, 125), 'Weaver': (10, 92), 'Well': (5, 109),
     'Bakery': (163, 390), 'Pottery': (11, 137),
     'Arm': (18, 138), 'Talent': (23, 111), 'Magic': (25, 93), 'Train': (20, 108),
@@ -28,6 +31,7 @@ NOTES = {
     'Senate': [(10, 'The Senate House on the Augustaion.', 'A Casa do Senado no Augustaion.')],
     'Chalke': [(13, 'The Chalke Gate leads to the palace.', 'A Porta de Calce leva ao palácio.')],
     'Triumph': [(24, 'A lost mosaic reimagined in the dome.', 'Um mosaico perdido, recriado na cúpula.')],
+    'Headland': [(24, 'L advances the hour. Watch the windows.', 'L avança a hora. Observe as janelas.')],
     'Market': [(10, 'On the Mese. [Footsteps on stone.]', 'Na Mese. [Passos na pedra.]')],
     'Weaver': [(12, 'The weaver’s indigo awning.', 'O toldo azul da tecelã.')],
     'Well': [(10, 'Anna — “Blue cloth is dear this week.”',
@@ -44,8 +48,8 @@ NOTES = {
     'Train': [(23, 'Select your opponent and difficulty.', 'Escolha o oponente e a dificuldade.')],
     'TestAI': [(28, 'Leon picks his own attacks.\nPress Space to dodge.',
                 'Leão escolhe os golpes.\nUse Espaço para se esquivar.')],
-    'Result': [(3, 'A final blow. [The victory cue sounds.]',
-                'O golpe final. [Sinal de vitória.]')],
+    'Result': [(3, 'A new bout. The scout falls.\n[The victory cue sounds.]',
+                'Outro duelo. O batedor cai.\n[Sinal de vitória.]')],
     'Journal': [(34, 'Anna’s blue thread. Who will pay for the bread?',
                  'O fio azul de Anna. Quem paga pelo pão?')],
     'Balance': [(12, 'Leon loses two weeks’ pay.', 'Leão perde duas semanas de soldo.')],
@@ -64,6 +68,7 @@ CHAPTERS = {
     'Guard': ('Into the Bronze Yard', 'No Pátio de Bronze'),
     'Arrival': ('Constantinople 1150', 'Constantinopla 1150'),
     'Senate': ('The Augustaion', 'O Augustaion'),
+    'Headland': ('The upper street', 'A rua alta'),
     'Market': ('On the Mese', 'Na Mese'),
     'Arm': ('Prepare for a bout', 'Prepare-se para a luta'),
     'TestAI': ('Against the trainer', 'Contra o instrutor'),

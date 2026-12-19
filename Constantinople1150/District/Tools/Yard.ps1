@@ -4,7 +4,7 @@
 param(
     [ValidateSet('Check','Arm','Talent','Train','Magic','Guard','Bow','Spell','Result','TestGear','TestMenu','TestAI','TestVisit','TestPad',
         'Arrival','Nave','Gold','Senate','Chalke','Dusk','Map','Market','Well','Bakery','Pottery','City','Journal','TestKnot',
-        'Balance','Knot','Reading','TestBench','Study','Weaver','Triumph','Fitting')]
+        'Balance','Knot','Reading','TestBench','Study','Weaver','Triumph','Fitting','Headland')]
     [string]$Shot='Check',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group=('Yard'+(Get-Date -Format 'yyyyMMddHHmmss')),
     [ValidateRange(1,3600)][int]$Frames=1,
@@ -20,6 +20,7 @@ if($Shot -in 'TestVisit','TestPad' -and $Frames -lt 360){$Frames=360}
 if($Shot -eq 'TestKnot' -and $Frames -lt 1190){$Frames=1190}
 if($Shot -eq 'TestBench' -and $Frames -lt 420){$Frames=420}
 if($Shot -eq 'Fitting' -and $Frames -lt 150){$Frames=150}
+if($Shot -eq 'Headland' -and $Frames -lt 180){$Frames=180}
 if($Shot -eq 'Result' -and $Frames -lt 140){$Frames=140}
 . "$PSScriptRoot/Activity.ps1"
 $root=Split-Path -Parent $PSScriptRoot
@@ -93,6 +94,14 @@ if($Shot -eq 'Check'){
         $marker='PASS '+$lastAction[$Shot]
         if((Get-Content -LiteralPath "$dest/result.txt") -notcontains $marker){
             throw "Missing '$marker'. Check this executable supports $Shot and inspect $dest."
+        }
+    }
+    if($Shot -eq 'Headland'){
+        $observations=Get-Content -LiteralPath "$dest/result.txt"
+        foreach($expected in 'frame=0 evening=0 late=0','frame=52 evening=1 late=0','frame=124 evening=1 late=1'){
+            if($observations -notcontains "REGIA film street $expected"){
+                throw "Missing street clock observation $expected. Check $dest."
+            }
         }
     }
     for($i=0;$i -lt $Frames;$i+=$Step){

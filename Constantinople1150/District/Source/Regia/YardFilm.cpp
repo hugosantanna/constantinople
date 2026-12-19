@@ -84,6 +84,19 @@ void ADistrictMode::YardFilm(FName Shot,int32 Frame,AVisitor* V,APlayerControlle
             {16.,90.,0.},{88.9,90.,0.},86.f,68.f);
         return;
     }
+    if(Shot=="Headland")
+    {
+        // HouseHours / Empty on the upper street, facing the unlatched
+        // house between neighbours. The walking datum is 2.148 metres.
+        // Use the same clock advances as two presses of L in the game.
+        if(Frame==52||Frame==124)ChangeHour(false);
+        if(Frame==0||Frame==52||Frame==124)
+            FilmNotes+=FString::Printf(TEXT("REGIA film street frame=%d evening=%d late=%d\n"),
+                Frame,int32(bNight),int32(bLateNight));
+        Rail(180,{76.01,-180.76,3.848},{77.31,-184.026,3.994},
+            {6.8,-9.5,0.},{6.2,11.,0.},92.f,88.f);
+        return;
+    }
     if(Shot=="Weaver")
     {
         // SouthLane_-15219_14989. The indigo cover and wool rack share

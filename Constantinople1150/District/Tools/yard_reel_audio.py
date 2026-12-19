@@ -26,6 +26,7 @@ LOOPS = {
     'Chalke': [('LoopCourt', .008), ('LoopVoices0', .004), ('LoopBreeze', .008)],
     'Triumph': [('LoopStill', .012), ('LoopCourt', .006)],
     'Dusk': [('LoopStill', .012), ('LoopEvening', .006)],
+    'Headland': [('LoopBreeze', .009), ('LoopEvening', .006)],
     'Map': [('LoopBreeze', .009), ('LoopVoices1', .005)],
     'Market': [('LoopVoices0', .013), ('LoopVoices1', .008), ('LoopBreeze', .008)],
     'Weaver': [('LoopVoices1', .009), ('LoopBreeze', .008)],

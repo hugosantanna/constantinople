@@ -51,7 +51,7 @@ class Edit(unittest.TestCase):
                 source_mix(self.home, n+1, {})
 
     def test_delivery_lengths(self):
-        for short, expected, chapters in ((False, 155, 14), (True, 95, 8)):
+        for short, expected, chapters in ((False, 161, 15), (True, 95, 9)):
             windows = reel.companion.WINDOWS if short else reel.CUT
             names = list(windows if short else reel.LENGTHS)
             if short:
@@ -236,16 +236,36 @@ class Edit(unittest.TestCase):
             reel.actions(shot, 'journal=5 focus=1 confirm=0', {}, True)
         reel.actions(shot, 'journal=5 focus=1 confirm=1\ncomplete=1', {}, True)
         shot.name = 'Fitting'
-        self.assertTrue(reel.actions(shot, 'PASS equipment focus\ncomplete=1', {}, True)['equipment_focus'])
+        fitting = dict(native_mix='Yard.wav', events=[dict(kind='equip', frame=str(i)) for i in (38, 115)])
+        self.assertTrue(reel.actions(shot, 'PASS equipment focus\ncomplete=1', fitting, True)['equipment_focus'])
+        fitting['events'].pop()
+        with self.assertRaisesRegex(ValueError, 'equip'):
+            reel.actions(shot, 'PASS equipment focus', fitting, True)
         for wrong in ('FAIL equipment focus', 'NOT PASS equipment focus', 'PASS equipment focusless'):
             with self.assertRaisesRegex(ValueError, 'inspection'):
                 reel.actions(shot, wrong, {}, True)
         shot.name = 'Reading'
         plaque = 'REGIA film read frame=21 plaque=14\nREGIA film guide plaque=14'
-        self.assertEqual(reel.actions(shot, plaque, {}, True)['plaque'], 21)
+        (self.home/'result.txt').write_text(plaque+'\ncomplete=1\n', encoding='utf-8')
+        self.assertEqual(reel.actions(shot, shot.notes(), {}, True)['plaque'], 21)
+        self.assertEqual(reel.actions(shot, shot.notes()+plaque, {}, True)['plaque'], 21)
+        with self.assertRaisesRegex(ValueError, 'plaque'):
+            reel.actions(shot, shot.notes()+'REGIA film guide plaque=-1', {}, True)
         for wrong in ('frame=146', 'frame=21 plaque=12'):
             with self.assertRaisesRegex(ValueError, 'plaque'):
                 reel.actions(shot, plaque.replace('frame=21', wrong), {}, True)
+        shot.name = 'Headland'
+        clock = ('REGIA film street frame=0 evening=0 late=0\n'
+                 'REGIA film street frame=52 evening=1 late=0\n'
+                 'REGIA film street frame=124 evening=1 late=1')
+        self.assertEqual(reel.actions(shot, clock, {}, True), dict(evening=52, late=124))
+        for wrong in (clock.replace('late=1', 'late=0'), clock.replace('frame=52', 'frame=53')):
+            with self.assertRaisesRegex(ValueError, 'clock'):
+                reel.actions(shot, wrong, {}, True)
+        shot.start = 55
+        with self.assertRaisesRegex(ValueError, 'clock'):
+            reel.actions(shot, clock, {}, True)
+        shot.start = 0
         for shot.name in ('Balance', 'Knot'):
             log = 'PASS 3D evidence '+shot.name.lower()+'\n'
             self.assertEqual(reel.actions(shot, log, {}, True)['settlement'], shot.name.lower())
@@ -264,6 +284,9 @@ class Edit(unittest.TestCase):
         mix['events'][2]['actor'] = '0'
         with self.assertRaisesRegex(ValueError, 'dodge'):
             reel.actions(shot, '', mix, True)
+        shot.name = 'Result'
+        with self.assertRaisesRegex(ValueError, 'review'):
+            reel.actions(shot, 'FAILED bout review', {}, True)
         shot.name = 'Bow'
         rows = [('fire', 4), ('impact', 10), ('reload', 30), ('fire', 87), ('impact', 95), ('cast', 129)]
         mix = {'native_mix': 'Yard.wav', 'events': [
@@ -336,6 +359,12 @@ class Edit(unittest.TestCase):
             self.assertEqual(data['movie']['frames'], 116)
             self.assertEqual(len(data['chapters']), 3)
             self.assertEqual(data['audio']['captured_wavs'], 1)
+            from yard_reel_audit import audit
+            selected = ('Nave', 'Map', 'Guard')
+            self.assertEqual(audit(path, data, selected)['frames'], 116)
+            data['movie']['sha256'] = 'damaged'
+            with self.assertRaisesRegex(ValueError, 'verified'):
+                audit(path, data, selected)
 
 
 if __name__ == '__main__':
