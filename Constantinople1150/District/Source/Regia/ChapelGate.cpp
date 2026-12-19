@@ -1,5 +1,6 @@
 #include "ChapelGate.h"
 #include "ChapelStonework.h"
+#include "ChapelGround.inl"
 #include "Components/PointLightComponent.h"
 
 namespace TheklaGate
@@ -253,7 +254,12 @@ bool FChapelGate::Begin(AActor& Owner,const FVector& Foot)
     B.Portal();
     B.Roof();
     B.Sanctuary();
-    if(!B.Install(*Mesh)||!B.Glass){Release();return false;}
+    TheklaGround::FPath Approach(B,Foot);
+    Approach.Soil();
+    Approach.Paving();
+    Approach.Banks();
+    Approach.Offerings();
+    if(!B.Install(*Mesh)||!B.Glass||!Approach.Install(*Mesh)){Release();return false;}
     Windows=B.Glass;
     Mesh->RegisterComponent();
     if(!Mesh->IsRegistered()){Release();return false;}
@@ -299,6 +305,7 @@ void FChapelGate::Release()
         if(auto* Lamp=Weak.Get())Lamp->DestroyComponent();
         Weak.Reset();
     }
+    // The lane and garden sections share the gate component.
     if(auto* Mesh=Fabric.Get())Mesh->DestroyComponent();
     Fabric.Reset();
     Windows.Reset();
