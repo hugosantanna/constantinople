@@ -51,13 +51,14 @@ NOTES=(
       'em 1150.')),
     (('The harbour chain',
       'In 1203, crusaders took the fort and broke through',
-      'the barrier. Here the harbour is open. The floats,',
-      'windlass and short run of chain are conjectural.'),
+      'the barrier. Turn the windlass to lift the chain',
+      'across the passage. The mechanism is our',
+      'interpretation.'),
      ('A corrente do porto',
       'Em 1203, os cruzados tomaram a fortaleza e',
-      'romperam a barreira. Aqui o porto está aberto.',
-      'As boias, o guincho e o trecho de corrente são',
-      'uma interpretação.')),
+      'romperam a barreira. Gire o guincho para erguer',
+      'a corrente na passagem. O mecanismo é uma',
+      'interpretação nossa.')),
     (('Galata Tower',
       'The Genoese tower dates to the mid-1300s.',
       'The conical roof was restored in 1965–67.',
@@ -68,6 +69,16 @@ NOTES=(
       'O telhado cônico foi restaurado entre 1965 e 1967.',
       'Incluímos este monumento posterior para ajudar',
       'a reconhecer a paisagem.')),
+    (('Closing the harbour',
+      'Timber floats supported the barrier across the',
+      'Golden Horn. Here we have left a passage beside',
+      'the fort. Lift the submerged links to close it.',
+      'Its position and width are conjectural.'),
+     ('Fechar o porto',
+      'Boias de madeira sustentavam a corrente no',
+      'Corno de Ouro. Deixamos uma passagem junto',
+      'à fortaleza. Erga os elos submersos para fechá-la.',
+      'Sua posição e largura são hipotéticas.')),
 )
 EARLY=(
     (('The Byzantine shore',
@@ -88,6 +99,7 @@ EARLY=(
       'erguida a Torre de Gálata. Os caminhos e a',
       'vegetação são uma interpretação da encosta',
       'na época bizantina.')),
+    NOTES[4],
 )
 WIDTH=704
 HEIGHT=252
@@ -95,7 +107,7 @@ STRIP=78
 
 def sheets():
     for pt in (False,True):
-        g=Canvas(WIDTH*2,HEIGHT*4+STRIP*2+46)
+        g=Canvas(WIDTH*2,HEIGHT*5+STRIP*2+46+102)
         for early,notes in enumerate((NOTES,EARLY)):
             x=WIDTH*early
             for j,entry in enumerate(notes):
@@ -105,11 +117,11 @@ def sheets():
                 g.motif(x+34,y+37,10.4)
                 label=('MARGEM BIZANTINA' if pt else 'BYZANTINE SHORE') if early else ('GÁLATA   /   DUAS ÉPOCAS' if pt else 'GALATA   /   TWO PERIODS')
                 g.text(label,x+57,y+37,20,GOLD,weight=600,tracking=2.)
-                g.text(f'0{j+1}   /   04',x+WIDTH-34,y+37,20,MUTED,weight=610,anchor='rm')
+                g.text(f'0{j+1}   /   05',x+WIDTH-34,y+37,20,MUTED,weight=610,anchor='rm')
                 assert g.text(title,x+31,y+79,42,IVORY,'title',640)<WIDTH-60
                 for i,line in enumerate(lines):
                     assert g.text(line,x+33,y+127+i*30,25,IVORY,weight=490)<WIDTH-58,line
-            y=HEIGHT*4+early*STRIP
+            y=HEIGHT*5+early*STRIP
             g.rect(3,y+3,WIDTH*2-6,STRIP-6,'#102326ec','#886844',1.5,5)
             toggles=('Mostrar torre genovesa','Show later tower') if early else ('Ocultar torre genovesa','Hide later tower')
             actions=[(37,'←  →','Vista' if pt else 'View'),(261,'T',toggles[not pt]),
@@ -119,10 +131,28 @@ def sheets():
                 k=g.key(key,u,y+STRIP/2,38)
                 assert u+k+14+g.text(line,u+k+14,y+STRIP/2,24,IVORY,weight=540)<WIDTH*2-15
         # Keep location credits in the game when distributed on its own.
-        y=HEIGHT*4+STRIP*2
+        y=HEIGHT*5+STRIP*2
         g.rect(3,y+3,WIDTH-6,40,'#102326de',r=5)
         line='© OpenStreetMap contributors   ·   openstreetmap.org/copyright'
         assert g.text(line,WIDTH/2,y+23,21,MUTED,weight=530,anchor='mm')<WIDTH-27
+        # Two reversible states of the large button. The metal links
+        # and the direction mark remain legible without colour.
+        y+=46
+        for i in range(2):
+            x=WIDTH*i
+            g.rect(x+3,y+3,WIDTH-6,95,'#112c2df9','#d9af72',2,8)
+            g.rect(x+10,y+10,WIDTH-20,81,'#263d3d' if i else '#493824','#916d44',1,5)
+            g.key('C',x+39,y+50,45)
+            text=(('Erguer a corrente','Baixar a corrente') if pt else ('Raise chain','Lower chain'))[i]
+            assert g.text(text,x+118,y+48,43,IVORY,'title',655)<350
+            for k in range(3):
+                a=x+485+k*27
+                b=9 if k==1 else 16
+                g.rect(a,y+50-b/2,45,b,None,GOLD,3.3,b/2)
+            for dy in (0,11):
+                s=(-1 if i else 1)
+                g.line([(x+614,y+51+dy),(x+632,y+51+dy-13*s),
+                        (x+650,y+51+dy)],LIGHT,4.2)
         g.save('GalataPT' if pt else 'GalataEN')
 
 if __name__=='__main__':sheets()

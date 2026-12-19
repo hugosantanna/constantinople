@@ -88,8 +88,8 @@ void URegiaAcoustics::Open(ADistrictMode* Owner,bool Test,bool Capture)
          TEXT("LoopVoices0"),TEXT("LoopVoices1"),TEXT("LoopBreeze"),TEXT("LoopStill"),TEXT("LoopEvening")})Read(Name);
     for(const auto* Name:{TEXT("LoopOven"),TEXT("Knead0"),TEXT("Knead1"),TEXT("Peel0"),TEXT("Peel1"),TEXT("SmallChange"),TEXT("Crust")})Read(Name);
     for(const auto* Name:{TEXT("Tap_wood"),TEXT("Tap_clay"),TEXT("Tap_metal"),TEXT("Tap_wicker"),
-         TEXT("Tap_cloth"),TEXT("Tap_food"),TEXT("ClayBreak"),TEXT("WaterEntry")})Read(Name);
-    UE_LOG(LogTemp,Display,TEXT("REGIA sound library=%d expected=69"),Sounds.Num());
+         TEXT("Tap_cloth"),TEXT("Tap_food"),TEXT("ClayBreak"),TEXT("WaterEntry"),TEXT("Discovery")})Read(Name);
+    UE_LOG(LogTemp,Display,TEXT("REGIA sound library=%d expected=70"),Sounds.Num());
     bActive=(!Test||Capture)&&Mode->GetWorld()->GetAudioDeviceRaw()!=nullptr;
     bRecord=Capture&&bActive;
     if(!bActive)return;
@@ -279,6 +279,16 @@ void URegiaAcoustics::Work(FName Cue,const FVector& Location,float Volume)
         ++Events;
     }
 }
+void URegiaAcoustics::DiscoverPlace()
+{
+    if(!bActive)return;
+    if(auto* Tone=Wave(TEXT("Discovery")))
+    {
+        UGameplayStatics::PlaySound2D(Mode,Tone,.417f);
+        ++DiscoveryCount;
+        if(bRecord)SplashAudit+=FString::Printf(TEXT("chime.%d=%.5f\n"),DiscoveryCount,Time);
+    }
+}
 void URegiaAcoustics::Other(const FVector& Location,int32 Index)
 {
     if(!bActive||AllowOther>Time||FVector::DistSquared(Location,LastEye)>FMath::Square(537.))return;
@@ -314,5 +324,5 @@ FString URegiaAcoustics::Report() const
 {
     return FString::Printf(TEXT("mixed=%d\nroad=%d\nstone=%d\nnave=%d\nwood=%d\npeakEmitters=%d\notherFeet=%d\nsignals=%d\n"),
         int32(bActive),Footprints[0],Footprints[1],Footprints[2],Footprints[3],Peak,Nearby,Events)+
-        FString::Printf(TEXT("heardEntries=%d\n"),SplashCount)+SplashAudit;
+        FString::Printf(TEXT("heardEntries=%d\nplaceChimes=%d\n"),SplashCount,DiscoveryCount)+SplashAudit;
 }

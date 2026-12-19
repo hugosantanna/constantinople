@@ -543,7 +543,7 @@ for (name,limit),rows in arrays.items():
         singles.extend(rows)
         continue
     r=world['meshes'][name]
-    obj=spawn(u.RegiaRow,name+' × '+str(len(rows)))
+    obj=spawn(u.RegiaRow,name+' × '+str(len(rows)),extra='ChainPairs' if name=='KastellionPair' else '')
     transforms=[]
     for _,x,y,z,a,sx,sy,sz,*_ in rows:
         transforms.append(u.Transform(location=V(x*100,y*100,z*100),rotation=R(pitch=0,yaw=a,roll=0),scale=V(sx,sy,sz)))

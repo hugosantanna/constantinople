@@ -36,4 +36,4 @@ Bake the district and run `python District/Tools/palacewalk.py`. It checks for r
 
 ## View from the Mangana road
 
-Look northwest across the inlet on the first level landing below the high garden. The upper part of the later Galata Tower can clear the roofs along this road. The lower chain fort is easy to miss from the near side. Open **M**, then **G** for the [four views and the two periods](Galata.md). Press **T** to remove or restore the later landmark. The gallery is independent of the walk to the pier and back.
+Look northwest across the inlet on the first level landing below the high garden. The upper part of the later Galata Tower can clear the roofs along this road. The lower chain fort is easy to miss from the near side. Open **M**, then **G** for the [five views and the two periods](Galata.md). Press **T** to remove or restore the later landmark. Use **C** or the chain button to close and reopen the passage. The gallery is independent of the walk to the pier and back.

@@ -17,7 +17,7 @@ $sets=[ordered]@{
     City=@('BreadTrade','WellGreetings','MarketDay','LightDesk','PierFlight','Shoulder',
            'UpperCheck','HousePortrait','NaveStart','WalkFilm','Bookmarks')
     Shore=@('ManganaWalk','ManganaDusk','Moorings','Boarding','Landmarks',
-           'ShoreViews','ShoreDusk','ShoreShoulder','GalataShow','GalataRoad')
+           'ShoreViews','ShoreDusk','ShoreShoulder','WetDetails','AreaRun','GalataShow','GalataRoad','GalataChain')
     Quay=@('DockGoods','QuayTrade','QuayShoulder','SeaDrop')
 }
 $markets=@('MarketDay','QuayTrade','QuayShoulder')
@@ -85,13 +85,20 @@ $plan=foreach($name in $sets.Keys){
             throw 'Regenerate all map landmarks with the Mangana destination'
         }
         if($route -eq 'GalataShow'){
-            if($poses.Count -ne 12 -or $placements -ne 12){throw 'Expected the three sets of four Galata cameras'}
-            for($i=0;$i -lt 4;$i++){
+            if($poses.Count -ne 15 -or $placements -ne 15){throw 'Expected the three sets of five Galata cameras'}
+            for($i=0;$i -lt 5;$i++){
                 $label=$poses[$i][0]
-                if($poses[$i+4][0] -ne "Early$label" -or $poses[$i+8][0] -ne "Dusk$label" -or
-                    $poses[$i][8] -or $poses[$i+4][8] -or !$poses[$i+8][8]){
+                if($poses[$i+5][0] -ne "Early$label" -or $poses[$i+10][0] -ne "Dusk$label" -or
+                    $poses[$i][8] -or $poses[$i+5][8] -or !$poses[$i+10][8]){
                     throw "Check the dates and light for Galata $label"
                 }
+            }
+        }
+        if($route -in 'AreaRun','GalataChain'){
+            $order=if($route -eq 'AreaRun'){'Landing SamePier TooSoon Road Passing Return Gardens AlreadySeen'}
+                   else{'Open Raise Raised ClosedWide Lower Reverse Release OpenAgain'}
+            if($placements -ne 8 -or (($poses|ForEach-Object {$_[0]}) -join ' ') -ne $order){
+                throw "Check all eight stops and reversals for $route"
             }
         }
         # PotteryReview.cpp uses two placements for a 19-step physics
@@ -163,7 +170,7 @@ foreach($entry in $plan){
                         'movingActors','nearestSolidCm','longestStallSec','auditSamples',
                         'waterEntries','sunken','ripples','boat0','boat1','boat2','boat3',
                         'bedGapCm','claySpeedCmSec','wetCells','solidCells','waterSteps','clippedHeights',
-                        'fieldUploads','peakWaveCm','travelMetres','foam','spray','landed','heardEntries'){
+                        'fieldUploads','peakWaveCm','travelMetres','foam','spray','landed','heardEntries','areaTitles'){
             if($data.ContainsKey($key)){$result[$key]=$data[$key]}
         }
         if($launchError){
@@ -172,6 +179,9 @@ foreach($entry in $plan){
         }
         if($data.passed -ne '1' -or [int]$data.stops -ne $entry.expectedSteps){
             throw "Expected $($entry.expectedSteps) steps, received $($data.stops)"
+        }
+        if($route -eq 'AreaRun' -and $data.areaTitles -ne '2'){
+            throw 'Expect two distinct discovery notices at Mangana and the gardens'
         }
         if($route -in $markets -and ($data.grabs -ne '2' -or $data.throws -ne '1' -or
             $data.drops -ne '1' -or $data.pushes -ne '1' -or [int]$data.smashes -lt 1 -or

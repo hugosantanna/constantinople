@@ -51,6 +51,19 @@ def routes():
     for name in ('ManganaWalk','ManganaDusk'):
         follow(name,trip,name=='ManganaDusk',look)
         emit(OUT/(name+'Sections.json'),sections)
+    from_route={key:(x,y,z) for key,x,y,z in trip}
+    # Exercise a short visit, an early arrival, a return after the
+    # cooldown, and a fresh destination. Camera cuts are deliberate here.
+    inspection('AreaRun',[stop(title,*from_route[key],pitch,yaw,duration,True)
+        for title,key,pitch,yaw,duration in [
+            ('Landing','Cargo',-4.,YAW+90.,.19),
+            ('SamePier','Jetty',-5.,YAW+102.,2.1),
+            ('TooSoon','Houses',-4.,-88.,2.4),
+            ('Road','PilotsWell',-6.,-30.,27.6),
+            ('Passing','GardenGate',-3.,-91.,.56),
+            ('Return','Cargo',-3.,YAW+101.,2.5),
+            ('Gardens','Houses',-4.,-88.,2.57),
+            ('AlreadySeen','StepsAbove',-3.,-79.,2.1)]])
     follow('Moorings',[at(*k) for k in [
         ('Postern',0,-7.),('_Lintel',0,4.),('CartTrack',-6.9,8.),('Below',-6.9,23.682),
         ('Fish',-20.3,24.451),('Berth',-20.3,41.891),('_End',-20.3,25.386),
@@ -85,6 +98,21 @@ def routes():
     for label,dusk in [('ShoreViews',False),('ShoreDusk',True),('ShoreShoulder',False)]:
         inspection(label,[stop(name,x,y,z,pitch,yaw,2.97,True,dusk)+[76.]
                           for name,x,y,z,yaw,pitch in angles])
+    # Eye-level inspection along the projecting sea wall, its timberwork
+    # and the rocks. Frame the vertical faces above the safety ropes.
+    details=[]
+    for name,u,v,yaw,pitch,fov in [
+            ('Coping',9.414,27.036,89.,-45.,63.),
+            ('Mussels',2.45,32.34,-44.,-37.5,57.),
+            ('TideLine',19.185,32.712,-128.,-34.,53.),
+            ('WestToe',-19.135,32.337,-41.,-37.,58.),
+            ('Growth',29.613,28.43,27.,-23.,63.),
+            ('Staves',1.359,42.706,4.,-46.,59.),
+            ('Cable',-21.399,41.576,138.,-29.,66.),
+            ('Prow',21.512,41.391,46.,-26.,57.)]:
+        _,x,y,z=at(name,u,v)
+        details.append(stop(name,x,y,z,pitch,YAW+yaw,3.65,True)+[fov])
+    inspection('WetDetails',details)
     film={name:(x,y,z,pitch,yaw) for name,x,y,z,yaw,pitch in angles}
     inspection('TideWatch',[stop(name,*film[name],5.,True)+[76.]
               for name in ('Apron','Keel','Piles','Fishing','Mooring','OverSea')])

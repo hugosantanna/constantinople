@@ -1,5 +1,9 @@
 # Constantinople 1150 · The first district
 
+## Development walk to the Bosporus
+
+Use the [Mangana route and review guide](Docs/Mangana.md) for the waterfront, water physics, new place names and camera checks. [Household life](Docs/Headland.md) covers the day and night cycle, doors, guest rooms and vacant properties. [Street parts](Docs/Housefronts.md) covers the modular building kit. The numbered builds below are earlier milestones.
+
 ## Walking through build 89
 
 | From the southwest vestibule | Above the north gallery |

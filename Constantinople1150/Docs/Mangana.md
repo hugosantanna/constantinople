@@ -2,7 +2,7 @@
 
 Development work, 19 December 2026. The outing begins beside the north wall of Hagia Sophia. Take the garden gate, climb past the orchard, turn east at the lookout and follow the sloping road to the sea. Six inclined stretches lead past the drying yard and lower well to the vaulted sea gate. Steps and cart tracks give access to a small landing with three piers. The freighter is open to visitors.
 
-The English and Portuguese maps mark the end of the route. Press **M**, then **B** for the pier, or select its row on the map. The numerical shortcuts remain in place. To try the water from the pier end, walk about 15 m back toward the gate to the loose bucket and pale jug beside a coil of rope on the right side of the central jetty. Look at one, press **E**, turn to the water and left-click to throw. Use **E** again to set an item down. Walking checks use only an initial placement. The shortcut has a separate test.
+The English and Portuguese maps mark the end of the route. Press **M**, then **B** for the pier, or select its row on the map. The numerical shortcuts remain in place. After map travel, turn toward the gate and walk about 10 m along the central jetty. The loose bucket and pale jug sit beside a coil of rope on the right, about 15 m from the pier end. Look at one, press **E**, turn to the water and left-click to throw. Use **E** again to set an item down. Walking checks use only an initial placement. The shortcut has a separate test.
 
 ## What is known
 
@@ -16,6 +16,14 @@ The grade refers to that part of each claim only. Dimensions in game metres desc
 | Cistern | **B** for the [mapped Kimyahane cistern](https://kulturenvanteri.com/yer/kimyahane-sarnici/), at about (88.8, −233.3). Two fictional houses were moved off this point to the first terrace. **D** for the open garden. **E** for the surface well. Its connection to the buried structure is unproven. |
 | Larger freighter | **C** for the hull proportions after the early eleventh-century [Serçe Limanı wreck](https://nauticalarch.org/projects/serce-limani-shipwreck-excavation/). The published reconstruction is 15.66 by 5.2 m. The double lateen interpretation has a [single-mast alternative](https://doi.org/10.3390/jmse12060937). **D** for the lofting, raised ends, two furled sails, steering, paint, hatch, gangplank, accessible deck and cargo. |
 | Small coaster | **C** for the proportions, lateen rig and two quarter rudders of [Özsait-Kocabaş’s reconstruction of Yenikapı 12](https://journals.openedition.org/archaeonautica/pdf/2469#page=2), a ninth-century find from the Theodosian Harbour. The model uses the proposed 9.24 by 2.64 m. **D** for fittings, hull stations and the three open boats. **E** for which craft and goods were present at Mangana on any particular day. |
+
+## Who is out on the road
+
+The development district has 248 residents. Of these, 94 follow a path. The 43 residents with home and work schedules are a subset of the district population. Several choose a shorter way home at dusk. The counters for home and work count visits, so the same person can contribute more than once.
+
+The extension from the wine shop to the pier adds 32 people. Four walk the slopes and five follow routes through the yard, ramp and piers. The other 23 have fixed positions, including the fish sellers and the pilot. During daylight all 32 can appear as you approach. The hill courier, wine shop keeper, gate attendant, resting porter and pilot remain after dusk. The other 27 use daylight visibility. They have no modeled walk home. The porter follows the jetty and pauses at the cargo. The route name describes a job. There is no lifting animation.
+
+Run `python Tools/shorecheck.py` after the district survey to check their paths and schedules in `Checks/Neighbours.json`. The packaged walk also records how many residents reached home or work and how many were visible at once.
 
 ## Geometry and materials
 
@@ -38,3 +46,35 @@ The boat shapes and displacement are interpretive **D**. [Jarosz et al. on varia
 From `District`, use the standard Python environment documented for this project. Run `python Tools/world.py`, `python Tools/guide.py`, `python Tools/frontcheck.py`, `python Tools/headcheck.py`, `python Tools/shorecheck.py`, `python Tools/laneaudit.py` and `python ../verify.py --scene`. The map and the two native include files come from the same projection. A full first bake uses no stage cache. After changing water geometry, reuse at most the East stage. After changing the pier, hulls or contact map, reuse at most Headland.
 
 Run the editor build and import with `Tools/Run.ps1`. Test `ManganaWalk`, `ManganaDusk`, `Moorings`, `Boarding`, `Landmarks`, `Bookmarks`, `ShoreViews`, `ShoreDusk` and `ShoreShoulder`. Use `TideWatch` and `SeaFilm` at 30 fps with a renderer and `-CaptureMix` for the moving water. From District run `python Tools/harbourfilm.py Checks/LABEL/Saved/DistrictReview Checks/LABEL/Water.mp4` to assemble both in order. Use a new output path and add `--throws` for just the uninterrupted pickup test. The encoder checks the frame count, resolution, recorded mix and duration. It requires FFmpeg and ffprobe. The paired Blender masters are `SeaRoad`, `Postern`, `Pier` and `Mangana`. They reproduce the first wave phase and approximate wet surfaces. Check moving water, foam, boats, light, collision and the player camera in Unreal. The test matrix is a reproduction plan. The development record carries actual results.
+
+## Packaged water checks
+
+Use a fresh distribution folder and separate review labels in the PowerShell session where you run `Tools/PackagedTest.ps1`. Set `$windows` to the distribution's Windows folder. From `District`, collect both the simulation data and a real mix.
+
+```powershell
+foreach ($rate in 24,30,60) {
+    ./Tools/PackagedTest.ps1 -Folder $windows -Label "Water$rate" -Route SeaDrop -GroundOnly -Fps $rate -CheckCrowd
+}
+./Tools/PackagedTest.ps1 -Folder $windows -Label WaterFilm -Route SeaFilm -Fps 30 -CaptureMix -CheckCrowd
+./Tools/PackagedTest.ps1 -Folder $windows -Label WaterFilm -Route TideWatch -Fps 30 -CaptureMix -CheckCrowd
+python Tools/basincheck.py --matrix Checks/Water24/Saved/DistrictReview/SeaDrop Checks/Water30/Saved/DistrictReview/SeaDrop Checks/Water60/Saved/DistrictReview/SeaDrop Checks/WaterFilm/Saved/DistrictReview/SeaFilm
+python Tools/harbourfilm.py Checks/WaterFilm/Saved/DistrictReview Checks/WaterFilm/Water.mp4
+```
+
+The comparison checks the substeps against elapsed simulation time, motion of the floating pail, grounding, wave travel, all four hulls and their eight line ends. For the audio test, compare the two pitched transients with the recorded waveform. The spatial range for entry sounds is 15.47 m. The handling sounds keep their short range. The quiet impact of a jug settling on submerged gravel does not play a dry impact.
+
+For close visual inspection, use `WetDetails` at normal eye height and compare the contact bands with `ShoreViews` and `ShoreDusk`. Add `-Shoulder` to a second run of `Boarding` or `Moorings` for the moving third-person camera. In `Bookmarks`, the court visit exercises the low exterior lamp state after a save and reload. A `-LiveTiming` run of `ManganaWalk` or `ManganaDusk` reports the upper street, descent, landing, climb and return separately.
+
+## Location titles
+
+During an ordinary walk the small map follows the visitor. A larger title takes 1.45 seconds of uninterrupted presence to appear. It fades away within three seconds. A name can appear once in a play session, with a gap of at least 32 seconds between titles. Generic street labels stay on the small map. The overlay stays quiet during flight, reading, close inspection, trade and photography. Crossing a threshold during that quiet period never queues a delayed title.
+
+The discovery cue is original stereo synthesis. A soft bronze strike and a quieter fifth share a short decay. It is a navigation sound, with no claim to a historical instrument or rite. Run `python Tools/places.py` and `python Tools/market_sounds.py` after a bake if rebuilding just the two name sheets and sound. Import and cook before testing `AreaRun` with `-ShowUI -Fps 30 -CaptureMix`. The route cuts between known positions to exercise short passes, a premature arrival, an old destination after the cooldown and a fresh one. A full walking test can also show these labels using `ManganaWalk -ShowUI`.
+
+```powershell
+./Tools/PackagedTest.ps1 -Folder $windows -Label AreaEN -Route AreaRun -ShowUI -Fps 30 -CaptureMix -CheckCrowd
+./Tools/PackagedTest.ps1 -Folder $windows -Label AreaPT -Route AreaRun -ShowUI -Fps 30 -CaptureMix -CheckCrowd -Portuguese
+python Tools/arrivalcheck.py Checks/AreaEN/Saved/DistrictReview/AreaRun Checks/AreaPT/Saved/DistrictReview/AreaRun
+```
+
+Inspect `Landing.png` and `Gardens.png` in both languages. The check compares each recorded chime with the original sound and looks for unexpected repeats in the rest of the recording.

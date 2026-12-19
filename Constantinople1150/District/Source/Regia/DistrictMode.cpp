@@ -189,7 +189,10 @@ void ADistrictMode::BeginPlay()
         else if(It->ActorHasTag(TEXT("HouseGlow"))) HouseGlows.Add(*It);
         else if(It->ActorHasTag(TEXT("DoorWick"))) DoorWicks.Add(*It);
         else if(It->ActorHasTag(TEXT("LaterGalata"))) LaterTower=*It;
+        else if(It->ActorHasTag(TEXT("ChainStage"))) ChainStage=*It;
+        else if(It->ActorHasTag(TEXT("ChainDrum"))) ChainDrum=*It;
         else if(It->ActorHasTag(TEXT("Interpretation"))){Guides.Add(*It);It->SetActorHiddenInGame(bInspect);}
+    PrepareBarrier();
     bSignsHidden=bInspect;
     for(TActorIterator<AActor> It(GetWorld());It;++It)
     {
@@ -414,11 +417,10 @@ void ADistrictMode::Tick(float Dt)
         V->bShoulder=!bEyeProof;
         V->Yaw=PC->GetControlRotation().Yaw;
         PC->SetInputMode(FInputModeGameOnly());
-        Intro=8.f;
+        Intro=Test==TEXT("AreaRun")?0.f:8.f;
         if(!bInspect&&!bFilm)ApplyPreferences(V);
         if(!bInspect&&(!bFilm||FilmShot=="TestVisit"||FilmShot=="TestGalata"||FilmShot=="TestHunt"||
-           FilmShot=="Journal"||FilmShot=="TestKnot"||
-                      FilmShot=="Balance"||FilmShot=="Knot"))
+           FilmShot=="Journal"||FilmShot=="TestKnot"||FilmShot=="Balance"||FilmShot=="Knot"))
         {
             Journal=MakeShared<FYardJournal>();
             const bool Local=!bFilm&&!FParse::Param(FCommandLine::Get(),TEXT("NoYardSave"));
@@ -467,6 +469,7 @@ void ADistrictMode::Tick(float Dt)
     }
     const auto VisitorPosition=Yard&&Yard->Active()?Yard->Eye:ReviewPosition(V);
     Acoustics->Listen(VisitorPosition,Dt,bNight);
+    StepBarrier(Dt);
     if(Time>=NextLightUpdate)
     {
         NextLightUpdate=Time+.048f;
@@ -546,7 +549,7 @@ void ADistrictMode::Tick(float Dt)
     if(bInspect&&(Test==TEXT("Pottery")||Test==TEXT("MarketDay")||Test==TEXT("MarketShoulder")||Test==TEXT("QuayTrade")||Test==TEXT("QuayShoulder")))TestPottery(V,PC,Dt);
     else if(bInspect&&(Test==TEXT("SeaDrop")||Test==TEXT("SeaFilm")))TestSea(V,PC,Dt);
     else if(bInspect&&Test==TEXT("BreadTrade"))TestTrade(V,PC,Dt);
-    else if(bInspect&&(Test==TEXT("Galata")||Test==TEXT("GalataShow")))GalataCheck(V,PC,Dt);
+    else if(bInspect&&(Test==TEXT("Galata")||Test==TEXT("GalataShow")||Test==TEXT("GalataChain")))GalataCheck(V,PC,Dt);
     else if(bInspect&&Test==TEXT("Flight"))FlightCheck(V,PC,Dt);
     else if(bInspect&&Test==TEXT("WalkFilm"))WalkFilm(V,PC,Dt);
     else if(bInspect)Inspect(V,PC,Dt);
@@ -595,6 +598,7 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
     if(auto* PC=GetWorld()->GetFirstPlayerController())
         if(auto* V=Cast<AVisitor>(PC->GetPawn()))
             Record+=FString::Printf(TEXT("thirdPerson=%d\ncameraHits=%d\nshortestArmCm=%.2f\nchaseFrames=%d\ncloseFrames=%d\ncentreFrames=%d\nmaxRetractCm=%.1f\nmaxEngageStepCm=%.1f\n"),V->bShoulder?1:0,V->Obstructions,V->ShortestArm,V->ChaseFrames,V->EyeFrames,V->WallSwitches,V->CameraSnap,V->MaxEngageStep);
+    Record+=FString::Printf(TEXT("areaTitles=%d\n"),AnnouncedAreas.Num())+DiscoveryAudit;
     if(Test==TEXT("SeaDrop")||Test==TEXT("SeaFilm")||Test==TEXT("TideWatch"))Record+=TradeAudit;
     if(Test==TEXT("SeaFilm"))
         Record+=FString::Printf(TEXT("framesPerSecond=30\nframes=%d\nleadIn=%.4f\n"),ProofFrame,FilmStart);
@@ -627,6 +631,8 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
     if(Time<1.15f)return;
     if(!Route.IsValidIndex(Leg))
     {
+        if(Test==TEXT("AreaRun")&&!CheckedAreaRun())
+        {Finish(false,TEXT("Area notices or chimes out of sequence"));return;}
         if((Wait+=Dt)>.45f)Finish(true,TEXT("Complete"));
         return;
     }

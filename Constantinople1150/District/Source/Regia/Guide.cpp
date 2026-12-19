@@ -1,5 +1,6 @@
 #include "DistrictMode.h"
 #include "RegiaProps.h"
+#include "Acoustics.h"
 #include "Passers.h"
 #include "Engine/Canvas.h"
 #include "Engine/World.h"
@@ -284,10 +285,19 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
         const int32 I=Mode->bPortuguese?GalataPT:GalataEN;
         const int32 Early=Mode->bLaterTower?0:1;
         DrawTexture(Papers[I],W-750*K,37*K,704*K,252*K,
-                    Early*.5f,Mode->GalataIndex*252.f/1210.f,.5f,252.f/1210.f);
-        DrawTexture(Papers[I],W-750*K,292*K,704*K,46*K,0.f,1164.f/1210.f,.5f,46.f/1210.f);
+                    Early*.5f,Mode->GalataIndex*252.f/1564.f,.5f,252.f/1564.f);
+        DrawTexture(Papers[I],W-750*K,292*K,704*K,46*K,0.f,1416.f/1564.f,.5f,46.f/1564.f);
         DrawTexture(Papers[I],W*.5f-704*K,H-110*K,1408*K,78*K,
-                    0.f,(1008+Early*78)/1210.f,1.f,78.f/1210.f);
+                    0.f,(1260+Early*78)/1564.f,1.f,78.f/1564.f);
+        if(Mode->bBarrierReady)
+        {
+            const float BX=W*.5f-352*K,BY=H-226*K;
+            DrawTexture(Papers[I],BX,BY,704*K,102*K,Mode->bBarrierUp?.5f:0.f,
+                        1462.f/1564.f,.5f,102.f/1564.f);
+            DrawRect(FLinearColor(.056f,.076f,.075f,.94f),BX+18*K,BY+88*K,668*K,5*K);
+            DrawRect(FLinearColor(.94f,.56f,.18f,1.f),BX+18*K,BY+88*K,
+                     668*K*float(Mode->BarrierPhase),5*K);
+        }
         return true;
     }
     auto Notice=[&]()
@@ -551,25 +561,46 @@ namespace RegiaGuide
     static constexpr FSite Sites[]={
         #include "GuideSites.inl"
     };
-    static constexpr int32 SitesCount=UE_ARRAY_COUNT(Sites),Regions=SitesCount+5;
+    static constexpr int32 SitesCount=UE_ARRAY_COUNT(Sites),Regions=SitesCount+8;
+    // Keep the titles aligned with AREAS in places.py even when an
+    // optional object study or a new plaque changes the size of Sites.
+    static constexpr int32 Gardens=SitesCount+5,CoastRoad=SitesCount+6,Landing=SitesCount+7;
     static constexpr int32 Columns=3,Rows=(SitesCount+Columns-1)/Columns;
-    static_assert(Columns*1024<=4096 && Rows*444<=4096);
+    static_assert(Columns*1024<=4096 && Rows*444<=4096 && Regions*120<=4096);
+}
+bool ADistrictMode::CheckedAreaRun() const
+{
+    using namespace RegiaGuide;
+    return AnnouncedAreas.Num()==2&&AnnouncedAreas.Contains(Gardens)&&
+        AnnouncedAreas.Contains(Landing)&&(!Acoustics->IsEnabled()||Acoustics->Discoveries()==2);
 }
 void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
 {
     using namespace RegiaGuide;
-    const bool Hide=GalataIndex>=0||bPhotograph||Study.bOpen||(bInspect&&!bFlying&&Test!=TEXT("Plaques")&&Test!=TEXT("PlaqueText")&&Test!=TEXT("RelicStudy")&&Test!=TEXT("Minimap")&&Test!=TEXT("Neighbour")&&Test!=TEXT("WellGreetings"));
+    const bool CheckTitles=bInspect&&(Test==TEXT("AreaRun")||
+        (bPreviewUI&&(Test==TEXT("ManganaWalk")||Test==TEXT("ManganaDusk"))));
+    const bool Hide=GalataIndex>=0||bPhotograph||Study.bOpen||(bInspect&&!bFlying&&Test!=TEXT("Plaques")&&
+        Test!=TEXT("PlaqueText")&&Test!=TEXT("RelicStudy")&&Test!=TEXT("Minimap")&&
+        Test!=TEXT("Neighbour")&&Test!=TEXT("WellGreetings")&&!CheckTitles);
     if(bSignsHidden!=Hide)
     {
         for(auto& Ref:Guides)if(auto* Guide=Ref.Get())Guide->SetActorHiddenInGame(Hide);
         bSignsHidden=Hide;
     }
     Nearby=INDEX_NONE;
-    if(GalataIndex>=0||bOptions||bMap||bHelp||Trade.Active()||Reading>=0)return;
+    if(GalataIndex>=0||bOptions||bMap||bHelp||Trade.Active()||Reading>=0)
+    {
+        AreaTime=5.f;
+        return;
+    }
     const auto P=ReviewPosition(V)*.01;
     const auto Eye=P+FVector(0.,0.,.8);
     const auto Look=PC->GetControlRotation().Vector();
     int32 Zone=SitesCount+(P.Y< -34.?2:P.X>26.?1:P.X< -113.?3:P.Y>143.?4:0);
+    // The old north-portico catchment extended all the way to the sea.
+    if(P.Y<-102.&&P.X>8.)Zone=Gardens;
+    if(P.Y<-197.&&P.X>135.)Zone=CoastRoad;
+    if(P.Y<-340.&&P.X>403.)Zone=Landing;
     double Priority=1.e8;
     for(int32 I=0;I<SitesCount;I++)
     {
@@ -601,12 +632,35 @@ void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
                 Nearby=Relic;
         }
     }
-    if(PendingArea!=Zone){AreaDwell=0;PendingArea=Zone;}
-    if(Zone!=Area&&(Area==INDEX_NONE||bFlying||(AreaDwell+=Dt)>.24f))
+    // Keep the corner map current even when a full-size title would
+    // interrupt the walk. Only a sustained arrival can earn a chime.
+    if(PendingArea!=Zone)
     {
-        Area=Zone;AreaTime=0.f;AreaDwell=0.f;
+        AreaDwell=0.f;
+        PendingArea=Zone;
+        bEntryChecked=false;
+    }
+    AreaDwell+=FMath::Min(Dt,.125f);
+    if(Zone!=Area&&(Area==INDEX_NONE||bFlying||AreaDwell>.24f))
+    {
+        Area=Zone;
+        AreaTime=5.f;
     }
     AreaTime=FMath::Min(AreaTime+Dt,30.f);
+    if(bEntryChecked||AreaDwell<1.45f||Zone!=Area)return;
+    bEntryChecked=true;
+    // Generic connecting streets appear only on the small map. Never
+    // queue a blocked announcement to play halfway through a visit.
+    if(Zone>=SitesCount&&Zone!=Gardens&&Zone!=Landing)return;
+    if(bInspect&&!CheckTitles)return;
+    if(Hide||bFlying||bInBackground||bFreeze||V->bFocus||Nearby>=0||Trade.bInReach||
+       ArrivalFade>0.f||NoticeSeconds>0.f||Intro>0.f||Time-LastDiscovery<32.f||
+       AnnouncedAreas.Contains(Zone))return;
+    AnnouncedAreas.Add(Zone);
+    LastDiscovery=Time;
+    AreaTime=0.f;
+    Acoustics->DiscoverPlace();
+    if(bInspect)DiscoveryAudit+=FString::Printf(TEXT("area.%d=%.4f\n"),Zone,Time);
 }
 bool ADistrictMode::UsePlaque(AVisitor* V,bool Open,bool Close,bool Pad)
 {
@@ -658,15 +712,17 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
     if(Mode->bInspect&&Mode->bSignsHidden)return;
     if(Mode->Area<0||Mode->Area>=Regions)return;
     const float T=Mode->AreaTime;
-    const float Fade=FMath::SmoothStep(.08f,.57f,T)*(1.f-FMath::SmoothStep(2.86f,3.66f,T));
+    const float Fade=FMath::SmoothStep(0.f,.53f,T)*(1.f-FMath::SmoothStep(2.11f,2.96f,T));
     auto Title=[&](float Mid,float Top,float K,float Alpha)
     {
-        const float V=Mode->Area/float(Regions);
         const int32 Key=PT?PlacePT:PlaceEN;
+        const int32 TitleRows=Papers[Key]->GetSizeY()/120;
+        if(Mode->Area>=TitleRows)return;
+        const float V=Mode->Area/float(TitleRows);
         for(int32 I=2;I>=0;--I)
         {
             const FLinearColor Tint=I==0?FLinearColor(1,1,1,Alpha):FLinearColor(.002f,.006f,.009f,.84f*Alpha);
-            DrawTexture(Papers[Key],Mid-512*K+I*A,Top+I*2*A,1024*K,120*K,0,V,1,1.f/Regions,Tint);
+            DrawTexture(Papers[Key],Mid-512*K+I*A,Top+I*2*A,1024*K,120*K,0,V,1,1.f/TitleRows,Tint);
         }
     };
     if(!Mode->bFlying&&Fade>.001f&&Mode->Nearby<0&&!Mode->Trade.bInReach)
@@ -682,7 +738,7 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
             for(float Y:{-1.f,1.f})DrawLine(Centre,Top+(108+7*Y)*K,Centre+Side*7*K,Top+108*K,FLinearColor(.973f,.681f,.289f,Fade),1.8f*A);
         }
     }
-    if(!Mode->bFlying&&T<3.55f&&Mode->Nearby<0)return;
+    if(!Mode->bFlying&&T<2.96f&&Mode->Nearby<0)return;
     const auto P=Mode->ReviewPosition(Pawn)*.01;
     const float U=MapX+float(P.X)*PixelsPerMetre,V=MapY+float(P.Y)*PixelsPerMetre;
     const float Span=58.43f*PixelsPerMetre,Side=202*A,Mid=W-173*A,Top=84*A;

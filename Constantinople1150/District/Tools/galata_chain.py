@@ -1,7 +1,7 @@
-"""A short, slack chain at the quay. The port remains open.
+"""Mooring gear for the moving chain at the Kastellion.
 
-The lengths of the links draw on much later examples. Neither the
-mechanism nor the length displayed is a claim for the installation of 1150.
+The links draw on much later examples. See galata_barrier for the
+reversible span and Docs/Galata.md for the limits of the evidence.
 """
 from mason import *
 from tidewear import Exposed
@@ -24,34 +24,6 @@ def link(p,origin,axis,turn):
     # A forge-welded crosspiece avoids distorting the long axes.
     p.rod('UmberBronze',vertex(0,-.074),vertex(0,.074),.017,n=6,c=.683)
 
-def boom(p):
-    # Sample by arc length to avoid separating links near the slope.
-    # The last links leave the partly floating timber cradle under water.
-    pts=[]
-    for t in np.linspace(0,1,361):
-        u=17.81*t
-        z=.506+2.216*max(0.,1-u/9.1)**1.9-1.421*max(0.,(u-14.22)/3.59)**2
-        pts.append((.861*t*t,24.475+u,z))
-    a=np.asarray(pts)
-    metric=np.r_[0,np.cumsum(np.linalg.norm(np.diff(a,axis=0),axis=1))]
-    def at(d):return tuple(np.interp(d,metric,c) for c in a.T)
-    for j,t in enumerate(np.arange(.103,metric[-1],.413)):
-        link(p,at(t),unit(minus(at(t+.058),at(t-.058))),j*pi/2+.197)
-    for j in range(3):
-        u=9.161+j*2.176
-        x,y,z=pts[round(360*u/17.81)]
-        f=p.sub(x,y,0,a=3.-j*5.)
-        for k in (-1,0,1):
-            f.rod('OldDoor',(-1.49,.409*k,.038),(1.49,.409*k,.038),.211,n=11,
-                  end=.907,c=.761)
-        for side in (-1,1):
-            f.box('Wood',.897*side,0,.19,.203,1.525,.165,.012,c=.823,grain=2)
-            for k in (-1,1):
-                f.drum('Iron',.897*side,.41*k,.309,.051,.061,n=7)
-            f.box('Wood',.212*side,0,.294,.125,.193,.416,.013,c=.669)
-        f.box('Wood',0,0,.193,.648,.276,.211,.021,c=.729)
-    p.mesh.flush()
-
 def pile(f,x,y,z):
     f.drum('Wood',x,y,-2.7,.19,z+2.7,10,c=.718,top=.16)
     for h in (z-.231,z-.114):
@@ -64,17 +36,19 @@ def windlass(f):
             f.beam('Cedar',(s*1.224,0,.963),(s*1.224,1.221*j,.053),.237,c=.737)
         for h in (.145,1.51):
             f.box('Iron',s*1.224,0,h,.451,.46,.118,c=.744)
-    f.rod('Wood',(-1.676,0,1.097),(1.676,0,1.097),.293,n=13,c=.785)
+
+def drum(f):
+    f.rod('Wood',(-1.676,0,0.),(1.676,0,0.),.293,n=13,c=.785)
     for x in (-1.571,-.863,.863,1.571):
-        f.rod('Iron',(x-.067,0,1.097),(x+.067,0,1.097),.413,n=12,c=.751)
+        f.rod('Iron',(x-.067,0,0.),(x+.067,0,0.),.413,n=12,c=.751)
     for i in range(16):
         x=(i-7.5)*.097
-        f.sub(x=x,a=90.).arch('LeatherRed',0,0,1.097,.318,.081,.065,n=14,span=360.)
+        f.sub(x=x,a=90.).arch('LeatherRed',0,0,0.,.318,.081,.065,n=14,span=360.)
     for x in (-1.669,1.669):
         for i in range(3):
             a=pi*i/3.+x*.43
             y,z=cos(a),sin(a)
-            f.rod('Cedar',(x,y,1.097+z),(x,-y,1.097-z),.064,n=7,c=.92)
+            f.rod('Cedar',(x,y,0.+z),(x,-y,0.-z),.064,n=7,c=.92)
 
 def stage(f):
     # Open tow channel. The double-sided platform leaves the links free.
@@ -93,8 +67,8 @@ def stage(f):
         if side==1:
             # A hand windlass, with the drum transverse to the chain.
             windlass(a.sub(0,28.064,1.076,a=90.))
-            # Short messenger from a link to the wound side of the drum.
-            cord(f,(.041,28.163,1.301),(3.455,28.018,1.831),.053,.186)
+            # Messenger between the winding side of the drum and a guide.
+            cord(f,(.041,28.163,1.966),(3.455,28.018,1.831),.053,.084)
             a.box('Wood',1.585,31.932,1.067,.68,.447,.303,.033,c=.657)
             a.box('Iron',1.585,31.932,1.372,.969,.273,.136,.031,c=.562)
         else:
@@ -116,5 +90,22 @@ def stage(f):
 def mooring(fairlead):
     p=Frame(Exposed('KastellionChain',df=False))
     stage(p)
-    boom(p)
-    p.mesh.save(at=Frame(None,*FORT,SEA,BEARING).pt(fairlead,0.,0.),yaw=BEARING)
+    stage_at=Frame(None,*FORT,SEA,BEARING).pt(fairlead,0.,0.)
+    # The metal guide at the outer edge carries the load where the
+    # chain turns towards the opposite bank.
+    for s in (-1,1):
+        p.box('Wood',s*1.146,33.156,.932,.251,1.996,.222,.027,c=.713)
+        p.rod('Iron',(s*.741,33.89,.77),(s*.741,33.89,1.626),.134,n=12)
+        p.beam('Iron',(s*1.146,33.94,1.09),(s*.741,33.89,1.034),.135)
+    p.rod('Iron',(-1.136,33.89,1.011),(1.136,33.89,1.011),.141,n=12)
+    p.rod('Wood',(-.613,33.89,1.011),(.613,33.89,1.011),.151,n=15,c=.736)
+    p.mesh.save(False)
+    place('KastellionChain',stage_at,BEARING,style='ChainStage')
+    g=Frame(Exposed('KastellionDrum',df=False))
+    drum(g)
+    g.mesh.save(False)
+    place('KastellionDrum',Frame(None,*stage_at,BEARING).pt(3.412,28.064,2.173),
+          BEARING+90.,style='ChainDrum')
+    from galata_barrier import crossing,anchorage
+    crossing()
+    anchorage()

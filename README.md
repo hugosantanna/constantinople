@@ -58,6 +58,12 @@ Leave the [covered street](Constantinople1150/Preview/Mese.png?raw=true) for the
 
 ## Walk the district
 
+### Development walk · Mangana landing
+
+Take the garden gate north of Hagia Sophia. Follow the blue route past the [orchard, inn and wine shop](Constantinople1150/Docs/Headland.md), then descend through the sea gate. The middle pier leads aboard a freighter. Four smaller boats ride the waves.
+
+In the development build, **M** then **B** goes directly to [Mangana landing](Constantinople1150/Docs/Mangana.md). Turn toward the gate and walk 10 metres. On the right, look beside the coiled rope for a bucket and a clay jug. Press **E** to pick one up, face the water and left-click to throw. Press **L** to compare daylight, evening and late night.
+
 ### Unreal Engine · Windows build 89
 
 Follow the traveller or press **V** to see through their eyes. Press **E** to interact and **G** to inspect the vaults and rooflines in flight. The upper gallery is closed to visitors on foot.
