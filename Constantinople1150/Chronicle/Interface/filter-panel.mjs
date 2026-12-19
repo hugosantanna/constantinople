@@ -39,6 +39,7 @@ class Grade {
     this.pending = 0
     this.busy = false
     this.standalone = !!options.standalone
+    this.sampling = options.sampling
     this.host = el('div')
     this.host.setAttribute('data-chronicle-grade', '')
     const root = this.host.attachShadow({ mode: 'open' })
@@ -149,6 +150,7 @@ class Grade {
     this.picking = this.hdr && active
     pressed(this.pickButton, this.picking)
     if (this.picking) {
+      this.leaveSamplingSplit()
       this.image.showCompare(false)
       this.image.frame.focus({ preventScroll: true })
     }
@@ -181,7 +183,66 @@ class Grade {
       })
       this.fields.replaceChildren(this.sky.node)
     } else this.fields.replaceChildren(...groups[group].map(k => this.control(k)))
+    if (group === 'lens' && this.sampling) this.fields.prepend(this.samplingControl())
     this.fields.scrollTop = 0
+  }
+
+  // Sampling is a local inspection option. Keep it out of saved grades,
+  // undo history, and the ordinary pinned light and weather comparison.
+  get samplingSplit() { return this.sampling?.startsWith('split-') }
+
+  samplingControl() {
+    const pt = this.lang === 'pt'
+    const label = pt ? 'Amostragem' : 'Sampling'
+    const row = el('div', 'control lens-method')
+    const caption = el('label', '', label)
+    const options = [
+      ['off', pt ? 'Padrão' : 'Standard'],
+      ['motion', pt ? 'Movimento' : 'Motion'],
+      ['tripod', pt ? 'Tripé ×9' : 'Tripod ×9'],
+      ['split-motion', pt ? 'A/B Móvel' : 'A/B Motion'],
+      ['split-tripod', pt ? 'A/B Tripé' : 'A/B Tripod']
+    ]
+    const picker = select(label,options,this.sampling,v => this.setSampling(v))
+    const input = this.samplingInput = picker.querySelector('select')
+    caption.htmlFor = input.id = 'sampling-mode'
+    row.classList.toggle('touched',this.sampling !== 'motion')
+    const reset = button(this.words.restore + ' · ' + label,'reset',() => this.setSampling('motion'),true)
+    row.append(caption,reset,picker)
+    return row
+  }
+
+  samplingLabels() {
+    if (!this.samplingSplit) return
+    const pt = this.lang === 'pt'
+    this.image.showCompare(true)
+    this.image.left.textContent = pt ? 'A · Padrão' : 'A · Standard'
+    this.image.right.textContent = this.sampling.endsWith('tripod')
+      ? (pt ? 'B · Tripé' : 'B · Tripod') : (pt ? 'B · Movimento' : 'B · Motion')
+  }
+
+  setSampling(value) {
+    if (value.endsWith('tripod')) this.stopPlayback()
+    this.sampling = value
+    this.stage.finish.resetTemporal('sampling')
+    if (this.samplingInput) {
+      this.samplingInput.value = value
+      this.samplingInput.closest('.control')?.classList.toggle('touched',value !== 'motion')
+    }
+    this.image.showCompare(false)
+    this.image.labels()
+    if (this.diagnostic !== 'final') {
+      this.diagnostic = 'final'
+      this.layout()
+    }
+    this.samplingLabels()
+    this.requestFrame()
+  }
+
+  leaveSamplingSplit() {
+    if (!this.samplingSplit) return false
+    this.setSampling(this.sampling.slice(6))
+    return true
   }
 
   pushHistory() {
@@ -357,9 +418,10 @@ class Grade {
 
   render(dt = 0) {
     const { image, options, stage } = this
-    if (this.needReference && image.comparing) {
+    if (this.needReference && image.comparing && !this.samplingSplit) {
       const current = this.serialize()
       stage.finish.preview()
+      stage.finish.resetTemporal?.('pin')
       applyGrade(stage, this.pinned, options.setHour)
       try {
         if (stage.rain) stage.rain.preview(this.pinned.weather, this.pinTime, () => options.redraw(0))
@@ -368,10 +430,14 @@ class Grade {
         this.needReference = false
       } finally {
         applyGrade(stage, current, options.setHour)
+        stage.finish.resetTemporal?.('pin')
       }
     }
     stage.finish.preview(this.diagnostic)
-    options.redraw(dt)
+    const review = this.samplingSplit ? {
+      sampling:this.sampling.slice(6), baseline:() => image.present(true)
+    } : this.sampling ? { sampling:this.sampling } : undefined
+    options.redraw(dt,review)
     image.present()
     this.updateTimeline()
     this.sky?.refresh(dt === 0)
@@ -379,12 +445,14 @@ class Grade {
 
   setDiagnostic(mode) {
     if (!this.hdr) return
+    if (mode !== 'final') this.leaveSamplingSplit()
     this.diagnostic = mode
     this.image.explain()
     this.requestFrame()
   }
 
   toggleCompare() {
+    if (this.leaveSamplingSplit()) return
     if (this.playing) this.stopPlayback()
     this.setPicking(false)
     this.image.showCompare(!this.image.comparing)
@@ -392,6 +460,7 @@ class Grade {
   }
 
   pin() {
+    this.leaveSamplingSplit()
     this.pinned = this.serialize()
     this.pinTime = this.stage.rain?.clock.elapsed
     this.image.notify(this.words.pinned)
@@ -415,9 +484,10 @@ class Grade {
 
   togglePlayback() {
     if (this.playing) return this.stopPlayback()
+    if (this.sampling?.endsWith('tripod')) this.setSampling(this.sampling.replace('tripod','motion'))
     const track = this.options.track?.()
     if (track && track.frame === track.end) this.options.seek(0)
-    this.image.showCompare(false)
+    if (!this.samplingSplit) this.image.showCompare(false)
     this.playing = true
     this.playLabel()
     let previous = performance.now()
@@ -718,6 +788,7 @@ class Grade {
     this.dialog.lang = this.lang === 'pt' ? 'pt-BR' : 'en'
     this.dialog.setAttribute('aria-label', this.words.studio)
     this.image.labels()
+    this.samplingLabels()
     const screen = el('main')
     screen.append(this.image.wrap, this.timeline(), this.imageTools())
     this.dialog.replaceChildren(this.toolbar(), screen, this.rail())

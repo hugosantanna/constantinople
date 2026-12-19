@@ -353,7 +353,10 @@ export class Stage {
     this.band.update(c,state.roller)
     this.portraits.weather(this.cast.actors,this.rain,c.player)
     this.district.update(this.camera, dt)
-    this.finish.render(this.scene, this.camera)
+    const review = this.finish.temporalMode === 'motion' ? {
+      cut: [hour, this.first, speaker?.id, state.conversation?.node, !!state.roller].join('/')
+    } : undefined
+    this.finish.render(this.scene, this.camera, review)
     this.cast.renderArms(this.renderer, this.camera, this.lighting)
   }
 
