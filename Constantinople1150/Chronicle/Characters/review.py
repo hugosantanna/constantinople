@@ -26,8 +26,14 @@ SHEETS = ('cast', 'heads', 'profile', 'back', 'shoulders', 'acting', 'faces', 'a
           'lowering', 'feeding', 'gear', 'layers', 'arms', 'wrapped_view', 'travel', 'kit',
           'brows', 'eyelids', 'hairline', 'whiskers', 'midshot', 'vowels', 'voice_profile',
           'carry', 'passing_basket', 'basket_view', 'basket_grip')
-EXTRA = {'petros': ('petros','guard_face','guard_detail','warning','rush','shove',
-                    'shove_contact','shove_pair','guard_exit')}
+EXTRA = {
+    ('petros',): ('petros','guard_face','guard_detail','warning','rush','shove',
+                  'shove_contact','shove_pair','guard_exit'),
+    ('changer',): ('changer','changer_face','coin_gesture'),
+    ('maria',): ('maria','maria_face','catch_purse','payback'),
+    ('changer','maria'): ('purse_hands',),
+    ('purse_heavy','purse_light'): ('purses',),
+}
 
 
 def render(browser, listener, plates, scale, output):
@@ -75,7 +81,8 @@ def main():
     if args.plates==['all']:
         manifest = serve.MOUNTS['assets/characters/']/'manifest.json'
         ids = json.loads(manifest.read_text('utf8'))['assets']
-        plates = [*plates,*(shot for role,names in EXTRA.items() if role in ids for shot in names)]
+        plates = [*plates,*(shot for roles,names in EXTRA.items()
+                            if set(roles)<=ids.keys() for shot in names)]
     args.output.mkdir(parents=True, exist_ok=True)
     with serve.server() as listener, sync_playwright() as pw:
         thread = Thread(target=listener.serve_forever, daemon=True)

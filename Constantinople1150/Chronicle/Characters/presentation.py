@@ -33,7 +33,8 @@ SECONDS = {'show_loaf':2.4,'show_tape':2.2,'show_tablet':2.6,'show_board':2.8}
 
 def equip(o, slots):
     """Give the object its own animation channel and an identity socket."""
-    if o.name not in REPERTOIRE:
+    from weigh import TAKES
+    if o.name not in REPERTOIRE and o.name not in TAKES:
         return
     rest = o.k*np.array([[0.,.328,1.117]])
     reserve(o,['carry'],rest,'spine_03')
@@ -215,3 +216,5 @@ def clips(o,model):
     if o.name == 'zoe':
         from descent import animate
         animate(o,model)
+    from weigh import clips as weigh
+    weigh(o,model)

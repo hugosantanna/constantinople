@@ -266,7 +266,8 @@ def main():
     parser.add_argument('--skip-cast', action='store_true', help='Keep existing character exports')
     args = parser.parse_args()
     if not args.skip_cast:
-        subprocess.run([sys.executable, '-X', 'utf8', str(CHRONICLE / 'Characters' / 'build.py')], check=True)
+        subprocess.run([sys.executable, '-X', 'utf8', str(CHRONICLE / 'Characters' / 'build.py'),
+                        '--exchange'], check=True)
     prepare(args.force, args.size, args.skip_models)
 
 

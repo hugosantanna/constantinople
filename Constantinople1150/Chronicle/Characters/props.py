@@ -249,6 +249,7 @@ def district_loaf(folder=None):
 
 
 def build_prop(key,folder=None):
+    from purses import PURSES, make
     finishes()
     if key == 'loaf':
         return district_loaf(folder)
@@ -265,6 +266,8 @@ def build_prop(key,folder=None):
     elif key in PORTABLE:
         from objects import portable
         stock,meta = portable(key,model)
+    elif key in PURSES:
+        stock,meta = make(key)
     elif key in PROPS:
         stock = tape(key)
         meta = dict(kind='evidence',origin='matched_seam',unit='metre',

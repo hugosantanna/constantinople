@@ -1,10 +1,10 @@
-# The Twelfth Loaf · character workshop
+# The Twelfth Loaf and The Overturned Table · character workshop
 
-Six adults belong to a fictional dispute in the streets around Hagia Sophia, around 1150. A player approaching the counter should be able to tell who works there, whose hands have handled cloth and which man mended his right knee. The evidence should be readable at arm’s length.
+Six adults belong to a fictional dispute in the streets around Hagia Sophia, around 1150. Three more join them in the exchange story. A player approaching the counter should be able to tell who works there, whose hands have handled cloth and which man mended his right knee. The evidence should be readable at arm’s length.
 
 ## Build and inspect
 
-Run from the repository root with the [project environment](../../DEVELOPMENT.md) ready. The first command builds every actor, motion and prop. It can run independently of the District map bake. The browser sheet uses the local Chronicle npm dependencies and an installed Chrome or Edge.
+Run from the repository root with the [project environment](../../DEVELOPMENT.md) ready. The first command builds the six original actors with their motions and props. Add `--exchange` to include [the later cast](#at-the-exchange). The build runs independently of the District map bake. The browser sheet uses the local Chronicle npm dependencies and an installed Chrome or Edge.
 
 ```powershell
 .\.venv\Scripts\python.exe -X utf8 Constantinople1150\Chronicle\Characters\build.py
@@ -37,6 +37,9 @@ The trial updates the local preview. Run the full standard build again to restor
 | `leon` | Porter, 28 | Russet tunic, blue sash, stubble and a sewn patch over his right knee. |
 | `zoe` | Winds thread for Irene, 30 | Gathered linen behind her left ear, ochre wool and narrow blue cuffs. Leans on the gallery rail. |
 | `stranger` | A voice in the crowd, 45 | Brown mantle tied over one shoulder, muted red tunic, greying beard and a swollen knuckle. Turns only briefly toward the listener. |
+| `petros` | Guard in Menas’s pay, 36 | Rolled cap, auburn beard, layered sleeves, blue tunic fastened at the chest. Raises a flat hand before rushing. |
+| `changer` | Menas the money changer, 59 | Pointed silver beard, dark green over a brick-red robe, lozenges sewn down each facing. Rubs the edge of a coin. |
+| `maria` | Collects the washhouse wages, 35 | A banded linen wrap, plum wool and a narrow pale stripe on her sleeve. Catches the purse as it drops. |
 
 ### Portraits and hair
 
@@ -192,6 +195,31 @@ Use `build.py --only petros --output $trial` to update a complete trial. Rebuild
 * On a parry, cut at contact into `stagger` (1 s). Otherwise finish the 0.78 s shove and play `recover` (0.8 s). Both return to `ready`. Use `distracted` for a glance down toward Leon’s bowl, or `stand_down` (1.75 s) to lower both hands and restore the conversational stance.
 
 [charge_check.py](../Chronicle/Characters/charge_check.py) decodes the exported skin, measures pressure markers against palm triangles, and checks the lowest boot on planted poses through transitions. Rehearse bent and straight fingers separately. A correct palm target can still put a thumb through the receiver. When replacing the arms of a running pose, clear the old upper-body solve first. Keeping stale translations stretched the thumbs while the wrist path looked correct.
+
+### Two purses, one knot
+
+[The exchange recipes](../Chronicle/Characters/exchange.json) extend the six primary roles without overwriting a trial cast. To append all three exchange actors and both purses to a complete base library in `$trial`, run the following. To make a new library from scratch, use the full `--exchange` build above.
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 "$actors\build.py" --only petros changer maria purse_light purse_heavy --output $trial
+.\.venv\Scripts\python.exe -X utf8 "$actors\check.py" --folder $trial --all-frames
+.\.venv\Scripts\python.exe -X utf8 "$actors\review.py" changer changer_face maria maria_face purses catch_purse purse_hands payback coin_gesture --library $trial --output Work\Characters\QA\Exchange
+```
+
+The complete library has 28 assets. A client can defer `petros`, `changer` and `purse_light` until approaching the stalls. Begin loading `maria` and `purse_heavy` when Menas sends the player down the alley. Keep the earlier `coin`, Leon and the traveller during the handoff. To tune a particular later actor, merge their entry from `exchange.json` into a copy of `cast.json` and add `--cast path/to/copy.json`. The remaining exchange actors use the tracked recipes during a full `--exchange` build.
+
+[market_cloth.py](../Chronicle/Characters/market_cloth.py) wraps the lighter inner robe in an evergreen opening. Each line of embroidery follows the weights of the underlying folds. Maria wears a plum sleeve with a thin pale band. Her linen turns into a knot behind one ear, high enough to leave her shoulders free when lifting a load. A loose hood over a second shawl left a sharp open seam when she leaned forward. Check the fit against the moving skull and from the side whenever changing her proportions.
+
+[purses.py](../Chronicle/Characters/purses.py) makes both purses with the same flax knot, cut ends and soft leather. The full one bulges below the string. Compare both files from the same angle and distance. The geometry is rigid during handling. The base rests at `base` on the local Y axis, and `tie` gives the grip point on the bight in glTF coordinates. These are invented story props, grade **D**. They do not establish any historical wage, purse construction or number of coins.
+
+| Speaker | Clip | Object at `item` | Cue |
+| --- | --- | --- | --- |
+| Menas | `show_purse` | `purse_light` | He lifts it by the loop and takes its weight at `catch`. |
+| Menas | `rub_coin` | `coin` | The index finger keeps the coin steady as the thumb moves across its edge. |
+| Maria | `show_purse` | `purse_heavy` | The purse swings under the knot, the free hand catches it and both wrists drop. |
+| Maria | `return_purse` | `purse_heavy` | The pinching hand opens. Pause on `hold` or take the purse from the other palm at `contact`. |
+
+[weigh_check.py](../Chronicle/Characters/weigh_check.py) compares the upper folds and ties vertex by vertex. It checks the pressure of the supporting palm separately from the pinch. Requiring both hands to touch at all times would prevent the short drop onto Maria’s palm. Check finger clearance between hands too. A convincing coin pinch in the first take still put a knuckle through the other hand.
 
 ### Presenting a clue
 

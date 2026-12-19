@@ -16,6 +16,7 @@ AZIMUTH = (0,9,18,28,39,47,57,65,69,74,78,83,93,101,108,125,150,180)
 LINES = {
     'leon':     (26.1,26.6,28.7,31.2,27,21,17,9,3,-16,-7,5,2,-6,-21,-35,-43,-44),
     'stranger': (32,35,40.4,42.9,42,30,19,11,4,-19,-9,5,3,-4,-20,-32,-39,-41),
+    'changer':  (54,58,61,62,52,39,26,13,3,-18,-8,6,5,-3,-19,-28,-36,-39),
     'player':   (26,26,27,31,27,20,14,8,2,-14,-9,4,2,-6,-23,-33,-39,-40),
     'covered':  (32,32,33,32,29,23,19,13,7,-8,-4,6,4,-3,-18,-31,-38,-40),
 }
@@ -45,6 +46,8 @@ class Scalp:
             theta += (.019*np.sin(8.5*a-1.2)+.011*np.sin(34.*a+1.4))*ease(front/.7)
         if self.sailor:
             theta += .047*np.sin(2.7*a)*ease(front/.45)
+        if self.cut=='changer':
+            theta += (.063*np.sin(3.4*a+.37)+.024*np.sin(12.*a+.4))*ease(front/.57)
         if self.covered:
             theta -= (.064 if self.o.name=='irene' else .018)*ease(front/.64)
             if self.o.name=='irene':
@@ -67,6 +70,8 @@ class Scalp:
                 lift += .95*np.sin(34*a+23*v)*ease(v/.09)
             if self.sailor:
                 lift *= .78+.25*ease((.72-np.cos(a))/.28)
+            if self.cut=='changer':
+                lift *= .58+.29*ease((.67-np.cos(a))/.28)
         return root+self.k*.001*lift[...,None]*outward,outward
 
     def crown(self):
@@ -81,6 +86,9 @@ class Scalp:
         if self.sailor:
             grey = .082*ease((np.abs(a)-.62)/.66)*ease((.43-v)/.34)
             colour_map = between(colour_map,colour(0x938370),grey)
+        if self.cut=='changer':
+            grey = .094+.19*ease((np.abs(a)-.65)/.69)*ease((.52-v)/.38)
+            colour_map = between(colour_map,colour(0xa59e91),grey)
         self.o.sheet('Lock',points,'head',colour_map,tag='cap',scale=.157)
 
         # Fade the root shadow across the visible scalp margin. The UV
@@ -156,6 +164,9 @@ class Scalp:
         if self.sailor:
             silver = sample(0.,1.) < (.053+.132*(1.-front))
             tone = between(tone,colour(0x8f806e),silver[:,0]*sample(.18,.54)[:,0])
+        if self.cut=='changer':
+            silver = sample(0.,1.) < (.54+.34*(1.-front))
+            tone = between(tone,colour(0xc1bcaf),silver[:,0]*sample(.16,.68)[:,0])
         dye = tone[:,None,:]*(.72+.38*np.sin(pi*t))[...,None]
         head = self.o.rig.weight('head')
         weights = np.broadcast_to(head,(count,1,len(head)))

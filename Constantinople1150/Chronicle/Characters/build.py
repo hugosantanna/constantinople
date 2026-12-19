@@ -19,6 +19,7 @@ import carry
 import charge
 import exchange
 from props import PROPS, build_prop
+from purses import PURSES
 from viewmodel import FirstPerson
 
 
@@ -66,10 +67,12 @@ def main():
     folder = opt.output.resolve()
     if not folder.is_relative_to(OUTPUT.resolve()):
         parser.error('Choose a build directory under Work/Characters')
-    extra = opt.exchange or any(key in exchange.ROLES for key in (opt.only or ()))
+    extra = opt.exchange or any(key in (*exchange.ROLES,*PURSES) for key in (opt.only or ()))
     cast = read_cast(opt.cast, extra)
-    names = (*cast, *PROPS)
-    order = tuple(dict.fromkeys((*names,*exchange.ROLES,'player_view',*fittings.PIECES)))
+    props = (*PROPS,*PURSES) if {'changer','maria'} & cast.keys() else PROPS
+    names = (*cast,*props)
+    primary = tuple(key for key in cast if key not in exchange.ROLES)
+    order = (*primary,*exchange.ROLES,*PROPS,*PURSES,'player_view',*fittings.PIECES)
     attached = {'player_view', *fittings.PIECES}
     subset = list(dict.fromkeys('player' if item in attached else item for item in opt.only or names))
     for name in subset:

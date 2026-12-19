@@ -34,10 +34,10 @@ def read_cast(path=HERE / 'cast.json', extra=False):
     if set(cast) == original and path.resolve() != stock.resolve():
         cast = {**json.loads(stock.read_text('utf8')), **cast}
     primary = original | {'zoe','stranger'}
-    if set(cast)==primary and extra:
+    if primary<=set(cast)<=primary.union(exchange.ROLES) and extra:
         more = json.loads((HERE/'exchange.json').read_text('utf8'))
-        cast.update({key:more[key] for key in exchange.ROLES})
-    if set(cast) not in (primary,primary.union(exchange.ROLES)):
+        cast.update({key:more[key] for key in exchange.ROLES if key not in cast})
+    if not primary<=set(cast)<=primary.union(exchange.ROLES):
         raise ValueError('Expected the six primary roles with or without the Exchange cast')
     for key, spec in cast.items():
         limits = {'age': (20, 77), 'height': (1.46, 1.94), 'mass': (-.44, .55),
@@ -256,7 +256,7 @@ def wear(o, key):
 
 def make_outfit(key, spec):
     tone = {k: int(spec[k][1:], 16) for k in ('dye', 'trim', 'leather', 'eyes', 'hair', 'accent', 'hose')}
-    sex = 'female' if key in ('anna', 'irene', 'zoe') else 'male'
+    sex = 'female' if key in ('anna', 'irene', 'zoe', 'maria') else 'male'
     a = motion.Human(sex, spec['age'], spec['height'], spec['mass'], spec['muscle'],
                      spec['form'], spec['features'])
     o = tailor.Outfit(key, a, skin=spec['portrait'], dye=tone['dye'], band=tone['trim'],

@@ -25,6 +25,36 @@ const gear = [
 ];
 const plates = {
   ...basketSheets(plate, gear),
+  ...Object.fromEntries(['changer','maria'].flatMap(id=>[
+    [id, plate(3,486,675,[-20,71,154].map(yaw=>({id,yaw,phase:.19})))],
+    [id+'_face', plate(3,530,540,[-25,3,68].map((yaw,i)=>({
+      id,clip:'talk',phase:[.07,.473,.618][i],
+      focus:'eyes',size:.383,dy:-.026,pitch:5,yaw,distance:1.4
+    })))]
+  ])),
+  purses: plate(2,552,523,[-6,66,149].flatMap(yaw =>
+    ['purse_light','purse_heavy'].map(id => ({
+      id,center:[0,0,0],size:.128,pitch:yaw===149 ? 37 : 9,yaw
+    })))),
+  purse_hands: plate(3,526,445,[
+    ['changer','show_purse','purse_light'],
+    ['maria','show_purse','purse_heavy'],
+    ['maria','return_purse','purse_heavy']
+  ].flatMap(([id,clip,prop])=>[0,-83,69].map(yaw=>({
+    id,clip,prop,focus:'item',dy:-.017,size:.319,pitch:yaw < 0 ? -3 : 12,yaw
+  })))),
+  catch_purse: plate(3,434,484,[.027,.136,.229,.32,.37,.418,.487,.57,.72].map(phase=>({
+    id:'maria',prop:'purse_heavy',clip:'show_purse',phase,focus:'eyes',
+    dy:-.266,size:1.04,pitch:8,yaw:-9,distance:1.6
+  }))),
+  payback: plate(3,420,461,[-52,9].flatMap(yaw=>[.052,.245,.549].map(phase=>({
+    id:'maria',prop:'purse_heavy',clip:'return_purse',phase,focus:'eyes',
+    dy:-.302,size:1.203,pitch:7,yaw,distance:1.8
+  })))),
+  coin_gesture: plate(3,476,427,[-8,-33,31].flatMap(yaw=>[.134,.484,.591].map(phase=>({
+    id:'changer',prop:'coin',clip:'rub_coin',phase,
+    focus:'item',size:yaw===-8 ? .097 : .335,pitch:8,yaw,distance:.94
+  })))),
   petros: plate(3,486,675,[-22,75,159].map(yaw => ({id:'petros',yaw,phase:.19}))),
   guard_face: plate(3,530,540,[-25,3,68].map((yaw,i) => ({
     id:'petros',clip:'talk',phase:[.07,.473,.618][i],

@@ -85,7 +85,7 @@ def expression(p, who, t, clip):
     u = tau*t
     blink = beat(t, .253, .267, .274, .294) + beat(t, .804, .818, .823, .849)
     smile = {'anna': .34, 'leon': .04, 'irene': .17, 'player': .09, 'zoe': -.12, 'stranger': -.04,
-             'petros': -.224}[who]
+             'petros': -.224, 'changer': -.07, 'maria': -.14}[who]
     jaw = .14 + .066 * sin(2*u+.41)
     rounding = lift = 0.
     brow = .16
@@ -132,6 +132,25 @@ def expression(p, who, t, clip):
         glance = .27*glance + 1.42 - 10.5*look
         brow -= .31
         pitch -= 3.1 + 3.3*look
+    if who == 'maria':
+        breath = beat(t,.181,.31,.441,.622)
+        blink = max(blink,.117+.046*sin(2.*u))
+        brow += .14+.31*breath
+        if clip=='show_purse':
+            jaw += .26*beat(t,.356,.424,.462,.538)
+            brow -= .51*beat(t,.302,.404,.414,.534)
+        if clip=='return_purse':
+            brow += .21*breath
+            blink += .052*breath
+    if who == 'changer':
+        doubt = beat(t,.086,.423,.517,.849)
+        brow += .19-.33*doubt
+        glance *= .46
+        if clip=='point':
+            brow -= .61*doubt
+            jaw += .49*doubt
+        if clip=='rub_coin':
+            blink = max(blink,.086+.08*doubt)
     if who=='petros':
         # A moment of doubt before committing. Look down toward the bowl
         # before turning the head. Keep the eyes on the mark during a rush.
@@ -251,8 +270,8 @@ def manner(o, name, t, gesture):
     p = Pose(o.rig)
     u = tau*t
     side = {'anna': -1., 'leon': 1., 'irene': 1., 'player': -1.,
-            'petros': -1.}[who]
-    age = 1. if who == 'irene' else 0.
+            'petros': -1., 'changer': 1., 'maria': 1.}[who]
+    age = 1. if who in ('irene','changer') else 0.
     speaking = name == 'talk'
     opening = beat(t, .036, .259, .323, .503) if speaking else 0.
     reply = beat(t, .413, .639, .72, .976) if speaking else 0.
@@ -267,6 +286,22 @@ def manner(o, name, t, gesture):
     offset = [sway, .005*sin(2*u) + .021*offer, -.018-.004*cos(u) - .012*inspect]
     gaze = [side*(2.3*sin(2*u) + (1.9 if speaking else 7.6)*sin(u+.52) + 21.5*gesture1),
             -.94 - 1.47*sin(3*u) + 2.14*opening - 2.4*reply - 14.6*offer - 25.3*inspect]
+    if who=='changer':
+        # He looks before pointing. When the purses are compared he lowers
+        # his chin and finishes speaking with a small, deliberate nod.
+        first = beat(t,.02,.18,.68,.937) if name=='point' else 0.
+        gaze[0] += 7.9*first-4.3*reply
+        gaze[1] -= 4.2*reply+2.9*opening
+        yaw += 7.2*gesture1
+        lean += 4.7*gesture1-1.4*reply
+        offset[0] -= .014*gesture1
+    if who=='maria':
+        glance = beat(t,.126,.28,.46,.704)
+        offset[0] += .014*glance
+        gaze[0] -= 9.7*glance
+        gaze[1] -= 4.1*glance
+        yaw -= 3.3*glance
+        tilt += 1.65*opening-1.3*reply
     torso(p, yaw, lean, tilt, offset, gaze)
     for s,g in LR:
         primary = side == g
@@ -275,6 +310,10 @@ def manner(o, name, t, gesture):
         reach = (1. if primary else .0)*gesture1
         eye = (1. if primary else .74)*inspect
         casual = (.21 if who == 'leon' else .66 if who == 'anna' else .79 if who == 'irene' else .18)
+        if who=='changer':
+            casual = .814
+        if who=='maria':
+            casual = .56
         prop = (1. if not primary else .33) * casual * (1. - max(count, present, eye))
         lift = -9. + 1.28*g*sin(2*u) + 21.*count + 43.*present + 28.*eye + 69.*reach
         bend = 21. + 42.*prop + 58.*count + 24.*present + 49.*eye - 7.*reach

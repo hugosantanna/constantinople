@@ -116,6 +116,7 @@ def beard(o,face,rng):
     origin = np.mean(o.a.eye,axis=0)
     mm = o.k*.001
     long = o.name=='stranger'
+    market = o.name in ('petros','changer')
     u,v = np.meshgrid(np.linspace(0.,1.,116),np.linspace(0.,1.,33))
     a = (2.*u-1.)*1.646
     a += .042*np.cos(7.*v+.43*a)*ease((abs(a)-1.42)/.22)
@@ -137,6 +138,10 @@ def beard(o,face,rng):
     edge_amount = ease((1.646-s)/.156)
     ridge = .85*np.sin(61*a+4*v)+.74*np.sin(27.*a-8.*v)
     lift = -.31+edge_amount*ease(v/.31)*(2.95+2.1*front+ridge)
+    if market:
+        # Seat the base below the skin while the roots of individual hairs
+        # are still visible. At a distance the uncovered gaps soften the line.
+        lift -= .77*ease((.24-v)/.24)*ease((s-.27)/.51)
     tip = ease((v-.43)/.68)**1.66
     p += mm*radial*lift[...,None]
     p[:,:,1] += mm*(front**1.4)*(8.3 if long else 5.2)*tip
@@ -189,6 +194,13 @@ def beard(o,face,rng):
             width = draw(.25,1.08)
             lift = .33+draw(.86,2.4)*rho
             drop = draw(.49,4.92)*t**2
+            if market:
+                # Return some curls toward the throat and leave others free
+                # of the shell. Vary their length at the hem of the beard.
+                width *= draw(.51,.96)
+                drop += draw(.27,8.6)*t**2.7
+                lift += draw(.37,3.2)*t**1.6
+                u += draw(-.012,.012)*t**2
         else:
             v = draw(.034,.572)*(1.-t)+draw(.59,1.)*t
             width = draw(.147,.37)

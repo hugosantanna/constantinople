@@ -13,15 +13,18 @@ import numpy as np
 
 from kit import LR, between, colour, ease, stonework, tailor, unit
 import groom
+import market_cloth
 import whiskers
 
 
-ROLES = ('petros',)
-CUTS = {'petros':'capped'}
+ROLES = ('petros','changer','maria')
+CUTS = {'petros':'capped','changer':'receding','maria':'veiled'}
 BROWS = {
+    'changer': groom.Style(14.7,18.2,9.9,25.9,6.9,203,1.23,.417,.72),
+    'maria': groom.Style(15.3,18.9,12.6,25.1,5.4,198,.83,.018,1.07),
     'petros': groom.Style(10.2,13.1,10.2,26.7,8.1,275,-1.52,.032,.87),
 }
-SKIN = {'petros':[.69,.57,.46]}
+SKIN = {'petros':[.69,.57,.46],'changer':[.72,.588,.493],'maria':[.95,.834,.786]}
 
 
 def nose(o):
@@ -157,7 +160,7 @@ def sleeves(o):
 
 
 def face_hair(o):
-    """Keep the trimmed auburn beard broad at the corners of the jaw."""
+    """A broad auburn beard for Petros and silvered cheeks for Menas."""
     rng = np.random.default_rng(stonework.seedfor(o.name+' whiskers'))
     face = groom.Shell(o.buffers[o.pieces['visible'][0]])
     whiskers.beard(o,face,rng)
@@ -170,11 +173,17 @@ def face_hair(o):
         x,y,z = ((v-origin)/mm).T
         dye = c.copy()
         low = ease((-z-76.)/43.)
-        broad = ease((abs(x)-13.)/28.)
-        p[:,0] += mm*4.8*low*x/43.
-        p[:,1] += mm*4.2*low
-        p[:,2] -= mm*low*(6.1+7.3*broad+1.47*np.sin(.139*x))
-        dye *= 1.+(.125*low+.077*np.sin(.19*x))[:,None]
+        if o.name=='petros':
+            broad = ease((abs(x)-13.)/28.)
+            p[:,0] -= mm*1.94*low*x/43.
+            p[:,1] += mm*4.2*low
+            p[:,2] -= mm*low*(6.6-4.7*broad+1.51*np.sin(.139*x)+.87*np.sin(.476*x))
+            dye *= 1.+(.125*low+.077*np.sin(.19*x))[:,None]
+        else:
+            p[:,0] -= mm*low*6.5*x/47.
+            p[:,2] -= mm*low*(13.3*ease((54.-abs(x))/51.)+.91*np.cos(.53*x+.3))
+            silver = .26+.26*ease((abs(x)-14.)/27.)+.09*np.cos(.678*x+.21*z)
+            dye = between(dye,colour(0xaba18d),silver)
         o.buffers[key] = mat,p,w,uv,f,dye,unit(n+tailor.normals(p,f)-tailor.normals(v,f))
     temples(o,face,rng)
 
@@ -184,7 +193,7 @@ def temples(o,face,rng):
     origin = np.mean(o.a.eye,axis=0)
     mm = .001*o.k
     for _,g in LR:
-        amount = 178
+        amount = 178 if o.name=='petros' else 112
         t = np.linspace(0.,1.,6)[None,:]
         root = rng.uniform(-18.,24.,(amount,1))
         z = root-t*rng.uniform(6.,18.,(amount,1))
@@ -198,6 +207,8 @@ def temples(o,face,rng):
         p += mm*n*(.027+lift*rng.uniform(.33,1.71,(amount,1)))[...,None]
         radius = rng.uniform(.145,.54,(amount,1))*(.12+.92*lift)
         dye = o.hair*rng.uniform(.88,1.95,(amount,1))
+        if o.name=='changer':
+            dye = between(dye,colour(0xbca888),rng.uniform(.13,.69,amount))
         groom.strands(o,'beard',p,w,n,radius,dye[:,None])
         # A few days of untidy growth above the trimmed cheek line.
         a = rng.uniform(.43,1.40,(amount,1))
@@ -255,3 +266,8 @@ def dress(o,tone):
         sleeves(o)
         closing(o)
         face_hair(o)
+    elif o.name=='changer':
+        market_cloth.changer(o,tone['accent'])
+        face_hair(o)
+    elif o.name=='maria':
+        market_cloth.maria(o,tone['accent'])

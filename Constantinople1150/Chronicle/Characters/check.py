@@ -18,6 +18,7 @@ from contact import Article, Hands, portrait_contact, rail_contact, shaft_cleara
 from speech_check import speech
 import load_check
 import charge_check
+import weigh_check
 
 OUTPUT = Path(__file__).resolve().parents[3] / 'Work' / 'Characters'
 CAST = ('player', 'anna', 'irene', 'leon', 'zoe', 'stranger')
@@ -34,7 +35,8 @@ GESTURES = ('idle','talk','interact','point','inspect','walk','run')
 DUEL = ('ready','armed_walk','armed_run','guard','attack','heavy','dodge','hit','yield')
 PRESENT = {'anna': ('show_tape','show_loaf'), 'leon': ('show_tape',),
            'irene': ('show_tape','show_tablet','show_board'),
-           'zoe': ('show_tablet','show_board'), 'stranger': ('show_tape',)}
+           'zoe': ('show_tablet','show_board'), 'stranger': ('show_tape',),
+           'changer': ('show_purse','rub_coin'), 'maria': ('show_purse','return_purse')}
 ARTICLES = {'show_tape':['selvedge_a','selvedge_b','selvedge'], 'show_loaf':['loaf'],
             'show_tablet':['tablet'], 'show_board':['board']}
 CONTACTS = {'interact': .79,'point': .83,'inspect': 1.19,'attack': .32,'heavy': .60,'yield': .45}
@@ -368,6 +370,8 @@ class File:
                     bend = np.rad2deg(np.arccos(np.clip((a*b).sum(1)/(length(a)*length(b)),-1.,1.)))
                     expect(bend.max()<50.,f'{name} extreme wrist bend')
                 max_tip = max(max_tip,hands.test(xyz,basis,meta,article,full))
+            if (self.key,name) in weigh_check.ITEMS:
+                max_tip = max(max_tip,weigh_check.assess(self,name,hands,article,full))
             if name.endswith(('run','walk')) or name=='rush':
                 expect(close(meta['seconds']*meta['speed'],meta['stride']), 'Stride mismatch')
                 stop = meta['support']
@@ -733,6 +737,10 @@ def check(folder, full=False):
     if FITTINGS.keys() & assets.keys():
         expect(FITTINGS.keys()<=assets.keys(),'Build all five fittings with the player')
         expect(assets['sash']['recipe']==assets['sash_quilted']['recipe'],'Mismatched sashes')
+    if {'changer','maria'} & assets.keys():
+        expect({'purse_light','purse_heavy'}<=assets.keys(),'Build the matching purses')
+    if {'purse_light','purse_heavy'}<=assets.keys():
+        weigh_check.pair(*(File(folder,key,assets[key]) for key in ('purse_light','purse_heavy')))
     tape = {}
     articles = {}
     def article(key):
