@@ -40,6 +40,7 @@ Open your character with **K** or your pack with **I** and choose **Try an outfi
 ## Work with the same assets as the game
 
 * [Staff contact](http://127.0.0.1:11500/?practice=staff&desk=1) stops a swing at the crossing. Compare the sleeve and guard, change the camera and light, or step by 10 ms. Use **F4** in the lesson started with `Develop.cmd Staff`.
+* [Walk inspector](http://127.0.0.1:11500/Tools/walk.html) plots Unreal frame times and camera movement on the route. [Record two native walks](../Docs/ChronicleWalk.md) and drop both files on the page.
 
 Use the same server for these pages. Append `?lang=pt` to open a page in Brazilian Portuguese.
 

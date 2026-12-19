@@ -41,7 +41,7 @@ PAGES = {'game': '/', 'workshop': '/workshop.html', 'story': '/Story/editor.html
          'rehearse': '/Tools/rehearsal.html', 'basket': '/Tools/basket_review.html',
          'street': '/Tools/exchange.html', 'letters': '/Story/knock-lab.html',
          'courier': '/?practice=letter&desk=1', 'loom': '/Story/loom.html',
-         'staff': '/?practice=staff'}
+         'staff': '/?practice=staff', 'walk': '/Tools/walk.html'}
 
 
 def resolve_file(url, gzip_ok=True):
