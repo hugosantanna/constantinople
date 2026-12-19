@@ -146,6 +146,8 @@ summary:hover { text-decoration: underline; }
 }
 #notice input { width: min(32rem, 66vw); border-color: var(--rule); }
 #notice:empty { display: none; }
+#note { display: flex; align-items: center; gap: .3rem 1rem; flex-wrap: wrap; }
+#note .play { padding-block: .25rem; min-height: 1.8rem; }
 @media (min-width: 64rem) and (max-height: 780px) {
     #bar { padding-block: .55rem; }
     main { padding-top: .7rem; gap: .62rem var(--gutter); }

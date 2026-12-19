@@ -236,8 +236,13 @@ function draw() {
     proof();
     set($('left'), column(2));
     set($('right'), column(3));
-    set($('note'), t('The bakery agreement sets the scene. Choose a result or practise a delivery. Neither changes your saves.',
-        'A história parte do acordo da padaria. Escolha o resultado ou treine uma entrega. Seus jogos salvos ficam intactos.'));
+    const audio = writeLink(page);
+    audio.set('a', page.branches[0].outcome.id);
+    audio.set('b', page.branches[1].outcome.id);
+    set($('note'), identify(link('./knock-audio.html?' + audio, t('Compare sounds', 'Comparar sons'),
+        'play', 'play'), 'audio'),
+        t('Rehearse from the bakery agreement. Your saves stay intact.',
+            'Ensaie a partir do acordo da padaria. Seus jogos salvos ficam intactos.'));
     for (const id of open) if ($(id)) $(id).open = true;
     try { history.replaceState(null, '', address()); } catch { /* The read-only preview still works. */ }
 }

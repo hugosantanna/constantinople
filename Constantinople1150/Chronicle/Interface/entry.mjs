@@ -299,6 +299,7 @@ class Game {
 
   async begin({ slot, build, saved, recovered = false }) {
     if (this.screen === 'loading') return
+    this.sound.knocks.silence()
     const t = this.t
     this.open('loading')
     this.slot = slot
@@ -581,8 +582,11 @@ class Game {
     const c = this.c
     const prior = c.status.stage
     const previous = c.game.level
+    const third = c.knock?.letters.length === 2 && node.startsWith('knock.reply.')
     const result = c.choose(node, id)
     if (!result.ok) { this.error(this.l(result.reason)); return }
+    if (third && c.knock.repeat) this.sound.knocks.play(c.knock.outcome.id)
+    if (id === 'round' && node.startsWith('knock.done.')) this.sound.knocks.play('neighbour')
     this.persist(true)
     if (c.fighting) return
     if (result.basket && c.table.link) this.stage.cast.exchange().catch(() => {
