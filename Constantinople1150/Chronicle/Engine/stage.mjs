@@ -71,6 +71,7 @@ export class Stage {
     if (data.residents) this.crowd = new Crowd(this.scene, this.district, this.profile)
     this.portraits = this.cast.library.portraits
     this.portraits.charts = this.crowd?.charts
+    this.portraits.bindDistrict(this.district.textures, this.lighting.uniforms)
     this.lighting.sky = this.district.textures.sky.image.data
   }
 
