@@ -4,6 +4,7 @@ import { District, profiles } from './district.mjs'
 import { Lighting } from './lighting.mjs'
 import { Finish } from './finish.mjs'
 import { Cast } from './actors.mjs'
+import { Crowd } from './crowd.mjs'
 import { approach, bearing, clamp, distance, offset } from './ground.mjs'
 
 export const cameraDefaults = { fov: 61, distance: 3.05, shoulder: .39, height: 1.37, bob: .65, shake: .55 }
@@ -55,6 +56,7 @@ export class Stage {
       this.district.init(n => { surface = n; report() })
     ])
     this.cast = actors
+    if (data.residents) this.crowd = new Crowd(this.scene, this.district, this.profile)
     this.lighting.sky = this.district.textures.sky.image.data
   }
 
@@ -64,7 +66,7 @@ export class Stage {
     this.reach = this.options.distance
     this.lighting.setHour(c.hour)
     this.frame(c, 0)
-    await this.district.warm(this.camera, p => progress(.68 + .29 * p))
+    await Promise.all([this.district.warm(this.camera, p => progress(.68 + .29 * p)), this.crowd?.warm(c, this.camera)])
     this.paint(c, 0)
     progress(1)
   }
@@ -196,6 +198,9 @@ export class Stage {
     this.frame(c, dt, state)
     this.lastSpeaker = !!state.speaker
     this.cast.update(c, this.camera, dt, { ...state, first: this.first })
+    // During a conversation and in the lighting tools, game time is paused.
+    // Keep the street moving without advancing the visitor or the duel.
+    this.crowd?.update(c, this.camera, state.playing ? 0 : dt)
     this.lighting.update(this.camera, dt)
     this.district.update(this.camera, dt)
     this.finish.render(this.scene, this.camera)
@@ -210,6 +215,7 @@ export class Stage {
   }
 
   release() {
+    this.crowd?.release()
     this.district?.release()
     this.cast?.release()
     this.finish?.release()

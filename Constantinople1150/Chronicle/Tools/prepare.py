@@ -20,6 +20,7 @@ import sys
 import cv2
 import numpy as np
 from PIL import Image
+from residents import bake_residents
 
 HERE = Path(__file__).resolve().parent
 CHRONICLE = HERE.parent
@@ -244,6 +245,8 @@ def prepare(force=False, size=512, skip_models=False):
                    navigation=nav, sky=sky, routes=routes, sun=world['sun'], lights=world['lights'])
     if 'wares' in world:
         payload['wares'] = world['wares']
+    if world.get('people'):
+        payload['residents'] = bake_residents(world, SCENE, index, publish)
     publish('district.json.gz', encode(payload))
     print('District ready.', len(models), 'renderable models and', len(routes), 'inspection routes.')
 

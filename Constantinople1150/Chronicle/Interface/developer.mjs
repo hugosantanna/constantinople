@@ -1,5 +1,5 @@
 import { catalog, defaults, limits, validateTuning } from '../Systems/index.mjs'
-import { anchor, block, button, copy, download, el, label, line, pickFile, range, select, title } from './elements.mjs'
+import { anchor, block, button, copy, download, el, label, line, pickFile, range, select, title, toggle as checkbox } from './elements.mjs'
 
 export const times = t => ({
   dawn: t('Dawn', 'Amanhecer'), day: t('Day', 'Dia'), dusk: t('Dusk', 'Entardecer'), night: t('Night', 'Noite')
@@ -39,6 +39,9 @@ function camera(app) {
   ]
   return block('stack',
     select(t('Light', 'Luz'), c.hour, times(t), hour => { c.hour = hour }),
+    stage.crowd && checkbox(t('Show residents', 'Exibir moradores'), stage.crowd.on, value => {
+      stage.crowd.on = value
+    }),
     block('options stack', knobs.map(([key, text, min, max, step]) =>
       range(text, options[key], min, max, step, n => { options[key] = n }))),
     block('row',
@@ -73,6 +76,11 @@ export function developer(app) {
   const stats = stage.district.stats, p = c.player
   add(t('Position', 'Posição'), [p.x, p.y, p.z].map(x => x.toFixed(2)).join(' · '))
   add(t('Geometry', 'Geometria'), (stats.triangles / 1e6).toFixed(2) + ' M · ' + stats.draws + ' ' + t('draws', 'desenhos'))
+  if (stage.crowd) {
+    const { visible, errors, loading } = stage.crowd.stats
+    add(t('Residents', 'Moradores'), visible + ' / ' + c.street.people.length +
+      (errors ? ' · ' + errors + t(' missing', ' ausentes') : loading ? ' · +' + loading : ''))
+  }
   add(t('Cache', 'Memória'), stats.memory + ' MiB · ' + stats.loading + ' ' + t('loading', 'pendentes'))
   add(t('Frame median', 'Quadro mediano'), app.performanceText())
   const tabs = block('dev-tabs')

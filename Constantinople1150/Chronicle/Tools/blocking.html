@@ -24,6 +24,7 @@
   const stage = new Stage(document.querySelector('canvas'), { profile: query.get('profile') || 'high' })
   const note = document.querySelector('output')
   await stage.load(null, p => note.textContent = Math.round(100 * p) + '%')
+  stage.lighting.setAtmosphere(query.get('atmosphere'))
   const c = new Campaign(stage.world)
   c.hour = query.get('hour') || 'dawn'
   await stage.enter(c)
@@ -51,7 +52,7 @@
     stage.lighting.adapted = null
     stage.lighting.select = 0
     stage.frame(game, 0, state)
-    await stage.district.warm(stage.camera)
+    await Promise.all([stage.district.warm(stage.camera), stage.crowd?.warm(game, stage.camera)])
     for (let i = 0; i < 3; i++) {
       stage.paint(game, i === 1 ? time : .016, state)
       await stop()

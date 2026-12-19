@@ -2,6 +2,7 @@ import { act, advance, apply, catalog, createGame, inspect, load, retune, save }
 import { choose, createStory, describe, resolveDuel, restoreStory, storyData, talk } from '../Story/index.mjs'
 import { marketSites, marketAct, marketView } from '../Systems/market.mjs'
 import { angleGap, approach, bearing, clamp, distance, offset, turn } from './ground.mjs'
+import { Streets } from './streets.mjs'
 
 const t = (en, pt) => ({ en, pt })
 const commissions = new WeakMap()
@@ -66,6 +67,10 @@ export class Campaign {
     this.lastDuel = null
     this.notes = null
     if (saved) this.restore(saved)
+    if (data.residents) {
+      this.street = new Streets(data.residents, ground)
+      this.street.advance(0, this)
+    }
     this.refresh()
   }
 
@@ -325,7 +330,8 @@ export class Campaign {
       v.y = approach(v.y, Math.sin(a) * speed * magnitude, rate, dt)
     }
     const step = Math.hypot(v.x, v.y)
-    this.speed = step < .018 ? 0 : this.ground.move(p, v.x * dt, v.y * dt, this.people) / dt
+    const avoid = step >= .018 && this.street ? this.street.around(p, this.people) : this.people
+    this.speed = step < .018 ? 0 : this.ground.move(p, v.x * dt, v.y * dt, avoid) / dt
     if (this.fighting) {
       const heading = bearing(p, q)
       this.view.a = turn(this.view.a, heading, 9, dt)
@@ -360,6 +366,7 @@ export class Campaign {
     }
     this.time += dt
     const p = this.player, q = this.opponent
+    this.street?.advance(dt, this)
     const sprinting = this.movePlayer(dt, input)
     if (this.fighting) this.moveOpponent(dt)
     const facing = bearing(p, q)

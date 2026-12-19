@@ -87,6 +87,13 @@ def main():
             page.keyboard.press('Escape')
             page.keyboard.press('F3')
             ready('dev')
+            if page.evaluate('!!window.chronicle.stage.crowd'):
+                toggle = page.locator('.dev-body input[type=checkbox]').first
+                toggle.uncheck()
+                page.wait_for_function('window.chronicle.stage.crowd.stats.visible === 0')
+                toggle.check()
+                page.wait_for_function('window.chronicle.stage.crowd.stats.visible > 0')
+                assert page.evaluate('!window.chronicle.stage.crowd.errors.length')
             snap('11-dev')
             click('lighting')
             sky = page.locator('.dev-body select:has(option[value="coastal"])')

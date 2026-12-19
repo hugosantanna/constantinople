@@ -370,7 +370,7 @@ class Game {
 
   stageState() {
     const scene = this.screen === 'specimen' ? this.previous : this.screen
-    return { speaker: conversations.has(scene) ? this.speaker : null, conversation: this.dialogue,
+    return { playing: scene === 'play', speaker: conversations.has(scene) ? this.speaker : null, conversation: this.dialogue,
       result: scene === 'result' ? this.c.lastDuel : null }
   }
 
