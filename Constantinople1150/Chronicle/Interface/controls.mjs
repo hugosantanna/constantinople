@@ -114,6 +114,12 @@ export class Controls {
     if (code === 'KeyP') return a.language()
     if (!a.c || !a.stage || a.screen === 'result' || a.screen === 'ending') return
     if (code === 'F3' && ['play', 'dev'].includes(a.screen)) return playing ? a.open('dev') : a.play()
+    if (code === 'KeyG' && a.screen === 'dev' && a.devTab === 'camera') {
+      const inspect = a.ui.querySelector('[data-action="probe"]')
+      inspect?.focus({ preventScroll:true })
+      inspect?.click()
+      return
+    }
     if (code === 'F6' && playing) { a.hiddenHud = !a.hiddenHud; return }
     if (code === 'KeyR' && (playing || a.screen === 'journal')) return a.study()
     const screen = { KeyI: 'pack', KeyK: 'character', KeyM: 'map', KeyJ: 'journal', KeyH: 'help' }[code]

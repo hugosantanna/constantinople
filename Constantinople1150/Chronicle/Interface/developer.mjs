@@ -31,6 +31,16 @@ function tuning(app, target) {
 function camera(app) {
   const { c, t, stage } = app
   const options = stage.options
+  const inspect = button(t('Inspect district', 'Examinar bairro'), async () => {
+    try {
+      const { openProbe } = await import('./district-probe.mjs')
+      await openProbe({
+        stage, lang:app.lang, active:()=>inspect.isConnected && app.screen === 'dev' && !app.modal(),
+        draw:()=>stage.paint(c,0,app.stageState())
+      })
+    } catch { app.error(t('Could not inspect the district.', 'Não foi possível examinar o bairro.')) }
+  }, 'quiet', { glyph:'compass', id:'probe', hint:'G' })
+  inspect.setAttribute('aria-keyshortcuts','G')
   const knobs = [
     ['distance', t('Distance', 'Distância'), 1.25, 5.5, .05],
     ['height', t('Height', 'Altura'), .85, 1.85, .02],
@@ -48,6 +58,7 @@ function camera(app) {
       range(text, options[key], min, max, step, n => { options[key] = n }))),
     block('row',
       button(t('Change view', 'Mudar câmera'), () => app.view(), 'secondary', { glyph: 'eye' }),
+      inspect,
       button(t('Capture settings', 'Salvar ajustes'), () => download('mese-camera.json', {
         version: 1, source: c.data.source, player: c.player, view: c.view, camera: stage.options, hour: c.hour,
         atmosphere: stage.lighting.atmosphere, light: stage.lighting.options, portrait: stage.portraits.settings,
@@ -124,5 +135,6 @@ export function developer(app) {
     values, tabs, body,
     block('row dev-links', link(t('Cast', 'Elenco'), '/workshop.html'),
       link(t('Rehearse', 'Ensaiar'), '/Tools/rehearsal.html'),
+      link(t('Street', 'Rua'), '/Tools/exchange.html'),
       link(t('Story', 'História'), '/Story/editor.html'), link(t('Duels', 'Duelos'), '/Systems/lab.html'))))
 }

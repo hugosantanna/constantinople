@@ -4,6 +4,7 @@ import { applyGrade, banks, gradeFor, groups, looks, parseGrade, readGrade } fro
 import { language, sign } from './filter-copy.mjs'
 import { button, download, el, ImageView, select } from './filter-view.mjs'
 import { weatherPanel } from './weather-panel.mjs'
+import { icon } from './elements.mjs'
 
 const savedKey = 'chronicle.grade.v1'
 const clone = data => structuredClone(data)
@@ -451,6 +452,8 @@ class Grade {
     else if (key === 'c') this.toggleCompare()
     else if (key === 'f' && this.hdr) this.setPicking(!this.picking)
     else if (key === 'h') this.toggleMeter()
+    else if (key === 'g' && !event.repeat && !event.altKey && this.stage.district &&
+      !event.target.matches('input,textarea') && !event.target.isContentEditable) this.inspectDistrict()
     else if (key === 'u') this.toggleFull()
     else return
     event.preventDefault()
@@ -497,6 +500,16 @@ class Grade {
     return top
   }
 
+  async inspectDistrict() {
+    this.stopPlayback()
+    try {
+      const { openProbe } = await import('./district-probe.mjs')
+      await openProbe({
+        stage:this.stage, lang:this.lang, active:()=>this.active && !this.busy, draw:()=>this.render()
+      })
+    } catch { this.image.notify(this.words.captureError) }
+  }
+
   imageTools() {
     const t = this.words
     const bar = el('div', 'screen-tools')
@@ -516,7 +529,16 @@ class Grade {
     const inspect = select(t.previewLabel, filterViews.map(k => [k, t[k]]), this.diagnostic,
       mode => this.setDiagnostic(mode))
     inspect.hidden = !this.hdr
-    bar.append(pin, this.compareButton, this.pickButton, el('i', 'gap'), inspect, this.meterButton, shot)
+    bar.append(pin, this.compareButton, this.pickButton, el('i', 'gap'), inspect, this.meterButton)
+    if (this.stage.district) {
+      const probe = button(this.lang === 'pt' ? 'Examinar bairro' : 'Inspect district', null,
+        () => this.inspectDistrict(), true)
+      probe.append(icon('compass',18))
+      probe.dataset.action = 'probe'
+      shortcut(probe, 'G')
+      bar.append(probe)
+    }
+    bar.append(shot)
     if (this.standalone) {
       this.playButton = button(t.start, 'start', () => this.togglePlayback(), true)
       this.playLabel()

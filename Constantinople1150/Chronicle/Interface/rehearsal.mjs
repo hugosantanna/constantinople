@@ -192,6 +192,14 @@ function phrases() {
   get('phrases').replaceChildren(...lines)
 }
 
+async function inspectDistrict() {
+  pause()
+  try {
+    const { openProbe } = await import('./district-probe.mjs')
+    await openProbe({stage, lang, active:()=>ready, draw:()=>draw(0)})
+  } catch { notify(t('Could not inspect the district.', 'Não foi possível examinar o bairro.')) }
+}
+
 function panel() {
   const who = state.speaker.id
   const roles = Object.fromEntries(Object.entries(people).map(([id,s]) => [id,s.name[lang]]))
@@ -211,7 +219,8 @@ function panel() {
     }),
     pick('node',t('Line','Fala'),node,lines,value=>{node=value; seconds=value==='rope'?3:2.02; loadLine()}),
     pick('hour',t('Light','Luz'),hour,hours,value=>{hour=value; loadLine()}),
-    tellingLink())
+    block('row',tellingLink(),button(t('District','Bairro'),inspectDistrict,'telling',
+      {id:'probe',glyph:'compass',tip:t('Inspect district · G','Examinar bairro · G')})))
   const script = el('section','',block('row',label(t('Phrasing','Fraseado')),
     button(t('From the start','Do início'),()=>{ pause(); seek(0) },'',{id:'start'})),
     el('p'))
@@ -394,6 +403,8 @@ async function boot(){
   window.addEventListener('keydown',event=>{
     if(!ready || event.ctrlKey || event.altKey || event.metaKey || event.target.matches('input,select')) return
     if(event.code==='KeyB') document.querySelector('[data-action=original]').click()
+    else if(event.code==='KeyG' && !event.repeat && !event.target.matches('textarea') &&
+            !event.target.isContentEditable) inspectDistrict()
     else if(event.code==='ArrowLeft') step(-1)
     else if(event.code==='ArrowRight') step(1)
     else if(event.code==='Space' && !event.target.closest('button,a')) run()
