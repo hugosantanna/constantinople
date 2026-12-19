@@ -1,6 +1,6 @@
 # Construction and sources
 
-The walking district uses original procedural architecture, animation, clothing, utensils, street layouts, sound design and scene assembly. The [historical notes](Docs/HISTORICAL_SOURCES.md) distinguish measured evidence, later sources, comparisons and proposals. The exact homes, occupations, people and choreography illustrate possibilities. The [earlier study](../AD_562.md) has its own source record.
+The walking district uses original procedural architecture, animation, clothing, utensils, street layouts, sound design and scene assembly. The [historical notes](Docs/HISTORICAL_SOURCES.md) distinguish measured evidence, later sources, comparisons and proposals. The exact homes, occupations, people and choreography illustrate possibilities.
 
 ## Architecture and surfaces
 

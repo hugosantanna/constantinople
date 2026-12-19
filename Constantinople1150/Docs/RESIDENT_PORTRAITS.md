@@ -44,6 +44,8 @@ Use the greeting in `BreadTrade` to see the neck settle as the seller raises his
 
 If a dark arc appears below the eyelid on the locally fitted seller, compare the matching high detail skin instance with the unmodified material on the same head. In the local collar shader, enabling the `Normal LOD Baked` switch with a flat detail normal on the nearest skin instance resolved that arc. Keep the original detailed colour, normal, scatter and surface textures. Lower levels have their own normal corrections. Hiding the eyelashes, tear line or eyewear had no effect in this test. Verify newly assembled faces individually.
 
+For later adjustments, keep a known working copy of the parent material and compare the same animation frame on the same mesh at 4K. Test a single instance parameter at a time. Changing the parent while tuning the beard brought the eyelid defect back in a later cook. Restoring the working parent and adjusting only the beard shadow on the face instances cleared the arc in the Windows build. Compare the eyelashes, cheek and lid in daylight and under the shop lamps before changing distance levels.
+
 ## First close view on Windows
 
 A loaded face asset can still be waiting for its graphics pipeline. On a cold first visit the original head was being suppressed a few frames before the replacement and its hair could draw. Keep the generated head visible and the whole fitted actor hidden during this interval. The head, hair and glasses switch together after component precaching. If the face disappears, return to the generated head.
