@@ -4,6 +4,13 @@ The feature reel follows a visitor under the dome, out into the square and along
 
 The two viewer controls in this film are chapters and optional English or Brazilian Portuguese text tracks. The tracks identify places, point out game controls and describe distinct sounds. The contributor credit uses the two project handles `@hugosantanna` and `@maulmota`.
 
+| Cut | Length | Scenes | Frames | Samples per channel | Chapters |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| City and yard, `--features` | 2 min 30 s | 28 | 4,500 | 7,200,000 | 14 |
+| Action first, `--short` | 1 min 35 s | 25 | 2,850 | 4,560,000 | 8 |
+
+Both versions show combat and both story endings. The longer cut also gives the visitor time to read the Senate House plaque, consult the district map and compare a strike in the F7 combat study. Pause the film to read a page in full.
+
 ## Capture a new take
 
 Build the current Unreal editor module and import the [district](../README.md) first. Close the active play session. Use the repository Python environment with Pillow, NumPy and SciPy. Put FFmpeg with the libx264 encoder and ffprobe on PATH or under `Work/Tools/FFmpeg/bin`. Run these commands from the repository root in PowerShell.
@@ -33,7 +40,7 @@ For production, capture each named shot from `--plan --features` with the indica
 | Arm, Talent, Magic, Train | Weapon preview, a prerequisite learned before its child, a spell assigned to a slot and a change of opponent. |
 | Study | The Bronze Yard’s F7 view compares the strike from two sets of parameters. The camera turns around the action. |
 | Guard, Bow, Spell, Result | Watch a parry and a block, follow an arrow from release to impact, show spell costs and confirm the bout finishes. |
-| TestAI | The trainer initiates an attack within the selected frames. |
+| TestAI | The player dodges as Leon attacks. The take must show the dodge and a trainer miss within twelve frames of one another while the first caption is still on screen. |
 | Journal | In the city J opens the journal. On a controller, hold RB and click the left stick. Follow Anna’s blue cloth from the well. |
 | Balance, Knot | Two separate outcomes. Show the balance at the bakery if Leon signs, or twelve blue threads by the well if the neighbours pay. |
 | City | The camera moves away from the bronze rider. Keep the church and both contributor names clear. |
@@ -71,6 +78,10 @@ Select `--lang pt` for Portuguese cards, `--only Guard Bow` for a two-take test,
 
 The native [yard synthesizer](../District/Source/Regia/YardAudio.cpp) plays original stereo effects from game events. The scene determines weapon, target, material, direction, distance and timing. A preparation sound never predicts a successful hit. A parry, strike, block or missed attack has its own onset. Spells, breath, footfalls, potion use and damage have separate cues. Offscreen reviews render the same sources into `Yard.wav` and log events in `Yard.tsv`, including when the live device is disabled. The stereo data uses signed 16-bit PCM at 32 kHz. Calculating each frame boundary from the absolute frame number avoids drift.
 
-The [edit](../District/Tools/yard_reel_audio.py) resamples to 48 kHz, exactly 1,600 samples per frame per channel. When both native recordings exist, audible `Yard.wav` takes precedence and the editor omits `Room.wav` to prevent double strikes. The test suite checks this sample by sample. Otherwise, the editor uses the city mixer. When no room take is available or it runs on another clock, the editor mixes the project's own ambient beds and effects. Contact markers in the Unreal log locate the clay break, coin and bite. Market footsteps then use the staged walking cadence. See `reel.json` for the actual source and timing per shot. No system recording or microphone is involved.
+The [edit](../District/Tools/yard_reel_audio.py) resamples to 48 kHz, exactly 1,600 samples per frame per channel. Each shot uses one recording. In a fight, audible `Yard.wav` takes precedence to prevent double strikes. The test suite checks this sample by sample.
+
+The four menu shots keep the live `Room.wav` ambience to preserve the level of street noise while the player chooses gear. Each recorded selection or learning cue must match the separate event track with a correlation of 0.38 or better within one frame. If one fails, the editor keeps the isolated track for the whole shot. The first five measured cues fell between 2.67 ms and 13.31 ms before their frame markers. See `menu_cues` in `reel.json` for each match.
+
+The other city shots use the Unreal mixer. When a room take is missing or running on another clock, the editor mixes the project's own ambient beds and effects. Contact markers in the Unreal log locate the clay break, coin and bite. Market footsteps then use the staged walking cadence. See `reel.json` for the source and timing per shot. No system recording or microphone is involved.
 
 The [credits](../CREDITS.md) cover the supplied artwork, the [CC0 location recordings](../District/Art/Reference/Sound/manifest.txt), original bakery sounds and the [OFL typefaces](../District/Art/Reference/Fonts/). The camera, title cards and foley mix are artistic choices, grade D in the [evidence scheme](../../PROJECT_SCOPE.md). See the [historical notes](HISTORICAL_SOURCES.md) for the individual monuments and the uncertainty about the Chalke mosaic. The [gallery openings](Galleries.md) and [weaver’s frontage](Housefronts.md) are interpreted from the contributors’ model. The conversations, jug accident and optional magical combat are invented. No part of the staged bout establishes historical training practice.

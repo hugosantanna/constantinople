@@ -82,6 +82,43 @@ class Edit(unittest.TestCase):
         self.assertFalse(contact(mix, tone, marker-2)['matched'])
         self.assertFalse(contact(mix*0, tone, marker)['matched'])
 
+    def test_matching_menu(self):
+        # An aperiodic take has a unique onset. A sustained sine can
+        # match another cycle several frames away.
+        with wave.open(str(self.home/'Yard.wav'), 'wb') as w:
+            w.setparams((2, 2, 32000, 0, 'NONE', ''))
+            w.writeframes(np.random.default_rng(1151).integers(-700, 701, 64000, dtype='<i2').tobytes())
+        self.sheet('4\tlearn\t0\tsword\tNone\t12000\n')
+        names = {}
+        single = source_mix(self.home, 30, names, menu=True)
+        self.assertEqual(names['native_mix'], 'Yard.wav')
+        (self.home/'Room.wav').write_bytes((self.home/'Yard.wav').read_bytes())
+        named = {}
+        paired = source_mix(self.home, 30, named, menu=True)
+        self.assertEqual(named['native_mix'], 'Room.wav')
+        self.assertEqual(named['menu_cues'][0]['delay_ms'], 0)
+        np.testing.assert_allclose(paired, single, atol=1e-6)
+        # Reject even an exact copy when a frame and a half late.
+        with wave.open(str(self.home/'Yard.wav'), 'rb') as w:
+            source = w.readframes(32000)
+        with wave.open(str(self.home/'Room.wav'), 'wb') as w:
+            w.setparams((2, 2, 32000, 0, 'NONE', ''))
+            w.writeframes(bytes(1600*4)+source[:-1600*4])
+        late = {}
+        np.testing.assert_array_equal(single, source_mix(self.home, 30, late, menu=True))
+        self.assertEqual(late['native_mix'], 'Yard.wav')
+        self.assertIn('room_rejected', late)
+        with wave.open(str(self.home/'Room.wav'), 'wb') as w:
+            w.setparams((2, 2, 32000, 0, 'NONE', ''))
+            w.writeframes(np.random.default_rng(1150).integers(-500, 501, 64000, dtype='<i2').tobytes())
+        rejected = {}
+        np.testing.assert_array_equal(single, source_mix(self.home, 30, rejected, menu=True))
+        self.assertEqual(rejected['native_mix'], 'Yard.wav')
+        self.assertIn('room_rejected', rejected)
+        self.assertNotIn('menu_cues', rejected)
+        (self.home/'Room.wav').write_bytes(b'broken')
+        np.testing.assert_array_equal(single, source_mix(self.home, 30, {}, menu=True))
+
     def test_one_combat_mix(self):
         # Offscreen acquisition can supply the live mix and the recorded
         # event track. Adding both would double every attack and impact.
@@ -192,9 +229,16 @@ class Edit(unittest.TestCase):
                 reel.actions(shot, log.replace('PASS', 'FAILED'), {}, True)
         shot.name = 'TestAI'
         mix = {'native_mix': 'Yard.wav', 'events': [{'frame': '54', 'kind': 'Swing', 'actor': '1'}]}
-        self.assertEqual(reel.actions(shot, '', mix, True)['trainer_actions'], ['swing'])
         mix['events'][0]['actor'] = '0'
         with self.assertRaisesRegex(ValueError, 'trainer'):
+            reel.actions(shot, '', mix, True)
+        mix['events'] = [{'kind': kind, 'frame': str(at), 'actor': actor} for kind, at, actor in
+                         [('dodge', 44, '0'), ('Swing', 47, '1'), ('miss', 47, '1')]]
+        marked = reel.actions(shot, '', mix, True)
+        self.assertEqual(marked['trainer_actions'], ['swing', 'miss'])
+        self.assertEqual((marked['dodge'], marked['miss']), (44, 47))
+        mix['events'][2]['actor'] = '0'
+        with self.assertRaisesRegex(ValueError, 'dodge'):
             reel.actions(shot, '', mix, True)
         shot.name = 'Bow'
         rows = [('fire', 4), ('impact', 10), ('reload', 30), ('fire', 87), ('impact', 95), ('cast', 129)]

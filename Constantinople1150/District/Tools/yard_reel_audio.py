@@ -13,7 +13,7 @@ import re
 import wave
 
 import numpy as np
-from scipy.signal import resample_poly
+from scipy.signal import correlate, resample_poly
 
 RATE, SPF = 48000, 1600
 ROOT = Path(__file__).resolve().parents[1] / 'Art' / 'Sound'
@@ -38,6 +38,7 @@ LOOPS = {
     'City': [('LoopBreeze', .010), ('LoopBosphorus', .004)]
 }
 YARD = [('LoopBreeze', .007), ('LoopVoices1', .004)]
+MENUS = ('Arm', 'Talent', 'Magic', 'Train')
 
 
 def read_wav(path):
@@ -73,11 +74,35 @@ def lay(dst, sound, position):
         dst[position:position+count] += sound[start:start+count]
 
 
-def source_mix(folder, count, ledger):
-    """Reject a room take whose running time drifts from the fixed clock."""
+def menu_markers(voices, room, events):
+    """Locate each short menu cue in the live mix before using it alone."""
+    if not events or len(events) > 12:
+        return []
+    found = []
+    for row in events:
+        i = int(row['frame'])*SPF
+        length = min(len(voices)-i, int(row['frames'])*3//2, int(.13*RATE))
+        if row['kind'].lower() not in ('learn', 'select', 'equip') or i < 0 or length < 512:
+            return []
+        lead = min(i, SPF*2)
+        a = voices[i:i+length].mean(axis=1)
+        b = room[i-lead:i+length+SPF*2].mean(axis=1)
+        peaks = correlate(b, a, mode='valid', method='fft')
+        k = int(np.argmax(peaks))
+        correlation = float(peaks[k])/max(1e-7, float(np.linalg.norm(a)*np.linalg.norm(b[k:k+length])))
+        if correlation < .38 or abs(k-lead) > SPF:
+            return []
+        found.append(dict(frame=int(row['frame']), delay_ms=round(1000*(k-lead)/RATE, 2),
+                          correlation=round(correlation, 3)))
+    return found
+
+
+def source_mix(folder, count, ledger, menu=False):
+    """Choose just one recording. Prefer the complete room on matched menus."""
     yard = folder / 'Yard.wav'
     room = folder / 'Room.wav'
     n = count * SPF
+    backup = None
     if yard.is_file():
         with wave.open(str(yard), 'rb') as w:
             if w.getparams()[:4] != (2, 2, 32000, round(count*32000/30)):
@@ -100,14 +125,17 @@ def source_mix(folder, count, ledger):
         ledger['yard_peak'] = round(float(np.max(np.abs(voices))), 6)
         ledger['yard_rms'] = round(rms(voices), 6)
         if rms(voices) > 1e-6:
-            return voices
+            if not menu:
+                return voices
+            backup = voices
     if room.is_file():
         try:
             data = read_wav(room)
         except (ValueError, EOFError, wave.Error):
             ledger['room_rejected'] = 'Unusable format or truncated capture'
-            ledger['native_mix'] = 'District sound beds'
-            return None
+            if backup is None:
+                ledger['native_mix'] = 'District sound beds'
+            return backup
         lead = len(data)-n
         ledger['room_lead_s'] = round(lead/RATE, 4)
         # Some builds capture from frame zero, others include warm-up.
@@ -115,9 +143,17 @@ def source_mix(folder, count, ledger):
             voice = np.zeros((n, 2), dtype=np.float32)
             lay(voice, data, -max(0, lead))
             if rms(voice) > 1e-5:
+                if backup is not None:
+                    checks = menu_markers(backup, voice, events)
+                    if not checks:
+                        ledger['room_rejected'] = 'Menu cues not aligned with the isolated event track'
+                        return backup
+                    ledger['menu_cues'] = checks
                 ledger['native_mix'] = 'Room.wav'
                 return voice
         ledger['room_rejected'] = 'Silent or running on a different clock'
+    if backup is not None:
+        return backup
     ledger['native_mix'] = 'District sound beds'
     return None
 
@@ -125,13 +161,17 @@ def source_mix(folder, count, ledger):
 def sounds(shot, start, count, cursor, log=''):
     size = count*SPF
     ledger = {'tracks': [], 'effects': []}
-    native_take = source_mix(shot.folder, shot.count, ledger)
+    native_take = source_mix(shot.folder, shot.count, ledger, shot.name in MENUS)
     room = ledger['native_mix'] == 'Room.wav'
     total = np.zeros((size, 2), dtype=np.float32)
     if native_take is not None:
         data = native_take[start*SPF:start*SPF+size]
         level = rms(data)
         gain = min(5., .025 / max(.00001, level)) if room else 1.28
+        if room and shot.name in MENUS:
+            # Shared gain through quiet navigation. Allow the two longer
+            # learning tones to bloom without lifting the ambience again.
+            gain = min(2.2, .029 / max(.00001, level))
         total[:len(data)] += data*gain
         ledger['take_gain'] = round(gain, 4)
     if not room:

@@ -248,10 +248,12 @@ def verify_delivery(path, captions, threads):
     for i, original in enumerate(captions):
         exported = subprocess.check_output([tool('ffmpeg'), '-v', 'error', '-nostdin', '-xerror',
                                             '-i', str(path), '-map', f'0:s:{i}', '-f', 'srt', '-'])
-        def words(srt):
-            return [s.strip() for s in srt.splitlines() if s and '-->' not in s and not s.isdigit()]
-        expected = words(original.read_text(encoding='utf-8'))
-        if not expected or words(exported.decode('utf-8-sig')) != expected:
+        def cues(srt):
+            # Include both timestamps so a missing initial silence or a
+            # subtitle track drifting out of sync also fails delivery.
+            return [s.strip() for s in srt.splitlines() if s and not s.isdigit()]
+        expected = cues(original.read_text(encoding='utf-8'))
+        if not expected or cues(exported.decode('utf-8-sig')) != expected:
             raise ValueError(f'Caption round trip failed for {original.name}')
     print(f"  Decoded {stats['integrated_lufs']} LUFS / {stats['peak_dbtp']} dBTP and both text tracks")
     return stats
@@ -376,11 +378,21 @@ def actions(shot, log, mix, strict):
                 raise ValueError(f'No settlement object found for {shot.name}')
             timings['settlement'] = shot.name.lower()
         if shot.name == 'TestAI':
-            moves = [e['kind'].lower() for e in mix.get('events', []) if
-                     shot.start <= int(e['frame']) < shot.stop and e.get('actor') == '1']
+            shown = [e for e in mix.get('events', []) if shot.start <= int(e['frame']) < shot.stop]
+            moves = [e['kind'].lower() for e in shown if e.get('actor') == '1']
             if mix['native_mix'] != 'Yard.wav' or not set(moves) & {'wind', 'cast', 'swing', 'fire'}:
                 raise ValueError('Missing trainer attack in TestAI')
             timings['trainer_actions'] = moves
+            # The guide describes a blade sweeping past the player. An
+            # input alone cannot tell us whether the dodge happened.
+            dodged = next(((int(a['frame']), int(b['frame'])) for a in shown
+                           if a['actor'] == '0' and a['kind'].lower() == 'dodge'
+                           for b in shown if b['actor'] == '1' and b['kind'].lower() == 'miss'
+                           and int(a['frame']) <= int(b['frame']) <= int(a['frame'])+12
+                           and int(b['frame']) < 93), None)
+            if not dodged:
+                raise ValueError('Missing player dodge and trainer miss in TestAI')
+            timings['dodge'], timings['miss'] = dodged
         # Confirm that each narrated action actually happened. A queued
         # attack during a reload can expire before the character is free.
         expected = {
@@ -395,7 +407,8 @@ def actions(shot, log, mix, strict):
         if shot.short:
             expected = companion.BEATS.get(shot.name, expected)
         if expected:
-            if mix['native_mix'] != 'Yard.wav':
+            if mix['native_mix'] != 'Yard.wav' and not (shot.name in ('Talent', 'Magic', 'Train')
+                    and mix['native_mix'] == 'Room.wav' and mix.get('menu_cues')):
                 raise ValueError(f'Missing native yard recording for {shot.name}')
             audible = iter(e for e in mix.get('events', [])
                            if shot.start <= int(e['frame']) < shot.stop)
