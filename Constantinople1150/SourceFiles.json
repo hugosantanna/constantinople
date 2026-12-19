@@ -745,6 +745,26 @@
   "sha256": "1580d5a42d02f4ede51bfb03972ab0aef3d8acafbd3692276879171007bb70ec"
  },
  {
+  "file": "District/Art/PublicDomain/lichen_rock/lichen_rock_Diffuse_2k.jpg",
+  "size": 4010129,
+  "sha256": "f2ec7a10c6cb929653278e00dcfb0e7e07aea178136a37eac7478d2b9cdd5e96"
+ },
+ {
+  "file": "District/Art/PublicDomain/lichen_rock/lichen_rock_Displacement_2k.jpg",
+  "size": 961417,
+  "sha256": "f1e7b11ae7f95250b62fb39006b5ae7f5e46db800bfa4a6cccc3f9d320132443"
+ },
+ {
+  "file": "District/Art/PublicDomain/lichen_rock/lichen_rock_arm_2k.jpg",
+  "size": 2978561,
+  "sha256": "957b2195e9c9addbec23add8b05315d9e9e5b4ab301c2f1f0595db4f6bca982e"
+ },
+ {
+  "file": "District/Art/PublicDomain/lichen_rock/lichen_rock_nor_dx_2k.jpg",
+  "size": 4858346,
+  "sha256": "cb48f30c2c49ac99a20d046c30c5da0252f8ef45379947cee05dd8d775209fd5"
+ },
+ {
   "file": "District/Art/PublicDomain/marble_rock_02/marble_rock_02_Diffuse_2k.jpg",
   "size": 2786292,
   "sha256": "8c3d7103368ac77ec1b94bc2079c9d6ca3480759ed5cf46993d0b657b0b4c98e"
@@ -843,6 +863,26 @@
   "file": "District/Art/PublicDomain/mossy_cobblestone/mossy_cobblestone_nor_dx_2k.jpg",
   "size": 4145454,
   "sha256": "90fa609604a957a758149530a0a9ada302ab707d0b0752f4879e08d997964f81"
+ },
+ {
+  "file": "District/Art/PublicDomain/mossy_rock/mossy_rock_Diffuse_2k.jpg",
+  "size": 4535360,
+  "sha256": "98ecbd1d19953433f5909b79958992b1da2b45addbee772d1d4c27287f368499"
+ },
+ {
+  "file": "District/Art/PublicDomain/mossy_rock/mossy_rock_Displacement_2k.jpg",
+  "size": 644550,
+  "sha256": "cc9a0ef96a0912c93fc8447f9a702a00fe3c442c36ed5999dbac5f7013ac5dde"
+ },
+ {
+  "file": "District/Art/PublicDomain/mossy_rock/mossy_rock_arm_2k.jpg",
+  "size": 3799947,
+  "sha256": "fa508677559b4848a514a91428917a1545ef16d303fba2931e0c0abbbb32309d"
+ },
+ {
+  "file": "District/Art/PublicDomain/mossy_rock/mossy_rock_nor_dx_2k.jpg",
+  "size": 4030316,
+  "sha256": "a4fd275f2d4b55eb9945781e514799a394af48f9f35cb1da7e56f3c91ad84115"
  },
  {
   "file": "District/Art/PublicDomain/nettle_plant/alpha.png",
