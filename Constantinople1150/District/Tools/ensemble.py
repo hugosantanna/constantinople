@@ -1,9 +1,17 @@
 """Create the motion library, mesh LODs and curves for the native crowd."""
 from pedestrians import *
+import street_faces
 sys.path.insert(0,str(OUT/'libraries'))
 import fast_simplification as fs
 PERSON=np.dtype([('corner',VERTEX),('bones','8u1'),('weights','8u1')])
 assert PERSON.itemsize==60
+def street_recipe(*extra_files):
+    """Everyone who wears a street outfit shares this dependency list."""
+    here=Path(__file__).parent
+    files=('figure.py','motion.py','tailor.py','costume.py','pedestrians.py',
+           'wardrobe.py','ensemble.py','atelier.py','portrait.py','street_faces.py')+extra_files
+    return digest(b'\0'.join((here/name).read_bytes() for name in files))
+
 def attributes(pos,w,t,c,n):
     a=np.empty(len(pos),dtype=PERSON)
     v=a['corner']
@@ -49,16 +57,20 @@ def packed(src,level=0,landmarks=None):
         f[:,:3]=indices.reshape(-1,3)[:,::-1]+offset;f[:,3]=len(mats)
         packed_vertices=attributes(V[keep],W[keep],T[keep],C[keep],N[keep])
         if mat.endswith('_Near') and landmarks is not None:
-            eyes,scale=landmarks
+            eyes,scale=landmarks[:2]
             # A metric chart centred on the line through both eyes.
             # Smoothly close it in front of the ears. The outside border
             # of the field is neutral on the neck and both hands.
             x,y,z=((V[keep]-eyes)/scale).T
             near=np.clip((y+.031)/.046,.0,1.)
-            uv=np.column_stack((.5+x/.194,.358-z/.194))
-            uv=np.clip(uv,.003,.997)
+            if len(landmarks)>2 and landmarks[2] is not None:
+                uv=street_faces.chart(x,z,landmarks[2])
+            else:
+                uv=np.column_stack((.5+x/.194,.358-z/.194))
+                uv=np.clip(uv,.003,.997)
             packed_vertices['corner']['detail']=uv
-            packed_vertices['corner']['rgba'][:,3]=np.rint(near*255.).astype('u1')
+            alpha=packed_vertices['corner']['rgba'][:,3]
+            alpha[:]=np.rint(near*alpha).astype('u1')
         verts.append(packed_vertices)
         faces.append(f);mats.append(mat);offset+=len(keep)
     return mats,np.concatenate(verts),np.concatenate(faces)
@@ -92,7 +104,7 @@ def rig_mesh(o,levels=4):
         geo+=struct.pack('<32si3f',name.encode('ascii'),int(h.P[i]),*list(h.offsets[i]*100.))
     counts=[]
     for level in range(levels):
-        mats,v,f=packed(src,level,(np.mean(o.a.eye,axis=0),o.k))
+        mats,v,f=packed(src,level,street_faces.landmarks(o))
         geo+=struct.pack('<2i',len(v),len(f))+v.tobytes()+f.tobytes()
         counts.append([len(v),len(f)])
     writebytes(DATA/(o.name+'.person'),bytes(geo))
@@ -119,10 +131,18 @@ def library(makers):
         motions+=struct.pack('<if',len(o.rig.H),o.rig.stride*100.)
         motions+=clips(o)
     writebytes(DATA/'Motions.regiaanim',bytes(motions))
-    emit(OUT/'Residents.json',dict(people=people,materials={q:surfaces[q] for q in sorted(material_set)},motion=digest(bytes(motions))))
+    # Child faces retain the original chart and can arrive from the
+    # independent square cache without re-registering their pigments.
+    material_set.update(k for k in surfaces if k.startswith('Portrait') and k[8:].isdigit())
+    emit(OUT/'Residents.json',dict(people=people,materials={q:surfaces[q] for q in sorted(material_set)},
+                                   motion=digest(bytes(motions)),source=street_recipe()))
     return dict(people=people)
 def prior_library():
     report=json.loads((OUT/'Residents.json').read_text('utf8'))
+    from wardrobe import TAILORS
+    # The opt-in two-person trial writes to this directory as well.
+    if report.get('source')!=street_recipe() or len(report['people'])!=len(TAILORS):
+        return library(list(TAILORS.values()))
     assert digest((DATA/'Motions.regiaanim').read_bytes())==report['motion']
     for rec in report['people']:
         assert digest((DATA/(rec['key']+'.person')).read_bytes()+json.dumps(rec['materials']).encode())==rec['hash'],rec['key']

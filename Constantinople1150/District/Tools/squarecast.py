@@ -1,6 +1,5 @@
 """Compile the bench and running-game characters into the ordinary street format."""
 import json,struct
-from pathlib import Path
 import numpy as np
 from stonework import DATA,writebytes,digest,emit
 from motion import motion
@@ -25,9 +24,9 @@ def encode(o,index):
     return header+idle+tag+run
 
 def signature():
-    src=Path(__file__).parent
-    files=['squarefolk.py','squarecast.py','ensemble.py','tailor.py','figure.py','wardrobe.py','motion.py']
-    return digest(json.dumps(SHAPES,sort_keys=True).encode()+b''.join((src/f).read_bytes() for f in files))
+    from ensemble import street_recipe
+    sources=street_recipe('squarefolk.py','squarecast.py')
+    return digest(json.dumps(SHAPES,sort_keys=True).encode()+sources.encode('ascii'))
 
 def prepare():
     """Write only under Checks/Square. The production join copies the

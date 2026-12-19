@@ -139,6 +139,12 @@ def footpath(t,D,k):
     h=(.134-.013*toes)*k*sin(radians(max(0.,-pitch)))+.064*k*sin(radians(max(0.,pitch)))
     h+=.046*k*sin(pi*swing)**2
     return forward,h,pitch
+# Leave hand-authored prop, counter and children's tracks out of this
+# variation. The placement keys are stable even when the model order moves.
+STREET_ADULTS=frozenset(('SilkBuyer','Latomos','Dyer','Traveller','Spinner',
+    'Baker','Potter','Pilgrim','Spice','Seller','Widow','Clerk','Ceramist',
+    'Tavern','Courier','Reader','Cloth','Gardener','Guest','Cook'))
+
 def motion(rig,phase=0.,clip='Walk',role=''):
     a=rig.a;p=Pose(rig);k=rig.k
     t=(phase%1.);u=2*pi*t
@@ -146,6 +152,14 @@ def motion(rig,phase=0.,clip='Walk',role=''):
     # A stable gesture pattern per adult. Keep the first and last frames
     # continuous so a long conversation does not have a visible reset.
     pattern=sum((i+1)*ord(ch) for i,ch in enumerate(role))%7
+    street=clip in ('Idle','Talk') and (role in STREET_ADULTS or role.startswith('Lane_')
+                                     or role==getattr(rig,'street_person',None))
+    if street:
+        identity=seedfor(role+'/stance')
+        rest=u+(identity%31)*tau/31.
+        lead=(identity//31)%2
+        posture=(identity//62)%5
+        lean=sin(rest)*.75+cos(2*rest+.64)*.25
     q=sin(u);c=cos(u)
     step=cos(u-.19)
     ankles=[];heels=[]
@@ -165,16 +179,48 @@ def motion(rig,phase=0.,clip='Walk',role=''):
     else:
         s2=sin(u*2+.35);s3=sin(3*u-.6)
         offset=[.016+.012*q,.003*s2,-.009-.002*c]
+        if street:
+            offset[0]=(.015 if lead else -.015)+.016*lean
+            offset[1]+=.006*cos(rest)
+            offset[2]-=.0028*(1.-lean)
         p.bone('pelvis',angle(4.+1.4*q)@angle(1.6+.82*q,'Y'),np.array(offset)*k)
         p.bone('spine_01',angle(-4.+1.2*s2)@angle(-2.3-.46*q,'Y')@angle(-.77*s3,'X'))
         p.bone('spine_02',angle(-2.1*q))
         talk=clip=='Talk'
         p.bone('spine_03',angle(-1.78*s2)@angle(-.62*s3,'X'))
         B=lambda center:ease((t-center+.014)/.013)*(1.-ease((t-center)/.022))
-        p.look((6.3 if talk else 10.+pattern*1.05)*sin(u+.49)+3.*s3,-5.+2.*s2+(3.*sin(5*u) if talk else 1.4*s3),2.9*c,4.*s3+2.*sin(7*u),B(.272)+B(.823))
+        if street:
+            # The eyes start a glance before the chin follows. Offset
+            # blinks across the cast so a group doesn't blink in unison.
+            dart=3.7*tanh(3.8*sin(2.*rest+.83))+1.38*sin(5.*rest)
+            pause=(identity%19)/190.
+            blink=B(.192+pause)+B(.743+pause)
+            p.look((5.8 if talk else 8.+pattern*1.48)*sin(rest+.34)+2.8*s3,
+                   -.83-posture*.74+2.48*sin(2*rest)+(2.21*sin(5*u) if talk else lean),
+                   2.6*cos(rest)+1.44*lean,dart,blink)
+        else:
+            p.look((6.3 if talk else 10.+pattern*1.05)*sin(u+.49)+3.*s3,-5.+2.*s2+(3.*sin(5*u) if talk else 1.4*s3),2.9*c,4.*s3+2.*sin(7*u),B(.272)+B(.823))
     p.legs(ankles,turn,heels)
     for i,(s,g) in enumerate(LR):
         if walk:p.arm(s,g,-7.-19.*g*step,20.+7.*g*step,15.,1.,roll=8.,curl=19.,wrist=-6.)
+        elif street and clip=='Talk' and i==lead:
+            beat=ease(.49+.48*sin(u-.52)+.163*sin(3*u-.15))
+            p.arm(s,g,-7.+(17.+4.*q)*beat,27.+(49.+3.*posture)*beat,
+                  15.+4.*beat,(18.+10.*c)*beat,
+                  roll=6.-(36.+posture*6.)*beat,curl=26.-18.*beat+5.*s2,
+                  wrist=2.+5.*cos(2.*rest))
+        elif street:
+            if i!=lead and posture in (1,3):
+                p.arm(s,g,-6.+1.6*lean,54.+6.*cos(rest),18.+1.4*lean,
+                      38.+3.*s2,roll=8.+3.*q,curl=27.+4.*s2,wrist=-6.)
+            elif clip=='Talk' and posture>=2:
+                f=ease(.37+.52*sin(u+.91)+.15*s2)
+                p.arm(s,g,-8.+5.*f,22.+37.*f,14.+6.*f,12.+17.*f,
+                      roll=-24.*f,curl=19.+8.*s2,wrist=-2.+5.*f)
+            else:
+                p.arm(s,g,-8.+2.2*g*lean-1.25*posture,15.+3.4*posture+4.1*g*cos(rest),
+                      14.7+1.62*(i==lead)+1.3*g*lean,2.+3.4*g*lean,
+                      roll=3.+3.1*posture+4.*s3,curl=17.+3.7*posture+2.9*s2,wrist=-2.+3.*g*c)
         elif clip=='Talk' and i==pattern%2:
             f=ease(.56+.53*sin(u-.62)+.19*s3)
             p.arm(s,g,-6.+(16.+6*q)*f,24.+(56.+14*s3)*f,17.+7.*f,(24.+12*c)*f,roll=-41.*f,curl=18.+9*s2,wrist=6.*f)
