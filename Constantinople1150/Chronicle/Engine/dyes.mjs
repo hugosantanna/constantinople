@@ -20,6 +20,12 @@ function fields(record, template, key) {
 }
 
 export function checkRecipe(data, source) {
+  // The first public trials held exactly the four bakery roles. Keep an
+  // incomplete or misspelled six-role file distinguishable from one of them.
+  if (source.zoe && source.stranger && data && Object.keys(data).length === 4 &&
+      ['anna', 'irene', 'leon', 'player'].every(id => Object.hasOwn(data, id))) {
+    data = { ...data, zoe: source.zoe, stranger: source.stranger }
+  }
   fields(data, source, 'cast')
   for (const [id, spec] of Object.entries(data)) {
     fields(spec, source[id], id)

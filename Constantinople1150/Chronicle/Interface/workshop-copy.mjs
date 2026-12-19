@@ -10,6 +10,7 @@ const names = {
   dodge: ['Dodge', 'Esquiva'], hit: ['Take a blow', 'Receber golpe'], yield: ['Yield', 'Render-se'],
   show_tape: ['Match the cloth', 'Conferir as tiras'], show_board: ['Present the board', 'Mostrar o tabuleiro'],
   show_tablet: ['Read the account', 'Ler as contas'], show_loaf: ['Offer bread', 'Oferecer o pão'],
+  lower_tablet: ['Lower the tablet', 'Baixar a tabuinha'], cough: ['Cough', 'Tossir'],
   actor: ['Character', 'Personagem'], weapon: ['Weapon', 'Arma'], food: ['Provisions', 'Provisões'],
   evidence: ['Evidence', 'Indício'], currency: ['Currency', 'Moeda'], game: ['Board game', 'Jogo de mesa'],
   view: ['First person', 'Primeira pessoa'], body: ['Whole', 'Inteiro'], bust: ['Portrait', 'Retrato'],

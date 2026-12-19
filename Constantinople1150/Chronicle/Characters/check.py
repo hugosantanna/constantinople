@@ -12,15 +12,16 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial.transform import Rotation
 
-from contact import Article, Hands, shaft_clearance
+from contact import Article, Hands, rail_contact, shaft_clearance
 
 OUTPUT = Path(__file__).resolve().parents[3] / 'Work' / 'Characters'
-CAST = ('player', 'anna', 'irene', 'leon')
+CAST = ('player', 'anna', 'irene', 'leon', 'zoe', 'stranger')
 WEAPONS = {'staff': (-.50,1.1), 'sword': (-.14,.83), 'baton': (-.10,.56)}
 GESTURES = ('idle','talk','interact','point','inspect','walk','run')
 DUEL = ('ready','armed_walk','armed_run','guard','attack','heavy','dodge','hit','yield')
 PRESENT = {'anna': ('show_tape','show_loaf'), 'leon': ('show_tape',),
-           'irene': ('show_tape','show_tablet','show_board')}
+           'irene': ('show_tape','show_tablet','show_board'),
+           'zoe': ('show_tablet','show_board'), 'stranger': ('show_tape',)}
 ARTICLES = {'show_tape':['selvedge_a','selvedge_b','selvedge'], 'show_loaf':['loaf'],
             'show_tablet':['tablet'], 'show_board':['board']}
 CONTACTS = {'interact': .79,'point': .83,'inspect': 1.19,'attack': .32,'heavy': .60,'yield': .45}
@@ -242,6 +243,25 @@ class File:
                 expect(clothing>.018,f'{name} staff centreline is {1000*clothing:.1f} mm from the clothes')
         return error.max(),clothing
 
+    def lower(self,meta,hands,full):
+        """Keep the tablet hanging from its loop all the way down to the street."""
+        expect(meta['line']==dict(start='rope',end='cord',radius=.002),'Cord anchors changed')
+        expect(meta['socket']=='item' and meta['props']==['tablet'] and not meta['loop'],
+               'Invalid tablet attachment')
+        expect(meta['seconds']==4.8 and meta['hold']==4.25,'Missing delivery hold')
+        xyz,basis = self.transforms('lower_tablet',midpoints=full)
+        item = self.nodes['item']
+        start = xyz[:,self.nodes['rope']]
+        end = xyz[:,item]+basis[:,item]@[0.,.117,.013]
+        size = length(end-start)
+        expect(np.all(start[:,1]>end[:,1]) and np.min(np.diff(size))>-.0002,'Cord pays out backwards')
+        expect(np.min(end[:,2])>.49 and np.min(start[:,2])>.49,'Cord inside rail')
+        frame = round(meta['hold']/meta['seconds']*(len(xyz)-1))
+        expect(abs(xyz[frame,item,1]+2.05)<.03,'Tablet misses the street handoff')
+        gap = hands.cord(xyz,basis,start,end,full)
+        expect(gap<.0025,f'Fingertips are {1000*gap:.1f} mm off the cord')
+        return gap
+
     def actor(self, article, full=False):
         # Stitching both panels with the very same weights prevents cracks at
         # the shoulder in any blended pose. The UV seam duplicates are fine.
@@ -255,12 +275,16 @@ class File:
         expect(len(shared)>=72,'Expected two closed sleeve seams')
         expect(all(seams['arms'][s]==seams['body'][s] for s in shared),'Sleeve seam weights disagree')
         expected = set(GESTURES)
+        if self.key == 'zoe':
+            expected.update(('cough','lower_tablet'))
         if self.key in ('player','leon'):
             expected.update(DUEL)
             expected.update('staff_'+k for k in DUEL)
         expected.update(PRESENT.get(self.key,()))
         expect(expected.issubset(self.meta),'Required clips missing')
         slots = ['grip_r','grip_l','eyes']+(['item'] if self.key in PRESENT else [])
+        if self.key == 'zoe':
+            slots.append('rope')
         expect(slots==self.item['sockets'],'Unexpected attachment slots')
         for key in slots:
             node = self.doc['nodes'][self.nodes[key]]
@@ -270,7 +294,7 @@ class File:
         inverse = self.values[skin['inverseBindMatrices']].reshape(-1,4,4)
         expect(len(inverse)==self.item['joints'] and
                close(-inverse[:,3,:3],rest[0,skin['joints']]),'Bad bind pose')
-        min_gap = max_bend = max_tip = max_spacing = 0.
+        min_gap = max_bend = max_tip = max_spacing = max_rail = max_line = 0.
         min_cloth = np.inf
         hands = Hands(self,rest) if self.key in PRESENT else None
         for name,meta in self.meta.items():
@@ -282,6 +306,13 @@ class File:
                 min_cloth = min(min_cloth,clothing)
             if name in CONTACTS:
                 expect(close(meta['contact'],CONTACTS[name]),'Unexpected contact time')
+            if self.key=='zoe' and name not in ('walk','run'):
+                braced = name not in ('show_board','show_tablet','lower_tablet')
+                gap = rail_contact(self,xyz,basis,rest,braced,full)
+                expect(gap<.003,f'{name} loses contact with the rail by {1000*gap:.1f} mm')
+                max_rail = max(max_rail,gap)
+                if name=='lower_tablet':
+                    max_line = self.lower(meta,hands,full)
             def get(j):
                 return xyz[:,self.nodes[j]]
             if name in ARTICLES:
@@ -369,6 +400,8 @@ class File:
             line += f', staff axis to arm ≥ {min_gap*1000:.1f} mm, wrist ≤ {max_bend:.1f}°'
         if max_tip:
             line += f', sampled fingertip error ≤ {max_tip*1000:.1f} mm'
+        if max_line:
+            line += f', rail error ≤ {max_rail*1000:.2f} mm, cord error ≤ {max_line*1000:.2f} mm'
         if max_spacing:
             line += f', paired grip error ≤ {max_spacing*1000:.2f} mm'
         if np.isfinite(min_cloth):

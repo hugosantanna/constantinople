@@ -118,6 +118,24 @@ def exercise():
             active('board')
             capture('08-board')
             click('people')
+            click('asset-zoe')
+            active('zoe')
+            click('cue')
+            assert page.evaluate('window.workshop.desk.time') == 4.25
+            capture('08-gallery')
+            assert page.evaluate("""() => {
+              const {actor, floor} = window.workshop.desk
+              return actor.cord.visible && actor.cord.scale.y > 3 && !floor.visible
+            }""")
+            click('view-grip')
+            capture('08-knot')
+            page.locator('#motion').select_option('idle')
+            assert page.evaluate('!window.workshop.desk.actor.cord.visible')
+            click('asset-stranger')
+            active('stranger')
+            click('cue')
+            click('view-bust')
+            capture('08-proof')
             click('asset-irene')
             active('irene')
             click('lang')

@@ -38,5 +38,25 @@
     "dye": "#ac562e", "trim": "#d9a150", "hose": "#725442", "leather": "#583626",
     "hair": "#342219", "eyes": "#73482b", "accent": "#345d79", "hem": 0.605, "boot": 0.252,
     "gait": 1.02, "gesture": 1.09
+  },
+  "zoe": {
+    "name": {"en": "Zoe", "pt": "Zoé"},
+    "trade": {"en": "Winds thread for Irene", "pt": "Enrola os fios de Irene"},
+    "age": 30, "height": 1.641, "mass": -0.136, "muscle": 0.109,
+    "portrait": 1, "form": [0.641, 0.132, 0.227],
+    "features": {"head-oval": 0.57, "head-fat-decr": 0.11, "nose-point-up": 0.23, "nose-scale-depth-incr": 0.37, "chin-triangle": 0.34, "mouth-upperlip-volume-incr": 0.34},
+    "dye": "#b3813c", "trim": "#e4ceab", "hose": "#70513f", "leather": "#795237",
+    "hair": "#34201a", "eyes": "#573622", "accent": "#3f6779", "hem": 0.129, "boot": 0.173,
+    "gait": 0.83, "gesture": 0.69
+  },
+  "stranger": {
+    "name": {"en": "A voice in the crowd", "pt": "Uma voz na multidão"},
+    "trade": {"en": "Traveller", "pt": "Viajante"},
+    "age": 45, "height": 1.709, "mass": 0.048, "muscle": 0.247,
+    "portrait": 2, "form": [0.668, 0.232, 0.100],
+    "features": {"head-rectangular": 0.49, "head-fat-decr": 0.24, "nose-hump-incr": 0.43, "nose-point-down": 0.39, "nose-scale-depth-incr": 0.22, "mouth-laugh-lines-in": 0.53, "chin-prominent-incr": 0.31},
+    "dye": "#853f34", "trim": "#ad8658", "hose": "#54433b", "leather": "#48362a",
+    "hair": "#4c392d", "eyes": "#606146", "accent": "#664530", "hem": 0.402, "boot": 0.24,
+    "gait": 0.956, "gesture": 0.615
   }
 }

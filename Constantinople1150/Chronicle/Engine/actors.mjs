@@ -5,11 +5,14 @@ import { clamp, distance, bearing, turn } from './ground.mjs'
 import { toWorld } from './assets.mjs'
 import { FootContact } from './contact.mjs'
 import { Concession } from './release.mjs'
+import { performance as witnessLine, present, witnesses } from './witnesses.mjs'
 
 const castRoot = '/assets/characters/'
 const handItems = new Set(['staff', 'sword', 'baton'])
 const inHand = id => id?.startsWith('selvedge') ? 'show_tape' : 'show_' + id
 const yawFlip = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI)
+const up = new THREE.Vector3(0, 1, 0)
+const from = new THREE.Vector3(), to = new THREE.Vector3()
 
 export function weaponPose(clips, name, weapon) {
   return weapon === 'staff' && clips['staff_' + name] ? 'staff_' + name : name
@@ -140,6 +143,7 @@ export class Actor {
 
   item(id) {
     if (this.equipped === id) return
+    if (this.cord) this.cord.visible = false
     if (this.prop) this.prop.visible = false
     this.equipped = null
     this.prop = null
@@ -154,6 +158,32 @@ export class Actor {
     this.prop = this.items.get(id)
     this.prop.visible = true
     this.equipped = id
+  }
+
+  // The tablet and the paying-out hand each have their own animated
+  // attachment. Join them after the mixer, including when scrubbing backwards.
+  drawCord(line) {
+    if (this.cord) this.cord.visible = false
+    if (!line || !this.prop) return
+    const top = this.object.getObjectByName(line.start)
+    const bottom = this.prop.getObjectByName(line.end)
+    if (!top || !bottom) return
+    if (!this.cord) {
+      this.cord = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 8),
+        new THREE.MeshStandardMaterial({ color: 0xcaa060, roughness: .94 }))
+      this.cord.name = 'Tablet thread'
+      this.cord.receiveShadow = true
+      this.object.add(this.cord)
+    }
+    this.object.worldToLocal(top.getWorldPosition(from))
+    this.object.worldToLocal(bottom.getWorldPosition(to))
+    const length = from.distanceTo(to)
+    if (length < .0001) return
+    this.cord.position.lerpVectors(from, to, .5)
+    this.cord.quaternion.setFromUnitVectors(up, from.sub(to).normalize())
+    this.cord.scale.set(line.radius, length, line.radius)
+    this.cord.visible = true
+    this.cord.updateMatrixWorld()
   }
 
   at(pos, heading = pos.a) {
@@ -190,6 +220,7 @@ export class Actor {
     }
     this.mixer.update(0)
     this.object.updateMatrixWorld(true)
+    this.drawCord(this.clips[name]?.line)
   }
 
   play(dt, { speed = 0, reverse = false, weapon, motion, speak, pose } = {}) {
@@ -203,7 +234,7 @@ export class Actor {
     if (pose && this.clips[pose]) {
       next = pose
     } else if (speak) {
-      const show = inHand(speak.prop)
+      const show = speak.node === 'rope' && this.clips.lower_tablet ? 'lower_tablet' : inHand(speak.prop)
       const fallback = speak.gesture || 'talk'
       next = this.clips[show] ? show : this.clips[fallback] ? fallback : 'talk'
       if (!this.clips[next]?.loop && this.current === next && !this.clips[next]?.hold &&
@@ -229,7 +260,7 @@ export class Actor {
     // Use the authored return stroke when a visitor steps away. If the
     // interruption came early, lower from the current height instead.
     const previous = this.clips[this.current]
-    if (previous?.hold && !speak && !weapon && !pose && speed <= .08 && !motion?.duration) {
+    if (previous?.hold && !previous.line && !speak && !weapon && !pose && speed <= .08 && !motion?.duration) {
       if (!this.lowering) {
         const phase = Math.min(previous.hold, this.elapsed)
         this.lowering = { phase, direction: phase < previous.hold ? -1 : 1 }
@@ -246,7 +277,7 @@ export class Actor {
     this.elapsed += dt
     this.cross = Math.max(0, this.cross - dt)
     if (sec === null) sec = clip.loop ? this.elapsed % clip.seconds : Math.min(this.elapsed, clip.hold ?? clip.seconds)
-    if (clip.hold && this.elapsed > clip.hold) {
+    if (clip.hold && !clip.line && this.elapsed > clip.hold) {
       // Stay inside the stationary part of the lift. The measured fingers
       // and the article always sample exactly the same animation instant.
       sec = clip.hold + .052 * clip.seconds * Math.sin((this.elapsed - clip.hold) * 1.38)
@@ -263,6 +294,8 @@ export class Actor {
   }
 
   release() {
+    this.cord?.geometry.dispose()
+    this.cord?.material.dispose()
     this.mixer.stopAllAction()
     this.mixer.uncacheRoot(this.object)
     this.object.traverse(o => { if (o.isSkinnedMesh) o.skeleton.dispose() })
@@ -275,7 +308,8 @@ export class Cast {
     this.scene = scene
     this.library = library
     this.actors = {}
-    for (const id of ['player', 'anna', 'irene', 'leon']) {
+    for (const id of ['player', 'anna', 'irene', 'leon', 'zoe', 'stranger']) {
+      if (!library.loaded.has(id)) continue
       const actor = new Actor(library, id)
       this.actors[id] = actor
       this.scene.add(actor.object)
@@ -298,7 +332,7 @@ export class Cast {
 
   static async load(scene, progress) {
     const library = await new Library().init()
-    await library.preload(['player', 'player_view', 'anna', 'irene', 'leon', 'staff', 'baton', 'sword',
+    await library.preload(['player', 'player_view', 'anna', 'irene', 'leon', 'zoe', 'stranger', 'staff', 'baton', 'sword',
       'loaf', 'selvedge', 'selvedge_a', 'selvedge_b', 'tablet', 'board', 'figs', 'coin'], progress)
     return new Cast(scene, library)
   }
@@ -346,11 +380,20 @@ export class Cast {
         pose: foe && result?.outcome === 'won' ? 'yield' : null
       })
     }
+    for (const [id, site] of Object.entries(witnesses)) {
+      const actor = this.actors[site.id]
+      if (!actor) continue
+      const speaking = speaker?.id === id
+      actor.object.visible = speaking || (present(id, c.story) && distance(c.player, site) < 42)
+      if (actor.object.visible) actor.at(site).play(dt, { speak: speaking ? witnessLine(conversation) : null })
+      else if (actor.line) actor.play(0)
+    }
     const loser = result && (result.outcome === 'won' ? this.actors.leon : player)
     this.concession.update(loser, c.ground, this.onLanding)
     this.shadows.update(c.ground, camera)
     const light = this.portraitLight
-    light.intensity = speaker?.kind === 'person' ? (c.hour === 'night' ? .72 : 1.65) : 0
+    light.intensity = speaker?.kind === 'person' || this.actors[witnesses[speaker?.id]?.id]
+      ? (c.hour === 'night' ? .72 : 1.65) : 0
     if (light.intensity) {
       light.position.copy(camera.position)
       light.position.y += .52

@@ -1,4 +1,4 @@
-"""Four clothed adults sharing the district skeleton and material language."""
+"""The clothed adult cast shares the district skeleton and material language."""
 from __future__ import annotations
 
 from collections import defaultdict
@@ -15,12 +15,19 @@ from kit import (HERE, TEXTURES, WEAVE, LR, atelier, bakers, between, colour,
 from gltf import jpeg
 from drape import Drape
 import tailoring
+import occupations
 
 
 def read_cast(path=HERE / 'cast.json'):
     cast = json.loads(path.read_text('utf8'))
-    if set(cast) != {'anna', 'irene', 'leon', 'player'}:
-        raise ValueError('Expected the four roles in cast.json')
+    original = {'anna', 'irene', 'leon', 'player'}
+    # Early workshop exports predate the gallery and Milion scenes. Keep all
+    # four edits and infer only the two actors that did not yet exist.
+    stock = HERE / 'cast.json'
+    if set(cast) == original and path.resolve() != stock.resolve():
+        cast = {**json.loads(stock.read_text('utf8')), **cast}
+    if set(cast) != original | {'zoe', 'stranger'}:
+        raise ValueError('Expected all six roles in cast.json')
     for key, spec in cast.items():
         limits = {'age': (20, 77), 'height': (1.46, 1.94), 'mass': (-.44, .55),
                   'muscle': (.02, .55), 'gait': (.7, 1.2), 'gesture': (.35, 1.2),
@@ -270,7 +277,7 @@ def wear(o, key):
 
 def make_outfit(key, spec):
     tone = {k: int(spec[k][1:], 16) for k in ('dye', 'trim', 'leather', 'eyes', 'hair', 'accent', 'hose')}
-    sex = 'female' if key in ('anna', 'irene') else 'male'
+    sex = 'female' if key in ('anna', 'irene', 'zoe') else 'male'
     a = motion.Human(sex, spec['age'], spec['height'], spec['mass'], spec['muscle'],
                      spec['form'], spec['features'])
     o = tailor.Outfit(key, a, skin=spec['portrait'], dye=tone['dye'], band=tone['trim'],
@@ -280,9 +287,12 @@ def make_outfit(key, spec):
     tailoring.collar_fit(o)
     o.brows()
     o.eyeset()
-    o.hairline({'player': 'curly', 'leon': 'short', 'anna': 'capped', 'irene': 'capped'}[key])
+    o.hairline({'player': 'curly', 'leon': 'short', 'anna': 'capped', 'irene': 'capped',
+                'zoe': 'veiled', 'stranger': 'receding'}[key])
     if key == 'player':
         o.whiskers(.51)
+    if key == 'stranger':
+        o.whiskers(.68)
     o.trunk(spec['hem'], ornate=key == 'player', tabard=key in ('player', 'anna'), collar=False)
     o.sleeves(rolled)
     tailoring.reshape(o)
@@ -298,6 +308,13 @@ def make_outfit(key, spec):
     if key == 'leon':
         sash(o, tone['accent'])
         knee_patch(o)
+    if key == 'zoe':
+        occupations.linen(o)
+        occupations.cuff(o, tone['accent'])
+    if key == 'stranger':
+        occupations.salt(o)
+        occupations.cuff(o, None, repair=True)
+        occupations.mantle(o, tone['accent'])
     portrait.dress(o, bakers.extra)
     if key == 'leon':
         beard_shadow(o)
@@ -319,7 +336,7 @@ def make_outfit(key, spec):
                 o.buffers[idx] = mat, v, w, uv, f, c*boost, n
     atelier.fitted(o)
     wear(o, key)
-    o.drape = Drape(o)
+    o.drape = occupations.Cloaked(o) if key == 'stranger' else Drape(o)
     return o
 
 
@@ -353,7 +370,8 @@ def skin_maps(o, model, age):
     micro[:, :, 1] = 255 - micro[:, :, 1]
     model.resource['Pores_N'] = jpeg(micro)
     skin = {'player': [.97, .92, .88], 'anna': [.77, .67, .60],
-            'irene': [.81, .74, .66], 'leon': [.67, .55, .46]}[o.name]
+            'irene': [.81, .74, .66], 'leon': [.67, .55, .46],
+            'zoe': [.782, .688, .616], 'stranger': [.591, .486, .381]}[o.name]
     surface[material].update(color=skin, normalMap='Pores_N', normalScale=.46, rough=.7)
     surface['Cobbler'].update(rough=.63)
     surface['Lock'].update(rough=.71, normalScale=.52)

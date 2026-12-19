@@ -1,4 +1,4 @@
-"""Root-free gestures, weapon handling and footwork for the four adults.
+"""Root-free gestures, weapon handling and footwork for the adult cast.
 
 All poses are evaluated in District coordinates before the glTF axis change.
 A clip includes its end sample. Contact times are seconds, not frame numbers.
@@ -83,7 +83,7 @@ def expression(p, who, t, clip):
     """Keep the facial performance separate from the jaw and neck silhouettes."""
     u = tau*t
     blink = beat(t, .253, .267, .274, .294) + beat(t, .804, .818, .823, .849)
-    smile = {'anna': .34, 'leon': .04, 'irene': .17, 'player': .09}[who]
+    smile = {'anna': .34, 'leon': .04, 'irene': .17, 'player': .09, 'zoe': -.12, 'stranger': -.04}[who]
     jaw = .14 + .066 * sin(2*u+.41)
     brow = .16
     glance = 1.87*sin(3*u) + 3.21*(beat(t, .141, .156, .33, .353) - beat(t, .521, .537, .67, .699))
@@ -106,6 +106,22 @@ def expression(p, who, t, clip):
         blink = beat(t,.154,.272,.402,.704) if clip == 'hit' else 0.
         if clip in ('attack','heavy','hit'):
             jaw += .74*beat(t, .21, .412, .55, .796)
+    if who == 'zoe':
+        # She is looking down to the street, easing her eyelids with her gaze.
+        breath = beat(t,.245,.356,.486,.78)
+        pitch -= 5.4 if clip in ('idle','talk','point','inspect','interact') else .9
+        blink += .109 + .035*sin(2*u)
+        brow += .21 - .12*breath
+        if clip == 'cough':
+            blink = max(blink,.94*beat(t,.329,.4,.473,.641))
+            jaw += .41*breath
+            brow -= breath*.71
+    if who == 'stranger':
+        # He watches the proof once without turning to face his questioner.
+        look = beat(t,.175,.239,.402,.454) if clip == 'talk' else 0.
+        glance = .27*glance + 1.42 - 10.5*look
+        brow -= .31
+        pitch -= 3.1 + 3.3*look
     for s,g in LR:
         k = p.rig.k
         p.bone('crease'+s, delta=k*smile*(1.+g*.16)*np.array([.0025*g,-.0018,.0052]))
@@ -428,6 +444,11 @@ def shoulder_motion(p, name):
 def pose(o, name, t, spec):
     if name.endswith(('walk', 'run')):
         p = locomotion(o, name, t)
+    elif o.name in ('zoe','stranger'):
+        # Hands are pinned against a specific rail, sleeve or face. Shoulder
+        # motion is solved before reaching, so leave the finished limbs intact.
+        from residents import gallery, milion
+        return (gallery if o.name == 'zoe' else milion)(o,name,t,spec['gesture'])
     elif name in DUEL:
         p = fight(o, name, t)
     else:
@@ -439,6 +460,8 @@ def clips(o, spec, model, hands=None):
     catalog = dict(COMMON)
     if o.name in FIGHTERS:
         catalog.update(DUEL)
+    if o.name == 'zoe':
+        catalog['cough'] = Clip(2.2,72,False,.93)
     for name, clip in catalog.items():
         frames = []
         first_person = []

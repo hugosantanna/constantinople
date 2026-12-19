@@ -19,6 +19,8 @@ REPERTOIRE = {
     'anna': ('show_loaf','show_tape'),
     'irene': ('show_tape','show_tablet','show_board'),
     'leon': ('show_tape',),
+    'zoe': ('show_tablet','show_board'),
+    'stranger': ('show_tape',),
 }
 PROPS = {
     'show_loaf': ['loaf'],
@@ -36,6 +38,9 @@ def equip(o, slots):
     rest = o.k*np.array([[0.,.328,1.117]])
     reserve(o,['carry'],rest,'spine_03')
     slots['item'] = ('carry',np.zeros(3),np.eye(3))
+    if o.name == 'zoe':
+        from descent import guide
+        slots['rope'] = guide(o.rig)
 
 
 def reach(p,s,g,target,normal,along,offset,swivel=0.):
@@ -160,8 +165,26 @@ def pose(o,name,t):
     lean = 3.1+3.84*lift+.46*sin(u)+1.74*(o.name=='irene')
     shift = [side*(.018-.011*lift), .002+.011*lift, -.022-.004*cos(u)]
     gaze = [side*(2.8-3.22*lift),-.49-23.*glance-1.47*sin(2*u)]
+    if o.name == 'zoe':
+        lean += 5.26-.92*lift
+        shift[1] -= .016
+        gaze[1] -= 12.7-3.15*glance
+    if o.name == 'stranger':
+        turn += 22.1-14.5*lift
+        gaze[0] += 26.7-22.7*lift
+        gaze[1] -= 4.2
     torso(p,turn,lean,side*(1.7-1.22*lift),shift,gaze)
     at,axes = anchor(name,t,k,lift,side)
+    if o.name == 'zoe':
+        # Clear the actual gallery handrail with the back edge of the tray.
+        at[2] += .056-.018*lift
+        if name == 'show_tablet':
+            axes = axes @ angle(-14.,'X')
+            at[2] -= .06*lift
+            at[0] -= .038*lift
+    if o.name == 'stranger':
+        at[0] -= .113-.088*lift
+        axes = angle(23.-11.*lift) @ axes
     node = p.rig.b['carry']
     p.J[node],p.R[node],p.hold[node] = at,axes,True
     for s,g in LR:
@@ -189,3 +212,6 @@ def clips(o,model):
         if error>1.e-6:
             raise ValueError(f'{o.name} {name} exceeds arm reach by {error*1000:.1f} mm')
         model.animation(name,duration,frames,loop=False,hold=duration*.5,socket='item',props=PROPS[name])
+    if o.name == 'zoe':
+        from descent import animate
+        animate(o,model)

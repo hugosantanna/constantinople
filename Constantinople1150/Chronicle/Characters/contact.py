@@ -16,11 +16,14 @@ class Article:
     def __init__(self, model):
         self.scene = rtcore_scene.EmbreeScene()
         self.meshes = []
+        bounds = []
         xyz,rot = model.transforms()
         for node,attr,faces in model.meshes():
             i = model.nodes[node['name']]
             points = attr['POSITION'] @ rot[0,i].T+xyz[0,i]
             self.meshes.append(TriangleMesh(self.scene,points.astype('f'),faces.astype('i')))
+            bounds.append([points.min(0),points.max(0)])
+        self.bounds = np.asarray(bounds)
         directions = np.array([p for p in product((-1.,0.,1.),repeat=3) if any(p)])
         self.rays = directions/np.linalg.norm(directions,axis=1)[:,None]
         self.sheet = model.key.startswith('selvedge')
@@ -36,8 +39,14 @@ class Article:
         # thin tape is a valid contact, including the individual frays.
         if self.sheet:
             return length[nearest]
+        # A grazing ray can enter the open end of the stylus or a twisted
+        # lanyard and see a back face from outside. The origin must at least
+        # lie inside the bounds of the particular mesh it struck.
+        mesh = np.where(valid[nearest],hit['geomID'][nearest],0)
+        lo,hi = self.bounds[mesh].transpose(1,0,2)
+        possible = ((points>=lo) & (points<=hi)).all(axis=1)
         behind = (hit['Ng'][nearest]*directions[nearest]).sum(1)>0.
-        signed = np.where(valid[nearest] & behind,-1.,1.)
+        signed = np.where(valid[nearest] & possible & behind,-1.,1.)
         return length[nearest]*signed
 
 
@@ -66,9 +75,12 @@ class Hands:
                     raise ValueError('Missing fingertip skin on '+name)
                 self.tips[name] = subset
 
-    def relative(self, xyz, rot, frame):
+    def world(self, xyz, rot, frame):
         at = xyz[frame,self.j]+np.einsum('vjad,vjd->vja',rot[frame,self.j],self.p)
-        skin = np.sum(self.w[:,:,None]*at,axis=1)
+        return np.sum(self.w[:,:,None]*at,axis=1)
+
+    def relative(self, xyz, rot, frame):
+        skin = self.world(xyz,rot,frame)
         return (skin-xyz[frame,self.item]) @ rot[frame,self.item]
 
     def test(self, xyz, rot, meta, article, full=False):
@@ -86,6 +98,49 @@ class Hands:
                         raise ValueError(f'{tip} is {gap*1000:.1f} mm off {key} at frame {frame}')
                     worst = max(worst,abs(gap))
         return worst
+
+    def cord(self,xyz,rot,start,end,full):
+        """Compare thumb and index pads with the actual moving cord segment."""
+        worst = 0.
+        for t in range(0,len(xyz),1 if full else 6):
+            a,b = start[t],end[t]
+            p = self.world(xyz,rot,t)-a
+            axis = b-a
+            nearest = np.clip((p@axis)/(axis@axis),0.,1.)
+            distance = np.linalg.norm(p-nearest[:,None]*axis,axis=1)
+            for name,tip in self.tips.items():
+                if name.endswith('_l') and t<.875*len(xyz):
+                    continue  # the braking hand opens between turns
+                worst = max(worst,abs(distance[tip].min()-.002))
+        return worst
+
+
+def rail_contact(actor,xyz,basis,rest,braced,full):
+    """Signed millimetre-scale contact with the gallery beam at local +Z .350.
+
+    The cedar cap has a 12 mm bevel. A rounded corner gives a conservative
+    bound. Keep one fingertip planted in braced takes and both sleeves clear.
+    """
+    frames = np.arange(0,len(xyz),1 if full else 8)
+    clearance = np.full(len(frames),np.inf)
+    for node,attr,_ in actor.meshes():
+        if node['extras']['view']!='arms':
+            continue
+        finger = node['extras']['finish'].startswith('Portrait')
+        j,w = attr['JOINTS_0'],attr['WEIGHTS_0']/255.
+        rest_points = attr['POSITION'][:,None]-rest[0,j]
+        for i in range(0,len(frames),12):
+            group = frames[i:i+12]
+            moved = np.einsum('nvjad,vjd->nvja',basis[group][:,j,1:,:],rest_points)
+            point = np.einsum('nvja,vj->nva',moved+xyz[group][:,j,1:],w)
+            d = np.abs(point-[.9325,.35])-[.0545,.0695]
+            gap = np.linalg.norm(np.maximum(0.,d),axis=-1)+np.minimum(0.,d.max(axis=-1))-.012
+            if gap.min()<-.003:
+                raise ValueError(f'Gallery arm penetrates handrail by {-gap.min()*1000:.1f} mm')
+            if finger:
+                clearance[i:i+len(group)] = gap.min(1)
+    return np.abs(clearance).max() if braced else 0.
+
 
 def shaft_clearance(actor, xyz, basis, anchor, direction, rest):
     """Closest tunic, belt or accessory vertex to the moving shaft, in metres.

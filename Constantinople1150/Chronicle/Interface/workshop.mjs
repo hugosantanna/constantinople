@@ -13,7 +13,8 @@ const name = id => localize(id, lang, library)
 const options = ids => Object.fromEntries(ids.map(id => [id, name(id)]))
 const saveKey = 'chronicle.wardrobe.v1'
 const portraits = new Map()
-const presets = { anna: 'show_loaf', irene: 'show_tape', leon: 'guard', player: 'walk', player_view: 'attack' }
+const presets = { anna: 'show_loaf', irene: 'show_tape', leon: 'guard', player: 'walk', player_view: 'attack',
+  zoe: 'lower_tablet', stranger: 'show_tape' }
 const library = new Library()
 let desk, books, selected, section, tab, favorite = 'silk', busy = false
 let request = 0, timer, showSource = false
@@ -85,10 +86,11 @@ function plainClip() {
 }
 
 function perform(clip, wanted, time = 0) {
+  const changeHeight = !!desk.action?.line !== !!desk.meta.clips[clip]?.line
   const props = availableProps(desk.meta, clip, library.assets)
   const prop = props.includes(wanted) ? wanted : props[0]
   desk.start(clip, prop, time)
-  if (desk.framing === 'grip') desk.frame('grip')
+  if (desk.framing === 'grip' || (changeHeight && !desk.moved)) desk.frame(desk.framing)
 }
 
 async function selectAsset(id, params = null) {
@@ -230,7 +232,7 @@ function timeline() {
     input.setAttribute('aria-label', t('Pose time', 'Tempo da pose'))
     input.addEventListener('input', () => stopAt(input.valueAsNumber))
     const cue = desk.action.contact || desk.action.hold
-    const cueLabel = desk.action.contact ? t('Contact', 'Impacto') : t('Offer', 'Oferta')
+    const cueLabel = desk.action.line ? t('Catch', 'Receber') : desk.action.contact ? t('Contact', 'Impacto') : t('Offer', 'Oferta')
     const mark = cue && button(cueLabel + ' · ' + cue + ' s', () => stopAt(cue), 'cue', { id: 'cue' })
     const divider = cue && line('needle')
     if (divider) divider.style.left = 100 * cue / desk.action.seconds + '%'

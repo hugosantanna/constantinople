@@ -4,7 +4,7 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
-const IDs = ['player', 'anna', 'irene', 'leon'];
+const IDs = ['player', 'anna', 'irene', 'leon', 'zoe', 'stranger'];
 const plate = (columns, width, height, shots) => ({columns, width, height, shots});
 const cast = (options) => IDs.map(id => ({id, ...options}));
 const portraits = (id, clip, time) => ({id, clip, time, focus:'eyes', dy:-.066, size:.535, pitch:2});
@@ -18,17 +18,41 @@ const presentations = [
 ].map(([id,clip,prop]) => ({id,clip,prop}));
 const handling = [0,1,3,4].map(i => presentations[i]);
 const plates = {
-  cast: plate(4,400,760,cast({yaw:-16})),
-  heads: plate(2,610,630,IDs.map(id => ({...portraits(id,'idle',.53), yaw:-19}))),
-  profile: plate(4,430,520,cast({yaw:75, focus:'eyes', dy:-.089, size:.54})),
-  back: plate(4,380,710,cast({yaw:156})),
+  cast: plate(3,400,760,cast({yaw:-16})),
+  heads: plate(3,610,630,IDs.map(id => ({...portraits(id,'idle',.53), yaw:-19}))),
+  profile: plate(3,430,520,cast({yaw:75, focus:'eyes', dy:-.089, size:.54})),
+  back: plate(3,380,710,cast({yaw:156})),
+  witnesses: plate(4,429,743,['zoe','stranger'].flatMap(id => [-58,-4,62,167].map(
+    yaw => ({id,yaw,clip:'idle',time:.68,pitch:2})))),
+  gallery: plate(3,524,550,['idle','talk','cough','inspect','interact','point',
+    'show_tablet','show_board','idle'].map((clip,i) => ({
+      id:'zoe',clip,prop:clip.startsWith('show_') ? clip.slice(5) : null,rail:true,
+      center:[0,1.262,.21],size:1.02,yaw:[4,-17,29,55,-41,-9,2,-3,91][i],
+      pitch:[-12,-8,4,6,-5,-22,-5,7,0][i],distance:1.86,time:i===1 ? .92 : undefined
+    }))),
+  lowering: plate(4,420,541,[.07,.62,1.1,1.48,1.89,2.4,3.1,4.25].map((time,i) => ({
+    id:'zoe',time,clip:'lower_tablet',prop:'tablet',rail:true,
+    center:[-.062,i<4 ? 1.263 : -.191,.32],size:i<4 ? .92 : 4.34,
+    yaw:[-6,37,0,-28,69,31,-29,-4][i],pitch:i<4 ? -3 : 1
+  }))),
+  feeding: plate(3,506,455,[.28,.95,1.17,1.28,1.52,2.44].map((time,i) => ({
+    id:'zoe',time,clip:'lower_tablet',prop:'tablet',rail:true,focus:'rope',dy:-.104,
+    size:.438,yaw:[26,69,4,-70,5,-25][i],pitch:[-8,-17,25,31,-24,7][i]
+  }))),
+  milion: plate(3,539,548,['idle','talk','point','interact','inspect','idle',
+    'show_tape','show_tape','show_tape'].map((clip,i) => ({
+      id:'stranger',clip,prop:i>5 ? 'selvedge' : null,
+      center:[-.057,1.346,.159],size:1.076,yaw:[6,-9,18,61,-59,-96,-17,-8,14][i],
+      pitch:[1,4,7,-6,2,11,-4,-3,4][i],distance:1.68,time:i===1 ? 1.43 : undefined,
+      phase:i>5 ? [0,.21,.5][i-6] : undefined
+    }))),
   shoulders: plate(3,440,430,['player','leon'].flatMap(id =>
     action(id,'heavy',[0,.33,.47,.6,.8,1.03],{focus:'upperarm_r',dy:-.03,size:.69,yaw:-98,pitch:-6}))),
-  acting: plate(4,410,580,['talk','inspect','point','interact'].flatMap(clip =>
+  acting: plate(6,410,580,['talk','inspect','point','interact'].flatMap(clip =>
     cast({clip, time:clip==='talk' ? .61 : undefined, center:[0,1.22,.13], size:1.56, yaw:-24}))),
   faces: plate(4,400,450,IDs.flatMap(id => [.04,.21,.266,.678].map(
     t => ({...portraits(id,'talk',t*4.6), size:.37, dy:-.032})))),
-  activity: plate(4,340,470,['walk','run'].flatMap(clip => [0,.26].flatMap(
+  activity: plate(6,340,470,['walk','run'].flatMap(clip => [0,.26].flatMap(
     phase => cast({clip, phase, yaw:-61, size:2.08})))),
   attack: plate(3,470,460,['player','leon'].flatMap(id =>
     action(id,'attack',[0,.18,.32,.4,.5,.69]))),
@@ -142,6 +166,16 @@ export async function review(parent,name,scale) {
   const width = Math.round(sheet.width*scale), height = Math.round(sheet.height*scale);
   parent.style.gridTemplateColumns = 'repeat('+sheet.columns+', '+width+'px)';
   const {scene,renderer,key,floor} = studio(width,height);
+  // A neutral contact gauge for the cedar rail at the Well House.
+  const rail = new T.Mesh(new T.BoxGeometry(1.8,.133,.163),
+    new T.MeshStandardMaterial({ color:0x745136, roughness:.77 }));
+  rail.position.set(0,.999-.133/2,.35);
+  rail.castShadow = rail.receiveShadow = true;
+  scene.add(rail);
+  const cord = new T.Mesh(new T.CylinderGeometry(1,1,1,12),
+    new T.MeshStandardMaterial({ color:0xbb8a5e, roughness:.88 }));
+  cord.castShadow = true;
+  scene.add(cord);
   const loader = new GLTFLoader(), cache = new Map();
   const meta = (await (await fetch('/assets/characters/manifest.json')).json()).assets;
   async function asset(id) {
@@ -180,8 +214,18 @@ export async function review(parent,name,scale) {
     const item = prop ? (await asset(prop)).scene : null;
     if (item) actor.getObjectByName(motion?.socket ?? 'grip_r').add(item);
     scene.add(actor);
+    rail.visible = Boolean(view.rail);
     actor.rotation.z = T.MathUtils.degToRad(roll);
     actor.updateMatrixWorld(true);
+    cord.visible = !!(motion?.line && item);
+    if (cord.visible) {
+      const {start,end,radius} = motion.line;
+      const a = actor.getObjectByName(start).getWorldPosition(new T.Vector3());
+      const b = item.getObjectByName(end).getWorldPosition(new T.Vector3());
+      cord.position.lerpVectors(a,b,.5);
+      cord.scale.set(radius,a.distanceTo(b),radius);
+      cord.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),b.sub(a).normalize());
+    }
     const size = view.size ?? heightM*1.127;
     const center = focus ? actor.getObjectByName(focus).getWorldPosition(new T.Vector3())
                          : new T.Vector3(...(view.center ?? (first ? [0,0,.5] : [0,heightM*.514,0])));
@@ -197,7 +241,7 @@ export async function review(parent,name,scale) {
       camera.position.add(center);
       camera.lookAt(center);
     }
-    floor.visible = character && size>1.68 || ['loaf','figs'].includes(id);
+    floor.visible = (character && size>1.68 && !motion?.line) || ['loaf','figs'].includes(id);
     const coverage = Math.max(.15,Math.min(2.25,size*.86));
     key.target.position.copy(center);
     Object.assign(key.shadow.camera,{left:-coverage,right:coverage,bottom:-coverage,top:coverage});
@@ -221,5 +265,9 @@ export async function review(parent,name,scale) {
     mixer.stopAllAction();
     mixer.uncacheRoot(actor);
   }
+  rail.geometry.dispose();
+  rail.material.dispose();
+  cord.geometry.dispose();
+  cord.material.dispose();
   renderer.dispose();
 }

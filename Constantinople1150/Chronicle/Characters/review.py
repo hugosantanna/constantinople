@@ -6,6 +6,7 @@ manual review. This command starts a private instance on a free loopback port.
 from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
 import sys
 from threading import Thread
@@ -20,7 +21,8 @@ import serve
 SHEETS = ('cast', 'heads', 'profile', 'back', 'shoulders', 'acting', 'faces', 'activity', 'attack',
           'heavy', 'impact', 'reactions', 'grips', 'first', 'reach', 'tape', 'tools', 'loaf',
           'tablet', 'coin', 'board', 'dice', 'figs', 'presentation', 'passing', 'pinch',
-          'staff', 'paired', 'staff_view', 'staff_arc', 'apron')
+          'staff', 'paired', 'staff_view', 'staff_arc', 'apron', 'witnesses', 'gallery', 'milion',
+          'lowering', 'feeding')
 
 
 def render(browser, listener, plates, scale, output):
@@ -36,7 +38,10 @@ def render(browser, listener, plates, scale, output):
         if errors or page.locator('body').get_attribute('data-result') != 'ready':
             raise RuntimeError('\n'.join(errors) or page.locator('body').inner_text())
         dest = output / (plate + '.png')
-        page.locator('main').screenshot(path=dest)
+        # Readers can keep the last complete sheet open while we render.
+        temporary = dest.with_suffix(f'.png.{os.getpid()}.part')
+        temporary.write_bytes(page.locator('main').screenshot(type='png'))
+        temporary.replace(dest)
         print(dest, flush=True)
         page.close()
 

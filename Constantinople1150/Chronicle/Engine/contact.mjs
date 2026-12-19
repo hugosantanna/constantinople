@@ -58,7 +58,8 @@ export class FootContact {
       toe.setFromMatrixPosition(ball.matrixWorld)
       mesh.rotation.y = Math.atan2(toe.x - foot.x, toe.z - foot.z)
       mesh.position.lerpVectors(foot, toe, .42)
-      const elevation = ground.height(mesh.position.x, mesh.position.z) ?? body.position.y
+      const floor = ground.height(mesh.position.x, mesh.position.z) ?? body.position.y
+      const elevation = Math.abs(floor - body.position.y) > .48 ? body.position.y : floor
       const raised = clamp(Math.min(foot.y - .084, toe.y - .045) - elevation, 0, .35)
       mesh.position.y = elevation + .035
       mesh.material.uniforms.amount.value = .68 * Math.pow(1 - raised / .35, 2.3)

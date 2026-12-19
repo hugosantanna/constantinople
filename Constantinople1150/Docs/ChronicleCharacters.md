@@ -1,6 +1,6 @@
 # The Twelfth Loaf · character workshop
 
-The four adults belong to a fictional dispute in the streets around Hagia Sophia, around 1150. A player approaching the counter should be able to tell who works there, whose hands have handled cloth and which man mended his right knee. The evidence should be readable at arm’s length.
+Six adults belong to a fictional dispute in the streets around Hagia Sophia, around 1150. A player approaching the counter should be able to tell who works there, whose hands have handled cloth and which man mended his right knee. The evidence should be readable at arm’s length.
 
 ## Build and inspect
 
@@ -27,7 +27,7 @@ Copy-Item Constantinople1150\Chronicle\Characters\cast.json Work\Characters\tria
 .\.venv\Scripts\python.exe -X utf8 Constantinople1150\Chronicle\Characters\review.py heads acting profile
 ```
 
-The trial updates the local preview. Run the full standard build again to restore tracked values. Capture the same views before and after an edit. Check both the relaxed pose and the widest reach. Posture changes can expose gaps that a headshot conceals.
+The trial updates the local preview. Run the full standard build again to restore tracked values. The generator still reads an earlier four-role trial and fills in the two later actors from the stock recipes. Capture the same views before and after an edit. Check both the relaxed pose and the widest reach. Posture changes can expose gaps that a headshot conceals.
 
 | ID | Role | Recognition cues |
 | --- | --- | --- |
@@ -35,6 +35,8 @@ The trial updates the local preview. Run the full standard build again to restor
 | `anna` | Baker’s sister and keeper of accounts, 37 | Linen tied at the nape, red wool, rolled cuffs, flour on her hands and ochre apron. |
 | `irene` | Weaver, 51 | Cream veil and shawl, blue trim, worn fingers, bent left index, bobbin and woven sample. |
 | `leon` | Porter, 28 | Russet tunic, blue sash, stubble and a sewn patch over his right knee. |
+| `zoe` | Winds thread for Irene, 30 | Gathered linen behind her left ear, ochre wool and narrow blue cuffs. Leans on the gallery rail. |
+| `stranger` | A voice in the crowd, 45 | Brown mantle tied over one shoulder, muted red tunic, greying beard and a swollen knuckle. Turns only briefly toward the listener. |
 
 ## Using the assets
 
@@ -55,6 +57,7 @@ The same player build also writes `player_view.glb`. It contains only the arms, 
 | `idle`, `talk` | Looping breath, glances and gestures. The speaking motion follows a rhythm without matching recorded dialogue. |
 | `interact`, `point`, `inspect` | One-shot beats with contacts at 0.79, 0.83 and 1.19 seconds. |
 | `show_loaf`, `show_tape`, `show_tablet`, `show_board` | Two-handed presentation. The `hold` cue marks the clearest view from the speaking camera. |
+| `cough`, `lower_tablet` | Zoe covers her mouth at 0.93 s or sends a tablet down on a line, reaching the street at 4.25 s. |
 | `walk`, `run` | Two complete foot plants per loop with measured stride lengths. |
 | `ready`, `guard`, `armed_walk`, `armed_run` | Looping poses for the traveller and Leon, with a right-handed grip. |
 | `attack`, `heavy` | One-shot swings. The staff reaches the target at 0.32 of 0.72 seconds and 0.60 of 1.23 seconds respectively. |
@@ -79,13 +82,19 @@ Read `socket`, `props` and `hold` from the selected clip in the actor’s manife
 | Resident | Compatible take and article | Hold |
 | --- | --- | --- |
 | Anna | `show_loaf` with `loaf` | 1.20 s |
-| Anna, Irene, Leon | `show_tape` with either half or the joined `selvedge` | 1.10 s |
-| Irene | `show_tablet` with `tablet` | 1.30 s |
-| Irene | `show_board` with `board` | 1.40 s |
+| Anna, Irene, Leon, Stranger | `show_tape` with either half or the joined `selvedge` | 1.10 s |
+| Irene, Zoe | `show_tablet` with `tablet` | 1.30 s |
+| Irene, Zoe | `show_board` with `board` | 1.40 s |
 
 Use `review.py presentation passing pinch` for the listener’s view from 1.6 metres, a side view while lifting and close-ups of the fingers. A joint marker reaching the right position can still leave a visible gap between the thumb pad and a prop. [contact.py](../Chronicle/Characters/contact.py) skins the exported hand vertices, moves them into the article’s frame and casts short rays against its actual triangles. By default the verifier checks both endpoints and the held pose. Use `check.py --all-frames` to test every exported presentation sample after changing a grip or the shape of the hands. Neither check covers interpolated poses or blends between clips.
 
 ### Zoe’s gallery and the game on the table
+
+The two late voices have their own performances in [residents.py](../Chronicle/Characters/residents.py). `well` in the story uses `zoe`. `milion` uses `stranger` only after the tablet comes down, while the player can still answer him. Run `review.py witnesses gallery milion` to inspect both people, including the new shoulder cloth in [occupations.py](../Chronicle/Characters/occupations.py). Let the Stranger turn through his own clips. Spinning the root to face the listener undermines the guarded glance.
+
+Stand Zoe at local `(0, 1.355, H)` in the [Well House frame](../District/Tools/domestic.py) facing out along local +Y. In District metres this gives `(−172.1635655, 165.7266257, 2.819)` at a heading of 4.4243643 radians. Keep that heading fixed. In actor space the [cedar rail](../District/Tools/neighbours.py) is 350 mm forward, 163 mm deep and 999 mm high. Raising the hand bones by the rail height left the palm inside the beam. The current reach takes account of the thickness of the skin and the rolled sleeve. Compare the actual exported hand and sleeve vertices with the rail using `check.py --all-frames`.
+
+For the delivery, use `lower_tablet` with a `tablet` at the `item` socket. Draw a cylinder between the actor’s `rope` socket and the tablet’s `cord` node, taking both world positions after updating animation. The clip’s `line` metadata gives these names and a 2 mm radius. [descent.py](../Chronicle/Characters/descent.py) integrates a damped pendulum as the line pays out. Hold at 4.25 s with the tablet hinge approximately 2.05 m below the actor’s feet. Remove the line and item when the listener accepts them. The camera may follow the item without simulating the line again. Check `review.py lowering feeding` for the vertical travel and finger contact.
 
 Use `review.py tablet coin board dice figs` to inspect the portable pieces. Each prop has an `inspect` suggestion in the manifest. `size` gives the vertical span in metres at the pivot, `yaw` and `pitch` are degrees from a camera on +Z. Enlarge the span to fit the horizontal bounds in a narrow window. A `displayNormal` of +Z presents the face to the viewer. The figs and loaf stand on a horizontal surface and are easiest to read looking down toward their +Y side.
 
@@ -99,6 +108,7 @@ Use `review.py tablet coin board dice figs` to inspect the portable pieces. Each
 * [kit.py](../Chronicle/Characters/kit.py) stages the District output root under `Work/Characters/Cache` and verifies the committed body and portrait hashes. A missing or altered Git LFS input should fail before the cast is rebuilt. Start a fresh Python process when switching between District and Chronicle generators.
 * [costume.py](../Chronicle/Characters/costume.py) and [tailoring.py](../Chronicle/Characters/tailoring.py) retain the city’s body, hair, garment and portrait methods. A separate collar produced a visible ledge across the chest in profile. The revised yoke shares a 36-vertex seam with each sleeve. Both sides carry identical skin weights, so the seam stays closed as the clavicle moves. Check the `shoulders` sheet for the full overhead swing. Keep the traveller’s tunic intact under the mantle. A cutaway visible from a low camera spoiled the downswing.
 * The `apron` sheet catches distracting highlights in Anna’s workwear. Raised chalk marks looked like slits in the linen. The flour now fades into the fabric as part of its colour.
+* The gallery take exposed a false contact report. A grazing ray through the open end of the stylus hit an inside face although the testing finger lay outside its bounds. The signed gap now checks the bounding box of the specific mesh hit by the ray. The same test keeps real contact checks on the leaves and fingers.
 * [drape.py](../Chronicle/Characters/drape.py) evaluates the moving leg envelope for each sampled pose. Eight rigid skirt levers let a knee pass through the cloth on a lunge. The revised rings share their weights with the trim and apron. They are a deterministic approximation of cloth and have no runtime collision solver.
 * [performance.py](../Chronicle/Characters/performance.py) keeps the palm on the weapon while the elbow changes sides of the swing. A straight cross-palm socket forced a severe wrist bend. Canting the shaft and swivelling the elbow keeps the butt clear. A fixed ankle skated as the heel rose, so the gait tracks the forefoot during push-off and measures the actual outsole.
 * [forearm.py](../Chronicle/Characters/forearm.py) spreads palm rotation across two additional controls per arm. Twisting the hand alone collapsed the skin near the cuff during a strike. Check `review.py impact grips first` from both camera positions. The light swing now sweeps from the outside, while the heavy swing loads above the shoulder. Both bring the elbow below the shoulder at contact.

@@ -174,7 +174,7 @@ export class Atelier {
 
   setFlags() {
     if (this.skeleton) this.skeleton.visible = this.flags.rig
-    this.floor.visible = Boolean(this.actor && !this.hands && this.flags.marks)
+    this.floor.visible = Boolean(this.actor && !this.hands && this.flags.marks && !this.action?.line)
     this.model?.traverse(part => {
       if (part.isMesh) part.material.wireframe = this.flags.wire
     })
@@ -239,8 +239,15 @@ export class Atelier {
       target.set(0, -.14, .38)
       size = Math.max(1, .83 / width)
       direction.set(.73, .22, -1)
-    } else if (name === 'side') direction.set(1, .013, 0)
-    else if (name === 'back') direction.set(-.25, .042, -1)
+    } else {
+      if (this.action?.line) {
+        // The lowered tablet reaches two metres below the gallery.
+        target.set(0, -.23, .18)
+        size = Math.max(4.55, 1.15 / width)
+      }
+      if (name === 'side') direction.set(1, .013, 0)
+      else if (name === 'back') direction.set(-.25, .042, -1)
+    }
     if (orbit.enabled) {
       orbit.minDistance = Math.min(.1, size / 3)
       orbit.maxDistance = Math.max(4, size * 5)

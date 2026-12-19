@@ -7,6 +7,20 @@ import { checkRecipe, Dyes, Recipes } from '../Engine/dyes.mjs'
 
 const source = JSON.parse(readFileSync(new URL('../Characters/cast.json', import.meta.url)))
 
+test('a complete first-edition wardrobe borrows only the new witnesses', () => {
+  const trial = structuredClone(source)
+  delete trial.zoe
+  delete trial.stranger
+  trial.irene.hair = '#181211'
+  const expanded = checkRecipe(trial, source)
+  assert.equal(expanded.irene.hair, '#181211')
+  assert.deepEqual(expanded.zoe, source.zoe)
+  assert.notEqual(expanded.stranger, source.stranger)
+  assert.throws(() => checkRecipe({ ...trial, zoe: source.zoe }, source))
+  delete trial.anna
+  assert.throws(() => checkRecipe(trial, source))
+})
+
 test('cast recipes are reversible and never replace the base through shared references', () => {
   const book = new Recipes(source)
   const first = source.anna.dye
