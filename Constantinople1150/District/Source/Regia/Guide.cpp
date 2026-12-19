@@ -26,7 +26,7 @@ namespace RegiaGuide
         #include "Destinations.inl"
     };
     constexpr int32 PlaceCount=UE_ARRAY_COUNT(Places);
-    static_assert(PlaceCount==10);
+    static_assert(PlaceCount==11);
     enum EPage : uint8 { Map,MapPT,Help,HelpPT,Start,StartPT,Here,Options,OptionsPT,Values,Captions,Actions,Overview,PlaceEN,PlacePT,ReadEN,ReadPT,AreaShade,SourcesEN,SourcesPT,PageCount };
     static_assert(SettingCount==7&&int32(ENotice::Count)==8);
 }
@@ -201,15 +201,16 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
     if(bMap)
     {
         int32 To=INDEX_NONE;
-        static const FKey Main[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero};
-        static const FKey Num[]={EKeys::NumPadOne,EKeys::NumPadTwo,EKeys::NumPadThree,EKeys::NumPadFour,EKeys::NumPadFive,EKeys::NumPadSix,EKeys::NumPadSeven,EKeys::NumPadEight,EKeys::NumPadNine,EKeys::NumPadZero};
+        static const FKey Main[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero,EKeys::B};
+        static const FKey Num[]={EKeys::NumPadOne,EKeys::NumPadTwo,EKeys::NumPadThree,EKeys::NumPadFour,EKeys::NumPadFive,EKeys::NumPadSix,EKeys::NumPadSeven,EKeys::NumPadEight,EKeys::NumPadNine,EKeys::NumPadZero,EKeys::B};
         constexpr int32 N=RegiaGuide::PlaceCount;
+        static_assert(UE_ARRAY_COUNT(Main)==N&&UE_ARRAY_COUNT(Num)==N);
         if(Hover&&W>0&&H>0)
         {
             const float A=FMath::Min(W/2048.f,H/1152.f);
             const float U=(MouseX-W*.5f)/A+1024,VV=(MouseY-H*.5f)/A+576;
             int32 Candidate=INDEX_NONE;
-            if(U>=50&&U<602&&VV>=304&&VV<844)Candidate=FMath::FloorToInt((VV-304)/54);
+            if(U>=50&&U<602&&VV>=304&&VV<304+49*N)Candidate=FMath::FloorToInt((VV-304)/49);
             for(int32 I=0;I<N;I++)
             {
                 const auto& D=RegiaGuide::Places[I];
@@ -281,7 +282,7 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
                 Caption=Mode->bLateNight?(PT?TEXT("Madrugada"):TEXT("Late night")):
                         Mode->bNight?(PT?TEXT("Anoitecer"):TEXT("Evening")):(PT?TEXT("Manhã"):TEXT("Morning"));
                 Caption+=Mode->bHoldTime?(PT?TEXT("    ·    Tempo pausado"):TEXT("    ·    Time paused")):
-                                         (PT?TEXT("    ·    Ciclo ativo"):TEXT("    ·    Clock running"));
+                                         (PT?TEXT("    ·    Ciclo ativo"):TEXT("    ·    Day and night cycle"));
             }
             if(auto* Type=GEngine->GetMediumFont())
             {
@@ -323,7 +324,7 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
         DrawTexture(Papers[Mode->bPortuguese?MapPT:Map],X,Y,2048*K,1152*K,0,0,1,1);
         if(Mode->bMapPad)
         {
-            DrawRect(FLinearColor(1.f,.82f,.37f),X+43*K,Y+(314+54*Mode->MapIndex)*K,6*K,34*K);
+            DrawRect(FLinearColor(1.f,.82f,.37f),X+43*K,Y+(312+49*Mode->MapIndex)*K,6*K,34*K);
             const auto& Place=Places[Mode->MapIndex];
             DrawRect(FLinearColor(.095f,.23f,.215f),X+(Place.PinX-17)*K,Y+(Place.PinY+24)*K,34*K,5*K);
         }

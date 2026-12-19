@@ -108,6 +108,12 @@ for recipe in world['materials'].values():
     if recipe.get('fine'):
         for key,kind in [('Fine_Grain_N','Normal'),('Fine_Marble_N','Normal'),('Fine_Mask','Masks')]:texture(key,kind)
     if recipe.get('weathered'):texture('Mottling','Masks')
+    if recipe.get('patina'):
+        texture(recipe['growth'],'Masks')
+        texture('MossFace_N','Normal')
+    if recipe.get('marine'):
+        texture(recipe['marine']['foam'],'Masks')
+        texture(recipe['marine']['distance'],'Masks')
     if recipe.get('mosaic'):texture(recipe['mosaic'],'Color')
     if recipe.get('face'):
         texture('Visage_N','Normal')
@@ -201,16 +207,9 @@ def makeparent(label,r):
         if r.get('cutout'):plug((color,'A'),'OPACITY_MASK')
     if r.get('normalMap'):
         normal=sample('Normal','Relief',r['normalMap'],texUV)
-        if r.get('waves'):
-            # Two close slopes in the vertex tangent basis. A short drift
-            # of the fine normal keeps a stable reflection at distance.
-            first=expr('Panner',1,speed_x=.0047,speed_y=.0082)
-            wire(first,normal,'UVs')
-            second=expr('Panner',1,speed_x=-.0164,speed_y=.0061)
-            scaled=expr('TextureCoordinate',0,u_tiling=1.963,v_tiling=1.474)
-            wire(scaled,second,'Coordinate')
-            ripple=sample('Normal','','WaveRelief_N',second)
-            normal=op('Normalize',add(normal,mul(ripple,[.497,.497,0.],4),5),col=6)
+        if r.get('marine'):
+            from water_material import build as make_water
+            base,rough,normal=make_water(globals(),r,base,rough,normal,v)
     if r.get('armMap'):
         mask=sample('Masks','Properties',r['armMap'],texUV)
         plug((mask,'R'),'AMBIENT_OCCLUSION')
@@ -375,6 +374,12 @@ def makeparent(label,r):
             motion=add(add(mul(rise,[12.,5.1,9.41]),mul(drift,[4.,2.3,8.5]),5),mul(sway,[3.71,5.9,1.8]),6)
             plug(mul(motion,add(.523,mul(loose,.452),4),7),'WORLD_POSITION_OFFSET')
             plug(mul(mul(v,add(.217,mul(.207,pulse))),[1.93,1.49,1.05],5),'EMISSIVE_COLOR')
+    if r.get('launch'):
+        from water_material import float_boat
+        float_boat(globals(),r)
+    if r.get('patina'):
+        from water_material import growth
+        base,rough,normal=growth(globals(),r,base,rough,normal)
     if normal:plug(normal,'NORMAL')
     plug(rough,'ROUGHNESS')
     plug(metal,'METALLIC')
@@ -416,7 +421,15 @@ def use(name,r):
         if lettering(r):
             label+='_Bishop01'
             sig+='-bishop01'
-    if r.get('waves'):label+='_Ripples'
+    if r.get('marine'):
+        label+='_Strait01'
+        sig+='-strait01'
+    if r.get('launch'):
+        label+='_Launch01'
+        sig+='-launch01'
+    if r.get('patina'):
+        label+='_Littoral01'+r['patina']
+        sig+='-littoral01'
     if r.get('litWeave'):label+='_Veil'
     if r.get('weathered'):label+='_Weather01'
     if r.get('person'):label+='_Portrayal'
@@ -444,6 +457,7 @@ def use(name,r):
     for field,title in [('colorMap','Albedo'),('normalMap','Relief'),('armMap','Properties'),('mosaic','Inlay')]:
         if field in r:req(edit.set_material_instance_texture_parameter_value(mi,title,textures[r[field]]),title)
     req(edit.set_material_instance_vector_parameter_value(mi,'Pigment',C(*r['color'],1.)),'pigment')
+    if r.get('launch'):req(edit.set_material_instance_vector_parameter_value(mi,'Keel',C(*r['launch'],1.)),'keel')
     if r.get('thin'):req(edit.set_material_instance_scalar_parameter_value(mi,'Clarity',float(r.get('opacity',.34))),'clarity')
     if r.get('glow'):req(edit.set_material_instance_vector_parameter_value(mi,'Glow',C(*r['glow'],1.)),'glow')
     for field,title in [('rough','Roughness'),('metal','Metallic')]:

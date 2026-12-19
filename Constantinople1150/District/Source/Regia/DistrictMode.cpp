@@ -569,7 +569,7 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
     if(ArchitecturalView(Test))Record+=TEXT("aerial=1\n");
     if(Test==TEXT("WalkFilm"))
         Record+=FString::Printf(TEXT("framesPerSecond=30\nframes=%d\nleadIn=%.4f\norders=%d\ncoins=%d\nbread=%d\n"),ProofFrame,FilmStart,Trade.Orders,Trade.Coins,int32(Trade.bBread))+TradeAudit;
-    if(Test==TEXT("BakeryFilm")||Test==TEXT("WellFilm"))Record+=TEXT("framesPerSecond=30\n");
+    if(Test==TEXT("BakeryFilm")||Test==TEXT("WellFilm")||Test==TEXT("TideWatch"))Record+=TEXT("framesPerSecond=30\n");
     Acoustics->Close(CaptureDir);
     Record+=Acoustics->Report();
     if(auto* C=Pedestrians.Get())
@@ -629,7 +629,7 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
         if(Leg>=UE_ARRAY_COUNT(At)){Finish(false,TEXT("Unknown pose"));return;}
         ProofTime=At[Leg];
     }
-    if(Test==TEXT("BakeryFilm")||Test==TEXT("WellFilm"))
+    if(Test==TEXT("BakeryFilm")||Test==TEXT("WellFilm")||Test==TEXT("TideWatch"))
     {
         // Offscreen animation review. Fixed cameras at the same eye height
         // as the visitor. Advance the actual rig by one sample per image.

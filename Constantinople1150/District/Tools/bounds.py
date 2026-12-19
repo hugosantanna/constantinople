@@ -9,7 +9,7 @@ from street import MILION,ANGLE
 from headland_plan import datum
 def topology(road=False,unit=.1275,manifest=None):
     probe=Probe(visual=False,manifest=manifest)
-    x0,x1,y0,y1=(-189.,37.,-93.,77.) if road else (-325.,122.,-302.4,215.)
+    x0,x1,y0,y1=(-189.,37.,-93.,77.) if road else (-325.,515.,-480.,268.)
     origin=np.array(MILION) if road else np.array([0.,0.,0.])
     a=radians(ANGLE if road else 0.)
     c=cos(a);s=sin(a)
@@ -79,7 +79,7 @@ def render(road=False,unit=.1275,name=None,manifest=None):
             cv2.circle(image,(x,y),2,(25,69,202),-1)
             if (u%20==0 and v%20==0) or road:
                 cv2.putText(image,str(u)+','+str(v),(x+3,y-2),cv2.FONT_HERSHEY_SIMPLEX,.384,(28,79,178),1,cv2.LINE_AA)
-    for route in (['Weavers','SideWalk','Exchange'] if road else ['Headway','Passage','Joined']):
+    for route in (['Weavers','SideWalk','Exchange'] if road else ['Headway','Passage','Joined','ManganaWalk']):
         if not (TESTS/(route+'.json')).exists():continue
         specs=json.loads((TESTS/(route+'.json')).read_text())['stops']
         for j,l in enumerate(specs):

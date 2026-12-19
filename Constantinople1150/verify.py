@@ -58,9 +58,13 @@ def check_scene():
         for finish in record['materials']:
             check(not materials[finish].get('person'),key+' uses a skeletal-only material '+finish)
     for name,mat in materials.items():
-        for field in ('colorMap','normalMap','armMap','mosaic'):
+        for field in ('colorMap','normalMap','armMap','mosaic','growth'):
             if field in mat:
                 check((art/'Textures'/(mat[field]+'.png')).is_file(),name+' '+mat[field])
+        if mat.get('patina'):
+            check((art/'Textures'/'MossFace_N.png').is_file(),name+' moss relief')
+        for field,stem in mat.get('marine',{}).items():
+            check((art/'Textures'/(stem+'.png')).is_file(),name+' '+field)
     for row in scene['actors']:
         check(row[0] in scene['meshes'],row[0])
     people=scene['people']

@@ -58,8 +58,9 @@
   "wealthy":{"plan":[0,5,13,33,49],"fittings":[9,16,18,33,24],"front":[0.4,0.85,1,1.75,2],"floors":[0,42,58]}
  },
  "background":{
-  "UpperShops":{"vacant":28,"unlatched":60},
-  "UpperDistant":{"vacant":32,"unlatched":0}
+  "UpperShops":{"vacant":15,"unlatched":39},
+  "UpperDistant":{"vacant":18,"unlatched":0},
+  "SeaLane":{"vacant":16,"unlatched":28}
  },
  "plots":{
   "UpperShops_4188_-14481":{"occupation":"vacant-open"},

@@ -60,6 +60,7 @@ def world():
     from dwellings import build_streets
     from headland import headland
     from porter_court import porter_court
+    from shore import build as coast
     from plots import PARCELS
     stages={
         'Material':(external,make_goods,fixtures,bay,simple_floor),
@@ -89,6 +90,7 @@ def world():
         'House':(residence,),
         'Rear':(skyward,),
         'Headland':(headland,),
+        'Shore':(coast,),
         'Blocks':(build_streets,),
         'GateCourt':(porter_court,),
     }

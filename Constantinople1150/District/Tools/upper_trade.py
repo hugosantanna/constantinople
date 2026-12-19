@@ -145,6 +145,8 @@ def tavern():
         p.beam('Cedar',(x,.177,h-.942),(x,.823,h-.041),.164,.183,c=.743)
     hipped_roof(p.sub(0,-4.99),w+.19,11.442,h+3.194,.612,.355,.437,'Tiles',1)
     cellar(p,q)
+    for offset in (-4.778,0.,4.778):
+        lamp(p.pt(offset,-3.177,2.671),'HouseSky',164,477,4890)
     # A board on iron rings, with a relief jug in place of modern lettering.
     f=p.sub(2.391,.381,0)
     f.beam('Cedar',(0,-.096,3.777),(0,1.738,3.777),.129,.129,c=.737)
@@ -153,7 +155,7 @@ def tavern():
     for side in (-1,1):
         f.rod('Iron',(0,1.072+.383*side,3.381),(0,1.072+.383*side,3.839),.018,n=8)
         a=f.sub(-.052*side,1.072,2.611,90*side)
-        a.box('CharcoalRed',0,0,0,.987,.018,.768,.008,c=.867)
+        a.box('RedLime',0,0,0,.987,.018,.768,.008,c=.867)
         a.drum('Ochre',0,0,.095,.078,.069,n=11,top=.127)
         a.lathe('Cream',0,0,0,[(.14,.104),(.256,.188),(.389,.193),(.51,.076),(.611,.07),(.632,.103)],14,c=.827)
         for k in range(8):

@@ -29,7 +29,7 @@ def occupation(row,rules):
         return 'occupied'
     # Existing plots keep their authored preference for a lit chamber.
     if row.get('light'):return 'occupied'
-    return 'occupied' if seed(k,'tenant')%100<(35 if row['stage'] else 47) else 'vacant'
+    return 'occupied' if seed(k,'tenant')%100<(79 if row['stage'] else 83) else 'vacant'
 
 
 def allocate(rows):
@@ -86,7 +86,7 @@ def screen(p,w,h,tone):
     # folds in the same plane group share material instances across town.
     n=max(6,round(w/.108))
     def edge(i,z):
-        return (w*(i/n-.5),-.328+.018*cos(i*2.171),z)
+        return (w*(i/n-.5),-.517+.021*cos(i*2.171),z)
     for i in range(n):
         shade=max(0,min(4,tone+(i%3==1)-(i%4==0)))
         p.face('HearthLinen'+str(shade),[edge(i,.008),edge(i,h-.014),edge(i+1,h-.014),edge(i+1,.008)])
@@ -116,8 +116,8 @@ def lights(rows):
     from plots import facades
     # One component per street cell, independent of window count. Hue and
     # distribution are fixed by the address, never by the frame counter.
-    for j,intensity in enumerate((.076,.116,.173,.251,.367)):
-        finish('HearthLinen'+str(j),0x68412b,.846,0.,glow=[intensity,.397*intensity,.105*intensity])
+    for j,intensity in enumerate((.071,.103,.153,.211,.298)):
+        finish('HearthLinen'+str(j),0x68412b,.846,0.,glow=[intensity,.438*intensity,.161*intensity])
     sconce()
     groups=defaultdict(list)
     total=0

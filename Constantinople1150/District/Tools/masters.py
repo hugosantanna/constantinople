@@ -42,6 +42,10 @@ areas={
     'NorthGate':((72.,-68.),45.,['HeadlandViews','HeadlandWalk']),
     'UpperLane':((69.,-148.),51.,['HeadlandViews','HouseHours','WineWalk','GardenWalk','InnWalk']),
     'Lookout':((73.,-239.),59.,['HeadlandViews','ChapelYard']),
+    'Mangana':((446.,-403.),81.,['ShoreViews','ShoreDusk','Boarding','TideWatch']),
+    'SeaRoad':((249.,-324.),163.,['ShoreViews','ShoreDusk','ManganaWalk']),
+    'Postern':((425.,-399.),44.,['ShoreViews','ShoreDusk']),
+    'Pier':((475.,-411.),38.,['ShoreViews','ShoreDusk','Boarding','TideWatch']),
     'Gallery':((-25.,0.),27.,['RenewalFlight']),
     'Chancel':((30.,6.),24.,['RenewalFlight']),
     'Porches':((-88.,-44.),30.,['PorchChecks','PorchFlight','College']),
@@ -288,6 +292,40 @@ def material(name):
         g=new(nt,'ShaderNodeMath',426,846);g.operation='ADD';g.use_clamp=True
         connect(nt,rough,g.inputs[0]);connect(nt,gloss.outputs[0],g.inputs[1])
         rough=g.outputs[0]
+    if r.get('patina'):
+        # Still-image analogue for salt and wetting. The Unreal graph also
+        # weighs projected rain, mould spores, normal response and spray.
+        coords=new(nt,'ShaderNodeUVMap',-1570,1590);coords.uv_map='Metres'
+        uv=product(nt,coords.outputs[0],(.417,.417,1.),-1360,1590)
+        off=new(nt,'ShaderNodeVectorMath',-1140,1590);off.operation='ADD'
+        connect(nt,uv,off.inputs[0]);connect(nt,(0.,.583,0.),off.inputs[1])
+        patina=image(nt,r['growth'],-942,1671,True)
+        connect(nt,off.outputs[0],patina.inputs[0])
+        colour=new(nt,'ShaderNodeSeparateColor',-627,1694)
+        connect(nt,patina.outputs[0],colour.inputs[0])
+        amount=new(nt,'ShaderNodeMath',-389,1683);amount.operation='MULTIPLY_ADD'
+        amount.use_clamp=True
+        connect(nt,colour.outputs[1],amount.inputs[0])
+        amount.inputs[1].default_value=3.17;amount.inputs[2].default_value=-2.329
+        specks=factor(nt,amount.outputs[0],.691 if r['patina']=='Wall' else .29,-167,1648)
+        mix=new(nt,'ShaderNodeMixRGB',135,1529)
+        connect(nt,specks,mix.inputs[0]);connect(nt,base,mix.inputs[1])
+        mix.inputs[2].default_value=(.053,.079,.018,1.)
+        geo=new(nt,'ShaderNodeNewGeometry',-1187,2134)
+        split=new(nt,'ShaderNodeSeparateXYZ',-952,2134)
+        connect(nt,geo.outputs['Position'],split.inputs[0])
+        wet=new(nt,'ShaderNodeMapRange',-649,2187)
+        connect(nt,split.outputs[2],wet.inputs[0])
+        wet.inputs[1].default_value=-34.13;wet.inputs[2].default_value=-33.54
+        wet.inputs[3].default_value=.364;wet.inputs[4].default_value=1.
+        base=product(nt,mix.outputs[0],wet.outputs[0],219,1362)
+        rough=factor(nt,rough,wet.outputs[0],352,1179)
+    if r.get('marine'):
+        P['Transmission Weight'].default_value=.432
+        P['IOR'].default_value=1.333
+        P['Coat Weight'].default_value=.269
+        P['Coat Roughness'].default_value=.082
+        mapped.inputs['Strength'].default_value=1.327
     connect(nt,base,P['Base Color'])
     connect(nt,rough,P['Roughness']);connect(nt,metal,P['Metallic'])
     if r.get('glow'):
@@ -327,6 +365,23 @@ def mesh(key):
     # Reverse the axis and leave the binary clockwise vertex order intact.
     coords=v['pos'].copy();coords[:,1]*=-1
     norms=v['normal'].copy();norms[:,1]*=-1
+    if key=='Propontis':
+        # Match t=0 of the six-component swell. The reference master stores
+        # a fixed surface. Animated water and refraction are judged in UE.
+        from water_material import COMPONENTS
+        fade=v['rgba'][:,3].astype('f')/255.
+        offset=np.zeros_like(coords)
+        for angle,wavelength,amplitude,phase in COMPONENTS:
+            a=radians(angle)
+            direction=np.asarray([cos(a),-sin(a)])
+            k=2*np.pi/wavelength
+            phi=(coords[:,:2]@direction)*k+phase
+            dy=(amplitude*fade*np.cos(phi))[:,None]*direction
+            offset[:,:2]+=.36*dy
+            offset[:,2]+=amplitude*fade*np.sin(phi)
+            norms[:,:2]-=k*dy
+        coords+=offset
+        norms/=np.linalg.norm(norms,axis=1,keepdims=True)
     corners=faces[:,:3].copy().ravel()
     m.vertices.add(verts);m.loops.add(3*tris);m.polygons.add(tris)
     m.vertices.foreach_set('co',coords.ravel())
@@ -348,6 +403,9 @@ def mesh(key):
     return m
 def category(name,rows):
     if objects[name]['proxy']:return '90  Ground and clearance'
+    if name.startswith(('GlassCarrier','MarketSkiff','LittleCoaster','CargoHatch')):return '51  Ships'
+    if name.startswith(('Propontis','PebbleBed','TideStones','ShellBed','MossClump')):return '52  Water and beach'
+    if name.startswith(('Mangana','TimberPier','PierLoads','FishQuay','LowerWharf','Landing')):return '50  Landing'
     if name.startswith(('GardenHouse','HouseUpper','HouseLower','WeavingLodging','Domus','House_','Trades','CraftRoom')):return '10  Dwellings and shops'
     if name.startswith(('Fit_','Glazing','Spindle','Candel','Hanging','Polyk')):return '33  Lanterns and chains'
     if name.startswith(('Herb','Shade','Orchard','Sorrel','Twig','Bloom','Fern','Pillar','Spire','Nettle','Shrub','Green','Root')):return '40  Planting'
@@ -386,6 +444,17 @@ def build():
             obj.hide_render=True;obj.display_type='WIRE';obj.hide_select=True
         accepted.append(index)
         if len(accepted)%1500==0:log('linked',len(accepted),'objects',len(bpy.data.meshes),'meshes')
+    # Unreal spawns these objects on entering the level. Show their
+    # initial placements in Blender too, including the tavern tables.
+    for ware in world.get('wares',{}).get('places',()):
+        x,y,z=ware['at']
+        if (x-here[0])**2+(y-here[1])**2>radius**2:continue
+        name=world['wares']['types'][ware['kind']]['mesh']
+        if name not in objects:continue
+        piece=actor(name,mesh(name),'32  Loose goods',(x,y,z))
+        piece.rotation_euler[2]=-radians(ware['yaw'])
+        piece['store']=ware['group']
+        piece['ware']=ware['id']
     group('90  Ground and clearance').hide_viewport=True
     group('90  Ground and clearance').hide_render=True
     log('area',here,radius,len(accepted),'placements',len(bpy.data.meshes),'unique meshes',

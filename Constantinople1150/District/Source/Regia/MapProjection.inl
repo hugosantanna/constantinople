@@ -1,2 +1,2 @@
 // Generated from Tools/guide.py
-constexpr float MapX=1534.0f,MapY=648.0f,PixelsPerMetre=2.1600f;
+constexpr float MapX=1124.0f,MapY=723.0f,PixelsPerMetre=1.4630f;
