@@ -308,7 +308,7 @@ struct FPanel final : FPaint
     void Stage()
     {
         const bool Gear=Menu.Tab=="gear";
-        const float Tool=Gear?FMath::Min(170.f,.345f*Middle):0.f;
+        const float Tool=Gear?FMath::Min(312.f,.551f*Middle):0.f;
         const float Width=FMath::Min(302.f,Middle-(Gear?Tool+46.f:128.f));
         const float Centre=Half-(Gear?(Tool+10)*.5f:0.f);
         const bool Preview=Trying&&!Menu.Restored&&(Menu.Tab=="gear"||Menu.Tab=="train");
@@ -327,8 +327,11 @@ struct FPanel final : FPaint
         if(Gear)
         {
             const FString Caption=Menu.Inspecting?YARD("Full view","Corpo inteiro"):YARD("Inspect","Examinar");
-            Button(Centre+Width*.5f+10,101,Tool,41,Prompt(Caption,TEXT("R"),TEXT("R3")),
+            const float HalfTool=(Tool-7)*.5f;
+            Button(Centre+Width*.5f+10,101,HalfTool,41,Prompt(Caption,TEXT("R"),TEXT("R3")),
                 {"inspect",NAME_None},Menu.Inspecting,false,Menu.Selected.IsNone());
+            Button(Centre+Width*.5f+17+HalfTool,101,HalfTool,41,
+                Prompt(YARD("Gallery","Galeria"),TEXT("F8"),TEXT("Menu")),{"gallery",NAME_None});
             Sockets();
         }
         if(Game.HuntPreview())HuntRibbon();

@@ -1,5 +1,6 @@
 #include "Passers.h"
 #include "Yard.h"
+#include "Arrival.h"
 #include "YardJournal.h"
 #include "Components/ChildActorComponent.h"
 #include "SquareVoices.inl"
@@ -1136,7 +1137,9 @@ void APassers::Tick(float Dt)
         // can move to the yard while the torch stays behind in the street.
         // Restore it on return via PlayVisitor and the saved hour choice.
         Extinguish(Traveller);
-        Mode->Yard->Pose(*this,Dt);
+        if(Mode->Arrival&&!Mode->Arrival->Complete)
+            Mode->Arrival->Pose(*this,*Mode->Yard,Dt);
+        else Mode->Yard->Pose(*this,Dt);
     }
     else if(Mode&&HasVisitor())PlayVisitor(Visitor,Mode,Dt);
     MaxVisible=FMath::Max(MaxVisible,VisibleCount);

@@ -21,6 +21,7 @@ void FYard::Save()const
     J->SetNumberField(TEXT("losses"),Losses);
     J->SetBoolField(TEXT("sound"),Sound);
     J->SetStringField(TEXT("build"),P.Build.ToString());
+    if(!Origin.IsNone())J->SetStringField(TEXT("origin"),Origin.ToString());
     J->SetStringField(TEXT("trainer"),P.Trainer.ToString());
     J->SetStringField(TEXT("difficulty"),P.Difficulty.ToString());
     // A pre-hunt v1 game can still read this visitor and their equipment.
@@ -83,6 +84,13 @@ void FYard::Load()
             if(!J->TryGetStringField(Field,Id)||!Trial(P,FName(Field),Key(Id)))return false;
         }
         if(!Trial(P,"rounds",NAME_None,NAME_None,Count))return false;
+        FName Registered;
+        if(J->HasField(TEXT("origin")))
+        {
+            FString Identity;
+            if(!J->TryGetStringField(TEXT("origin"),Identity)||!Builds.Contains(Key(Identity)))return false;
+            Registered=Key(Identity);
+        }
         TArray<FName> Collected;
         if(J->HasField(TEXT("hunt"))||J->HasField(TEXT("quarry"))||J->HasField(TEXT("seals")))
         {
@@ -148,6 +156,7 @@ void FYard::Load()
         P.Coins=Money;
         Profile=MoveTemp(P);Wins=Victory;Losses=Defeat;Site=Location;Sound=Hear;
         Seals=MoveTemp(Collected);Crossed=Cleared;
+        Origin=Registered;
         return true;
     };
     if(Read(ProfileFile))return;

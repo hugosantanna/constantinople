@@ -6,6 +6,8 @@
 #include "YardJournal.h"
 #include "YardStudio.h"
 #include "YardMenu.h"
+#include "YardShowcase.h"
+#include "YardCollectionDraw.h"
 #include "YardEffects.h"
 #include "RegiaProps.h"
 #include "Passers.h"
@@ -132,6 +134,7 @@ void FYard::Start(ADistrictMode* Mode,AVisitor* V,APlayerController* PC)
     Portuguese=Mode->bPortuguese;
     SaveEnabled=!Mode->bInspect&&!Mode->bFilm&&!TestOnly&&!FParse::Param(FCommandLine::Get(),TEXT("NoYardSave"));
     ProfileFile=FPaths::ProjectSavedDir()/TEXT("HagiaSophia/BronzeYard.json");
+    if(!SaveEnabled&&Mode->SessionOutfit)Profile=*Mode->SessionOutfit;
     if(Mode->Journal&&!Mode->Journal->Reward().IsNone())
         Profile.Owned.AddUnique(Mode->Journal->Reward());
     if(SaveEnabled)Load();
@@ -191,6 +194,20 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
         }
         if(Review)Review->Playing=false;
         return true;
+    }
+    if(!Playback&&!GalleryRequest.IsNone()&&!Gallery&&Page=="menu"&&Tab=="gear")
+    {
+        Gallery=MakeShared<FYardShowcase>();
+        Gallery->Start(GalleryRequest);
+        GalleryRequest=NAME_None;
+    }
+    if(!Playback&&Gallery)
+    {
+        if(!ReturnRequested&&Gallery->Tick(*this,*PC,Dt))return true;
+        Gallery->Collection.Release();
+        Gallery.Reset();
+        UpdateCamera(0.f,Aspect);
+        if(!ReturnRequested)return true;
     }
     if(!Playback&&!Pending&&Press(EKeys::F7)&&!Review)
     {
@@ -416,6 +433,7 @@ void FYard::UpdateCamera(float Dt,float Aspect)
 bool FYard::Camera(FMinimalViewInfo& Out)const
 {
     if(!Active())return false;
+    if(Gallery&&Gallery->Collection.Camera(Out))return true;
     if(Review)return Review->Test.Camera(Out);
     Out.Location=Eye;Out.Rotation=View;Out.FOV=Lens;
     return true;
@@ -423,6 +441,7 @@ bool FYard::Camera(FMinimalViewInfo& Out)const
 
 void FYard::Pose(APassers& Cast,float Dt)
 {
+    if(Gallery){Cast.ShowTraveller(false);return;}
     if(Review){Review->Render(Cast,*this);return;}
     if(Arms)Arms->Update(Cast,*this,Page=="pause"||Page=="result"?0.f:Dt);
     if(Visuals)Visuals->Update(Cast,*this,Dt);
@@ -431,6 +450,7 @@ void FYard::Pose(APassers& Cast,float Dt)
 void FYard::Draw(AHUD& HUD,UCanvas& C)
 {
     if(Cinematic)return;
+    if(Gallery){FCollectionDisplay::Draw(HUD,C,*this,Gallery->Collection,Gallery->Index,Gallery->AutoTurn);return;}
     if(Review){Review->Draw(HUD,C);return;}
     if(Page=="menu"){if(Menu)Menu->Draw(HUD,C,*this);}
     else FYardHUD::Draw(HUD,C,*this);
@@ -438,6 +458,8 @@ void FYard::Draw(AHUD& HUD,UCanvas& C)
 
 void FYard::Release()
 {
+    if(Gallery){Gallery->Collection.Release();Gallery.Reset();}
+    GalleryRequest=NAME_None;
     Review.Reset();
     if(Visuals)Visuals->Release();
     if(Arms)Arms->Release();

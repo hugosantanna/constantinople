@@ -1,6 +1,7 @@
 #include "DistrictMode.h"
 #include "Yard.h"
 #include "YardJournal.h"
+#include "Arrival.h"
 #include "ProceduralMeshComponent.h"
 #include "RegiaProps.h"
 #include "Passers.h"
@@ -427,7 +428,7 @@ void ADistrictMode::Tick(float Dt)
         PC->SetInputMode(FInputModeGameOnly());
         Intro=Test==TEXT("AreaRun")?0.f:8.f;
         if(!bInspect&&!bFilm)ApplyPreferences(V);
-        if(!bInspect&&(!bFilm||FilmShot=="TestVisit"||FilmShot=="TestGalata"||FilmShot=="TestHunt"||
+        if(!bInspect&&(!bFilm||FilmShot=="Landfall"||FilmShot=="TestArrival"||FilmShot=="TestVisit"||FilmShot=="TestGalata"||FilmShot=="TestHunt"||
            FilmShot=="Journal"||FilmShot=="TestKnot"||FilmShot=="Balance"||FilmShot=="Knot"))
         {
             Journal=MakeShared<FYardJournal>();
@@ -437,6 +438,7 @@ void ADistrictMode::Tick(float Dt)
         if(Test==TEXT("HouseHours")&&!CheckStreetClock()){Finish(false,TEXT("House clock validation failed"));return;}
         if(Test==TEXT("LightDesk")&&!TestStudy()){Finish(false,TEXT("Study validation failed"));return;}
         if(bBookmarkTest&&!TestPreferences(V)){Finish(false,TEXT("Settings validation failed"));return;}
+        PrepareArrival();
         UE_LOG(LogTemp,Display,TEXT("REGIA visitor at %s"),*Last.ToString());
     }
     if(!bInspect&&!bFilm&&bInBackground==FApp::HasFocus())
@@ -500,6 +502,7 @@ void ADistrictMode::Tick(float Dt)
     if(Journal&&Journal->Stage==6&&!Journal->Trace.IsValid()&&Pedestrians.IsValid())
         Journal->Place(*Pedestrians.Get());
     if(bFilm&&RecordYard(V,PC,Dt))return;
+    if(Arrival&&StepArrival(V,PC,Dt))return;
     if(!bInspect)
     {
         const bool FreeHands=GalataIndex<0&&!bFlying&&!bHelp&&!bMap&&!bOptions&&!Study.bOpen&&!Trade.Active()&&
@@ -525,10 +528,13 @@ void ADistrictMode::Tick(float Dt)
            &&FreeHands&&Pedestrians.IsValid()&&Pedestrians->HasVisitor())
         {
             const bool OpenCrossing=bOpenYard&&FParse::Param(FCommandLine::Get(),TEXT("YardCrossing"));
+            const bool OpenGallery=bOpenYard&&FParse::Param(FCommandLine::Get(),TEXT("YardGallery"));
             const bool OpenHunt=OpenCrossing||(bOpenYard&&FParse::Param(FCommandLine::Get(),TEXT("YardHunt")));
             bOpenYard=false;
             Yard=MakeShared<FYard>();
             Yard->Start(this,V,PC);
+            if(!OpenHunt&&OpenGallery)
+                Yard->GalleryRequest=Yard->Profile.Gear.FindRef("weapon");
             if(OpenHunt)
             {
                 // Opening the bestiary alone must not edit the visitor's save.
@@ -549,7 +555,19 @@ void ADistrictMode::Tick(float Dt)
             Yard->Tick(this,V,PC,Dt);
             if(!bFilm&&Before!=bPortuguese)SavePreferences();
             if(Journal)Journal->Practice(*Yard);
-            if(!Yard->Active()){Yard.Reset();bSkipMouse=true;bCursorVisible=false;}
+            if(!Yard->Active())
+            {
+                if(!Yard->Origin.IsNone()||!StreetGear.IsEmpty())
+                {
+                    StreetGear=(Yard->HasNext?Yard->NextBuild:Yard->Profile).Gear;
+                    if(!Yard->SaveEnabled)
+                    {
+                        SessionOutfit=MakeShared<FYardProfile>(Yard->HasNext?Yard->NextBuild:Yard->Profile);
+                        SessionOutfit->Locked=false;
+                    }
+                }
+                Yard.Reset();bSkipMouse=true;bCursorVisible=false;
+            }
             return;
         }
     }
@@ -918,6 +936,11 @@ void ADistrictHUD::DrawHUD()
     }
     if(Mode&&Mode->Yard&&Mode->Yard->Active()&&Canvas&&GEngine)
     {
+        if(Mode->Arrival&&!Mode->Arrival->Complete)
+        {
+            Mode->Arrival->Draw(*this,*Canvas,*Mode->Yard);
+            return;
+        }
         Mode->Yard->Draw(*this,*Canvas);
         return;
     }

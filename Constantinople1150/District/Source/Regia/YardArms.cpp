@@ -7,7 +7,53 @@
 #include "Components/PointLightComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Math/RotationMatrix.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "ProceduralMeshComponent.h"
+
+// The colour parameter multiplies hand-dyed vertex colours in linear
+// light. Keep the weave, roughness, deep lining and metallic hems intact.
+static FLinearColor MantleDye(FName Torso,FName Weapon)
+{
+    if(Torso=="leather")return YardForge::Launcher(Weapon)?
+        FLinearColor(.195f,2.22f,3.55f):FLinearColor(.194f,1.56f,4.19f);
+    if(Torso=="robe")return FLinearColor(.315f,1.09f,6.13f);
+    if(Torso=="linen")return FLinearColor(1.28f,2.57f,1.85f);
+    if(Torso=="lamellar")return FLinearColor(.135f,.76f,1.95f);
+    if(Torso=="mail"&&YardForge::TwoHands(Weapon))return FLinearColor(.62f,.68f,2.51f);
+    return FLinearColor::White;
+}
+
+void FYardMantle::Fit(UPoseableMeshComponent& Body,FName Torso,FName Weapon)
+{
+    const FLinearColor Wanted=MantleDye(Torso,Weapon);
+    if(Wanted==Dye)return;
+    auto* Instance=Cloth.Get();
+    if(!Instance)
+    {
+        for(int32 Index=0;Index<Body.GetNumMaterials();++Index)
+        {
+            auto* Source=Body.GetMaterial(Index);
+            if(!Source||Source->GetFName()!="MI_MadderWool")continue;
+            Instance=UMaterialInstanceDynamic::Create(Source,&Body);
+            if(!Instance)return;
+            Slot=Index;
+            Original=Source;
+            Cloth=Instance;
+            Body.SetMaterial(Slot,Instance);
+            break;
+        }
+    }
+    if(!Instance)return;
+    Instance->SetVectorParameterValue(TEXT("Pigment"),Wanted);
+    Dye=Wanted;
+}
+
+void FYardMantle::Restore(UPoseableMeshComponent& Body)
+{
+    if(Slot!=INDEX_NONE&&Cloth.IsValid()&&Body.GetMaterial(Slot)==Cloth.Get())
+        Body.SetMaterial(Slot,Original.Get());
+    *this=FYardMantle{};
+}
 
 struct FYardReturnPose
 {
@@ -38,6 +84,7 @@ bool FYardArms::Start(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fig
     Double.Location=Fighter.Feet;
     Double.Heading=Fighter.Yaw;
     Cast.SpawnFigure(Double);
+    Figure.Mantle=FYardMantle{};
     Figure.Body=Double.Body;
     auto* Body=Figure.Body.Get();
     if(!Body)return false;
@@ -65,7 +112,7 @@ bool FYardArms::Start(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fig
     return true;
 }
 
-void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fighter)
+void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fighter,bool WornOnly)
 {
     auto* Body=Figure.Body.Get();
     if(!Body)return;
@@ -108,8 +155,9 @@ void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fig
     };
     const FName Weapon=Fighter.Weapon();
     const FName Cover=YardForge::Launcher(Weapon)||YardForge::TwoHands(Weapon)?NAME_None:Fighter.Shield();
-    Gear("weapon",Weapon,Figure.Weapon);
-    Gear("shield",Cover,Figure.Shield);
+    // Leave both hands free to hold the loaf, pottery or torch in the streets.
+    Gear("weapon",Weapon,Figure.Weapon,!WornOnly);
+    Gear("shield",Cover,Figure.Shield,!WornOnly);
     const auto& Act=Fighter.Action;
     const bool Bottle=Act.Kind=="drink"&&Act.Progress>=.157f&&Act.Progress<.869f;
     Gear("flask",Act.Spell,YardForge::Bow(Weapon)?Figure.Right:Figure.Left,Bottle);
@@ -122,6 +170,8 @@ void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fig
 
     auto Joint=[&](FName Name){return Body->GetBoneTransform(Body->GetBoneIndex(Name));};
     const auto Chest=Joint("spine_03");
+    Gear("quiver",Weapon=="crossbow"?FName("boltcase"):FName("bowcase"),
+        YardForge::CaseMount()*Joint("pelvis"),YardForge::Launcher(Weapon));
     auto Frame=[&](FName Start,FName End)
     {
         const FVector Origin=Joint(Start).GetTranslation();
@@ -134,6 +184,7 @@ void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fig
     const auto Hands=Fighter.Gear.FindRef("hands");
     const auto Legs=Fighter.Gear.FindRef("legs");
     const auto Boots=Fighter.Gear.FindRef("feet");
+    if(Fighter.Side==0)Figure.Mantle.Fit(*Body,Torso,Weapon);
     Gear("head",Head,Joint("head"));
     Gear("torso",Torso,Chest);
     Gear("hands_r",Hands,Frame("hand_r","lowerarm_r"));
@@ -146,8 +197,15 @@ void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fig
     Gear("legs_l",Legs,Knee("foot_l","calf_l"));
     Gear("feet_r",Boots,Frame("foot_r","calf_r"));
     Gear("feet_l",Boots,Frame("foot_l","calf_l"));
-    Gear("charm",Fighter.Gear.FindRef("charm"),FTransform(FVector(0.,23.3,14.1))*Chest);
+    // The coat stands proud of the tunic. Without it, bring the pendant
+    // back to the breast and shorten the return of the cord at the neck.
+    const bool Tunic=Torso.IsNone();
+    const double Pendant=Tunic?(Fighter.Side==0?18.86:20.76):23.3;
+    const double ReturnDepth=Tunic?(Fighter.Side==0?.76:.774):1.;
+    Gear("charm",Fighter.Gear.FindRef("charm"),
+         FTransform(FQuat::Identity,FVector(0.,Pendant,14.1),FVector(1.,ReturnDepth,1.))*Chest);
 
+    if(WornOnly)return;
     const bool Launcher=YardForge::Launcher(Weapon);
     FVector LocalTip(0.,0.,YardForge::Length(Weapon));
     if(Weapon=="axe")LocalTip.Y=19.;
@@ -173,7 +231,7 @@ void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fig
         };
         Mark("uiHead",Joint("head"),FVector(-6.,6.5,11.3));
         Mark("uiTorso",Chest,FVector(-12.8,18.6,9.3));
-        Mark("uiCharm",Chest,FVector(0.,24.,14.1));
+        Mark("uiCharm",Chest,FVector(0.,Pendant+.7*ReturnDepth,14.1));
         Mark("uiHands",Frame("hand_l","lowerarm_l"),FVector(0.,6.,10.));
         Mark("uiHandsR",Frame("hand_r","lowerarm_r"),FVector(0.,6.,10.));
         Mark("uiLegs",Knee("foot_r","calf_r"),FVector(0.,7.3,-3.7));

@@ -114,6 +114,7 @@ class APassers : public AActor
 {
     GENERATED_BODY()
     friend struct FYardArms;
+    friend struct FArrivalScribe;
 public:
     APassers();
     UFUNCTION(BlueprintCallable, Category="Residents")
@@ -137,7 +138,8 @@ public:
     double GripMiss=-1.;
     int32 GripPoses=0;
     double ClearCamera(const FVector& Pivot,const FVector& Target,double MaxReach) const;
-    void ShowTraveller(bool Show);
+    void ShowTraveller(bool Show,bool OutfitView=true);
+    int32 StreetPieces()const;
     bool TorchInHand()const {return Traveller.bLit;}
     int32 OvenTrips=0,WindowTrips=0;
     float OvenTravel=0.f;
@@ -160,6 +162,7 @@ private:
     TArray<FNeighbour> Neighbours;
     TArray<FRegiaRig> Rigs;
     FNeighbour Traveller;
+    TSharedPtr<struct FStreetKit> StreetKit;
     FName CarryKind;
     float CarryBlend=0.f;
     FVector CarryCenter=FVector::ZeroVector,CarryExtent=FVector::ZeroVector;

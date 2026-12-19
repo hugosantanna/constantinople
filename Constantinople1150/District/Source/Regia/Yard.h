@@ -16,6 +16,7 @@ struct FYardMenu;
 struct FYardAudio;
 struct FYardEffects;
 struct FYardReview;
+struct FYardShowcase;
 
 // Native yard data. World distances, reaches and speeds use Unreal centimetres.
 // Clocks are seconds. Pierce, block, resist and progress are unit fractions.
@@ -160,6 +161,8 @@ struct FYard
     float Clock=0,Countdown=0,Range=0,PreviewYaw=0,PreviewZoom=1,Feedback=0;
     int32 Round=1,Score[2]={0,0},Winner=-1;
     int32 Site=0;
+    // The identity in the landing register survives a later loadout change.
+    FName Origin;
     void SetSite(int32 Index);
     void FillTrees();
     FVector Centre=FVector::ZeroVector;
@@ -204,10 +207,12 @@ struct FYard
     void Save()const;
     void Load();
     void Event(FName Kind,int32 Side=0,float Damage=0,FName Type=NAME_None,bool Critical=false,FName Resource=NAME_None,
-        FName Action=NAME_None,FName Spell=NAME_None,const FVector* Origin=nullptr);
+        FName Action=NAME_None,FName Spell=NAME_None,const FVector* EventOrigin=nullptr);
     TSharedPtr<FYardArms> Arms;
     TSharedPtr<FYardMenu> Menu;
     TSharedPtr<FYardAudio> Audio;
     TSharedPtr<FYardEffects> Visuals;
     TSharedPtr<FYardReview> Review;
+    TSharedPtr<FYardShowcase> Gallery;
+    FName GalleryRequest;
 };

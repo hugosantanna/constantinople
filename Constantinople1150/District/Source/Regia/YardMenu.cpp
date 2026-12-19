@@ -206,6 +206,12 @@ void FYardMenu::Activate(FYard& Game,FTarget T)
         if(!(Confirm==T)){Confirm=T;ConfirmTime=3.f;Focus=T;return;}
     }
     Confirm={};
+    if(T.Op=="gallery"&&Tab=="gear")
+    {
+        Game.GalleryRequest=Selected.IsNone()?Game.Profile.Gear.FindRef("weapon"):Selected;
+        DoubleClick=0.f;Dragging=false;
+        return;
+    }
     if(T.Op=="inspect"||(T.Op=="close"&&Inspecting))
     {
         if(Tab=="gear"&&!Selected.IsNone())Inspecting=!Inspecting;
@@ -381,6 +387,12 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
     DoubleClick=FMath::Max(0.f,DoubleClick-Dt);
     ConfirmTime=FMath::Max(0.f,ConfirmTime-Dt);
     if(ConfirmTime==0)Confirm={};
+    if(Tab=="gear"&&(Press(EKeys::F8)||Press(EKeys::Gamepad_Special_Right)))
+    {
+        Controller=Game.UsingPad=Press(EKeys::Gamepad_Special_Right);
+        Activate(Game,{"gallery",NAME_None});
+        return true;
+    }
     if(Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right)||Press(EKeys::RightMouseButton))
     {
         if(!Confirm.Op.IsNone())Confirm={};

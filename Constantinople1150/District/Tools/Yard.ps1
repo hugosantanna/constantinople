@@ -5,7 +5,8 @@ param(
     [ValidateSet('Check','Arm','Talent','Train','Magic','Guard','Bow','Spell','Result','Duel','TestGear','TestMenu','TestAI','TestVisit','TestPad',
         'Arrival','Nave','Gold','Senate','Chalke','Dusk','Map','Market','Well','Bakery','Pottery','City','Journal','TestKnot',
         'Balance','Knot','Reading','TestBench','Study','Weaver','Triumph','Fitting','Headland','Court','TestGalata',
-        'TestHunt','Ferryman','Sentinel','Gryphon','Basilisk','Archer','Hound','Fare','Keeper','Lion')]
+        'TestHunt','Ferryman','Sentinel','Gryphon','Basilisk','Archer','Hound','Fare','Keeper','Lion',
+        'Landfall','TestArrival','Collection','TestCollection')]
     [string]$Shot='Check',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group=('Yard'+(Get-Date -Format 'yyyyMMddHHmmss')),
     [ValidateRange(1,3600)][int]$Frames=1,
@@ -28,6 +29,10 @@ if($Shot -eq 'Fare' -and $Frames -lt 60){$Frames=60}
 if($Shot -eq 'TestBench' -and $Frames -lt 420){$Frames=420}
 if($Shot -eq 'TestGalata' -and $Frames -lt 180){$Frames=180}
 if($Shot -eq 'TestHunt' -and $Frames -lt 666){$Frames=666}
+if($Shot -eq 'Landfall'){$Frames=1140}
+if($Shot -eq 'TestArrival'){$Frames=300}
+if($Shot -eq 'Collection'){$Frames=1056}
+if($Shot -eq 'TestCollection'){$Frames=240}
 if($Shot -in $quarries -and $Frames -lt 150){$Frames=150}
 if($Shot -eq 'Fitting' -and $Frames -lt 150){$Frames=150}
 if($Shot -eq 'Headland' -and $Frames -lt 180){$Frames=180}
@@ -98,6 +103,10 @@ if($Shot -eq 'Check'){
         TestVisit='359 on foot at Mangana'
         TestGalata='178 resume the street'
         TestHunt='663 leave hunt on foot'
+        Landfall='landfall'
+        TestArrival='arrival controls'
+        Collection='turntable 44'
+        TestCollection='gallery controls'
         TestPad='353 return to walk'
         TestBench='408 close on foot'
         TestKnot="equipped=$reward"
@@ -133,6 +142,22 @@ if($Shot -eq 'Check'){
             if($observations -notcontains "REGIA film street $expected"){
                 throw "Missing street clock observation $expected. Check $dest."
             }
+        }
+    }
+    if($Shot -eq 'Collection'){
+        $pieces=@(Get-Content -LiteralPath "$dest/result.txt"|Where-Object {$_ -match '^piece [0-9]+ [^ ]+ triangles=[1-9][0-9]* '})
+        if($pieces.Count -ne 44 -or @($pieces | ForEach-Object {($_ -split ' ')[2]} | Sort-Object -Unique).Count -ne 44){
+            throw 'Check individual collection meshes.'
+        }
+    }
+    if($Shot -in 'Landfall','TestArrival'){
+        $report=@(Get-Content -LiteralPath "$dest/result.txt")
+        if(@($report -match '^PASS \d+ calling \d+ ').Count -ne 6 -or !($report -match '^PASS \d+ read back equipment and origin') -or
+           !($report -match '^PASS \d+ on foot at the pier wearing the chosen kit')){
+            throw 'Check character selection, loadout and pier landing.'
+        }
+        if(!(Test-Path -LiteralPath "$dest/Arrival.wav") -or (Get-Item -LiteralPath "$dest/Arrival.wav").Length -lt 6400*$Frames){
+            throw 'Missing arrival audio or incomplete sample clock.'
         }
     }
     for($i=0;$i -lt $Frames;$i+=$Step){

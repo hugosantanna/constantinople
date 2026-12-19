@@ -13,6 +13,7 @@ namespace YardForge
     bool TwoHands(FName Id);
     bool Launcher(FName Id);
     FVector Nock(FName Id,double Draw);
+    FTransform CaseMount();
     // Only the spring and string section changes once gear is equipped.
     void Draw(UProceduralMeshComponent& Mesh,FName Id,double Amount);
 }

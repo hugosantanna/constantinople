@@ -16,6 +16,8 @@ class APassers;
 class UTexture2D;
 struct FYard;
 struct FYardJournal;
+struct FArrival;
+struct FYardProfile;
 
 enum class ETrade : uint8 { Free,Waiting,Approach,Exchange,Receive,Examine,Raise,Stow,Eat,Withdraw };
 struct FRegiaTrade
@@ -113,6 +115,12 @@ public:
     ADistrictMode();
     TSharedPtr<FYard> Yard;
     TSharedPtr<FYardJournal> Journal;
+    TSharedPtr<FArrival> Arrival;
+    TMap<FName,FName> StreetGear;
+    TSharedPtr<FYardProfile> SessionOutfit;
+    void PrepareArrival();
+    bool StepArrival(AVisitor* V,APlayerController* PC,float Dt);
+    void RecordArrival(AVisitor* V,APlayerController* PC);
     void YardFilm(FName Shot,int32 Frame,AVisitor* V,APlayerController* PC);
     bool RecordYard(AVisitor* V,APlayerController* PC,float Dt);
     FName FilmShot;

@@ -8,6 +8,9 @@
 #include "ProceduralMeshComponent.h"
 #include "YardMenu.h"
 #include "YardAudio.h"
+#include "YardShowcase.h"
+#include "ArrivalVoyage.h"
+#include "ArrivalSound.h"
 #include "Acoustics.h"
 #include "UnrealClient.h"
 #include "Engine/World.h"
@@ -266,7 +269,8 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         const bool Timed=RegiaYardFilm::DuelLength(FilmNotes)>0;
         RegiaYardFilm::GuardianRehearsal(FilmNotes);
         const bool Beasts=YardHunt::Verify(FilmNotes,FilmFolder/TEXT("Trophy.json"));
-        const bool OK=RegiaYardFilm::Courts(*GetWorld(),V,FilmNotes)&&Tests&&Timed&&Beasts;
+        const bool Passage=FArrivalVoyage::Verify(FilmNotes)&&FArrivalSound::Verify(FilmNotes);
+        const bool OK=RegiaYardFilm::Courts(*GetWorld(),V,FilmNotes)&&Tests&&Timed&&Beasts&&Passage;
         FilmNotes+=FString::Printf(TEXT("success=%d\n"),int32(OK));
         Write(TEXT("result.txt"),FilmNotes);
         UE_LOG(LogTemp,Display,TEXT("REGIA yard evaluation success=%d"),int32(OK));
@@ -291,7 +295,7 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
     {
         FApp::SetUseFixedTimeStep(true);FApp::SetFixedDeltaTime(1./30.);
         if(FilmShot=="Duel")FilmLength=FMath::Max(1,RegiaYardFilm::DuelLength(FilmNotes));
-        if(MenuTake||Duel||FilmShot=="Study")
+        if(MenuTake||Duel||FilmShot=="Study"||FilmShot=="Collection")
         {
             Yard=MakeShared<FYard>();Yard->Playback=true;
             Yard->Start(this,V,PC);
@@ -316,9 +320,57 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
     }
     // Feed the same player controller used by the walk. Keep all input
     // local to this offscreen world, including the return to city controls.
-    const bool Visit=FilmShot=="TestVisit"||FilmShot=="TestBench"||FilmShot=="TestPad"||
+    const bool ArrivalTake=FilmShot=="Landfall"||FilmShot=="TestArrival";
+    const bool Visit=ArrivalTake||FilmShot=="TestCollection"||FilmShot=="TestVisit"||FilmShot=="TestBench"||FilmShot=="TestPad"||
         FilmShot=="TestGalata"||FilmShot=="TestHunt";
-    if(FilmShot=="Study"&&Yard)
+    if(FilmShot=="Collection"&&Yard)
+    {
+        if(!Yard->Gallery)Yard->Gallery=MakeShared<FYardShowcase>();
+        Yard->Gallery->Record(*Yard,*PC,FilmFrame,FilmNotes);
+    }
+    else if(ArrivalTake)RecordArrival(V,PC);
+    else if(FilmShot=="TestCollection")
+    {
+        const int32 F=FilmFrame;
+        auto Key=[&](int32 At,FKey Which,int32 Hold=1)
+        {
+            if(F==At||F==At+Hold)
+                PC->InputKey(FInputKeyEventArgs::CreateSimulated(Which,F==At?IE_Pressed:IE_Released,F==At?1.f:0.f));
+        };
+        auto Check=[&](int32 At,bool Pass,const TCHAR* Note)
+        {
+            if(F==At)FilmNotes+=FString::Printf(TEXT("%s %d %s\n"),Pass?TEXT("PASS"):TEXT("FAILED"),F,Note);
+        };
+        auto* Shelf=Yard?Yard->Gallery.Get():nullptr;
+        auto Piece=[&](FName Id)
+        {
+            return Shelf&&Shelf->Collection.Items().IsValidIndex(Shelf->Index)&&
+                Shelf->Collection.Items()[Shelf->Index]==Id&&Shelf->Collection.Triangles()>0;
+        };
+        Key(7,EKeys::B);Key(27,EKeys::F8);
+        Check(35,Yard&&!Yard->SaveEnabled&&Piece("sword"),TEXT("open from a fitted sword"));
+        Key(43,EKeys::Left);
+        Check(49,Piece("boltcase"),TEXT("wrap to bolt case"));
+        Key(57,EKeys::Gamepad_DPad_Right);Key(66,EKeys::Gamepad_DPad_Right);
+        Check(73,Piece("axe")&&Yard&&Yard->UsingPad,TEXT("inspect an axe using a controller"));
+        Key(75,EKeys::SpaceBar);
+        Check(89,Shelf&&Shelf->AutoTurn&&Shelf->Yaw>3.f,TEXT("turn the weapon"));
+        Key(92,EKeys::W,9);Key(96,EKeys::MouseScrollUp);
+        Check(108,Shelf&&!Shelf->AutoTurn&&Shelf->Tilt>7.f&&Shelf->Zoom>1.04f,TEXT("tilt and zoom"));
+        Key(111,EKeys::R);
+        Check(120,Shelf&&Shelf->Tilt==0.f&&Shelf->Yaw==0.f&&Shelf->Zoom==1.f,TEXT("reset presentation"));
+        Key(124,EKeys::Escape);
+        Check(135,Yard&&!Shelf&&Yard->Page=="menu"&&Yard->Profile.Coins==160&&Yard->Fighters[0].Weapon()=="sword",
+              TEXT("keep the original equipment and purse"));
+        Key(140,EKeys::Gamepad_Special_Right);
+        Check(150,Piece("sword"),TEXT("controller gallery"));
+        Key(155,EKeys::Gamepad_FaceButton_Right);Key(173,EKeys::F);
+        Check(190,Yard&&!Shelf&&Yard->Page=="arena",TEXT("fight with the same sword"));
+        Key(203,EKeys::B);
+        Check(223,!Yard,TEXT("close on foot"));
+        if(F==224&&!FilmNotes.Contains(TEXT("FAILED")))FilmNotes+=TEXT("PASS gallery controls\n");
+    }
+    else if(FilmShot=="Study"&&Yard)
     {
         if(FilmFrame==-120)
         {

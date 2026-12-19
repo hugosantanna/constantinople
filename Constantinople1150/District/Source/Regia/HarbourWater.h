@@ -26,6 +26,7 @@ class FHarbourWater
 public:
     void Discover(UWorld* World,UInstancedStaticMeshComponent* Spray,const TArray<FVector>& Breakers);
     void Advance(UWorld* World,const FVector& Listener,float Dt);
+    void ArrivalWake(float Elapsed,float Dt);
     bool Immerse(UStaticMeshComponent* Body,FName Surface,FName Kind,float Mass,float Dt,FImmersion& State);
     bool NearWater(const FVector& At) const;
     double Level(const FVector& P) const;

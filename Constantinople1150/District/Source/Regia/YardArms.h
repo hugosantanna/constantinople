@@ -13,6 +13,20 @@ struct FYardFighter;
 struct FYardReturnPose;
 struct FYardCreature;
 
+// Local to one body. The authored madder and its brocade remain the
+// default, including every visit made without choosing an outfit.
+struct FYardMantle
+{
+    void Fit(UPoseableMeshComponent& Body,FName Torso,FName Weapon);
+    void Restore(UPoseableMeshComponent& Body);
+
+private:
+    TWeakObjectPtr<class UMaterialInterface> Original;
+    TWeakObjectPtr<class UMaterialInstanceDynamic> Cloth;
+    int32 Slot=INDEX_NONE;
+    FLinearColor Dye=FLinearColor::White;
+};
+
 struct FYardPiece
 {
     TWeakObjectPtr<UProceduralMeshComponent> Mesh;
@@ -36,6 +50,7 @@ struct FYardFigure : FYardMotionHistory
     TWeakObjectPtr<UPoseableMeshComponent> Body;
     TWeakObjectPtr<UPointLightComponent> Fill;
     int32 Costume=INDEX_NONE;
+    FYardMantle Mantle;
     TMap<FName,FYardPiece> Pieces;
     TMap<FName,FVector> Sockets;
     FTransform Weapon=FTransform::Identity,Shield=FTransform::Identity;
@@ -56,6 +71,7 @@ struct FYardArms
     int32 CreatureParts() const;
 
 private:
+    friend struct FStreetKit;
     FYardFigure Figures[2];
     TWeakObjectPtr<APassers> Home;
     TSharedPtr<FYardReturnPose> ReturnPose;
@@ -63,5 +79,5 @@ private:
     bool Start(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fighter);
     static void Pose(FYardFigure& Figure,const FYardFighter& Fighter,
                      USkeletalMesh& Model,const FRegiaRig& Rig,float Dt);
-    static void Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fighter);
+    static void Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fighter,bool WornOnly=false);
 };

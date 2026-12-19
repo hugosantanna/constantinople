@@ -3,7 +3,7 @@
 #include "YardAudio.h"
 #include "Engine/World.h"
 
-void FYard::Event(FName Kind,int32 Side,float Damage,FName Type,bool Critical,FName Resource,FName Action,FName Spell,const FVector* Origin)
+void FYard::Event(FName Kind,int32 Side,float Damage,FName Type,bool Critical,FName Resource,FName Action,FName Spell,const FVector* EventOrigin)
 {
     const FYardFighter& A=Fighters[Side];
     const FYardFighter& B=Fighters[1-Side];
@@ -32,7 +32,7 @@ void FYard::Event(FName Kind,int32 Side,float Damage,FName Type,bool Critical,FN
         else if(Kind=="heal")Offence.Healing+=Damage;
     }
     E.At=(Hit?B.Feet:A.Feet)+FVector(0,0,Kind=="step"?2:Kind=="heal"?106:122);
-    if(Origin)E.At=*Origin;
+    if(EventOrigin)E.At=*EventOrigin;
     if(const auto* Armour=Items.Find(B.Gear.FindRef("torso")))E.Material=Armour->Type;
     if(Kind=="step")E.Material="stone";
     if(Kind=="block"||Kind=="parry")E.Material=B.Shield().IsNone()?"plate":Items.FindChecked(B.Shield()).Type;
