@@ -18,6 +18,7 @@ CHAPTERS = {
     'Nave': ('I', 'Hagia Sophia', 'Santa Sofia', 'BENEATH THE DOME', 'SOB A CÚPULA'),
     'Senate': ('II', 'The Augustaion', 'O Augustaion', 'THE SENATE HOUSE', 'A CASA DO SENADO'),
     'Chalke': ('II', 'The Chalke Gate', 'Porta de Calce', 'THE IMPERIAL APPROACH', 'O ACESSO IMPERIAL'),
+    'Headland': ('III', 'The upper street', 'A rua alta', 'DAY TO NIGHT', 'DO DIA À NOITE'),
     'Market': ('III', 'On the Mese', 'Na Mese', 'THE MARKET STREET', 'A RUA DO MERCADO'),
     'Bakery': ('III', 'Bread from the oven', 'Pão do forno', 'THE BAKERY', 'A PADARIA'),
     'Balance': ('A', 'The balance', 'A balança', 'IF LEON SIGNS', 'SE LEÃO ASSINAR'),
