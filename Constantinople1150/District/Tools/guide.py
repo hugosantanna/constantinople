@@ -13,8 +13,8 @@ FOLDER.mkdir(parents=True,exist_ok=True)
 W,H=2048,1152
 # Canvas positions must agree with Source/Regia/Guide.cpp. Frame linear
 # transformation from floor metres. Natural church axis appears horizontal.
-ORIGIN=(1623,380)
-RES=3.56
+ORIGIN=(1506,338)
+RES=3.06
 S=2
 GOLD='#daa665';LIGHT='#f4d39d';INK='#142527';GARNET='#8f3429'
 IVORY='#f6ecd6';MUTED='#b9c7bc';RUBY='#bd5742'
@@ -96,6 +96,8 @@ def charts():
         table.append('{'+','.join('%.6f'%a for a in (*pos,pitch,yaw,*world(*xy)))+'},')
         trip.append(stop(label,*pos,pitch,yaw,1.483,True))
     writebytes(ROOT/'Source'/'Regia'/'Destinations.inl',('// Generated from Tools/guide.py\n'+'\n'.join(table)+'\n').encode())
+    projection='// Generated from Tools/guide.py\nconstexpr float MapX=%.1ff,MapY=%.1ff,PixelsPerMetre=%.4ff;\n'
+    writebytes(ROOT/'Source'/'Regia'/'MapProjection.inl',(projection%(*ORIGIN,RES)).encode())
     inspection('Landmarks',trip)
     # Flight starts at the bakery map pin. The remaining positions are
     # optical centres, in metres. The last shot repeats the first vault
@@ -184,6 +186,9 @@ def routes(g):
     dotted(g,[(-178.8,130.6)]+xy('Weavers',1,5)+[(-198.1,96.6),(-199.7,94.4),(-193.,92.3)],GARNET)
     dotted(g,[(-178.6,130.6),(-218.58,142.2)],GARNET)
     dotted(g,xy('WellHouse',0,7),GARNET)
+    journey=route('Enclosure')
+    turn=next(i for i,row in enumerate(journey) if row[0]=='Throne')
+    dotted(g,[row[1:3] for row in journey[:turn+1]],'#374d84')
 def places(g,pt):
     for i,(en,br,key,label,_,__,xy) in enumerate(stops()):
         x,y=world(*xy)
@@ -192,14 +197,19 @@ def places(g,pt):
         g.text(digit(i),x,y-.6,25,IVORY,weight=700,anchor='mm')
     for xy,names in [
         ((-26,-89),('NORTH PORTICO','PÓRTICO NORTE')),
-        ((-198,51),('STONE YARD','PÁTIO DOS CANTEIROS')),
-        ((47,186),('CHALKE','CHALKE'))]:
+        ((-198,51),('STONE YARD','PÁTIO DOS CANTEIROS'))]:
         if not names[pt]:continue
         x,y=world(*xy)
         g.text(names[pt],x,y,19,LIGHT,weight=550,anchor='mm',tracking=2.)
-    for xy,ab in [((-119,47),(-160,51)),((48,139),(47,181))]:
+    for xy,ab in [((-119,47),(-160,51))]:
         g.line([world(*xy),world(*ab)],GOLD,1)
         g.disk(*world(*xy),2.8,GOLD)
+    for (x,y),en,br in [((49,94),'SENATE','SENADO'),((48,139),'CHALKE','CALCE'),
+                        ((77,216.6),'GREAT PALACE','GRANDE PALÁCIO')]:
+        u,v=world(x,y)
+        g.disk(u,v,4.1,GARNET,IVORY,1.2)
+        g.line([(u+4.1,v),(1827,v)],GOLD,1.3)
+        g.text(br if pt else en,1919,v,19,LIGHT,weight=620,anchor='mm',tracking=1.3)
     # True north relative to church axis X, bearing 123.5 degrees.
     x,y=805,178
     g.disk(x,y,60,None,'#977b53',1.2)
@@ -235,8 +245,9 @@ def plate(pt=False):
         w=g.text(place[pt],126,y-.5,33,IVORY,weight=510)
         assert w<428,(place,w)
     g.rule(868,67,503)
-    for y,col,ttl in [(906,RUBY,'Pelas lojas' if pt else 'By the shops'),
-                      (948,'#5ba499','Pela rua dos artesãos' if pt else 'By the artisans’ lane')]:
+    for y,col,ttl in [(895,RUBY,'Pelas lojas' if pt else 'By the shops'),
+                      (929,'#5ba499','Pela rua dos artesãos' if pt else 'By the artisans’ lane'),
+                      (963,'#849de0','Até o Grande Palácio' if pt else 'To the Great Palace')]:
         for x in (72,84,96,108):g.disk(x,y,4.,col)
         g.text(ttl,126,y-.5,26,MUTED)
     g.key('0 – 9',68,1011,33)

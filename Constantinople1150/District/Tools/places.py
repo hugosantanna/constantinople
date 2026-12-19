@@ -4,6 +4,7 @@ church axis, Y south. The approach shot and heading fix the reading side.
 """
 from stonework import *
 from mason import Frame
+from palacewalk import SHOW_CARVING
 
 # Key, centre of the area, half-widths, approach in an existing ground test,
 # name, evidence and reconstructed detail. Narrower zones have priority.
@@ -50,7 +51,7 @@ SITES=[
 ('Gate',(47,135,16,19),'Chalke','Icon','Chalke Gate','Porta de Calce',
  'Walk under the dome to enter the Great Palace. In the sixth century Procopius described a ceiling mosaic showing Justinian and Theodora. We imagined its position, the figures and the gate in 1150.',
  'Passe sob a cúpula para entrar no Grande Palácio. No século VI, Procópio descreveu um mosaico no teto com Justiniano e Teodora. Imaginamos sua posição, as figuras e a aparência da porta em 1150.'),
-('Senate',(42,94,17,16),'Senate','Steps','Senate House','Casa do Senado',
+('Senate',(53,94,25.5,16),'Senate','Steps','Senate House','Casa do Senado',
  'Procopius described a Senate House east of the square. Its porch had six white columns and statues above the roof. We used his sixth-century account to imagine the portico. How much remained in 1150 is uncertain.',
  'Procópio descreveu uma sede do Senado a leste da praça. O pórtico tinha seis colunas brancas e estátuas sobre o telhado. Usamos o relato do século VI para imaginar a fachada. Quanto restava em 1150 é incerto.'),
 ('Books',(-52,48,8,10),'Letters','Pen','Hall of letters','Sala dos escribas',
@@ -62,7 +63,17 @@ SITES=[
 ('Mese',(-184,125,66,26),'Headway','Start','The Mese','A Mese',
  'The main avenue began at the Milion. Shops and porticoes bordered stretches of this processional route. We have imagined the frontages, street width and daily traffic in this part of the city.',
  'A avenida principal começava no Milion. Lojas e pórticos ladeavam trechos dessa rota de procissões. Imaginamos as fachadas, a largura da rua e o movimento cotidiano nesta parte da cidade.'),
+('Watch',(47,169.5,26.5,16.9),'Porters','InCourt','Guard court','Pátio da guarda',
+ 'Step under the portico and look for the red shields. Guards served near the Chalke. We imagined their room here, with a place to write and racks for their equipment. The arched passage leads to the palace garden.',
+ 'Passe sob o pórtico e procure os escudos vermelhos. Havia guardas perto da Porta de Calce. Imaginamos aqui uma sala com uma mesa para escrever e suportes para as armas. A passagem em arco leva ao jardim do palácio.'),
+('Palace',(60,215.6,39.6,29.5),'Enclosure','AudienceHall','Great Palace','Grande Palácio',
+ 'The Great Palace spread over several terraces. Here we imagine two courts and an audience hall. A tenth-century envoy saw gilded lions and a tree full of singing birds in the Magnaura. Their fate by 1150 is uncertain.',
+ 'O Grande Palácio ocupava vários terraços. Imaginamos aqui dois pátios e um salão de audiências. No século X, um embaixador viu na Magnaura leões dourados e uma árvore cheia de pássaros que cantavam. Não sabemos se ainda existiam em 1150.'),
 ]
+if SHOW_CARVING:
+    SITES.append(('Oyster',(80.24,207.98,4.97,4.51),'Lapidary','Stand','The stone oyster','A ostra de pedra',
+        'A Byzantine poet marvelled at an oyster that grew from stone without water. The heading places the carving in the Great Palace. We imagined the two valves, the pedestal and this spot by a window.',
+        'Um poeta bizantino se admirou com uma ostra que brotou da pedra sem água. O título do poema situa a escultura no Grande Palácio. Imaginamos as duas conchas, o pedestal e este lugar junto à janela.'))
 AREAS=[('Courtyards','Pátios'),('Palace district','Bairro do palácio'),('North portico','Pórtico norte'),
        ('Streets of the Mese','Ruas da Mese'),('The stone yard','Pátio dos canteiros')]
 
@@ -179,13 +190,15 @@ def pages():
     Image.fromarray(shade).save(FOLDER/'AreaShade.png')
     for lang in (0,1):
         title=Canvas(1024,120*(len(SITES)+len(AREAS)))
-        card=Canvas(2048,444*9)
+        # Keep both dimensions below 4096. The matching UV grid is read
+        # from GuideSites.inl and the three columns in RegiaGuide.
+        card=Canvas(1024*3,444*((len(SITES)+2)//3))
         for i,name in enumerate([s[4+lang] for s in SITES]+[s[lang] for s in AREAS]):
             y=i*120
             w=title.text(name,512,y+58,69,IVORY,'title',625,anchor='mm')
             assert w<1014,(name,w)
             if i>=len(SITES):continue
-            x=1024*(i%2);y=444*(i//2)
+            x=1024*(i%3);y=444*(i//3)
             card.rect(x+6,y+7,1012,430,'#0c2225f7',r=5)
             card.rect(x+18,y+19,988,406,None,'#9d7e52',1)
             card.motif(x+66,y+61,15)

@@ -94,7 +94,8 @@ def check_scene():
         for variant in range(8):
             name=f'{surface}{variant}.wav'
             check((art/'Sound'/name).is_file(),name)
-    check(sum(a[-1]=='Interpretation' for a in scene['actors'])==18,'Guide stand count')
+    signs=sum(row.startswith('{') for row in (art.parent/'Source'/'Regia'/'GuideSites.inl').read_text('utf8').splitlines())
+    check(signs>=20 and sum(a[-1]=='Interpretation' for a in scene['actors'])==signs,'Guide stand count')
     check(sum(a[0].startswith('StoaSupport') for a in scene['actors'])==32,'Exposed portico supports')
     check(sum(a[-1]=='ShadeCloth' for a in scene['actors'])==12,'Awning count')
     check(sum(a[-1]=='LiveHearth' for a in scene['actors'])==1,'Oven flame')
@@ -123,7 +124,7 @@ def check_scene():
     take=read(plan/'WalkFilm.json')['stops']
     check(take[0][7] and not any(q[7] or q[8]!=take[0][8] for q in take[1:]),'Cut in walk')
     for route in ('Plaques','PlaqueText'):
-        check(len(read(plan/(route+'.json'))['stops'])==18,route+' count')
+        check(len(read(plan/(route+'.json'))['stops'])==signs,route+' count')
     print(len(scene['meshes']),'models,',len(scene['actors']),'placements,',scene['population'],'residents.')
 if __name__=='__main__':
     check_sources()

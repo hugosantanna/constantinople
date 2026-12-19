@@ -19,3 +19,17 @@ In the installed game the original Senate (80.10 m), Chalke (174.68 m) and Terra
 The [household evidence and source concordance](HISTORICAL_SOURCES.md#the-houses-of-officials-the-chalke-and-the-great-palace--19-december-2026) separate three settings. A court official could display his loyalty at his own gate. The Chalke led to the imperial enclosure. The six-column portico belonged to the Senate. Treat a reconstruction of the first as a domestic threshold, and leave the civic and imperial entrances identifiable on the walk.
 
 Use fictional households where a route needs an address. A patron named in a poem gives us no street coordinate or guaranteed seat on the council. Maria Doukaina’s votive cloth dates to 1167–1176. Keep it out of the 1150 view. The Great Palace oyster offers a subject for a separate carving study. Its location within the complex remains unknown.
+
+## Through the gate
+
+Face the six white columns across the Augustaion. The five steps lead to an open Senate hall and its raised end. On returning to the square, turn towards the Chalke. Walk under the vault and through the second pair of bronze leaves to reach the guard court. The covered walk gives access to the room with the shields. A crosswall separates that court from a garden with a pool and arbour. Turn towards the five arches, climb three shallow steps and pass through the curtains’ line of sight to the hall. Four more steps reach the throne platform. Visitors can retrace the route all the way to the church.
+
+Only an **upper palace visit** is modelled here. Exterior ranges close the two courts. The playable reception suite, watchroom and garden are a compact interpretation of the relationships in [the historical notes](HISTORICAL_SOURCES.md#inside-the-upper-palace--19-december-2026). The position of the reception room in particular is an artistic choice. The lower palace, the Daphne and the route to the imperial harbour lie beyond this boundary.
+
+### Repeatable checks
+
+Bake the district and run `python District/Tools/palacewalk.py`. It checks for resets after each start, collision on nine routes, the two rear and four front Senate bearings, measured tread changes and connected map samples. The optional carving, stand, local collision, sign and Lapidary route follow `palacewalk.SHOW_CARVING`. Rebuild from Southern or earlier after changing that switch.
+
+* **Enclosure** starts beside the church, passes the Senate, crosses both thresholds, enters the garden and hall and walks back. **Embassy** starts in the council room.
+* **Senate**, **Council** and **Chalke** isolate the square, chamber and gate. **Porters**, **Garden**, **Audience** and **Lapidary** cover details and changes of level.
+* The first static survey found a connected 454.15 m Enclosure path and a 440.91 m Embassy path. It measured five 144 mm porch risers, three 141 mm hall risers and four 146 mm dais risers in the model. These are game dimensions. Verify both walking cameras and both lighting states in a package before accepting the work.

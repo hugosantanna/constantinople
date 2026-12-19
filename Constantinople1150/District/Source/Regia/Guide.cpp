@@ -17,6 +17,7 @@
 
 namespace RegiaGuide
 {
+    #include "MapProjection.inl"
     struct FDestination
     {
         double X,Y,Floor,Pitch,Yaw,PinX,PinY;
@@ -321,7 +322,7 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
         if(PlayerOwner&&PlayerOwner->GetPawn())
         {
             const auto P=Mode->ReviewPosition(PlayerOwner->GetPawn());
-            const float U=1623.f+float(P.X)*.0356f,V=380.f+float(P.Y)*.0356f;
+            const float U=MapX+float(P.X)*PixelsPerMetre*.01f,V=MapY+float(P.Y)*PixelsPerMetre*.01f;
             const float Angle=float(Mode->bFlying?Mode->FlyFacing.Yaw:PlayerOwner->GetControlRotation().Yaw);
             if(U>=0&&U<=2048&&V>=0&&V<=1152)DrawTexture(Papers[Here],X+(U-40)*K,Y+(V-40)*K,80*K,80*K,0,0,1,1,
                         FLinearColor::White,BLEND_Translucent,1.f,false,Angle,FVector2D(.5,.5));
@@ -520,7 +521,8 @@ namespace RegiaGuide
         #include "GuideSites.inl"
     };
     static constexpr int32 SitesCount=UE_ARRAY_COUNT(Sites),Regions=SitesCount+5;
-    static_assert(SitesCount==18);
+    static constexpr int32 Columns=3,Rows=(SitesCount+Columns-1)/Columns;
+    static_assert(Columns*1024<=4096 && Rows*444<=4096);
 }
 void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
 {
@@ -536,7 +538,7 @@ void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
     const auto P=ReviewPosition(V)*.01;
     const auto Eye=P+FVector(0.,0.,.8);
     const auto Look=PC->GetControlRotation().Vector();
-    int32 Zone=P.Y< -34.?20:P.X>26.?19:P.X< -113.?21:P.Y>143.?22:18;
+    int32 Zone=SitesCount+(P.Y< -34.?2:P.X>26.?1:P.X< -113.?3:P.Y>143.?4:0);
     double Priority=1.e8;
     for(int32 I=0;I<SitesCount;I++)
     {
@@ -619,7 +621,7 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
         const int32 Index=Mode->Reading;
         DrawRect(FLinearColor(.002f,.008f,.011f,.398f),0,0,W,H);
         DrawTexture(Papers[PT?ReadPT:ReadEN],Centre-512*K,H*.495f-222*K,1024*K,444*K,
-            (Index%2)*.5f,(Index/2)/9.f,.5f,1.f/9);
+            (Index%Columns)/float(Columns),(Index/Columns)/float(Rows),1.f/Columns,1.f/Rows);
         return;
     }
     if(Mode->bInspect&&Mode->bSignsHidden)return;
@@ -651,8 +653,8 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
     }
     if(!Mode->bFlying&&T<3.55f&&Mode->Nearby<0)return;
     const auto P=Mode->ReviewPosition(Pawn)*.01;
-    const float U=1623.f+float(P.X)*3.56f,V=380.f+float(P.Y)*3.56f;
-    const float Span=208.f,Side=202*A,Mid=W-173*A,Top=84*A;
+    const float U=MapX+float(P.X)*PixelsPerMetre,V=MapY+float(P.Y)*PixelsPerMetre;
+    const float Span=58.43f*PixelsPerMetre,Side=202*A,Mid=W-173*A,Top=84*A;
     const float X=Mid-Side*.5f,R=Side/Span;
     const float Left=FMath::Clamp(U-.5f*Span,0.f,2048.f-Span);
     const float Upper=FMath::Clamp(V-.5f*Span,0.f,1152.f-Span);
@@ -664,7 +666,7 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
     for(int32 I=0;I<SitesCount;I++)
     {
         const auto& D=Sites[I];
-        const float Dx=1623.f+3.56f*D.X-Left,Dy=380.f+3.56f*D.Y-Upper;
+        const float Dx=MapX+PixelsPerMetre*D.X-Left,Dy=MapY+PixelsPerMetre*D.Y-Upper;
         if(Dx<8||Dy<8||Dx>Span-8||Dy>Span-8)continue;
         const float Px=X+Dx*R,Py=Top+Dy*R;
         const float Q=I==Mode->Area?7.6f:6.f;

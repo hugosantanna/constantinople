@@ -8,7 +8,7 @@ from verger import *
 from marble import opus_panel,skirt
 from vaulting import strip
 import mosaic
-from fixtures import hang
+import courtlight
 from forum import patterned_square
 from finishes import cv2,writeimage,noise,norm,maps,scanned
 COURT=-.343
@@ -128,7 +128,7 @@ def senate_house():
         for x,m,w in [(1.967,'Black',.071),(2.296,'Giallo',.601),(2.627,'Verde',.122)]:
             p.slab(m,x*s,6.472,.02,w,11.85,.082,.012)
         sitting(p,q,s*6.27,1.476,.021,0)
-        standard(p,q,s*3.893,1.141,.018,power=1.692)
+        courtlight.standard(p,q,s*3.893,1.141,.018,power=1.692)
         for t in [-1,1]:pots(p,s*6.27+t*1.538,1.357,.013,0 if t<0 else 2,'Fern',1.297,int(s*41+t*6))
     paired(p,q)
     council.chamber()
@@ -166,7 +166,7 @@ def colonnade():
         anthemion(a,10.196,shaft,1.,1)
         for y in [3.166,6.727,9.911]:
             p.rod('Bronze',(10.919*s,y,shaft-.233),(10.919*s,y,shaft+.084),.077,n=8)
-            hang(p,s*10.917,y,shaft-.219,4.641,'Lamp_SilverDish',1.76,1.463)
+            courtlight.hang(p,s*10.917,y,shaft-.219,4.641,'Flask',1.76,1.463)
     # Shallow transverse vault. Piers and upper mouldings remain visibly
     # separate behind its curved reveal. Lead sheets overlap in the gutters.
     roof=p.sub(y=5.531)
@@ -184,7 +184,7 @@ def colonnade():
     roof.arch('Giallo',0,6.21,spring,10.778,.25,.118,n=88,rise=rise-.203)
     roof.arch('MarbleCut',0,6.117,spring,11.624,.381,.26,n=87,rise=rise+.642)
     for s in [-1,1]:
-        hang(p,s*4.408,5.551,17.291,5.743,'Polykandelon_Disc',1.562,1.266)
+        courtlight.hang(p,s*4.408,5.551,17.291,5.743,'Rails',1.562,1.266)
     paired(p,q)
 def chalkites(p,width,thick,bottom,top):
     inject('Panel_Chalkites_C',ART/'Original'/'Chalkites.png')
@@ -225,7 +225,7 @@ def gate_portal(p,q,front=True):
         p.box('GoldVault',0,0,rise-.079,clear+.028,thick,high-rise+.084)
         blind_arch(p,0,.801,8.612,4.697,5.456,'Proconnesian','Porphyry',1)
         rosette(p,0,.973,11.188,1.655,'Gilt','Verde',12)
-        for s in [-1,1]:standard(p,q,(clear*.5+1.372)*s,1.797,.026,24*s,1.694)
+        for s in [-1,1]:courtlight.standard(p,q,(clear*.5+1.372)*s,1.797,.026,24*s,1.694)
     for s in [-1,1]:
         dx=(width-clear)/2
         x=s*(width+clear)*.25
@@ -262,7 +262,7 @@ def gate_portal(p,q,front=True):
         for s in [-1,1]:
             p.rod('BronzeDoor',(s*2.689,.631,12.419),(s*2.689,1.891,12.419),.061,n=9)
             p.rod('Bronze',(s*2.689,.774,11.572),(s*2.689,1.826,12.426),.032,n=7)
-            hang(p,s*2.689,1.739,12.499,11.434,'Lamp_SilverDish',2.446,1.571)
+            courtlight.hang(p,s*2.689,1.739,12.499,11.434,'Flask',2.446,1.571)
     if front:
         a=p.sub(y=.789)
         decorated_rim(a.sub(y=.547),width,16.038,1.149)
@@ -402,9 +402,9 @@ def gates():
                 a.arch('Proconnesian',0,11.202,spring,r-.187,.254,.325,n=51)
                 a.sub(x,9.717,0,90).arch('Pavonazzetto',0,0,spring,1.517,side,.593,n=24,rise=2.399)
                 a.sub(x,9.717,0,90).arch('GoldVault',0,0,spring,1.433,side+.055,.186,n=25,rise=2.326)
-                hang(a,x,9.736,spring+.013,3.584,'Lamp_SilverDish',2.213,1.273)
+                courtlight.hang(a,x,9.736,spring+.013,3.584,'Flask',2.213,1.273)
         a.box('Lead',0,7.142,17.076,16.599,2.347,.184,.024,c=.883)
-        hang(a,0,6.613,15.943,5.217,'Polykandelon_Cross',1.291,1.258)
+        courtlight.hang(a,0,6.613,15.943,5.217,'Hexagon',1.291,1.258)
         p.mesh.flush()
     # Inner surface of the dome and facade of the drum.
     mosaic_drum(p,r,spring)
@@ -413,7 +413,7 @@ def gates():
     x=3.834
     apex=spring+r+3.331+4.384*sqrt(1.-(x/r)**2)
     for sign in (-1,1):
-        hang(p,x*sign,0,apex+.032,7.433,'Polykandelon_Disc',1.67,1.486)
+        courtlight.hang(p,x*sign,0,apex+.032,7.433,'Hexagon',1.67,1.486)
     lamp(p.pt(.34,.091,18.937),'SkyFill',1284,777,5350)
     paired(p,q)
 def stoa_back(p,q,n,openings,step=4.75,style=0,omit=()):
@@ -437,7 +437,7 @@ def stoa_back(p,q,n,openings,step=4.75,style=0,omit=()):
             for s in (-1,1):
                 a.rod('BronzeEdge',(s*1.942,0,3.169),(s*1.942,.791,3.578),.039,n=8)
                 a.rod('BronzeDoor',(s*1.942,0,3.611),(s*1.942,.841,3.611),.069,n=9)
-                hang(a,s*1.942,.714,3.66,2.422,'Lamp_GlassSingle',2.356,1.163)
+                courtlight.hang(a,s*1.942,.714,3.66,2.422,'Hood',2.356,1.163)
         else:
             a.box('Bedrock',0,.042,-.331,step+.015,.233,1.232,.027,c=.818,chip=.789,offset=True)
             a.box('Chalk',0,.081,.877,step+.033,.313,.151,.023,c=.872)
@@ -615,4 +615,7 @@ def coffers(p,z,h):
             p.rod('Giallo',b,at(u,v,.153),.212,n=14)
             p.rod('Chalk',b,at(u,v,.208),.117,n=14)
 def palace():
+    courtlight.materials()
     concourse();senate_house();colonnade();gates();palace_visits()
+    from upper import upper
+    upper()

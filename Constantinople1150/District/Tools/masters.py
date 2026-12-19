@@ -45,6 +45,7 @@ areas={
     'WestFront':((-49.,30.),32.,['LimeFlight','Plates']),
     'North':((-4.,-52.),39.,['College','Treasury']),
     'Chalke':((43.,117.),46.,['Chalke','Senate','Council','Guards']),
+    'Palace':((54.,190.),63.,['Enclosure','Embassy','Garden','Audience','Porters','Lapidary']),
     'Writers':((-31.,58.),27.,['Font','Copyist','Clerks']),
     'Silk':((-39.,161.),29.,['Zeuxippos','Shuttles']),
     'Streets':((-209.,126.),32.,['Exchange','Beyond','Courts']),

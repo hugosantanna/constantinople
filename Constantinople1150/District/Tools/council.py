@@ -5,7 +5,7 @@ Local origin is the threshold, +Y toward the square, -Y into the building.
 from verger import *
 from scholars import scribe,chest
 from marble import opus_panel
-from fixtures import hang,standard
+from courtlight import hang,standard
 from courtcloth import hanging
 
 WIDTH=29.86
@@ -218,9 +218,9 @@ def chamber():
             f.drum('Bronze',0,0,16.877,.373,.149,n=24,b=.028)
             f.round('Gilt',0,0,16.819,.179,.127,n=14)
         if j in (1,4,7,9):
-            hang(p,0,y,16.259,5.76,'Polykandelon_Disc',2.65,1.568)
+            hang(p,0,y,16.259,5.76,'Rails',2.65,1.568)
             for s in (-1,1):
-                hang(p,s*10.246,y,16.27,4.12,'Lamp_SilverDish',1.911,1.326)
+                hang(p,s*10.246,y,16.27,4.12,'Flask',1.911,1.326)
                 lamp(p.pt(s*11.,y,9.),'SkyFill',482,1218,5520)
         p.mesh.flush()
     paired(p,q)
