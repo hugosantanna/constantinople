@@ -1,4 +1,5 @@
 #include "DistrictMode.h"
+#include "Acoustics.h"
 #include "RegiaProps.h"
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -126,6 +127,8 @@ void ADistrictMode::TestSea(AVisitor* V,APlayerController* PC,float Dt)
             {Fail(TEXT("jug did not settle on bed"));return;}
             if(Water.WakeSignals<2||G->Throws!=2||G->Grabs!=2||G->Holding())
             {Fail(TEXT("missing release or wave packet"));return;}
+            if(Acoustics->IsEnabled()&&Acoustics->WaterImpacts()!=2)
+            {Fail(TEXT("expected two spatial water sounds"));return;}
             if(!Water.FieldReady()){Fail(TEXT("surface or splash outside limits"));return;}
             if(!Water.BoatsReady()){Fail(TEXT("moorings or buoyancy outside limits"));return;}
             UE_LOG(LogTemp,Display,TEXT("REGIA immersion bucket %.1f cm, pitcher %.1f cm below surface. %d impulses"),

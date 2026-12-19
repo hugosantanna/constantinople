@@ -440,7 +440,8 @@ void ARegiaProps::Impacts()
         NoSoundUntil=Now+.038;
         const FName Cue=Breaks?FName(TEXT("ClayBreak")):
             FName(*FString::Printf(TEXT("Tap_%s"),*Def.Surface.ToString()));
-        if(District.IsValid()&&District->Acoustics)
+        const bool Submerged=S.Immersion.Wet&&S.Immersion.SurfaceOffsetCm<-30.f;
+        if(!Submerged&&District.IsValid()&&District->Acoustics)
             District->Acoustics->Work(Cue,HitInfo.Point,Breaks?.91f:FMath::Clamp(HitInfo.Speed/688.f,.13f,.78f));
         ++Taps;
         if(Breaks)
