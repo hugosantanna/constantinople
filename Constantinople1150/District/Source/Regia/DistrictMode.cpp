@@ -2,6 +2,7 @@
 #include "Yard.h"
 #include "YardJournal.h"
 #include "Arrival.h"
+#include "ChapterRun.h"
 #include "ProceduralMeshComponent.h"
 #include "RegiaProps.h"
 #include "Passers.h"
@@ -428,17 +429,25 @@ void ADistrictMode::Tick(float Dt)
         PC->SetInputMode(FInputModeGameOnly());
         Intro=Test==TEXT("AreaRun")?0.f:8.f;
         if(!bInspect&&!bFilm)ApplyPreferences(V);
-        if(!bInspect&&(!bFilm||FilmShot=="Landfall"||FilmShot=="TestArrival"||FilmShot=="TestVisit"||FilmShot=="TestGalata"||FilmShot=="TestHunt"||
+        const bool StoryTake=bFilm&&(FilmShot=="TheBell"||FilmShot=="TestChapter"||FilmShot=="Valley");
+        const bool PreviewChapter=!bInspect&&!bFilm&&FParse::Param(FCommandLine::Get(),TEXT("ChapterOne"));
+        if(StoryTake)bPortuguese=FParse::Param(FCommandLine::Get(),TEXT("YardPT"));
+        if(!bInspect&&(!bFilm||StoryTake||FilmShot=="Landfall"||FilmShot=="TestArrival"||FilmShot=="TestVisit"||FilmShot=="TestGalata"||FilmShot=="TestHunt"||
            FilmShot=="Journal"||FilmShot=="TestKnot"||FilmShot=="Balance"||FilmShot=="Knot"))
         {
             Journal=MakeShared<FYardJournal>();
-            const bool Local=!bFilm&&!FParse::Param(FCommandLine::Get(),TEXT("NoYardSave"));
+            const bool Local=!bFilm&&!PreviewChapter&&!FParse::Param(FCommandLine::Get(),TEXT("NoYardSave"));
             Journal->Init(Local?FPaths::ProjectSavedDir()/TEXT("HagiaSophia/BlueKnot.json"):FString(),bPortuguese);
+            if(!bFilm||StoryTake)
+            {
+                Chapter=MakeShared<FChapterRun>();
+                Chapter->Init(*this);
+            }
         }
         if(Test==TEXT("HouseHours")&&!CheckStreetClock()){Finish(false,TEXT("House clock validation failed"));return;}
         if(Test==TEXT("LightDesk")&&!TestStudy()){Finish(false,TEXT("Study validation failed"));return;}
         if(bBookmarkTest&&!TestPreferences(V)){Finish(false,TEXT("Settings validation failed"));return;}
-        PrepareArrival();
+        if(!PreviewChapter)PrepareArrival();
         UE_LOG(LogTemp,Display,TEXT("REGIA visitor at %s"),*Last.ToString());
     }
     if(!bInspect&&!bFilm&&bInBackground==FApp::HasFocus())
@@ -449,7 +458,7 @@ void ADistrictMode::Tick(float Dt)
     }
     Time+=Dt;
     HourNotice=FMath::Max(0.f,HourNotice-Dt);
-    if(!bInspect&&!bFilm&&!Yard&&(!Journal||!Journal->Open)&&!bHoldTime&&!bInBackground&&
+    if(!bInspect&&!bFilm&&!Yard&&(!Journal||!Journal->Open)&&(!Chapter||!Chapter->Book.Open)&&!bHoldTime&&!bInBackground&&
        !bFreeze&&!bPhotograph&&!Study.bOpen&&!bMap&&!bOptions&&!bHelp)
         AdvanceHour(Dt);
     NoticeSeconds=FMath::Max(0.f,NoticeSeconds-Dt);
@@ -507,6 +516,12 @@ void ADistrictMode::Tick(float Dt)
     {
         const bool FreeHands=GalataIndex<0&&!bFlying&&!bHelp&&!bMap&&!bOptions&&!Study.bOpen&&!Trade.Active()&&
             Reading==INDEX_NONE&&(!Market.IsValid()||!Market->Holding());
+        if(Chapter)
+        {
+            const bool Handled=Chapter->Tick(*this,*V,*PC,Dt,FreeHands&&!bPhotograph);
+            if(bFilm)Chapter->FilmAudio(*this);
+            if(Handled)return;
+        }
         if(Journal&&!Yard&&!bInBackground)
         {
             if(!Trade.Active())Journal->Receipt(Trade.Orders,bPortuguese);
@@ -929,6 +944,7 @@ void ADistrictHUD::DrawHUD()
 {
     Super::DrawHUD();
     auto* Mode=Cast<ADistrictMode>(GetWorld()->GetAuthGameMode());
+    if(Mode&&Mode->Chapter&&Canvas&&GEngine&&Mode->Chapter->Draw(*Mode,*this,*Canvas))return;
     if(Mode&&Mode->Journal&&Mode->Journal->Open&&Canvas&&GEngine)
     {
         Mode->Journal->Draw(*this,*Canvas,Mode->bPortuguese);

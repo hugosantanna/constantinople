@@ -236,7 +236,8 @@ void FYard::Impact(int32 Side,FName Kind,FName Spell,float Power,float Flight)
     // The archer's charged arrow applies its effect on an actual capsule
     // hit. A close bash and a spell using the same bow never trigger it.
     const bool Natural=A.Creature=="archer"?(Shot&&!Magic&&!Bash):Edge;
-    if(!A.Creature.IsNone()&&!Ward&&(!Guard||Broke)&&Natural)YardHunt::OnContact(A,B,Heavy);
+    if(!A.Creature.IsNone()&&A.ChapterSkin.IsNone()&&!Ward&&(!Guard||Broke)&&Natural)
+        YardHunt::OnContact(A,B,Heavy);
     // The damage readout shows the force of the blow. The record counts
     // only health actually lost, even on a finishing blow.
     Record[Side].Damage+=FMath::Min(B.HP,Damage);

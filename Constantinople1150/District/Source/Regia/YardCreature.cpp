@@ -1,4 +1,5 @@
 #include "YardCreature.h"
+#include "CryptDead.h"
 #include "Yard.h"
 #include "Passers.h"
 #include "ProceduralMeshComponent.h"
@@ -45,6 +46,11 @@ void FYardCreature::Release()
 
 void FYardCreature::Update(APassers& Cast,FName Which,const FYardFighter& F,double Range,float Dt,TMap<FName,FVector>& Output)
 {
+    // This is a visual override only. Cache by the individual skin so a
+    // chapter transition cannot reuse pieces of the ferryman or another dead.
+    const FName Skin=F.ChapterSkin.IsNone()?Which:F.ChapterSkin;
+    const bool Crypt=Skin=="cryptdead"||Skin=="cryptdead1"||Skin=="cryptdead2";
+    if(Crypt)Which=Skin;
     if(Owner.Get()!=&Cast||Species!=Which)
     {
         Release();
@@ -74,7 +80,7 @@ void FYardCreature::Update(APassers& Cast,FName Which,const FYardFighter& F,doub
     Walk+=Gain*(Travel-Walk);
     Brace+=Gain*((F.Guarding?1.:0.)-Brace);
     if(Cut)Gait=0.;
-    const double Step=Which=="gryphon"?164.:Which=="sentinel"||Which=="keeper"?142.:
+    const double Step=Crypt?96.:Which=="gryphon"?164.:Which=="sentinel"||Which=="keeper"?142.:
         Which=="hound"?132.:Which=="lion"?178.:128.;
     Gait=FMath::Fmod(Gait+FMath::Min(410.,P.Speed)*P.Dt*YardForge::Tau/Step,YardForge::Tau);
     P.Stride=Gait;P.Move=Walk;P.Guard=Brace;
@@ -83,7 +89,9 @@ void FYardCreature::Update(APassers& Cast,FName Which,const FYardFighter& F,doub
 
     Root=FTransform(FRotator(0.,F.Yaw,0.),F.Feet);
     Output.Reset();Markers=&Output;
-    if(Which=="ferryman")YardCreatures::Ferryman(*this,P);
+    if(Crypt)
+        FCryptDead::Pose(*this,P,Which=="cryptdead2"?2:Which=="cryptdead1"?1:0);
+    else if(Which=="ferryman")YardCreatures::Ferryman(*this,P);
     else if(Which=="sentinel")YardCreatures::Sentinel(*this,P);
     else if(Which=="gryphon")YardCreatures::Gryphon(*this,P);
     else if(Which=="basilisk")YardCreatures::Basilisk(*this,P);

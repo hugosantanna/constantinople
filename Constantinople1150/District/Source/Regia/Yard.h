@@ -67,6 +67,7 @@ struct FYardAction
 struct FYardFighter : FYardProfile
 {
     FName Creature;
+    FName ChapterSkin;
     int32 Side=0;
     FVector Feet=FVector::ZeroVector,Velocity=FVector::ZeroVector;
     float Yaw=0,Speed=0,Strafe=0,Forward=0,Clock=0;
@@ -142,6 +143,7 @@ struct FYard
     void ApplyNext();
     FName FromMenu;
     bool HasKept=false,SaveEnabled=true,TestOnly=false,Playback=false,Cinematic=false;
+    bool ChapterCombat=false,ChapterInsert=false;
     bool ReturnRequested=false,Cursor=false,OldNight=false,OldLate=false,OldPhotograph=false;
     int8 OldTorchChoice=-1;
     float OldHourSeconds=0,OldSkyDusk=0;

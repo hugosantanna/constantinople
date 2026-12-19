@@ -6,7 +6,7 @@ param(
         'Arrival','Nave','Gold','Senate','Chalke','Dusk','Map','Market','Well','Bakery','Pottery','City','Journal','TestKnot',
         'Balance','Knot','Reading','TestBench','Study','Weaver','Triumph','Fitting','Headland','Court','TestGalata',
         'TestHunt','Ferryman','Sentinel','Gryphon','Basilisk','Archer','Hound','Fare','Keeper','Lion',
-        'Landfall','TestArrival','Collection','TestCollection')]
+        'Landfall','TestArrival','Collection','TestCollection','TheBell','TestChapter','Valley')]
     [string]$Shot='Check',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group=('Yard'+(Get-Date -Format 'yyyyMMddHHmmss')),
     [ValidateRange(1,3600)][int]$Frames=1,
@@ -16,7 +16,7 @@ param(
     [string]$Engine='C:\Program Files\Epic Games\UE_5.9',
     [string]$Windows,
     [ValidateSet('Player','Ringside','Contact')][string]$View='Player',
-    [switch]$Night,[switch]$Clean,[switch]$Mix,[switch]$Portuguese,[switch]$SystemFont
+    [switch]$Night,[switch]$Clean,[switch]$Mix,[switch]$Portuguese,[switch]$SystemFont,[switch]$LogicOnly
 )
 $ErrorActionPreference='Stop'
 $quarries='Ferryman','Sentinel','Gryphon','Basilisk','Archer','Hound','Keeper','Lion'
@@ -33,6 +33,11 @@ if($Shot -eq 'Landfall'){$Frames=1140}
 if($Shot -eq 'TestArrival'){$Frames=300}
 if($Shot -eq 'Collection'){$Frames=1056}
 if($Shot -eq 'TestCollection'){$Frames=240}
+if($Shot -in 'TheBell','TestChapter'){$Frames=3600}
+if($Shot -eq 'Valley'){$Frames=870}
+if($LogicOnly -and ($Shot -notin 'TestChapter','Valley' -or !$Windows -or $Mix)){
+    throw 'Use -LogicOnly with a packaged -Windows build, TestChapter or Valley, and no audio mix.'
+}
 if($Shot -in $quarries -and $Frames -lt 150){$Frames=150}
 if($Shot -eq 'Fitting' -and $Frames -lt 150){$Frames=150}
 if($Shot -eq 'Headland' -and $Frames -lt 180){$Frames=180}
@@ -41,13 +46,13 @@ if($Shot -eq 'Result' -and $Frames -lt 140){$Frames=140}
 . "$PSScriptRoot/Activity.ps1"
 $root=Split-Path -Parent $PSScriptRoot
 $activity=Get-DistrictEditorState
-if($activity.Editing -or ($Shot -ne 'Check' -and $activity.Playing)){throw 'A district session is in use.'}
+if($activity.Editing -or ($Shot -ne 'Check' -and !$LogicOnly -and $activity.Playing)){throw 'A district session is in use.'}
 $homeDir=Join-Path $root "Checks/Yard/$Group/$Shot"
 if(Test-Path -LiteralPath $homeDir){throw "Choose another -Group. Existing review at $homeDir"}
 $flags=@('-unattended','-UseFixedTimeStep','-fps=30','-NoSplash','-nopause','-NoCrashDialog','-NoAnalytics',
     '-RenderOffscreen','-windowed',"-ResX=$Width","-ResY=$Height","-YardFilm=$Shot","-YardFrames=$Frames",
     "-YardGroup=$Group","-YardStep=$Step",('-UserDir="'+$homeDir+'"'),('-abslog="'+$homeDir+'\Regia.log"'))
-if($Shot -eq 'Check'){$flags+='-nullrhi'}
+if($Shot -eq 'Check' -or $LogicOnly){$flags+='-nullrhi'}
 if($View -ne 'Player'){$flags+="-YardView=$View"}
 if($Mix){$flags+=@('-ForceSound','-DeterministicAudio','-ReviewMix','-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0')}
 else{$flags+='-NoSound'}
@@ -105,6 +110,9 @@ if($Shot -eq 'Check'){
         TestHunt='663 leave hunt on foot'
         Landfall='landfall'
         TestArrival='arrival controls'
+        TestChapter='the bell below'
+        TheBell='the bell below'
+        Valley='valley cycle'
         Collection='turntable 44'
         TestCollection='gallery controls'
         TestPad='353 return to walk'
@@ -160,7 +168,7 @@ if($Shot -eq 'Check'){
             throw 'Missing arrival audio or incomplete sample clock.'
         }
     }
-    for($i=0;$i -lt $Frames;$i+=$Step){
+    for($i=0;!$LogicOnly -and $i -lt $Frames;$i+=$Step){
         $image=Join-Path $dest ('{0}_{1:D5}.png' -f $Shot,$i)
         if(!(Test-Path -LiteralPath $image) -or (Get-Item -LiteralPath $image).Length -lt 2048){throw "Check $image"}
     }

@@ -4,7 +4,7 @@
 param(
     [Parameter(Position=0)]
     [ValidateSet('Menu','Shell','Doctor','Access','Sync','Verify','City','Study','Geometry','Master',
-                 'Import','Editor','Play','Yard','Hunt','Crossing','Arrival','Gallery','CheckYard','Balance','HuntBalance','Strikes','Film','Compile','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG',
+                 'Import','Editor','Play','Yard','Hunt','Crossing','Arrival','Chapter','Gallery','CheckYard','Balance','HuntBalance','Strikes','Film','Compile','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG',
                   'RPG','Workshop','Story','Grade','Rehearse','Street','Basket','Playtest','Courier','Letters','Loom','Staff','WalkData','Faces','Water')]
     [string]$Action='Menu',
     [string]$Engine=$env:UE_5_9,
@@ -169,8 +169,9 @@ if ($Action -eq 'Menu') {
     Write-Host 'H  Hunt              B in town opens the yard. Use J for the journal or F7 in the yard to study combat.'
     Write-Host 'G  The Last Crossing   Spar with both guardians or switch to a single fight with C.'
     Write-Host 'L  Land at Mangana and choose a character    V  Study all 44 equipment models'
+    Write-Host 'T  Preview The Bell Below in the Upper Lykos Valley without changing your save.'
     Write-Host '   See DEVELOPMENT.md for the separate Chronicle prototype.'
-    $menu=@{ '1'='City'; '2'='Verify'; '3'='Code'; '4'='Geometry'; '5'='Import'; 'L'='Arrival'; 'V'='Gallery';
+    $menu=@{ '1'='City'; '2'='Verify'; '3'='Code'; '4'='Geometry'; '5'='Import'; 'L'='Arrival'; 'T'='Chapter'; 'V'='Gallery';
              '6'='Play'; '7'='Editor'; '8'='Master'; '9'='Doctor';
              'P'='Compile'; 'C'='CheckYard'; 'R'='Yard'; 'H'='Hunt'; 'G'='Crossing'; 'S'='Sync'; 'A'='Access'; 'D'='Balance'; 'F'='Film'; 'W'='Strikes' }
     $selected=Read-Host 'Choose an option, or press Enter to close'
@@ -178,10 +179,10 @@ if ($Action -eq 'Menu') {
     $Action=$menu[$selected]
     $interactive=$true
 }
-if ($Action -in 'Import','Editor','Play','Yard','Hunt','Crossing','Arrival','Gallery','CheckYard','Compile','Review','Build','Package' -and !$editorRoot) {
+if ($Action -in 'Import','Editor','Play','Yard','Hunt','Crossing','Arrival','Chapter','Gallery','CheckYard','Compile','Review','Build','Package' -and !$editorRoot) {
     throw 'Install UE 5.9 in Epic Games Launcher or pass -Engine with a complete UE 5.9 directory.'
 }
-if ($Action -in 'Play','Yard','Hunt','Crossing','Arrival','Gallery','CheckYard','Editor','Review' -and !(Test-Path -LiteralPath "$district\Content\OldCity\HagiaSophia.umap")) {
+if ($Action -in 'Play','Yard','Hunt','Crossing','Arrival','Chapter','Gallery','CheckYard','Editor','Review' -and !(Test-Path -LiteralPath "$district\Content\OldCity\HagiaSophia.umap")) {
     throw 'The map has not been imported. Run Develop.cmd Geometry, then Develop.cmd Import.'
 }
 switch ($Action) {
@@ -345,13 +346,14 @@ switch ($Action) {
         Invoke-RegiaPython ($edit+@("--group=$group","--output=$movie","--threads=$jobs"))
         Write-Host "Verified $movie" -ForegroundColor Green
     }
-    { $_ -in 'Play','Yard','Hunt','Crossing','Arrival','Gallery','Editor' } {
+    { $_ -in 'Play','Yard','Hunt','Crossing','Arrival','Chapter','Gallery','Editor' } {
         $flags=@(('"{0}\Regia.uproject"' -f $district),'-NoP4','-NoSplash','-NoLiveCoding','-DisablePlugins=AndroidFileServer',
                  '-NoZenAutoLaunch','-DDC=(InstalledEnginePak,Local)',('"-LocalDataCachePath={0}\DerivedDataCache"' -f $district))
-        if ($Action -in 'Play','Yard','Hunt','Crossing','Arrival','Gallery') { $flags+=@('/Game/OldCity/HagiaSophia','-game','-windowed','-ResX=1600','-ResY=900') }
+        if ($Action -in 'Play','Yard','Hunt','Crossing','Arrival','Chapter','Gallery') { $flags+=@('/Game/OldCity/HagiaSophia','-game','-windowed','-ResX=1600','-ResY=900') }
         if ($Action -in 'Yard','Hunt','Crossing','Gallery') { $flags+='-BronzeYard' }
         if ($Portuguese) { $flags+='-PT' }
         if ($Action -eq 'Gallery') { $flags+='-YardGallery' }
+        if ($Action -eq 'Chapter') { $flags+=@('-ChapterOne','-NoYardSave','-DistrictWalk') }
         if ($Action -eq 'Arrival') { $flags+='-Arrival' }
         if ($Action -eq 'Play') { $flags+='-DistrictWalk' }
         if ($Action -eq 'Hunt') { $flags+='-YardHunt' }
@@ -369,4 +371,4 @@ switch ($Action) {
     }
     'Code' { Invoke-RegiaCommand 'code.cmd' @('--new-window',$repo) }
 }
-if ($interactive -and $Action -notin 'City','Editor','Play','Yard','Hunt','Crossing','Arrival','Gallery','Code') { Read-Host 'Press Enter to close' | Out-Null }
+if ($interactive -and $Action -notin 'City','Editor','Play','Yard','Hunt','Crossing','Arrival','Chapter','Gallery','Code') { Read-Host 'Press Enter to close' | Out-Null }

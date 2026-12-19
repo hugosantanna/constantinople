@@ -294,7 +294,8 @@ void Draw(const FYard& G,FStroke Stroke,FLight Light)
     const int32 Side=Portrait?0:1;
     const auto& A=G.Fighters[Side];
     const auto& X=A.Action;
-    if(A.HP<=0.f||X.Kind=="down")return;
+    // Ordinary risen have no ferryman hook socket.
+    if(!A.ChapterSkin.IsNone()||A.HP<=0.f||X.Kind=="down")return;
     const bool Heavy=!Portrait&&X.Kind=="heavy",Cast=!Portrait&&X.Kind=="cast";
     const double U=(Heavy||Cast)&&!X.Fired&&X.Contact>0.f?double(X.Elapsed)/X.Contact:0.;
     const double Wind=Envelope(U,.03,.50,.73,.995);

@@ -1,6 +1,7 @@
 #include "Passers.h"
 #include "Yard.h"
 #include "Arrival.h"
+#include "ChapterRun.h"
 #include "YardJournal.h"
 #include "Components/ChildActorComponent.h"
 #include "SquareVoices.inl"
@@ -1139,7 +1140,11 @@ void APassers::Tick(float Dt)
         Extinguish(Traveller);
         if(Mode->Arrival&&!Mode->Arrival->Complete)
             Mode->Arrival->Pose(*this,*Mode->Yard,Dt);
-        else Mode->Yard->Pose(*this,Dt);
+        else
+        {
+            Mode->Yard->Pose(*this,Dt);
+            if(Mode->Chapter&&Mode->Chapter->Active)Mode->Chapter->Pose(*this,*Mode->Yard,Dt);
+        }
     }
     else if(Mode&&HasVisitor())PlayVisitor(Visitor,Mode,Dt);
     MaxVisible=FMath::Max(MaxVisible,VisibleCount);

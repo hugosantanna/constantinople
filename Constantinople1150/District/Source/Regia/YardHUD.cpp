@@ -37,7 +37,11 @@ struct FPanel : FPaint
          W(Canvas.SizeX/K),H(Canvas.SizeY/K),MidX(.5f*W),PT(Yard.Portuguese){}
 
     FString T(const TCHAR* EN,const TCHAR* BR)const{return PT?BR:EN;}
-    FString Title()const{return T(TEXT("The Bronze Yard"),TEXT("Pátio de Bronze"));}
+    FString Title()const
+    {
+        if(Game.ChapterCombat)return T(TEXT("The Bell Below"),TEXT("O sino sob a igreja"));
+        return T(TEXT("The Bronze Yard"),TEXT("Pátio de Bronze"));
+    }
     FString Weapon(const FYardFighter& F)const
     {
         const auto* Item=Game.Items.Find(F.Weapon());
@@ -45,6 +49,8 @@ struct FPanel : FPaint
     }
     FString Trainer()const
     {
+        if(Game.ChapterCombat)return Foe.ChapterSkin.IsNone()?T(TEXT("The bell keeper"),TEXT("O sineiro")):
+            T(TEXT("Risen attendant"),TEXT("Servo redivivo"));
         if(const auto* Q=YardHunt::Find(Foe.Creature))return Q->Name(PT);
         if(Game.Profile.Mode=="dummy")return T(TEXT("Practice target"),TEXT("Alvo de treino"));
         const auto* Build=Game.Builds.Find(Foe.Build);
@@ -235,7 +241,9 @@ struct FPanel : FPaint
             const FString Hold=T(TEXT("Next draught in "),TEXT("Próxima poção em "));
             Mid(Hold+Amount(Remaining)+TEXT(" s"),X+136,Y-28,16,Gold,190);
         }
-        Mid(Game.UsingPad?T(TEXT("View   Gear      Menu   Pause"),TEXT("View   Itens      Menu   Pausa")):
+        if(Game.ChapterCombat)Mid(Game.UsingPad?T(TEXT("Menu   Return to city"),TEXT("Menu   Voltar à cidade")):
+            T(TEXT("Esc   Return to city"),TEXT("Esc   Voltar à cidade")),X+136,Y+101,15,Ivory,269);
+        else Mid(Game.UsingPad?T(TEXT("View   Gear      Menu   Pause"),TEXT("View   Itens      Menu   Pausa")):
             T(TEXT("I   Gear      K   Talents      Esc   Pause"),TEXT("I   Itens      K   Talentos      Esc   Pausa")),
             X+136,Y+101,15,Ivory,269);
     }
@@ -250,7 +258,7 @@ struct FPanel : FPaint
             Game.Profile.Mode=="drill"?T(TEXT("Drill"),TEXT("Exercício")):T(TEXT("Duel"),TEXT("Duelo"));
         const FString Round=T(TEXT("Round "),TEXT("Rodada "))+FString::Printf(TEXT("%d / %d"),
             Game.Round,FMath::Max(1,Game.ContestLength()));
-        Label(Mode+TEXT("    ·    ")+Round,31,58,17,Ivory,275);
+        Label(Game.ChapterCombat?T(TEXT("Saint Thekla’s"),TEXT("Santa Tecla")):Mode+TEXT("    ·    ")+Round,31,58,17,Ivory,275);
         if(Game.Profile.Mode=="drill")
         {
             Cut(21,76,317,34,Night,Fade(Ink,.84f),5);
@@ -259,7 +267,9 @@ struct FPanel : FPaint
         }
         End(Game.Sound?T(TEXT("M   Sound on"),TEXT("M   Som ligado")):
             T(TEXT("M   Sound off"),TEXT("M   Som desligado")),W-31,31,17,Game.Sound?Ivory:Gold,220);
-        End(Game.UsingPad?T(TEXT("R3   Swap shoulder     L3   Exit"),TEXT("R3   Trocar lado     L3   Sair")):
+        if(Game.ChapterCombat)End(Game.UsingPad?T(TEXT("R3   Swap shoulder"),TEXT("R3   Trocar lado")):
+            T(TEXT("P   PT       Q   Camera"),TEXT("P   EN       Q   Câmera")),W-31,57,16,Mist,308);
+        else End(Game.UsingPad?T(TEXT("R3   Swap shoulder     L3   Exit"),TEXT("R3   Trocar lado     L3   Sair")):
             T(TEXT("P   PT     T   Light     Q   Camera     B   Exit"),TEXT("P   EN     T   Luz     Q   Câmera     B   Sair")),
             W-31,57,16,Mist,308);
         const float X=MidX-230;
@@ -282,8 +292,7 @@ struct FPanel : FPaint
             Diamond(U,30,13,Slate);
             Mid(FString::FromInt(Game.Score[Side]),U,30,16,Side?Rose:Gold,19);
         };
-        Seal(X+9,0);
-        Seal(X+451,1);
+        if(!Game.ChapterCombat){Seal(X+9,0);Seal(X+451,1);}
         Effects(Foe,MidX,97,true);
     }
 
@@ -478,6 +487,27 @@ struct FPanel : FPaint
             Halo(Game.Notice,MidX,H-230,21,Ivory,542);
     }
 
+    void ChapterReady()
+    {
+        // Each encounter resets Clock. Use its own interval for both the
+        // first rise and the shorter handoff to the next attendant.
+        const float Remaining=FMath::Max(0.f,Game.Countdown);
+        const float Fraction=Remaining/FMath::Max(.001f,Remaining+Game.Clock);
+        FString Time=FString::Printf(TEXT("%.1f s"),FMath::Max(.1f,Remaining));
+        if(PT)Time.ReplaceInline(TEXT("."),TEXT(","));
+
+        // The enemy tell takes over this lane as soon as combat starts.
+        // The label stays still while the right-aligned time changes.
+        const float Y=Foe.Effects.Num()>0?132.f:104.f;
+        Plate(MidX-100,Y-18,200,42,Brass,Night,7);
+        Label(T(TEXT("Fight in"),TEXT("Combate em")),MidX-84,Y,19,Ivory,111);
+        End(Time,MidX+84,Y,22,Gold,52);
+        const float Tip=MidX-84+168.f*Fraction;
+        Rect(MidX-84,Y+14,168,2.5f,Fade(Brass,.49f));
+        Rect(MidX-84,Y+14,168.f*Fraction,2.5f,Gold);
+        Diamond(Tip,Y+15.25f,3.4f,Light);
+    }
+
     void RoundBanner()
     {
         const bool Ready=Game.Phase=="ready";
@@ -621,7 +651,8 @@ struct FPanel : FPaint
         Spells();
         Potions();
         if(Game.Phase=="fight"){Tell();Focus();Hits();}
-        else if(Game.Phase=="ready"||Game.Phase=="finish")RoundBanner();
+        else if(Game.ChapterCombat&&Game.Phase=="ready")ChapterReady();
+        else if(!Game.ChapterCombat&&(Game.Phase=="ready"||Game.Phase=="finish"))RoundBanner();
         Flush();
     }
 };

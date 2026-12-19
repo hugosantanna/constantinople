@@ -356,6 +356,8 @@ void FYard::CheckRound()
 void FYard::Settle()
 {
     Phase="over";Page="result";
+    // Story encounters have their own consequences and no practice purse.
+    if(ChapterCombat)return;
     if(Profile.Mode=="duel"||Hunting())
     {
         if(Winner==0)

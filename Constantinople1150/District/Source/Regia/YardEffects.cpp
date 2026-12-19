@@ -145,12 +145,12 @@ void FYardEffects::Update(APassers& Cast,const FYard& G,float Dt,float Fill,floa
         const auto& A=G.Fighters[Side];
         const FVector Front=(G.Eye-A.Feet).GetSafeNormal2D();
         const FVector Left=FVector::CrossProduct(Front,FVector::UpVector);
-        L->SetVisibility(!Preview||!Side);
+        L->SetVisibility(!G.ChapterInsert&&(!(Preview||G.Page=="chapter")||!Side));
         const FVector Tilt=Preview?Front*114.+Left*86.:Front*148.+Left*31.;
         L->SetWorldLocation(A.Feet+Tilt+FVector(0,0,159));
         L->SetIntensity((Preview?5.3f:4.75f)*Fill);
     }
-    const double T=Preview?G.Sequence:G.Clock;
+    const double T=(Preview||G.Page=="chapter")?G.Sequence:G.Clock;
     if(AtSite!=G.Site)
     {
         AtSite=G.Site;
@@ -174,14 +174,14 @@ void FYardEffects::Update(APassers& Cast,const FYard& G,float Dt,float Fill,floa
             Work.Apply(*Ring);
         }
     }
-    Parts[Palettes]->SetVisibility(!Preview);
+    Parts[Palettes]->SetVisibility(!Preview&&!G.ChapterCombat);
     for(int32 Side=0;Side<2;Side++)
     {
         const auto& A=G.Fighters[Side];
         const auto& Action=A.Action;
         const auto Weapon=A.Weapon();
         const FVector Tip=G.Arms->Socket(Side,"tip");
-        if(Preview&&Side)continue;
+        if(G.ChapterInsert||((Preview||G.Page=="chapter")&&Side))continue;
         if(!G.HuntPreview()&&(Weapon=="emberblade"||Weapon=="froststaff"))
         {
             const int32 Tint=Ink(Weapon);
@@ -263,7 +263,8 @@ void FYardEffects::Update(APassers& Cast,const FYard& G,float Dt,float Fill,floa
             }
         }
     }
-    if(Preview)for(int32 I=Palettes+1;I<Parts.Num();I++)Parts[I]->SetVisibility(false);
+    if(Preview||G.Page=="chapter"||G.ChapterInsert)
+        for(int32 I=Palettes+1;I<Parts.Num();I++)Parts[I]->SetVisibility(false);
     if(!Preview)for(const auto& E:G.Events)
     {
         const double Age=T-E.Clock;

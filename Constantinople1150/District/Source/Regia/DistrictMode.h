@@ -17,6 +17,7 @@ class UTexture2D;
 struct FYard;
 struct FYardJournal;
 struct FArrival;
+struct FChapterRun;
 struct FYardProfile;
 
 enum class ETrade : uint8 { Free,Waiting,Approach,Exchange,Receive,Examine,Raise,Stow,Eat,Withdraw };
@@ -116,6 +117,8 @@ public:
     TSharedPtr<FYard> Yard;
     TSharedPtr<FYardJournal> Journal;
     TSharedPtr<FArrival> Arrival;
+    TSharedPtr<FChapterRun> Chapter;
+    friend struct FChapterRun;
     TMap<FName,FName> StreetGear;
     TSharedPtr<FYardProfile> SessionOutfit;
     void PrepareArrival();

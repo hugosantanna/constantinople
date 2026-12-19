@@ -115,6 +115,7 @@ class APassers : public AActor
     GENERATED_BODY()
     friend struct FYardArms;
     friend struct FArrivalScribe;
+    friend struct FValleyHomes;
 public:
     APassers();
     UFUNCTION(BlueprintCallable, Category="Residents")

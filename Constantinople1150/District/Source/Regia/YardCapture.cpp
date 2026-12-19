@@ -10,6 +10,10 @@
 #include "YardAudio.h"
 #include "YardShowcase.h"
 #include "ArrivalVoyage.h"
+#include "ChapterRun.h"
+#include "UpperLykos.h"
+#include "ValleyHomes.h"
+#include "CryptEvidence.h"
 #include "ArrivalSound.h"
 #include "Acoustics.h"
 #include "UnrealClient.h"
@@ -270,7 +274,11 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         RegiaYardFilm::GuardianRehearsal(FilmNotes);
         const bool Beasts=YardHunt::Verify(FilmNotes,FilmFolder/TEXT("Trophy.json"));
         const bool Passage=FArrivalVoyage::Verify(FilmNotes)&&FArrivalSound::Verify(FilmNotes);
-        const bool OK=RegiaYardFilm::Courts(*GetWorld(),V,FilmNotes)&&Tests&&Timed&&Beasts&&Passage;
+        const bool ChapterBook=FChapterState::Verify(FilmNotes,FilmFolder);
+        const bool Story=FChapterRun::VerifyCombat(FilmNotes);
+        const bool Valley=FUpperLykos::Verify(FilmNotes)&&FValleyHomes::Verify(FilmNotes);
+        const bool Church=FCryptEvidence::Verify(FilmNotes)&&FCryptSound::Verify(FilmNotes);
+        const bool OK=RegiaYardFilm::Courts(*GetWorld(),V,FilmNotes)&&Tests&&Timed&&Beasts&&Passage&&ChapterBook&&Story&&Valley&&Church;
         FilmNotes+=FString::Printf(TEXT("success=%d\n"),int32(OK));
         Write(TEXT("result.txt"),FilmNotes);
         UE_LOG(LogTemp,Display,TEXT("REGIA yard evaluation success=%d"),int32(OK));
@@ -321,13 +329,15 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
     // Feed the same player controller used by the walk. Keep all input
     // local to this offscreen world, including the return to city controls.
     const bool ArrivalTake=FilmShot=="Landfall"||FilmShot=="TestArrival";
-    const bool Visit=ArrivalTake||FilmShot=="TestCollection"||FilmShot=="TestVisit"||FilmShot=="TestBench"||FilmShot=="TestPad"||
+    const bool StoryTake=FilmShot=="TestChapter"||FilmShot=="TheBell"||FilmShot=="Valley";
+    const bool Visit=StoryTake||ArrivalTake||FilmShot=="TestCollection"||FilmShot=="TestVisit"||FilmShot=="TestBench"||FilmShot=="TestPad"||
         FilmShot=="TestGalata"||FilmShot=="TestHunt";
     if(FilmShot=="Collection"&&Yard)
     {
         if(!Yard->Gallery)Yard->Gallery=MakeShared<FYardShowcase>();
         Yard->Gallery->Record(*Yard,*PC,FilmFrame,FilmNotes);
     }
+    else if(StoryTake&&Chapter)Chapter->Rehearse(*this,*PC);
     else if(ArrivalTake)RecordArrival(V,PC);
     else if(FilmShot=="TestCollection")
     {
