@@ -74,6 +74,23 @@ node --test "$characters\fittings.test.mjs"
 
 The checker compares joint order and inverse bind matrices, garment and body digests, wrap topology and weighted vertices in both views. Its long pass measures shaft clearance at every paired frame and midpoint up to release. Inspect the shoulder straps in `layers` and `travel` after a body change. The clothing is skinned and may touch the mantle as the shoulder rolls. The checker cannot detect every cloth collision.
 
+### Send a dressed model to Blender or another engine
+
+[export_kit.py](../Chronicle/Characters/export_kit.py) copies the original selected parts into a separate folder and prepares a dressed `player.glb` and `player_view.glb`. Each dressed character has a single armature. Choose `--armor linen` or `quilted` and `--accessory none`, `sash` or `wraps`. For a trial, pass its `--library`, `--cast` and a separate `--output` under `Work/Characters/Kits`.
+
+```powershell
+$characters = "Constantinople1150\Chronicle\Characters"
+$kit = "Work\Characters\Kits\quilted-sash"
+.\.venv\Scripts\python.exe -X utf8 "$characters\export_kit.py" --armor quilted --accessory sash
+.\.venv\Scripts\python.exe -X utf8 "$characters\check.py" --folder $kit --all-frames
+.\.venv\Scripts\python.exe -X utf8 "$characters\review.py" kit --library $kit --output "$kit\QA"
+& "blender" --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 1 --python "$characters\check_blender.py" -- $kit
+```
+
+Use the full path to Blender if the executable is outside your shell’s search path. Import `player.glb` in a clean scene and choose the `staff_attack` action. The separate weapons attach at `grip_r`. The [Blender check](../Chronicle/Characters/check_blender.py) imports each view in a fresh background scene and poses it at 0, 0.32 and 0.55 seconds. It verifies armature modifiers and motion on every mesh. The evaluated coordinates must agree with the original bounds and vertex centroid to 1.5 mm. The test does not write a Blender file.
+
+Keep `KIT.md`, the manifests, the source records and `Parts` with the kit. The export compares every mesh attribute, triangle, material, embedded image and animation with its originals. `Traveller.json` is included only when its appearance digest matches the built character. The [MakeHuman core assets](https://static.makehumancommunity.org/about/license.html) and [system skin sources](https://static.makehumancommunity.org/assets/assetpacks.html) are CC0. The exporter grants no new licence for the project’s own character designs, materials, garments, motion or weapons.
+
 ### First person
 
 The same player build also writes `player_view.glb`. It contains only the arms, with a camera-relative shoulder mount and the two grip sockets. Mount it at the camera origin with its local forward aligned to the view. In Three.js, parent its root to the camera and set the root’s local Y rotation to π. Keep the camera’s world transform intact. Use a separate render layer when passing close to walls. The camera arms should not cast a second shadow over the street.

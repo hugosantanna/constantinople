@@ -72,6 +72,16 @@ def jpeg(pixels, quality=93):
     return data.getvalue()
 
 
+def pack(doc, binary):
+    """One self-contained GLB with JSON and binary chunks aligned to four bytes."""
+    doc['buffers'] = [{'byteLength':len(binary)}]
+    packed = json.dumps(doc, separators=(',', ':'), ensure_ascii=False, allow_nan=False).encode('utf8')
+    packed += b' ' * (-len(packed) % 4)
+    binary.extend(b'\0' * (-len(binary) % 4))
+    return (struct.pack('<4sIIII',b'glTF',2,28+len(packed)+len(binary),len(packed),0x4e4f534a)
+            + packed + struct.pack('<I4s',len(binary),b'BIN\0') + binary)
+
+
 class Model:
     def __init__(self, key, folder=None):
         self.key = key
@@ -278,12 +288,7 @@ class Model:
 
     def save(self, **metadata):
         self.doc['asset']['extras'] = {'id':self.key,'metres':True,'forward':'+Z','up':'+Y',**metadata}
-        self.doc['buffers'] = [{'byteLength': len(self.bin)}]
-        packed = json.dumps(self.doc, separators=(',', ':'), ensure_ascii=False, allow_nan=False).encode('utf8')
-        packed += b' ' * (-len(packed) % 4)
-        self.bin.extend(b'\0' * (-len(self.bin) % 4))
-        data = (struct.pack('<4sIIII', b'glTF', 2, 28 + len(packed) + len(self.bin), len(packed), 0x4e4f534a)
-                + packed + struct.pack('<I4s', len(self.bin), b'BIN\0') + self.bin)
+        data = pack(self.doc,self.bin)
         path = self.folder / (self.key + '.glb')
         export_bytes(path, data)
         bounds = np.stack([np.min(self.bounds, 0), np.max(self.bounds, 0)]).round(6).tolist()

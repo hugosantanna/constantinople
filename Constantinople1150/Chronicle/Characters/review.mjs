@@ -27,6 +27,11 @@ const plates = {
   heads: plate(3,610,630,IDs.map(id => ({...portraits(id,'idle',.53), yaw:-19}))),
   profile: plate(3,430,520,cast({yaw:75, focus:'eyes', dy:-.089, size:.54})),
   back: plate(3,380,710,cast({yaw:156})),
+  kit: plate(3,552,414,[
+    ...action('player','staff_attack',[0,.32,.55],{center:[0,1.10,.17],size:1.62,yaw:34,pitch:4}),
+    ...action('player','staff_attack',[0,.32,.55],{center:[0,1.11,-.04],size:1.4,yaw:-144,pitch:11}),
+    ...[0,.32,.55].map(time => ({id:'player_view',clip:'staff_attack',time,prop:'staff',first:true}))
+  ]),
   gear: plate(5,360,618,[-18,139].flatMap(yaw => gear.map(equipment => ({
     id:'player',equipment,clip:'idle',time:1.83,yaw
   })))),
@@ -291,7 +296,7 @@ export async function review(parent,name,scale) {
     image.height = height;
     image.getContext('2d').drawImage(renderer.domElement,0,0);
     const label = document.createElement('figcaption');
-    label.textContent = [id,view.equipment?.armor,view.equipment?.accessory,prop,
+    label.textContent = [id,view.equipment?.armor,view.equipment?.accessory,...(meta[id].fitted ?? []),prop,
       clip,clip ? seconds.toFixed(3)+'s' : null].filter(Boolean).join('   ·   ');
     panel.append(image,label);
     parent.append(panel);

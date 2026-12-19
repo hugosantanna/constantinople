@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from copy import deepcopy
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -80,7 +81,7 @@ class File:
         expect(len(doc['buffers'])==1 and 'uri' not in doc['buffers'][0], 'Expected one local buffer')
         nbytes,kind = struct.unpack_from('<I4s',blob,n+20)
         expect((kind,nbytes)==(b'BIN\0',size-28-n),'Invalid binary chunk')
-        binary = memoryview(blob)[28+n:]
+        binary = self.binary = memoryview(blob)[28+n:]
         self.values = []
         for image in doc.get('images',()):
             expect('bufferView' in image and 'uri' not in image,'External image')
@@ -564,9 +565,138 @@ class File:
                    np.array_equal(first['WEIGHTS_0'],third['WEIGHTS_0']),'Camera wrap weights diverge')
 
 
+def motion_reference(model):
+    """World bounds and centroid at ready, staff contact and recovery in metres.
+
+    Comparing unordered geometry aggregates survives a DCC importer's vertex
+    reordering at UV seams. Check every mesh, including the tiny brass studs.
+    """
+    name = 'staff_attack'
+    clip = model.meta[name]
+    xyz,basis = model.transforms(name)
+    skin = model.doc['skins'][0]
+    rest = -model.values[skin['inverseBindMatrices']].reshape(-1,4,4)[:,3,:3]
+    poses = []
+    for t in (0.,clip['contact'],.55):
+        j = round(t/clip['seconds']*(len(xyz)-1))
+        result = {}
+        for node,a,_ in model.meshes():
+            joints = a['JOINTS_0']
+            rel = a['POSITION'][:,None,:]-rest[joints]
+            p = xyz[j,joints]+np.einsum('vjkl,vjl->vjk',basis[j,joints],rel)
+            v = np.sum(p*a['WEIGHTS_0'][:,:,None],axis=1)/255.
+            result[node['name']] = np.stack([v.min(0),v.max(0),v.mean(0)]).round(6).tolist()
+        poses.append(dict(seconds=t,meshes=result))
+    return dict(clip=name,statistics=['min','max','centroid'],poses=poses)
+
+
+def mesh_finishes(model):
+    """Resolve remapped textures before comparing glTF materials."""
+    doc = model.doc
+    result = {}
+    for node in doc['nodes']:
+        if 'mesh' not in node:
+            continue
+        primitives = doc['meshes'][node['mesh']]['primitives']
+        expect(len(primitives)==1,'Expected one finish per garment mesh')
+        material = deepcopy(doc['materials'][primitives[0]['material']])
+        for fields in (material,material.get('pbrMetallicRoughness',{})):
+            for name,value in fields.items():
+                if name.endswith('Texture'):
+                    texture = doc['textures'][value['index']]
+                    value['index'] = doc['images'][texture['source']]['name']
+        result[node['name']] = material
+    return result
+
+
+def compare_motion(ref,computed):
+    expect(ref['clip']==computed['clip'] and ref['statistics']==computed['statistics'] and
+           len(ref['poses'])==len(computed['poses']),'Changed motion reference')
+    for a,b in zip(ref['poses'],computed['poses']):
+        left,right = a['meshes'],b['meshes']
+        expect(a['seconds']==b['seconds'] and left.keys()==right.keys() and
+               all(close(left[k],right[k],tol=2.e-6) for k in left),'Unexpected clothing deformation')
+
+
+def check_kit(folder, manifest, full=False):
+    """Prove that a dressed export still contains the exact original meshes and clips."""
+    kit = manifest['kit']
+    armor,accessory = kit['armor'],kit['accessory']
+    expect(armor in ('linen','quilted') and accessory in ('none','sash','wraps'),'Unknown kit')
+    body = ['quilted'] if armor=='quilted' else []
+    if accessory=='sash':
+        body.append('sash_quilted' if armor=='quilted' else 'sash')
+    if accessory=='wraps':
+        body.append('wraps')
+    expected = dict(player=body,player_view=['wraps_view'] if accessory=='wraps' else [])
+    expect(kit['layers']==expected,'Wrong layers for outfit')
+    folder_parts = folder/'Parts'
+    modular = json.loads((folder_parts/'manifest.json').read_text('utf8'))['assets']
+    expect(set(modular)=={*expected,*body,*expected['player_view']},'Missing original parts')
+    expect(set(manifest['assets'])=={*expected,*WEAPONS},'Missing dressed character or weapon')
+    source = {key:File(folder_parts,key,item) for key,item in modular.items()}
+    output = {key:File(folder,key,item) for key,item in manifest['assets'].items()}
+    for key in WEAPONS:
+        source[key] = output[key]
+        output[key].prop()
+
+    hashes = kit['provenance']
+    expect(hashes['sourceGLBs']=={k:m.item['sha256'] for k,m in source.items()},
+           'Provenance does not match the modular originals')
+    required = {'Body.json','Portraits.json','MPFB_LICENSE.md'}
+    expect(required<=hashes['records'].keys()<=required|{'Traveller.json'},'Wrong rights records')
+    for key,wanted in hashes['records'].items():
+        expect(sha256((folder/key).read_bytes()).hexdigest()==wanted,'Changed source record '+key)
+    if 'Traveller.json' in hashes['records']:
+        recipe = json.loads((folder/'Traveller.json').read_text('utf8'))
+        encoded = json.dumps(recipe,sort_keys=True,ensure_ascii=False).encode('utf8')
+        expect(sha256(encoded).hexdigest()==source['player'].item['appearance'],'Stale traveller recipe')
+    def textures(models):
+        entries = {}
+        for model in models.values():
+            for im in model.doc.get('images',[]):
+                view = model.doc['bufferViews'][im['bufferView']]
+                start = view.get('byteOffset',0)
+                payload = model.binary[start:start+view['byteLength']]
+                key = im['name']
+                checksum = sha256(payload).hexdigest()
+                expect(entries.setdefault(key,checksum)==checksum,'Conflicting texture name '+key)
+        return entries
+    expect(textures(source)==hashes['embeddedImages']==textures(output),'Texture data changed')
+    for key,parts in expected.items():
+        model,base = output[key],source[key]
+        expect(len(model.doc['skins'])==1 and model.doc['skins']==base.doc['skins'],
+               'Export needs one original skeleton')
+        expect(model.anim==base.anim and model.binary[:len(base.binary)]==base.binary,
+               'A clip or the original binary was altered')
+        expect(model.item['fitted']==parts==model.doc['asset']['extras']['fitted'],'Stale fitting list')
+        compare_motion(kit['motion'][key],motion_reference(model))
+        for part in parts:
+            source[part].fitting(base,False)
+        originals = [(p,node,a,f) for p in [key,*parts] for node,a,f in source[p].meshes()]
+        finishes = {name:value for p in [key,*parts] for name,value in mesh_finishes(source[p]).items()}
+        expect(finishes==mesh_finishes(model),'A fitted material or texture changed')
+        joined = list(model.meshes())
+        expect(len(originals)==len(joined),'Missing or duplicate mesh')
+        for (part,node,a,indices),(merged,b,faces) in zip(originals,joined):
+            expect(merged['extras'].get('fitting',key)==part and node['name']==merged['name']
+                   and a.keys()==b.keys() and all(np.array_equal(a[k],b[k]) for k in a)
+                   and np.array_equal(indices,faces),'Dressed mesh differs from original '+part)
+        if key=='player':
+            report = model.actor(None,full)
+        else:
+            report = model.camera(output['player'])
+        print(f'OK  {key} + {", ".join(parts) or "base clothing"}, {report}')
+    if 'wraps_view' in source:
+        source['wraps_view'].camera_wrap(source['wraps'])
+    print('OK  Single rig, all original mesh data, animations, textures and source records')
+
+
 def check(folder, full=False):
     manifest = json.loads((folder/'manifest.json').read_text('utf8'))
     expect((manifest['unit'],manifest['up'],manifest['forward'])==('metre','+Y','+Z'),'Axes')
+    if 'kit' in manifest:
+        return check_kit(folder,manifest,full)
     assets = manifest['assets']
     required = {*CAST,*WEAPONS,'player_view','loaf','selvedge','selvedge_a','selvedge_b',
                 'board','tablet','coin','figs'}
