@@ -22,6 +22,8 @@ test('a preview includes all effects but does not spend money or equip anything'
   const c = { game:g, handle: changes => events.push(...changes), refresh() { this.stats = inspect(this.game) } }
   assert.ok(dress(c, proposed, 'indigo').ok)
   assert.deepEqual(events.map(e => e.slot), ['weapon','armor','accessory'])
+  assert.equal(c.game, g, 'other systems keep the same ledger')
+  assert.deepEqual(g.equipment, proposed)
   assert.equal(c.cloth, 'indigo')
   assert.equal(c.stats.protection, test.stats.protection)
 })

@@ -10,6 +10,19 @@
 .quest-body .current {line-height:1.26;margin-top:.3em;font-size:1rem;font-weight:470}
 .follow-link,.help-call {gap:.63rem;font-weight:600;color:var(--cream);font-size:.82rem;min-height:32px}
 .follow-link {margin-left:calc(20px + .84rem)}
+.quay-meter {--watch:#b4e3cf;margin-left:calc(20px + .84rem);max-width:min(52vw,22rem);color:#ebf6ef}
+.quay-meter[data-state=watch] {--watch:#ffd682}
+.quay-meter[data-state=danger] {--watch:#ff9b77}
+.quay-cue {font-weight:620;line-height:1.2;color:var(--watch)}
+.quay-distance {display:flex;gap:.4rem;align-items:center;margin-top:.32rem;font-weight:600;font-size:.89rem}
+.quay-distance .icon {color:var(--watch)}
+.quay-gap {font-variant-numeric:tabular-nums;min-width:2.4em}
+.quay-scale {position:relative;width:clamp(70px,8.8vw,175px);height:6px;background:linear-gradient(90deg,#10252b 38%,#75b89a 38% 67%,#10252b 67%);
+  border:1px solid #e6e1bb8a;box-shadow:0 1px 3px #000a}
+.quay-scale.alarm {background:#211813}
+.quay-risk {position:absolute;inset:0;background:var(--watch);transform-origin:left}
+.quay-needle {position:absolute;top:50%;transform:translate(-50%,-50%) rotate(45deg);width:8px;height:8px;background:#fff2d7;
+  border:1px solid #382d20;box-shadow:1px 1px 3px #000a}
 .help-call {position:absolute;right:calc(3vw + 58px);top:calc(4vh + 5px)}
 #hud .game-pause {position:absolute;right:3vw;top:4vh;color:var(--light);background:#0615186e;border:1px solid var(--edge)}
 #hud .waypoint {position:absolute;flex-direction:column;transform:translate(-50%,-94%);gap:.05rem;font-size:.87rem;font-weight:600;color:#ffdd97;filter:drop-shadow(0 1px 3px #0009)}
@@ -140,6 +153,9 @@
 .facts {display:flex;gap:1rem;justify-content:space-between;align-items:center;padding:.54rem .2rem;border-bottom:1px solid var(--edge)}
 .journal-layout {max-width:88rem;grid-template-columns:.83fr 1.25fr}
 .journal-quests .label {margin-bottom:-.25rem}
+.quay-known {display:flex;align-items:center;gap:.46rem;color:var(--gold)}
+.ledger-list .quay-evidence {color:var(--gold)}
+.ledger-list strong {font-weight:650}
 .journal-notes .action-label {display:flex;align-items:center;gap:1rem}
 .journal-notes .note-count {color:var(--gold);font-variant-numeric:tabular-nums;letter-spacing:.04em;white-space:nowrap}
 body.large [data-chronicle-margins] {--note-scale:1.13}

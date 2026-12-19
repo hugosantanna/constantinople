@@ -6,6 +6,8 @@ An experimental, local action RPG and authoring workspace set in the existing di
 
 In a prepared checkout, run `Develop.cmd RPG` from the repository root. Choose a background, walk to the bakery and see who claims a twelfth loaf. Anna can show you an object. Turn it over before taking either side. A second investigation follows at the well. The people, their claims and the outcomes are fiction. No remote game service or account is needed.
 
+After any ending, return to the district. The journal names the person who has news from a ship. In [The Crooked Mast](../Docs/ChronicleQuay.md), follow a clerk on foot or read his copy with the stranger. The walk needs no extra control keys. Keep 8 to 14 metres behind him, watch where he looks and use the journal to pause or leave the trail. The written inquiry is untimed. Both can uncover the same evidence.
+
 | Goal | Control |
 | --- | --- |
 | Walk, run and look | W A S D, hold Shift, drag the view or use arrow keys |

@@ -1,6 +1,7 @@
 import { act, advance, apply, catalog, createGame, inspect, load, retune, save } from '../Systems/index.mjs'
 import { choose, createStory, describe, resolveDuel, restoreStory, storyData, talk } from '../Story/index.mjs'
 import { MarginBook } from '../Story/margin-book.mjs'
+import { Quay } from '../Story/quay.mjs'
 import { marketSites, marketAct, marketView } from '../Systems/market.mjs'
 import { angleGap, approach, bearing, clamp, distance, offset, turn } from './ground.mjs'
 import { Streets } from './streets.mjs'
@@ -70,11 +71,14 @@ export class Campaign {
     this.lastDuel = null
     this.notebook = new MarginBook({ ground, routes: data.routes })
     this.observation = null
-    if (saved) this.restore(saved)
+    const previous = saved ? this.restore(saved) : null
     if (data.residents) {
       this.street = new Streets(data.residents, ground)
       this.street.advance(0, this)
     }
+    this.quay = new Quay({ story: this.story, game: this.game, ground, routes: data.routes,
+      street: this.street, saved: previous?.quay })
+    if (this.fighting && this.quay.active) throw Error('A bout cannot overlap the clerk’s walk')
     this.refresh()
   }
 
@@ -91,15 +95,19 @@ export class Campaign {
 
   refresh() {
     this.status = describe(this.story, this.context)
+    // The two opening chapters keep their own ending and history. A lead
+    // from the quay can offer a new destination without reopening them.
+    this.lead = this.quay.describe()
+    this.goals = this.lead?.targets ?? this.status.markers.map(m => m.id)
     this.stats = inspect(this.game)
     if (!this.sites[this.tracked]) this.tracked = null
-    this.goal = this.sites[this.tracked || this.status.markers[0]?.id] || null
+    this.goal = this.sites[this.tracked || this.goals[0]] || null
   }
 
   encode() {
     return JSON.stringify({
       version: 1, savedAt: Date.now(), source: this.data.source, script: this.script.id,
-      game: JSON.parse(save(this.game)), story: this.story,
+      game: JSON.parse(save(this.game)), story: this.story, quay: this.quay.serialize(),
       player: this.player, opponent: this.fighting ? { x: this.opponent.x, y: this.opponent.y, a: this.opponent.a } : null,
       view: this.view, visited: [...this.visited], hour: this.hour, time: this.time, tracked: this.tracked,
       notes: this.notes, observation: this.observation?.id ?? null, weaponDrawn: this.weaponDrawn, cloth: this.cloth
@@ -137,6 +145,7 @@ export class Campaign {
     this.observation = this.notebook.markers.find(site => site.id === saved.observation) ?? null
     this.weaponDrawn = saved.weaponDrawn === true
     this.cloth = cloth(saved.cloth)
+    return saved
   }
 
   openSpot(p, radius = 1.55, a = p.a) {
@@ -152,7 +161,7 @@ export class Campaign {
   // Assistance follows a surveyed path. It never skips a transaction,
   // chooses dialogue or advances a quest. Manual motion cancels it.
   plan(site = this.target) {
-    if (!site || this.fighting) return null
+    if (!site || this.fighting || this.quay.active) return null
     const a = { x: this.player.x, y: this.player.y, z: this.player.z }
     return this.ground.path(a, { x: site.x, y: site.y, z: site.z })
   }
@@ -172,7 +181,7 @@ export class Campaign {
   }
 
   travel(site) {
-    if (this.fighting || !site) return false
+    if (this.fighting || this.quay.active || !site) return false
     if (site.kind === 'margin') {
       // The survey position is a viewing spot, already on the walkable grid.
       // Offsetting it as for an actor can put the loom behind a wall.
@@ -205,7 +214,7 @@ export class Campaign {
   }
 
   nearby(radius = 2.38) {
-    if (this.fighting) return null
+    if (this.fighting || this.quay.active) return null
     const p = this.player
     let best = null, score = Infinity
     for (const s of Object.values(this.sites)) {
@@ -219,7 +228,7 @@ export class Campaign {
   }
 
   speak(id) {
-    return talk(this.story, id, this.context)
+    return this.quay.talk(id) ?? talk(this.story, id, this.context)
   }
 
   commission(id, lang, packing = 0) {
@@ -240,9 +249,14 @@ export class Campaign {
   }
 
   choose(node, choice) {
-    const result = choose(this.story, node, choice, this.context)
+    const sequel = typeof node === 'string' && node.startsWith('quay.')
+    const result = sequel ? this.quay.choose(node, choice) : choose(this.story, node, choice, this.context)
     if (!result.ok) return result
     this.observation = this.tracked = null
+    if (sequel && this.quay.active) {
+      this.stop()
+      this.faceClerk()
+    }
     this.handle(result.events)
     for (const effect of result.effects) {
       if (effect.type === 'duel') {
@@ -250,12 +264,29 @@ export class Campaign {
       } else this.emit(effect)
     }
     this.refresh()
-    return result
+    return sequel ? { ...result, quay: true } : result
+  }
+
+  faceClerk() {
+    const watch = this.quay.observe(this.player)
+    if (!watch?.visible) return false
+    this.view.a = bearing(this.player, watch.clerk)
+    this.view.pitch = -.08
+    return true
+  }
+
+  leaveTrail() {
+    const result = this.quay.breakOff()
+    if (!result) return false
+    this.stop()
+    this.refresh()
+    this.emit(result)
+    return true
   }
 
   bout(id) {
     if (id === this.script.duel.id && this.story.duel !== id) return { ok: false, reason: 'invalid' }
-    if (this.fighting) return { ok: false, reason: 'combat' }
+    if (this.fighting || this.quay.active) return { ok: false, reason: 'combat' }
     const p = this.player, q = this.opponent
     const spot = this.openSpot(q.home, 2.55, bearing(q, p)) || this.openSpot(q.home, 1.9)
     if (!spot) return { ok: false, reason: 'invalid' }
@@ -397,6 +428,11 @@ export class Campaign {
     }
     this.time += dt
     const p = this.player, q = this.opponent
+    const observed = this.quay.advance(dt, p)
+    if (observed) {
+      this.refresh()
+      this.emit(observed)
+    }
     this.street?.advance(dt, this)
     const sprinting = this.movePlayer(dt, input)
     if (this.fighting) this.moveOpponent(dt)

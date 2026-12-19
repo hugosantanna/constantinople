@@ -33,7 +33,7 @@ export const chapter = {
 
 export const cues = {
     cross: t('Let him cross to the well.', 'Deixe que ele atravesse até o poço.'),
-    walk: t('Follow at 8–14 m.', 'Siga de 8 a 14 m atrás.'),
+    walk: t('Watch his shoulders.', 'Fique de olho nos ombros dele.'),
     warn: t('He’s about to look back.', 'Ele vai olhar para trás.'),
     turn: t('Keep back or take cover.', 'Mantenha distância ou se esconda.'),
     cover: t('Around the corner. Listen.', 'Ele virou a esquina. Escute.'),

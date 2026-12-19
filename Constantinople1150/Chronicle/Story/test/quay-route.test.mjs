@@ -3,8 +3,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { Campaign } from '../../Engine/campaign.mjs';
+import { dress } from '../../Engine/outfit.mjs';
 import { bearing, distance, Ground } from '../../Engine/ground.mjs';
-import { Streets } from '../../Engine/streets.mjs';
+import { storyData } from '../index.mjs';
+import { validateStory } from '../validate.mjs';
+import { locate } from '../rehearse.mjs';
 import { clerkAt, QuayWalk, surveyQuay, visibility, watch } from '../quay-route.mjs';
 
 // A small straight survey keeps detection and recovery covered on a source-only checkout.
@@ -109,6 +112,33 @@ test('suspension, contact, separation, return to post and a fresh round are dete
 
 const folder = new URL('../../../../Work/Chronicle/District/', import.meta.url);
 const index = new URL('district.json.gz', folder);
+let paths;
+function finish(ending, options) {
+    paths ??= validateStory(storyData).paths;
+    const route = paths['#' + ending];
+    const c = new Campaign({ ...options, build: locate(route).settings.build });
+    assert.equal(c.lead, null);
+    for (const step of route) {
+        const [node, choice] = step.split('/');
+        const speaker = storyData.nodes[node].speaker;
+        assert.ok(c.travel(c.sites[speaker]));
+        assert.equal(c.speak(speaker).node, node);
+        assert.ok(c.choose(node, choice).ok);
+    }
+    assert.equal(c.status.ending.id, ending);
+    assert.equal(c.lead.phase, 'offer');
+    assert.deepEqual(c.status.markers, []);
+    return c;
+}
+
+function answer(c, id) {
+    const line = c.speak(c.nearby().id);
+    assert.ok(line.choices.some(row => row.id === id), id);
+    const result = c.choose(line.node, id);
+    assert.ok(result.ok && result.quay);
+    return result;
+}
+
 test('a runner can trail the real clerk from the Milion using walking input and all three corners', {
     skip: !existsSync(index) && 'Prepare the district cache.'
 }, t => {
@@ -117,49 +147,125 @@ test('a runner can trail the real clerk from the Milion using walking input and 
     const input = JSON.stringify(data.residents.paths);
     const bytes = gunzipSync(readFileSync(new URL(data.navigation.path + '.gz', folder)));
     const ground = new Ground(data.navigation, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
-    const c = new Campaign({ data, ground });
-    const scene = { ground, routes: data.routes, street: c.street };
-    const route = surveyQuay(scene);
-    assert.ok(route);
+    const events = [];
+    const options = { data, ground, emit: e => { if (e.type === 'quay') events.push(e.result); } };
+    let c = finish('thread', options);
+    const original = structuredClone(c.story);
+    assert.equal(c.goal, c.sites.leon);
+    answer(c, 'investigate');
+    assert.equal(c.goal, c.sites.milion);
     assert.ok(c.travel(c.sites.milion));
+    answer(c, 'shadow');
+    assert.equal(c.nearby(), null);
+    assert.equal(c.goal, null);
+    assert.ok(c.faceClerk());
+    assert.equal(c.follow(c.sites.leon), false);
+    assert.equal(c.travel(c.sites.leon), false);
+    assert.equal(c.bout('spar').ok, false);
+    let { route } = c.quay.walk;
     assert.ok(route.legs.length > watch.stops.length);
     for (const leg of route.legs) assert.equal(ground.trace(leg.from, leg.to), 1);
     const first = route.looks[0].length;
     const cart = route.legs.find(leg => leg.end === first).to;
     const path = [...ground.path(c.player, cart).slice(1), ...route.legs.filter(l => l.start >= first).map(l => l.to)];
-    const walk = new QuayWalk(route);
-    walk.begin();
-    let outcome, head = 0, cover = false, copied = false;
+    let head = 0, cover = false, copied = false;
     let turns = new Set();
-    for (let tick = 0; tick < 3000 && !outcome; tick++) {
-        const view = walk.view(c.player);
-        if (view.cue === 'cover') cover = true;
+    for (let tick = 0; tick < 3000 && c.quay.active; tick++) {
+        const view = c.quay.observe(c.player);
+        if (view.cue === 'cover') {
+            assert.equal(c.faceClerk(), false);
+            cover = true;
+        }
         if (view.clerk.stop) turns.add(view.clerk.stop);
         if (distance(c.player, path[head]) < .23 && head < path.length - 1) head++;
         c.view.a = bearing(c.player, path[head]);
         // Wait at the arch while he crosses. Walk only when the gap opens.
-        const ahead = walk.live.time > 16 && view.gap > 10.8 ? 1 : 0;
+        const ahead = c.quay.walk.live.time > 16 && view.gap > 10.8 ? 1 : 0;
         c.step(1 / 30, { ahead });
-        outcome = walk.step(1 / 30, c.player);
         assert.ok(distance(route.actor, route.actor.base) < .66);
         if (tick === 1150) {
-            const other = new QuayWalk(surveyQuay({ ...scene, street: new Streets(data.residents, ground) }));
-            assert.ok(other.restore(walk.serialize(), true));
-            assert.deepEqual(other.view(c.player), walk.view(c.player));
+            const before = c.quay.observe(c.player);
+            c = new Campaign({ ...options, saved: c.encode() });
+            const after = c.quay.observe(c.player);
+            assert.deepEqual(after.clerk, before.clerk);
+            assert.equal(after.cue, before.cue);
+            assert.ok(Math.abs(after.gap - before.gap) < .22);
+            route = c.quay.walk.route;
             copied = true;
         }
     }
-    assert.equal(outcome, 'heard');
+    assert.deepEqual(events, ['heard']);
+    assert.equal(c.goal, c.sites.leon);
+    assert.deepEqual(c.story, original);
     assert.equal(copied, true);
     assert.equal(cover, true);
     assert.deepEqual([...turns], watch.turns);
-    assert.ok(walk.returning > 80);
-    for (let i = 0; i < 2100; i++) {
-        walk.step(1 / 30);
-        c.street.advance(1 / 30, c);
-    }
-    assert.equal(walk.returning, 0);
+    assert.ok(c.quay.walk.returning > 80);
+    assert.ok(c.follow());
+    for (let i = 0; i < 2100; i++) c.step(1 / 30);
+    assert.equal(c.quay.walk.returning, 0);
     assert.ok(distance(route.actor, route.home) < .12);
     assert.equal(JSON.stringify(data.residents.paths), input);
+    for (let i = 0; i < 4200 && c.guide; i++) c.step(1 / 30);
+    assert.equal(c.nearby()?.id, 'leon', 'guided arrival after the pursuit');
+    const xp = c.game.xp;
+    answer(c, 'round');
+    c = new Campaign({ ...options, saved: c.encode() });
+    assert.equal(c.quay.outcome.id, 'round');
+    assert.equal(c.game.xp, xp + 28);
+    assert.deepEqual(c.goals, []);
+    assert.deepEqual(c.story, original);
     t.diagnostic(route.length.toFixed(1) + ' m, ' + route.duration.toFixed(1) + ' s, three looks and an uninterrupted return.');
+});
+
+test('an older save may decline, retry or finish on paper after a change to the city', {
+    skip: !existsSync(index) && 'Prepare the district cache.'
+}, t => {
+    const data = JSON.parse(gunzipSync(readFileSync(index)));
+    const bytes = gunzipSync(readFileSync(new URL(data.navigation.path + '.gz', folder)));
+    const ground = new Ground(data.navigation, bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+    const options = { data, ground };
+    const old = JSON.parse(finish('witness', options).encode());
+    delete old.quay;
+    let c = new Campaign({ ...options, saved: old });
+    assert.deepEqual(c.goals, ['anna']);
+    answer(c, 'decide');
+    assert.equal(c.lead.phase, 'decision');
+    answer(c, 'investigate');
+    assert.ok(c.travel(c.sites.milion));
+    if (c.quay.available) {
+        answer(c, 'shadow');
+        for (let i = 0; i < 1500 && c.quay.active; i++) c.step(1 / 30);
+        assert.equal(c.quay.state.failure, 'lost');
+        assert.deepEqual(c.goals, ['milion', 'anna']);
+        answer(c, 'repeat');
+        assert.ok(c.leaveTrail());
+        assert.equal(c.leaveTrail(), false);
+        answer(c, 'repeat');
+        c.step(.1);
+        c = new Campaign({ data: { ...data, residents: null }, ground, saved: c.encode() });
+        assert.equal(c.quay.state.failure, 'interrupted');
+    } else t.diagnostic('No suitable resident. Exercising the paper route only.');
+    const signal = c.speak('milion');
+    assert.deepEqual(signal.choices.map(row => row.id), ['copy', 'back']);
+    answer(c, 'copy');
+    answer(c, 'letter');
+    c = new Campaign({ ...options, saved: c.encode() });
+    assert.ok(c.quay.state.hint);
+    answer(c, 'wage');
+    assert.ok(c.travel(c.sites.anna));
+    const xp = c.game.xp;
+    assert.ok(dress(c, {}, 'indigo').ok);
+    assert.equal(c.quay.game, c.game, 'a new outfit keeps the clerk’s payment on this journey');
+    assert.equal(answer(c, 'call').outcome.evidence, 'read');
+    c = new Campaign({ ...options, saved: c.encode() });
+    assert.equal(c.cloth, 'indigo');
+    assert.equal(c.game.xp, xp + 24);
+    assert.equal(c.quay.outcome.id, 'call');
+    assert.equal(c.quay.atMilion, false);
+    assert.equal(c.quay.claims().length, 1);
+    assert.deepEqual(c.story, old.story);
+    const bad = JSON.parse(c.encode());
+    delete bad.quay;
+    assert.throws(() => new Campaign({ ...options, saved: bad }), /receipt/);
 });

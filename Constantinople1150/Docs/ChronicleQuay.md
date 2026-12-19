@@ -14,6 +14,14 @@ Six working women want news from a ship. A clerk offers a place at the landing i
 
 The player can act immediately or seek evidence under the Milion. The clerk’s copy can be read together with the stranger, without timing or skill checks. A mistaken reading gets a second clue. The optional alternative is to follow the clerk and overhear a sale. Either proof opens a third response. Every branch has a solution with no coins. Leaving a conversation alone changes no agreement.
 
+## Play from an existing save
+
+After either staying in the city or loading a finished investigation, speak again to the person in the table above. **J** shows the new lead alongside the previous ending and the earlier evidence. **F** walks to the next conversation. **M** offers both walking and visiting. The earlier ending remains on record even after the new agreement.
+
+If you choose the pursuit, the stranger stays under the Milion. Let the clerk reach the well before setting off. Walk with the normal movement controls. The diamond on the short bar shows how far ahead he is. Stay within the green band. A warning and a filling bar mean he is beginning to recognise you or you are losing him. **F** turns the camera towards him while he is visible. At a blind corner you have to find him again yourself.
+
+**J**, **E** and **M** pause the pursuit and offer to resume or break off. Visiting, guided walks and sparring are unavailable while following him. Once you break off, speak to the stranger under the Milion for another chance, read the copy or settle directly at the first meeting place. A save made on the trail resumes the same attempt. After a settlement, speak to the worker again to hear what happened.
+
 ## Consequences
 
 | Speaker | Free choice | One coin | Evidence needed |
@@ -56,6 +64,10 @@ Visibility here is a ground-grid approximation. A blocker can be a low stall as 
 
 ```powershell
 node.exe --test Constantinople1150/Chronicle/Story/test/quay.test.mjs Constantinople1150/Chronicle/Story/test/quay-route.test.mjs
+.\.venv\Scripts\python.exe -B -X utf8 Constantinople1150/Chronicle/Tools/quay.py --captures --walk
+.\.venv\Scripts\python.exe -B -X utf8 Constantinople1150/Chronicle/Tools/quay.py --lang pt --captures --width 390 --height 844
 ```
 
 The standalone checks cover all nine settlements, optional costs, actual opening histories, retries, being caught, losing contact, a new round, damaged receipts, changed routes and a mid-walk save. With the current district prepared, an ordinary movement simulation follows all three turns and reaches the stall unseen. The clerk walks 82.4 m in 70.7 s including pauses and then returns to the original post. These are observed measurements for this district bake.
+
+[The browser check](../Chronicle/Tools/quay.py) needs the prepared district, Playwright and Chrome. A fresh local profile plays the original chapters in each slot, takes three different leads, reloads the current pursuit and checks each final receipt and later conversation. With `--walk` the thread lead takes about a minute longer. The test reads the route with the inspection flag and uses mouse drag and the forward key to walk it. Without that option it retries and takes the untimed route instead. Use `--only thread` to check just the pursuit. Captures go to `Work/Story/QA`.

@@ -36,7 +36,10 @@ export function fitting(game, proposed) {
 export function dress(c, proposed, shade) {
   const draft = fitting(c.game, proposed)
   if (!draft.ok) return draft
-  c.game = draft.game
+  // Other systems, including the quay clerk, keep the same ledger across
+  // changes of dress. Replacing it would lose their next payment on save.
+  Object.assign(c.game, draft.game)
+  draft.game = c.game
   c.cloth = cloth(shade)
   c.handle(draft.events)
   c.refresh()

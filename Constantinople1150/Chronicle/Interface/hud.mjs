@@ -2,6 +2,7 @@ import { block, button, el, icon, key, line, symbol } from './elements.mjs'
 import { angleGap, bearing, clamp, distance } from '../Engine/ground.mjs'
 import { chapterId } from '../Engine/campaign.mjs'
 import { catalog } from '../Systems/index.mjs'
+import { QuayMeter } from './quay.mjs'
 
 const set = (node, text) => { if (node.textContent !== String(text)) node.textContent = text }
 
@@ -39,7 +40,8 @@ export class HUD {
       glyph: 'journal', id: 'journal'
     })
     this.follow = button(t('Follow', 'Seguir'), () => app.follow(), 'follow-link', { hint: 'F', id: 'follow' })
-    this.objective = block('objective', this.quest, this.follow)
+    this.trail = new QuayMeter(app)
+    this.objective = block('objective', this.quest, this.trail.node, this.follow)
     this.arrow = line('arrow-distance')
     this.waypoint = button(this.arrow, () => app.follow(), 'waypoint', { id: 'waypoint' })
     this.waypoint.prepend(icon('pin', 29))
@@ -134,7 +136,7 @@ export class HUD {
     this.stamina.update(c.game.stamina, stats.maxStamina)
     this.level.textContent = c.game.level
     this.touch.hidden = !a.prefs.touch
-    this.objective.hidden = fighting || minimal
+    this.objective.hidden = fighting || (minimal && !c.quay.active)
     this.nav.hidden = fighting
     this.reticle.hidden = !a.stage.first
     this.help.hidden = fighting || minimal || c.time > 65
@@ -153,12 +155,17 @@ export class HUD {
       this.timing.style.transform = `scaleX(${e.phase === 'windup' ? clamp(e.elapsed / e.contact, 0, 1) : 0})`
       return
     }
-    const goal = c.target, nearest = c.nearby()
+    const chase = c.quay.observe(c.player)
+    this.trail.update(chase)
+    const goal = chase?.clerk || c.target, nearest = c.nearby()
     const job = goal?.kind === 'errand' ? c.commission(goal.id, a.lang) : null
-    const note = a.notes?.nearest(c.player)
-    const arrived = c.observation ? !c.guide && note?.id === goal.id : goal === nearest
-    set(this.chapter, c.observation ? l(goal.title) : job ? job.title : chapterId(c.status.chapter) + '  ·  ' + l(c.status.title))
-    set(this.current, c.observation ? l(goal.place) : job ? job.objective : c.tracked && goal ? l(goal.place || goal.name) : l(c.status.objective))
+    const note = !chase && a.notes?.nearest(c.player)
+    const arrived = chase ? !chase.visible : c.observation ? !c.guide && note?.id === goal.id : goal === nearest
+    const lead = c.lead && (chase || c.goals.includes(goal?.id))
+    set(this.chapter, lead ? l(c.lead.title) : c.observation ? l(goal.title) :
+      job ? job.title : chapterId(c.status.chapter) + '  ·  ' + l(c.status.title))
+    set(this.current, chase ? t('Keep 8–14 m behind.', 'Fique de 8 a 14 m atrás.') : lead ? l(c.lead.objective) :
+      c.observation ? l(goal.place) : job ? job.objective : c.tracked && goal ? l(goal.place || goal.name) : l(c.status.objective))
     this.action.hidden = !nearest
     if (nearest) set(this.action.querySelector('.action-label'), l(nearest.action) + (nearest.kind === 'errand' ? ' · ' + l(nearest.name) : ''))
     // Completed studies remain available with R. Leave the street quiet
@@ -167,10 +174,11 @@ export class HUD {
       (minimal && !a.prefs.touch && !c.observation)
     if (!this.study.hidden) set(this.study.querySelector('.action-label'), l(note.action))
     this.follow.hidden = !goal || arrived
-    set(this.follow.querySelector('.action-label'), c.guide ? t('Stop walking', 'Parar') : t('Follow', 'Seguir'))
+    set(this.follow.querySelector('.action-label'), chase ? t('Face the clerk', 'Olhar para o escrivão') :
+      c.guide ? t('Stop walking', 'Parar') : t('Follow', 'Seguir'))
     this.waypoint.hidden = minimal || !goal || arrived
     if (!this.waypoint.hidden) {
-      const pos = a.stage.project(goal, goal.kind === 'person' ? 2.06 : 1.64)
+      const pos = a.stage.project(goal, chase || goal.kind === 'person' ? 2.06 : 1.64)
       const behind = pos.behind
       const direction = Math.sign(angleGap(c.view.a, bearing(c.player, goal)))
       const px = behind ? (direction > 0 ? .955 : .045) : clamp(pos.x, .047, .953)

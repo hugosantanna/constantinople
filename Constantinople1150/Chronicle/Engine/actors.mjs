@@ -394,7 +394,8 @@ export class Cast {
       const actor = this.actors[site.id]
       if (!actor) continue
       const speaking = speaker?.id === id
-      actor.object.visible = speaking || (present(id, c.story) && distance(c.player, site) < 42)
+      const onDuty = present(id, c.story) || (id === 'milion' && c.quay?.atMilion)
+      actor.object.visible = speaking || (onDuty && distance(c.player, site) < 42)
       if (actor.object.visible) actor.at(site).play(dt, { speak: speaking ? witnessLine(conversation) : null, steady })
       else if (actor.line) actor.play(0)
     }

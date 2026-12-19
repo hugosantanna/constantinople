@@ -1,6 +1,7 @@
 import { bearing, distance } from '../Engine/ground.mjs'
 import { block, button, el, icon, label, line, title } from './elements.mjs'
 import { topbar } from './menu.mjs'
+import { leaveTrail } from './quay.mjs'
 
 const surveyCache = new WeakMap()
 function plan(ground) {
@@ -36,7 +37,7 @@ function plan(ground) {
 }
 
 function ordered(c) {
-  const labels = [...c.status.markers.map(m => m.id), c.tracked, 'anna', 'counter', 'irene', 'leon',
+  const labels = [...c.goals, c.tracked, 'anna', 'counter', 'irene', 'leon',
     'market', 'well', 'milion', 'potter', 'scale', 'table']
   return [...new Set(labels)].map(id => c.sites[id]).filter(Boolean)
 }
@@ -87,7 +88,7 @@ function paint(canvas, c, sites, selection, path, lang, choose) {
   const hits = []
   const marker = (site, active) => {
     const [cx, cy] = pixel(site)
-    const primary = c.status.markers.some(m => m.id === site.id)
+    const primary = c.goals.includes(site.id)
     const n = sites.indexOf(site) + 1
     ctx.save()
     ctx.translate(cx, cy)
@@ -171,7 +172,11 @@ export function mapPage(app) {
       entry.classList.toggle('chosen', current)
       entry.setAttribute('aria-current', String(current))
     }
-    info.replaceChildren(
+    if (c.quay.active) info.replaceChildren(
+      label(t('Following on foot', 'Seguindo a pé')),
+      button(t('Resume', 'Continuar'), () => app.play(), 'primary', { id: 'quay-resume' }),
+      leaveTrail(app))
+    else info.replaceChildren(
       label(l(site.kind === 'margin' ? site.place : site.name) + '  ·  ' + (trail ? Math.round(length) + ' m' : t('Off route', 'Sem rota'))),
       button(t('Walk there', 'Ir a pé'), () => { if (c.follow(site)) app.play() }, 'primary', {
         glyph: 'compass', id: 'follow', muted: !trail
@@ -188,7 +193,7 @@ export function mapPage(app) {
     }
     destinations.replaceChildren()
     for (const [i, site] of sites.entries()) {
-      const goal = c.status.markers.some(mark => mark.id === site.id)
+      const goal = c.goals.includes(site.id)
       const item = button(l(site.name), () => choose(site), 'destination', { id: site.id })
       item.prepend(line('number', i + 1))
       if (goal) item.append(icon('pin', 15))

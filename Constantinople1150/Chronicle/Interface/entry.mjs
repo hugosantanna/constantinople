@@ -481,6 +481,10 @@ class Game {
       case 'arrive':
         this.message(this.l(c.target?.place), 1600)
         break
+      case 'quay':
+        this.persist()
+        this.message(this.l(event.text), 6200)
+        break
       case 'blocked':
         this.message(t('The path narrows. Move around the obstacle.', 'O caminho estreitou. Contorne o obstáculo.'))
         break
@@ -505,6 +509,7 @@ class Game {
   }
 
   interact() {
+    if (this.c.quay.active) return this.open('journal')
     const site = this.c.nearby()
     if (!site) {
       if (this.c.target) this.message(this.t('Walk closer or press F to follow the route.', 'Chegue mais perto ou pressione F para seguir a rota.'))
@@ -531,10 +536,11 @@ class Game {
     if (!result.ok) { this.error(this.l(result.reason)); return }
     this.persist(true)
     if (c.fighting) return
-    if (c.status.complete) { this.open('ending'); return }
+    if (c.status.complete && !result.quay) { this.open('ending'); return }
     if (result.dialogue) { this.dialogue = result.dialogue; this.draw() }
     else this.play()
     if (c.game.level > previous) this.message(this.t('New level · Train with K', 'Novo nível · Treine com K'))
+    else if (result.quay && !result.dialogue && c.lead?.evidence) this.message(this.l(c.lead.evidence), 5400)
     else if (prior !== c.status.stage && !result.dialogue) this.message(this.l(c.status.objective), 3200)
   }
 
@@ -584,6 +590,7 @@ class Game {
 
   follow() {
     if (this.c.fighting) return
+    if (this.c.quay.active) { this.c.faceClerk(); return }
     if (this.c.guide) { this.c.stop(); return }
     if (this.c.nearby() === this.c.target && this.c.target) { this.interact(); return }
     if (!this.c.follow()) this.open('map')
