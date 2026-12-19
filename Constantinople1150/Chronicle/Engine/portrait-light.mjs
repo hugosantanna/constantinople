@@ -87,8 +87,67 @@ const skinLight = `
   reflectedLight.indirectSpecular *= 1. - .348 * portraitFinish.x;
 `
 const eyeLight = `
+  // Only the coloured annulus catches this diffuse bounce. The pupil,
+  // limbal ring, sclera and the two small modelled catchlights stay intact.
+  float annulus = smoothstep(.0025,.0034,radial)*(1.-smoothstep(.0049,.0058,radial));
+  float lower = 1.-smoothstep(-.0024,.0028,orbit.y);
+  #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
+    annulus *= 1.-smoothstep(.7,.85,vColor.r);
+  #endif
+  float inward = max3(reflectedLight.indirectDiffuse);
+  float forward = max3(reflectedLight.directDiffuse);
+  float inShade = 1.-smoothstep(.26,.74,forward/max(.001,inward+forward));
+  float resolved = 1.-smoothstep(.0014,.0048,length(fwidth(orbit)));
+  reflectedLight.indirectDiffuse *= 1.+iris*annulus*(.28+1.12*lower)*portraitOptics*inShade*resolved;
   reflectedLight.directSpecular *= 1. - globe * (.29 + .48 * shadeTop + .14 * margin);
   reflectedLight.indirectSpecular *= 1. - globe * (.14 + .51 * shadeTop);
+`
+
+// Estimate the broad contour from the rest head. Transform its direction
+// with the hair bones so the rim follows a nod. The narrow brow, lashes
+// and beard share this material but transmit much less light than the cap.
+const crown = `
+  #include <skinnormal_vertex>
+  vec3 scalp = (position-restHead.xyz)*restHead.w;
+  vec3 field = (scalp + vec3(0.,.019,.096))*vec3(1.33,.93,1.);
+  #ifdef USE_SKINNING
+    field = (skinMatrix * vec4(field,0.)).xyz;
+  #endif
+  float cap = smoothstep(.022,.047,scalp.y) + 1. - smoothstep(-.1,-.02,scalp.z);
+  float jaw = (1.-smoothstep(-.046,-.026,scalp.y))*smoothstep(-.068,-.027,scalp.z);
+  vCrown = vec4(normalize(normalMatrix*field), min(1.,cap)-jaw);
+`
+
+// The groom has subpixel tapered ribbons. At grazing incidence a single
+// facet can return a white point while the next one goes dark. Keep the
+// ordinary reflection toward the light. For backlighting, bound that peak
+// and spread some of the light along the curve of the individual lock.
+const coat = `
+  vec3 glint = irradiance * specularBRDF * material.multiScatteringCompensation;
+  float back = smoothstep(.31,.93,-dot(geometryViewDir,directLight.direction));
+  if (back > 0. && directLight.visible && portraitOptics*portraitFinish.x > 0.) {
+    vec3 field = normalize(vCrown.xyz);
+    float reach = smoothstep(-.46,.16,dot(field,directLight.direction));
+    float cap = saturate(vCrown.w);
+    float rim = cap*(1.-smoothstep(0.,.72,dot(field,geometryViewDir)));
+    float farLock = smoothstep(.50,1.81,length(geometryPosition));
+    float peak = mix(.092,.045,farLock);
+    vec3 bounded = glint * (.34*reach / (1. + max3(glint)/peak));
+    float alignment = 1.;
+    #ifdef USE_TANGENT
+      // The longitudinal chart coordinate follows each shaft. The cosine
+      // of the sum of the two longitudinal angles gives a broad lobe.
+      vec3 lock = normalize(vBitangent);
+      float tv = clamp(dot(lock,geometryViewDir),-.999,.999);
+      float tl = clamp(dot(lock,directLight.direction),-.999,.999);
+      alignment = pow(max(0.,sqrt((1.-tv*tv)*(1.-tl*tl))-tv*tl),8.);
+    #endif
+    float fine = .0068*mix(.18,1.,cap)*(.42+.58*alignment);
+    float broad = .034*rim*(.64+.36*alignment);
+    vec3 through = directLight.color*reach*(fine+broad)*vec3(1.,.65,.39);
+    glint = mix(glint,bounded*vec3(1.,.84,.74)+through,back*portraitOptics*portraitFinish.x);
+  }
+  reflectedLight.directSpecular += glint;
 `
 
 function fibres(kind) {
@@ -124,11 +183,34 @@ const ambient = `
   reflectedLight.indirectSpecular *= 1. - .94 * cavity;
 `
 
-export function shadePortrait(shader, kind, { finish, charts, occlusion }, head, spacing, useDetail, skylight) {
+export function shadePortrait(shader, kind, { finish, charts, occlusion, optics }, head, spacing,
+                              useDetail, skylight, stubble = false) {
   shader.uniforms.portraitFinish = finish
   let vs = shader.vertexShader
   let fs = shader.fragmentShader
   let light = ''
+  if (kind === 'hair' || kind === 'eye') {
+    shader.uniforms.portraitOptics = optics
+    fs = 'uniform float portraitOptics;\n' + fs
+  }
+  if (kind === 'hair') {
+    // A short whisker covers only part of a pixel. Let a little of the
+    // lighter undertone through the thinnest strands. A full beard instead
+    // has a second dark surface underneath and must retain its pigment.
+    shader.uniforms.shortWhiskers = { value: stubble ? 1 : 0 }
+    fs = 'uniform float shortWhiskers;\n' + edit(fs, '#include <normal_fragment_maps>', `
+      #include <normal_fragment_maps>
+      float thin = smoothstep(.69,3.3,length(fwidth(nonPerturbedNormal)));
+      float beard = saturate(-vCrown.w);
+      float lift = (.25*(1.-saturate(vCrown.w))+.51*beard)*thin*portraitFinish.x*portraitOptics*shortWhiskers;
+      diffuseColor.rgb = mix(diffuseColor.rgb,sqrt(max(vec3(0.),diffuseColor.rgb)),lift);
+    `)
+    shader.uniforms.restHead = { value: head }
+    vs = 'uniform vec4 restHead;\nvarying vec4 vCrown;\n' + edit(vs, '#include <skinnormal_vertex>', crown)
+    fs = 'varying vec4 vCrown;\n' + edit(fs, '#include <lights_physical_pars_fragment>',
+      edit(THREE.ShaderChunk.lights_physical_pars_fragment,
+        'reflectedLight.directSpecular += irradiance * specularBRDF * material.multiScatteringCompensation;', coat))
+  }
   if (kind === 'eye' || kind === 'skin') {
     shader.uniforms.restHead = { value: head }
     shader.uniforms.eyeSpacing = { value: spacing }
@@ -189,6 +271,8 @@ export class PortraitLight {
     // New renders share these controls, including the equipment preview.
     this.finish = { value: new THREE.Vector4() }
     this.occlusion = { value: 0 }
+    // Isolate the optical changes for paired renders of the same take.
+    this.optics = { value: 1 }
     this.reset()
     this.used = new WeakSet()
   }
@@ -229,6 +313,9 @@ export class PortraitLight {
     const pos = marker?.getWorldPosition(new THREE.Vector3()) || new THREE.Vector3(0, 8, 0)
     const inv = 1.731 / (descriptor.height || 1.731)
     const head = new THREE.Vector4(pos.x, pos.y, pos.z, inv)
+    // Matches Characters/whiskers.py dress(). The other actors have a
+    // continuous beard shell or no whiskers at all.
+    const stubble = descriptor.file === 'leon.glb'
     const pupil = scene.getObjectByName('globe_l')?.getWorldPosition(new THREE.Vector3())
     const spacing = pupil ? Math.abs(pupil.x - pos.x) * inv : .032
     scene.traverse(part => {
@@ -241,7 +328,7 @@ export class PortraitLight {
       this.used.add(m)
       const maps = () => kind === 'skin' && !!m.normalMap && !!this.charts
       m.customProgramCacheKey = () => `portrait-2-${kind}-${maps()}-${skylight}`
-      m.onBeforeCompile = shader => shadePortrait(shader, kind, this, head, spacing, maps(), skylight)
+      m.onBeforeCompile = shader => shadePortrait(shader, kind, this, head, spacing, maps(), skylight, stubble)
       m.needsUpdate = true
     })
   }

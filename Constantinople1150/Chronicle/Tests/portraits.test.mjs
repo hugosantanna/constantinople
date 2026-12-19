@@ -48,6 +48,18 @@ test('the pinned shader supports the old cast, a bare cast and the district char
       assert.equal(shader.fragmentShader.includes('getIBLIrradiance( skyNormal )'), baked)
       assert.equal(shader.fragmentShader.includes('facingSkin'), kind === 'skin')
       assert.equal(shader.fragmentShader.includes('float shadeTop'), kind === 'eye')
+      const optics = kind === 'eye' || kind === 'hair'
+      assert.equal(shader.uniforms.portraitOptics, optics ? rig.optics : undefined)
+      assert.equal(shader.fragmentShader.includes('float annulus'), kind === 'eye')
+      assert.equal(shader.fragmentShader.includes('vec3 glint'), kind === 'hair')
+      assert.equal(shader.vertexShader.includes('vec4 vCrown'), kind === 'hair')
+      if (kind === 'hair') {
+        assert.equal(shader.uniforms.restHead.value, head)
+        assert.match(shader.vertexShader, /skinMatrix \* vec4\(field,0\.\)/)
+        assert.match(shader.fragmentShader, /back\*portraitOptics\*portraitFinish.x/)
+        assert.ok(shader.fragmentShader.includes('#ifdef USE_TANGENT'))
+      }
+      if (kind === 'eye') assert.match(shader.fragmentShader, /iris\*annulus/)
       assert.ok(!shader.fragmentShader.includes('undefined'))
     }
   }
@@ -78,4 +90,20 @@ test('rest markers and material variants stay bound across a moving rig and a se
   assert.deepEqual(shader.uniforms.restHead.value.toArray(), [0,1.61,.105,1])
   assert.equal(shader.uniforms.eyeSpacing.value, .031)
   assert.equal(shader.uniforms.performerCharts, rig.charts)
+})
+
+test('the sparse beard treatment stays on the short stubble asset', () => {
+  const rig = new PortraitLight()
+  for (const [file, expected] of [['leon.glb',1], ['stranger.glb',0], ['player.glb',0], [undefined,0]]) {
+    const scene = new THREE.Group()
+    const lock = new THREE.MeshStandardMaterial()
+    lock.name = 'Lock'
+    scene.add(new THREE.SkinnedMesh(new THREE.BufferGeometry(), lock))
+    rig.mount({scene, descriptor:{kind:'actor', file}})
+    const shader = {...THREE.ShaderLib.standard, uniforms:{}}
+    lock.onBeforeCompile(shader)
+    assert.equal(shader.uniforms.shortWhiskers.value, expected)
+    assert.equal(shader.uniforms.portraitOptics, rig.optics)
+    assert.ok(shader.fragmentShader.includes('fwidth(nonPerturbedNormal)'))
+  }
 })

@@ -38,6 +38,28 @@ python -X utf8 Tools/portraits.py --label street --hour night --range 0 --width 
 python -X utf8 Tools/workshop.py
 ```
 
+### Look into the rising sun
+
+In the [dialogue rehearsal](http://127.0.0.1:11500/Tools/rehearsal.html?node=table&path=hands&camera=street&profile=light&hour=dawn&t=0.45&inspect=1), compare Leon against a bright street and a shaded arcade. In this camera the visitor normally approaches from the east. [The portrait survey](../Chronicle/Tools/portrait_survey.py) repeats the scene from three sides. It uses the same actor, bowl, exposure and lights for each pair.
+
+```powershell
+python -X utf8 Tools/portrait_survey.py optics --profile light --motion --cast
+python -X utf8 Tools/portrait_survey.py optics --profile high --motion --cast
+python -X utf8 Tools/portrait_survey.py optics --camera portrait --width 1088 --motion
+python -X utf8 Tools/portrait_survey.py optics --camera portrait --width 1088 --profile study --hour dusk --motion
+```
+
+Find `previous` and `current` images and the matching JSON in `Work/Chronicle/Portrait/optics/<profile>/<camera>/<hour>`. The comparison switches just the new hair and iris adjustments. In an inspection page set `window.take.stage.portraits.optics.value = 0` or `1` and call `window.take.draw(0)`. Character detail still controls the combined treatment in the game and workshop.
+
+* [The groom](../Chronicle/Characters/groom.py) uses double-sided tapered strips and rounded normals. The individual facets of a backlit lock once returned isolated bright points. Turning off direct specular alone removed the points but also lost the rim. Use a broad deformed contour for light reaching the hair. Keep an attenuated individual reflection and use the direction of each lock for transmitted light. Preserve the ordinary front-lit lobe.
+* [The short stubble](../Chronicle/Characters/whiskers.py) has visible skin between the roots. A rapid change of ribbon normal across a pixel marks unresolved fibres. Lift a little of the local pigment on these strands. The trial applied this to everyone and made a full beard glitter. Keep the short cut in sync with the generator's `dress` selection. Only Leon currently has that cut.
+* The iris has a coloured annulus around the pupil. Bounce a little indirect light into its lower edge. The pupil, whites, upper lid and the two small modelled catchlights have their own roles. Raising all eye colours made the lit iris look luminous.
+* `--motion` shifts the lens one pixel horizontally in eighths of a pixel. For each intermediate position we compare display luma (0–255) with the linear interpolation of the endpoints and report the root mean square error. The boxes follow the eye marker and reference height. They can contain skin, background or a kerchief. Compare matching poses and examine the pictures too.
+
+
+For the December 2026 trial the `west` approach puts Leon between the viewer and the dawn sun. At 1280 × 720 the Light crown box went from 13.17 to 2.65 RMS. High went from 11.41 to 2.36. The Light brow box went from 6.09 to 4.86 and the chin from 5.78 to 4.46. Facing the light at `east` the Light crown stayed at 5.65 and the eye box went from 10.78 to 10.61. A side view of the eyes still rose from 8.66 to 8.73. A dimmer picture alone could lower these numbers. Check that the cut, rim, corneal glints and pouch highlights survive.
+
+### Earlier studies
 The first district 88 comparison used the cast from `083f09a`, the new material pass, Chrome at 760 × 760 and 1.18 seconds into the five dialogue poses. The closest camera sits 68 cm from the eye marker. The initial day test exposed excessive shine on Leon’s forehead. A less polished baseline left variation at the nose while preserving the forehead lines. Constant point-light power left Zoe much darker under the gallery at night. Compare the 1.13 m study to the live camera before tuning that compensation.
 
 On that cast the generator added 78 fields over 432,638 vertices, 1,730,552 bytes before compression. An isolated pass on the old GLBs and a fresh recipe build produced byte-identical files for all 23 entries. The checker tests open sky, an edge, a low ceiling, distant cover and unit direction length. The Windows test also imported the padded traveller with sash and the first-person arms into Blender 5.3. Their animated bounds and centroid at the three [kit checks](ChronicleCharacters.md) differed from the reference by less than 0.001 mm. Recheck those measurements whenever the geometry changes.
