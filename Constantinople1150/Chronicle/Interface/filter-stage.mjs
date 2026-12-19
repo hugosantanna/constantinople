@@ -4,6 +4,7 @@ import { ReviewTrack } from '../Engine/filter-track.mjs'
 import { clamp } from '../Engine/ground.mjs'
 import { hours } from '../Engine/lighting.mjs'
 import { Stage } from '../Engine/stage.mjs'
+import { readWeather } from '../Engine/weather.mjs'
 import { language } from './filter-copy.mjs'
 import { mountGrade } from './filter-panel.mjs'
 import { applyGrade, gradeFor, looks } from './filter-state.mjs'
@@ -55,6 +56,8 @@ async function start() {
   const canvas = document.querySelector('canvas')
   const stage = new Stage(canvas, { profile: query.get('profile') })
   await stage.load(null, value => { progress.value = value })
+  stage.lighting.setAtmosphere(query.get('atmosphere'))
+  await stage.rain.set(readWeather(query))
   const { lighting, finish, district, cast, camera, renderer } = stage
   const campaign = new Campaign(stage.world)
   const setHour = hour => { campaign.hour = hour }
@@ -158,7 +161,7 @@ async function start() {
     renderer.info.reset()
     if (track) positionTrack(dt)
     cast.update(campaign, camera, dt, { speaker, first: true })
-    lighting.update(camera, dt)
+    stage.rain.update(camera, dt)
     district.update(camera, dt)
     finish.render(stage.scene, camera)
     // A paused camera pays for additional frames only when panning reveals
@@ -185,7 +188,7 @@ async function start() {
       if (!opened) location.assign(back.href)
     }
   })
-  panel.open()
+  panel.open(query.get('group'))
   progress.value = 1
   loading.hidden = true
   if (query.get('inspect') === '1') window.gradeReview = { panel, stage, campaign }

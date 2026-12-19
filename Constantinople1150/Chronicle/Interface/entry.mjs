@@ -6,6 +6,7 @@ import { Archive, draftKey, preferencesKey, read, write } from '../Engine/store.
 import { Campaign, language } from '../Engine/campaign.mjs'
 import { districtData } from '../Engine/assets.mjs'
 import { Stage } from '../Engine/stage.mjs'
+import { readWeather } from '../Engine/weather.mjs'
 import { Display } from '../Engine/display.mjs'
 import { Sound } from '../Engine/sound.mjs'
 import { Controls } from './controls.mjs'
@@ -186,6 +187,7 @@ class Game {
 
   draw() {
     this.clean()
+    this.weatherEditor = null
     document.documentElement.lang = this.lang === 'pt' ? 'pt-BR' : 'en'
     document.title = this.l(this.script.title) + ' · ' + this.t('Constantinople', 'Constantinopla') + ' 1150'
     document.body.classList.toggle('large', this.prefs.largeText)
@@ -320,6 +322,7 @@ class Game {
         this.stage = new Stage(this.canvas, this.prefs)
         await this.stage.load(this.world, update)
         this.stage.lighting.setAtmosphere(query.get('atmosphere'))
+        await this.stage.rain.set(readWeather(query))
         this.stage.portraits.read(query)
         this.stage.cast.onLanding = (speed, weapon) => this.sound.wood(speed > 4.2, weapon === 'sword')
       } else this.stage.resize()
@@ -368,6 +371,8 @@ class Game {
       this.frames.length = 0
       this.open('play')
       this.updateAudio()
+      if (this.stage.rain.error) this.error(t('Weather unavailable. Run Develop.cmd PrepareRPG.',
+        'Clima indisponível. Execute Develop.cmd PrepareRPG.'))
       this.persist(false, recovered)
       if (next.notesDamaged) this.error(t('The city notes could not be restored. Your journey is intact.',
         'Não foi possível recuperar as notas da cidade. Sua jornada está intacta.'))
@@ -438,7 +443,8 @@ class Game {
       }
       if (active && this.screen === 'play') this.hud.update()
       this.display?.paint(dt)
-      this.sound.update(this.c, dt, !active)
+      this.weatherEditor?.refresh()
+      this.sound.update(this.c, dt, !active, this.stage.rain.sound)
     }
     requestAnimationFrame(this.frame)
   }

@@ -1,3 +1,4 @@
+@import url('./weather.css');
 :host {
   --ink:#0d1f22; --coal:#09171a; --slate:#183032; --paper:#f7edcf;
   --cream:#ebdec2; --faint:#a7b4af; --gold:#e5c58b; --copper:#c39b61;
@@ -152,7 +153,8 @@ aside {
 .preset-line { gap:4px; margin-top:12px }
 .preset-line .choice { flex:1 }
 .basic { color:var(--faint); font-size:14px; margin:9px 0 0 }
-.tabs { margin-inline:var(--pad); border-bottom:1px solid var(--hairline) }
+.tabs { margin-inline:var(--pad); border-bottom:1px solid var(--hairline);
+  grid-template-columns:1fr 1.36fr 1fr 1fr 1fr }
 .tabs button { height:43px; padding:0; border-radius:0; margin-bottom:-1px; color:var(--faint) }
 .tabs button[aria-pressed=true] { color:var(--gold); background:none; box-shadow:inset 0 -2px var(--gold); font-weight:620 }
 .fields {

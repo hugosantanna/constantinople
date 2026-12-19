@@ -1,5 +1,6 @@
 import { filterDefaults, filterLimits } from '../Engine/finish.mjs'
 import { hours, lightingDefaults, lightingLimits } from '../Engine/lighting.mjs'
+import { period, waterKeys, weatherNames, weatherProfile } from '../Engine/weather.mjs'
 
 const t = (en, pt) => ({ en, pt })
 export const sunLimits = {
@@ -49,7 +50,7 @@ export const looks = {
   }
 }
 
-export const schema = 'chronicle.light.v1'
+export const schema = 'chronicle.light.v2'
 export function gradeFor(name, currentHour) {
   if (!Object.hasOwn(looks, name)) throw new RangeError('Unknown lighting study')
   const preset = looks[name]
@@ -59,7 +60,8 @@ export function gradeFor(name, currentHour) {
   return {
     schema, hour, sun: { azimuth, altitude, ...preset.sun },
     lighting: { ...lightingDefaults, ...preset.lighting },
-    filters: { ...filterDefaults, ...preset.filters }
+    filters: { ...filterDefaults, ...preset.filters },
+    weather: weatherProfile('clear')
   }
 }
 
@@ -68,7 +70,8 @@ export function readGrade(stage) {
   const azimuth = ((l.azimuth + 180) % 360 + 360) % 360 - 180
   return {
     schema, hour: l.hour, sun: { azimuth, altitude: l.altitude },
-    lighting: { ...l.options }, filters: { ...stage.finish.settings }
+    lighting: { ...l.options }, filters: { ...stage.finish.settings },
+    weather: { ...(stage.rain?.requested ?? weatherProfile('clear')) }
   }
 }
 
@@ -80,11 +83,21 @@ const matches = (value, keys) => value && typeof value === 'object' && !Array.is
 export function parseGrade(input) {
   if (typeof input === 'string' && input.length > 16384) throw new RangeError('Study too large')
   const data = typeof input === 'string' ? JSON.parse(input) : input
-  if (!matches(data, ['schema', 'hour', ...Object.keys(banks)]) ||
-      data.schema !== schema || typeof data.hour !== 'string' || !Object.hasOwn(hours, data.hour)) {
+  const legacy = data?.schema === 'chronicle.light.v1'
+  if (!matches(data, ['schema', 'hour', ...Object.keys(banks), ...(legacy ? [] : ['weather'])]) ||
+      !(legacy || data.schema === schema) || typeof data.hour !== 'string' || !Object.hasOwn(hours, data.hour)) {
     throw new RangeError('Invalid lighting study')
   }
   const result = gradeFor('default', data.hour)
+  if (!legacy) {
+    const w = data.weather
+    if (!matches(w, ['name', 'phase', ...waterKeys]) || !weatherNames.includes(w.name) ||
+        !Number.isFinite(w.phase) || w.phase < 0 || w.phase > period ||
+        waterKeys.some(k => !Number.isFinite(w[k]) || w[k] < 0 || w[k] > 1)) {
+      throw new RangeError('Invalid weather')
+    }
+    result.weather = weatherProfile(w.name,w)
+  }
   for (const [bank, rules] of Object.entries(banks)) {
     if (!matches(data[bank], Object.keys(rules))) throw new RangeError(bank)
     for (const [key, { min, max }] of Object.entries(rules)) {
@@ -96,6 +109,8 @@ export function parseGrade(input) {
   return result
 }
 
+// Keep the synchronous light pass separate. A comparison borrows the
+// already loaded survey and a temporary clock for just its reference draw.
 export function applyGrade(stage, config, setHour) {
   const { hour, lighting, sun, filters } = config
   const target = stage.lighting

@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { districtData, toWorld } from './assets.mjs'
 import { District, profiles } from './district.mjs'
 import { Lighting } from './lighting.mjs'
+import { Rain } from './rain.mjs'
 import { Finish } from './finish.mjs'
 import { Cast } from './actors.mjs'
 import { Crowd } from './crowd.mjs'
@@ -49,6 +50,7 @@ export class Stage {
     this.world = world || await districtData()
     const { data } = this.world
     this.lighting = new Lighting(this.scene, this.renderer, data, profiles[this.profile])
+    this.rain = new Rain(this.scene,data,this.lighting,this.profile)
     this.finish = new Finish(this.renderer, this.profile !== 'light')
     this.district = new District(this.scene, data, this.profile)
     let cast = 0, surface = 0
@@ -216,7 +218,7 @@ export class Stage {
     // During a conversation and in the lighting tools, game time is paused.
     // Keep the street moving without advancing the visitor or the duel.
     this.crowd?.update(c, this.camera, state.playing ? 0 : dt, state.speaker)
-    this.lighting.update(this.camera, dt)
+    this.rain.update(this.camera, dt)
     this.district.update(this.camera, dt)
     this.finish.render(this.scene, this.camera)
     this.cast.renderArms(this.renderer, this.camera, this.lighting)
@@ -230,6 +232,7 @@ export class Stage {
   }
 
   release() {
+    this.rain?.release()
     this.crowd?.release()
     this.district?.release()
     this.cast?.release()

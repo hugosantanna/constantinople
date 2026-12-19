@@ -15,6 +15,7 @@ uniform vec3 topColor;
 uniform vec3 horizon;
 uniform float daylight;
 uniform float cover;
+uniform float storm;
 uniform float time;
 uniform bool coastal;
 varying vec3 ray;
@@ -123,6 +124,23 @@ void main() {
   float width = max(.000009, fwidth(cosine));
   float radius = mix(.000022, .000032, daylight);
   float disc = 1. - smoothstep(radius - width, radius + width, angle);
+  if (storm > 0.) {
+    // Two moving strata. The lower scud interrupts the lighter bank on
+    // the side facing the sun. Air at the horizon takes its colour.
+    vec2 cloudXY = dir.xz / (.17 + height);
+    vec2 drift = vec2(-.0042,.0024)*time;
+    float bank = weather(cloudXY * vec2(1.39,1.08) + drift);
+    float wisp = weather(cloudXY * vec2(3.71,5.04) + drift * 2.7 - 8.31);
+    float vapor = smoothstep(.22,.84,bank*.74 + wisp*.26);
+    float opening = smoothstep(.04,.95,cosine) * (1. - .8 * vapor);
+    vec3 grey = mix(vec3(.034,.052,.096),vec3(.47,.566,.662),daylight);
+    vec3 bankLight = grey * (.63 - .37*vapor + .61*opening + .14*wisp);
+    vec3 gap = mix(horizon,grey * 1.07,.77);
+    vec3 clouds = mix(gap, bankLight, smoothstep(.0,.52,height));
+    float mask = smoothstep(.04,1.04,storm * (.88 + .39*vapor));
+    sky = mix(sky, clouds, mask);
+    disc *= 1. - smoothstep(.21,.65,storm);
+  }
   sky += sunTint * disc * (1.35 + daylight * 29.) * (.57 + .43 * extinction) * exp(-1.7 * cloud);
   gl_FragColor = vec4(sky, 1.);
   #include <tonemapping_fragment>
@@ -156,7 +174,7 @@ export function atmosphere(direction, color, coastal = { value: false }) {
     uniforms: {
       sunDir: { value: direction }, sunTint: { value: color },
       topColor: { value: new THREE.Color() }, horizon: { value: new THREE.Color() },
-      daylight: { value: 1 }, cover: { value: 1 }, time: { value: 0 }, coastal
+      daylight: { value: 1 }, cover: { value: 1 }, storm: { value: 0 }, time: { value: 0 }, coastal
     },
     side: THREE.BackSide, depthWrite: false, vertexShader, fragmentShader
   })

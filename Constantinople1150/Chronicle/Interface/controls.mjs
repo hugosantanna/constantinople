@@ -97,7 +97,9 @@ export class Controls {
       if (!e.repeat) a.back()
       return
     }
-    if (editable(e.target)) return
+    // The workshop's return shortcut must still work just after editing a
+    // slider or choosing a preset. Keep text entry and dialog keys native.
+    if (editable(e.target) && !(code === 'F3' && a.screen === 'dev')) return
     const playing = a.screen === 'play'
     if (playing) this.keys.add(code)
     if (code === 'F3' || code === 'F6' || (playing && ['Space', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp'].includes(code))) e.preventDefault()

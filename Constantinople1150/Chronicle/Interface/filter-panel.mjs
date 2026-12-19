@@ -3,6 +3,7 @@ import { hours } from '../Engine/lighting.mjs'
 import { applyGrade, banks, gradeFor, groups, looks, parseGrade, readGrade } from './filter-state.mjs'
 import { language, sign } from './filter-copy.mjs'
 import { button, download, el, ImageView, select } from './filter-view.mjs'
+import { weatherPanel } from './weather-panel.mjs'
 
 const savedKey = 'chronicle.grade.v1'
 const clone = data => structuredClone(data)
@@ -76,17 +77,34 @@ class Grade {
     let next
     try { next = parseGrade(data) } catch { return false }
     if (this.active) this.apply(next)
-    else applyGrade(this.stage, next, this.options.setHour)
+    else {
+      applyGrade(this.stage, next, this.options.setHour)
+      this.setWeather(next.weather)
+    }
     return true
   }
 
-  open() {
+  setWeather(profile) {
+    const rain = this.stage.rain
+    if (!rain) return
+    rain.set(profile).then(ok => {
+      if (!this.active || (!ok && !rain.error)) return
+      this.sky?.refresh(true)
+      if (rain.error) this.image.notify(this.words.failed)
+      this.requestFrame(true)
+    })
+  }
+
+  open(group) {
     if (this.active) return
+    if (group === 'sky' && this.stage.rain) this.group = group
     if (this.options.getLanguage) this.lang = this.options.getLanguage() === 'pt' ? 'pt' : 'en'
     const hour = this.options.getHour?.()
     if (hour && Object.hasOwn(hours, hour) &&
         (hour !== this.stage.lighting.hour || this.stage.lighting.transition)) this.stage.lighting.setHour(hour)
     this.entry = this.serialize()
+    this.pinTime = this.stage.rain?.clock.elapsed
+    if (this.stage.rain?.clock.transition) this.setWeather(this.entry.weather)
     this.pinned = clone(this.entry)
     this.history = [clone(this.entry)]
     this.index = 0
@@ -111,7 +129,10 @@ class Grade {
     this.image.showCompare(false)
     this.dialog.classList.remove('full')
     this.stage.finish.preview()
-    if (!commit) applyGrade(this.stage, this.entry, this.options.setHour)
+    if (!commit) {
+      applyGrade(this.stage, this.entry, this.options.setHour)
+      this.setWeather(this.entry.weather)
+    }
     this.dialog.close()
     if (commit) this.options.onChange?.(this.serialize())
     this.options.onFocus?.(false)
@@ -143,10 +164,22 @@ class Grade {
   }
 
   switchGroup(group) {
-    if (!Object.hasOwn(groups, group) || (!this.hdr && ['lens', 'color'].includes(group))) return
+    const sky = group === 'sky' && this.stage.rain
+    if (!(sky || Object.hasOwn(groups, group)) || (!this.hdr && ['lens', 'color'].includes(group))) return
     this.group = group
     for (const b of this.tabs.children) pressed(b, b.dataset.group === group)
-    this.fields.replaceChildren(...groups[group].map(k => this.control(k)))
+    this.sky = null
+    if (sky) {
+      this.sky = weatherPanel(this.stage,(en,pt) => this.lang === 'pt' ? pt : en,{
+        studio:true, lang:this.lang, hour:() => this.stage.lighting.hour,
+        repaint:() => this.requestFrame(), seek:() => this.stopPlayback(),
+        changed:() => {
+          this.look = this.presets.value = 'custom'
+          this.pushHistory()
+        }
+      })
+      this.fields.replaceChildren(this.sky.node)
+    } else this.fields.replaceChildren(...groups[group].map(k => this.control(k)))
     this.fields.scrollTop = 0
   }
 
@@ -168,12 +201,28 @@ class Grade {
   stepHistory(delta) {
     const next = this.index + delta
     if (!this.history[next]) return
+    // Rebuilding a field group removes its focused node. Keep the next
+    // keyboard shortcut inside this dialog, even when the storm timeline
+    // disappeared as part of the edit.
+    const focus = this.dialog.getRootNode().activeElement
+    const key = focus?.dataset.key, weather = focus?.dataset.weather
+    const top = this.fields.scrollTop
     this.index = next
     this.apply(this.history[this.index], 'custom', false)
+    if (focus && !focus.isConnected) {
+      const same = [...this.fields.querySelectorAll('input,select')].find(n =>
+        n.clientHeight && ((key && n.dataset.key === key) || (weather && n.dataset.weather === weather)))
+      this.fields.scrollTop = top
+      const target = same ?? this.image.frame
+      target.focus({preventScroll:true})
+    }
   }
 
   apply(config, label = 'custom', record = true) {
     applyGrade(this.stage, config, this.options.setHour)
+    // A look changes the lens and light without cancelling the user's
+    // weather. Explicit reset, imported studies and history restore both.
+    if (!Object.hasOwn(looks,label) || label === 'default') this.setWeather(config.weather)
     this.look = label
     this.presets.value = label
     for (const b of this.hours.children) pressed(b, b.dataset.hour === config.hour)
@@ -290,7 +339,8 @@ class Grade {
       stage.finish.preview()
       applyGrade(stage, this.pinned, options.setHour)
       try {
-        options.redraw(0)
+        if (stage.rain) stage.rain.preview(this.pinned.weather, this.pinTime, () => options.redraw(0))
+        else options.redraw(0)
         image.present(true)
         this.needReference = false
       } finally {
@@ -301,6 +351,7 @@ class Grade {
     options.redraw(dt)
     image.present()
     this.updateTimeline()
+    this.sky?.refresh(dt === 0)
   }
 
   setDiagnostic(mode) {
@@ -319,6 +370,7 @@ class Grade {
 
   pin() {
     this.pinned = this.serialize()
+    this.pinTime = this.stage.rain?.clock.elapsed
     this.image.notify(this.words.pinned)
     this.requestFrame(true)
   }
@@ -561,7 +613,9 @@ class Grade {
     row.append(this.presetMenu(), this.undo, this.redo)
     heading.append(this.hours, row)
     this.tabs = el('div', 'tabs')
-    for (const name of Object.keys(groups)) {
+    const tabs = Object.keys(groups)
+    if (this.stage.rain) tabs.splice(2,0,'sky')
+    for (const name of tabs) {
       const b = button(t[name], null, () => this.switchGroup(name))
       b.dataset.group = name
       b.disabled = !this.hdr && ['lens', 'color'].includes(name)

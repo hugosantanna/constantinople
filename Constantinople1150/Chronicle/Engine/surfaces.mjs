@@ -2,6 +2,8 @@ import * as THREE from 'three'
 import { districtShadows } from './illumination-shadows.mjs'
 import { districtFog } from './illumination-sky.mjs'
 import { stoneClasses, stoneWork, stoneShift, stonePigment, stoneColor, stoneSample } from './stone.mjs'
+import { rainBindings, rainFlags } from './rain-surface.mjs'
+import { rainUniforms, rainWater, rainLevel, rainInterface, rainReflection } from './rain-surface-light.mjs'
 
 // The colour and depth passes must sample the exact same cloth motion, even
 // when the depth pass runs before the first visible frame. The shared surface
@@ -257,7 +259,7 @@ const shading = `
   totalEmissiveRadiance += emission;
 `
 
-function customize(shader, maps, flame, state, isDepth) {
+function customize(shader, maps, flame, state, isDepth, rain) {
   Object.assign(shader.uniforms, {
     cityPalette: { value: maps.palette }, cityColor: { value: maps.pigments },
     cityNormal: { value: maps.relief }, citySky: { value: maps.sky },
@@ -267,9 +269,11 @@ function customize(shader, maps, flame, state, isDepth) {
   })
   const stone = maps.stone && !isDepth
   if (stone) shader.uniforms.stoneMasks = { value: maps.stone }
+  if (rain) Object.assign(shader.uniforms, rain)
   shader.vertexShader = attributes + shader.vertexShader
     .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + lookup + (stone ? stoneShift : ''))
-  shader.fragmentShader = samples + (stone ? 'uniform highp sampler2DArray stoneMasks;\n' : '') + shader.fragmentShader
+  shader.fragmentShader = samples + (stone ? 'uniform highp sampler2DArray stoneMasks;\n' : '') +
+    (rain ? rainUniforms : '') + shader.fragmentShader
     .replace('#include <map_fragment>', cut + (isDepth ? shadow : glass))
   if (isDepth) return
   if (stone) shader.fragmentShader = shader.fragmentShader
@@ -277,14 +281,17 @@ function customize(shader, maps, flame, state, isDepth) {
     .replace('#include <color_fragment>', stoneColor)
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <roughnessmap_fragment>', (maps.relief ? relief : 'vec4 rma = vec4(.5, .5, .91, .1); vec2 slopes = vec2(0.);') +
-      (stone ? stoneSample : '') +
-      'float roughnessFactor = clamp(vCityPhysical.r * rma.b, .09, 1.);')
+      (stone ? stoneSample(rain) : '') +
+      'float roughnessFactor = clamp(vCityPhysical.r * rma.b, .09, 1.);' + (rain ? rainWater : ''))
     .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = clamp(vCityPhysical.g * rma.a, 0., 1.);')
     .replace('#include <normal_fragment_maps>', maps.relief ? `
       vec3 localNormal = vec3(slopes, sqrt(max(.005, 1.0 - dot(slopes, slopes))));
       normal = normalize(tbn * localNormal);
     ` : '')
     .replace('#include <shadowmap_pars_fragment>', districtShadows)
+    .replace('#include <lights_physical_fragment>', (rain ? rainLevel : '') +
+      '#include <lights_physical_fragment>\n' + (rain ? rainInterface : ''))
+    .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + (rain ? rainReflection : ''))
     .replace('#include <lights_fragment_begin>', 'vec3 localSpill = vec3(0.);\n' + lightingChunk)
     .replace('#include <aomap_fragment>', shading)
     .replace('#include <fog_fragment>', districtFog)
@@ -303,19 +310,22 @@ export function surfaceMaterials(maps) {
   const state = illuminationFor(maps.surfaces)
   for (const [index, row] of (maps.surfaces || []).entries()) {
     maps.palette.image.data[index * 12 + 11] = (maps.stone && stoneClasses.get(row.name)) || effects.get(row.name) || 0
+    if (maps.stone) maps.palette.image.data[index * 12 + 6] |= rainFlags(row.name)
   }
   maps.palette.needsUpdate = true
   const common = { side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }
   const lit = new THREE.MeshStandardMaterial({ ...common, vertexColors: true, dithering: true })
   const depth = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide, depthPacking: THREE.RGBADepthPacking })
   const flame = { value: 1 }
+  const weather = maps.stone && maps.surfaces ? rainBindings(maps.surfaces, lit, maps.models) : () => null
   for (const mat of [lit, depth]) {
     mat.defaultAttributeValues = { aLoose: [0], aLined: [0] }
     mat.defines = { ...mat.defines, USE_UV: 1 }
     if (mat === lit && maps.relief) mat.defines.USE_NORMALMAP_TANGENTSPACE = 1
     if (mat === lit && !maps.relief) mat.defines.CITY_REDUCED = 1
-    mat.onBeforeCompile = shader => customize(shader, maps, flame, state, mat === depth)
-    mat.customProgramCacheKey = () => 'regia-' + (mat === depth ? 'depth' : 'lit') + Boolean(maps.relief) + Boolean(maps.stone)
+    mat.onBeforeCompile = shader => customize(shader, maps, flame, state, mat === depth, mat === lit && weather())
+    mat.customProgramCacheKey = () => 'regia-' + (mat === depth ? 'depth' : 'lit') + Boolean(maps.relief) +
+      Boolean(maps.stone) + (mat === lit && weather() ? '-wet' : '')
   }
   // Solid masonry can use Three's cheaper built-in shadow shader. The other
   // batches need the animated vertices or pixel coverage of the colour pass.

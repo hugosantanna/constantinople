@@ -11,6 +11,7 @@ Start [the local game server](../Chronicle/README.md). These links use its defau
 3. Open [Anna by the bakery](http://127.0.0.1:11500/Tools/grade.html?view=anna). Pick the nearer eye and switch **Final image** to **Focus plane**. The eye should stay grey. Pick the column and watch her face change to amber. Check fingers, sleeve and cap edges for halos.
 4. Try [the oven at night](http://127.0.0.1:11500/Tools/grade.html?view=Bread.Inside&hour=night) with **After the last batch**. Inspect **Bloom only**, then compare the final image with bloom at zero. The coals should look hot and the brick joint above them should retain detail.
 5. Check [a reduced-detail courtyard in Portuguese](http://127.0.0.1:11500/Tools/grade.html?view=Weavers.Yard&profile=light&lang=pt). Direct rendering keeps the lighting and comparison tools. High and Study enable lens and colour controls on compatible hardware.
+6. Pin a clear day and select **Sky → Downpour**. Compare the paving, sky and light on the columns. Choose **Passing shower** to study [wetness after rain](ChronicleWeather.md).
 
 In play, use **F3 → Light → Compare lighting**. **Apply** keeps edits for play. **Cancel edits** restores the opening light and filter settings. Standalone **Save look** writes one local study for this browser and origin. Load it explicitly through **Saved on this device**. A game save and a lighting study are separate records.
 
@@ -28,15 +29,15 @@ In play, use **F3 → Light → Compare lighting**. **Apply** keeps edits for pl
 | Undo or redo | Curved arrows by preset | Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z |
 | Exit | Cancel | Escape leaves focus picking, then full view, then panel |
 
-Each slider has a numeric input. A reset arrow appears for changed values. Reset all restores defaults for the selected hour. Changing the hour resets sun angles and preserves other adjustments. Presets replace all values. Camera changes recompute the reference at its pinned settings. Playback and comparison are mutually exclusive.
+Light and lens sliders have numeric inputs and a reset arrow appears for changed values. Sky uses percentages and a four-minute timeline. Reset all restores the clear defaults for the selected hour. Changing the hour resets sun angles and preserves other adjustments. Choosing a lighting look keeps the weather, except for District defaults. Camera changes recompute the reference at its pinned settings. Playback and comparison are mutually exclusive.
 
 The walk follows eight surveyed `WalkFilm` marks over 17.7 m in 354 intervals at 30 camera samples per second. Seeking reproduces camera position and aim and evaluates exposure immediately. Character gestures, flames and cloth continue on their own clock. Use continuous playback to assess eye adaptation through the doorway.
 
 ## Sharing a study
 
-**Export** downloads JSON. The camera icon saves the current inspection view at render resolution without controls or wipe. Share the study, camera link, timeline frame, viewport size, detail profile and source revision. A study stores the hour, sun angles, lighting and lens settings. Camera pose, actor time and the pinned reference stay outside the file.
+**Export** downloads JSON. The camera icon saves the current inspection view at render resolution without controls or wipe. Share the study, camera link, timeline frame, viewport size, detail profile and source revision. A study stores the hour, sun angles, lighting, weather, storm time and lens settings. Camera pose, actor time and the pinned reference stay outside the file.
 
-The `chronicle.light.v1` importer rejects unknown keys, missing fields, unsupported versions, nonnumeric or out-of-range values and files over 16 KiB. Failed imports preserve the current look and undo history. The local storage key is `chronicle.grade.v1`. Export works independently of browser storage.
+The `chronicle.light.v2` importer reads older `chronicle.light.v1` files as clear weather. It rejects unknown keys, missing fields, unsupported versions, nonnumeric or out-of-range values and files over 16 KiB. Failed imports preserve the current look and undo history. The local storage key remains `chronicle.grade.v1`. Export works independently of browser storage.
 
 ## Reading the image
 

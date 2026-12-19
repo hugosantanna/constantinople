@@ -50,6 +50,8 @@ export const lightRanges = Object.freeze(Object.fromEntries(
 ))
 
 const tints = new Set(['sun', 'sky', 'earth', 'zenith', 'horizon', 'fog'])
+const cloudLight = new THREE.Color(0xd0dae4), coolGround = new THREE.Color(0x97928b)
+const rainFog = new THREE.Color(0x9baab4)
 function palette(preset) {
   const result = {}
   for (const [key, field] of Object.entries(preset)) result[key] = tints.has(key) ? new THREE.Color(field) : field
@@ -101,6 +103,7 @@ export class Lighting {
     this.uniforms.volume.value = lampVolume(this.candidates, data.sky, profile.shadow < 2048)
     this.options = { ...lightingDefaults }
     this.power = {}
+    this.bank = 0
     this.clock = 0
     this.select = 0
     this.lookRotation = new THREE.Quaternion()
@@ -157,14 +160,17 @@ export class Lighting {
   applyPalette() {
     const c = this.current
     this.setSun(c.azimuth, c.altitude)
-    this.sun.color.copy(c.sun)
-    this.ambient.color.copy(c.sky)
-    this.ambient.groundColor.copy(c.earth)
     const sky = this.dome.material.uniforms
     sky.topColor.value.copy(c.zenith).multiplyScalar(1.5)
     sky.horizon.value.copy(c.horizon).multiplyScalar(1.43)
     sky.daylight.value = c.daylight
-    this.scene.fog.color.copy(c.fog)
+    this.tune({})
+  }
+
+  setCloudBank(value) {
+    const bank = Number.isFinite(value) ? clamp(value, 0, 1) : 0
+    if (bank === this.bank) return
+    this.bank = bank
     this.tune({})
   }
 
@@ -184,13 +190,21 @@ export class Lighting {
       if (!Object.hasOwn(lightRanges, key) || !Number.isFinite(value)) continue
       o[key] = clamp(value, ...lightRanges[key])
     }
-    this.sun.intensity = c.sunPower * o.sunlight
-    this.sun.shadow.radius = o.softness * c.spread * (this.sun.isSunLight ? 1.52 : 1.35)
-    this.ambient.intensity = c.ambient * o.ambient
-    this.scene.fog.density = c.density * o.fog
-    this.scene.environmentIntensity = .246 * o.ambient * c.ambient * (.47 + .53 * c.daylight)
+    // Clouds scatter the beam over the sky hemisphere. Keep artist values
+    // and the time-of-day transition untouched when weather changes.
+    const bank = this.bank, scattered = bank * c.daylight
+    this.sun.color.copy(c.sun).lerp(cloudLight, .79 * scattered)
+    this.ambient.color.copy(c.sky).lerp(cloudLight, .69 * scattered)
+    this.ambient.groundColor.copy(c.earth).lerp(coolGround, .8 * scattered)
+    this.sun.intensity = c.sunPower * o.sunlight * (1 - (.72 + .245 * c.daylight) * bank)
+    this.sun.shadow.radius = o.softness * c.spread * (this.sun.isSunLight ? 1.52 : 1.35) * (1 + 1.04*bank)
+    this.ambient.intensity = c.ambient * o.ambient * (1 + .41 * scattered)
+    this.scene.fog.color.copy(c.fog).lerp(rainFog, .93 * scattered)
+    this.scene.fog.density = (c.density + .011 * bank) * o.fog
+    this.scene.environmentIntensity = .246 * o.ambient * c.ambient * (.47 + .53 * c.daylight) * (1 - .17*bank)
     this.renderer.toneMappingExposure = c.exposure * o.exposure * (this.adapted ?? 1)
     this.dome.material.uniforms.cover.value = c.cloud * o.cloud
+    this.dome.material.uniforms.storm.value = bank
     this.power.window = c.window * o.window
     this.power.fire = o.flame * (.83 + .17 * c.daylight)
     this.power.oil = c.lights * o.flame
@@ -236,7 +250,7 @@ export class Lighting {
     this.renderer.toneMappingExposure = this.current.exposure * this.options.exposure * this.adapted
     this.dome.position.copy(p)
     // Accumulate drift so changing the breeze never teleports a cloud.
-    this.dome.material.uniforms.time.value += dt * this.options.wind
+    this.dome.material.uniforms.time.value += dt * this.options.wind * (1 + 1.62 * this.bank)
     camera.getWorldDirection(this.look)
     if (this.sun.isSunLight) this.sun.position.copy(this.direction)
     else {
@@ -251,7 +265,7 @@ export class Lighting {
     }
     this.uniforms.clock.set(this.clock, this.power.vesper, this.power.fire, this.options.wind)
     this.uniforms.sun.set(this.direction.x, this.direction.y, this.direction.z, this.sun.intensity)
-    this.uniforms.air.set(this.options.bounce, this.current.daylight, this.options.dust, this.options.fog)
+    this.uniforms.air.set(this.options.bounce, this.current.daylight, this.options.dust * (1 - .78*this.bank), this.options.fog)
     assignLamps(this, p, dt, fresh)
   }
 

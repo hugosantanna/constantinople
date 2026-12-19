@@ -26,6 +26,7 @@ python -X utf8 Story/qa_pursuit.py --captures
 python -X utf8 Tools/quay.py --walk --captures
 python -X utf8 Tools/journeys.py --lang pt --profile light --width 390 --height 844 --steady
 python -X utf8 Tools/people.py --profile high
+python -X utf8 Tools/weather.py street
 python -X utf8 Tools/blocking.py --hour day shutter message board pay rope catch arch proof
 ```
 
@@ -35,6 +36,7 @@ python -X utf8 Tools/blocking.py --hour day shutter message board pay rope catch
 * `check_reading.mjs` checks aim and hand placement on the exported rigs. `rehearsal.py` inspects the [directed performances](ChroniclePerformance.md) with the full skinned meshes and camera. Check both sides of a gesture. A plausible still can conceal a sudden change in speed.
 * `training.py` follows K into Apprenticeships. It checks the locks, learns a school, supplies 50 XP in a temporary profile, learns one speciality, reloads and changes paths. Review the branch lines at 1060 px and the Portuguese descriptions at 320 px. The [systems tests](ChronicleSystems.md) check eligibility, prior saves and the effect of each trade-off in the actual rules.
 * `Story/qa_pursuit.py` compares routes and uses a map probe to inspect cover. Recheck the blind corner with the 14 m target gap. Read [The Crooked Mast](ChronicleQuay.md) for the distinction between hearing a deal and keeping contact while a wall intervenes.
+* `weather.py` checks dry and wet references, scrubbing, shelter, audio shutdown and both directions through the in-game editor. Use `--mode bench` on a quiet GPU for [timings](ChronicleWeather.md). Check the low sun between stalls and the underside of the awnings.
 * Use the [cast review](ChronicleCharacters.md), [district views](ChronicleRendering.md), [light survey](ChronicleLight.md) and [lens studio](ChronicleFilters.md) for focused comparisons. Run the [native checks](QUALITY_CONTROL.md) for the original walk.
 
 Use the [portrait cameras](ChroniclePortraits.md) for individual faces and the [resident review](ChroniclePeople.md) for walkers, workers, feet and sight lines. Check [The Crooked Mast](ChronicleQuay.md) in a disposable profile as it uses the three journey slots.

@@ -86,7 +86,8 @@ export const stonePigment = `
   }
 `
 
-export const stoneSample = `
+export function stoneSample(rain) {
+  return `${rain ? 'vec2 roadDrainage = vec2(1.);' : ''}
   if (surfaceClass >= 16 && surfaceClass <= 23) {
     vec2 floorUV = vCityWorld.xz;
     vec2 plasterUV = vec2(dot(floorUV, vec2(.0684,.0719)),
@@ -122,6 +123,7 @@ export const stoneSample = `
         // select a coarse mip. The neighbouring sixteen texels are padded.
         vec3 track = textureGrad(stoneMasks, vec3(panel, 3.+section),
           dFdx(uv) * .9375, dFdy(uv) * .9375).rgb;
+        ${rain ? 'roadDrainage = track.rg;' : ''}
         float scuff = clamp(track.g + roughDust * .407, .0, 1.);
         vec3 silt = track.r * (1. - vec3(.125, .166, .293) * track.b);
         diffuseColor.rgb *= mix(vec3(1.), silt, .68) * (1. + fleck * .28);
@@ -171,3 +173,4 @@ export const stoneSample = `
     }
   }
 `
+}

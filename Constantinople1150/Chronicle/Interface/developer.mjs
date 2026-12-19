@@ -1,5 +1,6 @@
 import { catalog, defaults, limits, validateTuning } from '../Systems/index.mjs'
 import { portraitPanel } from './portrait-panel.mjs'
+import { weatherPanel } from './weather-panel.mjs'
 import { anchor, block, button, copy, download, el, label, line, pickFile, range, select, title, toggle as checkbox } from './elements.mjs'
 
 export const times = t => ({
@@ -49,8 +50,23 @@ function camera(app) {
       button(t('Change view', 'Mudar câmera'), () => app.view(), 'secondary', { glyph: 'eye' }),
       button(t('Capture settings', 'Salvar ajustes'), () => download('mese-camera.json', {
         version: 1, source: c.data.source, player: c.player, view: c.view, camera: stage.options, hour: c.hour,
-        atmosphere: stage.lighting.atmosphere, light: stage.lighting.options, portrait: stage.portraits.settings
+        atmosphere: stage.lighting.atmosphere, light: stage.lighting.options, portrait: stage.portraits.settings,
+        weather: stage.rain.requested
       }), 'quiet', { glyph: 'file' })))
+}
+
+function weather(app) {
+  const { stage, t, lang, c } = app
+  const panel = app.weatherEditor = weatherPanel(stage,t,{
+    lang, hour: () => c.hour, repaint() {}, changed() {},
+    seek: () => { stage.rain.clock.paused = true }
+  })
+  return block('stack',
+    select(t('Hour','Hora'),c.hour,times(t), name => { c.hour = name }),
+    panel.node,
+    app.grade && button(t('Compare weather','Comparar clima'), () => {
+      app.grade.open('sky')
+    }, 'primary', { glyph:'lens', id:'compare-weather' }))
 }
 
 function lighting(app) {
@@ -87,11 +103,13 @@ export function developer(app) {
   add(t('Frame median', 'Quadro mediano'), app.performanceText())
   const tabs = block('dev-tabs')
   const body = block('dev-body')
-  const names = { camera: t('Camera', 'Câmera'), lighting: t('Light', 'Luz'), rules: t('Rules', 'Regras') }
+  const names = { camera: t('Camera', 'Câmera'), lighting: t('Light', 'Luz'), sky: t('Sky', 'Clima'), rules: t('Rules', 'Regras') }
   const toggle = key => {
+    app.weatherEditor = null
     app.devTab = key
     for (const b of tabs.children) b.classList.toggle('chosen', b.dataset.action === key)
-    body.replaceChildren(key === 'camera' ? camera(app) : key === 'lighting' ? lighting(app) : tuning(app, block('stack knobs')))
+    body.replaceChildren(key === 'camera' ? camera(app) : key === 'lighting' ? lighting(app) :
+      key === 'sky' ? weather(app) : tuning(app, block('stack knobs')))
   }
   for (const [id, name] of Object.entries(names)) tabs.append(button(name, () => toggle(id), 'tab', { id }))
   toggle(app.devTab || 'camera')

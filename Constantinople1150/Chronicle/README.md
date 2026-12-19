@@ -21,6 +21,7 @@ After the agreement, return to Zoe’s gallery for [The Empty Basket](../Docs/Ch
 | Spar with Leon | Z or left click for a quick attack, C for a heavy strike, X or right click to guard, Space to dodge |
 | Change the hour or interface language | L, P |
 | Tune camera, lighting and combat | F3. Choose Light → Compare lighting for a side-by-side view. |
+| Change the weather or freeze a shower | F3 → Sky. Choose Compare weather to pin a reference. |
 | Hide the display, review controls or pause | F6, H, Escape |
 
 The map offers a walk and a direct visit. Both use the district ground survey. A duel is an agreed exercise with an end and a way to yield. Three local journey slots keep a previous copy for recovery. A second tab changing the same slot pauses writes from the older tab.
@@ -38,6 +39,7 @@ Use the same server for these pages. Append `?lang=pt` to open a page in Brazili
 * [Basket studio](http://127.0.0.1:11500/Tools/basket_review.html) shows the reed work, bread, sleeve, clasp and knot. Use the motion controls to check the wrist, hem and load and the bench to inspect a loose end.
 * [Market paving](../Docs/ChronicleStone.md) compares the new Milion marble and road finishes to the district originals. Prepare the cache again after pulling changes to source materials.
 * [Light and lens](http://127.0.0.1:11500/Tools/grade.html?view=walk) follows a repeatable path from the street through the bakery. Compare a fixed mark at several hours and export the look. See the [light study](../Docs/ChronicleLight.md).
+* [Watch the rain pass](http://127.0.0.1:11500/Tools/grade.html?hour=day&weather=passing&phase=76&group=sky). Play the scene, scrub to the moment the street clears or [walk the district in rain](http://127.0.0.1:11500/?weather=rain). See [shelter, light and sound](../Docs/ChronicleWeather.md) for preparation and tests.
 * [Story desk](http://127.0.0.1:11500/Story/editor.html) edits the bilingual script. Validate a draft, rehearse the paths and play it in separate journey slots.
 * [Pursuit rehearsal](http://127.0.0.1:11500/Story/pursuit-lab.html) lets you watch the clerk turn, select a hiding place, compare gaps and share a timing study. The rehearsal uses the game’s walk and leaves your journey intact.
 * [City notes](http://127.0.0.1:11500/Story/editor.html?notes=1) previews six discoveries with illustrations and historical sources.
