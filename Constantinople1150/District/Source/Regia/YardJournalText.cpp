@@ -10,7 +10,9 @@ void FYardJournal::Compose(bool PT)
         L(TEXT("Witness"),TEXT("Relato")),L(TEXT("Seal"),TEXT("Selo"))};
     Choices.Reset();Details.Reset();
     const FString Leon=L(TEXT("Leon"),TEXT("Leão"));
-    const FString Meet=L(TEXT("In daylight, press M then 0. Look left and use E to greet them."),
+    const FString Meet=Pad?L(TEXT("By day, press View. Choose Lane by the well, look left and greet with A."),
+                         TEXT("De dia, use View e escolha Rua do poço. Olhe à esquerda e cumprimente com A.")):
+                        L(TEXT("In daylight, press M then 0. Look left and use E to greet them."),
                          TEXT("De dia, aperte M e 0. Olhe à esquerda e use E para cumprimentar."));
     const FString People=L(TEXT("Greet Anna or Leontios beside the well."),TEXT("Fale com Anna ou Leontios perto do poço."));
     if(Stage==0)
@@ -49,7 +51,9 @@ void FYardJournal::Compose(bool PT)
         Body=L(TEXT("The watch says the loaves have grown lighter. Grain costs more this week. A smaller loaf for the same coin would explain the weight. It would hardly explain a missing sack."),
                TEXT("A guarda diz que os pães estão mais leves. O trigo encareceu. Um pão menor pelo mesmo preço explicaria o peso. Ainda falta um saco inteiro."));
         Goal=L(TEXT("Buy a loaf at the bread counter and check the tie."),TEXT("Compre um pão no balcão e examine o laço."));
-        Hint=L(TEXT("M then 3. Go under the central arch. Face the seller on the left and press E."),
+        Hint=Pad?L(TEXT("View opens the map. Choose Mese bakery. Past the arch, face the seller and press A."),
+               TEXT("Use View e escolha Padaria da Mese. Após o arco, olhe para o vendedor e use A.")):
+             L(TEXT("M then 3. Go under the central arch. Face the seller on the left and press E."),
                TEXT("M e 3. Passe pelo arco central. Vire para o vendedor à esquerda e use E."));
     }
     else if(Stage==3)
@@ -62,7 +66,9 @@ void FYardJournal::Compose(bool PT)
                TEXT("O laço do seu pão está frouxo. O nó duplo do bilhete é de escudo. Leão vai mostrar como a guarda prende a correia se você aguentar o treino."));
         Goal=L(TEXT("Win a duel against Leon or finish his five defensive drills."),
                TEXT("Vença Leão em duelo ou complete cinco defesas no treino."));
-        Hint=L(TEXT("B opens the yard. Press 4 for training, then F to start. Any difficulty counts."),
+        Hint=Pad?L(TEXT("L3 opens the yard. Use LB for Training and Y to start. Any difficulty counts."),
+               TEXT("L3 abre o pátio. Use LB para Treino e Y para iniciar. Vale qualquer nível.")):
+             L(TEXT("B opens the yard. Press 4 for training, then F to start. Any difficulty counts."),
                TEXT("B abre o pátio. Use 4 para treino e F para iniciar. Vale qualquer nível."));
     }
     else if(Stage==4)
@@ -111,7 +117,9 @@ void FYardJournal::Compose(bool PT)
               TEXT("Os vizinhos pagam com moedas e trabalho. O padeiro rasga a cobrança. À tarde há doze fios azuis no poço, cada um com um só nó."));
         Goal=Scales?L(TEXT("Balance seal earned."),TEXT("Você ganhou o selo da balança.")):
             L(TEXT("Knot seal earned."),TEXT("Você ganhou o selo do nó."));
-        Hint=L(TEXT("B opens the yard. Choose Neck in Equipment to wear your seal."),
+        Hint=Pad?L(TEXT("L3 opens the yard. Choose Neck in Equipment to wear your seal."),
+               TEXT("L3 abre o pátio. Em Equipamento, vá a Pescoço para usar o selo.")):
+             L(TEXT("B opens the yard. Choose Neck in Equipment to wear your seal."),
                TEXT("B abre o pátio. Em Equipamento, vá a Pescoço para usar o selo."));
     }
     if(!Writable)Hint=L(TEXT("Journal unavailable. This visit's progress is temporary."),

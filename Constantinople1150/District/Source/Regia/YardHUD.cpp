@@ -254,7 +254,7 @@ struct FPanel : FPaint
         }
         End(Game.Sound?T(TEXT("M   Sound on"),TEXT("M   Som ligado")):
             T(TEXT("M   Sound off"),TEXT("M   Som desligado")),W-31,31,17,Game.Sound?Ivory:Gold,220);
-        End(Game.UsingPad?T(TEXT("Click left stick to exit"),TEXT("Aperte o analógico esquerdo para sair")):
+        End(Game.UsingPad?T(TEXT("R3   Swap shoulder     L3   Exit"),TEXT("R3   Trocar lado     L3   Sair")):
             T(TEXT("P   PT     T   Light     Q   Camera     B   Exit"),TEXT("P   EN     T   Luz     Q   Câmera     B   Sair")),
             W-31,57,16,Mist,308);
         const float X=MidX-230;

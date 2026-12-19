@@ -225,7 +225,8 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
         if(!UsingPad)
         {
             static const FKey PadKeys[]={
-                EKeys::Gamepad_LeftThumbstick,EKeys::Gamepad_Special_Left,EKeys::Gamepad_Special_Right,
+                EKeys::Gamepad_LeftThumbstick,EKeys::Gamepad_RightThumbstick,
+                EKeys::Gamepad_Special_Left,EKeys::Gamepad_Special_Right,
                 EKeys::Gamepad_DPad_Left,EKeys::Gamepad_DPad_Right,EKeys::Gamepad_DPad_Up,EKeys::Gamepad_DPad_Down,
                 EKeys::Gamepad_FaceButton_Bottom,EKeys::Gamepad_FaceButton_Top,
                 EKeys::Gamepad_FaceButton_Left,EKeys::Gamepad_FaceButton_Right,
@@ -270,7 +271,7 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
         else if((Page=="pause"||Page=="result")&&(Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Bottom)))Fight();
         else if(Page=="arena")
         {
-            if(Press(EKeys::Q))LookSide*=-1.f;
+            if(Press(EKeys::Q)||Press(EKeys::Gamepad_RightThumbstick))LookSide*=-1.f;
             Control(*PC);
         }
     }

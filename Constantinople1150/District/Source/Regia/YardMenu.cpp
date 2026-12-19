@@ -38,7 +38,7 @@ void FYardMenu::InspectCamera(const FYard& Game,float Dt,FVector& Target,float& 
             const bool Bow=Weapon&&Weapon->Family=="bow";
             const bool Armed=!Actor.Shield().IsNone();
             // The far wrist sits behind a raised shield. Follow the bare side.
-            const FName Pin=Part=="hands"&&Armed?FName("right"):Frame->Pin;
+            const FName Pin=Part=="hands"&&Armed?FName("uiHandsR"):Frame->Pin;
             auto Point=[&](FName Id)
             {
                 const FVector P=Game.Arms?Game.Arms->Socket(0,Id):FVector::ZeroVector;
@@ -53,7 +53,17 @@ void FYardMenu::InspectCamera(const FYard& Game,float Dt,FVector& Target,float& 
                 if(Bow){Size=173.f;Angle=-21.f;}
                 else if(Weapon&&Weapon->Hands==2)Size=181.f;
             }
-            if(Part=="feet")Pivot.Z+=5.;
+            if(Part=="shield"&&Armed)
+            {
+                // The callout is on the boss. Frame the rim, behind it, so
+                // its left edge clears the main hand label on a narrow screen.
+                const bool Small=Actor.Shield()=="buckler",Kite=Actor.Shield()=="kite";
+                Pivot=FMath::Lerp(Point("left"),Pivot,Small?7.4/17.5:8./20.2);
+                Size=Small?104.f:Kite?178.f:164.f;
+                if(Kite)Pivot.Z-=15.9; // half the extra length below the grip
+            }
+            // Keep the boot toe above the lower camera controls.
+            if(Part=="feet")Pivot.Z-=4.;
             if(Part=="hands"&&!Armed)Angle=-28.f;
             const float Ease=CloseBlend>0.f?Step:1.f;
             ClosePivot=FMath::Lerp(ClosePivot,Pivot,double(Ease));
@@ -434,10 +444,24 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
             else if(Stage.Contains(PointerX,PointerY))Game.PreviewZoom=FMath::Clamp(Game.PreviewZoom-Wheel*.10f,.8f,2.1f);
         }
     }
-    const float Turn=PC.GetInputAnalogKeyState(EKeys::Gamepad_RightX)+int32(Held(EKeys::D))-int32(Held(EKeys::A));
-    const float Zoom=PC.GetInputAnalogKeyState(EKeys::Gamepad_RightY)+int32(Held(EKeys::W))-int32(Held(EKeys::S));
-    if(FMath::Abs(Turn)>.14f)Game.PreviewYaw=FMath::UnwindDegrees(Game.PreviewYaw+Turn*120*Dt);
-    if(FMath::Abs(Zoom)>.14f)Game.PreviewZoom=FMath::Clamp(Game.PreviewZoom+Zoom*.85f*Dt,.8f,2.1f);
+    // Unreal has already removed the configured hardware dead zone.
+    // Ease into small adjustments without a jump from rest. Keep keyboard
+    // speed independent of stick drift and leave the unseen talent view alone.
+    if(Tab!="talents")
+    {
+        auto Axis=[&](const FKey& Stick,const FKey& Positive,const FKey& Negative)
+        {
+            const int32 KeysDown=int32(Held(Positive))-int32(Held(Negative));
+            if(KeysDown)return float(KeysDown);
+            const float V=PC.GetInputAnalogKeyState(Stick);
+            const float U=FMath::Clamp((FMath::Abs(V)-.06f)/.94f,0.f,1.f);
+            return FMath::Sign(V)*U*(.3f+.7f*U);
+        };
+        const float Turn=Axis(EKeys::Gamepad_RightX,EKeys::D,EKeys::A);
+        const float Zoom=Axis(EKeys::Gamepad_RightY,EKeys::W,EKeys::S);
+        if(Turn!=0)Game.PreviewYaw=FMath::UnwindDegrees(Game.PreviewYaw+Turn*120*Dt);
+        if(Zoom!=0)Game.PreviewZoom=FMath::Clamp(Game.PreviewZoom+Zoom*.85f*Dt,.8f,2.1f);
+    }
     if(Press(EKeys::E)||Press(EKeys::Gamepad_FaceButton_Left))Activate(Game,Command(Game));
     else if(Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Bottom))
     {
@@ -511,11 +535,23 @@ void FYardMenu::TestPad(APlayerController& PC,const FYard* Game,int32 Frame,FStr
     Key(37,EKeys::Gamepad_FaceButton_Bottom);
     Key(40,EKeys::Gamepad_RightThumbstick);
     Check(43,Focused("pick","kite")&&Panel->Socket=="shield"&&Panel->Entries.Num()==3,TEXT("inspect fitted shield"));
+    // A diagonal nudge and its inverse through both Unreal input axes. The
+    // player can try another shield without losing the inspection angle.
+    if((Frame>=43&&Frame<=46)||(Frame>=51&&Frame<=54))
+    {
+        const float V=Frame==46||Frame==54?0.f:Frame<46?.68f:-.68f;
+        PC.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Gamepad_RightX,IE_Axis,V));
+        PC.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Gamepad_RightY,IE_Axis,V));
+    }
     Key(47,EKeys::Gamepad_DPad_Up);
+    Check(49,Panel&&Panel->Inspecting&&Game->PreviewYaw>1.f&&Game->PreviewZoom>1.004f&&
+        Game->LookSide==1.f,TEXT("right stick turns and zooms the inspection camera"));
     Check(53,Focused("pick","roundshield")&&Game->Profile.Gear.FindRef("shield")=="kite"&&
         Visitor->Shield()=="roundshield",TEXT("try round shield without equipping"));
+    Check(56,Panel&&Panel->Inspecting&&FMath::Abs(Game->PreviewYaw)<.5f&&
+        FMath::Abs(Game->PreviewZoom-1.f)<.004f,TEXT("right stick returns the orbit"));
     Key(57,EKeys::Gamepad_FaceButton_Left);
-    Check(59,Panel&&Panel->Inspecting&&Panel->CloseBlend>.95f&&Panel->CloseSize<150.f&&
+    Check(59,Panel&&Panel->Inspecting&&Panel->CloseBlend>.95f&&FMath::Abs(Panel->CloseSize-164.f)<2.f&&
         FVector::DotProduct(Game->View.Vector(),(Visitor->Feet+Panel->ClosePivot-Game->Eye).GetSafeNormal())>.998,
         TEXT("inspect fitted shield in orbit"));
     Key(61,EKeys::Gamepad_FaceButton_Right);
@@ -542,6 +578,13 @@ void FYardMenu::TestPad(APlayerController& PC,const FYard* Game,int32 Frame,FStr
     Check(124,Panel&&Game->Profile.Mode=="dummy",TEXT("choose free practice"));
     Key(127,EKeys::Gamepad_FaceButton_Top);
     Check(140,Game&&Game->Page=="arena"&&!Game->Cursor&&Visitor->Shield()=="roundshield",TEXT("begin with chosen gear"));
+
+    Key(146,EKeys::Gamepad_RightThumbstick);
+    Check(151,Game&&Game->Page=="arena"&&Game->UsingPad&&Game->LookSide==-1.f&&Released,
+        TEXT("R3 swaps combat shoulder"));
+    Key(166,EKeys::Q);
+    Check(171,Game&&Game->Page=="arena"&&!Game->UsingPad&&Game->LookSide==1.f&&Released,
+        TEXT("Q restores combat shoulder"));
 
     // Release the trigger while paused. The paused fighter snapshot can
     // retain its pose but no command should remain for the resume frame.

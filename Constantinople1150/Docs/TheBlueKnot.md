@@ -8,7 +8,19 @@ A playable side story in [Regia](../District/Regia.uproject), set on the same wa
 2. In daylight, use **M** then **0** for the well. Look to the left, approach Anna or Leontios and press **E** to greet the person. Either witness can help. Open the journal to read their account.
 3. **M** then **3** takes you near the bakery. Walk under the middle arch, turn to the seller on the left and buy a loaf. Finish the interaction. A loaf bought earlier during this walk also counts, even if you have spent your last coin. The training purse cannot pay for food.
 4. Choose **B**, **4**, then a duel or a defensive drill. **F** starts. Win the match at any difficulty or complete five successful defences in the drill. Target practice has no opponent and cannot settle this question. Press **B** to return to the street.
-5. Greet either witness at the well again. In **J**, choose **1** or **2**. Press **Enter** to examine the choice and **Enter** again to commit. **Esc** backs out of the confirmation. You can wear the resulting seal in the **Neck** slot in the yard.
+5. Greet either witness at the well again. In **J**, choose **1** or **2**, use the arrows or click a branch. Clicking only highlights the branch. Press **Enter** to examine the choice and **Enter** again to commit. **Esc** backs out of the confirmation. You can wear the resulting seal in the **Neck** slot in the yard.
+
+## Playing with a controller
+
+Hold **RB** and click the left stick (**L3**) to open the journal with controller directions. **A** accepts the case. **B** closes the journal. Use **View** to open the street map, choose a stop with the D-pad and travel with **A**.
+
+| Step | What to do |
+| --- | --- |
+| Witnesses | Choose **Lane by the well** (**Rua do poço**) in daylight. Look left and use **A** to greet a witness. |
+| Receipt | Choose **Mese bakery** (**Padaria da Mese**). Go under the central arch and use **A** at the seller on the left. |
+| Trial | Click **L3** with empty hands. From Equipment, press **LB** for Training and **Y** to begin the chosen bout. Click **L3** to go back to the street. |
+| Verdict | Return to the witnesses. Open the journal, highlight a branch with the D-pad and press **A** to review it. Press **B** to reconsider, or **A** again to seal the decision. |
+| Reward | Click **L3** and select **Neck** (**Pescoço**) in Equipment. Highlight the seal, click **R3** to inspect it and press **X** to equip it. |
 
 ## Writing and evidence
 
@@ -32,4 +44,5 @@ After the case closes, return to the bread counter to see the copper balance or 
 - Run `Develop.cmd CheckYard` in a prepared checkout. [Journal tests](../District/Source/Regia/YardJournal.cpp) cover the initial refusal of an unrelated greeting, both witnesses, the last coin, both training solutions, double confirmation and reopening the ending in the other language.
 - From the repository root run `.\Constantinople1150\District\Tools\Yard.ps1 -Shot TestKnot -Frames 1190 -Step 30`. Add `-Portuguese` for the alternative ending and `-Windows` with the absolute directory containing `Regia.exe` to use a package. Use a new group for each run. The route stages the visitor at the relevant stops, calls the game's interaction and combat code, then attempts to equip the earned seal. Check the receipt, trial, meeting, confirmation and equipment lines in `result.txt`.
 - `TestVisit` drives the player controller from the street into and out of the yard, then opens, accepts and closes the case. A staged shot of an ending is insufficient evidence that the controls or transitions work.
+- For a manual input check, open the journal with **RB + L3** at each step and check the controller directions in both languages. At the verdict, click a branch and verify the case stays open. Press **A** once, cancel with **B** and check the other branch before committing on a disposable profile.
 - The current journal lives at `Saved/HagiaSophia/BlueKnot.json` under the active user directory. A malformed or unsupported file is preserved. `-NoYardSave` disables personal progress for both the yard and the case. Keep review profiles independent of real players.

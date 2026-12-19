@@ -315,6 +315,7 @@ struct FActing
     FFooting Footing;
     double Guard=0.,Blow=0.,Hit=0.,Down=0.,Duck=0.,Bash=0.,Charge=0.,Send=0.,Drink=0.,Sip=0.,Tip=0.,Step=0.;
     double Tilt=0.,Look=0.,Arrow=0.,Loose=0.,Reload=0.,Aim=0.;
+    double Coil=0.,Check=0.,Spread=0.,Outside=0.;
     bool Linked=false,Launcher=false,Bow=false,Cross=false;
 };
 
@@ -457,9 +458,13 @@ static void CrossBlades(FActing& P,const FYardFigure& Figure,const FYardFighter&
     if(Gap<90.||Gap>YardForge::Length(F.Weapon())+92.)return;
     const auto C=Crossing(1-F.Side,Gap);
     const double Span=Gap-C.Y;
-    const double Grip=FMath::Clamp(Span-24.,P.Linked?40.:31.,P.Linked?63.:61.);
+    // At shoulder height a straight cut lines up with the two-hand
+    // guard in the visitor camera. Carry the elbow around the centre
+    // instead, leaving space for the pommel ahead of the brow.
+    const bool Wide=Heavy&&(F.Weapon()=="sword"||F.Weapon()=="emberblade")&&YardForge::TwoHands(Figure.OtherWeapon);
+    const double Grip=FMath::Clamp(Span-24.,P.Linked||Wide?40.:31.,P.Linked?63.:61.);
     const double Length=Span-Grip;
-    const double X0=P.Linked?-4.:-21.;
+    const double X0=P.Linked?-4.:Wide?FMath::Min(-9.,-C.X+.267*Length):-21.;
     const double DX=(-C.X-X0)/Length,DZ=Heavy?.405:.139;
     const bool HighBar=YardForge::TwoHands(Figure.OtherWeapon);
     const double LongReach=Ramp(Gap,128.,171.);
@@ -468,7 +473,8 @@ static void CrossBlades(FActing& P,const FYardFigure& Figure,const FYardFighter&
          7.55-.39*Ramp(Gap,94.,138.)-.99*LongReach+(Heavy?0.:.76-.27*LongReach)):
         4.10+(P.Linked?0.:Heavy?.39:-.32)-.147*LongReach;
     auto Hit=P.Linked?Sample(Hammer,.54):Sample(Hard,.537);
-    Hit.Grip=FVector(X0,Grip,C.Z+Edge-DZ*Length)*(F.Side==1?173.1/177.:173.1/171.2);
+    const double RollOff=Wide?2.69-1.43*Ramp(Gap,104.,165.):0.;
+    Hit.Grip=FVector(X0,Grip,C.Z+Edge-RollOff-DZ*Length)*(F.Side==1?173.1/177.:173.1/171.2);
     Hit.Bearing=FMath::Atan2(DX,1.)/Rad;
     Hit.Pitch=FMath::Atan2(DZ,FMath::Sqrt(1.+DX*DX))/Rad;
     Hit.Roll=P.Linked?-57.:Heavy?-18.:-21.;
@@ -545,6 +551,98 @@ static void Intercept(FActing& P,const FYardFigure& Figure,const FYardFighter& F
     const double Age=Figure.BladeImpact;
     const double Recover=Figure.Turned?Ramp(Age,.17,.63):Ramp(After,.27,.97);
     P.Stroke=Mix(Mix(Bind,Rebound,Ramp(Age,.008,.144)),P.Linked?Pair:Free,Recover);
+}
+
+// Check with the boss or brace the staff between both fists. Leave
+// enough room for a second shield and its forearm at the minimum gap.
+// The free shoulder winds back first and the feet supply the push.
+static void Shove(FActing& P,const FYardFigure& Figure,const FYardFighter& F)
+{
+    const double Age=F.Action.Elapsed,At=F.Action.Contact;
+    const double Gap=FMath::Max(94.,Figure.Gap-P.Footing.Remaining);
+    const double Load=Beat(Age,0.,At*.36,At+.131,At+.396);
+    const double Press=Ramp(Age,.32*At,At)*(1.-Ramp(Age,At+.019,At+.265));
+    const double Extend=Beat(Age,At,At+.069,At+.085,At+.223);
+    const bool Met=Figure.BladeImpact>=0.;
+    const double Distance=Met?Figure.CheckedGap:Gap;
+    const double Body=(F.Side==1?177.:171.2)/173.1;
+    const double Other=(F.Side==1?171.2:177.)/173.1;
+    const bool Small=F.Shield()=="buckler",OppSmall=Figure.OpposingShield=="buckler";
+    const bool Large=F.Side==1;
+    const bool Blade=F.Weapon()=="longsword";
+    const bool Screen=!Figure.OpposingShield.IsNone();
+    const double Toward=FMath::Clamp((Distance-94.)/43.,0.,1.);
+    const double Brace=Met?1.:Figure.HasGuard?Figure.OpposingGuard:0.;
+    const double Front=Distance-(49.8-Tuck(Distance))*Other;
+    double Caught=0.;
+    if(P.Linked)
+    {
+        const bool High=YardForge::TwoHands(Figure.OtherWeapon);
+        const double Edge=Blade?(OppSmall?1.53:.28):(OppSmall?.22:.34);
+        Caught=Screen?Front-22.+(OppSmall?2.7:0.)+Edge:
+            Distance-(High?45.2:51.93)-3.2*Ramp(Distance,94.,166.);
+    }
+    else if(Screen)
+    {
+        const bool Round=Figure.OpposingShield=="roundshield";
+        // Projected separation of the grips at first touch. The other
+        // curved boss sits lower on the shorter of the two wearers.
+        const double Buttons=Small?
+            (Large?(OppSmall?29.46:Round?31.76:31.56):(OppSmall?29.35:Round?32.53:32.18)):
+            (Large?(OppSmall?32.28:34.55):(OppSmall?31.79:Round?34.89:34.67));
+        Caught=Front-Buttons;
+        if(F.Shield()=="kite")Caught+=Large?(OppSmall?.47:.27):OppSmall?.11:0.;
+    }
+    else
+    {
+        const double HighBar=YardForge::TwoHands(Figure.OtherWeapon)?1.:0.;
+        Caught=Distance-56.8-10.*HighBar+(Small?.91+2.73*HighBar:0.)
+            -3.2*Ramp(Distance,94.,166.)-(HighBar?(Large?.59:0.):6.3);
+    }
+    // Without a raised guard, stop against the opponent's forward
+    // knuckles. At the closest mark roll the boss outside the hand.
+    const double Hand=Large?(Small?72.3:76.2):(Small?70.5:73.1);
+    const double Exposed=Distance-(Blade?53.:P.Linked?45.:Hand);
+    P.Outside=(1.-Brace)*FMath::Clamp((100.-Distance)/6.,0.,1.);
+    const double Floor=Large?27.-2.4*Ramp(Distance,97.,100.):27.;
+    const double Forward=FMath::Clamp(FMath::Lerp(Exposed,Caught,Brace),Floor,76.);
+    P.Check=Forward+6.4*Extend;
+    P.Coil=Load;
+    P.Bash=Press;
+    auto Pull=P.Linked?Pair:Free;
+    Pull.Grip=P.Linked?FVector(-16.,37.,118.):FVector(-28.,37.,121.);
+    Pull.Yaw=-10.;
+    Pull.Lean=-1.;
+    Pull.Hips=FVector(-3.4,-2.,-9.1);
+    Pull.Bearing=P.Linked?-71.:-28.;
+    Pull.Pitch=P.Linked?36.:58.;
+    auto Thrusting=Pull;
+    Thrusting.Hips=FVector(3.4,.9+3.1*Toward,-11.6);
+    Thrusting.Lean=-1.+6.6*Toward;
+    Thrusting.Yaw=P.Linked?3.:11.;
+    if(P.Linked)
+    {
+        const double Reach=Ramp(Forward,54.,70.);
+        Thrusting.Hips.Y+=2.1*Reach;
+        Thrusting.Lean+=8.9*Reach;
+        const double Rise=Large?122.6:127.;
+        Thrusting.Grip=FVector(Blade?-19.7:-23.,P.Check,Rise+(Blade?5.8:4.9))*(1./Body);
+        P.Spread=Blade?0.:15.*Press;
+        Thrusting.Bearing=Blade?-88.2:-89.;
+        Thrusting.Pitch=Blade?32.3:18.;
+        Thrusting.Roll=Blade?16.2:-84.;
+        Thrusting.RearRoll=Blade?-23.:-18.;
+        Thrusting.Swivel=Blade?72.5:21.;
+        Thrusting.RearSwivel=Blade?-50.7:-33.;
+    }
+    else
+    {
+        Thrusting.Grip=FVector(-33.,25.,113.);
+        Thrusting.Bearing=-38.;
+        Thrusting.Pitch=62.;
+        Thrusting.Roll=-13.;
+    }
+    P.Stroke=Mix(Mix(P.Stroke,Pull,Load),Thrusting,Press);
 }
 
 static FActing Plan(FYardFigure& Figure,const FYardFighter& F,float Dt)
@@ -647,6 +745,7 @@ static FActing Plan(FYardFigure& Figure,const FYardFighter& F,float Dt)
             S.Pitch+=13.*P.Bash;
         }
     }
+    if(A.Kind=="bash"&&!P.Launcher&&(P.Linked||!F.Shield().IsNone()))Shove(P,Figure,F);
     if(P.Launcher)
     {
         const bool Loading=A.Kind=="reload";
@@ -678,7 +777,7 @@ static FActing Plan(FYardFigure& Figure,const FYardFighter& F,float Dt)
     const double Gait=Figure.Gait*2.*UE_DOUBLE_PI;
     const double Moving=Figure.Walk;
     const double Sway=Moving*FMath::Sin(Gait),Bounce=Moving*FMath::Cos(2.*Gait-.275);
-    const double Calm=(1.-P.Blow)*(1.-P.Down)*(1.-P.Aim)*(1.-(P.Linked||F.Shield().IsNone()?P.Guard:0.));
+    const double Calm=(1.-P.Coil)*(1.-P.Blow)*(1.-P.Down)*(1.-P.Aim)*(1.-(P.Linked||F.Shield().IsNone()?P.Guard:0.));
     S.Grip+=FVector(.76*Pulse+1.94*Sway,-1.52*Sway+.7*Pulse,1.06*Pulse-2.33*Bounce)*Calm;
     S.Pitch+=Calm*(1.75*Pulse+3.86*Sway);
     S.Bearing+=Calm*(1.4*Pulse-4.2*Sway);
@@ -754,7 +853,9 @@ static void BodyAction(FSolve& K,const FActing& P,const FYardFigure& Figure,cons
         K.Rotate("clavicle_r",Z(3.*P.Blow-8.2*Reach)*Y(9.2*Reach+12.1*Upper+4.7*P.Aim));
         K.Rotate("clavicle_l",Z(4.+7.*P.Aim+5.*P.Guard+6.2*P.Send)*Y(-4.-4.*P.Bash-7.8*P.Send));
     }
-    const double Yaw=-S.Yaw+3.*P.Hit;
+    // Turn the chin into the crook of the raised arm. Keep the hand
+    // on the lip while the vessel tips above the horizontal.
+    const double Yaw=-S.Yaw+3.*P.Hit+29.*P.Sip;
     const double Pitch=-2.1+S.Lean-3.4*P.Blow+7.6*P.Hit-48.*P.Down-11.*P.Reload+8.1*P.Sip+5.5*P.Tip;
     K.Rotate("neck_01",Z(.38*Yaw)*X(.41*Pitch)*Y(-.31*P.Tilt));
     K.Rotate("head",Z(.62*Yaw)*X(.59*Pitch)*Y(-.41*P.Tilt));
@@ -880,7 +981,7 @@ static void Actions(FSolve& K,const FActing& P,FYardFigure& Figure,const FYardFi
     if(P.Launcher)Archery(K,P,F,Right,Left,Object);
     else if(P.Linked)
     {
-        Left={Right.At-Shaft.GetAxisZ()*25.5,Shaft*Z(S.RearRoll),S.RearSwivel,1.};
+        Left={Right.At-Shaft.GetAxisZ()*(25.5+P.Spread),Shaft*Z(S.RearRoll),S.RearSwivel,1.};
         Object=Right.Turn;
     }
     else if(Covered)
@@ -896,6 +997,19 @@ static void Actions(FSolve& K,const FActing& P,FYardFigure& Figure,const FYardFi
         const double Height=111.2-18.*Open+12.*Stop-10.6*Counter-3.*P.Hit-Low;
         Left={FVector(Side,Reach,Height)*K.Scale,
             Z(-24.-23.*Open+17.*Stop-31.*Counter+5.*Rock)*X(6.4-10.8*P.Bash+9.*Rock)*Y(-8.+14.*Stop),-21.-12.*Stop,1.};
+        if(P.Coil>0.)
+        {
+            Left.Towards({FVector(26.,33.,111.)*K.Scale,
+                Z(-23.)*X(13.)*Y(-14.),-29.,1.},P.Coil);
+            // At clinch distance roll the long point outside the lead
+            // knee, catching a lowered hand instead of the chest.
+            const bool Small=F.Shield()=="buckler";
+            const double SideGrip=(2.2+Span+(K.Larger?15.6:12.)*P.Outside)*K.Scale;
+            const double Depth=P.Check-(Small?2.5:4.12)*P.Outside;
+            const double Angle=-7.-(Small?10.5:K.Larger?4.1:1.4)*P.Outside;
+            Left.Towards({FVector(SideGrip,Depth,123.2*K.Scale),
+                Z(Angle)*X(3.)*Y(F.Shield()=="kite"?-34.:6.),-33.,1.},P.Bash);
+        }
     }
     const FGrip ShieldHold=Left;
     if(P.Charge>0.)
@@ -925,12 +1039,15 @@ static void Actions(FSolve& K,const FActing& P,FYardFigure& Figure,const FYardFi
         const double G=P.Bow?-1.:1.;
         const auto Mouth=K.Current(K.Id("head")).TransformPosition(K.Larger?
             FVector(.44*G,11.66,-3.44):FVector(.53*G,11.36,-3.26));
-        const auto Tilt=Z(-13.*G)*X(75.+27.*P.Tip)*Z(24.*G);
+        const auto Tilt=Z(29.*P.Sip-13.*G)*X(75.+27.*P.Tip)*Z(24.*G);
         const auto Palm=Mouth-Tilt.RotateVector(FVector(0.,0.,7.6));
         FGrip Raise{FVector(24.*G,28.,102.)*K.Scale,Z(6.*G)*X(6.),-23.*G,1.};
         Raise.Towards({Palm,Tilt,-44.*G,1.},P.Sip);
         const double Arc=FMath::Square(FMath::Sin(UE_DOUBLE_PI*P.Sip));
         Raise.At+=FVector(5.3*G,12.,1.5)*Arc;
+        // Keep the neck of the flask away from the beard until the lip seats.
+        const double Clear=Beat(F.Action.Progress,.352,.46,.477,.495);
+        Raise.At+=Tilt.RotateVector(FVector(0.,0.,-.49*Clear));
         if(P.Bow)
         {
             Right.Towards(Raise,P.Drink);
@@ -978,7 +1095,10 @@ static void Actions(FSolve& K,const FActing& P,FYardFigure& Figure,const FYardFi
     {
         // Roll the cutting edge into its path. This rotation is about the
         // handle only, so it never separates the hand from the shaft.
-        const double Angle=F.Menu&&!P.Linked?-79.:P.Linked?18.:F.Action.Kind=="heavy"?14.:36.;
+        // A successful parry changes the action to stagger on this frame.
+        // Keep the sampled attack edge on the quillon through the recoil.
+        const bool Heavy=Figure.Turned?Figure.BindKind=="heavy":F.Action.Kind=="heavy";
+        const double Angle=F.Menu&&!P.Linked?-79.:P.Linked?18.:Heavy?14.:36.;
         Figure.Weapon=FTransform(Lead.GetRotation()*Z(-Angle),Lead.GetLocation())*World;
     }
 }

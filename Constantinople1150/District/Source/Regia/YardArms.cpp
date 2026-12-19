@@ -174,6 +174,7 @@ void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fig
         Mark("uiTorso",Chest,FVector(-12.8,18.6,9.3));
         Mark("uiCharm",Chest,FVector(0.,24.,14.1));
         Mark("uiHands",Frame("hand_l","lowerarm_l"),FVector(0.,6.,10.));
+        Mark("uiHandsR",Frame("hand_r","lowerarm_r"),FVector(0.,6.,10.));
         Mark("uiLegs",Knee("foot_r","calf_r"),FVector(0.,7.3,-3.7));
         Mark("uiFeet",Frame("foot_l","calf_l"),FVector(0.,6.7,18.1));
         const auto At=Cross?FVector(0.,29.5,3.11):YardForge::Bow(Weapon)?

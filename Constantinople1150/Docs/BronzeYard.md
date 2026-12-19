@@ -15,13 +15,13 @@ This is an optional action RPG in [Regia](../District/Regia.uproject), the Unrea
 
 | Action | Keyboard and mouse | Controller |
 | --- | --- | --- |
-| Enter from the walk | B or F6 | Press left stick |
-| Journal on foot | J | Right shoulder + left stick click |
-| Select a tab | 1 gear, 2 spells, 3 talents, 4 training, Tab cycles | Shoulder buttons |
+| Enter from the walk | B or F6 | Click left stick (L3) |
+| Journal on foot | J | Hold RB and click L3 |
+| Select a tab | 1 gear, 2 spells, 3 talents, 4 training, Tab cycles | LB or RB. From Equipment, LB goes straight to Training |
 | Navigate, confirm | Click, arrows and Enter | D-pad or left stick, A |
 | Equip, learn, assign | E, or double-click owned gear | X |
-| Inspect the outfit | Drag and wheel over the actor, or A/D and W/S | Right stick |
-| Focus on the selected piece | R or the inspection button, Esc to pull back | Click right stick, B to pull back |
+| Turn and zoom the outfit | Drag and wheel over the actor, or A/D and W/S | Move the right stick sideways to turn or up and down to zoom |
+| Focus on the selected piece | R or Inspect. Pull back with Esc or right click | Click right stick (R3). Pull back with B |
 | Change ground | Y or training menu | Training menu |
 | Start | F | Y |
 | Move relative to Leon | WASD | Left stick |
@@ -33,9 +33,12 @@ This is an optional action RPG in [Regia](../District/Regia.uproject), the Unrea
 | Gear during play | I or K for talents | View |
 | Pause, resume | Esc | Menu |
 | Replay from result or restart from pause | Enter | A |
-| Change shoulder, light, yard sound, language | Q, T, M, P | Language control in menu |
+| Swap combat camera shoulder | Q | Click right stick (R3) |
+| Change light, yard sound, language | T, M, P | Language control in menu |
 | Combat study | F7 from gear or a bout | D-pad to adjust, shoulders to step once open |
-| Return to the walk | B or F6 | Open inventory, choose City and confirm |
+| Return to the walk | B or F6 | Click L3, or choose City in the inventory and confirm |
+
+Select a body icon to filter the list to that slot. Select the same icon again to see the full list. The gold outline marks the slot under inspection. A tick beside a piece in the list means you are wearing it. Nudge the right stick for fine adjustments to a wrist or seal. To see the back of a shield, hold the stick to either side until the fighter turns.
 
 The combat camera faces the opponent. Settings and equipment chosen during a bout apply to the next fresh bout. Closing the inventory returns to pause with the old health, cooldowns and fighters intact. Starting a new match discards that bout. A guard has a short parry window, followed by a sustained block. Repeatedly tapping guard has a recovery delay. A buckler has the widest window and a kite shield absorbs the most damage. A block can fail when stamina runs out.
 
@@ -84,11 +87,13 @@ $yard = '.\Constantinople1150\District\Tools\Yard.ps1'
 & $yard -Shot Guard -Frames 210 -Step 3 -Mix
 ```
 
-`TestVisit` sends simulated keys to the Unreal player controller inside the game process. `TestPad` follows a player from their first shield swap to an interrupted practice session. Check the round shield close-up on frame 60 and the cleared spellbook on frame 75. It checks that pausing clears the held guard, that spending mana survives the interruption and that an axe staged for the next bout leaves the active sword in place. It also switches prompt styles. Check physical gamepads separately for dead zones and disconnects.
+`TestVisit` sends simulated keys to the Unreal player controller inside the game process. `TestPad` follows a player from their first shield swap to an interrupted practice session. Its simulated right-stick inputs turn and zoom the shield at frame 49 and restore the orbit by frame 56. Check the close-up on frame 60 and the spellbook on frame 75. R3 swaps the combat shoulder and Q restores it at checks 151 and 171. The remaining checks cover releasing guard while paused, keeping spent mana and staging an axe for the next bout without changing the current sword. Check physical gamepads separately for drift, dead zones and disconnects.
 
 `TestBench` exercises the F7 controls and returning to the city. `TestKnot` chooses the balance in English and the knot in Portuguese for test coverage. Either choice is available in both languages during play. Each of these reviews requires the final in-game action in `result.txt`. Earlier builds could write a complete set of stills for a shot they did not understand.
 
 `TestGear` uses 60 frames per weapon. `TestMenu` previews four screens. `Fitting` shows the weapon, shield, helm and seal in its first 150 frames, then the remaining four slots by frame 300. `Result` verifies the report from the actual strikes. All use a fixed 30 Hz camera. Use `-Night` to check evening lighting, `-SystemFont` to compare the engine font, or `-Clean` to study a fighter without the HUD. Keep captures under the ignored `District/Checks/Yard` tree. See [the capture and editing guide](BronzeYardFilm.md) for frame checks, audio sync and captions.
+
+For a framing check, repeat `Fitting` at 1920×1080, 1280×960 and 2240×960 using `-Width` and `-Height`. Start with the full figure at frame 0. Compare frames 30, 60, 105, 135, 180, 210, 255 and 285. Check that the shield rim clears both hand labels, the camera follows the visible bracer and the nearer toe clears the camera controls. The camera uses a fixed vertical field of view. The space between the body icons limits how close it can move at default zoom.
 
 ## Code map
 
