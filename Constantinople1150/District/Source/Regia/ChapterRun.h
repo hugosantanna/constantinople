@@ -41,7 +41,7 @@ struct FChapterRun
     float FallenYaw[6]{};
     FVector Centre=FVector(0,0,-27600);
     FVector LastStep=FVector::ZeroVector;
-    float Seconds=0,Beat=0,NoticeTime=0,FreeYaw=0;
+    float Seconds=0,Beat=0,NoticeTime=0,FreeYaw=0,FreePitch=0;
     int32 Kills=0,Total=0,Focus=1,NearTag=-1;
     bool Active=false,Talk=false,Pad=false,Preview=false,AutoStart=false;
     bool Fighting=false,Failed=false,Under=false;
@@ -59,6 +59,7 @@ struct FChapterRun
     void FilmAudio(ADistrictMode& Mode);
 
 private:
+    friend struct FRegiaPause;
     bool Enter(ADistrictMode& Mode,AVisitor& V,APlayerController& PC,bool SideOnly);
     void Return(ADistrictMode& Mode,AVisitor& V,APlayerController& PC);
     void Scene(ADistrictMode& Mode,APlayerController& PC);
@@ -68,7 +69,12 @@ private:
     void FightTick(ADistrictMode& Mode,APlayerController& PC,float Dt);
     void WalkTick(ADistrictMode& Mode,APlayerController& PC,float Dt);
     void Aim(FYard& Game,float Dt,bool Snap);
+    void LookAround(ADistrictMode& Mode,APlayerController& PC,float Dt);
     void HideDead();
+    TWeakObjectPtr<APassers> ValleyOwner;
+    float ExteriorTime=0.f;
+    bool OpenValley(APassers& Crowd);
+    void ValleyView(ADistrictMode& Mode,const FVector& Eye,float Dt);
     void Approach(ADistrictMode& Mode,APlayerController& PC);
     void ValleyTick(ADistrictMode& Mode,APlayerController& PC,float Dt);
     void CloseValley();

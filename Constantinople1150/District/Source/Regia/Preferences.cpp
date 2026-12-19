@@ -91,6 +91,8 @@ bool ADistrictMode::SavePreferences()
     using namespace RegiaGuide;
     const TSharedRef<FJsonObject> Page=MakeShared<FJsonObject>();
     for(int32 I=0;I<SettingCount;I++)Page->SetNumberField(Keys[I],Preferences.Values[I]);
+    Page->SetNumberField(TEXT("mousePercent"),Preferences.MousePercent);
+    Page->SetBoolField(TEXT("invertMouseY"),Preferences.InvertMouse);
     Page->SetBoolField(TEXT("portuguese"),bPortuguese);
     if(Store(LocalFile(TEXT("Settings.json")),Page))return true;
     Notify(ENotice::WriteFailed);
@@ -109,6 +111,18 @@ bool ADistrictMode::LoadPreferences()
         if(!Page->TryGetNumberField(Keys[I],Index)||!FMath::IsFinite(Index)||Index<0||Index>=Counts[I]||int32(Index)!=Index)return false;
         NewOptions.Values[I]=int32(Index);
     }
+    // Older settings used a single look multiplier for all three devices.
+    // Preserve its feel, then allow independent mouse and stick adjustments.
+    NewOptions.MousePercent=FMath::RoundToInt(NewOptions.Get(Speed)*100.f);
+    if(Page->HasField(TEXT("mousePercent")))
+    {
+        double Percent=0.;
+        if(!Page->TryGetNumberField(TEXT("mousePercent"),Percent)||!FMath::IsFinite(Percent)||
+           Percent<25.||Percent>300.||int32(Percent)!=Percent||int32(Percent)%5!=0)return false;
+        NewOptions.MousePercent=int32(Percent);
+    }
+    if(Page->HasField(TEXT("invertMouseY"))&&!Page->TryGetBoolField(TEXT("invertMouseY"),NewOptions.InvertMouse))
+        return false;
     bool PT=false;
     if(!Page->TryGetBoolField(TEXT("portuguese"),PT))return false;
     Preferences=NewOptions;
@@ -189,11 +203,14 @@ bool ADistrictMode::TestPreferences(AVisitor* V)
         Preferences.Change(-1);
     }
     bPortuguese=!Original;
+    Preferences.MousePercent=165;
+    Preferences.InvertMouse=true;
     const auto Set=Preferences;
     if(!SavePreferences())return false;
     Preferences=Defaults;
     bPortuguese=Original;
     if(!LoadPreferences()||bPortuguese==Original)return false;
+    if(Preferences.MousePercent!=165||!Preferences.InvertMouse)return false;
     for(int32 I=0;I<SettingCount;I++)if(Set.Get(I)!=Preferences.Get(I))return false;
     const auto Invalid=MakeShared<FJsonObject>();
     Invalid->SetNumberField(Keys[0],999.);

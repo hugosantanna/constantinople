@@ -3,6 +3,8 @@
 #include "YardJournal.h"
 #include "Arrival.h"
 #include "ChapterRun.h"
+#include "CampaignProof.h"
+#include "PauseMenu.h"
 #include "ProceduralMeshComponent.h"
 #include "RegiaProps.h"
 #include "Passers.h"
@@ -105,6 +107,7 @@ AVisitor::AVisitor()
 ADistrictMode::ADistrictMode()
 {
     PrimaryActorTick.bCanEverTick=true;
+    PrimaryActorTick.bTickEvenWhenPaused=true;
     DefaultPawnClass=AVisitor::StaticClass();
     HUDClass=ADistrictHUD::StaticClass();
 }
@@ -134,8 +137,9 @@ void ADistrictMode::BeginPlay()
         }
         FilmShot=FName(*Take);
         FParse::Value(FCommandLine::Get(),TEXT("YardFrames="),FilmLength);
+        if(FilmShot=="TestCampaign")FilmStep=120;
         FParse::Value(FCommandLine::Get(),TEXT("YardStep="),FilmStep);
-        FilmLength=FMath::Clamp(FilmLength,1,3600);
+        FilmLength=FilmShot=="TestCampaign"?RegiaCampaign::Frames:FMath::Clamp(FilmLength,1,3600);
         FilmStep=FMath::Clamp(FilmStep,1,3600);
         FString Group;
         if(FParse::Value(FCommandLine::Get(),TEXT("YardGroup="),Group)&&!ValidTestName(Group))
@@ -383,9 +387,11 @@ void ADistrictMode::Move(AVisitor* V,APlayerController* PC,float Dt)
     // Keep the length of a mouse movement on screen predictable at high magnification.
     const float Ratio=FMath::Tan(FMath::DegreesToRadians(V->Sight->FieldOfView*.5f))
                      /FMath::Tan(FMath::DegreesToRadians(Lens*.5f));
-    const float Look=Preferences.Get(RegiaGuide::Speed)*FMath::Clamp(Ratio,.089f,1.f);
-    View.Yaw+=Look*(X*.135f+(Held(EKeys::Right)-Held(EKeys::Left)+PC->GetInputAnalogKeyState(EKeys::Gamepad_RightX))*Dt*94.f);
-    View.Pitch=FMath::Clamp(View.Pitch+Look*(Y*.124f+(Held(EKeys::Up)-Held(EKeys::Down)+PC->GetInputAnalogKeyState(EKeys::Gamepad_RightY))*Dt*71.f),-82.,86.);
+    const float Zoom=FMath::Clamp(Ratio,.089f,1.f);
+    const float Look=Preferences.Get(RegiaGuide::Speed)*Zoom;
+    View.Yaw+=Zoom*X*.135f*Preferences.MouseScale()+Look*(Held(EKeys::Right)-Held(EKeys::Left)+PC->GetInputAnalogKeyState(EKeys::Gamepad_RightX))*Dt*94.f;
+    View.Pitch=FMath::Clamp(View.Pitch+Zoom*Y*.124f*Preferences.VerticalMouseScale()+
+        Look*(Held(EKeys::Up)-Held(EKeys::Down)+PC->GetInputAnalogKeyState(EKeys::Gamepad_RightY))*Dt*71.f,-82.,86.);
     View.Roll=0;
     PC->SetControlRotation(View);
     const float Forward=Held(EKeys::W)-Held(EKeys::S)+PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftY);
@@ -429,7 +435,7 @@ void ADistrictMode::Tick(float Dt)
         PC->SetInputMode(FInputModeGameOnly());
         Intro=Test==TEXT("AreaRun")?0.f:8.f;
         if(!bInspect&&!bFilm)ApplyPreferences(V);
-        const bool StoryTake=bFilm&&(FilmShot=="TheBell"||FilmShot=="TestChapter"||FilmShot=="Valley");
+        const bool StoryTake=bFilm&&(FilmShot=="TestCampaign"||FilmShot=="TheBell"||FilmShot=="TestChapter"||FilmShot=="Valley"||FilmShot=="TestPause");
         const bool PreviewChapter=!bInspect&&!bFilm&&FParse::Param(FCommandLine::Get(),TEXT("ChapterOne"));
         if(StoryTake)bPortuguese=FParse::Param(FCommandLine::Get(),TEXT("YardPT"));
         if(!bInspect&&(!bFilm||StoryTake||FilmShot=="Landfall"||FilmShot=="TestArrival"||FilmShot=="TestVisit"||FilmShot=="TestGalata"||FilmShot=="TestHunt"||
@@ -447,6 +453,7 @@ void ADistrictMode::Tick(float Dt)
         if(Test==TEXT("HouseHours")&&!CheckStreetClock()){Finish(false,TEXT("House clock validation failed"));return;}
         if(Test==TEXT("LightDesk")&&!TestStudy()){Finish(false,TEXT("Study validation failed"));return;}
         if(bBookmarkTest&&!TestPreferences(V)){Finish(false,TEXT("Settings validation failed"));return;}
+        if(!bInspect&&(!bFilm||FilmShot=="TestPause"))PauseMenu=MakeShared<FRegiaPause>();
         if(!PreviewChapter)PrepareArrival();
         UE_LOG(LogTemp,Display,TEXT("REGIA visitor at %s"),*Last.ToString());
     }
@@ -455,6 +462,15 @@ void ADistrictMode::Tick(float Dt)
         bInBackground=!bInBackground;
         GEngine->SetMaxFPS(bInBackground?15.f:Preferences.Get(RegiaGuide::Limit));
         bSkipMouse=true;
+    }
+    if(PauseMenu)
+    {
+        if(bFilm&&FilmShot=="TestPause")
+        {
+            if(RecordYard(V,PC,Dt))return;
+            PauseMenu->Rehearse(*this,*V,*PC);
+        }
+        if(PauseMenu->Handle(*this,*V,*PC))return;
     }
     Time+=Dt;
     HourNotice=FMath::Max(0.f,HourNotice-Dt);
@@ -510,7 +526,7 @@ void ADistrictMode::Tick(float Dt)
     Last=Here;
     if(Journal&&Journal->Stage==6&&!Journal->Trace.IsValid()&&Pedestrians.IsValid())
         Journal->Place(*Pedestrians.Get());
-    if(bFilm&&RecordYard(V,PC,Dt))return;
+    if(bFilm&&FilmShot!="TestPause"&&RecordYard(V,PC,Dt))return;
     if(Arrival&&StepArrival(V,PC,Dt))return;
     if(!bInspect)
     {
@@ -519,7 +535,8 @@ void ADistrictMode::Tick(float Dt)
         if(Chapter)
         {
             const bool Handled=Chapter->Tick(*this,*V,*PC,Dt,FreeHands&&!bPhotograph);
-            if(bFilm)Chapter->FilmAudio(*this);
+            if(bFilm&&FilmShot=="TestCampaign")RegiaCampaign::FilmAudio(*this);
+            else if(bFilm&&FilmShot!="TestPause")Chapter->FilmAudio(*this);
             if(Handled)return;
         }
         if(Journal&&!Yard&&!bInBackground)
@@ -944,6 +961,11 @@ void ADistrictHUD::DrawHUD()
 {
     Super::DrawHUD();
     auto* Mode=Cast<ADistrictMode>(GetWorld()->GetAuthGameMode());
+    if(Mode&&Mode->PauseMenu&&Mode->PauseMenu->Open&&Canvas&&GEngine)
+    {
+        Mode->PauseMenu->View.Draw(*this,*Canvas);
+        return;
+    }
     if(Mode&&Mode->Chapter&&Canvas&&GEngine&&Mode->Chapter->Draw(*Mode,*this,*Canvas))return;
     if(Mode&&Mode->Journal&&Mode->Journal->Open&&Canvas&&GEngine)
     {

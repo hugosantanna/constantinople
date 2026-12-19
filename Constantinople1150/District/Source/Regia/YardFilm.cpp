@@ -18,7 +18,7 @@ void ADistrictMode::YardFilm(FName Shot,int32 Frame,AVisitor* V,APlayerControlle
     {
         return FMath::SmoothStep(double(Start),double(End),double(Frame));
     };
-    if(First)
+    if(First&&FilmShot!="TestCampaign")
     {
         bFlying=false;
         bPhotograph=Shot!="Map"&&Shot!="Well"&&Shot!="Reading";
@@ -210,6 +210,8 @@ void ADistrictMode::YardFilm(FName Shot,int32 Frame,AVisitor* V,APlayerControlle
         const FVector StandAt=Base+FVector(-49.146,23.021,-.041).RotateAngleAxis(-16.15,FVector::UpVector);
         const FVector To=FVector(.216,1.789,-.21).RotateAngleAxis(-16.15,FVector::UpVector);
         if(First)Stand(StandAt,To.Rotation().Pitch,To.Rotation().Yaw,65);
+        // In the continuous run only the travel mark is shared. Move handles E.
+        if(FilmShot=="TestCampaign")return;
         // Leave the right half clear for the final entry. Keep the
         // ordinary greeting centred on the native well conversation.
         const double U=Ease(17,137);
@@ -235,6 +237,7 @@ void ADistrictMode::YardFilm(FName Shot,int32 Frame,AVisitor* V,APlayerControlle
     if(Shot=="Bakery")
     {
         if(First)Stand({-138.711,131.236,-.399},-11.037,55.214,79.f);
+        if(FilmShot=="TestCampaign")return;
         FRegiaInput Keys;
         // Request the next place in the queue during the warm-up. The
         // seller still waits for the outgoing customer to reach the window.

@@ -73,6 +73,7 @@ bool FChapterRun::Enter(ADistrictMode& Mode,AVisitor& V,APlayerController& PC,bo
 {
     if(State.Step<1||!Mode.Pedestrians.IsValid()||!Mode.Pedestrians->HasVisitor()||Mode.Yard)return false;
     if(SideOnly&&State.Step<3)return false;
+    CloseValley();
     Book.Open=false;Mode.Journal->Open=false;Mode.Journal->Flash=0;
     SideVisit=SideOnly;
     Active=true;AutoStart=false;
@@ -177,7 +178,7 @@ void FChapterRun::Scene(ADistrictMode& Mode,APlayerController& PC)
     auto& A=G.Fighters[0];
     A.Feet=NewRoom?Centre+FVector(-660.,0.,0.):Last;
     A.Yaw=NewRoom?0.f:Angle;
-    if(NewRoom)FreeYaw=0;
+    if(NewRoom)FreeYaw=FreePitch=0;
     LastStep=A.Feet;
     A.Clock=Seconds;A.Menu=false;A.LastHurt=-100.f;
     G.Fighters[1].Feet=Centre+FVector(0.,0.,-1300.);
@@ -261,12 +262,8 @@ bool FChapterRun::Tick(ADistrictMode& Mode,AVisitor& V,APlayerController& PC,flo
     }
     if(!Active)
     {
+        ValleyView(Mode,Mode.ReviewPosition(&V),Dt);
         if(Mode.Yard)return false;
-        if(Mode.Pedestrians.IsValid())
-        {
-            if(!ValleyHorde)ValleyHorde=MakeShared<FCryptProcession>();
-            ValleyHorde->Tick(*Mode.Pedestrians.Get(),Mode.ReviewPosition(&V),Dt,Mode.SkyDusk,Mode.bLateNight,State.Step);
-        }
         const int32 Previous=State.Step;
         State.Sync(J);
         if(Previous==0&&State.Step==1)
@@ -328,7 +325,7 @@ bool FChapterRun::Tick(ADistrictMode& Mode,AVisitor& V,APlayerController& PC,flo
     G.Sequence+=Dt;G.UsingPad=Pad;
     if(Press(EKeys::M))G.Sound=!G.Sound;
     if(Press(EKeys::Q)||Press(EKeys::Gamepad_RightThumbstick))G.LookSide*=-1;
-    if(Press(EKeys::Escape)||(!Fighting&&Decline)||Press(EKeys::Gamepad_Special_Right)||
+    if((!Fighting&&Decline)||
         (Press(EKeys::B)&&!Talk)||(!Talk&&Press(EKeys::Gamepad_LeftThumbstick)))
     {
         Return(Mode,V,PC);
@@ -406,6 +403,21 @@ void FChapterRun::SoundTick(ADistrictMode& Mode)
     }
 }
 
+void FChapterRun::LookAround(ADistrictMode& Mode,APlayerController& PC,float Dt)
+{
+    auto Held=[&](FKey Key){return PC.IsInputKeyDown(Key)?1.f:0.f;};
+    auto Stick=[&](FKey Key){const float V=PC.GetInputAnalogKeyState(Key);return FMath::Abs(V)<.17f?0.f:V;};
+    float X=0,Y=0;
+    PC.GetInputMouseDelta(X,Y);
+    if(Mode.bSkipMouse){X=Y=0;Mode.bSkipMouse=false;}
+    const auto& Options=Mode.Preferences;
+    const float Rate=Dt*Options.Get(RegiaGuide::Speed);
+    FreeYaw=FMath::UnwindDegrees(FreeYaw+FMath::Clamp(X,-100.f,100.f)*.14f*Options.MouseScale()+
+        Rate*105.f*(Held(EKeys::Right)-Held(EKeys::Left)+Stick(EKeys::Gamepad_RightX)));
+    FreePitch=FMath::Clamp(FreePitch+FMath::Clamp(Y,-100.f,100.f)*.124f*Options.VerticalMouseScale()+
+        Rate*71.f*(Held(EKeys::Up)-Held(EKeys::Down)+Stick(EKeys::Gamepad_RightY)),-26.f,31.f);
+}
+
 void FChapterRun::WalkTick(ADistrictMode& Mode,APlayerController& PC,float Dt)
 {
     auto& G=*Mode.Yard;
@@ -413,10 +425,7 @@ void FChapterRun::WalkTick(ADistrictMode& Mode,APlayerController& PC,float Dt)
     auto Held=[&](FKey K){return PC.IsInputKeyDown(K)?1.f:0.f;};
     auto Stick=[&](FKey K){const float X=PC.GetInputAnalogKeyState(K);return FMath::Abs(X)<.17f?0.f:X;};
     const bool PT=Mode.bPortuguese;
-    float X=0,Y=0;
-    PC.GetInputMouseDelta(X,Y);
-    FreeYaw=FMath::UnwindDegrees(FreeYaw+FMath::Clamp(X,-100.f,100.f)*.14f+
-        Dt*105.f*(Held(EKeys::Right)-Held(EKeys::Left)+Stick(EKeys::Gamepad_RightX)));
+    LookAround(Mode,PC,Dt);
     const FRotator Bearing(0.,FreeYaw,0.);
     FVector Move(Held(EKeys::W)-Held(EKeys::S)+Stick(EKeys::Gamepad_LeftY),
         Held(EKeys::D)-Held(EKeys::A)+Stick(EKeys::Gamepad_LeftX),0.);
@@ -742,6 +751,7 @@ void FChapterRun::Aim(FYard& G,float Dt,bool Snap)
     const bool Cut=Snap||FVector::DistSquared(G.Eye,Want)>FMath::Square(680.);
     G.Eye=Cut?Want:FMath::VInterpTo(G.Eye,Want,Dt,Duel?13.f:11.f);
     G.View=(AimAt-G.Eye).Rotation();
+    if(!Duel&&!Talk)G.View.Pitch+=FreePitch;
     G.Lens=Cut?Angle:FMath::FInterpTo(G.Lens,Angle,Dt,9.f);
     if(Duel&&G.CameraHit>0.f)
     {
@@ -751,12 +761,60 @@ void FChapterRun::Aim(FYard& G,float Dt,bool Snap)
 }
 
 
+bool FChapterRun::OpenValley(APassers& Crowd)
+{
+    const FVector Site=FUpperLykos::Anchor();
+    FVector Foot=Site+FVector(1700.,0.,0.);
+    Foot.Z=FUpperLykos::Floor(Foot.X,Foot.Y);
+    Gate=MakeShared<FChapelGate>();
+    Homes=MakeShared<FValleyHomes>();
+    if(!Gate->Begin(Crowd,Foot)||!Homes->Begin(Crowd,Site))
+    {
+        CloseValley();
+        return false;
+    }
+    ValleyHorde=MakeShared<FCryptProcession>();
+    ValleyOwner=&Crowd;
+    return true;
+}
+
+// Free flight and the walk share one exterior. Leave the ordinary district
+// households on their own timetable, and never move the visitor for a view.
+void FChapterRun::ValleyView(ADistrictMode& Mode,const FVector& Eye,float Dt)
+{
+    auto* Crowd=Mode.Pedestrians.Get();
+    const double Range=FVector::DistSquared(Eye,FUpperLykos::Anchor());
+    if(Mode.Yard||!Crowd||!Crowd->HasVisitor()||Range>=FMath::Square(Gate?44000.:40500.))
+    {
+        if(Gate)CloseValley();
+        return;
+    }
+    if(Gate&&(ValleyOwner.Get()!=Crowd||!Homes->Ready()))CloseValley();
+    const bool Entering=!Gate;
+    if(Entering)
+    {
+        ExteriorTime=FMath::Min(0.f,ExteriorTime+Dt);
+        if(ExteriorTime<0.f)return;
+        if(!OpenValley(*Crowd)){ExteriorTime=-1.f;return;}
+    }
+    if(Mode.bFreeze&&!Entering)return;
+    const float Delta=Mode.bFreeze?0.f:Dt;
+    ExteriorTime+=Delta;
+    if(Entering||Range<FMath::Square(4500.)||ExteriorTime>=.1f)
+    {
+        Gate->Tick(ExteriorTime,Mode.SkyDusk,State.Step>=7);
+        Homes->Tick(ExteriorTime,State.Step>=7?0.f:Mode.SkyDusk);
+        ExteriorTime=0.f;
+    }
+    ValleyHorde->Tick(*Crowd,Eye,Delta,Mode.SkyDusk,Mode.bLateNight,State.Step);
+}
+
 void FChapterRun::Approach(ADistrictMode& Mode,APlayerController& PC)
 {
     using namespace ChapterStreet;
     auto& G=*Mode.Yard;
     Outside=true;AtGate=Talk=Fighting=Failed=Under=false;
-    FreeYaw=Shift=0;
+    FreeYaw=FreePitch=Shift=0;
     Centre=FUpperLykos::Anchor();
     G.Centre=Centre;
     G.Page="chapter";G.Phase="walk";G.Preview(G.Profile);
@@ -765,17 +823,12 @@ void FChapterRun::Approach(ADistrictMode& Mode,APlayerController& PC)
     A.Feet.Z=FUpperLykos::Floor(A.Feet.X,A.Feet.Y);
     LastStep=A.Feet;
     A.LastHurt=-100.f;
-    Gate=MakeShared<FChapelGate>();
-    FVector Foot=Centre+FVector(1700,0,0);
-    Foot.Z=FUpperLykos::Floor(Foot.X,Foot.Y);
-    Homes=MakeShared<FValleyHomes>();
-    if(!Gate->Begin(*Mode.Pedestrians.Get(),Foot)||!Homes->Begin(*Mode.Pedestrians.Get(),Centre))
+    if(!OpenValley(*Mode.Pedestrians.Get()))
     {
         if(Mode.bFilm)Mode.FilmNotes+=TEXT("FAILED missing valley exterior\n");
         if(auto* V=Cast<AVisitor>(PC.GetPawn()))Return(Mode,*V,PC);
         return;
     }
-    if(!ValleyHorde)ValleyHorde=MakeShared<FCryptProcession>();
     if(Preview&&State.Step<7)
     {
         Mode.SetStreetHour(false,false);
@@ -809,10 +862,7 @@ void FChapterRun::ValleyTick(ADistrictMode& Mode,APlayerController& PC,float Dt)
     Homes->Tick(Dt,Cured?0.f:Mode.SkyDusk);
     auto Held=[&](FKey K){return PC.IsInputKeyDown(K)?1.f:0.f;};
     auto Stick=[&](FKey K){const float X=PC.GetInputAnalogKeyState(K);return FMath::Abs(X)<.17f?0.f:X;};
-    float X=0,Y=0;
-    PC.GetInputMouseDelta(X,Y);
-    FreeYaw=FMath::UnwindDegrees(FreeYaw+FMath::Clamp(X,-95.f,95.f)*.14f+
-        Dt*105.f*(Held(EKeys::Right)-Held(EKeys::Left)+Stick(EKeys::Gamepad_RightX)));
+    LookAround(Mode,PC,Dt);
     const FRotator Look(0,FreeYaw,0);
     FVector Move(Held(EKeys::W)-Held(EKeys::S)+Stick(EKeys::Gamepad_LeftY),
                  Held(EKeys::D)-Held(EKeys::A)+Stick(EKeys::Gamepad_LeftX),0.);
@@ -840,6 +890,8 @@ void FChapterRun::ValleyTick(ADistrictMode& Mode,APlayerController& PC,float Dt)
     Want.Z+=FMath::Clamp((174.-FVector::Dist2D(Want,A.Feet))*.65,0.,103.);
     G.Eye=FMath::VInterpTo(G.Eye,Want,Dt,12.f);
     G.View=(A.Feet+Front*194.+FVector(0.,0.,106.)-G.Eye).Rotation();
+    G.View.Pitch+=FreePitch;
+    G.Lens=FMath::Clamp(Mode.Preferences.Get(RegiaGuide::Lens)-3.f,62.f,100.f);
     ValleyHorde->Tick(*Mode.Pedestrians.Get(),G.Eye,Dt,Mode.SkyDusk,Mode.bLateNight,State.Step);
     const double Gap=FVector::Dist2D(A.Feet,Centre+FVector(1700.,0.,0.));
     AtGate=Gap<250.;
@@ -858,6 +910,7 @@ void FChapterRun::CloseValley()
     if(Homes)Homes->Release();
     if(Gate)Gate->Release();
     Homes.Reset();Gate.Reset();ValleyHorde.Reset();Outside=false;
+    ValleyOwner.Reset();ExteriorTime=0.f;
 }
 
 bool FChapterRun::Draw(ADistrictMode& Mode,AHUD& H,UCanvas& C)

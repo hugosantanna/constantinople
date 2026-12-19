@@ -364,7 +364,7 @@ struct FRegister final : FPaint
     void Controls(bool Existing)
     {
         const float Start=Margin+Leaf+18,Room=W-2*Start;
-        Action(7,Margin,813,143,53,Pad?TEXT("B"):TEXT("Esc"),QUAY("Back","Voltar"));
+        Action(7,Margin,813,143,53,Pad?TEXT("B"):TEXT("R"),QUAY("Back","Voltar"));
         if(Existing)
             Action(11,Margin+153,813,Leaf-153,53,Pad?TEXT("Y"):TEXT("K"),
                 QUAY("Keep gear","Manter atual"));

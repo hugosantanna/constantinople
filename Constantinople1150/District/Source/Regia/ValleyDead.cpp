@@ -18,20 +18,19 @@ static double Ease(double T,double Start,double End)
 }
 
 // Each bank has nine short tracks by the road, plus three groups between
-// the occupied doorways. Keep the middle 7.6 m and the chapel stair clear.
+// the occupied doorways. Leave room for a hand reaching across the road.
 static Vec Track(int32 I,double Time,double Retreat)
 {
     if(I>=36)
     {
-        // Six wandering tracks in each pre-cleared 12 m bank circle. The
-        // northern six groups withdraw uphill to the north, the others south.
+        // Six wandering tracks in each pre-cleared 12 m bank circle.
         constexpr double East[]={-490.,-165.,195.,620.,115.,-580.};
         constexpr double South[]={-460.,-210.,-590.,130.,420.,380.};
         const int32 Gap=(I-36)/6,J=I%6;
         const double T=Time*(.38+.032*(I%7))+1.54*I;
         const double U=East[J]+174.*FMath::Sin(T),V=South[J]+42.*FMath::Cos(T);
         const double C=FMath::Cos(Gap*.69),S=FMath::Sin(Gap*.69);
-        return {C*U-S*V,S*U+C*V+(Gap<6?-1.:1.)*156.*Retreat,0.};
+        return {C*U-S*V,S*U+C*V,0.};
     }
     const int32 K=I%18;
     const double S=I<18?-1.:1.;
@@ -40,12 +39,12 @@ static Vec Track(int32 I,double Time,double Retreat)
     if(K<9)
     {
         const double X=-2230.+410.*K+S*31.;
-        return {X+131.*Wave,S*(420.+16.*FMath::Cos(T)+28.*Retreat),0.};
+        return {X+131.*Wave+164.*Retreat,S*(467.+7.*FMath::Cos(T)),0.};
     }
     constexpr double Gaps[]={-2180.,-535.,1260.};
     const int32 Gap=(K-9)/3;
     const double X=Gaps[Gap]+(Gap==0?122.:184.)*Wave;
-    return {X,S*(705.+K%3*286.+49.*FMath::Cos(T)+87.*Retreat),0.};
+    return {X+141.*Retreat,S*(705.+K%3*286.+49.*FMath::Cos(T)),0.};
 }
 }
 
@@ -65,11 +64,36 @@ void FCryptProcession::Travel(int32 I,float Dt,bool Returning)
 {
     using namespace RegiaValleyDead;
     auto& W=Walkers[I];
-    const double Delay=.06+.016*((13*I)%19);
-    const double Emergence=FMath::Clamp((Dark-Delay)/.39,0.,1.);
-    const double Retreat=Returning?1.-Ease(Dark,.22,.97):0.;
-    const Vec Start=I<36?Centre():FUpperLykos::Pocket((I-36)/6);
-    Vec At=Start+Track(I,Clock,Retreat);
+    const int32 K=I%18;
+    const bool Bank=I>=36;
+    const bool Column=!Bank&&K>=6&&K<=8;
+    const bool Corner=!Bank&&K>=15;
+    const double S=I<18?-1.:1.;
+    const Vec Site=Centre();
+    const Vec Start=Bank?FUpperLykos::Pocket((I-36)/6):Site;
+    const Vec Home=Site+Vec(1700.,0.,0.)-Start;
+    // The leading pair comes up at the west corners. The call reaches the
+    // rest of the lane, then the opposite bank. Dawn reverses that order.
+    const double Delay=Bank?.46+.000009*Home.Size2D()+.012*(I%6):
+        (K<9?.192+.038*(8-K):.25+.077*(2-(K-9)/3)+.021*(K%3))+(I>=18?.015:0.);
+    const double Emergence=FMath::Clamp((Dark-Delay)/.22,0.,1.);
+    const double Retreat=Returning?1.-Ease(Dark,.35,.97):0.;
+    Vec Offset=Track(I,Clock,Column||Corner?0.:Retreat);
+    if(Bank)Offset+=Home.GetSafeNormal2D()*(156.*Retreat);
+    if(Column||Corner)
+    {
+        const Vec Exit=Column?Vec(1590.-265.*(8-K),S*467.,0.):Vec(1560.,S*(643.+184.*(K-15)),0.);
+        Offset=FMath::Lerp(Exit,Offset,Ease(Dark,.43,.95));
+    }
+    Vec At=Start+Offset;
+    if(W.Visible&&Dt>0.f)
+    {
+        // Smooth the district sky's discrete twilight updates without
+        // accelerating an individual stride when the visitor skips time.
+        const Vec Delta(At.X-W.Feet.X,At.Y-W.Feet.Y,0.);
+        const double Gain=Column||Corner?FMath::Min(1.,8.*Dt):1.;
+        At=W.Feet+(Delta*Gain).GetClampedToMaxSize(174.*Dt);
+    }
     // The first short stretch of the rise comes out of the bank. On the
     // return the crouch finishes before the last silhouette slips below it.
     At.Z=FUpperLykos::Floor(At.X,At.Y)-112.*(1.-Ease(Emergence,0.,.24));
@@ -79,8 +103,12 @@ void FCryptProcession::Travel(int32 I,float Dt,bool Returning)
     if(!W.Visible)return;
     ++Active;
     const Vec Tangent=Track(I,Clock+.05,Retreat)-Track(I,Clock-.05,Retreat);
-    const double S=I<18||(I>=36&&I<72)?-1.:1.;
-    const Vec Facing=FMath::Lerp(Tangent.GetSafeNormal(),Vec(0.,S,0.),Ease(Retreat,.03,.42));
+    Vec Facing=FMath::Lerp(Tangent.GetSafeNormal(),Home.GetSafeNormal2D(),Ease(Retreat,.03,.42));
+    if(Column||Corner)
+    {
+        const Vec Out=Column?Vec(-1.,0.,0.):Vec(-.7,.7*S,0.);
+        Facing=FMath::Lerp(Returning?Out*(-1.):Out,Facing,Ease(Dark,.75,.98));
+    }
     const float Goal=float(FMath::Atan2(Facing.Y,Facing.X)/Degree);
     if(!WasVisible)W.Yaw=Goal;
     else W.Yaw+=FMath::Clamp(FMath::FindDeltaAngleDegrees(W.Yaw,Goal),-127.f*Dt,127.f*Dt);
@@ -152,9 +180,11 @@ void FCryptProcession::Tick(APassers& Cast,const FVector& Eye,float Dt,float Sky
     }
     Dt=FMath::Clamp(Dt,0.f,.1f);
     const float Target=FMath::Clamp(SkyDusk,0.f,1.f);
+    // Match the closed houses when a flight or a walk starts after dusk.
+    if(!Owner.IsValid()&&Dark==0.f&&Target>=.65f)Dark=Target;
     const bool Returning=Target<Dark||(LateNight&&Target<.995f);
     Dark=FMath::FInterpConstantTo(Dark,Target,Dt,Returning?.22f:.32f);
-    if(Dark<=.06f)
+    if(Dark<=.19f)
     {
         if(Owner.IsValid())Release();
         return;

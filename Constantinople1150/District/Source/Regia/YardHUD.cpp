@@ -241,8 +241,8 @@ struct FPanel : FPaint
             const FString Hold=T(TEXT("Next draught in "),TEXT("Próxima poção em "));
             Mid(Hold+Amount(Remaining)+TEXT(" s"),X+136,Y-28,16,Gold,190);
         }
-        if(Game.ChapterCombat)Mid(Game.UsingPad?T(TEXT("Menu   Return to city"),TEXT("Menu   Voltar à cidade")):
-            T(TEXT("Esc   Return to city"),TEXT("Esc   Voltar à cidade")),X+136,Y+101,15,Ivory,269);
+        if(Game.ChapterCombat)Mid(Game.UsingPad?T(TEXT("Menu   Pause"),TEXT("Menu   Pausar")):
+            T(TEXT("Esc   Pause"),TEXT("Esc   Pausar")),X+136,Y+101,15,Ivory,269);
         else Mid(Game.UsingPad?T(TEXT("View   Gear      Menu   Pause"),TEXT("View   Itens      Menu   Pausa")):
             T(TEXT("I   Gear      K   Talents      Esc   Pause"),TEXT("I   Itens      K   Talentos      Esc   Pausa")),
             X+136,Y+101,15,Ivory,269);

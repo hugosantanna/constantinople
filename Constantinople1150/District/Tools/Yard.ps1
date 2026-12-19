@@ -6,10 +6,10 @@ param(
         'Arrival','Nave','Gold','Senate','Chalke','Dusk','Map','Market','Well','Bakery','Pottery','City','Journal','TestKnot',
         'Balance','Knot','Reading','TestBench','Study','Weaver','Triumph','Fitting','Headland','Court','TestGalata',
         'TestHunt','Ferryman','Sentinel','Gryphon','Basilisk','Archer','Hound','Fare','Keeper','Lion',
-        'Landfall','TestArrival','Collection','TestCollection','TheBell','TestChapter','Valley')]
+        'Landfall','TestArrival','Collection','TestCollection','TheBell','TestChapter','Valley','TestPause','TestCampaign')]
     [string]$Shot='Check',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group=('Yard'+(Get-Date -Format 'yyyyMMddHHmmss')),
-    [ValidateRange(1,3600)][int]$Frames=1,
+    [ValidateRange(1,5400)][int]$Frames=1,
     [ValidateRange(1,3600)][int]$Step=1,
     [ValidateRange(640,7680)][int]$Width=1920,
     [ValidateRange(360,4320)][int]$Height=1080,
@@ -35,8 +35,15 @@ if($Shot -eq 'Collection'){$Frames=1056}
 if($Shot -eq 'TestCollection'){$Frames=240}
 if($Shot -in 'TheBell','TestChapter'){$Frames=3600}
 if($Shot -eq 'Valley'){$Frames=870}
-if($LogicOnly -and ($Shot -notin 'TestChapter','Valley' -or !$Windows -or $Mix)){
-    throw 'Use -LogicOnly with a packaged -Windows build, TestChapter or Valley, and no audio mix.'
+if($Shot -eq 'TestPause'){$Frames=336}
+if($Shot -eq 'TestCampaign'){
+    $Frames=5400
+    if(!$PSBoundParameters.ContainsKey('Step')){$Step=120}
+    if($Clean -or $Mix){throw 'The campaign test observes the normal HUD and uses separate scene clocks. Omit -Clean and -Mix.'}
+}
+if($Frames -gt 3600 -and $Shot -ne 'TestCampaign'){throw 'Only the continuous campaign test can exceed 3600 frames.'}
+if($LogicOnly -and ($Shot -notin 'TestChapter','Valley','TestPause' -or !$Windows -or $Mix)){
+    throw 'Use -LogicOnly with a packaged -Windows build, TestChapter, TestPause or Valley, and no audio mix.'
 }
 if($Shot -in $quarries -and $Frames -lt 150){$Frames=150}
 if($Shot -eq 'Fitting' -and $Frames -lt 150){$Frames=150}
@@ -46,7 +53,10 @@ if($Shot -eq 'Result' -and $Frames -lt 140){$Frames=140}
 . "$PSScriptRoot/Activity.ps1"
 $root=Split-Path -Parent $PSScriptRoot
 $activity=Get-DistrictEditorState
-if($activity.Editing -or ($Shot -ne 'Check' -and !$LogicOnly -and $activity.Playing)){throw 'A district session is in use.'}
+# A packaged null renderer reads its own cooked content. It has its own
+# profile and never opens the live editor project or allocates a viewport.
+$packagedCPU=$Windows -and ($LogicOnly -or $Shot -eq 'Check')
+if(!$packagedCPU -and ($activity.Editing -or ($Shot -ne 'Check' -and $activity.Playing))){throw 'A district session is in use.'}
 $homeDir=Join-Path $root "Checks/Yard/$Group/$Shot"
 if(Test-Path -LiteralPath $homeDir){throw "Choose another -Group. Existing review at $homeDir"}
 $flags=@('-unattended','-UseFixedTimeStep','-fps=30','-NoSplash','-nopause','-NoCrashDialog','-NoAnalytics',
@@ -92,7 +102,10 @@ if($Shot -eq 'Check'){
     Get-Content -LiteralPath "$dest/result.txt"|Select-String 'checks=|success=|fail|weapon |^court '
     if(!(Select-String -LiteralPath "$dest/result.txt" -Pattern '^success=1' -Quiet)){throw 'Yard evaluation failed.'}
 }else{
-    if(!(Select-String -LiteralPath "$dest/result.txt" -Pattern '^complete=1' -Quiet)){throw 'Take incomplete.'}
+    if(!(Select-String -LiteralPath "$dest/result.txt" -Pattern '^complete=1' -Quiet)){
+        Get-Content -LiteralPath "$dest/result.txt" | Select-String -Pattern '^(FAILED|PASS campaign|campaign frame=)' | Select-Object -Last 5
+        throw "Take incomplete. Inspect $dest/result.txt."
+    }
     if($View -ne 'Player' -and !(Select-String -LiteralPath "$dest/result.txt" -Pattern "^camera=$View$" -Quiet)){
         throw "The game did not confirm the $View camera. Check the executable version."
     }
@@ -111,6 +124,8 @@ if($Shot -eq 'Check'){
         Landfall='landfall'
         TestArrival='arrival controls'
         TestChapter='the bell below'
+        TestPause='pause controls'
+        TestCampaign='campaign continuity'
         TheBell='the bell below'
         Valley='valley cycle'
         Collection='turntable 44'

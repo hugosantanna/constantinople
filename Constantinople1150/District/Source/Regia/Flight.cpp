@@ -121,9 +121,10 @@ void ADistrictMode::FlyInput(AVisitor* V,APlayerController* PC,float Dt)
     if(bSkipMouse){X=Y=0.f;bSkipMouse=false;}
     const float Lens=Preferences.Get(RegiaGuide::Lens);
     FlyFov=FMath::FInterpTo(FlyFov,Held(EKeys::RightMouseButton)?24.f:Lens,Dt,14.f);
-    const float Look=Preferences.Get(RegiaGuide::Speed)*FlyFov/Lens;
-    FlyFacing.Yaw=FRotator::NormalizeAxis(FlyFacing.Yaw+Look*(X*.135f+(Held(EKeys::Right)-Held(EKeys::Left))*Dt*94.f));
-    FlyFacing.Pitch=FMath::Clamp(FlyFacing.Pitch+Look*(Y*.124f+(Held(EKeys::Up)-Held(EKeys::Down))*Dt*71.f),-89.85,89.85);
+    const float Zoom=FlyFov/Lens;
+    const float Look=Preferences.Get(RegiaGuide::Speed)*Zoom;
+    FlyFacing.Yaw=FRotator::NormalizeAxis(FlyFacing.Yaw+Zoom*X*.135f*Preferences.MouseScale()+Look*(Held(EKeys::Right)-Held(EKeys::Left))*Dt*94.f);
+    FlyFacing.Pitch=FMath::Clamp(FlyFacing.Pitch+Zoom*Y*.124f*Preferences.VerticalMouseScale()+Look*(Held(EKeys::Up)-Held(EKeys::Down))*Dt*71.f,-89.85,89.85);
     const float Down=FMath::Max(Held(EKeys::LeftControl),Held(EKeys::RightControl));
     FlyStep(V,FVector(Held(EKeys::W)-Held(EKeys::S),Held(EKeys::D)-Held(EKeys::A),Held(EKeys::SpaceBar)-Down),Dt);
 }

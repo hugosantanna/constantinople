@@ -18,6 +18,7 @@ struct FYard;
 struct FYardJournal;
 struct FArrival;
 struct FChapterRun;
+struct FRegiaPause;
 struct FYardProfile;
 
 enum class ETrade : uint8 { Free,Waiting,Approach,Exchange,Receive,Examine,Raise,Stow,Eat,Withdraw };
@@ -65,6 +66,10 @@ namespace RegiaGuide
     {
         int32 Values[SettingCount]={3,3,5,10,6,4,4};
         int32 Row=0;
+        int32 MousePercent=100;
+        bool InvertMouse=false;
+        float MouseScale()const{return MousePercent*.01f;}
+        float VerticalMouseScale()const{return InvertMouse?-MouseScale():MouseScale();}
         int32 Count(int32 Index) const;
         float Get(int32 Index) const;
         void Change(int32 Direction);
@@ -119,6 +124,8 @@ public:
     TSharedPtr<FArrival> Arrival;
     TSharedPtr<FChapterRun> Chapter;
     friend struct FChapterRun;
+    TSharedPtr<FRegiaPause> PauseMenu;
+    friend struct FRegiaPause;
     TMap<FName,FName> StreetGear;
     TSharedPtr<FYardProfile> SessionOutfit;
     void PrepareArrival();

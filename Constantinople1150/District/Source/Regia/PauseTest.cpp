@@ -1,0 +1,76 @@
+#include "PauseMenu.h"
+#include "ChapterRun.h"
+#include "DistrictMode.h"
+#include "YardJournal.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "InputCoreTypes.h"
+#include "InputKeyEventArgs.h"
+
+// Runs before the gameplay gate. A stalled paused world must fail, even if
+// the action that opened the first menu was drawn correctly.
+void FRegiaPause::Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC)
+{
+    const int32 F=Mode.FilmFrame-1;
+    if(F<0||!Mode.Chapter||!Mode.Journal)return;
+    auto& Notes=Mode.FilmNotes;
+    auto& C=*Mode.Chapter;
+    auto& J=*Mode.Journal;
+    auto Key=[&](int32 At,FKey Button,int32 Length=1)
+    {
+        if(F==At||F==At+Length)
+            PC.InputKey(FInputKeyEventArgs::CreateSimulated(Button,F==At?IE_Pressed:IE_Released,F==At?1.f:0.f));
+    };
+    auto Expect=[&](int32 At,bool OK,const TCHAR* What)
+    {
+        if(F==At)Notes+=FString::Printf(TEXT("%s %d %s\n"),OK?TEXT("PASS"):TEXT("FAILED"),F,What);
+    };
+    Expect(0,Visitor.GetWorld()&&C.State.File.IsEmpty()&&J.File.IsEmpty()&&!Open,TEXT("isolated controls profile"));
+    Key(5,EKeys::Escape);
+    if(F==12)StartTime=Mode.Time;
+    Expect(12,Open&&PausedWorld&&Mode.GetWorld()->IsPaused()&&View.Page==0&&!View.CanLeave,TEXT("pause street"));
+    Key(17,EKeys::Down);Key(20,EKeys::Enter);
+    Expect(24,Open&&View.Page==1&&View.Row==0,TEXT("enter mouse settings"));
+    Key(26,EKeys::Right);
+    Key(32,EKeys::Down);Key(37,EKeys::Right);
+    Key(42,EKeys::Down);Key(47,EKeys::Right);
+    Expect(52,View.Mouse==105&&View.Invert&&View.Stick==125&&!View.SaveError,TEXT("independent controls"));
+    Key(54,EKeys::Escape);Key(59,EKeys::Down);Key(64,EKeys::Enter);
+    Expect(74,Open&&View.Page==2&&Mode.Time==StartTime,TEXT("read keys with time stopped"));
+    Key(79,EKeys::Escape);Key(83,EKeys::Down);Key(87,EKeys::Enter);
+    Expect(94,Open&&View.Page==3&&View.Row==0,TEXT("quit defaults to cancel"));
+    Key(99,EKeys::Escape);Key(106,EKeys::Escape);
+    if(F==112)
+    {
+        const bool Stored=Mode.LoadPreferences()&&Mode.Preferences.MousePercent==105&&
+            Mode.Preferences.InvertMouse&&Mode.Preferences.Get(RegiaGuide::Speed)==1.25f;
+        Expect(112,Stored&&!Open&&!Mode.GetWorld()->IsPaused()&&Mode.Time>StartTime,TEXT("street resumes with saved settings"));
+        // Begin at the nave checkpoint in this temporary profile. TestCampaign
+        // and TestChapter cover the route from the pier and the bakery.
+        J.Stage=6;J.Path=1;J.Witness="Anna";J.Meeting="Leontios";J.Method="drill";
+        J.Compose(Mode.bPortuguese);
+        C.State.Sync(J);
+        Expect(112,C.State.Advance(1),TEXT("prepare isolated defence"));
+    }
+    Key(119,EKeys::Tab);Key(128,EKeys::Enter);
+    Expect(137,C.Active&&C.Talk&&C.State.Step==2,TEXT("enter nave"));
+    Key(141,EKeys::Enter);
+    Expect(202,C.Fighting&&Mode.Yard&&Mode.Yard->Phase=="fight",TEXT("defence started"));
+    Key(207,EKeys::Gamepad_Special_Right);
+    if(F==214)StartTime=Mode.Yard?Mode.Yard->Clock:-1.f;
+    Expect(214,Open&&View.Pad&&View.CanLeave&&View.Chapter&&PausedWorld,TEXT("controller pauses combat"));
+    Key(217,EKeys::Gamepad_DPad_Down);Key(221,EKeys::Gamepad_FaceButton_Bottom);
+    Key(225,EKeys::Gamepad_DPad_Up);Key(229,EKeys::Gamepad_DPad_Left);
+    Key(232,EKeys::Gamepad_FaceButton_Bottom);
+    Expect(237,Open&&View.Page==1&&View.Mouse==100&&!View.Invert&&View.Stick==100,TEXT("restore defaults"));
+    Key(239,EKeys::Gamepad_FaceButton_Right);
+    Expect(243,Open&&Mode.Yard&&Mode.Yard->Clock==StartTime&&C.Fighting,TEXT("combat clock frozen"));
+    Key(245,EKeys::Gamepad_Special_Right);
+    Expect(254,!Open&&C.Fighting&&Mode.Yard&&Mode.Yard->Clock>StartTime,TEXT("same combat resumes"));
+    Key(260,EKeys::Escape);
+    Key(265,EKeys::Down);Key(269,EKeys::Down);Key(273,EKeys::Down);Key(277,EKeys::Enter);
+    Expect(283,Open&&View.Page==4&&View.Row==0,TEXT("leave requires confirmation"));
+    Key(286,EKeys::Right);Key(291,EKeys::Enter);
+    Expect(308,!Open&&!C.Active&&!Mode.Yard&&C.State.Step==2&&!PC.bShowMouseCursor,TEXT("leave preserves checkpoint"));
+    if(F==330&&!Notes.Contains(TEXT("FAILED")))Notes+=TEXT("PASS pause controls\n");
+}

@@ -197,7 +197,7 @@ struct FScene final : FPaint
         const FString Street=PT?TEXT("Voltar à rua"):TEXT("Return to the street");
         const float Cap=Pad?33.f:47.f;
         const float Start=Centre-.5f*(Cap+12+Measure(Street,20));
-        Key(Start,Y+231,Cap,Pad?TEXT("B"):TEXT("Esc"),Silk,Night);
+        Key(Start,Y+231,Cap,TEXT("B"),Silk,Night);
         Label(Street,Start+Cap+12,Y+231,20,Silk,386);
     }
 
@@ -255,7 +255,7 @@ struct FScene final : FPaint
             ChapterStory::Action(State.Step,PT));
         const float Cap=Pad?33.f:47.f;
         Key(X,Footer,Cap,Pad?TEXT("B"):TEXT("Esc"),Silk,Night);
-        Label(PT?TEXT("Voltar"):TEXT("Back"),X+Cap+11,Footer,20,Silk,142);
+        Label(Pad?(PT?TEXT("Voltar"):TEXT("Back")):(PT?TEXT("Pausar"):TEXT("Pause")),X+Cap+11,Footer,20,Silk,142);
         if(!State.Writable)
             End(PT?TEXT("O progresso não será salvo"):TEXT("Progress won't be saved"),X+Span,Footer,18,Gold,248);
     }

@@ -11,6 +11,8 @@
 #include "YardShowcase.h"
 #include "ArrivalVoyage.h"
 #include "ChapterRun.h"
+#include "CampaignProof.h"
+#include "PauseMenu.h"
 #include "UpperLykos.h"
 #include "ValleyHomes.h"
 #include "CryptEvidence.h"
@@ -278,11 +280,20 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         const bool Story=FChapterRun::VerifyCombat(FilmNotes);
         const bool Valley=FUpperLykos::Verify(FilmNotes)&&FValleyHomes::Verify(FilmNotes);
         const bool Church=FCryptEvidence::Verify(FilmNotes)&&FCryptSound::Verify(FilmNotes);
-        const bool OK=RegiaYardFilm::Courts(*GetWorld(),V,FilmNotes)&&Tests&&Timed&&Beasts&&Passage&&ChapterBook&&Story&&Valley&&Church;
+        const bool Controls=FRegiaPause::Verify(FilmNotes);
+        const bool OK=RegiaYardFilm::Courts(*GetWorld(),V,FilmNotes)&&Tests&&Timed&&Beasts&&Passage&&ChapterBook&&Story&&Valley&&Church&&Controls;
         FilmNotes+=FString::Printf(TEXT("success=%d\n"),int32(OK));
         Write(TEXT("result.txt"),FilmNotes);
         UE_LOG(LogTemp,Display,TEXT("REGIA yard evaluation success=%d"),int32(OK));
         RequestEngineExit(TEXT("Bronze Yard checks complete"));
+        return true;
+    }
+    const bool Campaign=FilmShot=="TestCampaign";
+    if(Campaign&&FilmNotes.Contains(TEXT("FAILED")))
+    {
+        if(FScreenshotRequest::IsScreenshotRequested())return true;
+        Write(TEXT("result.txt"),FilmNotes+TEXT("complete=0\n"));
+        RequestEngineExit(TEXT("Campaign regression failed"));
         return true;
     }
     if(FilmFrame>=FilmLength)
@@ -330,13 +341,15 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
     // local to this offscreen world, including the return to city controls.
     const bool ArrivalTake=FilmShot=="Landfall"||FilmShot=="TestArrival";
     const bool StoryTake=FilmShot=="TestChapter"||FilmShot=="TheBell"||FilmShot=="Valley";
-    const bool Visit=StoryTake||ArrivalTake||FilmShot=="TestCollection"||FilmShot=="TestVisit"||FilmShot=="TestBench"||FilmShot=="TestPad"||
+    const bool Visit=Campaign||StoryTake||ArrivalTake||FilmShot=="TestPause"||FilmShot=="TestCollection"||FilmShot=="TestVisit"||FilmShot=="TestBench"||FilmShot=="TestPad"||
         FilmShot=="TestGalata"||FilmShot=="TestHunt";
     if(FilmShot=="Collection"&&Yard)
     {
         if(!Yard->Gallery)Yard->Gallery=MakeShared<FYardShowcase>();
         Yard->Gallery->Record(*Yard,*PC,FilmFrame,FilmNotes);
     }
+    else if(FilmShot=="TestPause"){} // Input is injected before the simulation gate.
+    else if(Campaign)RegiaCampaign::Rehearse(*this,*V,*PC);
     else if(StoryTake&&Chapter)Chapter->Rehearse(*this,*PC);
     else if(ArrivalTake)RecordArrival(V,PC);
     else if(FilmShot=="TestCollection")

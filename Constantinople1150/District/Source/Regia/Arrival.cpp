@@ -1,4 +1,5 @@
 #include "Arrival.h"
+#include "CampaignProof.h"
 #include "DistrictMode.h"
 #include "Passers.h"
 #include "YardArms.h"
@@ -16,7 +17,7 @@
 void ADistrictMode::PrepareArrival()
 {
     if(bInspect||bOpenYard)return;
-    const bool Rehearsal=bFilm&&(FilmShot=="Landfall"||FilmShot=="TestArrival");
+    const bool Rehearsal=bFilm&&(FilmShot=="TestCampaign"||FilmShot=="Landfall"||FilmShot=="TestArrival");
     if(bFilm&&!Rehearsal)return;
     const TCHAR* Args=FCommandLine::Get();
     const bool Requested=FParse::Param(Args,TEXT("Arrival"));
@@ -138,7 +139,7 @@ bool FArrival::Update(FYard& Game,APlayerController& PC,float Dt)
     }
     else if(Step==S::Choose)
     {
-        if(Press(EKeys::Escape)||Button==7||Decline)
+        if(Press(EKeys::R)||Press(EKeys::BackSpace)||Button==7||Decline)
         {
             Game.Profile=Original;
             Switch(S::Question);
@@ -200,6 +201,7 @@ bool ADistrictMode::StepArrival(AVisitor* V,APlayerController* PC,float Dt)
     // The capture driver has already issued the screenshot request and
     // advanced its counter. Tick the same stage once per played frame.
     const int32 Frame=bFilm?FilmFrame-1:INDEX_NONE;
+    const int32 PortLength=FilmShot=="TestCampaign"?RegiaCampaign::PortFrames:FilmLength;
     if(!A.Started)
     {
         if(!Pedestrians.IsValid()||!Pedestrians->HasVisitor())
@@ -223,10 +225,10 @@ bool ADistrictMode::StepArrival(AVisitor* V,APlayerController* PC,float Dt)
     }
     if(A.Complete)
     {
-        if(bFilm&&!A.Sound.Tick(nullptr,A.Step,A.Age,A.Index,true,Frame,FilmLength,FilmFolder))
+        if(bFilm&&!A.Sound.Tick(nullptr,A.Step,A.Age,A.Index,true,Frame,PortLength,FilmFolder))
             FilmNotes+=TEXT("FAILED shore sound mix\n");
         A.Age+=Dt;
-        if(bFilm&&Frame==FilmLength-1){A.Release();Arrival.Reset();}
+        if(bFilm&&Frame==PortLength-1){A.Release();Arrival.Reset();}
         return false;
     }
     if(!bFilm&&bInBackground)return true;
@@ -243,7 +245,7 @@ bool ADistrictMode::StepArrival(AVisitor* V,APlayerController* PC,float Dt)
     A.Aim(*Yard,Delta,Water);
     if(A.Step!=Previous)
         UE_LOG(LogTemp,Display,TEXT("REGIA landing stage=%d time=%.2f kit=%s"),int32(A.Step),A.Seconds,*Yard->Profile.Build.ToString());
-    if(!A.Sound.Tick(bFilm?nullptr:GetWorld(),A.Step,A.Age,A.Index,bFilm||Yard->Sound,Frame,bFilm?FilmLength:0,FilmFolder)&&bFilm)
+    if(!A.Sound.Tick(bFilm?nullptr:GetWorld(),A.Step,A.Age,A.Index,bFilm||Yard->Sound,Frame,bFilm?PortLength:0,FilmFolder)&&bFilm)
         FilmNotes+=TEXT("FAILED arrival sound mix\n");
     if(!Land)return true;
 

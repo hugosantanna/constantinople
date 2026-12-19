@@ -119,8 +119,8 @@ FString Line(int32 Step,int32 Path,int32 Choice,bool PT)
             TEXT("The quay steward copied our names onto the bell rope. One toll each dusk and we rise to carry his stolen wheat. Dead men work for nothing. My arm’s lifting again. Stop me!");
     case 7:
         return PT?
-            TEXT("O sineiro cai. O cordão azul se rompe. O sino nunca mais vai chamar os mortos. Na mão dele há uma ficha do padeiro para retirar trigo no cais. O feitor assinou em nome de um morto."):
-            TEXT("The keeper falls. The blue cord snaps. The bell will never call the dead again. In his fist is a baker’s token for fresh wheat at the quay. The steward signed it in a dead man’s name.");
+            TEXT("O cordão azul se rompe. O sino se cala. Da mão do sineiro cai uma ficha do padeiro, embrulhada numa ordem de retirada de trigo no cais. O feitor assinou em nome de um morto."):
+            TEXT("The blue cord snaps. The bell falls silent. A baker’s token slips from the keeper’s fist, wrapped in a claim for wheat at the quay. The steward signed the claim in a dead man’s name.");
     case 8:
         if(Choice==1)return PT?
             TEXT("Já era noite quando dividimos o pão de Anna nos degraus da igreja. Sem pensar, guardei um pedaço para meu pai. O escrivão de Mangana me mostrou quem pagou sua passagem. Foi meu pai. Ontem."):

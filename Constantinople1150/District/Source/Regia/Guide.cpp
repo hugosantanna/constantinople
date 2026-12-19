@@ -118,7 +118,6 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
     if(Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right))
     {
         if(bMap||bHelp||bOptions){bMap=bHelp=bOptions=false;Intro=0;}
-        else if(Press(EKeys::Escape))RequestEngineExit(TEXT("End of visit"));
         return true;
     }
     if(Press(EKeys::P)){bPortuguese=!bPortuguese;SavePreferences();}
@@ -131,7 +130,7 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
         }
         return true;
     }
-    if(Press(EKeys::Tab)){bPhotograph=!bPhotograph;bMap=bHelp=bOptions=false;return true;}
+    if(Press(EKeys::F10)||(!Chapter&&Press(EKeys::Tab))){bPhotograph=!bPhotograph;bMap=bHelp=bOptions=false;return true;}
     if(Press(EKeys::O)||Press(EKeys::F2)||Press(EKeys::Gamepad_FaceButton_Left))
     {
         bOptions=!bOptions;bMap=bHelp=bPhotograph=false;Intro=NoticeSeconds=0;

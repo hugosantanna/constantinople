@@ -393,8 +393,8 @@ struct FBook final : FPaint
         {
             if(Quest==Knot&&!Journal.Line.IsEmpty())Passage=Journal.Line;
             if(Quest==Main&&State.Step>=7)
-                Passage=LEDGER("The bell is silent. A dead man’s name is on the token.",
-                               "O sino se calou. A ficha traz o nome de um morto.");
+                Passage=LEDGER("The bell is silent. The wheat claim bears a dead man’s name.",
+                               "O sino se calou. A ordem de retirada traz o nome de um morto.");
             else if(Quest==Main&&State.Step>0)
                 Passage=LEDGER("At dusk the dead leave the church. People in the upper valley bolt their doors until dawn.",
                                "Ao anoitecer, os mortos saem da igreja. No alto do vale, os moradores trancam as portas até o amanhecer.");

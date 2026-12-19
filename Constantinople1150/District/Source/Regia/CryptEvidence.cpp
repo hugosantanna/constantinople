@@ -412,6 +412,52 @@ static void Sack(FBench& B,FVector At,bool Torn)
     }
 }
 
+// The left rim of the tally pins the short end of a curled claim slip.
+// Reserve the stand's unused enamel section so only this sheet can disappear.
+static void ClaimSlip(FBench& B,FVector Coin)
+{
+    const FVector Origin=Coin+FVector(-.82,-15.76,-.302);
+    auto Paper=[&](double U,double V)
+    {
+        const double Curl=FMath::Square(FMath::Max(0.,1.-U*.54));
+        return Origin+FVector(V-.047*U,U+.047*V+.47*Curl,Curl*(.77-.086*V));
+    };
+    B.Grid(EFinish::Enamel,25,7,false,[&](int32 I,int32 J)->FPoint
+    {
+        const bool Rim=I==0||I==24||J==0||J==6;
+        const double U=I*.53+(I==0?.08*FMath::Sin(8.*J):0.);
+        const double V=(J-3)*.82+(J==0||J==6?.052*FMath::Sin(2.7*I+J):0.);
+        return {Paper(U,V),Rim?0xc79b63u:0xe7cc98u,.98+.046*FMath::Sin(2.68*I+J)};
+    });
+
+    // Petros, in a quicker hand than his tag. X and Y locate the nib on
+    // the flat part of the sheet. Z sets the width of each pen stroke.
+    auto Stroke=[&](const TArray<FVector>& P)
+    {
+        B.Grid(EFinish::Enamel,P.Num(),2,false,[&](int32 I,int32 J)->FPoint
+        {
+            const auto D=P[FMath::Min(I+1,P.Num()-1)]-P[FMath::Max(0,I-1)];
+            const double W=(J?.5:-.5)*P[I].Z/D.Size2D();
+            return {Paper(P[I].X-D.Y*W,P[I].Y+D.X*W)+FVector(0.,0.,.022),Ink};
+        });
+    };
+    Stroke({{2.04,.67,.03},{2.46,1.09,.19},{3.15,1.21,.24},{4.58,1.08,.18},{5.2,1.25,.04}});
+    Stroke({{2.98,.99,.18},{2.75,.46,.28},{2.55,-.68,.16},{2.19,-1.03,.03}});
+    Stroke({{4.22,.94,.16},{3.86,-.43,.26},{3.96,-.78,.23},{4.24,-.85,.14},{4.87,-.49,.03}});
+    Stroke({{5.84,.36,.03},{5.68,.66,.15},{5.43,.72,.17},{5.12,.57,.22},{5.02,.29,.18},
+        {5.15,.14,.17},{5.53,.02,.11},{5.13,-.15,.19},{4.99,-.37,.25},{5.04,-.61,.21},
+        {5.33,-.71,.19},{5.62,-.67,.12},{5.9,-.47,.06}});
+    Stroke({{5.39,.98,.04},{5.7,1.47,.21},{5.89,1.53,.05}});
+    Stroke({{6.03,.41,.04},{6.86,.69,.22},{7.61,.59,.06}});
+    Stroke({{6.84,.52,.19},{6.5,-.46,.22},{6.73,-.78,.18},{7.3,-.55,.04}});
+    Stroke({{7.33,-1.42,.04},{7.71,-.05,.24},{8.06,.55,.2},{8.55,.6,.13},{8.75,.22,.18},
+        {8.56,-.29,.24},{8.1,-.46,.17},{7.87,-.31,.03}});
+    Stroke({{9.81,.57,.04},{9.55,.61,.15},{9.28,.48,.24},{9.09,.15,.28},{9.05,-.26,.19},
+        {9.19,-.47,.14},{9.47,-.51,.14},{9.82,-.34,.21},{10.,.04,.22},{9.97,.4,.12},{9.86,.55,.04}});
+    Stroke({{11.51,.47,.04},{11.27,.62,.19},{10.87,.55,.22},{10.55,.24,.25},{10.42,-.15,.24},
+        {10.61,-.46,.22},{11.17,-.73,.17},{11.29,-.98,.15},{11.09,-1.17,.11},{10.61,-1.24,.08},{8.14,-1.19,.03}});
+}
+
 static void Stand(FBench& B)
 {
     Casting(B);
@@ -448,6 +494,7 @@ static void Stand(FBench& B)
     B.Stud(Coin+FVector(0.,0.,.56),{1.52,2.61,.21},Bronze,EFinish::Metal,16);
     for(double V:{-1.,0.,1.})
         B.Rod({Coin+FVector(-.87,V-.21,.74),Coin+FVector(.84,V+.27,.74)},.111,Worn);
+    ClaimSlip(B,Coin);
 }
 
 // Eight clipped corners, with the broad upper face inset inside its bevel.
@@ -779,6 +826,13 @@ bool FCryptEvidence::Begin(AActor& Owner,const FVector& Centre)
         Mesh->SetWorldTransform(Site(I,Centre));
         Mesh->SetVisibility(false);
         B.Apply(*Mesh);
+        if(I==BellIndex)
+        {
+            // The sheet precedes the glint. Share the sack's matte material.
+            const int32 Slip=Mesh->GetNumSections()-2;
+            Mesh->SetMaterial(Slip,Mesh->GetMaterial(Slip-1));
+            Mesh->SetMeshSectionVisible(Slip,false);
+        }
         Mesh->RegisterComponent();
         if(!Mesh->IsRegistered()||Mesh->GetNumSections()==0)
         {
@@ -801,6 +855,8 @@ void FCryptEvidence::Advance(float Seconds,int32 Phase,int32 Rescued)
         if(Mesh->IsVisible()!=Show)Mesh->SetVisibility(Show);
         if(!Show||I>=FirstBier)continue;
         const int32 Last=Mesh->GetNumSections()-1;
+        if(I==BellIndex&&Mesh->IsMeshSectionVisible(Last-1)!=(Phase==7))
+            Mesh->SetMeshSectionVisible(Last-1,Phase==7);
         const bool Lit=Shines(I,Phase);
         if(Mesh->IsMeshSectionVisible(Last)!=Lit)Mesh->SetMeshSectionVisible(Last,Lit);
         if(!Lit)continue;

@@ -30,8 +30,14 @@ void FChapterRun::Rehearse(ADistrictMode& Mode,APlayerController& PC)
     if(F==0)
     {
         Expect(!J.Open&&J.File.IsEmpty()&&State.File.IsEmpty()&&State.Step==0,TEXT("isolated campaign"));
-        J.Stage=5;J.Witness="Anna";J.Meeting="Leontios";J.Method="drill";
-        J.Compose(PT);
+        if(Mode.FilmShot=="TestCampaign")
+            Expect(J.Stage==5&&!J.Witness.IsNone()&&!J.Meeting.IsNone()&&J.Method=="drill"&&J.Path==0,
+                TEXT("live evidence from the district"));
+        else
+        {
+            J.Stage=5;J.Witness="Anna";J.Meeting="Leontios";J.Method="drill";
+            J.Compose(PT);
+        }
     }
     At(3,EKeys::J);
     if(PT)At(7,EKeys::Right);

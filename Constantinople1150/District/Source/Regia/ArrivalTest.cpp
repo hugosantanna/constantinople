@@ -15,7 +15,7 @@ void ADistrictMode::RecordArrival(AVisitor* V,APlayerController* PC)
 {
     const int32 F=FilmFrame;
     if(F<0)return;
-    const bool Short=FilmShot=="TestArrival";
+    const bool Short=FilmShot=="TestArrival"||FilmShot=="TestCampaign";
     auto Check=[&](int32 At,bool OK,const TCHAR* Description)
     {
         if(F==At)FilmNotes+=FString::Printf(TEXT("%s %d %s\n"),OK?TEXT("PASS"):TEXT("FAILED"),At,Description);
@@ -92,7 +92,8 @@ void ADistrictMode::RecordArrival(AVisitor* V,APlayerController* PC)
         const bool Ready=Yard&&!Yard->SaveEnabled&&A.Step==S::Welcome&&A.Committed&&
             Yard->Origin=="duelist"&&Yard->Profile.Build=="duelist";
         Check(F,Ready,TEXT("confirmed identity"));
-        if(Ready)
+        // The combined campaign is one live profile, with no auxiliary replay.
+        if(Ready&&FilmShot!="TestCampaign")
         {
             FYard Out;Out.Init();Out.Profile=Yard->Profile;Out.Origin=Yard->Origin;
             Out.ProfileFile=FilmFolder/TEXT("Admission.json");
