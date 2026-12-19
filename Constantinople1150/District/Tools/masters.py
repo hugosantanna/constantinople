@@ -19,6 +19,7 @@ vertex=np.dtype([('pos','<3f'),('normal','<3f'),('uv','<2f'),('detail','<2f'),('
 world=json.loads((DATA/'world.json').read_text('utf8'))
 objects=world['meshes']
 areas={
+    'Piers':((0.,0.),34.,['PierFlight']),
     'Glass':((0.,0.),51.,['Witnesses','Smalt','GoldStudy']),
     'Vestibule':((-43.2705,33.),10.,['Offerings','DonorFlight']),
     'Well':((-172.,167.),30.,['HousePortrait','WellHouse']),
@@ -423,7 +424,7 @@ def cameras():
             lens.sensor_width=36
             lens.angle=radians(angles[0] if angles else 82.)
             lens.display_size=.112;lens.clip_start=.03;lens.clip_end=510.
-            c=actor(label,lens,'01  Views',(x,y,z+1.699))
+            c=actor(label,lens,'01  Views',(x,y,z+(1.71 if route=='Plates' else 1.699)))
             c.rotation_euler=direction(pitch,yaw).to_track_quat('-Z','Y').to_euler()
             c['UE_source_route']=route;c['UE_stop']=key
             c['UE_evening']=bool(night);c['UE_warp']=bool(warp)
