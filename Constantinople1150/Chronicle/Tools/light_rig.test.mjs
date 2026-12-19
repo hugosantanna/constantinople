@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { Lighting, hours, lightingLimits } from '../Engine/lighting.mjs'
 import { lampSources, lampVolume } from '../Engine/illumination-lamps.mjs'
 import { surfaceMaterials } from '../Engine/surfaces.mjs'
+import { District } from '../Engine/district.mjs'
 
 const grid = { width: 16, height: 16, pitch: 1, x: -8, y: -8 }
 const lamp = (x, kind = 'Oil') => [x, 0, 2, kind, 46, 400, 2360]
@@ -16,6 +17,34 @@ function stand({ lights = [], hour = 'dawn', shadow = 2048, count = 2, surfaces 
   const rig = new Lighting(scene, renderer, { lights, sky: grid, surfaces }, { lamps: count, shadow }, hour)
   return { rig, camera, scene, renderer }
 }
+
+test('Light retains the skyline and facing gallery without extending the whole district', () => {
+  const x = 250, y = -310
+  const model = (offset = 0, limit = 0) => ({
+    bounds: [[-12,-5,0], [12,5,30]], materials: [], casts: true,
+    instances: [[x, y + offset, 0, 0, 1, 1, 1, limit, '']],
+    levels: [{ vertices: 3000, triangles: 5000 }]
+  })
+  const data = { surfaces: [], models: {
+    GreatDome: model(), Tower_WS: model(28, 80), OuterBayEastNorth: model(-28),
+    OuterBayEastSouth: model(28), ImperialBronze: model(60), Furniture: model()
+  } }
+  const camera = new THREE.PerspectiveCamera(61, 16 / 9, .06, 395)
+  function requested(profile, offset) {
+    const district = new District(new THREE.Scene(), data, profile)
+    district.startJobs = () => {} // Inspect streaming decisions without fetching assets.
+    camera.position.set(x, 1.64, y + offset)
+    camera.lookAt(x, 18, y)
+    district.update(camera, 0)
+    return district.queue.map(l => l.name).sort()
+  }
+  assert.deepEqual(requested('light', 135), ['GreatDome', 'ImperialBronze', 'OuterBayEastSouth'])
+  assert.deepEqual(requested('light', -135), ['GreatDome', 'OuterBayEastNorth'])
+  assert.deepEqual(requested('light', 190), [])
+  assert.ok(requested('light', 48).includes('Furniture'))
+  assert.ok(!requested('high', 135).includes('GreatDome'))
+  assert.ok(requested('study', 135).includes('Furniture'))
+})
 
 test('the high and light profiles point at the same source and release their scene objects', () => {
   for (const shadow of [1024, 2048, 4096]) {
@@ -54,6 +83,28 @@ test('a change of hour crosses the angle seam smoothly and ends at the named set
   assert.equal(rig.transition, null)
   assert.equal(rig.setHour('constructor'), false)
   assert.equal(rig.setSun(NaN, 40), false)
+  rig.release()
+})
+
+test('sky and haze change together, preserving wind phase and the selected atmosphere across hours', () => {
+  const { rig, camera } = stand()
+  const sky = rig.dome.material.uniforms
+  assert.equal(rig.atmosphere, 'district')
+  assert.equal(sky.coastal, rig.uniforms.coastal)
+  assert.equal(rig.setAtmosphere('coastal'), true)
+  assert.equal(sky.coastal.value, true)
+  rig.update(camera, 3)
+  rig.tune({ wind: 0 })
+  rig.setHour('night', 1)
+  rig.update(camera, 1)
+  assert.equal(sky.time.value, 3)
+  rig.tune({ wind: 2 })
+  rig.update(camera, .5)
+  assert.equal(sky.time.value, 4)
+  assert.equal(rig.setAtmosphere('northerly'), false)
+  assert.equal(rig.atmosphere, 'coastal')
+  assert.equal(rig.setAtmosphere('district'), true)
+  assert.equal(sky.coastal.value, false)
   rig.release()
 })
 
@@ -160,6 +211,7 @@ test('the colour and depth materials share the motion uniforms and use matching 
     const shader = { ...THREE.ShaderLib[name], uniforms: {} }
     mat.onBeforeCompile(shader)
     assert.equal(shader.uniforms.cityClock.value, rig.uniforms.clock)
+    assert.equal(shader.uniforms.cityCoastal, rig.uniforms.coastal)
     assert.match(shader.vertexShader, /attribute float aLoose;/)
     assert.match(shader.fragmentShader, /int surfaceClass =/)
     return shader.fragmentShader
@@ -167,6 +219,7 @@ test('the colour and depth materials share the motion uniforms and use matching 
   assert.match(compile(depth, 'depth'), /surfaceClass == 4\) discard/)
   const fragment = compile(lit, 'standard')
   assert.match(fragment, /localSpill \+= directLight.color/)
+  assert.match(fragment, /cityCoastal && cityAir.y/)
   assert.match(fragment, /texture\(cityVolume,/)
   assert.match(fragment, /vec3 plane = cross\(dFdx\(point\), dFdy\(point\)\)/)
   assert.match(fragment, /normal = normalize\(tbn \* localNormal\)/)

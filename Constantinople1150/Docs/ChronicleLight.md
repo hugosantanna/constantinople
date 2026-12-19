@@ -12,6 +12,7 @@ From the project [development shell](../../DEVELOPMENT.md), prepare the browser 
 Set-Location Constantinople1150\Chronicle
 node --test Tools/light_rig.test.mjs
 python -X utf8 Tools/light_survey.py first --hour dawn,day,dusk,night --motion
+python -X utf8 Tools/light_survey.py strait --atmosphere coastal --hour dawn,day,dusk,night Headway.Horse WalkFilm.Light Zeuxippos.Church
 python -X utf8 Tools/light_survey.py crossing --hour dusk --transition night --motion --frames WalkFilm.Portico
 python -X utf8 Tools/light_survey.py reduced --profile light --hour night Bread.Door Bread.Inside MarketLight.Money
 python -X utf8 Tools/light_survey.py details --profile study Bread.Fire Weavers.Yard PorticoVault.Nave
@@ -45,6 +46,18 @@ python -X utf8 Tools/light_scan.py fine --azimuth=-6,-5,-4,-3,-2,-1,0 --altitude
 ```
 
 The CSV reports the percentage of a fixed crop above an approximate linear brightness of 0.24. Use it to find candidates, then inspect the sun against the roof, patterns on the road and how much of the bread counter remains visible.
+
+## Compare the air over the city
+
+Press F3 and open Light in the game to switch between District and Coastal haze. Start with `/?atmosphere=coastal` to compare one of your saves in the new air. Camera captures include the atmosphere and light settings. Neither setting changes the saved story.
+
+Open `/Tools/views.html?view=Zeuxippos.Church&hour=dusk&atmosphere=coastal` on the development server. Switch the last value to `district` for the original sky. In a running scene, `lighting.setAtmosphere('coastal')` changes the sky and district haze together. The selection survives an hour change. Read it from `lighting.atmosphere`. New rigs start in `district`. The two interpretations use the same exposure, lamps, sun, cloud and haze controls.
+
+The coastal study layers smaller irregular forms over the cloud banks. A second sample toward the sun brightens exposed edges. Changing the breeze alters the speed without jumping to another part of the cloud field. A sparse stationary star field is visible through gaps after dark. The stars are decorative and carry no calendar or navigational information.
+
+Beyond 12 metres, coastal daylight leaves more mist near the ground than around the crown of the dome. The haze cools away from the sun. Ordinary scene fog remains on nearby surfaces, at night and on materials outside the district shader. This is an artistic approximation. A trial tracing eight samples for each light shaft changed most bakery pixels by two display levels or less and added cost throughout the image. We kept the lighter haze and the authored moving flour instead.
+
+On High at 960 × 540 the original setting reproduced 36 reference frames pixel for pixel across the four hours. In the dusk view from `Zeuxippos.Church`, the central facade crop at x 605–785, y 297–388 gained contrast. Its 5th to 95th percentile span rose from 14 to 38 levels of 8-bit grey. At 1920 × 1080 on the RTX 3090, switching to coastal added about 0.2 ms to the upward `Headway.Horse` view and 0.06 ms to `WalkFilm.Road` in the district test. These are averages of two median timings per setting, alternating in the same scene. Check cost on the target device.
 
 ## How the renderer gets there
 

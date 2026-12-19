@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { districtShadows } from './illumination-shadows.mjs'
+import { districtFog } from './illumination-sky.mjs'
 
 // The colour and depth passes must sample the exact same cloth motion, even
 // when the depth pass runs before the first visible frame. The shared surface
@@ -12,6 +13,7 @@ export function illuminationFor(surfaces) {
     air: new THREE.Vector4(1, 1, 1, 1),
     sun: new THREE.Vector4(0, 1, 0, 5),
     circuits: new THREE.Vector4(),
+    coastal: { value: false },
     volume: { value: null }
   }
   if (surfaces) states.set(surfaces, state)
@@ -126,6 +128,7 @@ uniform vec4 cityGrid;
 uniform vec4 cityClock;
 uniform vec4 cityAir;
 uniform vec4 citySun;
+uniform bool cityCoastal;
 uniform float flameStrength;
 flat in vec4 vCityTint;
 flat in vec4 vCityPhysical;
@@ -255,7 +258,7 @@ function customize(shader, maps, flame, state, isDepth) {
   Object.assign(shader.uniforms, {
     cityPalette: { value: maps.palette }, cityColor: { value: maps.pigments },
     cityNormal: { value: maps.relief }, citySky: { value: maps.sky },
-    cityVolume: state.volume, cityCircuits: { value: state.circuits },
+    cityVolume: state.volume, cityCircuits: { value: state.circuits }, cityCoastal: state.coastal,
     cityGrid: { value: maps.grid }, flameStrength: flame,
     cityClock: { value: state.clock }, citySun: { value: state.sun }, cityAir: { value: state.air }
   })
@@ -275,6 +278,7 @@ function customize(shader, maps, flame, state, isDepth) {
     .replace('#include <shadowmap_pars_fragment>', districtShadows)
     .replace('#include <lights_fragment_begin>', 'vec3 localSpill = vec3(0.);\n' + lightingChunk)
     .replace('#include <aomap_fragment>', shading)
+    .replace('#include <fog_fragment>', districtFog)
     // Direct output skips Finish's shadow tone adjustment. Use a similar
     // neutral curve here for Light and devices without HDR render targets.
     .replace('#include <tonemapping_fragment>', `

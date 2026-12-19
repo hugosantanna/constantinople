@@ -44,7 +44,8 @@ function camera(app) {
     block('row',
       button(t('Change view', 'Mudar câmera'), () => app.view(), 'secondary', { glyph: 'eye' }),
       button(t('Capture settings', 'Salvar ajustes'), () => download('mese-camera.json', {
-        version: 1, source: c.data.source, player: c.player, view: c.view, camera: stage.options, hour: c.hour
+        version: 1, source: c.data.source, player: c.player, view: c.view, camera: stage.options, hour: c.hour,
+        atmosphere: stage.lighting.atmosphere, light: stage.lighting.options
       }), 'quiet', { glyph: 'file' })))
 }
 
@@ -52,6 +53,9 @@ function lighting(app) {
   const { t, c, stage } = app
   const options = stage.lighting.options
   return block('stack', select(t('Hour', 'Hora'), c.hour, times(t), name => { c.hour = name }),
+    select(t('Atmosphere', 'Atmosfera'), stage.lighting.atmosphere, {
+      district: t('District', 'Bairro'), coastal: t('Coastal haze', 'Névoa do litoral')
+    }, name => stage.lighting.setAtmosphere(name)),
     ...[['exposure', t('Exposure', 'Exposição')], ['ambient', t('Sky', 'Céu')], ['sunlight', t('Sun', 'Sol')],
       ['lamps', t('Lamps', 'Lamparinas')], ['fog', t('Haze', 'Névoa')]].map(([key, text]) =>
       range(text, options[key], .1, 2, .02, n => stage.lighting.tune({ [key]: n }))),

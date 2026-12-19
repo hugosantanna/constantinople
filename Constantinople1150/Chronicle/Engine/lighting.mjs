@@ -89,14 +89,15 @@ export class Lighting {
     this.ambient = new THREE.HemisphereLight()
     this.direction = new THREE.Vector3()
     this.look = new THREE.Vector3()
-    this.dome = atmosphere(this.direction, this.sun.color)
+    this.uniforms = illuminationFor(data.surfaces)
+    this.setAtmosphere('district')
+    this.dome = atmosphere(this.direction, this.sun.color, this.uniforms.coastal)
     this.candidates = lampSources(data)
     this.lamps = Array.from({ length: profile.lamps }, () => new THREE.PointLight(0xffc590, 0, 8))
     scene.add(this.sun, this.ambient, this.dome, ...this.lamps)
     if (this.sun.target) scene.add(this.sun.target)
     scene.environment = reflectionSky()
     scene.fog = new THREE.FogExp2()
-    this.uniforms = illuminationFor(data.surfaces)
     this.uniforms.volume.value = lampVolume(this.candidates, data.sky, profile.shadow < 2048)
     this.options = { ...lightingDefaults }
     this.power = {}
@@ -106,6 +107,16 @@ export class Lighting {
     this.adapted = null
     this.survey = data.sky
     this.setHour(Object.hasOwn(hours, hour) ? hour : 'dawn')
+  }
+
+  get atmosphere() {
+    return this.uniforms.coastal.value ? 'coastal' : 'district'
+  }
+
+  setAtmosphere(name) {
+    if (name !== 'district' && name !== 'coastal') return false
+    this.uniforms.coastal.value = name === 'coastal'
+    return true
   }
 
   // An immediate change is useful for comparison cameras. Passing seconds
@@ -224,7 +235,8 @@ export class Lighting {
     this.adapted = fresh ? target : THREE.MathUtils.damp(this.adapted, target, target > this.adapted ? 2.45 : 4.5, dt)
     this.renderer.toneMappingExposure = this.current.exposure * this.options.exposure * this.adapted
     this.dome.position.copy(p)
-    this.dome.material.uniforms.time.value = this.clock * this.options.wind
+    // Accumulate drift so changing the breeze never teleports a cloud.
+    this.dome.material.uniforms.time.value += dt * this.options.wind
     camera.getWorldDirection(this.look)
     if (this.sun.isSunLight) this.sun.position.copy(this.direction)
     else {

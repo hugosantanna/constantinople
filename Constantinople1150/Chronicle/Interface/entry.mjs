@@ -307,6 +307,7 @@ class Game {
       if (!this.stage) {
         this.stage = new Stage(this.canvas, this.prefs)
         await this.stage.load(this.world, update)
+        this.stage.lighting.setAtmosphere(query.get('atmosphere'))
         this.stage.cast.onLanding = (speed, weapon) => this.sound.wood(speed > 4.2, weapon === 'sword')
       } else this.stage.resize()
       this.preferencesToStage()

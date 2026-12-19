@@ -15,6 +15,7 @@ const scene = new THREE.Scene()
 const { data } = await districtData()
 const district = new District(scene, data, profile)
 const lighting = new Lighting(scene, renderer, data, profiles[profile])
+if (query.has('atmosphere')) lighting.setAtmosphere(query.get('atmosphere'))
 const finish = new Finish(renderer, profile !== 'light')
 renderer.info.autoReset = false
 await district.init(p => { note.textContent = 'Materials ' + Math.round(100 * p) + '%' })

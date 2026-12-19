@@ -89,6 +89,10 @@ def main():
             ready('dev')
             snap('11-dev')
             click('lighting')
+            sky = page.locator('.dev-body select:has(option[value="coastal"])')
+            for choice in ['coastal', 'district']:
+                sky.select_option(choice)
+                assert page.evaluate('window.chronicle.stage.lighting.atmosphere') == choice
             snap('12-light')
             click('compare')
             page.wait_for_function('window.chronicle.grade.active && !window.chronicle.grade.busy')

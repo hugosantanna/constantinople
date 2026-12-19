@@ -4,6 +4,7 @@ Example from Chronicle:
     python -X utf8 Tools/light_survey.py morning --hour dawn --motion
     python -X utf8 Tools/light_survey.py hearth --hour night Bread.Door Bread.Inside Bread.Fire
     python -X utf8 Tools/light_survey.py neutral --direct --hour dawn WalkFilm.Light WalkFilm.Road
+    python -X utf8 Tools/light_survey.py strait --atmosphere coastal --hour dusk Zeuxippos.Church
 """
 import argparse
 import base64
@@ -47,6 +48,7 @@ def main():
     parser.add_argument('stops', nargs='*')
     parser.add_argument('--profile', choices=('light', 'high', 'study'), default='high')
     parser.add_argument('--hour', default='dawn', help='Time of day or comma-separated times')
+    parser.add_argument('--atmosphere', choices=('district', 'coastal'), default='district')
     parser.add_argument('--size', type=int, default=1152, help='Horizontal resolution, 16:9')
     parser.add_argument('--sun', type=float, nargs=2, metavar=('AZIMUTH', 'ELEVATION'))
     parser.add_argument('--tune', type=json.loads, default={}, help='JSON object of Lighting.tune values')
@@ -70,20 +72,22 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     errors = []
     with browser_page(args.size, int(args.size * .5625), errors=errors) as page:
-        query = urlencode(dict(profile=args.profile, hour=hours[0], view=names[0], inspect=1))
+        query = urlencode(dict(profile=args.profile, hour=hours[0], view=names[0], inspect=1, atmosphere=args.atmosphere))
         page.goto('/Tools/views.html?' + query, wait_until='domcontentloaded')
         page.wait_for_function('window.initial !== undefined')
         params = dict(lighting=args.tune, sun=args.sun)
         info = page.evaluate("""async direct => {
-          const {renderer, finish} = window.inspection
+          const {renderer, finish, lighting} = window.inspection
           const gl = renderer.getContext()
           const ext = gl.getExtension('WEBGL_debug_renderer_info')
           window.lightTest = await import('/Tools/light_probe.mjs')
           if (direct) finish.enabled = false
-          return {gpu: gl.getParameter(ext?.UNMASKED_RENDERER_WEBGL || gl.RENDERER),
+          return {gpu: gl.getParameter(ext?.UNMASKED_RENDERER_WEBGL || gl.RENDERER), atmosphere: lighting.atmosphere,
             width: gl.drawingBufferWidth, height: gl.drawingBufferHeight, finish: finish.enabled}
         }""", args.direct)
         print(info, flush=True)
+        if info['atmosphere'] != args.atmosphere:
+            raise AssertionError('The selected atmosphere did not load')
         for hour in hours:
             results = dict(info=info, settings=params, hour=hour, shots=[])
             for name in names:
