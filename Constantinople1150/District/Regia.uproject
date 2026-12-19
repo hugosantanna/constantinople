@@ -11,6 +11,7 @@
     }
   ],
   "Plugins": [
+    {"Name": "ProceduralMeshComponent", "Enabled": true},
     {"Name": "RigLogic", "Enabled": true},
     {"Name": "LiveLink", "Enabled": true},
     {"Name": "HairStrands", "Enabled": true},

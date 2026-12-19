@@ -12,6 +12,10 @@
 
 ## Scope
 
+Develop the game in [Regia.uproject](Constantinople1150/District/Regia.uproject) with Hugo. Use the Unreal district, its people, lighting, controls and packaged executable for feature work and demonstrations. Chronicle is an isolated Three.js prototype. Keep its dependencies out of Regia. Label any reference to a prototype-only feature with its engine.
+
+Both contributors may be working at the same time. During a long session fetch again at each milestone, before recording footage and before packaging. Check the latest commits on `origin/main` and Hugo's active branches with `git branch -rvv`. Compare the incoming paths with local edits and commits, especially the C++ game mode, district generator and art manifest. Include Hugo's changes from main on the development branch, resolve overlaps in context and repeat affected builds and walks. Record the exact tested revision in the development notes. Keep the other contributor's unpublished changes in their own checkout.
+
 Read the [current phase and stopping point](PROJECT_SCOPE.md#current-phase-and-stopping-point) when resuming city work. Use its four open goals to decide what to build and when to pause for review. Keep the rest of the city plan separate from the current milestone.
 
 The project is one walkable Constantinople, built district by district. Hagia Sophia and its precinct have a strict historical target around 1150. Distinguish the evidence from interpretation. The surrounding streets and daily life allow a looser interpretation of the period. Use original, licensed or owner-supplied assets. Keep source credits and uncertainty notes with the work.

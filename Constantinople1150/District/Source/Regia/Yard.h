@@ -1,0 +1,183 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "Math/RandomStream.h"
+#include "UObject/WeakObjectPtr.h"
+
+class AVisitor;
+class APlayerController;
+class UWorld;
+class ADistrictMode;
+class APassers;
+class AHUD;
+class UCanvas;
+struct FMinimalViewInfo;
+struct FYardArms;
+struct FYardMenu;
+struct FYardAudio;
+struct FYardEffects;
+struct FYardReview;
+
+// Native yard data. World distances, reaches and speeds use Unreal centimetres.
+// Clocks are seconds. Pierce, block, resist and progress are unit fractions.
+struct FYardItem
+{
+    FName Id,Slot,Family,Type,Element;
+    FString EN,PT,DetailEN,DetailPT;
+    int32 Hands=1,Price=0;
+    float Damage=0,Pierce=0,Reach=0,Speed=0,Cost=0,Magic=0,Weight=0,Armor=0,Block=0;
+    float Cooldown=0,Heal=0,Ward=0;
+    FString Name(bool Portuguese)const{return Portuguese?PT:EN;}
+    FString Description(bool Portuguese)const{return Portuguese?DetailPT:DetailEN;}
+};
+struct FYardTalent : FYardItem
+{
+    FName School,Parent;
+    int32 Tier=1;
+};
+struct FYardBuild : FYardItem
+{
+    TMap<FName,FName> Gear;
+    TArray<FName> Spells,Talents;
+};
+struct FYardProfile
+{
+    TMap<FName,FName> Gear;
+    TArray<FName> Spells,Talents,Owned,Starter;
+    TMap<FName,int32> Stock;
+    int32 Coins=160,Points=5,Rounds=3;
+    FName Build="warden",Trainer="breaker",Difficulty="regular",Mode="duel";
+    bool Locked=false;
+};
+struct FYardStats
+{
+    float HP=140,Stamina=110,Mana=85,HPRegen=1,StaminaRegen=18,ManaRegen=8;
+    float Damage=0,Speed=0,Armor=0,Pierce=0,Reach=0,Block=0,Weight=0,Capacity=38,Move=342;
+    float Resist=0,SpellPower=1,Poise=0,Cost=0,GuardCost=1;
+};
+struct FYardAction
+{
+    FName Kind="idle",Spell;
+    float Elapsed=0,Duration=0,Contact=0,Progress=0;
+    bool Fired=false;
+    float Power=1;
+    FVector Heading=FVector::ForwardVector;
+};
+struct FYardFighter : FYardProfile
+{
+    int32 Side=0;
+    FVector Feet=FVector::ZeroVector,Velocity=FVector::ZeroVector;
+    float Yaw=0,Speed=0,Strafe=0,Forward=0,Clock=0;
+    float HP=0,Mana=0,Stamina=0;
+    FYardStats Stats;
+    FYardAction Action;
+    TMap<FName,float> Effects,Cooldowns;
+    bool Guarding=false,Menu=false;
+    float LastHurt=0,LastEffort=0,LastSpell=0,GuardTime=0,GuardDelay=0,Poise=0,Combo=0;
+    int32 Chain=0;
+    bool Reload=false;
+    float NextStep=0,Draw=0,Invulnerable=0,Foot=0,GuardWindow=0,CounterTime=0;
+    FVector Impulse=FVector::ZeroVector;
+    bool Has(FName Key)const{return Talents.Contains(Key);}
+    FVector Facing()const{return FRotator(0,Yaw,0).Vector();}
+    FName Weapon()const{return Gear.FindRef("weapon");}
+    FName Shield()const{return Gear.FindRef("shield");}
+};
+struct FYardEvent
+{
+    FName Kind,Action,Weapon,Shield,Spell,Material,Resource,Type;
+    int32 Actor=0,Target=1,Seed=0;
+    bool Critical=false;
+    float Damage=0,Pan=0,Distance=0,Clock=0,Duration=0,Contact=0;
+    FVector At=FVector::ZeroVector;
+};
+struct FYardShot
+{
+    int32 Owner=0;
+    FName Weapon,Spell,Kind;
+    FVector Position=FVector::ZeroVector,Velocity=FVector::ZeroVector;
+    float Age=0,Power=1,Radius=6,Distance=0,Gravity=0;
+};
+
+struct FYardIntent
+{
+    FName Press;
+    bool Block=false,Hold=false;
+    float Ahead=0,Right=0,Buffer=0;
+    void Queue(FName Key){Press=Key;Buffer=.18f;}
+};
+
+struct FYard
+{
+    // Side 0 = visitor. Side 1 = trainer.
+    FYardFighter Fighters[2];
+    FYardProfile Profile;
+    TMap<FName,FYardItem> Items,Spells,Slots,Difficulties;
+    TMap<FName,FYardBuild> Builds;
+    TMap<FName,FYardTalent> Talents;
+    TArray<FYardEvent> Events;
+    TArray<FYardShot> Shots;
+    FYardIntent Input[2];
+    FYardFighter Kept[2];
+    FName FromMenu;
+    bool HasKept=false,SaveEnabled=true,TestOnly=false,Playback=false,Cinematic=false;
+    bool ReturnRequested=false,Cursor=false,OldNight=false,OldPhotograph=false;
+    bool WasDrawing=false,Pending=false;
+    float AIThink=0,AICommit=0,AIReact=0,AIShift=1,NextStrike=0,LastSeen=0,LookSide=1;
+    int32 AICycle=0,Serial=0,Drill=0,Passes=0,Wins=0,Losses=0,WonCoins=0;
+    float Fraction=0,CameraHit=0,Sequence=0,Watchdog=0;
+    FVector Park=FVector::ZeroVector,Eye=FVector::ZeroVector;
+    FRotator ParkLook=FRotator::ZeroRotator,View=FRotator::ZeroRotator;
+    float Lens=60;
+    TWeakObjectPtr<UWorld> Stage;
+    FRandomStream Dice{115011};
+    FName Page="off",Tab="gear",Phase="ready",Reason;
+    bool Portuguese=false,Sound=true,Ready=false;
+    float Clock=0,Countdown=0,Range=0,PreviewYaw=0,PreviewZoom=1,Feedback=0;
+    int32 Round=1,Score[2]={0,0},Winner=-1;
+    int32 Site=0;
+    void SetSite(int32 Index);
+    void FillTrees();
+    FVector Centre=FVector::ZeroVector;
+    float Radius=680;
+    FString Notice;
+    bool Active()const{return Page!="off";}
+    FYardStats Attributes(const FYardProfile& P)const;
+    bool Trial(FYardProfile& P,FName Type,FName Id=NAME_None,FName Slot=NAME_None,int32 Index=0)const;
+    bool Change(FName Type,FName Id=NAME_None,FName Slot=NAME_None,int32 Index=0);
+    void Preview(const FYardProfile& P);
+    void Fight();
+    void PrepareRound();
+    void Advance(float Dt,bool Think=true);
+    void Step(float Dt,bool Think);
+    void Decide(float Dt);
+    void Act(int32 Side,float Dt);
+    void Strike(int32 Side);
+    void Impact(int32 Side,FName Kind,FName Spell,float Power,float Flight=0);
+    void StartAction(int32 Side,FName Kind,float Duration,float Contact=0,FName Spell=NAME_None,float Power=1);
+    void Projectiles(float Dt);
+    void Position(float Dt);
+    void UpdateCamera(float Dt,float Aspect);
+    void Control(APlayerController& PC);
+    void CheckRound();
+    void Settle();
+    bool Verify(FString& Report);
+    FString ProfileFile;
+    void CloseMenu();
+    void Leave();
+    void OpenMenu(FName NewTab);
+    void Init();
+    void Start(ADistrictMode* Mode,AVisitor* V,APlayerController* PC);
+    bool Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt);
+    void Draw(AHUD& HUD,UCanvas& Surface);
+    void Pose(APassers& Cast,float Dt);
+    bool Camera(FMinimalViewInfo& Out)const;
+    void Release();
+    void Save()const;
+    void Load();
+    void Event(FName Kind,int32 Side=0,float Damage=0,FName Type=NAME_None,bool Critical=false,FName Resource=NAME_None);
+    TSharedPtr<FYardArms> Arms;
+    TSharedPtr<FYardMenu> Menu;
+    TSharedPtr<FYardAudio> Audio;
+    TSharedPtr<FYardEffects> Visuals;
+    TSharedPtr<FYardReview> Review;
+};
