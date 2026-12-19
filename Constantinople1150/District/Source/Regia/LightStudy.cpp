@@ -140,6 +140,7 @@ void ADistrictMode::SetDaylight(bool Evening)
 {
     using S=FLightStudy;
     Study.bPending=true;
+    if(Celestial.bActive){IlluminateSky();return;}
     for(TActorIterator<ADirectionalLight> It(GetWorld());It;++It)
     {
         It->SetActorRotation(FRotator(-LightValue(S::Elevation),LightValue(S::Azimuth),0.));
@@ -228,6 +229,7 @@ bool ADistrictMode::UseStudy(AVisitor* V,APlayerController* PC,float Dt)
         V->GetCharacterMovement()->StopMovementImmediately();
         if(S.bOpen){S.Snapshot=S.Work;S.Grab=INDEX_NONE;}
         else if(S.bCompare){S.bCompare=false;SetLight(bNight);}
+        SkyDesk();
         return true;
     }
     if(!S.bOpen)return false;
@@ -241,7 +243,7 @@ bool ADistrictMode::UseStudy(AVisitor* V,APlayerController* PC,float Dt)
     const bool Held=Mouse&&PC->IsInputKeyDown(EKeys::LeftMouseButton);
     X=(X-W*.026f)/A;Y=(Y-H*.5f)/A+DeskH*.5f;
     const bool Hit=Click&&X>=18&&X<DeskW-18;
-    if(Hit&&Y<60&&X>372){S.bOpen=false;S.bCompare=false;SetLight(bNight);return true;}
+    if(Hit&&Y<60&&X>372){S.bOpen=false;S.bCompare=false;SetLight(bNight);SkyDesk();return true;}
     if(Press(EKeys::L)||(Hit&&Y<62&&X>220))SetLight(!bNight);
     if(Press(EKeys::Tab))S.Page=(S.Page+1)%S.Pages;
     if(Hit&&Y>70&&Y<119)S.Page=FMath::Clamp(int32((X-17)/100),0,S.Pages-1);

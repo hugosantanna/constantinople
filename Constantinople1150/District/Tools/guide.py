@@ -335,6 +335,8 @@ def help_card(pt):
     g.text('Tocha' if pt else 'Torch',506,84,23,MUTED,weight=510)
     g.key('Shift + L',598,84,32)
     g.text('Pausar o tempo' if pt else 'Pause time',733,84,23,MUTED,weight=510)
+    g.key('U',684,145,32)
+    g.text('Ritmo do céu' if pt else 'Cycle speed',729,145,23,MUTED,weight=510)
     g.rule(201,74,837)
     entries=[
         [('W A S D','Walk','Andar'),('Mouse','Look around','Olhar ao redor'),('Shift','Run','Correr'),('Ctrl','Walk slowly','Andar devagar'),('RMB','Hold + wheel to zoom','Segure e role p/ zoom'),('R','Back to the shops','Voltar às lojas')],
@@ -525,6 +527,8 @@ if __name__=='__main__':
     pages()
     from walkfilm import film,lighting
     film();lighting()
+    from sky_charts import bake as bake_sky
+    bake_sky()
     from mosaic import views
     views()
     from groundcheck import routes as check_routes

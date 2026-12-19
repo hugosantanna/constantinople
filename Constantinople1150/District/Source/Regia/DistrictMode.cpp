@@ -44,7 +44,7 @@
 // photographic routes instead reproduce the logged F12 pose exactly.
 static bool ArchitecturalView(const FString& Route)
 {
-    return Route==TEXT("Plates")||Route==TEXT("LimeFlight")||
+    return Route==TEXT("SkyCycle")||Route==TEXT("Plates")||Route==TEXT("LimeFlight")||
         Route==TEXT("RepairFlight")||Route==TEXT("FaceFlight")||Route==TEXT("PalaceFlight")||
         Route==TEXT("LandmarkFlight")||Route==TEXT("QuarterFlight")||
         Route==TEXT("PorchFlight")||Route==TEXT("DonorFlight")||Route==TEXT("CrownFlight")||
@@ -204,7 +204,8 @@ void ADistrictMode::BeginPlay()
     if(FParse::Value(FCommandLine::Get(),TEXT("LightStudy="),Style))Study.Preset(Style);
     Study.Snapshot=Study.Work;
     Study.bOpen=bPreviewUI&&Test==TEXT("LightDesk");
-    SetLight(false);
+    StartSky();
+    if(!Celestial.bActive)SetLight(false);
     if(bInspect)
     {
         if(!ValidTestName(Test))
@@ -321,6 +322,7 @@ void ADistrictMode::Move(AVisitor* V,APlayerController* PC,float Dt)
         V->bResetCamera=true;
     }
     if(Press(EKeys::L))ChangeHour(Held(EKeys::LeftShift)||Held(EKeys::RightShift));
+    if(Press(EKeys::U))ChangeSkySpeed();
     if(Press(EKeys::T)||Press(EKeys::Gamepad_LeftThumbstick))TorchChoice=WantsTorch()?0:1;
     if(Press(EKeys::R)||V->GetActorLocation().Z < RegiaGuide::BelowShore)ResetVisitor(V,PC);
     float X=0,Y=0;
@@ -381,6 +383,7 @@ void ADistrictMode::Tick(float Dt)
         Intro=Test==TEXT("AreaRun")?0.f:8.f;
         if(!bInspect)ApplyPreferences(V);
         if(Test==TEXT("HouseHours")&&!CheckStreetClock()){Finish(false,TEXT("House clock validation failed"));return;}
+        if(Test==TEXT("SkyCycle")&&!CheckSky()){Finish(false,TEXT("Sky cycle validation failed"));return;}
         if(Test==TEXT("LightDesk")&&!TestStudy()){Finish(false,TEXT("Study validation failed"));return;}
         if(bBookmarkTest&&!TestPreferences(V)){Finish(false,TEXT("Settings validation failed"));return;}
         UE_LOG(LogTemp,Display,TEXT("REGIA visitor at %s"),*Last.ToString());
@@ -515,6 +518,11 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
     if(Test==TEXT("LightDesk"))Record+=FString::Printf(TEXT("lightChecks=%d\n"),StudyChecks);
     if(Test==TEXT("Flight"))Record+=FString::Printf(TEXT("flightChecks=%d\n"),FlightChecks);
     if(ArchitecturalView(Test))Record+=TEXT("aerial=1\n");
+    if(Test==TEXT("SkyCycle"))
+    {
+        Record+=FString::Printf(TEXT("skyChecks=%d\nskyShots=%d\n"),Celestial.Checks,Celestial.Shots);
+        FFileHelper::SaveStringToFile(Celestial.Log,*(CaptureDir/TEXT("sky.csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+    }
     if(Test==TEXT("WalkFilm"))
         Record+=FString::Printf(TEXT("framesPerSecond=30\nframes=%d\nleadIn=%.4f\norders=%d\ncoins=%d\nbread=%d\n"),ProofFrame,FilmStart,Trade.Orders,Trade.Coins,int32(Trade.bBread))+TradeAudit;
     if(Test==TEXT("BakeryFilm")||Test==TEXT("WellFilm")||Test==TEXT("TideWatch")||Test==TEXT("QuayFilm"))Record+=TEXT("framesPerSecond=30\n");
@@ -622,7 +630,11 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
             // Blender and saved F12 routes specify a 169.9 cm camera.
             // AVisitor::CalcCamera adds 80 cm above the actor origin.
             Go(V,PC,W.Point+FVector(0.,0.,Test==TEXT("Plates")?91.:89.9),W.Rotation);
-            if(bNight!=W.Dusk)SetLight(W.Dusk);
+            if(Test==TEXT("SkyCycle"))
+            {
+                if(!CaptureSky(W)){Finish(false,TEXT("Sky mismatch at ")+W.Label);return;}
+            }
+            else if(bNight!=W.Dusk)SetLight(W.Dusk);
             bApproach=true;
             return;
         }

@@ -114,6 +114,7 @@ void ADistrictMode::FlyInput(AVisitor* V,APlayerController* PC,float Dt)
     if(Press(EKeys::C))bFlyCollide=!bFlyCollide;
     if(Press(EKeys::N))bFreeze=!bFreeze;
     if(Press(EKeys::L))ChangeHour(Held(EKeys::LeftShift)||Held(EKeys::RightShift));
+    if(Press(EKeys::U))ChangeSkySpeed();
     bFast=Held(EKeys::LeftShift)||Held(EKeys::RightShift);
     FlyAdjust(int32(Press(EKeys::MouseScrollUp))-int32(Press(EKeys::MouseScrollDown)));
     float X=0.f,Y=0.f;
@@ -152,9 +153,12 @@ void ADistrictMode::DescribeView(APlayerController* PC)
     const auto Facing=Camera.Rotation.GetNormalized();
     int32 Width=0,Height=0;
     PC->GetViewportSize(Width,Height);
-    const FString Note=FString::Printf(TEXT("Regia v%d\nmetres=%.4f,%.4f,%.4f\npitch=%.4f\nyaw=%.4f\nroll=%.4f\nfov=%.4f\nviewport=%d x %d\narea=%d\ndusk=%d\nlate=%d\nflight=%d\ncollision=%d\nfrozen=%d\nhideHud=%d\n"),
+    FString Note=FString::Printf(TEXT("Regia v%d\nmetres=%.4f,%.4f,%.4f\npitch=%.4f\nyaw=%.4f\nroll=%.4f\nfov=%.4f\nviewport=%d x %d\narea=%d\ndusk=%d\nlate=%d\nflight=%d\ncollision=%d\nfrozen=%d\nhideHud=%d\n"),
         ReviewBuild,Eye.X,Eye.Y,Eye.Z,Facing.Pitch,Facing.Yaw,Facing.Roll,double(Camera.FOV),Width,Height,Area,int32(bNight),int32(bLateNight),
         int32(bFlying),int32(bFlyCollide),int32(bFreeze),int32(bPhotograph));
+    if(Celestial.bActive)
+        Note+=FString::Printf(TEXT("skySeconds=%.6f\nskySpeed=%d\nskyHeld=%d\n"),
+            Celestial.Frame.Seconds,Celestial.Speed(),int32(bHoldTime||bFreeze||bPhotograph));
     if(!FFileHelper::SaveStringToFile(Note,*(ViewFile+TEXT(".txt")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
         UE_LOG(LogTemp,Warning,TEXT("Failed to save review coordinates."));
 }
@@ -178,6 +182,7 @@ void ADistrictHUD::DrawFlight(ADistrictMode* Mode)
         Rows.Add(FString::Printf(TEXT("C   %s      N   %s"),
             Mode->bFlyCollide?(PT?TEXT("Colisão sim"):TEXT("Collision on")):(PT?TEXT("Colisão não"):TEXT("Collision off")),
             Mode->bFreeze?(PT?TEXT("Retomar"):TEXT("Resume people")):(PT?TEXT("Pausar pessoas"):TEXT("Freeze people"))));
+        if(Mode->Celestial.bActive)Rows.Add(Mode->Celestial.Caption(PT,Mode->bHoldTime||Mode->bFreeze));
         Rows.Add(PT?TEXT("G   Voltar     T   Pousar     F12   Foto     Tab   HUD"):TEXT("G   Return     T   Land     F12   Photo     Tab   HUD"));
     }
     if(Mode->FlightNotice>0)

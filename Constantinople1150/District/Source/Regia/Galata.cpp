@@ -99,6 +99,7 @@ void ADistrictMode::GalataInput(AVisitor* V,APlayerController* PC)
     }
     if(Press(EKeys::T)||Press(EKeys::Gamepad_FaceButton_Top)||(Hit&&X>=234&&X<649))
         GalataTower(!bLaterTower);
+    if(Press(EKeys::U))ChangeSkySpeed();
     if(Press(EKeys::L)||Press(EKeys::Gamepad_FaceButton_Left)||(Hit&&X>=649&&X<825))
         ChangeHour(PC->IsInputKeyDown(EKeys::LeftShift)||PC->IsInputKeyDown(EKeys::RightShift));
     const bool Back=Press(EKeys::Left)||Press(EKeys::Gamepad_DPad_Left)||Press(EKeys::MouseScrollUp)||(Hit&&X<67);

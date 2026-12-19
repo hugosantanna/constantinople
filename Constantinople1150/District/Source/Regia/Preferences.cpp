@@ -135,6 +135,7 @@ bool ADistrictMode::SaveSpot(AVisitor* V,APlayerController* PC)
     Page->SetNumberField(TEXT("yaw"),Turn.Yaw);
     Page->SetBoolField(TEXT("night"),bNight);
     Page->SetBoolField(TEXT("late"),bLateNight);
+    if(Celestial.bActive)Page->SetNumberField(TEXT("skySeconds"),Celestial.Frame.Seconds);
     const bool OK=Store(LocalFile(TEXT("View.json")),Page);
     Notify(OK?ENotice::Saved:ENotice::WriteFailed);
     Intro=0.f;
@@ -165,7 +166,11 @@ bool ADistrictMode::RestoreSpot(AVisitor* V,APlayerController* PC)
     if(!FindLanding(V,P,Dusk,Foot,48.)){Notify(ENotice::Blocked);return false;}
     bool Late=false;
     Page->TryGetBoolField(TEXT("late"),Late);
-    SetStreetHour(Dusk,Dusk&&Late);
+    double Mark=0.;
+    if(Celestial.bActive&&Page->TryGetNumberField(TEXT("skySeconds"),Mark)&&
+        Mark>=0.&&Mark<RegiaSky::Period&&RegiaSky::Sample(Mark).Dark==Dusk&&RegiaSky::Sample(Mark).Quiet==(Dusk&&Late))
+        SeekSky(Mark);
+    else SetStreetHour(Dusk,Dusk&&Late);
     Go(V,PC,Foot+FVector(0,0,V->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+3.),R);
     V->Sight->SetFieldOfView(Preferences.Get(Lens));
     Intro=0.f;

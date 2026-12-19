@@ -586,6 +586,8 @@ def light(cls,name,pos,lumens,rot=R(),extra=''):
     c.set_mobility(u.ComponentMobility.MOVABLE)
     setprops(c,intensity=float(lumens))
     return a,c
+from living_sky import install as install_sky
+install_sky(globals())
 spawn(u.SkyAtmosphere,'Above the Bosporus')
 if os.environ.get('REGIA_CLEAR_SKY','0')!='1':
     cumulus=spawn(u.VolumetricCloud,'Clouds crossing the strait')

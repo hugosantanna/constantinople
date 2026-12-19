@@ -6,7 +6,7 @@
 // Deterministic review routes explicitly choose their hour at each stop.
 namespace
 {
-    constexpr float DaySeconds=720.f,EveningSeconds=300.f,LateSeconds=180.f;
+    constexpr float DaySeconds=RegiaSky::Day,EveningSeconds=RegiaSky::Evening,LateSeconds=RegiaSky::Late;
     constexpr float TwilightSeconds=18.f;
     constexpr float LowWick=.19f;
 }
@@ -26,7 +26,8 @@ float ADistrictMode::LampScale(ELampUse Use)const
 float ADistrictMode::LightValue(FLightStudy::EField Key)const
 {
     using S=FLightStudy;
-    if(Key>=S::Arm||SkyDusk<=0.f||SkyDusk>=1.f)return Study.Read(Key,bNight);
+    if(Key>=S::Arm)return Study.Read(Key,bNight);
+    if(SkyDusk<=0.f||SkyDusk>=1.f)return Study.Read(Key,SkyDusk>=1.f);
     const float A=Study.Read(Key,false),B=Study.Read(Key,true);
     if(Key==S::Azimuth)return A+FMath::FindDeltaAngleDegrees(A,B)*SkyDusk;
     if((Key==S::Energy||Key==S::Sky)&&A>0.f&&B>0.f)
@@ -50,19 +51,29 @@ void ADistrictMode::RefreshStreetLighting()
     NextLightUpdate=0.f;
 }
 
-void ADistrictMode::SetStreetHour(bool Evening,bool Late)
+void ADistrictMode::SetStreetActivity(bool Evening,bool Late)
 {
     if(bNight!=Evening)TorchChoice=-1;
     bNight=Evening;
     bLateNight=Evening&&Late;
-    SkyDusk=bNight?1.f:0.f;
-    HourSeconds=0.f;
     for(const auto& Wick:Wicks)
         if(auto* A=Wick.Get())A->SetActorHiddenInGame(!bNight);
     for(const auto& Wick:DoorWicks)
         if(auto* A=Wick.Get())A->SetActorHiddenInGame(!bNight);
     for(const auto& Glow:HouseGlows)
         if(auto* A=Glow.Get())A->SetActorHiddenInGame(!bNight||bLateNight);
+}
+
+void ADistrictMode::SetStreetHour(bool Evening,bool Late)
+{
+    if(Celestial.bActive)
+    {
+        SeekSky(Evening?(Late?RegiaSky::AfterMidnight:RegiaSky::AfterSunset):RegiaSky::Morning);
+        return;
+    }
+    SetStreetActivity(Evening,Late);
+    SkyDusk=bNight?1.f:0.f;
+    HourSeconds=0.f;
     RefreshStreetLighting();
 }
 
@@ -82,6 +93,16 @@ void ADistrictMode::ChangeHour(bool Hold)
 
 void ADistrictMode::AdvanceHour(float Delta)
 {
+    if(Celestial.bActive)
+    {
+        if(bHoldTime)return;
+        // A fraction of a pixel of solar motion at a normal walking lens.
+        // Avoid dirtying distant shadow pages on every rendered frame.
+        Celestial.Pending+=double(Delta)*Celestial.Speed();
+        if(Celestial.Pending>=1./15.)
+            SeekSky(Celestial.Frame.Seconds+Celestial.Pending,false);
+        return;
+    }
     HourSeconds+=Delta;
     const float Duration=bLateNight?LateSeconds:bNight?EveningSeconds:DaySeconds;
     if(HourSeconds>=Duration)
