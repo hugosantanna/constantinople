@@ -180,6 +180,7 @@ private:
     double VRAM=0,Budget=0,Streamed=0,NonStreamed=0,Pool=0,Resident=0;
     int32 Wanting=0;
     FVector Last=FVector::ZeroVector;
+    int32 ShadowHeight=0;
     bool bInitial=true,bApproach=false;
     int32 Leg=0;
     int32 TradeCheck=0;

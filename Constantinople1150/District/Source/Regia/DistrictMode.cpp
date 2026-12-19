@@ -202,7 +202,7 @@ void ADistrictMode::BeginPlay()
             GEngine->SetMaxFPS(FParse::Param(FCommandLine::Get(),TEXT("RegiaCap"))?60.f:0.f);
             if(auto* Screen=IConsoleManager::Get().FindConsoleVariable(TEXT("r.ScreenPercentage")))Screen->Set(100.f,ECVF_SetByCode);
             SampleCSV.Reserve(2097152);
-            SampleCSV=TEXT("seconds,sim_ms,frame_ms,game_ms,render_ms,rhi_ms,gpu_ms,draws,prims,used_mib,budget_mib,streamed_mib,nonstreamed_mib,pool_mib,resident_mib,wanting,pending_psos,x,y,z,yaw,leg,night,walking\n");
+            SampleCSV=TEXT("seconds,sim_ms,frame_ms,game_ms,render_ms,rhi_ms,gpu_ms,draws,prims,used_mib,budget_mib,streamed_mib,nonstreamed_mib,pool_mib,resident_mib,wanting,pending_psos,x,y,z,yaw,leg,night,walking,arm_cm,side_cm,body,focus,view_pitch\n");
         }
         CaptureDir=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("DistrictReview")/Test);
         IFileManager::Get().MakeDirectory(*CaptureDir,true);
@@ -347,6 +347,24 @@ void ADistrictMode::Tick(float Dt)
     auto* V=PC?Cast<AVisitor>(PC->GetPawn()):nullptr;
     if(!V||!Acoustics)return;
     if(bBenchmark)SampleFrame(V,Dt);
+    // A close shop lamp can cover the screen. Keep its virtual shadow page
+    // budget near the 1080p budget across window resizes and 4K captures.
+    if(!GIsEditor&&!GUsingNullRHI)
+    {
+        int32 Width=0,Height=0;
+        PC->GetViewportSize(Width,Height);
+        if(Height>0&&Height!=ShadowHeight)
+        {
+            ShadowHeight=Height;
+            auto* Bias=IConsoleManager::Get().FindConsoleVariable(TEXT("r.Shadow.Virtual.ResolutionLodBiasLocal"));
+            if(Bias&&(Bias->GetFlags()&ECVF_SetByMask)==ECVF_SetBySystemSettingsIni)
+            {
+                const float Level=1.f+FMath::Clamp(FMath::Log2(Height/1080.f),0.f,2.f);
+                if(!FMath::IsNearlyEqual(Bias->GetFloat(),Level))Bias->SetWithCurrentPriority(Level);
+                UE_LOG(LogTemp,Display,TEXT("REGIA local shadows %dx%d bias %.3f"),Width,Height,Bias->GetFloat());
+            }
+        }
+    }
     if(bInitial)
     {
         Last=V->GetActorLocation();bInitial=false;
@@ -449,11 +467,12 @@ void ADistrictMode::SampleFrame(AVisitor* V,float Dt)
         Wanting=IStreamingManager::Get().GetNumWantingResources();
     }
     const auto Here=V->GetActorLocation();
-    SampleCSV.Appendf(TEXT("%.6f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%d,%d,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%d,%u,%.3f,%.3f,%.3f,%.2f,%d,%d,%d\n"),
+    SampleCSV.Appendf(TEXT("%.6f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%d,%d,%.2f,%.2f,%.2f,%.2f,%.2f,%.2f,%d,%u,%.3f,%.3f,%.3f,%.2f,%d,%d,%d,%.2f,%.2f,%d,%d,%.2f\n"),
         Now-GStartTime,1000.*Dt,Frame,FPlatformTime::ToMilliseconds(GGameThreadTime),FPlatformTime::ToMilliseconds(GRenderThreadTime),
         FPlatformTime::ToMilliseconds(GRHIThreadTime),FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles(0)),
         GNumDrawCallsRHI[0],GNumPrimitivesDrawnRHI[0],VRAM,Budget,Streamed,NonStreamed,Pool,Resident,Wanting,
-        FShaderPipelineCache::NumPrecompilesRemaining(),Here.X*.01,Here.Y*.01,Here.Z*.01,V->GetControlRotation().Yaw,Leg,int32(bNight),int32(V->GetVelocity().Size2D()>8.));
+        FShaderPipelineCache::NumPrecompilesRemaining(),Here.X*.01,Here.Y*.01,Here.Z*.01,V->GetControlRotation().Yaw,Leg,int32(bNight),int32(V->GetVelocity().Size2D()>8.),
+        V->Arm,V->Lateral,int32(V->bBody),int32(V->bFocus),V->GetControlRotation().Pitch);
 }
 void ADistrictMode::Finish(bool bOK,const FString& Comment)
 {
