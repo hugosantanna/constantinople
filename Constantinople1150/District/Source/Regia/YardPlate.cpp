@@ -280,7 +280,7 @@ static void MailStrap(FBench& B,const TArray<FVector>& Path,double Sign)
         Loop.Add(At(12,1.75*U,.45)+Z*(U*1.26));
         Loop.Add(At(12,1.39*U,.49)+Z*(U*1.63));
     }
-    Loop.Add(Loop[0]);
+    Loop.Add(FVector(Loop[0]));
     B.Rod(Loop,.237,Brass,EFinish::Metal,7);
     B.Rod({At(12,0.,.15),At(12,0.,.47)+Z*.46,At(12,0.,.7)+Z*1.72},.176,Brass,EFinish::Metal,6);
     for(int32 I:{1,10,14})B.Stud(At(I,0.,.25),FVector(.37,.32,.37),Gilt,EFinish::Metal,7);
