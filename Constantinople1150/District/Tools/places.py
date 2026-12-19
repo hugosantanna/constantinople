@@ -64,7 +64,9 @@ SITES=[
  'A avenida principal começava no Milion. Lojas e pórticos ladeavam trechos dessa rota de procissões. Imaginamos as fachadas, a largura da rua e o movimento cotidiano nesta parte da cidade.'),
 ]
 AREAS=[('Courtyards','Pátios'),('Palace district','Bairro do palácio'),('North portico','Pórtico norte'),
-       ('Streets of the Mese','Ruas da Mese'),('The stone yard','Pátio dos canteiros')]
+       ('Streets of the Mese','Ruas da Mese'),('The stone yard','Pátio dos canteiros'),
+       ('Upper gardens','Jardins do alto'),('Road to Mangana','Caminho de Mangana'),
+       ('Mangana landing','Cais de Mangana')]
 
 
 def placements():

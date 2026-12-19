@@ -29,11 +29,13 @@ public:
     void Foot(const FVector& Location,float Speed,int32 Step);
     void Other(const FVector& Location,int32 Index);
     void Work(FName Cue,const FVector& Location,float Volume);
+    void DiscoverPlace();
     void Close(const FString& Folder);
     FString Report() const;
     int32 Count() const {return Sounds.Num();}
     bool IsEnabled() const {return bActive;}
     int32 WaterImpacts() const {return SplashCount;}
+    int32 Discoveries() const {return DiscoveryCount;}
 private:
     UPROPERTY() TObjectPtr<ADistrictMode> Mode;
     UPROPERTY() TMap<FName,TObjectPtr<USoundWave>> Sounds;
@@ -48,7 +50,7 @@ private:
     float Time=0,NextMix=0,Day=1,Vault=0,Interior=0;
     int32 LastSole[4]={-1,-1,-1,-1},OlderSole[4]={-1,-1,-1,-1};
     int32 Kind=0,Peak=0,Nearby=0,Events=0,Footprints[4]={};
-    int32 SplashCount=0;
+    int32 SplashCount=0,DiscoveryCount=0;
     FString SplashAudit;
     bool bActive=false,bRecord=false;
     void Place(FName Name,FVector Metres,float Range,float Gain,bool DayOnly,bool Loop,float Delay=0.f,float Pitch=1.f);

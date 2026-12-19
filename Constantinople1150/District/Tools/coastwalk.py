@@ -51,6 +51,19 @@ def routes():
     for name in ('ManganaWalk','ManganaDusk'):
         follow(name,trip,name=='ManganaDusk',look)
         emit(OUT/(name+'Sections.json'),sections)
+    from_route={key:(x,y,z) for key,x,y,z in trip}
+    # Exercise a short visit, an early arrival, a return after the
+    # cooldown, and a fresh destination. Camera cuts are deliberate here.
+    inspection('AreaRun',[stop(title,*from_route[key],pitch,yaw,duration,True)
+        for title,key,pitch,yaw,duration in [
+            ('Landing','Cargo',-4.,YAW+90.,.19),
+            ('SamePier','Jetty',-5.,YAW+102.,2.1),
+            ('TooSoon','Houses',-4.,-88.,2.4),
+            ('Road','PilotsWell',-6.,-30.,27.6),
+            ('Passing','GardenGate',-3.,-91.,.56),
+            ('Return','Cargo',-3.,YAW+101.,2.5),
+            ('Gardens','Houses',-4.,-88.,2.57),
+            ('AlreadySeen','StepsAbove',-3.,-79.,2.1)]])
     follow('Moorings',[at(*k) for k in [
         ('Postern',0,-7.),('_Lintel',0,4.),('CartTrack',-6.9,8.),('Below',-6.9,23.682),
         ('Fish',-20.3,24.451),('Berth',-20.3,41.891),('_End',-20.3,25.386),
