@@ -1,0 +1,76 @@
+# Constantinople 1150 on film
+
+The feature reel follows a visitor under the dome, out into the square and along the market street. The last part enters the optional Bronze Yard and returns to the two possible settlements of The Blue Knot. The shorter companion opens with a parry, an arrow and a thunderclap. Both use motion from the installed Unreal district. The camera moves and combat inputs are staged for repeatability. The trainer in `TestAI` selects its own attacks. These fixed-rate recordings cannot establish real-time performance.
+
+The two viewer controls in this film are chapters and optional English or Brazilian Portuguese text tracks. The tracks identify places, point out game controls and describe distinct sounds. The contributor credit uses the two project handles `@hugosantanna` and `@maulmota`.
+
+## Capture a new take
+
+Build the current Unreal editor module and import the [district](../README.md) first. Close the active play session. Use the repository Python environment with Pillow, NumPy and SciPy. Put FFmpeg with the libx264 encoder and ffprobe on PATH or under `Work/Tools/FFmpeg/bin`. Run these commands from the repository root in PowerShell.
+
+```powershell
+$tools = 'Constantinople1150\District\Tools'
+$python = '.\.venv\Scripts\python.exe'
+& $python -B -X utf8 "$tools\yard_reel.py" --plan --features
+& $python -B -X utf8 "$tools\yard_reel.py" --plan --short
+& "$tools\Yard.ps1" -Group Visit1 -Shot Check
+& "$tools\Yard.ps1" -Group Visit1 -Shot Guard -Frames 210 -Step 10
+& $python -B -X utf8 "$tools\yard_reel_proof.py" Visit1 Guard
+```
+
+Use a new group name for each retake. The capture helper refuses to overwrite a previous review. It supports an alternate engine directory with `-Engine` and a packaged Windows game with `-Windows`. The default frame is 1920 × 1080. An isolated visitor enters the game and the rehearsal disables yard saves. Use `-Portuguese` to capture the Portuguese visitor and yard interface. A language switch during editing changes only the editorial cards and chapters.
+
+Sparse tests deliberately omit pictures between samples. The proof command places contact sheets, a cue list with action states and short-window levels under `Work/Film/Proof`. A step of 10 gives one picture every third of a second. The simulation and cue recording still run at 30 Hz. The movie editor rejects any sequence with missing frames.
+
+For production, capture each named shot from `--plan --features` with the indicated frame count and `-Step 1` in the same group. This also supplies every picture in `--short`. Keep the original time of day unless the shot calls for a change. Use `-Mix` to request the Unreal mixer. Confirm the first full take before starting the rest. Leave adequate space for thousands of PNG frames.
+
+| Shots | What to see in the contact sheet |
+| --- | --- |
+| Arrival, Nave, Gold, Dusk | A clear skyline and unbroken sightline under the dome. The camera reads the southwest offering mosaic. The actual light changes at Dusk frame 62. |
+| Senate, Reading, Chalke, Triumph, Map | The visitor reads the Senate House plaque. The rail under the inner gate tilts up to the reconstructed dome mosaic. The city map changes targets. |
+| Market, Weaver, Well | The player moves among other people. The camera approaches the weaver’s indigo cover and wool. A neighbour gives one reply when greeted. |
+| Bakery, Pottery | A single purchase and transfer. A jug leaves the hand, hits the ground and breaks into physical pieces. |
+| Arm, Talent, Magic, Train | Weapon preview, a prerequisite learned before its child, a spell assigned to a slot and a change of opponent. |
+| Study | The Bronze Yard’s F7 view compares the strike from two sets of parameters. The camera turns around the action. |
+| Guard, Bow, Spell, Result | Watch a parry and a block, follow an arrow from release to impact, show spell costs and confirm the bout finishes. |
+| TestAI | The trainer initiates an attack within the selected frames. |
+| Journal | In the city J opens the journal. On a controller, hold RB and click the left stick. Follow Anna’s blue cloth from the well. |
+| Balance, Knot | Two separate outcomes. Show the balance at the bakery if Leon signs, or twelve blue threads by the well if the neighbours pay. |
+| City | The camera moves away from the bronze rider. Keep the church and both contributor names clear. |
+
+One action can be recaptured without repeating the others. In a repair group capture only the new shots. Give that group first in `--group Repair1 Film1`. The editor will reject a broken take rather than quietly reuse an old version. A separate set of exported rushes can use `--rushes` with one folder per shot including its log and sidecars. Raw footage, mixes and cut files stay outside version control.
+
+## Cut and verify
+
+```powershell
+& $python -B -X utf8 "$tools\yard_reel_test.py" --movie -v
+& $python -B -X utf8 "$tools\yard_reel.py" --group Film1 --features --dry-run --sheets --require-events
+& $python -B -X utf8 "$tools\yard_reel.py" --group Film1 --features --decode --require-events
+& $python -B -X utf8 "$tools\yard_reel.py" --group Film1 --short --decode --require-events
+```
+
+The first command exercises the native sound sources, cue timing, caption pacing and malformed inputs. The encoder test uses generated timing plates in a temporary directory. Only the shot folders supply the actual edit. The second command checks the sequence, produces the 48 kHz stereo edit and writes representative frames, a cue ledger and source counts. The last two commands create H.264/AAC, check the MP4 timing, chapters and subtitle dispositions, measure decoded loudness and true peak, and decode the movie and both caption streams before replacing each destination.
+
+Keep the Unreal log beside each shot. The first Bakery trial had a full set of images but ended eight frames before the loaf changed hands. The next take ran for 420 frames. The coin landed on 176, the visitor took the bread on 278 and ate it on 370. The editor checks the actual markers and their order with `--require-events`. Use the same switch for the greeting, clay fracture and yard cues.
+
+The regular cut leaves the bakery on the bite. The last 20 frames of sound continue under the view of the clay stall. If that action changes, check the new transfer and meal markers before changing `BITE_CUT`. The extended cut and a stand-alone view of the bakery keep the hand recovery in view.
+
+For a direct synchronization check, ask the proof tool to find each recorded action inside the captured engine mix.
+
+```powershell
+& $python -B -X utf8 "$tools\yard_reel_proof.py" Film1 Bakery Pottery --contacts --sound-only
+```
+
+This compares high-frequency waveforms at nearby pitch variations. Review any `matched=false` entries by hand. The flag requires a correlation of at least 0.45 within one frame of contact. In the first complete mix the offsets from game markers were +5.31 ms for the coin, +2.69 ms for the bite and −1.31 ms for the pottery fracture. These estimates refer to the recorded mix. They say nothing about playback latency on a particular computer.
+
+Look under `Work/Film/Edit/en` and `Work/Film/Edit/en-short` for `Mix.wav`, both `Guide-*.srt` tracks, frame sheets and `reel.json`. The two English outputs are `Work/Film/Constantinople-1150-en.mp4` and `Work/Film/Constantinople-1150-en-short.mp4`. The [companion](../District/Tools/yard_reel_short.py) has its own order, cut points, captions and chapters. It keeps the original rate of play.
+
+Select `--lang pt` for Portuguese cards, `--only Guard Bow` for a two-take test, `--partial` for available shots or `--extended` to include the heads and tails listed in the cut. Omitting `--features` and `--short` makes a base set for earlier builds. Add `--journal` and `--reading` individually if available. Partial runs carry a test label. Checked intermediate shots can be reused until the source frame timestamps or editorial code change.
+
+## Sound and credits
+
+The native [yard synthesizer](../District/Source/Regia/YardAudio.cpp) plays original stereo effects from game events. The scene determines weapon, target, material, direction, distance and timing. A preparation sound never predicts a successful hit. A parry, strike, block or missed attack has its own onset. Spells, breath, footfalls, potion use and damage have separate cues. Offscreen reviews render the same sources into `Yard.wav` and log events in `Yard.tsv`, including when the live device is disabled. The stereo data uses signed 16-bit PCM at 32 kHz. Calculating each frame boundary from the absolute frame number avoids drift.
+
+The [edit](../District/Tools/yard_reel_audio.py) resamples to 48 kHz, exactly 1,600 samples per frame per channel. When both native recordings exist, audible `Yard.wav` takes precedence and the editor omits `Room.wav` to prevent double strikes. The test suite checks this sample by sample. Otherwise, the editor uses the city mixer. When no room take is available or it runs on another clock, the editor mixes the project's own ambient beds and effects. Contact markers in the Unreal log locate the clay break, coin and bite. Market footsteps then use the staged walking cadence. See `reel.json` for the actual source and timing per shot. No system recording or microphone is involved.
+
+The [credits](../CREDITS.md) cover the supplied artwork, the [CC0 location recordings](../District/Art/Reference/Sound/manifest.txt), original bakery sounds and the [OFL typefaces](../District/Art/Reference/Fonts/). The camera, title cards and foley mix are artistic choices, grade D in the [evidence scheme](../../PROJECT_SCOPE.md). See the [historical notes](HISTORICAL_SOURCES.md) for the individual monuments and the uncertainty about the Chalke mosaic. The [gallery openings](Galleries.md) and [weaver’s frontage](Housefronts.md) are interpreted from the contributors’ model. The conversations, jug accident and optional magical combat are invented. No part of the staged bout establishes historical training practice.
