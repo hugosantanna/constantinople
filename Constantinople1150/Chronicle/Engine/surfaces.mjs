@@ -4,6 +4,7 @@ import { contactLighting, contactShadows } from './sun-contact.mjs'
 import { districtFog } from './illumination-sky.mjs'
 import { stoneClasses, stoneWork, stoneShift, stonePigment, stoneColor, stoneSample } from './stone.mjs'
 import { rainBindings, rainFlags } from './rain-surface.mjs'
+import { breadCrust } from './bread-crust.mjs'
 import { lampBatches, markOil, orderVessel, oilLight, wick, glassSurface, glassTint } from './lamp-glass.mjs'
 import { rainUniforms, rainWater, rainLevel, rainInterface, rainReflection } from './rain-surface-light.mjs'
 
@@ -356,8 +357,10 @@ export function surfaceMaterials(maps, lamps = lampBatches(maps)) {
   }
   const wovenIds = (maps.surfaces || []).map(row => woven.has(row.name))
   const applyStone = stoneWork(maps)
+  const applyCrust = breadCrust(maps)
   function prepare(geometry, model) {
     applyStone?.(geometry, model)
+    applyCrust?.(geometry, model)
     if (model.materials.some(i => wovenIds[i])) lineFabric(geometry, wovenIds)
     if (lamps.fixtures.has(model)) markOil(geometry, lamps.flame)
     if (lamps.glass.has(model)) orderVessel(geometry)
