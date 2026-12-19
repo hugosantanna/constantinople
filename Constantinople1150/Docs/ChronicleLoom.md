@@ -2,6 +2,8 @@
 
 An optional job after [The Third Knock](ChronicleKnock.md). Once three paid letters have been answered, open the journal and choose **Street loom**. Follow with **F**, then press **E** to work. **R** still opens the separate city note about the treadles. The job waits while you take another letter.
 
+Once you mend the cloth, follow [The Last Lamp](ChronicleHouseholds.md) to invite someone at dusk. What they see on the roller that evening can change the conversation the next day.
+
 **PT-BR** · Depois das três respostas, abra o diário e escolha **Tear da rua**. Siga o caminho com **F** e pressione **E** para começar. Ao fechar o tear, a última passada fica salva com a jornada. Use **R** para ler a nota sobre os pedais.
 
 From the checkout root, choose `Develop.cmd RPG` for the campaign. You can also try [Zoe’s stool in the lane](http://127.0.0.1:11500/?practice=loom&ending=third) or [sete lugares ao entardecer](http://127.0.0.1:11500/?practice=loom&ending=seven&hour=dusk&lang=pt&desk=1) without saving. In these rehearsals **F4** returns to the frame. The separate material editor has no access to the campaign slots. Launch it with

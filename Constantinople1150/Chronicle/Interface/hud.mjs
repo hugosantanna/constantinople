@@ -191,9 +191,11 @@ export class HUD {
     const arrived = chase ? !chase.visible : c.observation ? !c.guide && note?.id === goal.id : goal === nearest
     const lead = c.lead && (chase || c.goals.includes(goal?.id))
     const loom=goal?.kind==='loom'
-    set(this.chapter, loom ? l(goal.title) : lead ? l(c.lead.title) : c.observation ? l(goal.title) :
+    const visit=c.lamp
+    const lamp=visit?.target && visit.target===goal?.id ? visit : null
+    set(this.chapter, lamp ? l(lamp.title) : loom ? l(goal.title) : lead ? l(c.lead.title) : c.observation ? l(goal.title) :
       job ? job.title : chapterId(c.status.chapter) + '  ·  ' + l(c.status.title))
-    set(this.current, loom ? l(goal.objective) : chase ? t('Keep 8–14 m behind.', 'Fique de 8 a 14 m atrás.') : lead ? l(c.lead.objective) :
+    set(this.current, lamp ? l(lamp.objective) : loom ? l(goal.objective) : chase ? t('Keep 8–14 m behind.', 'Fique de 8 a 14 m atrás.') : lead ? l(c.lead.objective) :
       c.observation ? l(goal.place) : job ? job.objective : c.tracked && goal ? l(goal.place || goal.name) : l(c.status.objective))
     this.action.hidden = !nearest
     if (nearest) set(this.action.querySelector('.action-label'), l(nearest.action) + (nearest.kind === 'errand' ? ' · ' + l(nearest.name) : ''))

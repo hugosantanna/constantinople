@@ -153,3 +153,44 @@ test('all seven letters unlock a walkable bench and keep the paid history intact
     assert.ok(back.speak('irene').choices.some(r=>r.id==='round'))
   }
 })
+
+test('each household remembers the hanging at dusk through the change of shift and cloth',prepared,()=>{
+  for(const ending of Object.keys(scenes)) for(const mark of ['match','sign']) {
+    const start=trial(ending), done=[...repair(ending,mark)].at(-1)
+    const history=start.knock.serialize(), purse=[start.game.coins,start.game.xp]
+    assert.ok(start.weave(done))
+    assert.ok(start.weave(done,'draft'))
+    start.hour='day'
+    const host=start.goal
+    assert.ok(start.travel(host))
+    assert.equal(start.nearby(),host)
+    assert.equal(start.lamp.available,false)
+    assert.equal(start.askHousehold(host),null)
+    start.hour='night'
+    assert.equal(start.lamp.available,true)
+    const line=start.askHousehold(host)
+    assert.ok(start.travel(start.sites.loom))
+    assert.equal(start.choose(line.node,'show').ok,false)
+    assert.ok(start.travel(host))
+    assert.ok(start.choose(line.node,'wait').ok)
+    assert.equal(start.household.visit,null)
+    assert.equal(start.choose(line.node,'show').ok,false)
+    assert.ok(start.choose(start.askHousehold(host).node,'show').ok)
+    const k=new Campaign({...world,saved:start.encode()})
+    assert.equal(k.lamp.available,false)
+    assert.ok(k.travel(k.sites.loom))
+    assert.ok(k.weave(done,'band'))
+    assert.equal(k.band.work,null)
+    assert.equal(k.lamp.display,'draft')
+    k.hour='dawn'
+    assert.ok(k.travel(k.goal))
+    const morning=k.askHousehold(k.nearby()), choice=morning.choices[1].id
+    assert.ok(k.choose(morning.node,choice).ok)
+    assert.equal(k.choose(morning.node,morning.choices[0].id).ok,false)
+    const back=new Campaign({...world,saved:k.encode()})
+    assert.equal(back.lamp.complete,true)
+    assert.deepEqual(back.household.serialize(),{v:1,ending,mark,display:'draft',choice})
+    assert.deepEqual([back.game.coins,back.game.xp],purse)
+    assert.deepEqual(back.knock.serialize(),history)
+  }
+})

@@ -5,6 +5,7 @@ import { Quay } from '../Story/quay.mjs'
 import { Basket } from '../Story/basket.mjs'
 import { Table } from '../Story/table.mjs'
 import { Knock } from '../Story/knock.mjs'
+import { Households } from '../Story/households.mjs'
 import { marketSites, marketAct, marketView } from '../Systems/market.mjs'
 import { angleGap, approach, bearing, clamp, distance, offset, turn } from './ground.mjs'
 import { Streets } from './streets.mjs'
@@ -95,6 +96,7 @@ export class Campaign {
     this.table = new Table({ basket:this.basket, sites:this.sites, saved:previous?.table })
     this.knock = new Knock({ table:this.table,sites:this.sites,saved:previous?.knock })
     this.band = new Band(this.knock,loom,previous?.band)
+    this.household=new Households(this.band,previous?.household)
     if (this.fighting && (this.table.interrupted || this.table.blind))
       throw Error('A bout cannot overlap a dispute at the exchange')
     if (this.table.state.chase === 'caught' && this.sites.maria) {
@@ -113,6 +115,7 @@ export class Campaign {
   get intervening() { return !!this.encounter || this.table.blind }
   get mustWalk() { return this.basket.active || this.intervening || this.quay.active }
   get opponent() { return this.sites.leon }
+  get lamp() { return this.household.describe(this.hour) }
   get notes() { return this.notebook.serialize() }
   set notes(saved) { this.notesDamaged = !this.notebook.restore(saved) }
   // A detour should never compete with a speaker, trade or job for the E key.
@@ -135,8 +138,10 @@ export class Campaign {
     locateReply(this.ground,this.sites.well,this.knock.state,this.player)
     this.lead = this.knock.describe() ?? table ?? this.basket.describe() ?? this.quay.describe()
     this.band.refresh()
+    const lamp=this.lamp
     this.goals = this.lead?.targets ?? this.status.markers.map(m => m.id)
     if (this.band.offered) this.goals=['loom']
+    else if (lamp?.target) this.goals=[lamp.target]
     this.stats = inspect(this.game)
     const tracked = this.sites[this.tracked]
     if (!tracked || tracked.offstage || tracked.bystander) this.tracked = null
@@ -150,6 +155,7 @@ export class Campaign {
       game: JSON.parse(save(this.game)), story: this.story, quay: this.quay.serialize(),
       basket: this.basket.serialize(), table: this.table.serialize(), knock:this.knock.serialize(),
       band:this.band.serialize(),
+      household:this.household.serialize(),
       messenger: maria && this.table.state.chase === 'caught' ? { x:maria.x, y:maria.y, a:maria.a } : null,
       player: this.player, opponent: this.fighting ? { x: this.opponent.x, y: this.opponent.y, a: this.opponent.a } : null,
       view: this.view, visited: [...this.visited], hour: this.hour, time: this.time, tracked: this.tracked,
@@ -295,6 +301,11 @@ export class Campaign {
       this.quay.talk(id) ?? talk(this.story, id, this.context)
   }
 
+  askHousehold(site) {
+    if (!site || this.nearby()!==site) return null
+    return this.household.talk(site.id,this.hour)
+  }
+
   weave(snapshot,display) {
     if (!this.band.ready || this.nearby()!==this.sites.loom) return false
     const completed=!!this.band.result
@@ -326,7 +337,11 @@ export class Campaign {
     const basket = typeof node === 'string' && node.startsWith('basket.')
     const table = typeof node === 'string' && node.startsWith('table.')
     const knock = typeof node === 'string' && node.startsWith('knock.')
-    const result = knock ? this.knock.choose(node,choice) :
+    const visit=typeof node==='string' && node.startsWith('household.')
+    if (visit && this.askHousehold(this.nearby())?.node!==node)
+      return {ok:false,reason:t('Find the speaker again.','Procure a pessoa de novo.')}
+    const result = visit ? this.household.choose(node,choice,this.hour) :
+      knock ? this.knock.choose(node,choice) :
       table ? this.table.choose(node,choice) : basket ? this.basket.choose(node, choice, this.player) :
       sequel ? this.quay.choose(node, choice) : choose(this.story, node, choice, this.context)
     if (!result.ok) return result

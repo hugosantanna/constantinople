@@ -409,6 +409,8 @@ class Game {
       this.persist(false, recovered)
       if (next.band.damaged) this.error(t('The loom draft could not be read. Your journey is intact.',
         'Não foi possível recuperar o desenho do tear. Sua jornada está intacta.'))
+      else if (next.household.damaged) this.error(t('The evening visit could not be read. The repair is intact.',
+        'Não foi possível recuperar a visita. O conserto foi preservado.'))
       if (next.notesDamaged) this.error(t('The city notes could not be restored. Your journey is intact.',
         'Não foi possível recuperar as notas da cidade. Sua jornada está intacta.'))
       if (next.fighting) this.message(t('Bout resumed. Hold X to guard.', 'Duelo retomado. Segure X para defender.'))
@@ -606,7 +608,10 @@ class Game {
     if (result.basket && c.table.link) this.stage.cast.exchange().catch(() => {
       this.error(this.t('Refresh the cast with Develop.cmd PrepareRPG.', 'Atualize o elenco com Develop.cmd PrepareRPG.'))
     })
-    if (c.status.complete && !result.quay && !result.basket && !result.table && !result.knock) { this.open('ending'); return }
+    if (c.status.complete && !result.quay && !result.basket && !result.table && !result.knock && !result.household) {
+      this.open('ending')
+      return
+    }
     if (result.dialogue) { this.dialogue = result.dialogue; this.draw() }
     else this.play()
     if (c.game.level > previous) this.message(this.t('New level · Train with K', 'Novo nível · Treine com K'))

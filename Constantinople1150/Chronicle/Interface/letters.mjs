@@ -53,6 +53,25 @@ export function letterCard(app, target) {
     body.append(badge('check', t('Complete', 'Concluído') + '  ·  ' + fee(app, lead.outcome)),
       copy(l(lead.noticed)), block('row', marker('irene')))
     const job=c.band
+    const lamp=c.lamp
+    if (lamp) {
+      const who=lamp.target && c.sites[lamp.target]
+      const next=lamp.available || !who ? null : lamp.phase==='invite' ? 'dusk' : 'dawn'
+      const change=next && button(next==='dusk' ? t('Wait until dusk','Esperar até o entardecer') :
+        t('Wait until dawn','Esperar até o amanhecer'),()=>{
+        c.hour=next
+        c.refresh()
+        app.persist(true)
+        app.draw()
+      },'secondary',{id:'visit-hour',glyph:'sun'})
+      body.append(block('stack letter-band',label(l(lamp.title)+'  ·  '+l(lamp.section)),
+        copy(l(lamp.objective)),line('letter-clue',l(lamp.evidence)),
+        lamp.hint && !app.prefs.touch && line('letter-clue',l(lamp.hint)),
+        who && block('row',button(who.id==='well' ? t('Find Zoe','Procurar Zoé') : l(who.name),()=>{
+          app.mapChoice=who.id
+          app.open('map')
+        },'secondary',{id:'map-lamp',glyph:'pin'}),change)))
+    }
     if (job?.ready) {
       body.append(block('stack letter-band',label(l(job.site.title)+'  ·  '+l(job.owner)),
         copy(l(job.result?.text ?? job.scene.opening)),

@@ -232,6 +232,8 @@ export function talkPanel(app) {
   const options = []
   const end = c.status.complete
   let words = lineNow && l(lineNow.text)
+  const visiting=lineNow?.node?.startsWith('household.')
+  const lamp=c.lamp
   const option = (id, text, run, glyph) => options.push({ id, text, run, glyph })
   if (lineNow) for (const choice of lineNow.choices) {
     const glyph = choice.duel ? 'hands' : choice.stat ? 'stat' : choice.delta?.coins < 0 ? 'coin' : null
@@ -239,7 +241,25 @@ export function talkPanel(app) {
     options.push({ id, text: l(choice.text), disabled: choice.disabled, reason: l(choice.reason), glyph,
       run: () => app.reply(lineNow.node, choice.id) })
   }
-  if (s.id === 'leon') {
+  if (!visiting && lamp?.target===s.id && !lamp.available) {
+    const evening=lamp.phase==='invite'
+    option('wait-lamp',evening ? t('Wait until dusk','Esperar até o entardecer') :
+      t('Wait until dawn','Esperar até o amanhecer'),()=>{
+      c.hour=evening ? 'dusk' : 'dawn'
+      c.refresh()
+      app.persist(true)
+      app.draw()
+    },'sun')
+  }
+  if (!visiting && lamp?.target===s.id && lamp.available) {
+    option('last-lamp',l(lamp.action),()=>{
+      const visit=c.askHousehold(s)
+      if (!visit) return app.play()
+      app.dialogue=visit
+      app.draw()
+    },'sun')
+  }
+  if (!visiting && s.id === 'leon') {
     if (!lineNow) words = t('“The square is clear. Shall we practise? No iron, no grudges.”',
       '“A praça está livre. Vamos treinar? Sem ferro, sem rancor.”')
     if (!c.intervening && !lineNow?.node?.startsWith('table.') && (!lineNow || options.length <= 4)) {
@@ -249,7 +269,7 @@ export function talkPanel(app) {
       }
     }
   }
-  if (s.id === 'anna') {
+  if (!visiting && s.id === 'anna') {
     if (!lineNow) words = end ? t('“A fresh batch, before the coals fade.”', '“Uma nova fornada antes que se apaguem as brasas.”') :
       t('“The oven is hot. What do you need?”', '“O forno está quente. Do que precisa?”')
     option('provisions', t('Buy provisions', 'Comprar provisões'), () => app.shop(c.sites.counter), 'loaf')
@@ -266,7 +286,8 @@ export function talkPanel(app) {
     button(t('Look closer', 'Ver de perto'), () => app.examine(prop), 'quiet', { glyph: 'eye', id: 'examine' })
   const pottery = s.kind === 'errand' && button(t('Ask about the pottery', 'Perguntar pela cerâmica'),
     () => app.pottery(), 'quiet', { id:'pottery', glyph:'pack' })
-  const badge = letterVoice(app, lineNow) ?? (s.id === 'scale' ? t('The weigher', 'O pesador') : l(s.role || s.place))
+  const badge = visiting ? l(lamp?.title) :
+    letterVoice(app, lineNow) ?? (s.id === 'scale' ? t('The weigher', 'O pesador') : l(s.role || s.place))
   return conversation(app, { badge, head: l(s.name), words, options,
     art:basketPlate(lineNow,app.lang), tools: [details,pottery] })
 }
