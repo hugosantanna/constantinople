@@ -109,7 +109,7 @@ def tiled_slope(p,m,x,y,w,d,h,dz,thick=.145):
     q.face('Cedar',base[::-1],c=.73)
     for j in range(4):
         q.face('Wood',[base[j-1],base[j],pts[j],pts[j-1]],.73)
-def long_arcade(p,proxy,n,bay=4.75,height=5.473,r=.331,depth=5.5,body='CivicPale',other='CivicGreen',cover='Tiles',back='Rubble',gaps=(),arches=True,m=0,posts=None):
+def long_arcade(p,proxy,n,bay=4.75,height=5.473,r=.331,depth=5.5,body='CivicPale',other='CivicGreen',cover='Tiles',back='Rubble',gaps=(),arches=True,m=0,posts=None,lamps=True):
     # Front row at Y=0. Rear wall at Y=-depth. Each opening has a physical arch
     # ring, alternating wedge voussoirs and a return to its back wall.
     width=bay*n;edge=width*.5
@@ -169,7 +169,7 @@ def long_arcade(p,proxy,n,bay=4.75,height=5.473,r=.331,depth=5.5,body='CivicPale
                     p.box('Mortar',x,-depth+.44,3.531,bay-.016,.155,.108,.012)
         for i in (-1,1):
             p.box('Wood',x+bay*.29*i,-depth*.5,peak-.208,.115,depth+.344,.219,.008,c=.68,grain=2)
-        if (j+m)%4==0:
+        if lamps and (j+m)%4==0:
             p.instance('SpindleLamp',x,-.93,3.399,limit=60.)
             p.rod('Iron',(x,-.93,3.76),(x,-.93,peak+.42),.009,n=6)
             lamp(p.pt(x,-.93,3.647),'Oil',65.,479,2350)

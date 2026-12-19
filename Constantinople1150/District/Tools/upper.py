@@ -3,6 +3,9 @@ A guard court and a passage lead to an enclosed garden at the audience level.
 Only this part of the complex is represented. Positions are model decisions.
 """
 from verger import *
+from functools import partial
+import civic_fittings as civic
+bench=partial(civic.seat,style='Hall')
 from courtlight import hang,imperial as standard
 from courtcloth import hanging
 from civic_stone import hall_path
@@ -63,7 +66,7 @@ def threshold(p,q):
         revet(a,d,h-.177,'Cipollino','Giallo',seed=305+s)
         for j in (-1,0,1):
             panel(a,j*2.517,.087,.954,2.172,3.487,'Giallo','Verde','MarbleCut')
-            rosette(a,j*2.517,.192,2.753,.691,'Gilt','Porphyry',10)
+            civic.tablet(a,j*2.517,.192,2.753,.691,'Gilt','Porphyry',10)
         bands(a,d,h-.328,.103,.315)
         for t in (-1,1):
             a=p.sub(x,t*d/2,a=0 if t==1 else 180)
@@ -89,7 +92,7 @@ def threshold(p,q):
         a.rod('Bronze',(-r-.121,.066,h-.111),(r+.121,.066,h-.111),.04,n=9)
         for t in (-1,1):
             a.box('OldBrick',t*4.106,.144,h,1.371,.583,4.219,c=.773)
-            rosette(a,t*3.611,.433,8.271,.572,'Giallo','Verde')
+            civic.tablet(a,t*3.611,.433,8.271,.572,'Giallo','Verde')
         decorated_rim(a.sub(y=.184),width+.573,9.344,1.063)
         hang(a,0,-1.546,8.781,4.039,'Hood',2.698,1.544)
     hipped_roof(p,10.341,8.342,9.881,.427,.391,.449,'Tiles',1)
@@ -127,13 +130,13 @@ def boundaries():
             blind_arch(f,i*4.312-12.936,.861,.221,2.293,3.131,'MarbleCut','Dark',2,True)
     segment(p,q,(99.36,188.217),(99.36,244.296),h=3.148,finish='Blocks',roots=False)
     for y in (192.618,240.574):
-        range_house(p,q,94.72,y,90,8.127,9.485,2,2,'RedBrick',False)
+        range_house(p,q,94.72,y,90,8.127,9.485,2,2,'RedBrick',False,bench=bench)
     paired(p,q)
 
 def covered(p,q,x,y,yaw,n,span,depth,seed=0,returns=False):
     a,b=inset(p,q,x,y,.011,yaw)
-    long_arcade(a,b,n,span/n,5.473,.331,depth,'CivicPale','CivicGreen',
-                cover='Tiles',back=None,m=seed,
+    long_arcade(a,b,n,span/n,5.473,.331,depth,civic.shaft('CourtIvory'),civic.shaft('CourtVeined'),
+                cover='Tiles',back=None,m=seed,lamps=False,
                 posts=['Shared']+[None]*(n-1)+['Shared'] if returns else None)
     banded_floor(a,0,-depth/2,.006,span+.131,depth+.287,'MarbleCut','Verde','Giallo')
     for j in range(n):
@@ -151,11 +154,11 @@ def ranges():
     for s in (-1,1):
         for j in range(3):
             y=169.371+s*(4.098+4.165*j)
-            if j==1:sitting(p,q,33.331,y,.018,-90.)
+            if j==1:bench(p,q,33.331,y,.018,-90.)
             else:pots(p,33.411,y,.02,j,'Nettle' if j else 'Fern',1.271,29+s)
         standard(p,q,34.262,169.371+2.198*s,.019,18*s,2.163)
     # A row of palace offices and a waiting place opposite the guardroom.
-    range_house(p,q,68.65,167.943,90.,28.114,9.247,7,2,'RedBrick',False,z=.011)
+    range_house(p,q,68.65,167.943,90.,28.114,9.247,7,2,'RedBrick',False,z=.011,bench=bench)
     covered(p,q,58.971,167.943,90.,7,29.136,5.238,2)
     for i in range(7):
         y=167.943+(i-3)*4.162
@@ -164,7 +167,7 @@ def ranges():
         elif i==2:
             from scholars import chest
             chest(p,q,62.831,y,90)
-        elif i!=3:sitting(p,q,62.987,y,.02,90)
+        elif i!=3:bench(p,q,62.987,y,.02,90)
     # Garden north and south. Side walks join at the projecting end bays.
     for s in (-1,1):
         a=0 if s<0 else 180
@@ -174,14 +177,14 @@ def ranges():
             for j in range(n):
                 u=x+(j+.5-n/2)*l/n
                 if j==1:pots(p,u,y+s*3.455,.027,1,'Fern',1.264,24+s)
-                else:sitting(p,q,u,y+s*3.557,.025,a)
+                else:bench(p,q,u,y+s*3.557,.025,a)
         f=p.sub(MID,END-.259,a=180)
         if s>0:
             # Opposite end of the garden, a closed door towards the lower palace.
             f.box('RedBrick',0,-.122,-.773,9.618,.845,9.632,c=.833)
             door(f,0,.321,.027,2.647,3.947,False,'Shutter',True)
             f.voussoirs('MarbleCut',0,.36,4.287,1.687,.369,.474,25,'RedBrick',3)
-            rosette(f,0,.601,5.051,.482,'Giallo','Porphyry')
+            civic.tablet(f,0,.601,5.051,.482,'Giallo','Porphyry')
             q.box('Collision',MID,END-.427,-.244,9.615,.777,8.827)
             for t in (-1,1):
                 f.box('Chalk',t*4.252,.365,-.371,1.162,1.18,9.034,.02,c=.916)
@@ -193,9 +196,9 @@ def ranges():
             239.75-191.282,5.662,1,returns=True)
     for i in range(3):
         y=199.615+i*15.847
-        range_house(p,q,22.641,y,-90.,15.582,3.954,4,2 if i==1 else 1,'OldBrick',False,z=.042)
+        range_house(p,q,22.641,y,-90.,15.582,3.954,4,2 if i==1 else 1,'OldBrick',False,z=.042,bench=bench)
         for s in (-1,1):
-            sitting(p,q,25.726,y+s*4.156,.022,-90)
+            bench(p,q,25.726,y+s*4.156,.022,-90)
     paired(p,q)
 
 def visits():
@@ -263,9 +266,9 @@ def visits():
         at('LookBack',56.734,236.701,5,-118),
         at('EastSide',63.847,236.696,11,-96),
         at('_Bend',64.082,233.093,3,-90),
-        at('Order',63.822,224.631,11,-78,.08),
-        at('Hanging',63.863,216.547,11,4,.08),
-        at('Trees',63.846,208.779,5,149,.08),
+        at('Order',63.668,224.631,11,-78,.08),
+        at('Hanging',63.669,216.547,11,4,.08),
+        at('Trees',63.665,208.779,5,149,.08),
         at('_Stairs',63.849,199.348,4,-90),
         at('Quarters',63.854,194.678,9,-144),
         at('_Rejoin',47.808,194.584,6,-90),

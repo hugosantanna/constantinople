@@ -208,7 +208,10 @@ def baptism_room():
             a.box('OldBrick',s*(D-.286),D+.063,.132,.604,.251,9.112,.017,c=.856)
             blind_arch(a,4.411*s,D+.147,1.512,1.911,3.391,'RedBrick','Battered')
             rosette(a,4.411*s,D+.198,3.392,.426,'Verde','Chalk')
-            blind_arch(a,4.421*s,D+.126,6.113,1.507,1.952,'RedBrick','Dark',2,True)
+            # The inferred NE porch roof meets this solid corner. Leave
+            # the concealed area in brick. Preserve all true apertures.
+            if (i,s)!=(3,1):
+                blind_arch(a,4.421*s,D+.126,6.113,1.507,1.952,'RedBrick','Dark',2,True)
         decorated_rim(a.sub(y=D),2*D+.176,8.769,1.112)
         p.mesh.flush()
     # Octagon to dome. The spandrel band narrows over the diagonal niches.
