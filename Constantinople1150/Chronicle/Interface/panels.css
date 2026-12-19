@@ -88,6 +88,10 @@
 .talk-tools {margin-top:1.28rem;justify-content:space-between}
 .talk-tools>*:last-child {margin-left:auto}
 .talk-tools .quiet,.tools .quiet {font-size:.74rem}
+.water-caption{min-height:2.8em;color:#fcda94;margin:.8rem 0 0;font-size:.96rem;line-height:1.4}
+.water-evidence{margin:.12rem 0;padding-left:1.3rem;line-height:1.46;font-size:.96rem}
+.water-evidence li+li{margin-top:.44rem}
+.water-evidence li::marker{color:#dba962}
 .scale {max-width:24rem;margin:.66rem auto -.83rem}
 .scale svg {max-width:100%;max-height:21vh}
 .duel-keys {margin-top:1rem}

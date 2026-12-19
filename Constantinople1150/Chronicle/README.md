@@ -14,6 +14,8 @@ Visit Menas by the wagon after Zoe settles the price. In [The Overturned Table](
 
 Return to Irene after the exchange. Carry three replies in [The Third Knock](../Docs/ChronicleKnock.md), then repair [a household band](../Docs/ChronicleLoom.md) on the street loom. What you hang there can change two neighbours' stories in [The Last Lamp](../Docs/ChronicleHouseholds.md).
 
+After the third reply, ask Zoe at the well why Martha is short a cup of water. In [The Second Handle](../Docs/ChronicleWater.md), compare the sounds of two handles, lift the jar over a basin and decide who should make up the shortfall. [Practise from the well](http://127.0.0.1:11500/?practice=water&at=offer&hour=day) without changing a saved journey.
+
 At the stalls, ask Leon to lend you a staff for [The long measure](../Docs/ChronicleMeasure.md). A tap to the sleeve earns a point. Return the staff through the pause menu or play to three. You can also [start the lesson directly](http://127.0.0.1:11500/?practice=staff) without a save.
 
 | Goal | Control |
@@ -38,6 +40,8 @@ Open **K → Apprenticeships** to study the porters’ road, practice yard or wo
 Open your character with **K** or your pack with **I** and choose **Try an outfit**. Turn the traveller, try a different cloak and tunic, then compare reach, protection and carrying capacity. Only items in the pack are available. Wear the outfit to save it, or use Escape to discard the preview. At the market you can inspect clothing on the traveller before buying. The colours are fictional choices. The [patterns and fitting checks](../Docs/ChronicleCharacters.md#fitting-the-traveller) cover the world and first-person models.
 
 ## Work with the same assets as the game
+
+* [Water study](http://127.0.0.1:11500/?practice=water&at=lift&desk=1&hour=day) lets you light a [glazed jar and cup](../Docs/ChronicleVessels.md), inspect the seam, export the models and measure each drop. **F4** opens it from a `Develop.cmd Water` rehearsal. [Story and sound](http://127.0.0.1:11500/Story/water-lab.html) follows the consequences of the same lift.
 
 * [Staff contact](http://127.0.0.1:11500/?practice=staff&desk=1) stops a swing at the crossing. Compare the sleeve and guard, change the camera and light, or step by 10 ms. Use **F4** in the lesson started with `Develop.cmd Staff`.
 * [Walk inspector](http://127.0.0.1:11500/Tools/walk.html) plots Unreal frame times and camera movement on the route. [Record two native walks](../Docs/ChronicleWalk.md) and drop both files on the page.

@@ -5,7 +5,7 @@ param(
     [Parameter(Position=0)]
     [ValidateSet('Menu','Shell','Doctor','Access','Verify','City','Study','Geometry','Master',
                  'Import','Editor','Play','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG',
-                  'RPG','Workshop','Story','Grade','Rehearse','Street','Basket','Playtest','Courier','Letters','Loom','Staff','WalkData','Faces')]
+                  'RPG','Workshop','Story','Grade','Rehearse','Street','Basket','Playtest','Courier','Letters','Loom','Staff','WalkData','Faces','Water')]
     [string]$Action='Menu',
     [string]$Engine=$env:UE_5_9,
     [string]$Blender=$env:BLENDER_EXE,
@@ -162,11 +162,13 @@ if ($Action -eq 'Menu') {
     Write-Host 'D  Dialogue          B  Basket studio     M  Loom'
     Write-Host 'A  Street rehearsal  K  Letters           F  Lookout map'
     Write-Host 'H  Staff lesson      J  Walk inspector    N  Faces'
+    Write-Host 'U  The Second Handle'
     $menu=@{ '1'='City'; '2'='Verify'; '3'='Code'; '4'='Geometry'; '5'='Import';
              '6'='Play'; '7'='Editor'; '8'='Master'; '9'='Doctor';
              'P'='PrepareRPG'; 'C'='CheckRPG'; 'L'='Lab'; 'R'='RPG';
              'W'='Workshop'; 'S'='Story'; 'G'='Grade'; 'T'='Playtest';
-             'D'='Rehearse'; 'B'='Basket'; 'A'='Street'; 'K'='Letters'; 'F'='Courier'; 'M'='Loom'; 'H'='Staff'; 'J'='WalkData'; 'N'='Faces' }
+             'D'='Rehearse'; 'B'='Basket'; 'A'='Street'; 'K'='Letters'; 'F'='Courier'; 'M'='Loom'; 'H'='Staff'; 'J'='WalkData'; 'N'='Faces'
+             'U'='Water' }
     $selected=Read-Host 'Choose an option, or press Enter to close'
     if (!$menu.ContainsKey($selected)) { return }
     $Action=$menu[$selected]
@@ -239,6 +241,7 @@ switch ($Action) {
     'Letters' { Start-Chronicle 'letters' }
     'Loom' { Start-Chronicle 'loom' }
     'Staff' { Start-Chronicle 'staff' }
+    'Water' { Start-Chronicle 'water' }
     'WalkData' { Start-Chronicle 'walk' }
     'Basket' { Start-Chronicle 'basket' }
     'Workshop' { Start-Chronicle 'workshop' }

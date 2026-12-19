@@ -22,6 +22,7 @@ The default Unreal project and release launcher remain as described in the [sour
 | `Develop.cmd Courier` | [Tune the lookouts](Constantinople1150/Docs/ChronicleCourier.md#lookout-map), test a route and take the letter through the street in person. |
 | `Develop.cmd Loom` | [Repair a band](Constantinople1150/Docs/ChronicleLoom.md), design a repeat and export a textured glTF or dyes for a different game. |
 | `Develop.cmd Staff` | [Borrow a staff](Constantinople1150/Docs/ChronicleMeasure.md), play to three touches and use F4 to compare contact, timing and sound. |
+| `Develop.cmd Water` | Investigate [The Second Handle](Constantinople1150/Docs/ChronicleWater.md) from the well. F4 opens a [pottery and water study](Constantinople1150/Docs/ChronicleVessels.md) with GLB export. |
 | `Develop.cmd WalkData` | [Compare Unreal walks](Constantinople1150/Docs/ChronicleWalk.md) from two local `frames.csv` recordings. Locate a slow frame or abrupt camera change on the route. |
 | `Develop.cmd Faces` | [Shape a face](Constantinople1150/Docs/ChronicleFaces.md), test it in motion and export a rigged GLB or an editable cast recipe. |
 | `Develop.cmd Basket` | Test the [woven basket](Constantinople1150/Docs/ChronicleBasket.md) in the hand and inspect the construction of the sleeve. |

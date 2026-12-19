@@ -112,6 +112,24 @@ function skin(steps,segments,point,roundEnds=false) {
       n.setXYZ(end,...normal)
     }
   }
+  // Drift in an automatically estimated tangent at the UV seam becomes
+  // a bright line in the gloss. Use the same centred chord on both copies.
+  // At the two poles borrow the neighbouring ring, since the pole faces
+  // have a collapsed edge. Increasing row number decreases texture V.
+  const p=g.attributes.position,tangent=[]
+  const along=new Vector3(),previous=new Vector3()
+  for(let k=0;k<=steps;k++) {
+    const row=roundEnds?Math.max(1,Math.min(steps-1,k)):k
+    const start=row*(segments+1)
+    for(let j=0;j<=segments;j++) {
+      normal.fromBufferAttribute(n,k*(segments+1)+j)
+      along.fromBufferAttribute(p,start+(j+1)%segments)
+        .sub(previous.fromBufferAttribute(p,start+(j+segments-1)%segments))
+        .projectOnPlane(normal).normalize()
+      tangent.push(...along,-1)
+    }
+  }
+  g.setAttribute('tangent',new Float32BufferAttribute(tangent,4))
   g.computeBoundingBox()
   g.computeBoundingSphere()
   return g

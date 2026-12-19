@@ -4,6 +4,7 @@ import { PostSound } from './post-sound.mjs'
 import { KnockSound } from './knock-sound.mjs'
 import { LoomSound } from './loom-sound.mjs'
 import { StaffSound } from './staff-sound.mjs'
+import { WaterSound } from '../Story/water-sound.mjs'
 import { StreetSound, streetChannel, streetSites } from './street-sound.mjs'
 
 export class Sound {
@@ -18,6 +19,7 @@ export class Sound {
     this.knocks = new KnockSound(this)
     this.loom = new LoomSound(this)
     this.staff = new StaffSound(this)
+    this.water = new WaterSound(this)
     this.street = new StreetSound()
   }
 
@@ -49,6 +51,7 @@ export class Sound {
       this.knocks.silence()
       this.loom.silence()
       this.staff.silence()
+      this.water.silence()
     }
     this.rain?.setEnabled(level > 0)
     if (this.master) this.master.gain.setTargetAtTime(level, this.ctx.currentTime, .035)

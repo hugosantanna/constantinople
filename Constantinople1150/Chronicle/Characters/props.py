@@ -232,20 +232,16 @@ def tape(key):
 
 
 def district_loaf(folder=None):
+    from loaf import held_loaf
     bread.grain_finish()
     model = Model('loaf',folder)
     batch = stonework.Piece('ChronicleLoaf', df=False)
     bread.loaf(mason.Frame(batch), kind=1)
     batch.flush()
-    vertices = np.concatenate([q for q, _ in batch.batches])
-    faces = np.concatenate([f for _, f in batch.batches])
-    for i, mat in enumerate(batch.surfaces):
-        # Piece stores clockwise indices for the Unreal renderer.
-        triangles = faces[faces[:, 3] == i, :3][:, ::-1]
-        model.primitive('loaf_' + mat, mat, vertices['pos'], None, vertices['uv'], triangles,
-                        vertices['rgba'][:, :3].astype('f') / 255., vertices['normal'])
+    for mat, mesh in held_loaf(batch):
+        model.primitive('loaf_' + mat, mat, mesh.points, None, mesh.uv, mesh.faces, mesh.colour, mesh.normals)
     return model.save(kind='food',origin='base',unit='metre',displayNormal='+Y',forward='+Z',up='+Y',
-                      inspect=dict(size=.34,pitch=35,yaw=56))
+                      crustUV=1,inspect=dict(size=.34,pitch=35,yaw=56))
 
 
 def build_prop(key,folder=None):

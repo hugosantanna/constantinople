@@ -59,8 +59,8 @@ export const evidence = {
         'Erguer a alça direita levou a água para a esquerda. A bacia ficou seca.'),
     proof: t('Lifting the left handle put water against a split below the right one. Three drops fell.',
         'Ao erguer a alça esquerda, a água alcançou uma fenda sob a direita. Caíram três gotas.'),
-    covered: t('Leon drew the full measure twice. He poured off the last part into a cup.',
-        'Leão tirou a medida inteira duas vezes. Passou a última parte para uma caneca.'),
+    covered: t('Leon says he drew the full measure twice. He poured off the last part into a cup.',
+        'Leão diz que tirou a medida inteira duas vezes. Passou a última parte para uma caneca.'),
     held: t('A cup of fresh water for Martha. Maria wants her cup back by morning.',
         'Uma caneca de água fresca para Marta. Maria quer a caneca de volta até de manhã.')
 };
