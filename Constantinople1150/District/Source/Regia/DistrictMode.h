@@ -50,6 +50,9 @@ struct FRegiaInput
 
 namespace RegiaGuide
 {
+    // District centimetres. Sea level is -3420. Keep landing traces and
+    // fall recovery below the lowest walking surface at the timber pier.
+    inline constexpr double BelowShore=-3820.;
     enum class ENotice : uint8 { Saved,Restored,Empty,Stand,Blocked,WriteFailed,Reset,Obsolete,Count };
     enum ESetting : uint8 { Lens,Speed,Brightness,Volume,Scale,Sharpen,Limit,SettingCount };
     struct FPreferences

@@ -110,7 +110,7 @@ void ADistrictMode::BeginPlay()
     Super::BeginPlay();
     bPortuguese=FParse::Param(FCommandLine::Get(),TEXT("PT"));
     bInspect=FParse::Value(FCommandLine::Get(),TEXT("RegiaTest="),Test);
-    bAvatarTest=bInspect&&(Test==TEXT("Shoulder")||Test==TEXT("HeadlandShoulder")||Test==TEXT("MarketShoulder")||Test==TEXT("WellWalk")||Test==TEXT("BreadWalk")||Test==TEXT("Lantern")||Test==TEXT("LightDesk")||Test==TEXT("BreadTrade")||Test==TEXT("WalkFilm")||Test==TEXT("AvatarRun")||Test==TEXT("Flight")||Test==TEXT("CloakLight")||FParse::Param(FCommandLine::Get(),TEXT("Shoulder")));
+    bAvatarTest=bInspect&&(Test==TEXT("Shoulder")||Test==TEXT("HeadlandShoulder")||Test==TEXT("ShoreShoulder")||Test==TEXT("MarketShoulder")||Test==TEXT("WellWalk")||Test==TEXT("BreadWalk")||Test==TEXT("Lantern")||Test==TEXT("LightDesk")||Test==TEXT("BreadTrade")||Test==TEXT("WalkFilm")||Test==TEXT("AvatarRun")||Test==TEXT("Flight")||Test==TEXT("CloakLight")||FParse::Param(FCommandLine::Get(),TEXT("Shoulder")));
     bEyeProof=bInspect&&!bAvatarTest&&!FParse::Param(FCommandLine::Get(),TEXT("ProfileWalk"));
     if(FPlatformProperties::RequiresCookedData()&&!GUsingNullRHI&&!UseNanite(GMaxRHIShaderPlatform))
     {
@@ -308,7 +308,7 @@ void ADistrictMode::Move(AVisitor* V,APlayerController* PC,float Dt)
         V->bResetCamera=true;
     }
     if(Press(EKeys::L))ChangeHour(Held(EKeys::LeftShift)||Held(EKeys::RightShift));
-    if(Press(EKeys::R)||V->GetActorLocation().Z < -2100.)ResetVisitor(V,PC);
+    if(Press(EKeys::R)||V->GetActorLocation().Z < RegiaGuide::BelowShore)ResetVisitor(V,PC);
     float X=0,Y=0;
     PC->GetInputMouseDelta(X,Y);
     if(bSkipMouse){X=Y=0.f;bSkipMouse=false;}
@@ -647,7 +647,7 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
     LostGround=bGrounded?0.f:LostGround+Dt;
     if(!W.Teleport) MaxAirborne=FMath::Max(MaxAirborne,LostGround);
     const float Limit=Test==TEXT("LaneWatch")?1490.f:700.f;
-    if(Here.Z < -2000. || Stall>3.f || LostGround>.48f || Time>Limit)
+    if(Here.Z < RegiaGuide::BelowShore || Stall>3.f || LostGround>.48f || Time>Limit)
     {
         Finish(false,FString::Printf(TEXT("Blocked toward %s at %s"),*W.Label,*Here.ToString()));
         return;

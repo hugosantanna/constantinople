@@ -22,6 +22,18 @@ namespace
     {
         return (P-FVector(-128,116,-.46)).RotateAngleAxis(16.15,FVector::UpVector);
     }
+    // Metres, same frame as Tools/shore_plan.py. U follows the curtain,
+    // V points out to sea, Z is relative to the church floor.
+    const FVector ManganaGate(424.87,-398.90,0.);
+    constexpr double ManganaYaw=-102.8;
+    FVector AtQuay(double U,double V,double Z)
+    {
+        return ManganaGate+FVector(U,V,Z).RotateAngleAxis(ManganaYaw,FVector::UpVector);
+    }
+    FVector ShoreFrame(const FVector& P)
+    {
+        return (P-ManganaGate).RotateAngleAxis(-ManganaYaw,FVector::UpVector);
+    }
     FVector InCity(double X,double Y,double Z)
     {
         return FVector(-128,116,-.46)+FVector(X,Y,Z).RotateAngleAxis(-16.15,FVector::UpVector);
@@ -119,6 +131,15 @@ void URegiaAcoustics::Open(ADistrictMode* Owner,bool Test,bool Capture)
     Place(TEXT("Shuttle"),FVector(-43.1,171.4,1.3),13.f,.121f,true,false,3.81f,1.05f);
     Place(TEXT("Chisel"),FVector(-109.1,33.6,1.),19.f,.171f,true,false,2.12f);
     Place(TEXT("Timber"),FVector(-49.,-3.6,8.1),58.f,.176f,false,false,37.71f);
+    Place(TEXT("LoopVoices0"),FVector(90.81,-141.17,3.5),18.f,.152f,true,true);
+    Place(TEXT("LoopVoices1"),FVector(43.21,-182.51,3.3),14.f,.123f,true,true);
+    Place(TEXT("Shuttle"),FVector(199.6,-304.6,-8.),16.f,.136f,true,false,4.27f);
+    Place(TEXT("Call"),FVector(256.8,-307.2,-12.1),28.f,.127f,true,false,6.55f);
+    Place(TEXT("LoopVoices1"),AtQuay(-14.2,16.6,-31.7),23.f,.188f,true,true);
+    Place(TEXT("LoopVoices0"),AtQuay(17.4,-8.6,-29.7),21.f,.158f,true,true,0.f,.953f);
+    Place(TEXT("LoopIslands"),AtQuay(16.,46.,-30.8),43.f,.227f,true,true,0.f,1.021f);
+    Place(TEXT("Clink"),AtQuay(-6.,55.,-32.),15.f,.127f,true,false,4.4f,.919f);
+    Place(TEXT("Timber"),AtQuay(-15.7,-9.1,-30.),28.f,.102f,true,false,8.1f,.88f);
 }
 int32 URegiaAcoustics::Classify(const FVector& P)
 {
@@ -128,6 +149,7 @@ int32 URegiaAcoustics::Classify(const FVector& P)
     if(R.Z>3.3&&InBox(R,-62.7,-44.3,-48.4,-39.5,.17f)>.48f)return 3;
     if(InBox(R,-59.82,-52.67,35.18,43.79,.11f)>.51f&&
         (R.Z>3.19||InBox(R,-58.27,-54.27,41.76,43.26,.11f)>.5f))return 3;
+    if(P.X>437.&&P.Y< -350.&&ShoreFrame(P).Y>29.5)return 3;
     if(Vault>.48f)return 2;
     if(Interior>.41f)return 1;
     if(InBox(P,-94,-55,-29,29,.42f)>.41f&&(FMath::Abs(P.Y)>22.||P.X<-91.))return 1;
@@ -157,7 +179,11 @@ void URegiaAcoustics::Listen(const FVector& Listener,float Dt,bool Night)
     Interior=FMath::Max(Interior,InBox(R,-21.97,-11.06,9.47,18.1,1.17f));
     Kind=Classify(P);
     const float Open=1.f-Interior;
-    const float Sea=FMath::SmoothStep(54.f,79.f,float(P.X))*FMath::SmoothStep(1.5f,6.1f,float(P.Z));
+    const float Outlook=FMath::SmoothStep(54.f,79.f,float(P.X))*FMath::SmoothStep(1.5f,6.1f,float(P.Z));
+    const FVector Shore=ShoreFrame(P);
+    const float Coast=FMath::SmoothStep(-56.f,29.f,float(Shore.Y))*
+        (1.f-FMath::SmoothStep(46.f,89.f,float(FMath::Abs(Shore.X))));
+    const float Sea=FMath::Max(Outlook,Coast*(.53f+.97f*FMath::SmoothStep(-1.6f,6.f,float(Shore.Y))));
     const float Gains[]={.148f*Open*Day,.098f*Interior,.121f*Open*(1.f-Day),Sea*.314f};
     for(int32 J=0;J<Beds.Num();++J)
     {
