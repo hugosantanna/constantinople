@@ -1,4 +1,5 @@
 #include "YardJournal.h"
+#include "ChapterState.h"
 #include "Yard.h"
 #include "YardMenuPaint.h"
 #include "GameFramework/PlayerController.h"
@@ -257,7 +258,45 @@ bool FYardJournal::Verify(FString& Report,const FString& Directory)
         G.Profile.Owned.AddUnique(Seal);
         if(!G.Trial(G.Profile,"equip",Seal)||G.Profile.Gear.FindRef("charm")!=Seal||
             G.Trial(G.Profile,"sell",Seal))return false;
+
+        // A film carries a temporary outfit between scenes. A real player
+        // reopens three different files and the journal authorises the seal.
+        // Rehearse that sequence with completely new objects in the test dir.
+        for(const FName Id:Callings)
+        {
+            const FString Prefix=Directory/FString::Printf(TEXT("Resume-%d-%s-"),PathIndex,*Id.ToString());
+            FYard Out;
+            Out.Init();Out.ProfileFile=Prefix+TEXT("Yard.json");Out.Origin=Id;
+            if(!Out.Trial(Out.Profile,"build",Id))return false;
+            Out.Profile.Owned.AddUnique(Seal);
+            if(!Out.Trial(Out.Profile,"equip",Seal))return false;
+            Out.Save();
+            FChapterState Entry;
+            Entry.Init(Prefix+TEXT("Chapter.json"),Loaded);
+            if(!Entry.Advance(1)||!Entry.Advance(2)||!Entry.Rescue(1)||!Entry.Writable)return false;
+            Entry.TrackSide(true);
+
+            FYardJournal Reload;
+            Reload.Init(Temp,PT);
+            FYard Worn;
+            Worn.Init();Worn.ProfileFile=Out.ProfileFile;
+            Worn.Profile.Owned.AddUnique(Reload.Reward());
+            Worn.Load();
+            Reload.Calling=Worn.Origin;
+            FChapterState ContinueAt;
+            ContinueAt.Init(Entry.File,Reload);
+            if(!Reload.Writable||Reload.Reward()!=Seal||Reload.Calling!=Id||
+               !Worn.SaveEnabled||Worn.Profile.Build!=Id||Worn.Profile.Gear.FindRef("charm")!=Seal||
+               !Worn.Profile.Gear.OrderIndependentCompareEqual(Out.Profile.Gear)||
+               !ContinueAt.Writable||ContinueAt.Recovered||ContinueAt.Path!=Loaded.Path||
+               ContinueAt.Step!=3||ContinueAt.Rescued!=2||!ContinueAt.TracksSide)
+            {
+                Report+=FString::Printf(TEXT("FAILED reload %s path=%d\n"),*Id.ToString(),Loaded.Path);
+                return false;
+            }
+        }
     }
+    Report+=TEXT("PASS campaign reload for six callings, two verdicts, worn seals and a partially recovered crypt\n");
     Report+=TEXT("Blue Knot: two witnesses, receipt, duel, drill, both endings, reload and seals passed.\n");
     return true;
 }
