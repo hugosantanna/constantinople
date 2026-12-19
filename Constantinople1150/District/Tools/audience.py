@@ -7,7 +7,8 @@ from verger import *
 from palace import COURT,platform
 from courtcloth import hanging
 from courtlight import hang,imperial as standard
-from marble import opus_panel
+from civic_stone import hall_path
+import royal_paving
 from vaulting import curved_cap
 from lapidary import carving
 from palacewalk import SHOW_CARVING
@@ -26,7 +27,7 @@ def porch(p,q):
         if not i:continue
         banded_floor(p,i*3.733,2.963,.017,3.71,4.402,
                      'Cipollino' if abs(i)==3 else 'Pavonazzetto','Verde','Giallo')
-    opus_panel(p,0.,2.998,.028,3.688,'Porphyry','Black')
+    hall_path(p,0.,2.998,.023,3.688,True)
     # An elevated middle arch between two pairs of smaller ones.
     row=(-11.606,-7.317,-3.028,3.028,7.317,11.606)
     for i,x in enumerate(row):
@@ -352,7 +353,8 @@ def opus(p,q):
     q.slab('Collision',0,-.627,0.,2*BAY,d,.53)
     for a,m in ((p,'Cipollino'),(q,'Collision')):
         a.lathe(m,0,-BAY,-.575,[(0,R+.517),(.575,R+.517)],n=41,a=180,span=180)
-    # Five stones in a cross, interlaced with a continuous ribbon.
+    # Compare the bedchamber described in Vita Basilii, chapter 89.
+    royal_paving.materials()
     banded_floor(p,0,0,-.018,10.621,10.621,'Pavonazzetto','Black','Verde')
     for i in range(4):
         a=p.sub(a=90*i)
@@ -360,7 +362,7 @@ def opus(p,q):
             x=(j-1)*3.531
             for k in range(2):
                 y=7.168+k*3.783
-                opus_panel(a,x,y,.002,3.505,'Cipollino' if j!=1 else 'Porphyry','Verde')
+                hall_path(a,x,y,.002,3.505,j==1)
                 a.slab('Giallo',x,y-1.809,-.013,3.524,.135,.084,.005)
                 a.slab('Black',x,y+1.807,-.013,3.524,.139,.087,.005)
         a.slab('Verde',0,12.991,-.016,10.682,.583,.133,.008)
@@ -379,14 +381,21 @@ def opus(p,q):
             f=a.sub((j-6)*.357,3.898)
             f.floorpoly('Black',[(-.155,-.615),(.155,-.615),(0,.376)],.005,.047)
             f.floorpoly('Giallo',[(-.096,-.523),(.096,-.523),(0,.179)],.009,.044)
+        # Narrow streams of green Thessalian stone meet the corner roundels.
+        u=a.sub(a=45.)
+        for s in (-1,1):
+            for m,w,h in [('Black',.393,-.002),('Giallo',.331,.001),('Verde',.241,.0055)]:
+                u.slab(m,3.21,.387*s,h,1.374,w,.053)
         b=a.sub(3.432,3.432)
         for j,(r,m) in enumerate([(1.447,'Verde'),(1.374,'Giallo'),(1.191,'Black'),(1.058,'Cipollino')]):
             b.drum(m,0,0,-.079,r,.087+j*.004,n=48)
+        royal_paving.disk(b.sub(a=-45.),'PalaceEagle',.023)
         for j in range(24):
             b.sub(a=j*15).floorpoly('Porphyry',[(0,1.218),(.112,1.299),(0,1.364),(-.112,1.299)],.019,.058)
     for j,(r,m) in enumerate([(3.211,'Black'),(3.142,'Giallo'),(2.986,'Verde'),(2.523,'Black'),
                               (2.407,'Giallo'),(2.273,'Porphyry')]):
         p.drum(m,0,0,-.087,r,.095+j*.003,n=96)
+    royal_paving.disk(p,'PalacePeacock',.026)
     for j in range(60):
         a=p.sub(a=6*j)
         a.floorpoly('Chalk',[(0,2.53),(.138,2.753),(0,2.974),(-.137,2.753)],.019,.083)
@@ -480,6 +489,7 @@ def shell():
         stop('Arch',60.856,216.609,.08,19,1,1.54,False),
         stop('Bronze',66.796,216.612,.08,11,0,1.47,False),
         stop('Pavement',74.594,216.612,.08,-19,0,1.61,False),
+        stop('Fan',77.108,216.612,.08,-35,0,1.69,False),
         stop('Vault',80.265,216.615,.08,88,0,1.49,False),
         stop('Throne',84.853,216.616,.08,9,0,1.778,False),
         stop('Tree',89.607,216.692,.518,15,-34,1.545,False),

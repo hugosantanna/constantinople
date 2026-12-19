@@ -4,7 +4,7 @@ Local origin is the threshold, +Y toward the square, -Y into the building.
 """
 from verger import *
 from scholars import scribe,chest
-from marble import opus_panel
+from civic_stone import council_path
 from courtlight import hang,standard
 from courtcloth import hanging
 
@@ -138,10 +138,10 @@ def chamber():
     p,q=point_pair('CouncilChamber',*SENATE)
     p.slab('PaleFlags',0,-15.126,-.023,27.64,28.214,.561,c=.83)
     q.slab('Collision',0,-15.126,0.,27.64,28.214,.624)
-    # Three-colour passage, central medallion and a raised bench at the east.
+    # Polychrome tablets along the west aisle and a raised bench at the east.
     for j in range(5):
         y=-3.401-j*3.65
-        opus_panel(p,0,y,.009,3.573,'Pavonazzetto' if j%2 else 'Verde','Giallo')
+        council_path(p,0,y,.007,3.573,'Pavonazzetto' if j%2 else 'Chalk')
     for s in (-1,1):
         for u,m,b in [(1.93,'Black',.19),(2.234,'Giallo',.412),(2.611,'Verde',.315)]:
             p.slab(m,s*u,-10.797,.002,b,18.914,.122,.011,c=.841)
