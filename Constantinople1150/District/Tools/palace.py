@@ -2,7 +2,7 @@
 
 Procopius gives an order for the Senate and the vaulting scheme of the
 Chalke. Their 1150 survival, position, dimensions and finishes are hypotheses.
-The gate has a sheltered approach open as far as the inner double doors.
+Walk west out of the Senate, then south through the open bronze leaves.
 """
 from verger import *
 from marble import opus_panel,skirt
@@ -106,61 +106,19 @@ def anthemion(p,w,z,k=1.,palette=0):
             if j%2:
                 a.rod('Giallo',(x,side*.786,.868),(x,side*.883,.868),.063,n=10)
         festoon(a.sub(y=side*.822,a=0 if side==1 else 180),w-.05,.612,'BlueSmalt' if not palette else 'RedSmalt',.923)
-def side_senate(p,q,w,high):
-    feet(p,w,16,'Blocks')
-    y=.044
-    for j in range(11):
-        z=1.331+j*1.434
-        p.box('Limestone',0,.021,z,w+.048,.11,.187,.017,c=.753+.024*(j%4))
-    n=round(w/5.)
-    for i in range(n):
-        x=((i+.5)/n-.5)*w
-        a=p.sub(x,y)
-        a.box('Blocks',0,-.047,-.736,w/n-.019,.271,1.536,.017,c=.833,chip=.98,offset=True)
-        a.box('Limestone',0,-.002,.752,w/n+.015,.328,.237,.017,c=.859)
-        blind_arch(a,0.,.064,1.367,w/n-.998,5.563,'OldBrick','PaleBrick',1)
-        blind_arch(a,0.,.218,2.973,1.931,3.217,'Limestone','Dark',2,True)
-        blind_arch(a,0.,.171,9.115,w/n-1.488,4.868,'OldBrick','Dark',3,True)
-        for u in [-1,1]:
-            a.box('OldBrick',u*(w/n*.5-.218),.119,.183,.436,.667,high-.179,.017,c=.841,offset=True)
-            for z in [.977,7.104,14.378]:a.box('Chalk',u*(w/n*.5-.218),.141,z,.471,.767,.262,.022,c=.897)
-        if i%2:
-            sitting(p,q,x,1.017,-.72,0)
-            pots(p,x-1.567,1.081,-.718,1,'Nettle',1.182,600+i)
-        else:roots(p,x,.34,w/n-.821,.347,-.709,22)
-    decorated_rim(p.sub(y=.434),w,high-.163,1.135)
-    bands(p,w,7.297,.39,scale=1.353)
 def senate_house():
+    import council
     p,q=point_pair('GreatSenate',*SENATE)
-    # Carcase with a shallow recessed central portal and blind side lights.
-    width=29.86;d=29.48;height=17.833
-    p.box('RedBrick',0,-d*.5-.821,-1.09,width,d-1.64,height+1.111,c=.847)
-    q.box('Collision',0,-d*.5-.822,-1.173,width,d-1.656,height+1.176)
-    for i in [-1,1]:
-        p.box('OldBrick',i*8.773,-.848,-1.19,12.321,1.733,height+1.217,.029,c=.807)
-        q.box('Collision',i*8.773,-.819,-1.032,12.357,1.723,height+1.031)
+    width,d,height=council.WIDTH,council.LENGTH,council.HEIGHT
+    council.facade(p,q)
+    for i in (-1,1):
         a,b=inset(p,q,i*width*.5,-d*.5,0,-i*90)
-        side_senate(a,b,d,height)
-    p.box('PaleBrick',0,-.837,7.688,5.264,1.724,height-7.665,c=.861)
-    p.box('Cream',0,-.936,.0,5.237,.287,7.733,c=.39)
-    opening(p.sub(y=-.724),q.sub(y=-.724),5.271,7.791,1.47,False,'Consistorium','Chalk',True)
-    a,b=inset(p,q,0,-d,0,180)
-    side_senate(a,b,width,height)
+        council.returns(a,b,d)
+    council.returns(*inset(p,q,0,-d,0,180),width,back=True)
     p.box('Limestone',0,-d*.5,height-.119,width+.691,d+.779,.598,.054,c=.826)
     hipped_roof(p.sub(y=-d*.5),width,d,height+.406,.531,.372,.314,'Tiles',1)
-    for i in [-1,1]:
-        revet(p.sub(i*8.981,.029),11.819,8.47,'Proconnesian','Pavonazzetto',seed=i+71)
-        for v in [5.994,12.717]:
-            blind_arch(p,i*v,.142,1.322,3.061,5.543,'Chalk','Porphyry',1)
-            rosette(p,i*v,.262,4.122,.942,'Giallo','Verde',12)
-        for v in [5.89,12.092]:
-            blind_arch(p,i*v,.042,9.334,3.311,4.831,'Proconnesian','Dark',3,True)
-        for z in [.83,8.375,14.426]:
-            bands(p.sub(i*9.017),11.663,z,.133)
-    blind_arch(p,0,.06,9.531,5.379,5.953,'Pavonazzetto','Dark',3,True)
-    decorated_rim(p.sub(y=.063),width,height-.63,1.193)
-    p.mesh.flush()
-    platform(p.sub(y=5.783),q.sub(y=5.783),26.086,13.762)
+    p.arch('Lead',0,.18,13.222,11.51,.641,.352,n=91,rise=4.903)
+    platform(p.sub(y=5.783),q.sub(y=5.783),26.086,13.762,material='Chalk')
     # A paved route to the bronze-clad gate. Three inlaid panels catch the
     # light, with black and green strips inset on both sides.
     for i in range(3):opus_panel(p,0,2.596+3.718*i,.027,3.575,['Porphyry','Verde','Pavonazzetto'][i],'Black')
@@ -173,25 +131,36 @@ def senate_house():
         standard(p,q,s*3.893,1.141,.018,power=1.692)
         for t in [-1,1]:pots(p,s*6.27+t*1.538,1.357,.013,0 if t<0 else 2,'Fern',1.297,int(s*41+t*6))
     paired(p,q)
+    council.chamber()
 def colonnade():
     p,q=point_pair('SixColumns',*SENATE)
     # Procopius Buildings I.10. Two giant pale columns beside the facade,
     # four more in a row in front. Shallow curved roof on marble beams.
     shaft=11.448;spring=13.222;rise=4.24
-    key=column('MarbleOfSenate',.692,shaft,'Proconnesian','Chalk')
+    surfaces['SenateWhite']=dict(surfaces['Chalk'],metres=[4.861,8.172],fine=True)
+    key=column('MarbleOfSenate',.692,shaft,'SenateWhite','MarbleCut')
     for y,seq in [(10.927,(-3,-1,1,3)),(1.553,(-3,3))]:
         for i in seq:
             x=i*3.637
-            p.instance(key,x,y,0.)
+            p.instance(key,x,y,0,90*((i+3)//2+int(y<5)))
             supports(q,x,y,-.041,.703,shaft)
+            q.box('Collision',x,y,-.018,2.232,2.232,.475)
+            q.drum('Collision',x,y,.447,1.001,.55,n=20)
             if y>5.:
                 for k in range(4):
                     a=p.sub(x,y,0,90*k)
                     a.box('MarbleCut',0,1.098,.194,2.171,.158,.093,.014,c=.776,chip=.917)
-                # The statuary is a separate asset pass.
-                p.box('Pavonazzetto',x,y,spring,1.743,1.743,.951,.027,c=.881)
-                p.box('Chalk',x,y,spring+.932,1.832,1.836,.176,.023,c=.947)
+    # Two lead-lined gutters. Keep the middle free of unused pedestals.
     anthemion(p.sub(0,10.916),23.734,shaft)
+    p.slab('Lead',0,10.919,spring+.162,23.821,2.147,.092,.024,c=.822)
+    for s in (-1,1):
+        a=p.sub(s*11.528,0,spring+.102)
+        a.box('Lead',0,5.459,0,.631,11.211,.089,.017,c=.73)
+        a.box('Lead',s*.301,5.469,.065,.094,11.259,.244,.017,c=.78)
+        a.box('MarbleCut',0,11.446,-.055,.815,1.61,.327,.025)
+        a.box('Lead',0,12.327,.243,.477,1.144,.063,.014)
+        for t in (-1,1):a.box('Lead',t*.219,12.327,.271,.054,1.144,.198,.014)
+        a.box('Pavonazzetto',0,11.498,.266,.552,.661,.226,.014)
     for s in [-1,1]:
         a=p.sub(10.907*s,5.023,0,s*90)
         anthemion(a,10.196,shaft,1.,1)
@@ -223,7 +192,7 @@ def chalkites(p,width,thick,bottom,top):
     mosaic.gate(p,width,thick,bottom,top)
 def gate_portal(p,q,front=True):
     # Faces +Y. Both ends of the longer axis have gates. The inner leaves
-    # close the route. The public can circulate freely under the central dome.
+    # swing toward the domed hall, leaving the centreline open.
     width=19.91
     clear=7.513 if front else 5.608
     rise=5.706 if front else 7.48
@@ -252,7 +221,7 @@ def gate_portal(p,q,front=True):
             panel(a,0,1.239,1.41,1.215,3.63,'Chalk','Giallo','Verde')
             rosette(a,0,1.331,3.477,.323,'Proconnesian','Porphyry')
     else:
-        opening(p,q,clear,rise,thick,False,'Chalke','BronzeDoor',True)
+        opening(p,q,clear,rise,thick,True,'Chalke','BronzeDoor',True)
         p.box('GoldVault',0,0,rise-.079,clear+.028,thick,high-rise+.084)
         blind_arch(p,0,.801,8.612,4.697,5.456,'Proconnesian','Porphyry',1)
         rosette(p,0,.973,11.188,1.655,'Gilt','Verde',12)
@@ -263,7 +232,7 @@ def gate_portal(p,q,front=True):
         a=p.sub(x)
         a.box('RedBrick' if front else 'PaleBrick',0,0,-.747,dx+.004,thick,high+.747,c=.848)
         q.box('Collision',x,.076,-.511,dx,thick+.331,high+.519)
-        for f in [1,-1] if front else [1]:
+        for f in [1,-1]:
             b=a.sub(y=f*thick*.5,a=0 if f>0 else 180)
             if f==-1 or not front:
                 revet(b,dx-.01,8.361,'Cipollino','Porphyry',seed=73+s*4+int(front))
@@ -369,8 +338,11 @@ def mosaic_drum(p,r,spring):
         a.box('Chalk',0,.096,3.103,face+.157,1.268,.271,.041,c=.862)
         a.box('Lead',0,.599,3.36,face+.198,.467,.094,.012,c=.861)
     p.ring('Giallo',0,0,z+3.316,r,.236,n=72)
-    curved_cap(p,z+3.331,r,4.384,64,21,'Lead','GoldVault',thickness=1.326,seams=16,ribs=16,centre_radius=1.661)
-    wreath(p.sub(z=z+7.526),1.608)
+    # A lost sixth-century subject, projected onto the dome as an
+    # interpretation. Its position and survival in 1150 are uncertain.
+    curved_cap(p,z+3.331,r,4.384,128,44,'Lead','GoldVault',thickness=1.326,seams=16,art='Triumph')
+    p.ring('BlueSmalt',0,0,z+3.671,r-.029,.092,128,9)
+    p.ring('RedSmalt',0,0,z+3.811,r-.037,.048,128,8)
     p.lathe('Bronze',0,0,z+8.86,[(0,.738),(.174,.66),(.242,.367),(.47,.196),(.63,.197)],n=24)
     cross_finial(p,0,0,z+9.188,2.233,'Gilt',0)
 def gates():
@@ -436,7 +408,13 @@ def gates():
         p.mesh.flush()
     # Inner surface of the dome and facade of the drum.
     mosaic_drum(p,r,spring)
-    hang(p,0,0,23.885,7.433,'Polykandelon_Disc',2.047,1.979)
+    # Keep the central subject clear from below. Both chains terminate
+    # on the curved soffit at the same radius.
+    x=3.834
+    apex=spring+r+3.331+4.384*sqrt(1.-(x/r)**2)
+    for sign in (-1,1):
+        hang(p,x*sign,0,apex+.032,7.433,'Polykandelon_Disc',1.67,1.486)
+    lamp(p.pt(.34,.091,18.937),'SkyFill',1284,777,5350)
     paired(p,q)
 def stoa_back(p,q,n,openings,step=4.75,style=0,omit=()):
     # Treat the blank side of each of the long walks. Edge relief, small
@@ -559,6 +537,21 @@ def palace_visits():
         stop('Verde',40.141,103.136,.377,4,90,1.247,False),
         stop('_End',40.259,111.676,-.337,5,93,.1,False),
         stop('Palace',47.841,112.616,-.338,29,90,1.558,False)])
+    inspection('Council',[
+        stop('Square',5.761,114.988,-.31,8,1,1.769),
+        stop('_Stoa',20.967,115.113,-.341,11,-25,.14,False),
+        stop('_Bend',29.084,107.156,-.34,31,-39,.15,False),
+        stop('Porch',29.472,94.566,-.34,9,-2,1.472,False),
+        stop('Doorway',44.141,94.268,.377,5,0,1.604,False),
+        stop('Aisle',52.942,94.186,.377,12,0,1.62,False),
+        stop('Documents',57.977,94.189,.377,0,-42,1.394,False),
+        stop('Bench',65.109,94.213,.377,2,0,1.526,False),
+        stop('Rostrum',71.412,94.237,.809,9,180,1.456,False),
+        stop('Lights',61.501,94.23,.377,46,-96,1.937,False),
+        stop('Out',44.616,94.227,.377,7,180,1.346,False),
+        stop('_Stairs',29.159,94.184,-.343,5,180,.159,False),
+        stop('Turn',30.362,109.473,-.34,7,61,1.637,False),
+        stop('Gate',47.841,112.616,-.338,29,90,1.558,False)])
     inspection('Chalke',[
         stop('FromChurch',43.521,64.091,-.355,11,91,1.886),
         stop('_Way',43.167,75.412,-.343,0,99,.13,False),
@@ -571,7 +564,9 @@ def palace_visits():
         stop('Inner',47.813,127.848,-.271,16,90,1.766,False),
         stop('Chandelier',47.799,138.162,-.283,72,88,1.529,False),
         stop('Doors',47.811,145.723,-.295,22,90,1.291,False),
+        stop('_West',43.418,145.472,-.29,5,134,.11,False),
         stop('Stone',43.823,147.532,-.29,5,191,1.261,False),
+        stop('_Rejoin',43.418,145.472,-.29,3,-61,.11,False),
         stop('Back',46.998,142.575,-.294,12,-85,1.377,False),
         stop('_Main',47.819,128.194,-.294,0,-87,.138,False),
         stop('Outer',47.746,116.543,-.337,16,192,1.349,False),
@@ -584,6 +579,7 @@ def palace_visits():
         stop('Balcony',64.491,113.41,-.34,16,125,1.586),
         stop('Night',47.669,113.641,-.34,24,90,2.176,True,True),
         stop('ByNight',47.819,131.147,-.294,14,89,2.173,True,True),
+        stop('Triumph',47.798,137.856,-.295,88.9,90,1.842)+[68.],
         stop('Dome',47.890,138.413,-.293,79,170,1.263,True,True),
         stop('Mosaic',47.781,120.988,-.337,70,90,1.89,True,True)+[22.],
         stop('Glare',27.442,98.067,-.34,4,46,1.867),

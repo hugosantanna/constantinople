@@ -175,7 +175,8 @@ void ADistrictMode::BeginPlay()
                     TEXT("MI_Panel_Basil"),TEXT("MI_Panel_Theologian"),TEXT("MI_Panel_Dionysios"),
                     TEXT("MI_Panel_Nicholas"),TEXT("MI_Panel_Armenia"),TEXT("MI_Panel_Anthimos"),
                     TEXT("MI_Panel_Unidentified"),TEXT("MI_Panel_Methodios"),TEXT("MI_Panel_Thaumaturge"),
-                    TEXT("MI_Panel_Cyril"),TEXT("MI_Panel_Athanasius")};
+                    TEXT("MI_Panel_Cyril"),TEXT("MI_Panel_Athanasius"),
+                    TEXT("MI_Panel_Chalkites"),TEXT("MI_Panel_Triumph")};
                 if(Inferred.Contains(Key))
                     if(auto* Glass=Facade->CreateDynamicMaterialInstance(I))UncertainGlass.Add(Glass);
             }
