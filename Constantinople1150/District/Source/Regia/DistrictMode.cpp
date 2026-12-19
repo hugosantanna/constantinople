@@ -230,7 +230,7 @@ void ADistrictMode::BeginPlay()
         GroveVeil=1.f;
         GroveDark=32.f;
     }
-    StepGrove(0.f);
+    StepGrove(0.f,FVector::ZeroVector);
     if(bInspect)
     {
         if(!ValidTestName(Test))
@@ -467,7 +467,7 @@ void ADistrictMode::Tick(float Dt)
     const auto VisitorPosition=ReviewPosition(V);
     Acoustics->Listen(VisitorPosition,Dt,bNight);
     StepBarrier(Dt);
-    if(!bFreeze)StepGrove(Dt);
+    if(!bFreeze)StepGrove(Dt,VisitorPosition);
     if(Time>=NextLightUpdate)
     {
         NextLightUpdate=Time+.048f;
@@ -689,6 +689,7 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
                 if(!CaptureSky(W)){Finish(false,TEXT("Sky mismatch at ")+W.Label);return;}
             }
             else if(bNight!=W.Dusk)SetLight(W.Dusk);
+            if(Test==TEXT("GroveFlight")||Test==TEXT("GroveHours"))TorchChoice=0;
             bApproach=true;
             return;
         }

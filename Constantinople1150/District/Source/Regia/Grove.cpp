@@ -5,6 +5,7 @@
 #include "Components/LocalFogVolumeComponent.h"
 #include "Components/BoxComponent.h"
 #include "EngineUtils.h"
+#include "Engine/LocalFogVolume.h"
 
 namespace RegiaGrove
 {
@@ -75,21 +76,24 @@ void ADistrictMode::PrepareGrove()
     // to keep close faces legible. Do not tint the global sky or skylight.
     for(const auto& Offset:{FVector(0.,1670.,3980.),FVector(-760.,-2700.,3510.),FVector(420.,-7040.,3210.)})
     {
-        auto* Fog=NewObject<ULocalFogVolumeComponent>(this);
+        // GameMode is hidden (AInfo). A local fog actor owns a visible
+        // component, so the renderer can actually register its scene proxy.
+        auto* Volume=GetWorld()->SpawnActor<ALocalFogVolume>();
+        if(!Volume)continue;
+        auto* Fog=Volume->GetComponent();
         Fog->SetMobility(EComponentMobility::Movable);
         Fog->SetWorldLocation(RegiaGrove::Porch+FVector(Offset.X,Offset.Y,-148.));
         Fog->SetWorldScale3D(FVector(Offset.Z/ULocalFogVolumeComponent::GetBaseVolumeSize()));
         Fog->SetFogAlbedo(FLinearColor(.43f,.585f,.562f));
         Fog->SetFogPhaseG(.14f);
-        Fog->SetHeightFogFalloff(5.5f);
-        Fog->SetHeightFogOffset(.065f);
+        Fog->SetHeightFogFalloff(1260.f);
+        Fog->SetHeightFogOffset(.048f);
         Fog->SetFogStartDistance(115.f);
-        Fog->RegisterComponent();
         GroveMist.Add(Fog);
     }
 }
 
-void ADistrictMode::StepGrove(float Delta)
+void ADistrictMode::StepGrove(float Delta,const FVector& Eye)
 {
     using namespace RegiaGrove;
     // Close the last door just before the first stair climber is visible.
@@ -107,14 +111,17 @@ void ADistrictMode::StepGrove(float Delta)
         CrewClock=FMath::Fmod(CrewClock+Delta,26.4f);
         PracticeClock=FMath::Fmod(PracticeClock+Delta,9.f);
     }
-    const float Mist=Smooth(GroveCurfew/8.f);
+    // A sphere also reaches beneath the ground. Withdraw the street
+    // haze on the staircase so it does not brighten the underground rooms.
+    const float Above=Smooth(float((Eye.Z-Porch.Z+282.)/264.));
+    const float Mist=Above*(.045f+.955f*Smooth(GroveCurfew/8.f));
     if(FMath::Abs(MistLevel-Mist)>.025f||(Mist!=MistLevel&&(Mist==0.f||Mist==1.f)))
     {
         for(auto& Item:GroveMist)if(auto* Fog=Item.Get())
         {
-            Fog->SetRadialFogExtinction(.058f+.217f*Mist);
-            Fog->SetHeightFogExtinction(.122f+.449f*Mist);
-            Fog->SetFogEmissive(FLinearColor(.015f,.029f,.024f)*Mist);
+            Fog->SetRadialFogExtinction(.41f*Mist);
+            Fog->SetHeightFogExtinction(1.07f*Mist);
+            Fog->SetFogEmissive(FLinearColor(.027f,.087f,.105f)*Mist);
         }
         MistLevel=Mist;
     }

@@ -271,7 +271,7 @@ private:
     void PrepareGrove();
     bool StartGroveVisit(AVisitor* V,APlayerController* PC);
     bool CheckGroveVisit(AVisitor* V,APlayerController* PC,const FVector& StartPoint);
-    void StepGrove(float Delta);
+    void StepGrove(float Delta,const FVector& Eye);
     bool VisitGrove(AVisitor* V,APlayerController* PC,bool Pier=false,bool Return=false);
     void PrepareBarrier();
     void PullBarrier(AVisitor* V,APlayerController* PC);
