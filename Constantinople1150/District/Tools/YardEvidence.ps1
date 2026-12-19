@@ -1,0 +1,174 @@
+# Optional read-only audit of one native review against the current checkout.
+# This script never starts Unreal or writes to the review.
+# .\YardEvidence.ps1 -Shot TestPad -Group Exercise
+# .\YardEvidence.ps1 -Shot TestKnot -ResultFile .\result.txt -Portuguese
+# .\YardEvidence.ps1 -Shot TestVisit -Group Archive -AllowPreMangana
+[CmdletBinding(DefaultParameterSetName='Review')]
+param(
+    [Parameter(Mandatory)][ValidateSet('Check','TestPad','TestVisit','TestBench','TestKnot')][string]$Shot,
+    [Parameter(Mandatory,ParameterSetName='Review')][ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group,
+    [Parameter(Mandatory,ParameterSetName='File')][string]$ResultFile,
+    [Parameter(Mandatory,ParameterSetName='Report')][AllowEmptyCollection()][string[]]$Report,
+    [Parameter(ParameterSetName='File')][Parameter(ParameterSetName='Report')][switch]$Portuguese,
+    [switch]$AllowPreMangana,
+    [string]$District
+)
+$ErrorActionPreference='Stop'
+if(!$District){$District=Split-Path -Parent $PSScriptRoot}
+if($AllowPreMangana -and $Shot -ne 'TestVisit'){throw '-AllowPreMangana applies to TestVisit only.'}
+if($PSCmdlet.ParameterSetName -eq 'Review'){
+    $folder=Join-Path $District "Checks/Yard/$Group/$Shot"
+    $flags=@(Get-Content -LiteralPath "$folder/arguments.txt")
+    if($flags -notcontains "-YardFilm=$Shot" -or $flags -notcontains "-YardGroup=$Group"){
+        throw "Capture arguments disagree with $Group/$Shot."
+    }
+    $Portuguese=$flags -contains '-YardPT'
+    if($Portuguese -ne ($flags -contains '-PT')){throw "Language flags disagree in $folder."}
+    $relative="Saved/DistrictReview/Yard/$Group/$Shot/result.txt"
+    $ResultFile=Join-Path $folder $relative
+    if(!(Test-Path -LiteralPath $ResultFile -PathType Leaf)){$ResultFile=Join-Path $District $relative}
+}
+if($PSCmdlet.ParameterSetName -eq 'Report'){$ResultFile='in-memory report'}
+else{$Report=Get-Content -LiteralPath $ResultFile -Encoding UTF8}
+$lines=@($Report|Where-Object {-not [string]::IsNullOrWhiteSpace($_)})
+function Stop-YardReview([string]$Detail){
+    throw "$Shot evidence mismatch. $Detail Compare the capture with this checkout. Inspect $ResultFile."
+}
+function Assert-YardLine([string]$Pattern){
+    if(@($lines -match $Pattern).Count -ne 1){Stop-YardReview "Expected exactly one '$Pattern'."}
+}
+function Get-YardIds([string]$File,[string]$Call,[int]$Minimum){
+    $source=Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $District "Source/Regia/$File")
+    $source=$source -replace '(?m)//[^\r\n]*',''
+    $ids=@([regex]::Matches($source,'\b'+$Call+'\s*\(\s*"(\w+)"')|ForEach-Object {$_.Groups[1].Value})
+    if($ids.Count -lt $Minimum -or @($ids|Sort-Object -Unique).Count -ne $ids.Count){
+        throw "Cannot identify the $Call catalogue in $File. Review the source layout before auditing this report."
+    }
+    return $ids
+}
+
+$failure=@($lines -match '^FAILED')
+if($failure){Stop-YardReview ($failure -join ', ')}
+$end=if($Shot -eq 'Check'){'success=1'}else{'complete=1'}
+if(@($lines -match '^(success|complete)=').Count -ne 1 -or $lines[-1] -ne $end){
+    Stop-YardReview "Expected one final '$end'."
+}
+
+if($Shot -eq 'Check'){
+    # Several native suites run outside the aggregate counter. An older
+    # package can report 292 checks and omit the uncut rehearsal.
+    foreach($pattern in @(
+        '^Yard menu: .+ passed\.$','^Yard audio cases=[1-9]\d* .+ stereo=1 repeat=1$',
+        '^Combat study: .+ passed\.$','^Blue Knot: .+ passed\.$',
+        '^Blue Knot balance geometry: [1-9]\d* triangles in [1-9]\d* sections\.$',
+        '^Blue Knot threads geometry: [1-9]\d* triangles in [1-9]\d* sections\.$',
+        '^court 0 paving=1089 camera=256 deltaCm=\d+(\.\d+)? blocked=0$',
+        '^court 1 paving=1089 camera=256 deltaCm=\d+(\.\d+)? blocked=0$'
+    )){Assert-YardLine $pattern}
+    $rehearsal=@($lines -match '^PASS rehearsal ')
+    if($rehearsal.Count -ne 1 -or
+       $rehearsal[0] -notmatch '^PASS rehearsal frames=([1-9]\d*) hits=(\d+)/(\d+) parries=\d+/\d+$' -or
+       [int]$Matches[1] -gt 2100 -or ([int]$Matches[2]+[int]$Matches[3]) -lt 1){
+        Stop-YardReview 'Expected a completed duel rehearsal with at least one hit.'
+    }
+
+    $weapons=@(Get-YardIds 'YardKit.cpp' 'Weapon' 11)
+    $classes=@(Get-YardIds 'YardTrees.cpp' 'Build' 6)
+    $levels=@(Get-YardIds 'YardTrees.cpp' 'Level' 3)
+    $seen=@{}
+    foreach($row in ($lines -match '^weapon ')){
+        if($row -notmatch '^weapon (\w+) damage=\d+(?:\.\d+)? speed=\d+(?:\.\d+)? reach=\d+$' -or
+           $Matches[1] -notin $weapons -or $seen.ContainsKey($Matches[1])){
+            Stop-YardReview "Unexpected or duplicate weapon check '$row'."
+        }
+        $seen[$Matches[1]]=$true
+    }
+    if($seen.Count -ne $weapons.Count){Stop-YardReview "Expected $($weapons.Count) distinct weapon checks."}
+
+    # Three levels and six classes give 108 ordered pairings. A finished
+    # report needs every pairing and an actual winner in every row. Check
+    # the score against the rows without prescribing who should win a bout.
+    $needed=$levels.Count*$classes.Count*$classes.Count
+    $totals=@($lines -match '^checks=')
+    if($totals.Count -ne 1 -or $totals[0] -notmatch '^checks=(\d+) duels=(\d+) finished=(\d+) attackerWins=(\d+)$'){
+        Stop-YardReview 'Missing or malformed summary.'
+    }
+    $count=[int]$Matches[1]
+    $victories=[int]$Matches[4]
+    if($count -lt 292 -or [int]$Matches[2] -ne $needed -or [int]$Matches[3] -ne $needed){
+        Stop-YardReview "Expected at least 292 checks and $needed finished duels. Saw $totals."
+    }
+    $seen=@{}
+    $wins=0
+    foreach($row in ($lines -match '^duel ')){
+        if($row -notmatch '^duel (\w+) (\w+) (\w+) \d+(\.\d+)? winner=([01])$' -or
+           $Matches[1] -notin $levels -or $Matches[2] -notin $classes -or $Matches[3] -notin $classes){
+            Stop-YardReview "Unexpected or unfinished duel '$row'."
+        }
+        $key="$($Matches[1]) $($Matches[2]) $($Matches[3])"
+        if($seen.ContainsKey($key)){Stop-YardReview "Duplicate matchup '$key'."}
+        $seen[$key]=$true
+        if($Matches[5] -eq '0'){$wins++}
+    }
+    if($seen.Count -ne $needed){Stop-YardReview "Expected $needed distinct duels, found $($seen.Count)."}
+    if($wins -ne $victories){Stop-YardReview "Summary claims $victories attacker wins, found $wins."}
+    Write-Output "Verified $count checks, $needed finished matchups, both courts and the duel rehearsal in $ResultFile"
+    return
+}
+
+# Scope the Check(...) calls to one native function or branch, including
+# multiline conditions and multiple actions on the same line. Distinguish a
+# change in source layout from a bad report so a reviewer can update the tool.
+$entry=@{
+    TestPad='void\s+FYardMenu::TestPad\s*\([^)]*\)'
+    TestVisit='else\s+if\s*\(\s*Visit\s*\)'
+    TestBench='else\s+if\s*\(\s*FilmShot\s*==\s*"TestBench"\s*\)'
+    TestKnot='else\s+if\s*\(\s*FilmShot\s*==\s*"TestKnot"\s*&&\s*Journal\s*\)'
+}
+$file=if($Shot -eq 'TestPad'){'YardMenu.cpp'}else{'YardCapture.cpp'}
+$code=Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $District "Source/Regia/$file")
+$block=[regex]::Match($code,'(?ms)^([ \t]*)'+$entry[$Shot]+'\s*\{.*?^\1\}').Value
+$block=$block -replace '(?m)//[^\r\n]*',''
+$pattern=if($Shot -eq 'TestKnot'){'\bCheck\s*\(\s*(\d+)\s*,\s*(\d+)\s*\)\s*;'}
+         else{'\bCheck\s*\(\s*(\d+)\s*,[^;]*?TEXT\s*\(\s*"([^"]+)"\s*\)\s*\)\s*;'}
+$actions=[regex]::Matches($block,$pattern)
+if(!$actions.Count -or $actions.Count -ne [regex]::Matches($block,'\bCheck\s*\(').Count){
+    throw "Cannot identify the $Shot actions in $file. Review the source layout before auditing this report."
+}
+$expected=@(
+    foreach($action in $actions){
+        $frame=$action.Groups[1].Value
+        $label=$action.Groups[2].Value
+        if($Shot -eq 'TestKnot'){"PASS frame=$frame expected=$label stage=$label"}
+        else{"PASS $frame $label"}
+    }
+    if($Shot -eq 'TestKnot'){
+        if($Portuguese){'PASS equipped=Knot'}else{'PASS equipped=Balance'}
+    }
+)
+$actual=@($lines -match '^PASS ')
+if($Shot -eq 'TestVisit'){
+    # A complete older visit stops at the journal. Never excuse a partial
+    # map transition or missing earlier clock / menu assertions.
+    if($AllowPreMangana -and $actual.Count -eq 19 -and $expected.Count -ge 19 -and
+       $expected[18] -eq 'PASS 351 close journal'){
+        $expected=$expected[0..18]
+        Write-Warning 'Reviewing a pre-Mangana archive. No map transfer or held B was verified.'
+    }else{
+        foreach($marker in '354 open city map','356 map B selects Mangana','359 on foot at Mangana'){
+            if($expected -notcontains "PASS $marker"){
+                throw "The native TestVisit source lacks '$marker'. Check the checkout used for review."
+            }
+        }
+    }
+}
+for($i=0;$i -lt [Math]::Max($expected.Count,$actual.Count);$i++){
+    # FName spelling in a reward can vary in case. Require the ordered list,
+    # since a single last-action marker would also accept a stale mixed-input run.
+    $want=if($i -lt $expected.Count){$expected[$i]}else{'end of actions'}
+    $seen=if($i -lt $actual.Count){$actual[$i]}else{'end of actions'}
+    if($want -ne $seen){
+        Stop-YardReview "Expected '$want', saw '$seen' ($($actual.Count)/$($expected.Count) actions)."
+    }
+}
+Write-Output "Verified $($actual.Count) ordered $Shot actions in $ResultFile"

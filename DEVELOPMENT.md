@@ -34,7 +34,7 @@ Press **F** in the development launcher or run `Develop.cmd Film` with an up-to-
 
 ```powershell
 .\Develop.cmd Film -Name FirstDuel
-.\Develop.cmd Film -Cut Combat -Name FirstHighlights -Windows .\Constantinople1150\DistrictBuildDevBronzeYard\Windows
+.\Develop.cmd Film -Cut Combat -Name FirstHighlights -Windows .\Constantinople1150\DistrictBuildDevMangana\Windows
 .\Develop.cmd Film -Cut Combat -FromTake FirstHighlights -Portuguese -Name HighlightsPT
 ```
 
@@ -54,12 +54,26 @@ To check the actual Windows build, close other Unreal sessions, open `Develop.cm
 
 ```powershell
 $tools = '.\Constantinople1150\District\Tools'
-$windows = '.\Constantinople1150\DistrictBuildDevBronzeYard\Windows'
+$windows = '.\Constantinople1150\DistrictBuildDevMangana\Windows'
 & "$tools\JointWalk.ps1" -Windows $windows
-& "$tools\Yard.ps1" -Windows $windows -Shot Check
+$group = 'Exercise' + (Get-Date -Format 'yyyyMMddHHmmss')
+& "$tools\Yard.ps1" -Windows $windows -Group $group -Shot Check
+& "$tools\Yard.ps1" -Windows $windows -Group $group -Shot TestVisit -Step 15
 ```
 
 `District/Checks/Joint…/joint-walk.json` records the executable, content and route hashes, placements, expected and reported distances and errors. It checks that the same packaged files were present before and after the run. Each route's own `result.txt` has the full measurements. The market exercises 19 actions between two placements. The two [Mangana](Constantinople1150/Docs/Mangana.md) circuits must pass the sea gate in both directions, reach the landing and cover more than 1.4 km each. These runs have no renderer. Inspect the [gate crossing](Constantinople1150/Docs/GateCourt.md), [street lights](Constantinople1150/Docs/Headland.md), water in motion, [combat poses](Constantinople1150/Docs/BronzeYardContact.md) and [uncut trainer bout](Constantinople1150/Docs/UncutDuel.md) separately before recommending a build.
+
+### Review a captured exercise
+
+[Yard.ps1](Constantinople1150/District/Tools/Yard.ps1) verifies each new exercise against this checkout. The following commands repeat that comparison without opening the game. The last command tests the reviewer with synthetic reports.
+
+```powershell
+& "$tools\YardEvidence.ps1" -Group $group -Shot Check
+& "$tools\YardEvidence.ps1" -Group $group -Shot TestVisit
+& "$tools\YardEvidenceTest.ps1"
+```
+
+`Check` needs every pairing once, consistent totals, both court surveys and a completed duel rehearsal. `TestVisit` follows 22 actions, including the map transfer to Mangana. `TestPad`, `TestBench` and `TestKnot` check each action in order against the [native exercises](Constantinople1150/Docs/BronzeYard.md#persistence-and-testing). An older build can produce a complete set of frames yet miss an input. For a preserved pre-pier visit only, `-AllowPreMangana` recognizes the previous 19-action sequence and warns about the untested map shortcut.
 
 ## Separate Chronicle prototype
 

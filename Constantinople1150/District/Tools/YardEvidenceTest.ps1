@@ -1,0 +1,139 @@
+# Offline tests for YardEvidence.ps1. All reports are synthetic, in memory
+# and deliberately independent of the reviewer's native source parser.
+[CmdletBinding()]
+param([string]$District)
+$ErrorActionPreference='Stop'
+if(!$District){$District=Split-Path -Parent $PSScriptRoot}
+$reviewer=Join-Path $PSScriptRoot 'YardEvidence.ps1'
+$script:Cases=0
+function Test-YardReport {
+    param(
+        [string]$Shot,[string[]]$Rows,[string]$Reject='',
+        [switch]$Portuguese,[switch]$AllowPreMangana
+    )
+    $script:Cases++
+    try{
+        $result=& $reviewer -Shot $Shot -Report $Rows -District $District -Portuguese:$Portuguese -AllowPreMangana:$AllowPreMangana -WarningAction SilentlyContinue
+    }catch{
+        if(!$Reject -or $_.Exception.Message -notmatch $Reject){throw}
+        return
+    }
+    if($Reject){throw "Case $script:Cases accepted invalid $Shot evidence. Expected '$Reject'."}
+    if($result -notlike 'Verified *'){throw "Case $script:Cases did not verify $Shot."}
+}
+function New-YardActions([string[]]$Labels){
+    foreach($label in $Labels){"PASS $label"}
+    'complete=1'
+}
+
+$pad=New-YardActions @(
+    '5 on foot','18 pad inventory','27 weapon anchor','35 off hand anchor','43 inspect fitted shield',
+    '49 right stick turns and zooms the inspection camera','53 try round shield without equipping',
+    '56 right stick returns the orbit','59 inspect fitted shield in orbit','62 equip shield in place',
+    '64 back leaves inspection in inventory','70 spells without stale notice',
+    '78 inspect spell destination','86 swap spell bindings','92 talents','117 inspect training mode',
+    '124 choose free practice','140 begin with chosen gear','151 R3 swaps combat shoulder',
+    '171 Q restores combat shoulder','211 hold guard','217 pause clears held input',
+    '233 resume without guard','244 cast with up','264 keep bout','273 inspect bearded axe',
+    '281 inspect with keyboard','282 next bout equipment','285 escape leaves inspection in inventory',
+    '291 return to previous fighter','301 resume without using flask','310 staged loadout retained',
+    '320 desktop prompts','333 pad prompts','353 return to walk'
+)
+$visit=New-YardActions @(
+    '9 on foot','23 inventory','30 independent yard daylight','39 talents','52 spells','66 trainer',
+    '102 bout','179 advance','196 strike','216 pause for gear','234 close inventory','251 resume',
+    '273 return to walk','276 restore sleeping street and clock','289 alternate entrance',
+    '310 return again','322 open journal','334 accept the case','351 close journal','354 open city map',
+    '356 map B selects Mangana','359 on foot at Mangana'
+)
+$bench=New-YardActions @(
+    '48 study loop','68 freeze','97 step','106 rewind','128 edit','139 alternate','173 reset',
+    '186 read preset','203 return to gear','332 live isolation','377 paused bout','408 close on foot'
+)
+$knot=New-YardActions @(
+    'frame=27 expected=2 stage=2','frame=609 expected=3 stage=3',
+    'frame=864 expected=4 stage=4','frame=1005 expected=5 stage=5',
+    'frame=1080 expected=5 stage=5','frame=1120 expected=6 stage=6','equipped=Balance'
+)
+$prior=$visit -notmatch '^PASS (354|356|359) '
+
+Test-YardReport TestPad $pad
+Test-YardReport TestVisit $visit
+Test-YardReport TestBench $bench
+Test-YardReport TestKnot $knot
+Test-YardReport TestKnot ($knot -replace 'equipped=Balance','equipped=knot') -Portuguese
+
+# All of these still have a valid final action and completion marker.
+Test-YardReport TestPad ($pad -notmatch '^PASS (49|56|151|171) ') '49 right stick'
+Test-YardReport TestPad ($pad -notmatch '^PASS 151 ') '151 R3'
+Test-YardReport TestPad ($pad -replace '171 Q','171 R3') '171 Q'
+Test-YardReport TestVisit ($visit -notmatch '^PASS 276 ') '276 restore'
+Test-YardReport TestBench ($bench -notmatch '^PASS 97 ') '97 step'
+Test-YardReport TestKnot ($knot -notmatch '^PASS frame=1080 ') 'frame=1080'
+Test-YardReport TestKnot ($knot -replace 'stage=3','stage=5') 'expected=3'
+Test-YardReport TestKnot $knot 'equipped=Knot' -Portuguese
+
+# A partial transfer must never qualify as a complete earlier visit.
+Test-YardReport TestVisit $prior '354 open city map'
+Test-YardReport TestVisit $prior -AllowPreMangana
+Test-YardReport TestVisit ($visit -notmatch '^PASS 359 ') '359 on foot' -AllowPreMangana
+Test-YardReport TestVisit ($prior -notmatch '^PASS 30 ') '30 independent' -AllowPreMangana
+Test-YardReport TestPad $pad 'applies to TestVisit only' -AllowPreMangana
+Test-YardReport TestVisit ($visit -replace 'map B selects Mangana','returned to yard') '356 map B'
+
+$swap=$bench.Clone()
+$swap[2],$swap[3]=$swap[3],$swap[2]
+Test-YardReport TestBench $swap '97 step'
+Test-YardReport TestBench ($bench[0..2]+$bench[2..12]) '106 rewind'
+Test-YardReport TestBench ($bench -notmatch '^complete=') 'complete=1'
+Test-YardReport TestPad ($pad+'complete=1') 'complete=1'
+Test-YardReport TestPad (@('FAILED unsafe controller rehearsal')+$pad) 'FAILED unsafe'
+
+function New-YardCheck([int]$Wins){
+    'Yard menu: test passed.'
+    'Yard audio cases=12 peak=623 stereo=1 repeat=1'
+    'Combat study: test passed.'
+    'Blue Knot balance geometry: 45 triangles in 2 sections.'
+    'Blue Knot threads geometry: 135 triangles in 1 sections.'
+    'Blue Knot: test passed.'
+    $weapons='sword','axe','longsword','mace','staff','spear','bow','longbow','crossbow','emberblade','froststaff'
+    foreach($weapon in $weapons){"weapon $weapon damage=21.45 speed=1.1 reach=123"}
+    $classes='warden','breaker','scout','lancer','sage','duelist'
+    $number=0
+    foreach($level in 'easy','regular','expert'){
+        foreach($player in $classes){
+            foreach($trainer in $classes){
+                $winner=[int]($number -ge $Wins)
+                "duel $level $player $trainer 19.70 winner=$winner"
+                $number++
+            }
+        }
+    }
+    "checks=292 duels=108 finished=108 attackerWins=$Wins"
+    'PASS rehearsal frames=603 hits=2/4 parries=1/0'
+    'court 0 paving=1089 camera=256 deltaCm=0.245 blocked=0'
+    'court 1 paving=1089 camera=256 deltaCm=0.092 blocked=0'
+    'success=1'
+}
+$check=New-YardCheck 37
+Test-YardReport Check $check
+Test-YardReport Check (New-YardCheck 73)
+Test-YardReport Check ($check -notmatch '^PASS rehearsal ') 'rehearsal'
+Test-YardReport Check ($check -replace 'hits=2/4','hits=0/0') 'rehearsal'
+Test-YardReport Check ($check -notmatch '^Blue Knot balance') 'balance geometry'
+Test-YardReport Check ($check -notmatch '^court 1') 'court 1'
+Test-YardReport Check ($check -replace 'blocked=0','blocked=1') 'court 0'
+Test-YardReport Check ($check -replace 'weapon mace','weapon staff') 'duplicate weapon'
+Test-YardReport Check ($check -notmatch '^weapon longbow ') 'distinct weapon'
+Test-YardReport Check ($check -replace 'damage=21\.45','damage=...') 'Unexpected or duplicate'
+Test-YardReport Check ($check -replace 'checks=292','checks=291') '292 checks'
+Test-YardReport Check ($check -replace 'finished=108','finished=107') '108 finished'
+Test-YardReport Check ($check -replace 'duels=108','duels=107') '108 finished'
+Test-YardReport Check ($check -replace 'attackerWins=37','attackerWins=36') 'attacker wins'
+Test-YardReport Check ($check -notmatch '^duel easy warden scout ') 'distinct duels'
+Test-YardReport Check ($check -replace 'easy warden scout','easy warden breaker') 'Duplicate matchup'
+Test-YardReport Check ($check -replace 'easy warden scout','easy warden other') 'Unexpected or unfinished'
+Test-YardReport Check ($check -replace 'winner=1','winner=-1') 'unfinished duel'
+Test-YardReport Check ($check -replace '^success=1','success=0') 'success=1'
+Test-YardReport Check ($check+'success=1') 'success=1'
+Write-Output "PASS $script:Cases synthetic Yard evidence tests"
