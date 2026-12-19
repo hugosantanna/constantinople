@@ -11,6 +11,7 @@ from kit import HERE, OUTPUT, check_sources, digest, export_json
 from costume import read_cast, make_outfit, clothe
 from gltf import Model
 from performance import clips, sockets
+import presentation
 from props import PROPS, build_prop
 from viewmodel import FirstPerson
 
@@ -18,12 +19,15 @@ from viewmodel import FirstPerson
 def build_character(key, spec):
     outfit = make_outfit(key, spec)
     model = Model(key)
-    model.skin(outfit.rig, sockets(outfit.rig))
+    slots = sockets(outfit.rig)
+    presentation.equip(outfit,slots)
+    model.skin(outfit.rig, slots)
     hands = FirstPerson(outfit) if key == 'player' else None
     clothe(outfit, model, spec, hands)
     clips(outfit, spec, model, hands)
+    presentation.clips(outfit,model)
     item = model.save(kind='actor', height=spec['height'], name=spec['name'], trade=spec['trade'],
-                      sockets=['grip_r','grip_l','eyes'], appearance=digest(
+                      sockets=list(slots), appearance=digest(
                           json.dumps(spec, sort_keys=True, ensure_ascii=False).encode('utf8')))
     return {key:item,'player_view':hands.save()} if hands else {key:item}
 

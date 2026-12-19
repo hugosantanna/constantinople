@@ -54,6 +54,7 @@ The same player build also writes `player_view.glb`. It contains only the arms, 
 | --- | --- |
 | `idle`, `talk` | Looping breath, glances and gestures. The speaking motion follows a rhythm without matching recorded dialogue. |
 | `interact`, `point`, `inspect` | One-shot beats with contacts at 0.79, 0.83 and 1.19 seconds. |
+| `show_loaf`, `show_tape`, `show_tablet`, `show_board` | Two-handed presentation. The `hold` cue marks the clearest view from the speaking camera. |
 | `walk`, `run` | Two complete foot plants per loop with measured stride lengths. |
 | `ready`, `guard`, `armed_walk`, `armed_run` | Looping poses for the traveller and Leon, with a right-handed grip. |
 | `attack`, `heavy` | One-shot swings. The staff reaches the target at 0.32 of 0.72 seconds and 0.60 of 1.23 seconds respectively. |
@@ -62,6 +63,19 @@ The same player build also writes `player_view.glb`. It contains only the arms, 
 `staff`, `baton` and `sword` are wooden implements. The grip divides the 1.60 m staff into a 0.50 m butt and a 1.10 m striking length. The training sword has a blunted edge. The `loaf` uses the District bakery’s own recipe.
 
 `selvedge` is 22 cm by 4 cm before fraying. Both long edges have one blue stripe. There are five short stitches and one longer stitch along a gold diagonal. `selvedge_a` is the upper half and `selvedge_b` the lower half. They share a local origin. Align the two roots to reconstruct the clue without rotating or scaling either piece. Do not recenter each torn half independently.
+
+### Presenting a clue
+
+Read `socket`, `props` and `hold` from the selected clip in the actor’s manifest entry. Each take begins with the object already in the hands below chest height, lifts it toward the listener, then lowers it. Attach a fresh copy of a compatible prop at the `item` socket with zero translation, identity rotation and unit scale. Keep it hidden while fading in from another motion. Pause at `hold` in seconds, resume on player input and detach before the next gesture. Mixing two different grips can let an otherwise constrained hand pass through the article.
+
+| Resident | Compatible take and article | Hold |
+| --- | --- | --- |
+| Anna | `show_loaf` with `loaf` | 1.20 s |
+| Anna, Irene, Leon | `show_tape` with either half or the joined `selvedge` | 1.10 s |
+| Irene | `show_tablet` with `tablet` | 1.30 s |
+| Irene | `show_board` with `board` | 1.40 s |
+
+Use `review.py presentation passing pinch` for the listener’s view from 1.6 metres, a side view while lifting and close-ups of the fingers. A joint marker reaching the right position can still leave a visible gap between the thumb pad and a prop. [contact.py](../Chronicle/Characters/contact.py) skins the exported hand vertices, moves them into the article’s frame and casts short rays against its actual triangles. By default the verifier checks both endpoints and the held pose. Use `check.py --all-frames` to test every exported presentation sample after changing a grip or the shape of the hands. Neither check covers interpolated poses or blends between clips.
 
 ### Zoe’s gallery and the game on the table
 

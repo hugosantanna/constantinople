@@ -11,6 +11,12 @@ const portraits = (id, clip, time) => ({id, clip, time, focus:'eyes', dy:-.066, 
 const action = (id, clip, times, options = {}) => times.map(time => ({
   id, clip, time, prop:'staff', center:[0,1.04,.45], size:2.62, yaw:-61, ...options
 }));
+const presentations = [
+  ['anna','show_loaf','loaf'], ['anna','show_tape','selvedge_b'], ['leon','show_tape','selvedge_a'],
+  ['irene','show_tablet','tablet'], ['irene','show_board','board'], ['leon','show_tape','selvedge'],
+  ['irene','show_tape','selvedge_b'], ['anna','show_tape','selvedge'], ['leon','show_tape','selvedge_b']
+].map(([id,clip,prop]) => ({id,clip,prop}));
+const handling = [0,1,3,4].map(i => presentations[i]);
 const plates = {
   cast: plate(4,400,760,cast({yaw:-16})),
   heads: plate(2,610,630,IDs.map(id => ({...portraits(id,'idle',.53), yaw:-19}))),
@@ -41,6 +47,15 @@ const plates = {
   reach: plate(4,410,300,['idle','run','talk','interact','point','inspect','yield','dodge'].map(clip => ({
     id:'player_view', clip, first:true, phase:clip==='yield' ? .8 : clip==='talk' ? .275 : .53
   }))),
+  presentation: plate(3,530,575,presentations.map(view => ({
+    ...view, focus:'eyes', dy:-.236, distance:1.6, size:1.114, pitch:9, yaw:view.prop==='board' ? 0 : -8
+  }))),
+  passing: plate(3,460,425,handling.flatMap(view => [0,.25,.5].map(phase => ({
+    ...view,phase,center:[0,1.245,.25],size:1.1,yaw:71,pitch:4
+  })))),
+  pinch: plate(3,525,384,handling.flatMap(view => [0,-76,-134].map(yaw => ({
+    ...view,yaw,focus:'hand_r',dy:.035,size:.282,pitch:yaw===-134?38:-8
+  })))),
   tape: plate(1,1240,350,['selvedge','selvedge_a','selvedge_b'].map(id => (
     {id, center:[0,0,0], size:.070, pitch:8}))),
   tablet: plate(2,610,660,[{id:'tablet',center:[0,0,0],size:.286,pitch:9,yaw:-7},
@@ -124,7 +139,8 @@ export async function review(parent,name,scale) {
     const clip = view.clip ?? (character?'idle':null);
     const mixer = new T.AnimationMixer(actor);
     const motion = meta[id].clips?.[clip];
-    const seconds = view.time ?? (view.phase!==undefined ? view.phase*motion.seconds : motion?.contact ?? .13);
+    const seconds = view.time ?? (view.phase!==undefined ? view.phase*motion.seconds :
+      motion?.hold ?? motion?.contact ?? .13);
     if (clip) {
       const track = T.AnimationClip.findByName(animations,clip);
       const act = mixer.clipAction(track).setLoop(T.LoopOnce,1);
@@ -136,7 +152,7 @@ export async function review(parent,name,scale) {
       if (obj.isMesh) obj.visible = !first || obj.userData.view==='arms';
     });
     const item = prop ? (await asset(prop)).scene : null;
-    if (item) actor.getObjectByName('grip_r').add(item);
+    if (item) actor.getObjectByName(motion?.socket ?? 'grip_r').add(item);
     scene.add(actor);
     actor.rotation.z = T.MathUtils.degToRad(roll);
     actor.updateMatrixWorld(true);
@@ -144,7 +160,8 @@ export async function review(parent,name,scale) {
     const center = focus ? actor.getObjectByName(focus).getWorldPosition(new T.Vector3())
                          : new T.Vector3(...(view.center ?? (first ? [0,0,.5] : [0,heightM*.514,0])));
     center.y += dy;
-    const camera = new T.PerspectiveCamera(first ? 67 : 26, width/height, first ? .022 : .005, 20);
+    const fov = view.distance ? T.MathUtils.radToDeg(2*Math.atan(.5*size/view.distance)) : 26;
+    const camera = new T.PerspectiveCamera(first ? 67 : fov, width/height, first ? .022 : .005, 20);
     const dist = .5*size / Math.tan(camera.fov * Math.PI/360);
     if (first) {
       camera.position.set(0,0,0);
@@ -154,7 +171,7 @@ export async function review(parent,name,scale) {
       camera.position.add(center);
       camera.lookAt(center);
     }
-    floor.visible = character || ['loaf','figs'].includes(id);
+    floor.visible = character && size>1.68 || ['loaf','figs'].includes(id);
     const coverage = Math.max(.15,Math.min(2.25,size*.86));
     key.target.position.copy(center);
     Object.assign(key.shadow.camera,{left:-coverage,right:coverage,bottom:-coverage,top:coverage});

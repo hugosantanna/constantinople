@@ -12,11 +12,17 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial.transform import Rotation
 
+from contact import Article, Hands
+
 OUTPUT = Path(__file__).resolve().parents[3] / 'Work' / 'Characters'
 CAST = ('player', 'anna', 'irene', 'leon')
 WEAPONS = {'staff': (-.50,1.1), 'sword': (-.14,.83), 'baton': (-.10,.56)}
 GESTURES = ('idle','talk','interact','point','inspect','walk','run')
 DUEL = ('ready','armed_walk','armed_run','guard','attack','heavy','dodge','hit','yield')
+PRESENT = {'anna': ('show_tape','show_loaf'), 'leon': ('show_tape',),
+           'irene': ('show_tape','show_tablet','show_board')}
+ARTICLES = {'show_tape':['selvedge_a','selvedge_b','selvedge'], 'show_loaf':['loaf'],
+            'show_tablet':['tablet'], 'show_board':['board']}
 CONTACTS = {'interact': .79,'point': .83,'inspect': 1.19,'attack': .32,'heavy': .60,'yield': .45}
 COMPONENTS = {5121: 'u1',5123:'<u2',5125:'<u4',5126:'<f4'}
 WIDTHS = {'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}
@@ -158,7 +164,7 @@ class File:
             expect(close(xyz[0],xyz[-1]) and close(basis[0],basis[-1]),name+' does not loop')
         return xyz,basis
 
-    def actor(self):
+    def actor(self, article, full=False):
         # Stitching both panels with the very same weights prevents cracks at
         # the shoulder in any blended pose. The UV seam duplicates are fine.
         seams = {}
@@ -173,8 +179,11 @@ class File:
         expected = set(GESTURES)
         if self.key in ('player','leon'):
             expected.update(DUEL)
+        expected.update(PRESENT.get(self.key,()))
         expect(expected.issubset(self.meta),'Required clips missing')
-        for key in ('eyes','grip_r','grip_l'):
+        slots = ['grip_r','grip_l','eyes']+(['item'] if self.key in PRESENT else [])
+        expect(slots==self.item['sockets'],'Unexpected attachment slots')
+        for key in slots:
             node = self.doc['nodes'][self.nodes[key]]
             expect(node['extras']['socket']==key,'Missing socket metadata')
         rest,_ = self.transforms()
@@ -182,13 +191,32 @@ class File:
         inverse = self.values[skin['inverseBindMatrices']].reshape(-1,4,4)
         expect(len(inverse)==self.item['joints'] and
                close(-inverse[:,3,:3],rest[0,skin['joints']]),'Bad bind pose')
-        min_gap = max_bend = 0.
+        min_gap = max_bend = max_tip = 0.
+        hands = Hands(self,rest) if self.key in PRESENT else None
         for name,meta in self.meta.items():
             xyz,basis = self.transforms(name)
             if name in CONTACTS:
                 expect(close(meta['contact'],CONTACTS[name]),'Unexpected contact time')
             def get(j):
                 return xyz[:,self.nodes[j]]
+            if name in ARTICLES:
+                expect(meta['props']==ARTICLES[name] and meta['socket']=='item','Wrong held article')
+                expect(not meta['loop'] and 0.<meta['hold']<meta['seconds'],'Invalid hold cue')
+                frame = round(meta['hold']/meta['seconds']*(len(xyz)-1))
+                anchor = get('item')
+                expect(anchor[frame,1]>anchor[0,1]+.06 and anchor[frame,2]>.37,
+                       'Article is not lifted toward the listener')
+                front = basis[frame,self.nodes['item'],:,2]
+                if name in ('show_tape','show_tablet'):
+                    expect(front[2]>.85,'The clue must face the listener')
+                if name=='show_board':
+                    expect(front[1]>.98,'The tray is too steep')
+                for s in ('_r','_l'):
+                    wrist = get('hand'+s)
+                    a,b = wrist-get('lowerarm'+s),get('middle_01'+s)-wrist
+                    bend = np.rad2deg(np.arccos(np.clip((a*b).sum(1)/(length(a)*length(b)),-1.,1.)))
+                    expect(bend.max()<50.,f'{name} extreme wrist bend')
+                max_tip = max(max_tip,hands.test(xyz,basis,meta,article,full))
             if name.endswith(('run','walk')):
                 expect(close(meta['seconds']*meta['speed'],meta['stride']), 'Stride mismatch')
                 stop = meta['support']
@@ -252,6 +280,8 @@ class File:
         line = f"{self.item['joints']} joints, {len(self.meta)} clips"
         if min_gap:
             line += f', staff axis to arm ≥ {min_gap*1000:.1f} mm, wrist ≤ {max_bend:.1f}°'
+        if max_tip:
+            line += f', sampled fingertip error ≤ {max_tip*1000:.1f} mm'
         return line
 
     def prop(self):
@@ -333,7 +363,7 @@ class File:
         return f"{self.item['joints']} joints, {len(self.meta)} synced camera clips"
 
 
-def check(folder):
+def check(folder, full=False):
     manifest = json.loads((folder/'manifest.json').read_text('utf8'))
     expect((manifest['unit'],manifest['up'],manifest['forward'])==('metre','+Y','+Z'),'Axes')
     assets = manifest['assets']
@@ -341,13 +371,18 @@ def check(folder):
                 'board','tablet','coin','figs'}
     expect(required.issubset(assets), 'Build the full cast and props before checking')
     tape = {}
+    articles = {}
+    def article(key):
+        if key not in articles:
+            articles[key] = Article(File(folder,key,assets[key]))
+        return articles[key]
     for key,item in assets.items():
         try:
             model = File(folder,key,item)
             if item['kind']=='view':
                 detail = model.camera(File(folder,'player',assets['player']))
             else:
-                detail = model.actor() if item['kind']=='actor' else model.prop()
+                detail = model.actor(article,full) if item['kind']=='actor' else model.prop()
             if key.startswith('selvedge'):
                 tape[key] = np.concatenate([a['POSITION'] for _,a,_ in model.meshes()])
             print(f"OK  {key:13} {item['triangles']:6} triangles, {detail}")
@@ -366,4 +401,6 @@ def check(folder):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--folder',type=Path,default=OUTPUT)
-    check(parser.parse_args().folder)
+    parser.add_argument('--all-frames',action='store_true',help='Test fingertip contact at every sampled pose')
+    args = parser.parse_args()
+    check(args.folder,args.all_frames)
