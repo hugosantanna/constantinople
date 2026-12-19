@@ -30,6 +30,8 @@ The warm-up, impact and recovery are separate. A turn or change in speed should 
 
 ## Run the checks
 
+Use `Develop.cmd HuntBalance -Name Field01` to inspect durations, attacks and outcomes after the `Check` run. Add `-Before` with the name of a previous group to compare. To save a standalone review, run `python -B Constantinople1150/District/Tools/yard_hunt_balance.py --group Field01 --html Field01.html`. See [The Hunt](HuntFilm.md) for recording, in-game portraits and camera cuts.
+
 From the root in PowerShell, set `$engine` to the local Unreal 5.9 installation. For a packaged run replace `-Engine $engine` with `-Windows` and the path containing `Regia.exe`. Use a fresh group for each take of a shot.
 
 ```powershell

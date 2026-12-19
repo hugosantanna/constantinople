@@ -4,7 +4,7 @@
 param(
     [Parameter(Position=0)]
     [ValidateSet('Menu','Shell','Doctor','Access','Sync','Verify','City','Study','Geometry','Master',
-                 'Import','Editor','Play','Yard','Hunt','CheckYard','Balance','Strikes','Film','Compile','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG',
+                 'Import','Editor','Play','Yard','Hunt','CheckYard','Balance','HuntBalance','Strikes','Film','Compile','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG',
                   'RPG','Workshop','Story','Grade','Rehearse','Street','Basket','Playtest','Courier','Letters','Loom','Staff','WalkData','Faces','Water')]
     [string]$Action='Menu',
     [string]$Engine=$env:UE_5_9,
@@ -16,7 +16,7 @@ param(
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Route='BreadTrade',
     [ValidateRange(1024,65535)][int]$Port=11500,
     [switch]$NoOpen,
-    [ValidateSet('Duel','Combat','Review','Armory')][string]$Cut='Duel',
+    [ValidateSet('Duel','Combat','Review','Armory','Hunt')][string]$Cut='Duel',
     [ValidateSet('Player','Ringside','Contact')][string]$View='Player',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$FromTake,
     [string]$Windows,
@@ -266,7 +266,7 @@ switch ($Action) {
         if ($Name) { $review.Group=$Name }
         & "$district\Tools\Yard.ps1" @review
     }
-    { $_ -in 'Balance','Strikes' } {
+    { $_ -in 'Balance','HuntBalance','Strikes' } {
         if ($Action -eq 'Strikes' -and $Record) {
             if (!$Name) { $Name='Strikes'+(Get-Date -Format yyyyMMddHHmmss) }
             $capture=@{Group=$Name;Shot='TestGear';Frames=660;Step=10}
@@ -277,7 +277,7 @@ switch ($Action) {
         } elseif ($Windows) {
             throw 'Use Strikes -Record -Windows for a fresh exercise or -Name to read one.'
         }
-        $report=if ($Action -eq 'Balance') { 'yard_balance.py' } else { 'yard_strikes.py' }
+        $report=@{Balance='yard_balance.py'; HuntBalance='yard_hunt_balance.py'; Strikes='yard_strikes.py'}[$Action]
         $params=@("$district\Tools\$report")
         if ($Name) { $params+="--group=$Name" }
         if ($Before) { $params+="--before=$Before" }
@@ -305,10 +305,13 @@ switch ($Action) {
         } elseif ($Cut -eq 'Armory') {
             $plan=[ordered]@{TestGear=660}
             $edit=@("$tools\yard_armory.py","--lang=$lang")
+        } elseif ($Cut -eq 'Hunt') {
+            $plan=[ordered]@{Ferryman=240;Sentinel=240;Gryphon=240;Basilisk=240}
+            $edit=@("$tools\yard_hunt_film.py","--lang=$lang")
         }
         if (!$FromTake) {
             $capture=@{Group=$group;Step=1;Mix=$true;Portuguese=$Portuguese.IsPresent}
-            if ($Cut -eq 'Armory') { $capture.Clean=$true }
+            if ($Cut -in 'Armory','Hunt') { $capture.Clean=$true }
             if ($Windows) { $capture.Windows=$Windows }
             elseif ($editorRoot) { $capture.Engine=$editorRoot }
             else { throw 'Supply -Windows for a package or -Engine for the imported UE 5.9 map.' }
