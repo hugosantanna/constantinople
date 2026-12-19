@@ -113,7 +113,7 @@ def door(p, k, near):
     panel(p, 'OldDoor' if k%2 else 'Char', x, .018, -.1, w, h+.1, .56)
     if not near:
         return
-    p.box('Bedrock',x,.179,-1.17,w+.55,.52,1.215,c=.652)
+    p.box('Bedrock',x,.409,-1.17,w+.55,.923,1.215,c=.652)
     p.box('Limestone' if k%3 else 'Cedar',x,.054,h,w+.6,.292,.207,c=.926,grain=1)
     for s in (-1,1):
         p.box('Blocks' if k%2 else 'Wood',x+s*(w*.5+.064),.01,.041,.14,.222,h-.039,c=.748)
@@ -159,9 +159,55 @@ def house(p, levels, k, near):
     roof(p,upper if levels > 1 else base,levels,k,near)
 
 
+def verge(p, k):
+    """Small planted bays or a cloth shade below the return windows."""
+    side = 1 if DOORS[k]<0 else -1
+    q = p.sub(side*2.624,3.5)
+    if k in (0,2,4,6):
+        # Weathered rubble in front of a short strip of herbs. The
+        # projection stops inside the lot and misses the step at either end.
+        q.box('Rubble',0,.382,-1.24,2.789,.744,1.791,c=.712,omit=(2,4))
+        q.box('Bedrock',0,.697,.553,2.843,.165,.112,c=.834)
+        q.box('Char',0,.401,.553,2.57,.406,.043,c=.571)
+        rng = p.rng
+        for j in range(38):
+            x = rng.uniform(-1.176,1.176)
+            y = rng.uniform(.244,.602)
+            radius = rng.uniform(.102,.222)
+            angle = j*2.39996
+            u,v = radius*cos(angle),radius*sin(angle)
+            h = rng.uniform(.19,.586)
+            points = [(x-u,y-v,.554),(x+u,y+v,.554),
+                      (x+u-.17*v,y+v+.17*u,.554+h),(x-u-.17*v,y-v+.17*u,.554+h)]
+            uv = [(.057,.954),(.292,.954),(.292,.583),(.057,.583)]
+            q.face('Garden_shrub_sorrel_01',points,[shade(.65),shade(.65),shade(.947),shade(.917)],
+                   uv,normal=(.163,.423,.891))
+    else:
+        # A little linen awning drawn over a counter. Dip the selvage
+        # between the stays and allow a hanging front edge.
+        pigments = ((97,141,147,255),(138,79,61,255),(181,158,102,255),(91,119,78,255))
+        tint = pigments[k//2]
+        for s in (-1,1):
+            q.beam('Wood',(s*1.218,.03,1.996),(s*1.218,.739,2.469),.094,.094,c=.755)
+        q.box('Cedar',0,.337,1.037,2.618,.75,.114,c=.849)
+        for s in (-1,1):
+            q.box('Wood',s*1.079,.554,-1.24,.123,.136,2.287,c=.829)
+        def fold(i):
+            t = i/8.
+            x = (t-.5)*2.775
+            z = 2.52-.153*sin(pi*t)
+            return (x,.009,2.961),(x,.773,z),(x,.821,z-.183)
+        for i in range(8):
+            a,b,c = fold(i)
+            r,s,t = fold(i+1)
+            q.face('Linen',[a,r,s,b],tint)
+            q.face('Linen',[b,s,t,c],tint)
+
+
 def closework(p, levels, k):
     """Secondary fittings cull together. The closed shell remains in place."""
     from rooflines import crack
+    verge(p,k)
     q = p.sub(y=3.5)
     x = DOORS[k]
     for z in (.42,1.68):

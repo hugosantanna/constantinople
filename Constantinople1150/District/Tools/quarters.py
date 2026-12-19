@@ -15,25 +15,35 @@ import quarters_roads as lanes
 from stonework import OUT, chunks, inspection, mesh_records, place, stop, writebytes
 
 
-def flight():
+def flight(streets):
+    import shapely as shp
+    from shapely.ops import nearest_points
+
+    road = shp.union_all([shp.LineString(path) for r in streets for path in r['paths']])
+
     def view(name,x,y,height,pitch,yaw,lens=82.):
         return stop(name,x,y,round(height-1.699,4),pitch,yaw,1.9,True)+[lens]
 
     def low(name,x,y,rise,pitch,yaw,lens=82.):
+        if rise<3. or name=='WestOfCourse':
+            # A later reserve may trim or remove a previous camera bay.
+            xy = shp.Point(x,y)
+            if road.distance(xy)>.49:
+                x,y = nearest_points(xy,road)[1].coords[0]
         return view(name,x,y,float(land.ground_z(x,y))+rise,pitch,yaw,lens)
 
     inspection('QuarterFlight',[
         view('WestRoof',-108.69,139.57,64.35,-21.,-146.,78.),
         view('SouthGap',17.93,114.82,67.91,-14.,101.),
         view('Backs',-133.,-74.,29.5,-24.,-131.,73.),
-        low('CisternLane',-228.40,-31.8,1.93,6.,-45.),
-        low('Joinery',-197.25,-62.86,2.25,10.,-162.,74.),
+        low('CisternLane',-254.3,-6.2,1.96,6.,-28.),
+        low('Joinery',-197.25,-62.86,1.96,9.,158.,81.),
         low('StreetBend',-270.15,17.98,2.06,5.,-146.),
         low('Hips',-231.,-5.,14.53,-18.,-103.,71.),
         view('IreneWest',-219.,-209.,59.,-18.,12.,71.),
         view('EasternHill',357.,-696.,74.,-16.,168.,69.),
         view('Terraces',330.,418.,62.,-22.,-143.,75.),
-        view('WestOfCourse',-258.,339.,70.,-16.,172.,69.),
+        low('WestOfCourse',-268.76,393.67,6.57,-3.,160.6,69.),
         view('SecondHill',-837.,329.,157.,-22.,-111.,68.),
         view('Orchards',-3703.,-158.,183.,-16.,-132.,63.),
         view('Peninsula',-2497.,2441.,609.,-20.,-48.,68.),
@@ -77,13 +87,19 @@ def build():
         survey.append(describe(q,chunks[-1]))
         if q.levels and q.near:
             place('QuarterJoinery'+key[-2:],(q.x,q.y,q.z),q.yaw,scale,limit=130.)
-    streets = lanes.build(roads,lots,barriers)
-    flight()
+    streets,paths = lanes.build(roads,lots,barriers)
+    for row in survey:
+        key = row['block'],row['seed']
+        if key in paths:
+            row['access'] = paths[key]
+    flight(streets)
     count = Counter(r[0] for r in chunks[start:])
     stats.update(homes=sum(q.levels>0 for q in lots),
                  closeHomes=sum(q.levels>0 and q.near for q in lots),
                  gardens=sum(q.levels==0 for q in lots),streetSections=len(streets),
-                 instances=sum(count.values()),models=len(count),
+                 entries=len(paths),instances=sum(count.values()),models=len(count),
+                 flights=sum(work['kind']=='flight' for r in streets for work in r.get('stone',[])),
+                 shelves=sum(work['kind']=='shelf' for r in streets for work in r.get('stone',[])),
                  placedTriangles=sum(mesh_records[k]['triangles']*n for k,n in count.items()))
     data = dict(metres='church',collision=False,stats=stats,lots=survey,streets=streets)
     writebytes(OUT/'Quarters.json',json.dumps(data,separators=(',',':')).encode('utf8'))
