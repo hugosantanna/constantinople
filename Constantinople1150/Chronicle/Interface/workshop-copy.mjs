@@ -1,4 +1,12 @@
 const names = {
+  warning: ['Brace for the rush', 'Preparar a investida'], rush: ['Rush', 'Investida'],
+  shove: ['Push with both palms', 'Empurrar com as duas mãos'], recover: ['Recover', 'Recuperar o equilíbrio'],
+  stagger: ['Lose balance','Perder o equilíbrio'], stand_down: ['Stand down','Baixar a guarda'],
+  distracted: ['Look aside','Olhar para o lado'], show_purse: ['Weigh the purse','Pesar a bolsa'],
+  return_purse: ['Return the purse','Devolver a bolsa'], rub_coin: ['Examine the edge','Examinar a borda'],
+  brace: ['Brace','Firmar o corpo'], deflect: ['Turn aside','Desviar'], absorbed: ['Take the weight','Amortecer o golpe'],
+  unbraced: ['Lose footing','Perder o apoio'], sidestep_l: ['Step left','Passo à esquerda'],
+  sidestep_r: ['Step right','Passo à direita'],
   player_view: ['Hands', 'Mãos'], staff: ['Walking staff', 'Bordão'], sword: ['Sword', 'Espada'],
   baton: ['Cudgel', 'Bastão'], loaf: ['Round loaf', 'Pão redondo'], selvedge: ['Paired strips', 'Tiras juntas'],
   selvedge_a: ['First strip', 'Primeira tira'], selvedge_b: ['Second strip', 'Segunda tira'],

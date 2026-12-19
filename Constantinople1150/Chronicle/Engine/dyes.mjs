@@ -26,6 +26,10 @@ export function checkRecipe(data, source) {
       ['anna', 'irene', 'leon', 'player'].every(id => Object.hasOwn(data, id))) {
     data = { ...data, zoe: source.zoe, stranger: source.stranger }
   }
+  if (source.changer && source.maria && source.petros && data && Object.keys(data).length === 6 &&
+      ['anna','irene','leon','player','zoe','stranger'].every(id=> Object.hasOwn(data,id))) {
+    data = { ...data, petros:source.petros, changer:source.changer, maria:source.maria }
+  }
   fields(data, source, 'cast')
   for (const [id, spec] of Object.entries(data)) {
     fields(spec, source[id], id)

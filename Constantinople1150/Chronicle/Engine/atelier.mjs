@@ -15,6 +15,7 @@ const pi = Math.PI
 export function availableProps(asset, clip, assets) {
   const meta = asset.clips?.[clip]
   if (meta?.props) return meta.props.filter(id => Object.hasOwn(assets, id))
+  if (asset.clips?.shove) return []
   if (clip.startsWith('staff_')) return ['staff']
   if (!standing.includes(clip)) return []
   return Object.keys(assets).filter(id => assets[id].kind === 'weapon')

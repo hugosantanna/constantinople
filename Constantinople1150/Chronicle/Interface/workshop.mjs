@@ -16,7 +16,7 @@ const options = ids => Object.fromEntries(ids.map(id => [id, name(id)]))
 const saveKey = 'chronicle.wardrobe.v1'
 const portraits = new Map()
 const presets = { anna: 'show_loaf', irene: 'show_tape', leon: 'guard', player: 'walk', player_view: 'attack',
-  zoe: 'lower_tablet', stranger: 'show_tape' }
+  zoe: 'lower_tablet', stranger: 'show_tape', petros:'warning', changer:'rub_coin', maria:'show_purse' }
 const library = new Library()
 let desk, books, selected, section, tab, favorite = 'silk', busy = false
 let request = 0, timer, showSource = false
@@ -482,8 +482,10 @@ async function studioCharts() {
 
 async function init() {
   top()
-  const [response] = await Promise.all([fetch('/Characters/cast.json'), library.init(), studioCharts()])
-  books = new Recipes(await response.json())
+  const [response,exchange] = await Promise.all([
+    fetch('/Characters/cast.json'), fetch('/Characters/exchange.json'), library.init(), studioCharts()
+  ])
+  books = new Recipes({ ...await response.json(), ...await exchange.json() })
   library.portraits.read(query)
   desk = new Atelier(get('studio'), library)
   if (Object.hasOwn(studioLights, query.get('lamp'))) favorite = query.get('lamp')

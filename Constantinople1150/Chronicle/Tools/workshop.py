@@ -159,6 +159,20 @@ def exercise():
             click('cue')
             click('view-bust')
             capture('08-proof')
+            if page.evaluate('!!workshop.library.assets.maria'):
+                for actor, clip, prop in [('changer','rub_coin','coin'), ('changer','show_purse','purse_light'),
+                                          ('maria','show_purse','purse_heavy'), ('maria','return_purse','purse_heavy'),
+                                          ('petros','shove',None), ('petros','ready',None)]:
+                    click('asset-'+actor)
+                    active(actor)
+                    page.locator('#motion').select_option(clip)
+                    if prop:
+                        click('cue')
+                    assert page.evaluate('workshop.desk.prop || null') == prop
+                    capture('08-'+actor+'-'+clip)
+                    click('tab-outfit')
+                    assert page.evaluate('Object.keys(workshop.books.data).length === 9')
+                    click('tab-pose')
             click('asset-irene')
             active('irene')
             click('lang')

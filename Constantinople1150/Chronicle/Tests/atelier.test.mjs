@@ -7,6 +7,22 @@ import { checkRecipe, Dyes, Recipes } from '../Engine/dyes.mjs'
 
 const source = JSON.parse(readFileSync(new URL('../Characters/cast.json', import.meta.url)))
 
+test('older recipes keep edits while the workshop adds the three market actors',()=>{
+  const actors=JSON.parse(readFileSync(new URL('../Characters/exchange.json',import.meta.url)))
+  const full={...source,...actors}
+  assert.deepEqual(checkRecipe(full,full),full)
+  for(const old of [source,Object.fromEntries(Object.entries(source).filter(([id])=>!['zoe','stranger'].includes(id)))]){
+    const trial=structuredClone(old)
+    trial.anna.trim='#123456'
+    const expanded=checkRecipe(trial,full)
+    assert.equal(expanded.anna.trim,'#123456')
+    assert.deepEqual(expanded.maria,actors.maria)
+    assert.notEqual(expanded.maria,actors.maria)
+  }
+  assert.throws(()=>checkRecipe({...source,maria:actors.maria},full))
+  assert.deepEqual(availableProps({clips:{ready:{},shove:{}}},'ready',{staff:{kind:'weapon'}}),[])
+})
+
 test('a complete first-edition wardrobe borrows only the new witnesses', () => {
   const trial = structuredClone(source)
   delete trial.zoe
