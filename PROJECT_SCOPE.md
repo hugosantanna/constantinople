@@ -4,17 +4,39 @@
 
 The first playable district surrounds **Hagia Sophia**. Its streets, interiors and working households set the standard for later districts. The citywide study gives us a place to plan routes, topography and landmarks before those places are playable.
 
+[Explore the district](#what-you-can-explore) · [Choose a version](#versions-and-shared-assets) · [Restoration standards](#evidence-and-other-periods) · [Acceptance checks](#when-a-new-part-is-ready) · [Contribute](#where-to-contribute)
+
+## Versions and shared assets
+
+| Experience | What it covers | First visit |
+| --- | --- | --- |
+| [Unreal district](Constantinople1150/README.md) · Windows 89 | Architecture, public space, close inspection, moving residents and physical interactions. First- and third-person views. | Press **M** then **1**. Find the bronze doors and look back at the offering mosaic. |
+| [Chronicle](Constantinople1150/Chronicle/README.md) · Browser development build | A fictional campaign using the district’s geometry. Includes dialogue, investigations, household work, staff practice, weather and sound. | [Prepare the browser version](DEVELOPMENT.md) and play *The Twelfth Loaf*. Use **F** to follow the route and **E** to speak. |
+| [City study](Constantinople1150/City/Source/) · Aerial view | Terrain, coastline, landmarks and the relative positions of future districts. | Open [the local city study](Constantinople1150/Open%20City.html) from the checkout to plan a route. |
+
+The district supplies the buildings, positions and street layout. Each game controls its own camera, rendering, interactions and saves. For example, Chronicle can show rain over the Mese while the Windows walk has its own daylight and evening controls. Track progress by place and by version.
+
 ## What you can explore
+
+The current limits below apply to **Unreal build 89**. Future work is listed by place.
 
 | Area | Current state | What comes next |
 | --- | --- | --- |
-| Hagia Sophia and the Augustaion | Walk through the forecourt, the atrium, the narthex, the aisles and the nave. Visit the baptistery and the treasury. | Review dimensions, sightlines, furnishings, light and access against the historical record. |
+| Hagia Sophia and the Augustaion | Walk through the forecourt, the atrium, the narthex, the aisles and the nave. Visit the baptistery and the treasury. Look up at the upper gallery or inspect it in flight. Its floor is closed to walkers. | Review dimensions, sightlines, furnishings, light and access against the historical record. |
 | Eastern Mese and side streets | Walk under the porticoes. Visit traders, workshops, a weaver’s house and the house by the well. Some façades are scenery. | Refine shop fronts, yards, thresholds, roofs and connections between streets. |
 | Bakery on the Mese | The baker carries a batch between the oven and a covered board. A visitor can buy, inspect, stow and eat a loaf. | Improve how the staff and the queue share space with visitors. Extend the interaction to other trades. |
-| Palace approaches, silk workshops and seaward views | Parts of the approaches and workshops can be visited. The distant skyline establishes scale. | Connect additional palace and Hippodrome areas as the evidence permits. |
+| Palace approaches, silk workshops and seaward views | Parts of the approaches and workshops can be visited. The far side of the palace gate is closed. The distant skyline establishes scale. | Connect additional palace and Hippodrome areas as the evidence permits. |
 | Wider city | A separate aerial study lays out the peninsula and major landmarks. | Extend the walkable network through other districts to the ports, Golden Horn, Blachernae and city walls. |
 
-A building on the skyline may be only a model of its exterior. A place is described as **playable** when a visitor can reach it in a tested game build. The exact bakery, its staff and their actions are imagined examples of daily life.
+We call a place **playable** once a visitor can reach it in a tested build. Buildings visible on the skyline may have only an exterior.
+
+## Three routes to check
+
+| Walk | What the visitor should notice | How to review it |
+| --- | --- | --- |
+| Fountain court → vestibule → nave | Piers alternate with pairs of columns in the court. The bronze doors frame the offering mosaic. The upper gallery and two rows of bishops come into view from the nave. | [Compare the gallery measurements](Constantinople1150/Docs/Galleries.md) and [read the portrait sources](Constantinople1150/Docs/Tympana.md). Inspect the same masonry at ground level and in flight. |
+| Augustaion → Milion → Mese | The column marks the square. The entrance to the street should be legible beyond the porticoes. The traveller can pass from an open square into a covered shop without losing the view to a pillar. | Check approach angles, the width of the passage, thresholds, lamp heights, camera clearance and the change in light. Read the [street evidence](Constantinople1150/Docs/HISTORICAL_SOURCES.md). |
+| Bakery → well → weaver’s house | Trade, play, household work and through traffic share a lane. A visitor can accept or cancel a purchase, stop to greet someone or keep walking. | On the map (**M**), start at the bakery (**3**), well (**0**) or house (**4**). Repeat the [visitor checks](Constantinople1150/Docs/QUALITY_CONTROL.md) in daylight and after dark. |
 
 ## Current priorities
 
@@ -47,6 +69,14 @@ The first interaction follows the work of a bakery from preparation to sale. The
 
 ## Evidence and other periods
 
+### Hagia Sophia and its precinct
+
+Aim for **1150** inside the church and throughout its atrium, baptistery and treasury. Apply the same standard to doors, fixed furnishings, lamps, marble and imagery. Record a date, source and evidence grade for each feature. Check the date of later repairs before using modern photographs. Keep later additions out of the period model.
+
+Grade the subject and its reconstructed appearance separately. The offering in the southwest vestibule survives. Its colours, the appearance of the lettering around 1150 and the way light strikes the gold in our model require separate judgments. For lost mosaics, use descriptions, fragments and dated comparisons. Label uncertain additions and keep them optional. In the nave, the evidence setting keeps the three portraits based on surviving mosaics and hides the eleven more speculative figures.
+
+### Evidence scale
+
 | Grade | Basis |
 | --- | --- |
 | A | Direct evidence for the feature |
@@ -57,9 +87,20 @@ The first interaction follows the work of a bakery from preparation to sale. The
 
 A monument may have a measured plan and an imagined roof or interior. Record these separately. Treat later repairs and modern terrain as dated evidence. Preserve gaps and competing interpretations in the notes.
 
-The city is loosely based on Constantinople around 1150. Use historical drawings for distinctive shapes, construction, materials and daily objects. Adapt details from nearby periods where they improve the setting. Record which features are interpretations so visitors and contributors can distinguish them from measured evidence.
+### Streets, households and stories
+
+Beyond the precinct, use historical descriptions, plans and comparative buildings to guide construction and daily life. Details from nearby periods can inform a shopfront, a roof or a tool when their date and use are explained. Give each district a recognizable character through topography, trades, courtyards, materials and local routines. Reusable house parts should respond to the plot, occupation and resources of the household.
+
+The [Chronicle story notes](Constantinople1150/Docs/ChronicleStory.md) separate the fictional disputes from historical claims. A character’s testimony can be mistaken. Keep the supporting research and uncertainty visible in the guide.
 
 ## Where to contribute
+
+| Area | Start here | Check the result |
+| --- | --- | --- |
+| A monument or mosaic | [Historical sources](Constantinople1150/Docs/HISTORICAL_SOURCES.md) and [illustrations](Constantinople1150/Docs/lethaby-figures.html) | Compare a dated reference with the same feature in the model. Show both the approach and a detail. |
+| A street, building or resident | [District build](Constantinople1150/README.md#rebuild-the-district) and [contributor guide](Constantinople1150/Docs/CONTRIBUTING.md) | Walk from a known landmark, cross the threshold and return. Check daylight, evening and crowd movement. |
+| A Chronicle encounter | [Story](Constantinople1150/Docs/ChronicleStory.md), [characters](Constantinople1150/Docs/ChronicleCharacters.md) and [systems](Constantinople1150/Docs/ChronicleSystems.md) | [Rehearse the journey](Constantinople1150/Docs/ChronicleQA.md) in English and Brazilian Portuguese. Cancel, retry and reload the save. |
+| Light, weather or sound | [Chronicle weather](Constantinople1150/Docs/ChronicleWeather.md) and [light](Constantinople1150/Docs/ChronicleLight.md) | Compare one camera in the street, under a roof and indoors. Include the hour, weather, viewport and rendering profile. |
 
 Start with one place, object, historical question or visitor action. Name its location and date, list the evidence, explain what the visitor should experience and describe a way to check the result. For writing, separate what a person in the scene might say from the modern research notes. Keep English and Brazilian Portuguese visitor text together when available.
 
