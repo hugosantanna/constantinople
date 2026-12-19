@@ -1,5 +1,6 @@
 #include "Passers.h"
 #include "Yard.h"
+#include "YardJournal.h"
 #include "Components/ChildActorComponent.h"
 #include "SquareVoices.inl"
 #include "Acoustics.h"
@@ -832,6 +833,8 @@ bool APassers::Greet(bool Pad)
     }
     bUsedPad=Pad;
     N.Home.Speaking=4.6f;
+    if(auto* Mode=GetWorld()->GetAuthGameMode<ADistrictMode>();Mode&&Mode->Journal&&N.Voice)
+        Mode->Journal->Hear(SquareVoices[N.Voice-1].Name,Mode->bPortuguese);
     N.Home.Clock=0.f;
     N.NextPose=-1.f;
     return true;

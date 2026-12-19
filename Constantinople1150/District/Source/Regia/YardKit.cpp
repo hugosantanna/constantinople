@@ -100,10 +100,14 @@ void FYard::Init()
     Armor("sun","charm","gold",0,.06f,0,TEXT("Sun seal"),TEXT("Selo do sol"));
     Armor("wave","charm","gold",0,.06f,0,TEXT("Tide seal"),TEXT("Selo da maré"));
     Armor("owl","charm","gold",0,.06f,0,TEXT("Owl seal"),TEXT("Selo da coruja"));
+    Armor("balance","charm","gold",0,.06f,-1,TEXT("Balance seal"),TEXT("Selo da balança"));
+    Armor("knot","charm","gold",0,.06f,-1,TEXT("Knot seal"),TEXT("Selo do nó"));
     const auto Note=[&](FName Id,const TCHAR* A,const TCHAR* B){Items[Id].DetailEN=A;Items[Id].DetailPT=B;};
     Note("sun",TEXT("+20 health. Heals faster away from danger."),TEXT("+20 de vida. Recuperação rápida fora de perigo."));
     Note("wave",TEXT("+18 stamina and +3 stamina per second."),TEXT("+18 de vigor e +3 de vigor por segundo."));
     Note("owl",TEXT("+25 mana and +3 mana per second."),TEXT("+25 de mana e +3 de mana por segundo."));
+    Note("balance",TEXT("Leon's mark. +12 poise and 15% less guard cost."),TEXT("Marca de Leão. +12 de firmeza e guarda 15% mais leve."));
+    Note("knot",TEXT("Anna's thread. +2 mana and +3 stamina per second."),TEXT("Fio de Anna. +2 de mana e +3 de vigor por segundo."));
     Note("robe",TEXT("+18 mana and 14% elemental resistance."),TEXT("+18 de mana e 14% de resistência elemental."));
     Note("bracers",TEXT("10% faster attacks with a bow or crossbow."),TEXT("Ataques 10% mais rápidos com arco ou besta."));
     const auto Art=[&](FName Id,FName Element,float Mana,float Damage,float Cooldown,float Heal,float Ward,

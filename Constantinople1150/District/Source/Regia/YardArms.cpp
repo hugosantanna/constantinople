@@ -207,6 +207,30 @@ void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt)
         }
         const auto& Rig=Cast.Rigs[Figure.Costume];
         if(Body->BoneSpaceTransforms.Num()!=Rig.Joints)continue;
+        // Match reactions to the authoritative hit, including a successful
+        // parry that has already replaced the attacker's action with stagger.
+        const auto& Other=Game.Fighters[1-Side];
+        Figure.Gap=FVector::Dist2D(Fighter.Feet,Other.Feet);
+        Figure.HasGuard=Other.Guarding;
+        Figure.OpposingShield=Other.Shield();
+        Figure.Turned=false;
+        Figure.GuardImpact=Figure.BladeImpact=-1.;
+        for(const auto& Event:Game.Events)
+        {
+            const double Age=Game.Clock-Event.Clock;
+            if(Age<0.||Age>.73||(Event.Kind!="parry"&&Event.Kind!="block"))continue;
+            if(Event.Target==Side){Figure.GuardImpact=Age;continue;}
+            if(Event.Actor!=Side||!Event.Spell.IsNone()||Event.Weapon!=Fighter.Weapon())continue;
+            const bool Parry=Event.Kind=="parry"&&Fighter.Action.Kind=="stagger";
+            const bool Block=Event.Kind=="block"&&Event.Action==Fighter.Action.Kind&&Fighter.Action.Fired;
+            if(!(Parry||Block)||Age>Fighter.Action.Elapsed+.025)continue;
+            Figure.Turned=Parry;
+            Figure.BladeImpact=Age;
+            Figure.BindKind=Event.Action;
+            Figure.OpposingShield=Event.Shield;
+        }
+        if(Figure.BladeImpact<0.)Figure.CheckedGap=0.;
+        else if(Figure.CheckedGap<=0.)Figure.CheckedGap=Figure.Gap;
         Pose(Figure,Fighter,*Cast.Models[Figure.Costume],Rig,Dt);
         if(Side==0)Cast.Drape(Body,Carrier,Rig,Dt,Figure.Run);
         Body->RefreshBoneTransforms();

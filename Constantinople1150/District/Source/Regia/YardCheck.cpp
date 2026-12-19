@@ -1,6 +1,8 @@
 #include "Yard.h"
 #include "YardMenu.h"
 #include "YardAudio.h"
+#include "YardJournal.h"
+#include "Misc/Paths.h"
 
 // Exercise the live fixed-step actions, including projectile travel and AI.
 // The review harness supplies a disposable profile path under DistrictReview.
@@ -14,6 +16,7 @@ bool FYard::Verify(FString& Report)
         if(!OK){Pass=false;Report+=TEXT("FAILED ")+Hint+TEXT("\n");}
     };
     Require(FYardAudio::Verify(Report),TEXT("yard audio"));
+    if(!ProfileFile.IsEmpty())Require(FYardJournal::Verify(Report,FPaths::GetPath(ProfileFile)),TEXT("blue knot"));
     FYard G;
     G.TestOnly=true;G.SaveEnabled=G.Sound=false;G.Init();
     auto& P=G.Profile;
@@ -30,7 +33,7 @@ bool FYard::Verify(FString& Report)
     };
     auto Run=[&](int32 Frames){for(int32 I=0;I<Frames;++I)G.Advance(1.f/60.f,false);};
     auto Found=[&](FName Kind){return G.Events.ContainsByPredicate([&](const FYardEvent& E){return E.Kind==Kind;});};
-    Require(G.Items.Num()==34&&G.Slots.Num()==8&&G.Spells.Num()==6&&G.Talents.Num()==15,TEXT("catalogue"));
+    Require(G.Items.Num()==36&&G.Slots.Num()==8&&G.Spells.Num()==6&&G.Talents.Num()==15,TEXT("catalogue"));
     for(const auto& Slot:G.Slots)
     {
         int32 Options=0;

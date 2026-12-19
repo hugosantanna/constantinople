@@ -14,6 +14,7 @@ class APointLight;
 class APassers;
 class UTexture2D;
 struct FYard;
+struct FYardJournal;
 
 enum class ETrade : uint8 { Free,Waiting,Approach,Exchange,Receive,Examine,Raise,Stow,Eat,Withdraw };
 struct FRegiaTrade
@@ -106,6 +107,7 @@ class ADistrictMode : public AGameModeBase
 public:
     ADistrictMode();
     TSharedPtr<FYard> Yard;
+    TSharedPtr<FYardJournal> Journal;
     void YardFilm(FName Shot,int32 Frame,AVisitor* V,APlayerController* PC);
     bool RecordYard(AVisitor* V,APlayerController* PC,float Dt);
     FName FilmShot;

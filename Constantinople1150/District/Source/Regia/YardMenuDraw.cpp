@@ -32,6 +32,8 @@ struct FPanel final : FPaint
     {
         UseGuideType();
         FineLines=true;
+        Menu.Controller=Game.UsingPad;
+        if(Menu.Controller)Menu.Keyboard=true;
         Now=Game.Attributes(Profile);
         Trying=Menu.Project(Game,Peek);
         Then=Trying?Game.Attributes(Peek):Now;
@@ -186,6 +188,13 @@ struct FPanel final : FPaint
         Button(W-Margin-167,22,96,40,Menu.Confirm==Leave?YARD("Leave?","Sair?"):YARD("City","Cidade"),Leave);
         Button(W-Margin-63,22,63,40,Menu.Controller?TEXT("B"):TEXT("Esc"),{"close",NAME_None});
     }
+    FString Direction(int32 Index)const
+    {
+        if(Index==0)return YARD("Left","Esquerda");
+        if(Index==1)return YARD("Up","Cima");
+        if(Index==2)return YARD("Right","Direita");
+        return YARD("Down","Baixo");
+    }
     void Resource(float X,float Width,int32 Index,const FString& Title,FName Stock,float Value,float Rate,float Candidate,FTint C)
     {
         const float Y=847;
@@ -201,7 +210,8 @@ struct FPanel final : FPaint
         Cut(A,Y+1,Room,6,C,Mix(C,Ink,.42f),2);
         Label(TEXT("+")+Number(Rate,FMath::IsNearlyEqual(Rate,FMath::RoundToFloat(Rate))?0:1)+TEXT(" /s"),A,Y+24,17.5f,Mist,Room*.49f);
         End(TEXT("x")+Number(Profile.Stock.FindRef(Stock)),A+Room-34,Y+24,17.5f,Ivory,Room*.23f);
-        Keycap(FString::FromInt(Index),A+Room-12,Y+24,24,C);
+        if(Menu.Controller&&Index==4)DPad(*this,3,A+Room-12,Y+24,C);
+        else Keycap(Menu.Controller?FString(Index==5?TEXT("X"):TEXT("B")):FString::FromInt(Index),A+Room-12,Y+24,24,C);
     }
     void Footer()
     {
@@ -311,7 +321,7 @@ struct FPanel final : FPaint
         }
     }
 
-void Sockets()
+    void Sockets()
     {
         // Left and right refer to the viewer. The weapon follows the actor's
         // right hand. Keep the face, chest and both silhouettes unobstructed.
@@ -477,6 +487,7 @@ void Sockets()
             else Caption=Name(Game.Slots,Item->Slot)+TEXT("   /   ")+Element(Item->Type);
             Label(Caption,L+61,Y+43,17.5f,Mist,Inside-(Menu.Market?130:82));
             if(Equipped)Check(L+Inside-9,Y+30);
+            else if(Item->Price<0)Star(L+Inside-10,Y+30,10,Gold);
             else if(Menu.Market)
             {
                 FMark(*this,L+Inside-48,Y+29,21).Coin();
@@ -552,7 +563,24 @@ void Sockets()
     {
         const bool Weapon=D.Slot=="weapon";
         const float Y=435,Step=31;
-        if(Weapon)
+        if(D.Slot=="charm")
+        {
+            if(D.Id=="balance"||Profile.Gear.FindRef("charm")=="balance")
+            {
+                Comparison(Y,YARD("Poise","Firmeza"),Now.Poise,Then.Poise,1);
+                Comparison(Y+Step,YARD("Guard cost","Custo de guarda"),Now.GuardCost*100,Then.GuardCost*100,0,TEXT("%"),true);
+            }
+            else
+            {
+                Comparison(Y,YARD("Health","Vida"),Now.HP,Then.HP);
+                Comparison(Y+Step,YARD("Health /s","Vida /s"),Now.HPRegen,Then.HPRegen,1);
+            }
+            Comparison(Y+2*Step,TEXT("Mana"),Now.Mana,Then.Mana);
+            Comparison(Y+3*Step,TEXT("Mana /s"),Now.ManaRegen,Then.ManaRegen,1);
+            Comparison(Y+4*Step,YARD("Stamina","Vigor"),Now.Stamina,Then.Stamina);
+            Comparison(Y+5*Step,YARD("Stamina /s","Vigor /s"),Now.StaminaRegen,Then.StaminaRegen,1);
+        }
+        else if(Weapon)
         {
             Comparison(Y,YARD("Damage","Dano"),Now.Damage,Then.Damage,1);
             Comparison(Y+Step,YARD("Strikes /s","Ataques /s"),Now.Speed,Then.Speed,2);
@@ -586,7 +614,8 @@ void Sockets()
         const FName Current=Profile.Gear.FindRef(D->Slot);
         const bool Worn=Current==D->Id;
         const bool Owned=Profile.Owned.Contains(D->Id);
-        const bool Sale=Owned&&!Worn&&!Profile.Starter.Contains(D->Id);
+        const bool Purchased=Owned&&D->Price>0&&!Profile.Starter.Contains(D->Id);
+        const bool Sale=Purchased&&!Worn;
         const auto* Arm=Game.Items.Find(Profile.Gear.FindRef("weapon"));
         const bool NeedsHand=D->Slot=="shield"&&Arm&&Arm->Hands==2;
         const bool Stowing=D->Hands==2&&!Profile.Gear.FindRef("shield").IsNone();
@@ -604,14 +633,17 @@ void Sockets()
         FString Hint;
         if(Profile.Locked)Hint=YARD("Equipment locked during a bout","Equipamento bloqueado na luta");
         else if(NeedsHand)Hint=YARD("Equip a one-handed weapon first","Equipe uma arma de uma mão");
+        else if(Owned&&!Worn&&!Trying)Hint=YARD("That load exceeds capacity","Essa carga passa do limite");
         else if(Stowing)Hint=YARD("Using both hands stows the shield","Com as duas mãos, o escudo é guardado");
         else if(D->Magic>0)Hint=TEXT("+")+Number(D->Magic)+TEXT("   ")+Element(D->Element);
         else if(!Owned&&Profile.Coins<D->Price)Hint=YARD("Not enough coins","Moedas insuficientes");
         else if(D->Slot=="weapon")Hint=Element(D->Type)+TEXT("    /    ")+(D->Hands==2?YARD("Two hands","Duas mãos"):YARD("One hand","Uma mão"));
+        else if(D->Slot=="charm")Hint=YARD("One seal at a time","Um selo por vez");
         else if(D->Slot=="shield")Hint=YARD("Shield block   ","Bloqueio do escudo   ")+Number(D->Block*100)+TEXT("%");
         else Hint=YARD("Armour rating   ","Proteção   ")+Number(D->Armor);
-        Mid(Hint,X,646,19.5f,NeedsHand||(!Owned&&Profile.Coins<D->Price)?Down:Gold,Inside);
-        const bool Disabled=Profile.Locked||Action.Op.IsNone()||NeedsHand||(!Owned&&Profile.Coins<D->Price);
+        const bool Blocked=NeedsHand||(Owned&&!Worn&&!Trying)||(!Owned&&Profile.Coins<D->Price);
+        Mid(Hint,X,646,19.5f,Blocked?Down:Gold,Inside);
+        const bool Disabled=Profile.Locked||Action.Op.IsNone()||Blocked;
         FString Verb=Action.Op=="buy"?YARD("Buy","Comprar"):Action.Op=="equip"?YARD("Equip","Equipar"):
             Action.Op=="remove"?YARD("Unequip","Retirar"):YARD("Equipped","Em uso");
         if(Action.Op=="buy")Verb+=TEXT("  ·  ")+Number(D->Price);
@@ -624,11 +656,12 @@ void Sockets()
                 YARD("Sell  ","Vender  ")+Number(D->Price*3/5);
             Button(R+Inside*.55f+6,687,Inside*.45f-6,54,Text,Sell,false,false,Profile.Locked);
         }
-        const auto Note=Sale?YARD("Merchant gear","Compra no mercador"):Owned?YARD("On loan from the yard","Empréstimo do pátio"):YARD("Preview only","Apenas prévia");
+        const auto Note=D->Price<0?YARD("Earned in the city","Conquistado na cidade"):
+            Purchased?YARD("Merchant gear","Compra no mercador"):Owned?YARD("On loan from the yard","Empréstimo do pátio"):YARD("Preview only","Apenas prévia");
         Mid(Note,X,762,16.5f,Smoke,Inside);
     }
 
-void SpellRibbon()
+    void SpellRibbon()
     {
         const float Span=FMath::Min((Middle-34)/3,176.f);
         for(int32 I=0;I<3;++I)
@@ -639,7 +672,8 @@ void SpellRibbon()
             const FName Id=Profile.Spells.IsValidIndex(I)?Profile.Spells[I]:NAME_None;
             Plate(X-Span*.5f+3,663,Span-6,62,Hot?Light:Active?Gold:Edge,Active?Pigment(0x393521):Ink,10,Active?2.f:1.2f);
             FMark(*this,X-Span*.5f+33,694,51).Spell(Id);
-            Label(YARD("KEY ","TECLA ")+Number(I+1),X-Span*.5f+60,682,15,Hot?Ivory:Gold,Span-74);
+            const FString Caption=Menu.Controller?Direction(I).ToUpper():YARD("KEY ","TECLA ")+Number(I+1);
+            Label(Caption,X-Span*.5f+60,682,15,Hot?Ivory:Gold,Span-74);
             Label(Name(Game.Spells,Id),X-Span*.5f+60,706,18.5f,Hot?Light:Ivory,Span-71);
         }
     }
@@ -659,7 +693,11 @@ void SpellRibbon()
             FMark(*this,L+34,Y+42,68).Spell(Id);
             Label(Art->Name(Portuguese),L+75,Y+28,24,Lit?Gold:Ivory,Inside-110);
             Label(Element(Art->Type)+TEXT("   /   ")+Number(Art->Cost)+TEXT(" mana"),L+75,Y+56,18.5f,Mist,Inside-110);
-            if(Equipped!=INDEX_NONE)Keycap(Number(Equipped+1),L+Inside-15,Y+42,29,Up);
+            if(Equipped!=INDEX_NONE)
+            {
+                if(Menu.Controller)DPad(*this,Equipped,L+Inside-15,Y+42,Up);
+                else Keycap(Number(Equipped+1),L+Inside-15,Y+42,29,Up);
+            }
             ++I;
         }
         Label(YARD("Spell power","Poder mágico"),L,718,20,Mist,Inside*.64f);
@@ -681,17 +719,35 @@ void SpellRibbon()
         else if(D->Ward>0)Comparison(519,YARD("Duration","Duração"),D->Ward+(Refuge?2:0),0,0,TEXT(" s"));
         else Comparison(519,YARD("Damage","Dano"),D->Damage*Now.SpellPower,0,1);
         Rule(R,551,Inside);
-        Mid(YARD("Choose a key in battle","Escolha uma tecla de combate"),X,582,20,Gold,Inside);
+        const auto Battle=Menu.Controller?YARD("Choose a D-pad direction","Escolha a direção no direcional"):
+            YARD("Choose a battle key","Escolha uma tecla de combate");
+        Mid(Battle,X,582,20,Gold,Inside-54);
+        if(Menu.Keyboard&&Menu.Focus.Op=="pick")for(int32 Sign:{-1,1})
+        {
+            const float U=X+Sign*(.5f*Inside-18);
+            Line(U,582,U-6*Sign,576,Gold,2);
+            Line(U,582,U-6*Sign,588,Gold,2);
+        }
         const int32 N=Menu.SpellSlot;
         const bool Filled=Profile.Spells.IsValidIndex(N);
         const auto Old=Filled?Profile.Spells[N]:NAME_None;
         const bool Already=Old==D->Id;
         const bool Swap=Profile.Spells.Contains(D->Id);
         const float Span=(Inside+8)/3;
-        for(int32 J=0;J<3;++J)Button(R+J*Span,605,Span-8,42,Number(J+1),{"slot",NAME_None,J},J==N);
+        for(int32 J=0;J<3;++J)
+        {
+            const float U=R+J*Span;
+            Button(U,605,Span-8,42,Menu.Controller?FString():Number(J+1),{"slot",NAME_None,J},J==N);
+            if(Menu.Controller)
+            {
+                DPad(*this,J,U+21,626,J==N?Light:Mist);
+                Mid(Direction(J),U+Span*.5f+10,626,17.5f,J==N?Light:Mist,Span-48);
+            }
+        }
         const FString Cmd=Already?FString(YARD("Assigned","Atribuído")):Prompt(Swap?YARD("Swap spells","Trocar feitiços"):YARD("Assign spell","Atribuir feitiço"));
         Button(R,685,Inside,54,Cmd,{"action",NAME_None},false,true,Already||Profile.Locked);
-        Mid(YARD("Key ","Tecla ")+Number(N+1)+TEXT("   /   ")+Name(Game.Spells,Old),X,761,18,Mist,Inside);
+        const FString ActiveKey=Menu.Controller?Direction(N):YARD("Key ","Tecla ")+Number(N+1);
+        Mid(ActiveKey+TEXT("   /   ")+Name(Game.Spells,Old),X,761,18,Mist,Inside);
     }
     void ClassRibbon()
     {
@@ -773,10 +829,11 @@ void SpellRibbon()
         Title(570,YARD("Best of","Melhor de"));
         for(int32 I=0;I<3;++I)Button(R+I*Span,592,Span-6,43,Number(1+2*I),{"rounds",NAME_None,1+2*I},Profile.Rounds==1+2*I,false,Disabled||!Duel);
         Title(675,YARD("Training ground","Local de treino"));
-        Button(R,699,Inside,53,Game.Site==0?TEXT("Augustaion    Y"):YARD("Chalke approach    Y","Acesso à Chalke    Y"),{"site",NAME_None},false,false,Disabled);
+        const FString Ground=Game.Site==0?TEXT("Augustaion"):YARD("Chalke approach","Acesso à Chalke");
+        Button(R,699,Inside,53,Menu.Controller?Ground:Prompt(Ground,TEXT("Y")),{"site",NAME_None},false,false,Disabled);
     }
 
-struct FNode
+    struct FNode
     {
         const FYardTalent* Talent=nullptr;
         float X=0,Y=0;

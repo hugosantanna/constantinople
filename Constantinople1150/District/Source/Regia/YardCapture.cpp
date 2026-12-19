@@ -1,5 +1,6 @@
 #include "DistrictMode.h"
 #include "Yard.h"
+#include "YardJournal.h"
 #include "YardMenu.h"
 #include "YardAudio.h"
 #include "Acoustics.h"
@@ -139,7 +140,74 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
     // Feed the same player controller used by the walk. Keep all input
     // local to this offscreen world, including the return to city controls.
     const bool Visit=FilmShot=="TestVisit";
-    if(Visit)
+    if(FilmShot=="Journal"&&Journal)
+    {
+        YardFilm("Well",FilmFrame,V,PC);
+        if(FilmFrame==-120)
+        {
+            Journal->Open=true;Journal->Stage=5;Journal->Witness="Anna";
+            Journal->Meeting="Anna";Journal->Method="drill";
+            Journal->Compose(bPortuguese);
+        }
+        if(FilmFrame==68)Journal->Focus=1;
+        if(FilmFrame==112)Journal->Choose(bPortuguese);
+        if(FilmFrame==FilmLength-1)
+            FilmNotes+=FString::Printf(TEXT("journal=%d focus=%d confirm=%d\n"),Journal->Stage,Journal->Focus,int32(Journal->Confirm));
+    }
+    else if(FilmShot=="TestKnot"&&Journal)
+    {
+        const int32 F=FilmFrame;
+        auto Check=[&](int32 At,int32 Expected)
+        {
+            if(F==At)FilmNotes+=FString::Printf(TEXT("%s frame=%d expected=%d stage=%d\n"),
+                Journal->Stage==Expected?TEXT("PASS"):TEXT("FAILED"),F,Expected,Journal->Stage);
+        };
+        if(F<30)
+        {
+            if(F==-120)Journal->Choose(bPortuguese);
+            YardFilm("Well",F,V,PC);
+            Check(27,2);
+        }
+        else if(F<610)
+        {
+            YardFilm("Bakery",F-150,V,PC);
+            if(!Trade.Active())Journal->Receipt(Trade.Orders,bPortuguese);
+            Check(609,3);
+        }
+        else if(F<865)
+        {
+            if(F==610)
+            {
+                Yard=MakeShared<FYard>();Yard->Playback=true;Yard->Start(this,V,PC);
+            }
+            RegiaYardFilm::Play(*Yard,"Result",F-730);
+            Yard->Tick(this,V,PC,1.f/30.f);
+            Journal->Practice(*Yard);
+            Check(864,4);
+        }
+        else
+        {
+            if(F==865)
+            {
+                Yard->Leave();Yard->Tick(this,V,PC,1.f/30.f);
+                Yard.Reset();
+            }
+            YardFilm("Well",F-985,V,PC);
+            Check(1005,5);
+            if(F==1006){Journal->Open=true;Journal->Focus=bPortuguese?1:0;}
+            if(F==1060||F==1105)Journal->Choose(bPortuguese);
+            Check(1080,5);Check(1120,6);
+            if(F==1140)
+            {
+                Journal->Open=false;
+                Yard=MakeShared<FYard>();Yard->Playback=true;Yard->Start(this,V,PC);
+                bool OK=Yard->Change("equip",Journal->Reward());
+                FilmNotes+=FString::Printf(TEXT("%s equipped=%s\n"),OK?TEXT("PASS"):TEXT("FAILED"),*Journal->Reward().ToString());
+                Yard->Tick(this,V,PC,1.f/30.f);
+            }
+        }
+    }
+    else if(Visit)
     {
         const int32 F=FilmFrame;
         auto Key=[&](int32 At,FKey Which,int32 Hold=1)
@@ -152,6 +220,7 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         Key(172,EKeys::W,20);Key(190,EKeys::Z);Key(210,EKeys::I);
         if(Yard){Key(226,EKeys::Escape);Key(242,EKeys::Escape);}
         Key(260,EKeys::B);Key(280,EKeys::F6);Key(299,EKeys::B);
+        Key(314,EKeys::J);Key(327,EKeys::Enter);Key(344,EKeys::J);
         auto Check=[&](int32 At,bool OK,const TCHAR* Note)
         {
             if(F!=At)return;
@@ -172,6 +241,9 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         Check(273,!Yard&&!PC->bShowMouseCursor,TEXT("return to walk"));
         Check(289,Menu&&Yard->Tab=="gear",TEXT("alternate entrance"));
         Check(310,!Yard&&!PC->bShowMouseCursor,TEXT("return again"));
+        Check(322,Journal&&Journal->Open&&Journal->Stage==0,TEXT("open journal"));
+        Check(334,Journal&&Journal->Open&&Journal->Stage==1,TEXT("accept the case"));
+        Check(351,Journal&&!Journal->Open,TEXT("close journal"));
     }
     else if(Yard)
     {

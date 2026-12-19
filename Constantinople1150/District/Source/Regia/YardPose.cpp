@@ -57,6 +57,57 @@ static const double HandPose[2][15][4]={
     }
 };
 
+// The controller integrates a half-sine lunge on the ground in addition
+// to walking. Keep the feet in world space during that push, then gather
+// the rear foot. Measure the real travel when another body or the wall
+// shortens a step. Only the unswept portion uses the forecast distance.
+struct FFooting
+{
+    FVector Axis=FVector::ZeroVector;
+    double Moving=0.,Travel=0.,Remaining=0.,Phase=0.,Firm=0.;
+
+    static FFooting Measure(FYardFigure& Figure,const FYardFighter& Fighter)
+    {
+        FFooting F;
+        const auto& A=Fighter.Action;
+        const bool HeavyStride=A.Kind=="heavy";
+        if((HeavyStride||A.Kind=="light"||A.Kind=="bash")&&!YardForge::Launcher(Fighter.Weapon())&&A.Contact>0.f)
+        {
+            const double Push=HeavyStride?48.:22.;
+            const double Before=FMath::Clamp(double(A.Elapsed)/A.Contact,0.,1.);
+            const double After=FMath::Clamp((A.Elapsed-A.Contact)/FMath::Max(.001,double(A.Duration-A.Contact)),0.,1.);
+            const double Ideal=.5*Push*(1.-FMath::Cos(UE_DOUBLE_PI*Before));
+            const double Elapsed=A.Elapsed-Figure.PreviousTime;
+            const auto Heading=A.Heading.GetSafeNormal2D();
+            if(A.Kind!=Figure.PreviousStrike||Elapsed<0.||Elapsed>.17)Figure.Stride=Ideal;
+            else if(Figure.PreviousPhase<1.&&Elapsed>0.)
+            {
+                const FVector Moved=Fighter.Feet-Figure.PreviousFooting-Fighter.Velocity*Elapsed;
+                Figure.Stride=FMath::Clamp(Figure.Stride+FVector::DotProduct(Moved,Heading),0.,Push);
+            }
+            F.Axis=Figure.Body.Get()->GetComponentTransform().InverseTransformVectorNoScale(Heading);
+            F.Travel=Figure.Stride;
+            F.Remaining=(Push-Ideal)*(1.-Ramp(Ideal-F.Travel,.09*Push,.22*Push));
+            F.Phase=Before+After;
+            F.Moving=(F.Travel+F.Remaining)/48.;
+            F.Firm=Beat(F.Phase,0.,.22,1.43,2.);
+        }
+        else if(Figure.Turned&&Figure.BladeImpact>=0.)
+        {
+            F.Axis=FVector::RightVector;
+            F.Travel=Figure.Stride;
+            F.Moving=F.Travel/48.;
+            F.Phase=1.+FMath::Clamp(Figure.BladeImpact/.54,0.,1.);
+            F.Firm=1.-Ramp(F.Phase,1.44,2.);
+        }
+        Figure.PreviousStrike=A.Kind;
+        Figure.PreviousFooting=Fighter.Feet;
+        Figure.PreviousTime=A.Elapsed;
+        Figure.PreviousPhase=F.Phase;
+        return F;
+    }
+};
+
 struct FSolve
 {
     const FReferenceSkeleton& Bones;
@@ -164,9 +215,9 @@ struct FSolve
         return Contact(Left)*Current(Wrist);
     }
 
-    void Legs(const FYardFigure& Figure,const FYardFighter& Fighter,double Down)
+    void Legs(const FYardFigure& Figure,const FYardFighter& Fighter,double Down,const FFooting& Step)
     {
-        const double Weight=Figure.Walk*(1.-Down);
+        const double Weight=Figure.Walk*(1.-Down)*(1.-Step.Firm);
         const double Run=Figure.Run;
         const double Span=FMath::Lerp(127.,213.,Run)*Scale;
         const FVector Move=Mesh.GetComponentTransform().InverseTransformVectorNoScale(Fighter.Velocity).GetSafeNormal2D();
@@ -184,7 +235,7 @@ struct FSolve
             const double Lift=Weight*((4.8+Run*14.)*FMath::Square(
                 FMath::Sin(UE_DOUBLE_PI*FMath::Clamp((Phase-Support)/(1.-Support),0.,1.)))+
                 12.1*FMath::Sin(Rad*Toe)+5.9*FMath::Sin(Rad*Heel));
-            const double Pitch=Weight*(Heel-Toe)-(Left?0.:43.)*Down;
+            double Pitch=Weight*(Heel-Toe)-(Left?0.:43.)*Down;
             const double Turn=-G*(8.-Weight*4.)+Weight*FMath::Clamp(-Move.X*21.,-21.,21.);
             const double Spread=(16.48-Weight*6.9)*G;
             FVector Ankle(Spread*Scale,15.8*(1.-Weight)*Scale*G,
@@ -200,8 +251,27 @@ struct FSolve
                 Ankle.Z+=Down*7.9;
                 Ankle.Y-=Down*27.;
             }
+            if(Step.Firm>0.)
+            {
+                const double U=Left?Ramp(Step.Phase,.075,.832):Ramp(Step.Phase,.604,1.44);
+                const double Arc=FMath::Square(FMath::Sin(UE_DOUBLE_PI*U));
+                const double Roll=Left?0.:(18.+26.*Step.Moving)*Beat(Step.Phase,.17,.63,.89,1.34);
+                Ankle+=Step.Axis*(U*Step.Remaining-(1.-U)*Step.Travel);
+                Ankle.Z+=(Left?5.1+3.9*Step.Moving:4.2+6.4*Step.Moving)*Arc;
+                Pitch+=Left?14.*Beat(U,.45,.74,.83,1.)-8.*Beat(U,0.,.24,.34,.6):0.;
+                Pitch-=Roll;
+                if(Left)Ankle.Z+=.06*FMath::Abs(Pitch)*Step.Firm;
+                if(Roll>0.)
+                {
+                    // Roll about the ball and counter-rotate the toes.
+                    const int32 Ball=Id("ball_r");
+                    const auto Pivot=Rest(Ball).GetTranslation();
+                    Ankle+=Z(Turn).RotateVector(Pivot-X(-Roll).RotateVector(Pivot));
+                    Ankle.Z+=.446*FMath::Sin(Roll*Rad);
+                }
+            }
             Chain(Thigh,Calf,Foot,Ankle,FVector(.15*G,1.,0.),Z(Turn)*X(Pitch),Turn,true);
-            Rotate(Left?TEXT("ball_l"):TEXT("ball_r"),X(FMath::Max(0.,-Pitch)*.80));
+            Rotate(Left?TEXT("ball_l"):TEXT("ball_r"),X(FMath::Max(0.,-Pitch)*(.8+.2*Step.Firm)));
         }
     }
 };
@@ -209,14 +279,73 @@ struct FSolve
 struct FActing
 {
     FStroke Stroke=Free;
+    FFooting Footing;
     double Guard=0.,Blow=0.,Hit=0.,Down=0.,Duck=0.,Bash=0.,Charge=0.,Send=0.,Drink=0.,Step=0.;
     double Tilt=0.,Look=0.,Arrow=0.,Loose=0.,Reload=0.,Aim=0.;
     bool Linked=false,Launcher=false,Bow=false,Cross=false;
 };
 
+// A heavy cut catches the upper rim. A short cut strikes the near edge.
+// In close quarters the bearer tucks the shield to leave room for the
+// hands. The same curve gives the attacking guard its point of contact.
+static double Tuck(double Gap)
+{
+    return Gap>0.?20.*(1.-Ramp(Gap,94.,146.)):0.;
+}
+
+static void Intercept(FActing& P,const FYardFigure& Figure,const FYardFighter& Fighter,
+                      bool Heavy,double Before,double After)
+{
+    const bool Met=Figure.BladeImpact>=0.;
+    if((!Met&&!Figure.HasGuard)||Figure.OpposingShield.IsNone())return;
+    const double Gap=Met?Figure.CheckedGap:Figure.Gap-P.Footing.Remaining;
+    if(Gap<=0.||Gap>YardForge::Length(Fighter.Weapon())+95.)return;
+    const auto Shield=Figure.OpposingShield;
+    const bool Small=Shield=="buckler",Round=Shield=="roundshield";
+    const double Lift=Fighter.Side==0?4.:0.;
+    const double Back=Tuck(Gap);
+    const double Span=Gap-55.+Back-.42*Lift;
+    const double H=Small?143.4:Round?158.:155.5;
+    const double Edge=Small?-24.8:Round?-43.3:-39.9;
+    const double GripY=FMath::Clamp(Span-18.,38.,55.);
+    const double Pull=Span-GripY;
+    const double DX=Heavy?-.315:-.248,DZ=Heavy?.764:.091;
+    auto Bind=P.Linked?Sample(Hammer,.545):Sample(Hard,.537);
+    Bind.Grip=FVector((Heavy?-7.:Edge-2.17+.012*(Pull-18.))-DX*Pull,GripY,(Heavy?H+(P.Linked?1.15-.016*(Pull-18.):1.61):121.)+Lift-DZ*Pull);
+    Bind.Grip=Bind.Grip*(Fighter.Side==1?173.1/177.:173.1/171.2);
+    Bind.Bearing=FMath::Atan2(DX,1.)/Rad;
+    Bind.Pitch=FMath::Atan2(DZ,FMath::Sqrt(1.+DX*DX))/Rad;
+    Bind.Swivel=Heavy?24.:27.;
+    Bind.Roll=P.Linked?Heavy?-54.:-41.:Heavy?1.:-21.;
+    Bind.RearRoll=Heavy?11.:27.;
+    Bind.RearSwivel=Heavy?-29.:-39.;
+    Bind.Lean=Heavy?9.:6.;
+    Bind.Yaw=Heavy?-14.:5.;
+    if(!Met)
+    {
+        const double Weight=Ramp(Before,Heavy?.721:.64,Heavy&&Gap<109.?.887:.967);
+        if(Heavy)Bind.Pitch+=19.*(1.-Ramp(Before,.84,1.));
+        else Bind.Bearing-=21.*(1.-Ramp(Before,.78,1.));
+        P.Stroke=Mix(P.Stroke,Bind,Weight);
+        return;
+    }
+    // Keep the hands on the grip at the turn. Then let the blade spring
+    // up and out as the wearer yields the shoulder and gathers the feet.
+    auto Rebound=Bind;
+    Rebound.Grip+=Heavy?FVector(-8.,-10.,13.):FVector(1.,-7.,7.);
+    Rebound.Bearing-=Heavy?11.:22.;
+    Rebound.Pitch+=Heavy?33.:29.;
+    Rebound.Lean-=8.;
+    Rebound.Yaw+=13.;
+    const double Age=Figure.BladeImpact;
+    const double Recover=Figure.Turned?Ramp(Age,.17,.63):Ramp(After,.27,.97);
+    P.Stroke=Mix(Mix(Bind,Rebound,Ramp(Age,.008,.144)),P.Linked?Pair:Free,Recover);
+}
+
 static FActing Plan(FYardFigure& Figure,const FYardFighter& F,float Dt)
 {
     FActing P;
+    P.Footing=FFooting::Measure(Figure,F);
     const auto& A=F.Action;
     const FName Id=F.Weapon();
     P.Linked=YardForge::TwoHands(Id);
@@ -274,6 +403,8 @@ static FActing Plan(FYardFigure& Figure,const FYardFighter& F,float Dt)
             P.Stroke.Lean+=Ramp(After,0.,.21)*(1.-Ramp(After,.31,.84))*4.3;
         }
     }
+    if((Attack||Figure.Turned)&&!P.Launcher&&Id!="spear")
+        Intercept(P,Figure,F,Figure.Turned?Figure.BindKind=="heavy":Strong,Before,After);
     auto& S=P.Stroke;
     const FStroke Stop=P.Linked?FStroke{0.,{-16.,58.1,130.1},-67.,41.,-92.,4.,-36.,-31.,-6.,9.,{0.,1.6,-9.7}}:
         FStroke{0.,{-23.,46.5,118.9},69.,37.,51.,12.,0.,0.,-3.,8.,{-1.7,1.6,-7.8}};
@@ -329,7 +460,7 @@ static FActing Plan(FYardFigure& Figure,const FYardFighter& F,float Dt)
     S.Lean+=18.*P.Duck-17.*P.Hit*Stagger+24.*P.Down+5.*P.Bash-6.*P.Drink;
     S.Yaw+=24.*P.Hit*Stagger+10.*P.Duck;
     S.Hips+=FVector(-8.9*P.Duck-4.4*P.Hit,-9.*P.Duck-6.*P.Hit+3.6*P.Bash,-16.7*P.Duck-4.9*P.Hit);
-    S.Hips.Z-=43.*P.Down;
+    S.Hips.Z-=43.*P.Down+2.7*P.Footing.Moving*Beat(P.Footing.Phase,.34,.62,.81,.98);
     S.Hips.Y-=7.1*P.Down;
     S.Grip+=FVector(-11.*P.Duck-8.*P.Hit,-9.*P.Duck-10.*P.Hit,-19.*P.Duck-2.*P.Hit);
     S.Grip+=FVector(-12.,-6.,-64.)*P.Down;
@@ -384,13 +515,36 @@ static void BodyAction(FSolve& K,const FActing& P,const FYardFigure& Figure,cons
     K.Position("chin",FVector(0.,-.123,-.41)*(.12+.51*P.Hit+.38*P.Blow));
     K.Position("brow_l",FVector(0.,0.,-.082-.13*P.Guard-.098*P.Blow));
     K.Position("brow_r",FVector(0.,0.,-.126-.09*P.Guard-.063*P.Blow));
-    K.Legs(Figure,Fighter,P.Down);
-    const double Swing=FMath::Cos(Figure.Gait*2.*UE_DOUBLE_PI-.181)*Figure.Walk;
+    K.Legs(Figure,Fighter,P.Down,P.Footing);
+    // Follow the two knees in pelvis space. A phase-only approximation
+    // exposes a thigh whenever the wearer holds a leading leg still.
+    const auto Inv=K.Current(K.Id("pelvis")).GetRotation().Inverse();
+    auto Raise=[&](bool Left,double& Open,double& Swing)
+    {
+        const FVector Calf=K.Current(K.Id(Left?"calf_l":"calf_r")).GetTranslation();
+        const FVector Thigh=K.Current(K.Id(Left?"thigh_l":"thigh_r")).GetTranslation();
+        const FVector Local=Inv.RotateVector(Calf-Thigh);
+        const FVector Foot=K.Current(K.Id(Left?"foot_l":"foot_r")).GetTranslation();
+        const FVector Lower=Inv.RotateVector(Calf-Foot);
+        Swing=FMath::Clamp(FMath::Atan2(Lower.Y,Lower.Z)/Rad,0.,103.);
+        Open=FMath::Atan2(Left?Local.X:-Local.X,FMath::Sqrt(Local.Y*Local.Y+Local.Z*Local.Z))/Rad;
+        return FMath::Atan2(Local.Y,-Local.Z)/Rad;
+    };
+    double LW,RW,LS,RS;
+    const double L=Raise(true,LW,LS),R=Raise(false,RW,RS);
+    const double Front=FMath::Max(L,R),Back=FMath::Min(L,R);
     for(int32 I=0;I<8;++I)
     {
-        const double A=I*UE_DOUBLE_PI*.25,Side=FMath::Sin(A),Front=FMath::Cos(A);
-        const double F=Side*(8.+16.*Swing)+Front*(2.1+17.*FMath::Abs(Swing)+13.*P.Down);
-        K.Rotate(FName(*FString::Printf(TEXT("fold_%d"),I)),X(F)*Y(.39*P.Tilt+2.6*Swing));
+        const double A=I*UE_DOUBLE_PI*.25,Side=FMath::Sin(A),Fore=FMath::Cos(A);
+        const double Base=Side>0.?L:R;
+        const double Flex=I==4?FMath::Max(LS,RS):Side>0.?LS:RS;
+        const double SweepOut=FMath::Clamp((Flex-12.)*.34,0.,27.);
+        const double FoldPitch=I==0?Front-4.:I==4?Back-6.-SweepOut:
+            Fore>.25?.74*Base+.26*Front-2.5:Fore<-.25?.72*Base+.28*Back-6.-SweepOut:Base-4.;
+        const double W=FMath::Clamp((Side>0.?LW:RW)+1.5,4.,32.);
+        const auto Joint=FName(*FString::Printf(TEXT("fold_%d"),I));
+        K.Rotate(Joint,X(FoldPitch)*Y(-W*Side));
+        K.Position(Joint,FVector(Side*(1.19+.58*P.Down),Fore*.43,I>=3&&I<=5?SweepOut*.31:0.));
     }
 }
 
@@ -476,10 +630,12 @@ static void Actions(FSolve& K,const FActing& P,FYardFigure& Figure,const FYardFi
         // the chest. Bashing adds reach without snapping the elbow straight.
         const double Span=F.Shield()=="buckler"?1.:5.;
         const double Side=18.+Span+(13.1+Span)*Counter-15.8*Stop+8.*P.Hit;
-        const double Reach=39.7+10.1*Stop+11.4*P.Bash-13.9*Counter-8.*P.Hit;
+        const double Rock=Beat(Figure.GuardImpact,.0,.069,.088,.231);
+        const double Reach=39.7+10.1*Stop+11.4*P.Bash-13.9*Counter-8.*P.Hit-
+            P.Guard*(Tuck(Figure.Gap)+7.4*Rock);
         const double Height=111.2+12.*Stop-10.6*Counter-3.*P.Hit-Low;
         Left={FVector(Side,Reach,Height)*K.Scale,
-            Z(-24.+17.*Stop-31.*Counter)*X(6.4-10.8*P.Bash)*Y(-8.+14.*Stop),-21.-12.*Stop,1.};
+            Z(-24.+17.*Stop-31.*Counter+5.*Rock)*X(6.4-10.8*P.Bash+9.*Rock)*Y(-8.+14.*Stop),-21.-12.*Stop,1.};
     }
     if(P.Charge>0.)
     {

@@ -6,6 +6,26 @@
 // independent of the screen and of the proportions of the 3D meshes.
 namespace RegiaYardUI
 {
+inline void DPad(FPaint& P,int32 Index,float X,float Y,FTint C,float Diameter=24.f)
+{
+    // Draw the four paddles in screen space so a missing arrow glyph
+    // can never obscure a combat binding on the fallback font.
+    for(int32 I=0;I<4;++I)
+    {
+        const float K=Diameter/24.f;
+        const float DX=I==0?-1.f:I==2?1.f:0.f;
+        const float DY=I==1?-1.f:I==3?1.f:0.f;
+        const auto Point=[=](float Along,float Across)
+        {
+            return FPoint(X+K*(DX*Along-DY*Across),Y+K*(DY*Along+DX*Across));
+        };
+        const auto Body=I==Index?C:Fade(Smoke,.56f);
+        P.Quad(Point(4,-4),Point(12,-4),Point(12,4),Point(4,4),Body,Body,Body,Body);
+        P.Tri(Point(4,-4),Point(4,4),Point(.6f,0),Body);
+        if(I==Index)P.Tri(Point(11,0),Point(7,-3),Point(7,3),Ink);
+    }
+}
+
 struct FMark
 {
     FPaint& P;
@@ -121,8 +141,11 @@ struct FMark
             Q(6,83,20,69,31,79,21,95,Pigment(0x915732),Honey);
         }
         const float H=Cross?19.f:8.f;
-        L(H,100-Far,Cross?44:H,Cross?56:100-H,Mist,2);
-        L(Cross?44:H,Cross?56:100-H,Far,100-H,Mist,2);
+        // Join both strings at the nock. A disconnected tail reads as a
+        // rectangle at thumbnail size, especially when the bow is selected.
+        const float Nock=Cross?44.f:19.f;
+        L(H,100-Far,Nock,100-Nock,Mist,2);
+        L(Nock,100-Nock,Far,100-H,Mist,2);
         // Bend each limb from its horn into the wrapped grip. The second
         // limb is mirrored across the arrow rather than the canvas axes.
         for(int32 Side=0;Side<2;++Side)
@@ -143,7 +166,7 @@ struct FMark
         L(62,26,74,38,Pigment(0x6e3620),7);
         for(int32 I=0;I<4;++I)L(60+I*3,29+I*3,65+I*3,24+I*3,Gold,1.8f);
         if(Cross)Arc(65,35,15,165,286,Brass,5);
-        L(22,78,85,15,Ivory,3);
+        L(19,81,85,15,Ivory,3);
         T(90,10,72,17,83,28,Gold);
         Q(17,75,32,60,34,68,20,82,Rose,Honey);
         L(26,82,39,69,Rose,5);
@@ -273,7 +296,7 @@ struct FMark
         }
     }
 
-void Flask(FName Id)
+    void Flask(FName Id)
     {
         const FTint C=Id=="red"?Rose:Id=="blue"?Azure:Up;
         Q(36,21,64,21,61,43,39,43,Ivory,Pigment(0x4a646a));
@@ -357,9 +380,64 @@ void Flask(FName Id)
             Sun(82,69,8,Light);
         }
     }
+    void InscribedSeal(FName Id)
+    {
+        const bool ScaleMark=Id=="balance";
+        const auto Enamel=Pigment(ScaleMark?0x245278:0x3f3a70);
+        Dot(50,61,32,Light,Brass,24);
+        Dot(50,61,29,Enamel,Mix(Enamel,Ink,.25f),24);
+        Arc(50,61,26,0,360,Gold,1.5f,24);
+        for(int32 I=0;I<8;++I)
+        {
+            const float Angle=I*PI/4;
+            Jewel(50+28*FMath::Cos(Angle),61+28*FMath::Sin(Angle),1.5f,Light);
+        }
+        if(ScaleMark)
+        {
+            L(50,43,50,77,Gold,3.8f);
+            L(42,77,58,77,Light,3);
+            L(33,51,67,51,Gold,3.2f);
+            Jewel(50,47,4,Light);
+            for(const int32 I:{-1,1})
+            {
+                const float X=50+I*13;
+                L(X,51,X-7,64,Gold,1.7f);
+                L(X,51,X+7,64,Gold,1.7f);
+                L(X-8,64,X+8,64,Light,2.4f);
+                T(X-8,64,X+8,64,X,69,Gold);
+            }
+            return;
+        }
+        // Two linked gold ovals. Repaint one crossing after the second link
+        // so that the pair reads as a chain even in the small slot thumbnail.
+        auto Strand=[&](int32 Side,float Start,float EndAngle,int32 Steps)
+        {
+            for(int32 Pass=0;Pass<2;++Pass)
+            {
+                float LastX=0,LastY=0;
+                for(int32 I=0;I<=Steps;++I)
+                {
+                    const float Angle=Start+(EndAngle-Start)*I/Steps;
+                    const float Along=Side*8.4f+14.4f*FMath::Cos(Angle);
+                    const float Across=8.9f*FMath::Sin(Angle);
+                    const float X=50+.7071f*(Along+Across),Y=61+.7071f*(Across-Along);
+                    if(I)
+                    {
+                        const auto Base=Mix(Honey,Light,.46f+.42f*FMath::Cos(Angle));
+                        L(LastX,LastY,X,Y,Pass?Base:Enamel,Pass?4.f:7.f);
+                    }
+                    LastX=X;LastY=Y;
+                }
+            }
+        };
+        Strand(-1,0,2*PI,16);
+        Strand(1,0,2*PI,16);
+        Strand(-1,.46f,1.42f,4);
+    }
     void Seal(FName Id)
     {
         L(18,12,50,49,Brass,4);L(82,12,50,49,Brass,4);
+        if(Id=="balance"||Id=="knot"){InscribedSeal(Id);return;}
         Dot(50,61,30,Light,Brass,14);
         Dot(50,61,24,Honey,Id=="wave"?Pigment(0x22606b):Id=="owl"?Pigment(0x52417e):Pigment(0x963a24),14);
         if(Id=="owl")

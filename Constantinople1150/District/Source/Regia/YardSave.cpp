@@ -82,10 +82,14 @@ void FYard::Load()
            !J->TryGetStringArrayField(TEXT("talents"),Study)||Study.Num()>5||
            !J->TryGetStringArrayField(TEXT("spells"),Arts)||Arts.Num()!=3)return false;
         P.Owned=P.Starter;
+        // Story rewards are issued only by a completed journal, even when
+        // another profile file happens to list both possible endings.
+        for(FName Id:Profile.Owned)if(Items.Contains(Id)&&Items[Id].Price<0)P.Owned.AddUnique(Id);
         for(const auto& S:Owned)
         {
             FName Id=Key(S);
             if(!Items.Contains(Id))return false;
+            if(Items[Id].Price<0)continue;
             P.Owned.AddUnique(Id);
         }
         P.Spells.Reset();
@@ -100,6 +104,7 @@ void FYard::Load()
         {
             FName Id=Key(S);
             const auto* I=Items.Find(Id);
+            if(I&&I->Price<0&&!P.Owned.Contains(Id))continue;
             if(!I||!P.Owned.Contains(Id)||!P.Gear.FindRef(I->Slot).IsNone())return false;
             P.Gear.Add(I->Slot,Id);
         }

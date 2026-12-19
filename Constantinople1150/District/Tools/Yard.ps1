@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param(
     [ValidateSet('Check','Arm','Talent','Train','Magic','Guard','Bow','Spell','Result','TestGear','TestMenu','TestAI','TestVisit',
-        'Arrival','Nave','Gold','Senate','Chalke','Dusk','Map','Market','Well','Bakery','Pottery','City')]
+        'Arrival','Nave','Gold','Senate','Chalke','Dusk','Map','Market','Well','Bakery','Pottery','City','Journal','TestKnot')]
     [string]$Shot='Check',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group=('Yard'+(Get-Date -Format 'yyyyMMddHHmmss')),
     [ValidateRange(1,3600)][int]$Frames=1,
@@ -15,7 +15,8 @@ param(
     [switch]$Night,[switch]$Clean,[switch]$Mix,[switch]$Portuguese,[switch]$SystemFont
 )
 $ErrorActionPreference='Stop'
-if($Shot -eq 'TestVisit' -and $Frames -lt 315){$Frames=315}
+if($Shot -eq 'TestVisit' -and $Frames -lt 360){$Frames=360}
+if($Shot -eq 'TestKnot' -and $Frames -lt 1190){$Frames=1190}
 . "$PSScriptRoot/Activity.ps1"
 $root=Split-Path -Parent $PSScriptRoot
 $activity=Get-DistrictEditorState

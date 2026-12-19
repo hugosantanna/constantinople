@@ -1,0 +1,35 @@
+# The Blue Knot · O nó azul
+
+A playable side story in [Regia](../District/Regia.uproject), set on the same walk as the [Bronze Yard](BronzeYard.md). The baker, the watch, both witnesses, the missing sack and both seals belong to an invented incident. The date is approximately 1150. The case is optional. You can finish the existing district walk without opening it.
+
+## A first playthrough
+
+1. On foot, with empty hands, press **J** to read the linen note. Press **Enter** to accept. Close with **J** or **Esc**. A controller uses **right shoulder + left stick click** and **A**.
+2. In daylight, use **M** then **0** for the well. Look to the left, approach Anna or Leontios and press **E** to greet the person. Either witness can help. Open the journal to read their account.
+3. **M** then **3** takes you near the bakery. Walk under the middle arch, turn to the seller on the left and buy a loaf. Finish the interaction. A loaf bought earlier during this walk also counts, even if you have spent your last coin. The training purse cannot pay for food.
+4. Choose **B**, **4**, then a duel or a defensive drill. **F** starts. Win the match at any difficulty or complete five successful defences in the drill. Target practice has no opponent and cannot settle this question. Press **B** to return to the street.
+5. Greet either witness at the well again. In **J**, choose **1** or **2**. Press **Enter** to examine the choice and **Enter** again to commit. **Esc** backs out of the confirmation. You can wear the resulting seal in the **Neck** slot in the yard.
+
+## Writing and evidence
+
+The puzzle turns on two different questions. How much bread does a coin buy, and who received the missing sack? A change in the price of grain can explain the first. It cannot account for a missing delivery. The double knot gives the visitor a reason to examine Leon's shield strap, while a nonlethal drill lets a player who dislikes duels uncover the same confession.
+
+Gilbert Dagron discusses variation in the weight of loaves sold at a given price in his [Collège de France lecture report on Constantinople and its bread supply](https://www.college-de-france.fr/sites/default/files/media/document/2023-06/1995-1996_dagron.pdf#page=5). The [discussion of bakers in the Book of the Eparch, chapter 18](https://journals.univie.ac.at/index.php/rhy/article/download/5768/5705/12165#page=5) supplies a useful earlier parallel. The [University of Bologna's treatment of this text](https://www.unibo.it/en/study/course-units-transferable-skills-moocs/course-unit-catalogue/course-unit/2015/384132) puts that regulation in the tenth century. Its application to a particular stall in 1150 remains uncertain.
+
+Use evidence grade **E** for this case. The price, ration size, waxed thread, accounting procedure, salary deduction and shield knot are dramatic inventions. The interface uses a generic coin. The English and Brazilian Portuguese text is original. The narration appears in the journal after existing street actions. No actor has been given invented recorded testimony.
+
+## Consequences for designers
+
+| Decision | Closing image in the journal | Item effect while equipped |
+| --- | --- | --- |
+| Record Leon’s name | The baker is cleared. Leon loses pay and his post on the bread watch. People still queue at the wall. | Balance seal gives 12 poise and reduces guard cost by 15%. |
+| Take up Anna's collection | The neighbours owe the baker. Leon joins their queue to pay his share. Twelve threads hang at the well. | Knot seal gives 2 more mana and 3 more stamina per second during recovery. |
+
+The closing images are prose. They do not change the physical set. Each choice grants one permanent, unsellable item. The endings are mutually exclusive within a journal. The profile can remember an equipped seal, but only a completed journal grants ownership.
+
+## Regression checks
+
+- Run `Develop.cmd CheckYard` in a prepared checkout. [Journal tests](../District/Source/Regia/YardJournal.cpp) cover the initial refusal of an unrelated greeting, both witnesses, the last coin, both training solutions, double confirmation and reopening the ending in the other language.
+- From the repository root run `.\Constantinople1150\District\Tools\Yard.ps1 -Shot TestKnot -Frames 1190 -Step 30`. Add `-Portuguese` for the alternative ending and `-Windows` with the absolute directory containing `Regia.exe` to use a package. Use a new group for each run. The route stages the visitor at the relevant stops, calls the game's interaction and combat code, then attempts to equip the earned seal. Check the receipt, trial, meeting, confirmation and equipment lines in `result.txt`.
+- `TestVisit` drives the player controller from the street into and out of the yard, then opens, accepts and closes the case. A staged shot of an ending is insufficient evidence that the controls or transitions work.
+- The current journal lives at `Saved/HagiaSophia/BlueKnot.json` under the active user directory. A malformed or unsupported file is preserved. `-NoYardSave` disables personal progress for both the yard and the case. Keep review profiles independent of real players.

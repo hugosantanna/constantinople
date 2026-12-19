@@ -2,7 +2,7 @@
 
 The shared game is [Regia in Unreal Engine](Constantinople1150/District/Regia.uproject). Use the [Windows setup](Constantinople1150/README.md#source-checkout-on-windows), then double-click **Develop.cmd** in the repository root or run the commands below. They use the checkout's own environment and leave the machine's PATH unchanged.
 
-After importing the map, press **R** in the developer launcher to enter the [Bronze Yard](Constantinople1150/Docs/BronzeYard.md). You can also press **B** from the walk and return with the same key. When a teammate changes C++, close the game and use **P** to compile and **C** to run the native duel checks. After changes to art or import tools see the rebuild sequence below.
+After importing the map, press **R** in the developer launcher to enter the [Bronze Yard](Constantinople1150/Docs/BronzeYard.md). You can also press **B** from the walk and return with the same key. Press **J** on foot to begin [The Blue Knot](Constantinople1150/Docs/TheBlueKnot.md). When a teammate changes C++, close the game and use **P** to compile and **C** to run the duel and journal checks. After changes to art or import tools see the rebuild sequence below.
 
 | Command | Result |
 | --- | --- |

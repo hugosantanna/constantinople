@@ -29,7 +29,7 @@ void ADistrictMode::YardFilm(FName Shot,int32 Frame,AVisitor* V,APlayerControlle
         ReadChecks=TradeCheck=0;
         V->bShoulder=Shot=="Market";
         V->bFocus=false;
-        if(bNight!=(Shot=="City"))SetLight(Shot=="City");
+        if(bNight)SetLight(false);
     }
 
     // Rail takes use the native flight camera. The player stays behind
@@ -47,7 +47,9 @@ void ADistrictMode::YardFilm(FName Shot,int32 Frame,AVisitor* V,APlayerControlle
     };
     if(Shot=="Arrival")
     {
-        Rail(180,{-111.,80.,47.},{-89.,87.,39.},{-12.,-35.,0.},{-10.,-44.,0.},72.f,66.f);
+        // Keep the cross below the upper safe edge and the dome on the
+        // left third. The south roofs and sails lead the eye out to sea.
+        Rail(180,{-111.,80.,47.},{-89.,87.,39.},{-6.4,-21.6,0.},{-1.9,-31.4,0.},57.f,53.f);
         return;
     }
     if(Shot=="Nave")
@@ -65,7 +67,8 @@ void ADistrictMode::YardFilm(FName Shot,int32 Frame,AVisitor* V,APlayerControlle
     }
     if(Shot=="Senate")
     {
-        Rail(150,{21.,107.18,3.35},{27.92,99.72,1.83},{9.,-33.,0.},{17.,-23.,0.},84.f,87.f);
+        // Track inside the cypress row before turning square to the porch.
+        Rail(150,{25.17,104.15,3.35},{26.94,96.15,1.82},{15.,-31.,0.},{21.,-9.,0.},92.f,89.f);
         return;
     }
     if(Shot=="Chalke")
@@ -82,7 +85,9 @@ void ADistrictMode::YardFilm(FName Shot,int32 Frame,AVisitor* V,APlayerControlle
     }
     if(Shot=="City")
     {
-        Rail(150,{-55.,108.,16.},{-72.,114.,28.},{6.,-62.,0.},{-2.,-58.,0.},73.f,78.f);
+        // Pull back from the bronze rider at (-56.75,104.72), with the
+        // church across the square. Keep the lower third free for credits.
+        Rail(150,{-51.8,120.7,37.1},{-48.2,131.,43.4},{2.1,-87.8,0.},{-7.5,-88.9,0.},78.f,73.f);
         return;
     }
 
@@ -127,6 +132,10 @@ void ADistrictMode::YardFilm(FName Shot,int32 Frame,AVisitor* V,APlayerControlle
         if(First)Stand(StandAt,To.Rotation().Pitch,To.Rotation().Yaw,65);
         PC->SetControlRotation(To.Rotation()+FRotator(0.,2.8*Ease(17,137),0.));
         V->Sight->SetFieldOfView(float(65.-7.*Ease(3,145)));
+        // The review bypasses Move. Refresh the counter's distance here
+        // too, so returning to the well releases the bakery interaction.
+        FRegiaInput Keys;
+        Deal(V,PC,Dt,Keys);
         if(Crowd)
         {
             Crowd->LookForNeighbour(V,PC,this);
@@ -154,8 +163,14 @@ void ADistrictMode::YardFilm(FName Shot,int32 Frame,AVisitor* V,APlayerControlle
             Keys.Eat=Trade.Clock>1.81f;
         }
         const auto Before=Trade.State;
+        const float LastPhase=Trade.Phase;
+        const int32 Meals=Trade.Meals;
         Deal(V,PC,Dt,Keys);
-        if(Trade.State!=Before||Frame==269)
+        // Match the recorded seller's .775 coin crossing in Bakehouse.
+        if(Before==ETrade::Exchange&&LastPhase<.775f&&Trade.Phase>=.775f)
+            UE_LOG(LogTemp,Display,TEXT("REGIA film coin frame=%d"),Frame);
+        if(Trade.Meals>Meals)UE_LOG(LogTemp,Display,TEXT("REGIA film bite frame=%d"),Frame);
+        if(Trade.State!=Before||Frame==FilmLength-1)
             UE_LOG(LogTemp,Display,TEXT("REGIA film bakery frame=%d state=%d orders=%d coins=%d meals=%d"),
                 Frame,int32(Trade.State),Trade.Orders,Trade.Coins,Trade.Meals);
         return;

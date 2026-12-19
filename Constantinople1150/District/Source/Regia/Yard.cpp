@@ -3,6 +3,7 @@
 #include "YardAudio.h"
 #include "YardArms.h"
 #include "YardHUD.h"
+#include "YardJournal.h"
 #include "YardMenu.h"
 #include "YardEffects.h"
 #include "RegiaProps.h"
@@ -127,6 +128,8 @@ void FYard::Start(ADistrictMode* Mode,AVisitor* V,APlayerController* PC)
     Portuguese=Mode->bPortuguese;
     SaveEnabled=!Mode->bInspect&&!Mode->bFilm&&!TestOnly&&!FParse::Param(FCommandLine::Get(),TEXT("NoYardSave"));
     ProfileFile=FPaths::ProjectSavedDir()/TEXT("HagiaSophia/BronzeYard.json");
+    if(Mode->Journal&&!Mode->Journal->Reward().IsNone())
+        Profile.Owned.AddUnique(Mode->Journal->Reward());
     if(SaveEnabled)Load();
     ReturnRequested=false;Cursor=false;
     SetSite(Site);
@@ -157,6 +160,8 @@ void FYard::Control(APlayerController& PC)
     if(Press(EKeys::Gamepad_DPad_Up))I.Queue(Fighters[0].Spells[1]);
     if(Press(EKeys::Gamepad_DPad_Right))I.Queue(Fighters[0].Spells[2]);
     if(Press(EKeys::Gamepad_DPad_Down))I.Queue("red");
+    if(Press(EKeys::Gamepad_FaceButton_Left))I.Queue("blue");
+    if(Press(EKeys::Gamepad_FaceButton_Right))I.Queue("green");
     if(Press(EKeys::SpaceBar)||Press(EKeys::Gamepad_FaceButton_Bottom))I.Queue("dodge");
     else if(Press(EKeys::E)||Press(EKeys::Gamepad_LeftShoulder))I.Queue("bash");
     else if(Press(EKeys::C)||Press(EKeys::Gamepad_RightShoulder))I.Queue("heavy");
@@ -171,9 +176,39 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
     int32 Width=0,Height=0;
     PC->GetViewportSize(Width,Height);
     const float Aspect=Height>0?float(Width)/Height:16.f/9.f;
+    // One active input scheme for the yard, training and supply prompts.
+    // Ignore analogue drift and the cursor warp when the menu first opens.
+    if(!Playback)
+    {
+        if(!UsingPad)
+        {
+            static const FKey PadKeys[]={
+                EKeys::Gamepad_LeftThumbstick,EKeys::Gamepad_Special_Left,EKeys::Gamepad_Special_Right,
+                EKeys::Gamepad_DPad_Left,EKeys::Gamepad_DPad_Right,EKeys::Gamepad_DPad_Up,EKeys::Gamepad_DPad_Down,
+                EKeys::Gamepad_FaceButton_Bottom,EKeys::Gamepad_FaceButton_Top,
+                EKeys::Gamepad_FaceButton_Left,EKeys::Gamepad_FaceButton_Right,
+                EKeys::Gamepad_LeftShoulder,EKeys::Gamepad_RightShoulder,
+                EKeys::Gamepad_LeftTrigger,EKeys::Gamepad_RightTrigger};
+            for(const FKey& Key:PadKeys)if(Press(Key)){UsingPad=true;break;}
+            if(!UsingPad)UsingPad=FMath::Abs(PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftX))>.35f||
+                FMath::Abs(PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftY))>.35f||
+                FMath::Abs(PC->GetInputAnalogKeyState(EKeys::Gamepad_RightX))>.35f||
+                FMath::Abs(PC->GetInputAnalogKeyState(EKeys::Gamepad_RightY))>.35f;
+        }
+        else
+        {
+            static const FKey DesktopKeys[]={
+                EKeys::LeftMouseButton,EKeys::RightMouseButton,EKeys::MouseScrollUp,EKeys::MouseScrollDown,
+                EKeys::Enter,EKeys::Tab,EKeys::Escape,EKeys::Left,EKeys::Right,EKeys::Up,EKeys::Down,
+                EKeys::W,EKeys::S,EKeys::A,EKeys::D,EKeys::SpaceBar,EKeys::E,EKeys::Z,EKeys::X,EKeys::C,
+                EKeys::I,EKeys::K,EKeys::P,EKeys::Q,EKeys::F,EKeys::Y,EKeys::M,EKeys::T,
+                EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six};
+            for(const FKey& Key:DesktopKeys)if(Press(Key)){UsingPad=false;break;}
+        }
+    }
     if(!Playback&&!Pending)
     {
-        if(Press(EKeys::B)||Press(EKeys::F6))Leave();
+        if(Press(EKeys::B)||Press(EKeys::F6)||Press(EKeys::Gamepad_LeftThumbstick))Leave();
         else if(Press(EKeys::T))Mode->SetLight(!Mode->bNight);
         else if(Press(EKeys::M))
         {

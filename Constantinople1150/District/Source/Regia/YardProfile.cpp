@@ -35,6 +35,8 @@ FYardStats FYard::Attributes(const FYardProfile& P)const
     if(Wears("charm","sun")){S.HP+=20;S.HPRegen+=.9f;}
     if(Wears("charm","wave")){S.Stamina+=18;S.StaminaRegen+=3;}
     if(Wears("charm","owl")){S.Mana+=25;S.ManaRegen+=3;}
+    if(Wears("charm","balance")){S.Poise+=12;S.GuardCost*=.85f;}
+    if(Wears("charm","knot")){S.ManaRegen+=2;S.StaminaRegen+=3;}
     return S;
 }
 
@@ -58,6 +60,7 @@ bool FYard::Trial(FYardProfile& P,FName Type,FName Id,FName Slot,int32 Index)con
         else if(Type=="sell")
         {
             if(!Has||P.Starter.Contains(Id)||P.Gear.FindRef(D->Slot)==Id||D->Price<=0)return false;
+            if(P.Coins>99999-(D->Price*3)/5)return false;
             Next.Owned.Remove(Id);Next.Coins+=(D->Price*3)/5;
         }
         else

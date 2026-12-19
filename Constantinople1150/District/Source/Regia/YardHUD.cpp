@@ -169,7 +169,8 @@ struct FPanel : FPaint
             Plate(X-60,TopRow,120,79,Active?Light:Edge,Fade(Ink,.87f),8,Active?2.f:1.f);
             if(Active)Gradient(X-55,TopRow+2,110,70,Fade(Color,.27f),Fade(Color,0));
             const float Y=TopRow+25;
-            Mid(FString::FromInt(I+1),X-40,Y,21,Gold);
+            if(Game.UsingPad)DPad(*this,I,X-40,Y,Gold);
+            else Mid(FString::FromInt(I+1),X-40,Y,21,Gold);
             Arc(X,Y,18,-90.f,270.f,Fade(Color,.46f),1.1f);
             if(Remaining>0.f&&S)
             {
@@ -187,6 +188,15 @@ struct FPanel : FPaint
         }
         Cut(MidX-281,H-48,562,29,Fade(Ink,.71f),Fade(Ink,.92f),5);
         const bool Bow=You.Weapon()=="bow"||You.Weapon()=="longbow";
+        if(Game.UsingPad)
+        {
+            const FString Attack=Bow?T(TEXT("Hold RT   Draw"),TEXT("Segure RT   Puxar")):
+                T(TEXT("RT   Strike"),TEXT("RT   Golpe"));
+            Mid(Attack+T(TEXT("     RB   Heavy     LT   Guard     LB   Bash     A   Dodge"),
+                         TEXT("     RB   Forte     LT   Guarda     LB   Empurrar     A   Esquiva")),
+                MidX,H-33,16,Ivory,540);
+            return;
+        }
         const FString Fast=Bow?T(TEXT("Hold Z   Draw"),TEXT("Segure Z   Puxar")):
             T(TEXT("Z   Strike"),TEXT("Z   Golpe"));
         Mid(Fast+T(TEXT("      C   Heavy      X   Guard      E   Bash      Space   Dodge"),
@@ -206,7 +216,9 @@ struct FPanel : FPaint
             const int32 Count=You.Stock.FindRef(Keys[I]);
             const float U=X+43+I*93,V=Y+36;
             if(I>0)Line(U-46,Y+9,U-46,Y+71,Edge);
-            Mid(FString::FromInt(4+I),U-27,V,19,Gold);
+            if(!Game.UsingPad)Mid(FString::FromInt(4+I),U-27,V,19,Gold);
+            else if(I==0)DPad(*this,3,U-30,V,Gold,21.f);
+            else Mid(I==1?TEXT("X"):TEXT("B"),U-28,V,19,Gold);
             FMark(*this,U,V,43.f).Flask(Keys[I]);
             if(!Count||Remaining>0.f)Disk(U,V,20,Fade(Ink,.6f),Fade(Ink,.53f));
             Mid(FString::FromInt(Count),U+26,V,18,Count>0?Ivory:Smoke);
@@ -220,7 +232,8 @@ struct FPanel : FPaint
             const FString Hold=T(TEXT("Next draught in "),TEXT("Próxima poção em "));
             Mid(Hold+Amount(Remaining)+TEXT(" s"),X+136,Y-28,16,Gold,190);
         }
-        Mid(T(TEXT("I   Gear      K   Talents      Esc   Pause"),TEXT("I   Itens      K   Talentos      Esc   Pausa")),
+        Mid(Game.UsingPad?T(TEXT("View   Gear      Menu   Pause"),TEXT("View   Itens      Menu   Pausa")):
+            T(TEXT("I   Gear      K   Talents      Esc   Pause"),TEXT("I   Itens      K   Talentos      Esc   Pausa")),
             X+136,Y+101,15,Ivory,269);
     }
 
@@ -241,7 +254,8 @@ struct FPanel : FPaint
         }
         End(Game.Sound?T(TEXT("M   Sound on"),TEXT("M   Som ligado")):
             T(TEXT("M   Sound off"),TEXT("M   Som desligado")),W-31,31,17,Game.Sound?Ivory:Gold,220);
-        End(PT?TEXT("P   EN     T   Luz     Q   Câmera     B   Sair"):TEXT("P   PT     T   Light     Q   Camera     B   Exit"),
+        End(Game.UsingPad?T(TEXT("Click left stick to exit"),TEXT("Aperte o analógico esquerdo para sair")):
+            T(TEXT("P   PT     T   Light     Q   Camera     B   Exit"),TEXT("P   EN     T   Luz     Q   Câmera     B   Sair")),
             W-31,57,16,Mist,308);
         const float X=MidX-230;
         Halo(Trainer(),MidX,30,23,Ivory,355);
@@ -486,7 +500,8 @@ struct FPanel : FPaint
         End(Weapon(You),MidX-80,Y+153,19,Ivory,216);
         Label(Trainer(),MidX+80,Y+153,19,Ivory,216);
         FString Note;
-        if(Pause)Note=T(TEXT("Esc   Resume the bout"),TEXT("Esc   Retomar o combate"));
+        if(Pause)Note=Game.UsingPad?T(TEXT("Menu   Resume the bout"),TEXT("Menu   Retomar o combate")):
+            T(TEXT("Esc   Resume the bout"),TEXT("Esc   Retomar o combate"));
         else if(Won&&Game.WonCoins>0)
             Note=T(TEXT("Purse   +"),TEXT("Recompensa   +"))+FString::FromInt(Game.WonCoins)+
                 T(TEXT(" coins"),TEXT(" moedas"));
@@ -500,8 +515,11 @@ struct FPanel : FPaint
             TEXT("Observe a mão da arma. Levante a guarda no último instante."));
         Mid(Note,MidX,Y+204,21,Pause?Gold:Mist,598);
         Rule(X+35,Y+235,592);
-        Mid(T(TEXT("Enter   New bout"),TEXT("Enter   Novo combate")),MidX,Y+264,24,Light);
-        Mid(T(TEXT("I   Equipment      K   Talents      B   Return to the city"),
+        Mid(Game.UsingPad?T(TEXT("A   New bout"),TEXT("A   Novo combate")):
+            T(TEXT("Enter   New bout"),TEXT("Enter   Novo combate")),MidX,Y+264,24,Light);
+        Mid(Game.UsingPad?T(TEXT("View   Equipment      Click left stick   Return to the city"),
+            TEXT("View   Equipamento      Aperte o analógico esquerdo para voltar à cidade")):
+            T(TEXT("I   Equipment      K   Talents      B   Return to the city"),
               TEXT("I   Equipamento      K   Talentos      B   Voltar à cidade")),MidX,Y+305,19,Ivory,612);
         Mid(PT?TEXT("P   English"):TEXT("P   Português"),MidX,Y+340,16,Mist);
     }

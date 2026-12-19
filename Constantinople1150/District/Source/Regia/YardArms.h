@@ -30,6 +30,12 @@ struct FYardFigure
     float Gait=0.f,Walk=0.f,Run=0.f,Guard=0.f,Wind=0.f;
     double Draw=0.;
     bool Nocked=false;
+    double Gap=0.,GuardImpact=-1.,BladeImpact=-1.,CheckedGap=0.;
+    FName OpposingShield,BindKind;
+    bool HasGuard=false,Turned=false;
+    FVector PreviousFooting=FVector::ZeroVector;
+    FName PreviousStrike;
+    double PreviousPhase=0.,PreviousTime=-1.,Stride=0.;
 };
 
 struct FYardArms

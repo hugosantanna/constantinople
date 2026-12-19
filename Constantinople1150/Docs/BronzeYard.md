@@ -9,12 +9,14 @@ This is an optional action RPG in [Regia](../District/Regia.uproject), the Unrea
 3. Move in with **W** and hold **right mouse** early to block. Release, then bring up the guard just before a swing lands. A timed parry opens a counterattack. Strike with **left mouse**. A heavy cut costs more stamina and commits the fighter for longer.
 4. Press **I** to compare equipment. Choose an item to preview it. **E** applies the selection. Previewing a spear shows the loss of your shield. Return to a one-handed weapon to use the off hand again.
 5. Press **B** to return to your previous spot. Training has a separate purse. Money spent on gear never reduces the money for bread.
+6. On foot, press **J** for [The Blue Knot](TheBlueKnot.md). The optional case connects two witnesses, a bread purchase and Leon's training. You can clear the baker by either route and earn one of two seals.
 
 ## Controls
 
 | Action | Keyboard and mouse | Controller |
 | --- | --- | --- |
 | Enter from the walk | B or F6 | Press left stick |
+| Journal on foot | J | Right shoulder + left stick click |
 | Select a tab | 1 gear, 2 spells, 3 talents, 4 training, Tab cycles | Shoulder buttons |
 | Navigate, confirm | Click, arrows and Enter | D-pad or left stick, A |
 | Equip, learn, assign | E, or double-click owned gear | X |
@@ -26,7 +28,7 @@ This is an optional action RPG in [Regia](../District/Regia.uproject), the Unrea
 | Heavy, guard | C, right mouse or X | Right shoulder, left trigger |
 | Dodge, bash | Space, E | A, left shoulder |
 | Three readied spells | 1, 2, 3 | D-pad left, up, right |
-| Health, mana, stamina flask | 4, 5, 6 | D-pad down for health |
+| Health, mana, stamina flask | 4, 5, 6 | D-pad down, X, B |
 | Gear during play | I or K for talents | View |
 | Pause, resume | Esc | Menu |
 | Replay from result or restart from pause | Enter | A |
@@ -52,7 +54,8 @@ From the repository root, use `Develop.cmd CheckYard`. To inspect an installed W
 ```powershell
 $yard = '.\Constantinople1150\District\Tools\Yard.ps1'
 & $yard -Shot Check
-& $yard -Shot TestVisit -Frames 315 -Step 15
+& $yard -Shot TestVisit -Frames 360 -Step 15
+& $yard -Shot TestKnot -Frames 1190 -Step 30
 & $yard -Shot TestGear -Frames 660 -Step 10
 & $yard -Shot TestMenu -Frames 600 -Step 30 -Portuguese
 & $yard -Shot Guard -Frames 210 -Step 3 -Mix
@@ -63,6 +66,7 @@ $yard = '.\Constantinople1150\District\Tools\Yard.ps1'
 ## Code map
 
 - [DistrictMode](../District/Source/Regia/DistrictMode.cpp) owns entry and return. [Yard](../District/Source/Regia/Yard.cpp) owns input, camera and pause snapshots.
+- [Journal](../District/Source/Regia/YardJournal.cpp) listens for a greeting, a receipt and a completed trial. [Text](../District/Source/Regia/YardJournalText.cpp) contains both languages. The journal grants its seal independently of the equipment save.
 - [Kit](../District/Source/Regia/YardKit.cpp), [trees](../District/Source/Regia/YardTrees.cpp) and [profile](../District/Source/Regia/YardProfile.cpp) define prices, legal changes, stats and previews. A rejected transaction must leave the purse and the gear unchanged.
 - [Battle](../District/Source/Regia/YardBattle.cpp) advances at 120 Hz. [Strike](../District/Source/Regia/YardStrike.cpp) evaluates reach and facing at contact and sweeps projectile motion against a body capsule. [Trainer](../District/Source/Regia/YardTrainer.cpp) samples visible actions on a delayed clock.
 - [Arms](../District/Source/Regia/YardArms.cpp) fits original procedural gear to the resident skeletons. [Effects](../District/Source/Regia/YardEffects.cpp) and [audio](../District/Source/Regia/YardAudio.cpp) follow the live actions. [Menu](../District/Source/Regia/YardMenu.cpp) runs the same transactions in play and in its self-test.

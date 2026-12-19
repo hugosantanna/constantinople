@@ -1,5 +1,6 @@
 #include "DistrictMode.h"
 #include "Yard.h"
+#include "YardJournal.h"
 #include "RegiaProps.h"
 #include "Passers.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -398,6 +399,12 @@ void ADistrictMode::Tick(float Dt)
         PC->SetInputMode(FInputModeGameOnly());
         Intro=8.f;
         if(!bInspect&&!bFilm)ApplyPreferences(V);
+        if(!bInspect&&(!bFilm||FilmShot=="TestVisit"||FilmShot=="Journal"||FilmShot=="TestKnot"))
+        {
+            Journal=MakeShared<FYardJournal>();
+            const bool Local=!bFilm&&!FParse::Param(FCommandLine::Get(),TEXT("NoYardSave"));
+            Journal->Init(Local?FPaths::ProjectSavedDir()/TEXT("HagiaSophia/BlueKnot.json"):FString(),bPortuguese);
+        }
         if(Test==TEXT("LightDesk")&&!TestStudy()){Finish(false,TEXT("Study validation failed"));return;}
         if(bBookmarkTest&&!TestPreferences(V)){Finish(false,TEXT("Settings validation failed"));return;}
         UE_LOG(LogTemp,Display,TEXT("REGIA visitor at %s"),*Last.ToString());
@@ -457,10 +464,21 @@ void ADistrictMode::Tick(float Dt)
     if(bFilm&&RecordYard(V,PC,Dt))return;
     if(!bInspect)
     {
-        if((!Yard||!Yard->Active())&&(bOpenYard||PC->WasInputKeyJustPressed(EKeys::B)||
+        const bool FreeHands=!bFlying&&!bHelp&&!bMap&&!bOptions&&!Study.bOpen&&!Trade.Active()&&
+            Reading==INDEX_NONE&&(!Market.IsValid()||!Market->Holding());
+        if(Journal&&!Yard&&!bInBackground)
+        {
+            if(!Trade.Active())Journal->Receipt(Trade.Orders,bPortuguese);
+            if(Journal->Handle(*PC,bPortuguese,FreeHands&&!bPhotograph))
+            {
+                Intro=0;V->GetCharacterMovement()->StopMovementImmediately();bSkipMouse=true;
+                return;
+            }
+            if(FreeHands&&!bPhotograph)Journal->Flash=FMath::Max(0.f,Journal->Flash-Dt);
+        }
+        if((!Yard||!Yard->Active())&&!bInBackground&&(bOpenYard||PC->WasInputKeyJustPressed(EKeys::B)||
            PC->WasInputKeyJustPressed(EKeys::F6)||PC->WasInputKeyJustPressed(EKeys::Gamepad_LeftThumbstick))
-           &&!bFlying&&!bHelp&&!bMap&&!bOptions&&!Study.bOpen&&!Trade.Active()&&Reading==INDEX_NONE&&
-           (!Market.IsValid()||!Market->Holding())&&Pedestrians.IsValid()&&Pedestrians->HasVisitor())
+           &&FreeHands&&Pedestrians.IsValid()&&Pedestrians->HasVisitor())
         {
             bOpenYard=false;
             Yard=MakeShared<FYard>();
@@ -471,6 +489,7 @@ void ADistrictMode::Tick(float Dt)
         {
             if(bInBackground&&Yard->Page=="arena")Yard->Page="pause";
             Yard->Tick(this,V,PC,Dt);
+            if(Journal)Journal->Practice(*Yard);
             if(!Yard->Active()){Yard.Reset();bSkipMouse=true;bCursorVisible=false;}
             return;
         }
@@ -810,6 +829,11 @@ void ADistrictHUD::DrawHUD()
 {
     Super::DrawHUD();
     auto* Mode=Cast<ADistrictMode>(GetWorld()->GetAuthGameMode());
+    if(Mode&&Mode->Journal&&Mode->Journal->Open&&Canvas&&GEngine)
+    {
+        Mode->Journal->Draw(*this,*Canvas,Mode->bPortuguese);
+        return;
+    }
     if(Mode&&Mode->Yard&&Mode->Yard->Active()&&Canvas&&GEngine)
     {
         Mode->Yard->Draw(*this,*Canvas);
@@ -819,7 +843,16 @@ void ADistrictHUD::DrawHUD()
     if(!Mode||(Mode->bInspect&&!Mode->bPreviewUI)||Mode->bPhotograph||!Canvas||!GEngine)return;
     if(Mode->Study.bOpen){DrawStudy(Mode);return;}
     if(!Mode->bMap&&!Mode->bHelp&&!Mode->bOptions&&(Mode->bFlying||Mode->FlightNotice>0))DrawFlight(Mode);
-    if(DrawGuide(Mode))return;
+    if(DrawGuide(Mode))
+    {
+        if(Mode->Journal&&!Mode->bMap&&!Mode->bHelp&&!Mode->bOptions&&!Mode->bFlying&&
+           Mode->Reading<0&&!Mode->Trade.Active()&&!Mode->bSignsHidden)
+        {
+            if(Mode->Journal->Flash>0)Mode->Journal->Toast(*this,*Canvas,Mode->bPortuguese);
+            else if(Mode->Intro>0)Mode->Journal->Welcome(*this,*Canvas,Mode->bPortuguese,Mode->Intro);
+        }
+        return;
+    }
     const bool PT=Mode->bPortuguese;
     const float W=Canvas->SizeX,H=Canvas->SizeY,K=FMath::Clamp(H/960.f,.66f,1.9f);
     auto* Font=GEngine->GetMediumFont();
