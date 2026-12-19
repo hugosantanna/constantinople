@@ -60,7 +60,7 @@ class Layout:
                         for step in r.get('stone',[]) for t in step['treads'])
         if actors:
             from quarters_plan import placed_bounds
-            extra = [a for a in actors if not a[0].startswith(('Quarter','YardSet','SquareStudy_'))]
+            extra = [a for a in actors if not a[0].startswith(('Quarter','YardSet','SquareStudy_','ValleyDoor','LykosHouseBody','LykosRelief'))]
             _,hulls = placed_bounds(extra,meshes)
             if len(hulls):
                 b = shp.bounds(hulls)
