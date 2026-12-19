@@ -33,6 +33,9 @@ Constantinople1150/District/Art/Textures/*
 Constantinople1150/District/Art/Nursery/
 Constantinople1150/District/Art/Guide/
 Constantinople1150/District/Art/Scene/
+# Synthesized from market_sounds.py on every bake.
+Constantinople1150/District/Art/Sound/Tap_*.wav
+Constantinople1150/District/Art/Sound/ClayBreak.wav
 Constantinople1150/District/Art/Masters/
 Constantinople1150/District/Binaries/
 Constantinople1150/District/Build/

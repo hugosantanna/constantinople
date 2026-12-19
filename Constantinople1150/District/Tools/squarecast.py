@@ -34,6 +34,7 @@ def prepare():
     verified assets, preserving the ordinary cast and bakery library.
     """
     import ensemble,tailor
+    CACHE.mkdir(parents=True,exist_ok=True)
     measures()
     key=signature()
     old=ensemble.DATA

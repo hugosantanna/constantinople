@@ -5,12 +5,12 @@ fold bones, two-bone legs, face and hand topology use the district format.
 Only the head, neck and hands are exported from the base human mesh.
 """
 from functools import lru_cache
-import gzip
+import gzip,json
 from math import pi,sin,cos,sqrt
 import numpy as np
 from figure import data,target
 from human_sources import BASE,COMMIT
-from stonework import ART,OUT,digest,writebytes,emit
+from stonework import ART,OUT,digest,writebytes
 from tailor import Outfit,angle,LR,Pose,ease,unitrow,color,between,quatrow
 from wardrobe import Person
 
@@ -48,8 +48,11 @@ def measures():
         gzip.decompress(blob)
         writebytes(path,blob)
         record.append(dict(name=name,url=url,sha256=expected,bytes=len(blob)))
-    emit(dest/'source.json',dict(source='MakeHuman Community, MPFB2',revision=COMMIT,
-         license='CC0 1.0',licensePage=BASE+'LICENSE.md',files=record))
+    sources=dict(source='MakeHuman Community, MPFB2',revision=COMMIT,
+                 license='CC0 1.0',licensePage=BASE+'LICENSE.md',files=record)
+    path=dest/'source.json'
+    if not path.exists() or json.loads(path.read_text('utf8'))!=sources:
+        writebytes(path,(json.dumps(sources,ensure_ascii=False,indent=1)+'\n').encode('utf8'))
 
 @lru_cache(None)
 def form(key):

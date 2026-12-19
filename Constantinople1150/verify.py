@@ -88,6 +88,8 @@ def check_scene():
     check(len({p['id'] for p in shop['places']})==len(shop['places']),'Repeated object id')
     for key,item in shop['types'].items():
         check(scene['meshes'][item['mesh']].get('convex'),key+' missing collision')
+    for cue in ['ClayBreak']+sorted({'Tap_'+item['sound'] for item in shop['types'].values()}):
+        check((art/'Sound'/(cue+'.wav')).is_file(),cue+' missing impact sound')
     for surface in ('Road','StepStone','WoodStep','Nave'):
         for variant in range(8):
             name=f'{surface}{variant}.wav'
