@@ -61,6 +61,7 @@ def world():
     from headland import headland
     from shore import build as coast
     from galata import galata
+    from district_land import build as peninsula
     from plots import PARCELS
     stages={
         'Material':(external,make_goods,fixtures,bay,simple_floor),
@@ -92,6 +93,7 @@ def world():
         'Headland':(headland,),
         'Shore':(coast,),
         'Galata':(galata,),
+        'Peninsula':(peninsula,),
         'Blocks':(build_streets,),
     }
     prefix=os.environ.get('REGIA_REUSE','')

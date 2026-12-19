@@ -46,14 +46,15 @@ def audit(study=False):
     seam('SouthSea','GoldenHorn',1,96.,-6144.,287.,study)
     engine=rtcore_scene.EmbreeScene()
     keep=[]
-    for name in ('Peninsula','BaseGround','Slopes'):
+    for name in ('Peninsula','BaseGround','Slopes','Sykai'):
         v,t=mesh(name,study)
         keep.append(TriangleMesh(engine,np.ascontiguousarray(v['pos'],'f'),
             np.ascontiguousarray(t[:,:3],'i')))
     rng=np.random.default_rng(1150144)
     a=rng.uniform([-4889.,-305.],[71.99,4930.],(35000,2))
     b=rng.uniform([-366.,-250.],[464.,916.],(25000,2))
-    xy=np.vstack((a,b))
+    c=rng.uniform([-4917.,-3449.],[71.,-306.],(27000,2))
+    xy=np.vstack((a,b,c))
     xy=xy[land.dry(*xy.T,.1)]
     assert len(xy)>20000
     o=np.column_stack((xy,np.full(len(xy),128.))).astype('f')
