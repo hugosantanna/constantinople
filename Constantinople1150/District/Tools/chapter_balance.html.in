@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Chapter I · Encounters | Constantinople 1150</title>
+<style>
+* { box-sizing:border-box }
+:root { --ink:#262620; --red:#883522; --sea:#145751; --line:#cbc0aa; --ivory:#f5f1e7 }
+body { margin:0; background:var(--ivory); color:var(--ink); font:1rem/1.45 'Segoe UI',sans-serif; font-variant-numeric:tabular-nums }
+main,.inner { width:min(94%,92rem); margin:auto }
+header { color:var(--ivory); background:#142832; border-bottom:4px solid #b99055; padding:2.2rem 0 1.7rem }
+header p,nav { margin:0 }
+.meta { color:#e8c789; font-weight:600; font-size:.82rem; text-transform:uppercase; letter-spacing:.16em; overflow-wrap:anywhere }
+h1,h2,h3,caption { font-family:Georgia,serif; font-weight:400; margin:0; line-height:1.15 }
+h1 { font-size:clamp(2.25rem,5vw,4.5rem); margin:.5rem 0 }
+header p { max-width:70ch }
+nav { display:flex; flex-wrap:wrap; gap:1.3rem; margin-top:1.35rem }
+a { color:#f8dba7; text-underline-offset:.32rem; font-weight:600 }
+a:hover { color:white }
+:focus-visible { outline:3px solid #ba6f0f; outline-offset:3px }
+header :focus-visible { outline-color:#ffdfaa; outline-offset:6px }
+.notes { display:grid; grid-template-columns:1fr 1fr; gap:2rem; padding:1.35rem 0 }
+.notes p { margin:0; max-width:72ch }
+section { margin-bottom:3rem; scroll-margin-top:1rem }
+h2 { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:.6rem; padding:.8rem 0; color:var(--red); font-size:2.1rem; border-top:2px solid currentColor }
+h2 span { color:#554936; font:600 .95rem/1.4 'Segoe UI',sans-serif }
+article { display:grid; grid-template-columns:8rem repeat(3,minmax(0,1fr)); gap:.85rem; padding:.8rem 0; border-top:1px solid var(--line) }
+article>div { min-width:0 }
+h3 { font-size:1.45rem; padding-top:1.7rem }
+h4 { color:#605239; letter-spacing:.07em; margin:0 0 .28rem; font-size:.78rem; text-transform:uppercase }
+summary { display:grid; grid-template-columns:1fr auto; align-items:baseline; padding:.6rem .8rem .7rem; list-style:none; cursor:pointer; background:#fffcf4; border:1px solid var(--line); border-left:4px solid currentColor }
+summary::-webkit-details-marker { display:none }
+summary:hover { background:#f7e8cd }
+.win { color:var(--sea) }
+.loss { color:var(--red) }
+.loss summary { background:#feeadd }
+summary span { font-weight:700 }
+summary span:before { content:"+ "; font-family:monospace }
+[open] summary span:before { content:"− " }
+small { display:block; font-size:.85rem; color:#5c5243; font-weight:400 }
+summary b { color:var(--ink); font-weight:600; font-size:.92rem }
+summary small,summary i { grid-column:1/-1 }
+summary i { height:.32rem; background:#e1d8c6; margin-top:.42rem }
+summary em { display:block; height:100%; background:currentColor }
+.sheet { color:var(--ink); overflow-x:auto; padding:.5rem 0 }
+table { width:100%; font-size:.8rem; white-space:nowrap; text-align:right; border-collapse:collapse }
+caption { color:#513617; font-size:1.14rem; text-align:left; padding:.45rem 0 }
+th,td { padding:.38rem .28rem; border-bottom:1px solid #dad0bc }
+thead { color:#5b4a32 }
+th:first-child { text-align:left }
+.results { margin-top:1rem }
+.results table { font-size:1rem; background:#fffaf0; text-align:left }
+.results caption { font-size:1.4rem; margin-bottom:.45rem }
+.results th,.results td { padding:.6rem .9rem }
+.results thead { background:#e8decc }
+.results tr:hover { background:#f1e8d7 }
+footer { padding:.8rem 0 2rem; border-top:1px solid var(--line) }
+footer a { color:var(--red) }
+@media (max-width:72rem) {
+  article { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  h3 { grid-column:1/-1; padding:0 }
+}
+@media (max-width:48rem) {
+  main,.inner { width:91% }
+  .notes,article { grid-template-columns:1fr; gap:.65rem }
+  h2 { flex-direction:column; gap:.3rem }
+  article { padding:.9rem 0 1.3rem }
+  header { padding:1.6rem 0 }
+  nav { gap:1rem }
+  .results th,.results td { padding:.4rem .55rem }
+}
+@media print {
+  body { font-size:10pt; background:white }
+  header,.meta { color:var(--ink); background:white; padding:.35rem 0 }
+  article { grid-template-columns:6rem repeat(3,minmax(0,1fr)); break-inside:avoid }
+  h3 { grid-column:1; font-size:1.1rem }
+  nav,footer { display:none }
+  .results { break-inside:avoid }
+  .results table { font-size:9pt }
+}
+</style>
+<header id="top"><div class="inner">
+<p class="meta">Constantinople 1150 &nbsp; / &nbsp; Regia &nbsp; / &nbsp; <!-- RUN --></p>
+<h1>The Bell Below</h1>
+<p>Chapter I combat study · Six callings face the same three rooms. Select a result to inspect each fight.</p>
+<nav aria-label="Difficulty"><!-- NAV --></nav>
+</div></header>
+<main>
+<div class="notes">
+<p><strong>First pass.</strong> Close the distance and repeat light attacks. Each room starts fresh. Within a room, victory restores up to 8% of maximum health. A fall ends that attempt. The clock counts fighting time. AI counts enemy actions queued.</p>
+<p><strong>Keeper rematches.</strong> Try a red flask below 51% health, then repeat with the first damaging spell whenever ready. Totals count flasks drunk and spells released. Each tactic gets one fixed-seed trial. These results do not predict player win rates.</p>
+</div>
+<!-- TIERS -->
+<footer><a href="#top">Back to the study</a></footer>
+</main></html>
