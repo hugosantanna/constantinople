@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 
 import numpy as np
-from shapely import points
-from shapely.geometry import Polygon
+from shapely import contains_xy, points
+from shapely.geometry import Point, Polygon
 
 import landmark_sites as sites
 
@@ -31,7 +31,6 @@ def check():
             if matrix is geo.g and key>107:continue
             assert not sites.clear(*sites.local(*pt)), (key,pt)
     for key in ('Q763854','Q742474','Q588892','Q139437125'):
-        from shapely.geometry import Point
         assert Polygon(sites.site('hippodrome')['polygon']).covers(Point(sites.local(*geo.site(key))))
     # All corners and both street endpoints lie outside the reserve here.
     # An edge still crosses the protected aqueduct.
@@ -64,10 +63,80 @@ def check_walk(folder):
           len(residents),'sets of route anchors covered')
 
 
+def check_models():
+    """Test the art by itself, never mutate a combined district bake."""
+    from landmark_models import VIEWS, build
+    from district_land import ground_z
+    from stonework import DATA, TESTS, chunks, mesh_records
+    from sight import Probe, read_mesh
+    from landmark_arena import gate
+
+    scene = DATA/'world.json'
+    if scene.exists():
+        # In a combined bake the world already contains these pieces.
+        data = json.loads(scene.read_text(encoding='utf8'))
+        manifest = dict(actors=[row for row in data['actors'] if row[0].startswith('Landmark_')],
+                        meshes={n:r for n,r in data['meshes'].items() if n.startswith('Landmark_')})
+        materials = data['materials']
+        assert manifest['actors'], 'Use a combined scene with the landmark stage included'
+    else:
+        # Without a world file, only write stand-alone generated art in
+        # the caller's development worktree. No editor or UE import.
+        build()
+        manifest = dict(actors=chunks,meshes=mesh_records)
+        materials = None
+    records = manifest['meshes']
+    owner = {name:z for z in sites.reservations() for name in z['meshes']}
+    assert set(records)==set(owner), set(records)^set(owner)
+    assert len(manifest['actors'])==len(records)
+    for row in manifest['actors']:
+        name = row[0]
+        assert row[1:8]==[0.,0.,0.,0.,1.,1.,1.], name
+        r = records[name]
+        assert not r['collision'] and not r['proxy'] and r['triangles']>0
+        if materials is not None:
+            assert set(r['materials']) <= set(materials), name
+        v,faces = read_mesh(name)
+        for field in ('pos','normal','uv'):
+            assert np.all(np.isfinite(v[field])), name
+        assert faces.shape==(r['triangles'],4), name
+        assert faces[:,3].max()<len(r['materials']), name
+        assert abs(np.linalg.norm(v['normal'],axis=1)-1.).max()<.005, name
+        shape = Polygon(owner[name]['polygon']).buffer(.002)
+        assert contains_xy(shape,*v['pos'][:,:2].T).all(), name
+
+    # A walkable addition can later use the same floor and arch extent.
+    # These rays test only the architecture, never the physics capsules.
+    probe = Probe(manifest=manifest)
+    g = gate()
+    yaw = np.deg2rad(g['yaw'])
+    axis = np.array([np.cos(yaw),np.sin(yaw),0.])
+    side = np.array([-axis[1],axis[0],0.])
+    u,v = np.meshgrid(np.linspace(-2.27,2.27,69),np.linspace(.01,5.03,51))
+    starts = np.asarray(g['centre'])-8*axis+u[...,None]*side+v[...,None]*[0.,0.,1.]
+    assert np.all(probe.cast(starts,axis)[0]>16.), 'North bay obstructed'
+    u,v = np.meshgrid(np.linspace(-7.59,11.,124),np.linspace(-2.27,2.27,17))
+    eyes = np.asarray(g['centre'])+u[...,None]*axis+v[...,None]*side+[0,0,1.68]
+    floors,_ = probe.cast(eyes,[0.,0.,-1.])
+    assert np.max(abs(floors-1.68))<.01, 'Check the sill and course junction'
+    route = json.loads((TESTS/'LandmarkFlight.json').read_text(encoding='utf8'))['stops']
+    assert len(route)==len(VIEWS)==len(set(row[0] for row in route))
+    for stop,(name,eye,focus,lens) in zip(route,VIEWS):
+        assert stop[0]==name and stop[7] and stop[9]==lens
+        assert np.allclose(np.add(stop[1:4],[0.,0.,1.699]),eye)
+        assert eye[2]>ground_z(*eye[:2])+1.69, name
+    print(len(records),'scenic meshes,',sum(r['triangles'] for r in records.values()),
+          'triangles,',len(route),'air views,',len(starts.reshape(-1,3)),
+          'gate rays and',floors.size,'floor probes passed')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--walk', type=Path, help='Checks folder of a district bake')
+    parser.add_argument('--models', action='store_true', help='Check new meshes and the starting gate')
     args = parser.parse_args()
     check()
     if args.walk:
         check_walk(args.walk)
+    if args.models:
+        check_models()
