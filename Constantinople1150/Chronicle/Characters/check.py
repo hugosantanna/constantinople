@@ -14,7 +14,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial.transform import Rotation
 
-from contact import Article, Hands, rail_contact, shaft_clearance
+from contact import Article, Hands, portrait_contact, rail_contact, shaft_clearance
 
 OUTPUT = Path(__file__).resolve().parents[3] / 'Work' / 'Characters'
 CAST = ('player', 'anna', 'irene', 'leon', 'zoe', 'stranger')
@@ -313,9 +313,12 @@ class File:
                close(-inverse[:,3,:3],rest[0,skin['joints']]),'Bad bind pose')
         min_gap = max_bend = max_tip = max_spacing = max_rail = max_line = 0.
         min_cloth = np.inf
+        blink = None
         hands = Hands(self,rest) if self.key in PRESENT else None
         for name,meta in self.meta.items():
             xyz,basis = self.transforms(name)
+            if name=='idle':
+                blink = portrait_contact(self,xyz,basis,rest,full)
             self.forearms(xyz,basis,rest)
             if name.startswith('staff_'):
                 error,clothing = self.paired(name,rest,full)
@@ -423,6 +426,8 @@ class File:
             line += f', paired grip error ≤ {max_spacing*1000:.2f} mm'
         if np.isfinite(min_cloth):
             line += f', shaft axis to clothing ≥ {min_cloth*1000:.1f} mm'
+        if blink is not None:
+            line += f', exposed eye at blink ≤ {blink:.2f} mm²'
         return line
 
     def prop(self):

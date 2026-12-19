@@ -25,6 +25,20 @@ const gear = [
 const plates = {
   cast: plate(3,400,760,cast({yaw:-16})),
   heads: plate(3,610,630,IDs.map(id => ({...portraits(id,'idle',.53), yaw:-19}))),
+  brows: plate(2,746,389,cast({focus:'eyes',clip:'talk',phase:.09,size:.091,dy:.008,distance:.65})),
+  eyelids: plate(3,557,316,IDs.flatMap(id => [.12,.261,.27].map(phase => ({
+    id,focus:'eyes',clip:'idle',phase,size:.106,dy:.005,distance:.54,yaw:phase===.261 ? 29 : -4
+  })))),
+  hairline: plate(3,554,454,IDs.flatMap(id => [-18,34,83].map(yaw => ({
+    id,focus:'eyes',clip:'idle',time:.41,size:.195,dy:.041,distance:.68,yaw,pitch:11
+  })))),
+  whiskers: plate(3,536,511,['player','leon','stranger'].flatMap(id => [-8,39,83].map(yaw => ({
+    id,focus:'eyes',clip:'talk',phase:.31,size:.203,dy:-.084,distance:.68,yaw,pitch:-8
+  })))),
+  midshot: plate(3,436,453,IDs.flatMap(id => ['day','rim','lamp'].map((light,i) => ({
+    id,focus:'eyes',clip:'talk',phase:.119,size:.805,dy:-.212,
+    distance:1.6,yaw:[-16,51,-24][i],pitch:4,light
+  })))),
   profile: plate(3,430,520,cast({yaw:75, focus:'eyes', dy:-.089, size:.54})),
   back: plate(3,380,710,cast({yaw:156})),
   kit: plate(3,552,414,[
@@ -187,7 +201,7 @@ function studio(width, height) {
   floor.rotation.x = -Math.PI/2;
   floor.receiveShadow = true;
   scene.add(sky,key,key.target,rim,floor);
-  return {scene,renderer,key,floor};
+  return {scene,renderer,key,floor,sky,rim};
 }
 
 export async function review(parent,name,scale) {
@@ -196,7 +210,7 @@ export async function review(parent,name,scale) {
   const sheet = plates[name];
   const width = Math.round(sheet.width*scale), height = Math.round(sheet.height*scale);
   parent.style.gridTemplateColumns = 'repeat('+sheet.columns+', '+width+'px)';
-  const {scene,renderer,key,floor} = studio(width,height);
+  const {scene,renderer,key,floor,sky,rim} = studio(width,height);
   // A neutral contact gauge for the cedar rail at the Well House.
   const rail = new T.Mesh(new T.BoxGeometry(1.8,.133,.163),
     new T.MeshStandardMaterial({ color:0x745136, roughness:.77 }));
@@ -282,6 +296,15 @@ export async function review(parent,name,scale) {
     }
     floor.visible = (character && size>1.68 && !motion?.line) || ['loaf','figs'].includes(id);
     const coverage = Math.max(.15,Math.min(2.25,size*.86));
+    if (view.light) {
+      const lamp = view.light==='lamp', back = view.light==='rim';
+      key.position.copy(center).add(lamp ? new T.Vector3(-2.5,-.9,3.4) : new T.Vector3(-3,5,4.5));
+      key.color.setHex(lamp ? 0xff994b : 0xffefd7);
+      key.intensity = lamp ? .92 : back ? .37 : 2.15;
+      sky.intensity = lamp ? .079 : .85;
+      rim.intensity = lamp ? .23 : back ? 4.72 : 2.93;
+      scene.environmentIntensity = lamp ? .033 : .34;
+    }
     key.target.position.copy(center);
     Object.assign(key.shadow.camera,{left:-coverage,right:coverage,bottom:-coverage,top:coverage});
     key.shadow.camera.updateProjectionMatrix();
@@ -296,7 +319,7 @@ export async function review(parent,name,scale) {
     image.height = height;
     image.getContext('2d').drawImage(renderer.domElement,0,0);
     const label = document.createElement('figcaption');
-    label.textContent = [id,view.equipment?.armor,view.equipment?.accessory,...(meta[id].fitted ?? []),prop,
+    label.textContent = [id,view.light,view.equipment?.armor,view.equipment?.accessory,...(meta[id].fitted ?? []),prop,
       clip,clip ? seconds.toFixed(3)+'s' : null].filter(Boolean).join('   ·   ');
     panel.append(image,label);
     parent.append(panel);

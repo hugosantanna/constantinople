@@ -128,7 +128,10 @@ def expression(p, who, t, clip):
         p.bone('cheek'+s, delta=k*np.array([.0008*g,.0013,.0032])*(smile+.17*blink))
         p.bone('brow'+s, delta=k*np.array([.00021*g,.00028,.0034])*(brow*(1.+.24*g)+.086*sin(3*u+.61*g)))
         p.bone('globe'+s, angle(glance+1.19*g) @ angle(pitch,'X'))
-        p.bone('lid'+s, angle(-34.*blink-2.1*smile-.091*max(0.,-pitch),'X'))
+        # As the upper rim rolls around the cornea, let it advance slightly
+        # over the convex eye rather than cut through the reflected glint.
+        p.bone('lid'+s, angle(-34.*blink-2.1*smile-.091*max(0.,-pitch),'X'),
+               delta=k*np.array([0.,.00132*min(1.,blink),0.]))
     p.bone('chin', delta=p.rig.k * np.array([.00017*sin(3*u),-.0013,-.0039])*jaw)
 
 

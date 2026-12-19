@@ -50,6 +50,75 @@ class Article:
         return length[nearest]*signed
 
 
+def portrait_contact(actor, xyz, rot, rest, full):
+    """Test the rigged skin against the actual eyeballs, including catchlights.
+
+    Work in the head's local frame and cast through both eyes in one scene.
+    Weld coincident positions only for the ear check. UV seams may legitimately
+    duplicate positions. Do not count a hair strand as a successful blink.
+    """
+    active = {c['target']['node'] for c in actor.anim['idle']['channels']
+              if c['target']['path']=='translation'}
+    lids = {actor.nodes['lid_l'],actor.nodes['lid_r']}
+    if not active & lids:
+        return None  # earlier libraries used rotation alone
+    if not lids <= active:
+        raise ValueError('Asymmetric eyelid tracks')
+    head = actor.nodes['head']
+    eyes = rest[0,[actor.nodes['globe_l'],actor.nodes['globe_r']]]
+    components = {}
+    for node,attr,faces in actor.meshes():
+        if node['extras']['view']!='head':
+            continue
+        finish = node['extras']['finish']
+        if finish.startswith('Portrait'):
+            # Missing outer ear faces leave an open edge well outside the
+            # anatomical openings of the eye sockets, neck or mouth.
+            points,ids = np.unique(np.rint(attr['POSITION']*1e6).astype('i'),
+                                   axis=0,return_inverse=True)
+            edge = ids.ravel()[faces[:,[[0,1],[1,2],[2,0]]]].reshape(-1,2)
+            pair,n = np.unique(np.sort(edge,axis=1),axis=0,return_counts=True)
+            border = points[pair[n==1]].mean(1)*1.e-6-eyes.mean(0)
+            x,y,z = (border*1731./actor.item['height']).T
+            if np.any((abs(x)>76.) & (y>-74.) & (y<56.) & (z<-34.)):
+                raise ValueError('Open outer ear seam')
+            components['skin'] = attr,faces
+        elif finish=='Iris':
+            components['eye'] = attr,faces
+    if not full:
+        return None
+    step = .18
+    u,v = np.meshgrid(np.arange(-17.,17.,step),np.arange(-10.,8.,step))
+    angle = np.deg2rad([-25.,0.,25.])
+    forward = np.stack([np.sin(angle),angle*0.,-np.cos(angle)],-1)
+    right = np.stack([np.cos(angle),angle*0.,np.sin(angle)],-1)
+    offset = u.ravel()[:,None]*right[:,None]+v.ravel()[:,None]*[0.,1.,0.]
+    origin = (eyes-rest[0,head])[:,None,None,:]+.001*(offset-93.*forward[:,None])
+    direction = np.broadcast_to(forward[:,None],origin.shape)
+    origins = np.ascontiguousarray(origin.reshape(-1,3),'f')
+    rays = np.ascontiguousarray(direction.reshape(-1,3),'f')
+
+    def visible(phase):
+        frame = round(phase*(len(xyz)-1))
+        scene = rtcore_scene.EmbreeScene()
+        keep = []
+        for name in ('skin','eye'):
+            attr,faces = components[name]
+            j = attr['JOINTS_0']
+            p = attr['POSITION'][:,None]-rest[0,j]
+            q = xyz[frame,j]+np.einsum('vjab,vjb->vja',rot[frame,j],p)
+            world = np.einsum('vja,vj->va',q,attr['WEIGHTS_0'])/255.
+            local = (world-xyz[frame,head]) @ rot[frame,head]
+            keep.append(TriangleMesh(scene,local.astype('f'),faces.astype('i')))
+        found = scene.run(origins,rays,output=True)['geomID']
+        return np.sum(found.reshape(2,3,-1)==1,axis=-1)*step**2
+
+    opened,closed = visible(.11),visible(.27)
+    if np.any(opened<45.) or np.any(closed>.005*opened):
+        raise ValueError(f'Idle blink exposes {closed.max():.2f} mm², minimum open {opened.min():.2f} mm²')
+    return closed.max()
+
+
 class Hands:
     def __init__(self, actor, rest):
         self.item = actor.nodes['item']

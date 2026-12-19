@@ -14,6 +14,9 @@ from kit import (HERE, TEXTURES, WEAVE, LR, atelier, bakers, between, colour,
                  ease, motion, portrait, stonework, surface, tailor, unit, visitor)
 from gltf import jpeg
 from drape import Drape
+import groom
+import scalp
+import whiskers
 import tailoring
 import occupations
 
@@ -225,38 +228,6 @@ def knee_patch(o):
         stitches(o, p[edge] + [0., .0019, 0.], weights[edge], 0xe1c492, 'patch', .0071)
 
 
-def beard_shadow(o):
-    """Dark follicles on Leon's jaw follow the animated skin surface."""
-    key = o.pieces['visible'][0]
-    mat, v, w, uv, f, c, n = o.buffers[key]
-    x, y, z = ((v - np.mean(o.a.eye, axis=0))/o.k).T
-    line = -.078 + .041 * ease((np.abs(x) - .014)/.047)
-    line += .023 * np.exp(-(x/.021)**2)
-    stubble = ease((line-z) / .014) * ease((y+.04)/.036) * ease((z+.137)/.029)
-    stubble *= 1.-.93*np.exp(-(x/.024)**4 - ((z+.065)/.006)**2)
-    tint = 1. - stubble[:, None] * [.33, .27, .20]
-    o.buffers[key] = (mat, v, w, uv, f, c * tint, n)
-    # Sample by triangle area, removing the bias toward dense loops at the lip.
-    a, b, d = v[f].transpose(1, 0, 2)
-    chance = stubble[f].mean(1)**1.31 * np.linalg.norm(np.cross(b-a, d-a), axis=1)
-    keep = f[o.rng.choice(len(f), 1436, p=chance/chance.sum())]
-    coeff = o.rng.dirichlet([1., 1., 1.], size=len(keep))
-    sample = lambda val: np.einsum('ij,ijk->ik', coeff, val[keep])
-    point, normal, weights = sample(v), unit(sample(n)), sample(w)
-    tilt = normal + o.rng.normal(size=normal.shape) * .18 + [0., -.09, -.57]
-    a = point - normal*.0004
-    b = point + unit(tilt) * o.rng.uniform(.00075, .0029, size=(len(point), 1))
-    x_axis = unit(np.cross(tilt, [0., 0., 1.]))
-    y_axis = unit(np.cross(x_axis, tilt))
-    offset = np.array([0., tau/3, 2*tau/3])
-    rim = x_axis[:, None]*np.cos(offset)[None, :, None] + y_axis[:, None]*np.sin(offset)[None, :, None]
-    hair = np.concatenate([a[:, None]+.000168*rim, b[:, None]], axis=1)
-    tri = np.array([[0, 3, 1], [1, 3, 2], [2, 3, 0]]) + np.arange(len(hair))[:, None, None] * 4
-    dye = o.hair * o.rng.uniform(.71, 1.23, size=(len(hair), 1))
-    o.emit('Lock', hair, np.repeat(weights, 4, axis=0), hair[:, :, [0, 2]]/.034,
-           tri.reshape(-1, 3), np.repeat(dye, 4, axis=0), tag='stubble')
-
-
 def wear(o, key):
     # Dye and flour are attached to anatomical skin regions, not world space.
     i = o.pieces['visible'][0]
@@ -286,6 +257,7 @@ def make_outfit(key, spec):
                       lining=tone['hose'], leather=tone['leather'], hair=tone['hair'], eyes=tone['eyes'])
     rolled = key in ('anna', 'leon')
     o.exposed(rolled)
+    groom.ears(o)
     tailoring.collar_fit(o)
     o.brows()
     o.eyeset()
@@ -318,8 +290,6 @@ def make_outfit(key, spec):
         occupations.cuff(o, None, repair=True)
         occupations.mantle(o, tone['accent'])
     portrait.dress(o, bakers.extra)
-    if key == 'leon':
-        beard_shadow(o)
     if key == 'player':
         # Use the district traveller's drafted mantle. The woven control net
         # also gives individual attachment points to the bag, edging and cowl.
@@ -336,6 +306,9 @@ def make_outfit(key, spec):
         for idx, (mat, v, w, uv, f, c, n) in enumerate(o.buffers):
             if mat == 'MadderWool':
                 o.buffers[idx] = mat, v, w, uv, f, c*boost, n
+    groom.dress(o)
+    scalp.dress(o)
+    whiskers.dress(o)
     atelier.fitted(o)
     wear(o, key)
     o.drape = occupations.Cloaked(o) if key == 'stranger' else Drape(o)
@@ -354,6 +327,7 @@ def skin_maps(o, model, age):
         cv2.fillConvexPoly(mask, triangle, 255)
     safe = cv2.dilate(mask, np.ones((49, 49), 'u1')) > 0
     rgb[~safe] = [123, 86, 59]
+    groom.pigment(o,rgb)
     model.resource[material + '_C'] = jpeg(rgb, 96)
     # Sample the district's metric wrinkle masks in the rest-space face plane.
     with Image.open(WEAVE / 'Expression_M.png') as image:

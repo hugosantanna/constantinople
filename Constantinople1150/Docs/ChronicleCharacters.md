@@ -38,6 +38,23 @@ The trial updates the local preview. Run the full standard build again to restor
 | `zoe` | Winds thread for Irene, 30 | Gathered linen behind her left ear, ochre wool and narrow blue cuffs. Leans on the gallery rail. |
 | `stranger` | A voice in the crowd, 45 | Brown mantle tied over one shoulder, muted red tunic, greying beard and a swollen knuckle. Turns only briefly toward the listener. |
 
+### Portraits and hair
+
+Use a copy of the library to compare a change under the same lights. These five sheets show the brow line in speech, an idle blink from open to shut, the scalp in profile, the mouth and jaw from below, and all six actors at 1.6 m under daylight, a strong rim and a low lamp.
+
+```powershell
+$characters = "Constantinople1150\Chronicle\Characters"
+$trial = "Work\Characters\Versions\PortraitStudy"
+.\.venv\Scripts\python.exe -X utf8 "$characters\build.py" --output $trial
+.\.venv\Scripts\python.exe -X utf8 "$characters\check.py" --folder $trial --all-frames
+.\.venv\Scripts\python.exe -X utf8 "$characters\review.py" brows eyelids hairline whiskers midshot --library $trial --output "$trial\QA"
+```
+
+* Start with the six rows in [groom.py](../Chronicle/Characters/groom.py). Arch, tail, density, left-right lift, grey fraction and lash length work together. The hair roots use the final triangle positions, skin weights and texture coordinates. Short strokes alone looked like saw teeth. Soft pigment baked into the skin under the roots helps the arch read from a distance.
+* [scalp.py](../Chronicle/Characters/scalp.py) measures the skull along rays from inside the head. Adjust the hairline by angle in `LINES`, then inspect both temples, the crown and the gap beneath the head covering. Short upright hairs emphasized the edge of the cap. Curved locks that turn back over the edge break it up. [whiskers.py](../Chronicle/Characters/whiskers.py) follows the same idea around the jaw. Check the turn under the chin and leave a bare strip on either side of the lip opening when changing the stubble.
+* Preserve the separate random seeds. Calling the District guides before replacing their meshes keeps the sleeve folds and weave variation stable. The measured root positions and the cheek, jaw and lid weights come from the final dressed head.
+* Both rotation and translation matter for a blink. The upper lid advances up to 1.32 mm at standard height to pass over the reflected highlight. The checker welds UV duplicates to catch missing outer ear faces. With `--all-frames`, it also casts through both eyes at the open and closed phases of idle from the front and ±25°. A 0.18 mm sampling grid tests the exported eyeballs against the skin, ignoring lashes. At closure no more than 0.5% of the open area may be visible. Check the rendered lower lid and any sparkle in motion as well.
+
 ## Using the assets
 
 The [local server](../Chronicle/serve.py) serves `/assets/characters/manifest.json` and `/assets/characters/<id>.glb`. Each manifest entry records the content hash, sizes, rest bounds and type. Actor entries include translations for the name and trade plus per-clip seconds, loop status, contact time when defined, and gait parameters. Fit the character’s visual step to the measured world speed using `timeScale = speedInMetresPerSecond / clip.speed`.
