@@ -60,6 +60,7 @@ def world():
     from dwellings import build_streets
     from headland import headland
     from shore import build as coast
+    from galata import galata
     from plots import PARCELS
     stages={
         'Material':(external,make_goods,fixtures,bay,simple_floor),
@@ -90,6 +91,7 @@ def world():
         'Rear':(skyward,),
         'Headland':(headland,),
         'Shore':(coast,),
+        'Galata':(galata,),
         'Blocks':(build_streets,),
     }
     prefix=os.environ.get('REGIA_REUSE','')

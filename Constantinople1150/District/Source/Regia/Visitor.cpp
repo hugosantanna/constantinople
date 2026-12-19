@@ -41,6 +41,13 @@ void AVisitor::CalcCamera(float Dt,FMinimalViewInfo& Out)
     Sight->GetCameraView(Dt,Out);
     const auto* Mode=GetWorld()->GetAuthGameMode<ADistrictMode>();
     if(!Mode)return;
+    if(Mode->GalataIndex>=0)
+    {
+        Out.Location=Mode->GalataEye;
+        Out.Rotation=Mode->GalataFacing;
+        Out.FOV=Mode->GalataFov;
+        return;
+    }
     if(Mode->bFlying)
     {
         Out.Location=Mode->FlyEye;

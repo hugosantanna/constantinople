@@ -33,3 +33,7 @@ Bake the district and run `python District/Tools/palacewalk.py`. It checks for r
 * **Enclosure** starts beside the church, passes the Senate, crosses both thresholds, enters the garden and hall and walks back. **Embassy** starts in the council room.
 * **Senate**, **Council** and **Chalke** isolate the square, chamber and gate. **Porters**, **Garden**, **Audience** and **Lapidary** cover details and changes of level.
 * The first static survey found a connected 454.15 m Enclosure path and a 440.91 m Embassy path. It measured five 144 mm porch risers, three 141 mm hall risers and four 146 mm dais risers in the model. These are game dimensions. Verify both walking cameras and both lighting states in a package before accepting the work.
+
+## View from the Mangana road
+
+Look northwest across the inlet on the first level landing below the high garden. The upper part of the later Galata Tower can clear the roofs along this road. The lower chain fort is easy to miss from the near side. Open **M**, then **G** for the [four views and the two periods](Galata.md). Press **T** to remove or restore the later landmark. The gallery is independent of the walk to the pier and back.

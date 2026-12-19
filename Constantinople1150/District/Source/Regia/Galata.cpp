@@ -1,0 +1,158 @@
+#include "DistrictMode.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Engine/Canvas.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "InputCoreTypes.h"
+#include "UnrealClient.h"
+#include "DynamicRHI.h"
+
+namespace GalataSurvey
+{
+    struct FView
+    {
+        double X,Y,Z,Pitch,Yaw;
+        float Fov;
+    };
+    constexpr FView Views[]={
+        #include "GalataViews.inl"
+    };
+    constexpr int32 Count=UE_ARRAY_COUNT(Views);
+    static_assert(Count==4);
+}
+
+// A returnable camera over the inlet. No teleport, flight or change to
+// movement mode. The tower and the fort have independent visibility.
+void ADistrictMode::GalataView(AVisitor* V,APlayerController* PC,int32 View)
+{
+    if(View==INDEX_NONE)
+    {
+        GalataIndex=INDEX_NONE;
+        bSkipMouse=true;
+        V->bResetCamera=true;
+    }
+    else
+    {
+        if(GalataIndex<0)
+        {
+            V->GetCharacterMovement()->StopMovementImmediately();
+            V->ConsumeMovementInputVector();
+            GalataPark=V->GetActorLocation();
+            GalataHeading=PC->GetControlRotation();
+            bMap=bHelp=bOptions=bPhotograph=false;
+            Intro=ArrivalFade=FlightNotice=NoticeSeconds=0.f;
+            Area=PendingArea=Nearby=INDEX_NONE;
+        }
+        GalataIndex=View%GalataSurvey::Count;
+        const auto& Lens=GalataSurvey::Views[GalataIndex];
+        GalataEye=FVector(Lens.X,Lens.Y,Lens.Z)*100.;
+        GalataFacing=FRotator(Lens.Pitch,Lens.Yaw,0.);
+        GalataFov=Lens.Fov;
+    }
+    if(PC->PlayerCameraManager)PC->PlayerCameraManager->SetGameCameraCutThisFrame();
+    UpdateCursor(PC);
+}
+
+void ADistrictMode::GalataTower(bool Visible)
+{
+    if(auto* Monument=LaterTower.Get())
+    {
+        Monument->SetActorHiddenInGame(!Visible);
+        bLaterTower=Visible;
+    }
+}
+
+void ADistrictMode::GalataInput(AVisitor* V,APlayerController* PC)
+{
+    const auto Press=[PC](const FKey& K){return PC->WasInputKeyJustPressed(K);};
+    // The guide strip also acts as a row of buttons.
+    float X=0,Y=0;
+    int32 W=0,H=0;
+    PC->GetViewportSize(W,H);
+    const float K=FMath::Min(W/2048.f,H/1152.f);
+    bool Hit=K>0.f&&Press(EKeys::LeftMouseButton)&&PC->GetMousePosition(X,Y);
+    if(Hit)
+    {
+        X=(X-W*.5f)/K+704.f;
+        Y=(Y-H)/K+110.f;
+        Hit=Y>=0.f&&Y<78.f&&X>=0.f&&X<1408.f;
+    }
+    if(Press(EKeys::G)||Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right)||
+       Press(EKeys::M)||Press(EKeys::Gamepad_Special_Left)||(Hit&&X>=1090))
+    {
+        bMap=Press(EKeys::M)||Press(EKeys::Gamepad_Special_Left);
+        GalataView(V,PC,INDEX_NONE);
+        return;
+    }
+    if(Press(EKeys::P)||(Hit&&X>=825&&X<1090))
+    {
+        bPortuguese=!bPortuguese;
+        SavePreferences();
+    }
+    if(Press(EKeys::T)||Press(EKeys::Gamepad_FaceButton_Top)||(Hit&&X>=234&&X<649))
+        GalataTower(!bLaterTower);
+    if(Press(EKeys::L)||Press(EKeys::Gamepad_FaceButton_Left)||(Hit&&X>=649&&X<825))
+        ChangeHour(PC->IsInputKeyDown(EKeys::LeftShift)||PC->IsInputKeyDown(EKeys::RightShift));
+    const bool Back=Press(EKeys::Left)||Press(EKeys::Gamepad_DPad_Left)||Press(EKeys::MouseScrollUp)||(Hit&&X<67);
+    const bool Next=Press(EKeys::Right)||Press(EKeys::Gamepad_DPad_Right)||Press(EKeys::MouseScrollDown)||
+                    Press(EKeys::Gamepad_FaceButton_Bottom)||(Hit&&X>=67&&X<234);
+    if(Next!=Back)GalataView(V,PC,GalataIndex+(Back?GalataSurvey::Count-1:1));
+}
+
+// Use the same camera selector and visibility switch in the packaged
+// regression. Check the spectator and the real player separately.
+void ADistrictMode::GalataCheck(AVisitor* V,APlayerController* PC,float Dt)
+{
+    if(Time<1.25f)return;
+    if(!LaterTower.IsValid()||Route.Num()<GalataSurvey::Count)
+    {
+        Finish(false,TEXT("Missing Galata landmark or cameras"));
+        return;
+    }
+    if(!Route.IsValidIndex(Leg))
+    {
+        if(Wait==0.f)
+        {
+            GalataTower(true);
+            SetLight(false);
+            GalataView(V,PC,INDEX_NONE);
+        }
+        Wait+=Dt;
+        if(Wait<.82f)return;
+        const bool ParkedHere=V->GetActorLocation().Equals(GalataPark,5.)&&
+            PC->GetControlRotation().Equals(GalataHeading,.05)&&V->GetCharacterMovement()->IsMovingOnGround();
+        const bool Returned=GUsingNullRHI||FVector::Dist(PC->PlayerCameraManager->GetCameraLocation(),GalataPark)<500.;
+        Finish(ParkedHere&&Returned&&GalataIndex<0&&!bFlying&&bLaterTower,
+               TEXT("Galata camera selection, skyline comparison and return"));
+        return;
+    }
+    const auto& W=Route[Leg];
+    const bool Early=W.Label.StartsWith(TEXT("Early"));
+    if(Wait==0.f)
+    {
+        GalataView(V,PC,Leg%GalataSurvey::Count);
+        GalataTower(!Early);
+        if(W.Dusk!=bNight)SetLight(W.Dusk);
+        if(!GalataEye.Equals(W.Point+FVector(0.,0.,169.9),.12)||
+           !GalataFacing.Equals(W.Rotation,.01)||FMath::Abs(W.Fov-GalataFov)>.01f)
+        {
+            Finish(false,TEXT("Galata cameras differ from the review route"));
+            return;
+        }
+    }
+    Wait+=Dt;
+    if(Wait<W.Pause)return;
+    if(!V->GetActorLocation().Equals(GalataPark,5.)||LaterTower->IsHidden()!=Early||
+       (!GUsingNullRHI&&!PC->PlayerCameraManager->GetCameraLocation().Equals(GalataEye,.13)))
+    {
+        Finish(false,TEXT("Galata position, visibility or lens mismatch"));
+        return;
+    }
+    if(!GUsingNullRHI)
+        FScreenshotRequest::RequestScreenshot(CaptureDir/(W.Label+TEXT(".png")),false,false,false);
+    UE_LOG(LogTemp,Display,TEXT("REGIA Galata %s tower=%d parked=1"),*W.Label,int32(bLaterTower));
+    ++Leg;
+    Wait=0.f;
+}

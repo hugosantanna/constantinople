@@ -161,6 +161,7 @@ void ADistrictMode::BeginPlay()
         if(It->ActorHasTag(TEXT("Wick"))) Wicks.Add(*It);
         else if(It->ActorHasTag(TEXT("HouseGlow"))) HouseGlows.Add(*It);
         else if(It->ActorHasTag(TEXT("DoorWick"))) DoorWicks.Add(*It);
+        else if(It->ActorHasTag(TEXT("LaterGalata"))) LaterTower=*It;
         else if(It->ActorHasTag(TEXT("Interpretation"))){Guides.Add(*It);It->SetActorHiddenInGame(bInspect);}
     bSignsHidden=bInspect;
     for(TActorIterator<AActor> It(GetWorld());It;++It)
@@ -281,6 +282,7 @@ void ADistrictMode::Move(AVisitor* V,APlayerController* PC,float Dt)
     auto Held=[PC](FKey K){return PC->IsInputKeyDown(K)?1.f:0.f;};
     auto Press=[PC](FKey K){return PC->WasInputKeyJustPressed(K);};
     if(Press(EKeys::F12))Photograph();
+    if(GalataIndex>=0){GalataInput(V,PC);return;}
     if(bFlying){FlyInput(V,PC,Dt);return;}
     if(auto* Goods=Market.Get())
     {
@@ -437,6 +439,7 @@ void ADistrictMode::Tick(float Dt)
     }
     if(bInspect&&(Test==TEXT("Pottery")||Test==TEXT("MarketDay")||Test==TEXT("MarketShoulder")))TestPottery(V,PC,Dt);
     else if(bInspect&&Test==TEXT("BreadTrade"))TestTrade(V,PC,Dt);
+    else if(bInspect&&(Test==TEXT("Galata")||Test==TEXT("GalataShow")))GalataCheck(V,PC,Dt);
     else if(bInspect&&Test==TEXT("Flight"))FlightCheck(V,PC,Dt);
     else if(bInspect&&Test==TEXT("WalkFilm"))WalkFilm(V,PC,Dt);
     else if(bInspect)Inspect(V,PC,Dt);
@@ -766,7 +769,7 @@ void ADistrictHUD::DrawHUD()
     if(Mode)Mode->DescribeView(PlayerOwner);
     if(!Mode||(Mode->bInspect&&!Mode->bPreviewUI)||Mode->bPhotograph||!Canvas||!GEngine)return;
     if(Mode->Study.bOpen){DrawStudy(Mode);return;}
-    if(!Mode->bMap&&!Mode->bHelp&&!Mode->bOptions&&(Mode->bFlying||Mode->FlightNotice>0))DrawFlight(Mode);
+    if(Mode->GalataIndex<0&&!Mode->bMap&&!Mode->bHelp&&!Mode->bOptions&&(Mode->bFlying||Mode->FlightNotice>0))DrawFlight(Mode);
     if(DrawGuide(Mode))return;
     const bool PT=Mode->bPortuguese;
     const float W=Canvas->SizeX,H=Canvas->SizeY,K=FMath::Clamp(H/960.f,.66f,1.9f);

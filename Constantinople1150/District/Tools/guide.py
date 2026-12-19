@@ -277,6 +277,8 @@ def plate(pt=False):
     g=Canvas()
     g.img.paste(mapbase())
     draw_trees(g);routes(g);places(g,pt)
+    from galata_guide import map_entry
+    map_entry(g,pt)
     # List lives on the quiet western side of the map.
     g.rect(0,0,645,H,'#122224')
     g.rect(639,0,2,H,'#745833')
@@ -511,6 +513,8 @@ def arrival(pt):
     g.save('ArrivalPT' if pt else 'ArrivalEN')
 if __name__=='__main__':
     charts();pointer();value_labels();captions();actions()
+    from galata_guide import sheets
+    sheets()
     from places import pages
     pages()
     from walkfilm import film,lighting
