@@ -265,6 +265,7 @@ void ADistrictMode::FlightCheck(AVisitor* V,APlayerController* PC,float Dt)
             if(Leg==1||Leg==3)Photograph();
             else FScreenshotRequest::RequestScreenshot(CaptureDir/(Here.Label+TEXT(".png")),false,false,false);
         }
+        if(auto* Crowd=Pedestrians.Get())Crowd->MarkCrowdStop(Here.Label);
         Wait=0.f;++Leg;
         return;
     }

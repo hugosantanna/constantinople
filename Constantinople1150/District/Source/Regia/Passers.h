@@ -100,6 +100,7 @@ struct FNeighbour
     float Until=0,Stuck=0,MaxStuck=0,Progress=0;
     int32 Level=-1,Requested=-1,LastHeel=0;
     bool bVisible=false,bDay=false,bSolid=false,bSeated=false;
+    bool bExtended=false,bNoShadow=false;
     // The origin of the seated rig is over the bench. Include the knees
     // when steering, leaving space for a visitor to pass behind the seat.
     FVector Footprint()const {return bSeated?Location+Facing*25.:Location;}
@@ -123,6 +124,8 @@ public:
     FVector Guide(const FVector& Visitor,const FVector& Input) const;
     bool LandingClear(const FVector& Location,bool Evening) const;
     FString MotionReport() const;
+    void MarkCrowdStop(const FString& Label){if(bAudit)TraceStop=Label;}
+    bool FlushCrowdTrace(const FString& Directory);
     void LookForNeighbour(AVisitor* Pawn,APlayerController* PC,ADistrictMode* Mode);
     bool Greet(bool Pad);
     bool Greeting(FString& Label,FString& Answer,bool PT,bool& Pad) const;
@@ -203,6 +206,11 @@ private:
     bool FindPassingRoute(FNeighbour& N,const FVector& Walker,bool Evening);
     void FollowPassingRoute(FNeighbour& N,const FVector& Walker,bool Evening,float Dt);
     bool bStudy=false,bAudit=false;
+    void ExtendFlight(const FVector& Eye,const FVector& Aim,float Fov,bool Evening);
+    void SampleCrowd(ADistrictMode* Mode,APlayerController* PC,const FVector& Walker,float Dt);
+    FString TraceStop,TraceBuffer;
+    float TraceClock=0.f,NextTrace=0.f;
+    bool bTraceStarted=false,bTraceFailed=false;
     int32 Focus=INDEX_NONE,Speaker=INDEX_NONE;
     bool bUsedPad=false;
     void Routine(FNeighbour& N,const FVector& Walker,bool Evening,float Dt);

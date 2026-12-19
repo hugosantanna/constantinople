@@ -191,6 +191,8 @@ public:
     // in metres per second. This boost has no effect on the avatar.
     float ReviewSpeed()const{return bFast?FMath::Clamp(20.f*FlySpeed,50.f,240.f):FlySpeed;}
     void DescribeView(APlayerController* PC);
+    bool AerialCrowd() const;
+    const FString& ReviewDirectory() const {return CaptureDir;}
     float Intro=0;
     FString Place;
     FString Detail;
