@@ -37,6 +37,10 @@ areas={
     'Crossing':((12.,-13.),21.,['RenewalFlight']),
     'NorthEnd':((18.,0.),40.,['RenewalFlight']),
     'Stoa':((-159.,126.),35.,['RenewalFlight']),
+    'Headland':((65.,-180.),134.,['HeadlandViews','HeadlandWalk','HouseHours','InnWalk','GardenWalk','ChapelYard','WineWalk']),
+    'NorthGate':((72.,-68.),45.,['HeadlandViews','HeadlandWalk']),
+    'UpperLane':((69.,-148.),51.,['HeadlandViews','HouseHours','WineWalk','GardenWalk','InnWalk']),
+    'Lookout':((73.,-239.),59.,['HeadlandViews','ChapelYard']),
     'Gallery':((-25.,0.),27.,['RenewalFlight']),
     'Chancel':((30.,6.),24.,['RenewalFlight']),
     'Porches':((-88.,-44.),30.,['PorchChecks','PorchFlight','College']),
@@ -373,8 +377,9 @@ def build():
         obj=actor(name,shape,category(name,counts[name]),(x,y,z))
         obj.rotation_euler[2]=-radians(yaw);obj.scale=(sx,sy,sz)
         obj['placement']=index;obj['cull_metres']=float(limit)
-        if style=='Wick':
+        if style in ('Wick','DoorWick','HouseGlow'):
             obj['evening_wick']=True
+            obj['evening_room']=style=='HouseGlow'
             obj.hide_render=True
         if objects[name]['proxy']:
             obj.hide_render=True;obj.display_type='WIRE';obj.hide_select=True
@@ -397,9 +402,9 @@ def light():
     for i,(x,y,z,kind,watts,reach,temp) in enumerate(world['lights']):
         if dist(here,(x,y))>radius+6.:continue
         data=bpy.data.lights.new(f'{kind} {i:03d}','POINT')
-        data.energy=watts*(.716 if kind in ('Oil','Vesper') else .083)
-        data.color=(1.,.465,.164) if kind in ('Oil','Vesper') else (.686,.819,1.)
-        data.shadow_soft_size=.126 if kind in ('Oil','Vesper') else .986
+        data.energy=watts*(.716 if kind in ('Oil','Vesper','HouseLamp','DoorLamp') else .083)
+        data.color=(1.,.465,.164) if kind in ('Oil','Vesper','HouseLamp','DoorLamp') else (.686,.819,1.)
+        data.shadow_soft_size=.126 if kind in ('Oil','Vesper','HouseLamp','DoorLamp') else .986
         if hasattr(data,'use_shadow'):data.use_shadow=False
         data.use_custom_distance=True
         data.cutoff_distance=float(reach)*.01
@@ -427,6 +432,7 @@ def cameras():
             c.rotation_euler=direction(pitch,yaw).to_track_quat('-Z','Y').to_euler()
             c['UE_source_route']=route;c['UE_stop']=key
             c['UE_evening']=bool(night);c['UE_warp']=bool(warp)
+            c['UE_late']=len(angles)>1 and bool(angles[1])
             if not scene.camera:scene.camera=c
     if opt.render:scene.camera=bpy.data.objects[opt.render[0]]
     group('01  Views').hide_render=True
@@ -455,11 +461,18 @@ def render():
         assert c.type=='CAMERA'
         log('render',label)
         night=c['UE_evening']
+        late=c.get('UE_late',False)
         for obj in bpy.data.objects:
-            if obj.get('evening_wick'):obj.hide_render=not night
+            if obj.get('evening_wick'):obj.hide_render=not night or bool(late and obj.get('evening_room'))
         for data in bpy.data.lights:
             if 'baseline' not in data:data['baseline']=data.energy
-            data.energy=data['baseline']*(0. if not night and data.name.startswith('Vesper') else 1. if not night else .0091 if data.type=='SUN' else 1.624 if data.name.startswith(('Oil','Vesper')) else .081)
+            if not night:
+                gain=0. if data.name.startswith(('Vesper','HouseLamp','DoorLamp')) else 1.
+            elif data.name.startswith('HouseSky') or late and data.name.startswith('HouseLamp'):gain=0.
+            elif late and data.name.startswith('DoorLamp'):gain=.19*1.624
+            elif data.type=='SUN':gain=.0091
+            else:gain=1.624 if data.name.startswith(('Oil','Vesper','HouseLamp','DoorLamp')) else .081
+            data.energy=data['baseline']*gain
         sky.inputs[1].default_value=.063 if night else .563
         # Use a fixed exposure for each area and record the setting.
         exterior=label.endswith(('.Yard','.Gallery','.Doorpost','.Facade','.Balcony','.WalkUp','.View'))

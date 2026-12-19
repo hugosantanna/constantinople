@@ -134,6 +134,7 @@ bool ADistrictMode::SaveSpot(AVisitor* V,APlayerController* PC)
     Page->SetNumberField(TEXT("pitch"),Turn.Pitch);
     Page->SetNumberField(TEXT("yaw"),Turn.Yaw);
     Page->SetBoolField(TEXT("night"),bNight);
+    Page->SetBoolField(TEXT("late"),bLateNight);
     const bool OK=Store(LocalFile(TEXT("View.json")),Page);
     Notify(OK?ENotice::Saved:ENotice::WriteFailed);
     Intro=0.f;
@@ -153,7 +154,7 @@ bool ADistrictMode::RestoreSpot(AVisitor* V,APlayerController* PC)
        ||!Page->TryGetNumberField(TEXT("y"),P.Y)||!Page->TryGetNumberField(TEXT("floor"),P.Z)
        ||!Page->TryGetNumberField(TEXT("pitch"),R.Pitch)||!Page->TryGetNumberField(TEXT("yaw"),R.Yaw)
        ||!Page->TryGetBoolField(TEXT("night"),Dusk)||P.ContainsNaN()||R.ContainsNaN()
-       ||P.X< -30500.||P.X>14200.||P.Y< -12600.||P.Y>24000.||P.Z< -1450.||P.Z>2750.
+       ||P.X< -30500.||P.X>14200.||P.Y< -28700.||P.Y>24000.||P.Z< -1450.||P.Z>2750.
        ||R.Pitch< -82.1||R.Pitch>86.1||FMath::Abs(R.Yaw)>180.1)
     {
         Notify(ENotice::Obsolete);
@@ -162,7 +163,9 @@ bool ADistrictMode::RestoreSpot(AVisitor* V,APlayerController* PC)
     // Keep the view close to the player's mark. Wait for a passing person
     // if there is no space adjacent to it. Never relax collision tests.
     if(!FindLanding(V,P,Dusk,Foot,48.)){Notify(ENotice::Blocked);return false;}
-    if(bNight!=Dusk)SetLight(Dusk);
+    bool Late=false;
+    Page->TryGetBoolField(TEXT("late"),Late);
+    SetStreetHour(Dusk,Dusk&&Late);
     Go(V,PC,Foot+FVector(0,0,V->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+3.),R);
     V->Sight->SetFieldOfView(Preferences.Get(Lens));
     Intro=0.f;

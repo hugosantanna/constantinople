@@ -577,8 +577,9 @@ fog=a.get_component_by_class(u.ExponentialHeightFogComponent)
 setprops(fog,fog_density=.0061,fog_height_falloff=.073,fog_max_opacity=.77,fog_inscattering_luminance=C(.277,.397,.513,1.),enable_volumetric_fog=True,volumetric_fog_scattering_distribution=.32,volumetric_fog_extinction_scale=1.61,volumetric_fog_distance=9910.)
 for x,y,z,tagname,lumens,radius,temp in world['lights']:
     a,c=light(u.PointLight,tagname,(100*x,100*y,100*z),lumens,extra=tagname)
-    islamp=tagname in ('Oil','Vesper')
-    setprops(c,attenuation_radius=float(radius),use_temperature=True,temperature=float(temp),cast_shadows=tagname=='ShopDay' and lumens>17.,source_radius=23. if islamp else (43. if tagname=='ShopDay' else 102.),specular_scale=.135 if islamp else (.36 if tagname=='ShopDay' else .004),volumetric_scattering_intensity=.107)
+    islamp=tagname in ('Oil','Vesper','HouseLamp','DoorLamp')
+    isroom=tagname in ('ShopDay','HouseSky')
+    setprops(c,attenuation_radius=float(radius),use_temperature=True,temperature=float(temp),cast_shadows=isroom and lumens>17.,source_radius=23. if islamp else (43. if isroom else 102.),specular_scale=.135 if islamp else (.36 if isroom else .004),volumetric_scattering_intensity=.107)
     setprops(c,max_draw_distance=max(2440.,radius*5.5) if islamp else max(5250.,radius*6.),max_distance_fade_range=1090. if islamp else 1760.)
 start=world['start']
 position=[start[0]*100,start[1]*100,start[2]*100+94]

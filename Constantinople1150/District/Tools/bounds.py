@@ -6,9 +6,10 @@ from sight import *
 import cv2
 cv2.setNumThreads(2)
 from street import MILION,ANGLE
+from headland_plan import datum
 def topology(road=False,unit=.1275,manifest=None):
     probe=Probe(visual=False,manifest=manifest)
-    x0,x1,y0,y1=(-189.,37.,-93.,77.) if road else (-325.,122.,-96.,215.)
+    x0,x1,y0,y1=(-189.,37.,-93.,77.) if road else (-325.,122.,-302.4,215.)
     origin=np.array(MILION) if road else np.array([0.,0.,0.])
     a=radians(ANGLE if road else 0.)
     c=cos(a);s=sin(a)
@@ -23,12 +24,13 @@ def topology(road=False,unit=.1275,manifest=None):
     for j in range(0,h,96):
         t,u=np.mgrid[j:min(j+96,h),:w]
         x,y=world(u,t)
-        o=np.stack([x,y,np.full(x.shape,1.367)],axis=2)
+        level=datum(x,y)
+        o=np.stack([x,y,level+1.367],axis=2)
         dep,index,N=probe.cast(o,[0.,0.,-1.],True)
-        z=1.367-dep
+        z=1.367-dep  # relative to the local street datum
         # Downward sight ray leaving the inside of a solid, or upward ray
         # leaving it towards the roof. Normals follow UE's reversed winding.
-        o[:,:,2]=np.maximum(z,-.8)+.046
+        o[:,:,2]=level+np.maximum(z,-.8)+.046
         up,i,ns=probe.cast(o,[0.,0.,1.],True)
         z[(N[:,:,2]>0)|(ns[:,:,2]<0)|(up<1.721)]=999.
         field[j:j+len(t)]=z
@@ -42,7 +44,9 @@ def topology(road=False,unit=.1275,manifest=None):
     for j in range(0,h,101):
         t,u=np.mgrid[j:min(j+101,h),:w]
         x,y=world(u,t)
-        o=np.stack([x,y,np.full(x.shape,.466)],axis=2)
+        level=datum(x,y)
+        field[j:j+len(t)]+=level
+        o=np.stack([x,y,level+.466],axis=2)
         for d in ([c,s,0.],[-s,c,0.]):
             dep,index=probe.cast(o,d)
             wall[j:j+len(t)] |= dep<unit

@@ -144,7 +144,7 @@ void ADistrictMode::SetDaylight(bool Evening)
         auto* Sun=CastChecked<UDirectionalLightComponent>(It->GetLightComponent());
         Sun->SetLightSourceAngle(LightValue(S::Width));
         Sun->SetTemperature(LightValue(S::Heat));
-        Sun->SetLightColor(Evening?FLinearColor(.52f,.71f,1.f):FLinearColor::White,false);
+        Sun->SetLightColor(FMath::Lerp(FLinearColor::White,FLinearColor(.52f,.71f,1.f),SkyDusk),false);
         Sun->SetIntensity(LightValue(S::Energy));
         Sun->SetIndirectLightingIntensity(LightValue(S::Bounce));
         Sun->SetVolumetricScatteringIntensity(LightValue(S::Beams));
@@ -159,7 +159,7 @@ void ADistrictMode::SetDaylight(bool Evening)
     for(TActorIterator<AExponentialHeightFog> It(GetWorld());It;++It)
     {
         auto* Fog=It->GetComponent();
-        Fog->SetFogInscatteringColor(Evening?FLinearColor(.0013f,.0022f,.0057f):FLinearColor(.202f,.284f,.353f));
+        Fog->SetFogInscatteringColor(FMath::Lerp(FLinearColor(.202f,.284f,.353f),FLinearColor(.0013f,.0022f,.0057f),SkyDusk));
         Fog->SetFogDensity(LightValue(S::Haze)*.001f);
         Fog->SetVolumetricFogExtinctionScale(LightValue(S::Air));
     }

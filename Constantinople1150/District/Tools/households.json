@@ -21,6 +21,16 @@
    "rhythm":[22,23,20,20,15],
    "anchors":["house","work","well","neighbor","market"]
   },
+  "UpperWard":{
+   "title":"The lane above the Bosporus",
+   "status":"playable",
+   "means":[33,52,15],
+   "front":[27,30,21,14,8],
+   "roof":[24,30,18,17,11],
+   "trade":[18,9,23,18,32,0,0],
+   "rhythm":[29,21,18,18,14],
+   "anchors":["house","work","well","neighbor","market"]
+  },
   "VenetianShore":{
    "title":"Venetian waterfront",
    "status":"study",
@@ -47,7 +57,20 @@
   "comfortable":{"plan":[9,16,25,32,18],"fittings":[14,23,29,10,24],"front":[1,1,1.15,1,0.8],"floors":[0,84,16]},
   "wealthy":{"plan":[0,5,13,33,49],"fittings":[9,16,18,33,24],"front":[0.4,0.85,1,1.75,2],"floors":[0,42,58]}
  },
+ "background":{
+  "UpperShops":{"vacant":28,"unlatched":60},
+  "UpperDistant":{"vacant":32,"unlatched":0}
+ },
  "plots":{
+  "UpperShops_4188_-14481":{"occupation":"vacant-open"},
+  "UpperShops_8620_-18227":{"occupation":"vacant-open"},
+  "UpperShops_4950_-25821":{"occupation":"vacant"},
+  "UpperShops_5997_-25779":{"occupation":"occupied"},
+  "UpperWard_7049_-14035":{"front":"painted"},
+  "UpperWard_7006_-15048":{"front":"stone"},
+  "UpperWard_5469_-22356":{"front":"brick"},
+  "UpperWard_7028_-22339":{"front":"oak"},
+  "UpperWard_7086_-23258":{"front":"painted"},
   "SouthLane_-15219_14989":{"frontage":{"cover":"indigo"}},
   "SouthLane_-20582_17647":{"frontage":{"cover":"madder"}},
   "SouthLane_-19771_17415":{"frontage":{"cover":"boards","edge":"steps","work":"pitchers"}}
