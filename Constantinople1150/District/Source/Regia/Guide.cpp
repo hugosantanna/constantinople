@@ -27,7 +27,7 @@ namespace RegiaGuide
     };
     constexpr int32 PlaceCount=UE_ARRAY_COUNT(Places);
     static_assert(PlaceCount==11);
-    enum EPage : uint8 { Map,MapPT,Help,HelpPT,Start,StartPT,Here,Options,OptionsPT,Values,Captions,Actions,Overview,PlaceEN,PlacePT,ReadEN,ReadPT,AreaShade,SourcesEN,SourcesPT,PageCount };
+    enum EPage : uint8 { Map,MapPT,Help,HelpPT,Start,StartPT,Here,Options,OptionsPT,Values,Captions,Actions,Overview,PlaceEN,PlacePT,ReadEN,ReadPT,AreaShade,SourcesEN,SourcesPT,GalataEN,GalataPT,PageCount };
     static_assert(SettingCount==7&&int32(ENotice::Count)==8);
 }
 
@@ -97,7 +97,7 @@ bool ADistrictMode::Visit(AVisitor* V,APlayerController* PC,int32 Index)
 
 void ADistrictMode::UpdateCursor(APlayerController* PC)
 {
-    const bool Show=bMap||bOptions||Study.bOpen;
+    const bool Show=bMap||bOptions||Study.bOpen||GalataIndex>=0;
     if(bCursorVisible==Show)return;
     bCursorVisible=Show;
     PC->SetShowMouseCursor(Show);
@@ -200,6 +200,11 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
     }
     if(bMap)
     {
+        if(Press(EKeys::G)||Press(EKeys::Gamepad_FaceButton_Top))
+        {
+            GalataView(V,PC,0);
+            return true;
+        }
         int32 To=INDEX_NONE;
         static const FKey Main[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero,EKeys::B};
         static const FKey Num[]={EKeys::NumPadOne,EKeys::NumPadTwo,EKeys::NumPadThree,EKeys::NumPadFour,EKeys::NumPadFive,EKeys::NumPadSix,EKeys::NumPadSeven,EKeys::NumPadEight,EKeys::NumPadNine,EKeys::NumPadZero,EKeys::B};
@@ -209,6 +214,11 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
         {
             const float A=FMath::Min(W/2048.f,H/1152.f);
             const float U=(MouseX-W*.5f)/A+1024,VV=(MouseY-H*.5f)/A+576;
+            if(Click&&U>=1496&&U<1976&&VV>=666&&VV<864)
+            {
+                GalataView(V,PC,0);
+                return true;
+            }
             int32 Candidate=INDEX_NONE;
             if(U>=50&&U<602&&VV>=304&&VV<304+49*N)Candidate=FMath::FloorToInt((VV-304)/49);
             for(int32 I=0;I<N;I++)
@@ -251,7 +261,7 @@ void ADistrictHUD::BeginPlay()
         TEXT("ArrivalEN"),TEXT("ArrivalPT"),TEXT("Visitor"),TEXT("OptionsEN"),TEXT("OptionsPT"),
         TEXT("SettingsValues"),TEXT("Messages"),TEXT("Actions"),TEXT("Neighbourhood"),
         TEXT("PlaceEN"),TEXT("PlacePT"),TEXT("ReadEN"),TEXT("ReadPT"),TEXT("AreaShade"),
-        TEXT("SourcesEN"),TEXT("SourcesPT")})
+        TEXT("SourcesEN"),TEXT("SourcesPT"),TEXT("GalataEN"),TEXT("GalataPT")})
     {
         const FString Asset=FString::Printf(TEXT("/Game/Guide/%s.%s"),Page,Page);
         Papers.Add(LoadObject<UTexture2D>(nullptr,*Asset));
@@ -268,6 +278,18 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
     const float W=Canvas->SizeX,H=Canvas->SizeY;
     const float K=FMath::Min(W/2048.f,H/1152.f);
     const float X=(W-2048.f*K)*.5f,Y=(H-1152.f*K)*.5f;
+    if(Mode->GalataIndex>=0)
+    {
+        // Two sets of notes, two control strips and the site attribution.
+        const int32 I=Mode->bPortuguese?GalataPT:GalataEN;
+        const int32 Early=Mode->bLaterTower?0:1;
+        DrawTexture(Papers[I],W-750*K,37*K,704*K,252*K,
+                    Early*.5f,Mode->GalataIndex*252.f/1210.f,.5f,252.f/1210.f);
+        DrawTexture(Papers[I],W-750*K,292*K,704*K,46*K,0.f,1164.f/1210.f,.5f,46.f/1210.f);
+        DrawTexture(Papers[I],W*.5f-704*K,H-110*K,1408*K,78*K,
+                    0.f,(1008+Early*78)/1210.f,1.f,78.f/1210.f);
+        return true;
+    }
     auto Notice=[&]()
     {
         if((Mode->GlassNotice>0.f||Mode->HourNotice>0.f)&&!Mode->bHelp&&!Mode->bMap&&!Mode->bOptions)
@@ -536,14 +558,14 @@ namespace RegiaGuide
 void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
 {
     using namespace RegiaGuide;
-    const bool Hide=bPhotograph||Study.bOpen||(bInspect&&!bFlying&&Test!=TEXT("Plaques")&&Test!=TEXT("PlaqueText")&&Test!=TEXT("RelicStudy")&&Test!=TEXT("Minimap")&&Test!=TEXT("Neighbour")&&Test!=TEXT("WellGreetings"));
+    const bool Hide=GalataIndex>=0||bPhotograph||Study.bOpen||(bInspect&&!bFlying&&Test!=TEXT("Plaques")&&Test!=TEXT("PlaqueText")&&Test!=TEXT("RelicStudy")&&Test!=TEXT("Minimap")&&Test!=TEXT("Neighbour")&&Test!=TEXT("WellGreetings"));
     if(bSignsHidden!=Hide)
     {
         for(auto& Ref:Guides)if(auto* Guide=Ref.Get())Guide->SetActorHiddenInGame(Hide);
         bSignsHidden=Hide;
     }
     Nearby=INDEX_NONE;
-    if(bOptions||bMap||bHelp||Trade.Active()||Reading>=0)return;
+    if(GalataIndex>=0||bOptions||bMap||bHelp||Trade.Active()||Reading>=0)return;
     const auto P=ReviewPosition(V)*.01;
     const auto Eye=P+FVector(0.,0.,.8);
     const auto Look=PC->GetControlRotation().Vector();

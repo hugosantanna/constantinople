@@ -115,7 +115,7 @@ def check_scene():
           all(relief.get(k.removeprefix('PortraitHead_'))==v for k,v in heads.items()),'Separate seller head material')
     for surface in ('Visage_N','Visage_M','Expression_N','Expression_M','MeseDrainage03','Fine_Marble_N','Fine_Grain_N','Fine_Mask','Mottling'):
         check((art/'Textures'/(surface+'.png')).is_file(),surface)
-    for page in ('Actions','KeysEN','KeysPT','SourcesEN','SourcesPT','PlanEN','PlanPT','Neighbourhood','AreaShade','ReadEN','ReadPT','PlaceEN','PlacePT'):
+    for page in ('Actions','KeysEN','KeysPT','SourcesEN','SourcesPT','GalataEN','GalataPT','PlanEN','PlanPT','Neighbourhood','AreaShade','ReadEN','ReadPT','PlaceEN','PlacePT'):
         check((art/'Guide'/(page+'.png')).is_file(),page)
     for key in ('Bread','BreadWalk','BreadTrade','Shoulder','BakeryFilm','Landmarks','Circuit','LightDesk','LightSweep','Plaques','PlaqueText','Minimap','MarketLight','StoneLight','Lantern','Sightline','Portrayal','WalkFilm','Witnesses','Smalt','AvatarRun','Flight','PorticoVault','CloakLight','RelicStudy','RenewalFlight','PorchFlight','PorchChecks','PierVaults','HallVaults','LimeFlight','CrownFlight','WellWalk','WellLane','WalkHouses','LaneWatch','Virgin','StudyLens'):
         path=district/'Saved'/'DistrictReview'/(key+'.json')

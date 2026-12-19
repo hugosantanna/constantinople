@@ -46,6 +46,12 @@ $visit=New-YardActions @(
     '310 return again','322 open journal','334 accept the case','351 close journal','354 open city map',
     '356 map B selects Mangana','359 on foot at Mangana'
 )
+$galata=New-YardActions @(
+    '15 open city map','31 view the Golden Horn','55 lock yard and journal shortcuts',
+    '70 hide later tower','86 move to the fort','99 restore comparison',
+    '115 return to the same pavement','131 enter yard after map',
+    '158 open journal after yard','178 resume the street'
+)
 $bench=New-YardActions @(
     '48 study loop','68 freeze','97 step','106 rewind','128 edit','139 alternate','173 reset',
     '186 read preset','203 return to gear','332 live isolation','377 paused bout','408 close on foot'
@@ -59,6 +65,9 @@ $prior=$visit -notmatch '^PASS (354|356|359) '
 
 Test-YardReport TestPad $pad
 Test-YardReport TestVisit $visit
+Test-YardReport TestGalata $galata
+Test-YardReport TestGalata ($galata -notmatch '^PASS 55 ') '55 lock yard'
+Test-YardReport TestGalata ($galata -notmatch '^PASS 115 ') '115 return to'
 Test-YardReport TestBench $bench
 Test-YardReport TestKnot $knot
 Test-YardReport TestKnot ($knot -replace 'equipped=Balance','equipped=knot') -Portuguese

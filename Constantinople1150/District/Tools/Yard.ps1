@@ -4,7 +4,7 @@
 param(
     [ValidateSet('Check','Arm','Talent','Train','Magic','Guard','Bow','Spell','Result','Duel','TestGear','TestMenu','TestAI','TestVisit','TestPad',
         'Arrival','Nave','Gold','Senate','Chalke','Dusk','Map','Market','Well','Bakery','Pottery','City','Journal','TestKnot',
-        'Balance','Knot','Reading','TestBench','Study','Weaver','Triumph','Fitting','Headland','Court')]
+        'Balance','Knot','Reading','TestBench','Study','Weaver','Triumph','Fitting','Headland','Court','TestGalata')]
     [string]$Shot='Check',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group=('Yard'+(Get-Date -Format 'yyyyMMddHHmmss')),
     [ValidateRange(1,3600)][int]$Frames=1,
@@ -23,6 +23,7 @@ if($View -ne 'Player' -and $Shot -notin 'TestGear','Guard','Bow','Spell','Result
 if($Shot -in 'TestVisit','TestPad' -and $Frames -lt 360){$Frames=360}
 if($Shot -eq 'TestKnot' -and $Frames -lt 1190){$Frames=1190}
 if($Shot -eq 'TestBench' -and $Frames -lt 420){$Frames=420}
+if($Shot -eq 'TestGalata' -and $Frames -lt 180){$Frames=180}
 if($Shot -eq 'Fitting' -and $Frames -lt 150){$Frames=150}
 if($Shot -eq 'Headland' -and $Frames -lt 180){$Frames=180}
 if($Shot -eq 'Court' -and $Frames -lt 120){$Frames=120}
@@ -90,6 +91,7 @@ if($Shot -eq 'Check'){
     $reward=if($Portuguese){'Knot'}else{'Balance'}
     $lastAction=@{
         TestVisit='359 on foot at Mangana'
+        TestGalata='178 resume the street'
         TestPad='353 return to walk'
         TestBench='408 close on foot'
         TestKnot="equipped=$reward"
@@ -130,7 +132,7 @@ if($Shot -eq 'Check'){
         if(!(Test-Path -LiteralPath $image) -or (Get-Item -LiteralPath $image).Length -lt 2048){throw "Check $image"}
     }
 }
-if($Shot -in 'Check','TestPad','TestVisit','TestKnot','TestBench'){
+if($Shot -in 'Check','TestPad','TestVisit','TestKnot','TestBench','TestGalata'){
     # Compare all ordered events with the source, including actions
     # before the final assertion that an older recording could still pass.
     & "$PSScriptRoot/YardEvidence.ps1" -Shot $Shot -Group $Group

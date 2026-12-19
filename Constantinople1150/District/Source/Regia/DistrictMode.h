@@ -160,6 +160,13 @@ public:
     void RecordFootstep(AVisitor* V,float Speed);
     bool bEyeProof=false;
     bool bMap=false;
+    // Galata is a set of views. No visitor or flight state is replaced.
+    int32 GalataIndex=INDEX_NONE;
+    bool bLaterTower=true;
+    TWeakObjectPtr<AActor> LaterTower;
+    FVector GalataEye=FVector::ZeroVector,GalataPark=FVector::ZeroVector;
+    FRotator GalataFacing=FRotator::ZeroRotator,GalataHeading=FRotator::ZeroRotator;
+    float GalataFov=82.f;
     bool bOptions=false;
     RegiaGuide::FPreferences Preferences;
     RegiaGuide::ENotice Message=RegiaGuide::ENotice::Empty;
@@ -177,7 +184,7 @@ public:
     FRotator FlyFacing=FRotator::ZeroRotator,ParkView=FRotator::ZeroRotator;
     float FlySpeed=5.f,FlyFov=82.f,FlightNotice=0.f;
     int32 FlyStatus=0;
-    FVector ReviewPosition(const AActor* V)const{return bFlying?FlyEye:V->GetActorLocation();}
+    FVector ReviewPosition(const AActor* V)const{return GalataIndex>=0?GalataEye:(bFlying?FlyEye:V->GetActorLocation());}
     float ReviewSpeed()const{return bFast?FMath::Max(25.f,FlySpeed):FlySpeed;}
     void DescribeView(APlayerController* PC);
     float Intro=0;
@@ -218,6 +225,10 @@ private:
     void FlyInput(AVisitor* V,APlayerController* PC,float Dt);
     void FlyAdjust(int32 Steps);
     void FlightCheck(AVisitor* V,APlayerController* PC,float Dt);
+    void GalataView(AVisitor* V,APlayerController* PC,int32 View);
+    void GalataInput(AVisitor* V,APlayerController* PC);
+    void GalataTower(bool Visible);
+    void GalataCheck(AVisitor* V,APlayerController* PC,float Dt);
     void Photograph();
     FString ViewFile;
     bool bViewPending=false;

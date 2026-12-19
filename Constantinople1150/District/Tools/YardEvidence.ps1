@@ -5,7 +5,7 @@
 # .\YardEvidence.ps1 -Shot TestVisit -Group Archive -AllowPreMangana
 [CmdletBinding(DefaultParameterSetName='Review')]
 param(
-    [Parameter(Mandatory)][ValidateSet('Check','TestPad','TestVisit','TestBench','TestKnot')][string]$Shot,
+    [Parameter(Mandatory)][ValidateSet('Check','TestPad','TestVisit','TestBench','TestKnot','TestGalata')][string]$Shot,
     [Parameter(Mandatory,ParameterSetName='Review')][ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group,
     [Parameter(Mandatory,ParameterSetName='File')][string]$ResultFile,
     [Parameter(Mandatory,ParameterSetName='Report')][AllowEmptyCollection()][string[]]$Report,
@@ -122,6 +122,7 @@ if($Shot -eq 'Check'){
 $entry=@{
     TestPad='void\s+FYardMenu::TestPad\s*\([^)]*\)'
     TestVisit='else\s+if\s*\(\s*Visit\s*\)'
+    TestGalata='else\s+if\s*\(\s*FilmShot\s*==\s*"TestGalata"\s*\)'
     TestBench='else\s+if\s*\(\s*FilmShot\s*==\s*"TestBench"\s*\)'
     TestKnot='else\s+if\s*\(\s*FilmShot\s*==\s*"TestKnot"\s*&&\s*Journal\s*\)'
 }

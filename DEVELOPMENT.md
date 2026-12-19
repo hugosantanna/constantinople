@@ -71,13 +71,13 @@ Leon starts each two-second sample as a fresh, stationary Breaker. The Warden st
 
 Run `.\Constantinople1150\District\Tools\JointWalk.ps1 -ListOnly` after the bake. It checks that each continuous route starts on foot with a single placement. The matching day and night circuits must also reach their own starting points again. It prints planned distances without opening Unreal.
 
-To check the actual Windows build, close other Unreal sessions, open `Develop.cmd Shell` and run the following with the path to your Windows package. The command runs 47 routes across five groups. Choose `-Suite Palace`, `-Suite North`, `-Suite City`, `-Suite Shore` or `-Suite Quay` for a shorter run.
+To check the actual Windows build, close other Unreal sessions, open `Develop.cmd Shell` and run the following with the path to your Windows package. The command runs 49 routes across five groups. Choose `-Suite Palace`, `-Suite North`, `-Suite City`, `-Suite Shore` or `-Suite Quay` for a shorter run.
 
 `Quay` inspects six views of the cargo, repeats the trading sequence from two perspectives and checks a bucket, a jug and four moored boats. Use `Shore` for the long approach on foot.
 
 ```powershell
 $tools = '.\Constantinople1150\District\Tools'
-$windows = '.\Constantinople1150\DistrictBuildDevQuay\Windows'
+$windows = '.\Constantinople1150\DistrictBuildDevBasin\Windows'
 & "$tools\JointWalk.ps1" -Windows $windows
 $group = 'Exercise' + (Get-Date -Format 'yyyyMMddHHmmss')
 & "$tools\Yard.ps1" -Windows $windows -Group $group -Shot Check

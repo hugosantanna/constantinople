@@ -17,7 +17,7 @@ $sets=[ordered]@{
     City=@('BreadTrade','WellGreetings','MarketDay','LightDesk','PierFlight','Shoulder',
            'UpperCheck','HousePortrait','NaveStart','WalkFilm','Bookmarks')
     Shore=@('ManganaWalk','ManganaDusk','Moorings','Boarding','Landmarks',
-            'ShoreViews','ShoreDusk','ShoreShoulder')
+           'ShoreViews','ShoreDusk','ShoreShoulder','GalataShow','GalataRoad')
     Quay=@('DockGoods','QuayTrade','QuayShoulder','SeaDrop')
 }
 $markets=@('MarketDay','QuayTrade','QuayShoulder')
@@ -83,6 +83,16 @@ $plan=foreach($name in $sets.Keys){
         }
         if($route -eq 'Landmarks' -and ($poses.Count -ne 11 -or $poses[-1][0] -ne 'Cargo')){
             throw 'Regenerate all map landmarks with the Mangana destination'
+        }
+        if($route -eq 'GalataShow'){
+            if($poses.Count -ne 12 -or $placements -ne 12){throw 'Expected the three sets of four Galata cameras'}
+            for($i=0;$i -lt 4;$i++){
+                $label=$poses[$i][0]
+                if($poses[$i+4][0] -ne "Early$label" -or $poses[$i+8][0] -ne "Dusk$label" -or
+                    $poses[$i][8] -or $poses[$i+4][8] -or !$poses[$i+8][8]){
+                    throw "Check the dates and light for Galata $label"
+                }
+            }
         }
         # PotteryReview.cpp uses two placements for a 19-step physics
         # sequence. Its Leg field counts actions, not camera positions.

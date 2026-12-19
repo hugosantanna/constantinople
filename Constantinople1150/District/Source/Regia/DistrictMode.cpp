@@ -188,6 +188,7 @@ void ADistrictMode::BeginPlay()
         if(It->ActorHasTag(TEXT("Wick"))) Wicks.Add(*It);
         else if(It->ActorHasTag(TEXT("HouseGlow"))) HouseGlows.Add(*It);
         else if(It->ActorHasTag(TEXT("DoorWick"))) DoorWicks.Add(*It);
+        else if(It->ActorHasTag(TEXT("LaterGalata"))) LaterTower=*It;
         else if(It->ActorHasTag(TEXT("Interpretation"))){Guides.Add(*It);It->SetActorHiddenInGame(bInspect);}
     bSignsHidden=bInspect;
     for(TActorIterator<AActor> It(GetWorld());It;++It)
@@ -328,6 +329,7 @@ void ADistrictMode::Move(AVisitor* V,APlayerController* PC,float Dt)
     auto Held=[PC](FKey K){return PC->IsInputKeyDown(K)?1.f:0.f;};
     auto Press=[PC](FKey K){return PC->WasInputKeyJustPressed(K);};
     if(Press(EKeys::F12))Photograph();
+    if(GalataIndex>=0){GalataInput(V,PC);return;}
     if(bFlying){FlyInput(V,PC,Dt);return;}
     if(auto* Goods=Market.Get())
     {
@@ -414,7 +416,7 @@ void ADistrictMode::Tick(float Dt)
         PC->SetInputMode(FInputModeGameOnly());
         Intro=8.f;
         if(!bInspect&&!bFilm)ApplyPreferences(V);
-        if(!bInspect&&(!bFilm||FilmShot=="TestVisit"||FilmShot=="Journal"||FilmShot=="TestKnot"||
+        if(!bInspect&&(!bFilm||FilmShot=="TestVisit"||FilmShot=="TestGalata"||FilmShot=="Journal"||FilmShot=="TestKnot"||
                       FilmShot=="Balance"||FilmShot=="Knot"))
         {
             Journal=MakeShared<FYardJournal>();
@@ -488,7 +490,7 @@ void ADistrictMode::Tick(float Dt)
     if(bFilm&&RecordYard(V,PC,Dt))return;
     if(!bInspect)
     {
-        const bool FreeHands=!bFlying&&!bHelp&&!bMap&&!bOptions&&!Study.bOpen&&!Trade.Active()&&
+        const bool FreeHands=GalataIndex<0&&!bFlying&&!bHelp&&!bMap&&!bOptions&&!Study.bOpen&&!Trade.Active()&&
             Reading==INDEX_NONE&&(!Market.IsValid()||!Market->Holding());
         if(Journal&&!Yard&&!bInBackground)
         {
@@ -535,6 +537,7 @@ void ADistrictMode::Tick(float Dt)
     if(bInspect&&(Test==TEXT("Pottery")||Test==TEXT("MarketDay")||Test==TEXT("MarketShoulder")||Test==TEXT("QuayTrade")||Test==TEXT("QuayShoulder")))TestPottery(V,PC,Dt);
     else if(bInspect&&(Test==TEXT("SeaDrop")||Test==TEXT("SeaFilm")))TestSea(V,PC,Dt);
     else if(bInspect&&Test==TEXT("BreadTrade"))TestTrade(V,PC,Dt);
+    else if(bInspect&&(Test==TEXT("Galata")||Test==TEXT("GalataShow")))GalataCheck(V,PC,Dt);
     else if(bInspect&&Test==TEXT("Flight"))FlightCheck(V,PC,Dt);
     else if(bInspect&&Test==TEXT("WalkFilm"))WalkFilm(V,PC,Dt);
     else if(bInspect)Inspect(V,PC,Dt);
@@ -879,10 +882,10 @@ void ADistrictHUD::DrawHUD()
     if(Mode)Mode->DescribeView(PlayerOwner);
     if(!Mode||(Mode->bInspect&&!Mode->bPreviewUI)||Mode->bPhotograph||!Canvas||!GEngine)return;
     if(Mode->Study.bOpen){DrawStudy(Mode);return;}
-    if(!Mode->bMap&&!Mode->bHelp&&!Mode->bOptions&&(Mode->bFlying||Mode->FlightNotice>0))DrawFlight(Mode);
+    if(Mode->GalataIndex<0&&!Mode->bMap&&!Mode->bHelp&&!Mode->bOptions&&(Mode->bFlying||Mode->FlightNotice>0))DrawFlight(Mode);
     if(DrawGuide(Mode))
     {
-        if(Mode->Journal&&!Mode->bMap&&!Mode->bHelp&&!Mode->bOptions&&!Mode->bFlying&&
+        if(Mode->GalataIndex<0&&Mode->Journal&&!Mode->bMap&&!Mode->bHelp&&!Mode->bOptions&&!Mode->bFlying&&
            Mode->Reading<0&&!Mode->Trade.Active()&&!Mode->bSignsHidden)
         {
             if(Mode->Journal->Flash>0)Mode->Journal->Toast(*this,*Canvas,Mode->bPortuguese);

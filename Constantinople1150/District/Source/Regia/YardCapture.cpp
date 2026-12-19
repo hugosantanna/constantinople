@@ -272,7 +272,7 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
     }
     // Feed the same player controller used by the walk. Keep all input
     // local to this offscreen world, including the return to city controls.
-    const bool Visit=FilmShot=="TestVisit"||FilmShot=="TestBench"||FilmShot=="TestPad";
+    const bool Visit=FilmShot=="TestVisit"||FilmShot=="TestBench"||FilmShot=="TestPad"||FilmShot=="TestGalata";
     if(FilmShot=="Study"&&Yard)
     {
         if(FilmFrame==-120)
@@ -292,6 +292,35 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         if(FilmFrame==FilmLength-1)FilmNotes+=TEXT("PASS combat study\n");
     }
     else if(FilmShot=="TestPad")FYardMenu::TestPad(*PC,Yard.Get(),FilmFrame,FilmNotes);
+    else if(FilmShot=="TestGalata")
+    {
+        // Exercise the actual visitor input path. A map view must never
+        // open the trainer or journal behind the comparison camera.
+        const int32 F=FilmFrame;
+        auto Key=[&](int32 At,FKey Which)
+        {
+            if(F==At||F==At+1)
+                PC->InputKey(FInputKeyEventArgs::CreateSimulated(Which,F==At?IE_Pressed:IE_Released,F==At?1.f:0.f));
+        };
+        auto Check=[&](int32 At,bool OK,const TCHAR* Note)
+        {
+            if(F==At)FilmNotes+=FString::Printf(TEXT("%s %d %s\n"),OK?TEXT("PASS"):TEXT("FAILED"),F,Note);
+        };
+        Key(8,EKeys::M);Key(22,EKeys::G);Key(35,EKeys::B);Key(42,EKeys::F6);Key(49,EKeys::J);
+        Key(62,EKeys::T);Key(77,EKeys::Right);Key(93,EKeys::T);Key(105,EKeys::Escape);
+        Key(120,EKeys::B);Key(137,EKeys::B);Key(149,EKeys::J);Key(165,EKeys::J);
+        Check(15,bMap&&GalataIndex<0&&!Yard,TEXT("open city map"));
+        Check(31,GalataIndex==0&&!bMap&&!bFlying,TEXT("view the Golden Horn"));
+        Check(55,GalataIndex==0&&!Yard&&Journal&&!Journal->Open,TEXT("lock yard and journal shortcuts"));
+        Check(70,!bLaterTower&&LaterTower.IsValid()&&LaterTower->IsHidden(),TEXT("hide later tower"));
+        Check(86,GalataIndex==1&&!bLaterTower,TEXT("move to the fort"));
+        Check(99,bLaterTower&&LaterTower.IsValid()&&!LaterTower->IsHidden(),TEXT("restore comparison"));
+        Check(115,GalataIndex<0&&!bMap&&!bFlying&&!PC->bShowMouseCursor&&
+            FVector::Dist(V->GetActorLocation(),GalataPark)<2.,TEXT("return to the same pavement"));
+        Check(131,Yard&&Yard->Page=="menu",TEXT("enter yard after map"));
+        Check(158,!Yard&&Journal&&Journal->Open,TEXT("open journal after yard"));
+        Check(178,!Yard&&Journal&&!Journal->Open&&GalataIndex<0,TEXT("resume the street"));
+    }
     else if(FilmShot=="TestBench")
     {
         const int32 F=FilmFrame;

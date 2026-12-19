@@ -42,6 +42,7 @@ areas={
     'NorthGate':((72.,-68.),45.,['HeadlandViews','HeadlandWalk']),
     'UpperLane':((69.,-148.),51.,['HeadlandViews','HouseHours','WineWalk','GardenWalk','InnWalk']),
     'Lookout':((73.,-239.),59.,['HeadlandViews','ChapelYard']),
+    'Galata':((-1310.,-1251.),943.,['Galata']),
     'Mangana':((446.,-403.),81.,['ShoreViews','ShoreDusk','Boarding','TideWatch']),
     'SeaRoad':((249.,-324.),163.,['ShoreViews','ShoreDusk','ManganaWalk']),
     'Postern':((425.,-399.),44.,['ShoreViews','ShoreDusk']),
@@ -406,6 +407,8 @@ def category(name,rows):
     if objects[name]['proxy']:return '90  Ground and clearance'
     if name.startswith(('GlassCarrier','MarketSkiff','LittleCoaster','CargoHatch')):return '51  Ships'
     if name.startswith(('Propontis','PebbleBed','TideStones','ShellBed','MossClump')):return '52  Water and beach'
+    if name=='GalataTower':return '52  Genoese tower and later work'
+    if name.startswith('Kastellion'):return '51  Byzantine fort and chain'
     if name.startswith(('Mangana','TimberPier','PierLoads','FishQuay','LowerWharf','Landing')):return '50  Landing'
     if name.startswith(('GardenHouse','HouseUpper','HouseLower','WeavingLodging','Domus','House_','Trades','CraftRoom')):return '10  Dwellings and shops'
     if name.startswith(('Fit_','Glazing','Spindle','Candel','Hanging','Polyk')):return '33  Lanterns and chains'
@@ -498,7 +501,7 @@ def cameras():
             lens.sensor_fit='HORIZONTAL'
             lens.sensor_width=36
             lens.angle=radians(angles[0] if angles else 82.)
-            lens.display_size=.112;lens.clip_start=.03;lens.clip_end=510.
+            lens.display_size=.112;lens.clip_start=.03;lens.clip_end=3200. if route=='Galata' else 510.
             c=actor(label,lens,'01  Views',(x,y,z+(1.71 if route=='Plates' else 1.699)))
             c.rotation_euler=direction(pitch,yaw).to_track_quat('-Z','Y').to_euler()
             c['UE_source_route']=route;c['UE_stop']=key
