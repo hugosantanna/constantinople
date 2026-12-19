@@ -2,6 +2,8 @@
 
 This is the first playable campaign in [Regia for Unreal Engine](../District/Regia.uproject). The city, the bakery, the training yard and the church use one visitor and one set of equipment.
 
+See the [Windows development playtest](ChapterPlaytest.md) for tested revisions, outcomes and remaining hands-on checks.
+
 ## Playing through for the first time
 
 1. In a packaged development build, open **Play-Development.cmd** beside the Windows folder. Choose **1** for the boat. Press **Space** to skip the crossing or wait for the clerk’s question. **Enter** opens the register. Browse the six callings with **Up / Down**, rotate with **Left / Right** and press **Enter** to choose. When replaying the introduction, **K** keeps existing equipment.
@@ -128,4 +130,18 @@ For a bilingual guide, capture both **TestPause** and **TestCampaign** in each g
 
 ```powershell
 python -B -X utf8 "$tools/chapter_guide.py" $group "${group}PT" $buildRevision "./Work/Reviews/$group/FirstJourney.pdf"
+```
+
+### Recording controls and the night watch
+
+Add `-ThroughLauncher` to a Windows check to test the same packaged `Regia.exe` that the development menu starts. **TestArrival** and **TestCampaign** use the boat option. **TestPause** uses the city option. Each still uses an isolated review profile.
+
+Record every frame for a video. Give the clips a fresh group if the sampled controls and valley checks already exist. The controls copy plays at half speed without sound for easier reading. The valley film plays at normal speed with the exterior game audio and starts after the bakery decision.
+
+```powershell
+$clips = $group + 'Clips'
+& "$tools/Yard.ps1" -Windows $windows -ThroughLauncher -Group $clips -Shot TestPause -Step 1 -Width 1600 -Height 900
+& "$tools/Yard.ps1" -Windows $windows -Group $clips -Shot Valley -Step 1 -Mix
+python -B -X utf8 "$tools/chapter_clips.py" TestPause $clips "./Work/Reviews/$clips/Controls.mp4"
+python -B -X utf8 "$tools/chapter_clips.py" Valley $clips "./Work/Reviews/$clips/Daybreak.mp4"
 ```

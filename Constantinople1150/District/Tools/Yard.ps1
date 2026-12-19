@@ -16,9 +16,11 @@ param(
     [string]$Engine='C:\Program Files\Epic Games\UE_5.9',
     [string]$Windows,
     [ValidateSet('Player','Ringside','Contact')][string]$View='Player',
-    [switch]$Night,[switch]$Clean,[switch]$Mix,[switch]$Portuguese,[switch]$SystemFont,[switch]$LogicOnly
+    [switch]$Night,[switch]$Clean,[switch]$Mix,[switch]$Portuguese,[switch]$SystemFont,[switch]$LogicOnly,
+    [switch]$ThroughLauncher
 )
 $ErrorActionPreference='Stop'
+if($ThroughLauncher -and !$Windows){throw 'Use -ThroughLauncher with the packaged Windows directory.'}
 $quarries='Ferryman','Sentinel','Gryphon','Basilisk','Archer','Hound','Keeper','Lion'
 if($View -ne 'Player' -and $Shot -notin 'TestGear','Guard','Bow','Spell','Result','TestAI','Duel' -and $Shot -notin $quarries){
     throw 'Select a fight or weapon trial for an alternate combat camera.'
@@ -72,8 +74,16 @@ if($Portuguese){$flags+=@('-PT','-YardPT')}
 if($SystemFont){$flags+='-YardSystemFont'}
 if($Windows){
     $cwd=(Resolve-Path -LiteralPath $Windows).Path
-    $game=Join-Path $cwd 'Regia/Binaries/Win64/Regia-Win64-Shipping.exe'
-    if(!(Test-Path -LiteralPath $game)){$game=Join-Path $cwd 'Regia/Binaries/Win64/Regia.exe'}
+    if($ThroughLauncher){
+        # Exercise the same packaged bootstrap as ChapterMenu.cmd. Preserve
+        # the scratch profile, fixed clock and all native result checks.
+        $game=Join-Path $cwd 'Regia.exe'
+        if($Shot -in 'Landfall','TestArrival','TestCampaign'){$flags+='-Arrival'}
+        if($Shot -eq 'TestPause'){$flags+='-DistrictWalk'}
+    }else{
+        $game=Join-Path $cwd 'Regia/Binaries/Win64/Regia-Win64-Shipping.exe'
+        if(!(Test-Path -LiteralPath $game)){$game=Join-Path $cwd 'Regia/Binaries/Win64/Regia.exe'}
+    }
     $dest=Join-Path $homeDir "Saved/DistrictReview/Yard/$Group/$Shot"
 }else{
     $cwd=$root
