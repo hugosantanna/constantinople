@@ -1,0 +1,107 @@
+# A hand’s breadth · Um palmo de pano
+
+Development study for the household after [The Third Knock](ChronicleKnock.md). The standalone loom has no access to a player’s archive, wardrobe or coins. Open `/Story/loom.html` on the Chronicle server. For example, from the checkout root in PowerShell run
+
+```powershell
+.\Develop.cmd Loom
+```
+
+- [Play the repair](http://127.0.0.1:11500/Story/loom.html?lang=en&ending=third&mode=repair). Three consecutive rows start on the same threads. Choose the middle one. Alternate odd and even threads, pass the shuttle and beat the weft down with the comb. Drag across, then down, or use the buttons. There is no timer. Undo goes back one action until the last beat. Choose whether to leave the repair visible.
+- [Jogue o conserto](http://127.0.0.1:11500/Story/loom.html?lang=pt&ending=seven&mode=repair). Três carreiras seguidas começam nos mesmos fios. Escolha a do meio. Alterne os fios pares e ímpares, passe a lançadeira e assente a trama com o pente. Arraste para o lado e depois para baixo ou use os botões. Não há limite de tempo. Dá para desfazer cada gesto até assentar a última carreira. Você decide se deixa o conserto à vista.
+- [Material editor](http://127.0.0.1:11500/Story/loom.html?lang=en&pattern=quay) · [Editor de materiais](http://127.0.0.1:11500/Story/loom.html?lang=pt&pattern=eyes). Click a crossing or use arrows on the diagram. You can also select a warp and row by number. Give the vertical thread a dye and a group. Pick a weft dye and the groups to raise across this row. Change the light and tile count to inspect edges. Save JSON or download the ZIP. No external assets are fetched.
+- Para editar, clique no cruzamento, use as setas no diagrama ou escolha os fios pelos números. Atribua cor e grupo ao fio vertical. Escolha a cor da trama e os grupos que sobem juntos nessa carreira. Mude a luz e o número de repetições para conferir a emenda. Salve o JSON ou baixe o pacote ZIP.
+
+## What carries over
+
+Irene or Zoe lends the player the width of the band already in her hands. A pale end conceals the repair. A single red pick makes it visible. The player is free to reopen the completed pattern and make a separate working copy. The next game scene can show the original band in its new place.
+
+| Paid letter | Speaker | Why the strip matters |
+| --- | --- | --- |
+| `wake` | Irene | A snag at the gate leaves a mark on her wrist. The letter is still at sea. |
+| `supper` | Irene | The third bowl rocks on the board. Neither woman wants to let it go. |
+| `mornings` | Zoe | The tie shows where her half of the workday ended. |
+| `seven` | Zoe | Six stools, seven workers. The strip goes to whoever stands next. |
+| `threshold` | Irene | Wrapping the latch quiets the house after the crowd outside. |
+| `chorus` | Irene | A shutter needs tying before the entire street joins in again. |
+| `third` | Zoe | The new stool has a splinter. The lost day’s pay stays lost. |
+
+The 14 closes live in [loom-story.mjs](../Chronicle/Story/loom-story.mjs). Each is a short proposed scene. None settles Thekla’s fate. No mark confers an inventory item or payment in the prototype.
+
+## Evidence and interpretation
+
+**Form of the loom.** Gang Wu’s [How Did Byzantines Weave?](https://grbs.library.duke.edu/index.php/grbs/article/view/16558), *Greek, Roman, and Byzantine Studies* 61 (2021), pp. 368–395, argues from several kinds of evidence for ordinary use of a vertical loom with two beams and accessories. The [discussion of combs and reconstruction](https://www.researchgate.net/publication/362824121_How_Did_Byzantines_Weave_A_Synthesis_of_Textual_Pictorial_Ethnographic_and_Archaeological_Evidence), especially pp. 386–393, informed the little upright practice frame. The study covers more than the capital. It cannot establish the equipment of one household in 1150. Leave room for other technologies.
+
+**Thread paths.** The [Textile Museum’s guide to structure](https://museum.gwu.edu/structure) explains alternating plain weave and the offset interlacings that form twill. The [National Park Service’s pattern guide](https://www.nps.gov/articles/000/weaving-patterns.htm) helps identify point twills. Both are technical references. For an actual comparison, the Cleveland Museum of Art identifies its [Basilisk, 1974.99](https://www.clevelandart.org/art/1974.99), as a 12th-century Byzantine silk in compound twill. Our editor has one warp and one weft system. A silk setting adjusts the appearance of yarn. It cannot reproduce that compound structure.
+
+**District art.** The street loom at `Exchange / Courts.Stoa` and the pattern cords at `Zeuxippos.Work` are two observations in [the walking trail](../Chronicle/Story/margin-data.mjs). The [existing workshop models](../District/Tools/weaving.py) show four treadles, 112 or 136 visible warp groups and extra cords on the larger frame. Those floor looms are an artistic interpretation. Their blue, flax and yellow edges inspired the original palette. The house loom is upstairs. For a street encounter, use an accessible bench or the street loom’s approach.
+
+**License taken.** The scenes, damage, shuttle shape, carved frame, four numbered groups, dye shades, exact pitches and six drafts are original studies. The enlarged drawing, moving comb and labels teach a gesture. Neither the interface nor the exported geometry establishes a construction plan, a colour recipe or an attested local pattern. No museum drawing, photograph or pixel was copied.
+
+## Host contract
+
+Link `/Story/loom.css` once. Only the standalone page uses `body.loom-home`. Import [mountLoom](../Chronicle/Story/loom.mjs) when the workbench opens. The host owns pausing, suppression of gameplay input, selection of a paid ending, slot writes and focus return. The following names beginning with `host` stand for the game’s own callbacks.
+
+```js
+import { readLoomState, bandResult } from '../Story/loom-story.mjs'
+
+const prior = slot.loom ? readLoomState(slot.loom, paidEnding) : null
+const { mountLoom } = await import('../Story/loom.mjs')
+const panel = mountLoom(container, {
+    ...prior,
+    lang, ending: paidEnding,
+    onSave(snapshot) {
+        const saved = readLoomState(snapshot, paidEnding)
+        const order = saved.repair.phase === 'finished' ?
+            bandResult(paidEnding, saved.repair) : null
+        hostStoreOrderOnce(saved, order)
+    },
+    onFinish(order, snapshot) { hostShowOutcome(order, snapshot) },
+    onLeave(snapshot) { hostClosePanel(snapshot) }
+})
+panel.focus()
+// Before removing the panel or switching slots
+panel.destroy()
+```
+
+**Save order.** The snapshot is a frozen, plain `{v:1,lang,ending,mode,repair,draft}`. A successful action writes `onSave`, including the final beat. Also expect saves for language, mode and material edits. On that last beat the view calls `onFinish` once, after the save callback returns. Resuming completed work or opening its draft does not repeat `onFinish`. A host can persist closure, ownership and a one-time claim in the same transaction as the completed save. Avoid a second award in `onFinish`. A standalone replay is always a rehearsal.
+
+**Two different objects.** `bandResult(ending, repair)` reconstructs the delivered band with `{ending,mark,text:{en,pt},draft}`. The `mark` is `match` or `sign`. The draft for that order is always bound. Keep it as the household’s default. A player may subsequently open it in Materials or change a completely separate working draft. The saved `draft` allows loose threads while editing. To place it in town, first use `binding(draft).bound` from [loom.mjs](../Chronicle/Engine/loom.mjs) and explicitly choose to replace the displayed pattern. Do not change the story mark when someone adjusts a dye.
+
+**Recovery.** `readLoomState(value, paidEnding)` accepts a JSON string up to 4096 characters or a parsed object. It throws for a mismatched letter, unreachable pick state or invalid draft. Restore the previous good record or open a clean bench for that letter without erasing any other quest. An older slot may omit the entire field. Validate the outer ending even when it points to the same missed row. The optional `rehearse:true` adds a letter selector and restart button for the authoring desk only.
+
+**Lifecycle.** `panel.state()` returns a snapshot, `panel.focus()` enters its controls, and `panel.destroy()` terminates preview and export workers and removes only the mounted shell. A bare mount can recover a malformed draft or repair independently and returns `panel.recovered`. Only the standalone [loom-page.mjs](../Chronicle/Story/loom-page.mjs) uses browser storage at `chronicle.loom.v1`. Compact JSON for the baseline scenes measured 375–385 bytes. All current variants fit in 512 bytes. The diagram cursor, lamp angle, undo stack and generated bitmaps are temporary.
+
+**Durable state.** A repair stores `{v:1,fault,phase,row,mark}`. Row indices start at zero from the bottom. The view adds one to identify a pick. At rest the phases are `locate → lift → pass → beat`. The last pick adds `choose` before `lift`. `finished` is terminal. Wrong guesses leave the state untouched. An undo reverses one settled hand movement until completion. A drag commits only on release. All actions have keyboard and single-button equivalents. Reduced motion skips automatic travel.
+
+## Authoring a repeat
+
+The [draft](../Chronicle/Engine/loom.mjs) has exactly 24 ends and 24 picks. The strings `warp` and `weft` select one of four sRGB hex colours by indices 0–3. `groups` gives the group of each vertical thread. Each hexadecimal digit in `lifts` is a four-bit mask of raised groups for one pick. Repeating `5a` over a straight `0123` threading alternates groups 1 and 3 with groups 2 and 4 in the visible controls. `36c9` shifts a two-over, two-under twill. The editor flags long floats across the repeat seam and stops material export only if a whole thread is unbound. Saving the draft remains available. Bind preserves the palette and both sets of coloured stripes.
+
+The yarn model uses intersecting elliptical profiles, height interpolated along each strand, small periodic changes in thickness, and deterministic twist. It picks the visible surface and estimates partial coverage near crossings. Wrapped central differences generate a tangent normal. A short horizon sample estimates occlusion. The lamp is a preview only. The fibre settings are artistic parameters without measured optical or strength data. `pitch` counts tenths of a millimetre between centres. `relief` scales the generated vertical range as a percentage.
+
+### Downloadable material
+
+**Material ZIP** contains a glTF 2.0 material card, its small vertex buffer, eight PNGs, the complete editable `Pattern.json` and a bilingual README. Extract the file set together. The card shows eight repeats per side at the chosen pitch. The normal and colour conventions follow [Khronos glTF 2.0, §§3.9.2–3.9.3 and §5.19.5](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html). Images are original procedural textures with no source scans.
+
+| Map | Read as | Use |
+| --- | --- | --- |
+| BaseColor | sRGB | Directly usable colour with yarn variation |
+| NormalGL / NormalDX | linear | Use one. The first uses +Y up, the second reverses green |
+| ORM | linear | Red occlusion, green roughness, blue metalness fixed at zero |
+| Height | linear | Neutral plane at 2/7. Full range is `0.70 × pitch_mm × relief / 100` mm |
+| Dye | linear | Red, green and blue are dye weights 1, 2 and 3. The fourth is the remainder |
+| Detail | linear | Tint brightness, independent of the inspection lamp |
+| Grain | linear | White marks the visible warp, black the weft |
+
+For tinting, decode the four desired colours into linear RGB. Let `w = Dye.rgb` and `q = max(0, 1 − w.r − w.g − w.b)`. Feed `(c1*w.r + c2*w.g + c3*w.b + c4*q) * Detail.r` into base colour. Apply the material’s normal, occlusion and roughness separately. For Unreal, select one tangent convention and check that green is inverted only once.
+
+## Verification
+
+```powershell
+node.exe --test Constantinople1150\Chronicle\Tests\loom.test.mjs Constantinople1150\Chronicle\Tests\loom-texture.test.mjs
+.\.venv\Scripts\python.exe -B -X utf8 Constantinople1150\Chronicle\Tools\loom.py --captures --size 2048
+```
+
+The twelve Node checks cover legal transitions, all seven endings and both marks, six patterns in four palettes, save recovery, wrapped floats, seam normals and portable pack structure. Local software Chrome played the repair in EN and PT-BR, checked the controls and layouts from 320 to 1440 pixels, rejected malformed imports and restored a mid-pick save. The 2048 px browser download passed a ZIP checksum check and a full-pixel tint reconstruction. The project’s Three loader read its card directly from that ZIP in an isolated test page. The smaller 512 px export also passed the image checks. This verifies the browser path. Unreal import and the production workbench are separate checks.
+
+**Performance note.** Drawing every wood grain and clipped thread on each pointer event ran at roughly four frames per second in one local software Chrome study. Caching the frame, comb and warp sets, and sizing the canvas for the actual display brought that trial to about 32. There is no continuous render loop at rest. These are local observations from a short 1280 × 720 test. Hardware and browser settings matter. Keep screenshots and sample packages under `Work`, outside version control.
