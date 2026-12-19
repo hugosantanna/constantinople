@@ -4,7 +4,7 @@ The compact opening walk begins on the **Mangana pier**, passes through the sea 
 
 ## Play the district
 
-Open the Windows shortcut for the pier. A direct launch of `Regia.exe` without options keeps the Mese walk. The new entry points all use the same city map.
+Open the **Mangana Grove** folder shortcut in Explorer. Choose **1** for the pier, **2** for the houses in daylight or **3** for the crypt at night. The local guide in `Guide/index.html` includes maps, a draggable view of the same house before and after dusk, and an English or Brazilian Portuguese version. A direct launch of `Regia.exe` without options keeps the Mese walk. The new entry points all use the same city map.
 
 | Start | Launch option | What to look for |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ Open the Windows shortcut for the pier. A direct launch of `Regia.exe` without o
 
 * **M** opens the map. **Y** visits the grove on foot. Press **Y** again to return. When starting at the grove, the return destination is the pier. **R** returns to the selected start. A new map destination replaces the previous return point.
 * **L** cycles through evening, late night and morning. **Shift + L** pauses the sky clock. **U** cycles the clock speed. **T** toggles the torch on foot. **P** switches English and Brazilian Portuguese.
-* In daylight, look down the lane towards the porches. After dusk, households walk through their own doors. Six figures climb the entrance stairs. Others appear on separate lanes as the ward darkens. Allow about 23 seconds for the full patrol. At dawn the figures fade, the doors open and residents come out.
+* In daylight, people move between an outdoor task and a view down the lane. To see the transition using shortcut **2**, turn away from the crypt, walk to the houses and press **L** once. After dusk, residents walk through their own doors. Press **R** to return to the crypt without changing the hour. Six figures climb the entrance stairs. Others appear on separate lanes as the ward darkens. Allow about 23 seconds for the full patrol. At dawn the figures fade, the doors open and residents come out.
 * The exercise yard and public debate are separate daytime visits. Use **M**, then **6** for the Augustaion. The city walk has no crypt quest, damage, inventory reward or ending.
 
 ## Position and scale
@@ -37,7 +37,7 @@ The ward occupies a 120 × 156 m rectangle with the crypt doorway at (224, −12
 
 The **city branch** supplies the district, route, local clock response, portraits, patrols, sound and map. **Mota owns the story.** The pier is the handoff point after disembarkation. This build starts there without running the boat sequence.
 
-I checked `maulmota/unreal-bronze-yard` at `62b43e7`. Its `FArrivalVoyage::Landing()` uses `Shore(19.84, 41.54, −32.92)`. The city uses the same world position and snaps the visitor to collision. The survey samples 12 mm below the nominal deck. The story branch also contains its own Upper Lykos chapter, chapel, underground scene, combat and saves. Those remain separate. Its earlier location and its chapter progression are unchanged on that branch.
+At `9c1c8f9` on `maulmota/unreal-bronze-yard`, `FArrivalVoyage::Landing()` uses `Shore(19.84, 41.54, −32.92)`. The city uses the same world position and snaps the visitor to collision. The survey samples 12 mm below the nominal deck. The story branch also contains its own Upper Lykos chapter, chapel, underground scene, combat and saves. Those remain separate. Its earlier location and its chapter progression are unchanged on that branch.
 
 | Integration point | City source | Boundary |
 | --- | --- | --- |
@@ -59,8 +59,11 @@ Run from `Constantinople1150` in the project Python environment. Only one writer
 
 ```powershell
 ./Rebuild.ps1 -GeometryOnly -CheckCloth
-python -B -X utf8 District/Tools/grove_crypt_check.py
-python -B -X utf8 District/Tools/grove_check.py
+python -B -X utf8 District/Tools/grove_crypt_check.py --patrols
+python -B -X utf8 District/Tools/civiccheck.py
+python -B -X utf8 District/Tools/city_audit.py
+g++ -std=c++17 -O2 -static District/Tools/testporch.cpp -o District/Checks/testporch.exe
+python -B -X utf8 District/Tools/grove_check.py --porch-test District/Checks/testporch.exe
 ./District/Tools/Run.ps1 -Task Build
 ./District/Tools/Run.ps1 -Task Import
 foreach ($route in 'GroveLoop','GroveDusk','CryptWalk','CryptNight','GroveHours') {
@@ -71,4 +74,28 @@ python -B -X utf8 District/Tools/grove_check.py --review District/Saved/District
 ./District/Tools/Run.ps1 -Task Review -Route GroveHours -Width 1440 -Height 810
 ```
 
-`GroveLoop` and `GroveDusk` test the pier, a visit and return, then every segment on foot. `CryptWalk` and `CryptNight` cover the interior and exit. `GroveHours` counts actual open and shut door transforms and scheduled residents, lane figures and vault figures, in that order. The intended sequence at the three checkpoints is `16,0,16,0,0` → `0,16,0,20,6` → `16,0,16,0,0`. These counts include simulated people beyond the camera’s draw distance. Review the images separately for lit surfaces, occlusion and facial detail.
+`GroveLoop` and `GroveDusk` test the pier, a visit and return, then every segment on foot. `CryptWalk` and `CryptNight` cover the interior and exit. `GroveHours` counts actual open and shut door transforms and scheduled residents, lane figures and vault figures, in that order. The sequence at the three checkpoints is `16,0,16,0,0` → `0,16,0,20,6` → `16,0,16,0,0`. These counts include simulated people beyond the camera’s draw distance. Review the images separately for lit surfaces, occlusion and facial detail.
+
+### Windows build and local guide
+
+Start with a clean, imported project and an unused development label. The example assumes the standard output beside `District`. If the workstation redirects builds through `LocalBuildPath.txt`, set `$output` to the resulting build directory. The launcher generator creates native Windows shortcuts for that machine. Use the executable options above if the folder moves.
+
+```powershell
+$label = 'DistrictBuildMangana'
+$output = Join-Path $PWD $label
+./District/Tools/Package.ps1 -Label $label -SkipEditor -Offline
+$game = Join-Path $output 'Windows'
+$records = 'District/Checks/Mangana/Saved/DistrictReview'
+foreach ($route in 'GroveLoop','GroveDusk','CryptWalk','CryptNight','GroveHours') {
+    ./District/Tools/PackagedTest.ps1 -Folder $game -Label Mangana -Route $route -GroundOnly -CheckCrowd -Fps 24
+}
+python -B -X utf8 District/Tools/grove_check.py --review $records
+foreach ($route in 'GroveHours','GroveFlight') {
+    ./District/Tools/PackagedTest.ps1 -Folder $game -Label Mangana -Route $route -Width 1440 -Height 810 -Fps 24 -Mute -CheckCrowd
+}
+python -B -X utf8 District/Tools/grove_locator.py --review $records --output "$game/Guide"
+python -B -X utf8 District/Tools/credits.py "$output/Mosaics"
+./District/Tools/ManganaLaunch.ps1 -Folder $game -DesktopFolder
+```
+
+For a standalone map after the bake, run `python -B -X utf8 District/Tools/grove_locator.py`. It draws the walking survey and the wider city outline at separate scales. The two languages use the same route coordinates. The full guide copies the corresponding Unreal renders without retouching. Launchers, generated maps, logs, screenshots and Unreal assets stay outside version control.

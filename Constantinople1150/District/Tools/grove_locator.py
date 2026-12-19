@@ -2,7 +2,7 @@
 Run after baking, with --output to put these maps in a separate folder.
 """
 from pathlib import Path
-import argparse, json, math, sys
+import argparse, json, math, shutil, sys
 import cv2 as cv
 import numpy as np
 root = Path(__file__).resolve().parents[2]
@@ -179,10 +179,34 @@ def map_plate(pt):
     for xx in (25,W-25):
         for yy in (24,H-24):g.motif(xx,yy,10.)
     g.save('Percurso de Mangana' if pt else 'Mangana pier walk')
+def play_guide(review):
+    """Bundle unmodified, matching views from a successful rendered review."""
+    pictures=[]
+    for name,labels in [('GroveHours',('Open','Shut')),('GroveFlight',('Threshold','Aisle'))]:
+        folder=review/name
+        log=(folder/'result.txt').read_text(encoding='utf-8-sig').splitlines()
+        if 'passed=1' not in log or 'groveMistakes=0' not in log:
+            raise ValueError('Check the outcome of '+name)
+        for label in labels:
+            file=folder/(label+'.png')
+            with Image.open(file) as frame:
+                if frame.width<960 or frame.height<540 or abs(frame.width/frame.height-16/9)>.002:
+                    raise ValueError('Expected a 16:9 review view at '+str(file))
+                frame.verify()
+            pictures.append(file)
+    for file in pictures:
+        shutil.copyfile(file,ui.FOLDER/file.name)
+    shutil.copyfile(Path(__file__).with_name('ManganaGuide.html'),ui.FOLDER/'index.html')
+
+
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',type=Path,default=ui.OUT/'Mangana')
-    ui.FOLDER=parser.parse_args().output
+    parser.add_argument('--review',type=Path,help='Add the guide and the rendered GroveFlight and GroveHours stills')
+    args=parser.parse_args()
+    ui.FOLDER=args.output
     ui.FOLDER.mkdir(parents=True,exist_ok=True)
     for pt in (False,True):map_plate(pt)
+    if args.review:
+        play_guide(args.review)
     print('Mangana maps',ui.FOLDER.resolve())
