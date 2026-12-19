@@ -42,6 +42,20 @@ STUDIES = {
 }
 
 
+CAUTIONS = {
+    'seyh-suleyman':'A surviving building with debated origin and function.',
+    'krisei':'Precautionary buffer for a former monastery with later rebuilding.',
+    'vefa':'Existing converted church. Original dedication unresolved.',
+    'zeyrek-cistern':'Substructure planning buffer. It does not identify what stood over the cistern.',
+    'hirami':'Existing structure with later changes. Medieval naming remains uncertain.',
+    'sancaktar':'Surviving structure. Function and attribution require separate evaluation.',
+    'gulhane-ruins':'An 1894 account allows a church or another large building. Position and identity uncertain.',
+    'hodegon':'Proposed monastic site. Identity and geographic extent remain uncertain.',
+    'mangana-east':'Archaeological planning area. Its relationship to St George is uncertain.',
+    'mangana-cistern':'Substructure near Mangana. No claim about which building stood above it.',
+}
+
+
 def evidence(key,status,source):
     """Add human-readable support without coupling placement to runtime art."""
     if key in STUDIES:
@@ -59,7 +73,10 @@ def evidence(key,status,source):
                        'Protected game construction. Access varies within its boundary.')
         else:
             representation,period = 'footprint only','City study, 1150 horizon'
-            if source.startswith('Q'):
+            if key in CAUTIONS:
+                period = 'Archaeological safeguard. Date or use in 1150 unknown.'
+                support = CAUTIONS[key]
+            elif source.startswith('Q'):
                 support = 'Gazetteer map point. Identification, date and extent require individual review.'
             elif source in ('main_routes','gate_indices'):
                 support = 'Reconstructed route or gate interval from the city study. Access corridor protected.'

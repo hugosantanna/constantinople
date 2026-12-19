@@ -17,6 +17,18 @@ The town plan uses [the city study](../City/Source/geography.py), its [street la
 | Walls, gates and harbours | The [Istanbul City Walls project](https://www.snf.org/en/news-stories/news/announcements/explore-the-walls-that-protected-the-byzantine-capital-for-11-centuries/) documents structures and repairs over centuries. The line of the Theodosian land defences is B. Positions between surviving sea towers are C. The [Byzantine Harbours of Constantinople](https://books.ub.uni-heidelberg.de/propylaeum/catalog/view/911/1531/96878) distinguish Prosphorion and Neorion. Keep the historical waterfront, Boukoleon, Julian and the Theodosian basin clear even where the water edge or its use in 1150 is uncertain. |
 | Water supply | The [Constantinople water supply study](https://www.pure.ed.ac.uk/ws/files/46577281/Ward_Crow_Crapper_2017_JRA_WaterSupplyConstantinople_AM.pdf) places urban storage in the context of the aqueduct system. Reserve the bridge of Valens, the three large open reservoirs, the Basilica, Binbirdirek and Theodosius cistern sites. A defensive surface margin does not imply that no building stood above a cistern. |
 
+## Archaeological safeguards added in review
+
+The current atlas protects **97 areas**. The extra ten are conservative squares around CC0 gazetteer points. Widths are planning choices (**D**). A planning grade refers to a pin in this coordinate system. A well-documented structure may have a much less certain position in the working city and an unknown use in 1150. See the [independent audit](CityAudit.md) for the control radii, independent references and the original near misses.
+
+| Places | Interpretation |
+| --- | --- |
+| Şeyh Süleyman, Krisei, Hırâmî, Sancaktar and Vefa | The standing fabric at [Vefa](https://mcid.mcah.columbia.edu/istanbul-documentation-project/vefa-kilise-camii), [Sancaktar](https://mcid.mcah.columbia.edu/istanbul-documentation-project/sancaktar-hayrettin-mescidi), [Hırâmî](https://dergipark.org.tr/tr/download/article-file/113997) and [Krisei](https://mcid.mcah.columbia.edu/work/w0001599) has its own chronology. Preserve space for research. The original dedications and extent of related buildings remain uncertain. Modern site names help identify the places on the research map. |
+| Zeyrek, the eastern Mangana ruins and the Mangana cistern | Keep the buried structures and their surroundings available for later modelling. A protected cistern does not establish what stood above it. The eastern ruins and cistern have separate buffers from St George. |
+| Botanical garden ruins and Hodegon | The [archival report, pp. 109–110](https://cdn.vgm.gov.tr/yayin/dergi/muhtelif/iyyscom.pdf#page=110) allows more than one interpretation for Gülhane. The Hodegon pin indicates a proposed location. No new church model follows from either pin. |
+
+All ten entries have the treatment **footprint only**. The infill test covers newly generated quarters. Earlier playable construction may enter planning margins. The status of an existing street above a cistern needs separate judgement.
+
 ## Using the registry
 
 Run `python -X utf8 District/Tools/landmark_atlas.py` for an offline map in `District/Checks/LandmarkAtlas.html` and the matching records in `District/Checks/LandmarkRegister.json`. Open the HTML directly. Select a dot or a name, filter by treatment, or search for a source ID. Drag the map to pan and use the wheel to zoom. The map is north up, with the city's approximate coast for orientation. The inspector reports local district coordinates.

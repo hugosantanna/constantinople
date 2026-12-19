@@ -62,6 +62,9 @@ def world():
     from shore import build as coast
     from galata import galata
     from district_land import build as peninsula
+    from landmark_models import build as landmarks
+    from landmark_atlas import write as atlas
+    from quarters import build as quarters
     from plots import PARCELS
     stages={
         'Material':(external,make_goods,fixtures,bay,simple_floor),
@@ -95,7 +98,10 @@ def world():
         'Galata':(galata,),
         'Peninsula':(peninsula,),
         'Blocks':(build_streets,),
+        'Landmarks':(landmarks,),
+        'Quarters':(quarters,),
     }
+    atlas(OUT)
     prefix=os.environ.get('REGIA_REUSE','')
     if prefix and prefix not in stages:raise ValueError('Unknown milestone '+prefix)
     for key,tasks in stages.items():
