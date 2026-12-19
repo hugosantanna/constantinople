@@ -15,7 +15,6 @@ import numpy as np
 import shapely as shp
 
 import district_land as land
-import scenic_lykos as lykos
 from stonework import DATA, OUT, digest, emit, seedfor, writebytes
 
 TOKEN = 115091
@@ -38,7 +37,6 @@ class Route:
     square: int = 0
     section: int = -1
     yaw: float = 0.
-    role: int = 0
 
 
 def grade(axis, radius):
@@ -71,11 +69,6 @@ def ground_loop(line):
     xy = shp.get_coordinates(shp.segmentize(line, .35))
     x,y = xy.T
     z = land.ground_z(x,y)+GRAVEL+FOOT
-    return compress(line,xy,z)
-
-
-def compress(line,xy,z):
-    """Preserve plan bends and z breaks, dropping redundant intermediate points."""
     d = np.r_[0., np.cumsum(np.linalg.norm(np.diff(xy,axis=0), axis=1))]
     pts = shp.get_coordinates(line)
     knots = np.r_[0.,np.cumsum(np.linalg.norm(np.diff(pts,axis=0),axis=1))]
@@ -90,7 +83,7 @@ def compress(line,xy,z):
     return xyz
 
 
-def streets(survey,layout=None):
+def streets(survey):
     assert survey['metres']=='church' and not survey['collision']
     for section,r in enumerate(survey['streets']):
         if r['category'] not in (1,2):
@@ -108,10 +101,7 @@ def streets(survey,layout=None):
             # The surveyed footprint is already clear of active architecture,
             # reserved sites, all plots, other road surfaces and furniture.
             axis = shp.LineString(pts).intersection(room.buffer(-radius-CLEAR-.014))
-            if axis.is_empty:
-                continue
-            portions = layout.cut(axis,radius) if layout else ((p,0) for p in shp.get_parts(axis))
-            for part,role in portions:
+            for part in shp.get_parts(axis):
                 if part.geom_type!='LineString' or part.length<9.:
                     continue
                 for path in grade(part,radius):
@@ -131,10 +121,7 @@ def streets(survey,layout=None):
                     # a street contributing walkers to the same frontage.
                     spacing = (16. if wide else 20.) if busy else (24. if wide else 29.)
                     speed = rng.uniform(.94,1.38) if wide else rng.uniform(.86,1.27)
-                    if role==lykos.OUTBREAK:
-                        speed = rng.uniform(.51,.74)
-                        spacing = 14.
-                    yield Route(name,xyz,speed,spacing*rng.uniform(.78,1.24),section=section,role=role)
+                    yield Route(name,xyz,speed,spacing*rng.uniform(.78,1.24),section=section)
 
 
 def market_courses(data):
@@ -184,13 +171,9 @@ def market_courses(data):
             yield Route(stall['id'],xyz,0.,0.,number,yaw=stall['yaw'])
 
 
-def pack(routes,models,dead=()):
+def pack(routes,models):
     """A compact editor stream. Centimetres, little endian, centimetres/sec."""
-    payload = bytearray(struct.pack('<ii',lykos.TOKEN if dead else TOKEN,len(routes)))
-    if dead:
-        extent = max(float(np.linalg.norm(r.points[:,:2]-lykos.SOURCE,axis=1).max())
-                     for r in routes if r.role==lykos.OUTBREAK)
-        payload += struct.pack('<3f',*(100.*v for v in (*lykos.SOURCE,extent+1.)))
+    payload = bytearray(struct.pack('<ii',TOKEN,len(routes)))
     stats = Counter()
     manifest = []
     for route in routes:
@@ -201,10 +184,6 @@ def pack(routes,models,dead=()):
         night = round(count*rng.uniform(.15,.31)) if count>1 else int(route.speed and rng.random()<.22)
         if route.speed and route.square:
             night = max(1,night)
-        if route.role==lykos.HOME:
-            night = 0
-        if route.role==lykos.OUTBREAK:
-            night = count
         evening = set(rng.sample(range(count),night))
         # Mix irregular gaps with occasional companions, without overtaking.
         gaps = np.array([rng.uniform(.59,1.47) for _ in range(count)])
@@ -220,24 +199,16 @@ def pack(routes,models,dead=()):
         clothes = []
         for j in range(count):
             if not clothes:
-                clothes = list(dead if route.role==lykos.OUTBREAK else models)
+                clothes = list(models)
                 rng.shuffle(clothes)
-            flags = route.role | int(j in evening) | (2 if not route.speed and rng.random()<.71 else 0)
+            flags = int(j in evening) | (2 if not route.speed and rng.random()<.71 else 0)
             phase = float(offsets[j]%length)/length if length else 0.
             payload += struct.pack('<2i3f',clothes.pop(),flags,phase,rng.random(),rng.uniform(.961,1.048))
         manifest.append(dict(id=route.name,section=route.section,forum=route.square,
                              count=count,night=night,metres=round(length,3),points=len(xyz)))
-        if route.role:
-            manifest[-1]['role'] = route.role
-        day = 0 if route.role==lykos.OUTBREAK else count
-        stats.update(routes=1,people=day,night=night,points=len(xyz),
-                     moving=day if route.speed else 0,forum=count if route.square else 0)
-        if dead:
-            stats.update(identities=count,lykosHomes=count if route.role==lykos.HOME else 0,
-                         lykosDead=count if route.role==lykos.OUTBREAK else 0)
+        stats.update(routes=1,people=count,night=night,points=len(xyz),
+                     moving=count if route.speed else 0,forum=count if route.square else 0)
     stats['bytes'] = len(payload)
-    if dead and (not stats['lykosHomes'] or not stats['lykosDead']):
-        raise ValueError('Lykos requires both day arrivals and after-dark routes')
     return bytes(payload),dict(stats=dict(stats),routes=manifest)
 
 
@@ -252,16 +223,7 @@ def build(cast,meshes):
         return json.loads(raw)
     if 'QuarterLanes' not in meshes:
         raise ValueError('Scenic streets require the corresponding QuarterLanes geometry')
-    survey = load('Quarters.json')
-    dead = [people.index(k) for k in lykos.DEAD if k in people]
-    if dead and len(dead)!=len(lykos.DEAD):
-        raise ValueError('Incomplete Lykos night roster')
-    from stonework import chunks
-    layout = lykos.Layout(survey,chunks,meshes) if dead else None
-    routes = list(streets(survey,layout))
-    if layout:
-        routes.extend(layout.homes(routes))
-        lykos.inspection_route()
+    routes = list(streets(load('Quarters.json')))
     # A quarters-only bake must never reuse an old forum survey on empty land.
     if any(k.startswith('SquareStudy_') for k in meshes):
         squares = load('ForumSquares.json')
@@ -269,7 +231,7 @@ def build(cast,meshes):
             if set(square['meshes'])-set(meshes):
                 raise ValueError('Missing meshes for '+square['id'])
         routes.extend(market_courses(squares))
-    data,report = pack(routes,models,dead)
+    data,report = pack(routes,models)
     stamp = digest(data)
     report.update(inputs=sources,sha256=stamp)
     writebytes(DATA/FILE,data)

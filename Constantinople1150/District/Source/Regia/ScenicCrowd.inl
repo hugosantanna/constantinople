@@ -4,7 +4,6 @@
 struct FRegiaScenic
 {
     static constexpr int32 Capacity=64;
-    static constexpr int32 Home=4,Outbreak=8;
     struct FPerson
     {
         int32 Lane=0,Costume=0,Flags=0,Slot=INDEX_NONE;
@@ -20,8 +19,8 @@ struct FRegiaScenic
         TArray<FPoint> Path;
         FVector Centre=FVector::ZeroVector;
         double Radius=0.;
-        int32 First=0,Count=0,Square=0,Role=0;
-        float Speed=0.f,DoorYaw=0.f;
+        int32 First=0,Count=0,Square=0;
+        float Speed=0.f;
 
         // The closing point is appended when reading the level. Phase is a
         // function of city time alone, regardless of previous culling.
@@ -62,17 +61,9 @@ struct FRegiaScenic
         FNeighbour Figure;
         int32 Person=INDEX_NONE;
         double Updated=-1.,NextStep=0.;
-        float Dissolve=0.f;
         bool bKeep=false;
     };
     struct FChoice { int32 Person; float Score; };
-    struct FGroup
-    {
-        int32 From=0,End=0;
-        FVector Centre=FVector::ZeroVector;
-        double Radius=0.;
-    };
-    TArray<FGroup> Groups;
     TArray<FCircuit> Lanes;
     TArray<FPerson> People;
     TArray<FSlot> Pool;
@@ -86,50 +77,14 @@ struct FRegiaScenic
     int32 Entries=0,Changes=0,Poses=0,Frames=0,PeakNight=0,PeakMoving=0;
     int32 MarketPeaks[4]={};
     double Travel=0.,Cost=0.,MaxCost=0.;
-    FVector Crypt=FVector::ZeroVector;
-    float Reach=0.f,Front=0.f,LastFront=0.f;
-    double DuskAt=0.;
-    bool bHoming=false,bClosing=false;
-    int32 DayCount=0,Houses=0,Dead=0,GoingHome=0,Roaming=0;
-    int32 PeakDead=0,PeakHomes=0,Arrived=0,WrongHour=0;
-
-    // The final normal-speed circuit ends on its first point, directly in
-    // front of the measured house door. Its arrival time is independent of
-    // whether the camera saw the start of the return.
-    double HomeTime(const FCircuit& Lane,const FPerson& P) const
-    {
-        const double Start=DuskAt+P.Phase*8.;
-        const double Length=Lane.Path.Last().Run;
-        double Run=FMath::Fmod(Start*Lane.Speed+P.Offset*Length,Length);
-        if(Run<0.)Run+=Length;
-        return Start+(Length-Run)/Lane.Speed;
-    }
-    // The source guards leave the crypt before the front reaches the roads.
-    // A short screen-door transition uses the same clock in both directions.
-    float Exposure(const FVector& Site,float Phase) const
-    {
-        if(Front>=1.f)return 1.f;
-        const float Delay=.955f*float(FVector::Dist2D(Site,Crypt))/Reach+.018f*Phase;
-        const float T=FMath::Clamp((Front-Delay)*48.f,0.f,1.f);
-        return T*T*(3.f-2.f*T);
-    }
 
     bool Read(TArray<uint8>& Source,int32 ModelCount)
     {
         FMemoryReader Input(Source);
         int32 Version=0,Number=0;
         Input<<Version<<Number;
-        if(Input.IsError()||(Version!=115091&&Version!=115092)||Number<1||Number>16384)return false;
-        if(Version==115092)
-        {
-            float X=0.f,Y=0.f;
-            Input<<X<<Y<<Reach;
-            if(Input.IsError()||!FMath::IsFinite(X)||!FMath::IsFinite(Y)||!(Reach>0.f&&Reach<1000000.f))
-                return false;
-            Crypt=FVector(X,Y,0.);
-        }
+        if(Input.IsError()||Version!=115091||Number<1||Number>8192)return false;
         Lanes.Reserve(Number);
-        FBox GroupBox(ForceInit);
         for(int32 I=0;I<Number;++I)
         {
             auto& Lane=Lanes.AddDefaulted_GetRef();
@@ -151,20 +106,6 @@ struct FRegiaScenic
             }
             Lane.Centre=Box.GetCenter();
             Lane.Radius=Box.GetExtent().Size();
-            Lane.DoorYaw=Facing;
-            // Frontage walks are packed in block order. Reject whole groups
-            // before evaluating any individual, including in the inner city.
-            GroupBox+=Box.GetCenter()-Box.GetExtent();
-            GroupBox+=Box.GetCenter()+Box.GetExtent();
-            if((I+1)%32==0||I+1==Number)
-            {
-                auto& Group=Groups.AddDefaulted_GetRef();
-                Group.From=I-I%32;
-                Group.End=I+1;
-                Group.Centre=GroupBox.GetCenter();
-                Group.Radius=GroupBox.GetExtent().Size();
-                GroupBox=FBox(ForceInit);
-            }
             if(Num==1)Lane.Path[0].Heading=Facing;
             else
             {
@@ -192,17 +133,9 @@ struct FRegiaScenic
                 auto& P=People.AddDefaulted_GetRef();
                 P.Lane=I;
                 Input<<P.Costume<<P.Flags<<P.Offset<<P.Phase<<P.Scale;
-                if(Input.IsError()||P.Costume<0||P.Costume>=ModelCount||P.Flags<0||
-                   (P.Flags>3&&(Version!=115092||(P.Flags!=Home&&P.Flags!=(Outbreak|1))))||
+                if(Input.IsError()||P.Costume<0||P.Costume>=ModelCount||P.Flags<0||P.Flags>3||
                    !(P.Scale>.8f&&P.Scale<1.2f&&P.Phase>=0.f&&P.Phase<=1.f&&P.Offset>=0.f&&P.Offset<=1.f))
                     return false;
-                const int32 Role=P.Flags&(Home|Outbreak);
-                if(K==0)Lane.Role=Role;
-                if(Role!=Lane.Role||(Role&&(Lane.Square||Num<3)))return false;
-                if(Role==Home&&(Lane.Count!=1||Lane.Path.Last().Run/Lane.Speed>41.f))return false;
-                if(Role==Home)++Houses;
-                if(Role==Outbreak)++Dead;
-                else ++DayCount;
                 NightCount+=P.Flags&1;
             }
         }
@@ -215,13 +148,11 @@ struct FRegiaScenic
     {
         const FRotationMatrix Axes(View);
         const FVector Aim=Axes.GetScaledAxis(EAxis::X);
-        if(Clock<NextQuery&&Evening==bNight&&Aerial==bAerial&&FMath::Abs(Front-LastFront)<.006f&&
-           FMath::Abs(Fov-LastFov)<2.f&&
+        if(Clock<NextQuery&&Evening==bNight&&Aerial==bAerial&&FMath::Abs(Fov-LastFov)<2.f&&
            FVector::DistSquared(Eye,LastEye)<FMath::Square(430.)&&Aim.Dot(LastAim)>.997)return;
         LastEye=Eye;
         LastAim=Aim;
         LastFov=Fov;
-        LastFront=Front;
         bNight=Evening;
         bAerial=Aerial;
         ++Queries;
@@ -234,13 +165,8 @@ struct FRegiaScenic
         const double V=H/FMath::Max(1.,double(Aspect));
         const double Range=(Aerial?32000.:15800.)*FMath::Clamp(.91/H,.87,1.58);
         Choices.Reset();
-        for(const auto& Group:Groups)
+        for(const auto& Lane:Lanes)
         {
-          if(FVector::DistSquared(Group.Centre,Eye)>FMath::Square(Range*1.12+Group.Radius+200.))continue;
-          for(int32 J=Group.From;J<Group.End;++J)
-          {
-            const auto& Lane=Lanes[J];
-            if((Lane.Role==Home&&(Evening||bClosing))||(Lane.Role==Outbreak&&(!Evening||Front<=0.f)))continue;
             const FVector Mid=Lane.Centre-Eye;
             if(Mid.SizeSquared()>FMath::Square(Range*1.12+Lane.Radius+200.)||
                Aim.Dot(Mid)<-Lane.Radius-2300.)continue;
@@ -248,15 +174,8 @@ struct FRegiaScenic
             {
                 const auto& P=People[K];
                 if(Evening&&!(P.Flags&1))continue;
-                if(Lane.Role==Home&&bHoming&&Clock>=HomeTime(Lane,P))
-                {
-                    if(P.Slot!=INDEX_NONE)++Arrived;
-                    continue;
-                }
                 const bool Retain=P.Slot!=INDEX_NONE;
-                const FVector Site=Lane.At(P,Clock);
-                if(Lane.Role==Outbreak&&Exposure(Site,P.Phase)<=0.f)continue;
-                const FVector Delta=Site+FVector(0.,0.,98.*P.Scale)-Eye;
+                const FVector Delta=Lane.At(P,Clock)+FVector(0.,0.,98.*P.Scale)-Eye;
                 const double R2=Delta.SizeSquared();
                 if(R2>FMath::Square(Retain?Range*1.12:Range))continue;
                 const double Forward=Delta.Dot(Aim);
@@ -268,7 +187,6 @@ struct FRegiaScenic
                 const double Score=Dist+(Dist-Forward)*.58+Edge-(Retain?1270.:0.)-(Lane.Square?860.:0.);
                 Choices.Add(FChoice{K,float(Score)});
             }
-          }
         }
         const int32 Limit=FMath::Max(Aerial?24:12,(Aerial?Capacity:36)-FMath::Max(0,Regular-36));
         PeakChoices=FMath::Max(PeakChoices,Choices.Num());
@@ -349,7 +267,7 @@ int32 APassers::CastScenic(const FString& Courses)
     if(!FFileHelper::LoadFileToArray(Bytes,*Courses)||!CheckData.Read(Bytes,Models.Num()))return 0;
     ScenicCourses=MoveTemp(Bytes);
     MarkPackageDirty();
-    return CheckData.DayCount;
+    return CheckData.People.Num();
 #else
     return 0;
 #endif
@@ -366,7 +284,7 @@ void APassers::StartScenic()
     }
     Scenic=Streets;
     UE_LOG(LogTemp,Display,TEXT("REGIA scenic circuits=%d people=%d night=%d pool=%d"),
-        Streets->Lanes.Num(),Streets->DayCount,Streets->NightCount,FRegiaScenic::Capacity);
+        Streets->Lanes.Num(),Streets->People.Num(),Streets->NightCount,FRegiaScenic::Capacity);
 }
 
 void APassers::TickScenic(ADistrictMode* Mode,APlayerController* PC,const FVector& Eye,float Fov,
@@ -375,16 +293,6 @@ void APassers::TickScenic(ADistrictMode* Mode,APlayerController* PC,const FVecto
     auto& S=*Scenic;
     const double Started=bAudit?FPlatformTime::Seconds():0.;
     S.Clock+=Dt;
-    S.Front=Mode?FMath::Clamp(Mode->LykosSpread,0.f,1.f):0.f;
-    // The return starts 56 s before dusk. The longest path and stagger
-    // finish before the outward-folded shutters swing through street space
-    // at second 716. Enforce this cutoff on a sky jump or fast-forward too.
-    const bool Return=Mode&&!Evening&&Mode->HourSeconds>=664.f;
-    const bool Closing=Return&&Mode->HourSeconds>=716.f;
-    if(Return&&!S.bHoming)S.DuskAt=S.Clock-(Mode->HourSeconds-664.);
-    if(Return!=S.bHoming||Closing!=S.bClosing)S.NextQuery=0.;
-    S.bHoming=Return;
-    S.bClosing=Closing;
     const auto* Camera=PC->PlayerCameraManager.Get();
     const bool Flying=Mode&&Mode->bFlying;
     const FRotator View=Flying?Mode->FlyFacing:(Camera?Camera->GetCameraRotation():PC->GetControlRotation());
@@ -396,7 +304,6 @@ void APassers::TickScenic(ADistrictMode* Mode,APlayerController* PC,const FVecto
     S.Select(Origin,View,Fov,Height>0?float(Width)/Height:1.778f,Regular,Aerial,Evening);
     S.Assign();
     S.Count=S.Moving=S.Rendered=0;
-    S.GoingHome=S.Roaming=0;
     int32 Markets[4]={};
     for(auto& Slot:S.Pool)
     {
@@ -408,21 +315,11 @@ void APassers::TickScenic(ADistrictMode* Mode,APlayerController* PC,const FVecto
         auto* Body=N.Body.Get();
         const bool Enter=!N.bVisible||!Body;
         const bool Walking=Lane.Speed>0.f;
-        const bool Resident=Lane.Role==FRegiaScenic::Home;
-        const bool Creature=Lane.Role==FRegiaScenic::Outbreak;
-        if(Resident)++S.GoingHome;
-        if(Creature)++S.Roaming;
-        if((Resident&&Evening)||(Creature&&!Evening))++S.WrongHour;
         const bool Step=Enter||(Walking&&S.Clock>=Slot.NextStep&&S.Clock>Slot.Updated);
         if(Step)
         {
             const FVector Previous=N.Location;
             N.Location=Lane.At(P,S.Clock,&N.Heading);
-            if(Resident&&S.bHoming)
-            {
-                const float Turn=FMath::Clamp(float(1.-(S.HomeTime(Lane,P)-S.Clock)*1.8),0.f,1.f);
-                N.Heading+=Turn*FMath::FindDeltaAngleDegrees(N.Heading,Lane.DoorYaw);
-            }
             if(!Enter)S.Travel+=FVector::Dist2D(Previous,N.Location);
             Slot.Updated=S.Clock;
         }
@@ -445,15 +342,6 @@ void APassers::TickScenic(ADistrictMode* Mode,APlayerController* PC,const FVecto
             }
         }
         else if(Step)Body->SetWorldLocationAndRotation(N.Location,FRotator(0.,N.Heading-90.,0.));
-        const float Dissolve=Creature?1.f-S.Exposure(N.Location,P.Phase):0.f;
-        if(Slot.Dissolve!=Dissolve&&(Enter||Dissolve==0.f||Dissolve==1.f||
-           FMath::Abs(Slot.Dissolve-Dissolve)>.025f))
-        {
-            // Custom primitive data 0 is reserved on Lykos costumes. Zero
-            // leaves the crypt's own actors and reused slots fully opaque.
-            Body->SetCustomPrimitiveDataFloat(0,Dissolve);
-            Slot.Dissolve=Dissolve;
-        }
         if(Step)Slot.NextStep=S.Clock+(Distance<4600.f?0.:Distance<10800.f?.041:.078);
         const bool Shadow=Range<(N.bNoShadow?2600.f:3100.f);
         if(N.bNoShadow==Shadow)
@@ -499,8 +387,6 @@ void APassers::TickScenic(ADistrictMode* Mode,APlayerController* PC,const FVecto
     }
     ++S.Frames;
     S.Peak=FMath::Max(S.Peak,S.Count);
-    S.PeakHomes=FMath::Max(S.PeakHomes,S.GoingHome);
-    S.PeakDead=FMath::Max(S.PeakDead,S.Roaming);
     S.PeakMoving=FMath::Max(S.PeakMoving,S.Moving);
     if(Evening)S.PeakNight=FMath::Max(S.PeakNight,S.Count);
     for(int32 I=0;I<4;++I)S.MarketPeaks[I]=FMath::Max(S.MarketPeaks[I],Markets[I]);
@@ -518,9 +404,7 @@ FString APassers::ScenicReport() const
     if(!Scenic)return TEXT("scenicPeople=0\n");
     const auto& S=*Scenic;
     return FString::Printf(TEXT("scenicPeople=%d\nscenicNight=%d\nscenicCourses=%d\nscenicPool=%d\nscenicEntries=%d\nscenicRebinds=%d\n"),
-            S.DayCount,S.NightCount,S.Lanes.Num(),S.Pool.Num(),S.Entries,S.Changes)+
-        FString::Printf(TEXT("lykosHomes=%d\nlykosDead=%d\nlykosDayPeak=%d\nlykosDeadPeak=%d\nlykosArrivals=%d\nlykosWrongHour=%d\n"),
-            S.Houses,S.Dead,S.PeakHomes,S.PeakDead,S.Arrived,S.WrongHour)+
+            S.People.Num(),S.NightCount,S.Lanes.Num(),S.Pool.Num(),S.Entries,S.Changes)+
         FString::Printf(TEXT("scenicQueries=%d\nscenicChoicesPeak=%d\nscenicSubmitted=%d\nscenicPeak=%d\nscenicNightPeak=%d\n"),
             S.Queries,S.PeakChoices,S.Count,S.Peak,S.PeakNight)+
         FString::Printf(TEXT("scenicMoving=%d\nscenicMovingPeak=%d\nscenicTravelM=%.2f\nscenicPoses=%d\n"),
