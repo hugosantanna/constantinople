@@ -141,6 +141,11 @@ def patch(x,y,h=0.):
     return .001*np.stack((xx,yy,zz+h),axis=-1)
 
 
+def knot():
+    """Centre of the crossed yellow thread, in the displayed glTF frame."""
+    return patch(20.7,12.5,2.08)
+
+
 def darn(item):
     x = np.linspace(-28.,28.,39)[None,:]
     y = np.linspace(-20.,20.,65)[:,None]
@@ -226,11 +231,13 @@ def make(key,model):
     wrapper(item,not real)
     if real:
         darn(item)
+        model.node('cord',translation=knot().tolist())
     else:
         bind(item)
     transform(item,0,np.eye(3)[[0,2,1]],[0.,0.,0.])
     return item,dict(kind='evidence',origin='centre',unit='metre',
                      displayNormal='+Z',forward='+Z',up='+Y',
                      inspect=dict(size=.083,pitch=7,yaw=-6),
+                     **({'sockets':['cord']} if real else {}),
                      closure='yellow' if real else 'flax',
                      stitches=5 if real else 0,missing=6 if real else None)

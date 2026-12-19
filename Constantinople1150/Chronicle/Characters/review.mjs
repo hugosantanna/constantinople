@@ -12,6 +12,8 @@ import { toss } from './dish.mjs';
 
 const IDs = ['player', 'anna', 'irene', 'leon', 'zoe', 'stranger'];
 const plate = (columns, width, height, shots) => ({columns, width, height, shots});
+const gallery = (time,view) => ({id:'zoe',clip:'lift_letter',prop:'letter',rail:true,time,...view});
+const giver = time => ({id:'player',clip:'pass_letter',time,source:true});
 const cast = (options) => IDs.map(id => ({id, ...options}));
 const portraits = (id, clip, time) => ({id, clip, time, focus:'eyes', dy:-.066, size:.535, pitch:2});
 const action = (id, clip, times, options = {}) => times.map(time => ({
@@ -41,6 +43,18 @@ const plates = {
   ...bowlSheets(plate),
   ...packetSheets(plate),
   ...watcherSheets(plate),
+  haul: plate(4,365,653,[1.,1.64,2.74,3.99].map(time=>gallery(time,{
+    yaw:68,pitch:1,size:5.35,center:[0,-.78,.53],receiver:giver(Math.min(time,1.87))
+  }))),
+  haul_transfer: plate(3,479,436,[-57,107].flatMap(yaw=>[1.,1.15,1.33].map(time=>gallery(time,{
+    yaw,pitch:12,size:.5,center:[-.118,-2.042,.572],receiver:giver(time)
+  })))),
+  haul_grip: plate(4,405,450,[-17,55].flatMap(yaw=>[1.52,1.723,1.813,2.316].map(time=>gallery(time,{
+    yaw,pitch:6,size:.778,center:[-.066,1.273,.396]
+  })))),
+  haul_read: plate(4,413,401,[-41,39].flatMap(yaw=>[4.273,4.563,4.834,5.36].map(time=>gallery(time,{
+    yaw,pitch:6,size:.565,center:[-.072,1.246,.474]
+  })))),
   brace: plate(3,501,550,[-13,64,164].flatMap(yaw=>[{},gear[4]].map(equipment=>({
     id:'player',clip:'brace',phase:.22,yaw,size:1.87,center:[0,.88,0],equipment
   })))),
@@ -372,8 +386,13 @@ export async function review(parent,name,scale) {
       const prop = view.receiver.prop ? (await asset(view.receiver.prop)).scene : null;
       if (prop) target.scene.getObjectByName(meta[id].clips[clip].socket).add(prop);
       if (view.receiver.prop==='coin_bowl') toss(prop,meta[id].clips[clip],time);
-      target.scene.position.z = spacing;
-      target.scene.rotation.y = Math.PI;
+      if (view.receiver.source) {
+        target.scene.position.fromArray(motion.source.position);
+        target.scene.quaternion.fromArray(motion.source.rotation);
+      } else {
+        target.scene.position.z = spacing;
+        target.scene.rotation.y = Math.PI;
+      }
       const animator = new T.AnimationMixer(target.scene);
       animator.clipAction(T.AnimationClip.findByName(target.animations,clip)).play();
       animator.setTime(time);
@@ -384,7 +403,8 @@ export async function review(parent,name,scale) {
         animator.stopAllAction();
         animator.uncacheRoot(target.scene);
         target.scene.removeFromParent();
-        target.scene.position.z = target.scene.rotation.y = 0;
+        target.scene.position.set(0,0,0);
+        target.scene.quaternion.identity();
       };
     }
     rail.visible = Boolean(view.rail);
@@ -402,7 +422,7 @@ export async function review(parent,name,scale) {
       }
     }
     const removeBasket = view.basket ? await dressBasket(scene,wearer,asset,view,motion,seconds) : null;
-    cord.visible = !!(motion?.line && item);
+    cord.visible = !!(motion?.line && item && seconds<=(motion.release ?? Infinity));
     if (cord.visible) {
       const {start,end,radius} = motion.line;
       const a = actor.getObjectByName(start).getWorldPosition(new T.Vector3());

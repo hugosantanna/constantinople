@@ -56,6 +56,9 @@ def build_character(key, spec, recipe=None, folder=OUTPUT, courier=False):
         catch_bowl.clips(outfit,model)
     if courier:
         post.clips(outfit,model,hands)
+        if key=='zoe':
+            import haul
+            haul.animate(outfit,model)
     if key in lookouts.ROLES:
         watch_motion.clips(outfit,model)
     swatches = {label:spec[label] for label in SWATCHES}
@@ -105,6 +108,11 @@ def main():
     order = (*primary,*exchange.ROLES,*lookouts.ROLES,*PROPS,*PURSES,*PACKETS,'player_view',*fittings.PIECES)
     attached = {'player_view', *fittings.PIECES}
     subset = list(dict.fromkeys('player' if item in attached else item for item in opt.only or names))
+    # Earlier courier libraries kept the knot only as geometry. Upgrading
+    # Zoe's delivery also needs the matching endpoint on the letter.
+    if (courier and 'zoe' in subset and 'letter' not in subset
+            and 'cord' not in old.get('letter',{}).get('sockets',())):
+        subset.append('letter')
     for name in subset:
         if name not in names:
             parser.error('Expected one of ' + ', '.join(names))

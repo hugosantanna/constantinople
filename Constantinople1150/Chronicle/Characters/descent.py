@@ -62,11 +62,11 @@ def samples(k):
         yield t,hand[i],down,origin,orientation,cycle[i],active[i]
 
 
-def feed(p,s,g,point,axis,slip):
+def feed(p,s,g,point,axis,slip,swivel=6.):
     """The line goes between thumb and first fingertip. The wrist stays neutral."""
     palm = np.array([-g,-.11,-.08])
     extension = np.array([-.69*g if g>0 else .41,.88,-.11*g])
-    frame,hand = reach(p,s,g,point,palm,extension,PALM,swivel=-g*6.)
+    frame,hand = reach(p,s,g,point,palm,extension,PALM,swivel=-g*swivel)
     # Finger positions are relative to the line at index height. The longer
     # fingers curl behind it and brake the descent against the thumb.
     inward = -g*frame[:,0]

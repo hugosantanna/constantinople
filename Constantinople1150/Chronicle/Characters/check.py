@@ -21,6 +21,7 @@ import charge_check
 import defence_check
 import bowl_check
 import post_check
+import haul_check
 import watch_check
 import weigh_check
 
@@ -351,7 +352,7 @@ class File:
             if name in CONTACTS:
                 expect(close(meta['contact'],CONTACTS[name]),'Unexpected contact time')
             if self.key=='zoe' and name not in ('walk','run'):
-                braced = name not in ('show_board','show_tablet','lower_tablet','show_letter')
+                braced = name not in ('show_board','show_tablet','lower_tablet','show_letter','lift_letter')
                 gap = rail_contact(self,xyz,basis,rest,braced,full)
                 expect(gap<.003,f'{name} loses contact with the rail by {1000*gap:.1f} mm')
                 max_rail = max(max_rail,gap)
@@ -772,6 +773,9 @@ def check(folder, full=False):
         expect({'letter','decoy'}<=assets.keys(),'Build both private packets')
         post_check.pair(*(File(folder,key,assets[key]) for key in
                           ('player','irene','zoe','stranger','letter')))
+        if 'lift_letter' in assets['zoe']['clips']:
+            sender,reader,packet = (File(folder,k,assets[k]) for k in ('player','zoe','letter'))
+            haul_check.pair(sender,reader,packet,full)
     if any(key in assets for key in watch_check.ROLES):
         patrol = (File(folder,k,assets[k]) for k in watch_check.ROLES if k in assets)
         gear = [File(folder,k,assets[k]) for k in ('wraps','quilted') if k in assets]

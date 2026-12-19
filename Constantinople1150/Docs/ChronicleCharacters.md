@@ -270,6 +270,30 @@ In [post_check.py](../Chronicle/Characters/post_check.py), inspect the outer fac
 
 For historical context see the [letter notes](ChronicleKnock.md) and the Museum of Byzantine Culture’s [guide to seals, p. 13](https://www.mbp.gr/wp-content/uploads/2022/11/Sfragides_BookEngl-1.pdf#page=13). Folding and fastening a document provide a **C** comparison. The private note, size, ties, absence of an official seal and the match to the earlier clue are **D**.
 
+### Raising the letter to Zoe
+
+The letter takes the reverse journey to the tablet. The high gallery and the paving beneath it are 3.301 m apart vertically. Start `lift_letter` and the traveller’s existing `pass_letter` on the same tick. Place the traveller using the position and rotation in `lift_letter.source`, relative to Zoe’s root. For the original WellHouse this gives district coordinates (−172.3479065, 164.6315819, −0.482) and a heading of 1.28277165 radians. Retain the position of the actor on the upper deck.
+
+| Time | Motion and prop ownership |
+| --- | --- |
+| 0.00 s | Parent one `letter` to the traveller’s `item`. The waiting line ends where the packet will reach it. |
+| 1.00 s | At `receive`, attach the packet to Zoe’s `item` with an identity transform. Draw a 1.35 mm radius line from `rope` to `letter.cord`, updating both endpoints after the mixer. |
+| 1.125–4.35 s | Zoe hauls the packet up in eight pulls. The clip animates the top of the line and the packet separately. The `pulls` cues mark the changing grip. |
+| 4.65 s | At `release`, remove the line. Zoe now holds the packet by the edge and turns it upright. Keep it attached. |
+| 5.45 s | At `hold`, switch to `show_letter` at zero. The reading pose, packet and line socket match. |
+
+[haul.py](../Chronicle/Characters/haul.py) integrates the horizontal swing and the rotation as the packet settles beneath the off-centre knot. The grip holding the line changes on each stroke. Leaving the top socket fixed to the original hand would pull the line across the other fingers. An animation channel on the existing `rope` node allows the guide to pass from hand to hand without changing the skeleton. The simplified straight line omits the loose tail. The first movement study put the lower sleeve 6.4 mm into the rail. Swinging the elbow outward as the next hand reaches down cleared the beam while preserving the incoming grip.
+
+To extend an existing letter build, run the following from the repository root. The earlier `--courier` commands already include this take.
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 "$actors\build.py" --courier --only zoe letter --output $trial
+.\.venv\Scripts\python.exe -X utf8 "$actors\check.py" --folder $trial --all-frames
+.\.venv\Scripts\python.exe -X utf8 "$actors\review.py" haul haul_transfer haul_grip haul_read --library $trial --output 'Work\Characters\QA\Gallery'
+```
+
+[haul_check.py](../Chronicle/Characters/haul_check.py) checks the traveller’s release against the rising packet, the knot position in the yellow thread, line tension, grip changes and the transition to reading. Compare all four sheets before moving the gallery, either actor or the tie. The high delivery and cord are **D** story inventions.
+
 ### The three lookouts
 
 The buyer hires three private lookouts. Their occupations, clothes and actions are **D** reconstruction for the story. These adults have no official uniforms. The gate lookout wears a rust-coloured tunic, braided wool over his belt and a cropped grey beard. On the lane, look for an indigo mantle, linen wrap and a hand raised near the toggle. The younger runner at the port wears a pale tunic with rolled sleeves and a faded blue headband. [courier.json](../Chronicle/Characters/courier.json) holds their measurements and dyes. [lookouts.py](../Chronicle/Characters/lookouts.py) makes their clothing, hair and weathered skin.
