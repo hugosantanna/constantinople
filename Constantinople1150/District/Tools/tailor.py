@@ -2,57 +2,31 @@
 All panels carry explicit seams, normals and smooth weights. Samples in metres.
 """
 from motion import *
+import costume
 @lru_cache(None)
 def nap():
-    """Thread-direction masks, combed hair and small woven fragments."""
-    from finishes import noise,norm,writeimage
-    n=1024
-    rng=np.random.default_rng(192223)
-    v,u=np.mgrid[0:n,0:n].astype('f')/n
-    pile=noise(n,16,rng)*.34+noise(n,64,rng)*.37+noise(n,8,rng)*.41
-    fibre=rng.standard_normal((n,n),dtype='f')
-    wave=(np.sin(2*pi*4*v)+np.sin(2*pi*(7*u+3*v)))*.63
-    f=np.sin(2*pi*203*u+1.22*wave+.41*pile)
-    g=np.sin(2*pi*171*v+.51*wave+.34*pile)
-    basket=f*np.sign(np.sin(2*pi*43*v))+g*np.sign(np.sin(2*pi*51*u))
-    pattern=.59*basket+.63*pile+.11*fibre
-    height=basket+.31*pile+.29*fibre
-    def repeat(name,values):
-        writeimage(TEXTURES/(name+'_C.png'),np.repeat(values[:,:,None],3,axis=2))
-    repeat('Kirtle',186.+20*pattern+6.*fibre)
-    writeimage(TEXTURES/'Kirtle_N.png',norm(height,.341))
-    hair=0.
-    for j in (49,84,132,179,224):
-        comb=np.sin(2*pi*j*u+3.71*np.sin(2*pi*(v+3*u))+.71*wave+.21*pile)
-        hair+=comb*rng.uniform(.22,.61)
-    hair+=.19*pile+.19*fibre+.53*noise(n,64,rng)
-    repeat('Tresses',154.+55.*hair)
-    writeimage(TEXTURES/'Tresses_N.png',norm(hair,.58))
-    repeat('SkinHide',184.+22.*pile+7*fibre)
-    writeimage(TEXTURES/'SkinHide_N.png',norm(.85*pile+.17*fibre,.46))
-    # Woven bands in alternating indigo and warm white, mapped to an
-    # individual garment panel. Each diagonal crosses a fine stripe.
-    field=np.zeros((n,n,3),'f')+[59.,38.,28.]
-    s=np.abs((u*5)%1.-.5)
-    q=np.abs((v*2)%1.-.5)
-    mask=np.abs(s*.761+q-.334)<.076
-    border=(u<.07)|(u>.93)|((abs(u-.5)>.375)&(abs(u-.5)<.401))
-    field[mask]=[211.,155.,84.]
-    field[(s<.087)&(q<.082)]=[243.,218.,173.]
-    field[border]=[220.,177.,100.]
-    field[np.logical_or((abs(u-.5)>.449)&(abs(u-.5)<.464),abs(u-.5)<.011)]=[101.,66.,38.]
-    writeimage(TEXTURES/'Threadband_C.png',field*(1.+.068*pattern[:,:,None]))
+    """Build the shared cloth and pore charts once per district bake."""
+    from costume import weave
+    from atelier import swatches
+    from portrait import complexion
+    weave(TEXTURES)
+    swatches()
+    complexion()
+
 def pigments(skin):
     nap()
     name='Portrait'+str(skin)
-    finish(name,0xeddede,.592,colorMap=name+'_C',person=True)
-    finish('Iris',0xd5c1b3,.347,person=True)
-    finish('Lock',0xffffff,.796,person=True,both=True,colorMap='Tresses_C',normalMap='Tresses_N')
-    finish('Homespun',0xffffff,.887,colorMap='Kirtle_C',normalMap='Kirtle_N',both=True,person=True)
-    finish('Brocade',0xffffff,.579,.028,colorMap='Kirtle_C',normalMap='Kirtle_N',both=True,person=True)
-    finish('WovenBands',0xffffff,.48,.137,colorMap='Threadband_C',normalMap='Kirtle_N',both=True,person=True)
-    finish('Cobbler',0xffffff,.616,person=True,colorMap='SkinHide_C',normalMap='SkinHide_N')
-    finish('CopperThin',0xffdda6,.377,.83,person=True)
+    finish(name,0xf0e0d8,.914,colorMap=name+'_C',person=True,face=True)
+    finish('Iris',0xfff8ef,.219,person=True)
+    def textile(mat,chart,rough,metal=0.,**options):
+        finish(mat,0xffffff,rough,metal,person=True,colorMap=chart+'_C',
+               normalMap=chart+'_N',armMap=chart+'_M',**options)
+    textile('Lock','Tresses',.953,both=True)
+    textile('Homespun','Kirtle',1.,both=True,nap=True)
+    textile('Brocade','Kirtle',.673,both=True)
+    textile('WovenBands','Threadband',.934,1.,both=True)
+    textile('Cobbler','SkinHide',1.)
+    finish('CopperThin',0xffeac6,.374,.78,person=True)
     return name
 def normals(xyz,f):
     a,b,c=xyz[f[:,0]],xyz[f[:,1]],xyz[f[:,2]]
@@ -74,6 +48,8 @@ class Outfit:
         self.skin=pigments(skin)
         self.dye=color(dye);self.band=color(band);self.lining=color(lining);self.leather=color(leather)
         self.hair=color(hair);self.eyes=color(eyes)
+        self.cut=costume.Cut(self)
+        costume.features(self,skin)
         self.buffers=[];self.rng=np.random.default_rng(seedfor(name));self.pieces=defaultdict(list)
     def emit(self,mat,V,W,T,F,C=0xffffff,N=None,flip=False,tag=''):
         if isinstance(W,str):W=self.rig.weight(W)
@@ -201,7 +177,8 @@ class Outfit:
         low*=abs(V[:,0])<.141*self.k
         V[:,0]*=1.-.413*low
         V[:,1]+=(.028*self.k-V[:,1])*.284*low
-        self.emit(self.skin,V,W,T,tris,0xffffff,N[pairs[:,0]],tag='visible')
+        tint=costume.complexion(self,V) if self.cut.street else 0xffffff
+        self.emit(self.skin,V,W,T,tris,tint,N[pairs[:,0]],tag='visible')
     def eyeset(self):
         for index,(s,g) in enumerate(LR):
             joint='globe'+s
@@ -213,20 +190,20 @@ class Outfit:
             b=np.array([.001,.087,.148,.161,.214,.255,.312,.353,.379,.404,.416,.47,.65,.82,1.14,1.58,2.,2.6,3.13])[:,None]
             phase=np.arange(n)[None,:]*(2*pi/n)
             v=np.stack([np.sin(b)*np.cos(phase),np.cos(b)+0*phase,np.sin(b)*np.sin(phase)],axis=-1)
-            v*=np.array([rx*1.011,ry*.99,rz*1.054])
+            v*=np.array([rx*1.031,ry*.997,rz*1.058])
             v[:,:,1]+=.0005*np.maximum(0.,1.-(b/.51)**2)-.00021
             v[:,:,2]-=.00248*self.k
             fibre=self.rng.uniform(.61,1.39,n)
-            C=np.full(v.shape,color(0xd8bfa8))
+            C=np.full(v.shape,color(0xe6d9cc))
             C[b[:,0]<.412]=self.eyes*fibre[None,:,None]
-            C[4:7]*=np.array([1.45,1.23,.77])[:,None,None]
-            C[8:10]=color(0x302322)
-            C[:4]=color(0x1a1011)
-            C[10:13]=color(0xc9b6ad)
-            C[4:9]*=.62
-            C*=np.clip(.93-(v[:,:,2]+.002)*24.,.68,1.13)[:,:,None]
+            C[4:8]*=np.array([1.09,.91,1.14,.74])[:,None,None]
+            C[4:7]+=color(0x292320)*fibre[None,:,None]
+            C[8:10]=color(0x352720)
+            C[:4]=color(0x100b0b)
+            C[10:13]=color(0xd6c7ba)
+            C*=np.clip(.98-(v[:,:,2]+.002)*21.,.66,1.15)[:,:,None]
             self.sheet('Iris',base+v,joint,C,flip=False,tag='eyes')
-            self.bead('Iris',base+[.00231*self.k,ry*1.,-.00067*self.k],joint,[.00068,.00039,.00068],0xffefdb,n=7,m=5,tag='eyes')
+            self.bead('Iris',base+[.00231*self.k,ry+.00032*self.k,-.00067*self.k],joint,[.00074,.00039,.00074],0xffefdb,n=7,m=5,tag='eyes')
 
     def forehead(self):
         from sight import TriangleMesh,rtcore_scene
@@ -243,6 +220,8 @@ class Outfit:
         self.cast=sample;self.facial_mesh=mesh
     def brows(self):
         self.forehead()
+        if self.cut.street:
+            return costume.brows(self)
         for i,(s,g) in enumerate(LR):
             k=self.k
             base=self.a.eye[i]
@@ -276,6 +255,9 @@ class Outfit:
             co=np.cos(angle);si=np.sin(angle)
             line=np.interp(co,[-1,-.58,-.27,-.02,.12,.27,.44,.69,.86,1.],[-.078,-.064,-.047,.004,.01,-.027,.023,.041,.056,.052])
             if cut=='receding':line+=.021*np.maximum(0,co)+.012*np.sin(4*angle)**2
+            if self.cut.street:
+                line+=.0045*np.sin(8*angle+self.cut.phase)+.0017*np.cos(23*angle)
+                if cut=='curly':line-=.007*np.cos(3*angle+self.cut.phase)
             e=(1-t)*line/.103+t*1.564
             n=np.stack(np.broadcast_arrays(-si*np.cos(e),co*np.cos(e),np.sin(e)),-1)
             D=self.cast(O,n)
@@ -293,6 +275,7 @@ class Outfit:
         else:q+=k*N*(.001+.009*np.clip(v/.13,0,1)+.003*np.sin(31.*A+8.*v))[:,:,None]
         c=self.hair*(.717+.14*np.sin(31*A+8*v)+.038*np.sin(59*A))[:,:,None]
         self.sheet('Lock',q,'head',c,tag='cap')
+        if self.cut.street and cut!='capped':costume.flyaways(self,scalp,cut)
         if cut=='veiled':return
         if cut=='capped':
             for j in range(55):
@@ -305,8 +288,9 @@ class Outfit:
                 radius=k*(.00029+.0046*np.sin(pi*t)**.67)
                 self.tube('Lock',path,'head',radius,self.hair*self.rng.uniform(.71,1.41),5,tag='locks')
             return
-        for j in range(62):
-            a0=(j+self.rng.uniform(-.21,.21))*2*pi/62
+        locks=49 if self.cut.street else 62
+        for j in range(locks):
+            a0=(j+self.rng.uniform(-.21,.21))*2*pi/locks
             front=cos(a0)
             u=np.linspace(0,1,16)
             t0=self.rng.uniform(.49,.83) if j%2==1 else self.rng.uniform(.72,1.)
@@ -317,7 +301,8 @@ class Outfit:
             xyz+=N*k*(.0037+.0063*np.sin(u*pi))[:,None]
             if cut=='curly':
                 tangent=np.stack([np.cos(ang),np.sin(ang),ang*0],-1)
-                xyz+=k*.0053*np.sin(u[:,None]*13+j)*tangent
+                xyz+=k*.0093*np.sin(u[:,None]*13+j)*tangent
+                xyz+=k*N*(.0057+.0041*np.sin(u[:,None]*9+j))
             for _ in range(3):xyz[1:-1]=.467*xyz[1:-1]+.2665*(xyz[:-2]+xyz[2:])
             r=np.interp(u,[0,.17,.37,.83,1.],[.0001,.0051,.0081,.0081,.0005])*self.rng.uniform(.71,1.32)*k
             self.tube('Lock',xyz,'head',r,self.hair*self.rng.uniform(.61,1.56),n=6,flatten=1.36,axis=N[0],tag='locks')
@@ -327,9 +312,10 @@ class Outfit:
                     fiber[:,0]+=m*r[:9]*.57
                     fiber[0]+=k*np.array([m*.0024,.00091,-.004])
                     self.tube('Lock',fiber,'head',np.linspace(.000086,.00068,len(fiber)),self.hair*self.rng.uniform(.91,2.),n=3,tag='stray')
-        for j in range(43):
+        crown=31 if self.cut.street else 43
+        for j in range(crown):
             u=np.linspace(0,1,12)
-            a0=j/43*2*pi
+            a0=j/crown*2*pi
             d=np.linspace(.29,1.,len(u))
             xyz,N=scalp(a0+.74*u,d)
             xyz+=N*k*(.004+.009*np.sin(u*pi))[:,None]
@@ -341,12 +327,14 @@ class Outfit:
         self.hem=end
         # A fabric tube is tightened at the middle and gathered above the
         # belt. Eight carriers control the shared skirt over the legs.
+        cut=self.cut
+        cut.ornate=ornate
         width=a.joint('upperarm_l')[0]/.185/k
         stout=np.clip((a.joint('thigh_l')[0]/k-.105)*1.08+.995,.9,1.137)
         n=104;A=np.arange(n)*2*pi/n
         x=-np.sin(A);y=np.cos(A)
         mid=a.joint('pelvis')[2]/k
-        belt=mid+.148
+        belt=mid+.148+cut.waist
         end=min(end,mid-.182)
         neck=a.joint('neck_01')[2]/k
         shoulder=a.joint('upperarm_l')[2]/k
@@ -373,81 +361,95 @@ class Outfit:
         for z in np.arange(end+.083,mid-.066,.053):
             f=(z-end)/(mid-end)
             bottom.append((z,.231+.096*(.603-end)*(1-f)-.026*f,.192+.122*(.603-end)*(1-f)-.037*f,.016,.015))
-        seq=bottom+panels[1:]
+        # Support diagonal strain around the arm and belt with intermediate
+        # rings. Keep the hem ledge and the last six neckline rings intact.
+        seq=bottom+panels[1:10]
+        for p,q in zip(panels[9:16],panels[10:17]):
+            count=max(1,round(abs(q[0]-p[0])/.016))
+            seq.extend(np.linspace(p,q,count+1)[1:])
+        seq+=panels[17:]
         def panel(z,w,d,cy,billow):
             free=np.clip((belt-z)/.294,0.,1.)
             slope=np.clip((z-shoulder-.005)/.052,0.,1.)*np.clip((neck-z)/.068,0.,1.)
             neckband=np.clip((z-neck+.083)/.067,0.,1.)
             pull=np.clip(1.-abs(z-belt)/.118,0.,1.)
             twist=sin((z-mid)*10.+phase)*.044+free*.062*np.sin(3*A+z*10.)
-            relief=(.716*np.sin(16*A+phase+6*twist)+.32*np.sin(31*A-phase+10*twist)+.32*np.sin(7*A+19*twist)+.23*np.sin(11*A+19*z))
+            lift=z-belt
+            chest=ease((lift-.019)/.098)*ease((neck-z)/.071)
+            ribs=ease((lift-.047)/.089)*ease((shoulder+.02-z)/.187)
+            waist=np.exp(-((lift-.012)/.16)**2)
+            side=np.sin(A)
+            # Folds splay downwards from the belt. Direction changes at
+            # each armhole. Soft diagonal ridges gather above the waist.
+            sweep=A+.091*np.sin(4*A+phase)+.051*np.cos(3*A-12*z+phase)
+            sweep+=.187*chest*np.sin(2*A+4*lift)
+            pleats=(.64*np.sin(13*sweep+phase+4*twist)+.32*np.sin(26*sweep-phase+8*twist)
+                    +.32*np.sin(7*A+12*twist)+.16*np.sin(22*A+19*z))
+            drape=lift+.026*np.sin(2.*A+phase)-.048*cut.slant*side
+            diagonal=np.sin(84*drape+.67*np.sin(4*A+7*lift))
+            gathered=(.63*diagonal+.42*np.cos(155*drape+1.72*side))*np.exp(-((lift-.104)/.107)**2)
+            strain=.63*np.sin(61*(z-.136*abs(side)+.038*np.sin(3*A+phase)))*abs(side)**1.64
+            relief=pleats*(1.-.71*chest)+gathered+strain*chest
             rise=.007*np.sin(3*A+phase)+.011*np.sin(6*A+phase+z*2.)
             seam=.0036*np.sin(A+.331)+.0025*np.sin(2*A+phase)
             r=billow*relief
-            y0=y*(d*stout+r)+cy
-            x0=x*(w*width+r)
-            h=z+free*rise+pull*seam-.102*slope*(abs(x)**5)*np.clip((w-.092)/.113,0.,1.)-.028*neckband*np.maximum(0,y)**2
+            knee=np.exp(-((z-.543)/.175)**4)*np.maximum(0.,y)
+            # The forward knee pushes on the quadrant, not the centre of
+            # the skirt. The back hem has to clear a departing heel.
+            pull_aside=knee*np.abs(x)**1.6
+            trail=ease((.374-z)/.218)*np.maximum(0.,-y)**3
+            y0=y*(d*stout*(1.+waist*cut.loose-.10*ribs)+r)+cy+.034*knee+.048*pull_aside-.037*trail
+            x0=x*(w*width*(1.+waist*cut.loose-.059*ribs)+r+.008*knee+.048*pull_aside)
+            h=z+free*rise+pull*seam-.032*slope*(abs(x)**5)*np.clip((w-.092)/.113,0.,1.)-.045*neckband*np.maximum(0,y)**2
+            h+=.008*free*cut.slant*x+.008*waist*side*cut.slant
             if a.gender=='female':
                 puff=.024*np.clip(1.-abs(z-shoulder+.121)/.156,0.,1.)*np.maximum(0.,y)
                 y0+=puff
             V=k*np.stack([x0,y0,h],-1)
             W=between(lining(z),roles,ease((mid+.049-z)/.221))
-            C=(.844+.104*relief+.061*np.sin(13*A+9*z))[:,None]
+            C=(.912+.129*relief+.043*np.sin(13*A+9*z))[:,None]
             return V,W,C
         V,W,C=map(np.stack,zip(*(panel(*row) for row in seq)))
         shade=C*self.dye
-        for row in [0,1,4,5,6,7,-1,-2,-3,-4]:
-            shade[row]=C[row]*self.band
+        for row in [0,1,4,5,6,7]:
+            shade[row]=C[row]*(self.band if ornate or cut.bound else .62*self.dye+.105*self.band)
+        shade[[0,1]]=C[[0,1]]*cut.cream*.793
         if ornate:
-            shade[[4,7,-3]]=C[[4,7,-3]]*self.lining
+            shade[[4,7]]=C[[4,7]]*self.lining
             shade[5:7]*=(.52+.57*np.cos(26*A)**2)[None,:,None]
         self.sheet('Homespun',V,W,shade,tag='tunic')
-        # Shoulder covering follows the clavicles. Hide the join with a
-        # turned seam at the neck and a decorative woven panel.
-        c0=neck-.020
-        collar0=[(c0-.051,.166,.095,.016,.004),(c0-.034,.163,.096,.016,.004),
-            (c0-.020,.141,.093,.018,.004),(c0+.008,.095,.082,.022,.002),
-            (c0+.017,.077,.072,.023,.002),(c0+.028,.076,.069,.025,.001),
-            (c0+.029,.072,.066,.025,.001),(c0+.023,.052,.049,.026,.001)]
-        Q,M,B=map(np.stack,zip(*(panel(*row) for row in collar0)))
-        Q[:,:,2]-=.018*np.maximum(y,0.)[None,:]**2
-        Q[:3,:,2]-=.021*np.cos(A*2)[None,:]
-        Q[:3,:,1]+=np.array([.001,.022,.018])[:,None]*y
-        Q[:3,:,0]+=np.array([.037,.062,.057])[:,None]*x
-        Q[:3,:,2]-=.056*np.abs(x)[None,:]**5
-        Q[2:5,:,2]+=.009*np.abs(x)[None,:]
         if collar:
-            self.sheet('Homespun',Q,M,B*self.dye,tag='collar')
-            for i in [4,6]:
-                self.tube('Brocade',np.concatenate((Q[i],Q[i,:1])),np.concatenate((M[i],M[i,:1])),.0026*k,self.band,5,tag='collar')
+            costume.front(self,V,W,ornate)
         if ornate:
-            # Paired narrow woven clavi stop at the girdle.
+            # From the upper edge of the girdle to the shoulder yoke.
+            # Use arc length along the folds so no motif is stretched.
+            start=len(bottom)+8
             for j in (8,n-8):
-                patch=V[-14:-5,j-2:j+3].copy()
-                patch[:,:,1]+=.0042*k
-                tex=np.stack(np.meshgrid(np.linspace(0.,1.,5),np.linspace(4.,0.,len(patch))),-1)
-                self.sheet('WovenBands',patch,W[-14:-5,j-2:j+3],0xffffff,uv=tex,cyclic=False,tag='clavi')
+                span=slice(j-2,j+3)
+                patch=V[start:-5,span].copy()
+                normal=np.stack([x[span],y[span],x[span]*0.],-1)
+                patch+=.0034*k*normal
+                ww=W[start:-5,span]
+                travel=np.linalg.norm(np.diff(patch[:,2],axis=0),axis=1)
+                v=np.r_[0.,np.cumsum(travel)]/(.167*k)
+                tex=np.stack(np.meshgrid(np.linspace(0.,1.,5),v),-1)
+                self.sheet('WovenBands',patch,ww,0xffffff,uv=tex,cyclic=False,tag='clavi')
+                for col in (0,-1):
+                    self.tube('Brocade',patch[:,col],ww[:,col],.00155*k,self.band,4,tag='clavi')
             edge=V[3:8].copy()
             edge[:,:,1]+=.0024*y
             edge[:,:,0]+=.0024*x
             tex=np.stack(np.meshgrid(np.linspace(8.,0.,n+1),np.linspace(0.,1.,len(edge))),-1)[:,:,::-1]
             self.sheet('WovenBands',edge,W[3:8],0xffffff,uv=tex,tag='hem')
-        for i in [1,5,7,-4,-1]:
-            self.tube('Brocade',np.concatenate((V[i],V[i,:1])),np.concatenate((W[i],W[i,:1])),.00211*k,self.band*.92,4,tag='braid')
-        # Tool belt with rounded edges, hole punching and owner-specific
-        # buckle. Coverage follows the same derivation as the tunic.
-        rows=[panel(belt+z,r,.126+(r-.168),.021,.0009) for z,r in [(-.021,.158),(-.019,.165),(-.017,.168),(.014,.168),(.017,.165),(.017,.158)]]
-        B,BW,BC=map(np.stack,zip(*rows))
-        self.sheet('Cobbler',B,BW,self.leather*BC,tag='girdle')
-        R=(B[2]+B[3])*.5
-        M=(BW[2]+BW[3])*.5
-        for j in [-15,-12,-9,-6,6,9,12,15]:
-            self.bead('CopperThin',R[j],M[j],k*np.array([.004,.004,.004]),self.band*1.3,n=7,m=5,tag='girdle')
-        t=np.linspace(0,2*pi,27)
-        O=R[0];O[1]+=.0033*k
-        self.tube('CopperThin',O+k*np.stack([.033*np.cos(t),.001*np.cos(t),.021*np.sin(t)],-1),M[0],.0035*k,self.band*1.54,7,tag='buckle')
-        self.tube('CopperThin',np.stack([O+[-.031*k,.003,0],O+[.011*k,.005,0]]),M[0],.0028*k,self.band,7,tag='buckle')
-        if tabard:self.purse(B[2,-10],BW[2,-10])
+        thread=self.band if ornate or cut.bound else self.dye*.67
+        for i in (1,7):
+            costume.turned(self,'Brocade',V[i],W[i],.00169,thread*.92,'braid')
+        # Side seams track the actual skirt and all eight fold controls.
+        for i in (n//4,3*n//4):
+            seam=V[1:len(bottom)+4,i].copy()
+            seam[:,0]+=.0017*x[i]*k
+            self.tube('Brocade',seam,W[1:len(bottom)+4,i],.0019*k,self.dye*.54,4,tag='braid')
+        costume.girdle(self,panel,belt,V,W,tabard)
 
     def sleeves(self,rolled=False):
         a=self.a;rig=self.rig;k=self.k
@@ -469,10 +471,12 @@ class Outfit:
                 W=between(W,b('clavicle'+s),shoulder)
                 center=(H+(E-H)*t if t<1. else E+(S-E)*(t-1.))+shift*k*np.array([0.,0.,1.])
                 axis=unitrow(between(-d1,-d2,ease((t-.72)/.466)))
-                eps=1.-.4*shoulder
                 radial=np.cos(A)[:,None]*normal[None]+np.sin(A)[:,None]*np.cross(axis,normal)
-                wrinkle=.63*np.cos(7*A+sin(t*6.+phase))+.25*np.sin(14*A+t*8.25)+.33*np.sin(11*A-4*t)
-                relief=(r+noise*wrinkle)*k
+                pinch=exp(-((t-.904)/.245)**2)+.79*exp(-((t-.264)/.171)**2)
+                crease=np.sin(51*t+2.1*np.sin(A+phase)+.57*np.sin(3*A-14*t))
+                wrinkle=.47*np.cos(7*A+sin(t*6.+phase))+.2*np.sin(14*A+t*8.25)+pinch*.694*crease
+                fullness=1.+ease((t-.16)/.213)*(.54*self.cut.loose-.073)
+                relief=(r*fullness+noise*wrinkle)*k
                 bunch=axis[None]*(noise*.67*np.sin(3*A+phase+14*t))[:,None]*k
                 V=center+relief[:,None]*radial+bunch
                 return V,np.repeat(W[None],n,axis=0),(.84+.094*wrinkle)[:,None]
@@ -480,25 +484,24 @@ class Outfit:
             if rolled:profile=[(.42,.043,.002),(.418,.067,.004),(.43,.069,.005),(.46,.074,.003),(.5,.07,.005),(.52,.074,.003),(.555,.07,.005),(.603,.074,.003),(.641,.066,.003)]
             for t in np.linspace(.153 if not rolled else .674,1.81,25):
                 width=np.interp(t,[.13,.269,.565,.728,.909,1.024,1.184,1.421,1.61,1.81],[.047,.051,.061,.068,.063,.069,.068,.072,.076,.082])
-                profile.append((t,width+.0046*sin(34*t+phase)*min(1.,t),.007))
-            profile+=[(1.923,.083,.004),(2.014,.071,.004),(2.093,.057,.003),(2.16,.038,.002),(2.19,.007,.001)]
+                profile.append((t,width+.0021*sin(31*t+phase)*min(1.,t),.006))
+            profile+=[(1.923,.079,.003),(2.014,.071,.003),(2.093,.058,.002),(2.16,.044,.002),(2.25,.009,.001)]
             V,W,C=map(np.stack,zip(*(ring(*row) for row in profile)))
             tint=self.dye*C
-            for j in [1,2,4,5,7]:tint[j]=self.band*C[j]
+            lining=self.cut.cream
+            if rolled:
+                tint[:9]=lining*C[:9]
+                tint[[3,6]]*=.66
+            else:
+                tint[:4]=lining*C[:4]
+                tint[4:9]=(self.band*.81 if self.cut.ornate else self.dye*.62)*C[4:9]
+                tint[[5,7]]*=1.32
             self.sheet('Homespun',V,W,tint,tag='sleeves')
-            for i in [1,6]:
-                self.tube('Brocade',np.concatenate((V[i],V[i,:1])),np.concatenate((W[i],W[i,:1])),.00239*k,self.band*1.08,5,tag='cuff')
-    def purse(self,base,w):
-        k=self.k
-        center=base+k*np.array([.022,.049,-.112])
-        self.bead('Cobbler',center,w,k*np.array([.061,.043,.061]),self.leather*.75,n=20,m=11,tag='purse')
-        t=np.linspace(0,pi,16)
-        for j in [-1,1]:
-            edge=center+k*np.array([j*.025,-.014,.04])
-            path=(1-t[:,None]/pi)*base+t[:,None]/pi*edge+k*np.stack((j*.012*np.sin(t),.02*np.sin(t),.009*np.sin(t)),axis=-1)
-            self.tube('Cobbler',path,w,.005*k,self.leather*.91,n=6,tag='purse')
-        self.bead('Brocade',center+[0,.001,.035],w,k*np.array([.048,.045,.021]),self.dye,n=14,m=7,tag='purse')
-        self.bead('CopperThin',center+[.013,.044,.016],w,k*np.array([.008,.003,.008]),self.band*1.4,n=9,m=5,tag='purse')
+            for i,thread in [(1,lining),(8,self.band if not rolled else lining*.76)]:
+                costume.turned(self,'Brocade',V[i],W[i],.0019,thread,'cuff')
+            if not rolled and (self.cut.work or self.cut.ornate or self.cut.bound):
+                costume.over_sleeve(self,V,W)
+
     def boots(self,high=.25):
         k=self.k;a=self.a;b=self.rig.weight
         for s,g in LR:
@@ -548,7 +551,12 @@ class Outfit:
                 width=np.interp(z,[.09,.21,.33,.4,.49,.52,.58,.72,.88],[.033,.041,.056,.063,.054,.055,.064,.078,.082])
                 freq=sin(z*56.+g)
                 R=width+.003*np.cos(10*A+freq)+.0022*sin(z*89)*np.sin(A+z*29)
-                V=O+k*np.stack([x*R,y*(R+.006)-.021*np.exp(-((z-.413)/.143)**2),.004*np.sin(3*A+32*z)],-1)
+                # Taper the hidden return inside the tunic. A full thigh
+                # at the upper cut was visible through the side at rest.
+                turn=ease((z-end+.012)/.074)
+                V=O+k*np.stack([x*R*(1.-.33*turn)-g*.012*turn,
+                                y*(R+.006)*(1.-.27*turn)-.021*np.exp(-((z-.413)/.143)**2),
+                                .004*np.sin(3*A+32*z)],-1)
                 return V,np.repeat(W[None],n,axis=0),(.74+.059*np.cos(10*A+freq))[:,None]
             end=getattr(self,'hem',.593)
             if end+.146>height:
@@ -568,6 +576,12 @@ class Outfit:
         z0=np.interp(abs(t),[0,.47,.654,.94,1.22,1.69,1.91], [.004,-.004,.005,.021,.033,.06,.037])
         z1=-.041+.032*(1.-np.maximum(0.,y))**.35
         z0+=np.minimum(1.,(abs(t)/1.73)**4)*.012
+        if self.cut.street:
+            # Sideburns narrow under the ear. The moustache blends into
+            # the beard instead of ending above an exposed lip corner.
+            z0+=np.interp(abs(t),[0.,.27,.51,.86,1.33,1.66,1.91],[.001,.001,.018,.013,.003,-.003,-.022])
+            z0+=.0019*np.sin(19*t+self.cut.phase)+.0012*np.sin(43*t)
+            z1+=.0067*np.sin(3*t+self.cut.phase)*(1.-abs(t)/1.94)
         z1+=.048*np.maximum(0.,(abs(t)-1.01)/.9)**1.4
         z=between(z1[:,None],z0[:,None],u)[:,:,0]
         depth=(.061+.015*y+.003*np.sin(21*t+2*u))
@@ -585,7 +599,13 @@ class Outfit:
         center=O+k*np.array([0.,-.028,-.021-.026*size])
         base[:,[0,-1],:]+=k*np.array([[.012,.005,0.],[-.012,.005,0.]])
         V=np.concatenate((np.tile(center,(1,n,1))+.00004*radial,base),axis=0)
-        self.sheet('Lock',V,'head',self.hair*.63,flip=True,cyclic=False,tag='beard')
+        if self.cut.street:
+            V[-1]-=radial*.0017*k
+            shade=self.hair*(.78+.17*np.cos(34*t+u*9.5)+.15*np.sin(17*t+u*4.))[:,:,None]
+            shade*=np.linspace(.51,1.38,len(shade))[:,None,None]
+            tint=np.concatenate([shade[:1],shade])
+        else:tint=self.hair*.63
+        self.sheet('Lock',V,'head',tint,flip=True,cyclic=False,tag='beard')
         for j in range(n-1,0,-1):
             line=V[1:,j].copy()
             end=11+(j%3)
@@ -594,20 +614,36 @@ class Outfit:
             line[0,2]-=k*self.rng.uniform(.002,.007)*size
             line[:,0]+=.0021*k*np.sin(2*l+j*.21)
             r=self.rng.uniform(.0032,.0051)*np.power(np.maximum(.05,np.sin(l)),.61)*k
+            if self.cut.street:
+                end=13
+                line[:,2]+=k*.0019*np.cos(l*3.+.661*j)
+                line[0,2]-=k*.0045*np.cos(2.54*j)*size
+                line[-1,2]+=k*(.0019+.0037*np.sin(j*1.612))
+                line[:,0]+=k*(.0021*np.sin(4*l+.23*j)+.0015*np.cos(l+.66*j))
+                line[:,1]+=k*.0012*np.cos(l*4+.56*j)
+                line[-1]-=.0035*k*radial[j]
+                r*=.79+.16*np.cos(2.4*j)
+                r[[0,-1]]*=.29
             self.tube('Lock',line[:end+1],'head',r[:end+1],self.hair*self.rng.uniform(.62,1.42),5,tag='beard')
         for g in [-1,1]:
-            for j in range(11):
+            for j in range(15 if self.cut.street else 11):
                 u=np.linspace(.0,1.,13)
                 # Shorter hairs at the centre. Sweep the tips outside the
                 # mouth instead of covering the lip corners when he smiles.
                 x=.00124+j*.00051+u*(.0253-.00017*j+.00093*np.sin(1.81*j))
                 z=-.0538-.0047*u-.0092*u*u-.00067*j+.00089*np.sin(j+7*u)
+                if self.cut.street:
+                    x+=.0059*u+.0014*np.sin(j*2.42+u*pi)-.0011*np.cos(pi*u)
+                    z+=.0053-.0052*u-.0084*u**2+.0012*np.sin(j*2.69)+.0016*np.sin(j*.77+7*u)
                 v=eye+k*np.stack([g*x,u*0.,z],-1)
                 v[:,1]=eye[1]+k*.069
                 v[:,1]-=self.cast(v,[0.,-1.,0.])
                 v[:,1]+=k*(.00075+.0018*np.sin(pi*u)+.00026*j)
+                if self.cut.street:
+                    v[:,1]+=k*(.0026*np.sin(pi*u)+.0015*u)
                 for _ in range(2):v[1:-1]=.52*v[1:-1]+.24*(v[:-2]+v[2:])
-                self.tube('Lock',v,'head',k*(.00021+.00126*np.sin(pi*u)**.61),self.hair*self.rng.uniform(.74,1.33),n=5,tag='moust')
+                width=.00151 if self.cut.street else .00126
+                self.tube('Lock',v,'head',k*(.00021+width*np.sin(pi*u)**.61),self.hair*self.rng.uniform(.74,1.33),n=5,tag='moust')
 
     def hat(self,shade=0x8c5443,style='felt'):
         k=self.k;a=self.a
@@ -701,8 +737,14 @@ class Outfit:
         if rich:
             # Little bronze and glass pin.
             P=points[5,31]
-            self.bead('CopperThin',P,b('spine_03'),k*np.array([.028,.008,.028]),0xd6a864,n=16,m=9,tag='pin')
-            self.bead('Iris',P+k*np.array([0.,.007,0.]),b('spine_03'),k*np.array([.014,.004,.014]),0x066167,n=14,m=8,tag='pin')
+            if self.cut.street:
+                n=normals(points.reshape(-1,3),self.buffers[self.pieces['veil'][5]][4])
+                normal=n[5*46+31]
+                if normal[1]<0.:normal=-normal
+                costume.brooch(self,P+.015*k*normal,ww[5,0],normal)
+            else:
+                self.bead('CopperThin',P,b('spine_03'),k*np.array([.028,.008,.028]),0xd6a864,n=16,m=9,tag='pin')
+                self.bead('Iris',P+k*np.array([0.,.007,0.]),b('spine_03'),k*np.array([.014,.004,.014]),0x066167,n=14,m=8,tag='pin')
     def mantle(self,shade=0x744039,length=.851,full=False):
         a=self.a;k=self.k;neck=a.joint('neck_01')[2]/k;b=self.rig.weight
         u=np.linspace(-1.,1.,72)
@@ -727,5 +769,19 @@ class Outfit:
         for _ in range(2):V[1:-1]=.61*V[1:-1]+.195*(V[2:]+V[:-2])
         C[[1,-2,-4]]=self.band
         self.sheet('Homespun',V,W,C,cyclic=False,flip=True,tag='mantle')
+        if self.cut.street:
+            # Fold the upper opening back against the neck, with a narrow
+            # band of the mantle lining visible across the shoulders.
+            rim=V[0].copy()
+            inner=rim.copy()
+            inner[:,:2]*=.54
+            inner[:,2]-=.035*k
+            self.sheet('Homespun',np.stack([inner,rim,V[1]]),
+                       np.stack([W[0],W[0],W[1]]),color(shade)*.71,
+                       cyclic=False,flip=True,tag='mantle')
+            self.tube('Brocade',rim,W[0],.0021*k,self.band*.83,n=5,tag='mantle')
         for j in [0,-1]:self.tube('Brocade',V[:,j],W[:,j],.004*k,self.band,n=6,tag='mantle')
-        self.bead('CopperThin',V[7,0],W[7,0],k*np.array([.023,.011,.023]),self.band,n=16,m=8,tag='mantle')
+        if self.cut.street:
+            costume.brooch(self,V[7,0]+[0.,.009*k,0.],W[7,0],unitrow(np.array([-.14,1.,.33])))
+        else:
+            self.bead('CopperThin',V[7,0],W[7,0],k*np.array([.023,.011,.023]),self.band,n=16,m=8,tag='mantle')
