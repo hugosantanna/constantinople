@@ -40,6 +40,14 @@ function speak(b, id, player) {
     assert.ok(line?.choices.some(c => c.id === id), id + ' not available in ' + b.state.phase);
     const result = b.choose(line.node, id, player);
     assert.equal(result.ok, true, line.node + '/' + id);
+    if (result.outcome) {
+        const ending = copy.bargains[id];
+        assert.equal(result.dialogue.speaker, 'well');
+        assert.equal(result.dialogue.text, ending.close);
+        assert.equal(b.describe().objective, ending.result);
+        assert.notDeepEqual(ending.close, ending.result);
+        assert.notDeepEqual(ending.close, ending.well);
+    }
     assert.equal(b.choose(line.node, id, player).ok, false, 'A stale reply was accepted');
     return result;
 }

@@ -162,7 +162,8 @@ export class Quay {
             s.phase = 'done';
             s.choice = choiceId;
             s.failure = null;
-            ending = { node: 'quay.done.' + speaker, speaker, text: this.outcome.text, gesture: 'talk', choices: [] };
+            ending = { node: 'quay.done.' + speaker, speaker,
+                text: resultFor(this.lead, s).close, gesture: 'talk', choices: [] };
         } else {
             s.failure = null;
             s.hint = false;

@@ -187,8 +187,10 @@ export const bargains = {
     trial: {
         kinds: ['single', 'double', 'six', 'spread'],
         text: t('One paid grip. No promise for tomorrow.', 'Uma alça paga. Sem promessa para amanhã.'),
-        result: t('“One, then. I can sleep as long as I like.” Zoe takes the first payment. Before you reach the corner she’s already threading a needle.',
-            '“Uma, então. Durmo até a hora que quiser.” Zoé recebe o primeiro pagamento. Antes que você vire a esquina, ela já passa a linha na agulha.'),
+        close: t('One, then. I can sleep as late as I like. Irene, where did you leave that needle?',
+            'Uma, então. Posso dormir até a hora que eu quiser. Irene, onde você deixou aquela agulha?'),
+        result: t('Zoe takes the first payment. Before you reach the corner she’s already threading a needle.',
+            'Zoé recebe o primeiro pagamento. Antes que você vire a esquina, ela já passa a linha na agulha.'),
         well: t('I slept till the neighbour’s cock crowed. At noon. A very good bird.', 'Dormi até o galo do vizinho cantar. Ao meio-dia. Que belo galo.'),
         anna: t('A good handle. I left it on the basket that travels furthest.', 'Uma boa alça. Deixei na cesta que vai mais longe.'),
         grips: 1, work: 'one_trial', place: 'bakery'
@@ -197,8 +199,10 @@ export const bargains = {
         kinds: ['double'],
         text: t('One for Zoe, one for Irene. Let them choose the hours.',
             'Uma para Zoé, outra para Irene. Elas decidem os horários.'),
-        result: t('“Two. Only I get the morning light.” Irene laughs behind the shutter. A chair scrapes. The two women make room at the window.',
-            '“Duas. Mas a luz da manhã fica para mim.” Irene ri atrás da veneziana. Uma cadeira arrasta. As duas abrem espaço junto à janela.'),
+        close: t('Two. Only I get the morning light. Irene, you can have the chair with all four legs.',
+            'Duas. Mas a luz da manhã fica para mim. Irene, pode ficar com a cadeira que tem as quatro pernas.'),
+        result: t('Irene laughs behind the shutter. A chair scrapes. The two women make room at the window.',
+            'Irene ri atrás da veneziana. Uma cadeira arrasta. As duas abrem espaço junto à janela.'),
         well: t('She left me the light and took my good scissors.', 'Ela me deixou a luz e ficou com a minha tesoura boa.'),
         anna: t('Two grips. I know which is Zoe’s by the last long stitch.', 'Duas alças. Reconheço a de Zoé pelo último ponto comprido.'),
         grips: 2, work: 'two_trials', place: 'window'
@@ -206,8 +210,10 @@ export const bargains = {
     six: {
         kinds: ['six'],
         text: t('Offer Zoe all six, collected at the bakery.', 'Oferecer as seis a Zoé com retirada na padaria.'),
-        result: t('“Two a morning. One day off in the middle.” Zoe sends a thread down to measure six handles. It reaches you with a loop for your thumb.',
-            '“Duas por manhã. Um dia de folga no meio.” Zoé baixa um fio para medir seis alças. Ele chega com uma laçada para o seu polegar.'),
+        close: t('Two a morning. One day off in the middle. Hold still. Let me see how wide your thumb is.',
+            'Duas por manhã. Um dia de folga no meio. Não mexa a mão. Deixe eu ver a largura do seu polegar.'),
+        result: t('Zoe sends a thread down to measure six handles. It reaches you with a loop for your thumb.',
+            'Zoé baixa um fio para medir seis alças. Ele chega com uma laçada para o seu polegar.'),
         well: t('I can see the baskets coming from up here. One has a sailor’s knot.', 'Daqui de cima vejo as cestas chegando. Uma tem um nó de marinheiro.'),
         anna: t('She asked for a day off. I asked how far ahead she could count.', 'Pediu um dia de folga. Perguntei até onde ela sabia contar.'),
         grips: 6, work: 'six_private', place: 'bakery'
@@ -215,8 +221,10 @@ export const bargains = {
     circle: {
         kinds: ['six', 'spread'],
         text: t('Six women. Six grips at the same price.', 'Seis mulheres. Seis alças pelo mesmo preço.'),
-        result: t('“Six hands, six names if we choose.” Zoe calls the price herself. Five voices answer. A sixth, much lower, asks for a handle for his pot.',
-            '“Seis mãos. Seis nomes, se a gente quiser.” Zoé anuncia o preço. Cinco vozes respondem. Uma sexta, bem grossa, pede uma alça para a panela.'),
+        close: t('Six hands. Six names if we choose. Listen now. I’m going to call the price before anyone can say it for us.',
+            'Seis mãos. Seis nomes, se a gente quiser. Escute. Vou anunciar o preço antes que alguém fale por nós.'),
+        result: t('Zoe calls the price herself. Five voices answer. A sixth, much lower, asks for a handle for his pot.',
+            'Zoé anuncia o preço. Cinco vozes respondem. Uma sexta, bem grossa, pede uma alça para a panela.'),
         well: t('We had to turn him down. We’d have had to carry the pot to test it.',
             'Tivemos que recusar. Para testar a alça teríamos que carregar a panela.'),
         anna: t('They came for their pay together. They took turns counting it.', 'Vieram juntas receber. Cada uma contou um pouco.'),
@@ -225,8 +233,10 @@ export const bargains = {
     water: {
         kinds: ['single', 'double', 'six', 'spread'],
         text: t('Keep the grip for the woman who brings water.', 'Guardar a capa para a mulher que traz água.'),
-        result: t('“I’d rather pay a debt.” Zoe slips the blue grip over a pail handle. That evening the woman at the well takes her glove off.',
-            '“Prefiro pagar uma dívida.” Zoé encaixa a capa azul na alça de um balde. Naquela tarde, a mulher do poço tira a luva.'),
+        close: t('I’d rather pay a debt. See the glove she wears to draw water? You can put two fingers through the hole in the palm.',
+            'Prefiro pagar uma dívida. Viu a luva que ela usa para tirar água? Cabem dois dedos no furo da palma.'),
+        result: t('Zoe slips the blue grip over a pail handle. That evening the woman at the well takes her glove off.',
+            'Zoé encaixa a capa azul na alça de um balde. Ao cair da noite, a mulher do poço tira a luva.'),
         well: t('She brought me water every evening. She never asked for a thing.', 'Toda noite ela me trazia água. Nunca me pediu nada.'),
         anna: t('I’ve seen that pail. I have half a mind to lend her my baskets.', 'Vi aquele balde. Estou pensando em emprestar minhas cestas a ela.'),
         grips: 0, work: 'water_debt', place: 'well'

@@ -304,7 +304,7 @@ export class Basket {
             }
         }
         this.serial++;
-        const done = this.complete && { node: 'basket.done.' + speaker, speaker, text: this.outcome.text,
+        const done = this.complete && { node: 'basket.done.' + speaker, speaker, text: bargains[s.decision].close,
             choices: [], gesture: 'talk' };
         const dialogue = close ? null : done || this.talk(speaker, player);
         if (dialogue?.art && ['roll', 'tuck', 'add', 'back'].includes(id)) dialogue.art.move = id;

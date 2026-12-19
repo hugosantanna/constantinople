@@ -136,7 +136,11 @@ test('all nine decisions, including each resource cost, survive replay with the 
             assert.equal(q.describe().evidence, chapter.read);
             q = resume(q);
             const result = say(q, row.id);
-            assert.equal(result.dialogue.text, row.result);
+            assert.equal(result.dialogue.text, row.close);
+            assert.equal(result.dialogue.speaker, lead.speaker);
+            assert.equal(q.describe().objective, row.result);
+            assert.notDeepEqual(row.result, row.close);
+            assert.notDeepEqual(row.echo, row.close);
             assert.equal(q.game.coins, coins - (row.cost ?? 0));
             assert.equal(q.game.xp, xp + 24);
             assert.equal(q.echo(lead.speaker), row.echo);
