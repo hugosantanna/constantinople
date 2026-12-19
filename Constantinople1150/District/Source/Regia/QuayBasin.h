@@ -13,7 +13,8 @@ class FQuayBasin
 public:
     void Open(UMaterialInstanceDynamic* Material,UInstancedStaticMeshComponent* Spray,
               const TArray<FVector>& Obstacles,FVector2D Origin,FVector2D Axis);
-    void Advance(bool Nearby,float Dt);
+    using FSurfaceQuery=TFunctionRef<double(const FVector&)>;
+    void Advance(bool Nearby,float Dt,FSurfaceQuery HeightAt);
     void Disturb(const FVector2D& UV,double Radius,double Drive,double Aeration);
     void Splash(const FVector2D& UV,const FVector& P,const FVector& Velocity,double Power);
     FVector2D Sample(const FVector2D& UV) const;
@@ -41,6 +42,6 @@ private:
     bool Active=false;
     void Integrate();
     void Upload();
-    void UpdateDrops(float Dt);
+    void UpdateDrops(float Dt,FSurfaceQuery HeightAt);
     void Reset();
 };

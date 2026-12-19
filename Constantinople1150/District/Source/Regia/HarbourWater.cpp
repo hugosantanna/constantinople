@@ -178,10 +178,51 @@ bool FHarbourWater::Immerse(UStaticMeshComponent* Body,FName Surface,FName Kind,
     const double Ratio=Strait::Density(Surface,Kind,State.WetSeconds);
     if(Ratio>1.&&Depth>Radius&&!Body->IsAnyRigidBodyAwake())return Strike;
     const double Gravity=FMath::Abs(Body->GetWorld()->GetGravityZ());
-    const double Rate=Wet*(4.7+FMath::Min(10.,Delta.Size()*.013));
-    FVector Acc=Delta*((1.-FMath::Exp(-Rate*Dt))/Dt);
-    Acc.Z+=Gravity*Wet/Ratio;
-    Body->AddForce(Acc*Mass);
+    auto Acceleration=[=](double Portion,const FVector& Slip)
+    {
+        const double Rate=Portion*(4.7+FMath::Min(10.,Slip.Size()*.013));
+        return Slip*((1.-FMath::Exp(-Rate*Dt))/Dt)+FVector(0.,0.,Gravity*Portion/Ratio);
+    };
+    if(Ratio<1.&&Depth<Radius*1.8)
+    {
+        // The stock pivots sit on the counter. Use the displacement
+        // envelope in local space so a tipped basket has a different
+        // waterplane. The rope bail above a bucket encloses only air.
+        const FTransform Frame=Body->GetComponentTransform();
+        const auto Bounds=Body->GetStaticMesh()->GetBounds();
+        FVector Extent=Bounds.BoxExtent;
+        FVector Centre=Bounds.Origin;
+        if(Kind==TEXT("Bucket"))Centre.Z=Extent.Z=15.;
+        const FVector Half=Extent*.5;
+        const FVector Vertical=Frame.InverseTransformVectorNoScale(FVector::UpVector).GetAbs();
+        const double Reach=FMath::Max(1.4,FVector::DotProduct(Vertical,Half*Frame.GetScale3D().GetAbs()));
+        for(int32 K=0;K<8;++K)
+        {
+            const FVector Offset(K&1?Half.X:-Half.X,K&2?Half.Y:-Half.Y,K&4?Half.Z:-Half.Z);
+            const FVector Probe=Frame.TransformPosition(Centre+Offset);
+            const auto Liquid=SurfaceAt(Probe);
+            const double H=Liquid.Height-Probe.Z;
+            const double Fill=FMath::Clamp(.5+.5*H/Reach,0.,1.);
+            if(Fill<=0.)continue;
+            const FVector Slip=Liquid.Flow*Transmission-Body->GetPhysicsLinearVelocityAtPoint(Probe);
+            // Applying each share off centre allows the water to turn the
+            // ware. The eight shares sum to full displacement when covered.
+            Body->AddForceAtLocation(Acceleration(Fill,Slip)*(Mass*.125),Probe);
+        }
+        if(State.WetSeconds>1.25f)
+        {
+            if(State.RidingSamples++==0)
+            {
+                State.AfloatAt=At;
+                State.LowWaterCm=State.HighWaterCm=At.Z;
+            }
+            State.LowWaterCm=FMath::Min(State.LowWaterCm,At.Z);
+            State.HighWaterCm=FMath::Max(State.HighWaterCm,At.Z);
+            State.AngularSpeed=FMath::Max(State.AngularSpeed,Body->GetPhysicsAngularVelocityInDegrees().Length());
+            State.TravelCm=FMath::Max(State.TravelCm,FVector::Dist2D(State.AfloatAt,At));
+        }
+    }
+    else Body->AddForce(Acceleration(Wet,Delta)*Mass);
     // Momentum opposite to buoyancy and drag excites much smaller waves
     // as the bucket bobs. Limit the reaction from tiny, fast bodies.
     if(!Strike&&Depth<Radius*1.4&&Seconds-State.LastEntry>.21)
@@ -294,7 +335,7 @@ void FHarbourWater::Advance(UWorld* World,const FVector& Listener,float Dt)
     Seconds=World->GetTimeSeconds();
     const FVector2D L=Strait::Coordinates(Listener);
     InBasin=FMath::Abs(L.X)<111.&&L.Y>-17.&&L.Y<148.;
-    Basin.Advance(InBasin,Dt);
+    Basin.Advance(InBasin,Dt,[this](const FVector& Where){return Level(Where);});
     for(int32 I=0;I<UE_ARRAY_COUNT(Boats);++I)
     {
         auto& B=Boats[I];

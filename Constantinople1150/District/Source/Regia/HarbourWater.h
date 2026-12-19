@@ -13,6 +13,9 @@ struct FImmersion
     double LastEntry=-10.;
     float WetSeconds=0.f;
     float SurfaceOffsetCm=0.f;
+    int32 RidingSamples=0;
+    double LowWaterCm=0.,HighWaterCm=0.,AngularSpeed=0.,TravelCm=0.;
+    FVector AfloatAt=FVector::ZeroVector;
 };
 
 // Metres in the exported model, centimetres at the physics boundary.

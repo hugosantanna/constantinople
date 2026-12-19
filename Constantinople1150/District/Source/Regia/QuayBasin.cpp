@@ -215,7 +215,7 @@ void FQuayBasin::Splash(const FVector2D& UV,const FVector& P,const FVector& Velo
     Thrown+=Count;
 }
 
-void FQuayBasin::UpdateDrops(float Dt)
+void FQuayBasin::UpdateDrops(float Dt,FSurfaceQuery HeightAt)
 {
     auto* Mesh=SprayMesh.Get();
     if(Drops.IsEmpty()&&(!Mesh||!Mesh->GetInstanceCount()))return;
@@ -227,7 +227,9 @@ void FQuayBasin::UpdateDrops(float Dt)
         const double T=Drop.Age;
         const FVector At=Drop.Start+Drop.Velocity*T-FVector(0.,0.,490.*T*T);
         const FVector Speed=Drop.Velocity-FVector(0.,0.,980.*T);
-        if(At.Z<Drop.Start.Z&&Speed.Z<0.)
+        // The crest that launched a droplet may already have passed.
+        // Return momentum to the instantaneous moving surface.
+        if(Speed.Z<0.&&At.Z<=HeightAt(At))
         {
             const FVector2D Where((At.X*.01-Gate.X)*BasinCos+(At.Y*.01-Gate.Y)*BasinSin,
                                  (At.Y*.01-Gate.Y)*BasinCos-(At.X*.01-Gate.X)*BasinSin);
@@ -274,7 +276,7 @@ void FQuayBasin::Reset()
     Upload();
 }
 
-void FQuayBasin::Advance(bool Nearby,float Dt)
+void FQuayBasin::Advance(bool Nearby,float Dt,FSurfaceQuery HeightAt)
 {
     if(!State.Num())return;
     if(!Nearby)
@@ -283,7 +285,7 @@ void FQuayBasin::Advance(bool Nearby,float Dt)
         return;
     }
     Active=true;
-    UpdateDrops(Dt);
+    UpdateDrops(Dt,HeightAt);
     Bank+=FMath::Clamp(double(Dt),0.,.1);
     bool Changed=false;
     while(Bank>=Tick)

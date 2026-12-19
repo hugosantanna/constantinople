@@ -116,6 +116,10 @@ void ADistrictMode::TestSea(AVisitor* V,APlayerController* PC,float Dt)
             const double Gap=C.Origin.Z-C.BoxExtent.Z-Bed.ImpactPoint.Z;
             const double Speed=Clay->GetPhysicsLinearVelocity().Length();
             TradeAudit=FString::Printf(TEXT("bedGapCm=%.2f\nclaySpeedCmSec=%.2f\n"),Gap,Speed);
+            TradeAudit+=FString::Printf(TEXT("pailWetSamples=%d\npailHeaveCm=%.2f\npailSpinDegSec=%.2f\npailDriftCm=%.2f\n"),
+                P.RidingSamples,P.HighWaterCm-P.LowWaterCm,P.AngularSpeed,P.TravelCm);
+            if(P.RidingSamples<32||P.HighWaterCm-P.LowWaterCm<1.||P.TravelCm<8.||P.AngularSpeed<1.)
+            {Fail(TEXT("bucket did not respond to waves and current"));return;}
             UE_LOG(LogTemp,Display,TEXT("REGIA grounding %s gap %.1f cm speed %.1f cm/s"),
                 *GetNameSafe(Bed.GetComponent()),Gap,Speed);
             if(FMath::Abs(Gap)>8.||Speed>6.)
