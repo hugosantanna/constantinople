@@ -355,8 +355,17 @@ void FYard::UpdateCamera(float Dt,float Aspect)
         const double Detail=FilmView=="Contact"?1.-FMath::SmoothStep(174.,375.,Gap):0.;
         const FVector Mid=(A.Feet+B.Feet)*.5;
         Target=Mid+F*(Detail*FMath::Min(41.,.27*Gap))+FVector(0,0,103.+9.*Detail);
-        const double Angle=F.Rotation().Yaw-110.-45.*Detail;
-        const double Room=B.Creature=="gryphon"?358.:B.Creature.IsNone()?255.:285.;
+        double Angle=F.Rotation().Yaw-110.-45.*Detail;
+        double Room=B.Creature=="gryphon"?358.:B.Creature.IsNone()?255.:285.;
+        // Keep the raised mace and outer flight feathers in the wide shot.
+        // Fixed framing per opponent avoids a zoom on every wind-up.
+        if(FilmView=="Ringside"&&(B.Creature=="sentinel"||B.Creature=="gryphon"))
+        {
+            const bool Wings=B.Creature=="gryphon";
+            Target=Mid+F*(Wings?96.:18.)+FVector(0.,0.,Wings?143.:122.);
+            Angle=F.Rotation().Yaw-93.;
+            Room=Wings?410.:348.;
+        }
         const double Span=FMath::Max((Room-81.*Detail)*FMath::Max(1.f,Aspect),Gap+195.-60.*Detail);
         const double Arm=FMath::Lerp(FMath::Min(.85*Radius,Span*.92),160.,Detail);
         const FVector Want=Target-FRotator(0.,Angle,0.).Vector()*Arm+FVector(0,0,42.+156.*Detail);

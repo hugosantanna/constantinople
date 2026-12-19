@@ -15,6 +15,7 @@ struct FCritterPose
     double Time=0.,Dt=0.,Gap=0.,HP=1.; // seconds, target distance cm, health fraction
     double Speed=0.,Move=0.,Stride=0.,Forward=0.,Strafe=0.; // cm/s, 0..1, radians, signed -1..1
     double Progress=0.,Impact=.5; // 0..1 progress, contact fraction of full action
+    double Draw=0.; // carry the last pull fraction through a bow release
     double Before=0.,After=0.; // Before reaches 1 at contact and stays. After 0 until contact, 1 at finish.
     double Guard=0.,Hit=0.,Down=0.; // smoothed guard 0..1, recent hit decays 1..0, death 0..1
 };

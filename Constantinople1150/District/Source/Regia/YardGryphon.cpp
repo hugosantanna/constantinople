@@ -725,6 +725,8 @@ static void Legs(FYardCreature& C,const FCritterPose& P,const FBeat& M,double S)
         C.Socket("hand",Paw);
         C.Socket("weapon",Foot.TransformPosition({16.,0.,-6.1}));
         C.Socket("tip",Foot.TransformPosition({29.44,0.,-12.56}));
+        C.Socket("clawL",Foot.TransformPosition({26.44,-6.1*2.27,-12.56}));
+        C.Socket("clawR",Foot.TransformPosition({26.44, 6.1*2.27,-12.56}));
     }
     // Rear. The hock sits above and behind the weight-bearing pads.
     const FVector Hip=M.Spine.TransformPosition({-57.,S*19.3,1.});
@@ -765,6 +767,8 @@ static void Wings(FYardCreature& C,const FCritterPose& P,const FBeat& M,double S
                                S*(3.2*M.Rest+5.5*Trail+2.4*M.Guard-26.*Fold)),{-18.,17.*S,51.});
     C.Part(Right?"RightFold":"LeftFold",Base,[S](FBench& B){WingRoot(B,S);});
     C.Part(Right?"RightFlight":"LeftFlight",Bend*Base,[S](FBench& B){WingFan(B,S);});
+    C.Socket(Right?"cuffR":"cuffL",(Bend*Base).TransformPosition({14.,7.*S,22.}));
+    C.Socket(Right?"flightR":"flightL",(Bend*Base).TransformPosition({-80.,7.3*S,87.}));
 }
 
 static void Tail(FYardCreature& C,const FBeat& M)

@@ -1,4 +1,5 @@
 #include "YardEffects.h"
+#include "YardHuntFX.h"
 #include "Yard.h"
 #include "YardForge.h"
 #include "YardForgeTools.h"
@@ -181,7 +182,7 @@ void FYardEffects::Update(APassers& Cast,const FYard& G,float Dt,float Fill,floa
         const auto Weapon=A.Weapon();
         const FVector Tip=G.Arms->Socket(Side,"tip");
         if(Preview&&Side)continue;
-        if(Weapon=="emberblade"||Weapon=="froststaff")
+        if(!G.HuntPreview()&&(Weapon=="emberblade"||Weapon=="froststaff"))
         {
             const int32 Tint=Ink(Weapon);
             Shine(Side,Tip,Tint,float(1.85+.45*FMath::Sin(16*T)));
@@ -196,7 +197,8 @@ void FYardEffects::Update(APassers& Cast,const FYard& G,float Dt,float Fill,floa
         if(Action.Kind=="cast"&&!Action.Fired)
         {
             const double U=FMath::Min(1.,double(Action.Elapsed/FMath::Max(.03f,Action.Contact)));
-            const FVector P=G.Arms->Socket(Side,"hand")+A.Facing()*13;
+            const FName Origin=A.Creature=="gryphon"?"muzzle":A.Creature=="sentinel"?"shield":"hand";
+            const FVector P=G.Arms->Socket(Side,Origin)+A.Facing()*13;
             const int32 Tint=Ink(Action.Spell);
             Shine(Side,P,Tint,float(.6+U*13.4));
             for(int32 K=0;K<22;K++)
@@ -206,7 +208,13 @@ void FYardEffects::Update(APassers& Cast,const FYard& G,float Dt,float Fill,floa
                 const FVector Q=P+FVector(R*FMath::Sin(Angle),R*FMath::Cos(Angle),R*FMath::Sin(Angle*3));
                 FX.Dash(Tint,Q,FMath::Lerp(Q,P,.16),.26+.52*Age);
             }
-            if(Action.Spell=="storm")FX.Orbit(Strike,Action.Target,150-88*U,3.,0.,Circle*U,1.14,38);
+            if(Action.Spell=="storm")
+            {
+                // Match the fixed 164 cm test in FYard::Strike all the way
+                // to release. A shrinking edge invites a false safe step.
+                if(A.Creature=="gryphon")FX.Orbit(Strike,Action.Target,164.,3.,0.,Circle,.58+.56*U,38);
+                else FX.Orbit(Strike,Action.Target,150-88*U,3.,0.,Circle*U,1.14,38);
+            }
         }
         if(A.Effects.FindRef("ward")>0)
         {
@@ -293,6 +301,10 @@ void FYardEffects::Update(APassers& Cast,const FYard& G,float Dt,float Fill,floa
             if(Q.Z>G.Centre.Z)FX.Dash(Tint,Q,Q-Velocity*(.041*Spare),Spare*(Block?1.25:.86));
         }
     }
+    // Gameplay strokes take priority when several effects overlap.
+    if(G.Hunting())YardHuntFX::Draw(G,
+        [&](FName Tint,FVector A,FVector B,double Width){FX.Dash(Ink(Tint),A,B,Width);},
+        [&](int32 Side,FName Tint,FVector P,float Power){Shine(Side,P,Ink(Tint),Power);});
     for(int32 I=0;I<4;I++)if(Energy[I]<=0&&Lights[I].IsValid())Lights[I]->SetVisibility(false);
     for(int32 I=0;I<Palettes;++I)if(Parts[I].IsValid())FX.Apply(*Parts[I],I,G.Centre);
 }

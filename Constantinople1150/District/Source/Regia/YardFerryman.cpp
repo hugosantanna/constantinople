@@ -737,6 +737,7 @@ static void Pose(FYardCreature& C,const FCritterPose& P)
     C.Socket("eyes",Head.TransformPosition({8.71,0.,1.45}));
     C.Socket("weapon",Rear);
     C.Socket("tip",Pole.TransformPosition({0.,0.,160.}));
+    C.Socket("barb",Pole.TransformPosition({13.89,0.,116.41}));
     C.Socket("shield",Front);
 
     for(double S:{-1.,1.})

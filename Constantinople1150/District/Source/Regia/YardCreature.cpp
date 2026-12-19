@@ -57,6 +57,7 @@ void FYardCreature::Update(APassers& Cast,FName Which,const FYardFighter& F,doub
     P.Time=F.Clock;P.Gap=Range;
     P.HP=FMath::Clamp(double(F.HP)/FMath::Max(1.f,F.Stats.HP),0.,1.);
     P.Progress=FMath::Clamp(double(X.Progress),0.,1.);
+    P.Draw=FMath::Clamp(double(F.Draw),0.,1.);
     if(X.Contact>0.f&&X.Duration>0.f)P.Impact=FMath::Clamp(double(X.Contact)/X.Duration,.001,.999);
     P.Before=FMath::Min(1.,P.Progress/P.Impact);
     P.After=FMath::Max(0.,(P.Progress-P.Impact)/(1.-P.Impact));
