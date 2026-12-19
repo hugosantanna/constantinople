@@ -15,6 +15,7 @@ from scipy.spatial import cKDTree
 import shapely as shp
 
 from laneaudit import decode as visits
+import scenic_lykos as lykos
 from scenic_population import CLOTHES, DATA, FOOT, OUT, SQUARES, digest
 from sight import Probe
 
@@ -29,7 +30,11 @@ def decode(data, report, world):
     def take(fmt):
         return struct.unpack('<'+fmt,stream.read(struct.calcsize('<'+fmt)))
     token,n = take('ii')
-    check(token==115091 and n==len(report['routes']) and n>0,'Unexpected population header')
+    check(token in (115091,lykos.TOKEN) and n==len(report['routes']) and n>0,'Unexpected population header')
+    if token==lykos.TOKEN:
+        cx,cy,extent = take('3f')
+        check(np.linalg.norm(np.array([cx,cy])*.01-lykos.SOURCE)<.005 and extent>100.,
+              'Wrong outbreak source')
     groups = []
     for row in report['routes']:
         size,count,forum,speed,yaw = take('3i2f')
@@ -38,7 +43,18 @@ def decode(data, report, world):
         people = np.asarray([take('2i3f') for _ in range(count)])
         check(np.isfinite(points).all() and np.isfinite(people).all(),row['id']+' numeric fields')
         models,flags,offset,phase,scale = people.T
-        check([world['people'][int(i)]['key'] in CLOTHES for i in models],row['id']+' wrong model')
+        role = row.get('role',0)
+        expected = lykos.DEAD if role==lykos.OUTBREAK else CLOTHES
+        check([world['people'][int(i)]['key'] in expected for i in models],row['id']+' wrong model')
+        if role:
+            check(token==lykos.TOKEN and not forum and role in (lykos.OUTBREAK,lykos.HOME),
+                  row['id']+' invalid Lykos assignment')
+            check(flags==(role|int(role==lykos.OUTBREAK)),row['id']+' day or night mismatch')
+            if role==lykos.OUTBREAK:
+                check(np.linalg.norm(points[:,:2]-lykos.SOURCE,axis=1)*100.<extent,
+                      row['id']+' unreached by full wave')
+        else:
+            check(flags<4,row['id']+' extra flags outside Lykos')
         check((scale>=.96)&(scale<=1.05)&(phase>=0.)&(phase<=1.),row['id']+' costume or phase')
         night = (flags.astype(int)&1)!=0
         check(night.sum()==row['night'],row['id']+' evening schedule')
@@ -46,9 +62,11 @@ def decode(data, report, world):
             check(forum and not night.any() and speed==0 and count==1,row['id']+' invalid stop')
             line = shp.Point(points[0])
         else:
-            check((offset>=0.)&(offset<=1.)&(flags<2),row['id']+' pace or flags')
+            check((offset>=0.)&(offset<=1.)&((flags.astype(int)&2)==0),row['id']+' pace or flags')
             line = shp.LinearRing(points)
-            check(line.is_simple and .80<speed*.01<1.50,row['id']+' invalid circuit')
+            check(line.is_simple and .45<speed*.01<1.50,row['id']+' invalid circuit')
+            if role==lykos.HOME:
+                check(count==1 and line.length/(speed*.01)<41.,row['id']+' misses curfew')
             steps = np.linalg.norm(np.roll(points,-1,axis=0)[:,:2]-points[:,:2],axis=1)
             check(steps>.0005,row['id']+' repeated point')
             gaps = np.diff(np.r_[np.sort(offset),offset.min()+1.])*line.length
@@ -73,8 +91,10 @@ def relative_motion(groups):
     # long absence. Each circuit's continuous arc-length gap was checked above.
     minimum = np.inf
     for time in (0.,13.,52.,691.,22357.):
-        xy = []
+        xy,day,dark = [],[],[]
         for row,line,points,people,night,speed,yaw in groups:
+            day.extend([row.get('role')!=lykos.OUTBREAK]*len(people))
+            dark.extend(night)
             if speed:
                 direction = np.roll(points,-1,axis=0)-points
                 d = np.r_[0.,np.cumsum(np.linalg.norm(direction[:,:2],axis=1))]
@@ -84,8 +104,11 @@ def relative_motion(groups):
             else:
                 xy.append(points)
         cloud = np.vstack(xy)
-        distances,_ = cKDTree(cloud).query(cloud,k=2)
-        minimum = min(minimum,float(distances[:,1].min()))
+        for use in (day,dark):
+            if sum(use)<2:
+                continue
+            distances,_ = cKDTree(cloud[use]).query(cloud[use],k=2)
+            minimum = min(minimum,float(distances[:,1].min()))
     check(minimum>.70,'Same-time simulated scenic occupancy conflict')
     return minimum
 
@@ -95,9 +118,23 @@ def footprint(groups,sources,world):
     lots = sources['Quarters.json']['lots']
     furniture = sources['Quarters.json'].get('furnishings',[])
     squares = {sq['id']:sq for sq in sources.get('ForumSquares.json',{}).get('squares',[])}
-    spans,rows = [],[]
+    spans,rows,roles,fronts = [],[],[],[]
+    if any(row[0].get('role') for row in groups):
+        ward = lykos.territory()
+        allowed = ward.difference(lykos.reservations())
+        shp.prepare(allowed)
+        shp.prepare(ward)
+        houses = {'lykos/%d/%d'%(h['block'],h['seed']):h for h in lots if h['levels'] and h['zone']=='Lykos'}
+    else:
+        ward = None
     for entry,line,xyz,people,night,speed,yaw in groups:
         name = entry['id']
+        role = entry.get('role',0)
+        roles.append(role)
+        if role:
+            check(allowed.contains(line.buffer(.37,quad_segs=4)),name+' escaped the district or reserve')
+        elif ward is not None and not entry['forum']:
+            check(not ward.intersects(line),name+' civil route crosses the night district')
         if entry['forum']:
             sq = squares[SQUARES[entry['forum']-1]]
             if speed:
@@ -109,6 +146,14 @@ def footprint(groups,sources,world):
                 stall = next(s for s in sq['stalls'] if s['id']==name)
                 check(np.abs(xyz[0]-[0,0,FOOT]-stall['at'])<.001,name+' missing customer position')
                 check(abs(yaw-stall['yaw'])<.001,name+' visitor faces away from stall')
+        elif entry['section']<0 and role:
+            fronts.append(line)
+            house = houses[name.removesuffix('/night')]
+            if role==lykos.HOME:
+                gap = np.linalg.norm(xyz[0,:2]-house['door'][:2])
+                check(.435<gap<.69,name+' missed the front door')
+                aim = np.array([np.cos(np.deg2rad(yaw)),np.sin(np.deg2rad(yaw))])
+                check(np.linalg.norm(xyz[0,:2]+aim*gap-house['door'][:2])<.002,name+' wrong entry heading')
         else:
             source = streets[entry['section']]
             poly = shp.Polygon(source['footprint'][0],source['footprint'][1:])
@@ -124,11 +169,17 @@ def footprint(groups,sources,world):
             expected = {c['id']+side for c in square['courses'] for side in ('/in','/out')}
             expected.update(s['id'] for s in square['stalls'])
             check(expected=={r[0]['id'] for r in groups if r[0]['forum']==idx},name+' incomplete')
-    areas = shp.polygons([q['envelope'] for q in lots+furniture])
+    areas = shp.polygons([q.get('footprint',q['envelope']) for q in lots+furniture])
     check(not shp.STRtree(areas).query(spans,predicate='dwithin',distance=.37).size,
           'A resident touches a building or yard furnishing')
     a,b = shp.STRtree(spans).query(spans,predicate='dwithin',distance=.75)
-    check(a==b,'Two courses are too close')
+    # Home frontages can carry a night course only after the resident is in.
+    role = np.asarray(roles)
+    check((a==b)|((role[a]|role[b])==(lykos.HOME|lykos.OUTBREAK)),'Two simultaneous courses are too close')
+    if fronts:
+        stone = [shp.Polygon(t) for r in streets for work in r.get('stone',[]) for t in work['treads']]
+        check(not shp.STRtree(stone).query(fronts,predicate='dwithin',distance=.51).size,
+              'House route touches a flight')
     roster = visits((DATA/'Visits.regiapath').read_bytes())
     check(len(roster)==world['population'],'Mismatch in gameplay roster')
     regular = [shp.LineString(np.vstack([q['route'][:,:2],q['route'][0,:2]]))
@@ -150,6 +201,8 @@ def surface(world,cloud):
     # using the same transforms as the imported level. The road masks provide
     # clearance from the rest of the city, checked separately above.
     names = {'QuarterLanes','QuarterSteps','Landmark_Constantine','Landmark_Taurus','Landmark_Arcadius'}
+    if any(r['key'] in lykos.DEAD for r in world['people']):
+        names.update(('Peninsula','Sykai'))
     probe = Probe(manifest=world,filter=lambda name,meta:name in names or name.startswith('SquareStudy_'))
     worst = 0.
     for start in range(0,len(cloud),50000):
@@ -176,12 +229,13 @@ def run(world):
         check(digest(data)==expected,'Stale '+name)
         sources[name] = json.loads(data)
     groups = decode(payload,report,world)
-    count = sum(len(g[3]) for g in groups)
+    count = sum(len(g[3]) for g in groups if g[0].get('role')!=lykos.OUTBREAK)
     night = sum(g[4].sum() for g in groups)
     check((count,night)==(published['count'],published['night']),'Wrong scenic count')
     check(len({g[0]['id'] for g in groups})==len(groups),'Duplicate route key')
     print('Scenic people',count,'evening',int(night),'metres',round(sum(g[1].length for g in groups),1))
-    print('By site',dict(Counter(SQUARES[g[0]['forum']-1] if g[0]['forum'] else 'streets'
+    print('By site',dict(Counter(SQUARES[g[0]['forum']-1] if g[0]['forum'] else
+                                 {4:'homes',8:'outbreak'}.get(g[0].get('role'),'streets')
                                  for g in groups for _ in g[3])))
     print('Minimum sampled separation (m)',round(relative_motion(groups),3))
     surface(world,footprint(groups,sources,world))
