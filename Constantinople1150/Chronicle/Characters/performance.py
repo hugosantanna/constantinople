@@ -1,0 +1,420 @@
+"""Root-free gestures, weapon handling and footwork for the four adults.
+
+All poses are evaluated in District coordinates before the glTF axis change.
+A clip includes its end sample. Contact times are seconds, not frame numbers.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from functools import lru_cache
+from math import cos, pi, radians, sin, tau
+
+import numpy as np
+from scipy.interpolate import PchipInterpolator
+
+from kit import LR, Pose, angle, atelier, between, ease, motion, unit, visitor
+
+
+@dataclass(frozen=True)
+class Clip:
+    duration: float
+    steps: int
+    loop: bool
+    contact: float | None = None
+
+
+COMMON = {
+    'idle': Clip(5.8, 116, True),
+    'walk': Clip(.83, 40, True),
+    'run': Clip(.548, 36, True),
+    'talk': Clip(4.6, 116, True),
+    'interact': Clip(1.42, 48, False, .79),
+    'point': Clip(1.65, 52, False, .83),
+    'inspect': Clip(2.34, 72, False, 1.19),
+}
+DUEL = {
+    'ready': Clip(3.2, 64, True),
+    'armed_walk': COMMON['walk'],
+    'armed_run': COMMON['run'],
+    'guard': Clip(1.8, 48, True),
+    'attack': Clip(.72, 36, False, .32),
+    'heavy': Clip(1.23, 82, False, .60),
+    'dodge': Clip(.54, 36, False),
+    'hit': Clip(.27, 18, False),
+    'yield': Clip(1.55, 62, False, .45),
+}
+FIGHTERS = ('player', 'leon')
+
+
+@lru_cache(maxsize=16)
+def socket(rig, side):
+    """Fit grip to the actual metacarpals, allowing room for the shaft and thumb."""
+    joint = rig.a.joint
+    wrist = joint('hand' + side)
+    fingers = joint('middle_01' + side) - wrist
+    axis = unit(joint('index_01' + side) - joint('pinky_01' + side))
+    x = unit(np.cross(fingers, axis))
+    frame = np.column_stack([x, np.cross(axis, x), axis])
+    side_sign = 1 if side == '_r' else -1
+    anchor = frame @ np.array([.0305 * side_sign, .090, .016]) * rig.k
+    # The shaft lies diagonally across the palm. A transverse grip would
+    # require extreme wrist flexion to bring the staff down to the target.
+    return 'hand' + side, anchor, frame @ angle(-18., 'X')
+
+
+def sockets(rig):
+    eyes = np.mean(rig.a.eye, axis=0) - rig.a.joint('head')
+    return {'grip_r': socket(rig, '_r'), 'grip_l': socket(rig, '_l'),
+            'eyes': ('head', eyes, np.eye(3))}
+
+
+def held(pose, side='_r'):
+    hand, anchor, frame = socket(pose.rig, side)
+    r = pose.R[pose.rig.b[hand]]
+    return pose.pos(hand) + r @ anchor, r @ frame
+
+
+def beat(t, start, on, off, end):
+    return ease((t-start)/(on-start)) - ease((t-off)/(end-off))
+
+
+def expression(p, who, t, clip):
+    """Keep the facial performance separate from the jaw and neck silhouettes."""
+    u = tau*t
+    blink = beat(t, .253, .267, .274, .294) + beat(t, .804, .818, .823, .849)
+    smile = {'anna': .34, 'leon': .04, 'irene': .17, 'player': .09}[who]
+    jaw = .14 + .066 * sin(2*u+.41)
+    brow = .16
+    glance = 1.87*sin(3*u) + 3.21*(beat(t, .141, .156, .33, .353) - beat(t, .521, .537, .67, .699))
+    pitch = -.36
+    if clip == 'talk':
+        # Short syllable groups punctuated by pauses. No lip-sync is implied.
+        phrase = beat(t,.021,.107,.438,.477) + beat(t,.531,.576,.856,.938)
+        jaw += phrase * (.54 + .21*sin(16*u+.51) + .12*cos(23*u) + .15*sin(9*u))
+        brow += .74*beat(t,.024,.091,.24,.33) - .54*beat(t,.547,.635,.731,.918)
+        smile += (.33 if who == 'anna' else .14)*beat(t,.289,.418,.56,.635)
+        pitch = -4.8*beat(t,.44,.477,.526,.568)
+    if clip in ('point', 'interact', 'inspect'):
+        glance += (9 if clip == 'point' else -4.6)*beat(t, .027, .092, .57, .77)
+        brow += .4*beat(t, .125, .24, .526, .691)
+        pitch -= (2 if clip == 'point' else 4.5)*beat(t, .096, .133, .59, .72)
+    if clip in DUEL:
+        smile = 0.
+        brow = -.31 if clip != 'yield' else .42
+        glance *= .23
+        blink = beat(t,.154,.272,.402,.704) if clip == 'hit' else 0.
+        if clip in ('attack','heavy','hit'):
+            jaw += .74*beat(t, .21, .412, .55, .796)
+    for s,g in LR:
+        k = p.rig.k
+        p.bone('crease'+s, delta=k*smile*(1.+g*.16)*np.array([.0025*g,-.0018,.0052]))
+        p.bone('cheek'+s, delta=k*np.array([.0008*g,.0013,.0032])*(smile+.17*blink))
+        p.bone('brow'+s, delta=k*np.array([.00021*g,.00028,.0034])*(brow*(1.+.24*g)+.086*sin(3*u+.61*g)))
+        p.bone('globe'+s, angle(glance+1.19*g) @ angle(pitch,'X'))
+        p.bone('lid'+s, angle(-34.*blink-2.1*smile-.091*max(0.,-pitch),'X'))
+    p.bone('chin', delta=p.rig.k * np.array([.00017*sin(3*u),-.0013,-.0039])*jaw)
+
+
+def hand_grip(p, s, g, palm, grip=1.):
+    """Curl the three phalanges of each digit around a 32 mm grip."""
+    _, _, frame = socket(p.rig, s)
+    a = p.rig.a
+    # Each finger follows a slightly different arc. Maintain bone lengths.
+    for finger, angles in (
+            ('index', (29., 78., 154.)), ('middle', (63., 126., 185.)),
+            ('ring', (74., 119., 179.)), ('pinky', (70., 113., 154.))):
+        for j, theta in enumerate(angles, start=1):
+            key = f'{finger}_0{j}{s}'
+            original = a.joint(key, True) - a.joint(key)
+            angle0 = radians(theta)
+            spread = {'index': -.029, 'middle': -.002, 'ring': -.048, 'pinky': -.103}[finger]
+            target = frame @ np.array([-g*sin(angle0), cos(angle0), spread])
+            direction = unit(between(unit(original), unit(target), grip))
+            p.bone(key, palm @ motion.vector_rotation(original, direction), world=True)
+    for j, vector in enumerate(((.025,.014,.018), (.025,.029,.011), (.006,.029,-.004)), start=1):
+        key = f'thumb_0{j}{s}'
+        original = a.joint(key, True) - a.joint(key)
+        target = frame @ np.array([-g*vector[0], vector[1], vector[2]])
+        p.bone(key, palm @ motion.vector_rotation(original, between(unit(original), unit(target), grip)), world=True)
+
+
+def arm(p, s, g, grip_centre, frame, close=1., swivel=0.):
+    """Reach a world-space socket by solving the shoulder and elbow analytically."""
+    a = p.rig.a
+    hand, anchor, at_rest = socket(p.rig, s)
+    palm = frame @ at_rest.T
+    wrist = grip_centre - palm @ anchor
+    upper = 'upperarm' + s
+    lower = 'lowerarm' + s
+    start = p.pos(upper)
+    u, v = a.joint(lower) - a.joint(upper), a.joint(hand) - a.joint(lower)
+    lengths = np.linalg.norm(u), np.linalg.norm(v)
+    diff = wrist - start
+    distance = np.linalg.norm(diff)
+    reserve = sum(lengths) - distance
+    p.shortfall = max(getattr(p, 'shortfall', 0.), -reserve)
+    if reserve < .0006:
+        wrist = start + unit(diff)*(sum(lengths) - .0006)
+    pole = np.array([.72*g, -.68, -.91])
+    # The elbow leads the downswing and passes *above* the staff. Rotating
+    # the pole around the shoulder-wrist line preserves the grip path.
+    pole = motion.Rotation.from_rotvec(unit(diff)*radians(swivel)).apply(pole)
+    elbow = motion.twobone(start, wrist, pole, *lengths)
+    source = np.cross(u, v)
+    goal = np.cross(elbow - start, wrist - elbow)
+    p.bone(upper, motion.basis(elbow - start, goal) @ motion.basis(u, source).T, world=True)
+    p.bone(lower, motion.basis(wrist - elbow, goal) @ motion.basis(v, source).T, world=True)
+    p.bone(hand, palm, world=True)
+    hand_grip(p, s, g, palm, close)
+
+
+def torso(p, yaw, lean, roll, offset, gaze, width=.112, fore=.052):
+    k = p.rig.k
+    p.bone('pelvis', angle(.34*yaw) @ angle(roll*.48,'Y') @ angle(-lean*.11,'X'), np.array(offset)*k)
+    for i, part in enumerate((.214, .297, .489), 1):
+        p.bone(f'spine_0{i}', angle(.66*yaw*part) @ angle(roll*.52*part,'Y') @ angle(-lean*.89*part,'X'))
+    p.look(gaze[0]-yaw, gaze[1]+lean, -roll*.72)
+    ankles = [np.array([width*g*k, fore*g*k, p.rig.a.joint('foot'+s)[2]+.011*k]) for s,g in LR]
+    p.legs(ankles, 8., [0., 0.])
+    for j in range(8):
+        side, front = sin(j*pi/4), cos(j*pi/4)
+        p.bone(f'fold_{j}', angle(2.3*side + 36*fore*side + 2.12*front, 'X') @ angle(.39*roll,'Y'))
+
+
+def manner(o, name, t, gesture):
+    """Each resident carries a different posture, cadence and dominant hand."""
+    who = o.name
+    p = Pose(o.rig)
+    u = tau*t
+    side = {'anna': -1., 'leon': 1., 'irene': 1., 'player': -1.}[who]
+    age = 1. if who == 'irene' else 0.
+    speaking = name == 'talk'
+    opening = beat(t, .036, .259, .323, .503) if speaking else 0.
+    reply = beat(t, .413, .639, .72, .976) if speaking else 0.
+    gesture1 = beat(t, .058, .356, .624, .936) if name == 'point' else 0.
+    offer = beat(t, .03, .412, .65, .981) if name == 'interact' else 0.
+    inspect = beat(t, .024, .349, .654, .964) if name == 'inspect' else 0.
+    breath = sin(u + .35)
+    tilt = side*(1.69+.69*sin(u))
+    yaw = side*(3.8 + 2.*sin(2.*u) + 6.3*opening - 9.6*reply + 11.3*gesture1)
+    lean = 1.42 + age*2.3 + .74*breath + 4.9*offer + 11.37*inspect + .91*opening
+    sway = side*(.015 + .012*sin(u+.041) - .024*reply)
+    offset = [sway, .005*sin(2*u) + .021*offer, -.018-.004*cos(u) - .012*inspect]
+    gaze = [side*(2.3*sin(2*u) + (1.9 if speaking else 7.6)*sin(u+.52) + 21.5*gesture1),
+            -.94 - 1.47*sin(3*u) + 2.14*opening - 2.4*reply - 14.6*offer - 25.3*inspect]
+    torso(p, yaw, lean, tilt, offset, gaze)
+    for s,g in LR:
+        primary = side == g
+        count = (opening+.41*reply if primary else .23*opening+.69*reply) * gesture
+        present = (1. if primary else .31)*offer
+        reach = (1. if primary else .0)*gesture1
+        eye = (1. if primary else .74)*inspect
+        casual = (.21 if who == 'leon' else .66 if who == 'anna' else .79 if who == 'irene' else .18)
+        prop = (1. if not primary else .33) * casual * (1. - max(count, present, eye))
+        lift = -9. + 1.28*g*sin(2*u) + 21.*count + 43.*present + 28.*eye + 69.*reach
+        bend = 21. + 42.*prop + 58.*count + 24.*present + 49.*eye - 7.*reach
+        p.arm(s,g,lift,bend,18.5+2.1*prop+6.8*count + 10.4*reach,4.+32.*prop+19.*count+20.*present+26.*eye,
+              roll=6.-49.*count-49.*present-26.*eye, curl=24.+3.*sin(u)-14.*count-15.*present+22.*reach, wrist=-3.+12.*count)
+        if reach:
+            for i in range(1,4):
+                joint = p.rig.b[f'index_0{i}{s}']
+                parent = p.rig.P[joint]
+                rel = p.R[parent].T @ p.R[joint]
+                turn = motion.Rotation.from_matrix(rel).as_rotvec()
+                p.bone(f'index_0{i}{s}', motion.Rotation.from_rotvec(turn*(1.-reach)).as_matrix())
+        if who == 'irene' and g > 0:
+            p.bone('index_02_l', angle(39. + 8*count))
+            p.bone('index_03_l', angle(23.))
+    expression(p, who, t, name)
+    return atelier.garment(p, t, idle=True).solve()
+
+
+# seconds, grip XYZ, shaft bearing and elevation, torso twist and lean, hip shift.
+# The leading wrist is deliberately outside the body at full extension to give
+# the long staff's butt room to pass the ribcage.
+READY = (-.258, .413, 1.172, 17., 57., -8., 6., -.013, .014, -.051)
+PATHS = {
+    'attack': [
+        (0., *READY),
+        (.083, -.347,.337,1.317, 6.,72., 8.,3., -.035,-.013,-.057),
+        (.161, -.395,.299,1.396, -11.,80., 14.,2., -.052,-.031,-.062),
+        (.242, -.343,.47,1.414, -5.,43., -7.,9., -.021,.017,-.054),
+        (.32, -.191,.632,1.253, 13.,-1., -27.,13., .008,.057,-.061),
+        (.395, -.107,.591,1.132, 27.,-19., -31.,15., .031,.066,-.074),
+        (.553, -.195,.474,1.127, 28.,16., -17.,9., .018,.032,-.066),
+        (.72, *READY),
+    ],
+    'heavy': [
+        (0., *READY),
+        (.112, -.355,.324,1.309, 17.,75., 10.,2., -.029,-.016,-.078),
+        (.321, -.368,.217,1.582, 9.,102., 23.,-4., -.061,-.048,-.086),
+        (.447, -.313,.29,1.694, 7.,106., 16.,1., -.053,-.028,-.053),
+        (.524, -.303,.505,1.568, -3.,58., -11.,12., -.027,.041,-.058),
+        (.60, -.179,.685,1.242, 12.,-4., -32.,19., .014,.083,-.086),
+        (.707, -.113,.582,1.01, 33.,-36., -35.,24., .034,.094,-.138),
+        (.824, -.151,.528,.995, 35.,-28., -29.,19., .025,.077,-.121),
+        (1.037, -.239,.459,1.106, 19.,23., -15.,11., .019,.027,-.083),
+        (1.23, *READY),
+    ],
+    'dodge': [
+        (0., *READY),
+        (.122, -.387,.362,1.048, 8.,65., 8.,16., -.079,-.053,-.173),
+        (.244, -.43,.357,.996, 7.,72., 12.,25., -.101,-.097,-.226),
+        (.389, -.333,.424,1.09, 18.,68., -4.,17., -.056,-.053,-.123),
+        (.54, *READY)
+    ],
+    'hit': [
+        (0., *READY),
+        (.051, -.336,.32,1.211, 4.,67., 13.,-7., -.042,-.046,-.046),
+        (.119, -.361,.279,1.15, 2.,74., 17.,-8., -.059,-.063,-.091),
+        (.27, *READY),
+    ],
+    'yield': [
+        (0., *READY),
+        (.231, -.355,.31,1.06, 12.,48., -6.,9., -.018,-.024,-.067),
+        (.45, -.389,.296,1.017, 2.,35., -2.,14., .015,-.011,-.108),
+        (.687, -.294,.256,1.144, 4.,73., 4.,9., .004,-.024,-.07),
+        (1.123, -.388,.21,1.453, -4.,96., 7.,1., .027,-.018,-.032),
+        (1.55, -.373,.208,1.43, -6.,86., 7.,2., .028,-.017,-.036),
+    ],
+}
+CURVES = {key: PchipInterpolator(a[:, 0], a[:, 1:], axis=0)
+          for key, values in PATHS.items() for a in (np.asarray(values),)}
+
+
+# Rotation about the handle, then elbow swivel in degrees at each path key.
+WRIST = {
+    'attack': [(1,13),(-5,11),(-14,10),(-16,51),(-5,83),(-5,95),(-4,55),(1,13)],
+    'heavy': [(1,13),(6,10),(-5,0),(-10,0),(-14,45),(5,93),(0,106),(-5,95),(-5,45),(1,13)],
+    'dodge': [(1,13),(-5,6),(-6,2),(3,7),(1,13)],
+    'hit': [(1,13),(3,1),(9,-7),(1,13)],
+    'yield': [(1,13),(1,9),(-4,10),(1,3),(8,4),(11,7)],
+}
+ROLLS = {key: PchipInterpolator(np.asarray(PATHS[key])[:,0], values, axis=0)
+         for key, values in WRIST.items()}
+
+
+def wield(p, pos, bearing, pitch, grip=1., turns=(1.,13.)):
+    roll, swivel = turns
+    frame = angle(-bearing) @ angle(pitch-90., 'X') @ angle(roll)
+    arm(p, '_r', -1, np.asarray(pos)*p.rig.k, frame, grip, swivel)
+
+
+def fight(o, name, t):
+    p = Pose(o.rig)
+    u = t*tau
+    if name in CURVES:
+        values = CURVES[name](t*DUEL[name].duration)
+    else:
+        base = READY if name == 'ready' else (-.302,.473,1.142,57.,31.,-3.,8.,-.017,.016,-.078)
+        values = np.array(base) + sin(u)*np.array([.009, .012, .013, 2., 2.4, 1.5, 1.8, .005, .003, .008])
+    x, y, z, bearing, pitch, yaw, lean, dx, dy, dz = values
+    duck = beat(t, .018, .27, .58, .967) if name == 'dodge' else 0.
+    hurt = beat(t, .012, .262, .44, .872) if name == 'hit' else 0.
+    wave = ease((t-.288)/.283) if name == 'yield' else 0.
+    loaded = beat(t, .043, .224, .322, .546) if name in ('attack', 'heavy') else 0.
+    braced = float(name == 'guard')
+    torso(p, yaw, lean, -12.*duck+4.*hurt, [dx,dy,dz], (3.*hurt,-3.-5.*loaded+6.*hurt), .165, .159)
+    p.bone('clavicle_r', angle(3. + 3.*loaded) @ angle(5.4*loaded, 'Y'))
+    turns = (ROLLS[name](t*DUEL[name].duration) if name in ROLLS
+             else (41.,34.) if name == 'guard' else (1.,13.))
+    wield(p, [x,y,z], bearing, pitch, 1.-wave, turns)
+    # The off hand guards the throat and opens as Leon concedes the exchange.
+    p.arm('_l',1,-6.+12.*loaded+13.*braced+34.*wave,
+          81.+17.*loaded+13.*braced+12.*wave,17.+8.*loaded+18.*wave,
+          24.+18.*braced-32.*wave,roll=-8.-26.*wave,curl=43.-37.*wave,wrist=1.)
+    expression(p, o.name, t, name)
+    return atelier.garment(p, t, idle=True).solve()
+
+
+def roll_feet(o, p, t, run):
+    """Roll off the forefoot instead of stretching the leg on the last plant.
+
+    Keep the District rhythm, arm counter-rotation and step length. Lift the
+    ankle around the ball of the foot and set its height from the actual sole.
+    """
+    k = o.k
+    stride = (visitor.RUN if run else visitor.WALK)*k
+    turn = 3.6 if run else 5.
+    targets, heels = [], []
+    for j,(s,g) in enumerate(LR):
+        foot = o.rig.b['foot'+s]
+        ball = o.rig.b['ball'+s]
+        heel = p.R[foot]
+        toe = p.R[ball]
+        pitch = np.degrees(np.arctan2(heel[2,1],heel[2,2]))
+        f = (t+.5*j)%1.
+        if run:
+            swing = np.clip((f-.317)/.683,0.,1.)
+            # Keep the rear ankle within reach on the shorter-legged cast.
+            travel = stride*(.1235-f+ease(swing))
+            lift = .218*k*sin(pi*swing)**2*(1.+.417*cos(pi*swing))
+        else:
+            swing = np.clip((f-.58)/.42,0.,1.)
+            travel = stride*(.259-f+ease(swing))
+            lift = .046*k*sin(pi*swing)**2
+        flat = angle(-g*turn)
+        base = o.rig.H[foot]
+        fore = o.rig.H[ball]-base
+        pad = k*np.array([0.,.032,-.011])-np.array([0.,0.,o.rig.H[ball,2]])
+        pivot = flat @ (fore + pad) - (heel @ fore + toe @ pad)
+        delta = ease(-pitch/6.)*pivot
+        _,v,w,*_ = o.buffers[o.pieces['shoes'][j]]
+        sole = v[:,2]<.015*k
+        points = v[sole] - base
+        z1 = points @ heel[2]
+        z2 = (points-fore) @ toe[2] + heel[2]@fore
+        height = -np.min(z1 + w[sole,ball]*(z2-z1))
+        ankle = np.array([(.057 if run else .076)*k*g,.012*k+travel,height+lift+.0005])
+        ankle[:2] += delta[:2]
+        targets.append(ankle)
+        heels.append(pitch)
+    p.legs(targets,turn,heels)
+
+
+def locomotion(o, name, t):
+    running = name.endswith('run')
+    p = visitor.stride(o.rig, t, run=running)
+    roll_feet(o, p, t, running)
+    if name.startswith('armed'):
+        u = tau*t
+        bob = .025 + .023*cos(2.*u-.15) if running else .01 + .018*cos(2.*u-.29)
+        wield(p, [-.314-.016*sin(u), .367-.057*cos(u), 1.143-bob-.046*cos(u)],
+              6.+4.1*cos(u), 45.+6.8*sin(u), turns=(13.,5.))
+    expression(p, o.name, t, name)
+    return p.solve()
+
+
+def pose(o, name, t, spec):
+    if name.endswith(('walk', 'run')):
+        return locomotion(o, name, t)
+    if name in DUEL:
+        return fight(o, name, t)
+    return manner(o, name, t, spec['gesture'])
+
+
+def clips(o, spec, model):
+    catalog = dict(COMMON)
+    if o.name in FIGHTERS:
+        catalog.update(DUEL)
+    for name, clip in catalog.items():
+        frames = []
+        miss = 0.
+        for i in range(clip.steps+1):
+            p = o.drape.fit(pose(o, name, i / clip.steps, spec))
+            frames.append(p.local())
+            miss = max(miss, getattr(p, 'shortfall', 0.))
+        options = {'loop': clip.loop}
+        seconds = clip.duration
+        if clip.contact is not None:
+            options['contact'] = clip.contact
+        if name.endswith(('walk','run')):
+            length = (visitor.RUN if name.endswith('run') else visitor.WALK)*o.k
+            seconds = round(seconds / spec['gait'], 6)
+            options.update(stride=round(length, 6), speed=round(length/seconds, 6),
+                           support=.317 if name.endswith('run') else .58)
+        if miss > 1.e-5:
+            print(f'  {o.name}/{name} - wrist limit {miss*1000:.2f} mm', flush=True)
+        if clip.loop and not np.allclose(frames[0], frames[-1], atol=.0001):
+            raise ValueError(f'Unclosed loop {o.name}/{name}')
+        model.animation(name, seconds, frames, **options)

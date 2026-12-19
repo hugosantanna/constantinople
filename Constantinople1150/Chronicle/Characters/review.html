@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8">
+  <title>Character review | Constantinople 1150</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <style>
+    body { margin:0; color:#f5e7cb; background:#191b1e; width:fit-content }
+    main { display:grid; gap:2px }
+    figure { margin:0; position:relative; background:linear-gradient(#242528,#514c48 74%,#393534) }
+    figcaption { position:absolute; bottom:9px; left:13px; font:12px/1.25 monospace; text-shadow:1px 1px 2px #000 }
+    canvas { display:block }
+    pre { margin:16px }
+  </style>
+  <script type="importmap">
+    {"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}
+  </script>
+  <main aria-label="Review sheet"></main>
+  <script type="module">
+    import { review } from './review.mjs';
+    const query = new URLSearchParams(location.search);
+    const name = query.get('plate') || 'cast';
+    const scale = Number(query.get('scale') || '1');
+    try {
+      await review(document.querySelector('main'), name, scale);
+      document.body.dataset.result = 'ready';
+    } catch (err) {
+      const message = document.createElement('pre');
+      message.textContent = String(err);
+      document.body.replaceChildren(message);
+      document.body.dataset.result = 'error';
+      throw err;
+    }
+  </script>
+</html>

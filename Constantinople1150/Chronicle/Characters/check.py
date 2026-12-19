@@ -1,0 +1,260 @@
+"""Exercise the GLB data a player actually loads. Run after build.py."""
+from __future__ import annotations
+
+import argparse
+from hashlib import sha256
+import json
+from pathlib import Path
+import struct
+
+import numpy as np
+from scipy.spatial.transform import Rotation
+
+OUTPUT = Path(__file__).resolve().parents[3] / 'Work' / 'Characters'
+CAST = ('player', 'anna', 'irene', 'leon')
+WEAPONS = {'staff': (-.50,1.1), 'sword': (-.14,.83), 'baton': (-.10,.56)}
+GESTURES = ('idle','talk','interact','point','inspect','walk','run')
+DUEL = ('ready','armed_walk','armed_run','guard','attack','heavy','dodge','hit','yield')
+CONTACTS = {'interact': .79,'point': .83,'inspect': 1.19,'attack': .32,'heavy': .60,'yield': .45}
+COMPONENTS = {5121: 'u1',5123:'<u2',5125:'<u4',5126:'<f4'}
+WIDTHS = {'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}
+
+
+def expect(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def close(a, b, tol=2.e-5):
+    return np.allclose(a, b, atol=tol, rtol=tol)
+
+
+def length(a):
+    return np.linalg.norm(a, axis=-1)
+
+
+def distance(start, end, grip, shaft):
+    """Minimum joint-line to shaft-axis gap, sampled across each moving limb."""
+    relative = np.linspace(start,end,51) - grip
+    along = np.sum(relative*shaft,axis=-1).clip(-.50,1.10)
+    return length(relative - along[:,:,None]*shaft).min(0)
+
+
+class File:
+    def __init__(self, folder, key, item):
+        self.key = key
+        self.item = item
+        expect(item['file'] == key+'.glb' and Path(key).name == key, 'Unexpected file name')
+        blob = (folder / item['file']).read_bytes()
+        expect(len(blob)==item['bytes'] and sha256(blob).hexdigest()==item['sha256'],
+               'Manifest does not match content')
+        magic,version,size,n,tag = struct.unpack_from('<4sIIII',blob)
+        expect((magic,version,size,tag)==(b'glTF',2,len(blob),0x4e4f534a),'Invalid GLB header')
+        doc = self.doc = json.loads(blob[20:20+n])
+        extras = doc['asset']['extras']
+        expect(extras['id']==key and extras['forward']=='+Z' and extras['up']=='+Y'
+               and extras['metres'], 'Wrong asset coordinates')
+        expect(len(doc['buffers'])==1 and 'uri' not in doc['buffers'][0], 'Expected one local buffer')
+        nbytes,kind = struct.unpack_from('<I4s',blob,n+20)
+        expect((kind,nbytes)==(b'BIN\0',size-28-n),'Invalid binary chunk')
+        binary = memoryview(blob)[28+n:]
+        self.values = []
+        for image in doc.get('images',()):
+            expect('bufferView' in image and 'uri' not in image,'External image')
+        for record in doc['accessors']:
+            view = doc['bufferViews'][record['bufferView']]
+            start = view.get('byteOffset',0)
+            expect(start%4==0 and start+view['byteLength']<=nbytes, 'Unaligned or invalid view')
+            data = np.frombuffer(binary[start:start+view['byteLength']],
+                                 dtype=COMPONENTS[record['componentType']])
+            expect(np.isfinite(data).all(), 'Nonfinite vertex or keyframe value')
+            self.values.append(data.reshape((record['count'],WIDTHS[record['type']])))
+        self.nodes = {node['name']: i for i,node in enumerate(doc['nodes'])}
+        expect(len(self.nodes)==len(doc['nodes']), 'Duplicate node names')
+        self.parent = np.full(len(self.nodes), -1, 'i')
+        for i,node in enumerate(doc['nodes']):
+            for j in node.get('children',()):
+                expect(j>i and self.parent[j]==-1, 'Hierarchy must be parent first')
+                self.parent[j]=i
+        self.meta = item.get('clips',{})
+        self.anim = {m['name']:m for m in doc.get('animations',())}
+        expect(list(self.meta)==list(self.anim), 'Clip names differ from manifest')
+        self.geometry()
+
+    def meshes(self):
+        for node in self.doc['nodes']:
+            if 'mesh' not in node:
+                continue
+            mesh = self.doc['meshes'][node['mesh']]
+            for prim in mesh['primitives']:
+                attrib = {k:self.values[j] for k,j in prim['attributes'].items()}
+                indices = self.values[prim['indices']].reshape(-1,3)
+                yield node,attrib,indices
+
+    def geometry(self):
+        vertices = triangles = 0
+        bounds = []
+        roles = set()
+        for node,attr,index in self.meshes():
+            p = attr['POSITION']
+            bounds.extend([p.min(0),p.max(0)])
+            expect(int(index.max())<len(p),'Invalid triangle')
+            expect(all(len(a)==len(p) for a in attr.values()),'Vertex count mismatch')
+            vertices += len(p)
+            triangles += len(index)
+            normal = attr['NORMAL']
+            expect(close(length(normal),1.),'Non-unit normal')
+            if 'TANGENT' in attr:
+                t = attr['TANGENT']
+                expect(close(np.abs(t[:,3]),1.) and close(length(t[:,:3]),1.) and
+                       close(np.sum(normal*t[:,:3],axis=1),0.),'Invalid tangent space')
+            if self.anim:
+                roles.add(node['extras']['view'])
+                expect(node['skin']==0 and attr['JOINTS_0'].max()<self.item['joints'],'Missing joint')
+                expect(np.all(attr['WEIGHTS_0'].sum(1)==255),'Weights must add to 255')
+        expect((vertices,triangles)==(self.item['vertices'],self.item['triangles']),'Geometry changed')
+        expect(close([np.min(bounds,0),np.max(bounds,0)],self.item['bounds']),'Wrong metric bounds')
+        if self.item['kind']=='actor':
+            expect(roles=={'arms','body','head'},'Missing camera visibility tags')
+
+    def transforms(self, name=None):
+        """Decode parent-relative channels with unanimated rest offsets included."""
+        n = self.meta[name]['frames'] if name else 1
+        nodes = self.doc['nodes']
+        xyz = np.tile(np.array([j.get('translation',[0.,0.,0.]) for j in nodes]),(n,1,1))
+        quat = np.tile(np.array([j.get('rotation',[0.,0.,0.,1.]) for j in nodes]),(n,1,1))
+        if name:
+            animation = self.anim[name]
+            info = self.meta[name]
+            frames = np.linspace(0.,info['seconds'],n)
+            seen = set()
+            for channel in animation['channels']:
+                j,kind = channel['target']['node'],channel['target']['path']
+                expect((j,kind) not in seen and kind in ('translation','rotation'),'Duplicate or invalid channel')
+                seen.add((j,kind))
+                sampler = animation['samplers'][channel['sampler']]
+                times = self.values[sampler['input']][:,0]
+                expect(close(times,frames,1.e-6),'Invalid sample times')
+                values = self.values[sampler['output']]
+                if kind=='rotation':
+                    expect(close(length(values),1.),'Non-unit quaternion')
+                    expect((values[:-1]*values[1:]).sum(1).min()>=-1.e-6,'Quaternion discontinuity')
+                    quat[:,j] = values
+                else:
+                    xyz[:,j] = values
+        basis = Rotation.from_quat(quat.reshape(-1,4)).as_matrix().reshape(n,-1,3,3)
+        for j,i in enumerate(self.parent):
+            if i<0:
+                continue
+            xyz[:,j] = xyz[:,i] + np.einsum('nij,nj->ni',basis[:,i],xyz[:,j])
+            basis[:,j] = basis[:,i] @ basis[:,j]
+        if name and self.meta[name]['loop']:
+            expect(close(xyz[0],xyz[-1]) and close(basis[0],basis[-1]),name+' does not loop')
+        return xyz,basis
+
+    def actor(self):
+        expected = set(GESTURES)
+        if self.key in ('player','leon'):
+            expected.update(DUEL)
+        expect(expected.issubset(self.meta),'Required clips missing')
+        for key in ('eyes','grip_r','grip_l'):
+            node = self.doc['nodes'][self.nodes[key]]
+            expect(node['extras']['socket']==key,'Missing socket metadata')
+        rest,_ = self.transforms()
+        skin = self.doc['skins'][0]
+        inverse = self.values[skin['inverseBindMatrices']].reshape(-1,4,4)
+        expect(len(inverse)==self.item['joints'] and
+               close(-inverse[:,3,:3],rest[0,skin['joints']]),'Bad bind pose')
+        min_gap = max_bend = 0.
+        for name,meta in self.meta.items():
+            xyz,basis = self.transforms(name)
+            if name in CONTACTS:
+                expect(close(meta['contact'],CONTACTS[name]),'Unexpected contact time')
+            def get(j):
+                return xyz[:,self.nodes[j]]
+            if name.endswith(('run','walk')):
+                expect(close(meta['seconds']*meta['speed'],meta['stride']), 'Stride mismatch')
+                stop = meta['support']
+                u = np.linspace(0.,1.,meta['frames'])
+                for side,offset in (('l',0.),('r',.5)):
+                    phase = (u+offset)%1.
+                    planted = phase<=stop
+                    foot = self.nodes['foot_'+side]
+                    ball = self.nodes['ball_'+side]
+                    scale = self.item['height']/1.731
+                    # Before toe-off the ankle tracks the ground. As the heel
+                    # rises, test the loaded forefoot instead of the ankle.
+                    raised = basis[:,foot,1,2]<-.02
+                    pad = [0.,-.011*scale-rest[0,ball,1],.032*scale]
+                    far = xyz[:,ball] + basis[:,ball] @ pad
+                    for subset,mark in ((raised,far),(~raised,xyz[:,foot])):
+                        live = planted & subset
+                        if live.any():
+                            z = mark[:,2] + phase*meta['stride']
+                            expect(np.ptp(z[live])<.006, f'{name} support skate above 6 mm')
+            if name not in DUEL:
+                continue
+            grip = get('grip_r')
+            shaft = basis[:,self.nodes['grip_r'],:,1]
+            expect(close(length(shaft),1.),'Scaled weapon socket')
+            upper,elbow,wrist = (get(j+'_r') for j in ('upperarm','lowerarm','hand'))
+            middle = get('middle_01_r')
+            a,b = wrist-elbow,middle-wrist
+            bend = np.rad2deg(np.arccos(np.clip((a*b).sum(1)/(length(a)*length(b)),-1.,1.)))
+            max_bend = max(max_bend,bend.max())
+            # Stop short of the wrist. The palm is deliberately touching wood.
+            gap = min(distance(upper,elbow,grip,shaft).min(),
+                      distance(elbow,.85*wrist+.15*elbow,grip,shaft).min())
+            min_gap = min(min_gap or gap,gap)
+            expect(gap>.078,f'{name} staff crosses the elbow or sleeve')
+            expect(bend.max()<55.,f'{name} extreme wrist bend')
+            if name in ('attack','heavy'):
+                k = round(meta['contact']/meta['seconds']*(len(xyz)-1))
+                tip = grip[k]+shaft[k]*WEAPONS['staff'][1]
+                expect(abs(tip[0])<.14 and .9<tip[1]<1.52 and tip[2]>1.53,
+                       f'{name} misses the contact target')
+        line = f"{self.item['joints']} joints, {len(self.meta)} clips"
+        if min_gap:
+            line += f', staff axis to arm ≥ {min_gap*1000:.1f} mm, wrist ≤ {max_bend:.1f}°'
+        return line
+
+    def prop(self):
+        if self.key in WEAPONS:
+            lo,hi = WEAPONS[self.key]
+            expect((lo,hi)==(self.item['tail'],self.item['tip']), 'Weapon grip placement')
+            xyz,_ = self.transforms()
+            for node,y in (('tip',hi),('butt',lo)):
+                expect(close(xyz[0,self.nodes[node]],[0,y,0]), 'Weapon end marker')
+        return self.item['kind']
+
+
+def check(folder):
+    manifest = json.loads((folder/'manifest.json').read_text('utf8'))
+    expect((manifest['unit'],manifest['up'],manifest['forward'])==('metre','+Y','+Z'),'Axes')
+    assets = manifest['assets']
+    required = {*CAST,*WEAPONS,'loaf','selvedge','selvedge_a','selvedge_b'}
+    expect(required.issubset(assets), 'Build the full cast and props before checking')
+    tape = {}
+    for key,item in assets.items():
+        try:
+            model = File(folder,key,item)
+            detail = model.actor() if item['kind']=='actor' else model.prop()
+            if key.startswith('selvedge'):
+                tape[key] = np.concatenate([a['POSITION'] for _,a,_ in model.meshes()])
+            print(f"OK  {key:13} {item['triangles']:6} triangles, {detail}")
+        except Exception as error:
+            raise ValueError(f'{key} failed verification') from error
+    # Both torn edges have one common origin. Compare the exact position
+    # multiset, including stray threads and the weaver's extended sixth stitch.
+    def sorted_points(v):
+        return v[np.lexsort(v.T)]
+    expect(np.array_equal(sorted_points(tape['selvedge']),
+                          sorted_points(np.vstack([tape['selvedge_a'],tape['selvedge_b']]))),
+           'Torn evidence does not reconstruct the original tape')
+    print('OK  Torn halves reconstruct the evidence at the same origin')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--folder',type=Path,default=OUTPUT)
+    check(parser.parse_args().folder)

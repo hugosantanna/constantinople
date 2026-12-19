@@ -1,0 +1,167 @@
+// A reproducible visual test with the same renderer and loader as the game.
+// Every panel samples the actual GLB, including the skinned vertices.
+import * as T from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const IDs = ['player', 'anna', 'irene', 'leon'];
+const plate = (columns, width, height, shots) => ({columns, width, height, shots});
+const cast = (options) => IDs.map(id => ({id, ...options}));
+const portraits = (id, clip, time) => ({id, clip, time, focus:'eyes', dy:-.066, size:.535, pitch:2});
+const action = (id, clip, times, options = {}) => times.map(time => ({
+  id, clip, time, prop:'staff', center:[0,1.04,.45], size:2.62, yaw:-61, ...options
+}));
+const plates = {
+  cast: plate(4,400,760,cast({yaw:-16})),
+  heads: plate(2,610,630,IDs.map(id => ({...portraits(id,'idle',.53), yaw:-19}))),
+  profile: plate(4,430,520,cast({yaw:75, focus:'eyes', dy:-.089, size:.54})),
+  back: plate(4,380,710,cast({yaw:156})),
+  acting: plate(4,410,580,['talk','inspect','point','interact'].flatMap(clip =>
+    cast({clip, time:clip==='talk' ? .61 : undefined, center:[0,1.22,.13], size:1.56, yaw:-24}))),
+  faces: plate(4,400,450,IDs.flatMap(id => [.04,.21,.266,.678].map(
+    t => ({...portraits(id,'talk',t*4.6), size:.37, dy:-.032})))),
+  activity: plate(4,340,470,['walk','run'].flatMap(clip => [0,.26].flatMap(
+    phase => cast({clip, phase, yaw:-61, size:2.08})))),
+  attack: plate(3,470,460,['player','leon'].flatMap(id =>
+    action(id,'attack',[0,.18,.32,.4,.5,.69]))),
+  heavy: plate(3,470,460,['player','leon'].flatMap(id =>
+    action(id,'heavy',[0,.28,.45,.60,.77,1.1]))),
+  reactions: plate(4,360,410,['player','leon'].flatMap(id =>
+    ['ready','guard','dodge','hit','yield'].map(clip => ({
+      id,clip,phase:.54,yaw:-28,size:2.22,prop:clip==='yield'?null:'staff'
+    })))),
+  grips: plate(3,465,450,['player','leon'].flatMap(id => [-79,4,57].map(yaw =>
+    ({id, yaw, pitch:14, clip:'ready', time:.2, focus:'grip_r', size:.26, prop:'staff'})))),
+  first: plate(3,500,320,['staff','sword','baton'].flatMap(prop =>
+    ['ready','guard','attack','heavy','hit','armed_run'].map(clip => ({
+      id:'player', prop, clip, first:true, phase:clip==='heavy' ? .38 : undefined
+    })))),
+  tape: plate(1,1240,350,['selvedge','selvedge_a','selvedge_b'].map(id => (
+    {id, center:[0,0,0], size:.070, pitch:8}))),
+  tools: plate(3,465,440, ['staff','baton','sword'].flatMap(id => [
+    {id,center:[0,.035,0],pitch:7,yaw:38,size:.36},
+    {id,center:[0,.31,0],yaw:13,size:id==='staff'?1.82:1.14, roll:34},
+    {id,center:[0,0,0],pitch:-28,yaw:133,size:.19}
+  ])),
+  loaf: plate(2,610,540,[{id:'loaf', center:[0,.057,0], yaw:56,pitch:35,size:.34},
+                       {id:'loaf', center:[0,.086,0], yaw:106,pitch:78,size:.34}])
+};
+
+function studio(width, height) {
+  const renderer = new T.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true});
+  renderer.setSize(width,height);
+  renderer.outputColorSpace = T.SRGBColorSpace;
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.07;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap;
+  const scene = new T.Scene();
+  const environment = new RoomEnvironment();
+  const pmrem = new T.PMREMGenerator(renderer);
+  const lightBox = pmrem.fromScene(environment,.04);
+  scene.environment = lightBox.texture;
+  scene.environmentIntensity = .34;
+  pmrem.dispose();
+  environment.dispose();
+  const sky = new T.HemisphereLight(0xfff0df,0x918c98,.85);
+  const key = new T.DirectionalLight(0xffefd7,2.15);
+  key.position.set(-3,5,4.5);
+  key.castShadow = true;
+  key.shadow.mapSize.set(1536,1536);
+  key.shadow.bias = -.00016;
+  key.shadow.normalBias = .0013;
+  key.shadow.radius = 3;
+  Object.assign(key.shadow.camera,{near:.2,far:15,left:-1.45,right:1.45,bottom:-1.45,top:1.45});
+  const rim = new T.DirectionalLight(0xbdd9ff,2.93);
+  rim.position.set(2,2,-3.5);
+  const floor = new T.Mesh(new T.PlaneGeometry(12,12), new T.ShadowMaterial({opacity:.42}));
+  floor.rotation.x = -Math.PI/2;
+  floor.receiveShadow = true;
+  scene.add(sky,key,key.target,rim,floor);
+  return {scene,renderer,key,floor};
+}
+
+export async function review(parent,name,scale) {
+  if (!Object.hasOwn(plates,name)) throw new Error('Known review sheets\n'+Object.keys(plates).join(', '));
+  if (!(scale>=.25 && scale<=2)) throw new Error('Use scale=0.25 through 2');
+  const sheet = plates[name];
+  const width = Math.round(sheet.width*scale), height = Math.round(sheet.height*scale);
+  parent.style.gridTemplateColumns = 'repeat('+sheet.columns+', '+width+'px)';
+  const {scene,renderer,key,floor} = studio(width,height);
+  const loader = new GLTFLoader(), cache = new Map();
+  const meta = (await (await fetch('/assets/characters/manifest.json')).json()).assets;
+  async function asset(id) {
+    if (!cache.has(id)) {
+      const model = await loader.loadAsync('/assets/characters/'+meta[id].file);
+      model.scene.traverse(obj => {
+        if (!obj.isMesh) return;
+        obj.frustumCulled = false;
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+      });
+      cache.set(id,model);
+    }
+    return cache.get(id);
+  }
+  for (const view of sheet.shots) {
+    const {id,prop,yaw=0,pitch=0,roll=0,dy=0,focus,first} = view;
+    const {scene:actor,animations} = await asset(id);
+    const character = meta[id].kind==='actor';
+    const heightM = meta[id].height;
+    const clip = view.clip ?? (character?'idle':null);
+    const mixer = new T.AnimationMixer(actor);
+    const motion = meta[id].clips?.[clip];
+    const seconds = view.time ?? (view.phase!==undefined ? view.phase*motion.seconds : motion?.contact ?? .13);
+    if (clip) {
+      const track = T.AnimationClip.findByName(animations,clip);
+      const act = mixer.clipAction(track).setLoop(T.LoopOnce,1);
+      act.clampWhenFinished = true;
+      act.play();
+      mixer.setTime(seconds);
+    }
+    actor.traverse(obj => {
+      if (obj.isMesh) obj.visible = !first || obj.userData.view==='arms';
+    });
+    const item = prop ? (await asset(prop)).scene : null;
+    if (item) actor.getObjectByName('grip_r').add(item);
+    scene.add(actor);
+    actor.rotation.z = T.MathUtils.degToRad(roll);
+    actor.updateMatrixWorld(true);
+    const size = view.size ?? heightM*1.127;
+    const center = focus ? actor.getObjectByName(focus).getWorldPosition(new T.Vector3())
+                         : new T.Vector3(...(view.center ?? [0,heightM*.514,0]));
+    center.y += dy;
+    const camera = new T.PerspectiveCamera(first ? 67 : 26, width/height, first ? .022 : .005, 20);
+    const dist = .5*size / Math.tan(camera.fov * Math.PI/360);
+    if (first) {
+      camera.position.set(0,1.38,-.09);
+      camera.lookAt(camera.position.clone().add(new T.Vector3(0,0,1)));
+    } else {
+      camera.position.setFromSphericalCoords(dist,T.MathUtils.degToRad(90-pitch),T.MathUtils.degToRad(yaw));
+      camera.position.add(center);
+      camera.lookAt(center);
+    }
+    floor.visible = character || id==='loaf';
+    const coverage = Math.max(.15,Math.min(2.25,size*.86));
+    key.target.position.copy(center);
+    Object.assign(key.shadow.camera,{left:-coverage,right:coverage,bottom:-coverage,top:coverage});
+    key.shadow.camera.updateProjectionMatrix();
+    key.shadow.normalBias = Math.min(.0015,size*.001);
+    renderer.render(scene,camera);
+    if (!renderer.info.render.triangles) throw new Error('No geometry rendered for '+id);
+    const panel = document.createElement('figure');
+    const image = document.createElement('canvas');
+    image.width = width;
+    image.height = height;
+    image.getContext('2d').drawImage(renderer.domElement,0,0);
+    const label = document.createElement('figcaption');
+    label.textContent = [id,prop,clip,clip ? seconds.toFixed(3)+'s' : null].filter(Boolean).join('   ·   ');
+    panel.append(image,label);
+    parent.append(panel);
+    if (item) item.removeFromParent();
+    actor.removeFromParent();
+    mixer.stopAllAction();
+    mixer.uncacheRoot(actor);
+  }
+  renderer.dispose();
+}
