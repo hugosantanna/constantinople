@@ -11,6 +11,7 @@ import forearm
 from gltf import orientation, xyz
 from kit import LR, Pose, angle, atelier, unit
 from performance import Clip, beat, expression, torso
+from gaze import aim_at, directed
 from presentation import curl, finger, reach
 
 
@@ -112,10 +113,8 @@ def pose(o,name,t):
         p.bone('clavicle'+s,angle(g*forward)@angle(-g*high,'Y'))
     under(p,at,axes)
     show(p,at,axes,swing,point,cover,flinch,breath)
-    expression(p,o.name,t,name)
-    for s,g in LR:
-        aim = 13.1*max(0.,glance)+6.1*min(0.,glance)
-        p.bone('globe'+s,angle(1.23*g+aim)@angle(12.1*min(0.,glance),'X'))
+    street = directed(13.1*max(0.,glance),0.,1.23)
+    expression(p,o.name,t,name,aim_at(p,at,max(0.,-glance),street))
     return atelier.garment(p,t,idle=True).solve()
 
 

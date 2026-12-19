@@ -13,6 +13,7 @@ import numpy as np
 import forearm
 from kit import LR, Pose, angle, atelier, ease
 from performance import beat, expression, torso
+from gaze import aim_at
 from presentation import curl, finger, reach
 from purses import PINCH, BASE
 
@@ -106,9 +107,7 @@ def pose(o,name,t):
         receive(p,rest,angle(1.8+1.6*sin(u)),False,0.,.84)
     else:
         receive(p,at,below,heavy,hanging,release)
-    expression(p,o.name,t,name)
-    for s,g in LR:
-        p.bone('globe'+s,angle(1.21*g+2.3*g*check)@angle(-12.8*check,'X'))
+    expression(p,o.name,t,name,aim_at(p,at,check))
     return atelier.garment(p,t,idle=True).solve()
 
 

@@ -19,6 +19,7 @@ import scalp
 import whiskers
 import mouth
 import face_shape
+import complexion
 import tailoring
 import occupations
 import exchange
@@ -329,6 +330,7 @@ def make_outfit(key, spec):
     if key in lookouts.ROLES:
         lookouts.dress(o,tone)
     atelier.fitted(o)
+    complexion.iris(o)
     wear(o, key)
     o.drape = occupations.Cloaked(o) if key in ('stranger','watch_lane') else Drape(o)
     return o
@@ -354,7 +356,8 @@ def skin_maps(o, model, age):
     x, y, z = ((v - np.mean(o.a.eye, axis=0))/o.k).T
     sx = np.clip(np.rint((.5+x/.194)*1023), 0, 1023).astype(int)
     sy = np.clip(np.rint((.358-z/.194)*1023), 0, 1023).astype(int)
-    density, flush, smooth = (chart[sy, sx] - [.14, .19, .42]).T
+    sample = complexion.sample_mask(chart,sx,sy,faces)
+    density, flush, smooth = (sample - [.14, .19, .42]).T
     fade = ease((y+.031)/.046) * ease((.096-abs(x))/.029) * ease((.119+z)/.031)
     value = 1. - density * (1.1 + .78*ease((age-23)/34.)) * fade
     tint = np.column_stack([value+.15*flush*fade, value-.47*flush*fade, value-.34*flush*fade])
