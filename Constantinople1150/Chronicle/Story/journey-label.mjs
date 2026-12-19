@@ -4,8 +4,10 @@ import { load } from '../Systems/index.mjs';
 import { describe, restoreStory, storyData } from './index.mjs';
 import { Basket } from './basket.mjs';
 import { Quay } from './quay.mjs';
+import { Table } from './table.mjs';
 import { chapter as basket } from './basket-data.mjs';
 import { chapter as quay } from './quay-data.mjs';
+import { chapter as table } from './table-data.mjs';
 
 const t = (en, pt) => ({ en, pt });
 const stages = {
@@ -52,6 +54,25 @@ const grips = {
     circle: t('A shared order', 'Encomenda dividida'),
     water: t('A debt repaid', 'Dívida paga')
 };
+const exchange = {
+    witness: t('A helping hand', 'Uma ajuda'),
+    rush: t('Holding Petros back', 'Contendo Pedro'),
+    held: t('A pale wristband', 'A faixa clara'),
+    chase: t('Before the alley', 'Antes da viela'),
+    truce: t('Two purses', 'Duas bolsas'),
+    bargain: t('A safe return', 'Devolução sem risco'),
+    swap: t('Leaving the bowl', 'Deixando a tigela'),
+    caught: t('Hearing Maria', 'Ouvindo Maria'),
+    promise: t('Her work at risk', 'O trabalho em risco'),
+    reckoning: t('Back to Menas', 'De volta a Menas'),
+    cords: t('The red cord', 'O cordão vermelho'),
+    hired: t('The next pay round', 'A próxima paga'),
+    name: t('A new messenger', 'Outra mensageira'),
+    escort: t('An escort paid', 'A escolta paga'),
+    knots: t('Oil for the lamp', 'Azeite para a lamparina'),
+    oven: t('Two purses at dusk', 'Duas bolsas ao anoitecer'),
+    pail: t('A second customer', 'Mais um freguês')
+};
 
 export function journeyLabel(saved, lang = 'en') {
     const language = lang === 'pt' || lang === 'pt-BR' ? 'pt' : 'en';
@@ -65,6 +86,14 @@ export function journeyLabel(saved, lang = 'en') {
             (story.duel ?? null) !== (game.duel?.id === storyData.duel.id ? storyData.duel.id : null)) return null;
         const q = new Quay({ game, story, saved: row.quay });
         const b = new Basket({ quay: q, saved: row.basket });
+        const incident = new Table({ basket: b, saved: row.table });
+        // A reload returns an intervention to its preceding choice. Keep the
+        // saved activity on the slot. Until the first reply, keep Zoe’s terms.
+        const phase = incident.interrupted ?? incident.state.phase;
+        if (phase !== 'offer') {
+            if (game.duel && (incident.active || incident.interrupted || incident.blind)) return null;
+            return join(table.title, exchange[incident.outcome?.id ?? phase]);
+        }
         if (b.state.phase !== 'offer') {
             const id = b.complete ? b.outcome.id : b.state.phase === 'home' && b.state.seen ? 'seen' : b.state.phase;
             return join(basket.title, grips[id]);
