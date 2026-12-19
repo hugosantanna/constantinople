@@ -289,6 +289,7 @@ void ADistrictMode::Go(AVisitor* V,APlayerController* PC,FVector Location,FRotat
     V->SetActorLocationAndRotation(Location,FRotator(0.,Rotation.Yaw,0.),false,nullptr,ETeleportType::TeleportPhysics);
     PC->SetControlRotation(Rotation);
     V->bResetCamera=true;V->Yaw=Rotation.Yaw;
+    bGroveReturn=false;
     RelicView=0.f;
     Area=PendingArea=Nearby=Reading=INDEX_NONE;AreaDwell=AreaTime=0.f;
     V->Feet=Location-FVector(0.,0.,90.);
@@ -297,8 +298,11 @@ void ADistrictMode::Go(AVisitor* V,APlayerController* PC,FVector Location,FRotat
 }
 void ADistrictMode::ResetVisitor(AVisitor* V,APlayerController* PC)
 {
-    bGroveReturn=false;
-    if((bGrovePier||bGroveStart)&&VisitGrove(V,PC,bGrovePier))return;
+    if(bGrovePier||bGroveStart)
+    {
+        if(!StartGroveVisit(V,PC))Notify(RegiaGuide::ENotice::Blocked);
+        return;
+    }
     if(auto* Start=FindPlayerStart(PC))Go(V,PC,Start->GetActorLocation(),Start->GetActorRotation());
 }
 void AVisitor::InspectLens(bool Hold,int32 Wheel,bool Cycle,float DefaultAngle,float Dt)
@@ -324,11 +328,11 @@ void ADistrictMode::Move(AVisitor* V,APlayerController* PC,float Dt)
     if(bFlying){FlyInput(V,PC,Dt);return;}
     if(auto* Goods=Market.Get())
     {
-        if(Goods->Holding()&&(Press(EKeys::G)||Press(EKeys::R)||Press(EKeys::F9)||
+        if(Goods->Holding()&&(Press(EKeys::G)||Press(EKeys::Y)||Press(EKeys::R)||Press(EKeys::F9)||
             Press(EKeys::F3)||Press(EKeys::M)||Press(EKeys::O)||Press(EKeys::H)))Goods->Drop();
         if((Goods->Holding()||Goods->HasFocus())&&Goods->Input(V,PC))return;
     }
-    if(Press(EKeys::F10)&&!Study.bOpen&&!bOptions&&!bMap&&!bHelp&&Reading<0&&!Trade.Active())
+    if(Press(EKeys::Y)&&!Study.bOpen&&!bOptions&&!bMap&&!bHelp&&Reading<0&&!Trade.Active())
     {
         if(!VisitGrove(V,PC,false,bGroveReturn))Notify(RegiaGuide::ENotice::Blocked);
         return;
@@ -416,9 +420,8 @@ void ADistrictMode::Tick(float Dt)
         if(!bInspect)ApplyPreferences(V);
         if(bGrovePier||bGroveStart)
         {
-            if(!VisitGrove(V,PC,bGrovePier))
+            if(!StartGroveVisit(V,PC))
                 UE_LOG(LogTemp,Warning,TEXT("REGIA Mangana starting point blocked"));
-            bGroveReturn=false;
         }
         if(Test==TEXT("HouseHours")&&!CheckStreetClock()){Finish(false,TEXT("House clock validation failed"));return;}
         if((Test==TEXT("SkyCycle")||Test==TEXT("SkyFilm"))&&!CheckSky()){Finish(false,TEXT("Sky cycle validation failed"));return;}
@@ -708,6 +711,26 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
         if((Wait+=Dt)<W.Pause+(Leg==0?2.25f:0.f))return;
         if(!GUsingNullRHI)FScreenshotRequest::RequestScreenshot(CaptureDir/(W.Label+TEXT(".png")),false,false,false);
         if(auto* C=Pedestrians.Get())C->MarkCrowdStop(W.Label);
+        if(Test==TEXT("GroveHours"))
+        {
+            // Count actual leaf transforms as well as the clock's target state.
+            int32 Closed=0,Open=0;
+            for(const auto& Door:StreetParts)
+            {
+                if(Door.Kind!=0||!Door.Owner.IsValid())continue;
+                const auto Change=(Door.Owner->GetActorRotation()-Door.Origin.Rotator()).GetNormalized();
+                if(FMath::Abs(Change.Yaw)<.1)++Closed;
+                if(FMath::Abs(Change.Yaw-102.)<.1)++Open;
+            }
+            const auto Counts=Pedestrians.IsValid()?Pedestrians->GroveCensus():FIntVector(-1,-1,-1);
+            DiscoveryAudit+=FString::Printf(TEXT("grove.%s=%d,%d,%d,%d,%d\n"),
+                *W.Label,Open,Closed,Counts.X,Counts.Y,Counts.Z);
+            const bool Day=W.Label==TEXT("Open")||W.Label==TEXT("OpenAgain");
+            const bool Full=W.Label==TEXT("Patrol");
+            if((Day&&(Open!=16||Counts!=FIntVector(16,0,0)))||
+               (Full&&(Closed!=16||Counts!=FIntVector(0,20,6))))
+            {Finish(false,TEXT("Mangana staging failed at ")+W.Label);return;}
+        }
         UE_LOG(LogTemp,Display,TEXT("REGIA elevated view %d %s"),Leg,*W.Label);
         Leg++;Wait=0.f;bApproach=false;
         return;
@@ -748,6 +771,12 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
             else if(bTestTravel)
             {
                 if(!Visit(V,PC,Leg)){Finish(false,FString::Printf(TEXT("No landing for %s"),*W.Label));return;}
+            }
+            else if(Leg==0&&(Test==TEXT("GroveLoop")||Test==TEXT("GroveDusk")))
+            {
+                // Use the same ground and crowd queries as the launcher and Y.
+                if(!CheckGroveVisit(V,PC,W.Point)){Finish(false,TEXT("Mangana arrival or return failed"));return;}
+                DiscoveryAudit+=TEXT("groveRoundTrip=1\n");
             }
             else Go(V,PC,W.Point+FVector(0.,0.,91.),W.Rotation);
             Here=V->GetActorLocation();

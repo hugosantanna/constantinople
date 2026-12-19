@@ -9,7 +9,11 @@
 namespace RegiaGrove
 {
     static const FVector Porch(22400.,-12300.,-1242.);
-    static const FVector Pier(46098.218,-42745.009,-3293.2);
+    // ArrivalVoyage::Landing uses Shore(19.84,41.54,-32.92) in metres.
+    // FindLanding projects the deck datum to the physical surface.
+    static const FVector Pier(46098.218,-42745.009,-3292.);
+    static const FVector Approach=Porch+FVector(-40.,-927.,0.);
+    static const FRotator PierFacing(-6.,167.2,0.);
 
     static float Smooth(float X)
     {
@@ -146,20 +150,42 @@ void ADistrictMode::StepGrove(float Delta)
     GrovePeak=FMath::Max(GrovePeak,GroveClosed);
 }
 
+bool ADistrictMode::StartGroveVisit(AVisitor* V,APlayerController* PC)
+{
+    if(!VisitGrove(V,PC,bGrovePier))return false;
+    if(!bGrovePier)
+    {
+        // A direct launch at the grove has no previous walk to return to.
+        GroveReturnSpot=RegiaGrove::Pier;
+        GroveReturnAim=RegiaGrove::PierFacing;
+    }
+    return true;
+}
+
+bool ADistrictMode::CheckGroveVisit(AVisitor* V,APlayerController* PC,const FVector& StartPoint)
+{
+    if(!VisitGrove(V,PC,true)||bGroveReturn||FVector::Dist2D(V->Feet,StartPoint)>114.1)return false;
+    const FVector From=V->Feet;
+    const FRotator Aim=PC->GetControlRotation();
+    if(!VisitGrove(V,PC)||!bGroveReturn||FVector::Dist2D(V->Feet,RegiaGrove::Approach)>114.1)return false;
+    if(!VisitGrove(V,PC,false,bGroveReturn)||bGroveReturn)return false;
+    return FVector::Dist2D(V->Feet,From)<.1&&FMath::Abs(V->Feet.Z-From.Z)<1.
+        &&PC->GetControlRotation().Equals(Aim,.05);
+}
+
 bool ADistrictMode::VisitGrove(AVisitor* V,APlayerController* PC,bool Pier,bool Return)
 {
-    const FVector Base=Return?GroveReturnSpot:Pier?RegiaGrove::Pier:RegiaGrove::Porch+FVector(-40.,-927.,0.);
-    const FRotator Aim=Return?GroveReturnAim:Pier?FRotator(-6.,167.2,0.):FRotator(-1.,88.,0.);
+    const FVector Base=Return?GroveReturnSpot:Pier?RegiaGrove::Pier:RegiaGrove::Approach;
+    const FRotator Aim=Return?GroveReturnAim:Pier?RegiaGrove::PierFacing:FRotator(-1.,88.,0.);
     FVector Foot;
     if(!FindLanding(V,Base,bNight,Foot,Return?186.:114.))return false;
     if(!Return&&!Pier)
     {
         GroveReturnSpot=V->Feet;
         GroveReturnAim=PC->GetControlRotation();
-        bGroveReturn=true;
     }
-    else bGroveReturn=false;
     Go(V,PC,Foot+FVector(0.,0.,V->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+3.),Aim);
+    bGroveReturn=!Return&&!Pier;
     Intro=0.f;
     ArrivalFade=.46f;
     UE_LOG(LogTemp,Display,TEXT("REGIA Mangana visit %s %s"),Return?TEXT("back"):Pier?TEXT("quay"):TEXT("grove"),*Foot.ToString());

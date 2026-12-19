@@ -269,6 +269,8 @@ private:
     FVector GroveReturnSpot=FVector::ZeroVector;
     FRotator GroveReturnAim=FRotator::ZeroRotator;
     void PrepareGrove();
+    bool StartGroveVisit(AVisitor* V,APlayerController* PC);
+    bool CheckGroveVisit(AVisitor* V,APlayerController* PC,const FVector& StartPoint);
     void StepGrove(float Delta);
     bool VisitGrove(AVisitor* V,APlayerController* PC,bool Pier=false,bool Return=false);
     void PrepareBarrier();

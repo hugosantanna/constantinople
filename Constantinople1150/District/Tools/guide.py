@@ -227,11 +227,17 @@ def grove_entry(g,pt):
     g.line([(x,y),(1554,543),(1574,523)],GOLD,1.8)
     g.disk(x,y,14,INK,IVORY,1.75)
     g.motif(x,y,9,GOLD)
-    g.rect(1572,463,404,138,'#102527ed','#967148',1.55,7)
-    g.key('F10',1593,502,33)
+    g.rect(1572,463,404,178,'#102527ed','#967148',1.55,7)
+    g.key('Y',1593,502,33)
     g.text('MANGANA',1696,501,27,LIGHT,weight=650,tracking=3.)
-    g.text('Cripta fictícia' if pt else 'Fictional crypt',1597,544,24,IVORY,weight=540)
-    g.text('Em atividade à noite' if pt else 'Active at night',1597,573,21,MUTED,weight=510)
+    g.text('Cripta fictícia · À noite' if pt else 'Fictional crypt · Nightfall',1597,543,22,IVORY,weight=540)
+    metres=json.loads((OUT/'GroveLoop.json').read_text('utf8'))['metres']
+    walk=round(metres['Crypt']-metres['Fork'])
+    g.line([(1599,577),(1644,577)],'#efdbb6',8.)
+    for i in range(4):g.disk(1604+12*i,577,3.,'#4b3050')
+    mark=f'{walk} m dos tintureiros' if pt else f'{walk} m from the dyers'
+    g.text(mark,1655,577,20,MUTED,weight=530)
+    g.text('Aperte Y de novo para voltar' if pt else 'Press Y again to return',1597,610,20,MUTED)
     # A tall cypress and a shallow stepped vault mark the walk on both maps.
     for ix,top in [(1909,501),(1924,483),(1939,497)]:
         g.poly([(ix,top),(ix+7,top+27),(ix+7,536),(ix,542),(ix-7,536),(ix-6,top+28)],'#547465',GOLD,.89)
@@ -267,7 +273,7 @@ def places(g,pt):
         ((64.,-161.),1110,478,'Upper well','Poço do alto'),
         ((87.,-140.),1110,522,'Wine shop','Taberna'),
         ((73.17,-57.8),1110,561,'Garden gate','Portão do jardim'),
-        ((200.,-305.),1397,360,'Dyers','Tintureiros'),
+        (stopby('GroveLoop','Fork')[1:3],1397,360,'Dyers','Tintureiros'),
         ((259.,-315.),1531,305,'Well','Poço'),
         (GATE,1637,96,'Sea gate','Portão do mar'),
         (shore(-19.,16.),1781,259,'Fish market','Peixaria')]:

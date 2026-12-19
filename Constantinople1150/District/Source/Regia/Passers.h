@@ -134,6 +134,7 @@ public:
     FVector Guide(const FVector& Visitor,const FVector& Input) const;
     bool LandingClear(const FVector& Location,bool Evening) const;
     FString MotionReport() const;
+    FIntVector GroveCensus() const;
     void MarkCrowdStop(const FString& Label){if(bAudit)TraceStop=Label;}
     bool FlushCrowdTrace(const FString& Directory);
     void LookForNeighbour(AVisitor* Pawn,APlayerController* PC,ADistrictMode* Mode);

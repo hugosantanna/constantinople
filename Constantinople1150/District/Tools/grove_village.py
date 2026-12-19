@@ -226,10 +226,12 @@ def routes():
     inspection('GroveHours',[photo(tag,*camera,night=dark,wait=delay)
         for tag,camera,dark,delay in (
             ('Open',pose,False,1.5),('GoingHome',pose,True,1.12),
-            ('LastSteps',pose,True,2.03),('Shut',pose,True,2.15),
+            ('LastSteps',pose,True,2.03),('Shut',pose,True,4.06),
             ('Stairs',outside,True,2.45),('Breakout',outside,True,3.26),
-            ('InTheLane',outside,True,4.01),('Clear',outside,False,.47),
-            ('Return',pose,False,1.84),('OpenAgain',pose,False,4.7))])
+            ('InTheLane',outside,True,4.01),
+            ('Patrol',(*street(-60.),1.77,1.,82.,72.),True,6.82),
+            ('Clear',outside,False,.94),('Return',pose,False,4.24),
+            ('OpenAgain',pose,False,3.27))])
 
 
 def build():

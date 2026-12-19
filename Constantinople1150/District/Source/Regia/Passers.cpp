@@ -460,6 +460,20 @@ FVector APassers::Guide(const FVector& Visitor,const FVector& Input) const
     return (Forward+Tilt*Right).GetSafeNormal2D()*FMath::Min(Input.Size2D(),1.);
 }
 
+FIntVector APassers::GroveCensus() const
+{
+    // Count scheduled people whether their street is in view or culled.
+    FIntVector Counts(0,0,0);
+    for(const auto& N:Neighbours)
+    {
+        if(N.bAway)continue;
+        if(N.Part==EStreetRole::Home)++Counts.X;
+        if(N.Part==EStreetRole::Lane)++Counts.Y;
+        if(N.Part==EStreetRole::Vault)++Counts.Z;
+    }
+    return Counts;
+}
+
 FString APassers::MotionReport() const
 {
     int32 Count=0;

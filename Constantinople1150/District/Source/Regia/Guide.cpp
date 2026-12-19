@@ -216,10 +216,10 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
                 bMap=false;
                 return;
             }
-            if(VisitGrove(V,PC))bMap=false;
+            if(VisitGrove(V,PC,false,bGroveReturn))bMap=false;
             else Notify(RegiaGuide::ENotice::Blocked);
         };
-        if(Press(EKeys::F10)||Press(EKeys::Gamepad_RightShoulder))
+        if(Press(EKeys::Y)||Press(EKeys::Gamepad_RightShoulder))
         {
             ToGrove();
             return true;
@@ -233,7 +233,7 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
         {
             const float A=FMath::Min(W/2048.f,H/1152.f);
             const float U=(MouseX-W*.5f)/A+1024,VV=(MouseY-H*.5f)/A+576;
-            if(Click&&((U>=1572&&U<1976&&VV>=463&&VV<601)||
+            if(Click&&((U>=1572&&U<1976&&VV>=463&&VV<641)||
                       FMath::Square(U-1452.f)+FMath::Square(VV-543.f)<576.f))
             {
                 ToGrove();
