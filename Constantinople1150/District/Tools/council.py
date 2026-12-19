@@ -137,7 +137,7 @@ def facade(p,q):
 
 def chamber():
     from palace import SENATE
-    column('CuriaOrder',.472,10.212,'Verde','MarbleCut')
+    civic.senate_column('CuriaOrder',.472,10.212,'Verde','MarbleCut',porch=False)
     p,q=point_pair('CouncilChamber',*SENATE)
     p.slab('PaleFlags',0,-15.126,-.023,27.64,28.214,.561,c=.83)
     q.slab('Collision',0,-15.126,0.,27.64,28.214,.624)

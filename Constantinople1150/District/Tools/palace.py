@@ -140,7 +140,7 @@ def colonnade():
     # four more in a row in front. Shallow curved roof on marble beams.
     shaft=11.448;spring=13.222;rise=4.24
     surfaces['SenateWhite']=dict(surfaces['Chalk'],metres=[4.861,8.172],fine=True)
-    key=column('MarbleOfSenate',.692,shaft,'SenateWhite','MarbleCut')
+    key=civic.senate_column('MarbleOfSenate',.692,shaft,'SenateWhite','MarbleCut',porch=True)
     for y,seq in [(10.927,(-3,-1,1,3)),(1.553,(-3,3))]:
         for i in seq:
             x=i*3.637

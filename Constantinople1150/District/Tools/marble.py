@@ -92,7 +92,9 @@ def central_extension():
             # Original wall planes are the front-facing lining and reveal. A
             # masonry back completes their thickness and the outer elevation.
             fw=w*.5
-            p.box('OldBrick',x,35.347,-.529,w+.006,.982,5.384,c=.932)
+            # Bed the first window course (z=4.861) 3 mm into the backing.
+            # A gap here exposes the tower linings at each end of the aisle.
+            p.box('OldBrick',x,35.347,-.529,w+.006,.982,5.393,c=.932)
             p.box('Blocks',x,35.79,-.676,w+.011,.234,1.368,.02,c=.86)
             out=p.sub(x,35.841)
             shell.ashlar(out,w,0,-.474,5,.476,.194)
@@ -150,6 +152,12 @@ def main_piers():
                 if outer:
                     shell.stair_front(face,w,sx,sy)
                     continue
+                if j==1 and i%2:
+                    # Stop the side linings inside the outer masonry. Shift
+                    # half the cut towards the aisle to keep its end fixed.
+                    cut=.12
+                    face=face.sub(-sy*face.s*cut*.5)
+                    length-=cut
                 revet(face,length,8.34,'Pavonazzetto','Giallo',seed=i+sx)
                 bands(face,length,7.759,0,.469,.931)
                 if inside:

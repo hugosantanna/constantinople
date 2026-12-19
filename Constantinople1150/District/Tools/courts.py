@@ -141,8 +141,9 @@ def relief_road():
     house_line(a,0.,86.977,-144.411,-132.019,[9,1],433,.216,True)
     house(a,13,-107.557,85.461,0.,180,7.717,7.41,light=True)
     house(a,0,-105.121,95.291,0.,90,10.526,6.271,light=True)
-    segment(a,b,(-146.188,82.326),(-143.919,86.725),h=3.919,finish='Blocks')
-    segment(a,b,(-144.321,86.31),(-132.021,86.532),h=3.614,finish='OldBrick',roots=False)
+    # Lower both coping runs where the later domestic eaves cover the corner.
+    segment(a,b,(-146.188,82.326),(-143.919,86.725),h=3.455,finish='Blocks')
+    segment(a,b,(-144.321,86.31),(-132.021,86.532),h=3.455,finish='OldBrick',roots=False)
     segment(a,b,(-109.557,88.277),(-98.182,88.821),h=4.053,finish='Rubble')
     # Public space for water and a pack animal. The shaded edge holds
     # traders instead of placing stands directly in the gateway.

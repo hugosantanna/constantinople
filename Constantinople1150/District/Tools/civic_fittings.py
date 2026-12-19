@@ -214,3 +214,126 @@ def portal(p,q,w,h,thick,opened,kind,mat='Pavonazzetto',royal=False):
         if opened:
             for z in (.457,h*.409,h*.811):
                 p.drum('Bronze',x,pos,z,.096,.289,12)
+
+
+# Earlier testimony (B) for the exterior order, six great white columns.
+# https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Procopius/Buildings/1C%2A.html
+# C for impost blocks in Constantinople and a carved basket-work comparison.
+# https://www.thebyzantinelegacy.com/theodosius-cistern
+# https://www.metmuseum.org/art/collection/search/456100
+# The fan reliefs, woven chamber order and their proportions are D designs.
+# Survival and placement in the 1150 Senate are E.
+def _impost(p,stone,profile):
+    """A splayed bearing block with changing corner cuts. Heights in shaft radii."""
+    last=None
+    for z,w,chamfer in profile:
+        a=w-chamfer
+        ring=[(-a,-w,z),(a,-w,z),(w,-a,z),(w,a,z),
+              (a,w,z),(-a,w,z),(-w,a,z),(-w,-a,z)]
+        if last is None:
+            p.face(stone,ring[::-1],c=.811)
+        else:
+            for j in range(8):
+                p.face(stone,[last[j-1],last[j],ring[j],ring[j-1]],c=.93)
+        last=ring
+    p.face(stone,last)
+
+
+def _relief(p,stone,rows,shade):
+    """Carved ribs. Both edges run back into the underlying stone."""
+    for lower,upper in zip(rows,rows[1:]):
+        for j in range(1,len(lower)):
+            # Each half of a curved strip needs its own normal near the tip.
+            p.face(stone,[lower[j],lower[j-1],upper[j-1]],c=shade)
+            p.face(stone,[lower[j],upper[j-1],upper[j]],c=shade)
+
+
+def _porch_head(p,stone,bearing):
+    # A fan on each flat and paired folded leaves on the four oblique mitres.
+    p.lathe(stone,0,0,0,[(0,1.038),(.054,1.132),(.111,1.161),
+            (.177,1.122),(.203,1.075),(.257,1.141),(.302,1.139)],32)
+    _impost(p,stone,[(.237,1.016,.558),(.332,1.063,.556),(.412,1.022,.540),
+                     (1.506,1.387,.212),(1.557,1.427,.199),(1.618,1.427,.199)])
+    for side in range(4):
+        for corner in (False,True):
+            a=p.sub(a=side*90+45*corner)
+            for i in ((-1,1) if corner else range(-4,5)):
+                rows=[]
+                for j in range(9):
+                    t=j/8.
+                    if corner:
+                        x=i*(.139-.077*t)
+                        z=.436+t*1.031
+                        width=.007+(.132-.082*t)*sin(pi*t)**.66
+                    else:
+                        x=i*(.056+.176*t*(.51+.49*t))
+                        z=.491+t*(.984-.139*(i/4)**2)
+                        width=.005+(.046+.089*t)*sin(pi*t)**.63
+                    v=(z-.412)/1.094
+                    y=1.022+.365*v
+                    if corner:y=(2*y-(.54-.328*v))/2**.5
+                    h=.142*sin(pi*t)**.65-.013
+                    rows.append([(x+dx*width,y+lift,z) for dx,lift in
+                                 ((-1.,-.017),(-.67,.53*h),(0.,h),(.67,.53*h),(1.,-.017))])
+                _relief(a,stone,rows,.993 if i%2 else .965)
+        f=p.sub(a=side*90)
+        # A cabochon ties the spray at its foot. The amber below the
+        # dentils is a recessed course between the two projecting lips.
+        f.rod(stone,(0,.981,.525),(0,1.181,.525),.142,n=16)
+        f.rod('Giallo',(0,1.169,.525),(0,1.217,.525),.083,n=12)
+        for j in range(-4,5):
+            f.box(stone,j*.313,1.388,1.573,.175,.151,.189,.013,c=.963)
+    _impost(p,'Giallo',[(1.601,1.372,.176),(1.746,1.372,.176)])
+    p.box(stone,0,0,1.724,3.01455,3.01455,bearing-1.724,.037,c=.97)
+
+
+def _chamber_head(p,stone,bearing):
+    # A rounded cup beneath a short square impost. Two opposite sweeps
+    # of fourteen marble straps take turns passing over one another.
+    p.lathe(stone,0,0,0,[(0,1.055),(.083,1.106),(.159,1.078),(.229,1.116),
+            (.272,1.021),(1.258,1.356),(1.294,1.434),(1.359,1.462),
+            (1.425,1.401),(1.462,1.353)],42,c=.848)
+    p.ring('Giallo',0,0,.164,1.101,.044,36,sides=6)
+    for j in range(14):
+        for hand in (-1,1):
+            rows=[]
+            for k in range(17):
+                t=k/16.
+                theta=(j+hand*(.25+2.*t))*pi/7.
+                z=.231+1.069*t
+                r=1.021+.335*(z-.272)/.986
+                rise=.083+hand*.053*sin(4*pi*t) if 0<k<16 else .047
+                row=[]
+                for d,lift in ((.088,-.024),(.074,rise-.024),(0,rise),
+                               (-.074,rise-.024),(-.088,-.024)):
+                    row.append(((r+lift)*cos(theta+d),(r+lift)*sin(theta+d),z))
+                rows.append(row)
+            _relief(p,stone,rows,.975)
+    _impost(p,stone,[(1.388,1.207,.69),(1.509,1.313,.624),
+                     (1.733,1.444,.137),(1.807,1.45,.127)])
+    p.box(stone,0,0,1.788,3.01455,3.01455,bearing-1.788,.026,c=.95)
+
+
+def senate_column(key,r,h,mat,capstone,*,porch):
+    """Retain the seated shaft and collar dimensions of the existing colonnade."""
+    if key in mesh_records:return key
+    p=Frame(Piece(key))
+    base=max(.12,.64*r)
+    length=h-r*3.03-base
+    p.box('MarbleCut',0,0,0,r*3.23,r*3.23,base,.044,c=.98,chip=1.3,offset=True)
+    foot=[(0,1.46),(.126,1.49),(.222,1.42),(.285,1.317),(.31,1.394),(.41,1.395),
+          (.474,1.175),(.611,1.111),(.717,1.261),(.83,1.232),(.91,1.047)]
+    p.lathe(capstone,0,0,base,[(z*r,w*r) for z,w in foot],28)
+    start=base+.907*r
+    p.lathe(mat,0,0,start,[(u*length,r*(1.-.13*u+.035*sin(pi*u)))
+            for u in (0,.142,.32,.54,.74,.91,1.)],28,c=.984,phase=.17)
+    p.lathe('Bronze',0,0,start-.043,[(0,1.03*r),(.047,1.111*r),(.074,1.058*r),(.122,1.022*r)],28)
+    top=start+length
+    for i in (-.051,.023,.087):
+        p.ring('Gilt' if i<0 else 'Bronze',0,0,top+i*r,r*.919,.049*r,28)
+    p.drum(capstone,0,0,top-.004,.94*r,.39*r,n=24,top=r*1.08)
+    spring=top+.28*r
+    # Retain the existing overlap with the entablature and ceiling blocks.
+    head=_porch_head if porch else _chamber_head
+    head(p.sub(z=spring,k=r),capstone,1.048*(h-spring)/r)
+    return p.mesh.save(False)
