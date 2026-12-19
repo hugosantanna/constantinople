@@ -30,10 +30,18 @@ namespace RegiaGrove
     }
 }
 
+bool ADistrictMode::IsGroveReview() const
+{
+    return bInspect&&(Test==TEXT("GroveLoop")||Test==TEXT("GroveDusk")||
+        Test==TEXT("CryptWalk")||Test==TEXT("CryptNight")||
+        Test==TEXT("GroveFlight")||Test==TEXT("GroveHours"));
+}
+
 void ADistrictMode::PrepareGrove()
 {
-    bGrovePier=!bInspect&&FParse::Param(FCommandLine::Get(),TEXT("ManganaPier"));
-    bGroveStart=!bInspect&&(FParse::Param(FCommandLine::Get(),TEXT("ManganaGrove"))||
+    const bool AllowEntry=!bInspect||IsGroveReview();
+    bGrovePier=AllowEntry&&FParse::Param(FCommandLine::Get(),TEXT("ManganaPier"));
+    bGroveStart=AllowEntry&&!bGrovePier&&(FParse::Param(FCommandLine::Get(),TEXT("ManganaGrove"))||
                  FParse::Param(FCommandLine::Get(),TEXT("GroveNight")));
     static const FName PartTags[]={TEXT("GroveLatch"),TEXT("ManganaSling"),TEXT("ManganaCable"),
                               TEXT("BlachernaiSling"),TEXT("BlachernaiCable")};
@@ -166,12 +174,26 @@ bool ADistrictMode::StartGroveVisit(AVisitor* V,APlayerController* PC)
         GroveReturnSpot=RegiaGrove::Pier;
         GroveReturnAim=RegiaGrove::PierFacing;
     }
+    if(bInspect)
+    {
+        const bool Midnight=FParse::Param(FCommandLine::Get(),TEXT("GroveNight"));
+        const FVector At=bGrovePier?RegiaGrove::Pier:RegiaGrove::Approach;
+        if(!Celestial.bActive||bNight!=Midnight||bLateNight!=Midnight||
+           GroveClosed!=(Midnight?16:0)||bGroveReturn!=bGroveStart||
+           FVector::Dist2D(V->Feet,At)>114.1||FMath::Abs(V->Feet.Z-At.Z)>9.)return false;
+        const TCHAR* Entry=bGrovePier?TEXT("ManganaPier"):Midnight?TEXT("GroveNight"):TEXT("ManganaGrove");
+        DiscoveryAudit+=FString::Printf(TEXT("groveEntry=%s\ngroveEntryShut=%d\n"),Entry,GroveClosed);
+    }
     return true;
 }
 
 bool ADistrictMode::CheckGroveVisit(AVisitor* V,APlayerController* PC,const FVector& StartPoint)
 {
-    if(!VisitGrove(V,PC,true)||bGroveReturn||FVector::Dist2D(V->Feet,StartPoint)>114.1)return false;
+    // The direct night shortcut has no previous visitor position. Exercise
+    // its default pier return before testing the walker's own return point.
+    if(bGroveStart&&(!bGroveReturn||!VisitGrove(V,PC,false,true)))return false;
+    if(!bGroveStart&&!VisitGrove(V,PC,true))return false;
+    if(bGroveReturn||FVector::Dist2D(V->Feet,StartPoint)>114.1)return false;
     const FVector From=V->Feet;
     const FRotator Aim=PC->GetControlRotation();
     if(!VisitGrove(V,PC)||!bGroveReturn||FVector::Dist2D(V->Feet,RegiaGrove::Approach)>114.1)return false;

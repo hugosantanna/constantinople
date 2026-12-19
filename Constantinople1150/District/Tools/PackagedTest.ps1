@@ -58,6 +58,7 @@ try {
     if($BackgroundFilm){$flags+=@('-BackgroundFilm','-corelimit=4')}
     if($FilmProof){$flags+='-FilmProof'}
     if($GroundOnly){$flags+=@('-nullrhi','-corelimit=4')}
+    $flags+=@(Get-DistrictEntryOptions -Route $Route)
     if($CheckCrowd){$flags+='-CheckCrowd'}
     if($Shoulder){$flags+='-Shoulder'}
     if($SimpleCrowd){$flags+='-SimpleCrowd'}

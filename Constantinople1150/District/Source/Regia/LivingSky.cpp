@@ -87,9 +87,10 @@ FString FLivingSky::Caption(bool PT,bool Hold)const
 
 void ADistrictMode::StartSky()
 {
-    // All earlier review routes, comparison presets and older maps keep
-    // their previous light. SkyCycle exercises the actual interactive rig.
-    if(bInspect?(Test!=TEXT("SkyCycle")&&Test!=TEXT("SkyFilm")):FParse::Param(FCommandLine::Get(),TEXT("FixedSky")))return;
+    // Historical comparison routes retain their fixed lighting. Test the
+    // grove under the same sun and moon as the playable district.
+    const bool DynamicReview=Test==TEXT("SkyCycle")||Test==TEXT("SkyFilm")||IsGroveReview();
+    if(bInspect?!DynamicReview:FParse::Param(FCommandLine::Get(),TEXT("FixedSky")))return;
     int32 Preset;
     if(!bInspect&&FParse::Value(FCommandLine::Get(),TEXT("LightStudy="),Preset))return;
     if(!Celestial.Open(GetWorld()))

@@ -223,7 +223,7 @@ void ADistrictMode::BeginPlay()
     Study.bOpen=bPreviewUI&&Test==TEXT("LightDesk");
     StartSky();
     if(!Celestial.bActive)SetLight(false);
-    if(!bInspect&&FParse::Param(FCommandLine::Get(),TEXT("GroveNight")))
+    if(bGroveStart&&FParse::Param(FCommandLine::Get(),TEXT("GroveNight")))
     {
         SetStreetHour(true,true);
         GroveCurfew=8.f;
@@ -421,7 +421,10 @@ void ADistrictMode::Tick(float Dt)
         if(bGrovePier||bGroveStart)
         {
             if(!StartGroveVisit(V,PC))
+            {
+                if(bInspect){Finish(false,TEXT("Mangana entry failed"));return;}
                 UE_LOG(LogTemp,Warning,TEXT("REGIA Mangana starting point blocked"));
+            }
         }
         if(Test==TEXT("HouseHours")&&!CheckStreetClock()){Finish(false,TEXT("House clock validation failed"));return;}
         if((Test==TEXT("SkyCycle")||Test==TEXT("SkyFilm"))&&!CheckSky()){Finish(false,TEXT("Sky cycle validation failed"));return;}

@@ -268,6 +268,7 @@ private:
     bool bGroveReturn=false,bGrovePier=false,bGroveStart=false;
     FVector GroveReturnSpot=FVector::ZeroVector;
     FRotator GroveReturnAim=FRotator::ZeroRotator;
+    bool IsGroveReview() const;
     void PrepareGrove();
     bool StartGroveVisit(AVisitor* V,APlayerController* PC);
     bool CheckGroveVisit(AVisitor* V,APlayerController* PC,const FVector& StartPoint);

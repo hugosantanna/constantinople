@@ -103,6 +103,7 @@ try {
         if($SimpleCrowd){$timing+='-SimpleCrowd'}
         if($StreamPortraits){$timing+='-StreamPortraits'}
         if($PortraitDelayFrames){$timing+="-PortraitDelayFrames=$PortraitDelayFrames"}
+        $timing+=@(Get-DistrictEntryOptions -Route $Route)
         if($CheckCrowd){$timing+='-CheckCrowd'}
         if($Cap){$timing+='-RegiaCap'}
         if($ShowUI -or $ShowMap -or $ShowHelp -or $ShowSources -or $ShowOptions){$timing+='-PreviewUI'}

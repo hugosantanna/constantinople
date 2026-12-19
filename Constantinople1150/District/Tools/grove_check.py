@@ -173,6 +173,11 @@ def check_review(directory, lengths):
                     f'{name} expected {key}={value}, found {result.get(key)}')
         expect('passed', 1)
         expect('groveDoors', 16)
+        entries = {'GroveLoop': 'ManganaPier', 'GroveDusk': 'GroveNight',
+                   'CryptWalk': 'ManganaGrove'}
+        if name in entries:
+            expect('groveEntry', entries[name])
+            expect('groveEntryShut', 16 if name == 'GroveDusk' else 0)
         expect('groveMistakes', 0)
         expect('portraitGaps', 0)
         if name in lengths:
