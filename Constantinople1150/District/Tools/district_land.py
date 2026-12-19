@@ -80,7 +80,10 @@ def eastern_grid():
     xs=np.arange(72.,611.,4.)
     ys=np.r_[-1468:-440:12.,-438:455:6.,462:1473:12.]
     x,y=np.meshgrid(xs,ys)
-    return xs,ys,cut(x,y,altitude_sampler()(x,y))
+    from grove_site import level
+    z=cut(x,y,altitude_sampler()(x,y))
+    level(x,y,z)
+    return xs,ys,z
 
 
 @lru_cache(None)

@@ -20,4 +20,6 @@ def datum(x, y):
     # Reference height for the ground-plane survey. The unextended
     # district keeps its original zero datum and all sampled floor Zs.
     upper = np.where((x>27.) & (x<104.), grade(y), 0.)
-    return np.where((x>100.) & (y<-232.), reference(x, y), upper)
+    from grove_site import walking_reference
+    street=np.where((x>100.) & (y<-232.), reference(x, y), upper)
+    return walking_reference(x,y,street)

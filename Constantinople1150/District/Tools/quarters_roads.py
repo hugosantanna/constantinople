@@ -185,7 +185,7 @@ def halves(xs,ys,z,areas):
             yield pieces[shp.area(pieces) > 1.e-6]
 
 
-def mesh(pieces):
+def mesh(pieces, lots=()):
     """Each cut polygon is planar. Keep bends and any interior rings."""
     rings, owners = shp.get_rings(pieces,return_index=True)
     sizes = shp.get_num_coordinates(rings)
@@ -222,6 +222,8 @@ def mesh(pieces):
     colour = np.column_stack((dust*.92,dust,dust*.96,np.ones(len(ids))))*255.
     lane = Piece('QuarterLanes',df=False,cast=False)
     lane.raw('Gravel',points[ids],n[ids],xy[ids]/2.61,reverse.reshape(-1,3),colour)
+    from district_surfaces import lanes
+    lanes(lane,points,faces,lots)
     lane.save()
     steep = (cross[:,2]>.02)&(np.hypot(cross[:,0],cross[:,1])>.30*cross[:,2])
     return ((a+b+c)/3.)[steep,:2]
@@ -233,6 +235,6 @@ def build(roads, lots, barriers):
     for grid in (land.peninsula_grid,land.northern_grid,land.eastern_grid):
         x,y,z = grid()
         parts.extend(halves(x,y,z,footprints))
-    steep = mesh(np.concatenate(parts))
+    steep = mesh(np.concatenate(parts),lots)
     quarters_steps.build(footprints,records,steep)
     return records, paths

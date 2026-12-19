@@ -43,11 +43,13 @@ def panorama_land(alt):
     X,Y=np.meshgrid(xs,ys)
     Z=cut(X,Y,alt(X,Y))
     Z+=np.clip((X-524.)/2500.,0.,1.)*rng.uniform(-1.3,1.3,Z.shape)
+    from grove_site import level, outside
+    level(X,Y,Z)
     N=Z.size
     V=np.column_stack([q.ravel() for q in [X,Y,Z]])
     idx=np.arange(N).reshape(Z.shape)[:-1,:-1].ravel()
     F=np.vstack([idx[:,None]+np.array([0,1,len(xs)]),idx[:,None]+np.array([len(xs),1,len(xs)+1])])
-    F=F[np.max(V[F,2],axis=1)>SEA-1.1]
+    F=F[(np.max(V[F,2],axis=1)>SEA-1.1) & outside(xs,ys,V,F)]
     uv=V[:,:2]/4.127
     dv,du=np.gradient(Z,ys,xs)
     normal=np.dstack([-du,-dv,np.ones(Z.shape)]).reshape(-1,3)
@@ -134,9 +136,17 @@ def ridge_tree(k):
 def district_clumps(alt):
     p=Frame(Piece('ShoreStructures',df=False))
     rng=p.rng
+    from grove_site import clear
+    # Keep the original random stream for the unrelated shoreline.
+    def scatter(name,x,y,z,a,k):
+        if not clear(x,y,11.*k if name.startswith('Prospect') else 3.*k):
+            p.instance(name,x,y,z,a,k)
     def block(x,y,z,kind=1,w=32,d=13):
         h=4.6+kind*3.1
         a=p.sub(x,y,z,rng.uniform(-16,16))
+        if clear(x,y,.5*hypot(w,d)+1.):
+            a.mesh=Piece('Unbuilt')
+            a.mesh.rng=rng
         a.box('PaleBrick' if kind==1 else 'OldBrick',0,0,-4.84,w,d,h+4.891,c=.822)
         for j in range(2):
             f=a.sub(a=j*180).sub(y=.5*d)
@@ -170,7 +180,7 @@ def district_clumps(alt):
                     z=float(alt(xx,y))
                 if i%5==3 and j%3==1:
                     block(xx,y,z,1 if rng.random()>.234 else 2,rng.uniform(24,42),rng.uniform(9.771,17.407))
-                if i%5 in [0,4]:p.instance('DistantTree'+str((i+j)%5),xx,y,z,i*71+j*41,rng.uniform(.931,1.421))
+                if i%5 in [0,4]:scatter('DistantTree'+str((i+j)%5),xx,y,z,i*71+j*41,rng.uniform(.931,1.421))
                 continue
             chance=rng.random()
             if i<3:
@@ -181,9 +191,9 @@ def district_clumps(alt):
                 if i<2 and abs(y)<94:
                     house(p,[0,1,3,5,7,8,9,11][idx%8],xx-2.351,y,z-.049,90.+rng.uniform(-6,9),k=rng.uniform(.783,.956),stage=True)
                 else:
-                    p.instance('Prospect'+str(idx),xx,y,z,rng.uniform(-14,8)+90*(j%2),rng.uniform(.867,1.225))
+                    scatter('Prospect'+str(idx),xx,y,z,rng.uniform(-14,8)+90*(j%2),rng.uniform(.867,1.225))
             if chance>.385:
-                p.instance('DistantTree'+str(rng.randrange(5)),xx+5.16,y+5.681,z-.416,rng.uniform(-180.,180.),rng.uniform(.772,1.295))
+                scatter('DistantTree'+str(rng.randrange(5)),xx+5.16,y+5.681,z-.416,rng.uniform(-180.,180.),rng.uniform(.772,1.295))
         p.mesh.flush()
     for x,y,k in [(241,-51,1),(275,-141,2),(191,84,2),(354,27,1),(336,114,2)]:
         block(x,y,float(alt(x,y)),k,30,16)

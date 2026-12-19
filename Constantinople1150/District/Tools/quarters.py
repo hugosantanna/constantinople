@@ -38,8 +38,8 @@ def flight(streets):
         view('SouthGap',17.93,114.82,67.91,-14.,101.),
         view('Backs',-133.,-74.,29.5,-24.,-131.,73.),
         low('CisternLane',-254.3,-6.2,1.96,6.,-28.),
-        low('Trellis',-221.27,-38.91,1.65,2.,78.),
-        low('MarketReturn',-240.7,-19.48,1.7,5.,8.),
+        low('Counter',-221.27,-38.91,1.65,-2.,75.,42.),
+        low('Arbour',-240.7,-19.48,1.7,-3.,51.,77.),
         low('Joinery',-197.25,-62.86,1.96,9.,158.,81.),
         low('StreetBend',-270.15,17.98,2.06,5.,-146.),
         low('Hips',-231.,-5.,14.53,-18.,-103.,71.),
@@ -72,6 +72,7 @@ def describe(lot, actor):
     if lot.levels:
         k = lot.seed % 8
         base,wash,pan,form,eaves,ridge = models.style(lot.levels,k)
+        base,wash=models.local.wall(lot,base,wash)
         item.update(footprint=rect(4.5,3.5),door=point(planner.DOORS[k],3.5),
                     facing=point(planner.DOORS[k],5.1)[:2],roof=form,
                     eaves=[point(*p) for p in eaves],ridge=[point(*p) for p in ridge],
@@ -91,7 +92,7 @@ def build():
         place(key,(q.x,q.y,q.z),q.yaw,scale)
         survey.append(describe(q,chunks[-1]))
         if q.levels and q.near:
-            place('QuarterJoinery'+key[-2:],(q.x,q.y,q.z),q.yaw,scale,limit=130.)
+            place('QuarterJoinery'+models.suffix(q),(q.x,q.y,q.z),q.yaw,scale,limit=130.)
     streets,paths = lanes.build(roads,lots,barriers)
     for row in survey:
         key = row['block'],row['seed']
@@ -109,6 +110,9 @@ def build():
                  flights=sum(work['kind']=='flight' for r in streets for work in r.get('stone',[])),
                  shelves=sum(work['kind']=='shelf' for r in streets for work in r.get('stone',[])),
                  placedTriangles=sum(mesh_records[k]['triangles']*n for k,n in count.items()))
+    from quarter_identity import build as motifs
+    accents=motifs(lots,blocks,streets,survey,upright,views,furniture)
+    stats['accents']=len(accents)
     data = dict(metres='church',collision=False,stats=stats,lots=survey,streets=streets,
                 furnishings=furniture)
     writebytes(OUT/'Quarters.json',json.dumps(data,separators=(',',':')).encode('utf8'))

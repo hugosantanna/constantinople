@@ -58,6 +58,7 @@ def grade_lane(i):
             if p.rng.random()<.16:
                 herbs(p,p.rng,*pt((j+.36)/n,s*2.989,-.06),'Sorrel',p.rng.uniform(.52,1.2))
 
+    from grove_site import BAYS
     for side in (-1,1):
         def line(t,h,offset=0.):
             return pt(t,side*(RADIUS-offset),h)
@@ -66,6 +67,8 @@ def grade_lane(i):
         p.face('Rubble',outer if side<0 else outer[::-1],.702)
         rails=max(1,round(length/3.487))
         for j in range(rails):
+            if i==5 and side==1 and j in BAYS:
+                continue  # stepped side road into the grove
             t=j/rails
             u=(j+1)/rails
             start=line(t,0)

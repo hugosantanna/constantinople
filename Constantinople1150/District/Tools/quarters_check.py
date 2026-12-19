@@ -189,7 +189,7 @@ def audit(world, survey, folder):
     check(not tree.query(lanes,predicate='intersects').size,'Street through lot')
     stops = json.loads((TESTS/'QuarterFlight.json').read_text('utf8'))['stops']
     objects = check_yards(survey.get('furnishings',[]),props,meshes,lots,envelopes,lanes,stops)
-    old = [r for r in world['actors'] if not r[0].startswith(('Quarter','YardSet'))]
+    old = [r for r in world['actors'] if not r[0].startswith(('Quarter','YardSet','Ambience'))]
     fixed = protected()
     shp.prepare(fixed)
     sites = landmark_sites.reservations()
@@ -205,7 +205,7 @@ def audit(world, survey, folder):
     check_lanes(streets,lanes,folder)
     check_links(lots,streets,envelopes,lanes)
     check_stone(streets,lanes,meshes,folder)
-    check(len(stops)==14 and all(s[7] and 40<=s[9]<=90 for s in stops),'Flight contract')
+    check(len(stops)==16 and len(set(s[0] for s in stops))==16 and all(s[7] and 40<=s[9]<=90 for s in stops),'Flight contract')
     low = [shp.Point(r[1:3]) for r in stops if r[0] in ('Joinery','CisternLane','StreetBend','WestOfCourse')]
     check(shp.distance(low,lanes[STRtree(lanes).nearest(low)])<.10,'Camera outside lane')
     print('Protected sites',len(sites),'flight stops',len(stops),

@@ -162,8 +162,9 @@ def terrace():
     segment(p,q,(89.22,-126.61),(100.,-126.61),finish='Blocks',h=2.466)
     for a,b,h in [(-111.34,-162.81,3.36),(-162.81,-208.,3.83),(-208.,-269.,2.795)]:
         segment(p,q,(30.,a),(30.,b),h=h,finish='OldBrick' if h>3.6 else 'Battered',doors=(1,9))
+    from grove_site import UPPER
     for a,b,h in [(-126.61,-154.,2.36),(-154.,-169.,1.128),(-169.,-196.,2.43),
-                  (-196.,-211.,1.128),(-211.,-242.,2.481),(-242.,-254.65,1.118),(-264.65,-269.,1.118)]:
+                  (-196.,UPPER+2.48,1.128),(UPPER-2.48,-211.,1.128),(-211.,-242.,2.481),(-242.,-254.65,1.118),(-264.65,-269.,1.118)]:
         if h<2:lowwall(p,q,100.,(a+b)*.5,a-b,90,h=h)
         else:segment(p,q,(100.,b),(100.,a),h=h,finish='OldBrick',doors=(3,))
     segment(p,q,(30.,-269.),(81.744,-269.),finish='Battered',h=3.518,doors=(2,6,10))
@@ -229,7 +230,10 @@ def hill_edge():
     for i in range(15):
         y=-132.67-8.4*i
         x=103.781+p.rng.uniform(0.,6.254)
-        p.instance('DistantTree'+str(i%5),x,y,-2.91,83*i,p.rng.uniform(.917,1.414))
+        k=p.rng.uniform(.917,1.414)
+        from grove_site import UPPER
+        if abs(y-UPPER)>5.5:
+            p.instance('DistantTree'+str(i%5),x,y,-2.91,83*i,k)
     p.mesh.save()
 
 

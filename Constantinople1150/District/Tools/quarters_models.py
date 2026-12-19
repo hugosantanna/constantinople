@@ -9,6 +9,7 @@ from functools import lru_cache
 
 from mason import Frame, Piece, cross, dot, minus, shade, unit
 from quarters_plan import DOORS
+import district_surfaces as local
 from quarters_palette import PANS, WALLS
 
 
@@ -53,7 +54,8 @@ def fascia(p,a,b):
         return (t[0],t[1],t[2]-h)
     # Abut the two profiles at exactly one edge. The large tiled surface
     # never shares a plane with a wide beam when the roof pitch changes.
-    p.face('Cedar',[low(a,.197),low(b,.197),low(b,.073),low(a,.073)],.71)
+    p.face('Cedar',[low(a,.197),low(b,.197),low(b,.073),low(a,.073)],.71,
+           uv=[(x/.48,y/1.81) for x,y in ((0.,0.),(0.,dist(a,b)),(.124,dist(a,b)),(.124,0.))])
     p.face('Panel',[low(a,.073),low(b,.073),b,a],.844)
 
 
@@ -124,8 +126,10 @@ def door(p, k, near):
             p.arch('Limestone',x,.137,h+.2,r-.022,.066,.207,n=1,start=24+j*60,span=12,rise=.46)
 
 
-def house(p, levels, k, near):
+def house(p, levels, k, near, lot=None):
     base, upper, _, _, edge, _ = style(levels,k)
+    if lot is not None:
+        base,upper=local.wall(lot,base,upper)
     top = edge[0][2]
     rim = 3.26 if levels > 1 else top-.088
     p.box(base,0,0,-2.49,9.,7.,rim+2.49,c=.866,omit=(4,5))
@@ -189,7 +193,7 @@ def verge(p, k):
         tint = pigments[k//2]
         for s in (-1,1):
             q.beam('Wood',(s*1.218,.03,1.996),(s*1.218,.739,2.469),.094,.094,c=.755)
-        q.box('Cedar',0,.337,1.037,2.618,.75,.114,c=.849)
+        q.box('Cedar',0,.337,1.037,2.618,.75,.114,c=.849,grain=1)
         for s in (-1,1):
             q.box('Wood',s*1.079,.554,-1.24,.123,.136,2.287,c=.829)
         def fold(i):
@@ -248,7 +252,7 @@ def closework(p, levels, k):
     if k in (0,3,5):
         # A short projecting upper gallery with braces and a timber rail.
         q.box('Panel',0,.329,3.283,3.905,.815,.104,c=.814)
-        q.box('Cedar',0,.686,4.153,3.924,.11,.102,c=.801)
+        q.box('Cedar',0,.686,4.153,3.924,.11,.102,c=.801,grain=1)
         for j in range(6):
             u = (j-2.5)*.743
             q.box('Wood',u,.688,3.387,.089,.091,.813,c=.623)
@@ -307,9 +311,19 @@ def garden(p, k, near):
         p.drum('Dark',.192,-2.117,.774,.62,.034,n=12)
 
 
+def suffix(lot):
+    return local.variant(lot).capitalize()+str(lot.levels)+str(lot.seed%8)
+
+
+def woodwork(piece, key):
+    if key:
+        override={'Wood':local.name('Timber',key),'Linen':local.name('Cloth',key)}
+        piece.surfaces={override.get(k,k):v for k,v in piece.surfaces.items()}
+
+
 def identifier(lot):
     if lot.levels:
-        return ('QuarterHome' if lot.near else 'QuarterHill')+str(lot.levels)+str(lot.seed%8)
+        return ('QuarterHome' if lot.near else 'QuarterHill')+suffix(lot)
     return ('QuarterCourt' if lot.near else 'QuarterGrove')+str(lot.seed%4)
 
 
@@ -317,10 +331,12 @@ def create(lot):
     name = identifier(lot)
     p = Frame(Piece(name,df=False))
     if lot.levels:
-        house(p,lot.levels,lot.seed%8,lot.near)
+        house(p,lot.levels,lot.seed%8,lot.near,lot)
+        woodwork(p.mesh,local.variant(lot))
         if lot.near:
-            fittings = Frame(Piece('QuarterJoinery'+name[-2:],df=False))
+            fittings = Frame(Piece('QuarterJoinery'+suffix(lot),df=False))
             closework(fittings,lot.levels,lot.seed%8)
+            woodwork(fittings.mesh,local.variant(lot))
             fittings.mesh.save(False)
     else:
         garden(p,lot.seed%4,lot.near)

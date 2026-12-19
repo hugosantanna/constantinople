@@ -59,7 +59,9 @@ GROUND = frozenset(('BaseGround', 'GoldenHorn', 'Sykai', 'Propontis', 'SouthSea'
 
 
 def protected():
-    return shp.union_all([Polygon(r['polygon']) for r in sites.reservations()]+list(LEGACY))
+    from grove_site import reservation
+    return shp.union_all([Polygon(r['polygon']) for r in sites.reservations()]+
+                         [*LEGACY,reservation()])
 
 
 def placed_bounds(actors, meshes):
