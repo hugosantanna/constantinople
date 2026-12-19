@@ -73,20 +73,24 @@ export class Ground {
   }
 
   nearest(x, y, radius = 2) {
+    if (!Number.isFinite(x + y + radius) || radius < 0) return null
     const z = this.height(x, y)
     if (z !== null) return { x, y, z }
     const u = Math.round((x - this.config.x) / this.step)
     const v = Math.round((y - this.config.y) / this.step)
     const r = Math.ceil(radius / this.step)
+    if (u < -r || v < -r || u >= this.w + r || v >= this.h + r) return null
     let best = null, bestD = radius ** 2
-    for (let j = v - r; j <= v + r; j++) for (let i = u - r; i <= u + r; i++) {
-      const h = this.sample(i, j)
-      if (h === this.config.blocked) continue
-      const a = this.config.x + this.step * i, b = this.config.y + this.step * j
-      const d = (x - a) ** 2 + (y - b) ** 2
-      if (d <= bestD) {
-        bestD = d
-        best = { x: a, y: b, z: h / 1000 }
+    for (let j = Math.max(0, v - r); j <= Math.min(this.h - 1, v + r); j++) {
+      for (let i = Math.max(0, u - r); i <= Math.min(this.w - 1, u + r); i++) {
+        const h = this.sample(i, j)
+        if (h === this.config.blocked) continue
+        const a = this.config.x + this.step * i, b = this.config.y + this.step * j
+        const d = (x - a) ** 2 + (y - b) ** 2
+        if (d <= bestD) {
+          bestD = d
+          best = { x: a, y: b, z: h / 1000 }
+        }
       }
     }
     return best

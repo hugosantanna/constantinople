@@ -96,6 +96,17 @@ A held guard can absorb a frontal hit until stamina breaks. A fresh guard shortl
 
 `validateTuning(patch)` supplies `{ ok, value, errors }` over defaults. `retune(game, patch)` merges a validated patch over the live values. A swing in flight retains its damage, range and timing. A health edit preserves the opponent's remaining fraction, rounded to a living whole number. Generate controls from `limits`. Each slider step is an editing aid. Any finite number inside the bounds is valid.
 
+## The Fourth Cup
+
+An optional delivery gives the potter’s daughter enough cups to invite the neighbors into her first room. In [market.mjs](../Chronicle/Systems/market.mjs), call `marketSites(world, ground)` once per district load. It returns `potter`, `scale` and `table` markers with reachable foot positions, target coordinates and the actual source objects. A missing route returns `null`. The application owns the proximity check.
+
+The [placement resolver](../Chronicle/Systems/market-sites.mjs) searches a supplied `world.wares` version 1 for a pottery bench, a balance beside a bronze weight and a meal table beside a stool. It requires different households. Build 88 uses its own existing pottery display, cashier’s balance and table by the well. These static meshes stay in place. The commissioned set travels as an agreement, separate from the visitor’s equipment.
+
+* Read `marketView(game, site, lang, packing)` for localized text, actions, next site and optional load. Start with packing zero. Pass the returned `packing` from `marketAct(game, site, actionId, packing)` into the next view. Closing the panel resets loose counters. Agreements, the one-coin packing service and the selected reward persist through `market:fourth:` receipts.
+* If a load is present, append `scaleFigure(view.load, previousLoad)` from [scale.mjs](../Chronicle/Systems/scale.mjs). The previous load is optional. Its return value is a responsive SVG. The two pans stay level during motion. Reduced-motion preferences suppress animation.
+* **D.** The jug, bowl and cup follow the design masses in the 89 district’s `District/Art/Shared/Props/props.json`. Each small counter stands for a vessel. The jug is fixed on the left. A 900 g jug and two 150 g cups balance two 450 g bowls and two more cups at 1200 g each. Identical basket weights cancel. These are modern game readouts.
+* **C.** Compare the Met’s [Bowl with Cheetah](https://www.metmuseum.org/art/collection/search/465951) and [Bowl with Bird of Prey](https://www.metmuseum.org/art/collection/search/466117), both dated broadly to the 11th–13th centuries. [Gülbahar Baran Çelik’s Yenikapı report](https://akmedmedia.ku.edu.tr/Hayirseverlik/2023/Shopping_Symposium_abstracts_38.pdf#page=5) describes scales and earlier weighing equipment at the port. **D/E.** The exact shop, balance mechanism, counters, prices, family and events are invented. The SVG is original.
+
 ## Repeatable evidence
 
 Run from `Constantinople1150/Chronicle`. The browser check uses the project's Python Playwright environment and installed Chrome. Pass `--channel msedge` to use Edge instead.
