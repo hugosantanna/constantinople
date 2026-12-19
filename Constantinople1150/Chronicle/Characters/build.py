@@ -59,6 +59,9 @@ def build_character(key, spec, recipe=None, folder=OUTPUT, courier=False):
         if key=='zoe':
             import haul
             haul.animate(outfit,model)
+        if key=='player':
+            import catch_player
+            catch_player.clips(outfit,model,hands)
     if key in lookouts.ROLES:
         watch_motion.clips(outfit,model)
     swatches = {label:spec[label] for label in SWATCHES}

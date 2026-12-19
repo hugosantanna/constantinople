@@ -46,6 +46,8 @@ MOVES = {
     ('irene','show_letter',('letter','zoe','stranger')): ('readers',),
     ('player','pass_letter',('letter','irene','stranger')): ('packet_pair',),
     ('zoe','lift_letter',('letter','player')): ('haul','haul_transfer','haul_grip','haul_read'),
+    ('player','catch_deflect',('watch_gate','watch_lane','watch_port','player_view')): (
+        'catch_turn','catch_block','catch_drop','catch_contact','catch_camera','catch_wraps'),
     ('watch_gate','reach',('watch_lane','watch_port','player')): (
         'watch_gait','watch_signal','watch_cloth','watch_search','watch_reach',
         'watch_pair','watch_contact','watch_stagger'),

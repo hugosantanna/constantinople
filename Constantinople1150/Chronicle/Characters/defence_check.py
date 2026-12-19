@@ -106,30 +106,37 @@ def camera(player,view):
     edges = list(shoulder_edges(player,view))
     require(sum(len(i) for a,i in edges)>=72,'Camera sleeve seam missing')
     rest = view.transforms()[0]
-    for name in DURATIONS:
-        xyz,rot = view.transforms(name,midpoints=name=='brace')
+    catches = [name for name in player.meta if name.startswith('catch_')]
+    for name in [*DURATIONS,*catches]:
+        fixed = name=='brace' or name in catches
+        xyz,rot = view.transforms(name,midpoints=fixed)
         for sleeve,seam in edges:
             cut = np.stack([skinned(sleeve,rest,v,r,seam) for v,r in zip(xyz,rot)])
             x,y,z = cut.transpose(2,0,1)
             # 67 degree vertical field of view with room for a wide monitor.
             require((z<np.maximum(abs(x)/1.65,abs(y)/.68)).all(),
                     name+' exposes an open upper sleeve')
-        if name not in ('brace','deflect','absorbed'):
+        if not fixed and name not in ('deflect','absorbed'):
             continue
         eye = view.meta[name]['eye']
         require(eye==view.meta['brace']['eye'],name+' shifts the camera at impact')
         c,s = np.cos(-eye['pitch']),np.sin(-eye['pitch'])
         to_world = np.array([[1.,0.,0.],[0.,c,-s],[0.,s,c]])
         origin = np.array([eye['lateral'],eye['height'],-eye['back']])
-        target = player.transforms(name,midpoints=name=='brace')[0]
-        frames = slice(None) if name=='brace' else slice(1)
+        target = player.transforms(name,midpoints=fixed)[0]
+        frames = slice(None) if fixed else slice(1)
         for side in ('_l','_r'):
             for part in ('upperarm','lowerarm','hand','index_03','middle_03',
                          'ring_03','pinky_03','thumb_03'):
                 here = xyz[frames,view.nodes[part+side]]
                 there = target[frames,player.nodes[part+side]]
-                require(abs(here@to_world.T+origin-there).max()<.00001,
-                        f'{name} camera misses {part+side}')
+                delta = np.linalg.norm(here@to_world.T+origin-there,axis=1)
+                if name in catches:
+                    # The arm model has fewer parents than the torso. At
+                    # keys they agree. Bound the small arc between keys.
+                    require(delta.max()<.0005,f'{name} camera drift at {part+side}')
+                    delta = delta[::2]
+                require(delta.max()<.00001,f'{name} camera misses {part+side}')
 
 
 def depth(actor,pose,frame,xy,side,arms=True):

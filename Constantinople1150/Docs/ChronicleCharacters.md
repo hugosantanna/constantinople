@@ -318,6 +318,30 @@ The `impact` record contains the contact point and palm normal in the lookout’
 
 Two close views helped make the poses readable. The lane lookout first looked alarmed even when still. Her visible eye opening was 8.8 mm high, so [performance.py](../Chronicle/Characters/performance.py) lowers her upper lids toward 7.4 mm while preserving full closure on a blink. Under the raised arm a bright patch appeared where skinning rotated the underside of a sleeve toward the rim light. The `fit_sleeve` step uses the surface of the raised sleeve to correct the shading across the stretched fold. It leaves the sewn edge and skin weights intact. Compare `watch_cloth` against `watch_signal` in a full-length shot.
 
+### Defending the letter
+
+Use [catch_player.py](../Chronicle/Characters/catch_player.py) for the courier and keep the Table reactions for Petros. At a lookout’s 0.42 s `reach.contact`, start the corresponding player or camera clip on its first frame. Both roots stay at the same marks, 0.820 m apart. Hold the `brace` camera mount in `eye` throughout. The traveller can move off after 0.48 s of reaction time. When still, let the take finish.
+
+| Result | Traveller | Lookout at contact | Rear step | Feet reset | Duration |
+| --- | --- | --- | --- | --- | --- |
+| Turned | `catch_deflect` | Cut directly to `stagger` | 58 mm | 0.45 s | 0.70 s |
+| Blocked | `catch_absorbed` | Finish `reach` | 114 mm | 0.45 s | 0.75 s |
+| Broken | `catch_unbraced` | Finish `reach` | 173 mm | 0.73 s | 0.90 s |
+
+The values come from `step`, `recover` and `seconds`. The step belongs to the rear foot. Applying it to the actor moves the planted foot along the street. The first two reactions finish in `brace`. In a broken defence, the traveller starts with both hands up and lowers them as the coat settles.
+
+The Table motions assume that the game moves the player’s root backwards. With stationary roots the earlier unbraced version moved the upper spine about 160 mm **towards** the lookout after 0.18 s and the hands jumped on contact. The courier clips begin on the same brace, bend the struck elbow and draw the left shoulder back before the rear foot moves. At 0.18 s the upper spine has moved about 54, 94 and 127 mm away in the respective takes.
+
+To update a complete courier trial and compare all three responses, run the following.
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 "$actors\build.py" --courier --only player --output $trial
+.\.venv\Scripts\python.exe -X utf8 "$actors\check.py" --folder $trial --all-frames
+.\.venv\Scripts\python.exe -X utf8 "$actors\review.py" catch_contact catch_camera catch_turn catch_block catch_drop catch_wraps --library $trial --output 'Work\Characters\QA\Defence'
+```
+
+[catch_check.py](../Chronicle/Characters/catch_check.py) samples both exported skeletons on one clock. With `--all-frames` it tests 61 instants across each of nine pairings, including the fitted sleeves when available. The closest sampled contact in the initial courier trial was 0.13 mm. This is a clearance estimate at sampled vertices. Inspect the thumb and palm from the opposite side as well. [defence_check.py](../Chronicle/Characters/defence_check.py) compares the mounted first-person arms with the full rig at each key and bounds interpolated differences to half a millimetre.
+
 ### Presenting a clue
 
 Read `socket`, `props` and `hold` from the selected clip in the actor’s manifest entry. Each take begins with the object already in the hands below chest height, lifts it toward the listener, then lowers it. Attach a fresh copy of a compatible prop at the `item` socket with zero translation, identity rotation and unit scale. Keep it hidden while fading in from another motion. Pause at `hold` in seconds, resume on player input and detach before the next gesture. Mixing two different grips can let an otherwise constrained hand pass through the article.

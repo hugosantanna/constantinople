@@ -19,6 +19,7 @@ from speech_check import speech
 import load_check
 import charge_check
 import defence_check
+import catch_check
 import bowl_check
 import post_check
 import haul_check
@@ -157,7 +158,7 @@ class File:
         if self.item['kind']=='fitting':
             expect(roles=={'arms' if self.item['gear']=='wraps' else 'body'},'Wrong fitting region')
 
-    def transforms(self, name=None, midpoints=False):
+    def transforms(self, name=None, midpoints=False, sample_times=None):
         """Decode parent-relative channels with unanimated rest offsets included."""
         n = self.meta[name]['frames'] if name else 1
         nodes = self.doc['nodes']
@@ -188,6 +189,25 @@ class File:
                         expect(close(values,nodes[j]['translation'],.00005),
                                f'{name} detached {joint} from its parent')
                     xyz[:,j] = values
+        if sample_times is not None:
+            # Match two differently sampled performances on the same clock.
+            # Interpolate in parent space, then solve the whole hierarchy.
+            expect(name and not midpoints,'Use one sample clock')
+            duration = self.meta[name]['seconds']
+            times = np.asarray(sample_times)
+            expect(times.ndim==1 and np.all((0.<=times)&(times<=duration)),
+                   'Outside the motion timeline')
+            phase = times*(n-1)/duration
+            a = np.minimum(np.floor(phase).astype(int),n-2)
+            u = (phase-a)[:,None,None]
+            xyz = (1.-u)*xyz[a]+u*xyz[a+1]
+            left,right = quat[a],quat[a+1]
+            dot = np.sum(left*right,axis=-1,keepdims=True)
+            right = np.where(dot<0.,-right,right)
+            theta = np.arccos(np.minimum(1.,abs(dot)))/np.pi
+            # sinc gives a continuous limit for near-identical rotations.
+            quat = ((1.-u)*np.sinc((1.-u)*theta)*left+u*np.sinc(u*theta)*right)/np.sinc(theta)
+            n = len(times)
         if midpoints:
             # At the halfway point the normalized short-arc quaternion sum
             # equals spherical interpolation. Blend locals before hierarchy.
@@ -204,7 +224,7 @@ class File:
                 continue
             xyz[:,j] = xyz[:,i] + np.einsum('nij,nj->ni',basis[:,i],xyz[:,j])
             basis[:,j] = basis[:,i] @ basis[:,j]
-        if name and self.meta[name]['loop']:
+        if name and self.meta[name]['loop'] and sample_times is None:
             expect(close(xyz[0],xyz[-1]) and close(basis[0],basis[-1]),name+' does not loop')
         return xyz,basis
 
@@ -458,6 +478,7 @@ class File:
             if shell is not None:
                 line += f', sampled willow clearance ≥ {shell*1000:.1f} mm'
             line += defence_check.assess(self,rest,full)
+            line += catch_check.assess(self,rest,full)
         if self.key=='petros':
             line += charge_check.assess(self,rest,full)
         if self.key in watch_check.ROLES:
@@ -777,9 +798,11 @@ def check(folder, full=False):
             sender,reader,packet = (File(folder,k,assets[k]) for k in ('player','zoe','letter'))
             haul_check.pair(sender,reader,packet,full)
     if any(key in assets for key in watch_check.ROLES):
-        patrol = (File(folder,k,assets[k]) for k in watch_check.ROLES if k in assets)
+        patrol = [File(folder,k,assets[k]) for k in watch_check.ROLES if k in assets]
         gear = [File(folder,k,assets[k]) for k in ('wraps','quilted') if k in assets]
-        watch_check.pair(File(folder,'player',assets['player']),patrol,gear,full)
+        courier = File(folder,'player',assets['player'])
+        watch_check.pair(courier,patrol,gear,full)
+        catch_check.pair(courier,patrol,gear,full)
     tape = {}
     articles = {}
     def article(key):

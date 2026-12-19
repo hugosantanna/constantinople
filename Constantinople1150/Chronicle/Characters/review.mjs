@@ -8,6 +8,7 @@ import { basketSheets, dressBasket } from './basket_review.mjs';
 import { bowlSheets } from './bowl_review.mjs';
 import { packetSheets } from './packet_review.mjs';
 import { watcherSheets } from './watch_review.mjs';
+import { defenceSheets } from './catch_review.mjs';
 import { toss } from './dish.mjs';
 
 const IDs = ['player', 'anna', 'irene', 'leon', 'zoe', 'stranger'];
@@ -43,6 +44,7 @@ const plates = {
   ...bowlSheets(plate),
   ...packetSheets(plate),
   ...watcherSheets(plate),
+  ...defenceSheets(plate),
   haul: plate(4,365,653,[1.,1.64,2.74,3.99].map(time=>gallery(time,{
     yaw:68,pitch:1,size:5.35,center:[0,-.78,.53],receiver:giver(Math.min(time,1.87))
   }))),
@@ -392,6 +394,13 @@ export async function review(parent,name,scale) {
       } else {
         target.scene.position.z = spacing;
         target.scene.rotation.y = Math.PI;
+        if (first && motion.eye) {
+          const eye = motion.eye;
+          const turn = new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),eye.pitch);
+          target.scene.position.sub(new T.Vector3(eye.lateral,eye.height,-eye.back));
+          target.scene.position.applyQuaternion(turn);
+          target.scene.quaternion.premultiply(turn);
+        }
       }
       const animator = new T.AnimationMixer(target.scene);
       animator.clipAction(T.AnimationClip.findByName(target.animations,clip)).play();
