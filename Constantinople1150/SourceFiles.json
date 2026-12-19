@@ -2120,6 +2120,266 @@
   "sha256": "5b313a72eab8d32fefb124f2dd813befc9d6420613291940390d5846c83d5355"
  },
  {
+  "file": "District/Art/Sound/AgoraEn00.wav",
+  "size": 254764,
+  "sha256": "c588474f0ab2cc8217ccc0082d59bc5c921b271e8887c868b74fcce555b92412"
+ },
+ {
+  "file": "District/Art/Sound/AgoraEn01.wav",
+  "size": 264456,
+  "sha256": "9b1fbb09d51e1dd8241afd61eddbe074c083345228c1d8e0ae3c861fec8c5768"
+ },
+ {
+  "file": "District/Art/Sound/AgoraEn02.wav",
+  "size": 242476,
+  "sha256": "1a9bec52bb1f0db985ac1251c7bd5581087f83c26458e37e0bdf5fbde40e73da"
+ },
+ {
+  "file": "District/Art/Sound/AgoraEn03.wav",
+  "size": 213108,
+  "sha256": "f54a128593c6ce898e429458a647d289884e34cef2813b29d53783cb5184c033"
+ },
+ {
+  "file": "District/Art/Sound/AgoraEn04.wav",
+  "size": 363308,
+  "sha256": "33a6f0082f4642a922fcfaebb5e9372015e658e14f1571d073be5b7f4a168e40"
+ },
+ {
+  "file": "District/Art/Sound/AgoraEn05.wav",
+  "size": 273976,
+  "sha256": "3d5c1c7d3bcf8dcc1c64060a0e9f5010b3154acbff650009b81a40a597b00978"
+ },
+ {
+  "file": "District/Art/Sound/AgoraEn06.wav",
+  "size": 371500,
+  "sha256": "ad108c127d691e20d57b19f0eca4a58db7e8db7f4f351e3948a62fc6d0b5a144"
+ },
+ {
+  "file": "District/Art/Sound/AgoraEn07.wav",
+  "size": 293888,
+  "sha256": "94e35adf9809afcfb3c548d99e575b93621b009bcd76e0955cc03e5d88c621af"
+ },
+ {
+  "file": "District/Art/Sound/AgoraEn08.wav",
+  "size": 297772,
+  "sha256": "8348bdf212d16b54e6247de4273205fb2a23f076ad453fc3b374095d6fd334ba"
+ },
+ {
+  "file": "District/Art/Sound/AgoraEn09.wav",
+  "size": 251592,
+  "sha256": "fbe1a36f4624d94a612ff86eb609d554a60180d869206a7eaf63934b79762213"
+ },
+ {
+  "file": "District/Art/Sound/AgoraEn10.wav",
+  "size": 295724,
+  "sha256": "4eb28dd9edb7ec352ddaf6a7aa4d6f88a56f69bb9e88957de0d59fb35d00e388"
+ },
+ {
+  "file": "District/Art/Sound/AgoraEn11.wav",
+  "size": 241080,
+  "sha256": "5c1394836b22ffc0539988b36f150e2e89af7806b0a44eecca3efb4736a2b04d"
+ },
+ {
+  "file": "District/Art/Sound/AgoraEn12.wav",
+  "size": 109356,
+  "sha256": "ebd2094b9249abbc21f17767da87e317cf38906b2123191dfece7c13e89e0887"
+ },
+ {
+  "file": "District/Art/Sound/AgoraEn13.wav",
+  "size": 214524,
+  "sha256": "a3b8ce2f2437b88336ab4f5b0dadb80cfb4d4f1a1c7be9358e16fead2daa53ab"
+ },
+ {
+  "file": "District/Art/Sound/AgoraEn14.wav",
+  "size": 255260,
+  "sha256": "0a720b0392eec1926448fbba4373bd84e7892fdcb826678e1229b2316f45e03b"
+ },
+ {
+  "file": "District/Art/Sound/AgoraEn15.wav",
+  "size": 267052,
+  "sha256": "1de850427b3f0a1790502fe89cc2dad34426c0832121999e4080e4f8d96fb384"
+ },
+ {
+  "file": "District/Art/Sound/AgoraEn16.wav",
+  "size": 267500,
+  "sha256": "4b857d0ab2ae7bf54c8ffd21e4cf48a030f478adfead0c2a40c2d7146d777c3b"
+ },
+ {
+  "file": "District/Art/Sound/AgoraEn17.wav",
+  "size": 224044,
+  "sha256": "79d75bc00cc079d12779bca49d32ae46f07aa11ce3ef0298f6bd1fa9ee0943a9"
+ },
+ {
+  "file": "District/Art/Sound/AgoraEn18.wav",
+  "size": 268500,
+  "sha256": "f05bf44c86aec6c6b7415554fc866e94fbb64b0964ed92751e669946a6e72d0a"
+ },
+ {
+  "file": "District/Art/Sound/AgoraEn19.wav",
+  "size": 262956,
+  "sha256": "8cd8e1277d89cbb95c57ccee033a8834a5ef316541483561c1e65b2a531c5a7f"
+ },
+ {
+  "file": "District/Art/Sound/AgoraEn20.wav",
+  "size": 342936,
+  "sha256": "7e79020c4b7809de95e3662cdc213887bbeff8e631d70f95eddb2049db42144b"
+ },
+ {
+  "file": "District/Art/Sound/AgoraEn21.wav",
+  "size": 332588,
+  "sha256": "2ddbed8279357b5ab3372a11dc5ac6ef276f9be3bec0dad79950dac715a2057d"
+ },
+ {
+  "file": "District/Art/Sound/AgoraEn22.wav",
+  "size": 228528,
+  "sha256": "c0735da263b1c1582dcf770aab16cebba97e483037121379e358f491f66d65f1"
+ },
+ {
+  "file": "District/Art/Sound/AgoraEn23.wav",
+  "size": 265004,
+  "sha256": "85610d9d751129261587f73db22aa511d191b8a3a4a86f2c88e99e0192208293"
+ },
+ {
+  "file": "District/Art/Sound/AgoraEn24.wav",
+  "size": 143472,
+  "sha256": "54ba0bff3b11697e3bf42f4cf9a9f02c4969aaa997ebbaa475925754f95e3ffc"
+ },
+ {
+  "file": "District/Art/Sound/AgoraEn25.wav",
+  "size": 199468,
+  "sha256": "094c23e8c86f936a970224eb71b44817d2560d09c9b4ef9416bbda91a3bc5322"
+ },
+ {
+  "file": "District/Art/Sound/AgoraPt00.wav",
+  "size": 232236,
+  "sha256": "c397c1534783ce1f82e3593b47b97fdf9a2f15f0527adb0fce01cb298d3fb51d"
+ },
+ {
+  "file": "District/Art/Sound/AgoraPt01.wav",
+  "size": 326444,
+  "sha256": "c0ab323a042020af84ab4d170ba9212e0fa7f69aa23539ca69c06196f8eb2c54"
+ },
+ {
+  "file": "District/Art/Sound/AgoraPt02.wav",
+  "size": 226092,
+  "sha256": "80392b16007f56e5e8547fe3232fa3a22831d86e6b1abd6c3fb6af80ba4099c4"
+ },
+ {
+  "file": "District/Art/Sound/AgoraPt03.wav",
+  "size": 246572,
+  "sha256": "d6e28e61dff6d2354c8f2029747fac26d28f471d801082772259ecd7f60aeb3a"
+ },
+ {
+  "file": "District/Art/Sound/AgoraPt04.wav",
+  "size": 408224,
+  "sha256": "227d57eb5847d7a306880947fecdc40988e51a09d761b0c44866a7c5524abac6"
+ },
+ {
+  "file": "District/Art/Sound/AgoraPt05.wav",
+  "size": 258360,
+  "sha256": "42849d6346ee20050e172b3fe11ed1b2b74ed122828f7a768f3d06f5a122ec67"
+ },
+ {
+  "file": "District/Art/Sound/AgoraPt06.wav",
+  "size": 318252,
+  "sha256": "8d6bf0eea26b647cbc52f815b872cbbccbf4922c06dab85080b5946aa026c048"
+ },
+ {
+  "file": "District/Art/Sound/AgoraPt07.wav",
+  "size": 277292,
+  "sha256": "729ce1b038a508a97d955594a6747b38869ac1ec1b3853e89473e3b5aae3e292"
+ },
+ {
+  "file": "District/Art/Sound/AgoraPt08.wav",
+  "size": 316204,
+  "sha256": "217ab164d79658a1b7e8cfa56381d22f0a5b0b70bc53c220a3b0c227d305a980"
+ },
+ {
+  "file": "District/Art/Sound/AgoraPt09.wav",
+  "size": 283436,
+  "sha256": "b713fc1c8bc7b2736d18c93f86958e50a7bb355232750d11157828ad142a7aff"
+ },
+ {
+  "file": "District/Art/Sound/AgoraPt10.wav",
+  "size": 312180,
+  "sha256": "44b1a458eef84bf293d0d48a16da9421e6fc87660ba095590b30d81a448e8620"
+ },
+ {
+  "file": "District/Art/Sound/AgoraPt11.wav",
+  "size": 310060,
+  "sha256": "ec2d3548fd4dba063db6d5367734ef9cbde8d7f33841edefbb347e872719725d"
+ },
+ {
+  "file": "District/Art/Sound/AgoraPt12.wav",
+  "size": 129836,
+  "sha256": "7a6abf7c34dfdef601ea9d423171bced92af85cabdd66186fb68b446e2a8163d"
+ },
+ {
+  "file": "District/Art/Sound/AgoraPt13.wav",
+  "size": 267052,
+  "sha256": "e90ce059789ba937b63a2331975da6b4cef27989d0304461efc19c1511e36189"
+ },
+ {
+  "file": "District/Art/Sound/AgoraPt14.wav",
+  "size": 291628,
+  "sha256": "d7ae01ad55abbe41e90be41bc34cc415423a38c93dc1173a4bb9b2a56796011c"
+ },
+ {
+  "file": "District/Art/Sound/AgoraPt15.wav",
+  "size": 260908,
+  "sha256": "b16852677e74f20ab577ef7d5f28318a43005ef1f290c21192d197bc6171083d"
+ },
+ {
+  "file": "District/Art/Sound/AgoraPt16.wav",
+  "size": 353068,
+  "sha256": "3553de37e6309b6171dd867b62de712c5d057d856dbcd2657c34f062f5fff4f7"
+ },
+ {
+  "file": "District/Art/Sound/AgoraPt17.wav",
+  "size": 273196,
+  "sha256": "01bfc43cde85c87b7960c5562a87a0d71d9f25511e49f06edada4bb2198d1dba"
+ },
+ {
+  "file": "District/Art/Sound/AgoraPt18.wav",
+  "size": 285776,
+  "sha256": "3cce8dbf1c5fbd1eea9a67e8fd4428f7e0217dc0bc0274f0d638ff4242e729c5"
+ },
+ {
+  "file": "District/Art/Sound/AgoraPt19.wav",
+  "size": 211376,
+  "sha256": "4cf179ff92a9d2dcedb749d0e16daad982bcd8e0aa9f435619f01c528121898f"
+ },
+ {
+  "file": "District/Art/Sound/AgoraPt20.wav",
+  "size": 346924,
+  "sha256": "b3ad27c7a216280ba1c1d89225135db1b0dfdf98cb21e47ad86749bed1d8d108"
+ },
+ {
+  "file": "District/Art/Sound/AgoraPt21.wav",
+  "size": 330540,
+  "sha256": "bfd8f574679cc1abe9cf7c8ea1ebacdf1c7c085dbc8f97766042abb6eaa28496"
+ },
+ {
+  "file": "District/Art/Sound/AgoraPt22.wav",
+  "size": 287532,
+  "sha256": "351cac1d7def866d50db800afb2ff0c921ae4e5f15e0ed48eb3f7fa95315b99e"
+ },
+ {
+  "file": "District/Art/Sound/AgoraPt23.wav",
+  "size": 240428,
+  "sha256": "0f37442805358f8105117ede793a95b2e3f5eb904fca83c66eab4ef0d02dcc40"
+ },
+ {
+  "file": "District/Art/Sound/AgoraPt24.wav",
+  "size": 204284,
+  "sha256": "d826f2c88f4579203d76eb3996fdaa137689c8a85a2af1c42bbf9040be008390"
+ },
+ {
+  "file": "District/Art/Sound/AgoraPt25.wav",
+  "size": 265004,
+  "sha256": "52bfab107e1dcd59655aa2872cd8bfbab140259fdc50546527701360cdfa495c"
+ },
+ {
   "file": "District/Art/Sound/Air.wav",
   "size": 4096044,
   "sha256": "2e106b3bd715065faa41ca1d28bb8acbb8c9c177bf24614edf986d7efefbf46f"
@@ -2165,6 +2425,21 @@
   "sha256": "12d307376e1e67862627e6afd5390e5e123e47d85797775412666c08600d4151"
  },
  {
+  "file": "District/Art/Sound/GroveLatch.wav",
+  "size": 49196,
+  "sha256": "27054733b344d42fe7b565db6d13ae02440357b20c133e1c568dffcc0cb01a3b"
+ },
+ {
+  "file": "District/Art/Sound/GroveStaves.wav",
+  "size": 36972,
+  "sha256": "64bdd39f78fc7b69f7d04b98811564c5024ca3d2ce9cacbe5be0a0a07719510c"
+ },
+ {
+  "file": "District/Art/Sound/GroveTread.wav",
+  "size": 46828,
+  "sha256": "08ff1572520cb75f87a1b858afbb3e37ef1cab932771a88a1a756398e4fc6d4a"
+ },
+ {
   "file": "District/Art/Sound/Knead0.wav",
   "size": 88554,
   "sha256": "09e49bdb1c52205025f26c795b03692646837988483e2d5a9ad76a4e73732727"
@@ -2193,6 +2468,16 @@
   "file": "District/Art/Sound/LoopEvening.wav",
   "size": 4756780,
   "sha256": "ba4fcd707fc77ea9d64c3e363904f7c3fa1188af3aa05ca46ea56f9ba1120be3"
+ },
+ {
+  "file": "District/Art/Sound/LoopGroveVault.wav",
+  "size": 1024044,
+  "sha256": "bf866417db60271f8f94220bfd70b01f30d4998971f929a6585fda1d46eaf810"
+ },
+ {
+  "file": "District/Art/Sound/LoopGroveWind.wav",
+  "size": 896044,
+  "sha256": "1aeaae7a795186a73e7a26ea00f2016f1ebae517fdc35868d3eb88ef840941c2"
  },
  {
   "file": "District/Art/Sound/LoopIslands.wav",
