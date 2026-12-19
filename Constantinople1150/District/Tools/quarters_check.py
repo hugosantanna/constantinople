@@ -91,12 +91,13 @@ def check_links(lots, streets, envelopes, lanes):
 
 def check_stone(streets, lanes, meshes, folder):
     surfaces,owners = [],[]
-    rises = []
+    rises,terminals = [],[]
     for i,r in enumerate(streets):
         for run in r.get('stone',[]):
             panels = np.asarray(run['treads'])
             owners.extend([i]*len(panels))
             surfaces.extend(panels)
+            terminals.extend([panels[0,:2].mean(axis=0),panels[-1,2:].mean(axis=0)])
             if run['kind']=='flight':
                 check(np.ptp(panels[:,:,2],axis=1)<.0001,'Tread out of level')
                 joint = np.linalg.norm(panels[:-1,3,:2]-panels[1:,0,:2],axis=1)<.001
@@ -119,7 +120,11 @@ def check_stone(streets, lanes, meshes, folder):
     a,b = STRtree(shapes).query(shapes,predicate='intersects')
     i,j = a[a<b],b[a<b]
     check(shp.area(shp.intersection(shapes[i],shapes[j]))<1.e-5,'Overlapping stone flags')
-    print('Stone treads and flags',len(shapes),'largest single rise in mm',round(max(rises,default=0)*1000))
+    x,y,z = np.asarray(terminals).T
+    lips = z-land.ground_z(x,y)-.027
+    check((lips>0.)&(lips<.20),'Excessive change in level at terminal edge')
+    print('Stone treads and flags',len(shapes),'largest single rise in mm',round(max(rises,default=0)*1000),
+          'largest terminal difference in mm',round(max(lips)*1000))
 
 
 def audit(world, survey, folder):
