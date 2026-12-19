@@ -6,8 +6,21 @@ The walking district uses original procedural architecture, animation, clothing,
 
 - [South aisle](SouthAisleBay/Source/), [aisle end vaults](AisleVaults/Source/), [nave arcade](NaveArcade/Source/), [suspended lights](Furnishings/Lighting/Source/) and the [stone library](Library/) contain editable construction scripts. The district uses the pinned [exports](District/Art/Shared/) so these studies can develop independently. The central aisle export is from an earlier pass of the bay. The four end compartments share one original vault by reflection and rotation. The transverse returns and decorative scheme use analogy. [Additional stones](Library/marbles2.py) generate the cool grey marble, purple-veined marble and porphyry surfaces.
 - [Poly Haven](https://polyhaven.com/license) provided CC0 texture scans and vegetation models. Read the source.json files under [PublicDomain](District/Art/PublicDomain/) for the individual artist, asset, scale and license records. The four mosaic references in Apse, Imperial, RoyalLunette and Vestibule have their own photographer and rights records.
-- [Chalkites](District/Art/Original/Prompts.md) is a new interpretation made with the built-in image generation tool. The painted subject is a hypothesis for the Chalke gate.
-- The church uses [new colour plates](District/Art/Original/Prompts/) created with OpenAI image generation. The [six-winged figures](District/Art/Original/Prompts.md) have a separate record. [Mosaic studies and earlier credits](District/Art/Inlays/README.md) give the public records, credits and terms of reuse. See the [gallery](Docs/Galleries.md), [bishop portraits](Docs/Tympana.md) and [sanctuary](Docs/HISTORICAL_SOURCES.md#the-apse-arch-and-dome-in-the-district-reconstruction) for evidence and interpretations.
+- The [Chalkites](District/Art/Original/Chalkites.png?raw=true) above the Chalke gate is an interpretation of a possible subject and setting.
+- We used OpenAI image generation for the gate image and the church paintings. [Mosaic studies and earlier credits](District/Art/Inlays/README.md) give the public records, credits and terms of reuse. Research notes cover [gallery measurements](Docs/Galleries.md), [the evidence for the bishops](Docs/Tympana.md) and [the sanctuary and dome](Docs/HISTORICAL_SOURCES.md#the-apse-arch-and-dome-in-the-district-reconstruction).
+
+### Finished mosaic artwork
+
+| Location | Open the painting |
+| --- | --- |
+| Southwest vestibule and Imperial Door | [Justinian and Constantine](District/Art/Original/Vestibule.png?raw=true) · [Emperor before Christ](District/Art/Original/RoyalLunette.png?raw=true) |
+| Apse and arch | [Virgin and Child](District/Art/Original/Theotokos.png?raw=true) · [Gabriel](District/Art/Original/Gabriel.png?raw=true) · [Michael](District/Art/Original/ArchangelMichael.png?raw=true) |
+| Dome and pendentives | [Christ Pantokrator](District/Art/Original/Pantokrator.png?raw=true) · [Six-winged figure](District/Art/Original/Hexapterygon.png?raw=true) |
+| Window walls | [North wall](District/Art/Original/NorthWitnesses.png?raw=true) · [Patriarchs](District/Art/Original/Patriarchs.png?raw=true) · [Alexandrian bishops](District/Art/Original/Alexandrians.png?raw=true) · [South wall](District/Art/Original/SouthWitnesses.png?raw=true) · [Southern bishops](District/Art/Original/SouthernBishops.png?raw=true) |
+| Ornament | [Silver vine on blue glass](District/Art/Original/SilverVine.png?raw=true) |
+
+### Materials and objects
+
 - The [Cleveland Museum of Art](District/Art/Reference/Cleveland/manifest.txt) supplied open-access book artwork and [silk references](District/Art/Reference/Silk/manifest.txt). Vessel studies use the [Metropolitan Museum of Art open-access collection](District/Art/Reference/Vessels/manifest.txt). The individual records identify the objects and images.
 
 ## Residents, audio and type

@@ -52,15 +52,15 @@ New art may interpret the evidence. The modern survey, photographs and scholarly
 
 ## Colour plates
 
-The five new plates in `District/Art/Original` were made with OpenAI image generation. Their prompts are stored next to them. The last two updated portraits of Alexandrian bishops follow the [Fossati drawing](https://commons.wikimedia.org/wiki/File:Fossati_004.JPG), including the uncovered head of Cyril. Compound names below are filenames. The paintings supply colour on a shared surface of virtual glass tiles. The photographic studies and drawings remain distinct historical references.
+We made these five paintings with OpenAI image generation. The last two updated portraits of Alexandrian bishops follow the [Fossati drawing](https://commons.wikimedia.org/wiki/File:Fossati_004.JPG), including the uncovered head of Cyril. The paintings supply colour on a shared surface of virtual glass tiles. The photographic studies and drawings remain distinct historical references.
 
 | Plate | Subjects in image order |
 | --- | --- |
-| NorthWitnesses | N1, N4, N5 |
-| Patriarchs | N2, N3, S1 |
-| Alexandrians | N6, N7 |
-| SouthWitnesses | S3, S4, S5 |
-| SouthernBishops | S6, S7, S2 |
+| [North wall](../District/Art/Original/NorthWitnesses.png?raw=true) | N1, N4, N5 |
+| [Patriarchs](../District/Art/Original/Patriarchs.png?raw=true) | N2, N3, S1 |
+| [Alexandrian bishops](../District/Art/Original/Alexandrians.png?raw=true) | N6, N7 |
+| [South wall](../District/Art/Original/SouthWitnesses.png?raw=true) | S3, S4, S5 |
+| [Southern bishops](../District/Art/Original/SouthernBishops.png?raw=true) | S6, S7, S2 |
 
 Clothes, facial features, halos and decoration are interpretations even where a subject survives. S1 has neither an assigned name nor a reconstructed inscription. The northern [Fossati drawing](https://commons.wikimedia.org/wiki/File:Fossati_004.JPG), [south study](https://commons.wikimedia.org/wiki/File:Fossati_003.JPG) and Salzenberg plates [XXVIII](https://www.e-rara.ch/download/webcache/1000/15232900) and [XXIX](https://www.e-rara.ch/download/webcache/1000/15232901) inform the designs.
 

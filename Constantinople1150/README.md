@@ -4,9 +4,9 @@
 
 | From the southwest vestibule | Above the north gallery |
 | --- | --- |
-| [![A view up past the bronze doors](Preview/Vestibule89.png)](Preview/Offering89.png) | [![Seven bishops between the arcade and windows](Preview/Bishops89.png)](Docs/Tympana.md) |
+| [![A view up past the bronze doors](Preview/Vestibule89.png)](District/Art/Original/Vestibule.png?raw=true) | [![Seven bishops between the arcade and windows](Preview/Bishops89.png)](Preview/Bishops89.png?raw=true) |
 
-**Hagia Sophia** · Press **M** then **1**. Turn right in the long entrance hall. Go through the bronze doors at the far end, turn around and look up. The [offering mosaic](Preview/Offering89.png) shows Justinian with the church, Constantine with the city and the Virgin and Child between them. Walk back to the nave. Look above the upper arcades for seven bishops on each side. Hold the right mouse button to see the inscriptions. Fly with **G** for the high views. The upper gallery remains closed on foot.
+**Hagia Sophia** · Press **M** then **1**. Turn right in the long entrance hall. Go through the bronze doors at the far end, turn around and look up. The [offering mosaic](Preview/Offering89.png?raw=true) shows Justinian with the church, Constantine with the city and the Virgin and Child between them. Walk back to the nave. Look above the upper arcades for seven bishops on each side. Hold the right mouse button to see the inscriptions. Fly with **G** for the high views. The upper gallery remains closed on foot.
 
 Three of the fourteen portraits have surviving mosaic evidence. Eleven figures are optional reconstructions. The art, lettering and colours are new interpretations. See the [evidence and sources](Docs/HISTORICAL_SOURCES.md), [gallery measurements](Docs/Galleries.md) and [niche register](Docs/Tympana.md).
 
@@ -28,7 +28,7 @@ Press **M** then **1**. Walk through the fountain court and look up as you enter
 | --- | --- |
 | ![Red marble crossing the ceiling](Preview/Crimson87.png) | ![Curved arcade beneath the mosaic](Preview/Crimson88.png) |
 
-[The fountain court](Preview/Fountain88.png) · [Relic in English](Preview/Relic88.png) · [Em português](Preview/Relic88PT.png) · [Architectural and interaction tests](Docs/QUALITY_CONTROL.md)
+[The fountain court](Preview/Fountain88.png?raw=true) · [Relic in English](Preview/Relic88.png?raw=true) · [Em português](Preview/Relic88PT.png?raw=true) · [Architectural and interaction tests](Docs/QUALITY_CONTROL.md)
 
 The eight red lower shafts stand in the curved bays. The square supports near the ends of the aisles have their own marble facing. [The architectural study and the relic](Docs/HISTORICAL_SOURCES.md) inform the design. [Browse the illustrated references](Docs/lethaby-figures.html). This is an artistic interpretation of the city around 1150.
 
@@ -36,11 +36,11 @@ The eight red lower shafts stand in the curved bays. The square supports near th
 
 Press **M → 1**, walk through the west doors of Hagia Sophia and turn right. Follow the south aisle towards the apse. Look up in the last bay, then use **V** to check the traveller’s cloak in the same light. The patterned ceilings, gold bands and their colours are interpretations. The arch profiles and the four corner placements follow this project's reconstruction.
 
-[![Looking up at the new vault from the south aisle](Preview/Vault87.png)](Preview/Vault87.png)
+[![Looking up at the new vault from the south aisle](Preview/Vault87.png)](Preview/Vault87.png?raw=true)
 
-Compare the same shoulder view in [v86](Preview/Cloak86.png) and [v87](Preview/Cloak87.png). These are in-game frames from the Windows packages. The ceiling may take several seconds to sharpen after a long jump. Check the whole bay from different angles. Some junctions still need work.
+Compare the same shoulder view in [v86](Preview/Cloak86.png?raw=true) and [v87](Preview/Cloak87.png?raw=true). These are in-game frames from the Windows packages. The ceiling may take several seconds to sharpen after a long jump. Check the whole bay from different angles. Some junctions still need work.
 
-Press **G** to fly. Use **Space** and **Ctrl** for height, the wheel for speed, **T** to land on a clear floor or **G** to return. **F12** saves the frame and camera to `%LOCALAPPDATA%\Regia\Saved\Views`. [Flight controls in the bakery](Preview/Flight86.png).
+Press **G** to fly. Use **Space** and **Ctrl** for height, the wheel for speed, **T** to land on a clear floor or **G** to return. **F12** saves the frame and camera to `%LOCALAPPDATA%\Regia\Saved\Views`. [Flight controls in the bakery](Preview/Flight86.png?raw=true).
 
 ### Starting on the Mese
 
@@ -56,7 +56,7 @@ The default view follows the traveller on foot. The corner plan shows your locat
 
 Press **F3** to compare the light. Drag any of the 28 sliders. **R**, **D** and **G** set morning, midday and late afternoon. **L** changes day and night. **A** remembers the current version and **Space** toggles the comparison. Select a slot with **1**, **2** or **3**, then **K** to save or **J** to load. Press **F3** or **Esc** to return to the street.
 
-[Lighting panel](Preview/LightDesk.png) · [The interior by morning light](Preview/DawnInside.png) · [The kneader](Preview/DawnKnead.png)
+[Lighting panel](Preview/LightDesk.png?raw=true) · [The interior by morning light](Preview/DawnInside.png?raw=true) · [The kneader](Preview/DawnKnead.png?raw=true)
 
 | Key | Action |
 | --- | --- |

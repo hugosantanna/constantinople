@@ -6,37 +6,37 @@
 
 ![View up from the nave of Hagia Sophia, with the arcades, hanging lamps, gold apse and a ring of light below the dome](Constantinople1150/Preview/Nave89.png)
 
-*Hagia Sophia from the nave, Unreal Engine, build 89. The image of Christ at the crown of the dome and the six-winged figures below are artistic interpretations.*
+*Hagia Sophia from the nave, Unreal Engine, build 89. The [figure of Christ at the crown of the dome](Constantinople1150/District/Art/Original/Pantokrator.png?raw=true) and the [six-winged figures below](Constantinople1150/District/Art/Original/Hexapterygon.png?raw=true) are artistic interpretations.*
 
 ## Hagia Sophia in photographs and in the model
 
 ### The offering above the bronze doors
 
-Walk through the [bronze doors](Constantinople1150/Preview/Vestibule89.png) at the south end of the entrance hall. Turn around and look up. On the left, **Justinian** presents a model of Hagia Sophia to the Virgin and Child. On the right, **Constantine** presents the walled city.
+Walk through the [bronze doors](Constantinople1150/Preview/Vestibule89.png?raw=true) at the south end of the entrance hall. Turn around and look up. On the left, **Justinian** presents a model of Hagia Sophia to the Virgin and Child. On the right, **Constantine** presents the walled city. We fitted a new painting to the curved wall, following the [composition documented by the University of Sussex](https://www.sussex.ac.uk/byzantine/mosaic/view/structure/id/1).
 
 | Southwest vestibule · Istanbul, 2018 | Reconstructed mosaic · Windows 89 |
 | --- | --- |
-| [![The surviving mosaic with the two emperors on either side of the Virgin and Child](Constantinople1150/Preview/Offering2018.jpg)](https://commons.wikimedia.org/wiki/File:2._Southwestern_entrance_mosaic,_Hagia_Sophia,_10th_century_CE._Istanbul,_Turkey.jpg) | [![The newly painted mosaic fitted into the lunette above the bronze doors](Constantinople1150/Preview/Offering89.png)](Constantinople1150/Preview/Offering89.png) |
+| [![The surviving mosaic with the two emperors on either side of the Virgin and Child](Constantinople1150/Preview/Offering2018.jpg)](Constantinople1150/Preview/Offering2018.jpg?raw=true) | [![The newly painted mosaic fitted into the lunette above the bronze doors](Constantinople1150/Preview/Offering89.png)](Constantinople1150/Preview/Offering89.png?raw=true) |
 
 *Photograph by [Osama Shukir Muhammed Amin FRCP(Glasg)](https://commons.wikimedia.org/wiki/File:2._Southwestern_entrance_mosaic,_Hagia_Sophia,_10th_century_CE._Istanbul,_Turkey.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).*
 
-The [surviving mosaic](https://www.sussex.ac.uk/byzantine/mosaic/view/structure/id/1) gives us the subject and arrangement. We made [new artwork](Constantinople1150/District/Art/Original/Prompts/Vestibule.md) for the curved panel, set the Greek titles and checked what visitors can see past the open doors.
+[View the finished mosaic](Constantinople1150/District/Art/Original/Vestibule.png?raw=true) · [See it above the bronze doors](Constantinople1150/Preview/Vestibule89.png?raw=true) · [In-game close-up](Constantinople1150/Preview/Offering89.png?raw=true)
 
 ### The north window wall
 
-Look below the windows, just above the gallery. The photograph shows **John Chrysostom** and **Ignatios of Antioch**. In the [closer view of the model](Constantinople1150/Preview/Bishops89.png), count from the left to find them in the fourth and fifth arches.
+Look below the windows, just above the gallery. The photograph shows **John Chrysostom** and **Ignatios of Antioch**. In the [closer view of the model](Constantinople1150/Preview/Bishops89.png?raw=true), count from the left to find them in the fourth and fifth arches.
 
 | North wall detail · Istanbul, 2013 | The full north wall · Windows 89 |
 | --- | --- |
-| [![Two surviving bishop mosaics below the windows on the north wall](Constantinople1150/Preview/NorthWall2013.jpg)](https://commons.wikimedia.org/wiki/File:Hagia_Sophia_2013-03-17y.jpg) | [![The reconstruction seen from the nave, with seven arched recesses below two tiers of windows](Constantinople1150/Preview/NorthWall89.png)](Constantinople1150/Preview/NorthWall89.png) |
+| [![Two surviving bishop mosaics below the windows on the north wall](Constantinople1150/Preview/NorthWall2013.jpg)](Constantinople1150/Preview/NorthWall2013.jpg?raw=true) | [![The reconstruction seen from the nave, with seven arched recesses below two tiers of windows](Constantinople1150/Preview/NorthWall89.png)](Constantinople1150/Preview/NorthWall89.png?raw=true) |
 
 *Photograph by [Rabe!](https://commons.wikimedia.org/wiki/File:Hagia_Sophia_2013-03-17y.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).*
 
-There are seven portraits on each side of the nave in the reconstruction. Three on the north wall have substantial surviving mosaic evidence. Our [guide to all fourteen portraits](Constantinople1150/Docs/Tympana.md) distinguishes surviving details, identities supported by historical records and figures whose names remain unknown.
+We painted seven portraits on each side of the nave. The [three bishops with the strongest surviving evidence](Constantinople1150/District/Art/Original/NorthWitnesses.png?raw=true) all appear on the north wall. Our [guide to all fourteen portraits](Constantinople1150/Docs/Tympana.md) distinguishes surviving details, identities supported by historical records and figures whose names remain unknown.
 
 ## Restoring a monument in 3D
 
-A low viewpoint in the aisle exposed a problem. The red marble arch cut through the gold vault. We rebuilt the lower arcade in each corner with [three arches that follow the curve](Constantinople1150/District/Tools/exedra.py). The [geometry check](Constantinople1150/District/Tools/renewalcheck.py) now measures about 46 cm of clearance in all four bays of the model.
+A low viewpoint in the aisle exposed a problem. The red marble arch cut through the gold vault. We rebuilt the lower arcade in each corner with three arches that follow the curve. The geometry check now measures about 46 cm of clearance in all four bays of the model.
 
 | Before · Build 87 | After · Build 88 |
 | --- | --- |
@@ -46,7 +46,7 @@ A digital restoration also has to show where the evidence runs out. The [1894 su
 
 ## From the Augustaion to the Mese
 
-[![Hagia Sophia and the reconstructed Column of Justinian above the porticoes of the Augustaion](Constantinople1150/Preview/Augustaion.png)](Constantinople1150/Preview/Augustaion.png)
+[![Hagia Sophia and the reconstructed Column of Justinian above the porticoes of the Augustaion](Constantinople1150/Preview/Augustaion.png)](Constantinople1150/Preview/Augustaion.png?raw=true)
 
 Outside the church, the **Column of Justinian** gives the square a landmark you can follow from the street. The original column and statue are lost. [Descriptions and a surviving drawing](https://www.thebyzantinelegacy.com/justinian-column) informed the reconstruction of the bronze horse and rider. The reliefs on the base and the proportions of the surrounding porticoes are our interpretation.
 
@@ -54,7 +54,7 @@ Outside the church, the **Column of Justinian** gives the square a landmark you 
 | --- | --- |
 | ![A traveller walking toward an arch between two rows of shopfronts](Constantinople1150/Preview/DawnApproach.png) | ![Timber upper floors, masonry walls and washing above a residential lane](Constantinople1150/Preview/Court.png) |
 
-Leave the [covered street](Constantinople1150/Preview/Mese.png) for the well, where neighbours gather and children play. At the [market](Constantinople1150/Preview/Market89.png), you can handle the goods. In the bakery, [watch one worker knead and another tend the oven](Constantinople1150/Preview/Bakery.mp4) while the seller serves the next customer. Press **E** at the counter to [buy a loaf](Constantinople1150/Preview/Handoff.png) and [examine the crust](Constantinople1150/Preview/Loaf.png). The shop layouts, residents and their routines are imagined.
+Leave the [covered street](Constantinople1150/Preview/Mese.png?raw=true) for the well, where neighbours gather and children play. At the [market](Constantinople1150/Preview/Market89.png?raw=true), you can handle the goods. In the bakery, [watch one worker knead and another tend the oven](Constantinople1150/Preview/Bakery.mp4) while the seller serves the next customer. Press **E** at the counter to [buy a loaf](Constantinople1150/Preview/Handoff.png?raw=true) and [examine the crust](Constantinople1150/Preview/Loaf.png?raw=true). The shop layouts, residents and their routines are imagined.
 
 ## Walk the district
 
@@ -65,7 +65,7 @@ Follow the traveller or press **V** to see through their eyes. Press **E** to in
 | On the map | Where to look |
 | --- | --- |
 | **M** then **1** | Turn right in Hagia Sophia’s entrance hall and look back after crossing the bronze doors. |
-| **M** then **2** | In the [fountain court](Constantinople1150/Preview/Fountain88.png), count the two marble columns between each pair of brick piers. |
+| **M** then **2** | In the [fountain court](Constantinople1150/Preview/Fountain88.png?raw=true), count the two marble columns between each pair of brick piers. |
 | **M** then **3** | Enter the middle arch of the bakery, go left and wait for the customer to step aside. |
 | **M** then **0** | In daylight, look left for Anna and Leontios by the well. |
 
@@ -73,11 +73,11 @@ Follow the traveller or press **V** to see through their eyes. Press **E** to in
 
 ### The guide inside the district
 
-Press **E** at any of the 18 bronze book stands. The guide tells you what stood there, when it changed and where the reconstruction fills a gap. Press **P** to switch between English and [Brazilian Portuguese](Constantinople1150/Preview/Relic88PT.png).
+Press **E** at any of the 18 bronze book stands. The guide tells you what stood there, when it changed and where the reconstruction fills a gap. Press **P** to switch between English and [Brazilian Portuguese](Constantinople1150/Preview/Relic88PT.png?raw=true).
 
 | In the entrance hall | On the Augustaion |
 | --- | --- |
-| [![Hagia Sophia guide panel explaining the dome collapse and the surviving piers](Constantinople1150/Preview/GuideSophia89.png)](Constantinople1150/Preview/GuideSophia89.png) | [![Augustaion guide panel describing the bronze horseman and the conjectural paving](Constantinople1150/Preview/GuideSquare89.png)](Constantinople1150/Preview/GuideSquare89.png) |
+| [![Hagia Sophia guide panel explaining the dome collapse and the surviving piers](Constantinople1150/Preview/GuideSophia89.png)](Constantinople1150/Preview/GuideSophia89.png?raw=true) | [![Augustaion guide panel describing the bronze horseman and the conjectural paving](Constantinople1150/Preview/GuideSquare89.png)](Constantinople1150/Preview/GuideSquare89.png?raw=true) |
 
 ### Chronicle · Browser game in development
 
