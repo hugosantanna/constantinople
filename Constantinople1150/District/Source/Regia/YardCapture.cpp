@@ -88,6 +88,7 @@ static void SetDuel(FYard& G,FName Shot,int32 Segment)
     if(Shot=="Bow")G.Trial(G.Profile,"equip","longbow");
     G.SetSite(Shot=="Spell"?1:0);
     G.Fight();
+    if(Shot=="Duel")return; // Keep both the ordinary spawn and countdown.
     G.Phase="fight";G.Countdown=0;
     auto& A=G.Fighters[0];auto& B=G.Fighters[1];
     const float Gap=G.Items[A.Weapon()].Family=="bow"?718.f:Shot=="Spell"?469.f:
@@ -98,10 +99,62 @@ static void SetDuel(FYard& G,FName Shot,int32 Segment)
     G.UpdateCamera(0,16.f/9.f);
 }
 
+// Only drive the visitor. Do not inject Leon's attacks, damage or result.
+// Use the visible wind-up and our own resources to time a shield response.
+static void Spar(FYard& G)
+{
+    auto& Move=G.Input[0];
+    const auto& Self=G.Fighters[0];
+    const auto& Other=G.Fighters[1];
+    Move=FYardIntent{};
+    if(G.Phase=="fight")
+    {
+        const float T=G.FightSeconds;
+        Move.Ahead=G.Range>148.f?.86f:G.Range<116.f?-.42f:0.f;
+        Move.Right=FMath::Sin(T*1.37f)*.42f;
+        const FName Act=Self.Action.Kind;
+        const bool Ready=Act=="idle"||Act=="move"||Act=="block";
+        const auto& Swing=Other.Action;
+        if(Ready)
+        {
+            const bool Windup=(Swing.Kind=="heavy"||Swing.Kind=="light")&&!Swing.Fired;
+            if(Windup&&G.Range<214.f&&Swing.Progress>.275f&&Self.Stamina>=9.f)
+                Move.Block=true;
+            else if(G.Range<133.f&&Other.Guarding&&Self.Stamina>27.f)
+                Move.Queue("bash");
+            else if(G.Range<175.f&&Swing.Kind=="stagger"&&Self.Stamina>Self.Stats.Cost*1.62f)
+                Move.Queue("heavy");
+            else if(G.Range<161.f&&Self.Stamina>Self.Stats.Cost&&(!Windup||T<2.f))
+                Move.Queue("light");
+            else if(G.Range>175.f&&T>2.f&&Self.Mana>=G.Spells.FindChecked("spark").Cost&&
+                    Self.Spells.Contains(FName("spark"))&&Self.Cooldowns.FindRef("spark")<=0)
+                Move.Queue("spark");
+        }
+    }
+    G.Advance(1.f/30.f,true);
+}
+
+// Determine only the sample budget. Play the match afresh for the camera.
+// Audio needs the exact frame count before it allocates its stereo buffer.
+static int32 DuelLength(FString& Report)
+{
+    FYard Run;
+    Run.TestOnly=true;Run.Sound=Run.SaveEnabled=false;Run.Init();
+    SetDuel(Run,"Duel",0);
+    int32 Count=0;
+    while(Count<2100&&Run.Page=="arena"){Spar(Run);++Count;}
+    const bool Ended=Run.Page=="result"&&Run.Winner>=0&&Run.Record[0].Landed+Run.Record[1].Landed>0;
+    Report+=FString::Printf(TEXT("%s rehearsal frames=%d hits=%d/%d parries=%d/%d\n"),
+        Ended?TEXT("PASS"):TEXT("FAILED"),Count,Run.Record[0].Landed,Run.Record[1].Landed,
+        Run.Record[0].Parried,Run.Record[1].Parried);
+    return Ended?Count+68:0;
+}
+
 static void Play(FYard& G,FName Shot,int32 Frame)
 {
     if(Frame==-120)SetDuel(G,Shot,0);
     if(Frame<0&&Shot!="Result")return;
+    if(Shot=="Duel"){Spar(G);return;}
     auto& A=G.Input[0];auto& B=G.Input[1];
     if(Shot=="TestGear")
     {
@@ -175,7 +228,8 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         FYard Review;
         Review.ProfileFile=FilmFolder/TEXT("Trial.json");
         const bool Tests=Review.Verify(FilmNotes);
-        const bool OK=RegiaYardFilm::Courts(*GetWorld(),V,FilmNotes)&&Tests;
+        const bool Timed=RegiaYardFilm::DuelLength(FilmNotes)>0;
+        const bool OK=RegiaYardFilm::Courts(*GetWorld(),V,FilmNotes)&&Tests&&Timed;
         FilmNotes+=FString::Printf(TEXT("success=%d\n"),int32(OK));
         Write(TEXT("result.txt"),FilmNotes);
         UE_LOG(LogTemp,Display,TEXT("REGIA yard evaluation success=%d"),int32(OK));
@@ -195,10 +249,11 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
     const bool MenuTake=FilmShot=="Arm"||FilmShot=="Talent"||FilmShot=="Train"||FilmShot=="Magic"||
         FilmShot=="TestMenu"||FilmShot=="Fitting";
     const bool Duel=FilmShot=="Guard"||FilmShot=="Bow"||FilmShot=="Spell"||FilmShot=="Result"||
-        FilmShot=="TestGear"||FilmShot=="TestAI";
+        FilmShot=="TestGear"||FilmShot=="TestAI"||FilmShot=="Duel";
     if(FilmFrame==-120)
     {
         FApp::SetUseFixedTimeStep(true);FApp::SetFixedDeltaTime(1./30.);
+        if(FilmShot=="Duel")FilmLength=FMath::Max(1,RegiaYardFilm::DuelLength(FilmNotes));
         if(MenuTake||Duel||FilmShot=="Study")
         {
             Yard=MakeShared<FYard>();Yard->Playback=true;
@@ -393,6 +448,14 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         else if(MenuTake)G.Menu->StageShot(G,FilmShot,FilmFrame);
         else RegiaYardFilm::Play(G,FilmShot,FilmFrame);
         G.Tick(this,V,PC,1.f/30.f);
+        if(FilmShot=="Duel"&&FilmFrame>=0)
+        {
+            if((G.Page=="result")!=(FilmFrame>=FilmLength-69)&&!FilmNotes.Contains(TEXT("FAILED duel clock")))
+                FilmNotes+=TEXT("FAILED duel clock\n");
+            if(FilmFrame==FilmLength-1)
+                FilmNotes+=G.Page=="result"&&G.Winner>=0&&!FilmNotes.Contains(TEXT("FAILED"))?
+                    TEXT("PASS trainer duel\n"):TEXT("FAILED trainer duel\n");
+        }
         if(FilmShot=="Fitting"&&FilmFrame>=0&&G.Menu&&G.Menu->FocusedPiece()&&
             !FilmNotes.Contains(TEXT("PASS equipment focus")))
             FilmNotes+=TEXT("PASS equipment focus\n");

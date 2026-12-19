@@ -2,7 +2,7 @@
 # deterministic clock and new output directory, including repeated reviews.
 [CmdletBinding()]
 param(
-    [ValidateSet('Check','Arm','Talent','Train','Magic','Guard','Bow','Spell','Result','TestGear','TestMenu','TestAI','TestVisit','TestPad',
+    [ValidateSet('Check','Arm','Talent','Train','Magic','Guard','Bow','Spell','Result','Duel','TestGear','TestMenu','TestAI','TestVisit','TestPad',
         'Arrival','Nave','Gold','Senate','Chalke','Dusk','Map','Market','Well','Bakery','Pottery','City','Journal','TestKnot',
         'Balance','Knot','Reading','TestBench','Study','Weaver','Triumph','Fitting','Headland','Court')]
     [string]$Shot='Check',
@@ -89,6 +89,7 @@ if($Shot -eq 'Check'){
         Fitting='equipment focus'
         Result='bout review'
         Court='palace court'
+        Duel='trainer duel'
         Balance='3D evidence Balance'
         Knot='3D evidence Knot'
     }
@@ -96,6 +97,16 @@ if($Shot -eq 'Check'){
         $marker='PASS '+$lastAction[$Shot]
         if((Get-Content -LiteralPath "$dest/result.txt") -notcontains $marker){
             throw "Missing '$marker'. Check this executable supports $Shot and inspect $dest."
+        }
+    }
+    if($Shot -eq 'Duel'){
+        $clock=Get-Content -LiteralPath "$dest/stamps.tsv" -Raw
+        if($clock.Trim() -notmatch '^Duel\t120\t(\d+)$'){throw "Check duel stamps in $dest"}
+        $Frames=[int]$Matches[1]
+        if($Frames -lt 145 -or $Frames -gt 2168){throw "Check rehearsal length $Frames"}
+        $steps=@(Get-Content -LiteralPath "$dest/result.txt"|Where-Object {$_ -match '^\d+ '})
+        if($steps.Count -ne $Frames -or $steps[-69] -notmatch '^\d+ result ' -or $steps[-70] -notmatch '^\d+ arena '){
+            throw "Duel score duration disagrees with capture in $dest"
         }
     }
     if($Shot -eq 'Headland'){
