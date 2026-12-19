@@ -105,10 +105,35 @@ def checked_routes(grid):
     print('Pier end in district metres',p[-1].round(3),'deck above water',round(z[-1]-SEA,3),'m')
 
 
+def checked_neighbours():
+    # Read the walking survey, including daylight restrictions. Other
+    # districts may add residents on either side of this group.
+    visits=json.loads((OUT/'Neighbours.json').read_text('utf8'))
+    labels={r['label']:r for r in visits}
+    begin=visits.index(labels['Wine shop keeper'])
+    end=visits.index(labels['Castle yard'])+1
+    district=visits[begin:end]
+    moving=[r for r in district if r['count']>1]
+    assert len(district)>=32 and all(not r['warning'] and r['minFree']>.19 for r in district)
+    required={'To the dyer','Down to the well','On the last hill','Salt load',
+              'Where the catch lands','Passing the quay','Bringing bales in',
+              'Ramp runner','Castle yard'}
+    assert required<={v['label'] for v in moving}
+    for key in required:
+        visit=labels[key]
+        assert visit['speed']>0. and len(visit['xy'])>=2
+        assert max(dist(a,b) for a in visit['xy'] for b in visit['xy'])>5.,key
+    after_dark={r['label'] for r in district if not r['day']}
+    assert after_dark=={'Wine shop keeper','Gate attendant','Pilot','Resting porter','On the last hill'}
+    print(len(district),'new placements,',len(moving),'routes,',
+          sum(not r['day'] for r in district),'present after dusk')
+
+
 def run():
     w=json.loads((DATA/'world.json').read_text('utf8'))
     checked_waves(w)
     checked_routes(Streets(False))
+    checked_neighbours()
     from dockcheck import checked_stock
     checked_stock(w)
 

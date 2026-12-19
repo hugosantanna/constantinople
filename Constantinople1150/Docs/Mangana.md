@@ -17,6 +17,14 @@ The grade refers to that part of each claim only. Dimensions in game metres desc
 | Larger freighter | **C** for the hull proportions after the early eleventh-century [Serçe Limanı wreck](https://nauticalarch.org/projects/serce-limani-shipwreck-excavation/). The published reconstruction is 15.66 by 5.2 m. The double lateen interpretation has a [single-mast alternative](https://doi.org/10.3390/jmse12060937). **D** for the lofting, raised ends, two furled sails, steering, paint, hatch, gangplank, accessible deck and cargo. |
 | Small coaster | **C** for the proportions, lateen rig and two quarter rudders of [Özsait-Kocabaş’s reconstruction of Yenikapı 12](https://journals.openedition.org/archaeonautica/pdf/2469#page=2), a ninth-century find from the Theodosian Harbour. The model uses the proposed 9.24 by 2.64 m. **D** for fittings, hull stations and the three open boats. **E** for which craft and goods were present at Mangana on any particular day. |
 
+## Who is out on the road
+
+The development district has 248 residents. Of these, 94 follow a path. The 43 residents with home and work schedules are a subset of the district population. Several choose a shorter way home at dusk. The counters for home and work count visits, so the same person can contribute more than once.
+
+The extension from the wine shop to the pier adds 32 people. Four walk the slopes and five follow routes through the yard, ramp and piers. The other 23 have fixed positions, including the fish sellers and the pilot. During daylight all 32 can appear as you approach. The hill courier, wine shop keeper, gate attendant, resting porter and pilot remain after dusk. The other 27 use daylight visibility. They have no modeled walk home. The porter follows the jetty and pauses at the cargo. The route name describes a job. There is no lifting animation.
+
+Run `python Tools/shorecheck.py` after the district survey to check their paths and schedules in `Checks/Neighbours.json`. The packaged walk also records how many residents reached home or work and how many were visible at once.
+
 ## Geometry and materials
 
 - `District/Tools/shore_plan.py` defines the route and elevations. The project uses the church floor as zero. Sea level is −34.20 m, the postern is −30.97 m and the timber surface is about −32.92 m. The museum and inventory records supply locations. The existing aerial study supplies the surrounding height field. A local cut accommodates the ramp and the landing.
@@ -62,3 +70,11 @@ For close visual inspection, use `WetDetails` at normal eye height and compare t
 During an ordinary walk the small map follows the visitor. A larger title takes 1.45 seconds of uninterrupted presence to appear. It fades away within three seconds. A name can appear once in a play session, with a gap of at least 32 seconds between titles. Generic street labels stay on the small map. The overlay stays quiet during flight, reading, close inspection, trade and photography. Crossing a threshold during that quiet period never queues a delayed title.
 
 The discovery cue is original stereo synthesis. A soft bronze strike and a quieter fifth share a short decay. It is a navigation sound, with no claim to a historical instrument or rite. Run `python Tools/places.py` and `python Tools/market_sounds.py` after a bake if rebuilding just the two name sheets and sound. Import and cook before testing `AreaRun` with `-ShowUI -Fps 30 -CaptureMix`. The route cuts between known positions to exercise short passes, a premature arrival, an old destination after the cooldown and a fresh one. A full walking test can also show these labels using `ManganaWalk -ShowUI`.
+
+```powershell
+./Tools/PackagedTest.ps1 -Folder $windows -Label AreaEN -Route AreaRun -ShowUI -Fps 30 -CaptureMix -CheckCrowd
+./Tools/PackagedTest.ps1 -Folder $windows -Label AreaPT -Route AreaRun -ShowUI -Fps 30 -CaptureMix -CheckCrowd -Portuguese
+python Tools/arrivalcheck.py Checks/AreaEN/Saved/DistrictReview/AreaRun Checks/AreaPT/Saved/DistrictReview/AreaRun
+```
+
+Inspect `Landing.png` and `Gardens.png` in both languages. The check compares each recorded chime with the original sound and looks for unexpected repeats in the rest of the recording.
