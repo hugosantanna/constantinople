@@ -26,7 +26,8 @@ FSoftObjectPath LocalAsset(const FString& Package,bool Class=false)
     return FSoftObjectPath(Package+TEXT(".")+FPackageName::GetShortName(Package)+(Class?TEXT("_C"):TEXT("")));
 }
 
-bool CoverOriginal(UPoseableMeshComponent* Body,bool Cover)
+// The three head sections are independent of the hands in every LOD.
+bool CoverOriginal(UPoseableMeshComponent* Body,bool Cover,bool ValidateOnly=false)
 {
     // Skin for the wrists is a separate section in every LOD. Never
     // shrink a joint shared by the neck and the tunic.
@@ -42,6 +43,7 @@ bool CoverOriginal(UPoseableMeshComponent* Body,bool Cover)
         if(Face||Name==TEXT("MI_Lock")||Name==TEXT("MI_Iris"))Parts.Add(I);
     }
     if(!Head||Parts.Num()!=3)return false;
+    if(ValidateOnly)return true;
     for(int32 L=0;L<Body->GetNumLODs();++L)
         for(int32 M:Parts)Body->ShowMaterialSection(M,INDEX_NONE,!Cover,L);
     return true;
@@ -137,6 +139,8 @@ void APassers::PreparePortraits()
         FCString::Stristr(FCommandLine::Get(),TEXT("RegiaTest="))!=nullptr;
     // Optional asynchronous path for the same deterministic test inputs.
     const bool Sync=Inspection&&!FParse::Param(FCommandLine::Get(),TEXT("StreamPortraits"));
+    if(Inspection&&FParse::Value(FCommandLine::Get(),TEXT("PortraitDelayFrames="),PortraitDelayFrames))
+        PortraitDelayFrames=FMath::Clamp(PortraitDelayFrames,0,600);
     CounterLook.Prepare(true,Sync);
     LaneLook.Prepare(false,Sync);
 }
@@ -166,6 +170,9 @@ void APassers::DressPortrait(FNeighbour& N,const FRegiaPortrait& Set)
     };
     if(!Actor){Discard(TEXT("actor"));return;}
     Actor->SetActorEnableCollision(false);
+    // Completion of a package request is earlier than PSO readiness on a
+    // cold driver cache. Stage the whole actor, including any spectacles.
+    Actor->SetActorHiddenInGame(true);
     USkeletalMeshComponent* Face=nullptr;
     TInlineComponentArray<USkeletalMeshComponent*> Meshes(Actor);
     for(auto* Part:Meshes)
@@ -211,7 +218,7 @@ void APassers::DressPortrait(FNeighbour& N,const FRegiaPortrait& Set)
     }
     // The stock face reaches down to the shoulders. Only use it after
     // its local neckline material and the split costume are both ready.
-    if(Matched!=Required||Matched==0||!CoverOriginal(Body,true))
+    if(Matched!=Required||Matched==0||!CoverOriginal(Body,false,true))
     {
         UE_LOG(LogTemp,Warning,TEXT("REGIA costume fallback, fitted finishes %d/%d"),Matched,Required);
         N.Collars.Reset();
@@ -262,6 +269,16 @@ void APassers::DressPortrait(FNeighbour& N,const FRegiaPortrait& Set)
     const double Size=Set.bSeller?.973:.941;
     const FVector Fit=Set.bSeller?FVector(0.,-.44,-1.43):FVector(0.,-.43,-1.31);
     N.PortraitOffset=FTransform(FQuat::Identity,Fit-Pivot*Size,FVector(Size));
+    // Request the pipelines for the final dynamic skin and the grooms.
+    // The fallback remains animated until the new set can render together.
+    TInlineComponentArray<UPrimitiveComponent*> Parts(Actor);
+    for(auto* Part:Parts)
+    {
+        if(!Part->IsVisible())continue;
+        Part->PrecachePSOs();
+        Part->CheckPSOPrecachingAndBoostPriority();
+    }
+    N.PreviewWait=PortraitDelayFrames;
     N.Portrait=Slot;
     N.Face=Face;
     N.bPortraitFailed=false;
@@ -271,24 +288,32 @@ void APassers::DressPortrait(FNeighbour& N,const FRegiaPortrait& Set)
         Set.bSeller?TEXT("seller"):TEXT("cloth buyer"),Matched,Set.Frames.Num(),int(N.bExpression));
 }
 
+void APassers::RemovePortrait(FNeighbour& N)
+{
+    if(N.bPortraitVisible&&N.Body.IsValid())CoverOriginal(N.Body.Get(),false);
+    if(auto* Slot=N.Portrait.Get())Slot->DestroyComponent();
+    N.Portrait.Reset();
+    N.Face.Reset();
+    N.Collars.Reset();
+    N.bExpression=false;
+    N.bPortraitVisible=false;
+    N.NextPose=-1.f;
+}
+
 void APassers::PortraitRange(FNeighbour& N,bool Visible,float Range,float Distance)
 {
     const float Size=FMath::Min(Range,Distance);
     auto& Set=N.WorkStation==3?CounterLook:LaneLook;
     if(Visible&&(Range<3700.f||Size<1560.f))Set.Request();
     auto* Slot=N.Portrait.Get();
+    if((Slot&&(!Slot->GetChildActor()||!N.Face.IsValid()))||(!Slot&&N.bPortraitVisible))
+    {
+        RemovePortrait(N);
+        Slot=nullptr;
+    }
     if(!Visible||Size>1370.f)
     {
-        if(Slot)
-        {
-            CoverOriginal(N.Body.Get(),false);
-            Slot->DestroyComponent();
-            N.Portrait.Reset();
-            N.Face.Reset();
-            N.Collars.Reset();
-            N.bExpression=false;
-            N.NextPose=-1.f;
-        }
+        if(Slot)RemovePortrait(N);
         return;
     }
     if(!Slot&&Size<1100.f)DressPortrait(N,Set);
@@ -304,6 +329,44 @@ void APassers::PortraitRange(FNeighbour& N,bool Visible,float Range,float Distan
         }
         N.PortraitLevel=Target;
     }
+    auto* Actor=Slot->GetChildActor();
+    auto* Face=N.Face.Get();
+    if(N.bPortraitVisible)
+    {
+        // Check after the deferred render-state update. Recover even if
+        // the component lost its proxy after a graphics settings change.
+        if(Face->GetSceneProxy()||Face->IsRenderStateDirty())return;
+        ++MissingPoses;
+        RemovePortrait(N);
+        return;
+    }
+    if(N.PreviewWait>0)
+    {
+        --N.PreviewWait;
+        ++WaitingPoses;
+        return;
+    }
+    TInlineComponentArray<UPrimitiveComponent*> Parts(Actor);
+    for(auto* Part:Parts)
+    {
+        if(Part->IsVisible()&&Part->IsPSOPrecaching())
+        {
+            ++WaitingPoses;
+            return;
+        }
+    }
+    auto* Body=N.Body.Get();
+    if(!Face->IsRegistered()||!Face->IsVisible()||!Body||!CoverOriginal(Body,true))
+    {
+        RemovePortrait(N);
+        N.bPortraitFailed=true;
+        return;
+    }
+    Actor->SetActorHiddenInGame(false);
+    N.bPortraitVisible=true;
+    N.NextPose=-1.f;
+    if(Set.bSeller)++CounterShows;
+    else ++LaneShows;
 }
 
 void APassers::PosePortrait(FNeighbour& N)

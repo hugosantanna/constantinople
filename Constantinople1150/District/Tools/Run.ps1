@@ -12,6 +12,7 @@ param(
     [switch]$LiveTiming,
     [switch]$StudyPeople,
     [switch]$SimpleCrowd,[switch]$StreamPortraits,
+    [ValidateRange(0,600)][int]$PortraitDelayFrames=0,
     [switch]$CheckCrowd,
     [switch]$RefreshResidents,
     [switch]$Cap,
@@ -99,6 +100,7 @@ try {
         if($StudyPeople){$timing+='-StudyPeople'}
         if($SimpleCrowd){$timing+='-SimpleCrowd'}
         if($StreamPortraits){$timing+='-StreamPortraits'}
+        if($PortraitDelayFrames){$timing+="-PortraitDelayFrames=$PortraitDelayFrames"}
         if($CheckCrowd){$timing+='-CheckCrowd'}
         if($Cap){$timing+='-RegiaCap'}
         if($ShowUI -or $ShowMap -or $ShowHelp -or $ShowSources -or $ShowOptions){$timing+='-PreviewUI'}
@@ -117,6 +119,7 @@ try {
         if($result.LastWriteTime -lt $ts){throw 'No result written in this run.'}
         Get-Content -LiteralPath $result
         if(!(Select-String -LiteralPath $result -Pattern 'passed=1' -Quiet)){throw 'Walkthrough failed.'}
+        if(Select-String -LiteralPath $result -Pattern '^portraitGaps=[1-9]' -Quiet){throw 'Fitted face lost its render proxy.'}
     }
 } finally {
     Pop-Location

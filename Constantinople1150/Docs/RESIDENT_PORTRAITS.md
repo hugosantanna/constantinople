@@ -36,10 +36,23 @@ After baking, compiling and importing from the district folder, use PowerShell t
 
 Review the stills as well as the result files. A passing interaction route alone cannot prove that a locally configured face loaded. The local log should say `REGIA portrait seller fitted` and `REGIA portrait cloth buyer fitted` for their respective routes. Check the first close view after loading, daylight and lamplight, both sides of the handoff and the second approach. A fresh checkout should have the full generated faces without a missing package warning. The headless route exercises movement and trades only.
 
-In normal play the first nearby approach queues the optional assets asynchronously. The character adopts the fitted head when it is ready and the camera is close. On departure the character sheds the added components while the shared asset request stays available for a return visit. Deterministic review routes request the fits at startup. Use `-StreamPortraits` to see live loading during a walk or `-SimpleCrowd` to check the original residents with a local installation present. `ResidentDetail` visits the well, checks three angles at the bakery counter and returns to the well. Use `BreadTrade` to check the greeting, the change of view toward the hands and the smooth withdrawal on cancellation. Compare `maxEngageStepCm` at the same frame rate.
+In normal play the first nearby approach queues the optional assets asynchronously. The character adopts the fitted head when it is ready and the camera is close. On departure the character sheds the added components while the shared asset request stays available for a return visit. By default a review route requests the assets synchronously on the first nearby approach. Use `-StreamPortraits` to see live loading during a walk or `-SimpleCrowd` to check the original residents with a local installation present. `ResidentDetail` visits the well, checks three angles at the bakery counter and returns to the well. Use `BreadTrade` to check the greeting, the change of view toward the hands and the smooth withdrawal on cancellation. Compare `maxEngageStepCm` at the same frame rate.
 
 ## Close view
 
 Use the greeting in `BreadTrade` to see the neck settle as the seller raises his head. Inspect the gold neckline in the next two pictures as well. The partial turn uses the neck and head joints only. The fixed poses in `Portrayal` show different stages of the exchange without the visitor tracking.
 
 If a dark arc appears below the eyelid on the locally fitted seller, compare the matching high detail skin instance with the unmodified material on the same head. In the local collar shader, enabling the `Normal LOD Baked` switch with a flat detail normal on the nearest skin instance resolved that arc. Keep the original detailed colour, normal, scatter and surface textures. Lower levels have their own normal corrections. Hiding the eyelashes, tear line or eyewear had no effect in this test. Verify newly assembled faces individually.
+
+## First close view on Windows
+
+A loaded face asset can still be waiting for its graphics pipeline. On a cold first visit the original head was being suppressed a few frames before the replacement and its hair could draw. Keep the generated head visible and the whole fitted actor hidden during this interval. The head, hair and glasses switch together after component precaching. If the face disappears, return to the generated head.
+
+To repeat a long wait on a warm machine, use a locally fitted Windows package in the district folder.
+
+```powershell
+./Tools/PackagedTest.ps1 -Folder ../DistrictBuild/Windows -Label DelayedVisit -Route Portrayal -Fps 30 -CheckCrowd -PortraitDelayFrames 301
+./Tools/PackagedTest.ps1 -Folder ../DistrictBuild/Windows -Label NormalVisit -Route ResidentDetail -Fps 30 -CheckCrowd -StreamPortraits
+```
+
+The delay applies only to inspection runs. At 30 Hz the Welcome and Palm frames should show the complete generated seller. Check Till, Gather and Meet for the fitted seller. Expect `portraitWaits` of at least 301, one `counterShows` and zero `portraitGaps`. The normal return route should show the buyer twice and the seller once. Look at the actual frames. A gap counts a missing render proxy after the swap. It cannot detect bad lighting, an incorrect facial expression, visible seams or a bad skin material. With `-SimpleCrowd` or with the base checkout both show counts should remain zero.

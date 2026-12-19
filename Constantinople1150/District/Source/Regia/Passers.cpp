@@ -424,6 +424,7 @@ FString APassers::MotionReport() const
     return FString::Printf(TEXT("laneResidents=%d\nhomecomings=%d\nworkStops=%d\ninsideAtHome=%d\n"),Residents,Arrivals,Working,Inside)+
         FString::Printf(TEXT("ovenTrips=%d\novenTravelM=%.2f\nwindowTrips=%d\nvisitorRig=%d\nhandoffGapCm=%.3f\n"),OvenTrips,OvenTravel*.01f,WindowTrips,HasVisitor()?1:0,HandoffGap)+
         FString::Printf(TEXT("handovers=%d\nrunnerFootfalls=%d\n"),Handovers,RunnerSteps)+
+        FString::Printf(TEXT("counterShows=%d\nlaneShows=%d\nportraitWaits=%d\nportraitGaps=%d\n"),CounterShows,LaneShows,WaitingPoses,MissingPoses)+
         FString::Printf(TEXT("movingActors=%d\nsmallestWalkM=%.2f\nlongestStallSec=%.3f\n"),Count,Shortest,Longest)+
         FString::Printf(TEXT("woolFrames=%d\nwoolMaxCm=%.2f\n"),WoolFrames,WoolExcursion);
 }

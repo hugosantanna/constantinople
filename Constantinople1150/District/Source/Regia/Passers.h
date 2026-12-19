@@ -62,6 +62,8 @@ struct FNeighbour
     TArray<TWeakObjectPtr<class UMaterialInstanceDynamic>> Collars;
     int32 PortraitLevel=INDEX_NONE;
     bool bExpression=false,bPortraitFailed=false,bGreeted=false;
+    bool bPortraitVisible=false;
+    int32 PreviewWait=0;
     float WelcomeTime=7.2f,Incline=0.f;
     FTransform PortraitOffset=FTransform::Identity;
     TWeakObjectPtr<UCapsuleComponent> Space;
@@ -161,6 +163,9 @@ private:
     bool Decode();
     void SpawnFigure(FNeighbour& Person);
     FRegiaPortrait CounterLook,LaneLook;
+    int32 PortraitDelayFrames=0,CounterShows=0,LaneShows=0;
+    int32 WaitingPoses=0,MissingPoses=0;
+    void RemovePortrait(FNeighbour& N);
     void PreparePortraits();
     void DressPortrait(FNeighbour& N,const FRegiaPortrait& Set);
     void PortraitRange(FNeighbour& N,bool Visible,float Range,float Distance);
