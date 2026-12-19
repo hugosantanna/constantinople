@@ -78,7 +78,9 @@ SITES.append(('Galata',(140.408,-276.096,5.63,4.27),'GalataRoad','Road','Across 
     'Look northwest across the Golden Horn. The Genoese built Galata Tower in the 14th century. Its familiar roof is a later restoration. Press M, then G to compare the skyline and see the Byzantine chain fort at the water’s edge.',
     'Olhe a noroeste, do outro lado do Corno de Ouro. Os genoveses ergueram a Torre de Gálata no século XIV. O telhado atual é de uma restauração posterior. Pressione M e depois G para comparar as vistas e ver a fortaleza bizantina da corrente à beira da água.'))
 AREAS=[('Courtyards','Pátios'),('Palace district','Bairro do palácio'),('North portico','Pórtico norte'),
-       ('Streets of the Mese','Ruas da Mese'),('The stone yard','Pátio dos canteiros')]
+       ('Streets of the Mese','Ruas da Mese'),('The stone yard','Pátio dos canteiros'),
+       ('Upper gardens','Jardins do alto'),('Road to Mangana','Caminho de Mangana'),
+       ('Mangana landing','Cais de Mangana')]
 
 
 def placements():

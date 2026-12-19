@@ -370,7 +370,7 @@ void ADistrictMode::Tick(float Dt)
         V->bShoulder=!bEyeProof;
         V->Yaw=PC->GetControlRotation().Yaw;
         PC->SetInputMode(FInputModeGameOnly());
-        Intro=8.f;
+        Intro=Test==TEXT("AreaRun")?0.f:8.f;
         if(!bInspect)ApplyPreferences(V);
         if(Test==TEXT("HouseHours")&&!CheckStreetClock()){Finish(false,TEXT("House clock validation failed"));return;}
         if(Test==TEXT("LightDesk")&&!TestStudy()){Finish(false,TEXT("Study validation failed"));return;}
@@ -493,6 +493,7 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
     if(auto* PC=GetWorld()->GetFirstPlayerController())
         if(auto* V=Cast<AVisitor>(PC->GetPawn()))
             Record+=FString::Printf(TEXT("thirdPerson=%d\ncameraHits=%d\nshortestArmCm=%.2f\nchaseFrames=%d\ncloseFrames=%d\ncentreFrames=%d\nmaxRetractCm=%.1f\nmaxEngageStepCm=%.1f\n"),V->bShoulder?1:0,V->Obstructions,V->ShortestArm,V->ChaseFrames,V->EyeFrames,V->WallSwitches,V->CameraSnap,V->MaxEngageStep);
+    Record+=FString::Printf(TEXT("areaTitles=%d\n"),AnnouncedAreas.Num())+DiscoveryAudit;
     if(Test==TEXT("SeaDrop")||Test==TEXT("SeaFilm")||Test==TEXT("TideWatch"))Record+=TradeAudit;
     if(Test==TEXT("SeaFilm"))
         Record+=FString::Printf(TEXT("framesPerSecond=30\nframes=%d\nleadIn=%.4f\n"),ProofFrame,FilmStart);
@@ -525,6 +526,8 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
     if(Time<1.15f)return;
     if(!Route.IsValidIndex(Leg))
     {
+        if(Test==TEXT("AreaRun")&&!CheckedAreaRun())
+        {Finish(false,TEXT("Area notices or chimes out of sequence"));return;}
         if((Wait+=Dt)>.45f)Finish(true,TEXT("Complete"));
         return;
     }

@@ -127,12 +127,17 @@ public:
     bool TestStudy();
     int32 StudyChecks=0;
     int32 Area=INDEX_NONE,PendingArea=INDEX_NONE,Nearby=INDEX_NONE,Reading=INDEX_NONE;
-    float AreaTime=0.f,AreaDwell=0.f;
+    float AreaTime=5.f,AreaDwell=0.f;
+    TSet<int32> AnnouncedAreas;
+    float LastDiscovery=-90.f;
+    bool bEntryChecked=false;
+    FString DiscoveryAudit;
     bool bSignsHidden=false;
     static constexpr int32 Relic=1000;
     static FVector RelicFocus(){return FVector(3390.,0.,191.1);}
     float RelicView=0.f;
     int32 ReadChecks=0;
+    bool CheckedAreaRun() const;
     void FindSite(AVisitor* V,APlayerController* PC,float Dt);
     bool UsePlaque(AVisitor* V,bool Open,bool Close,bool Pad);
     bool PlaqueInput(AVisitor* V,APlayerController* PC);
