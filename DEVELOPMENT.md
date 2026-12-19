@@ -1,0 +1,51 @@
+# Running a development checkout on Windows
+
+The default Unreal project and release launcher remain as described in the [source checkout](Constantinople1150/README.md#source-checkout-on-windows). After creating the virtual environment and installing dependencies, double-click **Develop.cmd** in the repository root, or run the commands below there. They use the checkout's own environment and leave the machine's PATH unchanged.
+
+| Command | Result |
+| --- | --- |
+| `Develop.cmd Doctor` | Show resolved tools, engine directory and available project data. |
+| `Develop.cmd Access` | Check the current GitHub CLI user, repository role and remote HEAD. No push. |
+| `Develop.cmd Shell` | Open a PowerShell prompt configured for this checkout. |
+| `Develop.cmd Code` | Open the source tree in VS Code. |
+| `Develop.cmd Verify` | Check local Git LFS objects, Python package compatibility and source hashes. |
+| `Develop.cmd City` | Open the aerial study in the default browser. |
+| `Develop.cmd Study` | Regenerate the terrain study and take three offline reference views using installed Chrome. |
+| `Develop.cmd Geometry -CheckCloth` | Build the district and test generated geometry, animation and clothing. |
+| `Develop.cmd PrepareRPG` | Prepare the experimental [Chronicle](Constantinople1150/Chronicle/README.md) district and cast. Requires Node 20+ and npm. |
+| `Develop.cmd CheckRPG` | Check simulation, quests, routes, local service, actors and every packed mesh. |
+| `Develop.cmd RPG` | Play The Twelfth Loaf in your browser. Press F to walk to the first meeting and E to speak. |
+| `Develop.cmd Workshop` | Inspect the cast, stage a performance, compare costumes and export a character recipe. |
+| `Develop.cmd Rehearse` | Scrub the [dialogue performance](Constantinople1150/Docs/ChroniclePerformance.md), compare gaze and lip movement, and copy a take. |
+| `Develop.cmd Street` | [Rehearse a block or pursuit](Constantinople1150/Docs/ChronicleTable.md#street-rehearsal), record a take and send a collaborator the exact frame. |
+| `Develop.cmd Letters` | [Rehearse the letters](Constantinople1150/Docs/ChronicleKnock.md), compare the replies, then trace the cost to each household. |
+| `Develop.cmd Courier` | [Tune the lookouts](Constantinople1150/Docs/ChronicleCourier.md#lookout-map), test a route and take the letter through the street in person. |
+| `Develop.cmd Loom` | [Repair a band](Constantinople1150/Docs/ChronicleLoom.md), design a repeat and export a textured glTF or dyes for a different game. |
+| `Develop.cmd Staff` | [Borrow a staff](Constantinople1150/Docs/ChronicleMeasure.md), play to three touches and use F4 to compare contact, timing and sound. |
+| `Develop.cmd WalkData` | [Compare Unreal walks](Constantinople1150/Docs/ChronicleWalk.md) from two local `frames.csv` recordings. Locate a slow frame or abrupt camera change on the route. |
+| `Develop.cmd Basket` | Test the [woven basket](Constantinople1150/Docs/ChronicleBasket.md) in the hand and inspect the construction of the sleeve. |
+| `Develop.cmd Story` | Write, validate and rehearse a story draft in a separate save space. |
+| `Develop.cmd Grade` | Review light and lens settings at fixed cameras or along the bakery walk. |
+| `Develop.cmd Lab` | Open the combat tuning and comparison tool in a local browser. |
+| `Develop.cmd Playtest` | Exercise the game in a fresh Chrome profile, including a save and reload. |
+| `Develop.cmd Master -Area Bread` | Generate and reopen a new Blender master. Use `-Area Weaver`, `Well` or `Nave` for other locations. |
+| `Develop.cmd Import` | Reuse an existing bake, build the Unreal editor module, import the district and run the ground-only bread trade check. |
+| `Develop.cmd Play` | Start the imported map in a game window using the editor runtime. |
+| `Develop.cmd Editor` | Open the imported project in Unreal Editor. |
+| `Develop.cmd Review -Route Shoulder` | Run a repeatable offscreen route with the crowd check. |
+| `Develop.cmd Build` | Rebuild from source through the editor review routes. |
+| `Develop.cmd Package` | Rebuild, package and run the project's Windows checks under a fresh development label. |
+
+In PowerShell, prefix commands with `.\`. For the first Unreal run, use **Geometry → Import → Play**. For subsequent source changes, repeat the affected stages. If an art input or generator changed, regenerate the geometry before importing again. Close active render or editor sessions before rebuilding their content. Check [the project controls](Constantinople1150/Controls.txt) for movement and the inspection routes.
+
+These Windows editor, review and cook commands disable Android File Server for the current launch. A fresh editor can otherwise append a device token to the shared `DefaultEngine.ini`. Keep generated credentials local. Inspect configuration diffs before staging. For a packaged development build, run `Windows\Regia.exe` inside the new labelled folder. Leave the release launcher pointing at the last approved walk.
+
+The browser tools share one local server. Open `Develop.cmd RPG` and leave its console running. Run another command such as `Develop.cmd Staff` or `Develop.cmd Workshop` to open a second tab on the same server. The launcher checks the local game files before reusing the port. If another application or a different checkout occupies the port, choose another with `-Port 11501`. Changing the host, port or browser opens a different collection of saves. Use `-NoOpen` to print the address without opening a tab. Press Ctrl+C in the original console to stop the server. More links are in the [Chronicle guide](Constantinople1150/Chronicle/README.md).
+
+## Tool discovery
+
+Use 64-bit CPython 3.10, a root `.venv`, Git LFS and a C++17 compiler. The automatic clothing test needs g++ or clang++. Use Blender 5.3 for masters. The Unreal project requires **UE 5.9** and a compatible MSVC x64 toolset plus the Windows SDK. [Epic's supported versions](https://dev.epicgames.com/documentation/en-us/unreal-engine/setting-up-visual-studio-development-environment-for-cplusplus-projects-in-unreal-engine) include MSVC 14.50 and SDK 10.0.26100. [Epic's installation guide](https://dev.epicgames.com/documentation/unreal-engine/install-unreal-engine?lang=en-US) describes version selection and the Windows components.
+
+The launcher checks Epic's registry entry, installation list and common directories on fixed drives. Use `-Engine "D:\Epic Games\UE_5.9"` or set `UE_5_9` for a custom location. For Blender use `-Blender "D:\Tools\Blender\blender.exe"` or `BLENDER_EXE`. When present, local tool directories under the ignored `Work/Tools/` take precedence in the project shell. The helper accepts `Git/cmd`, `LLVM/bin`, `FFmpeg/bin`, `pwsh` and `dotnet`. It never installs software or changes a Git remote.
+
+See the [contributor notes](Constantinople1150/Docs/CONTRIBUTING.md) for what to edit, how to share a branch and where to record evidence.

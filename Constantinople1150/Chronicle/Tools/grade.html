@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Light &amp; lens · Constantinople 1150</title>
+<link rel="icon" href="/Interface/seal.svg">
+<style>
+  @font-face{font-family:Source;src:url("/assets/fonts/SourceSans3/SourceSans3[wght].ttf") format("truetype");font-weight:200 900;font-display:swap}
+  @font-face{font-family:Cormorant;src:url("/assets/fonts/CormorantGaramond/CormorantGaramond[wght].ttf") format("truetype");font-weight:300 700;font-display:swap}
+  body { margin:0; overflow:hidden; background:#0d1f22; font:17px/1.4 Source,"Segoe UI",sans-serif; color:#f7edcf }
+  canvas { width:100vw; height:100vh; display:block }
+  article { position:absolute; inset:0; display:grid; place-content:center; justify-items:center; text-align:center; padding:6vw }
+  article[hidden] { display:none }
+  h1 { margin:8px 0 18px; font:600 38px/1 Cormorant,Georgia,serif }
+  progress { margin:10px 0; width:min(82vw,295px); accent-color:#e5c58b }
+  a { color:#e5c58b; margin-top:18px }
+</style>
+<script type="importmap">{"imports":{
+  "three":"/node_modules/three/build/three.module.js",
+  "three/addons/":"/node_modules/three/examples/jsm/",
+  "meshoptimizer":"/node_modules/meshoptimizer/meshopt_decoder.mjs"
+}}</script>
+<canvas></canvas>
+<article>
+  <img src="/Interface/seal.svg" alt="" width="60" height="60">
+  <h1>Light &amp; lens</h1>
+  <progress max="1" aria-label="Loading"></progress>
+  <output>Loading the district…</output>
+  <a href="/">Return to game</a>
+</article>
+<script type="module" src="/Interface/filter-stage.mjs"></script>
+</html>

@@ -1,0 +1,66 @@
+/* The letter stays a readable page at large text and on narrow screens.
+   Keep all ink colours local to the folded sheet. */
+.letter-card, .letter-reader, .letter-leaves, .letter-leaf { min-width:0; overflow-wrap:anywhere }
+.letter-card .label { line-height:1.48; letter-spacing:.145em }
+.letter-card .badge { flex-wrap:wrap }
+.letter-card .row, .letter-card .secondary { gap:.72rem }
+.letter-card .secondary { padding:.73rem 1rem }
+.letter-clue, .letter-sign { color:var(--gold); line-height:1.38; text-wrap:pretty }
+.letter-sign { display:flex; align-items:flex-start; gap:.55rem; color:var(--cream) }
+.letter-sign .icon { color:var(--copper); margin-top:.17rem }
+.letter-marks { display:flex; gap:.4rem 1rem; flex-wrap:wrap; list-style:none; margin:0; padding:0; font-size:.94em }
+.letter-marks li { color:var(--muted); display:inline-flex; align-items:center; gap:.54em }
+.letter-marks .known { color:#f9dda8 }
+.letter-marks li>span { position:relative; width:.77em; height:.77em; border:1px solid #ba9a66; transform:rotate(45deg) }
+.letter-marks .known>span { background:#e9c68d; color:#132627 }
+.letter-marks svg { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%) rotate(-45deg); stroke-width:3.4 }
+.letter-tabs { display:flex; align-items:stretch; gap:.25rem; border-bottom:1px solid var(--edge); margin-bottom:1.25rem; flex-wrap:wrap }
+.letter-tabs button { padding:.43rem .72rem; min-height:42px; min-width:42px; text-align:center; color:#dfd5c0; border-bottom:2px solid transparent; font-weight:570 }
+.letter-tabs button:last-child { margin-left:auto }
+.letter-tabs button .icon { width:1.06rem; height:1.06rem; color:var(--copper) }
+.letter-tabs [aria-pressed=true] { color:var(--gold); border-color:currentColor; background:linear-gradient(0deg,#efba6d22,transparent 94%) }
+.letter-status { position:absolute; overflow:hidden; width:1px; height:1px; clip-path:inset(50%) }
+.letter-face {
+  position:relative; isolation:isolate; padding:clamp(18px,2vw,44px) clamp(20px,2.5vw,48px) clamp(26px,2.6vw,56px);
+  color:#32251b;
+  background:
+    linear-gradient(163deg,#ffefc74a 28%,#ad814436 96%),
+    radial-gradient(ellipse at 18% 79%,#fae2bb80,transparent 58%),
+    repeating-linear-gradient(90deg,#593c230b 0 1px,transparent 1px 6px),
+    repeating-linear-gradient(0deg,#593c230b 0 1px,transparent 1px 4px),
+    #ecd2a6;
+  box-shadow:inset 0 0 36px #99652922,0 7px 18px #02090b4f;
+}
+.letter-face::before { content:''; position:absolute; inset:6px; border:1px solid #76573557; pointer-events:none; z-index:-1 }
+.letter-face::after { content:''; position:absolute; inset:0; pointer-events:none; z-index:-1;
+  background:linear-gradient(90deg,transparent 42%,#e5ca9f33 47%,#9270431b 49.6%,#fff5d740 49.85%,transparent 51%) }
+.letter-top { display:flex; align-items:center; justify-content:space-between; gap:1rem; text-transform:uppercase;
+  color:#784329; font-size:.78em; letter-spacing:.16em; font-weight:700; margin-bottom:.62rem }
+.letter-seam { width:4rem; max-width:25%; height:auto; flex:none; transform:rotate(-3deg); filter:drop-shadow(1px 2px 2px #32130528) }
+.letter-face h3 { color:#382a1b; font-size:clamp(1.65em,2.6vw,2.6em); font-weight:650; margin-bottom:.65rem; line-height:1.05 }
+.letter-face blockquote { margin:0; font:580 italic clamp(1.34em,1.89vw,2em)/1.3 var(--serif); text-wrap:pretty; user-select:text }
+.letter-receipt { margin-top:1rem; padding:.16rem .3rem; display:grid; gap:.45rem }
+.letter-in-hand, .letter-prior-pay { font:600 .88em/1.3 Source,sans-serif; color:var(--gold); font-variant-numeric:tabular-nums; letter-spacing:.03em }
+.letter-prior-pay { display:block; font-size:.72em; margin-top:.3rem }
+.letter-reader .ledger-list { max-height:56vh; padding-right:.7rem }
+.letter-reader .ledger-list:focus-visible { outline:1px solid var(--edge); outline-offset:5px }
+.letter-receipt .copy { line-height:1.42 }
+@media(max-width:900px),(max-height:740px) {
+  .letter-card { gap:.8rem }
+  .letter-tabs { margin-bottom:.86rem }
+  .letter-tabs button { padding:.38rem .56rem; gap:.38rem }
+}
+@media(max-width:800px),(max-aspect-ratio:23/20) {
+  .letter-layout>.journal-quests { display:contents }
+  .letter-layout .letter-card { grid-row:1 }
+  .letter-layout .letter-reader { grid-row:2 }
+  .letter-layout .journal-notes { justify-self:start }
+  .letter-layout .side-job { margin-top:0 }
+}
+@media(max-width:460px) {
+  .letter-tabs { gap:.2rem }
+  .letter-tabs button { min-width:36px; padding:.28rem .45rem }
+  .letter-tabs button .icon { display:none }
+  .letter-top { letter-spacing:.095em }
+  .letter-reader .ledger-list { max-height:none; padding:0; overflow:visible }
+}

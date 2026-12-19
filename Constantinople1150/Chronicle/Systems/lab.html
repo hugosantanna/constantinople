@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sparring yard · Constantinople 1150</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./lab.css">
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="seal" viewBox="0 0 40 40">
+      <path d="M20 1 39 20 20 39 1 20Z M20 5 35 20 20 35 5 20Z"/>
+      <path stroke-width="2" d="m12 12 16 16m0-16L12 28m-1-11 6-6m6 0 6 6"/>
+      <circle cx="20" cy="20" r="3" fill="currentColor"/>
+    </symbol>
+    <symbol id="back" viewBox="0 0 20 20"><path d="M18 10H3m6-6-6 6 6 6"/></symbol>
+    <symbol id="export" viewBox="0 0 20 20"><path d="M10 2v11m-4-4 4 4 4-4M3 13v4h14v-4"/></symbol>
+    <symbol id="import" viewBox="0 0 20 20"><path d="M10 13V2M6 6l4-4 4 4M3 13v4h14v-4"/></symbol>
+    <symbol id="icon-reset" viewBox="0 0 20 20"><path d="M3 3v5h5M3 8a7 7 0 1 1 .6 5"/></symbol>
+    <symbol id="pin" viewBox="0 0 20 20"><path d="m11 2 7 7-3 1-3 3v4l-9-9h4l3-3ZM7 13l-5 5"/></symbol>
+    <symbol id="play" viewBox="0 0 20 20"><path d="M5 3v14l11-7Z" fill="currentColor"/></symbol>
+    <symbol id="pause" viewBox="0 0 20 20"><path d="M6 3v14m8-14v14" stroke-width="4"/></symbol>
+    <symbol id="skip" viewBox="0 0 20 20"><path d="M4 4v12l9-6Z" fill="currentColor"/><path d="M16 3v14"/></symbol>
+  </svg>
+  <header class="mast">
+    <div class="wrap">
+      <a class="brand" href="/" data-label="game">
+        <svg aria-hidden="true"><use href="#seal"/></svg>
+        <span>Constantinople <b>1150</b></span>
+      </a>
+      <nav>
+        <a href="/workshop.html"><svg aria-hidden="true"><use href="#back"/></svg><span data-t="workshop"></span></a>
+        <a href="/" data-t="game"></a>
+        <button id="language" type="button">PT</button>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="opening">
+      <div>
+        <h1 data-t="title"></h1>
+        <p data-t="subtitle"></p>
+      </div>
+      <div class="files">
+        <button id="open-patch"><svg aria-hidden="true"><use href="#import"/></svg><span data-t="import"></span></button>
+        <input type="file" accept=".json,application/json" id="file" hidden>
+        <button class="primary" id="export-patch"><svg aria-hidden="true"><use href="#export"/></svg><span data-t="export"></span></button>
+      </div>
+    </div>
+    <p id="notice" role="status" hidden></p>
+    <nav class="jump"><a href="#setup" data-t="setup"></a><a href="#controls" data-t="tuning"></a><a href="#outcomes" data-t="outcomes"></a></nav>
+    <div class="workspace">
+      <aside class="panel loadout" id="setup">
+        <div class="cap"><h2 data-t="setup"></h2><span class="flourish" aria-hidden="true"></span></div>
+        <div id="fighters"></div>
+        <dl id="ranks"></dl>
+        <section id="lessons">
+          <h3><span data-t="talent"></span><button id="clear-talent" data-t="clear"></button></h3>
+          <div class="school-list" id="schools" role="group" data-label="schools"></div>
+          <svg id="branches" viewBox="0 0 300 18" preserveAspectRatio="none" aria-hidden="true" hidden><path/></svg>
+          <div id="specialties" role="group" data-label="specialties"></div>
+          <p id="lesson-summary" aria-live="polite"></p>
+          <nav class="lesson-jump">
+            <a href="#field" data-t="field"></a>
+            <a href="#outcomes" data-t="outcomes"></a>
+          </nav>
+        </section>
+        <h3 data-t="equipment"></h3>
+        <div id="gear"></div>
+        <label class="cargo"><input id="cargo" type="checkbox"><span data-t="cargo"></span></label>
+        <div id="kit-values"></div>
+        <h3 data-t="driver"></h3>
+        <div id="strategy"></div>
+        <div id="automation"></div>
+        <label class="seed"><span data-t="seed"></span><input id="seed" type="number" min="1" max="999999" step="1"></label>
+      </aside>
+      <div class="centre">
+        <section class="panel outcomes" id="outcomes" aria-busy="true">
+          <div class="cap">
+            <h2 data-t="outcomes"></h2>
+            <button id="pin-baseline" class="small"><svg aria-hidden="true"><use href="#pin"/></svg><span data-t="pin"></span></button>
+          </div>
+          <div class="scores" id="scores" aria-live="polite"></div>
+          <div id="pinned" hidden>
+            <span></span>
+            <button id="restore" data-t="restore"></button>
+            <button id="clear" data-t="clear"></button>
+          </div>
+          <div id="seeds" role="group" data-label="trials"></div>
+          <div class="result-key"><span data-t="pick"></span><span id="key-count"></span></div>
+        </section>
+        <section class="replay panel">
+          <div id="match">
+            <div><span class="meta" id="trace-seed"></span><h2 id="pair"></h2></div>
+            <span class="seal-result" id="result"></span>
+          </div>
+          <div class="plot">
+            <div class="legend" aria-live="off">
+              <span class="player"><span id="hero-title"></span> <strong id="hero-hp"></strong></span>
+              <span class="enemy"><span id="enemy-title"></span> <strong id="enemy-hp"></strong></span>
+              <span class="energy"><span data-t="stamina"></span> <strong id="hero-energy"></strong></span>
+            </div>
+            <svg id="trace" role="img" data-label="trace" xmlns="http://www.w3.org/2000/svg"></svg>
+            <input id="seek" type="range" min="0" max="1" step=".01" value="0" data-label="seek">
+            <div class="transport">
+              <button id="previous" data-label="previous"><svg aria-hidden="true"><use href="#skip"/></svg></button>
+              <button id="toggle" class="primary" data-label="play"><svg aria-hidden="true"><use href="#play"/></svg></button>
+              <button id="next" data-label="next"><svg aria-hidden="true"><use href="#skip"/></svg></button>
+              <div class="time"><b id="current"></b> / <span id="end"></span></div>
+              <select id="speed" data-label="speed">
+                <option value=".25">0.25×</option><option value=".5">0.5×</option>
+                <option value="1" selected>1×</option><option value="2">2×</option>
+              </select>
+            </div>
+            <div class="caption"><span id="caption"></span><span id="distance"></span></div>
+          </div>
+        </section>
+        <section class="panel ledger">
+          <div class="cap"><h2 data-t="ledger"></h2><span id="contacts"></span></div>
+          <div class="scroll">
+            <table>
+              <thead><tr><th data-t="time"></th><th data-t="striker"></th><th data-t="strike"></th><th data-t="effect"></th><th data-t="damage"></th></tr></thead>
+              <tbody id="log"></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="panel field-test" id="field">
+          <div class="cap"><h2 data-t="field"></h2><a id="field-lesson" href="#lessons" data-label="switchLesson"></a></div>
+          <dl id="field-values"></dl>
+          <h3 data-t="averages"></h3>
+          <dl id="field-means"></dl>
+        </section>
+      </div>
+      <aside class="panel sliders" id="controls">
+        <div class="cap">
+          <h2 data-t="tuning"></h2>
+          <button id="reset" class="small"><svg aria-hidden="true"><use href="#icon-reset"/></svg><span data-t="reset"></span></button>
+        </div>
+        <div id="tune-values"></div>
+        <div class="fineprint"><div id="changed"></div><p data-t="exportNote"></p></div>
+      </aside>
+    </div>
+    <details>
+      <summary data-t="method"></summary>
+      <div id="method"></div>
+    </details>
+    <noscript>Enable JavaScript to run the offline balance tools. Ative o JavaScript para simular duelos.</noscript>
+  </main>
+  <script type="module" src="./lab.mjs"></script>
+</body>
+</html>

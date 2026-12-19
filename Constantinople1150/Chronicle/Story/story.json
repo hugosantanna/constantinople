@@ -1,0 +1,1091 @@
+{
+  "id": "the_twelfth_loaf",
+  "version": 1,
+  "title": { "en": "The Twelfth Loaf", "pt": "O décimo segundo pão" },
+  "hook": { "en": "Eleven loaves sold. Two people have come for the last one.", "pt": "Onze pães vendidos. Duas pessoas vieram buscar o último." },
+  "chapters": {
+    "loaf": {
+      "title": { "en": "The Twelfth Loaf", "pt": "O décimo segundo pão" }
+    },
+    "throw": {
+      "title": { "en": "The Emperor’s Throw", "pt": "A jogada do imperador" }
+    }
+  },
+  "speakers": {
+    "anna": {
+      "site": "Bread",
+      "route": "Bread",
+      "stop": "Door",
+      "kind": "person",
+      "name": { "en": "Anna", "pt": "Ana" },
+      "role": { "en": "Keeps the bakery accounts", "pt": "Cuida das contas da padaria" },
+      "place": { "en": "Bakery on the Mese", "pt": "Padaria da Mese" },
+      "action": { "en": "Speak to Anna", "pt": "Falar com Ana" }
+    },
+    "irene": {
+      "site": "Weaver",
+      "route": "Weavers",
+      "stop": "Yard",
+      "kind": "person",
+      "name": { "en": "Irene", "pt": "Irene" },
+      "role": { "en": "Weaver", "pt": "Tecelã" },
+      "place": { "en": "Weaver’s house", "pt": "Casa do tecelão" },
+      "action": { "en": "Speak to Irene", "pt": "Falar com Irene" }
+    },
+    "leon": {
+      "site": "Exchange",
+      "route": "Exchange",
+      "stop": "Stalls",
+      "kind": "person",
+      "name": { "en": "Leon", "pt": "Leão" },
+      "role": { "en": "Porter", "pt": "Carregador" },
+      "place": { "en": "Market square", "pt": "Praça do mercado" },
+      "action": { "en": "Speak to Leon", "pt": "Falar com Leão" }
+    },
+    "well": {
+      "site": "Well",
+      "route": "WellHouse",
+      "stop": "Facade",
+      "kind": "object",
+      "name": { "en": "Zoe", "pt": "Zoé" },
+      "role": { "en": "Winds thread for Irene", "pt": "Enrola os fios de Irene" },
+      "place": { "en": "House by the well", "pt": "Casa do poço" },
+      "action": { "en": "Call up to the gallery", "pt": "Chamar na varanda" }
+    },
+    "milion": {
+      "site": "Milion",
+      "route": "Headway",
+      "stop": "Mile",
+      "kind": "object",
+      "name": { "en": "A voice in the crowd", "pt": "Uma voz na multidão" },
+      "role": { "en": "Waiting under the arches", "pt": "À espera sob os arcos" },
+      "place": { "en": "Milion", "pt": "Milion" },
+      "action": { "en": "Listen under the arches", "pt": "Escutar sob os arcos" }
+    }
+  },
+  "stages": [
+    {
+      "id": "start",
+      "chapter": "loaf",
+      "until": ["hired"],
+      "targets": {
+        "anna": "oven"
+      },
+      "objective": { "en": "Meet Anna at the bakery on the Mese.", "pt": "Encontre Ana na padaria da Mese." }
+    },
+    {
+      "id": "claims",
+      "chapter": "loaf",
+      "until": ["loom", "market"],
+      "targets": {
+        "irene": "loom",
+        "leon": "staff"
+      },
+      "objective": { "en": "Hear Irene at the weaver’s house and Leon in the market. Either can speak first.", "pt": "Ouça Irene na casa da tecelã e Leão no mercado, na ordem que preferir." }
+    },
+    {
+      "id": "loom",
+      "chapter": "loaf",
+      "until": ["loom"],
+      "targets": {
+        "irene": "loom"
+      },
+      "objective": { "en": "Find Irene in the weaver’s courtyard. Show her the broken stitches.", "pt": "Procure Irene no pátio da casa da tecelã. Mostre a ela os pontos rompidos." }
+    },
+    {
+      "id": "market",
+      "chapter": "loaf",
+      "until": ["market"],
+      "targets": {
+        "leon": "staff"
+      },
+      "objective": { "en": "Find Leon by the market stalls. Compare his strip with yours.", "pt": "Encontre Leão nas bancas do mercado. Compare a tira dele com a sua." }
+    },
+    {
+      "id": "counter",
+      "chapter": "loaf",
+      "until": ["sent"],
+      "targets": {
+        "anna": "counter"
+      },
+      "objective": { "en": "Return to Anna at the bakery and decide who eats.", "pt": "Volte à padaria de Ana e decida quem vai comer." }
+    },
+    {
+      "id": "house",
+      "chapter": "throw",
+      "until": ["tablet"],
+      "targets": {
+        "well": "shutter"
+      },
+      "objective": { "en": "Show the strip at the house by the well, south of the Mese.", "pt": "Mostre a tira na casa do poço, ao sul da Mese." }
+    },
+    {
+      "id": "return",
+      "chapter": "throw",
+      "until": [],
+      "targets": {
+        "irene": "silent_end"
+      },
+      "objective": { "en": "Bring the tablet home to Irene at the weaver’s house.", "pt": "Entregue a tabuinha a Irene na casa da tecelã." },
+      "all": ["withdraw"]
+    },
+    {
+      "id": "witness",
+      "chapter": "throw",
+      "until": [],
+      "targets": {
+        "anna": "public_end"
+      },
+      "objective": { "en": "Go back to Anna at the bakery. Find out who heard.", "pt": "Volte à padaria de Ana. Descubra quem ouviu." },
+      "all": ["public"]
+    },
+    {
+      "id": "reply",
+      "chapter": "throw",
+      "until": [],
+      "targets": {
+        "leon": "reply_end"
+      },
+      "objective": { "en": "Ask Leon at the market what he charges for a journey to the quay.", "pt": "Pergunte a Leão, no mercado, quanto cobra por uma viagem até o cais." },
+      "all": ["answer"]
+    },
+    {
+      "id": "arches",
+      "chapter": "throw",
+      "until": [],
+      "targets": {
+        "milion": "arch"
+      },
+      "objective": { "en": "Carry Zoe’s tablet east to the Milion. Listen for three knocks.", "pt": "Leve a tabuinha de Zoé até o Milion, a leste. Preste atenção nas três batidas." }
+    }
+  ],
+  "duel": {
+    "id": "leon",
+    "speaker": "leon",
+    "outcomes": {
+      "won": "won",
+      "lost": "lost",
+      "yielded": "yielded"
+    },
+    "objective": { "en": "Finish the friendly bout with Leon or yield. He will hear you either way.", "pt": "Termine o duelo amistoso com Leão ou se renda. Ele vai ouvir você de todo jeito." }
+  },
+  "nodes": {
+    "oven": {
+      "heading": { "en": "A loaf short", "pt": "Falta um pão" },
+      "speaker": "anna",
+      "text": { "en": "Hear that crackle? The bread’s singing. Twelve loaves paid for, eleven gone. Two people have come for the last one.", "pt": "Ouviu o estalo? É o pão cantando. Doze pães pagos, onze entregues. Agora tem duas pessoas querendo o último." },
+      "prop": "loaf",
+      "choices": [
+        {
+          "id": "claims",
+          "text": { "en": "Who paid for the bread?", "pt": "Quem pagou pelos pães?" },
+          "next": "strip"
+        },
+        {
+          "id": "stranger",
+          "text": { "en": "Why ask a stranger?", "pt": "Por que pedir ajuda a quem vem de fora?" },
+          "next": "debt"
+        },
+        {
+          "id": "later",
+          "text": { "en": "I’ll come back.", "pt": "Volto depois." },
+          "close": true
+        }
+      ],
+      "gesture": "interact"
+    },
+    "debt": {
+      "speaker": "anna",
+      "text": { "en": "My brother bakes. I keep count. Every face I know on this street owes me something, or I owe them. Yours is a relief.", "pt": "Meu irmão assa os pães. Eu faço as contas. Nesta rua, ou me devem ou sou eu que devo. Que alívio ver um rosto novo." },
+      "choices": [
+        {
+          "id": "show",
+          "text": { "en": "Let me see the claims.", "pt": "Mostre o que trouxeram." },
+          "next": "strip"
+        }
+      ],
+      "gesture": "point"
+    },
+    "strip": {
+      "speaker": "anna",
+      "text": { "en": "Irene paid for twelve hands at her loom. Zoe sent this strip from her sickbed. Leon the porter brought another. Both want a whole loaf.", "pt": "Irene pagou doze pães para o pessoal do tear. Zoé, de cama, mandou esta tira. Leão, o carregador, trouxe outra. Cada um quer o pão inteiro." },
+      "prop": "selvedge_b",
+      "choices": [
+        {
+          "id": "listen",
+          "text": { "en": "I’ll hear them both.", "pt": "Vou ouvir os dois." },
+          "set": ["hired"],
+          "log": "order",
+          "delta": {
+            "key": "loaf_order",
+            "items": {
+              "blue_strip": 1
+            },
+            "xp": 4
+          }
+        },
+        {
+          "id": "stitch",
+          "text": { "en": "The yellow stitch runs off the edge.", "pt": "O ponto amarelo termina no rasgo." },
+          "stat": {
+            "name": "insight",
+            "min": 3
+          },
+          "next": "light"
+        },
+        {
+          "id": "later",
+          "text": { "en": "Keep the strip for now.", "pt": "Guarde a tira por enquanto." },
+          "close": true
+        }
+      ],
+      "gesture": "interact"
+    },
+    "light": {
+      "speaker": "anna",
+      "text": { "en": "Hold it against the oven light. Three short stitches. One loose end. Remember that when you see his.", "pt": "Segure a tira contra a luz do forno. Três pontos curtos. Uma ponta solta. Lembre disso quando vir a dele." },
+      "prop": "selvedge_b",
+      "choices": [
+        {
+          "id": "listen",
+          "text": { "en": "I’ll take the strip.", "pt": "Vou levar a tira." },
+          "set": ["hired", "noticed"],
+          "log": "order",
+          "delta": {
+            "key": "loaf_order",
+            "items": {
+              "blue_strip": 1
+            },
+            "xp": 4
+          }
+        }
+      ],
+      "gesture": "inspect"
+    },
+    "loom": {
+      "heading": { "en": "The broken seam", "pt": "A costura rompida" },
+      "speaker": "irene",
+      "text": { "en": "Mind the thread. If you pull that one, twelve bobbins come dancing off the shelf. Is that Zoe’s strip?", "pt": "Cuidado com o fio. Puxe esse aí e vão dançar doze carretéis no chão. Essa tira é da Zoé?" },
+      "prop": "selvedge_b",
+      "variants": [
+        {
+          "all": ["market"],
+          "text": { "en": "You saw his half, then. I know that tie. I’ve had it longer than this house. Mind the thread by your foot.", "pt": "Então você viu a metade dele. Conheço essa fita desde antes de morar aqui. Cuidado com o fio perto do seu pé." }
+        }
+      ],
+      "choices": [
+        {
+          "id": "stitches",
+          "text": { "en": "Whose work is the yellow thread?", "pt": "Quem deu os pontos amarelos?" },
+          "next": "needle"
+        },
+        {
+          "id": "sick",
+          "text": { "en": "What does Zoe earn here?", "pt": "O que Zoé ganha aqui?" },
+          "next": "skein"
+        },
+        {
+          "id": "match",
+          "text": { "en": "The halves match. Why give Leon hers?", "pt": "As metades se encaixam. Por que dar a dela a Leão?" },
+          "all": ["market"],
+          "next": "skein"
+        }
+      ],
+      "gesture": "talk"
+    },
+    "skein": {
+      "speaker": "irene",
+      "text": { "en": "One loaf for winding the warp. Yesterday she worked until I had to lift her fingers off the thread. She found Leon to carry the bundle.", "pt": "Um pão por preparar a urdidura. Ontem tive que soltar os dedos dela do fio, de tão fraca que ficou. Ela chamou Leão para levar a trouxa." },
+      "choices": [
+        {
+          "id": "mend",
+          "text": { "en": "And this mend, here?", "pt": "E este remendo aqui?" },
+          "next": "needle"
+        }
+      ],
+      "gesture": "talk"
+    },
+    "needle": {
+      "speaker": "irene",
+      "text": { "en": "My sister Thekla mended this tie. Three little stitches, two more, then one long stride to get it over with. She hated sewing.", "pt": "Minha irmã Tecla remendou essa fita. Três pontinhos, mais dois e um passo comprido para acabar logo. Detestava costurar." },
+      "prop": "selvedge_b",
+      "choices": [
+        {
+          "id": "sister",
+          "text": { "en": "Where is she?", "pt": "Onde ela está?" },
+          "next": "thebes"
+        },
+        {
+          "id": "edge",
+          "text": { "en": "The last stitch is on Leon’s half.", "pt": "O ponto comprido ficou na metade de Leão." },
+          "all": ["market"],
+          "next": "thebes"
+        }
+      ],
+      "gesture": "inspect"
+    },
+    "thebes": {
+      "speaker": "irene",
+      "text": { "en": "Three years ago the Sicilians took weavers from Thebes. My sister among them. Now I give out bread by scraps of her work.", "pt": "Há três anos, os sicilianos levaram gente dos teares de Tebas. Minha irmã foi junto. Hoje distribuo pão com retalhos do trabalho dela." },
+      "choices": [
+        {
+          "id": "silence",
+          "text": { "en": "Wait while she winds the thread.", "pt": "Esperar enquanto ela enrola o fio." },
+          "next": "secret"
+        }
+      ],
+      "gesture": "talk"
+    },
+    "secret": {
+      "speaker": "irene",
+      "text": { "en": "The buyer will move his warp if he learns Zoe is ill. She wound every thread. Will you keep her name out of the market?", "pt": "Se o comprador souber que Zoé adoeceu, vai levar os fios para outra oficina. Ela fez o serviço todo. Pode guardar o nome dela em segredo?" },
+      "choices": [
+        {
+          "id": "pledge",
+          "text": { "en": "I give you my word.", "pt": "Dou minha palavra." },
+          "set": ["loom", "promise"],
+          "log": "confidence",
+          "delta": {
+            "key": "loaf_weaver",
+            "xp": 6
+          }
+        },
+        {
+          "id": "caution",
+          "text": { "en": "She may want to speak for herself.", "pt": "Talvez ela queira falar por si." },
+          "set": ["loom"],
+          "log": "weaver",
+          "delta": {
+            "key": "loaf_weaver",
+            "xp": 6
+          }
+        }
+      ],
+      "gesture": "talk"
+    },
+    "staff": {
+      "heading": { "en": "A bout in the market", "pt": "Duelo no mercado" },
+      "speaker": "leon",
+      "text": { "en": "See them staring? Someone said I stole a loaf. Give them a bout to watch. Blunt wood. When one of us yields, we talk.", "pt": "Viu como olham? Disseram que roubei um pão. Vamos dar um espetáculo? Só madeira. Quando um de nós se render, a gente conversa." },
+      "choices": [
+        {
+          "id": "bout",
+          "text": { "en": "A friendly bout. No blood.", "pt": "Um duelo amistoso. Sem sangue." },
+          "duel": "leon"
+        },
+        {
+          "id": "hear",
+          "text": { "en": "Let them stare. I’m listening.", "pt": "Deixe que olhem. Estou ouvindo." },
+          "next": "price"
+        },
+        {
+          "id": "lift",
+          "text": { "en": "Take the weight off his shoulder.", "pt": "Tirar o peso do ombro dele." },
+          "stat": {
+            "name": "might",
+            "min": 3
+          },
+          "next": "lift"
+        }
+      ],
+      "prop": "staff",
+      "gesture": "point"
+    },
+    "won": {
+      "speaker": "leon",
+      "text": { "en": "I’ll have that bruise till Sunday. Stand on my left, will you? The man who called me a thief can see us better that way.", "pt": "Vou ficar com essa marca até domingo. Fique à minha esquerda, pode ser? Assim quem me chamou de ladrão vê melhor." },
+      "choices": [
+        {
+          "id": "hand",
+          "text": { "en": "Offer a hand.", "pt": "Estender a mão." },
+          "set": ["won"],
+          "next": "price",
+          "log": "won"
+        }
+      ],
+      "prop": "staff",
+      "gesture": "interact"
+    },
+    "lost": {
+      "speaker": "leon",
+      "text": { "en": "Easy. Breathe. The ground here rises up and hits me, too. Keep your feet apart next time. Now come and see this.", "pt": "Calma. Respire. Esse chão também já me deu umas boas pancadas. Na próxima, afaste mais os pés. Agora venha ver uma coisa." },
+      "choices": [
+        {
+          "id": "up",
+          "text": { "en": "Take his hand.", "pt": "Aceitar a mão dele." },
+          "set": ["lost"],
+          "next": "price",
+          "log": "lost"
+        }
+      ],
+      "prop": "staff",
+      "gesture": "talk"
+    },
+    "yielded": {
+      "speaker": "leon",
+      "text": { "en": "Enough, then. You know how a man saves his strength. Let me show you what I’ve spent mine on.", "pt": "Chega, então. Você sabe poupar as forças. Vou mostrar onde gastei as minhas." },
+      "choices": [
+        {
+          "id": "aside",
+          "text": { "en": "Step out of the crowd.", "pt": "Sair do meio da roda." },
+          "set": ["yielded"],
+          "next": "price",
+          "log": "yielded"
+        }
+      ],
+      "prop": "staff",
+      "gesture": "talk"
+    },
+    "lift": {
+      "speaker": "leon",
+      "text": { "en": "Under the knot. There. Feel it biting? I carried a load like that all the way here for a woman too weak to stand.", "pt": "Por baixo do nó. Isso. Sentiu como corta? Trouxe um peso desses até aqui por uma mulher que mal parava em pé." },
+      "choices": [
+        {
+          "id": "listen",
+          "text": { "en": "Set it down gently.", "pt": "Pôr a carga no chão com cuidado." },
+          "set": ["helped"],
+          "delta": {
+            "key": "loaf_carry",
+            "xp": 6
+          },
+          "next": "price"
+        }
+      ],
+      "gesture": "talk"
+    },
+    "price": {
+      "speaker": "leon",
+      "text": { "en": "“Get my warp to market and there’s bread for you.” Her very words. She tore the tie with her teeth. Here’s my half.", "pt": "“Leve meus fios ao mercado e tem pão pra você.” Foi o que ela disse. Rasgou a fita com os dentes. Esta é a minha metade." },
+      "prop": "selvedge_a",
+      "choices": [
+        {
+          "id": "fray",
+          "text": { "en": "Join the two torn edges.", "pt": "Juntar as bordas rasgadas." },
+          "set": ["matched"],
+          "next": "mend",
+          "delta": {
+            "key": "loaf_match",
+            "xp": 6
+          }
+        },
+        {
+          "id": "blue",
+          "text": { "en": "Put the blue borders together.", "pt": "Juntar as bordas azuis." },
+          "next": "inside"
+        },
+        {
+          "id": "light",
+          "text": { "en": "Three short stitches here. How long is your last?", "pt": "Três pontos curtos aqui. E o seu último, é comprido?" },
+          "all": ["noticed"],
+          "set": ["matched"],
+          "next": "mend",
+          "delta": {
+            "key": "loaf_match",
+            "xp": 6
+          }
+        }
+      ],
+      "gesture": "interact"
+    },
+    "inside": {
+      "speaker": "leon",
+      "text": { "en": "Two neat blue lines. Pretty. And half the yellow thread hanging off each side. Try it with the blue outside.", "pt": "Duas linhas azuis bem certinhas. Bonito. E metade do fio amarelo pendurada de cada lado. Experimente com o azul para fora." },
+      "prop": "selvedge_a",
+      "choices": [
+        {
+          "id": "flip",
+          "text": { "en": "Reverse both strips.", "pt": "Inverter as duas tiras." },
+          "next": "mend"
+        }
+      ],
+      "gesture": "inspect"
+    },
+    "mend": {
+      "speaker": "leon",
+      "text": { "en": "Six yellow stitches in one slant. The last one takes a leap. She earned the loaf. So did I. Try telling that to a loaf.", "pt": "Seis pontos amarelos em diagonal. O último dá um salto. Ela ganhou o pão. Eu também. Agora vá explicar isso ao pão." },
+      "prop": "selvedge",
+      "choices": [
+        {
+          "id": "thanks",
+          "text": { "en": "Let him keep his half.", "pt": "Deixar a metade com ele." },
+          "set": ["market"],
+          "log": "labor",
+          "delta": {
+            "key": "loaf_porter",
+            "xp": 6
+          }
+        }
+      ],
+      "gesture": "interact"
+    },
+    "counter": {
+      "heading": { "en": "Who eats?", "pt": "Quem vai comer?" },
+      "speaker": "anna",
+      "text": { "en": "One wound the warp. One carried it. I’ve a knife here and a rack of loaves for sale. What would you do?", "pt": "Uma enrolou os fios. O outro levou a carga. Tenho uma faca aqui e mais pães à venda. O que você faria?" },
+      "prop": "loaf",
+      "choices": [
+        {
+          "id": "divide",
+          "text": { "en": "Cut the loaf in two.", "pt": "Corte o pão ao meio." },
+          "set": ["settled", "shared"],
+          "log": "shared",
+          "delta": {
+            "key": "loaf_settlement",
+            "xp": 10
+          },
+          "next": "news"
+        },
+        {
+          "id": "worker",
+          "text": { "en": "Keep it whole for Zoe.", "pt": "Guarde o pão inteiro para Zoé." },
+          "set": ["settled", "spinner"],
+          "log": "spinner",
+          "delta": {
+            "key": "loaf_settlement",
+            "xp": 10
+          },
+          "next": "news"
+        },
+        {
+          "id": "carrier",
+          "text": { "en": "Pay Leon in full.", "pt": "Pague a Leão o que ele pediu." },
+          "set": ["settled", "porter"],
+          "log": "porter",
+          "delta": {
+            "key": "loaf_settlement",
+            "xp": 10
+          },
+          "next": "news"
+        },
+        {
+          "id": "extra",
+          "text": { "en": "Find a second loaf…", "pt": "Conseguir outro pão…" },
+          "next": "second"
+        }
+      ],
+      "gesture": "talk"
+    },
+    "second": {
+      "speaker": "anna",
+      "text": { "en": "That makes thirteen. Pick one. The one with the crooked cross is my brother’s. I’ve been trying to straighten him out for years.", "pt": "Com mais um, são treze. Pode escolher. O da cruz torta é do meu irmão. Faz anos que tento dar um jeito nele." },
+      "prop": "loaf",
+      "choices": [
+        {
+          "id": "coin",
+          "text": { "en": "Buy a second loaf for one coin.", "pt": "Comprar outro pão por uma moeda." },
+          "set": ["settled", "bought"],
+          "log": "bought",
+          "delta": {
+            "key": "loaf_settlement",
+            "xp": 10,
+            "coins": -1
+          },
+          "next": "news"
+        },
+        {
+          "id": "bread",
+          "text": { "en": "Give the loaf from my bag.", "pt": "Dar um pão da minha bolsa." },
+          "set": ["settled", "given"],
+          "log": "given",
+          "delta": {
+            "key": "loaf_settlement",
+            "xp": 10,
+            "items": {
+              "bread": -1
+            }
+          },
+          "next": "news"
+        },
+        {
+          "id": "back",
+          "text": { "en": "Let me think again.", "pt": "Quero pensar melhor." },
+          "back": "counter"
+        }
+      ],
+      "gesture": "interact"
+    },
+    "news": {
+      "speaker": "anna",
+      "text": { "en": "Two halves. I’ll send the softer one to Zoe. She left word for whoever settled this. Go to the house by the well. Hold up the strip.", "pt": "Duas metades. Mando a mais macia para Zoé. Ela deixou um recado pra quem resolvesse a questão. Vá à casa do poço e levante a tira." },
+      "variants": [
+        {
+          "all": ["spinner"],
+          "text": { "en": "Zoe will eat. I owe Leon an explanation. She left word for you. Go to the house by the well and hold up the strip.", "pt": "Zoé vai comer. Devo uma explicação a Leão. Ela deixou um recado pra você. Vá à casa do poço e levante a tira." }
+        },
+        {
+          "all": ["porter"],
+          "text": { "en": "Leon gets the loaf. I’ll send Zoe broth from my own pot. She wants to see you at the house by the well. Show her the strip.", "pt": "O pão é de Leão. Mando pra Zoé um caldo da minha panela. Ela quer ver você na casa do poço. Mostre a tira." }
+        },
+        {
+          "all": ["bought"],
+          "text": { "en": "One each. That buys us peace till morning. Zoe left word for you. Show your strip at the house by the well.", "pt": "Um pra cada. Assim temos paz até amanhã. Zoé deixou um recado pra você. Mostre a tira na casa do poço." }
+        },
+        {
+          "all": ["given"],
+          "text": { "en": "Your bread for Leon. Hers goes to the well. Zoe asked to see whoever got us out of this. Hold up the strip when you get there.", "pt": "Seu pão vai para Leão. O dela vai para o poço. Zoé quer ver quem resolveu a questão. Quando chegar lá, levante a tira." }
+        }
+      ],
+      "choices": [
+        {
+          "id": "well",
+          "text": { "en": "I’ll go to the well.", "pt": "Vou até o poço." },
+          "set": ["sent"]
+        }
+      ],
+      "gesture": "point"
+    },
+    "shutter": {
+      "heading": { "en": "A cord at the well", "pt": "O cordão no poço" },
+      "speaker": "well",
+      "text": { "en": "The soft half reached me. I should have told Leon that half was all I could give him. I was afraid he’d put the bundle down.", "pt": "Recebi a metade macia. Devia ter dito a Leão que só podia dar a ele a outra metade. Tive medo que largasse a trouxa." },
+      "variants": [
+        {
+          "all": ["spinner"],
+          "text": { "en": "A whole loaf. I can hardly swallow the first bite. I promised Leon bread for carrying the warp. I let him think I meant a whole one.", "pt": "Um pão inteiro. Mal consigo engolir o primeiro bocado. Prometi pão a Leão pelo transporte. Deixei que ele pensasse que era um inteiro." }
+        },
+        {
+          "all": ["porter"],
+          "text": { "en": "The broth is good. Leon did earn his bread, even if I meant to give him half. I ought to have told him.", "pt": "O caldo está bom. Leão mereceu o pão, mesmo que eu só quisesse dar metade. Devia ter contado a ele." }
+        },
+        {
+          "all": ["bought"],
+          "text": { "en": "You paid for my loose tongue. I promised Leon bread and let him think I meant a whole loaf. You shouldn’t have had to buy it.", "pt": "Você pagou pela minha língua solta. Prometi pão a Leão e ele entendeu que era um inteiro. Sobrou pra você pagar." }
+        },
+        {
+          "all": ["given"],
+          "text": { "en": "The next loaf I earn is yours. I should have told Leon I meant to give him half. You had to make good on my word.", "pt": "O próximo pão que eu ganhar é seu. Devia ter contado a Leão que só podia dar metade. Você teve que cumprir minha promessa." }
+        }
+      ],
+      "choices": [
+        {
+          "id": "bread",
+          "text": { "en": "Anna said you had something for me.", "pt": "Ana disse que você tinha algo pra mim." },
+          "next": "message"
+        },
+        {
+          "id": "debt",
+          "text": { "en": "He deserves to hear that.", "pt": "Ele merece ouvir isso de você." },
+          "next": "apology"
+        }
+      ]
+    },
+    "apology": {
+      "speaker": "well",
+      "text": { "en": "He will, from me. When the fever goes. Listen, there’s another debt and I need someone who can walk.", "pt": "E vai ouvir. Assim que a febre passar. Escute, tenho outra dívida e preciso de alguém que aguente andar." },
+      "choices": [
+        {
+          "id": "listen",
+          "text": { "en": "Go on.", "pt": "Estou ouvindo." },
+          "next": "message"
+        }
+      ]
+    },
+    "message": {
+      "speaker": "well",
+      "text": { "en": "A ship came from Sicily. A stranger asked at our door for the family of a weaver taken from Thebes. He left this.", "pt": "Chegou um navio da Sicília. Um estranho veio procurar a família de uma tecelã levada de Tebas. Deixou isto aqui." },
+      "prop": "tablet",
+      "choices": [
+        {
+          "id": "read",
+          "text": { "en": "Read the wax tablet.", "pt": "Ler a tabuinha de cera." },
+          "next": "wax"
+        },
+        {
+          "id": "people",
+          "text": { "en": "Does Irene know?", "pt": "Irene já sabe?" },
+          "next": "doubt"
+        }
+      ]
+    },
+    "doubt": {
+      "speaker": "well",
+      "text": { "en": "Last spring a man took her silver for a letter from Thekla. He’d copied half a psalm. I won’t put her through that again.", "pt": "Na primavera passada, um homem cobrou de Irene por uma carta de Tecla. Tinha copiado meio salmo. Não vou deixar que isso se repita." },
+      "choices": [
+        {
+          "id": "read",
+          "text": { "en": "Read what this one brought.", "pt": "Ler o que este trouxe." },
+          "next": "wax"
+        }
+      ]
+    },
+    "wax": {
+      "speaker": "well",
+      "text": { "en": "“What did the emperor throw?” Thekla taught us the game. We’d set the dice just so. Two, six, five. She’d ask us to count the spots.", "pt": "“Quanto o imperador tirou nos dados?” Tecla nos ensinou o jogo. A gente arrumava os dados assim. Dois, seis, cinco. Ela mandava somar os pontos." },
+      "prop": "board",
+      "choices": [
+        {
+          "id": "count",
+          "text": { "en": "Thirteen. As many as came for bread.", "pt": "Treze. Tanta gente quanto veio pelo pão." },
+          "next": "rope",
+          "set": ["counted"],
+          "log": "throw"
+        },
+        {
+          "id": "game",
+          "text": { "en": "Tell me the tale.", "pt": "Conte a história." },
+          "next": "zeno"
+        }
+      ]
+    },
+    "zeno": {
+      "speaker": "well",
+      "text": { "en": "Zeno threw two, six and five. Left his white pieces open. Thekla used to laugh. They forget our names and remember an emperor’s bad luck.", "pt": "Zenão tirou dois, seis e cinco. Deixou as peças brancas expostas. Tecla ria. Esquecem nossos nomes, mas lembram o azar de um imperador." },
+      "prop": "board",
+      "choices": [
+        {
+          "id": "sum",
+          "text": { "en": "Remember the dice.", "pt": "Guardar a jogada na memória." },
+          "next": "rope",
+          "log": "throw"
+        }
+      ]
+    },
+    "rope": {
+      "speaker": "well",
+      "text": { "en": "Three knocks under the Milion. Ask for proof before you give any names. Two coins tied to the cord. Yours when it’s done.", "pt": "Três batidas sob os arcos do Milion. Peça uma prova antes de dizer qualquer nome. As duas moedas no cordão são suas no fim do serviço." },
+      "prop": "tablet",
+      "choices": [
+        {
+          "id": "receive",
+          "text": { "en": "Take the tablet as she lowers it.", "pt": "Receber a tabuinha pelo cordão." },
+          "set": ["tablet"],
+          "log": "tablet",
+          "delta": {
+            "key": "loaf_tablet",
+            "xp": 10,
+            "items": {
+              "wax_tablet": 1
+            }
+          }
+        },
+        {
+          "id": "catch",
+          "text": { "en": "Catch the loose end before it falls.", "pt": "Pegar a ponta solta antes que caia." },
+          "stat": {
+            "name": "agility",
+            "min": 3
+          },
+          "next": "catch"
+        }
+      ]
+    },
+    "catch": {
+      "speaker": "well",
+      "text": { "en": "Good hands. Turn it over. See that little hole? A thread came through it when he left the tablet. Yellow, like the one you’re holding.", "pt": "Que reflexo! Vire a tabuinha. Viu o furo? Quando ele deixou isso aqui, tinha uma linha passando por ali. Amarela, igual à que você tem na mão." },
+      "prop": "tablet",
+      "choices": [
+        {
+          "id": "take",
+          "text": { "en": "Wind the cord around the tablet.", "pt": "Enrolar o cordão na tabuinha." },
+          "set": ["tablet", "thread"],
+          "log": "hole",
+          "delta": {
+            "key": "loaf_tablet",
+            "xp": 16,
+            "items": {
+              "wax_tablet": 1
+            }
+          }
+        }
+      ]
+    },
+    "arch": {
+      "heading": { "en": "Three knocks", "pt": "Três batidas" },
+      "speaker": "milion",
+      "text": { "en": "Three knocks on wood. Someone behind you speaks into your ear. “Stay as you are. How many spots did he throw?”", "pt": "Três batidas na madeira. Alguém fala ao seu ouvido por trás. “Fique como está. Quantos pontos o imperador tirou?”" },
+      "prop": "tablet",
+      "choices": [
+        {
+          "id": "twelve",
+          "text": { "en": "Twelve, one for every loaf.", "pt": "Doze, um por pão." },
+          "next": "again"
+        },
+        {
+          "id": "thirteen",
+          "text": { "en": "Thirteen, one for every mouth.", "pt": "Treze, um por boca." },
+          "next": "voice",
+          "set": ["answered"],
+          "log": "answer",
+          "delta": {
+            "key": "loaf_answer",
+            "xp": 6
+          }
+        },
+        {
+          "id": "ask",
+          "text": { "en": "Read the question again. Remember Zoe’s voice.", "pt": "Reler a pergunta. Lembrar da voz de Zoé." },
+          "next": "again"
+        }
+      ]
+    },
+    "again": {
+      "speaker": "milion",
+      "text": { "en": "Two. Six. Five. You can almost hear Zoe counting from her gallery. The crowd presses close. Someone is still waiting.", "pt": "Dois. Seis. Cinco. Quase dá pra ouvir Zoé contando lá da varanda. A multidão se aperta. Alguém ainda espera." },
+      "prop": "tablet",
+      "choices": [
+        {
+          "id": "thirteen",
+          "text": { "en": "Thirteen.", "pt": "Treze." },
+          "next": "voice",
+          "set": ["answered"],
+          "log": "answer"
+        }
+      ]
+    },
+    "voice": {
+      "speaker": "milion",
+      "text": { "en": "“Then she sent me to the right house. I have a piece of her work in my sleeve. Give me her name. And the name of the woman who sent you.”", "pt": "“Então ela me indicou a casa certa. Trago na manga um trabalho dela. Diga o nome dela e o da mulher que mandou você.”" },
+      "choices": [
+        {
+          "id": "proof",
+          "text": { "en": "Show me the stitches first.", "pt": "Primeiro mostre os pontos." },
+          "next": "proof"
+        },
+        {
+          "id": "witness",
+          "text": { "en": "Call both names before witnesses…", "pt": "Dizer os dois nomes diante de testemunhas…" },
+          "next": "public"
+        },
+        {
+          "id": "leave",
+          "text": { "en": "Take the tablet back to Irene.", "pt": "Levar a tabuinha de volta a Irene." },
+          "set": ["withdraw"],
+          "log": "withdraw"
+        }
+      ]
+    },
+    "proof": {
+      "speaker": "milion",
+      "text": { "en": "A sleeve turns. Yellow thread. Three short stitches, two more, one long. “Send your answer to the quay. Before dark.”", "pt": "Uma manga vira do avesso. Linha amarela. Três pontos curtos, mais dois e um comprido. “Mande a resposta ao cais antes de escurecer.”" },
+      "prop": "selvedge",
+      "choices": [
+        {
+          "id": "challenge",
+          "text": { "en": "Who was losing the game?", "pt": "Quem estava perdendo a partida?" },
+          "next": "test",
+          "all": ["matched"]
+        },
+        {
+          "id": "thread",
+          "text": { "en": "Where is the thread from the little hole?", "pt": "Onde está a linha que passava pelo furo?" },
+          "next": "test",
+          "all": ["thread"],
+          "set": ["asked_thread"]
+        },
+        {
+          "id": "reply",
+          "text": { "en": "Send only the throw. No names.", "pt": "Mandar só a jogada. Sem nomes." },
+          "set": ["answer"],
+          "log": "reply"
+        },
+        {
+          "id": "witness",
+          "text": { "en": "Have the names heard aloud…", "pt": "Dizer os nomes em voz alta…" },
+          "next": "public"
+        }
+      ]
+    },
+    "test": {
+      "speaker": "milion",
+      "text": { "en": "“Zeno. She used to make me set the dice. Then laugh at my poor emperor.” A crooked finger taps the empty hole in the tablet.", "pt": "“Zenão. Ela me fazia arrumar os dados. Depois ria do meu pobre imperador.” Um dedo torto bate no furo da tabuinha." },
+      "prop": "selvedge",
+      "choices": [
+        {
+          "id": "reply",
+          "text": { "en": "Carry the answer on the thread.", "pt": "Leve a resposta na linha." },
+          "set": ["answer", "tested"],
+          "log": "test"
+        },
+        {
+          "id": "return",
+          "text": { "en": "Irene should see it for herself.", "pt": "A própria Irene precisa ver isso." },
+          "set": ["withdraw", "tested"],
+          "log": "withdraw"
+        }
+      ],
+      "variants": [
+        {
+          "all": ["asked_thread"],
+          "text": { "en": "“I drew thread through the tablet. She took it out again. Said you’d want to see the whole stitch.” A laugh. “She was right.”", "pt": "“Passei a linha na tabuinha e ela puxou de volta. Disse que iam querer ver o ponto inteiro.” Uma risada. “Ela tinha razão.”" }
+        }
+      ]
+    },
+    "public": {
+      "speaker": "milion",
+      "text": { "en": "Heads turn. Say both names and others may know the ship. They’ll also know which house sent a sick woman’s message.", "pt": "As pessoas se viram. Alguém pode conhecer o navio se ouvir os dois nomes. Também vai saber de qual casa veio o recado da doente." },
+      "variants": [
+        {
+          "all": ["promise"],
+          "text": { "en": "You gave Irene your word. The buyer’s men stand close enough to hear. A witness might know the ship. Do you still want to call out?", "pt": "Você deu sua palavra a Irene. Os homens do comprador estão perto. Alguém pode conhecer o navio. Ainda quer dizer os nomes?" }
+        }
+      ],
+      "choices": [
+        {
+          "id": "say",
+          "text": { "en": "Call out “Thekla of Thebes. Zoe of the well.”", "pt": "Chamar “Tecla de Tebas. Zoé da casa do poço.”" },
+          "set": ["public"],
+          "log": "public"
+        },
+        {
+          "id": "leave",
+          "text": { "en": "Keep silent. Take the tablet to Irene.", "pt": "Ficar em silêncio. Levar a tabuinha a Irene." },
+          "set": ["withdraw"],
+          "log": "withdraw"
+        }
+      ]
+    },
+    "public_end": {
+      "heading": { "en": "Who heard?", "pt": "Quem ouviu?" },
+      "speaker": "anna",
+      "text": { "en": "A fish seller heard you. He knows the ship. So does the buyer, now. He’s sent someone to see if Zoe can still wind a thread.", "pt": "Um peixeiro ouviu. Ele conhece o navio. Agora o comprador também sabe. Mandou alguém ver se Zoé ainda dá conta dos fios." },
+      "variants": [
+        {
+          "all": ["promise"],
+          "text": { "en": "Irene heard her sister’s name on half the street. And Zoe’s. She left your fee. A fish seller says he can point out the ship.", "pt": "Irene ouviu o nome da irmã na boca de meio mundo. E o de Zoé. Deixou seu pagamento. Um peixeiro diz que sabe qual é o navio." }
+        }
+      ],
+      "choices": [
+        {
+          "id": "finish",
+          "text": { "en": "Leave Anna the wax and strip. Take Zoe’s fee.", "pt": "Deixar a tabuinha e a tira com Ana. Receber de Zoé." },
+          "ending": "witness",
+          "log": "witness",
+          "delta": {
+            "key": "loaf_dispatch",
+            "coins": 2,
+            "items": {
+              "wax_tablet": -1,
+              "blue_strip": -1
+            },
+            "xp": 16
+          }
+        }
+      ],
+      "gesture": "point"
+    },
+    "silent_end": {
+      "heading": { "en": "A thumb in wax", "pt": "Um polegar na cera" },
+      "speaker": "irene",
+      "text": { "en": "Give me the wax. I’ll press my thumb into it, just here. If the message reaches her she’ll know the old scar.", "pt": "Me dê a cera. Vou apertar o polegar aqui, bem aqui. Se a mensagem chegar até ela, vai reconhecer a velha cicatriz." },
+      "prop": "tablet",
+      "variants": [
+        {
+          "all": ["tested"],
+          "text": { "en": "That laugh. She’d unpick a whole sleeve just to make someone look twice. Give me the wax. I want my sister to feel my thumbprint.", "pt": "Essa risada. Ela desfaria uma manga só pra fazer alguém olhar de novo. Me dê a cera. Quero que minha irmã sinta a marca do meu polegar." }
+        }
+      ],
+      "choices": [
+        {
+          "id": "finish",
+          "text": { "en": "Leave the tablet and strip with Irene.", "pt": "Deixar a tabuinha e a tira com Irene." },
+          "ending": "thumb",
+          "log": "thumb",
+          "delta": {
+            "key": "loaf_dispatch",
+            "coins": 2,
+            "items": {
+              "wax_tablet": -1,
+              "blue_strip": -1
+            },
+            "xp": 16
+          }
+        }
+      ],
+      "gesture": "inspect"
+    },
+    "reply_end": {
+      "heading": { "en": "One coin each", "pt": "Uma moeda pra cada" },
+      "speaker": "leon",
+      "text": { "en": "I’ll carry your answer to the quay. Two, six, five. Half of Zoe’s fee. This time we settle the price before I lift a thing.", "pt": "Levo sua resposta até o cais. Dois, seis, cinco. Metade do que Zoé paga. Desta vez a gente acerta o preço antes de eu carregar qualquer coisa." },
+      "variants": [
+        {
+          "all": ["won"],
+          "text": { "en": "You won the bout. I won the crowd. Now let’s split an honest fee. One coin each and I’ll take the answer down to the quay.", "pt": "Você ganhou a luta. Eu ganhei a plateia. Agora vamos dividir o pagamento direito. Uma moeda pra cada e levo a resposta ao cais." }
+        },
+        {
+          "all": ["helped"],
+          "text": { "en": "You took the weight for me once. My turn. One coin each and I’ll run the answer to the quay.", "pt": "Você já carregou um peso por mim. Agora é minha vez. Uma moeda pra cada e levo a resposta ao cais." }
+        },
+        {
+          "all": ["porter"],
+          "text": { "en": "I ate. For the first time today I can think as far as the quay. One coin each and I’ll take the answer there myself.", "pt": "Comi. Pela primeira vez hoje consigo pensar até o cais. Uma moeda pra cada e levo a resposta até lá." }
+        }
+      ],
+      "choices": [
+        {
+          "id": "hire",
+          "text": { "en": "Give him the strip, tablet and one of the two coins.", "pt": "Dar a Leão a tira, a tabuinha e uma das duas moedas." },
+          "ending": "thread",
+          "log": "thread",
+          "delta": {
+            "key": "loaf_dispatch",
+            "coins": 1,
+            "items": {
+              "wax_tablet": -1,
+              "blue_strip": -1
+            },
+            "xp": 16
+          }
+        },
+        {
+          "id": "carry",
+          "text": { "en": "I’ll take it back to Irene myself.", "pt": "Levo a resposta de volta a Irene." },
+          "set": ["withdraw"],
+          "log": "withdraw"
+        }
+      ],
+      "gesture": "interact"
+    }
+  },
+  "journal": {
+    "order": { "en": "I took Zoe’s half of a bread tie. Irene paid the baker. Leon claims the last loaf.", "pt": "Peguei a metade da fita de Zoé. Irene pagou à padaria. Leão quer o último pão." },
+    "weaver": { "en": "Zoe earned her bread. Irene fears the buyer will take his work elsewhere if he hears that Zoe is ill.", "pt": "Zoé fez sua parte. Irene teme que o comprador leve o trabalho para outra oficina se souber da doença." },
+    "confidence": { "en": "I gave Irene my word to keep Zoe’s name out of the market.", "pt": "Prometi a Irene guardar o nome de Zoé em segredo no mercado." },
+    "won": { "en": "Leon yielded before the crowd and kept his pride.", "pt": "Leão se rendeu diante da roda sem perder o orgulho." },
+    "lost": { "en": "Leon won the bout. He offered me a hand up.", "pt": "Leão ganhou o duelo e me ajudou a levantar." },
+    "yielded": { "en": "I yielded. Leon lowered his staff and told me his side.", "pt": "Eu me rendi. Leão abaixou o bordão e contou seu lado da história." },
+    "labor": { "en": "The gold stitches join. Zoe tore the tie and promised Leon bread for carrying her warp.", "pt": "Os pontos amarelos se unem. Zoé rasgou a fita e prometeu pão a Leão pelo transporte dos fios." },
+    "shared": { "en": "One loaf, two portions. Zoe received the softer half.", "pt": "Um pão, duas porções. Zoé recebeu a metade mais macia." },
+    "spinner": { "en": "Zoe kept her whole loaf. Leon still waits for his pay.", "pt": "Zoé ficou com o pão inteiro. Leão ainda espera o pagamento." },
+    "porter": { "en": "Leon took the loaf. Anna sent broth to Zoe.", "pt": "Leão levou o pão. Ana mandou caldo para Zoé." },
+    "bought": { "en": "I paid one coin for a second loaf. Both ate.", "pt": "Paguei uma moeda por outro pão. Os dois comeram." },
+    "given": { "en": "I gave Leon my own bread. Zoe kept hers.", "pt": "Dei meu pão a Leão. Zoé ficou com o dela." },
+    "throw": { "en": "Thekla taught Zoe a game. The emperor’s throw was two, six and five.", "pt": "Tecla ensinou um jogo a Zoé. O imperador tirou dois, seis e cinco." },
+    "tablet": { "en": "A stranger left a tablet for the family of a weaver taken from Thebes three years ago. Three knocks at the Milion.", "pt": "Um estranho deixou uma tabuinha para a família de uma tecelã levada de Tebas há três anos. Três batidas no Milion." },
+    "hole": { "en": "A yellow thread once passed through this tablet. The stranger waits under the Milion. Listen for three knocks.", "pt": "Uma linha amarela passou por esta tabuinha. O estranho espera sob os arcos do Milion. Ouça as três batidas." },
+    "answer": { "en": "The throw came to thirteen. Twelve loaves, thirteen mouths.", "pt": "Os dados deram treze. Doze pães, treze bocas." },
+    "reply": { "en": "Someone from Sicily showed me a familiar mend. Leon can carry a reply to the quay without names.", "pt": "Alguém da Sicília mostrou um remendo familiar. Leão pode levar uma resposta sem nomes até o cais." },
+    "test": { "en": "The stranger knew enough to satisfy me. Leon can carry an answer without names.", "pt": "O estranho sabia o bastante pra me convencer. Leão pode levar uma resposta sem nomes." },
+    "withdraw": { "en": "I kept the names to myself. Irene should decide what to send.", "pt": "Guardei os nomes comigo. Irene deve decidir o que mandar." },
+    "public": { "en": "I called the names of both women under the Milion. The news will reach the bakery before me.", "pt": "Disse os nomes das duas sob os arcos do Milion. A notícia vai chegar à padaria antes de mim." },
+    "witness": { "en": "I left the tablet with Anna and untied Zoe’s coins. A fish seller can identify the ship.", "pt": "Deixei a tabuinha com Ana e soltei as moedas de Zoé. Um peixeiro sabe qual é o navio." },
+    "thumb": { "en": "I untied Zoe’s coins. Irene kept the tablet and the fate of the reply in her own hands.", "pt": "Soltei as moedas de Zoé. Irene ficou com a tabuinha e tomou o destino da resposta nas próprias mãos." },
+    "thread": { "en": "Leon and I split the fee. He took the answer to the quay.", "pt": "Dividi o pagamento com Leão. Ele levou a resposta ao cais." }
+  },
+  "endings": {
+    "witness": {
+      "title": { "en": "A street of witnesses", "pt": "Uma rua de testemunhas" },
+      "text": { "en": "The fish seller draws a ship in flour on Anna’s counter. Across the street, a man starts counting Irene’s bobbins.", "pt": "O peixeiro desenha um navio na farinha do balcão de Ana. Do outro lado da rua, um homem começa a contar os carretéis de Irene." },
+      "variants": [
+        {
+          "all": ["promise"],
+          "text": { "en": "The fish seller draws a ship in flour. Irene draws a curtain across the yard. You know the ship, and she knows the worth of your word.", "pt": "O peixeiro desenha um navio na farinha. Irene fecha a cortina do pátio. Você sabe qual é o navio. Ela sabe quanto vale sua palavra." }
+        }
+      ]
+    },
+    "thumb": {
+      "title": { "en": "A mark of her own", "pt": "Uma marca só dela" },
+      "text": { "en": "Irene wraps the tablet in the torn strip. She’ll take it to the water herself. A loom stops for the first time since morning.", "pt": "Irene embrulha a tabuinha na tira rasgada. Ela mesma vai até o cais. Pela primeira vez desde a manhã, um tear para." }
+    },
+    "thread": {
+      "title": { "en": "A fair hire", "pt": "Um preço justo" },
+      "text": { "en": "Leon takes his coin first. With a grin, he leaves the other in your palm. Two, six, five. You hear him practising all the way down the street.", "pt": "Leão pega a moeda dele primeiro. Sorrindo, deixa a outra na sua mão. Dois, seis, cinco. Dá pra ouvir o ensaio dele rua abaixo." },
+      "variants": [
+        {
+          "all": ["tested"],
+          "text": { "en": "Leon comes back with a length of yellow thread. Five little stitches. One long stride. This time Irene laughs before she cries.", "pt": "Leão volta com uma linha amarela. Cinco pontinhos. Um passo comprido. Desta vez Irene ri antes de chorar." }
+        }
+      ]
+    }
+  }
+}

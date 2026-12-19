@@ -1,0 +1,62 @@
+{
+  "player": {
+    "name": {"en": "The traveller", "pt": "Viajante"},
+    "trade": {"en": "Courier", "pt": "Mensageiro"},
+    "age": 33, "height": 1.712, "mass": 0.098, "muscle": 0.162,
+    "portrait": 6, "form": [0.691, 0.201, 0.108],
+    "features": {"head-oval": 0.32, "nose-scale-depth-incr": 0.33, "chin-prominent-incr": 0.18, "mouth-lowerlip-volume-incr": 0.22},
+    "dye": "#375e75", "trim": "#d8ae6d", "hose": "#4c3831", "leather": "#553521",
+    "hair": "#332218", "eyes": "#644028", "accent": "#974835", "hem": 0.504, "boot": 0.354,
+    "gait": 1.0, "gesture": 0.87
+  },
+  "anna": {
+    "name": {"en": "Anna", "pt": "Ana"},
+    "trade": {"en": "Bakery accounts", "pt": "Contas da padaria"},
+    "age": 37, "height": 1.628, "mass": 0.246, "muscle": 0.22,
+    "portrait": 1, "form": [0.727, 0.197, 0.076],
+    "features": {"head-round": 0.375, "head-fat-incr": 0.18, "nose-curve-convex": 0.31, "chin-width-incr": 0.19, "mouth-angles-up": 0.28, "mouth-lowerlip-volume-incr": 0.28},
+    "dye": "#843728", "trim": "#c78949", "hose": "#634837", "leather": "#663e26",
+    "hair": "#472818", "eyes": "#57301f", "accent": "#d09a53", "hem": 0.154, "boot": 0.181,
+    "gait": 0.935, "gesture": 1.0
+  },
+  "irene": {
+    "name": {"en": "Irene", "pt": "Irene"},
+    "trade": {"en": "Weaver", "pt": "Tecelã"},
+    "age": 51, "height": 1.597, "mass": -0.018, "muscle": 0.14,
+    "portrait": 3, "form": [0.804, 0.052, 0.144],
+    "features": {"head-oval": 0.48, "head-fat-decr": 0.17, "nose-hump-incr": 0.48, "nose-point-down": 0.205, "mouth-laugh-lines-in": 0.554, "mouth-scale-horiz-incr": 0.17, "chin-prominent-incr": 0.22},
+    "dye": "#43596e", "trim": "#8da3a8", "hose": "#5c5143", "leather": "#554130",
+    "hair": "#715a47", "eyes": "#6c643d", "accent": "#f5e2be", "hem": 0.114, "boot": 0.148,
+    "gait": 0.845, "gesture": 0.79
+  },
+  "leon": {
+    "name": {"en": "Leon", "pt": "Leão"},
+    "trade": {"en": "Market porter", "pt": "Carregador do mercado"},
+    "age": 28, "height": 1.782, "mass": 0.157, "muscle": 0.429,
+    "portrait": 0, "form": [0.785, 0.143, 0.072],
+    "features": {"head-square": 0.52, "nose-greek-incr": 0.41, "nose-curve-convex": 0.12, "chin-cleft-incr": 0.44, "chin-width-incr": 0.25, "mouth-scale-horiz-incr": 0.26},
+    "dye": "#ac562e", "trim": "#d9a150", "hose": "#725442", "leather": "#583626",
+    "hair": "#342219", "eyes": "#73482b", "accent": "#345d79", "hem": 0.605, "boot": 0.252,
+    "gait": 1.02, "gesture": 1.09
+  },
+  "zoe": {
+    "name": {"en": "Zoe", "pt": "Zoé"},
+    "trade": {"en": "Winds thread for Irene", "pt": "Enrola os fios de Irene"},
+    "age": 30, "height": 1.641, "mass": -0.136, "muscle": 0.109,
+    "portrait": 1, "form": [0.641, 0.132, 0.227],
+    "features": {"head-oval": 0.57, "head-fat-decr": 0.11, "nose-point-up": 0.23, "nose-scale-depth-incr": 0.37, "chin-triangle": 0.34, "mouth-upperlip-volume-incr": 0.34},
+    "dye": "#b3813c", "trim": "#e4ceab", "hose": "#70513f", "leather": "#795237",
+    "hair": "#34201a", "eyes": "#573622", "accent": "#3f6779", "hem": 0.129, "boot": 0.173,
+    "gait": 0.83, "gesture": 0.69
+  },
+  "stranger": {
+    "name": {"en": "A voice in the crowd", "pt": "Uma voz na multidão"},
+    "trade": {"en": "Traveller", "pt": "Viajante"},
+    "age": 45, "height": 1.709, "mass": 0.048, "muscle": 0.247,
+    "portrait": 2, "form": [0.668, 0.232, 0.100],
+    "features": {"head-rectangular": 0.49, "head-fat-decr": 0.24, "nose-hump-incr": 0.43, "nose-point-down": 0.39, "nose-scale-depth-incr": 0.22, "mouth-laugh-lines-in": 0.53, "chin-prominent-incr": 0.31},
+    "dye": "#853f34", "trim": "#ad8658", "hose": "#54433b", "leather": "#48362a",
+    "hair": "#4c392d", "eyes": "#606146", "accent": "#664530", "hem": 0.402, "boot": 0.24,
+    "gait": 0.956, "gesture": 0.615
+  }
+}

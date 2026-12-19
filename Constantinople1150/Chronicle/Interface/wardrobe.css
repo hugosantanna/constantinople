@@ -1,0 +1,31 @@
+.dressing {background:radial-gradient(ellipse at 30% 40%,#354441ed,#091c20fa 53%,#061317)}
+.dressing-layout {display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:clamp(1rem,4vw,6rem);width:min(100%,77rem);margin:auto;padding:1rem var(--gap) var(--top)}
+.fitting-stage {position:relative;height:clamp(375px,70vh,900px)}
+.fitting-stage canvas {position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none;z-index:2}
+.fitting-stage canvas:active {cursor:grabbing}
+.fitting-stage:before {content:"";position:absolute;inset:auto 13% 1% 13%;height:11%;background:radial-gradient(ellipse,#0009,transparent 65%)}
+.turntable {justify-content:center;gap:1.5rem;margin-top:.25rem}
+.fitting-panel {width:100%;max-width:28rem;justify-self:center}
+.fitting-panel h2 {margin:0 0 1rem}
+.fitting-panel .setting {min-height:2.55rem;gap:.4rem}
+.fitting-panel select {max-width:64%;min-width:50%;text-align:right}
+.fitting-color {padding:1.1rem 0 .8rem;border-top:1px solid var(--edge);margin-top:.45rem}
+.fitting-color .label {margin:0}
+.dye-name {color:var(--cream)}
+.cloth-samples {display:grid;grid-template-columns:repeat(6,1fr);gap:clamp(.4rem,1.2vw,1rem);padding:.95rem .19rem .52rem}
+button.cloth {display:block;height:2.35rem;outline:1px solid var(--edge);outline-offset:2px;background:linear-gradient(116deg,#fff2,transparent 43%,#0002),linear-gradient(126deg,var(--mantle) 57%,var(--trim) 58% 62%,var(--body) 63%)}
+button.cloth.chosen {outline:2px solid var(--gold);outline-offset:3px}
+button.cloth:focus-visible,button.cloth:hover {outline:2px solid var(--light);outline-offset:4px}
+.fitting-stats {display:grid;grid-template-columns:repeat(3,1fr);padding:.77rem 0;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge)}
+.fitting-stats .row {gap:.5rem}
+.fitting-stats b {font:600 1.45rem var(--serif)}
+.fitting-stats .increased {color:#92d6b5}
+.fitting-stats .decreased {color:#efac90}
+.fitting-notice {display:block;margin:1rem 0;color:var(--muted);font-size:.9rem}
+@media(max-width:800px),(max-aspect-ratio:23/20) {
+ .dressing-layout {grid-template-columns:1fr;gap:1.45rem}
+ .fitting-stage {height:clamp(205px,38vh,434px)}
+ .fitting-color .row {gap:.35rem}
+ .fitting-stats .badge {font-size:.72rem}
+}
+@media(max-width:398px) {.fitting-stats .icon {display:none}.fitting-stats .badge {letter-spacing:.03em}}

@@ -1,0 +1,34 @@
+/* Shared by the traveller's F3 drawer and the light studio shadow root. */
+.climate {display:grid;grid-template-columns:minmax(0,1fr);gap:.49rem;padding-block:.35rem}
+.climate [hidden] {display:none!important}
+.climate select {max-width:67%;text-overflow:ellipsis}
+.climate select:disabled,.climate input:disabled {opacity:.42}
+.climate-plot {padding:.75rem .85rem .64rem;background:#08181bd9;border-radius:5px;margin:5px 0}
+.climate-plot svg {display:block;width:100%;height:54px;stroke:none;overflow:visible}
+.climate-plot svg path,.climate-plot svg polyline {fill:none}
+.climate-key {display:flex;gap:1.1rem;align-items:center;margin-top:.41rem;font-size:.82rem}
+.climate-key span {display:flex;gap:.4rem;align-items:center;color:#85d6df}
+.climate-key span+span {color:#dbb375}
+.climate-key span:before {content:"";width:14px;height:2px;background:currentColor}
+.climate-note {margin:0;color:#a9c1bb;font-size:.88rem;line-height:1.35}
+.climate-links {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:.25rem}
+.climate-links .quiet {display:inline-flex;gap:.35rem;align-items:center;padding:.45rem .3rem;
+  color:var(--gold);text-decoration:none;font-size:.88rem;letter-spacing:normal;white-space:normal}
+.climate-links .quiet:hover {text-decoration:underline}
+.climate-links svg {width:16px;height:16px}
+.climate-url {background:#09191d;color:#f7edcf;border:1px solid #dfc89166;padding:7px}
+.fields .climate .setting {display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.fields .climate select {padding:7px 5px;background:#09191d;border:1px solid var(--hairline)}
+.fields .climate .range {display:grid;grid-template-columns:1fr max-content;align-items:center;gap:1px}
+.fields .climate .range output {text-align:right;grid-column:2;grid-row:1;font-variant-numeric:tabular-nums;color:var(--gold)}
+.fields .climate .range input {grid-column:1/-1;grid-row:2}
+@media(max-height:775px) {
+  .fields .climate {gap:5px}
+  .fields .climate-plot {padding:.5rem .65rem}
+  .fields .climate-plot svg {height:37px}
+}
+@media(max-width:440px) {
+  .dev-tabs .tab {font-size:.84rem;padding-inline:.14rem;min-width:0}
+  .tool-panel .climate .range {grid-template-columns:minmax(6.5rem,8em) 1fr 3.15em;gap:.4rem}
+  .tool-panel .climate input[type=range] {min-width:0}
+}

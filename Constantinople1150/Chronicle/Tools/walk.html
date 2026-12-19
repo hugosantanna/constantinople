@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Walk inspector · Constantinople 1150</title>
+  <link rel="icon" href="/Interface/seal.svg">
+  <link rel="stylesheet" href="walk.css">
+</head>
+<body>
+  <header>
+    <img src="/Interface/seal.svg" width="47" height="47" alt="">
+    <div><p class="over">Constantinople 1150 <span>·</span> Unreal</p><h1 data-t="title"></h1></div>
+    <nav><a href="/" data-t="play"></a><a id="lang"></a></nav>
+  </header>
+  <main>
+    <section class="load">
+      <button id="load" class="primary" data-t="open"></button>
+      <button id="compare" data-t="compare" disabled></button>
+      <button id="swap" data-t="swap" hidden></button>
+      <output id="status" role="status" data-t="local"></output>
+      <input type="file" id="fileA" accept=".csv,text/csv" hidden>
+      <input type="file" id="fileB" accept=".csv,text/csv" hidden>
+    </section>
+    <section id="empty">
+      <div class="axes" aria-hidden="true"><img src="/Interface/seal.svg" width="123" height="123" alt=""></div>
+      <div>
+        <h2 data-t="begin"></h2>
+        <p data-t="instructions"></p>
+        <code>District / Checks / <i data-t="label"></i> / Saved / DistrictReview / <i data-t="route"></i> / frames.csv</code>
+        <p data-t="compareHow"></p>
+      </div>
+    </section>
+    <section id="desk" hidden>
+      <div class="bar">
+        <label><span data-t="leg"></span><select id="leg"></select></label>
+        <label><span data-t="above"></span>
+        <select id="target"><option value="33.3334">33.33 ms</option><option value="16.6667">16.67 ms</option>
+          <option value="8.3334">8.33 ms</option><option value="50">50 ms</option></select>
+        </label>
+        <button id="worst" data-t="worst"></button>
+        <button id="retract" data-t="snap"></button>
+        <button id="close" data-t="near"></button>
+        <button id="report" data-t="report"></button>
+      </div>
+      <div id="stats"></div>
+      <div class="pair">
+        <section class="route">
+          <div class="heading"><h2 data-t="route"></h2><small id="scale"></small></div>
+          <div class="paper"><canvas id="map"></canvas></div>
+          <div class="legend"><span class="gold" data-t="selected"></span><span class="red" data-t="slow"></span>
+            <span class="mint" id="changes" data-t="change"></span></div>
+        </section>
+        <section class="scope">
+          <div class="heading"><h2 data-t="frame"></h2><output id="row"></output></div>
+          <div id="sample"></div>
+          <p id="match"></p>
+        </section>
+      </div>
+      <section class="trace">
+        <div class="heading"><h2 data-t="time"></h2>
+          <label><span data-t="plot"></span><select id="chart"></select></label>
+        </div>
+        <canvas id="plot"></canvas>
+        <div class="slider">
+          <button id="prev" type="button">←</button>
+          <input id="cursor" type="range" step="1">
+          <button id="next" type="button">→</button>
+          <output id="seconds"></output>
+        </div>
+      </section>
+      <p class="foot" data-t="note"></p>
+    </section>
+  </main>
+  <script type="module" src="walk-desk.mjs"></script>
+</body>
+</html>
