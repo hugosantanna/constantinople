@@ -28,6 +28,11 @@ test('the contact filter touches only cascaded PCF in the lit district material'
   assert.notEqual(contact, districtShadows)
   assert.equal(contactShadows(), contact)
   assert.equal((contact.match(/sum \+= cityBlocker\(/g) || []).length, 9)
+  assert.equal((contact.match(/textureLod\(atlas,/g) || []).length, 5+13+25)
+  const facing = contact.indexOf('if (cityIncidence <= 0.)')
+  assert.ok(contact.indexOf('axis*dFdy(vViewPosition)') > 0)
+  assert.ok(contact.indexOf('axis*dFdy(vViewPosition)') < facing)
+  assert.ok(facing < contact.indexOf('sum += cityBlocker('))
   assert.match(contact, /!defined\(USE_REVERSED_DEPTH_BUFFER\)/)
   assert.match(contact, /sunShadowMatrix\[ cascadeOffset \+ i \]/)
   assert.match(contact, /smoothstep\( cascade.z, cascade.y, viewDepth \)/)
@@ -46,6 +51,15 @@ test('the contact filter touches only cascaded PCF in the lit district material'
       const contactPass = active && pass === 'lit'
       materials[pass].onBeforeCompile(shader)
       assert.equal(shader.fragmentShader.includes('citySunShadow'), contactPass)
+      const incidence = 'cityIncidence = dot(geometryNormal,directLight.direction);'
+      assert.equal(shader.fragmentShader.includes(incidence), contactPass)
+      if (contactPass) {
+        const source = shader.fragmentShader
+        const normal = source.indexOf('getSunLightInfo( sunLight, directLight );')
+        const use = source.indexOf('getSunShadow( sunShadowMap[')
+        assert.ok(normal > 0 && normal < source.indexOf(incidence) && source.indexOf(incidence) < use)
+        assert.ok(source.slice(normal, use).includes('!defined(USE_CLEARCOAT)'))
+      }
       assert.equal('cityCasterMap' in shader.uniforms, contactPass)
       assert.equal(materials[pass].customProgramCacheKey().endsWith('-sun'), contactPass)
       if (contactPass) assert.equal(shader.uniforms.cityCasterMap, state.sunCaster)

@@ -16,10 +16,12 @@ function ring(n, radius, phase) {
 }
 
 const search = [[0,0], ...ring(4,.305,.37), ...ring(4,.83,-.38)]
+// Select the only available level explicitly. The disk size can vary even
+// across adjacent fragments and the atlas has no mip chain.
 function disk(...rings) {
-  const samples = ['texture(atlas,point)']
+  const samples = ['textureLod(atlas,point,0.)']
   for (const [x,y] of rings.flat()) {
-    samples.push(`texture(atlas, point + du * (${x.toFixed(5)}) + dv * (${y.toFixed(5)}))`)
+    samples.push(`textureLod(atlas, point + du * (${x.toFixed(5)}) + dv * (${y.toFixed(5)}),0.)`)
   }
   return '(' + samples.join(' +\n    ') + ') * ' + (1/samples.length).toFixed(9)
 }
@@ -37,6 +39,7 @@ const condition = 'defined(SHADOWMAP_TYPE_PCF) && !defined(USE_REVERSED_DEPTH_BU
 const helper = `
 #if ${condition}
 uniform sampler2D cityCasterMap;
+float cityIncidence = 1.;
 
 vec2 cityBlocker(vec3 point, vec2 gradient, vec2 size, float limit, vec2 tap, vec2 scales) {
   vec2 center = point.xy * size;
@@ -64,6 +67,9 @@ float citySunShadow(sampler2DShadow atlas, vec2 size, float strength, float bias
   vec3 point = (transform * vec4(vSunShadowWorldPosition.xyz, 1.)).xyz;
   mat3 axis = mat3(transform) * transpose(mat3(viewMatrix));
   vec3 dx = axis*dFdx(vViewPosition), dy = axis*dFdy(vViewPosition);
+  // Evaluate derivatives before testing the perturbed normal. Adjacent
+  // fragments can face different directions on the same triangle.
+  if (cityIncidence <= 0.) return 1.;
   vec3 plane = cross(dx,dy);
   vec2 gradient = abs(plane.z) > 1.e-13 ?
     clamp(-plane.xy / (plane.z * size), vec2(-.003), vec2(.003)) : vec2(0.);
@@ -119,6 +125,18 @@ export function contactShadows() {
         ${original}
       #endif`)
   return contactChunk
+}
+
+// MeshStandardMaterial multiplies both direct lobes by this clamped
+// cosine. On a face receiving no direct sun, visibility has no effect.
+// Use the final normal after stone relief and rain. A clear coat can
+// have its own normal, so keep the ordinary path for that material.
+export function contactLighting(chunk) {
+  if (!supported) return chunk
+  return chunk.replace('getSunLightInfo( sunLight, directLight );', `$&
+    #if defined(USE_SHADOWMAP) && NUM_SUN_LIGHT_SHADOWS > 0 && ${condition} && !defined(USE_CLEARCOAT)
+      cityIncidence = dot(geometryNormal,directLight.direction);
+    #endif`)
 }
 
 // One immutable choice per scene. Three allocates its shadow map during

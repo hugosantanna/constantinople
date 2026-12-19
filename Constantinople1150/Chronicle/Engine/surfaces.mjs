@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { districtShadows } from './illumination-shadows.mjs'
-import { contactShadows } from './sun-contact.mjs'
+import { contactLighting, contactShadows } from './sun-contact.mjs'
 import { districtFog } from './illumination-sky.mjs'
 import { stoneClasses, stoneWork, stoneShift, stonePigment, stoneColor, stoneSample } from './stone.mjs'
 import { rainBindings, rainFlags } from './rain-surface.mjs'
@@ -294,7 +294,8 @@ function customize(shader, maps, flame, state, isDepth, rain) {
     .replace('#include <lights_physical_fragment>', (rain ? rainLevel : '') +
       '#include <lights_physical_fragment>\n' + (rain ? rainInterface : ''))
     .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + (rain ? rainReflection : ''))
-    .replace('#include <lights_fragment_begin>', 'vec3 localSpill = vec3(0.);\n' + lightingChunk)
+    .replace('#include <lights_fragment_begin>', 'vec3 localSpill = vec3(0.);\n' +
+      (state.sunCaster ? contactLighting(lightingChunk) : lightingChunk))
     .replace('#include <aomap_fragment>', shading)
     .replace('#include <fog_fragment>', districtFog)
     // Direct output skips Finish's shadow tone adjustment. Use a similar

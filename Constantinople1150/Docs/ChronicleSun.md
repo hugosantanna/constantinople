@@ -26,8 +26,10 @@ Run these from the [development shell](../../DEVELOPMENT.md). The camera names a
 ```powershell
 Set-Location Constantinople1150\Chronicle
 node --test Tests/sun-contact.test.mjs Tests/rain-surface.test.mjs Tests/stone.test.mjs Tools/light_rig.test.mjs
+python -X utf8 Tests/test_sun_survey.py
 python -X utf8 Tools/sun_survey.py source --source --grid --motion --width 1152 --hour dawn,day
 python -X utf8 Tools/sun_survey.py contact --grid --motion --width 1152 --hour dawn,day
+python -X utf8 Tools/sun_survey.py --compare source contact --hour dawn,day
 python -X utf8 Tools/sun_survey.py contact --profile study --grid --motion --width 1152 --hour dawn,day
 python -X utf8 Tools/sun_survey.py dry --cast --width 960 Road Wall Curb Arcade
 python -X utf8 Tools/sun_survey.py rain --cast --weather rain --width 960 --hour dawn,dusk Wall Awning Road
@@ -37,6 +39,22 @@ python -X utf8 Tools/sun_survey.py cost --bench
 
 Use `--source` with a separate series name for the matching control. Try `--softness .3` and `--softness 2` in the same views. The script saves images, camera corrections, luminance, active sampler names, draw counts and optional measurements to `Work/Chronicle/Sun/<series>/<profile>`. The player's boots and five dialogue cameras run at the first selected hour with `--cast`. Look at the fold in the shadow behind the heel in `Lower`, the stand's feet in `Wall` and the shaft of light through the fabric in `Road`. A dark band stuck to the screen or a growing gap beneath a near foot means the effect needs another pass.
 
+### Compare two filters
+
+`--compare` opens saved measurements without launching Chrome. Set the profile and hours to match the capture. The JSON report gives A and B values in that order. Each street view includes draw counts, triangles, the number of differing pixels and mean absolute channel difference from 0 to 255. Timing runs also give per-view medians and their mean across cameras. Add `--motion` or `--panel` when capturing each side to compare one-pixel movement or the two reference edges.
+
+For a timing study, repeat the series in reverse order with fresh names to make drift easier to catch. On the machine you want to measure, close other graphics workloads first.
+
+```powershell
+python -X utf8 Tools/sun_survey.py original1 --source --bench
+python -X utf8 Tools/sun_survey.py trial1 --bench
+python -X utf8 Tools/sun_survey.py trial2 --bench
+python -X utf8 Tools/sun_survey.py original2 --source --bench
+python -X utf8 Tools/sun_survey.py --compare original1 trial1 trial2 original2
+```
+
+Four labels mean A B B A. The report averages the two runs of each filter. It compares the first pair of images and also counts pixels that changed between repeats of each side. Inspect any differences before trusting a speedup. The survey rejects different manifests, GPUs, view sizes, hours, weather, camera order, settings and measurement options. The district source ID alone can survive a new pack. The survey fingerprints the loaded district manifest and checks each measured street image and panel against the saved report. Repeat captures made before these fingerprints were added. The separate cast poses are for visual review.
+
 ## What the filter samples
 
 [The standard shadow filter](../Chronicle/Engine/illumination-shadows.mjs) takes five hardware depth comparisons with a fixed spread. [The contact experiment](../Chronicle/Engine/sun-contact.mjs) keeps that comparison sampler and uses one extra texture binding for an existing colour attachment on the same shadow map. It adds no render target, scene pass, mesh attribute or draw. It applies to surfaces shaded by the district material, including the skinned street crowd. The named cast still has its portrait materials and separate foot contact treatment. The actors cast into the same sun map.
@@ -45,6 +63,7 @@ Use `--source` with a separate series name for the matching control. Try `--soft
 * Move the comparison depth to the sloped receiver plane at each tap. Translating the receiver along its normal moved the entire cast edge at low sun. A bounded depth allowance handles a filtered pixel close to the horizon.
 * Nine probes estimate the separation along the beam. Weight blockers by whether they could reach the sample. An effective radius of 0.0057 m per metre of gap at neutral softness gives the broad edge. This is an artistic setting. Cloud cover and the existing softness slider widen it.
 * Keep a small minimum footprint for thin stays. Use 5, 13 or 25 hardware comparisons as the footprint grows. Stable rings in light space avoid rolling a fresh sample pattern through the image. The cap on radius keeps the widest edges bounded.
+* Skip the search where the final normal faces away from the sun. The district material multiplies both its diffuse and specular sun terms by the clamped cosine. Read the perturbed normal so wet surfaces and relief still catch glancing light. Keep the geometric derivatives above this branch. A trial moving the derivative and exit into the surrounding cascade selector raised ANGLE warnings on Direct3D 11 and changed thin edges in the arcade.
 * Three r187 stores inverse grey depth on solid surfaces. The cutout and skinned depth materials pack depth into RGBA. These estimates only select the radius. The final visibility comes from the full depth comparison texture. Recheck both encodings before updating Three. Unsupported versions use the standard filter.
 
 ## Reference edge
@@ -78,3 +97,5 @@ The initial private trial used one RTX 3090, Chrome and Direct3D 11 at 1280 × 7
 | Study | 10.846 | 11.554 | 11.293 |
 
 The stepped trial used only hardware depth comparisons. It saved a binding but the reference edge had the same width at two and three metres. Sparse blocker probes also left a ragged edge around thin beams of light. The continuous estimate keeps the small extra cost visible behind an explicit URL. The standard path remains available in every scene.
+
+A later High comparison on the rebuilt street checked the change to skip unlit faces. `Road`, `Arcade` and `Wall` at 1280 × 720 matched the previous contact filter pixel for pixel, with equal draw counts and equal widths on both reference edges. Their mean of median frame times fell from 7.913 to 7.692 ms in this single pair. The first stop's 90th percentile rose from 12.96 to 18.09 ms. The other two fell slightly. The run supports the visual match. More repeated measurements are needed to establish a speed gain.

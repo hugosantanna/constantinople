@@ -1,8 +1,13 @@
 """Repeat street shadows and measure a reference edge in the same renderer."""
 import argparse
+from hashlib import sha256
+from io import BytesIO
 import json
 import re
 from urllib.parse import urlencode
+
+import numpy as np
+from PIL import Image
 
 from light_survey import luminance
 from stone_survey import STOPS as STONE
@@ -92,10 +97,106 @@ def cast(page, out, query, hour, softness):
     save(out/f'cast-{hour}.json', info)
 
 
+def compare(root, series, profile, hour):
+    """Read matching A B or A B B A series without starting a browser."""
+    if profile not in ('high', 'study', 'light') or hour not in ('dawn', 'day', 'dusk', 'night'):
+        raise ValueError('Choose a supported profile and hour.')
+    if len(series) not in (2, 4) or len(set(series)) != len(series):
+        raise ValueError('Use two or four distinct series in A B or A B B A order.')
+    if not all(re.fullmatch(r'[a-zA-Z0-9_-]+', label) for label in series):
+        raise ValueError('Choose local survey labels.')
+    folders = [root / label / profile for label in series]
+    rows = [json.loads((folder / (hour + '.json')).read_bytes()) for folder in folders]
+    setup = rows[0]['setup']
+    names = list(rows[0]['shots'])
+
+    def same(field, items):
+        first = items[0]
+        if any(item != first for item in items[1:]):
+            raise ValueError('Surveys differ in ' + field)
+        return first
+
+    def pair(items):
+        if len(items) == 2:
+            return items
+        return [None if a is None or b is None else round((a+b)/2, 5)
+                for a, b in zip(items[:2], reversed(items))]
+
+    for field in ('source', 'manifest', 'size', 'gpu', 'panel'):
+        same(field, [r['setup'].get(field) for r in rows])
+    if not setup.get('manifest') or not setup.get('source'):
+        raise ValueError('No district manifest fingerprint. Repeat each capture with this survey.')
+    if same('hour', [r['hour'] for r in rows]) != hour:
+        raise ValueError('Wrong hour in the saved report.')
+    weather = same('weather', [r['weather'] for r in rows])
+    same('camera order', [list(r['shots']) for r in rows])
+    modes = [r['setup']['contact'] for r in rows]
+    if len(rows) == 4 and modes[2:] != list(reversed(modes[:2])):
+        raise ValueError('Use A B B A order for repeated captures.')
+    result = dict(series=series, manifest=setup['manifest'], hour=hour, weather=weather, profile=profile,
+                  size=setup['size'], gpu=setup['gpu'], contact=modes[:2], shots={})
+    for name in names:
+        if name not in STOPS:
+            raise ValueError('Unknown camera ' + name)
+        shots = [r['shots'][name] for r in rows]
+        for field in ('stop', 'correction', 'spread', 'cascades'):
+            same(name + ' ' + field, [s[field] for s in shots])
+        item = {k: pair([s[k] for s in shots]) for k in ('calls', 'triangles')}
+        result['shots'][name] = item
+        if same(name + ' timing', [s['timing'] is not None for s in shots]):
+            item['sampleFrames'] = same('sample count', [s['timing']['samples'] for s in shots])
+            for metric in ('medianMs', 'p90Ms'):
+                item[metric] = pair([s['timing'][metric] for s in shots])
+        if same(name + ' motion', [s['motion'] is not None for s in shots]):
+            same(name + ' sweep', [s['motion']['box'] for s in shots])
+            for axis in ('across', 'along'):
+                item[axis + 'Rms'] = pair([s['motion'][axis]['rms'] for s in shots])
+        # Keep both runs visible. Repeated frames reveal nondeterminism.
+        pixels = []
+        for folder, shot in zip(folders, shots):
+            png = (folder / f'{name}-{hour}.png').read_bytes()
+            if sha256(png).hexdigest() != shot['imageDigest']:
+                raise ValueError(f'Stale image at {name} in {folder.parent.name}')
+            with Image.open(BytesIO(png)) as image:
+                if list(image.size) != setup['size']:
+                    raise ValueError('Wrong image size at ' + name)
+                pixels.append(np.asarray(image.convert('RGB'), dtype=np.int16))
+        delta = np.abs(pixels[1] - pixels[0])
+        item['changedPixels'] = int(np.count_nonzero(delta.max(axis=2)))
+        item['meanRgbDelta'] = round(float(delta.mean()), 6)
+        if len(rows) == 4:
+            item['repeatChangedPixels'] = [
+                int(np.count_nonzero(np.any(a != b, axis=2))) for a, b in zip(pixels[:2], reversed(pixels))]
+    timed = [s['medianMs'] for s in result['shots'].values() if 'medianMs' in s]
+    if timed:
+        result['meanMs'] = np.mean(timed, axis=0).round(4).tolist()
+    if setup.get('panel'):
+        panels = []
+        for folder, row in zip(folders, rows):
+            panel = (folder/'panel.json').read_bytes()
+            if sha256(panel).hexdigest() != row['setup']['panelDigest']:
+                raise ValueError('Stale panel in ' + folder.parent.name)
+            panels.append(json.loads(panel))
+        same('panel pitch', [p['pitch'] for p in panels])
+        same('panel mode', [modes, [p['contact'] for p in panels]])
+        result['widthMm'] = {}
+        for case, label in enumerate(['solid', 'cutout']):
+            samples = [panel['cases'][case] for panel in panels]
+            for field in ('turn', 'slope', 'packed'):
+                same('panel ' + field, [s[field] for s in samples])
+            distance = same('panel distances', [[r['distanceM'] for r in s['samples']] for s in samples])
+            widths = result['widthMm'][label] = {}
+            for index, gap in enumerate(distance):
+                values = [s['samples'][index]['widthM'] for s in samples]
+                widths[str(gap)] = pair([None if x is None else round(1000*x, 2) for x in values])
+    return result
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('series')
     p.add_argument('names', nargs='*')
+    p.add_argument('--compare', action='store_true', help='Compare saved A B or A B B A series as JSON.')
     p.add_argument('--source', action='store_true', help='Use the standard five comparisons.')
     p.add_argument('--profile', choices=['high', 'study', 'light'], default='high')
     p.add_argument('--width', type=int, default=1280)
@@ -114,6 +215,13 @@ def main():
         p.error('Use a local series name and a width from 480 to 3840.')
     if not all(h in ['dawn', 'day', 'dusk', 'night'] for h in hours):
         p.error('Use a comma-separated list of hours.')
+    if args.compare:
+        try:
+            print(json.dumps([compare(WORK/'Chronicle'/'Sun', [args.series, *args.names], args.profile, hour)
+                              for hour in hours], indent=2, allow_nan=False))
+        except (ValueError, OSError, KeyError, IndexError) as error:
+            p.error(str(error))
+        return
     if not all(n in STOPS for n in names):
         p.error('Choose one or more of '+', '.join(STOPS))
     if not .3 <= args.softness <= 2.:
@@ -131,7 +239,12 @@ def main():
             window.sunProbe = await import('/Tools/sun_probe.mjs')
             window.probe = await import('/Tools/light_probe.mjs')
             window.detail = await import('/Tools/stone_probe.mjs')
-            return {...window.sunProbe.resources(renderer), source:data.source,
+            // The source ID can survive a change to the district pack.
+            // Fingerprint the exact manifest consumed by this page.
+            const bytes = new TextEncoder().encode(JSON.stringify(data))
+            const fingerprint = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))
+            const manifest = Array.from(fingerprint, b=>b.toString(16).padStart(2,'0')).join('')
+            return {...window.sunProbe.resources(renderer), source:data.source, manifest,
               contact:Boolean(lighting.uniforms.sunCaster)}
         }""")
         print(setup['gpu'], setup['size'], 'contact', setup['contact'], flush=True)
@@ -140,6 +253,9 @@ def main():
             raise AssertionError('Check contact mode, the renderer and the current shader signatures.')
         if args.grid or args.panel:
             reference(page, out, args.grid)
+            if args.profile != 'light':
+                setup['panel'] = 'grid' if args.grid else 'panel'
+                setup['panelDigest'] = sha256((out/'panel.json').read_bytes()).hexdigest()
         for hour in hours:
             shots = {}
             for name in names:
@@ -165,7 +281,8 @@ def main():
                         motion:motion ? await window.detail.stability('Cut') : null,
                         timing:bench ? await window.probe.benchmark() : null}
                 }""", dict(motion=args.motion, bench=args.bench))
-                shots[name] = dict(stop=stop, correction=correction, **row, **luminance(png))
+                shots[name] = dict(stop=stop, correction=correction, imageDigest=sha256(png).hexdigest(),
+                                   **row, **luminance(png))
                 print(hour, name, row['calls'], row['timing'] or row['motion'] or shots[name]['linear'], flush=True)
             save(out/f'{hour}.json', dict(setup=setup, weather=args.weather, hour=hour, shots=shots))
         if args.cast:
