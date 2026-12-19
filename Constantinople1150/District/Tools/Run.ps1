@@ -56,6 +56,8 @@ function Confirm-DistrictExit([string]$LogName) {
 }
 Push-Location -LiteralPath $root
 try {
+    # The log directory is ignored by Git and may be absent on a first build.
+    New-Item -ItemType Directory -Path 'Checks' -Force | Out-Null
     if($Task -in 'Build','All'){
         Assert-DistrictSourcesFree
         $parallel=if((Get-DistrictEditorState).Playing -or (Get-Process -Name blender -ErrorAction SilentlyContinue)){2}else{4}
