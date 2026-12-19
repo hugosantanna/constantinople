@@ -9,7 +9,7 @@ export const sunLimits = {
 }
 export const banks = { sun: sunLimits, lighting: lightingLimits, filters: filterLimits }
 export const groups = {
-  sun: ['azimuth', 'altitude', 'exposure', 'adaptation', 'sunlight', 'ambient', 'softness'],
+  sun: ['azimuth', 'altitude', 'exposure', 'adaptation', 'sunlight', 'ambient', 'softness', 'counter'],
   air: ['bounce', 'lamps', 'window', 'flame', 'fog', 'cloud', 'wind', 'dust'],
   lens: ['focus', 'aperture', 'layered', 'bloom', 'threshold', 'vignette', 'grain'],
   color: ['temperature', 'contrast', 'saturation', 'contact', 'radius', 'antialias', 'sharpness']
@@ -50,7 +50,7 @@ export const looks = {
   }
 }
 
-export const schema = 'chronicle.light.v3'
+export const schema = 'chronicle.light.v4'
 export function gradeFor(name, currentHour) {
   if (!Object.hasOwn(looks, name)) throw new RangeError('Unknown lighting study')
   const preset = looks[name]
@@ -85,8 +85,9 @@ export function parseGrade(input) {
   const data = typeof input === 'string' ? JSON.parse(input) : input
   const legacy = data?.schema === 'chronicle.light.v1'
   const previous = legacy || data?.schema === 'chronicle.light.v2'
+  const noCounters = previous || data?.schema === 'chronicle.light.v3'
   if (!matches(data, ['schema', 'hour', ...Object.keys(banks), ...(legacy ? [] : ['weather'])]) ||
-      !(previous || data.schema === schema) || typeof data.hour !== 'string' || !Object.hasOwn(hours, data.hour)) {
+      !(noCounters || data.schema === schema) || typeof data.hour !== 'string' || !Object.hasOwn(hours, data.hour)) {
     throw new RangeError('Invalid lighting study')
   }
   const result = gradeFor('default', data.hour)
@@ -101,6 +102,9 @@ export function parseGrade(input) {
   }
   for (const [bank, rules] of Object.entries(banks)) {
     let values = data[bank]
+    if (noCounters && bank === 'lighting' && matches(values, Object.keys(rules).filter(k => k !== 'counter'))) {
+      values = { ...values, counter: 0 }
+    }
     // Earlier studies used the original single-layer blur. Preserve it
     // when replaying them, regardless of the current scene URL.
     if (previous && bank === 'filters' && matches(values, Object.keys(rules).filter(k => k !== 'layered'))) {

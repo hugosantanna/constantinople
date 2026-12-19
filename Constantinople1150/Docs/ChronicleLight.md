@@ -76,7 +76,7 @@ On High at 960 × 540 the original setting reproduced 36 reference frames pixel 
 
 ## Tuning and regression checks
 
-Use the exported `lightingLimits` for names, ranges and steps. All `lightingDefaults` are multipliers of one. `tune` accepts partial changes and clamps finite values.
+Use the exported `lightingLimits` for names, ranges and steps. The defaults are one except for [tabletop contact](ChronicleCounterContact.md), which starts at 0.8. `tune` accepts partial changes and clamps finite values.
 
 | Controls | Check |
 | --- | --- |

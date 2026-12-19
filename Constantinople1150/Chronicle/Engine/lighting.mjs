@@ -4,6 +4,7 @@ import { clamp } from './ground.mjs'
 import { atmosphere, reflectionSky } from './illumination-sky.mjs'
 import { assignLamps, lampSources, lampVolume } from './illumination-lamps.mjs'
 import { illuminationFor } from './surfaces.mjs'
+import { setTableContact, tableDefault } from './counter-contact.mjs'
 import { sunContact, sunSpread } from './sun-contact.mjs'
 
 // Angles point toward the light. LightStudy.cpp stores the direction in
@@ -24,8 +25,8 @@ export const hours = {
     lights: .94, vesper: 1.24, daylight: 0, window: .047, cloud: .54, spread: 1.12, adjust: .53 }
 }
 
-function multiplier(en, pt, max = 2, min = 0) {
-  return Object.freeze({ name: Object.freeze({ en, pt }), value: 1, min, max, step: .01 })
+function multiplier(en, pt, max = 2, min = 0, value = 1) {
+  return Object.freeze({ name: Object.freeze({ en, pt }), value, min, max, step: .01 })
 }
 
 export const lightingLimits = Object.freeze({
@@ -35,6 +36,7 @@ export const lightingLimits = Object.freeze({
   ambient: multiplier('Sky light', 'Luz do céu', 3),
   bounce: multiplier('Reflected light', 'Luz refletida'),
   softness: multiplier('Shadow softness', 'Suavidade das sombras', 2, .3),
+  counter: multiplier('Tabletop contact', 'Contato na mesa', 1, 0, tableDefault),
   lamps: multiplier('Local lights', 'Luzes locais', 3),
   window: multiplier('Window light', 'Luz das janelas'),
   flame: multiplier('Firelight', 'Luz das chamas'),
@@ -200,6 +202,7 @@ export class Lighting {
     this.ambient.groundColor.copy(c.earth).lerp(coolGround, .8 * scattered)
     this.sun.intensity = c.sunPower * o.sunlight * (1 - (.72 + .245 * c.daylight) * bank)
     this.sun.shadow.radius = o.softness * c.spread * (this.sun.isSunLight ? sunSpread : 1.35) * (1 + 1.04*bank)
+    setTableContact(this.uniforms, o.counter)
     this.ambient.intensity = c.ambient * o.ambient * (1 + .41 * scattered)
     this.scene.fog.color.copy(c.fog).lerp(rainFog, .93 * scattered)
     this.scene.fog.density = (c.density + .011 * bank) * o.fog

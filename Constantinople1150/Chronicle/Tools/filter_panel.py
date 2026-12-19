@@ -69,6 +69,13 @@ def exercise(page, out, checks, quick):
     choose(page, '.camera-tools', 'Bread.Inside')
     click(page, 'PT')
     checks['bakery'] = capture(page, 'bakery', out)
+    choose(page, '.camera-tools', 'Bread.Counter')
+    checks['counter'] = capture(page, 'counter', out)
+    assert inspect(page, """(() => {
+      const slider=p.dialog.querySelector('#light-counter')
+      return slider.getBoundingClientRect().bottom <= p.dialog.querySelector('footer').getBoundingClientRect().top
+    })()""")
+    choose(page, '.camera-tools', 'Bread.Inside')
     for w, h in [(920,680), (390,844), (320,568), (780,390)]:
         page.set_viewport_size(dict(width=w, height=h))
         name = f'size-{w}'
@@ -151,6 +158,16 @@ def controls(page, out, checks):
     click(page, 'Reset · Exposure')
     assert inspect(page,'s.lighting.options.exposure') == 1
 
+    counter = page.locator('#light-counter')
+    assert float(counter.input_value()) == .8
+    counter.press('Home')
+    assert inspect(page,'p.serialize().lighting.counter') == 0
+    assert inspect(page,'!s.district.contacts || !s.lighting.uniforms.tableMaterial.visible')
+    click(page, 'Undo')
+    assert float(counter.input_value()) == .8
+    counter.press('ArrowLeft')
+    assert inspect(page,'p.serialize().lighting.counter') == .79
+
     # JSON import is atomic and strict. Invalid data may never partially alter a scene.
     click(page, 'Save look')
     assert inspect(page, "JSON.parse(localStorage.getItem('chronicle.grade.v1')).filters.focus") == depth
@@ -159,6 +176,7 @@ def controls(page, out, checks):
     file = out / 'study.json'
     task.value.save_as(file)
     saved = json.loads(file.read_text(encoding='utf-8'))
+    assert saved['lighting']['counter'] == .79
     assert saved == inspect(page,'p.serialize()')
     click(page, 'Reset all')
     default = inspect(page,'p.serialize()')
@@ -173,6 +191,7 @@ def controls(page, out, checks):
         { ...config, hour:'midday' }, { ...config, schema:'v0' }, { ...config, extra:true },
         { ...config, sun: { ...config.sun, altitude:99 } },
         { ...config, lighting: { ...config.lighting, adaptation:NaN } },
+        { ...config, lighting: { ...config.lighting, counter:1.01 } },
         { ...config, filters: { ...config.filters, aperture:'1' } },
         { ...config, filters: { ...config.filters, focus:Infinity } }, ' '.repeat(16385)
       ].every(c=>!p.restore(c))

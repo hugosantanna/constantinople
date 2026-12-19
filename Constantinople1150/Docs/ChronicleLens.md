@@ -8,9 +8,9 @@ one eye to move focus to her face. Try Anna with the oven behind her.
 
 High and Study use Layered when the floating-point finish is available
 and the aperture is open. Direct rendering on Light skips both models.
-Use `?lens=classic` or `?lens=layered` for the initial choice. Older saved
-lighting studies restore Classic. The new `chronicle.light.v3` format
-records `filters.layered` as 0 or 1. Lens settings participate in undo,
+Use `?lens=classic` or `?lens=layered` for the initial choice. Lighting
+studies from versions 1 and 2 restore Classic. Versions 3 and later
+record `filters.layered` as 0 or 1. Lens settings participate in undo,
 reference comparisons and the studio's local save. Ordinary game saves
 are unchanged. See [Light & lens](ChronicleFilters.md).
 

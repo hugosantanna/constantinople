@@ -1,6 +1,7 @@
 import * as THREE from 'three'
-import { matrixFor, loadGeometry, geometryBytes, textures } from './assets.mjs'
-import { surfaceMaterials } from './surfaces.mjs'
+import { asset, matrixFor, loadGeometry, geometryBytes, textures } from './assets.mjs'
+import { surfaceMaterials, illuminationFor } from './surfaces.mjs'
+import { counterContacts } from './counter-contact.mjs'
 import { lampBatches } from './lamp-glass.mjs'
 
 export const profiles = {
@@ -67,11 +68,11 @@ function sightline(routes) {
 function placements(model, light) {
   const [lo, hi] = model.bounds
   const box = new THREE.Box3(new THREE.Vector3(lo[0], lo[2], lo[1]), new THREE.Vector3(hi[0], hi[2], hi[1]))
-  return model.instances.map(row => {
+  return model.instances.map((row, slot) => {
     const matrix = matrixFor(row)
     const hull = box.clone().applyMatrix4(matrix)
     const size = hull.getSize(new THREE.Vector3())
-    return { matrix, hull, radius: size.length() * .5, limit: row[7] || 1000, tag: row[8] }
+    return { slot, matrix, hull, radius: size.length() * .5, limit: row[7] || 1000, tag: row[8] }
   }).filter(instance => instance.tag !== 'Interpretation' && !(light && instance.tag === 'Dust'))
 }
 
@@ -117,7 +118,13 @@ export class District {
   }
 
   async init(onProgress) {
-    this.textures = await textures(this.data, this.profile === profiles.light, onProgress)
+    const state = illuminationFor(this.data.surfaces)
+    const [maps, contacts] = await Promise.all([
+      textures(this.data, this.profile === profiles.light, onProgress),
+      counterContacts(this.data, asset, state, this.scene, this.models)
+    ])
+    this.textures = maps
+    this.contacts = contacts
     this.materials = surfaceMaterials(this.textures, this.lamps)
     return this
   }
@@ -143,6 +150,7 @@ export class District {
         this.scene.add(mesh)
         level.mesh = mesh
         this.bytes += level.bytes
+        if (this.contacts) this.bytes += this.contacts.prepare(level)
       }).catch(error => {
         level.error = error
         this.faults.push(level.name)
@@ -157,6 +165,7 @@ export class District {
   }
 
   discard(level) {
+    if (this.contacts) this.bytes -= this.contacts.discard(level)
     this.scene.remove(level.mesh)
     level.mesh.geometry.dispose()
     level.mesh.dispose()
@@ -172,13 +181,14 @@ export class District {
     this.materials?.lit.dispose()
     this.materials?.glass.dispose()
     this.materials?.depth.dispose()
+    this.contacts?.release()
   }
 
   update(camera, dt, force = false) {
     const eye = camera.position
     this.clock += dt
     if (this.materials) this.materials.flame.value = 1 + .032 * Math.sin(this.clock * 21) + .062 * Math.sin(this.clock * 13)
-    if (!force && !this.dirty && this.position.distanceToSquared(eye) < .1 &&
+    if (!force && !this.dirty && !this.contacts?.changed() && this.position.distanceToSquared(eye) < .1 &&
         Math.abs(this.aim.dot(camera.quaternion)) > .99962) return
     camera.updateMatrixWorld()
     this.eye.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
@@ -207,6 +217,7 @@ export class District {
       l.extent?.makeEmpty()
     }
     let visible = 0, missing = 0, draws = 0, triangles = 0
+    this.contacts?.begin()
     for (const entry of this.models) {
       const full = entry.levels[0], distant = entry.levels.at(-1)
       const church = approach && (entry.shell || (entry.side && flank))
@@ -234,6 +245,7 @@ export class District {
         active.casts ||= cast
         active.extent.union(hull)
         active.mesh.setMatrixAt(active.count++, item.matrix)
+        if (item.contactLevel !== undefined) item.contactLevel = active
         visible++
       }
     }
@@ -268,6 +280,7 @@ export class District {
       visible, draws, triangles, missing, loading: this.queue.length + this.pending,
       memory: Math.round(this.bytes / 1048576), errors: this.faults.length
     }
+    this.contacts?.draw(eye, this.frustum, this.stats)
   }
 
   async warm(camera, progress) {

@@ -37,6 +37,7 @@ const views = [
   view('WalkFilm.Light', 'Morning street', 'Rua pela manhã'),
   view('WalkFilm.Portico', 'Under the portico', 'Sob o pórtico'),
   view('Bread.Door', 'Bakery threshold', 'Porta da padaria'),
+  view('Bread.Counter', 'Bread counter', 'Balcão de pães'),
   view('Bread.Inside', 'Inside the bakery', 'Dentro da padaria'),
   view('Bread.Fire', 'Oven mouth', 'Boca do forno'),
   view('Weavers.Yard', 'Weavers’ courtyard', 'Pátio dos tecelões'),

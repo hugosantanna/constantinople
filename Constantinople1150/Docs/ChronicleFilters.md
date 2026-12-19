@@ -12,6 +12,7 @@ Start [the local game server](../Chronicle/README.md). These links use its defau
 4. Try [the oven at night](http://127.0.0.1:11500/Tools/grade.html?view=Bread.Inside&hour=night) with **After the last batch**. Inspect **Bloom only**, then compare the final image with bloom at zero. The coals should look hot and the brick joint above them should retain detail.
 5. Check [a reduced-detail courtyard in Portuguese](http://127.0.0.1:11500/Tools/grade.html?view=Weavers.Yard&profile=light&lang=pt). Direct rendering keeps the lighting and comparison tools. High and Study enable lens and colour controls on compatible hardware.
 6. Pin a clear day and select **Sky → Downpour**. Compare the paving, sky and light on the columns. Choose **Passing shower** to study [wetness after rain](ChronicleWeather.md).
+7. In [the bakery at noon](http://127.0.0.1:11500/Tools/grade.html?view=Bread.Counter&hour=day), choose **Light** and set **Tabletop contact** to zero. Pin that look, reset the slider to 0.8 and compare along the folds under the bread. The setting also works in Light detail.
 
 In play, use **F3 → Light → Compare lighting**. **Apply** keeps edits for play. **Cancel edits** restores the opening light and filter settings. Standalone **Save look** writes one local study for this browser and origin. Load it explicitly through **Saved on this device**. A game save and a lighting study are separate records.
 
@@ -37,16 +38,17 @@ The walk follows eight surveyed `WalkFilm` marks over 17.7 m in 354 intervals at
 
 **Export** downloads JSON. The camera icon saves the current inspection view at render resolution without controls or wipe. Share the study, camera link, timeline frame, viewport size, detail profile and source revision. A study stores the hour, sun angles, lighting, weather, storm time and lens settings. Camera pose, actor time and the pinned reference stay outside the file.
 
-The `chronicle.light.v3` importer preserves the Classic lens on older v1 and v2 studies. Version 1 also gets clear weather. The importer rejects unknown keys, missing fields, unsupported versions, nonnumeric or out-of-range values and files over 16 KiB. Failed imports preserve the current look and undo history. The local storage key remains `chronicle.grade.v1`. Export works independently of browser storage.
+The `chronicle.light.v4` study records `lighting.counter` between 0 and 1. Earlier studies without that field reopen with tabletop contact at zero. Versions 1 and 2 retain the Classic lens, and version 1 also gets clear weather. The importer rejects unknown keys, missing required fields, unsupported versions, nonnumeric or out-of-range values and files over 16 KiB. Failed imports preserve the current look and undo history. The local storage key remains `chronicle.grade.v1`. Export works independently of browser storage.
 
 ## Reading the image
 
 - **Contact shade** estimates light lost where visible surfaces meet. Check column bases and feet on stone. Watch for outlines on distant silhouettes.
+- **[Tabletop contact](ChronicleCounterContact.md)** applies the measured shade of small stationary goods to the supporting board or cloth before grading. Check the final image. The contact shade diagnostic displays only the separate screen-space effect.
 - **Focus plane** uses amber for nearer surfaces, blue for farther ones and grey for the sharp region. Picking reads a single camera-axis depth in metres, capped at 100 m. Aperture zero disables blur. Higher values open the lens, where 4 approximates ƒ/2 on a 24 mm high gate. The focus slider favours faces and hands. Arrows step 1 cm or 10 cm with Shift.
 - **Lens blur** switches between Classic and [Layered](ChronicleLens.md). To compare the outline of a sleeve or the edges of a hanging lamp, pin an image with the aperture open. Changing the blur model keeps focus and aperture fixed. High and Study start with Layered. Use `?lens=classic` to start with the earlier model.
 - **Bloom only** shows light spread from bright surfaces. Threshold uses exposed linear brightness before the display transform.
 - **Exposure** marks the bottom and top 2% of display brightness in blue and red. The histogram samples the active preview at 160 × 96 pixels and uses square-root scaling. Return to **Final image** to meter the grade. The meter cannot measure scene illuminance or individual colour channel clipping.
-- **Base image** disables contact, bloom, sharpening, smoothing, vignette, grain and defocus. The common display transform and shadow toe remain. If a defect persists on a prop, investigate its mesh, material and lighting.
+- **Base image** disables screen-space contact, bloom, sharpening, smoothing, vignette, grain and defocus. The common display transform, shadow toe and scene lighting remain. If a defect persists on a prop, investigate its mesh, material and lighting.
 
 ## Connecting the panel
 
