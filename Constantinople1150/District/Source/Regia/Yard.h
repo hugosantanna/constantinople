@@ -47,7 +47,7 @@ struct FYardProfile
     int32 Coins=160,Points=5,Rounds=3;
     FName Build="warden",Trainer="breaker",Difficulty="regular",Mode="duel";
     FName Quarry="ferryman";
-    bool Locked=false;
+    bool Locked=false,Relay=false;
 };
 struct FYardStats
 {
@@ -70,6 +70,7 @@ struct FYardFighter : FYardProfile
     FVector Feet=FVector::ZeroVector,Velocity=FVector::ZeroVector;
     float Yaw=0,Speed=0,Strafe=0,Forward=0,Clock=0;
     float HP=0,Mana=0,Stamina=0;
+    float AwakenedAt=-1.f;
     FYardStats Stats;
     FYardAction Action;
     TMap<FName,float> Effects,Cooldowns;
@@ -129,6 +130,7 @@ struct FYard
     TArray<FYardEvent> Events;
     TArray<FYardShot> Shots;
     TArray<FName> Seals;
+    bool Crossed=false;
     FYardIntent Input[2];
     FYardRecord Record[2];
     float FightSeconds=0;
@@ -153,6 +155,7 @@ struct FYard
     FRandomStream Dice{115011};
     FName Page="off",Tab="gear",Phase="ready",Reason;
     FName FilmView;
+    int32 FilmAwaken=-1;
     bool Portuguese=false,Sound=true,Ready=false;
     float Clock=0,Countdown=0,Range=0,PreviewYaw=0,PreviewZoom=1,Feedback=0;
     int32 Round=1,Score[2]={0,0},Winner=-1;
@@ -164,6 +167,8 @@ struct FYard
     FString Notice;
     bool Active()const{return Page!="off";}
     bool Hunting()const{return Profile.Mode=="hunt";}
+    bool Crossing()const;
+    int32 ContestLength()const;
     bool HuntPreview()const{return Page=="menu"&&Tab=="train"&&Hunting()&&Fighters[0].Build==Profile.Build;}
     FYardStats Attributes(const FYardProfile& P)const;
     bool Trial(FYardProfile& P,FName Type,FName Id=NAME_None,FName Slot=NAME_None,int32 Index=0)const;

@@ -109,7 +109,8 @@ struct FPanel : FPaint
         static const FState Known[]={
             {"ward",TEXT("Ward"),TEXT("Égide"),Azure},{"burn",TEXT("Burn"),TEXT("Chamas"),Down},
             {"chill",TEXT("Chill"),TEXT("Frio"),Ice},{"shock",TEXT("Shock"),TEXT("Choque"),Violet},
-            {"sunder",TEXT("Split"),TEXT("Fenda"),Rose}
+            {"sunder",TEXT("Split"),TEXT("Fenda"),Rose},{"hush",TEXT("Mute"),TEXT("Mudo"),Violet},
+            {"rime",TEXT("Rime"),TEXT("Gelo"),Ice}
         };
         if(Center)
             for(const auto& Row:Known)if(F.Effects.FindRef(Row.Id)>.001f)X-=47;
@@ -243,11 +244,12 @@ struct FPanel : FPaint
     {
         Gradient(0,0,W,138,Fade(Night,.83f),Fade(Night,0));
         Label(Title(),31,31,24,Gold,278);
-        const FString Mode=Game.Hunting()?T(TEXT("Hunt"),TEXT("Caçada")):
+        const FString Mode=Game.Crossing()?T(TEXT("Crossing"),TEXT("Travessia")):
+            Game.Hunting()?T(TEXT("Hunt"),TEXT("Caçada")):
             Game.Profile.Mode=="dummy"?T(TEXT("Target"),TEXT("Alvo")):
             Game.Profile.Mode=="drill"?T(TEXT("Drill"),TEXT("Exercício")):T(TEXT("Duel"),TEXT("Duelo"));
         const FString Round=T(TEXT("Round "),TEXT("Rodada "))+FString::Printf(TEXT("%d / %d"),
-            Game.Round,FMath::Max(1,Game.Profile.Rounds));
+            Game.Round,FMath::Max(1,Game.ContestLength()));
         Label(Mode+TEXT("    ·    ")+Round,31,58,17,Ivory,275);
         if(Game.Profile.Mode=="drill")
         {
@@ -263,6 +265,15 @@ struct FPanel : FPaint
         const float X=MidX-230;
         Halo(Trainer(),MidX,30,23,Ivory,355);
         Gauge(X,52,460,10,Blood,Ratio(Foe.HP,Foe.Stats.HP),RecentLoss(1));
+        if(YardHunt::Guardian(Foe.Creature))
+        {
+            const bool Awoken=Foe.AwakenedAt>=0.f;
+            const FTint Sigil=Foe.Creature=="lion"?Ice:Gold;
+            const float Flare=Awoken?1.f-FMath::Clamp((Game.Clock-Foe.AwakenedAt)/.85f,0.f,1.f):0.f;
+            Diamond(MidX,57,8+Flare*4,Ink);
+            Diamond(MidX,57,6+Flare*4,Sigil);
+            if(!Awoken)Diamond(MidX,57,4,Ink);
+        }
         Gauge(X+49,72,362,4,Leaf,Ratio(Foe.Stamina,Foe.Stats.Stamina));
         Halo(Amount(Foe.HP),MidX+259,57,19,Ivory,42);
         const auto Seal=[&](float U,int32 Side)
@@ -470,7 +481,8 @@ struct FPanel : FPaint
     void RoundBanner()
     {
         const bool Ready=Game.Phase=="ready";
-        const FString Heading=Ready?
+        const FString Heading=Ready&&Game.Crossing()?Trainer():
+            Game.Crossing()&&Game.Round==1&&Game.Winner==0?T(TEXT("One remains"),TEXT("Falta um")):Ready?
             T(TEXT("Round "),TEXT("Rodada "))+FString::FromInt(Game.Round):
             Game.Winner==0?T(TEXT("Round won"),TEXT("Rodada vencida")):
             Game.Winner==1?T(TEXT("Round lost"),TEXT("Rodada perdida")):T(TEXT("Draw"),TEXT("Empate"));
@@ -489,6 +501,8 @@ struct FPanel : FPaint
         if(const auto* Q=YardHunt::Find(Foe.Creature))
         {
             if(Game.Winner!=0)return Q->Hint(PT);
+            if(Game.Crossing())return T(TEXT("The second ticket is hers. The Keeper goes home too."),
+                TEXT("O outro bilhete é dela. A Guardiã também volta para casa."));
             if(Game.Profile.Owned.Contains("fare")&&!You.Owned.Contains("fare"))
                 return T(TEXT("The clasp opens. A child sails home. Equip the Fare seal."),
                     TEXT("A coroa se encaixa. A menina volta para casa. Equipe o selo da passagem."));

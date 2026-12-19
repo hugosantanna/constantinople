@@ -265,7 +265,7 @@ def bestiary(group, six=False):
     lines = result.read_text(encoding='utf-8-sig').lower().splitlines()
     stamps = folder/'stamps.tsv'
     stamp = stamps.read_text(encoding='utf-8-sig').strip().lower()
-    count = 546 if six or stamp == 'testhunt\t120\t546' else 432
+    count = 666 if stamp == 'testhunt\t120\t666' else 546 if six or stamp == 'testhunt\t120\t546' else 432
     required = ['-yardfilm=testhunt', '-yardgroup='+group.lower(), f'-yardframes={count}']
     if (not lines or lines[-1] != 'complete=1' or any(s.startswith('failed') for s in lines)
             or [s for s in lines if s.startswith('complete=')] != ['complete=1']
@@ -277,7 +277,7 @@ def bestiary(group, six=False):
     hashes = {p.name: reel.digest(p) for p in (args, result, stamps)}
     plates = {}
     previous = -1
-    for name, cue, caption, wide, narrow in PORTRAITS[:6 if count == 546 else 4]:
+    for name, cue, caption, wide, narrow in PORTRAITS[:6 if count >= 546 else 4]:
         marker = f'pass {cue} {caption} portrait'
         if lines.count(marker) != 1 or lines.index(marker) <= previous:
             raise ValueError(f'Unverified {name} portrait')
@@ -286,7 +286,7 @@ def bestiary(group, six=False):
             continue
         # For the longer pass use the same composition at every capture
         # step. Each portrait is steady three ticks before its check.
-        frame = cue-3 if count == 546 else cue - cue % step
+        frame = cue-3 if count >= 546 else cue - cue % step
         path = folder/f'TestHunt_{frame:05d}.png'
         with Image.open(path) as native_frame:
             if native_frame.format != 'PNG' or native_frame.size not in ((1600, 900), FRAME):
@@ -296,8 +296,14 @@ def bestiary(group, six=False):
         box = (frame, *(round(n*still.width/1600) for n in crop))
         plates[name] = (still, box, dict(group=group, shot='TestHunt', frame=frame,
                                         png_sha256=reel.digest(path), files=hashes))
-    if count == 546:
-        leave = 'pass 543 leave hunt on foot'
+    if count == 666:
+        for marker in ('pass 333 bell keeper portrait', 'pass 348 select both guardians',
+                       'pass 375 porphyry lion portrait', 'pass 405 return to solo'):
+            if lines.count(marker) != 1 or lines.index(marker) <= previous:
+                raise ValueError(f'Unverified guardian in {group}, expected {marker}')
+            previous = lines.index(marker)
+    if count >= 546:
+        leave = f'pass {count-3} leave hunt on foot'
         if lines.count(leave) != 1 or lines.index(leave) <= previous:
             raise ValueError(f'Missing return to the street in {group}')
     return plates
@@ -568,7 +574,7 @@ def main(argv=None):
     parser.add_argument('--group', required=True)
     parser.add_argument('--alternate', help='Optional matched camera group, all or selected shots')
     parser.add_argument('--six', action='store_true', help='Include the Ash Archer and Kiln Hound')
-    parser.add_argument('--bestiary', help='TestHunt portraits from 546 frames. Legacy 432 only for four hunts.')
+    parser.add_argument('--bestiary', help='TestHunt portraits from 666 or 546 frames. Legacy 432 only for four hunts.')
     parser.add_argument('--output', type=Path, required=True, help='New MP4 and matching JSON receipt')
     parser.add_argument('--lang', choices=('en', 'pt'), default='en')
     parser.add_argument('--threads', type=int, choices=range(1, 17), default=3)

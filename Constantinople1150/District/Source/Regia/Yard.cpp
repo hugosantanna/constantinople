@@ -330,9 +330,11 @@ void FYard::UpdateCamera(float Dt,float Aspect)
             // Frame the feet above the stats ribbon. The Ferryman's hook
             // and the spread feathers need more room than the body alone.
             const bool Hound=Profile.Quarry=="hound";
-            Height=(Wings?522.f:Hound?354.f:Profile.Quarry=="basilisk"?413.f:424.f)/PreviewZoom;
-            Target=A.Feet+FVector(0,0,(Wings?78.:Hound?42.:62.)+(PreviewZoom-1.)*(Hound?38.:75.));
-            Azimuth+=Wings?34.f:Hound?47.f:19.f;
+            const bool Lion=Profile.Quarry=="lion",Keeper=Profile.Quarry=="keeper";
+            Height=(Wings?522.f:Hound?354.f:Lion?431.f:Keeper?467.f:Profile.Quarry=="basilisk"?413.f:424.f)/PreviewZoom;
+            const double Headroom=Wings?78.:Hound?42.:Lion?54.:Keeper?79.:62.;
+            Target=A.Feet+FVector(0,0,Headroom+(PreviewZoom-1.)*(Hound?38.:75.));
+            Azimuth+=Wings?34.f:Hound?47.f:Lion?42.f:Keeper?13.f:19.f;
         }
         // The visitor camera keeps vertical FOV from the 16:9 reference lens.
         // Reserve the actual opening between the two socket columns. A round
@@ -369,6 +371,13 @@ void FYard::UpdateCamera(float Dt,float Aspect)
             Angle=F.Rotation().Yaw-93.;
             Room=Wings?410.:348.;
         }
+        if(FilmView=="Ringside"&&(B.Creature=="keeper"||B.Creature=="lion"))
+        {
+            const bool Lion=B.Creature=="lion";
+            Target=Mid+F*(Lion?68.:23.)+FVector(0.,0.,Lion?105.:144.);
+            Angle=F.Rotation().Yaw-(Lion?87.:95.);
+            Room=Lion?330.:387.;
+        }
         const double Span=FMath::Max((Room-81.*Detail)*FMath::Max(1.f,Aspect),Gap+195.-60.*Detail);
         const double Arm=FMath::Lerp(FMath::Min(.85*Radius,Span*.92),160.,Detail);
         const FVector Want=Target-FRotator(0.,Angle,0.).Vector()*Arm+FVector(0,0,42.+156.*Detail);
@@ -387,11 +396,11 @@ void FYard::UpdateCamera(float Dt,float Aspect)
         const float Pull=Bow&&A.Action.Kind=="draw"?A.Action.Progress:0.f;
         const float Desired=FMath::Clamp(68.f-Wide*7.f-10*Pull+FMath::Max(0.f,1.6f-Aspect)*28.f,47.f,93.f);
         Lens=Dt>0?FMath::FInterpTo(Lens,Desired,Dt,9.f):Desired;
-        const double Back=B.Creature=="gryphon"?79.:Hunting()?26.:0.;
+        const double Back=B.Creature=="gryphon"||B.Creature=="keeper"?79.:B.Creature=="lion"?54.:Hunting()?26.:0.;
         const FVector Want=A.Feet-F*(257.+Wide*57.-Pull*86.+Back)+Right*(LookSide*(184.-Wide*75.-Pull*45.))
             +FVector(0,0,174.+Wide*39.-Pull*52.);
         Target=A.Feet+F*(FMath::Min(Range,560.f)*(.49+.17*Wide))+FVector(0,0,96.+Wide*8.+Pull*20.);
-        if(Hunting())Target.Z+=B.Creature=="gryphon"?22.:B.Creature=="hound"?-12.:8.;
+        if(Hunting())Target.Z+=B.Creature=="gryphon"?22.:B.Creature=="hound"?-12.:B.Creature=="keeper"?29.:8.;
         if(Eye.IsNearlyZero()||Dt<=0||FVector::DistSquared(Eye,Want)>FMath::Square(710.))Eye=Want;
         else Eye=FMath::VInterpTo(Eye,Want,Dt,Phase=="ready"?6.8f:12.5f);
         View=(Target-Eye).Rotation();

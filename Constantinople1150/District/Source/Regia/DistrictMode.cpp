@@ -519,7 +519,8 @@ void ADistrictMode::Tick(float Dt)
            !PC->IsInputKeyDown(EKeys::Gamepad_RightShoulder)))
            &&FreeHands&&Pedestrians.IsValid()&&Pedestrians->HasVisitor())
         {
-            const bool OpenHunt=bOpenYard&&FParse::Param(FCommandLine::Get(),TEXT("YardHunt"));
+            const bool OpenCrossing=bOpenYard&&FParse::Param(FCommandLine::Get(),TEXT("YardCrossing"));
+            const bool OpenHunt=OpenCrossing||(bOpenYard&&FParse::Param(FCommandLine::Get(),TEXT("YardHunt")));
             bOpenYard=false;
             Yard=MakeShared<FYard>();
             Yard->Start(this,V,PC);
@@ -527,6 +528,11 @@ void ADistrictMode::Tick(float Dt)
             {
                 // Opening the bestiary alone must not edit the visitor's save.
                 Yard->Profile.Mode="hunt";
+                if(OpenCrossing)
+                {
+                    Yard->Profile.Quarry="keeper";
+                    Yard->Profile.Relay=true;
+                }
                 Yard->OpenMenu("train");
                 Yard->UpdateCamera(0,16.f/9.f);
             }

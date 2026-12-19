@@ -53,11 +53,23 @@ void FYard::SetSite(int32 Index)
     if(Page=="menu")Preview(Profile);
 }
 
+bool FYard::Crossing()const
+{
+    return Hunting()&&Profile.Relay&&YardHunt::Guardian(Profile.Quarry);
+}
+
+int32 FYard::ContestLength()const
+{
+    if(Hunting()&&YardHunt::Guardian(Profile.Quarry))return Crossing()?2:1;
+    return Profile.Rounds;
+}
+
 void FYard::Fight()
 {
     ApplyNext();
     Profile.Locked=false;HasKept=false;
     Page="arena";Round=1;Score[0]=Score[1]=0;WonCoins=0;
+    FilmAwaken=-1;
     Dice.Initialize(115011+Wins*103+Losses*251);
     Clock=0;Fraction=0;Serial=0;Drill=0;Passes=0;CameraHit=0;
     FightSeconds=0;
@@ -76,7 +88,8 @@ void FYard::PrepareRound()
     Other.Locked=false;
     Trial(Other,"build",Hunting()?FName("warden"):Profile.Trainer);
     if(Profile.Mode=="drill")Trial(Other,"build","warden");
-    const auto* Quarry=Hunting()?YardHunt::Find(Profile.Quarry):nullptr;
+    const bool Second=Crossing()&&Round==2;
+    const auto* Quarry=Hunting()?YardHunt::Find(Second?YardHunt::Partner(Profile.Quarry):Profile.Quarry):nullptr;
     const bool Ranged=Items.FindChecked(Profile.Gear.FindRef("weapon")).Family=="bow"||
         Items.FindChecked(Quarry?Quarry->Weapon:Other.Gear.FindRef("weapon")).Family=="bow";
     const float Start=Profile.Mode=="drill"?196.f:Ranged?719.f:418.f;
@@ -283,7 +296,19 @@ void FYard::Step(float Dt,bool Think)
         if(Phase=="ready"){Phase="fight";NextStrike=Clock+.48f;Countdown=0;return;}
         if(Phase=="finish")
         {
-            if(Profile.Mode=="drill"||FMath::Max(Score[0],Score[1])>Profile.Rounds/2)
+            if(Crossing()&&Round==1&&Winner==0)
+            {
+                // One expedition. The intermission restores a quarter of
+                // maximum health, a full breath and no flasks or mana.
+                const auto Previous=Fighters[0];
+                Events.Reset();++Round;PrepareRound();
+                auto& A=Fighters[0];
+                A.HP=FMath::Min(A.Stats.HP,Previous.HP+.25f*A.Stats.HP);
+                A.Mana=Previous.Mana;A.Stock=Previous.Stock;
+                A.Cooldowns=Previous.Cooldowns;
+                A.LastHurt=Clock;A.LastSpell=Clock;
+            }
+            else if(Profile.Mode=="drill"||Crossing()||FMath::Max(Score[0],Score[1])>ContestLength()/2)
                 Settle();
             else {Round++;PrepareRound();}
         }
@@ -294,6 +319,7 @@ void FYard::Step(float Dt,bool Think)
     Position(Dt);
     for(int32 Side=0;Side<2;Side++)Act(Side,Dt);
     Projectiles(Dt);
+    if(Hunting())YardHunt::Awaken(*this);
     CheckRound();
 }
 
@@ -336,17 +362,28 @@ void FYard::Settle()
         {
             Wins=FMath::Min(Wins+1,1000000);
             const int32 Prize=Profile.Difficulty=="easy"?8:Profile.Difficulty=="expert"?24:15;
-            const bool First=Hunting()&&!Seals.Contains(Profile.Quarry);
-            if(First)
+            int32 Bonus=0;
+            if(Hunting())
             {
-                Seals.Add(Profile.Quarry);
+                auto Award=[&](FName Id)
+                {
+                    if(Seals.Contains(Id))return;
+                    Seals.Add(Id);Bonus+=12;
+                };
+                Award(Profile.Quarry);
+                if(Crossing())
+                {
+                    Award(YardHunt::Partner(Profile.Quarry));
+                    if(!Crossed)Bonus+=20;
+                    Crossed=true;
+                }
                 if(YardHunt::Completed(Seals))
                 {
                     Profile.Owned.AddUnique("fare");
                     if(HasNext)NextBuild.Owned.AddUnique("fare");
                 }
             }
-            WonCoins=FMath::Min(99999-Profile.Coins,Prize*((Profile.Rounds+1)/2)+(First?12:0));
+            WonCoins=FMath::Min(99999-Profile.Coins,Prize*(Crossing()?2:(ContestLength()+1)/2)+Bonus);
             Profile.Coins+=WonCoins;
         }
         else Losses=FMath::Min(Losses+1,1000000);

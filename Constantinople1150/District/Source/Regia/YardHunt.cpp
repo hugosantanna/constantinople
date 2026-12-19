@@ -41,7 +41,19 @@ TConstArrayView<FYardQuarry> YardHunt::All()
          TEXT("Beast   /   Mana thief"),TEXT("Fera   /   Ladrão de mana"),
          TEXT("Guard the leap. Its bite steals mana for fire. Cut the hide between the plates."),
          TEXT("Defenda o salto. A mordida rouba mana para o fogo. Corte entre as placas."),
-         199,122,45,31,.12f,79,29,361,168,1.18f,.32f,.32f,117}
+         199,122,45,31,.12f,79,29,361,168,1.18f,.32f,.32f,117},
+        {"keeper","mace","storm","fire","shock",
+         TEXT("Bell Keeper"),TEXT("Guardiã do Sino"),
+         TEXT("Undead   /   Silence"),TEXT("Morta-viva   /   Silêncio"),
+         TEXT("Leave the storm circle. Guard the swinging bell or lose spells for a moment. Use fire."),
+         TEXT("Saia do círculo. Defenda o sino para não perder os feitiços por instantes. Use fogo."),
+         232,126,78,43,.15f,102,34,222,198,.92f,.38f,.58f,116},
+        {"lion","mace","frost","crush","frost",
+         TEXT("Porphyry Lion"),TEXT("Leão de Pórfiro"),
+         TEXT("Automaton   /   Rime"),TEXT("Autômato   /   Geada"),
+         TEXT("A heavy paw freezes your flasks. Guard or roll away. Crack the stone with a mace."),
+         TEXT("A patada congela os frascos. Defenda ou role. Quebre a pedra com uma maça."),
+         244,140,62,56,.11f,104,33,325,212,1.04f,.36f,.39f,139}
     };
     return MakeArrayView(Roster);
 }
@@ -61,6 +73,10 @@ FString FYardQuarry::Clue(bool Portuguese) const
         TEXT("An arrow points to the kiln. In its ash, a crown and a paw print.");
     if(Id=="hound")return Portuguese?TEXT("A coleira tem um encaixe do tamanho de uma moeda com coroa."):
         TEXT("The socket on the collar would fit a coin that bears a crown.");
+    if(Id=="keeper")return Portuguese?TEXT("Uma fita no badalo traz dois nomes. Só um está riscado."):
+        TEXT("Two names are sewn into the bell rope. Only one is struck out.");
+    if(Id=="lion")return Portuguese?TEXT("O leão abre a boca. Entre os dentes há um segundo bilhete."):
+        TEXT("The lion opens its jaw. A second ticket lies between its teeth.");
     return {};
 }
 
@@ -78,14 +94,46 @@ FName YardHunt::Cycle(FName Current,int32 Direction)
     return Choices[0].Id;
 }
 
-bool YardHunt::Completed(TConstArrayView<FName> Seals)
+bool YardHunt::Guardian(FName Id){return Id=="keeper"||Id=="lion";}
+
+FName YardHunt::Partner(FName Id)
+{
+    return Id=="keeper"?FName("lion"):Id=="lion"?FName("keeper"):NAME_None;
+}
+
+int32 YardHunt::Stories(TConstArrayView<FName> Seals)
 {
     // The Fare belongs to this story. Later challenge opponents must
     // never move the finish line for a visitor who already earned it.
+    int32 Found=0;
     for(FName Key:{FName("ferryman"),FName("sentinel"),FName("gryphon"),
         FName("basilisk"),FName("archer"),FName("hound")})
-        if(!Seals.Contains(Key))return false;
-    return true;
+        if(Seals.Contains(Key))++Found;
+    return Found;
+}
+
+bool YardHunt::Completed(TConstArrayView<FName> Seals){return Stories(Seals)==6;}
+
+void YardHunt::Awaken(FYard& G)
+{
+    // At the end of a live 120 Hz tick. This sees burns, blocks and
+    // missiles too. Defeat always takes priority over a second phase.
+    auto& F=G.Fighters[1];
+    if(!Guardian(F.Creature)||F.AwakenedAt>=0.f||G.Fighters[0].HP<=0.f||
+       F.HP<=0.f||F.HP>F.Stats.HP*.5f)return;
+    F.AwakenedAt=G.Clock;
+    if(F.Creature=="keeper")
+    {
+        // One more storm. It still has to be aimed, paid for and cast.
+        F.Mana=FMath::Min(F.Stats.Mana,F.Mana+G.Spells.FindChecked("storm").Cost);
+        F.Cooldowns.Remove("storm");
+    }
+    else
+    {
+        // The plates lift. The joints now move faster and take more damage.
+        F.Stats.Armor*=.55f;F.Stats.Move*=1.16f;F.Stats.Speed*=1.12f;
+    }
+    G.Event("awaken",1);
 }
 
 float YardHunt::Scale(FName Id,FName DamageType)
@@ -133,6 +181,19 @@ void YardHunt::OnContact(FYardFighter& A,FYardFighter& B,bool Heavy)
         B.Effects.Add("chill",1.45f);
     }
     if(A.Creature=="sentinel")B.Effects.Add("sunder",3.5f);
+    if(A.Creature=="keeper")
+    {
+        const float Time=A.AwakenedAt>=0.f?3.f:2.f;
+        B.Effects.Add("hush",Time);
+        for(FName Id:B.Spells)
+            if(!Id.IsNone())B.Cooldowns.Add(Id,FMath::Max(Time,B.Cooldowns.FindRef(Id)));
+    }
+    if(A.Creature=="lion")
+    {
+        const float Time=A.AwakenedAt>=0.f?5.f:3.5f;
+        B.Effects.Add("rime",Time);
+        B.Cooldowns.Add("flask",FMath::Max(Time,B.Cooldowns.FindRef("flask")));
+    }
     if(A.Creature=="archer")
     {
         B.LastEffort=A.Clock;
@@ -162,6 +223,7 @@ void YardHunt::Decide(FYard& G,float Dt)
     const bool Slow=G.Profile.Difficulty=="easy",Hard=G.Profile.Difficulty=="expert";
     const bool Iron=Q->Id=="sentinel",Bird=Q->Id=="gryphon",Hook=Q->Id=="ferryman";
     const bool Snake=Q->Id=="basilisk",Bow=Q->Id=="archer",Dog=Q->Id=="hound";
+    const bool Keeper=Q->Id=="keeper",Lion=Q->Id=="lion",Awake=F.AwakenedAt>=0.f;
     const bool Pressed=F.HP<=F.Stats.HP*.5f;
     G.AIThink-=Dt;
     if(G.AIThink>0.f)return;
@@ -233,6 +295,21 @@ void YardHunt::Decide(FYard& G,float Dt)
                 return;
             }
         }
+        if(Keeper&&Gap<324.f)
+        {
+            // Let the visitor bait the lantern out of position. The bell
+            // needs more room, so she retreats before an overhead blow.
+            I.Right=G.AIShift*.26f;
+            if(Gap<146.f&&!Edge&&G.Clock<G.NextStrike)I.Ahead=-.67f;
+            if(Exposed&&G.Clock<G.NextStrike&&F.Stamina>34.f&&!Slow)I.Block=true;
+        }
+        if(Lion&&Gap<463.f)
+        {
+            // Trace a crescent before lunging. Leave a shorter opening
+            // between charges once the mane has unfolded.
+            I.Right=G.AIShift*(Awake?.84f:.58f);
+            if(!Edge&&Gap<174.f&&G.Clock<G.NextStrike)I.Ahead=Awake?-.77f:-.52f;
+        }
         if(Dog&&Gap<375.f)
         {
             I.Right=G.AIShift*(Gap>208.f?.57f:.82f);
@@ -261,6 +338,26 @@ void YardHunt::Decide(FYard& G,float Dt)
     };
     const auto& Magic=G.Spells.FindChecked(Q->Spell);
     const bool Ready=F.Mana>=Magic.Cost&&F.Cooldowns.FindRef(Q->Spell)<=0;
+    if(Keeper)
+    {
+        if(Ready&&Gap<810.f&&(Gap>244.f||Awake||G.AICycle%4==3))Commit("storm",1.62f);
+        else if(Gap<137.f&&F.Stamina>=18.f&&(G.Fighters[0].Guarding||G.AICycle%4==2))
+            Commit("bash",.88f);
+        else if(Gap<=Q->Reach+29.f&&F.Stamina>=F.Stats.Cost*1.62f&&
+           (Gap>Q->Reach-12.f||G.AICycle%3==1||(Awake&&G.AICycle%2==0)))
+            Commit("heavy",1.46f/F.Stats.Speed+.13f);
+        else if(Gap<=Q->Reach+6.f)Commit("light",1.f/F.Stats.Speed+.08f);
+        return;
+    }
+    if(Lion)
+    {
+        if(Ready&&Gap<805.f&&(Gap>291.f||(Awake&&G.AICycle%3==0)))Commit("frost",.92f);
+        else if(Gap<=Q->Reach+40.f&&F.Stamina>=F.Stats.Cost*1.62f&&
+           (Gap>Q->Reach-16.f||G.AICycle%3==2))
+            Commit("heavy",1.46f/F.Stats.Speed+.11f);
+        else if(Gap<=Q->Reach+7.f)Commit("light",1.f/F.Stats.Speed+.03f);
+        return;
+    }
     if(Bow)
     {
         if(Gap<=137.f&&F.Stamina>=18.f&&(G.AICycle%2==1||G.Fighters[0].Guarding))

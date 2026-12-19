@@ -4,7 +4,7 @@ This is an optional action RPG in [Regia](../District/Regia.uproject), the Unrea
 
 ## First three minutes
 
-For the [six fictional hunts](Hunts.md), start with `Develop.cmd Hunt` or enter the yard from the city, press **4** and choose **Hunt**. Turn the portrait with **A/D**, change creatures with **[** and **]**, then press **F**.
+For the [six stories and two guardians](Hunts.md), start with `Develop.cmd Hunt` or enter the yard from the city, press **4** and choose **Hunt**. Turn the portrait with **A/D**, change creatures with **[** and **]**, then press **F**. Choose either guardian and press **C** for both in a row. `Develop.cmd Crossing` opens the paired challenge directly.
 
 1. With the map imported, run `Develop.cmd Compile` after pulling C++ changes, then `Develop.cmd Yard`. You can also run `Develop.cmd Play` and press **B** on foot when your hands are free. Close the guide or finish your transaction first. A Windows package accepts `Regia.exe -BronzeYard`.
 2. Keep the Warden's sword and kite shield. Press **4** and choose a single round against the Breaker on Apprentice. Choose **Target** for stationary practice or **Drill** to read an incoming cut. Press **F** to begin.

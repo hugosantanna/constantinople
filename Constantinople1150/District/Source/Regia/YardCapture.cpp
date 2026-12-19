@@ -82,7 +82,7 @@ static void SetDuel(FYard& G,FName Shot,int32 Segment)
         G.Trial(G.Profile,"build","warden");
         G.Profile.Mode="hunt";G.Profile.Quarry=Q->Id;G.Profile.Rounds=1;
         G.Profile.Difficulty="regular";
-        G.SetSite(Q->Id=="sentinel"||Q->Id=="basilisk"||Q->Id=="hound"?1:0);
+        G.SetSite(Q->Id=="sentinel"||Q->Id=="basilisk"||Q->Id=="hound"||Q->Id=="keeper"?1:0);
         G.Fight();
         G.Phase="fight";G.Countdown=0;G.NextStrike=.35f;
         return;
@@ -145,6 +145,28 @@ static void Spar(FYard& G)
         }
     }
     G.Advance(1.f/30.f,true);
+}
+
+// Measure the same 12-second bout as the film before rendering. This is
+// timing evidence, never a way to decide the boss health or force a kill.
+static void GuardianRehearsal(FString& Report)
+{
+    for(FName Id:{FName("keeper"),FName("lion")})
+    {
+        FYard Run;
+        Run.TestOnly=true;Run.Sound=Run.SaveEnabled=false;Run.Init();
+        SetDuel(Run,Id,0);
+        int32 Wake=-1,Down=-1;
+        for(int32 Frame=0;Frame<360;++Frame)
+        {
+            Spar(Run);
+            if(Wake<0&&Run.Fighters[1].AwakenedAt>=0.f)Wake=Frame;
+            if(Down<0&&Run.Phase=="finish")Down=Frame;
+        }
+        Report+=FString::Printf(TEXT("guardian %s awake=%d finish=%d hits=%d/%d hp=%.1f/%.1f\n"),
+            *Id.ToString(),Wake,Down,Run.Record[0].Landed,Run.Record[1].Landed,
+            Run.Fighters[0].HP,Run.Fighters[1].HP);
+    }
 }
 
 // Determine only the sample budget. Play the match afresh for the camera.
@@ -242,6 +264,7 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         Review.ProfileFile=FilmFolder/TEXT("Trial.json");
         const bool Tests=Review.Verify(FilmNotes);
         const bool Timed=RegiaYardFilm::DuelLength(FilmNotes)>0;
+        RegiaYardFilm::GuardianRehearsal(FilmNotes);
         const bool Beasts=YardHunt::Verify(FilmNotes,FilmFolder/TEXT("Trophy.json"));
         const bool OK=RegiaYardFilm::Courts(*GetWorld(),V,FilmNotes)&&Tests&&Timed&&Beasts;
         FilmNotes+=FString::Printf(TEXT("success=%d\n"),int32(OK));
@@ -276,7 +299,7 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
             // profile. The actual route to the seal is tested in YardHuntTest.
             if(FilmShot=="Fare"&&!Yard->SaveEnabled)
             {
-                for(const auto& Q:YardHunt::All())Yard->Seals.AddUnique(Q.Id);
+                for(const auto& Q:YardHunt::All())if(!YardHunt::Guardian(Q.Id))Yard->Seals.AddUnique(Q.Id);
                 if(YardHunt::Completed(Yard->Seals))Yard->Profile.Owned.AddUnique("fare");
             }
             Yard->Portuguese=FParse::Param(FCommandLine::Get(),TEXT("YardPT"));
@@ -334,8 +357,10 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         Key(12,EKeys::B);Key(30,EKeys::Four);Key(48,EKeys::H);
         Key(90,EKeys::RightBracket);Key(132,EKeys::RightBracket);Key(174,EKeys::RightBracket);
         Key(216,EKeys::RightBracket);Key(258,EKeys::RightBracket);Key(300,EKeys::RightBracket);
-        Key(315,EKeys::LeftBracket);Key(330,EKeys::LeftBracket);Key(345,EKeys::LeftBracket);
-        Key(360,EKeys::H);Key(375,EKeys::H);Key(390,EKeys::F);Key(525,EKeys::B);
+        Key(336,EKeys::C);Key(354,EKeys::RightBracket);Key(382,EKeys::C);Key(420,EKeys::RightBracket);
+        Key(435,EKeys::LeftBracket);Key(445,EKeys::LeftBracket);Key(454,EKeys::LeftBracket);
+        Key(463,EKeys::LeftBracket);Key(472,EKeys::LeftBracket);
+        Key(480,EKeys::H);Key(495,EKeys::H);Key(510,EKeys::F);Key(645,EKeys::B);
         Check(23,Yard&&Yard->Tab=="gear"&&!Yard->SaveEnabled,TEXT("enter isolated yard"));
         Check(42,Yard&&Yard->Tab=="train"&&!Yard->Hunting(),TEXT("open training"));
         Check(81,Portrait("ferryman"),TEXT("drowned ferryman portrait"));
@@ -344,18 +369,24 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         Check(207,Portrait("basilisk"),TEXT("cistern basilisk portrait"));
         Check(249,Portrait("archer"),TEXT("ash archer portrait"));
         Check(291,Portrait("hound"),TEXT("kiln hound portrait"));
-        Check(309,Portrait("ferryman"),TEXT("wrap to first creature"));
-        Check(324,Portrait("hound"),TEXT("wrap back to last creature"));
-        Check(339,Portrait("archer"),TEXT("step back to archer"));
-        Check(354,Portrait("basilisk"),TEXT("choose basilisk"));
-        Check(369,Yard&&!Yard->Hunting()&&Yard->Arms&&Yard->Arms->CreatureParts()==0,TEXT("return to human preview"));
-        Check(384,Portrait("basilisk"),TEXT("restore chosen hunt"));
-        Check(423,Yard&&Yard->Page=="arena"&&Yard->Fighters[0].Creature.IsNone()&&
+        Check(333,Portrait("keeper")&&!Yard->Crossing(),TEXT("bell keeper portrait"));
+        Check(348,Portrait("keeper")&&Yard->Crossing(),TEXT("select both guardians"));
+        Check(375,Portrait("lion")&&Yard->Crossing(),TEXT("porphyry lion portrait"));
+        Check(405,Portrait("lion")&&!Yard->Crossing(),TEXT("return to solo"));
+        Check(429,Portrait("ferryman"),TEXT("wrap to first creature"));
+        Check(441,Portrait("lion"),TEXT("wrap back to last creature"));
+        Check(450,Portrait("keeper"),TEXT("step back to keeper"));
+        Check(459,Portrait("hound"),TEXT("step back to hound"));
+        Check(468,Portrait("archer"),TEXT("step back to archer"));
+        Check(477,Portrait("basilisk"),TEXT("choose basilisk"));
+        Check(489,Yard&&!Yard->Hunting()&&Yard->Arms&&Yard->Arms->CreatureParts()==0,TEXT("return to human preview"));
+        Check(504,Portrait("basilisk"),TEXT("restore chosen hunt"));
+        Check(543,Yard&&Yard->Page=="arena"&&Yard->Fighters[0].Creature.IsNone()&&
             Yard->Fighters[1].Creature=="basilisk"&&Yard->Arms&&Yard->Arms->CreatureParts()>12&&
             Yard->Arms->Socket(1,"head").Z>Yard->Centre.Z+65.,TEXT("face the chosen creature"));
-        Check(516,Yard&&Yard->Phase=="fight"&&Yard->AICycle>0&&
+        Check(636,Yard&&Yard->Phase=="fight"&&Yard->AICycle>0&&
             Yard->Fighters[1].Mana<Yard->Fighters[1].Stats.Mana,TEXT("basilisk casts fire"));
-        Check(543,!Yard&&!PC->bShowMouseCursor&&Journal&&!Journal->Open&&Journal->Stage==0,TEXT("leave hunt on foot"));
+        Check(663,!Yard&&!PC->bShowMouseCursor&&Journal&&!Journal->Open&&Journal->Stage==0,TEXT("leave hunt on foot"));
     }
     else if(FilmShot=="TestGalata")
     {
@@ -569,14 +600,18 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         else if(MenuTake)G.Menu->StageShot(G,FilmShot,FilmFrame);
         else RegiaYardFilm::Play(G,FilmShot,FilmFrame);
         G.Tick(this,V,PC,1.f/30.f);
+        if(YardHunt::Guardian(FilmShot)&&G.Fighters[1].AwakenedAt>=0.f&&G.FilmAwaken<0)
+            G.FilmAwaken=FilmFrame;
         if(FilmFrame==FilmLength-1&&YardHunt::Find(FilmShot))
         {
             const int32 Parts=G.Arms?G.Arms->CreatureParts():0;
             const bool Live=G.Fighters[1].Creature==FilmShot&&Parts>12&&G.AICycle>0&&
                 G.Record[0].Landed+G.Record[1].Landed+G.Record[0].Parried+G.Record[1].Parried>0;
-            FilmNotes+=FString::Printf(TEXT("creature=%s parts=%d moves=%d hits=%d/%d parries=%d/%d\n"),
+            FilmNotes+=FString::Printf(TEXT("creature=%s parts=%d moves=%d hits=%d/%d parries=%d/%d"),
                 *FilmShot.ToString(),Parts,G.AICycle,G.Record[0].Landed,G.Record[1].Landed,
                 G.Record[0].Parried,G.Record[1].Parried);
+            if(YardHunt::Guardian(FilmShot))FilmNotes+=FString::Printf(TEXT(" awakenFrame=%d"),G.FilmAwaken);
+            FilmNotes+=TEXT("\n");
             FilmNotes+=FString::Printf(TEXT("%s hunt %s\n"),Live?TEXT("PASS"):TEXT("FAILED"),*FilmShot.ToString());
         }
         if(FilmShot=="Duel"&&FilmFrame>=0)

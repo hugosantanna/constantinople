@@ -15,7 +15,9 @@ struct FCritterPose
     double Time=0.,Dt=0.,Gap=0.,HP=1.; // seconds, target distance cm, health fraction
     double Speed=0.,Move=0.,Stride=0.,Forward=0.,Strafe=0.; // cm/s, 0..1, radians, signed -1..1
     double Progress=0.,Impact=.5; // 0..1 progress, contact fraction of full action
+    float Duration=0.f; // live seconds, including speed modifiers
     double Draw=0.; // carry the last pull fraction through a bow release
+    float Awaken=0.f; // seconds from a guardian's one nonlethal half-health transition, capped at one
     double Before=0.,After=0.; // Before reaches 1 at contact and stays. After 0 until contact, 1 at finish.
     double Guard=0.,Hit=0.,Down=0.; // smoothed guard 0..1, recent hit decays 1..0, death 0..1
 };
@@ -47,4 +49,6 @@ namespace YardCreatures
     void Basilisk(FYardCreature& C,const FCritterPose& P);
     void Archer(FYardCreature& C,const FCritterPose& P);
     void Hound(FYardCreature& C,const FCritterPose& P);
+    void Keeper(FYardCreature& C,const FCritterPose& P);
+    void Lion(FYardCreature& C,const FCritterPose& P);
 }

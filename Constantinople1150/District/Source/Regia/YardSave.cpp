@@ -26,6 +26,8 @@ void FYard::Save()const
     // A pre-hunt v1 game can still read this visitor and their equipment.
     J->SetStringField(TEXT("mode"),P.Mode=="hunt"?FString(TEXT("duel")):P.Mode.ToString());
     J->SetBoolField(TEXT("hunt"),P.Mode=="hunt");
+    J->SetBoolField(TEXT("relay"),P.Relay);
+    J->SetBoolField(TEXT("crossed"),Crossed);
     J->SetStringField(TEXT("quarry"),P.Quarry.ToString());
     auto List=[&](const TCHAR* Key,const TArray<FName>& Ids)
     {
@@ -100,6 +102,12 @@ void FYard::Load()
                 Collected.Add(Id);
             }
         }
+        bool Relay=false,Cleared=false;
+        if((J->HasField(TEXT("relay"))&&!J->TryGetBoolField(TEXT("relay"),Relay))||
+           (J->HasField(TEXT("crossed"))&&!J->TryGetBoolField(TEXT("crossed"),Cleared)))return false;
+        P.Relay=false;
+        if(Relay&&!Trial(P,"relay",NAME_None,NAME_None,1))return false;
+        if(Cleared&&(!Collected.Contains("keeper")||!Collected.Contains("lion")))return false;
         TArray<FString> Owned,Equipped,Study,Arts;
         if(!J->TryGetStringArrayField(TEXT("owned"),Owned)||Owned.Num()>Items.Num()||
            !J->TryGetStringArrayField(TEXT("gear"),Equipped)||Equipped.Num()>Slots.Num()||
@@ -139,7 +147,7 @@ void FYard::Load()
         for(const auto& S:Study)if(!Trial(P,"learn",Key(S)))return false;
         P.Coins=Money;
         Profile=MoveTemp(P);Wins=Victory;Losses=Defeat;Site=Location;Sound=Hear;
-        Seals=MoveTemp(Collected);
+        Seals=MoveTemp(Collected);Crossed=Cleared;
         return true;
     };
     if(Read(ProfileFile))return;

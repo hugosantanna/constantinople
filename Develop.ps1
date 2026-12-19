@@ -4,7 +4,7 @@
 param(
     [Parameter(Position=0)]
     [ValidateSet('Menu','Shell','Doctor','Access','Sync','Verify','City','Study','Geometry','Master',
-                 'Import','Editor','Play','Yard','Hunt','CheckYard','Balance','HuntBalance','Strikes','Film','Compile','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG',
+                 'Import','Editor','Play','Yard','Hunt','Crossing','CheckYard','Balance','HuntBalance','Strikes','Film','Compile','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG',
                   'RPG','Workshop','Story','Grade','Rehearse','Street','Basket','Playtest','Courier','Letters','Loom','Staff','WalkData','Faces','Water')]
     [string]$Action='Menu',
     [string]$Engine=$env:UE_5_9,
@@ -16,7 +16,7 @@ param(
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Route='BreadTrade',
     [ValidateRange(1024,65535)][int]$Port=11500,
     [switch]$NoOpen,
-    [ValidateSet('Duel','Combat','Review','Armory','Hunt','HuntFour')][string]$Cut='Duel',
+    [ValidateSet('Duel','Combat','Review','Armory','Hunt','HuntFour','Crossing')][string]$Cut='Duel',
     [ValidateSet('Player','Ringside','Contact')][string]$View='Player',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$FromTake,
     [string]$Windows,
@@ -167,19 +167,20 @@ if ($Action -eq 'Menu') {
     Write-Host 'S  Compare branches  A  GitHub access     D  Duel results'
     Write-Host 'F  Record a duel     W  Weapon timings from TestGear'
     Write-Host 'H  Hunt              B in town opens the yard. Use J for the journal or F7 in the yard to study combat.'
+    Write-Host 'G  The Last Crossing   Spar with both guardians or switch to a single fight with C.'
     Write-Host '   See DEVELOPMENT.md for the separate Chronicle prototype.'
     $menu=@{ '1'='City'; '2'='Verify'; '3'='Code'; '4'='Geometry'; '5'='Import';
              '6'='Play'; '7'='Editor'; '8'='Master'; '9'='Doctor';
-             'P'='Compile'; 'C'='CheckYard'; 'R'='Yard'; 'H'='Hunt'; 'S'='Sync'; 'A'='Access'; 'D'='Balance'; 'F'='Film'; 'W'='Strikes' }
+             'P'='Compile'; 'C'='CheckYard'; 'R'='Yard'; 'H'='Hunt'; 'G'='Crossing'; 'S'='Sync'; 'A'='Access'; 'D'='Balance'; 'F'='Film'; 'W'='Strikes' }
     $selected=Read-Host 'Choose an option, or press Enter to close'
     if (!$menu.ContainsKey($selected)) { return }
     $Action=$menu[$selected]
     $interactive=$true
 }
-if ($Action -in 'Import','Editor','Play','Yard','Hunt','CheckYard','Compile','Review','Build','Package' -and !$editorRoot) {
+if ($Action -in 'Import','Editor','Play','Yard','Hunt','Crossing','CheckYard','Compile','Review','Build','Package' -and !$editorRoot) {
     throw 'Install UE 5.9 in Epic Games Launcher or pass -Engine with a complete UE 5.9 directory.'
 }
-if ($Action -in 'Play','Yard','Hunt','CheckYard','Editor','Review' -and !(Test-Path -LiteralPath "$district\Content\OldCity\HagiaSophia.umap")) {
+if ($Action -in 'Play','Yard','Hunt','Crossing','CheckYard','Editor','Review' -and !(Test-Path -LiteralPath "$district\Content\OldCity\HagiaSophia.umap")) {
     throw 'The map has not been imported. Run Develop.cmd Geometry, then Develop.cmd Import.'
 }
 switch ($Action) {
@@ -305,6 +306,15 @@ switch ($Action) {
         } elseif ($Cut -eq 'Armory') {
             $plan=[ordered]@{TestGear=660}
             $edit=@("$tools\yard_armory.py","--lang=$lang")
+        } elseif ($Cut -eq 'Crossing') {
+            if (!$FromTake) {
+                if ($PSBoundParameters.ContainsKey('View') -and $View -ne 'Ringside') {
+                    throw 'The guardian film requires a Ringside master. See Docs/HuntFilm.md for matching alternate recordings.'
+                }
+                $View='Ringside'
+            }
+            $plan=[ordered]@{Keeper=360;Lion=360}
+            $edit=@("$tools\yard_crossing_film.py","--lang=$lang",'--hints')
         } elseif ($Cut -in 'Hunt','HuntFour') {
             $plan=[ordered]@{Ferryman=240;Sentinel=240;Gryphon=240;Basilisk=240}
             $edit=@("$tools\yard_hunt_film.py","--lang=$lang")
@@ -316,7 +326,7 @@ switch ($Action) {
         }
         if (!$FromTake) {
             $capture=@{Group=$group;Step=1;Mix=$true;Portuguese=$Portuguese.IsPresent}
-            if ($Cut -in 'Armory','Hunt','HuntFour') { $capture.Clean=$true }
+            if ($Cut -in 'Armory','Hunt','HuntFour','Crossing') { $capture.Clean=$true }
             if ($Windows) { $capture.Windows=$Windows }
             elseif ($editorRoot) { $capture.Engine=$editorRoot }
             else { throw 'Supply -Windows for a package or -Engine for the imported UE 5.9 map.' }
@@ -330,12 +340,13 @@ switch ($Action) {
         Invoke-RegiaPython ($edit+@("--group=$group","--output=$movie",'--threads=3'))
         Write-Host "Verified $movie" -ForegroundColor Green
     }
-    { $_ -in 'Play','Yard','Hunt','Editor' } {
+    { $_ -in 'Play','Yard','Hunt','Crossing','Editor' } {
         $flags=@(('"{0}\Regia.uproject"' -f $district),'-NoP4','-NoSplash','-NoLiveCoding','-DisablePlugins=AndroidFileServer',
                  '-NoZenAutoLaunch','-DDC=(InstalledEnginePak,Local)',('"-LocalDataCachePath={0}\DerivedDataCache"' -f $district))
-        if ($Action -in 'Play','Yard','Hunt') { $flags+=@('/Game/OldCity/HagiaSophia','-game','-windowed','-ResX=1600','-ResY=900') }
-        if ($Action -in 'Yard','Hunt') { $flags+='-BronzeYard' }
+        if ($Action -in 'Play','Yard','Hunt','Crossing') { $flags+=@('/Game/OldCity/HagiaSophia','-game','-windowed','-ResX=1600','-ResY=900') }
+        if ($Action -in 'Yard','Hunt','Crossing') { $flags+='-BronzeYard' }
         if ($Action -eq 'Hunt') { $flags+='-YardHunt' }
+        if ($Action -eq 'Crossing') { $flags+='-YardCrossing' }
         Start-Process -FilePath "$editorRoot\Engine\Binaries\Win64\UnrealEditor.exe" -ArgumentList $flags
     }
     'Master' {
@@ -349,4 +360,4 @@ switch ($Action) {
     }
     'Code' { Invoke-RegiaCommand 'code.cmd' @('--new-window',$repo) }
 }
-if ($interactive -and $Action -notin 'City','Editor','Play','Yard','Hunt','Code') { Read-Host 'Press Enter to close' | Out-Null }
+if ($interactive -and $Action -notin 'City','Editor','Play','Yard','Hunt','Crossing','Code') { Read-Host 'Press Enter to close' | Out-Null }

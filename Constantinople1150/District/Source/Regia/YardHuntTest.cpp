@@ -25,6 +25,7 @@ bool YardHunt::Verify(FString& Report,const FString& ReviewFile)
     Require(!G.Trial(P,"quarry","warden")&&!G.Trial(P,"trainer","sentinel")&&P.Quarry==Base.Quarry,
         TEXT("opponents have distinct identities"));
     Require(G.Trial(P,"mode","hunt")&&G.Hunting(),TEXT("hunt mode"));
+    Require(!G.Trial(P,"relay",NAME_None,NAME_None,1),TEXT("only guardians can start a crossing"));
     Require(!G.Trial(P,"equip","fare")&&!G.Trial(P,"buy","fare"),TEXT("fare unavailable at the counter"));
     const auto Roster=All();
     TSet<FName> Ids;
@@ -50,6 +51,8 @@ bool YardHunt::Verify(FString& Report,const FString& ReviewFile)
             if(Q.Id=="basilisk")return A.Effects.FindRef("burn")>0.f;
             if(Q.Id=="archer")return A.Effects.FindRef("shock")>0.f;
             if(Q.Id=="hound")return A.Mana<A.Stats.Mana&&B.Mana>17.f;
+            if(Q.Id=="keeper")return A.Effects.FindRef("hush")>0.f&&A.Cooldowns.FindRef("spark")>=2.f;
+            if(Q.Id=="lion")return A.Effects.FindRef("rime")>0.f&&A.Cooldowns.FindRef("flask")>=3.5f;
             return false;
         };
         auto Heavy=[&](){G.Impact(1,"heavy",NAME_None,1.f,Q.Id=="archer"?640.f:0.f);};
@@ -104,6 +107,37 @@ bool YardHunt::Verify(FString& Report,const FString& ReviewFile)
             Heavy();G.Decide(1.f/120.f);
             Require(B.Mana>=Cost&&G.Input[1].Press==Q.Spell,TEXT("heavy bite fuels a fire attack"));
         }
+        if(Guardian(Q.Id))
+        {
+            const bool Bell=Q.Id=="keeper";
+            const FName Key=Bell?"spark":"flask";
+            G.Fight();A.Cooldowns.Add(Key,14.f);
+            Heavy();
+            Require(Special()&&A.Cooldowns.FindRef(Key)==14.f,TEXT("never shorten an existing cooldown"));
+            G.Fight();G.Phase="fight";
+            B.Mana=0.f;B.Cooldowns.Add(Q.Spell,9.f);
+            const float Before=B.Stats.Armor;
+            B.HP=B.Stats.HP*.5f+.01f;
+            G.Step(1.f/120.f,false);
+            Require(B.AwakenedAt<0.f,TEXT("no early phase change"));
+            B.Effects.Add("burn",1.f);
+            G.Step(1.f/120.f,false);
+            const auto Awoke=B.AwakenedAt;
+            const auto Plate=B.Stats.Armor;
+            Require(Awoke==G.Clock&&B.HP>0.f&&B.HP<=B.Stats.HP*.5f&&
+                (Bell?B.Mana>=G.Spells.FindChecked("storm").Cost&&!B.Cooldowns.Contains("storm"):
+                    Plate<Before&&B.Stats.Speed>Q.Rate),TEXT("burn crosses the guardian threshold"));
+            B.Mana=0.f;
+            G.Step(1.f/120.f,false);
+            int32 Calls=0;
+            for(const auto& E:G.Events)if(E.Kind=="awaken"&&E.Actor==1)++Calls;
+            Require(Calls==1&&B.AwakenedAt==Awoke&&B.Stats.Armor==Plate&&B.Mana<1.f,
+                TEXT("no second phase event or repeated refill"));
+            Heavy();
+            Require(A.Cooldowns.FindRef(Key)>=(Bell?3.f:5.f),TEXT("stronger second phase signature"));
+            G.Fight();G.Phase="fight";B.HP=0.f;G.Step(1.f/120.f,false);
+            Require(B.AwakenedAt<0.f&&G.Winner==0,TEXT("lethal hit skips awakening"));
+        }
         const int32 Purse=P.Coins;
         auto Finish=[&](int32 Victim)
         {
@@ -118,7 +152,7 @@ bool YardHunt::Verify(FString& Report,const FString& ReviewFile)
             TEXT("earn hunting seal"));
         Finish(1);
         Require(G.WonCoins==15&&P.Coins==Purse+42&&G.Seals.Num()==Ids.Num(),TEXT("one first prize per species"));
-        Require(P.Owned.Contains("fare")==(Ids.Num()==6),TEXT("a complete set of six grants the fare"));
+        Require(P.Owned.Contains("fare")==(Ids.Num()>=6),TEXT("a complete set of six grants the fare"));
     }
     Require(YardHunt::Completed(G.Seals)&&G.Trial(P,"equip","fare")&&!G.Trial(P,"sell","fare"),
         TEXT("fare equipped and bound"));
@@ -178,6 +212,49 @@ bool YardHunt::Verify(FString& Report,const FString& ReviewFile)
             Require(Variant(TEXT(".old"),true),TEXT("upgrade pre-hunt save"));
         }
     }
+    for(FName First:{FName("keeper"),FName("lion")})
+    {
+        G.Seals.Reset();G.Crossed=false;P=Base;P.Rounds=5;
+        Require(G.Trial(P,"mode","hunt")&&G.Trial(P,"quarry",First)&&G.ContestLength()==1&&
+            G.Trial(P,"relay",NAME_None,NAME_None,1)&&G.Crossing()&&G.ContestLength()==2,
+            TEXT("select either guardian first"));
+        const int32 Purse=P.Coins;
+        auto Finish=[&](int32 Victim)
+        {
+            G.Phase="fight";G.Fighters[Victim].HP=0.f;G.CheckRound();
+            for(int32 N=0;N<64&&G.Phase=="finish";++N)G.Advance(1.f/30.f);
+        };
+        G.Fight();Finish(0);
+        Require(G.Page=="result"&&!G.Crossed&&P.Coins==Purse&&G.Seals.IsEmpty(),
+            TEXT("loss at the first gate"));
+        G.Fight();A.HP=40.f;A.Stamina=8.f;A.Mana=13.f;
+        A.Stock.Add("red",1);A.Cooldowns.Add("flask",2.9f);
+        const float Life=A.Stats.HP;
+        A.Effects.Add("burn",4.f);
+        Finish(1);
+        Require(G.Page=="arena"&&G.Round==2&&B.Creature==Partner(First)&&B.HP==B.Stats.HP&&
+            B.AwakenedAt<0.f&&FMath::IsNearlyEqual(A.HP,40.f+.25f*Life)&&A.Stamina==A.Stats.Stamina&&
+            A.Mana==13.f&&A.Stock.FindRef("red")==1&&A.Cooldowns.FindRef("flask")==2.9f&&
+            A.Effects.IsEmpty()&&G.Seals.IsEmpty()&&P.Coins==Purse,TEXT("carry resources and swap guardians"));
+        Finish(0);
+        Require(G.Page=="result"&&!G.Crossed&&P.Coins==Purse&&G.Seals.IsEmpty(),
+            TEXT("no prize for half a crossing"));
+        G.Fight();Finish(1);Finish(1);
+        Require(G.Page=="result"&&G.Winner==0&&G.Crossed&&G.WonCoins==74&&G.Seals.Num()==2&&
+            Stories(G.Seals)==0&&!P.Owned.Contains("fare"),TEXT("pair and first crossing bonuses"));
+        if(!ReviewFile.IsEmpty())
+        {
+            G.ProfileFile=ReviewFile+TEXT(".")+First.ToString();G.SaveEnabled=true;G.Save();G.SaveEnabled=false;
+            FYard R;R.Init();R.ProfileFile=G.ProfileFile;R.Load();
+            Require(R.SaveEnabled&&R.Crossed&&R.Crossing()&&R.Seals==G.Seals&&R.Profile.Quarry==First,
+                TEXT("restore the selected crossing and both trophies"));
+        }
+        G.Fight();Finish(1);Finish(1);
+        Require(G.WonCoins==30&&P.Coins==Purse+104,TEXT("no duplicate guardian or crossing bonuses"));
+        Require(G.Trial(P,"quarry","archer")&&!G.Crossing()&&G.ContestLength()==5,
+            TEXT("return to previous round choice"));
+    }
+    G.Crossed=false;
     for(const auto& D:G.Difficulties)
     for(const auto& Player:G.Builds)
     for(const auto& Q:Roster)

@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from yard_hunt_balance import ALL_KEYS, KEYS, describe, html, main, parse, stats
+from yard_hunt_balance import ALL_KEYS, CURRENT_KEYS, KEYS, describe, html, main, parse, stats
 
 
 def sample():
@@ -18,6 +18,23 @@ def sample():
 
 
 class Hunts(unittest.TestCase):
+    def test_guardians(self):
+        rows = [f'hunt {d} {b} {f} 13.27 winner={int(d == "expert")} moves=5'
+                for d, b, f in CURRENT_KEYS]
+        stamp = ['huntChecks=372 hunts=144 finished=144 hunterWins=96', 'success=1']
+        new = parse('\n'.join(rows + stamp), 'Guardians')
+        self.assertEqual(stats(new)[0], '96/144')
+        first = parse(sample())
+        self.assertIn('72 shared matchups', html(first, new))
+        self.assertIn('Keeper', html(new, first))
+        self.assertIn('Lion', html(new, first))
+        six = [row for row in rows if ' keeper ' not in row and ' lion ' not in row]
+        prior = parse('\n'.join(six + ['huntChecks=324 hunts=108 finished=108 hunterWins=72', 'success=1']))
+        self.assertIn('108 shared matchups', html(new, prior))
+        self.assertIn('108 shared matchups', html(prior, new))
+        with self.assertRaises(ValueError):
+            parse('\n'.join(rows[:-1] + stamp))
+
     def test_two_rosters(self):
         extra = [f'hunt {d} {b} {f} 11.10 winner={int(d == "expert")} moves=3'
                  for d, b, f in ALL_KEYS if (d, b, f) not in KEYS]

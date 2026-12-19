@@ -238,13 +238,15 @@ struct FPanel final : FPaint
         const bool Hover=Target(B,811,Settings,80,{"tab","train",1});
         Mid(Mode(Profile.Mode)+TEXT("   /   ")+Name(Game.Difficulties,Profile.Difficulty),B+Settings*.5f,835,21,Hover?Light:Gold,Settings-12);
         const auto* Q=Game.Hunting()?YardHunt::Find(Profile.Quarry):nullptr;
-        const FString Match=Q?Q->Name(Portuguese):Profile.Mode=="dummy"?FString(YARD("Free practice","Prática livre")):
+        const FString Match=Game.Crossing()?FString(YARD("The Last Crossing","A Última Travessia")):
+            Q?Q->Name(Portuguese):Profile.Mode=="dummy"?FString(YARD("Free practice","Prática livre")):
             Profile.Mode=="drill"?FString(YARD("Warden counters","Contra-ataques do guardião")):
                 Class(Profile.Trainer)+TEXT("   ·   ")+YARD("Best of ","Melhor de ")+Number(Profile.Rounds);
         Mid(Match,B+Settings*.5f,864,18,Mist,Settings-12);
         if(Hover)HotRule(B+16,882,Settings-32);
         const bool Restart=Profile.Locked||MidBout();
         const FString Start=Restart?YARD("Restart bout","Reiniciar luta"):
+            Game.Crossing()?YARD("Start crossing","Iniciar travessia"):
             Game.Hunting()?YARD("Start hunt","Iniciar caçada"):YARD("Start bout","Iniciar luta");
         Button(A,MidBout()?812:822,Action,MidBout()?51:59,Prompt(Start,TEXT("F"),TEXT("Y")),{"fight",NAME_None},false,true);
         if(MidBout())
@@ -797,18 +799,28 @@ struct FPanel final : FPaint
         const float Width=FMath::Min(Middle-30,561.f);
         const float LeftEdge=Half-Width*.5f;
         const bool Earned=Game.Seals.Contains(Q->Id);
-        const float RibbonY=Earned?591.f:640.f;
+        const bool Relay=Game.Crossing();
+        const float RibbonY=Earned||Relay?591.f:640.f;
         Plate(LeftEdge,RibbonY,Width,727.f-RibbonY,Edge,Ink,10);
         const float X=LeftEdge+42;
         FMark(*this,X,RibbonY+43,57).Spell(Q->Spell);
-        const FString Known=Earned?YARD("Seal earned","Selo obtido"):YARD("First win   +12","1ª vitória   +12");
+        const FString Known=Relay?(Game.Crossed?YARD("Crossed","Travessia feita"):YARD("First pair   +20","1ª dupla   +20")):
+            Earned?YARD("Seal earned","Selo obtido"):YARD("First win   +12","1ª vitória   +12");
         Label(Q->Name(Portuguese),X+44,RibbonY+26,23,Gold,Width-224);
         End(Known,Half+Width*.5f-16,RibbonY+26,16,Light,119);
         const FString Vitals=Number(Q->Health(Profile.Difficulty))+
             YARD(" HP     /     Armour   "," PV     /     Armadura   ")+Number(Q->Armour)+
             YARD("     /     Reach   ","     /     Alcance   ")+Number(Q->Reach*.01f,2)+TEXT(" m");
         Label(Vitals,X+44,RibbonY+61,17.5f,Ivory,Width-105);
-        if(Earned)Paragraph(Q->Clue(Portuguese),LeftEdge+19,RibbonY+92,Width-38,17.5f,Light,2,true);
+        if(Relay)
+        {
+            const auto* Next=YardHunt::Find(YardHunt::Partner(Q->Id));
+            const FString Rule=FString(YARD("Then ","Depois "))+Next->Name(Portuguese)+
+                YARD(". Recover 25% health and all stamina. Keep remaining mana and flasks.",
+                     ". Recupere 25% de vida e todo o vigor. Mantenha a mana e os frascos restantes.");
+            Paragraph(Rule,LeftEdge+19,RibbonY+92,Width-38,17.5f,Light,2,true);
+        }
+        else if(Earned)Paragraph(Q->Clue(Portuguese),LeftEdge+19,RibbonY+92,Width-38,17.5f,Light,2,true);
     }
     void ClassRibbon()
     {
@@ -875,8 +887,10 @@ struct FPanel final : FPaint
         if(Q)
         {
             Title(291,YARD("Bestiary","Bestiário"));
-            End(Number(Game.Seals.Num())+TEXT(" / ")+Number(YardHunt::All().Num())+
-                YARD(" seals"," selos"),R+Inside,291,17,Mist,Inside*.48f);
+            const bool Pair=YardHunt::Guardian(Q->Id);
+            const int32 Stories=YardHunt::Stories(Game.Seals);
+            End(Pair?Number(Game.Seals.Num()-Stories)+YARD(" / 2 guards"," / 2 guardas"):
+                Number(Stories)+YARD(" / 6 stories"," / 6 relatos"),R+Inside,291,17,Mist,Inside*.52f);
         }
         else Title(291,YARD("Trainer","Instrutor"));
         Button(R,312,44,54,TEXT("<"),{"cycle",NAME_None,-1},false,false,Disabled||!Duel);
@@ -903,8 +917,18 @@ struct FPanel final : FPaint
             YARD("Try a weapon against a stationary target.","Teste uma arma contra um alvo imóvel.");
         else if(const auto* Skill=Game.Difficulties.Find(Profile.Difficulty))Details=Skill->Description(Portuguese);
         Paragraph(Details,R,Q?492.f:497.f,Inside,Q?17.5f:18.5f,Mist,Q?3:2);
-        Title(570,YARD("Best of","Melhor de"));
-        for(int32 I=0;I<3;++I)Button(R+I*Span,592,Span-6,43,Number(1+2*I),{"rounds",NAME_None,1+2*I},Profile.Rounds==1+2*I,false,Disabled||!Duel);
+        if(Q&&YardHunt::Guardian(Q->Id))
+        {
+            Title(570,YARD("The Last Crossing","A Última Travessia"));
+            Button(R,592,Span-6,43,YARD("Solo","Só um"),{"relay",NAME_None,0},!Game.Crossing(),false,Disabled);
+            const FString Both=Menu.Controller?YARD("Both guards","Dois guardas"):YARD("Both guards    C","Dois guardas    C");
+            Button(R+Span,592,2*Span-6,43,Both,{"relay",NAME_None,1},Game.Crossing(),false,Disabled);
+        }
+        else
+        {
+            Title(570,YARD("Best of","Melhor de"));
+            for(int32 I=0;I<3;++I)Button(R+I*Span,592,Span-6,43,Number(1+2*I),{"rounds",NAME_None,1+2*I},Profile.Rounds==1+2*I,false,Disabled||!Duel);
+        }
         Title(675,YARD("Training ground","Local de treino"));
         const FString Ground=Game.Site==0?TEXT("Augustaion"):YARD("Chalke approach","Acesso à Chalke");
         Button(R,699,Inside,53,Menu.Controller?Ground:Prompt(Ground,TEXT("Y")),{"site",NAME_None},false,false,Disabled);

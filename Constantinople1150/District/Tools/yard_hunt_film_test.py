@@ -216,6 +216,24 @@ class Hunt(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Ferryman'):
                 film.bestiary(GROUP)
 
+    def test_expanded_bestiary(self):
+        with TemporaryDirectory() as folder, patch.object(film.reel, 'DISTRICT', Path(folder)):
+            home = portrait_pass(Path(folder), GROUP)
+            args = home.parents[4]/'arguments.txt'
+            args.write_text(args.read_text(encoding='utf-16').replace('546', '666'), encoding='utf-16')
+            (home/'stamps.tsv').write_text('TestHunt\t120\t666', encoding='utf-8')
+            path = home/'result.txt'
+            extra = ('PASS 333 bell keeper portrait\nPASS 348 select both guardians\n'
+                     'PASS 375 porphyry lion portrait\nPASS 405 return to solo\nPASS 663 leave')
+            original = path.read_text(encoding='utf-8').replace('PASS 543 leave', extra)
+            path.write_text(original, encoding='utf-8')
+            self.assertEqual(list(film.bestiary(GROUP, six=True)), list(film.SIX_TIPS))
+            self.assertEqual(list(film.bestiary(GROUP)), list(film.TIPS))
+            for missing in ['PASS 333', 'PASS 348', 'PASS 375', 'PASS 405', 'PASS 663']:
+                path.write_text(original.replace(missing, 'wrong'), encoding='utf-8')
+                with self.assertRaises(ValueError):
+                    film.bestiary(GROUP, six=True)
+
     def test_six_portraits(self):
         with TemporaryDirectory() as folder, patch.object(film.reel, 'DISTRICT', Path(folder)):
             home = portrait_pass(Path(folder), GROUP)

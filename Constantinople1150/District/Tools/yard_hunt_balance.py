@@ -14,9 +14,11 @@ from yard_balance import LEVELS, STARTS, find_report
 
 FOES = ('ferryman', 'sentinel', 'gryphon', 'basilisk')
 EXPANDED = FOES + ('archer', 'hound')
+GUARDIANS = EXPANDED + ('keeper', 'lion')
 LEVEL = dict(zip(LEVELS, ('Apprentice', 'Veteran', 'Master')))
 KEYS = tuple(product(LEVELS, STARTS, FOES))
 ALL_KEYS = tuple(product(LEVELS, STARTS, EXPANDED))
+CURRENT_KEYS = tuple(product(LEVELS, STARTS, GUARDIANS))
 ROW = re.compile(r'hunt (\w+) (\w+) (\w+) (\d{1,2}\.\d{2}) winner=([01]) moves=([1-9]\d*)')
 TOTALS = re.compile(r'huntChecks=(\d+) hunts=(\d+) finished=(\d+) hunterWins=(\d+)')
 METHOD = ('Each matchup runs once. The script advances into range and repeats light attacks. '
@@ -42,6 +44,8 @@ class Run:
 
     @property
     def foes(self):
+        if len(self.rows) == len(CURRENT_KEYS):
+            return GUARDIANS
         return EXPANDED if len(self.rows) == len(ALL_KEYS) else FOES
 
 
@@ -64,10 +68,12 @@ def parse(text: str, name: str = 'Check') -> Run:
                 raise ValueError(f'Invalid hunt result {line!r}.')
             level, build, foe, seconds, winner, moves = match.groups()
             key = level, build, foe
-            if key not in ALL_KEYS or key in rows or not 0 < Decimal(seconds) <= 70:
+            if key not in CURRENT_KEYS or key in rows or not 0 < Decimal(seconds) <= 70:
                 raise ValueError(f'Unknown, duplicate or invalid hunt {line!r}.')
             rows[key] = Hunt(Decimal(seconds), winner == '0', int(moves))
     keys = ALL_KEYS if any(k[2] not in FOES for k in rows) else KEYS
+    if any(k[2] not in EXPANDED for k in rows):
+        keys = CURRENT_KEYS
     if set(rows) != set(keys):
         raise ValueError(f'Expected {len(keys)} distinct hunts in {name}, found {len(rows)}.')
     wins = sum(h.won for h in rows.values())

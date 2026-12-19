@@ -33,6 +33,10 @@ namespace YardHunt
     const FYardQuarry* Find(FName Id);
     FName Cycle(FName Current,int32 Direction);
     bool Completed(TConstArrayView<FName> Seals);
+    bool Guardian(FName Id);
+    FName Partner(FName Id);
+    int32 Stories(TConstArrayView<FName> Seals);
+    void Awaken(FYard& G);
     void Prepare(FYardFighter& F,const FYardQuarry& Q,FName Difficulty);
     void Decide(FYard& G,float Dt);
     float Scale(FName Id,FName DamageType);

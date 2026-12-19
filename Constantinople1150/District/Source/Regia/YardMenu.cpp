@@ -281,7 +281,7 @@ void FYardMenu::Activate(FYard& Game,FTarget T)
         }
         if(T.Op=="buy"&&Game.Profile.Owned.Contains(T.Id))Market=false;
         Refresh(Game,T.Op=="quarry"||(T.Op=="mode"&&T.Id=="hunt")?Game.Profile.Build:Before);
-        if(Control.Op=="cycle"||Control.Op=="mode"||Control.Op=="rounds"||Control.Op=="difficulty")
+        if(Control.Op=="cycle"||Control.Op=="mode"||Control.Op=="rounds"||Control.Op=="difficulty"||Control.Op=="relay")
             Focus=Control;
         if(T.Op=="remove")
         {
@@ -390,6 +390,11 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
     if(Press(EKeys::F)||Press(EKeys::Gamepad_FaceButton_Top))
     {
         Activate(Game,{"fight",NAME_None});
+        return true;
+    }
+    if(Tab=="train"&&Game.Hunting()&&YardHunt::Guardian(Game.Profile.Quarry)&&Press(EKeys::C))
+    {
+        Activate(Game,{"relay",NAME_None,Game.Crossing()?0:1});
         return true;
     }
     if(Tab=="train"&&Press(EKeys::H))

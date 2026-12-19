@@ -28,6 +28,58 @@ struct FSigns
 
     FVector At(FName Name) const {return Rig.Socket(Side,Name);}
 
+    void Guardian(const FYardFighter& A,bool Keeper) const
+    {
+        const FVector Source=At(Keeper?"lantern":"muzzle");
+        const FName Tint=Keeper?FName("gold"):FName("frost");
+        const double Since=A.AwakenedAt<0.f?2.:T-A.AwakenedAt;
+        const double Flare=Envelope(Since,.0,.12,.42,.99);
+        const double Heat=Flare*.67+Wind*.84+(Keeper?.16:0.);
+        if(Heat>.005)Light(Side,Tint,Source+Front*5.,float(Heat));
+        if(Since>=0.&&Since<1.)
+        {
+            // Start each crest at its corresponding strike in the audio.
+            const FVector Root=At(Keeper?"corona":"sun");
+            for(int32 I=0;I<6;++I)
+            {
+                const double Age=Since-(Keeper?.091:.06)-.057*I;
+                if(Age<0.||Age>.61)continue;
+                const double Angle=Tau/6.*I+Tau/12.;
+                const FVector Ray=Right*FMath::Cos(Angle)+Up*FMath::Sin(Angle);
+                const FVector P=Root+Ray*(20.+83.*Age)+Front*6.-Up*Age*Age*88.;
+                const double Glow=Envelope(Age,0.,.065,.20,.61);
+                Stroke(Tint,P,P+Ray*(6.+5.*Glow),Glow);
+                Stroke("gold",P+Right*2.,P+Up*6.,Glow*.54);
+            }
+        }
+        // A hush travels in rings around the lip. Rime trails from the
+        // lifted paw. Both disappear on impact, interruption or a dodge.
+        if(Heavy&&Wind>.01)
+        {
+            const FVector Tip=At(Keeper?"bell":"tip");
+            for(int32 I=0;I<12;++I)
+            {
+                const double Arc=Tau*(I/12.+.26*T);
+                if(Keeper)
+                {
+                    const double Radius=22.+5.*Pull;
+                    auto Ring=[&](double Angle)
+                    {
+                        return Tip+(Front*FMath::Cos(Angle)+Right*FMath::Sin(Angle))*Radius;
+                    };
+                    Stroke("gold",Ring(Arc),Ring(Arc+.38),.84*Wind);
+                }
+                else
+                {
+                    const double U=FMath::Frac(T*(2.6+.071*I)+.45*I);
+                    const FVector A0=Tip+Right*(FMath::Cos(Arc)*15.)+Up*(FMath::Sin(Arc)*12.)-
+                        Front*(U*24.)-Up*(U*U*18.);
+                    Stroke("frost",A0,A0+Front*5.+Up*U*4.,.86*Wind*(1.-U));
+                }
+            }
+        }
+    }
+
     void Ferryman() const
     {
         const FVector Hook=At("barb");
@@ -256,5 +308,6 @@ void Draw(const FYard& G,FStroke Stroke,FLight Light)
     else if(Id=="basilisk")F.Basilisk();
     else if(Id=="archer"&&!Portrait)F.Archer(A);
     else if(Id=="hound")F.Hound(!Portrait&&A.Mana>=G.Spells.FindChecked("flame").Cost);
+    else if(Id=="keeper"||Id=="lion")F.Guardian(A,Id=="keeper");
 }
 }
