@@ -3,6 +3,7 @@
 #include "RegiaProps.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 
@@ -82,6 +83,22 @@ void ADistrictMode::YardFilm(FName Shot,int32 Frame,AVisitor* V,APlayerControlle
         // Guards / Triumph study of the reconstructed dome mosaic.
         Rail(150,{47.813,127.848,1.428},{47.798,137.856,1.404},
             {16.,90.,0.},{88.9,90.,0.},86.f,68.f);
+        return;
+    }
+    if(Shot=="Court")
+    {
+        // Cross the bronze threshold at walking height. The previous map
+        // ended at y=154.034. Verify actual paving beyond that edge.
+        Rail(120,{47.82,148.88,1.42},{48.96,156.36,1.47},
+            {3.6,90.,0.},{6.1,99.,0.},76.f,92.f);
+        if(Frame==119)
+        {
+            FHitResult Ground;
+            const bool Paved=GetWorld()->LineTraceSingleByChannel(Ground,FlyEye,
+                FlyEye-FVector(0.,0.,300.),ECC_Visibility,FCollisionQueryParams(NAME_None,true,V))&&
+                FMath::Abs(Ground.ImpactPoint.Z+34.3)<4.;
+            FilmNotes+=Paved?TEXT("PASS palace court\n"):TEXT("FAILED palace court\n");
+        }
         return;
     }
     if(Shot=="Headland")

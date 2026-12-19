@@ -7,7 +7,7 @@ import subprocess
 
 import numpy as np
 
-from yard_reel import DEFAULT, FPS, SPF, LENGTHS, CHAPTERS, companion, digest, tool
+from yard_reel import DEFAULT, FPS, SPF, LENGTHS, CHAPTERS, companion, digest, feature_order, tool
 from yard_reel_audio import MENUS
 
 # Titles for individual takes that do not open an MP4 chapter.
@@ -18,6 +18,7 @@ NAMES = {
     'Reading': ('The Senate plaque · E', 'A placa do Senado · E'),
     'Chalke': ('The Chalke Gate', 'A Porta de Calce'),
     'Triumph': ('An imagined dome mosaic', 'Um mosaico recriado na cúpula'),
+    'Court': ('The waiting court', 'O pátio de espera'),
     'Map': ('District map · M', 'Mapa do bairro · M'),
     'Market': ('Walk the Mese · V', 'Percorra a Mese · V'),
     'Weaver': ('The weaver’s house', 'A casa da tecelã'),
@@ -63,6 +64,8 @@ def inspect(row, pictures, levels):
     if silence > 3:
         raise ValueError(f'{name} silent for {silence} frames')
     mix = row['audio']
+    if name == 'Court' and not row['markers'].get('court_paved'):
+        raise ValueError('Missing court paving record')
     if mix['native_mix'] == 'Room.wav' and mix.get('events') and mix.get('yard_rms', 0) > 1e-6:
         cues = mix.get('menu_cues', [])
         if (name not in MENUS or not cues or len(cues) != len(mix['events']) or
@@ -140,10 +143,12 @@ def main():
     p.add_argument('--threads', type=int, choices=range(1, 9), default=2)
     args = p.parse_args()
     cuts = []
-    for suffix, expected in (('', LENGTHS), ('-short', companion.WINDOWS)):
+    for suffix in ('', '-short'):
         key = args.lang+suffix
         path = args.folder/f'Constantinople-1150-{key}.mp4'
         book = json.loads((args.work/key/'reel.json').read_text(encoding='utf-8'))
+        expected = companion.WINDOWS if suffix else feature_order(any(
+            row['take'] == 'Court' for row in book['shots']))
         cuts.append(audit(path, book, expected, args.threads))
     for pt, name in enumerate(('WATCH', 'ASSISTA')):
         dest = args.folder/(name+('.md' if args.lang == 'en' else '-pt.md'))

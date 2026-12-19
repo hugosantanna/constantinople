@@ -51,9 +51,11 @@ class Edit(unittest.TestCase):
                 source_mix(self.home, n+1, {})
 
     def test_delivery_lengths(self):
-        for short, expected, chapters in ((False, 161, 15), (True, 95, 9)):
+        for short, court, expected, chapters in (
+                (False, False, 161, 15), (False, True, 165, 15), (True, False, 95, 9)):
             windows = reel.companion.WINDOWS if short else reel.CUT
-            names = list(windows if short else reel.LENGTHS)
+            names = list(windows) if short else reel.feature_order(court)
+            self.assertEqual('Court' in names, court)
             if short:
                 self.assertNotIn('Fitting', names)
             else:
@@ -266,6 +268,11 @@ class Edit(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'clock'):
             reel.actions(shot, clock, {}, True)
         shot.start = 0
+        shot.name = 'Court'
+        self.assertTrue(reel.actions(shot, 'PASS palace court\n', {}, True)['court_paved'])
+        for log in ('complete=1', 'FAILED palace court', 'PASS palace court\nFAILED palace court'):
+            with self.assertRaisesRegex(ValueError, 'paving'):
+                reel.actions(shot, log, {}, True)
         for shot.name in ('Balance', 'Knot'):
             log = 'PASS 3D evidence '+shot.name.lower()+'\n'
             self.assertEqual(reel.actions(shot, log, {}, True)['settlement'], shot.name.lower())

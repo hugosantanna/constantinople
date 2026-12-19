@@ -59,6 +59,7 @@ def street():
 def world():
     from dwellings import build_streets
     from headland import headland
+    from porter_court import porter_court
     from plots import PARCELS
     stages={
         'Material':(external,make_goods,fixtures,bay,simple_floor),
@@ -89,6 +90,7 @@ def world():
         'Rear':(skyward,),
         'Headland':(headland,),
         'Blocks':(build_streets,),
+        'GateCourt':(porter_court,),
     }
     prefix=os.environ.get('REGIA_REUSE','')
     if prefix and prefix not in stages:raise ValueError('Unknown milestone '+prefix)

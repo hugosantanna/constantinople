@@ -27,7 +27,7 @@ FPS = 30
 LENGTHS = {
     'Arrival': 180, 'Nave': 240, 'Gold': 150, 'Dusk': 150,
     'Senate': 150, 'Reading': 120, 'Chalke': 150, 'Triumph': 150,
-    'Headland': 180, 'Map': 99, 'Market': 180, 'Weaver': 105,
+    'Court': 120, 'Headland': 180, 'Map': 99, 'Market': 180, 'Weaver': 105,
     'Well': 150, 'Bakery': 420, 'Pottery': 159, 'Arm': 150, 'Fitting': 150,
     'Talent': 120, 'Magic': 120, 'Train': 120, 'Study': 180, 'Guard': 210,
     'Bow': 180, 'Spell': 240, 'TestAI': 210, 'Result': 140,
@@ -60,8 +60,13 @@ BEATS = {
     'Bakery': [99, 176, 279, 333], 'Pottery': [29, 74, 100, 139],
     'Well': [2, 31, 73, 123], 'Dusk': [18, 58, 74, 133],
     'Fitting': [31, 69, 105, 144], 'TestAI': [29, 44, 47, 117],
-    'Headland': [39, 68, 112, 153]
+    'Court': [2, 37, 81, 113], 'Headland': [39, 68, 112, 153]
 }
+
+
+def feature_order(court=False):
+    """The palace-side courtyard needs the newer paving beyond the gate."""
+    return [name for name in LENGTHS if court or name != 'Court']
 
 
 def digest(path):
@@ -390,6 +395,10 @@ def actions(shot, log, mix, strict):
             if shot.start >= 52 or shot.stop <= 124:
                 raise ValueError('Upper street cut omits a clock transition')
             timings.update(evening=52, late=124)
+        if shot.name == 'Court':
+            if 'FAILED palace court' in log or not re.search(r'(?m)^PASS palace court\s*$', log):
+                raise ValueError('Missing palace court paving check')
+            timings['court_paved'] = True
         if shot.name == 'Journal':
             if not re.search(r'(?m)^journal=5 focus=1 confirm=1\s*$', log):
                 raise ValueError('Missing journal choice or confirmation')
@@ -541,6 +550,7 @@ def main(argv=None):
     p.add_argument('--reading', action='store_true', help='Include the interpretive guide at the Senate')
     p.add_argument('--partial', action='store_true', help='Skip absent or incomplete takes, report them')
     p.add_argument('--features', action='store_true', help='Include the guide, combat study, trainer and both outcomes')
+    p.add_argument('--court', action='store_true', help='Extend the full tour with the optional palace waiting court')
     duration = p.add_mutually_exclusive_group()
     duration.add_argument('--short', action='store_true', help='Gameplay-first companion with its own cut and captions')
     duration.add_argument('--extended', action='store_true', help='Include untrimmed leads and tails')
@@ -550,13 +560,17 @@ def main(argv=None):
     p.add_argument('--require-events', action='store_true', help='Verify the greeting, purchase, throw and combat cues')
     p.add_argument('--threads', type=int, choices=range(1, 17), default=3)
     args = p.parse_args(argv)
+    if args.court and args.short:
+        p.error('The palace court is only in the long cut')
+    if args.court:
+        args.features = True
     pickups = {'Balance', 'Knot', 'TestAI', 'Study', 'Fitting', 'Triumph', 'Weaver', 'Headland'}
     if not args.journal:
         pickups.add('Journal')
     if not args.reading:
         pickups.add('Reading')
     sequence = list(companion.WINDOWS) if args.short else [
-        n for n in LENGTHS if n not in pickups or args.features]
+        n for n in feature_order(args.court) if n not in pickups or args.features]
     names = list(args.only or sequence)
     if args.short and any(n not in companion.WINDOWS for n in names):
         p.error('A selected shot is absent from the short edit')
