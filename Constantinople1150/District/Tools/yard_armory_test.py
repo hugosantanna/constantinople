@@ -29,7 +29,7 @@ def png(value, size=film.reel.FRAME):
 
 class Armory(unittest.TestCase):
     def setUp(self):
-        temp = TemporaryDirectory()
+        temp = TemporaryDirectory(prefix='Armory #')
         self.addCleanup(temp.cleanup)
         self.home = Path(temp.name)
         self.folder = self.home/'TestGear'

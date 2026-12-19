@@ -538,11 +538,13 @@ def encode(chapters, lang, threads, output):
         content, marks = metadata(chapters, lang)
         (stage/'Chapters.txt').write_text(content, encoding='utf-8')
         (stage/'Clips.txt').write_text('\n'.join(clips)+'\n', encoding='ascii')
-        reel.ffmpeg('-f', 'concat', '-safe', 1, '-i', stage/'Clips.txt', '-i', audio,
-                    '-f', 'ffmetadata', '-i', stage/'Chapters.txt', '-map', '0:v', '-map', '1:a',
+        # An absolute playlist under a folder containing '#' loses its
+        # directory in ffconcat's URL parser. Resolve clips from their own folder.
+        reel.ffmpeg('-f', 'concat', '-safe', 1, '-i', 'Clips.txt', '-i', audio.resolve(),
+                    '-f', 'ffmetadata', '-i', 'Chapters.txt', '-map', '0:v', '-map', '1:a',
                     '-map_metadata', 2, '-map_chapters', 2, '-c:v', 'copy', '-c:a', 'aac',
                     '-b:a', '224k', '-ar', RATE, '-ac', 2, '-movflags', '+faststart',
-                    '-video_track_timescale', 30000, '-movie_timescale', 30000, movie)
+                    '-video_track_timescale', 30000, '-movie_timescale', 30000, movie.resolve(), cwd=stage)
         ledger['movie'] = verify(movie, marks, threads)
         if output.exists() or receipt.exists():
             raise ValueError('Output changed during rendering. Choose a new name.')

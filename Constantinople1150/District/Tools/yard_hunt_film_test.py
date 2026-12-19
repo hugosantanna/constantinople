@@ -268,7 +268,7 @@ class Hunt(unittest.TestCase):
 
     @unittest.skipUnless(MOVIE, 'Use --movie for the temporary timing ruler')
     def test_round_trip(self):
-        with TemporaryDirectory() as folder, patch.object(film.reel, 'DISTRICT', Path(folder)):
+        with TemporaryDirectory(prefix='Hunt #') as folder, patch.object(film.reel, 'DISTRICT', Path(folder)):
             for i, shot in enumerate(film.TIPS):
                 fixture(Path(folder), GROUP, shot, 'Ringside', 40+30*i)
             fixture(Path(folder), 'Angle', 'Sentinel', '', 220)

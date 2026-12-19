@@ -274,7 +274,7 @@ class Crossing(unittest.TestCase):
 
     @unittest.skipUnless(MOVIE, 'Use --movie for the throwaway 1080p timing ruler')
     def test_movie(self):
-        with TemporaryDirectory() as folder, patch.object(film.reel, 'DISTRICT', Path(folder)):
+        with TemporaryDirectory(prefix='Crossing #') as folder, patch.object(film.reel, 'DISTRICT', Path(folder)):
             root = Path(folder)
             for shot in ('Keeper','Lion'):
                 fixture(root, GROUP, shot, 'ringside')
