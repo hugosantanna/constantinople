@@ -9,7 +9,7 @@ param(
     [int]$Width=1920,[int]$Height=1080,[int]$Fps=30,
     [switch]$LiveTiming,[switch]$Mute,[switch]$Direct,[switch]$Portuguese,
     [switch]$ShowUI,[switch]$Cap,[switch]$ShowMap,[switch]$ShowHelp,[switch]$ShowSources,
-    [switch]$GroundOnly,[switch]$CaptureMix,[switch]$CheckCrowd,[switch]$ShowOptions,
+    [switch]$GroundOnly,[switch]$CaptureMix,[switch]$CheckCrowd,[switch]$ShowOptions,[switch]$Shoulder,
     [switch]$SimpleCrowd,[switch]$StreamPortraits,
     [ValidateRange(0,600)][int]$PortraitDelayFrames=0,
     [switch]$QuietView,[switch]$BackgroundFilm,[switch]$FilmProof
@@ -59,6 +59,7 @@ try {
     if($FilmProof){$flags+='-FilmProof'}
     if($GroundOnly){$flags+=@('-nullrhi','-corelimit=4')}
     if($CheckCrowd){$flags+='-CheckCrowd'}
+    if($Shoulder){$flags+='-Shoulder'}
     if($SimpleCrowd){$flags+='-SimpleCrowd'}
     if($StreamPortraits){$flags+='-StreamPortraits'}
     if($PortraitDelayFrames){$flags+="-PortraitDelayFrames=$PortraitDelayFrames"}

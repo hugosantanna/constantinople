@@ -2,7 +2,7 @@
 
 Development work, 19 December 2026. The outing begins beside the north wall of Hagia Sophia. Take the garden gate, climb past the orchard, turn east at the lookout and follow the sloping road to the sea. Six inclined stretches lead past the drying yard and lower well to the vaulted sea gate. Steps and cart tracks give access to a small landing with three piers. The freighter is open to visitors.
 
-The English and Portuguese maps mark the end of the route. Press **M**, then **B** for the pier, or select its row on the map. The numerical shortcuts remain in place. To try the water from the pier end, walk about 15 m back toward the gate to the loose bucket and pale jug beside a coil of rope on the right side of the central jetty. Look at one, press **E**, turn to the water and left-click to throw. Use **E** again to set an item down. Walking checks use only an initial placement. The shortcut has a separate test.
+The English and Portuguese maps mark the end of the route. Press **M**, then **B** for the pier, or select its row on the map. The numerical shortcuts remain in place. After map travel, turn toward the gate and walk about 10 m along the central jetty. The loose bucket and pale jug sit beside a coil of rope on the right, about 15 m from the pier end. Look at one, press **E**, turn to the water and left-click to throw. Use **E** again to set an item down. Walking checks use only an initial placement. The shortcut has a separate test.
 
 ## What is known
 
@@ -38,3 +38,21 @@ The boat shapes and displacement are interpretive **D**. [Jarosz et al. on varia
 From `District`, use the standard Python environment documented for this project. Run `python Tools/world.py`, `python Tools/guide.py`, `python Tools/frontcheck.py`, `python Tools/headcheck.py`, `python Tools/shorecheck.py`, `python Tools/laneaudit.py` and `python ../verify.py --scene`. The map and the two native include files come from the same projection. A full first bake uses no stage cache. After changing water geometry, reuse at most the East stage. After changing the pier, hulls or contact map, reuse at most Headland.
 
 Run the editor build and import with `Tools/Run.ps1`. Test `ManganaWalk`, `ManganaDusk`, `Moorings`, `Boarding`, `Landmarks`, `Bookmarks`, `ShoreViews`, `ShoreDusk` and `ShoreShoulder`. Use `TideWatch` and `SeaFilm` at 30 fps with a renderer and `-CaptureMix` for the moving water. From District run `python Tools/harbourfilm.py Checks/LABEL/Saved/DistrictReview Checks/LABEL/Water.mp4` to assemble both in order. Use a new output path and add `--throws` for just the uninterrupted pickup test. The encoder checks the frame count, resolution, recorded mix and duration. It requires FFmpeg and ffprobe. The paired Blender masters are `SeaRoad`, `Postern`, `Pier` and `Mangana`. They reproduce the first wave phase and approximate wet surfaces. Check moving water, foam, boats, light, collision and the player camera in Unreal. The test matrix is a reproduction plan. The development record carries actual results.
+
+## Packaged water checks
+
+Use a fresh distribution folder and separate review labels in the PowerShell session where you run `Tools/PackagedTest.ps1`. Set `$windows` to the distribution's Windows folder. From `District`, collect both the simulation data and a real mix.
+
+```powershell
+foreach ($rate in 24,30,60) {
+    ./Tools/PackagedTest.ps1 -Folder $windows -Label "Water$rate" -Route SeaDrop -GroundOnly -Fps $rate -CheckCrowd
+}
+./Tools/PackagedTest.ps1 -Folder $windows -Label WaterFilm -Route SeaFilm -Fps 30 -CaptureMix -CheckCrowd
+./Tools/PackagedTest.ps1 -Folder $windows -Label WaterFilm -Route TideWatch -Fps 30 -CaptureMix -CheckCrowd
+python Tools/basincheck.py --matrix Checks/Water24/Saved/DistrictReview/SeaDrop Checks/Water30/Saved/DistrictReview/SeaDrop Checks/Water60/Saved/DistrictReview/SeaDrop Checks/WaterFilm/Saved/DistrictReview/SeaFilm
+python Tools/harbourfilm.py Checks/WaterFilm/Saved/DistrictReview Checks/WaterFilm/Water.mp4
+```
+
+The comparison checks the substeps against elapsed simulation time, motion of the floating pail, grounding, wave travel, all four hulls and their eight line ends. For the audio test, compare the two pitched transients with the recorded waveform. The spatial range for entry sounds is 15.47 m. The handling sounds keep their short range. The quiet impact of a jug settling on submerged gravel does not play a dry impact.
+
+For close visual inspection, use `WetDetails` at normal eye height and compare the contact bands with `ShoreViews` and `ShoreDusk`. Add `-Shoulder` to a second run of `Boarding` or `Moorings` for the moving third-person camera. In `Bookmarks`, the court visit exercises the low exterior lamp state after a save and reload. A `-LiveTiming` run of `ManganaWalk` or `ManganaDusk` reports the upper street, descent, landing, climb and return separately.

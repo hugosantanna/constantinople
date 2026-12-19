@@ -31,8 +31,8 @@ def checked_waves(w):
     limits=np.asarray(w['meshes']['TimberPier']['wetSupports'])
     assert limits.shape[0]>32 and limits.shape[1]==3 and np.isfinite(limits).all()
     assert min(limits[:,2])>0.
-    for u,v,a,length,beam in [MERCHANT]:
-        assert np.any((abs(limits[:,0]-u)<.1)&(abs(limits[:,1]-v)<.1)&(limits[:,2]>.3*beam))
+    u,v,_,_,beam=MERCHANT
+    assert np.any((abs(limits[:,0]-u)<.1)&(abs(limits[:,1]-v)<.1)&(limits[:,2]>.3*beam))
     assert 'outer' in water['marine']
     assert water['metal']==0. and water['waves'] and water['marine']
     for k in [*water['marine'].values(),water['normalMap'],w['materials']['TideCedar']['growth']]:
@@ -81,7 +81,7 @@ def checked_routes(grid):
     for name in ('Boarding','Moorings'):
         check_footpath(grid,name)
         assert not any(s[7] for s in route(name)[1:])
-    for key in ('ShoreViews','ShoreDusk','ShoreShoulder','TideWatch'):
+    for key in ('ShoreViews','ShoreDusk','ShoreShoulder','TideWatch','WetDetails'):
         for s in route(key):
             z,d=grid.terrain(np.array([s[1:3]]))
             assert d[0]>.11 and abs(z[0]-s[3])<.137,(key,s[0],z,d)
