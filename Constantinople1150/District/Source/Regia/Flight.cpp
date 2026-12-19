@@ -49,7 +49,7 @@ bool ADistrictMode::Land(AVisitor* V,APlayerController* PC)
     FCollisionQueryParams Query(SCENE_QUERY_STAT(FlightLanding),false,V);
     Query.AddIgnoredActor(Pedestrians.Get());
     FVector Top=FlyEye;
-    const FVector Bottom(FlyEye.X,FlyEye.Y,-2100.);
+    const FVector Bottom(FlyEye.X,FlyEye.Y,RegiaGuide::BelowShore);
     const float Half=V->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
     for(int32 Try=0;Try<24&&Top.Z>Bottom.Z;++Try)
     {
