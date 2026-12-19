@@ -13,3 +13,9 @@ The starting point is the installed Windows 89 district. The new work uses the s
 | Bosporus side | The high walk ends at a parapet. A brick wall closes the lane northeast of the church. The orchard beyond has no walking surface. | Open a ground-level route that preserves the upper view. Map the endpoint. Verify continuous movement from the old streets and back with no warp after departure. |
 
 In the installed game the original Senate (80.10 m), Chalke (174.68 m) and Terrace (113.12 m) routes completed at 30 Hz with the crowd audit. None recorded airborne time. These routes test only the previous limits. Use both cameras and both lighting states on the extended walk. Revisit the church, bakery and well. Keep flight comparisons separate from walking results.
+
+## What a visitor could see at a house gate
+
+The [household evidence and source concordance](HISTORICAL_SOURCES.md#the-houses-of-officials-the-chalke-and-the-great-palace--19-december-2026) separate three settings. A court official could display his loyalty at his own gate. The Chalke led to the imperial enclosure. The six-column portico belonged to the Senate. Treat a reconstruction of the first as a domestic threshold, and leave the civic and imperial entrances identifiable on the walk.
+
+Use fictional households where a route needs an address. A patron named in a poem gives us no street coordinate or guaranteed seat on the council. Maria Doukaina’s votive cloth dates to 1167–1176. Keep it out of the 1150 view. The Great Palace oyster offers a subject for a separate carving study. Its location within the complex remains unknown.
