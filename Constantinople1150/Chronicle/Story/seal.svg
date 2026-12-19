@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56" fill="none" stroke="#ddba7f">
+  <path fill="#183236" stroke-width="1.5" d="M28 1 39 9 50 12 51 24 55 28 51 32 50 44 39 47 28 55 17 47 6 44 5 32 1 28 5 24 6 12 17 9Z"/>
+  <circle cx="28" cy="28" r="19"/>
+  <circle cx="28" cy="28" r="22" stroke-dasharray="1 4.76" stroke-width="2"/>
+  <g id="sprig" stroke-width="1.6">
+    <path d="M28 26Q16 17 28 11Q40 17 28 26Z"/>
+    <path d="M28 16V24M16 16 24 24"/>
+  </g>
+  <use href="#sprig" transform="rotate(90 28 28)"/>
+  <use href="#sprig" transform="rotate(180 28 28)"/>
+  <use href="#sprig" transform="rotate(270 28 28)"/>
+  <path fill="#ab5940" d="m28 22 6 6-6 6-6-6Z"/>
+</svg>

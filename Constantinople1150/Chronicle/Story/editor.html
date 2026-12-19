@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#102226">
+  <title>Story desk · Constantinople 1150</title>
+  <link href="/assets/fonts/SourceSans3/SourceSans3[wght].ttf" rel="preload" as="font" type="font/ttf" crossorigin>
+  <link href="/assets/fonts/CormorantGaramond/CormorantGaramond[wght].ttf" rel="preload" as="font" type="font/ttf" crossorigin>
+  <link rel="icon" href="seal.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="editor.css">
+</head>
+<body>
+  <header id="toolbar"></header>
+  <div id="workspace" data-view="stage">
+    <nav id="scenes">
+      <div id="search"></div>
+      <div id="scene-list" class="scroll"></div>
+      <div id="condition"></div>
+    </nav>
+    <main id="stage">
+      <div id="banner"></div>
+      <section id="flow" class="scroll"><p class="loading">Opening the script…</p></section>
+      <nav id="thread"></nav>
+    </main>
+    <aside id="inspector">
+      <div id="tabs"></div>
+      <div id="form" class="scroll"></div>
+    </aside>
+  </div>
+  <nav id="panels"></nav>
+  <div id="notice" role="status" aria-live="polite"></div>
+  <dialog id="modal" aria-labelledby="modal-title"></dialog>
+  <input type="file" accept=".json,application/json" id="import" hidden>
+  <script type="module" src="editor.mjs"></script>
+</body>
+</html>
