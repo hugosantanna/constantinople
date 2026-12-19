@@ -4,13 +4,14 @@
 param(
     [Parameter(Position=0)]
     [ValidateSet('Menu','Shell','Doctor','Access','Sync','Verify','City','Study','Geometry','Master',
-                 'Import','Editor','Play','Yard','CheckYard','Compile','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG',
+                 'Import','Editor','Play','Yard','CheckYard','Balance','Compile','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG',
                   'RPG','Workshop','Story','Grade','Rehearse','Street','Basket','Playtest','Courier','Letters','Loom','Staff','WalkData','Faces','Water')]
     [string]$Action='Menu',
     [string]$Engine=$env:UE_5_9,
     [string]$Blender=$env:BLENDER_EXE,
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Area='Bread',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Name,
+    [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Before,
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Label=('DistrictBuildDev'+(Get-Date -Format yyyyMMddHHmmss)),
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Route='BreadTrade',
     [ValidateRange(1024,65535)][int]$Port=11500,
@@ -157,12 +158,12 @@ if ($Action -eq 'Menu') {
     Write-Host '4  Bake district     5  Build and import  6  Play in Unreal'
     Write-Host '7  Unreal Editor     8  Blender master    9  Tool locations'
     Write-Host 'R  Bronze Yard       C  Check duels       P  Compile C++' -ForegroundColor Cyan
-    Write-Host 'S  Compare branches  A  GitHub access'
+    Write-Host 'S  Compare branches  A  GitHub access     D  Duel results'
     Write-Host '   In Unreal use B for the yard, J for the journal and F7 in the yard for combat study.'
     Write-Host '   See DEVELOPMENT.md for the separate Chronicle prototype.'
     $menu=@{ '1'='City'; '2'='Verify'; '3'='Code'; '4'='Geometry'; '5'='Import';
              '6'='Play'; '7'='Editor'; '8'='Master'; '9'='Doctor';
-             'P'='Compile'; 'C'='CheckYard'; 'R'='Yard'; 'S'='Sync'; 'A'='Access' }
+             'P'='Compile'; 'C'='CheckYard'; 'R'='Yard'; 'S'='Sync'; 'A'='Access'; 'D'='Balance' }
     $selected=Read-Host 'Choose an option, or press Enter to close'
     if (!$menu.ContainsKey($selected)) { return }
     $Action=$menu[$selected]
@@ -253,7 +254,17 @@ switch ($Action) {
     }
     'Review' { & "$district\Tools\Run.ps1" Review -Engine $editorRoot -Route $Route -GroundOnly:$GroundOnly -CheckCrowd }
     'Compile' { & "$district\Tools\Run.ps1" Build -Engine $editorRoot }
-    'CheckYard' { & "$district\Tools\Yard.ps1" -Shot Check -Engine $editorRoot }
+    'CheckYard' {
+        $review=@{Shot='Check';Engine=$editorRoot}
+        if ($Name) { $review.Group=$Name }
+        & "$district\Tools\Yard.ps1" @review
+    }
+    'Balance' {
+        $params=@("$district\Tools\yard_balance.py")
+        if ($Name) { $params+="--group=$Name" }
+        if ($Before) { $params+="--before=$Before" }
+        Invoke-RegiaPython $params
+    }
     { $_ -in 'Play','Yard','Editor' } {
         $flags=@(('"{0}\Regia.uproject"' -f $district),'-NoP4','-NoSplash','-NoLiveCoding','-DisablePlugins=AndroidFileServer',
                  '-NoZenAutoLaunch','-DDC=(InstalledEnginePak,Local)',('"-LocalDataCachePath={0}\DerivedDataCache"' -f $district))

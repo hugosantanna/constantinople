@@ -20,11 +20,18 @@ After importing the map, press **R** in the developer launcher to enter the [Bro
 | `Develop.cmd Play` | Start the native street walk. |
 | `Develop.cmd Yard` | Open the native equipment and training menu in the same map. |
 | `Develop.cmd CheckYard` | Check inventory, saves, combat, sounds and 108 matchups in a temporary profile. |
+| `Develop.cmd Balance` | Show the newest Unreal check as six player builds against six trainer builds at three difficulty levels. This only reads local evidence. |
 | `Develop.cmd Editor` | Open Regia in Unreal Editor. |
 | `Develop.cmd Master -Area Bread` | Generate and reopen a new Blender master. Use `-Area Weaver`, `Well` or `Nave` for other areas. |
 | `Develop.cmd Review -Route Shoulder` | Run a repeatable offscreen route with the crowd check. |
 | `Develop.cmd Build` | Rebuild from source through the editor review routes. |
 | `Develop.cmd Package` | Rebuild, package and run the project's Windows checks under a fresh development label. |
+
+### Compare two Unreal builds
+
+Run `Develop.cmd CheckYard -Name BeforeTuning`, change the combat rules, compile and run `Develop.cmd CheckYard -Name AfterTuning`. Choose a fresh name on each run. `Develop.cmd Balance -Name AfterTuning -Before BeforeTuning` prints each pairing's result and duration, followed by all winner changes and the five biggest changes in time. The same command reads named packaged `Yard.ps1 -Shot Check` runs.
+
+Each row advances to range and attempts light attacks. The trainer chooses its own counters. Each pairing runs once per difficulty. Use the table to find regressions, then try interesting pairings in the yard and open the [combat study](Constantinople1150/Docs/BronzeYard.md) with **F7**. It takes human play sessions to judge pacing, readability and fairness.
 
 ## Separate Chronicle prototype
 
