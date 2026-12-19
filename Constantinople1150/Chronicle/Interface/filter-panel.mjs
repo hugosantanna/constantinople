@@ -1,0 +1,580 @@
+import { filterViews } from '../Engine/finish.mjs'
+import { hours } from '../Engine/lighting.mjs'
+import { applyGrade, banks, gradeFor, groups, looks, parseGrade, readGrade } from './filter-state.mjs'
+import { language, sign } from './filter-copy.mjs'
+import { button, download, el, ImageView, select } from './filter-view.mjs'
+
+const savedKey = 'chronicle.grade.v1'
+const clone = data => structuredClone(data)
+const pressed = (node, state) => node?.setAttribute('aria-pressed', String(state))
+const shortcut = (node, key) => {
+  node.setAttribute('aria-keyshortcuts', key)
+  node.title += '  ·  ' + key
+}
+
+export function savedGrade() {
+  try { return parseGrade(localStorage.getItem(savedKey)) }
+  catch { return null }
+}
+
+function field(key) {
+  const bank = Object.keys(banks).find(name => Object.hasOwn(banks[name], key))
+  return { bank, spec: banks[bank][key] }
+}
+
+class Grade {
+  constructor(options) {
+    this.options = options
+    this.stage = options.stage
+    if (!this.stage?.finish || !this.stage?.lighting || typeof options.redraw !== 'function') {
+      throw Error('Mount after the district and lighting are loaded. Provide a synchronous redraw function.')
+    }
+    this.lang = options.getLanguage?.() === 'pt' ? 'pt' : 'en'
+    this.group = 'sun'
+    this.diagnostic = 'final'
+    this.camera = options.camera || ''
+    this.picking = false
+    this.pending = 0
+    this.busy = false
+    this.standalone = !!options.standalone
+    this.host = el('div')
+    this.host.setAttribute('data-chronicle-grade', '')
+    const root = this.host.attachShadow({ mode: 'open' })
+    const sheet = el('link')
+    sheet.rel = 'stylesheet'
+    sheet.href = new URL('./filter-panel.css', import.meta.url).href
+    this.dialog = el('dialog')
+    this.dialog.classList.toggle('standalone', this.standalone)
+    this.dialog.style.visibility = 'hidden'
+    sheet.addEventListener('load', () => {
+      this.dialog.style.removeProperty('visibility')
+      this.image?.resize()
+    })
+    sheet.addEventListener('error', () => {
+      this.dialog.style.removeProperty('visibility')
+      this.dialog.style.background = '#132329'
+    })
+    root.append(sheet, this.dialog)
+    document.body.append(this.host)
+    this.dialog.addEventListener('cancel', event => {
+      event.preventDefault()
+      if (this.picking) this.setPicking(false)
+      else if (this.dialog.classList.contains('full')) this.toggleFull(false)
+      else this.close()
+    })
+    this.dialog.addEventListener('keydown', event => this.keys(event))
+    this.dialog.addEventListener('keyup', event => event.stopPropagation())
+    this.image = new ImageView(this)
+  }
+
+  get words() { return language(this.lang) }
+  get active() { return this.dialog.open }
+  get hdr() { return this.stage.finish.enabled }
+  serialize() { return readGrade(this.stage) }
+
+  restore(data) {
+    let next
+    try { next = parseGrade(data) } catch { return false }
+    if (this.active) this.apply(next)
+    else applyGrade(this.stage, next, this.options.setHour)
+    return true
+  }
+
+  open() {
+    if (this.active) return
+    if (this.options.getLanguage) this.lang = this.options.getLanguage() === 'pt' ? 'pt' : 'en'
+    const hour = this.options.getHour?.()
+    if (hour && Object.hasOwn(hours, hour) &&
+        (hour !== this.stage.lighting.hour || this.stage.lighting.transition)) this.stage.lighting.setHour(hour)
+    this.entry = this.serialize()
+    this.pinned = clone(this.entry)
+    this.history = [clone(this.entry)]
+    this.index = 0
+    this.look = 'entry'
+    this.picking = false
+    this.diagnostic = 'final'
+    this.image.showCompare(false)
+    this.image.setSplit(.5)
+    this.image.notify('')
+    this.options.onFocus?.(true)
+    this.layout()
+    this.dialog.showModal()
+    this.image.resize()
+    this.requestFrame(true)
+  }
+
+  close(commit = false) {
+    if (!this.active) return
+    this.stopPlayback()
+    if (this.pending) cancelAnimationFrame(this.pending)
+    this.pending = 0
+    this.image.showCompare(false)
+    this.dialog.classList.remove('full')
+    this.stage.finish.preview()
+    if (!commit) applyGrade(this.stage, this.entry, this.options.setHour)
+    this.dialog.close()
+    if (commit) this.options.onChange?.(this.serialize())
+    this.options.onFocus?.(false)
+  }
+
+  dispose() {
+    this.close()
+    this.image.dispose()
+    this.host.remove()
+  }
+
+  setPicking(active) {
+    this.picking = this.hdr && active
+    pressed(this.pickButton, this.picking)
+    if (this.picking) {
+      this.image.showCompare(false)
+      this.image.frame.focus({ preventScroll: true })
+    }
+    this.image.explain()
+  }
+
+  toggleFull(value = !this.dialog.classList.contains('full')) {
+    this.dialog.classList.toggle('full', value)
+    this.fullButton.replaceChildren(sign(value ? 'collapse' : 'expand', 19))
+    this.fullButton.title = value ? this.words.expand : this.words.collapse
+    this.fullButton.setAttribute('aria-label', this.fullButton.title)
+    shortcut(this.fullButton, 'U')
+    this.image.resize()
+  }
+
+  switchGroup(group) {
+    if (!Object.hasOwn(groups, group) || (!this.hdr && ['lens', 'color'].includes(group))) return
+    this.group = group
+    for (const b of this.tabs.children) pressed(b, b.dataset.group === group)
+    this.fields.replaceChildren(...groups[group].map(k => this.control(k)))
+    this.fields.scrollTop = 0
+  }
+
+  pushHistory() {
+    const config = this.serialize()
+    if (JSON.stringify(this.history[this.index]) === JSON.stringify(config)) return
+    this.history.splice(this.index + 1)
+    this.history.push(config)
+    if (this.history.length > 50) this.history.shift()
+    this.index = this.history.length - 1
+    this.updateHistory()
+  }
+
+  updateHistory() {
+    this.undo.disabled = this.index < 1
+    this.redo.disabled = this.index >= this.history.length - 1
+  }
+
+  stepHistory(delta) {
+    const next = this.index + delta
+    if (!this.history[next]) return
+    this.index = next
+    this.apply(this.history[this.index], 'custom', false)
+  }
+
+  apply(config, label = 'custom', record = true) {
+    applyGrade(this.stage, config, this.options.setHour)
+    this.look = label
+    this.presets.value = label
+    for (const b of this.hours.children) pressed(b, b.dataset.hour === config.hour)
+    if (record) this.pushHistory()
+    this.updateHistory()
+    this.switchGroup(this.group)
+    this.image.explain()
+    this.requestFrame()
+  }
+
+  adjust(key, value) {
+    const { bank } = field(key)
+    if (bank === 'filters') this.stage.finish.tune({ [key]: value })
+    if (bank === 'lighting') {
+      this.stage.lighting.tune({ [key]: value })
+      if (key === 'adaptation') this.stage.lighting.adapted = null
+    }
+    if (bank === 'sun') {
+      const l = this.stage.lighting
+      const direction = { azimuth: l.azimuth, altitude: l.altitude, [key]: value }
+      l.setSun(direction.azimuth, direction.altitude)
+    }
+    this.look = this.presets.value = 'custom'
+    this.image.explain()
+    this.requestFrame()
+  }
+
+  control(key) {
+    const { bank, spec } = field(key)
+    const label = spec.name[this.lang]
+    const row = el('div', 'control')
+    const caption = el('label', '', label)
+    const range = el('input')
+    range.id = 'light-' + key
+    range.type = 'range'
+    range.dataset.key = key
+    caption.htmlFor = range.id
+    const number = el('input')
+    number.type = 'number'
+    number.inputMode = 'decimal'
+    number.setAttribute('aria-label', label)
+    const defaults = () => gradeFor('default', this.stage.lighting.hour)[bank][key]
+    const fmt = n => Number(n.toFixed(spec.step < .01 ? 3 : 2)).toString()
+    const { min, max, step } = spec
+    for (const input of [range, number]) Object.assign(input, { min, max, step })
+    // Allocate more of the focus slider to arm's reach. A linear 100 m
+    // control moves past a face in a single pixel at this panel width.
+    const logScale = key === 'focus' ? Math.log(max / min) : 0
+    if (logScale) {
+      Object.assign(range, { min: 0, max: 1000, step: 1 })
+      number.step = .01
+    }
+    const show = (n, fromRange = false) => {
+      number.value = fmt(n)
+      const progress = logScale ? Math.log(n / min) / logScale : (n - min) / (max - min)
+      if (!fromRange) range.value = String(logScale ? Math.round(1000 * progress) : n)
+      range.style.setProperty('--fill', (100 * progress) + '%')
+      if (logScale) range.setAttribute('aria-valuetext', number.value + ' m')
+      if (key === 'aperture') {
+        caption.textContent = label + (n ? '  ·  ƒ/' + fmt(8 / n) : '')
+        range.setAttribute('aria-valuetext', caption.textContent)
+      }
+      row.classList.toggle('touched', Math.abs(n - defaults()) > .00001)
+    }
+    const set = (n, fromRange = false) => {
+      const value = Math.min(max, Math.max(min, n))
+      show(value, fromRange)
+      this.adjust(key, value)
+    }
+    range.addEventListener('input', () => {
+      const n = range.valueAsNumber
+      set(logScale ? Math.round(100 * min * Math.exp(logScale * n / 1000)) / 100 : n, true)
+    })
+    if (logScale) range.addEventListener('keydown', event => {
+      const direction = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[event.key]
+      if (!direction) return
+      event.preventDefault()
+      const cm = Math.round(100 * number.valueAsNumber) + direction * (event.shiftKey ? 10 : 1)
+      set(cm / 100)
+      this.pushHistory()
+    })
+    range.addEventListener('change', () => this.pushHistory())
+    number.addEventListener('change', () => {
+      if (Number.isFinite(number.valueAsNumber)) set(number.valueAsNumber)
+      else show(this.serialize()[bank][key])
+      this.pushHistory()
+    })
+    number.addEventListener('keydown', event => {
+      if (event.key === 'Enter') number.blur()
+    })
+    const restore = button(this.words.restore + ' · ' + label, 'reset', () => {
+      set(defaults())
+      this.pushHistory()
+    }, true)
+    row.append(caption, restore, number, range)
+    show(this.serialize()[bank][key])
+    return row
+  }
+
+  requestFrame(reference = false) {
+    this.needReference ||= reference
+    if (!this.active || this.pending || this.busy) return
+    this.pending = requestAnimationFrame(() => {
+      this.pending = 0
+      if (!this.active || this.busy) return
+      this.render()
+    })
+  }
+
+  render(dt = 0) {
+    const { image, options, stage } = this
+    if (this.needReference && image.comparing) {
+      const current = this.serialize()
+      stage.finish.preview()
+      applyGrade(stage, this.pinned, options.setHour)
+      try {
+        options.redraw(0)
+        image.present(true)
+        this.needReference = false
+      } finally {
+        applyGrade(stage, current, options.setHour)
+      }
+    }
+    stage.finish.preview(this.diagnostic)
+    options.redraw(dt)
+    image.present()
+  }
+
+  setDiagnostic(mode) {
+    if (!this.hdr) return
+    this.diagnostic = mode
+    this.image.explain()
+    this.requestFrame()
+  }
+
+  toggleCompare() {
+    if (this.playing) this.stopPlayback()
+    this.setPicking(false)
+    this.image.showCompare(!this.image.comparing)
+    this.requestFrame(true)
+  }
+
+  pin() {
+    this.pinned = this.serialize()
+    this.image.notify(this.words.pinned)
+    this.requestFrame(true)
+  }
+
+  stopPlayback() {
+    this.playing = false
+    if (this.playFrame) cancelAnimationFrame(this.playFrame)
+    this.playFrame = 0
+    if (this.playButton) this.playLabel()
+  }
+
+  playLabel() {
+    const mode = this.playing ? 'stop' : 'start'
+    this.playButton.replaceChildren(sign(mode))
+    this.playButton.title = this.words[mode]
+    this.playButton.setAttribute('aria-label', this.words[mode])
+    pressed(this.playButton, this.playing)
+  }
+
+  togglePlayback() {
+    if (this.playing) return this.stopPlayback()
+    this.image.showCompare(false)
+    this.playing = true
+    this.playLabel()
+    let previous = performance.now()
+    const update = now => {
+      if (!this.active || !this.playing) return
+      if (!this.busy && !document.hidden) this.render(Math.min(.09, (now - previous) / 1000))
+      previous = now
+      this.playFrame = requestAnimationFrame(update)
+    }
+    this.playFrame = requestAnimationFrame(update)
+  }
+
+  async changeCamera(id) {
+    if (this.busy || !this.options.onCamera) return
+    const previous = this.camera
+    const filters = JSON.stringify(this.stage.finish.settings)
+    this.camera = id
+    this.busy = true
+    this.dialog.setAttribute('aria-busy', 'true')
+    this.image.notify(this.words.loading, true)
+    try {
+      await this.options.onCamera(id)
+      if (filters !== JSON.stringify(this.stage.finish.settings)) {
+        this.look = this.presets.value = 'custom'
+        this.pushHistory()
+      }
+      this.image.notify('')
+      this.switchGroup(this.group)
+      this.image.explain()
+    } catch (error) {
+      this.camera = previous
+      console.error(error)
+      this.image.notify(this.words.failed)
+    } finally {
+      this.dialog.querySelector('.camera-tools select').value = this.camera
+      this.busy = false
+      this.dialog.removeAttribute('aria-busy')
+      this.requestFrame(true)
+    }
+  }
+
+  keys(event) {
+    event.stopPropagation()
+    if (this.busy || event.target.type === 'number') return
+    const key = event.key.toLowerCase()
+    if (event.ctrlKey || event.metaKey) {
+      if (key === 'z') this.stepHistory(event.shiftKey ? 1 : -1)
+      else if (key === 'y') this.stepHistory(1)
+      else return
+    } else if (event.target.tagName === 'SELECT') return
+    else if (key === 'c') this.toggleCompare()
+    else if (key === 'f' && this.hdr) this.setPicking(!this.picking)
+    else if (key === 'h') this.toggleMeter()
+    else if (key === 'u') this.toggleFull()
+    else return
+    event.preventDefault()
+  }
+
+  toggleMeter() {
+    this.image.meter.hidden = !this.image.meter.hidden
+    this.image.lastSample = 0
+    pressed(this.meterButton, !this.image.meter.hidden)
+    this.requestFrame()
+  }
+
+  toolbar() {
+    const t = this.words
+    const top = el('header')
+    const identity = el('div', 'identity')
+    const seal = el('img')
+    seal.src = '/Interface/seal.svg'
+    seal.alt = ''
+    const name = el('div')
+    name.append(el('small', '', t.year), el('h1', '', t.studio))
+    identity.append(seal, name)
+    top.append(identity)
+    const tools = el('div', 'camera-tools')
+    if (this.options.views) {
+      const views = this.options.views.map(v => [v.id, v.name[this.lang]])
+      const list = select(t.camera, views, this.camera, id => this.changeCamera(id))
+      list.prepend(sign('camera', 20))
+      tools.append(list, button(t.viewReset, 'reset', () => this.changeCamera(this.camera), true))
+    } else tools.append(el('span', 'live-view', t.idle))
+    const nav = el('div', 'window-tools')
+    const locale = button(t.locale, null, () => {
+      this.lang = this.lang === 'pt' ? 'en' : 'pt'
+      this.options.onLanguage?.(this.lang)
+      this.layout()
+    })
+    locale.title = t.language
+    locale.className = 'locale'
+    this.fullButton = button(t.collapse, 'expand', () => this.toggleFull(), true)
+    shortcut(this.fullButton, 'U')
+    const back = button(this.standalone ? t.back : t.discard, this.standalone ? 'back' : 'close', () => this.close(), true)
+    nav.append(this.fullButton, locale, back)
+    top.append(tools, nav)
+    return top
+  }
+
+  imageTools() {
+    const t = this.words
+    const bar = el('div', 'screen-tools')
+    const pin = button(t.pin, 'pin', () => this.pin())
+    pin.title = t.pinHint
+    this.compareButton = button(t.compare, 'compare', () => this.toggleCompare())
+    pressed(this.compareButton, this.image.comparing)
+    this.pickButton = button(t.focusPick, 'focusPick', () => this.setPicking(!this.picking))
+    pressed(this.pickButton, this.picking)
+    this.pickButton.hidden = !this.hdr
+    this.meterButton = button(t.scope, 'meter', () => this.toggleMeter(), true)
+    shortcut(this.compareButton, 'C')
+    shortcut(this.pickButton, 'F')
+    shortcut(this.meterButton, 'H')
+    pressed(this.meterButton, !this.image.meter.hidden)
+    const shot = button(t.shot, 'camera', () => this.image.saveFrame(), true)
+    const inspect = select(t.previewLabel, filterViews.map(k => [k, t[k]]), this.diagnostic,
+      mode => this.setDiagnostic(mode))
+    inspect.hidden = !this.hdr
+    bar.append(pin, this.compareButton, this.pickButton, el('i', 'gap'), inspect, this.meterButton, shot)
+    if (this.standalone) {
+      this.playButton = button(t.start, 'start', () => this.togglePlayback(), true)
+      this.playLabel()
+      bar.append(this.playButton)
+    }
+    return bar
+  }
+
+  presetMenu() {
+    const t = this.words
+    const rows = [['custom', t.custom], ['entry', t.entry]]
+    const saved = savedGrade()
+    if (saved) rows.push(['saved', t.saved])
+    for (const [name, preset] of Object.entries(looks)) rows.push([name, preset.title[this.lang]])
+    const box = select(t.look, rows, this.look, id => {
+      if (id === 'entry') this.apply(this.entry, id)
+      else if (id === 'saved' && saved) this.apply(saved, id)
+      else if (Object.hasOwn(looks, id)) this.apply(gradeFor(id, this.stage.lighting.hour), id)
+    })
+    this.presets = box.querySelector('select')
+    this.presets.options[0].disabled = true
+    return box
+  }
+
+  rail() {
+    const t = this.words
+    const side = el('aside')
+    const heading = el('div', 'heading')
+    this.hours = el('div', 'hours')
+    this.hours.setAttribute('role', 'group')
+    this.hours.setAttribute('aria-label', t.hour)
+    for (const name of Object.keys(hours)) {
+      const b = button(t[name], name, () => {
+        const next = this.serialize()
+        next.hour = name
+        next.sun = gradeFor('default', name).sun
+        this.apply(next)
+      })
+      b.dataset.hour = name
+      pressed(b, name === this.stage.lighting.hour)
+      this.hours.append(b)
+    }
+    const row = el('div', 'preset-line')
+    this.undo = button(t.undo, 'undo', () => this.stepHistory(-1), true)
+    this.redo = button(t.redo, 'redo', () => this.stepHistory(1), true)
+    shortcut(this.undo, 'Control+Z')
+    shortcut(this.redo, 'Control+Y')
+    row.append(this.presetMenu(), this.undo, this.redo)
+    heading.append(this.hours, row)
+    this.tabs = el('div', 'tabs')
+    for (const name of Object.keys(groups)) {
+      const b = button(t[name], null, () => this.switchGroup(name))
+      b.dataset.group = name
+      b.disabled = !this.hdr && ['lens', 'color'].includes(name)
+      this.tabs.append(b)
+    }
+    if (!this.hdr) heading.append(el('p', 'basic', t.basic))
+    this.fields = el('div', 'fields')
+    this.switchGroup(this.group)
+    this.updateHistory()
+    side.append(heading, this.tabs, this.fields, this.actions())
+    return side
+  }
+
+  actions() {
+    const t = this.words
+    const footer = el('footer')
+    const file = el('input')
+    file.type = 'file'
+    file.accept = 'application/json,.json'
+    file.hidden = true
+    file.addEventListener('change', async () => {
+      const data = file.files[0]
+      if (!data) return
+      file.value = ''
+      try {
+        if (data.size > 16384 || !this.restore(await data.text())) throw Error('Invalid file')
+        this.image.notify(t.loadOk)
+      } catch { this.image.notify(t.loadError) }
+    })
+    const read = button(t.import, 'import', () => file.click())
+    const write = button(t.export, 'export', () => {
+      const data = this.serialize()
+      download(new Blob([JSON.stringify(data, null, 2) + '\n'], { type: 'application/json' }),
+        'Constantinople-' + data.hour + '-light.json')
+    })
+    const reset = button(t.reset, 'reset', () => this.apply(gradeFor('default', this.stage.lighting.hour), 'default'))
+    const apply = button(this.standalone ? t.keep : t.apply, 'apply', () => {
+      if (!this.standalone) return this.close(true)
+      try {
+        localStorage.setItem(savedKey, JSON.stringify(this.serialize()))
+        this.look = 'saved'
+        this.presets.parentElement.replaceWith(this.presetMenu())
+        this.image.notify(t.saveOk)
+      } catch { this.image.notify(t.saveError) }
+    })
+    apply.className = 'primary'
+    const files = el('div', 'files')
+    const final = el('div', 'confirm')
+    files.append(file, read, write)
+    final.append(reset, apply)
+    footer.append(files, final)
+    return footer
+  }
+
+  layout() {
+    this.dialog.lang = this.lang === 'pt' ? 'pt-BR' : 'en'
+    this.dialog.setAttribute('aria-label', this.words.studio)
+    this.image.labels()
+    const screen = el('main')
+    screen.append(this.image.wrap, this.imageTools())
+    this.dialog.replaceChildren(this.toolbar(), screen, this.rail())
+    this.requestFrame()
+  }
+}
+
+export function mountGrade(options) {
+  return new Grade(options)
+}
