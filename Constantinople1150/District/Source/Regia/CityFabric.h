@@ -15,7 +15,7 @@ class UCityFabric : public UBlueprintFunctionLibrary
 public:
     UFUNCTION(BlueprintCallable, Category="Architecture")
     static UStaticMesh* ImportPiece(const FString& Name,const FString& File,
-        const TArray<UMaterialInterface*>& Finishes,bool bNanite,bool bCollision,bool bDistanceField);
+        const TArray<UMaterialInterface*>& Finishes,bool bNanite,bool bCollision,bool bDistanceField,const TArray<FVector>& HullPoints,const TArray<int32>& HullSizes);
 
     UFUNCTION(BlueprintCallable, Category="Architecture")
     static void FinishConstruction();

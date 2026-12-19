@@ -77,7 +77,7 @@ def texture(name,kind):
     # Budget about 34 MiB for the BC1 colour mip chains of the four
     # close vaults. Keep normal and packed maps distance streamed.
     painted=trim and kind=='Color'
-    sig=stamp(path)+'_'+kind+('06' if painted else '05' if panel or trim else '03')
+    sig=stamp(path)+'_'+kind+('06' if painted or panel else '05' if trim else '03')
     if not SURFACES and cache.get(ident)==sig and lib.does_asset_exist(ident):
         textures[name]=lib.load_asset(ident)
         return textures[name]
@@ -93,7 +93,9 @@ def texture(name,kind):
     # Keep the small figure set resident. Fast travel from the market
     # must not put an upsampled low mip on the entire sanctuary.
     if panel or painted:setprops(obj,never_stream=True)
-    if trim:setprops(obj,address_x=u.TextureAddress.TA_CLAMP,address_y=u.TextureAddress.TA_CLAMP)
+    if trim or panel:
+        address=u.TextureAddress.TA_WRAP if name=='Panel_SilverVine_C' else u.TextureAddress.TA_CLAMP
+        setprops(obj,address_x=address,address_y=u.TextureAddress.TA_CLAMP)
     save(obj)
     textures[name]=obj
     cache[ident]=sig;savecache()
@@ -156,6 +158,8 @@ def expr(kind,col,**kwargs):
     n=edit.create_material_expression(master,getattr(u,'MaterialExpression'+kind),-2600+col*265,-920+row*255)
     if not n:raise RuntimeError('Node class unavailable '+kind)
     return setprops(n,**kwargs)
+def field_join(r):
+    return r.get('mosaic') in ('Panel_Apse_C','Panel_Gabriel_C','Panel_Michael_C')
 def makeparent(label,r):
     global master,nextrow
     path=matfolder+label
@@ -177,12 +181,26 @@ def makeparent(label,r):
     rough=scalar('Roughness',1.)
     metal=scalar('Metallic',0.)
     normal=None
+    glass=r.get('colorMap')=='Smalt_C'
+    texUV=expr('TextureCoordinate',0,u_tiling=2.034,v_tiling=2.034) if glass else None
     if r.get('colorMap'):
-        color=sample('Color','Albedo',r['colorMap'])
-        base=mul(base,color,4)
+        color=sample('Color','Albedo',r['colorMap'],texUV)
+        body=color
+        if glass:
+            # Tiling a scanned light gradient paints giant dark squares on
+            # otherwise continuous gold. Subtract a low frequency estimate
+            # while preserving the measured mean and individual facets.
+            low=sample('Color','','Smalt_C',texUV)
+            setprops(low,mip_value_mode=u.TextureMipValueMode.TMVM_MIP_LEVEL,const_mip_value=6)
+            # A slightly sharper mip supplies more of the narrow bedding
+            # line when a cube covers just two or three screen pixels.
+            setprops(color,mip_value_mode=u.TextureMipValueMode.TMVM_MIP_BIAS,const_mip_value=-1)
+            delta=add(color,mul(low,-1.,4),5)
+            body=op('Saturate',add(mul(delta,1.24,5),[.58837,.32189,.05340],6),col=7)
+        base=mul(base,body,4)
         if r.get('cutout'):plug((color,'A'),'OPACITY_MASK')
     if r.get('normalMap'):
-        normal=sample('Normal','Relief',r['normalMap'])
+        normal=sample('Normal','Relief',r['normalMap'],texUV)
         if r.get('waves'):
             # Two close slopes in the vertex tangent basis. A short drift
             # of the fine normal keeps a stable reflection at distance.
@@ -194,7 +212,7 @@ def makeparent(label,r):
             ripple=sample('Normal','','WaveRelief_N',second)
             normal=op('Normalize',add(normal,mul(ripple,[.497,.497,0.],4),5),col=6)
     if r.get('armMap'):
-        mask=sample('Masks','Properties',r['armMap'])
+        mask=sample('Masks','Properties',r['armMap'],texUV)
         plug((mask,'R'),'AMBIENT_OCCLUSION')
         rough=mul((mask,'G'),rough)
         metal=mul((mask,'B'),metal)
@@ -205,7 +223,16 @@ def makeparent(label,r):
         image=sample('Color','Inlay',r['mosaic'],coords)
         relief=add(.736,mul((color,'R'),.462,3),4)
         figure=mul(mul(image,v,4),relief,5)
-        coverage=(v,'A')
+        coverage=mul((v,'A'),scalar('ShowImage',1.),4)
+        if field_join(r):
+            # The warm tones outside the outline carry illustrative tiles
+            # at an unrelated scale. Use the actual lining in these areas,
+            # including between wing and staff. Vertex alpha isolates the
+            # transition, protecting gold haloes and the Child's vesture.
+            rim=op('Saturate',add(5.,mul((v,'A'),-5.,4),5),col=6)
+            amber=add((image,'R'),mul((image,'B'),-4.6,4),5)
+            gold=op('Saturate',mul(add(amber,-.275,5),4.18,6),col=7)
+            coverage=mul(coverage,add(1.,mul(mul(rim,gold,7),-1.,7),8),8)
         if r.get('drawing'):
             # Fossati watercolours. Pale paper lets the gold shine through.
             # Ochre wash and lime ground have similar luminance. Isolate
@@ -366,6 +393,12 @@ def use(name,r):
     key=matfolder+'MI_'+name
     label='M_Stone'+''.join('_'+tag for field,tag in [('colorMap','C'),('normalMap','N'),('armMap','M'),('fine','Detail'),('glow','Glow'),('both','Shell'),('cutout','Mask'),('foliage','Leaf'),('thin','Glass'),('sunGlass','SunGlass')] if r.get(field))
     sig=hashlib.sha256((version+json.dumps(r,sort_keys=True)).encode()).hexdigest()
+    if r.get('colorMap')=='Smalt_C':
+        label+='_Tessera02'
+        sig+='-glass02'
+        if field_join(r):
+            label+='_Contour01'
+            sig+='-contour01'
     if r.get('waves'):label+='_Ripples'
     if r.get('litWeave'):label+='_Veil'
     if r.get('weathered'):label+='_Weather01'
@@ -374,7 +407,9 @@ def use(name,r):
     if r.get('relief'):label+='_Expression01'
     if r.get('nap'):label+='_Wool'
     if r.get('flour'):label+='_Dusting01'
-    if r.get('mosaic'):label+='_Mosaic01'
+    if r.get('mosaic'):
+        label+='_Mosaic02'
+        sig+='-coverage02'
     if r.get('drawing'):
         label+='_Survey02'
         sig+='-survey02'
@@ -418,7 +453,9 @@ for name,r in world['meshes'].items():
     # Version 04 supplies the tangent basis and keeps an undamaged fallback mesh.
     sig='04'+r['hash']
     if not obj or MESHES or cache.get(path)!=sig:
-        obj=u.CityFabric.import_piece(name,str(data/(name+'.regia')),[materials[k] for k in r['materials']],r['nanite'],r['collision'],r['df'])
+        hulls=r.get('convex',[])
+        points=[V(*point) for hull in hulls for point in hull]
+        obj=u.CityFabric.import_piece(name,str(data/(name+'.regia')),[materials[k] for k in r['materials']],r['nanite'],r['collision'],r['df'],points,[len(h) for h in hulls])
         req(obj,'import '+name)
         pending.append((path,obj,sig))
         if len(pending)>=8:commit()
@@ -460,6 +497,12 @@ if people:
     count=ensemble.cast_residents(people,str(data/world.get('motions','Motions.regiaanim')),str(data/'Visits.regiapath'))
     req(count==world['population'],'resident count mismatch')
     info('resident population '+str(count))
+if world.get('wares'):
+    book=world['wares']
+    store=spawn(u.RegiaProps,'Market wares')
+    library=[meshes[v['mesh']] for v in book['types'].values()]
+    req(store.stock(library,json.dumps(book,separators=(',',':'))),'invalid prop catalogue')
+    info(str(len(library))+' ware types at '+str(len(book['places']))+' places')
 arrays=defaultdict(list)
 singles=[]
 for row in world['actors']:
@@ -480,6 +523,8 @@ for row in singles:
     name,x,y,z,a,sx,sy,sz,limit,static,style=row
     r=world['meshes'][name]
     obj=tag(actors.spawn_actor_from_object(meshes[name],V(x*100,y*100,z*100),R(pitch=0,yaw=a,roll=0)),name,style)
+    if any(k.startswith('Panel_') for k in r['materials']):
+        setprops(obj,tags=['Regia','ChurchGlass']+([style] if style else []))
     obj.set_actor_scale3d(V(sx,sy,sz))
     comp=obj.static_mesh_component
     comp.set_collision_profile_name('BlockAll' if r['collision'] else 'NoCollision')

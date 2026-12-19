@@ -80,14 +80,49 @@
   "sha256": "5375c6eef6297c7335e034b434b410d3f4b8a29c0d36358d9e7309e3bdbe02ca"
  },
  {
+  "file": "District/Art/Original/ArchangelMichael.png",
+  "size": 3875055,
+  "sha256": "c326ea1dd92dbae7dbbc28898b5e094c8b89096a2fc6f457b6ffb6bc92ca9d56"
+ },
+ {
   "file": "District/Art/Original/Chalkites.png",
   "size": 4231111,
   "sha256": "c4bd85dae0ebbcb95b5c386a0e30ee248e970927aad7dd1deac0c1cca773595d"
  },
  {
+  "file": "District/Art/Original/Gabriel.png",
+  "size": 4066366,
+  "sha256": "bf9e15023fd0d488876714d781adfe55c15ce829945be7a644242539397c5218"
+ },
+ {
   "file": "District/Art/Original/Hexapterygon.png",
   "size": 4302550,
   "sha256": "43a1f23bfb0863a141c194eaa3619f55fed05073acf0bbe8e4cf274a5244324a"
+ },
+ {
+  "file": "District/Art/Original/Pantokrator.png",
+  "size": 4153644,
+  "sha256": "8700b043e012399e269bd45812d7f7c1849f4fff98e00d7704e85c46fc0ef4ec"
+ },
+ {
+  "file": "District/Art/Original/RoyalLunette.png",
+  "size": 4465301,
+  "sha256": "9657298560f1bc352b480b1e50c938eaf912f1563159f2127aa3ae12172f974b"
+ },
+ {
+  "file": "District/Art/Original/SilverVine.png",
+  "size": 4059797,
+  "sha256": "eac416fda35453eb8b4c5aee2f82f71d9481143151875037f55f94577d30d189"
+ },
+ {
+  "file": "District/Art/Original/Theotokos.png",
+  "size": 4239692,
+  "sha256": "ecf67678ded88031db72a93fed47826ab2215a7dc8dfff11e4d4295a90009d6a"
+ },
+ {
+  "file": "District/Art/Original/Vestibule.png",
+  "size": 4303123,
+  "sha256": "dacaf64ab53a0d75bbb5e7fdd8be51226039b878efef15216057bb18b515431a"
  },
  {
   "file": "District/Art/PublicDomain/Apse/source.jpg",

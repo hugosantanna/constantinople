@@ -36,3 +36,5 @@ Constantinople1150/District/Art/Shared/NarthexVaults.placement.json -text whites
 Constantinople1150/District/Art/Shared/Vault2/*.png filter=lfs diff=lfs merge=lfs -text
 Constantinople1150/District/Art/Shared/Augustaion/Courser.npz filter=lfs diff=lfs merge=lfs -text
 Constantinople1150/District/Art/PublicDomain/**/*.gltf text eol=lf
+*.inl text eol=lf
+Constantinople1150/District/Art/Original/*.png filter=lfs diff=lfs merge=lfs -text

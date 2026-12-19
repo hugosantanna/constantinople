@@ -4,6 +4,8 @@ Dome height above floor ~55.5 m. The exact 1150 profile is uncertain.
 """
 from transept import *
 import mosaic
+from vaultlights import glasses
+import apse
 def dome_point(r,a,z):
     return circle(0,0,r,a,z)
 def strip(p,mat,low,high,n,a=0,span=360,inward=False,c=.952,ripple=.0,mode='sphere',dx=0.,tilt=0.):
@@ -284,45 +286,23 @@ def semidome(angle):
     match the chords through which the two exedras and axial vault enter."""
     cap=Frame(Piece('Axial'+str(angle)),16.672*cos(radians(angle)),0,0,angle)
     R=15.762;Z=SPRING
+    glasses(cap.sub(a=-90),glass,'Axial',R,R,Z,1.255)
     for k in (-1,0,1):
         # Local positive Y is outwards along the radius of the side conch.
         a=cap.sub(a=-90+60*k)
         d=14.404 if k else 13.958
         rise=sqrt(R*R-d*d)
-        cut=acos(d/R)
-        # At angle t the sectional radius to the arch at y=d is d/cos(t).
-        def sample(t,v,outer=False):
-            f=acos(min(1.,d/(R*cos(t))))
-            u=f+(pi*.5-f)*v
-            q=R+(1.255 if outer else 0)
-            pos=(q*cos(u)*sin(t),q*cos(u)*cos(t),Z+q*sin(u))
-            return pos,unit(minus((0,0,Z),pos))
-        N=36; M=32
-        for i in range(N):
-            lo=mix(-pi/6.,pi/6.,i/N)
-            hi=mix(-pi/6.,pi/6.,(i+1)/N)
-            for j in range(M):
-                for out in (False,True):
-                    args=[(lo,j/M),(hi,j/M),(hi,(j+1)/M),(lo,(j+1)/M)]
-                    if j==M-1:args.pop(-1)
-                    if out:args.reverse()
-                    pts,ns=zip(*(sample(t,v,out) for t,v in args))
-                    material='Lead' if out else 'GoldVault'
-                    if not out and j==0 and abs(hi)<cut:material='BlueSmalt'
-                    uv=[(pt[0]*1.087,(pt[2]*.746-pt[1]*.731)*1.098) for pt in pts]
-                    a.face(material,pts,.932,uv=uv,normal=[times(n,-1) for n in ns] if out else list(ns))
-            if i%4==0:
-                for j in range(M):
-                    pt0,_=sample(lo,j/M,True);pt1,_=sample(lo,(j+1)/M,True)
-                    a.rod('Lead',pt0,pt1,.067,n=6,c=.799)
+
         # A broad band at the join between main half dome and axial barrel.
-        depth=3.046 if k else 8.429
+        east=(angle==0 and not k)
+        depth=3.046 if k else apse.X-16.672-d+.178 if east else 8.429
         cy=d+depth*.5-.178
-        if angle==0 and not k:mosaic.angel(a,cy,Z,rise-.074,depth,1.224)
+        if east:mosaic.angel(a,cy,Z,rise-.074,depth,1.224)
         else:a.arch('GoldVault',0,cy,Z,rise-.074,depth,1.224,n=41)
         a.arch('PaleBrick',0,cy,Z,rise+1.028,depth+.071,.263,n=41)
         a.arch('Lead',0,cy,Z,rise+1.242,depth+.154,.196,n=41)
         for s in [-1,1]:
+            if east and s==1:continue
             edge=cy+s*(depth*.5-.099)
             a.arch('BlueSmalt',0,edge,Z,rise-.156,.593,.36,n=39)
             a.arch('RedSmalt',0,edge+.316,Z,rise-.144,.14,.294,n=39)
@@ -332,7 +312,7 @@ def semidome(angle):
             # to the great half-dome and visible above the lower roof.
             conch=a.sub(0,d+2.501)
             conch.arch('Lead',0,.03,Z,rise+1.308,.667,.156,n=37)
-            curved_cap(conch,Z,rise+.039,rise-.063,32,14,'Lead','GoldVault',0.,180.,1.121,20,6,1.14)
+            glasses(conch,glass,'Corner',rise+.039,rise-.063,Z,1.121)
             for side in [-1,1]:
                 a.box('GoldVault',side*(rise+.579),cy,22.721,1.198,3.074,.945)
             conch.drum('Lead',0,0,Z+rise+.911,.639,.231,n=18)
@@ -413,39 +393,41 @@ def west_lunette():
         a.box('Lead',0,0,31.447,1.071,1.944,.214,.031)
     p.mesh.save()
 def east_apse():
-    p,q=point_pair('Sanctuary',38.019,0,0,-90)
+    p,q=point_pair('Sanctuary',apse.X,0,0,-90)
     # Three principal faces. Two short returns meet the wall and the
     # marble bench follows the circle. The stagger is visible on pl. 19.
-    R=7.276
+    R=apse.R
     shell.bema_end(p,q,R,skirt,revet,bands)
     # The dome over the eastern sanctuary continues the axial barrel.
-    curved_cap(p,23.651,R,7.391,44,21,'Lead','GoldVault',0.,180.,1.17,26,0,art='Apse')
+    glasses(p,glass,'Apse',R,apse.H,apse.BASE,apse.SKIN)
     # One semicircular cornice in front of the five wall facets. The
     # polygonal exterior has its own masonry and flashing.
-    for m,z,h,ri in [('GoldVault',22.497,.214,6.913),('Limestone',22.673,.149,6.813),
-                     ('Black',22.808,.073,6.731),('MarbleCut',22.871,.115,6.69),
-                     ('Proconnesian',22.959,.161,6.593),('GoldVault',23.097,.569,6.982)]:
-        ro=7.724
+    # The stepped lip and garland sit below the original sloping sills.
+    for m,z,h,ri in [('GoldVault',22.232,.214,6.175),('Limestone',22.409,.149,6.099),
+                     ('Black',22.538,.081,6.022),('MarbleCut',22.61,.115,5.973),
+                     ('Proconnesian',22.711,.161,5.896),('GoldVault',22.86,.247,6.182)]:
+        ro=7.336
         p.lathe(m,0,0,z,[(0.,ro),(h,ro),(h,ri+.031),(h-.019,ri),(.018,ri),(0.,ri+.032),(0.,ro)],96,caps=False,smooth=False,a=0.,span=180.)
-    for j in range(3):
-        p.arch(['BlueSmalt','RedSmalt','GoldVault'][j],0,-.329+j*.138,23.654,R-.261,.144,.307,n=46,rise=7.032)
+    from archscript import rim
+    rim(p)
     # Floor across the curved end and high seating of the clergy.
-    p.drum('MarbleCut',0,0,-.32,7.541,.315,48,c=.92)
-    q.drum('Collision',0,0,-.479,7.447,.48,48)
+    p.drum('MarbleCut',0,0,-.32,6.615,.315,48,c=.92)
+    q.drum('Collision',0,0,-.479,6.515,.48,48)
     p.box('Proconnesian',0,0,-.229,14.844,1.221,.234,.018,c=.88,offset=True)
     q.slab('Collision',0,0,.009,14.903,1.215,.258)
     for j in range(5):
-        radius=6.62-j*.408;ht=1.057-j*.204
-        p.lathe('Proconnesian',0,0,0,[(.002,radius),(ht,radius),(ht,radius-.392),(0,radius-.392)],42,caps=False,a=0,span=180.)
-        p.ring('RedMarble',0,0,ht-.083,radius-.385,.047,38,6,a=0,span=180.)
-        q.lathe('Collision',0,0,0,[(-.162,radius+.06),(ht,radius+.06),(ht,radius-.412),(-.146,radius-.412)],28,caps=False,a=0,span=180.)
+        radius=6.128-j*.346;ht=1.057-j*.204
+        p.lathe('Proconnesian',0,0,0,[(.002,radius),(ht,radius),(ht,radius-.334),(0,radius-.334)],42,caps=False,a=0,span=180.)
+        p.ring('RedMarble',0,0,ht-.083,radius-.329,.047,38,6,a=0,span=180.)
+        q.lathe('Collision',0,0,0,[(-.162,radius+.06),(ht,radius+.06),(ht,radius-.351),(-.146,radius-.351)],28,caps=False,a=0,span=180.)
     for s in [-1,1]:
-        p.box('RedBrick',s*7.735,.043,-.337,1.198,1.344,23.966)
-        p.box('GoldVault',s*7.132,.083,5.06,.543,1.654,18.572)
-        bands(p.sub(7.078*s,.057,0,90*s),1.798,22.673,0,.752,1.103)
-        # Conceal the end of the polygonal masonry behind its gold return.
-        p.box('GoldVault',s*7.154,-.733,5.046,.491,.148,18.582,.012)
-        q.box('Collision',s*7.58,0,-.411,1.295,1.671,13.091)
+        p.box('RedBrick',s*7.21,.327,-.337,1.981,1.261,23.431)
+        p.box('GoldVault',s*6.527,.246,5.06,.703,1.093,18.035)
+        bands(p.sub(6.649*s,.071,0,90*s),1.663,22.098,0,.723,1.046)
+        # The apse narrows inside the two broader bema returns.
+        p.box('GoldVault',s*6.701,-.286,5.046,1.117,.102,18.031,.012)
+        p.box('MarbleCut',s*6.687,-.288,.052,1.117,.105,5.01,.017)
+        q.box('Collision',s*7.003,.246,-.411,1.679,1.149,13.091)
     lamp(p.pt(0.,2.067,10.97),'SkyFill',167,1481,5230)
     lamp(p.pt(0.,-1.62,24.873),'SkyFill',289,1550,5060)
     paired(p,q)
@@ -457,8 +439,30 @@ def upper_church():
     pendentives();high_lights()
     glass=Piece('DrumLattices',cast=False,df=False,nanite=False)
     great_dome();glass.save()
+    glass=Piece('ConchLights',cast=False,df=False,nanite=False)
     semidome(0);semidome(180);west_lunette();east_apse()
+    glass.save()
     dome_views()
+    sightlines()
+def sightlines():
+    # Exercise mouse wheel, limits, controller cycle, release and re-entry
+    # through the same camera interpolation used while walking.
+    angles=[82.,38.,27.,20.,14.,10.,10.,14.,10.,38.,82.,38.]
+    inspection('StudyLens',[stop('Step%02d'%k,17.15,.083,.164,49.13,-.21,1.12)+[a] for k,a in enumerate(angles)])
+    inspection('Virgin',[
+        stop('Doors',-33.246,.056,0,22,0,2.284),
+        stop('FromDoors',-33.246,.056,0,20.3,0,1.456)+[20.],
+        stop('West',-21.663,1.233,0,23.8,-1.12,1.451)+[32.],
+        stop('Crossing',-.394,4.632,0,33.68,-6.47,1.673)+[31.],
+        stop('Near',12.331,5.76,0,38.623,-11.,1.771)+[31.],
+        stop('Mother',12.331,5.76,0,42.2,-11.,1.829)+[19.],
+        stop('Axis',17.15,.083,.164,48.92,-.24,1.615)+[37.],
+        stop('Gabriel',17.84,3.074,0,55.57,12.25,1.664)+[28.],
+        stop('Foot',25.993,.027,.156,61.31,-.143,1.844)+[22.],
+        stop('Windows',37.237,.091,.156,81.5,-1.,1.59)+[38.],
+        stop('Candle',12.331,5.76,0,41.8,-11.,2.049,True,True)+[29.],
+        stop('Rest',-33.246,.056,0,22,0,2.05,True,True)])
+
 def dome_views():
     inspection('Dome',[
         stop('Doors',-33.246,.056,0,22,0,2.171),

@@ -17,6 +17,7 @@ vertex=np.dtype([('pos','<3f'),('normal','<3f'),('uv','<2f'),('detail','<2f'),('
 world=json.loads((DATA/'world.json').read_text('utf8'))
 objects=world['meshes']
 areas={
+    'Glass':((0.,0.),51.,['Witnesses','Smalt','GoldStudy']),
     'Well':((-172.,167.),30.,['HousePortrait','WellHouse']),
     'Weaver':((-192.,88.),25.,['RoomLife','Hearth','HouseLoom']),
     'Bread':((-141.,132.),23.,['Bread','BreadWalk','Dough','Loaves']),

@@ -4,6 +4,7 @@
 #if WITH_EDITOR
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "PhysicsEngine/BodySetup.h"
+#include "PhysicsEngine/ConvexElem.h"
 #include "MeshDescription.h"
 #include "StaticMeshAttributes.h"
 #include "StaticMeshCompiler.h"
@@ -14,12 +15,31 @@
 #endif
 
 UStaticMesh* UCityFabric::ImportPiece(const FString& Name,const FString& File,const TArray<UMaterialInterface*>& Finishes,
-    bool bNanite,bool bCollision,bool bDistanceField)
+    bool bNanite,bool bCollision,bool bDistanceField,const TArray<FVector>& HullPoints,const TArray<int32>& HullSizes)
 {
 #if WITH_EDITOR
     if(Name.IsEmpty() || !Finishes.Num())return nullptr;
     for(TCHAR C:Name)if(!FChar::IsAlnum(C) && C!='_')return nullptr;
     for(UMaterialInterface* M:Finishes) if(!M)return nullptr;
+    // Keep separate legs, cart body and handles hollow between their hulls.
+    // Unlike architectural collision, no triangle mesh simulates as a rigid body.
+    int32 Offset=0;
+    TArray<FKConvexElem> Convex;
+    if(HullSizes.Num()>8 || (!HullSizes.IsEmpty() && (bCollision || bNanite)))return nullptr;
+    for(const int32 CountInPart : HullSizes)
+    {
+        if(CountInPart<4 || CountInPart>64 || Offset+CountInPart>HullPoints.Num())return nullptr;
+        FKConvexElem& Part=Convex.AddDefaulted_GetRef();
+        Part.VertexData.Reserve(CountInPart);
+        for(int32 J=0; J<CountInPart; ++J)
+        {
+            const FVector Point=HullPoints[Offset++];
+            if(Point.ContainsNaN())return nullptr;
+            Part.VertexData.Add(Point*100.);
+        }
+        Part.UpdateElemBox();
+    }
+    if(Offset!=HullPoints.Num())return nullptr;
     TArray<uint8> Bytes;
     if(!FFileHelper::LoadFileToArray(Bytes,*File))return nullptr;
     FMemoryReader Read(Bytes);
@@ -157,7 +177,8 @@ UStaticMesh* UCityFabric::ImportPiece(const FString& Name,const FString& File,co
     if(!Mesh->GetBodySetup())Mesh->CreateBodySetup();
     auto* Body=Mesh->GetBodySetup();
     Body->CollisionTraceFlag=bCollision?CTF_UseComplexAsSimple:CTF_UseSimpleAsComplex;
-    Body->bDoubleSidedGeometry=true;
+    Body->AggGeom.ConvexElems=MoveTemp(Convex);
+    Body->bDoubleSidedGeometry=HullSizes.IsEmpty();
     Body->InvalidatePhysicsData();
     Mesh->Build(true);
     Mesh->MarkPackageDirty();

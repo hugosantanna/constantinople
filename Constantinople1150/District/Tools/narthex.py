@@ -4,10 +4,8 @@ coursing, the open leaves and most metalwork are interpretive.
 """
 from precinct import *
 import envelope as shell
-from transfer import inject
 import mosaic
 from fixtures import fixtures,hang,standard
-from PIL import Image
 FLOOR=-.013
 WALL_IN=1.781
 WALL_MID=1.495
@@ -21,14 +19,6 @@ FIVE=(-27.18,-14.203,0.,14.203,27.18)
 CENTRES=(-27.18,-20.874,-14.203,-7.166,0.,7.166,14.203,20.874,27.18)
 HALF=31.09
 def masterpiece():
-    # The unmodified digital reproductions are CC0, by Myrabella. Use a UV
-    # projection over the same glass and foil as the surrounding wall.
-    for key,ax,ay in [('RoyalLunette',2048,2048),('Vestibule',2048,2048),('Apse',2048,2048)]:
-        name='Panel_'+key
-        if not (TEXTURES/(name+'_C.png')).exists():
-            im=Image.open(ART/'PublicDomain'/key/'source.jpg')
-            inject(name+'_C',im.resize((ax,ay),Image.Resampling.LANCZOS))
-        mosaic.register(key)
     clone('BronzeDoor','Bronze',[.64,.76,.83],metal=.91)
     clone('BronzeEdge','Gilt',[.82,.61,.451],metal=.919)
     clone('Silver','Gilt',[.743,1.132,3.242],rough=1.28,metal=.87)

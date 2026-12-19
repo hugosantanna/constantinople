@@ -676,7 +676,7 @@ def bema_end(p,q,R,skirt,revet,bands):
     # widths are inferred from the gallery drawing. Outermost returns meet
     # the existing side masonry and the vault lining is kept inside.
     for j,(angle,half) in enumerate([(-80.,10.),(-47.,23.),(0.,24.),(47.,23.),(80.,10.)]):
-        rad=R-.151
+        rad=R-.045
         thick=1.373
         reach=rad+thick
         b=p.sub(a=angle)
@@ -693,14 +693,14 @@ def bema_end(p,q,R,skirt,revet,bands):
         revet(a.sub(0,-thick*.5,0,180),inside,4.579,'Pavonazzetto','RedMarble',seed=j+4)
         ashlar(a,w,.737,-.609,4,.478,.233,1)
         fabric(a,w,.693,1.771,4.462,j*47,.913)
-        for level,(lo,spring,ht) in enumerate([(4.771,10.194,13.368),(13.768,18.909,23.537)]):
+        for level,(lo,spring,ht) in enumerate([(4.771,10.194,13.368),(13.768,18.909,23.147)]):
             m='PaleBrick' if j!=1 else 'OldBrick'
             if j in (0,4):
                 a.box(m,0,0,lo-.013,w,thick,ht-lo+.121)
                 a.box('GoldVault' if level else 'Giallo',0,-.687,lo-.058,inside,.11,ht-lo+.131)
                 fabric(a,w,.688,lo+.81,ht-.88,j+level,.792)
             else:
-                sz=(3.139 if angle else 3.478)-.173*level
+                sz=(2.914 if angle else 2.981)-.048*level
                 rise=sz*.46
                 large_light(a,sz,thick,lo,spring,rise,ht,2,m,'Giallo' if not level else 'GoldVault')
                 a.spandrel('GoldVault',0,-.687,spring,sz*.5,.105,ht,n=27,rise=rise)
@@ -725,11 +725,14 @@ def bema_end(p,q,R,skirt,revet,bands):
             a.box('GoldVault',copysign(1.291,angle),-.759,13.662,.247,.164,9.062,.014,c=.957)
             a.box('Giallo',copysign(1.291,angle),-.762,4.668,.241,.162,8.143,.013,c=.963)
         ledge(a,w,.673,22.919,.297,.27,'Bedrock')
-        a.box('OldBrick',0,.286,23.46,w+.043,thick-.287,.461)
-        a.box('Lead',0,.364,23.795,w+.141,thick+.18,.166,.027,c=.821)
+        a.box('OldBrick',0,.286,23.034,w+.043,thick-.287,.701)
+        a.box('Lead',0,.364,23.673,w+.141,thick+.18,.166,.027,c=.821)
         # Lead flashing runs from the polygon to the curved extrados.
         f=b.sub(y=rad-.027)
+        # End the two outer flashings east of the bema inscription.
         left,right=-w*.5,w*.5
-        folded(f,left,right,.407,1.507,lambda x,y:24.61+.465*(1.-abs(x)/3.651)-.334*y,23.697,pitch=.645,step=.662)
+        if angle==80.:left=-.954
+        if angle==-80.:right=.954
+        folded(f,left,right,.407,1.507,lambda x,y:24.367+.248*(1.-abs(x)/3.651)-.334*y,23.697,pitch=.645,step=.662)
         if angle in (-47.,47.):chute(a,copysign(2.362,angle),.951,23.818,.912)
         p.mesh.flush()

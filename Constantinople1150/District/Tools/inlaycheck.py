@@ -2,7 +2,7 @@
 from stonework import DATA,VERTEX
 from pathlib import Path
 import numpy as np
-import json,sys
+import json,sys,apse
 
 def mesh(key,source,record):
     file=DATA/(key+'.regia')
@@ -14,6 +14,45 @@ def mesh(key,source,record):
     selected=faces[faces[:,3]==record['materials'].index(source),:3]
     return points[np.unique(selected)],points[selected]
 
+def apse_measure(tri):
+    """Invert the baked UVs at plate landmarks, including actual interpolation
+    and opacity. Compare arc distances on the mesh with table on p.118.
+    The tiny changes of longitude between measures are not extra height."""
+    art=tri['detail'].astype('f8')*np.array([600.,900.])
+    xy=tri['pos'].astype('f8')
+    alpha=tri['rgba'][:,:,3]/255.
+    def locate(x,y):
+        delta=art-np.array([x,y])
+        w=delta[:,:,[0]]*delta[:,[1,2,0],1:]-delta[:,:,[1]]*delta[:,[1,2,0],:1]
+        w=w[:,:,[0]][:,[1,2,0],0]
+        use=(abs(w.sum(1))>1.e-8)&((w>=-1.e-8).all(1)|(w<1.e-8).all(1))
+        weights=w[use]
+        assert len(weights),(x,y)
+        weights/=weights.sum(1)[:,None]
+        op=(alpha[use]*weights).sum(1)
+        best=op.argmax()
+        assert op[best]>.87,(x,y,op[best])
+        q=weights[best]@xy[use][best]
+        t=np.arctan2((q[2]-apse.BASE)/apse.H,(q[0]-apse.X)/apse.R)
+        return q,apse.arc(t),apse.R*np.arcsin(q[1]/apse.R)
+    def check(label,reading,length,tol=.006):
+        assert abs(reading-length)<tol,(label,reading,length)
+        print(label,'%.3f m'%reading)
+    a,b=locate(294,22),locate(285.5,876)
+    check('Halo to footstool',b[1]-a[1],4.89)
+    c=a[0]-b[0]
+    angle=np.degrees(np.arctan2(c[2],-c[0]))
+    assert abs(angle-30.)<.06,angle
+    print('Inclination %.2f deg'%angle)
+    for label,u,v,size in [
+        ('Hood to left foot',65,831,4.39),('Head',65,168,.53),
+        ('Child excluding halo',254,621,1.99),('Head of child',254,318,.34)]:
+        check(label,locate(294,v)[1]-locate(294,u)[1],size)
+    for label,x,y,r,size in [
+        ('Full breadth',285.5,493,258.5,3.18),('Nimbus',294,125,105,1.04),
+        ('Child nimbus',294,279,55.5,.565),('Footrest front',249,846,198,2.34)]:
+        check(label,locate(x+r,y)[2]-locate(x-r,y)[2],size)
+
 def audit(key,source,record,materials):
     mat='Panel_'+source
     recipe=materials[mat].copy()
@@ -24,9 +63,24 @@ def audit(key,source,record,materials):
     d={'ImperialWall':lambda:x+38.35+.5*1.781+.151,
        'SouthPorch':lambda:y-35.126+4.272-.575,
        'Chalke':lambda:y-138.07+12.071+.5*1.547,
-       'Sanctuary':lambda:(np.sqrt(((x-38.019)**2+y*y)/7.276**2+((z-23.651)/7.391)**2)-1.)*7.391,
+       'Sanctuary':lambda:(np.sqrt(((x-apse.X)**2+y*y)/apse.R**2+((z-apse.BASE)/apse.H)**2)-1.)*apse.H,
+       'Axial0':lambda:np.hypot(y,z-23.654)-(np.sqrt(15.762**2-13.958**2)-.074),
        'GreatDome':lambda:(np.sqrt((x*x+y*y)/16.037**2+((z-44.831)/10.709)**2)-1.)*16.037}
+    if key=="Sanctuary":apse_measure(tri)
     deviation=np.max(np.abs(d[key]()))*1000.
+    if key=='Axial0':
+        assert (min(y)>-.0001 if source=='Gabriel' else max(y)<.0001),(source,min(y),max(y))
+        # The width is a linear distance down the barrel, the height
+        # follows its soffit. Exclude the halo for the recorded height.
+        art=v['detail'].astype('f8')
+        live=(v['rgba'][:,3]>192)&(art[:,1]<.965)&(art[:,1]>.10)
+        height=np.arctan2(z-23.654,abs(y))*(np.sqrt(15.762**2-13.958**2)-.074)
+        for coord,value,limits,expected in [
+            (0,x,(.084,.918),3.48),(1,height,(.079,.982),4.90)]:
+            f=np.polyfit(art[live,coord],value[live],1)
+            span=abs(np.diff(np.polyval(f,limits))[0])
+            assert abs(span-expected)<.001,(source,span)
+        print(source,'calibrated span 3.48 × 4.90 m, local Y range',round(min(y),3),round(max(y),3))
     tint=v['rgba'][:,3]
     blended=np.count_nonzero((tint>0)&(tint<255))
     assert min(tint)==0 and max(tint)==255 and blended>=120,(key,blended)
@@ -55,7 +109,7 @@ def audit(key,source,record,materials):
 def run(path):
     d=json.loads(path.read_text('utf8'))
     materials=d.get('materials') or d['surfaces']
-    for key,source in [('ImperialWall','RoyalLunette'),('SouthPorch','Vestibule'),('Chalke','Chalkites'),('Sanctuary','Apse'),('GreatDome','RoyalLunette')]:
+    for key,source in [('ImperialWall','RoyalLunette'),('SouthPorch','Vestibule'),('Chalke','Chalkites'),('Sanctuary','Apse'),('GreatDome','Pantokrator'),('Axial0','Gabriel'),('Axial0','Michael')]:
         audit(key,source,d['meshes'][key],materials)
 
 if __name__=='__main__':

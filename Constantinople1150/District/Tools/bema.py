@@ -323,7 +323,8 @@ def pavement():
     p,q=point_pair('BemaFloor')
     front=SCREEN_X-.576
     width=SIDE+.456
-    end=38.119
+    import apse
+    end=apse.X+.104
     length=end-front
     cx=.5*(front+end)
     q.slab('Collision',cx,0,HIGH,length,width*2,.342)
@@ -357,10 +358,10 @@ def pavement():
                 a1.slab('Proconnesian',0,0,.006,.406,.406,.041,.003,c=.934)
                 a1.drum('Planished',0,0,-.017,.178,.029,24)
     # D-shaped end, lapping the bottom riser of the existing synthronon.
-    rad=4.734
-    p.lathe('MarbleCut',38.019,0,0,[(.004,rad),(HIGH-.008,rad),(HIGH-.008,0.)],50,caps=False,a=-90.,span=180.)
-    q.lathe('Collision',38.019,0,0,[(-.262,rad),(HIGH-.002,rad),(HIGH-.002,0.)],30,caps=False,a=-90.,span=180.)
-    p.ring('Verde',38.019,0,HIGH-.026,4.115,.053,n=70,a=-90.,span=180.)
+    rad=4.478
+    p.lathe('MarbleCut',apse.X,0,0,[(.004,rad),(HIGH-.008,rad),(HIGH-.008,0.)],50,caps=False,a=-90.,span=180.)
+    q.lathe('Collision',apse.X,0,0,[(-.262,rad),(HIGH-.002,rad),(HIGH-.002,0.)],30,caps=False,a=-90.,span=180.)
+    p.ring('Verde',apse.X,0,HIGH-.026,3.978,.053,n=70,a=-90.,span=180.)
     paired(p,q)
 
 def finial():
@@ -706,6 +707,10 @@ def coronet():
     # bundles at the stone rim to a set of vertical lower suspensions.
     from fixtures import catalog
     p=Frame(Piece('HangingCorona',df=False))
+    # First screen-level test from the floor at the western doors. Carry
+    # the rings above the tangent to the apse instead of across the halo.
+    # Paul describes tiers and a central disk but gives no heights for 1150.
+    outer,inner,centre=21.683,19.445,21.88
     for i in range(20):
         a=p.sub(a=18*i+9.)
         z=7.881+1.418*cos(i*pi*.2+.314)**2
@@ -713,30 +718,29 @@ def coronet():
         size=1.194 if i%2 else 1.014
         bottom=z-size*catalog[key]['lowest_m']
         hang(a,0,11.94,14.457,z,key,1.13 if i%2 else 0.,size,i*18.)
-        for j in range(4):
-            a.instance('Fit_Chain_Large_1m',0,11.94,15.404+j*.991,90*j,(1.1,1.1,.995),limit=61.)
-        a.rod('Bronze',(0,11.94,18.357),(0,15.294,39.918),.022,n=7)
+        drop=(outer-14.457)/7
+        for j in range(7):
+            a.instance('Fit_Chain_Large_1m',0,11.94,outer-j*drop,90*j,(1.1,1.1,drop+.006),limit=80.)
+        a.rod('Bronze',(0,11.94,outer),(0,15.294,39.918),.021,n=7)
         a.rod('Iron',(0,15.157,39.64),(0,15.421,40.126),.056,n=6)
-        a.round('CarvedGold',0,11.94,18.212,.093,.314,n=9)
-        a.instance('Fit_Suspension_Roundel',0,11.94,13.769,0,2.754,limit=57.)
+        a.round('CarvedGold',0,11.94,outer-.056,.093,.228,n=9)
+        a.instance('Fit_Suspension_Roundel',0,11.94,13.769,0,2.754,limit=66.)
         a.rod('CarvedGold',(0,11.94,bottom+.093),(0,11.94,bottom+.173),.058,n=9)
-        # Lamps beneath the dome cornice. The long stake rises behind the
-        # walkway, towards the lower string course of the drum.
         for j in range(2):
             f=a.sub(a=9.*j-4.5)
             f.rod('Bronze',(0,15.716,40.122),(0,14.572,39.565),.041,n=9)
             hang(f,0,14.582,39.611,37.763,'Lamp_SilverDish',0.,1.657)
         if i%2==1:
-            a.rod('Bronze',(0,11.94,18.382),(0,5.636,16.66),.026,n=7)
-            a.rod('Bronze',(0,5.636,16.66),(0,15.26,39.711),.019,n=7)
-            hang(a,0,5.636,16.66,11.565,'Polykandelon_Disc',.65 if i in (3,7,13,17) else 0.,1.024,9.*i)
-    for z,r,t in [(18.371,11.94,.037),(16.648,5.636,.032)]:
+            a.rod('Bronze',(0,11.94,outer),(0,5.636,inner),.023,n=7)
+            a.rod('Bronze',(0,5.636,inner),(0,15.26,39.711),.018,n=7)
+            hang(a,0,5.636,inner,11.565,'Polykandelon_Disc',.65 if i in (3,7,13,17) else 0.,1.024,9.*i)
+    for z,r,t in [(outer,11.94,.032),(inner,5.636,.027)]:
         p.ring('Bronze',0,0,z,r,t,120,6)
-    hang(p,0,0,19.638,14.663,'Polykandelon_Disc',2.203,2.17)
-    # The central support radiates out instead of piercing the dome image.
+    hang(p,0,0,centre,16.94,'Polykandelon_Disc',2.203,1.94)
+    # A disk above the corona, supported from the cornice at four points.
     for i in range(4):
-        a=p.sub(a=90*i+9.)
-        a.rod('Bronze',(0,0,19.63),(0,15.38,39.996),.031,n=9)
+        a=p.sub(a=90*i+36.)
+        a.rod('Bronze',(0,0,centre),(0,15.38,39.996),.026,n=9)
     p.mesh.save()
     inspection('Coronet',[
         stop('FromAisle',-6.,13.134,0.,34,-62,1.882),
