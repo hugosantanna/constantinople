@@ -483,6 +483,8 @@ struct FPanel : FPaint
 
     void Curtain()
     {
+        // Match the journal and equipment sheets without adding font measurement to combat.
+        UseGuideType();
         const bool Pause=Game.Page=="pause";
         const bool Won=Game.Winner==0;
         const float X=MidX-331,Y=H*.5f-185;

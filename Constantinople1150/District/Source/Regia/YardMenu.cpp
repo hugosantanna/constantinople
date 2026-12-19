@@ -1,5 +1,6 @@
 #include "YardMenu.h"
 #include "Yard.h"
+#include "YardArms.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "InputKeyEventArgs.h"
@@ -7,6 +8,64 @@
 void FYardMenu::Reset()
 {
     *this=FYardMenu{};
+}
+
+// Follow the actual fitted item. A missing socket during the first pose
+// uses a height above this actor's feet, never the world origin. Damping
+// keeps the camera steady against the idle breathing and equipment changes.
+void FYardMenu::InspectCamera(const FYard& Game,float Dt,FVector& Target,float& Height,float& Azimuth)
+{
+    if(!Inspecting&&CloseBlend<=0.f)return;
+    const auto& Actor=Game.Fighters[0];
+    const auto* Piece=Game.Items.Find(Selected);
+    const FName Part=Keyboard&&Focus.Op=="socket"?Focus.Id:Piece?Piece->Slot:NAME_None;
+    const float Step=Dt>0.f?1.f-FMath::Exp(-12.f*Dt):1.f;
+    if(Inspecting)
+    {
+        struct FEquipmentFrame {FName Slot,Pin;float Fallback,Size,Angle;};
+        static const FEquipmentFrame Frames[]={
+            {"head","uiHead",165,78,18},{"charm","uiCharm",136,72,43},
+            {"torso","uiTorso",125,121,38},{"hands","uiHands",113,88,33},
+            {"legs","uiLegs",57,99,31},{"feet","uiFeet",19,83,-17},
+            {"weapon","uiWeapon",121,133,19},{"shield","shield",118,148,-16}
+        };
+        const FEquipmentFrame* Frame=nullptr;
+        for(const auto& Row:Frames)if(Row.Slot==Part){Frame=&Row;break;}
+        if(!Frame){Inspecting=false;}
+        else
+        {
+            const auto* Weapon=Game.Items.Find(Actor.Weapon());
+            const bool Bow=Weapon&&Weapon->Family=="bow";
+            const bool Armed=!Actor.Shield().IsNone();
+            // The far wrist sits behind a raised shield. Follow the bare side.
+            const FName Pin=Part=="hands"&&Armed?FName("right"):Frame->Pin;
+            auto Point=[&](FName Id)
+            {
+                const FVector P=Game.Arms?Game.Arms->Socket(0,Id):FVector::ZeroVector;
+                return !P.IsNearlyZero()&&FVector::DistSquared(P,Actor.Feet)<320.*320. ?
+                    P-Actor.Feet:FVector(0.,0.,Frame->Fallback);
+            };
+            FVector Pivot=Point(Pin);
+            float Size=Frame->Size,Angle=Frame->Angle;
+            if(Part=="weapon")
+            {
+                Pivot=FMath::Lerp(Point(Bow?"left":"right"),Pivot,.53);
+                if(Bow){Size=173.f;Angle=-21.f;}
+                else if(Weapon&&Weapon->Hands==2)Size=181.f;
+            }
+            if(Part=="feet")Pivot.Z+=5.;
+            if(Part=="hands"&&!Armed)Angle=-28.f;
+            const float Ease=CloseBlend>0.f?Step:1.f;
+            ClosePivot=FMath::Lerp(ClosePivot,Pivot,double(Ease));
+            CloseSize=FMath::Lerp(CloseSize,Size,Ease);
+            CloseAngle=FMath::Lerp(CloseAngle,Angle,Ease);
+        }
+    }
+    CloseBlend=FMath::Lerp(CloseBlend,Inspecting?1.f:0.f,Step);
+    if(!Inspecting&&CloseBlend<.002f){CloseBlend=0.f;return;}
+    Target=FMath::Lerp(Target,Actor.Feet+ClosePivot,double(CloseBlend));
+    Height=FMath::Lerp(Height,FMath::Max(62.f,CloseSize/Game.PreviewZoom),CloseBlend);
+    Azimuth+=CloseBlend*CloseAngle;
 }
 
 FYardMenu::FTarget FYardMenu::Command(const FYard& Game)const
@@ -48,6 +107,7 @@ bool FYardMenu::Project(const FYard& Game,FYardProfile& Out)const
 void FYardMenu::Select(FYard& Game,FName Id)
 {
     Selected=Id;
+    if(Selected.IsNone())Inspecting=false;
     Restored=false;
     Confirm={};
     const int32 At=Entries.IndexOfByKey(Id);
@@ -99,6 +159,8 @@ void FYardMenu::Refresh(FYard& Game,FName Prefer)
 
 void FYardMenu::Switch(FYard& Game,FName NewTab)
 {
+    if(Tab!=NewTab)Game.Feedback=0;
+    Inspecting=false;CloseBlend=0;
     Tab=Game.Tab=NewTab;
     Filter=Socket=NAME_None;
     Market=false;
@@ -130,8 +192,14 @@ void FYardMenu::Activate(FYard& Game,FTarget T)
         if(!(Confirm==T)){Confirm=T;ConfirmTime=3.f;Focus=T;return;}
     }
     Confirm={};
+    if(T.Op=="inspect"||(T.Op=="close"&&Inspecting))
+    {
+        if(Tab=="gear"&&!Selected.IsNone())Inspecting=!Inspecting;
+        return;
+    }
     if(T.Op=="close"||T.Op=="fight"||T.Op=="leave")
     {
+        Game.Feedback=0;
         Game.Preview(Game.Profile);
         if(T.Op=="fight")Game.Fight();
         else if(T.Op=="leave")Game.Leave();
@@ -150,7 +218,7 @@ void FYardMenu::Activate(FYard& Game,FTarget T)
         }
         return;
     }
-    if(T.Op=="view"){Game.PreviewYaw=0;Game.PreviewZoom=1;return;}
+    if(T.Op=="view"){Game.PreviewYaw=0;Game.PreviewZoom=1;Inspecting=false;return;}
     if(T.Op=="pick")
     {
         Select(Game,T.Id);
@@ -301,6 +369,13 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
         Activate(Game,{"fight",NAME_None});
         return true;
     }
+    if(Tab=="gear"&&(Press(EKeys::R)||Press(EKeys::Gamepad_RightThumbstick)))
+    {
+        Controller=Game.UsingPad=Press(EKeys::Gamepad_RightThumbstick);
+        Keyboard=true;
+        Activate(Game,{"inspect",NAME_None});
+        return true;
+    }
     if(Press(EKeys::P))Game.Portuguese=!Game.Portuguese;
     if(Press(EKeys::Y))Activate(Game,{"site",NAME_None});
     const FName Tabs[]={"gear","spells","talents","train"};
@@ -434,18 +509,24 @@ void FYardMenu::TestPad(APlayerController& PC,const FYard* Game,int32 Frame,FStr
     Key(30,EKeys::Gamepad_DPad_Right);
     Check(35,Focused("socket","shield"),TEXT("off hand anchor"));
     Key(37,EKeys::Gamepad_FaceButton_Bottom);
+    Key(40,EKeys::Gamepad_RightThumbstick);
     Check(43,Focused("pick","kite")&&Panel->Socket=="shield"&&Panel->Entries.Num()==3,TEXT("inspect fitted shield"));
     Key(47,EKeys::Gamepad_DPad_Up);
     Check(53,Focused("pick","roundshield")&&Game->Profile.Gear.FindRef("shield")=="kite"&&
         Visitor->Shield()=="roundshield",TEXT("try round shield without equipping"));
     Key(57,EKeys::Gamepad_FaceButton_Left);
+    Check(59,Panel&&Panel->Inspecting&&Panel->CloseBlend>.95f&&Panel->CloseSize<150.f&&
+        FVector::DotProduct(Game->View.Vector(),(Visitor->Feet+Panel->ClosePivot-Game->Eye).GetSafeNormal())>.998,
+        TEXT("inspect fitted shield in orbit"));
+    Key(61,EKeys::Gamepad_FaceButton_Right);
     Check(62,Panel&&Game->Profile.Gear.FindRef("shield")=="roundshield"&&Game->Profile.Coins==160,
         TEXT("equip shield in place"));
 
     // Bind the spell by destination, then select an idle target to keep
     // both the guard timing and the resource checks independent of AI.
+    Check(64,Panel&&!Panel->Inspecting,TEXT("back leaves inspection in inventory"));
     Key(65,EKeys::Gamepad_RightShoulder);
-    Check(70,Focused("pick","ward")&&Panel->Tab=="spells",TEXT("spells"));
+    Check(70,Focused("pick","ward")&&Panel->Tab=="spells"&&Game->Feedback<=0.f,TEXT("spells without stale notice"));
     Key(73,EKeys::Gamepad_DPad_Left);
     Check(78,Panel&&Panel->SpellSlot==2&&Game->Profile.Spells.IsValidIndex(2)&&Game->Profile.Spells[2]=="mend",
         TEXT("inspect spell destination"));
@@ -481,8 +562,12 @@ void FYardMenu::TestPad(APlayerController& PC,const FYard* Game,int32 Frame,FStr
     Check(273,Focused("pick","axe")&&Visitor->Weapon()=="axe"&&Game->Profile.Gear.FindRef("weapon")=="sword",
         TEXT("inspect bearded axe"));
     Key(276,EKeys::Gamepad_FaceButton_Left);
+    Key(278,EKeys::R);
+    Check(281,Panel&&Panel->Inspecting&&!Game->UsingPad,TEXT("inspect with keyboard"));
+    Key(282,EKeys::Escape);
     Check(282,Panel&&Game->Profile.Gear.FindRef("weapon")=="axe"&&Game->Kept[0].Weapon()=="sword",
         TEXT("next bout equipment"));
+    Check(285,Panel&&!Panel->Inspecting&&Game->HasKept,TEXT("escape leaves inspection in inventory"));
     Key(286,EKeys::Gamepad_FaceButton_Right);
     Check(291,Game&&Game->Page=="pause"&&Game->HasNext&&Game->NextBuild.Gear.FindRef("weapon")=="axe"&&
         Visitor->Weapon()=="sword"&&Visitor->Mana==Game->Kept[0].Mana&&Released&&
@@ -569,6 +654,23 @@ bool FYardMenu::Verify(FString& Report)
     M.Switch(G,"gear");
     if(M.Selected!=P.Gear.FindRef("weapon")||M.Entries.Num()<=M.PageRows)return Bad(TEXT("initial gear"));
     const FName Weapon=M.Selected;
+    // A first-frame camera can run before the animation rig is available.
+    // Exercise every slot without a render device and restore the overview.
+    M.Keyboard=true;
+    Do("inspect");
+    for(const auto& Pair:G.Slots)
+    {
+        M.Focus={"socket",Pair.Key};
+        FVector Pivot=G.Fighters[0].Feet;
+        float Size=288.f,Angle=0;
+        M.InspectCamera(G,0,Pivot,Size,Angle);
+        const double Height=Pivot.Z-G.Fighters[0].Feet.Z;
+        if(!M.Inspecting||Pivot.ContainsNaN()||Height<5.||Height>185.||Size<60.f||Size>195.f)
+            return Bad(TEXT("equipment inspection camera"));
+    }
+    Do("close");
+    if(M.Inspecting||G.ReturnRequested||M.Selected!=Weapon)return Bad(TEXT("leave inspection"));
+    M.Select(G,Weapon);
     M.Hits={{40,300,315,61,{"pick",Weapon}},
         {49,221,201,39,{"filter",NAME_None}},
         {431,153,99,105,{"socket","head"}},

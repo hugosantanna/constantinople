@@ -307,10 +307,11 @@ void FYard::UpdateCamera(float Dt,float Aspect)
     if(Page=="menu")
     {
         Lens=38.f;
-        const float Height=288.f/PreviewZoom;
-        const float Distance=Height*Aspect/(2.f*FMath::Tan(FMath::DegreesToRadians(.5f*Lens)));
+        float Height=288.f/PreviewZoom,Azimuth=PreviewYaw;
         Target=A.Feet+FVector(0,0,84.+(PreviewZoom-1.)*41.);
-        const FRotator Orbit(-4.,A.Yaw+PreviewYaw+180.f,0);
+        if(Menu)Menu->InspectCamera(*this,Dt,Target,Height,Azimuth);
+        const float Distance=Height*Aspect/(2.f*FMath::Tan(FMath::DegreesToRadians(.5f*Lens)));
+        const FRotator Orbit(-4.,A.Yaw+Azimuth+180.f,0);
         Eye=Target-Orbit.Vector()*Distance;View=Orbit;
     }
     else

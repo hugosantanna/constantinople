@@ -188,10 +188,12 @@ struct FPanel final : FPaint
         }
         Button(W-Margin-226,22,51,40,Portuguese?TEXT("EN"):TEXT("PT"),{"lang",NAME_None});
         const FTarget Leave{"leave",NAME_None};
-        const float CloseWidth=MidBout()?95.f:63.f;
-        const FString Back=Menu.Controller?TEXT("B"):TEXT("Esc");
+        const float CloseWidth=MidBout()||Menu.Inspecting?95.f:63.f;
+        FString Back=Menu.Controller?TEXT("B"):TEXT("Esc");
+        if(Menu.Inspecting)Back+=YARD("  Back","  Voltar");
+        else if(MidBout())Back+=YARD("  Pause","  Pausa");
         Button(W-Margin-167,22,159-CloseWidth,40,Menu.Confirm==Leave?YARD("Leave?","Sair?"):YARD("City","Cidade"),Leave);
-        Button(W-Margin-CloseWidth,22,CloseWidth,40,MidBout()?Back+YARD("  Pause","  Pausa"):Back,{"close",NAME_None});
+        Button(W-Margin-CloseWidth,22,CloseWidth,40,Back,{"close",NAME_None});
     }
     FString Direction(int32 Index)const
     {
@@ -299,18 +301,27 @@ struct FPanel final : FPaint
 
     void Stage()
     {
-        const float Width=FMath::Min(302.f,Middle-128);
+        const bool Gear=Menu.Tab=="gear";
+        const float Tool=Gear?FMath::Min(170.f,.345f*Middle):0.f;
+        const float Width=FMath::Min(302.f,Middle-(Gear?Tool+46.f:128.f));
+        const float Centre=Half-(Gear?(Tool+10)*.5f:0.f);
         const bool Preview=Trying&&!Menu.Restored&&(Menu.Tab=="gear"||Menu.Tab=="train");
         const FString Title=Class(Preview?Peek.Build:Profile.Build);
         const FString Tag=Profile.Locked?YARD("PAUSED","PAUSA"):Preview?YARD("PREVIEW","PRÉVIA"):
             MidBout()?YARD("NEXT BOUT","PRÓXIMA LUTA"):YARD("CLASS","CLASSE");
-        const bool Hot=Target(Half-.5f*Width,101,Width,41,{"tab","train",2});
-        Plate(Half-.5f*Width,101,Width,41,Hot?Light:Edge,Ink,16);
-        Mid(Hot?FString(YARD("Choose a class","Escolher classe")):Tag+TEXT("   /   ")+Title,Half-5,121,19.5f,Hot?Ivory:Gold,Width-55);
-        const float Arrow=Half+Width*.5f-21;
+        const bool Hot=Target(Centre-.5f*Width,101,Width,41,{"tab","train",2});
+        Plate(Centre-.5f*Width,101,Width,41,Hot?Light:Edge,Ink,16);
+        Mid(Hot?FString(YARD("Choose a class","Escolher classe")):Tag+TEXT("   /   ")+Title,Centre-5,121,19.5f,Hot?Ivory:Gold,Width-55);
+        const float Arrow=Centre+Width*.5f-21;
         Line(Arrow-3,116,Arrow+2,121,Gold,1.7f);
         Line(Arrow+2,121,Arrow-3,126,Gold,1.7f);
-        if(Menu.Tab=="gear")Sockets();
+        if(Gear)
+        {
+            const FString Caption=Menu.Inspecting?YARD("Full view","Corpo inteiro"):YARD("Inspect","Examinar");
+            Button(Centre+Width*.5f+10,101,Tool,41,Prompt(Caption,TEXT("R"),TEXT("R3")),
+                {"inspect",NAME_None},Menu.Inspecting,false,Menu.Selected.IsNone());
+            Sockets();
+        }
         if(Menu.Tab=="train")ClassRibbon();
         if(Menu.Tab=="spells")SpellRibbon();
         if(Context())return;
@@ -365,7 +376,7 @@ struct FPanel final : FPaint
             const auto C=Hot?Ivory:Active?Gold:Item?Mist:Smoke;
             const auto Border=Hot?Light:Active?Honey:Edge;
             const bool PinVisible=Hot||(Active&&!Hovering);
-            if(PinVisible&&FMath::Abs(Game.PreviewYaw)<28&&FMath::Abs(Game.PreviewZoom-1)<.16f)
+            if(PinVisible&&Menu.CloseBlend<.08f&&FMath::Abs(Game.PreviewYaw)<28&&FMath::Abs(Game.PreviewZoom-1)<.16f)
             {
                 const float A=X-S.Sign*(Box*.5f+5);
                 float B=Half+S.Sign*S.Offset,H=S.Height;

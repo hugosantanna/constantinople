@@ -4,6 +4,7 @@
 #include "YardJournal.h"
 #include "YardStudio.h"
 #include "Misc/Paths.h"
+#include "Misc/FileHelper.h"
 
 // Exercise the live fixed-step actions, including projectile travel and AI.
 // The review harness supplies a disposable profile path under DistrictReview.
@@ -81,6 +82,29 @@ bool FYard::Verify(FString& Report)
     Require(G.Phase=="finish"&&B.Action.Progress>0,TEXT("fall"));
     Run(80);Require(G.Page=="result"&&P.Coins==Default.Coins+15,TEXT("settlement"));
     G.Advance(.1f);Require(P.Coins==Default.Coins+15,TEXT("single payment"));
+    {
+        // At the purse limit the result must show the amount actually
+        // credited. The cap on records must agree with the save reader.
+        FYard Cap;Cap.Init();Cap.SaveEnabled=false;
+        Cap.Profile.Coins=99996;Cap.Wins=1000000;Cap.Winner=0;
+        Cap.Settle();
+        Require(Cap.WonCoins==3&&Cap.Profile.Coins==99999&&Cap.Wins==1000000,TEXT("purse and record ceilings"));
+    }
+    {
+        // React to Leon's visible wind-up rather than granting drill credit.
+        FYard Lesson;Lesson.Init();Lesson.SaveEnabled=Lesson.Sound=false;
+        Lesson.Profile.Mode="drill";Lesson.SetSite(1);Lesson.Fight();
+        const int32 Before=Lesson.Profile.Coins;
+        for(int32 Frame=0;Frame<30*45&&Lesson.Page=="arena";++Frame)
+        {
+            const auto& Swing=Lesson.Fighters[1].Action;
+            const float Until=Swing.Contact-Swing.Elapsed;
+            Lesson.Input[0].Block=!Swing.Fired&&Until>0&&Until<.112f;
+            Lesson.Advance(1.f/30.f);
+        }
+        Require(Lesson.Page=="result"&&Lesson.Winner==0&&Lesson.Passes==5&&Lesson.Wins==0&&
+                Lesson.Profile.Coins==Before,TEXT("five live parries without duel credit"));
+    }
     if(!ProfileFile.IsEmpty())
     {
         G.ProfileFile=ProfileFile;G.SaveEnabled=true;
@@ -89,6 +113,22 @@ bool FYard::Verify(FString& Report)
         FYard R;R.Init();R.ProfileFile=ProfileFile;R.Load();
         Require(R.Profile.Gear.FindRef("head")=="ridge"&&R.Profile.Coins==P.Coins&&R.Site==1&&
             R.Profile.Talents==P.Talents&&R.Profile.Spells==P.Spells&&R.Wins==G.Wins,TEXT("profile round trip"));
+        // Use separate review files. A damaged primary may borrow the
+        // backup, but the session must never write over either one.
+        R.ProfileFile=ProfileFile+TEXT(".recovery");
+        R.Save();R.Save();
+        auto Preserve=[&](const FString& Invalid,bool ReadBackup)
+        {
+            if(!FFileHelper::SaveStringToFile(Invalid,*R.ProfileFile))return false;
+            FYard Copy;Copy.Init();Copy.ProfileFile=R.ProfileFile;Copy.Load();
+            const bool CorrectGear=Copy.Profile.Gear.FindRef("head")=="ridge";
+            Copy.Save();
+            FString Original;
+            return CorrectGear==ReadBackup&&!Copy.SaveEnabled&&
+                FFileHelper::LoadFileToString(Original,*Copy.ProfileFile)&&Original==Invalid;
+        };
+        Require(Preserve(TEXT("{"),true),TEXT("read-only backup"));
+        Require(Preserve(TEXT("{\"version\":2}"),false),TEXT("preserve newer profile"));
         G.SaveEnabled=false;
     }
     int32 Duels=0,Finished=0,Victories=0;

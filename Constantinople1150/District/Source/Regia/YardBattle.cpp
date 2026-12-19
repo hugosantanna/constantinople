@@ -308,12 +308,12 @@ void FYard::Settle()
     {
         if(Winner==0)
         {
-            ++Wins;
+            Wins=FMath::Min(Wins+1,1000000);
             const int32 Prize=Profile.Difficulty=="easy"?8:Profile.Difficulty=="expert"?24:15;
-            WonCoins=Prize*((Profile.Rounds+1)/2);
-            Profile.Coins=FMath::Min(99999,Profile.Coins+WonCoins);
+            WonCoins=FMath::Min(99999-Profile.Coins,Prize*((Profile.Rounds+1)/2));
+            Profile.Coins+=WonCoins;
         }
-        else ++Losses;
+        else Losses=FMath::Min(Losses+1,1000000);
         if(SaveEnabled)Save();
     }
 }

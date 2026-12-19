@@ -64,7 +64,7 @@ if($p.ExitCode -or !(Test-Path -LiteralPath "$dest/result.txt")){
     throw "Unreal exited with $($p.ExitCode). Inspect $homeDir"
 }
 if($Shot -eq 'Check'){
-    Get-Content -LiteralPath "$dest/result.txt"|Select-String 'checks=|success=|fail|weapon '
+    Get-Content -LiteralPath "$dest/result.txt"|Select-String 'checks=|success=|fail|weapon |^court '
     if(!(Select-String -LiteralPath "$dest/result.txt" -Pattern '^success=1' -Quiet)){throw 'Yard evaluation failed.'}
 }else{
     if(!(Select-String -LiteralPath "$dest/result.txt" -Pattern '^complete=1' -Quiet)){throw 'Take incomplete.'}

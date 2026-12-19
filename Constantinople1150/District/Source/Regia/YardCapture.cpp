@@ -7,6 +7,8 @@
 #include "YardAudio.h"
 #include "Acoustics.h"
 #include "UnrealClient.h"
+#include "Engine/World.h"
+#include "CollisionQueryParams.h"
 #include "CoreGlobals.h"
 #include "Misc/App.h"
 #include "Misc/Paths.h"
@@ -17,6 +19,59 @@
 
 namespace RegiaYardFilm
 {
+// A change to the shared square can leave a duellist below the paving or
+// put a new column in the shoulder camera. Test the actual imported level.
+static bool Courts(UWorld& World,AVisitor* Visitor,FString& Report)
+{
+    FYard Game;
+    const FCollisionQueryParams Query(SCENE_QUERY_STAT(YardPaving),false,Visitor);
+    const FCollisionObjectQueryParams Static(ECC_WorldStatic);
+    bool Clear=true;
+    for(int32 Site=0;Site<2;++Site)
+    {
+        Game.SetSite(Site);
+        int32 Samples=0,Obstructions=0;
+        double Worst=0.;
+        FVector First=FVector::ZeroVector;
+        for(int32 Ring=0;Ring<=16;++Ring)
+        {
+            const int32 Count=Ring?8*Ring:1;
+            for(int32 I=0;I<Count;++I)
+            {
+                const double Angle=2.*UE_DOUBLE_PI*I/Count;
+                const FVector Radial(FMath::Cos(Angle),FMath::Sin(Angle),0.);
+                const FVector Foot=Game.Centre+Radial*(Game.Radius*Ring/16.);
+                const FVector Chest=Foot+FVector(0,0,128.);
+                FHitResult Hit;
+                bool Ok=World.LineTraceSingleByObjectType(Hit,Chest,Foot-FVector(0,0,28.),Static,Query);
+                if(Ok)
+                {
+                    Worst=FMath::Max(Worst,FMath::Abs(Hit.ImpactPoint.Z-Foot.Z));
+                    Ok=FMath::Abs(Hit.ImpactPoint.Z-Foot.Z)<1.5&&Hit.ImpactNormal.Z>.97;
+                }
+                if(Ok&&Ring==16)
+                {
+                    for(double Shoulder:{-1.,1.})
+                    {
+                        const FVector Eye=Chest+Radial*314.+FVector(-Radial.Y,Radial.X,0.)*(184.*Shoulder)+FVector(0,0,46.);
+                        if(World.LineTraceSingleByObjectType(Hit,Chest,Eye,Static,Query))Ok=false;
+                    }
+                }
+                if(!Ok&&++Obstructions==1)First=Foot;
+                ++Samples;
+            }
+        }
+        Report+=FString::Printf(TEXT("court %d paving=%d camera=256 deltaCm=%.3f blocked=%d\n"),
+            Site,Samples,Worst,Obstructions);
+        if(Obstructions)
+        {
+            Clear=false;
+            Report+=FString::Printf(TEXT("FAILED court %d near %s\n"),Site,*First.ToString());
+        }
+    }
+    return Clear;
+}
+
 static void SetDuel(FYard& G,FName Shot,int32 Segment)
 {
     const bool Gear=Shot=="TestGear";
@@ -119,7 +174,8 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
     {
         FYard Review;
         Review.ProfileFile=FilmFolder/TEXT("Trial.json");
-        const bool OK=Review.Verify(FilmNotes);
+        const bool Tests=Review.Verify(FilmNotes);
+        const bool OK=RegiaYardFilm::Courts(*GetWorld(),V,FilmNotes)&&Tests;
         FilmNotes+=FString::Printf(TEXT("success=%d\n"),int32(OK));
         Write(TEXT("result.txt"),FilmNotes);
         UE_LOG(LogTemp,Display,TEXT("REGIA yard evaluation success=%d"),int32(OK));

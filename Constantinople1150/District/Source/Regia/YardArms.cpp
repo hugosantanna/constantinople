@@ -109,6 +109,9 @@ void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fig
     const FName Cover=YardForge::Launcher(Weapon)||YardForge::TwoHands(Weapon)?NAME_None:Fighter.Shield();
     Gear("weapon",Weapon,Figure.Weapon);
     Gear("shield",Cover,Figure.Shield);
+    const auto& Act=Fighter.Action;
+    const bool Bottle=Act.Kind=="drink"&&Act.Progress>=.157f&&Act.Progress<.869f;
+    Gear("flask",Act.Spell,YardForge::Bow(Weapon)?Figure.Right:Figure.Left,Bottle);
     const bool Cross=Weapon=="crossbow";
     const FName Dart=Cross?FName("bolt"):FName("arrow");
     const auto Nock=YardForge::Nock(Weapon,Figure.Draw);

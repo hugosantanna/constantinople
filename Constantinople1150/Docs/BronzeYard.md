@@ -21,6 +21,7 @@ This is an optional action RPG in [Regia](../District/Regia.uproject), the Unrea
 | Navigate, confirm | Click, arrows and Enter | D-pad or left stick, A |
 | Equip, learn, assign | E, or double-click owned gear | X |
 | Inspect the outfit | Drag and wheel over the actor, or A/D and W/S | Right stick |
+| Focus on the selected piece | R or the inspection button, Esc to pull back | Click right stick, B to pull back |
 | Change ground | Y or training menu | Training menu |
 | Start | F | Y |
 | Move relative to Leon | WASD | Left stick |
@@ -60,6 +61,8 @@ The game stores equipment, owned pieces, points, spell order, training settings,
 
 From the repository root, use `Develop.cmd CheckYard`. To inspect an installed Windows package pass `-Windows` followed by the directory containing `Regia.exe` to [Yard.ps1](../District/Tools/Yard.ps1). Omit that argument and pass `-Engine` for an editor run. Keep each output group unique.
 
+The check uses the current imported level. For each training ground it casts down at 1,089 points and checks 256 lines of sight towards the shoulder cameras at the boundary. A change to the paving, a new obstruction or a missing collision mesh can break training even if the combat rules still pass. Use the reported Unreal coordinates to find the first blocked sample. A passing test covers static collision at the sampled positions. Also watch moving people, weapon tips and the study camera at its widest orbit.
+
 ```powershell
 $yard = '.\Constantinople1150\District\Tools\Yard.ps1'
 & $yard -Shot Check
@@ -73,7 +76,7 @@ $yard = '.\Constantinople1150\District\Tools\Yard.ps1'
 & $yard -Shot Guard -Frames 210 -Step 3 -Mix
 ```
 
-`TestVisit` sends simulated keys to the Unreal player controller inside the game process. `TestPad` follows a player from their first shield swap to an interrupted practice session. It checks that pausing clears the held guard, that spending mana survives the interruption and that an axe staged for the next bout leaves the active sword in place. It also switches prompt styles. Check physical gamepads separately for dead zones, disconnects and rumble.
+`TestVisit` sends simulated keys to the Unreal player controller inside the game process. `TestPad` follows a player from their first shield swap to an interrupted practice session. Check the round shield close-up on frame 60 and the cleared spellbook on frame 75. It checks that pausing clears the held guard, that spending mana survives the interruption and that an axe staged for the next bout leaves the active sword in place. It also switches prompt styles. Check physical gamepads separately for dead zones and disconnects.
 
 `TestBench` exercises the F7 controls and returning to the city. `TestKnot` chooses the balance in English and the knot in Portuguese for test coverage. Either choice is available in both languages during play. Each of these reviews requires the final in-game action in `result.txt`. Earlier builds could write a complete set of stills for a shot they did not understand.
 

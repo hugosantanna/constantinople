@@ -1,6 +1,7 @@
 #include "YardJournal.h"
 #include "YardForgeTools.h"
 #include "ProceduralMeshComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "GameFramework/Actor.h"
 #include "RHI.h"
 
@@ -13,8 +14,8 @@ using YardForge::EFinish;
 using YardForge::FPoint;
 using YardForge::Tau;
 
-static constexpr uint32 Indigo=0x335787,Azure=0x628bb0,Undyed=0xdfc695;
-static constexpr uint32 Copper=0xbd693d,Scoured=0xe69655,Oxide=0x74402d;
+static constexpr uint32 Indigo=0x335787,Azure=0x628bb0,Undyed=0xe1c793;
+static constexpr uint32 Copper=0xd99466,Scoured=0xffc593,Oxide=0x754837;
 static constexpr uint32 Iron=0x514642;
 
 static void Eye(FBench& Work,FVector At,FVector Side,FVector Up,double Radius,uint32 Metal)
@@ -155,7 +156,11 @@ static void Tally(FBench& Work)
     // twelve short tally marks, and an impression of the balance.
     auto Face=[](double X,double Z)
     {
-        const double Curve=.11*FMath::Sin(.77*X+.3)+.1*FMath::Cos(Z*.59)+.003*X*X;
+        // A crease runs out from under the wax. The left and right corners
+        // curl in different directions where the cross tie pulls them in.
+        const double Pinch=FMath::Abs(Z+12.92);
+        const double Curve=.11*FMath::Sin(.77*X+.3)+.1*FMath::Cos(Z*.59)+.003*X*X+
+            .042*FMath::Sin(2.3*X-1.4*Z)*FMath::Exp(-.55*Pinch)+.00045*X*X*X*Pinch;
         return FVector(X,1.69+Curve,Z);
     };
     for(int32 Fold=0;Fold<3;++Fold)
@@ -163,19 +168,22 @@ static void Tally(FBench& Work)
         Work.Grid(EFinish::Cloth,9,17,false,[&](int32 I,int32 J)->FPoint
         {
             const double U=J/16.,V=I/8.;
-            const double X=(-.5+U)*(Fold==2?11.92:11.72)+V*.21;
-            const double Z=-6.91-V*(Fold==2?2.32:8.04)+.034*X+.09*FMath::Sin(4.*U+V);
-            const double Turn=Fold==2?.13+.17*FMath::Sin(V*2.48):Fold==1?0.:-.24;
-            const double Shadow=Fold==1&&I<3?.69:1.;
+            const double Edge=I==8?.041*FMath::Sin(J*3.7+Fold):0.;
+            const double X=(-.5+U)*(Fold==2?11.92:11.72)+V*.21+.051*FMath::Sin(I*1.7+J*2.3);
+            const double Z=-6.91-V*(Fold==2?2.32:8.04)+.034*X+.09*FMath::Sin(4.*U+V)+Edge;
+            const double Turn=Fold==2?.09+.27*FMath::Sin(V*2.15):Fold==1?0.:-.24;
+            const double Shadow=Fold==1&&I<3?.57:1.;
+            const double Bias=Fold==2&&I==8?.79:1.;
             return {Face(X,Z)+FVector(0.,Turn,Fold==0?-.16:0.),Fold==0?0xb49058:Undyed,
-                Shadow*(.91+.077*FMath::Cos(1.1*X+.28*I))};
+                Bias*Shadow*(.91+.077*FMath::Cos(1.1*X+.28*I)+.049*FMath::Sin(1.14*I+J*1.78))};
         });
     }
     for(const int32 Side:{-1,1})
     {
         const double S=Side;
         Work.Rod({FVector(.28*S,1.22,-.63),FVector(.65*S,1.6,-3.51),
-            FVector(1.07*S,1.91,-6.76),FVector(1.03*S,2.05,-8.53),FVector(.65*S,1.87,-11.9)},
+            FVector(1.07*S,1.91,-6.76),FVector(1.03*S,2.31,-8.53),
+            FVector(.95*S,2.2,-9.37),FVector(.65*S,1.87,-11.9)},
             .179,Indigo,EFinish::Cloth,7);
         for(int32 J=0;J<6;++J)
         {
@@ -183,13 +191,22 @@ static void Tally(FBench& Work)
             Work.Rod({Face(X,Z)+FVector(0.,.072,0.),Face(X+.16,Z-1.53)+FVector(0.,.072,0.)},
                 .069,0x784737,EFinish::Leather,5);
         }
+        // At this height the slanted fold has drifted 1.6 mm to the right.
+        const double EdgeX=5.86*S+.16;
         TArray<FVector> Tie;
         for(int32 J=0;J<=11;++J)
         {
             const double T=J/11.;
-            Tie.Add(Face(6.01*S*T,-12.93+.21*FMath::Sin(T*3.))+FVector(0.,.102,0.));
+            Tie.Add(Face(EdgeX*T,-12.93+.21*FMath::Sin(T*3.))+FVector(0.,.102,0.));
         }
-        Tie.Add(Tie.Last()-FVector(0.,.39,0.));
+        // Roll over each cut edge and join the other end behind the slip.
+        // A turn of the free camera sees a complete lashing on the back.
+        Tie.Add(Tie.Last()+FVector(.14*S,-.19,0.));
+        for(int32 J=11;J>=0;--J)
+        {
+            const double T=J/11.;
+            Tie.Add(Face(EdgeX*T,-12.93+.21*FMath::Sin(T*3.))-FVector(0.,.343,0.));
+        }
         Work.Rod(Tie,.16,Indigo,EFinish::Cloth,7);
     }
     Imprint(Work,FVector(.09,1.83,-12.17));
@@ -210,10 +227,15 @@ static void Pan(FBench& Work,int32 Side,double Tilt)
     Work.Grid(EFinish::Metal,15,36,true,[&](int32 I,int32 J)->FPoint
     {
         const double A=J*Tau/36.;
-        const double Radius=R[I]*(1.+.007*FMath::Sin(5.*A+.77*Side));
-        const double Hammer=.929+.069*FMath::Cos(A*11.+I*.78)+.041*FMath::Sin(A*3.+I*.34);
+        // Small planishing marks change the surface normal. The same
+        // waves follow the inside of the bowl to preserve its thickness.
+        const double Band=FMath::Min(I,14-I);
+        const double Blow=FMath::Cos(A*11.+Band*.78)+.7*FMath::Sin(A*5.+Band*.34+Side);
+        const double Depth=Band>0&&Band<6?.032*Blow:0.;
+        const double Radius=R[I]*(1.+.007*FMath::Sin(5.*A+.77*Side))+.57*Depth;
+        const double Hammer=.95+.108*Blow;
         const uint32 Dye=I==0||I==5?Oxide:I==6||I==7||I==8?Scoured:Copper;
-        return {Foot+FVector(Radius*FMath::Cos(A),Radius*FMath::Sin(A),Z[I]),Dye,Hammer};
+        return {Foot+FVector(Radius*FMath::Cos(A),Radius*FMath::Sin(A),Z[I]+Depth),Dye,Hammer};
     });
     for(int32 J=0;J<3;++J)
     {
@@ -362,6 +384,17 @@ void FYardJournal::Place(AActor& Street)
     Mesh->SetCullDistance(Baker?2650.f:2120.f);
     Mesh->SetWorldTransform(RegiaKnot::Anchor(Baker));
     Work.Apply(*Mesh);
+    if(Baker)
+    {
+        // The new copper standard catches a narrower reflection than yard
+        // armour. This instance belongs exclusively to the first section.
+        static_assert(int32(YardForge::EFinish::Metal)==0);
+        if(auto* Surface=Cast<UMaterialInstanceDynamic>(Mesh->GetMaterial(0)))
+        {
+            Surface->SetScalarParameterValue(TEXT("Roughness"),.254f);
+            Surface->SetScalarParameterValue(TEXT("Metallic"),.857f);
+        }
+    }
     Mesh->RegisterComponent();
     Trace=Mesh;
     UE_LOG(LogTemp,Display,TEXT("REGIA journal trace=%s sections=%d"),Baker?TEXT("balance"):TEXT("knot"),Mesh->GetNumSections());

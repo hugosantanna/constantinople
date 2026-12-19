@@ -270,6 +270,41 @@ static void Pole(FBench& B,FName Id)
     }
 }
 
+// Small glazed pilgrim bottle. The hand grips the leather at z=0.
+// Its pitched, hollow lip is the animation contact, 76 mm above the grip.
+static void Flask(FBench& B,FName Id)
+{
+    const bool Red=Id=="red",BlueGlaze=Id=="blue";
+    const uint32 Deep=Red?0x661d2d:BlueGlaze?0x13315e:0x154339;
+    const uint32 Clay=Red?0xcf4138:BlueGlaze?0x257ccc:0x2ba073;
+    const uint32 Light=Red?0xfc8654:BlueGlaze?0x67ccea:0x71daa5;
+    B.Turn({{-12.6,.12,Deep},{-12.55,1.76,Deep},{-12.29,2.08,Clay},
+            {-11.88,2.08,Clay},{-11.27,2.74,Clay},{-10.12,3.24,Clay},
+            {-9.09,3.42,Light},{-7.78,3.31,Clay},{-6.91,3.02,Deep},
+            {-6.13,2.36,Clay},{-5.47,1.68,Light},{-5.32,1.56,Clay},
+            {3.68,1.56,Clay},{4.2,1.32,Light},{5.42,.81,Clay},
+            {6.87,.78,Deep},{7.04,.95,Clay},{7.34,.95,Light},{7.6,.81,Clay},
+            {7.6,.59,Dark},{7.31,.59,Deep},{6.82,.59,Ebony},{4.1,.83,Ebony},
+            {3.8,.06,Ebony}},EFinish::Enamel);
+    B.Wrap(-5.15,3.57,1.57,Dark,Russet,11);
+    B.Band(-12.02,2.19,.35,Bronze);
+    B.Band(-5.23,1.77,.44);
+    B.Band(3.69,1.69,.41);
+    B.Band(6.74,.86,.11);
+    // Distinguish the contents in silhouette and by touch as well as glaze.
+    const int32 Belts=Red?1:BlueGlaze?2:3;
+    for(int32 J=0;J<Belts;++J)
+        B.Band(-8.98+.43*(J-.5*(Belts-1)),3.53,.18,Gilt);
+    for(int32 J=0;J<8;++J)
+    {
+        const double A=Tau*J/8.;
+        const FVector Ray(FMath::Cos(A),FMath::Sin(A),0.);
+        auto Relief=[&](double Radius,double Z){return Ray*Radius+FVector(0.,0.,Z);};
+        B.Rod({Relief(2.41,-6.21),Relief(3.06,-7.),Relief(3.37,-8.),
+            Relief(3.45,-8.84),Relief(3.35,-9.97),Relief(2.8,-11.2)},.095,Light,EFinish::Enamel,6);
+    }
+}
+
 void Build(UProceduralMeshComponent& Mesh,FName Id)
 {
     Mesh.ClearAllMeshSections();
@@ -278,6 +313,7 @@ void Build(UProceduralMeshComponent& Mesh,FName Id)
     else if(Id=="axe")Axe(B,Length(Id));
     else if(Id=="mace")Mace(B,Length(Id));
     else if(Id=="staff"||Id=="spear"||Id=="froststaff")Pole(B,Id);
+    else if(Id=="red"||Id=="blue"||Id=="green")Flask(B,Id);
     else if(Launcher(Id)){LauncherStock(B,Id);Spring(B,Id,0.);}
     else if(Id=="arrow"||Id=="bolt")Projectile(B,Id);
     else if(Id=="buckler"||Id=="roundshield"||Id=="kite")Shield(B,Id);

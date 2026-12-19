@@ -16,6 +16,7 @@ struct FYardMenu
     void Draw(AHUD& HUD,UCanvas& Surface,FYard& Game);
     bool Input(APlayerController& PC,FYard& Game,float Dt);
     void Reset();
+    void InspectCamera(const FYard& Game,float Dt,FVector& Target,float& Height,float& Azimuth);
     static bool Verify(FString& Report);
     void StageShot(FYard& Game,FName Shot,int32 Frame);
     static void TestPad(APlayerController& PC,const FYard* Game,int32 Frame,FString& Report);
@@ -42,6 +43,9 @@ private:
     FTarget Focus,Confirm;
     FName LastClick;
     float DoubleClick=0;
+    bool Inspecting=false;
+    float CloseBlend=0,CloseSize=0,CloseAngle=0;
+    FVector ClosePivot=FVector::ZeroVector;
     TArray<FHit> Hits;
     TArray<FName> Entries;
     FHit Stage{},List{};
