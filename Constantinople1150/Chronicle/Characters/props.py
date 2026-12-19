@@ -17,7 +17,8 @@ from kit import angle, bread, colour, mason, stonework, surface, tailor, unit
 from gltf import Model, jpeg
 
 WEAPONS = {'staff': (-.50, 1.10), 'baton': (-.10, .56), 'sword': (-.14, .83)}
-PROPS = (*WEAPONS, 'loaf', 'selvedge', 'selvedge_a', 'selvedge_b')
+PORTABLE = ('tablet','coin','board','figs')
+PROPS = (*WEAPONS, 'loaf', 'selvedge', 'selvedge_a', 'selvedge_b', *PORTABLE)
 
 
 class Stock(tailor.Outfit):
@@ -242,7 +243,8 @@ def district_loaf():
         triangles = faces[faces[:, 3] == i, :3][:, ::-1]
         model.primitive('loaf_' + mat, mat, vertices['pos'], None, vertices['uv'], triangles,
                         vertices['rgba'][:, :3].astype('f') / 255., vertices['normal'])
-    return model.save(kind='food', origin='base')
+    return model.save(kind='food',origin='base',unit='metre',displayNormal='+Y',forward='+Z',up='+Y',
+                      inspect=dict(size=.34,pitch=35,yaw=56))
 
 
 def build_prop(key):
@@ -254,12 +256,19 @@ def build_prop(key):
         stock = weapon(key)
         model.resource.update(grain())
         low, high = WEAPONS[key]
-        meta = dict(kind='weapon', origin='grip', tail=low, tip=high)
+        meta = dict(kind='weapon',origin='grip',tail=low,tip=high,unit='metre',
+                    displayNormal='+Z',forward='+Z',up='+Y',
+                    inspect=dict(size=(high-low)*1.13,pitch=7,yaw=15))
         model.node('tip', translation=[0., high, 0.])
         model.node('butt', translation=[0., low, 0.])
+    elif key in PORTABLE:
+        from objects import portable
+        stock,meta = portable(key,model)
     elif key in PROPS:
         stock = tape(key)
-        meta = dict(kind='evidence', origin='matched_seam')
+        meta = dict(kind='evidence',origin='matched_seam',unit='metre',
+                    displayNormal='+Z',forward='+Z',up='+Y',
+                    inspect=dict(size=.070,pitch=8,yaw=0))
     else:
         raise ValueError(f'Unknown prop {key}')
     for mat, v, _, uv, faces, c, n in stock.data():

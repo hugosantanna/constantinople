@@ -18,7 +18,8 @@ sys.path.insert(0, str(HERE.parent))
 import serve
 
 SHEETS = ('cast', 'heads', 'profile', 'back', 'shoulders', 'acting', 'faces', 'activity', 'attack',
-          'heavy', 'reactions', 'grips', 'first', 'reach', 'tape', 'tools', 'loaf')
+          'heavy', 'reactions', 'grips', 'first', 'reach', 'tape', 'tools', 'loaf',
+          'tablet', 'coin', 'board', 'dice', 'figs')
 
 
 def render(browser, listener, plates, scale, output):

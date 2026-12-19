@@ -88,6 +88,7 @@ class Model:
         self.triangles = 0
         self.vertices = 0
         self.bounds = []
+        self.parents = []
         self.loss = 0.
         self.actions = {}
 
@@ -126,6 +127,7 @@ class Model:
 
     def node(self, name, parent=None, **options):
         ix = self.put('nodes', {'name': name, **options})
+        self.parents.append(parent)
         if parent is None:
             self.doc['scenes'][0]['nodes'].append(ix)
         else:
@@ -186,7 +188,8 @@ class Model:
         self.materials[name] = self.put('materials', result)
         return self.materials[name]
 
-    def primitive(self, name, mat, positions, weights, uv, faces, colour, normals, *, view='prop'):
+    def primitive(self, name, mat, positions, weights, uv, faces, colour, normals, *, view='prop',
+                  instances=None):
         # Skip zero-area seams and discard any vertices made redundant by a trim.
         points = xyz(positions).astype('f8')
         a, b, c = points[faces].transpose(1, 0, 2)
@@ -206,9 +209,6 @@ class Model:
                 np.add.at(corrected, tri, -area[live])
             n[singular] = unit(corrected[singular])
             n[np.linalg.norm(n, axis=1) < .99] = [0., 1., 0.]
-        self.vertices += len(keep)
-        self.triangles += len(f)
-        self.bounds.extend([p.min(0), p.max(0)])
 
         def vertex(a, dtype='<f4', **kw):
             return self.accessor(a, dtype, target=34962, **kw)
@@ -231,8 +231,24 @@ class Model:
         indices = self.accessor(f.ravel(), '<u2' if len(p) < 65536 else '<u4', target=34963)
         primitive = dict(attributes=attributes, indices=indices, material=self.material(mat))
         mesh = self.put('meshes', dict(name=name, primitives=[primitive]))
+        if instances and self.rig is not None:
+            raise ValueError('Only rigid geometry may share instance transforms')
         options = {'skin': 0} if self.rig is not None else {}
-        self.node(name, mesh=mesh, extras=dict(view=view, finish=mat), **options)
+        for place in instances or [dict(name=name)]:
+            node = self.node(**place, mesh=mesh, extras=dict(view=view, finish=mat), **options)
+            # Count the geometry on screen. The same mesh can appear many
+            # times, e.g. thirty checkers, with one vertex buffer per colour.
+            points = p
+            while node is not None and instances:
+                tr = self.doc['nodes'][node]
+                if 'rotation' in tr:
+                    points = points @ Rotation.from_quat(tr['rotation']).as_matrix().T
+                if 'translation' in tr:
+                    points = points + tr['translation']
+                node = self.parents[node]
+            self.bounds.extend([points.min(0), points.max(0)])
+            self.vertices += len(keep)
+            self.triangles += len(f)
 
     def animation(self, key, seconds, poses, **metadata):
         # Pose.local() outputs parent-relative translations in centimetres.
@@ -260,7 +276,7 @@ class Model:
         self.actions[key] = dict(seconds=seconds, frames=len(data), **metadata)
 
     def save(self, **metadata):
-        self.doc['asset']['extras'] = dict(id=self.key, metres=True, forward='+Z', up='+Y', **metadata)
+        self.doc['asset']['extras'] = {'id':self.key,'metres':True,'forward':'+Z','up':'+Y',**metadata}
         self.doc['buffers'] = [{'byteLength': len(self.bin)}]
         packed = json.dumps(self.doc, separators=(',', ':'), ensure_ascii=False, allow_nan=False).encode('utf8')
         packed += b' ' * (-len(packed) % 4)

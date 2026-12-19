@@ -8,6 +8,8 @@ from pathlib import Path
 import struct
 
 import numpy as np
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from scipy.spatial.transform import Rotation
 
 OUTPUT = Path(__file__).resolve().parents[3] / 'Work' / 'Characters'
@@ -95,8 +97,10 @@ class File:
         vertices = triangles = 0
         bounds = []
         roles = set()
+        xyz,basis = self.transforms()
         for node,attr,index in self.meshes():
-            p = attr['POSITION']
+            j = self.nodes[node['name']]
+            p = attr['POSITION'] @ basis[0,j].T + xyz[0,j]
             bounds.extend([p.min(0),p.max(0)])
             expect(int(index.max())<len(p),'Invalid triangle')
             expect(all(len(a)==len(p) for a in attr.values()),'Vertex count mismatch')
@@ -251,13 +255,59 @@ class File:
         return line
 
     def prop(self):
+        expect(self.item['unit']=='metre' and self.item['forward']=='+Z' and self.item['up']=='+Y',
+               'Expected metric display axes')
+        expect(self.item['inspect']['size']>0.,'Invalid inspection framing')
         if self.key in WEAPONS:
             lo,hi = WEAPONS[self.key]
             expect((lo,hi)==(self.item['tail'],self.item['tip']), 'Weapon grip placement')
             xyz,_ = self.transforms()
             for node,y in (('tip',hi),('butt',lo)):
                 expect(close(xyz[0,self.nodes[node]],[0,y,0]), 'Weapon end marker')
+        elif self.key=='board':
+            self.table_game()
+            return '30 counters, dice read 2, 6, 5'
+        elif self.key=='tablet':
+            xyz,_ = self.transforms()
+            expect(self.item['sockets']==['cord'] and close(xyz[0,self.nodes['cord']],[0.,.117,.013]),
+                   'The cord anchor must sit on the top loop')
+        elif self.key=='coin':
+            size = np.ptp(self.item['bounds'],axis=0)
+            expect(np.all(np.abs(size[:2]-.016)<.001),'Coin size')
         return self.item['kind']
+
+    def table_game(self):
+        points = {'light':{6:7,9:1,10:2,23:2,24:2,1:1},
+                  'dark':{8:2,11:2,12:2,13:1,14:2,15:2,18:2,20:2}}
+        expect(len(self.item['stacks'])==sum(map(len,points.values())),'Wrong number of stacks')
+        children = set()
+        for stack in self.item['stacks']:
+            i = self.nodes[stack['node']]
+            entries = self.doc['nodes'][i]['children']
+            expect(points[stack['side']].pop(stack['line'])==stack['count']==len(entries),
+                   'A stack differs from the WellHouse board')
+            children.update(entries)
+        expect(len(children)==30 and self.item['pieces']==[15,15],'Missing counter meshes')
+        for i in children:
+            expect('mesh' in self.doc['nodes'][i],'Expected a movable checker')
+        xyz,basis = self.transforms()
+        throw = {}
+        for node,attr,index in self.meshes():
+            name = node['name']
+            if name not in self.item['dice']:
+                continue
+            # Count the actual visible pips. A changed yaw, swapped die or
+            # incorrect handedness must fail even if the labels still match.
+            i = self.nodes[name]
+            p = attr['POSITION'] @ basis[0,i].T
+            expect(abs(xyz[0,i,2]+p[:,2].min()-.014)<.0005,'Floating die')
+            active = (p[:,2]>.010) & (attr['COLOR_0'][:,0]<80)
+            edges = np.concatenate([index[:,[0,1]],index[:,[1,2]],index[:,[2,0]]])
+            graph = coo_matrix((np.ones(len(edges)),edges.T),shape=(len(p),len(p)))
+            _,labels = connected_components(graph,directed=False)
+            throw[name] = len(np.unique(labels[active]))
+        expect([throw[k] for k in self.item['dice']]==self.item['throw']==[2,6,5],
+               'The thrown dice do not match the story')
 
     def camera(self, player):
         expect(self.meta==player.meta,'World and camera clips are out of step')
@@ -287,7 +337,8 @@ def check(folder):
     manifest = json.loads((folder/'manifest.json').read_text('utf8'))
     expect((manifest['unit'],manifest['up'],manifest['forward'])==('metre','+Y','+Z'),'Axes')
     assets = manifest['assets']
-    required = {*CAST,*WEAPONS,'player_view','loaf','selvedge','selvedge_a','selvedge_b'}
+    required = {*CAST,*WEAPONS,'player_view','loaf','selvedge','selvedge_a','selvedge_b',
+                'board','tablet','coin','figs'}
     expect(required.issubset(assets), 'Build the full cast and props before checking')
     tape = {}
     for key,item in assets.items():

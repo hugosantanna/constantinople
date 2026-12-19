@@ -43,6 +43,14 @@ const plates = {
   }))),
   tape: plate(1,1240,350,['selvedge','selvedge_a','selvedge_b'].map(id => (
     {id, center:[0,0,0], size:.070, pitch:8}))),
+  tablet: plate(2,610,660,[{id:'tablet',center:[0,0,0],size:.286,pitch:9,yaw:-7},
+                            {id:'tablet',center:[0,0,0],size:.29,pitch:22,yaw:43}]),
+  coin: plate(2,580,580,[{id:'coin',center:[0,0,0],size:.019,pitch:6,yaw:-7},
+                          {id:'coin',center:[0,0,0],size:.019,pitch:-7,yaw:169,roll:150}]),
+  board: plate(1,970,780,[{id:'board',center:[0,0,0],size:.625,pitch:2,yaw:-1}]),
+  dice: plate(1,1140,480,[{id:'board',center:[.055,0,.027],size:.15,pitch:-26,yaw:8}]),
+  figs: plate(2,550,490,[{id:'figs',center:[0,.03,0],size:.184,pitch:36,yaw:-13},
+                          {id:'figs',center:[0,.03,0],size:.184,pitch:68,yaw:160}]),
   tools: plate(3,465,440, ['staff','baton','sword'].flatMap(id => [
     {id,center:[0,.035,0],pitch:7,yaw:38,size:.36},
     {id,center:[0,.31,0],yaw:13,size:id==='staff'?1.82:1.14, roll:34},
@@ -146,12 +154,14 @@ export async function review(parent,name,scale) {
       camera.position.add(center);
       camera.lookAt(center);
     }
-    floor.visible = character || id==='loaf';
+    floor.visible = character || ['loaf','figs'].includes(id);
     const coverage = Math.max(.15,Math.min(2.25,size*.86));
     key.target.position.copy(center);
     Object.assign(key.shadow.camera,{left:-coverage,right:coverage,bottom:-coverage,top:coverage});
     key.shadow.camera.updateProjectionMatrix();
     key.shadow.normalBias = Math.min(.0015,size*.001);
+    // A full-body bias offsets a die's contact shadow by several millimetres.
+    key.shadow.bias = -Math.min(.00016,size*.000065);
     renderer.render(scene,camera);
     if (!renderer.info.render.triangles) throw new Error('No geometry rendered for '+id);
     const panel = document.createElement('figure');
