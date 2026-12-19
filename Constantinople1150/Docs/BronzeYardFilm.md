@@ -9,8 +9,11 @@ The two viewer controls in this film are chapters and optional English or Brazil
 | City and yard, `--features` | 2 min 41 s | 30 | 4,830 | 7,728,000 | 15 |
 | With the optional waiting court, `--features --court` | 2 min 45 s | 31 | 4,950 | 7,920,000 | 15 |
 | Action first, `--short` | 1 min 35 s | 26 | 2,850 | 4,560,000 | 9 |
+| Bronze Yard only, `yard_reel_combat.py` | 37.67 s | 6 | 1,130 | 1,808,000 | 6 |
 
-Both versions show combat and both story endings. The longer cut also shows the Senate House plaque, district map, equipment inspection and a comparison in the F7 combat study. Pause the film to read a page in full.
+Both city films show combat and both story endings. The longer cut also shows the Senate House plaque, district map, equipment inspection and a comparison in the F7 combat study. Pause the film to read a page in full.
+
+The standalone combat demo starts with a parry. It cuts from one loadout to another. Leon chooses his attacks from 26 to 33 seconds. The finishing strike and score against the scout come from another bout. The credits sit above the victory panel from frame 72 of the final shot.
 
 ## Capture a new take
 
@@ -29,6 +32,8 @@ $python = '.\.venv\Scripts\python.exe'
 Use a new group name for each retake. The capture helper refuses to overwrite a previous review. It supports an alternate engine directory with `-Engine` and a packaged Windows game with `-Windows`. The default frame is 1920 × 1080. An isolated visitor enters the game and the rehearsal disables yard saves. Use `-Portuguese` to capture the Portuguese visitor and yard interface. A language switch during editing changes only the editorial cards and chapters.
 
 Sparse tests deliberately omit pictures between samples. The proof command places contact sheets, a cue list with action states and short-window levels under `Work/Film/Proof`. A step of 10 gives one picture every third of a second. The simulation and cue recording still run at 30 Hz. The movie editor rejects any sequence with missing frames.
+
+For the combat demo alone, capture Guard 210, Fitting 150, Bow 180, Spell 240, TestAI 210 and Result 140 with `-Step 1 -Mix` in a new group such as YardDemo. Use a build that reports `PASS bout review` in Result. Run `& $python -B -X utf8 "$tools\yard_reel_combat.py" --group YardDemo` to create `Work/Film/Constantinople-1150-Combat.mp4`. It checks the action markers, decodes the movie, round-trips both subtitle tracks and writes the motion and audio report to `Work/Film/Edit/Combat-en/Audit.json`. Use `--lang pt --output Work/Film/Combate.mp4` for Portuguese editorial titles.
 
 For production, capture each named shot from `--plan --features` with the indicated frame count and `-Step 1` in the same group. This also supplies every picture in `--short`. Keep the original time of day unless the shot calls for a change. Use `-Mix` to request the Unreal mixer. Confirm the first full take before starting the rest. Leave adequate space for thousands of PNG frames.
 

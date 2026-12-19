@@ -326,11 +326,11 @@ def picture(shot, folder, lang, threads):
     return movie
 
 
-def headings(shots, folder, lang):
+def headings(shots, folder, lang, names=None):
     chapters = []
     cursor = 0
     for shot in shots:
-        book = companion.CHAPTERS if shot.short else CHAPTERS
+        book = names or (companion.CHAPTERS if shot.short else CHAPTERS)
         if shot.name in book or not chapters:
             title = book.get(shot.name, (shot.name, shot.name))[lang == 'pt']
             chapters.append((cursor, title))
@@ -464,7 +464,8 @@ def actions(shot, log, mix, strict):
     return timings
 
 
-def assemble(shots, folder, output, lang, threads, decode, require_events=False):
+def assemble(shots, folder, output, lang, threads, decode, require_events=False,
+             *, picture_for=picture, chapter_names=None):
     rows, tracks = [], []
     cursor = 0
     tail = None
@@ -503,12 +504,12 @@ def assemble(shots, folder, output, lang, threads, decode, require_events=False)
     cache = folder.parent / ('Pictures-'+lang+('-short' if shots[0].short else ''))
     cache.mkdir(parents=True, exist_ok=True)
     playlist = cache / (folder.name+'.ffconcat')
-    clips = [picture(s, cache, lang, threads) for s in shots]
+    clips = [picture_for(s, cache, lang, threads) for s in shots]
     with playlist.open('w', encoding='ascii', newline='\n') as f:
         f.write('ffconcat version 1.0\n')
         for clip, shot in zip(clips, shots):
             f.write(f"file '{clip.name}'\nduration {shot.length/FPS:.9f}\n")
-    tags, chapters = headings(shots, folder, lang)
+    tags, chapters = headings(shots, folder, lang, chapter_names)
     en, pt = captions(shots, folder)
     output.parent.mkdir(parents=True, exist_ok=True)
     if output.suffix.lower() != '.mp4' or output.resolve() in {p.resolve() for p in clips}:

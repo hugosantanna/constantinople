@@ -71,6 +71,21 @@ class Edit(unittest.TestCase):
                 self.assertEqual(entries[0][0], 0)
                 self.assertEqual(entries[-1][0], expected*reel.FPS-shots[-1].length)
 
+    def test_combat_film(self):
+        import yard_reel_combat as combat
+        shots = [reel.Shot(name, self.home, [], None, 0, reel.LENGTHS[name], '')
+                 for name in combat.CHAPTERS]
+        self.assertEqual(sum(s.length for s in shots), 1130)
+        for lang in ('en', 'pt'):
+            _, entries = reel.headings(shots, self.home, lang, combat.CHAPTERS)
+            self.assertEqual([n for n, _ in entries], [0, 210, 360, 540, 780, 990])
+            self.assertEqual(entries[-1][1], combat.CHAPTERS['Result'][lang == 'pt'])
+            plate = combat.credit(lang)
+            self.assertEqual(plate.width, reel.FRAME[0])
+            self.assertLess(plate.height, 229)
+        for track in reel.captions(shots, self.home):
+            self.assertEqual(track.read_text(encoding='utf-8').count(' --> '), 10)
+
     def test_corrupt_markers(self):
         self.pcm('Yard.wav', 32000)
         for rows in ('-121\twind\t0\tbow\tNone\t200\n', '30\tcast\t0\tstaff\tward\t200\n',
