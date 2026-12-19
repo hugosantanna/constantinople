@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { RainCast } from './rain-cast.mjs'
 import { rainPortrait } from './rain-cast-light.mjs'
+import { portraitReturn, shadeReturn } from './portrait-return.mjs'
 import { samplePigment } from './coverage.mjs'
 
 // All lengths in this module are metres in the original, Y-up rest rig.
@@ -312,8 +313,14 @@ export class PortraitLight {
     params.set('portrait', Object.values(this.settings).map(n=>+n.toFixed(3)).join(','))
   }
 
+  // Bind once at Stage.load, before the first material compilation.
+  bindDistrict(maps, rig, params) {
+    this.returnLight = portraitReturn(maps, rig, params)
+  }
+
   weather(actors, rain, player) {
     this.outdoors.update(actors, rain, player)
+    if (this.returnLight) this.returnLight.portraitDamp.value = rain.clock.current.wetness
   }
 
   mount({ scene, descriptor }) {
@@ -350,11 +357,13 @@ export class PortraitLight {
       const maps = () => kind === 'skin' && !!m.normalMap && !!this.charts
       const binding = this.outdoors.bind(m, descriptor)
       const wet = () => binding && this.outdoors.enabled
+      const reflected = () => skylight && this.returnLight
       m.customProgramCacheKey = () => `portrait-2-${kind}-${maps()}-${skylight}` +
-        (wet() ? '-wet-'+binding.kind : '')
+        (wet() ? '-wet-'+binding.kind : '') + (reflected() ? '-district' : '')
       m.onBeforeCompile = shader => {
         shadePortrait(shader, kind, this, head, spacing, maps(), skylight, stubble)
         if (wet()) rainPortrait(shader, binding, skylight)
+        if (reflected()) shadeReturn(shader, kind, this.returnLight)
       }
       m.needsUpdate = true
     })
