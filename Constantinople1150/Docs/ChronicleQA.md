@@ -1,0 +1,41 @@
+# Rehearsing a Chronicle change
+
+The local game and workshop use the District art. Working snapshots belong in `Work/Chronicle` and `Work/Characters/QA`. Version the recipe, test, camera and conclusion.
+
+## A repeatable play session
+
+Prepare the [Windows checkout](../../DEVELOPMENT.md). Each browser test starts and stops its own loopback service and uses a temporary profile in installed Chrome. These commands can run while the normal game server is running. Start at the repository root.
+
+```powershell
+. .\Develop.ps1 Shell
+.\Develop.cmd CheckRPG
+Set-Location Constantinople1150\Chronicle
+python -X utf8 Tools/playtest.py
+python -X utf8 Tools/playtest.py --lang pt --profile light --width 390 --height 844
+python -X utf8 Tools/journeys.py
+python -X utf8 Tools/journeys.py --lang pt --profile light --width 1024 --height 640
+python -X utf8 Tools/workshop.py
+```
+
+* `playtest.py` starts a journey, follows a route, talks to Anna, examines her loaf, checks the pack, training, journal and map, visits Irene, opens developer tools and the comparison lens, trades, changes perspective in a lesson, yields and reloads. Use `--brief` to stop before trade and combat.
+* `journeys.py` plays the delivery, balances seven pieces of pottery, earns a sash, reaches each authored ending, declines to replace a full slot and reopens each journey after a reload. It uses the map's visit action between scenes. The Node campaign tests also walk the routes with simulated time. Inspect results in `Work/Chronicle/Journeys`.
+* `workshop.py` samples a handoff, checks a frame step, edits fabric, undoes the edit, reloads a trial, rejects an invalid recipe, links to an exact contact frame, tests a transparent capture and exercises multiple widths. The clipboard is simulated inside the test page.
+* Use the [cast review](ChronicleCharacters.md), [district views](ChronicleRendering.md), [light survey](ChronicleLight.md) and [lens studio](ChronicleFilters.md) for focused comparisons. Run the [native checks](QUALITY_CONTROL.md) for the original walk.
+
+## Findings from the district 88 study
+
+| Observation | Change and comparison |
+| --- | --- |
+| With a fixed diagonal camera, the loaf vanished behind the answers on tall screens. | Frame Anna’s eyes and the offered bread in the clear half of the screen. Inspect `04-anna` at 390 × 844 and 1280 × 720. |
+| A timed pause at the top of the lift froze the speaker’s expression. | The hand sockets and prop share the lift sample. The face uses a separate speaking and breathing track during the hold. Watch a full exchange and interrupt it. |
+| A single contact pose hid errors between samples. | Trace palms and fingertips against exported surfaces and test the midpoint of long grip changes. Keep the rear staff grip in metres across different heights. |
+| Dropping the weapon immediately on yield left raised empty hands. | Release on the authored cue. The workshop and game use a 120 Hz two-endpoint simulation. Check `18-result` and the rewind test. The simple rod approximates the weapon and paving, without modelling every edge of a blade. |
+| Drawing a bright night image concealed broken reduced geometry. | Preserve close paving and work surfaces. Inspect the oven and floors across profiles before changing exposure. Compare shadow edges during motion. |
+| Every shadow cascade redrew whole instance groups. | Accumulate the visible bounds and let each shadow camera cull batches. Allow for cloth and flame displacement. Verify the same street silhouette before comparing draw counts. |
+| A hidden animation could leave a blank first capture. | Wait for fonts and finite CSS transitions. Keep the simulation active when inspecting breathing, fire or shadows. |
+
+The early browser runs used Windows, Chrome and an RTX 3090. Emulated viewports check layout. Physical touch, other GPUs, gamepads and long sessions need their own evidence. A rendering-only timing does not include game logic, browser layout or asset streaming.
+
+## Handoff
+
+Record branch and commit, player intent, location, hour, source or evidence grade, change, commands, visible outcome, timing context and remaining concerns. Include a mark or an exact pose so the next person can repeat the comparison. Recheck the combined result after the shared base moves.
