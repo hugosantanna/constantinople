@@ -76,3 +76,5 @@ From `Constantinople1150/Chronicle` run `node --test Tests/households.test.mjs`.
 For a quick playthrough open `/?practice=loom&ending=supper`. This rehearsal leaves the three save slots alone. The journal and the people you visit offer ways to wait for the right hour.
 
 Use `python Tools/band_journey.py --preview --ending supper --visit --mark match --lang pt --width 390 --height 844` for the repair, an evening with Irene and a morning with Anna in a narrow window. The test declines once, returns and accepts, restores the household sample before dawn and checks that Anna still recalls the player's work. The captures include both replies and the last journal destination.
+
+Use `python Tools/knock_journey.py --only split --lamp --require-gallery --require-watch --captures` to enter the same thread from the bakery across four letters in each language. English and Portuguese take opposite paths at the seam, display, morning choice and wait controls. Reload after the evening and again after the morning. Verify the recipient, the journal, the original payment ledger and access to sparring, provisions and further neighbourhood letters.

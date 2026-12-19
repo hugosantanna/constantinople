@@ -4,6 +4,7 @@ Each case starts in a fresh Chrome profile and never writes a fixture or
 advances a clock. Inspect the same hand cue as the HUD and count attempts
 to play the knock while muted. Run --only public for a short untimed journey.
 Use --only split --loom to follow four deliveries with a street repair.
+Use --only split --lamp for the repair and the next day's household visit.
 """
 import argparse
 from time import monotonic
@@ -486,7 +487,7 @@ class Post(Walk):
         assert self.page.evaluate('chronicle.c.nearby()?.id') == 'irene'
         self.key('j')
         self.wait('journal')
-        expect(self.find('.letter-band')).to_contain_text(result['text'][self.lang])
+        expect(self.find('.letter-band:has([data-action="map-loom"])')).to_contain_text(result['text'][self.lang])
         self.click('map-loom')
         self.wait('map')
         expect(self.find('[data-action="loom"]')).to_have_attribute('aria-current', 'true')
@@ -506,6 +507,115 @@ class Post(Walk):
         self.cues()
         assert not self.page.evaluate('chronicle.stage.district.stats.errors')
         print('Street loom', self.lang, mark, 'preserved', ledger['coins'], 'coins and', ledger['xp'], 'XP', flush=True)
+
+    def lamp_journal(self, phase):
+        self.key('j')
+        self.wait('journal')
+        page = self.page.evaluate('chronicle.c.household.describe(chronicle.c.hour)')
+        assert page['phase'] == phase, page
+        for key in ('title', 'section', 'objective', 'evidence'):
+            expect(self.find('body')).to_contain_text(page[key][self.lang])
+        return page
+
+    def lamp_visit(self, site, phase, wait_in_journal=False):
+        stage = self.lamp_journal(phase)
+        assert stage['target'] == site
+        if wait_in_journal:
+            assert not stage['available']
+            self.click('visit-hour')
+            expect(self.find('[data-action="visit-hour"]')).to_have_count(0)
+        self.click('map-lamp')
+        self.wait('map')
+        expect(self.find(f'[data-action="{site}"]')).to_have_attribute('aria-current', 'true')
+        self.click('visit')
+        self.speak(site)
+        if not wait_in_journal and not stage['available']:
+            self.click('wait-lamp')
+        self.click('last-lamp')
+        self.lamp_line(site, phase)
+        self.capture('lamp-' + phase)
+
+    def lamp_line(self, site, phase):
+        self.wait('talk')
+        line = self.page.evaluate('chronicle.dialogue')
+        assert line['node'].startswith('household.' + phase + '.' + site + '.'), line
+        actor = {'well': 'zoe', 'leon': 'leon'}[site]
+        assert line['speaker'] == site and line['blocking']['actor'] == actor
+        assert len(line['choices']) == (0 if phase == 'close' else 2)
+        self.page.wait_for_function("""id => {
+            const a=chronicle.stage.cast.actors[id]
+            return a?.object.visible && a.line===chronicle.dialogue.node && a.lineTime>.55
+        }""", arg=actor, timeout=6500)
+        expect(self.find('body')).to_contain_text(line['text'][self.lang])
+        for option in line['choices']:
+            expect(self.find('[data-action="' + option['id'] + '"]')).to_contain_text(option['text'][self.lang])
+        assert self.find('#interface').evaluate('e => e.scrollWidth <= innerWidth + 1')
+
+    def lamp_roller(self, display):
+        self.key('m')
+        self.wait('map')
+        self.click('loom visit')
+        self.roller('before-' + display)
+        self.key('e')
+        self.wait('loom')
+        self.click('show-' + display)
+        self.roller('after-' + display)
+        assert self.page.evaluate('!!chronicle.c.band.work') == (display == 'draft')
+
+    def lamp_journey(self):
+        ledger = self.snapshot()
+        en = self.lang == 'en'
+        display = 'draft' if en else 'band'
+        mark = 'sign' if en else 'match'
+        decision = 'measure' if en else 'share'
+        self.lamp_visit('well', 'invite', wait_in_journal=en)
+        self.click('wait')
+        self.lamp_line('well', 'close')
+        assert self.page.evaluate('chronicle.c.household.serialize()') is None
+        self.key('Escape')
+        self.wait('play')
+        if en:
+            self.lamp_roller(display)
+        self.lamp_visit('well', 'invite')
+        self.click('show')
+        self.lamp_line('well', 'close')
+        visit = dict(v=1, ending='third', mark=mark, display=display, choice=None)
+        assert self.page.evaluate('chronicle.c.household.serialize()') == visit
+        self.cues()
+        self.reload_slot('lamp-visit')
+        assert self.page.evaluate('chronicle.c.household.serialize()') == visit
+        assert self.snapshot() == ledger
+
+        # The neighbour must remember the evening even after we switch
+        # the installed sample before hearing their response.
+        self.lamp_roller('band' if en else 'draft')
+        self.lamp_visit('leon', 'morning', wait_in_journal=not en)
+        observation = 'She traced your work' if en else 'Passei a mão na amostra'
+        expect(self.find('body')).to_contain_text(observation)
+        self.click(decision)
+        self.lamp_line('leon', 'close')
+        self.capture('lamp-choice')
+        visit['choice'] = decision
+        assert self.page.evaluate('chronicle.c.household.serialize()') == visit
+        self.cues()
+        self.reload_slot('lamp-done')
+        assert self.page.evaluate('chronicle.c.household.serialize()') == visit
+        final = self.lamp_journal('done')
+        assert final['complete'] and final['outcome']['id'] == decision and not final['target']
+        expect(self.find('[data-action="map-lamp"], [data-action="visit-hour"]')).to_have_count(0)
+        self.capture('lamp-done')
+        self.key('Escape')
+        self.wait('play')
+        for site, action in [('leon', 'spar'), ('anna', 'provisions'), ('irene', 'round')]:
+            self.visit(site)
+            expect(self.find('[data-action="' + action + '"]')).to_be_visible()
+            expect(self.find('[data-action="last-lamp"]')).to_have_count(0)
+            self.key('Escape')
+            self.wait('play')
+        assert self.snapshot() == ledger
+        self.cues()
+        assert not self.page.evaluate('chronicle.stage.district.stats.errors')
+        print('Last lamp', self.lang, visit, flush=True)
 
     def journey(self, case):
         self.case = case
@@ -586,6 +696,8 @@ class Post(Walk):
         self.cues('neighbour')
         if self.args.loom and self.case == 'split':
             self.loom_journey()
+            if self.args.lamp:
+                self.lamp_journey()
         print('Verified', self.lang, self.case, self.snapshot()['history'], flush=True)
 
 
@@ -606,6 +718,7 @@ def run(args):
                     print(page.evaluate("""() => {
                         const c=window.chronicle?.c
                         return {phase:c?.knock?.state, encounter:c?.encounter?.type, near:c?.nearby()?.id,
+                            hour:c?.hour, repair:c?.band?.state?.repair, visit:c?.household?.serialize(),
                             time:c?.encounter?.elapsed, stamina:c?.game.stamina, action:window.chronicle?.dialogue?.node}
                     }"""), flush=True)
                     raise
@@ -626,8 +739,12 @@ if __name__ == '__main__':
     parser.add_argument('--require-watch', action='store_true', help='Require dedicated hired guards and their gestures')
     parser.add_argument('--require-gallery', action='store_true', help='Require a physical transfer to Zoe on split')
     parser.add_argument('--loom', action='store_true', help='After split, repair a band, reload and restore a custom display')
+    parser.add_argument('--lamp', action='store_true', help='Include --loom and two visits with changed hours and samples')
     cast_argument(parser)
     capture_argument(parser, WORK / 'Story' / 'QA' / 'Knock')
     args = parser.parse_args()
     args.require_cast |= args.require_gallery
+    args.loom |= args.lamp
+    if args.loom and 'split' not in args.only:
+        parser.error('--loom and --lamp require split in --only')
     run(args)
