@@ -633,6 +633,10 @@ a=spawn(u.ExponentialHeightFog,'Air',(0.,0.,-300.))
 fog=a.get_component_by_class(u.ExponentialHeightFogComponent)
 setprops(fog,fog_density=.0061,fog_height_falloff=.073,fog_max_opacity=.77,fog_inscattering_luminance=C(.277,.397,.513,1.),enable_volumetric_fog=True,volumetric_fog_scattering_distribution=.32,volumetric_fog_extinction_scale=1.61,volumetric_fog_distance=9910.)
 for x,y,z,tagname,lumens,radius,temp in world['lights']:
+    # Keep the eight oil cages on the evening schedule. Limit each shadow
+    # to the nearby road and porches while retaining the distant flame mesh.
+    grove_post=tagname=='GrovePost'
+    if grove_post:tagname='Vesper'
     a,c=light(u.PointLight,tagname,(100*x,100*y,100*z),lumens,extra=tagname)
     islamp=tagname in ('Oil','Vesper','HouseLamp','DoorLamp')
     isroom=tagname in ('ShopDay','HouseSky')
@@ -644,6 +648,10 @@ for x,y,z,tagname,lumens,radius,temp in world['lights']:
     distance={'Vesper':14200.,'DoorLamp':11100.,'HouseLamp':9700.,'Oil':11600.}
     setprops(c,max_draw_distance=distance[tagname] if islamp else max(5250.,radius*6.),
              max_distance_fade_range=2640. if islamp else 1760.)
+    if grove_post:
+        setprops(c,cast_shadows=True,source_radius=13.,max_draw_distance=6100.,
+                 max_distance_fade_range=1560.,volumetric_scattering_intensity=.26,
+                 contact_shadow_length=18.,contact_shadow_length_in_ws=True)
 start=world['start']
 position=[start[0]*100,start[1]*100,start[2]*100+94]
 pose=R(pitch=world['aim'][0],yaw=world['aim'][1],roll=0)

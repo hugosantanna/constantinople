@@ -104,7 +104,7 @@ def garden(paths):
         other.append(q.buffer(.397))
         place('GroveBeacon',at(f.x,f.y),yaw,limit=212.)
         place('GroveLantern',at(f.x,f.y),yaw,limit=155.,style='Wick')
-        lamp(at(*f.pt(0.,.867,2.106)),'Vesper',322 if i%3 else 401,963,2230)
+        lamp(at(*f.pt(0.,.867,2.106)),'GrovePost',132 if i%3 else 169,677,2680)
         solid.box('Collision',f.x,f.y,-.065,.29,.29,3.171)
     # A pair of interrupted stone walls and low courses follows the old
     # burial ground. There is a break for both outer loops.
@@ -221,7 +221,7 @@ def routes():
         photo('Aisle',-.76,20.,-4.88,-2,15,74,True),
         photo('Lanterns',7.,-.31,6.1,-9,-107,76,True),
         photo('Morning',*street(-87.),2.1,3,108,81,False,5.71)])
-    pose=(street(-39.)[0],-39.,1.87,2.,9.,86.)
+    pose=(street(-39.)[0],-39.,1.76,1.,-19.,72.)
     outside=(.14,-8.8,1.763,3.,90.,71.)
     inspection('GroveHours',[photo(tag,*camera,night=dark,wait=delay)
         for tag,camera,dark,delay in (
@@ -245,6 +245,8 @@ def build():
     grove_houses.build()
     grove_crypt.build(X,Y,Z)
     trees.build()
+    import grove_households
+    grove_households.build(HOMES,(X,Y,Z))
     report=garden(route_paths())
     import grove_access
     grove_access.build()

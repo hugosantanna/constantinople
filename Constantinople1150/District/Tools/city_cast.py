@@ -32,6 +32,17 @@ def authored(c,label,model,route,yaw=None,kind=0,day=False,pace=1.,phase=0.,dela
                    count=len(route),speed=pace,warning='',role=kind,source='authored'))
 
 
+def sidepath(path, offset):
+    """Keep the centre of the footpath open even around bends."""
+    xy=np.asarray(path,dtype=float)
+    span=np.diff(xy,axis=0)
+    normals=span[:,::-1]*(-1.,1.)/np.linalg.norm(span,axis=1)[:,None]
+    before=np.vstack((normals[0],normals))
+    after=np.vstack((normals,normals[-1]))
+    corner=before+after
+    return xy+corner*(offset/(corner*before).sum(axis=1))[:,None]
+
+
 def grove(c,models):
     from streetscape import INDEX
     from grove_paths import street,branches,walks
@@ -71,18 +82,18 @@ def grove(c,models):
             flight=[place(x,y) for y in np.linspace(top,-3.08,1+round((top+3.08)/.146))]
             tail=[ground(side*1.34,-4.94)]
             if k==0:
-                tail.extend(ground(*p) for p in turns[b][1:])
+                tail.extend(ground(*p) for p in sidepath(turns[b][1:],-.89*side))
             elif k==1:
                 tail.extend(ground(*p) for p in turns[b+1][:-1])
             else:
-                tail.extend(ground(*street(y,side*.629)) for y in range(-6,-29,-2))
+                tail.extend(ground(*street(y,side*.88)) for y in range(-6,-29,-2))
             haunting(flight+tail,6.24+.48*(side>0)+.53*k,len(flight)+1)
     # The spread follows the lanes. Covered by a short, spatially staggered
     # material transition, stragglers occupy individual intervals in the ward.
     for j in range(5):
         start=-29-j*13
         for s in (-1.,1.):
-            path=[ground(*street(y,s*(.62+.12*(j%2))))
+            path=[ground(*street(y,s*(.88+.12*(j%2))))
                   for y in range(start,start-12,-1)]
             if s<0:
                 path.reverse()
@@ -91,11 +102,14 @@ def grove(c,models):
         haunting([ground(*p) for p in turns[i]],10.68+.41*i)
     back=walks()[-1]
     for i,segment in enumerate((back[1:4],back[4:8])):
-        haunting([ground(*p) for p in segment],19.14-i*3.06)
+        haunting([ground(*p) for p in sidepath(segment,(-.92,.91)[i])],19.14-i*3.06)
     for j,aisle in enumerate(LOOPS):
         for k,(lo,hi) in enumerate(((1,2),(2,3),(3,4))):
             a,b=np.asarray(aisle[lo]),np.asarray(aisle[hi])
-            haunting([tuple(np.array([X,Y,Z-.004])+a+(b-a)*t) for t in (.16,.84)],
+            # Keep the central line of travel open. Opposite offsets at the
+            # two bays leave an uninterrupted view on the way down the stairs.
+            offset=np.array([(-.96,.96,0.)[k],.96 if k==2 else 0.,0.])*(1-2*j)
+            haunting([tuple(np.array([X,Y,Z-.004])+offset+a+(b-a)*t) for t in (.16,.84)],
                      .26+.59*k+.2*j,inside=True)
     emit(OUT/'GrovePeople.json',dict(doorways=len(HOMES),night=recorded))
     print('Mangana',len(HOMES),'residents',sum(not p['inside'] for p in recorded),
