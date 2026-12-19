@@ -16,7 +16,7 @@ param(
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Route='BreadTrade',
     [ValidateRange(1024,65535)][int]$Port=11500,
     [switch]$NoOpen,
-    [ValidateSet('Duel','Combat','Review')][string]$Cut='Duel',
+    [ValidateSet('Duel','Combat','Review','Armory')][string]$Cut='Duel',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$FromTake,
     [string]$Windows,
     [switch]$Portuguese,
@@ -292,15 +292,19 @@ switch ($Action) {
         $tools=Join-Path $district 'Tools'
         $plan=[ordered]@{Duel=1} # The rehearsal sets the full frame count.
         $edit=@("$tools\yard_duel.py")
+        $lang=if ($Portuguese) { 'pt' } else { 'en' }
         if ($Cut -eq 'Combat') {
             $plan=[ordered]@{Guard=210;Fitting=150;Bow=180;Spell=240;TestAI=210;Result=140}
-            $lang=if ($Portuguese) { 'pt' } else { 'en' }
             $edit=@("$tools\yard_reel_combat.py","--work=$out\Edit","--lang=$lang")
         } elseif ($Cut -eq 'Review') {
             $edit=@("$tools\yard_duel_review.py")
+        } elseif ($Cut -eq 'Armory') {
+            $plan=[ordered]@{TestGear=660}
+            $edit=@("$tools\yard_armory.py","--lang=$lang")
         }
         if (!$FromTake) {
             $capture=@{Group=$group;Step=1;Mix=$true;Portuguese=$Portuguese.IsPresent}
+            if ($Cut -eq 'Armory') { $capture.Clean=$true }
             if ($Windows) { $capture.Windows=$Windows }
             elseif ($editorRoot) { $capture.Engine=$editorRoot }
             else { throw 'Supply -Windows for a package or -Engine for the imported UE 5.9 map.' }

@@ -36,11 +36,15 @@ Press **F** in the development launcher or run `Develop.cmd Film` with an up-to-
 ```powershell
 .\Develop.cmd Film -Name FirstDuel
 .\Develop.cmd Film -Cut Review -FromTake FirstDuel -Name GuardTiming
+.\Develop.cmd Film -Cut Armory -Name FirstWeapons
+.\Develop.cmd Film -Cut Armory -FromTake FirstWeapons -Portuguese -Name WeaponsPT
 .\Develop.cmd Film -Cut Combat -Name FirstHighlights -Windows .\Constantinople1150\DistrictBuildDevQuay\Windows
 .\Develop.cmd Film -Cut Combat -FromTake FirstHighlights -Portuguese -Name HighlightsPT
 ```
 
 The duel and highlight commands capture new takes. The [review](Constantinople1150/Docs/DuelReview.md) replays a compatible duel at one-third speed with English commentary on the health changes. It checks the exchange before drawing the comparison. Use the uncut film if a balance change produces a different ending.
+
+The [armory film](Constantinople1150/Docs/ArmoryFilm.md) records each of the eleven weapons against the same stationary opponent. Each chapter shows the first hit at full speed and then half speed. Damage labels come from the target’s health log. You can reuse those clean images for either language.
 
 The last command reuses the highlights and changes the chapter names and credits to Portuguese. For Portuguese menus and HUD, supply `-Portuguese` during capture. Files stay under `Work/Film/Takes/<name>`, with the source images under the district’s local review folders. Each export requires an unused name. `-Windows` selects the folder containing `Regia.exe`, and `-FromTake` works without opening Unreal. Both options are optional and mutually exclusive.
 
