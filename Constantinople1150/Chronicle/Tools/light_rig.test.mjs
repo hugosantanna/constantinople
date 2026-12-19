@@ -27,7 +27,7 @@ test('Light retains the skyline and facing gallery without extending the whole d
   })
   const data = { surfaces: [], models: {
     GreatDome: model(), Tower_WS: model(28, 80), OuterBayEastNorth: model(-28),
-    OuterBayEastSouth: model(28), ImperialBronze: model(60), Furniture: model()
+    OuterBayEastSouth: model(28), ImperialBronze: model(60), Stoa_0: model(35), Furniture: model()
   } }
   const camera = new THREE.PerspectiveCamera(61, 16 / 9, .06, 395)
   function requested(profile, offset) {
@@ -38,7 +38,7 @@ test('Light retains the skyline and facing gallery without extending the whole d
     district.update(camera, 0)
     return district.queue.map(l => l.name).sort()
   }
-  assert.deepEqual(requested('light', 135), ['GreatDome', 'ImperialBronze', 'OuterBayEastSouth'])
+  assert.deepEqual(requested('light', 135), ['GreatDome', 'ImperialBronze', 'OuterBayEastSouth', 'Stoa_0'])
   assert.deepEqual(requested('light', -135), ['GreatDome', 'OuterBayEastNorth'])
   assert.deepEqual(requested('light', 190), [])
   assert.ok(requested('light', 48).includes('Furniture'))

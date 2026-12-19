@@ -18,6 +18,24 @@ function detailRange(profile, model, count, radius, surfaces) {
   return count <= 2 && radius < 16 && model.levels[0].triangles < 70000 ? 4.5 : 0
 }
 
+// Distant exterior batches from the authored Hagia Sophia precinct. The
+// upper walls, gallery roofs and supporting stonework must appear together.
+// Keep the short street range for the interior and all surrounding blocks.
+const churchShell = new Set([
+  'GreatDome', 'DrumLattices', 'Axial0', 'Axial180', 'LightWall', 'Lattices',
+  'Tower_WN', 'Tower_WS', 'Tower_EN', 'Tower_ES', 'Sanctuary', 'WestWindow',
+  'UpperWesternWindows', 'EntranceFront', 'SouthPorch', 'WindowReturns0', 'WindowReturns1'
+])
+const churchSides = new Set([
+  'StoneAisles', 'SouthernGalleries0', 'SouthernGalleries180', 'CrownHall0', 'CrownHall180',
+  'OuterBayWestSouth', 'OuterBayEastSouth', 'OuterBayWestNorth', 'OuterBayEastNorth',
+  'CrownWN', 'CrownWS', 'CrownEN', 'CrownES'
+])
+const forecourt = new Set([
+  'ImperialBronze', 'PatriarchalSteps', 'CivicPale', 'CivicGreen',
+  'Stoa_0', 'Stoa_1', 'Stoa_2', 'Stoa_3'
+])
+
 function placements(model, light) {
   const [lo, hi] = model.bounds
   const box = new THREE.Box3(new THREE.Vector3(lo[0], lo[2], lo[1]), new THREE.Vector3(hi[0], hi[2], hi[1]))
@@ -56,7 +74,11 @@ export class District {
       }))
       this.levels.push(...levels)
       const detail = detailRange(this.profile, model, items.length, items[0].radius, data.surfaces)
-      this.models.push({ name, items, levels, detail })
+      if (this.profile === profiles.light && name === 'GreatDome') {
+        this.crown = items[0].hull.getCenter(new THREE.Vector3())
+      }
+      this.models.push({ name, items, levels, detail,
+        shell: churchShell.has(name), side: churchSides.has(name), court: forecourt.has(name) })
     }
   }
 
@@ -133,6 +155,14 @@ export class District {
     const shadowRange = light ? 10 : 21
     const buildingRange = light ? 40 : 48
     const buildingRadius = light ? 4 : 2.5
+    const crown = this.crown
+    // Begin streaming before the doorway of the Zeuxippos vestibule
+    // frames the church. Use one range for all parts of the silhouette.
+    const approach = crown && Math.hypot(eye.x - crown.x, eye.z - crown.z) < 182
+    // The nave hides the far side from the square. Looking down the nave
+    // axis, the entrance front hides both flanks behind its 72 m span.
+    const side = approach ? eye.z - crown.z : 0
+    const flank = Math.abs(side) > 32
     for (const l of this.levels) {
       l.needed = Infinity
       l.count = 0
@@ -142,11 +172,19 @@ export class District {
     let visible = 0, missing = 0, draws = 0, triangles = 0
     for (const entry of this.models) {
       const full = entry.levels[0], distant = entry.levels.at(-1)
+      const church = approach && (entry.shell || (entry.side && flank))
+      // From the Milion, keep both the railings and their supporting arches
+      // across the far side of the square.
+      const reach = approach && entry.court ? 152 : range
       for (const item of entry.items) {
         const { hull, radius, limit } = item
         const dist = hull.distanceToPoint(eye)
         // Tiny, emissive wicks are visible well beyond their projected size.
-        if (dist > limit || dist > range || (item.tag !== 'Wick' && radius * 900 < small * dist)) continue
+        if (dist > limit || (item.tag !== 'Wick' && radius * 900 < small * dist)) continue
+        if (dist > reach) {
+          if (!church) continue
+          if ((side > 40 && hull.max.z < crown.z) || (side < -40 && hull.min.z > crown.z)) continue
+        }
         const cast = full.model.casts && ((dist < shadowRange && radius > .075) ||
           (dist < buildingRange && radius > buildingRadius))
         if (!cast && !this.frustum.intersectsBox(hull)) continue

@@ -11,6 +11,8 @@ From the project [development shell](../../DEVELOPMENT.md), prepare the browser 
 ```powershell
 Set-Location Constantinople1150\Chronicle
 node --test Tools/light_rig.test.mjs
+node Tools/light_reach.mjs light
+node Tools/light_reach.mjs light Zeuxippos.Church Zeuxippos.Return Headway.Mile
 python -X utf8 Tools/light_survey.py first --hour dawn,day,dusk,night --motion
 python -X utf8 Tools/light_survey.py strait --atmosphere coastal --hour dawn,day,dusk,night Headway.Horse WalkFilm.Light Zeuxippos.Church
 python -X utf8 Tools/light_survey.py crossing --hour dusk --transition night --motion --frames WalkFilm.Portico
@@ -88,6 +90,10 @@ Before changing Three, run the Node checks **and** the browser survey. The mater
 ## Night and motion findings
 
 The Light profile uses two direct lights, small colour maps and a single shadow map. It keeps detailed paving and nearby small, infrequently repeated meshes. Using distant geometry everywhere opened triangular gaps in the road and bakery floor. Restoring full detail throughout the nearest six metres brought in most of the surrounding street and more than doubled the triangles on the approach. The selective rule preserves the floor and counter at a lower cost.
+
+The normal 64 metre range on Light hid Hagia Sophia from the square. [District](../Chronicle/Engine/district.mjs) now keeps named batches of the exterior together around the dome and skips the hidden far flank. The column and outer arcade stay visible across the square. Drawing only the roofs left them suspended above missing galleries. Cutting triangles by material also left holes in the towers. Keep the named groups in sync when changing the source meshes. Walk out of `Zeuxippos.Vestibule`, look back from `Headway.Mile` and check the arcade at `Zeuxippos.Return`.
+
+[The reach check](../Chronicle/Tools/light_reach.mjs) reads the prepared district index and runs the real streaming selection at the review cameras. It prints the ten largest views or the stops you specify. `dome` and `column` report whether the camera or its shadow pass requested the corresponding model. They cannot tell if a wall obscures it. The estimates count unique geometry buffers requested at each view, excluding cached earlier views, textures and render targets. Across 260 stops the largest request on Light was 91.9 MiB within the 210 MiB cache. At `Zeuxippos.Church` the added exterior increased the request from 27.0 MiB to 51.0 MiB. The approach to the bakery at `WalkFilm.Road` stayed at 64.5 MiB.
 
 The following comparisons used desktop Chrome on an RTX 3090. They describe the particular development build and review cameras. They are useful for catching regressions on another machine with fresh matched frames.
 
