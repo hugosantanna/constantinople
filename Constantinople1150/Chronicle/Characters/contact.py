@@ -106,24 +106,39 @@ def portrait_contact(actor, xyz, rot, rest, full):
     origins = np.ascontiguousarray(origin.reshape(-1,3),'f')
     rays = np.ascontiguousarray(direction.reshape(-1,3),'f')
 
-    def visible(phase):
-        frame = round(phase*(len(xyz)-1))
+    def visible(points,bases):
         scene = rtcore_scene.EmbreeScene()
         keep = []
         for name in ('skin','eye'):
             attr,faces = components[name]
             j = attr['JOINTS_0']
             p = attr['POSITION'][:,None]-rest[0,j]
-            q = xyz[frame,j]+np.einsum('vjab,vjb->vja',rot[frame,j],p)
+            q = points[j]+np.einsum('vjab,vjb->vja',bases[j],p)
             world = np.einsum('vja,vj->va',q,attr['WEIGHTS_0'])/255.
-            local = (world-xyz[frame,head]) @ rot[frame,head]
+            local = (world-points[head]) @ bases[head]
             keep.append(TriangleMesh(scene,local.astype('f'),faces.astype('i')))
         found = scene.run(origins,rays,output=True)['geomID']
         return np.sum(found.reshape(2,3,-1)==1,axis=-1)*step**2
 
-    opened,closed = visible(.11),visible(.27)
+    frames = (round(phase*(len(xyz)-1)) for phase in (.11,.27))
+    opened,closed = (visible(xyz[i],rot[i]) for i in frames)
     if np.any(opened<45.) or np.any(closed>.005*opened):
         raise ValueError(f'Idle blink exposes {closed.max():.2f} mm², minimum open {opened.min():.2f} mm²')
+    # Older libraries only named the first idle blink by convention. New
+    # clips carry both selected moments to sample with glTF interpolation.
+    if any('blinks' in actor.meta[name] for name in ('idle','talk')):
+        for name in ('idle','talk'):
+            clip = actor.meta[name]
+            marks = clip.get('blinks',[])
+            if len(marks)!=2 or not (.2 < marks[0] and marks[1] > marks[0]+.45
+                                    and marks[1] < clip['seconds']-.2):
+                raise ValueError(f'{name} needs two separated blink times in seconds')
+            poses = actor.transforms(name,sample_times=marks)
+            for t,(x,r) in zip(marks,zip(*poses)):
+                area = visible(x,r)
+                if np.any(area>.005*opened):
+                    raise ValueError(f'{name} at {t:.3f} s exposes {area.max():.2f} mm² during a blink')
+                closed = np.maximum(closed,area)
     return closed.max()
 
 

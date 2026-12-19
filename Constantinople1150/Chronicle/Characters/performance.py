@@ -13,6 +13,7 @@ import numpy as np
 from scipy.interpolate import PchipInterpolator
 
 from kit import LR, Pose, angle, atelier, between, ease, motion, unit, visitor
+import conversation
 import forearm
 import handles
 import mouth
@@ -27,10 +28,10 @@ class Clip:
 
 
 COMMON = {
-    'idle': Clip(5.8, 116, True),
+    'idle': Clip(conversation.DURATION['idle'], 116, True),
     'walk': Clip(.83, 40, True),
     'run': Clip(.548, 36, True),
-    'talk': Clip(4.6, 116, True),
+    'talk': Clip(conversation.DURATION['talk'], 116, True),
     'interact': Clip(1.42, 48, False, .79),
     'point': Clip(1.65, 52, False, .83),
     'inspect': Clip(2.34, 72, False, 1.19),
@@ -98,6 +99,8 @@ def expression(p, who, t, clip):
     """Keep the facial performance separate from the jaw and neck silhouettes."""
     u = tau*t
     blink = beat(t, .253, .267, .274, .294) + beat(t, .804, .818, .823, .849)
+    if clip in conversation.DURATION:
+        blink = 0.
     smile = {'anna': .34, 'leon': .04, 'irene': .17, 'player': .09, 'zoe': -.12, 'stranger': -.04,
              'petros': -.224, 'changer': -.07, 'maria': -.14,
              'watch_gate': -.13, 'watch_lane': -.06, 'watch_port': .021}[who]
@@ -249,16 +252,17 @@ def expression(p, who, t, clip):
                 pitch -= 1.66
     for s,g in LR:
         k = p.rig.k
-        corner = smile*(1.+g*.16)*np.array([.0025*g,-.0018,.0052])
+        lid,edge,arch,aim,look = conversation.face(who,clip,t,g,blink,smile,brow,glance,pitch)
+        corner = edge*(1.+g*.16)*np.array([.0025*g,-.0018,.0052])
         corner += rounding*np.array([-.00442*g,.00185,-.00043])
         p.bone('crease'+s,delta=k*corner)
-        p.bone('cheek'+s, delta=k*np.array([.0008*g,.0013,.0032])*(smile+.17*blink))
-        p.bone('brow'+s, delta=k*np.array([.00021*g,.00028,.0034])*(brow*(1.+.24*g)+.086*sin(3*u+.61*g)))
-        p.bone('globe'+s, angle(glance+1.19*g) @ angle(pitch,'X'))
+        p.bone('cheek'+s, delta=k*np.array([.0008*g,.0013,.0032])*(edge+.17*lid))
+        p.bone('brow'+s, delta=k*np.array([.00021*g,.00028,.0034])*(arch*(1.+.24*g)+.086*sin(3*u+.61*g)))
+        p.bone('globe'+s, angle(aim+1.19*g) @ angle(look,'X'))
         # As the upper rim rolls around the cornea, let it advance slightly
         # over the convex eye rather than cut through the reflected glint.
-        p.bone('lid'+s, angle(-34.*blink-2.1*smile-.091*max(0.,-pitch),'X'),
-               delta=k*np.array([0.,.00132*min(1.,blink),0.]))
+        p.bone('lid'+s, angle(-34.*lid-2.1*edge-.091*max(0.,-look),'X'),
+               delta=k*np.array([0.,.00132*min(1.,lid),0.]))
     drift = .00017*sin(3*u)*max(0.,jaw-.22)
     p.bone('chin',delta=p.rig.k*np.array([drift,-.0013*jaw,-.0039*jaw]))
     mouth.articulate(p,jaw,rounding,lift)
@@ -383,7 +387,9 @@ def manner(o, name, t, gesture):
             lean += 4.7-.91*breath
             offset[2] -= .01
             gaze[1] += 2.4*look
-    torso(p, yaw, lean, tilt, offset, gaze)
+    turn,forward,bank,emphasis = conversation.stance(who,name,t,gaze,offset)
+    p.emphasis = emphasis*side
+    torso(p, yaw+turn, lean+forward, tilt+bank, offset, gaze)
     for s,g in LR:
         primary = side == g
         count = (opening+.41*reply if primary else .23*opening+.69*reply) * gesture
@@ -400,9 +406,13 @@ def manner(o, name, t, gesture):
         prop = (1. if not primary else .33) * casual * (1. - max(count, present, eye))
         lift = -9. + 1.28*g*sin(2*u) + 21.*count + 43.*present + 28.*eye + 69.*reach
         bend = 21. + 42.*prop + 58.*count + 24.*present + 49.*eye - 7.*reach
-        p.arm(s,g,lift,bend,18.5+2.1*prop+6.8*count + 10.4*reach,4.+32.*prop+19.*count+20.*present+26.*eye,
-              roll=6.-49.*count-49.*present-26.*eye, curl=24.+3.*sin(u)-14.*count-15.*present+22.*reach, wrist=-3.+12.*count)
-        if reach:
+        a,b,c,d,e,f,h = conversation.arm(who,name,t,primary,g,emphasis)
+        p.arm(s,g,lift+a,bend+b,18.5+2.1*prop+6.8*count+10.4*reach+c,
+              4.+32.*prop+19.*count+20.*present+26.*eye+d,roll=6.-49.*count-49.*present-26.*eye+e,
+              curl=24.+3.*sin(u)-14.*count-15.*present+22.*reach+f,wrist=-3.+12.*count+h)
+        if reach and who in ('anna','irene','leon'):
+            conversation.indicate(p,s,g,reach)
+        elif reach:
             for i in range(1,4):
                 joint = p.rig.b[f'index_0{i}{s}']
                 parent = p.rig.P[joint]
@@ -604,6 +614,9 @@ def shoulder_motion(p, name):
         lift = np.degrees(np.arccos(np.clip(-direction[2],-1.,1.)))
         elevation = 13.6*ease((lift-16.)/82.)-.73
         sweep = 8.4*direction[1] + 2.1*ease((lift-8.)/54.)
+        shoulder = getattr(p,'emphasis',0.)*g
+        elevation += 4.5*shoulder
+        sweep += 2.8*shoulder
         p.bone('clavicle'+s, angle(g*sweep) @ angle(-g*elevation,'Y'))
         target = p.J[clavicle] + p.R[clavicle] @ r.offsets[upper]
         movement = target - p.J[upper]
@@ -644,6 +657,8 @@ def clips(o, spec, model, hands=None):
             miss = max(miss, getattr(p, 'shortfall', 0.))
         options = {'loop': clip.loop}
         seconds = clip.duration
+        if name in conversation.DURATION:
+            options['blinks'] = conversation.blinks(o.name,name)
         if clip.contact is not None:
             options['contact'] = clip.contact
         if name.endswith(('walk','run')):

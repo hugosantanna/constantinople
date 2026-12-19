@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speaker review · Constantinople</title>
+<style>
+  :root {color-scheme:dark; font:15px/1.42 system-ui,sans-serif; color:#f8f3df; background:#111917}
+  * {box-sizing:border-box} body {margin:auto; max-width:1650px; padding:clamp(12px,2.7vw,44px)}
+  h1 {font:2.27rem/1.1 Georgia,serif;margin:.25em 0 .6em} small,figcaption {color:#deb573;letter-spacing:.13em;text-transform:uppercase}
+  nav,section,fieldset {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  input,button,select {font:inherit; accent-color:#e3b064} button,select {padding:.5em .93em; border:1px solid #a59d8180; border-radius:4px;background:#22302b;color:inherit}
+  button:hover,select:hover {border-color:#deb573} button:disabled {opacity:.45} button:focus-visible,select:focus-visible {outline:3px solid #ffd490}
+  fieldset {margin:0;padding:0;border:none} section {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(460px,100%),1fr));gap:1.1rem;margin:1rem 0}
+  figure {margin:0;display:flex;flex-direction:column;gap:.5em} figcaption {font-size:.85rem}
+  img {display:block;width:100%;height:auto;background:#212923} [hidden] {display:none}
+  input[type=range] {flex:1;min-width:160px} output {min-width:7em;font-variant-numeric:tabular-nums}
+  #line {max-width:74ch;font:1.17rem/1.48 Georgia,serif} footer {margin-top:1.7em;color:#c0c7c3}
+</style>
+<small>Chronicle · Performance</small>
+<h1>Speaker review</h1>
+<nav aria-label="Shot">
+  <select id="who" aria-label="Speaker"></select>
+  <select id="take" aria-label="Line and framing"></select>
+  <output id="time"></output>
+  <span id="action"></span>
+</nav>
+<section>
+  <figure id="old"><figcaption>Reference · <!-- old --></figcaption><img id="before" alt="Reference character"></figure>
+  <figure><figcaption>Candidate · <!-- new --></figcaption><img id="after" alt="New character"></figure>
+</section>
+<fieldset id="controls" hidden>
+  <button type="button" id="play">Play</button><button type="button" id="prev" aria-label="Previous frame">−1</button>
+  <input type="range" id="frame" aria-label="Frame" value="0" min="0" max="1">
+  <button type="button" id="next" aria-label="Next frame">+1</button>
+  <select id="rate" aria-label="Speed"><option value=".25">¼ speed</option><option value=".5">½ speed</option><option value="1" selected>Full speed</option></select>
+</fieldset>
+<p id="line"></p>
+<footer>Use the slider or step one frame at a time to inspect the eyelids and mouth.
+  Street shots use the game camera. Portraits and motion take the same performance to a 68 cm close-up.</footer>
+<script id="rows" type="application/json"><!-- rows --></script>
+<script>
+const rows = JSON.parse(document.getElementById('rows').textContent)
+const reference = <!-- reference -->, fps = <!-- fps -->
+const get = id => document.getElementById(id)
+const who = get('who'), take = get('take'), frame = get('frame'), play = get('play')
+const key = r => r.kind+'-'+r.camera
+let series = [], timer
+get('old').hidden = !reference
+for (const id of new Set(rows.map(r=>r.id))) who.add(new Option(id[0].toUpperCase()+id.slice(1),id))
+function show(i) {
+  const j = (i+series.length)%series.length
+  const row = series[j]
+  frame.value = j
+  get('after').src=row.file
+  if (reference) get('before').src=reference+row.file
+  get('time').value=row.seconds.toFixed(3)+' s'
+  get('action').textContent=[row.hour,row.lang.toUpperCase(),row.node,row.clip].join(' · ')
+  get('line').lang=row.lang
+  get('line').textContent=row.line
+}
+function pause() {
+  clearInterval(timer)
+  timer=null
+  play.textContent='Play'
+}
+function start() {
+  play.textContent='Pause'
+  timer=setInterval(()=>show(+frame.value+1),1000/fps/Number(get('rate').value))
+}
+function cue() {
+  pause()
+  series = rows.filter(r=>r.id===who.value && key(r)===take.value)
+  get('controls').hidden=series.length<2
+  frame.max=series.length-1
+  show(0)
+}
+function choose() {
+  const last=take.value
+  take.length=0
+  const group=new Map(rows.filter(r=>r.id===who.value).map(r=>[key(r),r]))
+  for (const [id,r] of group) take.add(new Option(r.node+' · '+r.camera,id))
+  if (group.has(last)) take.value=last
+  cue()
+}
+who.onchange=choose
+take.onchange=cue
+frame.oninput=()=>{ pause(); show(+frame.value) }
+play.onclick=()=>timer?pause():start()
+get('next').onclick=()=>{ pause(); show(+frame.value+1) }
+get('prev').onclick=()=>{ pause(); show(+frame.value-1) }
+get('rate').onchange=()=>{ if(timer) {pause(); start()} }
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
+choose()
+</script>
+</html>

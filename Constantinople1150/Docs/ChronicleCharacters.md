@@ -58,6 +58,32 @@ $trial = "Work\Characters\Versions\PortraitStudy"
 * Preserve the separate random seeds. Calling the District guides before replacing their meshes keeps the sleeve folds and weave variation stable. The measured root positions and the cheek, jaw and lid weights come from the final dressed head.
 * Both rotation and translation matter for a blink. The upper lid advances up to 1.32 mm at standard height to pass over the reflected highlight. The checker welds UV duplicates to catch missing outer ear faces. With `--all-frames`, it also casts through both eyes at the open and closed phases of idle from the front and ±25°. A 0.18 mm sampling grid tests the exported eyeballs against the skin, ignoring lashes. At closure no more than 0.5% of the open area may be visible. Check the rendered lower lid and any sparkle in motion as well.
 
+### Comparing a conversation
+
+[conversation.py](../Chronicle/Characters/conversation.py) sets each adult's resting aperture, glances, stronger side and two blinks per listening and speaking loop. Read `clips.talk.blinks` in seconds before the delivery tempo is applied. Both eyes meet on the same beat. The upper lids start and reopen a few milliseconds apart. The dialogue player can retarget the eyes to the listener and articulate the mouth in either language over the baked brow, cheek and lip corners.
+
+Capture a reference before changing the recipe. After the rebuild, compare identical story times in a local viewer. Each capture needs the complete character library, the district and a local Chrome installation.
+
+```powershell
+$cast = "Constantinople1150/Chronicle/Characters"
+$qa = "Work/Characters/QA"
+.\.venv\Scripts\python.exe "$cast/speaker_review.py" --output "$qa/first" --motion 2.16 anna leon
+# Rebuild the trial library in a separate folder, then compare.
+.\.venv\Scripts\python.exe "$cast/speaker_review.py" --library Work/Characters/Versions/trial --output "$qa/second" --reference "$qa/first" --motion 2.16 anna leon
+Invoke-Item "$qa/second/index.html"
+```
+
+Use **street** to check the framing that players see. **Portrait** brings the same performance to 68 cm. **Motion** captures the opening English line at 25 fps by default. Step through the eyelid closing, contact and return. The two lines use the dawn bakery and evening exchange. The Portuguese object scenes check facial delivery while the hands hold the loaf and the torn tape. Each report saves the lines, clip IDs, facial samples, actor hashes and timestamps locally. Compare only runs with matching lines, resolution, profile and timing.
+
+Anna, Irene and Leon turn through the chest and raise a shoulder before presenting an open palm. A narrow stance looked relaxed in a headshot but put fingertips inside the hip bag and through Leon's sash. Bringing the forearm forward as the hand settles keeps the lower arm close. For a point, curl each finger relative to its preceding joint. Interpolating the total bend as a single wrist rotation can reverse the little finger midway through the movement.
+
+```powershell
+.\.venv\Scripts\python.exe "$cast/review.py" debate indicate remark --library Work/Characters/Versions/trial --output "$qa/second"
+.\.venv\Scripts\python.exe "$cast/check_conversation.py" --folder Work/Characters/Versions/trial --all-frames
+```
+
+The latter tests the exported forearms and hands against torso panels and accessories in both directions for `idle`, `talk` and `point`. It also checks the pointing hand against itself, excluding shared webs between digits. The full pass samples each key and midpoint. The main `check.py --all-frames` tests both eyes at all four blink markers in the new clips. Earlier libraries retain the original idle check.
+
 ### Fitting a shawl to a moving sleeve
 
 Irene’s outer wrap used to have separate front and back panels. In the raised-hand view of the torn tape, one edge turned out and showed a dark triangle. Moving it up left the cloth floating over the shoulder. [tailoring.py](../Chronicle/Characters/tailoring.py) now cuts one continuous ring. It samples the finished tunic and sleeve caps, eases the hem over each shoulder and transfers skin weights from the triangles beneath the cloth. The two long veil ends tuck inside the lighter band at the collar.

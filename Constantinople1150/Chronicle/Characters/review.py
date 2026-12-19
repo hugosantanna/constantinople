@@ -25,7 +25,8 @@ SHEETS = ('cast', 'heads', 'profile', 'back', 'shoulders', 'acting', 'faces', 'a
           'staff', 'paired', 'staff_view', 'staff_arc', 'apron', 'shawl', 'witnesses', 'gallery', 'milion',
           'lowering', 'feeding', 'gear', 'layers', 'arms', 'wrapped_view', 'travel', 'kit',
           'brows', 'eyelids', 'hairline', 'whiskers', 'midshot', 'vowels', 'voice_profile',
-          'carry', 'passing_basket', 'basket_view', 'basket_grip')
+          'carry', 'passing_basket', 'basket_view', 'basket_grip',
+          'debate', 'indicate', 'remark')
 EXTRA = {
     ('wraps','quilted'): ('handles',),
     ('petros',): ('petros','guard_face','guard_detail','warning','rush','shove',

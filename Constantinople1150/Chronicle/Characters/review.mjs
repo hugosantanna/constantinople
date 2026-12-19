@@ -47,6 +47,20 @@ const plates = {
   ...watcherSheets(plate),
   ...defenceSheets(plate),
   ...drillSheets(plate),
+  debate: plate(4,402,476,['anna','leon','irene'].flatMap(id=>
+    [0,.81,1.41,3.23].map((time,index)=>({
+      id,clip:'talk',time,focus:'eyes',dy:-.353,size:1.22,pitch:3,yaw:[4,59,-16,24][index]
+    })))),
+  indicate: plate(3,516,395,['anna','leon','irene'].flatMap(id=>
+    [-55,8,109].map(yaw=>({
+      id,clip:'point',time:.83,focus:id==='anna'?'middle_01_r':'middle_01_l',
+      size:.30,pitch:7,yaw:id==='anna'?yaw:-yaw
+    })))),
+  remark: plate(3,516,395,['anna','leon','irene'].flatMap(id=>
+    [-55,8,109].map(yaw=>({
+      id,clip:'talk',time:1.39,focus:id==='anna'?'middle_01_r':'middle_01_l',
+      size:.30,pitch:7,yaw:id==='anna'?yaw:-yaw
+    })))),
   haul: plate(4,365,653,[1.,1.64,2.74,3.99].map(time=>gallery(time,{
     yaw:68,pitch:1,size:5.35,center:[0,-.78,.53],receiver:giver(Math.min(time,1.87))
   }))),
