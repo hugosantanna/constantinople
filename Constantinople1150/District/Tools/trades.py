@@ -80,10 +80,13 @@ def cashier(a,b,i,w,d):
     safe_return(a,b,w,d,1)
     a.instance('ClerksSeat',w*.5-1.118,-d*.498,.0,74.,1.,51.)
     b.box('Collision',w*.5-1.118,-d*.498,.007,.51,.539,.556)
+def partition_depth():
+    return 2.901
+
 def safe_return(a,b,w,d,k):
     # Partition of wood or plaster with an open service doorway. Right or
     # left of centre. Visitors can walk through to the rear chamber.
-    y=-d+2.901
+    y=-d+partition_depth()
     x=1.196*k
     edges=[(-w*.5+.388,x-.78),(x+.78,w*.5-.388)]
     for j,(l,h) in enumerate(edges):

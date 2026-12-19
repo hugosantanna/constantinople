@@ -28,8 +28,12 @@ def ray(scene,f,pts,origin,material):
 def survey():
     route=streetFrame(None)
     world=json.loads((DATA/'world.json').read_text('utf8'))
-    houses={f'House_{i:02d}' for i in range(1,13)}
+    houses={f'Weather_House_{i:02d}' for *_,i,kind in market_blocks()}
+    if not houses<=world['meshes'].keys():
+        raise ValueError(f'Missing weathered shop shells {sorted(houses-world["meshes"].keys())}')
     structure=Probe(filter=lambda k,m:k in houses,manifest=world)
+    if set(structure.names[:-1])!=houses or len(structure.keep)!=len(houses):
+        raise ValueError('Expected one visible instance per shop shell')
     # Select the Mese within 1.8 m of the perimeter and the furnished bays.
     def nearby(row):
         name,x,y,z,angle,k,u,t,*_=row
@@ -56,7 +60,16 @@ def survey():
             d1,names=cast(decorated,window)
             intrusion=np.isin(names,['Eaves%02d'%i,'VineSprig0','VineSprig1','VineSprig2','VineSprig3']) & (d1<.5)
             if intrusion.any():issues.append((kind,i,'vines or braces in grille',int(intrusion.sum())))
-            if (d1>5.).mean()<.35:issues.append((kind,i,'stock blocks view'))
+            if kind=='cashier':
+                # The money changer has an enclosed counting room. Its
+                # planks close the view before the five metre test plane.
+                from trades import partition_depth
+                _,finish=cast(decorated,window,return_names=True)
+                at_screen=(abs(d1-partition_depth())<.09)&(names==f'Weather_Trades{i:02d}')
+                clear=at_screen&np.isin(finish,['Bark','Cedar','Pine'])
+                if clear.mean()<.65:issues.append((kind,i,'counting room screen obscured',clear.mean()))
+                print('Rear window to timber partition',int(clear.sum()),'rays')
+            elif (d1>5.).mean()<.35:issues.append((kind,i,'stock blocks view'))
             print(f'{kind:12s} {i:2} shell {fraction:.1%} | furnished to 0.5m {(d1>.5).mean():.1%}   2m {(d1>2.).mean():.1%}   5m {(d1>5.).mean():.1%}   8m {(d1>8.).mean():.1%}   '+str(Counter(names[d1<=2.]).most_common(4)),flush=True)
         for level in range(1+int(i%5 in (0,3))):
             for window in upper_bays(i,w,level):

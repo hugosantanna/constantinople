@@ -23,6 +23,10 @@ try {
     Invoke-SourceStep 'District/Tools/groundcheck.py'
     Invoke-SourceStep 'District/Tools/gripcheck.py'
     Invoke-SourceStep 'District/Tools/inlaycheck.py'
+    Invoke-SourceStep 'District/Tools/offeringcheck.py'
+    Invoke-SourceStep 'District/Tools/tympanacheck.py' -Arguments @('--sight')
+    Invoke-SourceStep 'District/Tools/windowcheck.py'
+    Invoke-SourceStep 'District/Tools/squarecheck.py'
     Invoke-SourceStep 'District/Tools/lightpaths.py'
     Invoke-SourceStep 'District/Tools/laneaudit.py'
     Invoke-SourceStep 'District/Tools/renewalcheck.py'
