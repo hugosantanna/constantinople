@@ -10,6 +10,7 @@ from unittest.mock import patch
 import numpy as np
 
 import ensemble
+import street_faces
 from wardrobe import TAILORS
 from stonework import OUT, TEXTURES, surfaces
 
@@ -57,7 +58,7 @@ def check_mesh(o, full):
     assert all(p < i for i, p in enumerate(rig.P))
     counts = []
     for lod in range(4 if full else 1):
-        mats, vertices, faces = ensemble.packed(src, lod, (np.mean(o.a.eye, axis=0), o.k))
+        mats, vertices, faces = ensemble.packed(src, lod, street_faces.landmarks(o))
         assert mats == [s[0] for s in src]
         assert len(set(mats)) == len(mats)
         assert (vertices['weights'].sum(axis=1) == 255).all()
@@ -75,7 +76,8 @@ def check_mesh(o, full):
             if o.cut.street:
                 assert mats[0].endswith('_Near') and surfaces[mats[0]]['relief']
                 assert not np.array_equal(v['detail'], v['uv'])
-                for name in ('Expression_N', 'Expression_M', 'Visage_N', 'Visage_M'):
+                for name in ('StreetExpression01_N', 'StreetExpression01_M', 'Visage_N', 'Visage_M',
+                             'EyeGlass_C'):
                     assert (TEXTURES / (name + '.png')).is_file(), name
             # Reconstruct the eight quantized influences read by Regia.
             w = np.zeros((len(v), len(rig.names)), dtype='f')
