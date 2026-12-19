@@ -1,4 +1,5 @@
 #include "Passers.h"
+#include "Components/ChildActorComponent.h"
 #include "SquareVoices.inl"
 #include "Acoustics.h"
 #include "DistrictMode.h"
@@ -219,6 +220,7 @@ void APassers::BeginPlay()
         Neighbours.Empty();Rigs.Empty();SetActorTickEnabled(false);
         return;
     }
+    PreparePortraits();
     bStudy=FParse::Param(FCommandLine::Get(),TEXT("StudyPeople"));
     bAudit=FParse::Param(FCommandLine::Get(),TEXT("CheckCrowd"));
     if(auto* Mode=GetWorld()->GetAuthGameMode<ADistrictMode>())
@@ -245,6 +247,9 @@ void APassers::SpawnFigure(FNeighbour& N)
     // registered for rendering but avoid ticking each skeleton separately.
     Body->SetComponentTickEnabled(false);
     N.Body=Body;
+    // Only this cloth buyer uses the narrower tunic. The same model
+    // can appear elsewhere in the crowd.
+    if(N.Voice==6)Body->SetRelativeScale3D(FVector(.91,.94,1.)*N.Scale);
     N.NextPose=-1.f;
 }
 void APassers::Pose(FNeighbour& N,float Distance)
@@ -306,6 +311,7 @@ void APassers::Pose(FNeighbour& N,float Distance)
         Body->BoneSpaceTransforms[I]=FTransform(Local);
     }
     Body->RefreshBoneTransforms();
+    if(N.Portrait.IsValid())PosePortrait(N);
     // Spend the full frame rate only inside the nearest few paces.
     N.NextPose=Time+(Distance<510.f?0.f:Distance<1060.f?.021f:Distance<2080.f?.043f:Distance<3600.f?.067f:.111f);
     if(Distance>870.f&&!Body->WasRecentlyRendered(.33f))N.NextPose=Time+.193f;
@@ -937,6 +943,7 @@ void APassers::Tick(float Dt)
             Body->SetVisibility(Visible);
             N.bVisible=Visible;
         }
+        if(N.WorkStation==3||N.Voice==6)PortraitRange(N,Visible,Range,Range*Angle/N.Scale);
         const bool Close=Visible&&FVector::DistSquared(Walker,N.Location)<FMath::Square(520.)&&FMath::Abs(Walker.Z-N.Location.Z)<168.;
         if(Close||N.bSolid)BodySpace(N,Walker,Close);
         if(!Visible)continue;

@@ -111,6 +111,15 @@ void APassers::Work(FNeighbour& N,ADistrictMode* Mode,const FVector& Eye,float D
         const FVector Toward=Eye-N.Location;
         const float Offset=FMath::FindDeltaAngleDegrees(N.Heading,float(Toward.Rotation().Yaw));
         const bool Interested=Rest&&Toward.Size2D()<380.&&FMath::Abs(Offset)<70.f;
+        // A visitor can linger or cancel a purchase. Greet once at the
+        // window, and reset only after they leave voice range.
+        if(Toward.Size2D()>475.)N.bGreeted=false;
+        if(!N.bGreeted&&((Interested&&Toward.Size2D()<288.)||T.State==ETrade::Approach))
+        {
+            N.bGreeted=true;
+            N.WelcomeTime=0.f;
+        }
+        N.WelcomeTime=FMath::Min(7.2f,N.WelcomeTime+Dt);
         const float Look=Interested?FMath::Clamp(Offset*.83f,-37.f,37.f)*N.WalkAlpha:0.f;
         N.LookYaw=FMath::FInterpTo(N.LookYaw,Look,Dt,5.35f);
         N.LookPitch=FMath::FInterpTo(N.LookPitch,Interested?5.f:0.f,Dt,5.2f);

@@ -1,0 +1,34 @@
+# Portraits at the bakery and the well
+
+The original district models are complete on their own. Two roles can use separately installed, consented character work on the local machine. This is a casting feature, with evidence grade E for both invented lives, the conversations and the modern glasses. Leontios buys cloth from Anna. His conversation mentions family in Alexandria and hymns in Coptic. The grey-green tunic belongs to the seller at the bread counter.
+
+## A visit
+
+Enter the bakery with the oven on the right. Approach the counter, wait until the previous customer moves away, then use the purchase prompt. Cancel once and try again. Watch the seller's eyes as he takes the payment, reaches into his basket, and offers the loaf. The wrist, food, guest hand and coin still use the shared sale clock. The facial clip cannot change the cost or move a prop. In daylight, greet Leontios twice beside Anna near the orchard wall. Leave the square and return. Check that a turn of the head or a change to evening does not leave a separate pair of glasses in the street.
+
+## Local installation
+
+Keep fitted meshes, DNA, face tracks, scans, capture files, names, studio images and local settings outside the shared checkout. Work from a separate development copy. The optional blueprint needs an assembled face mesh ending in `_FaceMesh`, the rig's `head` joint, and a working post process rig. The standard project enables RigLogic, Live Link and HairStrands so that the cooked classes referenced by the blueprint can load. Playback reads a local animation sequence. It requires no camera or live connection.
+
+The optional section `[District.Portraits]` in the local game configuration accepts the keys below. Set values to long package paths below `/Game/`, without extensions, object suffixes or the generated class suffix.
+
+| Key stem | Role |
+| --- | --- |
+| Seller | Counter worker with the sale loaf |
+| ClothBuyer | The one clerk with square voice 6 |
+
+Append `Class` for the blueprint package, `Motion` for a seven-second facial performance, and `Frames` for the shared package prefix of three optional frame meshes ending in Acetate, Hardware and Optical. Include these local assets and their dependencies in the local cook. The shared project configuration contains no private paths. Missing packages or the command line option `-SimpleCrowd` keep the generated characters.
+
+The fitted skin instances live in `/Game/Bakehouse/Finishes/<stem>/`. Each must match the original face material name for its LOD. These are character-specific fits. Verify head socket offsets, neutral pose dimensions, near and far hair, spectacles and neckline for any new casting. The material accepts FaceOrigin and FaceX/Y/Z for the head frame, Seam and ClothX/Y/Z for the tunic frame. The lower neck blends to the seam, leaving the cheeks and jaw free to animate. Only an actor with its matching finishes may hide the generated face, hair and eyes. Hands and sleeves always stay on the district skeleton.
+
+## Reproducing checks
+
+After baking, compiling and importing from the district folder, use PowerShell to run the same routes with a fresh checkout and the optional local set.
+
+```powershell
+./Tools/Run.ps1 Review -Route Portrayal -CheckCrowd -Fps 24
+./Tools/Run.ps1 Review -Route BreadTrade -CheckCrowd -Fps 30
+./Tools/Run.ps1 Review -Route WellGreetings -CheckCrowd -Fps 24
+```
+
+Review the stills as well as the result files. A passing interaction route alone cannot prove that a locally configured face loaded. The local log should say `REGIA portrait seller fitted` and `REGIA portrait cloth buyer fitted` for their respective routes. Check the first close view after loading, daylight and lamplight, both sides of the handoff and the second approach. A fresh checkout should have the full generated faces without a missing package warning. The headless route exercises movement and trades only.

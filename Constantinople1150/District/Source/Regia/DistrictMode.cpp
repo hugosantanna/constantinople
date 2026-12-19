@@ -531,7 +531,7 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
     {
         // Resolve the actual poses at repeatable times, including both
         // sides of the transaction and the first flexion of the hands.
-        constexpr float At[]={6.56f,8.25f,9.52f,1.78f,3.69f,4.21f,.58f,1.22f,6.53f};
+        constexpr float At[]={7.19f,8.25f,9.52f,1.78f,3.69f,4.21f,.58f,1.22f,6.53f};
         if(Leg>=UE_ARRAY_COUNT(At)){Finish(false,TEXT("Unknown pose"));return;}
         ProofTime=At[Leg];
     }

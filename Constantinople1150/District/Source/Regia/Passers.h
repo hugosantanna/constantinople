@@ -43,9 +43,26 @@ struct FHousehold
     bool Resident()const{return !Name.IsEmpty();}
 };
 
+/** Optional, local assets. The generated costume is always complete. */
+struct FRegiaPortrait
+{
+    FSoftObjectPath Blueprint,Expression;
+    TArray<FSoftObjectPath> Frames,Finishes;
+    TSharedPtr<struct FStreamableHandle> Loading;
+    bool bSeller=false;
+    void Prepare(bool AtCounter,bool Synchronous);
+    bool Ready() const;
+};
 struct FNeighbour
 {
     TWeakObjectPtr<UPoseableMeshComponent> Body;
+    TWeakObjectPtr<class UChildActorComponent> Portrait;
+    TWeakObjectPtr<class USkeletalMeshComponent> Face;
+    TArray<TWeakObjectPtr<class UMaterialInstanceDynamic>> Collars;
+    int32 PortraitLevel=INDEX_NONE;
+    bool bExpression=false,bPortraitFailed=false,bGreeted=false;
+    float WelcomeTime=7.2f;
+    FTransform PortraitOffset=FTransform::Identity;
     TWeakObjectPtr<UCapsuleComponent> Space;
     FVector Base=FVector::ZeroVector;
     FVector Facing=FVector::ForwardVector;
@@ -134,6 +151,11 @@ private:
     void Work(FNeighbour& N,ADistrictMode* Mode,const FVector& Eye,float Dt);
     bool Decode();
     void SpawnFigure(FNeighbour& Person);
+    FRegiaPortrait CounterLook,LaneLook;
+    void PreparePortraits();
+    void DressPortrait(FNeighbour& N,const FRegiaPortrait& Set);
+    void PortraitRange(FNeighbour& N,bool Visible,float Range,float Distance);
+    void PosePortrait(FNeighbour& N);
     void Pose(FNeighbour& Person,float Distance);
     void BodySpace(FNeighbour& Person,const FVector& Visitor,bool Enable);
     void Move(FNeighbour& Person,const FVector& Eye,bool Evening,float Delta);

@@ -68,7 +68,7 @@ def lighting():
     shop=streetFrame(None).sub(*LOT)
     poses=[]
     for name,x,y,u,v,h,w,night in [
-        ('Welcome',-2.014,-2.864,-2.642,-3.993,1.477,32,False),
+        ('Welcome',-2.118,-2.779,-2.642,-3.993,1.531,31,False),
         ('Palm',-2.014,-2.864,-2.642,-3.744,1.171,58,False),
         ('Till',-2.014,-2.864,-2.643,-3.972,1.465,38,False),
         ('Gather',-1.798,-3.097,-2.501,-3.826,1.331,52,False),
@@ -79,7 +79,7 @@ def lighting():
         ('Lamplight',-2.013,-2.872,-2.576,-3.888,1.466,39,True)]:
         pitch=degrees(atan2(h-1.695,hypot(v-y,u-x)))
         yaw=degrees(atan2(v-y,u-x))+shop.a
-        poses.append(stop(name,*shop.pt(x,y,0.),pitch,yaw,2.35,True,night)+[float(w)])
+        poses.append(stop(name,*shop.pt(x,y,0.),pitch,yaw,4.25 if not poses else 2.35,True,night)+[float(w)])
     inspection('Portrayal',poses)
     plan=[p.copy() for p in (lantern[0],lantern[2],lantern[4],stone['FromNave'],stone['Chalke'])]
     for p,wait in zip(plan,[3.,1.7,4.6,1.7,4.3]):p[6]=wait
