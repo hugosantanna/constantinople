@@ -101,11 +101,13 @@ python -B -X utf8 "$tools/check_regia_layout.py" --target both
 & "$tools/Yard.ps1" -Windows $windows -Group $group -Shot TestPause -Step 3
 & "$tools/Yard.ps1" -Windows $windows -Group $group -Shot TestCampaign -Step 120
 & "$tools/Yard.ps1" -Windows $windows -Group "${group}PT" -Shot TestCampaign -Step 120 -Portuguese
+python -B -X utf8 "$tools/campaign_board.py" $group --route map --output "./Work/Reviews/$group"
+python -B -X utf8 "$tools/campaign_board.py" "${group}PT" --route map --output "./Work/Reviews/$group"
 & "$tools/Yard.ps1" -Windows $windows -Group $group -Shot Valley -Step 30
 & "$tools/JointWalk.ps1" -Windows $windows -Group $group -Suite All
 ```
 
-Read the result and sampled images in `District/Checks/Yard/<group>/<shot>`. **TestCampaign** takes the duelist from the skiff through the real journal, bread transaction, five parries, seal, church, optional names and epilogue in one world. Check the travel markers in the result before describing how the run reached the well and bakery. It uses fast travel. The language switch in this test also selects the other story branches. Human players choose independently of language.
+Read the result and sampled images in `District/Checks/Yard/<group>/<shot>`. **TestCampaign** takes the duelist from the skiff through the real journal, bread transaction, five parries, seal, church, optional names and epilogue in one world. The driver uses **M 0**, **M 3** and **M 0** to fast travel, then walks each approach, including the bakery door. The board checks the three stops, walking speeds and interactions. It exports a twelve-frame journey, a contact sheet and JSON evidence. Earlier captures used survey placements. Use `--route survey` to review those separately. The language switch in this test also selects the other story branches. Human players choose independently of language.
 
 **TestPause** covers keyboard and controller input, saved look settings, timer suspension, confirmation defaults, a return to the street and opening equipment during training. **TestPause**, **Valley** and **TestChapter** also accept `-LogicOnly` with a Windows package. On a rendered run inspect mouse hover, slider endpoints and the weapon chosen for the next bout. Manually verify physical controls on a live build before release.
 
