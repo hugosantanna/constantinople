@@ -247,7 +247,7 @@ static void Crystal(FBench& B,double Tip)
 static void Pole(FBench& B,FName Id)
 {
     const bool Cold=Id=="froststaff",Spear=Id=="spear";
-    const double Tip=Length(Id),End=Spear?Tip-34.:Cold?Tip-23.:Tip,Foot=Spear?-34.6:-49.;
+    const double Tip=Length(Id),End=Spear?Tip-34.:Cold?Tip-23.:Tip,Foot=Spear?-34.6:-37.55;
     const uint32 C=Cold?0x46414b:Wood;
     B.Turn({{Foot,1.4,C},{Foot+9.1,1.7,C},{-27.8,1.5,C},{-12.5,1.4,C},
         {.6,1.5,C},{26.,1.6,C},{End-10.,1.55,C},{End,1.7,C}},EFinish::Timber);

@@ -73,7 +73,23 @@ void ADistrictMode::YardFilm(FName Shot,int32 Frame,AVisitor* V,APlayerControlle
     }
     if(Shot=="Chalke")
     {
-        Rail(150,{39.21,111.2,1.55},{46.94,118.57,2.56},{15.,62.,0.},{29.,84.,0.},79.f,85.f);
+        Rail(150,{39.21,111.2,1.55},{46.94,118.57,2.56},{19.,62.,0.},{29.,84.,0.},79.f,85.f);
+        return;
+    }
+    if(Shot=="Triumph")
+    {
+        // Enter on the gate axis from Chalke / Inner. Tip up to the
+        // Guards / Triumph study of the reconstructed dome mosaic.
+        Rail(150,{47.813,127.848,1.428},{47.798,137.856,1.404},
+            {16.,90.,0.},{88.9,90.,0.},86.f,68.f);
+        return;
+    }
+    if(Shot=="Weaver")
+    {
+        // SouthLane_-15219_14989. The indigo cover and wool rack share
+        // the weaver's wall. Move in below the upper pair of windows.
+        Rail(105,{-150.64126,144.01497,1.43},{-151.93605,146.08688,1.22},
+            {4.3999,96.7097,0.},{6.7494,70.1822,0.},82.f,76.f);
         return;
     }
     if(Shot=="Dusk")

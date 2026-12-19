@@ -8,6 +8,13 @@
 #include "Math/RotationMatrix.h"
 #include "ProceduralMeshComponent.h"
 
+struct FYardReturnPose
+{
+    FYardMotionHistory Motion[2];
+    RegiaCloth::Mantle Wool;
+    FTransform Last=FTransform::Identity;
+};
+
 bool FYardArms::Start(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fighter)
 {
     if(Figure.Body.IsValid())return true;
@@ -181,6 +188,23 @@ void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt)
         Home=&Cast;
         Cast.Wool.ready=false;
     }
+    // The review reuses the live meshes. Never let a scrub advance the
+    // paused fighter's step, interpolate its shield or pull on its cloak.
+    if(Game.TestOnly&&!ReturnPose)
+    {
+        ReturnPose=MakeShared<FYardReturnPose>();
+        for(int32 I=0;I<2;++I)ReturnPose->Motion[I]=Figures[I];
+        ReturnPose->Wool=Cast.Wool;
+        ReturnPose->Last=Cast.WoolLast;
+    }
+    else if(!Game.TestOnly&&ReturnPose)
+    {
+        for(int32 I=0;I<2;++I)static_cast<FYardMotionHistory&>(Figures[I])=ReturnPose->Motion[I];
+        Cast.Wool=ReturnPose->Wool;
+        Cast.WoolLast=ReturnPose->Last;
+        Cast.NextRoofTest=0.f;
+        ReturnPose.Reset();
+    }
     Cast.ShowTraveller(false);
     for(int32 Side=0;Side<2;++Side)
     {
@@ -255,5 +279,6 @@ void FYardArms::Release()
         Figure=FYardFigure();
     }
     if(auto* Cast=Home.Get())Cast->Wool.ready=false;
+    ReturnPose.Reset();
     Home.Reset();
 }

@@ -293,6 +293,99 @@ static double Tuck(double Gap)
     return Gap>0.?20.*(1.-Ramp(Gap,94.,146.)):0.;
 }
 
+// A landed cut checks at the outside of the upper sleeve. A miss can
+// still pass clear through the arc. Height varies with the defender.
+static void Brush(FActing& P,const FYardFigure& Figure,const FYardFighter& F,
+                  bool Heavy,double Before,double After)
+{
+    if(Figure.Gap<=0.||((Figure.BladeImpact>=0.||Figure.HasGuard)&&!Figure.OpposingShield.IsNone()))return;
+    const auto Id=F.Weapon();
+    const bool Spear=Id=="spear",Hatchet=Id=="axe",Mace=Id=="mace";
+    const bool High=Heavy&&!Spear;
+    const double Gap=FMath::Max(94.,Figure.Gap-P.Footing.Remaining);
+    const double Meter=YardForge::Length(Id)+82.;
+    if(Gap>=Meter+19.)return;
+    const double Inside=1.-Ramp(Gap,109.,134.);
+    const double Rise=F.Side==0?4.6:0.;
+    const double X0=High?-22.4:-38.1;
+    const double Y0=Gap-(High?10.:17.);
+    const double Z0=(High?139.85:119.)+Rise;
+    const double Hand=P.Linked?(Spear?73.:High?66.:71.):FMath::Clamp(Y0-24.,39.,69.);
+    const double L=Y0-Hand;
+    const double GripX=High?(P.Linked?4.:-18.):(P.Linked?-12.:-31.-5.4*Inside);
+    const double DX=(X0-GripX)/L;
+    const double DZ=High?.265:.045;
+    auto Stroke=Spear?Sample(Thrust,.314):P.Linked?Sample(Hammer,.6):Sample(Hard,.6);
+    const double Face=(Hatchet?14.76:Mace?4.25:0.)*Ramp(L,31.,57.);
+    Stroke.Grip=FVector(GripX-(High?0.:.92*Face),Hand,Z0-DZ*L+(High?Face:0.));
+    Stroke.Grip=Stroke.Grip*(F.Side==1?173.1/177.:173.1/171.2);
+    Stroke.Bearing=FMath::Atan2(DX,1.)/Rad;
+    Stroke.Pitch=FMath::Atan2(DZ,FMath::Sqrt(1.+DX*DX))/Rad;
+    Stroke.Swivel=High?42.:47.;
+    Stroke.Roll=P.Linked?(High?-46.:-33.):(High?1.:Hatchet?-38.:-12.);
+    Stroke.RearRoll=High?23.:38.;
+    Stroke.RearSwivel=High?-35.:-41.;
+    Stroke.Lean=Spear?14.:High?11.:9.;
+    Stroke.Yaw=High?-21.:-13.;
+    if(P.Linked&&!Spear)
+    {
+        Stroke.Hips.Y=.55;
+        Stroke.Lean=High?7.8:6.5;
+        Stroke.Yaw=High?-21.:-24.;
+    }
+    const double Enter=Ramp(Before,Spear?.27:High?.744:.61,Spear?.64:High?.954:.91);
+    const double Wait=Ramp(Before,Spear?.58:High?.86:.79,1.);
+    const double Leave=Ramp(After,.012,.31);
+    if(Spear)
+    {
+        Stroke.Grip+=FVector(-2.,-8.,-6.)*(1.-Wait+Leave);
+        Stroke.Bearing-=8.*(1.-Wait+Leave);
+    }
+    else
+    {
+        Stroke.Grip+=FVector(-4.,P.Linked?0.:-7.,High?6.:-4.)*Leave;
+        Stroke.Pitch+=(High?28.:7.)*(1.-Wait)+(High?29.:16.)*Leave;
+        Stroke.Bearing-=(High?2.:21.)*(1.-Wait)+(High?12.:21.)*Leave;
+    }
+    // Too near to extend a two-hand weapon, lift the rear hand across the
+    // brow and strike with the near half of the shaft.
+    if(P.Linked)
+    {
+        const double Close=1.-Ramp(Gap,113.,148.);
+        const double Span=Gap-67.2;
+        const double Cross=FMath::Atan2(-28.9,Span)/Rad;
+        const double HighArc=FMath::Atan2(-3.1,FMath::Sqrt(Span*Span+28.9*28.9))/Rad;
+        auto Short=Sample(Hammer,.512);
+        Short.Grip=FVector(6.55+11.16*Leave,57.67+5.32*Leave,143.43+Rise+3.88*Leave)*(F.Side==1?173.1/177.:173.1/171.2);
+        Short.Bearing=Cross-7.*(1.-Wait)-24.*Leave;
+        Short.Grip.Y-=3.6*(1.-Ramp(Gap,94.,121.))*(1.-Wait+Leave);
+        Short.Pitch=HighArc+33.*(1.-Wait)+29.64*Leave;
+        Short.RearSwivel=-91.4;
+        Short.Swivel=54.7;
+        Short.Roll=-74.2;
+        Short.RearRoll=-86.;
+        Stroke=Mix(Stroke,Short,Close);
+        // Clear the rear cuff as we cross from a rising shoulder cut to
+        // full extension. The ash staff has the longest counterweight.
+        const bool Ash=Id=="staff"||Id=="froststaff";
+        if(Ash)
+        {
+            const double Mid=Beat(Gap,111.,126.,130.,147.);
+            Stroke.Grip.Y+=7.*Mid;
+            Stroke.Grip.X+=2.3*Mid;
+            Stroke.Grip.Z+=4.1*Mid;
+            Stroke.RearSwivel-=12.*Mid;
+            if(!High)
+            {
+                Stroke.RearRoll+=21.*Beat(Gap,113.,127.,129.,140.);
+                Stroke.RearSwivel-=16.*Beat(Gap,115.,127.,130.,140.)-12.*Beat(Gap,132.,142.,152.,166.);
+            }
+        }
+    }
+    auto Return=Mix(Stroke,P.Linked?Pair:Free,Ramp(After,.25,.994));
+    P.Stroke=Mix(P.Stroke,Return,Enter*(1.-Ramp(Gap,Meter,Meter+19.)));
+}
+
 static void Intercept(FActing& P,const FYardFigure& Figure,const FYardFighter& Fighter,
                       bool Heavy,double Before,double After)
 {
@@ -416,7 +509,8 @@ static FActing Plan(FYardFigure& Figure,const FYardFighter& F,float Dt)
             P.Stroke.Lean+=Ramp(After,0.,.21)*(1.-Ramp(After,.31,.84))*4.3;
         }
     }
-    if((Attack||Figure.Turned)&&!P.Launcher&&Id!="spear")
+    if(Attack&&!P.Launcher)Brush(P,Figure,F,Strong,Before,After);
+    if((Attack||Figure.Turned)&&!P.Launcher)
         Intercept(P,Figure,F,Figure.Turned?Figure.BindKind=="heavy":Strong,Before,After);
     auto& S=P.Stroke;
     const FStroke Stop=P.Linked?FStroke{0.,{-16.,58.1,130.1},-67.,41.,-92.,4.,-36.,-31.,-6.,9.,{0.,1.6,-9.7}}:
@@ -478,6 +572,15 @@ static FActing Plan(FYardFigure& Figure,const FYardFighter& F,float Dt)
     S.Grip+=FVector(-11.*P.Duck-8.*P.Hit,-9.*P.Duck-10.*P.Hit,-19.*P.Duck-2.*P.Hit);
     S.Grip+=FVector(-12.,-6.,-64.)*P.Down;
     S.Pitch+=13.*P.Hit-41.*P.Down;
+    // Keep the inner hook of an axe away from a nearby opponent's
+    // head as the arm returns to the resting guard.
+    if(Id=="axe"&&!F.Menu&&Figure.Gap>0.)
+    {
+        const double Clear=(1.-Ramp(Figure.Gap,113.,145.))*(1.-P.Guard)*(1.-P.Bash);
+        const double Ready=Attack?1.-Beat(Before+After,.06,.35,1.32,1.71):1.;
+        S.Bearing-=Clear*Ready*21.;
+        S.Grip.X-=Clear*Ready*2.7;
+    }
     if(F.Menu)
     {
         S.Bearing=P.Linked?(Id=="spear"?-15.6:-26.2):-5.;
@@ -642,13 +745,14 @@ static void Actions(FSolve& K,const FActing& P,FYardFigure& Figure,const FYardFi
         // Pull the shield outside the cut, then meet the attack ahead of
         // the chest. Bashing adds reach without snapping the elbow straight.
         const double Span=F.Shield()=="buckler"?1.:5.;
-        const double Side=18.+Span+(13.1+Span)*Counter-15.8*Stop+8.*P.Hit;
+        const double Open=F.Menu?0.:(1.-Stop)*(1.-Counter);
+        const double Side=18.+7.*Open+Span+(13.1+Span)*Counter-15.8*Stop+8.*P.Hit;
         const double Rock=Beat(Figure.GuardImpact,.0,.069,.088,.231);
-        const double Reach=39.7+10.1*Stop+11.4*P.Bash-13.9*Counter-8.*P.Hit-
+        const double Reach=39.7-7.*Open+10.1*Stop+11.4*P.Bash-13.9*Counter-8.*P.Hit-
             P.Guard*(Tuck(Figure.Gap)+7.4*Rock);
-        const double Height=111.2+12.*Stop-10.6*Counter-3.*P.Hit-Low;
+        const double Height=111.2-18.*Open+12.*Stop-10.6*Counter-3.*P.Hit-Low;
         Left={FVector(Side,Reach,Height)*K.Scale,
-            Z(-24.+17.*Stop-31.*Counter+5.*Rock)*X(6.4-10.8*P.Bash+9.*Rock)*Y(-8.+14.*Stop),-21.-12.*Stop,1.};
+            Z(-24.-23.*Open+17.*Stop-31.*Counter+5.*Rock)*X(6.4-10.8*P.Bash+9.*Rock)*Y(-8.+14.*Stop),-21.-12.*Stop,1.};
     }
     if(P.Charge>0.)
     {

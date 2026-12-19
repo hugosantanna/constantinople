@@ -2,6 +2,7 @@
 #include "Yard.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
+#include "InputKeyEventArgs.h"
 
 void FYardMenu::Reset()
 {
@@ -391,6 +392,113 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
         }
     }
     return true;
+}
+
+// The controller rehearsal goes through the walk's real player controller,
+// cursor capture and HUD layout. This test must not move focus, mutate the
+// trial profile or feed intent directly, even during the ready countdown.
+void FYardMenu::TestPad(APlayerController& PC,const FYard* Game,int32 Frame,FString& Report)
+{
+    auto Check=[&](int32 At,bool OK,const TCHAR* Note)
+    {
+        if(Frame==At)Report+=FString::Printf(TEXT("%s %d %s\n"),OK?TEXT("PASS"):TEXT("FAILED"),Frame,Note);
+    };
+    if(Game&&(Game->SaveEnabled||Game->Playback))
+    {
+        if(!Report.Contains(TEXT("FAILED unsafe")))Report+=TEXT("FAILED unsafe controller rehearsal\n");
+        return;
+    }
+    auto Key=[&](int32 At,FKey Which,int32 Hold=1)
+    {
+        if(Frame==At||Frame==At+Hold)
+            PC.InputKey(FInputKeyEventArgs::CreateSimulated(Which,Frame==At?IE_Pressed:IE_Released,Frame==At?1.f:0.f));
+    };
+    const FYardMenu* Panel=Game&&Game->Page=="menu"?Game->Menu.Get():nullptr;
+    auto Focused=[Panel](FName Op,FName Id)
+    {
+        return Panel&&Panel->Controller&&Panel->Keyboard&&Panel->Focus==FTarget{Op,Id}&&
+            Panel->Hits.ContainsByPredicate([Panel](const FHit& H){return H.Target==Panel->Focus;});
+    };
+    const FYardFighter* Visitor=Game?&Game->Fighters[0]:nullptr;
+    const FYardIntent* Intent=Game?&Game->Input[0]:nullptr;
+    const bool Released=Intent&&!Intent->Block&&!Intent->Hold&&Intent->Press.IsNone()&&Intent->Buffer<=0&&
+        Intent->Ahead==0&&Intent->Right==0;
+
+    // Inspect both hand sockets. The shield on the model changes before
+    // the inventory does. Equipping it must neither sell nor buy anything.
+    Check(5,!Game,TEXT("on foot"));
+    Key(8,EKeys::Gamepad_LeftThumbstick);
+    Check(18,Focused("pick","sword")&&Game->UsingPad&&Game->Cursor,TEXT("pad inventory"));
+    Key(22,EKeys::Gamepad_DPad_Right);
+    Check(27,Focused("socket","weapon"),TEXT("weapon anchor"));
+    Key(30,EKeys::Gamepad_DPad_Right);
+    Check(35,Focused("socket","shield"),TEXT("off hand anchor"));
+    Key(37,EKeys::Gamepad_FaceButton_Bottom);
+    Check(43,Focused("pick","kite")&&Panel->Socket=="shield"&&Panel->Entries.Num()==3,TEXT("inspect fitted shield"));
+    Key(47,EKeys::Gamepad_DPad_Up);
+    Check(53,Focused("pick","roundshield")&&Game->Profile.Gear.FindRef("shield")=="kite"&&
+        Visitor->Shield()=="roundshield",TEXT("try round shield without equipping"));
+    Key(57,EKeys::Gamepad_FaceButton_Left);
+    Check(62,Panel&&Game->Profile.Gear.FindRef("shield")=="roundshield"&&Game->Profile.Coins==160,
+        TEXT("equip shield in place"));
+
+    // Bind the spell by destination, then select an idle target to keep
+    // both the guard timing and the resource checks independent of AI.
+    Key(65,EKeys::Gamepad_RightShoulder);
+    Check(70,Focused("pick","ward")&&Panel->Tab=="spells",TEXT("spells"));
+    Key(73,EKeys::Gamepad_DPad_Left);
+    Check(78,Panel&&Panel->SpellSlot==2&&Game->Profile.Spells.IsValidIndex(2)&&Game->Profile.Spells[2]=="mend",
+        TEXT("inspect spell destination"));
+    Key(81,EKeys::Gamepad_FaceButton_Left);
+    Check(86,Panel&&Game->Profile.Spells.Num()==3&&Game->Profile.Spells[0]=="mend"&&Game->Profile.Spells[2]=="ward",
+        TEXT("swap spell bindings"));
+    Key(88,EKeys::Gamepad_RightShoulder);
+    Check(92,Panel&&Panel->Tab=="talents",TEXT("talents"));
+    Key(95,EKeys::Gamepad_RightShoulder);
+    Key(101,EKeys::Gamepad_DPad_Right);Key(107,EKeys::Gamepad_DPad_Right);Key(113,EKeys::Gamepad_DPad_Right);
+    Check(117,Focused("mode","dummy")&&Panel->Tab=="train"&&Game->Profile.Mode=="duel",TEXT("inspect training mode"));
+    Key(119,EKeys::Gamepad_FaceButton_Bottom);
+    Check(124,Panel&&Game->Profile.Mode=="dummy",TEXT("choose free practice"));
+    Key(127,EKeys::Gamepad_FaceButton_Top);
+    Check(140,Game&&Game->Page=="arena"&&!Game->Cursor&&Visitor->Shield()=="roundshield",TEXT("begin with chosen gear"));
+
+    // Release the trigger while paused. The paused fighter snapshot can
+    // retain its pose but no command should remain for the resume frame.
+    Key(205,EKeys::Gamepad_LeftTrigger,15);
+    Check(211,Game&&Game->Phase=="fight"&&Intent->Block&&Visitor->Guarding,TEXT("hold guard"));
+    Key(213,EKeys::Gamepad_Special_Right);
+    Check(217,Game&&Game->Page=="pause"&&Released,TEXT("pause clears held input"));
+    Key(227,EKeys::Gamepad_Special_Right);
+    Check(233,Game&&Game->Page=="arena"&&Released&&!Visitor->Guarding,TEXT("resume without guard"));
+    Key(236,EKeys::Gamepad_DPad_Up);
+    Check(244,Visitor&&Visitor->Action.Spell=="spark"&&Visitor->Mana<Visitor->Stats.Mana,TEXT("cast with up"));
+
+    // Mid-bout equipment changes apply to the next bout. Returning to
+    // play must preserve the spent mana, current equipment and flasks.
+    Key(258,EKeys::Gamepad_Special_Left);
+    Check(264,Panel&&Game->HasKept&&Game->Kept[0].Mana<Game->Kept[0].Stats.Mana&&Released,TEXT("keep bout"));
+    Key(268,EKeys::Gamepad_DPad_Down);
+    Check(273,Focused("pick","axe")&&Visitor->Weapon()=="axe"&&Game->Profile.Gear.FindRef("weapon")=="sword",
+        TEXT("inspect bearded axe"));
+    Key(276,EKeys::Gamepad_FaceButton_Left);
+    Check(282,Panel&&Game->Profile.Gear.FindRef("weapon")=="axe"&&Game->Kept[0].Weapon()=="sword",
+        TEXT("next bout equipment"));
+    Key(286,EKeys::Gamepad_FaceButton_Right);
+    Check(291,Game&&Game->Page=="pause"&&Game->HasNext&&Game->NextBuild.Gear.FindRef("weapon")=="axe"&&
+        Visitor->Weapon()=="sword"&&Visitor->Mana==Game->Kept[0].Mana&&Released&&
+        Visitor->Stock.FindRef("red")==3&&Visitor->Stock.FindRef("blue")==3&&Visitor->Stock.FindRef("green")==3,
+        TEXT("return to previous fighter"));
+    Key(295,EKeys::Gamepad_Special_Right);
+    Check(301,Game&&Game->Page=="arena"&&Released&&Visitor->Weapon()=="sword"&&Visitor->Mana<Visitor->Stats.Mana&&
+        Visitor->Stock.FindRef("green")==3,TEXT("resume without using flask"));
+    Key(304,EKeys::Gamepad_Special_Left);
+    Check(310,Focused("pick","axe")&&Game->HasKept&&Game->Kept[0].Weapon()=="sword",TEXT("staged loadout retained"));
+    Key(314,EKeys::Two);
+    Check(320,Panel&&!Game->UsingPad&&!Panel->Controller&&Panel->Tab=="spells",TEXT("desktop prompts"));
+    Key(325,EKeys::Gamepad_LeftShoulder);
+    Check(333,Focused("pick","axe")&&Game->UsingPad,TEXT("pad prompts"));
+    Key(340,EKeys::Gamepad_LeftThumbstick);
+    Check(353,!Game&&!PC.bShowMouseCursor,TEXT("return to walk"));
 }
 
 // Review reels follow the same paths as mouse and keyboard. Only an isolated

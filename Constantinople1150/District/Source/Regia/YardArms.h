@@ -10,6 +10,7 @@ class USkeletalMesh;
 struct FRegiaRig;
 struct FYard;
 struct FYardFighter;
+struct FYardReturnPose;
 
 struct FYardPiece
 {
@@ -18,7 +19,18 @@ struct FYardPiece
     float Draw=-1.f;
 };
 
-struct FYardFigure
+// Mutable animation filters live apart from render objects. The workbench
+// borrows the same meshes and can restore a paused bout without allocating
+// a second copy of either resident.
+struct FYardMotionHistory
+{
+    float Gait=0.f,Walk=0.f,Run=0.f,Guard=0.f;
+    double PreviousPhase=0.,PreviousTime=-1.,Stride=0.,CheckedGap=0.;
+    FVector PreviousFooting=FVector::ZeroVector;
+    FName PreviousStrike;
+};
+
+struct FYardFigure : FYardMotionHistory
 {
     TWeakObjectPtr<UPoseableMeshComponent> Body;
     TWeakObjectPtr<UPointLightComponent> Fill;
@@ -27,15 +39,11 @@ struct FYardFigure
     TMap<FName,FVector> Sockets;
     FTransform Weapon=FTransform::Identity,Shield=FTransform::Identity;
     FTransform Left=FTransform::Identity,Right=FTransform::Identity;
-    float Gait=0.f,Walk=0.f,Run=0.f,Guard=0.f,Wind=0.f;
     double Draw=0.;
     bool Nocked=false;
-    double Gap=0.,GuardImpact=-1.,BladeImpact=-1.,CheckedGap=0.;
+    double Gap=0.,GuardImpact=-1.,BladeImpact=-1.;
     FName OpposingShield,BindKind;
     bool HasGuard=false,Turned=false,Seek=false;
-    FVector PreviousFooting=FVector::ZeroVector;
-    FName PreviousStrike;
-    double PreviousPhase=0.,PreviousTime=-1.,Stride=0.;
 };
 
 struct FYardArms
@@ -47,6 +55,7 @@ struct FYardArms
 private:
     FYardFigure Figures[2];
     TWeakObjectPtr<APassers> Home;
+    TSharedPtr<FYardReturnPose> ReturnPose;
     bool Start(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fighter);
     static void Pose(FYardFigure& Figure,const FYardFighter& Fighter,
                      USkeletalMesh& Model,const FRegiaRig& Rig,float Dt);

@@ -153,7 +153,7 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
     }
     // Feed the same player controller used by the walk. Keep all input
     // local to this offscreen world, including the return to city controls.
-    const bool Visit=FilmShot=="TestVisit"||FilmShot=="TestBench";
+    const bool Visit=FilmShot=="TestVisit"||FilmShot=="TestBench"||FilmShot=="TestPad";
     if(FilmShot=="Study"&&Yard)
     {
         if(FilmFrame==-120)
@@ -172,6 +172,7 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         Desk.Aim(16.f/9.f);
         if(FilmFrame==FilmLength-1)FilmNotes+=TEXT("PASS combat study\n");
     }
+    else if(FilmShot=="TestPad")FYardMenu::TestPad(*PC,Yard.Get(),FilmFrame,FilmNotes);
     else if(FilmShot=="TestBench")
     {
         const int32 F=FilmFrame;

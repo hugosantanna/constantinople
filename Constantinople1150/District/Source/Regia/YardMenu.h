@@ -18,6 +18,7 @@ struct FYardMenu
     void Reset();
     static bool Verify(FString& Report);
     void StageShot(FYard& Game,FName Shot,int32 Frame);
+    static void TestPad(APlayerController& PC,const FYard* Game,int32 Frame,FString& Report);
 
 private:
     friend struct RegiaYardUI::FPanel;

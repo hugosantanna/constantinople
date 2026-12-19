@@ -179,7 +179,18 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
     PC->GetViewportSize(Width,Height);
     const float Aspect=Height>0?float(Width)/Height:16.f/9.f;
     const bool Background=!Mode->bFilm&&!FApp::HasFocus();
-    if(!Playback&&!Pending&&!Background&&Press(EKeys::F7)&&!Review)
+    if(Background)
+    {
+        if(Page=="arena")
+        {
+            Page="pause";
+            Input[0]=FYardIntent{};
+            if(Audio)Audio->Release();
+        }
+        if(Review)Review->Playing=false;
+        return true;
+    }
+    if(!Playback&&!Pending&&Press(EKeys::F7)&&!Review)
     {
         Review=MakeShared<FYardReview>();
         if(Mode->bFilm)Review->FolderOverride=Mode->FilmFolder;

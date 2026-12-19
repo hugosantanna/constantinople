@@ -2,9 +2,9 @@
 # deterministic clock and new output directory, including repeated reviews.
 [CmdletBinding()]
 param(
-    [ValidateSet('Check','Arm','Talent','Train','Magic','Guard','Bow','Spell','Result','TestGear','TestMenu','TestAI','TestVisit',
+    [ValidateSet('Check','Arm','Talent','Train','Magic','Guard','Bow','Spell','Result','TestGear','TestMenu','TestAI','TestVisit','TestPad',
         'Arrival','Nave','Gold','Senate','Chalke','Dusk','Map','Market','Well','Bakery','Pottery','City','Journal','TestKnot',
-        'Balance','Knot','Reading','TestBench','Study')]
+        'Balance','Knot','Reading','TestBench','Study','Weaver','Triumph')]
     [string]$Shot='Check',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group=('Yard'+(Get-Date -Format 'yyyyMMddHHmmss')),
     [ValidateRange(1,3600)][int]$Frames=1,
@@ -16,7 +16,7 @@ param(
     [switch]$Night,[switch]$Clean,[switch]$Mix,[switch]$Portuguese,[switch]$SystemFont
 )
 $ErrorActionPreference='Stop'
-if($Shot -eq 'TestVisit' -and $Frames -lt 360){$Frames=360}
+if($Shot -in 'TestVisit','TestPad' -and $Frames -lt 360){$Frames=360}
 if($Shot -eq 'TestKnot' -and $Frames -lt 1190){$Frames=1190}
 if($Shot -eq 'TestBench' -and $Frames -lt 420){$Frames=420}
 . "$PSScriptRoot/Activity.ps1"
@@ -71,6 +71,25 @@ if($Shot -eq 'Check'){
     if(Select-String -LiteralPath "$dest/result.txt" -Pattern '^FAILED' -Quiet){
         Get-Content -LiteralPath "$dest/result.txt"|Select-String '^FAILED'
         throw 'Unreal player control checks failed.'
+    }
+    # Older executables can produce an entire sequence of pictures and
+    # complete=1 for a shot they do not understand. Require the last
+    # observable game action, including the correct reward for each route.
+    $reward=if($Portuguese){'Knot'}else{'Balance'}
+    $lastAction=@{
+        TestVisit='351 close journal'
+        TestPad='353 return to walk'
+        TestBench='408 close on foot'
+        TestKnot="equipped=$reward"
+        Study='combat study'
+        Balance='3D evidence Balance'
+        Knot='3D evidence Knot'
+    }
+    if($lastAction.ContainsKey($Shot)){
+        $marker='PASS '+$lastAction[$Shot]
+        if((Get-Content -LiteralPath "$dest/result.txt") -notcontains $marker){
+            throw "Missing '$marker'. Check this executable supports $Shot and inspect $dest."
+        }
     }
     for($i=0;$i -lt $Frames;$i+=$Step){
         $image=Join-Path $dest ('{0}_{1:D5}.png' -f $Shot,$i)

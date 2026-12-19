@@ -64,14 +64,20 @@ From the repository root, use `Develop.cmd CheckYard`. To inspect an installed W
 $yard = '.\Constantinople1150\District\Tools\Yard.ps1'
 & $yard -Shot Check
 & $yard -Shot TestVisit -Frames 360 -Step 15
+& $yard -Shot TestPad -Frames 360 -Step 15
 & $yard -Shot TestBench -Frames 420 -Step 15
 & $yard -Shot TestKnot -Frames 1190 -Step 30
+& $yard -Shot TestKnot -Frames 1190 -Step 30 -Portuguese
 & $yard -Shot TestGear -Frames 660 -Step 10
 & $yard -Shot TestMenu -Frames 600 -Step 30 -Portuguese
 & $yard -Shot Guard -Frames 210 -Step 3 -Mix
 ```
 
-`TestVisit` sends simulated keys to the Unreal player controller inside the game process. `TestGear` uses 60 frames per weapon. `TestMenu` previews four screens. Both use a fixed 30 Hz camera. Use `-Night` to check evening lighting, `-SystemFont` to compare the engine font, or `-Clean` to study a fighter without the HUD. Keep captures under the ignored `District/Checks/Yard` tree.
+`TestVisit` sends simulated keys to the Unreal player controller inside the game process. `TestPad` follows a player from their first shield swap to an interrupted practice session. It checks that pausing clears the held guard, that spending mana survives the interruption and that an axe staged for the next bout leaves the active sword in place. It also switches prompt styles. Check physical gamepads separately for dead zones, disconnects and rumble.
+
+`TestBench` exercises the F7 controls and returning to the city. `TestKnot` chooses the balance in English and the knot in Portuguese for test coverage. Either choice is available in both languages during play. Each of these reviews requires the final in-game action in `result.txt`. Earlier builds could write a complete set of stills for a shot they did not understand.
+
+`TestGear` uses 60 frames per weapon. `TestMenu` previews four screens. Both use a fixed 30 Hz camera. Use `-Night` to check evening lighting, `-SystemFont` to compare the engine font, or `-Clean` to study a fighter without the HUD. Keep captures under the ignored `District/Checks/Yard` tree. See [the capture and editing guide](BronzeYardFilm.md) for frame checks, audio sync and captions.
 
 ## Code map
 

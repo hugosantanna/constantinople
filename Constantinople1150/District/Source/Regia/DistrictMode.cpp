@@ -492,7 +492,6 @@ void ADistrictMode::Tick(float Dt)
         }
         if(Yard&&Yard->Active())
         {
-            if(bInBackground&&Yard->Page=="arena")Yard->Page="pause";
             Yard->Tick(this,V,PC,Dt);
             if(Journal)Journal->Practice(*Yard);
             if(!Yard->Active()){Yard.Reset();bSkipMouse=true;bCursorVisible=false;}

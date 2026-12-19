@@ -156,6 +156,9 @@ struct FPanel final : FPaint
         else Frame(Margin,Side);
         Frame(R-22,Side);
     }
+    // Inspecting equipment during a bout edits the next loadout. The
+    // pause screen still owns the fighter and resources from this bout.
+    bool MidBout()const{return Game.HasKept&&Game.FromMenu!="result";}
     void Header()
     {
         Gradient(0,0,W,83,Pigment(0x091518),Pigment(0x0c1a1c,.96f));
@@ -185,8 +188,10 @@ struct FPanel final : FPaint
         }
         Button(W-Margin-226,22,51,40,Portuguese?TEXT("EN"):TEXT("PT"),{"lang",NAME_None});
         const FTarget Leave{"leave",NAME_None};
-        Button(W-Margin-167,22,96,40,Menu.Confirm==Leave?YARD("Leave?","Sair?"):YARD("City","Cidade"),Leave);
-        Button(W-Margin-63,22,63,40,Menu.Controller?TEXT("B"):TEXT("Esc"),{"close",NAME_None});
+        const float CloseWidth=MidBout()?95.f:63.f;
+        const FString Back=Menu.Controller?TEXT("B"):TEXT("Esc");
+        Button(W-Margin-167,22,159-CloseWidth,40,Menu.Confirm==Leave?YARD("Leave?","Sair?"):YARD("City","Cidade"),Leave);
+        Button(W-Margin-CloseWidth,22,CloseWidth,40,MidBout()?Back+YARD("  Pause","  Pausa"):Back,{"close",NAME_None});
     }
     FString Direction(int32 Index)const
     {
@@ -233,9 +238,11 @@ struct FPanel final : FPaint
                 Class(Profile.Trainer)+TEXT("   ·   ")+YARD("Best of ","Melhor de ")+Number(Profile.Rounds);
         Mid(Match,B+Settings*.5f,864,18,Mist,Settings-12);
         if(Hover)HotRule(B+16,882,Settings-32);
-        const bool Restart=Profile.Locked||(Game.HasKept&&Game.FromMenu!="result");
+        const bool Restart=Profile.Locked||MidBout();
         const FString Start=Restart?YARD("Restart bout","Reiniciar luta"):YARD("Start bout","Iniciar luta");
-        Button(A,822,Action,59,Prompt(Start,TEXT("F"),TEXT("Y")),{"fight",NAME_None},false,true);
+        Button(A,MidBout()?812:822,Action,MidBout()?51:59,Prompt(Start,TEXT("F"),TEXT("Y")),{"fight",NAME_None},false,true);
+        if(MidBout())
+            Mid(YARD("Changes apply next bout","Mudanças valem na próxima luta"),A+Action*.5f,882,17.5f,Light,Action);
     }
 
     FString Prompt(const FString& Caption,const TCHAR* Key=TEXT("E"),const TCHAR* Pad=TEXT("X"))const
@@ -263,7 +270,9 @@ struct FPanel final : FPaint
         if(BySlot)
         {
             if(const auto* Slot=Game.Slots.Find(Part))Description=Slot->Description(Portuguese);
-            Description+=YARD("    ·    See items","    ·    Ver itens");
+            Description+=TEXT("    ·    ");
+            if(Menu.Keyboard)Description+=Menu.Controller?TEXT("A   "):TEXT("Enter   ");
+            Description+=Menu.Socket==Part?YARD("Show all","Ver tudo"):YARD("See items","Ver itens");
         }
         else if(Worn==D->Id)Description=YARD("Currently equipped","Em uso");
         else
@@ -293,7 +302,8 @@ struct FPanel final : FPaint
         const float Width=FMath::Min(302.f,Middle-128);
         const bool Preview=Trying&&!Menu.Restored&&(Menu.Tab=="gear"||Menu.Tab=="train");
         const FString Title=Class(Preview?Peek.Build:Profile.Build);
-        const FString Tag=Profile.Locked?YARD("PAUSED","PAUSA"):Preview?YARD("PREVIEW","PRÉVIA"):YARD("CLASS","CLASSE");
+        const FString Tag=Profile.Locked?YARD("PAUSED","PAUSA"):Preview?YARD("PREVIEW","PRÉVIA"):
+            MidBout()?YARD("NEXT BOUT","PRÓXIMA LUTA"):YARD("CLASS","CLASSE");
         const bool Hot=Target(Half-.5f*Width,101,Width,41,{"tab","train",2});
         Plate(Half-.5f*Width,101,Width,41,Hot?Light:Edge,Ink,16);
         Mid(Hot?FString(YARD("Choose a class","Escolher classe")):Tag+TEXT("   /   ")+Title,Half-5,121,19.5f,Hot?Ivory:Gold,Width-55);
