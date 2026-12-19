@@ -80,6 +80,20 @@
 .result .copy {font:550 1.5rem/1.37 var(--serif);max-width:35em}
 .final-page {background:radial-gradient(ellipse,#091819db 20%,#081718ed 83%)}
 .result .label {margin:0}
+.result:not(.final-page) {
+  align-items:flex-start;text-align:left;gap:1.07rem;padding-inline:clamp(22px,5.8vw,130px);
+  background:linear-gradient(90deg,#07171af0 0%,#07171aca 17%,#07171a4a 32%,transparent 57%);
+  animation:reveal .6s .46s ease-out both;
+}
+.result:not(.final-page) .copy {max-width:min(15em,28vw);font-size:1.29rem}
+.result:not(.final-page) h2 {font-size:clamp(2.47rem,4.2vw,4.87rem);max-width:29vw}
+@media(max-aspect-ratio:5/4) {
+  .result:not(.final-page) {
+    justify-content:flex-end;background:linear-gradient(0deg,#07171af7,#07171aa8 22%,transparent 56%);
+    align-items:center;text-align:center;gap:.65rem
+  }
+  .result:not(.final-page) .copy,.result:not(.final-page) h2 {max-width:100%}
+}
 
 /* Belongings and progress */
 .spread {justify-content:space-between}

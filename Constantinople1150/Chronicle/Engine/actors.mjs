@@ -4,6 +4,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { clamp, distance, bearing, turn } from './ground.mjs'
 import { toWorld } from './assets.mjs'
 import { FootContact } from './contact.mjs'
+import { Concession } from './release.mjs'
 
 const castRoot = '/assets/characters/'
 const handItems = new Set(['staff', 'sword', 'baton'])
@@ -19,7 +20,7 @@ export function weaponPose(clips, name, weapon) {
 function facialTracks(root, clip) {
   return clip.tracks.flatMap(track => {
     const [bone, property] = track.name.split('.')
-    if (!/^(chin|(brow|crease|cheek|globe|lid)_[lr])$/.test(bone)) return []
+    if (!/^(chin|lip_(upper|lower)(_[lr])?|(brow|crease|cheek|globe|lid)_[lr])$/.test(bone)) return []
     const target = root.getObjectByName(bone)?.[property]
     if (!target || !['position', 'quaternion'].includes(property)) return []
     const sample = track.createInterpolant()
@@ -280,6 +281,7 @@ export class Cast {
       this.scene.add(actor.object)
     }
     this.shadows = new FootContact(this.scene, this.actors)
+    this.concession = new Concession(scene)
     this.hands = new THREE.Scene()
     this.handsCamera = new THREE.PerspectiveCamera(67, 1, .022, 8)
     this.handsSky = new THREE.HemisphereLight()
@@ -302,7 +304,7 @@ export class Cast {
   }
 
   update(c, camera, dt, { conversation, speaker, first, result } = {}) {
-    const weapon = c.fighting || c.weaponDrawn ? c.game.equipment.weapon : null
+    const weapon = c.fighting || c.weaponDrawn || result ? c.game.equipment.weapon : null
     const inView = first && !speaker && !result
     const player = this.actors.player
     const movement = {
@@ -339,11 +341,13 @@ export class Cast {
         motion: foe ? c.stats.enemy : null,
         speed: foe && c.fighting ? site.speed : 0,
         reverse: site.reverse,
-        weapon: foe && c.fighting ? c.stats.enemy.weapon : null,
+        weapon: foe ? c.stats.enemy?.weapon || result?.opponentWeapon : null,
         speak: speaking ? conversation || { node: 'address', gesture: 'talk' } : null,
         pose: foe && result?.outcome === 'won' ? 'yield' : null
       })
     }
+    const loser = result && (result.outcome === 'won' ? this.actors.leon : player)
+    this.concession.update(loser, c.ground, this.onLanding)
     this.shadows.update(c.ground, camera)
     const light = this.portraitLight
     light.intensity = speaker?.kind === 'person' ? (c.hour === 'night' ? .72 : 1.65) : 0
@@ -377,6 +381,7 @@ export class Cast {
   }
 
   release() {
+    this.concession.clear()
     for (const actor of Object.values(this.actors)) actor.release()
     this.arms?.release()
     this.shadows.release()

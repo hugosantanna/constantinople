@@ -124,6 +124,7 @@ def main():
                 ready('pause')
                 click('yield')
                 ready('result')
+                page.wait_for_function('window.chronicle.stage.cast.concession.played')
                 snap('18-result')
                 click('after')
                 ready('play')

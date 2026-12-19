@@ -252,7 +252,7 @@ export class Campaign {
   handle(events) {
     for (const event of events) {
       if (event.type === 'duelEnd') {
-        this.lastDuel = event
+        this.lastDuel = { ...event, opponentWeapon: catalog.encounters[event.id].weapon }
         this.dodge = null
         this.opponent.speed = 0
         if (this.story.duel) {

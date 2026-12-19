@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { Actor, weaponPose } from './actors.mjs'
 import { Dyes } from './dyes.mjs'
+import { Concession } from './release.mjs'
 import { softBox } from './display.mjs'
 import { clamp } from './ground.mjs'
 
@@ -59,6 +60,7 @@ export class Atelier {
     renderer.shadowMap.type = THREE.PCFShadowMap
     renderer.toneMapping = THREE.ACESFilmicToneMapping
     this.scene = new THREE.Scene()
+    this.concession = new Concession(this.scene)
     this.camera = new THREE.PerspectiveCamera(33, 1, .003, 30)
     this.orbit = new OrbitControls(this.camera, canvas)
     this.orbit.enableDamping = true
@@ -122,6 +124,7 @@ export class Atelier {
   }
 
   unload() {
+    this.concession.clear()
     if (this.skeleton) {
       this.skeleton.removeFromParent()
       this.skeleton.dispose()
@@ -193,6 +196,7 @@ export class Atelier {
     if (!this.actor) return
     this.time = clamp(time, 0, this.action.seconds)
     this.actor.setPose(this.clip, this.time)
+    this.concession.update(this.actor)
     this.dirty = true
   }
 
