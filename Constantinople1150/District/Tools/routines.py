@@ -213,6 +213,7 @@ def lane_points(c,rows):
             j+=max(1,math.ceil(dist(xy,route[(i+1)%len(route)])/.826))
         starts=tasks.get(0)
         details.append(dict(house=h['key'],id=member['id'],name=member['name'],role=member['role'],
+                 district=row['section'],datum=0. if row['section']=='SouthLane' else float(f.z),
                  pace=member['pace'],scale=member['scale'],rhythm=member['rhythm'],
                  initial=(starts[1] if starts else None),delay=route[0][2]*rng.uniform(.42,.98),
                  schedule=refined,course=route,count=j,peer=k,seed=member['seed']))
@@ -232,26 +233,34 @@ def populate(c,rows,first):
     return len(people)
 
 def local_ground(records):
-    """One compressed walking survey shared by the occupied lane. Row-major
-    cells store floor levels in 5 mm steps, with 0 reserved for obstructions.
-    Include a generous turn at every route boundary. The reach mask already
-    includes a swept body radius from bounds.topology. Fitted to one storey."""
+    """One surveyed floor per group of homes, with 5 mm cells in height.
+    Encode only local traffic, so a far-away district doesn't make the city
+    between them part of the passing graph. Zero marks an obstruction."""
     from struct import pack
-    paths=np.array([q[:2] for _,r in records for q in r['course']])
+    groups={}
+    for _,r in records:
+        groups.setdefault((r['district'],r['datum']),[]).extend(q[:2] for q in r['course'])
+    if not 1<=len(groups)<=64:raise ValueError('Invalid floor count')
+    data=bytearray(pack('<i',len(groups)))
     with np.load(OUT/'MapAll.npz') as m:
         zero=np.array([m['x'],m['y']])
         step=float(m['unit'])
-        size=np.array(m['z'].shape[::-1])
+        field,reach=m['z'],m['reach']
+    size=np.array(field.shape[::-1])
+    for (district,datum),points in sorted(groups.items()):
+        paths=np.array(points)
         lo=np.floor((paths.min(0)-5.4-zero)/step).astype(int).clip(0)
         hi=np.minimum(size,np.ceil((paths.max(0)+5.4-zero)/step).astype(int))
         region=np.s_[lo[1]:hi[1],lo[0]:hi[0]]
-        valid=m['reach'][region]
-        z=m['z'][region]
-    value=np.rint((np.where(valid,z,0.)-.004)*200.+152)
-    if value[valid].min()<1 or value[valid].max()>255:raise ValueError('Ground outside encodable height')
-    code=np.where(valid,value,0.).astype('u1')
-    assert code.size<4_000_000
-    return pack('<2i3f',*code.shape[::-1],*((zero+lo*step)*100.),step*100.)+code.tobytes()
+        valid=reach[region]
+        z=field[region]-datum
+        value=np.rint((np.where(valid,z,0.)-.004)*200.+152)
+        if not valid.any() or value[valid].min()<1 or value[valid].max()>255:
+            raise ValueError(('Ground outside encodable height',district))
+        code=np.where(valid,value,0.).astype('u1')
+        if code.size>=4_000_000:raise ValueError(('Walking grid too large',district))
+        data+=pack('<f2i3f',datum*100.,*code.shape[::-1],*((zero+lo*step)*100.),step*100.)+code.tobytes()
+    return data
 
 def timetable(records):
     from struct import pack

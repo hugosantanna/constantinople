@@ -3,24 +3,37 @@
 // from bounds.topology. Ground is in cm, with 0 reserved for obstructions.
 bool APassers::FindPassingRoute(FNeighbour& N,const FVector& Walker,bool Evening)
 {
-    if(!FloorOffset||!N.Home.Resident()||N.Pause>0.f)return false;
+    if(Floors.IsEmpty()||!N.Home.Resident()||N.Pause>0.f)return false;
     constexpr int32 Radius=32,Span=2*Radius+1,Count=Span*Span;
     const int32 Mid=Radius*Span+Radius;
-    const int32 CX=FMath::RoundToInt((N.Location.X-FloorX)/FloorStep);
-    const int32 CY=FMath::RoundToInt((N.Location.Y-FloorY)/FloorStep);
-    if(CX<Radius||CY<Radius||CX+Radius>=FloorWidth||CY+Radius>=FloorHeight)return false;
+    const FStreetFloor* Floor=nullptr;
+    int32 CX=0,CY=0;
+    for(const FStreetFloor& F:Floors)
+    {
+        const double U=(N.Location.X-F.X)/F.Step,V=(N.Location.Y-F.Y)/F.Step;
+        if(U<0.||V<0.||U>=F.Width||V>=F.Height)continue;
+        CX=FMath::RoundToInt(U);
+        CY=FMath::RoundToInt(V);
+        if(CX<Radius||CY<Radius||CX+Radius>=F.Width||CY+Radius>=F.Height)continue;
+        const uint8 Cell=Visits[F.Offset+CY*F.Width+CX];
+        if(!Cell||FMath::Abs((int32(Cell)-152)*.5+F.Datum-N.Location.Z)>21.)continue;
+        Floor=&F;
+        break;
+    }
+    if(!Floor)return false;
+    const float FloorStep=Floor->Step;
     int32 Prev[Count],Queue[Count];
     uint8 Level[Count];
     for(int32 Y=0;Y<Span;++Y)
     {
-        int32 K=FloorOffset+(CY+Y-Radius)*FloorWidth+CX-Radius;
+        int32 K=Floor->Offset+(CY+Y-Radius)*Floor->Width+CX-Radius;
         for(int32 X=0;X<Span;++X)
         {
             Level[Y*Span+X]=Visits[K+X];
             Prev[Y*Span+X]=INDEX_NONE;
         }
     }
-    const FVector Corner(FloorX+(CX-Radius)*FloorStep,FloorY+(CY-Radius)*FloorStep,0.);
+    const FVector Corner(Floor->X+(CX-Radius)*FloorStep,Floor->Y+(CY-Radius)*FloorStep,Floor->Datum);
     auto Exclude=[&](const FVector& P,float Size)
     {
         const FVector Local=P-Corner;

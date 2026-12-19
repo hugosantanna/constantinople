@@ -143,7 +143,7 @@ class Roster:
             row+=struct.pack('<5f',100*x,100*y,100*z,dwell,100*radius)
         self.visits.append(row)
     def save(self):
-        header=115080 if self.routines else 115075
+        header=115081 if self.routines else 115075
         b=struct.pack('<2i',header,len(self.visits))+b''.join(self.visits)
         if self.routines:
             from routines import timetable,local_ground
