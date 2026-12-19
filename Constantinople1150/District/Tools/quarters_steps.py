@@ -51,35 +51,68 @@ def vertical(p,a,b,c,d,material):
     p.face(material,[a,b,c,d],.807)
 
 
+def contour(points,d,lo,hi,polygon):
+    """Turn an end riser towards a real contour, preserving the centre line."""
+    result = points.copy()
+    section = result[lo:hi+1]
+    centres = section[:,2,:2]
+    n = section[:,0,:2]-centres
+    tangent = n[:,::-1]*[1.,-1.]
+    # Search both banks at the two ends. A flight crossing a diagonal
+    # hillside often needs oblique risers to meet the lane without a lip.
+    angles = np.linspace(-1.,1.,101)
+    use = []
+    for i in (0,-1):
+        orient = np.cos(angles)[:,None]*n[i]+np.sin(angles)[:,None]*tangent[i]
+        xy = centres[i]+orient[:,None,:]*np.array([1.,-1.])[None,:,None]
+        z = land.ground_z(*xy.transpose(2,0,1))
+        miss = abs(z-section[i,2,2]).max(axis=1)
+        within = np.all(shp.contains(polygon,shp.points(xy)),axis=1)
+        score = miss+abs(angles)*.009+10.*(~within)
+        use.append(angles[score.argmin()])
+    frac = (d[lo:hi+1]-d[lo])/(d[hi]-d[lo])
+    theta = ((1.-frac)*use[0]+frac*use[1])[:,None]
+    shift = n*np.cos(theta)+tangent*np.sin(theta)
+    section[:,0,:2] = centres+shift
+    section[:,1,:2] = centres-shift
+    section[:,:2,2] = land.ground_z(*section[:,:2,:2].transpose(2,0,1))
+    return result
+
+
 def piece(p, points, d, lo, hi, stairs, polygon):
+    if stairs:
+        points = contour(points,d,lo,hi,polygon)
     levels = points[:,:,2].max(axis=1)
-    # Keep treads roughly a palm below the next. A transverse bank instead
-    # supports a narrow flagstone shelf whose two edges run at equal height.
-    cuts = [lo]
-    for i in range(lo+1,hi):
+    # Start at the lower foot of a flight so the transition to the gravel
+    # is a short riser at both ends, regardless of the road's direction.
+    first,last,step = (hi,lo,-1) if levels[hi]<levels[lo] else (lo,hi,1)
+    cuts = [first]
+    for i in range(first+step,last,step):
         j = cuts[-1]
         change = abs(levels[i]-levels[j])
-        if (stairs and change>=.127) or d[i]-d[j] >= .92:
-            if d[hi]-d[i]>.204:
+        target = .096 if j==first else .127
+        if (stairs and change>=target) or abs(d[i]-d[j]) >= (.92 if stairs else .47):
+            if abs(d[last]-d[i])>.204:
                 cuts.append(i)
-    cuts.append(hi)
+    cuts.append(last)
+    cuts.sort()
     exposed = points[lo:hi,0,2].mean() > points[lo:hi,1,2].mean()
     treads = []
     previous = None
+    def bank(i):
+        # Retain a flat section across the bank and ease both edges into
+        # the transverse grade of the existing path over the last few flags.
+        t = min(1.,min(d[i]-d[lo],d[hi]-d[i])/4.2)
+        blend = t*t*(3.-2.*t)
+        z = points[i,:2,2]*(1.-blend)+levels[i]*blend
+        return z+.084+max(0.,points[i,2,2]-z.mean())
     for k,(i,j) in enumerate(zip(cuts,cuts[1:])):
-        top = levels[i:j+1].max()+.066
-        lower = top if stairs else levels[i]+.085
-        upper = top if stairs else levels[j]+.085
-        # For a bend over a saddle keep the flags above the highest point.
-        if not stairs:
-            extra = np.max(levels[i:j+1]+.058-np.linspace(lower,upper,j-i+1))
-            lower += max(0.,extra)
-            upper += max(0.,extra)
+        top = levels[i:j+1].max()+.058
         a,b = points[i,:2].copy()
         r,l = points[j,:2].copy()
         skirt = [tuple(v-[0.,0.,.19]) for v in (a,b,l,r)]
-        a[2]=b[2]=lower
-        l[2]=r[2]=upper
+        a[2],b[2] = (top,top) if stairs else bank(i)
+        r[2],l[2] = (top,top) if stairs else bank(j)
         quad = [tuple(v) for v in (a,b,l,r)]
         shape = shp.Polygon([(x,y) for x,y,z in quad])
         if not shape.is_valid or not polygon.contains(shape):
@@ -101,7 +134,7 @@ def piece(p, points, d, lo, hi, stairs, polygon):
             vertical(p,skirt[0],skirt[1],b,a,'Blocks')
         else:
             c,d0 = previous
-            delta = lower-d0[2]
+            delta = a[2]-d0[2]
             if delta>.0001:
                 vertical(p,d0,c,b,a,'Bedrock')
             elif delta<-.0001:
