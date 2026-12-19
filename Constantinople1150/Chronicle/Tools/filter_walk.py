@@ -105,6 +105,7 @@ def main():
                   'max repeat error', repeat, 'missing', result['maxMissing'], flush=True)
             assert not errors and not result['faults'] and not result['glError']
             assert result['frames'] > 1 and all(row[1] > 1 for row in result['trace'])
+            assert not result['maxMissing'], 'A visible mesh was missing during the walk'
             assert repeat <= 1, 'Camera changed while paused'
 
 

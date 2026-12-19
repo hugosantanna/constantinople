@@ -187,8 +187,9 @@ vec3 resolveDetail(vec3 hdr) {
   float y = luma(hdr);
   vec4 near = vec4(luma(textureLod(source, at - dx, 0.).rgb), luma(textureLod(source, at + dx, 0.).rgb),
                    luma(textureLod(source, at - dy, 0.).rgb), luma(textureLod(source, at + dy, 0.).rgb));
-  float lo = min(y, min(min(near.x, near.y), min(near.z, near.w)));
-  float hi = max(y, max(max(near.x, near.y), max(near.z, near.w)));
+  float lo4 = min(min(near.x, near.y), min(near.z, near.w));
+  float hi4 = max(max(near.x, near.y), max(near.z, near.w));
+  float lo = min(y, lo4), hi = max(y, hi4);
   float span = tone(hi) - tone(lo);
   float edge = smoothstep(.095, .33, span);
   if (antialias > 0. && edge > 0.) {
@@ -202,11 +203,14 @@ vec3 resolveDetail(vec3 hdr) {
     float blend = antialias * edge * (.82 - .39 * smoothstep(.15, .42, delta));
     hdr = mix(hdr, filtered, blend);
   }
-  // Raise detail on mid-contrast texture only. Suppress the effect on
-  // silhouettes and bound the correction to prevent black or white ringing.
+  // Distinguish an isolated, low-amplitude spike from a line or a corner.
+  // In a shadow penumbra, raising one-pixel noise makes the paving sparkle.
+  float extrema = max(y - hi4, lo4 - y) / max(.0004, hi - lo);
+  float isolated = smoothstep(.04, .52, extrema) * (1. - smoothstep(.055, .15, span));
   float sharpen = (1. - edge) * sharpness * smoothstep(.008, .065, span);
+  float gain = mix(sharpen, -.68, isolated * antialias);
   float delta = (y - .25 * dot(near, vec4(1.))) / max(y, .012);
-  return hdr * (1. + sharpen * clamp(delta, -.21, .21));
+  return hdr * (1. + gain * clamp(delta, -.21, .21));
 }
 
 // Signed circle of confusion in pixels. Negative radii are in front of

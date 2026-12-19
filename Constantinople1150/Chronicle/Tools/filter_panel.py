@@ -332,24 +332,72 @@ def touch_controls(desktop, out, checks, errors):
         mobile.close()
 
 
+def game_controls(page, out, checks):
+    # Keep this separate from the embeddable fixture so the studio can be
+    # exercised even while the game's home screen is being rebuilt.
+    def action(key):
+        page.locator(f'[data-action="{key}"]:visible').first.click(timeout=15000)
+
+    page.goto('/?inspect=1&lang=en&profile=high', wait_until='domcontentloaded')
+    action('new')
+    action('enter')
+    page.wait_for_function("window.chronicle?.screen === 'play'", timeout=90000)
+    page.keyboard.press('F3')
+    action('lighting')
+    action('compare')
+    page.evaluate("""() => {
+        const {grade:panel,stage,c:campaign} = window.chronicle
+        window.gradeReview = {panel,stage,campaign}
+    }""")
+    ready(page)
+    entry = inspect(page,'p.serialize()')
+    click(page, 'Night' if entry['hour'] != 'night' else 'Dawn')
+    click(page, 'Compare')
+    checks['inGame'] = capture(page,'inGame',out)
+    a, b = page.evaluate(SAMPLE)
+    assert abs(a-b) > 5 and min(a,b) > 1, (a,b)
+    page.keyboard.press('Escape')
+    page.wait_for_function("!chronicle.grade.active && chronicle.screen === 'dev'")
+    assert inspect(page,'p.serialize()') == entry
+    action('compare')
+    ready(page)
+    click(page,'Day')
+    click(page,'Colour')
+    page.locator('#light-temperature').press('ArrowRight')
+    applied = inspect(page,'p.serialize()')
+    click(page,'Apply')
+    page.wait_for_function("!chronicle.grade.active && chronicle.screen === 'dev'")
+    page.keyboard.press('F3')
+    page.wait_for_function("chronicle.screen === 'play'")
+    page.evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(1))))')
+    assert inspect(page,'p.serialize()') == applied
+    assert inspect(page,"c.hour === 'day' && !p.active")
+    page.screenshot(path=out/'playing.png')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('label', type=slug)
-    parser.add_argument('--quick', action='store_true')
-    parser.add_argument('--touch-only', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--quick', action='store_true')
+    mode.add_argument('--touch-only', action='store_true')
+    mode.add_argument('--game-only', action='store_true', help='Exercise the F3 menu and return to gameplay')
     args = parser.parse_args()
     dest = WORK / 'Chronicle' / 'Filters' / args.label
     dest.mkdir(parents=True, exist_ok=True)
     errors, checks = [], {}
-    with browser_page(1440, 900, errors=errors) as page:
+    size = (1280, 720) if args.game_only else (1440, 900)
+    with browser_page(*size, errors=errors) as page:
         try:
-            if args.touch_only:
+            if args.game_only:
+                game_controls(page, dest, checks)
+            elif args.touch_only:
                 touch_controls(page, dest, checks, errors)
             else:
                 exercise(page, dest, checks, args.quick)
-            if not args.quick and not args.touch_only:
-                integrated(page, dest, checks)
-                touch_controls(page, dest, checks, errors)
+                if not args.quick:
+                    integrated(page, dest, checks)
+                    touch_controls(page, dest, checks, errors)
             assert not errors, errors
         finally:
             (dest / 'controls.json').write_text(json.dumps({'checks': checks, 'errors': errors},
