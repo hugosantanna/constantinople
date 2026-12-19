@@ -341,10 +341,16 @@ static void Brush(FActing& P,const FYardFigure& Figure,const FYardFighter& F,
     if(Gap>=Meter+19.)return;
     const double Inside=1.-Ramp(Gap,109.,134.);
     const double Rise=F.Side==0?4.6:0.;
-    const double X0=High?-22.4:-38.1;
+    // Aim the axe beard or a mace flange at the exposed sleeve.
+    // Draw the hand back. Let the wide axe swing a little farther out
+    // when the elbow reaches full extension near the limit of the cut.
+    const bool HeadCut=!Heavy&&(Hatchet||Mace)&&Figure.OpposingShield.IsNone()&&
+        !Figure.HasGuard&&Figure.BladeImpact<0.;
+    const double X0=High?-22.4:HeadCut&&Hatchet?-39.9-4.95*Ramp(Gap,125.,146.):-38.1;
     const double Y0=Gap-(High?10.:17.);
     const double Z0=(High?139.85:119.)+Rise;
-    const double Hand=P.Linked?(Spear?73.:High?66.:71.):FMath::Clamp(Y0-24.,39.,69.);
+    const double GripDepth=HeadCut?(Hatchet?58.:61.):24.;
+    const double Hand=P.Linked?(Spear?73.:High?66.:71.):FMath::Clamp(Y0-GripDepth,HeadCut?16.:39.,69.);
     const double L=Y0-Hand;
     const double GripX=High?(P.Linked?4.:-18.):(P.Linked?-12.:-31.-5.4*Inside);
     const double DX=(X0-GripX)/L;

@@ -12,6 +12,12 @@ Use [the native combat study](BronzeYard.md) to judge a pose at the instant it l
 
 The opening gap is measured between the two fighters' feet **before** the lunge. The [controller](../District/Source/Regia/YardTrainer.cpp) advances a melee bash by about 22 cm and enforces a 94 cm minimum distance. For stationary opponents away from walls the three suggested gaps should land at about 94, 113 and 133 cm. A 165 cm opening usually puts a stationary target beyond [the 137 cm bash reach](../District/Source/Regia/YardStrike.cpp). Use that as a miss comparison. The motion follows the gameplay decision. Mesh overlap by itself awards no damage.
 
+## Check the axe and mace
+
+Watch a light swing against a still Breaker with the guard down, then swap sides. On an exposed arm, look for the beard of the axe or a mace flange at the sleeve. A haft brushing the sleeve while the head passes behind it was an error in the original pose. The corrected grip draws the hand back and moves the broad axe outward near full extension. The change leaves shield poses, heavy strikes, damage and hit timing alone.
+
+The pose comparison used the two fighter roles at 94, 113, 127 and 139 cm of separation at impact. These are distances **after** the lunge. All 16 exposed light strikes touched the cloth in that stationary check. The 240 heavy, guarded or shield-equipped controls kept their original bone and gear transforms. Moving and recoiling targets can still separate from the striking surface. The first HUD update can already show recoil, so check the preceding frame too.
+
 ## Check the moving camera
 
 With the current editor module and district imported, run these commands from the repository root. The [film guide](BronzeYardFilm.md) covers setup and frame output.
