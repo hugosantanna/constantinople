@@ -152,7 +152,8 @@ def motion(rig,phase=0.,clip='Walk',role=''):
     # A stable gesture pattern per adult. Keep the first and last frames
     # continuous so a long conversation does not have a visible reset.
     pattern=sum((i+1)*ord(ch) for i,ch in enumerate(role))%7
-    street=clip in ('Idle','Talk') and (role in STREET_ADULTS or role.startswith('Lane_'))
+    street=clip in ('Idle','Talk') and (role in STREET_ADULTS or role.startswith('Lane_')
+                                     or role==getattr(rig,'street_person',None))
     if street:
         identity=seedfor(role+'/stance')
         rest=u+(identity%31)*tau/31.

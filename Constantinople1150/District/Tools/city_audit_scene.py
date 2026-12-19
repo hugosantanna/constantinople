@@ -1,9 +1,10 @@
 """Independent checks of the combined scene for city_audit.py."""
-from collections import Counter
+from dataclasses import dataclass
 from hashlib import sha256
 import json
 import math
 import struct
+import zlib
 
 import numpy as np
 import shapely as geo
@@ -69,6 +70,53 @@ def route_checks(audit, root):
                f'{len(summaries)} prescribed routes. No engine playthrough implied.')
 
 
+@dataclass
+class Visits:
+    courses: list
+    model: np.ndarray
+    day: np.ndarray
+    seated: np.ndarray
+    inside: np.ndarray
+    height: np.ndarray
+    crc: str
+
+
+def household_tail(data, offset, tag, paths):
+    """Initial home state and floor records, without simulating the schedule."""
+    inside = np.zeros(len(paths), bool)
+    if tag >= 115079:
+        houses, = struct.unpack_from('<i', data, offset)
+        offset += 4
+        require(0 < houses <= len(paths), 'Invalid household count')
+        seen = set()
+        for _ in range(houses):
+            visit, seed, duty, n, size = struct.unpack_from('<5i', data, offset)
+            require(0 <= visit < len(paths) and visit not in seen and 0 <= duty <= 8 and seed >= 0
+                    and 2 <= n <= 120 and 0 < size <= 100, 'Invalid household record')
+            seen.add(visit)
+            offset += 20 + size
+            stops = {}
+            for _ in range(n):
+                key, task, angle = struct.unpack_from('<2if', data, offset)
+                require(0 <= key < len(paths[visit]) and key not in stops and 1 <= task <= 6
+                        and math.isfinite(angle), 'Invalid household activity')
+                stops[key] = task
+                offset += 12
+            require(1 in stops.values(), 'Household route lacks a return')
+            inside[visit] = stops.get(0) == 1
+    if tag == 115081:
+        floors, = struct.unpack_from('<i', data, offset)
+        offset += 4
+        require(0 < floors <= 64, 'Invalid floor count')
+        for _ in range(floors):
+            datum, w, h, x, y, step = struct.unpack_from('<f2i3f', data, offset)
+            require(min(w, h) > 0 and w*h < 4000000 and 4. < step < 20.
+                    and np.isfinite([datum, x, y]).all(), 'Invalid floor grid')
+            offset += 24 + w*h
+    require(offset == len(data), 'Visit binary truncated or unsupported trailing data')
+    return inside
+
+
 def residents(audit, scene):
     """Read actual visit data and inspect the highest detail of each used rig."""
     data = (scene.folder / 'Visits.regiapath').read_bytes()
@@ -76,20 +124,25 @@ def residents(audit, scene):
     require(tag in (115075, 115081) and count == scene.world['population'] and count > 0,
             'Resident count differs from visit binary')
     people = scene.world['people']
-    offset, moving, day_only = 8, 0, 0
-    usage = Counter()
+    offset, moving = 8, 0
+    paths, indices, daylight, seated, scales = [], [], [], [], []
     for _ in range(count):
-        model, _, flags, n = struct.unpack_from('<4i', data, offset)
+        model, _, flags, n, *params = struct.unpack_from('<4i7f', data, offset)
         require(0 <= model < len(people) and 0 < n <= 8096 and flags >= 0, 'Invalid visit')
-        xy = np.frombuffer(data, '<f4', n * 5, offset+44).reshape(n, 5)[:, :2] / 100.
-        require(np.isfinite(xy), 'Invalid resident waypoint')
-        if np.linalg.norm(np.ptp(xy, axis=0)) > .10:
+        require(np.isfinite(params).all() and params[4] > 0., 'Invalid resident scale or timing')
+        xyz = np.frombuffer(data, '<f4', n * 5, offset+44).reshape(n, 5)[:, :3].astype(float) / 100.
+        require(np.isfinite(xyz), 'Invalid resident waypoint')
+        if np.linalg.norm(np.ptp(xyz[:, :2], axis=0)) > .10:
             moving += 1
-        usage[model] += 1
-        day_only += flags & 1
+        paths.append(xyz)
+        indices.append(model)
+        scales.append(params[4])
+        daylight.append(bool(flags & 1))
+        seated.append(bool(flags & 2))
         offset += 44 + 20*n
-    iris = []
-    for model in usage:
+    inside = household_tail(data, offset, tag, paths)
+    iris = {}
+    for model in sorted(set(indices)):
         person = people[model]
         raw = (scene.folder / (person['key'] + '.person')).read_bytes()
         stamp = sha256(raw)
@@ -102,12 +155,19 @@ def residents(audit, scene):
         require([n, m] == person['lods'][0] and n > 0 and m > 0, f'Invalid LOD0 {person["key"]}')
         f = np.frombuffer(raw, '<i4', 4*m, 24+48*bones+60*n).reshape(m, 4)
         require(f.min() >= 0 and f[:, :3].max() < n and f[:, 3].max() < slots, 'Bad rig triangles')
-        if 'Iris' in person['materials']:
-            iris.append(int(np.count_nonzero(f[:, 3] == person['materials'].index('Iris'))))
-    audit.note(f'{count} placements including {moving} multi-position paths, {day_only} day-only. '
-               f'{len(usage)} distinct model indices, {sum(v > 0 for v in iris)} with LOD0 iris faces. '
+        require('Iris' in person['materials'], f'{person["key"]} lacks an iris material')
+        ids = np.unique(f[f[:, 3] == person['materials'].index('Iris'), :3])
+        vertices = np.ndarray((n, 3), dtype='<f4', buffer=raw, offset=24+48*bones, strides=(60, 4))
+        require(len(ids) and np.isfinite(vertices[ids]).all(), f'Invalid iris for {person["key"]}')
+        iris[model] = float(np.mean(vertices[ids, 2]))
+        require(.70 < iris[model] < 2., f'Unexpected bind-pose eye height for {person["key"]}')
+    audit.data['inputs']['Visits.regiapath'] = sha256(data).hexdigest()
+    audit.note(f'{count} placements including {moving} multi-position paths, {sum(daylight)} day-only. '
+               f'{len(iris)} distinct model indices, all with LOD0 iris faces. '
                'No inference of unique identities or runtime movement.')
-    audit.check(len(iris) == len(usage) and min(iris, default=0) > 0, 'Used rig lacks iris geometry')
+    heights = np.where(seated, 1.22, [iris[i] for i in indices]) * scales
+    return Visits(paths, np.array(indices), np.array(daylight), np.array(seated), inside,
+                  heights, f'{zlib.crc32(data):08X}')
 
 
 def check_core(audit, scene, root):

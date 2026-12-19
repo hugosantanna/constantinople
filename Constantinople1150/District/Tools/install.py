@@ -120,8 +120,9 @@ for recipe in world['materials'].values():
         texture('Visage_N','Normal')
         texture('Visage_M','Masks')
     if recipe.get('relief'):
-        texture('Expression_M','Masks')
-        texture('Expression_N','Normal')
+        atlas=recipe.get('streetRelief','Expression')
+        texture(atlas+'_M','Masks')
+        texture(atlas+'_N','Normal')
     if recipe.get('roadway'):
         texture('MeseDrainage03','Masks')
         texture('Fine_Grain_N','Normal')
@@ -295,15 +296,17 @@ def makeparent(label,r):
         base=mul(base,add(.918,mul((pores,'B'),.17),4),5)
         if r.get('relief'):
             face=expr('TextureCoordinate',0,coordinate_index=1)
-            tone=sample('Masks','','Expression_M',face)
-            slope=sample('Normal','','Expression_N',face)
+            atlas=r.get('streetRelief','Expression')
+            tone=sample('Masks','',atlas+'_M',face)
+            slope=sample('Normal','',atlas+'_N',face)
             # The upper neck and both hands use the original pore chart.
             # Local marks follow the expression on the rig's second UV.
             k=(v,'A')
             dy=mul(add((tone,'G'),-.19),[-.082,-.619,-.718],4)
             dx=mul(add((tone,'R'),-.14),[-.946,-1.,-1.],4)
             base=mul(base,op('Saturate',add(1.,mul(add(dx,dy,5),k,6),6),col=7),8)
-            weight=mul(k,[.488,.488,0.],4)
+            depth=.674 if r.get('streetRelief') else .488
+            weight=mul(k,[depth,depth,0.],4)
             normal=op('Normalize',add(normal,mul(slope,weight,5),6),col=7)
             rough=op('Saturate',add(rough,mul(mul(k,-.636),add((tone,'B'),-.42),5),6),col=7)
         plug(mul(base,[.59,.189,.102],7),'SUBSURFACE_COLOR')
@@ -432,7 +435,10 @@ def use(name,r):
     if r.get('weathered'):label+='_Weather01'
     if r.get('person'):label+='_Portrayal'
     if r.get('face'):label+='_Visage'
-    if r.get('relief'):label+='_Expression01'
+    if r.get('streetRelief'):
+        label+='_'+r['streetRelief']
+        sig+='-'+r['streetRelief']
+    elif r.get('relief'):label+='_Expression01'
     if r.get('nap'):label+='_Wool'
     if r.get('flour'):label+='_Dusting01'
     if r.get('mosaic'):

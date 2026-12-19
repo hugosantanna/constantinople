@@ -14,6 +14,24 @@ python -B -X utf8 District/Tools/city_audit.py --json
 
 The tool writes to standard output. A failed check or incomplete input returns exit code 1. JSON includes the input record hashes, model pivot distances, route lengths in plan, nearest lot and road gaps, and terrain diagnostics. `--root` selects another `Constantinople1150` directory. `--core-only` limits the review to a bake made before the city stages. `--trial QUARTERS_ROOT LANDMARKS_ROOT` compares two separate studies using their local `District/Checks/QuarterStage.json` and `LandmarkMeshes.json`. These temporary manifests are optional research inputs to trial mode only.
 
+## Residents and flight
+
+The [resident audit](../District/Tools/city_audit_life.py) uses NumPy, Shapely, pyproj and embreex from the project environment. For a recorded run, supply the matching `crowd.csv` and keep `result.txt` beside it.
+
+```powershell
+python -B -X utf8 District/Tools/city_audit_life.py
+python -B -X utf8 District/Tools/city_audit_life.py --route Garden --route ManganaWalk --spacing 1 --json
+python -B -X utf8 District/Tools/city_audit_life.py --trace District/Saved/DistrictReview/Flight/crowd.csv --json
+```
+
+**Static coverage.** The first two commands test initial positions twice, with and without the daylight-only visits. Each straight leg is divided into cells up to one metre long. The midpoint probe looks all around and weights by distance. Warps contribute no length. `start12` uses a 12 m plan radius and 3 m vertical allowance at the feet. `course12` counts proximity in plan to any part of any eligible course, regardless of schedule. `clear12` and `clear24` require an open ray to an estimated head or torso point within the stated radius. `gap24` is the longest contiguous run of missed cells. A recorded course cannot establish that anyone passed a place at a particular time.
+
+**Named views.** These use the authored camera 1.699 m above the recorded datum. The rectangular frustum assumes zero roll and 16∶9 unless `--aspect` overrides it. The first count uses the normal 69.3 m entry radius. The extra count covers empty views with an eligible start out to 120 m before flight selection, hysteresis or capacity. For scripted cameras such as Flight use the runtime trace. The [ray test](../District/Tools/city_audit_sight.py) uses fixed, untagged triangles in the export. It omits moving objects, proxies, flagged thin materials, cutouts, foliage materials, fire and waves. It ignores actor draw limits and treats both triangle sides as opaque. Head heights use bind-pose iris vertices or a seated estimate of 1.22 m, adjusted by actor scale. Neither sampled point tests animation, lighting, facial legibility or actual rendered pixels.
+
+**Runtime.** Each sentinel starts a sample even if nobody was submitted. The reader checks visit indices, model indices, day flags and the visit count and CRC when present. A mismatched older flight recording failed against the 307-visit export. A missing checksum triggers review. This checksum covers the visit payload only. Use the same geometry export as the run. Output separates camera inclusion, unobstructed point samples, recent component rendering and movement. Displacement means a change of more than 2 cm in plan for the same visit on consecutive observations 0.05–0.8 seconds apart. Empty spans exclude gaps over 0.8 seconds and camera jumps over 5 m. Sample counts include tagged holds. Results describe those observations only.
+
+On the initial combined development export with visit CRC `511C7EFF`, 307 placements used 84 rig indices. Within 24 m the static clear coverage for ManganaWalk was 95.3% by day and 76.5% with day-only entries removed. The corresponding maximum gaps were 14.4 m and 75.1 m. The northern GardenWalk had full coverage in this test. The imperial Garden and Audience each had zero. None of the 14 QuarterFlight stops had a clear starting point inside the standard radius. One had a possible outer candidate. Retest after changing residents and inspect matching footage.
+
 ## What the original studies missed
 
 In the isolated quarter study, 16,107 homes, 1,876 planted lots and 149,291 street triangles cleared all 87 original zones. **Eight of ten additional locations had an intruding lot or lane** under the planning distances below. The other two lacked explicit coverage. An apparent conflict concerns a design zone around a modern map hint. It does not prove a house intersects ancient masonry.

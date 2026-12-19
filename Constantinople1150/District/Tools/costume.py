@@ -50,45 +50,11 @@ class Cut:
         self.blanket = rng.uniform(.86, 1.)
 
 
-def features(o, skin):
-    """Subtle asymmetry in the rest face. Keep all measured rig landmarks.
-
-    The bakery has its own expression rig and the children's charts follow
-    their own scale. Use the existing close shader on ordinary adult faces
-    with a separate material name so the local head substitution still works.
-    """
-    if not o.cut.street:
-        return
-    key = o.skin + '_Street_Near'
-    surfaces[key] = dict(surfaces[o.skin], relief=True, rough=.892)
-    o.skin = key
-    cut = o.cut
-    a, k = o.a, o.k
-    x, y, z = ((a.V - np.mean(a.eye, axis=0)) * (1000. / k)).T
-    f = np.clip((y + 8.) / 19., 0., 1.)
-    side = np.tanh(x / 14.) * cut.slant
-
-    def patch(x0, z0, w, h):
-        return np.exp(-((abs(x) - x0) / w) ** 2 - ((z - z0) / h) ** 2) * f
-
-    # A slightly compressed cheek on the raised side, tension at the lip
-    # corner and a small difference between eyelid heights soften the mask.
-    pull = patch(22., -65., 14., 12.)
-    smile = cut.smile + side * .24
-    cheek = patch(36., -33., 19., 26.)
-    brow = patch(33., 15., 20., 9.)
-    lid = patch(30., 2., 10., 3.8)
-    chin = patch(8., -89., 22., 16.)
-    delta = np.column_stack([.83 * np.tanh(x / 12.) * pull * smile,
-                             1.71 * cheek * smile - 1.39 * pull * smile + .94 * chin * cut.slant,
-                             2.6 * pull * smile + 1.02 * cheek * smile + .93 * lid +
-                             brow * (side * 1.07 + cut.arch * 518.)])
-    a.V = a.V + delta * (k * .001)
-
-
 def complexion(o, v):
     """Temperature, soft eye sockets, temple warmth and articulated hands."""
+    from street_faces import heights
     x, y, z = ((v - np.mean(o.a.eye, axis=0)) * (1000. / o.k)).T
+    z = np.interp(z, *heights(o))
     side = np.clip((y + 32.) / 42., 0., 1.)
     a = abs(x)
 
@@ -111,78 +77,6 @@ def complexion(o, v):
     warmth *= (1. - .21 * shade - .22 * edge)[:, None]
     warmth[a > 171.] *= [.89, .821, .796]
     return np.clip(warmth * o.cut.blanket, .28, 1.)
-
-
-def brows(o):
-    """Project a brushed brow onto the temple. No ink line at either end."""
-    cut, k = o.cut, o.k
-    rng = np.random.default_rng(seedfor(o.name + '/brows'))
-    female = o.a.gender == 'female'
-    for i, g in enumerate([1., -1.]):
-        eye = o.a.eye[i]
-        u = np.linspace(0., 1., 19)
-        x = g * (-.018 + .047 * u)
-        z = .0141 + (.006 if female else .0042) * np.sin(pi * (u - .08))
-        z -= .0025 * u ** 3
-        z += cut.arch * (1. - u * .84) + g * cut.slant * .00121
-        half = (.00102 + .00197 * np.sin(pi * (u * .78 + .137)) ** 2) * (1. - .56 * u)
-        half *= .81 if female else 1.15
-
-        def fit(x, z, depth):
-            v = eye + k * np.stack([x, 0. * x + .092, z], axis=-1)
-            v[..., 1] += -o.cast(v, [0., -1., 0.]) + k * depth
-            return v
-
-        core = np.stack([fit(x, z + h * half, .00049 - .00064 * h ** 2)
-                         for h in (-1., -.38, .38, 1.)])
-        tint = o.hair * np.array([1.47, .72, .78, 1.32])[:, None, None]
-        # The head updates independently of the blinking upper lashes.
-        o.sheet('Lock', core, 'head', tint, flip=g > 0, cyclic=False, tag='brows')
-        t = np.linspace(0., 1., 4)
-        for j in range(35):
-            s = (j + rng.random()) / 35.
-            xx = np.interp(s, u, x) + g * (.0021 + .0034 * s) * t
-            zz = np.interp(s, u, z) + rng.uniform(-.0009, .0004)
-            zz += np.interp(s, u, half) * (-.82 + t * (2.38 - s))
-            path = fit(xx, zz, .00073 + .00031 * np.sin(t * pi))
-            o.tube('Lock', path, 'head', k * np.array([.00025, .00037, .00026, .00005]),
-                   o.hair * rng.uniform(.42, 1.52), n=3, tag='brows')
-        # Upper rim and several short lashes are fitted to the opening
-        # and blend into the lid bone from corner to corner.
-        s = ('_l', '_r')[i]
-        head, lid = o.rig.weight('head'), o.rig.weight('lid' + s)
-        along = np.linspace(0., 1., 20)
-        arch = np.sin(pi * along)
-        x = -.0091 + .0224 * along
-        z = -.0022 + (.0062 if female else .0048) * arch + .00085 * along
-        y = np.sqrt(np.maximum(0., .0163 ** 2 - x ** 2 - (z + .0024) ** 2)) + .0013
-        path = eye + k * np.stack([g * x, y, z], axis=-1)
-        w = head + (.46 + .53 * arch)[:, None] * (lid - head)
-        o.tube('Lock', path, w, k * (.00012 + .00034 * arch), o.hair * .54, n=4, tag='lashes')
-        for j in range(4, 19):
-            tip = k * np.array([g * .0015, .0025 + .0011 * arch[j], .0013])
-            points = np.stack([path[j], path[j] + tip * [.52, .56, -.28], path[j] + tip])
-            o.tube('Lock', points, w[j], k * np.array([.00017, .00019, .00002]),
-                   o.hair * .49, n=3, tag='lashes')
-
-
-def flyaways(o, scalp, cut):
-    """Loose temples and combed tufts across the cap-to-skin boundary."""
-    rng = np.random.default_rng(seedfor(o.name + '/fringe'))
-    k = o.k
-    hairs = 54 if cut == 'veiled' else 78
-    t = np.linspace(0., 1., 7)
-    for i in range(hairs):
-        phi = ((i + .31 * rng.random()) / hairs - .5) * (1.56 if cut == 'veiled' else 2.91)
-        sweep = .097 * o.cut.slant + rng.uniform(-.071, .091)
-        q = phi + sweep * t + .012 * np.sin(t * 4. + 6. * phi)
-        v, n = scalp(q, t * rng.uniform(.084, .264))
-        length = rng.uniform(.003, .013) * (.49 if cut == 'veiled' else 1.)
-        v[:, 2] -= k * length * (1. - t) ** 1.75
-        v += n * (k * (.0005 + (.002 if cut == 'veiled' else .0053) * np.sin(pi * t)))[:, None]
-        shade = o.hair * rng.uniform(.58, 1.62)
-        size = .00012 + (.00058 if i % 3 else .00114) * np.sin(pi * t)
-        o.tube('Lock', v, 'head', k * size, shade, 3, tag='stray')
 
 
 def turned(o, mat, row, weights, radius, tint, tag):
@@ -513,7 +407,7 @@ def weave(folder, n=1024):
     comb += .49 * np.sin(207 * path + .49 * ground) + .127 * glint
     f = 204. + 45. * comb + 9. * tuft
     hair = np.stack([f + 3., f, f - 4.], axis=-1)
-    channels('Tresses', hair, comb, .34, .668 + .104 * tuft - .097 * comb,
+    channels('Tresses', hair, comb, .41, .791 + .083 * tuft - .074 * comb,
              contact=.938 + .097 * comb)
 
     # Straight selvages, tiny running stitches, beaded medallions and
