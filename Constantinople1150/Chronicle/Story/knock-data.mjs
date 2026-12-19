@@ -27,7 +27,7 @@ const helper = {
 };
 const reactions = {
     clean: t('No watcher followed the letter here.', 'Nenhum vigia seguiu a carta até aqui.'),
-    crowd: t('The crowd closed behind you. The tie is still fast.', 'A multidão se fechou às suas costas. O nó continua firme.'),
+    crowd: t('The footsteps behind you faded away. The tie is still fast.', 'Os passos às suas costas sumiram. O nó continua firme.'),
     guard: t('A hand brushed the knot. The letter is intact.', 'Uma mão roçou o nó. A carta continua intacta.'),
     public: t('The reader takes the courier’s fee. The courtyard will hear.', 'O leitor fica com a paga do mensageiro. O pátio vai ouvir.')
 };
@@ -143,10 +143,10 @@ export function script({ state, link, interrupted, round, history, proof }) {
             return { ...page, ...paper, text: phase === 'read' ? current.letter : previous.letter,
                 answers: { ...send, ...(phase === 'last' ? { read: labels.read } : previous ? { last: labels.last } : {}), back: labels.back } };
         case 'plan': {
-            const text = interrupted ? t('The letter is still here. The buyer’s three men are back on the street. How do you want to carry it?',
-                'A carta ainda está aqui. Os três homens do comprador voltaram à rua. Como quer levá-la?') :
-                link.helper ? t('Three of the buyer’s men are watching for our letters. Take a false packet or two. A friend can pass a word to the other side.',
-                    'Três homens do comprador estão de olho nas cartas. Leve um ou dois embrulhos falsos. Alguém pode avisar o outro lado.') :
+            const text = interrupted ? t('The letter is still here. The buyer’s three lookouts are back on the street. How do you want to carry it?',
+                'A carta ainda está aqui. Os três vigias do comprador voltaram à rua. Como quer levá-la?') :
+                link.helper ? t('The buyer has three lookouts watching for our letters. Take a false packet or two. A friend can pass a word to the other side.',
+                    'O comprador tem três vigias de olho nas cartas. Leve um ou dois embrulhos falsos. Alguém pode avisar o outro lado.') :
                     t('The three watchers work for the buyer. Maria lost her round. You’ll have to go alone. Want some scraps tied up like letters?',
                     'Os três vigias são do comprador. Maria perdeu a rota. Você vai ter que ir sem ajuda. Quer uns retalhos amarrados como cartas?');
             return { ...page, text, gesture: 'point', objective: cues.plan, evidence: sign, noticed: interrupted ? cues.interrupted : notice,

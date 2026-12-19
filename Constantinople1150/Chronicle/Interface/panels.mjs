@@ -6,6 +6,7 @@ import { page, topbar } from './menu.mjs'
 import { schoolLink } from './training.mjs'
 import { quayCard } from './quay.mjs'
 import { basketCard, basketPlate, previousAgreement } from './basket.mjs'
+import { letterCard, letterReader, letterVoice, pastChapter } from './letters.mjs'
 
 const objectId = id => ({ bread: 'loaf', blue_strip: 'selvedge_b', wax_tablet: 'tablet' }[id] || id)
 const itemIcon = id => ({ food: 'loaf', quest: 'journal', weapon: 'hands', armor: 'stat', accessory: 'pack' }[catalog.items[id]?.kind] || 'pack')
@@ -21,7 +22,10 @@ export function tabbar(app, which) {
   for (const [id, text, hint, glyph] of [
     ['pack', t('Pack', 'Bolsa'), 'I', 'pack'], ['character', t('Skills', 'Habilidades'), 'K', 'stat'],
     ['journal', t('Journal', 'Diário'), 'J', 'journal'], ['map', t('Map', 'Mapa'), 'M', 'map']
-  ]) nav.append(button(text, () => app.open(id), 'quiet', { glyph, hint, active: which === id, id }))
+  ]) {
+    if (app.c.knock?.active && (id === 'pack' || id === 'character')) continue
+    nav.append(button(text, () => app.open(id), 'quiet', { glyph, hint, active: which === id, id }))
+  }
   return nav
 }
 
@@ -154,9 +158,9 @@ export function character(app) {
     { eyebrow: t('Training', 'Treino'), tools: tabbar(app, 'character'), onBack: () => app.play() })
 }
 
-function targetButton(app, marker) {
+function targetButton(app, marker, caption) {
   const site = app.c.sites[marker.id]
-  return button(app.l(site.place || site.name), () => {
+  return button(caption ?? app.l(site.place || site.name), () => {
     app.mapChoice = marker.id
     app.open('map')
   }, 'secondary', { glyph: 'pin', id: 'map-' + marker.id })
@@ -165,8 +169,13 @@ function targetButton(app, marker) {
 export function journal(app) {
   const { c, t, l } = app
   const state = c.status
+  const letters = c.lead?.chapter === 'knock'
   const entries = el('ol', 'ledger-list')
-  if (c.lead?.evidence) entries.append(el('li', 'quay-evidence', l(c.lead.evidence)))
+  if (letters) {
+    entries.tabIndex = 0
+    entries.setAttribute('aria-label', t('Earlier decisions', 'Decisões anteriores'))
+    for (const chapter of [c.table, c.basket, c.quay]) entries.append(pastChapter(app, chapter))
+  } else if (c.lead?.evidence) entries.append(el('li', 'quay-evidence', l(c.lead.evidence)))
   if (c.lead?.chapter === 'table') {
     const done = c.basket.describe()
     entries.append(el('li','',el('strong','',l(done.title)), ' · ', l(done.objective)))
@@ -178,20 +187,22 @@ export function journal(app) {
   const story = block('stack', label(t('Chapter ', 'Capítulo ') + chapterId(state.chapter)),
     title(l(state.title)), copy(l(state.ending?.text || state.objective)),
     block('row', state.markers.map(m => targetButton(app, m))))
-  const left = block('stack journal-quests', ['basket','table'].includes(c.lead?.chapter) ? basketCard(app,targetButton) :
+  const left = block('stack journal-quests', letters ? letterCard(app, targetButton) :
+    ['basket','table'].includes(c.lead?.chapter) ? basketCard(app,targetButton) :
     c.lead ? quayCard(app, targetButton) : story)
   if (app.notes && !c.intervening) {
     const count = app.notes.found + ' / ' + app.notes.total
     left.append(button([t('City notes', 'Notas da cidade'), line('note-count', count)], () => app.study(),
       'secondary journal-notes', { id: 'notes', glyph: 'journal', hint: 'R' }))
   }
-  if (c.errand) {
+  if (c.errand && !c.knock?.active) {
     const job = c.commission('potter', app.lang)
     left.append(block('stack side-job', label(t('A favour', 'Um favor')), el('h3', '', job.title), copy(job.objective),
       job.next ? targetButton(app, { id: job.next }) : badge('check', t('Complete', 'Concluído'))))
   }
+  const known = block('recent', label(t('What you know', 'O que você sabe')), entries)
   return block('page journal', topbar(app, () => app.play(), tabbar(app, 'journal')),
-    block('journal-layout', left, block('recent', label(t('What you know', 'O que você sabe')), entries)))
+    block(letters ? 'journal-layout letter-layout' : 'journal-layout', left, letters ? letterReader(app, known) : known))
 }
 
 function replies(app, options) {
@@ -224,7 +235,8 @@ export function talkPanel(app) {
   const option = (id, text, run, glyph) => options.push({ id, text, run, glyph })
   if (lineNow) for (const choice of lineNow.choices) {
     const glyph = choice.duel ? 'hands' : choice.stat ? 'stat' : choice.delta?.coins < 0 ? 'coin' : null
-    options.push({ id: choice.id, text: l(choice.text), disabled: choice.disabled, reason: l(choice.reason), glyph,
+    const id = choice.id === 'leave' && lineNow.node?.startsWith('knock.') ? 'knock-leave' : choice.id
+    options.push({ id, text: l(choice.text), disabled: choice.disabled, reason: l(choice.reason), glyph,
       run: () => app.reply(lineNow.node, choice.id) })
   }
   if (s.id === 'leon') {
@@ -244,7 +256,7 @@ export function talkPanel(app) {
   }
   if (s.id === 'irene' && !lineNow) words = t('The shuttle slips through the warp. Irene counts under her breath.',
     'A lançadeira cruza a trama. Irene conta em voz baixa.')
-  const echo = c.table.echo(s.id) ?? c.basket.echo(s.id) ?? c.quay.echo(s.id)
+  const echo = c.knock?.echo(s.id) ?? c.table.echo(s.id) ?? c.basket.echo(s.id) ?? c.quay.echo(s.id)
   if (!lineNow && echo) words = l(echo)
   if (!lineNow && !words && s.kind === 'trade') return inventory(app)
   if (!lineNow && !words) words = t('You listen. The street carries on around you.', 'Você escuta. A rua segue seu ritmo ao redor.')
@@ -254,7 +266,7 @@ export function talkPanel(app) {
     button(t('Look closer', 'Ver de perto'), () => app.examine(prop), 'quiet', { glyph: 'eye', id: 'examine' })
   const pottery = s.kind === 'errand' && button(t('Ask about the pottery', 'Perguntar pela cerâmica'),
     () => app.pottery(), 'quiet', { id:'pottery', glyph:'pack' })
-  const badge = s.id === 'scale' ? t('The weigher', 'O pesador') : l(s.role || s.place)
+  const badge = letterVoice(app, lineNow) ?? (s.id === 'scale' ? t('The weigher', 'O pesador') : l(s.role || s.place))
   return conversation(app, { badge, head: l(s.name), words, options,
     art:basketPlate(lineNow,app.lang), tools: [details,pottery] })
 }

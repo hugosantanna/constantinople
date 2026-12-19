@@ -165,6 +165,7 @@ export function settings(app) {
 
 export function commands(app) {
   const { t } = app
+  const courier = app.c?.lead?.chapter === 'knock'
   const controls = [
     ['W A S D', t('Walk. Hold Shift to run.', 'Ande. Segure Shift para correr.')],
     ['← → ↑ ↓', t('Look around or drag the mouse.', 'Olhe ao redor ou arraste o mouse.')],
@@ -181,10 +182,22 @@ export function commands(app) {
     ['C · Space', t('Heavy strike · dodge in the direction of movement.', 'Golpe forte · esquiva na direção do movimento.')],
     ['F3 · F6', t('Developer tools · hide the interface.', 'Ferramentas · ocultar a interface.')]
   ]
+  const mission = [
+    ['W + F', t('Hold both to follow the letter route.', 'Segure as duas teclas para seguir a rota da carta.')],
+    ['E · Q', t('Throw a decoy if you have one · check the letter.', 'Jogue uma isca se tiver uma · confira a carta.')],
+    ['X', t('Guard as a hand reaches for the letter.', 'Defenda quando a mão se esticar para pegar a carta.')],
+    ['Shift · Esc', t('Sprint · pause to turn back.', 'Corra · pause para voltar.')]
+  ]
+  const guide = courier ? t('Keep the letter out of sight. Slip behind passers-by or turn a corner. Irene can arrange a public reading of the first three letters.',
+    'Leve a carta sem chamar atenção. Passe atrás de outras pessoas ou dobre uma esquina. Irene pode pedir uma leitura das três primeiras cartas em voz alta.') :
+    t('Find Anna under the bakery awning. Follow a gold marker or open your map to choose another destination.',
+      'Procure Ana sob o toldo da padaria. Siga a marca dourada ou abra o mapa para escolher outro destino.')
+  const bindings = list => block('bindings', list.map(([keys, what]) => block('binding', key(keys), line('', what))))
   return page(app, t('How to play', 'Como jogar'),
-    block('manual', copy(t('Find Anna under the bakery awning. Follow a gold marker or open your map to choose another destination.',
-      'Procure Ana sob o toldo da padaria. Siga a marca dourada ou abra o mapa para escolher outro destino.')),
-    block('bindings', controls.map(([keys, what]) => block('binding', key(keys), line('', what)))),
+    block('manual', courier && label(t('Carrying a letter', 'Durante uma entrega')), copy(guide),
+    courier && bindings(mission),
+    courier && !app.c.knock?.active && label(t('Around the district', 'Pelo bairro')),
+    !app.c?.knock?.active && bindings(controls),
     button(t('Got it', 'Entendi'), () => app.back(), 'primary')), { className: 'help-page' })
 }
 
@@ -193,7 +206,7 @@ export function pause(app) {
   const c = app.c
   return page(app, t('Paused', 'Em pausa'),
     block('stack', menuItem(t('Resume', 'Continuar'), () => app.play(), 'resume', true),
-      c.encounter ? menuItem(t('Step away', 'Sair de cena'), () => {
+      c.encounter ? menuItem(c.knock?.active ? t('Bring the letter back', 'Trazer a carta de volta') : t('Step away', 'Sair de cena'), () => {
         app.play()
         c.leaveIntervention()
       }, 'withdraw') :
@@ -203,7 +216,8 @@ export function pause(app) {
       menuItem(t('Settings', 'Opções'), () => app.open('settings'), 'settings'),
       menuItem(t('Developer tools', 'Ferramentas'), () => app.open('dev'), 'dev'),
       menuItem(t('Save and return to title', 'Salvar e voltar ao início'), () => app.leave(), 'leave')),
-    { className: 'narrow-page pause-page', eyebrow: app.l(c.lead?.title ?? c.status.title) + '  ·  ' + elapsed(c.time), onBack: () => app.play() })
+    { className: 'narrow-page pause-page', eyebrow: app.l(c.lead?.title ?? c.status.title) +
+        (c.knock?.active ? '  ·  ' + app.l(c.lead.section) : '') + '  ·  ' + elapsed(c.time), onBack: () => app.play() })
 }
 
 export function credits(app) {

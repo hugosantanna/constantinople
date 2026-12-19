@@ -2,6 +2,7 @@ import { bearing, distance } from '../Engine/ground.mjs'
 import { block, button, el, icon, label, line, title } from './elements.mjs'
 import { topbar } from './menu.mjs'
 import { leaveTrail } from './quay.mjs'
+import { pauseLetter } from './letters.mjs'
 
 const surveyCache = new WeakMap()
 function plan(ground) {
@@ -149,8 +150,10 @@ export function mapPage(app) {
   const { c, t, l } = app
   // Keep the six details on a separate page. The bakery drawing would
   // otherwise cover Anna and the counter at ordinary map scales.
-  const places = ordered(c), notes = app.notes?.markers || []
-  const start = [...places, ...notes].find(site => site.id === app.mapChoice) || c.target || places[0]
+  const carrying = c.knock?.active
+  const end = carrying && c.sites[c.knock.challenge.to]
+  const places = end ? [end] : ordered(c), notes = carrying ? [] : app.notes?.markers || []
+  const start = end || [...places, ...notes].find(site => site.id === app.mapChoice) || c.target || places[0]
   const modes = block('map-modes')
   modes.setAttribute('role', 'group')
   modes.setAttribute('aria-label', t('Map layer', 'Camada do mapa'))
@@ -172,7 +175,11 @@ export function mapPage(app) {
       entry.classList.toggle('chosen', current)
       entry.setAttribute('aria-current', String(current))
     }
-    if (c.quay.active) info.replaceChildren(
+    if (carrying) info.replaceChildren(
+      label(l(c.lead.objective)),
+      button(t('Resume', 'Continuar'), () => app.play(), 'primary', { id: 'knock-resume' }),
+      pauseLetter(app))
+    else if (c.quay.active) info.replaceChildren(
       label(t('Following on foot', 'Seguindo a pé')),
       button(t('Resume', 'Continuar'), () => app.play(), 'primary', { id: 'quay-resume' }),
       leaveTrail(app))
@@ -197,8 +204,12 @@ export function mapPage(app) {
       const goal = c.goals.includes(site.id)
       const item = button(l(site.name), () => choose(site), 'destination', { id: site.id })
       item.prepend(line('number', i + 1))
-      if (goal) item.append(icon('pin', 15))
-      else if (site.found || c.visited.has(site.id)) item.append(icon('check', 15))
+      if (goal || carrying) item.append(icon('pin', 15))
+      else if (site.id === 'irene' && c.knock?.complete) {
+        item.append(icon('news', 16))
+        item.title = t('Letters from the neighbours', 'Cartas da vizinhança')
+        item.setAttribute('aria-label', l(site.name) + ' · ' + item.title)
+      } else if (site.found || c.visited.has(site.id)) item.append(icon('check', 15))
       destinations.append(item)
     }
     choose(entry || recent.get(layer) || layer[0])

@@ -81,7 +81,7 @@
         "irene": "loom",
         "leon": "staff"
       },
-      "objective": { "en": "Hear Irene at the weaver’s house and Leon in the market. Either can speak first.", "pt": "Ouça Irene na casa do tecelão e Leão no mercado, na ordem que preferir." }
+      "objective": { "en": "Hear Irene at the weaver’s house and Leon in the market. Either can speak first.", "pt": "Ouça Irene na casa da tecelã e Leão no mercado, na ordem que preferir." }
     },
     {
       "id": "loom",
@@ -90,7 +90,7 @@
       "targets": {
         "irene": "loom"
       },
-      "objective": { "en": "Find Irene in the weaver’s courtyard. Show her the broken stitches.", "pt": "Procure Irene no pátio da casa do tecelão. Mostre a ela os pontos rompidos." }
+      "objective": { "en": "Find Irene in the weaver’s courtyard. Show her the broken stitches.", "pt": "Procure Irene no pátio da casa da tecelã. Mostre a ela os pontos rompidos." }
     },
     {
       "id": "market",
@@ -126,7 +126,7 @@
       "targets": {
         "irene": "silent_end"
       },
-      "objective": { "en": "Bring the tablet home to Irene at the weaver’s house.", "pt": "Entregue a tabuinha a Irene na casa do tecelão." },
+      "objective": { "en": "Bring the tablet home to Irene at the weaver’s house.", "pt": "Entregue a tabuinha a Irene na casa da tecelã." },
       "all": ["withdraw"]
     },
     {

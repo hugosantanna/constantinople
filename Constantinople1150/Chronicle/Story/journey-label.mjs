@@ -5,6 +5,8 @@ import { describe, restoreStory, storyData } from './index.mjs';
 import { Basket } from './basket.mjs';
 import { Quay } from './quay.mjs';
 import { Table } from './table.mjs';
+import { Knock } from './knock.mjs';
+import { copy as letters } from './knock-data.mjs';
 import { chapter as basket } from './basket-data.mjs';
 import { chapter as quay } from './quay-data.mjs';
 import { chapter as table } from './table-data.mjs';
@@ -73,6 +75,35 @@ const exchange = {
     oven: t('Two purses at dusk', 'Duas bolsas ao anoitecer'),
     pail: t('A second customer', 'Mais um freguês')
 };
+const dispatch = {
+    offer: t('A new letter', 'Nova carta'),
+    read: t('Reading the letter', 'Lendo a carta'),
+    last: t('The last reply', 'Última resposta'),
+    plan: t('Choosing a packet', 'Preparando a carta'),
+    toWell: t('To the well', 'A caminho do poço'),
+    toMilion: t('To the Milion', 'A caminho do Milion'),
+    withdraw: t('Turning back', 'De volta a Irene'),
+    lost: t('A torn note', 'Bilhete rasgado'),
+    milion: t('The traveller’s reply', 'Resposta do viajante'),
+    well: t('Zoe’s reply', 'Resposta de Zoé'),
+    irene: t('Public reading', 'Leitura no pátio'),
+    wake: t('A letter at sea', 'Uma carta no mar'),
+    supper: t('A third bowl', 'A terceira tigela'),
+    mornings: t('A morning each', 'Manhãs divididas'),
+    seven: t('Seven places', 'Sete lugares'),
+    threshold: t('The open door', 'A porta aberta'),
+    chorus: t('The square replies', 'A praça responde'),
+    third: t('Two marks together', 'Duas marcas juntas')
+};
+
+function letterStep(knock) {
+    if (knock.complete) return knock.post ? knock.describe().section : dispatch[knock.outcome.id];
+    const { phase, to, result } = knock.state;
+    const action = knock.interrupted ? (to === 'well' ? 'toWell' : 'toMilion') :
+        phase === 'reply' ? to : phase === 'retry' ? result : phase;
+    const number = ['', 'I', 'II', 'III'][knock.round] ?? '+';
+    return t(number + ' · ' + dispatch[action].en, number + ' · ' + dispatch[action].pt);
+}
 
 export function journeyLabel(saved, lang = 'en') {
     const language = lang === 'pt' || lang === 'pt-BR' ? 'pt' : 'en';
@@ -87,6 +118,8 @@ export function journeyLabel(saved, lang = 'en') {
         const q = new Quay({ game, story, saved: row.quay });
         const b = new Basket({ quay: q, saved: row.basket });
         const incident = new Table({ basket: b, saved: row.table });
+        const knock = new Knock({ table: incident, saved: row.knock });
+        if (knock.serialize()) return join(letters.title, letterStep(knock));
         // A reload returns an intervention to its preceding choice. Keep the
         // saved activity on the slot. Until the first reply, keep Zoe’s terms.
         const phase = incident.interrupted ?? incident.state.phase;
