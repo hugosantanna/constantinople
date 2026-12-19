@@ -36,6 +36,7 @@ aside section+section{border-top:1px solid var(--line)}
 .setting{justify-content:space-between}
 .setting select{max-width:70%;text-overflow:ellipsis}
 .setting+.setting{margin-top:.5rem}
+#script .telling{margin-top:.45rem;min-height:30px;padding:.24rem .3rem;justify-content:flex-start;color:var(--gold);font-size:.94rem}
 .label,.legend,aside .eyebrow{font-weight:680;letter-spacing:.126em;text-transform:uppercase;font-size:.755rem;color:var(--gold)}
 aside .row{justify-content:space-between}
 aside .row button{min-height:29px;padding:.2rem .35rem;color:var(--faint);font-size:.93rem}

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 270 165" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="gold" x2="0.7" y2="1">
+      <stop stop-color="#ffe7a4"/>
+      <stop offset=".48" stop-color="#d7a558"/>
+      <stop offset="1" stop-color="#9d6b38"/>
+    </linearGradient>
+    <linearGradient id="cloth" x1=".12" x2=".84" y2=".92">
+      <stop stop-color="#b97247"/>
+      <stop offset=".55" stop-color="#92462e"/>
+      <stop offset="1" stop-color="#552a22"/>
+    </linearGradient>
+    <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse">
+      <path d="M-1 1 1-1M0 4 4 0M3 5 5 3" stroke="#281d19" stroke-opacity=".48" stroke-width=".7"/>
+    </pattern>
+    <path id="leather" d="M-12 0Q-32-18-21-18L-5-17Q3-25 12-19T23-16Q25-13 12 0C19 13 39 28 43 54Q50 84 13 89C-10 92-42 88-43 70C-49 42-16 12-12 0Z"/>
+    <g id="bag">
+      <use href="#leather" fill="url(#cloth)" stroke="#e8c181" stroke-width="1.8"/>
+      <use href="#leather" fill="url(#hatch)"/>
+      <path d="M-19-15Q-13-18-6-2L-6-16M6-17Q3-8 6-2Q8-13 18-14M-9 7Q-39 53-30 74Q-28 47-14 30M10 6Q41 40 29 59Q23 26 10 19M-1 10Q-17 27-14 46M3 10Q9 20 10 27" stroke="#dda369" stroke-width="1.6"/>
+      <path d="M-42 66Q-34 87 6 83Q32 82 42 63M-7 6Q-15 32-28 43M8 7Q34 31 35 58" stroke="#462322" stroke-width="3"/>
+      <path d="M-41 71Q-29 93 21 83Q36 81 42 69" stroke="#f3c77d" stroke-width="1.4" stroke-dasharray="2 4"/>
+      <path d="M-15-2Q-3 1 15-2M-15 3Q-3 6 15 3M8 4Q23 15 35 11T19 1L8 5Q15 30 35 35M9 5Q7 16 19 30" stroke="#392824" stroke-width="5"/>
+      <path d="M-15-2Q-3 1 15-2M-15 3Q-3 6 15 3M8 4Q23 15 35 11T19 1L8 5Q15 30 35 35M9 5Q7 16 19 30" stroke="#f7dfad" stroke-width="3.1"/>
+      <path d="M-15-2Q-3 1 15-2M-15 3Q-3 6 15 3M8 4Q23 15 35 11T19 1L8 5Q15 30 35 35M9 5Q7 16 19 30" stroke="#80542d" stroke-width="1.3" stroke-dasharray="1 3"/>
+    </g>
+    <g id="piece" stroke="#50331e">
+      <ellipse rx="14" ry="13" fill="url(#gold)" stroke-width="2"/>
+      <ellipse rx="11" ry="10" stroke-width=".9" stroke-dasharray="1 2"/>
+      <path d="M0-7V7M-5-2H5M-2-7H2M-2 7H2" stroke-width="1.6"/>
+    </g>
+  </defs>
+  <circle cx="135" cy="82" r="77" stroke="#b8874f" stroke-opacity=".72"/>
+  <circle cx="135" cy="82" r="71" stroke="#b8874f" stroke-opacity=".68" stroke-dasharray="1 5" stroke-width="2"/>
+  <g fill="#cb9a54">
+    <path d="m135 11 2 9 10 2-10 2-2 9-2-9-10-2 10-2ZM43 48l1 6 6 1-6 1-1 6-1-6-6-1 6-1Zm186-6 2 8 7 2-7 1-2 7-1-7-7-1 7-2ZM44 96l1 6 6 1-6 1-1 6-1-6-6-1 6-1Z"/>
+    <circle cx="63" cy="38" r="1.6"/><circle cx="207" cy="26" r="1.5"/><circle cx="229" cy="78" r="1.8"/>
+  </g>
+  <ellipse cx="136" cy="139" rx="101" ry="10" fill="#051315" opacity=".65"/>
+  <path d="M25 139H246M59 146H188" stroke="#ce9651" stroke-opacity=".56"/>
+  <use href="#bag" transform="translate(162 45) rotate(4) scale(1.19 1.05)"/>
+  <use href="#bag" transform="translate(87 66) rotate(-7) scale(.82 .8)"/>
+  <use href="#piece" transform="translate(165 124) rotate(21) scale(1.28)"/>
+  <use href="#piece" transform="translate(193 137) scale(1 .45)"/>
+  <use href="#piece" transform="translate(132 139) rotate(-12) scale(1 .62)"/>
+  <use href="#piece" transform="translate(48 133) rotate(21) scale(.88 .5)"/>
+</svg>

@@ -414,13 +414,18 @@ function paintBanner() {
     const notesTitle = t('City notes', 'Notas da cidade');
     const notes = button(el('span', '', notesTitle), previewNotes, 'tab', 'book', notesTitle);
     const trial = link('./pursuit-lab.html?lang=' + language, el('span', '', t('Pursuit', 'Perseguição')), 'tab', 'tune');
+    const telling = link('./table-lab.html?lang=' + language, el('span', '', t('Endings', 'Desfechos')), 'tab', 'outcome');
     // Keep an unexported script open in the original tab.
-    trial.target = '_blank';
-    trial.rel = 'noopener';
     trial.title = t('Rehearse the pursuit in a new tab', 'Ensaiar a perseguição em outra aba');
-    trial.setAttribute('aria-label', trial.title);
+    telling.title = t('Compare endings of The Overturned Table in a new tab',
+        'Comparar desfechos de A banca virada em outra aba');
+    for (const tool of [trial, telling]) {
+        tool.target = '_blank';
+        tool.rel = 'noopener';
+        tool.setAttribute('aria-label', tool.title);
+    }
     const buttons = el('div', 'modes', identify(graph, 'graph'), identify(preview, 'rehearse'),
-        identify(notes, 'margins'), identify(trial, 'pursuit'));
+        identify(notes, 'margins'), identify(trial, 'pursuit'), identify(telling, 'telling'));
     set($('banner'), backdrop, top, buttons);
 }
 

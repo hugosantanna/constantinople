@@ -70,6 +70,20 @@ Tokens beginning with a plus sign are action results for the story test. The rea
 
 From `Constantinople1150/Chronicle`, run `node --test Story/test/table.test.mjs`. The development check ran ten tests, including 118 combinations of approach and settlement, all nine prior quay agreements, both languages, interrupted attempts, stale replies, payment limits and a walk from the stalls to the wagon on the prepared district navigation surface. The walk check skips with an explicit reason if the district cache is absent. These are script and navigation checks. They do not judge the timing of a human player’s block.
 
+## A Second Telling · Outra versão
+
+Run `Develop.cmd Story` to open the **Story desk**. In the middle pane, choose **Endings** (the flag). This opens [A Second Telling](../Chronicle/Story/table-lab.html) in a separate tab so a writer can keep a draft open. The tool uses the published script. It reads neither a campaign slot nor an unpublished draft.
+
+1. Choose the work agreed at Zoe’s window. Try **Empty purse** to see which replies a visitor without money can afford. The desk plays the public opening ending, follows the copied quay signal to Anna’s offer and finishes the selected bargain through the real story logic. The starting quantities and encounters are disposable.
+2. Choose replies. When the player would move, select a simulated result. **Reload during the attempt** runs the actual interrupted-save logic. The simulated walk advances the bowl exchange at 60 Hz. The street still needs a separate check for sight lines, input and timing.
+3. Pick an ending on the left to open a representative scene. A small arrow warns if the example will change the earlier bargain or purse. **Pin & try another** keeps one ending on screen and steps back one decision. Swap the two, replay the intervention or return to any earlier line. Underlined amounts flag a change in the price or XP.
+4. **Copy link** includes the language, previous bargain, route, test purse and optional comparison. Only a bounded list of reply IDs reaches the address bar. The desk replays their effects from the opening. It stops at the last valid choice if a line has moved.
+5. **Direct this line** takes a speaking part into [Dialogue rehearsal](../Chronicle/Tools/rehearsal.html). Inspect the gestures, copy a timed take or return to the exact decision. The original 37 lines remain available. Menas and Maria need an updated cast. Leon works with the earlier cast. A missing actor leaves a way back to the script.
+
+For example, open `/Story/table-lab.html?lang=pt&favor=trial&path=step.held.chase.caught.listen` on the local server to read Maria’s explanation in Portuguese. Use `/Tools/rehearsal.html?node=table&lang=en&favor=pair&path=hands` for Leon’s appeal. The rehearsal estimates the rhythm of written speech. There is no recorded voice.
+
+From the Chronicle directory run `node --test Story/test/table-lab.test.mjs` for 472 complete takes across the five bargains, excluding repeated reloads. From the repository root use the project Python interpreter on `Constantinople1150/Chronicle/Tools/table_lab.py --editor --captures` to check the editor links, restored comparisons, both languages and 320–1440 px widths. Add `--cast` with a complete cast, or `--legacy` with an earlier one to exercise the recovery screen. The optional `--library` path scopes one generated cast below `Work/Characters` to that test only.
+
 ## Later studies for contributors
 
 The following are optional sketches. Their lengths are estimates from the current generated walking surface. A route revision needs a fresh walk.

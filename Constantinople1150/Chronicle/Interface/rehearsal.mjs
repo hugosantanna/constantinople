@@ -10,7 +10,8 @@ import { anchor, block, button, el, icon, label, line, range, select } from './e
 const get = id => document.getElementById(id)
 const query = new URLSearchParams(location.search)
 const choose = (id, values, fallback) => values.includes(query.get(id)) ? query.get(id) : fallback
-const entries = Object.entries(storyData.nodes)
+const dialogues = { ...storyData.nodes }, people = { ...storyData.speakers }
+const entries = Object.entries(dialogues)
 const nodes = Object.keys(storyData.nodes)
 let node = choose('node', nodes, 'oven'), lang = choose('lang', ['en','pt'], 'en')
 let hour = choose('hour', ['dawn','day','dusk','night'], 'dawn')
@@ -18,7 +19,7 @@ let camera = choose('camera',['portrait','hands','street','mouth'],'portrait')
 let settings = readDirection(query), raw = query.get('raw') === '1'
 let seconds = query.has('t') && Number.isFinite(Number(query.get('t'))) ? Number(query.get('t')) : 2.07
 let stage, game, actor, part, state, duration, warmed, ready = false, playing = false, rate = 1
-let last = 0, dirty = false, revision = 0, messageTimer
+let last = 0, dirty = false, revision = 0, messageTimer, telling
 const t = (en, pt) => lang === 'pt' ? pt : en
 const names = {
   tempo:['Speaking pace','Ritmo da fala'], contact:['Eye contact','Contato visual'],
@@ -27,7 +28,7 @@ const names = {
 const clock = time => time.toFixed(2).replace('.', t('.',','))
 const point = new THREE.Vector3(), focus = new THREE.Vector3()
 const headFrame = new THREE.Quaternion()
-const speakerName = () => storyData.speakers[storyData.nodes[node].speaker]
+const speakerName = () => people[dialogues[node].speaker]
 const playGlyph = () => {
   const svg = icon('arrow', 18)
   svg.firstChild.setAttribute('d','M7 4v16l13-8Z')
@@ -38,6 +39,7 @@ const playGlyph = () => {
 function shared(gameOnly = false) {
   const url = new URL(gameOnly ? '/' : '/Tools/rehearsal.html',location.href)
   const params = { lang, profile:stage.profile, ...settings }
+  if (!gameOnly && node === 'table') Object.assign(params, telling)
   if (!gameOnly) Object.assign(params, { node, hour, camera, t:seconds.toFixed(3), raw: raw ? 1 : 0 })
   url.search = new URLSearchParams(params)
   return url
@@ -61,8 +63,43 @@ async function share() {
   }
 }
 
+// A single linked beat joins the original script for this rehearsal only.
+// Other visits never request the extra cast or the replay module.
+async function tableBeat() {
+  const { readLink, writeLink, speakerCards } = await import('../Story/table-rehearse.mjs')
+  const desk = readLink(query)
+  telling = Object.fromEntries(writeLink(desk))
+  delete telling.lang
+  const row = desk.run.line
+  if (!row || desk.repaired) {
+    get('status').textContent = t('Open a speaking part from the story desk.', 'Abra uma fala pela mesa de roteiro.')
+  } else {
+    if (row.speaker !== 'leon') await stage.cast.exchange?.()
+    if (game.sites[row.speaker] && stage.cast.actors[row.speaker]) {
+      dialogues.table = row
+      people[row.speaker] = speakerCards[row.speaker]
+      entries.push(['table', row])
+      node = 'table'
+      return true
+    }
+    get('status').textContent = t('This cast is missing. Run Develop.cmd PrepareRPG.',
+      'Falta o elenco desta cena. Rode Develop.cmd PrepareRPG.')
+  }
+  get('loading').querySelector('progress').hidden = true
+  get('loading').querySelector('a').replaceWith(tellingLink())
+  return false
+}
+
+function tellingLink() {
+  const params = new URLSearchParams({ ...telling, lang })
+  const text = telling ? t('Return to the decision','Voltar à decisão') : t('The Overturned Table','A banca virada')
+  const link = anchor(text, '/Story/table-lab.html?' + params, 'news', 'telling')
+  link.id = 'telling'
+  return link
+}
+
 function buildPart() {
-  const row = { ...storyData.nodes[node], node }
+  const row = { node, ...dialogues[node] }
   const site = game.sites[row.speaker]
   actor = stage.cast.actors[witnesses[site.id]?.id || site.id]
   if (!actor) throw Error('Missing speaker ' + site.id)
@@ -134,6 +171,7 @@ function slate() {
     mouth:t('Mouth','Boca'),hands:t('Hands','Mãos') }
   const item = witness(state.conversation)?.prop
   const detail = !!item && (['staff','sword','baton'].includes(item) ||
+    (node === 'table' && actor.clips[state.conversation.gesture]) ||
     actor.clips['show_' + (item.startsWith('selvedge') ? 'tape' : item)])
   if (!detail && camera === 'hands') camera='portrait'
   get('camera').replaceChildren(...Object.entries(views).map(([id,name])=>{
@@ -156,7 +194,7 @@ function phrases() {
 
 function panel() {
   const who = state.speaker.id
-  const people = Object.fromEntries(Object.entries(storyData.speakers).map(([id,s]) => [id,s.name[lang]]))
+  const roles = Object.fromEntries(Object.entries(people).map(([id,s]) => [id,s.name[lang]]))
   const lines = Object.fromEntries(entries.filter(([,s])=>s.speaker===who)
     .map(([id,s])=>[id,s.text[lang].split(/[?!.]/)[0].slice(0,48)]))
   const pick = (id,...args)=>{
@@ -166,13 +204,14 @@ function panel() {
   }
   const hours = { dawn:t('Dawn','Amanhecer'),day:t('Day','Dia'),dusk:t('Dusk','Entardecer'),night:t('Night','Noite') }
   const book = el('section','',
-    pick('role',t('Speaker','Pessoa'),who,people,value=>{
+    pick('role',t('Speaker','Pessoa'),who,roles,value=>{
       node=entries.find(([,s])=>s.speaker===value)[0]
       seconds=2.02
       loadLine()
     }),
     pick('node',t('Line','Fala'),node,lines,value=>{node=value; seconds=value==='rope'?3:2.02; loadLine()}),
-    pick('hour',t('Light','Luz'),hour,hours,value=>{hour=value; loadLine()}))
+    pick('hour',t('Light','Luz'),hour,hours,value=>{hour=value; loadLine()}),
+    tellingLink())
   const script = el('section','',block('row',label(t('Phrasing','Fraseado')),
     button(t('From the start','Do início'),()=>{ pause(); seek(0) },'',{id:'start'})),
     el('p'))
@@ -349,6 +388,7 @@ async function boot(){
   stage=new Stage(get('frame'),{ profile:query.get('profile') || 'high' })
   await stage.load(null,n=>get('loading').querySelector('progress').value=n)
   game=new Campaign(stage.world)
+  if(query.get('node') === 'table' && !await tableBeat()) return
   await loadLine()
   get('time').addEventListener('input',e=>{pause(); seek(e.target.valueAsNumber)})
   window.addEventListener('keydown',event=>{
