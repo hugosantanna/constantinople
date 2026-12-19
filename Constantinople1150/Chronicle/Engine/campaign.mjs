@@ -234,8 +234,8 @@ export class Campaign {
     this.dodge = null
     this.afterBout = null
     this.lastDuel = null
-    this.handle(result.events)
     this.refresh()
+    this.handle(result.events)
     return result
   }
 

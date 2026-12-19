@@ -14,7 +14,12 @@ The default Unreal project and release launcher remain as described in the [sour
 | `Develop.cmd Geometry -CheckCloth` | Build the district and test generated geometry, animation and clothing. |
 | `Develop.cmd PrepareRPG` | Prepare the experimental [Chronicle](Constantinople1150/Chronicle/README.md) district and cast. Requires Node 20+ and npm. |
 | `Develop.cmd CheckRPG` | Check simulation, quests, routes, local service, actors and every packed mesh. |
+| `Develop.cmd RPG` | Play The Twelfth Loaf in your browser. Press F to walk to the first meeting and E to speak. |
+| `Develop.cmd Workshop` | Inspect the cast, stage a performance, compare costumes and export a character recipe. |
+| `Develop.cmd Story` | Write, validate and rehearse a story draft in a separate save space. |
+| `Develop.cmd Grade` | Review light and lens settings at fixed cameras or along the bakery walk. |
 | `Develop.cmd Lab` | Open the combat tuning and comparison tool in a local browser. |
+| `Develop.cmd Playtest` | Exercise the game in a fresh Chrome profile, including a save and reload. |
 | `Develop.cmd Master -Area Bread` | Generate and reopen a new Blender master. Use `-Area Weaver`, `Well` or `Nave` for other locations. |
 | `Develop.cmd Import` | Reuse an existing bake, build the Unreal editor module, import the district and run the ground-only bread trade check. |
 | `Develop.cmd Play` | Start the imported map in a game window using the editor runtime. |
@@ -24,6 +29,8 @@ The default Unreal project and release launcher remain as described in the [sour
 | `Develop.cmd Package` | Rebuild, package and run the project's Windows checks under a fresh development label. |
 
 In PowerShell, prefix commands with `.\`. For the first Unreal run, use **Geometry → Import → Play**. For subsequent source changes, repeat the affected stages. If an art input or generator changed, regenerate the geometry before importing again. Close active render or editor sessions before rebuilding their content. Check [the project controls](Constantinople1150/Controls.txt) for movement and the inspection routes.
+
+The browser tools share one local server. Start it once and follow the links in the game or the [Chronicle guide](Constantinople1150/Chronicle/README.md). Press Ctrl+C in its console to stop it. Use `-NoOpen` for a headless server and `-Port 11501` to choose another port. Changing the host, port or browser opens a different collection of saves.
 
 ## Tool discovery
 

@@ -4,7 +4,8 @@
 param(
     [Parameter(Position=0)]
     [ValidateSet('Menu','Shell','Doctor','Access','Verify','City','Study','Geometry','Master',
-                 'Import','Editor','Play','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG')]
+                 'Import','Editor','Play','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG',
+                 'RPG','Workshop','Story','Grade','Playtest')]
     [string]$Action='Menu',
     [string]$Engine=$env:UE_5_9,
     [string]$Blender=$env:BLENDER_EXE,
@@ -34,6 +35,7 @@ $env:DOTNET_CLI_HOME=Join-Path $work 'dotnet-home'
 $env:NUGET_PACKAGES=Join-Path $work 'nuget'
 $env:TEMP=[IO.Directory]::CreateDirectory((Join-Path $work 'Temp')).FullName
 $env:TMP=$env:TEMP
+${env:UE-LocalDataCachePath}="$district\DerivedDataCache"
 if (Test-Path -LiteralPath "$work\Tools\dotnet\dotnet.exe") { $env:DOTNET_ROOT="$work\Tools\dotnet" }
 $localPaths=@("$repo\.venv\Scripts","$work\Tools\Git\cmd","$work\Tools\LLVM\bin",
               "$work\Tools\FFmpeg\bin","$work\Tools\dotnet","$work\Tools\pwsh")
@@ -53,7 +55,8 @@ function Find-RegiaEngine {
         }
         foreach ($drive in [IO.DriveInfo]::GetDrives()) {
             if ($drive.DriveType -ne 'Fixed' -or !$drive.IsReady) { continue }
-            $roots+=@((Join-Path $drive.Name 'Epic Games\UE_5.9'),(Join-Path $drive.Name 'Epic\UE_5.9'))
+            $roots+=@((Join-Path $drive.Name 'Epic Games\UE_5.9'),(Join-Path $drive.Name 'Epic\UE_5.9'),
+                      (Join-Path $drive.Name 'UE_5.9'))
         }
         $roots+=@(Join-Path $env:ProgramFiles 'Epic Games\UE_5.9')
     }
@@ -93,6 +96,17 @@ function Invoke-ChronicleNode {
 }
 function Start-Chronicle {
     param([string]$Page)
+    if ($Page -in 'game','workshop','grade') {
+        $needed=@("$chronicle\node_modules\three\build\three.module.js",
+                  "$chronicle\node_modules\meshoptimizer\meshopt_decoder.mjs",
+                  "$work\Characters\manifest.json")
+        if ($Page -ne 'workshop') { $needed+="$work\Chronicle\District\district.json.gz" }
+        foreach ($file in $needed) {
+            if (!(Test-Path -LiteralPath $file -PathType Leaf)) {
+                throw "Missing $file. Run Develop.cmd PrepareRPG first."
+            }
+        }
+    }
     $argsList=@("$chronicle\serve.py",'--port',"$Port",'--page',$Page)
     if (!$NoOpen) { $argsList+='--open' }
     Invoke-RegiaPython $argsList
@@ -142,10 +156,13 @@ if ($Action -eq 'Menu') {
     Write-Host '1  Aerial city       2  Check sources     3  Open VS Code'
     Write-Host '4  Bake district     5  Build and import  6  Play in Unreal'
     Write-Host '7  Unreal Editor     8  Blender master    9  Tool locations'
-    Write-Host 'P  Prepare RPG       C  Check RPG         L  Sparring lab'
+    Write-Host 'P  Prepare RPG       C  Check RPG         R  Play RPG'
+    Write-Host 'W  Cast workshop     S  Story desk        L  Sparring lab'
+    Write-Host 'G  Light and lens    T  Browser playtest'
     $menu=@{ '1'='City'; '2'='Verify'; '3'='Code'; '4'='Geometry'; '5'='Import';
              '6'='Play'; '7'='Editor'; '8'='Master'; '9'='Doctor';
-             'P'='PrepareRPG'; 'C'='CheckRPG'; 'L'='Lab' }
+             'P'='PrepareRPG'; 'C'='CheckRPG'; 'L'='Lab'; 'R'='RPG';
+             'W'='Workshop'; 'S'='Story'; 'G'='Grade'; 'T'='Playtest' }
     $selected=Read-Host 'Choose an option, or press Enter to close'
     if (!$menu.ContainsKey($selected)) { return }
     $Action=$menu[$selected]
@@ -208,6 +225,11 @@ switch ($Action) {
         Invoke-ChronicleNode @('Tools/check_pack.mjs')
     }
     'Lab' { Start-Chronicle 'systems' }
+    'Story' { Start-Chronicle 'story' }
+    'Grade' { Start-Chronicle 'grade' }
+    'Workshop' { Start-Chronicle 'workshop' }
+    'RPG' { Start-Chronicle 'game' }
+    'Playtest' { Invoke-RegiaPython @("$chronicle\Tools\playtest.py") }
     'Build' { & "$project\Rebuild.ps1" -Engine $editorRoot -CheckCloth:$CheckCloth }
     'Package' { & "$project\Rebuild.ps1" -Engine $editorRoot -Package -Label $Label -CheckCloth:$CheckCloth }
     'Import' {

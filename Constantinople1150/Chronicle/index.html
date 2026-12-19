@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>The Twelfth Loaf · Constantinople 1150</title>
+  <link rel="icon" href="./Interface/seal.svg">
+  <link rel="stylesheet" href="./Interface/game.css">
+  <link rel="stylesheet" href="./Interface/panels.css">
+  <script type="importmap">{"imports":{
+    "three":"/node_modules/three/build/three.module.js",
+    "three/addons/":"/node_modules/three/examples/jsm/",
+    "meshoptimizer":"/node_modules/meshoptimizer/meshopt_decoder.mjs"
+  }}</script>
+</head>
+<body data-screen="home">
+  <canvas id="district" aria-label="Constantinople 1150" tabindex="-1"></canvas>
+  <div id="cover" aria-hidden="true"></div>
+  <div id="edge" aria-hidden="true"></div>
+  <div id="hud" hidden></div>
+  <main id="interface"></main>
+  <div id="announcer" aria-live="polite" aria-atomic="true"></div>
+  <div id="alert" role="alert" hidden></div>
+  <noscript>Allow JavaScript to walk the district. Ative JavaScript para visitar o bairro.</noscript>
+  <script type="module" src="./Interface/entry.mjs"></script>
+</body>
+</html>

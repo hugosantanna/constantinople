@@ -2,6 +2,48 @@
 
 An experimental, local action RPG and authoring workspace set in the existing district around 1150. The packaged Unreal walk and its launcher stay independent. This branch is in development.
 
+## Play the development build
+
+In a prepared checkout, run `Develop.cmd RPG` from the repository root. Choose a background, walk to the bakery and see who claims a twelfth loaf. Anna can show you an object. Turn it over before taking either side. A second investigation follows at the well. The people, their claims and the outcomes are fiction. No remote game service or account is needed.
+
+| Goal | Control |
+| --- | --- |
+| Walk, run and look | W A S D, hold Shift, drag the view or use arrow keys |
+| Follow the current route and speak | F, then E. A movement key leaves the route. |
+| Inspect evidence or answer | Use the indicated action, click a line or press its number |
+| Open the pack, character, journal or map | I, K, J, M |
+| Draw a weapon or change perspective | Q, V |
+| Spar with Leon | Z or left click for a quick attack, C for a heavy strike, X or right click to guard, Space to dodge |
+| Change the hour or interface language | L, P |
+| Tune camera, lighting and combat | F3. Choose Light → Compare lighting for a side-by-side view. |
+| Hide the display, review controls or pause | F6, H, Escape |
+
+The map offers a walk and a direct visit. Both use the district ground survey. A duel is an agreed exercise with an end and a way to yield. Three local journey slots keep a previous copy for recovery. A second tab changing the same slot pauses writes from the older tab.
+
+## Work with the same assets as the game
+
+Use the same server for these pages. Append `?lang=pt` to open a page in Brazilian Portuguese.
+
+* [Cast workshop](http://127.0.0.1:11500/workshop.html) uses the game's GLBs, poses and attachment points. Select an action and prop. Pause on the contact or offer marker, then step a frame at a time. **Copy pose link** records the model, action, object, time and camera preset. The recipient needs the same local build. Custom rotations and trial colours stay on the current machine.
+* [Light and lens](http://127.0.0.1:11500/Tools/grade.html?view=walk) follows a repeatable path from the street through the bakery. Compare a fixed mark at several hours and export the look. See the [light study](../Docs/ChronicleLight.md).
+* [Story desk](http://127.0.0.1:11500/Story/editor.html) edits the bilingual script. Validate a draft, rehearse the paths and play it in separate journey slots.
+* [Sparring lab](http://127.0.0.1:11500/Systems/lab.html) compares [combat and inventory rules](../Docs/ChronicleSystems.md).
+
+### Try a costume change
+
+In Wardrobe, edit a dye and compare **Trial** with **Original**. B switches colours while the canvas has focus. Undo and redo preserve the last 60 states. Save trial keeps a browser copy. Export cast writes the full `trial.json` recipe to your browser's download location. The dye preview estimates cloth regions from vertex colours. Changes to tailoring, proportions and timing take effect on rebuild.
+
+Place the exported recipe at `Work/Characters/trial.json`. From the repository root in the project shell, build just the affected role. The example changes Anna and then restores her standard recipe.
+
+```powershell
+python -X utf8 Constantinople1150/Chronicle/Characters/build.py --cast Work/Characters/trial.json --only anna
+python -X utf8 Constantinople1150/Chronicle/Characters/check.py
+# Reload the workshop and compare the same pose before restoring.
+python -X utf8 Constantinople1150/Chronicle/Characters/build.py --only anna
+```
+
+For an accepted change, edit the relevant lines of [cast.json](Characters/cast.json) and regenerate. Keep downloaded GLBs and captures in ignored work space. The [character notes](../Docs/ChronicleCharacters.md) cover evidence and source rights.
+
 ## Local service
 
 On Windows, run `Develop.cmd PrepareRPG` from the root after creating the Python environment. It installs the locked browser dependencies on the first run, builds any missing base geometry and generates the cast, textures, sky probe, ground survey and mesh cache. Rerun after a district bake. Use `-KeepCast` to preserve existing character builds or experiments. Run `Develop.cmd CheckRPG` after preparation. The [sparring lab](../Docs/ChronicleSystems.md) opens with `Develop.cmd Lab`. The [cast review](../Docs/ChronicleCharacters.md) and [district cameras](../Docs/ChronicleRendering.md) use the same service.

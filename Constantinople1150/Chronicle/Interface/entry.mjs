@@ -1,0 +1,581 @@
+import { catalog } from '../Systems/index.mjs'
+import { storyData } from '../Story/index.mjs'
+import { validateStory } from '../Story/validate.mjs'
+import { Archive, draftKey, preferencesKey, read, write } from '../Engine/store.mjs'
+import { Campaign, language } from '../Engine/campaign.mjs'
+import { districtData } from '../Engine/assets.mjs'
+import { Stage } from '../Engine/stage.mjs'
+import { Display } from '../Engine/display.mjs'
+import { Sound } from '../Engine/sound.mjs'
+import { Controls } from './controls.mjs'
+import { HUD } from './hud.mjs'
+import { block, button, copy, el, key, label, line, title } from './elements.mjs'
+import { home, loading, pause, backgrounds, settings, savingSlots, replace, credits, commands } from './menu.mjs'
+import { mapPage } from './map.mjs'
+import { developer, times } from './developer.mjs'
+import { mountGrade } from './filter-panel.mjs'
+import { character, inventory, journal, offerBout, boutResult, talkPanel, marketPanel, ending, specimen } from './panels.mjs'
+
+const query = new URLSearchParams(location.search)
+const get = id => document.getElementById(id)
+const titleScreens = new Set(['home', 'slots', 'replace', 'origin', 'loading', 'problem'])
+const conversations = new Set(['talk', 'errand', 'offer'])
+const pages = {
+  home, origin: backgrounds, slots: savingSlots, replace, credits, loading, help: commands,
+  pause, settings, map: mapPage, dev: developer, pack: inventory, shop: inventory,
+  character, journal, offer: offerBout, result: boutResult, talk: talkPanel, errand: marketPanel, ending, specimen
+}
+const initial = {
+  lang: 'en', volume: .55, muted: false, profile: 'high', resolution: 1, fov: 61,
+  sensitivity: 1, motion: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : .72,
+  guidance: true, touch: matchMedia('(pointer: coarse)').matches, invert: false, largeText: false
+}
+
+function preferences() {
+  const record = read(preferencesKey) || {}
+  const value = { ...initial }
+  for (const [key, def] of Object.entries(value)) {
+    if (typeof def === typeof record[key] && (typeof def !== 'number' || Number.isFinite(record[key]))) value[key] = record[key]
+  }
+  for (const [key, min, max] of [['volume', 0, 1], ['fov', 45, 80], ['resolution', .55, 1.25],
+    ['motion', 0, 1], ['sensitivity', .25, 2.5]]) {
+    if (value[key] < min || value[key] > max) value[key] = initial[key]
+  }
+  if (query.has('profile')) value.profile = query.get('profile')
+  if (!['light', 'high', 'study'].includes(value.profile)) value.profile = 'high'
+  value.lang = language(query.get('lang') || value.lang)
+  return value
+}
+
+class Game {
+  constructor() {
+    this.ui = get('interface')
+    this.canvas = get('district')
+    this.screen = 'home'
+    this.prefs = preferences()
+    this.lang = this.prefs.lang
+    this.t = (en, pt) => this.lang === 'pt' ? pt : en
+    this.l = value => typeof value === 'string' ? value : value?.[this.lang] ?? value?.en ?? ''
+    this.c = null
+    this.stage = null
+    this.sound = new Sound()
+    this.cleanup = []
+    this.script = storyData
+    this.draft = query.get('draft') === '1'
+    this.archive = new Archive(this.draft)
+    this.controls = new Controls(this, this.canvas)
+    this.hud = new HUD(this, get('hud'))
+    this.build = 'runner'
+    this.frames = []
+    this.savedSeconds = 0
+    this.guardPressed = false
+    this.needsRender = true
+    this.timeLast = 0
+    this.idleTimer = 0
+    this.frame = this.frame.bind(this)
+    window.addEventListener('resize', () => {
+      this.stage?.resize()
+      this.needsRender = true
+    })
+    this.canvas.addEventListener('webglcontextlost', e => {
+      e.preventDefault()
+      this.persist()
+      this.problem(this.t('Graphics paused', 'Gráficos em pausa'),
+        this.t('The browser lost its graphics context. Reload to resume from the last save.', 'O navegador perdeu o contexto gráfico. Recarregue para voltar ao último salvamento.'),
+        [button(this.t('Reload', 'Recarregar'), () => location.reload(), 'primary')])
+    })
+    if (this.draft) {
+      const script = read(draftKey)
+      const result = script && validateStory(script)
+      if (result?.ok) this.script = script
+      else {
+        this.problem(this.t('Draft unavailable', 'Rascunho indisponível'),
+          this.t('Check this draft at the story desk before entering the district.', 'Confira o rascunho na mesa de roteiros antes de entrar no bairro.'),
+          [button(this.t('Open the desk', 'Abrir a mesa'), () => location.assign('/Story/editor.html'), 'primary'),
+            button(this.t('Play the original', 'Jogar a versão original'), () => location.assign('/'), 'quiet')])
+        return
+      }
+    }
+    this.open('home')
+    requestAnimationFrame(this.frame)
+  }
+
+  modal() { return this.notes?.active || this.grade?.active || Boolean(document.querySelector('dialog[open]')) }
+  get level() { return this.prefs.muted ? 0 : this.prefs.volume }
+
+  preference(name, value) {
+    this.prefs[name] = value
+    if (name === 'volume' && value) this.prefs.muted = false
+    write(preferencesKey, this.prefs)
+    if (name === 'volume') this.updateAudio()
+    if (name === 'largeText') document.body.classList.toggle('large', value)
+    if (this.stage) {
+      if (name === 'resolution') { this.stage.resolution = value; this.stage.resize() }
+      if (name === 'motion' || name === 'fov') this.preferencesToStage()
+      this.needsRender = true
+    }
+  }
+
+  preferencesToStage() {
+    this.stage.options.fov = this.prefs.fov
+    this.stage.options.bob = this.prefs.motion
+    this.stage.options.shake = this.prefs.motion * .76
+  }
+
+  defaults() {
+    const lang = this.lang
+    this.prefs = { ...initial, lang }
+    this.preference('volume', this.prefs.volume)
+    this.preference('resolution', this.prefs.resolution)
+    if (this.stage) this.preferencesToStage()
+    this.draw()
+  }
+
+  language() {
+    this.lang = this.lang === 'pt' ? 'en' : 'pt'
+    this.preference('lang', this.lang)
+    this.hud.create()
+    this.draw()
+  }
+
+  updateAudio() { this.sound.set(this.c && !document.hidden ? this.level : 0) }
+
+  mute() {
+    this.preference('muted', !this.prefs.muted)
+    if (!this.prefs.volume && !this.prefs.muted) this.preference('volume', .55)
+    this.updateAudio()
+    this.draw()
+  }
+
+  message(text, length = 2600) {
+    const out = get('announcer')
+    out.textContent = text
+    clearTimeout(this.messageTimer)
+    if (text) this.messageTimer = setTimeout(() => { out.textContent = '' }, length)
+  }
+
+  error(text) {
+    const node = get('alert')
+    node.hidden = false
+    node.textContent = text
+    clearTimeout(this.errorTimer)
+    this.errorTimer = setTimeout(() => { node.hidden = true }, 4800)
+  }
+
+  clean() {
+    this.display?.hide()
+    for (const cleanup of this.cleanup.splice(0)) cleanup()
+    this.ui.replaceChildren()
+    this.ui.scrollTop = 0
+  }
+
+  problem(head, text, actions) {
+    this.screen = 'problem'
+    this.clean()
+    document.body.dataset.screen = 'problem'
+    document.body.classList.add('title-screen')
+    this.hud.root.hidden = true
+    this.ui.append(block('loading', label('Constantinople 1150'), title(head), copy(text), block('row', actions)))
+  }
+
+  draw() {
+    this.clean()
+    document.documentElement.lang = this.lang === 'pt' ? 'pt-BR' : 'en'
+    document.title = this.l(this.script.title) + ' · ' + this.t('Constantinople', 'Constantinopla') + ' 1150'
+    document.body.classList.toggle('large', this.prefs.largeText)
+    document.body.classList.toggle('title-screen', !this.c || titleScreens.has(this.screen))
+    document.body.dataset.screen = this.screen
+    this.hud.root.hidden = this.screen !== 'play'
+    if (this.screen === 'play') {
+      this.canvas.focus({ preventScroll: true })
+      this.hud.update()
+    } else if (pages[this.screen]) {
+      this.ui.append(pages[this.screen](this))
+    }
+    this.needsRender = true
+  }
+
+  open(screen) {
+    this.controls.clear()
+    if (this.c && this.screen === 'play' && screen !== 'play') {
+      this.c.stop()
+      this.persist()
+    }
+    if (screen === 'home') this.selectNew = false
+    if (screen === 'pack' && this.screen !== 'specimen') { this.bag = 'inventory'; this.item = null }
+    if (screen !== 'play') this.hiddenHud = false
+    this.screen = screen
+    this.message('')
+    this.draw()
+  }
+
+  play() {
+    this.speaker = this.dialogue = null
+    this.mapChoice = null
+    this.result = null
+    this.open('play')
+    this.persist()
+  }
+
+  back() {
+    switch (this.screen) {
+      case 'home': case 'loading': case 'problem': return
+      case 'play': return this.open('pause')
+      case 'specimen': return this.open(this.previous || 'pack')
+      case 'result': return this.endBout()
+      case 'replace': return this.open('slots')
+      case 'offer': return this.open('talk')
+      case 'help': case 'settings': if (this.c) return this.open('pause'); break
+    }
+    if (this.c) this.play()
+    else this.open('home')
+  }
+
+  async leave() {
+    if (!this.persist()) {
+      const t = this.t
+      this.problem(t('Progress is still in memory', 'O progresso ainda está na memória'),
+        t('This browser could not write to the save slot. You can resume or return to the title without saving.',
+          'O navegador não conseguiu gravar o progresso. Continue jogando ou volte ao início sem salvar.'),
+        [button(t('Resume', 'Continuar'), () => this.play(), 'primary'),
+          button(t('Leave unsaved', 'Sair sem salvar'), () => this.home(), 'quiet')])
+    } else this.home()
+  }
+
+  home() {
+    this.c = null
+    this.notes?.dispose()
+    this.notes = null
+    this.grade?.dispose()
+    this.grade = null
+    this.dialogue = this.speaker = null
+    this.updateAudio()
+    this.open('home')
+  }
+
+  newJourney() {
+    this.selectNew = true
+    const free = this.archive.list().find(record => record.empty)
+    if (free) {
+      this.slot = free.slot
+      this.open('origin')
+    } else this.open('slots')
+  }
+
+  continue() {
+    const slot = this.archive.contents(this.archive.latest) ? this.archive.latest : this.archive.list().find(r => !r.empty)?.slot
+    if (slot !== undefined) this.begin({ slot, saved: this.archive.contents(slot) })
+    else this.newJourney()
+  }
+
+  async begin({ slot, build, saved, recovered = false }) {
+    if (this.screen === 'loading') return
+    const t = this.t
+    this.open('loading')
+    this.slot = slot
+    this.warning = false
+    this.archive.open(slot)
+    const update = progress => {
+      const bar = this.ui.querySelector('progress')
+      if (!bar) return
+      bar.value = progress
+      this.ui.querySelector('.load-note').textContent = (progress < .68 ?
+        t('Preparing people and materials', 'Preparando pessoas e materiais') :
+        t('Opening the streets', 'Abrindo as ruas')) + '  ·  ' + Math.round(100 * progress) + '%'
+    }
+    try {
+      this.sound.begin(this.level)
+      this.world ||= await districtData()
+      let next
+      try {
+        next = new Campaign({ ...this.world, script: this.script, saved, build, emit: event => this.event(event) })
+      } catch (error) {
+        if (!saved) throw error
+        const backup = !recovered && this.archive.contents(slot, true)
+        return this.problem(t('This save cannot open', 'Não foi possível abrir o jogo'),
+          t('The script, position or inventory did not pass validation. The original is still in this browser.',
+            'O roteiro, a posição ou o inventário não passaram na validação. O original foi preservado neste navegador.'),
+          [backup && button(t('Try the previous save', 'Tentar salvamento anterior'), () => this.begin({ slot, saved: backup, recovered: true }), 'primary'),
+            button(t('Back to title', 'Voltar ao início'), () => this.home(), 'secondary')])
+      }
+      if (this.stage && this.stage.profile !== this.prefs.profile) {
+        this.display?.release()
+        this.display = null
+        this.stage.release()
+        this.stage = null
+      }
+      if (!this.stage) {
+        this.stage = new Stage(this.canvas, this.prefs)
+        await this.stage.load(this.world, update)
+      } else this.stage.resize()
+      this.preferencesToStage()
+      await this.stage.enter(next, update)
+      this.c = next
+      this.grade?.dispose()
+      this.grade = mountGrade({
+        stage: this.stage,
+        getLanguage: () => this.lang,
+        getHour: () => this.c.hour,
+        setHour: hour => { this.c.hour = hour },
+        redraw: () => this.stage.paint(this.c, 0),
+        onFocus: opened => {
+          this.controls.clear()
+          if (!opened && this.c) this.draw()
+        },
+        onChange: () => this.persist()
+      })
+      this.dialogue = this.speaker = this.result = null
+      this.timeLast = performance.now()
+      this.frames.length = 0
+      this.open('play')
+      this.updateAudio()
+      this.persist(false, recovered)
+      if (next.fighting) this.message(t('Bout resumed. Hold X to guard.', 'Duelo retomado. Segure X para defender.'))
+    } catch (error) {
+      console.error(error)
+      this.grade?.dispose()
+      this.grade = null
+      this.c = null
+      this.updateAudio()
+      this.stage?.release()
+      this.stage = null
+      this.problem(t('The district could not open', 'Não foi possível abrir o bairro'),
+        t('Check WebGL 2 and run Develop.cmd PrepareRPG. ', 'Verifique o WebGL 2 e rode Develop.cmd PrepareRPG. ') + error.message,
+        [button(t('Try Light detail', 'Tentar detalhes leves'), () => {
+          this.preference('profile', 'light')
+          this.begin({ slot, build, saved, recovered })
+        }, 'primary'), button(t('Back to title', 'Voltar ao início'), () => this.home(), 'quiet')])
+    }
+  }
+
+  persist(indicate = false, preserve = false) {
+    if (!this.c || this.screen === 'loading') return true
+    let ok = false
+    try {
+      if (this.notes) this.c.notes = this.notes.serialize()
+      ok = this.archive.put(this.c.encode(), preserve)
+    } catch (error) { console.warn(error.message) }
+    if (ok) {
+      this.savedSeconds = 0
+      if (indicate) this.hud.saved()
+    } else if (!this.warning) {
+      this.warning = true
+      this.error(this.archive.conflict ? this.t('Another tab changed this journey. Saving paused.', 'Outra aba alterou a jornada. Salvamento pausado.') :
+        this.t('This browser cannot save your progress.', 'O navegador não conseguiu salvar o progresso.'))
+    }
+    return ok
+  }
+
+  stageState() {
+    const scene = this.screen === 'specimen' ? this.previous : this.screen
+    return { speaker: conversations.has(scene) ? this.speaker : null, conversation: this.dialogue,
+      result: scene === 'result' ? this.c.lastDuel : null }
+  }
+
+  frame(now) {
+    const dt = Math.max(0, Math.min(.12, (now - this.timeLast) / 1000))
+    this.timeLast = now
+    if (this.stage && this.c && !document.hidden && !this.modal() && this.screen !== 'problem') {
+      const active = this.screen === 'play'
+      if (active) {
+        const input = this.controls.poll(dt)
+        if (this.screen === 'play') this.c.step(dt, input)
+        this.savedSeconds += dt
+        if (this.savedSeconds > 19 && !this.c.fighting) this.persist()
+        if (dt > 0) {
+          this.frames.push(dt * 1000)
+          if (this.frames.length > 180) this.frames.shift()
+        }
+      }
+      const animated = active || conversations.has(this.screen) || this.screen === 'result' || this.screen === 'dev'
+      this.idleTimer += dt
+      if (animated || this.needsRender || (this.stage.district.dirty && this.idleTimer > .12)) {
+        this.stage.paint(this.c, animated ? dt : 0, this.stageState())
+        this.idleTimer = 0
+        this.needsRender = false
+      }
+      if (active && this.screen === 'play') this.hud.update()
+      this.display?.paint(dt)
+      this.sound.update(this.c, dt, !active)
+    }
+    requestAnimationFrame(this.frame)
+  }
+
+  performanceText() {
+    const sorted = this.frames.slice().sort((a, b) => a - b)
+    const med = sorted[Math.floor(sorted.length / 2)]
+    return med ? med.toFixed(1) + ' ms · ' + Math.round(1000 / med) + ' FPS' : '—'
+  }
+
+  command(action) {
+    if (!this.c) return
+    const managed = !this.c.fighting && action.type !== 'duel'
+    const result = this.c.action(action)
+    if (!result.ok) {
+      if (result.reason !== 'busy') this.message(this.l(catalog.messages[result.reason]), 1200)
+      return
+    }
+    if (managed) {
+      if (action.type === 'rest') {
+        this.play()
+        this.message(this.t('Rested. Health and stamina restored.', 'Descansou. Vida e fôlego restaurados.'))
+      } else {
+        this.draw()
+        this.persist(true)
+      }
+    }
+  }
+
+  event(event) {
+    const { t, c } = this
+    if (!c) return
+    this.sound.event(event)
+    this.stage?.impact(event)
+    this.hud.flash(event)
+    switch (event.type) {
+      case 'duelStart':
+        this.dialogue = this.speaker = null
+        this.play()
+        this.message(t('Guard with X as the staff falls. Dodge with Space.', 'Defenda com X ao cair o golpe. Esquive-se com Espaço.'))
+        break
+      case 'duelEnd':
+        this.open('result')
+        this.persist()
+        break
+      case 'arrive':
+        this.message(this.l(c.sites[event.id]?.place), 1600)
+        break
+      case 'blocked':
+        this.message(t('The path narrows. Move around the obstacle.', 'O caminho estreitou. Contorne o obstáculo.'))
+        break
+      case 'levelUp': this.message(t('New level · Spend a point with K', 'Novo nível · Melhore uma habilidade com K')); break
+      case 'coins': this.message((event.delta > 0 ? '+' : '') + event.delta + t(' coins', ' moedas'), 1200); break
+      case 'inventory': this.message((event.delta > 0 ? '+ ' : '− ') + this.l(catalog.items[event.id]?.name), 1400); break
+      case 'journal': this.hud.saved(); break
+    }
+  }
+
+  guard(held) {
+    if (!this.c?.fighting || this.c.game.duel.guarding === held) return
+    this.command({ type: 'guard', held })
+  }
+
+  interact() {
+    const site = this.c.nearby()
+    if (!site) {
+      if (this.c.target) this.message(this.t('Walk closer or press F to follow the route.', 'Chegue mais perto ou pressione F para seguir a rota.'))
+      return
+    }
+    this.speaker = site
+    this.c.visited.add(site.id)
+    this.dialogue = null
+    if (site.kind === 'trade') return this.shop(site)
+    if (site.kind === 'errand') {
+      this.lastLoad = null
+      this.packing = 0
+      return this.open('errand')
+    }
+    this.dialogue = this.c.speak(site.id)
+    this.open('talk')
+  }
+
+  reply(node, id) {
+    const c = this.c
+    const prior = c.status.stage
+    const previous = c.game.level
+    const result = c.choose(node, id)
+    if (!result.ok) { this.error(this.l(result.reason)); return }
+    this.persist(true)
+    if (c.fighting) return
+    if (c.status.complete) { this.open('ending'); return }
+    if (result.dialogue) { this.dialogue = result.dialogue; this.draw() }
+    else this.play()
+    if (c.game.level > previous) this.message(this.t('New level · Train with K', 'Novo nível · Treine com K'))
+    else if (prior !== c.status.stage && !result.dialogue) this.message(this.l(c.status.objective), 3200)
+  }
+
+  carry(choice, old) {
+    const result = this.c.carry(this.speaker.id, choice, this.packing)
+    if (!result.ok) return this.error(this.l(catalog.messages[result.reason]))
+    this.packing = result.packing
+    this.lastLoad = old
+    if (result.events.length) {
+      const job = this.c.commission(this.speaker.id, this.lang)
+      if (job.next) {
+        this.play()
+        this.message(job.objective, 3900)
+        return
+      }
+      this.persist(true)
+    }
+    this.draw()
+  }
+
+  shop(site) {
+    this.dialogue = null
+    this.bag = 'buy'
+    this.item = null
+    this.speaker = site
+    this.open('shop')
+  }
+
+  readyBout(id) { this.boutId = id; this.open('offer') }
+
+  endBout() {
+    const c = this.c
+    c.returnToMark()
+    if (c.afterBout) {
+      this.speaker = c.opponent
+      this.dialogue = c.afterBout
+      c.afterBout = null
+      this.open('talk')
+    } else this.play()
+  }
+
+  jump(site) {
+    if (!this.c.travel(site)) return this.error(this.t('No safe landing here.', 'Não há um ponto seguro.'))
+    this.play()
+    this.message(this.l(site.place || site.name))
+  }
+
+  follow() {
+    if (this.c.fighting) return
+    if (this.c.guide) { this.c.stop(); return }
+    if (this.c.nearby() === this.c.target && this.c.target) { this.interact(); return }
+    if (!this.c.follow()) this.open('map')
+  }
+
+  view() {
+    this.c.view.first = !this.c.view.first
+    this.needsRender = true
+  }
+
+  drawWeapon() {
+    this.c.weaponDrawn = !this.c.weaponDrawn
+    this.message(this.c.weaponDrawn ? this.l(catalog.items[this.c.game.equipment.weapon].name) :
+      this.t('Weapon put away', 'Arma guardada'), 1100)
+  }
+
+  cycleHour() {
+    const names = times(this.t), order = Object.keys(names)
+    this.c.hour = order[(order.indexOf(this.c.hour) + 1) % order.length]
+    this.message(names[this.c.hour], 1600)
+  }
+
+  examine(id, name) {
+    this.prop = id
+    this.propLabel = name
+    this.previous = this.screen
+    this.open('specimen')
+  }
+
+  preview(where, id) {
+    const stage = this.stage
+    if (!stage?.cast?.library.loaded.has(id)) return
+    this.display ||= new Display()
+    this.display.show(where, stage.cast.library, id, this.l(stage.cast.library.assets[id]?.name), this.screen !== 'specimen' && this.prefs.motion > 0)
+  }
+}
+
+const game = new Game()
+if (query.has('inspect')) window.chronicle = game

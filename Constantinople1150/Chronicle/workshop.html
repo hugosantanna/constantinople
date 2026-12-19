@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>Cast workshop · Constantinople 1150</title>
+  <link rel="icon" href="./Interface/seal.svg">
+  <link rel="stylesheet" href="./Interface/game.css">
+  <link rel="stylesheet" href="./Interface/workshop.css">
+  <script type="importmap">{"imports":{
+    "three":"/node_modules/three/build/three.module.js",
+    "three/addons/":"/node_modules/three/examples/jsm/",
+    "meshoptimizer":"/node_modules/meshoptimizer/meshopt_decoder.mjs"
+  }}</script>
+</head>
+<body class="atelier">
+  <header id="top">
+    <a href="/" class="quiet"><img class="seal" src="./Interface/seal.svg" alt="">Constantinople 1150</a>
+    <nav>
+      <a class="quiet" href="/Characters/review.html?plate=cast">Cast</a>
+      <a class="quiet" href="/Story/editor.html">Story</a>
+      <a class="quiet" href="/Systems/lab.html">Duels</a>
+      <a class="quiet" href="/Tools/grade.html">Light &amp; lens</a>
+    </nav>
+  </header>
+  <main id="desk">
+    <aside id="library"></aside>
+    <section id="frame">
+      <div id="view">
+        <canvas id="studio" tabindex="0"></canvas>
+        <div id="studio-tools"></div>
+        <div id="message" role="status"></div>
+        <div id="view-id"></div>
+      </div>
+      <div id="score"></div>
+    </section>
+    <aside id="inspector"></aside>
+  </main>
+  <script type="module" src="./Interface/workshop.mjs"></script>
+</body>
+</html>
