@@ -224,6 +224,17 @@ const plates = {
     ['ready','guard','attack','heavy','dodge','hit'].map(clip => ({
       id,clip:'staff_'+clip,prop:'staff',center:[-.048,1.061,.47],size:2.48,yaw:-62,pitch:6
     })))),
+  shawl: plate(3,570,456,[
+    ...[0,67,-79,144,180,-141].map((yaw,i) => ({
+      id:'irene',clip:'show_tape',prop:'selvedge',time:1.1,yaw,
+      pitch:[2,-9,-12,17,3,-8][i],center:[0,1.325,.087],size:.532
+    })),
+    ...['show_tablet','inspect','point','walk','talk','run'].map((clip,i) => ({
+      id:'irene',clip,prop:i===0?'tablet':null,phase:[.48,.73,.4,.2,.37,.74][i],
+      yaw:[17,-48,39,99,-123,-97][i],pitch:[7,-9,-4,22,12,2][i],
+      center:[0,1.242,.096],size:.862
+    }))
+  ]),
   apron: plate(3,470,620,[0,29,-46].map(yaw => ({
     id:'anna',prop:'loaf',clip:'show_loaf',center:[0,.628,.21],size:.887,yaw,pitch:4
   }))),

@@ -3,8 +3,10 @@ from __future__ import annotations
 
 from math import tau
 import numpy as np
+from scipy.ndimage import gaussian_filter
 from scipy.spatial import cKDTree
 
+from contact import Surface
 from kit import colour, ease, tailor, unit
 
 
@@ -114,13 +116,29 @@ def scarf(o, shade, trim):
     mat,verts,weights,t,f,c,normals = o.buffers[slot]
     shell = verts.reshape(-1,int(f[0,2]),3)
     W = weights.reshape(*shell.shape[:2],-1)
-    # Sweep from one shoulder to the other, turned toward her dominant side.
-    longitude = np.linspace(-1.,1.,71)[None,:]
-    t = np.linspace(0.,1.,21)[:,None]
-    x = np.broadcast_to(longitude,t.shape[:1]+longitude.shape[1:])
-    y = 1. - t
-    column = ((-x*(30+5*y)) % (shell.shape[1]-1))
-    row = -2.6 - 6.43*t + .87*x - .83*np.cos(3.65*x+1.44*t)
+    tuck_veil(o)
+    # Cut a single closed ring at the shoulders. Front and back formerly
+    # overlapped, exposing a triangle of the rear lining when she raised a hand.
+    half = 80
+    phi = np.arange(-half,half)[None,:]*(tau/(2.*half))
+    t = np.linspace(0.,1.,23)[:,None]
+    front = (35.-5.*t)*tau/(shell.shape[1]-1)
+    rear = (31.+3.*t)*tau/(shell.shape[1]-1)
+    x = np.clip(phi/front,-1.,1.)
+    lon = np.clip((tau*.5-abs(phi))/rear,0.,1.)*np.sign(phi)
+    split = ease((abs(phi)+rear-tau*.5)/(front+rear-tau*.5))
+    def sides(a,b):
+        return a + split*(b-a)
+    row = sides(-2.6-6.43*t+.87*x-.83*np.cos(3.65*x+1.44*t),
+                -3.26-(6.27+.92*np.cos(3.8*lon))*t+.59*lon-.63*np.sin(6*lon))
+    # Lift the outer edge just above the sleeve. Blend across both
+    # shoulders so the long end can still hang down across the chest.
+    cap = np.sin(phi)**6*ease((t-.20)/.56)
+    row += cap*(-2.96-3.92*t-row)
+    # Keep the collar above the inward turn. The row indices count back
+    # from the neck, so crossing -1 would interpolate towards the hem.
+    row = -2.08 - np.logaddexp(0.,-4.*(row+2.08))*.25
+    column = (-phi*(shell.shape[1]-1)/tau)%(shell.shape[1]-1)
     i,j = np.floor(row).astype(int),np.floor(column).astype(int)
     fy,fx = (row-i)[:,:,None],(column-j)[:,:,None]
     def at(data):
@@ -129,39 +147,93 @@ def scarf(o, shade, trim):
         return a*(1.-fy) + b*fy
     points = at(shell)
     wt = at(W)
-    theta = x * (.5*tau*.592)
     swell = .028 + .0055*np.cos(16*t-4*x) + .0028*np.sin(27*t+7*x)
     swell += .026*(1.-x*x)*np.sin(t*3.)
-    points[:,:,1] += k*swell*np.cos(theta)
-    points[:,:,0] += k*swell*np.sin(theta)
-    points[:,:,2] += k*(.013 + .029*y**2 + .005*np.sin(11*t-4*x))
-    tint = colour(shade) * (.91+.072*np.sin(21*t-5*x)+.041*np.sin(28*t+4*x))[:,:,None]
-    tint[[1,18]] *= [.72,.75,.78]
-    o.sheet('Homespun',points,wt,tint,cyclic=False,tag='veil')
-    for i in (0,-1):
-        o.tube('Brocade',points[i],wt[i],k*.00176,trim,n=6,tag='veil')
-    # A small drop pin holds the top fold against the lower one.
-    a,b = 9,47
+    fall = .052 + .018*np.cos(lon*4.7+t) + .0052*np.cos(19*lon-8*t)
+    depth = sides(swell,fall)
+    points[:,:,0] += k*depth*np.sin(phi)
+    points[:,:,1] += k*depth*np.cos(phi)
+    points[:,:,2] += k*sides(.013+.029*(1.-t)**2+.005*np.sin(11*t-4*x),
+                             .007+.021*(1.-t)**2+.0032*np.sin(lon*28+3*t))
+    points[:,:,2] += k*.014*cap
+    sector = ease((abs(points[:,:,0])/k-.093)/.064)*ease((t-.44)/.46)
+    for _ in range(4):
+        smooth = (np.roll(points,-1,axis=1)+np.roll(points,1,axis=1))*.5
+        points += .54*sector[:,:,None]*(smooth-points)
+    seat_shawl(o,points,wt)
+    weave = sides(.91+.072*np.sin(21*t-5*x)+.041*np.sin(28*t+4*x),
+                  .95+.045*np.cos(17*lon-9*t))
+    tint = colour(shade)*weave[:,:,None]
+    tint[[1,-3]] *= [.72,.75,.78]
+    o.sheet('Homespun',points,wt,tint,tag='veil')
+    ring = np.arange(2*half+1)%(2*half)
+    for edge in (0,-1):
+        o.tube('Brocade',points[edge,ring],wt[edge,ring],k*.00182,trim,n=6,tag='veil')
+    # A pin catches the folded edge on the left shoulder.
+    a,b = 10,half+17
     pos = points[a,b] + [0.,.006*k,.002*k]
     w = wt[a,b]
     o.bead('CopperThin',pos,w,k*np.array([.014,.005,.015]),0xb8894a,n=19,m=10,tag='pin')
     o.bead('Iris',pos+[0.,.004*k,0.],w,k*np.array([.009,.004,.009]),0x3b625b,n=16,m=9,tag='pin')
-    # The shawl continues over both shoulders. Its back falls lower at the
-    # middle and covers the rough edge of the under-veil below the nape.
-    lon = np.linspace(-1.,1.,79)[None,:]
-    t = np.linspace(0.,1.,20)[:,None]
-    column = (shell.shape[1]-1)*.5 + lon*(31.+3.*t)
-    row = -3.26 - (6.27+.92*np.cos(3.8*lon))*t + .59*lon - .63*np.sin(6*lon)
-    i,j = np.floor(row).astype(int),np.floor(column).astype(int)
-    fy,fx = (row-i)[:,:,None],(column-j)[:,:,None]
-    back = at(shell)
-    weights = at(W)
-    radial = unit((back-[0.,.013*k,0.])*[1.,1.,0.])
-    fall = .052 + .018*np.cos(lon*4.7+t) + .0052*np.cos(19*lon-8*t)
-    back += k*radial*fall[:,:,None]
-    back[:,:,2] += k*(.007+.021*(1.-t)**2+.0032*np.sin(lon*28+3*t))
-    o.sheet('Homespun',back,weights,shade,cyclic=False,tag='veil')
-    o.tube('Brocade',back[-1],weights[-1],k*.00187,trim,n=6,tag='veil')
+
+
+def seat_shawl(o,points,weights):
+    """Fit the moving hems to the assembled sleeve cap and yoke."""
+    k = o.k
+    top = o.pieces['tunic'][0]
+    layers = [o.buffers[s] for s in [top,*o.pieces['sleeves']]]
+    torso = Surface((v,f) for m,v,w,u,f,c,n in layers)
+    centre = np.array([0.,.024*k,o.a.joint('upperarm_l')[2]-.074*k])
+    direction = unit(points-centre)
+    rays = -direction.reshape(-1,3)
+    start = points.reshape(-1,3) - .09*k*rays
+    hit = torso.scene.run(start.astype('f'),rays.astype('f'),output=True)
+    # Preserve the same minimum gap on glancing hits without stretching
+    # the cloth when the ray skims an edge of the armhole.
+    projection = abs((unit(hit['Ng'])*rays).sum(1))
+    shift = .09*k-hit['tfar'] + k*.012/np.clip(projection,.55,1.)
+    shift = np.where(hit['geomID']<0.,0.,shift)
+    # Pull the hem with the sleeve beneath it as the arm comes up.
+    w = weights.copy()
+    for layer,(_,_,influence,_,faces,_,_) in enumerate(layers):
+        samples = np.flatnonzero(hit['geomID']==layer)
+        ids = faces[hit['primID'][samples]]
+        u,v = hit['u'][samples],hit['v'][samples]
+        bary = np.column_stack((1.-u-v,u,v))
+        w.reshape(-1,w.shape[-1])[samples] = np.einsum('ni,nij->nj',bary,influence[ids])
+    step = np.linspace(0.,1.,len(points))[:,None]
+    active = ease((step-.45)/.48)*ease((abs(points[:,:,0])/k-.067)/.076)
+    correction = gaussian_filter(shift.reshape(points.shape[:2]),(.62,.93),mode=('nearest','wrap'))
+    points += direction*(correction*active)[:,:,None]
+    w = gaussian_filter(w,(.56,.82,0.),mode=('nearest','wrap','nearest'))
+    weights += (w-weights)*active[:,:,None]
+
+
+def tuck_veil(o):
+    """Turn the long ends under the shawl and keep a soft fold under the chin."""
+    k = o.k
+    neck = o.a.joint('neck_01')[2]/k
+    # The three strips between these slots are the bound edge at the face.
+    for piece in (0,4):
+        slot = o.pieces['veil'][piece]
+        mat,v,w,uv,f,c,n = o.buffers[slot]
+        p = v.copy()/k
+        x,y,z = p.T
+        if piece==0:
+            # Keep the three bound strips around the face in place.
+            rows = p.reshape(-1,85,3)
+            guards = rows[:6,15:-15].copy()
+            edge = ease((neck+.031-z)/.086)
+            x *= 1.-.34*edge*ease((abs(x)-.089)/.074)
+            y -= .084*ease((neck+.014-z)/.094)*ease((y-.136)/.100)
+            side = ease((y-.038)/.081)*ease((neck-.028-z)/.112)
+            z += .047*side
+            y -= .009*side
+            rows[:6,15:-15] = guards
+        else:
+            y += .031
+            x *= .77
+        o.buffers[slot] = mat,p*k,w,uv,f,c,tailor.normals(p,f)
 
 
 def mantle_clasp(o):

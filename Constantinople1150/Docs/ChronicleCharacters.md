@@ -58,6 +58,19 @@ $trial = "Work\Characters\Versions\PortraitStudy"
 * Preserve the separate random seeds. Calling the District guides before replacing their meshes keeps the sleeve folds and weave variation stable. The measured root positions and the cheek, jaw and lid weights come from the final dressed head.
 * Both rotation and translation matter for a blink. The upper lid advances up to 1.32 mm at standard height to pass over the reflected highlight. The checker welds UV duplicates to catch missing outer ear faces. With `--all-frames`, it also casts through both eyes at the open and closed phases of idle from the front and ±25°. A 0.18 mm sampling grid tests the exported eyeballs against the skin, ignoring lashes. At closure no more than 0.5% of the open area may be visible. Check the rendered lower lid and any sparkle in motion as well.
 
+### Fitting a shawl to a moving sleeve
+
+Irene’s outer wrap used to have separate front and back panels. In the raised-hand view of the torn tape, one edge turned out and showed a dark triangle. Moving it up left the cloth floating over the shoulder. [tailoring.py](../Chronicle/Characters/tailoring.py) now cuts one continuous ring. It samples the finished tunic and sleeve caps, eases the hem over each shoulder and transfers skin weights from the triangles beneath the cloth. The two long veil ends tuck inside the lighter band at the collar.
+
+After changing the tunic or the shoulder fit, test the wrap against all of Irene’s motions in a complete trial pack.
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 "$characters\check_shawl.py" --folder $trial --all-frames
+.\.venv\Scripts\python.exe -X utf8 "$characters\review.py" shawl --library $trial --output "$trial\QA"
+```
+
+The check traces finite edges of the woven wrap and its lower binding against the tunic, sleeves and hands, then repeats in the reverse direction. The longer run includes each authored key and the midpoint between keys. It does not test the inner layers against each other. Look at both side views and the back for floating corners or a loose strip below the binding. The optional check expects the new one-piece wrap.
+
 ### Speaking mouths
 
 The cast can speak with the stock `talk` loop or with timed runtime cues. The loop has two phrase groups and several short closures. It suggests phrasing without claiming lip sync to a recording. Use `review.py vowels voice_profile` to compare the seal, a quiet syllable, a rounded vowel and the broadest opening. The second sheet looks up into the open mouth and catches exposed crowns in profile.
