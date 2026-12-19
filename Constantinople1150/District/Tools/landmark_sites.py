@@ -183,6 +183,21 @@ def _register():
         ('neorion','Neorion harbour area','Q18123476',226,120,-18,'C'),
     ]:
         rect(key,name,local(*geo.site(qid)),w,d,yaw,grade,qid)
+    # Independently flagged archaeological buffers. The metres below
+    # protect potential work areas, including uncertain underground sites.
+    for key,name,qid,side,grade in [
+        ('seyh-suleyman','Şeyh Süleyman site','Q8082507',52,'B'),
+        ('krisei','St Andrew in Krisei area','Q608787',90,'C'),
+        ('vefa','Vefa Kilise Camii','Q246275',64,'B'),
+        ('zeyrek-cistern','Zeyrek cistern','Q116142628',94,'B'),
+        ('hirami','Hirami Ahmet Paşa site','Q1572506',46,'B'),
+        ('sancaktar','Sancaktar Hayrettin site','Q514563',50,'B'),
+        ('gulhane-ruins','Botanical garden ruins','Q135429361',66,'E'),
+        ('hodegon','Possible Hodegon site','Q3407358',92,'E'),
+        ('mangana-east','Mangana eastern ruins','Q135429377',92,'C'),
+        ('mangana-cistern','Mangana cistern area','Q135430023',92,'C'),
+    ]:
+        rect(key,name,local(*geo.site(qid)),side,side,0,grade,qid)
     region('julian','Harbour of Julian',local(-1132,540),
            [local(*p) for p in [(-1275,437),(-1161,418),(-1045,443),(-957,516),(-951,659),
                                 (-1120,657),(-1275,558)]],'D','marmara')

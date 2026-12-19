@@ -24,6 +24,24 @@ def check():
                    ('george',(230.9,-616.2)), ('pantokrator',(-2295.8,2.5))]:
         assert np.linalg.norm(np.subtract(sites.site(key)['centre'],xy)) < .2, key
     geo = sites.geography()
+    # Keep all ten independent review controls, even where they adjoin
+    # a larger reserve. Labels or centres alone do not protect a footprint.
+    for key,qid,radius in [
+        ('seyh-suleyman','Q8082507',20),
+        ('krisei','Q608787',34),
+        ('vefa','Q246275',25),
+        ('zeyrek-cistern','Q116142628',37),
+        ('hirami','Q1572506',17),
+        ('sancaktar','Q514563',18),
+        ('gulhane-ruins','Q135429361',25),
+        ('hodegon','Q3407358',35),
+        ('mangana-east','Q135429377',35),
+        ('mangana-cistern','Q135430023',35),
+    ]:
+        z=sites.site(key)
+        pin=Point(sites.local(*geo.site(qid)))
+        assert z['source']==qid and Polygon(z['polygon']).covers(pin.buffer(radius)), key
+        assert not z['meshes'] and z['representation']=='footprint only', key
     for matrix in (geo.t,geo.m,geo.g):
         for key,pt in matrix.items():
             # The city study intentionally interpolates some stretch ends.

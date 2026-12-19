@@ -281,7 +281,7 @@ def tree(p, narrow, near):
             p.rod('Stem',(.09,.063,z-.724),(x,y,z),.058,n=4,end=.34)
         pairs = ((-1,0),(1,0),(1,1),(-1,1))
         points = [(x-v*breadth*a+.25*u*b,y+u*breadth*a+.25*v*b,z+h*b) for a,b in pairs]
-        uv = [(.132+.101*a,.86-.828*b) if narrow else (.248+.232*a,.94-.956*b)
+        uv = [(.132+.101*a,.447-.416*b) if narrow else (.248+.232*a,.551-.515*b)
               for a,b in pairs]
         p.face(material,points,[shade(.68+.29*b) for a,b in pairs],uv,
                normal=[unit((u-a*v*.459,v+a*u*.459,.319+.461*b)) for a,b in pairs])

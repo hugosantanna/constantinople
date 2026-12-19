@@ -10,6 +10,7 @@ from hashlib import sha256
 import json
 import math
 from pathlib import Path
+import re
 import struct
 import sys
 
@@ -118,6 +119,7 @@ class Audit:
 class Scene:
     def __init__(self, root, manifest):
         self.folder = root / 'District/Art/Scene'
+        self.prototypes = None
         self.world = manifest
         self.mismatches = set()
         self.actors = defaultdict(list)
@@ -133,7 +135,10 @@ class Scene:
         info = self.world['meshes'][name]
         if scenic:
             require(not info['collision'] and not info['proxy'], f'{name} has collision')
-        data = (self.folder / (name + '.regia')).read_bytes()
+        path = self.folder / (name + '.regia')
+        if self.prototypes is not None and not path.exists():
+            path = self.prototypes / path.name
+        data = path.read_bytes()
         version, nv, nf, nm = struct.unpack_from('<4i', data)
         require(version == 115023 and min(nv, nf, nm) > 0 and
                 len(data) == 16 + nv * 44 + nf * 16 and
@@ -205,7 +210,8 @@ def pin_clearance(audit, pins, zones, lots, streets, faces, gradients):
         road_gap = min(p.distance(streets[road_tree.nearest(p)]), p.distance(faces[surface.nearest(p)]))
         protected = union.covers(p) and p.distance(union.boundary) >= radius
         nearby = surface.query(p, predicate='dwithin', distance=70.)
-        steepest = round(float(gradients[nearby].max()) * 100., 2) if len(nearby) else None
+        values = gradients[nearby]
+        steepest = round(float(np.nanmax(values)) * 100., 2) if np.isfinite(values).any() else None
         rows[key] = dict(label=label, xy=[round(p.x, 2), round(p.y, 2)], radius=radius,
                          protected=bool(protected), lot=round(lot_gap, 3), road=round(road_gap, 3),
                          peak_road_gradient_pct_70m=steepest)
@@ -227,7 +233,7 @@ def housing(audit, scene, lots, envelopes):
     models, trim = Counter(), Counter()
     heights, pans = [], Counter()
     for name, actors in scene.actors.items():
-        if not name.startswith('Quarter') or name == 'QuarterLanes':
+        if not name.startswith('Quarter') or name in ('QuarterLanes', 'QuarterSteps'):
             continue
         vertices, faces = scene.mesh(name, scenic=True)
         actual = vertices[np.unique(faces[:, :3])]
@@ -268,6 +274,76 @@ def housing(audit, scene, lots, envelopes):
                f'{len(pans)} roof materials. Lit colour untested.')
 
 
+def road_heights(xy, tree, triangles):
+    """Vertical ray against the gravel, including the edge under an overlay."""
+    sample, face = tree.query(geo.points(xy), predicate='intersects')
+    a, b, c = triangles[face].transpose(1, 0, 2)
+    x, y = (xy[sample] - a[:, :2]).T
+    bx, by, bz = (b-a).T
+    cx, cy, cz = (c-a).T
+    z = a[:, 2] + (bz*(x*cy-y*cx) + cz*(bx*y-by*x)) / (bx*cy-cx*by)
+    heights = np.full(len(xy), -np.inf)
+    np.maximum.at(heights, sample, z)
+    require(np.isfinite(heights), 'Door apron or stone end misses the actual road')
+    return heights
+
+
+def approaches(audit, scene, survey, lanes, faces, triangles, reserved, plots):
+    tree = geo.STRtree(faces)
+    rows = [lot for lot in survey['lots'] if 'access' in lot]
+    audit.check(len(rows) == survey['stats'].get('entries', 0), 'Incorrect direct link count')
+    if rows:
+        doors = np.array([lot['door'] for lot in rows])
+        links = np.array([lot['access']['path'] for lot in rows])
+        audit.check(np.linalg.norm(links[:, 0] - doors[:, :2], axis=1) < .001, 'Path starts off threshold')
+        # Probe just inside the flared wear. The very end of the road may
+        # be on a tessellation seam after float conversion.
+        apron = .99*links[:, 1] + .01*links[:, 2]
+        delta = road_heights(apron, tree, triangles) - doors[:, 2]
+        road_heights(links[:, 2], tree, triangles)
+        audit.note(f'{len(rows)} door aprons. Largest absolute difference from door datum '
+                   f'{np.max(abs(delta))*1000.:.0f} mm.')
+        if np.max(abs(delta)) > .20:
+            audit.warn('Door apron differs from door datum by over 200 mm.')
+    runs = [run for street in survey['streets'] for run in street.get('stone', [])]
+    require(bool(runs) == ('QuarterSteps' in scene.actors), 'Stone surface and schedule disagree')
+    if not runs:
+        return
+    v, f = scene.placed('QuarterSteps', scenic=True)
+    projected = geo.convex_hull(geo.multipoints(v[f[:, :3], :2]))
+    audit.check(not reserved.query(projected, predicate='intersects').size, 'Stonework in reserve')
+    audit.check(not plots.query(projected, predicate='intersects').size, 'Stonework enters lot')
+    mats = scene.world['meshes']['QuarterSteps']['materials']
+    top = np.isin(f[:, 3], [i for i, m in enumerate(mats) if m in ('Steps', 'Flags')])
+    panels = np.concatenate([run['treads'] for run in runs])
+    shapes = geo.polygons(panels[:, :, :2])
+    # Count real top triangles at each panel and compare occupied area.
+    # A survey with four corner points but a missing half must not pass.
+    tile = projected[top]
+    centres = geo.centroid(tile)
+    i, j = geo.STRtree(shapes).query(centres, predicate='within')
+    require(len(np.unique(i)) == len(tile) == len(i), 'Unrecorded stone or duplicate panel')
+    corners = v[f[top, :3]][i]
+    distances = np.linalg.norm(panels[j][:, None] - corners[:, :, None], axis=-1)
+    audit.check(distances.min(axis=2) < .001, 'Stone position or height disagrees with survey')
+    occupied = np.bincount(j, weights=geo.area(tile)[i], minlength=len(panels))
+    audit.check(np.abs(occupied-geo.area(shapes)) < .002, 'Missing or excess stone surface')
+    idx = geo.STRtree(lanes).query(centres, predicate='within')[0]
+    audit.check(len(np.unique(idx)) == len(tile), 'Stone surface outside road')
+    # Sample the centre at each end, where a short internal riser can
+    # still leave a much taller step to the unmodified road.
+    ends = np.array([[run['treads'][0][:2], run['treads'][-1][2:]] for run in runs])
+    ends = ends.mean(axis=2).reshape(-1, 3)
+    difference = ends[:, 2] - road_heights(ends[:, :2], tree, triangles)
+    largest = np.argmax(np.abs(difference))
+    audit.note(f'{len(panels)} stone panels on {len(runs)} steep sections. '
+               f'Largest end difference from gravel {difference[largest]*1000.:+.0f} mm.')
+    if np.any(abs(difference) > .22):
+        x, y = ends[largest, :2]
+        audit.warn(f'{sum(abs(difference) > .22)} stone ends exceed 220 mm at centre. '
+                   f'Inspect approach near ({x:.1f},{y:.1f}) before allowing pedestrians.')
+
+
 def quarters(audit, scene, survey, zones, pins):
     lots, streets = survey['lots'], survey['streets']
     require(lots and streets and survey['metres'] == 'church' and not survey['collision'],
@@ -293,21 +369,46 @@ def quarters(audit, scene, survey, zones, pins):
     audit.check(a == b, 'Overlapping lots')
     audit.check(not tree.query(faces, predicate='intersects').size, 'Baked streets enter lots')
     audit.check(not tree.query(lanes, predicate='intersects').size, 'Planned streets enter lots')
+    approaches(audit, scene, survey, lanes, faces, triangles, reserved, tree)
     # Do not accept equal total area if a road moved to a different block.
     centres = triangles.mean(axis=1)
     hit = geo.STRtree(lanes).query(geo.points(centres[:, :2]), predicate='dwithin', distance=.001)
     audit.check(len(np.unique(hit[0])) == len(centres), 'Street triangle outside surveyed roads')
     audit.check(len(np.unique(hit[1])) == len(lanes), 'Street section missing from baked mesh')
     audit.check(abs(areas.sum()-geo.area(lanes).sum()) < areas.sum()*.00001, 'Road surface area mismatch')
-    j = np.argmax(slopes)
+    # Hairline slivers from millimetric clipping magnify tiny float errors.
+    # Keep them in area and overlap checks, omit from peak grade readouts.
+    measurable = areas >= .01
+    require(np.any(measurable), 'No road face as large as 0.01 square metres')
+    j = np.argmax(np.where(measurable, slopes, -1.))
     audit.note(f'{len(lanes)} scenic street sections, {len(faces):,} faces. '
                f'{areas[slopes>.30].sum():,.1f} of {areas.sum():,.1f} m² over 30% plane gradient. '
-               f'Peak {100*slopes[j]:.1f}% at ({centres[j,0]:.1f},{centres[j,1]:.1f}).')
-    pin_clearance(audit, pins, zones, envelopes, lanes, faces, slopes)
+               f'Peak on faces ≥0.01 m² {100*slopes[j]:.1f}% at ({centres[j,0]:.1f},{centres[j,1]:.1f}).')
+    pin_clearance(audit, pins, zones, envelopes, lanes, faces, np.where(measurable, slopes, np.nan))
     return centres, envelopes
 
 
-def landmarks(audit, scene, records, zones):
+def inherited(audit, scene, zones):
+    """Distinguish the earlier parcels from the newly generated quarters."""
+    roofs = [geo.Polygon(p['roof']) for p in scene.world['parcels']]
+    for name, actors in scene.actors.items():
+        if not re.match(r'Prospect\d|House_\d+_Body', name):
+            continue
+        v, f = scene.mesh(name)
+        v = v[np.unique(f[:, :3])]
+        for actor in actors:
+            roofs.append(geo.convex_hull(geo.multipoints(transform(v, actor)[:, :2])))
+    tree = geo.STRtree(roofs)
+    focus = ('sophia', 'eirene', 'palace', 'hippodrome', 'basilica', 'sampson', 'george',
+             'magnaura', 'mangana-palace')
+    entries = {key: len(tree.query(zones[key], predicate='intersects')) for key in focus}
+    audit.data['earlier_footprints_touching_planning_zones'] = entries
+    audit.note(f'{len(roofs):,} earlier parcel roofs and shell hulls checked separately. '
+               'Older footprints can overlap broad planning zones or subsurface sites.')
+    return tree
+
+
+def landmarks(audit, scene, records, zones, earlier=None):
     owners = {mesh: r['id'] for r in records for mesh in r['meshes']}
     built = {k for k in scene.actors if k.startswith('Landmark_')}
     require(bool(owners) and built == owners.keys(), f'Landmark mesh list mismatch {built ^ owners.keys()}')
@@ -319,6 +420,8 @@ def landmarks(audit, scene, records, zones):
         geo.prepare(zone)
         shapes = geo.convex_hull(geo.multipoints(v[f[:, :3], :2]))
         audit.check(geo.covers(zone, shapes), f'{name} leaves reserve {key}')
+        if earlier is not None and earlier.query(shapes, predicate='intersects').size:
+            audit.warn(f'{name} projects onto an earlier parcel roof or shell hull. Inspect in 3D.')
     audit.note(f'{len(owners)} landmark meshes in {len(set(owners.values()))} studies. '
                'No walk, collision or historical certification inferred.')
 
@@ -330,6 +433,14 @@ def run(args, audit):
         pins = controls(landmark_root / 'City/Research/sites-wikidata.json')
         records = audit.load(landmark_root / 'District/Checks/LandmarkRegister.json')
         zones = registry(audit, records, pins)
+        if args.quarter_trial:
+            stage, prototypes = args.quarter_trial
+            qs = Scene(root, audit.load(stage / 'QuarterStage.json'))
+            qs.folder, qs.prototypes = stage, prototypes
+            quarters(audit, qs, audit.load(stage / 'Quarters.json'), zones, pins)
+            qs.verify(audit)
+            audit.note('Quarter study only. Skipped combined meshes, terrain, residents and routes.')
+            return
         survey = audit.load(quarter_root / 'District/Checks/Quarters.json')
         if args.trial:
             qs = Scene(quarter_root, audit.load(quarter_root / 'District/Checks/QuarterStage.json'))
@@ -346,7 +457,7 @@ def run(args, audit):
     check_core(audit, scene, root)
     if not args.core_only:
         centres, envelopes = quarters(audit, scene, survey, zones, pins)
-        landmarks(audit, scene, records, zones)
+        landmarks(audit, scene, records, zones, inherited(audit, scene, zones))
         check_relief(audit, scene, survey, centres, envelopes, pins)
     scene.verify(audit)
 
@@ -358,10 +469,13 @@ def main():
     group = cli.add_mutually_exclusive_group()
     group.add_argument('--trial', nargs=2, type=Path, metavar=('QUARTERS_ROOT', 'LANDMARKS_ROOT'),
                        help='Separate Constantinople1150 roots for isolated studies')
+    group.add_argument('--quarter-trial', nargs=2, type=Path, metavar=('STAGE', 'PROTOTYPES'),
+                       help='Check a detached quarter study against the register at --root')
     group.add_argument('--core-only', action='store_true', help='Old district before the city stages')
     cli.add_argument('--json', action='store_true', help='Print full diagnostics as JSON')
     args = cli.parse_args()
-    mode = 'separate trials' if args.trial else 'core only' if args.core_only else 'combined district'
+    mode = ('quarter trial' if args.quarter_trial else 'separate trials' if args.trial
+            else 'core only' if args.core_only else 'combined district')
     audit = Audit(mode)
     try:
         run(args, audit)

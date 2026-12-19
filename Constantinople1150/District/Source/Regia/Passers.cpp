@@ -356,6 +356,7 @@ void APassers::Pose(FNeighbour& N,float Distance)
     if(N.Portrait.IsValid())PosePortrait(N);
     // Spend the full frame rate only inside the nearest few paces.
     N.NextPose=Time+(Distance<510.f?0.f:Distance<1060.f?.021f:Distance<2080.f?.043f:Distance<3600.f?.067f:.111f);
+    if(N.bExtended)N.NextPose=Time+.143f;
     if(Distance>870.f&&!Body->WasRecentlyRendered(.33f))N.NextPose=Time+.193f;
 }
 void APassers::BodySpace(FNeighbour& N,const FVector& Visitor,bool Enable)
@@ -1002,6 +1003,12 @@ void APassers::Tick(float Dt)
     if(!Frozen)Time+=Dt;
     if(Active)Market(Mode,Walker,Dt);
     if(Active)SquarePlay(Walker,Evening,Dt);
+    const bool Aerial=Mode&&Mode->AerialCrowd();
+    if(Aerial)
+    {
+        const FVector Aim=(Mode->bFlying?Mode->FlyFacing:PC->GetControlRotation()).Vector();
+        ExtendFlight(Eye,Aim,Fov,Evening);
+    }
     int32 VisibleCount=0,LitCount=0;
     for(auto& N:Neighbours)
     {
@@ -1028,7 +1035,8 @@ void APassers::Tick(float Dt)
         else if(Active&&N.Expression<3)Move(N,Walker,Evening,FMath::Min(.098f,Dt));
         N.LastHeel=FMath::FloorToInt(2.f*N.Walk);
         const float Range=FVector::Dist(Eye,N.Location);
-        const bool Visible=(!Evening||!N.bDay)&&Range<(N.bVisible?7530.f:6930.f);
+        if(!Aerial)N.bExtended=false;
+        const bool Visible=(!Evening||!N.bDay)&&(N.bExtended||Range<(N.bVisible?7530.f:6930.f));
         const bool Enter=Visible&&!N.bVisible;
         if(Enter&&!N.Body.IsValid())SpawnFigure(N);
         auto* Body=N.Body.Get();
@@ -1042,6 +1050,12 @@ void APassers::Tick(float Dt)
         const bool Close=Visible&&FVector::DistSquared(Walker,N.Location)<FMath::Square(520.)&&FMath::Abs(Walker.Z-N.Location.Z)<168.;
         if(Close||N.bSolid)BodySpace(N,Walker,Close);
         if(!Visible){Extinguish(N);continue;}
+        const bool DistantShadow=Aerial&&Range>(N.bNoShadow?3760.f:4130.f);
+        if(DistantShadow!=N.bNoShadow)
+        {
+            Body->SetCastShadow(!DistantShadow);
+            N.bNoShadow=DistantShadow;
+        }
         if(N.bTorchBearer&&N.bLit!=Evening)N.NextPose=-1.f;
         if(Range<2600.f)
         {
@@ -1086,7 +1100,7 @@ void APassers::Tick(float Dt)
         }
         PeakTorches=FMath::Max(PeakTorches,LitCount);
         ++VisibleCount;
-        const float Distance=Range*Angle/N.Scale;
+        const float Distance=N.bExtended?FMath::Max(3601.f,Range*Angle/N.Scale):Range*Angle/N.Scale;
         if(Enter||N.Course.Num()>1||Rigs[N.Costume].Drive!=INDEX_NONE)
             Body->SetWorldLocationAndRotation(N.Location,FRotator(0.,N.Heading-90.,0.));
         if(Enter||Time>=N.NextPose||(N.Expression==2&&Range<1150.f)||(Frozen&&Range<3300.f))
@@ -1126,6 +1140,7 @@ void APassers::Tick(float Dt)
     }
     else if(Mode&&HasVisitor())PlayVisitor(Visitor,Mode,Dt);
     MaxVisible=FMath::Max(MaxVisible,VisibleCount);
+    if(bAudit)SampleCrowd(Mode,PC,Walker,Dt);
     if(bAudit&&Time>NextCheck)
     {
         ++Updates;

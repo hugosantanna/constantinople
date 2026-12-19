@@ -54,6 +54,11 @@ static bool ArchitecturalView(const FString& Route)
         Route==TEXT("RenewalFlight")||Route==TEXT("PierFlight")||Route==TEXT("GalleryFlight")||Route==TEXT("BishopFlight");
 }
 
+bool ADistrictMode::AerialCrowd() const
+{
+    return bFlying||(bInspect&&ArchitecturalView(Test));
+}
+
 static bool ValidTestName(const FString& S)
 {
     if(S.Len()>80||S.IsEmpty())return false;
@@ -597,6 +602,8 @@ void ADistrictMode::SampleFrame(AVisitor* V,float Dt)
 }
 void ADistrictMode::Finish(bool bOK,const FString& Comment)
 {
+    if(auto* C=Pedestrians.Get())
+        if(!C->FlushCrowdTrace(CaptureDir))bOK=false;
     if(bBenchmark&&!FFileHelper::SaveStringToFile(SampleCSV,*(CaptureDir/TEXT("frames.csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))bOK=false;
     const FPlatformMemoryStats Memory=FPlatformMemory::GetStats();
     const auto* Client=GetWorld()->GetGameViewport();
@@ -732,6 +739,7 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
         }
         if((Wait+=Dt)<W.Pause+(Leg==0?2.25f:0.f))return;
         if(!GUsingNullRHI)FScreenshotRequest::RequestScreenshot(CaptureDir/(W.Label+TEXT(".png")),false,false,false);
+        if(auto* C=Pedestrians.Get())C->MarkCrowdStop(W.Label);
         UE_LOG(LogTemp,Display,TEXT("REGIA elevated view %d %s"),Leg,*W.Label);
         Leg++;Wait=0.f;bApproach=false;
         return;
@@ -895,6 +903,7 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
     {
         FScreenshotRequest::RequestScreenshot(CaptureDir/(W.Label+TEXT(".png")),false,false,false);
     }
+    if(auto* C=Pedestrians.Get())C->MarkCrowdStop(W.Label);
     UE_LOG(LogTemp,Display,TEXT("REGIA leg %d %s at %s grounded=%d"),Leg,*W.Label,*Here.ToString(),V->GetCharacterMovement()->IsMovingOnGround());
     Leg++;Wait=0.f;bApproach=false;Stall=0.f;
 }
