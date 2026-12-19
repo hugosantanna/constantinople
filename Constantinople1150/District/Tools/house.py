@@ -5,8 +5,8 @@ Reconstruction by analogy. No complete medieval elevation survives here.
 from goods import *
 from finishes import external
 from openings import back_wall,side_room,veil,lampshades,tile
+from quarters_palette import SHOP_WASH
 CLOTHS=['MilkCloth','Flax','Mulberry','Cinnabar','Saffron','Ivy','Lapis','Walnut','Turquoise','Indigo']
-PLASTERS=['Milk','HoneyLime','Ivory','Ash','Flaking','RedLime','DryRose','Wheat','Milk']
 STOCK={
     'potter':['Hydria','Jug','Jar','Pitcher','Flask','Bowl','Basin'],
     'dyer':['Jug','Flask','Basin','Bowl','ReedBasket'],
@@ -363,7 +363,7 @@ def storefront(parent,x,y,a,w,d,variant,kind,has_awning=True,populated=True):
     # Work in local coordinates for the unique model. Props use their
     # additional instancing transform below so a whole shop stays movable.
     start=len(chunks)
-    px,sw,ix=structure(fac,vis,coll,w,d,1+int(variant%5 in (0,3)),PLASTERS[variant%len(PLASTERS)],variant)
+    px,sw,ix=structure(fac,vis,coll,w,d,1+int(variant%5 in (0,3)),SHOP_WASH[variant],variant)
     floor=fac.sub(0,0,.069)
     if populated:
         table=-2.057 if variant in (1,2,3,5,9,10,12) else -1.693
