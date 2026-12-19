@@ -1,10 +1,18 @@
 CONSTANTINOPLE 1150     /     HAGIA SOPHIA
-A walk through the district     ·     18 December 2026     ·     v86
+A walk through the district     ·     18 December 2026     ·     v87
 
 Open Windows\Regia.exe. Keep the Windows folder together.
 This version needs Windows with DirectX 12, Shader Model 6 and Nanite.
 If Windows asks for the Unreal prerequisites, the installer is included in
 Windows\Engine\Extras\Redist\en-us.
+
+New in this build
+Press M, then 1. Walk inside and turn right into the south aisle.
+Follow it towards the apse and look up at the last bay. The four
+aisle ends now have patterned vaults and transverse arches. Try the
+same view at dusk with L. Check how the cloak catches the light.
+This pass also trims overlapping masonry throughout the district.
+Some seams, paired columns and rough plaster still need work.
 
 Press G to fly from the traveller's eyes. He stays behind. Move with
 W A S D and look with the mouse. Space goes up, Ctrl goes down. Shift
@@ -111,12 +119,20 @@ with no quests, dialogue or combat. The wider city is scenery.
 ────────────────────────────────────────────────────────────────────────────
 
 CONSTANTINOPLA 1150     /     SANTA SOFIA
-Passeio pelo bairro     ·     18 de dezembro de 2026     ·     v86
+Passeio pelo bairro     ·     18 de dezembro de 2026     ·     v87
 
 Abra Windows\Regia.exe e mantenha a pasta Windows inteira. Esta versão
 requer Windows com DirectX 12, Shader Model 6 e Nanite. Se o Windows pedir
 os pré-requisitos do Unreal, o instalador fica na pasta
 Windows\Engine\Extras\Redist\en-us.
+
+Novidades desta versão
+Aperte M e depois 1. Entre na igreja e vire à direita, na nave lateral
+sul. Caminhe em direção à abside e olhe para cima no último vão. As
+quatro extremidades das naves laterais ganharam abóbadas decoradas e
+arcos transversais. Aperte L para ver ao anoitecer e observe a luz na
+capa do viajante. Também corrigimos sobreposições na alvenaria do
+bairro. Ainda há emendas, colunas sobrepostas e falhas no reboco.
 
 Aperte G para voar a partir dos olhos do viajante. Ele fica onde está.
 Use W A S D e o mouse. Espaço sobe e Ctrl desce. Shift acelera para ao

@@ -102,7 +102,7 @@ def charts():
     # camera with the overlay hidden.
     inspection('Flight',[
         ['Bakery',0,0,0,0,0,1.35,True,False,82],
-        ['Vault',28,0,20,25,0,1.6,True,False,65],
+        ['Vault',28,0,20,25,0,3.0,True,False,65],
         ['Dusk',-91,50,63,-26,-24,2.6,True,True,76],
         ['Clear',28,0,20,25,0,2.2,True,False,65]])
     for name in ('ArrivalEN','ArrivalPT','HelpEN','HelpPT','SourcesEN','SourcesPT','MapEN','MapPT','OptionsEN','OptionsPT'):
@@ -457,6 +457,8 @@ if __name__=='__main__':
     film();lighting()
     from mosaic import views
     views()
+    from groundcheck import routes as check_routes
+    check_routes()
     from cape_walk import routes as cape_route
     cape_route(ROOT/'Saved'/'DistrictReview')
     for pt in [False,True]:

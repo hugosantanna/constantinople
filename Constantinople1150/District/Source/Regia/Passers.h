@@ -5,6 +5,7 @@
 #include "Passers.generated.h"
 
 class UPoseableMeshComponent;
+class UPointLightComponent;
 class UCapsuleComponent;
 class USkeletalMesh;
 class AVisitor;
@@ -83,6 +84,9 @@ private:
     TArray<FNeighbour> Neighbours;
     TArray<FRegiaRig> Rigs;
     FNeighbour Traveller;
+    UPROPERTY(Transient) TObjectPtr<UPointLightComponent> TravellerBounce;
+    float BouncePower=0.f;
+    void BounceOnWool(AVisitor* Pawn,ADistrictMode* Mode,float Dt);
     RegiaCloth::Mantle Wool;
     FTransform WoolLast=FTransform::Identity;
     int32 WoolFrames=0;

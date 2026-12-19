@@ -3,6 +3,7 @@ Y positive is liturgical south. X positive leads to the eastern hemicycle.
 Dimensions are survey fits, simplified for the playable district.
 """
 from marble import *
+from aisle_ends import place_ends,return_arch
 EX=24.055
 EY=13.835
 ER=6.389
@@ -208,10 +209,28 @@ def aisle_light(p,w,style):
         low(8.009,2.334,.948,'PaleBrick',top)
     bands(a,w,12.448,0,.397,1.407)
     shell.ledge(p,w,.511,12.931,.274,.176)
+def upper_return(p,sx,sy,z,rise,top):
+    f=p.sub(27.028*sx,25.841*sy)
+    vault(f,13.692,10.079,z,rise,'GoldVault','BlueSmalt',21)
+    wreath(f.sub(z=z+rise-.031),1.178)
+    for xx0,xx1 in [(18.926,20.192),(20.192,33.864),(33.864,38.312)]:
+        for yy0,yy1 in [(17.411,20.822),(20.822,30.861),(30.861,35.324)]:
+            if xx0==20.192 and yy0 in (17.411,20.822):continue
+            f=p.sub(.5*(xx0+xx1)*sx,.5*(yy0+yy1)*sy)
+            vault(f,xx1-xx0+.017,yy1-yy0+.017,z,rise-.029,'GoldVault','RedSmalt',12,False)
+    a=p.sub(34.119*sx,15.937*sy)
+    vault(a,8.349,9.934,z,rise-.052,'GoldVault','BlueSmalt',17,False)
+    a.spandrel('GoldVault',0,0,z,4.102,.466,top,n=18,rise=rise-.419)
+    a.arch('BlueSmalt',0,0,z,4.04,.555,.179,n=22,rise=rise-.556)
+    for end in (-1,1):
+        a.box('GoldVault',end*4.108,0,z-.135,.616,.786,top-z+.142)
+        a.box('MarbleCut',end*4.106,0,z-.239,.917,1.002,.312,.023)
+        a.box('GoldVault',end*4.108,0,z-5.618,.71,.911,5.687)
 def outer_wings():
     """Eastern and western aisle quadrants. The rear edge follows the curved
     gallery perimeter. The open centre remains free of flat ceilings.
     """
+    place_ends()
     for sx,sy in product([-1,1],repeat=2):
         key=('East' if sx==1 else 'West')+('South' if sy==1 else 'North')
         p,q=point_pair('OuterBay'+key)
@@ -294,47 +313,24 @@ def outer_wings():
             for i in range(4):
                 a=p.sub(27.028*sx,25.841*sy,0,90*i)
                 r,d=((x[1]-x[0])*.5,(y[1]-y[0])*.5) if i%2==0 else ((y[1]-y[0])*.5,(x[1]-x[0])*.5)
+                if layer==0:
+                    a.rod('Iron',(-r,d,z-.121),(r,d,z-.121),.044,n=9)
+                    continue
                 a.spandrel('GoldVault',0,d,z,r,.904,top,n=28,rise=rise-.297)
                 for s in [-1,1]:
                     a.arch('BlueSmalt',0,d+s*.467,z,r-.106,.133,.154,n=32,rise=rise-.453)
                     a.arch('RedSmalt',0,d+s*.481,z,r+.057,.139,.071,n=32,rise=rise-.309)
                 a.rod('Iron',(-r,d,z-.121),(r,d,z-.121),.044,n=9)
-            f=p.sub(27.028*sx,25.841*sy)
-            vault(f,13.692,10.079,z,rise,'GoldVault','BlueSmalt',21)
-            wreath(f.sub(z=z+rise-.031),1.178)
-            for xx0,xx1 in [(18.926,20.192),(20.192,33.864),(33.864,38.312)]:
-                for yy0,yy1 in [(17.411,20.822),(20.822,30.861),(30.861,35.324)]:
-                    if xx0==20.192 and yy0==20.822:continue
-                    if yy0==17.411 and xx0==20.192:continue
-                    f=p.sub(.5*(xx0+xx1)*sx,.5*(yy0+yy1)*sy)
-                    vault(f,xx1-xx0+.017,yy1-yy0+.017,z,rise-.029,'GoldVault','RedSmalt',12,False)
-            for i in range(2):
-                a=p.sub(34.119*sx,15.937*sy)
-                if i==0:
-                    vault(a,8.349,9.934,z,rise-.052,'GoldVault','BlueSmalt',17,False)
-                else:
-                    # The former cross arch terminated in air. Use a low
-                    # transverse return seated over the two masonry ends.
-                    a.spandrel('GoldVault',0,0,z,4.102,.466,top,n=18,rise=rise-.419)
-                    for end in (-1,1):a.box('GoldVault',end*4.108,0,z-.135,.616,.786,top-z+.142)
-                    a.arch('BlueSmalt',0,0,z,4.04,.555,.179,n=22,rise=rise-.556)
-                    for end in (-1,1):
-                        a.box('MarbleCut',end*4.106,0,z-.239,.917,1.002,.312,.023)
-                        if layer==0:
-                            # The return sits above the exterior pier and the
-                            # red column on the end chord of the exedra.
-                            target=ex_pos(sx,sy,1)
-                            v=a.pt(-sx*4.108,0,z-.05)
-                            w=(target[0],target[1],z-.05)
-                            p.beam('Proconnesian',v,w,.814,.612,c=.932)
-                            p.box('GoldVault',.5*(v[0]+w[0]),.5*(v[1]+w[1]),z,.849,abs(w[1]-v[1])+.654,top-z+.011)
-                        else:a.box('GoldVault',end*4.108,0,z-5.618,.71,.911,5.687)
+            if layer==0:
+                return_arch(p,sx,sy)
+            else:
+                upper_return(p,sx,sy,z,rise,top)
             # Roof slab cut to the actual curved edge. No opening to the sky
             # between the three-chord order and seven-chord gallery.
             xy=[(ex_pos(sx,sy,i/(7 if layer else 3),r=6.032)[:2]) for i in range((7 if layer else 3)+1)]
             xy+=[(30.67*sx,10.831*sy),(38.504*sx,10.697*sy),(38.504*sx,35.783*sy),(18.923*sx,35.783*sy)]
             ht=13.396 if layer==0 else 23.518
-            p.floorpoly('GoldVault',xy,ht,ht-top+.134)
+            p.floorpoly('End_EndGold' if not layer else 'GoldVault',xy,ht,ht-top+.134)
             p.floorpoly('Proconnesian' if layer==0 else 'OldBrick',xy,ht+.049,.127,c=.92)
         shell.end_cover(sx,sy)
         hang(p,27.028*sx,25.841*sy,12.809,3.81,'Polykandelon_Cross',1.)

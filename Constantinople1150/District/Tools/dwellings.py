@@ -77,14 +77,14 @@ def store_gate(p,w,h,key):
         p.rod('Bronze' if key==3 else 'Iron',a(j),a(j+1),.013,n=6)
     for s in (-1,1):
         x=s*(w*.5+.033)
-        p.box('Wood',x,-.163,.017,.121,.323,h+.077,.013,c=.691,grain=3,offset=True)
+        p.box('Wood',x,-.149,.017,.121,.354,h+.077,.013,c=.691,grain=3,offset=True)
         if key%3!=1:
             p.box(mat,s*(w*.5+.132),.027,-.034,.233,.317,h+.082,.023,c=.844,chip=.893,offset=True)
             p.box('Limestone',s*(w*.5+.121),.046,h-.117,.291,.363,.186,.017,c=.83,chip=.766,offset=True)
         else:
             for j in range(5):
                 p.box('Bedrock' if j%2 else 'OldBrick',s*(w*.5+.148),.01,h*j/5.,.31+p.rng.uniform(-.031,.077),.282,h/5.-.007,.011,c=p.rng.uniform(.674,.884),chip=.894,offset=True)
-    p.box('Limestone' if key%2 else 'Cedar',0,-.036,h,w+.795,.451,.211,.018,c=.814,chip=.811,offset=True,grain=1)
+    p.box('Limestone' if key%2 else 'Cedar',0,-.036,h-.032,w+.795,.451,.243,.018,c=.814,chip=.811,offset=True,grain=1)
     if key in (0,1,3):
         r=(w+.269)*.5
         rise=min(.462,r*.655)
@@ -95,7 +95,7 @@ def store_gate(p,w,h,key):
             for j in [-1,1]:
                 p.box('Cream',j*.343,.067,h+.261,.16,.077,.099,.011,c=.754)
     elif key!=5:hood(p,w+.626,h+.095)
-    p.box('Bedrock',0,-.068,-.146,w+.617,.746,.211,.024,c=.712,chip=1.14,offset=True)
+    p.box('Bedrock',0,-.068,-.174,w+.617,.746,.239,.024,c=.712,chip=1.14,offset=True)
     if key%3:
         for s in (-1,1):
             p.box('Blocks',s*w*.425,.316,-.123,.85*w,.411,.158,.019,c=.674,chip=.986,offset=True)

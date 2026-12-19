@@ -160,7 +160,7 @@ def newviews(c):
         (-19.125,.15,180.),(-38.139,.09,178.),(-59.574,.0,182.),(-74.393,.08,180.),(-84.764,-.58,178.)]):
         visits.append(view('Pass'+str(i),x,y,0.,-1.,head,.64,i==0))
     inspection('Against',visits)
-def population(fresh=False):
+def survey_before_guides():
     import bounds
     # Key the ground survey by *collision* only, including all transforms.
     manifest=dict(meshes=mesh_records,actors=chunks)
@@ -169,6 +169,8 @@ def population(fresh=False):
     if not file.exists() or file.read_text()!=signature or not (OUT/'MapAll.npz').exists() or np.load(OUT/'MapAll.npz')['unit']!=.096:
         bounds.render(unit=.096,manifest=manifest)
         file.write_text(signature)
+def population(fresh=False):
+    survey_before_guides()
     c=Streets()
     traders(c);commons(c);clusters(c);marketviews();seating(c);newviews(c)
     import bakers

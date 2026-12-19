@@ -83,7 +83,7 @@ void ADistrictMode::BeginPlay()
     Super::BeginPlay();
     bPortuguese=FParse::Param(FCommandLine::Get(),TEXT("PT"));
     bInspect=FParse::Value(FCommandLine::Get(),TEXT("RegiaTest="),Test);
-    bAvatarTest=bInspect&&(Test==TEXT("Shoulder")||Test==TEXT("BreadWalk")||Test==TEXT("Lantern")||Test==TEXT("LightDesk")||Test==TEXT("BreadTrade")||Test==TEXT("WalkFilm")||Test==TEXT("AvatarRun")||Test==TEXT("Flight")||FParse::Param(FCommandLine::Get(),TEXT("Shoulder")));
+    bAvatarTest=bInspect&&(Test==TEXT("Shoulder")||Test==TEXT("BreadWalk")||Test==TEXT("Lantern")||Test==TEXT("LightDesk")||Test==TEXT("BreadTrade")||Test==TEXT("WalkFilm")||Test==TEXT("AvatarRun")||Test==TEXT("Flight")||Test==TEXT("CloakLight")||FParse::Param(FCommandLine::Get(),TEXT("Shoulder")));
     bEyeProof=bInspect&&!bAvatarTest&&!FParse::Param(FCommandLine::Get(),TEXT("ProfileWalk"));
     if(FPlatformProperties::RequiresCookedData()&&!GUsingNullRHI&&!UseNanite(GMaxRHIShaderPlatform))
     {
@@ -292,6 +292,18 @@ void ADistrictMode::Tick(float Dt)
         FlyStatus=IFileManager::Get().FileSize(*(ViewFile+TEXT(".png")))>0?1:2;
         FlightNotice=2.4f;
         ViewFile.Reset();
+    }
+    if(bFlying&&!GUsingNullRHI)
+    {
+        // Anticipate a fast pass across a block, keeping the camera view
+        // itself as the primary streaming origin. No synchronous loads.
+        int32 W=0,H=0;
+        PC->GetViewportSize(W,H);
+        const float ViewSize=float(W)/FMath::Tan(.5f*FMath::DegreesToRadians(FlyFov));
+        IStreamingManager::Get().AddViewInformation(FlyEye,float(W),ViewSize,1.28f,false,0.f,nullptr,GetWorld());
+        if(!FlyVelocity.IsNearlyZero())
+            IStreamingManager::Get().AddViewInformation(FlyEye+FlyVelocity*.36,float(W),ViewSize,.85f,false,0.f,nullptr,GetWorld());
+        FlyVelocity=FVector::ZeroVector;
     }
     const auto VisitorPosition=ReviewPosition(V);
     Acoustics->Listen(VisitorPosition,Dt,bNight);

@@ -44,7 +44,7 @@ def check_sources():
     for font in (art/'Reference'/'Fonts').glob('*/Source.txt'):
         for code,name in re.findall(r'^([0-9a-f]{64})  (.+)$',font.read_text('utf8'),re.M):
             verify(font.parent/name.strip(),code)
-    for folder in ('District/Tools','City/Source','Library','Furnishings/Lighting/Source','SouthAisleBay/Source','NaveArcade/Source'):
+    for folder in ('District/Tools','City/Source','Library','Furnishings/Lighting/Source','SouthAisleBay/Source','NaveArcade/Source','AisleVaults/Source'):
         for script in (root/folder).glob('*.py'):
             compile(script.read_text('utf-8-sig'),str(script),'exec')
 
@@ -90,7 +90,7 @@ def check_scene():
         check((art/'Textures'/(surface+'.png')).is_file(),surface)
     for page in ('Actions','KeysEN','KeysPT','SourcesEN','SourcesPT','PlanEN','PlanPT','Neighbourhood','AreaShade','ReadEN','ReadPT','PlaceEN','PlacePT'):
         check((art/'Guide'/(page+'.png')).is_file(),page)
-    for key in ('Bread','BreadWalk','BreadTrade','Shoulder','BakeryFilm','Landmarks','Circuit','LightDesk','LightSweep','Plaques','PlaqueText','Minimap','MarketLight','StoneLight','Lantern','Sightline','Portrayal','WalkFilm','Witnesses','Smalt','AvatarRun','Flight'):
+    for key in ('Bread','BreadWalk','BreadTrade','Shoulder','BakeryFilm','Landmarks','Circuit','LightDesk','LightSweep','Plaques','PlaqueText','Minimap','MarketLight','StoneLight','Lantern','Sightline','Portrayal','WalkFilm','Witnesses','Smalt','AvatarRun','Flight','PorticoVault','CloakLight'):
         path=district/'Saved'/'DistrictReview'/(key+'.json')
         check(path.is_file() and read(path)['stops'],key)
     plan=district/'Saved'/'DistrictReview'

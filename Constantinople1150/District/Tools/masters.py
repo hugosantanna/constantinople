@@ -22,6 +22,7 @@ areas={
     'Bread':((-141.,132.),23.,['Bread','BreadWalk','Dough','Loaves']),
     'Regia':((-171.,126.),31.,['Enter','Work','Details','ShopEast','ShopWest']),
     'BackLane':((-182.,137.),52.,['Rears','Courts','SideWalk','WellHouse','Hearth','Lattice']),
+    'Vault':((27.,24.),31.,['PorticoVault','CloakLight']),
     'Nave':((6.,0.),42.,['Joined','Ambo','Platform','Lower','Sacristy','Chasing','Coronet']),
     'Atrium':((-76.,0.),31.,['Passage','Artisans']),
     'East':((61.,-2.),37.,['Ambulatory','Terrace']),

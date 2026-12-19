@@ -1,0 +1,85 @@
+{
+  "asset": "AisleEndVault",
+  "what": "Hagia Sophia about AD 1150, ground level: mosaic vault of one aisle end compartment (the quadrant between a main pier and the east or west end), its four arches with archivolt bands and spandrels, and the vault strips toward the main pier, the end wall and the window wall. Surfaces above the springing only: no columns, walls, floor or collision.",
+  "files": {
+    "model": "AisleEndVault.glb",
+    "blend": "AisleEndVault.blend",
+    "textures": "Textures/VaultEnd_*, EndGold_*, EndArchBand_* (BaseColor, Normal, ORM)",
+    "source": "Source/dims.py, Source/tex_vault_end.py, Source/build_vaults.py"
+  },
+  "units": "metres",
+  "axes": {
+    "blender": "+X toward the apse, +Y away from the long axis of the church toward the window wall, +Z up; floor at Z = 0",
+    "glb": "glTF Y-up: glTF X = Blender X, glTF Y = Blender Z, glTF Z = -Blender Y",
+    "handedness_note": "Right-handed, so as modelled this is the NORTH-EAST quadrant. The design is symmetric about both axes of the compartment, so the other three quadrants may be made by mirroring; flip face winding when a mirror is used."
+  },
+  "local_origin": "foot of the column nearest the main pier and the nave: church X 20.192, 20.822 from the long axis (the district's own column grid in Tools/transept.py outer_wings)",
+  "anchor": {
+    "name": "dome centre at pavement",
+    "local": [
+      -20.192,
+      -20.822,
+      0.0
+    ]
+  },
+  "placements_in_district_frame": "district X = sx*(20.192 + local X), district Y = sy*(20.822 + local Y), for sx, sy in (+1,+1), (+1,-1), (-1,+1), (-1,-1); the district's Y points south, so local +Y maps to district sy = -1 without mirroring and sy = +1 with a mirror, and likewise for sx.",
+  "materials": {
+    "VaultEnd": "hero map, UV 0..1 over the vault, clamp (EXTEND)",
+    "EndArchBand": "arch band strip, clamp",
+    "EndGold": "tiling gold ground, 5.9 m per repeat, repeat"
+  },
+  "key_levels_m": {
+    "vault_springing": 7.72,
+    "arch_crown": 11.787,
+    "vault_crown": 12.577
+  },
+  "plan_m": {
+    "column_centres_local_x": [
+      0.0,
+      13.672
+    ],
+    "column_centres_local_y": [
+      0.0,
+      10.039
+    ],
+    "arch_thickness": 0.96,
+    "clear_arch_spans": [
+      12.732,
+      9.099
+    ],
+    "strip_toward_pier_to_x": -1.266,
+    "strip_toward_end_wall_to_x": 18.12,
+    "strip_toward_window_wall_to_y": 14.502
+  },
+  "extents_local": [
+    [
+      -1.2660000324249268,
+      -0.47999998927116394,
+      7.71999979019165
+    ],
+    [
+      18.1200008392334,
+      14.501999855041504,
+      12.582826614379883
+    ]
+  ],
+  "triangles": 19504,
+  "objects": {
+    "End_Vault": 13824,
+    "End_ArchBands": 2240,
+    "End_Spandrels": 1696,
+    "End_Strips": 1744
+  },
+  "replaces_in_district": "In OuterBay* (Tools/transept.py outer_wings, layer 0): the central vault(f,13.692,10.079,...), its wreath, the four a.spandrel/a.arch groups round it, and the GoldVault minor vaults in the cells at x 18.926-20.192 and 33.864-38.312 and y 30.861-35.324. NOT replaced: the nave-side cells (y 17.411-20.822) and the vault at (34.119, 15.937), where the exedra cuts in; the gallery level; columns, tie rods, lamps.",
+  "not_done": [
+    "Not imported into Unreal or seen in the game; checked only in three Blender renders (Preview/).",
+    "No fit test against the district meshes: the nave-side spandrel stops at a flat 12.577 and will need trimming or a cover where it meets the exedra vaults.",
+    "Arch spans are column centre distance less two shaft radii; the district's own arches use slightly different radii.",
+    "The GLB embeds its textures and is 146 MB; the importer can ignore the embedded images and use Textures/."
+  ],
+  "uncertainties": [
+    "Plan taken from the district as built, itself a reading of small published plans.",
+    "The ornament repeats the SouthAisleBay vault design (bands, crown medallion, cross roundels): CONJECTURE for these compartments, based on the surviving Justinianic aisle vault mosaics in general.",
+    "Shown as kept in 1150: about 1 per cent lost tesserae, light lamp soot, no plaster patches."
+  ]
+}

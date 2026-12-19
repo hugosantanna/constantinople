@@ -370,7 +370,7 @@ void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
         bSignsHidden=Hide;
     }
     Nearby=INDEX_NONE;
-    if(Hide||bOptions||bMap||bHelp||Trade.Active()||Reading>=0)return;
+    if(bOptions||bMap||bHelp||Trade.Active()||Reading>=0)return;
     const auto P=ReviewPosition(V)*.01;
     const auto Eye=P+FVector(0.,0.,.8);
     const auto Look=PC->GetControlRotation().Vector();
@@ -385,7 +385,7 @@ void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
         {
             Zone=I;Priority=Weight;
         }
-        if(bFlying)continue;
+        if(bFlying||Hide)continue;
         FVector Centre(D.X,D.Y,D.Z+1.069);
         FVector Offset=Centre-Eye;
         if(Offset.SizeSquared2D()>5.45||FMath::Abs(Offset.Z)>1.42||Offset.GetSafeNormal().Dot(Look)<.632)continue;
@@ -394,7 +394,7 @@ void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
         if(!GetWorld()->LineTraceTestByChannel(Eye*100.,Centre*100.,ECC_Visibility,Params))Nearby=I;
     }
     if(PendingArea!=Zone){AreaDwell=0;PendingArea=Zone;}
-    if(Zone!=Area&&(Area==INDEX_NONE||(AreaDwell+=Dt)>.24f))
+    if(Zone!=Area&&(Area==INDEX_NONE||bFlying||(AreaDwell+=Dt)>.24f))
     {
         Area=Zone;AreaTime=0.f;AreaDwell=0.f;
     }

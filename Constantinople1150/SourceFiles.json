@@ -2173,5 +2173,60 @@
   "file": "District/Art/Inlays/Zoe/source.jpg",
   "size": 1397641,
   "sha256": "5375c6eef6297c7335e034b434b410d3f4b8a29c0d36358d9e7309e3bdbe02ca"
+ },
+ {
+  "file": "District/Art/Shared/AisleEndVault.glb",
+  "size": 145972728,
+  "sha256": "811bf2eb0ba15b16949081afdd405406f91b54113c9b08e7f3a8c020f46d3478"
+ },
+ {
+  "file": "District/Art/Shared/AisleEndVault.placement.json",
+  "size": 4203,
+  "sha256": "955b455d21ec6780cffcdc02b9f83178236bcec7f92e93f49ddc16d27223f5ee"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/PavonazzettoVeined_BaseColor.png",
+  "size": 5268931,
+  "sha256": "67265dcbef77ac55be02eb78ea3421b5345553fa2f937b19eb8bca8e1c6ef8df"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/PavonazzettoVeined_Normal.png",
+  "size": 3561082,
+  "sha256": "cd179e840afe6411ad3337042c8192f2949ac6f1813fc377ebcdb1a5b12b90f7"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/PavonazzettoVeined_ORM.png",
+  "size": 4143971,
+  "sha256": "8be9adbb1d1cd34094a44ea1d50528d907937ba4041cf2f598c323fae4346959"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/PorphyrySpeckled_BaseColor.png",
+  "size": 5287804,
+  "sha256": "d509742cfcbb81e82330b682e2e30ff8de3d0c75c75fe5fed3e9fb4c62d2bbea"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/PorphyrySpeckled_Normal.png",
+  "size": 1911927,
+  "sha256": "7b1421bcd03410083b797e582fd9c7ed7d3415d9e706fa2b00e2566bcc962579"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/PorphyrySpeckled_ORM.png",
+  "size": 1913435,
+  "sha256": "5300c7a0fe7382d2a2b20e2b6fea281e783795370d561faa9fd06ec0c718cb2b"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/ProconnesianCool_BaseColor.png",
+  "size": 4400857,
+  "sha256": "46cb20a61a400b615d5c1a82486d4322e885d1677a622d745d5f95dcd647888d"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/ProconnesianCool_Normal.png",
+  "size": 3543109,
+  "sha256": "5df1a0d73fc009176c335b776e620e89184779c3309f31c676b3ead40a33b203"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/ProconnesianCool_ORM.png",
+  "size": 4084620,
+  "sha256": "ed57aa8ee0344e5243d00d48eb70b6ba44ef897301b90f6d51c9818d78e22c41"
  }
 ]

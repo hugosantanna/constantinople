@@ -4,6 +4,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/PoseableMeshComponent.h"
+#include "Components/PointLightComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
@@ -236,11 +237,30 @@ void APassers::ShowTraveller(bool Show)
 {
     if(auto* Body=Traveller.Body.Get())
     {
-        if(bVisitorVisible!=Show)Body->SetVisibility(Show);
+        if(bVisitorVisible!=Show)
+        {
+            Body->SetVisibility(Show);
+            if(TravellerBounce)TravellerBounce->SetVisibility(Show);
+        }
         bVisitorVisible=Show;
     }
 }
 
+// A very broad portrait fill on a separate lighting channel. It adds diffuse
+// return from the pavement to wool and leather without casting a travelling
+// pool of light on the marble, the crowd or the volumetric fog.
+void APassers::BounceOnWool(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
+{
+    if(!TravellerBounce)return;
+    const FVector X=FRotator(0.,Pawn->Yaw,0.).Vector();
+    const FVector Y=FVector::CrossProduct(FVector::UpVector,X);
+    const FVector Where=Pawn->Feet-X*148.-Y*66.+FVector(0.,0.,161.);
+    const float Day=Mode->LightValue(FLightStudy::Energy);
+    const float Target=Mode->bNight?.093f:FMath::Clamp(Day*.106f,.14f,4.5f);
+    BouncePower=FMath::FInterpTo(BouncePower,Target,Dt,5.8f);
+    TravellerBounce->SetWorldLocation(Where);
+    TravellerBounce->SetIntensity(BouncePower);
+}
 void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
 {
     const auto& T=Mode->Trade;
@@ -259,12 +279,28 @@ void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
         {
             Figure->SetForcedLOD(1);
             Figure->SetBoundsScale(1.63f);
+            Figure->SetLightingChannels(true,true,false);
+            TravellerBounce=NewObject<UPointLightComponent>(this);
+            TravellerBounce->SetMobility(EComponentMobility::Movable);
+            TravellerBounce->SetLightingChannels(false,true,false);
+            TravellerBounce->SetCastShadows(false);
+            TravellerBounce->SetIntensityUnits(ELightUnits::Candelas);
+            TravellerBounce->SetAttenuationRadius(339.f);
+            TravellerBounce->SetSourceRadius(57.f);
+            TravellerBounce->SetSoftSourceRadius(92.f);
+            TravellerBounce->SetSpecularScale(.057f);
+            TravellerBounce->SetIndirectLightingIntensity(0.f);
+            TravellerBounce->SetVolumetricScatteringIntensity(0.f);
+            TravellerBounce->SetLightColor(FLinearColor(.824f,.894f,1.f),false);
+            TravellerBounce->SetIntensity(0.f);
+            TravellerBounce->RegisterComponent();
             Figure->UpdateLODStatus();
         }
     }
     auto* Figure=Traveller.Body.Get();
     if(!Figure||Figure->BoneSpaceTransforms.Num()!=Rig.Joints)return;
     if(Mode->bFlying||Pawn->bBody||T.Grip>.01f)ShowTraveller(true);
+    BounceOnWool(Pawn,Mode,Dt);
     FVector Base=Pawn->Feet;
     // Follow the actual counter datum through the handoff. Character
     // movement intentionally floats the capsule a few mm over the floor.

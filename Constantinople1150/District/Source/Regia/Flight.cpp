@@ -79,6 +79,7 @@ void ADistrictMode::FlyStep(AVisitor* V,const FVector& Axes,float Dt)
     const FVector Right=FRotator(0.,FlyFacing.Yaw+90.,0.).Vector();
     FVector Step=(FlyFacing.Vector()*Axes.X+Right*Axes.Y+FVector::UpVector*Axes.Z).GetClampedToMaxSize(1.);
     Step*=100.*ReviewSpeed()*FMath::Min(.1f,Dt);
+    FlyVelocity=Dt>.0001f?Step/Dt:FVector::ZeroVector;
     if(!bFlyCollide){FlyEye+=Step;return;}
     FCollisionQueryParams Query(SCENE_QUERY_STAT(FlightCamera),false,V);
     Query.AddIgnoredActor(Pedestrians.Get());
@@ -246,7 +247,7 @@ void ADistrictMode::FlightCheck(AVisitor* V,APlayerController* PC,float Dt)
         Wait+=Dt;
         if(Wait<Here.Pause)return;
         if(!Check(FVector::Dist(Parked,V->GetActorLocation())<4.&&Nearby<0,TEXT("parked")))return;
-        if(!bPhotograph&&!Check(Area>=0,TEXT("site name")))return;
+        if(!Check(Area>=0&&((Leg!=1&&Leg!=3)||Area==0),TEXT("site name and HUD-free view")))return;
         if(!GUsingNullRHI)
         {
             if(!Check(PC->PlayerCameraManager->GetCameraLocation().Equals(FlyEye,.1),TEXT("flight eye")))return;

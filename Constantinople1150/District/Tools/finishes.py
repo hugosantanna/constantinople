@@ -85,6 +85,13 @@ def procedural(name,n,tone,kind='rock',repeat=(2.,2.),gloss=.67,metal=0.,strengt
         writeimage(TEXTURES/(name+'_M.png'),packed)
     return maps(name,1.,1.,repeat)
 def marble(name,source,repeat):
+    periodic={'Proconnesian':'ProconnesianCool','Pavonazzetto':'PavonazzettoVeined','Porphyry':'PorphyrySpeckled'}
+    if name in periodic:
+        # These slabs already tile. Keep their natural grain at 2.73 m.
+        q=periodic[name]
+        for key,suffix in [('BaseColor','_C'),('Normal','_N'),('ORM','_M')]:
+            inject(q+suffix,SHARED/'Marbles2'/(q+'_'+key+'.png'),key=='Normal',key=='Normal')
+        return finish(name,0xffffff,1.08,1.,repeat,colorMap=q+'_C',normalMap=q+'_N',armMap=q+'_M')
     if not (TEXTURES/(name+'_M.png')).exists():
         src=SHARED/'Veins'/(source+'.jpg')
         im=cv2.cvtColor(cv2.imread(str(src)),cv2.COLOR_BGR2RGB)

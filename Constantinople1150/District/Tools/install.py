@@ -72,7 +72,9 @@ def texture(name,kind):
     if name in textures:return textures[name]
     ident=texfolder+name
     path=root/'Art'/'Textures'/(name+'.png')
-    sig=stamp(path)+'_'+kind+'03'
+    panel=name.startswith('Panel_')
+    trim=name.startswith(('End_VaultEnd_','End_EndArchBand_'))
+    sig=stamp(path)+'_'+kind+('05' if panel or trim else '03')
     if not SURFACES and cache.get(ident)==sig and lib.does_asset_exist(ident):
         textures[name]=lib.load_asset(ident)
         return textures[name]
@@ -85,6 +87,10 @@ def texture(name,kind):
         setprops(obj,compression_settings=u.TextureCompressionSettings.TC_MASKS,srgb=False)
     else:
         setprops(obj,compression_settings=u.TextureCompressionSettings.TC_DEFAULT,srgb=True)
+    # Keep the small figure set resident. Fast travel from the market
+    # must not put an upsampled low mip on the entire sanctuary.
+    if panel:setprops(obj,never_stream=True)
+    if trim:setprops(obj,address_x=u.TextureAddress.TA_CLAMP,address_y=u.TextureAddress.TA_CLAMP)
     save(obj)
     textures[name]=obj
     cache[ident]=sig;savecache()

@@ -36,6 +36,9 @@ try {
     if ($Package) {
         & ./District/Tools/Package.ps1 -Label $Label -Engine $Engine -SkipEditor -Offline
         & ./District/Tools/PackagedTest.ps1 -Folder (Join-Path $PSScriptRoot "$Label/Windows") -Label $Label -Route AvatarRun -GroundOnly -CheckCrowd
+        & ./District/Tools/PackagedTest.ps1 -Folder (Join-Path $PSScriptRoot "$Label/Windows") -Label $Label -Route Flight -GroundOnly -CheckCrowd
+        & ./District/Tools/PackagedTest.ps1 -Folder (Join-Path $PSScriptRoot "$Label/Windows") -Label $Label -Route PorticoVault -GroundOnly -CheckCrowd
+        & ./District/Tools/PackagedTest.ps1 -Folder (Join-Path $PSScriptRoot "$Label/Windows") -Label $Label -Route CloakLight -GroundOnly -CheckCrowd
         Invoke-SourceStep 'District/Tools/credits.py' -Arguments @((Join-Path $PSScriptRoot "$Label/Mosaics"))
         & ./District/Tools/PackagedTest.ps1 -Folder (Join-Path $PSScriptRoot "$Label/Windows") -Label $Label -Route BreadWalk -GroundOnly -CheckCrowd
         & ./District/Tools/PackagedTest.ps1 -Folder (Join-Path $PSScriptRoot "$Label/Windows") -Label $Label -Route BreadTrade -GroundOnly -CheckCrowd

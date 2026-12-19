@@ -13,7 +13,8 @@ def combine(label,routes):
             entries.append(waypoint)
     inspection(label,entries)
     print(label,len(entries),'stops')
-if __name__=='__main__':
+def routes():
     combine('UpperCheck',['Ambo','EastStair','Lower','Platform','Sacristy','Arcades','Dome','Joined','Coronet','Chasing'])
     combine('HomeCheck',['Hearth','RoomLife','HouseLoom','Weavers','Artisans','Enter'])
     combine('SouthCheck',['WellHouse','HousePortrait','SideWalk','Courts'])
+if __name__=='__main__':routes()

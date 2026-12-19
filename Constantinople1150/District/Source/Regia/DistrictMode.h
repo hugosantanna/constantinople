@@ -122,8 +122,9 @@ public:
     bool bMapPad=false;
     TWeakObjectPtr<APassers> Pedestrians;
     UPROPERTY() TObjectPtr<URegiaAcoustics> Acoustics;
-    static constexpr int32 ReviewBuild=86;
+    static constexpr int32 ReviewBuild=87;
     bool bFlying=false,bFlyCollide=false,bFreeze=false,bFast=false;
+    FVector FlyVelocity=FVector::ZeroVector;
     FVector FlyEye=FVector::ZeroVector,Parked=FVector::ZeroVector;
     FRotator FlyFacing=FRotator::ZeroRotator,ParkView=FRotator::ZeroRotator;
     float FlySpeed=5.f,FlyFov=82.f,FlightNotice=0.f;

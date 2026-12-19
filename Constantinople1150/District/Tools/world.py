@@ -36,7 +36,9 @@ def restore(key):
     for name,meta in cache['meshes'].items():
         info=meta.copy();sig=info.pop('hash')
         file=DATA/(name+'.regia')
-        if not file.exists() or sig!=digest(json.dumps(info,sort_keys=True).encode()+file.read_bytes()):changed.append(name)
+        if not file.exists() or sig!=digest(json.dumps(info,sort_keys=True).encode()+file.read_bytes()):
+            from joins import restore_raw
+            if not file.exists() or not restore_raw(name,sig,info):changed.append(name)
     if changed:raise ValueError('Saved meshes changed for '+str(changed)+'. Rebuild the affected prefix.')
     mesh_records.update(cache['meshes'])
     surfaces.update(cache['surfaces'])
@@ -102,7 +104,23 @@ def world():
     weather()
     from mosaic import clerestory
     clerestory()
+    # Stands read the current walkable surface, including on the very
+    # first bake and after moving an architectural support.
+    from assembly import survey_before_guides
+    survey_before_guides()
     from places import stands
     stands()
+    # The four colonnades around the Augustaion meet on shared corner
+    # columns. Build a single shaft at each intersection, with one capital.
+    from joins import apply
+    corners=set()
+    def unique_post(row):
+        if row[0] not in ('CivicPale','CivicGreen'):return True
+        key=tuple(row[1:4]+row[5:8])
+        if key in corners:return False
+        corners.add(key)
+        return True
+    chunks[:]=[row for row in chunks if unique_post(row)]
+    apply(dict(meshes=mesh_records,actors=chunks,materials=surfaces))
     publish(streetFrame(None).pt(-47.,1.,0.),(4,-14),(-35,-71),dict(population(os.environ.get('REGIA_RESIDENTS')=='1'),parcels=PARCELS))
 if __name__=='__main__':world()
