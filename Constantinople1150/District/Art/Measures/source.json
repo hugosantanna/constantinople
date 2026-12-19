@@ -1,0 +1,44 @@
+{
+ "source": "MakeHuman Community, MPFB2",
+ "revision": "232321450cb8f1090efb30dd70465c6749dc94d6",
+ "license": "CC0 1.0",
+ "licensePage": "https://raw.githubusercontent.com/makehumancommunity/mpfb2/232321450cb8f1090efb30dd70465c6749dc94d6/LICENSE.md",
+ "files": [
+  {
+   "name": "african-male-child.target.gz",
+   "url": "https://raw.githubusercontent.com/makehumancommunity/mpfb2/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data/targets/macrodetails/african-male-child.target.gz",
+   "sha256": "578c3aad252de0868da7445d095f5acd8925b182c80812154065a37687c29b72",
+   "bytes": 135693
+  },
+  {
+   "name": "asian-male-child.target.gz",
+   "url": "https://raw.githubusercontent.com/makehumancommunity/mpfb2/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data/targets/macrodetails/asian-male-child.target.gz",
+   "sha256": "f2a9d1ba67aa79b613ff4ce245787b1ff2c7420f34d63bc7cfb5df2950b623e2",
+   "bytes": 140790
+  },
+  {
+   "name": "caucasian-male-child.target.gz",
+   "url": "https://raw.githubusercontent.com/makehumancommunity/mpfb2/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data/targets/macrodetails/caucasian-male-child.target.gz",
+   "sha256": "18188350f6cfca20725f4057ba207ac5c7c759bfcc5badb212edabfd8563a544",
+   "bytes": 137652
+  },
+  {
+   "name": "african-female-child.target.gz",
+   "url": "https://raw.githubusercontent.com/makehumancommunity/mpfb2/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data/targets/macrodetails/african-female-child.target.gz",
+   "sha256": "71478670a8285dc6469e10e74e4746c75fef0592190e4eb3a63130178e4fd865",
+   "bytes": 140780
+  },
+  {
+   "name": "asian-female-child.target.gz",
+   "url": "https://raw.githubusercontent.com/makehumancommunity/mpfb2/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data/targets/macrodetails/asian-female-child.target.gz",
+   "sha256": "3791c73a4a0e05e475d88341ce32f29a6eeefb054217e900497a1723e89bf70d",
+   "bytes": 144489
+  },
+  {
+   "name": "caucasian-female-child.target.gz",
+   "url": "https://raw.githubusercontent.com/makehumancommunity/mpfb2/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data/targets/macrodetails/caucasian-female-child.target.gz",
+   "sha256": "ad1ce6b7955e4d610b75648ebdcc456cc8aa7e9e46af399f65265164ea39c844",
+   "bytes": 142183
+  }
+ ]
+}

@@ -80,6 +80,36 @@
   "sha256": "5375c6eef6297c7335e034b434b410d3f4b8a29c0d36358d9e7309e3bdbe02ca"
  },
  {
+  "file": "District/Art/Measures/african-female-child.target.gz",
+  "size": 140780,
+  "sha256": "71478670a8285dc6469e10e74e4746c75fef0592190e4eb3a63130178e4fd865"
+ },
+ {
+  "file": "District/Art/Measures/african-male-child.target.gz",
+  "size": 135693,
+  "sha256": "578c3aad252de0868da7445d095f5acd8925b182c80812154065a37687c29b72"
+ },
+ {
+  "file": "District/Art/Measures/asian-female-child.target.gz",
+  "size": 144489,
+  "sha256": "3791c73a4a0e05e475d88341ce32f29a6eeefb054217e900497a1723e89bf70d"
+ },
+ {
+  "file": "District/Art/Measures/asian-male-child.target.gz",
+  "size": 140790,
+  "sha256": "f2a9d1ba67aa79b613ff4ce245787b1ff2c7420f34d63bc7cfb5df2950b623e2"
+ },
+ {
+  "file": "District/Art/Measures/caucasian-female-child.target.gz",
+  "size": 142183,
+  "sha256": "ad1ce6b7955e4d610b75648ebdcc456cc8aa7e9e46af399f65265164ea39c844"
+ },
+ {
+  "file": "District/Art/Measures/caucasian-male-child.target.gz",
+  "size": 137652,
+  "sha256": "18188350f6cfca20725f4057ba207ac5c7c759bfcc5badb212edabfd8563a544"
+ },
+ {
   "file": "District/Art/Original/Alexandrians.png",
   "size": 3665614,
   "sha256": "e5e72087947c920f78cdf86e6cfb1bea7d85ed6dc608c463f85100ac783687f3"
