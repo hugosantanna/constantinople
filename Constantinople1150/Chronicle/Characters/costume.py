@@ -18,6 +18,7 @@ import groom
 import scalp
 import whiskers
 import mouth
+import face_shape
 import tailoring
 import occupations
 import exchange
@@ -400,11 +401,13 @@ def sections(o):
         yield role, mat, np.concatenate(v), np.concatenate(w), np.concatenate(uv), faces, np.concatenate(c)*lift, np.concatenate(n)
 
 
-def clothe(o, model, spec, hands=None):
+def clothe(o, model, spec, hands=None, profile=None):
     skin_maps(o, model, spec['age'])
     if hands:
         hands.model.resource.update(model.resource)
     for part, mat, *data in sections(o):
+        if profile and part=='head' and face_shape.affected(mat):
+            data[0],data[-1] = face_shape.apply(profile,data[0],data[-1])
         model.primitive(part + '_' + mat, mat, *data, view=part)
         if hands and part == 'arms':
             hands.mesh(mat, *data)

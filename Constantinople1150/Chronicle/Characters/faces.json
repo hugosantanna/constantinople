@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "controls": [
+    {"id":"bridge","group":"nose","en":"Bridge depth","pt":"Projeção da ponte","unit":"mm","range":3.18},
+    {"id":"tip","group":"nose","en":"Tip depth","pt":"Projeção da ponta","unit":"mm","range":4.15},
+    {"id":"tilt","group":"nose","en":"Tip height","pt":"Altura da ponta","unit":"mm","range":2.82},
+    {"id":"wings","group":"nose","en":"Nostril width","pt":"Largura das narinas","unit":"%","range":16},
+    {"id":"drift","group":"nose","en":"Tip to actor’s left","pt":"Ponta à esquerda do rosto","unit":"mm","range":2.14},
+    {"id":"orbit","group":"eyes","en":"Brow ridge","pt":"Arco da sobrancelha","unit":"mm","range":2.75},
+    {"id":"hood","group":"eyes","en":"Lid fold","pt":"Dobra da pálpebra","unit":"mm","range":1.45},
+    {"id":"cheek","group":"cheeks","en":"Cheekbone","pt":"Maçã do rosto","unit":"mm","range":4.46},
+    {"id":"fold","group":"cheeks","en":"Smile line","pt":"Sulco do sorriso","unit":"mm","range":1.36},
+    {"id":"lips","group":"mouth","en":"Lip fullness","pt":"Volume dos lábios","unit":"mm","range":1.24},
+    {"id":"width","group":"mouth","en":"Mouth width","pt":"Largura da boca","unit":"%","range":14},
+    {"id":"slope","group":"mouth","en":"Lift left corner","pt":"Elevar o canto esquerdo","unit":"mm","range":2.15},
+    {"id":"jaw","group":"jaw","en":"Jaw breadth","pt":"Largura da mandíbula","unit":"mm","range":4.85},
+    {"id":"chin","group":"jaw","en":"Chin depth","pt":"Projeção do queixo","unit":"mm","range":4.24}
+  ],
+  "faces": {
+    "anna": {"bridge":-0.57,"tip":-0.52,"tilt":0.51,"wings":0.43,"drift":0.48,"orbit":-0.31,"hood":0.38,"cheek":0.59,"fold":0.44,"lips":0.34,"width":0.76,"slope":-0.61,"jaw":0.31,"chin":-0.46},
+    "leon": {"bridge":0.74,"tip":0.26,"tilt":-0.23,"wings":0.73,"drift":-0.89,"orbit":0.71,"hood":0.35,"cheek":0.54,"fold":-0.12,"lips":-0.34,"width":-0.53,"slope":0.48,"jaw":0.96,"chin":0.52},
+    "irene": {"bridge":0.51,"tip":0.48,"tilt":-0.29,"wings":-0.43,"drift":0.41,"orbit":0.18,"hood":0.72,"cheek":-0.69,"fold":0.59,"lips":-0.73,"width":-0.32,"slope":0.41,"jaw":-0.78,"chin":0.34},
+    "player": {"bridge":0.19,"tip":0.05,"tilt":0.33,"wings":0.16,"drift":-0.23,"orbit":0.33,"hood":0.02,"cheek":-0.17,"fold":0.28,"lips":0.38,"width":-0.1,"slope":0.17,"jaw":0.31,"chin":0.11},
+    "zoe": {"bridge":-0.42,"tip":-0.49,"tilt":0.62,"wings":-0.35,"drift":-0.27,"orbit":-0.15,"hood":0.32,"cheek":0.21,"fold":-0.43,"lips":0.48,"width":-0.29,"slope":0.08,"jaw":-0.74,"chin":-0.5},
+    "stranger": {"bridge":-0.14,"tip":-0.09,"tilt":-0.34,"wings":0.59,"drift":0.72,"orbit":0.43,"hood":0.49,"cheek":-0.74,"fold":0.33,"lips":-0.42,"width":0.32,"slope":-0.57,"jaw":-0.22,"chin":0.47},
+    "petros": {"bridge":-0.37,"tip":-0.58,"tilt":0.08,"wings":0.83,"drift":-0.35,"orbit":0.85,"hood":0.34,"cheek":-0.05,"fold":0.22,"lips":0.29,"width":-0.38,"slope":0.34,"jaw":0.79,"chin":0.35},
+    "changer": {"bridge":0.12,"tip":-0.16,"tilt":-0.32,"wings":0.58,"drift":-0.14,"orbit":0.26,"hood":0.55,"cheek":0.48,"fold":0.47,"lips":-0.52,"width":0.55,"slope":0.31,"jaw":0.37,"chin":-0.31},
+    "maria": {"bridge":-0.58,"tip":0.13,"tilt":0.16,"wings":0.73,"drift":-0.34,"orbit":-0.22,"hood":-0.27,"cheek":0.69,"fold":0.29,"lips":-0.09,"width":0.51,"slope":0.38,"jaw":0.51,"chin":-0.35},
+    "watch_gate": {"bridge":0.61,"tip":0.47,"tilt":-0.21,"wings":-0.44,"drift":0.18,"orbit":0.63,"hood":0.29,"cheek":-0.48,"fold":0.19,"lips":-0.41,"width":-0.17,"slope":-0.31,"jaw":0.76,"chin":0.45},
+    "watch_lane": {"bridge":0.17,"tip":-0.11,"tilt":0.11,"wings":-0.54,"drift":0.36,"orbit":0.24,"hood":0.01,"cheek":-0.38,"fold":0.25,"lips":0.21,"width":-0.18,"slope":0.27,"jaw":0.18,"chin":0.2},
+    "watch_port": {"bridge":-0.21,"tip":-0.14,"tilt":0.42,"wings":0.22,"drift":0.14,"orbit":-0.11,"hood":0.22,"cheek":-0.46,"fold":0.18,"lips":0.52,"width":0.39,"slope":0.21,"jaw":-0.37,"chin":0.48}
+  }
+}

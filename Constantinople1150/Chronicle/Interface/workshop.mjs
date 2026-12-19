@@ -292,6 +292,8 @@ function performancePanel() {
   if (desk.prop) metric(t('Attachment','Encaixe'), desk.action.socket || 'grip_r')
   const firstLine = { anna:'oven', irene:'loom', leon:'staff', zoe:'message', stranger:'proof' }[desk.id]
   return block('stack', panel, points, button(t('Copy pose link','Copiar link da pose'), copyPose, 'quiet', { id: 'pose-url', glyph: 'pin' }),
+    desk.meta.face && anchor(t('Shape this face','Modelar este rosto'),
+      '/Characters/face.html?'+new URLSearchParams({actor:desk.id,lang,motion:desk.clip,light:favorite}), 'eye', 'quiet'),
     firstLine && anchor(t('Rehearse dialogue','Ensaiar falas'), '/Tools/rehearsal.html?lang='+lang+'&node='+firstLine, 'ask', 'quiet'),
     specId() === 'player' && anchor(t('Carry Zoe’s basket','Levar a cesta de Zoé'),
       '/Tools/basket_review.html?lang=' + lang, 'pack', 'quiet'),

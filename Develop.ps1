@@ -5,7 +5,7 @@ param(
     [Parameter(Position=0)]
     [ValidateSet('Menu','Shell','Doctor','Access','Verify','City','Study','Geometry','Master',
                  'Import','Editor','Play','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG',
-                  'RPG','Workshop','Story','Grade','Rehearse','Street','Basket','Playtest','Courier','Letters','Loom','Staff','WalkData')]
+                  'RPG','Workshop','Story','Grade','Rehearse','Street','Basket','Playtest','Courier','Letters','Loom','Staff','WalkData','Faces')]
     [string]$Action='Menu',
     [string]$Engine=$env:UE_5_9,
     [string]$Blender=$env:BLENDER_EXE,
@@ -96,11 +96,11 @@ function Invoke-ChronicleNode {
 }
 function Start-Chronicle {
     param([string]$Page)
-    if ($Page -in 'game','workshop','grade','rehearse','street','basket','courier','staff') {
+    if ($Page -in 'game','workshop','grade','rehearse','street','basket','courier','staff','faces') {
         $needed=@("$chronicle\node_modules\three\build\three.module.js",
                   "$chronicle\node_modules\meshoptimizer\meshopt_decoder.mjs",
                   "$work\Characters\manifest.json")
-        if ($Page -notin 'workshop','basket') { $needed+="$work\Chronicle\District\district.json.gz" }
+        if ($Page -notin 'workshop','basket','faces') { $needed+="$work\Chronicle\District\district.json.gz" }
         foreach ($file in $needed) {
             if (!(Test-Path -LiteralPath $file -PathType Leaf)) {
                 throw "Missing $file. Run Develop.cmd PrepareRPG first."
@@ -161,12 +161,12 @@ if ($Action -eq 'Menu') {
     Write-Host 'G  Light and lens    T  Browser playtest'
     Write-Host 'D  Dialogue          B  Basket studio     M  Loom'
     Write-Host 'A  Street rehearsal  K  Letters           F  Lookout map'
-    Write-Host 'H  Staff lesson      J  Unreal walk inspector'
+    Write-Host 'H  Staff lesson      J  Walk inspector    N  Faces'
     $menu=@{ '1'='City'; '2'='Verify'; '3'='Code'; '4'='Geometry'; '5'='Import';
              '6'='Play'; '7'='Editor'; '8'='Master'; '9'='Doctor';
              'P'='PrepareRPG'; 'C'='CheckRPG'; 'L'='Lab'; 'R'='RPG';
              'W'='Workshop'; 'S'='Story'; 'G'='Grade'; 'T'='Playtest';
-             'D'='Rehearse'; 'B'='Basket'; 'A'='Street'; 'K'='Letters'; 'F'='Courier'; 'M'='Loom'; 'H'='Staff'; 'J'='WalkData' }
+             'D'='Rehearse'; 'B'='Basket'; 'A'='Street'; 'K'='Letters'; 'F'='Courier'; 'M'='Loom'; 'H'='Staff'; 'J'='WalkData'; 'N'='Faces' }
     $selected=Read-Host 'Choose an option, or press Enter to close'
     if (!$menu.ContainsKey($selected)) { return }
     $Action=$menu[$selected]
@@ -242,6 +242,7 @@ switch ($Action) {
     'WalkData' { Start-Chronicle 'walk' }
     'Basket' { Start-Chronicle 'basket' }
     'Workshop' { Start-Chronicle 'workshop' }
+    'Faces' { Start-Chronicle 'faces' }
     'RPG' { Start-Chronicle 'game' }
     'Playtest' { Invoke-RegiaPython @("$chronicle\Tools\playtest.py") }
     'Build' { & "$project\Rebuild.ps1" -Engine $editorRoot -CheckCloth:$CheckCloth }
