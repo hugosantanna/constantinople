@@ -3,6 +3,7 @@ import { scaleFigure } from '../Systems/scale.mjs'
 import { chapterId } from '../Engine/campaign.mjs'
 import { add, badge, block, button, copy, el, icon, key, label, line, ornament, title } from './elements.mjs'
 import { page, topbar } from './menu.mjs'
+import { schoolLink } from './training.mjs'
 import { quayCard } from './quay.mjs'
 
 const objectId = id => ({ bread: 'loaf', blue_strip: 'selvedge_b', wax_tablet: 'tablet' }[id] || id)
@@ -148,7 +149,7 @@ export function character(app) {
       badge('plus', g.points + t(' to spend', ' disponíveis')), line('muted', g.xp + (s.nextXp ? '/' + s.nextXp : '') + ' XP')),
     stats, block('row', button(t('Manage equipment', 'Gerenciar equipamento'), () => app.open('pack'), 'secondary', { glyph: 'pack' }),
       dressButton(app))),
-    equipped),
+      block('stack', schoolLink(app), equipped)),
     { eyebrow: t('Training', 'Treino'), tools: tabbar(app, 'character'), onBack: () => app.play() })
 }
 

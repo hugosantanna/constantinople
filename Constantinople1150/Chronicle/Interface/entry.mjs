@@ -16,6 +16,7 @@ import { mapPage } from './map.mjs'
 import { developer, times } from './developer.mjs'
 import { mountGrade } from './filter-panel.mjs'
 import { wardrobe } from './wardrobe.mjs'
+import { lessons } from './training.mjs'
 import { character, inventory, journal, offerBout, boutResult, talkPanel, marketPanel, ending, specimen } from './panels.mjs'
 
 const query = new URLSearchParams(location.search)
@@ -25,7 +26,7 @@ const conversations = new Set(['talk', 'errand', 'offer'])
 const pages = {
   home, origin: backgrounds, slots: savingSlots, replace, credits, loading, help: commands,
   pause, settings, map: mapPage, dev: developer, pack: inventory, shop: inventory,
-  character, wardrobe, journal, offer: offerBout, result: boutResult, talk: talkPanel, errand: marketPanel, ending, specimen
+  character, wardrobe, lessons, journal, offer: offerBout, result: boutResult, talk: talkPanel, errand: marketPanel, ending, specimen
 }
 const initial = {
   lang: 'en', volume: .55, muted: false, profile: 'high', resolution: 1, fov: 61,
@@ -205,6 +206,7 @@ class Game {
       this.persist()
     }
     if (screen === 'home') this.selectNew = false
+    if (screen === 'lessons') this.lesson = null
     if (screen === 'wardrobe') {
       this.dressing = { back: this.screen, equipment: { ...this.c.game.equipment }, cloth: this.c.cloth, drawn: true }
     } else this.dressing = null
@@ -229,6 +231,7 @@ class Game {
       case 'play': return this.open('pause')
       case 'specimen': return this.open(this.previous || 'pack')
       case 'wardrobe': return this.open(this.dressing?.back || 'character')
+      case 'lessons': return this.open('character')
       case 'result': return this.endBout()
       case 'replace': return this.open('slots')
       case 'offer': return this.open('talk')

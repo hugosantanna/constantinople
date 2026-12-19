@@ -23,6 +23,8 @@ After any ending, return to the district. The journal names the person who has n
 
 The map offers a walk and a direct visit. Both use the district ground survey. A duel is an agreed exercise with an end and a way to yield. Three local journey slots keep a previous copy for recovery. A second tab changing the same slot pauses writes from the older tab.
 
+Open **K → Apprenticeships** to study the porters’ road, practice yard or workbench. Your background opens one school. Work in the district can open the other two. After 50 XP, choose one of two specialities in your school. Each has a drawback. Try the quick counter, then compare it with the heavy counter in Leon’s yard. Leave your school to change paths outside combat. A first-purchase discount stays spent.
+
 Open your character with **K** or your pack with **I** and choose **Try an outfit**. Turn the traveller, try a different cloak and tunic, then compare reach, protection and carrying capacity. Only items in the pack are available. Wear the outfit to save it, or use Escape to discard the preview. At the market you can inspect clothing on the traveller before buying. The colours are fictional choices. The [patterns and fitting checks](../Docs/ChronicleCharacters.md#fitting-the-traveller) cover the world and first-person models.
 
 ## Work with the same assets as the game
@@ -32,6 +34,7 @@ Use the same server for these pages. Append `?lang=pt` to open a page in Brazili
 * [Cast workshop](http://127.0.0.1:11500/workshop.html) uses the game's GLBs, poses and attachment points. Select an action and prop. Pause on the contact or offer marker, then step a frame at a time. **Copy pose link** records the model, action, object, time and camera preset. The recipient needs the same local build. Custom rotations and trial colours stay on the current machine.
 * [Light and lens](http://127.0.0.1:11500/Tools/grade.html?view=walk) follows a repeatable path from the street through the bakery. Compare a fixed mark at several hours and export the look. See the [light study](../Docs/ChronicleLight.md).
 * [Story desk](http://127.0.0.1:11500/Story/editor.html) edits the bilingual script. Validate a draft, rehearse the paths and play it in separate journey slots.
+* [Pursuit rehearsal](http://127.0.0.1:11500/Story/pursuit-lab.html) lets you watch the clerk turn, select a hiding place, compare gaps and share a timing study. The rehearsal uses the game’s walk and leaves your journey intact.
 * [City notes](http://127.0.0.1:11500/Story/editor.html?notes=1) previews six discoveries with illustrations and historical sources.
 * [Gallery performance](http://127.0.0.1:11500/workshop.html?asset=zoe&clip=lower_tablet&time=1.2) shares the tablet, attachment points and 4.25 second catch mark with the game. Switch to [the stranger](http://127.0.0.1:11500/workshop.html?asset=stranger&clip=show_tape&time=1.1&frame=bust) to check his grip.
 * [Character materials](../Docs/ChroniclePortraits.md) are shared by the game and the workshop. In the workshop select the traveller, change equipment under **Wardrobe**, then choose **Lighting**. Use **Motion → Copy pose link** to send a teammate the same take with your equipment and lighting settings.

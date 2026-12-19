@@ -115,7 +115,7 @@ export class Controls {
     if (code === 'KeyR' && (playing || a.screen === 'journal')) return a.study()
     const screen = { KeyI: 'pack', KeyK: 'character', KeyM: 'map', KeyJ: 'journal', KeyH: 'help' }[code]
     if (screen && a.screen === screen) { a.play(); return }
-    if (screen && (playing || ['pack', 'map', 'journal', 'character'].includes(a.screen))) {
+    if (screen && (playing || ['pack', 'map', 'journal', 'character', 'lessons'].includes(a.screen))) {
       if (!a.c.fighting) a.open(screen)
       else if (screen === 'help') a.open('help')
       return
