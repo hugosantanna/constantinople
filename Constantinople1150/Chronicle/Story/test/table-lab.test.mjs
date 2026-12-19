@@ -107,3 +107,20 @@ test('invalid links cannot inject lines, branches, costs or payment keys', () =>
     assert.equal(raw.run.line.text, speech.offer);
     assert.notEqual(raw.run.table.game.coins, 9999);
 });
+
+test('a last permitted reload leaves space for the longest ending and its share link', () => {
+    const last = at('step reload '.repeat(5).trim());
+    assert.equal(last.line.text, speech.rushAgain);
+    let run = last;
+    for (const id of 'witness step held chase lost offer turn away hired'.split(' ')) {
+        assert.ok(run.choices.some(c => c.id === id && !c.disabled));
+        assert.ok(!run.choices.some(c => c.id === 'reload'));
+        run = readTable({ ...run, path: [...run.path, id] });
+        assert.equal(run.blocked, null);
+    }
+    assert.equal(run.table.outcome.id, 'hired');
+    const again = readLink(writeLink({ lang: 'pt', run, pinned: run }));
+    assert.equal(again.repaired, false);
+    assert.deepEqual(again.run.path, run.path);
+    assert.deepEqual(again.pinned.table.outcome, run.table.outcome);
+});

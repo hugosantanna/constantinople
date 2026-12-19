@@ -2,6 +2,52 @@
 
 A development chapter after [The Empty Basket](ChronicleBasket.md). The following notes include all the endings.
 
+<details>
+<summary>Play from Act I · One short route with spoilers</summary>
+
+Run `Develop.cmd RPG` in the prepared repository. Choose **New journey → Courier → Enter the Mese**. Keep one coin. **E** talks, **F** follows the current lead, **J** opens the journal. For a shorter walk use **M → name → Visit now**, then **E**.
+
+```text
+N ↑  Market and Mese · approximate positions
+                    Irene
+                                                 Milion
+                                          Anna
+       Leon
+Menas
+                           Zoe
+```
+
+1. **The Twelfth Loaf.** Ask Anna who paid. Hear both sides. Ask Irene about the yellow thread and her sister. Wait, give your word. Listen to Leon, join the edges and let him keep his half. Have Anna split the loaf.
+2. **The Emperor’s Throw.** Call to Zoe at the well. Ask about Anna’s message. Read the wax, answer **thirteen**, take the tablet. Repeat **thirteen** at the Milion. Return both objects to Irene. Choose **Stay in the city**.
+3. **The Crooked Mast.** Speak to Irene again. Settle here and pay a weaver one coin to take her place.
+4. **The Empty Basket.** Ask Zoe about the price. Choose her board, move **one** counter to today, make the offer and accept one paid grip.
+5. **The Overturned Table.** Find Menas by the wagon. Show empty hands, ask Leon about both purses, turn away, then press **F**. Decide what to do with the fee. For the action route, step in instead, hold **X**, cover the indicated side with **A/D**, then chase with **Shift + W** and hold **F** to steer.
+
+</details>
+
+<details>
+<summary>Como jogar desde o primeiro ato · Um caminho curto com spoilers</summary>
+
+Com o projeto preparado, execute `Develop.cmd RPG` na raiz do repositório. Escolha **Nova jornada → Mensageiro → Entrar na Mese**. Guarde uma moeda. **E** conversa, **F** segue a pista, **J** abre o diário. Para encurtar a caminhada, use **M → nome → Visitar agora** e aperte **E**.
+
+```text
+N ↑  Mercado e Mese · posições aproximadas
+                    Irene
+                                                 Milion
+                                          Ana
+       Leão
+Menas
+                           Zoé
+```
+
+1. **O décimo segundo pão.** Pergunte a Ana quem pagou. Ouça os dois lados. Pergunte a Irene pelos pontos amarelos e pela irmã. Espere e dê sua palavra. Ouça Leão, junte as bordas e deixe a metade com ele. Peça a Ana que divida o pão.
+2. **A jogada do imperador.** Chame Zoé no poço. Pergunte pelo recado de Ana. Leia a cera, responda **treze** e receba a tabuinha. Repita **treze** no Milion. Deixe a tira e a tabuinha com Irene. Escolha **Ficar na cidade**.
+3. **O mastro torto.** Volte a falar com Irene. Resolva ali mesmo e pague uma moeda a outra tecelã para ficar no lugar dela.
+4. **A cesta vazia.** Pergunte a Zoé pelo preço. Escolha o tabuleiro, passe **uma** peça para hoje, faça a proposta e aceite uma alça paga.
+5. **A banca virada.** Procure Menas perto da carroça. Mostre as mãos vazias, pergunte a Leão pelas duas bolsas, vire de costas e aperte **F**. Decida o destino da moeda. Para entrar em ação, fique entre os dois, segure **X**, cubra o lado indicado com **A/D** e corra com **Shift + W**. Segure **F** para ajudar nas curvas.
+
+</details>
+
 ## Who earns the coin?
 
 A shout. Menas tips his changing table. Leon catches the loose coins in a bowl. Petros, hired to keep the money safe, sees Leon’s hands and moves to stop him. He has a day’s pay at stake. Someone else has picked up a tied purse.
@@ -71,6 +117,27 @@ Tokens beginning with a plus sign are action results for the story test. The rea
 
 From `Constantinople1150/Chronicle`, run `node --test Story/test/table.test.mjs`. The development check ran ten tests, including 118 combinations of approach and settlement, all nine prior quay agreements, both languages, interrupted attempts, stale replies, payment limits and a walk from the stalls to the wagon on the prepared district navigation surface. The walk check skips with an explicit reason if the district cache is absent. These are script and navigation checks. They do not judge the timing of a human player’s block.
 
+## Play the intervention
+
+Follow the marker to Menas after Zoe agrees on a price. **E** opens a conversation. **F** follows the current lead between encounters. In the rush, hold **X** to brace. After first contact, move with **A** or **D** to close the side Petros tries. A late, well-timed press can turn him aside in one movement. In pursuit, run with **Shift + W** and hold **F** for help aiming. Call to the messenger with **E** when close, or close the last gap on foot. **Escape** pauses either action. **Step away** brings the dispute back to Leon.
+
+For the anonymous exchange, **F** gives the bowl enough room on the walk to Menas. To try the other version, move towards him with the bowl still in view. Ask him to open the cloak. A proper return leads to a decision in both cases.
+
+### Test with the actual district
+
+From `Constantinople1150/Chronicle` run `node --test Tests/table.test.mjs` after preparing the district. The campaign checks cover each earlier bargain, single delivery of each result, released guard input, interruption, reload at Maria’s position, rejected coordinates, an overlapping duel and a partial anonymous return. These tests exercise the generated navigation surface without rendering it.
+
+From the repository root use the project Python interpreter on `Constantinople1150/Chronicle/Tools/table_journey.py --lang pt --only quiet --captures` for a first walk. Each scenario begins at the bakery in a new temporary browser slot. The script reads the inspection hook for assertions and the side to guard. It performs selections, movement, defence, saving and loading through the game interface.
+
+| Use `--only` with | What to look for |
+| --- | --- |
+| `quiet pair reload` | Guided privacy, the two witnesses, a saved rush and the water carrier. |
+| `broken named cloak` | A missed block, personal payment, the successful pursuit, disclosure and the cloak alternative. |
+| `withdraw release restart` | Withdraw from each physical action. Reload a chase and stay with the porter. |
+| `caught lost` | Two longer walks from Zoe’s gallery. Preserve Maria’s work after a catch. Wait until dusk after missing her. |
+
+The default run covers both languages. `--require-cast` checks that the actual speaking actors, Petros and the expected hand gestures appear. The optional `--library` switch can try a new actor batch without changing the live pack. The generated screenshots belong under `Work`.
+
 ## A Second Telling · Outra versão
 
 Run `Develop.cmd Story` to open the **Story desk**. In the middle pane, choose **Endings** (the flag). This opens [A Second Telling](../Chronicle/Story/table-lab.html) in a separate tab so a writer can keep a draft open. The tool uses the published script. It reads neither a campaign slot nor an unpublished draft.
@@ -85,7 +152,9 @@ Keep the last spoken line separate from its consequences. In each settlement, `c
 
 For example, open `/Story/table-lab.html?lang=pt&favor=trial&path=step.held.chase.caught.listen` on the local server to read Maria’s explanation in Portuguese. Use `/Tools/rehearsal.html?node=table&lang=en&favor=pair&path=hands` for Leon’s appeal. The rehearsal estimates the rhythm of written speech. There is no recorded voice.
 
-From the Chronicle directory run `node --test Story/test/table-lab.test.mjs` for 472 complete takes across the five bargains, excluding repeated reloads. From the repository root use the project Python interpreter on `Constantinople1150/Chronicle/Tools/table_lab.py --editor --captures` to check the editor links, restored comparisons, both languages and 320–1440 px widths. Add `--cast` with a complete cast, or `--legacy` with an earlier one to exercise the recovery screen. The optional `--library` path scopes one generated cast below `Work/Characters` to that test only.
+From the Chronicle directory run `node --test Story/test/table-lab.test.mjs` for 472 complete takes across the five bargains, excluding repeated reloads. A separate test shares the longest ending after five interrupted attempts. If a contributor adds another decision, leave room for the entire last attempt after `reloadWindow` in `table-rehearse.mjs`.
+
+From the repository root use the project Python interpreter on `Constantinople1150/Chronicle/Tools/table_lab.py --editor --captures` to check the editor links, restored comparisons, both languages and 320–1440 px widths. Add `--cast` to check both knotted purses, the coin pinch and Maria’s open palm at 2.07 seconds. The test checks the object, animation and framing. Compare the twelve images to judge fingertip contact and legibility. Use `--legacy` with an earlier cast to exercise the recovery screen. The optional `--library` path scopes one generated cast below `Work/Characters` to that test only.
 
 ## Later studies for contributors
 

@@ -8,6 +8,43 @@ from trial_cast import capture_argument, cast_argument, trial_cast
 from views import WORK, browser_page
 
 
+def check_hands(page, args):
+    """Match each live object to its line and inspect the hold in all three framings."""
+    takes = [
+        ('witness', 'changer', 'witness', 'show_purse', 'purse_light'),
+        ('pay', 'changer', 'hands.offer.turn.cloak', 'rub_coin', 'coin'),
+        ('caught', 'maria', 'step.held.chase.caught', 'show_purse', 'purse_heavy'),
+        ('pass', 'maria', 'step.held.chase.caught.listen', 'return_purse', 'purse_heavy'),
+    ]
+    for name, actor, path, gesture, prop in takes:
+        page.goto('/Tools/rehearsal.html?node=table&lang=pt&profile=light&inspect=1&t=2.07&path=' + path,
+                  wait_until='domcontentloaded')
+        page.wait_for_function('id => window.take?.actor.id === id', arg=actor)
+        for view in ['portrait', 'hands', 'street']:
+            page.locator(f'[data-action="{view}"]').click()
+            facts = page.evaluate("""async () => {
+                await document.fonts.ready
+                for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame)
+                const { actor, stage, state } = window.take
+                const camera = stage.camera
+                const point = actor.prop?.getWorldPosition(camera.position.clone()).project(camera)
+                return { gesture:actor.current, visible:actor.prop?.visible,
+                    expected:state.conversation.prop, same:actor.items.get(state.conversation.prop) === actor.prop,
+                    ndc:point?.toArray() }
+            }""")
+            assert facts['gesture'] == gesture and facts.get('visible'), (name, view, facts)
+            assert facts['same'] and facts['expected'] == prop, (name, view, facts)
+            # Portrait deliberately crops below the neckline. Hands must centre
+            # the object and Street must keep the same object in the frame.
+            x, y, z = facts['ndc']
+            assert -1 < z < 1, (name, view, facts)
+            if view != 'portrait':
+                assert max(abs(x), abs(y)) < (.08 if view == 'hands' else .95), (name, view, facts)
+            if args.captures:
+                page.screenshot(path=args.output / f'table-reading-{name}-{view}.png', animations='disabled')
+    print('Four object holds matched their lines and camera positions.', flush=True)
+
+
 def review(page, args):
     page.set_default_timeout(12000)
     page.add_init_script("""Object.defineProperty(navigator,'clipboard',
@@ -139,6 +176,7 @@ def review(page, args):
         expect(find('html')).to_have_attribute('lang', 'pt-BR')
         assert page.evaluate('localStorage.length') == 0
         print('Optional cast, take link and return to the same decision passed.', flush=True)
+        check_hands(page, args)
 
 
 def run(args):
@@ -160,7 +198,7 @@ if __name__ == '__main__':
     parser.add_argument('--captures', action='store_true')
     parser.add_argument('--editor', action='store_true', help='Check entry links in the story editor')
     cast = parser.add_mutually_exclusive_group()
-    cast.add_argument('--cast', action='store_true', help='Also exercise the optional Maria rehearsal')
+    cast.add_argument('--cast', action='store_true', help='Check the optional cast, both purses and the coin')
     cast.add_argument('--legacy', action='store_true', help='Test the fallback with a cast missing Maria')
     cast_argument(parser)
     capture_argument(parser, WORK / 'Story' / 'QA' / 'Table')

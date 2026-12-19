@@ -20,7 +20,10 @@ const interventions = {
     away: text('Walk away from the bowl', 'Virar de costas e se afastar da tigela')
 };
 const positions = { leon: { home: { x: 0, y: 0 } }, changer: { x: 6, y: 0 } };
-const maxLength = 18;
+// A late simulated reload can reopen the entire scene. Keep enough room
+// for witness → step → held → chase → lost → offer → turn → away → hired.
+const reloadWindow = 10;
+const maxLength = reloadWindow + 9;
 let prior;
 export const speakerCards = {
     leon: storyData.speakers.leon,
@@ -88,7 +91,7 @@ export function readTable({ favor = 'trial', path = [], empty = false } = {}) {
         const { phase } = table.state;
         const line = table.complete ? last : table.talk(table.target);
         let choices = alternatives(table, line);
-        if (history.length >= maxLength - 8) choices = choices.filter(c => c.id !== 'reload');
+        if (history.length >= reloadWindow) choices = choices.filter(c => c.id !== 'reload');
         const id = path[history.length];
         const choice = choices.find(c => c.id === id);
         if (!choice || choice.disabled) {
