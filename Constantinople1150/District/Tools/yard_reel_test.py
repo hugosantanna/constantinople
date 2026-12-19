@@ -50,6 +50,25 @@ class Edit(unittest.TestCase):
             with self.assertRaises(ValueError):
                 source_mix(self.home, n+1, {})
 
+    def test_delivery_lengths(self):
+        for short, expected, chapters in ((False, 155, 14), (True, 95, 8)):
+            windows = reel.companion.WINDOWS if short else reel.CUT
+            names = list(windows if short else reel.LENGTHS)
+            if short:
+                self.assertNotIn('Fitting', names)
+            else:
+                self.assertEqual(names[names.index('Arm')+1], 'Fitting')
+            shots = [reel.Shot(name, self.home, [], None,
+                               *windows.get(name, (0, reel.LENGTHS[name])), '', short=short)
+                     for name in names]
+            reel.sequence_cuts(shots)
+            self.assertEqual(sum(s.length for s in shots), expected*reel.FPS)
+            for lang in ('en', 'pt'):
+                _, entries = reel.headings(shots, self.home, lang)
+                self.assertEqual(len(entries), chapters)
+                self.assertEqual(entries[0][0], 0)
+                self.assertEqual(entries[-1][0], expected*reel.FPS-shots[-1].length)
+
     def test_corrupt_markers(self):
         self.pcm('Yard.wav', 32000)
         for rows in ('-121\twind\t0\tbow\tNone\t200\n', '30\tcast\t0\tstaff\tward\t200\n',
@@ -216,6 +235,11 @@ class Edit(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'confirmation'):
             reel.actions(shot, 'journal=5 focus=1 confirm=0', {}, True)
         reel.actions(shot, 'journal=5 focus=1 confirm=1\ncomplete=1', {}, True)
+        shot.name = 'Fitting'
+        self.assertTrue(reel.actions(shot, 'PASS equipment focus\ncomplete=1', {}, True)['equipment_focus'])
+        for wrong in ('FAIL equipment focus', 'NOT PASS equipment focus', 'PASS equipment focusless'):
+            with self.assertRaisesRegex(ValueError, 'inspection'):
+                reel.actions(shot, wrong, {}, True)
         shot.name = 'Reading'
         plaque = 'REGIA film read frame=21 plaque=14\nREGIA film guide plaque=14'
         self.assertEqual(reel.actions(shot, plaque, {}, True)['plaque'], 21)

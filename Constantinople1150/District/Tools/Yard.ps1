@@ -4,7 +4,7 @@
 param(
     [ValidateSet('Check','Arm','Talent','Train','Magic','Guard','Bow','Spell','Result','TestGear','TestMenu','TestAI','TestVisit','TestPad',
         'Arrival','Nave','Gold','Senate','Chalke','Dusk','Map','Market','Well','Bakery','Pottery','City','Journal','TestKnot',
-        'Balance','Knot','Reading','TestBench','Study','Weaver','Triumph')]
+        'Balance','Knot','Reading','TestBench','Study','Weaver','Triumph','Fitting')]
     [string]$Shot='Check',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group=('Yard'+(Get-Date -Format 'yyyyMMddHHmmss')),
     [ValidateRange(1,3600)][int]$Frames=1,
@@ -19,6 +19,8 @@ $ErrorActionPreference='Stop'
 if($Shot -in 'TestVisit','TestPad' -and $Frames -lt 360){$Frames=360}
 if($Shot -eq 'TestKnot' -and $Frames -lt 1190){$Frames=1190}
 if($Shot -eq 'TestBench' -and $Frames -lt 420){$Frames=420}
+if($Shot -eq 'Fitting' -and $Frames -lt 150){$Frames=150}
+if($Shot -eq 'Result' -and $Frames -lt 140){$Frames=140}
 . "$PSScriptRoot/Activity.ps1"
 $root=Split-Path -Parent $PSScriptRoot
 $activity=Get-DistrictEditorState
@@ -82,6 +84,8 @@ if($Shot -eq 'Check'){
         TestBench='408 close on foot'
         TestKnot="equipped=$reward"
         Study='combat study'
+        Fitting='equipment focus'
+        Result='bout review'
         Balance='3D evidence Balance'
         Knot='3D evidence Knot'
     }

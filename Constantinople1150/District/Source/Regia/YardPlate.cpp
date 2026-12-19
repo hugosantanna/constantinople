@@ -35,7 +35,9 @@ void Shield(FBench& B,FName Id)
           EFinish::Metal,Small?Brass:Iron);
     Strip({{.904,.03},{.908,.31},{.927,.31},{.929,.03}},EFinish::Metal,Brass);
     Strip({{.756,.17},{.766,.17}},EFinish::Metal,Gilt);
-    Strip({{.382,.15},{.397,.15}},Finish,Small?Brass:Second);
+    // The chased circle passes over the rays. A two-tenths millimetre
+    // separation disappears near the chord across the curved face.
+    Strip({{.382,.32},{.397,.32}},Finish,Small?Brass:Second);
     const int32 Rays=Small?10:Kite?8:12;
     for(int32 I=0;I<Rays;++I)
     {
@@ -46,7 +48,7 @@ void Shield(FBench& B,FName Id)
             constexpr double Q[]={.291,.425,.579,.736},W[]={.153,.245,.083,.008};
             B.Grid(Finish,4,2,false,[&](int32 J,int32 K)->FPoint
             {
-                return {Point(A+D*(K==0?.001:W[J]),Q[J],.17),I%2?Second:Small?Brass:0xe1bf82};
+                return {Point(A+D*(K==0?0.:W[J]),Q[J],.17),I%2?Second:Small?Brass:0xe1bf82};
             });
             TArray<FVector> Loop;
             for(int32 J=0;J<=6;++J)

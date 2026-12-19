@@ -41,6 +41,8 @@ NOTES = {
                 (88, '[Clay shatters on stone.]', '[Barro se partindo na pedra.]')],
     'Arm': [(6, 'B opens the Bronze Yard from the city. Try a weapon before equipping it.',
              'B abre o Pátio de Bronze na cidade. Veja a arma antes de equipá-la.')],
+    'Fitting': [(5, 'Press R or click the right stick\nto inspect your gear up close.',
+                 'Use R ou aperte o analógico direito\npara examinar seu equipamento.')],
     'Talent': [(5, 'K opens the talent tree.\nLight step unlocks True flight.',
                 'K abre os talentos.\nPasso leve libera Voo certeiro.')],
     'Magic': [(6, 'Assign a spell to each of the keys 1, 2 and 3.',

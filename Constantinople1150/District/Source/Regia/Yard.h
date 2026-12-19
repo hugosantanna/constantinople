@@ -106,6 +106,14 @@ struct FYardIntent
     void Queue(FName Key){Press=Key;Buffer=.18f;}
 };
 
+// One set per fighter and fresh bout, retained between rounds and during
+// inventory changes. The presentation event list only retains two seconds.
+struct FYardRecord
+{
+    int32 Landed=0,Missed=0,Parried=0,Blocked=0,Broken=0,Exhausted=0,Deflected=0;
+    float Damage=0,Healing=0;
+};
+
 struct FYard
 {
     // Side 0 = visitor. Side 1 = trainer.
@@ -117,6 +125,8 @@ struct FYard
     TArray<FYardEvent> Events;
     TArray<FYardShot> Shots;
     FYardIntent Input[2];
+    FYardRecord Record[2];
+    float FightSeconds=0;
     FYardFighter Kept[2];
     FYardProfile Match,NextBuild;
     int32 MatchSite=0,NextSite=0;

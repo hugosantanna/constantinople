@@ -481,16 +481,74 @@ struct FPanel : FPaint
         FlowerRule(MidX-154,Y+63,308);
     }
 
+    FString Coaching()const
+    {
+        const auto& R=Game.Record[0];
+        if(Game.Profile.Mode=="drill"&&Game.Passes>=5)
+            return T(TEXT("Five clean defences. Try the same timing in a duel."),
+                TEXT("Cinco defesas. Repita o mesmo ritmo num duelo."));
+        if(R.Broken)
+            return T(TEXT("Your guard broke. Lower it between blows to recover stamina."),
+                TEXT("Sua guarda cedeu. Baixe a guarda entre os golpes para recuperar o vigor."));
+        if(R.Deflected>=2&&Game.Items.FindChecked(You.Weapon()).Family!="bow")
+            return T(TEXT("Leon is reading your rhythm. Delay the next swing or use a bash."),
+                TEXT("Leão já pegou seu ritmo. Atrase o golpe ou dê um empurrão."));
+        if(R.Exhausted)
+            return T(TEXT("You ran short of stamina. Leave enough for a last dodge."),
+                TEXT("Faltou vigor. Guarde uma reserva para a última esquiva."));
+        if(R.Missed>R.Landed&&Game.Items.FindChecked(You.Weapon()).Family=="bow")
+            return T(TEXT("Most shots missed. Release as Leon finishes his sidestep."),
+                TEXT("Vários tiros erraram. Dispare quando Leão terminar o passo lateral."));
+        if(R.Missed>R.Landed)
+            return T(TEXT("Most attacks missed. Let Leon close the gap before you strike."),
+                TEXT("Vários golpes erraram. Deixe Leão chegar mais perto antes de atacar."));
+        if(R.Parried&&You.Has("riposte"))
+            return T(TEXT("You found the parry. Counter within two seconds for extra damage."),
+                TEXT("Você aparou o golpe. Contra-ataque em dois segundos para causar mais dano."));
+        if(R.Blocked>=2&&!R.Parried)
+            return T(TEXT("Try guarding later. Catch the blade just before contact."),
+                TEXT("Tente erguer a guarda mais tarde, pouco antes do impacto."));
+        if(Game.Record[1].Damage>0&&Game.Items.FindChecked(Foe.Weapon()).Family=="bow")
+            return T(TEXT("Step across the line of fire as Leon releases the string."),
+                TEXT("Dê um passo de lado quando Leão soltar a corda."));
+        if(Game.Record[1].Damage==0&&R.Landed)
+            return T(TEXT("Untouched. Try that opening against a different build."),
+                TEXT("Sem sofrer dano. Experimente a mesma abertura contra outra classe."));
+        return T(TEXT("Watch the weapon hand. Raise your guard at the last moment."),
+            TEXT("Observe a mão da arma. Levante a guarda no último instante."));
+    }
+
+    void ReviewLine(float Y)
+    {
+        const auto& R=Game.Record[0];
+        const int32 Attempts=R.Landed+R.Missed+R.Deflected;
+        auto Column=[&](int32 Index,const FString& Name,const FString& Value,FTint Color)
+        {
+            const float X=MidX+float(Index-2)*126;
+            if(Index>0)Line(X-63,Y-23,X-63,Y+20,Fade(Brass,.37f));
+            Mid(Name,X,Y-16,16,Mist,120);
+            Mid(Value,X,Y+10,25,Color,120);
+        };
+        Column(0,T(TEXT("Fight time"),TEXT("Tempo em luta")),
+            FString::Printf(TEXT("%d:%02d"),int32(Game.FightSeconds)/60,int32(Game.FightSeconds)%60),Ivory);
+        Column(1,T(TEXT("Hits"),TEXT("Acertos")),FString::Printf(TEXT("%d / %d"),R.Landed,Attempts),Gold);
+        Column(2,T(TEXT("Dealt"),TEXT("Dano causado")),FString::FromInt(FMath::RoundToInt(R.Damage)),Up);
+        Column(3,T(TEXT("Taken"),TEXT("Dano sofrido")),FString::FromInt(FMath::RoundToInt(Game.Record[1].Damage)),Rose);
+        Column(4,T(TEXT("Parries"),TEXT("Aparadas")),FString::FromInt(R.Parried),Ivory);
+    }
+
     void Curtain()
     {
         // Match the journal and equipment sheets without adding font measurement to combat.
         UseGuideType();
         const bool Pause=Game.Page=="pause";
         const bool Won=Game.Winner==0;
-        const float X=MidX-331,Y=H*.5f-185;
+        const bool Review=!Pause||Game.FightSeconds>0;
+        const float Extra=Review?(Pause?85.f:123.f):0.f;
+        const float X=MidX-331,Y=(H-370-Extra)*.5f;
         const auto Tint=Pause?Gold:Won?Up:Down;
         Rect(0,0,W,H,Fade(Ink,.45f));
-        Plate(X,Y,662,370,Brass,Fade(Ink,.93f),19,1.45f);
+        Plate(X,Y,662,370+Extra,Brass,Fade(Ink,.93f),19,1.45f);
         FlowerRule(X+61,Y+29,540);
         Mid(Title(),MidX,Y+60,20,Gold);
         const FString Heading=Pause?T(TEXT("Paused"),TEXT("Em pausa")):
@@ -498,7 +556,7 @@ struct FPanel : FPaint
             T(TEXT("Defeat"),TEXT("Derrota"));
         Mid(Heading,MidX,Y+102,44,Ivory);
         const FString Score=FString::Printf(TEXT("%d    /    %d"),Game.Score[0],Game.Score[1]);
-        Mid(Score,MidX,Y+153,31,Tint);
+        Mid(Score,MidX,Y+153,28,Tint);
         End(Weapon(You),MidX-80,Y+153,19,Ivory,216);
         Label(Trainer(),MidX+80,Y+153,19,Ivory,216);
         FString Note;
@@ -507,23 +565,24 @@ struct FPanel : FPaint
         else if(Won&&Game.WonCoins>0)
             Note=T(TEXT("Purse   +"),TEXT("Recompensa   +"))+FString::FromInt(Game.WonCoins)+
                 T(TEXT(" coins"),TEXT(" moedas"));
-        else if(Foe.Weapon()=="bow"||Foe.Weapon()=="longbow"||Foe.Weapon()=="crossbow")
-            Note=T(TEXT("Move across the shot as the string comes back."),
-                TEXT("Quando a corda esticar, atravesse a linha de tiro."));
-        else if(You.Stamina<.2f*You.Stats.Stamina)
-            Note=T(TEXT("Lower your guard between blows to recover stamina."),
-                TEXT("Baixe a guarda entre os golpes para recuperar o vigor."));
-        else Note=T(TEXT("Watch the weapon hand. Raise your guard at the last moment."),
-            TEXT("Observe a mão da arma. Levante a guarda no último instante."));
+        else if(Game.Profile.Mode=="drill")Note=T(TEXT("Drill complete"),TEXT("Treino concluído"));
+        else Note=Game.Difficulties.FindChecked(Game.Profile.Difficulty).Name(PT);
         Mid(Note,MidX,Y+204,21,Pause?Gold:Mist,598);
         Rule(X+35,Y+235,592);
+        if(Review)
+        {
+            ReviewLine(Y+278);
+            if(!Pause)Mid(Coaching(),MidX,Y+328,18.5f,Ivory,606);
+            Rule(X+35,Y+235+Extra,592);
+        }
+        const float Footer=Y+Extra;
         Mid(Game.UsingPad?T(TEXT("A   New bout"),TEXT("A   Novo combate")):
-            T(TEXT("Enter   New bout"),TEXT("Enter   Novo combate")),MidX,Y+264,24,Light);
+            T(TEXT("Enter   New bout"),TEXT("Enter   Novo combate")),MidX,Footer+264,24,Light);
         Mid(Game.UsingPad?T(TEXT("View   Equipment      Click left stick   Return to the city"),
             TEXT("View   Equipamento      Aperte o analógico esquerdo para voltar à cidade")):
             T(TEXT("I   Equipment      K   Talents      B   Return to the city"),
-              TEXT("I   Equipamento      K   Talentos      B   Voltar à cidade")),MidX,Y+305,19,Ivory,612);
-        Mid(PT?TEXT("P   English"):TEXT("P   Português"),MidX,Y+340,16,Mist);
+              TEXT("I   Equipamento      K   Talentos      B   Voltar à cidade")),MidX,Footer+305,19,Ivory,612);
+        Mid(PT?TEXT("P   English"):TEXT("P   Português"),MidX,Footer+340,16,Mist);
     }
 
     void Paint()

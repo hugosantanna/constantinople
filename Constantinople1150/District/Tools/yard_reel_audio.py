@@ -38,7 +38,7 @@ LOOPS = {
     'City': [('LoopBreeze', .010), ('LoopBosphorus', .004)]
 }
 YARD = [('LoopBreeze', .007), ('LoopVoices1', .004)]
-MENUS = ('Arm', 'Talent', 'Magic', 'Train')
+MENUS = ('Arm', 'Fitting', 'Talent', 'Magic', 'Train')
 
 
 def read_wav(path):

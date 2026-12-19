@@ -13,6 +13,21 @@ void FYard::Event(FName Kind,int32 Side,float Damage,FName Type,bool Critical,FN
     E.Type=Type;E.Resource=Resource;E.Damage=Damage;E.Critical=Critical;
     E.Clock=Clock;E.Duration=A.Action.Duration;E.Contact=A.Action.Contact;
     const bool Hit=Kind=="impact"||Kind=="block"||Kind=="parry"||Kind=="break";
+    if(Page=="arena"&&Phase=="fight")
+    {
+        auto& Offence=Record[Side];
+        auto& Defence=Record[1-Side];
+        if(Kind=="parry"){++Defence.Parried;++Offence.Deflected;}
+        else if(Kind=="miss")++Offence.Missed;
+        else if(Hit)
+        {
+            ++Offence.Landed;
+            if(Kind=="block")++Defence.Blocked;
+            if(Kind=="break")++Defence.Broken;
+        }
+        else if(Kind=="out"&&Resource=="stamina")++Offence.Exhausted;
+        else if(Kind=="heal")Offence.Healing+=Damage;
+    }
     E.At=(Hit?B.Feet:A.Feet)+FVector(0,0,Kind=="step"?2:Kind=="heal"?106:122);
     if(Origin)E.At=*Origin;
     if(const auto* Armour=Items.Find(B.Gear.FindRef("torso")))E.Material=Armour->Type;
@@ -42,6 +57,8 @@ void FYard::Fight()
     Page="arena";Round=1;Score[0]=Score[1]=0;WonCoins=0;
     Dice.Initialize(115011+Wins*103+Losses*251);
     Clock=0;Fraction=0;Serial=0;Drill=0;Passes=0;CameraHit=0;
+    FightSeconds=0;
+    for(auto& Stats:Record)Stats=FYardRecord{};
     Events.Reset();
     PrepareRound();
     UpdateCamera(0,16.f/9.f);
@@ -110,7 +127,9 @@ void FYard::Act(int32 Side,float Dt)
     for(auto& Pair:A.Effects)Pair.Value=YardDown(Pair.Value,Dt);
     if(A.Effects.FindRef("burn")>0)
     {
+        const float Before=A.HP;
         A.HP=FMath::Max(0.f,A.HP-2.4f*Dt*(1.f-A.Stats.Resist));
+        Record[1-Side].Damage+=Before-A.HP;
         A.LastHurt=Clock;
     }
     if(A.HP<=0||X.Kind=="down")return;
@@ -264,6 +283,7 @@ void FYard::Step(float Dt,bool Think)
         }
         return;
     }
+    FightSeconds+=Dt;
     if(Think)Decide(Dt);
     Position(Dt);
     for(int32 Side=0;Side<2;Side++)Act(Side,Dt);

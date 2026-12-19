@@ -474,15 +474,18 @@ void ADistrictMode::Tick(float Dt)
         if(Journal&&!Yard&&!bInBackground)
         {
             if(!Trade.Active())Journal->Receipt(Trade.Orders,bPortuguese);
+            const bool Before=bPortuguese;
             if(Journal->Handle(*PC,bPortuguese,FreeHands&&!bPhotograph))
             {
+                if(!bFilm&&Before!=bPortuguese)SavePreferences();
                 Intro=0;V->GetCharacterMovement()->StopMovementImmediately();bSkipMouse=true;
                 return;
             }
             if(FreeHands&&!bPhotograph)Journal->Flash=FMath::Max(0.f,Journal->Flash-Dt);
         }
         if((!Yard||!Yard->Active())&&!bInBackground&&(bOpenYard||PC->WasInputKeyJustPressed(EKeys::B)||
-           PC->WasInputKeyJustPressed(EKeys::F6)||PC->WasInputKeyJustPressed(EKeys::Gamepad_LeftThumbstick))
+           PC->WasInputKeyJustPressed(EKeys::F6)||(PC->WasInputKeyJustPressed(EKeys::Gamepad_LeftThumbstick)&&
+           !PC->IsInputKeyDown(EKeys::Gamepad_RightShoulder)))
            &&FreeHands&&Pedestrians.IsValid()&&Pedestrians->HasVisitor())
         {
             bOpenYard=false;
@@ -492,7 +495,9 @@ void ADistrictMode::Tick(float Dt)
         }
         if(Yard&&Yard->Active())
         {
+            const bool Before=bPortuguese;
             Yard->Tick(this,V,PC,Dt);
+            if(!bFilm&&Before!=bPortuguese)SavePreferences();
             if(Journal)Journal->Practice(*Yard);
             if(!Yard->Active()){Yard.Reset();bSkipMouse=true;bCursorVisible=false;}
             return;

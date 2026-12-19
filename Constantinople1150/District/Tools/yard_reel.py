@@ -28,7 +28,7 @@ LENGTHS = {
     'Arrival': 180, 'Nave': 240, 'Gold': 150, 'Dusk': 150,
     'Senate': 150, 'Reading': 120, 'Chalke': 150, 'Triumph': 150,
     'Map': 99, 'Market': 180, 'Weaver': 105,
-    'Well': 150, 'Bakery': 420, 'Pottery': 159, 'Arm': 150,
+    'Well': 150, 'Bakery': 420, 'Pottery': 159, 'Arm': 150, 'Fitting': 150,
     'Talent': 120, 'Magic': 120, 'Train': 120, 'Study': 180, 'Guard': 210,
     'Bow': 180, 'Spell': 240, 'TestAI': 210, 'Result': 140,
     'Journal': 150, 'Balance': 126, 'Knot': 126, 'City': 150
@@ -57,7 +57,8 @@ CHAPTERS = {
 # Review at action beats. Samples are original, uncaptioned frames.
 BEATS = {
     'Bakery': [99, 176, 279, 333], 'Pottery': [29, 74, 100, 139],
-    'Well': [2, 31, 73, 123], 'Dusk': [18, 58, 74, 133]
+    'Well': [2, 31, 73, 123], 'Dusk': [18, 58, 74, 133],
+    'Fitting': [31, 69, 105, 144], 'TestAI': [29, 44, 47, 117]
 }
 
 
@@ -373,6 +374,10 @@ def actions(shot, log, mix, strict):
             timings['choice'] = 'second, awaiting confirmation'
         if shot.name == 'Study' and 'PASS combat study' not in log:
             raise ValueError('Incomplete combat study')
+        if shot.name == 'Fitting':
+            if not re.search(r'(?m)^PASS equipment focus\b', log):
+                raise ValueError('Incomplete equipment inspection')
+            timings['equipment_focus'] = True
         if shot.name in ('Balance', 'Knot'):
             if not re.search(rf'(?im)^PASS 3D evidence {shot.name}\s*$', log):
                 raise ValueError(f'No settlement object found for {shot.name}')
@@ -516,7 +521,7 @@ def main(argv=None):
     p.add_argument('--require-events', action='store_true', help='Verify the greeting, purchase, throw and combat cues')
     p.add_argument('--threads', type=int, choices=range(1, 17), default=3)
     args = p.parse_args(argv)
-    pickups = {'Balance', 'Knot', 'TestAI', 'Study', 'Triumph', 'Weaver'}
+    pickups = {'Balance', 'Knot', 'TestAI', 'Study', 'Fitting', 'Triumph', 'Weaver'}
     if not args.journal:
         pickups.add('Journal')
     if not args.reading:

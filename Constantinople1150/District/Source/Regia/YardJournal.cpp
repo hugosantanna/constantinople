@@ -146,19 +146,19 @@ bool FYardJournal::Handle(APlayerController& PC,bool& PT,bool Available)
         Open=false;Confirm=false;Flash=0;Cursor(false);
         return true;
     }
-    if(Press(EKeys::P)){PT=!PT;Compose(PT);}
+    if(Press(EKeys::P)){PT=!PT;Pad=false;Cursor(!Choices.IsEmpty());Compose(PT);return true;}
     // The mouse may inspect a branch, never sign it. Consume the entire tick
     // even if the mouse and a confirmation key went down at the same time.
     if(!Choices.IsEmpty()&&Press(EKeys::LeftMouseButton))
     {
-        Cursor(true);
+        Pad=false;Cursor(true);
         float X=0,Y=0;
         int32 Width=0,Height=0;
         PC.GetViewportSize(Width,Height);
         const int32 Hit=PC.GetMousePosition(X,Y)?ChoiceAt(X,Y,Width,Height):INDEX_NONE;
         if(Choices.IsValidIndex(Hit))
         {
-            Pad=false;Focus=Hit;Confirm=false;Compose(PT);
+            Focus=Hit;Confirm=false;Compose(PT);
         }
         return true;
     }

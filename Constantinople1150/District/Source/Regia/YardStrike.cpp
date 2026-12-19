@@ -13,7 +13,12 @@ void FYard::Strike(int32 Side)
         const FName Id=X.Spell;
         if(A.Stock.FindRef(Id)<=0)return;
         A.Stock[Id]--;A.Cooldowns.Add("flask",5.75f);
-        if(Id=="red")A.HP=FMath::Min(A.Stats.HP,A.HP+48);
+        if(Id=="red")
+        {
+            const float Before=A.HP;
+            A.HP=FMath::Min(A.Stats.HP,A.HP+48);
+            Record[Side].Healing+=A.HP-Before;
+        }
         if(Id=="blue")A.Mana=FMath::Min(A.Stats.Mana,A.Mana+55);
         if(Id=="green")A.Stamina=FMath::Min(A.Stats.Stamina,A.Stamina+65);
         Event("drink",Side,0,Id,false,Id);
@@ -215,6 +220,9 @@ void FYard::Impact(int32 Side,FName Kind,FName Spell,float Power,float Flight)
         }
     }
     B.Impulse+=(B.Feet-A.Feet).GetSafeNormal2D()*(Bash?365.:Broke?249.:Heavy?154.:69.);
+    // The damage readout shows the force of the blow. The record counts
+    // only health actually lost, even on a finishing blow.
+    Record[Side].Damage+=FMath::Min(B.HP,Damage);
     B.HP=FMath::Max(0.f,B.HP-Damage);
     B.LastHurt=Clock;
     Event(Outcome,Side,Damage,Type,Counter||FarEye,NAME_None,Kind,Spell);

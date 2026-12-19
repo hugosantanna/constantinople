@@ -192,7 +192,8 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         RequestEngineExit(TEXT("Yard film complete"));
         return true;
     }
-    const bool MenuTake=FilmShot=="Arm"||FilmShot=="Talent"||FilmShot=="Train"||FilmShot=="Magic"||FilmShot=="TestMenu";
+    const bool MenuTake=FilmShot=="Arm"||FilmShot=="Talent"||FilmShot=="Train"||FilmShot=="Magic"||
+        FilmShot=="TestMenu"||FilmShot=="Fitting";
     const bool Duel=FilmShot=="Guard"||FilmShot=="Bow"||FilmShot=="Spell"||FilmShot=="Result"||
         FilmShot=="TestGear"||FilmShot=="TestAI";
     if(FilmFrame==-120)
@@ -388,6 +389,12 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         else if(MenuTake)G.Menu->StageShot(G,FilmShot,FilmFrame);
         else RegiaYardFilm::Play(G,FilmShot,FilmFrame);
         G.Tick(this,V,PC,1.f/30.f);
+        if(FilmShot=="Fitting"&&FilmFrame>=0&&G.Menu&&G.Menu->FocusedPiece()&&
+            !FilmNotes.Contains(TEXT("PASS equipment focus")))
+            FilmNotes+=TEXT("PASS equipment focus\n");
+        if(FilmShot=="Result"&&FilmFrame==FilmLength-1)
+            FilmNotes+=FString::Printf(TEXT("%s bout review\n"),
+                G.Page=="result"&&G.Record[0].Landed>0&&G.Record[0].Damage>0?TEXT("PASS"):TEXT("FAILED"));
         if(G.Audio)G.Audio->Capture(FilmFrame,FilmLength,FilmFolder);
         if(FilmFrame>=0)
         {

@@ -6,10 +6,10 @@ The two viewer controls in this film are chapters and optional English or Brazil
 
 | Cut | Length | Scenes | Frames | Samples per channel | Chapters |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| City and yard, `--features` | 2 min 30 s | 28 | 4,500 | 7,200,000 | 14 |
+| City and yard, `--features` | 2 min 35 s | 29 | 4,650 | 7,440,000 | 14 |
 | Action first, `--short` | 1 min 35 s | 25 | 2,850 | 4,560,000 | 8 |
 
-Both versions show combat and both story endings. The longer cut also gives the visitor time to read the Senate House plaque, consult the district map and compare a strike in the F7 combat study. Pause the film to read a page in full.
+Both versions show combat and both story endings. The longer cut also shows the Senate House plaque, district map, equipment inspection and a comparison in the F7 combat study. Pause the film to read a page in full.
 
 ## Capture a new take
 
@@ -38,6 +38,7 @@ For production, capture each named shot from `--plan --features` with the indica
 | Market, Weaver, Well | The player moves among other people. The camera approaches the weaver’s indigo cover and wool. A neighbour gives one reply when greeted. |
 | Bakery, Pottery | A single purchase and transfer. A jug leaves the hand, hits the ground and breaks into physical pieces. |
 | Arm, Talent, Magic, Train | Weapon preview, a prerequisite learned before its child, a spell assigned to a slot and a change of opponent. |
+| Fitting | R or a click of the right stick moves in to inspect equipment. Follow the change of focus from the weapon to the shield and helmet. |
 | Study | The Bronze Yard’s F7 view compares the strike from two sets of parameters. The camera turns around the action. |
 | Guard, Bow, Spell, Result | Watch a parry and a block, follow an arrow from release to impact, show spell costs and confirm the bout finishes. |
 | TestAI | The player dodges as Leon attacks. The take must show the dodge and a trainer miss within twelve frames of one another while the first caption is still on screen. |
@@ -80,7 +81,7 @@ The native [yard synthesizer](../District/Source/Regia/YardAudio.cpp) plays orig
 
 The [edit](../District/Tools/yard_reel_audio.py) resamples to 48 kHz, exactly 1,600 samples per frame per channel. Each shot uses one recording. In a fight, audible `Yard.wav` takes precedence to prevent double strikes. The test suite checks this sample by sample.
 
-The four menu shots keep the live `Room.wav` ambience to preserve the level of street noise while the player chooses gear. Each recorded selection or learning cue must match the separate event track with a correlation of 0.38 or better within one frame. If one fails, the editor keeps the isolated track for the whole shot. The first five measured cues fell between 2.67 ms and 13.31 ms before their frame markers. See `menu_cues` in `reel.json` for each match.
+The menu shots keep the live `Room.wav` ambience to preserve the level of street noise while the player chooses gear. Each recorded selection or learning cue must match the separate event track with a correlation of 0.38 or better within one frame. If one fails, the editor keeps the isolated track for the whole shot. The first five measured cues fell between 2.67 ms and 13.31 ms before their frame markers. See `menu_cues` in `reel.json` for each match.
 
 The other city shots use the Unreal mixer. When a room take is missing or running on another clock, the editor mixes the project's own ambient beds and effects. Contact markers in the Unreal log locate the clay break, coin and bite. Market footsteps then use the staged walking cadence. See `reel.json` for the source and timing per shot. No system recording or microphone is involved.
 

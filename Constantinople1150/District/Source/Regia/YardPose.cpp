@@ -419,6 +419,85 @@ static void Brush(FActing& P,const FYardFigure& Figure,const FYardFighter& F,
     P.Stroke=Mix(P.Stroke,Return,Enter*(1.-Ramp(Gap,Meter,Meter+19.)));
 }
 
+// A weapon-only guard crosses from the right side of the wearer to
+// their left. Solve both arcs about the same spot, between the grip
+// and tip. A shield catch uses the rim instead, in Intercept below.
+static FVector Crossing(int32 Wearer,double Gap)
+{
+    return FVector(15.4,41.+3.2*Ramp(Gap,94.,166.),Wearer==1?149.1:144.6);
+}
+
+static FStroke Bar(const FYardFighter& F,const FYardFigure& Figure,bool Linked)
+{
+    const auto Mark=Crossing(F.Side,Figure.Gap);
+    auto Stroke=Linked?Pair:Free;
+    const double Reach=Linked?10.5:31.;
+    const double Flex=Beat(Figure.GuardImpact,.006,.069,.094,.212);
+    const double DX=Linked?.23:.147,DZ=Linked?1.74:.66;
+    Stroke.Grip=(Mark-FVector(Reach,DX*Reach,DZ*Reach)+FVector(-2.6,-5.4,-3.2)*Flex)*
+        (F.Side==1?173.1/177.:173.1/171.2);
+    Stroke.Bearing=FMath::Atan2(1.,DX)/Rad;
+    Stroke.Pitch=FMath::Atan2(DZ,FMath::Sqrt(1.+DX*DX))/Rad-5.*Flex;
+    Stroke.Roll=Linked?-41.:31.;
+    Stroke.Swivel=Linked?57.:18.;
+    Stroke.RearSwivel=-92.;
+    Stroke.RearRoll=39.;
+    Stroke.Lean=7.-4.*Flex;
+    Stroke.Yaw=4.-6.*Flex;
+    Stroke.Hips=FVector(-1.8,-.7,-8.1-2.9*Flex);
+    return Stroke;
+}
+
+static void CrossBlades(FActing& P,const FYardFigure& Figure,const FYardFighter& F,
+                        bool Heavy,double Before,double After)
+{
+    const bool Met=Figure.BladeImpact>=0.;
+    if((!Met&&!Figure.HasGuard)||!Figure.OpposingShield.IsNone()||YardForge::Launcher(Figure.OtherWeapon))return;
+    const double Gap=Met?Figure.CheckedGap:FMath::Max(94.,Figure.Gap-P.Footing.Remaining);
+    if(Gap<90.||Gap>YardForge::Length(F.Weapon())+92.)return;
+    const auto C=Crossing(1-F.Side,Gap);
+    const double Span=Gap-C.Y;
+    const double Grip=FMath::Clamp(Span-24.,P.Linked?40.:31.,P.Linked?63.:61.);
+    const double Length=Span-Grip;
+    const double X0=P.Linked?-4.:-21.;
+    const double DX=(-C.X-X0)/Length,DZ=Heavy?.405:.139;
+    const bool HighBar=YardForge::TwoHands(Figure.OtherWeapon);
+    const double LongReach=Ramp(Gap,128.,171.);
+    const double Edge=HighBar?
+        (P.Linked?6.22+.81*LongReach+(Heavy?.51*Ramp(Gap,94.,116.):0.):
+         7.55-.39*Ramp(Gap,94.,138.)-.99*LongReach+(Heavy?0.:.76-.27*LongReach)):
+        4.10+(P.Linked?0.:Heavy?.39:-.32)-.147*LongReach;
+    auto Hit=P.Linked?Sample(Hammer,.54):Sample(Hard,.537);
+    Hit.Grip=FVector(X0,Grip,C.Z+Edge-DZ*Length)*(F.Side==1?173.1/177.:173.1/171.2);
+    Hit.Bearing=FMath::Atan2(DX,1.)/Rad;
+    Hit.Pitch=FMath::Atan2(DZ,FMath::Sqrt(1.+DX*DX))/Rad;
+    Hit.Roll=P.Linked?-57.:Heavy?-18.:-21.;
+    Hit.Swivel=P.Linked?27.:Heavy?41.:64.;
+    Hit.RearRoll=-43.;
+    Hit.RearSwivel=-73.;
+    Hit.Yaw=-11.;
+    Hit.Lean=8.;
+    if(!Met)
+    {
+        const double Wind=1.-Ramp(Before,.807,1.);
+        Hit.Pitch+=(Heavy?36.:13.)*Wind;
+        Hit.Bearing-=(Heavy?5.:31.)*Wind;
+        const double Rise=Ramp(Before,Heavy?.739:.605,.953)*Figure.OpposingGuard;
+        P.Stroke=Mix(P.Stroke,Hit,Rise);
+        return;
+    }
+    auto Lifted=Hit;
+    Lifted.Pitch+=42.;
+    Lifted.Bearing-=27.;
+    Lifted.Grip+=FVector(-4.,P.Linked?5.:-9.,6.);
+    Lifted.Yaw+=15.;
+    Lifted.Lean-=8.;
+    const double T=Figure.BladeImpact;
+    const double Release=Figure.Turned?Ramp(T,.141,.60):Ramp(After,.242,.98);
+    P.Stroke=Mix(Mix(Hit,Lifted,Ramp(T,.012,.135)),P.Linked?Pair:Free,Release);
+    P.Blow=FMath::Max(P.Blow,1.-Ramp(T,.037,.143));
+}
+
 static void Intercept(FActing& P,const FYardFigure& Figure,const FYardFighter& Fighter,
                       bool Heavy,double Before,double After)
 {
@@ -505,6 +584,8 @@ static FActing Plan(FYardFigure& Figure,const FYardFighter& F,float Dt)
     Figure.Gait=FMath::Frac(Figure.Gait+float(Advance*Rate/(127.+86.*Figure.Run)));
     Figure.Guard=FMath::FInterpConstantTo(Figure.Guard,F.Guarding||A.Kind=="block"?1.f:0.f,Advance,10.4f);
     P.Guard=Ease(Figure.Guard);
+    if(Figure.GuardImpact>=0.&&(F.Guarding||A.Kind=="idle"||A.Kind=="move"))
+        P.Guard=FMath::Max(P.Guard,1.-Ramp(Figure.GuardImpact,.05,.171));
     P.Bash=A.Kind=="bash"?Ease(Before)*(1.-Ramp(After,.02,.78)):0.;
     P.Hit=A.Kind=="hit"||A.Kind=="stagger"?Beat(T,0.,.19,.44,1.):0.;
     P.Down=A.Kind=="down"||(F.HP<=0.f&&!F.Menu)?Ramp(Time,0.,.64):0.;
@@ -549,10 +630,13 @@ static FActing Plan(FYardFigure& Figure,const FYardFighter& F,float Dt)
     }
     if(Attack&&!P.Launcher)Brush(P,Figure,F,Strong,Before,After);
     if((Attack||Figure.Turned)&&!P.Launcher)
-        Intercept(P,Figure,F,Figure.Turned?Figure.BindKind=="heavy":Strong,Before,After);
+    {
+        const bool Force=Figure.Turned?Figure.BindKind=="heavy":Strong;
+        Intercept(P,Figure,F,Force,Before,After);
+        CrossBlades(P,Figure,F,Force,Before,After);
+    }
     auto& S=P.Stroke;
-    const FStroke Stop=P.Linked?FStroke{0.,{-16.,58.1,130.1},-67.,41.,-92.,4.,-36.,-31.,-6.,9.,{0.,1.6,-9.7}}:
-        FStroke{0.,{-23.,46.5,118.9},69.,37.,51.,12.,0.,0.,-3.,8.,{-1.7,1.6,-7.8}};
+    const FStroke Stop=Bar(F,Figure,P.Linked);
     if(!P.Launcher)
     {
         if(F.Shield().IsNone()||P.Linked)S=Mix(S,Stop,P.Guard);
@@ -594,7 +678,7 @@ static FActing Plan(FYardFigure& Figure,const FYardFighter& F,float Dt)
     const double Gait=Figure.Gait*2.*UE_DOUBLE_PI;
     const double Moving=Figure.Walk;
     const double Sway=Moving*FMath::Sin(Gait),Bounce=Moving*FMath::Cos(2.*Gait-.275);
-    const double Calm=(1.-P.Blow)*(1.-P.Down)*(1.-P.Aim);
+    const double Calm=(1.-P.Blow)*(1.-P.Down)*(1.-P.Aim)*(1.-(P.Linked||F.Shield().IsNone()?P.Guard:0.));
     S.Grip+=FVector(.76*Pulse+1.94*Sway,-1.52*Sway+.7*Pulse,1.06*Pulse-2.33*Bounce)*Calm;
     S.Pitch+=Calm*(1.75*Pulse+3.86*Sway);
     S.Bearing+=Calm*(1.4*Pulse-4.2*Sway);

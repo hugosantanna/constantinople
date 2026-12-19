@@ -63,10 +63,14 @@ bool FYard::Verify(FString& Report)
     }
     Setup("sword",290);G.Input[0].Queue("light");Run(45);
     Require(Found("miss")&&B.HP==B.Stats.HP,TEXT("out of reach"));
+    Require(G.Record[0].Missed==1&&G.Record[0].Landed==0&&G.Record[0].Damage==0,TEXT("miss recorded"));
     Setup("sword",150);G.Input[1].Queue("light");Run(23);G.Input[0].Block=true;Run(14);
     Require(Found("parry")&&A.HP==A.Stats.HP&&A.CounterTime>0,TEXT("kite counter window"));
+    Require(G.Record[0].Parried==1&&G.Record[1].Deflected==1&&G.Record[1].Damage==0,TEXT("credit defender"));
     Setup("sword",150);G.Input[1].Queue("light");G.Input[0].Block=true;Run(45);
     Require(Found("block")&&A.HP<A.Stats.HP&&A.Stamina<A.Stats.Stamina,TEXT("early guard chip"));
+    Require(G.Record[0].Blocked==1&&FMath::IsNearlyEqual(A.Stats.HP-A.HP,G.Record[1].Damage,.001f),
+        TEXT("guard record counts chip"));
     Setup("axe",150);G.Input[1].Queue("light");Run(20);G.Input[0].Queue("dodge");Run(20);
     Require(A.HP==A.Stats.HP&&Found("dodge"),TEXT("dodge"));
     Setup("sword",175);A.HP=A.Mana=A.Stamina=10;A.LastEffort=A.LastSpell=A.LastHurt=G.Clock;
@@ -77,10 +81,17 @@ bool FYard::Verify(FString& Report)
     const float HeldHP=A.HP;
     G.OpenMenu("gear");G.Change("equip","longsword");G.CloseMenu();
     Require(A.Weapon()=="sword"&&A.HP==HeldHP&&G.Page=="pause",TEXT("pause snapshot"));
+    const float ActiveTime=G.FightSeconds;
+    G.Advance(.1f);
+    Require(FMath::IsNearlyEqual(G.Record[0].Healing,48.f,.001f)&&G.FightSeconds==ActiveTime,
+        TEXT("pause preserves recovery record and clock"));
     G.Fight();Require(A.Weapon()=="longsword"&&A.Shield().IsNone(),TEXT("next duel"));
+    Require(!G.Record[0].Landed&&G.Record[0].Healing==0&&G.FightSeconds==0,TEXT("fresh bout record"));
     Setup("sword",150);B.HP=1;G.Input[0].Queue("light");Run(66);
     Require(G.Phase=="finish"&&B.Action.Progress>0,TEXT("fall"));
     Run(80);Require(G.Page=="result"&&P.Coins==Default.Coins+15,TEXT("settlement"));
+    Require(G.Record[0].Landed==1&&G.Record[0].Damage>=1.f&&G.Record[0].Damage<3.f&&G.FightSeconds<1.f,
+        TEXT("exclude excess damage and settlement time"));
     G.Advance(.1f);Require(P.Coins==Default.Coins+15,TEXT("single payment"));
     {
         // At the purse limit the result must show the amount actually
@@ -104,6 +115,7 @@ bool FYard::Verify(FString& Report)
         }
         Require(Lesson.Page=="result"&&Lesson.Winner==0&&Lesson.Passes==5&&Lesson.Wins==0&&
                 Lesson.Profile.Coins==Before,TEXT("five live parries without duel credit"));
+        Require(Lesson.Record[0].Parried==5&&Lesson.Record[1].Deflected==5,TEXT("record the full drill"));
     }
     if(!ProfileFile.IsEmpty())
     {

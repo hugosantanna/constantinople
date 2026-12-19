@@ -601,6 +601,28 @@ void FYardMenu::StageShot(FYard& Game,FName Shot,int32 Frame)
     {
         if(!Game.SaveEnabled)Activate(Game,Action);
     };
+    if(Shot=="Fitting")
+    {
+        // The short edit continues the last view of Arm. Request 300 frames
+        // to inspect the other four slots. Exercise the menu's own filtering,
+        // anchors and framing, including the first movement into close view.
+        static const FName Parts[]={"weapon","shield","head","charm","torso","hands","legs","feet"};
+        static const FName Pieces[]={"emberblade","roundshield","helm","wave","mail","bracers","chausses","boots"};
+        static constexpr int32 Starts[]={0,37,75,112,150,187,225,262,300};
+        static constexpr float Turn[]={15.f,-6.f,3.f,-16.f,-20.f,-17.f,7.f,-11.f,7.f};
+        static_assert(UE_ARRAY_COUNT(Starts)==UE_ARRAY_COUNT(Turn)&&
+            UE_ARRAY_COUNT(Starts)==UE_ARRAY_COUNT(Parts)+1&&UE_ARRAY_COUNT(Parts)==UE_ARRAY_COUNT(Pieces));
+        int32 Section=0;
+        while(Section<7&&Frame>=Starts[Section+1])++Section;
+        if(Section>0&&Socket!=Parts[Section])Use({"socket",Parts[Section]});
+        Pick(Pieces[Section]);
+        if(Frame>=2&&!Inspecting)Use({"inspect",NAME_None});
+        if(Frame==38||Frame==115)Use({"equip",Pieces[Section]});
+        const float U=FMath::Clamp(float(Frame-Starts[Section])/(Starts[Section+1]-Starts[Section]),0.f,1.f);
+        Game.PreviewYaw=FMath::Lerp(Turn[Section],Turn[Section+1],U*U*(3.f-2.f*U));
+        Game.PreviewZoom=1.f;
+        return;
+    }
     const float T=FMath::Clamp(Frame/(Screen=="gear"?149.f:119.f),0.f,1.f);
     const float Ease=T*T*(3-2*T);
     if(Screen=="gear")

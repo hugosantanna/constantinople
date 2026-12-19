@@ -47,6 +47,12 @@ The rack loans all six basic melee weapons, three ranged weapons, two enchanted 
 
 A match is first to one, two or three wins. On victory, each required win pays 8, 15 or 24 practice coins by difficulty. Drills and stationary targets award no coins. The visitor starts each round with fresh flasks and a shared 5.75 second cooldown after drinking one. Health starts recovering after 5.5 seconds without damage at rest. Stamina and mana recover after 0.58 and 1.32 seconds without spending the resource. Enchanted weapons still work as physical weapons without mana.
 
+## Read a bout
+
+Pause for a running scorecard. The timer counts the fighting part of every round. It stops during the countdown, a fall, a menu or the combat study. Hits count attacks that reached the opponent, including a block that let some damage through. A parry credits the defender and adds a failed attempt to the attacker. A projectile is counted when it hits or misses. A wind-up interrupted before release adds no attempt.
+
+Damage dealt and taken include burning. A blow against a fighter with 3 health remaining contributes at most 3. Regeneration and healing never remove earlier damage from the report. The result gives one suggestion based on the bout, such as delaying a predictable strike after repeated parries. A new match clears the counters. The scorecard stays in memory for the current visit.
+
 ## Compare a strike in the combat study
 
 1. Equip a weapon and press **F7**. An independent three-second bout starts at half speed. The selected equipment, opponent and ground come from the live session. The test fighter earns no progress and the player’s original health and purse stay where they were.
@@ -72,6 +78,8 @@ $yard = '.\Constantinople1150\District\Tools\Yard.ps1'
 & $yard -Shot TestKnot -Frames 1190 -Step 30
 & $yard -Shot TestKnot -Frames 1190 -Step 30 -Portuguese
 & $yard -Shot TestGear -Frames 660 -Step 10
+& $yard -Shot Fitting -Frames 300 -Step 15
+& $yard -Shot Result -Frames 140 -Step 20 -Portuguese
 & $yard -Shot TestMenu -Frames 600 -Step 30 -Portuguese
 & $yard -Shot Guard -Frames 210 -Step 3 -Mix
 ```
@@ -80,7 +88,7 @@ $yard = '.\Constantinople1150\District\Tools\Yard.ps1'
 
 `TestBench` exercises the F7 controls and returning to the city. `TestKnot` chooses the balance in English and the knot in Portuguese for test coverage. Either choice is available in both languages during play. Each of these reviews requires the final in-game action in `result.txt`. Earlier builds could write a complete set of stills for a shot they did not understand.
 
-`TestGear` uses 60 frames per weapon. `TestMenu` previews four screens. Both use a fixed 30 Hz camera. Use `-Night` to check evening lighting, `-SystemFont` to compare the engine font, or `-Clean` to study a fighter without the HUD. Keep captures under the ignored `District/Checks/Yard` tree. See [the capture and editing guide](BronzeYardFilm.md) for frame checks, audio sync and captions.
+`TestGear` uses 60 frames per weapon. `TestMenu` previews four screens. `Fitting` shows the weapon, shield, helm and seal in its first 150 frames, then the remaining four slots by frame 300. `Result` verifies the report from the actual strikes. All use a fixed 30 Hz camera. Use `-Night` to check evening lighting, `-SystemFont` to compare the engine font, or `-Clean` to study a fighter without the HUD. Keep captures under the ignored `District/Checks/Yard` tree. See [the capture and editing guide](BronzeYardFilm.md) for frame checks, audio sync and captions.
 
 ## Code map
 

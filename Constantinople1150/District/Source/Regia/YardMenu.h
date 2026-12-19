@@ -17,6 +17,7 @@ struct FYardMenu
     bool Input(APlayerController& PC,FYard& Game,float Dt);
     void Reset();
     void InspectCamera(const FYard& Game,float Dt,FVector& Target,float& Height,float& Azimuth);
+    bool FocusedPiece()const{return Inspecting&&CloseBlend>.9f;}
     static bool Verify(FString& Report);
     void StageShot(FYard& Game,FName Shot,int32 Frame);
     static void TestPad(APlayerController& PC,const FYard* Game,int32 Frame,FString& Report);
