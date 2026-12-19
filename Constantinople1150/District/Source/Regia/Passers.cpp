@@ -835,7 +835,31 @@ void APassers::Routine(FNeighbour& N,const FVector& Walker,bool Evening,float Dt
         N.Stuck=N.Halt=N.BlockedTime=0.f;
         N.Speed=0.f;
         N.Rest=FMath::Frac(N.Rest+Dt*N.Motion/Rig.Idle.Duration);
-        N.WalkAlpha=FMath::Max(0.f,N.WalkAlpha-Dt*4.7f);
+        // A caller can arrive with a passing offset across the doorway.
+        // Ease back toward the surveyed stop only when each step takes
+        // the caller farther from the visitor. Keep the visit and its clock.
+        bool StepAside=false;
+        const FVector Gap=N.Location-Walker;
+        if(H.Task==5&&!Evening&&!GreetingNow&&FMath::Abs(Gap.Z)<173.&&
+            Gap.SizeSquared2D()<FMath::Square(119.)&&Gap.Dot(N.Offset)<0.)
+        {
+            const FVector P=FMath::VInterpConstantTo(N.Location,N.Base,Dt,80.f);
+            const bool Occupied=Neighbours.ContainsByPredicate([&](const FNeighbour& Other)
+            {
+                return &Other!=&N&&FMath::Abs(Other.Location.Z-P.Z)<139.&&
+                    FVector::DistSquared2D(P,Other.Footprint())<FMath::Square(48.+Other.ExtraRadius());
+            });
+            if(!Occupied)
+            {
+                const float Travel=FVector::Dist2D(P,N.Location);
+                N.Walk=FMath::Frac(N.Walk+Travel/(Rig.Stride*N.Scale));
+                N.Location=N.Last=P;
+                N.Offset=P-N.Base;
+                StepAside=true;
+            }
+        }
+        N.WalkAlpha=StepAside?FMath::FInterpConstantTo(N.WalkAlpha,.68f,Dt,5.47f):
+            FMath::Max(0.f,N.WalkAlpha-Dt*4.7f);
         N.LookPitch=FMath::FInterpTo(N.LookPitch,0.f,Dt,4.f);
         N.LookYaw=FMath::FInterpTo(N.LookYaw,0.f,Dt,4.f);
         if(!AtHome&&!GreetingNow)N.Pause=FMath::Max(0.f,N.Pause-Dt);
