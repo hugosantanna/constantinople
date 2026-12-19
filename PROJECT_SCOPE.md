@@ -1,5 +1,24 @@
 # Constantinople 1150 · Project scope
 
+## Current phase and stopping point
+
+**Owner’s direction · 19 December 2026 · Windows build 89 baseline**
+
+Expand the walkable district **toward the Black Sea**, add the **Chalke** and the **Great Imperial Palace**, and **fix the Senate House**. These four goals define where to stop for now. Keep the existing Hagia Sophia district connected and playable throughout.
+
+- [ ] **Extend the district toward the Black Sea.** Start at the edge of the existing walk and continue along the Bosporus side in the direction of the Black Sea. Record the new endpoint on the map. Walk to it and back through connected streets without using flight or fast travel. The owner specified a direction and left the exact endpoint open.
+- [ ] **Add the Chalke.** Build 89 has a ceremonial approach and a gate hall ending at closed inner doors. Complete the gate as a passage between the Augustaion and the Imperial Palace. Check the approach from Hagia Sophia, cross the threshold on foot and return from the palace side.
+- [ ] **Add the Great Imperial Palace.** Continue beyond the Chalke into the palace precinct. Show how courts, buildings and interiors connect. Document the extent of the modeled complex, the accessible route through it and any conjectural rooms. Verify the palace on foot from the gate.
+- [ ] **Fix the Senate House.** Start with the existing building on the east side of the Augustaion. Record the faults before changing it. Check the porch, six columns, steps, roofline and alignment with the square. Compare the same views before and after repairs. Verify the approach from the square and the route onward to the Chalke.
+
+**Before stopping**, run the connected route in a packaged Unreal build. Check daylight and evening, door and stair collisions, the third-person camera and the view at eye level. Revisit Hagia Sophia, the bakery and the well. Record the build, route, screenshots, performance, sources and unresolved problems with each item. Check off an item only after verifying it in the walk.
+
+**Stop at this milestone for review.** The wider city remains the long-term aim. Wait for a new scope decision before starting the next district. Progress on the browser campaign or aerial study does not complete the four walking goals.
+
+**Where to resume.** Follow the existing [Senate and Chalke routes](Constantinople1150/District/Tools/palace.py) and the [location guide](Constantinople1150/District/Tools/places.py). Survey the current walking boundary and take comparison views before changing the district. [Procopius, *Buildings* I.10](https://penelope.uchicago.edu/Thayer/E/Roman/texts/Procopius/buildings/1C%2A.html) describes the sixth-century buildings. Record separately what can be supported for 1150 in the [historical notes](Constantinople1150/Docs/HISTORICAL_SOURCES.md).
+
+## Long-term goal
+
 **Build a walkable Constantinople inspired by the city around 1150, during the reign of Manuel I Komnenos.** A visitor should be able to follow a street from the waterfront to a market, enter a shop, meet the people working there and continue on to a monument. We build this world a district at a time.
 
 The first playable district surrounds **Hagia Sophia**. Its streets, interiors and working households set the standard for later districts. The citywide study gives us a place to plan routes, topography and landmarks before those places are playable.
@@ -20,12 +39,12 @@ The district supplies the buildings, positions and street layout. Each game cont
 
 The current limits below apply to **Unreal build 89**. Future work is listed by place.
 
-| Area | Current state | What comes next |
+| Area | Current state | Longer-term direction |
 | --- | --- | --- |
 | Hagia Sophia and the Augustaion | Walk through the forecourt, the atrium, the narthex, the aisles and the nave. Visit the baptistery and the treasury. Look up at the upper gallery or inspect it in flight. Its floor is closed to walkers. | Review dimensions, sightlines, furnishings, light and access against the historical record. |
 | Eastern Mese and side streets | Walk under the porticoes. Visit traders, workshops, a weaver’s house and the house by the well. Some façades are scenery. | Refine shop fronts, yards, thresholds, roofs and connections between streets. |
 | Bakery on the Mese | The baker carries a batch between the oven and a covered board. A visitor can buy, inspect, stow and eat a loaf. | Improve how the staff and the queue share space with visitors. Extend the interaction to other trades. |
-| Palace approaches, silk workshops and seaward views | Parts of the approaches and workshops can be visited. The far side of the palace gate is closed. The distant skyline establishes scale. | Connect additional palace and Hippodrome areas as the evidence permits. |
+| Palace approaches, silk workshops and seaward views | Parts of the approaches and workshops can be visited. The far side of the palace gate is closed. The distant skyline establishes scale. | Open the route through the Chalke into the Great Palace. Further Hippodrome work belongs to the longer-term plan. |
 | Wider city | A separate aerial study lays out the peninsula and major landmarks. | Extend the walkable network through other districts to the ports, Golden Horn, Blachernae and city walls. |
 
 We call a place **playable** once a visitor can reach it in a tested build. Buildings visible on the skyline may have only an exterior.
@@ -38,7 +57,7 @@ We call a place **playable** once a visitor can reach it in a tested build. Buil
 | Augustaion → Milion → Mese | The column marks the square. The entrance to the street should be legible beyond the porticoes. The traveller can pass from an open square into a covered shop without losing the view to a pillar. | Check approach angles, the width of the passage, thresholds, lamp heights, camera clearance and the change in light. Read the [street evidence](Constantinople1150/Docs/HISTORICAL_SOURCES.md). |
 | Bakery → well → weaver’s house | Trade, play, household work and through traffic share a lane. A visitor can accept or cancel a purchase, stop to greet someone or keep walking. | On the map (**M**), start at the bakery (**3**), well (**0**) or house (**4**). Repeat the [visitor checks](Constantinople1150/Docs/QUALITY_CONTROL.md) in daylight and after dark. |
 
-## Current priorities
+## Standards for each addition
 
 1. Make walking, running and looking closely comfortable. Check the camera near pillars, doors and stairs. Match footsteps to the character’s motion.
 2. Help visitors find their way with bilingual place names, a local map and optional short explanations at landmarks. Keep the guides easy to hide.
@@ -65,7 +84,7 @@ The first interaction follows the work of a bakery from preparation to sale. The
 2. Build in metres. Connect the entrances to real paths and inspect the skyline, the street approach and close details.
 3. Check the space in Blender and Unreal. Walk it in daylight and lamplight. Test stairs, collisions, visibility, hand contact, sound and movement.
 4. Measure frame time, memory and loading on recorded hardware. Keep the current and previous playable builds. Retire the oldest local build when adding its successor.
-5. Record the route, screenshots, open defects, asset credits and instructions for reproducing the work. Extend the neighbourhood from a tested edge.
+5. Record the route, screenshots, open defects, asset credits and instructions for reproducing the work. Keep the next starting point on a tested edge within the current phase.
 
 ## Evidence and other periods
 

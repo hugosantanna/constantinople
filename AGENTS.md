@@ -12,4 +12,6 @@
 
 ## Scope
 
+Read the [current phase and stopping point](PROJECT_SCOPE.md#current-phase-and-stopping-point) when resuming city work. Use its four open goals to decide what to build and when to pause for review. Keep the rest of the city plan separate from the current milestone.
+
 The project is one walkable Constantinople, built district by district. Hagia Sophia and its precinct have a strict historical target around 1150. Distinguish the evidence from interpretation. The surrounding streets and daily life allow a looser interpretation of the period. Use original, licensed or owner-supplied assets. Keep source credits and uncertainty notes with the work.

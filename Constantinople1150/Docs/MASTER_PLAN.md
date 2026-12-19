@@ -1,4 +1,11 @@
 # Production sequence
+
+## Current phase
+
+Follow the [four goals and stopping point](../../PROJECT_SCOPE.md#current-phase-and-stopping-point) agreed on 19 December 2026. Expand toward the Black Sea, complete the Chalke and the Great Imperial Palace, and repair the Senate House. Preserve the Hagia Sophia walk. Pause for review when all four goals have been checked in a packaged build.
+
+## Long-term sequence
+
 1. Establish the Hagia Sophia south aisle bay as the quality reference. City studies may run alongside this work at schematic fidelity.
 2. Extract the validated architecture, surfaces, ornament and construction library.
 3. Reconstruct Hagia Sophia, liturgical furnishings and precinct.
