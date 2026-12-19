@@ -5,8 +5,8 @@ import json,html,sys,hashlib
 ART=Path(__file__).resolve().parents[1]/'Art'
 # Source stem, scene material slots sharing the image, EN and PT-BR captions.
 PLATES=[
- ('RoyalLunette','RoyalLunette','Above the Imperial Door','Sobre a Porta Imperial'),
  ('Vestibule','Vestibule','Constantine, Justinian and the Virgin','Constantino, Justiniano e a Virgem'),
+ ('RoyalLunette','RoyalLunette','Above the Imperial Door','Sobre a Porta Imperial'),
  ('Theotokos','Apse','The Virgin and Child in the apse','A Virgem e o Menino na abside'),
  ('Gabriel','Gabriel','Gabriel at the sanctuary','Gabriel no santuário'),
  ('SilverVine','SilverVine','Silver vine and blue glass','Videira de prata e vidro azul'),
@@ -20,6 +20,9 @@ PLATES=[
  ('Pantokrator','Pantokrator','Christ in the dome','Cristo na cúpula'),
  ('Chalkites','Chalkites','Christ at the Chalke gate','Cristo na porta de Chalke')]
 DOCUMENTS={
+ 'Porch':('The southwest vestibule · Pallasweb','https://www.pallasweb.com/deesis/constantine-justinian-hagia-sophia.html'),
+ 'Titles':('Katie Townsend · Athanor','https://journals.flvc.org/athanor/article/download/126744/126298/207667'),
+ 'Doorway':('Myrabella · CC0','https://commons.wikimedia.org/wiki/File:Hagia_Sophia_Southwestern_entrance_mosaics.jpg'),
  'Apse':('Mango & Hawkins · The Apse Mosaics','https://www.pallasweb.com/p/apsemosaics_HS.pdf#page=12'),
  'Verse':('Hostetler · An Inscription at Hagia Sophia','https://www.bradhostetler.com/blog/an-inscription-at-hagia-sophia'),
  'Bishops':('Mango & Hawkins · The Tympanum Mosaics','https://www.jstor.org/stable/1291315'),
@@ -29,7 +32,11 @@ DOCUMENTS={
  'Wings':('Recker · 86–87','https://edoc.ub.uni-muenchen.de/29763/1/Recker_Catharina.pdf#page=90'),
  'Mosaics':('Smarthistory · Hagia Sophia','https://smarthistory.org/middle-byzantine-mosaics-hagia-sophia/')}
 SECTIONS=[
- ('From the threshold','Da entrada à abside',0,5,
+ ('At the bronze doors','Às portas de bronze',0,1,
+  'Stand in the southwest vestibule and face the bronze doors into the inner narthex. On your left Justinian offers a model of Hagia Sophia. On your right Constantine offers the walled city. Read their names downwards in the gold beside them. The green ground and red border continue across the damaged lower edge in this interpretation.',
+  'No vestíbulo sudoeste, olhe para as portas de bronze que dão para o nártex interno. À esquerda, Justiniano oferece uma miniatura de Santa Sofia. À direita, Constantino oferece a cidade murada. Os nomes se leem de cima para baixo no fundo dourado. Nesta interpretação, o chão verde e a moldura vermelha se estendem pela borda inferior danificada.',
+  'Porch Titles Doorway'),
+ ('From the threshold','Da entrada à abside',1,5,
   'At the Imperial Door, look up at the emperor kneeling before Christ. Walk east to see Mary holding the Child. The distance from the top of her halo to the footstool is 4.89 metres in the model. The image follows the curved vault. Dark blue letters spell out the restored Greek verse on gold.',
   'Na Porta Imperial, procure o imperador ajoelhado diante de Cristo. Siga para leste até ver Maria com o Menino. No modelo, são 4,89 metros do alto da auréola ao apoio dos pés. A imagem acompanha a curva da abóbada. Letras azul-escuras sobre ouro formam os versos gregos reconstituídos.',
   'Apse Verse Mosaics'),

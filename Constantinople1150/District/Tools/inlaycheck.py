@@ -84,7 +84,18 @@ def audit(key,source,record,materials):
     tint=v['rgba'][:,3]
     blended=np.count_nonzero((tint>0)&(tint<255))
     assert min(tint)==0 and max(tint)==255 and blended>=120,(key,blended)
-    assert (v['detail']>0).all() and (v['detail']<1).all()
+    ink=v['detail'][:,1]<0
+    if key=='SouthPorch':
+        # Incised capitals are a separate pigment in the same surface.
+        # The -1 sentinel is constant within each letter triangle.
+        import donors
+        text=tri['detail'][:,:,1]<0
+        assert np.all(text==text[:,:1]) and text.any() and not text.all()
+        assert np.all(v['detail'][ink]==[.5,-1.]) and np.all(tint[ink]==255)
+        assert abs(max(x)-min(x)-2.*(donors.R-donors.MARGIN))<.0001
+        assert abs(max(z)-min(z)-donors.HEIGHT+2*donors.MARGIN)<.0001
+    else:assert not ink.any()
+    assert (v['detail'][~ink]>0).all() and (v['detail'][~ink]<1).all()
     # Verify winding, near-unit normals, and a nonsingular physical UV
     # everywhere including the pole. The binary format uses reversed indices.
     l=np.linalg.norm(v['normal'],axis=1)
@@ -97,12 +108,26 @@ def audit(key,source,record,materials):
     deriv=uv[:,1:,:]-uv[:,:1,:]
     density=np.abs(np.linalg.det(deriv))/norm
     assert min(cosine)>.989 and min(density)>.975 and max(density)<1.68
-    # Coincident corners share identical projected pigment and tint.
+    # Coincident corners share the same tile courses and normals everywhere.
+    # At a pigment boundary, compare the mapping only on the same side.
     points=np.round(v['pos'].astype('f8')*1e4).astype('i4')
     _,first,indices=np.unique(points,axis=0,return_index=True,return_inverse=True)
     reference=v[first[indices.ravel()]]
-    for channel in ('uv','rgba','detail','normal'):
+    for channel in ('uv','normal'):
         assert np.allclose(v[channel],reference[channel],atol=1.e-4),(key,channel)
+    if key=='SouthPorch':
+        expected=donors.lunette(donors.R-donors.MARGIN,donors.BASE+donors.MARGIN).area
+        assert abs(.5*norm.sum()-expected)<.0002
+        assert abs(.5*norm[text[:,0]].sum()-donors.titles().area)<.0001
+        # The four green ground bands deliberately differ in RGB.
+        pair=np.column_stack((points,ink))
+        _,first,indices=np.unique(pair,axis=0,return_index=True,return_inverse=True)
+        reference=v[first[indices.ravel()]]
+        assert np.array_equal(tint,reference['rgba'][:,3])
+        assert np.allclose(v['detail'],reference['detail'],atol=1.e-4)
+    else:
+        for channel in ('rgba','detail'):
+            assert np.allclose(v[channel],reference[channel],atol=1.e-4),(key,channel)
     assert deviation<.025,(key,deviation)
     print(f'{key}  {source}  {len(tri)} faces  {blended} blended corners  {deviation:.5f} mm max vertex error  UV area {min(density):.3f}-{max(density):.3f}')
 

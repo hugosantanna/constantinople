@@ -7,6 +7,8 @@ from pathlib import Path
 import os,sys,json,hashlib,time
 from collections import defaultdict
 root=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+sys.path.insert(0,str(root/'Tools'))
+from glass_pigment import field_join,lettering,INK,TINT
 lib=u.EditorAssetLibrary
 level=u.get_editor_subsystem(u.LevelEditorSubsystem)
 actors=u.get_editor_subsystem(u.EditorActorSubsystem)
@@ -158,11 +160,6 @@ def expr(kind,col,**kwargs):
     n=edit.create_material_expression(master,getattr(u,'MaterialExpression'+kind),-2600+col*265,-920+row*255)
     if not n:raise RuntimeError('Node class unavailable '+kind)
     return setprops(n,**kwargs)
-def bishop(r):
-    return r.get('mosaic') in ('Panel_NorthWitnesses_C','Panel_Patriarchs_C','Panel_Alexandrians_C',
-                               'Panel_SouthWitnesses_C','Panel_SouthernBishops_C')
-def field_join(r):
-    return bishop(r) or r.get('mosaic') in ('Panel_Apse_C','Panel_Gabriel_C','Panel_Michael_C')
 def makeparent(label,r):
     global master,nextrow
     path=matfolder+label
@@ -225,18 +222,18 @@ def makeparent(label,r):
         coords=expr('TextureCoordinate',0,coordinate_index=1)
         image=sample('Color','Inlay',r['mosaic'],coords)
         relief=add(.736,mul((color,'R'),.462,3),4)
-        if bishop(r):
-            # UV1 is the atlas for a portrait. A negative second coordinate
+        if lettering(r):
+            # UV1 projects the plate. A negative second coordinate
             # denotes a letter cut directly into the same field of glass.
-            # Restore the blue dado's independent tint under the optional
-            # artwork. K hides each inscription together with its portrait.
-            base=mul(base,[1.,2.,6.],6)
+            # Restore the blue or green ground. The reconstructed bishops'
+            # inscriptions follow the same visibility as their portraits.
+            base=mul(base,list(TINT),6)
             uvY=expr('ComponentMask',1,r=False,g=True,b=False,a=False)
             wire(coords,uvY,'')
             ink=op('Saturate',mul(uvY,-1.,2),col=3)
             face=expr('LinearInterpolate',5)
             wire(image,face,'A')
-            wire(const([.009,.014,.055]),face,'B')
+            wire(const(list(INK)),face,'B')
             wire(ink,face,'Alpha')
             figure=mul(mul(face,.96,6),relief,7)
         else:figure=mul(mul(image,v,4),relief,5)
@@ -416,7 +413,7 @@ def use(name,r):
         if field_join(r):
             label+='_Contour01'
             sig+='-contour01'
-        if bishop(r):
+        if lettering(r):
             label+='_Bishop01'
             sig+='-bishop01'
     if r.get('waves'):label+='_Ripples'

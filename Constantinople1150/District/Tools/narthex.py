@@ -4,7 +4,7 @@ coursing, the open leaves and most metalwork are interpretive.
 """
 from precinct import *
 import envelope as shell
-import mosaic
+import mosaic,donors
 from fixtures import fixtures,hang,standard
 FLOOR=-.013
 WALL_IN=1.781
@@ -102,7 +102,10 @@ def opening(p,q,w,h,thick,opened,kind,mat='Pavonazzetto',royal=False,front=True,
                 b.box(m,x,d,-.033,u,deep,h+.081+u,.012,chip=.51,c=.92,offset=True)
             b.box(m,0,d,h-.036,w+2*u-.084,deep,u,.012,c=.97,offset=True)
         for k,(m,deep,level,sz) in enumerate([('BronzeEdge' if royal else 'MarbleCut',.473,.388,.112),('BronzeDoor' if royal else 'Pavonazzetto',.506,.488,.213),('Gilt' if royal else 'Proconnesian',.582,.69,.11)]):
-            b.box(m,0,.129,h+level,w+1.026+k*.19,deep,sz,.017,chip=.36)
+            # The high moulding is seen steeply from the south vestibule.
+            # Keep its upper edge behind the sightline to the red baseline.
+            offset=.049 if kind=='BeautifulDoor' and side==1 and p.y>0 else .129
+            b.box(m,0,offset,h+level,w+1.026+k*.19,deep,sz,.017,chip=.36)
         if royal:
             for j in range(23):
                 x=(j-11)*(w+1.118)/23
@@ -457,20 +460,22 @@ def endwalls():
                     width=.5*(w-wid);u=s*(width+wid)*.5
                     c.box('OldBrick',u,0,-.187,width+.021,1.058,ht+.192)
                     f.box('Collision',u,0,-.224,width,1.202,ht+.221)
-                    revet(c.sub(u,.527),width,6.738,'Pavonazzetto','RedMarble',seed=1+s)
+                    revet(c.sub(u,.527),width,6.266 if side==1 else 6.738,'Pavonazzetto','RedMarble',seed=1+s)
                     revet(c.sub(u,-.527,0,180),width,8.527,'Proconnesian','Verde',seed=side)
                 if side==1:
-                    mosaic.lunette(c,'Vestibule',.516,5.823,w,.118,6.574,6.522,3.127,3.182)
+                    donors.build(c,w)
                 else:
                     c.box('GoldVault',0,.516,5.823,w,.118,6.574)
                     rosette(c,0,.607,8.371,1.237,'Proconnesian','Verde')
                     c.arch('BlueSmalt',0,.713,6.49,3.227,.274,.119,n=36,rise=3.322)
                     c.arch('GoldVault',0,.731,6.49,3.349,.316,.164,n=36,rise=3.444)
                 c.box('GoldVault',0,-.516,8.212,w,.124,4.978)
-                festoon(c.sub(0,.517),w-.474,5.846)
+                if side==1:festoon(c.sub(0,.492),w-.474,5.832,scale=.82)
+                else:festoon(c.sub(0,.517),w-.474,5.846)
                 festoon(c.sub(0,-.518,0,180),w-.429,7.797,'RedSmalt')
                 vault(c.sub(0,1.948),8.431,3.361,7.513,3.092,'GoldVault','BlueSmalt')
-                lamp(c.pt(0,1.65,7.909),'SkyFill',87,724,4510)
+                if side==1:lamp(c.pt(0,2.94,8.13),'SkyFill',49,685,4830)
+                else:lamp(c.pt(0,1.65,7.909),'SkyFill',87,724,4510)
                 for s in [-1,1]:
                     hang(a,s*2.49,-1.58,10.84,3.127,'Lamp_SilverDish',.481)
     p.mesh.save();q.mesh.save()

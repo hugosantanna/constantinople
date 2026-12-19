@@ -45,7 +45,7 @@
 static bool ArchitecturalView(const FString& Route)
 {
     return Route==TEXT("Plates")||Route==TEXT("LimeFlight")||
-        Route==TEXT("PorchFlight")||Route==TEXT("CrownFlight")||
+        Route==TEXT("PorchFlight")||Route==TEXT("DonorFlight")||Route==TEXT("CrownFlight")||
         Route==TEXT("RenewalFlight")||Route==TEXT("GalleryFlight")||Route==TEXT("BishopFlight");
 }
 

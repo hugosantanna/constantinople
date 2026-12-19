@@ -9,6 +9,8 @@ from mathutils import Vector,Matrix
 import numpy as np
 import bpy,sys,os,struct,json,argparse,re,hashlib,time,collections
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'Tools'))
+from glass_pigment import field_join,lettering,INK,TINT
 DATA=ROOT/'Art'/'Scene'
 TESTS=ROOT/'Saved'/'DistrictReview'
 MASTERS=ROOT/'Art'/'Masters'
@@ -18,6 +20,7 @@ world=json.loads((DATA/'world.json').read_text('utf8'))
 objects=world['meshes']
 areas={
     'Glass':((0.,0.),51.,['Witnesses','Smalt','GoldStudy']),
+    'Vestibule':((-43.2705,33.),10.,['Offerings','DonorFlight']),
     'Well':((-172.,167.),30.,['HousePortrait','WellHouse']),
     'Weaver':((-192.,88.),25.,['RoomLife','Hearth','HouseLoom']),
     'Bread':((-141.,132.),23.,['Bread','BreadWalk','Dough','Loaves']),
@@ -200,7 +203,18 @@ def material(name):
         coords=new(nt,'ShaderNodeUVMap',-1524,1590);coords.uv_map='Metres'
         art=image(nt,r['mosaic'],-1258,1590)
         connect(nt,coords.outputs[0],art.inputs[0])
-        color=product(nt,art.outputs[0],v.outputs[0],-895,1560)
+        if lettering(r):
+            # The Blender import flips V, so letters at -1 become +2.
+            base=product(nt,base,TINT,-564,521)
+            axes=new(nt,'ShaderNodeSeparateXYZ',-1306,1968)
+            connect(nt,coords.outputs[0],axes.inputs[0])
+            mark=new(nt,'ShaderNodeMath',-1085,1968);mark.operation='GREATER_THAN'
+            connect(nt,axes.outputs[1],mark.inputs[0]);mark.inputs[1].default_value=1.
+            face=new(nt,'ShaderNodeMixRGB',-858,1878)
+            connect(nt,mark.outputs[0],face.inputs[0]);connect(nt,art.outputs[0],face.inputs[1])
+            face.inputs[2].default_value=(*INK,1.)
+            color=product(nt,face.outputs[0],(.96,.96,.96),-660,1550)
+        else:color=product(nt,art.outputs[0],v.outputs[0],-895,1560)
         red=new(nt,'ShaderNodeSeparateColor',-915,1234)
         connect(nt,tex.outputs[0],red.inputs[0])
         relief=new(nt,'ShaderNodeMath',-661,1234);relief.operation='MULTIPLY_ADD'
@@ -209,6 +223,21 @@ def material(name):
         color=product(nt,color,relief.outputs[0],-434,1471)
         mix=new(nt,'ShaderNodeMixRGB',-136,1284)
         coverage=v.outputs[1]
+        if field_join(r):
+            # Suppress only the amber pixels at the feathered contour.
+            # Keep dark writing opaque and the gold nimbus intact.
+            def linear(port,a,b,x,y,clamp=True):
+                scale=new(nt,'ShaderNodeMath',x,y)
+                scale.operation='MULTIPLY_ADD';scale.use_clamp=clamp
+                for item,pin in zip((port,a,b),scale.inputs):connect(nt,item,pin)
+                return scale.outputs[0]
+            rgb=new(nt,'ShaderNodeSeparateColor',-1194,2240)
+            connect(nt,art.outputs[0],rgb.inputs[0])
+            amber=linear(rgb.outputs[2],-4.6,rgb.outputs[0],-1008,2270,False)
+            gold=linear(amber,4.18,-.275*4.18,-792,2270)
+            rim=linear(coverage,-5.,5.,-824,2115)
+            outside=linear(factor(nt,gold,rim,-566,2244),-1.,1.,-336,2244)
+            coverage=factor(nt,coverage,outside,-97,2154)
         if r.get('drawing'):
             sheet=new(nt,'ShaderNodeSeparateColor',-722,1784)
             connect(nt,art.outputs[0],sheet.inputs[0])
