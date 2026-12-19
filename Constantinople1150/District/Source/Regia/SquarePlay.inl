@@ -96,7 +96,7 @@ void APassers::Chase(FTagGame& Game,const FVector& Walker,float Dt)
             if(AvoidEye)Avoid(Walker,57.f);
             for(const auto& Person:Neighbours)
             {
-                if(Person.Expression>=3||FMath::Abs(Person.Location.Z-N.Location.Z)>153.)continue;
+                if(Person.bAway||Person.Expression>=3||FMath::Abs(Person.Location.Z-N.Location.Z)>153.)continue;
                 if(FVector::DistSquared2D(Person.Location,N.Location)>FMath::Square(307.))continue;
                 Avoid(Person.Location,49.f);
             }
@@ -163,7 +163,7 @@ void APassers::Chase(FTagGame& Game,const FVector& Walker,float Dt)
                 if(AvoidEye&&!Clear(Walker,56.))return false;
                 for(const auto& Other:Neighbours)
                 {
-                    if(&N==&Other||FMath::Abs(Other.Location.Z-Target.Z)>142.)continue;
+                    if(&N==&Other||Other.bAway||FMath::Abs(Other.Location.Z-Target.Z)>142.)continue;
                     if(!Clear(Other.Location,48.))return false;
                 }
                 return true;

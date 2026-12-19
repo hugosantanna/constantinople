@@ -206,6 +206,24 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
             GalataView(V,PC,0);
             return true;
         }
+        auto ToGrove=[&]()
+        {
+            if(bFlying)
+            {
+                FlyEye=FVector(22360.,-13227.,-1070.);
+                FlyFacing=FRotator(-1.,88.,0.);
+                bSkipMouse=true;
+                bMap=false;
+                return;
+            }
+            if(VisitGrove(V,PC))bMap=false;
+            else Notify(RegiaGuide::ENotice::Blocked);
+        };
+        if(Press(EKeys::F10)||Press(EKeys::Gamepad_RightShoulder))
+        {
+            ToGrove();
+            return true;
+        }
         int32 To=INDEX_NONE;
         static const FKey Main[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero,EKeys::B};
         static const FKey Num[]={EKeys::NumPadOne,EKeys::NumPadTwo,EKeys::NumPadThree,EKeys::NumPadFour,EKeys::NumPadFive,EKeys::NumPadSix,EKeys::NumPadSeven,EKeys::NumPadEight,EKeys::NumPadNine,EKeys::NumPadZero,EKeys::B};
@@ -215,6 +233,12 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
         {
             const float A=FMath::Min(W/2048.f,H/1152.f);
             const float U=(MouseX-W*.5f)/A+1024,VV=(MouseY-H*.5f)/A+576;
+            if(Click&&((U>=1572&&U<1976&&VV>=463&&VV<601)||
+                      FMath::Square(U-1452.f)+FMath::Square(VV-543.f)<576.f))
+            {
+                ToGrove();
+                return true;
+            }
             if(Click&&U>=1496&&U<1976&&VV>=666&&VV<864)
             {
                 GalataView(V,PC,0);

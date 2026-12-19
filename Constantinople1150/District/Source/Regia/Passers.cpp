@@ -1,5 +1,6 @@
 #include "Passers.h"
 #include "Components/ChildActorComponent.h"
+#include "Components/AudioComponent.h"
 #include "SquareVoices.inl"
 #include "Acoustics.h"
 #include "DistrictMode.h"
@@ -71,6 +72,7 @@ bool APassers::Decode()
         Rig.Neck=Models[I]->GetRefSkeleton().FindBoneIndex(TEXT("neck_01"));
         const auto& Bones=Models[I]->GetRefSkeleton();
         Rig.Drive=Bones.FindBoneIndex(TEXT("StationRoot"));
+        Rig.AgoraJaw=Bones.FindBoneIndex(TEXT("AgoraJaw"));
         if(Bones.FindBoneIndex(TEXT("Mallet"))!=INDEX_NONE)Rig.Occupation=EQuayTrade::Cooper;
         if(Bones.FindBoneIndex(TEXT("ReedBroom"))!=INDEX_NONE)Rig.Occupation=EQuayTrade::Sweeping;
         if(Bones.FindBoneIndex(TEXT("WoolBale"))!=INDEX_NONE)Rig.Occupation=EQuayTrade::Wool;
@@ -129,10 +131,14 @@ bool APassers::Decode()
         N.bDay=(Flags&1)!=0;
         N.bSeated=(Flags&2)!=0;
         if(N.bSeated&&(Stops!=1||N.Expression!=0))return false;
-        // Bits 0..1 select daylight and seat. The optional upper bits
-        // identify a conversation without changing the packed route size.
-        if(Flags<0||(Flags>>2)>int32(UE_ARRAY_COUNT(SquareVoices)))return false;
-        N.Voice=uint8(Flags>>2);
+        // Daylight, seat, conversation (six bits), local performance.
+        if(Flags<0||(Flags>>8)>int32(EStreetRole::Worker))return false;
+        N.Voice=uint8((Flags>>2)&63);
+        if(N.Voice>UE_ARRAY_COUNT(SquareVoices))return false;
+        N.Part=EStreetRole(Flags>>8);
+        N.bAway=N.Spectral();
+        if(N.Part!=EStreetRole::Standard&&(N.bSeated||N.Voice||N.Expression>1))return false;
+        if(N.Debater()&&Rigs[N.Costume].AgoraJaw==INDEX_NONE)return false;
         if(N.Voice&&(Stops!=1||N.Expression<0||N.Expression>1))return false;
         N.Course.Reserve(Stops);
         N.Wait.Reserve(Stops);
@@ -146,6 +152,18 @@ bool APassers::Decode()
             N.Course.Emplace(X,Y,Z);
             N.Wait.Add(Dwell);
             N.Margins.Add(Margin);
+        }
+        if(N.Spectral()||N.Part==EStreetRole::Home)
+        {
+            if(Stops<2||N.Wait[0]<0.f||N.Wait[0]>=Stops-1||!FMath::IsFinite(N.Wait[0]))return false;
+            N.Lengths.Reserve(Stops);
+            N.Lengths.Add(0.f);
+            for(int32 K=1;K<Stops;++K)
+            {
+                const float Step=FVector::Distance(N.Course[K-1],N.Course[K]);
+                if(!FMath::IsFinite(Step)||Step<=.001f)return false;
+                N.Lengths.Add(N.Lengths.Last()+Step);
+            }
         }
         N.Base=N.Location=N.Last=N.Course[0];
         if(N.Expression==2)
@@ -307,8 +325,9 @@ void APassers::Pose(FNeighbour& N,float Distance)
             const auto Working=Job.At(H.Clock,Rig.Joints,I);
             Local.BlendWith(Working,H.Blend*(1.f-Alpha));
         }
-        if(N.Voice&&H.Blend>.001f&&N.Expression==0&&!N.bSeated)
+        if((N.Voice||N.Debater())&&H.Blend>.001f&&N.Expression==0&&!N.bSeated)
             Local.BlendWith(Rig.Talk.At(H.Clock,Rig.Joints,I),H.Blend);
+        if(I==Rig.AgoraJaw)Local.AddToTranslation(FVector3f(0.f,-.105f,-.394f)*N.Jaw);
         // Ease into the shorter stride on bends. The pelvis is joint 1,
         // legs follow Head, and the eight cloth folds are last on both rigs.
         if(N.Expression>=3&&N.ShortStep>.001f&&Alpha>.001f&&
@@ -413,7 +432,7 @@ bool APassers::LandingClear(const FVector& Location,bool Evening) const
 {
     for(const auto& N:Neighbours)
     {
-        if(Evening&&N.bDay)continue;
+        if(N.bAway||(Evening&&N.bDay))continue;
         if(FMath::Abs(Location.Z-N.Location.Z)<173.&&FVector::DistSquared2D(Location,N.Footprint())<FMath::Square(74.+N.ExtraRadius()))return false;
     }
     return true;
@@ -447,7 +466,7 @@ FString APassers::MotionReport() const
     float Longest=0.f,Shortest=FLT_MAX;
     for(const auto& N:Neighbours)
     {
-        if(N.Course.Num()<2)continue;
+        if(N.Course.Num()<2||N.Part!=EStreetRole::Standard)continue;
         Count++;
         Longest=FMath::Max(Longest,N.MaxStuck);
         Shortest=FMath::Min(Shortest,N.Progress*.01f);
@@ -463,6 +482,8 @@ FString APassers::MotionReport() const
     }
     FString Play;
     Play+=ScenicReport();
+    Play+=FString::Printf(TEXT("groveHomes=%d\ngroveLane=%d\ngroveVault=%d\ngroveMistakes=%d\nagoraLines=%d\npracticeHits=%d\n"),
+         GroveMaxHome,GroveMaxStreet,GroveMaxVault,GroveMistakes,AgoraCount,PracticeHits);
     for(int32 J=0;J<Games.Num();++J)
         Play+=FString::Printf(TEXT("game.%d=%d,%d\n"),J,Games[J].Handovers,Games[J].Footfalls);
     Play+=FString::Printf(TEXT("cooperStrikes=%d\nsweepingFrames=%d\nbaleFrames=%d\npitcherFrames=%d\nbaleMetres=%.3f\npitcherMetres=%.3f\n"),Strikes,BroomFrames,PorterFrames,JugFrames,PorterTravel*.01,JugTravel*.01);
@@ -479,6 +500,7 @@ FString APassers::MotionReport() const
 #include "SquarePlay.inl"
 #include "StreetPassing.inl"
 #include "ScenicCrowd.inl"
+#include "StreetScenes.inl"
 
 void APassers::Move(FNeighbour& N,const FVector& Eye,bool Evening,float Dt)
 {
@@ -574,7 +596,7 @@ void APassers::Move(FNeighbour& N,const FVector& Eye,bool Evening,float Dt)
     {
         if(&N==&Other||FMath::Abs(Other.Location.Z-N.Location.Z)>150.)continue;
         // Draw distance is independent of the street population.
-        if(Evening&&Other.bDay)continue;
+        if(Other.bAway||(Evening&&Other.bDay))continue;
         const FVector Delta=Other.Footprint()-N.Base;
         if(Delta.SizeSquared2D()>FMath::Square(241.))continue;
         const float Ahead=Delta.Dot(Dir);
@@ -637,7 +659,7 @@ void APassers::Move(FNeighbour& N,const FVector& Eye,bool Evening,float Dt)
     if(!bBlocked)
     for(const auto& Other:Neighbours)
     {
-        if(&N==&Other||(Evening&&Other.bDay))continue;
+        if(&N==&Other||Other.bAway||(Evening&&Other.bDay))continue;
         if(FMath::Abs(Position.Z-Other.Location.Z)>139.)continue;
         const FVector Footprint=Other.Footprint();
         const double After=FVector::DistSquared2D(Position,Footprint);
@@ -903,7 +925,7 @@ bool APassers::Greeting(FString& Label,FString& Answer,bool PT,bool& Pad) const
         Pad=bUsedPad;
         return true;
     }
-    if(!Neighbours.IsValidIndex(Focus))return false;
+    if(!Neighbours.IsValidIndex(Focus))return AgoraCaption(Label,Answer,PT,Pad);
     const auto& N=Neighbours[Focus];
     Label=N.Voice?FString(SquareVoices[N.Voice-1].Name):N.Home.Name;
     Answer.Reset();
@@ -961,13 +983,14 @@ void APassers::Tick(float Dt)
     if(!Frozen)Time+=Dt;
     if(Active)Market(Mode,Walker,Dt);
     if(Active)SquarePlay(Walker,Evening,Dt);
+    if(Mode)StreetScene(Mode,Eye,Active?Dt:0.f);
     const bool Aerial=Mode&&Mode->AerialCrowd();
     if(Aerial)
     {
         const FVector Aim=(Mode->bFlying?Mode->FlyFacing:PC->GetControlRotation()).Vector();
         ExtendFlight(Eye,Aim,Fov,Evening);
     }
-    int32 VisibleCount=0,LitCount=0;
+    int32 VisibleCount=0,LitCount=0,LocalHomes=0,LocalLane=0,LocalVault=0;
     for(auto& N:Neighbours)
     {
         // Group movement happens before the individual updates. Remember
@@ -975,7 +998,19 @@ void APassers::Tick(float Dt)
         const int32 Heel=N.LastHeel;
         const float BeforeMove=N.Progress;
         const float PreviousPhase=N.Rest;
-        if(Active&&N.Expression==2)Work(N,Mode,Walker,Dt);
+        if(Mode&&N.Part!=EStreetRole::Standard)
+        {
+            StreetPose(N,Mode,Active?Dt:0.f);
+            if(!N.bAway)
+            {
+                if(N.Part==EStreetRole::Home)++LocalHomes;
+                if(N.Part==EStreetRole::Lane)++LocalLane;
+                if(N.Part==EStreetRole::Vault)++LocalVault;
+                if((N.Spectral()&&!Evening&&Mode->GroveVeil<=0.f)||
+                   (N.Part==EStreetRole::Home&&Mode->GroveCurfew>6.95f))++GroveMistakes;
+            }
+        }
+        else if(Active&&N.Expression==2)Work(N,Mode,Walker,Dt);
         else if(Active&&N.Home.Resident())
         {
             auto& H=N.Home;
@@ -994,7 +1029,7 @@ void APassers::Tick(float Dt)
         N.LastHeel=FMath::FloorToInt(2.f*N.Walk);
         const float Range=FVector::Dist(Eye,N.Location);
         if(!Aerial)N.bExtended=false;
-        const bool Visible=(!Evening||!N.bDay)&&(N.bExtended||Range<(N.bVisible?7530.f:6930.f));
+        const bool Visible=!N.bAway&&(!Evening||!N.bDay)&&(N.bExtended||Range<(N.bVisible?7530.f:6930.f));
         const bool Enter=Visible&&!N.bVisible;
         if(Enter&&!N.Body.IsValid())SpawnFigure(N);
         auto* Body=N.Body.Get();
@@ -1006,7 +1041,12 @@ void APassers::Tick(float Dt)
         }
         if(N.WorkStation==3||N.Voice==6)PortraitRange(N,Visible,Range,Range*Angle/N.Scale);
         const bool Close=Visible&&FVector::DistSquared(Walker,N.Location)<FMath::Square(520.)&&FMath::Abs(Walker.Z-N.Location.Z)<168.;
-        if(Close||N.bSolid)BodySpace(N,Walker,Close);
+        if((Close||N.bSolid)&&!N.Spectral())BodySpace(N,Walker,Close);
+        if(Visible&&N.Spectral()&&(Enter||FMath::Abs(N.Fade-N.LastFade)>.003f))
+        {
+            Body->SetCustomPrimitiveDataFloat(0,N.Fade);
+            N.LastFade=N.Fade;
+        }
         if(!Visible){Extinguish(N);continue;}
         const bool DistantShadow=Aerial&&Range>(N.bNoShadow?3760.f:4130.f);
         if(DistantShadow!=N.bNoShadow)
@@ -1039,7 +1079,8 @@ void APassers::Tick(float Dt)
         }
         if(Range<539.f&&N.WalkAlpha>.61f&&Heel!=N.LastHeel&&Mode&&Mode->Acoustics)
         {
-            Mode->Acoustics->Other(N.Location,int32(&N-Neighbours.GetData())+Heel);
+            if(N.Spectral())Mode->Acoustics->Work(TEXT("GroveTread"),N.Location,.33f);
+            else Mode->Acoustics->Other(N.Location,int32(&N-Neighbours.GetData())+Heel);
             if(N.Expression>=3&&N.Expression<=5)
             {
                 ++RunnerSteps;
@@ -1088,6 +1129,9 @@ void APassers::Tick(float Dt)
             if(Gap<42.f)++Contacts;
         }
     }
+    GroveMaxHome=FMath::Max(GroveMaxHome,LocalHomes);
+    GroveMaxStreet=FMath::Max(GroveMaxStreet,LocalLane);
+    GroveMaxVault=FMath::Max(GroveMaxVault,LocalVault);
     if(Mode&&HasVisitor())PlayVisitor(Visitor,Mode,Dt);
     MaxVisible=FMath::Max(MaxVisible,VisibleCount);
     if(Scenic)TickScenic(Mode,PC,Eye,Fov,VisibleCount,Active?Dt:0.f,Aerial,Evening);

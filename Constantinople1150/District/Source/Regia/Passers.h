@@ -26,7 +26,7 @@ struct FRegiaRig
     float Stride=0;
     int32 Joints=0,Head=INDEX_NONE,Neck=INDEX_NONE;
     int32 Drive=INDEX_NONE,Ripeness=INDEX_NONE,Proof=INDEX_NONE,Crust=INDEX_NONE;
-    int32 Loaf=INDEX_NONE,Held=INDEX_NONE;
+    int32 Loaf=INDEX_NONE,Held=INDEX_NONE,AgoraJaw=INDEX_NONE;
     int32 WoolStart=INDEX_NONE,WoolAnchors[RegiaCloth::Anchors]{};
     FRegiaTrack Idle,Talk,Walk,Offer,Examine,SetDown,Work,Fetch;
 };
@@ -58,6 +58,8 @@ struct FRegiaPortrait
     void Request();
     bool Ready() const;
 };
+// Values match the upper byte of city_cast.py's packed routes.
+enum class EStreetRole : uint8 { Standard, Home, Lane, Vault, Drill, Hoist, Elder, Tutor, Listener, Worker };
 struct FNeighbour
 {
     TWeakObjectPtr<UPoseableMeshComponent> Body;
@@ -101,6 +103,12 @@ struct FNeighbour
     int32 Level=-1,Requested=-1,LastHeel=0;
     bool bVisible=false,bDay=false,bSolid=false,bSeated=false;
     bool bExtended=false,bNoShadow=false;
+    EStreetRole Part=EStreetRole::Standard;
+    bool bAway=false;
+    bool Spectral() const {return Part==EStreetRole::Lane||Part==EStreetRole::Vault;}
+    bool Debater() const {return Part==EStreetRole::Elder||Part==EStreetRole::Tutor;}
+    float Jaw=0.f,Fade=0.f,LastFade=-1.f;
+    TArray<float> Lengths;
     // The origin of the seated rig is over the bench. Include the knees
     // when steering, leaving space for a visitor to pass behind the seat.
     FVector Footprint()const {return bSeated?Location+Facing*25.:Location;}
@@ -165,6 +173,14 @@ private:
     int32 Strikes=0,BroomFrames=0,PorterFrames=0,JugFrames=0;
     double PorterTravel=0.,JugTravel=0.;
     TArray<FNeighbour> Neighbours;
+    void StreetScene(ADistrictMode* Mode,const FVector& Eye,float Dt);
+    void StreetPose(FNeighbour& N,ADistrictMode* Mode,float Dt);
+    bool AgoraCaption(FString& Label,FString& Answer,bool PT,bool& Pad) const;
+    int32 AgoraLine=0,AgoraCount=0,PracticeHits=0;
+    float AgoraTime=-.38f,LastParry=0.f;
+    bool bListening=false,bAgoraPT=false;
+    TWeakObjectPtr<class UAudioComponent> AgoraAudio;
+    int32 GroveMaxHome=0,GroveMaxStreet=0,GroveMaxVault=0,GroveMistakes=0;
     TArray<FRegiaRig> Rigs;
     FNeighbour Traveller;
     FName CarryKind;

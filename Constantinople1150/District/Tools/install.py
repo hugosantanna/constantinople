@@ -182,11 +182,11 @@ def makeparent(label,r):
         setprops(master,blend_mode=u.BlendMode.BLEND_TRANSLUCENT,translucency_lighting_mode=u.TranslucencyLightingMode.TLM_SURFACE)
         plug(scalar('Clarity',.34),'OPACITY')
     if r.get('cutout'):setprops(master,blend_mode=u.BlendMode.BLEND_MASKED,opacity_mask_clip_value=.39)
-    if r.get('lykosMask'):
-        # Only the four remote night costumes use this transition. A plain
+    if r.get('groveMask'):
+        # Only the four grove night costumes use this transition. A plain
         # actor without custom data is solid, including those in the crypt.
         setprops(master,blend_mode=u.BlendMode.BLEND_MASKED,opacity_mask_clip_value=.5)
-        dissolve=expr('ScalarParameter',1,parameter_name='LykosDissolve',default_value=0.,
+        dissolve=expr('ScalarParameter',1,parameter_name='GroveDissolve',default_value=0.,
                       use_custom_primitive_data=True,primitive_data_index=0)
         pixel=expr('ScreenPosition',0)
         x=expr('ComponentMask',1,r=True,g=False,b=False,a=False)
@@ -430,8 +430,8 @@ materials={}
 version='Finish_v01'
 def use(name,r):
     key=matfolder+'MI_'+name
-    if r.get('person') and name in ('LykosMarrow','LykosSackcloth','LykosScale','LykosCold','LykosEmber'):
-        r=dict(r,lykosMask=True)
+    if r.get('person') and name in ('GroveMarrow','GroveSackcloth','GroveScale','GroveCold','GroveEmber'):
+        r=dict(r,groveMask=True)
     label='M_Stone'+''.join('_'+tag for field,tag in [('colorMap','C'),('normalMap','N'),('armMap','M'),('fine','Detail'),('glow','Glow'),('both','Shell'),('cutout','Mask'),('foliage','Leaf'),('thin','Glass'),('sunGlass','SunGlass')] if r.get(field))
     sig=hashlib.sha256((version+json.dumps(r,sort_keys=True)).encode()).hexdigest()
     if r.get('colorMap')=='Smalt_C':
@@ -452,7 +452,7 @@ def use(name,r):
     if r.get('litWeave'):label+='_Veil'
     if r.get('weathered'):label+='_Weather01'
     if r.get('person'):label+='_Portrayal'
-    if r.get('lykosMask'):label+='_LykosMask01'
+    if r.get('groveMask'):label+='_GroveMask01'
     if r.get('face'):label+='_Visage'
     if r.get('streetRelief'):
         label+='_'+r['streetRelief']

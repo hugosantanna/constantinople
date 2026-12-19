@@ -181,7 +181,7 @@ def draw_trees(g):
     reach=np.load(OUT/'MapAll.npz')
     mask=cv2.dilate(reach['reach'].astype('uint8'),np.ones((35,35),'u1'))
     for key,x,y,z,yaw,s,*_ in info['actors']:
-        if not key.endswith('Bark'):continue
+        if not key.endswith('Bark') and not key.startswith(('GroveCypress','GroveOak')):continue
         i,j=[round((v-float(reach[k]))/float(reach['unit'])) for k,v in zip(['x','y'],[x,y])]
         if not (0<=j<mask.shape[0] and 0<=i<mask.shape[1] and mask[j,i]>0):continue
         a,b=world(x,y);r=(3.24 if key in ('SpireBark','PillarBark') else 5.23)*s
@@ -213,6 +213,30 @@ def routes(g):
     from headland_plan import END
     from shore_plan import ROAD,shore,BERTH
     dotted(g,[END]+[p[:2] for p in ROAD]+[shore(*BERTH)],'#385181')
+    grove=route('GroveLoop')
+    fork=next(i for i,p in enumerate(grove) if p[0]=='Fork')
+    link=next(i for i,p in enumerate(grove) if p[0]=='_Upper')
+    footpath=[p[1:3] for p in grove[fork:link+1]]
+    g.line([world(*p) for p in footpath],'#efdbb6',8.)
+    dotted(g,footpath,'#4b3050')
+
+def grove_entry(g,pt):
+    from grove_site import X,Y
+    x,y=world(X,Y)
+    g.line([(x,y),(1554,543),(1574,523)],'#16342b',5.)
+    g.line([(x,y),(1554,543),(1574,523)],GOLD,1.8)
+    g.disk(x,y,14,INK,IVORY,1.75)
+    g.motif(x,y,9,GOLD)
+    g.rect(1572,463,404,138,'#102527ed','#967148',1.55,7)
+    g.key('F10',1593,502,33)
+    g.text('MANGANA',1696,501,27,LIGHT,weight=650,tracking=3.)
+    g.text('Cripta fictícia' if pt else 'Fictional crypt',1597,544,24,IVORY,weight=540)
+    g.text('Em atividade à noite' if pt else 'Active at night',1597,573,21,MUTED,weight=510)
+    # A tall cypress and a shallow stepped vault mark the walk on both maps.
+    for ix,top in [(1909,501),(1924,483),(1939,497)]:
+        g.poly([(ix,top),(ix+7,top+27),(ix+7,536),(ix,542),(ix-7,536),(ix-6,top+28)],'#547465',GOLD,.89)
+        g.line([(ix,top+18),(ix,551)],GOLD,1.)
+    g.line([(1879,563),(1899,563),(1899,568),(1919,568),(1919,573),(1939,573),(1939,578),(1958,578)],GOLD,2.)
 def places(g,pt):
     for i,(en,br,key,label,_,__,xy) in enumerate(stops()):
         x,y=world(*xy)
@@ -239,11 +263,11 @@ def places(g,pt):
         (END,1257,249,'Bosporus lookout','Mirante do Bósforo'),
         ((37.,-222.),1110,369,'Chapel yard','Pátio da capela'),
         ((44.,-182.6),1110,437,'Inn','Hospedaria'),
-        ((63.,-181.76),1341,443,'Orchard','Pomar'),
-        ((64.,-161.),1110,501,'Upper well','Poço do alto'),
-        ((87.,-140.),1341,512,'Wine shop','Taberna'),
-        ((73.17,-57.8),1341,613,'Garden gate','Portão do jardim'),
-        ((200.,-305.),1443,366,'Dyers','Tintureiros'),
+        ((63.,-181.76),1110,402,'Orchard','Pomar'),
+        ((64.,-161.),1110,478,'Upper well','Poço do alto'),
+        ((87.,-140.),1110,522,'Wine shop','Taberna'),
+        ((73.17,-57.8),1110,561,'Garden gate','Portão do jardim'),
+        ((200.,-305.),1397,360,'Dyers','Tintureiros'),
         ((259.,-315.),1531,305,'Well','Poço'),
         (GATE,1637,96,'Sea gate','Portão do mar'),
         (shore(-19.,16.),1781,259,'Fish market','Peixaria')]:
@@ -283,6 +307,7 @@ def plate(pt=False):
     draw_trees(g);routes(g);places(g,pt)
     from galata_guide import map_entry
     map_entry(g,pt)
+    grove_entry(g,pt)
     # List lives on the quiet western side of the map.
     g.rect(0,0,645,H,'#122224')
     g.rect(639,0,2,H,'#745833')
@@ -339,7 +364,7 @@ def help_card(pt):
     g.text('Ritmo do céu' if pt else 'Cycle speed',729,145,23,MUTED,weight=510)
     g.rule(201,74,837)
     entries=[
-        [('W A S D','Walk','Andar'),('Mouse','Look around','Olhar ao redor'),('Shift','Run','Correr'),('Ctrl','Walk slowly','Andar devagar'),('RMB','Hold + wheel to zoom','Segure e role p/ zoom'),('R','Back to the shops','Voltar às lojas')],
+        [('W A S D','Walk','Andar'),('Mouse','Look around','Olhar ao redor'),('Shift','Run','Correr'),('Ctrl','Walk slowly','Andar devagar'),('RMB','Hold + wheel to zoom','Segure e role p/ zoom'),('R','Return to start','Voltar ao início')],
         [('M','District map','Mapa do bairro'),('0 – 9','Travel on the map','Viajar pelo mapa'),('L','Change time of day','Mudar a hora'),('Tab','Hide guides','Ocultar texto'),('P','Português','English'),('Esc','Back or quit','Voltar ou sair')]]
     for i,group in enumerate(entries):
         for j,(key,en,br) in enumerate(group):

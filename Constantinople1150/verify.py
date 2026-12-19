@@ -105,14 +105,21 @@ def check_scene():
     check(sum(a[0].startswith('StoaSupport') for a in scene['actors'])==32,'Exposed portico supports')
     check(sum(a[-1]=='ShadeCloth' for a in scene['actors'])==12,'Awning count')
     check(sum(a[-1]=='LiveHearth' for a in scene['actors'])==1,'Oven flame')
-    # The optional portrait component hides a separate slot on the common
-    # rig. Its close-up uses exactly the same relief as the original seller.
+    # The optional portrait components hide the corresponding head slot.
+    # Every slot must match the relief and colour of its own actor.
     relief={k:q for k,q in scene['materials'].items() if q.get('relief')}
     heads={k:q for k,q in relief.items() if k.startswith('PortraitHead_')}
     expected={f'Portrait{i}_Near' for i in (0,2,4,6)}|{'Portrait0_Merchant_Near'}
-    check(relief.keys()-heads.keys()==expected,'Face charts')
-    check(set(heads)=={'PortraitHead_Portrait0_Merchant_Near'} and
-          all(relief.get(k.removeprefix('PortraitHead_'))==v for k,v in heads.items()),'Separate seller head material')
+    street={f'Portrait{i}_Street_Near' for i in range(8)}
+    check(relief.keys()-heads.keys()==expected|street,'Face charts')
+    check(all(relief.get(k,{}).get('streetRelief')=='StreetExpression01'
+              for k in street),'Street expression atlas')
+    slots={'BreadSeller':'Portrait0_Merchant_Near','Clerk':'Portrait0_Street_Near'}
+    cast={v['key']:set(v['materials']) for v in scene['people']}
+    check(set(heads)=={'PortraitHead_'+m for m in slots.values()} and
+          all({m,'PortraitHead_'+m}<=cast.get(actor,set()) and
+              relief[m]==heads['PortraitHead_'+m] for actor,m in slots.items()),
+          'Fitted seller and clerk head materials')
     for surface in ('Visage_N','Visage_M','Expression_N','Expression_M','MeseDrainage03','Fine_Marble_N','Fine_Grain_N','Fine_Mask','Mottling'):
         check((art/'Textures'/(surface+'.png')).is_file(),surface)
     for page in ('Actions','KeysEN','KeysPT','SourcesEN','SourcesPT','GalataEN','GalataPT','PlanEN','PlanPT','Neighbourhood','AreaShade','ReadEN','ReadPT','PlaceEN','PlacePT'):

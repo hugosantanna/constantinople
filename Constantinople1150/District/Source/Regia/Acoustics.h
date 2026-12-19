@@ -29,6 +29,7 @@ public:
     void Foot(const FVector& Location,float Speed,int32 Step);
     void Other(const FVector& Location,int32 Index);
     void Work(FName Cue,const FVector& Location,float Volume);
+    UAudioComponent* Say(FName Cue,const FVector& Location);
     void Windlass(FName Cue,float Gain,float Pitch);
     void DiscoverPlace();
     void Close(const FString& Folder);

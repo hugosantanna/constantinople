@@ -89,7 +89,14 @@ void URegiaAcoustics::Open(ADistrictMode* Owner,bool Test,bool Capture)
     for(const auto* Name:{TEXT("LoopOven"),TEXT("Knead0"),TEXT("Knead1"),TEXT("Peel0"),TEXT("Peel1"),TEXT("SmallChange"),TEXT("Crust")})Read(Name);
     for(const auto* Name:{TEXT("Tap_wood"),TEXT("Tap_clay"),TEXT("Tap_metal"),TEXT("Tap_wicker"),
          TEXT("Tap_cloth"),TEXT("Tap_food"),TEXT("ClayBreak"),TEXT("WaterEntry"),TEXT("Discovery")})Read(Name);
-    UE_LOG(LogTemp,Display,TEXT("REGIA sound library=%d expected=70"),Sounds.Num());
+    for(int32 I=0;I<26;++I)
+    {
+        Read(FString::Printf(TEXT("AgoraEn%02d"),I));
+        Read(FString::Printf(TEXT("AgoraPt%02d"),I));
+    }
+    for(const auto* Name:{TEXT("GroveLatch"),TEXT("GroveTread"),TEXT("GroveStaves"),
+         TEXT("LoopGroveVault"),TEXT("LoopGroveWind")})Read(Name);
+    UE_LOG(LogTemp,Display,TEXT("REGIA sound library=%d expected=127"),Sounds.Num());
     bActive=(!Test||Capture)&&Mode->GetWorld()->GetAudioDeviceRaw()!=nullptr;
     bRecord=Capture&&bActive;
     if(!bActive)return;
@@ -110,6 +117,9 @@ void URegiaAcoustics::Open(ADistrictMode* Owner,bool Test,bool Capture)
     };
     for(const auto& Basin:Water)
         Place(TEXT("LoopSpout"),Basin*.01,13,.304f,false,true,0.f,Dice.FRandRange(.912f,1.079f));
+    Place(TEXT("LoopGroveVault"),FVector(224.,-99.,-17.54),31.f,.43f,false,true);
+    for(auto Location:{FVector(212.,-198.,-8.),FVector(238.,-157.,-8.),FVector(220.,-127.,-8.)})
+        Place(TEXT("LoopGroveWind"),Location,35.f,.27f,false,true,0.f,.93f+.002f*float(Location.X-200.));
     Place(TEXT("LoopIslands"),FVector(82.31,-9.1,9.2),52,.167f,true,true);
     int32 Voice=0;
     for(FVector Centre:{FVector(-218.7,142.,1.),FVector(-202.5,135.,1.),FVector(-185.,134.,1.),
@@ -173,6 +183,9 @@ void URegiaAcoustics::Listen(const FVector& Listener,float Dt,bool Night)
         InBox(P,38.,58.,123.,147.,1.6f),InBox(P,30.,64.,78.,108.,1.7f),InBox(P,-67.,-26.,158.,175.,1.7f),
         InBox(R,-62.,-44.,-48.,-42.,1.22f),InBox(R,-59.82,-52.67,36.86,43.79,1.071f)})
         Interior=FMath::Max(Interior,B);
+    const float Underground=InBox(P,211.,237.,-123.,-85.,2.f)*
+        FMath::SmoothStep(12.4f,16.f,float(-P.Z));
+    Interior=FMath::Max(Interior,Underground);
     const float Y=FMath::Abs(R.Y);
     if(Y>7.7&&Y<20.)
         Interior=FMath::Max(Interior,FMath::Max(InBox(R,-88.,-57.6,-20.,20.,1.34f),InBox(R,-52.,-22.,-20.,20.,1.34f))*FMath::SmoothStep(7.9f,10.88f,Y));
@@ -198,7 +211,9 @@ void URegiaAcoustics::Listen(const FVector& Listener,float Dt,bool Night)
         const bool Daylight=!Site.bDay||Day>.036f;
         const bool Fire=Site.Name==TEXT("LoopOven");
         const float Enclosure=(Fire||Site.Name==TEXT("Shuttle")||Site.Name==TEXT("Clink"))?1.f:1.f-Interior*(Voices?.87f:.76f);
-        const float Volume=Site.BaseGain*Enclosure*(Site.bDay?Day:1.f);
+        const float Shelter=Site.Name==TEXT("LoopGroveVault")?Underground:
+            Site.Name==TEXT("LoopGroveWind")?(.5f+.5f*(1.f-Day))*(1.f-Underground):Enclosure;
+        const float Volume=Site.BaseGain*Shelter*(Site.bDay?Day:1.f);
         // Register a source only within earshot. The outer margin allows
         // distance attenuation to run out before a source is released.
         auto* Curve=Fire?Near.Get():Site.Range>3000.f?Skyline.Get():Site.Range>1700.f?Court.Get():Lane.Get();
@@ -259,18 +274,27 @@ void URegiaAcoustics::Foot(const FVector& Location,float Speed,int32 Step)
         UGameplayStatics::PlaySound2D(Mode,S,Gain*Weight,Dice.FRandRange(.952f,1.033f)+Pace*.038f);
     }
 }
+UAudioComponent* URegiaAcoustics::Say(FName Cue,const FVector& Location)
+{
+    if(!bActive)return nullptr;
+    if(auto* Sound=Wave(Cue))
+        return UGameplayStatics::SpawnSoundAtLocation(Mode,Sound,Location,FRotator::ZeroRotator,.96f,1.f,0.f,Lane.Get());
+    return nullptr;
+}
+
 void URegiaAcoustics::Work(FName Cue,const FVector& Location,float Volume)
 {
     if(!bActive)return;
     // A throw clears the rail and lands beyond the close handling radius.
     // Keep dry contacts local and let a water entry carry across a berth.
     const bool Entry=Cue==TEXT("WaterEntry");
+    const bool Far=Entry||Cue==TEXT("GroveLatch")||Cue==TEXT("GroveStaves");
     const double Range=FVector::Dist(Location,LastEye);
-    if(Range>(Entry?1547.:582.))return;
+    if(Range>(Far?1547.:582.))return;
     if(auto* S=Wave(Cue))
     {
         const float Pitch=Dice.FRandRange(.945f,1.048f);
-        UGameplayStatics::PlaySoundAtLocation(Mode,S,Location,Volume,Pitch,0.f,Entry?Lane.Get():Near.Get());
+        UGameplayStatics::PlaySoundAtLocation(Mode,S,Location,Volume,Pitch,0.f,Far?Lane.Get():Near.Get());
         if(Entry)
         {
             ++SplashCount;

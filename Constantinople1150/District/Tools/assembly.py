@@ -208,6 +208,8 @@ def population(fresh=False):
     from shore import activity
     activity(c,models)
     streets(c,models)
+    from city_cast import populate as city_cast
+    city_cast(c,models)
     count=c.save()
     people=library(list(TAILORS.values())) if fresh or not (OUT/'Residents.json').exists() else prior_library()
     if fresh:bakers.pack_crew(bakers.library_folder())

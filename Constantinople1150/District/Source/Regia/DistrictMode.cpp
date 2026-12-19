@@ -60,6 +60,9 @@ static bool ArchitecturalView(const FString& Route)
     return Route==TEXT("SkyCycle")||Route==TEXT("SkyFilm")||Route==TEXT("Plates")||Route==TEXT("LimeFlight")||
         Route==TEXT("RepairFlight")||Route==TEXT("FaceFlight")||Route==TEXT("PalaceFlight")||
         Route==TEXT("LandmarkFlight")||Route==TEXT("QuarterFlight")||
+        Route==TEXT("QuarterArt")||Route==TEXT("ForumFlight")||Route==TEXT("LedgerFlight")||
+        Route==TEXT("WallFlight")||Route==TEXT("GroveFlight")||
+        Route==TEXT("GroveHours")||Route==TEXT("CityLife")||Route==TEXT("CivicFaces")||
         Route==TEXT("PorchFlight")||Route==TEXT("DonorFlight")||Route==TEXT("CrownFlight")||
         Route==TEXT("RenewalFlight")||Route==TEXT("PierFlight")||Route==TEXT("GalleryFlight")||Route==TEXT("BishopFlight");
 }
@@ -186,6 +189,7 @@ void ADistrictMode::BeginPlay()
         else if(It->ActorHasTag(TEXT("ChainDrum"))) ChainDrum=*It;
         else if(It->ActorHasTag(TEXT("Interpretation"))){Guides.Add(*It);It->SetActorHiddenInGame(bInspect);}
     PrepareBarrier();
+    PrepareGrove();
     bSignsHidden=bInspect;
     for(TActorIterator<AActor> It(GetWorld());It;++It)
     {
@@ -219,6 +223,14 @@ void ADistrictMode::BeginPlay()
     Study.bOpen=bPreviewUI&&Test==TEXT("LightDesk");
     StartSky();
     if(!Celestial.bActive)SetLight(false);
+    if(!bInspect&&FParse::Param(FCommandLine::Get(),TEXT("GroveNight")))
+    {
+        SetStreetHour(true,true);
+        GroveCurfew=8.f;
+        GroveVeil=1.f;
+        GroveDark=32.f;
+    }
+    StepGrove(0.f);
     if(bInspect)
     {
         if(!ValidTestName(Test))
@@ -285,6 +297,8 @@ void ADistrictMode::Go(AVisitor* V,APlayerController* PC,FVector Location,FRotat
 }
 void ADistrictMode::ResetVisitor(AVisitor* V,APlayerController* PC)
 {
+    bGroveReturn=false;
+    if((bGrovePier||bGroveStart)&&VisitGrove(V,PC,bGrovePier))return;
     if(auto* Start=FindPlayerStart(PC))Go(V,PC,Start->GetActorLocation(),Start->GetActorRotation());
 }
 void AVisitor::InspectLens(bool Hold,int32 Wheel,bool Cycle,float DefaultAngle,float Dt)
@@ -313,6 +327,11 @@ void ADistrictMode::Move(AVisitor* V,APlayerController* PC,float Dt)
         if(Goods->Holding()&&(Press(EKeys::G)||Press(EKeys::R)||Press(EKeys::F9)||
             Press(EKeys::F3)||Press(EKeys::M)||Press(EKeys::O)||Press(EKeys::H)))Goods->Drop();
         if((Goods->Holding()||Goods->HasFocus())&&Goods->Input(V,PC))return;
+    }
+    if(Press(EKeys::F10)&&!Study.bOpen&&!bOptions&&!bMap&&!bHelp&&Reading<0&&!Trade.Active())
+    {
+        if(!VisitGrove(V,PC,false,bGroveReturn))Notify(RegiaGuide::ENotice::Blocked);
+        return;
     }
     if(Press(EKeys::G)&&!Study.bOpen&&!bOptions&&!bMap&&!bHelp&&Reading<0&&!Trade.Active())
     {
@@ -395,6 +414,12 @@ void ADistrictMode::Tick(float Dt)
         PC->SetInputMode(FInputModeGameOnly());
         Intro=Test==TEXT("AreaRun")?0.f:8.f;
         if(!bInspect)ApplyPreferences(V);
+        if(bGrovePier||bGroveStart)
+        {
+            if(!VisitGrove(V,PC,bGrovePier))
+                UE_LOG(LogTemp,Warning,TEXT("REGIA Mangana starting point blocked"));
+            bGroveReturn=false;
+        }
         if(Test==TEXT("HouseHours")&&!CheckStreetClock()){Finish(false,TEXT("House clock validation failed"));return;}
         if((Test==TEXT("SkyCycle")||Test==TEXT("SkyFilm"))&&!CheckSky()){Finish(false,TEXT("Sky cycle validation failed"));return;}
         if(Test==TEXT("LightDesk")&&!TestStudy()){Finish(false,TEXT("Study validation failed"));return;}
@@ -439,6 +464,7 @@ void ADistrictMode::Tick(float Dt)
     const auto VisitorPosition=ReviewPosition(V);
     Acoustics->Listen(VisitorPosition,Dt,bNight);
     StepBarrier(Dt);
+    if(!bFreeze)StepGrove(Dt);
     if(Time>=NextLightUpdate)
     {
         NextLightUpdate=Time+.048f;
@@ -520,6 +546,8 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
         if(auto* V=Cast<AVisitor>(PC->GetPawn()))
             Record+=FString::Printf(TEXT("thirdPerson=%d\ncameraHits=%d\nshortestArmCm=%.2f\nchaseFrames=%d\ncloseFrames=%d\ncentreFrames=%d\nmaxRetractCm=%.1f\nmaxEngageStepCm=%.1f\n"),V->bShoulder?1:0,V->Obstructions,V->ShortestArm,V->ChaseFrames,V->EyeFrames,V->WallSwitches,V->CameraSnap,V->MaxEngageStep);
     Record+=FString::Printf(TEXT("areaTitles=%d\n"),AnnouncedAreas.Num())+DiscoveryAudit;
+    Record+=FString::Printf(TEXT("groveDoors=%d\ngrovePeakShut=%d\ngroveReopened=%d\ngroveRemainingShut=%d\n"),
+        GroveDoors,GrovePeak,GroveReopened,GroveClosed);
     if(Test==TEXT("SeaDrop")||Test==TEXT("SeaFilm")||Test==TEXT("TideWatch")||Test==TEXT("QuayFilm"))Record+=TradeAudit;
     if(Test==TEXT("SeaFilm"))
         Record+=FString::Printf(TEXT("framesPerSecond=30\nframes=%d\nleadIn=%.4f\n"),ProofFrame,FilmStart);

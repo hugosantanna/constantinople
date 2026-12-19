@@ -1,0 +1,167 @@
+// The only supernatural street in this build is the fictional Mangana grove.
+#include "DistrictMode.h"
+#include "Acoustics.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/LocalFogVolumeComponent.h"
+#include "Components/BoxComponent.h"
+#include "EngineUtils.h"
+
+namespace RegiaGrove
+{
+    static const FVector Porch(22400.,-12300.,-1242.);
+    static const FVector Pier(46098.218,-42745.009,-3293.2);
+
+    static float Smooth(float X)
+    {
+        X=FMath::Clamp(X,0.f,1.f);
+        return X*X*(3.f-2.f*X);
+    }
+    static float Pulley(float Seconds)
+    {
+        const float Turn=Seconds/1.2f;
+        const float Count=FMath::FloorToFloat(Turn);
+        if(Count<12.f)return (Count+Smooth((Turn-Count)*2.f))/12.f;
+        return 1.f-(Count-12.f+Smooth((Turn-Count)*2.f-1.f))*.1f;
+    }
+}
+
+void ADistrictMode::PrepareGrove()
+{
+    bGrovePier=!bInspect&&FParse::Param(FCommandLine::Get(),TEXT("ManganaPier"));
+    bGroveStart=!bInspect&&(FParse::Param(FCommandLine::Get(),TEXT("ManganaGrove"))||
+                 FParse::Param(FCommandLine::Get(),TEXT("GroveNight")));
+    static const FName PartTags[]={TEXT("GroveLatch"),TEXT("ManganaSling"),TEXT("ManganaCable"),
+                              TEXT("BlachernaiSling"),TEXT("BlachernaiCable")};
+    for(TActorIterator<AActor> It(GetWorld());It;++It)
+    {
+        auto* Part=*It;
+        if(Part->Tags.IsEmpty())continue;
+        for(uint8 Kind=0;Kind<UE_ARRAY_COUNT(PartTags);++Kind)
+        {
+            if(!Part->ActorHasTag(PartTags[Kind]))continue;
+            auto& P=StreetParts.AddDefaulted_GetRef();
+            P.Kind=Kind;
+            P.Owner=Part;
+            P.Origin=Part->GetActorTransform();
+            if(Kind==0)
+            {
+                ++GroveDoors;
+                const FVector At=P.Origin.GetLocation();
+                P.Lag=float(FMath::Abs(FMath::RoundToInt(At.X+3.*At.Y))%13)*.085f;
+                // Only the oak leaf moves. The masonry proxy remains fixed.
+                auto* Block=NewObject<UBoxComponent>(Part);
+                Block->SetupAttachment(Part->GetRootComponent());
+                Block->SetMobility(EComponentMobility::Movable);
+                Block->SetRelativeLocation(FVector(62.,0.,110.));
+                Block->SetBoxExtent(FVector(61.,3.4,106.));
+                Block->SetGenerateOverlapEvents(false);
+                Block->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+                Block->SetCollisionResponseToAllChannels(ECR_Ignore);
+                Block->SetCollisionResponseToChannel(ECC_Pawn,ECR_Block);
+                Block->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
+                Part->SetActorEnableCollision(true);
+                Block->RegisterComponent();
+            }
+            break;
+        }
+    }
+    UE_LOG(LogTemp,Display,TEXT("REGIA Mangana %d door leaves and %d hoist parts"),GroveDoors,StreetParts.Num()-GroveDoors);
+    if(!GroveDoors||GUsingNullRHI)return;
+    // The volumes stop short of both main streets. Offset below the trunks
+    // to keep close faces legible. Do not tint the global sky or skylight.
+    for(const auto& Offset:{FVector(0.,1670.,3980.),FVector(-760.,-2700.,3510.),FVector(420.,-7040.,3210.)})
+    {
+        auto* Fog=NewObject<ULocalFogVolumeComponent>(this);
+        Fog->SetMobility(EComponentMobility::Movable);
+        Fog->SetWorldLocation(RegiaGrove::Porch+FVector(Offset.X,Offset.Y,-148.));
+        Fog->SetWorldScale3D(FVector(Offset.Z/ULocalFogVolumeComponent::GetBaseVolumeSize()));
+        Fog->SetFogAlbedo(FLinearColor(.43f,.585f,.562f));
+        Fog->SetFogPhaseG(.14f);
+        Fog->SetHeightFogFalloff(5.5f);
+        Fog->SetHeightFogOffset(.065f);
+        Fog->SetFogStartDistance(115.f);
+        Fog->RegisterComponent();
+        GroveMist.Add(Fog);
+    }
+}
+
+void ADistrictMode::StepGrove(float Delta)
+{
+    using namespace RegiaGrove;
+    // Close the last door just before the first stair climber is visible.
+    // Reversing L midway reverses the same motion and never jumps a leaf.
+    GroveCurfew=FMath::Clamp(GroveCurfew+(bNight?Delta:-Delta),0.f,8.f);
+    GroveVeil=FMath::Clamp(GroveVeil+(bNight?Delta:-Delta)*1.2f,0.f,1.f);
+    if(bNight)
+    {
+        const bool Fast=Celestial.bActive&&!bInspect&&Celestial.Speed()>10.;
+        GroveDark+=Delta*((Fast&&GroveDark>6.)?2.8f:1.f);
+    }
+    else if(GroveVeil<=0.f)GroveDark=0.f;
+    if(!bNight)
+    {
+        CrewClock=FMath::Fmod(CrewClock+Delta,26.4f);
+        PracticeClock=FMath::Fmod(PracticeClock+Delta,9.f);
+    }
+    const float Mist=Smooth(GroveCurfew/8.f);
+    if(FMath::Abs(MistLevel-Mist)>.025f||(Mist!=MistLevel&&(Mist==0.f||Mist==1.f)))
+    {
+        for(auto& Item:GroveMist)if(auto* Fog=Item.Get())
+        {
+            Fog->SetRadialFogExtinction(.058f+.217f*Mist);
+            Fog->SetHeightFogExtinction(.122f+.449f*Mist);
+            Fog->SetFogEmissive(FLinearColor(.015f,.029f,.024f)*Mist);
+        }
+        MistLevel=Mist;
+    }
+    GroveClosed=0;
+    const float Lift=Pulley(CrewClock);
+    for(auto& P:StreetParts)
+    {
+        auto* Part=P.Owner.Get();
+        if(!Part)continue;
+        if(P.Kind==0)
+        {
+            const float Shut=Smooth((GroveCurfew-5.03f-P.Lag)/.86f);
+            if(Shut==1.f)++GroveClosed;
+            if(Shut==1.f&&!P.bLatched)
+            {
+                P.bLatched=true;
+                if(Delta>0.f&&Acoustics)
+                    Acoustics->Work(TEXT("GroveLatch"),P.Origin.GetLocation()+FVector(0,0,111.),.68f);
+            }
+            if(Shut==0.f&&P.bLatched){P.bLatched=false;++GroveReopened;}
+            FRotator Aim=P.Origin.Rotator();
+            Aim.Yaw+=102.*(1.-Shut);
+            if(!Aim.Equals(Part->GetActorRotation(),.012))
+                Part->SetActorRotation(Aim,ETeleportType::TeleportPhysics);
+        }
+        else if(!bNight)
+        {
+            const double Height=(P.Kind<=2?5.36:7.31)*Lift;
+            if(P.Kind%2)Part->SetActorLocation(P.Origin.GetLocation()+FVector(0.,0.,Height*100.));
+            else Part->SetActorScale3D(P.Origin.GetScale3D()-FVector(0.,0.,Height));
+        }
+    }
+    GrovePeak=FMath::Max(GrovePeak,GroveClosed);
+}
+
+bool ADistrictMode::VisitGrove(AVisitor* V,APlayerController* PC,bool Pier,bool Return)
+{
+    const FVector Base=Return?GroveReturnSpot:Pier?RegiaGrove::Pier:RegiaGrove::Porch+FVector(-40.,-927.,0.);
+    const FRotator Aim=Return?GroveReturnAim:Pier?FRotator(-6.,167.2,0.):FRotator(-1.,88.,0.);
+    FVector Foot;
+    if(!FindLanding(V,Base,bNight,Foot,Return?186.:114.))return false;
+    if(!Return&&!Pier)
+    {
+        GroveReturnSpot=V->Feet;
+        GroveReturnAim=PC->GetControlRotation();
+        bGroveReturn=true;
+    }
+    else bGroveReturn=false;
+    Go(V,PC,Foot+FVector(0.,0.,V->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+3.),Aim);
+    Intro=0.f;
+    ArrivalFade=.46f;
+    UE_LOG(LogTemp,Display,TEXT("REGIA Mangana visit %s %s"),Return?TEXT("back"):Pier?TEXT("quay"):TEXT("grove"),*Foot.ToString());
+    return true;
+}

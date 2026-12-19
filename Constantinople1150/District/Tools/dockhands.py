@@ -208,10 +208,13 @@ OTHER_COLORS=((0xb87e44,0x5f321e,0x5c3d26),(0xa19b88,0x702e26,0x292521),
 def costumes():
     from squarefolk import players,measures,SEATED
     from squarecast import encode
+    import civic_action, civic_dress, civic_drill, masons_work, grove_dead
     root=Path(__file__).parent
     key=digest(b''.join((root/file).read_bytes() for file in
         ('dockhands.py','squarefolk.py','squarecast.py','bakers.py','ensemble.py','wardrobe.py',
-         'motion.py','figure.py','portrait.py','tailor.py','mason.py','costume.py')
+         'motion.py','figure.py','portrait.py','tailor.py','mason.py','costume.py',
+         'street_faces.py','masons_work.py','civic_drill.py','civic_dress.py','court_people.py',
+         'grove_dead.py','civic_action.py')
         if (root/file).is_file()))
     FOLDER.mkdir(exist_ok=True,parents=True)
     library={}
@@ -222,7 +225,10 @@ def costumes():
     ensemble.DATA=FOLDER
     try:
         materials()
-        for name in (*DESIGNS,*KIDS,*ORCHARD):
+        civic_drill.materials()
+        masons_work.materials()
+        for name in (*DESIGNS,*KIDS,*ORCHARD,*civic_dress.ROLES,
+                     *masons_work.DESIGNS.values(),*grove_dead.DESIGNS):
             source=FOLDER/(name+'.person')
             target=FOLDER/(name+'.anim')
             path=FOLDER/(name+'.json')
@@ -230,12 +236,20 @@ def costumes():
             if rec.get('source')!=key or not source.is_file() or not target.is_file():
                 if name in DESIGNS:
                     o,blob=worker(name)
+                elif name in grove_dead.DESIGNS:
+                    o,blob=grove_dead.worker(name)
+                elif name in masons_work.DESIGNS.values():
+                    o,blob=masons_work.worker(name)
+                elif name in civic_drill.NAMES:
+                    o,blob=civic_drill.worker(name)
+                elif name in civic_dress.ROLES:
+                    o,blob=civic_action.worker(name)
                 else:
                     j=(KIDS+ORCHARD).index(name)%3
                     colors=CHILD_COLORS if name in KIDS else OTHER_COLORS
                     o=players(j,(name,*colors[j]))
                     blob=encode(o,len(SEATED)+j)
-                model=ensemble.rig_mesh(o)
+                model=grove_dead.rig_mesh(o) if name in grove_dead.DESIGNS else ensemble.rig_mesh(o)
                 assert model['key']==name
                 writebytes(target,blob)
                 rec=dict(source=key,model=model,motion=digest(blob),

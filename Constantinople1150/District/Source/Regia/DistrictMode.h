@@ -131,6 +131,9 @@ public:
     float LightValue(FLightStudy::EField Key)const;
     float SkyDusk=0.f,HourSeconds=0.f,HourNotice=0.f;
     bool bLateNight=false,bHoldTime=false;
+    // Real seconds, independent of the sky playback rate.
+    float GroveCurfew=0.f,GroveDark=0.f,GroveVeil=0.f;
+    float CrewClock=0.f,PracticeClock=0.f;
     // -1 follows dusk and dawn. A manual choice lasts to the next change
     // of daylight, including the intervening late part of the night.
     int8 TorchChoice=-1;
@@ -250,6 +253,24 @@ private:
     TArray<FTransform> ChainPose;
     double SlackLength=0.,ChainCentre=0.,DrumAngle=0.;
     int32 ChainCalls=0;
+    struct FStreetMovingPart
+    {
+        TWeakObjectPtr<AActor> Owner;
+        FTransform Origin;
+        float Lag=0.f;
+        uint8 Kind=0;
+        bool bLatched=false;
+    };
+    TArray<FStreetMovingPart> StreetParts;
+    TArray<TWeakObjectPtr<class ULocalFogVolumeComponent>> GroveMist;
+    int32 GroveDoors=0,GroveClosed=0,GroveReopened=0,GrovePeak=0;
+    float MistLevel=-1.f;
+    bool bGroveReturn=false,bGrovePier=false,bGroveStart=false;
+    FVector GroveReturnSpot=FVector::ZeroVector;
+    FRotator GroveReturnAim=FRotator::ZeroRotator;
+    void PrepareGrove();
+    void StepGrove(float Delta);
+    bool VisitGrove(AVisitor* V,APlayerController* PC,bool Pier=false,bool Return=false);
     void PrepareBarrier();
     void PullBarrier(AVisitor* V,APlayerController* PC);
     void StepBarrier(float Dt);
