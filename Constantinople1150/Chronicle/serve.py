@@ -1,10 +1,12 @@
 """Read-only, loopback-only server for the game, tools and generated art."""
 import argparse
 import gzip
+import http.client
 import io
 import os
 import re
 import shutil
+import socket
 import sys
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -187,10 +189,49 @@ class Handler(BaseHTTPRequestHandler):
                 pass
 
 
+class LoopbackServer(ThreadingHTTPServer):
+    # On Windows, SO_REUSEADDR can let two servers bind the same live
+    # address. Leave a single owner for the save origin, even on a race.
+    allow_reuse_address = os.name != 'nt'
+
+    def server_bind(self):
+        if hasattr(socket, 'SO_EXCLUSIVEADDRUSE'):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
 def server(port=0, verbose=False):
-    listener = ThreadingHTTPServer(('127.0.0.1', port), Handler)
+    listener = LoopbackServer(('127.0.0.1', port), Handler)
     listener.verbose = verbose
     return listener
+
+
+def serving_here(port, page):
+    """Recognize this checkout's live game. Never follow a local redirect."""
+    if not 0 < port <= 65535:
+        return False
+    connection = http.client.HTTPConnection('127.0.0.1', port, timeout=1.5)
+    try:
+        for route in dict.fromkeys(('/', '/Interface/entry.mjs', urlsplit(page).path)):
+            resolved = resolve_file(route)
+            if not resolved:
+                return False
+            path, mime, _ = resolved
+            stats = path.stat()
+            tag = f'"{stats.st_mtime_ns:x}-{stats.st_size:x}-0"'
+            connection.request('HEAD', route)
+            with connection.getresponse() as reply:
+                if (reply.status != 200 or reply.getheader('ETag') != tag or
+                        reply.getheader('Content-Length') != str(stats.st_size) or
+                        reply.getheader('Content-Type') != mime or
+                        reply.getheader('Cross-Origin-Resource-Policy') != 'same-origin'):
+                    return False
+                reply.read()
+        return True
+    except (OSError, http.client.HTTPException, ValueError):
+        return False
+    finally:
+        connection.close()
 
 
 def main():
@@ -203,6 +244,12 @@ def main():
     try:
         listener = server(args.port, args.verbose)
     except OSError as error:
+        if serving_here(args.port, PAGES[args.page]):
+            url = f'http://127.0.0.1:{args.port}{PAGES[args.page]}'
+            print(f'Constantinople 1150  {url}\nUsing the running local game.', flush=True)
+            if args.open:
+                webbrowser.open(url)
+            return
         sys.exit(f'Cannot serve on 127.0.0.1:{args.port}. Check for another game window '
                  f'or pass --port 11501.\n{error}')
     with listener:

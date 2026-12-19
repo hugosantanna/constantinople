@@ -18,6 +18,10 @@ class StaticGame(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(tmp.cleanup)
         root = Path(tmp.name)
+        (root / 'Interface').mkdir()
+        (root / 'Interface/entry.mjs').write_text('export {}')
+        (root / 'index.html').write_text('<title>Test</title>')
+        (root / 'workshop.html').write_text('<title>Cast</title>')
         (root / 'book.bin').write_bytes(b'0123456789')
         (root / 'world.json.gz').write_bytes(gzip.compress(b'{"test":42}'))
         (root / 'private.local.json').write_text('private')
@@ -59,6 +63,41 @@ class StaticGame(unittest.TestCase):
             self.assertEqual((status, body), (200, b'{"test":42}'))
             self.assertNotIn('Content-Encoding', headers)
         self.assertEqual(self.request(path, 'HEAD')[2], b'')
+
+    def test_launch_reuses_one_origin_without_stopping_the_game(self):
+        port = self.httpd.server_port
+        for page in ('/', '/?practice=staff', '/workshop.html'):
+            self.assertTrue(serve.serving_here(port, page))
+        self.assertFalse(serve.serving_here(port, '/Story/editor.html'))
+        with patch.object(sys, 'argv', ['serve.py', '--open', '--port', str(port), '--page', 'staff']), \
+             patch.object(serve.webbrowser, 'open') as opened:
+            serve.main()
+            opened.assert_called_once_with(f'http://127.0.0.1:{port}/?practice=staff')
+        self.assertEqual(self.request('/book.bin')[2], b'0123456789')
+
+    def test_other_checkout_or_redirect_is_not_opened(self):
+        port = self.httpd.server_port
+        origin = serve.resolve_file
+        with tempfile.TemporaryDirectory() as tmp:
+            different = Path(tmp) / 'entry.mjs'
+            different.write_text('export const other = true')
+            def candidate(route, *args):
+                if route == '/Interface/entry.mjs' and not args:
+                    return different, serve.TYPES['.mjs'], False
+                return origin(route, *args)
+            with patch.object(serve, 'resolve_file', candidate):
+                self.assertFalse(serve.serving_here(port, '/'))
+        def redirect(handler):
+            handler.send_response(302)
+            handler.send_header('Location', '/workshop.html')
+            handler.send_header('Content-Length', '0')
+            handler.end_headers()
+        with patch.object(serve.Handler, 'do_HEAD', redirect), \
+             patch.object(sys, 'argv', ['serve.py', '--port', str(port), '--open']), \
+             patch.object(serve.webbrowser, 'open') as opened:
+            with self.assertRaisesRegex(SystemExit, 'Cannot serve'):
+                serve.main()
+            opened.assert_not_called()
 
     def test_boundaries(self):
         for name in ['/%2e%2e/book.bin', '/.secret.json', '/book.bin%00', '/private.py',

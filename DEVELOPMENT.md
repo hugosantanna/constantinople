@@ -21,6 +21,7 @@ The default Unreal project and release launcher remain as described in the [sour
 | `Develop.cmd Letters` | [Rehearse the letters](Constantinople1150/Docs/ChronicleKnock.md), compare the replies, then trace the cost to each household. |
 | `Develop.cmd Courier` | [Tune the lookouts](Constantinople1150/Docs/ChronicleCourier.md#lookout-map), test a route and take the letter through the street in person. |
 | `Develop.cmd Loom` | [Repair a band](Constantinople1150/Docs/ChronicleLoom.md), design a repeat and export a textured glTF or dyes for a different game. |
+| `Develop.cmd Staff` | [Borrow a staff](Constantinople1150/Docs/ChronicleMeasure.md), play to three touches and use F4 to compare contact, timing and sound. |
 | `Develop.cmd Basket` | Test the [woven basket](Constantinople1150/Docs/ChronicleBasket.md) in the hand and inspect the construction of the sleeve. |
 | `Develop.cmd Story` | Write, validate and rehearse a story draft in a separate save space. |
 | `Develop.cmd Grade` | Review light and lens settings at fixed cameras or along the bakery walk. |
@@ -38,7 +39,7 @@ In PowerShell, prefix commands with `.\`. For the first Unreal run, use **Geomet
 
 These Windows editor, review and cook commands disable Android File Server for the current launch. A fresh editor can otherwise append a device token to the shared `DefaultEngine.ini`. Keep generated credentials local. Inspect configuration diffs before staging. For a packaged development build, run `Windows\Regia.exe` inside the new labelled folder. Leave the release launcher pointing at the last approved walk.
 
-The browser tools share one local server. Start it once and follow the links in the game or the [Chronicle guide](Constantinople1150/Chronicle/README.md). Press Ctrl+C in its console to stop it. Use `-NoOpen` for a headless server and `-Port 11501` to choose another port. Changing the host, port or browser opens a different collection of saves.
+The browser tools share one local server. Open `Develop.cmd RPG` and leave its console running. Run another command such as `Develop.cmd Staff` or `Develop.cmd Workshop` to open a second tab on the same server. The launcher checks the local game files before reusing the port. If another application or a different checkout occupies the port, choose another with `-Port 11501`. Changing the host, port or browser opens a different collection of saves. Use `-NoOpen` to print the address without opening a tab. Press Ctrl+C in the original console to stop the server. More links are in the [Chronicle guide](Constantinople1150/Chronicle/README.md).
 
 ## Tool discovery
 
