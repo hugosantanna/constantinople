@@ -20,7 +20,7 @@ def encode(o,index):
         return header+idle+brief+brief
     j=index-len(SEATED)
     idle=clip(89,4.63,lambda t:knee_fold(o,motion(o.rig,t,'Idle',o.name)))
-    tag=clip(25,.49,lambda t:reach(o,j,t))
+    tag=clip(36,.49,lambda t:reach(o,j,t))
     run=clip(48,.599,lambda t:runner(o,j,t))
     return header+idle+tag+run
 

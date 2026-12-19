@@ -1,6 +1,7 @@
-"""Cut the fixed-camera bakehouse survey at the recorded simulation times.
+"""Cut the bakery or the well at the recorded simulation times.
 Requires the rendered frames and 48 kHz recording from Run.ps1 Review
 -Route BakeryFilm -Fps 30 -Width 1920 -Height 1080 -CaptureMix.
+Use -Route WellFilm and pass WellFilm after the output name for the square.
 This uses the engine's audio output. No microphone or added music.
 """
 from pathlib import Path
@@ -9,7 +10,7 @@ import json,sys,re,wave
 
 def make(folder,output):
     checks=folder.parents[2]/'Checks'
-    log=(checks/'BakeryFilm.log').read_text('utf8',errors='replace')
+    log=(checks/(folder.name+'.log')).read_text('utf8',errors='replace')
     clips=dict((name,int(n)) for name,n in re.findall(r'REGIA filmed (\w+) frames=(\d+)',log))
     times={}
     for f,name in re.findall(r'\[\s*(\d+)\]LogCore: Display: Tracing Screenshot "(\w+)_0000"',log):
@@ -25,6 +26,10 @@ def make(folder,output):
     # through loading the second. The closer view from the rear obscures
     # one end of the peel so it stays in the rushes.
     order=['Knead','Carry','Trade','Evening']
+    title='The bakery on the Mese'
+    if folder.name=='WellFilm':
+        order=['Bench','Talk','Play','Turn']
+        title='An afternoon by the well'
     assert set(order)<=clips.keys() and set(order)<=times.keys()
     total=sum(clips[k] for k in order)
     flags=['ffmpeg','-hide_banner','-loglevel','error','-nostdin','-y']
@@ -43,7 +48,7 @@ def make(folder,output):
     flags+=['-filter_complex_threads','3','-filter_complex',';'.join(fragments),
             '-map','[v]','-map','[a]','-c:v','libx264','-pix_fmt','yuv420p','-crf','16',
             '-threads','6','-preset','medium','-c:a','aac','-b:a','192k','-movflags','+faststart',
-            '-metadata','title=Constantinople 1150 | The bakery on the Mese',str(output)]
+            '-metadata','title=Constantinople 1150 | '+title,str(output)]
     print(clips,times,size,total,flush=True)
     run(flags,check=True)
     info=json.loads(check_output(['ffprobe','-v','error','-show_streams','-of','json',str(output)]))['streams']
@@ -52,4 +57,6 @@ def make(folder,output):
     print(output,output.stat().st_size,'bytes,',total,'frames,',total/30.,'seconds')
 if __name__=='__main__':
     root=Path(__file__).resolve().parents[1]
-    make(root/'Saved'/'DistrictReview'/'BakeryFilm',Path(sys.argv[1]).resolve())
+    route=sys.argv[2] if len(sys.argv)>2 else 'BakeryFilm'
+    if route not in ('BakeryFilm','WellFilm'):raise ValueError(route)
+    make(root/'Saved'/'DistrictReview'/route,Path(sys.argv[1]).resolve())

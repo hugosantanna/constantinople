@@ -471,12 +471,13 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
         Record+=FString::Printf(TEXT("orders=%d\ncoins=%d\nbread=%d\nmeals=%d\nactions=%d\n"),Trade.Orders,Trade.Coins,Trade.bBread?1:0,Trade.Meals,TradeCheck)+TradeAudit;
     if(Test==TEXT("Plaques")||Test==TEXT("PlaqueText")||Test==TEXT("RelicStudy"))
         Record+=FString::Printf(TEXT("guideStands=%d\nreadChecks=%d\n"),Guides.Num(),ReadChecks);
+    if(Test==TEXT("WellGreetings"))Record+=FString::Printf(TEXT("greetingChecks=%d\n"),ReadChecks);
     if(Test==TEXT("LightDesk"))Record+=FString::Printf(TEXT("lightChecks=%d\n"),StudyChecks);
     if(Test==TEXT("Flight"))Record+=FString::Printf(TEXT("flightChecks=%d\n"),FlightChecks);
     if(ArchitecturalView(Test))Record+=TEXT("aerial=1\n");
     if(Test==TEXT("WalkFilm"))
         Record+=FString::Printf(TEXT("framesPerSecond=30\nframes=%d\nleadIn=%.4f\norders=%d\ncoins=%d\nbread=%d\n"),ProofFrame,FilmStart,Trade.Orders,Trade.Coins,int32(Trade.bBread))+TradeAudit;
-    if(Test==TEXT("BakeryFilm"))Record+=TEXT("framesPerSecond=30\n");
+    if(Test==TEXT("BakeryFilm")||Test==TEXT("WellFilm"))Record+=TEXT("framesPerSecond=30\n");
     Acoustics->Close(CaptureDir);
     Record+=Acoustics->Report();
     if(auto* C=Pedestrians.Get())
@@ -534,7 +535,7 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
         if(Leg>=UE_ARRAY_COUNT(At)){Finish(false,TEXT("Unknown pose"));return;}
         ProofTime=At[Leg];
     }
-    if(Test==TEXT("BakeryFilm"))
+    if(Test==TEXT("BakeryFilm")||Test==TEXT("WellFilm"))
     {
         // Offscreen animation review. Fixed cameras at the same eye height
         // as the visitor. Advance the actual rig by one sample per image.
@@ -653,12 +654,35 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
     const bool SignTest=Test==TEXT("Plaques")||Test==TEXT("PlaqueText");
     if(SignTest&&Wait>.21f&&Reading==INDEX_NONE&&Test==TEXT("PlaqueText")&&Nearby==Leg)
         UsePlaque(V,true,false,false);
+    const bool Greetings=Test==TEXT("WellGreetings");
+    const bool Leaving=Greetings&&(W.Label==TEXT("Away")||W.Label==TEXT("Dusk"));
+    if(Greetings&&Wait>.39f&&ReadChecks==Leg)
+    {
+        if(!Pedestrians.IsValid()){Finish(false,TEXT("No pedestrians"));return;}
+        if(Leaving||Pedestrians->Greet((Leg&1)!=0))++ReadChecks;
+    }
     if(Test==TEXT("Neighbour")&&Leg==0&&Wait>.33f&&ReadChecks==0&&Pedestrians.IsValid())
     {
         if(Pedestrians->Greet(false))++ReadChecks;
     }
     if((Wait+=Dt)<W.Pause+(Leg==0?2.25f:0.f))return;
     if(!bGrounded)return;
+    if(Greetings)
+    {
+        FString Who,Answer,Other,Translation;
+        bool Pad=false;
+        if(!Pedestrians.IsValid()){Finish(false,TEXT("No neighbours"));return;}
+        const bool Showing=Pedestrians->Greeting(Who,Answer,bPortuguese,Pad);
+        const bool Bilingual=Pedestrians->Greeting(Other,Translation,!bPortuguese,Pad);
+        const bool Ready=Leaving?Answer.IsEmpty()&&(!W.Dusk||!Showing):
+            Showing&&Bilingual&&Who==Other&&Who==(W.Label==TEXT("Encore")?FString(TEXT("Damianos")):W.Label)&&
+            !Answer.IsEmpty()&&!Translation.IsEmpty()&&Answer!=Translation&&Pad==((Leg&1)!=0);
+        if(!Ready||ReadChecks!=Leg+1)
+        {
+            Finish(false,FString::Printf(TEXT("Greeting %s, got %s / %s (%d checks)"),*W.Label,*Who,*Answer,ReadChecks));return;
+        }
+        UE_LOG(LogTemp,Display,TEXT("REGIA greeting %s / %s / %s"),*W.Label,*Who,*Answer);
+    }
     if(Test==TEXT("Neighbour"))
     {
         FString Who,Answer;

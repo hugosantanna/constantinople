@@ -1,4 +1,5 @@
 #include "Passers.h"
+#include "SquareVoices.inl"
 #include "Acoustics.h"
 #include "DistrictMode.h"
 #include "Components/PoseableMeshComponent.h"
@@ -119,6 +120,13 @@ bool APassers::Decode()
         Map<<N.Costume<<N.Expression<<Flags<<Stops<<N.Heading<<N.Motion<<N.Rest<<N.Walk<<N.Scale<<N.Pause<<N.Clearance;
         if(!Models.IsValidIndex(N.Costume)||Map.IsError()||Stops<1||Stops>8096||N.Scale<=0||N.Motion<=0)return false;
         N.bDay=(Flags&1)!=0;
+        N.bSeated=(Flags&2)!=0;
+        if(N.bSeated&&(Stops!=1||N.Expression!=0))return false;
+        // Bits 0..1 select daylight and seat. The optional upper bits
+        // identify a conversation without changing the packed route size.
+        if(Flags<0||(Flags>>2)>int32(UE_ARRAY_COUNT(SquareVoices)))return false;
+        N.Voice=uint8(Flags>>2);
+        if(N.Voice&&(Stops!=1||N.Expression<0||N.Expression>1))return false;
         N.Course.Reserve(Stops);
         N.Wait.Reserve(Stops);
         for(int32 S=0;S<Stops;++S)
@@ -261,6 +269,26 @@ void APassers::Pose(FNeighbour& N,float Distance)
             const auto Working=Job.At(H.Clock,Rig.Joints,I);
             Local.BlendWith(Working,H.Blend*(1.f-Alpha));
         }
+        if(N.Voice&&H.Blend>.001f&&N.Expression==0&&!N.bSeated)
+            Local.BlendWith(Rig.Talk.At(H.Clock,Rig.Joints,I),H.Blend);
+        // Ease into the shorter stride on bends. The pelvis is joint 1,
+        // legs follow Head, and the eight cloth folds are last on both rigs.
+        if(N.Expression>=3&&N.ShortStep>.001f&&Alpha>.001f&&
+           (I==1||(I>Rig.Head&&I<=Rig.Head+8)||I>=Rig.Joints-8))
+        {
+            FTransform3f ShortPose=Rig.Talk.At(N.Walk,Rig.Joints,I);
+            if(Alpha<.999f)
+            {
+                FTransform3f Step;
+                Step.Blend(Rest.At(N.Rest,Rig.Joints,I),ShortPose,Alpha);
+                ShortPose=Step;
+            }
+            Local.BlendWith(ShortPose,N.ShortStep);
+        }
+        // Only the upper body reaches out to tag another player. The
+        // lower body keeps its own running phase and planted stance.
+        if(N.Expression>=3&&H.Blend>.001f&&I>=2&&I<Rig.Neck)
+            Local.BlendWith(Rig.Talk.At(H.Clock,Rig.Joints,I),H.Blend);
         if(I==Rig.Head||I==Rig.Neck)
         {
             const float Weight=I==Rig.Head?.63f:.37f;
@@ -293,15 +321,18 @@ void APassers::BodySpace(FNeighbour& N,const FVector& Visitor,bool Enable)
         N.bSolid=false;
         return;
     }
-    const float Radius=21.7f*N.Scale;
-    const FVector Center=N.Location+FVector(0.,0.,82.*N.Scale);
-    const double Gap=FVector::Dist2D(Visitor,N.Location);
+    const float Radius=(21.7f+N.ExtraRadius())*N.Scale;
+    // Child meshes use their own skeletons with Scale == 1. Keep the
+    // walking gap, but do not extend the capsule to adult head height.
+    const float Stature=N.Expression==3?.744f:N.Expression==4?.781f:N.Expression==5?.691f:1.f;
+    const FVector Center=N.Footprint()+FVector(0.,0.,(N.bSeated?69.:82.*Stature)*N.Scale);
+    const double Gap=FVector::Dist2D(Visitor,Center);
     if(!Shell)
     {
         Shell=NewObject<UCapsuleComponent>(this);
         Shell->SetupAttachment(RootComponent);
         Shell->SetMobility(EComponentMobility::Movable);
-        Shell->InitCapsuleSize(Radius,80.f*N.Scale);
+        Shell->InitCapsuleSize(Radius,(N.bSeated?67.5f:80.f*Stature)*N.Scale);
         Shell->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Shell->SetCollisionObjectType(ECC_Pawn);
         Shell->SetCollisionResponseToAllChannels(ECR_Ignore);
@@ -334,7 +365,7 @@ bool APassers::LandingClear(const FVector& Location,bool Evening) const
     for(const auto& N:Neighbours)
     {
         if(Evening&&N.bDay)continue;
-        if(FMath::Abs(Location.Z-N.Location.Z)<173.&&FVector::DistSquared2D(Location,N.Location)<FMath::Square(74.))return false;
+        if(FMath::Abs(Location.Z-N.Location.Z)<173.&&FVector::DistSquared2D(Location,N.Footprint())<FMath::Square(74.+N.ExtraRadius()))return false;
     }
     return true;
 }
@@ -347,12 +378,12 @@ FVector APassers::Guide(const FVector& Visitor,const FVector& Input) const
     for(const auto& N:Neighbours)
     {
         if(!N.bSolid)continue;
-        const FVector Relative=N.Location-Visitor;
+        const FVector Relative=N.Footprint()-Visitor;
         if(FMath::Abs(Relative.Z)>151.)continue;
         const float Along=Relative.Dot(Forward);
         if(Along<1.f||Along>119.f)continue;
         const float Lateral=Relative.Dot(Right);
-        const float Margin=56.f-FMath::Abs(Lateral);
+        const float Margin=56.f+N.ExtraRadius()-FMath::Abs(Lateral);
         if(Margin<=0.f)continue;
         const float Steer=FMath::Min(1.51f,Margin/FMath::Max(22.f,Along-39.f))
                             *FMath::Clamp((119.f-Along)/41.f,0.f,1.f);
@@ -383,10 +414,12 @@ FString APassers::MotionReport() const
     }
     return FString::Printf(TEXT("laneResidents=%d\nhomecomings=%d\nworkStops=%d\ninsideAtHome=%d\n"),Residents,Arrivals,Working,Inside)+
         FString::Printf(TEXT("ovenTrips=%d\novenTravelM=%.2f\nwindowTrips=%d\nvisitorRig=%d\nhandoffGapCm=%.3f\n"),OvenTrips,OvenTravel*.01f,WindowTrips,HasVisitor()?1:0,HandoffGap)+
+        FString::Printf(TEXT("handovers=%d\nrunnerFootfalls=%d\n"),Handovers,RunnerSteps)+
         FString::Printf(TEXT("movingActors=%d\nsmallestWalkM=%.2f\nlongestStallSec=%.3f\n"),Count,Shortest,Longest)+
         FString::Printf(TEXT("woolFrames=%d\nwoolMaxCm=%.2f\n"),WoolFrames,WoolExcursion);
 }
 
+#include "SquarePlay.inl"
 #include "StreetPassing.inl"
 
 void APassers::Move(FNeighbour& N,const FVector& Eye,bool Evening,float Dt)
@@ -394,6 +427,14 @@ void APassers::Move(FNeighbour& N,const FVector& Eye,bool Evening,float Dt)
     const auto& Rig=Rigs[N.Costume];
     const auto& Idle=N.Expression==1?Rig.Talk:Rig.Idle;
     N.Rest=FMath::Frac(N.Rest+Dt*N.Motion/Idle.Duration);
+    if(N.Voice)
+    {
+        auto& H=N.Home;
+        H.Speaking=Evening?0.f:FMath::Max(0.f,H.Speaking-Dt);
+        H.Blend=FMath::FInterpConstantTo(H.Blend,H.Speaking>0.f?1.f:0.f,Dt,3.5f);
+        if(!N.bSeated)
+            H.Clock=FMath::Frac(H.Clock+Dt*N.Motion/Rig.Talk.Duration);
+    }
     const FVector Toward=Eye-N.Location;
     const float Dist=Toward.Size2D();
     const bool Near=Dist<515.f&&FMath::Abs(Toward.Z)<173.;
@@ -405,10 +446,12 @@ void APassers::Move(FNeighbour& N,const FVector& Eye,bool Evening,float Dt)
         const float Turn=FMath::FindDeltaAngleDegrees(N.Heading,float(Toward.Rotation().Yaw));
         const float Interest=FMath::Clamp((515.f-Dist)/190.f,0.f,1.f)*FMath::Clamp((101.f-FMath::Abs(Turn))/39.f,0.f,1.f);
         N.LookTime+=Dt;
-        if(Interest>.01f&&FMath::Fmod(N.LookTime,8.721f)<(N.Expression?1.04f:2.37f))
+        if(Interest>.01f&&(N.Home.Speaking>0.f||FMath::Fmod(N.LookTime,8.721f)<(N.Expression?1.04f:2.37f)))
         {
-            Look=FMath::Clamp(Turn*.82f,-47.f,47.f)*Interest;
-            Pitch=FMath::Clamp(float(FMath::RadiansToDegrees(FMath::Atan2(Toward.Z+80.-156.*N.Scale,FMath::Max(48.f,Dist)))),-12.f,17.f)*Interest;
+            const float Limit=N.bSeated?10.f:47.f;
+            const double Height=N.bSeated?124.:156.;
+            Look=FMath::Clamp(Turn*.82f,-Limit,Limit)*Interest;
+            Pitch=FMath::Clamp(float(FMath::RadiansToDegrees(FMath::Atan2(Toward.Z+80.-Height*N.Scale,FMath::Max(48.f,Dist)))),-12.f,17.f)*Interest;
         }
     }
     else N.LookTime=0;
@@ -474,7 +517,7 @@ void APassers::Move(FNeighbour& N,const FVector& Eye,bool Evening,float Dt)
         if(&N==&Other||FMath::Abs(Other.Location.Z-N.Location.Z)>150.)continue;
         // Draw distance is independent of the street population.
         if(Evening&&Other.bDay)continue;
-        const FVector Delta=Other.Location-N.Base;
+        const FVector Delta=Other.Footprint()-N.Base;
         if(Delta.SizeSquared2D()>FMath::Square(241.))continue;
         const float Ahead=Delta.Dot(Dir);
         const float Lat=Delta.Dot(Across);
@@ -496,11 +539,11 @@ void APassers::Move(FNeighbour& N,const FVector& Eye,bool Evening,float Dt)
             float Passing=Lat>=0.f?-1.f:1.f;
             if(Alignment<-.72f&&FMath::Abs(Lat)<15.f)Passing=1.f;
             if(FMath::Abs(Current)>22.f&&FMath::Abs(Lat)<20.f)Passing=FMath::Sign(Current);
-            const float Space=FMath::Clamp(72.f+Passing*Lat,0.f,N.Clearance);
+            const float Space=FMath::Clamp(72.f+Other.ExtraRadius()+Passing*Lat,0.f,N.Clearance);
             Side=Passing*Space*FMath::Clamp((236.f-Ahead)/129.f,0.f,1.f);
             Priority=Importance;
         }
-        if(Gap>=54.f||Ahead<=0.f)continue;
+        if(Gap>=54.f+Other.ExtraRadius()||Ahead<=0.f)continue;
         const bool HasWay=Moving&&Alignment>-.58f&&(&N<&Other);
         if(!HasWay&&N.Halt<3.73f)Wanted*=FMath::Clamp((Ahead-62.f)/80.f,0.f,1.f);
     }
@@ -538,10 +581,11 @@ void APassers::Move(FNeighbour& N,const FVector& Eye,bool Evening,float Dt)
     {
         if(&N==&Other||(Evening&&Other.bDay))continue;
         if(FMath::Abs(Position.Z-Other.Location.Z)>139.)continue;
-        const double After=FVector::DistSquared2D(Position,Other.Location);
-        if(After<FMath::Square(48.)&&After<FVector::DistSquared2D(N.Location,Other.Location))
+        const FVector Footprint=Other.Footprint();
+        const double After=FVector::DistSquared2D(Position,Footprint);
+        if(After<FMath::Square(48.+Other.ExtraRadius())&&After<FVector::DistSquared2D(N.Location,Footprint))
         {
-            Obstacle=Other.Location;
+            Obstacle=Footprint;
             bBlocked=true;
             break;
         }
@@ -556,7 +600,7 @@ void APassers::Move(FNeighbour& N,const FVector& Eye,bool Evening,float Dt)
             for(const auto& Person:Neighbours)
             {
                 if(&N==&Person||(Evening&&Person.bDay))continue;
-                if(FMath::Abs(Person.Location.Z-Q.Z)<140.f&&FVector::DistSquared2D(Person.Location,Q)<FMath::Square(48.))return false;
+                if(FMath::Abs(Person.Location.Z-Q.Z)<140.f&&FVector::DistSquared2D(Person.Footprint(),Q)<FMath::Square(48.+Person.ExtraRadius()))return false;
             }
             return true;
         };
@@ -741,7 +785,7 @@ void APassers::LookForNeighbour(AVisitor* Pawn,APlayerController* PC,ADistrictMo
     for(int32 I=0;I<Neighbours.Num();++I)
     {
         auto& N=Neighbours[I];
-        if(!N.Home.Resident()||!N.bVisible)continue;
+        if((!N.Home.Resident()&&!N.Voice)||!N.bVisible||(N.bDay&&Mode->bNight))continue;
         const FVector Delta=N.Location-Origin;
         if(FMath::Abs(Delta.Z)>162.||Delta.SizeSquared2D()>FMath::Square(240.))continue;
         const float Cosine=Delta.GetSafeNormal2D().Dot(View);
@@ -750,12 +794,14 @@ void APassers::LookForNeighbour(AVisitor* Pawn,APlayerController* PC,ADistrictMo
         if(Cost>=Score)continue;
         FCollisionQueryParams Q(SCENE_QUERY_STAT(NeighbourSight),false,Pawn);
         Q.AddIgnoredActor(this);
-        const auto Head=N.Location+FVector(0.,0.,146.*N.Scale);
+        const auto Head=N.Location+FVector(0.,0.,(N.bSeated?122.:146.)*N.Scale);
         if(GetWorld()->LineTraceTestByChannel(Eye,Head,ECC_Visibility,Q))continue;
         Score=Cost;
         Focus=I;
     }
-    if(Speaker!=INDEX_NONE&&FVector::DistSquared2D(Origin,Neighbours[Speaker].Location)>FMath::Square(325.))
+    if(Neighbours.IsValidIndex(Speaker)&&
+       (Neighbours[Speaker].Home.Speaking<=0.f||(Mode->bNight&&Neighbours[Speaker].bDay)||
+        FVector::DistSquared2D(Origin,Neighbours[Speaker].Location)>FMath::Square(325.)))
     {
         Neighbours[Speaker].Home.Speaking=0.f;
         Speaker=INDEX_NONE;
@@ -768,6 +814,11 @@ bool APassers::Greet(bool Pad)
     if(Neighbours.IsValidIndex(Speaker))Neighbours[Speaker].Home.Speaking=0.f;
     auto& N=Neighbours[Focus];
     Speaker=Focus;
+    if(N.Voice)
+    {
+        N.bSecondLine=N.bNextLine;
+        N.bNextLine=!N.bNextLine;
+    }
     bUsedPad=Pad;
     N.Home.Speaking=4.6f;
     N.Home.Clock=0.f;
@@ -780,13 +831,23 @@ bool APassers::Greeting(FString& Label,FString& Answer,bool PT,bool& Pad) const
     if(Neighbours.IsValidIndex(Speaker)&&Neighbours[Speaker].Home.Speaking>0.f)
     {
         const auto& N=Neighbours[Speaker];
-        Label=N.Home.Name;
-        Describe(N,Answer,PT);
+        if(N.Voice)
+        {
+            const auto& Line=SquareVoices[N.Voice-1];
+            Label=Line.Name;
+            Answer=N.bSecondLine?(PT?Line.Outra:Line.Again):(PT?Line.Primeira:Line.First);
+        }
+        else
+        {
+            Label=N.Home.Name;
+            Describe(N,Answer,PT);
+        }
         Pad=bUsedPad;
         return true;
     }
     if(!Neighbours.IsValidIndex(Focus))return false;
-    Label=Neighbours[Focus].Home.Name;
+    const auto& N=Neighbours[Focus];
+    Label=N.Voice?FString(SquareVoices[N.Voice-1].Name):N.Home.Name;
     Answer.Reset();
     return true;
 }
@@ -841,10 +902,13 @@ void APassers::Tick(float Dt)
     const float Angle=FMath::Clamp(FMath::Tan(FMath::DegreesToRadians(.5f*Fov))/.869f,.29f,1.27f);
     if(!Frozen)Time+=Dt;
     if(Active)Market(Mode,Walker,Dt);
+    if(Active)SquarePlay(Walker,Evening,Dt);
     int32 VisibleCount=0;
     for(auto& N:Neighbours)
     {
-        const int32 Heel=FMath::FloorToInt(2.f*N.Walk);
+        // Group movement happens before the individual updates. Remember
+        // the previous foot until all movement for this frame is complete.
+        const int32 Heel=N.LastHeel;
         if(Active&&N.Expression==2)Work(N,Mode,Walker,Dt);
         else if(Active&&N.Home.Resident())
         {
@@ -860,7 +924,8 @@ void APassers::Tick(float Dt)
                 H.Elapsed=0.f;
             }
         }
-        else if(Active)Move(N,Walker,Evening,FMath::Min(.098f,Dt));
+        else if(Active&&N.Expression<3)Move(N,Walker,Evening,FMath::Min(.098f,Dt));
+        N.LastHeel=FMath::FloorToInt(2.f*N.Walk);
         const float Range=FVector::Dist(Eye,N.Location);
         const bool Visible=(!Evening||!N.bDay)&&Range<(N.bVisible?7530.f:6930.f);
         const bool Enter=Visible&&!N.bVisible;
@@ -875,8 +940,11 @@ void APassers::Tick(float Dt)
         const bool Close=Visible&&FVector::DistSquared(Walker,N.Location)<FMath::Square(520.)&&FMath::Abs(Walker.Z-N.Location.Z)<168.;
         if(Close||N.bSolid)BodySpace(N,Walker,Close);
         if(!Visible)continue;
-        if(Range<539.f&&N.WalkAlpha>.61f&&Heel!=FMath::FloorToInt(2.f*N.Walk)&&Mode&&Mode->Acoustics)
+        if(Range<539.f&&N.WalkAlpha>.61f&&Heel!=N.LastHeel&&Mode&&Mode->Acoustics)
+        {
             Mode->Acoustics->Other(N.Location,int32(&N-Neighbours.GetData())+Heel);
+            if(N.Expression>=3&&N.Expression<=5)++RunnerSteps;
+        }
         ++VisibleCount;
         const float Distance=Range*Angle/N.Scale;
         if(Enter||N.Course.Num()>1||Rigs[N.Costume].Drive!=INDEX_NONE)
@@ -902,7 +970,7 @@ void APassers::Tick(float Dt)
         }
         if(Close&&Mode&&Mode->bInspect&&Time>2.f)
         {
-            const float Gap=FVector::Dist2D(Walker,N.Location);
+            const float Gap=FVector::Dist2D(Walker,N.Footprint())-N.ExtraRadius();
             if(N.bSolid)Nearest=FMath::Min(Nearest,Gap);
             if(Gap<65.f&&N.Release<Time){++ClosePasses;N.Release=Time+2.1f;}
             if(Gap<42.f)++Contacts;
@@ -922,7 +990,7 @@ void APassers::Tick(float Dt)
             {
                 const auto& Other=Neighbours[J];
                 if(I==J||!Other.bVisible||(J<I&&Other.Course.Num()>1))continue;
-                const float D=FVector::Dist(N.Location,Other.Location);
+                const float D=FVector::Dist(N.Location,Other.Footprint())-Other.ExtraRadius();
                 if(D<39.f)UE_LOG(LogTemp,Display,TEXT("REGIA crowd near %d %d (%.1f cm) t=%.1f"),I,J,D,Time);
             }
         }

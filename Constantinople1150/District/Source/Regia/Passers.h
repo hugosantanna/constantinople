@@ -58,7 +58,9 @@ struct FNeighbour
     TArray<float> Wait;
     TArray<float> Margins;
     int32 Costume=0,Next=0,Expression=0;
-    uint8 WorkStation=0;
+    float ShortStep=0.f;
+    uint8 WorkStation=0,Voice=0;
+    bool bNextLine=false,bSecondLine=false;
     float WorkStart=0.f,InitialHeading=0.f;
     float Heading=0,Walk=0,Rest=0,WalkAlpha=0,Motion=1.f,Speed=0,Pause=0;
     float NextPose=0,Scale=1.f,Clearance=0,LookYaw=0,LookPitch=0,LookTime=0;
@@ -68,8 +70,12 @@ struct FNeighbour
     float RetryAt=0.f;
     bool Yielding=false;
     float Until=0,Stuck=0,MaxStuck=0,Progress=0;
-    int32 Level=-1,Requested=-1;
-    bool bVisible=false,bDay=false,bSolid=false;
+    int32 Level=-1,Requested=-1,LastHeel=0;
+    bool bVisible=false,bDay=false,bSolid=false,bSeated=false;
+    // The origin of the seated rig is over the bench. Include the knees
+    // when steering, leaving space for a visitor to pass behind the seat.
+    FVector Footprint()const {return bSeated?Location+Facing*25.:Location;}
+    float ExtraRadius()const {return bSeated?14.8f:0.f;}
 };
 
 /** A small ensemble for the streets. Mesh assets and poses are generated
@@ -143,4 +149,9 @@ private:
     void Routine(FNeighbour& N,const FVector& Walker,bool Evening,float Dt);
     void Arrive(FNeighbour& N);
     void Describe(const FNeighbour& N,FString& Reply,bool PT)const;
+    // A single tag game beside the well. No movement is baked into a
+    // skeleton root, so every child can slow for a passerby.
+    int32 Pursuer=0,Handovers=0,RunnerSteps=0;
+    float NextChase=0.f;
+    void SquarePlay(const FVector& Walker,bool Evening,float Dt);
 };

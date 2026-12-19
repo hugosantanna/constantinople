@@ -98,6 +98,8 @@ def world():
             continue
         zone(*tasks)
         savepoint(key)
+    from square import furniture
+    furniture()
     from wearing import street_finish
     zone(street_finish)
     from breeze import weather

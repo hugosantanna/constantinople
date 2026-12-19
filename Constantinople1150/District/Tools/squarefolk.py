@@ -216,34 +216,77 @@ def leg_targets(o,index):
         foot.append(np.array([x,front,z]))
     return foot
 
+def rest_hand(o,p,s,g,index):
+    """Place one hand across the wool on the knee. Solve the elbow
+    from this wrist, leaving the other arm free to gesture."""
+    from motion import basis,twobone
+    from scipy.spatial.transform import Rotation
+    a=o.a
+    upper,lower,hand='upperarm'+s,'lowerarm'+s,'hand'+s
+    target=np.array([g*(.131 if index==0 else .133),.248+.021*(index%2),(.694,0.,.690,.6865)[index]])
+    A=p.pos(upper)
+    U=a.joint(lower)-a.joint(upper)
+    V=a.joint(hand)-a.joint(lower)
+    normal=np.cross(U,V)
+    elbow=twobone(A,target,np.array([g*.78,-1.,-.57]),np.linalg.norm(U),np.linalg.norm(V))
+    pole=np.cross(elbow-A,target-elbow)
+    p.bone(upper,basis(elbow-A,pole)@basis(U,normal).T,world=True)
+    p.bone(lower,basis(target-elbow,pole)@basis(V,normal).T,world=True)
+    fingers=a.joint('middle_01'+s)-a.joint(hand)
+    across=a.joint('index_01'+s)-a.joint('pinky_01'+s)
+    along=np.array([g*(-.32 if index==0 else -.054),1.,-.038])
+    palm=basis(along,np.array([-g,0.,.22 if index==0 else .29]))@basis(fingers,across).T
+    p.bone(hand,palm,world=True)
+    p.bone('thumb_01'+s,angle(22.,'X')@palm,world=True)
+    for finger,dip in zip(('index','middle','ring','pinky'),(3.,4.,4.,4.)):
+        axis=unitrow(np.cross(along,np.array([0.,0.,-1.])))
+        for i,q in enumerate((.37,.57,.67)):
+            name=finger+'_0'+str(i+1)+s
+            p.bone(name,Rotation.from_rotvec(axis*dip*q*pi/180.).as_matrix()@p.R[o.rig.P[o.rig.b[name]]],world=True)
+
 def sitter(o,index,t):
     p=Pose(o.rig)
     u=2*pi*t
     side=-1. if index%2==0 else 1.
-    # Look in towards the other end of the bench. On the avenue the
-    # younger speaker also looks over at the running game and gestures.
+    # The elder listens as his companion explains herself. The
+    # reader briefly follows the runners approaching from the right.
     breath=sin(2.*u+.8)
     listen=ease((sin(u-.22)+.6)/1.5)
     nod=sin(5.*u+.27)
+    watch=ease((cos(u+.44)-.17)/.72) if index==2 else 0.
     p.bone('pelvis',delta=hip_offset(o))
-    twist=side*(3.9+7.*listen)
+    twist=side*(6.3+9.*listen+3.*watch)
     p.bone('spine_01',angle(twist*.46)@angle(-3.3-.64*breath,'X'))
     p.bone('spine_02',angle(twist*.34)@angle(-2.-1.1*sin(u),'X'))
     p.bone('spine_03',angle(twist*.25)@angle(.73*breath,'X')@angle(.92*sin(u),'Y'))
     blink=lambda s:ease((t-s+.024)/.023)*(1.-ease((t-s)/.029))
-    p.look(side*(8.+28.*listen)+2.4*nod,2.6-3.6*cos(u)+(.9 if index%2 else 2.2)*nod,
-           1.19*sin(2*u),2.5*sin(6*u),blink(.23)+blink(.77))
+    glance=side*(15.+31.*listen)
+    if index==0:glance=side*(31.+19.*listen)
+    if index==2:glance+=(side*58.-glance)*watch
+    p.look(glance+2.*nod,3.9-2.2*cos(u)+(1.1 if index%2 else 2.7)*nod-2.6*watch,
+           1.19*sin(2*u),side*(4.9+1.7*sin(6*u)),blink(.23)+blink(.77))
     p.legs(leg_targets(o,index),9.,[0.,0.])
     for j,(s,g) in enumerate(LR):
         active=j==(index%2)
+        if not active and index!=1:
+            rest_hand(o,p,s,g,index)
+            continue
         offer=ease((sin(u-.58+index*.59)+.12)/1.1) if active else 0.
+        if index==0:offer*=.58
+        if index==2:offer*=1.-watch
+        if index==1 and not active:offer=.56*ease((sin(u-.68)+.34)/1.4)
         lift=12.+4.*offer+.68*sin(2.*u+g)
-        elbow=(71.,71.,75.,79.)[index]+offer*(27.+6.*sin(4.*u))
-        p.arm(s,g,lift,elbow,17.+1.5*g+6.*offer,17.+8.*offer,
-              roll=-21.-offer*37.,curl=18.+2.8*breath,wrist=-1.-offer*3.)
+        elbow=(76.,74.,78.,81.)[index]+offer*(27.+6.*sin(4.*u))
+        if index==1 and not active:
+            p.arm(s,g,13.+3.*offer,80.+18.*offer,18.+1.8*offer,8.+1.*offer,
+                  roll=-21.-offer*41.,curl=22.+3.*breath,wrist=-1.-offer*3.)
+        else:
+            p.arm(s,g,lift,elbow,17.+1.5*g+6.*offer,(11.+2.*offer if index==1 else 13.+7.*offer),
+                  roll=-21.-offer*42.,curl=21.+2.8*breath-9.*offer,wrist=-1.-offer*3.)
     return p.solve()
 
-def running_step(rig,t):
+
+def running_step(rig,t,short=1.):
     """A short, quick chase gait. One leg supports the body for 38 percent
     of a stride. In the remaining 12 percent before the opposite contact
     both feet are clear of the stone. Positive heel pitches raise the toe.
@@ -254,12 +297,12 @@ def running_step(rig,t):
     heel=ease((q-.81)/.164)*(1.-ease((q-.971)/.078))+(1.-ease((q+.029)/.078))
     swing=max(0.,min(1.,(q-.385)/.615))
     f=rig.stride*(.19-q+ease(swing))-.084*k*sin(pi*swing)**2
-    pitch=-39.*lift+7.*heel
+    pitch=short*(-39.*lift+7.*heel)
     h=(.137-.021*lift)*k*sin(pi/180.*max(0.,-pitch))+.069*k*sin(pi/180.*max(0.,pitch))
-    h+=k*(.102+.054*cos(swing*pi))*sin(pi*swing)**2
-    return f,h,pitch
+    h+=short*k*(.102+.054*cos(swing*pi))*sin(pi*swing)**2
+    return short*f,h,pitch
 
-def runner(o,index,t):
+def runner(o,index,t,short=1.):
     u=2*pi*t
     q=sin(u)
     step=cos(u-.17)
@@ -268,12 +311,12 @@ def runner(o,index,t):
     a=o.a
     feet=[];heels=[]
     for i,(s,g) in enumerate(LR):
-        f,z,h=running_step(o.rig,t+i*.5)
+        f,z,h=running_step(o.rig,t+i*.5,short)
         feet.append(np.array([.078*k*g,.019*k+f,a.joint('foot'+s)[2]+.0116*k+z]))
         heels.append(h)
     # Derive the oscillation limit from this child's leg lengths rather
     # than assuming that an adult stride will reach the stance foot.
-    p.bone('pelvis',angle(7.*step)@angle(2.6*q,'Y'),k*np.array([.019*q,-.005,-.073+.029*cos(2*u+.61)]))
+    p.bone('pelvis',angle(7.*short*step)@angle(2.6*short*q,'Y'),k*np.array([.019*short*q,-.005,-.073+.029*short*cos(2*u+.61)]))
     lowest=0.
     for i,(s,g) in enumerate(LR):
         thigh=a.joint('thigh'+s)
@@ -289,30 +332,33 @@ def runner(o,index,t):
     p.look(9.1*step,4.-1.4*sin(2*u),-1.47*q)
     p.legs(feet,4.2,heels)
     for i,(s,g) in enumerate(LR):
-        p.arm(s,g,-16.-27.*g*step,67.+11.*g*step,18.+1.7*index,11.,
+        p.arm(s,g,2.-20.*g*step,59.+11.*g*step,16.+1.7*index,11.,
               roll=-18.,curl=38.+3.*q,wrist=-4.)
     return knee_fold(o,p)
 
 def reach(o,index,t):
     # The tagger reaches forward, makes contact with a sleeve and draws
     # the arm back. The independent leg track fades with travel speed.
-    p=Pose(o.rig)
-    k=o.k
+    # Store a shorter gait and its folds on the lower body. Pose()
+    # samples those at footfall phase and the arms at gesture phase.
+    p=runner(o,index,t,.54)
+    p.hold[2:o.rig.b['thigh_l']]=False
     hands=(1.-cos(2.*pi*t))*.5
     bearing=1. if index==1 else -1.
-    p.bone('pelvis',angle(bearing*3.*hands),k*np.array([0.,.011,-.034]))
-    p.bone('spine_01',angle(3.*bearing*hands)@angle(-8.*hands,'X'))
+    # Each player always tags the next one. The tallest (blue)
+    # reaches down to the smallest, who leans further for the return.
+    tilt,lift,flex,bring=[(-9.,74.,34.,5.),(-13.,75.,35.,8.),(-14.,87.,38.,7.)][index]
+    p.bone('spine_01',angle(3.*bearing*hands)@angle(tilt*hands,'X'))
     p.bone('spine_02',angle(bearing*2.*hands))
     p.bone('spine_03',angle(2.1*hands,'X'))
     p.look(-6.*bearing*hands,1.-hands*2.)
-    p.legs([np.array([g*.12*k,g*.068*k,o.a.joint('foot'+s)[2]+.011*k]) for s,g in LR],7.,[0.,0.])
     for s,g in LR:
         if g==bearing:
-            p.arm(s,g,6.+hands*81.,43.-hands*31.,14.-hands*7.,hands*8.,
+            p.arm(s,g,6.+hands*lift,43.-hands*flex,14.-hands*7.,hands*bring,
                   roll=-23.-hands*42.,curl=22.-hands*17.,wrist=3.)
         else:
             p.arm(s,g,2.-hands*23.,26.+hands*18.,15.+hands*7.,3.,roll=-5.,curl=32.,wrist=-4.)
-    return knee_fold(o,p)
+    return p.solve()
 
 def knee_fold(o,p):
     # The fabric follows the leading knee and leaves the trailing leg

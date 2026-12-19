@@ -22,12 +22,14 @@ double APassers::ClearCamera(const FVector& Pivot,const FVector& Target,double M
     for(const FNeighbour& N:Neighbours)
     {
         if(!N.bVisible||FVector::DistSquared2D(N.Location,Pivot)>FMath::Square(MaxReach+53.))continue;
-        const FVector Delta=N.Location-Pivot;
+        const FVector Delta=(N.bSeated?N.Location+N.Facing*10.:N.Location)-Pivot;
         const double At=(Delta.X*Axis.X+Delta.Y*Axis.Y)/H;
         if(At<=0.||At>MaxReach+48.)continue;
         const double Height=Axis.Z*At-Delta.Z;
-        if(Height>194.*N.Scale||Height<-15.)continue;
-        const double Clear=FMath::Square(Height<142.*N.Scale?36.:29.)-(Delta-Axis*At).SizeSquared2D();
+        const double Top=N.bSeated?150.:N.Expression>=3?154.:194.;
+        if(Height>Top*N.Scale||Height<-15.)continue;
+        const double Width=N.bSeated&&Height<74.?67.:Height<(Top-52.)*N.Scale?36.:29.;
+        const double Clear=FMath::Square(Width)-(Delta-Axis*At).SizeSquared2D();
         if(Clear>0.)MaxReach=FMath::Min(MaxReach,FMath::Max(0.,At-FMath::Sqrt(Clear/H)));
     }
     return MaxReach;

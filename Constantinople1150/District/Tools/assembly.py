@@ -183,6 +183,9 @@ def population(fresh=False):
     extra=record(PARCELS)
     # The visitor follows the cast of the bakery.
     first=len(TAILORS)+len(PEOPLE)+1
+    import square
+    gathering=square.populate(c,first)
+    first+=len(gathering)
     if extra:
         assert populate(c,PARCELS,first)==len(extra)
         views(PARCELS)
@@ -190,5 +193,6 @@ def population(fresh=False):
     people=library(list(TAILORS.values())) if fresh or not (OUT/'Residents.json').exists() else prior_library()
     if fresh:bakers.pack_crew(bakers.library_folder())
     cast=bakers.join_crew(people)
+    cast=square.join(cast,gathering)
     assert len(cast['people'])==first
     return dict(append_library(cast,extra),population=count)

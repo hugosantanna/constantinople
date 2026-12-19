@@ -37,7 +37,7 @@ bool APassers::FindPassingRoute(FNeighbour& N,const FVector& Walker,bool Evening
     if(FMath::Abs(N.Location.Z-Walker.Z)<173.)Exclude(Walker,62.f);
     for(const auto& Person:Neighbours)
         if(&Person!=&N&&!(Evening&&Person.bDay)&&FMath::Abs(N.Location.Z-Person.Location.Z)<140.f
-            &&FVector::DistSquared2D(N.Location,Person.Location)<FMath::Square(545.))Exclude(Person.Location,52.f);
+            &&FVector::DistSquared2D(N.Location,Person.Location)<FMath::Square(545.))Exclude(Person.Footprint(),52.f+Person.ExtraRadius());
     Level[Mid]=Ground;
     Prev[Mid]=Mid;
     int32 End=1;
@@ -150,7 +150,7 @@ void APassers::FollowPassingRoute(FNeighbour& N,const FVector& Walker,bool Eveni
     for(const auto& Other:Neighbours)
     {
         if(&N==&Other||(Evening&&Other.bDay))continue;
-        if(Obstructed(Other.Location,48.)){Waiting=true;break;}
+        if(Obstructed(Other.Footprint(),48.+Other.ExtraRadius())){Waiting=true;break;}
     }
     if(Waiting)
     {
