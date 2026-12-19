@@ -7,6 +7,7 @@ from finishes import clone,noise,norm,writeimage
 BUILD=ROOT.parent/'City'/'Build'
 from shore_plan import SEA,cut
 from strait import tide
+from quarters_palette import PROSPECTS
 
 def altitude_sampler():
     near=np.load(BUILD/'relief.npy')
@@ -72,7 +73,7 @@ def horizon_houses():
         rng=p.rng
         d=7.181+(k%4)*.627;w=9.611+sin(5*k)*2.
         h=3.711+2.644*(k%3)
-        body=['HoneyLime','Battered','OldBrick','Ivory','Rubble','PaleBrick','Milk'][k%7]
+        body,clay=PROSPECTS[k]
         p.box('Rubble',0,0,-3.188,w,d,6.118,c=rng.uniform(.654,.884))
         if h>3.9:p.box(body,0,0,2.879,w+.241,d+.391,h-2.847,c=rng.uniform(.714,.871))
         if h<=3.9:p.box(body,0,0,2.837,w+.121,d+.157,h-2.81,c=.797)
@@ -86,7 +87,7 @@ def horizon_houses():
                     x=u*.277*(t-1)
                     a.box('Char',x,.198,m*2.717+1.342,.912,.111,1.214,c=.451)
                     if m>0:a.box('Wood',x,.25,m*2.717+1.261,1.011,.221,.137,c=.717)
-        hipped_roof(p,w,d,h,.427,.336,.457,'Tiles' if k%3 else 'TileShade',0)
+        hipped_roof(p,w,d,h,.427,.336,.457,clay,0)
         if k%4==1:p.box('OldBrick',w*.24,-d*.265,h,1.214,.721,2.899,c=.811)
         p.mesh.save(False)
     for k in range(5):ridge_tree(k)
