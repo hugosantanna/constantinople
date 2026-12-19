@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from hashlib import sha256
 import json
 import math
+import re
 import struct
 import zlib
 
@@ -142,6 +143,8 @@ def residents(audit, scene):
         offset += 44 + 20*n
     inside = household_tail(data, offset, tag, paths)
     iris = {}
+    eye_lights = {'GraveWalker':'GroveCold', 'VaultWarden':'GroveEmber',
+                  'TombBearer':'GroveCold', 'AshShroud':'GroveCold'}
     for model in sorted(set(indices)):
         person = people[model]
         raw = (scene.folder / (person['key'] + '.person')).read_bytes()
@@ -155,15 +158,28 @@ def residents(audit, scene):
         require([n, m] == person['lods'][0] and n > 0 and m > 0, f'Invalid LOD0 {person["key"]}')
         f = np.frombuffer(raw, '<i4', 4*m, 24+48*bones+60*n).reshape(m, 4)
         require(f.min() >= 0 and f[:, :3].max() < n and f[:, 3].max() < slots, 'Bad rig triangles')
-        require('Iris' in person['materials'], f'{person["key"]} lacks an iris material')
-        ids = np.unique(f[f[:, 3] == person['materials'].index('Iris'), :3])
+        eyes = eye_lights.get(person['key'], 'Iris')
+        require(eyes in person['materials'], f'{person["key"]} lacks {eyes} eyes')
+        ids = np.unique(f[f[:, 3] == person['materials'].index(eyes), :3])
         vertices = np.ndarray((n, 3), dtype='<f4', buffer=raw, offset=24+48*bones, strides=(60, 4))
-        require(len(ids) and np.isfinite(vertices[ids]).all(), f'Invalid iris for {person["key"]}')
+        require(len(ids) and np.isfinite(vertices[ids]).all(), f'Invalid eyes for {person["key"]}')
+        if eyes != 'Iris':
+            require(np.any(np.array(scene.world['materials'][eyes].get('glow', [])) > 0),
+                    f'Missing eye glow for {person["key"]}')
+            # The warden has a single amber light in the +X socket.
+            # The other three heads have a cold light on either side.
+            left, right = vertices[ids, 0].min(), vertices[ids, 0].max()
+            if person['key'] == 'VaultWarden':
+                require(.019 < left < right < .048 and .004 < right-left < .012,
+                        'Missing or misplaced solitary warden eye')
+            else:
+                require(-.05 < left < -.021 and .021 < right < .05,
+                        f'Expected a pair of eye lights for {person["key"]}')
         iris[model] = float(np.mean(vertices[ids, 2]))
         require(.70 < iris[model] < 2., f'Unexpected bind-pose eye height for {person["key"]}')
     audit.data['inputs']['Visits.regiapath'] = sha256(data).hexdigest()
     audit.note(f'{count} placements including {moving} multi-position paths, {sum(daylight)} day-only. '
-               f'{len(iris)} distinct model indices, all with LOD0 iris faces. '
+               f'{len(iris)} distinct model indices, all with LOD0 eye geometry. '
                'No inference of unique identities or runtime movement.')
     heights = np.where(seated, 1.22, [iris[i] for i in indices]) * scales
     return Visits(paths, np.array(indices), np.array(daylight), np.array(seated), inside,
@@ -171,7 +187,9 @@ def residents(audit, scene):
 
 
 def check_core(audit, scene, root):
-    col = scene.actors['MarbleOfSenate']
+    # A fitted base can require a different join cut at each column.
+    col = [a for k, group in scene.actors.items()
+           if re.fullmatch(r'MarbleOfSenate(?:_Join[1-9][0-9]*)?', k) for a in group]
     require(len(col) == 6, 'Senate column count')
     xy = np.array([r[1:3] for r in col])
     front = xy[xy[:, 0] < 42]

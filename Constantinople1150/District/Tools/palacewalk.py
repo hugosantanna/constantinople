@@ -49,7 +49,8 @@ def check():
     for name in ('Threshold','Watch','GardenDoor','AudienceHall','Throne',
                  'Return','GateReverse','InnerReverse','OuterReverse','Senate'):
         if name not in {r[0] for r in walk}:errors.append('Missing stop '+name)
-    columns=[row for row in manifest['actors'] if row[0]=='MarbleOfSenate']
+    from joins import source_mesh
+    columns=[row for row in manifest['actors'] if source_mesh(row[0])=='MarbleOfSenate']
     if len(columns)!=6:errors.append('Senate needs six columns')
     elif sorted([sum(abs(r[1]-u)<.005 for r in columns) for u in {round(row[1],3) for row in columns}])!=[2,4]:
         errors.append('Senate bearings have drifted')

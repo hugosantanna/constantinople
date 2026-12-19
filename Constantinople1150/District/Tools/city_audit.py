@@ -144,9 +144,8 @@ class Scene:
                 len(data) == 16 + nv * 44 + nf * 16 and
                 nf == info['triangles'] and nm == len(info['materials']), f'{name} binary layout')
         metadata = {k: v for k, v in info.items() if k != 'hash'}
-        stamp = sha256(json.dumps(metadata, sort_keys=True).encode())
-        stamp.update(data)
-        if stamp.hexdigest() != info['hash']:
+        from mesh_record import matches_piece
+        if not matches_piece(name, metadata, data, info['hash']):
             self.mismatches.add(name)
         vertices = np.ndarray((nv, 3), dtype='<f4', buffer=data, offset=16, strides=(44, 4))
         faces = np.frombuffer(data, offset=16 + 44 * nv, dtype='<i4').reshape(nf, 4)

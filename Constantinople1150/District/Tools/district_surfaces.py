@@ -140,6 +140,12 @@ def lanes(mesh, points, faces, lots):
 def buildings():
     """Override only a specific (mesh, material) pair, after mesh trimming."""
     import royal_finishes, monument_finishes
+    from collections import defaultdict
+    from joins import source_mesh
+    from mesh_record import matches_piece
+    variants=defaultdict(list)
+    for mesh in mesh_records:
+        variants[source_mesh(mesh)].append(mesh)
     assignments=[]
     affected=set()
     for module,prefix in ((royal_finishes,''),(monument_finishes,'Site')):
@@ -155,6 +161,8 @@ def buildings():
             settings={k:base[k] for k in flags if k in base}
             material(module,key,label,size,**settings)
             for obj,old in targets:
+                if obj not in variants:
+                    raise ValueError('Missing landmark '+obj)
                 slots=mesh_records[obj]['materials']
                 if old not in slots:
                     raise ValueError('Lost surface '+obj+'.'+old)
@@ -169,9 +177,18 @@ def buildings():
                     target=label+old
                     surfaces[target]={**{k:v for k,v in surfaces[label].items() if k not in flags},**extra}
                 index=slots.index(old)
-                slots[index]=target
-                assignments.append([obj,index,old,target])
-                affected.add(obj)
+                for name in variants[obj]:
+                    meta=mesh_records[name]
+                    if name not in affected:
+                        previous=dict(meta)
+                        signature=previous.pop('hash')
+                        if not matches_piece(name,previous,(DATA/(name+'.regia')).read_bytes(),signature):
+                            raise ValueError('Stale landmark before finishing '+name)
+                    if meta['materials'][index]!=old:
+                        raise ValueError('Mismatched variant slot '+name+'.'+old)
+                    meta['materials'][index]=target
+                    assignments.append([name,index,old,target])
+                    affected.add(name)
     for obj in affected:
         meta=mesh_records[obj]
         del meta['hash']

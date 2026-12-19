@@ -49,12 +49,18 @@ def check_sources():
             compile(script.read_text('utf-8-sig'),str(script),'exec')
 
 def check_scene():
+    sys.path.insert(0,str(district/'Tools'))
+    from mesh_record import matches_piece
     folder=art/'Scene'
     scene=read(folder/'world.json')
     materials=scene['materials']
     for key,record in scene['meshes'].items():
         item=folder/(key+'.regia')
         check(item.is_file(),item)
+        if item.is_file():
+            fields=dict(record)
+            signature=fields.pop('hash')
+            check(matches_piece(key,fields,item.read_bytes(),signature),key+' stale mesh or collision data')
         for finish in record['materials']:
             check(not materials[finish].get('person'),key+' uses a skeletal-only material '+finish)
     for name,mat in materials.items():

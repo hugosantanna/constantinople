@@ -9,6 +9,7 @@ import json
 import struct
 import numpy as np
 from stonework import DATA, OUT, VERTEX, digest
+from joins import source_mesh
 
 def read(scene,key,record):
     data=(scene/(key+'.regia')).read_bytes()
@@ -46,10 +47,18 @@ def check(study=False):
     for k in ['CivicBench'+s for s in ('Hall','Garden','Lane','Guard','Senate')]+[
               'PalaceLampBoughs','CourtIvory','CourtVeined','PalaceLampHood','AudienceRoof','ChalkePiers']:
         if not counts[k]:raise ValueError('Missing '+k)
+    # A shaft cut at its base may have a unique mesh at each placement.
+    # Count the family, then validate the bytes of every placed variant.
     placed=Counter(a[0] for a in world['actors'])
     for k in need:
-        if placed[k]<counts[k]:raise ValueError('Fitting missing from exported world '+k)
-        read(scene,k,world['meshes'][k])
+        variants=[key for key in placed if source_mesh(key)==k]
+        if sum(placed[key] for key in variants)!=counts[k]:
+            raise ValueError('Fitting count differs in exported world '+k)
+        for key in variants:
+            record=world['meshes'][key]
+            read(scene,key,record)
+            if k=='MarbleOfSenate' and not study and 'SenateShaft' not in record['materials']:
+                raise ValueError('Lost Senate shaft finish on '+key)
     def mesh(key):return read(scene,key,world['meshes'][key])
     v,f=mesh('AudienceRoof')
     ridge=v[v[:,2]>v[:,2].max()-.18]
