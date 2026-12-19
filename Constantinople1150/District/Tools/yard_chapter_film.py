@@ -281,7 +281,7 @@ def edit(record,count,language,start=0,hold=330):
         raise ValueError('No epilogue left')
     markers=[(item['frame'],item['step']) for item in scenes]
     if start<markers[0][0]:
-        approach=record.get('tests',{}).get('approach the church with residents',start)
+        approach=record.get('valley_frame',record.get('tests',{}).get('approach the church with residents',start))
         if start+9<=approach<markers[0][0]:
             markers[:0]=[(start,None),(approach,0)]
         else:
@@ -317,6 +317,22 @@ def master(stereo,start,stop):
     return mix,dict(samples=len(mix),channels=2,sample_rate=RATE,master_gain=trim,input_peak=peak,rms=rms(mix))
 
 
+def valley(pictures,passed):
+    # The test confirms residents five frames after Enter. Chapter seeking
+    # should show the actual street starting on its first visible frame.
+    if not 8<=passed<len(pictures):
+        raise ValueError('Missing exterior confirmation or journal frames')
+    images=[]
+    for frame in range(passed-8,passed+1):
+        with Image.open(pictures[frame]) as picture:
+            images.append(np.asarray(picture.convert('RGB').reduce(12),dtype='i2'))
+    changes=np.mean(np.abs(np.diff(np.asarray(images),axis=0)),axis=(1,2,3))
+    best=int(np.argmax(changes))
+    if changes[best]<20 or changes[best]<2*float(np.median(changes)):
+        raise ValueError('Check first exterior after the journal')
+    return passed-7+best
+
+
 def inputs(group):
     home,log=reel.find_group([group],SHOT)
     folder=home/SHOT
@@ -331,6 +347,7 @@ def inputs(group):
     pictures=[folder/f'{SHOT}_{k:05d}.png' for k in range(count)]
     if sorted(folder.glob(SHOT+'_*.png'))!=pictures:
         raise ValueError('A consecutive source capture is required')
+    record['valley_frame']=valley(pictures,record['tests']['approach the church with residents'])
     sound,report=soundtrack(folder,record,count)
     files=[args,result,stamps]+[folder/name for name in ('Crypt.wav','Crypt.tsv','Yard.wav','Yard.tsv')]
     if 'district_intro' in report:files.append(folder/'Room.wav')
@@ -380,6 +397,12 @@ def sheet(files,record,path):
         out.save(f,format='PNG')
 
 
+def keyframes(marks):
+    # A six-decimal timestamp can round upward to just after the source
+    # frame. Force numbered pictures directly to preserve scene seeking.
+    return 'expr:'+'+'.join(f'eq(n,{a})' for a,_,_ in marks)
+
+
 def encode(folder,pictures,mix,record,meta,output,threads):
     output=output.resolve()
     if output.suffix.lower()!='.mp4' or output.exists() or output.with_suffix('.json').exists():
@@ -395,7 +418,7 @@ def encode(folder,pictures,mix,record,meta,output,threads):
             w.setparams((2,2,RATE,0,'NONE',''))
             w.writeframes(np.rint(mix*32767.).astype('<i2').tobytes())
         index.write_text(meta,encoding='utf-8')
-        force=','.join(f'{a/30:.9f}' for a,_,_ in record['chapters'])
+        force=keyframes(record['chapters'])
         print(f'Encoding {(stop-start)/30:.1f}s, {len(record["chapters"])} chapter points',flush=True)
         reel.ffmpeg('-threads',threads,'-framerate',30,'-start_number',start,'-start_number_range',1,
                     '-i',folder/(SHOT+'_%05d.png'),'-i',audio,'-f','ffmetadata','-i',index,
@@ -404,7 +427,7 @@ def encode(folder,pictures,mix,record,meta,output,threads):
                     '-r',30,'-fps_mode','cfr','-video_track_timescale',30000,'-movie_timescale',30000,
                     '-c:v','libx264','-profile:v','high','-level:v','4.1','-preset','veryfast','-crf',16,
                     '-threads',threads,'-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709',
-                    '-force_key_frames',force,'-c:a','aac','-b:a','256k','-ar',RATE,'-ac',2,
+                    '-force_key_frames',force,'-forced-idr','1','-c:a','aac','-b:a','256k','-ar',RATE,'-ac',2,
                     '-movflags','+faststart',movie)
         record['movie']=verify(movie,record['chapters'],threads)
         raw=subprocess.check_output([reel.tool('ffprobe'),'-v','error','-threads',str(threads),'-skip_frame','nokey',

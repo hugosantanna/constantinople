@@ -1,4 +1,5 @@
 """Frame-accurate Collection timing and chapter checks without Unreal."""
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -43,6 +44,23 @@ class TestCollection(unittest.TestCase):
         self.assertEqual(film.STUDY[42:50],(12,)*8)
         self.assertEqual(film.STUDY[-2:],(23,23))
         self.assertEqual(set(film.STUDY),set(range(24)))
+
+    def test_chapter_keyframes(self):
+        for name in ('ffmpeg','ffprobe'):
+            tool=film.reel.tool(name)
+            if not Path(tool).exists() and not shutil.which(str(tool)):
+                self.skipTest('Requires FFmpeg and FFprobe')
+        for study in (False,True):
+            _,marks=film.headings(dict(language='en',items=self.items),study)
+            with TemporaryDirectory() as tmp:
+                output=Path(tmp)/'timing.mp4'
+                film.reel.ffmpeg('-f','lavfi','-i','color=size=32x18:rate=30','-frames:v',marks[-1][1],
+                    '-threads',1,'-c:v','libx264','-force_key_frames',film.keyframes(marks),'-forced-idr',1,output)
+                raw=subprocess.check_output([film.reel.tool('ffprobe'),'-v','error','-threads','1','-skip_frame','nokey',
+                    '-select_streams','v:0','-show_frames','-show_entries','frame=pts_time','-of','json',str(output)])
+                keys={round(float(row['pts_time'])*30) for row in json.loads(raw)['frames']}
+                self.assertTrue({start for start,_,_ in marks} <= keys)
+            with self.assertRaises(ValueError):film.keyframes(marks[1:])
 
     def test_encoded_timing(self):
         exe=film.reel.tool('ffmpeg')

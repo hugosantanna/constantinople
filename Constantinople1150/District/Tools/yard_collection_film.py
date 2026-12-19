@@ -180,6 +180,13 @@ def silent(movie, marks):
     return dict(**report,sha256=reel.digest(movie))
 
 
+def keyframes(marks):
+    span=marks[0][1]
+    if any((start,end)!=(i*span,(i+1)*span) for i,(start,end,_) in enumerate(marks)):
+        raise ValueError('The turntable requires fixed chapter lengths')
+    return f'expr:gte(n,n_forced*{span})'
+
+
 def encode(group,output,study=False,score=None,threads=2):
     output=Path(output).resolve()
     if output.suffix.lower()!='.mp4' or output.exists() or output.with_suffix('.json').exists():
@@ -209,8 +216,14 @@ def encode(group,output,study=False,score=None,threads=2):
                     '-vf',graph,'-r',30,'-fps_mode','cfr','-video_track_timescale',30000,'-movie_timescale',30000,
                     '-c:v','libx264','-profile:v','high','-level:v','4.1','-preset','veryfast','-crf',15,
                     '-threads',threads,'-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709',
-                    '-force_key_frames',f'expr:gte(n,n_forced*{count//len(marks)})','-movflags','+faststart',movie)
+                    '-force_key_frames',keyframes(marks),'-forced-idr','1','-movflags','+faststart',movie)
         info=verify(movie,marks,threads) if sound else silent(movie,marks)
+        probes=subprocess.check_output([reel.tool('ffprobe'),'-v','error','-threads',str(threads),'-skip_frame','nokey',
+             '-select_streams','v:0','-show_frames','-show_entries','frame=pts_time','-of','json',str(movie)])
+        frames={round(float(row['pts_time'])*30) for row in json.loads(probes)['frames']}
+        if any(start not in frames for start,_,_ in marks):
+            raise ValueError('A gear turn is missing its opening keyframe')
+        info['chapter_keyframes']=True
         print('Comparing every decoded frame to its native source',flush=True)
         info['pictures']=match(movie,expected,study,threads)
         info['fully_decoded']=True

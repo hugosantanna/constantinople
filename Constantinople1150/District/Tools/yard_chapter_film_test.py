@@ -1,8 +1,10 @@
 """Portable timing and two-bus checks for The Bell Below. No game launch or save access."""
+import json,shutil,subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest,wave
 import numpy as np
+from PIL import Image
 
 import yard_chapter_film as film
 
@@ -125,6 +127,35 @@ class TestChapter(unittest.TestCase):
         with self.assertRaises(ValueError):film.rehearsal(CHECKS,self.record,'en')
         with self.assertRaises(ValueError):film.rehearsal(CHECKS.replace('PASS 19','PASS 32'),self.record,'pt')
         with self.assertRaises(ValueError):film.rehearsal(CHECKS.replace('PASS 524 recover','SKIP 524 recover'),self.record,'pt')
+
+    def test_first_exterior(self):
+        with TemporaryDirectory() as tmp:
+            folder=Path(tmp)
+            pictures=[folder/f'frame-{i}.png' for i in range(19)]
+            for i,path in enumerate(pictures):
+                Image.new('RGB',(96,48),(i,i,i) if i<14 else (80,95,115)).save(path)
+            self.assertEqual(film.valley(pictures,18),14)
+            self.record['tests']={'approach the church with residents':18}
+            self.record['valley_frame']=14
+            _,marks,_=film.edit(self.record,COUNT,'en')
+            self.assertEqual([m[0] for m in marks[:3]],[0,14,22])
+            for last in (7,12,len(pictures)):
+                with self.assertRaises(ValueError):film.valley(pictures,last)
+
+    def test_chapter_keyframes(self):
+        for name in ('ffmpeg','ffprobe'):
+            tool=film.reel.tool(name)
+            if not Path(tool).exists() and not shutil.which(str(tool)):
+                self.skipTest('Requires FFmpeg and FFprobe')
+        _,marks,_=film.edit(self.record,COUNT,'en',hold=0)
+        with TemporaryDirectory() as tmp:
+            output=Path(tmp)/'timing.mp4'
+            film.reel.ffmpeg('-f','lavfi','-i','color=size=32x18:rate=30','-frames:v',COUNT,
+                '-threads',1,'-c:v','libx264','-force_key_frames',film.keyframes(marks),'-forced-idr',1,output)
+            raw=subprocess.check_output([film.reel.tool('ffprobe'),'-v','error','-threads','1','-skip_frame','nokey',
+                '-select_streams','v:0','-show_frames','-show_entries','frame=pts_time','-of','json',str(output)])
+            keys={round(float(row['pts_time'])*30) for row in json.loads(raw)['frames']}
+            self.assertTrue({start for start,_,_ in marks} <= keys)
 
     def test_fight_retry(self):
         plus=self.events+[dict(frame=201,kind='win',variant=0),dict(frame=205,kind='loss',variant=0)]
