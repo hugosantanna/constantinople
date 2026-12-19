@@ -10,6 +10,7 @@ import json
 import district_land as land
 from mason import Frame
 import quarters_models as models
+import quarters_furnish as furnish
 import quarters_plan as planner
 import quarters_roads as lanes
 from stonework import OUT, chunks, inspection, mesh_records, place, stop, writebytes
@@ -32,7 +33,7 @@ def flight(streets):
                 x,y = nearest_points(xy,road)[1].coords[0]
         return view(name,x,y,float(land.ground_z(x,y))+rise,pitch,yaw,lens)
 
-    inspection('QuarterFlight',[
+    views = [
         view('WestRoof',-108.69,139.57,64.35,-21.,-146.,78.),
         view('SouthGap',17.93,114.82,67.91,-14.,101.),
         view('Backs',-133.,-74.,29.5,-24.,-131.,73.),
@@ -47,7 +48,9 @@ def flight(streets):
         view('SecondHill',-837.,329.,157.,-22.,-111.,68.),
         view('Orchards',-3703.,-158.,183.,-16.,-132.,63.),
         view('Peninsula',-2497.,2441.,609.,-20.,-48.,68.),
-    ])
+    ]
+    inspection('QuarterFlight',views)
+    return views
 
 
 def describe(lot, actor):
@@ -75,7 +78,7 @@ def describe(lot, actor):
 
 
 def build():
-    lots,stats,roads,barriers = planner.plan(chunks,mesh_records)
+    lots,stats,roads,barriers,blocks = planner.plan(chunks,mesh_records,with_blocks=True)
     start = len(chunks)
     survey = []
     for q in lots:
@@ -92,15 +95,18 @@ def build():
         key = row['block'],row['seed']
         if key in paths:
             row['access'] = paths[key]
-    flight(streets)
+    views = flight(streets)
+    furniture = furnish.build(lots,blocks,streets,survey,barriers,views)
     count = Counter(r[0] for r in chunks[start:])
     stats.update(homes=sum(q.levels>0 for q in lots),
                  closeHomes=sum(q.levels>0 and q.near for q in lots),
                  gardens=sum(q.levels==0 for q in lots),streetSections=len(streets),
                  entries=len(paths),instances=sum(count.values()),models=len(count),
+                 furnishings=len(furniture),
                  flights=sum(work['kind']=='flight' for r in streets for work in r.get('stone',[])),
                  shelves=sum(work['kind']=='shelf' for r in streets for work in r.get('stone',[])),
                  placedTriangles=sum(mesh_records[k]['triangles']*n for k,n in count.items()))
-    data = dict(metres='church',collision=False,stats=stats,lots=survey,streets=streets)
+    data = dict(metres='church',collision=False,stats=stats,lots=survey,streets=streets,
+                furnishings=furniture)
     writebytes(OUT/'Quarters.json',json.dumps(data,separators=(',',':')).encode('utf8'))
     print('Residential quarters',stats,flush=True)

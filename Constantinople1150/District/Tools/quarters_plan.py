@@ -267,7 +267,7 @@ def fit(candidates, blocks, avoid):
     return result, report
 
 
-def plan(actors=(), meshes=None):
+def plan(actors=(), meshes=None, *, with_blocks=False):
     source = streets()
     reserved = protected()
     outliers = existing(actors, meshes, reserved)
@@ -276,4 +276,5 @@ def plan(actors=(), meshes=None):
     lots, stats = fit(candidates, blocks, STRtree(barriers))
     stats.update(blocks=len(blocks), sourceRoads=len(source.street_pois),
                  reservations=len(sites.reservations()), outliers=len(outliers))
-    return lots, stats, source.street_pois, barriers
+    data = lots, stats, source.street_pois, barriers
+    return (*data,blocks) if with_blocks else data
