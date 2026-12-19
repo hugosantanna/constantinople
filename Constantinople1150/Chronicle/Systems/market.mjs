@@ -60,8 +60,8 @@ const labels = {
 // rounded to integer grams for exact comparisons. These are game values.
 export const vesselGrams = Object.freeze({ Jug: 900, Bowl: 450, Cup: 150 });
 
-export function marketSites(world, ground) {
-    return locate(world, ground, vesselGrams);
+export function marketSites(world, ground, options) {
+    return locate(world, ground, vesselGrams, options);
 }
 
 function basket(jugs, bowls, cups) {

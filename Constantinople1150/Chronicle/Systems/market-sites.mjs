@@ -110,7 +110,7 @@ function households(book, grams, add) {
     }
 }
 
-export function locate(world, ground, grams) {
+export function locate(world, ground, grams, {household = false} = {}) {
     const origin = world?.routes?.WalkFilm?.Road;
     if (!valid(origin)) return null;
     const start = ground.nearest(origin[0], origin[1]);
@@ -128,9 +128,19 @@ export function locate(world, ground, grams) {
             return;
         }
     }
+    // The public scale also anchors the fraying cord sketch, a camera and
+    // two witness walks. Another balance in a courtyard has a separate role.
+    // Resolve the known public circuit before inspecting household meshes.
+    if (!household) {
+        visitorDisplays(world, add);
+        const displays = circuit(sites, start);
+        if (displays) return displays;
+    }
     households(world.wares, grams, add);
-    visitorDisplays(world, add);
-    // Prefer reachable household wares, then the shortest local circuit.
+    return circuit(sites, start);
+}
+
+function circuit(sites, start) {
     // A display in the same room as the destination would defeat the favor.
     let best = null, score = Infinity;
     for (const potter of sites.potter)
@@ -140,8 +150,10 @@ export function locate(world, ground, grams) {
         const homes = route.map(p => p.objects[0].group).filter(Boolean);
         if (new Set(homes).size !== homes.length ||
             Math.min(dist(potter, scale), dist(potter, table), dist(scale, table)) < 4) continue;
-        const cost = 1000 * (3 - homes.length) + dist(start, potter) + dist(potter, scale) + dist(scale, table);
-        if (cost >= score) continue;
+        const cost = dist(start, potter) + dist(potter, scale) + dist(scale, table);
+        if (best && best.scale.source !== scale.source) {
+            if (best.scale.source === 'models') continue;
+        } else if (cost >= score) continue;
         best = { potter, scale, table };
         score = cost;
     }

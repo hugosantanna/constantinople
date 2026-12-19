@@ -27,6 +27,8 @@ Each agreement in the earlier chapter gives Zoe a different opening. At the bake
 
 A clerk who saw the player earlier has described them around the district. Recognition takes 0.78 s instead of 1.3 s on the return. The seller needs 0.95 s of continuous attention on the way out. Partial attention fades while hidden and never transfers between people. The thresholds are game tuning.
 
+The cook can see people on both sides of the well. Recognition of the small knot reaches the centre of the well, up to eight metres away. On the kitchen side, peripheral awareness increases over the last 4.5 metres and reaches all directions at 2.25 metres. This gives a nearby cook time to notice the public approach while keeping a route on the far side. Confirm both approaches after moving a kitchen or changing the street. An eight-metre circle alone covered every handoff point when the cook moved closer.
+
 A paid trial for one, a paired trial, six grips for Zoe, an equal share for six workers and a gift to the woman who brings water are distinct results. They change the later lines at the well and at the bakery. Zoe has a say in the pace, the place of collection and whether she will give a name. The delivery pays the player one coin and 24 XP. Work at the board earns 20 XP. Zoe’s own earnings stay with her.
 
 ## What we can support

@@ -97,6 +97,20 @@ test('both languages respect the dialogue budget and every earlier agreement has
     t.diagnostic(total + ' bilingual lines.');
 });
 
+test('a kitchen closer to the well still leaves a quiet side and a watched near approach', () => {
+    const { ground, point } = street();
+    const actor = { ...point(0), a: 0 };
+    const well = point(4);
+    const far = viewing(ground, actor, point(5.1), well);
+    assert.ok(far.visible && !far.watched);
+    assert.ok(viewing(ground, actor, point(3.9), well).watched);
+    assert.ok(viewing(ground, actor, { ...point(.9), y: 3.1 }, well).watched);
+    assert.ok(!viewing(ground, actor, point(-3.7), well).watched);
+    assert.ok(!viewing(ground, actor, point(8.01), point(10)).watched);
+    assert.ok(!viewing({ trace: () => .2 }, actor, point(1), well).watched);
+    assert.ok(viewing(ground, actor, point(5.1)).watched);
+});
+
 test('a chapter appears only after the quay, without changing its agreement or the first two scripts', () => {
     const quay = new Quay({ story: createStory(), game: createGame() });
     const closed = new Basket({ quay });

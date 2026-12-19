@@ -99,8 +99,26 @@ test('household display matching requires complete, distinct clusters and the or
     assert.equal(sites.table.objects[0].id, 'c_0');
     world.wares.places.reverse();
     assert.deepEqual(marketSites(world, ground), sites);
+    const townsquare = {
+        ...world, routes: { ...world.routes, WellHouse: { Food: [-173,169,.1] } },
+        models: Object.fromEntries(Object.entries({
+            DishUpCat: [-172.46,113.90,.50], Bowl: [-172.81,114.35,.50], Pitcher: [-172.68,113.56,.50],
+            TrayBalance: [-167.62,137.86,.54], NestedWeights: [-168.19,137.95,.54],
+            Jug: [-172.42,169.40,.32], DishBird: [-172.74,169.33,.32]
+        }).map(([id, at]) => [id, {instances: [[...at, 0]]}]))
+    };
+    // The family table sits .32 above datum with the pavement below it.
+    const surveyed = { ...ground, height: (x) => x < 0 ? -.45 : 0 };
+    const known = marketSites(townsquare, surveyed);
+    assert.deepEqual(Object.values(known).map(s => s.source), ['models','models','models']);
+    assert.equal(known.scale.objects[0].kind, 'TrayBalance');
+    assert.deepEqual(marketSites(townsquare, surveyed, {household:true}), sites);
+    const unpaired = { ...townsquare, models: { ...townsquare.models, NestedWeights:null } };
+    assert.equal(marketSites(unpaired, surveyed).scale.source, 'wares');
     types.Cup.kg = .18;
     assert.equal(marketSites(world, ground), null);
+    assert.equal(marketSites(townsquare, surveyed, {household:true}), null);
+    assert.deepEqual(marketSites(townsquare, surveyed), known);
 });
 
 const root = new URL('../../../../Work/Chronicle/District/', import.meta.url);
