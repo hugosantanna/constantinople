@@ -47,6 +47,10 @@
   "comfortable":{"plan":[9,16,25,32,18],"fittings":[14,23,29,10,24],"front":[1,1,1.15,1,0.8],"floors":[0,84,16]},
   "wealthy":{"plan":[0,5,13,33,49],"fittings":[9,16,18,33,24],"front":[0.4,0.85,1,1.75,2],"floors":[0,42,58]}
  },
- "plots":{},
+ "plots":{
+  "SouthLane_-15219_14989":{"frontage":{"cover":"indigo"}},
+  "SouthLane_-20582_17647":{"frontage":{"cover":"madder"}},
+  "SouthLane_-19771_17415":{"frontage":{"cover":"boards","edge":"steps","work":"pitchers"}}
+ },
  "locks":{}
 }

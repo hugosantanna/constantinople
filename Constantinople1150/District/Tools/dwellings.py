@@ -613,5 +613,7 @@ def build_streets():
             building(a,frame,frame.sub(mesh=proxy) if proxy else None)
         art.save()
         if proxy:proxy.save()
+    from housefronts import install
+    install(rows)
     PARCELS.extend(rows)
     print(len(cells),'cells,',sum(int(q['gallery']) for q in rows),'open upper galleries,',sum(len(wins) for q in rows for j,k,wins in q['openings']),'fitted apertures',flush=True)
