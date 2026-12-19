@@ -11,6 +11,15 @@ class UStaticMesh;
 
 // Cooked once per distinct item. Local distances are centimetres here.
 USTRUCT()
+struct FPotteryPiece
+{
+    GENERATED_BODY()
+    UPROPERTY() TObjectPtr<UStaticMesh> Mesh;
+    UPROPERTY() FVector Pivot=FVector::ZeroVector;
+    UPROPERTY() float Fraction=0.f;
+};
+
+USTRUCT()
 struct FWareType
 {
     GENERATED_BODY()
@@ -22,6 +31,7 @@ struct FWareType
     UPROPERTY() float Mass=1.f;
     UPROPERTY() float BreakSpeed=0.f;
     UPROPERTY() bool Lift=false;
+    UPROPERTY() TArray<FPotteryPiece> Pieces;
 };
 
 USTRUCT()
@@ -69,11 +79,16 @@ private:
     UPROPERTY() TArray<FWarePlace> Places;
     UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Props;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UPhysicsHandleComponent> Hand;
+    UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Fragments;
+    struct FChipMotion {int32 Source=INDEX_NONE; FVector Last=FVector::ZeroVector;};
+    TArray<FChipMotion> Chips;
+    void CheckSupport();
+    int32 NextSlot=0,PeakFragments=0;
     TArray<FWareState> State;
     TMap<UPrimitiveComponent*,int32> Index;
     TWeakObjectPtr<ADistrictMode> District;
     TWeakObjectPtr<AVisitor> Player;
-    struct FContact {int32 Item; FVector Point; float Speed;};
+    struct FContact {int32 Item; FVector Point,Normal; float Speed;};
     TArray<FContact> Contacts;
     int32 Held=INDEX_NONE,Focus=INDEX_NONE;
     int32 Grabs=0,Drops=0,Throws=0,Pushes=0,Smashes=0,Restored=0,Taps=0;
@@ -90,6 +105,9 @@ private:
     void Release(FVector Direction);
     bool Use(AVisitor* Visitor,const FRotator& View);
     void Impacts();
+    void Fracture(const FContact& Contact);
+    void ClearFragment(int32 Slot);
+    int32 FragmentCount() const;
     UFUNCTION()
     void Hit(UPrimitiveComponent* Self,AActor* Other,UPrimitiveComponent* Obstacle,
         FVector Impulse,const FHitResult& Contact);

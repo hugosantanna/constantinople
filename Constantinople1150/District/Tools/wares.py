@@ -6,6 +6,7 @@ Neither a mesh nor a scene actor is generated per placement.
 """
 from scipy.spatial import ConvexHull
 from transfer import Gltf
+import potsherds
 from stonework import SHARED, Piece, mesh_records, digest
 import json, re, math
 import numpy as np
@@ -42,6 +43,7 @@ def mesh(base, name, record):
     reader=Gltf(path)
     piece=Piece('Ware_'+name,df=False,nanite=False)
     collision={}
+    pieces=[]
     for node,it,tr in reader.nodes(BASIS):
         p,n,u,f,c=reader.geom(it,tr)
         if node.startswith('UCX_'):
@@ -50,6 +52,9 @@ def mesh(base, name, record):
             continue
         mat=reader.material(it['material'],'Ware_')
         piece.raw(mat,p,n,u,f,c,u)
+        if record['breaks']:
+            require(not pieces and record['sound']=='clay',name+' needs a fracture profile')
+            pieces=potsherds.bake(name,mat,p,n,u,f,c)
     piece.save(False)
     hulls=pack(name,collision,record['hulls'])
     meta=mesh_records[piece.name]
@@ -59,7 +64,7 @@ def mesh(base, name, record):
     # The import cache is keyed on the actual cooked inputs, including UCX.
     meta['convex']=hulls
     meta['hash']=digest((meta['hash']+json.dumps(hulls,separators=(',',':'))).encode())
-    return piece.name,limits
+    return piece.name,limits,pieces
 
 
 def library(base=SHARED/'Props'):
@@ -76,12 +81,12 @@ def library(base=SHARED/'Props'):
         require(type(v['carry']) is bool and type(v['breaks']) is bool,name+' flags')
         require(not v['carry'] or mass<=CARRY_LIMIT,name+' cannot lift')
         require(not v['breaks'] or sound in FRACTURE,name+' missing fracture threshold')
-        model,limits=mesh(base,name,v)
+        model,limits,pieces=mesh(base,name,v)
         com=np.asarray(v['centre_of_mass_approx'])*[1,-1,1]
         require(com.shape==(3,) and (com>limits[0]-.001).all() and (com<limits[1]+.001).all(),name+' invalid COM')
         types[name]=dict(mesh=model,kg=mass,com=com.round(6).tolist(),sound=sound,
                          carry=v['carry'],fracture=FRACTURE[sound] if v['breaks'] else 0.,
-                         bounds=limits.tolist())
+                         bounds=limits.tolist(),pieces=pieces)
     return dict(version=1,types=types,places=[])
 
 

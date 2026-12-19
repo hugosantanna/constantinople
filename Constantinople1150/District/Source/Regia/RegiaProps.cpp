@@ -39,7 +39,14 @@ bool ARegiaProps::Stock(const TArray<UStaticMesh*>& Models,const FString& Manife
     if(!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Manifest),Book)||!Book.IsValid()||
         Book->GetIntegerField(TEXT("version"))!=1)return false;
     auto Dictionary=Book->GetObjectField(TEXT("types"));
-    if(!Dictionary.IsValid()||Dictionary->Values.Num()!=Models.Num())return false;
+    if(!Dictionary.IsValid())return false;
+    TMap<FString,UStaticMesh*> Assets;
+    for(auto* Mesh:Models)
+    {
+        if(!Mesh||!Mesh->GetBodySetup()||Mesh->GetBodySetup()->AggGeom.ConvexElems.IsEmpty())return false;
+        Assets.Add(Mesh->GetName(),Mesh);
+    }
+    if(Assets.Num()!=Models.Num())return false;
     Modify();
     Types.Reset();
     Places.Reset();
@@ -49,17 +56,36 @@ bool ARegiaProps::Stock(const TArray<UStaticMesh*>& Models,const FString& Manife
     {
         const auto& Entry=Pair.Value->AsObject();
         const FString Name=Entry->GetStringField(TEXT("mesh"));
-        auto* Model=Models.FindByPredicate([&Name](const UStaticMesh* M){return M&&M->GetName()==Name;});
-        if(!Model||!(*Model)->GetBodySetup()||(*Model)->GetBodySetup()->AggGeom.ConvexElems.IsEmpty())return false;
+        UStaticMesh* Model=nullptr;
+        if(!Assets.RemoveAndCopyValue(Name,Model))return false;
         Lookup.Add(FString(*Pair.Key),Types.Num());
         FWareType& KindSpec=Types.AddDefaulted_GetRef();
         KindSpec.Key=FName(*Pair.Key);
-        KindSpec.Mesh=*Model;
+        KindSpec.Mesh=Model;
         KindSpec.Mass=Entry->GetNumberField(TEXT("kg"));
         KindSpec.Centre=WarePoint(Entry->GetArrayField(TEXT("com")));
         KindSpec.Surface=FName(*Entry->GetStringField(TEXT("sound")));
         KindSpec.Lift=Entry->GetBoolField(TEXT("carry"));
         KindSpec.BreakSpeed=Entry->GetNumberField(TEXT("fracture"))*100.f;
+        const TArray<TSharedPtr<FJsonValue>>* Parts=nullptr;
+        if(Entry->TryGetArrayField(TEXT("pieces"),Parts))
+        {
+            double Total=0.;
+            if(Parts->Num()>12||(Parts->Num()>0)!=(KindSpec.BreakSpeed>0.f))return false;
+            for(const auto& Part:*Parts)
+            {
+                const auto& Details=Part->AsObject();
+                UStaticMesh* Shard=nullptr;
+                if(!Assets.RemoveAndCopyValue(Details->GetStringField(TEXT("mesh")),Shard))return false;
+                FPotteryPiece& P=KindSpec.Pieces.AddDefaulted_GetRef();
+                P.Mesh=Shard;
+                P.Pivot=WarePoint(Details->GetArrayField(TEXT("at")));
+                P.Fraction=Details->GetNumberField(TEXT("fraction"));
+                if(P.Fraction<=0.f)return false;
+                Total+=P.Fraction;
+            }
+            if(Parts->Num()&&FMath::Abs(Total-1.)>.0001)return false;
+        }
         const auto& Bounds=Entry->GetArrayField(TEXT("bounds"));
         KindSpec.HalfSize=.5*(WarePoint(Bounds[1]->AsArray())-WarePoint(Bounds[0]->AsArray()));
         if(KindSpec.Mass<=0||KindSpec.HalfSize.GetMin()<=0.||(KindSpec.Lift&&KindSpec.Mass>15.f))return false;
@@ -76,7 +102,7 @@ bool ARegiaProps::Stock(const TArray<UStaticMesh*>& Models,const FString& Manife
         N.TypeIndex=*Id;
         N.Home=FTransform(FRotator(0.,Entry->GetNumberField(TEXT("yaw")),0.),WarePoint(Entry->GetArrayField(TEXT("at"))));
     }
-    return !Places.IsEmpty();
+    return !Places.IsEmpty()&&Assets.IsEmpty();
 #else
     return false;
 #endif
@@ -121,6 +147,9 @@ void ARegiaProps::SetActive(int32 Id,bool bActive)
         Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Body->SetWorldTransform(Places[Id].Home,false,nullptr,ETeleportType::TeleportPhysics);
         Body->SetVisibility(true);
+        if(S.Broken)
+            for(int32 Slot=0;Slot<Chips.Num();++Slot)
+                if(Chips[Slot].Source==Id)ClearFragment(Slot);
         S=FWareState();
         ++Restored;
         return;
@@ -365,10 +394,10 @@ void ARegiaProps::Hit(UPrimitiveComponent* Self,AActor* Other,UPrimitiveComponen
     for(auto& Pending:Contacts)
     {
         if(Pending.Item!=*Id)continue;
-        if(Pending.Speed<Speed){Pending.Speed=Speed;Pending.Point=Contact.ImpactPoint;}
+        if(Pending.Speed<Speed)Pending=FContact{*Id,Contact.ImpactPoint,Contact.ImpactNormal,float(Speed)};
         return;
     }
-    Contacts.Add(FContact{*Id,Contact.ImpactPoint,float(Speed)});
+    Contacts.Add(FContact{*Id,Contact.ImpactPoint,Contact.ImpactNormal,float(Speed)});
 }
 
 void ARegiaProps::Impacts()
@@ -396,6 +425,7 @@ void ARegiaProps::Impacts()
             Body->SetSimulatePhysics(false);
             Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
             Body->SetVisibility(false);
+            Fracture(HitInfo);
         }
     }
     Contacts.Reset();
@@ -408,6 +438,7 @@ void ARegiaProps::Update(ADistrictMode* WorldMode,AVisitor* Visitor,APlayerContr
     Player=Visitor;
     Now+=Dt;
     Impacts();
+    CheckSupport();
     const FVector Centre=Visitor->GetActorLocation();
     if(Now>=NextScan)
     {
@@ -450,8 +481,8 @@ FString ARegiaProps::Summary() const
         ++ActiveCount;
         if(Props[I]->IsAnyRigidBodyAwake())++AwakeCount;
     }
-    return FString::Printf(TEXT("types=%d\nplacements=%d\nactiveBodies=%d\nawakeBodies=%d\ngrabs=%d\ndrops=%d\nthrows=%d\npushes=%d\nsmashes=%d\ntaps=%d\nreturns=%d\n"),
-        Types.Num(),Props.Num(),ActiveCount,AwakeCount,Grabs,Drops,Throws,Pushes,Smashes,Taps,Restored);
+    return FString::Printf(TEXT("types=%d\nplacements=%d\nactiveBodies=%d\nawakeBodies=%d\ngrabs=%d\ndrops=%d\nthrows=%d\npushes=%d\nsmashes=%d\ntaps=%d\nreturns=%d\npieces=%d\npeakPieces=%d\n"),
+        Types.Num(),Props.Num(),ActiveCount,AwakeCount,Grabs,Drops,Throws,Pushes,Smashes,Taps,Restored,FragmentCount(),PeakFragments);
 }
 
 void ARegiaProps::EndPlay(const EEndPlayReason::Type Reason)

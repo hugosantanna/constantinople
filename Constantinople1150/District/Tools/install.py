@@ -518,8 +518,10 @@ if world.get('wares'):
     book=world['wares']
     store=spawn(u.RegiaProps,'Market wares')
     library=[meshes[v['mesh']] for v in book['types'].values()]
+    library.extend(meshes[p['mesh']] for v in book['types'].values() for p in v.get('pieces',[]))
     req(store.stock(library,json.dumps(book,separators=(',',':'))),'invalid prop catalogue')
-    info(str(len(library))+' ware types at '+str(len(book['places']))+' places')
+    info(str(len(book['types']))+' ware types at '+str(len(book['places']))+' places, '+
+         str(len(library)-len(book['types']))+' fracture meshes')
 arrays=defaultdict(list)
 singles=[]
 for row in world['actors']:

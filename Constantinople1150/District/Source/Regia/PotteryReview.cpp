@@ -128,31 +128,60 @@ void ADistrictMode::TestPottery(AVisitor* V,APlayerController* PC,float Dt)
                      *G->Props[Jug]->GetPhysicsLinearVelocity().ToString()));return;
             }
             if(Lab&&G->Props[Jug]->GetComponentLocation().X>470.){Fail(TEXT("CCD penetrated wall"));return;}
-            Advance(TEXT("Impact"));
+            if(!Lab)
+            {
+                if(G->Kind(Jug).Pieces.Num()<5||G->FragmentCount()!=G->Kind(Jug).Pieces.Num())
+                {Fail(TEXT("incomplete fracture"));return;}
+                for(const auto& Shard:G->Fragments)
+                    if(!Shard->IsVisible()||!Shard->IsSimulatingPhysics()||
+                        Shard->GetCollisionResponseToChannel(ECC_Pawn)!=ECR_Ignore)
+                    {Fail(TEXT("invalid fragment physics"));return;}
+                // Look down behind the trestle, which conceals the base
+                // of the door from the normal player's position.
+                const FVector At=G->Props[Jug]->GetComponentLocation();
+                const FVector Low=FVector(At.X,At.Y,W.Point.Z+6.)-Facing.Vector()*51.;
+                bFlying=true;
+                FlyEye=Low-Facing.Vector()*48.+FVector(0.,0.,117.);
+                FlyFacing=(Low-FlyEye).Rotation();
+                FlyFov=64.f;
+            }
+            Advance(TEXT("_impact"));
             break;
         case 7:
+            if(Wait<.72f)return;
+            Advance(TEXT("Impact"));
+            break;
+        case 8:
             if(Wait<.3f)return;
+            if(!Lab)
+            {
+                bFlying=false;
+                V->bResetCamera=true;
+                for(const auto& Shard:G->Fragments)
+                    if(Shard->GetComponentLocation().Z<W.Point.Z-54.)
+                    {Fail(TEXT("fragment fell through the street"));return;}
+            }
             Look(Fruit);
             Advance(TEXT("_fruit"));
             break;
-        case 8:
+        case 9:
             Track(Fruit);
             if(Wait<.43f)return;
             if(!Took(Fruit)){Fail(TEXT("unable to pick up melon"));return;}
             PC->SetControlRotation(FRotator(-26.,Facing.Yaw-95.,0.));
             Advance(TEXT("_turn"));
             break;
-        case 9:
+        case 10:
             if(Wait<.91f)return;
             if(G->Held!=Fruit){Fail(TEXT("lost fruit before dropping"));return;}
             Advance(TEXT("Turn"));
             break;
-        case 10:
+        case 11:
             if(Wait<.25f)return;
             G->Drop();
             Advance(TEXT("_drop"));
             break;
-        case 11:
+        case 12:
             if(Wait<1.26f)return;
             if(G->State[Fruit].Broken||G->Holding()||G->Props[Fruit]->GetCenterOfMass().Z>W.Point.Z+47.||
                G->Props[Fruit]->GetCenterOfMass().Z<W.Point.Z-12.)
@@ -160,25 +189,36 @@ void ADistrictMode::TestPottery(AVisitor* V,APlayerController* PC,float Dt)
             Look(Sack);
             Advance(TEXT("_heavy"));
             break;
-        case 12:
+        case 13:
             Track(Sack);
             if(Wait<.61f)return;
             if(G->Focus!=Sack||G->Kind(Sack).Lift){Fail(TEXT("push target not found"));return;}
             Advance(TEXT("Push"));
             break;
-        case 13:
+        case 14:
             if(Wait<.21f)return;
             if(!G->Use(V,PC->GetControlRotation())||G->Holding()){Fail(TEXT("heavy object lifted"));return;}
             Advance(TEXT("_push"));
             break;
-        case 14:
+        case 15:
             if(Wait<.74f)return;
             if(FVector::Dist2D(G->Props[Sack]->GetComponentLocation(),G->Places[Sack].Home.GetLocation())<3.)
             {Fail(TEXT("push did not move sack"));return;}
+            if(!Lab)
+            {
+                int32 Rest=0;
+                for(const auto& Shard:G->Fragments)
+                {
+                    if(Shard->GetComponentLocation().Z<W.Point.Z-54.)
+                    {Fail(TEXT("fragment leaked below the district"));return;}
+                    if(Shard->GetPhysicsLinearVelocity().SizeSquared()<25.)++Rest;
+                }
+                if(Rest*2<G->FragmentCount()){Fail(TEXT("pottery still in flight"));return;}
+            }
             if(Lab)Go(V,PC,FVector(0.,195.,91.),FRotator(-49.,90.,0.));
             Advance(TEXT("_screen"));
             break;
-        case 15:
+        case 16:
             if(Wait<.45f)return;
             if(Lab&&G->HasFocus()){Fail(TEXT("reach through wall"));return;}
             if(Lab)Go(V,PC,FVector(4900.,0.,91.),Facing);
@@ -186,14 +226,15 @@ void ADistrictMode::TestPottery(AVisitor* V,APlayerController* PC,float Dt)
             else{Fail(TEXT("missing remote stop"));return;}
             Advance(TEXT("_leave"));
             break;
-        case 16:
+        case 17:
             if(Wait<.71f)return;
-            if(G->State[Jug].Active||G->State[Jug].Broken||G->State[Fruit].Active||!G->Props[Jug]->IsVisible())
+            if(G->State[Jug].Active||G->State[Jug].Broken||G->State[Fruit].Active||!G->Props[Jug]->IsVisible()||
+                G->FragmentCount()!=0)
             {Fail(TEXT("distant shop did not reset"));return;}
             Go(V,PC,Stand,W.Rotation);
             Advance(TEXT("_return"));
             break;
-        case 17:
+        case 18:
             Track(Jug);
             if(Wait<.97f)return;
             if(G->Focus!=Jug||G->Props[Jug]->IsAnyRigidBodyAwake()||G->Grabs!=2||G->Throws!=1||G->Drops!=1||G->Pushes!=1)

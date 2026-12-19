@@ -22,6 +22,7 @@ try {
     Invoke-SourceStep 'District/Tools/measure.py' -Arguments @('design')
     Invoke-SourceStep 'District/Tools/groundcheck.py'
     Invoke-SourceStep 'District/Tools/gripcheck.py'
+    Invoke-SourceStep 'District/Tools/sherdcheck.py'
     Invoke-SourceStep 'District/Tools/inlaycheck.py'
     Invoke-SourceStep 'District/Tools/offeringcheck.py'
     Invoke-SourceStep 'District/Tools/tympanacheck.py' -Arguments @('--sight')
@@ -38,6 +39,7 @@ try {
     & ./District/Tools/Run.ps1 Import -Engine $Engine
     & ./District/Tools/Run.ps1 Review -Route BreadWalk -CheckCrowd -GroundOnly -Engine $Engine
     & ./District/Tools/Run.ps1 Review -Route BreadTrade -CheckCrowd -GroundOnly -Engine $Engine
+    & ./District/Tools/Run.ps1 Review -Route MarketDay -CheckCrowd -GroundOnly -Engine $Engine -Fps 30
     & ./District/Tools/Run.ps1 Review -Route WalkFilm -GroundOnly -CheckCrowd -Fps 30 -Engine $Engine
     & ./District/Tools/Run.ps1 Review -Route Plaques -GroundOnly -Engine $Engine
     & ./District/Tools/Run.ps1 Review -Route PlaqueText -GroundOnly -Portuguese -Engine $Engine
@@ -52,6 +54,7 @@ try {
         Invoke-SourceStep 'District/Tools/credits.py' -Arguments @((Join-Path $PSScriptRoot "$Label/Mosaics"))
         & ./District/Tools/PackagedTest.ps1 -Folder (Join-Path $PSScriptRoot "$Label/Windows") -Label $Label -Route BreadWalk -GroundOnly -CheckCrowd
         & ./District/Tools/PackagedTest.ps1 -Folder (Join-Path $PSScriptRoot "$Label/Windows") -Label $Label -Route BreadTrade -GroundOnly -CheckCrowd
+        & ./District/Tools/PackagedTest.ps1 -Folder (Join-Path $PSScriptRoot "$Label/Windows") -Label $Label -Route MarketShoulder -GroundOnly -CheckCrowd -Fps 30
         & ./District/Tools/PackagedTest.ps1 -Folder (Join-Path $PSScriptRoot "$Label/Windows") -Label $Label -Route WalkFilm -GroundOnly -CheckCrowd -Fps 30
     }
 } finally {
