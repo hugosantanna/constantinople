@@ -80,6 +80,11 @@
   "sha256": "5375c6eef6297c7335e034b434b410d3f4b8a29c0d36358d9e7309e3bdbe02ca"
  },
  {
+  "file": "District/Art/Original/Alexandrians.png",
+  "size": 3665614,
+  "sha256": "e5e72087947c920f78cdf86e6cfb1bea7d85ed6dc608c463f85100ac783687f3"
+ },
+ {
   "file": "District/Art/Original/ArchangelMichael.png",
   "size": 3875055,
   "sha256": "c326ea1dd92dbae7dbbc28898b5e094c8b89096a2fc6f457b6ffb6bc92ca9d56"
@@ -100,9 +105,19 @@
   "sha256": "43a1f23bfb0863a141c194eaa3619f55fed05073acf0bbe8e4cf274a5244324a"
  },
  {
+  "file": "District/Art/Original/NorthWitnesses.png",
+  "size": 4342106,
+  "sha256": "14680e6345e711d67a50da312862f1ca9da44fd061d582fb8b50c909cd3e5a6d"
+ },
+ {
   "file": "District/Art/Original/Pantokrator.png",
   "size": 4153644,
   "sha256": "8700b043e012399e269bd45812d7f7c1849f4fff98e00d7704e85c46fc0ef4ec"
+ },
+ {
+  "file": "District/Art/Original/Patriarchs.png",
+  "size": 3728562,
+  "sha256": "43d69767d7c6320b83f155efaf62c6d1c55509b45fcd35bb96212944f2a350e1"
  },
  {
   "file": "District/Art/Original/RoyalLunette.png",
@@ -113,6 +128,16 @@
   "file": "District/Art/Original/SilverVine.png",
   "size": 4059797,
   "sha256": "eac416fda35453eb8b4c5aee2f82f71d9481143151875037f55f94577d30d189"
+ },
+ {
+  "file": "District/Art/Original/SouthWitnesses.png",
+  "size": 4063048,
+  "sha256": "93415860426781831b02e0093db83a3b6bc830c6a7b6e0e40b47e5c5e9f022a6"
+ },
+ {
+  "file": "District/Art/Original/SouthernBishops.png",
+  "size": 3842747,
+  "sha256": "321f379afa70ff1219834272a1def69c3bdd975e25c2051130d010c3fa84c3b1"
  },
  {
   "file": "District/Art/Original/Theotokos.png",
