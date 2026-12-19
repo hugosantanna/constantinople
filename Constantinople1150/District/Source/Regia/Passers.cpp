@@ -115,7 +115,7 @@ bool APassers::Decode()
     if(!Reader.AtEnd()||Reader.IsError()||(Token>=115076&&!HasVisitor()))return false;
     FMemoryReader Map(Visits);
     Map<<Token<<Count;
-    if((Token!=115074 && Token!=115075 && Token!=115079 && Token!=115080) || Count<1 || Count>4096)return false;
+    if((Token!=115074 && Token!=115075 && Token!=115079 && Token!=115080 && Token!=115081) || Count<1 || Count>4096)return false;
     for(int32 I=0;I<Count;++I)
     {
         auto& N=Neighbours.AddDefaulted_GetRef();
@@ -159,7 +159,7 @@ bool APassers::Decode()
         N.Next=1%Stops;
         if(Stops>1&&N.Pause<=0.f)N.WalkAlpha=1.f;
     }
-    if(Token==115079||Token==115080)
+    if(Token>=115079)
     {
         int32 Number=0;
         Map<<Number;
@@ -201,15 +201,26 @@ bool APassers::Decode()
             if(!bReturns)return false;
         }
     }
-    FloorOffset=FloorWidth=FloorHeight=0;
-    if(Token==115080)
+    Floors.Reset();
+    if(Token>=115080)
     {
-        Map<<FloorWidth<<FloorHeight<<FloorX<<FloorY<<FloorStep;
-        if(Map.IsError()||FloorWidth<1||FloorHeight<1||!FMath::IsFinite(FloorX)||!FMath::IsFinite(FloorY)||
-           !(FloorStep>4.f&&FloorStep<20.f)||int64(FloorWidth)*FloorHeight>=4000000||
-           Map.TotalSize()-Map.Tell()!=int64(FloorWidth)*FloorHeight)return false;
-        FloorOffset=int32(Map.Tell());
-        Map.Seek(Map.TotalSize());
+        // 115080 stores a single survey around the well at street zero.
+        // 115081 adds a count and the local height in cm before each grid.
+        int32 NumFloors=1;
+        if(Token==115081)Map<<NumFloors;
+        if(Map.IsError()||NumFloors<1||NumFloors>64)return false;
+        for(int32 I=0;I<NumFloors;++I)
+        {
+            auto& F=Floors.AddDefaulted_GetRef();
+            if(Token==115081)Map<<F.Datum;
+            Map<<F.Width<<F.Height<<F.X<<F.Y<<F.Step;
+            const int64 Size=int64(F.Width)*F.Height;
+            if(Map.IsError()||F.Width<1||F.Height<1||!FMath::IsFinite(F.X)||!FMath::IsFinite(F.Y)||
+               !FMath::IsFinite(F.Datum)||!(F.Step>4.f&&F.Step<20.f)||Size>=4000000||
+               Map.TotalSize()-Map.Tell()<Size)return false;
+            F.Offset=int32(Map.Tell());
+            Map.Seek(Map.Tell()+Size);
+        }
     }
     return Map.AtEnd()&&!Map.IsError();
 }

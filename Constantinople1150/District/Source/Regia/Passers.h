@@ -176,8 +176,12 @@ private:
     void Move(FNeighbour& Person,const FVector& Eye,bool Evening,float Delta);
     // A local diversion never drops a task from the timetable. Offsets in
     // the baked footpath are centimetres, like the regular route samples.
-    int32 FloorWidth=0,FloorHeight=0,FloorOffset=0;
-    float FloorX=0.f,FloorY=0.f,FloorStep=0.f;
+    struct FStreetFloor
+    {
+        int32 Width=0,Height=0,Offset=0;
+        float X=0.f,Y=0.f,Step=0.f,Datum=0.f;
+    };
+    TArray<FStreetFloor> Floors;
     bool FindPassingRoute(FNeighbour& N,const FVector& Walker,bool Evening);
     void FollowPassingRoute(FNeighbour& N,const FVector& Walker,bool Evening,float Dt);
     bool bStudy=false,bAudit=false;
