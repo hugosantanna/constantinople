@@ -177,6 +177,10 @@ def footprint(groups,sources,world):
     role = np.asarray(roles)
     check((a==b)|((role[a]|role[b])==(lykos.HOME|lykos.OUTBREAK)),'Two simultaneous courses are too close')
     if fronts:
+        for angle in (0.,158.):
+            leaves = shp.STRtree(lykos.leaf_hulls(lots,angle))
+            check(not leaves.query(spans,predicate='dwithin',distance=.40).size,
+                  'A route touches a door leaf at '+str(angle)+' degrees')
         stone = [shp.Polygon(t) for r in streets for work in r.get('stone',[]) for t in work['treads']]
         check(not shp.STRtree(stone).query(fronts,predicate='dwithin',distance=.51).size,
               'House route touches a flight')

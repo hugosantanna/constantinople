@@ -73,9 +73,11 @@ counts describe separate schedules, with the total stored identities
 listed in the checks report.
 
 The daytime routes end at surveyed house thresholds. Homecoming begins
-50 seconds before the regular 720-second day ends. The shells have no
+56 seconds before the regular 720-second day ends. The shells have no
 playable interiors, so each resident leaves the visible population at the
-door. A jump directly to night removes all of them immediately. Only the
+door. Both folded and closed door leaves are included in the clearance
+checks. The regular returns finish before the leaves swing at second 716.
+A jump directly to night removes all of them immediately. Only the
 night cast uses the district’s through roads after that point. Roads
 crossing the boundary have separate circuits on each side. The harbour,
 protected sites, commercial squares and playable crypt compound are
