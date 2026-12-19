@@ -45,4 +45,6 @@ namespace YardCreatures
     void Sentinel(FYardCreature& C,const FCritterPose& P);
     void Gryphon(FYardCreature& C,const FCritterPose& P);
     void Basilisk(FYardCreature& C,const FCritterPose& P);
+    void Archer(FYardCreature& C,const FCritterPose& P);
+    void Hound(FYardCreature& C,const FCritterPose& P);
 }

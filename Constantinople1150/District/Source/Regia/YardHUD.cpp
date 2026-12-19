@@ -489,15 +489,10 @@ struct FPanel : FPaint
         if(const auto* Q=YardHunt::Find(Foe.Creature))
         {
             if(Game.Winner!=0)return Q->Hint(PT);
-            // Four fragments of one invented dockside story.
-            if(Q->Id=="ferryman")return T(TEXT("A brass fare rolls from his fist. A tiny crown marks one face."),
-                TEXT("Uma moeda de latão cai da mão dele. Há uma coroa na face."));
-            if(Q->Id=="sentinel")return T(TEXT("Inside the empty helm, a child has drawn a boat in charcoal."),
-                TEXT("No elmo vazio, uma criança desenhou um barco com carvão."));
-            if(Q->Id=="gryphon")return T(TEXT("One blue tile falls loose. Under it, steps lead down to water."),
-                TEXT("Uma peça azul se solta. Debaixo dela, degraus levam à água."));
-            return T(TEXT("The cistern falls quiet. A girl on the far bank asks for her fare."),
-                TEXT("A cisterna se cala. Na outra margem, uma menina pede a passagem."));
+            if(Game.Profile.Owned.Contains("fare")&&!You.Owned.Contains("fare"))
+                return T(TEXT("The clasp opens. A child sails home. Equip the Fare seal."),
+                    TEXT("A coroa se encaixa. A menina volta para casa. Equipe o selo da passagem."));
+            return Q->Clue(PT);
         }
         const auto& R=Game.Record[0];
         if(Game.Profile.Mode=="drill"&&Game.Passes>=5)

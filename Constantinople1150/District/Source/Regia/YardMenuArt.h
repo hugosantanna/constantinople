@@ -380,6 +380,49 @@ struct FMark
             Sun(82,69,8,Light);
         }
     }
+    void Fare()
+    {
+        const auto Sea=Pigment(0x11355e);
+        Dot(50,61,35,Light,Brass,32);
+        Dot(50,61,30,Sea,Mix(Sea,Ink,.38f),28);
+        for(int32 I=0;I<6;++I)
+        {
+            const float A=I*PI/3;
+            Jewel(50+32*FMath::Sin(A),61+32*FMath::Cos(A),2,Light);
+        }
+        // Three crown points and a red enamel kiln mark above the boat.
+        Q(33,43,43,51,42,58,37,57,Light,Honey);
+        Q(67,43,57,51,58,58,63,57,Light,Honey);
+        T(39,58,50,37,61,58,Gold);
+        L(37,57,63,57,Light,2.6f);
+        Jewel(50,51,4.4f,Pigment(0xae2e17));
+        T(48,52,50,47,52,52,Pigment(0xffa635));
+        const auto Copper=Pigment(0xc97741);
+        Q(25,60,50,64,50,73,35,71,Honey,Copper);
+        Q(75,60,50,64,50,73,65,71,Honey,Copper);
+        L(25,60,50,64,Light,2.5f);
+        L(75,60,50,64,Light,2.5f);
+        if(K>.76f)
+        {
+            for(float S:{-1.f,1.f})
+            {
+                Dot(50+S*17,43,1.8f,Light,Honey,8);
+                Dot(50+S*9,53,1.35f,Azure,Sea,8);
+            }
+            Dot(50,38,2.f,Light,Honey,8);
+            for(int32 I=0;I<6;++I)Dot(35+6*I,67,1,Ink,Brass,6);
+        }
+        for(int32 I=0;I<2;++I)
+        {
+            const float Y=77.f+I*7.5f,W=19.f-I*6;
+            const auto C=I?Pigment(0x379cdf):Pigment(0x77d8ec);
+            constexpr float D=1.35f;
+            const float A=50-W*.5f,B=50+W*.5f;
+            Q(50-W,Y-1,A,Y-D-2,A,Y-D+2,50-W,Y+1,C,C);
+            Q(A,Y-D-2,B,Y+D-2,B,Y+D+2,A,Y-D+2,C,C);
+            Q(B,Y+D-2,50+W,Y-1,50+W,Y+1,B,Y+D+2,C,C);
+        }
+    }
     void InscribedSeal(FName Id)
     {
         const bool ScaleMark=Id=="balance";
@@ -437,6 +480,7 @@ struct FMark
     void Seal(FName Id)
     {
         L(18,12,50,49,Brass,4);L(82,12,50,49,Brass,4);
+        if(Id=="fare"){Fare();return;}
         if(Id=="balance"||Id=="knot"){InscribedSeal(Id);return;}
         Dot(50,61,30,Light,Brass,14);
         Dot(50,61,24,Honey,Id=="wave"?Pigment(0x22606b):Id=="owl"?Pigment(0x52417e):Pigment(0x963a24),14);

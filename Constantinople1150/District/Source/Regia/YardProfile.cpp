@@ -38,6 +38,7 @@ FYardStats FYard::Attributes(const FYardProfile& P)const
     if(Wears("charm","owl")){S.Mana+=25;S.ManaRegen+=3;}
     if(Wears("charm","balance")){S.Poise+=12;S.GuardCost*=.85f;}
     if(Wears("charm","knot")){S.ManaRegen+=2;S.StaminaRegen+=3;}
+    if(Wears("charm","fare"))S.Resist+=.08f;
     return S;
 }
 

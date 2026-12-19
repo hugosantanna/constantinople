@@ -32,7 +32,7 @@ void FYard::Position(float Dt)
         if(Attack&&Items.FindChecked(A.Weapon()).Family!="bow"&&!X.Fired)
         {
             const float At=FMath::Clamp(X.Elapsed/FMath::Max(X.Contact,.001f),0.f,1.f);
-            const float Lunge=X.Kind=="heavy"?(A.Creature=="gryphon"?88.f:48.f):22.f;
+            const float Lunge=X.Kind=="heavy"?(A.Creature=="gryphon"?88.f:A.Creature=="hound"?92.f:48.f):22.f;
             Step+=X.Heading*(Lunge*1.5708f*FMath::Sin(PI*At)/FMath::Max(.12f,X.Contact));
         }
         A.Impulse*=FMath::Exp(-9.5f*Dt);

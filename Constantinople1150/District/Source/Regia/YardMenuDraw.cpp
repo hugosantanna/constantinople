@@ -594,6 +594,17 @@ struct FPanel final : FPaint
         const float Y=435,Step=31;
         if(D.Slot=="charm")
         {
+            if(D.Id=="fare"||Profile.Gear.FindRef("charm")=="fare")
+            {
+                Comparison(Y,YARD("Resistance","Resistência"),Now.Resist*100,Then.Resist*100,0,TEXT("%"));
+                Comparison(Y+Step,YARD("Parry mana","Mana ao aparar"),Profile.Gear.FindRef("charm")=="fare"?10.f:0.f,
+                    Peek.Gear.FindRef("charm")=="fare"?10.f:0.f);
+                Comparison(Y+2*Step,YARD("Health","Vida"),Now.HP,Then.HP);
+                Comparison(Y+3*Step,YARD("Poise","Firmeza"),Now.Poise,Then.Poise,1);
+                Comparison(Y+4*Step,TEXT("Mana"),Now.Mana,Then.Mana);
+                Comparison(Y+5*Step,YARD("Stamina","Vigor"),Now.Stamina,Then.Stamina);
+                return;
+            }
             if(D.Id=="balance"||Profile.Gear.FindRef("charm")=="balance")
             {
                 Comparison(Y,YARD("Poise","Firmeza"),Now.Poise,Then.Poise,1);
@@ -685,7 +696,8 @@ struct FPanel final : FPaint
                 YARD("Sell  ","Vender  ")+Number(D->Price*3/5);
             Button(R+Inside*.55f+6,687,Inside*.45f-6,54,Text,Sell,false,false,Profile.Locked);
         }
-        const auto Note=D->Price<0?YARD("Earned in the city","Conquistado na cidade"):
+        const auto Note=D->Id=="fare"?YARD("Earned on the hunt","Conquistado na caçada"):
+            D->Price<0?YARD("Earned in the city","Conquistado na cidade"):
             Purchased?YARD("Merchant gear","Compra no mercador"):Owned?YARD("On loan from the yard","Empréstimo do pátio"):YARD("Preview only","Apenas prévia");
         Mid(Note,X,762,16.5f,Smoke,Inside);
     }
@@ -784,16 +796,19 @@ struct FPanel final : FPaint
         if(!Q)return;
         const float Width=FMath::Min(Middle-30,561.f);
         const float LeftEdge=Half-Width*.5f;
-        Plate(LeftEdge,640,Width,87,Edge,Ink,10);
+        const bool Earned=Game.Seals.Contains(Q->Id);
+        const float RibbonY=Earned?591.f:640.f;
+        Plate(LeftEdge,RibbonY,Width,727.f-RibbonY,Edge,Ink,10);
         const float X=LeftEdge+42;
-        FMark(*this,X,683,57).Spell(Q->Spell);
-        const FString Known=Game.Seals.Contains(Q->Id)?YARD("Seal earned","Selo obtido"):YARD("First win   +12","1ª vitória   +12");
-        Label(Q->Name(Portuguese),X+44,666,23,Gold,Width-224);
-        End(Known,Half+Width*.5f-16,666,16,Light,119);
+        FMark(*this,X,RibbonY+43,57).Spell(Q->Spell);
+        const FString Known=Earned?YARD("Seal earned","Selo obtido"):YARD("First win   +12","1ª vitória   +12");
+        Label(Q->Name(Portuguese),X+44,RibbonY+26,23,Gold,Width-224);
+        End(Known,Half+Width*.5f-16,RibbonY+26,16,Light,119);
         const FString Vitals=Number(Q->Health(Profile.Difficulty))+
             YARD(" HP     /     Armour   "," PV     /     Armadura   ")+Number(Q->Armour)+
             YARD("     /     Reach   ","     /     Alcance   ")+Number(Q->Reach*.01f,2)+TEXT(" m");
-        Label(Vitals,X+44,701,17.5f,Ivory,Width-105);
+        Label(Vitals,X+44,RibbonY+61,17.5f,Ivory,Width-105);
+        if(Earned)Paragraph(Q->Clue(Portuguese),LeftEdge+19,RibbonY+92,Width-38,17.5f,Light,2,true);
     }
     void ClassRibbon()
     {

@@ -13,8 +13,10 @@ from statistics import median
 from yard_balance import LEVELS, STARTS, find_report
 
 FOES = ('ferryman', 'sentinel', 'gryphon', 'basilisk')
+EXPANDED = FOES + ('archer', 'hound')
 LEVEL = dict(zip(LEVELS, ('Apprentice', 'Veteran', 'Master')))
 KEYS = tuple(product(LEVELS, STARTS, FOES))
+ALL_KEYS = tuple(product(LEVELS, STARTS, EXPANDED))
 ROW = re.compile(r'hunt (\w+) (\w+) (\w+) (\d{1,2}\.\d{2}) winner=([01]) moves=([1-9]\d*)')
 TOTALS = re.compile(r'huntChecks=(\d+) hunts=(\d+) finished=(\d+) hunterWins=(\d+)')
 METHOD = ('Each matchup runs once. The script advances into range and repeats light attacks. '
@@ -38,6 +40,10 @@ class Run:
     checks: int
     rows: dict[tuple[str, str, str], Hunt]
 
+    @property
+    def foes(self):
+        return EXPANDED if len(self.rows) == len(ALL_KEYS) else FOES
+
 
 def parse(text: str, name: str = 'Check') -> Run:
     """Keep pre-audio hunt runs comparable. YardEvidence audits the other suites."""
@@ -58,14 +64,15 @@ def parse(text: str, name: str = 'Check') -> Run:
                 raise ValueError(f'Invalid hunt result {line!r}.')
             level, build, foe, seconds, winner, moves = match.groups()
             key = level, build, foe
-            if key not in KEYS or key in rows or not 0 < Decimal(seconds) <= 70:
+            if key not in ALL_KEYS or key in rows or not 0 < Decimal(seconds) <= 70:
                 raise ValueError(f'Unknown, duplicate or invalid hunt {line!r}.')
             rows[key] = Hunt(Decimal(seconds), winner == '0', int(moves))
-    if len(rows) != len(KEYS):
-        raise ValueError(f'Expected {len(KEYS)} distinct hunts in {name}, found {len(rows)}.')
+    keys = ALL_KEYS if any(k[2] not in FOES for k in rows) else KEYS
+    if set(rows) != set(keys):
+        raise ValueError(f'Expected {len(keys)} distinct hunts in {name}, found {len(rows)}.')
     wins = sum(h.won for h in rows.values())
-    if (not totals or totals[0] < 2 * len(KEYS) or not 0 < wins < len(KEYS)
-            or totals[1:] != (len(KEYS), len(KEYS), wins)):
+    if (not totals or totals[0] < 2 * len(keys) or not 0 < wins < len(keys)
+            or totals[1:] != (len(keys), len(keys), wins)):
         raise ValueError('Native hunt summary disagrees with the completed matchups.')
     return Run(name, totals[0], rows)
 
@@ -76,7 +83,9 @@ def load(group):
     return parse(path.read_text(encoding='utf-8-sig'), path.parents[1].name)
 
 
-def stats(run, keys=KEYS):
+def stats(run, keys=None):
+    if keys is None:
+        keys = run.rows
     group = [run.rows[k] for k in keys]
     return (f'{sum(h.won for h in group)}/{len(group)}',
             f'{median(h.seconds for h in group)}s',
@@ -88,24 +97,28 @@ def highlights(run, before):
     """Call attention to extremes without claiming statistically significant odds."""
     rows = run.rows
     for title, pick in [('Shortest', min), ('Longest', max)]:
-        level, build, foe = key = pick(KEYS, key=lambda k: rows[k].seconds)
+        level, build, foe = key = pick(rows, key=lambda k: rows[k].seconds)
         noun = 'move' if rows[key].moves == 1 else 'moves'
         yield (f'{title} encounter · {LEVEL[level]}, {build.title()} against {foe.title()}, '
                f'{rows[key].seconds}s and {rows[key].moves} {noun}.')
     for level in LEVELS:
         for result, verb in [(True, 'won'), (False, 'lost')]:
-            sweep = [b.title() for b in STARTS if all(rows[level, b, f].won == result for f in FOES)]
+            sweep = [b.title() for b in STARTS if all(rows[level, b, f].won == result for f in run.foes)]
             if sweep:
                 who = 'All builds' if len(sweep) == len(STARTS) else names(sweep)
                 yield f'{LEVEL[level]} · {who} {verb} against every creature.'
-            creatures = [f.title() for f in FOES if all(rows[level, b, f].won != result for b in STARTS)]
-            if 0 < len(creatures) < len(FOES):
+            creatures = [f.title() for f in run.foes if all(rows[level, b, f].won != result for b in STARTS)]
+            if 0 < len(creatures) < len(run.foes):
                 yield f'{LEVEL[level]} · {names(creatures)} {verb} against every build.'
     if before:
-        flipped = [k for k in KEYS if rows[k].won != before.rows[k].won]
+        common = [k for k in rows if k in before.rows]
+        if before.foes != run.foes:
+            yield (f'Roster changed · {len(common)} shared matchups. Only identical matchups '
+                   'and groups with the same opponents have a comparison.')
+        flipped = [k for k in common if rows[k].won != before.rows[k].won]
         gains = sum(rows[k].won for k in flipped)
         yield f'Winner changes · {len(flipped)} total, {gains} in the script’s favour and {len(flipped)-gains} against.'
-        key = max(KEYS, key=lambda k: abs(rows[k].seconds - before.rows[k].seconds))
+        key = max(common, key=lambda k: abs(rows[k].seconds - before.rows[k].seconds))
         delta = rows[key].seconds - before.rows[key].seconds
         if delta:
             level, build, foe = key
@@ -120,28 +133,28 @@ def tables(run, before=None):
     def compare(current, old):
         return f'{old} → {current}' if old != current else current
 
-    def summary(label, keys):
+    def summary(label, keys, single_foe=False):
         values = stats(run, keys)
-        if before:
+        if before and (before.foes == run.foes or single_foe and keys[0] in before.rows):
             values = tuple(map(compare, values, stats(before, keys)))
         return (label, *values)
 
     columns = ('Script wins', 'Median clock', 'Median moves', 'One move')
-    for i, (title, labels) in enumerate([('Difficulty', LEVELS), ('Build', STARTS), ('Creature', FOES)]):
-        body = [summary(LEVEL.get(label, label.title()), [k for k in KEYS if k[i] == label])
+    for i, (title, labels) in enumerate([('Difficulty', LEVELS), ('Build', STARTS), ('Creature', run.foes)]):
+        body = [summary(LEVEL.get(label, label.title()), [k for k in run.rows if k[i] == label], i == 2)
                 for label in labels]
         if i == 0:
-            body.append(summary('All hunts', KEYS))
+            body.append(summary('All hunts', list(run.rows)))
         yield title, (title, *columns), body
 
     for level in LEVELS:
         def cell(build, foe):
             key = level, build, foe
             value = run.rows[key].label()
-            return compare(value, before.rows[key].label()) if before else value
+            return compare(value, before.rows[key].label()) if before and key in before.rows else value
 
-        yield (LEVEL[level], ('Build', *(f.title() for f in FOES)),
-               [(b.title(), *(cell(b, f) for f in FOES)) for b in STARTS])
+        yield (LEVEL[level], ('Build', *(f.title() for f in run.foes)),
+               [(b.title(), *(cell(b, f) for f in run.foes)) for b in STARTS])
 
 
 def describe(run, before=None):
@@ -206,7 +219,7 @@ def html(run, before=None):
 <title>Hunt balance · {escape(title)}</title><style>{STYLE}</style><body>
 <header><div><strong>CONSTANTINOPLE 1150 &nbsp; / &nbsp; THE BRONZE YARD</strong>
 <h1>Hunt balance</h1><p>{escape(title)} &nbsp; · &nbsp; {run.checks} checks passed</p></div><dl>"""]
-    previous = stats(before) if before else None
+    previous = stats(before) if before and before.foes == run.foes else None
     for i, (name, value) in enumerate(zip(('Script wins', 'Median clock', 'Median moves'), stats(run))):
         prior = f'<small>From {previous[i]}</small>' if previous else ''
         body.append(f'<div><dt>{name}</dt><dd>{value}{prior}</dd></div>')

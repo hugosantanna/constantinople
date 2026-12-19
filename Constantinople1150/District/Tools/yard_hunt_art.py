@@ -10,6 +10,7 @@ from yard_armory_art import put, rhomb
 
 W, H = FRAME
 ARCH = 372, 482
+NARROW = 240, 414
 MINT = (176, 213, 205, 255)
 UMBER = (157, 112, 62, 255)
 INK = (5, 19, 23, 255)
@@ -18,14 +19,16 @@ ENAMEL = {
     'fire': ('#dd6949', '#ffc07d'),
     'shock': ('#ab76cc', '#ebccff'),
     'pierce': ('#23a397', '#95f6cf'),
-    'frost': ('#507bd6', '#b7e7ff')
+    'frost': ('#507bd6', '#b7e7ff'),
+    'crush': ('#c78222', '#ffdf76'),
+    'cut': ('#c44567', '#ffabc1')
 }
 CREDIT = '@hugosantanna   ×   @maulmota'
 
 
-@lru_cache(12)
+@lru_cache(18)
 def seal(counter, size):
-    """Four enamel inlays, keyed to the opponent's elemental or physical weakness."""
+    """Enamel inlays keyed to the opponent's elemental or physical weakness."""
     scale = 4
     side = size * scale
     c = side/2
@@ -95,6 +98,33 @@ def seal(counter, size):
             for sign in (-1, 1):
                 line([point(29, sign*11), point(17)], bright, 2.6)
         rhomb(draw, *pt(0, 0), 8*a, PAPER)
+    elif counter == 'crush':
+        # Fanned flanges, central spine and a wrapped grip.
+        line([(0, 4), (0, 34)], UMBER, 10)
+        line([(-3, 5), (-3, 35)], GILT, 2)
+        for y in range(11, 33, 6):
+            line([(-5, y+3), (5, y)], BRASS, 2.5)
+        ring(0, 35, 6.5, mid, bright, 2)
+        for s in (-1, 1):
+            poly([(s*6, -31), (s*22, -28), (s*28, -11), (s*13, 3), (s*6, 1)], mid)
+            poly([(s*6, -31), (s*22, -28), (s*13, -19), (s*13, 3)], bright)
+            line([(s*6, -30), (s*10, -11), (s*6, 1)], INK, 2)
+            rhomb(draw, *pt(32*s, 11), 3*a, GILT)
+        poly([(0, -42), (8, -13), (4, 3), (-4, 3), (-8, -13)], bright)
+        poly([(0, -42), (8, -13), (4, 3), (0, 3)], mid)
+        line([(-10, 5), (10, 5)], GILT, 5)
+    elif counter == 'cut':
+        # A broad double edge with a brass crossguard and an arcing cut.
+        poly([(-27, -31), (-3, -28), (22, -15), (34, 3), (36, 19),
+              (26, 2), (14, -11), (-3, -24)], mid)
+        poly([(-29, -30), (-7, -16), (17, 8), (6, 20), (-18, -5)], mid)
+        poly([(-29, -30), (-7, -16), (17, 8), (12, 14)], bright)
+        line([(-20, -19), (4, 6)], PAPER, 2.5)
+        line([(14, 14), (26, 27)], BRASS, 6)
+        ring(27, 28, 5, GILT)
+        line([(-3, 25), (10, 16), (22, 2)], GILT, 5.5)
+        rhomb(draw, *pt(13, 13), 6*a, bright)
+        rhomb(draw, *pt(-29, 9), 4*a, GILT)
     return disk.resize((size, size), Image.Resampling.LANCZOS)
 
 
@@ -116,24 +146,24 @@ def ground():
     return panel
 
 
-def portrait(frame, crop, weak):
+def portrait(frame, crop, weak, compact=False):
     """Frame a single source image in a round-headed, brass-trimmed arch."""
     x, y, width = crop
-    w, h = ARCH
+    w, h = NARROW if compact else ARCH
     height = round(width*h/w)
     left, top = x-width//2, y-height//2
     if (width < 160 or min(left, top) < 0
             or left+width > frame.width or top+height > frame.height):
         raise ValueError(f'Portrait {x}, {y}, {width} crosses the captured plate')
     plate = frame.crop((left, top, left+width, top+height)).convert('RGBA')
-    plate = plate.resize(ARCH, Image.Resampling.LANCZOS)
+    plate = plate.resize((w, h), Image.Resampling.LANCZOS)
     scale = 4
     r = w//2
     mask = Image.new('L', (scale*w, scale*h))
     draw = ImageDraw.Draw(mask)
     draw.ellipse((0, 0, w*scale-1, w*scale-1), 255)
     draw.rectangle((0, r*scale, w*scale, h*scale), 255)
-    plate.putalpha(mask.resize(ARCH, Image.Resampling.LANCZOS))
+    plate.putalpha(mask.resize((w, h), Image.Resampling.LANCZOS))
 
     margin = 22
     box = w+2*margin, h+margin+60
@@ -161,7 +191,7 @@ def portrait(frame, crop, weak):
     return layer
 
 
-def card(lang, end):
+def card(lang, end, counters=('fire', 'shock', 'pierce', 'frost')):
     """Opening inscription and controls on the final page."""
     pt = lang == 'pt'
     base = ground().copy()
@@ -186,8 +216,8 @@ def card(lang, end):
         caps('PÁTIO DE BRONZE' if pt else 'THE BRONZE YARD', 956, 26, MINT)
         return base
 
-    for i, counter in enumerate(ENAMEL):
-        x = center+(i-1.5)*170
+    for i, counter in enumerate(counters):
+        x = center+(i-(len(counters)-1)/2)*170
         if i:
             d.line((x-113, 211, x-57, 211), UMBER, 2)
             rhomb(d, x-85, 211, 5, GILT)
@@ -224,7 +254,7 @@ def lower(index, entry):
     lettering = Image.new('RGBA', (w, h))
     d = ImageDraw.Draw(lettering)
     left = 218
-    put(d, left, 143, ['I', 'II', 'III', 'IV'][index], 30, GILT, 700, True)
+    put(d, left, 143, ['I', 'II', 'III', 'IV', 'V', 'VI'][index], 30, GILT, 700, True)
     d.line((left+53, 135, left+104, 135), UMBER, 2)
     rhomb(d, left+110, 135, 4, BRASS)
     put(d, left+129, 143, entry['kind'].upper(), 25, BRASS, 650, tracking=4)

@@ -72,7 +72,7 @@ void FYardCreature::Update(APassers& Cast,FName Which,const FYardFighter& F,doub
     Walk+=Gain*(Travel-Walk);
     Brace+=Gain*((F.Guarding?1.:0.)-Brace);
     if(Cut)Gait=0.;
-    const double Step=Which=="gryphon"?164.:Which=="sentinel"?142.:128.;
+    const double Step=Which=="gryphon"?164.:Which=="sentinel"?142.:Which=="hound"?132.:128.;
     Gait=FMath::Fmod(Gait+FMath::Min(410.,P.Speed)*P.Dt*YardForge::Tau/Step,YardForge::Tau);
     P.Stride=Gait;P.Move=Walk;P.Guard=Brace;
     P.Forward=FMath::Clamp(F.Forward/FMath::Max(P.Speed,1.),-1.,1.);
@@ -84,6 +84,8 @@ void FYardCreature::Update(APassers& Cast,FName Which,const FYardFighter& F,doub
     else if(Which=="sentinel")YardCreatures::Sentinel(*this,P);
     else if(Which=="gryphon")YardCreatures::Gryphon(*this,P);
     else if(Which=="basilisk")YardCreatures::Basilisk(*this,P);
+    else if(Which=="archer")YardCreatures::Archer(*this,P);
+    else if(Which=="hound")YardCreatures::Hound(*this,P);
     Markers=nullptr;
     // Preserve the existing spell, arrow, spark and HUD attachment contract.
     auto Alias=[&](FName Name,FName From)
@@ -105,10 +107,13 @@ void FYardCreature::Update(APassers& Cast,FName Which,const FYardFighter& F,doub
         Key->SetSourceRadius(61.f);Key->SetSoftSourceRadius(80.f);
         Key->SetSpecularScale(.22f);
         Key->SetIndirectLightingIntensity(0.f);
-        Key->SetLightColor(Which=="basilisk"?FLinearColor(1.f,.61f,.38f):
+        Key->SetLightColor(Which=="hound"?FLinearColor(1.f,.79f,.59f):
+            Which=="basilisk"?FLinearColor(1.f,.61f,.38f):
             Which=="gryphon"?FLinearColor(1.f,.82f,.60f):FLinearColor(.62f,.83f,1.f),false);
         Key->RegisterComponent();Fill=Key;
     }
-    Key->SetWorldLocation(Root.TransformPosition(FVector(124.,-74.,205.)));
-    Key->SetIntensity(F.Menu?9.f:2.8f);
+    // Bring the fill around to the viewer's side on the dark kiln glaze.
+    const bool Kiln=Which=="hound";
+    Key->SetWorldLocation(Root.TransformPosition(Kiln?FVector(159.,113.,179.):FVector(124.,-74.,205.)));
+    Key->SetIntensity(Kiln?(F.Menu?26.f:6.f):F.Menu?9.f:2.8f);
 }

@@ -82,7 +82,7 @@ static void SetDuel(FYard& G,FName Shot,int32 Segment)
         G.Trial(G.Profile,"build","warden");
         G.Profile.Mode="hunt";G.Profile.Quarry=Q->Id;G.Profile.Rounds=1;
         G.Profile.Difficulty="regular";
-        G.SetSite(Q->Id=="sentinel"||Q->Id=="basilisk"?1:0);
+        G.SetSite(Q->Id=="sentinel"||Q->Id=="basilisk"||Q->Id=="hound"?1:0);
         G.Fight();
         G.Phase="fight";G.Countdown=0;G.NextStrike=.35f;
         return;
@@ -261,7 +261,7 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         return true;
     }
     const bool MenuTake=FilmShot=="Arm"||FilmShot=="Talent"||FilmShot=="Train"||FilmShot=="Magic"||
-        FilmShot=="TestMenu"||FilmShot=="Fitting";
+        FilmShot=="TestMenu"||FilmShot=="Fitting"||FilmShot=="Fare";
     const bool Duel=FilmShot=="Guard"||FilmShot=="Bow"||FilmShot=="Spell"||FilmShot=="Result"||
         FilmShot=="TestGear"||FilmShot=="TestAI"||FilmShot=="Duel"||YardHunt::Find(FilmShot);
     if(FilmFrame==-120)
@@ -272,6 +272,13 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         {
             Yard=MakeShared<FYard>();Yard->Playback=true;
             Yard->Start(this,V,PC);
+            // This fixture stages the completed collection in the isolated film
+            // profile. The actual route to the seal is tested in YardHuntTest.
+            if(FilmShot=="Fare"&&!Yard->SaveEnabled)
+            {
+                for(const auto& Q:YardHunt::All())Yard->Seals.AddUnique(Q.Id);
+                if(YardHunt::Completed(Yard->Seals))Yard->Profile.Owned.AddUnique("fare");
+            }
             Yard->Portuguese=FParse::Param(FCommandLine::Get(),TEXT("YardPT"));
             Yard->Cinematic=FParse::Param(FCommandLine::Get(),TEXT("YardClean"));
             FString Angle;
@@ -326,24 +333,29 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         };
         Key(12,EKeys::B);Key(30,EKeys::Four);Key(48,EKeys::H);
         Key(90,EKeys::RightBracket);Key(132,EKeys::RightBracket);Key(174,EKeys::RightBracket);
-        Key(216,EKeys::RightBracket);Key(231,EKeys::LeftBracket);Key(246,EKeys::H);
-        Key(261,EKeys::H);Key(276,EKeys::F);Key(411,EKeys::B);
+        Key(216,EKeys::RightBracket);Key(258,EKeys::RightBracket);Key(300,EKeys::RightBracket);
+        Key(315,EKeys::LeftBracket);Key(330,EKeys::LeftBracket);Key(345,EKeys::LeftBracket);
+        Key(360,EKeys::H);Key(375,EKeys::H);Key(390,EKeys::F);Key(525,EKeys::B);
         Check(23,Yard&&Yard->Tab=="gear"&&!Yard->SaveEnabled,TEXT("enter isolated yard"));
         Check(42,Yard&&Yard->Tab=="train"&&!Yard->Hunting(),TEXT("open training"));
         Check(81,Portrait("ferryman"),TEXT("drowned ferryman portrait"));
         Check(123,Portrait("sentinel"),TEXT("hollow sentinel portrait"));
         Check(165,Portrait("gryphon"),TEXT("mosaic gryphon portrait"));
         Check(207,Portrait("basilisk"),TEXT("cistern basilisk portrait"));
-        Check(225,Portrait("ferryman"),TEXT("wrap to first creature"));
-        Check(240,Portrait("basilisk"),TEXT("wrap back to last creature"));
-        Check(255,Yard&&!Yard->Hunting()&&Yard->Arms&&Yard->Arms->CreatureParts()==0,TEXT("return to human preview"));
-        Check(270,Portrait("basilisk"),TEXT("restore chosen hunt"));
-        Check(309,Yard&&Yard->Page=="arena"&&Yard->Fighters[0].Creature.IsNone()&&
+        Check(249,Portrait("archer"),TEXT("ash archer portrait"));
+        Check(291,Portrait("hound"),TEXT("kiln hound portrait"));
+        Check(309,Portrait("ferryman"),TEXT("wrap to first creature"));
+        Check(324,Portrait("hound"),TEXT("wrap back to last creature"));
+        Check(339,Portrait("archer"),TEXT("step back to archer"));
+        Check(354,Portrait("basilisk"),TEXT("choose basilisk"));
+        Check(369,Yard&&!Yard->Hunting()&&Yard->Arms&&Yard->Arms->CreatureParts()==0,TEXT("return to human preview"));
+        Check(384,Portrait("basilisk"),TEXT("restore chosen hunt"));
+        Check(423,Yard&&Yard->Page=="arena"&&Yard->Fighters[0].Creature.IsNone()&&
             Yard->Fighters[1].Creature=="basilisk"&&Yard->Arms&&Yard->Arms->CreatureParts()>12&&
             Yard->Arms->Socket(1,"head").Z>Yard->Centre.Z+65.,TEXT("face the chosen creature"));
-        Check(402,Yard&&Yard->Phase=="fight"&&Yard->AICycle>0&&
+        Check(516,Yard&&Yard->Phase=="fight"&&Yard->AICycle>0&&
             Yard->Fighters[1].Mana<Yard->Fighters[1].Stats.Mana,TEXT("basilisk casts fire"));
-        Check(429,!Yard&&!PC->bShowMouseCursor&&Journal&&!Journal->Open&&Journal->Stage==0,TEXT("leave hunt on foot"));
+        Check(543,!Yard&&!PC->bShowMouseCursor&&Journal&&!Journal->Open&&Journal->Stage==0,TEXT("leave hunt on foot"));
     }
     else if(FilmShot=="TestGalata")
     {
@@ -578,6 +590,12 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         if(FilmShot=="Fitting"&&FilmFrame>=0&&G.Menu&&G.Menu->FocusedPiece()&&
             !FilmNotes.Contains(TEXT("PASS equipment focus")))
             FilmNotes+=TEXT("PASS equipment focus\n");
+        if(FilmShot=="Fare"&&FilmFrame==FilmLength-1)
+        {
+            const bool Worn=!G.SaveEnabled&&G.Menu&&G.Menu->FocusedPiece()&&
+                G.Profile.Gear.FindRef("charm")=="fare"&&YardHunt::Completed(G.Seals);
+            FilmNotes+=FString::Printf(TEXT("%s fare fitting\n"),Worn?TEXT("PASS"):TEXT("FAILED"));
+        }
         if(FilmShot=="Result"&&FilmFrame==FilmLength-1)
             FilmNotes+=FString::Printf(TEXT("%s bout review\n"),
                 G.Page=="result"&&G.Record[0].Landed>0&&G.Record[0].Damage>0?TEXT("PASS"):TEXT("FAILED"));

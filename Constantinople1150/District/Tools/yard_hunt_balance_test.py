@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from yard_hunt_balance import KEYS, describe, html, main, parse, stats
+from yard_hunt_balance import ALL_KEYS, KEYS, describe, html, main, parse, stats
 
 
 def sample():
@@ -18,6 +18,24 @@ def sample():
 
 
 class Hunts(unittest.TestCase):
+    def test_two_rosters(self):
+        extra = [f'hunt {d} {b} {f} 11.10 winner={int(d == "expert")} moves=3'
+                 for d, b, f in ALL_KEYS if (d, b, f) not in KEYS]
+        lines = sample().splitlines()[:-2] + extra + [
+            'huntChecks=300 hunts=108 finished=108 hunterWins=72', 'success=1']
+        old = parse(sample(), 'Four')
+        new = parse('\n'.join(lines), 'Six')
+        self.assertEqual(stats(new)[0], '72/108')
+        page = html(new, old)
+        self.assertIn('72 shared matchups', page)
+        self.assertIn('Archer', page)
+        self.assertIn('Hound', page)
+        self.assertNotIn('From 48/72', page)
+        self.assertIn('72 shared matchups', html(old, new))
+        self.assertIn('72/108', html(new, new))
+        with self.assertRaises(ValueError):
+            parse('\n'.join(lines[:-3] + lines[-2:]))
+
     def test_audit_and_compare(self):
         first = parse('\ufeff' + sample(), 'Old')
         newer = sample().replace('10.45 winner=0 moves=4', '12.21 winner=1 moves=6', 1)

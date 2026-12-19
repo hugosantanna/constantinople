@@ -1,8 +1,9 @@
-"""Cut four verified Unreal hunts into a 38-second, true-speed development reel.
+"""Cut verified Unreal hunts into a 38- or 54-second development reel at game speed.
 
 Use Yard.ps1 for each of Ferryman, Sentinel, Gryphon and Basilisk with the
-same -Group, -Frames 240 -Step 1 -Clean -Mix -View Ringside. The optional
-alternate group can contain any subset captured with another camera.
+same -Group, -Frames 240 -Step 1 -Clean -Mix -View Ringside. With --six,
+record Archer and Hound too. The optional alternate group can contain any
+subset captured with another camera. All audio stays on the primary take.
 """
 from argparse import ArgumentParser
 from contextlib import redirect_stdout
@@ -40,28 +41,50 @@ TIPS = {
     'Basilisk': ('frost', 'Block the bite. Slow it with frost.',
                  'Bloqueie a mordida. Use gelo contra o bote.'),
 }
-TOTAL = OPEN + COUNT * len(TIPS) + CREDIT
+SIX_TIPS = {
+    **TIPS,
+    'Archer': ('crush', 'Dodge the arrow. Close in with a mace.',
+               'Desvie da flecha. Avance com a maça.'),
+    'Hound': ('cut', 'Guard the leap. Cut between the plates.',
+              'Bloqueie o salto. Corte entre as placas.'),
+}
 HITS = ('impact', 'block', 'break', 'parry')
+# The taller six-arch plate must clear the tab bar above the models
+# and the bestiary ribbon below. Positions in a 1600 × 900 viewport.
+PORTRAITS = (
+    # Name, cue, native marker, wide crop, narrow crop
+    ('Ferryman', 81, 'drowned ferryman', (803, 302, 220), (801, 304, 188)),
+    ('Sentinel', 123, 'hollow sentinel', (826, 299, 310), (822, 325, 264)),
+    ('Gryphon', 165, 'mosaic gryphon', (826, 326, 311), (834, 353, 264)),
+    ('Basilisk', 207, 'cistern basilisk', (807, 299, 269), (807, 323, 232)),
+    ('Archer', 249, 'ash archer', None, (802, 304, 216)),
+    ('Hound', 291, 'kiln hound', None, (906, 332, 232)),
+)
 
 
-def catalogue(source, lang):
-    """Bind translated names and the four counters to the current game roster."""
+def frames(chapters):
+    return OPEN + COUNT * len(chapters) + CREDIT
+
+
+def catalogue(source, lang, six=False):
+    """Bind translated names and counters to the current game roster."""
+    tips = SIX_TIPS if six else TIPS
     names = r'TEXT\(\s*"([^"]+)"\s*\)\s*,\s*'
     pattern = r'\{\s*"(\w+)"\s*,\s*"(\w+)"\s*,\s*"\w+"\s*,\s*"(\w+)"\s*,\s*"\w+"\s*,\s*' + names*4
     entries = {}
     for key, weapon, weak, en, pt, trait, trait_pt in re.findall(pattern, source):
         shot = key.capitalize()
-        if shot not in TIPS:
+        if shot not in tips:
             continue
-        if shot in entries or weak != TIPS[shot][0]:
+        if shot in entries or weak != tips[shot][0]:
             raise ValueError(f'Review {shot} counter and entry in YardHunt.cpp')
         localized = lang == 'pt'
         kind = (trait_pt if localized else trait).partition('/')[0].strip()
         entries[shot] = dict(shot=shot, weapon=weapon, weak=weak, kind=kind, name=pt if localized else en,
-                             hint=TIPS[shot][2 if localized else 1])
-    if entries.keys() != TIPS.keys():
+                             hint=tips[shot][2 if localized else 1])
+    if entries.keys() != tips.keys():
         raise ValueError('Missing hunt names or traits in YardHunt.cpp')
-    return entries
+    return {shot: entries[shot] for shot in tips}
 
 
 def arguments(data):
@@ -174,7 +197,8 @@ def load(group, entry):
     sound = source_mix(folder, COUNT, audio)
     if audio.get('native_mix') != 'Yard.wav' or sound is None or len(sound) != COUNT*SPF:
         raise ValueError(f'Missing or silent native stereo Yard.wav in {group}/{shot}')
-    cues = [(int(e['frame']), e['kind'].lower(), e['actor'], e['weapon'].lower(), e['spell'].lower())
+    cues = [(int(e['frame']), e['kind'].lower(), e['actor'], e['weapon'].lower(), e['spell'].lower(),
+             int(e['frames']))
             for e in audio.pop('events') if int(e['frame']) >= 0]
     if not any(e[2] == '1' and e[1] in ('wind', 'charge', 'swing', 'cast') for e in cues):
         raise ValueError(f'No enemy action in {group}/{shot}')
@@ -202,28 +226,35 @@ def angle(primary, alternate):
     return min(cuts)[1] if cuts else COUNT//2
 
 
-def choose_portrait(take):
+def choose_portrait(take, compact=False):
     """During a readable wind-up, frame the head on the opponent's side."""
     def quality(row):
-        moves = {'heavy': 0, 'light': 1, 'cast': 1, 'move': 2, 'idle': 2.5, 'block': 3}
+        moves = {'heavy': 0, 'draw': 0, 'light': 1, 'cast': 1, 'move': 2, 'idle': 2.5, 'block': 3}
         return (moves.get(row[7], 7) + abs(float(row[8])-.23)*3 +
                 abs(float(row[10])-179)/78 + (3 if row[-1] != 'fight' else 0))
 
     row = min(take.rows, key=quality)
     bird = take.shot == 'Gryphon'
     if take.view == 'ringside':
+        if take.shot == 'Hound':
+            return int(row[0]), 1210, 540, 510
+        if take.shot == 'Archer':
+            gap = float(row[10])
+            span = max(285*16/9, gap+195)
+            return int(row[0]), min(1650, 960+round(1920*.46*(gap-18)/span)), 459, 510
         # Ring camera looks 110 degrees off the line of attack. Approximate
         # projected root X with the same minimum span as FYard::UpdateCamera.
         gap = float(row[10])
         span = max((358 if bird else 285)*16/9, gap+195)
         center = 960+round(1920*.47*(gap-(70 if bird else 28))/span)
-        return int(row[0]), min(1555, center), 476, 692 if bird else 582
+        width = (540 if bird else 456) if compact else (692 if bird else 582)
+        return int(row[0]), min(1555, center), 476, width
     if take.view == 'contact':
-        return int(row[0]), 1100, 545, 774
-    return int(row[0]), 1110, 468, 582
+        return int(row[0]), 1100, 545, 584 if compact else 774
+    return int(row[0]), 1110, 468, 450 if compact else 582
 
 
-def bestiary(group):
+def bestiary(group, six=False):
     """Optional native TestHunt portrait pass. Stay inside the character viewport."""
     home, runlog = reel.find_group([group], 'TestHunt')
     folder = home/'TestHunt'
@@ -233,32 +264,42 @@ def bestiary(group):
     result = folder/'result.txt'
     lines = result.read_text(encoding='utf-8-sig').lower().splitlines()
     stamps = folder/'stamps.tsv'
-    required = ['-yardfilm=testhunt', '-yardgroup='+group.lower(), '-yardframes=432']
+    stamp = stamps.read_text(encoding='utf-8-sig').strip().lower()
+    count = 546 if six or stamp == 'testhunt\t120\t546' else 432
+    required = ['-yardfilm=testhunt', '-yardgroup='+group.lower(), f'-yardframes={count}']
     if (not lines or lines[-1] != 'complete=1' or any(s.startswith('failed') for s in lines)
             or [s for s in lines if s.startswith('complete=')] != ['complete=1']
-            or stamps.read_text(encoding='utf-8-sig').strip().lower() != 'testhunt\t120\t432'
+            or stamp != f'testhunt\t120\t{count}'
             or any([v for v in flags if v.partition('=')[0] == k.partition('=')[0]] != [k] for k in required)
             or len(step) != 1 or step[0] not in ('-yardstep=1', '-yardstep=3', '-yardstep=6')):
-        raise ValueError(f'Expected a completed 432-frame TestHunt at step 1, 3 or 6 in {group}')
+        raise ValueError(f'Expected a completed {count}-frame TestHunt at step 1, 3 or 6 in {group}')
     step = int(step[0].partition('=')[2])
     hashes = {p.name: reel.digest(p) for p in (args, result, stamps)}
     plates = {}
-    for name, cue, caption, crop in (
-            ('Ferryman', 81, 'drowned ferryman', (803, 302, 220)),
-            ('Sentinel', 123, 'hollow sentinel', (826, 299, 310)),
-            ('Gryphon', 165, 'mosaic gryphon', (826, 326, 311)),
-            ('Basilisk', 207, 'cistern basilisk', (807, 299, 269))):
-        if lines.count(f'pass {cue} {caption} portrait') != 1:
+    previous = -1
+    for name, cue, caption, wide, narrow in PORTRAITS[:6 if count == 546 else 4]:
+        marker = f'pass {cue} {caption} portrait'
+        if lines.count(marker) != 1 or lines.index(marker) <= previous:
             raise ValueError(f'Unverified {name} portrait')
-        frame = cue - cue % step
+        previous = lines.index(marker)
+        if not six and wide is None:
+            continue
+        # For the longer pass use the same composition at every capture
+        # step. Each portrait is steady three ticks before its check.
+        frame = cue-3 if count == 546 else cue - cue % step
         path = folder/f'TestHunt_{frame:05d}.png'
         with Image.open(path) as native_frame:
             if native_frame.format != 'PNG' or native_frame.size not in ((1600, 900), FRAME):
                 raise ValueError(f'Expected 1600×900 or 1920×1080 at {path.name}')
             still = native_frame.convert('RGBA')
+        crop = narrow if six else wide
         box = (frame, *(round(n*still.width/1600) for n in crop))
         plates[name] = (still, box, dict(group=group, shot='TestHunt', frame=frame,
                                         png_sha256=reel.digest(path), files=hashes))
+    if count == 546:
+        leave = 'pass 543 leave hunt on foot'
+        if lines.count(leave) != 1 or lines.index(leave) <= previous:
+            raise ValueError(f'Missing return to the street in {group}')
     return plates
 
 
@@ -270,31 +311,50 @@ class Chapter:
     cut: int
     portrait: tuple
     profile: Image.Image = None
+    return_cut: int = COUNT
 
-    def emblem(self):
+    def segments(self):
+        """Half-open intervals shared by proof, receipt and final encode."""
+        spans = [(self.main, 0, self.cut)]
+        if self.second:
+            spans.append((self.second, self.cut, self.return_cut))
+            if self.return_cut < COUNT:
+                spans.append((self.main, self.return_cut, COUNT))
+        if (spans[-1][2] != COUNT or any(a >= b for _, a, b in spans)
+                or (not self.second and self.return_cut != COUNT)):
+            raise ValueError(f'Invalid camera sequence for {self.label["shot"]}')
+        return spans
+
+    def emblem(self, compact=False):
         frame, *box = self.portrait
         plate = self.profile if self.profile is not None else self.main.still(frame)
-        return art.portrait(plate, box, self.label['weak'])
+        return art.portrait(plate, box, self.label['weak'], compact)
 
     def report(self, idx):
         info = dict(**self.label, start=OPEN+idx*COUNT, end=OPEN+(idx+1)*COUNT,
-                    portrait=self.portrait, primary=self.main.receipt)
+                    portrait=self.portrait, primary=self.main.receipt,
+                    camera=[dict(view=take.view, start=a, end=b) for take, a, b in self.segments()])
         if self.second:
             info.update(cut=self.cut, alternate=self.second.receipt)
+            if self.return_cut != COUNT:
+                info.update(return_cut=self.return_cut)
         return info
 
 
-def plan(group, alternate, lang, crops, cuts, portraits=None):
-    entries = catalogue(SOURCE.read_text(encoding='utf-8-sig'), lang)
+def plan(group, alternate, lang, crops, cuts, portraits=None, *, six=False, returns=None):
+    entries = catalogue(SOURCE.read_text(encoding='utf-8-sig'), lang, six)
+    returns = returns or {}
+    unknown = (crops.keys() | cuts.keys() | returns.keys()) - entries.keys()
+    if unknown:
+        raise ValueError(f'Check shot selection or --six for {sorted(unknown)}')
     chapters = []
-    profiles = bestiary(portraits) if portraits else {}
+    profiles = bestiary(portraits, six) if portraits else {}
     if alternate and not re.fullmatch(r'[\w-]+', alternate, re.ASCII):
         raise ValueError('Invalid alternate take group')
-    for shot in TIPS:
-        entry = entries[shot]
+    for shot, entry in entries.items():
         print(f"Reading {group}/{shot}", flush=True)
         primary = load(group, entry)
-        other, split = None, COUNT
+        other, split, back = None, COUNT, COUNT
         if alternate and (reel.DISTRICT/'Checks'/'Yard'/alternate/shot).exists():
             other = load(alternate, entry)
             split = angle(primary, other)
@@ -302,16 +362,21 @@ def plan(group, alternate, lang, crops, cuts, portraits=None):
                 split = cuts[shot][0]
                 if not 1 <= split < COUNT:
                     raise ValueError(f'Cut outside {shot} take')
-        elif shot in cuts:
+            if shot in returns:
+                back = returns[shot][0]
+                if not split < back < COUNT:
+                    raise ValueError(f'Return cut for {shot} must be after frame {split} and before {COUNT}')
+        elif shot in cuts or shot in returns:
             raise ValueError(f'No alternate camera for {shot}')
-        crop = crops.get(shot) or choose_portrait(primary)
+        crop = crops.get(shot) or choose_portrait(primary, six)
         still = None
         if shot in profiles and shot not in crops:
             still, crop, entry['bestiary'] = profiles[shot]
-        chapters.append(Chapter(entry, primary, other, split, crop, still))
+        chapters.append(Chapter(entry, primary, other, split, crop, still, back))
     if alternate and not any(c.second for c in chapters):
         raise ValueError(f'No matching shots in {alternate}')
     return chapters
+
 
 def soundtrack(chapters, path):
     """Use the original stereo combat render at real speed, with short click guards.
@@ -319,10 +384,11 @@ def soundtrack(chapters, path):
     A quiet district bed and its metal cues accompany just the opening and
     closing inscriptions. Camera changes never duplicate a voice or a hit.
     """
-    full = np.zeros((TOTAL*SPF, 2), np.float32)
+    total = frames(chapters)
+    full = np.zeros((total*SPF, 2), np.float32)
     for i, chapter in enumerate(chapters):
         lay(full, feather(chapter.main.sound, .011), SPF*(OPEN+i*COUNT))
-    for at, size, accent in [(0, OPEN, 'Clink'), (TOTAL-CREDIT, CREDIT, 'Tap_metal')]:
+    for at, size, accent in [(0, OPEN, 'Clink'), (total-CREDIT, CREDIT, 'Tap_metal')]:
         title = np.zeros((size*SPF, 2), np.float32)
         for name, gain, start in [('LoopBreeze', .008, 0), ('LoopCourt', .004, 0), (accent, .009, 9)]:
             sample = native(name)
@@ -332,23 +398,33 @@ def soundtrack(chapters, path):
 
 
 def arches(chapters):
+    compact = len(chapters) == 6
     for i, chapter in enumerate(chapters):
-        yield chapter.emblem(), 72+i*452, 80
+        mark = chapter.emblem(compact)
+        gap = 300 if compact else 452
+        x = (FRAME[0] - mark.width - gap*(len(chapters)-1))//2 + i*gap
+        yield mark, x, 110 if compact else 80
+
+
+def card(chapters, lang, end):
+    return art.card(lang, end, tuple(c.label['weak'] for c in chapters))
 
 
 def proof(chapters, lang, path):
     """Make a title and framing check before investing in a full encode."""
-    sheet = Image.new('RGB', (1920, 1620), art.INK[:3])
-    intro = art.card(lang, False)
+    sheet = Image.new('RGB', (1920, 540+270*len(chapters)), art.INK[:3])
+    intro = card(chapters, lang, False)
     for mark, x, y in arches(chapters):
         intro.alpha_composite(mark, (x, y))
-    for i, layer in enumerate((intro, art.card(lang, True))):
+    for i, layer in enumerate((intro, card(chapters, lang, True))):
         sheet.paste(layer.resize((960, 540), Image.Resampling.LANCZOS), (960*i, 0))
     for idx, chapter in enumerate(chapters):
         mark = art.lower(idx, chapter.label)
         pose = chapter.portrait[0] if chapter.profile is None else 85
-        for k, f in enumerate((39, pose, chapter.cut if chapter.second else 154, COUNT-32)):
-            shot = chapter.second if f >= chapter.cut else chapter.main
+        spans = chapter.segments()
+        last = chapter.return_cut if chapter.return_cut < COUNT else COUNT-32
+        for k, f in enumerate((39, pose, chapter.cut if chapter.second else 154, last)):
+            shot = next(take for take, a, b in spans if a <= f < b)
             image = shot.still(f)
             if not k:
                 image.alpha_composite(mark, (0, FRAME[1]-mark.height))
@@ -362,7 +438,7 @@ def proof(chapters, lang, path):
 
 def title(stage, chapters, lang, threads, end=False):
     file = stage/'card.png'
-    art.card(lang, end).save(file)
+    card(chapters, lang, end).save(file)
     inputs = ['-framerate', FPS, '-i', file]
     loop = f'format=rgba,loop=loop=-1:size=1:start=0,setpts=N/({FPS}*TB)'
     graph = '[0:v]'+loop
@@ -382,9 +458,7 @@ def title(stage, chapters, lang, threads, end=False):
 def action(stage, chapter, i, threads):
     sources = []
     graph = ''
-    segments = [(chapter.main, 0, chapter.cut)]
-    if chapter.second:
-        segments.append((chapter.second, chapter.cut, COUNT))
+    segments = chapter.segments()
     for j, (shot, first, last) in enumerate(segments):
         sources += ['-threads', threads, '-framerate', FPS, '-start_number', first,
                     '-start_number_range', 1, '-i', shot.folder/f'{shot.shot}_%05d.png']
@@ -392,7 +466,8 @@ def action(stage, chapter, i, threads):
         if chapter.second:
             graph += f'[piece{j}];'
     if chapter.second:
-        graph += f'[piece0][piece1]concat=n=2:v=1:a=0,fps={FPS}'
+        graph += ''.join(f'[piece{j}]' for j in range(len(segments)))
+        graph += f'concat=n={len(segments)}:v=1:a=0,fps={FPS}'
     mark = stage/'lower.png'
     art.lower(i, chapter.label).save(mark)
     sources += ['-framerate', FPS, '-i', mark]
@@ -409,7 +484,8 @@ def metadata(chapters, lang):
     marks = [(0, OPEN, 'A Caçada' if pt else 'The Hunt')]
     for i, c in enumerate(chapters):
         marks.append((OPEN+i*COUNT, OPEN+(i+1)*COUNT, c.label['name']))
-    marks.append((TOTAL-CREDIT, TOTAL, 'Controles' if pt else 'Controls'))
+    total = frames(chapters)
+    marks.append((total-CREDIT, total, 'Controles' if pt else 'Controls'))
     for start, stop, label in marks:
         text = re.sub(r'([\\=;#])', r'\\\1', label)
         rows += ['[CHAPTER]', f'TIMEBASE=1/{FPS}', f'START={start}', f'END={stop}', 'title='+text]
@@ -417,14 +493,15 @@ def metadata(chapters, lang):
 
 
 def verify(path, marks, threads):
-    stats = reel.probe(path, TOTAL)
+    total = marks[-1][1]
+    stats = reel.probe(path, total)
     raw = subprocess.check_output([reel.tool('ffprobe'), '-v', 'error', '-show_streams', '-show_format',
                                    '-show_chapters', '-of', 'json', str(path)])
     info = json.loads(raw)
     audio = [s for s in info['streams'] if s['codec_type'] == 'audio']
     if (len(audio) != 1 or audio[0]['codec_name'] != 'aac' or audio[0]['channels'] != 2
             or int(audio[0]['sample_rate']) != RATE or abs(float(audio[0]['start_time'])) > .001
-            or abs(float(audio[0]['duration'])-TOTAL/FPS) > .022):
+            or abs(float(audio[0]['duration'])-total/FPS) > .022):
         raise ValueError('Expected one aligned 48 kHz stereo track')
     if info['format'].get('tags', {}).get('artist') != ARTIST or len(info['chapters']) != len(marks):
         raise ValueError('Missing credits or chapters')
@@ -448,8 +525,8 @@ def encode(chapters, lang, threads, output):
         ledger['audio'] = soundtrack(chapters, audio)
         clips = [title(stage, chapters, lang, threads)]
         for i, c in enumerate(chapters):
-            print(f"  {c.label['name']} · {c.main.view} "+
-                  (f"→ {c.second.view} at {c.cut}" if c.second else ''), flush=True)
+            moves = ' → '.join(f'{take.view} at {a}' for take, a, _ in c.segments())
+            print(f"  {c.label['name']} · {moves}", flush=True)
             clips.append(action(stage, c, i, threads))
         clips.append(title(stage, chapters, lang, threads, end=True))
         content, marks = metadata(chapters, lang)
@@ -470,7 +547,7 @@ def encode(chapters, lang, threads, output):
                 with movie.open('rb') as src:
                     while block := src.read(1024*1024):
                         dst.write(block)
-    print(f"{output} · {TOTAL/FPS:g} s · {ledger['movie']['integrated_lufs']} LUFS · "
+    print(f"{output} · {frames(chapters)/FPS:g} s · {ledger['movie']['integrated_lufs']} LUFS · "
           f"{ledger['movie']['peak_dbtp']} dBTP")
     return ledger
 
@@ -479,7 +556,8 @@ def options(items, size):
     result = {}
     for item in items:
         key, *numbers = item.split(':')
-        if key not in TIPS or key in result or len(numbers) != size:
+        key = key.capitalize()
+        if key not in SIX_TIPS or key in result or len(numbers) != size:
             raise ValueError(f'Check the shot name and values in {item!r}')
         result[key] = tuple(map(int, numbers))
     return result
@@ -489,7 +567,8 @@ def main(argv=None):
     parser = ArgumentParser(description=__doc__)
     parser.add_argument('--group', required=True)
     parser.add_argument('--alternate', help='Optional matched camera group, all or selected shots')
-    parser.add_argument('--bestiary', help='Optional 432-frame TestHunt group for the four opening portraits')
+    parser.add_argument('--six', action='store_true', help='Include the Ash Archer and Kiln Hound')
+    parser.add_argument('--bestiary', help='TestHunt portraits from 546 frames. Legacy 432 only for four hunts.')
     parser.add_argument('--output', type=Path, required=True, help='New MP4 and matching JSON receipt')
     parser.add_argument('--lang', choices=('en', 'pt'), default='en')
     parser.add_argument('--threads', type=int, choices=range(1, 17), default=3)
@@ -498,6 +577,8 @@ def main(argv=None):
                         help='Override a portrait with a primary take crop. Example Gryphon:108:1160:490:690')
     parser.add_argument('--cut', action='append', default=[], metavar='SHOT:FRAME',
                         help='First frame shown from second camera, e.g. Sentinel:146')
+    parser.add_argument('--return-cut', action='append', default=[], metavar='SHOT:FRAME',
+                        help='First frame back at the primary camera, e.g. Ferryman:152')
     args = parser.parse_args(argv)
     out = args.output.absolute()
     sheet = out.with_name(out.stem+'-proof.png')
@@ -506,7 +587,7 @@ def main(argv=None):
     if (sheet.exists() if args.proof else out.exists() or out.with_suffix('.json').exists()):
         raise ValueError('Output already exists. Choose a new name.')
     chapters = plan(args.group, args.alternate, args.lang, options(args.portrait, 4), options(args.cut, 1),
-                    args.bestiary)
+                    args.bestiary, six=args.six, returns=options(args.return_cut, 1))
     out.parent.mkdir(parents=True, exist_ok=True)
     if args.proof:
         proof(chapters, args.lang, sheet)

@@ -106,9 +106,11 @@ void FYard::Load()
            !J->TryGetStringArrayField(TEXT("talents"),Study)||Study.Num()>5||
            !J->TryGetStringArrayField(TEXT("spells"),Arts)||Arts.Num()!=3)return false;
         P.Owned=P.Starter;
-        // Story rewards are issued only by a completed journal, even when
-        // another profile file happens to list both possible endings.
-        for(FName Id:Profile.Owned)if(Items.Contains(Id)&&Items[Id].Price<0)P.Owned.AddUnique(Id);
+        // Journal rewards come from the case. The fare is derived from
+        // verified trophies in this file, including when reading a backup.
+        for(FName Id:Profile.Owned)
+            if(Id!="fare"&&Items.Contains(Id)&&Items[Id].Price<0)P.Owned.AddUnique(Id);
+        if(YardHunt::Completed(Collected))P.Owned.AddUnique("fare");
         for(const auto& S:Owned)
         {
             FName Id=Key(S);

@@ -59,7 +59,7 @@ if($Shot -eq 'Check'){
     # package can report 292 checks and omit the uncut rehearsal.
     foreach($pattern in @(
         '^Yard menu: .+ passed\.$','^Yard audio cases=[1-9]\d* .+ stereo=1 repeat=1$',
-        '^Hunt audio cases=([3-9]\d|\d{3,}) distinct=1 timing=1$',
+        '^Hunt audio cases=(5[4-9]|[6-9]\d|\d{3,}) distinct=1 timing=1$',
         '^Combat study: .+ passed\.$','^Blue Knot: .+ passed\.$',
         '^Blue Knot balance geometry: [1-9]\d* triangles in [1-9]\d* sections\.$',
         '^Blue Knot threads geometry: [1-9]\d* triangles in [1-9]\d* sections\.$',

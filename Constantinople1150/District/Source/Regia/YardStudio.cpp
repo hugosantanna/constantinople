@@ -47,6 +47,7 @@ void FYardReview::Defaults()
     {
         Values[Move]=4; // The visitor guards while the new opponent strikes.
         Values[Reply]=3;
+        if(Base.Quarry=="archer")Values[Distance]=565.f;
         Values[Distance]=FMath::Max(Values[Distance],YardHunt::Spacing(Base.Quarry));
         Values[Distance]=5.f*FMath::CeilToFloat(Values[Distance]*.2f);
     }
@@ -92,6 +93,10 @@ void FYardReview::Seek(int32 To)
         A.Stats.Cost*=.01f*Values[Effort];
         A.Stats.SpellPower*=.01f*Values[Power];
         B.Stats.Armor*=.01f*Values[Armor];
+        // Only a directed spell rehearsal starts with the cost available.
+        // Live AI still needs a successful bite to heat a cold kiln.
+        if(Test.Hunting()&&int32(Values[Reply])==2&&B.Spells.Num())
+            B.Mana=FMath::Max(B.Mana,Test.Spells.FindChecked(B.Spells[0]).Cost);
         Test.Range=Base.Mode=="hunt"?FMath::Max(Values[Distance],YardHunt::Spacing(Base.Quarry)):Values[Distance];
         const FVector Offset=A.Facing()*(.5f*Test.Range);
         A.Feet=Test.Centre-Offset;
@@ -128,7 +133,8 @@ void FYardReview::Aim(float Aspect)
 {
     const FVector A=Test.Fighters[0].Feet,B=Test.Fighters[1].Feet;
     const bool Wings=Test.Fighters[1].Creature=="gryphon";
-    const FVector Target=(A+B)*.5+FVector(0,0,Wings?123.:97.);
+    const bool Hound=Test.Fighters[1].Creature=="hound";
+    const FVector Target=(A+B)*.5+FVector(0,0,Wings?123.:Hound?86.:97.);
     Test.Lens=Values[Lens];
     const double Span=FMath::Max((Wings?406.:Test.Hunting()?328.:298.)*FMath::Max(1.f,Aspect),FVector::Dist2D(A,B)+222.);
     const double Radius=Span/(2*FMath::Tan(FMath::DegreesToRadians(.5*Test.Lens)));

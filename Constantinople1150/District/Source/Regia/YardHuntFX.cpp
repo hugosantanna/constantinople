@@ -152,6 +152,64 @@ struct FSigns
         }
     }
 
+    void Archer(const FYardFighter& A) const
+    {
+        const auto& X=A.Action;
+        if(X.Fired||(X.Kind!="draw"&&X.Kind!="heavy"))return;
+        // A gold glint marks a short pull. The shaft conducts only after
+        // the same threshold FYard::Act uses for a full bow release.
+        const bool Charged=X.Kind=="heavy"||A.Draw>.86f;
+        const double U=X.Kind=="draw"?double(A.Draw):FMath::Max(double(A.Draw),Pull);
+        if(U<.14)return;
+        const FVector Point=At("muzzle"),Tail=At("nock");
+        const FName Tint=Charged?"shock":"gold";
+        Light(Side,Tint,Point,float(Charged?1.63:.42*U));
+        for(int32 I=0;I<4;++I)
+        {
+            const double Phase=T*4.9+I*.25*Tau;
+            const FVector Normal=Right*FMath::Cos(Phase)+Up*FMath::Sin(Phase);
+            Stroke(Tint,Point+Normal*1.3,Point+Normal*(Charged?8.2:3.9)*U,.53*U);
+        }
+        if(!Charged)return;
+        FVector Past=Tail;
+        for(int32 I=1;I<=9;++I)
+        {
+            const double V=I/9.;
+            const double Ripple=FMath::Sin(V*UE_DOUBLE_PI)*3.2;
+            const FVector AtShaft=FMath::Lerp(Tail,Point,V)+Ripple*(
+                Right*FMath::Cos(39.*T+3.*I)+Up*FMath::Sin(31.*T+3.7*I));
+            Stroke(Tint,Past,AtShaft,.50);Past=AtShaft;
+        }
+    }
+
+    void Hound(bool Fed) const
+    {
+        const FVector Jaw=At("muzzle"),Collar=At("chest");
+        // Flecks travel inward before a draining bite. After a meal the
+        // heat escapes upward until a fire cast spends the stolen mana.
+        if(Heavy&&Wind>0.)
+        {
+            for(int32 I=0;I<8;++I)
+            {
+                const double U=FMath::Frac(T*2.8+I*.467);
+                const double A=Tau*I/8.+T*1.7;
+                const FVector Ray=Front*21.+(Right*FMath::Cos(A)+Up*FMath::Sin(A))*13.;
+                Stroke("blue",Jaw+Ray*(1.-U),Jaw+Ray*(.78-U),Wind*.95);
+            }
+            Light(Side,"blue",Jaw,float(Wind*1.56));
+        }
+        else if(Fed&&!Casting)
+        {
+            Light(Side,"fire",Collar+Front*7.,float(.72+.18*FMath::Cos(8.*T)));
+            for(int32 I=0;I<6;++I)
+            {
+                const double U=FMath::Frac(T*(1.21+.063*I)+I*.43);
+                const FVector P=Collar+Right*((I%2?-1.:1.)*(15.+U*6.))-Front*U*9.+Up*(U*30.);
+                Stroke(I%3?"fire":"gold",P,P+Up*(1.3+U*2.2),.68*Envelope(U,.04,.19,.42,.96));
+            }
+        }
+    }
+
     void Basilisk() const
     {
         const FVector Mouth=At("muzzle");
@@ -196,5 +254,7 @@ void Draw(const FYard& G,FStroke Stroke,FLight Light)
     else if(Id=="sentinel")F.Sentinel();
     else if(Id=="gryphon")F.Gryphon();
     else if(Id=="basilisk")F.Basilisk();
+    else if(Id=="archer"&&!Portrait)F.Archer(A);
+    else if(Id=="hound")F.Hound(!Portrait&&A.Mana>=G.Spells.FindChecked("flame").Cost);
 }
 }

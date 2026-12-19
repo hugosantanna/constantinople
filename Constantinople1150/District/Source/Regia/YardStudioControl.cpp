@@ -141,13 +141,22 @@ bool FYardReview::Verify(FString& Report)
         Live.Profile.Mode="hunt";Live.Profile.Quarry=Q.Id;
         Live.Fight();R.Start(Live);R.Seek(37);
         const auto& Foe=R.Test.Fighters[1];
-        if(!R.Test.Hunting()||Foe.Creature!=Q.Id||Foe.Action.Kind!="heavy")return false;
+        auto Rejected=[&](const TCHAR* Step)
+        {
+            Report+=FString::Printf(TEXT("Study failed on %s during %s at tick %d, action %s, mana %.2f.\n"),
+                *Q.Id.ToString(),Step,R.Frame,*Foe.Action.Kind.ToString(),Foe.Mana);
+            return false;
+        };
+        if(!R.Test.Hunting()||Foe.Creature!=Q.Id||Foe.Action.Kind!="heavy")return Rejected(TEXT("heavy"));
         R.Cycle(Reply,-1);
-        if(Foe.Action.Spell!=Q.Spell||!R.Export().Contains(TEXT("\"quarry\"")))return false;
+        if(Foe.Action.Spell!=Q.Spell||!R.Export().Contains(TEXT("\"quarry\"")))return Rejected(TEXT("spell"));
         R.Cycle(Reply,-1);
-        if(Foe.Action.Kind!="light"||Live.Fighters[1].Action.Kind!="idle")return false;
-        R.Cycle(Reply,3);R.Seek(LastFrame);
-        if(R.Test.AICycle==0||Live.Clock!=0||!Live.Seals.IsEmpty())return false;
+        if(Foe.Action.Kind!="light"||Live.Fighters[1].Action.Kind!="idle")return Rejected(TEXT("light"));
+        R.Cycle(Reply,3);
+        if(Q.Id=="hound"&&(Foe.Mana>=R.Test.Spells.FindChecked(Q.Spell).Cost||Live.Fighters[1].Mana!=17.f))
+            return Rejected(TEXT("restore cold kiln"));
+        R.Seek(LastFrame);
+        if(R.Test.AICycle==0||Live.Clock!=0||!Live.Seals.IsEmpty())return Rejected(TEXT("AI isolation"));
     }
     Report+=TEXT("Combat study: damage, penetration, A/B, rewind, presets, hunt responses and live isolation passed.\n");
     return true;

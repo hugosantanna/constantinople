@@ -16,7 +16,7 @@ param(
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Route='BreadTrade',
     [ValidateRange(1024,65535)][int]$Port=11500,
     [switch]$NoOpen,
-    [ValidateSet('Duel','Combat','Review','Armory','Hunt')][string]$Cut='Duel',
+    [ValidateSet('Duel','Combat','Review','Armory','Hunt','HuntFour')][string]$Cut='Duel',
     [ValidateSet('Player','Ringside','Contact')][string]$View='Player',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$FromTake,
     [string]$Windows,
@@ -305,13 +305,18 @@ switch ($Action) {
         } elseif ($Cut -eq 'Armory') {
             $plan=[ordered]@{TestGear=660}
             $edit=@("$tools\yard_armory.py","--lang=$lang")
-        } elseif ($Cut -eq 'Hunt') {
+        } elseif ($Cut -in 'Hunt','HuntFour') {
             $plan=[ordered]@{Ferryman=240;Sentinel=240;Gryphon=240;Basilisk=240}
             $edit=@("$tools\yard_hunt_film.py","--lang=$lang")
+            if ($Cut -eq 'Hunt') {
+                $plan['Archer']=240
+                $plan['Hound']=240
+                $edit+='--six'
+            }
         }
         if (!$FromTake) {
             $capture=@{Group=$group;Step=1;Mix=$true;Portuguese=$Portuguese.IsPresent}
-            if ($Cut -in 'Armory','Hunt') { $capture.Clean=$true }
+            if ($Cut -in 'Armory','Hunt','HuntFour') { $capture.Clean=$true }
             if ($Windows) { $capture.Windows=$Windows }
             elseif ($editorRoot) { $capture.Engine=$editorRoot }
             else { throw 'Supply -Windows for a package or -Engine for the imported UE 5.9 map.' }

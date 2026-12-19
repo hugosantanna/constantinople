@@ -25,6 +25,7 @@ bool YardHunt::Verify(FString& Report,const FString& ReviewFile)
     Require(!G.Trial(P,"quarry","warden")&&!G.Trial(P,"trainer","sentinel")&&P.Quarry==Base.Quarry,
         TEXT("opponents have distinct identities"));
     Require(G.Trial(P,"mode","hunt")&&G.Hunting(),TEXT("hunt mode"));
+    Require(!G.Trial(P,"equip","fare")&&!G.Trial(P,"buy","fare"),TEXT("fare unavailable at the counter"));
     const auto Roster=All();
     TSet<FName> Ids;
     for(const auto& Q:Roster)
@@ -32,6 +33,8 @@ bool YardHunt::Verify(FString& Report,const FString& ReviewFile)
         Require(!Ids.Contains(Q.Id)&&Find(Q.Id)==&Q&&G.Items.Contains(Q.Weapon)&&G.Spells.Contains(Q.Spell)&&
             Cycle(Cycle(Q.Id,-1),1)==Q.Id&&Q.Reach>Q.Spacing,TEXT("catalogue and cycling"));
         Ids.Add(Q.Id);
+        Require(!Q.Clue(false).IsEmpty()&&!Q.Clue(true).IsEmpty()&&Q.Clue(true)!=Q.Clue(false),
+            TEXT("read a seal clue in both languages"));
         Require(Scale(Q.Id,Q.Weakness)>1.f&&Scale(Q.Id,Q.Affinity)<1.f&&Scale(Q.Id,NAME_None)==1.f,
             TEXT("weakness and affinity"));
         Require(G.Trial(P,"quarry",Q.Id),TEXT("select opponent"));
@@ -44,18 +47,63 @@ bool YardHunt::Verify(FString& Report,const FString& ReviewFile)
             if(Q.Id=="ferryman")return A.Effects.FindRef("chill")>0.f&&FVector::DotProduct(A.Impulse,B.Feet-A.Feet)>0.;
             if(Q.Id=="sentinel")return A.Effects.FindRef("sunder")>0.f;
             if(Q.Id=="gryphon")return A.Stamina<A.Stats.Stamina;
-            return A.Effects.FindRef("burn")>0.f;
+            if(Q.Id=="basilisk")return A.Effects.FindRef("burn")>0.f;
+            if(Q.Id=="archer")return A.Effects.FindRef("shock")>0.f;
+            if(Q.Id=="hound")return A.Mana<A.Stats.Mana&&B.Mana>17.f;
+            return false;
         };
-        G.Impact(1,"heavy",NAME_None,1.f);
+        auto Heavy=[&](){G.Impact(1,"heavy",NAME_None,1.f,Q.Id=="archer"?640.f:0.f);};
+        Heavy();
         Require(Special(),TEXT("heavy signature"));
         G.Fight();A.Effects.Add("ward",1.f);
-        G.Impact(1,"heavy",NAME_None,1.f);
+        Heavy();
         Require(!Special(),TEXT("ward counters signature"));
         G.Fight();
         G.StartAction(0,"block",0.f);A.GuardWindow=0.f;
-        G.Impact(1,"heavy",NAME_None,1.f);
-        Require(A.Guarding&&A.Stamina>0.f&&A.Effects.IsEmpty()&&
+        Heavy();
+        Require(A.Guarding&&A.Stamina>0.f&&A.Effects.IsEmpty()&&(Q.Id!="hound"||A.Mana==A.Stats.Mana)&&
             FVector::DotProduct(A.Impulse,B.Feet-A.Feet)<0.,TEXT("guard counters signature"));
+        if(Q.Id=="archer")
+        {
+            G.Fight();G.Phase="fight";G.NextStrike=0;
+            Require(G.Range>610.f,TEXT("start a bow hunt out of melee range"));
+            bool Drew=false,Flew=false,Reloaded=false,ChargedHit=false;
+            for(int32 I=0;I<260;++I)
+            {
+                G.Step(1.f/120.f,true);
+                Drew|=B.Action.Kind=="draw"&&B.Draw>.86f;
+                Flew|=G.Shots.ContainsByPredicate([](const FYardShot& S){
+                    return S.Owner==1&&S.Kind=="heavy"&&S.Spell.IsNone()&&S.Distance>80.f;
+                });
+                ChargedHit|=Special();
+                Reloaded|=B.Action.Kind=="reload";
+            }
+            Require(Drew&&Flew&&ChargedHit&&Reloaded,TEXT("held draw, arrow flight, shock and reload"));
+            G.Fight();G.Phase="fight";
+            G.StartAction(1,"heavy",.46f,.09f);G.Strike(1);
+            A.Feet+=FVector::CrossProduct(FVector::UpVector,A.Facing())*144.;
+            for(int32 I=0;I<100&&!G.Shots.IsEmpty();++I)G.Projectiles(1.f/120.f);
+            Require(G.Shots.IsEmpty()&&A.HP==A.Stats.HP&&!Special()&&G.Record[1].Missed==1,
+                TEXT("a sidestep after release avoids the arrow"));
+            G.Fight();G.Impact(1,"light",NAME_None,1.f,610.f);
+            Require(A.HP<A.Stats.HP&&!Special(),TEXT("short draw does not shock"));
+            G.Fight();G.Impact(1,"heavy",NAME_None,1.f);
+            Require(!Special(),TEXT("no charged arrow without flight"));
+        }
+        if(Q.Id=="hound")
+        {
+            G.Fight();A.Mana=6.f;B.Mana=B.Stats.Mana-2.f;
+            Heavy();
+            Require(A.Mana==4.f&&B.Mana==B.Stats.Mana,TEXT("no mana lost past the hound capacity"));
+            G.Fight();A.Mana=3.f;
+            Heavy();
+            Require(A.Mana==0.f&&B.Mana==20.f,TEXT("only the remaining mana transfers"));
+            G.Fight();G.Phase="fight";G.NextStrike=0;G.Range=230;
+            const float Cost=G.Spells.FindChecked(Q.Spell).Cost;
+            Require(B.Mana<Cost,TEXT("kiln starts cold"));
+            Heavy();G.Decide(1.f/120.f);
+            Require(B.Mana>=Cost&&G.Input[1].Press==Q.Spell,TEXT("heavy bite fuels a fire attack"));
+        }
         const int32 Purse=P.Coins;
         auto Finish=[&](int32 Victim)
         {
@@ -70,17 +118,35 @@ bool YardHunt::Verify(FString& Report,const FString& ReviewFile)
             TEXT("earn hunting seal"));
         Finish(1);
         Require(G.WonCoins==15&&P.Coins==Purse+42&&G.Seals.Num()==Ids.Num(),TEXT("one first prize per species"));
+        Require(P.Owned.Contains("fare")==(Ids.Num()==6),TEXT("a complete set of six grants the fare"));
     }
+    Require(YardHunt::Completed(G.Seals)&&G.Trial(P,"equip","fare")&&!G.Trial(P,"sell","fare"),
+        TEXT("fare equipped and bound"));
+    auto Without=P;
+    const auto Fitted=G.Attributes(P);
+    Require(G.Trial(Without,"remove","charm")&&!G.Trial(Without,"sell","fare")&&
+        FMath::IsNearlyEqual(Fitted.Resist-G.Attributes(Without).Resist,.08f),TEXT("fare resistance and resale"));
     FYardJournal Case;
     Case.Stage=3;
     Case.Practice(G);
-    Require(Case.Stage==3,TEXT("a hunt does not advance the baker's case"));
+    Require(G.Page=="result"&&G.Winner==0&&Case.Stage==3,TEXT("a hunt does not advance the baker's case"));
+    G.Fight();G.Phase="fight";
+    A.Mana=5.f;
+    G.StartAction(0,"block",0.f);G.Impact(1,"light",NAME_None,1.f);
+    Require(A.Mana==15.f&&G.Record[0].Parried==1,TEXT("timed parry restores ten mana"));
+    G.Impact(1,"light",NAME_None,1.f);
+    Require(A.Mana==15.f&&G.Record[0].Blocked==1,TEXT("sustained guard does not restore mana"));
+    A.Mana=A.Stats.Mana-1.f;A.GuardDelay=0.f;
+    G.StartAction(0,"block",0.f);G.Impact(1,"light",NAME_None,1.f);
+    Require(A.Mana==A.Stats.Mana,TEXT("fare respects maximum mana"));
     if(!ReviewFile.IsEmpty())
     {
         G.ProfileFile=ReviewFile;G.SaveEnabled=true;G.Save();G.SaveEnabled=false;
         FYard R;R.Init();R.ProfileFile=ReviewFile;R.Load();
         Require(R.SaveEnabled&&R.Hunting()&&R.Profile.Quarry==P.Quarry&&R.Seals==G.Seals&&R.Profile.Coins==P.Coins,
             TEXT("saved quarry and awards"));
+        Require(R.Profile.Owned.Contains("fare")&&R.Profile.Gear.FindRef("charm")=="fare",
+            TEXT("restore an equipped fare from six seals"));
         FString Bytes;
         TSharedPtr<FJsonObject> J;
         const bool Read=FFileHelper::LoadFileToString(Bytes,*ReviewFile)&&
@@ -100,7 +166,8 @@ bool YardHunt::Verify(FString& Report,const FString& ReviewFile)
                 if(!Legacy)return !Copy.SaveEnabled&&Copy.Seals.IsEmpty()&&
                     FFileHelper::LoadFileToString(Kept,*Path)&&Kept==Text;
                 return Copy.SaveEnabled&&Copy.Profile.Mode=="duel"&&Copy.Seals.IsEmpty()&&
-                    Copy.Profile.Coins==P.Coins&&Copy.Wins==G.Wins;
+                    Copy.Profile.Coins==P.Coins&&Copy.Wins==G.Wins&&!Copy.Profile.Owned.Contains("fare")&&
+                    Copy.Profile.Gear.FindRef("charm")!="fare";
             };
             TArray<TSharedPtr<FJsonValue>> Repeated;
             Repeated.Add(MakeShared<FJsonValueString>(TEXT("gryphon")));

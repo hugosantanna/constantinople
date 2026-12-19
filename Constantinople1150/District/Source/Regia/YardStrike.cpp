@@ -159,6 +159,7 @@ void FYard::Impact(int32 Side,FName Kind,FName Spell,float Power,float Flight)
     if(Parry)
     {
         B.GuardWindow=0;B.Stamina=FMath::Min(B.Stats.Stamina,B.Stamina+8);
+        if(B.Gear.FindRef("charm")=="fare")B.Mana=FMath::Min(B.Stats.Mana,B.Mana+10.f);
         if(B.Has("riposte"))B.CounterTime=2.f;
         if(!Shot)
         {
@@ -224,7 +225,10 @@ void FYard::Impact(int32 Side,FName Kind,FName Spell,float Power,float Flight)
         }
     }
     B.Impulse+=(B.Feet-A.Feet).GetSafeNormal2D()*(Bash?365.:Broke?249.:Heavy?154.:69.);
-    if(!A.Creature.IsNone()&&!Ward&&(!Guard||Broke)&&Edge)YardHunt::OnContact(A,B,Heavy);
+    // The archer's charged arrow applies its effect on an actual capsule
+    // hit. A close bash and a spell using the same bow never trigger it.
+    const bool Natural=A.Creature=="archer"?(Shot&&!Magic&&!Bash):Edge;
+    if(!A.Creature.IsNone()&&!Ward&&(!Guard||Broke)&&Natural)YardHunt::OnContact(A,B,Heavy);
     // The damage readout shows the force of the blow. The record counts
     // only health actually lost, even on a finishing blow.
     Record[Side].Damage+=FMath::Min(B.HP,Damage);

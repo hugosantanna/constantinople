@@ -15,7 +15,7 @@ import yard_hunt_film as film
 
 MOVIE = '--movie' in sys.argv
 GROUP = 'HuntTest'
-SHOTS = film.catalogue(film.SOURCE.read_text(encoding='utf-8-sig'), 'en')
+SHOTS = film.catalogue(film.SOURCE.read_text(encoding='utf-8-sig'), 'en', six=True)
 
 
 def flags(group, shot, view='Ringside'):
@@ -65,12 +65,38 @@ def fixture(root, group, shot, view, gray):
         data = np.rint(1200*np.sin(samples*.07)).astype('<i2')
         out.writeframes(data.repeat(2).tobytes())
     base = image(gray)
+    marks = {119: 16, 120: -16, 173: 10, 174: -12}
     for i in range(240):
         # Known frames at the handoff. A duplicated or omitted frame
         # still fails even if the overall movie length looks correct.
-        raw = image(gray+16) if i == 119 else image(gray-16) if i == 120 else base
+        raw = image(gray+marks[i]) if i in marks else base
         (home/f'{shot}_{i:05d}.png').write_bytes(raw)
     return home
+
+
+def portrait_pass(root, group, step=3):
+    take = root/'Checks'/'Yard'/group/'TestHunt'
+    home = take/'Saved'/'DistrictReview'/'Yard'/group/'TestHunt'
+    home.mkdir(parents=True)
+    args = flags(group, 'TestHunt', '').replace('240', '546').replace('-YardStep=1', f'-YardStep={step}')
+    (take/'arguments.txt').write_text(args, encoding='utf-16')
+    (home/'stamps.tsv').write_text('TestHunt\t120\t546', encoding='utf-8')
+    lines = []
+    for i, shot in enumerate(film.SIX_TIPS):
+        lines.append(f"PASS {81+42*i} {SHOTS[shot]['name'].lower()} portrait")
+        (home/f'TestHunt_{78+42*i:05d}.png').write_bytes(image(40+i*28))
+    (home/'result.txt').write_text('\n'.join(lines+['PASS 543 leave hunt on foot', 'complete=1']),
+                                   encoding='utf-8')
+    return home
+
+
+def read_clock(out, watch):
+    passes = '+'.join(f'eq(n\\,{i})' for i in watch)
+    decoded = subprocess.check_output([
+        film.reel.tool('ffmpeg'), '-loglevel', 'error', '-nostdin', '-threads', '2',
+        '-i', str(out), '-vf', f'select={passes},crop=4:4:1560:240,format=rgb24', '-fps_mode',
+        'passthrough', '-f', 'rawvideo', '-'])
+    return np.frombuffer(decoded, 'uint8').reshape(len(watch), -1).mean(axis=1)
 
 
 class Hunt(unittest.TestCase):
@@ -120,19 +146,54 @@ class Hunt(unittest.TestCase):
         source = film.SOURCE.read_text(encoding='utf-8-sig')
         with self.assertRaises(ValueError):
             film.catalogue(source.replace('"pierce"', '"fire"'), 'en')
+        with self.assertRaisesRegex(ValueError, 'Archer'):
+            film.catalogue(source.replace('"crush"', '"cut"'), 'en', six=True)
+        with self.assertRaisesRegex(ValueError, 'Missing'):
+            film.catalogue(source.replace('"hound"', '"mouse"'), 'en', six=True)
+        self.assertEqual(SHOTS['Archer']['weapon'], 'bow')
+        self.assertEqual(SHOTS['Hound']['weapon'], 'axe')
+        self.assertEqual(set(film.art.ENAMEL), {e['weak'] for e in SHOTS.values()})
         for language in ('pt', 'en'):
-            labels = film.catalogue(source, language)
-            for i, name in enumerate(film.TIPS):
+            self.assertEqual(list(film.catalogue(source, language)), list(film.TIPS))
+            labels = film.catalogue(source, language, six=True)
+            for i, name in enumerate(film.SIX_TIPS):
                 art = film.art.lower(i, labels[name])
                 self.assertEqual(art.mode, 'RGBA')
-                for view in ('Ringside', 'Contact', 'Player'):
-                    take = fake_take(name, '' if view == 'Player' else view)
-                    _, *crop = film.choose_portrait(take)
-                    film.art.portrait(Image.new('RGB', film.FRAME), crop, labels[name]['weak'])
-            for end in (True, False):
-                self.assertEqual(film.art.card(language, end).size, film.FRAME)
+            for six in (False, True):
+                counters = tuple(e['weak'] for e in film.catalogue(source, language, six).values())
+                for end in (True, False):
+                    self.assertEqual(film.art.card(language, end, counters).size, film.FRAME)
         with self.assertRaisesRegex(ValueError, 'crosses'):
             film.art.portrait(Image.new('RGB', film.FRAME), (1, 1, 520), 'shock')
+
+    def test_framing(self):
+        blank = Image.new('RGB', film.FRAME)
+        for six, names in ((False, film.TIPS), (True, film.SIX_TIPS)):
+            for name in names:
+                for view in ('Ringside', 'Contact', 'Player'):
+                    take = fake_take(name, '' if view == 'Player' else view)
+                    _, *crop = film.choose_portrait(take, six)
+                    film.art.portrait(blank, crop, SHOTS[name]['weak'], six)
+
+    def test_return_cut(self):
+        shot = 'Hound'
+        both = fake_take(shot), fake_take(shot, '')
+        chapter = film.Chapter(SHOTS[shot], *both, 31, (1, 1100, 411, 220), return_cut=178)
+        self.assertEqual([(s.view, a, b) for s, a, b in chapter.segments()],
+                         [('ringside', 0, 31), ('player', 31, 178), ('ringside', 178, 240)])
+        self.assertEqual(chapter.report(5)['return_cut'], 178)
+        for bad in (0, 30, 31, 241):
+            chapter.return_cut = bad
+            with self.assertRaisesRegex(ValueError, 'camera'):
+                chapter.segments()
+        with self.assertRaisesRegex(ValueError, '--six'):
+            film.plan(GROUP, None, 'en', {}, {}, returns={shot: (123,)})
+        with self.assertRaisesRegex(ValueError, 'No alternate'):
+            with patch.object(film, 'load', return_value=fake_take('Ferryman')):
+                film.plan(GROUP, None, 'en', {}, {}, returns={'Ferryman': (130,)})
+        self.assertEqual(film.options(['ARCHER:70', 'hound:30'], 1), {'Archer': (70,), 'Hound': (30,)})
+        with self.assertRaises(ValueError):
+            film.options(['Hound:60', 'hound:170'], 1)
 
     def test_bestiary(self):
         with TemporaryDirectory() as folder, patch.object(film.reel, 'DISTRICT', Path(folder)):
@@ -149,9 +210,33 @@ class Hunt(unittest.TestCase):
             report = home/'result.txt'
             report.write_text('\n'.join(lines+['complete=1']), encoding='utf-8')
             self.assertEqual([p[1][0] for p in film.bestiary(GROUP).values()], [78, 120, 162, 204])
+            with self.assertRaisesRegex(ValueError, '546'):
+                film.bestiary(GROUP, six=True)
             report.write_text('\n'.join(lines[1:]+['complete=1']), encoding='utf-8')
             with self.assertRaisesRegex(ValueError, 'Ferryman'):
                 film.bestiary(GROUP)
+
+    def test_six_portraits(self):
+        with TemporaryDirectory() as folder, patch.object(film.reel, 'DISTRICT', Path(folder)):
+            home = portrait_pass(Path(folder), GROUP)
+            profiles = film.bestiary(GROUP, six=True)
+            self.assertEqual([p[1][0] for p in profiles.values()], [78, 120, 162, 204, 246, 288])
+            self.assertEqual(list(film.bestiary(GROUP)), list(film.TIPS))
+            for _, (_, x, y, width), _ in profiles.values():
+                half = width*film.art.NARROW[1]/film.art.NARROW[0]/2
+                self.assertGreater(y-half, 100)  # Tabs
+                self.assertLess(y+half, 768)  # Name ribbon
+            path = home/'result.txt'
+            original = path.read_text(encoding='utf-8')
+            for old, bad in (('249 ash archer', '249 ash hunter'), ('291 kiln hound', '291 old hound'),
+                             ('543 leave', '429 leave'), ('PASS 291', 'PASS 291 kiln hound portrait\nPASS 291')):
+                path.write_text(original.replace(old, bad), encoding='utf-8')
+                with self.assertRaises(ValueError):
+                    film.bestiary(GROUP, six=True)
+            path.write_text(original, encoding='utf-8')
+            (home/'stamps.tsv').write_text('TestHunt\t120\t432', encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, '546'):
+                film.bestiary(GROUP, six=True)
 
     def test_exclusive_output(self):
         with TemporaryDirectory() as folder:
@@ -178,13 +263,39 @@ class Hunt(unittest.TestCase):
             self.assertEqual(ledger['movie']['sha256'], film.reel.digest(out))
             watch = [75, 314, 315, 433, 434, 435, 436, 554, 555, 674, 675, 676, 794, 795, 1034]
             wanted = [40, 40, 70, 70, 86, 204, 220, 220, 100, 116, 84, 190, 190, 130, 130]
-            passes = '+'.join(f'eq(n\\,{i})' for i in watch)
-            checked = subprocess.check_output([
-                film.reel.tool('ffmpeg'), '-loglevel', 'error', '-nostdin', '-threads', '2',
-                '-i', str(out), '-vf', f'select={passes},crop=4:4:1560:240,format=rgb24', '-fps_mode',
-                'passthrough', '-f', 'rawvideo', '-'])
-            decoded = np.frombuffer(checked, 'uint8').reshape(len(watch), -1).mean(axis=1)
-            np.testing.assert_allclose(decoded, wanted, atol=3)
+            np.testing.assert_allclose(read_clock(out, watch), wanted, atol=3)
+
+    @unittest.skipUnless(MOVIE, 'Use --movie for the six-fight timing ruler')
+    def test_full_round_trip(self):
+        with TemporaryDirectory() as folder, patch.object(film.reel, 'DISTRICT', Path(folder)):
+            root = Path(folder)
+            portrait_pass(root, GROUP)
+            for i, shot in enumerate(film.SIX_TIPS):
+                fixture(root, GROUP, shot, 'Ringside', 36+24*i)
+            fixture(root, 'Angle', 'Ferryman', '', 214)
+            fixture(root, 'Angle', 'Hound', '', 198)
+            chapters = film.plan(GROUP, 'Angle', 'en', {}, {'Hound': (119,)}, GROUP,
+                                 six=True, returns={'Ferryman': (174,), 'Hound': (175,)})
+            film.proof(chapters, 'en', root/'proof.png')
+            with Image.open(root/'proof.png') as proof:
+                self.assertEqual(proof.size, (1920, 2160))
+            out = root/'ruler.mp4'
+            ledger = film.encode(chapters, 'en', 2, out)
+            self.assertEqual(ledger['movie']['frames'], 1620)
+            self.assertEqual(ledger['movie']['sha256'], film.reel.digest(out))
+            self.assertEqual(ledger['chapters'][-1]['bestiary']['frame'], 288)
+            self.assertEqual(ledger['chapters'][0]['return_cut'], 174)
+            watch, wanted = [], []
+            for i in range(6):
+                for f in (0, 118, 119, 120, 121, 172, 173, 174, 175, 176, 239):
+                    value = 36+24*i
+                    if i == 0 and 120 <= f < 174:
+                        value = 214
+                    if i == 5 and 119 <= f < 175:
+                        value = 198
+                    watch.append(75+240*i+f)
+                    wanted.append(value+{119: 16, 120: -16, 173: 10, 174: -12}.get(f, 0))
+            np.testing.assert_allclose(read_clock(out, watch), wanted, atol=3)
 
 
 if __name__ == '__main__':

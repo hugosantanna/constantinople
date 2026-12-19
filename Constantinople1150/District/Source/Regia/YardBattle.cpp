@@ -76,8 +76,9 @@ void FYard::PrepareRound()
     Other.Locked=false;
     Trial(Other,"build",Hunting()?FName("warden"):Profile.Trainer);
     if(Profile.Mode=="drill")Trial(Other,"build","warden");
+    const auto* Quarry=Hunting()?YardHunt::Find(Profile.Quarry):nullptr;
     const bool Ranged=Items.FindChecked(Profile.Gear.FindRef("weapon")).Family=="bow"||
-        Items.FindChecked(Other.Gear.FindRef("weapon")).Family=="bow";
+        Items.FindChecked(Quarry?Quarry->Weapon:Other.Gear.FindRef("weapon")).Family=="bow";
     const float Start=Profile.Mode=="drill"?196.f:Ranged?719.f:418.f;
     const float Bearing=Site==1?158.f:-84.f;
     const FVector Axis=FRotator(0.,Bearing,0.).Vector();
@@ -87,11 +88,11 @@ void FYard::PrepareRound()
         A=FYardFighter{};
         static_cast<FYardProfile&>(A)=Side?Other:Profile;
         A.Side=Side;A.Stats=Attributes(A);A.Clock=Clock;
-        if(Side&&Hunting())
-            if(const auto* Q=YardHunt::Find(Profile.Quarry))YardHunt::Prepare(A,*Q,Profile.Difficulty);
+        if(Side&&Quarry)YardHunt::Prepare(A,*Quarry,Profile.Difficulty);
         A.Feet=Centre+Axis*(Start*(Side?.5:-.5));
         A.Yaw=(Side?180.f:0.f)+Bearing;
         A.HP=A.Stats.HP;A.Mana=A.Stats.Mana;A.Stamina=A.Stats.Stamina;A.Poise=A.Stats.Poise;
+        if(A.Creature=="hound")A.Mana=17.f;
         A.LastHurt=A.LastEffort=A.LastSpell=Clock-20;
         Input[Side]=FYardIntent{};
         if(Side&&Profile.Mode=="dummy"){A.Stats.HP=1000;A.HP=1000;}
@@ -336,7 +337,15 @@ void FYard::Settle()
             Wins=FMath::Min(Wins+1,1000000);
             const int32 Prize=Profile.Difficulty=="easy"?8:Profile.Difficulty=="expert"?24:15;
             const bool First=Hunting()&&!Seals.Contains(Profile.Quarry);
-            if(First)Seals.Add(Profile.Quarry);
+            if(First)
+            {
+                Seals.Add(Profile.Quarry);
+                if(YardHunt::Completed(Seals))
+                {
+                    Profile.Owned.AddUnique("fare");
+                    if(HasNext)NextBuild.Owned.AddUnique("fare");
+                }
+            }
             WonCoins=FMath::Min(99999-Profile.Coins,Prize*((Profile.Rounds+1)/2)+(First?12:0));
             Profile.Coins+=WonCoins;
         }

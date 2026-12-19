@@ -273,13 +273,70 @@ static void Sleeve(FBench& B,FName Id)
     }
 }
 
+// A crown above a ferry, with a kiln flame on the brow. Each raised
+// strip has a bevel at the lip and turns back into the blue enamel.
+static void Fare(FBench& B)
+{
+    struct FStation { double X,Low,High; };
+    auto CastBand=[&](const TArray<FStation>& Profile,uint32 Side,uint32 Face,uint32 Lip,EFinish Mat)
+    {
+        constexpr double T[]={0.,.16,.71,.92,1.,1.,0.};
+        constexpr double Depth[]={1.14,1.34,1.44,1.36,1.13,.74,.74};
+        B.Grid(Mat,Profile.Num(),7,true,[&](int32 I,int32 J)->FPoint
+        {
+            const auto& S=Profile[I];
+            const double Y=I==0||I==Profile.Num()-1?(J<5?.77:.73):Depth[J];
+            return {{S.X,Y,FMath::Lerp(S.Low,S.High,T[J])},J==2?Face:J==3?Lip:Side};
+        });
+    };
+    CastBand({{-2.08,1.99,2.08},{-1.94,1.57,2.02},{-1.52,.47,1.68},{-.84,.39,1.21},
+              {0.,.36,2.83},{.84,.39,1.21},{1.52,.47,1.68},{1.94,1.57,2.02},{2.08,1.99,2.08}},
+             Bronze,Brass,Gilt,EFinish::Metal);
+    B.Rod({{-1.54,1.22,.61},{-1.42,1.35,.56},{0.,1.42,.47},
+           {1.42,1.35,.56},{1.54,1.22,.61}},.119,Gilt);
+    B.Pin({0.,1.24,2.78},.24,Gilt);
+    for(double S:{-1.,1.})
+    {
+        B.Pin({S*1.95,1.22,2.04},.218,Gilt);
+        B.Stud({S*1.14,1.43,.91},{.17,.13,.17},0x80d6d4,EFinish::Enamel);
+    }
+    B.Stud({0.,1.37,1.17},{.48,.21,.62},Gilt,EFinish::Metal,12);
+    B.Stud({0.,1.53,1.17},{.37,.18,.49},0xbd301b,EFinish::Enamel,12);
+    B.Rod({{-.05,1.69,1.},{.055,1.71,1.2},{0.,1.65,1.48}},0.,0xff9428,EFinish::Enamel,7,{.084,.153,.021});
+
+    CastBand({{-3.07,.14,.24},{-2.91,-.21,.24},{-2.41,-.84,-.11},{-1.57,-1.28,-.2},
+              {0.,-1.39,-.24},{1.57,-1.28,-.2},{2.41,-.84,-.11},{2.91,-.21,.24},{3.07,.14,.24}},
+             0x73351f,0xcf7943,Gilt,EFinish::Metal);
+    B.Rod({{-2.97,1.31,.27},{-2.44,1.41,-.12},{-1.5,1.45,-.22},{0.,1.45,-.26},
+           {1.5,1.45,-.22},{2.44,1.41,-.12},{2.97,1.31,.27}},.118,Gilt);
+    for(int32 I=0;I<6;++I)
+    {
+        const double X=(I-2.5)*.61;
+        B.Pin({X,1.45,-.79+.075*X*X},.109,0x653425);
+    }
+
+    for(int32 J=0;J<2;++J)
+    {
+        TArray<FStation> Wave;
+        for(int32 I=0;I<=16;++I)
+        {
+            const double U=I/8.-1.;
+            const double Z=-1.88-.77*J+.128*FMath::Sin(Tau*U*.88+J*2.18);
+            const double H=.195-.139*U*U;
+            Wave.Add({U*(2.6-.82*J),Z-H,Z+H});
+        }
+        CastBand(Wave,0x174475,J?0x267ac3:0x38acce,0xacebfa,EFinish::Enamel);
+    }
+}
+
 // All seals share a dished bronze back and a rolled rim. Their separate
 // inlays are built as relief so a grazing light still describes the mark.
 static void Seal(FBench& B,FName Id)
 {
     const bool Lock=Id=="knot",Scale=Id=="balance";
     const bool Sun=Id=="sun",Owl=Id=="owl";
-    const uint32 Base=Lock?0x3f3a70:Scale?0x245278:Sun?0x942e26:Owl?0x613538:0x206076;
+    const bool FareMark=Id=="fare";
+    const uint32 Base=FareMark?0x14385f:Lock?0x3f3a70:Scale?0x245278:Sun?0x942e26:Owl?0x613538:0x206076;
     constexpr double Rim[]={.04,3.54,4.06,4.29,4.31,4.14,3.77,3.49};
     constexpr double Height[]={-1.32,-1.05,-.8,-.36,.43,.86,1.05,.79};
     B.Grid(EFinish::Metal,8,48,true,[&](int32 I,int32 J)->FPoint
@@ -292,13 +349,15 @@ static void Seal(FBench& B,FName Id)
         const double A=J*Tau/40.,R=3.61-.72*I;
         return {{R*FMath::Sin(A),1.02-.018*R*R,R*FMath::Cos(A)},Base,.62+.07*I};
     });
-    for(int32 J=0;J<16;++J)
+    const int32 Count=FareMark?12:16;
+    for(int32 J=0;J<Count;++J)
     {
-        const double A=J*Tau/16.;
+        const double A=J*Tau/Count;
         B.Pin({3.96*FMath::Sin(A),.97,3.96*FMath::Cos(A)},.234,J%2?Bronze:Gilt);
     }
     B.Stud({0.,.1,4.26},{.81,.7,.69},Brass);
-    if(Scale)
+    if(FareMark)Fare(B);
+    else if(Scale)
     {
         // The two dishes are level at rest. The beam pivots about a stud.
         B.Rod({{0.,1.17,-2.12},{0.,1.17,2.38}},.184,Gilt);
@@ -380,7 +439,7 @@ void Armour(FBench& B,FName Id)
 {
     if(Id=="helm"||Id=="hood"||Id=="ridge"){Head(B,Id);return;}
     if(Id=="mail"||Id=="leather"||Id=="lamellar"||Id=="linen"||Id=="robe"){Chest(B,Id);return;}
-    if(Id=="sun"||Id=="wave"||Id=="owl"||Id=="balance"||Id=="knot"){Seal(B,Id);return;}
+    if(Id=="sun"||Id=="wave"||Id=="owl"||Id=="balance"||Id=="knot"||Id=="fare"){Seal(B,Id);return;}
     Sleeve(B,Id);
 }
 }

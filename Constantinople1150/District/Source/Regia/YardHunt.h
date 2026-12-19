@@ -19,6 +19,7 @@ struct FYardQuarry
     FString Name(bool Portuguese) const {return Portuguese?PT:EN;}
     FString Trait(bool Portuguese) const {return Portuguese?TraitPT:TraitEN;}
     FString Hint(bool Portuguese) const {return Portuguese?HintPT:HintEN;}
+    FString Clue(bool Portuguese) const;
     float Health(FName Difficulty)const
     {
         const bool Bulwark=Id=="sentinel";
@@ -31,6 +32,7 @@ namespace YardHunt
     TConstArrayView<FYardQuarry> All();
     const FYardQuarry* Find(FName Id);
     FName Cycle(FName Current,int32 Direction);
+    bool Completed(TConstArrayView<FName> Seals);
     void Prepare(FYardFighter& F,const FYardQuarry& Q,FName Difficulty);
     void Decide(FYard& G,float Dt);
     float Scale(FName Id,FName DamageType);

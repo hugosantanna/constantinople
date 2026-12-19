@@ -329,9 +329,10 @@ void FYard::UpdateCamera(float Dt,float Aspect)
             const bool Wings=Profile.Quarry=="gryphon";
             // Frame the feet above the stats ribbon. The Ferryman's hook
             // and the spread feathers need more room than the body alone.
-            Height=(Wings?522.f:Profile.Quarry=="basilisk"?413.f:424.f)/PreviewZoom;
-            Target=A.Feet+FVector(0,0,(Wings?78.:62.)+(PreviewZoom-1.)*75.);
-            Azimuth+=Wings?34.f:19.f;
+            const bool Hound=Profile.Quarry=="hound";
+            Height=(Wings?522.f:Hound?354.f:Profile.Quarry=="basilisk"?413.f:424.f)/PreviewZoom;
+            Target=A.Feet+FVector(0,0,(Wings?78.:Hound?42.:62.)+(PreviewZoom-1.)*(Hound?38.:75.));
+            Azimuth+=Wings?34.f:Hound?47.f:19.f;
         }
         // The visitor camera keeps vertical FOV from the 16:9 reference lens.
         // Reserve the actual opening between the two socket columns. A round
@@ -390,7 +391,7 @@ void FYard::UpdateCamera(float Dt,float Aspect)
         const FVector Want=A.Feet-F*(257.+Wide*57.-Pull*86.+Back)+Right*(LookSide*(184.-Wide*75.-Pull*45.))
             +FVector(0,0,174.+Wide*39.-Pull*52.);
         Target=A.Feet+F*(FMath::Min(Range,560.f)*(.49+.17*Wide))+FVector(0,0,96.+Wide*8.+Pull*20.);
-        if(Hunting())Target.Z+=B.Creature=="gryphon"?22.:8.;
+        if(Hunting())Target.Z+=B.Creature=="gryphon"?22.:B.Creature=="hound"?-12.:8.;
         if(Eye.IsNearlyZero()||Dt<=0||FVector::DistSquared(Eye,Want)>FMath::Square(710.))Eye=Want;
         else Eye=FMath::VInterpTo(Eye,Want,Dt,Phase=="ready"?6.8f:12.5f);
         View=(Target-Eye).Rotation();

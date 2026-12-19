@@ -5,7 +5,7 @@ param(
     [ValidateSet('Check','Arm','Talent','Train','Magic','Guard','Bow','Spell','Result','Duel','TestGear','TestMenu','TestAI','TestVisit','TestPad',
         'Arrival','Nave','Gold','Senate','Chalke','Dusk','Map','Market','Well','Bakery','Pottery','City','Journal','TestKnot',
         'Balance','Knot','Reading','TestBench','Study','Weaver','Triumph','Fitting','Headland','Court','TestGalata',
-        'TestHunt','Ferryman','Sentinel','Gryphon','Basilisk')]
+        'TestHunt','Ferryman','Sentinel','Gryphon','Basilisk','Archer','Hound','Fare')]
     [string]$Shot='Check',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group=('Yard'+(Get-Date -Format 'yyyyMMddHHmmss')),
     [ValidateRange(1,3600)][int]$Frames=1,
@@ -18,15 +18,16 @@ param(
     [switch]$Night,[switch]$Clean,[switch]$Mix,[switch]$Portuguese,[switch]$SystemFont
 )
 $ErrorActionPreference='Stop'
-$quarries='Ferryman','Sentinel','Gryphon','Basilisk'
+$quarries='Ferryman','Sentinel','Gryphon','Basilisk','Archer','Hound'
 if($View -ne 'Player' -and $Shot -notin 'TestGear','Guard','Bow','Spell','Result','TestAI','Duel' -and $Shot -notin $quarries){
     throw 'Select a fight or weapon trial for an alternate combat camera.'
 }
 if($Shot -in 'TestVisit','TestPad' -and $Frames -lt 360){$Frames=360}
 if($Shot -eq 'TestKnot' -and $Frames -lt 1190){$Frames=1190}
+if($Shot -eq 'Fare' -and $Frames -lt 60){$Frames=60}
 if($Shot -eq 'TestBench' -and $Frames -lt 420){$Frames=420}
 if($Shot -eq 'TestGalata' -and $Frames -lt 180){$Frames=180}
-if($Shot -eq 'TestHunt' -and $Frames -lt 432){$Frames=432}
+if($Shot -eq 'TestHunt' -and $Frames -lt 546){$Frames=546}
 if($Shot -in $quarries -and $Frames -lt 150){$Frames=150}
 if($Shot -eq 'Fitting' -and $Frames -lt 150){$Frames=150}
 if($Shot -eq 'Headland' -and $Frames -lt 180){$Frames=180}
@@ -96,12 +97,13 @@ if($Shot -eq 'Check'){
     $lastAction=@{
         TestVisit='359 on foot at Mangana'
         TestGalata='178 resume the street'
-        TestHunt='429 leave hunt on foot'
+        TestHunt='543 leave hunt on foot'
         TestPad='353 return to walk'
         TestBench='408 close on foot'
         TestKnot="equipped=$reward"
         Study='combat study'
         Fitting='equipment focus'
+        Fare='fare fitting'
         Result='bout review'
         Court='palace court'
         Duel='trainer duel'

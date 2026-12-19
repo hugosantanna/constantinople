@@ -22,7 +22,7 @@ static float Ease(float T)
 }
 
 enum class EFamily : uint8 { Edge,Axe,Mace,Shaft,Spear,Bow };
-enum class EVoice : uint8 { Person,Ferryman,Sentinel,Gryphon,Basilisk };
+enum class EVoice : uint8 { Person,Ferryman,Sentinel,Gryphon,Basilisk,Archer,Hound };
 
 static EVoice VoiceOf(FName Id)
 {
@@ -32,9 +32,20 @@ static EVoice VoiceOf(FName Id)
         if(Id=="sentinel")return EVoice::Sentinel;
         if(Id=="gryphon")return EVoice::Gryphon;
         if(Id=="basilisk")return EVoice::Basilisk;
+        if(Id=="archer")return EVoice::Archer;
+        if(Id=="hound")return EVoice::Hound;
     }
     return EVoice::Person;
 }
+
+// An arrow may arrive after the next nock. Its old action is carried by
+// the shot, even when the shooter is already moving or casting again.
+static bool InFlight(const FYardEvent& E)
+{
+    return (E.Creature=="archer"&&(E.Action=="light"||E.Action=="heavy"||E.Action=="cast"))||
+        (E.Creature=="hound"&&E.Action=="cast");
+}
+
 struct FStock
 {
     EFamily Shape;
@@ -225,6 +236,20 @@ class FTake
 
     void Resonance(float At,float P,float Amount,float Damping)
     {
+        if(ActorVoice==EVoice::Hound)
+        {
+            // Teeth scrape the surface. The axe is only a damage profile.
+            Rub(At,.051f,382,2736,2.21f*Amount,P,.067f);
+            Ring(At,561.f*Vary(),.73f*Amount,.012f,P);
+            Ring(At+.009f,1353.f*Vary(),-.58f*Amount,.008f,P);
+            return;
+        }
+        if(ActorVoice==EVoice::Archer&&E.Action=="bash")
+        {
+            Ring(At,291.f*Vary(),Amount,.023f,P);
+            Lamp(At+.007f,P,Amount*2.8f);
+            return;
+        }
         if(ActorVoice==EVoice::Gryphon||ActorVoice==EVoice::Basilisk)
         {
             // Talons scrape in sequence. A pair of fangs snaps shut.
@@ -330,7 +355,30 @@ class FTake
 
     void Sweep()
     {
-        const bool Miss=E.Kind=="miss",Point=Stock.Shape==EFamily::Spear,Arrow=Stock.Shape==EFamily::Bow;
+        const bool Miss=E.Kind=="miss",Point=Stock.Shape==EFamily::Spear,Arrow=IsArrow();
+        if(Miss&&InFlight(E)&&!E.Spell.IsNone())
+        {
+            // An evaded Spark or Firebrand passes the listener in flight.
+            const bool Hot=E.Spell=="flame";
+            Arc(.001f,.235f,Hot?711.f:3140.f,Hot?135.f:836.f,.41f,Pan,Pan-Side*.25f,.21f);
+            Scatter(.007f,.17f,Pan,.34f,9,Hot?.52f:1.05f);
+            return;
+        }
+        if(ActorVoice==EVoice::Hound)
+        {
+            if(Miss)Arc(.004f,.23f,840,246,.64f,Pan,Pan-Side*.16f,.13f);
+            else
+            {
+                // Both a clean bite and a miss receive one jaw closure.
+                const float Close=Heavy?.108f:.082f;
+                Click(Close,Pan,1.f);
+                Click(Close+.008f,Pan-.044f,.69f);
+                Ring(Close+.004f,474*Vary(),.15f,.016f,Pan);
+                Rub(.003f,.126f,177,2705,.29f,Pan,.077f);
+                if(Heavy)Tiles(.126f,Pan,.72f);
+            }
+            return;
+        }
         const float To=Pan-Side*(Point?.077f:Arrow?.46f:.23f);
         const float Pitch=(Arrow?3220.f:Point?2050.f:960*Stock.Speed)*Vary();
         const float Span=Miss?(Heavy?.235f:.187f):.126f;
@@ -343,6 +391,11 @@ class FTake
             else Leather(Span*.46f,.18f,To,.83f);
         }
         if(Arrow)Arc(.002f,Span*.81f,2600,1040,.048f,Pan,To,.16f,false);
+    }
+
+    bool IsArrow() const
+    {
+        return Stock.Shape==EFamily::Bow&&!(ActorVoice==EVoice::Archer&&E.Action=="bash");
     }
 
     void Bow()
@@ -583,9 +636,175 @@ class FTake
         Rub(At,Span,2170,9290,.131f*Gain,P,.39f);
     }
 
+    // The surviving half of the brass mask whistles as air passes the
+    // scorched vents. The small lamp answers with a pair of close modes.
+    void Mask(float At,float Span,float P,float Gain,bool Falling)
+    {
+        const float Note=Vary(.046f)*(Falling?1060.f:695.f);
+        const float End=Note*(Falling?.42f:1.52f);
+        Arc(At,Span,Note,End,.38f*Gain,P,P+.045f,Falling?.13f:.64f);
+        Arc(At,Span,Note*2.64f,End*2.25f,.17f*Gain,P+.064f,P,.35f);
+        Arc(At,Span,Note*.71f,End*.79f,.013f*Gain,P,P,.46f,false);
+        Arc(At,Span,481,289,.25f*Gain,P,P,.28f);
+        Rub(At,Span,769,5276,.105f*Gain,P,.33f);
+        Scatter(At,.8f*Span,P,.23f*Gain,6,.74f);
+    }
+
+    void Lamp(float At,float P,float Gain)
+    {
+        const float Hz=1304.f*Vary(.026f);
+        Ring(At,Hz,.094f*Gain,.081f,P);
+        Ring(At,Hz*1.022f,-.059f*Gain,.056f,P);
+        Ring(At,Hz*2.27f,.046f*Gain,.028f,P);
+        Ring(At,Hz*3.56f,.031f*Gain,.018f,P);
+        Ring(At+.023f,Hz*.66f,.066f*Gain,.024f,P+.06f);
+        Rub(At,.039f,571,4530,.34f*Gain,P,.055f);
+        Scatter(At+.022f,.071f,P,.22f*Gain,4,.78f);
+    }
+
+    void Quiver(float At,float Span,float P,float Gain)
+    {
+        // Shafts knock against each other, then the feathers part.
+        for(int32 I=0;I<5;++I)
+        {
+            const float Tap=At+Span*(.04f+.13f*I)*Vary(.086f);
+            const float Level=Gain*(1.f-.13f*I);
+            Ring(Tap,736.f*Vary(.26f),.096f*Level,.011f,P);
+            Ring(Tap,214.f*Vary(.28f),-.067f*Level,.015f,P);
+            Rub(Tap,.036f,312,3294,.18f*Level,P,.08f);
+        }
+        Arc(At+.18f*Span,.79f*Span,986,3572,.15f*Gain,P,P+Side*.1f,.67f);
+    }
+
+    void ArcherBow()
+    {
+        const float T=C.Duration;
+        if(E.Kind=="reload")
+        {
+            Quiver(.002f,.62f*T,Pan+.09f*Side,.94f);
+            Leather(.06f*T,.81f*T,Pan,1.f);
+            Click(.85f*T,Pan,.74f);
+            Ring(.85f*T,Stock.Pitch*2.f,.112f,.024f,Pan);
+        }
+        else if(E.Kind=="wind")
+        {
+            // A partial draw may give only 90 ms of release warning.
+            Lamp(.001f,Pan,.46f);
+            Arc(.001f,.96f*T,252,526,.29f,Pan,Pan+.07f,.71f);
+            Ring(.003f,371*Vary(),.065f,.026f,Pan);
+            Mask(.002f,.92f*T,Pan,.64f,false);
+        }
+        else if(E.Kind=="charge")
+        {
+            Bow();
+            Lamp(.003f,Pan,.68f);
+            Mask(.05f*T,.91f*T,Pan,.47f,false);
+            // Stick-slip in the grip slows to a stop as the string settles.
+            for(float U=.18f;U<.89f;U+=(.013f+.064f*U*U)*Vary(.45f))
+            {
+                const float Note=Vary(.12f)*(182.f+213.f*U);
+                const float Gain=Ease((.90f-U)*5.f)*Vary(.38f);
+                Ring(U*T,Note,.088f*Gain,.012f,Pan);
+                Ring(U*T,Note*3.17f,.056f*Gain,.006f,Pan);
+                Rub(U*T,.028f,413,2290,.14f*Gain,Pan,.069f);
+            }
+        }
+        else
+        {
+            Bow();
+            // Thumb ring releases the string. The whistle dies with the
+            // shaft in flight, without implying an impact at the far end.
+            Lamp(.002f,Pan,.91f);
+            Arc(.012f,.195f,1530,947,.033f,Pan,Pan-Side*.13f,.19f,false);
+            Arc(.011f,.191f,2856,915,.52f,Pan,Pan-Side*.11f,.16f);
+            Rub(.003f,.063f,419,3460,.47f,Pan,.09f);
+        }
+    }
+
+    // Short, irregular pulses excite throat and muzzle. The double pulse
+    // on alternate breaths gives the large hound a gravelly lower register.
+    void Bark(float At,float Span,float P,float Gain,bool Hurt)
+    {
+        const float Pitch=Vary(.112f)*(Hurt?360.f:Heavy?176.f:223.f);
+        bool Odd=false;
+        for(float Age=0.f;Age<Span;)
+        {
+            const float T=Age/Span;
+            const float Open=.51f+.57f*Ease(T/.098f)-.66f*Ease((T-.099f)/.62f);
+            const float Hz=Pitch*Open*Vary(.12f);
+            const float Rasp=.73f+.27f*FMath::Sin(127.f*Age);
+            const float Amp=Gain*Ease(T/.046f)*Ease((1.f-T)/.63f)*Vary(.29f)*Rasp;
+            const float Jaw=(398.f+333.f*Open)*Vary(.11f);
+            Ring(At+Age,Hz,.126f*Amp,.009f,P,.0013f);
+            Ring(At+Age,Jaw,.192f*Amp,.0047f,P,.00048f);
+            Ring(At+Age,905.f+711.f*Open,-.128f*Amp,.0033f,P,.00032f);
+            Ring(At+Age,2614.f*Vary(.19f),.081f*Amp,.0019f,P,.00023f);
+            Rub(At+Age,.015f,419,3204,.18f*Amp,P,.17f);
+            if(Odd)Ring(At+Age+.002f,298.f*Vary(.23f),.187f*Amp,.007f,P);
+            Odd=!Odd;
+            Age+=1.f/Hz;
+        }
+        Arc(At,Span,434,169,.42f*Gain,P,P+.061f,.29f);
+        Arc(At,.36f*Span,1388,485,.27f*Gain,P,P,.16f);
+        Rub(At,.88f*Span,201,1924,.204f*Gain,P,.17f);
+    }
+
+    void Snarl(float At,float Span,float P,float Gain)
+    {
+        // Pressure builds behind the teeth as the front paws tuck.
+        for(float Age=0.f;Age<Span;)
+        {
+            const float T=Age/Span,Pitch=Vary(.081f)*(78.f+54.f*T);
+            const float Level=Gain*Ease(T/.23f)*Ease((1.f-T)/.26f)*Vary(.4f);
+            Ring(At+Age,Pitch,.124f*Level,.013f,P,.003f);
+            Ring(At+Age,251.f*Vary(.19f),.151f*Level,.008f,P);
+            Ring(At+Age,478.f*Vary(.18f),-.108f*Level,.0048f,P);
+            Rub(At+Age,.021f,336,2214,.21f*Level,P,.34f);
+            Age+=1.f/Pitch;
+        }
+        Arc(At,Span,286,147,.42f*Gain,P,P,.57f);
+    }
+
+    void Tiles(float At,float P,float Gain)
+    {
+        // The split terracotta shoulder plates are damped by fur.
+        for(int32 I=0;I<3;++I)
+        {
+            const float Tap=At+I*.028f*Vary(.18f);
+            const float Hz=574.f*Vary(.23f),G=Gain/(1.f+.55f*I);
+            Ring(Tap,Hz,.173f*G,.019f,P);
+            Ring(Tap,Hz*2.48f,.112f*G,.013f,P+.037f);
+            Ring(Tap,Hz*4.16f,-.084f*G,.011f,P-.053f);
+            Rub(Tap,.027f,231,3216,.29f*G,P,.066f);
+        }
+        // The loose ring on the collar swings on behind the tiles.
+        Ring(At+.067f,969.f*Vary(.017f),.049f*Gain,.047f,P);
+        Ring(At+.068f,2215.f*Vary(.018f),-.034f*Gain,.033f,P);
+    }
+
+    void Pads(float At,float P,float Gain)
+    {
+        for(float S:{-1.f,1.f})
+        {
+            const float Tap=At+(S>0?.079f*Vary(.17f):0.f),Place=P+S*.082f;
+            Weight(Tap,Place,1.23f,Gain*(S>0?.42f:.63f));
+            Click(Tap+.009f,Place,.36f*Gain);
+            Click(Tap+.023f,Place,.23f*Gain);
+        }
+        Tiles(At+.024f,P,.51f*Gain);
+    }
+
     void Footfall()
     {
         const float P=Pan+.067f*Noise();
+        if(ActorVoice==EVoice::Hound){Pads(.002f,P,1.f);return;}
+        if(ActorVoice==EVoice::Archer)
+        {
+            Sole(.003f,P,.87f);
+            Quiver(.03f,.127f,P-.091f,.72f);
+            Lamp(.051f,P,.48f);
+            return;
+        }
         if(ActorVoice==EVoice::Basilisk)
         {
             Scales(.003f,.196f,P,1.f);
@@ -613,7 +832,31 @@ class FTake
         const float T=C.Duration;
         const bool Spell=E.Kind=="charge"||!E.Spell.IsNone();
         if(Spell)Magic();
-        if(ActorVoice==EVoice::Ferryman)
+        if(ActorVoice==EVoice::Archer)
+        {
+            Lamp(.002f,Pan,Spell?1.f:.72f);
+            Mask(.012f,.89f*T,Pan,Spell?.92f:.67f,false);
+            if(!Spell)Leather(.004f,.63f*T,Pan,.78f);
+        }
+        else if(ActorVoice==EVoice::Hound)
+        {
+            Tiles(.002f,Pan,.78f);
+            if(Spell)
+            {
+                // Vents inhale before the fire leaves the open jaw.
+                Arc(.001f,.97f*T,126,718,.52f,Pan-.15f,Pan,.8f);
+                Arc(.068f*T,.84f*T,711,2579,.22f,Pan+.14f,Pan,.83f);
+                Scatter(.11f*T,.73f*T,Pan,.54f,17,.56f);
+                Snarl(.03f*T,.77f*T,Pan,.37f);
+            }
+            else if(Heavy)
+            {
+                Snarl(.003f,.62f*T,Pan,1.13f);
+                Bark(.546f*T,.424f*T,Pan,1.24f,false);
+            }
+            else Bark(.136f*T,.8f*T,Pan,1.17f,false);
+        }
+        else if(ActorVoice==EVoice::Ferryman)
         {
             Harness(.003f,Pan,Heavy?.96f:.65f,false);
             Drown(.012f,.83f*T,Pan,Spell?.69f:Heavy?1.05f:.79f,false);
@@ -655,6 +898,16 @@ class FTake
         if(TargetVoice==EVoice::Sentinel)Shell(At,P,1.54f*Gain,.164f);
         else if(TargetVoice==EVoice::Ferryman)Drown(At,Span,P,Gain,true);
         else if(TargetVoice==EVoice::Gryphon)Cry(At,Span,P,.78f*Gain,true);
+        else if(TargetVoice==EVoice::Archer)
+        {
+            Lamp(At,P,.88f*Gain);
+            Mask(At,Span,P,Gain,true);
+        }
+        else if(TargetVoice==EVoice::Hound)
+        {
+            Tiles(At,P,1.22f*Gain);
+            Bark(At,Span,P,Gain,true);
+        }
         else Hiss(At,Span,P,.91f*Gain,true);
     }
 
@@ -682,6 +935,21 @@ class FTake
             Feathers(.19f*T,.43f*T,Pan,1.14f);
             Feathers(.56f*T,.37f*T,Pan,.73f);
         }
+        else if(ActorVoice==EVoice::Archer)
+        {
+            Mask(.004f,.61f*T,Pan,1.14f,true);
+            Quiver(.404f*T,.47f*T,Pan-.094f,1.17f);
+            Lamp(.619f*T,Pan+.087f,1.22f);
+            Lamp(.762f*T,Pan+.121f,.47f);
+        }
+        else if(ActorVoice==EVoice::Hound)
+        {
+            Bark(.003f,.43f*T,Pan,.96f,true);
+            Arc(.16f*T,.71f*T,571,108,.57f,Pan,Pan+.082f,.31f);
+            Tiles(.399f*T,Pan,.9f);
+            Tiles(.616f*T,Pan+.09f,1.16f);
+            Scatter(.619f*T,.31f*T,Pan,.41f,14,.72f);
+        }
         else
         {
             Hiss(.005f,.72f*T,Pan,1.14f,true);
@@ -693,7 +961,7 @@ class FTake
 
     void Strike()
     {
-        const bool Arrow=Stock.Shape==EFamily::Bow;
+        const bool Arrow=IsArrow();
         const bool Plate=E.Material=="plate",Hard=Plate||E.Material=="mail";
         const bool Ground=E.Material=="stone"||E.Material=="wood";
         const float Mass=(Heavy||E.Critical)?Stock.Weight*1.28f:Stock.Weight;
@@ -777,7 +1045,7 @@ class FTake
             Weight(.002f,Pan,Stock.Weight,.59f);
         }
         if(!E.Spell.IsNone())Magic(true);
-        else if(Stock.Shape==EFamily::Bow)
+        else if(IsArrow())
         {
             Arc(.014f,.179f,1219,536,.109f,Pan,Other,.08f,false);
             Ring(.007f,382,.21f,.056f,Pan);
@@ -847,6 +1115,19 @@ class FTake
         const auto K=E.Kind;
         if(ActorVoice!=EVoice::Person)
         {
+            if(ActorVoice==EVoice::Archer&&IsArrow()&&E.Spell.IsNone()&&
+               (K=="wind"||K=="charge"||K=="fire"||K=="reload")){ArcherBow();return;}
+            if((ActorVoice==EVoice::Hound||ActorVoice==EVoice::Archer)&&K=="cast")
+            {
+                Magic();
+                if(ActorVoice==EVoice::Hound)
+                {
+                    Bark(.003f,.299f,Pan,.61f,false);
+                    Arc(.005f,.58f,611,137,.55f,Pan,Pan-Side*.14f,.121f);
+                }
+                else Lamp(.029f,Pan,.9f);
+                return;
+            }
             if(K=="wind"||K=="charge"){Telegraph();return;}
             if(K=="step"){Footfall();return;}
             if(K=="down"){Collapse();return;}
@@ -868,10 +1149,13 @@ class FTake
         else if(K=="dodge")
         {
             const float To=Pan+.27f*Side;
-            Sole(.004f,Pan,.89f);
+            if(ActorVoice==EVoice::Hound)Pads(.004f,Pan,.81f);
+            else Sole(.004f,Pan,.89f);
             Arc(.012f,.247f,694,206,.33f,Pan,To,.46f);
+            if(ActorVoice==EVoice::Hound){Pads(.213f,To,.94f);return;}
             Leather(.029f,.277f,Pan,.93f);
             Sole(.254f,To,.81f);
+            if(ActorVoice==EVoice::Archer)Quiver(.034f,.28f,Pan,.84f);
         }
         else if(K=="down")
         {
@@ -962,8 +1246,9 @@ class FTake
         // Remove the subsonic offset of the pulse-driven vocals only.
         const bool Hurt=E.Kind=="impact"||E.Kind=="break";
         const EVoice Vocal=Hurt?TargetVoice:ActorVoice;
-        const bool Pulses=Vocal==EVoice::Ferryman||Vocal==EVoice::Gryphon;
-        const float Bass=Pulses&&(Hurt||E.Kind=="wind"||E.Kind=="charge"||E.Kind=="down")?
+        const bool Pulses=Vocal==EVoice::Ferryman||Vocal==EVoice::Gryphon||Vocal==EVoice::Hound;
+        const float Bass=Pulses&&(Hurt||E.Kind=="wind"||E.Kind=="charge"||E.Kind=="down"||
+            (Vocal==EVoice::Hound&&E.Kind=="cast"))?
             1.f-FMath::Exp(-Tau*29.f/Rate):0.f;
         float L=0.f,R=0.f,Peak=.0001f,LowL=0.f,LowR=0.f;
         for(int32 I=0;I<N;++I)
@@ -1038,7 +1323,8 @@ void FYardAudio::Play(UWorld* World,const FYardEvent& Event)
     if(!Shape.Priority)return;
     const bool Begin=Kind=="wind"||Kind=="charge"||Kind=="reload";
     const bool Contact=Kind=="impact"||Kind=="parry"||Kind=="block"||Kind=="break";
-    const bool End=Contact||Kind=="miss"||Kind=="cast"||Kind=="heal"||Kind=="fire"||Kind=="swing"||Kind=="dodge";
+    const bool End=((Contact||Kind=="miss")&&!RegiaYardSound::InFlight(Event))||
+        Kind=="cast"||Kind=="heal"||Kind=="fire"||Kind=="swing"||Kind=="dodge";
     const auto Cancel=[&](FName Preparation,int32 Actor)
     {
         const bool Prep=Preparation=="wind"||Preparation=="charge"||Preparation=="reload";
@@ -1320,7 +1606,7 @@ bool FYardAudio::Verify(FString& Report)
     const int32 Original=Cases;
     // Hold the gear, spell, seed and position constant so differences
     // here must come from the body, not the borrowed weapon profile.
-    const FName Roster[]={NAME_None,"ferryman","sentinel","gryphon","basilisk"};
+    const FName Roster[]={NAME_None,"ferryman","sentinel","gryphon","basilisk","archer","hound"};
     const FName Sounds[]={"step","wind","charge","impact","break","down"};
     TArray<TArray<int16>> Takes;
     for(const FName Sound:Sounds)
@@ -1346,6 +1632,37 @@ bool FYardAudio::Verify(FString& Report)
             Takes.Add(A);
         }
     }
+    // Exercise the real held shot, release, nock and close shove. The
+    // draw cue ends at full tension, even when the hold continues.
+    E=FYardEvent{};
+    E.Actor=1;E.Target=0;E.Pan=.81f;E.Distance=509.f;E.Seed=1150;
+    const auto Match=[&](FName Id,FName Sound,FName Action,float Length,float Contact=0.f)
+    {
+        E.Creature=Id;E.Action=Action;E.Duration=Length;E.Contact=Contact;
+        if(!Sample(Sound)||Power(A,1)<=Power(A,0))return Bad(TEXT("hunt pan"));
+        if(Sound=="charge"||Sound=="wind"||Sound=="reload")
+        {
+            const float Span=Action=="draw"?.76f:Sound=="reload"?Length:Contact;
+            if(A.Num()!=2*FMath::RoundToInt(Rate*Span))return Bad(TEXT("hunt action timing"));
+        }
+        if(!Render(E,28,B)||B==A)return Bad(TEXT("hunt variation"));
+        FYardEvent Human=E;
+        Human.Creature=NAME_None;
+        if(!Render(Human,27,B)||B==A)return Bad(TEXT("borrowed weapon sound"));
+        return true;
+    };
+    E.Weapon="bow";
+    if(!Match("archer","charge","draw",2.5f)||!Match("archer","wind","heavy",.46f,.09f)||
+        !Match("archer","fire","heavy",.46f,.09f)||!RegiaYardSound::InFlight(E)||
+        !Match("archer","reload","reload",.39f)||!Match("archer","wind","bash",.63f,.225f)||
+        !Match("archer","impact","bash",.63f,.225f)||RegiaYardSound::InFlight(E))return Bad(TEXT("archer"));
+    E.Spell="spark";
+    if(!Match("archer","charge","cast",.54f,.54f*.59f)||!Match("archer","cast","cast",.54f))return false;
+    E.Spell=NAME_None;E.Weapon="axe";
+    if(!Match("hound","swing","light",.82f)||!Match("hound","miss","light",.82f)||
+        !Match("hound","impact","heavy",1.17f)||RegiaYardSound::InFlight(E))return Bad(TEXT("bite"));
+    E.Spell="flame";
+    if(!Match("hound","cast","cast",.8f)||!RegiaYardSound::InFlight(E))return Bad(TEXT("kiln breath"));
     Report+=FString::Printf(TEXT("Hunt audio cases=%d distinct=1 timing=1\n"),Cases-Original);
     return true;
 }

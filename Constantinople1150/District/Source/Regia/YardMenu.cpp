@@ -48,6 +48,9 @@ void FYardMenu::InspectCamera(const FYard& Game,float Dt,FVector& Target,float& 
             };
             FVector Pivot=Point(Pin);
             float Size=Frame->Size,Angle=Frame->Angle;
+            // Look just inside the raised sword. Its blade crosses the
+            // centre of the seal from the usual three-quarter view.
+            if(Part=="charm"&&Actor.Weapon()=="sword")Angle=27.f;
             if(Part=="weapon")
             {
                 Pivot=FMath::Lerp(Point(Bow?"left":"right"),Pivot,.53);
@@ -664,6 +667,17 @@ void FYardMenu::StageShot(FYard& Game,FName Shot,int32 Frame)
     {
         if(!Game.SaveEnabled)Activate(Game,Action);
     };
+    if(Shot=="Fare"&&!Game.SaveEnabled)
+    {
+        if(Socket!="charm")Use({"socket","charm"});
+        Pick("fare");
+        if(Frame>=4&&!Inspecting)Use({"inspect",NAME_None});
+        if(Frame==30)Use({"equip","fare"});
+        const float U=FMath::Clamp(Frame/119.f,0.f,1.f);
+        Game.PreviewYaw=FMath::Lerp(3.f,-8.f,U*U*(3.f-2.f*U));
+        Game.PreviewZoom=1.f;
+        return;
+    }
     if(Shot=="Fitting")
     {
         // The short edit continues the last view of Arm. Request 300 frames
