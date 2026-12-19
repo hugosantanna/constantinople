@@ -1,0 +1,428 @@
+"""Walk from the first loaf to the courier chapter using live controls.
+
+Each case starts in a fresh Chrome profile and never writes a fixture or
+advances a clock. The inspection hook reads the same approach and hand cue
+that drive the visible HUD. Run --only public for a short untimed journey.
+"""
+import argparse
+from time import monotonic
+
+from playwright.sync_api import expect
+
+from table_journey import Walk
+from trial_cast import capture_argument, cast_argument, trial_cast
+from views import WORK, browser_page
+
+
+class Post(Walk):
+    def __init__(self, page, args, locale):
+        super().__init__(page, args, locale)
+        self.chapter = 'The Third Knock' if locale == 'en' else 'A terceira batida'
+        self.passed = set()
+
+    def capture(self, name):
+        if self.args.captures or name == 'failure':
+            path = self.args.output / f'knock-{self.lang}-{self.case}-{name}.png'
+            self.page.screenshot(path=path, animations='disabled')
+
+    def snapshot(self):
+        return self.page.evaluate("""() => {
+            const {c} = window.chronicle, k = c.knock
+            return {
+                ending:c.story.ending, quay:c.quay.outcome.id, basket:c.basket.outcome.id,
+                table:c.table.outcome.id, state:k.state, interrupted:k.interrupted, target:k.target,
+                complete:k.complete, round:k.round, xp:c.game.xp, coins:c.game.coins,
+                history:k.history.map(r=>[r.id,r.to,r.plan,r.result,r.decision]), decision:k.outcome?.id,
+                claims:c.game.claimed.filter(s=>s.startsWith('district.knock.'))
+            }
+        }""")
+
+    def line(self, actor, phase, packet=False):
+        self.wait('talk')
+        role = {'milion': 'stranger', 'well': 'zoe'}.get(actor, actor)
+        self.page.wait_for_function("""([speaker, phase]) => {
+            const a=window.chronicle
+            return a.speaker?.id===speaker && a.dialogue?.node.startsWith('knock.'+phase+'.')
+        }""", arg=[actor, phase], timeout=4500)
+        check = self.page.evaluate(r"""() => {
+            const {dialogue:d,l}=window.chronicle
+            const text=document.body.innerText.replace(/\s+/g,' ')
+            return [d.text,...d.choices.map(c=>c.text)].every(s=>text.includes(l(s).replace(/\s+/g,' ')))
+                && document.querySelector('#interface').scrollWidth<=innerWidth+1
+        }""")
+        assert check, (actor, phase)
+        if packet and self.args.require_cast:
+            self.page.wait_for_function("""id => {
+                const a=chronicle.stage.cast.actors[id]
+                return a?.object.visible && a.current==='show_letter' && a.equipped==='letter' && a.prop?.visible && a.elapsed>.8
+            }""", arg=role, timeout=7500)
+        self.capture(f'{self.snapshot()["round"]}-{phase}-{actor}')
+
+    def begin(self):
+        self.basket('trial')
+        self.opening()
+        self.quiet()
+        self.click('hired')
+        self.wait('talk')
+        self.key('Escape')
+        self.wait('play')
+        self.prior = self.snapshot()
+        assert self.prior['table'] == 'hired' and self.prior['claims'] == []
+        self.visit('irene')
+        self.line('irene', 'offer', True)
+        self.click('read back')
+
+    def reload_delivery(self, ending=None):
+        before = self.snapshot()
+        self.page.reload(wait_until='domcontentloaded')
+        self.click('slots')
+        self.wait('slots')
+        label = self.find('[data-action="slot-0"] .slot-story')
+        expect(label).to_contain_text(self.chapter + ' · ')
+        if ending:
+            expect(label).to_contain_text(ending)
+        assert label.evaluate('e => e.scrollWidth - e.clientWidth') <= 1, label.inner_text()
+        self.capture('slot-' + before['state']['phase'])
+        self.click('slot-0')
+        self.wait('play', 90000)
+        after = self.snapshot()
+        if before['state']['phase'] == 'courier':
+            assert after['interrupted'] == 'courier' and after['state']['phase'] == 'plan', after
+            assert after['state']['to'] == before['state']['to']
+            for key in ['history', 'claims', 'xp', 'coins']:
+                assert before[key] == after[key]
+            assert not self.page.evaluate('!!chronicle.c.encounter')
+        else:
+            assert before == after
+
+    def enter_street(self, choice, plan):
+        self.click(choice)
+        self.line('irene', 'plan')
+        self.start_delivery(plan)
+
+    def start_delivery(self, plan):
+        self.click(plan)
+        self.wait('play')
+        self.page.wait_for_function("chronicle.c.encounter?.type==='courier' && chronicle.c.knock.active")
+        assert self.page.evaluate("""plan => {
+            const c=chronicle.c, e=c.encounter
+            return e.challenge.plan===plan && e.watchers.length===3 && c.mustWalk && !c.game.duel
+        }""", plan)
+        if self.args.require_cast and self.page.evaluate('!!chronicle.c.encounter?.pass'):
+            self.handoff('irene')
+        self.page.wait_for_function('chronicle.c.encounter?.running', timeout=10000)
+        expect(self.find('.letter-route')).to_be_visible()
+        expect(self.find('.letter-alert[aria-live="polite"]')).not_to_be_empty()
+        if self.args.require_watch:
+            assert self.page.evaluate("""() => {
+                const {c,stage}=chronicle
+                return c.encounter.watchers.every(n=>{
+                    const a=stage.cast.actors[n.id]
+                    return a?.id===n.id && ['signal','reach','search','stagger'].every(id=>a.clips[id])
+                })
+            }"""), 'Missing dedicated watcher takes'
+        self.capture('street-' + plan)
+
+    def handoff(self, reader):
+        """A blocked mark can legitimately cut straight to the street."""
+        result = self.page.evaluate("""id => new Promise(resolve=>{
+            const {stage,c}=chronicle
+            const actors=stage.cast.actors, player=actors.player, receiver=actors[id]
+            const packet=actor=>actor.equipped==='letter' && actor.prop?.visible
+            const seen=new Set()
+            const deadline=performance.now()+10000
+            function frame() {
+                if (performance.now()>deadline) return resolve(['timeout'])
+                const beat=c.encounter?.pass
+                if(!beat || beat.time>1.24) return resolve([...seen])
+                if(!beat.walking && beat.time>.1 && player.object.visible && receiver?.object.visible &&
+                  player.current==='pass_letter' && receiver.current==='show_letter') {
+                    if(packet(receiver) && packet(player)) return resolve(['duplicate'])
+                    if(packet(receiver)) seen.add(id)
+                    if(packet(player)) seen.add('player')
+                }
+                requestAnimationFrame(frame)
+            }
+            frame()
+        })""", reader)
+        if not result:
+            return
+        expected = [reader, 'player'] if reader == 'irene' else ['player', reader]
+        assert result == expected, (reader, result)
+        self.passed.add(reader)
+        self.capture(f'handoff-{reader}')
+
+    def pause_and_return(self):
+        self.key('j')
+        self.wait('journal')
+        expect(self.find('[data-action="knock-resume"]')).to_be_visible()
+        self.key('m')
+        self.wait('map')
+        expect(self.find('.destination')).to_have_count(1)
+        expect(self.find('.map-page [data-action="visit"]')).to_have_count(0)
+        expect(self.find('.map-page [data-action="follow"]')).to_have_count(0)
+        self.click('knock-resume')
+        self.wait('play')
+        self.key('Escape')
+        self.wait('pause')
+        expect(self.find('.pause-page')).to_contain_text(self.chapter)
+        current = 'chronicle.c.encounter.elapsed'
+        old = self.page.evaluate(current)
+        self.page.wait_for_timeout(300)
+        assert self.page.evaluate(current) == old
+        self.click('withdraw')
+        self.wait('play')
+        assert self.snapshot()['state']['result'] == 'withdraw'
+        self.retry()
+
+    def retry(self):
+        self.visit('irene')
+        self.line('irene', 'retry')
+
+    def move(self, defend=True, throw=False, challenge=False):
+        """Guard on the reaching arm. Stop sprinting before exhaustion."""
+        keys = self.page.keyboard
+        held = set()
+        actions = set()
+        arriving = False
+
+        def press(name, on):
+            if on and name not in held:
+                keys.down(name)
+                held.add(name)
+            elif not on and name in held:
+                keys.up(name)
+                held.remove(name)
+
+        try:
+            for name in ('w', 'f'):
+                press(name, True)
+            deadline = monotonic() + 105
+            while monotonic() < deadline:
+                data = self.page.evaluate("""() => {
+                    const {c,stage}=chronicle, e=c.encounter
+                    if(!e || !c.knock.active) return null
+                    const g=e.observed()
+                    const actor=stage.cast.actors[g.watcher.id]
+                    return { contact:g.contact, time:e.elapsed, target:g.watcher.gap, stamina:c.game.stamina,
+                        decoys:g.decoys, busy:!!e.hand, defended:e.defended,
+                        reader:e.pass?.reader.id, action:actor?.object.visible && actor.current,
+                        chased:e.watchers.some(n=>['signal','chase','reach'].includes(n.mode)) }
+                }""")
+                if not data:
+                    break
+                first_seen = data['action'] not in actions
+                actions.add(data['action'])
+                if self.args.require_cast and data.get('reader') and not arriving:
+                    arriving = True
+                    self.handoff(data['reader'])
+                    continue
+                if throw and data['target'] < 8 and data['decoys'] > 0 and not data['busy']:
+                    self.key('e')
+                    self.page.wait_for_function('chronicle.c.encounter?.hand?.action==="drop_decoy"', timeout=1800)
+                    if self.args.require_cast:
+                        self.page.wait_for_function("""() => {
+                            const a=chronicle.stage.cast.actors.player
+                            return a.current==='drop_decoy' && a.equipped==='decoy' && a.prop?.visible
+                        }""", timeout=1500)
+                    self.page.wait_for_function('n=>chronicle.c.encounter?.decoys<n', arg=data['decoys'], timeout=3200)
+                    if self.args.require_cast:
+                        self.page.wait_for_function("""() => {
+                            const cast=chronicle.stage.cast
+                            const d=chronicle.c.encounter?.drops?.at(-1)
+                            return !cast.actors.player.equipped && cast.post.paper.some(p=>p.visible) && d?.age>.29
+                        }""", timeout=2000)
+                        self.capture('decoy-' + str(self.snapshot()['round']))
+                    throw = False
+                contact = data['contact']
+                # Readiness remains latched at contact even if the next frame
+                # comes late. A plain block costs stamina, so save a margin.
+                # For the two interception checks, draw attention by running,
+                # then stand where the watcher can see the letter. A quiet
+                # walk may slip by unnoticed and never test the reaching arm.
+                invite = (challenge or not defend) and not data['defended']
+                press('w', not (invite and data['chased']))
+                press('Shift', invite or (defend and data['time'] < 4 and data['stamina'] > 60))
+                press('x', defend and contact is not None and contact < .31)
+                if not defend and first_seen and data['action'] in ('signal', 'reach'):
+                    self.capture('watch-' + data['action'])
+                self.page.wait_for_timeout(28)
+            else:
+                raise TimeoutError('The courier is still on the road')
+            assert not throw, 'No packet was cast'
+        finally:
+            for name in held:
+                keys.up(name)
+        end = self.snapshot()['state']
+        print('Street', self.lang, self.case, end, flush=True)
+        if self.args.require_watch and (not defend or challenge):
+            assert {'signal', 'reach'} <= actions, actions
+        if not defend:
+            assert end['result'] == 'lost', end
+            self.retry()
+            return
+        assert end['result'] in ('guard', 'crowd', 'clean'), end
+        if challenge:
+            assert end['result'] == 'guard', end
+        self.reach(end['to'])
+        self.line(end['to'], 'reply', True)
+
+    def answer(self, id, expect_end=False):
+        before = self.snapshot()
+        self.click(id)
+        self.line(before['state']['to'], 'close')
+        self.key('Escape')
+        self.wait('play')
+        after = self.snapshot()
+        assert after['complete'] == expect_end, after
+        for key in ('ending', 'basket', 'table', 'quay'):
+            assert after[key] == self.prior[key]
+        n = before['round']
+        assert len(after['claims']) == min(n, 3), after
+        assert after['history'][-1][-1] == id
+        if n <= 3:
+            xp = (22 if n == 3 else 16) + (2 if before['state']['result'] == 'clean' else 0)
+            coins = 0 if before['state']['result'] == 'public' else 2 if n == 3 else 1
+            assert after['xp'] == before['xp'] + xp and after['coins'] == before['coins'] + coins
+        else:
+            assert after['claims'] == before['claims']
+            assert after['xp'] == before['xp'] and after['coins'] == before['coins']
+        if not expect_end:
+            self.visit('irene')
+            self.line('irene', 'offer', True)
+
+    def read(self, id, expect_end=False):
+        self.click('public')
+        self.line('irene', 'reply')
+        self.answer(id, expect_end)
+
+    def journal(self):
+        self.key('j')
+        self.wait('journal')
+        expect(self.find('.letter-card h2')).to_have_text(self.chapter)
+        expect(self.find('.letter-card')).to_contain_text(self.page.evaluate('chronicle.l(chronicle.c.knock.outcome.text)'))
+        self.capture('journal')
+        for i in [1, 2, 3]:
+            self.click('letter-' + str(i))
+            expect(self.find('.letter-face:visible blockquote')).to_have_text(
+                self.page.evaluate('i=>chronicle.l(chronicle.c.knock.history[i].letter)', i - 1))
+        self.click('letter-past')
+        expect(self.find('.letter-prior')).to_have_count(3)
+        expect(self.find('.letter-prior').first).to_contain_text(self.title)
+        self.key('Escape')
+        self.wait('play')
+
+    def journey(self, case):
+        self.case = case
+        print('Knock', self.lang, self.case, flush=True)
+        self.begin()
+        if case == 'public':
+            self.read('share')
+            self.click('read last back')
+            self.read('keep')
+            self.read('share', True)
+            expected = ('chorus', 'The square replies', 'A praça responde')
+        elif case == 'retry':
+            self.enter_street('workers', 'decoy')
+            self.pause_and_return()
+            self.click('retry')
+            self.start_delivery('plain')
+            self.reload_delivery()
+            self.visit('irene')
+            self.line('irene', 'plan')
+            self.start_delivery('plain')
+            self.move(defend=False)
+            assert self.snapshot()['claims'] == []
+            self.read('keep')
+            self.read('share')
+            self.read('keep', True)
+            expected = ('threshold', 'The open door', 'A porta aberta')
+        else:
+            self.enter_street('kin', 'relay')
+            self.key('q')
+            self.page.wait_for_function('chronicle.c.encounter?.observed().checking', timeout=3000)
+            if self.args.require_cast:
+                self.page.wait_for_function("""() => {
+                    const cast=chronicle.stage.cast
+                    const a=cast.showHands ? cast.arms : cast.actors.player
+                    return a?.object.visible && a.current==='check_letter' && a.equipped==='letter'
+                        && a.prop?.visible && a.elapsed>.75
+                }""", timeout=4500)
+            else:
+                self.page.wait_for_timeout(600)
+            self.capture('inspecting')
+            self.key('q')
+            self.move(throw=True)
+            self.answer('keep')
+            self.enter_street('workers', 'plain')
+            self.move()
+            self.answer('share')
+            self.enter_street('kin', 'decoy')
+            self.move(throw=True)
+            self.answer('knock', True)
+            expected = ('third', 'Two marks together', 'Duas marcas juntas')
+        assert self.snapshot()['decision'] == expected[0]
+        self.journal()
+        self.reload_delivery(expected[1 if self.lang == 'en' else 2])
+        self.visit('irene')
+        self.line('irene', 'done', True)
+        self.click('round')
+        if self.case == 'split':
+            self.enter_street('workers', 'plain')
+            self.move(challenge=True)
+            self.answer('share', True)
+            self.journal()
+            assert len(self.snapshot()['history']) == 4
+            assert self.snapshot()['decision'] == expected[0]
+            if self.args.require_cast:
+                assert self.passed == {'irene', 'stranger'}, self.passed
+        else:
+            self.click('enough')
+            self.key('Escape')
+            self.wait('play')
+        self.visit('leon')
+        expect(self.find('body')).to_contain_text(self.page.evaluate("chronicle.l(chronicle.c.table.echo('leon'))"))
+        self.key('Escape')
+        self.wait('play')
+        assert not self.page.evaluate('chronicle.stage.district.stats.errors')
+        print('Verified', self.lang, self.case, self.snapshot()['history'], flush=True)
+
+
+def run(args):
+    args.output.mkdir(exist_ok=True, parents=True)
+    for lang in ('en', 'pt') if args.lang == 'both' else [args.lang]:
+        for case in args.only:
+            errors = []
+            with trial_cast(args.library), browser_page(args.width, args.height, errors=errors) as page:
+                page.set_default_timeout(16000)
+                walk = Post(page, args, lang)
+                try:
+                    page.goto(f'/?inspect=1&profile={args.profile}&lang={lang}', wait_until='domcontentloaded')
+                    walk.journey(case)
+                except Exception:
+                    walk.capture('failure')
+                    print(page.locator('body').inner_text()[:700], flush=True)
+                    print(page.evaluate("""() => {
+                        const c=window.chronicle?.c
+                        return {phase:c?.knock?.state, encounter:c?.encounter?.type, near:c?.nearby()?.id,
+                            time:c?.encounter?.elapsed, stamina:c?.game.stamina, action:window.chronicle?.dialogue?.node}
+                    }"""), flush=True)
+                    raise
+            if errors:
+                raise RuntimeError(errors[:3])
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    cases = ['public', 'retry', 'split']
+    parser.add_argument('--only', nargs='+', choices=cases, default=cases)
+    parser.add_argument('--lang', choices=['en', 'pt', 'both'], default='both')
+    parser.add_argument('--profile', choices=['light', 'high', 'study'], default='light')
+    parser.add_argument('--width', type=int, default=1280)
+    parser.add_argument('--height', type=int, default=720)
+    parser.add_argument('--captures', action='store_true')
+    parser.add_argument('--require-cast', action='store_true')
+    parser.add_argument('--require-watch', action='store_true', help='Require dedicated hired guards and their gestures')
+    cast_argument(parser)
+    capture_argument(parser, WORK / 'Story' / 'QA' / 'Knock')
+    run(parser.parse_args())
