@@ -108,6 +108,15 @@ class Matching(unittest.TestCase):
         _,pt=film.headings(dict(audio=dict(events=events),language='pt'))
         self.assertEqual(pt[2][2],'Escolha seu personagem')
 
+    def test_controller_edges_on_next_tick(self):
+        events=film.cues(self.tsv)
+        for event in events:
+            if event['kind'] in ('choice','seal'):
+                event['frame']+=1
+                event['sample']+=1600
+        _,marks=film.headings(dict(audio=dict(events=events),language='en'))
+        self.assertEqual([item[0] for item in marks],[0,539,619,959,1041])
+
     def test_missing_or_shifted_cues(self):
         data=self.tsv.read_text(encoding='utf-8')
         for before,after in [('27840','57840'),('catch','lift'),('choice\t4','choice\t2'),

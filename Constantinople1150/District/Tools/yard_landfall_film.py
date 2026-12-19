@@ -204,8 +204,12 @@ def headings(report):
     labels=['A travessia','Quem é você?','Escolha seu personagem','O selo','No cais'] if pt else [
         'Aboard the skiff','Who are you?','Choose your character','The seal','On the pier']
     name='Constantinopla 1150 · Chegada' if pt else 'Constantinople 1150 · Landfall'
-    question=next(e['frame'] for e in report['audio']['events'] if e['kind']=='tablet')
-    starts=[0,question,PREVIEW,HEARD,LAND,COUNT]
+    def first(kind):
+        return next(e['frame'] for e in report['audio']['events'] if e['kind']==kind)
+    # The game can consume a queued button on the following tick. Seek to
+    # the actual pose and seal cues. Both final Enter edges use that clock.
+    seal=first('seal')
+    starts=[0,first('tablet'),first('choice'),seal,LAND+(seal-HEARD),COUNT]
     points=list(zip(starts[:-1],starts[1:],labels))
     text=[';FFMETADATA1','title='+name,'artist='+ARTIST,'comment=Unreal Engine · Development build']
     for a,b,label in points:
@@ -239,6 +243,7 @@ def encode(folder,mix,report,output,thread_count=2):
         raw,points=headings(report)
         report['chapters']=points
         meta.write_text(raw,encoding='utf-8')
+        force=','.join(f'{a/30:.9f}' for a,_,_ in points)
         print('Encoding one uninterrupted take',flush=True)
         reel.ffmpeg('-threads',thread_count,'-framerate',30,'-start_number',0,'-start_number_range',1,
                     '-i',folder/'Landfall_%05d.png','-i',audio,'-f','ffmetadata','-i',meta,
@@ -247,8 +252,14 @@ def encode(folder,mix,report,output,thread_count=2):
                     '-r',30,'-fps_mode','cfr','-video_track_timescale',30000,'-movie_timescale',30000,
                     '-c:v','libx264','-profile:v','high','-level:v','4.1','-preset','veryfast','-crf',16,
                     '-threads',thread_count,'-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709',
-                    '-c:a','aac','-b:a','256k','-ar',RATE,'-ac',2,'-movflags','+faststart',movie)
+                    '-force_key_frames',force,'-c:a','aac','-b:a','256k','-ar',RATE,'-ac',2,'-movflags','+faststart',movie)
         report['movie']=verify(movie,points,thread_count)
+        keys=subprocess.check_output([reel.tool('ffprobe'),'-v','error','-threads',str(thread_count),'-skip_frame','nokey',
+             '-select_streams','v:0','-show_frames','-show_entries','frame=pts_time','-of','json',str(movie)])
+        seeks={round(float(frame['pts_time'])*30) for frame in json.loads(keys)['frames']}
+        if any(a not in seeks for a,_,_ in points):
+            raise ValueError('Missing chapter keyframe')
+        report['movie']['chapter_keyframes']=True
         publish(movie,output,report)
     print(output,report['movie'])
 
