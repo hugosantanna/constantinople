@@ -1,0 +1,31 @@
+# Running a development checkout on Windows
+
+The default Unreal project and release launcher remain as described in the [source checkout](Constantinople1150/README.md#source-checkout-on-windows). After creating the virtual environment and installing dependencies, double-click **Develop.cmd** in the repository root, or run the commands below there. They use the checkout's own environment and leave the machine's PATH unchanged.
+
+| Command | Result |
+| --- | --- |
+| `Develop.cmd Doctor` | Show resolved tools, engine directory and available project data. |
+| `Develop.cmd Access` | Check the current GitHub CLI user, repository role and remote HEAD. No push. |
+| `Develop.cmd Shell` | Open a PowerShell prompt configured for this checkout. |
+| `Develop.cmd Code` | Open the source tree in VS Code. |
+| `Develop.cmd Verify` | Check local Git LFS objects, Python package compatibility and source hashes. |
+| `Develop.cmd City` | Open the aerial study in the default browser. |
+| `Develop.cmd Study` | Regenerate the terrain study and take three offline reference views using installed Chrome. |
+| `Develop.cmd Geometry -CheckCloth` | Build the district and test generated geometry, animation and clothing. |
+| `Develop.cmd Master -Area Bread` | Generate and reopen a new Blender master. Use `-Area Weaver`, `Well` or `Nave` for other locations. |
+| `Develop.cmd Import` | Reuse an existing bake, build the Unreal editor module, import the district and run the ground-only bread trade check. |
+| `Develop.cmd Play` | Start the imported map in a game window using the editor runtime. |
+| `Develop.cmd Editor` | Open the imported project in Unreal Editor. |
+| `Develop.cmd Review -Route Shoulder` | Run a repeatable offscreen route with the crowd check. |
+| `Develop.cmd Build` | Rebuild from source through the editor review routes. |
+| `Develop.cmd Package` | Rebuild, package and run the project's Windows checks under a fresh development label. |
+
+In PowerShell, prefix commands with `.\`. For the first Unreal run, use **Geometry → Import → Play**. For subsequent source changes, repeat the affected stages. If an art input or generator changed, regenerate the geometry before importing again. Close active render or editor sessions before rebuilding their content. Check [the project controls](Constantinople1150/Controls.txt) for movement and the inspection routes.
+
+## Tool discovery
+
+Use 64-bit CPython 3.10, a root `.venv`, Git LFS and a C++17 compiler. The automatic clothing test needs g++ or clang++. Use Blender 5.3 for masters. The Unreal project requires **UE 5.9** and a compatible MSVC x64 toolset plus the Windows SDK. [Epic's supported versions](https://dev.epicgames.com/documentation/en-us/unreal-engine/setting-up-visual-studio-development-environment-for-cplusplus-projects-in-unreal-engine) include MSVC 14.50 and SDK 10.0.26100. [Epic's installation guide](https://dev.epicgames.com/documentation/unreal-engine/install-unreal-engine?lang=en-US) describes version selection and the Windows components.
+
+The launcher checks Epic's registry entry, installation list and common directories on fixed drives. Use `-Engine "D:\Epic Games\UE_5.9"` or set `UE_5_9` for a custom location. For Blender use `-Blender "D:\Tools\Blender\blender.exe"` or `BLENDER_EXE`. When present, local tool directories under the ignored `Work/Tools/` take precedence in the project shell. The helper accepts `Git/cmd`, `LLVM/bin`, `FFmpeg/bin`, `pwsh` and `dotnet`. It never installs software or changes a Git remote.
+
+See the [contributor notes](Constantinople1150/Docs/CONTRIBUTING.md) for what to edit, how to share a branch and where to record evidence.

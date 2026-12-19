@@ -1,0 +1,185 @@
+# The environment changes below last only for this process. Use Develop.cmd Shell
+# for a prompt, or dot-source this file with Shell from an existing terminal.
+[CmdletBinding()]
+param(
+    [Parameter(Position=0)]
+    [ValidateSet('Menu','Shell','Doctor','Access','Verify','City','Study','Geometry','Master',
+                 'Import','Editor','Play','Review','Build','Package','Code')]
+    [string]$Action='Menu',
+    [string]$Engine=$env:UE_5_9,
+    [string]$Blender=$env:BLENDER_EXE,
+    [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Area='Bread',
+    [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Name,
+    [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Label=('DistrictBuildDev'+(Get-Date -Format yyyyMMddHHmmss)),
+    [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Route='BreadTrade',
+    [switch]$CheckCloth,
+    [switch]$GroundOnly
+)
+$ErrorActionPreference='Stop'
+$repo=$PSScriptRoot
+$project=Join-Path $repo 'Constantinople1150'
+$district=Join-Path $project 'District'
+$work=Join-Path $repo 'Work'
+$env:PYTHONUTF8='1'
+$env:OPENBLAS_NUM_THREADS='1'
+$env:OMP_NUM_THREADS='2'
+$env:PYTHONUNBUFFERED='1'
+$env:PIP_CACHE_DIR=Join-Path $work 'pip-cache'
+$env:npm_config_cache=Join-Path $work 'npm-cache'
+$env:DOTNET_CLI_HOME=Join-Path $work 'dotnet-home'
+$env:NUGET_PACKAGES=Join-Path $work 'nuget'
+$env:TEMP=[IO.Directory]::CreateDirectory((Join-Path $work 'Temp')).FullName
+$env:TMP=$env:TEMP
+if (Test-Path -LiteralPath "$work\Tools\dotnet\dotnet.exe") { $env:DOTNET_ROOT="$work\Tools\dotnet" }
+$localPaths=@("$repo\.venv\Scripts","$work\Tools\Git\cmd","$work\Tools\LLVM\bin",
+              "$work\Tools\FFmpeg\bin","$work\Tools\dotnet","$work\Tools\pwsh")
+$env:Path=(@($localPaths | Where-Object { (Test-Path -LiteralPath $_) -and $_ -notin ($env:Path -split ';') }) + @($env:Path)) -join ';'
+$env:UE_LocalDataCachePath="$district\DerivedDataCache"
+[Environment]::SetEnvironmentVariable('UE-LocalDataCachePath',$env:UE_LocalDataCachePath,'Process')
+
+function Find-RegiaEngine {
+    $roots=@($Engine)
+    if (!$Engine) {
+        $registry=Get-ItemProperty -LiteralPath 'HKLM:\Software\EpicGames\Unreal Engine\5.9' -ErrorAction SilentlyContinue
+        $roots+=@($registry.InstalledDirectory)
+        $list=Join-Path $env:ProgramData 'Epic\UnrealEngineLauncher\LauncherInstalled.dat'
+        if (Test-Path -LiteralPath $list) {
+            $items=(Get-Content -LiteralPath $list -Raw | ConvertFrom-Json).InstallationList
+            $roots+=@($items | Where-Object { $_.AppName -eq 'UE_5.9' } | ForEach-Object InstallLocation)
+        }
+        foreach ($drive in [IO.DriveInfo]::GetDrives()) {
+            if ($drive.DriveType -ne 'Fixed' -or !$drive.IsReady) { continue }
+            $roots+=@((Join-Path $drive.Name 'Epic Games\UE_5.9'),(Join-Path $drive.Name 'Epic\UE_5.9'))
+        }
+        $roots+=@(Join-Path $env:ProgramFiles 'Epic Games\UE_5.9')
+    }
+    foreach ($folder in $roots) {
+        if (!$folder -or !(Test-Path -LiteralPath "$folder\Engine\Build\Build.version" -ErrorAction SilentlyContinue)) { continue }
+        $v=Get-Content -Raw -LiteralPath "$folder\Engine\Build\Build.version" | ConvertFrom-Json
+        if ($v.MajorVersion -eq 5 -and $v.MinorVersion -eq 9 -and
+            (Test-Path -LiteralPath "$folder\Engine\Binaries\Win64\UnrealEditor.exe") -and
+            (Test-Path -LiteralPath "$folder\Engine\Binaries\Win64\UnrealEditor-Cmd.exe") -and
+            (Test-Path -LiteralPath "$folder\Engine\Build\BatchFiles\Build.bat")) { return $folder }
+    }
+}
+function Find-RegiaBlender {
+    if ($Blender) { if (Test-Path -LiteralPath $Blender -PathType Leaf) { return $Blender }; return }
+    $cmd=Get-Command blender.exe -ErrorAction SilentlyContinue
+    if ($cmd) { return $cmd.Source }
+    $files=Get-ChildItem -Path "$env:ProgramFiles\Blender Foundation\Blender 5.*\blender.exe",
+        "$env:LOCALAPPDATA\Programs\Blender\blender-5.*\blender.exe" -ErrorAction SilentlyContinue
+    return $files | Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+}
+function Invoke-RegiaCommand {
+    param([string]$Program,[string[]]$Arguments)
+    & $Program @Arguments
+    if ($LASTEXITCODE -ne 0) { throw "$Program exited with status $LASTEXITCODE." }
+}
+function Invoke-RegiaPython {
+    param([string[]]$Arguments)
+    $exe=Join-Path $repo '.venv\Scripts\python.exe'
+    if (!(Test-Path -LiteralPath $exe)) { throw 'Create the .venv at the repository root. See Constantinople1150/README.md.' }
+    Invoke-RegiaCommand $exe (@('-X','utf8')+$Arguments)
+}
+function Show-RegiaTools {
+    foreach ($tool in 'git.exe','gh.exe','python.exe','g++.exe','clang++.exe','cl.exe',
+                          'node.exe','npm.cmd','ffmpeg.exe','ffprobe.exe','code.cmd') {
+        $cmd=Get-Command $tool -ErrorAction SilentlyContinue
+        if ($cmd) { Write-Host ('{0,-19}{1}' -f $tool,$cmd.Source) }
+    }
+    if (Get-Command git.exe -ErrorAction SilentlyContinue) {
+        git --version
+        git lfs version
+        git status --short --branch --untracked-files=no
+    }
+    if (Test-Path -LiteralPath "$repo\.venv\Scripts\python.exe") {
+        Invoke-RegiaPython @('-c',"import sys; print('Environment',sys.version.split()[0],sys.prefix)")
+    } else { Write-Warning 'Missing .venv at the repository root.' }
+    $vs=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Microsoft Visual Studio\Installer\vswhere.exe'
+    if (Test-Path -LiteralPath $vs) {
+        $versions=& $vs -products '*' -version '[17.14,)' -property installationPath
+        foreach ($root in $versions) {
+            Get-ChildItem -Path "$root\VC\Tools\MSVC\*\bin\Hostx64\x64\cl.exe" -ErrorAction SilentlyContinue |
+                ForEach-Object { Write-Host "MSVC x64           $($_.FullName)" }
+        }
+    }
+    Get-ChildItem -Path "$([Environment]::GetFolderPath('ProgramFilesX86'))\Windows Kits\10\Include\10.0.*\um\Windows.h" -ErrorAction SilentlyContinue |
+        Where-Object { [version]$_.Directory.Parent.Name -ge [version]'10.0.22621.0' } |
+        ForEach-Object { Write-Host "Windows SDK        $($_.Directory.Parent.Name)" }
+    if ($editorRoot) { Write-Host "Unreal Engine 5.9  $editorRoot" }
+    else { Write-Warning 'UE 5.9 not found. Supply -Engine or set UE_5_9 to the engine root.' }
+    if ($artist) { Write-Host "Blender            $artist" }
+    if (Test-Path -LiteralPath "$district\Art\Scene\world.json") { Write-Host 'District geometry found. Use Verify to check sources.' }
+    if (Test-Path -LiteralPath "$district\Content\OldCity\HagiaSophia.umap") { Write-Host 'Imported Unreal map found.' }
+}
+Set-Location -LiteralPath $repo
+$editorRoot=Find-RegiaEngine
+$artist=Find-RegiaBlender
+if ($artist) {
+    $artistFolder=Split-Path -Parent $artist
+    if ($artistFolder -notin ($env:Path -split ';')) { $env:Path="$artistFolder;$env:Path" }
+}
+if ($Action -eq 'Menu') {
+    Write-Host 'Constantinople 1150  |  Development' -ForegroundColor Yellow
+    Write-Host '1  Aerial city       2  Check sources     3  Open VS Code'
+    Write-Host '4  Bake district     5  Build and import  6  Play in Unreal'
+    Write-Host '7  Unreal Editor     8  Blender master    9  Tool locations'
+    $menu=@{ '1'='City'; '2'='Verify'; '3'='Code'; '4'='Geometry'; '5'='Import';
+             '6'='Play'; '7'='Editor'; '8'='Master'; '9'='Doctor' }
+    $selected=Read-Host 'Choose a number, or press Enter to close'
+    if (!$menu.ContainsKey($selected)) { return }
+    $Action=$menu[$selected]
+    $interactive=$true
+}
+if ($Action -in 'Import','Editor','Play','Review','Build','Package' -and !$editorRoot) {
+    throw 'Install UE 5.9 in Epic Games Launcher or pass -Engine with a complete UE 5.9 directory.'
+}
+if ($Action -in 'Play','Editor','Review' -and !(Test-Path -LiteralPath "$district\Content\OldCity\HagiaSophia.umap")) {
+    throw 'The map has not been imported. Run Develop.cmd Geometry, then Develop.cmd Import.'
+}
+switch ($Action) {
+    'Shell' { Write-Host 'Project environment loaded. Run .\Develop.ps1 Doctor for paths.' }
+    'Doctor' { Show-RegiaTools }
+    'Access' {
+        Invoke-RegiaCommand 'gh' @('api','user','--jq','.login')
+        Invoke-RegiaCommand 'gh' @('repo','view','--json','nameWithOwner,viewerPermission,defaultBranchRef')
+        Invoke-RegiaCommand 'git' @('ls-remote','origin','HEAD')
+    }
+    'Verify' {
+        Invoke-RegiaCommand 'git' @('lfs','fsck')
+        Invoke-RegiaPython @('-m','pip','check')
+        Invoke-RegiaPython @("$project\verify.py")
+    }
+    'City' { Start-Process -FilePath "$project\Open City.html" }
+    'Study' {
+        Invoke-RegiaPython @("$project\City\Source\assemble.py",'--all')
+        Invoke-RegiaPython @("$project\City\Source\render.py",'overview','imperial','gate')
+    }
+    'Geometry' { & "$project\Rebuild.ps1" -GeometryOnly -CheckCloth:$CheckCloth }
+    'Build' { & "$project\Rebuild.ps1" -Engine $editorRoot -CheckCloth:$CheckCloth }
+    'Package' { & "$project\Rebuild.ps1" -Engine $editorRoot -Package -Label $Label -CheckCloth:$CheckCloth }
+    'Import' {
+        Invoke-RegiaPython @("$project\verify.py",'--scene')
+        & "$district\Tools\Run.ps1" Build -Engine $editorRoot
+        & "$district\Tools\Run.ps1" Import -Engine $editorRoot
+        & "$district\Tools\Run.ps1" Review -Engine $editorRoot -Route BreadTrade -GroundOnly -CheckCrowd
+    }
+    'Review' { & "$district\Tools\Run.ps1" Review -Engine $editorRoot -Route $Route -GroundOnly:$GroundOnly -CheckCrowd }
+    { $_ -in 'Play','Editor' } {
+        $flags=@(('"{0}\Regia.uproject"' -f $district),'-NoP4','-NoSplash','-NoLiveCoding',
+                 '-NoZenAutoLaunch','-DDC=(InstalledEnginePak,Local)',('"-LocalDataCachePath={0}\DerivedDataCache"' -f $district))
+        if ($Action -eq 'Play') { $flags+=@('/Game/OldCity/HagiaSophia','-game','-windowed','-ResX=1600','-ResY=900') }
+        Start-Process -FilePath "$editorRoot\Engine\Binaries\Win64\UnrealEditor.exe" -ArgumentList $flags
+    }
+    'Master' {
+        if (!$artist) { throw 'Install Blender 5.3 or supply -Blender with the executable path.' }
+        if (!(Test-Path -LiteralPath "$district\Art\Scene\world.json")) { throw 'Run Develop.cmd Geometry first.' }
+        if (!$Name) { $Name=$Area+(Get-Date -Format yyyyMMddHHmmss) }
+        & "$district\Tools\Masters.ps1" -Area $Area -Name $Name -Out $Name -Blender $artist
+        Invoke-RegiaCommand $artist @('--background','--factory-startup','--disable-autoexec','--threads','2',
+            '--python-exit-code','2','--python',"$district\Tools\check_master.py",'--',$Name)
+        Write-Host "Open $district\Art\Masters\$Name.blend"
+    }
+    'Code' { Invoke-RegiaCommand 'code.cmd' @('--new-window',$repo) }
+}
+if ($interactive -and $Action -notin 'City','Editor','Play','Code') { Read-Host 'Press Enter to close' | Out-Null }
