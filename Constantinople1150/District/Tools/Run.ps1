@@ -36,6 +36,9 @@ $env:REGIA_REUSE=$Reuse
 $env:REGIA_RESIDENTS=if($RefreshResidents){'1'}else{'0'}
 $env:OPENBLAS_NUM_THREADS='1'
 $flags=@('-unattended','-DDC=(InstalledEnginePak,Local)',"-LocalDataCachePath=$root\DerivedDataCache",'-NoZenAutoLaunch',"-ShaderWorkingDir=$root\Intermediate\Shaders",'-NoSplash','-NoP4','-NoLiveCoding','-NoAssetRegistryCache','-nopause','-stdout','-FullStdOutLogOutput','-corelimit=6','-ini:Engine:[DevOptions.Shaders]:NumUnusedShaderCompilingThreads=7')
+# A fresh Windows editor would otherwise append a per-install Android file
+# server token to tracked DefaultEngine.ini when this module starts.
+$flags+='-DisablePlugins=AndroidFileServer'
 function Assert-DistrictReady {
     if(Get-Process -Name blender,UnrealEditor,UnrealEditor-Cmd,Regia,Regia-Win64-Shipping -ErrorAction SilentlyContinue){throw 'A Blender or Unreal session is running. Check the shared project notice board.'}
 }
