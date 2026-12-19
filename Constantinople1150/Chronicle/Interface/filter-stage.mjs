@@ -112,6 +112,7 @@ async function start() {
   }
 
   async function onCamera(id) {
+    finish.resetTemporal('camera')
     pointCamera(id)
     lighting.adapted = null
     status.textContent = language(lang).loading
@@ -158,14 +159,14 @@ async function start() {
     else if (district.pending) poll = setTimeout(streamed, 50)
   }
 
-  function redraw(dt = 0) {
+  function redraw(dt = 0, review) {
     renderer.info.reset()
     if (track) positionTrack(dt)
     cast.update(campaign, camera, dt, { speaker, first: true })
     stage.rain.update(camera, dt)
     stage.portraits.weather(cast.actors, stage.rain, campaign.player)
     district.update(camera, dt)
-    finish.render(stage.scene, camera)
+    finish.render(stage.scene, camera, review)
     // A paused camera pays for additional frames only when panning reveals
     // more geometry. Loading completes asynchronously at the district level.
     if (district.pending && !poll && !panel.playing) poll = setTimeout(streamed, 50)
@@ -180,8 +181,10 @@ async function start() {
   }
   const panel = mountGrade({
     stage, standalone: true, views, camera: firstView.id, onCamera, onMove, redraw,
+    sampling: finish.temporalMode === 'motion' ? (query.get('compare') === '1' ? 'split-motion' : 'motion') : null,
     track: () => track,
     seek: frame => {
+      finish.resetTemporal('seek')
       track.seek(frame)
       positionTrack()
       lighting.adapted = null
@@ -194,7 +197,9 @@ async function start() {
       if (!opened) location.assign(back.href)
     }
   })
-  panel.open(query.get('group'))
+  const group = query.get('group')
+  panel.open(group)
+  if (finish.temporalMode === 'motion' && (!group || group === 'lens')) panel.switchGroup('lens')
   progress.value = 1
   loading.hidden = true
   if (query.get('inspect') === '1') window.gradeReview = { panel, stage, campaign }

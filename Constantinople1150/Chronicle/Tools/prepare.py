@@ -25,6 +25,7 @@ from stone_pack import bake_stone
 from lamp_coating import bake_coating
 from counter_contact import bake_contacts
 from rain_roofs import bake_roofs
+from street_sound import bake_street_sound
 from textile_pack import bake_textiles
 
 HERE = Path(__file__).resolve().parent
@@ -252,6 +253,7 @@ def prepare(force=False, size=512, skip_models=False):
                    contacts=bake_contacts(world, models, DISTRICT, OUTPUT, packed['input'], publish, force),
                    rain=bake_roofs(world, nav, DISTRICT, OUTPUT, packed['input'], atlas,
                                    publish, image_array, force),
+                   acoustics=bake_street_sound(world, DISTRICT, OUTPUT, packed['input'], sky, publish, force),
                    navigation=nav, sky=sky, routes=routes, sun=world['sun'], lights=world['lights'])
     if 'wares' in world:
         payload['wares'] = world['wares']

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { chooseLens, layeredGather, lensLimit, lensRadius, lensRegions, lensTile } from './lens.mjs'
+import { Temporal, temporalMode } from './temporal.mjs'
 
 // All colour inputs to this pass are linear HDR. Tone-map and encode once,
 // after lens effects and grading. The game's HUD stays at native resolution.
@@ -326,6 +327,7 @@ export class Finish {
   constructor(renderer, enabled = true) {
     this.renderer = renderer
     this.enabled = enabled && renderer.extensions.has('EXT_color_buffer_float')
+    this.temporalMode = temporalMode(this.enabled)
     this.settings = { ...filterDefaults, layered: this.enabled ? chooseLens(filterDefaults.layered) : 0 }
     if (!this.enabled) return
     this.hdr = new THREE.WebGLRenderTarget(1, 1, {
@@ -422,7 +424,11 @@ export class Finish {
     this.present(composite, null)
   }
 
-  render(scene, camera) {
+  resetTemporal(reason) {
+    this.temporal?.reset(reason)
+  }
+
+  render(scene, camera, review) {
     const r = this.renderer
     if (!this.enabled) return r.render(scene, camera)
     r.getDrawingBufferSize(this.size)
@@ -442,15 +448,38 @@ export class Finish {
     u.exposure.value = Math.max(.0001, r.toneMappingExposure)
     u.lens.value = lensRadius(projection[5], h, this.settings.focus, this.settings.aperture)
     u.limit.value = lensLimit(h)
-    r.setRenderTarget(this.hdr)
-    r.render(scene, camera)
+    const mode = review?.sampling ?? this.temporalMode
+    const active = !u.diagnostic.value && (mode === 'motion' || mode === 'tripod' || mode === 'reference')
+    let source = this.hdr
+    if (active) {
+      this.temporal ??= new Temporal(this)
+      source = this.temporal.render(scene,camera,w,h,mode,review?.cut)
+    } else {
+      this.resetTemporal(u.diagnostic.value ? 'diagnostic' : 'off')
+      r.setRenderTarget(this.hdr)
+      r.render(scene, camera)
+    }
     if (this.settings.contact > 0) this.present(this.horizon, this.shade)
+    // Compare both resolves of the identical pose and depth. The studio
+    // copies the baseline while its drawing buffer is still valid.
+    if (active && review?.baseline) {
+      this.finishSource(this.hdr,w,h)
+      review.baseline()
+    }
+    this.finishSource(source,w,h,active && mode !== 'motion')
+    this.rendered = true
+  }
+
+  finishSource(source,w,h,tripod = false) {
+    const u = this.grade.uniforms
+    u.source.value = source.texture
+    u.antialias.value = this.settings.antialias * (tripod ? .38 : 1)
     if (this.settings.bloom > 0) {
-      let prev = this.hdr
+      let prev = source
       for (const rt of this.pyramid) {
         const down = this.reduction.uniforms
         down.source.value = prev.texture
-        const first = prev === this.hdr
+        const first = prev === source
         const spread = first ? .5 : .77
         down.stepUV.value.set(spread / prev.width, spread / prev.height)
         down.threshold.value = first ? this.settings.threshold : 0
@@ -461,12 +490,12 @@ export class Finish {
     const view = u.diagnostic.value
     if (this.settings.layered && u.lens.value > 0 && view !== 1 && view !== 3) this.drawLens(w, h)
     else this.present(this.grade, null)
-    this.rendered = true
   }
 
   release() {
     if (!this.hdr) return
     this.rendered = false
+    this.temporal?.release()
     if (this.layers) for (const resource of Object.values(this.layers)) resource.dispose()
     for (const item of [this.hdr, ...this.pyramid, this.shade, this.grade, this.horizon, this.readback, this.distancePass,
       this.reduction, this.quad.geometry]) item.dispose()
