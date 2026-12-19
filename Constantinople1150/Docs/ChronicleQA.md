@@ -37,6 +37,8 @@ Use the [portrait cameras](ChroniclePortraits.md) for individual faces and the [
 
 ## Findings from the district 88 study
 
+The [first development review](ChronicleMilestone.md) records the import, Windows package, repeatable inspections, timing outliers and open art issues in the original walk.
+
 | Observation | Change and comparison |
 | --- | --- |
 | With a fixed diagonal camera, the loaf vanished behind the answers on tall screens. | Frame Anna’s eyes and the offered bread in the clear half of the screen. Inspect `04-anna` at 390 × 844 and 1280 × 720. |
