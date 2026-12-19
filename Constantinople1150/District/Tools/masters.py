@@ -53,8 +53,8 @@ areas={
     'Narthex':((-43.,0.),36.,['HallVaults']),
     'WestFront':((-49.,30.),32.,['LimeFlight','Plates']),
     'North':((-4.,-52.),39.,['College','Treasury']),
-    'Chalke':((43.,117.),46.,['Chalke','Senate','Council','Guards']),
-    'Palace':((54.,190.),63.,['Enclosure','Embassy','Garden','Audience','Porters','Lapidary']),
+    'Chalke':((43.,117.),46.,['Chalke','Senate','Council','Guards','PalaceFlight']),
+    'Palace':((54.,190.),63.,['Enclosure','Embassy','Garden','Audience','Porters','Lapidary','PalaceFlight']),
     'Writers':((-31.,58.),27.,['Font','Copyist','Clerks']),
     'Silk':((-39.,161.),29.,['Zeuxippos','Shuttles']),
     'Streets':((-209.,126.),32.,['Exchange','Beyond','Courts']),
@@ -501,7 +501,7 @@ def cameras():
             lens.sensor_fit='HORIZONTAL'
             lens.sensor_width=36
             lens.angle=radians(angles[0] if angles else 82.)
-            lens.display_size=.112;lens.clip_start=.03;lens.clip_end=3200. if route=='Galata' else 510.
+            lens.display_size=.112;lens.clip_start=.03;lens.clip_end=6200. if route in ('Galata','PalaceFlight','LandmarkFlight','QuarterFlight') else 510.
             c=actor(label,lens,'01  Views',(x,y,z+(1.71 if route=='Plates' else 1.699)))
             c.rotation_euler=direction(pitch,yaw).to_track_quat('-Z','Y').to_euler()
             c['UE_source_route']=route;c['UE_stop']=key

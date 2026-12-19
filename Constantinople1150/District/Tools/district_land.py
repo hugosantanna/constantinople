@@ -82,9 +82,23 @@ def eastern_grid():
     x,y=np.meshgrid(xs,ys)
     return xs,ys,cut(x,y,altitude_sampler()(x,y))
 
+
+@lru_cache(None)
+def northern_grid(elevation=None):
+    """Sykai also covers part of the old city along the southern bank."""
+    from panorama import altitude_sampler
+    from galata_ground import terrain
+    ys=np.r_[-5778:-1474:52.,-1468:-440:12.,-438:-301:6.]
+    xs=np.r_[-4918:-2470:46.,-2470:-1810:13.,-1810:-1590:5.,-1590:-1230:2.,
+             -1230:-1020:2.,-1020:-472:8.,-472:70:14.,72.]
+    seam=altitude_sampler()(np.full_like(ys,72.),ys)
+    yy=np.unique(np.r_[ys,-1820:-1510:5.,-1510:-1310:2.,-1310:-1020:2.,-1020:-630:6.])
+    z=(elevation or terrain())(*np.meshgrid(xs,yy))
+    z[:,-1]=np.interp(yy,ys,seam)
+    return xs,yy,z
+
 @lru_cache(None)
 def peninsula_grid():
-    from galata_ground import terrain
     # Keep large areas of open water inexpensive and refine the immediate
     # background of the playable streets and the palace terraces.
     xs=np.r_[-4918:-2570:24.,-2570:-1090:12.,-1090:-426:7.,-426:72:3.,72.]
@@ -92,16 +106,14 @@ def peninsula_grid():
              1151:2380:12.,2380:3810:22.,3810:6280:42.]
     # Match both neighbouring pieces along their entire polylines. Include
     # their breakpoints in this grid and linearly interpolate extra points.
-    sx=np.r_[-4918:-2470:46.,-2470:-1810:13.,-1810:-1590:5.,-1590:-1230:2.,
-             -1230:-1020:2.,-1020:-472:8.,-472:70:14.,72.]
+    sx,_,north=northern_grid()
     sy=np.r_[-438:455:6.,462:1473:12.,1478:6263:53.]
     xs=np.unique(np.r_[xs,sx]);ys=np.unique(np.r_[ys[ys<=sy[-1]],sy[sy>=NORTH]])
     x,y=np.meshgrid(xs,ys)
     z=surface(x,y)
     from panorama import altitude_sampler
-    h=terrain()(sx,np.full_like(sx,NORTH))
+    h=north[-1]
     edge=altitude_sampler()(np.full_like(sy,EAST),sy)
-    h[-1]=np.interp(NORTH,sy,edge)
     z+=(np.interp(xs,sx,h)-z[0])[None,:]*smooth((NORTH+63.-y)/63.)
     z+=(np.interp(ys,sy,edge)-z[:,-1])[:,None]*smooth((x-21.)/51.)*smooth((y-NORTH)/13.)
     z[:,-1]=np.interp(ys,sy,edge)
@@ -110,17 +122,15 @@ def peninsula_grid():
 def ground_z(x,y):
     """Surface Z in metres. Outside the mapped domain use dry() first."""
     x,y=np.broadcast_arrays(np.asarray(x,float),np.asarray(y,float))
-    if np.all(x<=EAST):
-        z=interpolate(peninsula_grid(),x,y)
-    elif np.all(x>=EAST):
-        z=interpolate(eastern_grid(),x,y)
-    else:
-        z=np.where(x<=EAST,interpolate(peninsula_grid(),x,y),interpolate(eastern_grid(),x,y))
+    z=np.empty(x.shape,float)
+    for use,factory in (((x<=EAST)&(y>=NORTH),peninsula_grid),
+                        ((x<=EAST)&(y<NORTH),northern_grid),(x>EAST,eastern_grid)):
+        if np.any(use):z[use]=interpolate(factory(),x[use],y[use])
     return np.where(street_base(x,y)<=0.,np.maximum(BASE,z),z)
 
 def dry(x,y,margin=1.5):
     x,y=np.broadcast_arrays(np.asarray(x,float),np.asarray(y,float))
-    active=((x>=-4900.)&(x<=EAST)&(y>=NORTH)&(y<=5050.))|(
+    active=((x>=-4918.)&(x<=EAST)&(y>=-3450.)&(y<=5050.))|(
              (x>=EAST)&(x<=524.)&(y>=-650.)&(y<=1470.))
     return active&(ground_z(x,y)>SEA+margin)
 

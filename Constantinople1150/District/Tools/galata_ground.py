@@ -102,17 +102,9 @@ def roads(u,v):
     return np.minimum(np.minimum(climb,quay),np.minimum(crossing,court))
 
 def slopes(elevation):
-    # Match the panorama's westernmost line. Only the new side is
-    # subdivided more closely where the small fishing settlement stands.
-    ys=np.r_[-5778:-1474:52.,-1468:-440:12.,-438:-301:6.]
-    xs=np.r_[-4918:-2470:46.,-2470:-1810:13.,-1810:-1590:5.,-1590:-1230:2.,-1230:-1020:2.,
-             -1020:-472:8.,-472:70:14.,72.]
-    from panorama import altitude_sampler
-    seam=altitude_sampler()(np.full_like(ys,72.),ys)
-    yy=np.unique(np.r_[ys,-1820:-1510:5.,-1510:-1310:2.,-1310:-1020:2.,-1020:-630:6.])
+    from district_land import northern_grid
+    xs,yy,z=northern_grid(elevation)
     x,y,f=lattice(xs,yy)
-    z=elevation(x,y)
-    z[:,-1]=np.interp(yy,ys,seam)
     dy,dx=np.gradient(z,yy,xs)
     n=np.column_stack([-dx.ravel(),-dy.ravel(),np.ones(z.size)])
     n/=np.linalg.norm(n,axis=1)[:,None]

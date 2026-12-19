@@ -28,6 +28,8 @@ if(Select-String -Path "$PSScriptRoot/palacewalk.py" -Pattern '^SHOW_CARVING\s*=
 $continuous=$sets.Palace + @('HeadlandWalk','HeadlandDusk','HeadlandTurn','InnWalk','WineWalk',
                              'GardenWalk','ChapelYard','WalkFilm','ManganaWalk','ManganaDusk',
                              'Moorings','Boarding')
+# Compare the recorded palace lenses separately from the connected walks.
+$sets.Palace+='PalaceFlight'
 $plan=foreach($name in $sets.Keys){
     if($Suite -ne 'All' -and $name -ne $Suite){continue}
     foreach($route in $sets[$name]){
@@ -93,6 +95,14 @@ $plan=foreach($name in $sets.Keys){
                     $poses[$i][8] -or $poses[$i+5][8] -or !$poses[$i+10][8]){
                     throw "Check the dates and light for Galata $label"
                 }
+            }
+        }
+        if($route -eq 'PalaceFlight'){
+            $order='Courts Margin Entry Yard Gallery NorthFace Ranges Dusk'
+            if($placements -ne 8 -or (($poses|ForEach-Object {$_[0]}) -join ' ') -ne $order -or
+               $poses[0][8] -or !$poses[7][8] -or (($poses[0][1..5] -join '|') -ne ($poses[7][1..5] -join '|')) -or
+               (($poses|ForEach-Object {$_[9]}) -join ' ') -ne '82 82 82 82 69 68 78 82'){
+                throw 'Check the PalaceFlight view order, lenses and matched dusk camera'
             }
         }
         if($route -eq 'DockShift'){
