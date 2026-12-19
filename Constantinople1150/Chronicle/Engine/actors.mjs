@@ -1,0 +1,332 @@
+import * as THREE from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { clone } from 'three/addons/utils/SkeletonUtils.js'
+import { clamp, distance, bearing, turn } from './ground.mjs'
+import { toWorld } from './assets.mjs'
+import { FootContact } from './contact.mjs'
+
+const castRoot = '/assets/characters/'
+const handItems = new Set(['staff', 'sword', 'baton'])
+const inHand = id => id?.startsWith('selvedge') ? 'show_tape' : 'show_' + id
+const yawFlip = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI)
+
+export class Library {
+  constructor() {
+    this.loaded = new Map()
+    this.wait = new Map()
+    this.loader = new GLTFLoader()
+  }
+
+  async init() {
+    const index = await fetch(castRoot + 'manifest.json')
+    if (!index.ok) throw Error('The cast is missing. Run Develop.cmd PrepareRPG.')
+    const manifest = await index.json()
+    if (manifest.up !== '+Y' || manifest.forward !== '+Z' || manifest.unit !== 'metre') throw Error('Unsupported cast axes')
+    this.assets = manifest.assets
+    return this
+  }
+
+  async load(id) {
+    if (!Object.hasOwn(this.assets, id)) return null
+    if (this.wait.has(id)) return this.wait.get(id)
+    const descriptor = this.assets[id]
+    const future = this.loader.loadAsync(castRoot + descriptor.file + '?build=' + descriptor.sha256.slice(0, 12))
+      .then(gltf => {
+        const source = { ...gltf, descriptor }
+        source.scene.traverse(part => {
+          if (!part.isMesh) return
+          part.castShadow = descriptor.kind !== 'view'
+          part.receiveShadow = descriptor.kind !== 'view'
+          part.frustumCulled = !part.isSkinnedMesh
+          const mat = part.material
+          if (mat.map) mat.map.anisotropy = 4
+          if (mat.normalMap) mat.normalMap.anisotropy = 2
+        })
+        this.loaded.set(id, source)
+        return source
+      })
+    this.wait.set(id, future)
+    return future
+  }
+
+  async preload(ids, progress) {
+    let completed = 0
+    await Promise.all(ids.map(async id => {
+      await this.load(id)
+      progress?.(++completed / ids.length)
+    }))
+  }
+
+  copy(id) {
+    const source = this.loaded.get(id)
+    if (!source) throw Error('Unknown cast item ' + id)
+    const skinned = source.animations.length > 0
+    const object = skinned ? clone(source.scene) : source.scene.clone()
+    object.name = id
+    return object
+  }
+
+  release() {
+    const dispose = new Set()
+    for (const { scene } of this.loaded.values()) scene.traverse(o => {
+      if (!o.isMesh) return
+      dispose.add(o.geometry)
+      dispose.add(o.material)
+      for (const value of Object.values(o.material)) if (value?.isTexture) dispose.add(value)
+    })
+    for (const resource of dispose) resource.dispose()
+    this.loaded.clear()
+    this.wait.clear()
+  }
+}
+
+// Attack poses are fitted on both sides of the authored contact instant. The
+// staff and the faster baton can share a clip without moving its impact frame.
+export function motionTime(clip, action) {
+  if (!action?.duration) return 0
+  const t = clamp(action.elapsed, 0, action.duration)
+  if (!clip.contact || !action.contact) return t / action.duration * clip.seconds
+  return t <= action.contact ? t * clip.contact / action.contact :
+    clip.contact + (t - action.contact) * (clip.seconds - clip.contact) / (action.duration - action.contact)
+}
+
+export class Actor {
+  constructor(library, id) {
+    this.library = library
+    this.id = id
+    const source = library.loaded.get(id)
+    this.object = library.copy(id)
+    this.actor = source.descriptor
+    this.clips = this.actor.clips
+    this.mixer = new THREE.AnimationMixer(this.object)
+    this.actions = {}
+    this.items = new Map()
+    this.grip = this.object.getObjectByName('grip_r')
+    this.socket = this.object.getObjectByName('item')
+    this.eyes = this.object.getObjectByName('eyes')
+    for (const clip of source.animations) {
+      const action = this.mixer.clipAction(clip)
+      action.paused = true
+      action.setLoop(THREE.LoopOnce, 1)
+      action.clampWhenFinished = true
+      this.actions[clip.name] = action
+    }
+    this.setPose('idle', 0)
+    this.elapsed = (id.charCodeAt(0) % 5) * .54
+    this.phase = 0
+  }
+
+  item(id) {
+    if (this.equipped === id) return
+    if (this.prop) this.prop.visible = false
+    this.equipped = null
+    this.prop = null
+    const socket = handItems.has(id) ? this.grip : this.socket
+    if (!id || !socket || !this.library.loaded.has(id)) return
+    if (!this.items.has(id)) {
+      const item = this.library.copy(id)
+      if (this.actor.kind === 'view') item.traverse(o => { o.castShadow = o.receiveShadow = false })
+      socket.add(item)
+      this.items.set(id, item)
+    }
+    this.prop = this.items.get(id)
+    this.prop.visible = true
+    this.equipped = id
+  }
+
+  at(pos, heading = pos.a) {
+    toWorld(pos, this.object.position)
+    this.object.rotation.set(0, Math.PI / 2 - heading, 0)
+    return this
+  }
+
+  // Exact-time sampling is shared by the editor, duel and performance checks.
+  setPose(name, seconds, fade = 0) {
+    if (!this.actions[name]) name = 'idle'
+    if (this.current !== name) {
+      const current = this.actions[name]
+      if (this.previous) this.previous.stop()
+      this.previous = this.actions[this.current] || null
+      this.current = name
+      current.reset()
+      current.paused = true
+      current.play()
+      this.fade = this.previous ? fade : 0
+      this.cross = this.fade
+    }
+    const current = this.actions[name]
+    current.time = clamp(seconds, 0, current.getClip().duration)
+    if (this.previous && this.cross > 0 && fade > 0) {
+      const u = this.cross / this.fade
+      const w = u * u * (3 - 2 * u)
+      this.previous.setEffectiveWeight(w)
+      current.setEffectiveWeight(1 - w)
+    } else {
+      if (this.previous) this.previous.stop()
+      this.previous = null
+      current.setEffectiveWeight(1)
+    }
+    this.mixer.update(0)
+    this.object.updateMatrixWorld(true)
+  }
+
+  play(dt, { speed = 0, reverse = false, weapon, motion, speak, pose } = {}) {
+    let next = weapon && this.clips.ready ? 'ready' : 'idle'
+    let fade = .16, sec = null
+    if (pose && this.clips[pose]) {
+      next = pose
+    } else if (speak) {
+      const show = inHand(speak.prop)
+      const fallback = speak.gesture || 'talk'
+      next = this.clips[show] ? show : this.clips[fallback] ? fallback : 'talk'
+      if (!this.clips[next]?.loop && this.current === next && !this.clips[next]?.hold &&
+          this.elapsed > this.clips[next].seconds) {
+        this.spoken = speak.node
+      }
+      if (this.spoken === speak.node) next = 'talk'
+      weapon = this.clips[show] || handItems.has(speak.prop) ? speak.prop : null
+    } else if (motion && motion.action !== 'idle') {
+      next = motion.action
+      if (motion.action !== 'guard' && this.clips[next]) sec = motionTime(this.clips[next], motion)
+      fade = motion.action === 'hit' ? .042 : .072
+    } else if (speed > .08) {
+      const gait = speed > 2.85 ? 'run' : 'walk'
+      next = weapon && this.clips['armed_' + gait] ? 'armed_' + gait : gait
+      const clip = this.clips[next]
+      this.phase = (this.phase + dt * speed * (reverse ? -1 : 1) / clip.stride + 1) % 1
+      sec = this.phase * clip.seconds
+      fade = .13
+    }
+    if (!speak) this.spoken = null
+    const clip = this.clips[next] || this.clips.idle
+    if (next !== this.current) this.elapsed = 0
+    this.elapsed += dt
+    this.cross = Math.max(0, this.cross - dt)
+    if (sec === null) sec = clip.loop ? this.elapsed % clip.seconds : Math.min(this.elapsed, clip.hold ?? clip.seconds)
+    this.item(weapon)
+    this.setPose(next, sec, fade)
+  }
+
+  release() {
+    this.mixer.stopAllAction()
+    this.mixer.uncacheRoot(this.object)
+    this.object.traverse(o => { if (o.isSkinnedMesh) o.skeleton.dispose() })
+    this.object.removeFromParent()
+  }
+}
+
+export class Cast {
+  constructor(scene, library) {
+    this.scene = scene
+    this.library = library
+    this.actors = {}
+    for (const id of ['player', 'anna', 'irene', 'leon']) {
+      const actor = new Actor(library, id)
+      this.actors[id] = actor
+      this.scene.add(actor.object)
+    }
+    this.shadows = new FootContact(this.scene, this.actors)
+    this.hands = new THREE.Scene()
+    this.handsCamera = new THREE.PerspectiveCamera(67, 1, .022, 8)
+    this.handsSky = new THREE.HemisphereLight()
+    this.handsKey = new THREE.DirectionalLight()
+    this.hands.add(this.handsSky, this.handsKey, this.handsKey.target)
+    if (library.loaded.has('player_view')) {
+      this.arms = new Actor(library, 'player_view')
+      this.hands.add(this.arms.object)
+    }
+    this.portraitLight = new THREE.PointLight(0xffebd5, 0, 3.3)
+    this.scene.add(this.portraitLight)
+    this.directions = new Map()
+  }
+
+  static async load(scene, progress) {
+    const library = await new Library().init()
+    await library.preload(['player', 'player_view', 'anna', 'irene', 'leon', 'staff', 'baton', 'sword',
+      'loaf', 'selvedge', 'selvedge_a', 'selvedge_b', 'tablet', 'board'], progress)
+    return new Cast(scene, library)
+  }
+
+  update(c, camera, dt, { conversation, speaker, first, result } = {}) {
+    const weapon = c.fighting || c.weaponDrawn ? c.game.equipment.weapon : null
+    const inView = first && !speaker && !result
+    const player = this.actors.player
+    const movement = {
+      speed: c.speed, weapon, motion: c.stats.player,
+      pose: result && result.outcome !== 'won' ? 'yield' : null,
+      reverse: c.fighting && c.velocity.x * Math.cos(c.player.a) + c.velocity.y * Math.sin(c.player.a) < 0
+    }
+    const playerRange = camera.position.distanceTo(toWorld(c.player).add(new THREE.Vector3(0, 1.24, 0)))
+    player.object.visible = !inView && !speaker && playerRange > .55
+    if (player.object.visible) player.at(c.player).play(dt, movement)
+    this.showHands = Boolean(inView && this.arms && weapon)
+    if (this.showHands) {
+      const cameraArms = this.arms.object
+      cameraArms.position.copy(camera.position)
+      cameraArms.quaternion.copy(camera.quaternion).multiply(yawFlip)
+      this.arms.play(dt, movement)
+    }
+    for (const site of c.people) {
+      const actor = this.actors[site.id]
+      if (!actor) continue
+      const d = distance(c.player, site)
+      const speaking = speaker?.id === site.id
+      actor.object.visible = d < 45 || speaking
+      if (!actor.object.visible) continue
+      const foe = site.id === 'leon'
+      let heading = site.a
+      if (speaking) {
+        heading = bearing(site, { x: camera.position.x, y: camera.position.z })
+        heading = turn(this.directions.get(site.id) ?? site.a, heading, 10, dt)
+      }
+      this.directions.set(site.id, heading)
+      actor.at(site, heading)
+      actor.play(dt, {
+        motion: foe ? c.stats.enemy : null,
+        speed: foe && c.fighting ? site.speed : 0,
+        reverse: site.reverse,
+        weapon: foe && c.fighting ? c.stats.enemy.weapon : null,
+        speak: speaking ? conversation || { node: 'address', gesture: 'talk' } : null,
+        pose: foe && result?.outcome === 'won' ? 'yield' : null
+      })
+    }
+    this.shadows.update(c.ground, camera)
+    const light = this.portraitLight
+    light.intensity = speaker?.kind === 'person' ? (c.hour === 'night' ? .72 : 1.65) : 0
+    if (light.intensity) {
+      light.position.copy(camera.position)
+      light.position.y += .52
+      light.position.addScaledVector(new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion), -.44)
+    }
+  }
+
+  renderArms(renderer, camera, lighting) {
+    if (!this.showHands) return
+    const cam = this.handsCamera
+    cam.position.copy(camera.position)
+    cam.quaternion.copy(camera.quaternion)
+    cam.aspect = camera.aspect
+    cam.updateProjectionMatrix()
+    this.hands.environment = this.scene.environment
+    this.hands.environmentIntensity = this.scene.environmentIntensity
+    this.handsKey.position.copy(lighting.direction)
+    this.handsKey.color.copy(lighting.sun.color)
+    this.handsKey.intensity = lighting.sun.intensity * .65 / (lighting.adapted ?? 1)
+    this.handsSky.intensity = lighting.ambient.intensity
+    this.handsSky.color.copy(lighting.ambient.color)
+    this.handsSky.groundColor.copy(lighting.ambient.groundColor)
+    const auto = renderer.autoClear
+    renderer.autoClear = false
+    renderer.clearDepth()
+    renderer.render(this.hands, cam)
+    renderer.autoClear = auto
+  }
+
+  release() {
+    for (const actor of Object.values(this.actors)) actor.release()
+    this.arms?.release()
+    this.shadows.release()
+    this.portraitLight.removeFromParent()
+    this.library.release()
+  }
+}

@@ -130,7 +130,8 @@ export class District {
         const { hull, radius, limit } = item
         const dist = hull.distanceToPoint(eye)
         if (dist > limit || dist > range || radius * 900 < small * dist) continue
-        const cast = dist < shadowRange && full.model.casts && radius > .075
+        const cast = full.model.casts && ((dist < shadowRange && radius > .075) ||
+          (!light && dist < 48 && radius > 2.5))
         if (!cast && !this.frustum.intersectsBox(hull)) continue
         const want = near && dist < near * Math.min(1, radius + .38) ? full : distant
         const fallback = want === full ? distant : full

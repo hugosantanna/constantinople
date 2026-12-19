@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Character blocking · Constantinople 1150</title>
+<link rel="icon" href="data:,">
+<style>
+  body { margin:0; background:#0f2125; font:16px/1.4 system-ui; color:#f3debc }
+  canvas { width:100vw; height:100vh; display:block }
+  output { position:absolute; inset:50% 0 auto; text-align:center }
+</style>
+<script type="importmap">{"imports":{
+ "three":"/node_modules/three/build/three.module.js",
+ "three/addons/":"/node_modules/three/examples/jsm/",
+ "meshoptimizer":"/node_modules/meshoptimizer/meshopt_decoder.mjs"
+}}</script>
+<canvas></canvas>
+<output>Loading the cast…</output>
+<script type="module">
+  import { Stage } from '../Engine/stage.mjs'
+  import { Campaign } from '../Engine/campaign.mjs'
+  const query = new URLSearchParams(location.search)
+  const stage = new Stage(document.querySelector('canvas'), { profile: query.get('profile') || 'high' })
+  const note = document.querySelector('output')
+  await stage.load(null, p => note.textContent = Math.round(100 * p) + '%')
+  const c = new Campaign(stage.world)
+  c.hour = query.get('hour') || 'dawn'
+  await stage.enter(c)
+  note.hidden = true
+  const stop = () => new Promise(resolve => requestAnimationFrame(resolve))
+  async function shot(name = 'start', { first, node, hour, attack, time = .58, build = 'runner' } = {}) {
+    const game = new Campaign({ ...stage.world, build })
+    game.hour = hour || c.hour
+    const site = game.sites[name]
+    if (site) game.travel(site)
+    const state = {}
+    if (name === 'duel') {
+      game.travel(game.opponent)
+      game.bout('spar')
+      game.step(.74)
+      if (attack) game.action({ type: attack, held: true })
+      game.step(time)
+    } else if (site) {
+      state.speaker = site
+      state.conversation = node ? { ...game.script.nodes[node], node } : game.speak(name)
+    }
+    game.view.first = first === true
+    game.weaponDrawn = !!first
+    stage.cameraBase = game.player.z
+    stage.lighting.adapted = null
+    stage.lighting.select = 0
+    stage.frame(game, 0, state)
+    await stage.district.warm(stage.camera)
+    for (let i = 0; i < 3; i++) {
+      stage.paint(game, i === 1 ? time : .016, state)
+      await stop()
+    }
+    window.blocking = { stage, game, state }
+    const actor = first ? stage.cast.arms : stage.cast.actors[site?.id || 'player']
+    return { ...stage.district.stats, pose: actor?.current }
+  }
+  window.shot = shot
+  window.initial = await shot(query.get('shot') || 'start', { first: query.has('first'), node: query.get('node') })
+</script>
+</html>

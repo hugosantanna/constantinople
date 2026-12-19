@@ -42,6 +42,8 @@ export async function unpack(buffer, model, level) {
   const f32 = new Float32Array(vertices.buffer)
   const xyz = new Float32Array(n * 3), normal = new Int8Array(n * 3)
   const rgb = new Uint8Array(n * 3), surface = new Uint16Array(n), uv = new Float32Array(n * 2)
+  const mobile = ['LiveHearth', 'ShadeCloth', 'Wick', 'Dust'].includes(model.instances[0]?.[8])
+  const loose = mobile ? new Uint8Array(n) : null
   const [lo, hi] = model.bounds, scale = hi.map((top, k) => (top - lo[k]) / 65535)
   // The binary is wound for Unreal. Swapping the vertical and north-south
   // axes reverses handedness once, so no additional index reversal is needed.
@@ -57,6 +59,7 @@ export async function unpack(buffer, model, level) {
     rgb[v] = vertices[b + 12]
     rgb[v + 1] = vertices[b + 13]
     rgb[v + 2] = vertices[b + 14]
+    if (loose) loose[j] = vertices[b + 15]
     uv[j * 2] = f32[j * 6 + 4]
     uv[j * 2 + 1] = f32[j * 6 + 5]
   }
@@ -66,6 +69,7 @@ export async function unpack(buffer, model, level) {
   geo.setAttribute('normal', new THREE.BufferAttribute(normal, 3, true))
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2))
   geo.setAttribute('aSurface', new THREE.BufferAttribute(surface, 1))
+  if (loose) geo.setAttribute('aLoose', new THREE.BufferAttribute(loose, 1, true))
   geo.setIndex(new THREE.BufferAttribute(index, 1))
   geo.boundingBox = new THREE.Box3(new THREE.Vector3(lo[0], lo[2], lo[1]), new THREE.Vector3(hi[0], hi[2], hi[1]))
   geo.boundingSphere = geo.boundingBox.getBoundingSphere(new THREE.Sphere())
@@ -134,5 +138,5 @@ export async function textures(data, reduced, onProgress) {
   sky.magFilter = sky.minFilter = THREE.LinearFilter
   sky.needsUpdate = true
   const grid = new THREE.Vector4(cfg.x, cfg.y, cfg.pitch * cfg.width, cfg.pitch * cfg.height)
-  return { ...layers, palette, sky, grid }
+  return { ...layers, palette, sky, grid, surfaces: data.surfaces }
 }

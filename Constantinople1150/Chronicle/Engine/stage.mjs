@@ -1,0 +1,216 @@
+import * as THREE from 'three'
+import { districtData, toWorld } from './assets.mjs'
+import { District, profiles } from './district.mjs'
+import { Lighting } from './lighting.mjs'
+import { Finish } from './finish.mjs'
+import { Cast } from './actors.mjs'
+import { approach, bearing, clamp, distance, offset } from './ground.mjs'
+
+export const cameraDefaults = { fov: 61, distance: 3.05, shoulder: .39, height: 1.37, bob: .65, shake: .55 }
+const cameraGoal = new THREE.Vector3()
+const ease = THREE.MathUtils.damp
+
+export class Stage {
+  constructor(canvas, { profile = 'high', resolution = 1 } = {}) {
+    this.profile = Object.hasOwn(profiles, profile) ? profile : 'high'
+    this.canvas = canvas
+    this.options = { ...cameraDefaults }
+    this.scene = new THREE.Scene()
+    this.camera = new THREE.PerspectiveCamera(61, 1, .052, 395)
+    this.renderer = new THREE.WebGLRenderer({
+      canvas, antialias: this.profile === 'light', powerPreference: 'high-performance', alpha: false
+    })
+    this.renderer.info.autoReset = false
+    this.resolution = resolution
+    this.bob = 0
+    this.punch = 0
+    this.shake = 0
+    this.subtle = 0
+    this.position = new THREE.Vector3()
+    this.first = false
+    this.projected = new THREE.Vector3()
+    this.resize()
+  }
+
+  resize() {
+    const width = Math.max(2, this.canvas.clientWidth), height = Math.max(2, this.canvas.clientHeight)
+    const ratio = Math.min(window.devicePixelRatio, profiles[this.profile].resolution) * this.resolution
+    this.renderer.setPixelRatio(ratio)
+    this.renderer.setSize(width, height, false)
+    this.camera.aspect = width / height
+    this.camera.updateProjectionMatrix()
+    if (this.district) this.district.dirty = true
+  }
+
+  async load(world, progress = () => {}) {
+    this.world = world || await districtData()
+    const { data } = this.world
+    this.lighting = new Lighting(this.scene, this.renderer, data, profiles[this.profile])
+    this.finish = new Finish(this.renderer, this.profile !== 'light')
+    this.district = new District(this.scene, data, this.profile)
+    let cast = 0, surface = 0
+    const report = () => progress(.02 + .26 * cast + .39 * surface)
+    const [actors] = await Promise.all([
+      Cast.load(this.scene, n => { cast = n; report() }),
+      this.district.init(n => { surface = n; report() })
+    ])
+    this.cast = actors
+    this.lighting.sky = this.district.textures.sky.image.data
+  }
+
+  async enter(c, progress = () => {}) {
+    this.lighting.adapted = null
+    this.cameraBase = c.player.z
+    this.reach = this.options.distance
+    this.lighting.setHour(c.hour)
+    this.frame(c, 0)
+    await this.district.warm(this.camera, p => progress(.68 + .29 * p))
+    this.paint(c, 0)
+    progress(1)
+  }
+
+  impact(event) {
+    if (event.type === 'attack' && event.actor === 'player') this.punch = event.action === 'heavy' ? .09 : .048
+    if (['parry', 'block', 'hit'].includes(event.type)) {
+      this.shake = event.target === 'player' && event.type === 'hit' ? .09 : .037
+    }
+  }
+
+  face(a, pitch, fov) {
+    const cam = this.camera
+    const p = cam.position
+    cameraGoal.set(p.x + Math.cos(a), p.y + Math.tan(pitch), p.z + Math.sin(a))
+    cam.lookAt(cameraGoal)
+    if (Math.abs(cam.fov - fov) > .001) {
+      cam.fov = fov
+      cam.updateProjectionMatrix()
+      if (this.district) this.district.dirty = true
+    }
+    cam.updateMatrixWorld()
+  }
+
+  conversation(c, speaker, narrow) {
+    const portrait = speaker.kind === 'person'
+    const focus = speaker.target || speaker
+    let angle = bearing(c.player, speaker)
+    const ground = c.ground, fov = portrait ? (narrow ? 53 : 43) : 55
+    const offsetFov = Math.tan(fov * Math.PI / 360)
+    const crop = narrow ? 0 : Math.atan(Math.min(.58, offsetFov * this.camera.aspect * .39))
+    if (portrait) {
+      const adult = this.cast.actors[speaker.id]
+      const height = adult?.actor.height ?? 1.68
+      const eyes = height - .115
+      const horizontal = 1.68
+      // Look from the visitor's side, slightly off axis. Only use clear rays.
+      for (const delta of [.15, -.16, 0, .44, -.4, .8, -.8]) {
+        const q = offset(speaker, angle + Math.PI + delta, horizontal)
+        const ray = ground.trace(speaker, q)
+        if (ray > .88) { angle += delta; break }
+      }
+      const pos = offset(speaker, angle + Math.PI, horizontal)
+      const range = clamp(ground.trace(speaker, pos) * horizontal - .06, .78, horizontal)
+      const at = offset(speaker, angle + Math.PI, range)
+      this.camera.position.set(at.x, speaker.z + eyes - .04, at.y)
+      this.face(angle + crop, Math.atan2(narrow ? -.36 : -.31, range), fov)
+      this.finish.tune({ focus: range + .25, aperture: 4.8 })
+    } else {
+      const source = speaker.target ? speaker : c.player
+      let z = focus.z + (speaker.target ? 0 : speaker.id === 'well' ? 2.8 : 1.9)
+      if (speaker.id === 'well' || speaker.id === 'milion') {
+        const point = offset(speaker, speaker.home.a, 5)
+        cameraGoal.set(point.x, z, point.y)
+      } else cameraGoal.set(focus.x, z, focus.y)
+      const target = { x: cameraGoal.x, y: cameraGoal.z }
+      const d = Math.max(.3, distance(source, target))
+      this.camera.position.set(source.x, source.z + 1.53, source.y)
+      this.face(bearing(source, target) + crop, Math.atan2(z - this.camera.position.y, d), fov)
+      this.finish.tune({ focus: d + .2, aperture: 1.7 })
+    }
+    this.first = false
+  }
+
+  frame(c, dt, state = {}) {
+    const { speaker, result } = state
+    if (speaker) {
+      this.conversation(c, speaker, this.camera.aspect < 1.15)
+      return
+    }
+    if (this.lastSpeaker) this.finish.tune({ aperture: 0 })
+    const p = c.player, options = this.options
+    this.shake = approach(this.shake, 0, 14, dt)
+    this.punch = approach(this.punch, 0, 8, dt)
+    this.bob += c.speed * dt * (c.speed > 2.85 ? 2.5 : 4.6)
+    const effect = options.shake
+    const yaw = c.view.a + Math.sin(c.time * 69) * this.shake * effect * .27
+    const pitch = c.view.pitch + Math.cos(c.time * 51) * this.shake * effect * .35 + this.punch * effect
+    this.cameraBase = dt > 0 ? ease(this.cameraBase, p.z, 21, dt) : p.z
+    const ledge = this.cameraBase
+    let aim = yaw
+    // Fighting directly down the line of a staff hides the other fighter.
+    // A three-quarter camera leaves both hands and the incoming strike visible.
+    const combat = c.fighting || Boolean(result)
+    const gap = combat ? distance(p, c.opponent) : 0
+    const rail = combat ? (options.shoulder < 0 ? -1 : 1) * (2.08 + Math.abs(options.shoulder) + gap * .10) : options.shoulder
+    const arm = combat ? options.distance * .46 + Math.max(0, gap - 2) * .24 : options.distance
+    const anchor = offset(p, yaw + Math.PI / 2, rail)
+    const wanted = offset(anchor, yaw + Math.PI, arm * Math.cos(pitch))
+    const horizontal = Math.max(.01, distance(p, wanted))
+    const fraction = c.ground.trace(p, wanted)
+    const permitted = Math.max(0, (horizontal * fraction - (fraction < 1 ? .1 : 0)) / horizontal)
+    this.reach = Math.min(arm * permitted, dt > 0 ? ease(this.reach, arm, 6.7, dt) : arm)
+    this.first = !result && (c.view.first || this.reach < .64)
+    if (this.first) {
+      const amount = clamp(c.speed / 1.84, 0, 1.12) * options.bob
+      const lateral = .018 * amount * Math.sin(this.bob)
+      const cam = offset(p, yaw + Math.PI / 2, lateral)
+      this.camera.position.set(cam.x, ledge + 1.588 - Math.cos(this.bob * 2) * .022 * amount, cam.y)
+      this.face(yaw, pitch + .0028 * Math.sin(this.bob) * amount, clamp(options.fov + 6, 45, 92))
+    } else {
+      const scale = this.reach / arm
+      const x = p.x + (wanted.x - p.x) * scale, y = p.y + (wanted.y - p.y) * scale
+      const elevation = clamp(ledge + options.height + (combat ? .46 : 0) - this.reach * Math.sin(pitch), ledge + .34, ledge + 2.44)
+      this.camera.position.set(x, elevation, y)
+      let tilt = Math.atan2(ledge + options.height - elevation, Math.max(.01, horizontal * scale))
+      if (c.fighting || result) {
+        const foe = c.opponent
+        const target = { x: p.x + (foe.x - p.x) * .49, y: p.y + (foe.y - p.y) * .49 }
+        aim = bearing({ x, y }, target)
+        tilt = Math.atan2(ledge + .98 - elevation, Math.max(.01, distance({ x, y }, target)))
+      } else {
+        // Once the camera touches its vertical travel limit, keep the extra
+        // look angle so a visitor can still inspect the vaults overhead.
+        tilt += (pitch - tilt) * .91
+      }
+      this.face(aim, tilt, combat ? clamp(options.fov - 10, 43, 72) : options.fov)
+    }
+  }
+
+  paint(c, dt, state = {}) {
+    this.renderer.info.reset()
+    if (this.lighting.hour !== c.hour) this.lighting.setHour(c.hour)
+    this.frame(c, dt, state)
+    this.lastSpeaker = !!state.speaker
+    this.cast.update(c, this.camera, dt, { ...state, first: this.first })
+    this.lighting.update(this.camera, dt)
+    this.district.update(this.camera, dt)
+    this.finish.render(this.scene, this.camera)
+    this.cast.renderArms(this.renderer, this.camera, this.lighting)
+  }
+
+  project(site, lift = 2) {
+    const v = toWorld(site, this.projected)
+    v.y += lift
+    v.project(this.camera)
+    return { x: (1 + v.x) * .5, y: (1 - v.y) * .5, behind: v.z > 1 || v.z < -1 }
+  }
+
+  release() {
+    this.district?.release()
+    this.cast?.release()
+    this.finish?.release()
+    this.lighting?.release?.()
+    this.lighting?.sun?.shadow?.dispose?.()
+    this.scene.environment?.dispose()
+    this.renderer.dispose()
+  }
+}

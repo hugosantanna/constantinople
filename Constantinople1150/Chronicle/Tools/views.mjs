@@ -47,4 +47,5 @@ async function view(name = 'WalkFilm.Road', hour = 'dawn', correction = {}) {
 }
 
 window.view = view
+if (query.has('inspect')) window.inspection = { scene, renderer, camera, district, lighting, finish, data }
 window.initial = await view(query.get('view') || undefined, query.get('hour') || undefined)
