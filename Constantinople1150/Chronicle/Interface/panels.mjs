@@ -51,7 +51,7 @@ function details(app, id, item) {
   if (item.kind !== 'quest') field(t('Sale', 'Venda'), quote(c.game, id).sell)
   const prop = objectId(id)
   const portrait = block('item-art')
-  if (app.stage.cast.library.loaded.has(prop)) {
+  if (app.hasPreview(prop)) {
     app.preview(portrait, prop)
   } else {
     portrait.append(line('item-seal', icon(itemIcon(id), 76)))
@@ -107,14 +107,18 @@ export function inventory(app) {
       else if (item.slot !== 'weapon') offer('unequip', t('Remove', 'Tirar'))
       if (available(game, id) > 0) offer('stash', t('Store one', 'Guardar um'))
     }
-    if (app.stage.cast.library.loaded.has(objectId(id))) actions.append(
+    if (app.hasPreview(objectId(id))) actions.append(
       button(t('Inspect', 'Examinar'), () => app.examine(objectId(id), noun(app, id)), 'quiet', { glyph: 'eye', id: 'examine' }))
     add(sheet, details(app, id, item), actions)
   }
   const sidebar = block('item-sidebar', title(seller ? l(seller.name) : t('Pack', 'Bolsa')), nav, objects,
-    block('row pack-totals', encumbrance(c), purse(app)))
+    block('row pack-totals', encumbrance(c), purse(app)), !trade && dressButton(app))
   return block('page inventory-page', topbar(app, () => app.play(), trade ? purse(app) : tabbar(app, 'pack')),
     block('inventory-layout', sidebar, sheet))
+}
+
+function dressButton(app) {
+  return button(app.t('Try an outfit', 'Provar roupas'), () => app.open('wardrobe'), 'quiet', { glyph: 'eye', id: 'wardrobe' })
 }
 
 export function character(app) {
@@ -141,7 +145,8 @@ export function character(app) {
   return page(app, l(catalog.builds[g.build].name),
     block('skill-body', block('stack', block('row', badge('stat', t('Level ', 'Nível ') + g.level),
       badge('plus', g.points + t(' to spend', ' disponíveis')), line('muted', g.xp + (s.nextXp ? '/' + s.nextXp : '') + ' XP')),
-    stats, button(t('Manage equipment', 'Gerenciar equipamento'), () => app.open('pack'), 'secondary', { glyph: 'pack' })),
+    stats, block('row', button(t('Manage equipment', 'Gerenciar equipamento'), () => app.open('pack'), 'secondary', { glyph: 'pack' }),
+      dressButton(app))),
     equipped),
     { eyebrow: t('Training', 'Treino'), tools: tabbar(app, 'character'), onBack: () => app.play() })
 }

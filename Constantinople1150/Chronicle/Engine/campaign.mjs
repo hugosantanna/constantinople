@@ -4,6 +4,7 @@ import { MarginBook } from '../Story/margin-book.mjs'
 import { marketSites, marketAct, marketView } from '../Systems/market.mjs'
 import { angleGap, approach, bearing, clamp, distance, offset, turn } from './ground.mjs'
 import { Streets } from './streets.mjs'
+import { cloth } from './outfit.mjs'
 
 const t = (en, pt) => ({ en, pt })
 const commissions = new WeakMap()
@@ -61,6 +62,7 @@ export class Campaign {
     this.time = 0
     this.hour = 'dawn'
     this.weaponDrawn = false
+    this.cloth = 'original'
     this.guide = null
     this.tracked = null
     this.dodge = null
@@ -100,7 +102,7 @@ export class Campaign {
       game: JSON.parse(save(this.game)), story: this.story,
       player: this.player, opponent: this.fighting ? { x: this.opponent.x, y: this.opponent.y, a: this.opponent.a } : null,
       view: this.view, visited: [...this.visited], hour: this.hour, time: this.time, tracked: this.tracked,
-      notes: this.notes, observation: this.observation?.id ?? null, weaponDrawn: this.weaponDrawn
+      notes: this.notes, observation: this.observation?.id ?? null, weaponDrawn: this.weaponDrawn, cloth: this.cloth
     })
   }
 
@@ -134,6 +136,7 @@ export class Campaign {
     this.notes = saved.notes ?? null
     this.observation = this.notebook.markers.find(site => site.id === saved.observation) ?? null
     this.weaponDrawn = saved.weaponDrawn === true
+    this.cloth = cloth(saved.cloth)
   }
 
   openSpot(p, radius = 1.55, a = p.a) {

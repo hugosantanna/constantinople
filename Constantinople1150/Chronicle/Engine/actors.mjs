@@ -6,6 +6,8 @@ import { toWorld } from './assets.mjs'
 import { FootContact } from './contact.mjs'
 import { Concession } from './release.mjs'
 import { performance as witnessLine, present, witnesses } from './witnesses.mjs'
+import { fittingIds } from '../Characters/fittings.mjs'
+import { costume } from './costume.mjs'
 
 const castRoot = '/assets/characters/'
 const handItems = new Set(['staff', 'sword', 'baton'])
@@ -81,7 +83,7 @@ export class Library {
   copy(id) {
     const source = this.loaded.get(id)
     if (!source) throw Error('Unknown cast item ' + id)
-    const skinned = source.animations.length > 0
+    const skinned = source.animations.length > 0 || source.descriptor.kind === 'fitting'
     const object = skinned ? clone(source.scene) : source.scene.clone()
     object.name = id
     return object
@@ -298,6 +300,7 @@ export class Actor {
   }
 
   release() {
+    this.fabric?.release()
     this.cord?.geometry.dispose()
     this.cord?.material.dispose()
     this.mixer.stopAllAction()
@@ -337,7 +340,8 @@ export class Cast {
   static async load(scene, progress) {
     const library = await new Library().init()
     await library.preload(['player', 'player_view', 'anna', 'irene', 'leon', 'zoe', 'stranger', 'staff', 'baton', 'sword',
-      'loaf', 'selvedge', 'selvedge_a', 'selvedge_b', 'tablet', 'board', 'figs', 'coin'], progress)
+      'loaf', 'selvedge', 'selvedge_a', 'selvedge_b', 'tablet', 'board', 'figs', 'coin',
+      ...fittingIds.filter(id => library.assets[id])], progress)
     return new Cast(scene, library)
   }
 
@@ -345,6 +349,8 @@ export class Cast {
     const weapon = c.fighting || c.weaponDrawn || result ? c.game.equipment.weapon : null
     const inView = first && !speaker && !result
     const player = this.actors.player
+    costume(player, c.game.equipment, c.cloth)
+    costume(this.arms, c.game.equipment, c.cloth)
     const movement = {
       speed: c.speed, weapon, motion: c.stats.player,
       pose: result && result.outcome !== 'won' ? 'yield' : null,

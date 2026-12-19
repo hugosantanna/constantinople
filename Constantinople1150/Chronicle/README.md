@@ -21,6 +21,8 @@ In a prepared checkout, run `Develop.cmd RPG` from the repository root. Choose a
 
 The map offers a walk and a direct visit. Both use the district ground survey. A duel is an agreed exercise with an end and a way to yield. Three local journey slots keep a previous copy for recovery. A second tab changing the same slot pauses writes from the older tab.
 
+Open your character with **K** or your pack with **I** and choose **Try an outfit**. Turn the traveller, try a different cloak and tunic, then compare reach, protection and carrying capacity. Only items in the pack are available. Wear the outfit to save it, or use Escape to discard the preview. At the market you can inspect clothing on the traveller before buying. The colours are fictional choices. The [patterns and fitting checks](../Docs/ChronicleCharacters.md#fitting-the-traveller) cover the world and first-person models.
+
 ## Work with the same assets as the game
 
 Use the same server for these pages. Append `?lang=pt` to open a page in Brazilian Portuguese.

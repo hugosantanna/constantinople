@@ -15,6 +15,7 @@ import { home, loading, pause, backgrounds, settings, savingSlots, replace, cred
 import { mapPage } from './map.mjs'
 import { developer, times } from './developer.mjs'
 import { mountGrade } from './filter-panel.mjs'
+import { wardrobe } from './wardrobe.mjs'
 import { character, inventory, journal, offerBout, boutResult, talkPanel, marketPanel, ending, specimen } from './panels.mjs'
 
 const query = new URLSearchParams(location.search)
@@ -24,7 +25,7 @@ const conversations = new Set(['talk', 'errand', 'offer'])
 const pages = {
   home, origin: backgrounds, slots: savingSlots, replace, credits, loading, help: commands,
   pause, settings, map: mapPage, dev: developer, pack: inventory, shop: inventory,
-  character, journal, offer: offerBout, result: boutResult, talk: talkPanel, errand: marketPanel, ending, specimen
+  character, wardrobe, journal, offer: offerBout, result: boutResult, talk: talkPanel, errand: marketPanel, ending, specimen
 }
 const initial = {
   lang: 'en', volume: .55, muted: false, profile: 'high', resolution: 1, fov: 61,
@@ -204,7 +205,10 @@ class Game {
       this.persist()
     }
     if (screen === 'home') this.selectNew = false
-    if (screen === 'pack' && this.screen !== 'specimen') { this.bag = 'inventory'; this.item = null }
+    if (screen === 'wardrobe') {
+      this.dressing = { back: this.screen, equipment: { ...this.c.game.equipment }, cloth: this.c.cloth, drawn: true }
+    } else this.dressing = null
+    if (screen === 'pack' && !['specimen', 'wardrobe'].includes(this.screen)) { this.bag = 'inventory'; this.item = null }
     if (screen !== 'play') this.hiddenHud = false
     this.screen = screen
     this.message('')
@@ -224,6 +228,7 @@ class Game {
       case 'home': case 'loading': case 'problem': return
       case 'play': return this.open('pause')
       case 'specimen': return this.open(this.previous || 'pack')
+      case 'wardrobe': return this.open(this.dressing?.back || 'character')
       case 'result': return this.endBout()
       case 'replace': return this.open('slots')
       case 'offer': return this.open('talk')
@@ -608,10 +613,24 @@ class Game {
     this.open('specimen')
   }
 
+  garment(id) {
+    return ['armor', 'accessory'].includes(catalog.items[id]?.slot)
+  }
+
+  hasPreview(id) {
+    return !!this.stage?.cast?.library.loaded.has(this.garment(id) ? 'player' : id)
+  }
+
   preview(where, id) {
     const stage = this.stage
-    if (!stage?.cast?.library.loaded.has(id)) return
+    if (!this.hasPreview(id)) return
     this.display ||= new Display()
+    if (this.garment(id)) {
+      const item = catalog.items[id]
+      const equipment = { ...this.c.game.equipment, [item.slot]: id, weapon: null }
+      this.display.showPlayer(where, stage.cast.library, this.l(item.name), equipment, this.c.cloth, this.prefs.motion > 0)
+      return
+    }
     this.display.show(where, stage.cast.library, id, this.l(stage.cast.library.assets[id]?.name), this.screen !== 'specimen' && this.prefs.motion > 0)
   }
 }
