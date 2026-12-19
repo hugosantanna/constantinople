@@ -9,7 +9,8 @@ const strings = {
     driver: ['Test inputs', 'Comandos de teste'], seed: ['First seed', 'Semente inicial'],
     build: ['Background', 'Ofício'], encounter: ['Opponent', 'Adversário'],
     weapon: ['Weapon', 'Arma'], armor: ['Armor', 'Armadura'], accessory: ['Accessory', 'Acessório'],
-    meal: ['Meal', 'Refeição'], strategy: ['Strategy', 'Estratégia'], none: ['None', 'Nenhum'],
+    meal: ['Meal', 'Refeição'], strategy: ['Strategy', 'Estratégia'],
+    none: ['None', 'Nenhum'], noneF: ['None', 'Nenhuma'], dmg: ['dmg', 'dano'],
     reaction: ['Reaction (ms)', 'Reação (ms)'], jitter: ['Timing error (± ms)', 'Erro de tempo (± ms)'],
     reach: ['Reach', 'Alcance'], attack: ['Quick', 'Rápido'], heavy: ['Heavy', 'Forte'],
     strikeSummary: ['damage · contact', 'dano · contato'], armorSummary: ['Protection', 'Proteção'],
@@ -31,7 +32,8 @@ const strings = {
     pin: ['Pin baseline', 'Fixar referência'], replace: ['Pin current', 'Fixar atual'],
     restore: ['Restore', 'Restaurar'], clear: ['Clear', 'Limpar'],
     baseline: ['Baseline', 'Referência'], wins: ['Wins', 'Vitórias'], duration: ['Median bout', 'Duração mediana'],
-    remaining: ['Mean health left', 'Vida média restante'], pick: ['Select a bout to replay.', 'Selecione um duelo para rever.'],
+    remaining: ['Mean health left', 'Vida média final'], pick: ['Select a bout to replay.', 'Selecione um duelo para rever.'],
+    loss: ['loss', 'derrota'],
     lostCount: ['losses', 'derrotas'], timeoutCount: ['timed out', 'sem decisão'],
     playing: ['Running trials…', 'Simulando…'],
     bout: ['Bout', 'Duelo'], trialSeed: ['Seed', 'Semente'],
@@ -52,10 +54,10 @@ const strings = {
     method: ['How to read the simulation', 'Como interpretar a simulação'],
     note1: ['Each bout starts 2.85 m apart on a clear lane. Both fighters approach on foot. The same game logic resolves every strike at 100 Hz. Collision, camera movement and player skill need separate playtests.',
         'Os lutadores começam a 2,85 m de distância, em uma faixa livre, e se aproximam a pé. A lógica do jogo resolve os golpes a 100 Hz. Colisões, câmera e habilidade humana exigem testes separados.'],
-    note2: ['The first seed fixes a sequence of 24 inputs. The test player reacts to visible signals. Timing errors cluster near zero and vary by seed. Pin a baseline to compare changes against the same sequence. All bouts end by 60 s.',
+    note2: ['The first seed fixes 24 sequences of inputs. The test player reacts to visible signals. Timing errors cluster near zero and vary by seed. Pin a baseline to compare changes against the same seeds. All bouts end by 60 s.',
         'A semente inicial define 24 sequências de comandos. O jogador simulado reage aos sinais visíveis. Os erros de tempo se concentram perto de zero e variam por semente. Fixe uma referência para comparar. Cada duelo dura até 60 s.'],
-    note3: ['Lines show health and stamina as shares of their maximum. Bars below them show wind-up and recovery. Diamonds mark contact. A zero ends the bout. Normal play then restores some health. Equipment here is free to test.',
-        'As linhas indicam a fração restante de vida e fôlego. As barras mostram preparação e recuperação. Os losangos marcam o contato. A luta acaba ao chegar a zero. No jogo, parte da vida é restaurada em seguida. Aqui o equipamento é gratuito.'],
+    note3: ['Lines show health and stamina as shares of their maximum. Bars below them show wind-up and recovery. Diamonds mark contact. Zero health ends the bout. Normal play then restores some health. Equipment here is free to test.',
+        'As linhas indicam a fração restante de vida e fôlego. As barras mostram preparação e recuperação. Os losangos marcam o contato. A luta acaba quando a vida chega a zero. No jogo, parte da vida é restaurada em seguida. Aqui o equipamento é gratuito.'],
 };
 
 export function words(lang) {

@@ -85,6 +85,7 @@ export function trial(options = {}, tuning, trace = false) {
     result.enemyHp = result.enemyMax = s.duel.hp;
     let distance = 2.85;
     let defence = null, response = delay(), opened = false, nextInput = response;
+    let inputChanged = false;
     function sample(time) {
         // A movement can begin at a tick already recorded by the simulation.
         // Store the post-input state once, including the immediate stamina cost.
@@ -130,7 +131,7 @@ export function trial(options = {}, tuning, trace = false) {
     function input(tick, type, held) {
         const change = act(s, { type, held });
         record(change.events, tick);
-        if (trace && change.events.length) sample(tick / HZ);
+        if (change.events.length) inputChanged = true;
         return change.ok;
     }
     function choose(t, view) {
@@ -168,13 +169,14 @@ export function trial(options = {}, tuning, trace = false) {
     if (trace) sample(0);
     for (let tick = 0; s.duel && tick < 60 * HZ; tick++) {
         const view = inspect(s);
+        inputChanged = false;
         choose(tick, view);
+        if (trace && inputChanged) sample(tick / HZ);
         // Both approach along one clear lane. This intentionally isolates
         // timing from pathfinding, collisions, frame rate and camera controls.
         const { player, enemy } = view;
         const gap = Math.min(view.weapon.reach * .86, enemy.desiredDistance);
-        const action = s.duel.player?.kind ?? (s.duel.guarding ? 'guard' : 'idle');
-        const scale = player.action === action ? player.moveScale : inspect(s).player.moveScale;
+        const scale = inputChanged ? inspect(s).player.moveScale : player.moveScale;
         const closing = view.speed * scale + enemy.approachSpeed;
         distance = Math.max(gap, distance - closing / HZ);
         const update = advance(s, 1 / HZ, { distance });
@@ -195,10 +197,11 @@ export function batch(config = {}, tuning, count = 24) {
         const seed = 1 + (options.seed - 1 + i * 7919) % 999999;
         rows.push(trial({ ...options, seed }, tuning, i === 0));
     }
-    const times = rows.map(r => r.duration).sort((a, b) => a - b);
-    const median = (times[Math.floor((count - 1) / 2)] + times[Math.floor(count / 2)]) / 2;
+    const times = rows.map(r => Math.round(r.duration * HZ)).sort((a, b) => a - b);
+    const median = (times[Math.floor((count - 1) / 2)] + times[Math.floor(count / 2)]) / (2 * HZ);
+    const meanHp = rows.reduce((sum, row) => sum + row.playerHp / row.maxHp, 0) / count;
     return {
-        count, rows, median, wins: rows.filter(r => r.outcome === 'won').length,
+        count, rows, median, meanHp, wins: rows.filter(r => r.outcome === 'won').length,
         losses: rows.filter(r => r.outcome === 'lost').length,
         timeouts: rows.filter(r => r.outcome === 'timeout').length,
     };

@@ -9,7 +9,16 @@ let lang = new URLSearchParams(location.search).get('lang') === 'pt' ? 'pt' : 'e
 let t = words(lang);
 let config = { ...scenario }, tuning = { ...defaults }, baseline = null;
 let results, selected = 0, timer, worker, ticket = 0;
-const number = (x, precision) => x.toFixed(precision).replace('.', lang === 'pt' ? ',' : '.');
+const formats = new Map();
+function number(x, precision) {
+    const key = lang + precision;
+    if (!formats.has(key)) {
+        formats.set(key, new Intl.NumberFormat(lang === 'pt' ? 'pt-BR' : 'en', {
+            minimumFractionDigits: precision, maximumFractionDigits: precision, useGrouping: false,
+        }));
+    }
+    return formats.get(key).format(x);
+}
 const label = (table, id) => table[id].name[lang];
 const idText = (n, digits = 2) => String(n).padStart(digits, '0');
 
@@ -67,7 +76,8 @@ function drawKit() {
     entry('reach', number(w.reach, 2) + ' m');
     for (const kind of ['attack', 'heavy']) {
         const strike = w[kind];
-        entry(kind, strike.damage + ' · ' + Math.round(strike.contact * 1000) + ' ms').title = t('strikeSummary');
+        entry(kind, strike.damage + ' ' + t('dmg') + ' · ' + Math.round(strike.contact * 1000) + ' ms')
+            .title = t('strikeSummary');
     }
     entry('armorSummary', view.protection);
     const changes = Object.keys(tuning).filter(key => tuning[key] !== defaults[key]).length;
@@ -80,7 +90,7 @@ function select(parent, key, table, filter = () => true, empty = false) {
     element('span', t(key), field);
     const input = element('select', null, field);
     input.id = 'pick-' + key;
-    if (empty) element('option', t('none'), input).value = '';
+    if (empty) element('option', t(key === 'accessory' ? 'none' : 'noneF'), input).value = '';
     for (const [id, def] of Object.entries(table)) {
         if (filter(def)) element('option', (def.name ?? def)[lang], input).value = id;
     }
@@ -161,8 +171,7 @@ function forms() {
 }
 
 function metrics(result) {
-    const health = result.rows.reduce((total, row) => total + row.playerHp / row.maxHp, 0);
-    return { wins: result.wins, duration: result.median, remaining: 100 * health / result.count };
+    return { wins: result.wins, duration: result.median, remaining: 100 * result.meanHp };
 }
 
 function scores() {
@@ -176,7 +185,7 @@ function scores() {
         element('b', number(stats[key], precision), field);
         element('small', suffix, field);
         if (baseline) {
-            const diff = stats[key] - baseline.stats[key];
+            const diff = Math.round((stats[key] - baseline.stats[key]) * 10 ** precision) / 10 ** precision || 0;
             const delta = (diff > 0 ? '+' : '') + number(diff, precision);
             element('div', 'Δ ' + delta + (key === 'duration' ? ' s' : key === 'remaining' ? ' pp' : ''), field, 'delta');
         }
@@ -217,7 +226,7 @@ function render(result) {
         button.setAttribute('aria-label', button.title);
         button.onclick = () => selectRow(i);
     }
-    el('key-count').textContent = result.losses + ' ' + t('lostCount') +
+    el('key-count').textContent = result.losses + ' ' + t(result.losses === 1 ? 'loss' : 'lostCount') +
         (result.timeouts ? ' · ' + result.timeouts + ' ' + t('timeoutCount') : '');
     selectRow(selected);
     el('outcomes').setAttribute('aria-busy', false);
@@ -226,18 +235,29 @@ function render(result) {
 
 function run() {
     if (worker) worker.terminate();
+    const id = ticket;
+    function inline() {
+        if (id !== ticket) return;
+        try {
+            render(batch(config, tuning));
+        } catch {
+            notice('error');
+            el('outcomes').setAttribute('aria-busy', false);
+            el('key-count').textContent = t('error');
+        }
+    }
     try {
         worker = new Worker(new URL('./lab-worker.mjs', import.meta.url), { type: 'module' });
         worker.onmessage = ({ data }) => {
             if (data.ticket !== ticket) return;
-            if (data.error) notice('error');
+            if (data.error) inline();
             else render(data.result);
         };
-        worker.onerror = () => notice('error');
+        worker.onerror = event => { event.preventDefault(); inline(); };
         worker.postMessage({ config, tuning, ticket });
     } catch {
         // Some embedded web views support modules but do not host workers.
-        render(batch(config, tuning));
+        inline();
     }
 }
 
@@ -264,6 +284,9 @@ el('seed').onchange = () => {
 };
 el('language').onclick = () => {
     lang = lang === 'en' ? 'pt' : 'en';
+    const url = new URL(location.href);
+    url.searchParams.set('lang', lang);
+    history.replaceState(null, '', url);
     translate();
     forms();
     schedule();

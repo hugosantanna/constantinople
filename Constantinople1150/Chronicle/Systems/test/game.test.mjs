@@ -387,3 +387,47 @@ test('malformed saves and impossible time or position inputs fail without mutati
         unchanged(s, () => advance(s, 1, ctx), 'invalid');
     }
 });
+
+test('seeded inputs can be saved at any frame, including guard breaks and live tuning changes', () => {
+    let seed = 1150;
+    const pick = options => {
+        seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+        return options[Math.floor(seed * options.length / 4294967296)];
+    };
+    for (const build of Object.keys(catalog.builds)) {
+        let s = createGame(build);
+        grant(s, { xp: 4000, coins: 500 });
+        let fights = 0;
+        for (let i = 0; i < 850; i++) {
+            const action = s.duel
+                ? { type: pick(['attack', 'heavy', 'dodge', 'guard', 'guard']), held: pick([true, false]) }
+                : { type: pick(['buy', 'sell', 'use', 'stash', 'take', 'equip', 'unequip', 'train', 'rest', 'duel']) };
+            if (!s.duel) {
+                if (action.type === 'duel') {
+                    action.id = pick(Object.keys(catalog.encounters));
+                    fights++;
+                } else {
+                    const table = action.type === 'train' ? catalog.stats : catalog.items;
+                    action.id = pick(Object.keys(table));
+                }
+            }
+            const before = save(s);
+            const preview = act(s, action, { dryRun: true });
+            assert.equal(save(s), before);
+            const result = act(s, action);
+            assert.deepEqual(result, preview);
+            if (!result.ok) assert.equal(save(s), before);
+            if (i % 13 === 0) {
+                const key = pick(Object.keys(limits));
+                assert.ok(retune(s, { [key]: limits[key][pick(['min', 'value', 'max'])] }).ok);
+            }
+            const context = { distance: pick([1.1, 1.6, .95, 2.5]), sprinting: pick([true, false]) };
+            const dt = pick([1 / 144, .01, .265, 1 / 24, .89]);
+            const resumed = load(save(s));
+            assert.deepEqual(advance(s, dt, context), advance(resumed, dt, context));
+            assert.equal(save(s), save(resumed));
+            s = resumed;
+        }
+        assert.ok(fights > 1);
+    }
+});
