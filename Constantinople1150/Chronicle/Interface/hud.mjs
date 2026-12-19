@@ -3,6 +3,7 @@ import { angleGap, bearing, clamp, distance } from '../Engine/ground.mjs'
 import { chapterId } from '../Engine/campaign.mjs'
 import { catalog } from '../Systems/index.mjs'
 import { QuayMeter } from './quay.mjs'
+import { BasketWatch } from './basket.mjs'
 
 const set = (node, text) => { if (node.textContent !== String(text)) node.textContent = text }
 
@@ -41,7 +42,8 @@ export class HUD {
     })
     this.follow = button(t('Follow', 'Seguir'), () => app.follow(), 'follow-link', { hint: 'F', id: 'follow' })
     this.trail = new QuayMeter(app)
-    this.objective = block('objective', this.quest, this.trail.node, this.follow)
+    this.basket = new BasketWatch(app)
+    this.objective = block('objective', this.quest, this.trail.node, this.basket.node, this.follow)
     this.arrow = line('arrow-distance')
     this.waypoint = button(this.arrow, () => app.follow(), 'waypoint', { id: 'waypoint' })
     this.waypoint.prepend(icon('pin', 29))
@@ -136,7 +138,8 @@ export class HUD {
     this.stamina.update(c.game.stamina, stats.maxStamina)
     this.level.textContent = c.game.level
     this.touch.hidden = !a.prefs.touch
-    this.objective.hidden = fighting || (minimal && !c.quay.active)
+    this.objective.hidden = fighting || (minimal && !c.quay.active && !c.basket.active) ||
+      (c.basket.complete && !c.target)
     this.nav.hidden = fighting
     this.reticle.hidden = !a.stage.first
     this.help.hidden = fighting || minimal || c.time > 65
@@ -157,6 +160,7 @@ export class HUD {
     }
     const chase = c.quay.observe(c.player)
     this.trail.update(chase)
+    this.basket.update(c.basket.observe(c.player))
     const goal = chase?.clerk || c.target, nearest = c.nearby()
     const job = goal?.kind === 'errand' ? c.commission(goal.id, a.lang) : null
     const note = !chase && a.notes?.nearest(c.player)

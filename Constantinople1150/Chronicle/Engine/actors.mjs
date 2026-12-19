@@ -10,6 +10,8 @@ import { fittingIds } from '../Characters/fittings.mjs'
 import { costume } from './costume.mjs'
 import { PortraitLight } from './portrait-light.mjs'
 import { Attention } from './attention.mjs'
+import { atCounter, counterBounce } from './market-shot.mjs'
+import { BasketCarry } from './basket-carry.mjs'
 import { gestureAt, wordsFor, writePart } from './delivery.mjs'
 
 const castRoot = '/assets/characters/'
@@ -329,6 +331,8 @@ export class Cast {
       this.arms = new Actor(library, 'player_view')
       this.hands.add(this.arms.object)
     }
+    this.carrier = new BasketCarry(scene, this.actors.player)
+    this.handCarry = new BasketCarry(this.hands, this.arms)
     this.portraitLight = new THREE.PointLight(0xffebd5, 0, 3.3)
     this.scene.add(this.portraitLight)
     this.directions = new Map()
@@ -355,14 +359,18 @@ export class Cast {
     }
     const playerRange = camera.position.distanceTo(toWorld(c.player).add(new THREE.Vector3(0, 1.24, 0)))
     player.object.visible = !inView && !speaker && playerRange > .55
-    if (player.object.visible) player.at(c.player).play(dt, movement)
-    this.showHands = Boolean(inView && this.arms && weapon)
-    if (this.showHands) {
+    if (player.object.visible) player.at(c.player)
+    const load = c.basket?.carry
+    if (!this.carrier.play(dt, movement, load, { steady }) && player.object.visible)
+      player.play(dt, movement)
+    if (inView && this.arms && (weapon || load)) {
       const cameraArms = this.arms.object
       cameraArms.position.copy(camera.position)
       cameraArms.quaternion.copy(camera.quaternion).multiply(yawFlip)
-      this.arms.play(dt, movement)
     }
+    const haveLoad = this.handCarry.play(dt, movement, load, { steady, shown:inView })
+    this.showHands = Boolean(inView && this.arms && (weapon || haveLoad))
+    if (this.showHands && !haveLoad) this.arms.play(dt, movement)
     for (const site of c.people) {
       const actor = this.actors[site.id]
       if (!actor) continue
@@ -403,7 +411,13 @@ export class Cast {
     const light = this.portraitLight
     const subject = this.actors[witnesses[speaker?.id]?.id || speaker?.id]
     light.intensity = 0
-    if (subject) {
+    if (atCounter(speaker)) {
+      const night = c.hour === 'night'
+      const p = counterBounce(speaker)
+      light.position.set(p.x, p.z, p.y)
+      light.color.copy(night ? lamplight : reflectingWall)
+      light.intensity = night ? 1.65 : 2.42
+    } else if (subject) {
       const night = c.hour === 'night'
       const t = this.library.portraits.finish.value.x
       light.color.setHex(0xffebd5).lerp(night ? lamplight : reflectingWall, t)
@@ -443,6 +457,8 @@ export class Cast {
 
   release() {
     this.concession.clear()
+    this.carrier.release()
+    this.handCarry.release()
     for (const actor of Object.values(this.actors)) actor.release()
     this.arms?.release()
     this.shadows.release()

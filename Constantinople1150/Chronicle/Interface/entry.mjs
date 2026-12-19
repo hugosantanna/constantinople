@@ -487,6 +487,7 @@ class Game {
       case 'arrive':
         this.message(this.l(c.target?.place), 1600)
         break
+      case 'basket':
       case 'quay':
         this.persist()
         this.message(this.l(event.text), 6200)
@@ -526,12 +527,16 @@ class Game {
     this.dialogue = null
     if (site.kind === 'trade') return this.shop(site)
     if (site.kind === 'errand') {
-      this.lastLoad = null
-      this.packing = 0
-      return this.open('errand')
-    }
-    this.dialogue = this.c.speak(site.id)
+      this.dialogue = this.c.basket.talk(site.id,this.c.player)
+      if (!this.dialogue) return this.pottery()
+    } else this.dialogue = this.c.speak(site.id)
     this.open('talk')
+  }
+
+  pottery() {
+    this.dialogue = this.lastLoad = null
+    this.packing = 0
+    this.open('errand')
   }
 
   reply(node, id) {
@@ -542,10 +547,11 @@ class Game {
     if (!result.ok) { this.error(this.l(result.reason)); return }
     this.persist(true)
     if (c.fighting) return
-    if (c.status.complete && !result.quay) { this.open('ending'); return }
+    if (c.status.complete && !result.quay && !result.basket) { this.open('ending'); return }
     if (result.dialogue) { this.dialogue = result.dialogue; this.draw() }
     else this.play()
     if (c.game.level > previous) this.message(this.t('New level · Train with K', 'Novo nível · Treine com K'))
+    else if (result.basket && !result.dialogue && !c.basket.active) this.message(this.l(c.lead.objective), 4100)
     else if (result.quay && !result.dialogue && c.lead?.evidence) this.message(this.l(c.lead.evidence), 5400)
     else if (prior !== c.status.stage && !result.dialogue) this.message(this.l(c.status.objective), 3200)
   }

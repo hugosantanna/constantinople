@@ -1,0 +1,86 @@
+// Compact, localised descriptions for the three journey slots. A label is
+// never a substitute for restoring a campaign against the current ground.
+import { load } from '../Systems/index.mjs';
+import { describe, restoreStory, storyData } from './index.mjs';
+import { Basket } from './basket.mjs';
+import { Quay } from './quay.mjs';
+import { chapter as basket } from './basket-data.mjs';
+import { chapter as quay } from './quay-data.mjs';
+
+const t = (en, pt) => ({ en, pt });
+const stages = {
+    start: t('At the oven', 'Junto ao forno'),
+    claims: t('Two claims', 'Dois pedidos'),
+    loom: t('Irene’s loom', 'Tear de Irene'),
+    market: t('Leon’s account', 'A versão de Leão'),
+    counter: t('Dividing the loaf', 'Divisão do pão'),
+    house: t('At the well', 'Junto ao poço'),
+    arches: t('Under the Milion', 'Sob o Milion'),
+    return: t('Back to Irene', 'De volta a Irene'),
+    witness: t('Back to Anna', 'De volta a Ana'),
+    reply: t('Back to Leon', 'De volta a Leão')
+};
+const port = {
+    signal: t('The stranger', 'O viajante'),
+    retry: t('Another chance', 'Outra tentativa'),
+    paper: t('Reading the copy', 'Lendo a cópia'),
+    shadow: t('Following the clerk', 'Seguindo o escrivão'),
+    decision: t('Naming a price', 'Negociação'),
+    oven: t('A job at the oven', 'Trabalho no forno'),
+    basket: t('Fish seller’s message', 'Recado do peixeiro'),
+    call: t('The old rate', 'O preço de antes'),
+    shut: t('A silent loom', 'O tear parado'),
+    relief: t('The neighbour’s turn', 'A vez da vizinha'),
+    seal: t('A price agreed', 'Preço combinado'),
+    rest: t('A day of rest', 'Dia de descanso'),
+    mast: t('Three lashings', 'Três amarras'),
+    round: t('Porters warned', 'Carregadores avisados')
+};
+const grips = {
+    terms: t('Zoe’s request', 'O pedido de Zoé'),
+    board: t('Counting the fee', 'Fazendo as contas'),
+    bakery: t('Taking the sample', 'Levando a amostra'),
+    load: t('Three loaves', 'Três pães'),
+    grip: t('Fitting the grip', 'Ajustando a alça'),
+    tie: t('The bright knot', 'O nó colorido'),
+    home: t('Back to the well', 'De volta ao poço'),
+    seen: t('Recognised', 'À vista de todos'),
+    price: t('Zoe’s terms', 'O preço de Zoé'),
+    trial: t('One paid trial', 'Um teste pago'),
+    pair: t('Two paid hands', 'Duas mãos pagas'),
+    six: t('Six for Zoe', 'Seis para Zoé'),
+    circle: t('A shared order', 'Encomenda dividida'),
+    water: t('A debt repaid', 'Dívida paga')
+};
+
+export function journeyLabel(saved, lang = 'en') {
+    const language = lang === 'pt' || lang === 'pt-BR' ? 'pt' : 'en';
+    const join = (title, subtitle) => subtitle ? title[language] + ' · ' + subtitle[language] : title[language];
+    try {
+        const row = typeof saved === 'string' ? JSON.parse(saved) : saved;
+        if (row?.version !== 1 || row.script !== storyData.id || !Number.isFinite(row.savedAt)) return null;
+        const game = load(row.game);
+        const story = restoreStory(row.story, { game });
+        if (story.ending !== row.story.ending ||
+            (story.duel ?? null) !== (game.duel?.id === storyData.duel.id ? storyData.duel.id : null)) return null;
+        const q = new Quay({ game, story, saved: row.quay });
+        const b = new Basket({ quay: q, saved: row.basket });
+        if (b.state.phase !== 'offer') {
+            const id = b.complete ? b.outcome.id : b.state.phase === 'home' && b.state.seen ? 'seen' : b.state.phase;
+            return join(basket.title, grips[id]);
+        }
+        if (q.state.phase !== 'offer') {
+            // The title screen has no resident layer. Quay restores a live
+            // attempt as interrupted there. Label the saved activity instead.
+            if (row.quay.state.phase === 'shadow') return game.duel ? null : join(quay.title, port.shadow);
+            const id = q.complete ? q.outcome.id : q.state.failure ? 'retry' : q.state.phase;
+            return join(quay.title, port[id]);
+        }
+        const status = describe(story, { game });
+        const detail = status.duel ? t('Facing Leon', 'Duelo com Leão') : status.ending?.title ?? stages[status.stage];
+        return join(status.title, detail);
+    } catch {
+        // A previous readable copy or another slot may still be usable.
+        return null;
+    }
+}

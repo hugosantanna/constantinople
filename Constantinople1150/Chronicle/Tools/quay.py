@@ -205,7 +205,8 @@ def run(args):
                 ready('play')
                 after = chapter()
                 assert after['slot'] == slot and after['ending'] == ending and after['result'] == decision, after
-                assert len(after['claims']) == 1 and not after['goals'], after
+                assert len(after['claims']) == 1 and after['goals'] == ['well'], after
+                assert page.evaluate("window.chronicle.c.lead.chapter === 'basket'")
                 xp = 16 if ending == 'thumb' else 28 if ending == 'thread' and args.walk else 24
                 assert after['xp'] == before['xp'] + xp and after['coins'] == before['coins'] - int(ending == 'thumb')
                 reload()

@@ -5,6 +5,7 @@ import { add, badge, block, button, copy, el, icon, key, label, line, ornament, 
 import { page, topbar } from './menu.mjs'
 import { schoolLink } from './training.mjs'
 import { quayCard } from './quay.mjs'
+import { basketCard, basketPlate, previousAgreement } from './basket.mjs'
 
 const objectId = id => ({ bread: 'loaf', blue_strip: 'selvedge_b', wax_tablet: 'tablet' }[id] || id)
 const itemIcon = id => ({ food: 'loaf', quest: 'journal', weapon: 'hands', armor: 'stat', accessory: 'pack' }[catalog.items[id]?.kind] || 'pack')
@@ -166,13 +167,15 @@ export function journal(app) {
   const state = c.status
   const entries = el('ol', 'ledger-list')
   if (c.lead?.evidence) entries.append(el('li', 'quay-evidence', l(c.lead.evidence)))
+  if (c.lead?.chapter === 'basket') entries.append(previousAgreement(c,l))
   if (c.lead && state.ending) entries.append(el('li', '', el('strong', '', l(state.ending.title)), ' · ', l(state.ending.text)))
   if (!state.log.length) entries.append(el('li', '', l(app.script.hook)))
   for (const row of state.log.slice().reverse()) entries.append(el('li', '', l(row.text)))
   const story = block('stack', label(t('Chapter ', 'Capítulo ') + chapterId(state.chapter)),
     title(l(state.title)), copy(l(state.ending?.text || state.objective)),
     block('row', state.markers.map(m => targetButton(app, m))))
-  const left = block('stack journal-quests', c.lead ? quayCard(app, targetButton) : story)
+  const left = block('stack journal-quests', c.lead?.chapter === 'basket' ? basketCard(app,targetButton) :
+    c.lead ? quayCard(app, targetButton) : story)
   if (app.notes) {
     const count = app.notes.found + ' / ' + app.notes.total
     left.append(button([t('City notes', 'Notas da cidade'), line('note-count', count)], () => app.study(),
@@ -237,14 +240,19 @@ export function talkPanel(app) {
   }
   if (s.id === 'irene' && !lineNow) words = t('The shuttle slips through the warp. Irene counts under her breath.',
     'A lançadeira cruza a trama. Irene conta em voz baixa.')
-  if (!lineNow && c.quay.echo(s.id)) words = l(c.quay.echo(s.id))
+  const echo = c.basket.echo(s.id) ?? c.quay.echo(s.id)
+  if (!lineNow && echo) words = l(echo)
   if (!lineNow && !words && s.kind === 'trade') return inventory(app)
   if (!lineNow && !words) words = t('You listen. The street carries on around you.', 'Você escuta. A rua segue seu ritmo ao redor.')
   if (!lineNow) option('rest', t('Sit and catch your breath', 'Sentar e tomar fôlego'), () => app.command({ type: 'rest' }), 'sun')
   const prop = lineNow?.prop
   const details = prop && app.stage.cast.library.loaded.has(prop) &&
     button(t('Look closer', 'Ver de perto'), () => app.examine(prop), 'quiet', { glyph: 'eye', id: 'examine' })
-  return conversation(app, { badge: l(s.role || s.place), head: l(s.name), words, options, tools: details })
+  const pottery = s.kind === 'errand' && button(t('Ask about the pottery', 'Perguntar pela cerâmica'),
+    () => app.pottery(), 'quiet', { id:'pottery', glyph:'pack' })
+  const badge = s.id === 'scale' ? t('The weigher', 'O pesador') : l(s.role || s.place)
+  return conversation(app, { badge, head: l(s.name), words, options,
+    art:basketPlate(lineNow,app.lang), tools: [details,pottery] })
 }
 
 export function offerBout(app) {

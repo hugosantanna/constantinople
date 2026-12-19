@@ -293,6 +293,8 @@ function performancePanel() {
   const firstLine = { anna:'oven', irene:'loom', leon:'staff', zoe:'message', stranger:'proof' }[desk.id]
   return block('stack', panel, points, button(t('Copy pose link','Copiar link da pose'), copyPose, 'quiet', { id: 'pose-url', glyph: 'pin' }),
     firstLine && anchor(t('Rehearse dialogue','Ensaiar falas'), '/Tools/rehearsal.html?lang='+lang+'&node='+firstLine, 'ask', 'quiet'),
+    specId() === 'player' && anchor(t('Carry Zoe’s basket','Levar a cesta de Zoé'),
+      '/Tools/basket_review.html?lang=' + lang, 'pack', 'quiet'),
     copy(t('Drag to turn. Use the wheel to zoom. Space pauses and the arrow keys step by one frame.',
       'Arraste para girar. Use a roda para ampliar. Espaço pausa e as setas avançam um quadro.')))
 }

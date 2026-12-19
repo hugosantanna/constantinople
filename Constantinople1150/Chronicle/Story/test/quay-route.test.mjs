@@ -213,7 +213,8 @@ test('a runner can trail the real clerk from the Milion using walking input and 
     c = new Campaign({ ...options, saved: c.encode() });
     assert.equal(c.quay.outcome.id, 'round');
     assert.equal(c.game.xp, xp + 28);
-    assert.deepEqual(c.goals, []);
+    assert.deepEqual(c.goals, ['well']);
+    assert.equal(c.lead.chapter, 'basket');
     assert.deepEqual(c.story, original);
     t.diagnostic(route.length.toFixed(1) + ' m, ' + route.duration.toFixed(1) + ' s, three looks and an uninterrupted return.');
 });

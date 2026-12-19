@@ -39,6 +39,8 @@ python -X utf8 Tools/blocking.py --hour day shutter message board pay rope catch
 
 Use the [portrait cameras](ChroniclePortraits.md) for individual faces and the [resident review](ChroniclePeople.md) for walkers, workers, feet and sight lines. Check [The Crooked Mast](ChronicleQuay.md) in a disposable profile as it uses the three journey slots.
 
+For [The Empty Basket](ChronicleBasket.md), run `python -X utf8 Tools/basket.py --captures` and repeat with `--lang pt --width 390 --height 844`. Check the seller on the outward walk, a clear face between the balance cords, the empty return and the price offered at the well. Run `python -X utf8 Tools/basket_review.py --captures` for the separate motion studies. The [paving review](ChronicleStone.md) measures shimmer while the camera crosses the marble.
+
 ## Findings from the district 88 study
 
 The [first development review](ChronicleMilestone.md) records the import, Windows package, repeatable inspections, timing outliers and open art issues in the original walk.

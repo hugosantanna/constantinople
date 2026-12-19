@@ -181,8 +181,8 @@ export function mapPage(app) {
       button(t('Walk there', 'Ir a pé'), () => { if (c.follow(site)) app.play() }, 'primary', {
         glyph: 'compass', id: 'follow', muted: !trail
       }),
-      button(t('Visit now', 'Visitar agora'), () => app.jump(site), 'secondary', {
-        glyph: 'arrow', id: 'visit', muted: !trail
+      button(c.basket.active ? t('Carry on foot','Levar a pé') : t('Visit now', 'Visitar agora'), () => app.jump(site), 'secondary', {
+        glyph: c.basket.active ? 'lock' : 'arrow', id: 'visit', muted: !trail || c.basket.active
       }))
     redraw()
   }

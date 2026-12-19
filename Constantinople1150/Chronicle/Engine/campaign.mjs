@@ -2,6 +2,7 @@ import { act, advance, apply, catalog, createGame, inspect, load, retune, save }
 import { choose, createStory, describe, resolveDuel, restoreStory, storyData, talk } from '../Story/index.mjs'
 import { MarginBook } from '../Story/margin-book.mjs'
 import { Quay } from '../Story/quay.mjs'
+import { Basket } from '../Story/basket.mjs'
 import { marketSites, marketAct, marketView } from '../Systems/market.mjs'
 import { angleGap, approach, bearing, clamp, distance, offset, turn } from './ground.mjs'
 import { Streets } from './streets.mjs'
@@ -79,6 +80,7 @@ export class Campaign {
     this.quay = new Quay({ story: this.story, game: this.game, ground, routes: data.routes,
       street: this.street, saved: previous?.quay })
     if (this.fighting && this.quay.active) throw Error('A bout cannot overlap the clerk’s walk')
+    this.basket = new Basket({ quay:this.quay, sites:this.sites, street:this.street, ground, saved:previous?.basket })
     this.refresh()
   }
 
@@ -97,7 +99,7 @@ export class Campaign {
     this.status = describe(this.story, this.context)
     // The two opening chapters keep their own ending and history. A lead
     // from the quay can offer a new destination without reopening them.
-    this.lead = this.quay.describe()
+    this.lead = this.basket.describe() ?? this.quay.describe()
     this.goals = this.lead?.targets ?? this.status.markers.map(m => m.id)
     this.stats = inspect(this.game)
     if (!this.sites[this.tracked]) this.tracked = null
@@ -108,6 +110,7 @@ export class Campaign {
     return JSON.stringify({
       version: 1, savedAt: Date.now(), source: this.data.source, script: this.script.id,
       game: JSON.parse(save(this.game)), story: this.story, quay: this.quay.serialize(),
+      basket: this.basket.serialize(),
       player: this.player, opponent: this.fighting ? { x: this.opponent.x, y: this.opponent.y, a: this.opponent.a } : null,
       view: this.view, visited: [...this.visited], hour: this.hour, time: this.time, tracked: this.tracked,
       notes: this.notes, observation: this.observation?.id ?? null, weaponDrawn: this.weaponDrawn, cloth: this.cloth
@@ -181,7 +184,7 @@ export class Campaign {
   }
 
   travel(site) {
-    if (this.fighting || this.quay.active || !site) return false
+    if (this.fighting || this.quay.active || this.basket.active || !site) return false
     if (site.kind === 'margin') {
       // The survey position is a viewing spot, already on the walkable grid.
       // Offsetting it as for an actor can put the loom behind a wall.
@@ -228,7 +231,7 @@ export class Campaign {
   }
 
   speak(id) {
-    return this.quay.talk(id) ?? talk(this.story, id, this.context)
+    return this.basket.talk(id, this.player) ?? this.quay.talk(id) ?? talk(this.story, id, this.context)
   }
 
   commission(id, lang, packing = 0) {
@@ -250,9 +253,12 @@ export class Campaign {
 
   choose(node, choice) {
     const sequel = typeof node === 'string' && node.startsWith('quay.')
-    const result = sequel ? this.quay.choose(node, choice) : choose(this.story, node, choice, this.context)
+    const basket = typeof node === 'string' && node.startsWith('basket.')
+    const result = basket ? this.basket.choose(node, choice, this.player) :
+      sequel ? this.quay.choose(node, choice) : choose(this.story, node, choice, this.context)
     if (!result.ok) return result
     this.observation = this.tracked = null
+    if (basket && this.basket.active) this.weaponDrawn = false
     if (sequel && this.quay.active) {
       this.stop()
       this.faceClerk()
@@ -264,6 +270,7 @@ export class Campaign {
       } else this.emit(effect)
     }
     this.refresh()
+    if (basket) return { ...result, basket:true }
     return sequel ? { ...result, quay: true } : result
   }
 
@@ -428,7 +435,7 @@ export class Campaign {
     }
     this.time += dt
     const p = this.player, q = this.opponent
-    const observed = this.quay.advance(dt, p)
+    const observed = this.quay.advance(dt, p) ?? this.basket.advance(dt, p)
     if (observed) {
       this.refresh()
       this.emit(observed)

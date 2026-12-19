@@ -1,4 +1,5 @@
 import { catalog, createGame, inspect } from '../Systems/index.mjs'
+import { journeyLabel } from '../Story/journey-label.mjs'
 import { anchor, badge, block, button, copy, el, elapsed, icon, key, label, line, ornament, range, select, symbol, title, toggle } from './elements.mjs'
 
 export function seal(cls = '') {
@@ -68,7 +69,8 @@ export function savingSlots(app) {
     const { slot, empty, build, savedAt, time, level } = record
     const name = empty ? t('Empty', 'Vazio') : l(catalog.builds[build]?.name) || t('Unreadable', 'Ilegível')
     const desc = !empty && savedAt && new Date(savedAt).toLocaleString(app.lang === 'pt' ? 'pt-BR' : 'en-CA')
-    const slotText = block('slot-text', line('slot-title', name),
+    const where = !empty && !app.draft && journeyLabel(app.archive.contents(slot),app.lang)
+    const slotText = block('slot-text', line('slot-title', name), where && line('slot-story',where),
       desc && line('slot-detail', desc + '  ·  ' + elapsed(time) + '  ·  ' + t('Level ', 'Nível ') + level))
     const slotChoice = () => {
       if (isNew) {

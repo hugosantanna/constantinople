@@ -6,6 +6,7 @@ import { Finish } from './finish.mjs'
 import { Cast } from './actors.mjs'
 import { Crowd } from './crowd.mjs'
 import { witnesses, witnessShot } from './witnesses.mjs'
+import { atCounter, balanceShot } from './market-shot.mjs'
 import { approach, bearing, clamp, distance, offset } from './ground.mjs'
 
 export const cameraDefaults = { fov: 61, distance: 3.05, shoulder: .39, height: 1.37, bob: .65, shake: .55 }
@@ -96,8 +97,9 @@ export class Stage {
 
   conversation(c, speaker, narrow, node) {
     const site = witnesses[speaker.id], actor = this.cast.actors[site?.id]
-    if (site && actor) {
-      const shot = witnessShot(site, actor, node, narrow, this.camera.aspect, this.options.bob === 0)
+    if ((site && actor) || atCounter(speaker)) {
+      const shot = site ? witnessShot(site, actor, node, narrow, this.camera.aspect, this.options.bob === 0) :
+        balanceShot(speaker, narrow, this.camera.aspect)
       this.camera.position.set(shot.lens.x, shot.lens.z, shot.lens.y)
       this.face(shot.yaw, shot.tilt, shot.fov)
       this.finish.tune({ focus: shot.depth, aperture: shot.aperture })
