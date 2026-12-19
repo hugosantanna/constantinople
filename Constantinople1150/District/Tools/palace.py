@@ -5,7 +5,7 @@ Chalke. Their 1150 survival, position, dimensions and finishes are hypotheses.
 Walk west out of the Senate, then south through the open bronze leaves.
 """
 from verger import *
-from marble import opus_panel,skirt
+from civic_stone import council_path,gate_path
 from vaulting import strip
 import mosaic
 import courtlight
@@ -119,9 +119,8 @@ def senate_house():
     hipped_roof(p.sub(y=-d*.5),width,d,height+.406,.531,.372,.314,'Tiles',1)
     p.arch('Lead',0,.18,13.222,11.51,.641,.352,n=91,rise=4.903)
     platform(p.sub(y=5.783),q.sub(y=5.783),26.086,13.762,material='Chalk')
-    # A paved route to the bronze-clad gate. Three inlaid panels catch the
-    # light, with black and green strips inset on both sides.
-    for i in range(3):opus_panel(p,0,2.596+3.718*i,.027,3.575,['Porphyry','Verde','Pavonazzetto'][i],'Black')
+    # A stone key and green tablets continue from the portico into the chamber.
+    for i in range(3):council_path(p,0,2.596+3.718*i,.025,3.575,'Pavonazzetto' if i%2 else 'Chalk')
     for s in [-1,1]:
         for j in range(5):
             banded_floor(p,s*6.412,1.421+j*2.392,.008,7.176,2.379,'Chalk','Verde','Pavonazzetto')
@@ -353,7 +352,7 @@ def gates():
         for j in range(5):
             x=(j-2)*3.334;y=(i-3)*3.44
             if j==2 or i==3:
-                opus_panel(p,x,y,.009,3.324,'Porphyry' if (i+j)%2 else 'Verde','Pavonazzetto')
+                gate_path(p,x,y,.006,3.324,(i+j)%2==1)
             else:
                 banded_floor(p,x,y,.003,3.322,3.423,'Cipollino' if j in [1,3] else 'Pavonazzetto','Verde','Giallo')
     for s in [-1,1]:

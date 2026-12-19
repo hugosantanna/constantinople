@@ -5,7 +5,7 @@ Only this part of the complex is represented. Positions are model decisions.
 from verger import *
 from courtlight import hang,imperial as standard
 from courtcloth import hanging
-from marble import opus_panel
+from civic_stone import hall_path
 from palace import COURT,paved
 from audience import shell
 
@@ -44,7 +44,7 @@ def terrace():
             for r,m,w in [(1.738,'Black',.074),(1.919,'Verde',.266),(2.112,'Giallo',.093)]:
                 u.slab(m,s*r,0,.012,w,l,.117,.006,c=.878)
     for x,y in [(MID,155.972),(MID,176.038),(MID,195.947),(MID,216.6),(56.113,216.6)]:
-        opus_panel(p,x,y,.024,3.312,'Porphyry','Verde')
+        hall_path(p,x,y,.023,3.312,True)
     paired(p,q)
 
 def threshold(p,q):
@@ -95,7 +95,7 @@ def threshold(p,q):
     hipped_roof(p,10.341,8.342,9.881,.427,.391,.449,'Tiles',1)
     banded_floor(p,0,0,.014,6.497,8.21,'Pavonazzetto','Verde','Giallo')
     for j in range(3):
-        opus_panel(p,0,(j-1)*2.541,.031,2.436,'Cipollino','Black')
+        hall_path(p,0,(j-1)*2.541,.024,2.436,j==1)
     lamp(p.pt(0,0,4.691),'SkyFill',188,652,5565)
     p.mesh.flush()
 

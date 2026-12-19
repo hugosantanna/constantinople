@@ -67,8 +67,8 @@ SITES=[
  'Step under the portico and look for the red shields. Guards served near the Chalke. We imagined their room here, with a place to write and racks for their equipment. The arched passage leads to the palace garden.',
  'Passe sob o pórtico e procure os escudos vermelhos. Havia guardas perto da Porta de Calce. Imaginamos aqui uma sala com uma mesa para escrever e suportes para as armas. A passagem em arco leva ao jardim do palácio.'),
 ('Palace',(60,215.6,39.6,29.5),'Enclosure','AudienceHall','Great Palace','Grande Palácio',
- 'The Great Palace spread over several terraces. Here we imagine two courts and an audience hall. A tenth-century envoy saw gilded lions and a tree full of singing birds in the Magnaura. Their fate by 1150 is uncertain.',
- 'O Grande Palácio ocupava vários terraços. Imaginamos aqui dois pátios e um salão de audiências. No século X, um embaixador viu na Magnaura leões dourados e uma árvore cheia de pássaros que cantavam. Não sabemos se ainda existiam em 1150.'),
+ 'We imagined these courts and hall. A tenth-century envoy saw gilded lions and a tree of singing birds in the Magnaura. The peacock and four eagles on our floor come from a description of a palace bedchamber.',
+ 'Imaginamos estes pátios e este salão. No século X, um embaixador viu na Magnaura leões dourados e uma árvore com pássaros que cantavam. O pavão e as quatro águias do piso vêm da descrição de um quarto do palácio.'),
 ]
 if SHOW_CARVING:
     SITES.append(('Oyster',(80.24,207.98,4.97,4.51),'Lapidary','Stand','The stone oyster','A ostra de pedra',
