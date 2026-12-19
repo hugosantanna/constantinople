@@ -21,6 +21,7 @@ After importing the map, press **R** in the developer launcher to enter the [Bro
 | `Develop.cmd Yard` | Open the native equipment and training menu in the same map. |
 | `Develop.cmd CheckYard` | Check inventory, saves, combat, sounds and 108 matchups in a temporary profile. |
 | `Develop.cmd Balance` | Show the newest Unreal check as six player builds against six trainer builds at three difficulty levels. This only reads local evidence. |
+| `Develop.cmd Strikes` | Match the first health loss for each weapon to its sound cue. Read the newest `TestGear` capture, or specify `-Name` and `-Before` to compare two. |
 | `Develop.cmd Film` | Record and check a complete duel with the trainer. Use `-Cut Combat` for six highlights with chapter markers and two subtitle tracks. |
 | `Develop.cmd Editor` | Open Regia in Unreal Editor. |
 | `Develop.cmd Master -Area Bread` | Generate and reopen a new Blender master. Use `-Area Weaver`, `Well` or `Nave` for other areas. |
@@ -45,6 +46,19 @@ The first two commands capture new takes. The last reuses footage and changes th
 Run `Develop.cmd CheckYard -Name BeforeTuning`, change the combat rules, compile and run `Develop.cmd CheckYard -Name AfterTuning`. Choose a fresh name on each run. `Develop.cmd Balance -Name AfterTuning -Before BeforeTuning` prints each pairing's result and duration, followed by all winner changes and the five biggest changes in time. The same command reads named packaged `Yard.ps1 -Shot Check` runs.
 
 Each row advances to range and attempts light attacks. The trainer chooses its own counters. Each pairing runs once per difficulty. Use the table to find regressions, then try interesting pairings in the yard and open the [combat study](Constantinople1150/Docs/BronzeYard.md) with **F7**. It takes human play sessions to judge pacing, readability and fairness.
+
+### Compare weapon contact
+
+Run this from the repository root. Add `-Windows` with a package directory on the first command for a packaged recording. The second command reads the same report without opening Unreal. The quick test saves one picture in ten. For every frame and the room recording use `Yard.ps1 -Shot TestGear -Frames 660 -Step 1 -Mix`. Both modes log every camera sample and weapon cue.
+
+```powershell
+.\Develop.cmd Strikes -Record -Name FirstHits
+.\Develop.cmd Strikes -Name FirstHits
+```
+
+After a change, repeat with a new group and run `Develop.cmd Strikes -Name RevisedHits -Before FirstHits`. The contact frame in `Yard.tsv` must match the first drop in health in `result.txt`. Divide a frame difference by 30 for seconds. A small change in the release position can shift a projectile's impact by a frame.
+
+Leon starts each two-second sample as a fresh, stationary Breaker. The Warden starts each action at frame seven. The three projectile weapons start at 7.18 m. Melee starts just inside the weapon's reach. Both bows draw for a second and the crossbow starts loaded. The timing includes draw and flight and excludes reload. `Later HP` counts only damage visible before that sample ends, so a continuing burn may do more damage in live play. To study recovery and sustained damage, replay in [the yard](Constantinople1150/Docs/BronzeYard.md#compare-a-strike-in-the-combat-study).
 
 ### Check the combined district
 

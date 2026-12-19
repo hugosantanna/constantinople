@@ -24,19 +24,22 @@ class Bout:
     won: bool
 
 
-def find_report(group: str | None, root: Path = ROOT) -> Path:
+def find_report(group: str | None, root: Path = ROOT, shot: str = 'Check') -> Path:
     """Prefer the latest run. A failed run must remain visible."""
     if group and not GROUP.fullmatch(group):
         raise ValueError('Use a Yard check group name or omit it for the latest report.')
+    if shot not in ('Check', 'TestGear'):
+        raise ValueError('Choose Check or TestGear.')
     yard = Path('Saved/DistrictReview/Yard')
     reports = []
-    for entry in (root / 'Checks/Yard').glob((group or '*') + '/Check'):
-        path = entry / yard / entry.parent.name / 'Check/result.txt'
+    for entry in (root / 'Checks/Yard').glob((group or '*') + '/' + shot):
+        path = entry / yard / entry.parent.name / shot / 'result.txt'
         if path.is_file():
             reports.append(path)
-    reports.extend((root / yard).glob((group or '*') + '/Check/result.txt'))
+    reports.extend((root / yard).glob((group or '*') + '/' + shot + '/result.txt'))
     if not reports:
-        raise ValueError(f'No Check report for {group or "this district"}. Run Develop.cmd CheckYard first.')
+        command = 'Develop.cmd CheckYard' if shot == 'Check' else 'Yard.ps1 -Shot TestGear -Frames 660'
+        raise ValueError(f'No {shot} report for {group or "this district"}. Run {command} first.')
     if group and len(reports) > 1:
         raise ValueError(f'Multiple reports named {group}. Give editor and packaged runs distinct groups.')
     return max(reports, key=lambda path: path.stat().st_mtime_ns)

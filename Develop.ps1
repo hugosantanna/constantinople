@@ -4,7 +4,7 @@
 param(
     [Parameter(Position=0)]
     [ValidateSet('Menu','Shell','Doctor','Access','Sync','Verify','City','Study','Geometry','Master',
-                 'Import','Editor','Play','Yard','CheckYard','Balance','Film','Compile','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG',
+                 'Import','Editor','Play','Yard','CheckYard','Balance','Strikes','Film','Compile','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG',
                   'RPG','Workshop','Story','Grade','Rehearse','Street','Basket','Playtest','Courier','Letters','Loom','Staff','WalkData','Faces','Water')]
     [string]$Action='Menu',
     [string]$Engine=$env:UE_5_9,
@@ -20,6 +20,7 @@ param(
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$FromTake,
     [string]$Windows,
     [switch]$Portuguese,
+    [switch]$Record,
     [switch]$KeepCast,
     [switch]$CheckCloth,
     [switch]$GroundOnly
@@ -163,12 +164,12 @@ if ($Action -eq 'Menu') {
     Write-Host '7  Unreal Editor     8  Blender master    9  Tool locations'
     Write-Host 'R  Bronze Yard       C  Check duels       P  Compile C++' -ForegroundColor Cyan
     Write-Host 'S  Compare branches  A  GitHub access     D  Duel results'
-    Write-Host 'F  Record one uncut Unreal duel with sound (several minutes)'
+    Write-Host 'F  Record a duel     W  Weapon timings from TestGear'
     Write-Host '   In Unreal use B for the yard, J for the journal and F7 in the yard for combat study.'
     Write-Host '   See DEVELOPMENT.md for the separate Chronicle prototype.'
     $menu=@{ '1'='City'; '2'='Verify'; '3'='Code'; '4'='Geometry'; '5'='Import';
              '6'='Play'; '7'='Editor'; '8'='Master'; '9'='Doctor';
-             'P'='Compile'; 'C'='CheckYard'; 'R'='Yard'; 'S'='Sync'; 'A'='Access'; 'D'='Balance'; 'F'='Film' }
+             'P'='Compile'; 'C'='CheckYard'; 'R'='Yard'; 'S'='Sync'; 'A'='Access'; 'D'='Balance'; 'F'='Film'; 'W'='Strikes' }
     $selected=Read-Host 'Choose an option, or press Enter to close'
     if (!$menu.ContainsKey($selected)) { return }
     $Action=$menu[$selected]
@@ -264,8 +265,19 @@ switch ($Action) {
         if ($Name) { $review.Group=$Name }
         & "$district\Tools\Yard.ps1" @review
     }
-    'Balance' {
-        $params=@("$district\Tools\yard_balance.py")
+    { $_ -in 'Balance','Strikes' } {
+        if ($Action -eq 'Strikes' -and $Record) {
+            if (!$Name) { $Name='Strikes'+(Get-Date -Format yyyyMMddHHmmss) }
+            $capture=@{Group=$Name;Shot='TestGear';Frames=660;Step=10}
+            if ($Windows) { $capture.Windows=$Windows }
+            elseif ($editorRoot) { $capture.Engine=$editorRoot }
+            else { throw 'Supply -Windows for a package or -Engine for the imported UE 5.9 map.' }
+            & "$district\Tools\Yard.ps1" @capture
+        } elseif ($Windows) {
+            throw 'Use Strikes -Record -Windows for a fresh exercise or -Name to read one.'
+        }
+        $report=if ($Action -eq 'Balance') { 'yard_balance.py' } else { 'yard_strikes.py' }
+        $params=@("$district\Tools\$report")
         if ($Name) { $params+="--group=$Name" }
         if ($Before) { $params+="--before=$Before" }
         Invoke-RegiaPython $params
