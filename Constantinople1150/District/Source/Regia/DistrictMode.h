@@ -197,7 +197,9 @@ public:
     float FlySpeed=5.f,FlyFov=82.f,FlightNotice=0.f;
     int32 FlyStatus=0;
     FVector ReviewPosition(const AActor* V)const{return GalataIndex>=0?GalataEye:(bFlying?FlyEye:V->GetActorLocation());}
-    float ReviewSpeed()const{return bFast?FMath::Max(25.f,FlySpeed):FlySpeed;}
+    // Preserve the wheel setting when releasing Shift. The camera moves
+    // in metres per second. This boost has no effect on the avatar.
+    float ReviewSpeed()const{return bFast?FMath::Clamp(20.f*FlySpeed,50.f,240.f):FlySpeed;}
     void DescribeView(APlayerController* PC);
     float Intro=0;
     FString Place;

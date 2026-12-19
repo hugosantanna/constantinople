@@ -216,4 +216,7 @@ def population(fresh=False):
     cast=combine(cast,crews)
     assert len(cast['people'])==first
     from firebrands import watch
-    return dict(append_library(cast,extra),population=count,watch=watch(c.records))
+    from field_portraits import cameras
+    full=append_library(cast,extra)
+    cameras(c.records,c.visits,full['people'])
+    return dict(full,population=count,watch=watch(c.records))
