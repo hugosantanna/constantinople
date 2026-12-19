@@ -13,8 +13,18 @@ export async function asset(key) {
 export async function districtData() {
   const data = await (await asset('district.json')).json()
   if (data.version !== 1) throw Error('Rebuild the district cache for this version of the game.')
+  if (new URLSearchParams(globalThis.location?.search).get('textiles') === 'source') sourceTextiles(data)
   const buffer = await (await asset(data.navigation.path)).arrayBuffer()
   return { data, ground: new Ground(data.navigation, buffer) }
+}
+
+// Keep the comparison on the same light, sky and surface library. Restore
+// only the displays and the six crate instances that carry the rolls.
+export function sourceTextiles(data) {
+  if (data.textiles?.version !== 1) return
+  const { added, source } = data.textiles
+  for (const key of added) delete data.models[key]
+  Object.assign(data.models, source)
 }
 
 export function toWorld(pos, point = new THREE.Vector3()) {

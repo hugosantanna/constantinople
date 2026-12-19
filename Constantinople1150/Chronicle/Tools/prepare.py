@@ -23,6 +23,7 @@ from PIL import Image
 from residents import bake_residents
 from stone_pack import bake_stone
 from rain_roofs import bake_roofs
+from textile_pack import bake_textiles
 
 HERE = Path(__file__).resolve().parent
 CHRONICLE = HERE.parent
@@ -252,6 +253,7 @@ def prepare(force=False, size=512, skip_models=False):
         payload['wares'] = world['wares']
     if world.get('people'):
         payload['residents'] = bake_residents(world, SCENE, index, publish, image_array, size)
+    bake_textiles(payload, OUTPUT, publish, image_array)
     publish('district.json.gz', encode(payload))
     print('District ready.', len(models), 'renderable models and', len(routes), 'inspection routes.')
 
