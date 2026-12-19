@@ -38,6 +38,28 @@ const plates = {
     ['guard','attack','heavy'].map(clip => ({
       id,clip,prop:clip==='heavy'?'baton':'sword',center:[-.093,1.092,.414],size:1.84,yaw:-138,pitch:13
     })))),
+  staff: plate(3,465,466,['player','leon'].flatMap(id =>
+    ['ready','guard','attack','heavy','dodge','hit'].map(clip => ({
+      id,clip:'staff_'+clip,prop:'staff',center:[-.048,1.061,.47],size:2.48,yaw:-62,pitch:6
+    })))),
+  apron: plate(3,470,620,[0,29,-46].map(yaw => ({
+    id:'anna',prop:'loaf',clip:'show_loaf',center:[0,.628,.21],size:.887,yaw,pitch:4
+  }))),
+  paired: plate(3,488,460,['player','leon'].flatMap(id =>
+    ['ready','guard','attack','heavy','armed_run','yield'].map((clip,i) => ({
+      id,clip:'staff_'+clip,prop:'staff',focus:'grip_r',dy:-.076,size:.789,
+      yaw:[.5,-164,48,-47,91,15][i],pitch:12
+    })))),
+  staff_view: plate(4,482,313,['ready','guard','attack','heavy','armed_walk','armed_run','dodge','hit',
+    'attack','attack','attack','attack','heavy','heavy','heavy','heavy'].map((clip,i) => ({
+      id:'player_view',prop:'staff',first:true,clip:'staff_'+clip,
+      phase:i<8 ? undefined : [.18,.344,.558,.79][i%4]
+    }))),
+  staff_arc: plate(4,427,437,[
+    ...action('player','staff_attack',[0,.142,.22,.28,.32,.417,.545,.671],{yaw:69,size:2.65}),
+    ...action('leon','staff_heavy',[0,.313,.44,.537,.60,.745,.895,1.053],
+      {yaw:-101,size:2.92,center:[0,1.31,.67]})
+  ]),
   reactions: plate(4,360,410,['player','leon'].flatMap(id =>
     ['ready','guard','dodge','hit','yield'].map(clip => ({
       id,clip,phase:.54,yaw:-28,size:2.22,prop:clip==='yield'?null:'staff'

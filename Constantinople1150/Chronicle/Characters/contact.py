@@ -86,3 +86,32 @@ class Hands:
                         raise ValueError(f'{tip} is {gap*1000:.1f} mm off {key} at frame {frame}')
                     worst = max(worst,abs(gap))
         return worst
+
+def shaft_clearance(actor, xyz, basis, anchor, direction, rest):
+    """Closest tunic, belt or accessory vertex to the moving shaft, in metres.
+
+    Work in small strips so a high-resolution mantle can be inspected on a
+    machine with modest memory. The staff faces forward during every take.
+    Only the front part of the body at the height it sweeps can meet it.
+    """
+    nearest = np.inf
+    for node,a,_ in actor.meshes():
+        if node['extras']['view']!='body':
+            continue
+        p = a['POSITION']
+        possible = np.flatnonzero((p[:,1]>.55) & (p[:,1]<1.58) & (p[:,2]>-.095))
+        for first in range(0,len(possible),2048):
+            active = possible[first:first+2048]
+            joints = a['JOINTS_0'][active]
+            weights = a['WEIGHTS_0'][active]/255.
+            offset = p[active,None,:]-rest[0,joints]
+            for j in range(0,len(xyz),12):
+                ind = np.arange(j,min(j+12,len(xyz)))[:,None,None]
+                posed = xyz[ind,joints]+np.einsum('tvjad,vjd->tvja',basis[ind,joints],offset)
+                skin = np.sum(weights[None,:,:,None]*posed,axis=2)
+                delta = skin-anchor[j:j+12,None,:]
+                axis = direction[j:j+12,None,:]
+                along = np.sum(delta*axis,axis=2).clip(-.5,1.1)
+                d = delta-along[:,:,None]*axis
+                nearest = min(nearest,float(np.min(np.sum(d*d,axis=2))))
+    return float(np.sqrt(nearest))

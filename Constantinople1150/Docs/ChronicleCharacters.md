@@ -59,10 +59,18 @@ The same player build also writes `player_view.glb`. It contains only the arms, 
 | `ready`, `guard`, `armed_walk`, `armed_run` | Looping poses for the traveller and Leon, with a right-handed grip. |
 | `attack`, `heavy` | One-shot swings. The staff reaches the target at 0.32 of 0.72 seconds and 0.60 of 1.23 seconds respectively. |
 | `dodge`, `hit`, `yield` | Evade, react and concede the exchange. Detach the weapon 0.45 seconds into `yield`. |
+| `staff_ready`, `staff_guard`, `staff_armed_walk`, `staff_armed_run` | Two-handed stances and locomotion. Use the prefixed clip whenever the walking staff is equipped. |
+| `staff_attack`, `staff_heavy`, `staff_dodge`, `staff_hit`, `staff_yield` | Two-handed actions with the same timings as the one-handed equivalents. The secondary palm releases at 0.45 s in `staff_yield`. |
 
 `staff`, `baton` and `sword` are wooden implements. The grip divides the 1.60 m staff into a 0.50 m butt and a 1.10 m striking length. The training sword has a blunted edge. The `loaf` uses the District bakery’s own recipe.
 
 `selvedge` is 22 cm by 4 cm before fraying. Both long edges have one blue stripe. There are five short stitches and one longer stitch along a gold diagonal. `selvedge_a` is the upper half and `selvedge_b` the lower half. They share a local origin. Align the two roots to reconstruct the clue without rotating or scaling either piece. Do not recenter each torn half independently.
+
+### Two-handed staff
+
+Mount one staff at `grip_r`. Its second winding passes through `grip_l`, 255 mm toward the butt. [staff.py](../Chronicle/Characters/staff.py) describes a single rigid shaft, the stance underneath it, and each elbow’s path while the two grips remain attached. The spacing stays at 255 mm for both actors. The camera arms share a single change of basis during these takes. Independent offsets at the two shoulders would pull the hands apart.
+
+Use `review.py staff paired staff_arc staff_view` to inspect the guard, hands, sweep and camera arms. Include `check.py --all-frames` after changing reach, belt pouches or release timing. It checks the rear grip at keys and between keys. It also compares the staff axis against the skinned front of the tunic, belt and pouches. The first draft cleared both elbows but struck the belt on the return stroke. Moving the hands forward earlier cured that collision. Doubling the sampling rate for the fastest two strokes kept the rear hand on the shaft between keyframes.
 
 ### Presenting a clue
 
@@ -90,6 +98,7 @@ Use `review.py tablet coin board dice figs` to inspect the portable pieces. Each
 
 * [kit.py](../Chronicle/Characters/kit.py) stages the District output root under `Work/Characters/Cache` and verifies the committed body and portrait hashes. A missing or altered Git LFS input should fail before the cast is rebuilt. Start a fresh Python process when switching between District and Chronicle generators.
 * [costume.py](../Chronicle/Characters/costume.py) and [tailoring.py](../Chronicle/Characters/tailoring.py) retain the city’s body, hair, garment and portrait methods. A separate collar produced a visible ledge across the chest in profile. The revised yoke shares a 36-vertex seam with each sleeve. Both sides carry identical skin weights, so the seam stays closed as the clavicle moves. Check the `shoulders` sheet for the full overhead swing. Keep the traveller’s tunic intact under the mantle. A cutaway visible from a low camera spoiled the downswing.
+* The `apron` sheet catches distracting highlights in Anna’s workwear. Raised chalk marks looked like slits in the linen. The flour now fades into the fabric as part of its colour.
 * [drape.py](../Chronicle/Characters/drape.py) evaluates the moving leg envelope for each sampled pose. Eight rigid skirt levers let a knee pass through the cloth on a lunge. The revised rings share their weights with the trim and apron. They are a deterministic approximation of cloth and have no runtime collision solver.
 * [performance.py](../Chronicle/Characters/performance.py) keeps the palm on the weapon while the elbow changes sides of the swing. A straight cross-palm socket forced a severe wrist bend. Canting the shaft and swivelling the elbow keeps the butt clear. A fixed ankle skated as the heel rose, so the gait tracks the forefoot during push-off and measures the actual outsole.
 * [forearm.py](../Chronicle/Characters/forearm.py) spreads palm rotation across two additional controls per arm. Twisting the hand alone collapsed the skin near the cuff during a strike. Check `review.py impact grips first` from both camera positions. The light swing now sweeps from the outside, while the heavy swing loads above the shoulder. Both bring the elbow below the shoulder at contact.

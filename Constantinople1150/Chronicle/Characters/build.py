@@ -13,6 +13,7 @@ from gltf import Model
 from performance import clips, sockets
 import presentation
 import forearm
+import staff
 from props import PROPS, build_prop
 from viewmodel import FirstPerson
 
@@ -28,6 +29,7 @@ def build_character(key, spec):
     clothe(outfit, model, spec, hands)
     clips(outfit, spec, model, hands)
     presentation.clips(outfit,model)
+    staff.clips(outfit,spec,model,hands)
     item = model.save(kind='actor', height=spec['height'], name=spec['name'], trade=spec['trade'],
                       sockets=list(slots), appearance=digest(
                           json.dumps(spec, sort_keys=True, ensure_ascii=False).encode('utf8')))

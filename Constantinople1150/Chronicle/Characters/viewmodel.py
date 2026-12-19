@@ -17,6 +17,39 @@ from kit import LR, angle
 from performance import DUEL, beat, socket
 
 
+def pair_mount(name, t, pose, k):
+    """Both shoulder roots share one transform so the palms cannot shear apart."""
+    middle = .5*(pose.pos('upperarm_r')+pose.pos('upperarm_l'))
+    pitch = 16.5
+    lateral = -.056
+    forward = .042
+    low = -.086
+    if name=='guard':
+        pitch,lateral = 9.,-.012
+    elif name=='attack':
+        throw = beat(t,.156,.428,.627,.88)
+        pitch -= 12.6*throw
+        lateral += .045*throw
+        low += .015*throw
+        forward -= .086*throw+.049*beat(t,.033,.139,.252,.357)
+    elif name=='heavy':
+        loft = beat(t,.071,.274,.361,.476)
+        throw = beat(t,.358,.476,.669,.874)
+        pitch -= 31.*loft+11.6*throw
+        lateral += .105*throw
+        low += .022*throw
+        forward -= .093*throw+.052*beat(t,.031,.126,.295,.422)
+    elif name.startswith('armed_'):
+        pitch += 3.5
+    elif name=='dodge':
+        forward -= .052*beat(t,.035,.18,.71,.955)
+    elif name=='hit':
+        pitch -= 5.*beat(t,.04,.24,.541,.832)
+    elif name=='yield':
+        pitch -= 16.*beat(t,.32,.59,.927,1.3)
+    return middle,angle(pitch,'X'),k*np.array([lateral,forward,low])
+
+
 def arm_joints(rig):
     include = {0}
     for i,name in enumerate(rig.names):
@@ -60,6 +93,15 @@ class FirstPerson:
         armature = self.model.rig
         sample = local[self.selection].copy()
         sample[0] = [0.,0.,0.,1.,0.,0.,0.]
+        if name.startswith('staff_'):
+            pivot,turn,offset = pair_mount(name[6:],t,pose,self.k)
+            for side,_ in LR:
+                shoulder = 'upperarm'+side
+                root = armature.b[shoulder]
+                basis = pose.R[pose.rig.b[shoulder]]
+                sample[root,:4] = Rotation.from_matrix(turn @ basis).as_quat()
+                sample[root,4:] = 100.*(offset+turn@(pose.pos(shoulder)-pivot))
+            return sample
         cycle = sin(tau*t)
         for side,sign in LR:
             shoulder = 'upperarm'+side

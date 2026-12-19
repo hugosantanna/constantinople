@@ -19,7 +19,8 @@ import serve
 
 SHEETS = ('cast', 'heads', 'profile', 'back', 'shoulders', 'acting', 'faces', 'activity', 'attack',
           'heavy', 'impact', 'reactions', 'grips', 'first', 'reach', 'tape', 'tools', 'loaf',
-          'tablet', 'coin', 'board', 'dice', 'figs', 'presentation', 'passing', 'pinch')
+          'tablet', 'coin', 'board', 'dice', 'figs', 'presentation', 'passing', 'pinch',
+          'staff', 'paired', 'staff_view', 'staff_arc', 'apron')
 
 
 def render(browser, listener, plates, scale, output):

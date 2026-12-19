@@ -88,6 +88,12 @@ def apron(o, accent):
     dust = np.exp(-((u + .28*v - .57)/.44)**2 - ((v-.62-.12*u)/.27)**2)
     dust += .72*np.exp(-((u+.53)/.21)**2 - ((v-.49+.13*u)/.26)**2)
     dust *= .61 + .14*np.sin(26.*u - 4.*v) + .20*np.cos(34.*v + 11*u)
+    # Rubbed finger trails fade into the linen. Raised threads here caught
+    # the workshop key light and read as long white slits in the apron.
+    for j,x in enumerate((-.76,-.61,-.49,-.36)):
+        d = u-x+.091*np.sin(5.1*v+.11*j)
+        wipe = np.exp(-np.square(d/.063)-np.square((v-.56+.035*j)/.147))
+        dust += (.27+.021*j)*wipe
     shade = colour(accent) * (.89 + .075*np.sin(27*u) + .091*np.cos(37*v+12*u))[..., None]
     shade = between(shade, colour(0xfff3d2), np.minimum(1., dust)*.82)
     shade[[1, 3]] *= [.58, .42, .27]
@@ -96,11 +102,6 @@ def apron(o, accent):
     for edge in ((0, slice(None)), (slice(None), 0), (slice(None), -1)):
         thread(o, p[edge], w[edge], 0x8c552f, .0031, 'apron')
         stitches(o, p[edge] + [0., .0032, 0.], w[edge], 0xf4dcaa, 'apron')
-    # Three differently spaced clusters of chalk-like marks on the apron.
-    for j in (3, 5, 7, 9):
-        row = max(2, int(h * .49) - (j % 3))
-        path = p[row:row + 3, j] + [0., .0021, 0.]
-        thread(o, path, w[row:row + 3, j], 0xeeddb4, .00173, 'apron')
 
 
 def kerchief(o):

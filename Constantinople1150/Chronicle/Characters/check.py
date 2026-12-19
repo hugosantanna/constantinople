@@ -12,7 +12,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial.transform import Rotation
 
-from contact import Article, Hands
+from contact import Article, Hands, shaft_clearance
 
 OUTPUT = Path(__file__).resolve().parents[3] / 'Work' / 'Characters'
 CAST = ('player', 'anna', 'irene', 'leon')
@@ -129,7 +129,7 @@ class File:
         if self.item['kind']=='view':
             expect(roles=={'arms'}, 'A camera mesh includes non-arm geometry')
 
-    def transforms(self, name=None):
+    def transforms(self, name=None, midpoints=False):
         """Decode parent-relative channels with unanimated rest offsets included."""
         n = self.meta[name]['frames'] if name else 1
         nodes = self.doc['nodes']
@@ -154,6 +154,16 @@ class File:
                     quat[:,j] = values
                 else:
                     xyz[:,j] = values
+        if midpoints:
+            # At the halfway point the normalized short-arc quaternion sum
+            # equals spherical interpolation. Blend locals before hierarchy.
+            n = 2*n-1
+            def halfway(values):
+                out = np.empty((n,*values.shape[1:]),dtype=values.dtype)
+                out[::2] = values
+                out[1::2] = .5*(values[:-1]+values[1:])
+                return out
+            xyz,quat = halfway(xyz),halfway(quat)
         basis = Rotation.from_quat(quat.reshape(-1,4)).as_matrix().reshape(n,-1,3,3)
         for j,i in enumerate(self.parent):
             if i<0:
@@ -180,6 +190,58 @@ class File:
                 expect(close(expected,inv @ basis[:,bone]),'Forearm roll differs from the palm')
                 expect(close(xyz[:,bone],(1.-k)*xyz[:,a]+k*xyz[:,b]),'Wrist axis displaced')
 
+    def paired(self,name,rest,full=False):
+        """Test a shared shaft at exported keys and halfway between every pair."""
+        basic = name.removeprefix('staff_')
+        meta = self.meta[name]
+        base = self.meta[basic]
+        for field in ('seconds','loop','contact','speed','support','stride'):
+            expect(meta.get(field)==base.get(field),f'{name} timing changed')
+        expect(meta['grip']=='staff' and meta['spacing']==.255,'Unknown hand spacing')
+        xyz,basis = self.transforms(name,midpoints=True)
+        if basic=='yield':
+            # After the concession the staff has fallen and the hands open.
+            take = np.linspace(0.,meta['seconds'],len(xyz))<=meta['contact']+1.e-6
+            xyz,basis = xyz[take],basis[take]
+        right,left = self.nodes['grip_r'],self.nodes['grip_l']
+        grip = xyz[:,right]
+        shaft = basis[:,right,:,1]
+        error = length(grip-.255*shaft-xyz[:,left])
+        expect(error[::2].max()<.00002,f'{name} rear hand misses the wood')
+        expect(error.max()<.0016,f'{name} rear hand slips {1000*error.max():.1f} mm between samples')
+        expect(np.sum(shaft*basis[:,left,:,1],axis=1).min()>.99998,'Grip axes have diverged')
+        camera = self.item['kind']=='view'
+        if camera and basic in ('ready','guard','armed_walk','armed_run'):
+            for hand in (right,left):
+                x,y,z = xyz[:,hand].T
+                expect((z>.20).all() and np.max(np.abs(x/z))<1.06 and np.max(np.abs(y/z))<.65,
+                       f'{name} grip is outside the first-person frame')
+        if basic in ('attack','heavy'):
+            j = round(meta['contact']/meta['seconds']*(len(xyz)-1))
+            x,y,z = grip[j]+shaft[j]*1.1
+            if camera:
+                expect(z>1.2 and abs(x/z)<.07 and abs(y/z)<.07,'Tip misses the aiming point')
+            else:
+                expect(abs(x)<.14 and 1.<y<1.48 and z>1.54,'Strike misses the target')
+                expect(xyz[j,self.nodes['lowerarm_r'],1]<xyz[j,self.nodes['upperarm_r'],1],
+                       'Raised elbow at impact')
+        for side in ('_l','_r'):
+            upper,elbow,wrist,middle = (xyz[:,self.nodes[n+side]] for n in
+                                        ('upperarm','lowerarm','hand','middle_01'))
+            a,b = wrist-elbow,middle-wrist
+            bend = np.degrees(np.arccos(np.clip((a*b).sum(1)/(length(a)*length(b)),-1.,1.)))
+            gap = min(distance(upper,elbow,grip,shaft).min(),
+                      distance(elbow,.85*wrist+.15*elbow,grip,shaft).min())
+            expect(bend.max()<48. and gap>.078,f'{name} wrist or elbow clearance')
+        clothing = np.inf
+        if not camera:
+            gap = distance(xyz[:,self.nodes['pelvis']],xyz[:,self.nodes['neck_01']],grip,shaft)
+            expect(gap.min()>.16,f'{name} butt passes through the torso')
+            if full:
+                clothing = shaft_clearance(self,xyz,basis,grip,shaft,rest)
+                expect(clothing>.018,f'{name} staff centreline is {1000*clothing:.1f} mm from the clothes')
+        return error.max(),clothing
+
     def actor(self, article, full=False):
         # Stitching both panels with the very same weights prevents cracks at
         # the shoulder in any blended pose. The UV seam duplicates are fine.
@@ -195,6 +257,7 @@ class File:
         expected = set(GESTURES)
         if self.key in ('player','leon'):
             expected.update(DUEL)
+            expected.update('staff_'+k for k in DUEL)
         expected.update(PRESENT.get(self.key,()))
         expect(expected.issubset(self.meta),'Required clips missing')
         slots = ['grip_r','grip_l','eyes']+(['item'] if self.key in PRESENT else [])
@@ -207,11 +270,16 @@ class File:
         inverse = self.values[skin['inverseBindMatrices']].reshape(-1,4,4)
         expect(len(inverse)==self.item['joints'] and
                close(-inverse[:,3,:3],rest[0,skin['joints']]),'Bad bind pose')
-        min_gap = max_bend = max_tip = 0.
+        min_gap = max_bend = max_tip = max_spacing = 0.
+        min_cloth = np.inf
         hands = Hands(self,rest) if self.key in PRESENT else None
         for name,meta in self.meta.items():
             xyz,basis = self.transforms(name)
             self.forearms(xyz,basis,rest)
+            if name.startswith('staff_'):
+                error,clothing = self.paired(name,rest,full)
+                max_spacing = max(max_spacing,error)
+                min_cloth = min(min_cloth,clothing)
             if name in CONTACTS:
                 expect(close(meta['contact'],CONTACTS[name]),'Unexpected contact time')
             def get(j):
@@ -301,6 +369,10 @@ class File:
             line += f', staff axis to arm ≥ {min_gap*1000:.1f} mm, wrist ≤ {max_bend:.1f}°'
         if max_tip:
             line += f', sampled fingertip error ≤ {max_tip*1000:.1f} mm'
+        if max_spacing:
+            line += f', paired grip error ≤ {max_spacing*1000:.2f} mm'
+        if np.isfinite(min_cloth):
+            line += f', shaft axis to clothing ≥ {min_cloth*1000:.1f} mm'
         return line
 
     def prop(self):
@@ -367,6 +439,8 @@ class File:
         for name in self.anim:
             xyz,basis = self.transforms(name)
             self.forearms(xyz,basis,rest)
+            if name.startswith('staff_'):
+                self.paired(name,rest)
             # A camera-space adjustment may change the shoulder mount. From
             # elbow to tip the hand and staff must still move as one unit.
             if name not in ('armed_run','armed_walk'):
@@ -422,6 +496,7 @@ def check(folder, full=False):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--folder',type=Path,default=OUTPUT)
-    parser.add_argument('--all-frames',action='store_true',help='Test fingertip contact at every sampled pose')
+    parser.add_argument('--all-frames',action='store_true',
+                        help='Sample fingertip contact and staff clearance against skinned clothing')
     args = parser.parse_args()
     check(args.folder,args.all_frames)
