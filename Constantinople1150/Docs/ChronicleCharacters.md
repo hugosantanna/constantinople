@@ -196,6 +196,17 @@ Use `build.py --only petros --output $trial` to update a complete trial. Rebuild
 
 [charge_check.py](../Chronicle/Characters/charge_check.py) decodes the exported skin, measures pressure markers against palm triangles, and checks the lowest boot on planted poses through transitions. Rehearse bent and straight fingers separately. A correct palm target can still put a thumb through the receiver. When replacing the arms of a running pose, clear the old upper-body solve first. Keeping stale translations stretched the thumbs while the wrist path looked correct.
 
+### Holding the line
+
+The traveller uses [six empty-handed clips](../Chronicle/Characters/defence.py) on both the full body and the camera arms. Hide the weapon. Keep the traveller facing Petros while crossing the lane.
+
+* `sidestep_l` covers 0.68 m along the actor’s +X axis in 0.515 s. `sidestep_r` covers the same distance along −X. Read the direction from `lateral` and advance the loop by the distance actually covered divided by `stride`. The trailing boot closes the stance before the leading foot opens it.
+* Loop `brace` while holding the line. At the 0.34 s cue in Petros’s shove, begin `deflect` with his `stagger`, `absorbed` if he finishes the shove against raised hands, or `unbraced` for a blow to the chest. These reactions start at contact. Both raised-hand takes return to the start of the brace.
+* The host moves the player backwards by 0.085, 0.245 or 0.53 m respectively. For elapsed seconds `t`, use `u = clamp(t / recoil.seconds, 0, 1)` then `recoil.distance * (1 - (1 - u) ** 3)` from the original position. The boot placements already compensate for this motion.
+* To align both pairs of hands in first person, read the `eye` block from `brace`. Use local position `[lateral, height, -back]` relative to the player’s root, facing forward with `pitch` radians above the horizon. The value here is negative. Ease into that camera before contact, then hold the same pivot throughout the breathing loop. The same mount applies to the start of `deflect` and `absorbed`. Keep the world and arms cameras at the same vertical field of view, normally 67°.
+
+Use `review.py brace sidestep defence defence_view holding_line parry pushed` with the exchange library. The first four sheets also work with the original roles. [defence_check.py](../Chronicle/Characters/defence_check.py) measures foot drift after applying the travel curves, the open sleeve edges in camera space and alignment of the hands between views. With both actors present at their authored heights it samples the opposed skin and fabric surfaces at the 0.94 m mark. On an early take, fitting the wrists left fingers passing through one another. Reducing the curl, moving the pads toward the chest and briefly extending both arms into the reaction let the hands spring apart. Rehearse a different height or a bulky overgarment in the street before changing the gameplay radius.
+
 ### Two purses, one knot
 
 [The exchange recipes](../Chronicle/Characters/exchange.json) extend the six primary roles without overwriting a trial cast. To append all three exchange actors and both purses to a complete base library in `$trial`, run the following. To make a new library from scratch, use the full `--exchange` build above.

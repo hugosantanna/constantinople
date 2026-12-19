@@ -34,6 +34,10 @@ EXTRA = {
     ('changer','maria'): ('purse_hands',),
     ('purse_heavy','purse_light'): ('purses',),
 }
+MOVES = {
+    ('player','brace'): ('brace','sidestep','defence','defence_view'),
+    ('petros','brace'): ('holding_line','parry','pushed'),
+}
 
 
 def render(browser, listener, plates, scale, output):
@@ -59,7 +63,7 @@ def render(browser, listener, plates, scale, output):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    options = (*SHEETS,*(v for values in EXTRA.values() for v in values))
+    options = (*SHEETS,*(v for group in (EXTRA,MOVES) for values in group.values() for v in values))
     p.add_argument('plates', nargs='*', help='all, or any of ' + ', '.join(options))
     p.add_argument('--scale', type=float, default=1.)
     p.add_argument('--channel', choices=('chrome', 'msedge', 'chromium'), default='chrome')
@@ -82,7 +86,9 @@ def main():
         manifest = serve.MOUNTS['assets/characters/']/'manifest.json'
         ids = json.loads(manifest.read_text('utf8'))['assets']
         plates = [*plates,*(shot for roles,names in EXTRA.items()
-                            if set(roles)<=ids.keys() for shot in names)]
+                            if set(roles)<=ids.keys() for shot in names),
+                  *(shot for (role,action),names in MOVES.items()
+                    if role in ids and action in ids['player']['clips'] for shot in names)]
     args.output.mkdir(parents=True, exist_ok=True)
     with serve.server() as listener, sync_playwright() as pw:
         thread = Thread(target=listener.serve_forever, daemon=True)

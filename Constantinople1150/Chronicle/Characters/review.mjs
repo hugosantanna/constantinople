@@ -23,8 +23,29 @@ const gear = [
   {armor:'linen'}, {armor:'quilted'}, {armor:'linen',accessory:'sash'},
   {armor:'quilted',accessory:'sash'}, {armor:'quilted',accessory:'wraps'}
 ];
+function response(clip, times, angles, distance) {
+  return plate(times.length,430,446,angles.flatMap(yaw=>times.map(time=>{
+    const pushed = distance*(1-Math.max(0,1-time/.3)**3);
+    const parried = clip==='deflect';
+    return {id:'petros',clip:parried?'stagger':'shove',time:parried?time:time+.34,
+      receiver:{id:'player',clip,time,spacing:.94+pushed},
+      center:[0,1.24,.711+.57*pushed],size:clip==='unbraced'?1.88:1.23,yaw,pitch:13};
+  })));
+}
 const plates = {
   ...basketSheets(plate, gear),
+  brace: plate(3,501,550,[-13,64,164].flatMap(yaw=>[{},gear[4]].map(equipment=>({
+    id:'player',clip:'brace',phase:.22,yaw,size:1.87,center:[0,.88,0],equipment
+  })))),
+  sidestep: plate(4,443,535,['sidestep_l','sidestep_r'].flatMap(clip=>
+    [0,.25,.5,.75].map(phase=>({id:'player',clip,phase,size:1.98,yaw:-17,pitch:4})))),
+  defence: plate(4,447,496,['deflect','absorbed','unbraced'].flatMap(clip=>
+    [.0,.15,.26,.45].map(time=>({id:'player',clip,time,size:2.01,yaw:51,pitch:9})))),
+  defence_view: plate(3,512,288,['brace','sidestep_l','deflect','absorbed','unbraced'].flatMap(clip=>
+    [.031,.197,.341].map(time=>({id:'player_view',clip,time,first:true,equipment:gear[4]})))),
+  holding_line: response('absorbed',[0,.046,.119,.213],[-88,18,112],.245),
+  parry: response('deflect',[0,.052,.16,.285],[-85,19,122],.085),
+  pushed: response('unbraced',[0,.072,.14,.284],[-68,84],.53),
   ...Object.fromEntries(['changer','maria'].flatMap(id=>[
     [id, plate(3,486,675,[-20,71,154].map(yaw=>({id,yaw,phase:.19})))],
     [id+'_face', plate(3,530,540,[-25,3,68].map((yaw,i)=>({
@@ -338,13 +359,13 @@ export async function review(parent,name,scale) {
     scene.add(actor);
     let receiver;
     if (view.receiver) {
-      const {id,clip,spacing} = view.receiver;
+      const {id,clip,spacing,time=0} = view.receiver;
       const target = await asset(id);
       target.scene.position.z = spacing;
       target.scene.rotation.y = Math.PI;
       const animator = new T.AnimationMixer(target.scene);
       animator.clipAction(T.AnimationClip.findByName(target.animations,clip)).play();
-      animator.setTime(0);
+      animator.setTime(time);
       scene.add(target.scene);
       receiver = () => {
         animator.stopAllAction();

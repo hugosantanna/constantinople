@@ -17,6 +17,7 @@ import fittings
 import staff
 import carry
 import charge
+import defence
 import exchange
 from props import PROPS, build_prop
 from purses import PURSES
@@ -38,6 +39,7 @@ def build_character(key, spec, recipe=None, folder=OUTPUT):
     presentation.clips(outfit,model)
     staff.clips(outfit,spec,model,hands)
     carry.clips(outfit,spec,model,hands)
+    defence.clips(outfit,model,hands)
     if key=='petros':
         charge.clips(outfit,model)
     swatches = {label:spec[label] for label in SWATCHES}

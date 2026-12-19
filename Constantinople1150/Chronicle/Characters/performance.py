@@ -116,6 +116,17 @@ def expression(p, who, t, clip):
         blink = beat(t,.154,.272,.402,.704) if clip == 'hit' else 0.
         if clip in ('attack','heavy','hit'):
             jaw += .74*beat(t, .21, .412, .55, .796)
+    if who=='player' and clip in ('brace','sidestep_l','sidestep_r','deflect','absorbed','unbraced'):
+        glance *= .17
+        blink = .079
+        brow -= .59
+        smile = -.167
+        if clip in ('deflect','absorbed','unbraced'):
+            reflex = beat(t,.009,.058,.097,.215)
+            shock = beat(t,.038,.155,.308,.694)
+            blink += reflex*(.44 if clip=='deflect' else .91)
+            jaw += shock*(.32 if clip=='deflect' else .78)
+            brow += .83*shock
     if who == 'zoe':
         # She is looking down to the street, easing her eyelids with her gaze.
         breath = beat(t,.245,.356,.486,.78)

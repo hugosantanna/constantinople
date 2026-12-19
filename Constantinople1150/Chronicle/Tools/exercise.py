@@ -69,6 +69,26 @@ def check(args):
             assert sample() == before
             click('camera-eyes')
             shot('eyes')
+            # Both passes use the actual camera and decoded GLBs. At contact
+            # the two pairs of hands should coincide in district coordinates.
+            mount = page.evaluate("""() => {
+                const {cast:{arms,actors:{player},handsCamera},camera}=streetStudy.stage
+                if(!arms?.clips.brace?.eye)return null
+                const parts=['hand','middle_03','index_03','thumb_03','upperarm']
+                function position(actor,part){
+                    const item=actor.object.getObjectByName(part)
+                    return item.getWorldPosition(item.position.clone())
+                }
+                let worst=0
+                for(const part of parts)for(const side of ['_r','_l']){
+                    const a=position(player,part+side),b=position(arms,part+side)
+                    worst=Math.max(worst,a.distanceTo(b))
+                }
+                return [worst*1000,camera.fov,handsCamera.fov]
+            }""")
+            if mount:
+                print(f'Guard alignment {mount[0]:.4f} mm across ten joints',flush=True)
+                assert mount[0]<.01 and mount[1]==mount[2],mount
             choose('weather', 'passing')
             page.wait_for_function('!streetStudy.stage.rain.pending')
             assert page.evaluate('streetStudy.stage.rain.clock.profile.name') == 'passing'

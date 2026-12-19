@@ -172,7 +172,7 @@ STEPS = curves(BODY)
 REACH = curves(HANDS)
 
 
-def support(o,p,feet):
+def support(o,p,feet,lateral=None):
     """Lock the loaded sole to the ground through a step or heel roll."""
     ankles,heels = [],[]
     k = o.k
@@ -194,7 +194,8 @@ def support(o,p,feet):
         a = points @ heel[2]
         b = (points-arch)@toe[2]+heel[2]@arch
         height = -np.min(a+w[sole,ball]*(b-a))
-        ankle = np.array([.136*k*g,feet[i]*k,height+feet[i+2]*k+.0005])
+        x = .136*g if lateral is None else lateral[i]
+        ankle = np.array([x*k,feet[i]*k,height+feet[i+2]*k+.0005])
         ankle[:2] += shift[:2]
         ankles.append(ankle)
         heels.append(pitch)
@@ -219,7 +220,7 @@ def fingers(p,s,g,frame,hand,fold,press):
         p.bone(name,hand @ motion.vector_rotation(original,hand.T@target),world=True)
 
 
-def lift(p,s,g,data):
+def lift(p,s,g,data,pressure=None):
     lateral,fore,height,bearing,raise_hand,pronation,fold,swivel = data
     target = p.rig.k*np.array([g*lateral,fore,height])
     pose = angle(g*bearing) @ angle(raise_hand-90.,'X') @ angle(g*pronation)
@@ -229,7 +230,8 @@ def lift(p,s,g,data):
     p.bone('clavicle'+s,angle(g*(3.+10.1*sweep)) @ angle(-g*(6.7*shrug+3.2*sweep),'Y'))
     p.bone('upperarm'+s)
     frame,hand = reach(p,s,g,target,pose[:,1],pose[:,2],PAD,swivel=-g*swivel)
-    fingers(p,s,g,frame,hand,fold,ease((fore-.63)/.127))
+    press = ease((fore-.63)/.127) if pressure is None else pressure
+    fingers(p,s,g,frame,hand,fold,press)
 
 
 def rush(o,t):

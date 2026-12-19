@@ -18,6 +18,7 @@ from contact import Article, Hands, portrait_contact, rail_contact, shaft_cleara
 from speech_check import speech
 import load_check
 import charge_check
+import defence_check
 import weigh_check
 
 OUTPUT = Path(__file__).resolve().parents[3] / 'Work' / 'Characters'
@@ -449,6 +450,7 @@ class File:
             shell = load_check.assess(self,rest,full)
             if shell is not None:
                 line += f', sampled willow clearance ≥ {shell*1000:.1f} mm'
+            line += defence_check.assess(self,rest,full)
         if self.key=='petros':
             line += charge_check.assess(self,rest,full)
         if blink is not None:
@@ -514,6 +516,7 @@ class File:
 
     def camera(self, player):
         expect(self.meta==player.meta,'World and camera clips are out of step')
+        defence_check.camera(player,self)
         for field in ('swatches','appearance'):
             if field in self.item:
                 expect(self.item[field]==player.item[field],f'Camera {field} differs from player')
@@ -741,6 +744,9 @@ def check(folder, full=False):
         expect({'purse_light','purse_heavy'}<=assets.keys(),'Build the matching purses')
     if {'purse_light','purse_heavy'}<=assets.keys():
         weigh_check.pair(*(File(folder,key,assets[key]) for key in ('purse_light','purse_heavy')))
+    if 'petros' in assets:
+        defence_check.pair(File(folder,'player',assets['player']),
+                           File(folder,'petros',assets['petros']),full)
     tape = {}
     articles = {}
     def article(key):

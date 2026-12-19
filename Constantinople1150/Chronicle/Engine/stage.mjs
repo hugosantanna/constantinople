@@ -218,6 +218,16 @@ export class Stage {
     this.reach = Math.min(arm * permitted, dt > 0 ? ease(this.reach, arm, 6.7, dt) : arm)
     this.first = !result && (c.view.first || this.reach < .64)
     if (this.first) {
+      // A short, unarmed exchange uses a matched pair of shoulder roots.
+      // Match the eye transform embedded in that clip, so the two pairs
+      // of hands touch at the same screen point in world and arm passes.
+      const eye = c.encounter?.type==='rush' && this.cast.arms?.clips.brace?.eye
+      if (eye) {
+        const cam = offset(offset(p,p.a,-eye.back),p.a-Math.PI/2,eye.lateral??0)
+        this.camera.position.set(cam.x,ledge+eye.height,cam.y)
+        this.face(p.a,eye.pitch,this.cast.handsCamera.fov)
+        return
+      }
       const amount = clamp(c.speed / 1.84, 0, 1.12) * options.bob
       const lateral = .018 * amount * Math.sin(this.bob)
       const cam = offset(p, yaw + Math.PI / 2, lateral)

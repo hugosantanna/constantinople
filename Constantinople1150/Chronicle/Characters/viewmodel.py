@@ -16,6 +16,7 @@ from gltf import Model
 from kit import LR, angle
 from performance import DUEL, beat, socket
 import carry
+import defence
 
 
 def pair_mount(name, t, pose, k):
@@ -90,12 +91,13 @@ class FirstPerson:
             weights[mask,self.model.rig.b['upperarm'+s]] += np.maximum(0.,missing)
         (target or self.model).primitive('arms_'+material,material,v-self.origin,weights,uv,f,c,n,view='arms')
 
-    def sample(self, name, t, pose, local):
+    def sample(self, name, t, pose, local, *, anchor=None):
         armature = self.model.rig
         sample = local[self.selection].copy()
         sample[0] = [0.,0.,0.,1.,0.,0.,0.]
-        if name.startswith('staff_'):
-            pivot,turn,offset = pair_mount(name[6:],t,pose,self.k)
+        if name.startswith('staff_') or name in defence.CLIPS:
+            pivot,turn,offset = (defence.mount(pose,name,t,self.k,anchor) if name in defence.CLIPS
+                                 else pair_mount(name[6:],t,pose,self.k))
             for side,_ in LR:
                 shoulder = 'upperarm'+side
                 root = armature.b[shoulder]
