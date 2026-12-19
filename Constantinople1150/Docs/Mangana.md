@@ -1,5 +1,7 @@
 # Mangana landing
 
+For the walk from the boat into the city, see the [Mangana grove and handoff to Mota](ManganaGrove.md). The waterfront walk below runs the other way.
+
 Development work, 19 December 2026. The outing begins beside the north wall of Hagia Sophia. Take the garden gate, climb past the orchard, turn east at the lookout and follow the sloping road to the sea. Six inclined stretches lead past the drying yard and lower well to the vaulted sea gate. Steps and cart tracks give access to a small landing with three piers. The freighter is open to visitors.
 
 The English and Portuguese maps mark the end of the route. Press **M**, then **B** for the pier, or select its row on the map. The numerical shortcuts remain in place. After map travel, turn toward the gate and walk about 10 m along the central jetty. The loose bucket and pale jug sit beside a coil of rope on the right, about 15 m from the pier end. Look at one, press **E**, turn to the water and left-click to throw. Use **E** again to set an item down. Walking checks use only an initial placement. The shortcut has a separate test.

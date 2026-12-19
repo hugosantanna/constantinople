@@ -25,6 +25,8 @@ The walking district uses original procedural architecture, animation, clothing,
 
 ## Residents, audio and type
 
+- The [Mangana grove and public square](Docs/ManganaGrove.md) use original meshes, costumes, motions and procedural materials. [Grove effects](District/Tools/grove_sound.py) synthesize the door latch, footsteps, practice swords, breeze and vault ambience.
+- The two fictional speakers have [original English and Brazilian Portuguese dialogue](District/Tools/agora_voice.py). The 52 development clips were synthesized locally with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) and [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx), using bm_george, bm_fable, pm_santa and pm_alex. The recipe verifies the model and voice file digests. The build carries the mixed speech and animation timings. Voice models, inference software and comparison imagery stay outside the package.
 - [MakeHuman / MPFB](District/Art/PublicDomain/Body/source.json) core geometry, rig, weights and targets, and [skin texture sources](District/Art/PublicDomain/Body/Portraits.json) are CC0 assets. The accompanying [license text](District/Art/PublicDomain/Body/LICENSE.md) distinguishes the data from the upstream software. The walkers use new garments and poses.
 - The [Freesound list](District/Art/Reference/Sound/manifest.txt) identifies CC0 recordings, authors and original pages. The audio tools mix and filter these and generate additional sounds for the district. Bakery sounds are synthesized.
 - The guide uses Source Sans 3 and Cormorant Garamond. Each family includes its [SIL Open Font License and original hashes](District/Art/Reference/Fonts/).

@@ -1,4 +1,7 @@
 # Sources
+
+See [Mangana from the pier to the First Hill](ManganaGrove.md) for the historical association with imperial burials, comparative funerary architecture, the fictional night setting and the two public speakers.
+
 Bay evidence and dimensional caveats are in research-south-aisle-bay.html and south-aisle-bay.html.
 City orientation reference for further verification — The Cambridge History of the Byzantine Empire, middle Byzantine city map, https://www.thetbs.org/study-materials/wp-content/uploads/2023/03/The-Cambridge-History-of-the-Byzantine-Empire-c.500-1492-z-lib.org_.pdf#page=609
 D — simplified landmark forms and relative positions. E — coastline, terrain, street alignments, building counts, houses, ships and trees. No surveyed city geometry. Claude checklists are suggestions only.

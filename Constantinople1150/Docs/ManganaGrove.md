@@ -1,0 +1,74 @@
+# Mangana · From the landing to the First Hill
+
+The compact opening walk begins on the **Mangana pier**, passes through the sea gate, turns at the dyers and reaches a fictional burial ground. The market stairs lead back uphill towards Hagia Sophia. Keep the far side of the city available for flight and later work. The opening has no objective in Upper Lykos.
+
+## Play the district
+
+Open the Windows shortcut for the pier. A direct launch of `Regia.exe` without options keeps the Mese walk. The new entry points all use the same city map.
+
+| Start | Launch option | What to look for |
+| --- | --- | --- |
+| Pier | `-ManganaPier` | Walk along the jetty, turn onto the ramp and climb through the sea gate. Follow the blue dots inland on the map. At the dyers, take the purple path between the walls. |
+| Crypt approach | `-ManganaGrove` | Start on the lane in daylight. Walk back through the cypresses to see the houses. |
+| Night patrol | `-GroveNight` | Begin outside the crypt after the doors have shut. Go down both flights or walk out through the ward. |
+
+* **M** opens the map. **Y** visits the grove on foot. Press **Y** again to return. When starting at the grove, the return destination is the pier. **R** returns to the selected start. A new map destination replaces the previous return point.
+* **L** cycles through evening, late night and morning. **Shift + L** pauses the sky clock. **U** cycles the clock speed. **T** toggles the torch on foot. **P** switches English and Brazilian Portuguese.
+* In daylight, look down the lane towards the porches. After dusk, households walk through their own doors. Six figures climb the entrance stairs. Others appear on separate lanes as the ward darkens. Allow about 23 seconds for the full patrol. At dawn the figures fade, the doors open and residents come out.
+* The exercise yard and public debate are separate daytime visits. Use **M**, then **6** for the Augustaion. The city walk has no crypt quest, damage, inventory reward or ending.
+
+## Position and scale
+
+These are **game coordinates** in metres with the dome axis at the origin. Unreal uses centimetres. Distances accumulate along the authored walking path and exclude the optional visit underground. The last mark is on the north approach to Hagia Sophia.
+
+| Route mark | X | Y | Metres from the pier |
+| --- | ---: | ---: | ---: |
+| Pier | 460.98 | −427.45 | 0 |
+| Sea gate | 424.87 | −398.90 | 58 |
+| Dyers’ fork | 224.38 | −307.00 | 291 |
+| Cypress lane | 227.05 | −173.00 | 426 |
+| Crypt threshold | 224.00 | −123.76 | 477 |
+| Upper market | 99.50 | −203.55 | 670 |
+| North approach | 14.26 | −39.65 | 917 |
+
+The ward occupies a 120 × 156 m rectangle with the crypt doorway at (224, −123, −12.42). The lower burial floor is 6.48 m below it. The optional walk descends 36 steps, circles the chambers and returns by the same stair. The surrounding 1150 city study remains schematic.
+
+## Handoff to Mota
+
+The **city branch** supplies the district, route, local clock response, portraits, patrols, sound and map. **Mota owns the story.** The pier is the handoff point after disembarkation. This build starts there without running the boat sequence.
+
+I checked `maulmota/unreal-bronze-yard` at `62b43e7`. Its `FArrivalVoyage::Landing()` uses `Shore(19.84, 41.54, −32.92)`. The city uses the same world position and snaps the visitor to collision. The survey samples 12 mm below the nominal deck. The story branch also contains its own Upper Lykos chapter, chapel, underground scene, combat and saves. Those remain separate. Its earlier location and its chapter progression are unchanged on that branch.
+
+| Integration point | City source | Boundary |
+| --- | --- | --- |
+| Arrival | [Grove.cpp](../District/Source/Regia/Grove.cpp) and [grove_access.py](../District/Tools/grove_access.py) | A campaign should use the voyage landing directly. The city shortcuts are for independent review. |
+| Ward | [grove_site.py](../District/Tools/grove_site.py) and [grove_crypt.py](../District/Tools/grove_crypt.py) | The slope, street, cemetery, stairs and crypt already exist in the city map. Keep the separate chapel terrain and chapter geometry out of this footprint. |
+| Cast | [city_cast.py](../District/Tools/city_cast.py) and [StreetScenes.inl](../District/Source/Regia/StreetScenes.inl) | The local residents and patrols run off the day/night clock. Patrols are ambient. A combat encounter needs a single owner for its actors and its time state. |
+| Input | [Guide.cpp](../District/Source/Regia/Guide.cpp) and [DistrictMode.cpp](../District/Source/Regia/DistrictMode.cpp) | The city uses **Y** outside other modes. Preserve the chapter’s photo key **F10**, yard inputs, save slots, menu focus and restrictions on travel during scenes. |
+
+## Evidence and artistic choices · 19 December 2026
+
+* **B for context.** The [Database of Religious History entry on the Monastery of Mangana, p. 10](https://zenodo.org/records/12574168/files/The%20Monastery%20of%20Mangana.pdf#page=10) records imperial burials including Konstantinos Monomachos and Skleraina. That supports a local association with burial. It gives no site for the in-game crypt.
+* **B at the excavated site, C as a comparison here.** Andreas Külzer describes a vaulted twelfth-century hypogeum with four chambers at the [Harbour of Theodosius, note 112](https://books.ub.uni-heidelberg.de/propylaeum/catalog/view/911/1531/96875#page=11). That harbour was elsewhere. [Silivrikapı](https://www.thebyzantinelegacy.com/silivrikapi-hypogeum) is an earlier funerary comparison. The [landing survey](Mangana.md) describes the sea gate and waterfront separately.
+* **D for the design.** The cypress group, grave markers, paving, colours, timber, houses, burial architecture, district boundary, connections and sightlines are original interpretations. The player does not enter a documented imperial tomb. Hagia Sophia and the monastery remain separate from the fictional complex.
+* **E for events.** The nighttime activity, household responses and individual people are invented. The two speakers and their audience in the Augustaion are also fictional. The subjects draw on [Luigi D'Amelia’s study of the leavened bread controversy](https://cris.unibo.it/handle/11585/1006786) and [John Chrysostom’s Homily 50 on Matthew](https://www.newadvent.org/fathers/200150.htm). The conversation is original. [Credits](../CREDITS.md) identify the speech and other sound sources.
+
+## Reproducible checks
+
+Run from `Constantinople1150` in the project Python environment. Only one writer may build the district or import its assets. The first command regenerates the city. The other geometry checks read the baked data or test the crypt separately.
+
+```powershell
+./Rebuild.ps1 -GeometryOnly -CheckCloth
+python -B -X utf8 District/Tools/grove_crypt_check.py
+python -B -X utf8 District/Tools/grove_check.py
+./District/Tools/Run.ps1 -Task Build
+./District/Tools/Run.ps1 -Task Import
+foreach ($route in 'GroveLoop','GroveDusk','CryptWalk','CryptNight','GroveHours') {
+    ./District/Tools/Run.ps1 -Task Review -Route $route -GroundOnly -CheckCrowd -Fps 24
+}
+python -B -X utf8 District/Tools/grove_check.py --review District/Saved/DistrictReview
+./District/Tools/Run.ps1 -Task Review -Route GroveFlight -Width 1440 -Height 810
+./District/Tools/Run.ps1 -Task Review -Route GroveHours -Width 1440 -Height 810
+```
+
+`GroveLoop` and `GroveDusk` test the pier, a visit and return, then every segment on foot. `CryptWalk` and `CryptNight` cover the interior and exit. `GroveHours` counts actual open and shut door transforms and scheduled residents, lane figures and vault figures, in that order. The intended sequence at the three checkpoints is `16,0,16,0,0` → `0,16,0,20,6` → `16,0,16,0,0`. These counts include simulated people beyond the camera’s draw distance. Review the images separately for lit surfaces, occlusion and facial detail.
