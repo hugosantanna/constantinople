@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { districtShadows } from './illumination-shadows.mjs'
 import { districtFog } from './illumination-sky.mjs'
+import { stoneClasses, stoneWork, stoneShift, stonePigment, stoneColor, stoneSample } from './stone.mjs'
 
 // The colour and depth passes must sample the exact same cloth motion, even
 // when the depth pass runs before the first visible frame. The shared surface
@@ -37,7 +38,9 @@ const effects = new Map([
 // bakehouse.py cloth_edge() emits the two sides of a hem as paired quads
 // with distinct tints and UVs. Rendering the reverse over the front creates
 // a patchwork. Mark only matching, opposed quads so unlined cloth, baskets
-// and clothing using those same materials remain double sided.
+// and clothing using those same materials remain double sided. aLined
+// is 1 for lined cloth, 20–23 for selected stones. Keep it in sync with
+// crowd.mjs, which frees this attribute for the resident's second skin set.
 const woven = new Set(['Flax', 'MilkCloth', 'Indigo', 'Cinnabar'])
 function lineFabric(geometry, wovenIds) {
   const { position, normal, aSurface } = geometry.attributes
@@ -95,7 +98,7 @@ const lookup = `
   vCityPhysical = texelFetch(cityPalette, ivec2(1, surfaceID), 0);
   vCityGlow = texelFetch(cityPalette, ivec2(2, surfaceID), 0);
   int motion = int(vCityGlow.w + .5);
-  if (aLined > .5) vCityGlow.w = 12.;
+  if (aLined > .5) vCityGlow.w = aLined == 1. ? 12. : aLined;
   float tick = cityClock.x;
   vCityWorld = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz;
   if (motion == 2 && aLoose < .5) vCityGlow.w = 6.; // permanently burning altar or cinder
@@ -262,13 +265,19 @@ function customize(shader, maps, flame, state, isDepth) {
     cityGrid: { value: maps.grid }, flameStrength: flame,
     cityClock: { value: state.clock }, citySun: { value: state.sun }, cityAir: { value: state.air }
   })
+  const stone = maps.stone && !isDepth
+  if (stone) shader.uniforms.stoneMasks = { value: maps.stone }
   shader.vertexShader = attributes + shader.vertexShader
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + lookup)
-  shader.fragmentShader = samples + shader.fragmentShader
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + lookup + (stone ? stoneShift : ''))
+  shader.fragmentShader = samples + (stone ? 'uniform highp sampler2DArray stoneMasks;\n' : '') + shader.fragmentShader
     .replace('#include <map_fragment>', cut + (isDepth ? shadow : glass))
   if (isDepth) return
+  if (stone) shader.fragmentShader = shader.fragmentShader
+    .replace('diffuseColor.rgb *= surfaceColor.rgb', stonePigment + 'diffuseColor.rgb *= surfaceColor.rgb')
+    .replace('#include <color_fragment>', stoneColor)
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <roughnessmap_fragment>', (maps.relief ? relief : 'vec4 rma = vec4(.5, .5, .91, .1);') +
+    .replace('#include <roughnessmap_fragment>', (maps.relief ? relief : 'vec4 rma = vec4(.5, .5, .91, .1); vec2 slopes = vec2(0.);') +
+      (stone ? stoneSample : '') +
       'float roughnessFactor = clamp(vCityPhysical.r * rma.b, .09, 1.);')
     .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = clamp(vCityPhysical.g * rma.a, 0., 1.);')
     .replace('#include <normal_fragment_maps>', maps.relief ? `
@@ -293,7 +302,7 @@ function customize(shader, maps, flame, state, isDepth) {
 export function surfaceMaterials(maps) {
   const state = illuminationFor(maps.surfaces)
   for (const [index, row] of (maps.surfaces || []).entries()) {
-    maps.palette.image.data[index * 12 + 11] = effects.get(row.name) || 0
+    maps.palette.image.data[index * 12 + 11] = (maps.stone && stoneClasses.get(row.name)) || effects.get(row.name) || 0
   }
   maps.palette.needsUpdate = true
   const common = { side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }
@@ -306,7 +315,7 @@ export function surfaceMaterials(maps) {
     if (mat === lit && maps.relief) mat.defines.USE_NORMALMAP_TANGENTSPACE = 1
     if (mat === lit && !maps.relief) mat.defines.CITY_REDUCED = 1
     mat.onBeforeCompile = shader => customize(shader, maps, flame, state, mat === depth)
-    mat.customProgramCacheKey = () => 'regia-' + (mat === depth ? 'depth' : 'lit') + Boolean(maps.relief)
+    mat.customProgramCacheKey = () => 'regia-' + (mat === depth ? 'depth' : 'lit') + Boolean(maps.relief) + Boolean(maps.stone)
   }
   // Solid masonry can use Three's cheaper built-in shadow shader. The other
   // batches need the animated vertices or pixel coverage of the colour pass.
@@ -319,7 +328,9 @@ export function surfaceMaterials(maps) {
     })
   }
   const wovenIds = (maps.surfaces || []).map(row => woven.has(row.name))
+  const applyStone = stoneWork(maps)
   function prepare(geometry, model) {
+    applyStone?.(geometry, model)
     if (model.materials.some(i => wovenIds[i])) lineFabric(geometry, wovenIds)
   }
   return { lit, depth, flame, needsDepth, prepare }

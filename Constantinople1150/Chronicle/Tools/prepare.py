@@ -21,6 +21,7 @@ import cv2
 import numpy as np
 from PIL import Image
 from residents import bake_residents
+from stone_pack import bake_stone
 
 HERE = Path(__file__).resolve().parent
 CHRONICLE = HERE.parent
@@ -242,6 +243,7 @@ def prepare(force=False, size=512, skip_models=False):
             continue
         models[key]['instances'].append([round(a, 5) for a in [x, y, z, heading, sx, sy, sz, limit]] + [kind])
     payload = dict(version=1, source=packed['input'], models=models, surfaces=surfaces, atlas=atlas,
+                   stone=bake_stone(TEXTURES, publish),
                    navigation=nav, sky=sky, routes=routes, sun=world['sun'], lights=world['lights'])
     if 'wares' in world:
         payload['wares'] = world['wares']

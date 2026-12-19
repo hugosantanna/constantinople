@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { MeshoptDecoder } from 'meshoptimizer'
 import { Ground } from './ground.mjs'
+import { stoneTexture } from './stone.mjs'
 
 export const root = '/assets/district/'
 export async function asset(key) {
@@ -125,7 +126,9 @@ async function loadLayers(kit, reduced, onProgress) {
 }
 
 export async function textures(data, reduced, onProgress) {
-  const layers = await loadLayers(data.atlas, reduced, onProgress)
+  const [layers, stone] = await Promise.all([
+    loadLayers(data.atlas, reduced, onProgress), stoneTexture(data.stone, reduced, asset)
+  ])
   const parameters = new Float32Array(data.surfaces.length * 12)
   for (const [index, row] of data.surfaces.entries()) {
     parameters.set([...row.rgb, row.layer, row.rough, row.metal, row.flags, row.alpha, ...row.glow, 0], index * 12)
@@ -138,5 +141,5 @@ export async function textures(data, reduced, onProgress) {
   sky.magFilter = sky.minFilter = THREE.LinearFilter
   sky.needsUpdate = true
   const grid = new THREE.Vector4(cfg.x, cfg.y, cfg.pitch * cfg.width, cfg.pitch * cfg.height)
-  return { ...layers, palette, sky, grid, surfaces: data.surfaces }
+  return { ...layers, palette, sky, grid, surfaces: data.surfaces, models: data.models, stone }
 }
