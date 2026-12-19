@@ -137,10 +137,12 @@ bool FRegiaPause::Handle(ADistrictMode& Mode,AVisitor& Visitor,APlayerController
         const bool Landing=Mode.Arrival&&!Mode.Arrival->Complete;
         if(!InChapter&&!Landing&&(Mode.bOptions||Mode.bMap||Mode.bHelp||Mode.Study.bOpen||Mode.Trade.Active()||
            Mode.GalataIndex>=0||Mode.Reading!=INDEX_NONE||(Mode.Journal&&Mode.Journal->Open)||
-           (Mode.Chapter&&Mode.Chapter->Book.Open)||(Mode.Yard&&(Mode.Yard->Gallery||Mode.Yard->Review))))
+           (Mode.Chapter&&Mode.Chapter->Book.Open)||
+           (Mode.Yard&&(Mode.Yard->Gallery||Mode.Yard->Review||Mode.Yard->Page!="arena"))))
             return false;
         View=FRegiaPauseView{};
-        View.Pad=Menu;View.PT=Mode.bPortuguese;
+        View.Pad=Menu;View.PT=Mode.Yard?Mode.Yard->Portuguese:Mode.bPortuguese;
+        if(Mode.Yard&&!Landing)Mode.Yard->Input[0]=FYardIntent{};
         View.Chapter=InChapter;
         View.CanLeave=InChapter||(!Landing&&Mode.Yard.IsValid());
         if(Landing)View.Scene=View.PT?TEXT("Porto de Mangana"):TEXT("Mangana Harbour");

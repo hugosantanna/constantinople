@@ -1012,8 +1012,8 @@ void ADistrictHUD::DrawHUD()
         DrawRect(Gold,X+24*K,Y+69*K,448*K,1.4f*K);
         Line(PT?TEXT("Constantinopla   1150"):TEXT("Constantinople   1150"),X+27*K,Y+23*K,1.68f,Gold);
         const TArray<FString> Rows=PT?
-            TArray<FString>{TEXT("W A S D   Andar       Mouse ou setas   Olhar"),TEXT("Shift   Correr       Ctrl   Passos curtos"),TEXT("Mouse direito   Observar     L   Luzes"),TEXT("R   Voltar ao início     Tab   Ocultar texto"),TEXT("P   English      H   Fechar ajuda     Esc   Sair")}:
-            TArray<FString>{TEXT("W A S D   Walk       Mouse or arrows   Look"),TEXT("Shift   Run        Ctrl   Walk slowly"),TEXT("Right mouse + wheel   Zoom       L   Lighting"),TEXT("R   Return to start      Tab   Hide text"),TEXT("P   Português      H   Close help     Esc   Exit")};
+            TArray<FString>{TEXT("W A S D   Andar       Mouse ou setas   Olhar"),TEXT("Shift   Correr       Ctrl   Passos curtos"),TEXT("Mouse direito   Observar     L   Luzes"),TEXT("R   Voltar ao início     F10   Ocultar texto"),TEXT("P   English      H / Esc   Fechar ajuda")}:
+            TArray<FString>{TEXT("W A S D   Walk       Mouse or arrows   Look"),TEXT("Shift   Run        Ctrl   Walk slowly"),TEXT("Right mouse + wheel   Zoom       L   Lighting"),TEXT("R   Return to start      F10   Hide text"),TEXT("P   Português      H / Esc   Close help")};
         for(int32 I=0;I<Rows.Num();I++)Line(Rows[I],X+27*K,Y+(93+I*40)*K,1.12f,Ivory);
     }
     else if(Mode->Intro>0.f)

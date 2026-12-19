@@ -75,5 +75,38 @@ void FRegiaPause::Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerControll
     Expect(283,Open&&View.Page==4&&View.Row==0,TEXT("leave requires confirmation"));
     Key(286,EKeys::Right);Key(291,EKeys::Enter);
     Expect(308,!Open&&!C.Active&&!Mode.Yard&&C.State.Step==2&&!PC.bShowMouseCursor,TEXT("leave preserves checkpoint"));
-    if(F==330&&!Notes.Contains(TEXT("FAILED")))Notes+=TEXT("PASS pause controls\n");
+    // The yard owns Back and Show collection in its own nested screens.
+    // The global pause must only intercept Escape/Start in a live bout.
+    Key(311,EKeys::B);
+    auto* G=Mode.Yard.Get();
+    Expect(320,G&&G->Page=="menu"&&!G->SaveEnabled&&!Open,TEXT("open training privately"));
+    Key(322,EKeys::Gamepad_Special_Right);
+    Expect(329,G&&G->Gallery&&!Open,TEXT("inventory Start still opens the collection"));
+    Key(332,EKeys::Escape);
+    Expect(340,G&&!G->Gallery&&G->Page=="menu"&&!Open,TEXT("escape returns from collection"));
+    Key(343,EKeys::F);
+    Expect(358,G&&G->Page=="arena",TEXT("start training"));
+    Key(363,EKeys::X,8);Key(366,EKeys::Escape);
+    if(F==374)StartTime=G?G->Clock:-1.f;
+    Expect(374,G&&Open&&View.CanLeave&&!View.Chapter&&!G->Input[0].Block,TEXT("pause clears held guard"));
+    Key(379,EKeys::Escape);
+    Expect(389,G&&!Open&&G->Page=="arena"&&G->Clock>StartTime,TEXT("resume training"));
+    Key(393,EKeys::Gamepad_Special_Left);
+    Expect(400,G&&G->Page=="menu"&&G->HasKept,TEXT("equipment retains the bout"));
+    // Controller focus uses the painted inventory's targets.
+    if(!GUsingNullRHI)
+    {
+        Key(402,EKeys::Gamepad_DPad_Down);
+        Key(407,EKeys::Gamepad_FaceButton_Left);
+        Expect(412,G&&G->Profile.Gear.FindRef("weapon")=="axe",TEXT("stage a weapon change"));
+    }
+    Key(414,EKeys::Escape);
+    Expect(422,G&&G->Page=="pause"&&G->HasNext&&!Open&&
+        (GUsingNullRHI||(G->Fighters[0].Weapon()=="sword"&&G->NextBuild.Gear.FindRef("weapon")=="axe")),
+        TEXT("inventory Back restores the previous fighter"));
+    Key(425,EKeys::Gamepad_Special_Right);
+    Expect(433,G&&G->Page=="arena"&&!Open,TEXT("resume the original duel from equipment"));
+    Key(436,EKeys::B);
+    Expect(444,!G&&!Open&&!Mode.GetWorld()->IsPaused(),TEXT("return from training to the street"));
+    if(F==449&&!Notes.Contains(TEXT("FAILED")))Notes+=TEXT("PASS pause controls\n");
 }

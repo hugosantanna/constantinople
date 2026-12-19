@@ -35,7 +35,7 @@ if($Shot -eq 'Collection'){$Frames=1056}
 if($Shot -eq 'TestCollection'){$Frames=240}
 if($Shot -in 'TheBell','TestChapter'){$Frames=3600}
 if($Shot -eq 'Valley'){$Frames=870}
-if($Shot -eq 'TestPause'){$Frames=336}
+if($Shot -eq 'TestPause'){$Frames=456}
 if($Shot -eq 'TestCampaign'){
     $Frames=5400
     if(!$PSBoundParameters.ContainsKey('Step')){$Step=120}
