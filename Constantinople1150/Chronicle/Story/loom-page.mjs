@@ -1,6 +1,7 @@
 import { mountLoom } from './loom.mjs';
 import { loomName, loomTitles } from './loom-story.mjs';
 import { PATTERNS, sampleDraft } from '../Engine/loom.mjs';
+import { LoomSound } from '../Engine/loom-sound.mjs';
 
 const query = new URLSearchParams(location.search);
 const key = 'chronicle.loom.v1';
@@ -22,8 +23,35 @@ function heading(s) {
     document.documentElement.lang = s.lang === 'pt' ? 'pt-BR' : 'en';
     document.title = loomName[s.lang] + ' · 1150';
 }
+const audio = { volume: 0 };
+const instrument = new LoomSound(audio);
+const audition = window.AudioContext && {
+    get active() { return audio.volume > 0; },
+    async toggle() {
+        try {
+            if (this.active) {
+                audio.volume = 0;
+                instrument.silence();
+                await audio.ctx.suspend();
+            } else {
+                if (!audio.ctx) {
+                    audio.ctx = new AudioContext({ latencyHint: 'interactive' });
+                    audio.master = audio.ctx.createGain();
+                    audio.master.gain.value = .28;
+                    audio.master.connect(audio.ctx.destination);
+                }
+                await audio.ctx.resume();
+                if (audio.ctx.state !== 'running') return false;
+                audio.volume = .28;
+            }
+            return true;
+        } catch { return false; }
+    }
+};
+window.addEventListener('pagehide', () => instrument.silence());
 const desk = mountLoom(document.querySelector('main'), {
-    rehearse: true, drape: true, lang, ending, mode,
+    rehearse: true, drape: true, lang, ending, mode, audition,
+    onGesture: event => instrument.play(event),
     repair: prior?.ending === ending ? prior.repair : null,
     draft: PATTERNS.includes(pattern) ? sampleDraft(pattern) : prior?.draft,
     onLeave(s) { location.assign('/workshop.html?lang=' + s.lang); },

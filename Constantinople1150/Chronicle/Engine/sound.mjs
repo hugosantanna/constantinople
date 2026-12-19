@@ -2,6 +2,7 @@ import { bearing, clamp, distance } from './ground.mjs'
 import { RainSound } from './rain-sound.mjs'
 import { PostSound } from './post-sound.mjs'
 import { KnockSound } from './knock-sound.mjs'
+import { LoomSound } from './loom-sound.mjs'
 
 const environment = [
   ['LoopBreeze', 0, 0, 0, .34],
@@ -23,6 +24,7 @@ export class Sound {
     this.volume = 0
     this.post = new PostSound(this)
     this.knocks = new KnockSound(this)
+    this.loom = new LoomSound(this)
   }
 
   begin(level) {
@@ -54,7 +56,10 @@ export class Sound {
 
   set(level) {
     this.volume = level
-    if (!level) this.knocks.silence()
+    if (!level) {
+      this.knocks.silence()
+      this.loom.silence()
+    }
     this.rain?.setEnabled(level > 0)
     if (this.master) this.master.gain.setTargetAtTime(level, this.ctx.currentTime, .035)
   }

@@ -54,12 +54,13 @@ export function bandPage(app) {
     if (job.work) bar.append(display('band',t('Restore the band','Repor a fita')))
   }
   update()
-  app.cleanup.push(()=>{closed=true;panel?.destroy()})
+  app.cleanup.push(()=>{closed=true;panel?.destroy();app.sound.loom?.silence()})
   import('../Story/loom.mjs').then(({mountLoom})=>{
     if (!alive()) return
     preview.remove()
     panel=mountLoom(desk,{
       ...job.state,ending:job.ending,lang:app.lang,drape:true,
+      onGesture: event => app.sound.loom?.play(event),
       onSave(state) { write(state);update() },
       onFinish() { if (alive()) update() },
       onLeave() { if (alive()) app.play() }

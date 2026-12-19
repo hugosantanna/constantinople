@@ -3,6 +3,7 @@ import { FIND_ROWS, MARKS, fromLeft, parity, progress, repairDraft, undoPick } f
 import { voices, scenes, loomTitles, beginBand, bandResult } from './loom-story.mjs';
 import { WIDTH, HEIGHT, dragAmount, identify, drawFrame } from './loom-frame.mjs';
 import { tagged, paintCut } from './loom-paint.mjs';
+import { loomTimes } from '../Engine/loom-sound.mjs';
 
 export function repairPane(api) {
     const { t, lang, painter } = api;
@@ -52,6 +53,25 @@ export function repairPane(api) {
         }
     }, '', 'detail');
     const footer = el('div', 'loom-actions', undo, hint);
+    // Only the standalone desk owns a separate opt-in audio control.
+    // Campaign sessions use their existing mute and volume settings.
+    if (api.audition) {
+        const listen = act('listen', '', async () => {
+            listen.disabled = true;
+            const ok = await api.audition.toggle();
+            if (closed) return;
+            listen.disabled = false;
+            syncButton();
+            if (!ok) tip('Sound is unavailable in this browser.', 'O som não está disponível neste navegador.');
+        });
+        function syncButton() {
+            const active = api.audition.active;
+            listen.setAttribute('aria-pressed', String(active));
+            listen.textContent = active ? t('Sound on', 'Com som') : t('Sound off', 'Sem som');
+        }
+        syncButton();
+        footer.insertBefore(listen, hint);
+    }
     const caption = el('figcaption', 'loom-meter');
     info.append(header, body, line, footer);
     paper.append(el('figure', 'loom-board', board, caption), info);
@@ -76,8 +96,8 @@ export function repairPane(api) {
     }
     function run(before, verb, offset) {
         if (still.matches || !verb) { paint(); return; }
-        const duration = ({ find: 450, lift: 230, pass: 540, beat: 310 })[verb];
-        if (!duration) { paint(); return; }
+        const duration = loomTimes[verb];
+        if (!duration || verb === 'mark') { paint(); return; }
         const old = ['pass', 'beat'].includes(verb);
         const start = performance.now() - offset * duration;
         const options = old ? { state: before, draft: repairDraft(before) } : {};
@@ -103,6 +123,8 @@ export function repairPane(api) {
         api.persist();
         render(true);
         run(before, verb, offset);
+        api.gesture(verb ? { verb, row: verb === 'find' ? next.fault : before.row, offset, still: still.matches } :
+            { verb: 'stop' });
         if (next.phase === 'finished') api.done(bandResult(api.ending, next));
     }
     function perform(verb, value, offset = 0) {
@@ -236,5 +258,5 @@ export function repairPane(api) {
     sync();
     render();
     paint();
-    return { root: paper, close() { closed = true; stop(); } };
+    return { root: paper, close() { closed = true; stop(); api.gesture({ verb: 'stop' }); } };
 }

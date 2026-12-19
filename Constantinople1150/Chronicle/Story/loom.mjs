@@ -56,6 +56,8 @@ export function mountLoom(root, options = {}) {
         mode: options.mode === 'design' ? 'design' : 'repair',
         rehearse: !!options.rehearse,
         drape: !!options.drape,
+        audition: options.audition,
+        gesture(event) { options.onGesture?.(event); },
         t: (en, pt) => api.lang === 'pt' ? pt : en,
         change(d) {
             d = readDraft(d);
