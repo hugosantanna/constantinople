@@ -97,7 +97,10 @@ node.exe --test Constantinople1150/Chronicle/Story/test/journey-label.test.mjs
 .\.venv\Scripts\python.exe -B -X utf8 Constantinople1150/Chronicle/Tools/basket.py --plates --captures
 .\.venv\Scripts\python.exe -B -X utf8 Constantinople1150/Chronicle/Tools/basket.py --captures
 .\.venv\Scripts\python.exe -B -X utf8 Constantinople1150/Chronicle/Tools/basket_review.py --captures
+.\.venv\Scripts\python.exe -B -X utf8 Constantinople1150/Chronicle/Tests/test_trial_cast.py
 ```
+
+Both basket tools accept `--library` followed by the path to an alternate generated cast under `Work/Characters`. Use `--output Work/Story/Trial` to preserve the earlier captures. The [temporary mount](../Chronicle/Tools/trial_cast.py) lasts for the test server only. It restores the previous cast even if a shot fails. A trial library with the five new carry clips enables three extra reviews. The pickup holds the basket on a counter through contact. The pass lets the arm release it at full reach. The first-person camera uses a 16∶9 frame at 67° to keep a narrow workbench from cropping off the hand.
 
 The [logic checks](../Chronicle/Story/test/basket.test.mjs) start from legal histories. They cover all nine previous agreements, the board, the four sleeve positions with both tail states, exposure and cover, rerouting, actor order, blocked credit, interrupted conversations, late arrivals and restoration. A district-dependent case runs five approaches through the prepared streets.
 

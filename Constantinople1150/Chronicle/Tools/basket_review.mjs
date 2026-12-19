@@ -60,7 +60,7 @@ const settings = {
 }
 if (actor.clips.carry_pick) settings.pick = ['Lift from a counter', 'Erguer do balcão']
 if (actor.clips.carry_pass) settings.pass = ['Pass it up', 'Passar para cima']
-if (hands?.available) settings.view = ['First person', 'Primeira pessoa']
+if (hands?.available && arms.clips.carry_walk) settings.view = ['First person', 'Primeira pessoa']
 const loads = {
   full: ['Three loaves', 'Três pães'],
   kept: ['Empty, knot intact', 'Vazia com o nó'],
@@ -85,8 +85,6 @@ function language() {
   el('#reset').textContent = text('Frame', 'Enquadrar')
   el('#left').textContent = text('Seam ↶', 'Costura ↶')
   el('#right').textContent = text('Seam ↷', 'Costura ↷')
-  el('footer').textContent = text('Drag to orbit. Scroll to inspect a binding. This is an original prop study for Zoe’s trial.',
-    'Arraste para girar. Use a roda para ver uma amarração de perto. Estudo original para o teste de Zoé.')
   fill(action, settings)
   fill(state, loads)
 }
@@ -118,12 +116,20 @@ const counter = new THREE.Mesh(new THREE.BoxGeometry(.58, .04, .4),
   new THREE.MeshStandardMaterial({ color: 0x80523a, roughness: .88 }))
 counter.position.set(-.31, .7, .55)
 counter.castShadow = counter.receiveShadow = true
+const leg = new THREE.BoxGeometry(.057, .68, .057)
+for (const x of [-.24, .24]) for (const z of [-.15, .15]) {
+  const support = new THREE.Mesh(leg, counter.material)
+  support.castShadow = support.receiveShadow = true
+  support.position.set(x, -.36, z)
+  counter.add(support)
+}
 stage.add(counter)
 
 const clip = () => ({ pick: 'carry_pick', pass: 'carry_pass' })[action.value]
 function duration() {
   const id = action.value
   if (clip()) return actor.clips[clip()].seconds
+  if (id === 'view') return arms.clips.carry_walk.seconds
   if (id === 'walk' || id === 'run') return (actor.clips['carry_' + id] ?? actor.clips['armed_' + id]).seconds
   return id === 'idle' ? (actor.clips.carry ?? actor.clips.ready).seconds : 1.8
 }
@@ -172,19 +178,29 @@ function pose(dt = 0) {
   }
   renderer.render(stage, camera)
   const count = renderer.info.render
+  const measure = first ? text('Depth', 'Distância') : text('Grip', 'Mão')
+  const value = driver.prop?.object.position[first ? 'z' : 'y']
   el('#measure').textContent = bench() ?
     text('Handle 32 mm · drop 337 mm', 'Alça de 32 mm · altura de 337 mm') :
-    text('Grip', 'Mão') + ' ' + Math.round(driver.prop.object.position.y * 1000) + ' mm · ' +
+    measure + ' ' + Math.round(value * 1000) + ' mm · ' +
       (driver.angle * 180 / Math.PI).toFixed(1) + '°'
   el('#measure').title = count.triangles + ' △ · ' + count.calls
   time.value = Math.round(elapsed * 1000)
-  return { triangles: count.triangles, calls: count.calls, clip: actor.current,
+  return { triangles: count.triangles, calls: count.calls, clip: driver.actor.current,
     swing: driver.angle, visible: driver.visible, bench: basket.object.visible }
 }
 function reframe() {
   const w = canvas.clientWidth, h = canvas.clientHeight
-  camera.aspect = w / h
+  const first = action.value === 'view'
+  const width = first ? Math.floor(Math.min(w, 16 * h / 9)) : w
+  const height = first ? Math.floor(Math.min(h, 9 * w / 16)) : h
+  camera.aspect = width / height
   renderer.setSize(w, h, false)
+  canvas.style.clipPath = first ? 'inset(' + (h-height)/2 + 'px ' + (w-width)/2 + 'px)' : ''
+  renderer.setViewport((w - width) / 2, (h - height) / 2, width, height)
+  el('footer').textContent = first ? text('First-person camera · 16∶9 · 67°', 'Câmera em primeira pessoa · 16∶9 · 67°') :
+    text('Drag to orbit. Scroll to inspect a binding. This is an original prop study for Zoe’s trial.',
+      'Arraste para girar. Use a roda para ver uma amarração de perto. Estudo original para o teste de Zoé.')
   frame()
   pose()
 }
@@ -224,7 +240,7 @@ state.onchange = () => {
 }
 el('#left').onclick = () => { seam = (seam + 3) % 4; pose() }
 el('#right').onclick = () => { seam = (seam + 1) % 4; pose() }
-el('#lang').onclick = () => { pt = !pt; language(); pose() }
+el('#lang').onclick = () => { pt = !pt; language(); reframe() }
 el('#reset').onclick = reframe
 el('#play').onclick = () => playback(!playing)
 time.oninput = () => { playback(false); elapsed = time.valueAsNumber / 1000; pose() }

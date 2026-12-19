@@ -11,6 +11,7 @@ from time import monotonic
 from playwright.sync_api import expect
 
 from journeys import ENDINGS, STEPS
+from trial_cast import capture_argument, cast_argument, trial_cast
 from views import WORK, browser_page
 
 OUT = WORK / 'Story' / 'QA'
@@ -309,14 +310,15 @@ def play(page, args, capture):
 
 def run(args):
     errors = []
-    OUT.mkdir(parents=True, exist_ok=True)
-    with browser_page(args.width, args.height, errors=errors) as page:
+    out = getattr(args, 'output', OUT)
+    out.mkdir(parents=True, exist_ok=True)
+    with trial_cast(args.library), browser_page(args.width, args.height, errors=errors) as page:
         page.set_default_timeout(16000)
 
         def capture(name, full=False):
             if args.captures or name == 'failure':
                 page.wait_for_timeout(250)
-                page.screenshot(path=OUT / f'basket-{args.lang}-{name}.png',
+                page.screenshot(path=out / f'basket-{args.lang}-{name}.png',
                                 full_page=full, animations='disabled')
 
         try:
@@ -341,4 +343,6 @@ if __name__ == '__main__':
     parser.add_argument('--lang', choices=['en', 'pt'], default='en')
     parser.add_argument('--profile', choices=['light', 'high', 'study'], default='light')
     parser.add_argument('--captures', action='store_true')
+    cast_argument(parser)
+    capture_argument(parser, OUT)
     run(parser.parse_args())

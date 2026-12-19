@@ -1,5 +1,6 @@
 """Inspect Zoe's basket on the actual rig at a repeatable phase."""
 import argparse
+from trial_cast import capture_argument, cast_argument, trial_cast
 from views import WORK, browser_page
 
 
@@ -8,11 +9,13 @@ def main():
     parser.add_argument('--captures', action='store_true')
     parser.add_argument('--software', action='store_true')
     parser.add_argument('actions', nargs='*')
+    cast_argument(parser)
+    capture_argument(parser, WORK / 'Story' / 'QA')
     args = parser.parse_args()
-    out = WORK / 'Story' / 'QA'
+    out = args.output
     out.mkdir(parents=True, exist_ok=True)
     errors = []
-    with browser_page(1280, 800, software=args.software, errors=errors) as page:
+    with trial_cast(args.library), browser_page(1280, 800, software=args.software, errors=errors) as page:
         page.goto('/Tools/basket_review.html', wait_until='domcontentloaded')
         page.wait_for_function('window.basketPreview', timeout=40000)
         actions = page.evaluate('window.basketPreview.actions')
@@ -26,6 +29,8 @@ def main():
             assert result['triangles'] > 28500 and result['calls'] > 0
             if not result['bench']:
                 assert result['visible']
+            if name == 'view':
+                assert result['clip'] == 'carry_walk'
             if args.captures:
                 page.screenshot(path=out / ('weave-' + name + '.png'))
         page.select_option('#action', 'walk')

@@ -5,7 +5,7 @@ param(
     [Parameter(Position=0)]
     [ValidateSet('Menu','Shell','Doctor','Access','Verify','City','Study','Geometry','Master',
                  'Import','Editor','Play','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG',
-                 'RPG','Workshop','Story','Grade','Playtest')]
+                 'RPG','Workshop','Story','Grade','Rehearse','Basket','Playtest')]
     [string]$Action='Menu',
     [string]$Engine=$env:UE_5_9,
     [string]$Blender=$env:BLENDER_EXE,
@@ -96,11 +96,11 @@ function Invoke-ChronicleNode {
 }
 function Start-Chronicle {
     param([string]$Page)
-    if ($Page -in 'game','workshop','grade') {
+    if ($Page -in 'game','workshop','grade','rehearse','basket') {
         $needed=@("$chronicle\node_modules\three\build\three.module.js",
                   "$chronicle\node_modules\meshoptimizer\meshopt_decoder.mjs",
                   "$work\Characters\manifest.json")
-        if ($Page -ne 'workshop') { $needed+="$work\Chronicle\District\district.json.gz" }
+        if ($Page -notin 'workshop','basket') { $needed+="$work\Chronicle\District\district.json.gz" }
         foreach ($file in $needed) {
             if (!(Test-Path -LiteralPath $file -PathType Leaf)) {
                 throw "Missing $file. Run Develop.cmd PrepareRPG first."
@@ -159,10 +159,12 @@ if ($Action -eq 'Menu') {
     Write-Host 'P  Prepare RPG       C  Check RPG         R  Play RPG'
     Write-Host 'W  Cast workshop     S  Story desk        L  Sparring lab'
     Write-Host 'G  Light and lens    T  Browser playtest'
+    Write-Host 'D  Dialogue          B  Basket studio'
     $menu=@{ '1'='City'; '2'='Verify'; '3'='Code'; '4'='Geometry'; '5'='Import';
              '6'='Play'; '7'='Editor'; '8'='Master'; '9'='Doctor';
              'P'='PrepareRPG'; 'C'='CheckRPG'; 'L'='Lab'; 'R'='RPG';
-             'W'='Workshop'; 'S'='Story'; 'G'='Grade'; 'T'='Playtest' }
+             'W'='Workshop'; 'S'='Story'; 'G'='Grade'; 'T'='Playtest';
+             'D'='Rehearse'; 'B'='Basket' }
     $selected=Read-Host 'Choose an option, or press Enter to close'
     if (!$menu.ContainsKey($selected)) { return }
     $Action=$menu[$selected]
@@ -222,11 +224,15 @@ switch ($Action) {
         Invoke-ChronicleNode @('--test')
         Invoke-RegiaPython @('-m','unittest','discover','-s',"$chronicle\Tests")
         Invoke-RegiaPython @("$chronicle\Characters\check.py")
+        Invoke-RegiaPython @("$chronicle\Characters\check_skylight.py")
+        Invoke-ChronicleNode @('Tools/check_reading.mjs')
         Invoke-ChronicleNode @('Tools/check_pack.mjs')
     }
     'Lab' { Start-Chronicle 'systems' }
     'Story' { Start-Chronicle 'story' }
     'Grade' { Start-Chronicle 'grade' }
+    'Rehearse' { Start-Chronicle 'rehearse' }
+    'Basket' { Start-Chronicle 'basket' }
     'Workshop' { Start-Chronicle 'workshop' }
     'RPG' { Start-Chronicle 'game' }
     'Playtest' { Invoke-RegiaPython @("$chronicle\Tools\playtest.py") }
