@@ -19,6 +19,8 @@ With a completed capture, run just the Python command using its group name. Alte
 
 ## Deliverables and checks
 
+To compare the Warden’s first block with the later parry, use `.\Develop.cmd Film -Cut Review -FromTake $group -Name GuardTiming`. The [slow-motion study](DuelReview.md) checks the actual contacts and health loss before adding labels.
+
 - `Work/Film/Constantinople-1150-Uncut-Duel.mp4` contains one H.264 video at 30 fps and one stereo AAC track at 48 kHz. The MP4 credits Hugo (@hugosantanna) and @maulmota. No cards, captions, speed changes or cuts interrupt the gameplay.
 - The matching `.json` records the original length, first result frame, exclusive end frame, sound cues, sample count, decoded levels and movie SHA-256. A normal native Duel uses all captured frames. Only a longer, repeated final score can be shortened. Review a previous export before reusing its output name.
 - The encoder checks `stamps.tsv`, every numbered PNG, all per-frame status rows, the rehearsal and final pass markers, and the attack, knockdown and decision events in `Yard.tsv`. The rehearsal count includes the first result frame. With a zero-based index the expected result is therefore at rehearsal count minus one.

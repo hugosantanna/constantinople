@@ -16,7 +16,7 @@ param(
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Route='BreadTrade',
     [ValidateRange(1024,65535)][int]$Port=11500,
     [switch]$NoOpen,
-    [ValidateSet('Duel','Combat')][string]$Cut='Duel',
+    [ValidateSet('Duel','Combat','Review')][string]$Cut='Duel',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$FromTake,
     [string]$Windows,
     [switch]$Portuguese,
@@ -296,6 +296,8 @@ switch ($Action) {
             $plan=[ordered]@{Guard=210;Fitting=150;Bow=180;Spell=240;TestAI=210;Result=140}
             $lang=if ($Portuguese) { 'pt' } else { 'en' }
             $edit=@("$tools\yard_reel_combat.py","--work=$out\Edit","--lang=$lang")
+        } elseif ($Cut -eq 'Review') {
+            $edit=@("$tools\yard_duel_review.py")
         }
         if (!$FromTake) {
             $capture=@{Group=$group;Step=1;Mix=$true;Portuguese=$Portuguese.IsPresent}

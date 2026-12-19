@@ -35,11 +35,14 @@ Press **F** in the development launcher or run `Develop.cmd Film` with an up-to-
 
 ```powershell
 .\Develop.cmd Film -Name FirstDuel
-.\Develop.cmd Film -Cut Combat -Name FirstHighlights -Windows .\Constantinople1150\DistrictBuildDevMangana\Windows
+.\Develop.cmd Film -Cut Review -FromTake FirstDuel -Name GuardTiming
+.\Develop.cmd Film -Cut Combat -Name FirstHighlights -Windows .\Constantinople1150\DistrictBuildDevQuay\Windows
 .\Develop.cmd Film -Cut Combat -FromTake FirstHighlights -Portuguese -Name HighlightsPT
 ```
 
-The first two commands capture new takes. The last reuses footage and changes the chapter names and credits to Portuguese. For Portuguese menus and HUD, supply `-Portuguese` during capture. Files stay under `Work/Film/Takes/<name>`, with the source images under the district’s local review folders. Each export requires an unused name. `-Windows` selects the folder containing `Regia.exe`, and `-FromTake` works without opening Unreal. Both options are optional and mutually exclusive.
+The duel and highlight commands capture new takes. The [review](Constantinople1150/Docs/DuelReview.md) replays a compatible duel at one-third speed with English commentary on the health changes. It checks the exchange before drawing the comparison. Use the uncut film if a balance change produces a different ending.
+
+The last command reuses the highlights and changes the chapter names and credits to Portuguese. For Portuguese menus and HUD, supply `-Portuguese` during capture. Files stay under `Work/Film/Takes/<name>`, with the source images under the district’s local review folders. Each export requires an unused name. `-Windows` selects the folder containing `Regia.exe`, and `-FromTake` works without opening Unreal. Both options are optional and mutually exclusive.
 
 ### Compare two Unreal builds
 
@@ -64,11 +67,13 @@ Leon starts each two-second sample as a fresh, stationary Breaker. The Warden st
 
 Run `.\Constantinople1150\District\Tools\JointWalk.ps1 -ListOnly` after the bake. It checks that each continuous route starts on foot with a single placement. The matching day and night circuits must also reach their own starting points again. It prints planned distances without opening Unreal.
 
-To check the actual Windows build, close other Unreal sessions, open `Develop.cmd Shell` and run the following with the path to your Windows package. Use `-Suite Palace`, `-Suite North`, `-Suite City` or `-Suite Shore` to narrow the routes. By default the command covers all four groups.
+To check the actual Windows build, close other Unreal sessions, open `Develop.cmd Shell` and run the following with the path to your Windows package. The command runs 47 routes across five groups. Choose `-Suite Palace`, `-Suite North`, `-Suite City`, `-Suite Shore` or `-Suite Quay` for a shorter run.
+
+`Quay` inspects six views of the cargo, repeats the trading sequence from two perspectives and checks a bucket, a jug and four moored boats. Use `Shore` for the long approach on foot.
 
 ```powershell
 $tools = '.\Constantinople1150\District\Tools'
-$windows = '.\Constantinople1150\DistrictBuildDevMangana\Windows'
+$windows = '.\Constantinople1150\DistrictBuildDevQuay\Windows'
 & "$tools\JointWalk.ps1" -Windows $windows
 $group = 'Exercise' + (Get-Date -Format 'yyyyMMddHHmmss')
 & "$tools\Yard.ps1" -Windows $windows -Group $group -Shot Check
