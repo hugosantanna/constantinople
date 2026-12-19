@@ -63,3 +63,8 @@ Constantinople1150/District[0-9]*/
 Constantinople1150/DistrictBuild*/
 Constantinople1150/FamilyBuild/
 **/LocalBuildPath.txt
+Constantinople1150/Furnishings/Props/Textures/
+Constantinople1150/Furnishings/Props/Preview/
+Constantinople1150/Furnishings/Props/*.glb
+Constantinople1150/Furnishings/Props/*.blend
+Constantinople1150/Furnishings/Props/props.json

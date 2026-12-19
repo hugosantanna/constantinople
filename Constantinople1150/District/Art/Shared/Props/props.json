@@ -1,0 +1,1063 @@
+{
+ "units": "metres",
+ "frame": "Blender: +Z up, origin at centre of base; GLB is Y-up",
+ "collision": "convex hulls named UCX_<Name>_NN inside each GLB",
+ "texture_tile_m": 0.4,
+ "rule": "Secular props only. Sacred objects get no physics (owner, 18 Dec 2026).",
+ "props": {
+  "Amphora_Tall": {
+   "file": "Amphora_Tall.glb",
+   "size_m": [
+    0.33,
+    0.3,
+    0.728
+   ],
+   "bbox_min": [
+    -0.165,
+    -0.15,
+    0.0
+   ],
+   "bbox_max": [
+    0.165,
+    0.15,
+    0.728
+   ],
+   "triangles": 1040,
+   "hulls": [
+    "UCX_Amphora_Tall_01"
+   ],
+   "hull_vertices": [
+    41
+   ],
+   "mass_kg": 9.0,
+   "centre_of_mass_approx": [
+    -0.002,
+    0.0,
+    0.27
+   ],
+   "sound": "clay",
+   "carry": true,
+   "breaks": true,
+   "sacred": false,
+   "note": "Guensenin type 3 shape, 12th century: pear body, handles above the rim. Empty; about 25 kg full."
+  },
+  "Amphora_Round": {
+   "file": "Amphora_Round.glb",
+   "size_m": [
+    0.284,
+    0.27,
+    0.401
+   ],
+   "bbox_min": [
+    -0.142,
+    -0.135,
+    0.0
+   ],
+   "bbox_max": [
+    0.142,
+    0.135,
+    0.401
+   ],
+   "triangles": 880,
+   "hulls": [
+    "UCX_Amphora_Round_01"
+   ],
+   "hull_vertices": [
+    41
+   ],
+   "mass_kg": 4.5,
+   "centre_of_mass_approx": [
+    -0.003,
+    -0.001,
+    0.158
+   ],
+   "sound": "clay",
+   "carry": true,
+   "breaks": true,
+   "sacred": false,
+   "note": "Guensenin type 1 shape (Ganos wine jar), 10th to 12th century. Empty."
+  },
+  "Jug": {
+   "file": "Jug.glb",
+   "size_m": [
+    0.218,
+    0.18,
+    0.248
+   ],
+   "bbox_min": [
+    -0.09,
+    -0.09,
+    0.0
+   ],
+   "bbox_max": [
+    0.128,
+    0.09,
+    0.248
+   ],
+   "triangles": 652,
+   "hulls": [
+    "UCX_Jug_01"
+   ],
+   "hull_vertices": [
+    41
+   ],
+   "mass_kg": 0.9,
+   "centre_of_mass_approx": [
+    0.001,
+    0.0,
+    0.091
+   ],
+   "sound": "clay",
+   "carry": true,
+   "breaks": true,
+   "sacred": false,
+   "note": "Table jug, generic."
+  },
+  "Cup": {
+   "file": "Cup.glb",
+   "size_m": [
+    0.08,
+    0.08,
+    0.075
+   ],
+   "bbox_min": [
+    -0.04,
+    -0.04,
+    0.0
+   ],
+   "bbox_max": [
+    0.04,
+    0.04,
+    0.075
+   ],
+   "triangles": 224,
+   "hulls": [
+    "UCX_Cup_01"
+   ],
+   "hull_vertices": [
+    40
+   ],
+   "mass_kg": 0.15,
+   "centre_of_mass_approx": [
+    -0.0,
+    -0.001,
+    0.043
+   ],
+   "sound": "clay",
+   "carry": true,
+   "breaks": true,
+   "sacred": false,
+   "note": "Handleless beaker, generic."
+  },
+  "Bowl": {
+   "file": "Bowl.glb",
+   "size_m": [
+    0.21,
+    0.21,
+    0.072
+   ],
+   "bbox_min": [
+    -0.105,
+    -0.105,
+    0.0
+   ],
+   "bbox_max": [
+    0.105,
+    0.105,
+    0.072
+   ],
+   "triangles": 360,
+   "hulls": [
+    "UCX_Bowl_01"
+   ],
+   "hull_vertices": [
+    40
+   ],
+   "mass_kg": 0.45,
+   "centre_of_mass_approx": [
+    0.0,
+    0.001,
+    0.045
+   ],
+   "sound": "clay",
+   "carry": true,
+   "breaks": true,
+   "sacred": false,
+   "note": "Ring-footed bowl of the shape of glazed table ware; plain, no painted pattern yet."
+  },
+  "CookingPot": {
+   "file": "CookingPot.glb",
+   "size_m": [
+    0.287,
+    0.236,
+    0.181
+   ],
+   "bbox_min": [
+    -0.144,
+    -0.118,
+    0.0
+   ],
+   "bbox_max": [
+    0.144,
+    0.118,
+    0.181
+   ],
+   "triangles": 656,
+   "hulls": [
+    "UCX_CookingPot_01"
+   ],
+   "hull_vertices": [
+    41
+   ],
+   "mass_kg": 1.6,
+   "centre_of_mass_approx": [
+    -0.002,
+    -0.0,
+    0.092
+   ],
+   "sound": "clay",
+   "carry": true,
+   "breaks": true,
+   "sacred": false,
+   "note": "Two-handled stewpot, generic."
+  },
+  "Basket_Round": {
+   "file": "Basket_Round.glb",
+   "size_m": [
+    0.431,
+    0.431,
+    0.512
+   ],
+   "bbox_min": [
+    -0.215,
+    -0.215,
+    -0.002
+   ],
+   "bbox_max": [
+    0.215,
+    0.215,
+    0.51
+   ],
+   "triangles": 1092,
+   "hulls": [
+    "UCX_Basket_Round_01"
+   ],
+   "hull_vertices": [
+    41
+   ],
+   "mass_kg": 1.1,
+   "centre_of_mass_approx": [
+    -0.008,
+    0.0,
+    0.228
+   ],
+   "sound": "wicker",
+   "carry": true,
+   "breaks": false,
+   "sacred": false,
+   "note": "Generic."
+  },
+  "Basket_Shallow": {
+   "file": "Basket_Shallow.glb",
+   "size_m": [
+    0.571,
+    0.571,
+    0.134
+   ],
+   "bbox_min": [
+    -0.285,
+    -0.285,
+    -0.002
+   ],
+   "bbox_max": [
+    0.285,
+    0.285,
+    0.132
+   ],
+   "triangles": 912,
+   "hulls": [
+    "UCX_Basket_Shallow_01"
+   ],
+   "hull_vertices": [
+    41
+   ],
+   "mass_kg": 0.9,
+   "centre_of_mass_approx": [
+    -0.004,
+    -0.002,
+    0.075
+   ],
+   "sound": "wicker",
+   "carry": true,
+   "breaks": false,
+   "sacred": false,
+   "note": "Display tray for fruit, bread or fish."
+  },
+  "Sack": {
+   "file": "Sack.glb",
+   "size_m": [
+    0.485,
+    0.359,
+    0.712
+   ],
+   "bbox_min": [
+    -0.234,
+    -0.185,
+    0.0
+   ],
+   "bbox_max": [
+    0.251,
+    0.174,
+    0.712
+   ],
+   "triangles": 696,
+   "hulls": [
+    "UCX_Sack_01"
+   ],
+   "hull_vertices": [
+    41
+   ],
+   "mass_kg": 30.0,
+   "centre_of_mass_approx": [
+    0.009,
+    0.001,
+    0.248
+   ],
+   "sound": "cloth",
+   "carry": false,
+   "breaks": false,
+   "sacred": false,
+   "note": "Grain sack, full. Too heavy to carry; can be pushed over."
+  },
+  "Box_Wooden": {
+   "file": "Box_Wooden.glb",
+   "size_m": [
+    0.62,
+    0.452,
+    0.338
+   ],
+   "bbox_min": [
+    -0.31,
+    -0.226,
+    0.0
+   ],
+   "bbox_max": [
+    0.31,
+    0.226,
+    0.338
+   ],
+   "triangles": 1404,
+   "hulls": [
+    "UCX_Box_Wooden_01"
+   ],
+   "hull_vertices": [
+    16
+   ],
+   "mass_kg": 7.0,
+   "centre_of_mass_approx": [
+    0.0,
+    0.0,
+    0.175
+   ],
+   "sound": "wood",
+   "carry": true,
+   "breaks": false,
+   "sacred": false,
+   "note": "Open board box, generic."
+  },
+  "Stool": {
+   "file": "Stool.glb",
+   "size_m": [
+    0.373,
+    0.377,
+    0.429
+   ],
+   "bbox_min": [
+    -0.165,
+    -0.212,
+    -0.004
+   ],
+   "bbox_max": [
+    0.208,
+    0.165,
+    0.425
+   ],
+   "triangles": 256,
+   "hulls": [
+    "UCX_Stool_01"
+   ],
+   "hull_vertices": [
+    40
+   ],
+   "mass_kg": 3.0,
+   "centre_of_mass_approx": [
+    0.001,
+    0.005,
+    0.315
+   ],
+   "sound": "wood",
+   "carry": true,
+   "breaks": false,
+   "sacred": false,
+   "note": "Three-legged, generic."
+  },
+  "Bench": {
+   "file": "Bench.glb",
+   "size_m": [
+    1.5,
+    0.29,
+    0.461
+   ],
+   "bbox_min": [
+    -0.75,
+    -0.145,
+    0.0
+   ],
+   "bbox_max": [
+    0.75,
+    0.145,
+    0.461
+   ],
+   "triangles": 432,
+   "hulls": [
+    "UCX_Bench_01"
+   ],
+   "hull_vertices": [
+    12
+   ],
+   "mass_kg": 14.0,
+   "centre_of_mass_approx": [
+    0.0,
+    0.0,
+    0.293
+   ],
+   "sound": "wood",
+   "carry": true,
+   "breaks": false,
+   "sacred": false,
+   "note": "Generic."
+  },
+  "TrestleTable": {
+   "file": "TrestleTable.glb",
+   "size_m": [
+    1.912,
+    0.75,
+    0.77
+   ],
+   "bbox_min": [
+    -0.954,
+    -0.375,
+    -0.008
+   ],
+   "bbox_max": [
+    0.958,
+    0.375,
+    0.762
+   ],
+   "triangles": 2052,
+   "hulls": [
+    "UCX_TrestleTable_01",
+    "UCX_TrestleTable_02",
+    "UCX_TrestleTable_03"
+   ],
+   "hull_vertices": [
+    17,
+    28,
+    28
+   ],
+   "mass_kg": 32.0,
+   "centre_of_mass_approx": [
+    0.013,
+    -0.002,
+    0.4
+   ],
+   "sound": "wood",
+   "carry": false,
+   "breaks": false,
+   "sacred": false,
+   "note": "Shop counter on two trestles. Push only."
+  },
+  "Bucket": {
+   "file": "Bucket.glb",
+   "size_m": [
+    0.307,
+    0.302,
+    0.468
+   ],
+   "bbox_min": [
+    -0.153,
+    -0.151,
+    0.0
+   ],
+   "bbox_max": [
+    0.153,
+    0.151,
+    0.468
+   ],
+   "triangles": 580,
+   "hulls": [
+    "UCX_Bucket_01"
+   ],
+   "hull_vertices": [
+    41
+   ],
+   "mass_kg": 2.5,
+   "centre_of_mass_approx": [
+    -0.002,
+    0.001,
+    0.192
+   ],
+   "sound": "wood",
+   "carry": true,
+   "breaks": false,
+   "sacred": false,
+   "note": "Staved, iron hoops, rope bail. Empty."
+  },
+  "Barrel": {
+   "file": "Barrel.glb",
+   "size_m": [
+    0.43,
+    0.43,
+    0.62
+   ],
+   "bbox_min": [
+    -0.215,
+    -0.215,
+    0.0
+   ],
+   "bbox_max": [
+    0.215,
+    0.215,
+    0.62
+   ],
+   "triangles": 1872,
+   "hulls": [
+    "UCX_Barrel_01"
+   ],
+   "hull_vertices": [
+    41
+   ],
+   "mass_kg": 16.0,
+   "centre_of_mass_approx": [
+    0.003,
+    -0.001,
+    0.318
+   ],
+   "sound": "wood",
+   "carry": false,
+   "breaks": false,
+   "sacred": false,
+   "note": "Small cask with withy hoops, empty. Push or roll."
+  },
+  "BreadLoaf": {
+   "file": "BreadLoaf.glb",
+   "size_m": [
+    0.252,
+    0.237,
+    0.084
+   ],
+   "bbox_min": [
+    -0.126,
+    -0.116,
+    0.0
+   ],
+   "bbox_max": [
+    0.126,
+    0.122,
+    0.084
+   ],
+   "triangles": 200,
+   "hulls": [
+    "UCX_BreadLoaf_01"
+   ],
+   "hull_vertices": [
+    41
+   ],
+   "mass_kg": 0.7,
+   "centre_of_mass_approx": [
+    0.0,
+    0.005,
+    0.035
+   ],
+   "sound": "food",
+   "carry": true,
+   "breaks": false,
+   "sacred": false,
+   "note": "Round loaf."
+  },
+  "Melon": {
+   "file": "Melon.glb",
+   "size_m": [
+    0.298,
+    0.206,
+    0.216
+   ],
+   "bbox_min": [
+    -0.163,
+    -0.103,
+    -0.003
+   ],
+   "bbox_max": [
+    0.135,
+    0.103,
+    0.213
+   ],
+   "triangles": 690,
+   "hulls": [
+    "UCX_Melon_01"
+   ],
+   "hull_vertices": [
+    41
+   ],
+   "mass_kg": 2.2,
+   "centre_of_mass_approx": [
+    0.013,
+    0.001,
+    0.1
+   ],
+   "sound": "food",
+   "carry": true,
+   "breaks": false,
+   "sacred": false,
+   "note": "Rolls."
+  },
+  "Fish": {
+   "file": "Fish.glb",
+   "size_m": [
+    0.355,
+    0.1,
+    0.036
+   ],
+   "bbox_min": [
+    -0.17,
+    -0.05,
+    0.002
+   ],
+   "bbox_max": [
+    0.185,
+    0.05,
+    0.038
+   ],
+   "triangles": 196,
+   "hulls": [
+    "UCX_Fish_01"
+   ],
+   "hull_vertices": [
+    40
+   ],
+   "mass_kg": 0.5,
+   "centre_of_mass_approx": [
+    -0.075,
+    0.0,
+    0.02
+   ],
+   "sound": "food",
+   "carry": true,
+   "breaks": false,
+   "sacred": false,
+   "note": "About 35 cm, generic sea fish."
+  },
+  "OilLamp": {
+   "file": "OilLamp.glb",
+   "size_m": [
+    0.158,
+    0.112,
+    0.066
+   ],
+   "bbox_min": [
+    -0.082,
+    -0.056,
+    0.0
+   ],
+   "bbox_max": [
+    0.076,
+    0.056,
+    0.066
+   ],
+   "triangles": 346,
+   "hulls": [
+    "UCX_OilLamp_01"
+   ],
+   "hull_vertices": [
+    40
+   ],
+   "mass_kg": 0.2,
+   "centre_of_mass_approx": [
+    -0.011,
+    0.0,
+    0.036
+   ],
+   "sound": "clay",
+   "carry": true,
+   "breaks": true,
+   "sacred": false,
+   "note": "Saucer lamp on a short stem, the medieval form. Secular use only."
+  },
+  "Balance": {
+   "file": "Balance.glb",
+   "size_m": [
+    0.464,
+    0.12,
+    0.425
+   ],
+   "bbox_min": [
+    -0.232,
+    -0.06,
+    0.0
+   ],
+   "bbox_max": [
+    0.232,
+    0.06,
+    0.425
+   ],
+   "triangles": 392,
+   "hulls": [
+    "UCX_Balance_01"
+   ],
+   "hull_vertices": [
+    40
+   ],
+   "mass_kg": 1.4,
+   "centre_of_mass_approx": [
+    -0.005,
+    0.0,
+    0.174
+   ],
+   "sound": "metal",
+   "carry": true,
+   "breaks": false,
+   "sacred": false,
+   "note": "Pan balance on a stand, one rigid piece."
+  },
+  "Weight_Bronze": {
+   "file": "Weight_Bronze.glb",
+   "size_m": [
+    0.046,
+    0.046,
+    0.014
+   ],
+   "bbox_min": [
+    -0.023,
+    -0.023,
+    0.0
+   ],
+   "bbox_max": [
+    0.023,
+    0.023,
+    0.014
+   ],
+   "triangles": 120,
+   "hulls": [
+    "UCX_Weight_Bronze_01"
+   ],
+   "hull_vertices": [
+    40
+   ],
+   "mass_kg": 0.16,
+   "centre_of_mass_approx": [
+    -0.0,
+    -0.0,
+    0.007
+   ],
+   "sound": "metal",
+   "carry": true,
+   "breaks": false,
+   "sacred": false,
+   "note": "Disc weight for the balance."
+  },
+  "Broom": {
+   "file": "Broom.glb",
+   "size_m": [
+    0.17,
+    0.137,
+    1.45
+   ],
+   "bbox_min": [
+    -0.085,
+    -0.069,
+    0.0
+   ],
+   "bbox_max": [
+    0.085,
+    0.069,
+    1.45
+   ],
+   "triangles": 264,
+   "hulls": [
+    "UCX_Broom_01"
+   ],
+   "hull_vertices": [
+    34
+   ],
+   "mass_kg": 1.0,
+   "centre_of_mass_approx": [
+    0.0,
+    -0.002,
+    0.364
+   ],
+   "sound": "wood",
+   "carry": true,
+   "breaks": false,
+   "sacred": false,
+   "note": "Besom."
+  },
+  "Ladder": {
+   "file": "Ladder.glb",
+   "size_m": [
+    0.055,
+    0.482,
+    2.601
+   ],
+   "bbox_min": [
+    -0.027,
+    -0.241,
+    -0.0
+   ],
+   "bbox_max": [
+    0.027,
+    0.241,
+    2.6
+   ],
+   "triangles": 1560,
+   "hulls": [
+    "UCX_Ladder_01"
+   ],
+   "hull_vertices": [
+    40
+   ],
+   "mass_kg": 11.0,
+   "centre_of_mass_approx": [
+    -0.0,
+    0.013,
+    1.137
+   ],
+   "sound": "wood",
+   "carry": true,
+   "breaks": false,
+   "sacred": false,
+   "note": "2.6 m, built upright; lean it or lay it down."
+  },
+  "SilkBolt": {
+   "file": "SilkBolt.glb",
+   "size_m": [
+    0.9,
+    0.152,
+    0.152
+   ],
+   "bbox_min": [
+    -0.45,
+    -0.076,
+    0.002
+   ],
+   "bbox_max": [
+    0.45,
+    0.076,
+    0.154
+   ],
+   "triangles": 232,
+   "hulls": [
+    "UCX_SilkBolt_01"
+   ],
+   "hull_vertices": [
+    41
+   ],
+   "mass_kg": 6.0,
+   "centre_of_mass_approx": [
+    -0.008,
+    0.003,
+    0.079
+   ],
+   "sound": "cloth",
+   "carry": true,
+   "breaks": false,
+   "sacred": false,
+   "note": "Red patterned silk on a wooden roller, for the silk workshop."
+  },
+  "HandCart": {
+   "file": "HandCart.glb",
+   "size_m": [
+    2.208,
+    1.0,
+    0.844
+   ],
+   "bbox_min": [
+    -0.653,
+    -0.5,
+    -0.004
+   ],
+   "bbox_max": [
+    1.555,
+    0.5,
+    0.84
+   ],
+   "triangles": 4376,
+   "hulls": [
+    "UCX_HandCart_01",
+    "UCX_HandCart_02",
+    "UCX_HandCart_03",
+    "UCX_HandCart_04"
+   ],
+   "hull_vertices": [
+    38,
+    41,
+    41,
+    14
+   ],
+   "mass_kg": 55.0,
+   "centre_of_mass_approx": [
+    0.07,
+    -0.0,
+    0.454
+   ],
+   "sound": "wood",
+   "carry": false,
+   "breaks": false,
+   "sacred": false,
+   "note": "Two solid wheels. Push only; wheels are part of the rigid body in this version."
+  },
+  "RoastingPan": {
+   "file": "RoastingPan.glb",
+   "size_m": [
+    0.701,
+    0.28,
+    0.076
+   ],
+   "bbox_min": [
+    -0.14,
+    -0.14,
+    0.0
+   ],
+   "bbox_max": [
+    0.561,
+    0.14,
+    0.076
+   ],
+   "triangles": 204,
+   "hulls": [
+    "UCX_RoastingPan_01"
+   ],
+   "hull_vertices": [
+    40
+   ],
+   "mass_kg": 1.3,
+   "centre_of_mass_approx": [
+    0.074,
+    -0.001,
+    0.027
+   ],
+   "sound": "metal",
+   "carry": true,
+   "breaks": false,
+   "sacred": false,
+   "note": "For the coffee shop, which is an approved anachronism."
+  },
+  "CoffeeCup": {
+   "file": "CoffeeCup.glb",
+   "size_m": [
+    0.064,
+    0.064,
+    0.042
+   ],
+   "bbox_min": [
+    -0.032,
+    -0.032,
+    0.0
+   ],
+   "bbox_max": [
+    0.032,
+    0.032,
+    0.042
+   ],
+   "triangles": 224,
+   "hulls": [
+    "UCX_CoffeeCup_01"
+   ],
+   "hull_vertices": [
+    40
+   ],
+   "mass_kg": 0.07,
+   "centre_of_mass_approx": [
+    -0.0,
+    -0.001,
+    0.024
+   ],
+   "sound": "clay",
+   "carry": true,
+   "breaks": true,
+   "sacred": false,
+   "note": "For the coffee shop, which is an approved anachronism."
+  },
+  "Mortar": {
+   "file": "Mortar.glb",
+   "size_m": [
+    0.164,
+    0.164,
+    0.135
+   ],
+   "bbox_min": [
+    -0.082,
+    -0.082,
+    0.0
+   ],
+   "bbox_max": [
+    0.082,
+    0.082,
+    0.135
+   ],
+   "triangles": 360,
+   "hulls": [
+    "UCX_Mortar_01"
+   ],
+   "hull_vertices": [
+    40
+   ],
+   "mass_kg": 2.8,
+   "centre_of_mass_approx": [
+    -0.001,
+    -0.001,
+    0.057
+   ],
+   "sound": "metal",
+   "carry": true,
+   "breaks": false,
+   "sacred": false,
+   "note": "Bronze."
+  },
+  "Pestle": {
+   "file": "Pestle.glb",
+   "size_m": [
+    0.203,
+    0.044,
+    0.044
+   ],
+   "bbox_min": [
+    -0.1,
+    -0.022,
+    0.0
+   ],
+   "bbox_max": [
+    0.103,
+    0.022,
+    0.044
+   ],
+   "triangles": 168,
+   "hulls": [
+    "UCX_Pestle_01"
+   ],
+   "hull_vertices": [
+    40
+   ],
+   "mass_kg": 0.5,
+   "centre_of_mass_approx": [
+    -0.002,
+    -0.0,
+    0.022
+   ],
+   "sound": "metal",
+   "carry": true,
+   "breaks": false,
+   "sacred": false,
+   "note": "Bronze, lying on its side."
+  }
+ }
+}

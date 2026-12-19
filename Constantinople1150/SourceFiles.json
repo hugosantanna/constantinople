@@ -1820,6 +1820,156 @@
   "sha256": "ab55187390d0325e1d9bfcda96ead3781c8481b2def33a1ed6014644f6ff258d"
  },
  {
+  "file": "District/Art/Shared/Props/Amphora_Round.glb",
+  "size": 915136,
+  "sha256": "a32ec2701040c83d2da1bc8d046762f07c3e2afb35a757dd3783b1de6048ce4d"
+ },
+ {
+  "file": "District/Art/Shared/Props/Amphora_Tall.glb",
+  "size": 921056,
+  "sha256": "d3040952e2263597b83fc594f47e50ea42018839b5eb32206538212ba12a61d4"
+ },
+ {
+  "file": "District/Art/Shared/Props/Balance.glb",
+  "size": 1874860,
+  "sha256": "ab497f6e0057646787e74012fdc47dad6dea817dc03809c9a24927c65b565338"
+ },
+ {
+  "file": "District/Art/Shared/Props/Barrel.glb",
+  "size": 1591052,
+  "sha256": "2b20bac43c05ae345a36c6f75f71eb9275415a4331633fe6d7e63814e67f9348"
+ },
+ {
+  "file": "District/Art/Shared/Props/Basket_Round.glb",
+  "size": 966436,
+  "sha256": "8cdf7c983c0582b91beaeeb1cc27706c2b81a6e08c382111efa771fd33ae01c5"
+ },
+ {
+  "file": "District/Art/Shared/Props/Basket_Shallow.glb",
+  "size": 957172,
+  "sha256": "b45bc7d74675850b97f0dd014b66d482c52b1ec0518c81a5a2be7b9507c1b18f"
+ },
+ {
+  "file": "District/Art/Shared/Props/Bench.glb",
+  "size": 1535992,
+  "sha256": "859284dbe1118c232aee652565ed67aeea8bf3f0883d25a25ad6825da9901744"
+ },
+ {
+  "file": "District/Art/Shared/Props/Bowl.glb",
+  "size": 894296,
+  "sha256": "0b162d8e8d067ca08f20e6299ab2945df4b2901dfc564548a820720933d06a5d"
+ },
+ {
+  "file": "District/Art/Shared/Props/Box_Wooden.glb",
+  "size": 1576876,
+  "sha256": "569bd864b767ff5eead10ca008d44e81ef9a4a179d6ac3595ffe73b7afb367a8"
+ },
+ {
+  "file": "District/Art/Shared/Props/BreadLoaf.glb",
+  "size": 1009800,
+  "sha256": "52fecfe762b413f4519c5620f048c735f1c68fb0fde2fa95a98ecda351d4ce45"
+ },
+ {
+  "file": "District/Art/Shared/Props/Broom.glb",
+  "size": 2165000,
+  "sha256": "0a1e968e26efeb14cd5be80cb68d1a8ea6369b3d33dfb187e0ca1c54515287c3"
+ },
+ {
+  "file": "District/Art/Shared/Props/Bucket.glb",
+  "size": 1781112,
+  "sha256": "7dec9d62406ae9dd4c0705edd7f2376afdef7661360e8bf0a9a4fba2c2734eff"
+ },
+ {
+  "file": "District/Art/Shared/Props/CoffeeCup.glb",
+  "size": 888620,
+  "sha256": "f72460cc86b34acc13427544c3a171c3ca4c147f64148672671a2d3681f9683a"
+ },
+ {
+  "file": "District/Art/Shared/Props/CookingPot.glb",
+  "size": 908708,
+  "sha256": "d2796ccfeece9844d59aff7921571416c804504f22d86bb32574d57681d28e98"
+ },
+ {
+  "file": "District/Art/Shared/Props/Cup.glb",
+  "size": 888548,
+  "sha256": "f9c77b44106f923f379662710fff16bf10447ee87b3fb3df0bcd9f3b5c22f95d"
+ },
+ {
+  "file": "District/Art/Shared/Props/Fish.glb",
+  "size": 123052,
+  "sha256": "40fbe6acbe9d1e585b83edebcd08fd121214aec30483854f9c0ba7742329c9ac"
+ },
+ {
+  "file": "District/Art/Shared/Props/HandCart.glb",
+  "size": 1676628,
+  "sha256": "50637db7adb5f164be93c41dfceaf804f9aef35fdde18206071a489de21af9af"
+ },
+ {
+  "file": "District/Art/Shared/Props/Jug.glb",
+  "size": 904572,
+  "sha256": "0faeea1e15209567b21ccfdca39da12fe827534975554ef52998096c743b6189"
+ },
+ {
+  "file": "District/Art/Shared/Props/Ladder.glb",
+  "size": 1577724,
+  "sha256": "37750a5e4fd4603ab7aaae6eae3e046625f8b069b7e1d4a37b62dd5691d7ae7e"
+ },
+ {
+  "file": "District/Art/Shared/Props/Melon.glb",
+  "size": 1189920,
+  "sha256": "3f78d5dafb876793672bf8d9eda1b7b55ea4ee7cb1110f084b7f4328d34ea62d"
+ },
+ {
+  "file": "District/Art/Shared/Props/Mortar.glb",
+  "size": 1123088,
+  "sha256": "77104f99cc8386cce54c142bacdc3e8119af30cec52b8b85073c82b335b34bae"
+ },
+ {
+  "file": "District/Art/Shared/Props/OilLamp.glb",
+  "size": 895048,
+  "sha256": "ea1ef9b10ad6858b71a0126aaaa4b65b67ff3d6793f94a27b88a7cde31fed154"
+ },
+ {
+  "file": "District/Art/Shared/Props/Pestle.glb",
+  "size": 1115112,
+  "sha256": "92d0a6964209c75782cd59aa64512a1524b0fc83e1dff6228c69cfba68aa66af"
+ },
+ {
+  "file": "District/Art/Shared/Props/RoastingPan.glb",
+  "size": 1532456,
+  "sha256": "676fcd748ff5b688111346db2823b324340d2267b402e86c4a60bbba96b523ce"
+ },
+ {
+  "file": "District/Art/Shared/Props/Sack.glb",
+  "size": 1408516,
+  "sha256": "f0f17b31483f841360f7242e8d939b7821dd4086d333a36b41fbde603afdcdb9"
+ },
+ {
+  "file": "District/Art/Shared/Props/SilkBolt.glb",
+  "size": 1175172,
+  "sha256": "039e30dcb94602be879edfc6101a99805934e20d8654d5c7c687c6578cf201aa"
+ },
+ {
+  "file": "District/Art/Shared/Props/Stool.glb",
+  "size": 1536072,
+  "sha256": "316c00f0b02aa1dbc5c372c1dd61073e5b6f720d957c52486645da54e4b6a50b"
+ },
+ {
+  "file": "District/Art/Shared/Props/TrestleTable.glb",
+  "size": 1610836,
+  "sha256": "0f64589227e8fc1f112591c01428095c5280f545108c1bc312a4156d98c35fe5"
+ },
+ {
+  "file": "District/Art/Shared/Props/Weight_Bronze.glb",
+  "size": 1114640,
+  "sha256": "2b902c77a522a1059d97943c8002da8b9c8187935d5eb351ecba01d5621f0859"
+ },
+ {
+  "file": "District/Art/Shared/Props/props.json",
+  "size": 16709,
+  "sha256": "2ce2534ea174ce96bc7f48cd85d29e3dbc47fc4ad6b3c2f081be7992dc7798c4"
+ },
+ {
   "file": "District/Art/Shared/SouthAisleBay.collision.glb",
   "size": 30524,
   "sha256": "4b5d92ada691367fdc8a25da8c3622a7fec0a5c9f3b0b2161342a4757c29577b"
