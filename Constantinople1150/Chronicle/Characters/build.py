@@ -12,6 +12,7 @@ from costume import read_cast, make_outfit, clothe
 from gltf import Model
 from performance import clips, sockets
 import presentation
+import forearm
 from props import PROPS, build_prop
 from viewmodel import FirstPerson
 
@@ -19,6 +20,7 @@ from viewmodel import FirstPerson
 def build_character(key, spec):
     outfit = make_outfit(key, spec)
     model = Model(key)
+    forearm.equip(outfit)
     slots = sockets(outfit.rig)
     presentation.equip(outfit,slots)
     model.skin(outfit.rig, slots)

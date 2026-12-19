@@ -68,13 +68,13 @@ class FirstPerson:
             offset = np.array([sign*.21,.032,-.138])
             pitch, yaw, roll = 0.,0.,0.
             if name in DUEL:
-                pitch = 19. if sign<0 else 25.
+                pitch = 19. if sign<0 else (25. if name.startswith('armed_') else 6.)
                 if sign<0:
                     if name=='attack':
-                        pitch -= 13.7*beat(t,.10,.423,.61,.968)
+                        pitch -= 7.6*beat(t,.10,.423,.61,.968)
                     if name=='heavy':
                         pitch -= 22.*beat(t,.043,.329,.373,.522)
-                        pitch -= 10.3*beat(t,.351,.48,.691,.949)
+                        pitch -= 6.1*beat(t,.351,.48,.691,.949)
                     if name=='guard':
                         pitch = 15.
                     if name=='dodge':
@@ -82,8 +82,8 @@ class FirstPerson:
                     if name=='hit':
                         roll += 9.*beat(t,.04,.25,.438,.872)
                 else:
-                    pitch += 13.*float(name=='guard')
-                    pitch -= 26.*float(name=='yield')*beat(t,.24,.48,.81,1.16)
+                    pitch += 5.*float(name=='guard')
+                    pitch -= 7.*float(name=='yield')*beat(t,.24,.48,.81,1.16)
                 if name.startswith('armed_') and sign<0:
                     # Restrict motion at the edge of the player's view. Keep
                     # the grip while the world model takes the longer stride.

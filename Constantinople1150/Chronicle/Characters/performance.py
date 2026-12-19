@@ -13,6 +13,7 @@ import numpy as np
 from scipy.interpolate import PchipInterpolator
 
 from kit import LR, Pose, angle, atelier, between, ease, motion, unit, visitor
+import forearm
 
 
 @dataclass(frozen=True)
@@ -156,8 +157,8 @@ def arm(p, s, g, grip_centre, frame, close=1., swivel=0.):
     if reserve < .0006:
         wrist = start + unit(diff)*(sum(lengths) - .0006)
     pole = np.array([.72*g, -.68, -.91])
-    # The elbow leads the downswing and passes *above* the staff. Rotating
-    # the pole around the shoulder-wrist line preserves the grip path.
+    # Rotating the pole around the shoulder-wrist line lets the elbow clear
+    # the shaft while keeping both the strike and the wrist on their path.
     pole = motion.Rotation.from_rotvec(unit(diff)*radians(swivel)).apply(pole)
     elbow = motion.twobone(start, wrist, pole, *lengths)
     source = np.cross(u, v)
@@ -236,12 +237,12 @@ READY = (-.258, .413, 1.172, 17., 57., -8., 6., -.013, .014, -.051)
 PATHS = {
     'attack': [
         (0., *READY),
-        (.083, -.347,.337,1.317, 6.,72., 8.,3., -.035,-.013,-.057),
-        (.161, -.395,.299,1.396, -11.,80., 14.,2., -.052,-.031,-.062),
-        (.242, -.343,.47,1.414, -5.,43., -7.,9., -.021,.017,-.054),
-        (.32, -.191,.632,1.253, 13.,-1., -27.,13., .008,.057,-.061),
-        (.395, -.107,.591,1.132, 27.,-19., -31.,15., .031,.066,-.074),
-        (.553, -.195,.474,1.127, 28.,16., -17.,9., .018,.032,-.066),
+        (.084, -.348,.337,1.267, -12.,66., 8.,3., -.035,-.013,-.057),
+        (.156, -.412,.285,1.309, -39.,58., 17.,2., -.053,-.030,-.067),
+        (.237, -.352,.492,1.292, -26.,38., -6.,8., -.025,.015,-.060),
+        (.32, -.184,.666,1.125, 10.,8., -22.,8., -.004,.032,-.052),
+        (.422, -.075,.603,.994, 38.,-15., -32.,14., .029,.062,-.082),
+        (.557, -.183,.487,1.061, 29.,18., -17.,9., .018,.032,-.066),
         (.72, *READY),
     ],
     'heavy': [
@@ -249,11 +250,11 @@ PATHS = {
         (.112, -.355,.324,1.309, 17.,75., 10.,2., -.029,-.016,-.078),
         (.321, -.368,.217,1.582, 9.,102., 23.,-4., -.061,-.048,-.086),
         (.447, -.313,.29,1.694, 7.,106., 16.,1., -.053,-.028,-.053),
-        (.524, -.303,.505,1.568, -3.,58., -11.,12., -.027,.041,-.058),
-        (.60, -.179,.685,1.242, 12.,-4., -32.,19., .014,.083,-.086),
-        (.707, -.113,.582,1.01, 33.,-36., -35.,24., .034,.094,-.138),
-        (.824, -.151,.528,.995, 35.,-28., -29.,19., .025,.077,-.121),
-        (1.037, -.239,.459,1.106, 19.,23., -15.,11., .019,.027,-.083),
+        (.524, -.294,.549,1.487, -2.,64., -10.,9., -.027,.036,-.057),
+        (.60, -.202,.711,1.125, 11.,8., -27.,13., .015,.052,-.074),
+        (.704, -.134,.641,.895, 27.,-22., -31.,22., .032,.082,-.155),
+        (.824, -.157,.562,.947, 31.,-18., -29.,18., .025,.077,-.114),
+        (1.037, -.239,.459,1.083, 19.,23., -15.,11., .019,.027,-.083),
         (1.23, *READY),
     ],
     'dodge': [
@@ -284,8 +285,8 @@ CURVES = {key: PchipInterpolator(a[:, 0], a[:, 1:], axis=0)
 
 # Rotation about the handle, then elbow swivel in degrees at each path key.
 WRIST = {
-    'attack': [(1,13),(-5,11),(-14,10),(-16,51),(-5,83),(-5,95),(-4,55),(1,13)],
-    'heavy': [(1,13),(6,10),(-5,0),(-10,0),(-14,45),(5,93),(0,106),(-5,95),(-5,45),(1,13)],
+    'attack': [(1,13),(-14,14),(-39,15),(-34,18),(-9,56),(-3,79),(-3,49),(1,13)],
+    'heavy': [(1,13),(6,10),(-5,0),(-10,0),(-18,10),(-5,55),(5,87),(-3,73),(-5,43),(1,13)],
     'dodge': [(1,13),(-5,6),(-6,2),(3,7),(1,13)],
     'hit': [(1,13),(3,1),(9,-7),(1,13)],
     'yield': [(1,13),(1,9),(-4,10),(1,3),(8,4),(11,7)],
@@ -306,13 +307,14 @@ def fight(o, name, t):
     if name in CURVES:
         values = CURVES[name](t*DUEL[name].duration)
     else:
-        base = READY if name == 'ready' else (-.302,.473,1.142,57.,31.,-3.,8.,-.017,.016,-.078)
+        base = READY if name == 'ready' else (-.23,.465,1.189,69.,37.,-3.,8.,-.017,.016,-.078)
         values = np.array(base) + sin(u)*np.array([.009, .012, .013, 2., 2.4, 1.5, 1.8, .005, .003, .008])
     x, y, z, bearing, pitch, yaw, lean, dx, dy, dz = values
     duck = beat(t, .018, .27, .58, .967) if name == 'dodge' else 0.
     hurt = beat(t, .012, .262, .44, .872) if name == 'hit' else 0.
     wave = ease((t-.288)/.283) if name == 'yield' else 0.
     loaded = beat(t, .043, .224, .322, .546) if name in ('attack', 'heavy') else 0.
+    counter = beat(t, .29, .489, .598, .953) if name in ('attack', 'heavy') else 0.
     braced = float(name == 'guard')
     torso(p, yaw, lean, -12.*duck+4.*hurt, [dx,dy,dz], (3.*hurt,-3.-5.*loaded+6.*hurt), .165, .159)
     extension = ease((y-.354)/.31)
@@ -320,12 +322,13 @@ def fight(o, name, t):
     p.bone('clavicle_r', angle(3.*loaded-8.2*extension)
            @ angle(9.2*extension+12.1*overhead,'Y'))
     turns = (ROLLS[name](t*DUEL[name].duration) if name in ROLLS
-             else (41.,34.) if name == 'guard' else (1.,13.))
+             else (51.,12.) if name == 'guard' else (1.,13.))
     wield(p, [x,y,z], bearing, pitch, 1.-wave, turns)
-    # The off hand guards the throat and opens as Leon concedes the exchange.
-    p.arm('_l',1,-6.+12.*loaded+13.*braced+34.*wave,
-          81.+17.*loaded+13.*braced+12.*wave,17.+8.*loaded+18.*wave,
-          24.+18.*braced-32.*wave,roll=-8.-26.*wave,curl=43.-37.*wave,wrist=1.)
+    # The off hand guards the throat, draws back against the body's turn and
+    # opens as Leon concedes the exchange.
+    p.arm('_l',1,-1.+7.*loaded+10.*braced+29.*wave-13.*counter,
+          112.+4.*loaded+14.*braced-19.*wave-5.*counter,17.+7.*loaded+18.*wave,
+          26.-8.*braced-34.*wave,roll=-8.-26.*wave,curl=43.-37.*wave,wrist=1.)
     expression(p, o.name, t, name)
     return atelier.garment(p, t, idle=True).solve()
 
@@ -441,7 +444,7 @@ def clips(o, spec, model, hands=None):
         first_person = []
         miss = 0.
         for i in range(clip.steps+1):
-            p = o.drape.fit(pose(o, name, i / clip.steps, spec))
+            p = forearm.fit(o.drape.fit(pose(o, name, i / clip.steps, spec)))
             frames.append(p.local())
             if hands:
                 first_person.append(hands.sample(name, i/clip.steps, p, frames[-1]))

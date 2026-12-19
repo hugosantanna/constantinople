@@ -164,6 +164,22 @@ class File:
             expect(close(xyz[0],xyz[-1]) and close(basis[0],basis[-1]),name+' does not loop')
         return xyz,basis
 
+    def forearms(self, xyz, basis, rest):
+        """The palm may turn while the solved elbow stays on its own plane."""
+        for side in ('_l','_r'):
+            a,b = self.nodes['lowerarm'+side],self.nodes['hand'+side]
+            u = rest[0,b]-rest[0,a]
+            axis = u/length(u)
+            inv = np.swapaxes(basis[:,a],1,2)
+            palm = Rotation.from_matrix(inv@basis[:,b]).as_quat()
+            twist = (2*np.arctan2(palm[:,:3]@axis,palm[:,3])+np.pi)%(2*np.pi)-np.pi
+            expect(np.max(np.abs(np.diff(twist)))<.89,'Abrupt forearm roll')
+            for j,k in ((1,.43),(2,.91)):
+                bone = self.nodes[f'forearm_roll_{j}'+side]
+                expected = Rotation.from_rotvec(twist[:,None]*axis*k).as_matrix()
+                expect(close(expected,inv @ basis[:,bone]),'Forearm roll differs from the palm')
+                expect(close(xyz[:,bone],(1.-k)*xyz[:,a]+k*xyz[:,b]),'Wrist axis displaced')
+
     def actor(self, article, full=False):
         # Stitching both panels with the very same weights prevents cracks at
         # the shoulder in any blended pose. The UV seam duplicates are fine.
@@ -195,6 +211,7 @@ class File:
         hands = Hands(self,rest) if self.key in PRESENT else None
         for name,meta in self.meta.items():
             xyz,basis = self.transforms(name)
+            self.forearms(xyz,basis,rest)
             if name in CONTACTS:
                 expect(close(meta['contact'],CONTACTS[name]),'Unexpected contact time')
             def get(j):
@@ -277,6 +294,8 @@ class File:
                 tip = grip[k]+shaft[k]*WEAPONS['staff'][1]
                 expect(abs(tip[0])<.14 and .9<tip[1]<1.52 and tip[2]>1.53,
                        f'{name} misses the contact target')
+                expect(elbow[k,1]<upper[k,1] and length(wrist[k]-upper[k])>.41,
+                       f'{name} elbow is high or folded at contact')
         line = f"{self.item['joints']} joints, {len(self.meta)} clips"
         if min_gap:
             line += f', staff axis to arm ≥ {min_gap*1000:.1f} mm, wrist ≤ {max_bend:.1f}°'
@@ -344,8 +363,10 @@ class File:
         expect(self.item['anchor']=='camera','Unexpected camera anchor')
         expect(self.item['sockets']==['grip_r','grip_l'],'Expected two palm sockets')
         grip = self.nodes['grip_r']
+        rest,_ = self.transforms()
         for name in self.anim:
             xyz,basis = self.transforms(name)
+            self.forearms(xyz,basis,rest)
             # A camera-space adjustment may change the shoulder mount. From
             # elbow to tip the hand and staff must still move as one unit.
             if name not in ('armed_run','armed_walk'):

@@ -34,6 +34,10 @@ const plates = {
     action(id,'attack',[0,.18,.32,.4,.5,.69]))),
   heavy: plate(3,470,460,['player','leon'].flatMap(id =>
     action(id,'heavy',[0,.28,.45,.60,.77,1.1]))),
+  impact: plate(3,550,432,['player','leon'].flatMap(id =>
+    ['guard','attack','heavy'].map(clip => ({
+      id,clip,prop:clip==='heavy'?'baton':'sword',center:[-.093,1.092,.414],size:1.84,yaw:-138,pitch:13
+    })))),
   reactions: plate(4,360,410,['player','leon'].flatMap(id =>
     ['ready','guard','dodge','hit','yield'].map(clip => ({
       id,clip,phase:.54,yaw:-28,size:2.22,prop:clip==='yield'?null:'staff'

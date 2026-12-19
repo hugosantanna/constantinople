@@ -11,6 +11,7 @@ from math import cos, radians, sin, tau
 import numpy as np
 
 from drape import reserve
+import forearm
 from kit import LR, Pose, angle, atelier, motion, unit
 from performance import arm, beat, expression, socket, torso
 
@@ -183,7 +184,7 @@ def clips(o,model):
         error = 0.
         for i in range(steps+1):
             p = pose(o,name,i/steps)
-            frames.append(o.drape.fit(p).local())
+            frames.append(forearm.fit(o.drape.fit(p)).local())
             error = max(error,p.shortfall)
         if error>1.e-6:
             raise ValueError(f'{o.name} {name} exceeds arm reach by {error*1000:.1f} mm')
