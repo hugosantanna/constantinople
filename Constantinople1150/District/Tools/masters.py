@@ -44,7 +44,7 @@ areas={
     'Narthex':((-43.,0.),36.,['HallVaults']),
     'WestFront':((-49.,30.),32.,['LimeFlight','Plates']),
     'North':((-4.,-52.),39.,['College','Treasury']),
-    'Chalke':((37.,117.),37.,['Chalke','Senate']),
+    'Chalke':((43.,117.),46.,['Chalke','Senate','Council','Guards']),
     'Writers':((-31.,58.),27.,['Font','Copyist','Clerks']),
     'Silk':((-39.,161.),29.,['Zeuxippos','Shuttles']),
     'Streets':((-209.,126.),32.,['Exchange','Beyond','Courts']),

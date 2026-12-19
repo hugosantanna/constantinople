@@ -18,8 +18,10 @@ PLATES=[
  ('SouthernBishops','Nicholas Armenia Anthimos','Nicholas, Gregory of Armenia and Anthimos','Nicolau, Gregório da Armênia e Ântimo'),
  ('Hexapterygon','Hexapterygon','The six-winged figures','As figuras de seis asas'),
  ('Pantokrator','Pantokrator','Christ in the dome','Cristo na cúpula'),
- ('Chalkites','Chalkites','Christ at the Chalke gate','Cristo na porta de Chalke')]
+ ('Chalkites','Chalkites','Christ at the Chalke gate','Cristo na porta de Chalke'),
+ ('Triumph','Triumph','Justinian and Theodora in the Chalke','Justiniano e Teodora na Chalke')]
 DOCUMENTS={
+ 'Buildings':('Procopius · Buildings I.10.6–19','https://penelope.uchicago.edu/Thayer/E/Roman/texts/Procopius/buildings/1C%2A.html'),
  'Porch':('The southwest vestibule · Pallasweb','https://www.pallasweb.com/deesis/constantine-justinian-hagia-sophia.html'),
  'Titles':('Katie Townsend · Athanor','https://journals.flvc.org/athanor/article/download/126744/126298/207667'),
  'Doorway':('Myrabella · CC0','https://commons.wikimedia.org/wiki/File:Hagia_Sophia_Southwestern_entrance_mosaics.jpg'),
@@ -45,9 +47,13 @@ SECTIONS=[
   'De frente para a parede norte, conte a partir da esquerda. Boa parte dos retratos 1, 4 e 5 sobreviveu. Fragmentos e registros do século XIX orientaram as demais figuras. O primeiro bispo da parede sul, na extremidade leste, não tem nome confirmado. Deixamos seu nicho sem inscrição.',
   'Bishops North South Ornament'),
  ('The missing images','As imagens perdidas',5,6,
-  'Only a small part of the angel opposite Gabriel survives. The complete Michael, Christ overhead and the six-winged figures are interpretations for 1150. The image of Christ above the palace gate is also speculative.',
-  'Só uma parte do anjo em frente a Gabriel sobreviveu. A figura completa de Miguel, o Cristo na cúpula e as figuras de seis asas são interpretações para 1150. A imagem de Cristo sobre a porta do palácio também é uma hipótese.',
-  'Apse Wings')]
+  'Only a small part of the angel opposite Gabriel survives. The complete Michael, Christ overhead and the six-winged figures are interpretations for 1150.',
+  'Só uma parte do anjo em frente a Gabriel sobreviveu. A figura completa de Miguel, o Cristo na cúpula e as figuras de seis asas são interpretações para 1150.',
+  'Apse Wings'),
+ ('Under the gate','Sob a cúpula da Chalke',13,15,
+  'Look up before entering the palace. The figure of Christ over the entrance is conjectural. Inside, Procopius describes a ceiling mosaic celebrating the victories of Justinian. The emperor and Theodora receive the spoils. We imagined how those figures might have fitted the dome. Their survival in 1150 is uncertain.',
+  'Olhe para cima antes de entrar no palácio. A figura de Cristo sobre a entrada é uma hipótese. No interior, Procópio descreve um mosaico no teto em celebração às vitórias de Justiniano. O imperador e Teodora recebem os despojos. Imaginamos como essas figuras ocupariam a cúpula. Não sabemos se ainda existiam em 1150.',
+  'Buildings')]
 def sha(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 
 def register(art=ART):
@@ -73,7 +79,7 @@ def export(out,art=ART):
                    'plates':entries,'studies':DOCUMENTS}
     sections=[]
     for en,pt,start,end,notes,notas,refs in SECTIONS:
-        group=PLATES[start:end]+(PLATES[11:] if start==5 else [])
+        group=PLATES[start:end]+(PLATES[11:13] if start==5 else [])
         links=' · '.join(f'<a href="{html.escape(DOCUMENTS[q][1])}">{html.escape(DOCUMENTS[q][0])}</a>' for q in refs.split())
         rows=''.join(f'<li>{a}<span lang="pt-BR">{b}</span></li>' for _,_,a,b in group)
         sections.append(f'<section><h2>{en}<span lang="pt-BR">{pt}</span></h2>'
