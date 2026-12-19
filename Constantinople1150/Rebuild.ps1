@@ -30,6 +30,7 @@ try {
     Invoke-SourceStep 'District/Tools/lightpaths.py'
     Invoke-SourceStep 'District/Tools/laneaudit.py'
     Invoke-SourceStep 'District/Tools/renewalcheck.py'
+    Invoke-SourceStep 'District/Tools/piercheck.py'
     Invoke-SourceStep 'District/Tools/postcheck.py' -Arguments @('--strict')
     if ($CheckCloth) { Invoke-SourceStep 'District/Tools/woolcheck.py' }
     Invoke-SourceStep 'verify.py' -Arguments @('--scene')
