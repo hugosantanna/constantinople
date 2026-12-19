@@ -490,3 +490,15 @@ def views():
         detail('South','Theologian',16.974,lens=72.),
         detail('AcrossNorth','Chrysostom',34.75,0.,-8.62,1.16,39.),
         detail('AcrossSouth','Theologian',34.75,0.,-8.62,1.16,39.)])
+    floor=[]
+    for side,label,keys in ((-1,'North',NORTH),(1,'South',SOUTH)):
+        floor.append([label,0.,-side*6.,0.,44.,side*90.,2.2,True,False,53.])
+        for i,key in enumerate(keys):
+            target=-side*(i-3)*PITCH
+            # Stay west of the ambo steps and clear the hanging lamps.
+            x=min(target,2.)
+            y=-side*2.
+            dx,dy=target-x,side*(SIDE-FACE+depth(key))-y
+            pitch=degrees(atan2(level(key)+1.05-1.699,hypot(dx,dy)))
+            floor.append([key,x,y,0.,pitch,degrees(atan2(dy,dx)),1.92,True,False,10.5])
+    inspection('BishopStudy',floor)

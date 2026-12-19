@@ -145,10 +145,11 @@ def sources(world,textures):
     assert set(t.SHEETS)-inferred==keep and set(t.LEGENDS)==set(t.SHEETS)-{'Unidentified'}
     print('5 unchanged plates, 13 inscriptions, 11 optional figures, 3 retained')
 
-def visibility(world):
+def visibility(world,study):
     from sight import Probe
     cast=Probe(bounds=([-12,-19,21],[12,19,27]),manifest=world,
                filter=lambda name,_:name.startswith(('SouthernGalleries','LightWall','Fathers'))).cast
+    nave=Probe(bounds=([-11,-18,1],[11,18,27]),manifest=world)
     for side,name,keys in ROWS:
         points=np.array([(-side*((j-3)*t.PITCH+x),side*(t.SIDE-t.FACE+t.depth(key)),t.level(key)+z)
                          for j,key in enumerate(keys) for x in np.linspace(-.196,.196,23)
@@ -156,7 +157,23 @@ def visibility(world):
         for eye in [(0.,0.,1.699),(0.,-side*17.75,15.28)]:
             dist,_=cast(eye,points-eye)
             assert np.all(abs(dist-1.)<.0001),(name,eye,points[abs(dist-1.)>=.0001][:3])
-        print(name,2*len(points),'clear rays past the gallery cornice from nave centre and opposite gallery')
+        # Include the ambo, lamps and all other fixed fittings between
+        # the visitor and the panels for the player-height detail views.
+        xx,zz=np.meshgrid(np.linspace(-.65,.65,37),np.linspace(.07,2.18,51))
+        for j,key in enumerate(keys):
+            stop=study[key]
+            eye=np.array([*stop[1:3],1.699])
+            panel=np.stack((-side*((j-3)*t.PITCH+xx),
+                            np.full_like(xx,side*(t.SIDE-t.FACE+t.depth(key))),
+                            t.level(key)+zz),axis=-1)
+            d,i=nave.cast(eye,panel-eye)
+            blocked=(d<.9999)&(nave.names[i]!=name)
+            assert not blocked.any(),(name,key,eye,np.unique(nave.names[i[blocked]]))
+            centre=panel[zz.shape[0]//2,xx.shape[1]//2]-eye
+            angles=np.degrees([np.arctan2(centre[2],np.linalg.norm(centre[:2])),
+                               np.arctan2(centre[1],centre[0])])
+            assert np.max(np.abs(angles-stop[4:6]))<.25,(key,angles,stop[4:6])
+        print(name,2*len(points),'rays past the cornice,',len(keys)*xx.size,'past the furnishings')
 
 def run(path,sight=False):
     path=Path(path).resolve()
@@ -169,10 +186,16 @@ def run(path,sight=False):
     assert {'North','South','Letters','Anonymous','Reveal','Shoes','AcrossNorth','AcrossSouth'}<={s[0] for s in stops}
     assert len(set(s[0] for s in stops))==len(stops) and all(s[7] and 10<=s[9]<=110 for s in stops)
     print('504 samples across the halo edges,',len(stops),'BishopFlight views')
+    if full:
+        floor=json.loads((TESTS/'BishopStudy.json').read_text('utf8'))['stops']
+        study={s[0]:s for s in floor}
+        assert len(study)==len(floor) and set(study)=={'North','South',*t.NORTH,*t.SOUTH}
+        assert all(s[3]==0 and s[7] and 10<=s[9]<=110 for s in floor)
+        print(len(study),'BishopStudy views on the nave floor')
     if sight:
         if not full:raise ValueError('--sight requires the full world or a post-gallery stage')
         for name in ('SouthernGalleries0','SouthernGalleries180','LightWall'):assert name in world['meshes'],name
-        visibility(world)
+        visibility(world,study)
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)

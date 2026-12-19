@@ -71,3 +71,9 @@ The model aligns both rows with the window centres at 3.207 m intervals. Each ba
 The five original plates supply the figures. Separate blue, red, green, silver and gold designs fill the lower panels, jambs, arch faces and gaps between recesses. Exact repeats, colours, portrait features and lettering are interpretive. The revised N1 follows the recorded white skullcap of Ignatios the Younger. The grey shading along the chin is an interpretation of a face shown clean-shaven in the surviving mosaic. S4 and S7 regularize the placement of the last few letters. The restored figures do not reproduce damage, lacunae, individual historical repairs or each tessera’s recorded orientation.
 
 The evidence switch retains the new interpretations of N1, N4 and N5. It suppresses eleven reconstructed portraits and ten attached inscriptions. Ornament remains visible throughout the bays. S1 has a full conjectural figure and no name. The prophets and upper inscriptions fall outside this pass.
+
+## Checking the sightlines
+
+After a full bake, run `python -X utf8 Tools/tympanacheck.py --sight` from District. The first test traces 184 points on each figure from the centre of the nave and the opposite gallery. It checks the cornice, window wall and niches. The second traces 1,887 points per panel from the individual floor positions and includes the marble pulpit, lamps and other fixed fittings.
+
+Run **BishopStudy** in the game to check the floor, framing and lighting of both rows and all 14 individual portraits. The eastward views pan from just west of the pulpit to avoid its staircase. Use **BishopFlight** to inspect the recesses, inscriptions, hands and feet from closer elevated positions.
