@@ -323,8 +323,10 @@ def help_card(pt):
     g.rect(24,24,938,908,None,'#846844',1)
     g.text('CONSTANTINOPLA   /   1150' if pt else 'CONSTANTINOPLE   /   1150',74,84,22,GOLD,weight=620,tracking=3.5)
     g.text('Explorar Santa Sofia' if pt else 'Explore Hagia Sophia',72,143,57,IVORY,'title',610)
-    g.key('Shift + L',535,84,32)
-    g.text('Pausar o tempo' if pt else 'Pause time',678,84,23,MUTED,weight=510)
+    g.key('T',461,84,32)
+    g.text('Tocha' if pt else 'Torch',506,84,23,MUTED,weight=510)
+    g.key('Shift + L',598,84,32)
+    g.text('Pausar o tempo' if pt else 'Pause time',733,84,23,MUTED,weight=510)
     g.rule(201,74,837)
     entries=[
         [('W A S D','Walk','Andar'),('Mouse','Look around','Olhar ao redor'),('Shift','Run','Correr'),('Ctrl','Walk slowly','Andar devagar'),('RMB','Hold + wheel to zoom','Segure e role p/ zoom'),('R','Back to the shops','Voltar às lojas')],

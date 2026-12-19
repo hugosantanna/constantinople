@@ -52,6 +52,7 @@ void ADistrictMode::RefreshStreetLighting()
 
 void ADistrictMode::SetStreetHour(bool Evening,bool Late)
 {
+    if(bNight!=Evening)TorchChoice=-1;
     bNight=Evening;
     bLateNight=Evening&&Late;
     SkyDusk=bNight?1.f:0.f;

@@ -308,6 +308,7 @@ void ADistrictMode::Move(AVisitor* V,APlayerController* PC,float Dt)
         V->bResetCamera=true;
     }
     if(Press(EKeys::L))ChangeHour(Held(EKeys::LeftShift)||Held(EKeys::RightShift));
+    if(Press(EKeys::T)||Press(EKeys::Gamepad_LeftThumbstick))TorchChoice=WantsTorch()?0:1;
     if(Press(EKeys::R)||V->GetActorLocation().Z < RegiaGuide::BelowShore)ResetVisitor(V,PC);
     float X=0,Y=0;
     PC->GetInputMouseDelta(X,Y);
@@ -625,6 +626,14 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
             Finish(false,TEXT("Reader did not close"));return;
         }
         if(Test==TEXT("LightDesk"))Study.Page=Leg%FLightStudy::Pages;
+        if(Test==TEXT("LampRange"))TorchChoice=0;
+        if(Test==TEXT("WatchLight"))
+        {
+            if(W.Label==TEXT("Off")||W.Label==TEXT("Relit")||W.Label==TEXT("Manual"))
+                TorchChoice=WantsTorch()?0:1;
+            if(WantsTorch()!=(W.Label!=TEXT("Off")&&W.Label!=TEXT("Morning")))
+            {Finish(false,TEXT("Torch before or after an hour change"));return;}
+        }
         if(Test==TEXT("LightSweep"))
         {
             Study.Preset(FCString::Atoi(*W.Label.Right(1)));
