@@ -303,6 +303,7 @@ export class Actor {
       else if (motion.action==='save_bowl') motion = {...motion,action:'hit',duration:.52}
       else if (motion.action?.startsWith('sidestep_')) pose = 'guard'
     }
+    const spoken = !!this.part
     this.part = this.line = this.cue = null
     let next = weapon && this.clips.ready ? 'ready' : 'idle'
     let fade = .16, sec = null
@@ -324,7 +325,9 @@ export class Actor {
     // Use the authored return stroke when a visitor steps away. If the
     // interruption came early, lower from the current height instead.
     const previous = this.clips[this.current]
-    if (previous?.hold && !previous.line && !speak && !weapon && !pose && speed <= .08 && !motion?.duration) {
+    const playedOut = ['pass_letter','check_letter'].includes(this.current) ||
+      this.current==='show_letter' && !spoken && !this.lowering
+    if (previous?.hold && !playedOut && !previous.line && !speak && !weapon && !pose && speed <= .08 && !motion?.duration) {
       if (!this.lowering) {
         const phase = Math.min(previous.hold, this.elapsed)
         this.lowering = { phase, direction: phase < previous.hold ? -1 : 1 }

@@ -232,7 +232,10 @@ export class Stage {
     const fraction = c.ground.trace(p, wanted)
     const permitted = Math.max(0, (horizontal * fraction - (fraction < 1 ? .1 : 0)) / horizontal)
     this.reach = Math.min(arm * permitted, dt > 0 ? ease(this.reach, arm, 6.7, dt) : arm)
-    this.first = !result && (c.view.first || this.reach < .64)
+    // The letter faces the person holding it. Borrow their eye for the
+    // reading and restore the chosen camera as soon as the hands lower.
+    const reading = c.encounter?.hand?.action==='check_letter'
+    this.first = !result && (reading || c.view.first || this.reach < .64)
     if (this.first) {
       // A short, unarmed exchange uses a matched pair of shoulder roots.
       // Match the eye transform embedded in that clip, so the two pairs

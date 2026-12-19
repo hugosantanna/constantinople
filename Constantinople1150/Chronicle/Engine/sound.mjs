@@ -145,6 +145,7 @@ export class Sound {
     if (!this.ctx) return
     const p = c.player, night = c.hour === 'night'
     const e = c.encounter
+    this.post.weather(weather)
     if (!paused && e?.type==='courier') this.post.update(e,c.view)
     if (!paused && (e?.type==='chase' || e?.type==='rush')) {
       const run = e.type==='chase', actor = run ? e.maria : e.petros

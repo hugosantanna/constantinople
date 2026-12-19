@@ -41,16 +41,16 @@ def play(args, page):
     wait('chronicle.c.encounter?.pass?.time>.75 || chronicle.c.encounter?.elapsed>2.5')
     snap('01-pass')
     wait('chronicle.c.encounter?.running')
-    key('v')
     key('q')
     wait('chronicle.c.encounter?.hand?.elapsed>.88')
+    assert read('chronicle.stage.first && !chronicle.c.view.first')
     if args.require_cast:
         assert read('chronicle.stage.cast.arms.equipped') == 'letter'
         assert read('chronicle.stage.cast.arms.current') == 'check_letter'
     snap('02-check')
     key('q')
     wait('chronicle.c.encounter?.running')
-    key('v')
+    wait('!chronicle.stage.first && !chronicle.c.view.first')
     page.keyboard.down('w')
     page.keyboard.down('f')
     wait('chronicle.c.encounter?.watchers[0].gap<6')

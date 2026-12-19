@@ -54,6 +54,9 @@ From `Constantinople1150/Chronicle` run the following after preparing the distri
 node --test Tests/courier.test.mjs Tests/knock.test.mjs Tests/knock-label.test.mjs
 python -B -X utf8 Tools/dispatch.py --profile high --hour dawn --require-cast
 python -B -X utf8 Tools/dispatch.py --to well --round 2 --build scribe --lang pt --width 390 --height 844 --output ../../Work/Chronicle/Post/Phone
+python -B -X utf8 Tools/post_audio.py --capture
 ```
 
 The tests make real decisions, sweep the decoy into a wall, measure contact, walk both streets, guard, lose the note, reload and accept one reply. The browser pass uses a private Chrome profile, opens and restarts an actual rehearsal and compares the original and backup slots. Inspect the resulting images under `Work/Chronicle/Post`. A quick route does not replace a complete playthrough from Anna.
+
+The offline sound pass renders six seconds of folding, dropping, blocking and tearing mixed with a street footfall and rain. It saves `Work/Chronicle/Sound/letters-in-rain.wav`. The opening, panning, peak and end-of-cue checks use the same game audio graph. It never requests a microphone or changes device volume.

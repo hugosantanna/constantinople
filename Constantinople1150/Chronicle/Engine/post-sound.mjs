@@ -42,6 +42,14 @@ export class PostSound {
     this.sound=sound
     this.samples=new Map()
     this.gait=new WeakMap()
+    this.level=1.36
+  }
+
+  weather(rain) {
+    // Preserve the dry balance under eaves. In the exposed street, add
+    // presence only to the small sounds made by the courier's own hands.
+    const amount=Math.max(0,Math.min(1,rain?.rain || 0))*(1-(rain?.shelter || 0))
+    this.level=1.36+.79*amount
   }
 
   play(name,pan=0,amount=.8,pitch=1) {
@@ -56,7 +64,7 @@ export class PostSound {
     const voice=ctx.createBufferSource(),direction=ctx.createStereoPanner(),gain=ctx.createGain()
     voice.buffer=this.samples.get(name)
     direction.pan.value=pan*.82
-    gain.gain.value=amount
+    gain.gain.value=amount*this.level
     voice.playbackRate.value=pitch
     voice.connect(gain).connect(direction).connect(master)
     voice.onended=()=>{voice.disconnect();gain.disconnect();direction.disconnect()}
