@@ -73,6 +73,11 @@ def route():
     series('Stars',(-172.,121.,57.,53.,49.,72.),(910,))
     return dict(stops=shots)
 
+def film():
+    # From the west side of the Augustaion near the Milion. Optical height
+    # is 14 m, subtracting the native architectural camera offset below.
+    return dict(stops=[['Milion',-104.,105.,14.-1.699,13.,-43.,20.,True,True,69.,True]])
+
 def bake():
     target=ROOT/'Art'/'Textures'/'VaultSky_M.png'
     target.parent.mkdir(parents=True,exist_ok=True)
@@ -80,6 +85,7 @@ def bake():
     chart=ROOT/'Saved'/'DistrictReview'/'SkyCycle.json'
     chart.parent.mkdir(parents=True,exist_ok=True)
     chart.write_text(json.dumps(route(),indent=1)+'\n',encoding='utf8')
+    chart.with_name('SkyFilm.json').write_text(json.dumps(film(),indent=1)+'\n',encoding='utf8')
 
 if __name__=='__main__':
     bake()

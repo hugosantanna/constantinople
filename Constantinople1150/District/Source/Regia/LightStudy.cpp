@@ -175,7 +175,8 @@ void ADistrictMode::Grade(AVisitor* V,float Dt)
     if(!Study.bPending)return;
     Study.bPending=false;
     P.bOverride_AutoExposureSpeedUp=P.bOverride_AutoExposureSpeedDown=true;
-    P.AutoExposureSpeedUp=4.5f;P.AutoExposureSpeedDown=2.5f;
+    const bool FastClock=Test==TEXT("SkyFilm")||(Celestial.bActive&&Celestial.Speed()>=30);
+    P.AutoExposureSpeedUp=FastClock?12.f:4.5f;P.AutoExposureSpeedDown=FastClock?10.f:2.5f;
     P.bOverride_LocalExposureHighlightContrastScale=P.bOverride_LocalExposureShadowContrastScale=true;
     P.LocalExposureHighlightContrastScale=LightValue(S::Highlights);
     P.LocalExposureShadowContrastScale=LightValue(S::Shadows);

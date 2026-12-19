@@ -28,6 +28,18 @@ Grade D. This is an imagined mild day, with an illustrative star field and a gib
 
 A local Unreal 5.9 editor compile and two 1280 × 720 passes on a neutral test skyline exercised the new rig. Both SkyCycle runs passed 24,011 checks and all 20 stops. A three-image control using the original fixed light also passed. The second version softened the line where the virtual planet met the lower edge of the sky. The comparison included sunrise, the approved morning direction, midday, sunset, moonrise, night, stars and a magnified view of the lunar surface. These runs establish the behaviour of the light and sky components in isolation. Full city sightlines, scene exposure, household lamps, performance and packaging require independent checks in the combined build.
 
+## A day over the Augustaion
+
+The optional `SkyFilm` route makes a silent, 20-second time-lapse facing Hagia Sophia from the west side of the Augustaion near the Milion. The camera is elevated to 14 m in the local church frame. It is an observation point for the reconstruction, with no claim about a medieval terrace there. The orbit slows near dawn and sunset so the change in colour and the first lamps remain visible. Only the sky clock is accelerated. Cloud volume wind and street activity retain their ordinary animation speed.
+
+1. After the combined bake, use `python -X utf8 District/Tools/sky_film.py --sight` to sample the local camera cone against the visible geometry. It checks for a near obstruction and for rays hitting the GreatDome mesh. This geometric test omits distant silhouettes.
+2. After import run `./District/Tools/Run.ps1 -Task Review -Route SkyFilm -Fps 30 -Width 1920 -Height 1080`. Use `-GroundOnly` first if desired. A 30 fps render writes 600 frames named Milion_0000.png through Milion_0599.png. It also records a sky.csv with the exact clock position and the two incoming light values per frame.
+3. Run `python -X utf8 District/Tools/sky_film.py --capture District/Saved/DistrictReview/SkyFilm --images --movie District/Checks/Milion.mp4`. The optional movie step uses ffmpeg. Choose an unused path. The checker accepts a packaged run's corresponding folder as well and checks the complete orbit, the end-to-start step, the street-hour switches and the frame sequence.
+
+The initial camera test on the 19 December combined bake used a 480 × 270 ray grid at 69° horizontal field of view. It included 45,326,565 triangles from 5,132 local placements. The closest forward intersection was 24.81 m away, 66.3% of rays were open within this local test and 1,706 rays hit GreatDome. An earlier camera at the centre of the Milion was inside its upper structure and was rejected. The selected viewpoint is above the square.
+
+On the neutral skyline, a 30 fps run passed all 600 clock samples. A rendered 24 fps take produced 480 verified frames at 800 × 450 and encoded to exactly 20 seconds. The steepest exposure change was on the masonry just after twilight at frames 341–342, a 10-point shift in mean luma on a 0–255 scale. Review that transition on the combined map. An earlier fixture block crossed the camera, which the centre-contrast check now rejects. The camera stayed fixed while the temporary test block was removed.
+
 ## Reproduction
 
 From the project checkout with its Python environment active, run the normal bake, native build and import before launch. The guide step of the bake generates the sky atlas and route. To repeat the sky inputs only, run `python -X utf8 District/Tools/sky_charts.py`, then `python -X utf8 District/Tools/sky_check.py`. Reimport if the atlas or material changed.

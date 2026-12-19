@@ -75,11 +75,19 @@ bool ADistrictMode::CaptureSky(const FWaypoint& Point)
     auto& Sky=Celestial;
     const FString Digits=Point.Label.Right(4);
     if(!Digits.IsNumeric()||!Sky.bActive||!Sky.Ready())return false;
-    const int32 Seconds=FCString::Atoi(*Digits);
-    if(Seconds<0||Seconds>=RegiaSky::Period)return false;
-    SeekSky(Seconds);
+    if(Test==TEXT("SkyFilm"))
+    {
+        if(FCString::Atoi(*Digits)!=Sky.Shots)return false;
+    }
+    else
+    {
+        const int32 Seconds=FCString::Atoi(*Digits);
+        if(Seconds<0||Seconds>=RegiaSky::Period)return false;
+        SeekSky(Seconds);
+        if(bNight!=Point.Dusk||bLateNight!=Point.Late)return false;
+    }
     const auto& F=Sky.Frame;
-    if(bNight!=Point.Dusk||bLateNight!=Point.Late||WantsTorch()!=bNight)return false;
+    if(WantsTorch()!=bNight||F.Dark!=bNight||F.Quiet!=bLateNight)return false;
     if(Sky.Lunar->GetAtmosphereSunLightIndex()!=1||Sky.Solar->GetAtmosphereSunLightIndex()!=0)return false;
     auto Aligned=[](const RegiaSky::FDisk& Body,const UDirectionalLightComponent* Lamp)
     {
