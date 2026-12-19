@@ -69,8 +69,8 @@ void WearFrames(AActor* Actor,USkeletalMeshComponent* Face,const FRegiaPortrait&
         if(Set.bSeller)
         {
             Lens->SetupAttachment(Face);
-            Lens->SetRelativeLocation(FVector(.035,11.55,176.08));
-            Lens->SetRelativeScale3D(FVector(.987,1.,.964));
+            Lens->SetRelativeLocation(FVector(.035,11.45,175.96));
+            Lens->SetRelativeScale3D(FVector(.965,1.,.952));
         }
         else Lens->SetupAttachment(Face,TEXT("head"));
         Lens->RegisterComponent();
@@ -248,21 +248,21 @@ void APassers::DressPortrait(FNeighbour& N,const FRegiaPortrait& Set)
             if(Beard||Lip)
             {
                 Groom->SetHairLengthScaleEnable(true);
-                Groom->SetHairLengthScale(Beard?.541f:.852f);
+                Groom->SetHairLengthScale(Beard?.368f:.802f);
             }
             for(auto& Group:Groom->GroomGroupsDesc)
             {
                 Group.HairShadowDensity_Override=true;
-                Group.HairShadowDensity=1.35f;
+                Group.HairShadowDensity=Beard?1.01f:1.24f;
             }
-            Groom->SetHairWidth(Beard?.031f:Lip?.0151f:.022f);
-            Groom->SetScalarParameterValueOnMaterials(TEXT("hairMelanin"),.99f);
+            Groom->SetHairWidth(Beard?.0184f:Lip?.0126f:.030f);
+            Groom->SetScalarParameterValueOnMaterials(TEXT("hairMelanin"),Beard?.908f:.99f);
             Groom->SetScalarParameterValueOnMaterials(TEXT("hairRedness"),.034f);
             Groom->SetScalarParameterValueOnMaterials(TEXT("MelaninVariationFine"),.13f);
             Groom->SetScalarParameterValueOnMaterials(TEXT("MelaninVariationRough"),.051f);
-            Groom->SetScalarParameterValueOnMaterials(TEXT("RootFade"),.105f);
-            Groom->SetScalarParameterValueOnMaterials(TEXT("OpacityNear"),1.74f);
-            Groom->SetScalarParameterValueOnMaterials(TEXT("OpacityFar"),1.4f);
+            Groom->SetScalarParameterValueOnMaterials(TEXT("RootFade"),Beard?.151f:.105f);
+            Groom->SetScalarParameterValueOnMaterials(TEXT("OpacityNear"),Beard?1.4f:1.74f);
+            Groom->SetScalarParameterValueOnMaterials(TEXT("OpacityFar"),Beard?1.22f:1.4f);
         }
     }
     const FVector Pivot=Face->GetComponentTransform().GetRelativeTransform(Actor->GetActorTransform()).TransformPosition(Bind.GetLocation());

@@ -142,8 +142,8 @@ void APassers::Work(FNeighbour& N,ADistrictMode* Mode,const FVector& Eye,float D
             Raise=FMath::Lerp(Raise,2.13f*T.LookUp(),T.Close);
         }
         N.LookYaw=FMath::FInterpTo(N.LookYaw,Look-3.8f*Contact,Dt,8.7f);
-        N.LookPitch=FMath::FInterpTo(N.LookPitch,Raise+12.1f*Contact,Dt,8.2f);
-        N.Incline=FMath::FInterpTo(N.Incline,-10.4f*Contact,Dt,6.7f);
+        N.LookPitch=FMath::FInterpTo(N.LookPitch,Raise+11.63f*Contact,Dt,8.2f);
+        N.Incline=FMath::FInterpTo(N.Incline,-12.10f*Contact,Dt,6.7f);
     }
     if(!Mode||!Mode->Acoustics||!Mode->Acoustics->IsEnabled()||FVector::DistSquared(Eye,N.Location)>FMath::Square(826.))return;
     const auto Crossed=[&](float Phase)
