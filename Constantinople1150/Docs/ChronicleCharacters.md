@@ -58,6 +58,31 @@ $trial = "Work\Characters\Versions\PortraitStudy"
 * Preserve the separate random seeds. Calling the District guides before replacing their meshes keeps the sleeve folds and weave variation stable. The measured root positions and the cheek, jaw and lid weights come from the final dressed head.
 * Both rotation and translation matter for a blink. The upper lid advances up to 1.32 mm at standard height to pass over the reflected highlight. The checker welds UV duplicates to catch missing outer ear faces. With `--all-frames`, it also casts through both eyes at the open and closed phases of idle from the front and ±25°. A 0.18 mm sampling grid tests the exported eyeballs against the skin, ignoring lashes. At closure no more than 0.5% of the open area may be visible. Check the rendered lower lid and any sparkle in motion as well.
 
+### Sculpting a face
+
+Open the [face editor](../Chronicle/Characters/face.html) with `Develop.cmd Faces` and see the [editor guide](ChronicleFaces.md). A portrait consists of the existing adult body recipe plus fourteen small shape controls in [faces.json](../Chronicle/Characters/faces.json). Change one role at a time and keep a front, three-quarter and profile reference. Test speech in the light where that character first appears.
+
+The controls run from −1 to 1. Zero recovers the original dressed surface. The listed ranges are brush strengths in millimetres on a 1.731 m pattern or percentages for mouth and nostril breadth. Overlapping contours and falloff mean a measured point can travel less or more than one control's nominal range. Directions use the actor’s own left. The cast ages and these individual choices are fictional. For the older adults, the cheek below the lower lid, the turn of the brow, the groove beside the nose and the upper lip were considered together. The [anatomical review of facial ageing](https://pmc.ncbi.nlm.nih.gov/articles/PMC8438644/) informed those observations. The control weights are artistic choices.
+
+Keep an editor download under `Work/Characters`. To inspect a single role in two clean libraries, run the following from the repository root. Use `--only anna` after the first build to repeat a change on a complete library.
+
+```powershell
+$cast = "Constantinople1150/Chronicle/Characters"
+$stock = "Work/Characters/Versions/OriginalHead"
+$edit = "Work/Characters/Versions/ReshapedHead"
+$recipe = "Work/Characters/my-faces.json"
+.\.venv\Scripts\python.exe "$cast/build.py" --courier --neutral-faces --output $stock
+.\.venv\Scripts\python.exe "$cast/build.py" --courier --faces $recipe --output $edit
+.\.venv\Scripts\python.exe "$cast/check_faces.py" --folder $edit --faces $recipe --baseline $stock --stress
+.\.venv\Scripts\python.exe "$cast/check.py" --folder $edit --all-frames
+```
+
+The optional `--faces` file overrides only the included roles. The control definitions and version must match the generator. If omitted, the stock profiles apply. `--neutral-faces` keeps each character’s existing age, proportions and expression rig but sets all fourteen offsets to zero. Both modes preserve the traveller's equipment fit and the first-person arms. The independent `face` block in the actor manifest and GLB records the origin, scale, anchors and actual profile used for that head.
+
+[face_shape.py](../Chronicle/Characters/face_shape.py) works on neutral positions in the glTF axes. The displacement field moves the head skin, hair and the inside of the mouth consistently. Moving the skin alone let a tooth emerge through Leon’s lip at one syllable. Field 2 keeps a wider band of skin against the eyeballs through a blink. At the lip seam, two short edges meet one longer edge. An affine map across this narrow strip keeps the midpoint on the opposite segment as the corners change slope. Extending the strip back into the mouth caused some teeth to intersect the skin at the limits of the controls. A finite-difference Jacobian transforms authored normals across UV seams.
+
+The [shape check](../Chronicle/Characters/check_faces.py) reverses the displacement, checks triangle orientation and compares joint weights, motion samples and untouched geometry against the specified baseline. Use identical body recipes and clips for both runs. With `--stress`, each role also goes through two extreme eye settings and four mouth settings using the existing blink and speech animations. These are regression poses. Still inspect your chosen recipe under the intended game lighting, including a closed mouth, full blink and open vowel.
+
 ### Comparing a conversation
 
 [conversation.py](../Chronicle/Characters/conversation.py) sets each adult's resting aperture, glances, stronger side and two blinks per listening and speaking loop. Read `clips.talk.blinks` in seconds before the delivery tempo is applied. Both eyes meet on the same beat. The upper lids start and reopen a few milliseconds apart. The dialogue player can retarget the eyes to the listener and articulate the mouth in either language over the baked brow, cheek and lip corners.

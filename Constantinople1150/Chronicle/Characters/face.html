@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="../Interface/seal.svg">
+  <link rel="stylesheet" href="face.css">
+  <title>Portrait studio · Constantinople 1150</title>
+  <script type="importmap">{"imports":{
+    "three":"/node_modules/three/build/three.module.js",
+    "three/addons/":"/node_modules/three/examples/jsm/",
+    "meshoptimizer":"/node_modules/meshoptimizer/meshopt_decoder.mjs"
+  }}</script>
+</head>
+<body>
+  <header>
+    <img src="/Interface/seal.svg" width="42" height="42" alt="">
+    <h1 data-t="title"></h1>
+    <select id="who"></select>
+    <a id="cast" href="/workshop.html" data-t="cast"></a>
+    <button id="lang"></button>
+    <button id="files" data-t="files"></button>
+  </header>
+  <main>
+    <section class="portrait">
+      <div class="view">
+        <canvas id="head"></canvas>
+        <div class="top">
+          <div><h2 id="name"></h2><p id="role"></p></div>
+          <div class="controls">
+            <button id="mark" data-t="mark" aria-pressed="false"></button>
+            <button id="turn" data-t="turn"></button>
+            <button id="photo" data-t="photo"></button>
+          </div>
+        </div>
+        <div id="cut" hidden></div>
+        <div id="feature" hidden>
+          <button id="pin" type="button" role="slider" aria-valuemin="-1" aria-valuemax="1" aria-orientation="horizontal">↔</button>
+          <output id="pin-label"></output>
+        </div>
+        <div id="tags" hidden><span id="before"></span><span data-t="new"></span></div>
+        <div class="bottom">
+          <div class="angles">
+            <button data-angle="0" data-t="front"></button>
+            <button data-angle="34">¾</button>
+            <button data-angle="90" data-t="profile"></button>
+            <button id="flip" data-t="flip"></button>
+          </div>
+          <div class="lamps">
+            <button data-lamp="silk"></button>
+            <button data-lamp="market"></button>
+            <button data-lamp="lamp"></button>
+            <button data-lamp="form"></button>
+          </div>
+        </div>
+        <div id="loading" role="status"><span id="loadLabel">Constantinople 1150</span><progress id="progress" max="1"></progress></div>
+      </div>
+      <div class="playback">
+        <button id="play" data-t="play"></button>
+        <select id="motion"></select>
+        <input id="time" type="range" min="0" max="1" step=".001">
+        <output id="timecode"></output>
+        <button id="blink" data-t="blink"></button>
+      </div>
+    </section>
+    <aside>
+      <div class="panel">
+        <div class="bar">
+          <h2 data-t="edit"></h2>
+          <button id="undo" data-t="undo"></button>
+          <button id="redo" data-t="redo"></button>
+        </div>
+        <div class="row">
+          <select id="reference"></select>
+          <input id="split" type="range" min="0" max="1000" value="485">
+        </div>
+        <div class="row">
+          <label for="angle" data-t="key"></label>
+          <input id="angle" type="range" min="-180" max="180" step="1">
+          <output id="degrees"></output>
+        </div>
+      </div>
+      <div id="sliders"></div>
+      <footer>
+        <div class="bar">
+          <button id="zero" data-t="zero"></button>
+          <button id="restore" data-t="restore"></button>
+          <button id="summary" data-t="measure"></button>
+        </div>
+        <output id="status" role="status"></output>
+      </footer>
+    </aside>
+  </main>
+  <dialog id="dialog">
+    <div class="bar"><h2 data-t="files"></h2><button id="dismiss" data-t="close"></button></div>
+    <p id="explain"></p>
+    <div class="bar"><button id="read" data-t="read"></button><button id="save" class="primary" data-t="save"></button></div>
+    <input type="file" id="recipe" accept=".json,application/json" hidden>
+    <h3 data-t="asset"></h3>
+    <p data-t="exportNote"></p>
+    <div class="bar"><button id="export" data-t="glb"></button><button id="copy" data-t="copy"></button></div>
+    <h3 data-t="build"></h3>
+    <p data-t="source"></p>
+    <code id="command"></code>
+    <output id="response" role="status"></output>
+  </dialog>
+  <dialog id="details">
+    <div class="bar"><h2 data-t="measure"></h2><button id="done" data-t="close"></button></div>
+    <dl id="numbers"></dl>
+    <p data-t="explanation"></p>
+  </dialog>
+  <script type="module" src="face.mjs"></script>
+</body>
+</html>

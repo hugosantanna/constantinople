@@ -13,6 +13,7 @@ from gltf import Model
 from performance import clips, fit_handles, sockets
 import presentation
 import forearm
+import face_shape
 import fittings
 import staff
 import drill
@@ -30,7 +31,7 @@ from purses import PURSES
 from viewmodel import FirstPerson
 
 
-def build_character(key, spec, recipe=None, folder=OUTPUT, courier=False):
+def build_character(key, spec, recipe=None, folder=OUTPUT, courier=False, face=None):
     outfit = make_outfit(key, spec)
     model = Model(key,folder)
     forearm.equip(outfit)
@@ -46,7 +47,8 @@ def build_character(key, spec, recipe=None, folder=OUTPUT, courier=False):
         slots['item'] = item
     model.skin(outfit.rig, slots)
     hands = FirstPerson(outfit,folder,item) if key == 'player' else None
-    clothe(outfit, model, spec, hands)
+    profile = face_shape.profile(outfit,face if face is not None else face_shape.read()[key])
+    clothe(outfit, model, spec, hands, profile)
     clips(outfit, spec, model, hands)
     presentation.clips(outfit,model)
     staff.clips(outfit,spec,model,hands)
@@ -69,7 +71,7 @@ def build_character(key, spec, recipe=None, folder=OUTPUT, courier=False):
         watch_motion.clips(outfit,model)
     swatches = {label:spec[label] for label in SWATCHES}
     item = model.save(kind='actor', height=spec['height'], name=spec['name'], trade=spec['trade'],
-                      swatches=swatches,
+                      swatches=swatches, face=profile,
                       sockets=list(slots), appearance=digest(
                           json.dumps(spec, sort_keys=True, ensure_ascii=False).encode('utf8')))
     result = {key:item}
@@ -86,6 +88,10 @@ def main():
     parser.add_argument('--only', nargs='+', help='Space-separated IDs to rebuild, e.g. anna staff')
     parser.add_argument('--fittings',type=Path,default=HERE/'fittings.json',
                         help='Use a copy of fittings.json for player equipment')
+    choice = parser.add_mutually_exclusive_group()
+    choice.add_argument('--faces',type=Path,help='Override selected adult portraits from a saved faces.json')
+    choice.add_argument('--neutral-faces',action='store_true',
+                        help='Use zero offsets on the original dressed heads, keeping all controls')
     parser.add_argument('--exchange',action='store_true',
                         help='Include the later crowd at the money changer’s table')
     parser.add_argument('--courier',action='store_true',
@@ -106,6 +112,11 @@ def main():
     courier = opt.courier or bool({*PACKETS,*lookouts.ROLES} & (set(opt.only or ()) | old.keys()))
     extra = courier or opt.exchange or any(key in (*exchange.ROLES,*PURSES) for key in (opt.only or ()))
     cast = read_cast(opt.cast,extra,courier)
+    faces = face_shape.read()
+    if opt.faces:
+        faces.update(face_shape.read(opt.faces))
+    if opt.neutral_faces:
+        faces = dict.fromkeys(cast,face_shape.ZERO)
     props = (*PROPS,*PURSES) if {'changer','maria'} & cast.keys() else PROPS
     if courier:
         props = (*props,*PACKETS)
@@ -129,7 +140,7 @@ def main():
     manifest = dict(version=1, unit='metre', up='+Y', forward='+Z', assets=keep)
     for name in subset:
         tick = time.perf_counter()
-        batch = (build_character(name,cast[name],recipe,folder,courier)
+        batch = (build_character(name,cast[name],recipe,folder,courier,faces[name])
                  if name in cast else {name:build_prop(name,folder)})
         manifest['assets'].update(batch)
         for asset,item in batch.items():
