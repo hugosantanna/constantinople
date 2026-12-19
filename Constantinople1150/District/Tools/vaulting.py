@@ -220,9 +220,11 @@ def high_lights():
     shell.ringwork(p,0,2.121,25.431,11.87,13.327,.324,.717,'RedBrick')
     p.arch('Limestone',0,2.219,25.431,12.796,.471,.139,n=51,rise=14.271)
     p.arch('Lead',0,1.608,25.431,12.882,2.018,.197,n=52,rise=14.36)
-    for z in [31.21,23.286]:
-        bands(p,22.663,z,.51,.57,1.073)
-        bands(p.sub(a=180),22.651,z,.539,.871,.876)
+    # The exterior molding does not set the height of the ledge below
+    # the bishops. Recess only the lower nave projection to y=16.750.
+    for z in (31.21,23.286):bands(p,22.663,z,.51,.57,1.073)
+    bands(p.sub(a=180),22.651,31.21,.539,.871,.876)
+    bands(p.sub(a=180),22.651,23.075,.514,.389,.876)
     # The structural arch sits outside the gold-lined load arch.
     # Close the shoulders right up to the circular cornice.
     p.box('PaleBrick',0,0,40.401,22.448,1.323,.597)

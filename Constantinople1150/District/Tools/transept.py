@@ -3,6 +3,7 @@ Y positive is liturgical south. X positive leads to the eastern hemicycle.
 Dimensions are survey fits, simplified for the playable district.
 """
 from marble import *
+import gallery_order as order
 from aisle_ends import place_ends,return_arch
 from exedra import EX,EY,ER,ex_pos,porphyry_and_carving,exedra_skin,exedra_return
 def azimuth(u,v):return degrees(atan2(v[1]-u[1],v[0]-u[0]))
@@ -15,7 +16,8 @@ def edge(p,u,v,interior=(0.,0.,0.)):
     if left<0:angle+=180
     return p.sub(*mid,angle)
 def supports_above():
-    column('GalleryMint',.326,6.047,'Verde')
+    order.supports()
+    # West gallery over the royal doors retains its own paired shafts.
     column('GalleryPlain',.331,6.047,'Verde',k=2)
     column('AisleJasper',.452,7.71,'Verde')
     column('AisleThessaly',.45,7.71,'Verde',k=4)
@@ -39,23 +41,8 @@ def supports_above():
     p.box('Giallo',0,0,7.327,1.239,1.239,.167,.022)
     p.box('MarbleCut',0,0,7.478,1.445,1.445,.266,.021)
     p.mesh.save(False)
-def edge_arch(p,w,z,top,r,deep):
-    # Upper gallery, with its own openings and springing.
-    rise=r*.993;inset=w*.5-r
-    p.spandrel('GoldVault',0,0,z,r,deep,top,n=25,rise=rise)
-    for s in [-1,1]:
-        p.box('GoldVault',s*(w*.5-.5*inset),0,z-.092,inset+.119,deep,top-z+.104)
-        p.box('Proconnesian',s*(r+.5*inset),0,z-.114,inset+.173,deep+.152,.227,.018)
-    for sign in [-1,1]:
-        q=p.sub(0,sign*deep*.5,0,180 if sign<0 else 0)
-        for m,u,b,y,dep in [('Chalk',-.061,.091,.016,.114),('RedMarble',.029,.079,.063,.092),('Giallo',.107,.195,.056,.063),('Chalk',.268,.073,.111,.077)]:
-            q.arch(m,0,y,z,r+u,dep,b,n=25,rise=rise+u)
-        q.voussoirs('Pavonazzetto',0,.11,z,r+.137,.067,.102,21,'Smalt',4,rise=rise+.137,gap=.016)
-        q.box('Black',0,.022,top-.136,w+.036,.229,.051,.007)
-        q.box('MarbleCut',0,.043,top-.088,w+.043,.274,.111,.012)
-    p.rod('Iron',(-w*.5,0,z-.418),(w*.5,0,z-.418),.038,n=12)
 def gallery_fence(p,w):
-    # Solid parapet slabs including a shallow cross slab on the nave side.
+    # Independent coupled order over the western entrance.
     p.box('MarbleCut',0,0,13.368,w+.079,1.136,.481,.028,chip=.52)
     p.box('Verde',0,0,13.739,w+.022,1.166,.105,.014)
     p.box('Chalk',0,0,13.818,w+.078,.289,1.174,.021,c=.932)
@@ -83,16 +70,20 @@ def apsidal_order():
                     p.instance('ExedraRed',xx,yy,0.,angle)
                     supports(q,xx,yy,.0,.486,10.49)
                     q.sub(xx,yy,0,angle).box('Collision',0,0,-.03,1.687,1.687,.842)
-                else:p.instance('GalleryMint' if i%3 else 'GalleryPlain',xx,yy,13.813,angle)
+                else:p.instance('GalleryMintTurn' if i%3 else 'GalleryPlainTurn',
+                                 xx,yy,order.TURN_BASE,angle+180.)
             for j,(u,v) in enumerate(zip(nodes,nodes[1:])):
                 w=dist(u,v)
                 f=edge(p,u,v,center)
                 if level:
-                    gallery_fence(f,w+.078)
-                    edge_arch(f,w+.049,19.861,22.694,w*.5-.318,1.128)
-                    bands(f,w+.147,22.673,.53,.746,1.103)
-                    f.box('GoldVault',0,0,22.773,w+.221,1.197,.931)
-                    if j%2==1:hang(f,0,-.113,20.842,16.237,'Lamp_GlassSingle',0.,1.56)
+                    # Determine which side meets the end return after the
+                    # local frame has been turned toward the nave.
+                    ends=[0.,0.]
+                    if j in (0,6):
+                        stop=u if j==0 else v
+                        side=int(dist(stop,f.pt(.5*w,0,0))<.001)
+                        ends[side]=1.014 if j==0 else 1.009
+                    order.bay(f,w,True,ends,j%2==1)
                 else:
                     f.rod('Iron',(-w*.5,0,10.06),(w*.5,0,10.06),.046,n=16)
                     # Collars where the tie is let into the end pier.
@@ -111,7 +102,11 @@ def apsidal_order():
                         hang(p.sub(*at),0,0,12.151,3.736,'Lamp_SilverDish',1.)
         # Short wall extensions connect the arc ends to the springers.
         for x,y,_ in (ex_pos(sx,sy,0),ex_pos(sx,sy,1)):
-            p.box('GoldVault',x,y,10.463,1.436,1.713,13.179)
+            p.box('GoldVault',x,y,10.463,1.436,1.713,2.936)
+            # Above the floor the last block abuts the skew return.
+            # Rebate its inner corner so it stays behind the dressed jamb.
+            delta=.074 if abs(x)<20. else 0.
+            p.box('GoldVault',x-sx*delta,y,13.399,1.436-2.*delta,1.713,10.243)
             bands(p.sub(x,y),1.832,22.673,.0,2.123,1.103)
             # A short return of the panelled wall closes the change from
             # the last radial chord to the rectangular springer.
@@ -161,23 +156,23 @@ def straight_gallery():
     for i in (0,180):
         p=Frame(Piece('SouthernGalleries'+str(i)),0,0,0,i)
         a=p.sub(0,GAUGE,0,180)
-        w=22.4/7.
-        for j in range(7):
-            x=(j-3)*w
-            f=a.sub(x,0)
-            gallery_fence(f,w)
-            edge_arch(f,w,19.861,22.611,1.183,1.377)
-            bands(f,w,22.531,.797,.607,1.409)
-            if j<6:a.instance('GalleryMint',x+1.6,0,13.817)
-        p.box('GoldVault',0,17.47,22.842,22.807,1.884,.974)
+        nodes=order.NODES
+        for j,(u,v) in enumerate(zip(nodes,nodes[1:])):
+            ends=(.134 if j==0 else 0.,.134 if j==6 else 0.)
+            order.bay(a.sub(.5*(u+v)),v-u,ends=ends)
+            if j<6:a.instance('GalleryMint',v,0,order.BASE)
+        order.passage(p)
+        # Under the bishops, the bed ends just in front of the gold
+        # niche wall (y=16.8475). Keep its outer edge at y=18.412.
+        p.box('GoldVault',0,17.6185,22.842,22.807,1.587,.768)
         shell.high_bays(p,1 if i==0 else -1)
         for x in [-2.35,2.35]:
             for y in [20.75,30.95]:
                 p.instance('GalleryAisle',x,y,13.388)
         for x0,x1 in [(-11.22,-2.35),(-2.35,2.35),(2.35,11.22)]:
-            for y0,y1 in [(17.31,20.75),(20.75,30.95),(30.95,35.26)]:
+            for y0,y1 in [(20.75,30.95),(30.95,35.26)]:
                 a=p.sub(.5*(x0+x1),.5*(y0+y1))
-                vault(a,x1-x0,y1-y0,19.03,3.919,'GoldVault','BlueSmalt',12)
+                vault(a,x1-x0,y1-y0,19.03,3.861,'GoldVault','BlueSmalt',12)
             if x0>-10:
                 a=p.sub(x0,25.85,0,90)
                 a.spandrel('GoldVault',0,0,19.022,5.105,1.238,23.116,rise=3.282)
@@ -227,22 +222,33 @@ def upper_return(p,sx,sy,z,rise,top):
     wreath(f.sub(z=z+rise-.031),1.178)
     for xx0,xx1 in [(18.926,20.192),(20.192,33.864),(33.864,38.312)]:
         for yy0,yy1 in [(17.411,20.822),(20.822,30.861),(30.861,35.324)]:
-            if xx0==20.192 and yy0 in (17.411,20.822):continue
+            if yy0==17.411 or (yy0==20.822 and xx0==20.192):continue
             f=p.sub(.5*(xx0+xx1)*sx,.5*(yy0+yy1)*sy)
             vault(f,xx1-xx0+.017,yy1-yy0+.017,z,rise-.029,'GoldVault','RedSmalt',12,False)
-    a=p.sub(34.119*sx,15.937*sy)
-    vault(a,8.349,9.934,z,rise-.052,'GoldVault','BlueSmalt',17,False)
-    a.spandrel('GoldVault',0,0,z,4.102,.466,top,n=18,rise=rise-.419)
-    a.arch('BlueSmalt',0,0,z,4.04,.555,.179,n=22,rise=rise-.556)
-    for end in (-1,1):
-        a.box('GoldVault',end*4.108,0,z-.135,.616,.786,top-z+.142)
-        a.box('MarbleCut',end*4.106,0,z-.239,.917,1.002,.312,.023)
-        if end==sx:
-            a.box('GoldVault',end*4.108,0,z-5.618,.71,.911,5.687)
-        else:
-            # The seventh-part order already has a green shaft at this
-            # spring. Extend its impost into the turn of the side arch.
-            a.box('MarbleCut',end*4.143,.187*sy,z-.312,1.091,1.524,.324,.021,c=.872)
+    # Keep the eastern and western return vaults behind the circular
+    # order, with their transverse arches bearing at the new impost.
+    height=order.TURN_SPRING
+    x,y,_=ex_pos(sx,sy,5/7.)
+    # Segment beside the exedra ends on the transverse arch. Match its
+    # footprint so the turn fits beneath the roof with no hanging edges.
+    for y0,y1 in [(11.284,abs(y)),(abs(y),20.822)]:
+        a=p.sub(34.527*sx,.5*(y0+y1)*sy)
+        vault(a,7.572,y1-y0,height,2.394,'GoldVault','BlueSmalt',17,False)
+    left=abs(x)+.723
+    right=37.865
+    centre=.5*(left+right)
+    r=.5*(right-left)
+    a=p.sub(centre*sx,y)
+    a.spandrel('GoldVault',0,0,height,r,.466,top,n=32,rise=2.38)
+    a.arch('BlueSmalt',0,0,height,r-.051,.499,.114,n=32,rise=2.329)
+    # A new impost at the outer wall and a corbel from the abacus on
+    # the gallery side. No exposed block surrounding a green shaft.
+    a.box('GoldVault',(r+.345)*sx,0,13.422,.71,.911,height-13.407)
+    a.box('MarbleCut',(r+.345)*sx,0,height-.197,.881,.972,.206,.024)
+    a.box('GoldVault',(r+.345)*sx,0,height-.006,.71,.897,top-height+.019)
+    a.box('MarbleCut',-(r+.172)*sx,0,height-.099,.493,.579,.108,.014,c=.941)
+    a.box('GoldVault',-(r+.172)*sx,0,height,.368,.463,top-height+.008)
+
 def outer_wings():
     """Eastern and western aisle quadrants. The rear edge follows the curved
     gallery perimeter. The open centre remains free of flat ceilings.
@@ -397,5 +403,34 @@ def aisle_west_east():
         stop('Above',-25.871,23.27,0,74,69,1.446),
         stop('Court',-87.41,10.64,0,18,-9,1.655),
         stop('RearView',-32.568,42.811,0,25,-52,1.516)])
+    # Match the upper order from the playable floor and from fixed
+    # architectural cameras. GalleryFlight uses the eye-height convention
+    # of RenewalFlight. No gallery floor navigation is assumed here.
+    def look(label,eye,aim,angle,seconds=2.54):
+        x,y,z=eye
+        a,b,c=aim
+        pitch=degrees(atan2(c-z,hypot(a-x,b-y)))
+        yaw=degrees(atan2(b-y,a-x))
+        return stop(label,x,y,z-1.699,pitch,yaw,seconds)+[angle]
+    inspection('GalleryStudy',[
+        look('TwoOrders',(-.394,4.632,1.699),(0.,-17.1,13.08),62.,3.),
+        look('Northern',(-4.81,1.94,1.699),(-1.625,-16.774,21.19),21.),
+        look('Thessalian',(-6.651,-1.034,1.699),(-4.875,16.774,21.13),11.),
+        look('Pairs',(-6.651,-1.034,1.699),(-3.25,17.13,14.527),17.),
+        look('Porphyry',(-22.197,-.825,1.699),(-24.023,-18.03,14.34),58.),
+        look('Curved',(-20.46,1.233,1.699),(-25.425,18.30,20.95),21.),
+        look('Return',(18.3,-1.925,1.699),(25.425,-18.3,20.62),29.)])
+    inspection('GalleryFlight',[
+        look('Arcade',(.753,1.312,18.22),(0.,16.952,18.31),83.,3.),
+        look('Marbles',(1.625,12.433,20.59),(1.625,16.774,21.23),57.),
+        look('Birds',(-1.625,-13.83,21.587),(-1.625,-16.774,21.719),47.),
+        look('Cipher',(4.875,15.05,20.317),(4.875,16.929,20.316),35.),
+        look('Diamonds',(-3.25,-14.171,14.647),(-3.25,-17.21,14.559),58.),
+        look('Carving',(-3.25,-19.944,14.705),(-3.25,-17.434,14.54),64.),
+        look('Barrel',(-8.341,19.215,16.52),(-.204,19.14,20.88),71.),
+        look('Hemicycle',(22.747,8.538,17.71),(25.138,18.409,18.435),78.),
+        look('Jamb',(22.23,-14.49,19.99),(20.72,-17.898,21.21),67.),
+        look('Impost',(-32.807,18.785,17.896),(-29.82,15.917,20.625),72.)])
+
 def galleries():
     supports_above();apsidal_order();straight_gallery();outer_wings();closing_gates();aisle_west_east()

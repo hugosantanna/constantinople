@@ -126,6 +126,110 @@ def stone(w):
                 assert abs(float(v['pos'][:,2].max())-10.51)<.0001
     print('Checked shaft materials at both levels and porphyry abacus height')
 
+def upper_order(w):
+    """Check the baked dimensions, abaci, parapets and the end-to-end
+    continuity of the side and curved galleries. The western double order
+    is separate and uses its own (older) dimensions.
+    """
+    from exedra import EX,EY,ER,ex_pos
+    from transept import edge
+    from mason import Frame
+    from gallery_order import TURN,DEPTH,BEARING
+    from math import sin,cos,tan,dist
+    specs={'GalleryMint':(12,13.95,20.86),'GalleryMintTurn':(16,13.91,20.50),
+           'GalleryPlainTurn':(8,13.91,20.50)}
+    by_position={}
+    for key,(count,base,top) in specs.items():
+        rows=[a for a in w['actors'] if a[0]==key]
+        assert len(rows)==count,(key,len(rows))
+        v,indices,m=read(w,key)
+        points=v['pos'].astype('f8')
+        assert abs(points[:,2].min())<1.e-5
+        assert abs(points[:,2].max()+base-top)<1.e-5
+        assert set(['Verde','Proconnesian','Bronze','MarbleCut'])<=set(m)
+        shaft=points[indices[m[indices[:,3]]=='Verde',:3]].reshape(-1,3)
+        assert abs(np.hypot(shaft[:,0],shaft[:,1]).max()-.353)<1.e-5
+        abacus=points[abs(points[:,2]+base-top)<1.e-5,:2]
+        if key.endswith('Turn'):
+            r=ER*sin(TURN)
+            for d in (-DEPTH,DEPTH):
+                x=BEARING*(1.-d*tan(TURN)/r)
+                for side in (-1,1):
+                    end=[side*x*cos(TURN),d/cos(TURN)+x*sin(TURN)]
+                    assert np.linalg.norm(abacus-end,axis=1).min()<1.e-5
+        for _,x,y,z,a,*scales in rows:
+            assert abs(z-base)<1.e-5 and scales[:3]==[1.,1.,1.]
+            pos=tuple(np.round((x,y),4))
+            assert pos not in by_position
+            by_position[pos]=key
+    assert len(by_position)==36 and sum(a[0]=='GalleryPlain' for a in w['actors'])==4
+    def check(key,curved,frames):
+        v,f,m=read(w,key)
+        xyz=v['pos'].astype('f8')
+        n=v['normal'].astype('f8')
+        height=20.5 if curved else 20.86
+        base=13.91 if curved else 13.95
+        end=22.694 if curved else 22.611
+        keep=(xyz[:,2]>base-.01)&(xyz[:,2]<end+.01)
+        xy=xyz[keep,:2]
+        for a,wid,left,right in frames:
+            # Pull out the actual nave-facing triangles. The cladding has
+            # to cover every spandrel, with no backing faces or overlaps.
+            centre=np.array([a.x,a.y])
+            A=np.array([a.c,a.s])
+            B=np.array([-a.s,a.c])
+            approx=xy-centre
+            region=(np.abs(approx@A)<wid*.5+.04)&(np.abs(approx@B)<.7)
+            local=np.flatnonzero(keep)[region]
+            localpts=xyz[local]
+            q=localpts[:,:2]-centre
+            x=q@A;y=q@B;z=localpts[:,2]
+            # Ties, slab and the impost over the opening.
+            assert np.any((abs(z-(base+1.2))<1.e-4)&(abs(y)<.138))
+            assert np.any((abs(z-base)<1.e-4)&(abs(y)<.68))
+            assert np.any((abs(z-(height-.105))<.031)&(abs(y)<.031))
+            scale=1.-DEPTH*2.*tan(TURN)/wid if curved else 1.
+            q=(abs(y-DEPTH)<.0001)&(abs(x)<wid*.5*scale+.00011)
+            q&=(z>height-.0001)&(z<end+.0001)&((n[local,:2]@B)>.999)
+            mask=np.zeros(len(xyz),dtype=bool)
+            mask[local[q]]=True
+            ids=f[mask[f[:,0]]&mask[f[:,1]]&mask[f[:,2]]]
+            mats=set(m[ids[:,3]])
+            assert {'Verde','Porphyry','RedMarble','Proconnesian'}<=mats and 'GoldVault' not in mats,(key,a.x,mats)
+            p=xyz[ids[:,:3]]
+            area=np.cross(p[:,2]-p[:,0],p[:,1]-p[:,0])[:,:2]@B
+            assert min(area)>0
+            r=(right-left)*.5
+            rise=.84+.15*(r-.623) if curved else r*.983
+            target=scale*(wid*(end-height)-16*r*rise*sin(np.pi/32.))
+            assert abs(area.sum()*.5-target)<.00091,(key,area.sum()*.5,target)
+    for side in (1,-1):
+        nodes=[-11.2,-8.125,-4.875,-1.625,1.625,4.875,8.125,11.2]
+        frames=[]
+        for j,(x0,x1) in enumerate(zip(nodes,nodes[1:])):
+            if j<6:assert by_position[(x1,side*17.35)]=='GalleryMint'
+            wid=x1-x0
+            a=Frame(None,-.5*(x0+x1)*side,side*17.35,0.,180 if side==1 else 0.)
+            frames.append((a,wid,-wid*.5+(.134 if j==0 else BEARING),
+                           wid*.5-(.134 if j==6 else BEARING)))
+        check('SouthernGalleries'+('0' if side==1 else '180'),False,frames)
+        for sx in (-1,1):
+            nodes=[ex_pos(sx,side,i/7.) for i in range(8)]
+            frames=[]
+            for j,(u,v) in enumerate(zip(nodes,nodes[1:])):
+                if j<6:
+                    pt=np.round(np.round(v[:2],5),4)
+                    assert by_position[tuple(pt)].endswith('Turn')
+                a=edge(Frame(None),u,v,(sx*EX,side*EY,0))
+                wid=dist(u,v)
+                trim=[BEARING,BEARING]
+                if j in (0,6):
+                    stop=u if j==0 else v
+                    trim[int(dist(stop,a.pt(.5*wid,0,0))<.001)]=1.014 if j==0 else 1.009
+                frames.append((a,wid,-wid*.5+trim[0],wid*.5-trim[1]))
+            check('Hemicycle_'+('E' if sx>0 else 'W')+('S' if side>0 else 'N'),True,frames)
+    print('36 gallery columns and 42 inlaid arches. Straight 6.91 m on 3.25 m centres, curved 6.59 m.')
+
 def relic(w):
     rows=[a for a in w['actors'] if a[0]=='DoubleArmRelic']
     assert len(rows)==1 and np.allclose(rows[0][1:5],[33.931,0.,1.685,90.])
@@ -159,5 +263,6 @@ if __name__=='__main__':
     glass(w)
     curve(w)
     stone(w)
+    upper_order(w)
     relic(w)
     views()
