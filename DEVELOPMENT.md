@@ -2,7 +2,9 @@
 
 The shared game is [Regia in Unreal Engine](Constantinople1150/District/Regia.uproject). Use the [Windows setup](Constantinople1150/README.md#source-checkout-on-windows), then double-click **Develop.cmd** in the repository root or run the commands below. They use the checkout's own environment and leave the machine's PATH unchanged.
 
-After importing the map, press **R** in the developer launcher to enter the [Bronze Yard](Constantinople1150/Docs/BronzeYard.md). You can also press **B** from the walk and return with the same key. Press **J** on foot to begin [The Blue Knot](Constantinople1150/Docs/TheBlueKnot.md). When a teammate changes C++, close the game and use **P** to compile and **C** to run the duel and journal checks. After changes to art or import tools see the rebuild sequence below.
+For the full [Chapter I walkthrough](Constantinople1150/Docs/BellBelow.md), open **Play-Development.cmd** beside a packaged development build's Windows folder and choose **1**. Use **2** to continue and **8** for an independent second campaign. From an imported source checkout run `Develop.cmd Arrival`. At the quay answer the clerk, select a calling and press **J** on the street to begin [The Blue Knot](Constantinople1150/Docs/TheBlueKnot.md). After the verdict press **Tab** to travel to the Upper Lykos Valley. **Esc** opens pause, controls and mouse sensitivity. **F10** hides the street interface.
+
+After importing the map, press **R** in the developer launcher to enter the [Bronze Yard](Constantinople1150/Docs/BronzeYard.md). You can also press **B** from the walk and return with the same key. When a teammate changes C++, close the game and use **P** to compile and **C** to run the duel and journal checks. After changes to art or import tools see the rebuild sequence below.
 
 | Command | Result |
 | --- | --- |
@@ -18,6 +20,9 @@ After importing the map, press **R** in the developer launcher to enter the [Bro
 | `Develop.cmd Import` | Compile and import an existing bake, then run the ground-only bread trade check. |
 | `Develop.cmd Compile` | Rebuild the Unreal editor module after a C++ edit. |
 | `Develop.cmd Play` | Start the native street walk. |
+| `Develop.cmd Arrival` | Approach Mangana in the skiff. **K** keeps an existing loadout when replaying the introduction. |
+| `Develop.cmd Chapter` | Start an isolated valley preview. The preview never writes personal chapter, journal or equipment progress. |
+| `Develop.cmd Gallery` | Inspect the equipment collection on the resident rig. |
 | `Develop.cmd Yard` | Open the native equipment and training menu in the same map. |
 | `Develop.cmd CheckYard` | Check inventory, saves, combat, sounds and 108 matchups in a temporary profile. |
 | `Develop.cmd Balance` | Show the newest Unreal check as six player builds against six trainer builds at three difficulty levels. This only reads local evidence. |

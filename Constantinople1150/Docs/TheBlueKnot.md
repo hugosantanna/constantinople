@@ -4,6 +4,8 @@ A playable side story in [Regia](../District/Regia.uproject), set on the same wa
 
 ## A first playthrough
 
+The city walk can stand alone. In the [Chapter I campaign](BellBelow.md) either bakery verdict unlocks the trip to Saint Thekla’s. Open **Tab** after the verdict to continue. The **J** shortcut now opens the campaign book once the case is resolved. Choose the bakery entry to review its outcome.
+
 1. On foot, with empty hands, press **J** to read the linen note. Press **Enter** to accept. Close with **J** or **Esc**. A controller uses **right shoulder + left stick click** and **A**.
 2. In daylight, use **M** then **0** for the well. Look to the left, approach Anna or Leontios and press **E** to greet the person. Either witness can help. Open the journal to read their account.
 3. **M** then **3** takes you near the bakery. Walk under the middle arch, turn to the seller on the left and buy a loaf. Finish the interaction. A loaf bought earlier during this walk also counts, even if you have spent your last coin. The training purse cannot pay for food.
