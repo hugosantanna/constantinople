@@ -91,12 +91,13 @@ def check_links(lots, streets, envelopes, lanes):
 
 def check_stone(streets, lanes, meshes, folder):
     surfaces,owners = [],[]
-    rises = []
+    rises,terminals = [],[]
     for i,r in enumerate(streets):
         for run in r.get('stone',[]):
             panels = np.asarray(run['treads'])
             owners.extend([i]*len(panels))
             surfaces.extend(panels)
+            terminals.extend([panels[0,:2].mean(axis=0),panels[-1,2:].mean(axis=0)])
             if run['kind']=='flight':
                 check(np.ptp(panels[:,:,2],axis=1)<.0001,'Tread out of level')
                 joint = np.linalg.norm(panels[:-1,3,:2]-panels[1:,0,:2],axis=1)<.001
@@ -119,15 +120,48 @@ def check_stone(streets, lanes, meshes, folder):
     a,b = STRtree(shapes).query(shapes,predicate='intersects')
     i,j = a[a<b],b[a<b]
     check(shp.area(shp.intersection(shapes[i],shapes[j]))<1.e-5,'Overlapping stone flags')
-    print('Stone treads and flags',len(shapes),'largest single rise in mm',round(max(rises,default=0)*1000))
+    x,y,z = np.asarray(terminals).T
+    lips = z-land.ground_z(x,y)-.027
+    check((lips>0.)&(lips<.20),'Excessive change in level at terminal edge')
+    print('Stone treads and flags',len(shapes),'largest single rise in mm',round(max(rises,default=0)*1000),
+          'largest terminal difference in mm',round(max(lips)*1000))
+
+
+def check_yards(rows, props, meshes, lots, envelopes, lanes, stops):
+    check(Counter((q['model'],*q['pose'],q['limit']) for q in rows)==Counter(tuple(r[:9]) for r in props),
+          'Missing or extra outdoor group')
+    if not rows:
+        return np.array([],dtype=object)
+    owners = {(q['block'],q['seed']) for q in lots if q['levels']}
+    check(all(tuple(r['source']) in owners for r in rows),'Outdoor group has no house')
+    check(len({(*r['source'],r['position']) for r in rows})==len(rows),'Duplicate yard assignment')
+    check(all(r[8]>0. and r[9] for r in props),'Missing scenery cutoff')
+    by_pose = {tuple(q['pose']): q for q in rows}
+    corners = np.asarray([by_pose[tuple(r[1:8])]['envelope'] for r in props])
+    objects = shp.polygons(corners)
+    _,real = placed_bounds(props,meshes)
+    check(shp.contains(objects,real),'Furnishing extends beyond tested footprint')
+    check(land.dry(*corners.transpose(2,0,1),1.99),'Wet furnishing')
+    i,j = STRtree(objects).query(objects,predicate='dwithin',distance=.175)
+    check(i==j,'Outdoor groups overlap')
+    links = shp.linestrings([[q['door'][:2],q.get('access',{}).get('path',[q['facing']])[-1]]
+                             for q in lots if q['levels']])
+    for group,distance,label in ((envelopes,.13,'envelope'),(lanes,.16,'street'),
+                                 (links,.82,'door'),([shp.Point(s[1:3]) for s in stops],1.86,'camera')):
+        check(not STRtree(group).query(objects,predicate='dwithin',distance=distance).size,
+              'Outdoor group obstructs '+label)
+    print('Exterior sets',dict(Counter(q['kind'] for q in rows)),
+          'placed triangles',sum(meshes[r[0]]['triangles'] for r in props))
+    return objects
 
 
 def audit(world, survey, folder):
     lots, streets = survey['lots'],survey['streets']
     meshes = world['meshes']
     actors = [r for r in world['actors'] if r[0].startswith('Quarter')]
-    check(not any(meshes[r[0]]['collision'] for r in actors),'Scenery has collision')
-    check(len(actors)==survey['stats']['instances'],'Actor count')
+    props = [r for r in world['actors'] if r[0].startswith('YardSet')]
+    check(not any(meshes[r[0]]['collision'] for r in actors+props),'Scenery has collision')
+    check(len(actors)+len(props)==survey['stats']['instances'],'Actor count')
     by_pose = {tuple(q['pose']): q for q in lots}
     check(len(by_pose)==len(lots),'Coincident pivots')
     check(len({(q['block'],q['seed']) for q in lots})==len(lots),'Repeated lot key')
@@ -153,23 +187,24 @@ def audit(world, survey, folder):
     i,j = tree.query(envelopes,predicate='dwithin',distance=.139)
     check(i==j,'Lot footprints overlap')
     check(not tree.query(lanes,predicate='intersects').size,'Street through lot')
-    old = [r for r in world['actors'] if not r[0].startswith('Quarter')]
+    stops = json.loads((TESTS/'QuarterFlight.json').read_text('utf8'))['stops']
+    objects = check_yards(survey.get('furnishings',[]),props,meshes,lots,envelopes,lanes,stops)
+    old = [r for r in world['actors'] if not r[0].startswith(('Quarter','YardSet'))]
     fixed = protected()
     shp.prepare(fixed)
     sites = landmark_sites.reservations()
     reserved = STRtree([shp.Polygon(s['polygon']) for s in sites])
-    for group in (envelopes,lanes):
+    for group in (envelopes,lanes,objects):
         a,b = reserved.query(group,predicate='dwithin',distance=.90)
         check(not len(a),'Entered protected area '+str([sites[j]['id'] for j in b[:10]]))
         check(~shp.intersects(fixed,group),'Conflict with original district')
     remains = existing(old,meshes,fixed)
-    check(not STRtree(remains).query(np.r_[envelopes,lanes],predicate='intersects').size,
+    check(not STRtree(remains).query(np.r_[envelopes,lanes,objects],predicate='intersects').size,
           'Conflict with visible older model bounds')
     check_roofs(lots,meshes,folder)
     check_lanes(streets,lanes,folder)
     check_links(lots,streets,envelopes,lanes)
     check_stone(streets,lanes,meshes,folder)
-    stops = json.loads((TESTS/'QuarterFlight.json').read_text('utf8'))['stops']
     check(len(stops)==14 and all(s[7] and 40<=s[9]<=90 for s in stops),'Flight contract')
     low = [shp.Point(r[1:3]) for r in stops if r[0] in ('Joinery','CisternLane','StreetBend','WestOfCourse')]
     check(shp.distance(low,lanes[STRtree(lanes).nearest(low)])<.10,'Camera outside lane')
