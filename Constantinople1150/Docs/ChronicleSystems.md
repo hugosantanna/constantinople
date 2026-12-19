@@ -13,6 +13,8 @@ python -X utf8 serve.py --page systems --open
 
 At [Sparring yard](http://127.0.0.1:11500/Systems/lab.html), choose **Courier**, **Leon**, **Early guard**. Pin the baseline. Equip **Hand wraps** and eat a **Mese loaf**. Keep the first seed at 1150. Together the two purchases cost the starting purse in the campaign. The lab issues free test equipment. Inspect the same bout in both runs with **Restore**. Follow the yellow stamina trace to a broken guard. The two ribbons show wind-up, contact diamonds and recovery. Click a log entry or drag the timeline to review a contact.
 
+For a delivery test, start with the default Courier, tick **Fill spare capacity with loaves** and pin that result. Open **Road** and choose **Relay pace**. Follow **Field test** to compare the uninterrupted sprint, time spent catching your breath and actual pack mass. The gold values below changed readings are the pinned measurements. Click the current lesson there to return to the tree. Select a parent to try just its basic lesson. **Clear** in the apprenticeship panel removes both choices.
+
 **Export tuning** writes a flat JSON object of 12 numbers. **Import tuning** validates a file up to 16 KiB and supplies defaults for omitted fields. Fighter choices and test inputs stay in the tab. The lab neither reads nor writes campaign saves. Use **PT** or [open in Brazilian Portuguese](http://127.0.0.1:11500/Systems/lab.html?lang=pt).
 
 ## Starting point and interpretation
@@ -38,8 +40,33 @@ Chronicle keeps the purse, bread price and unmodified speed references. It exten
 * Might raises health, carrying capacity and damage. Agility improves speed, stamina and recovery. Insight widens the parry window and reduces some equipment prices. A purchase always costs more than its resale value.
 * The padded vest absorbs more damage. Above half the carrying limit, added mass slows movement and increases stamina costs. The sash adds 3 kg of capacity. Hand wraps reduce guard cost before rounding.
 * A meal restores resources immediately. Bread adds 12 maximum stamina, figs add 4 stamina recovery per second. The latest meal replaces the previous bonus. The effect ends at victory, defeat or surrender. Eating and resting require peace.
-* Experience thresholds are cumulative, starting at 50 and 125. Each new level awards one point. Train a stat up to rank 6, with an overall level cap of 13. A later talent tree can listen for `levelUp` and `trained`. Adding persistent talent choices requires a versioned save migration.
+* Experience thresholds are cumulative, starting at 50 and 125. Each new level awards one point. Train a stat up to rank 6, with an overall level cap of 13. Apprenticeships use experience as a threshold and leave all of those points available.
 * A quest item such as `blue_strip` or `wax_tablet` weighs nothing and cannot be sold or stashed. An equipped copy remains inside the pack's count. `available` subtracts that copy. Quest and duel receipts share `claimed`, so prefix new keys by feature.
+
+### Apprenticeships · Aprendizado
+
+The three schools are fictional **D/E** ways to learn from a livelihood. A background invites the player into one school. The work they take on opens others. The default character has no active lessons. Each peaceful ending of the investigation can open all three schools and reach 50 XP with no repeat jobs.
+
+| School | Any one invitation suffices | Basic lesson |
+| --- | --- | --- |
+| The porters’ road · Caminho dos carregadores (`road`) | Courier, Anna’s order (`loaf_order`) or accepting The Fourth Cup (`market:fourth:accept`) | Half the penalties above half capacity, same carrying limit, 8% lower sprint cost |
+| The practice yard · Pátio de treino (`yard`) | Porter, any first victory (`duel:*`) or settling Leon’s claim (`loaf_settlement`) | An extra 0.10 s to land a counter after a parry or a successful sidestep |
+| The workbench · Bancada de ofício (`bench`) | Scribe, Irene’s account (`loaf_weaver`), any completed pottery delivery or the quay inquiry | Save a coin on the first eligible weapon or padded vest in the journey |
+
+Choose one school, then one of its two specialties at 50 XP. Leave at any time outside a bout to try another combination. Learning and leaving preserve health, fatigue, meals, pack contents, prices already paid and receipts. Effects come from the current path in [apprenticeship.mjs](../Chronicle/Systems/apprenticeship.mjs). A new choice never changes an item definition.
+
+| School | Specialty | Benefit | Cost |
+| --- | --- | --- | --- |
+| Road | Relay pace · Passo de revezamento (`relay`) | 5% faster sprint at 75% of ordinary cost, replacing the school’s 92% rate | Recovery starts 0.30 s later |
+| Road | Slip the blow · Esquiva rente (`slip`) | Escaping an incoming hit refunds 80% of the actual sidestep spend | Guard cost rises 15% |
+| Yard | First touch · Primeiro toque (`riposte`) | Quick counter deals 1.95× base damage | Heavy counter falls to 1.25× |
+| Yard | Full turn · Giro completo (`drive`) | Heavy counter deals 1.90× | Quick counter falls to 1.20× |
+| Bench | A measured meal · Refeição na medida (`ration`) | Recover 4 extra stamina per second while fed | Recover 2 less per second without a meal |
+| Bench | Steady grip · Pegada firme (`grip`) | 25% lower guard cost before rounding | Parry window narrows by 0.04 s |
+
+The bench discount applies after Insight and only above the floor of resale plus one coin. A bulk order gets one discount on its first unit. The purchase records `apprentice:bench:rebate` in the same transaction. Previews, unsuccessful orders, food, accessories and prices already at the floor leave it unused. Selling, changing schools, dressing and reloading cannot renew it. `quote` gives the first unit price, while a successful trade event includes `qty`, first-unit `price` and the complete positive `total`.
+
+Use `apprenticeship(game, 'en')` or `apprenticeship(game, 'pt')` from the public interface. Each entry in `schools` has localized `name`, `description`, `unlock`, `unlocked`, `active`, `ok`, `reason` and `specialties`. The top-level `school`, `specialty` and `active` are IDs or null. `rank`, `nextXp` and `reset` describe progress and whether leaving is possible. A successful change emits an `apprenticeship` event with the previous and current paths in `previous` and `talents`.
 
 ### Use the same transactions in every interface
 
@@ -67,12 +94,15 @@ const resumed = load(save(game));
 | `buy`, `sell`, `stash`, `take` | Item `id` and optional positive `qty` |
 | `equip`, `unequip`, `use` | Item `id`. Replace the last weapon by equipping another. |
 | `train`, `rest` | Stat `id` for training. Rest restores health and stamina. |
+| `learn`, `unlearn` | School or specialty `id` for learning. Leaving clears this path. |
 | `grant`, `pay` | Unsigned `items` and `coins`, optional receipt `key`. Grants also allow `xp`. |
 | `duel` | `id` of `spar`, `leon` or `master` |
 | `guard` | Boolean `held` on press and release |
 | `attack`, `heavy`, `dodge`, `yield` | No additional fields |
 
-`save` validates and serializes version 1. `load` validates a JSON string or object and returns an independent state. Invalid saves throw before installation. Keep the old session until all world, story and game sections validate. Save world position, headings, camera, input ownership and story state in the outer application. Release held guard when input focus is lost. Freeze the simulation while a menu owns the clock.
+`save` validates and serializes player state version 2. The outer campaign remains version 1. `load` accepts a string or object. A legacy player record must have exactly the original keys. Migration adds an empty `talents` array and updates the inner version. Both paths validate inventory, receipts, stat totals, active swings and timing. Version 2 additionally checks the invitation, parent and earned XP for each learned node. No branch is inferred from an old build or receipt.
+
+Invalid saves throw before installation. Keep the old session until all world, story and game sections validate. Save world position, headings, camera, input ownership and story state in the outer application. Release held guard when input focus is lost. Freeze the simulation while a menu owns the clock.
 
 ### Resolve a frame
 
@@ -81,6 +111,8 @@ const resumed = load(save(game));
 3. Call `advance(game, seconds, { distance, facing, enemyFacing, lineOfSight, sprinting, moving })`. Supply centre distance in metres and booleans for the other fields. Contact uses the geometry supplied for that call. Subdivide long frames with fresh positions if movement could cross a reach boundary. The 100 Hz rules retain the fractional tick between calls.
 4. Read `inspect` again. `player` and `enemy` expose action, phase, elapsed time, duration, contact time, reach and progress. Map a clip's apex to `contact` and its tail to `duration`. The opening of a swing emits `attack`. Only a `hit` event changes health. Reaction, guard break, miss and parry can interrupt a pose. Treat an empty `enemy` as peaceful.
 5. Process `duelEnd` once. Results are `won`, `lost` or `yielded`. A first victory can grant a receipt. Defeat leaves the player alive. Keep a dialogue exit and a nonviolent route available.
+
+For comparisons, `inspect` includes `sprintDelay`, `dodgeRefund`, `parryCounter`, `evadeCounter` and both strikes’ `counterDamage`. They describe the next move. A sidestep in progress retains its original spend through live tuning changes.
 
 For an Unreal port, convert centre distances from centimetres once at the boundary. Reuse the baker's commit-at-contact convention. Reproduce the fixed ticks, apex timing and receipts in native code before feeding HUD, animation and audio. Compare a recorded action sequence with the Node tests. Verify the visitor walk, cancellations and trade review separately after any port.
 
@@ -115,10 +147,15 @@ Run from `Constantinople1150/Chronicle`. The browser check uses the project's Py
 node --test
 node Systems/balance.mjs
 node Systems/balance.mjs --count 24 --seed 1150 --json
+node Systems/balance.mjs --study --laden
+node Systems/balance.mjs --study --encounter master --strategy quick
+node Systems/balance.mjs --study --encounter master --strategy counter
+node Systems/balance.mjs --build runner --encounter leon --strategy guard --accessory wraps --meal bread
+node Systems/balance.mjs --talent slip --strategy evade --jitter 120 --json
 python -X utf8 Systems/test/lab_smoke.py --screenshots
 ```
 
-Pass an exported JSON path as the first argument to `balance.mjs` to compare a change. The report covers all three backgrounds, three encounters and four input strategies. The smoke check opens its own loopback port. Optional screenshots go to ignored `Work/Systems`.
+Pass an exported JSON path as the first argument to `balance.mjs` to compare a change. The default report covers all three backgrounds, three encounters and five input strategies. `--study` compares the same inputs across no school, three schools and six specialties. The default study pairs Courier and Leon with sidestep inputs. `--help` lists the controls. The smoke check opens its own loopback port. Optional screenshots go to ignored `Work/Systems`.
 
 The first pass exhausted successful sidesteps too quickly. Tracking spending at input time exposed the problem. A refund only when an incoming strike would otherwise connect rewarded good timing while preserving the cost of empty dodges. The first interface pass also used the same identifier for a button and its SVG symbol. The browser check now asserts unique IDs and exercises reset, replay, file roundtrip, rejection, language, widths 320–1440 px and a browser without workers.
 
@@ -133,4 +170,24 @@ With starter equipment and default tuning, 24 trials per row, first seed 1150, 2
 | Leon | Timed parry | 24 | 6.72 |
 | The old hand | Timed parry | 14 | 10.745 |
 
-Adding hand wraps and bread brought the Courier's early guard against Leon to 20 wins in the same 24 trials. The [simulation](../Chronicle/Systems/simulation.mjs) drives game inputs along one clear lane from 2.85 m apart. Timed responses use the exposed contact signal plus seeded error. Seed spacing is 7919, wrapping through 1–999999. Only the lab cuts off a bout after 60 s. Health at defeat is measured before recovery. The model omits sprinting, terrain, line-of-sight changes and camera motion. These are regression cases. Human difficulty, footing, animation quality and feel still require playtests in the street.
+Adding hand wraps and bread brought the Courier's early guard against Leon to 20 wins in the same 24 trials. The [simulation](../Chronicle/Systems/simulation.mjs) drives game inputs along one clear lane from 2.85 m apart. Timed responses use the exposed contact signal plus seeded error. Seed spacing is 7919, wrapping through 1–999999. Only the lab cuts off a bout after 60 s. Health at defeat is measured before recovery. The bout model omits sprinting, terrain, line-of-sight changes and camera motion. These are regression cases. Human difficulty, footing, animation quality and feel still require playtests in the street.
+
+### Apprenticeship comparison
+
+The development pass began at `5e28577`. The reference encounter is the agreed bout with Leon at Exchange/Stalls, with the campaign at dawn. The browser yard is a separate dashboard using the Dawn Approach image. It needs no 3D profile. Its independent field test runs from full stamina until exhaustion, then counts recovery ticks until running is available again. The two shop prices are independent initial quotes. Delivery loads use ordinary 450 g loaves. Test specialties receive 50 XP on a disposable character with the level point unspent.
+
+With the same seeds, 10 choices, three backgrounds and seven combinations of encounter and response produced 5,040 simulated bouts. The Courier against the old hand showed the cost of favouring the wrong counter. Timed parry attempts a heavy return when there is enough time. Parry and tap favours the quicker contact.
+
+| Courier lesson | Parry and tap, wins / 24 | Timed parry, wins / 24 |
+| --- | ---: | ---: |
+| None | 12 | 14 |
+| First touch | 14 | 11 |
+| Full turn | 4 | 15 |
+
+The Courier carries fourteen spare loaves at 8.05 kg total, just under 8.20 kg. The first sprint covers 34.2 m untrained, 42.1 m on the road and 54.4 m with Relay pace. Recovery until another sprint takes 2.22, 2.22 and 2.52 s respectively. With an ordinary light pack and no sprinting, Relay pace leaves the simulated duel unchanged.
+
+An early Slip the blow returned 70% and charged 20% extra for guarding. Across all three backgrounds the sidestep strategy won 56 of 72 bouts against Leon, below 60 without lessons. An 80% refund with a 15% guard surcharge reached 61 of 72, rising to 67 with ±120 ms timing error. A 90% refund with a 25% surcharge also reached 67, but won only 17 of 72 against the old hand at ±200 ms compared with 20 at the chosen values. All variants charged full price for an empty dodge.
+
+The compatibility check replayed 15 campaign envelopes generated from the old rules, covering every new background, a live swing in each and all nine combinations of background and peaceful ending. The committed test recreates the legacy key set around an active campaign in memory. It needs the prepared district. Saved journeys and generated screenshots stay outside source control.
+
+The development check passed 44 Systems tests and the full 134-test Chronicle run. Headless Chrome exercised both languages at widths from 320 to 1440 px, including a 1280 × 720 laptop layout, pinned measurements, trial lessons, a loaded pack, replay and a fallback without workers. This dashboard check measures rules and layout. A separate in-game playtest is still needed to judge challenge and movement by hand.

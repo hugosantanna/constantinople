@@ -1,4 +1,5 @@
 import { catalog, defaults, record, validateTuning } from './catalog.mjs';
+import { BENCH_RECEIPT, technique, trainingReason } from './apprenticeship.mjs';
 
 const { items, builds, stats } = catalog;
 export const STAT_CAP = 6;
@@ -37,34 +38,40 @@ function capacityOf(s, equipment) {
 
 export function attributes(s) {
     const { might, agility, insight } = s.stats;
+    const skill = technique(s);
     const weapon = items[s.equipment.weapon];
     const armor = items[s.equipment.armor];
     const accessory = items[s.equipment.accessory];
     const meal = items[s.meal];
     const weight = mass(s.inventory);
     const capacity = capacityOf(s, s.equipment);
-    const load = Math.max(0, weight / capacity - .5) * 2;
+    const load = Math.max(0, weight / capacity - .5) * 2 * skill.loadPenalty;
     const speedScale = 1 + .026 * (agility - 2) - .14 * load;
     const damage = (1 + .075 * (might - 2)) * s.tuning.damage;
     const cost = s.tuning.staminaCost * (1 + .12 * load);
-    const strike = def => ({
-        ...def, damage: Math.round(def.damage * damage), cost: Math.ceil(def.cost * cost),
-    });
+    const strike = (def, bonus) => {
+        const base = Math.round(def.damage * damage);
+        return { ...def, damage: base, cost: Math.ceil(def.cost * cost), counterDamage: Math.round(base * bonus) };
+    };
+    const mealRegen = meal ? (meal.bonusRegen ?? 0) + skill.fedRegen : skill.hungryRegen;
+    const dodgeCost = Math.ceil(22 * cost);
     return {
         maxHp: 80 + 10 * might,
         maxStamina: 80 + 10 * agility + (meal?.bonusStamina ?? 0),
-        regen: round((14 + 1.6 * agility + (meal?.bonusRegen ?? 0)) * s.tuning.staminaRegen),
+        regen: round((14 + 1.6 * agility + mealRegen) * s.tuning.staminaRegen),
         speed: round(s.tuning.walkSpeed * speedScale),
-        sprintSpeed: round(s.tuning.sprintSpeed * speedScale),
-        sprintCost: round(12 * cost),
+        sprintSpeed: round(s.tuning.sprintSpeed * speedScale * skill.runSpeed),
+        sprintCost: round(12 * cost * skill.runCost),
+        sprintDelay: skill.runDelay,
         protection: armor?.protection ?? 0,
-        dodgeCost: Math.ceil(22 * cost),
-        guardCost: (accessory?.guardCost ?? 1) * cost,
-        parryWindow: round(s.tuning.parryWindow + .025 * (insight - 1)),
+        dodgeCost, dodgeRefund: Math.floor(dodgeCost * skill.evasionRefund),
+        guardCost: (accessory?.guardCost ?? 1) * cost * skill.guardCost,
+        parryWindow: round(s.tuning.parryWindow + .025 * (insight - 1) + skill.parryShift),
+        evadeCounter: skill.evadeCounter, parryCounter: skill.parryCounter,
         weight, capacity,
         weapon: {
             ...weapon, reach: round(weapon.reach * s.tuning.reach),
-            attack: strike(weapon.attack), heavy: strike(weapon.heavy),
+            attack: strike(weapon.attack, skill.quickCounter), heavy: strike(weapon.heavy, skill.heavyCounter),
         },
         nextXp: s.level < MAX_LEVEL ? threshold(s.level + 1) : null,
     };
@@ -76,7 +83,7 @@ export function createGame(build = 'runner', tuning = defaults) {
     if (!tuned.ok) throw new RangeError('Invalid tuning fields: ' + tuned.errors.join(', '));
     const origin = builds[build];
     const s = {
-        version: 1, build, stats: { ...origin.stats },
+        version: 2, build, stats: { ...origin.stats }, talents: [],
         hp: 0, stamina: 0, coins: 3, xp: 0, level: 1, points: 0,
         inventory: { [origin.weapon]: 1, linen: 1 },
         stash: {}, equipment: { weapon: origin.weapon, armor: 'linen', accessory: null },
@@ -94,11 +101,19 @@ export function available(s, id) {
     return (s.inventory[id] ?? 0) - Number(Object.values(s.equipment).includes(id));
 }
 
-export function quote(s, id) {
-    if (!known(items, id)) return { buy: 0, sell: 0 };
+function terms(s, id) {
     const { price, sell } = items[id];
     const discount = price >= 3 ? Math.floor((s.stats.insight - 1) / 2) : 0;
-    return { buy: price ? Math.max(sell + 1, price - discount) : 0, sell };
+    const buy = price ? Math.max(sell + 1, price - discount) : 0;
+    const eligible = items[id].slot === 'weapon' || id === 'quilted';
+    const rebate = eligible && buy > sell + 1 && s.talents[0] === 'bench' && !s.claimed.includes(BENCH_RECEIPT);
+    return { buy, sell, rebate };
+}
+
+export function quote(s, id) {
+    if (!known(items, id)) return { buy: 0, sell: 0 };
+    const { buy, sell, rebate } = terms(s, id);
+    return { buy: buy - Number(rebate), sell };
 }
 
 function changeCount(bag, id, n) {
@@ -222,6 +237,14 @@ export function manage(s, action) {
     const { type, id, qty = 1 } = action;
     if (type === 'grant' || type === 'pay') return unsignedTransfer(s, action);
     if (type === 'train') return train(s, id);
+    if (type === 'learn' || type === 'unlearn') {
+        if (type === 'learn' && typeof id !== 'string') return fail('invalid');
+        const reason = trainingReason(s, type === 'learn' ? id : null);
+        if (reason) return fail(reason);
+        const previous = s.talents;
+        s.talents = type === 'learn' ? [...previous, id] : [];
+        return success([{ type: 'apprenticeship', previous, talents: [...s.talents] }]);
+    }
     if (type === 'rest') {
         const { maxHp, maxStamina } = attributes(s);
         s.hp = maxHp;
@@ -236,11 +259,15 @@ export function manage(s, action) {
     if (!integer(qty, 1, STACK)) return fail('invalid');
     if (type === 'stash' || type === 'take') return transfer(s, id, qty, type === 'stash');
     if (type === 'buy' || type === 'sell') {
-        const price = quote(s, id)[type];
+        const prices = terms(s, id), price = prices[type];
         if (!price) return fail('notForSale');
         const delta = type === 'buy' ? qty : -qty;
-        const result = apply(s, { coins: -delta * price, items: { [id]: delta } });
-        if (result.ok) result.events.push({ type, id, qty, price });
+        // The rebate applies to one unit in the entire journey. A failed
+        // order, a fitting-room preview or a resale cannot consume or renew it.
+        const rebate = Number(type === 'buy' && prices.rebate);
+        const result = apply(s, { coins: -delta * price + rebate, items: { [id]: delta },
+            key: rebate ? BENCH_RECEIPT : undefined });
+        if (result.ok) result.events.push({ type, id, qty, price: price - rebate, total: price * qty - rebate });
         return result;
     }
     if (qty !== 1) return fail('invalid');

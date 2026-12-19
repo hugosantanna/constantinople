@@ -178,6 +178,12 @@ const messages = {
     busy: text('Finish the movement first.', 'Termine o movimento primeiro.'),
     points: text('Earn another training point.', 'Ganhe mais um ponto de treino.'),
     maxStat: text('Already at the limit.', 'Limite atingido.'),
+    noSchool: text('No apprenticeship selected.', 'Nenhum aprendizado selecionado.'),
+    schoolLocked: text('Meet the school’s entry requirement first.', 'Cumpra o requisito de entrada primeiro.'),
+    learned: text('Already practising this lesson.', 'Você já pratica esta lição.'),
+    schoolFirst: text('Join this school first.', 'Entre nesta escola primeiro.'),
+    leaveSchool: text('Leave your current apprenticeship first.', 'Encerre o aprendizado atual primeiro.'),
+    specialtyXp: text('Reach 50 XP to choose a specialty.', 'Chegue a 50 XP para escolher uma especialidade.'),
     tuning: text('Check the tuning values.', 'Confira os valores de ajuste.'),
     time: text('Invalid simulation interval.', 'Intervalo de simulação inválido.'),
 };

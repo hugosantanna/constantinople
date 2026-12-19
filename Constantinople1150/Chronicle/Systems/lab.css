@@ -149,7 +149,7 @@ nav a svg { color: var(--gold); }
   min-width: 0;
   scroll-margin-top: 12px;
 }
-.loadout, .sliders, .outcomes { padding: 0 var(--pad) var(--pad); }
+.loadout, .sliders, .outcomes, .field-test { padding: 0 var(--pad) var(--pad); }
 .cap { min-height: 57px; border-bottom: 1px solid var(--rule); margin-bottom: 13px; }
 .flourish { height: 7px; width: 7px; border: 1px solid var(--gold); transform: rotate(45deg); margin-right: 4px; }
 .select-field { display: grid; grid-template-columns: minmax(64px, .87fr) minmax(0, 1.55fr); align-items: center; gap: 5px; margin-top: 8px; }
@@ -159,6 +159,47 @@ nav a svg { color: var(--gold); }
 #ranks > div + div { border-left: 1px solid var(--rule); }
 #ranks dt { font-size: .84rem; color: var(--muted); }
 #ranks dd { font-size: 1.3rem; color: var(--gilt); }
+#lessons h3 { margin: 11px 0 6px; }
+#clear-talent {
+  order: 1;
+  border: 0;
+  background: none;
+  font-size: .85rem;
+  letter-spacing: normal;
+  height: 28px;
+  padding: 0 2px;
+  color: var(--gilt);
+}
+#clear-talent:enabled:hover { text-decoration: underline; }
+.school-list, .branches { display: grid; gap: 5px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.branches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#branches { display: block; width: 100%; height: 15px; }
+#branches path { stroke: var(--gold); stroke-width: 1; fill: none; vector-effect: non-scaling-stroke; }
+.school-list button, .branches button {
+  white-space: normal;
+  padding: 4px 2px;
+  font-size: .88rem;
+  line-height: 1.1;
+  min-height: 32px;
+  height: auto;
+}
+#lessons [aria-pressed=true] { color: var(--shade); background-color: var(--gilt); }
+#lessons [aria-pressed=true]:hover { background-color: var(--cream); }
+#lesson-summary { font-size: .88rem; margin-top: 8px; }
+.lesson-jump { margin-top: 9px; justify-content: start; gap: 14px; font-size: .89rem; }
+.lesson-jump a { color: var(--gilt); border-bottom: 1px solid var(--rule); }
+.lesson-jump a:hover { border-color: var(--gilt); }
+#lessons { scroll-margin-top: 15px; }
+.cargo {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  font-size: .89rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+#cargo { accent-color: var(--gilt); cursor: pointer; width: 16px; height: 16px; margin: 0; }
 #kit-values { font-size: .88rem; margin-top: 14px; color: var(--muted); line-height: 1.6; }
 #kit-values div { display: flex; justify-content: space-between; }
 #kit-values b { font-weight: 600; color: var(--cream); }
@@ -257,9 +298,29 @@ tbody tr { cursor: pointer; }
 tbody tr:hover { background: #334646; }
 tbody tr.active { background: #c8a36921; box-shadow: inset 3px 0 var(--gold); }
 td button { color: var(--gilt); font-size: inherit; padding: 0; border: 0; background: none; height: auto; }
+#field-lesson { color: var(--gilt); font-size: .92rem; text-align: right; border-bottom: 1px solid var(--rule); }
+#field-lesson:hover { border-color: var(--gilt); }
+.field-test dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 6%;
+}
+.field-test dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--rule-soft);
+  font-size: .93rem;
+}
+.field-test dt { color: var(--muted); }
+.field-test dd { font-weight: 600; white-space: nowrap; text-align: right; }
+.field-test dd small { display: block; font-weight: 450; color: var(--gilt); font-size: .82rem; }
+.field-test[aria-busy=true] dl { opacity: .55; }
 details { margin: 20px 0 0; padding: 16px 0 35px; border-top: 1px solid var(--rule); }
 summary { color: var(--gilt); font-weight: 600; width: fit-content; max-width: 100%; }
-#method { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin: 15px 0; line-height: 1.45; }
+#method { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px 30px; margin: 15px 0; line-height: 1.45; }
 @media (max-width: 1280px) {
   .wrap { width: 96%; }
   .workspace { grid-template-columns: minmax(238px, 22fr) minmax(0, 54fr) minmax(240px, 24fr); }
@@ -338,6 +399,10 @@ summary { color: var(--gilt); font-weight: 600; width: fit-content; max-width: 1
   th:last-child, td:last-child { padding-right: 8px; }
   #ranks dt, .range-head label, .select-field select { font-size: 1rem; }
   .select-field select { height: 38px; }
+  .school-list button, .branches button { min-height: 38px; font-size: .96rem; }
+  .cargo, #lesson-summary { font-size: .96rem; }
+  .field-test dl { grid-template-columns: minmax(0, 1fr); }
+  #field-lesson { max-width: 50%; }
   .range { margin-top: 13px; }
 }
 @media (max-width: 380px) {

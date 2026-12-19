@@ -14,6 +14,7 @@ import serve
 
 def ready(page):
     expect(page.locator('#outcomes')).to_have_attribute('aria-busy', 'false', timeout=15000)
+    expect(page.locator('#field')).to_have_attribute('aria-busy', 'false')
     expect(page.locator('#seeds button:enabled')).to_have_count(24)
     expect(page.locator('#trace rect').first).to_be_visible()
     page.evaluate('document.fonts.ready')
@@ -21,7 +22,8 @@ def ready(page):
 
 def check_layout(page, name, screenshots):
     ready(page)
-    overflow = page.evaluate("""() => [...document.querySelectorAll('html, .panel, .scroll, .transport, .score, .mast .wrap')]
+    overflow = page.evaluate("""() => [...document.querySelectorAll(
+       'html, .panel, .scroll, .transport, .score, .mast .wrap, #lessons button, .field-test dl > div')]
        .filter(e => e.scrollWidth > e.clientWidth + 1)
        .map(e => [e.id || e.className || e.tagName, e.clientWidth, e.scrollWidth])""")
     assert not overflow, (name, overflow)
@@ -37,9 +39,75 @@ def set_file(page, data):
     })
 
 
+def exercise_lessons(page, screenshots):
+    loc = page.locator
+    original = loc('#scores').inner_text()
+    expect(loc('#branches')).to_be_hidden()
+    expect(loc('#clear-talent')).to_be_disabled()
+    expect(loc('#metric-sprint')).to_have_text('43.9 m')
+    loc('#cargo').check()
+    ready(page)
+    expect(loc('#kit-values')).to_contain_text('14 loaves')
+    expect(loc('#metric-sprint')).to_have_text('34.2 m')
+    loc('#lesson-road').click()
+    expect(loc('#branches')).to_be_visible()
+    expect(loc('#specialties button:visible')).to_have_count(2)
+    loc('#lesson-relay').click()
+    ready(page)
+    expect(loc('#lesson-road')).to_have_attribute('aria-pressed', 'true')
+    expect(loc('#lesson-relay')).to_have_attribute('aria-pressed', 'true')
+    expect(loc('#lesson-summary')).to_contain_text('0.30 s')
+    expect(loc('#metric-sprint')).to_have_text('54.4 m')
+    expect(loc('#metric-regain')).to_have_text('2.52 s')
+    loc('#pin-baseline').click()
+    expect(loc('#pinned')).to_contain_text('Relay pace')
+    loc('#lesson-slip').click()
+    ready(page)
+    # The 14-loaf pack also increases the cost of a step and a block.
+    expect(loc('#metric-refund')).to_have_text('19')
+    expect(loc('#metric-blockCost')).to_have_text('19')
+    expect(loc('#prior-sprint')).to_have_text('Pinned 54.4 m')
+    expect(loc('#prior-regain')).to_have_text('Pinned 2.52 s')
+    expect(loc('#prior-carried')).to_have_count(0)
+    loc('#lesson-yard').click()
+    expect(loc('#lesson-slip')).to_be_hidden()
+    loc('#lesson-riposte').click()
+    loc('#pick-strategy').select_option('quick')
+    ready(page)
+    expect(loc('#metric-returns')).to_have_text('31 / 40')
+    assert float(loc('#metric-quickCounters').inner_text()) > 0
+    expect(loc('#metric-heavyCounters')).to_have_text('0.00')
+    loc('#cargo').uncheck()
+    loc('#lesson-bench').click()
+    loc('#lesson-grip').click()
+    ready(page)
+    expect(loc('#metric-parryTime')).to_have_text('120 ms')
+    expect(loc('#metric-quotes')).to_have_text('5 / 4')
+    expect(loc('#prior-carried')).to_have_text('Pinned 8.05 / 8.20 kg')
+    loc('.lesson-jump a[href="#field"]').click()
+    assert page.url.endswith('#field')
+    loc('#field-lesson').click()
+    assert page.url.endswith('#lessons')
+    check_layout(page, 'training', screenshots)
+    loc('#restore').click()
+    ready(page)
+    expect(loc('#cargo')).to_be_checked()
+    expect(loc('#lesson-relay')).to_have_attribute('aria-pressed', 'true')
+    expect(loc('#field-lesson')).to_have_text('Relay pace')
+    expect(loc('#field small')).to_have_count(0)
+    loc('#clear').click()
+    loc('#clear-talent').click()
+    loc('#cargo').uncheck()
+    ready(page)
+    expect(loc('#field-lesson')).to_have_text('No lessons')
+    expect(loc('#branches')).to_be_hidden()
+    assert loc('#scores').inner_text() == original
+
+
 def exercise(page, screenshots):
     loc = page.locator
     check_layout(page, 'desktop', screenshots)
+    exercise_lessons(page, screenshots)
     ids = loc('[id]').evaluate_all('nodes => nodes.map(n => n.id)')
     assert len(ids) == len(set(ids)), 'Duplicate control or symbol ID'
     original = loc('#scores').inner_text()
@@ -131,8 +199,17 @@ def exercise(page, screenshots):
     page.reload()
     ready(page)
     expect(loc('#seed')).to_have_value('1150')
+    loc('#lesson-bench').click()
+    loc('#lesson-ration').click()
+    loc('#cargo').check()
     loc('#language').click()
     ready(page)
+    expect(loc('#field-lesson')).to_have_text('Refeição na medida')
+    expect(loc('#metric-recovery')).to_have_text('16,8')
+    expect(loc('#kit-values')).to_contain_text('14 pães')
+    loc('#pick-meal').select_option('bread')
+    ready(page)
+    assert float(loc('#metric-recovery').inner_text().replace(',', '.')) > 22
     for width in [1111, 1024, 920, 821, 820, 760, 581, 580, 390, 320]:
         page.set_viewport_size({'width': width, 'height': 844})
         check_layout(page, 'width-' + str(width), screenshots and width in {920, 390, 320})
@@ -142,7 +219,10 @@ def exercise(page, screenshots):
     loc('#pick-weapon').select_option('sword')
     loc('#pick-accessory').select_option('wraps')
     loc('#pick-armor').select_option('quilted')
+    loc('#lesson-road').click()
+    loc('#lesson-slip').click()
     check_layout(page, 'compact', screenshots)
+    expect(loc('#prior-recovery')).to_contain_text('Referência')
 
 
 def run(url, channel, screenshots):
@@ -169,10 +249,14 @@ def run(url, channel, screenshots):
         page.goto(url + 'Systems/lab.html?lang=pt')
         ready(page)
         expect(page.locator('#pair')).to_have_text('Mensageiro × Leão')
+        page.locator('#lesson-yard').click()
+        page.locator('#lesson-drive').click()
+        ready(page)
+        expect(page.locator('#metric-returns')).to_have_text('19 / 61')
         context.close()
         browser.close()
     assert not errors, errors
-    print('Passed sparring yard checks for controls, replay, JSON, fallback and layouts at 320–1440 px.')
+    print('Passed sparring yard checks for lessons, cargo, controls, replay, JSON, fallback and layouts at 320–1440 px.')
 
 
 def main():

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { catalog, defaults, inspect, limits, save } from '../index.mjs';
-import { batch, outfit, scenario, strategies, trial } from '../simulation.mjs';
+import { batch, fieldTest, outfit, scenario, strategies, talentIds, trial } from '../simulation.mjs';
 
 test('every level-one test kit is legal, saved normally and independent of the campaign purse', () => {
     for (const build of Object.keys(catalog.builds))
@@ -22,11 +22,77 @@ test('the lab rejects unknown fighters, mistyped slots, impossible timing and un
     for (const invalid of [
         { strategy: 'toString' }, { encounter: ['leon'] }, { build: 'unknown' },
         { weapon: 'quilted' }, { meal: 'staff' }, { accessory: ['wraps'] }, { armor: 'blue_strip' },
+        { talent: 'constructor' }, { talent: ['yard'] }, { talent: '' }, { laden: 1 }, { laden: 'true' },
         { seed: NaN }, { seed: 0 }, { seed: 1000000 }, { reaction: '300' },
         { reaction: 1 }, { reaction: 810 }, { jitter: -1 }, { jitter: 400.5 }, { unknown: 1 },
     ]) assert.throws(() => trial(invalid), RangeError);
     for (const count of [0, .5, '50', NaN, 1001]) assert.throws(() => batch({}, {}, count), RangeError);
     assert.throws(() => trial({}, { damage: 2.01 }), RangeError);
+});
+
+test('lesson trials spend no stat points and load real loaves up to the same carrying limit', () => {
+    assert.equal(talentIds.length, 9);
+    for (const build of Object.keys(catalog.builds))
+    for (const talent of [null, ...talentIds])
+    for (const accessory of [null, 'sash']) {
+        const options = { build, accessory, talent, meal: 'figs', laden: true };
+        const s = outfit(options), v = inspect(s), result = fieldTest(options);
+        assert.deepEqual(s.stats, catalog.builds[build].stats);
+        assert.equal(s.coins, 3);
+        assert.equal(s.xp, s.talents.length === 2 ? 50 : 0);
+        assert.equal(s.points, s.talents.length === 2 ? 1 : 0);
+        assert.equal(s.talents.at(-1) ?? null, talent);
+        assert.equal(result.loaves, s.inventory.bread);
+        assert.equal(result.weight, v.weight);
+        assert.ok(result.weight <= result.capacity && result.weight + catalog.items.bread.weight > result.capacity);
+        assert.doesNotThrow(() => save(s));
+    }
+});
+
+test('a paired field test isolates sprinting, meals, shop prices and defensive costs from the bout', () => {
+    const base = fieldTest(), loaded = fieldTest({ laden: true });
+    const road = fieldTest({ talent: 'road', laden: true });
+    const relay = fieldTest({ talent: 'relay', laden: true });
+    assert.ok(base.sprint.distance > loaded.sprint.distance);
+    assert.ok(relay.sprint.distance > road.sprint.distance && road.sprint.distance > loaded.sprint.distance);
+    assert.equal(relay.loaves, loaded.loaves);
+    assert.equal(Math.round((relay.sprint.wait - road.sprint.wait) * 100), 30);
+    const fed = fieldTest({ talent: 'ration', meal: 'bread' });
+    const hungry = fieldTest({ talent: 'ration' });
+    assert.equal(fed.regen, fieldTest({ meal: 'bread' }).regen + 4);
+    assert.equal(hungry.regen, base.regen - 2);
+    assert.ok(fed.sprint.wait < hungry.sprint.wait);
+    const grip = fieldTest({ talent: 'grip' }), slip = fieldTest({ talent: 'slip' });
+    assert.equal(grip.sword, base.sword - 1);
+    assert.equal(grip.vest, base.vest - 1);
+    assert.ok(grip.guard < base.guard && slip.guard > base.guard);
+    assert.equal(grip.parryMs, base.parryMs - 40);
+    assert.ok(slip.dodgeRefund > base.dodgeRefund);
+    const a = batch({}, {}, 6), b = batch({ talent: 'relay' }, {}, 6);
+    // The trained courier begins with 50 XP, which affects only the ledger
+    // total after a win. Every recorded movement and contact must still agree.
+    const combat = ({ events, ...row }) => ({ ...row, events: events.filter(e => e.type !== 'xp') });
+    assert.deepEqual(a.rows.map(combat), b.rows.map(combat));
+    assert.notDeepEqual(a.field, b.field);
+});
+
+test('a skilled quick or heavy response rewards its own specialty against the yard master', () => {
+    for (const strategy of ['quick', 'counter']) {
+        const compare = talent => batch({ strategy, talent, encounter: 'master' });
+        const first = compare('riposte'), turn = compare('drive');
+        assert.deepEqual(first.rows.map(r => r.seed), turn.rows.map(r => r.seed));
+        const [matched, other] = strategy === 'quick' ? [first, turn] : [turn, first];
+        assert.ok(matched.wins > other.wins && matched.median < other.median);
+        for (const row of matched.rows) {
+            const hits = row.events.filter(e => e.type === 'hit' && e.counter);
+            if (row.events.length) assert.equal(hits.length, row.quickCounters + row.heavyCounters);
+            if (strategy === 'quick') assert.equal(row.heavyCounters, 0);
+        }
+        for (const [key, mean] of Object.entries(matched.means)) {
+            assert.equal(mean, matched.rows.reduce((sum, row) => sum + row[key], 0) / matched.count);
+        }
+        assert.ok(matched.means[strategy === 'quick' ? 'quickCounters' : 'heavyCounters'] > 0);
+    }
 });
 
 test('each seed can be replayed alone with exact contact damage, spending ticks and outcome', () => {

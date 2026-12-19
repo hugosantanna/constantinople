@@ -55,8 +55,20 @@
         <div class="cap"><h2 data-t="setup"></h2><span class="flourish" aria-hidden="true"></span></div>
         <div id="fighters"></div>
         <dl id="ranks"></dl>
+        <section id="lessons">
+          <h3><span data-t="talent"></span><button id="clear-talent" data-t="clear"></button></h3>
+          <div class="school-list" id="schools" role="group" data-label="schools"></div>
+          <svg id="branches" viewBox="0 0 300 18" preserveAspectRatio="none" aria-hidden="true" hidden><path/></svg>
+          <div id="specialties" role="group" data-label="specialties"></div>
+          <p id="lesson-summary" aria-live="polite"></p>
+          <nav class="lesson-jump">
+            <a href="#field" data-t="field"></a>
+            <a href="#outcomes" data-t="outcomes"></a>
+          </nav>
+        </section>
         <h3 data-t="equipment"></h3>
         <div id="gear"></div>
+        <label class="cargo"><input id="cargo" type="checkbox"><span data-t="cargo"></span></label>
         <div id="kit-values"></div>
         <h3 data-t="driver"></h3>
         <div id="strategy"></div>
@@ -112,6 +124,12 @@
               <tbody id="log"></tbody>
             </table>
           </div>
+        </section>
+        <section class="panel field-test" id="field">
+          <div class="cap"><h2 data-t="field"></h2><a id="field-lesson" href="#lessons" data-label="switchLesson"></a></div>
+          <dl id="field-values"></dl>
+          <h3 data-t="averages"></h3>
+          <dl id="field-means"></dl>
         </section>
       </div>
       <aside class="panel sliders" id="controls">

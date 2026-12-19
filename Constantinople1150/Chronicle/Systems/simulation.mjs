@@ -1,9 +1,11 @@
 // A reproducible input driver for balance comparisons. The player and opponent
 // below use the public game API, including its timing, inventory and fatigue.
-import { act, advance, apply, catalog, createGame, HZ, inspect } from './index.mjs';
+import { act, advance, apply, apprenticeship, catalog, createGame, HZ, inspect, quote } from './index.mjs';
+import { SPECIALTY_XP } from './apprenticeship.mjs';
 
 export const strategies = Object.freeze({
     counter: { en: 'Timed parry', pt: 'Aparo preciso' },
+    quick: { en: 'Parry and tap', pt: 'Aparo e toque' },
     evade: { en: 'Sidestep', pt: 'Esquiva' },
     guard: { en: 'Early guard', pt: 'Guarda antecipada' },
     rush: { en: 'Press attack', pt: 'Ataque contínuo' },
@@ -11,8 +13,15 @@ export const strategies = Object.freeze({
 
 export const scenario = Object.freeze({
     build: 'runner', encounter: 'leon', weapon: null, armor: 'linen', accessory: null,
-    meal: null, strategy: 'evade', seed: 1150, reaction: 260, jitter: 270,
+    meal: null, talent: null, laden: false, strategy: 'evade', seed: 1150, reaction: 260, jitter: 270,
 });
+
+const paths = new Map();
+for (const school of apprenticeship(createGame()).schools) {
+    paths.set(school.id, [school.id]);
+    for (const child of school.specialties) paths.set(child.id, [school.id, child.id]);
+}
+export const talentIds = Object.freeze([...paths.keys()]);
 
 function command(s, type, id) {
     const result = act(s, { type, id });
@@ -24,6 +33,15 @@ function command(s, type, id) {
 export function outfit(config = {}, tuning) {
     const loadout = { ...scenario, ...config };
     const s = createGame(loadout.build, tuning);
+    if (loadout.talent !== null) {
+        // Issue one entry receipt on the disposable character. A specialty
+        // gets just enough XP to qualify. The stat point stays unspent.
+        const path = paths.get(loadout.talent);
+        if (!path) throw new RangeError('Unknown test apprenticeship');
+        const key = { road: 'loaf_order', yard: 'loaf_settlement', bench: 'loaf_weaver' }[path[0]];
+        apply(s, { key, xp: path.length === 2 ? SPECIALTY_XP : 0 });
+        for (const id of path) command(s, 'learn', id);
+    }
     for (const slot of ['weapon', 'armor', 'accessory', 'meal']) {
         const id = loadout[slot], before = s.equipment[slot];
         if (id === null && slot === 'weapon') continue;
@@ -41,7 +59,39 @@ export function outfit(config = {}, tuning) {
         }
         if (before) command(s, 'stash', before);
     }
+    if (typeof loadout.laden !== 'boolean') throw new RangeError('Invalid test cargo');
+    if (loadout.laden) {
+        const { weight, capacity } = inspect(s);
+        const count = Math.floor(Math.round((capacity - weight) * 1000) / Math.round(catalog.items.bread.weight * 1000));
+        if (!apply(s, { items: { bread: count } }).ok) throw new RangeError('Invalid delivery weight');
+    }
     return s;
+}
+
+// This run is independent of the 24 bouts. It measures the first uninterrupted
+// sprint and time until sprinting can resume, using the actual fatigue ticks.
+export function fieldTest(config = {}, tuning) {
+    validate({ ...scenario, ...config });
+    const s = outfit(config, tuning), view = inspect(s);
+    const enemy = catalog.encounters[config.encounter ?? scenario.encounter];
+    const moving = { sprinting: true, moving: true };
+    let run = 0, wait = 0;
+    while (!s.winded && run < 60 * HZ) {
+        advance(s, 1 / HZ, moving);
+        run++;
+    }
+    while (s.winded && wait < 60 * HZ) {
+        advance(s, 1 / HZ);
+        wait++;
+    }
+    return {
+        weight: view.weight, capacity: view.capacity, loaves: s.inventory.bread ?? 0,
+        sprint: { duration: run / HZ, distance: run * view.sprintSpeed / HZ, wait: wait / HZ },
+        quick: view.weapon.attack.counterDamage, heavy: view.weapon.heavy.counterDamage,
+        guard: Math.ceil(enemy.attack.cost * view.guardCost), dodgeRefund: view.dodgeRefund,
+        parryMs: Math.round(view.parryWindow * HZ) * (1000 / HZ), regen: view.regen,
+        sword: quote(s, 'sword').buy, vest: quote(s, 'quilted').buy,
+    };
 }
 
 function validate(config) {
@@ -79,7 +129,7 @@ export function trial(options = {}, tuning, trace = false) {
         seed: config.seed, outcome: 'timeout', duration: 60,
         playerHp: s.hp, maxHp: initial.maxHp, enemyHp: 0, enemyMax: 0, maxStamina: initial.maxStamina,
         attacks: 0, landed: 0, taken: 0, parries: 0, blocks: 0, dodges: 0, breaks: 0,
-        staminaLow: s.stamina, events: [], samples: [],
+        quickCounters: 0, heavyCounters: 0, guardBroken: 0, staminaLow: s.stamina, events: [], samples: [],
     };
     command(s, 'duel', config.encounter);
     result.enemyHp = result.enemyMax = s.duel.hp;
@@ -113,9 +163,11 @@ export function trial(options = {}, tuning, trace = false) {
                 if (e.actor === 'player') {
                     result.landed++;
                     result.enemyHp -= e.damage;
+                    if (e.counter) result[e.action === 'heavy' ? 'heavyCounters' : 'quickCounters']++;
                 } else {
                     result.taken++;
                     result.playerHp -= e.damage;
+                    if (e.guardBreak) result.guardBroken++;
                 }
                 if (e.guardBreak) result.breaks++;
             }
@@ -157,7 +209,7 @@ export function trial(options = {}, tuning, trace = false) {
         const followUp = (enemy.phase === 'recovery' || enemy.action === 'hit') && s.stamina >= weapon.attack.cost + reserve;
         const canBreak = enemy.action === 'guard' && enemy.duration - enemy.elapsed >= weapon.heavy.contact;
         if (player.counter > 0 || canBreak) {
-            if (player.counter > 0 && player.counter < weapon.heavy.contact) input(t, 'attack');
+            if (player.counter > 0 && (strategy === 'quick' || player.counter < weapon.heavy.contact)) input(t, 'attack');
             else if (!input(t, 'heavy') && player.counter > 0) input(t, 'attack');
         } else if (opening || followUp) {
             input(t, 'attack');
@@ -200,8 +252,13 @@ export function batch(config = {}, tuning, count = 24) {
     const times = rows.map(r => Math.round(r.duration * HZ)).sort((a, b) => a - b);
     const median = (times[Math.floor((count - 1) / 2)] + times[Math.floor(count / 2)]) / (2 * HZ);
     const meanHp = rows.reduce((sum, row) => sum + row.playerHp / row.maxHp, 0) / count;
+    const means = {};
+    for (const key of ['quickCounters', 'heavyCounters', 'parries', 'dodges', 'blocks', 'guardBroken', 'staminaLow']) {
+        means[key] = rows.reduce((sum, row) => sum + row[key], 0) / count;
+    }
     return {
-        count, rows, median, meanHp, wins: rows.filter(r => r.outcome === 'won').length,
+        count, rows, median, meanHp, means, field: fieldTest(options, tuning),
+        wins: rows.filter(r => r.outcome === 'won').length,
         losses: rows.filter(r => r.outcome === 'lost').length,
         timeouts: rows.filter(r => r.outcome === 'timeout').length,
     };

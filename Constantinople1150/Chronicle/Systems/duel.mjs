@@ -1,4 +1,5 @@
 import { catalog, record, validateTuning } from './catalog.mjs';
+import { technique } from './apprenticeship.mjs';
 import { apply, attributes, fail, known, manage, round, success } from './player.mjs';
 
 // Run at 100 Hz. Authoring values and readouts use seconds. A strike has a
@@ -189,7 +190,7 @@ export function act(s, action, { dryRun = false } = {}) {
 
 function recover(s, a, ctx) {
     if (ctx.sprinting && ctx.moving && canRun(s)) {
-        spend(s, a.sprintCost / HZ, 46);
+        spend(s, a.sprintCost / HZ, ticks(a.sprintDelay));
     } else if (s.fatigue > 0) {
         s.fatigue--;
     } else if (s.stamina < a.maxStamina && !s.duel?.player) {
@@ -226,7 +227,9 @@ function strikeOpponent(s, events) {
     }
     const counter = vulnerableToCounter(d);
     d.counterUntil = 0;
-    const damage = Math.min(d.hp, Math.round(swing.damage * (counter ? 1.55 : 1)));
+    const skill = technique(s);
+    const multiplier = swing.kind === 'heavy' ? skill.heavyCounter : skill.quickCounter;
+    const damage = Math.min(d.hp, Math.round(swing.damage * (counter ? multiplier : 1)));
     d.hp -= damage;
     // Ordinary taps cannot keep a committed or recovering opponent in hit stun.
     const reaction = ward || !d.enemy;
@@ -241,9 +244,9 @@ function strikePlayer(s, a, ctx, events) {
     if (evading(d)) {
         // Reward evading a real threat, not repeated empty sidesteps. An
         // opponent who swings past is open but keeps their normal recovery.
-        const refund = Math.floor(d.player.cost * .45);
+        const refund = Math.floor(d.player.cost * technique(s).evasionRefund);
         s.stamina = round(Math.min(a.maxStamina, s.stamina + refund));
-        d.counterUntil = d.tick + 80;
+        d.counterUntil = d.tick + ticks(a.evadeCounter);
         events.push({ ...source, type: 'miss', reason: 'evaded', refund });
         return;
     }
@@ -253,7 +256,7 @@ function strikePlayer(s, a, ctx, events) {
     if (protecting && d.tick <= d.parryUntil && s.stamina >= parryCost) {
         spend(s, parryCost, 22);
         d.enemy = motion('hit', 85);
-        d.counterUntil = d.tick + 85;
+        d.counterUntil = d.tick + ticks(a.parryCounter);
         d.parryUntil = 0;
         events.push({ ...source, type: 'parry', damage: 0, cost: parryCost });
         return;

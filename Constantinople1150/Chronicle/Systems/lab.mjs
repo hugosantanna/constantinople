@@ -1,10 +1,11 @@
-import { catalog, defaults, inspect, limits, validateTuning } from './index.mjs';
+import { apprenticeship, catalog, defaults, inspect, limits, validateTuning } from './index.mjs';
 import { batch, outfit, scenario, strategies, trial } from './simulation.mjs';
 import { timeline } from './timeline.mjs';
 import { words } from './lab-text.mjs';
 
 const el = id => document.getElementById(id);
 const replay = timeline();
+const lessons = new Map();
 let lang = new URLSearchParams(location.search).get('lang') === 'pt' ? 'pt' : 'en';
 let t = words(lang);
 let config = { ...scenario }, tuning = { ...defaults }, baseline = null;
@@ -51,12 +52,52 @@ function translate() {
     language.setAttribute('aria-label', language.title);
     language.textContent = lang === 'en' ? 'PT' : 'EN';
     el('method').replaceChildren();
-    for (const n of [1, 2, 3]) element('p', t('note' + n), el('method'));
+    for (const n of [1, 2, 3, 4]) element('p', t('note' + n), el('method'));
     notice(null);
+}
+
+function lessonTree() {
+    lessons.clear();
+    el('schools').replaceChildren();
+    el('specialties').replaceChildren();
+    function add(parent, row, title) {
+        const button = element('button', title, parent);
+        button.id = 'lesson-' + row.id;
+        button.setAttribute('aria-description', row.description);
+        button.title = row.name + ' · ' + row.description;
+        button.onclick = () => {
+            config.talent = row.id;
+            schedule();
+        };
+        lessons.set(row.id, { ...row, button });
+    }
+    for (const school of apprenticeship(outfit(), lang).schools) {
+        add(el('schools'), school, t(school.id));
+        const group = element('div', null, el('specialties'), 'branches');
+        group.dataset.school = school.id;
+        for (const child of school.specialties) add(group, child, child.name);
+    }
+}
+
+function showLesson(s) {
+    const active = lessons.get(config.talent);
+    for (const { button, id } of lessons.values()) button.setAttribute('aria-pressed', s.talents.includes(id));
+    for (const [i, group] of [...el('specialties').children].entries()) {
+        group.hidden = group.dataset.school !== s.talents[0];
+        if (!group.hidden) {
+            const x = 50 + i * 100;
+            el('branches').firstElementChild.setAttribute('d',
+                'M' + x + ' 0V9 M' + Math.min(x, 75) + ' 9H' + Math.max(x, 225) + ' M75 9V18 M225 9V18');
+        }
+    }
+    el('branches').toggleAttribute('hidden', !active);
+    el('clear-talent').disabled = !active;
+    el('lesson-summary').textContent = active ? active.description : t('try');
 }
 
 function drawKit() {
     const s = outfit(config, tuning), view = inspect(s);
+    showLesson(s);
     el('ranks').replaceChildren();
     for (const [id, n] of Object.entries(s.stats)) {
         const cell = element('div', null, el('ranks'));
@@ -73,6 +114,8 @@ function drawKit() {
         element('b', text, line);
         return line;
     };
+    const qty = s.inventory.bread ?? 0;
+    entry('load', (qty ? qty + ' ' + t('loaves') + ' · ' : '') + number(view.weight, 2) + ' kg');
     entry('reach', number(w.reach, 2) + ' m');
     for (const kind of ['attack', 'heavy']) {
         const strike = w[kind];
@@ -149,10 +192,12 @@ function forms() {
     for (const id of ['fighters', 'gear', 'strategy', 'automation', 'tune-values']) el(id).replaceChildren();
     select('fighters', 'build', catalog.builds);
     select('fighters', 'encounter', catalog.encounters);
+    lessonTree();
     for (const slot of ['weapon', 'armor', 'accessory']) {
         select('gear', slot, catalog.items, item => item.slot === slot, slot !== 'weapon');
     }
     select('gear', 'meal', catalog.items, item => item.kind === 'food', true);
+    el('cargo').checked = config.laden;
     select('strategy', 'strategy', strategies);
     slider(el('automation'), config, 'reaction', { min: 80, max: 750, step: 10 });
     slider(el('automation'), config, 'jitter', { min: 0, max: 400, step: 10 });
@@ -197,8 +242,47 @@ function scores() {
         const { config: stored, stats: first } = baseline;
         el('pinned').querySelector('span').textContent = [
             t('baseline'), label(catalog.builds, stored.build), label(catalog.encounters, stored.encounter),
+            lessons.get(stored.talent)?.name ?? t('noTalent'),
             first.wins + '/' + results.count, number(first.duration, 2) + ' s',
         ].join(' · ');
+    }
+}
+
+function readings({ field, means }) {
+    return {
+        sprint: number(field.sprint.distance, 1) + ' m',
+        regain: number(field.sprint.wait, 2) + ' s',
+        enduranceTime: number(field.sprint.duration, 2) + ' s',
+        carried: number(field.weight, 2) + ' / ' + number(field.capacity, 2) + ' kg',
+        parryTime: field.parryMs + ' ms',
+        recovery: number(field.regen, 1),
+        blockCost: field.guard,
+        refund: field.dodgeRefund,
+        returns: field.quick + ' / ' + field.heavy,
+        quotes: field.sword + ' / ' + field.vest,
+        ...Object.fromEntries(Object.entries(means).map(([key, value]) => [key, number(value, 2)])),
+    };
+}
+
+function fieldReadings() {
+    const values = el('field-values'), contacts = el('field-means');
+    values.replaceChildren();
+    contacts.replaceChildren();
+    el('field-lesson').textContent = lessons.get(config.talent)?.name ?? t('noTalent');
+    const current = readings(results), pinned = baseline && readings(baseline);
+    const entry = (name, list) => {
+        const row = element('div', null, list);
+        element('dt', t(name), row);
+        const cell = element('dd', null, row);
+        element('span', current[name], cell).id = 'metric-' + name;
+        if (pinned && pinned[name] !== current[name]) {
+            element('small', t('prior') + ' ' + pinned[name], cell).id = 'prior-' + name;
+        }
+    };
+    for (const key of ['sprint', 'regain', 'enduranceTime', 'carried', 'parryTime', 'recovery',
+        'blockCost', 'refund', 'returns', 'quotes']) entry(key, values);
+    for (const key of ['parries', 'dodges', 'blocks', 'guardBroken', 'quickCounters', 'heavyCounters']) {
+        entry(key, contacts);
     }
 }
 
@@ -218,6 +302,8 @@ function selectRow(index) {
 function render(result) {
     results = result;
     scores();
+    fieldReadings();
+    el('field').setAttribute('aria-busy', false);
     el('seeds').replaceChildren();
     for (const [i, row] of result.rows.entries()) {
         const glyph = { won: '✓', lost: '×', timeout: '–' }[row.outcome];
@@ -243,6 +329,7 @@ function run() {
         } catch {
             notice('error');
             el('outcomes').setAttribute('aria-busy', false);
+            el('field').setAttribute('aria-busy', false);
             el('key-count').textContent = t('error');
         }
     }
@@ -266,6 +353,7 @@ function schedule() {
     ticket++;
     drawKit();
     el('outcomes').setAttribute('aria-busy', true);
+    el('field').setAttribute('aria-busy', true);
     el('pin-baseline').disabled = true;
     for (const button of el('seeds').children) button.disabled = true;
     el('key-count').textContent = t('playing');
@@ -273,6 +361,14 @@ function schedule() {
     timer = setTimeout(run, 65);
 }
 
+el('clear-talent').onclick = () => {
+    config.talent = null;
+    schedule();
+};
+el('cargo').onchange = () => {
+    config.laden = el('cargo').checked;
+    schedule();
+};
 el('seed').onchange = () => {
     const input = el('seed');
     if (!baseline && input.validity.valid && Number.isInteger(input.valueAsNumber)) {
@@ -298,8 +394,12 @@ el('reset').onclick = () => {
     schedule();
 };
 el('pin-baseline').onclick = () => {
-    baseline = { config: { ...config }, tuning: { ...tuning }, stats: metrics(results) };
+    baseline = {
+        config: { ...config }, tuning: { ...tuning }, stats: metrics(results),
+        field: results.field, means: results.means,
+    };
     scores();
+    fieldReadings();
 };
 el('restore').onclick = () => {
     config = { ...baseline.config };
@@ -307,7 +407,11 @@ el('restore').onclick = () => {
     forms();
     schedule();
 };
-el('clear').onclick = () => { baseline = null; scores(); };
+el('clear').onclick = () => {
+    baseline = null;
+    scores();
+    fieldReadings();
+};
 el('open-patch').onclick = () => el('file').click();
 el('file').onchange = async () => {
     const file = el('file').files[0];
