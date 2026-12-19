@@ -114,6 +114,7 @@ for recipe in world['materials'].values():
     if recipe.get('marine'):
         texture(recipe['marine']['foam'],'Masks')
         texture(recipe['marine']['distance'],'Masks')
+        if recipe['marine'].get('outer'):texture(recipe['marine']['outer'],'Masks')
     if recipe.get('mosaic'):texture(recipe['mosaic'],'Color')
     if recipe.get('face'):
         texture('Visage_N','Normal')
@@ -374,9 +375,6 @@ def makeparent(label,r):
             motion=add(add(mul(rise,[12.,5.1,9.41]),mul(drift,[4.,2.3,8.5]),5),mul(sway,[3.71,5.9,1.8]),6)
             plug(mul(motion,add(.523,mul(loose,.452),4),7),'WORLD_POSITION_OFFSET')
             plug(mul(mul(v,add(.217,mul(.207,pulse))),[1.93,1.49,1.05],5),'EMISSIVE_COLOR')
-    if r.get('launch'):
-        from water_material import float_boat
-        float_boat(globals(),r)
     if r.get('patina'):
         from water_material import growth
         base,rough,normal=growth(globals(),r,base,rough,normal)
@@ -422,11 +420,8 @@ def use(name,r):
             label+='_Bishop01'
             sig+='-bishop01'
     if r.get('marine'):
-        label+='_Strait01'
-        sig+='-strait01'
-    if r.get('launch'):
-        label+='_Launch01'
-        sig+='-launch01'
+        label+='_Strait03'
+        sig+='-strait03'
     if r.get('patina'):
         label+='_Littoral01'+r['patina']
         sig+='-littoral01'
@@ -457,7 +452,6 @@ def use(name,r):
     for field,title in [('colorMap','Albedo'),('normalMap','Relief'),('armMap','Properties'),('mosaic','Inlay')]:
         if field in r:req(edit.set_material_instance_texture_parameter_value(mi,title,textures[r[field]]),title)
     req(edit.set_material_instance_vector_parameter_value(mi,'Pigment',C(*r['color'],1.)),'pigment')
-    if r.get('launch'):req(edit.set_material_instance_vector_parameter_value(mi,'Keel',C(*r['launch'],1.)),'keel')
     if r.get('thin'):req(edit.set_material_instance_scalar_parameter_value(mi,'Clarity',float(r.get('opacity',.34))),'clarity')
     if r.get('glow'):req(edit.set_material_instance_vector_parameter_value(mi,'Glow',C(*r['glow'],1.)),'glow')
     for field,title in [('rough','Roughness'),('metal','Metallic')]:
@@ -534,6 +528,9 @@ if world.get('wares'):
     library=[meshes[v['mesh']] for v in book['types'].values()]
     library.extend(meshes[p['mesh']] for v in book['types'].values() for p in v.get('pieces',[]))
     req(store.stock(library,json.dumps(book,separators=(',',':'))),'invalid prop catalogue')
+    if 'JetDrop' in meshes:
+        barriers=world['meshes']['TimberPier']['wetSupports']
+        req(store.equip_shore(meshes['JetDrop'],[V(*point) for point in barriers]),'invalid shore solids')
     info(str(len(book['types']))+' ware types at '+str(len(book['places']))+' places, '+
          str(len(library)-len(book['types']))+' fracture meshes')
 arrays=defaultdict(list)
@@ -555,6 +552,7 @@ for (name,limit),rows in arrays.items():
 for row in singles:
     name,x,y,z,a,sx,sy,sz,limit,static,style=row
     r=world['meshes'][name]
+    if name=='Propontis':style='StraitWater'
     obj=tag(actors.spawn_actor_from_object(meshes[name],V(x*100,y*100,z*100),R(pitch=0,yaw=a,roll=0)),name,style)
     if any(k.startswith('Panel_') for k in r['materials']):
         setprops(obj,tags=['Regia','ChurchGlass']+([style] if style else []))

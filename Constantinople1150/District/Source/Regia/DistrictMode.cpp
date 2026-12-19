@@ -110,7 +110,7 @@ void ADistrictMode::BeginPlay()
     Super::BeginPlay();
     bPortuguese=FParse::Param(FCommandLine::Get(),TEXT("PT"));
     bInspect=FParse::Value(FCommandLine::Get(),TEXT("RegiaTest="),Test);
-    bAvatarTest=bInspect&&(Test==TEXT("Shoulder")||Test==TEXT("HeadlandShoulder")||Test==TEXT("ShoreShoulder")||Test==TEXT("MarketShoulder")||Test==TEXT("WellWalk")||Test==TEXT("BreadWalk")||Test==TEXT("Lantern")||Test==TEXT("LightDesk")||Test==TEXT("BreadTrade")||Test==TEXT("WalkFilm")||Test==TEXT("AvatarRun")||Test==TEXT("Flight")||Test==TEXT("CloakLight")||FParse::Param(FCommandLine::Get(),TEXT("Shoulder")));
+    bAvatarTest=bInspect&&(Test==TEXT("Shoulder")||Test==TEXT("HeadlandShoulder")||Test==TEXT("ShoreShoulder")||Test==TEXT("MarketShoulder")||Test==TEXT("QuayShoulder")||Test==TEXT("WellWalk")||Test==TEXT("BreadWalk")||Test==TEXT("Lantern")||Test==TEXT("LightDesk")||Test==TEXT("BreadTrade")||Test==TEXT("WalkFilm")||Test==TEXT("AvatarRun")||Test==TEXT("Flight")||Test==TEXT("CloakLight")||FParse::Param(FCommandLine::Get(),TEXT("Shoulder")));
     bEyeProof=bInspect&&!bAvatarTest&&!FParse::Param(FCommandLine::Get(),TEXT("ProfileWalk"));
     if(FPlatformProperties::RequiresCookedData()&&!GUsingNullRHI&&!UseNanite(GMaxRHIShaderPlatform))
     {
@@ -437,7 +437,8 @@ void ADistrictMode::Tick(float Dt)
         Goods->Update(this,V,PC,Dt);
         if(Goods->Holding()){Nearby=INDEX_NONE;Trade.bInReach=false;}
     }
-    if(bInspect&&(Test==TEXT("Pottery")||Test==TEXT("MarketDay")||Test==TEXT("MarketShoulder")))TestPottery(V,PC,Dt);
+    if(bInspect&&(Test==TEXT("Pottery")||Test==TEXT("MarketDay")||Test==TEXT("MarketShoulder")||Test==TEXT("QuayTrade")||Test==TEXT("QuayShoulder")))TestPottery(V,PC,Dt);
+    else if(bInspect&&(Test==TEXT("SeaDrop")||Test==TEXT("SeaFilm")))TestSea(V,PC,Dt);
     else if(bInspect&&Test==TEXT("BreadTrade"))TestTrade(V,PC,Dt);
     else if(bInspect&&(Test==TEXT("Galata")||Test==TEXT("GalataShow")))GalataCheck(V,PC,Dt);
     else if(bInspect&&Test==TEXT("Flight"))FlightCheck(V,PC,Dt);
@@ -488,6 +489,9 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
     if(auto* PC=GetWorld()->GetFirstPlayerController())
         if(auto* V=Cast<AVisitor>(PC->GetPawn()))
             Record+=FString::Printf(TEXT("thirdPerson=%d\ncameraHits=%d\nshortestArmCm=%.2f\nchaseFrames=%d\ncloseFrames=%d\ncentreFrames=%d\nmaxRetractCm=%.1f\nmaxEngageStepCm=%.1f\n"),V->bShoulder?1:0,V->Obstructions,V->ShortestArm,V->ChaseFrames,V->EyeFrames,V->WallSwitches,V->CameraSnap,V->MaxEngageStep);
+    if(Test==TEXT("SeaDrop")||Test==TEXT("SeaFilm")||Test==TEXT("TideWatch"))Record+=TradeAudit;
+    if(Test==TEXT("SeaFilm"))
+        Record+=FString::Printf(TEXT("framesPerSecond=30\nframes=%d\nleadIn=%.4f\n"),ProofFrame,FilmStart);
     if(Test==TEXT("BreadTrade"))
         Record+=FString::Printf(TEXT("orders=%d\ncoins=%d\nbread=%d\nmeals=%d\nactions=%d\n"),Trade.Orders,Trade.Coins,Trade.bBread?1:0,Trade.Meals,TradeCheck)+TradeAudit;
     if(Test==TEXT("Plaques")||Test==TEXT("PlaqueText")||Test==TEXT("RelicStudy"))
@@ -580,6 +584,8 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
         {
             Finish(false,TEXT("Camera moved from ")+W.Label);return;
         }
+        if(Test==TEXT("TideWatch")&&ProofFrame==0)
+            TradeAudit+=FString::Printf(TEXT("shot.%s=%.5f,%d\n"),*W.Label,Time-Dt,FMath::RoundToInt(W.Pause*30.f));
         ProofTime=ProofFrame/30.f;
         FScreenshotRequest::RequestScreenshot(CaptureDir/(W.Label+FString::Printf(TEXT("_%04d.png"),ProofFrame)),false,false,false);
         if(++ProofFrame>=FMath::RoundToInt(W.Pause*30.f))

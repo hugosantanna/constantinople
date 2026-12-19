@@ -4,6 +4,7 @@ from courts import *
 from shore_plan import GATE,YAW,WHARF,MOLE
 from mangana import COPING,SOUTH,NORTH
 from tidewear import exposed_pair
+from hawser import cable,hemp
 
 # Position along the curtain, half-width, outer edge.
 SPURS = ((-20.3,1.94,43.3),(0.,3.18,51.),(20.4,2.07,44.12))
@@ -15,14 +16,13 @@ PILES=[]
 POSTS=[]
 
 
-def cord(f,a,b,r=.027,sag=.134,n=13,m='Rope',tone=.742):
-    last=a
+def cord(f,a,b,r=.027,sag=.134,n=13,tone=.742):
+    points=[a]
     for i in range(n):
         t=(i+1)/n
         x,y,z=blend(a,b,t)
-        pt=(x,y,z-4.*t*(1.-t)*sag)
-        f.rod(m,last,pt,r,n=6,c=tone)
-        last=pt
+        points.append((x,y,z-4.*t*(1.-t)*sag))
+    cable(f,points,r,tone,10 if r>.03 else 7)
 
 
 def coil(p,x,y,z,r=.28,turns=4,yaw=0.):
@@ -33,9 +33,9 @@ def coil(p,x,y,z,r=.28,turns=4,yaw=0.):
         return (radius*1.23*cos(t*tau*turns),radius*sin(t*tau*turns),
                 .019+.004*cos(t*3.431))
     n=turns*21
-    for k in range(n):
-        f.rod('Rope',pos(k/n),pos((k+1)/n),.018,c=.737,n=6)
-    cord(f,pos(1.),(r,-.421,.017),.017,-.011,n=7)
+    points=[pos(k/n) for k in range(n+1)]
+    points.extend([(1.27*r,.12,.017),(r,.289,.019),(r*.59,.386,.014)])
+    cable(f,points,.018,.737,7)
 
 
 def pile(p,x,y,h,base=-4.741,r=.161):
@@ -46,8 +46,11 @@ def pile(p,x,y,h,base=-4.741,r=.161):
         POSTS.append(p.pt(x,y,h-.139))
         f.drum('OldDoor',0,0,-1.456,r*1.078,.546,11,c=.372,top=r*1.052,smooth=False)
     f.drum('Wood',0,0,h-.014,r*.922,.022,11,c=.726,b=.006)
-    for k in range(3):
-        f.ring('Rope',0,0,h-.19+.038*k,r+.009,.023,13,6,c=.687)
+    wraps=[]
+    for k in range(49):
+        a=tau*k/16.
+        wraps.append(((r+.014)*cos(a),(r+.014)*sin(a),h-.212+.041*k/16.))
+    cable(f,wraps,.021,.64,7)
 
 
 def rail(p,q,a,b,deep=True,spacing=2.524,height=.987,caps=(True,True)):
@@ -103,16 +106,23 @@ def deck(p,q,left,right,start,end,along=False):
         y=(i+.5)*d/count
         x=f.rng.uniform(-.012,.012)
         h=f.rng.uniform(-.018,.007)
-        f.slab('Cedar' if i%6 else 'OldDoor',x+w*.5,y,h,
+        f.slab('Cedar' if i%6 else 'Wood',x+w*.5,y,h,
                w+f.rng.uniform(-.015,.027),d/count-.011,.171,.008,
                c=f.rng.uniform(.56,.839),grain=1,offset=True,chip=1.217)
         for r in range(2):
             for t in (-1,1):
                 f.drum('Iron',.272+r*(w-.544),y+t*.081,h-.007,.018,.012,7,c=.547)
+        # A few trenails and patches under the outer rail. The walk and
+        # the front of the gangplank remain clear.
+        if i%11==3:
+            u=.397 if i%2 else w-.397
+            f.slab('Wood',u,y,h+.006,.427,.156,.014,.004,c=.538,grain=1,offset=True)
+            for k in (-1,1):f.drum('Iron',u+k*.163,y,h+.004,.014,.006,8,c=.407)
     p.mesh.flush()
 
 
 def wharf():
+    hemp()
     PILES.clear()
     POSTS.clear()
     p,q=exposed_pair('TimberPier',*GATE,WHARF,YAW)

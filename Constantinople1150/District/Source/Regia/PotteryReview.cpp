@@ -19,9 +19,10 @@ void ADistrictMode::TestPottery(AVisitor* V,APlayerController* PC,float Dt)
     const FRotator Facing(0.,W.Rotation.Yaw,0.);
     const FVector Stand=W.Point+FVector(0.,0.,91.);
     const bool Lab=Test==TEXT("Pottery");
-    auto Item=[G,Lab](const TCHAR* S)
+    const bool Quay=Test==TEXT("QuayTrade")||Test==TEXT("QuayShoulder");
+    auto Item=[G,Lab,Quay](const TCHAR* S)
     {
-        const FName Key(*(FString(Lab?TEXT("Proof_"):TEXT("Head_"))+S));
+        const FName Key(*(FString(Lab?TEXT("Proof_"):Quay?TEXT("Quay_"):TEXT("Head_"))+S));
         return G->Places.IndexOfByPredicate([Key](const auto& P){return P.Id==Key;});
     };
     const int32 Jug=Item(TEXT("Jug")),Board=Item(TEXT("Board")),Fruit=Item(TEXT("Fruit")),Sack=Item(TEXT("Sack"));
@@ -69,7 +70,7 @@ void ADistrictMode::TestPottery(AVisitor* V,APlayerController* PC,float Dt)
     {
         case 0:
             Go(V,PC,Stand,W.Rotation);
-            V->bShoulder=Test==TEXT("MarketShoulder");
+            V->bShoulder=Test==TEXT("MarketShoulder")||Test==TEXT("QuayShoulder");
             Advance(TEXT("_arrival"));
             break;
         case 1:

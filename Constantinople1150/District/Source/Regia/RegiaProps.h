@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "HarbourWater.h"
 #include "RegiaProps.generated.h"
 
 class ADistrictMode;
@@ -48,6 +49,7 @@ struct FWareState
     double LastContact=-10.,Released=-10.,ArmedAt=0.;
     FVector Previous=FVector::ZeroVector;
     bool Active=false,Broken=false,Separated=true;
+    FImmersion Immersion;
 };
 
 UCLASS()
@@ -60,6 +62,8 @@ public:
     UFUNCTION(BlueprintCallable,Category="Market")
     bool Stock(const TArray<UStaticMesh*>& Models,const FString& Manifest);
 
+    UFUNCTION(BlueprintCallable,Category="Market")
+    bool EquipShore(UStaticMesh* Drop,const TArray<FVector>& Breakers);
     virtual void BeginPlay() override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     void Update(ADistrictMode* WorldMode,AVisitor* Visitor,APlayerController* PC,float Dt);
@@ -79,12 +83,15 @@ private:
     UPROPERTY() TArray<FWarePlace> Places;
     UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Props;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UPhysicsHandleComponent> Hand;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UInstancedStaticMeshComponent> Spray;
+    UPROPERTY() TArray<FVector> ShoreBreakers;
     UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Fragments;
     struct FChipMotion {int32 Source=INDEX_NONE; FVector Last=FVector::ZeroVector;};
     TArray<FChipMotion> Chips;
     void CheckSupport();
     int32 NextSlot=0,PeakFragments=0;
     TArray<FWareState> State;
+    FHarbourWater Harbour;
     TMap<UPrimitiveComponent*,int32> Index;
     TWeakObjectPtr<ADistrictMode> District;
     TWeakObjectPtr<AVisitor> Player;

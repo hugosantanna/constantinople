@@ -23,17 +23,43 @@ def checked_waves(w):
     assert not w['meshes']['Propontis']['nanite']
     assert w['meshes']['Propontis']['triangles']>100000
     assert w['meshes']['PebbleBed']['triangles']>10000
+    assert w['meshes']['PebbleBed']['collision']
+    posts=w['meshes']['WetPosts']
+    assert posts['collision'] and posts['proxy']
+    drops=w['meshes']['JetDrop']
+    assert not drops['collision'] and drops['materials']==['Spindrift']
+    limits=np.asarray(w['meshes']['TimberPier']['wetSupports'])
+    assert limits.shape[0]>32 and limits.shape[1]==3 and np.isfinite(limits).all()
+    assert min(limits[:,2])>0.
+    for u,v,a,length,beam in [MERCHANT]:
+        assert np.any((abs(limits[:,0]-u)<.1)&(abs(limits[:,1]-v)<.1)&(limits[:,2]>.3*beam))
+    assert 'outer' in water['marine']
     assert water['metal']==0. and water['waves'] and water['marine']
     for k in [*water['marine'].values(),water['normalMap'],w['materials']['TideCedar']['growth']]:
         im=cv2.imread(str(TEXTURES/(k+'.png')))
         assert im is not None and min(im.shape[:2])>=1024 and np.std(im[:,:,1])>6.,k
-    # All shading groups on each small hull must sample the same wave
-    # centre. The visitor and the walkable carrier have no vertex motion.
-    for i,(name,spec) in enumerate(zip(['LittleCoaster']+['MarketSkiff'+str(j) for j in range(3)],
-                                      [COASTER,*SKIFFS])):
-        centre=shore(*spec[:2])
-        for m in w['meshes'][name]['materials']:
-            assert dist(centre,w['materials'][m]['launch'][:2])<.0001,(name,m)
+    from tide_model import verify,CRAFT,eyes
+    from sight import read_mesh
+    from mason import Frame
+    verify()
+    for i,(name,spec,mass) in enumerate(CRAFT):
+        hull=w['meshes'][name]
+        assert not hull['nanite'] and 4<=len(hull['convex'][0])<=64
+        poses=[row for row in w['actors'] if row[-1]=='Berth'+str(i)]
+        assert len(poses)==1 and not poses[0][-2] and poses[0][0]==name
+        assert dist(shore(*spec[:2]),poses[0][1:3])<.0001
+        assert abs(poses[0][3]-SEA)<.0001
+        for j in range(2):
+            tags=[p for p in w['actors'] if p[-1]=='PierLine%d_%d'%(i,j)]
+            assert len(tags)==1 and not tags[0][-2]
+            line=tags[0]
+            points=read_mesh(line[0])[0]['pos']
+            # Use the actual line ends after clipping. The wire radius
+            # leaves at most 3.6 cm between its vertices and the cleat.
+            grip=Frame(None,*poses[0][1:5]).pt(*eyes(i)[j])
+            assert np.min(np.linalg.norm(points,axis=1))<.04
+            assert np.min(np.linalg.norm(points+line[1:4]-grip,axis=1))<.04
+        assert all('launch' not in w['materials'][k] for k in hull['materials'])
     for m in w['meshes']['GlassCarrier']['materials']:
         assert not w['materials'][m].get('launch')
     # Conservative upper bound on horizontal distortion of the wave train.
@@ -83,6 +109,8 @@ def run():
     w=json.loads((DATA/'world.json').read_text('utf8'))
     checked_waves(w)
     checked_routes(Streets(False))
+    from dockcheck import checked_stock
+    checked_stock(w)
 
 
 if __name__=='__main__':run()

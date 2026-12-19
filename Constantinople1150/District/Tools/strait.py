@@ -63,10 +63,34 @@ def eddies(n,rng):
                             .5+.273*large+.204*swell],axis=2))
 
 
+def basin(piles,shoreline):
+    # A small smooth mesh for each airborne bead. Runtime instances share
+    # this geometry, with ballistic positions and changing lengths.
+    from stonework import mesh_records
+    from mason import Frame
+    finish('Spindrift',0xc6e7e5,.087,0.,thin=True,opacity=.697,both=False)
+    drop=Frame(Piece('JetDrop',nanite=False,df=False,cast=False))
+    drop.round('Spindrift',0.,0.,-.01,.01,n=8,c=.94)
+    drop.mesh.save(False)
+    # Place a reflective boundary through every pile. Outlying skerries
+    # belong to the visual contact mask, not the finite water basin.
+    from shore_plan import GATE,YAW,WHARF
+    blockers=Frame(Piece('WetPosts','Proxy'),*GATE,SEA,YAW)
+    fixed=[(*coast(x,y),r) for x,y,r in piles]
+    for u,v,r in fixed:
+        blockers.drum('Collision',u,v,-3.194,r,WHARF-SEA+3.104,n=8)
+    blockers.mesh.save()
+    fixed.extend((u,v,r) for u,v,r in shoreline if abs(u)<40. and 22.<v<82.)
+    for t in np.linspace(-.932,.932,19):
+        fixed.append((MERCHANT[0]+t*MERCHANT[3]*.46,MERCHANT[1],.435*MERCHANT[4]*breadth(t)))
+    mesh_records['TimberPier']['wetSupports']=[[round(float(c),5) for c in row] for row in fixed]
+
+
 def contacts(piles,shoreline=()):
     """Distance to the actual pile centres and the three kinds of hull.
     No periodic copies in open water. Shaders clamp to the empty border.
     """
+    basin(piles,shoreline)
     n=2048
     scale=n/SPAN
     def pixel(u,v):

@@ -24,15 +24,15 @@ def crenel(p,length,high):
         x=step*(j+.5)-length*.5
         h=.919+.073*sin(2.216*j)
         p.box('PaleBrick',x,0,high,step*.598,.717,h,.014,c=.782,offset=True)
-        p.slab('Blocks',x,0,high+h+.048,step*.616,.756,.139,.02,
+        p.slab('SeaAsh',x,0,high+h+.048,step*.616,.756,.139,.02,
                c=p.rng.uniform(.729,.908),chip=1.177,offset=True)
 
 
-def ashlar(p,length,y,level,n,stone='Blocks'):
+def ashlar(p,length,y,level,n,stone='SeaCut'):
     step=length/n
     for i in range(n):
         x=(i+.5)*step-length*.5
-        m=stone if p.rng.random()>.25 else 'Bedrock'
+        m=stone if p.rng.random()>.33 else 'SeaAsh'
         p.box(m,x,y,level,step-.016,.225,.419,.017,c=p.rng.uniform(.657,.904),
               offset=True,chip=1.243)
 
@@ -45,6 +45,16 @@ def facing(p,w,top):
     for j in range(2):
         u=p.rng.uniform(-.4,.33)*w
         joint(p,u,.162,.257 if j else .046,2+p.rng.randrange(4))
+    # Broken, damp bedding under the lowest courses carries ground cover
+    # in patches. A separate seed keeps the authored brick repairs intact.
+    for j in (0,1,2,3):
+        x=(.163+.167*j-.5)*w
+        t=.5+.5*sin(.719*p.x+1.362*p.y+3.182*j)
+        if t<.391:continue
+        u=p.sub(x,.157,-.017,j*67.)
+        u.instance('Fern'+str(j),0.,0.,.017,13*j,k=.537+.744*t,limit=45.)
+        if t>.786:
+            u.instance('ReedTuft'+str(j),.03,.04,.036,k=.611*t,limit=63.)
     for h in (1.223,3.672,5.821,8.712,10.422):
         if h+.53>top:break
         p.box('OldBrick',0,.004,h,w,.096,.449,.012,c=.804,offset=True)
@@ -216,10 +226,11 @@ def landing():
         u=w*(i+.5)/steps
         z=-drop*i/steps
         for j in range(5):
-            f.slab('Limestone' if (j+i)%4 else 'Blocks',u,(j-2)*1.554,z-.041,
+            f.slab(('SeaCut','SeaCut','Limestone','SeaAsh','SeaCut','SeaCut','SeaAsh')[(j*3+i*i+i)%7],
+                   u,(j-2)*1.554,z-.041,
                    w/steps-.007,1.547,.333,.019,c=f.rng.uniform(.653,.807),chip=1.081,offset=True)
         for s in (-1,1):
-            f.slab('PaleBrick',u,s*4.161,z+.061,w/steps-.008,.53,.399,.014,
+            f.slab('SeaAsh',u,s*4.161,z+.061,w/steps-.008,.53,.399,.014,
                    c=.794,chip=.941)
     for s in (-1,1):
         def ramp(t,offset,h):
@@ -258,10 +269,10 @@ def landing():
     for j in range(n):
         x=SOUTH+span*(j+.5)/n
         f=p.sub(x,COPING)
-        f.slab('Bedrock' if j%4 else 'Blocks',0,-.382,.002,
+        f.slab('SeaAsh' if j%4 else 'SeaCut',0,-.382,.002,
                span/n-.017,1.127,.462,.027,c=f.rng.uniform(.597,.783),chip=1.261,offset=True)
         for k in range(3):
-            f.box('Rubble',0,.007,-1.817+.46*k,span/n-.015,.281,.452,
+            f.box('SeaAsh' if k%2 else 'SeaCut',0,.007,-1.817+.46*k,span/n-.015,.281,.452,
                   .021,c=.412+k*.072,chip=1.202,offset=True)
         if j%3:
             joint(f,-.439,-.977,.01,1+j%4)

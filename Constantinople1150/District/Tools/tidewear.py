@@ -6,13 +6,13 @@ of salt through the stone and the pattern of biological growth are artistic.
 from math import pi, cos, sin
 import numpy as np
 import cv2
-from finishes import surfaces, scanned, finish, TEXTURES, writeimage, noise, Piece
+from finishes import surfaces, scanned, clone, finish, TEXTURES, writeimage, noise, Piece
 from mason import Frame
 from shore_plan import SEA
 
 COLONIES='TidalGrowth01'
 STONE=('Blocks','Rubble','Limestone','PaleBrick','OldBrick','Cream','Bedrock',
-       'PaleFlags','PaleRock','RedBrick','Mortar','MossFace','LichenFace')
+       'PaleFlags','PaleRock','RedBrick','Mortar','MossFace','LichenFace','SeaCut','SeaAsh')
 TIMBER=('Wood','Cedar','OldDoor','Panel')
 DECK=('Setts','Flags','Steps','Shady')
 
@@ -55,6 +55,11 @@ def colonies():
 
 def finishes():
     colonies()
+    # A single dressed face should read as one block, without tiny
+    # masonry joints printed across it. Keep the cracks in this scan.
+    scanned('SeaCut','marble_rock_02',(2.387,2.387),neutral=(177,.778),
+            tint=0xfff3db,rough=.933)
+    clone('SeaAsh','SeaCut',0xd7cebb,rough=.979)
     scanned('MossFace','mossy_rock',(3.,3.),rough=.833)
     scanned('LichenFace','lichen_rock',(2.,2.),rough=.871)
     for group,keys in [('Oak',TIMBER),('Wall',STONE),('Way',DECK)]:
@@ -160,7 +165,7 @@ def channel():
     n=u.shape[1]
     j=np.arange(u.size).reshape(u.shape)[:-1,:-1].ravel()
     faces=np.vstack([j[:,None]+np.array([0,1,n]),j[:,None]+np.array([n,1,n+1])])
-    p=Piece('PebbleBed',df=False,cast=False,nanite=False)
+    p=Piece('PebbleBed','Solid',df=False,cast=False,nanite=False)
     p.raw('Gravel',pos,normals,pos[:,:2]/2.61,faces,(colors*255.).astype('u1'))
     p.save()
 
@@ -208,6 +213,9 @@ def skerries():
             z=1.3-.109*(v-16.)+.033*(abs(u)-42.)+rng.uniform(-.316,.246)
             stone(u,v,z,w,w*rng.uniform(.61,1.26),w*.671,j)
         p.mesh.flush()
+    from foreshore import naturalise
+    naturalise(stone,rocks)
+    p.mesh.flush()
     for j in range(146):
         u=rng.uniform(-31.,33.)
         v=rng.uniform(29.55,37.)

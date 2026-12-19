@@ -2,6 +2,7 @@
 #include "DistrictMode.h"
 #include "Acoustics.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -16,6 +17,14 @@
 ARegiaProps::ARegiaProps()
 {
     SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Market")));
+    Spray=CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Spindrift"));
+    Spray->SetupAttachment(RootComponent);
+    Spray->SetMobility(EComponentMobility::Movable);
+    Spray->SetCanEverAffectNavigation(false);
+    Spray->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Spray->SetGenerateOverlapEvents(false);
+    Spray->SetCastShadow(false);
+    Spray->bAffectDistanceFieldLighting=false;
     Hand=CreateDefaultSubobject<UPhysicsHandleComponent>(TEXT("Grip"));
     Hand->SetInterpolationSpeed(18.f);
     Hand->SetLinearStiffness(2650.f);
@@ -108,9 +117,25 @@ bool ARegiaProps::Stock(const TArray<UStaticMesh*>& Models,const FString& Manife
 #endif
 }
 
+bool ARegiaProps::EquipShore(UStaticMesh* Drop,const TArray<FVector>& Breakers)
+{
+#if WITH_EDITOR
+    if(!Drop||Breakers.IsEmpty()||Breakers.Num()>4096)return false;
+    for(const FVector& P:Breakers)if(P.ContainsNaN()||P.Z<=0.||P.Z>6.)return false;
+    Modify();
+    Spray->Modify();
+    Spray->SetStaticMesh(Drop);
+    ShoreBreakers=Breakers;
+    return true;
+#else
+    return false;
+#endif
+}
+
 void ARegiaProps::BeginPlay()
 {
     Super::BeginPlay();
+    Harbour.Discover(GetWorld(),Spray,ShoreBreakers);
     Props.Reserve(Places.Num());
     State.SetNum(Places.Num());
     for(int32 Id=0;Id<Places.Num();++Id)
@@ -189,7 +214,8 @@ void ARegiaProps::WakeArea(const FVector& Location)
         const FVector Here=Props[I]->GetComponentLocation();
         const double D=FVector::DistSquared(Location,Here);
         if((D>FMath::Square(4100.)&&HomeD>FMath::Square(4100.))||
-             Here.Z<Places[I].Home.GetLocation().Z-2300.)SetActive(I,false);
+             (Here.Z<Places[I].Home.GetLocation().Z-2300.&&Here.Z<Location.Z-920.&&
+              !Harbour.NearWater(Here)))SetActive(I,false);
     }
 }
 
@@ -440,6 +466,7 @@ void ARegiaProps::Update(ADistrictMode* WorldMode,AVisitor* Visitor,APlayerContr
     Impacts();
     CheckSupport();
     const FVector Centre=Visitor->GetActorLocation();
+    Harbour.Advance(GetWorld(),Centre,Dt);
     if(Now>=NextScan)
     {
         WakeArea(Centre);
@@ -455,8 +482,16 @@ void ARegiaProps::Update(ADistrictMode* WorldMode,AVisitor* Visitor,APlayerContr
     for(int32 I=0;I<Props.Num();++I)
     {
         auto& S=State[I];
-        if(!S.Active||S.Broken)continue;
+        if(!S.Active||S.Broken||S.Immersion.Sunken)continue;
         auto* Body=Props[I].Get();
+        const auto& Spec=Kind(I);
+        if(I!=Held&&Harbour.Immerse(Body,Spec.Surface,Spec.Key,Spec.Mass,Dt,S.Immersion))
+        {
+            if(WorldMode->Acoustics)
+                WorldMode->Acoustics->Work(TEXT("WaterEntry"),Body->Bounds.Origin,
+                    FMath::Clamp(.17f+.001f*float(S.Previous.Size())*FMath::Sqrt(Spec.Mass),.21f,.94f));
+        }
+        if(S.Immersion.Sunken)continue;
         if(!bClose&&Free&&Held==INDEX_NONE&&WorldMode->Nearby<0&&!WorldMode->Trade.bInReach&&
             FVector::DistSquared(Body->Bounds.Origin,Centre)<FMath::Square(227.))bClose=true;
         if(!S.Separated&&I!=Held&&Now>S.Released+.125)
@@ -482,7 +517,7 @@ FString ARegiaProps::Summary() const
         if(Props[I]->IsAnyRigidBodyAwake())++AwakeCount;
     }
     return FString::Printf(TEXT("types=%d\nplacements=%d\nactiveBodies=%d\nawakeBodies=%d\ngrabs=%d\ndrops=%d\nthrows=%d\npushes=%d\nsmashes=%d\ntaps=%d\nreturns=%d\npieces=%d\npeakPieces=%d\n"),
-        Types.Num(),Props.Num(),ActiveCount,AwakeCount,Grabs,Drops,Throws,Pushes,Smashes,Taps,Restored,FragmentCount(),PeakFragments);
+        Types.Num(),Props.Num(),ActiveCount,AwakeCount,Grabs,Drops,Throws,Pushes,Smashes,Taps,Restored,FragmentCount(),PeakFragments)+Harbour.Report();
 }
 
 void ARegiaProps::EndPlay(const EEndPlayReason::Type Reason)

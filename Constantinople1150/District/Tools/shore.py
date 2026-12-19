@@ -6,6 +6,7 @@ from shore_plan import GATE, YAW, HIGH, ROAD
 def build():
     from searoad import searoad
     from tidewear import finishes,mats,skerries
+    from foreshore import sedges
     from mangana import postern,landing
     from wharf import wharf,PILES
     from strait import contacts
@@ -15,6 +16,7 @@ def build():
     searoad()
     finishes()
     mats()
+    sedges()
     postern()
     landing()
     wharf()

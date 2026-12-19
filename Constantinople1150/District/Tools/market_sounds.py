@@ -42,5 +42,22 @@ def sounds():
         start=round(delay*sr)
         y[start:start+len(tap)]+=tap*(.65 if i else 1.1)*np.exp(-3.3*delay)
     save('ClayBreak',y)
+    # The initial slap, cavitation and smaller drops have distinct
+    # envelopes. Chaos controls the level and where the sound is heard.
+    rng=seed('Mangana water impact')
+    t=times(1.41)
+    swell=colored(t,rng,91,751)*np.exp(-t*7.77)
+    crown=colored(t,rng,1014,9741)*(.646*np.exp(-t*28.)+.34*np.exp(-((t-.118)/.128)**2))
+    ripple=.395*colored(t,rng,653,4338)*np.exp(-((t-.314)/.174)**2)
+    y=(swell+crown+ripple)*(1.-np.exp(-t*675.))
+    for i in range(76):
+        u=times(.176)
+        delay=rng.uniform(.03,.28)+rng.random()**3*.847
+        pitch=rng.uniform(265.,2187.)
+        chirp=2*pi*pitch*(u+1.12*u*u)
+        pop=np.sin(chirp)*np.exp(-u*rng.uniform(47.,208.))*(1.-np.exp(-u*3841.))
+        index=round(delay*sr)
+        y[index:index+len(pop)]+=.46*pop*np.exp(-2.3*delay)
+    save('WaterEntry',y)
 
 if __name__=='__main__':sounds()

@@ -8,6 +8,8 @@ from tidewear import exposed_pair,joint
 from headland import lantern
 from upper_trade import post
 
+FISH_STALLS=(-25.113,-20.381,-15.617)
+
 
 def pitcher(k):
     f=Frame(Piece('StowedJar'+str(k),df=False))
@@ -158,7 +160,8 @@ def work():
     sitting(p,q,-20.775,-12.365,0.,0)
     for u in (-27.54,-6.67,6.83,28.213):
         bed(p,q,u,-13.746,3.36,2.641,-.022)
-        tree(p,'Pillar' if u<0 else 'Fig',u,-13.746,.208,u*16,.936)
+        tree(p,'Pillar' if u<0 or u>20 else 'Fig',u,-13.746,.208,u*16,
+             1.376 if u<0 else 1.661)
     for s in (-1,1):
         jars(p,q,16.189*s,3.716,5,2)
         sitting(p,q,22.319*s,8.786,-.021,180.)
@@ -166,7 +169,7 @@ def work():
     paired(p,q)
 
     p,q=exposed_pair('FishQuay',*GATE,WHARF,YAW)
-    for i,u in enumerate((-25.113,-20.381,-15.617)):
+    for i,u in enumerate(FISH_STALLS):
         stall(p,q,u,15.982,0.,i+2,'landing')
         p.instance('Tub',u-.397,18.436,.0,i*36,1.21,limit=43.)
         q.drum('Collision',u-.397,18.436,-.086,.339,.551,n=11)
@@ -200,6 +203,14 @@ def work():
             p.box('Cedar',x,y,-.239,.164,.173,3.849,.011,c=.632,grain=3)
             q.box('Collision',x,y,-.241,.197,.19,3.853)
             lantern(p,x,y,.333,90*s)
+            f=p.sub(x,y,.333,90*s)
+            # Heavy iron swivel and suspension hoop behind the fine lamp
+            # chains. These stay legible against the sky at walking range.
+            f.rod('Iron',(0,.837,3.201),(0,.837,2.917),.016,n=9,c=.386)
+            for k in range(3):
+                a=k*tau/3.
+                f.rod('Iron',(0,.837,2.941),(.118*cos(a),.837+.118*sin(a),2.502),
+                      .009,n=7,c=.637)
         u=s*8.261
         jars(p,q,u,52.479,6,2,4.*s,z=.012)
         for i in range(2):
