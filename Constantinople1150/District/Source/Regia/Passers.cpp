@@ -1,4 +1,5 @@
 #include "Passers.h"
+#include "Yard.h"
 #include "Components/ChildActorComponent.h"
 #include "SquareVoices.inl"
 #include "Acoustics.h"
@@ -905,7 +906,8 @@ void APassers::Tick(float Dt)
     auto* Mode=GetWorld()->GetAuthGameMode<ADistrictMode>();
     const bool Evening=Mode&&Mode->bNight;
     const FVector Walker=Visitor->GetActorLocation();
-    const FVector Eye=Mode?Mode->ReviewPosition(Visitor):Walker;
+    const bool Training=Mode&&Mode->Yard&&Mode->Yard->Active();
+    const FVector Eye=Training?Mode->Yard->Eye:Mode?Mode->ReviewPosition(Visitor):Walker;
     const bool Frozen=Mode&&Mode->bFreeze;
     const bool Active=!bStudy&&!Frozen;
     const float Fov=PC->PlayerCameraManager?PC->PlayerCameraManager->GetFOVAngle():82.f;
@@ -987,7 +989,8 @@ void APassers::Tick(float Dt)
             if(Gap<42.f)++Contacts;
         }
     }
-    if(Mode&&HasVisitor())PlayVisitor(Visitor,Mode,Dt);
+    if(Training&&HasVisitor())Mode->Yard->Pose(*this,Dt);
+    else if(Mode&&HasVisitor())PlayVisitor(Visitor,Mode,Dt);
     MaxVisible=FMath::Max(MaxVisible,VisibleCount);
     if(bAudit&&Time>NextCheck)
     {

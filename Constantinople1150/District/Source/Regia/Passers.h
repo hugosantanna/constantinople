@@ -104,6 +104,7 @@ UCLASS()
 class APassers : public AActor
 {
     GENERATED_BODY()
+    friend struct FYardArms;
 public:
     APassers();
     UFUNCTION(BlueprintCallable, Category="Residents")

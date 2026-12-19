@@ -1,0 +1,72 @@
+# Capture the integrated game. Each process has its own scratch profile,
+# deterministic clock and new output directory, including repeated reviews.
+[CmdletBinding()]
+param(
+    [ValidateSet('Check','Arm','Talent','Train','Magic','Guard','Bow','Spell','Result','TestGear','TestMenu','TestAI',
+        'Arrival','Nave','Gold','Senate','Chalke','Dusk','Map','Market','Well','Bakery','Pottery','City')]
+    [string]$Shot='Check',
+    [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group=('Yard'+(Get-Date -Format 'yyyyMMddHHmmss')),
+    [ValidateRange(1,3600)][int]$Frames=1,
+    [ValidateRange(1,3600)][int]$Step=1,
+    [ValidateRange(640,7680)][int]$Width=1920,
+    [ValidateRange(360,4320)][int]$Height=1080,
+    [string]$Engine='C:\Program Files\Epic Games\UE_5.9',
+    [string]$Windows,
+    [switch]$Night,[switch]$Clean,[switch]$Mix,[switch]$Portuguese,[switch]$SystemFont
+)
+$ErrorActionPreference='Stop'
+. "$PSScriptRoot/Activity.ps1"
+$root=Split-Path -Parent $PSScriptRoot
+$activity=Get-DistrictEditorState
+if($activity.Editing -or ($Shot -ne 'Check' -and $activity.Playing)){throw 'A district session is in use.'}
+$homeDir=Join-Path $root "Checks/Yard/$Group/$Shot"
+if(Test-Path -LiteralPath $homeDir){throw "Choose another -Group. Existing review at $homeDir"}
+$flags=@('-unattended','-UseFixedTimeStep','-fps=30','-NoSplash','-nopause','-NoCrashDialog','-NoAnalytics',
+    '-RenderOffscreen','-windowed',"-ResX=$Width","-ResY=$Height","-YardFilm=$Shot","-YardFrames=$Frames",
+    "-YardGroup=$Group","-YardStep=$Step",('-UserDir="'+$homeDir+'"'),('-abslog="'+$homeDir+'\Regia.log"'))
+if($Shot -eq 'Check'){$flags+='-nullrhi'}
+if($Mix){$flags+=@('-ForceSound','-DeterministicAudio','-ReviewMix','-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0')}
+else{$flags+='-NoSound'}
+if($Night){$flags+='-YardNight'}
+if($Clean){$flags+='-YardClean'}
+if($Portuguese){$flags+=@('-PT','-YardPT')}
+if($SystemFont){$flags+='-YardSystemFont'}
+if($Windows){
+    $cwd=(Resolve-Path -LiteralPath $Windows).Path
+    $game=Join-Path $cwd 'Regia/Binaries/Win64/Regia-Win64-Shipping.exe'
+    if(!(Test-Path -LiteralPath $game)){$game=Join-Path $cwd 'Regia/Binaries/Win64/Regia.exe'}
+    $dest=Join-Path $homeDir "Saved/DistrictReview/Yard/$Group/$Shot"
+}else{
+    $cwd=$root
+    $game=Join-Path $Engine 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
+    if(!(Test-Path -LiteralPath "$root/Content/OldCity/HagiaSophia.umap")){throw 'Import the district first.'}
+    $flags=@(('"'+$root+'\Regia.uproject"'),'/Game/OldCity/HagiaSophia','-game','-DDC=(InstalledEnginePak,Local)',
+        ('-LocalDataCachePath="'+$root+'\DerivedDataCache"'),'-NoZenAutoLaunch',('-ShaderWorkingDir="'+$root+'\Intermediate\Shaders"'),
+        '-NoP4','-NoLiveCoding','-NoAssetRegistryCache','-corelimit=6','-DisablePlugins=AndroidFileServer',
+        '-ini:Engine:[DevOptions.Shaders]:NumUnusedShaderCompilingThreads=7','-NoAsyncShaderCompile',
+        '-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False')+$flags
+    $dest=Join-Path $root "Saved/DistrictReview/Yard/$Group/$Shot"
+}
+if(!(Test-Path -LiteralPath $game)){throw "Missing Unreal executable at $game"}
+if(Test-Path -LiteralPath $dest){throw "Existing output at $dest"}
+New-Item -ItemType Directory -Path $homeDir | Out-Null
+$flags|Set-Content -LiteralPath "$homeDir/arguments.txt"
+$p=Start-Process -FilePath $game -ArgumentList $flags -WorkingDirectory $cwd -PassThru -Wait -WindowStyle Hidden
+$p.Refresh()
+$profileOutput=Join-Path $homeDir "Saved/DistrictReview/Yard/$Group/$Shot"
+if(Test-Path -LiteralPath $profileOutput){$dest=$profileOutput}
+if($p.ExitCode -or !(Test-Path -LiteralPath "$dest/result.txt")){
+    if(Test-Path -LiteralPath "$homeDir/Regia.log"){Get-Content -LiteralPath "$homeDir/Regia.log" -Tail 16}
+    throw "Unreal exited with $($p.ExitCode). Inspect $homeDir"
+}
+if($Shot -eq 'Check'){
+    Get-Content -LiteralPath "$dest/result.txt"|Select-String 'checks=|success=|fail|weapon '
+    if(!(Select-String -LiteralPath "$dest/result.txt" -Pattern '^success=1' -Quiet)){throw 'Yard evaluation failed.'}
+}else{
+    if(!(Select-String -LiteralPath "$dest/result.txt" -Pattern '^complete=1' -Quiet)){throw 'Take incomplete.'}
+    for($i=0;$i -lt $Frames;$i+=$Step){
+        $image=Join-Path $dest ('{0}_{1:D5}.png' -f $Shot,$i)
+        if(!(Test-Path -LiteralPath $image) -or (Get-Item -LiteralPath $image).Length -lt 2048){throw "Check $image"}
+    }
+}
+Write-Output "Verified $dest"

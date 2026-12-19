@@ -1,0 +1,217 @@
+#include "DistrictMode.h"
+#include "Passers.h"
+#include "RegiaProps.h"
+#include "Camera/CameraComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+
+// Film the installed Unreal district. Each named take has 120 frames of
+// pre-roll at 30 Hz. Production routes provide the survey marks, while the
+// shopkeeper, buyers, resident and pottery still run their normal game code.
+void ADistrictMode::YardFilm(FName Shot,int32 Frame,AVisitor* V,APlayerController* PC)
+{
+    constexpr float Dt=1.f/30.f;
+    const bool First=Frame==-120;
+    const auto Ease=[Frame](int32 Start,int32 End)
+    {
+        return FMath::SmoothStep(double(Start),double(End),double(Frame));
+    };
+    if(First)
+    {
+        bFlying=false;
+        bPhotograph=Shot!="Map"&&Shot!="Well";
+        bMap=bOptions=bHelp=bSignsHidden=false;
+        bSources=bMapPad=false;
+        Intro=ArrivalFade=NoticeSeconds=FlightNotice=0.f;
+        Reading=Nearby=INDEX_NONE;
+        ProofTime=-1.f;
+        ReadChecks=TradeCheck=0;
+        V->bShoulder=Shot=="Market";
+        V->bFocus=false;
+        if(bNight!=(Shot=="City"))SetLight(Shot=="City");
+    }
+
+    // Rail takes use the native flight camera. The player stays behind
+    // the camera, out of the nave, the light path and resident traffic.
+    auto Rail=[&](int32 Count,FVector Begin,FVector End,FRotator From,FRotator To,float Lens0,float Lens1)
+    {
+        const double U=FMath::Clamp(double(Frame)/(Count-1),0.,1.);
+        const double F=.48*U+.52*U*U*(3.-2.*U);
+        const FVector Eye=FMath::Lerp(Begin,End,F)*100.;
+        bFlying=true;
+        FlyVelocity=First?FVector::ZeroVector:(Eye-FlyEye)/Dt;
+        FlyEye=Eye;
+        FlyFacing=FQuat::Slerp(From.Quaternion(),To.Quaternion(),F).Rotator();
+        FlyFov=FMath::Lerp(Lens0,Lens1,float(F));
+    };
+    if(Shot=="Arrival")
+    {
+        Rail(180,{-111.,80.,47.},{-89.,87.,39.},{-12.,-35.,0.},{-10.,-44.,0.},72.f,66.f);
+        return;
+    }
+    if(Shot=="Nave")
+    {
+        // The west path under the great dome, clear of the ambo.
+        Rail(240,{-33.18,.056,1.72},{-15.8,.035,3.87},{13.,0.,0.},{42.5,0.,0.},94.f,99.f);
+        return;
+    }
+    if(Shot=="Gold")
+    {
+        // DonorFlight in Tools/donors.py uses the survey point plus the
+        // ordinary 1.699 m visitor eye offset. FlyEye needs the eye itself.
+        Rail(150,{-44.3,34.295,7.931},{-43.20,33.72,8.075},{1.2,-82.,0.},{.6,-91.,0.},99.f,84.f);
+        return;
+    }
+    if(Shot=="Senate")
+    {
+        Rail(150,{21.,107.18,3.35},{27.92,99.72,1.83},{9.,-33.,0.},{17.,-23.,0.},84.f,87.f);
+        return;
+    }
+    if(Shot=="Chalke")
+    {
+        Rail(150,{39.21,111.2,1.55},{46.94,118.57,2.56},{15.,62.,0.},{29.,84.,0.},79.f,85.f);
+        return;
+    }
+    if(Shot=="Dusk")
+    {
+        // Make the actual change of lighting within a single moving take.
+        if(Frame==62&&!bNight)SetLight(true);
+        Rail(150,{-29.,2.,2.82},{-22.,.82,2.21},{21.,-3.,0.},{25.,-1.,0.},88.f,83.f);
+        return;
+    }
+    if(Shot=="City")
+    {
+        Rail(150,{-55.,108.,16.},{-72.,114.,28.},{6.,-62.,0.},{-2.,-58.,0.},73.f,78.f);
+        return;
+    }
+
+    auto Stand=[&](FVector Ground,double Pitch,double Yaw,float Lens)
+    {
+        Go(V,PC,Ground*100.+FVector(0.,0.,91.),FRotator(Pitch,Yaw,0.));
+        V->Sight->SetFieldOfView(Lens);
+    };
+    if(Shot=="Map")
+    {
+        if(First)Stand({-145.067,122.17,-.451},3.,-5.,78.f);
+        bMap=true;
+        bMapPad=true;
+        MapIndex=Frame<32?0:Frame<64?2:9;
+        return;
+    }
+    auto* Crowd=Pedestrians.Get();
+    auto* Goods=Market.Get();
+    if(Shot=="Market")
+    {
+        if(First)Stand({-168.035,128.979,-.46},2.24,-25.55,79);
+        const double T=Ease(-8,173);
+        PC->SetControlRotation(FRotator(2.24-3.55*T,-25.55+19.8*T,0.));
+        if(Frame>=-8)
+        {
+            const FVector Here=V->GetActorLocation();
+            const FVector To=FVector(-15298.5,12607.1,-46.)-Here;
+            const auto Direction=To.GetSafeNormal2D();
+            V->GetCharacterMovement()->MaxWalkSpeed=182.f;
+            V->AddMovementInput(Crowd?Crowd->Guide(Here,Direction):Direction,1,true);
+        }
+        if(Goods)Goods->Update(this,V,PC,Dt);
+        return;
+    }
+    if(Shot=="Well")
+    {
+        // The Anna stop from Tools/square.py. Ask the live neighbour rather
+        // than playing an isolated animation or drawing replacement text.
+        const FVector Base(-128,116,-.46);
+        const FVector StandAt=Base+FVector(-49.146,23.021,-.041).RotateAngleAxis(-16.15,FVector::UpVector);
+        const FVector To=FVector(.216,1.789,-.21).RotateAngleAxis(-16.15,FVector::UpVector);
+        if(First)Stand(StandAt,To.Rotation().Pitch,To.Rotation().Yaw,65);
+        PC->SetControlRotation(To.Rotation()+FRotator(0.,2.8*Ease(17,137),0.));
+        V->Sight->SetFieldOfView(float(65.-7.*Ease(3,145)));
+        if(Crowd)
+        {
+            Crowd->LookForNeighbour(V,PC,this);
+            if(Frame>=12&&!ReadChecks&&Crowd->Greet(false))
+            {
+                ++ReadChecks;
+                UE_LOG(LogTemp,Display,TEXT("REGIA film well greeting frame=%d"),Frame);
+            }
+        }
+        if(Frame==148)UE_LOG(LogTemp,Display,TEXT("REGIA film well replies=%d"),ReadChecks);
+        return;
+    }
+    if(Shot=="Bakery")
+    {
+        if(First)Stand({-138.711,131.236,-.399},-11.037,55.214,79.f);
+        FRegiaInput Keys;
+        // Request the next place in the queue during the warm-up. The
+        // seller still waits for the outgoing customer to reach the window.
+        Keys.Use=Frame>=-58&&!Trade.Active()&&Trade.Orders==0&&Trade.bInReach;
+        if(Trade.State==ETrade::Examine)
+        {
+            const float U=FMath::Clamp(Trade.Clock/1.61f,0.f,1.f);
+            Keys.X=Dt*217.f*FMath::Sin(U*UE_PI);
+            Keys.Y=Dt*91.f*FMath::Sin(U*2.f*UE_PI);
+            Keys.Eat=Trade.Clock>1.81f;
+        }
+        const auto Before=Trade.State;
+        Deal(V,PC,Dt,Keys);
+        if(Trade.State!=Before||Frame==269)
+            UE_LOG(LogTemp,Display,TEXT("REGIA film bakery frame=%d state=%d orders=%d coins=%d meals=%d"),
+                Frame,int32(Trade.State),Trade.Orders,Trade.Coins,Trade.Meals);
+        return;
+    }
+    if(Shot=="Pottery"&&Goods)
+    {
+        constexpr double Heading=73.85;
+        if(First)Stand({-154.603119,129.678536,-.458},-32.972,Heading,74);
+        Goods->Update(this,V,PC,Dt);
+        const int32 Jug=Goods->Places.IndexOfByPredicate([](const FWarePlace& P){return P.Id=="Head_Jug";});
+        if(!Goods->Props.IsValidIndex(Jug)||!Goods->Props[Jug])return;
+        auto* Clay=Goods->Props[Jug].Get();
+        if(TradeCheck==0)
+        {
+            const FVector Eye=V->GetActorLocation()+FVector(0.,0.,80.);
+            PC->SetControlRotation((Clay->GetCenterOfMass()-Eye).Rotation());
+            if(Frame>=17&&Goods->Focus==Jug&&Goods->Use(V,PC->GetControlRotation())&&Goods->Held==Jug)
+            {
+                TradeCheck=1;
+                UE_LOG(LogTemp,Display,TEXT("REGIA film lifted the jug frame=%d"),Frame);
+            }
+        }
+        else if(TradeCheck==1)
+        {
+            const auto Look=FRotator(-32.972+35.972*Ease(17,58),Heading,0.);
+            PC->SetControlRotation(Look);
+            if(Frame>=77)
+            {
+                Goods->Release(Look.Vector());
+                TradeCheck=2;
+                UE_LOG(LogTemp,Display,TEXT("REGIA film released the jug frame=%d"),Frame);
+            }
+        }
+        else if(Goods->State.IsValidIndex(Jug)&&Goods->State[Jug].Broken)
+        {
+            if(TradeCheck==2)
+            {
+                TradeCheck=3;
+                Wait=float(Frame);
+                UE_LOG(LogTemp,Display,TEXT("REGIA film clay broke frame=%d pieces=%d"),Frame,Goods->FragmentCount());
+            }
+            // Stock on the trestle blocks the view down behind the board.
+            // Cut to the floor on the actual fracture and follow the shards.
+            if(Frame-Wait>4.f)
+            {
+                const FVector Axis=FRotator(0.,Heading,0.).Vector();
+                const FVector Spot=Clay->GetComponentLocation();
+                const FVector Low=FVector(Spot.X,Spot.Y,-39.8)-Axis*51.;
+                const double U=Ease(int32(Wait+4.f),158);
+                bFlying=true;
+                FlyEye=Low-Axis*(58.-U*10.)+FVector(0.,0.,124.-7.*U);
+                FlyFacing=(Low-FlyEye).Rotation();
+                FlyFov=66.f;
+            }
+        }
+        if(Frame==157)
+            UE_LOG(LogTemp,Display,TEXT("REGIA film pottery state=%d smashes=%d"),TradeCheck,Goods->Smashes);
+    }
+}

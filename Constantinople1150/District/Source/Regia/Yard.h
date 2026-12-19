@@ -60,7 +60,7 @@ struct FYardAction
     float Elapsed=0,Duration=0,Contact=0,Progress=0;
     bool Fired=false;
     float Power=1;
-    FVector Heading=FVector::ForwardVector;
+    FVector Heading=FVector::ForwardVector,Target=FVector::ZeroVector;
 };
 struct FYardFighter : FYardProfile
 {
@@ -118,6 +118,10 @@ struct FYard
     TArray<FYardShot> Shots;
     FYardIntent Input[2];
     FYardFighter Kept[2];
+    FYardProfile Match,NextBuild;
+    int32 MatchSite=0,NextSite=0;
+    bool HasNext=false;
+    void ApplyNext();
     FName FromMenu;
     bool HasKept=false,SaveEnabled=true,TestOnly=false,Playback=false,Cinematic=false;
     bool ReturnRequested=false,Cursor=false,OldNight=false,OldPhotograph=false;
@@ -174,7 +178,8 @@ struct FYard
     void Release();
     void Save()const;
     void Load();
-    void Event(FName Kind,int32 Side=0,float Damage=0,FName Type=NAME_None,bool Critical=false,FName Resource=NAME_None);
+    void Event(FName Kind,int32 Side=0,float Damage=0,FName Type=NAME_None,bool Critical=false,FName Resource=NAME_None,
+        FName Action=NAME_None,FName Spell=NAME_None);
     TSharedPtr<FYardArms> Arms;
     TSharedPtr<FYardMenu> Menu;
     TSharedPtr<FYardAudio> Audio;

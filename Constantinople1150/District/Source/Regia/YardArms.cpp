@@ -1,0 +1,211 @@
+#include "YardArms.h"
+#include "Yard.h"
+#include "YardForge.h"
+#include "Passers.h"
+#include "Components/PoseableMeshComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Engine/SkeletalMesh.h"
+#include "Math/RotationMatrix.h"
+#include "ProceduralMeshComponent.h"
+
+bool FYardArms::Start(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fighter)
+{
+    if(Figure.Body.IsValid())return true;
+    if(!Cast.HasVisitor())return false;
+    Figure.Costume=Cast.Traveller.Costume;
+    if(Fighter.Side==1)
+    {
+        // Match a role, not the generated content hash or a particular
+        // slot in a street census. Use another standing adult if absent.
+        for(const TCHAR* Name:{TEXT("P_Tavern_"),TEXT("P_BreadBuyer_"),TEXT("P_Clerk_")})
+        {
+            const int32 Index=Cast.Models.IndexOfByPredicate([&](const TObjectPtr<USkeletalMesh>& Model)
+            {return Model&&Model->GetName().StartsWith(Name);});
+            if(Index!=INDEX_NONE){Figure.Costume=Index;break;}
+        }
+    }
+    if(!Cast.Rigs.IsValidIndex(Figure.Costume))return false;
+    FNeighbour Double;
+    Double.Costume=Figure.Costume;
+    Double.Location=Fighter.Feet;
+    Double.Heading=Fighter.Yaw;
+    Cast.SpawnFigure(Double);
+    Figure.Body=Double.Body;
+    auto* Body=Figure.Body.Get();
+    if(!Body)return false;
+    Body->SetBoundsScale(1.9f);
+    Body->SetForcedLOD(1);
+    Body->SetLightingChannels(true,true,false);
+    Body->UpdateLODStatus();
+    // Restrict the broad reflected key to the two contestants. It never
+    // illuminates the square or a passing resident.
+    auto* Key=NewObject<UPointLightComponent>(&Cast);
+    Key->SetMobility(EComponentMobility::Movable);
+    Key->SetLightingChannels(false,true,false);
+    Key->SetCastShadows(false);
+    Key->SetIntensityUnits(ELightUnits::Candelas);
+    Key->SetIntensity(.75f);
+    Key->SetAttenuationRadius(338.f);
+    Key->SetSourceRadius(62.f);
+    Key->SetSoftSourceRadius(87.f);
+    Key->SetSpecularScale(.18f);
+    Key->SetIndirectLightingIntensity(0.f);
+    Key->SetVolumetricScatteringIntensity(0.f);
+    Key->SetLightColor(FLinearColor(.98f,.869f,.754f),false);
+    Key->RegisterComponent();
+    Figure.Fill=Key;
+    return true;
+}
+
+void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fighter)
+{
+    auto* Body=Figure.Body.Get();
+    if(!Body)return;
+    const auto Gear=[&](FName Slot,FName Id,const FTransform& World,bool Visible=true)
+    {
+        auto& Part=Figure.Pieces.FindOrAdd(Slot);
+        auto* Mesh=Part.Mesh.Get();
+        if(Id.IsNone()||!Visible)
+        {
+            if(Mesh)Mesh->SetVisibility(false);
+            return;
+        }
+        if(!Mesh)
+        {
+            Mesh=NewObject<UProceduralMeshComponent>(&Cast);
+            Mesh->SetMobility(EComponentMobility::Movable);
+            Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Mesh->SetCanEverAffectNavigation(false);
+            Mesh->SetGenerateOverlapEvents(false);
+            Mesh->SetLightingChannels(true,true,false);
+            Mesh->SetCastShadow(true);
+            Mesh->SetWorldTransform(World);
+            Mesh->RegisterComponent();
+            Part.Mesh=Mesh;
+            Part.Id=NAME_None;
+        }
+        if(Part.Id!=Id)
+        {
+            YardForge::Build(*Mesh,Id);
+            Part.Id=Id;
+            Part.Draw=0.f;
+        }
+        if(Slot=="weapon"&&YardForge::Launcher(Id)&&FMath::Abs(Figure.Draw-Part.Draw)>.0005)
+        {
+            YardForge::Draw(*Mesh,Id,Figure.Draw);
+            Part.Draw=float(Figure.Draw);
+        }
+        Mesh->SetVisibility(true);
+        Mesh->SetWorldTransform(World);
+    };
+    const FName Weapon=Fighter.Weapon();
+    const FName Cover=YardForge::Launcher(Weapon)||YardForge::TwoHands(Weapon)?NAME_None:Fighter.Shield();
+    Gear("weapon",Weapon,Figure.Weapon);
+    Gear("shield",Cover,Figure.Shield);
+    const bool Cross=Weapon=="crossbow";
+    const FName Dart=Cross?FName("bolt"):FName("arrow");
+    const auto Nock=YardForge::Nock(Weapon,Figure.Draw);
+    const FTransform Shaft(FQuat(FVector::ForwardVector,-UE_DOUBLE_PI*.5),
+        Nock+FVector(0.,YardForge::Length(Dart),0.));
+    Gear("missile",Dart,Shaft*Figure.Weapon,Figure.Nocked);
+
+    auto Joint=[&](FName Name){return Body->GetBoneTransform(Body->GetBoneIndex(Name));};
+    const auto Chest=Joint("spine_03");
+    auto Frame=[&](FName Start,FName End)
+    {
+        const FVector Origin=Joint(Start).GetTranslation();
+        const FVector Axis=Joint(End).GetTranslation()-Origin;
+        const auto Rotation=FRotationMatrix::MakeFromZY(Axis,Chest.GetRotation().GetAxisY()).ToQuat();
+        return FTransform(Rotation,Origin);
+    };
+    const auto Head=Fighter.Gear.FindRef("head");
+    const auto Torso=Fighter.Gear.FindRef("torso");
+    const auto Hands=Fighter.Gear.FindRef("hands");
+    const auto Legs=Fighter.Gear.FindRef("legs");
+    const auto Boots=Fighter.Gear.FindRef("feet");
+    Gear("head",Head,Joint("head"));
+    Gear("torso",Torso,Chest);
+    Gear("hands_r",Hands,Frame("hand_r","lowerarm_r"));
+    Gear("hands_l",Hands,Frame("hand_l","lowerarm_l"));
+    Gear("legs_r",Legs,Frame("calf_r","thigh_r"));
+    Gear("legs_l",Legs,Frame("calf_l","thigh_l"));
+    Gear("feet_r",Boots,Frame("foot_r","calf_r"));
+    Gear("feet_l",Boots,Frame("foot_l","calf_l"));
+    Gear("charm",Fighter.Gear.FindRef("charm"),FTransform(FVector(0.,23.3,14.1))*Chest);
+
+    const bool Launcher=YardForge::Launcher(Weapon);
+    FVector LocalTip(0.,0.,YardForge::Length(Weapon));
+    if(Weapon=="axe")LocalTip.Y=19.;
+    if(Launcher)LocalTip=Cross?FVector(0.,42.,3.11):FVector(-2.13,10.,5.36);
+    const FVector Tip=Figure.Weapon.TransformPosition(LocalTip);
+    Figure.Sockets.Add("tip",Tip);
+    Figure.Sockets.Add("muzzle",Launcher?Figure.Weapon.TransformPosition(Nock+FVector(0.,YardForge::Length(Dart),0.)):Tip);
+    Figure.Sockets.Add("hand",YardForge::Bow(Weapon)?Figure.Right.GetLocation():Figure.Left.GetLocation());
+    Figure.Sockets.Add("right",Figure.Right.GetLocation());
+    Figure.Sockets.Add("left",Figure.Left.GetLocation());
+    Figure.Sockets.Add("nock",Figure.Weapon.TransformPosition(Nock));
+    Figure.Sockets.Add("shield",Cover.IsNone()?Figure.Left.GetLocation():
+        Figure.Shield.TransformPosition(FVector(0.,Cover=="buckler"?17.5:20.2,0.)));
+    Figure.Sockets.Add("chest",Chest.TransformPosition(FVector(0.,11.,10.)));
+    Figure.Sockets.Add("eyes",Joint("head").TransformPosition(FVector(0.,10.,1.8)));
+}
+
+void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt)
+{
+    if(!Game.Active()){Release();return;}
+    if(Home.Get()!=&Cast)
+    {
+        Release();
+        Home=&Cast;
+        Cast.Wool.ready=false;
+    }
+    Cast.ShowTraveller(false);
+    for(int32 Side=0;Side<2;++Side)
+    {
+        auto& Figure=Figures[Side];
+        const auto& Fighter=Game.Fighters[Side];
+        const bool Hide=Side==1&&Game.Fighters[0].Menu;
+        if(Hide)
+        {
+            if(auto* Body=Figure.Body.Get())Body->SetVisibility(false);
+            if(auto* Key=Figure.Fill.Get())Key->SetVisibility(false);
+            for(auto& Pair:Figure.Pieces)if(auto* Mesh=Pair.Value.Mesh.Get())Mesh->SetVisibility(false);
+            continue;
+        }
+        if(!Start(Cast,Figure,Fighter))continue;
+        auto* Body=Figure.Body.Get();
+        const FTransform Carrier(FRotator(0.,Fighter.Yaw-90.,0.),Fighter.Feet);
+        Body->SetVisibility(true);
+        Body->SetWorldTransform(Carrier);
+        if(auto* Key=Figure.Fill.Get())
+        {
+            Key->SetVisibility(true);
+            Key->SetWorldLocation(Carrier.TransformPosition(FVector(81.,132.,174.)));
+            Key->SetIntensity(Fighter.Menu?2.72f:.85f);
+        }
+        const auto& Rig=Cast.Rigs[Figure.Costume];
+        if(Body->BoneSpaceTransforms.Num()!=Rig.Joints)continue;
+        Pose(Figure,Fighter,*Cast.Models[Figure.Costume],Rig,Dt);
+        if(Side==0)Cast.Drape(Body,Carrier,Rig,Dt,Figure.Run);
+        Body->RefreshBoneTransforms();
+        Dress(Cast,Figure,Fighter);
+    }
+}
+
+FVector FYardArms::Socket(int32 Side,FName Slot) const
+{
+    return Side>=0&&Side<2?Figures[Side].Sockets.FindRef(Slot):FVector::ZeroVector;
+}
+
+void FYardArms::Release()
+{
+    for(auto& Figure:Figures)
+    {
+        for(auto& Pair:Figure.Pieces)if(auto* Mesh=Pair.Value.Mesh.Get())Mesh->DestroyComponent();
+        if(auto* Body=Figure.Body.Get())Body->DestroyComponent();
+        if(auto* Key=Figure.Fill.Get())Key->DestroyComponent();
+        Figure=FYardFigure();
+    }
+    if(auto* Cast=Home.Get())Cast->Wool.ready=false;
+    Home.Reset();
+}

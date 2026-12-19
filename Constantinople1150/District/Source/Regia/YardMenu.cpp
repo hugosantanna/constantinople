@@ -1,0 +1,442 @@
+#include "YardMenu.h"
+#include "Yard.h"
+#include "GameFramework/PlayerController.h"
+#include "InputCoreTypes.h"
+
+void FYardMenu::Reset()
+{
+    *this=FYardMenu{};
+}
+
+FYardMenu::FTarget FYardMenu::Command(const FYard& Game)const
+{
+    const auto& P=Game.Profile;
+    if(Selected.IsNone())return {};
+    if(Tab=="train")return {"build",Selected};
+    if(Tab=="spells")return {"spell",Selected,SpellSlot};
+    if(Tab=="talents")return {P.Talents.Contains(Selected)?FName("refund"):FName("learn"),Selected};
+    const auto* Item=Game.Items.Find(Selected);
+    if(!Item)return {};
+    if(!P.Owned.Contains(Selected))return {"buy",Selected};
+    if(P.Gear.FindRef(Item->Slot)!=Selected)return {"equip",Selected};
+    if(Item->Slot!="weapon")return {"remove",Item->Slot};
+    return {};
+}
+
+bool FYardMenu::Project(const FYard& Game,FYardProfile& Out)const
+{
+    Out=Game.Profile;
+    const auto T=Command(Game);
+    // Inspect without buying. A locked fighter can try a look, never change it.
+    Out.Locked=false;
+    if(T.Op=="buy")Out.Owned.AddUnique(Selected);
+    if(T.Op=="equip"||T.Op=="buy")
+        return Game.Trial(Out,"equip",Selected);
+    if(T.Op=="build"||T.Op=="learn"||T.Op=="refund")
+        return Game.Trial(Out,T.Op,T.Id);
+    return false;
+}
+
+void FYardMenu::Select(FYard& Game,FName Id)
+{
+    Selected=Id;
+    Restored=false;
+    Confirm={};
+    const int32 At=Entries.IndexOfByKey(Id);
+    if(At!=INDEX_NONE)
+    {
+        if(At<First)First=At;
+        if(At>=First+PageRows)First=At-PageRows+1;
+    }
+    Focus={"pick",Id};
+    FYardProfile Preview;
+    const bool UseTrial=(Tab=="gear"||Tab=="train")&&Project(Game,Preview);
+    Game.Preview(UseTrial?Preview:Game.Profile);
+}
+
+void FYardMenu::Refresh(FYard& Game,FName Prefer)
+{
+    Entries.Reset();
+    const auto& P=Game.Profile;
+    if(Tab=="gear")
+    {
+        for(const auto& Pair:Game.Items)
+        {
+            const FName Id=Pair.Key;
+            const FName Slot=Pair.Value.Slot;
+            const bool Armor=Slot=="head"||Slot=="torso"||Slot=="hands"||Slot=="legs"||Slot=="feet";
+            if(!Socket.IsNone()&&Slot!=Socket)continue;
+            if(!Filter.IsNone()&&!(Filter=="armor"?Armor:Filter==Slot))continue;
+            if(Market==P.Owned.Contains(Id))continue;
+            Entries.Add(Id);
+        }
+        if(Prefer.IsNone())Prefer=P.Gear.FindRef(Socket.IsNone()?FName("weapon"):Socket);
+    }
+    if(Tab=="train")
+    {
+        for(const auto& Pair:Game.Builds)Entries.Add(Pair.Key);
+        if(Prefer.IsNone())Prefer=P.Build;
+    }
+    if(Tab=="spells")
+    {
+        for(const auto& Pair:Game.Spells)Entries.Add(Pair.Key);
+        if(Prefer.IsNone()&&P.Spells.IsValidIndex(SpellSlot))Prefer=P.Spells[SpellSlot];
+    }
+    if(Tab=="talents")for(const auto& Pair:Game.Talents)Entries.Add(Pair.Key);
+    First=FMath::Clamp(First,0,FMath::Max(0,Entries.Num()-PageRows));
+    Select(Game,Entries.Contains(Prefer)?Prefer:Entries.IsEmpty()?NAME_None:Entries[0]);
+}
+
+void FYardMenu::Switch(FYard& Game,FName NewTab)
+{
+    Tab=Game.Tab=NewTab;
+    Filter=Socket=NAME_None;
+    Market=false;
+    First=SpellSlot=0;
+    Refresh(Game);
+}
+
+FYardMenu::FTarget FYardMenu::Hover()const
+{
+    if(Keyboard)return Focus;
+    for(int32 I=Hits.Num()-1;I>=0;--I)
+        if(Hits[I].Contains(PointerX,PointerY))return Hits[I].Target;
+    return {};
+}
+
+bool FYardMenu::Execute(FYard& Game,FTarget T)
+{
+    if(T.Op.IsNone())return false;
+    if(T.Op=="remove")return Game.Change(T.Op,NAME_None,T.Id);
+    return Game.Change(T.Op,T.Id,NAME_None,T.Index);
+}
+
+void FYardMenu::Activate(FYard& Game,FTarget T)
+{
+    if(T.Op.IsNone())return;
+    if(T.Op=="action")T=Command(Game);
+    if(T.Op=="sell"||T.Op=="reset"||T.Op=="leave")
+    {
+        if(!(Confirm==T)){Confirm=T;ConfirmTime=3.f;Focus=T;return;}
+    }
+    Confirm={};
+    if(T.Op=="close"||T.Op=="fight"||T.Op=="leave")
+    {
+        Game.Preview(Game.Profile);
+        if(T.Op=="fight")Game.Fight();
+        else if(T.Op=="leave")Game.Leave();
+        else Game.CloseMenu();
+        return;
+    }
+    if(T.Op=="tab"){Switch(Game,T.Id);return;}
+    if(T.Op=="lang"){Game.Portuguese=!Game.Portuguese;return;}
+    if(T.Op=="site")
+    {
+        if(!Game.Profile.Locked)
+        {
+            Game.SetSite(1-Game.Site);
+            if(!Restored)Select(Game,Selected);
+        }
+        return;
+    }
+    if(T.Op=="view"){Game.PreviewYaw=0;Game.PreviewZoom=1;return;}
+    if(T.Op=="pick")
+    {
+        Select(Game,T.Id);
+        return;
+    }
+    if(T.Op=="scroll")
+    {
+        First=FMath::Clamp(First+T.Index,0,FMath::Max(0,Entries.Num()-PageRows));
+        return;
+    }
+    if(T.Op=="filter"||T.Op=="market"||T.Op=="socket")
+    {
+        if(T.Op=="market")Market=T.Index!=0;
+        else if(T.Op=="filter"){Filter=T.Id;Socket=NAME_None;}
+        else
+        {
+            Filter=NAME_None;
+            Socket=Socket==T.Id?NAME_None:T.Id;
+            Market=false;
+        }
+        First=0;
+        Refresh(Game);
+        return;
+    }
+    if(T.Op=="slot"){SpellSlot=T.Index;Focus=T;return;}
+    if(T.Op=="cycle")
+    {
+        TArray<FName> Keys;
+        for(const auto& Pair:Game.Builds)Keys.Add(Pair.Key);
+        if(Keys.IsEmpty())return;
+        const int32 N=Keys.Num();
+        T={"trainer",Keys[(Keys.IndexOfByKey(Game.Profile.Trainer)+T.Index+N)%N]};
+    }
+    const auto Before=Selected;
+    if(Execute(Game,T))
+    {
+        if(T.Op=="buy"&&Game.Profile.Owned.Contains(T.Id))Market=false;
+        Refresh(Game,Before);
+        if(T.Op=="remove")
+        {
+            // Leave the newly bare slot visible until the player explicitly
+            // inspects the removed piece again. Keep the sale action nearby.
+            Restored=true;
+            Game.Preview(Game.Profile);
+        }
+    }
+}
+
+void FYardMenu::Navigate(FYard& Game,int32 DX,int32 DY)
+{
+    Keyboard=true;
+    if(Tab!="talents"&&Focus.Op=="pick"&&DY!=0)
+    {
+        const int32 Next=Entries.IndexOfByKey(Selected)+DY;
+        if(Entries.IsValidIndex(Next)){Select(Game,Entries[Next]);return;}
+    }
+    const auto* Origin=Hits.FindByPredicate([this](const FHit& H){return H.Target==Focus;});
+    if(!Origin){Focus={"pick",Selected};return;}
+    float Best=FLT_MAX;
+    FTarget To;
+    for(const FHit& H:Hits)
+    {
+        const float X=H.X-Origin->X+.5f*(H.W-Origin->W);
+        const float Y=H.Y-Origin->Y+.5f*(H.H-Origin->H);
+        const float Along=X*DX+Y*DY;
+        if(Along<=1)continue;
+        const float Across=FMath::Abs(X*DY-Y*DX);
+        const float Distance=Along+2.6f*Across;
+        if(Distance<Best){To=H.Target;Best=Distance;}
+    }
+    if(To.Op=="pick")Select(Game,To.Id);
+    else if(!To.Op.IsNone())Focus=To;
+}
+
+bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
+{
+    if(Tab!=Game.Tab)Switch(Game,Game.Tab);
+    auto Press=[&PC](const FKey& K){return PC.WasInputKeyJustPressed(K);};
+    auto Held=[&PC](const FKey& K){return PC.IsInputKeyDown(K);};
+    ConfirmTime=FMath::Max(0.f,ConfirmTime-Dt);
+    if(ConfirmTime==0)Confirm={};
+    if(Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right)||Press(EKeys::RightMouseButton))
+    {
+        if(!Confirm.Op.IsNone())Confirm={};
+        else Activate(Game,{"close",NAME_None});
+        return true;
+    }
+    if(Press(EKeys::F)||Press(EKeys::Gamepad_FaceButton_Top))
+    {
+        Activate(Game,{"fight",NAME_None});
+        return true;
+    }
+    if(Press(EKeys::P))Game.Portuguese=!Game.Portuguese;
+    if(Press(EKeys::Y))Activate(Game,{"site",NAME_None});
+    const FName Tabs[]={"gear","spells","talents","train"};
+    const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four};
+    for(int32 I=0;I<4;++I)if(Press(Keys[I])||(I==0&&Press(EKeys::I))||(I==2&&Press(EKeys::K)))
+    {
+        Keyboard=true;
+        if(Tab==Tabs[I]&&(Press(EKeys::I)||Press(EKeys::K)))Activate(Game,{"close",NAME_None});
+        else Switch(Game,Tabs[I]);
+        return true;
+    }
+    const int32 Cycle=int32(Press(EKeys::Tab)||Press(EKeys::Gamepad_RightShoulder))-int32(Press(EKeys::Gamepad_LeftShoulder));
+    if(Cycle)for(int32 I=0;I<4;++I)if(Tab==Tabs[I])
+    {
+        Keyboard=true;
+        Switch(Game,Tabs[(I+Cycle+4)%4]);
+        return true;
+    }
+
+    float X=0,Y=0;
+    const bool Mouse=PC.GetMousePosition(X,Y);
+    const bool Click=Mouse&&Press(EKeys::LeftMouseButton);
+    if(!Mouse||!Held(EKeys::LeftMouseButton))Dragging=false;
+    if(Mouse)
+    {
+        PointerX=(X-OffsetX)/Scale;
+        PointerY=(Y-OffsetY)/Scale;
+        if(Click||X!=MouseX||Y!=MouseY)Keyboard=false;
+        if(Dragging)Game.PreviewYaw=FMath::UnwindDegrees(Game.PreviewYaw+(X-MouseX)*.42f/Scale);
+        MouseX=X;MouseY=Y;
+        const int32 Wheel=int32(Press(EKeys::MouseScrollDown))-int32(Press(EKeys::MouseScrollUp));
+        if(Click)
+        {
+            const FTarget Hit=Hover();
+            if(!Hit.Op.IsNone()){Focus=Hit;Activate(Game,Hit);}
+            else if(Tab!="talents"&&Stage.Contains(PointerX,PointerY))Dragging=true;
+            return true;
+        }
+        if(Wheel&&Tab!="talents")
+        {
+            if(List.Contains(PointerX,PointerY))Activate(Game,{"scroll",NAME_None,Wheel});
+            else if(Stage.Contains(PointerX,PointerY))Game.PreviewZoom=FMath::Clamp(Game.PreviewZoom-Wheel*.10f,.8f,2.1f);
+        }
+    }
+    const float Turn=PC.GetInputAnalogKeyState(EKeys::Gamepad_RightX)+int32(Held(EKeys::D))-int32(Held(EKeys::A));
+    const float Zoom=PC.GetInputAnalogKeyState(EKeys::Gamepad_RightY)+int32(Held(EKeys::W))-int32(Held(EKeys::S));
+    if(FMath::Abs(Turn)>.14f)Game.PreviewYaw=FMath::UnwindDegrees(Game.PreviewYaw+Turn*120*Dt);
+    if(FMath::Abs(Zoom)>.14f)Game.PreviewZoom=FMath::Clamp(Game.PreviewZoom+Zoom*.85f*Dt,.8f,2.1f);
+    if(Press(EKeys::E)||Press(EKeys::Gamepad_FaceButton_Left))Activate(Game,Command(Game));
+    else if(Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Bottom))
+    {
+        Keyboard=true;
+        Activate(Game,Focus.Op=="pick"?Command(Game):Focus);
+    }
+    else
+    {
+        const int32 DX=int32(Held(EKeys::Right)||Held(EKeys::Gamepad_DPad_Right))-int32(Held(EKeys::Left)||Held(EKeys::Gamepad_DPad_Left));
+        const int32 DY=int32(Held(EKeys::Down)||Held(EKeys::Gamepad_DPad_Down))-int32(Held(EKeys::Up)||Held(EKeys::Gamepad_DPad_Up));
+        const bool Tap=Press(EKeys::Right)||Press(EKeys::Left)||Press(EKeys::Up)||Press(EKeys::Down)||
+            Press(EKeys::Gamepad_DPad_Right)||Press(EKeys::Gamepad_DPad_Left)||Press(EKeys::Gamepad_DPad_Up)||Press(EKeys::Gamepad_DPad_Down);
+        Repeat-=Dt;
+        if((DX||DY)&&(Tap||Repeat<=0))
+        {
+            Navigate(Game,DX,DX?0:DY);
+            Repeat=Tap?.33f:.11f;
+        }
+    }
+    return true;
+}
+
+// Review reels follow the same paths as mouse and keyboard. Only an isolated
+// game with saves disabled may commit demo purchases or change a spell key.
+void FYardMenu::StageShot(FYard& Game,FName Shot,int32 Frame)
+{
+    const FName Screen=Shot=="Talent"?"talents":Shot=="Magic"?"spells":Shot=="Train"?"train":"gear";
+    if(Tab!=Screen||Game.Tab!=Screen)Switch(Game,Screen);
+    Keyboard=true;
+    auto Pick=[this,&Game](FName Id)
+    {
+        if(Selected!=Id&&Entries.Contains(Id))Select(Game,Id);
+    };
+    auto Use=[this,&Game](FTarget Action)
+    {
+        if(!Game.SaveEnabled)Activate(Game,Action);
+    };
+    const float T=FMath::Clamp(Frame/(Screen=="gear"?149.f:119.f),0.f,1.f);
+    const float Ease=T*T*(3-2*T);
+    if(Screen=="gear")
+    {
+        Pick(Frame<42?"sword":Frame<97?"spear":"emberblade");
+        Game.PreviewYaw=-10+25*Ease;
+        Game.PreviewZoom=1.f;
+    }
+    else if(Screen=="talents")
+    {
+        Pick(Frame<60?"step":"fletch");
+        if(Frame==42&&!Game.Profile.Talents.Contains("step"))Use({"learn","step"});
+        if(Frame==89&&!Game.Profile.Talents.Contains("fletch"))Use({"learn","fletch"});
+    }
+    else if(Screen=="spells")
+    {
+        SpellSlot=1;
+        Pick(Frame<84?"storm":"flame");
+        if(Frame==55)Use({"spell","storm",1});
+        Game.PreviewYaw=-9+14*Ease;
+        Game.PreviewZoom=1.f;
+    }
+    else
+    {
+        Pick("scout");
+        if(Frame==50)Use({"trainer","sage"});
+        if(Frame==78)Use({"difficulty","expert"});
+        Game.PreviewYaw=13-19*Ease;
+        Game.PreviewZoom=1.f;
+    }
+}
+
+// Native, headless regression checks. The real command handler and the same
+// content database run on an isolated visitor with no file or audio access.
+bool FYardMenu::Verify(FString& Report)
+{
+    FYard G;
+    G.Sound=false;
+    G.SaveEnabled=false;
+    G.TestOnly=true;
+    G.Init();
+    G.Page="menu";
+    auto& P=G.Profile;
+    FYardMenu M;
+    auto Do=[&](FName Op,FName Id=NAME_None,int32 Index=0){M.Activate(G,{Op,Id,Index});};
+    auto Bad=[&](const TCHAR* Why)
+    {
+        Report+=FString(TEXT("Yard menu failed: "))+Why+TEXT("\n");
+        return false;
+    };
+    M.Switch(G,"gear");
+    if(M.Selected!=P.Gear.FindRef("weapon")||M.Entries.Num()<=M.PageRows)return Bad(TEXT("initial gear"));
+    const FName Weapon=M.Selected;
+    const FName Shield=P.Gear.FindRef("shield");
+    for(int32 I=0;I<M.PageRows;++I)M.Navigate(G,0,1);
+    if(M.First==0||P.Gear.FindRef("weapon")!=Weapon||P.Gear.FindRef("shield")!=Shield)return Bad(TEXT("scroll preview"));
+    Do("socket","weapon");
+    Do("pick","spear");
+    if(G.Fighters[0].Weapon()!="spear"||!G.Fighters[0].Shield().IsNone()||P.Gear.FindRef("shield")!=Shield)
+        return Bad(TEXT("preview should stow only the preview shield"));
+    Do("action");
+    if(!P.Gear.FindRef("shield").IsNone()||P.Gear.FindRef("weapon")!="spear")return Bad(TEXT("two-hand stow"));
+    Do("socket","shield");
+    Do("pick","kite");
+    Do("action");
+    if(!P.Gear.FindRef("shield").IsNone())return Bad(TEXT("unavailable off hand"));
+    Do("socket","weapon");
+    Do("pick",Weapon);
+    Do("action");
+    Do("socket","shield");
+    Do("pick",Shield);
+    Do("action");
+    if(P.Gear.FindRef("weapon")!=Weapon||P.Gear.FindRef("shield")!=Shield)return Bad(TEXT("rearm"));
+
+    const int32 Purse=P.Coins;
+    const FName Sale="lamellar";
+    const auto* Coat=G.Items.Find(Sale);
+    if(!Coat)return Bad(TEXT("merchant content"));
+    Do("socket","torso");
+    Do("market",NAME_None,1);
+    if(!M.Entries.Contains(Sale))return Bad(TEXT("shopping by slot"));
+    Do("pick",Sale);
+    Do("action");
+    if(P.Coins!=Purse-Coat->Price||!P.Owned.Contains(Sale)||M.Market||P.Gear.FindRef("torso")==Sale)
+        return Bad(TEXT("buy does not equip"));
+    Do("action");
+    if(P.Gear.FindRef("torso")!=Sale||M.Execute(G,{"sell",Sale}))return Bad(TEXT("equipped sale"));
+    Do("action");
+    if(!P.Gear.FindRef("torso").IsNone()||!G.Fighters[0].Gear.FindRef("torso").IsNone())return Bad(TEXT("bare torso preview"));
+    Do("sell",Sale);
+    if(!P.Owned.Contains(Sale))return Bad(TEXT("sale requires confirmation"));
+    Do("sell",Sale);
+    if(P.Owned.Contains(Sale)||P.Coins!=Purse-Coat->Price+Coat->Price*3/5)return Bad(TEXT("resale accounting"));
+
+    Do("tab","talents");
+    Do("reset");Do("reset");
+    if(P.Points!=5||P.Talents.Num()!=0)return Bad(TEXT("full refund"));
+    Do("pick","fletch");Do("action");
+    if(P.Points!=5)return Bad(TEXT("prerequisite"));
+    Do("pick","step");Do("action");
+    Do("pick","fletch");Do("action");
+    Do("pick","step");Do("action");
+    if(P.Points!=3||!P.Talents.Contains("step"))return Bad(TEXT("child protects parent"));
+    Do("pick","fletch");Do("action");
+    if(P.Points!=4||P.Talents.Contains("fletch"))return Bad(TEXT("single refund"));
+
+    Do("tab","train");
+    Do("pick","scout");
+    if(G.Fighters[0].Weapon()!="bow"||P.Build=="scout")return Bad(TEXT("class preview"));
+    Do("action");
+    if(P.Build!="scout"||P.Gear.FindRef("weapon")!="bow"||P.Spells.Num()!=3)return Bad(TEXT("apply class"));
+    Do("mode","duel");Do("trainer","sage");Do("difficulty","expert");Do("rounds",NAME_None,5);
+    if(P.Trainer!="sage"||P.Difficulty!="expert"||P.Rounds!=5)return Bad(TEXT("opponent and rounds"));
+    Do("tab","spells");
+    const FName A=P.Spells[0],B=P.Spells[2];
+    Do("slot",NAME_None,2);Do("pick",A);Do("action");
+    if(P.Spells[0]!=B||P.Spells[2]!=A)return Bad(TEXT("spell swap"));
+    P.Locked=true;
+    Do("tab","train");Do("pick","warden");Do("action");
+    if(P.Build!="scout")return Bad(TEXT("locked class change"));
+    Report+=TEXT("Yard menu: preview, slots, trade, talents, classes, training and spell keys passed.\n");
+    return true;
+}

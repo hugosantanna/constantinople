@@ -1,4 +1,5 @@
 #include "DistrictMode.h"
+#include "Yard.h"
 #include "RegiaProps.h"
 #include "Passers.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -110,6 +111,30 @@ void ADistrictMode::BeginPlay()
     Super::BeginPlay();
     bPortuguese=FParse::Param(FCommandLine::Get(),TEXT("PT"));
     bInspect=FParse::Value(FCommandLine::Get(),TEXT("RegiaTest="),Test);
+    FString Take;
+    bFilm=!bInspect&&FParse::Value(FCommandLine::Get(),TEXT("YardFilm="),Take);
+    bOpenYard=!bInspect&&FParse::Param(FCommandLine::Get(),TEXT("BronzeYard"));
+    if(bFilm)
+    {
+        if(!ValidTestName(Take))
+        {
+            RequestEngineExit(TEXT("Expected an alphanumeric take name"));
+            return;
+        }
+        FilmShot=FName(*Take);
+        FParse::Value(FCommandLine::Get(),TEXT("YardFrames="),FilmLength);
+        FParse::Value(FCommandLine::Get(),TEXT("YardStep="),FilmStep);
+        FilmLength=FMath::Clamp(FilmLength,1,3600);
+        FilmStep=FMath::Clamp(FilmStep,1,3600);
+        FString Group;
+        if(FParse::Value(FCommandLine::Get(),TEXT("YardGroup="),Group)&&!ValidTestName(Group))
+        {
+            RequestEngineExit(TEXT("Expected an alphanumeric group name"));
+            return;
+        }
+        FilmFolder=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("DistrictReview/Yard")/Group/Take);
+        IFileManager::Get().MakeDirectory(*FilmFolder,true);
+    }
     bAvatarTest=bInspect&&(Test==TEXT("Shoulder")||Test==TEXT("MarketShoulder")||Test==TEXT("WellWalk")||Test==TEXT("BreadWalk")||Test==TEXT("Lantern")||Test==TEXT("LightDesk")||Test==TEXT("BreadTrade")||Test==TEXT("WalkFilm")||Test==TEXT("AvatarRun")||Test==TEXT("Flight")||Test==TEXT("CloakLight")||FParse::Param(FCommandLine::Get(),TEXT("Shoulder")));
     bEyeProof=bInspect&&!bAvatarTest&&!FParse::Param(FCommandLine::Get(),TEXT("ProfileWalk"));
     if(FPlatformProperties::RequiresCookedData()&&!GUsingNullRHI&&!UseNanite(GMaxRHIShaderPlatform))
@@ -140,7 +165,7 @@ void ADistrictMode::BeginPlay()
     bBenchmark=bInspect && FParse::Param(FCommandLine::Get(),TEXT("ProfileWalk"));
     for(TActorIterator<ARegiaProps> It(GetWorld());It;++It){Market=*It;break;}
     Acoustics=NewObject<URegiaAcoustics>(this);
-    Acoustics->Open(this,bInspect&&!bBenchmark,bInspect&&FParse::Param(FCommandLine::Get(),TEXT("ReviewMix")));
+    Acoustics->Open(this,bInspect&&!bBenchmark,(bInspect||bFilm)&&FParse::Param(FCommandLine::Get(),TEXT("ReviewMix")));
     for(TActorIterator<APointLight> It(GetWorld());It;++It)
         if(It->ActorHasTag(TEXT("Oil"))||It->ActorHasTag(TEXT("Vesper")))
         {
@@ -372,12 +397,12 @@ void ADistrictMode::Tick(float Dt)
         V->Yaw=PC->GetControlRotation().Yaw;
         PC->SetInputMode(FInputModeGameOnly());
         Intro=8.f;
-        if(!bInspect)ApplyPreferences(V);
+        if(!bInspect&&!bFilm)ApplyPreferences(V);
         if(Test==TEXT("LightDesk")&&!TestStudy()){Finish(false,TEXT("Study validation failed"));return;}
         if(bBookmarkTest&&!TestPreferences(V)){Finish(false,TEXT("Settings validation failed"));return;}
         UE_LOG(LogTemp,Display,TEXT("REGIA visitor at %s"),*Last.ToString());
     }
-    if(!bInspect&&bInBackground==FApp::HasFocus())
+    if(!bInspect&&!bFilm&&bInBackground==FApp::HasFocus())
     {
         bInBackground=!bInBackground;
         GEngine->SetMaxFPS(bInBackground?15.f:Preferences.Get(RegiaGuide::Limit));
@@ -409,7 +434,7 @@ void ADistrictMode::Tick(float Dt)
             IStreamingManager::Get().AddViewInformation(FlyEye+FlyVelocity*.36,float(W),ViewSize,.85f,false,0.f,nullptr,GetWorld());
         FlyVelocity=FVector::ZeroVector;
     }
-    const auto VisitorPosition=ReviewPosition(V);
+    const auto VisitorPosition=Yard&&Yard->Active()?Yard->Eye:ReviewPosition(V);
     Acoustics->Listen(VisitorPosition,Dt,bNight);
     if(Time>=NextLightUpdate)
     {
@@ -429,6 +454,27 @@ void ADistrictMode::Tick(float Dt)
     if(Grounded&&Delta<64.f)Travelled+=Delta;
     V->PoseVisitor(this,Dt,Delta,Grounded);
     Last=Here;
+    if(bFilm){RecordYard(V,PC,Dt);return;}
+    if(!bInspect)
+    {
+        if((!Yard||!Yard->Active())&&(bOpenYard||PC->WasInputKeyJustPressed(EKeys::B)||
+           PC->WasInputKeyJustPressed(EKeys::F6)||PC->WasInputKeyJustPressed(EKeys::Gamepad_LeftThumbstick))
+           &&!bFlying&&!bHelp&&!bMap&&!bOptions&&!Study.bOpen&&!Trade.Active()&&Reading==INDEX_NONE&&
+           (!Market.IsValid()||!Market->Holding())&&Pedestrians.IsValid()&&Pedestrians->HasVisitor())
+        {
+            bOpenYard=false;
+            Yard=MakeShared<FYard>();
+            Yard->Start(this,V,PC);
+            Yard->Pending=true;
+        }
+        if(Yard&&Yard->Active())
+        {
+            if(bInBackground&&Yard->Page=="arena")Yard->Page="pause";
+            Yard->Tick(this,V,PC,Dt);
+            if(!Yard->Active()){Yard.Reset();bSkipMouse=true;bCursorVisible=false;}
+            return;
+        }
+    }
     FindSite(V,PC,Dt);
     if(auto* People=Pedestrians.Get())People->LookForNeighbour(V,PC,this);
     if(auto* Goods=Market.Get())
@@ -764,6 +810,11 @@ void ADistrictHUD::DrawHUD()
 {
     Super::DrawHUD();
     auto* Mode=Cast<ADistrictMode>(GetWorld()->GetAuthGameMode());
+    if(Mode&&Mode->Yard&&Mode->Yard->Active()&&Canvas&&GEngine)
+    {
+        Mode->Yard->Draw(*this,*Canvas);
+        return;
+    }
     if(Mode)Mode->DescribeView(PlayerOwner);
     if(!Mode||(Mode->bInspect&&!Mode->bPreviewUI)||Mode->bPhotograph||!Canvas||!GEngine)return;
     if(Mode->Study.bOpen){DrawStudy(Mode);return;}

@@ -13,6 +13,7 @@ class ARegiaProps;
 class APointLight;
 class APassers;
 class UTexture2D;
+struct FYard;
 
 enum class ETrade : uint8 { Free,Waiting,Approach,Exchange,Receive,Examine,Raise,Stow,Eat,Withdraw };
 struct FRegiaTrade
@@ -104,6 +105,13 @@ class ADistrictMode : public AGameModeBase
     GENERATED_BODY()
 public:
     ADistrictMode();
+    TSharedPtr<FYard> Yard;
+    void YardFilm(FName Shot,int32 Frame,AVisitor* V,APlayerController* PC);
+    bool RecordYard(AVisitor* V,APlayerController* PC,float Dt);
+    FName FilmShot;
+    int32 FilmFrame=-120,FilmLength=0,FilmStep=1;
+    FString FilmFolder,FilmNotes;
+    bool bFilm=false,bOpenYard=false;
     virtual void BeginPlay() override;
     virtual void Tick(float Dt) override;
     void SetLight(bool Evening);

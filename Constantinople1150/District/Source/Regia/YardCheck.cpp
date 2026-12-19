@@ -1,0 +1,111 @@
+#include "Yard.h"
+#include "YardMenu.h"
+
+// Exercise the live fixed-step actions, including projectile travel and AI.
+// The review harness supplies a disposable profile path under DistrictReview.
+bool FYard::Verify(FString& Report)
+{
+    bool Pass=FYardMenu::Verify(Report);
+    int32 Count=0;
+    auto Require=[&](bool OK,const FString& Hint)
+    {
+        ++Count;
+        if(!OK){Pass=false;Report+=TEXT("FAILED ")+Hint+TEXT("\n");}
+    };
+    FYard G;
+    G.TestOnly=true;G.SaveEnabled=G.Sound=false;G.Init();
+    auto& P=G.Profile;
+    const auto Default=P;
+    auto& A=G.Fighters[0];auto& B=G.Fighters[1];
+    auto Setup=[&](FName Weapon,float Distance)
+    {
+        P=Default;P.Rounds=1;
+        G.Trial(P,"equip",Weapon);
+        G.SetSite(0);G.Fight();G.Phase="fight";G.Countdown=0;
+        A.Feet=G.Centre-FVector(Distance*.5f,0,0);B.Feet=G.Centre+FVector(Distance*.5f,0,0);
+        G.Range=Distance;
+    };
+    auto Run=[&](int32 Frames){for(int32 I=0;I<Frames;++I)G.Advance(1.f/60.f,false);};
+    auto Found=[&](FName Kind){return G.Events.ContainsByPredicate([&](const FYardEvent& E){return E.Kind==Kind;});};
+    Require(G.Items.Num()==34&&G.Slots.Num()==8&&G.Spells.Num()==6&&G.Talents.Num()==15,TEXT("catalogue"));
+    for(const auto& Slot:G.Slots)
+    {
+        int32 Options=0;
+        for(const auto& Item:G.Items)Options+=Item.Value.Slot==Slot.Key;
+        Require(Options>=(Slot.Key=="weapon"?11:3),Slot.Value.EN+TEXT(" choices"));
+    }
+    for(const auto& Pair:G.Items)
+    {
+        const auto& W=Pair.Value;
+        if(W.Slot!="weapon")continue;
+        Setup(W.Id,W.Family=="bow"?705.f:W.Reach-3.f);
+        Require(A.Weapon()==W.Id&&(W.Hands==1||A.Shield().IsNone()),W.EN+TEXT(" grip"));
+        G.Input[0].Queue("light");Run(74);
+        Require(Found("impact")&&B.HP<B.Stats.HP&&A.Stamina<=A.Stats.Stamina,W.EN+TEXT(" contact"));
+        Require(W.Magic<=0||A.Mana<A.Stats.Mana,W.EN+TEXT(" elemental cost"));
+        Report+=FString::Printf(TEXT("weapon %s damage=%.2f speed=%.3f reach=%.0f\n"),*W.Id.ToString(),B.Stats.HP-B.HP,A.Stats.Speed,A.Stats.Reach);
+    }
+    for(const auto& Pair:G.Spells)
+    {
+        Setup("froststaff",563.f);
+        A.HP-=50;G.Input[0].Queue(Pair.Key);Run(91);
+        Require(A.Mana<A.Stats.Mana&&A.Cooldowns.Contains(Pair.Key)&&
+            (Pair.Key=="mend"?A.HP>A.Stats.HP-25:Pair.Key=="ward"?A.Effects.FindRef("ward")>0:B.HP<B.Stats.HP),Pair.Value.EN);
+    }
+    Setup("sword",290);G.Input[0].Queue("light");Run(45);
+    Require(Found("miss")&&B.HP==B.Stats.HP,TEXT("out of reach"));
+    Setup("sword",150);G.Input[1].Queue("light");Run(23);G.Input[0].Block=true;Run(14);
+    Require(Found("parry")&&A.HP==A.Stats.HP&&A.CounterTime>0,TEXT("kite counter window"));
+    Setup("sword",150);G.Input[1].Queue("light");G.Input[0].Block=true;Run(45);
+    Require(Found("block")&&A.HP<A.Stats.HP&&A.Stamina<A.Stats.Stamina,TEXT("early guard chip"));
+    Setup("axe",150);G.Input[1].Queue("light");Run(20);G.Input[0].Queue("dodge");Run(20);
+    Require(A.HP==A.Stats.HP&&Found("dodge"),TEXT("dodge"));
+    Setup("sword",175);A.HP=A.Mana=A.Stamina=10;A.LastEffort=A.LastSpell=A.LastHurt=G.Clock;
+    Run(29);Require(A.HP==10&&A.Mana==10&&A.Stamina==10,TEXT("recovery delays"));
+    Run(341);Require(A.HP>10&&A.Mana>40&&A.Stamina>60,TEXT("recovery rates"));
+    G.Input[0].Queue("red");Run(55);G.Input[0].Queue("blue");Run(55);
+    Require(A.Stock["red"]==2&&A.Stock["blue"]==3&&A.HP>=58,TEXT("flask cooldown"));
+    const float HeldHP=A.HP;
+    G.OpenMenu("gear");G.Change("equip","longsword");G.CloseMenu();
+    Require(A.Weapon()=="sword"&&A.HP==HeldHP&&G.Page=="pause",TEXT("pause snapshot"));
+    G.Fight();Require(A.Weapon()=="longsword"&&A.Shield().IsNone(),TEXT("next duel"));
+    Setup("sword",150);B.HP=1;G.Input[0].Queue("light");Run(66);
+    Require(G.Phase=="finish"&&B.Action.Progress>0,TEXT("fall"));
+    Run(80);Require(G.Page=="result"&&P.Coins==Default.Coins+15,TEXT("settlement"));
+    G.Advance(.1f);Require(P.Coins==Default.Coins+15,TEXT("single payment"));
+    if(!ProfileFile.IsEmpty())
+    {
+        G.ProfileFile=ProfileFile;G.SaveEnabled=true;
+        G.Trial(P,"buy","ridge");G.Trial(P,"equip","ridge");G.Trial(P,"learn","step");
+        G.Trial(P,"spell","storm",NAME_None,2);G.SetSite(1);G.Save();
+        FYard R;R.Init();R.ProfileFile=ProfileFile;R.Load();
+        Require(R.Profile.Gear.FindRef("head")=="ridge"&&R.Profile.Coins==P.Coins&&R.Site==1&&
+            R.Profile.Talents==P.Talents&&R.Profile.Spells==P.Spells&&R.Wins==G.Wins,TEXT("profile round trip"));
+        G.SaveEnabled=false;
+    }
+    int32 Duels=0,Finished=0,Victories=0;
+    for(auto D:G.Difficulties)
+    for(auto Player:G.Builds)
+    for(auto Opponent:G.Builds)
+    {
+        P=Default;P.Rounds=1;P.Difficulty=D.Key;P.Trainer=Opponent.Key;
+        G.Trial(P,"build",Player.Key);
+        G.SetSite(Duels%2);G.Fight();++Duels;
+        for(int32 F=0;F<30*70&&G.Page=="arena";++F)
+        {
+            auto& Move=G.Input[0];
+            const bool ReadyToHit=A.Action.Kind=="idle"||A.Action.Kind=="move";
+            Move.Ahead=G.Range>A.Stats.Reach-20?1.f:0.f;
+            if(ReadyToHit&&G.Range<A.Stats.Reach+12&&A.Stamina>=A.Stats.Cost)Move.Queue("light");
+            G.Advance(1.f/30.f);
+        }
+        for(auto& R:G.Fighters)Require(!R.Feet.ContainsNaN()&&R.Stamina>=0&&R.Mana>=0&&R.HP>=0&&
+            R.HP<=R.Stats.HP&&FVector::Dist2D(G.Centre,R.Feet)<=G.Radius+.01,TEXT("duel bounds"));
+        Finished+=G.Page=="result";Victories+=G.Winner==0;
+        Report+=FString::Printf(TEXT("duel %s %s %s %.2f winner=%d\n"),*D.Key.ToString(),*Player.Key.ToString(),
+            *Opponent.Key.ToString(),G.Clock,G.Winner);
+    }
+    Require(Finished>=Duels*9/10&&Victories>0&&Victories<Finished,TEXT("AI progress"));
+    Report+=FString::Printf(TEXT("checks=%d duels=%d finished=%d attackerWins=%d\n"),Count,Duels,Finished,Victories);
+    return Pass;
+}

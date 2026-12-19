@@ -1,0 +1,288 @@
+#include "Yard.h"
+#include "DistrictMode.h"
+#include "YardAudio.h"
+#include "YardArms.h"
+#include "YardHUD.h"
+#include "YardMenu.h"
+#include "YardEffects.h"
+#include "RegiaProps.h"
+#include "Passers.h"
+#include "Engine/World.h"
+#include "Engine/Engine.h"
+#include "Engine/Canvas.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Camera/CameraTypes.h"
+#include "Misc/Paths.h"
+#include "Misc/CommandLine.h"
+
+void FYard::Preview(const FYardProfile& P)
+{
+    FYardFighter& A=Fighters[0];
+    A=FYardFighter{};
+    static_cast<FYardProfile&>(A)=P;
+    A.Side=0;A.Stats=Attributes(P);A.Feet=Centre;A.Menu=true;
+    A.HP=A.Stats.HP;A.Stamina=A.Stats.Stamina;A.Mana=A.Stats.Mana;A.Clock=Sequence;
+    A.Yaw=Site?90.f:180.f;
+    Fighters[1].Menu=true;Fighters[1].Side=1;
+    Fighters[1].Feet=Centre+FVector(0,0,-700);
+}
+
+bool FYard::Change(FName Type,FName Id,FName Slot,int32 Index)
+{
+    bool Ok=Trial(Profile,Type,Id,Slot,Index);
+    if(!Ok)
+    {
+        const bool PT=Portuguese;
+        if(Profile.Locked)Notice=PT?TEXT("Reinicie o treino para trocar."):TEXT("Restart training to change gear.");
+        else if(Type=="learn")Notice=PT?TEXT("Confira os pontos e o talento anterior."):TEXT("Check points and the preceding talent.");
+        else if(Type=="refund")Notice=PT?TEXT("Devolva os talentos seguintes primeiro."):TEXT("Refund later talents first.");
+        else if(Type=="sell")Notice=PT?TEXT("Desequipe primeiro. Empréstimos ficam aqui."):TEXT("Unequip it first. Loans stay here.");
+        else if(Type=="buy")Notice=PT?TEXT("Confira a bolsa e o preço."):TEXT("Check your purse and the price.");
+        else if(Type=="remove")Notice=PT?TEXT("Mantenha uma arma na mão."):TEXT("Keep one weapon in hand.");
+        else if(const auto* D=Items.Find(Id);D&&D->Slot=="shield")
+            Notice=PT?TEXT("Equipe uma arma de uma mão."):TEXT("Select a one-handed weapon first.");
+        else Notice=PT?TEXT("Essa combinação não serve."):TEXT("That combination is unavailable.");
+        Event("out",0);
+    }
+    else
+    {
+        if(const auto* D=Items.Find(Id))
+        {
+            const bool Stow=D->Hands==2&&Type=="equip";
+            Notice=D->Name(Portuguese)+(Stow?(Portuguese?TEXT("  ·  duas mãos"):TEXT("  ·  two hands")):TEXT(""));
+        }
+        else if(const auto* T=Talents.Find(Id))Notice=T->Name(Portuguese);
+        else if(const auto* S=Spells.Find(Id))Notice=S->Name(Portuguese);
+        else if(const auto* B=Builds.Find(Id))Notice=B->Name(Portuguese);
+        else Notice=Portuguese?TEXT("Pronto"):TEXT("Ready");
+        Preview(Profile);
+        Event(Type=="learn"?"learn":Type=="equip"?"equip":"select");
+        if(SaveEnabled)Save();
+    }
+    Feedback=Ok?1.3f:2.2f;
+    return Ok;
+}
+
+void FYard::OpenMenu(FName NewTab)
+{
+    if(Page!="menu")
+    {
+        FromMenu=Page;
+        HasKept=Page=="arena"||Page=="pause"||Page=="result";
+        if(HasKept)
+        {
+            Kept[0]=Fighters[0];Kept[1]=Fighters[1];
+            Match=Profile;MatchSite=Site;
+            ApplyNext();
+            if(Audio)Audio->Release();
+        }
+    }
+    Page="menu";Tab=NewTab;Profile.Locked=false;
+    PreviewYaw=0;PreviewZoom=1;Feedback=0;
+    if(!Menu)Menu=MakeShared<FYardMenu>();
+    Menu->Reset();
+    Preview(Profile);
+    Input[0]=FYardIntent{};
+}
+
+void FYard::CloseMenu()
+{
+    if(!HasKept){Leave();return;}
+    Fighters[0]=Kept[0];Fighters[1]=Kept[1];HasKept=false;
+    NextBuild=Profile;NextSite=Site;HasNext=true;
+    Profile=Match;
+    // New purchases stay in the purse. The earlier match is resumed
+    // with its two snapshots, including spell charges and cooldowns.
+    Profile.Coins=NextBuild.Coins;
+    Page=FromMenu=="result"?"result":"pause";
+    SetSite(MatchSite);UpdateCamera(0,16.f/9.f);
+    // The ongoing fight keeps the original two builds. Only a new match
+    // takes the next equipment selection, so a menu cannot refill vitals.
+    Feedback=0;
+}
+
+void FYard::ApplyNext()
+{
+    if(!HasNext)return;
+    NextBuild.Coins=Profile.Coins;
+    Profile=NextBuild;HasNext=false;SetSite(NextSite);
+}
+
+void FYard::Leave()
+{
+    ReturnRequested=true;
+}
+
+void FYard::Start(ADistrictMode* Mode,AVisitor* V,APlayerController* PC)
+{
+    Init();
+    Stage=Mode->GetWorld();
+    OldNight=Mode->bNight;OldPhotograph=Mode->bPhotograph;
+    Park=V->GetActorLocation();ParkLook=PC->GetControlRotation();
+    V->GetCharacterMovement()->StopMovementImmediately();
+    Mode->Intro=0;Mode->bPhotograph=false;
+    Portuguese=Mode->bPortuguese;
+    SaveEnabled=!Mode->bInspect&&!Mode->bFilm&&!TestOnly&&!FParse::Param(FCommandLine::Get(),TEXT("NoYardSave"));
+    ProfileFile=FPaths::ProjectSavedDir()/TEXT("HagiaSophia/BronzeYard.json");
+    if(SaveEnabled)Load();
+    ReturnRequested=false;Cursor=false;
+    SetSite(Site);
+    Arms=MakeShared<FYardArms>();
+    Audio=MakeShared<FYardAudio>();
+    if(!GUsingNullRHI)Visuals=MakeShared<FYardEffects>();
+    Eye=FVector::ZeroVector;
+    OpenMenu("gear");
+    UpdateCamera(0,16.f/9.f);
+    UE_LOG(LogTemp,Display,TEXT("REGIA native Bronze Yard open at %s"),*Centre.ToString());
+}
+
+void FYard::Control(APlayerController& PC)
+{
+    auto Held=[&](FKey K){return PC.IsInputKeyDown(K);};
+    auto Press=[&](FKey K){return PC.WasInputKeyJustPressed(K);};
+    auto& I=Input[0];
+    I.Ahead=FMath::Clamp(float(Held(EKeys::W))-float(Held(EKeys::S))+PC.GetInputAnalogKeyState(EKeys::Gamepad_LeftY),-1.f,1.f);
+    I.Right=FMath::Clamp(float(Held(EKeys::D))-float(Held(EKeys::A))+PC.GetInputAnalogKeyState(EKeys::Gamepad_LeftX),-1.f,1.f);
+    const bool Left=Held(EKeys::Z)||Held(EKeys::LeftMouseButton)||Held(EKeys::Gamepad_RightTrigger);
+    I.Hold=Left;
+    I.Block=Held(EKeys::X)||Held(EKeys::RightMouseButton)||Held(EKeys::Gamepad_LeftTrigger);
+    if(Phase!="fight")return;
+    const FKey Keys[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six};
+    const FName Drinks[]={"red","blue","green"};
+    for(int32 J=0;J<6;++J)if(Press(Keys[J]))I.Queue(J<3?Fighters[0].Spells[J]:Drinks[J-3]);
+    if(Press(EKeys::Gamepad_DPad_Left))I.Queue(Fighters[0].Spells[0]);
+    if(Press(EKeys::Gamepad_DPad_Up))I.Queue(Fighters[0].Spells[1]);
+    if(Press(EKeys::Gamepad_DPad_Right))I.Queue(Fighters[0].Spells[2]);
+    if(Press(EKeys::Gamepad_DPad_Down))I.Queue("red");
+    if(Press(EKeys::SpaceBar)||Press(EKeys::Gamepad_FaceButton_Bottom))I.Queue("dodge");
+    else if(Press(EKeys::E)||Press(EKeys::Gamepad_LeftShoulder))I.Queue("bash");
+    else if(Press(EKeys::C)||Press(EKeys::Gamepad_RightShoulder))I.Queue("heavy");
+    else if(Press(EKeys::Z)||Press(EKeys::LeftMouseButton)||Press(EKeys::Gamepad_RightTrigger))I.Queue("light");
+}
+
+bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
+{
+    if(!Active())return false;
+    Sequence+=Dt;Feedback=FMath::Max(0.f,Feedback-Dt);
+    auto Press=[&](FKey K){return PC->WasInputKeyJustPressed(K);};
+    int32 Width=0,Height=0;
+    PC->GetViewportSize(Width,Height);
+    const float Aspect=Height>0?float(Width)/Height:16.f/9.f;
+    if(!Playback&&!Mode->bFilm&&!Pending)
+    {
+        if(Press(EKeys::B)||Press(EKeys::F6))Leave();
+        else if(Press(EKeys::T))Mode->SetLight(!Mode->bNight);
+        else if(Press(EKeys::M))
+        {
+            Sound=!Sound;if(!Sound&&Audio)Audio->Release();
+            if(SaveEnabled)Save();
+        }
+        else if(Page=="menu")Menu->Input(*PC,*this,Dt);
+        else if(Press(EKeys::P))Portuguese=!Portuguese;
+        else if(Press(EKeys::I)||Press(EKeys::K)||Press(EKeys::Gamepad_Special_Left))
+            OpenMenu(Press(EKeys::K)?"talents":"gear");
+        else if(Press(EKeys::Escape)||Press(EKeys::Gamepad_Special_Right))
+        {
+            if(Page=="result")OpenMenu("train");
+            else if(Page=="pause")Page="arena";
+            else {Page="pause";Input[0]=FYardIntent{};if(Audio)Audio->Release();}
+        }
+        else if((Page=="pause"||Page=="result")&&(Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Bottom)))Fight();
+        else if(Page=="arena")
+        {
+            if(Press(EKeys::Q))LookSide*=-1.f;
+            Control(*PC);
+        }
+    }
+    Pending=false;
+    if(ReturnRequested)
+    {
+        Release();Page="off";Mode->bPhotograph=OldPhotograph;
+        Mode->SetLight(OldNight);Mode->bPortuguese=Portuguese;
+        PC->SetShowMouseCursor(false);PC->SetInputMode(FInputModeGameOnly());PC->SetControlRotation(ParkLook);
+        V->bResetCamera=true;
+        if(Mode->Pedestrians.IsValid())Mode->Pedestrians->ShowTraveller(V->bShoulder);
+        UE_LOG(LogTemp,Display,TEXT("REGIA native Bronze Yard closed, walking resumed"));
+        return true;
+    }
+    if(!Playback&&Cursor!=(Page=="menu"))
+    {
+        Cursor=Page=="menu";
+        PC->SetShowMouseCursor(Cursor);
+        if(Cursor)PC->SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false)
+                .SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
+        else PC->SetInputMode(FInputModeGameOnly());
+    }
+    if(Page=="arena"&&!Playback)Advance(Dt);
+    if(Page=="menu")Fighters[0].Clock=Sequence;
+    UpdateCamera(Dt,Aspect);
+    if(Audio&&Sound&&Page=="arena")Audio->Update(Mode->GetWorld(),*this,Dt);
+    return true;
+}
+
+void FYard::UpdateCamera(float Dt,float Aspect)
+{
+    const auto& A=Fighters[0];
+    const auto& B=Fighters[1];
+    FVector Target;
+    if(Page=="menu")
+    {
+        Lens=38.f;
+        const float Height=278.f/PreviewZoom;
+        const float Distance=Height*Aspect/(2.f*FMath::Tan(FMath::DegreesToRadians(.5f*Lens)));
+        Target=A.Feet+FVector(0,0,85.+(PreviewZoom-1.)*41.);
+        const FRotator Orbit(-4.,A.Yaw+PreviewYaw+180.f,0);
+        Eye=Target-Orbit.Vector()*Distance;View=Orbit;
+    }
+    else
+    {
+        const FVector F=(B.Feet-A.Feet).GetSafeNormal2D();
+        const FVector Right=FVector::CrossProduct(FVector::UpVector,F);
+        const bool Bow=Items[A.Weapon()].Family=="bow";
+        const float Wide=FMath::Clamp((Range-180.f)/520.f,0.f,1.f);
+        const float Pull=Bow&&A.Action.Kind=="draw"?A.Action.Progress:0.f;
+        const float Desired=FMath::Clamp(68.f-Wide*7.f-10*Pull+FMath::Max(0.f,1.6f-Aspect)*28.f,47.f,93.f);
+        Lens=Dt>0?FMath::FInterpTo(Lens,Desired,Dt,9.f):Desired;
+        const FVector Want=A.Feet-F*(257.+Wide*57.-Pull*86.)+Right*(LookSide*(184.-Wide*75.-Pull*45.))
+            +FVector(0,0,174.+Wide*39.-Pull*52.);
+        Target=A.Feet+F*(FMath::Min(Range,560.f)*(.49+.17*Wide))+FVector(0,0,96.+Wide*8.+Pull*20.);
+        if(Eye.IsNearlyZero()||Dt<=0||FVector::DistSquared(Eye,Want)>FMath::Square(710.))Eye=Want;
+        else Eye=FMath::VInterpTo(Eye,Want,Dt,Phase=="ready"?6.8f:12.5f);
+        View=(Target-Eye).Rotation();
+        if(CameraHit>.001f&&Page=="arena")
+        {
+            View.Pitch+=.59*CameraHit*FMath::Sin(Clock*87.f);
+            View.Yaw+=.35*CameraHit*FMath::Cos(Clock*54.f);
+            CameraHit*=FMath::Exp(-17.f*Dt);
+        }
+    }
+}
+
+bool FYard::Camera(FMinimalViewInfo& Out)const
+{
+    if(!Active())return false;
+    Out.Location=Eye;Out.Rotation=View;Out.FOV=Lens;
+    return true;
+}
+
+void FYard::Pose(APassers& Cast,float Dt)
+{
+    if(Arms)Arms->Update(Cast,*this,Page=="pause"||Page=="result"?0.f:Dt);
+    if(Visuals)Visuals->Update(Cast,*this,Dt);
+}
+
+void FYard::Draw(AHUD& HUD,UCanvas& C)
+{
+    if(Cinematic)return;
+    if(Page=="menu"){if(Menu)Menu->Draw(HUD,C,*this);}
+    else FYardHUD::Draw(HUD,C,*this);
+}
+
+void FYard::Release()
+{
+    if(Visuals)Visuals->Release();
+    if(Arms)Arms->Release();
+    if(Audio)Audio->Release();
+    Visuals.Reset();Arms.Reset();Audio.Reset();Menu.Reset();Stage.Reset();
+}

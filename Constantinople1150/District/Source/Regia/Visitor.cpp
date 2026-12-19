@@ -1,4 +1,5 @@
 #include "DistrictMode.h"
+#include "Yard.h"
 #include "Passers.h"
 #include "RegiaProps.h"
 #include "Acoustics.h"
@@ -41,6 +42,7 @@ void AVisitor::CalcCamera(float Dt,FMinimalViewInfo& Out)
     Sight->GetCameraView(Dt,Out);
     const auto* Mode=GetWorld()->GetAuthGameMode<ADistrictMode>();
     if(!Mode)return;
+    if(Mode->Yard&&Mode->Yard->Camera(Out))return;
     if(Mode->bFlying)
     {
         Out.Location=Mode->FlyEye;
