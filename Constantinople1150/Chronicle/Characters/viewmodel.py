@@ -17,6 +17,7 @@ from kit import LR, angle
 from performance import DUEL, beat, socket
 import carry
 import defence
+import post
 
 
 def pair_mount(name, t, pose, k):
@@ -61,7 +62,7 @@ def arm_joints(rig):
 
 
 class FirstPerson:
-    def __init__(self, o, folder=None):
+    def __init__(self, o, folder=None, item=None):
         source = o.rig
         self.k = o.k
         self.selection = arm_joints(source)
@@ -77,7 +78,11 @@ class FirstPerson:
         rig = SimpleNamespace(H=heads, names=names, b=lookup, P=parents, offsets=delta)
         self.origin = origin
         self.model = Model('player_view',folder)
-        self.model.skin(rig,{'grip'+side:socket(source,side) for side,_ in LR})
+        slots = {'grip'+side:socket(source,side) for side,_ in LR}
+        if item is not None:
+            slots['item'] = item
+        self.sockets = ['grip_r','grip_l']+(['item'] if item is not None else [])
+        self.model.skin(rig,slots)
         self.right = [i for i,key in enumerate(names) if key.endswith('_r')]
         self.ready = None
 
@@ -95,9 +100,13 @@ class FirstPerson:
         armature = self.model.rig
         sample = local[self.selection].copy()
         sample[0] = [0.,0.,0.,1.,0.,0.,0.]
-        if name.startswith('staff_') or name in defence.CLIPS:
-            pivot,turn,offset = (defence.mount(pose,name,t,self.k,anchor) if name in defence.CLIPS
-                                 else pair_mount(name[6:],t,pose,self.k))
+        if name.startswith('staff_') or name in defence.CLIPS or name in post.PLAYER:
+            if name in post.PLAYER:
+                pivot,turn,offset = post.mount(pose,name,t,self.k)
+            elif name in defence.CLIPS:
+                pivot,turn,offset = defence.mount(pose,name,t,self.k,anchor)
+            else:
+                pivot,turn,offset = pair_mount(name[6:],t,pose,self.k)
             for side,_ in LR:
                 shoulder = 'upperarm'+side
                 root = armature.b[shoulder]
@@ -165,4 +174,4 @@ class FirstPerson:
 
     def save(self,appearance,swatches):
         return self.model.save(kind='view', source='player', anchor='camera',
-                               appearance=appearance,swatches=swatches,sockets=['grip_r','grip_l'])
+                               appearance=appearance,swatches=swatches,sockets=self.sockets)

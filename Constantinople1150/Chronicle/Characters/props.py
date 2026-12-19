@@ -249,6 +249,7 @@ def district_loaf(folder=None):
 
 
 def build_prop(key,folder=None):
+    import packet
     from purses import PURSES, make
     finishes()
     if key == 'loaf':
@@ -268,6 +269,8 @@ def build_prop(key,folder=None):
         stock,meta = portable(key,model)
     elif key in PURSES:
         stock,meta = make(key)
+    elif key in packet.PACKETS:
+        stock,meta = packet.make(key,model)
     elif key=='coin_bowl':
         import bowl
         stock,meta = bowl.make(model)

@@ -20,12 +20,14 @@ import charge
 import defence
 import catch_bowl
 import exchange
+import post
+from packet import PACKETS
 from props import PROPS, build_prop
 from purses import PURSES
 from viewmodel import FirstPerson
 
 
-def build_character(key, spec, recipe=None, folder=OUTPUT):
+def build_character(key, spec, recipe=None, folder=OUTPUT, courier=False):
     outfit = make_outfit(key, spec)
     model = Model(key,folder)
     forearm.equip(outfit)
@@ -33,8 +35,11 @@ def build_character(key, spec, recipe=None, folder=OUTPUT):
     presentation.equip(outfit,slots)
     if key=='petros':
         charge.equip(outfit,slots)
+    item = post.slot(outfit.rig) if courier and key=='player' else None
+    if item is not None:
+        slots['item'] = item
     model.skin(outfit.rig, slots)
-    hands = FirstPerson(outfit,folder) if key == 'player' else None
+    hands = FirstPerson(outfit,folder,item) if key == 'player' else None
     clothe(outfit, model, spec, hands)
     clips(outfit, spec, model, hands)
     presentation.clips(outfit,model)
@@ -45,6 +50,8 @@ def build_character(key, spec, recipe=None, folder=OUTPUT):
         charge.clips(outfit,model)
     if key=='leon':
         catch_bowl.clips(outfit,model)
+    if courier:
+        post.clips(outfit,model,hands)
     swatches = {label:spec[label] for label in SWATCHES}
     item = model.save(kind='actor', height=spec['height'], name=spec['name'], trade=spec['trade'],
                       swatches=swatches,
@@ -66,18 +73,30 @@ def main():
                         help='Use a copy of fittings.json for player equipment')
     parser.add_argument('--exchange',action='store_true',
                         help='Include the later crowd at the money changer’s table')
+    parser.add_argument('--courier',action='store_true',
+                        help='Include the exchange, the private letter and its handoffs')
     parser.add_argument('--output',type=Path,default=OUTPUT,
                         help='Write an independent library under Work/Characters')
     opt = parser.parse_args()
     folder = opt.output.resolve()
     if not folder.is_relative_to(OUTPUT.resolve()):
         parser.error('Choose a build directory under Work/Characters')
-    extra = opt.exchange or any(key in (*exchange.ROLES,*PURSES) for key in (opt.only or ()))
+    manifest_path = folder / 'manifest.json'
+    old = {}
+    if opt.only and manifest_path.exists():
+        previous = json.loads(manifest_path.read_text('utf8'))
+        if previous.get('version')==1:
+            old = previous['assets']
+    # A partial clothing or player rebuild keeps the existing chapter.
+    courier = opt.courier or bool(set(PACKETS) & (set(opt.only or ()) | old.keys()))
+    extra = courier or opt.exchange or any(key in (*exchange.ROLES,*PURSES) for key in (opt.only or ()))
     cast = read_cast(opt.cast, extra)
     props = (*PROPS,*PURSES) if {'changer','maria'} & cast.keys() else PROPS
+    if courier:
+        props = (*props,*PACKETS)
     names = (*cast,*props)
     primary = tuple(key for key in cast if key not in exchange.ROLES)
-    order = (*primary,*exchange.ROLES,*PROPS,*PURSES,'player_view',*fittings.PIECES)
+    order = (*primary,*exchange.ROLES,*PROPS,*PURSES,*PACKETS,'player_view',*fittings.PIECES)
     attached = {'player_view', *fittings.PIECES}
     subset = list(dict.fromkeys('player' if item in attached else item for item in opt.only or names))
     for name in subset:
@@ -86,16 +105,12 @@ def main():
     check_sources()
     folder.mkdir(exist_ok=True,parents=True)
     recipe = fittings.read(opt.fittings) if 'player' in subset else None
-    manifest_path = folder / 'manifest.json'
-    manifest = dict(version=1, unit='metre', up='+Y', forward='+Z', assets={})
-    if opt.only and manifest_path.exists():
-        old = json.loads(manifest_path.read_text('utf8'))
-        if old.get('version') == manifest['version']:
-            manifest['assets'] = {key: old['assets'][key] for key in order
-                                  if key in old['assets'] and (folder / (key+'.glb')).is_file()}
+    keep = {key:old[key] for key in order if key in old and (folder / (key+'.glb')).is_file()}
+    manifest = dict(version=1, unit='metre', up='+Y', forward='+Z', assets=keep)
     for name in subset:
         tick = time.perf_counter()
-        batch = build_character(name,cast[name],recipe,folder) if name in cast else {name:build_prop(name,folder)}
+        batch = (build_character(name,cast[name],recipe,folder,courier)
+                 if name in cast else {name:build_prop(name,folder)})
         manifest['assets'].update(batch)
         for asset,item in batch.items():
             print(f"{asset:14} {item['triangles']:>7} triangles  {item['bytes']/1e6:>5.2f} MB  "

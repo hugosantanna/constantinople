@@ -20,6 +20,7 @@ import load_check
 import charge_check
 import defence_check
 import bowl_check
+import post_check
 import weigh_check
 
 OUTPUT = Path(__file__).resolve().parents[3] / 'Work' / 'Characters'
@@ -314,7 +315,8 @@ class File:
             expected.update('staff_'+k for k in DUEL)
         expected.update(PRESENT.get(self.key,()))
         expect(expected.issubset(self.meta),'Required clips missing')
-        slots = ['grip_r','grip_l','eyes']+(['item'] if self.key in PRESENT else [])
+        carry = self.key in PRESENT or 'check_letter' in self.meta
+        slots = ['grip_r','grip_l','eyes']+(['item'] if carry else [])
         if self.key == 'zoe':
             slots.append('rope')
         if self.key=='petros':
@@ -331,7 +333,7 @@ class File:
         min_gap = max_bend = max_tip = max_spacing = max_rail = max_line = 0.
         min_cloth = np.inf
         blink = opening = None
-        hands = Hands(self,rest) if self.key in PRESENT else None
+        hands = Hands(self,rest) if carry else None
         for name,meta in self.meta.items():
             xyz,basis = self.transforms(name)
             if name=='idle':
@@ -346,7 +348,7 @@ class File:
             if name in CONTACTS:
                 expect(close(meta['contact'],CONTACTS[name]),'Unexpected contact time')
             if self.key=='zoe' and name not in ('walk','run'):
-                braced = name not in ('show_board','show_tablet','lower_tablet')
+                braced = name not in ('show_board','show_tablet','lower_tablet','show_letter')
                 gap = rail_contact(self,xyz,basis,rest,braced,full)
                 expect(gap<.003,f'{name} loses contact with the rail by {1000*gap:.1f} mm')
                 max_rail = max(max_rail,gap)
@@ -456,6 +458,7 @@ class File:
             line += charge_check.assess(self,rest,full)
         if self.key=='leon':
             line += bowl_check.actor(self,hands,article,full)
+        line += post_check.actor(self,hands,article,full)
         if blink is not None:
             line += f', exposed eye at blink ≤ {blink:.2f} mm²'
         if opening is not None:
@@ -485,6 +488,8 @@ class File:
         elif self.key=='coin_bowl':
             bowl_check.prop(self)
             return 'closed metal dish and seven movable coins'
+        elif self.key in ('letter','decoy'):
+            return post_check.prop(self)
         return self.item['kind']
 
     def table_game(self):
@@ -527,7 +532,9 @@ class File:
             if field in self.item:
                 expect(self.item[field]==player.item[field],f'Camera {field} differs from player')
         expect(self.item['anchor']=='camera','Unexpected camera anchor')
-        expect(self.item['sockets']==['grip_r','grip_l'],'Expected two palm sockets')
+        slots = ['grip_r','grip_l']+(['item'] if 'check_letter' in self.meta else [])
+        expect(self.item['sockets']==slots,'Missing camera attachment')
+        post_check.camera(player,self)
         grip = self.nodes['grip_r']
         rest,_ = self.transforms()
         for name in self.anim:
@@ -756,6 +763,10 @@ def check(folder, full=False):
         bowl_check.pair(File(folder,'leon',assets['leon']),guard,full)
     if {'coin_bowl','purse_light'}<=assets.keys():
         bowl_check.covered(*(File(folder,key,assets[key]) for key in ('coin_bowl','purse_light')))
+    if {'letter','decoy'} & assets.keys() or 'check_letter' in assets['player']['clips']:
+        expect({'letter','decoy'}<=assets.keys(),'Build both private packets')
+        post_check.pair(*(File(folder,key,assets[key]) for key in
+                          ('player','irene','zoe','stranger','letter')))
     tape = {}
     articles = {}
     def article(key):

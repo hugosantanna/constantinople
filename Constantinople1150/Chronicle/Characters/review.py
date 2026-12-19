@@ -34,12 +34,16 @@ EXTRA = {
     ('changer','maria'): ('purse_hands',),
     ('purse_heavy','purse_light'): ('purses',),
     ('coin_bowl',): ('bowl',),
+    ('letter','decoy'): ('packets',),
 }
 MOVES = {
     ('player','brace',()): ('brace','sidestep','defence','defence_view'),
     ('player','brace',('petros',)): ('holding_line','parry','pushed'),
     ('leon','hold_bowl',('coin_bowl',)): ('bowl_hands','bowl_point','save_bowl','bowl_toss'),
     ('leon','hold_bowl',('coin_bowl','petros')): ('bowl_contact',),
+    ('player','check_letter',('letter','decoy')): ('packet_hands','packet_pass','packet_view','packet_drop'),
+    ('irene','show_letter',('letter','zoe','stranger')): ('readers',),
+    ('player','pass_letter',('letter','irene','stranger')): ('packet_pair',),
 }
 
 

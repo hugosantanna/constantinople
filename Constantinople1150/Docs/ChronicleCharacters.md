@@ -4,7 +4,7 @@ Six adults belong to a fictional dispute in the streets around Hagia Sophia, aro
 
 ## Build and inspect
 
-Run from the repository root with the [project environment](../../DEVELOPMENT.md) ready. The first command builds the six original actors with their motions and props. Add `--exchange` to include [the later cast](#at-the-exchange). The build runs independently of the District map bake. The browser sheet uses the local Chronicle npm dependencies and an installed Chrome or Edge.
+Run from the repository root with the [project environment](../../DEVELOPMENT.md) ready. The first command builds the six original actors with their motions and props. Add `--exchange` to include [the later cast](#at-the-exchange) or `--courier` for both the exchange and [the private letter](#the-private-letter). The build runs independently of the District map bake. The browser sheet uses the local Chronicle npm dependencies and an installed Chrome or Edge.
 
 ```powershell
 .\.venv\Scripts\python.exe -X utf8 Constantinople1150\Chronicle\Characters\build.py
@@ -243,6 +243,33 @@ Leon carries a [dented eating bowl](../Chronicle/Characters/bowl.py) on his left
 
 Update an older library with `build.py --only leon coin_bowl`. Run `review.py bowl bowl_point bowl_hands save_bowl bowl_toss` and add `bowl_contact` if Petros is present. Run `node --test Constantinople1150/Chronicle/Characters/dish.test.mjs` from the repository root. In [bowl_check.py](../Chronicle/Characters/bowl_check.py) the underside and rim get separate tests. Nearest-surface distance alone missed a finger through both sides of the thin wall. Moving Leon’s wrist outward also stopped the oncoming sleeve from striking the rim before the hands met his chest.
 
+### The private letter
+
+Build a standalone rehearsal or use `--courier --only irene zoe stranger player letter decoy` to add the letter to a completed exchange pack. The player also builds the camera arms and five matching fittings. Subsequent partial builds keep the courier motions when the target library already contains the packets.
+
+```powershell
+$actors = 'Constantinople1150\Chronicle\Characters'
+$trial = 'Work\Characters\Versions\Courier'
+.\.venv\Scripts\python.exe -X utf8 "$actors\build.py" --courier --output $trial
+.\.venv\Scripts\python.exe -X utf8 "$actors\check.py" --folder $trial --all-frames
+.\.venv\Scripts\python.exe -X utf8 "$actors\review.py" packets readers packet_pair packet_hands packet_view packet_drop --library $trial --output 'Work\Characters\QA\Courier'
+```
+
+[packet.py](../Chronicle/Characters/packet.py) makes the two slips about 100 × 65 mm. One carries an offcut of the blue-bordered tape. Five gold stitches remain on the diagonal. Two punctures and an indentation mark the sixth. The short yellow tie holds the folds through a separate pair of holes. The substitute is a folded rag bound in undyed cord. The folds, marks, texture and ties are generated locally. Use an identity attachment at `item`. The traveller’s socket follows `hand_r` without adding a joint to either the body or the camera skeleton.
+
+| Clip | Length | Staging |
+| --- | --- | --- |
+| `show_letter` | 2.40 s | Irene and the Stranger receive the note at 0.20 s. All three readers hold it up at 1.40 s. Zoe starts with both hands above the gallery rail. |
+| `check_letter` | 2.00 s | The traveller looks at the stitching at 1.00 s. For first person, use the matching camera clip. |
+| `pass_letter` | 1.88 s | At 1.00 s the packet crosses hands. Keep both roots facing one another at `spacing` (1.10 m), on level ground. |
+| `drop_decoy` | 1.08 s | Use `decoy`. Detach at `release` (0.42 s), then integrate from `launch` without following the retreating wrist. |
+
+For a physical handoff begin the receiver’s take at `pass_letter.contact − show_letter.receive` (0.80 s). At contact, reparent one copy of the packet from the traveller to the recipient with no local transform. Use the body models for this shot. Keep the gallery scene separate. For a thrown decoy, transform `launch.position` and `launch.rotation` by the traveller’s world transform at release. Rotate the velocity into the same frame and apply gravity along world −Y. `viewLaunch` gives the marker in the camera rig for a first-person transition. The studio’s flight uses 9.81 m/s² with no wind or impacts.
+
+In [post_check.py](../Chronicle/Characters/post_check.py), inspect the outer faces from both sides of the packet. Averaging finger positions against a single plane missed the difference between the two folds. Checking only the exact transfer frame missed a finger entering the approaching letter. The receiving finger now opens before contact, and the test follows both hands across the transfer. The first camera pass made the clue difficult to read. Move both arms closer to the camera as one assembly by adjusting the camera mount in [post.py](../Chronicle/Characters/post.py). Independent shoulder offsets can split a two-handed hold.
+
+For historical context see the [letter notes](ChronicleKnock.md) and the Museum of Byzantine Culture’s [guide to seals, p. 13](https://www.mbp.gr/wp-content/uploads/2022/11/Sfragides_BookEngl-1.pdf#page=13). Folding and fastening a document provide a **C** comparison. The private note, size, ties, absence of an official seal and the match to the earlier clue are **D**.
+
 ### Presenting a clue
 
 Read `socket`, `props` and `hold` from the selected clip in the actor’s manifest entry. Each take begins with the object already in the hands below chest height, lifts it toward the listener, then lowers it. Attach a fresh copy of a compatible prop at the `item` socket with zero translation, identity rotation and unit scale. Keep it hidden while fading in from another motion. Pause at `hold` in seconds, resume on player input and detach before the next gesture. Mixing two different grips can let an otherwise constrained hand pass through the article.
@@ -253,6 +280,7 @@ Read `socket`, `props` and `hold` from the selected clip in the actor’s manife
 | Anna, Irene, Leon, Stranger | `show_tape` with either half or the joined `selvedge` | 1.10 s |
 | Irene, Zoe | `show_tablet` with `tablet` | 1.30 s |
 | Irene, Zoe | `show_board` with `board` | 1.40 s |
+| Irene, Zoe, Stranger | `show_letter` with `letter` on courier builds | 1.40 s |
 
 Use `review.py presentation passing pinch` for the listener’s view from 1.6 metres, a side view while lifting and close-ups of the fingers. A joint marker reaching the right position can still leave a visible gap between the thumb pad and a prop. [contact.py](../Chronicle/Characters/contact.py) skins the exported hand vertices, moves them into the article’s frame and casts short rays against its actual triangles. By default the verifier checks both endpoints and the held pose. Use `check.py --all-frames` to test every exported presentation sample after changing a grip or the shape of the hands. Neither check covers interpolated poses or blends between clips.
 

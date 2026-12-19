@@ -267,7 +267,7 @@ def main():
     args = parser.parse_args()
     if not args.skip_cast:
         subprocess.run([sys.executable, '-X', 'utf8', str(CHRONICLE / 'Characters' / 'build.py'),
-                        '--exchange'], check=True)
+                        '--courier'], check=True)
     prepare(args.force, args.size, args.skip_models)
 
 

@@ -6,6 +6,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { equip, loadout } from './fittings.mjs';
 import { basketSheets, dressBasket } from './basket_review.mjs';
 import { bowlSheets } from './bowl_review.mjs';
+import { packetSheets } from './packet_review.mjs';
 import { toss } from './dish.mjs';
 
 const IDs = ['player', 'anna', 'irene', 'leon', 'zoe', 'stranger'];
@@ -37,6 +38,7 @@ function response(clip, times, angles, distance) {
 const plates = {
   ...basketSheets(plate, gear),
   ...bowlSheets(plate),
+  ...packetSheets(plate),
   brace: plate(3,501,550,[-13,64,164].flatMap(yaw=>[{},gear[4]].map(equipment=>({
     id:'player',clip:'brace',phase:.22,yaw,size:1.87,center:[0,.88,0],equipment
   })))),
@@ -340,7 +342,7 @@ export async function review(parent,name,scale) {
     const mixer = new T.AnimationMixer(actor);
     const motion = meta[id].clips?.[clip];
     const seconds = view.time ?? (view.phase!==undefined ? view.phase*motion.seconds :
-      motion?.hold ?? motion?.contact ?? .13);
+      motion?.hold ?? motion?.contact ?? motion?.release ?? .13);
     if (clip) {
       const track = T.AnimationClip.findByName(animations,clip);
       const act = mixer.clipAction(track).setLoop(T.LoopOnce,1);
@@ -386,6 +388,17 @@ export async function review(parent,name,scale) {
     rail.visible = Boolean(view.rail);
     actor.rotation.z = T.MathUtils.degToRad(roll);
     actor.updateMatrixWorld(true);
+    if (prop==='decoy' && seconds>motion.release) {
+      if (first) item.removeFromParent();
+      else {
+        const dt = seconds-motion.release;
+        const {position,rotation,velocity} = motion.launch;
+        scene.add(item);
+        item.position.fromArray(position).addScaledVector(new T.Vector3(...velocity),dt);
+        item.position.y -= .5*9.81*dt*dt;
+        item.quaternion.fromArray(rotation);
+      }
+    }
     const removeBasket = view.basket ? await dressBasket(scene,wearer,asset,view,motion,seconds) : null;
     cord.visible = !!(motion?.line && item);
     if (cord.visible) {
@@ -444,7 +457,13 @@ export async function review(parent,name,scale) {
     removeBasket?.();
     receiver?.();
     if (prop==='coin_bowl') toss(item,null,0);
-    if (item) item.removeFromParent();
+    if (item) {
+      item.removeFromParent();
+      if (prop==='decoy') {
+        item.position.set(0,0,0);
+        item.quaternion.identity();
+      }
+    }
     if (view.equipment) equip(wearer,{});
     actor.removeFromParent();
     mixer.stopAllAction();
