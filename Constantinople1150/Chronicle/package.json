@@ -1,0 +1,18 @@
+{
+  "name": "constantinople-chronicle",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Offline action RPG and district workshop for Constantinople 1150",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "python -X utf8 serve.py",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "meshoptimizer": "1.3.0",
+    "three": "0.187.0"
+  }
+}
