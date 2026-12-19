@@ -162,7 +162,10 @@ void ADistrictMode::BeginPlay()
         else if(It->ActorHasTag(TEXT("HouseGlow"))) HouseGlows.Add(*It);
         else if(It->ActorHasTag(TEXT("DoorWick"))) DoorWicks.Add(*It);
         else if(It->ActorHasTag(TEXT("LaterGalata"))) LaterTower=*It;
+        else if(It->ActorHasTag(TEXT("ChainStage"))) ChainStage=*It;
+        else if(It->ActorHasTag(TEXT("ChainDrum"))) ChainDrum=*It;
         else if(It->ActorHasTag(TEXT("Interpretation"))){Guides.Add(*It);It->SetActorHiddenInGame(bInspect);}
+    PrepareBarrier();
     bSignsHidden=bInspect;
     for(TActorIterator<AActor> It(GetWorld());It;++It)
     {
@@ -411,6 +414,7 @@ void ADistrictMode::Tick(float Dt)
     }
     const auto VisitorPosition=ReviewPosition(V);
     Acoustics->Listen(VisitorPosition,Dt,bNight);
+    StepBarrier(Dt);
     if(Time>=NextLightUpdate)
     {
         NextLightUpdate=Time+.048f;
@@ -440,7 +444,7 @@ void ADistrictMode::Tick(float Dt)
     if(bInspect&&(Test==TEXT("Pottery")||Test==TEXT("MarketDay")||Test==TEXT("MarketShoulder")||Test==TEXT("QuayTrade")||Test==TEXT("QuayShoulder")))TestPottery(V,PC,Dt);
     else if(bInspect&&(Test==TEXT("SeaDrop")||Test==TEXT("SeaFilm")))TestSea(V,PC,Dt);
     else if(bInspect&&Test==TEXT("BreadTrade"))TestTrade(V,PC,Dt);
-    else if(bInspect&&(Test==TEXT("Galata")||Test==TEXT("GalataShow")))GalataCheck(V,PC,Dt);
+    else if(bInspect&&(Test==TEXT("Galata")||Test==TEXT("GalataShow")||Test==TEXT("GalataChain")))GalataCheck(V,PC,Dt);
     else if(bInspect&&Test==TEXT("Flight"))FlightCheck(V,PC,Dt);
     else if(bInspect&&Test==TEXT("WalkFilm"))WalkFilm(V,PC,Dt);
     else if(bInspect)Inspect(V,PC,Dt);

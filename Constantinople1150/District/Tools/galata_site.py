@@ -44,11 +44,13 @@ def angle(eye,aim):
 def cameras():
     # These are lenses over the unwalkable scenery. The player stays
     # where the map was opened, even when the selected view is at sea.
+    from galata_barrier import across
     return (
         ('Both',bank(-126.,256.,13.1),bank(-19.,0.,22.7),41.),
         ('Harbour',bank(-51.,100.,12.7),bank(-.7,5.,9.2),52.),
         ('Chain',station(1.,45.2,3.76),station(-9.55,31.3,1.979),64.),
         ('Hill',on_hill(-60.,133.,18.5),on_hill(0.,0.,30.3),53.),
+        ('Passage',across(27.,-49.,6.34),across(19.6,0.,3.61),81.),
     )
 
 def views():
@@ -63,6 +65,15 @@ def views():
     early=[['Early'+s[0],*s[1:]] for s in stops]
     dusk=[['Dusk'+s[0],*s[1:8],True,s[9]] for s in stops]
     inspection('GalataShow',stops+early+dusk)
+    trial=[]
+    for label,index,wait in [('Open',2,1.7),('Raise',2,3.12),('Raised',2,4.16),
+           ('ClosedWide',4,1.8),('Lower',4,2.73),('Reverse',4,1.18),
+           ('Release',4,5.76),('OpenAgain',2,1.79)]:
+        rec=stops[index].copy()
+        rec[0]=label
+        rec[6]=wait
+        trial.append(rec)
+    inspection('GalataChain',trial)
     # Approach on foot. Use the real player's closest lens to check
     # what clears the roofs from this flat landing in Sea Road.
     x,y,z=140.408,-276.096,-2.462

@@ -34,8 +34,57 @@ def locate():
         else:assert abs(u)<20. and abs(v)<25.
     print('Geographic separation %.2f m'%math.dist(HILL,FORT))
 
+def check_gate(world):
+    from galata_barrier import (FEED,LOW,HIGH,FAR,NEAR,PAIRS,PITCH,WIDTH,
+                                COUNT,BAY,across,START,HEAD,path,AXIS)
+    from galata_ground import terrain
+    rows=world['actors']
+    def group(name):return [r for r in rows if r[0]==name]
+    assert len(group('KastellionPair'))==PAIRS
+    assert len(group('KastellionBay'))==len(group('KastellionRaft'))==COUNT
+    assert group('KastellionDrum')[0][-1]=='ChainDrum'
+    assert group('KastellionChain')[0][-1]=='ChainStage'
+    for k in ('KastellionPair','KastellionBay','KastellionRaft','KastellionHead','Kentenarion'):
+        assert not world['meshes'][k]['collision'],k
+    # Trace the chain by distance through the roller and over the guide.
+    # The two perpendicular eyes in every pair move together. Check the
+    # gap between pairs at every frame in a full 30 Hz take.
+    span,last=[],None
+    clearance=math.inf
+    h=terrain()
+    for q in np.linspace(0.,1.,193):
+        length,at=path(q)
+        if last is not None:assert length<=last
+        last=length
+        s=np.array([at(i*PITCH*2) for i in range(PAIRS+1)])
+        axis=np.diff(s,axis=0)
+        unit_axis=axis/np.linalg.norm(axis,axis=1)[:,None]
+        mid=(s[:-1]+s[1:])*.5
+        eye=unit_axis*PITCH*.5
+        gaps=np.linalg.norm((mid+eye)[:-1]-(mid-eye)[1:],axis=1)
+        assert gaps.max()<.415 and gaps.min()>.33,(q,gaps.min(),gaps.max())
+        u,v,z=mid.T
+        clearance=min(clearance,np.min(z+SEA-h(*station(u+FEED,v,0.)[:2]))-.091)
+        span.append((length,min(z)))
+    assert clearance>.48,clearance
+    assert span[0][1]<-6.1 and span[-1][1]>.79
+    assert 2.936<span[0][0]-span[-1][0]<2.98
+    print('193 chain poses. Lowest pair %.2f to %.2f m, minimum bed clearance %.2f m, take-up %.3f m'%
+          (span[0][1],span[-1][1],clearance,span[0][0]-span[-1][0]))
+    # Leave the whole raised reach between the explanatory note and
+    # controls, including both attachments in the broadside view.
+    _,eye,aim,fov=cameras()[4]
+    forward=norm(np.subtract(aim,eye))
+    right=norm(np.cross([0,0,1],forward))
+    up=np.cross(forward,right)
+    for t in np.linspace(0.,1.,31):
+        v=np.subtract(across(WIDTH*t,0.,NEAR+(FAR-NEAR)*t-4*HIGH*t*(1-t)),eye)
+        a=(v@forward)*math.tan(math.radians(fov*.5))
+        assert a>0 and abs(v@right/a)<.88 and abs(v@up/a*16./9.)<.32
+
 def check(world):
     locate()
+    check_gate(world)
     rows=world['actors']
     def actor(name):
         found=[r for r in rows if r[0]==name]
@@ -53,7 +102,7 @@ def check(world):
     assert world['meshes']['GoldenHorn']['bbox'][1][0]==287.
     image=sight.Probe(bounds=((-2100,-2030,-49),(-574,-408,160)),manifest=world)
     targets=[on_hill(0,0,25.),on_hill(0,0,58.),station(-9.55,17.,17.7),station(-9.55,25.,3.83)]
-    expected=[(0,1,2),(0,1,2,3),(3,),(0,1)]
+    expected=[(0,1,2),(0,1,2,3),(3,),(0,1),()]
     labels=['GalataTower','GalataTower','Kastellion','KastellionFoot']
     for j,(name,eye,aim,fov) in enumerate(cameras()):
         forward=norm(np.subtract(aim,eye))

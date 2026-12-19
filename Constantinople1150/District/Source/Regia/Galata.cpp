@@ -20,7 +20,7 @@ namespace GalataSurvey
         #include "GalataViews.inl"
     };
     constexpr int32 Count=UE_ARRAY_COUNT(Views);
-    static_assert(Count==4);
+    static_assert(Count==5);
 }
 
 // A returnable camera over the inlet. No teleport, flight or change to
@@ -73,6 +73,12 @@ void ADistrictMode::GalataInput(AVisitor* V,APlayerController* PC)
     PC->GetViewportSize(W,H);
     const float K=FMath::Min(W/2048.f,H/1152.f);
     bool Hit=K>0.f&&Press(EKeys::LeftMouseButton)&&PC->GetMousePosition(X,Y);
+    const bool Lever=Hit&&FMath::Abs(X-W*.5f)<352.f*K&&Y>=H-226.f*K&&Y<H-124.f*K;
+    if(Press(EKeys::C)||Press(EKeys::Gamepad_RightShoulder)||Lever)
+    {
+        PullBarrier(V,PC);
+        return;
+    }
     if(Hit)
     {
         X=(X-W*.5f)/K+704.f;
@@ -106,7 +112,8 @@ void ADistrictMode::GalataInput(AVisitor* V,APlayerController* PC)
 void ADistrictMode::GalataCheck(AVisitor* V,APlayerController* PC,float Dt)
 {
     if(Time<1.25f)return;
-    if(!LaterTower.IsValid()||Route.Num()<GalataSurvey::Count)
+    const bool Cycle=Test==TEXT("GalataChain");
+    if(!LaterTower.IsValid()||!bBarrierReady||Route.Num()<GalataSurvey::Count)
     {
         Finish(false,TEXT("Missing Galata landmark or cameras"));
         return;
@@ -124,7 +131,8 @@ void ADistrictMode::GalataCheck(AVisitor* V,APlayerController* PC,float Dt)
         const bool ParkedHere=V->GetActorLocation().Equals(GalataPark,5.)&&
             PC->GetControlRotation().Equals(GalataHeading,.05)&&V->GetCharacterMovement()->IsMovingOnGround();
         const bool Returned=GUsingNullRHI||FVector::Dist(PC->PlayerCameraManager->GetCameraLocation(),GalataPark)<500.;
-        Finish(ParkedHere&&Returned&&GalataIndex<0&&!bFlying&&bLaterTower,
+        Finish(ParkedHere&&Returned&&GalataIndex<0&&!bFlying&&bLaterTower&&
+               (!Cycle||(ChainCalls==4&&!bBarrierUp&&BarrierPhase==0.)),
                TEXT("Galata camera selection, skyline comparison and return"));
         return;
     }
@@ -132,7 +140,9 @@ void ADistrictMode::GalataCheck(AVisitor* V,APlayerController* PC,float Dt)
     const bool Early=W.Label.StartsWith(TEXT("Early"));
     if(Wait==0.f)
     {
-        GalataView(V,PC,Leg%GalataSurvey::Count);
+        const int32 Camera=Cycle?((Leg>=3&&Leg<=6)?4:2):Leg%GalataSurvey::Count;
+        GalataView(V,PC,Camera);
+        if(Cycle&&(Leg==1||Leg==4||Leg==5||Leg==6))PullBarrier(V,PC);
         GalataTower(!Early);
         if(W.Dusk!=bNight)SetLight(W.Dusk);
         if(!GalataEye.Equals(W.Point+FVector(0.,0.,169.9),.12)||
@@ -148,6 +158,11 @@ void ADistrictMode::GalataCheck(AVisitor* V,APlayerController* PC,float Dt)
        (!GUsingNullRHI&&!PC->PlayerCameraManager->GetCameraLocation().Equals(GalataEye,.13)))
     {
         Finish(false,TEXT("Galata position, visibility or lens mismatch"));
+        return;
+    }
+    if(Cycle&&!CheckBarrier(W.Label))
+    {
+        Finish(false,TEXT("Chain travel, attachment or return failed"));
         return;
     }
     if(!GUsingNullRHI)

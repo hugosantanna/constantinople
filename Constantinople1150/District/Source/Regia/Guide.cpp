@@ -284,10 +284,19 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
         const int32 I=Mode->bPortuguese?GalataPT:GalataEN;
         const int32 Early=Mode->bLaterTower?0:1;
         DrawTexture(Papers[I],W-750*K,37*K,704*K,252*K,
-                    Early*.5f,Mode->GalataIndex*252.f/1210.f,.5f,252.f/1210.f);
-        DrawTexture(Papers[I],W-750*K,292*K,704*K,46*K,0.f,1164.f/1210.f,.5f,46.f/1210.f);
+                    Early*.5f,Mode->GalataIndex*252.f/1564.f,.5f,252.f/1564.f);
+        DrawTexture(Papers[I],W-750*K,292*K,704*K,46*K,0.f,1416.f/1564.f,.5f,46.f/1564.f);
         DrawTexture(Papers[I],W*.5f-704*K,H-110*K,1408*K,78*K,
-                    0.f,(1008+Early*78)/1210.f,1.f,78.f/1210.f);
+                    0.f,(1260+Early*78)/1564.f,1.f,78.f/1564.f);
+        if(Mode->bBarrierReady)
+        {
+            const float BX=W*.5f-352*K,BY=H-226*K;
+            DrawTexture(Papers[I],BX,BY,704*K,102*K,Mode->bBarrierUp?.5f:0.f,
+                        1462.f/1564.f,.5f,102.f/1564.f);
+            DrawRect(FLinearColor(.056f,.076f,.075f,.94f),BX+18*K,BY+88*K,668*K,5*K);
+            DrawRect(FLinearColor(.94f,.56f,.18f,1.f),BX+18*K,BY+88*K,
+                     668*K*float(Mode->BarrierPhase),5*K);
+        }
         return true;
     }
     auto Notice=[&]()

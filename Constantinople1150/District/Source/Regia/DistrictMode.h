@@ -7,6 +7,7 @@
 #include "DistrictMode.generated.h"
 
 class UCameraComponent;
+class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 class URegiaAcoustics;
 class ARegiaProps;
@@ -153,6 +154,8 @@ public:
     // Galata is a set of views. No visitor or flight state is replaced.
     int32 GalataIndex=INDEX_NONE;
     bool bLaterTower=true;
+    bool bBarrierUp=false,bBarrierReady=false;
+    double BarrierPhase=0.;
     TWeakObjectPtr<AActor> LaterTower;
     FVector GalataEye=FVector::ZeroVector,GalataPark=FVector::ZeroVector;
     FRotator GalataFacing=FRotator::ZeroRotator,GalataHeading=FRotator::ZeroRotator;
@@ -218,6 +221,17 @@ private:
     void GalataView(AVisitor* V,APlayerController* PC,int32 View);
     void GalataInput(AVisitor* V,APlayerController* PC);
     void GalataTower(bool Visible);
+    TWeakObjectPtr<AActor> ChainStage,ChainDrum;
+    TWeakObjectPtr<UInstancedStaticMeshComponent> ChainPairs;
+    FQuat DrumRest=FQuat::Identity;
+    TArray<FTransform> ChainPose;
+    double SlackLength=0.,ChainCentre=0.,DrumAngle=0.;
+    int32 ChainCalls=0;
+    void PrepareBarrier();
+    void PullBarrier(AVisitor* V,APlayerController* PC);
+    void StepBarrier(float Dt);
+    bool PoseBarrier();
+    bool CheckBarrier(const FString& Label);
     void GalataCheck(AVisitor* V,APlayerController* PC,float Dt);
     void Photograph();
     FString ViewFile;
