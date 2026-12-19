@@ -118,7 +118,11 @@ def charts():
         a=stopby(source,key)[1:6]
         b=trip[2][1:6]
         for label,place,dusk in [('Save',a,i%2==1),('Leave',b,i%2==0),('Restore',a,i%2==1)]:
-            check.append(stop(label+str(i),*place,1.162,True,dusk))
+            # The court round trip also covers the dim threshold hour.
+            sample=stop(label+str(i),*place,1.162,True,dusk)
+            if source=='ManganaWalk' and key=='InnerCourt' and dusk:
+                sample.extend([76.,True])
+            check.append(sample)
     inspection('Bookmarks',check)
 @lru_cache(maxsize=1)
 def mapbase():
