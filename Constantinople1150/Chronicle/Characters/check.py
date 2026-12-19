@@ -19,6 +19,7 @@ from speech_check import speech
 import load_check
 import charge_check
 import defence_check
+import bowl_check
 import weigh_check
 
 OUTPUT = Path(__file__).resolve().parents[3] / 'Work' / 'Characters'
@@ -453,6 +454,8 @@ class File:
             line += defence_check.assess(self,rest,full)
         if self.key=='petros':
             line += charge_check.assess(self,rest,full)
+        if self.key=='leon':
+            line += bowl_check.actor(self,hands,article,full)
         if blink is not None:
             line += f', exposed eye at blink ≤ {blink:.2f} mm²'
         if opening is not None:
@@ -479,6 +482,9 @@ class File:
         elif self.key=='coin':
             size = np.ptp(self.item['bounds'],axis=0)
             expect(np.all(np.abs(size[:2]-.016)<.001),'Coin size')
+        elif self.key=='coin_bowl':
+            bowl_check.prop(self)
+            return 'closed metal dish and seven movable coins'
         return self.item['kind']
 
     def table_game(self):
@@ -745,8 +751,11 @@ def check(folder, full=False):
     if {'purse_light','purse_heavy'}<=assets.keys():
         weigh_check.pair(*(File(folder,key,assets[key]) for key in ('purse_light','purse_heavy')))
     if 'petros' in assets:
-        defence_check.pair(File(folder,'player',assets['player']),
-                           File(folder,'petros',assets['petros']),full)
+        guard = File(folder,'petros',assets['petros'])
+        defence_check.pair(File(folder,'player',assets['player']),guard,full)
+        bowl_check.pair(File(folder,'leon',assets['leon']),guard,full)
+    if {'coin_bowl','purse_light'}<=assets.keys():
+        bowl_check.covered(*(File(folder,key,assets[key]) for key in ('coin_bowl','purse_light')))
     tape = {}
     articles = {}
     def article(key):

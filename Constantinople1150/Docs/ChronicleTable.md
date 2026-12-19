@@ -151,6 +151,14 @@ Start `Develop.cmd Street` or open [the rush](http://127.0.0.1:11500/Tools/excha
 
 From `Chronicle` run `node --test Tests/exercise.test.mjs Tests/intervention.test.mjs`. The tests cover all ten sample takes, a recorded sequence with the crowd, both sides of the rush and replay after rewinding past a contact. Run `python -B -X utf8 Tools/exercise.py --captures` for a browser check with English, Portuguese, a live recording and a fresh page opened from its link.
 
+### Watch the bowl
+
+Use [the catch](http://127.0.0.1:11500/Tools/exchange.html?act=rush&take=aside&camera=bowl&t=3.69&hour=dusk) and step backwards to 3.53 s. Petros has passed the traveller. Two coins lift at contact plus 0.08 s. The first landing sets the timing of the small-change sound in the game. Scrub through the second hop and check the fingers under the bowl. The isolated rehearsal is silent.
+
+In [the negotiation](http://127.0.0.1:11500/Tools/rehearsal.html?node=table&path=hands&camera=hands&t=2.07) the light pouch rests on the coins. Compare the [pointing gesture](http://127.0.0.1:11500/Tools/rehearsal.html?node=table&path=step.held&camera=street&t=1.30) as Maria runs off with the heavier pouch. Leon keeps the bowl upright until you turn away or Menas screens the exchange. Look back before accepting payment to see the rim against the paving. The private switch itself happens out of sight.
+
+See [the character checks](ChronicleCharacters.md) for the grip and sleeve measurements. `Tools/table_lab.py --cast --captures` checks six holds in three camera views with the full cast. `Tools/table_journey.py --lang en --only quiet --require-cast --captures` checks an actual handoff. An older pack can still exercise the story with fewer gestures. Prepare the latest models to show the coins and the wages.
+
 ## A Second Telling · Outra versão
 
 Run `Develop.cmd Story` to open the **Story desk**. In the middle pane, choose **Endings** (the flag). This opens [A Second Telling](../Chronicle/Story/table-lab.html) in a separate tab so a writer can keep a draft open. The tool uses the published script. It reads neither a campaign slot nor an unpublished draft.

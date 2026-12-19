@@ -54,6 +54,6 @@ header .copy-take{border-color:var(--line)}
   #transport output{padding:0}
 }
 @media(max-width:365px){
-  #camera button{padding:.3rem .35rem}
+  #camera button{padding:.3rem .26rem;font-size:.79rem}
   #script .setting select{max-width:66%}
 }

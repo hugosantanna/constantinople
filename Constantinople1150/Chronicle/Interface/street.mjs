@@ -10,7 +10,7 @@ const $=id=>document.getElementById(id)
 const query=new URLSearchParams(location.search)
 const config=settings(query)
 let weather=readWeather(query)
-const shots=['street','eyes','close','high']
+const shots=['street','eyes','close','high','bowl']
 const choice=(key,list)=>list.includes(query.get(key))?query.get(key):list[0]
 const clock=n=>n.toFixed(2).replace('.',t('.',','))
 const set=(node,value)=>{ if(node.textContent!==value) node.textContent=value }
@@ -22,6 +22,7 @@ let taps=0
 const values={}
 const phrases={
   street:['Street','Rua'],eyes:['First person','1ª pessoa'],close:['Contact','Contato'],high:['Overhead','Do alto'],
+  bowl:['Bowl','Tigela'],
   rush:['Protect Leon','Proteja Leão'],chase:['Catch the runner','Alcance a mensageira'],
   cover:['Cover both lanes','Bloquear os dois lados'],turn:['Time a deflection','Desviar na hora certa'],
   late:['Hold one position','Ficar parado em guarda'],still:['Leave guard down','Baixar a guarda'],
@@ -58,8 +59,20 @@ class StageStudy extends Stage {
     super.frame(c,dt,state)
     c.view.first=previous
     if(shot==='street'||shot==='eyes') return
-    const {player:p,petros:q,maria:r,axis,attacking}=c.encounter
+    const {player,petros:q,maria:r,leon,axis,attacking}=c.encounter
+    if(shot==='bowl'){
+      const aim=offset(offset(leon,leon.a,.38),leon.a-Math.PI/2,.315)
+      const from=offset(aim,leon.a-Math.PI/2-.28,.58)
+      const lift=.51
+      this.camera.position.set(from.x,leon.z+1.135+lift,from.y)
+      this.face(bearing(from,aim),Math.atan2(-lift,distance(from,aim)),clamp(37/this.camera.aspect,34,72))
+      this.first=false
+      return
+    }
     const high=shot==='high'
+    const hitLeon = rush() && c.encounter.target===leon &&
+      (c.encounter.struck===leon || c.encounter.phase==='shove')
+    const p=hitLeon && !high ? leon : player
     const other=rush()?q:r
     const center={x:(p.x+other.x)/2,y:(p.y+other.y)/2}
     const separation=distance(p,other)
@@ -72,9 +85,10 @@ class StageStudy extends Stage {
     } else {
       const a=rush()?attacking:bearing(p,r)
       const arm=(1.12+separation*(.62+narrow))*Math.max(1,1.04/this.camera.aspect)
-      const pos=offset(center,a+Math.PI/2+.14,arm)
+      const side=hitLeon && c.encounter.arc>0 ? -1 : 1
+      const pos=offset(center,a+side*(Math.PI/2+.14),arm)
       const ray=c.ground.trace(center,pos)
-      const from=offset(center,a+Math.PI/2+.14,Math.max(arm*ray,.71))
+      const from=offset(center,a+side*(Math.PI/2+.14),Math.max(arm*ray,.71))
       this.camera.position.set(from.x,p.z+1.44,from.y)
       this.face(bearing(from,center),Math.atan2(-.13,distance(from,center)),44)
     }
@@ -145,7 +159,9 @@ function toolbar(){
   $('keys').replaceChildren(block('legend',line('feet',t('Distance','Distância')),
     line('pulse',rush()?t('Deflect','Desvio'):t('Call','Chamar')),
     line('arrival',t('Contact','Contato'))),line('',t('← →  10 ms  ·  Space  Play','← →  10 ms  ·  Espaço  Tocar')))
-  $('camera').replaceChildren(...shots.map(id=>{
+  const available=shots.filter(id=>id!=='bowl' || rush() && stage.cast.library.loaded.has('coin_bowl'))
+  if(!available.includes(shot)) shot='street'
+  $('camera').replaceChildren(...available.map(id=>{
     const b=button(words(id),()=>{shot=id;toolbar();dirty=true},'',{id:'camera-'+id})
     b.setAttribute('aria-pressed',String(id===shot))
     return b

@@ -104,6 +104,28 @@ def check(args):
             choose('take', 'still')
             assert shot('unguarded')[0] == 'broken'
             click('language')
+            if page.locator('[data-action="camera-bowl"]').count():
+                click('camera-bowl')
+                def inspect_bowl(offset,name):
+                    page.evaluate("""delta => {
+                        const {exercise,seek}=streetStudy
+                        const mark=exercise.marks.find(m=>m.target==='leon')
+                        seek(mark.time+delta)
+                    }""",offset)
+                    shot(name)
+                    return page.evaluate("""()=>{
+                        const a=streetStudy.stage.cast.actors.leon
+                        if(a.equipped!=='coin_bowl')throw Error('Leon dropped the bowl')
+                        return a.clips.save_bowl.toss.map(n=>a.prop.getObjectByName(n).position.y)
+                    }""")
+                at_rest=inspect_bowl(0,'dish')
+                flying=inspect_bowl(.16,'toss')
+                assert all(y-y0>.03 for y,y0 in zip(flying,at_rest))
+                assert inspect_bowl(.67,'catch')==at_rest
+                assert inspect_bowl(.16,'repeat')==flying
+                page.set_viewport_size(dict(width=320,height=568))
+                shot('pt-bowl')
+                page.set_viewport_size(dict(width=1310,height=812))
             click('camera-street')
             choose('act', 'chase')
             choose('take', 'call')

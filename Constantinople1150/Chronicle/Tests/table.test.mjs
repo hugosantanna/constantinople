@@ -5,6 +5,8 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { Campaign } from '../Engine/campaign.mjs'
+import { bowlPart, CoveredBowl } from '../Engine/covered-bowl.mjs'
+import { Group, Scene } from 'three'
 import { distance, Ground } from '../Engine/ground.mjs'
 import { journeyLabel } from '../Story/journey-label.mjs'
 import { readTable } from '../Story/table-rehearse.mjs'
@@ -236,16 +238,47 @@ test('lost runs and a missed guard both keep the anonymous return and its partia
     assert.ok(partial >= .33 && partial < 1)
     const next = open(c.encode())
     assert.equal(next.table.state.progress, partial)
+    assert.equal(bowlPart(c),'wages')
+    assert.equal(bowlPart(next),'wages')
     assert.equal(next.observation, null)
     assert.equal(next.tracked, null)
     assert.ok(next.follow())
     for (let i = 0; i < 650 && next.guide; i++) next.step(1 / 60)
     assert.equal(next.nearby()?.id, 'changer')
     assert.equal(next.table.state.screen, 'turned')
+    assert.equal(bowlPart(next),'covered')
+    assert.equal(bowlPart(open(next.encode())),'covered')
     assert.equal(next.mustWalk, false)
     assert.deepEqual(hearing(events), mode === 'broken' ? ['broken', 'returned'] : ['held', 'lost', 'returned'])
     assert.equal(next.speak('changer').choices.some(choice => choice.id === 'name'), false)
     choose(next, 'hired')
     assert.equal(open(next.encode()).table.outcome.id, 'hired')
+    assert.equal(bowlPart(next),null)
   }
+})
+
+test('a covered bowl rests on its rim and remains optional on an older cast', prepared, () => {
+  const { c }=chapter()
+  const scene=new Scene(), loaded=new Set()
+  const library={loaded,assets:{coin_bowl:{rim:.09}},copy(){
+    const item=new Group(), coins=new Group()
+    coins.name='loose_coins'
+    item.add(coins)
+    return item
+  }}
+  const lid=new CoveredBowl(scene,library)
+  lid.update(c,'covered')
+  assert.equal(scene.children.length,0)
+  loaded.add('coin_bowl')
+  lid.update(c,'covered')
+  const {x,y,z}=lid.object.position
+  assert.ok(Math.abs(y-c.ground.height(x,z)-.09)<.00001)
+  assert.equal(lid.object.rotation.x,Math.PI)
+  assert.equal(lid.object.getObjectByName('loose_coins').visible,false)
+  lid.update(c,'wages')
+  assert.equal(lid.object.visible,false)
+  lid.update(c,'covered')
+  assert.equal(scene.children.length,1)
+  lid.release()
+  assert.equal(scene.children.length,0)
 })

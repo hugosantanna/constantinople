@@ -14,6 +14,8 @@ import { atCounter, counterBounce } from './market-shot.mjs'
 import { BasketCarry } from './basket-carry.mjs'
 import { gestureAt, wordsFor, writePart } from './delivery.mjs'
 import { exchangeCast, exchangeProps } from './exchange-sites.mjs'
+import { toss } from '../Characters/dish.mjs'
+import { bowlPart, CoveredBowl } from './covered-bowl.mjs'
 
 const castRoot = '/assets/characters/'
 const handItems = new Set(['staff', 'sword', 'baton'])
@@ -37,6 +39,7 @@ function disposeSources(sources) {
 }
 
 function articleTake(clips, speak) {
+  if (speak.prop === 'coin_bowl') return speak.gesture === 'point' ? 'point_bowl' : 'hold_bowl'
   if (speak.node === 'rope' && clips.lower_tablet) return 'lower_tablet'
   if (exchangeProps.includes(speak.prop)) {
     if (speak.gesture === 'return_purse' && clips.return_purse) return 'return_purse'
@@ -162,6 +165,7 @@ export class Actor {
 
   item(id) {
     if (this.equipped === id) return
+    if (this.equipped === 'coin_bowl') toss(this.prop,null,0)
     if (this.cord) this.cord.visible = false
     if (this.prop) this.prop.visible = false
     this.equipped = null
@@ -177,6 +181,18 @@ export class Actor {
     this.prop = this.items.get(id)
     this.prop.visible = true
     this.equipped = id
+  }
+
+  wages(visible) {
+    if (this.equipped!=='coin_bowl') return
+    if (visible && !this.pouch && this.library.loaded.has('purse_light')) {
+      this.pouch=this.library.copy('purse_light')
+      // The rounded foot rests on the uppermost of seven coins, in local
+      // metres. Keep this slot empty while Leon is catching loose change.
+      this.pouch.position.set(-.006,.05655,-.003)
+      this.prop.add(this.pouch)
+    }
+    if (this.pouch) this.pouch.visible=visible
   }
 
   // The tablet and the paying-out hand each have their own animated
@@ -239,6 +255,7 @@ export class Actor {
       current.setEffectiveWeight(1)
     }
     this.mixer.update(0)
+    if (this.equipped === 'coin_bowl') toss(this.prop,this.clips[name],current.time)
     this.object.updateMatrixWorld(true)
     this.drawCord(this.clips[name]?.line)
   }
@@ -275,13 +292,14 @@ export class Actor {
     this.lowering = null
   }
 
-  play(dt, { speed = 0, reverse = false, weapon, motion, speak, pose, steady = false,
+  play(dt, { speed = 0, reverse = false, weapon, prop, motion, speak, pose, steady = false,
     listener, lang = 'en', direction, take, raw } = {}) {
     if (speak && !pose) return this.deliver(speak, dt, { listener, lang, steady, direction, take, raw })
     // Earlier travel packs can still open a save compiled with the new cast.
     if (pose==='brace' && !this.clips.brace) pose = 'guard'
     if (motion && !this.clips[motion.action]) {
       if (['unbraced','absorbed','deflect'].includes(motion.action)) motion = {...motion,action:'hit'}
+      else if (motion.action==='save_bowl') motion = {...motion,action:'hit',duration:.52}
       else if (motion.action?.startsWith('sidestep_')) pose = 'guard'
     }
     this.part = this.line = this.cue = null
@@ -323,7 +341,7 @@ export class Actor {
     this.elapsed += dt
     this.cross = Math.max(0, this.cross - dt)
     if (sec === null) sec = clip.loop ? this.elapsed % clip.seconds : Math.min(this.elapsed, clip.hold ?? clip.seconds)
-    this.item(weapon)
+    this.item(weapon || prop)
     this.setPose(next, sec, fade)
     this.attention?.release(dt, !!motion?.duration || !!pose || speed > .08)
   }
@@ -352,6 +370,7 @@ export class Cast {
     }
     this.shadows = new FootContact(this.scene, this.actors)
     this.concession = new Concession(scene)
+    this.dish = new CoveredBowl(scene,library)
     this.hands = new THREE.Scene()
     this.handsCamera = new THREE.PerspectiveCamera(67, 1, .022, 8)
     this.handsSky = new THREE.HemisphereLight()
@@ -384,7 +403,7 @@ export class Cast {
     if (this.exchangeTask) return this.exchangeTask
     const {library, scene} = this
     this.exchangeTask = (async () => {
-      const ids = [...exchangeCast,...exchangeProps].filter(id => library.assets[id])
+      const ids = [...exchangeCast,...exchangeProps,'coin_bowl'].filter(id => library.assets[id])
       await library.preload(ids,progress)
       if (library.closed) return false
       const late = {}
@@ -405,6 +424,8 @@ export class Cast {
 
   update(c, camera, dt, { conversation, speaker, first, result, steady, lang, direction, take, raw, samples } = {}) {
     const exchange = c.encounter
+    const part=bowlPart(c,conversation,!!result)
+    this.dish.update(c,part)
     const rush = exchange?.type==='rush'
     const weapon = c.fighting || c.weaponDrawn || result ? c.game.equipment.weapon : null
     const inView = first && !speaker && !result
@@ -441,6 +462,9 @@ export class Cast {
       actor.object.visible = d < 45 || speaking
       if (!actor.object.visible) continue
       const foe = site.id === 'leon'
+      let address = speaking ? conversation || { node:'address', gesture:'talk' } : null
+      const bowl = foe && part && part!=='covered' && this.library.loaded.has('coin_bowl') && actor.clips.hold_bowl
+      if (bowl && address?.node?.startsWith('table.')) address={...address,prop:'coin_bowl'}
       let heading = site.a
       if (speaking) heading = bearing(site, { x: camera.position.x, y: camera.position.z })
       const directed = exchange && (site === exchange.petros || site === exchange.maria || foe)
@@ -454,10 +478,12 @@ export class Cast {
         reverse: site.reverse,
         weapon: foe ? c.stats.enemy?.weapon || result?.opponentWeapon : null,
         listener: camera.position, steady, lang, direction, take, raw,
-        speak: speaking ? conversation || { node: 'address', gesture: 'talk' } : null,
-        pose: foe && result?.outcome === 'won' ? 'yield' : null,
+        speak: address,
+        pose: foe && result?.outcome === 'won' ? 'yield' : bowl && !speaking ? 'hold_bowl' : null,
+        prop: bowl ? 'coin_bowl' : null,
         ...exchange?.motion(site.id)
       })
+      if (bowl) actor.wages(part==='wages')
     }
     for (const [id, site] of Object.entries(witnesses)) {
       const actor = this.actors[site.id]
@@ -549,6 +575,7 @@ export class Cast {
 
   release() {
     this.concession.clear()
+    this.dish.release()
     this.carrier.release()
     this.handCarry.release()
     for (const actor of Object.values(this.actors)) actor.release()

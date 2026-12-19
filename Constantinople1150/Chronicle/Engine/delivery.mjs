@@ -44,7 +44,8 @@ export function readDirection(query) {
 // Keep the listener in an idle clip after a single speaking gesture.
 export function gestureAt(clips, start, t, end, steady = false) {
   const opening = clips[start]
-  if (start === 'idle') return { name:start, seconds:t % opening.seconds, since:t, fade:0, before:start, at:0 }
+  if (start === 'idle' || start === 'hold_bowl')
+    return { name:start, seconds:t % opening.seconds, since:t, fade:0, before:start, at:0 }
   if (opening.hold) {
     let seconds = steady && opening.line ? opening.hold : Math.min(t, opening.hold)
     if (!opening.line && t > opening.hold)

@@ -113,14 +113,19 @@ export class Stage {
     const portrait = speaker.kind === 'person'
     const focus = speaker.target || speaker
     let angle = bearing(c.player, speaker)
-    const ground = c.ground, fov = portrait ? (narrow ? 53 : 43) : 55
+    // Leon carries the bowl in his left hand. Leave the right side of
+    // the screen for replies and lift the eye enough to see into the rim.
+    const dish = speaker.id==='leon' && node?.startsWith('table.') &&
+      !node.startsWith('table.done') && this.cast.library.loaded.has('coin_bowl')
+    const ground = c.ground, fov = dish ? (narrow ? 60 : 46) : portrait ? (narrow ? 53 : 43) : 55
     const offsetFov = Math.tan(fov * Math.PI / 360)
-    const crop = narrow ? 0 : Math.atan(Math.min(.58, offsetFov * this.camera.aspect * .39))
+    const factor = dish ? (narrow ? .37 : .54) : narrow ? 0 : .39
+    const crop = Math.atan(Math.min(.58, offsetFov * this.camera.aspect * factor))
     if (portrait) {
       const adult = this.cast.actors[speaker.id]
       const height = adult?.actor.height ?? 1.68
       const eyes = height - .115
-      const horizontal = 1.68
+      const horizontal = dish && narrow ? 2.08 : 1.68
       // Look from the visitor's side, slightly off axis. Only use clear rays.
       for (const delta of [.15, -.16, 0, .44, -.4, .8, -.8]) {
         const q = offset(speaker, angle + Math.PI + delta, horizontal)
@@ -130,10 +135,10 @@ export class Stage {
       const pos = offset(speaker, angle + Math.PI, horizontal)
       const range = clamp(ground.trace(speaker, pos) * horizontal - .06, .78, horizontal)
       const at = offset(speaker, angle + Math.PI, range)
-      this.camera.position.set(at.x, speaker.z + eyes - .04, at.y)
+      this.camera.position.set(at.x, speaker.z + eyes + (dish ? .18 : -.04), at.y)
       // Reserve the lower half of a portrait screen for answers. Both the
       // eyes and the offered article must sit in front of the clear sky area.
-      const tilt = narrow ? -.335 : Math.atan2(-.31, range)
+      const tilt = dish ? (narrow ? -.42 : Math.atan2(-.53,range)) : narrow ? -.335 : Math.atan2(-.31, range)
       this.face(angle + crop, tilt, fov)
       const eyeDepth = (range - .14) * Math.cos(crop) * Math.cos(tilt)
       this.finish.tune({ focus: Math.max(.22, eyeDepth - .015), aperture: 3.4 })

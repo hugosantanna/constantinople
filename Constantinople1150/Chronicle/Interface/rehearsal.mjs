@@ -75,8 +75,11 @@ async function tableBeat() {
     get('status').textContent = t('Open a speaking part from the story desk.', 'Abra uma fala pela mesa de roteiro.')
   } else {
     if (row.speaker !== 'leon') await stage.cast.exchange?.()
+    else if (stage.cast.library.assets.coin_bowl)
+      await stage.cast.library.preload(['coin_bowl','purse_light'])
     if (game.sites[row.speaker] && stage.cast.actors[row.speaker]) {
-      dialogues.table = row
+      dialogues.table = row.speaker==='leon' && stage.cast.library.loaded.has('coin_bowl') &&
+        !row.node.startsWith('table.done') ? {...row,prop:'coin_bowl'} : row
       people[row.speaker] = speakerCards[row.speaker]
       entries.push(['table', row])
       node = 'table'

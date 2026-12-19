@@ -120,7 +120,6 @@ export class Sound {
       const turn = event.result==='turned', fall = event.result==='broken'
       this.play('Knead' + (turn ? 1 : 0), fall ? .61 : turn ? .34 : .48, 0, turn ? 1.2 : 1)
       this.play('OtherStep2', fall ? .42 : .24, -.07, fall ? .81 : 1.14)
-      if (event.target==='leon') this.play('SmallChange',.26,.18,.82)
     }
     if (event.type==='table' && event.result==='returned') {
       this.play('Peel0',.45,-.39,.83)
@@ -143,16 +142,23 @@ export class Sound {
     if (!this.ctx) return
     const p = c.player, night = c.hour === 'night'
     const e = c.encounter
-    if (!paused && e) {
+    if (!paused && (e?.type==='chase' || e?.type==='rush')) {
       const run = e.type==='chase', actor = run ? e.maria : e.petros
       const speed = run ? e.runnerSpeed : e.guardSpeed
       const stride = speed<2.85 ? .69 : 1.27
       if (this.scene!==e) {
         this.otherFoot = 0
         this.otherStride = .26
+        this.rattle = false
         this.scene = e
-        for (const id of ['Knead0','Knead1','OtherStep0','OtherStep1','OtherStep2','OtherStep3'])
+        for (const id of ['Knead0','Knead1','OtherStep0','OtherStep1','OtherStep2','OtherStep3','SmallChange'])
           this.buffer(id)
+      }
+      // Coins lift at .08 s and the first lands at .253 s. Follow game
+      // time so pausing on the shove also holds the sound of the catch.
+      if (!run && !this.rattle && e.struck===e.leon && e.elapsed-e.onset>=.253) {
+        this.rattle=true
+        this.play('SmallChange',.31,.72*Math.sin(bearing(p,e.leon)-c.view.a),.89)
       }
       if (speed>.1 && (this.otherStride+=speed*dt)>=stride) {
         this.otherStride %= stride

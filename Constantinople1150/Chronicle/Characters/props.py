@@ -18,7 +18,7 @@ from gltf import Model, jpeg
 
 WEAPONS = {'staff': (-.50, 1.10), 'baton': (-.10, .56), 'sword': (-.14, .83)}
 PORTABLE = ('tablet','coin','board','figs')
-PROPS = (*WEAPONS, 'loaf', 'selvedge', 'selvedge_a', 'selvedge_b', *PORTABLE)
+PROPS = (*WEAPONS, 'loaf', 'selvedge', 'selvedge_a', 'selvedge_b', *PORTABLE, 'coin_bowl')
 
 
 class Stock(tailor.Outfit):
@@ -268,6 +268,9 @@ def build_prop(key,folder=None):
         stock,meta = portable(key,model)
     elif key in PURSES:
         stock,meta = make(key)
+    elif key=='coin_bowl':
+        import bowl
+        stock,meta = bowl.make(model)
     elif key in PROPS:
         stock = tape(key)
         meta = dict(kind='evidence',origin='matched_seam',unit='metre',

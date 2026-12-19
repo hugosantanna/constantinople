@@ -8,6 +8,8 @@ import { Intervention, chase, shove } from '../Engine/intervention.mjs'
 import { advance, brace, createGame, inspect, save } from '../Systems/index.mjs'
 import { readTable } from '../Story/table-rehearse.mjs'
 import { readAction } from '../Interface/exchange.mjs'
+import { Sound } from '../Engine/sound.mjs'
+import { gestureAt } from '../Engine/delivery.mjs'
 
 const packed = new URL('../../../Work/Chronicle/District/district.json.gz',import.meta.url)
 const withTown = {skip:!existsSync(packed) && 'Prepare the district to exercise real pursuit routes.'}
@@ -61,6 +63,39 @@ function perform(e,fps,take) {
   }
   return {outcome:e.outcome,gap,points,span,events:e.events,clips}
 }
+
+test('the coin catch is tied to Leon’s contact, including a pause and a second rehearsal',()=>{
+  const sound=new Sound()
+  const effects=[]
+  sound.ctx={}
+  sound.buffer=()=>{}
+  sound.play=(id,volume,pan)=>{ if(id==='SmallChange') effects.push({volume,pan}) }
+  for(const trial of [0,1]){
+    const e=subject('porter','trial')
+    const c={encounter:e,view:e.view,player:e.player,hour:'day',sites:{counter:{x:4,y:4}}}
+    assert.equal(e.motion('leon').pose,'hold_bowl')
+    const tick=()=>{
+      e.advance(.01,{guard:false,right:1},inspect(e.game))
+      sound.update(c,.01,false)
+    }
+    for(let i=0;i<700 && e.struck!==e.leon;i++)tick()
+    assert.equal(e.struck,e.leon)
+    assert.equal(e.motion('leon').motion.action,'save_bowl')
+    for(let i=0;i<25;i++) tick()
+    sound.update(c,1,true)
+    assert.equal(effects.length,trial)
+    tick()
+    assert.equal(effects.length,trial+1)
+    for(let i=0;i<105;i++)tick()
+    assert.equal(e.motion('leon').pose,'hold_bowl')
+    assert.equal(effects.length,trial+1)
+    assert.ok(Math.abs(effects[trial].pan)<=.72)
+  }
+  const clips={hold_bowl:{seconds:3.8,loop:true}}
+  const long=gestureAt(clips,'hold_bowl',8.1,4)
+  assert.equal(long.name,'hold_bowl')
+  near(long.seconds,.5)
+})
 
 test('a late shove uses kit and real stamina, never health or a hidden duel', () => {
   for (const role of roles) {

@@ -217,7 +217,7 @@ Use `review.py brace sidestep defence defence_view holding_line parry pushed` wi
 .\.venv\Scripts\python.exe -X utf8 "$actors\review.py" changer changer_face maria maria_face purses catch_purse purse_hands payback coin_gesture --library $trial --output Work\Characters\QA\Exchange
 ```
 
-The complete library has 28 assets. A client can defer `petros`, `changer` and `purse_light` until approaching the stalls. Begin loading `maria` and `purse_heavy` when Menas sends the player down the alley. Keep the earlier `coin`, Leon and the traveller during the handoff. To tune a particular later actor, merge their entry from `exchange.json` into a copy of `cast.json` and add `--cast path/to/copy.json`. The remaining exchange actors use the tracked recipes during a full `--exchange` build.
+The original cast and objects use 24 assets. The exchange brings the total to 29. A client can defer `petros`, `changer` and `purse_light` until approaching the stalls. Begin loading `maria` and `purse_heavy` when Menas sends the player down the alley. Keep the earlier `coin`, Leon and the traveller during the handoff. To tune a particular later actor, merge their entry from `exchange.json` into a copy of `cast.json` and add `--cast path/to/copy.json`. The remaining exchange actors use the tracked recipes during a full `--exchange` build.
 
 [market_cloth.py](../Chronicle/Characters/market_cloth.py) wraps the lighter inner robe in an evergreen opening. Each line of embroidery follows the weights of the underlying folds. Maria wears a plum sleeve with a thin pale band. Her linen turns into a knot behind one ear, high enough to leave her shoulders free when lifting a load. A loose hood over a second shawl left a sharp open seam when she leaned forward. Check the fit against the moving skull and from the side whenever changing her proportions.
 
@@ -231,6 +231,17 @@ The complete library has 28 assets. A client can defer `petros`, `changer` and `
 | Maria | `return_purse` | `purse_heavy` | The pinching hand opens. Pause on `hold` or take the purse from the other palm at `contact`. |
 
 [weigh_check.py](../Chronicle/Characters/weigh_check.py) compares the upper folds and ties vertex by vertex. It checks the pressure of the supporting palm separately from the pinch. Requiring both hands to touch at all times would prevent the short drop onto Maria’s palm. Check finger clearance between hands too. A convincing coin pinch in the first take still put a knuckle through the other hand.
+
+### Saving the bowl
+
+Leon carries a [dented eating bowl](../Chronicle/Characters/bowl.py) on his left palm. It has a folded rim with two nicks near the flattened section. The seven small coins use our own dies. This prop and its story are inventions, grade **D**. For scale, a [Byzantine ceramic bowl in the Met](https://www.metmuseum.org/art/collection/search/463404) measures 23 cm across and 9.9 cm high. [Metalwork from Sardis, pp. 88–89](https://omphale.arthistory.wisc.edu/pdf/Sardis_M8.pdf#page=116) describes earlier hammered vessels and folded rims, especially nos. 490 and 496–497. Neither source establishes what a porter owned in Constantinople in 1150.
+
+* Attach `coin_bowl` at Leon’s `item` socket. Loop `hold_bowl` until he needs to speak or recover. In `point_bowl` he turns toward the opening on his right. Read the index finger’s actor-local `direction` at `hold` (1.30 s).
+* If Petros reaches him, keep the two roots 0.959 m apart until contact. Begin `save_bowl` at the contact cue of Petros’s shove. Apply the same backward travel as `unbraced` above. The `itemPath` entries give sampled positions and quaternions in glTF actor space before travel. The pose returns to `hold_bowl` after 1.12 s.
+* Call [`toss(dish, clip, seconds)`](../Chronicle/Characters/dish.mjs) on the held instance with the active clip metadata. Two coins rise after the `release` cue at 0.08 s and rattle back into place. Call `toss(dish, null, 0)` when detaching. The function supports repeated seeks and reverse playback. No coins change hands.
+* On a table the base sits at Y = 0. To cover the smaller purse, rotate it −90° about X and lift by the negative of its lowest local Z. Hide the bowl’s `contents` group, turn the bowl 180° about X and lift it by `rim`. Each coin can also move separately via the node names in `coins`.
+
+Update an older library with `build.py --only leon coin_bowl`. Run `review.py bowl bowl_point bowl_hands save_bowl bowl_toss` and add `bowl_contact` if Petros is present. Run `node --test Constantinople1150/Chronicle/Characters/dish.test.mjs` from the repository root. In [bowl_check.py](../Chronicle/Characters/bowl_check.py) the underside and rim get separate tests. Nearest-surface distance alone missed a finger through both sides of the thin wall. Moving Leon’s wrist outward also stopped the oncoming sleeve from striking the rim before the hands met his chest.
 
 ### Presenting a clue
 

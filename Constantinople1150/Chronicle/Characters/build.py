@@ -18,6 +18,7 @@ import staff
 import carry
 import charge
 import defence
+import catch_bowl
 import exchange
 from props import PROPS, build_prop
 from purses import PURSES
@@ -42,6 +43,8 @@ def build_character(key, spec, recipe=None, folder=OUTPUT):
     defence.clips(outfit,model,hands)
     if key=='petros':
         charge.clips(outfit,model)
+    if key=='leon':
+        catch_bowl.clips(outfit,model)
     swatches = {label:spec[label] for label in SWATCHES}
     item = model.save(kind='actor', height=spec['height'], name=spec['name'], trade=spec['trade'],
                       swatches=swatches,

@@ -16,6 +16,11 @@ def check_hands(page, args):
         ('caught', 'maria', 'step.held.chase.caught', 'show_purse', 'purse_heavy'),
         ('pass', 'maria', 'step.held.chase.caught.listen', 'return_purse', 'purse_heavy'),
     ]
+    if page.evaluate("async()=>!!(await (await fetch('/assets/characters/manifest.json')).json()).assets.coin_bowl"):
+        takes.extend([
+            ('wages', 'leon', 'hands', 'hold_bowl', 'coin_bowl'),
+            ('signal', 'leon', 'step.held', 'point_bowl', 'coin_bowl'),
+        ])
     for name, actor, path, gesture, prop in takes:
         page.goto('/Tools/rehearsal.html?node=table&lang=pt&profile=light&inspect=1&t=2.07&path=' + path,
                   wait_until='domcontentloaded')
@@ -34,6 +39,8 @@ def check_hands(page, args):
             }""")
             assert facts['gesture'] == gesture and facts.get('visible'), (name, view, facts)
             assert facts['same'] and facts['expected'] == prop, (name, view, facts)
+            if actor=='leon':
+                assert page.evaluate('!!take.actor.pouch?.visible')==(name=='wages')
             # Portrait deliberately crops below the neckline. Hands must centre
             # the object and Street must keep the same object in the frame.
             x, y, z = facts['ndc']
@@ -42,7 +49,7 @@ def check_hands(page, args):
                 assert max(abs(x), abs(y)) < (.08 if view == 'hands' else .95), (name, view, facts)
             if args.captures:
                 page.screenshot(path=args.output / f'table-reading-{name}-{view}.png', animations='disabled')
-    print('Four object holds matched their lines and camera positions.', flush=True)
+    print(len(takes),'object holds matched their lines and camera positions.', flush=True)
 
 
 def review(page, args):

@@ -350,8 +350,13 @@ export class Intervention {
   }
 
   motion(id) {
-    if (this.type==='chase') return id==='maria' ? {speed:this.runnerSpeed} : {}
     const after = this.onset==null ? Infinity : this.elapsed-this.onset
+    if (id==='leon') {
+      if (this.struck===this.leon && this.result==='broken' && after<1.12)
+        return {motion:mark('save_bowl',after,1.12),prop:'coin_bowl'}
+      return {pose:'hold_bowl',prop:'coin_bowl'}
+    }
+    if (this.type==='chase') return id==='maria' ? {speed:this.runnerSpeed} : {}
     if (id==='petros') {
       const t = this.time
       switch (this.phase) {
@@ -364,8 +369,6 @@ export class Intervention {
         case 'stand_down': return {motion:mark('stand_down',t,1.75)}
       }
     }
-    if (id==='leon' && this.struck===this.leon && this.result==='broken' && after<.52)
-      return {motion:mark('hit',after,.52)}
     if (id==='player') {
       const reaction = {blocked:'absorbed',turned:'deflect',broken:'unbraced'}[this.result]
       if (after<.9 && this.struck===this.player && (this.pending || this.passed || after<.44))

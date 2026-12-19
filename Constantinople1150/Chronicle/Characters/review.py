@@ -33,10 +33,13 @@ EXTRA = {
     ('maria',): ('maria','maria_face','catch_purse','payback'),
     ('changer','maria'): ('purse_hands',),
     ('purse_heavy','purse_light'): ('purses',),
+    ('coin_bowl',): ('bowl',),
 }
 MOVES = {
-    ('player','brace'): ('brace','sidestep','defence','defence_view'),
-    ('petros','brace'): ('holding_line','parry','pushed'),
+    ('player','brace',()): ('brace','sidestep','defence','defence_view'),
+    ('player','brace',('petros',)): ('holding_line','parry','pushed'),
+    ('leon','hold_bowl',('coin_bowl',)): ('bowl_hands','bowl_point','save_bowl','bowl_toss'),
+    ('leon','hold_bowl',('coin_bowl','petros')): ('bowl_contact',),
 }
 
 
@@ -87,8 +90,9 @@ def main():
         ids = json.loads(manifest.read_text('utf8'))['assets']
         plates = [*plates,*(shot for roles,names in EXTRA.items()
                             if set(roles)<=ids.keys() for shot in names),
-                  *(shot for (role,action),names in MOVES.items()
-                    if role in ids and action in ids['player']['clips'] for shot in names)]
+                  *(shot for (role,action,props),names in MOVES.items()
+                    if role in ids and action in ids[role]['clips'] and set(props)<=ids.keys()
+                    for shot in names)]
     args.output.mkdir(parents=True, exist_ok=True)
     with serve.server() as listener, sync_playwright() as pw:
         thread = Thread(target=listener.serve_forever, daemon=True)

@@ -5,6 +5,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { equip, loadout } from './fittings.mjs';
 import { basketSheets, dressBasket } from './basket_review.mjs';
+import { bowlSheets } from './bowl_review.mjs';
+import { toss } from './dish.mjs';
 
 const IDs = ['player', 'anna', 'irene', 'leon', 'zoe', 'stranger'];
 const plate = (columns, width, height, shots) => ({columns, width, height, shots});
@@ -34,6 +36,7 @@ function response(clip, times, angles, distance) {
 }
 const plates = {
   ...basketSheets(plate, gear),
+  ...bowlSheets(plate),
   brace: plate(3,501,550,[-13,64,164].flatMap(yaw=>[{},gear[4]].map(equipment=>({
     id:'player',clip:'brace',phase:.22,yaw,size:1.87,center:[0,.88,0],equipment
   })))),
@@ -356,11 +359,15 @@ export async function review(parent,name,scale) {
     });
     const item = prop ? (await asset(prop)).scene : null;
     if (item) actor.getObjectByName(motion?.socket ?? 'grip_r').add(item);
+    if (prop==='coin_bowl') toss(item,motion,seconds);
     scene.add(actor);
     let receiver;
     if (view.receiver) {
       const {id,clip,spacing,time=0} = view.receiver;
       const target = await asset(id);
+      const prop = view.receiver.prop ? (await asset(view.receiver.prop)).scene : null;
+      if (prop) target.scene.getObjectByName(meta[id].clips[clip].socket).add(prop);
+      if (view.receiver.prop==='coin_bowl') toss(prop,meta[id].clips[clip],time);
       target.scene.position.z = spacing;
       target.scene.rotation.y = Math.PI;
       const animator = new T.AnimationMixer(target.scene);
@@ -368,6 +375,8 @@ export async function review(parent,name,scale) {
       animator.setTime(time);
       scene.add(target.scene);
       receiver = () => {
+        if (view.receiver.prop==='coin_bowl') toss(prop,null,0);
+        prop?.removeFromParent();
         animator.stopAllAction();
         animator.uncacheRoot(target.scene);
         target.scene.removeFromParent();
@@ -402,7 +411,8 @@ export async function review(parent,name,scale) {
       camera.position.add(center);
       camera.lookAt(center);
     }
-    floor.visible = (character && size>1.68 && !motion?.line) || ['loaf','figs'].includes(id);
+    floor.visible = (character && size>1.68 && !motion?.line) ||
+      ['loaf','figs'].includes(id) || (id==='coin_bowl' && !roll);
     const coverage = Math.max(.15,Math.min(2.25,size*.86));
     if (view.light) {
       const lamp = view.light==='lamp', back = view.light==='rim';
@@ -433,6 +443,7 @@ export async function review(parent,name,scale) {
     parent.append(panel);
     removeBasket?.();
     receiver?.();
+    if (prop==='coin_bowl') toss(item,null,0);
     if (item) item.removeFromParent();
     if (view.equipment) equip(wearer,{});
     actor.removeFromParent();

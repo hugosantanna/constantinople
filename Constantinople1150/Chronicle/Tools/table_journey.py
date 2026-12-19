@@ -122,6 +122,7 @@ class Walk:
             const skin = stage.cast.actors[speaker.id]
             const text = document.body.innerText.replace(/\s+/g, ' ')
             return { id:speaker.id, present:!!skin, node:d.node, motion:d.gesture, clip:skin?.current,
+              dish:stage.cast.library.loaded.has('coin_bowl'), prop:skin?.equipped,
               text:text.includes(l(d.text).replace(/\s+/g, ' ')),
               overflow:document.documentElement.scrollWidth - innerWidth,
               offers:d.choices.every(choice => text.includes(l(choice.text).replace(/\s+/g, ' '))) }
@@ -133,6 +134,9 @@ class Walk:
             assert facts['motion'] == motion, facts
         if self.args.require_cast and motion in ('show_purse', 'return_purse', 'rub_coin'):
             assert facts['clip'] == motion, facts
+        if actor=='leon' and facts['dish'] and not facts['node'].startswith('table.done'):
+            assert facts['prop']=='coin_bowl',facts
+            assert facts['clip']==('point_bowl' if motion=='point' else 'hold_bowl'),facts
         return facts
 
     def basket(self, favor):
@@ -298,12 +302,20 @@ class Walk:
         self.click('hands')
         self.reach('leon')
         self.check_line('leon', 'inspect')
+        self.capture('holding')
         self.click('offer')
         self.check_line('leon', 'interact')
         self.click('turn')
         self.wait('play')
         assert self.page.evaluate('window.chronicle.c.table.blind')
         expect(self.find('.bowl-cue')).to_be_visible()
+        assert self.page.evaluate("""() => {
+            const cast=chronicle.stage.cast
+            const a=cast.actors.leon
+            return !cast.library.loaded.has('coin_bowl') ||
+                (a.equipped==='coin_bowl' && a.pouch?.visible && !cast.dish.object?.visible)
+        }""")
+        self.capture('handoff')
         self.key('m')
         self.wait('map')
         visit = self.find('[data-action=visit]:visible').first
@@ -320,6 +332,12 @@ class Walk:
             self.follow('changer')
         self.check_line('changer', 'rub_coin')
         assert self.state()['chapter']['screen'] == ('cloak' if self.case == 'cloak' else 'turned')
+        assert self.page.evaluate("""() => {
+            const cast=chronicle.stage.cast
+            const lid=cast.dish.object
+            return !cast.library.loaded.has('coin_bowl') ||
+                (lid?.visible && !lid.getObjectByName('loose_coins').visible)
+        }""")
         self.capture('returned')
 
     def settlement(self, ident, before):

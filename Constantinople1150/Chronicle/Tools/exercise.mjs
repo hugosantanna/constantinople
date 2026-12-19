@@ -86,10 +86,10 @@ function pose(track,clips,info,index) {
     exact = !contact || !motion.contact ? seconds*elapsed/duration : elapsed<=motion.contact ?
       contact*elapsed/motion.contact : contact+(seconds-contact)*(elapsed-motion.contact)/(duration-motion.contact)
     fade=action==='hit'?.042:.072
-  } else if (action && ['unbraced','absorbed','deflect'].includes(action)) {
+  } else if (action && ['unbraced','absorbed','deflect','save_bowl'].includes(action)) {
     name='hit'
-    exact=clips.hit?.seconds*motion.elapsed/motion.duration
-    fade=.072
+    exact=clips.hit?.seconds*motion.elapsed/(action==='save_bowl'?.52:motion.duration)
+    fade=.042
   } else if (name==='brace' && !clips.brace || action?.startsWith('sidestep_')) name='guard'
   else if (speed>.08) {
     name=speed>2.85?'run':'walk'
