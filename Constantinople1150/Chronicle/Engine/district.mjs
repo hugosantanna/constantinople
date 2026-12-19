@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { matrixFor, loadGeometry, geometryBytes, textures } from './assets.mjs'
 import { surfaceMaterials } from './surfaces.mjs'
+import { lampBatches } from './lamp-glass.mjs'
 
 export const profiles = {
   light: { resolution: 1, near: 0, range: 64, memory: 210, shadow: 1024, small: 10, lamps: 2 },
@@ -79,6 +80,7 @@ export class District {
     this.scene = scene
     this.data = data
     this.profile = profiles[profile]
+    this.lamps = lampBatches(data)
     this.onMese = sightline(data.routes)
     this.levels = []
     this.models = []
@@ -101,7 +103,11 @@ export class District {
         last: -1, needed: Infinity, count: 0, mesh: null, loading: false
       }))
       this.levels.push(...levels)
-      const detail = detailRange(this.profile, model, items.length, items[0].radius, data.surfaces)
+      // The reduced wheels and dishes drop their wicks. Keep them at
+      // conversation distance on Light, including the matching vessel.
+      const nearLamp = this.lamps.fixtures.has(model) || this.lamps.glass.has(model)
+      const detail = nearLamp && this.profile === profiles.light ? 5.5 :
+        detailRange(this.profile, model, items.length, items[0].radius, data.surfaces)
       if (this.profile === profiles.light && name === 'GreatDome') {
         this.crown = items[0].hull.getCenter(new THREE.Vector3())
       }
@@ -112,7 +118,7 @@ export class District {
 
   async init(onProgress) {
     this.textures = await textures(this.data, this.profile === profiles.light, onProgress)
-    this.materials = surfaceMaterials(this.textures)
+    this.materials = surfaceMaterials(this.textures, this.lamps)
     return this
   }
 
@@ -125,10 +131,11 @@ export class District {
       loadGeometry(level.model, level.info).then(geometry => {
         if (this.closed) return geometry.dispose()
         this.materials.prepare(geometry, level.model)
-        const mesh = new THREE.InstancedMesh(geometry, this.materials.lit, level.capacity)
+        const pane = this.lamps.glass.has(level.model)
+        const mesh = new THREE.InstancedMesh(geometry, pane ? this.materials.glass : this.materials.lit, level.capacity)
         mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
         mesh.name = level.name
-        if (this.materials.needsDepth(level.model)) mesh.customDepthMaterial = this.materials.depth
+        if (!pane && this.materials.needsDepth(level.model)) mesh.customDepthMaterial = this.materials.depth
         mesh.visible = false
         mesh.boundingSphere = new THREE.Sphere()
         level.extent = new THREE.Box3()
@@ -163,6 +170,7 @@ export class District {
     for (const level of this.levels) if (level.mesh) this.discard(level)
     for (const map of Object.values(this.textures || {})) map?.dispose?.()
     this.materials?.lit.dispose()
+    this.materials?.glass.dispose()
     this.materials?.depth.dispose()
   }
 

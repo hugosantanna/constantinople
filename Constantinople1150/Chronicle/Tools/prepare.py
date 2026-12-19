@@ -22,6 +22,7 @@ import numpy as np
 from PIL import Image
 from residents import bake_residents
 from stone_pack import bake_stone
+from lamp_coating import bake_coating
 from rain_roofs import bake_roofs
 from textile_pack import bake_textiles
 
@@ -246,6 +247,7 @@ def prepare(force=False, size=512, skip_models=False):
         models[key]['instances'].append([round(a, 5) for a in [x, y, z, heading, sx, sy, sz, limit]] + [kind])
     payload = dict(version=1, source=packed['input'], models=models, surfaces=surfaces, atlas=atlas,
                    stone=bake_stone(TEXTURES, publish),
+                   coating=bake_coating(OUTPUT, publish),
                    rain=bake_roofs(world, nav, DISTRICT, OUTPUT, packed['input'], atlas,
                                    publish, image_array, force),
                    navigation=nav, sky=sky, routes=routes, sun=world['sun'], lights=world['lights'])

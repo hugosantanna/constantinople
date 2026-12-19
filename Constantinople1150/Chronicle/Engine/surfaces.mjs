@@ -4,6 +4,7 @@ import { contactLighting, contactShadows } from './sun-contact.mjs'
 import { districtFog } from './illumination-sky.mjs'
 import { stoneClasses, stoneWork, stoneShift, stonePigment, stoneColor, stoneSample } from './stone.mjs'
 import { rainBindings, rainFlags } from './rain-surface.mjs'
+import { lampBatches, markOil, orderVessel, oilLight, wick, glassSurface, glassTint } from './lamp-glass.mjs'
 import { rainUniforms, rainWater, rainLevel, rainInterface, rainReflection } from './rain-surface-light.mjs'
 
 // The colour and depth passes must sample the exact same cloth motion, even
@@ -35,14 +36,14 @@ const effects = new Map([
     'ArchBrick', 'Limestone', 'RedBrick', 'Naos_MarbleWhite'].map(name => [name, 9]),
   ...['Shade0', 'Shade1', 'Shade2', 'LampWall'].map(name => [name, 10]),
   ...['WindowLight0', 'WindowLight1', 'WindowLight2'].map(name => [name, 11]),
-  ['FallenLime', 13], ['WhiteDust', 14], ['SootTrack', 15]
+  ['FallenLime', 13], ['WhiteDust', 14], ['SootTrack', 15], ['Fit_SodaGlass', 25]
 ])
 
 // bakehouse.py cloth_edge() emits the two sides of a hem as paired quads
 // with distinct tints and UVs. Rendering the reverse over the front creates
 // a patchwork. Mark only matching, opposed quads so unlined cloth, baskets
 // and clothing using those same materials remain double sided. aLined
-// is 1 for lined cloth, 20–23 for selected stones. Keep it in sync with
+// is 1 for lined cloth, 20–23 for selected stones, 24 for lit oil. Keep it in sync with
 // crowd.mjs, which frees this attribute for the resident's second skin set.
 const woven = new Set(['Flax', 'MilkCloth', 'Indigo', 'Cinnabar'])
 function lineFabric(geometry, wovenIds) {
@@ -105,6 +106,7 @@ const lookup = `
   float tick = cityClock.x;
   vCityWorld = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz;
   if (motion == 2 && aLoose < .5) vCityGlow.w = 6.; // permanently burning altar or cinder
+  ${wick}
   if (motion == 1) {
     float a = sin(dot(vCityWorld, vec3(25.76,-5.87,-11.44)) + tick * 17.49);
     float b = sin(dot(vCityWorld, vec3(-38.96,-7.6,23.25)) + tick * 26.14);
@@ -146,11 +148,11 @@ const cut = `
   int cityMask = int(vCityPhysical.b + 0.5);
   int surfaceClass = int(vCityGlow.w + .5);
   if (surfaceClass == 12 && !gl_FrontFacing) discard;
-  if ((surfaceClass == 1 || surfaceClass == 6) && cityClock.z < .008) discard;
+  if ((surfaceClass == 1 || surfaceClass == 6 || surfaceClass == 24) && cityClock.z < .008) discard;
   if (surfaceClass == 2 && cityClock.y < .008) discard;
   if (surfaceClass == 4 && cityAir.z < .001) discard;
 `
-const glass = `
+const pigment = `
   vec4 surfaceColor = texture(cityColor, coord);
   if ((cityMask & 1) != 0 && surfaceColor.a < .39) discard;
   // The browser clears RGB at zero alpha during canvas decode. Restore
@@ -160,17 +162,21 @@ const glass = `
     if (surfaceClass == 13) surfaceColor.rgb *= vec3(1.45,1.52,1.61);
     if (surfaceClass == 15) surfaceColor.rgb *= 2.12;
   }
-  // Thin panes share draw calls with opaque masonry. Depth stays available
-  // to the camera and contact pass behind the transmitted pixels.
+  #ifdef CITY_GLASS
+  diffuseColor.a = vCityPhysical.a;
+  #else
+  // Water and any mixed batches still share draws with opaque geometry.
   if ((cityMask & 4) != 0 && vCityPhysical.a < .999) {
     float d = fract(52.982 * fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
     if (d > vCityPhysical.a) discard;
   }
+  #endif
   diffuseColor.rgb *= surfaceColor.rgb * vCityTint.rgb;
+  if (surfaceClass == 24) diffuseColor.rgb = vec3(0.);
 `
 const shadow = `
   if ((cityMask & 4) != 0 || surfaceClass == 1 || surfaceClass == 2 ||
-      surfaceClass == 6 || surfaceClass == 4) discard;
+      surfaceClass == 6 || surfaceClass == 24 || surfaceClass == 4) discard;
   if ((cityMask & 1) != 0 && texture(cityColor, coord).a < .39) discard;
 `
 
@@ -257,10 +263,11 @@ const shading = `
   else if (surfaceClass == 7) emission *= .08 + cityAir.y;
   else if (surfaceClass == 10) emission *= surfaceColor.rgb * vColor.rgb;
   else if (surfaceClass == 11) emission *= 1. - .81 * cityAir.y;
+  ${oilLight}
   totalEmissiveRadiance += emission;
 `
 
-function customize(shader, maps, flame, state, isDepth, rain) {
+function customize(shader, maps, flame, state, isDepth, rain, isGlass) {
   Object.assign(shader.uniforms, {
     cityPalette: { value: maps.palette }, cityColor: { value: maps.pigments },
     cityNormal: { value: maps.relief }, citySky: { value: maps.sky },
@@ -268,14 +275,16 @@ function customize(shader, maps, flame, state, isDepth, rain) {
     cityGrid: { value: maps.grid }, flameStrength: flame,
     cityClock: { value: state.clock }, citySun: { value: state.sun }, cityAir: { value: state.air }
   })
-  const stone = maps.stone && !isDepth
+  const stone = maps.stone && !isDepth && !isGlass
+  const coating = isGlass && maps.coating
+  if (coating) shader.uniforms.cityCoating = { value: coating }
   if (stone) shader.uniforms.stoneMasks = { value: maps.stone }
   if (rain) Object.assign(shader.uniforms, rain)
   shader.vertexShader = attributes + shader.vertexShader
     .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + lookup + (stone ? stoneShift : ''))
   shader.fragmentShader = samples + (stone ? 'uniform highp sampler2DArray stoneMasks;\n' : '') +
-    (rain ? rainUniforms : '') + shader.fragmentShader
-    .replace('#include <map_fragment>', cut + (isDepth ? shadow : glass))
+    (coating ? 'uniform sampler2D cityCoating;\n' : '') + (rain ? rainUniforms : '') + shader.fragmentShader
+    .replace('#include <map_fragment>', cut + (isDepth ? shadow : pigment))
   if (isDepth) return
   if (state.sunCaster) shader.uniforms.cityCasterMap = state.sunCaster
   if (stone) shader.fragmentShader = shader.fragmentShader
@@ -283,10 +292,10 @@ function customize(shader, maps, flame, state, isDepth, rain) {
     .replace('#include <color_fragment>', stoneColor)
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <roughnessmap_fragment>', (maps.relief ? relief : 'vec4 rma = vec4(.5, .5, .91, .1); vec2 slopes = vec2(0.);') +
-      (stone ? stoneSample(rain) : '') +
+      (stone ? stoneSample(rain) : '') + (coating ? glassSurface : '') +
       'float roughnessFactor = clamp(vCityPhysical.r * rma.b, .09, 1.);' + (rain ? rainWater : ''))
     .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = clamp(vCityPhysical.g * rma.a, 0., 1.);')
-    .replace('#include <normal_fragment_maps>', maps.relief ? `
+    .replace('#include <normal_fragment_maps>', maps.relief || coating ? `
       vec3 localNormal = vec3(slopes, sqrt(max(.005, 1.0 - dot(slopes, slopes))));
       normal = normalize(tbn * localNormal);
     ` : '')
@@ -296,7 +305,7 @@ function customize(shader, maps, flame, state, isDepth, rain) {
     .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + (rain ? rainReflection : ''))
     .replace('#include <lights_fragment_begin>', 'vec3 localSpill = vec3(0.);\n' +
       (state.sunCaster ? contactLighting(lightingChunk) : lightingChunk))
-    .replace('#include <aomap_fragment>', shading)
+    .replace('#include <aomap_fragment>', shading + (isGlass ? glassTint : ''))
     .replace('#include <fog_fragment>', districtFog)
     // Direct output skips Finish's shadow tone adjustment. Use a similar
     // neutral curve here for Light and devices without HDR render targets.
@@ -309,7 +318,7 @@ function customize(shader, maps, flame, state, isDepth, rain) {
     `)
 }
 
-export function surfaceMaterials(maps) {
+export function surfaceMaterials(maps, lamps = lampBatches(maps)) {
   const state = illuminationFor(maps.surfaces)
   for (const [index, row] of (maps.surfaces || []).entries()) {
     maps.palette.image.data[index * 12 + 11] = (maps.stone && stoneClasses.get(row.name)) || effects.get(row.name) || 0
@@ -318,17 +327,22 @@ export function surfaceMaterials(maps) {
   maps.palette.needsUpdate = true
   const common = { side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }
   const lit = new THREE.MeshStandardMaterial({ ...common, vertexColors: true, dithering: true })
+  const glass = new THREE.MeshStandardMaterial({ vertexColors: true, dithering: true,
+    transparent: true, depthWrite: false, side: THREE.FrontSide })
   const depth = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide, depthPacking: THREE.RGBADepthPacking })
   const flame = { value: 1 }
   const weather = maps.stone && maps.surfaces ? rainBindings(maps.surfaces, lit, maps.models) : () => null
-  for (const mat of [lit, depth]) {
+  for (const mat of [lit, depth, glass]) {
     mat.defaultAttributeValues = { aLoose: [0], aLined: [0] }
     mat.defines = { ...mat.defines, USE_UV: 1 }
-    if (mat === lit && maps.relief) mat.defines.USE_NORMALMAP_TANGENTSPACE = 1
-    if (mat === lit && !maps.relief) mat.defines.CITY_REDUCED = 1
-    mat.onBeforeCompile = shader => customize(shader, maps, flame, state, mat === depth, mat === lit && weather())
-    mat.customProgramCacheKey = () => 'regia-' + (mat === depth ? 'depth' : 'lit') + Boolean(maps.relief) +
-      Boolean(maps.stone) + (mat === lit && weather() ? '-wet' : '') + (mat === lit && state.sunCaster ? '-sun' : '')
+    if (mat === glass) mat.defines.CITY_GLASS = 1
+    if (mat !== depth && (maps.relief || (mat === glass && maps.coating))) mat.defines.USE_NORMALMAP_TANGENTSPACE = 1
+    if (mat !== depth && !maps.relief) mat.defines.CITY_REDUCED = 1
+    mat.onBeforeCompile = shader => customize(shader, maps, flame, state, mat === depth, mat === lit && weather(), mat === glass)
+    const pass = mat === depth ? 'depth' : mat === glass ? 'glass' : 'lit'
+    mat.customProgramCacheKey = () => 'regia-' + pass + Boolean(maps.relief) + Boolean(maps.stone) +
+      (mat === glass && maps.coating ? '-coated' : '') + (mat === lit && weather() ? '-wet' : '') +
+      (mat !== depth && state.sunCaster ? '-sun' : '')
   }
   // Solid masonry can use Three's cheaper built-in shadow shader. The other
   // batches need the animated vertices or pixel coverage of the colour pass.
@@ -345,6 +359,8 @@ export function surfaceMaterials(maps) {
   function prepare(geometry, model) {
     applyStone?.(geometry, model)
     if (model.materials.some(i => wovenIds[i])) lineFabric(geometry, wovenIds)
+    if (lamps.fixtures.has(model)) markOil(geometry, lamps.flame)
+    if (lamps.glass.has(model)) orderVessel(geometry)
   }
-  return { lit, depth, flame, needsDepth, prepare }
+  return { lit, glass, depth, flame, needsDepth, prepare }
 }
