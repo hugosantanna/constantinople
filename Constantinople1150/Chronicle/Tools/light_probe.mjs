@@ -41,9 +41,14 @@ export async function benchmark() {
   return { medianMs: percentile(batches, .5), p90Ms: percentile(batches, .9), samples: batches.length * 8 }
 }
 
-export async function motion() {
+// Read during the draw callback, before WebGL recycles the back buffer.
+function keyframe(frames, index) {
+  frames.push({ index, png: renderer.domElement.toDataURL('image/png') })
+}
+
+export async function motion(capture = false) {
   const marks = ['Shade', 'Lintel', 'Portico', 'Inside', 'Worktop', 'Hearth'].map(k => data.routes.WalkFilm[k])
-  const trace = []
+  const trace = [], frames = []
   const jumps = [], exposure = []
   await window.view('WalkFilm.Shade', lighting.hour)
   for (let i = 1; i < marks.length; i++) {
@@ -65,13 +70,40 @@ export async function motion() {
         jumps.push(Math.max(...Array.from(diff.values(), Math.abs)))
         exposure.push(Math.abs(stats.exposure - prev.exposure))
       }
-      trace.push({ x, y, ...stats })
+      trace.push({ x, y, ...stats, missing: district.stats.missing, loading: district.stats.loading })
+      if (capture && (tick === count || (tick === 1 && i === 1))) keyframe(frames, trace.length)
       if (tick % 4 === 0) await new Promise(resolve => requestAnimationFrame(resolve))
     }
   }
   return {
     summary: { frames: trace.length, lampMax: percentile(jumps, 1), lampP95: percentile(jumps, .95),
       exposureMax: percentile(exposure, 1), exposureP95: percentile(exposure, .95) },
-    trace
+    trace, frames
+  }
+}
+
+export async function transition(stop, from, to, capture = false) {
+  await window.view(stop, from)
+  const trace = [measure()], frames = []
+  if (capture) {
+    frame(0)
+    keyframe(frames, 0)
+  }
+  const steps = 96
+  lighting.setHour(to, 1.55)
+  for (let i = 1; i <= steps; i++) {
+    frame(1 / 60)
+    trace.push(measure())
+    if (capture && i % 24 === 0) keyframe(frames, i)
+    if (i % 4 === 0) await new Promise(resolve => requestAnimationFrame(resolve))
+  }
+  const diffs = []
+  for (let i = 1; i < trace.length; i++) {
+    const delta = Math.abs(trace[i].azimuth - trace[i - 1].azimuth) % 360
+    diffs.push(Math.min(delta, 360 - delta))
+  }
+  return {
+    summary: { stop, from, to, frames: trace.length, maxTurn: percentile(diffs, 1), complete: !lighting.transition },
+    trace, frames
   }
 }

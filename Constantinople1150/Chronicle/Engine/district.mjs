@@ -8,6 +8,16 @@ export const profiles = {
   study: { resolution: 2, near: 24, range: 240, memory: 990, shadow: 4096, small: 1.3, lamps: 8 }
 }
 
+function detailRange(profile, model, count, radius, surfaces) {
+  if (profile !== profiles.light) return profile.near
+  // The reduced paving and interior meshes can lose entire corners of
+  // stones and turn a lit flag into a dark triangle. Preserve the street
+  // underfoot and small, unique room batches. Keep the trees, repeated
+  // props and multi-block meshes on the low-cost path.
+  if (model.materials.some(i => surfaces[i].name === 'RegiaVia')) return 8
+  return count <= 2 && radius < 16 && model.levels[0].triangles < 70000 ? 4.5 : 0
+}
+
 function placements(model, light) {
   const [lo, hi] = model.bounds
   const box = new THREE.Box3(new THREE.Vector3(lo[0], lo[2], lo[1]), new THREE.Vector3(hi[0], hi[2], hi[1]))
@@ -45,7 +55,8 @@ export class District {
         last: -1, needed: Infinity, count: 0, mesh: null, loading: false
       }))
       this.levels.push(...levels)
-      this.models.push({ name, items, levels })
+      const detail = detailRange(this.profile, model, items.length, items[0].radius, data.surfaces)
+      this.models.push({ name, items, levels, detail })
     }
   }
 
@@ -63,6 +74,7 @@ export class District {
       this.pending++
       loadGeometry(level.model, level.info).then(geometry => {
         if (this.closed) return geometry.dispose()
+        this.materials.prepare(geometry, level.model)
         const mesh = new THREE.InstancedMesh(geometry, this.materials.lit, level.capacity)
         mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
         mesh.name = level.name
@@ -116,9 +128,11 @@ export class District {
     this.position.copy(eye)
     this.aim.copy(camera.quaternion)
     this.dirty = false
-    const { near, range, small, memory } = this.profile
+    const { range, small, memory } = this.profile
     const light = this.profile === profiles.light
     const shadowRange = light ? 10 : 21
+    const buildingRange = light ? 40 : 48
+    const buildingRadius = light ? 4 : 2.5
     for (const l of this.levels) {
       l.needed = Infinity
       l.count = 0
@@ -131,11 +145,12 @@ export class District {
       for (const item of entry.items) {
         const { hull, radius, limit } = item
         const dist = hull.distanceToPoint(eye)
-        if (dist > limit || dist > range || radius * 900 < small * dist) continue
+        // Tiny, emissive wicks are visible well beyond their projected size.
+        if (dist > limit || dist > range || (item.tag !== 'Wick' && radius * 900 < small * dist)) continue
         const cast = full.model.casts && ((dist < shadowRange && radius > .075) ||
-          (!light && dist < 48 && radius > 2.5))
+          (dist < buildingRange && radius > buildingRadius))
         if (!cast && !this.frustum.intersectsBox(hull)) continue
-        const want = near && dist < near * Math.min(1, radius + .38) ? full : distant
+        const want = dist < entry.detail * Math.min(1, radius + .38) ? full : distant
         const fallback = want === full ? distant : full
         want.needed = Math.min(want.needed, dist - Math.min(8, radius) * .75)
         let active = want

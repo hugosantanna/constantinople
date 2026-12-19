@@ -6,6 +6,7 @@ Example from Chronicle:
     python -X utf8 Tools/light_survey.py neutral --direct --hour dawn WalkFilm.Light WalkFilm.Road
 """
 import argparse
+import base64
 from io import BytesIO
 import json
 import re
@@ -29,6 +30,17 @@ def luminance(png):
     }
 
 
+def save_run(out, label, run):
+    for frame in run.pop('frames'):
+        data = frame['png'].removeprefix('data:image/png;base64,')
+        image = base64.b64decode(data, validate=True)
+        name = f'{label}-{frame["index"]:03d}.png'
+        (out / name).write_bytes(image)
+        run.setdefault('captures', []).append(dict(file=name, **luminance(image)))
+    print(label, run['summary'], flush=True)
+    return run
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('series', help='A new label under Work/Chronicle/Light')
@@ -40,6 +52,9 @@ def main():
     parser.add_argument('--tune', type=json.loads, default={}, help='JSON object of Lighting.tune values')
     parser.add_argument('--direct', action='store_true', help='Inspect material lighting without the finish pass')
     parser.add_argument('--motion', action='store_true', help='Walk through the bakery and log brightness continuity')
+    parser.add_argument('--transition', choices=('dawn', 'day', 'dusk', 'night'),
+                        help='Fade to the requested hour at the first camera')
+    parser.add_argument('--frames', action='store_true', help='Also capture the walk and hour changes')
     parser.add_argument('--bench', action='store_true', help='Measure a short draw sequence')
     args = parser.parse_intermixed_args()
     names = args.stops or ['WalkFilm.Light', 'WalkFilm.Road', 'Bread.Door', 'Bread.Inside', 'Weavers.Yard', 'Exchange.Stalls']
@@ -83,9 +98,14 @@ def main():
                 if any(status.get(k) for k in ['errors', 'missing', 'loading']):
                     errors.append(f'{name} some models failed to load')
             if args.motion:
-                motion = page.evaluate('window.lightTest.motion()')
-                print('WalkFilm', motion['summary'], flush=True)
-                results['motion'] = motion
+                motion = page.evaluate('capture => window.lightTest.motion(capture)', args.frames)
+                results['motion'] = save_run(out, 'WalkFilm-' + hour, motion)
+            if args.transition and args.transition != hour:
+                change = page.evaluate('args => window.lightTest.transition(...args)',
+                                       [names[0], hour, args.transition, args.frames])
+                results['transition'] = save_run(out, names[0] + '-' + hour + '-' + args.transition, change)
+                if not change['summary']['complete']:
+                    errors.append('The transition did not finish')
             (out / f'{hour}.json').write_text(json.dumps(results, indent=2), encoding='utf8')
         if errors:
             raise AssertionError(f'{len(errors)} browser errors')

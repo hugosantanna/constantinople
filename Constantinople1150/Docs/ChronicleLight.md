@@ -12,6 +12,7 @@ From the project [development shell](../../DEVELOPMENT.md), prepare the browser 
 Set-Location Constantinople1150\Chronicle
 node --test Tools/light_rig.test.mjs
 python -X utf8 Tools/light_survey.py first --hour dawn,day,dusk,night --motion
+python -X utf8 Tools/light_survey.py crossing --hour dusk --transition night --motion --frames WalkFilm.Portico
 python -X utf8 Tools/light_survey.py reduced --profile light --hour night Bread.Door Bread.Inside MarketLight.Money
 python -X utf8 Tools/light_survey.py details --profile study Bread.Fire Weavers.Yard PorticoVault.Nave
 python -X utf8 Tools/light_survey.py budget --size 1920 --bench WalkFilm.Light WalkFilm.Road Bread.Inside Weavers.Yard Exchange.Stalls
@@ -22,6 +23,7 @@ Use a fresh series name for each comparison. The PNGs and per-hour JSON files li
 
 - The five brightness values are the 1st, 10th, 50th, 90th and 99th percentiles of display luminance after decoding sRGB. The white count requires all three channels at or above 99%. The dark count requires all three below 4%. A small white sun or a dark wooden roof can be correct. Check the image before drawing a conclusion.
 - The walk samples the authored `WalkFilm` path from shade to hearth at 30 updates per simulated second. It records exposure and changes in lamp intensity by **source**, including when slots change. A limit on a physical lamp's change is more useful than watching the sum of all lights. A bright source can jump across the room without changing the sum.
+- The transition holds the first camera for 96 updates at 60 Hz and records the largest bearing step, accounting for the angle seam. Add `--frames` to store six walk frames and five transition frames. These come from the live back buffer before presentation, so compare their colour and visibility with the matching fixed camera.
 - The budget test draws nine batches of eight frames after warmup. Reading one pixel synchronizes the GPU at each batch boundary. Compare medians on the same GPU with the same camera, resolution, profile, effects and background workload. The measurement excludes actors, gameplay, streaming a cold district, input latency and display presentation. Check the full game separately.
 
 ## Choose a sun angle
@@ -48,11 +50,13 @@ The CSV reports the percentage of a fixed crop above an approximate linear brigh
 
 - [Lighting](../Chronicle/Engine/lighting.mjs) owns the direction, hemisphere light, moving sky, stationary reflection map and a fixed budget of local lights. `setHour(name)` switches immediately for review. `setHour(name, seconds)` interpolates linear colours and uses the shorter turn between bearings. A new transition can start from the current blend. `setSun(bearing, elevation)` changes direction alone.
 - The four sky visibility layers from the district control reflected light and eye adaptation. Bilinear sampling across adjacent survey cells keeps the image steady while walking. The eye opens more slowly when entering the bakery and settles faster when stepping back outside.
-- High and Study use the two PCF shadow cascades in Three's `SunLight`. Light uses one camera snapped to shadow texels. Keep large casters out to 48 metres on High and Study. A short range lost the arch shadow even when the arch was clearly in view. Refresh each batch's bounding sphere after changing its instances so Three can cull that batch independently for the eye and both shadow cameras. Opaque, rigid batches can use the built-in depth pass.
+- High and Study use the two PCF shadow cascades in Three's `SunLight`. Light uses one camera snapped to shadow texels. Keep large casters out to 48 metres on High and Study, 40 metres on Light. A short range lost the arch shadow even when the arch was clearly in view. Refresh each batch's bounding sphere after changing its instances so Three can cull that batch independently for the eye and both shadow cameras. Opaque, rigid batches can use the built-in depth pass.
+- [The district shadow filter](../Chronicle/Engine/illumination-shadows.mjs) estimates a receiver plane from derivatives of the projected coordinates. Each of five comparison samples follows that slope. This matters at low sun angles where using one depth at every tap made the paving shimmer. Nearly edge-on triangles use a bounded slope. The code leaves other Three materials and their shader library untouched.
 - [The lamp rig](../Chronicle/Engine/illumination-lamps.mjs) reads the district's oil, evening and window sources. The two oil lights by `BurningBillets` become a coal bed and a broader lip light aligned with the authored oven mouth. Nearby lamps share two, five or eight direct slots by profile. Each one fades to zero before a slot moves. Daylight and fire have separate controls.
 - A small volume holds the broad return from all the light sources. Its four channels keep oil, evening wicks, daylight and the hearth independent. The height samples are close together by the floor and farther apart near the high windows. On the current district the texture occupies 3.15 MiB on High or Study and 1.54 MiB on Light. It is generated once per load. This approximation can spill through thin walls. Point lights do not have individual shadow maps.
 - [District surfaces](../Chronicle/Engine/surfaces.mjs) use the final unused component in each three-texel palette row for a local shading class. Keep the same `surfaces` array on the district and its texture bundle. The rig and both materials share uniforms through that array's identity. The warm and cool return, fine stone relief and fire colours build on the authored maps. Check the packed height derivative convention in `District/Tools/fabric.py` before changing normal signs.
 - The normalized byte at offset 15 of each 24-byte packed vertex supplies `aLoose` only for `LiveHearth`, `ShadeCloth`, `Wick` and `Dust` models. Static models use zero. Keep the motion tag consistent across all instances of a model. Check the authored weights in `District/Tools/breeze.py` and `District/Tools/install.py`. If another class needs displacement or cutouts, update `needsDepth` and exercise both the colour and depth shaders.
+- The two sides of the bakery linen have different texture coordinates and baked tints. `cloth_edge` in `District/Tools/bakehouse.py` emits them as consecutive quads. Drawing both over each other made a checkerboard. At load time the renderer marks matching opposite fabric quads with `aLined` so only the facing side draws. Ordinary cloth remains two-sided. Recheck `WalkFilm.Portico` if you reorder the packed indices. Canvas decoding also drops hidden colour at zero alpha. Compensating at the powder mask edges avoids dark outlines under the kneading board.
 - [The sky](../Chronicle/Engine/illumination-sky.mjs) follows the eye. A broad, prefiltered environment supplies highlights to stone, bronze and eyes. A separate directional light produces the hard solar reflection. The cloud pattern is visual and does not cast weather shadows.
 
 ## Tuning and regression checks
@@ -67,3 +71,26 @@ Use the exported `lightingLimits` for names, ranges and steps. All `lightingDefa
 | `fog`, `cloud`, `wind`, `dust` | Check distant arches, the moving awning and the subtle flour motes. Light omits the motes. |
 
 Before changing Three, run the Node checks **and** the browser survey. The material extensions rely on shader chunks and the sun shadow layout from the pinned dependency. A successful import alone cannot detect missing shader hooks or an unsupported GPU path.
+
+## Night and motion findings
+
+The Light profile uses two direct lights, small colour maps and a single shadow map. It keeps detailed paving and nearby small, infrequently repeated meshes. Using distant geometry everywhere opened triangular gaps in the road and bakery floor. Restoring full detail throughout the nearest six metres brought in most of the surrounding street and more than doubled the triangles on the approach. The selective rule preserves the floor and counter at a lower cost.
+
+The following comparisons used desktop Chrome on an RTX 3090. They describe the particular development build and review cameras. They are useful for catching regressions on another machine with fresh matched frames.
+
+| Light at night, 1152 × 648 | Earlier pixels below 4% | With direct shadow adjustment and local detail |
+| --- | ---: | ---: |
+| `WalkFilm.Road` | 23.8% | 7.8% |
+| `Bread.Inside` | 21.4% | 5.6% |
+| `Weavers.Yard` | 29.0% | 5.9% |
+
+The direct path now has a modest lift in the deepest shadows, while HDR output still uses the camera finish. The two direct slots can both be occupied by evening lamps. The return light texture keeps the oven warm in that case. Tiny lit wicks follow their authored visibility limits so their apparent size alone cannot extinguish them.
+
+For a camera pan, freeze the current finish and use the same finish for the second run. The following example assumes a clean pair of local review labels.
+
+```powershell
+python -X utf8 Tools/filter_review.py shadowStart --freeze --motion --stops Exchange.Stalls WalkFilm.Road Bread.Inside Weavers.Yard
+python -X utf8 Tools/filter_review.py shadowEdit --reference shadowStart --motion --stops Exchange.Stalls WalkFilm.Road Bread.Inside Weavers.Yard
+```
+
+At 1280 × 720 on High at dawn, the 95th percentile of the aligned one-pixel pan error fell from 6 to 2 grey levels at `Exchange.Stalls`, from 4 to 2 at `WalkFilm.Road` and from 4 to 3 at `Weavers.Yard`. The bakery stayed at 3. Nine taps gave only a small further reduction in mean error. Inspect a low column base and the shadow of a canopy before accepting a numerical improvement.

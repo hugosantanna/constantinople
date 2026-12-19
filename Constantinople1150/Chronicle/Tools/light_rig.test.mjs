@@ -57,7 +57,7 @@ test('a change of hour crosses the angle seam smoothly and ends at the named set
   rig.release()
 })
 
-test('a window and an evening wick share a slot without moving an illuminated lamp', () => {
+test('the evening circuit lights its wicks and respects the fire slider', () => {
   const { rig, camera } = stand({ count: 1, lights: [lamp(0, 'Vesper'), lamp(2, 'ShopDay')] })
   rig.update(camera, 0)
   assert.equal(rig.lamps[0].userData.source, 1)
@@ -73,6 +73,20 @@ test('a window and an evening wick share a slot without moving an illuminated la
   assert.equal(rig.uniforms.clock.y, 0)
   assert.equal(rig.uniforms.circuits.y, 0)
   assert.equal(rig.lamps[0].intensity, 0)
+  rig.release()
+})
+
+test('a camera cut cannot favour a lamp left over from a previous view', () => {
+  const { rig, camera } = stand({ count: 1, lights: [lamp(-2), lamp(2)] })
+  camera.position.x = 2
+  rig.update(camera, 0)
+  assert.equal(rig.lamps[0].userData.source, 1)
+  camera.position.x = 0
+  rig.update(camera, .15)
+  assert.equal(rig.lamps[0].userData.source, 1)
+  rig.adapted = null
+  rig.update(camera, 0)
+  assert.equal(rig.lamps[0].userData.source, 0)
   rig.release()
 })
 
@@ -154,10 +168,35 @@ test('the colour and depth materials share the motion uniforms and use matching 
   const fragment = compile(lit, 'standard')
   assert.match(fragment, /localSpill \+= directLight.color/)
   assert.match(fragment, /texture\(cityVolume,/)
+  assert.match(fragment, /vec3 plane = cross\(dFdx\(point\), dFdy\(point\)\)/)
   assert.match(fragment, /normal = normalize\(tbn \* localNormal\)/)
   assert.deepEqual([...palette.image.data.filter((_, i) => i % 12 === 11)], [0, 1, 3, 4])
   rig.release()
   lit.dispose()
   depth.dispose()
   palette.dispose()
+})
+
+test('opposed linen faces use their own side while a single cloth stays double sided', () => {
+  const surfaces = [{ name: 'Flax' }]
+  const palette = new THREE.DataTexture(new Float32Array(12), 3, 1)
+  const { prepare, lit, depth } = surfaceMaterials({ surfaces, palette })
+  const model = { materials: [0] }
+  const geo = new THREE.BufferGeometry()
+  const front = [0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1]
+  geo.setAttribute('position', new THREE.Float32BufferAttribute([...front, ...front, ...front], 3))
+  const up = [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute([...up, ...up.map(n => -n), ...up], 3))
+  geo.setAttribute('aSurface', new THREE.Uint16BufferAttribute(new Uint16Array(12), 1))
+  geo.setIndex([0, 1, 2, 2, 3, 0, 7, 6, 5, 5, 4, 7, 8, 9, 10, 10, 11, 8])
+  prepare(geo, model)
+  assert.deepEqual([...geo.attributes.aLined.array], [1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0])
+  geo.deleteAttribute('aLined')
+  geo.attributes.position.setY(4, .001)
+  prepare(geo, model)
+  assert.equal(geo.attributes.aLined, undefined)
+  geo.dispose()
+  palette.dispose()
+  lit.dispose()
+  depth.dispose()
 })

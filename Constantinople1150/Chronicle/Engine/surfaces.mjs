@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { districtShadows } from './illumination-shadows.mjs'
 
 // The colour and depth passes must sample the exact same cloth motion, even
 // when the depth pass runs before the first visible frame. The shared surface
@@ -27,12 +28,55 @@ const effects = new Map([
     'StoaFoot', 'StoaGrey', 'StoaVeins', 'HearthFlag', 'DoorStone', 'PaleBrick', 'OldBrick',
     'ArchBrick', 'Limestone', 'RedBrick', 'Naos_MarbleWhite'].map(name => [name, 9]),
   ...['Shade0', 'Shade1', 'Shade2', 'LampWall'].map(name => [name, 10]),
-  ...['WindowLight0', 'WindowLight1', 'WindowLight2'].map(name => [name, 11])
+  ...['WindowLight0', 'WindowLight1', 'WindowLight2'].map(name => [name, 11]),
+  ['FallenLime', 13], ['WhiteDust', 14], ['SootTrack', 15]
 ])
+
+// bakehouse.py cloth_edge() emits the two sides of a hem as paired quads
+// with distinct tints and UVs. Rendering the reverse over the front creates
+// a patchwork. Mark only matching, opposed quads so unlined cloth, baskets
+// and clothing using those same materials remain double sided.
+const woven = new Set(['Flax', 'MilkCloth', 'Indigo', 'Cinnabar'])
+function lineFabric(geometry, wovenIds) {
+  const { position, normal, aSurface } = geometry.attributes
+  const xyz = position.array, normals = normal.array, ids = aSurface.array
+  const indices = geometry.index.array
+  function matches(at) {
+    const face = indices[at] * 3, reverse = indices[at + 6] * 3
+    const dot = normals[face] * normals[reverse] + normals[face + 1] * normals[reverse + 1] +
+      normals[face + 2] * normals[reverse + 2]
+    if (dot >= 0) return false
+    const id = ids[indices[at]]
+    for (let i = 1; i < 12; i++) if (ids[indices[at + i]] !== id) return false
+    let matched = 0
+    for (let i = 0; i < 6; i++) {
+      const a = indices[at + i] * 3
+      let found = false
+      for (let j = 0; j < 6; j++) {
+        const b = indices[at + 6 + j] * 3
+        if (xyz[a] === xyz[b] && xyz[a+1] === xyz[b+1] && xyz[a+2] === xyz[b+2]) {
+          found = true
+          matched |= 1 << j
+        }
+      }
+      if (!found) return false
+    }
+    return matched === 63 // All six reverse indices refer to positions in the front pair.
+  }
+  let lined
+  for (let i = 0; i + 11 < indices.length; i += 3) {
+    if (!wovenIds[ids[indices[i]]] || !matches(i)) continue
+    lined ||= new Uint8Array(position.count)
+    for (let j = 0; j < 12; j++) lined[indices[i + j]] = 1
+    i += 9
+  }
+  if (lined) geometry.setAttribute('aLined', new THREE.BufferAttribute(lined, 1))
+}
 
 const attributes = `
 attribute float aSurface;
 attribute float aLoose;
+attribute float aLined;
 uniform highp sampler2D cityPalette;
 uniform vec4 cityClock;
 flat out vec4 vCityTint;
@@ -49,6 +93,7 @@ const lookup = `
   vCityPhysical = texelFetch(cityPalette, ivec2(1, surfaceID), 0);
   vCityGlow = texelFetch(cityPalette, ivec2(2, surfaceID), 0);
   int motion = int(vCityGlow.w + .5);
+  if (aLined > .5) vCityGlow.w = 12.;
   float tick = cityClock.x;
   vCityWorld = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz;
   if (motion == 2 && aLoose < .5) vCityGlow.w = 6.; // permanently burning altar or cinder
@@ -91,6 +136,7 @@ const cut = `
   vec3 coord = vec3(vUv, vCityTint.a);
   int cityMask = int(vCityPhysical.b + 0.5);
   int surfaceClass = int(vCityGlow.w + .5);
+  if (surfaceClass == 12 && !gl_FrontFacing) discard;
   if ((surfaceClass == 1 || surfaceClass == 6) && cityClock.z < .008) discard;
   if (surfaceClass == 2 && cityClock.y < .008) discard;
   if (surfaceClass == 4 && cityAir.z < .001) discard;
@@ -98,6 +144,13 @@ const cut = `
 const glass = `
   vec4 surfaceColor = texture(cityColor, coord);
   if ((cityMask & 1) != 0 && surfaceColor.a < .39) discard;
+  // The browser clears RGB at zero alpha during canvas decode. Restore
+  // partial texels along the edges of the powder and ash masks.
+  if (surfaceClass >= 13 && surfaceClass <= 15) {
+    surfaceColor.rgb /= max(surfaceColor.a, .45);
+    if (surfaceClass == 13) surfaceColor.rgb *= vec3(1.45,1.52,1.61);
+    if (surfaceClass == 15) surfaceColor.rgb *= 2.12;
+  }
   // Thin panes share draw calls with opaque masonry. Depth stays available
   // to the camera and contact pass behind the transmitted pixels.
   if ((cityMask & 4) != 0 && vCityPhysical.a < .999) {
@@ -166,6 +219,13 @@ const shading = `
   vec3 warm = vec3(1., .335, .108) * (watts.r + watts.g) + vec3(1.,.231,.059) * watts.a;
   vec3 cool = vec3(1., .925, .87) * watts.b;
   vec3 rooms = warm * (.177 - .105 * openness) + cool * .091;
+  #ifdef CITY_REDUCED
+    // The two direct slots can both be occupied by evening lamps. Keep
+    // some broad glow around the hearth while it trades places with them.
+    float coals = min(1., watts.a * watts.a);
+    rooms += vec3(.72,.195,.053) * coals;
+    totalEmissiveRadiance += vec3(.032,.009,.003) * coals * cityAir.x;
+  #endif
   reflectedLight.indirectDiffuse += cityAir.x * diffuseColor.rgb * (paving + diffuseSpill + rooms);
   if ((cityMask & 2) != 0 || surfaceClass == 3) {
     float back = max(0., -dot(normal, (viewMatrix * vec4(citySun.xyz,0.)).xyz));
@@ -212,8 +272,18 @@ function customize(shader, maps, flame, state, isDepth) {
       vec3 localNormal = vec3(slopes, sqrt(max(.005, 1.0 - dot(slopes, slopes))));
       normal = normalize(tbn * localNormal);
     ` : '')
+    .replace('#include <shadowmap_pars_fragment>', districtShadows)
     .replace('#include <lights_fragment_begin>', 'vec3 localSpill = vec3(0.);\n' + lightingChunk)
     .replace('#include <aomap_fragment>', shading)
+    // Direct output skips Finish's shadow tone adjustment. Use a similar
+    // neutral curve here for Light and devices without HDR render targets.
+    .replace('#include <tonemapping_fragment>', `
+      #ifdef TONE_MAPPING
+        float meter = dot(gl_FragColor.rgb, vec3(.2126,.7152,.0722)) * toneMappingExposure;
+        gl_FragColor.rgb += vec3(.0052,.0059,.0066) * (1. - smoothstep(.0,.115,meter)) / max(.001,toneMappingExposure);
+      #endif
+      #include <tonemapping_fragment>
+    `)
 }
 
 export function surfaceMaterials(maps) {
@@ -227,9 +297,10 @@ export function surfaceMaterials(maps) {
   const depth = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide, depthPacking: THREE.RGBADepthPacking })
   const flame = { value: 1 }
   for (const mat of [lit, depth]) {
-    mat.defaultAttributeValues = { aLoose: [0] }
+    mat.defaultAttributeValues = { aLoose: [0], aLined: [0] }
     mat.defines = { ...mat.defines, USE_UV: 1 }
     if (mat === lit && maps.relief) mat.defines.USE_NORMALMAP_TANGENTSPACE = 1
+    if (mat === lit && !maps.relief) mat.defines.CITY_REDUCED = 1
     mat.onBeforeCompile = shader => customize(shader, maps, flame, state, mat === depth)
     mat.customProgramCacheKey = () => 'regia-' + (mat === depth ? 'depth' : 'lit') + Boolean(maps.relief)
   }
@@ -243,5 +314,9 @@ export function surfaceMaterials(maps) {
       return effect <= 4 || effect === 6
     })
   }
-  return { lit, depth, flame, needsDepth }
+  const wovenIds = (maps.surfaces || []).map(row => woven.has(row.name))
+  function prepare(geometry, model) {
+    if (model.materials.some(i => wovenIds[i])) lineFabric(geometry, wovenIds)
+  }
+  return { lit, depth, flame, needsDepth, prepare }
 }

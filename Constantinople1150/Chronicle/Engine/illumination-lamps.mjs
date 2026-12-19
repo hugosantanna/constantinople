@@ -116,6 +116,16 @@ function flutter(source, time) {
 const focus = new THREE.Vector3()
 export function assignLamps(rig, eye, dt, immediate) {
   const { lamps, candidates, power, options } = rig
+  // Camera cuts and named comparison shots must not inherit the priority
+  // bonus of lights from another room.
+  if (immediate) {
+    for (const lamp of lamps) {
+      const slot = lamp.userData
+      if (slot.source !== undefined) candidates[slot.source].active = false
+      slot.source = undefined
+      slot.fade = 0
+    }
+  }
   rig.select -= dt
   if (rig.select <= 0 || immediate) {
     rig.select = .1
