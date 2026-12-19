@@ -1,8 +1,8 @@
 """Walk from the first loaf to the courier chapter using live controls.
 
 Each case starts in a fresh Chrome profile and never writes a fixture or
-advances a clock. The inspection hook reads the same approach and hand cue
-that drive the visible HUD. Run --only public for a short untimed journey.
+advances a clock. Inspect the same hand cue as the HUD and count attempts
+to play the knock while muted. Run --only public for a short untimed journey.
 """
 import argparse
 from time import monotonic
@@ -19,6 +19,31 @@ class Post(Walk):
         super().__init__(page, args, locale)
         self.chapter = 'The Third Knock' if locale == 'en' else 'A terceira batida'
         self.passed = set()
+        self.lifts = 0
+
+    def listen(self, initial=False):
+        """Observe the real player call while muted, including around slot restore."""
+        if initial:
+            silence = 'Mute' if self.lang == 'en' else 'Silenciar'
+            self.find(f'button[aria-label="{silence}"]:visible').first.click()
+        assert self.page.evaluate("""() => {
+            const {prefs, sound}=chronicle
+            if (!prefs.muted || !sound.knocks || sound.volume>0) return false
+            const real=sound.knocks.play
+            window.observedKnocks=[]
+            sound.knocks.play=function (...args) {
+                observedKnocks.push(args[0])
+                return real.apply(this,args)
+            }
+            return true
+        }""")
+
+    def cues(self, *expected):
+        state = self.page.evaluate("""() => {
+            const k=chronicle.sound.knocks
+            return [observedKnocks, !!k.pending || !!k.source || k.audible()]
+        }""")
+        assert state == [list(expected), False], state
 
     def capture(self, name):
         if self.args.captures or name == 'failure':
@@ -59,6 +84,7 @@ class Post(Walk):
         self.capture(f'{self.snapshot()["round"]}-{phase}-{actor}')
 
     def begin(self):
+        self.listen(initial=True)
         self.basket('trial')
         self.opening()
         self.quiet()
@@ -74,9 +100,11 @@ class Post(Walk):
 
     def reload_delivery(self, ending=None):
         before = self.snapshot()
+        self.cues(*([before['decision']] if ending else []))
         self.page.reload(wait_until='domcontentloaded')
         self.click('slots')
         self.wait('slots')
+        self.listen()
         label = self.find('[data-action="slot-0"] .slot-story')
         expect(label).to_contain_text(self.chapter + ' · ')
         if ending:
@@ -85,6 +113,7 @@ class Post(Walk):
         self.capture('slot-' + before['state']['phase'])
         self.click('slot-0')
         self.wait('play', 90000)
+        self.cues()
         after = self.snapshot()
         if before['state']['phase'] == 'courier':
             assert after['interrupted'] == 'courier' and after['state']['phase'] == 'plan', after
@@ -125,6 +154,10 @@ class Post(Walk):
 
     def handoff(self, reader):
         """A blocked mark can legitimately cut straight to the street."""
+        if reader == 'zoe':
+            if self.args.require_gallery:
+                self.gallery()
+            return
         result = self.page.evaluate("""id => new Promise(resolve=>{
             const {stage,c}=chronicle
             const actors=stage.cast.actors, player=actors.player, receiver=actors[id]
@@ -151,6 +184,48 @@ class Post(Walk):
         assert result == expected, (reader, result)
         self.passed.add(reader)
         self.capture(f'handoff-{reader}')
+
+    def gallery(self):
+        """Follow the single physical letter from the pavement over the rail."""
+        self.page.evaluate("""() => {
+            const {stage,c}=chronicle
+            const {player,zoe}=stage.cast.actors
+            const packet=a=>a.object.visible && a.equipped==='letter' && a.prop?.visible
+            const result=window.observedLift={held:[], errors:[], bottom:Infinity, top:-Infinity}
+            function frame() {
+                const beat=c.encounter?.pass
+                if (!beat?.gallery) { result.done=true; return }
+                requestAnimationFrame(frame)
+                if(beat.walking || beat.time<.12) return
+                const t=result.time=beat.time
+                const holder=packet(player) ? 'player' : packet(zoe) ? 'zoe' : null
+                if(!holder || (packet(player) && packet(zoe))) result.errors.push(['ownership',t])
+                if(holder!==result.held.at(-1)) result.held.push(holder)
+                if(zoe.current!=='lift_letter' || !zoe.object.visible) result.errors.push(['take',t])
+                if(t<.92 && holder==='player' && player.current==='pass_letter' && zoe.cord?.visible)
+                    result.waiting=true
+                if(t>1.1 && t<4.45 && holder==='zoe') {
+                    const y=zoe.prop.matrixWorld.elements[13]
+                    result.bottom=Math.min(result.bottom,y)
+                    result.top=Math.max(result.top,y)
+                    if(!zoe.cord?.visible) result.errors.push(['cord',t])
+                }
+                if(t>4.85 && holder==='zoe' && !zoe.cord?.visible) result.released=true
+            }
+            frame()
+        }""")
+        for name, t in [('receive', .91), ('cord', 2.6), ('rail', 4.95)]:
+            self.page.wait_for_function('t=>observedLift.done || observedLift.time>=t', arg=t, timeout=24000)
+            self.capture(f'gallery-{self.lifts + 1}-{name}')
+        self.page.wait_for_function('observedLift.done', timeout=10000)
+        data = self.page.evaluate('observedLift')
+        if not data['held']:
+            return  # a passer-by blocked this particular offer
+        assert not data['errors'] and data['held'] == ['player', 'zoe'], data
+        assert data.get('waiting') and data.get('released'), data
+        assert data['top'] - data['bottom'] > 2.9, data
+        print('Lift', self.lang, round(data['top'] - data['bottom'], 3), flush=True)
+        self.lifts += 1
 
     def pause_and_return(self):
         self.key('j')
@@ -281,10 +356,12 @@ class Post(Walk):
         assert len(after['claims']) == min(n, 3), after
         assert after['history'][-1][-1] == id
         if n <= 3:
+            self.cues(*([after['decision']] if n == 3 else []))
             xp = (22 if n == 3 else 16) + (2 if before['state']['result'] == 'clean' else 0)
             coins = 0 if before['state']['result'] == 'public' else 2 if n == 3 else 1
             assert after['xp'] == before['xp'] + xp and after['coins'] == before['coins'] + coins
         else:
+            self.cues('neighbour')
             assert after['claims'] == before['claims']
             assert after['xp'] == before['xp'] and after['coins'] == before['coins']
         if not expect_end:
@@ -367,6 +444,7 @@ class Post(Walk):
         self.visit('irene')
         self.line('irene', 'done', True)
         self.click('round')
+        self.cues('neighbour')
         if self.case == 'split':
             self.enter_street('workers', 'plain')
             self.move(challenge=True)
@@ -376,6 +454,8 @@ class Post(Walk):
             assert self.snapshot()['decision'] == expected[0]
             if self.args.require_cast:
                 assert self.passed == {'irene', 'stranger'}, self.passed
+            if self.args.require_gallery:
+                assert self.lifts >= 1, 'No gallery transfer on either well route'
         else:
             self.click('enough')
             self.key('Escape')
@@ -385,6 +465,7 @@ class Post(Walk):
         self.key('Escape')
         self.wait('play')
         assert not self.page.evaluate('chronicle.stage.district.stats.errors')
+        self.cues('neighbour')
         print('Verified', self.lang, self.case, self.snapshot()['history'], flush=True)
 
 
@@ -423,6 +504,9 @@ if __name__ == '__main__':
     parser.add_argument('--captures', action='store_true')
     parser.add_argument('--require-cast', action='store_true')
     parser.add_argument('--require-watch', action='store_true', help='Require dedicated hired guards and their gestures')
+    parser.add_argument('--require-gallery', action='store_true', help='Require a physical transfer to Zoe on split')
     cast_argument(parser)
     capture_argument(parser, WORK / 'Story' / 'QA' / 'Knock')
-    run(parser.parse_args())
+    args = parser.parse_args()
+    args.require_cast |= args.require_gallery
+    run(args)
