@@ -221,7 +221,7 @@ def hall(p,q,length=24.573,w=13.56,n=3,doors='Baptistery',wood=False):
     p.mesh.flush()
 
 
-def administrative(p,q,w=16.471,d=9.357,n=4,rise=1,mat='OldBrick',front=True):
+def administrative(p,q,w=16.471,d=9.357,n=4,rise=1,mat='OldBrick',front=True,posts=None):
     # A closed dwelling or school range. Long arcaded fronts and a tiled
     # gallery above. The elevation is meant to be seen from all four sides.
     H=4.681+3.481*rise
@@ -270,18 +270,20 @@ def administrative(p,q,w=16.471,d=9.357,n=4,rise=1,mat='OldBrick',front=True):
         p.mesh.flush()
     hipped_roof(p,w,d,H,.464,.328,.448,'Tiles',1)
     if not front:return
-    # Original stonework reused for gallery shelters.
+    # Simple joinery, isolated brick piers, drums, and salvaged shafts.
     a,b=inset(p,q,0,d*.5+3.112)
-    long_arcade(a,b,n,(w-.634)/n,3.556,.248,3.188,'OldArcade','Lodge','TileShade',None,arches=False,m=12)
+    if posts is None:posts=('Post2','Post1','Drum0','Post3','Brick1')[:n+1]
+    assert len(posts)==n+1,(w,d,n,posts)
+    long_arcade(a,b,n,(w-.634)/n,3.556,.248,3.188,cover='TileShade',back=None,arches=False,m=12,posts=posts)
     for j in range(n):
         if j==(n-1)//2:continue
         x=(w-.634)*((j+.5)/n-.5)
         if j%3:sitting(a,b,x,-2.331,-.026)
         else:pots(a,x,-2.461,-.012,j%3,'Bloom',1.311,29+j)
     a.mesh.flush()
-def range_house(p,q,x,y,yaw,w,d,n,rise=1,mat='OldBrick',front=True,z=-.018):
+def range_house(p,q,x,y,yaw,w,d,n,rise=1,mat='OldBrick',front=True,z=-.018,posts=None):
     a,b=inset(p,q,x,y,z,yaw)
-    administrative(a,b,w,d,n,rise,mat,front)
+    administrative(a,b,w,d,n,rise,mat,front,posts)
     p.mesh.flush()
 def northern_paving():
     p,q=point_pair('NorthYards')
@@ -318,7 +320,11 @@ def northern_loggias():
         (-72.842,-52.843,90,19.818,10.672,4,2,'OldBrick',True),
         (-30.85,-56.831,0,16.08,9.817,4,1,'OldBrick',False),
         (31.627,-66.296,0,17.813,8.657,4,1,'PaleBrick',False)]):
-        range_house(p,q,x,y,yaw,w,d,n,rise,mat,front)
+        # One post at the shared return. At the next two bays the stone
+        # side wall takes the load, leaving space below the bracket.
+        bays=[('Brick1','Post1','Post2','Post0',('Post1',.158,.027)),
+              ('Drum0','Wall','Wall','Shared','Post2'),None,None]
+        range_house(p,q,x,y,yaw,w,d,n,rise,mat,front,posts=bays[j])
         if j%2==1:
             paired(p,q)
             if j<3:p,q=point_pair('ReadingHouses')
@@ -415,6 +421,63 @@ def northern_gardens():
         park(p,q,x,y,-.027,ang,.896,'crates')
     paired(p,q)
 def college_visits():
+    # Match the review photographs without moving the walking start.
+    # Stops are floor-relative even when the architectural camera is airborne.
+    # Reported clipping can be reviewed in both engines. Coordinates are
+    # in the district frame with the default standing eye subtracted.
+    inspection('RenewalFlight',[
+        stop('WhitePier',32.505,-22.968,6.714-1.699,8.,57.68,3.)+[49.],
+        stop('Crimson',30.0905,23.6689,7.1292-1.699,42.8988,-122.3165,3.8)+[82.],
+        stop('Clasp',25.95,24.57,9.89-1.699,22.,-90.,3.)+[83.],
+        stop('Reverse',24.04,16.32,7.96-1.699,41.,91.,3.)+[80.],
+        stop('Skew',30.05,19.86,9.03-1.699,25.25,177.,3.)+[74.],
+        stop('Niche',16.26,7.74,7.34-1.699,23.,53.,3.)+[68.],
+        stop('Relic',33.15,.28,1.92-1.699,-.644,-10.33,3.5)+[68.],
+        stop('Feast',31.744,-.884,1.907-1.699,-.17,22.29,3.2)+[56.],
+        stop('Edge',33.383,.338,1.997-1.699,-8.7,-32.,3.4)+[74.],
+        stop('Wine',31.3201,-26.1157,5.3127-1.699,28.2776,95.3402,5.2),
+        stop('Wings',5.5402,-7.4977,33.1253-1.699,1.6446,-36.1216,3.5),
+        stop('Chancel',24.3613,4.1074,21.5306-1.699,11.3552,41.2402,3.3),
+        stop('Shelf',30.3676,-3.3231,21.5306-1.699,16.5347,56.5816,3.),
+        stop('Royal',-26.1952,-1.8139,7.4142-1.699,2.5382,172.2627,3.),
+        stop('Walkway',-8.0335,11.8699,13.5781-1.699,2.6014,129.6044,3.),
+        stop('BaySouth',-23.568,5.3139,10.135-1.699,-12.8818,95.3744,3.),
+        stop('BayNorth',-21.955,-4.5578,11.99-1.699,-19.8326,-105.3565,3.),
+        stop('Sweep',1.47,-4.23,30.52-1.699,18.64,-42.31,3.)+[62.],
+        stop('Dais',18.128,.332,17.618-1.699,12.176,-1.32,4.)+[62.],
+        stop('Awning',-143.41,122.78,2.301-1.699,22.,103.64,3.)+[55.],
+        stop('ShortStay',-188.407,131.308,2.234-1.699,9.,-119.06,3.)+[58.],
+        stop('Fountain',-84.2549,23.056,7.5227-1.699,-10.0271,-115.1106,3.),
+        stop('Walk',-136.4039,118.5247,4.0985-1.699,-7.9711,147.8558,3.),
+        stop('Wash',-16.7292,162.8617,3.4152-1.699,-1.985,25.7437,3.),
+        stop('Hitch',-8.118,167.948,2.387-1.699,-3.6,24.,3.)+[57.],
+        stop('Peg',-6.346,162.412,1.89-1.699,19.,-44.1,3.)+[58.],
+        stop('Hands',-53.82,105.35,42.966-1.699,-14.,-154.,3.)+[38.],
+        stop('Palm',-53.916,104.468,42.563-1.699,1.53,168.,3.)+[39.],
+        stop('Globe',-55.716,101.197,42.356-1.699,-12.,112.,3.)+[38.]])
+    inspection('PorchFlight',[
+        stop('Corner',-85.5349,-38.8783,3.4147-1.699,-4.0329,-65.2765,3.22)+[82.],
+        stop('Beam',-83.359,-44.133,1.029,12.,-62.,2.8)+[57.],
+        stop('Foot',-82.614,-46.593,-.665,-24.,-45.,2.7)+[64.]])
+    inspection('LimeFlight',[
+        stop('West',-61.0957,36.5944,21.6922-1.699,-16.1474,-18.9072,3.6)+[82.],
+        stop('Slip',-57.5,34.592,17.642,-7.66,-16.88,2.84)+[56.],
+        stop('Jamb',-58.75,29.07,18.75,-18.,29.8,2.54)+[65.]])
+    inspection('CrownFlight',[
+        stop('Monument',-49.7304,107.4223,43.0138-1.699,-18.8914,-153.9676,3.7)+[82.],
+        stop('Rein',-52.416,105.92,39.64,3.7,-149.85,3.)+[55.],
+        stop('Crest',-54.24,99.288,40.916,-4.1,115.95,3.)+[52.]])
+    inspection('PorchChecks',[
+        stop('North',-85.5349,-38.8783,-.011,3.6,-65.2765,3.),
+        stop('Joint',-84.096,-45.091,-.024,8.,-44.2,2.6),
+        stop('Pad',-85.461,-46.382,-.024,-19.6,-101.,2.6),
+        stop('House',-94.34,-40.581,-.028,4.,-86.,2.3),
+        stop('Builder',-116.,40.153,0.,3.,-83.,2.4),
+        stop('Craft',-121.522,48.07,-.019,6.,155.,2.5),
+        stop('Font',-43.244,48.657,0.,10.,21.,2.5),
+        stop('Court',-30.591,37.313,-.009,18.,57.,2.5),
+        stop('Letters',-52.37,42.399,-.012,9.2,-90.,2.5),
+        stop('OuterGate',-106.913,115.1,-.407,12.6,.1,2.5)])
     inspection('College',[
         stop('FromDoor',-86.418,-33.213,-.013,11,-82,1.78),
         stop('Upper',-104.257,-39.87,.0,7,-13,1.379),

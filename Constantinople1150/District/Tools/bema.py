@@ -638,12 +638,21 @@ def table():
     p.lathe('CarvedGold',-.184,-.338,1.065,[(.0,.126),(.03,.106),(.039,.153),(.08,.224),(.092,.259),(.097,.244),(.073,.201),(.058,.127),(.057,0)],38)
     p.ring('Niello',-.184,-.338,1.142,.207,.009,n=32)
     p.ring('CarvedGold',-.184,-.338,1.156,.238,.006,n=38)
-    p.instance('TreeCross',0,-.691,1.961,0,.492,limit=59.)
+    # The ordinary screen and canopy crosses are separate from this relic.
+    from staurotheke import staurotheke
     p.lathe('CarvedGold',0,-.691,1.065,[(0,.154),(.036,.165),(.065,.076),(.095,.056),(.346,.024),(.366,.062),(.429,.071)],22)
+    staurotheke(p)
     paired(p,q)
 
 
 def bema_visits():
+    inspection('RelicStudy',[
+        stop('Approach',31.893,.026,HIGH,1.,-1.,2.8),
+        stop('Object',31.893,.026,HIGH,1.,-1.,3.6),
+        stop('FromSide',32.105,-.681,HIGH,1.,20.,3.4),
+        stop('LookAway',31.893,.026,HIGH,0.,173.,1.4),
+        stop('Behind',35.629,.056,HIGH,0.,179.,1.9),
+        stop('Evening',31.912,.259,HIGH,1.,-8.,3.5,True,True)])
     # Walking all three doors and both connections from the side galleries.
     poses=[
         ('FromWest',-13.,-.042,0,8,0),

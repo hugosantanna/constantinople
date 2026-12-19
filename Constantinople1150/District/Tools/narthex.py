@@ -286,7 +286,10 @@ def royal_wall():
             a.box('Pavonazzetto',0,t+.114,7.618,5.736,.371,.726,.016,c=.956)
             festoon(a.sub(0,t+.216),5.643,7.697,scale=1.)
             a1=a.sub(0,-t,0,180)
-            bands(a1,5.179,7.752,.139,.273,1.28)
+            # From the nave, one lintel and a continuous entablature
+            # tie the central bay to the two side doors.
+            a1.box('Porphyry',0,.061,7.549,5.036,.176,.388,.017)
+            bands(a1,5.367,7.911,.162,.398,1.192)
             a1.box('GoldVault',0,.032,8.222,5.560,.119,4.851)
             rosette(a1,0,.07,10.416,1.472,'Smalt','Verde',12)
     spaces.append((last,35.763))
@@ -296,7 +299,7 @@ def royal_wall():
         a.box('PaleBrick',0,0,-.219,w+.023,WALL_IN,ROOF+.692,c=.961)
         q.box('Collision',u,0,-.217,w,WALL_IN+.181,ROOF+.62)
         for sign in [-1,1]:
-            revet(a.sub(0,t*sign,0,0 if sign>0 else 180),w,8.566,'Proconnesian','Pavonazzetto',seed=j)
+            revet(a.sub(0,t*sign,0,0 if sign>0 else 180),w,8.273 if sign<0 else 8.566,'Proconnesian','Pavonazzetto',seed=j)
         if j in (4,5):
             panel(a,0,t+.109,2.514,1.247,2.387,'Chalk','Porphyry','Proconnesian')
             rosette(a,0,t+.209,3.626,.307,'Verde','Giallo')
@@ -313,7 +316,14 @@ def royal_wall():
             a.arch('RedSmalt',0,.172,8.531,w*.5-.858,.109,.149,n=22,rise=3.236)
             a.arch('BlueSmalt',0,.19,8.531,w*.5-.732,.107,.119,n=22,rise=3.361)
             rosette(a,0,.126,9.958,.656,'Smalt','BlueSmalt',10)
-        a.box('GoldVault',0,-WALL_IN-.028,8.256,w+.234,.079,4.867)
+        if k==0:continue
+        a.box('GoldVault',0,-WALL_IN-.028,8.302,w+.234,.079,4.821)
+    # All panels on this face share one springing datum. The central
+    # field lies just in front, with the outer return under its frieze.
+    p.box('GoldVault',0,-t-.012,8.279,71.554,.091,4.868)
+    p.box('Proconnesian',0,-t-.119,8.246,71.528,.282,.168,.013)
+    p.box('Black',0,-t-.088,8.399,71.484,.228,.069,.009)
+    p.box('Giallo',0,-t-.116,8.456,71.493,.316,.123,.016)
     p.mesh.save();q.mesh.save()
 def western_screen():
     p=Frame(Piece('WestScreen'),SCREEN,0,0,90)
@@ -475,6 +485,8 @@ def endwalls():
                     hang(a,s*2.49,-1.58,10.84,3.127,'Lamp_SilverDish',.481)
     p.mesh.save();q.mesh.save()
 def hall_vaults():
+    from bridge import hall_skin
+    hall_skin()
     p=Frame(Piece('NarthexCrown'))
     for shift in [0,1]:
         inner=shift==0
@@ -491,14 +503,7 @@ def hall_vaults():
             y=.5*(x0+x1)
             d=x1-x0
             f=a.sub(0,y)
-            vault(f,w,d,h,rise,'GoldVault' if inner else 'Ivory','BlueSmalt' if inner else 'Limestone',19)
-            if inner:
-                wreath(f.sub(z=h+rise-.081),.832 if k>1 else .931)
-                # A border runs along the springing below each transverse vault.
-                for s in [-1,1]:
-                    c=f.sub(0,s*(d*.5-b*.5),0,0 if s<0 else 180)
-                    c.arch('BlueSmalt',0,0,h,w*.5-.1,.116,.163,n=36,rise=rise-.39)
-                    c.arch('RedSmalt',0,.018,h,w*.5-.041,.141,.059,n=36,rise=rise-.227)
+            if not inner:vault(f,w,d,h,rise,'Ivory','Limestone',19)
             if inner or j%2==0:
                 ceiling=h+rise
                 for side in [-1,1]:
@@ -507,18 +512,12 @@ def hall_vaults():
                     hang(a,x,v,ceiling,3.471 if inner else 3.327,'Lamp_SilverDish' if inner else 'Lamp_GlassSingle',.859 if side==1 or j%2==0 else 0)
             if j%2==0:
                 lamp(f.pt(0,0,7.36 if inner else 5.016),'SkyFill',206 if inner else 147,1081 if inner else 916,4470 if inner else 5100)
+        if inner:continue
         for j,y in enumerate(axes):
-            if inner and j in (0,9):continue
             a.spandrel('GoldVault' if inner else 'Milk',0,y,h,w*.5,b,h+rise+.379,n=24,rise=rise-.397)
             a.arch('BlueSmalt' if inner else 'Proconnesian',0,y,h,w*.5-.133,b+.039,.158,n=32,rise=rise-.481)
             for sign in [-1,1]:
                 a.arch('Smalt' if inner else 'MarbleCut',0,y+sign*(b*.5-.044),h,w*.5-.187,.073,.131,n=32,rise=rise-.527)
-            if inner:
-                for i in range(23):
-                    alpha=(i+.5)*pi/23
-                    pt=lambda t:(cos(t)*(w*.5-.169),y,h+(rise-.515)*sin(t))
-                    a.beam('RedSmalt',pt(alpha-.027),pt(alpha+.027),.058,.346)
-                    a.beam('Smalt',pt(alpha-.046),pt(alpha+.046),.054,.11)
         if not inner:
             for side in [-1,1]:vault(a.sub(0,32.637*side),w,3.938,6.291,2.163,'Milk','Proconnesian')
     p.mesh.save()

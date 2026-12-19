@@ -1,5 +1,5 @@
 CONSTANTINOPLE 1150     /     HAGIA SOPHIA
-A walk through the district     ·     18 December 2026     ·     v87
+A walk through the district     ·     18 December 2026     ·     v88
 
 Open Windows\Regia.exe. Keep the Windows folder together.
 This version needs Windows with DirectX 12, Shader Model 6 and Nanite.
@@ -7,12 +7,31 @@ If Windows asks for the Unreal prerequisites, the installer is included in
 Windows\Engine\Extras\Redist\en-us.
 
 New in this build
-Press M, then 1. Walk inside and turn right into the south aisle.
-Follow it towards the apse and look up at the last bay. The four
-aisle ends now have patterned vaults and transverse arches. Try the
-same view at dusk with L. Check how the cloak catches the light.
-This pass also trims overlapping masonry throughout the district.
-Some seams, paired columns and rough plaster still need work.
+Press M then 1. In the fountain court, look along either side and count
+the two marble columns between each pair of square brick piers. The
+arcades on the shopping street by the Milion are a different design.
+We know about the covered walks. The colours, spacing and capitals
+on this street are our interpretation.
+
+In the curved bays, compare the eight red shafts with the green
+columns of the nave and the white marble piers. The lower arcade now
+follows the curve of the bays all the way up to the gold mosaic.
+
+Approach the front of the Holy Table at the east end on foot and look
+at the small double cross. Use E or gamepad A to examine it. E, Esc
+or B closes the view. The form comes from Fig. 14 in Lethaby and
+Swainson. The enamel case and the feast-day display are conjectural.
+Sacred objects stay in place.
+
+Walk through the west vestibule and look up at its vaults. From the nave,
+check the four curved panels below the dome, the side arches and the
+sanctuary. The painted winged figures are an interpretation of a possible
+earlier design. For a close look at the statue, fly up the column in the
+Augustaion. The hand, horse and rider have been remodelled. Look for
+laundry tied to a fig branch near the dyers at X -6, Y 169.
+
+The high roofs, some architectural joins and the outer city are still
+in progress. The far side of the palace gate is closed in this build.
 
 Press G to fly from the traveller's eyes. He stays behind. Move with
 W A S D and look with the mouse. Space goes up, Ctrl goes down. Shift
@@ -119,7 +138,7 @@ with no quests, dialogue or combat. The wider city is scenery.
 ────────────────────────────────────────────────────────────────────────────
 
 CONSTANTINOPLA 1150     /     SANTA SOFIA
-Passeio pelo bairro     ·     18 de dezembro de 2026     ·     v87
+Passeio pelo bairro     ·     18 de dezembro de 2026     ·     v88
 
 Abra Windows\Regia.exe e mantenha a pasta Windows inteira. Esta versão
 requer Windows com DirectX 12, Shader Model 6 e Nanite. Se o Windows pedir
@@ -127,12 +146,32 @@ os pré-requisitos do Unreal, o instalador fica na pasta
 Windows\Engine\Extras\Redist\en-us.
 
 Novidades desta versão
-Aperte M e depois 1. Entre na igreja e vire à direita, na nave lateral
-sul. Caminhe em direção à abside e olhe para cima no último vão. As
-quatro extremidades das naves laterais ganharam abóbadas decoradas e
-arcos transversais. Aperte L para ver ao anoitecer e observe a luz na
-capa do viajante. Também corrigimos sobreposições na alvenaria do
-bairro. Ainda há emendas, colunas sobrepostas e falhas no reboco.
+Aperte M e depois 1. No pátio da fonte, veja as duas colunas de
+mármore entre cada par de pilares quadrados de tijolos. A rua comercial
+perto do Milion tem outro tipo de pórtico. Os passeios cobertos têm
+base histórica. As cores, a distância entre as colunas e os capitéis
+dessa rua são uma interpretação.
+
+Nas quatro reentrâncias curvas, compare as oito colunas vermelhas
+com as colunas verdes da nave e os pilares de mármore branco. A
+arcada inferior agora acompanha a curva até o mosaico dourado.
+
+A pé, aproxime-se da frente da mesa do altar, a leste. Olhe para a
+pequena cruz de duas traves. Use E ou A no controle para examiná-la.
+E, Esc ou B fecha a vista. O formato se baseia na Fig. 14 de Lethaby
+e Swainson. O estojo esmaltado e a exposição num dia de festa são
+hipóteses. Os objetos sagrados ficam no lugar.
+
+Atravesse o vestíbulo oeste e olhe para as abóbadas. Na nave, observe
+os quatro painéis curvos abaixo da cúpula, os arcos laterais e o
+santuário. As figuras com asas são uma hipótese para a decoração da
+época. Para ver a estátua de perto, voe até o alto da coluna no
+Augustaion. A mão, o cavalo e o cavaleiro foram remodelados. Perto dos
+tintureiros, procure o varal preso ao galho da figueira em X -6, Y 169.
+
+Os telhados altos, algumas junções na arquitetura e a cidade ao longe
+ainda estão em desenvolvimento. O portão do palácio continua fechado
+do outro lado nesta versão.
 
 Aperte G para voar a partir dos olhos do viajante. Ele fica onde está.
 Use W A S D e o mouse. Espaço sobe e Ctrl desce. Shift acelera para ao

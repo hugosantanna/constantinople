@@ -183,11 +183,15 @@ def atrium_walks():
         for j in range(n+1):
             if i==2 and j in (0,n):continue
             u=(j-n*.5)*w
-            if (j%3==0 and j not in (1,2,9,10,11)) or j in (0,n):
-                row.box('PaleBrick',u,0,-.12,1.127,1.278,6.578,.019)
+            if j%3==0:
+                # Two marble shafts to each square brick pier. The plinth,
+                # bonding courses and projecting impost are reconstructed.
+                row.box('OldBrick',u,0,.651,1.216,1.301,5.439,.016,c=.913,offset=True)
                 row.box('Limestone',u,0,-.011,1.317,1.432,.519,.029,chip=.6)
                 row.box('MarbleCut',u,0,.469,1.286,1.391,.229,.017)
-                row.box('Proconnesian',u,0,.637,1.231,1.319,5.448,.018,c=.98,offset=True)
+                for z in (.691, 2.715, 4.719, 5.951):
+                    row.box('PaleBrick',u,0,z,1.229,1.317,.096,.006,c=.96,offset=True)
+                row.box('Proconnesian',u,0,5.981,1.262,1.351,.108,.012,c=.89,offset=True)
                 row.box('Giallo',u,0,6.08,1.298,1.411,.122,.011)
                 row.box('MarbleCut',u,0,6.193,1.377,1.513,.223,.016)
                 b.box('Collision',*row.pt(u,0,-.129),1.226,1.265,7.062)

@@ -37,6 +37,15 @@
 #include "ShaderPipelineCache.h"
 #include "ContentStreaming.h"
 
+// The Flight regression drives the live controls and the pawn. These
+// photographic routes instead reproduce the logged F12 pose exactly.
+static bool ArchitecturalView(const FString& Route)
+{
+    return Route==TEXT("Plates")||Route==TEXT("LimeFlight")||
+        Route==TEXT("PorchFlight")||Route==TEXT("CrownFlight")||
+        Route==TEXT("RenewalFlight");
+}
+
 static bool ValidTestName(const FString& S)
 {
     if(S.Len()>80||S.IsEmpty())return false;
@@ -173,9 +182,9 @@ void ADistrictMode::BeginPlay()
             W.Pause=Args[6]->AsNumber();
             W.Teleport=Args[7]->AsBool();
             W.Dusk=Args[8]->AsBool();
-            if(Test==TEXT("Plates")&&(!W.Teleport||bBenchmark))
+            if(ArchitecturalView(Test)&&(!W.Teleport||bBenchmark))
             {
-                Finish(false,TEXT("Plates is an architectural camera, not a walk"));
+                Finish(false,TEXT("Architectural views require fixed, teleported camera stops"));
                 return;
             }
             if(Args.Num()>9)W.Fov=FMath::Clamp(float(Args[9]->AsNumber()),20.f,110.f);
@@ -190,6 +199,7 @@ void ADistrictMode::Go(AVisitor* V,APlayerController* PC,FVector Location,FRotat
     V->SetActorLocationAndRotation(Location,FRotator(0.,Rotation.Yaw,0.),false,nullptr,ETeleportType::TeleportPhysics);
     PC->SetControlRotation(Rotation);
     V->bResetCamera=true;V->Yaw=Rotation.Yaw;
+    RelicView=0.f;
     Area=PendingArea=Nearby=Reading=INDEX_NONE;AreaDwell=AreaTime=0.f;
     V->Feet=Location-FVector(0.,0.,90.);
     Last=Location;
@@ -284,6 +294,7 @@ void ADistrictMode::Tick(float Dt)
     Time+=Dt;
     NoticeSeconds=FMath::Max(0.f,NoticeSeconds-Dt);
     ArrivalFade=FMath::Max(0.f,ArrivalFade-Dt);
+    RelicView=FMath::FInterpConstantTo(RelicView,Reading==Relic?1.f:0.f,FMath::Min(Dt,.083f),2.f);
     Grade(V,Dt);
     Intro=FMath::Max(0.f,Intro-Dt);
     FlightNotice=FMath::Max(0.f,FlightNotice-Dt);
@@ -376,11 +387,11 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
             Record+=FString::Printf(TEXT("thirdPerson=%d\ncameraHits=%d\nshortestArmCm=%.2f\nchaseFrames=%d\ncloseFrames=%d\ncentreFrames=%d\nmaxRetractCm=%.1f\nmaxEngageStepCm=%.1f\n"),V->bShoulder?1:0,V->Obstructions,V->ShortestArm,V->ChaseFrames,V->EyeFrames,V->WallSwitches,V->CameraSnap,V->MaxEngageStep);
     if(Test==TEXT("BreadTrade"))
         Record+=FString::Printf(TEXT("orders=%d\ncoins=%d\nbread=%d\nmeals=%d\nactions=%d\n"),Trade.Orders,Trade.Coins,Trade.bBread?1:0,Trade.Meals,TradeCheck)+TradeAudit;
-    if(Test==TEXT("Plaques")||Test==TEXT("PlaqueText"))
+    if(Test==TEXT("Plaques")||Test==TEXT("PlaqueText")||Test==TEXT("RelicStudy"))
         Record+=FString::Printf(TEXT("guideStands=%d\nreadChecks=%d\n"),Guides.Num(),ReadChecks);
     if(Test==TEXT("LightDesk"))Record+=FString::Printf(TEXT("lightChecks=%d\n"),StudyChecks);
     if(Test==TEXT("Flight"))Record+=FString::Printf(TEXT("flightChecks=%d\n"),FlightChecks);
-    if(Test==TEXT("Plates"))Record+=TEXT("aerial=1\n");
+    if(ArchitecturalView(Test))Record+=TEXT("aerial=1\n");
     if(Test==TEXT("WalkFilm"))
         Record+=FString::Printf(TEXT("framesPerSecond=30\nframes=%d\nleadIn=%.4f\norders=%d\ncoins=%d\nbread=%d\n"),ProofFrame,FilmStart,Trade.Orders,Trade.Coins,int32(Trade.bBread))+TradeAudit;
     if(Test==TEXT("BakeryFilm"))Record+=TEXT("framesPerSecond=30\n");
@@ -450,13 +461,15 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
         }
         return;
     }
-    if(Test==TEXT("Plates"))
+    if(ArchitecturalView(Test))
     {
         if(!bApproach)
         {
             V->SetActorEnableCollision(false);
             V->GetCharacterMovement()->DisableMovement();
-            Go(V,PC,W.Point+FVector(0.,0.,91.),W.Rotation);
+            // Blender and saved F12 routes specify a 169.9 cm camera.
+            // AVisitor::CalcCamera adds 80 cm above the actor origin.
+            Go(V,PC,W.Point+FVector(0.,0.,Test==TEXT("Plates")?91.:89.9),W.Rotation);
             if(bNight!=W.Dusk)SetLight(W.Dusk);
             bApproach=true;
             return;
@@ -529,6 +542,9 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
         return;
     }
     if(!Loading)PC->SetControlRotation(W.Rotation);
+    const bool RelicTest=Test==TEXT("RelicStudy");
+    const bool TakeLook=RelicTest&&(W.Label==TEXT("Object")||W.Label==TEXT("FromSide")||W.Label==TEXT("Evening"));
+    if(TakeLook&&Wait>.21f&&Reading==INDEX_NONE&&Nearby==Relic)UsePlaque(V,true,false,false);
     const bool SignTest=Test==TEXT("Plaques")||Test==TEXT("PlaqueText");
     if(SignTest&&Wait>.21f&&Reading==INDEX_NONE&&Test==TEXT("PlaqueText")&&Nearby==Leg)
         UsePlaque(V,true,false,false);
@@ -541,6 +557,17 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
     {
         Finish(false,FString::Printf(TEXT("Wrong landing at %s. Position %s. Floor difference %.1f cm. Plan error %.1f cm."),*W.Label,*Here.ToString(),Error,To.Size()));
         return;
+    }
+    if(RelicTest)
+    {
+        const bool Ready=W.Label==TEXT("Approach")?Nearby==Relic:
+            TakeLook?(Reading==Relic&&RelicView>.999f):(Nearby!=Relic&&Reading<0);
+        if(!Ready)
+        {
+            Finish(false,FString::Printf(TEXT("Relic at %s. Candidate %d reader %d view %f"),*W.Label,Nearby,Reading,RelicView));
+            return;
+        }
+        ++ReadChecks;
     }
     if(SignTest)
     {

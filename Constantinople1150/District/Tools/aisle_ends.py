@@ -30,6 +30,7 @@ def place_ends():
         assert count==spec['triangles']
         mesh.save()
         place(mesh.name,yaw=180)
+    surfaces['End_EndGold']['metres']=[5.9,5.9]
     inspection('PorticoVault',[
         stop('FromPhoto',31.23,29.28,-.006,39.,-107.,3.18),
         stop('Arch',30.4,26.7,-.006,45.,-106.,2.4),
@@ -50,31 +51,19 @@ def place_ends():
 
 GOLD='End_EndGold'
 BAND='End_EndArchBand'
-def lining(p,x0,x1,y0,y1,high,lo,sy,sx,n=32):
-    # A continuous curved barrel, with the springing carried up by a
-    # lunette on each side. Do not drop a square vault corner into the
-    # open span of the porphyry arcade at the turn.
-    for i in range(n):
-        def strip(t):
-            x=x0+(x1-x0)*t
-            return x,high-(high-lo)*cos(pi*t)**2
-        x,a=strip(i/n)
-        y,b=strip((i+1)/n)
-        coords=[(x*sx,y0*sy,a),(x*sx,y1*sy,a),(y*sx,y1*sy,b),(y*sx,y0*sy,b)]
-        if sx*sy<0:coords.reverse()
-        p.face(GOLD,coords,uv=[(u/5.9,v/5.9) for u,v,_ in coords])
-def return_arch(p,sx,sy):
+def return_arch(p,proxy,sx,sy):
     # A 0.96 m deep band turns across the aisle. Rather than dropping the
     # adjacent vault down to a point, close its spring with a continuous cove.
-    a=p.sub(34.119*sx,15.937*sy)
+    # The last porphyry arch is curved. Keep this pier clear of its rim.
+    a=p.sub(34.586*sx,15.937*sy)
     spring=7.72
     height=4.032
-    r=3.759
-    top=12.61
+    r=3.207
+    top=12.746
     a.spandrel(GOLD,0.,0.,spring,r+.012,.91,top,n=64,rise=height+.023)
     for s in [-1,1]:
-        a.box(GOLD,s*4.161,0.,spring,.823,.919,top-spring+.006)
-        a.box('MarbleCut',s*4.106,0.,spring-.239,.947,1.019,.309,.023)
+        a.box(GOLD,s*3.584,0.,spring,.77,.919,top-spring+.006)
+        a.box('MarbleCut',s*3.584,0.,spring-.239,.889,1.019,.309,.023)
     for i in range(64):
         t=i*pi/64;u=(i+1)*pi/64
         def pt(theta,d,outer=0.):
@@ -90,13 +79,12 @@ def return_arch(p,sx,sy):
             uv=[(us[0],v0),(us[1],v0),(us[1],v1),(us[0],v1)]
             if side<0:q.reverse();uv.reverse()
             a.face(BAND,q,uv=uv)
-    # The returned arch is well behind the third porphyry column at Y=17.
-    # Carry it on a spur attached to the end pier instead of a thin vertical plane.
-    a.box('Proconnesian',-sx*4.134,-sy*.934,7.263,.881,2.572,.457,.019,c=.92)
-    a.box(GOLD,-sx*4.134,-sy*1.119,7.709,.864,2.86,4.902)
-    lining(p,29.578,38.28,10.765,15.482,12.577,11.943,sy,sx)
-    lining(p,29.578,38.28,16.389,20.354,12.577,11.943,sy,sx)
-    # Between the angled red arcades and the first band the surviving
-    # clearance above the arch is narrow. Span it above the arch crown.
-    for xa,xb in [(18.931,20.76),(20.76,29.578)]:
-        lining(p,xa,xb,17.413,20.354,12.577,12.442,sy,sx)
+    # Spring on a verde antico shaft recessed behind the exedra. Spread the
+    # impost enough to catch the inside rib and keep the two feet apart.
+    from arcades import supports
+    x=31.002*sx
+    y=15.937*sy
+    p.instance('AisleThessaly',x,y,0.,k=(.868,.868,.966))
+    supports(proxy,x,y,.0,.391,7.46)
+    p.box('Proconnesian',31.002*sx,15.937*sy,7.363,1.214,1.354,.229,.022,c=.854)
+    p.box('MarbleCut',31.002*sx,15.937*sy,7.551,1.28,1.374,.185,.021,c=.902)

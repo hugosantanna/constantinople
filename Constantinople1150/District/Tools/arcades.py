@@ -64,7 +64,7 @@ def column(key,r,h,mat,capstone='MarbleCut',deep=True,k=0):
     p.box('MarbleCut',0,0,0,r*3.23,r*3.23,b,.044,c=.98,chip=1.3,offset=True)
     p.lathe(capstone,0,0,b,[(0,1.46*r),(.126*r,1.49*r),(.222*r,1.42*r),(.285*r,1.317*r),(.31*r,1.394*r),(.41*r,1.395*r),(.474*r,1.175*r),(.611*r,1.111*r),(.717*r,1.261*r),(.83*r,1.232*r),(.91*r,1.047*r)],28)
     y0=b+.907*r
-    p.lathe(mat,0,0,y0,[(u*sh,r*(1.-.13*u+.035*sin(pi*u))) for u in [0,.142,.32,.54,.74,.91,1.]],28,c=.984,phase=.17+k*.233)
+    p.lathe(mat,0,0,y0,[(u*sh,r*(1.-.13*u+.035*sin(pi*u))) for u in [0,.142,.32,.54,.74,.91,1.]],56 if key in ('AisleThessaly','AisleJasper','GalleryPlain','GalleryMint','GalleryAisle') else 28,c=.984,phase=.17+k*.233)
     p.lathe('Bronze',0,0,y0-.043,[(0,1.03*r),(.047,1.111*r),(.074,1.058*r),(.122,1.022*r)],28)
     top=y0+sh
     for i in (-.051,.023,.087):p.ring('Gilt' if i<0 else 'Bronze',0,0,top+i*r,r*.919,.049*r,28)
@@ -109,7 +109,7 @@ def tiled_slope(p,m,x,y,w,d,h,dz,thick=.145):
     q.face('Cedar',base[::-1],c=.73)
     for j in range(4):
         q.face('Wood',[base[j-1],base[j],pts[j],pts[j-1]],.73)
-def long_arcade(p,proxy,n,bay=4.75,height=5.473,r=.331,depth=5.5,body='CivicPale',other='CivicGreen',cover='Tiles',back='Rubble',gaps=(),arches=True,m=0):
+def long_arcade(p,proxy,n,bay=4.75,height=5.473,r=.331,depth=5.5,body='CivicPale',other='CivicGreen',cover='Tiles',back='Rubble',gaps=(),arches=True,m=0,posts=None):
     # Front row at Y=0. Rear wall at Y=-depth. Each opening has a physical arch
     # ring, alternating wedge voussoirs and a return to its back wall.
     width=bay*n;edge=width*.5
@@ -117,8 +117,22 @@ def long_arcade(p,proxy,n,bay=4.75,height=5.473,r=.331,depth=5.5,body='CivicPale
     peak=spring+(.5*bay+.491 if arches else .681)
     for i in range(n+1):
         x=i*bay-edge
-        p.instance(other if other and (i+m)%5 in (1,4) else body,x,0,0)
-        supports(proxy,x,0,0,r,height)
+        if posts is not None:
+            from yard import use
+            choice=posts[i]
+            if choice=='Wall':
+                # Housed beam end in the existing return or gate pier.
+                p.box('Bedrock',x,-.064,spring-.241,.462,.565,.237,.016,c=.661,chip=1.17)
+                p.beam('Cedar',(x,.036,spring-.504),(x,-.617,spring+.011),.152,.143,c=.732)
+            elif choice=='Shared':
+                # The other run owns both post and stone foot.
+                p.box('Wood',x+.031,-.066,spring-.146,.896,.514,.146,.012,c=.693,grain=1)
+            else:
+                name,dx,dy=choice if isinstance(choice,tuple) else (choice,0.,0.)
+                use(p,proxy,x+dx,dy,0,name,height/3.556)
+        else:
+            p.instance(other if other and (i+m)%5 in (1,4) else body,x,0,0)
+            supports(proxy,x,0,0,r,height)
         p.box('Cedar',x,-depth*.5,peak-.34,.223,depth+.41,.307,.015,c=.73,grain=2)
     for j in range(n):
         x=(j+.5)*bay-edge

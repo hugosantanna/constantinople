@@ -1,5 +1,17 @@
 # Constantinople 1150 · The first district
 
+## Inside Hagia Sophia in build 88
+
+Press **M** then **1**. Walk through the fountain court and look up as you enter the narthex. In the church, follow the aisle toward the sanctuary. At the front of the Holy Table, press **E** or gamepad **A** to inspect the double-barred relic. Press **Esc**, **E** or **B** to return. **P** changes the language.
+
+| Lower arcade in 87 | The same view in 88 |
+| --- | --- |
+| ![Red marble crossing the ceiling](Preview/Crimson87.png) | ![Curved arcade beneath the mosaic](Preview/Crimson88.png) |
+
+[The fountain court](Preview/Fountain88.png) · [Relic in English](Preview/Relic88.png) · [Em português](Preview/Relic88PT.png) · [Architectural and interaction tests](Docs/QUALITY_CONTROL.md)
+
+The eight red lower shafts stand in the curved bays. The square supports near the ends of the aisles have their own marble facing. [The architectural study and the relic](Docs/HISTORICAL_SOURCES.md) inform the design. [Browse the illustrated references](Docs/lethaby-figures.html). This is an artistic interpretation of the city around 1150.
+
 ### v87 · The aisle vaults
 
 Press **M → 1**, walk through the west doors of Hagia Sophia and turn right. Follow the south aisle towards the apse. Look up in the last bay, then use **V** to check the traveller’s cloak in the same light. The patterned ceilings, gold bands and their colours are interpretations. The arch profiles and the four corner placements follow this project's reconstruction.

@@ -438,10 +438,11 @@ def gates():
     mosaic_drum(p,r,spring)
     hang(p,0,0,23.885,7.433,'Polykandelon_Disc',2.047,1.979)
     paired(p,q)
-def stoa_back(p,q,n,openings,step=4.75,style=0):
+def stoa_back(p,q,n,openings,step=4.75,style=0,omit=()):
     # Treat the blank side of each of the long walks. Edge relief, small
     # sherds of stripped plaster and a stepped drip band tie it to the street.
     for j in range(n):
+        if j in omit:continue
         x=(j+.5-n*.5)*step
         a,b=inset(p,q,x,0)
         if j in openings:
@@ -507,7 +508,7 @@ def concourse():
     segment(p,q,(73.17,108.621),(73.17,152.734),finish='OldBrick',h=5.127,doors=(1,6))
     # Office facing church stair and a water court tucked behind it.
     range_house(p,q,31.064,73.427,180.,15.731,6.363,4,1,'PaleBrick',False,z=0.)
-    range_house(p,q,67.576,73.451,90.,10.244,11.621,3,2,'OldBrick',True,z=-.01)
+    range_house(p,q,67.576,73.451,90.,10.244,11.621,3,2,'OldBrick',True,z=-.01,posts=('Brick1','Post1','Post0','Drum1'))
     drinking_water(p,q,32.641,77.381,.003)
     sitting(p,q,26.721,77.462)
     bed(p,q,36.308,77.868,3.428,1.736,0.)
@@ -529,11 +530,11 @@ def concourse():
         pots(p,33.35,132.744+s*3.248,.024,1 if s<0 else 2,'Nettle',1.312,16+s)
     # East wing of the gate with a porter's court, a planted divider, and
     # the two closed ranges against the back wall of the palace.
-    range_house(p,q,68.412,127.129,90.,18.892,9.411,4,2,'RedBrick',True,z=.007)
+    range_house(p,q,68.412,127.129,90.,18.892,9.411,4,2,'RedBrick',True,z=.007,posts=('Drum1','Post3','Post1','Brick0','Post0'))
     range_house(p,q,64.72,145.189,180,14.190,12.648,3,1,'OldBrick',False,z=.001)
     segment(p,q,(56.317,147.94),(73.161,147.94),finish='RedBrick',h=7.844)
     segment(p,q,(23.,147.91),(38.93,147.91),finish='RedBrick',h=6.732)
-    range_house(p,q,30.691,147.417,180,15.418,8.482,3,1,'OldBrick',True,z=-.013)
+    range_house(p,q,30.691,147.417,180,15.418,8.482,3,1,'OldBrick',True,z=-.013,posts=('Wall','Post1','Post0','Drum0'))
     # The service range connects to the silk quarter via a narrow side lane.
     segment(p,q,(16.711,151.574),(26.021,151.574),finish='Rubble',h=4.057,doors=(0,))
     bed(p,q,69.476,112.57,4.639,4.721,.013)

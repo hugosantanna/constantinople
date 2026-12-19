@@ -193,6 +193,19 @@ void AVisitor::CalcCamera(float Dt,FMinimalViewInfo& Out)
     LastClose=Close;
     LastLens=Out.Location;
     bBody=(Far&&!Near)||(Close>.24&&Arm>21.)||T.Grip>.05f;
+    if(Mode->RelicView>0.f)
+    {
+        const float Blend=FMath::SmoothStep(0.f,1.f,Mode->RelicView);
+        // A fixed view over the cloth avoids the hanging crowns. Frame the
+        // relic left of the caption. Retain the user's own lens and aim.
+        const FVector Station(3315.,28.,192.);
+        FRotator Aim=(ADistrictMode::RelicFocus()-Station).Rotation();
+        Aim.Yaw+=FMath::RadiansToDegrees(FMath::Atan(.265f*FMath::Tan(FMath::DegreesToRadians(34.f))));
+        Out.Location=FMath::Lerp(Out.Location,Station,double(Blend));
+        Out.Rotation=FQuat::Slerp(Out.Rotation.Quaternion(),Aim.Quaternion(),Blend).Rotator();
+        Out.FOV=FMath::Lerp(Out.FOV,68.f,Blend);
+        if(Blend>.04f)bBody=false;
+    }
     Crowd->ShowTraveller(bBody);
     bResetCamera=false;
 }
@@ -264,7 +277,7 @@ void APassers::BounceOnWool(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
 void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
 {
     const auto& T=Mode->Trade;
-    const bool Wanted=Mode->bFlying?
+    const bool Wanted=Mode->RelicView>.05f?false:Mode->bFlying?
         FVector::DistSquared(Mode->FlyEye,Pawn->GetActorLocation()+FVector(0,0,48.))>FMath::Square(78.):
         (Pawn->bShoulder&&!Pawn->bFocus)||T.Close>.0f;
     if(!Wanted){Wool.ready=false;ShowTraveller(false);return;}

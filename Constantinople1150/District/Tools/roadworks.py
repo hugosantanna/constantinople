@@ -70,7 +70,9 @@ def paving_works(p,q):
     # A line of freshly delivered drums and bedding stones in the last
     # playable bay, with trestles, cart and the road continuing beyond.
     for j,y in enumerate([-11.133,-8.224,-5.179,-2.376,.635,3.424,6.327,9.591,11.764]):
-        x=-136.912-.384*sin(j*1.68)
+        # The two end shafts on the Mese have broad square bases. Set
+        # the staging trestle and two adjacent stacks east of both feet.
+        x=-136.912-.384*sin(j*1.68)+(.964 if j in (1,2,6,7) else 0.)
         a=p.sub(x,y,.0,-1.842+4.97*cos(j))
         b=q.sub(x,y,.0,-1.842+4.97*cos(j))
         if j in (2,4,5,7):

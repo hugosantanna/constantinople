@@ -23,6 +23,8 @@ try {
     Invoke-SourceStep 'District/Tools/groundcheck.py'
     Invoke-SourceStep 'District/Tools/gripcheck.py'
     Invoke-SourceStep 'District/Tools/inlaycheck.py'
+    Invoke-SourceStep 'District/Tools/renewalcheck.py'
+    Invoke-SourceStep 'District/Tools/postcheck.py' -Arguments @('--strict')
     if ($CheckCloth) { Invoke-SourceStep 'District/Tools/woolcheck.py' }
     Invoke-SourceStep 'verify.py' -Arguments @('--scene')
     if ($GeometryOnly) { return }
@@ -39,6 +41,8 @@ try {
         & ./District/Tools/PackagedTest.ps1 -Folder (Join-Path $PSScriptRoot "$Label/Windows") -Label $Label -Route Flight -GroundOnly -CheckCrowd
         & ./District/Tools/PackagedTest.ps1 -Folder (Join-Path $PSScriptRoot "$Label/Windows") -Label $Label -Route PorticoVault -GroundOnly -CheckCrowd
         & ./District/Tools/PackagedTest.ps1 -Folder (Join-Path $PSScriptRoot "$Label/Windows") -Label $Label -Route CloakLight -GroundOnly -CheckCrowd
+        & ./District/Tools/PackagedTest.ps1 -Folder (Join-Path $PSScriptRoot "$Label/Windows") -Label $Label -Route RelicStudy -GroundOnly -CheckCrowd
+        & ./District/Tools/PackagedTest.ps1 -Folder (Join-Path $PSScriptRoot "$Label/Windows") -Label $Label -Route RenewalFlight -GroundOnly -CheckCrowd
         Invoke-SourceStep 'District/Tools/credits.py' -Arguments @((Join-Path $PSScriptRoot "$Label/Mosaics"))
         & ./District/Tools/PackagedTest.ps1 -Folder (Join-Path $PSScriptRoot "$Label/Windows") -Label $Label -Route BreadWalk -GroundOnly -CheckCrowd
         & ./District/Tools/PackagedTest.ps1 -Folder (Join-Path $PSScriptRoot "$Label/Windows") -Label $Label -Route BreadTrade -GroundOnly -CheckCrowd

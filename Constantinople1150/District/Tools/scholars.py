@@ -398,9 +398,11 @@ def three_arch(p,q):
             rosette(f,0,.238,4.886,.57,'Gilt','Porphyry')
             q.box('Collision',3.179*k,0,-.184,3.176,.63,6.019)
     for j in range(4):
-        x=(j-1.5)*3.179
-        p.instance('CourtLight',x,.042,0,k=(.882,.882,4.139/6.362))
-        supports(q,x,.043,0,.326,4.161)
+        x=(j-1.5)*3.179-(.473 if j==3 else -.473 if j==0 else 0.)
+        # Keep the revetted wall and both masonry piers behind the shafts.
+        p.instance('CourtLight',x,.903,0,k=(.882,.882,4.139/6.362))
+        p.box('Chalk',x,.672,4.093,.963,1.394,.187,.023,c=.881)
+        supports(q,x,.903,0,.326,4.161)
         if j in [0,3]:
             p.box('OldBrick',copysign(5.322,x),0,-.427,1.256,.847,10.993,c=.833)
             q.box('Collision',copysign(5.322,x),0,-.427,1.241,.818,10.993)

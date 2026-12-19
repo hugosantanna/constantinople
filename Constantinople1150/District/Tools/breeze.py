@@ -34,17 +34,46 @@ def canopies():
         half=(right-left)*.5
         w=half-.17
         d=span+.35
+        # Each spar sits on a lashing at the actual shaft surface. Thin,
+        # short supports at the west end carry their stay below the capital.
+        small=left<-54
+        if small:
+            # Preserve the height of the moving hem on the pedestrian side.
+            fall=max(0.,z-3.292)
+            z-=fall
+            drop-=fall
+        def radius(height):
+            r,H=(.291,4.103) if small else (.331,5.473)
+            f=min(1.,max(0.,(height-r*1.477)/(H-r*3.624)))
+            return r*(1.-.122*f+.042*sin(pi*f))+.006
+        high=radius(z+.038)
+        low=radius(z-drop-.656)
+        stay=min(.524,3.39-z if small else 4.596-z)
         for sideX in [-1,1]:
             q=p.sub(sideX*half,0,z)
-            q.ring('Rope',0,0,.012,.309 if left>-54 else .267,.016,31,c=.783)
-            for i in (1.,2.,3.):q.ring('Rope',0,0,.01+i*.028,.309 if left>-54 else .267,.014,31,c=.754)
-            q.rod('WallBeech',(0,.228,.038),(-sideX*.116,d+.061,-drop-.028),.034,n=11,c=.728,end=.868)
-            q.rod('Rope',(0,.249,-drop-.661),(-sideX*.102,d-.185,-drop-.069),.013,n=7,c=.705)
-            q.ring('Rope',0,0,-drop-.656,.306 if left>-54 else .267,.013,31,c=.751)
-            q.rod('Rope',(0,.166,.521),(-sideX*.12,d,-drop),.011,n=7,c=.834)
-            q.ring('Rope',0,0,.53,.303 if left>-54 else .267,.019,31,c=.731)
+            # Rounded offsets in the stall schedule are within 6 mm of
+            # the stone axis. Let the cord bed slightly into the surface.
+            for j in range(4):
+                q.ring('Rope',0,0,.012+.028*j,high,.016,43,c=.783)
+            foot=(0,high+.013,.038)
+            tip=(-sideX*.116,d+.061,-drop-.028)
+            q.rod('WallBeech',foot,tip,.034,n=11,c=.728,end=.868)
+            q.rod('Rope',(0,low+.004,-drop-.657),(-sideX*.102,d-.185,-drop-.069),.013,n=7,c=.705)
+            q.ring('Rope',0,0,-drop-.656,low,.013,43,c=.751)
+            y=radius(z+stay)
+            q.rod('Rope',(0,y+.002,stay),(-sideX*.12,d,-drop),.011,n=7,c=.834)
+            q.ring('Rope',0,0,stay,y,.016,43,c=.731)
+            # A turn around wood and the collar at each heel of the frame.
+            for j in range(2):
+                t=(.023+.016*j)/(d+.061-foot[1])
+                u=q.sub(*blend(foot,tip,t))
+                for k in range(14):
+                    def pt(i):
+                        a=i*tau/14
+                        return .041*cos(a),.018*sin(a),.039*sin(a)
+                    u.rod('Rope',pt(k),pt(k+1),.009,n=6,c=.71)
         p.rod('WallBeech',(-w-.134,d,z-drop),(w+.134,d,z-drop),.029,n=11,c=.819,end=.928)
-        p.rod('Rope',(-half,.286,z+.06),(half,.286,z+.06),.018,n=9,c=.751)
+        p.rod('Rope',(-half,high+.014,z+.06),(half,high+.014,z+.06),.018,n=9,c=.751)
         n=round(w*21)
         pal=np.array(linear(tint))
         stripe=np.array(linear(0xd2c6a5 if index%3 else 0x7a3d28))
@@ -65,7 +94,7 @@ def canopies():
                 scallop=(.87+.078*cos(17*u+phase)+.139*sin(25*u+phase))
                 seam=.022*cos(59*u+.6*v+phase)+.046*cos(17*u+1.71*v+phase)+.021*sin(8*u-5*v+phase)
                 ripple=sin(pi*u)**.74*seam
-                y=.312+(d-.312)*v+edge*(.066+ripple*1.83)+.056*sin(min(1.,edge*4.52)*pi*.51)
+                y=high+.021+(d-high-.021)*v+edge*(.066+ripple*1.83)+.056*sin(min(1.,edge*4.52)*pi*.51)
                 high=z+.064-drop*v-sag+ripple*sin(pi*v)-hem*edge*scallop
                 high-=.022*edge*cos(55*u+.714*phase)
                 val=.736+.071*sin(34.*u+phase)+.048*cos(131*u-2.3*edge+phase)-edge*.143

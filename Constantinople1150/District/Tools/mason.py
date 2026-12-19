@@ -89,6 +89,11 @@ class Frame:
         u,v=matfactors(m)
         if offset is True:offset=(self.rng.random(),self.rng.random())
         ofx,ofy=offset or (0.,0.)
+        # Turn a selected panel through 90 degree steps. The two halves
+        # of explicitly paired bookmatched panels keep their authored UVs.
+        rotate=0
+        if offset and not grain and m in ('Proconnesian','Pavonazzetto','Giallo','Verde','Porphyry','Black','RedMarble','Cipollino','Alabaster'):
+            rotate=int(47.*ofx+17.*ofy)%4
         simple=not grain and not offset
         if b<=0:
             pts=[self.pt(x+u,y+v,z+s) for u,v,s in ((-w,-d,-h),(w,-d,-h),(w,d,-h),(-w,d,-h),(-w,-d,h),(w,-d,h),(w,d,h),(-w,d,h))]
@@ -107,6 +112,7 @@ class Frame:
                         s1,s2=((uy,-t),(ux,-t),(ux,uy))[axis]
                         if grain==1 and axis!=0:s1,s2=(t if axis==1 else uy),ux
                         if grain==2 and axis!=1:s1,s2=(t if axis==0 else ux),uy
+                        if rotate:s1,s2=((s1,s2),(-s2,s1),(-s1,-s2),(s2,-s1))[rotate]
                         uv.append((s1/u+ofx,s2/v+ofy))
                     self.mesh.face(m,ps,uv=uv,color=c)
             return
@@ -126,6 +132,7 @@ class Frame:
                     s1,s2=((uy,-t),(ux,-t),(ux,uy))[axis]
                     if grain==1 and axis!=0:s1,s2=(t if axis==1 else uy),ux
                     if grain==2 and axis!=1:s1,s2=(t if axis==0 else ux),uy
+                    if rotate:s1,s2=((s1,s2),(-s2,s1),(-s1,-s2),(s2,-s1))[rotate]
                     uv.append((s1*self.k/u+ofx,s2*self.k/v+ofy))
             self.mesh.face(m,ps,uv=None if simple else uv,color=c if not edge else dim(c,1.035 if edge==1 else .96))
     def slab(self,m,x,y,z,w,d,h=.17,b=0.,**kw):self.box(m,x,y,z-h,w,d,h,b,**kw)

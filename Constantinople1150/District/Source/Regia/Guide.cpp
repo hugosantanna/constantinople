@@ -304,6 +304,51 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
         Notice();
         return true;
     }
+    const bool OpenRelic=Mode->Reading==ADistrictMode::Relic;
+    const bool OfferRelic=Mode->Nearby==ADistrictMode::Relic&&Mode->Reading<0;
+    if((OpenRelic||OfferRelic)&&!Mode->bHelp&&!Mode->bFlying&&!Mode->Trade.Active())
+    {
+        const bool PT=Mode->bPortuguese,Pad=Mode->Trade.bPad;
+        const float A=FMath::Min(H/960.f,W/1450.f);
+        const FLinearColor Ink(.005f,.015f,.017f,.91f),Gold(.94f,.64f,.277f),Ivory(.98f,.919f,.79f);
+        auto* Font=GEngine->GetMediumFont();
+        if(!Font)return true;
+        auto Line=[&](const FString& Text,float X0,float Y0,float Width,float Size,FLinearColor Tint)
+        {
+            float DX=0,DY=0;
+            GetTextSize(Text,DX,DY,Font,1.f);
+            const float Scale=A*FMath::Min(Width/FMath::Max(1.f,DX),Size/FMath::Max(1.f,DY));
+            DrawText(Text,Tint,X0,Y0-.5f*Scale*DY,Font,Scale);
+        };
+        if(OpenRelic)
+        {
+            const float Left=.66f*W,Top=H*.49f-128.f*A;
+            DrawRect(Ink,Left,Top,438*A,256*A);
+            DrawRect(Gold,Left,Top,2*A,256*A);
+            Line(PT?TEXT("SANTA SOFIA   /   SANTUÁRIO"):TEXT("HAGIA SOPHIA   /   SANCTUARY"),
+                 Left+27*A,Top+30*A,382,18,Gold);
+            Line(PT?TEXT("A Vera Cruz"):TEXT("The True Cross"),Left+27*A,Top+67*A,382,31,Ivory);
+            Line(PT?TEXT("Na festa da Exaltação, o patriarca"):TEXT("On the feast of the Exaltation, the"),
+                 Left+27*A,Top+113*A,383,21,Ivory);
+            Line(PT?TEXT("erguia a relíquia no ambão. O formato"):TEXT("patriarch raised the relic at the ambo."),
+                 Left+27*A,Top+141*A,383,21,Ivory);
+            Line(PT?TEXT("e o estojo são uma interpretação."):TEXT("The shape and case are reconstructed."),
+                 Left+27*A,Top+169*A,383,21,Ivory);
+            Line(Pad?(PT?TEXT("B    Voltar"):TEXT("B    Back")):
+                 (PT?TEXT("Esc    Voltar       P    English"):TEXT("Esc    Back       P    Português")),
+                 Left+27*A,Top+221*A,382,19,Gold);
+        }
+        else
+        {
+            const float Left=W*.5f-176*A,Top=H-118*A;
+            DrawRect(Ink,Left,Top,352*A,53*A);
+            DrawRect(Gold,Left,Top,2*A,53*A);
+            Line(Pad?TEXT("A"):TEXT("E"),Left+23*A,Top+27*A,31,24,Gold);
+            Line(PT?TEXT("Observar o relicário"):TEXT("Examine the reliquary"),
+                 Left+61*A,Top+27*A,271,24,Ivory);
+        }
+        return true;
+    }
     DrawLocation(Mode);
     if(Mode->bHelp)
     {
@@ -363,7 +408,7 @@ namespace RegiaGuide
 void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
 {
     using namespace RegiaGuide;
-    const bool Hide=bPhotograph||Study.bOpen||(bInspect&&!bFlying&&Test!=TEXT("Plaques")&&Test!=TEXT("PlaqueText")&&Test!=TEXT("Minimap"));
+    const bool Hide=bPhotograph||Study.bOpen||(bInspect&&!bFlying&&Test!=TEXT("Plaques")&&Test!=TEXT("PlaqueText")&&Test!=TEXT("RelicStudy")&&Test!=TEXT("Minimap"));
     if(bSignsHidden!=Hide)
     {
         for(auto& Ref:Guides)if(auto* Guide=Ref.Get())Guide->SetActorHiddenInGame(Hide);
@@ -392,6 +437,19 @@ void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
         FCollisionQueryParams Params(SCENE_QUERY_STAT(Reader),false,V);
         Params.AddIgnoredActor(Pedestrians.Get());
         if(!GetWorld()->LineTraceTestByChannel(Eye*100.,Centre*100.,ECC_Visibility,Params))Nearby=I;
+    }
+    // The small double cross on the Holy Table can be examined in
+    // place. Never put it in the physics prop library or the inventory.
+    if(!Hide&&!bFlying&&Eye.X<33.62&&Eye.X>31.25&&FMath::Abs(Eye.Y)<1.98)
+    {
+        const FVector Offset=RelicFocus()*.01-Eye;
+        if(Offset.SizeSquared()<6.51&&FMath::Abs(Offset.Z)<.85&&Look.Dot(Offset.GetSafeNormal())>.823)
+        {
+            FCollisionQueryParams Params(SCENE_QUERY_STAT(RelicView),false,V);
+            Params.AddIgnoredActor(Pedestrians.Get());
+            if(!GetWorld()->LineTraceTestByChannel(Eye*100.,RelicFocus(),ECC_Visibility,Params))
+                Nearby=Relic;
+        }
     }
     if(PendingArea!=Zone){AreaDwell=0;PendingArea=Zone;}
     if(Zone!=Area&&(Area==INDEX_NONE||bFlying||(AreaDwell+=Dt)>.24f))
@@ -438,7 +496,7 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
     const bool PT=Mode->bPortuguese;
     const float Centre=W*.5f;
     const FLinearColor Brass(.851f,.581f,.272f),Dark(.005f,.016f,.02f,.913f);
-    if(Mode->Reading>=0)
+    if(Mode->Reading>=0&&Mode->Reading<SitesCount)
     {
         const float K=FMath::Min(W/1140.f,H/997.f);
         const int32 Index=Mode->Reading;

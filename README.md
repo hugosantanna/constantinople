@@ -6,6 +6,10 @@ We are rebuilding the entire city of Constantinople for a visitor on foot. **Hag
 
 ![The Augustaion and Hagia Sophia in the 1150 district](Constantinople1150/Preview/Augustaion.png)
 
+## Windows 88
+
+Follow the aisle toward the sanctuary, look up at the curve of the gold mosaic, then press **E** at the Holy Table to inspect the double-barred relic. [See the corrected arcade and the relic](Constantinople1150/README.md#inside-hagia-sophia-in-build-88) or [rebuild the game](Constantinople1150/README.md#source-checkout-on-windows).
+
 ## A walk from the Mese
 
 Start under the porticoes. Look into the shops, follow the side streets to a courtyard, then cross the Augustaion and walk through the doors of Hagia Sophia. The Windows build has a map, daylight and evening lighting, English and Brazilian Portuguese controls, and a saved viewpoint.

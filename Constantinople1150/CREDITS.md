@@ -20,3 +20,9 @@ The walking district uses original procedural architecture, animation, clothing,
 The city study combines modern [SRTM terrain tiles](https://registry.opendata.aws/terrain-tiles/), [Wikidata coordinates](City/Research/sites-wikidata.json) and conjectural changes to the land and coastline. They are guides to scale and position. The browser viewer includes [Three.js and its license](City/THREE-LICENSE.txt).
 
 The Unreal Engine installation is separate. Engine binaries, engine content, local logs and private survey images are excluded. Source-specific credits and licenses apply to their respective material.
+
+## Windows 88
+
+The lower exedra arcade adapts the project’s original nave arcade to a curved plan. The new passage, narthex vaults and additional stones are original work contributed to the project. Their editable generators are in AisleVaults, NarthexVaults, SouthAisleBay, Library and District/Tools. The six-winged figure is an AI-generated interpretation. The horse is original geometry. The rider and hands use the CC0 adult base from the public-domain body set credited above.
+
+W. R. Lethaby and Harold Swainson, [The Church of Sancta Sophia, Constantinople](https://www.gutenberg.org/files/66302/66302-h/66302-h.htm), 1894, supplies the architectural reference and the comparative forms in [Fig. 14](https://www.gutenberg.org/files/66302/66302-h/66302-h.htm#f14). The case, feast-day display and materials are interpretive.

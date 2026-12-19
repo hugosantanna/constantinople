@@ -80,87 +80,81 @@ def great_arch(p,r,depth,step=0.):
         x=(r-.107)*cos(t);z=SPRING+(r-.107)*sin(t)
         p.round('Smalt',x,0,z-.093,.123,.22,n=8)
 
-def seraph(p):
-    """Symbolic six-wing mosaic on a spherical surface, stylised conjecture.
-    Vertical coordinate follows the meridian. A compact ribbon vocabulary
-    keeps the feathers readable at the intended 30 to 45 metre distance.
-    """
-    L=RADIUS*sqrt(2.)
-    def uv(u,v,layer=.0):
-        h=(v+10.602)/L
-        rho=(L-.069-layer)*cos(h)
-        return circle(0,0,rho,pi*.25+u/L,SPRING+(L-.069-layer)*sin(h))
-    def inlay(m,pts,layer=.0):
-        # Correctly orient the entire laid mosaic towards the nave.
-        pts=[uv(x,y,layer) for x,y in pts]
-        if dot(cross(minus(pts[1],pts[0]),minus(pts[2],pts[0])),minus((0,0,SPRING),pts[0]))<0:pts.reverse()
-        p.face(m,pts)
-    def disc(m,x,y,r,h,delta,n=23):
-        for i in range(n):
-            a=i*tau/n;b=(i+1)*tau/n
-            inlay(m,[(x,y),(x+r*cos(a),y+h*sin(a)),(x+r*cos(b),y+h*sin(b))],delta)
-    def band(m,a,b,w,f,g,z):
-        x,y=a;u,v=b
-        nx,ny=unit((y-v,u-x))
-        inlay(m,[(x-w*f*nx,y-w*f*ny),(x+w*f*nx,y+w*f*ny),(u+w*g*nx,v+w*g*ny),(u-w*g*nx,v-w*g*ny)],z)
-    for j,(heading,reach,width) in enumerate([(9,4.93,1.213),(55,4.729,1.254),(-75,4.566,1.007)]):
-        for sign in [-1,1]:
-            theta=radians(heading)
-            along=np.array([sign*cos(theta),sin(theta)])
-            normal=np.array([-sign*sin(theta),cos(theta)])
-            def turn(x,y):return along*x+normal*y
-            for k in range(12):
-                off=(k-5.5)/5.5
-                length=reach*(1.-.232*off**2+.028*(k%2))
-                end=turn(length,width*off)
-                mid=turn(length*.603,width*off*.81+.214*sin(pi*k/11))
-                start=turn(.567,width*off*.14)
-                m=['BlueSmalt','GreenSmalt','RedSmalt'][j]
-                depth=.039*j+.004*k
-                for s,b,thick in [(0,m,.206),(1,'Giallo',.112),(2,'Pavonazzetto' if k%2 else 'Chalk',.063)]:
-                    band(b,start,mid,thick,.162,1.,depth+s*.029)
-                    band(b,mid,end,thick,1.,.127,depth+s*.029)
-                disc('BlueSmalt',mid[0],mid[1],.108,.105,depth+.11,9)
-    for j,(m,r) in enumerate([('BlueSmalt',1.189),('RedSmalt',1.076),('Smalt',.984),('Giallo',.886),('Black',.735)]):
-        disc(m,0.,.164,r,r,.249+j*.079,28)
-    # At scale a face in six tones, with contrasting mandorla and hair.
-    disc('Umber',0,.041,.527,.685,.652)
-    disc('Giallo',0,.032,.463,.608,.723)
-    for side in (-1,1):
-        disc('BlueSmalt',side*.205,.124,.131,.048,.771,12)
-        disc('Chalk',side*.21,.109,.081,.028,.809,9)
-        disc('Black',side*.19,.113,.032,.048,.838,9)
-        band('Black',(.087*side,.236),(.319*side,.281),.039,.54,1.03,.824)
-    band('Umber',(0,.23),(-.056,-.174),.034,.319,1.18,.818)
-    disc('RedSmalt',0.,-.286,.147,.04,.835,11)
 def pendentives():
+    """Each face is the spherical triangle between two great arches.
+    The six-winged figure is conjectural. Colour the actual glass, including
+    the halo. There are no feathers, roundels or backboards in front of it.
+    """
     p=Frame(Piece('DomeTransitions'))
     r=RADIUS
+    L=r*sqrt(2.)
+    mat=mosaic.register('Hexapterygon')
+    mosaic.inject(mat+'_C',mosaic.ART/'Original'/'Hexapterygon.png')
+    hu,hv=matfactors(mat)
+    def course(t,j):
+        # Distances along the meridian and the parallel through this row.
+        rho=L*cos(t/L)
+        width=pi*.25-acos(min(1.,r/rho))
+        phi=(2.*j-1.)*width
+        angle=pi*.25+phi
+        x,y,z=circle(0,0,rho,angle,SPRING+L*sin(t/L))
+        normal=unit((-x,-y,SPRING-z))
+        u=.5+rho*phi/7.648
+        v=(16.55-t)/8.038
+        edge=r-max(x,y)
+        fringe=mosaic.ramp(edge-.257,.269)
+        # Fit the six outer contours of this design. The open space above
+        # and between the two upper pairs is plain gold from the surrounding
+        # vault. Distance is measured across the artwork in its local frame.
+        lateral=abs(u-.5)
+        def reach(t,points):
+            for (a,b),(c,d) in zip(points,points[1:]):
+                if t<=a:return b
+                if t<c:return mix(b,d,(t-a)/(c-a))
+            return points[-1][1]
+        # Divide the side wings from the rising inner pair with a smooth
+        # valley. No horizontal art boundary runs across the gold.
+        crest=reach(lateral,[(0.,.011),(.039,.061),(.076,.087),(.124,.123),
+                       (.173,.201),(.201,.213),(.256,.167),(.38,.099),
+                       (.427,.069),(.457,.024),(.479,.056),(.5,.1)])
+        breadth=reach(v,[(.014,.453),(.072,.48),(.14,.49),(.241,.482),(.304,.453),
+                         (.358,.418),(.423,.369),(.48,.307),(.522,.246),
+                         (.596,.239),(.66,.216),(.716,.17),(.816,.094),
+                         (.877,.054),(.929,.036),(.992,.002)])
+        upper=mosaic.ramp(v-crest+.034,.037)
+        taper=mosaic.ramp(breadth-lateral+.051,.054)
+        amount=fringe*taper*upper*mosaic.ramp(.5-lateral,.013)*mosaic.ramp(min(v,1.-v),.01)
+        return ((x,y,z),normal,(rho*phi/hu,-t/hv),mosaic.uv(u,v),shade(.961,alpha=amount))
+    rings=([i*8.38/22 for i in range(22)]+mosaic.axis(8.38,16.63,.072)+
+           # A final hidden course reaches 12 cm into the circular seat.
+           # Avoid a needle triangle at the exact spherical tangent.
+           [16.63+(L*pi*.25-.162-16.63)*i/10 for i in range(1,11)])
+    # Straight sides of the arch cut are shared all the way around.
+    # Sample radially so that a strip of glass is always available to
+    # blend at the tips without a square outline.
+    steps=132
+    rows=[[course(t,i/steps) for i in range(steps+1)] for t in rings]
     for k in range(4):
         a=p.sub(a=k*90)
-        B=r+.642
-        great_arch(a.sub(0,B),r-.051,1.481)
-        # Cut a sphere with the four planes of the nave. The edges coincide
-        # with the semicircles of the great arches at every section.
-        n=32;l=35
-        def course(f,j,offset=0):
-            h=r*f;rr=sqrt(2*r*r-h*h)
-            lo=acos(min(1.,r/rr));angle=mix(lo,pi*.5-lo,j/l)
-            return circle(0,0,rr+offset,angle,SPRING+h)
-        for i in range(n):
-            lo=i/n;hi=(i+1)/n
-            # Distribute vertical rings more densely near the final cornice.
-            lo=sin(lo*pi*.5);hi=sin(hi*pi*.5)
-            for j in range(l):
-                args=[(lo,j),(hi,j),(hi,j+1),(lo,j+1)]
-                if i==0:args.pop(-1)
-                pts=[course(u,v) for u,v in args]
-                mat='BlueSmalt' if j in (1,l-2) else 'GoldVault'
-                ns=[unit(minus((0,0,SPRING),v)) for v in pts]
-                tuv=[((v[1]-v[0])*.83,-v[2]) for v in pts]
-                a.face(mat,pts,normalscale(1.,i,j),uv=tuv,normal=ns)
-                a.face('PaleBrick',[course(u,v,.739) for u,v in args][::-1],.816)
-        seraph(a)
+        great_arch(a.sub(0,r+.642),r-.051,1.481)
+        for i,(low,high) in enumerate(zip(rows,rows[1:])):
+            for j in range(steps):
+                corners=[low[j],high[j],high[j+1]]
+                if i:corners.append(low[j+1])
+                mosaic.quad(a,mat,corners)
+        # The outer brick skin has its own lighter subdivision.
+        prev=[]
+        for t in rings[::3]+([rings[-1]] if (len(rings)-1)%3 else []):
+            outer=[]
+            for j in range(37):
+                (x,y,z),n,*_=course(t,j/36)
+                outer.append((x-.739*n[0],y-.739*n[1],z-.739*n[2]))
+            if prev:
+                for j in range(36):
+                    pts=[outer[j+1],outer[j],prev[j]]
+                    if prev[0]!=prev[-1]:pts.insert(0,prev[j+1])
+                    a.face('PaleBrick',pts,.816)
+            prev=outer
     # Circular seat and lighting walkway.
     for j,(z,r0,t,r1,m) in enumerate([(39.118,15.706,.132,15.472,'BlueSmalt'),(39.233,15.502,.201,15.41,'Smalt'),(39.411,15.441,.229,15.271,'Chalk'),(39.635,15.269,.341,15.202,'Giallo'),(39.949,15.257,.174,15.16,'Black'),(40.107,15.174,.197,15.067,'Chalk'),(40.281,15.081,.557,15.537,'Proconnesian')]):
         p.lathe(m,0,0,z,[(0,18.338),(t,18.338),(t,r1),(0,r0),(0,18.338)],128,caps=False)
@@ -223,7 +217,7 @@ def high_lights():
     shell.ringwork(p,0,2.163,25.431,11.118,12.588,.431,.619,'OldBrick')
     shell.ringwork(p,0,2.121,25.431,11.87,13.327,.324,.717,'RedBrick')
     p.arch('Limestone',0,2.219,25.431,12.796,.471,.139,n=51,rise=14.271)
-    p.arch('Lead',0,.666,25.431,12.882,3.859,.197,n=52,rise=14.36)
+    p.arch('Lead',0,1.608,25.431,12.882,2.018,.197,n=52,rise=14.36)
     for z in [31.21,23.286]:
         bands(p,22.663,z,.51,.57,1.073)
         bands(p.sub(a=180),22.651,z,.539,.871,.876)
@@ -340,8 +334,7 @@ def semidome(angle):
             conch.arch('Lead',0,.03,Z,rise+1.308,.667,.156,n=37)
             curved_cap(conch,Z,rise+.039,rise-.063,32,14,'Lead','GoldVault',0.,180.,1.121,20,6,1.14)
             for side in [-1,1]:
-                a.box('RedBrick',side*(rise+.566),cy,22.741,1.573,3.847,1.217,.034,c=.864)
-                a.box('Lead',side*(rise+.836),cy,23.96,1.403,4.06,.185,.024)
+                a.box('GoldVault',side*(rise+.579),cy,22.721,1.198,3.074,.945)
             conch.drum('Lead',0,0,Z+rise+.911,.639,.231,n=18)
             conch.lathe('GoldVault',0,0,22.74,[(0,rise+1.14),(.992,rise+1.14),(.992,rise-.1),(0,rise-.1),(0,rise+1.14)],32,caps=False,a=0,span=180)
             for m,ht,rr in [('Chalk',23.212,.168),('BlueSmalt',23.415,.091),('Smalt',23.521,.058)]:
@@ -353,18 +346,15 @@ def semidome(angle):
             # The far opening to the altar and the high west lunette are
             # slightly wider than those of the four corner chambers.
             for side in [-1,1]:
-                a.box('GoldVault',side*(rise+.659),cy,22.531,1.601,depth+.118,1.899)
-                a.box('OldBrick',side*(rise+1.212),cy,23.247,.808,depth+.267,1.412)
-                a.box('Lead',side*(rise+1.224),cy,24.55,.867,depth+.321,.157,.016)
-                bands(a.sub(side*(rise+.601),cy,0,90),depth,22.544,0,1.927,1.412)
-        # The intersections of adjacent circular sections sit on wedge piers.
-        rad=R+.48
-        for s in [-1,1]:
-            f=a.sub(a=s*30)
-            f.box('GoldVault',0,rad,21.928,2.135,2.344,2.25)
-            f.box('PaleBrick',0,rad+.571,23.651,1.617,1.824,3.644,.054,c=.897)
-            f.box('Limestone',0,rad+.571,27.097,1.734,1.987,.358,.033,c=.881)
-            f.box('Lead',0,rad+.571,27.354,1.982,2.147,.224,.028,c=.822)
+                a.box('GoldVault',side*(rise+.571),cy,22.623,1.234,depth+.068,1.032)
+                a.box('OldBrick',side*(rise+1.191),cy,23.578,.569,depth+.083,.972)
+                a.box('Lead',side*(rise+1.215),cy,24.526,.671,depth+.139,.157,.016)
+        # Close the wedge between the two cut circles once, above the
+        # continuous course of marble. No rectangular plug down the nave.
+        if k:
+            f=cap.sub(a=-90+30*k)
+            f.floorpoly('GoldVault',[(-.287,15.64),(.287,15.64),(.972,17.488),(-.972,17.488)],23.707,1.041)
+            f.floorpoly('Lead',[(-.184,16.184),(.184,16.184),(.734,17.379),(-.734,17.379)],24.662,1.041)
         cap.mesh.flush()
     # Concentric bands at the high, flat part of the semi-dome.
     for j,r in enumerate([2.3,2.57,2.78]):
@@ -389,7 +379,7 @@ def west_lunette():
         gallery_fence(t,w)
         skirt(t.sub(y=.746),w)
     for x in gaps[1:-1]:
-        for s in [-1,1]:q.instance('GalleryPlain',x,.498*s,13.815)
+        for s in [-1,1]:q.instance('GalleryPlain',x,.554*s,13.815)
     bands(q,14.923,22.776,.693,1.129,1.283)
     p.box('PaleBrick',0,0,23.243,15.57,1.588,1.112)
     p.box('Lead',0,.866,23.98,15.913,.497,.202,.034)
@@ -430,6 +420,13 @@ def east_apse():
     shell.bema_end(p,q,R,skirt,revet,bands)
     # The dome over the eastern sanctuary continues the axial barrel.
     curved_cap(p,23.651,R,7.391,44,21,'Lead','GoldVault',0.,180.,1.17,26,0,art='Apse')
+    # One semicircular cornice in front of the five wall facets. The
+    # polygonal exterior has its own masonry and flashing.
+    for m,z,h,ri in [('GoldVault',22.497,.214,6.913),('Limestone',22.673,.149,6.813),
+                     ('Black',22.808,.073,6.731),('MarbleCut',22.871,.115,6.69),
+                     ('Proconnesian',22.959,.161,6.593),('GoldVault',23.097,.569,6.982)]:
+        ro=7.724
+        p.lathe(m,0,0,z,[(0.,ro),(h,ro),(h,ri+.031),(h-.019,ri),(.018,ri),(0.,ri+.032),(0.,ro)],96,caps=False,smooth=False,a=0.,span=180.)
     for j in range(3):
         p.arch(['BlueSmalt','RedSmalt','GoldVault'][j],0,-.329+j*.138,23.654,R-.261,.144,.307,n=46,rise=7.032)
     # Floor across the curved end and high seating of the clergy.
@@ -443,8 +440,11 @@ def east_apse():
         p.ring('RedMarble',0,0,ht-.083,radius-.385,.047,38,6,a=0,span=180.)
         q.lathe('Collision',0,0,0,[(-.162,radius+.06),(ht,radius+.06),(ht,radius-.412),(-.146,radius-.412)],28,caps=False,a=0,span=180.)
     for s in [-1,1]:
-        p.box('RedBrick',s*7.601,0,-.337,1.263,1.627,24.837)
-        p.box('GoldVault',s*7.091,.139,5.06,.473,1.404,19.328)
+        p.box('RedBrick',s*7.735,.043,-.337,1.198,1.344,23.966)
+        p.box('GoldVault',s*7.132,.083,5.06,.543,1.654,18.572)
+        bands(p.sub(7.078*s,.057,0,90*s),1.798,22.673,0,.752,1.103)
+        # Conceal the end of the polygonal masonry behind its gold return.
+        p.box('GoldVault',s*7.154,-.733,5.046,.491,.148,18.582,.012)
         q.box('Collision',s*7.58,0,-.411,1.295,1.671,13.091)
     lamp(p.pt(0.,2.067,10.97),'SkyFill',167,1481,5230)
     lamp(p.pt(0.,-1.62,24.873),'SkyFill',289,1550,5060)

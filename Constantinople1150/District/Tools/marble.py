@@ -132,8 +132,12 @@ def main_piers():
             cx=(x0+x1)*.5*sx;cy=(y0+y1)*.5*sy
             w=x1-x0;d=y1-y0
             a=p.sub(cx,cy);b=q.sub(cx,cy)
-            height=35.286 if j==0 else 23.602
+            height=23.628 if j==0 else 23.602
             a.box('PaleBrick',0,0,-.721,w,d,height+.721)
+            if j==0:
+                # Above springing recess the tower behind the gold tympanum.
+                # Continuing the rectangular footing cuts the pendentive.
+                a.box('PaleBrick',0,.862*sy,23.595,w,d-1.724,11.691)
             b.box('Collision',0,0,-.27,w+.089,d+.094,13.82)
             for i in range(4):
                 length=w if i%2==0 else d
@@ -150,21 +154,37 @@ def main_piers():
                     a1=face.sub(0,.02)
                     for k in range(4):panel(a1,-.375*length+k*length*.25,.041,8.126,length*.25,4.426,'Giallo','Black','RedMarble' if k%2==0 else 'Verde')
                     skirt(face,length)
+                    # Return the cornice around the corner to meet the
+                    # gallery fascia without a raw slab end on the nave.
+                    turn=sx*sy
+                    edge=face.sub(turn*(length*.5+.005),-.552,0,-90*turn)
+                    skirt(edge,1.131)
                     revet(face,length,8.773,'MarbleCut','Verde',base=13.4,seed=3+i)
                     bands(face,length,22.011,.03,.461,1.48)
                     for side in [-1,1]:
                         blind_arch(face,side*1.853,.061,15.28,2.209,5.383,'Giallo','Glass',1,False)
                 else:
-                    face.box('GoldVault',0,.017,7.995,length+.024,.094,4.712)
+                    # The shaped face of the new passage takes over at the
+                    # cornice. Keep an opaque backing and hide it behind
+                    # the glass. Beyond the mosaic edges return the lining.
+                    if i%2:
+                        face.box('End_EndGold',0,-.016,7.995,length+.024,.052,4.917)
+                    else:
+                        face.box('End_EndGold',0,.017,7.995,length+.024,.094,4.712)
+                    face.box('MarbleCut',0,.012,12.649,length+.036,.128,.748,.008)
                     face.box('GoldVault',0,.022,13.319,length+.022,.098,9.916)
                     bands(face,length,13.323,0,.279,.977)
-                if j==0:
-                    shell.fabric(face,length,.004,25.716,34.454,i+round(sx*27+sy*4),.476)
+                if j==0 and not inside:
+                    g=face.sub(.872*sy*(1 if i==1 else -1)) if i%2 else face
+                    shell.fabric(g,length-(1.745 if i%2 else 0.),.004,25.716,34.454,i+round(sx*27+sy*4),.476)
             shell.abutment(a,w,d,sx,sy,j==1)
         # The covered passages through the pier groups sit on the same axis
         # as the aisle vaults. Construct both gallery and ground intrados.
         a=p.sub(15.094*sx,25.855*sy,0,90)
-        for z,top,rise in [(7.71,13.236,3.002),(17.695,23.241,3.341)]:
+        # Infill in the depth of the wall. Its underside is higher than
+        # the barrel and both faces stop behind the mosaic skin.
+        a.spandrel('End_EndGold',0.,0.,7.733,3.038,7.776,13.236,n=54,rise=3.049)
+        for z,top,rise in [(17.695,23.241,3.341)]:
             a.spandrel('GoldVault',0,0,z,3.088,7.95,top,n=28,rise=rise)
             for s in [-1,1]:
                 a.arch('BlueSmalt',0,s*3.584,z,2.909,.334,.273,n=27,rise=rise-.155)

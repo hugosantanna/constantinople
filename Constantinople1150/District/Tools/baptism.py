@@ -264,9 +264,9 @@ def porches():
             sitting(a,b,dx,-2.256,-.01)
             pots(a,dx-1.504*i,-1.919,.006,2,'Fern',.927,i)
     for s in [-1,1]:
-        a.box('OldBrick',s*7.32,-1.455,3.588,.588,3.164,2.722,.013,c=.894)
-        a.box('PaleBrick',s*7.379,-.078,-.351,.617,.791,4.362,.024,c=.857)
-        b.box('Collision',s*7.379,-.078,-.351,.617,.791,3.972)
+        a.box('OldBrick',s*7.652,-1.455,3.588,.529,3.164,2.722,.013,c=.894)
+        a.box('PaleBrick',s*7.708,-.078,-.351,.411,.791,4.362,.024,c=.857)
+        b.box('Collision',s*7.708,-.078,-.351,.411,.791,3.972)
         blind_arch(a.sub(s*7.521,-1.417,0,-90*s),0,0,4.173,1.78,1.412,'RedBrick','Dark',2,True)
     a.box('Cedar',0,-1.32,6.084,15.309,4.006,.249,.014,c=.864,grain=1)
     tiled_slope(a,'TileShade',0,-1.348,15.711,4.286,6.319,.982)
@@ -288,7 +288,7 @@ def porches():
         pots(a,s*6.607,-1.844,.004,1,'Nettle',1.016,int(s*24))
         s0=a.sub(3.44*s,-1.446,0,90)
         s0.arch('Proconnesian',0,0,3.816,1.51,.717,.321,n=22)
-    soffit=a.sub(0,-1.451,0,90.)
+    soffit=a.sub(0,-1.916,0,90.)
     soffit.arch('Cream',0,0,3.805,1.529,15.173,.784,n=39)
     soffit.arch('Giallo',0,0,3.805,1.501,15.091,.048,n=41)
     # Two pairs of white marble colonettes. The lintel over the principal
@@ -296,16 +296,16 @@ def porches():
     for j in range(2):
         t=a.sub(z=j*2.569)
         for i in [-2,-1,1,2]:
-            dx=(1.377 if abs(i)==1 else 2.79)*(1 if i>0 else -1)
+            dx=(1.377 if abs(i)==1 else 2.521)*(1 if i>0 else -1)
             t.instance('OldArcade',dx,0,.015,k=.679)
             if j==0:supports(b,dx,0,.011,.169,2.463)
         t.box('Proconnesian',0,.024,2.409,6.842,.648,.199,.019,c=.911)
         t.box('Verde',0,.006,2.415,6.869,.696,.047,.007,c=.808)
         t.box('Chalk',0,.01,2.511,6.912,.761,.09,.014,c=.939)
         if j:
-            t.box('Cream',0,-.034,.045,6.792,.329,.432,.016,c=.849)
-            for dx in (-2.031,2.031,0.):
-                grille(t.sub(dx,0,.378),1.146 if dx else 2.414,1.438,.515,1 if dx else 2,'MarbleCut',None,'Giallo',True)
+            t.box('Cream',0,-.354,.045,6.792,.269,.432,.016,c=.849)
+            for dx in (-1.949,1.949,0.):
+                grille(t.sub(dx,-.442,.378),.994 if dx else 2.262,1.438,.515,1 if dx else 2,'MarbleCut',None,'Giallo',True)
     for s in (-1,1):
         a.spandrel('OldBrick',s*5.241,.021,3.693,1.827,.783,6.126)
         a.voussoirs('MarbleCut',s*5.241,.311,3.693,1.743,.277,.319,21,'Giallo',4)

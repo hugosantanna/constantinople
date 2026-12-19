@@ -441,7 +441,7 @@ def workshop_yards():
     segment(p,q,(-98.226,146.821),(-91.747,146.821),finish='PaleBrick',h=7.88)
     segment(p,q,(11.983,146.821),(18.872,146.821),finish='OldBrick',h=7.88)
     # Port to the old Mese and a short lane beside a covered yard.
-    stoa_back(*inset(p,q,-99.14,108.,.016,90),14,[8],style=1)
+    stoa_back(*inset(p,q,-99.14,108.,.016,90),14,[8],style=1,omit=(7,8,9))
     segment(p,q,(-98.794,67.66),(-98.794,75.309),h=7.444,finish='OldBrick')
     segment(p,q,(-98.794,140.429),(-98.794,147.002),h=7.594,finish='OldBrick')
     paired(p,q)
@@ -475,7 +475,7 @@ def workshop_yards():
     segment(p,q,(18.816,181.931),(18.816,150.903),h=7.381,finish='PaleBrick',doors=(4,))
     # Dressing and laundry yard facing a range of simple homes.
     house_line(p.sub(a=180),-.021,-166.241,87.721,123.743,[2,5,1,6],963,.238,True)
-    range_house(p,q,-76.019,171.59,180,15.441,10.812,3,2,'PaleBrick',True,z=-.021)
+    range_house(p,q,-76.019,171.59,180,15.441,10.812,3,2,'PaleBrick',True,z=-.021,posts=('Post1','Post2','Salvage2','Brick1'))
     segment(p,q,(-123.471,172.424),(-66.211,177.791),h=4.443,finish='Rubble',roots=False)
     segment(p,q,(-66.312,177.789),(-64.241,175.071),h=4.187,finish='OldBrick',roots=False)
     bed(p,q,-103.734,156.469,7.186,3.236,-.006)
@@ -496,7 +496,7 @@ def workshop_yards():
     plain_opening(p,q,-17.144,160.331,2.332,3.611,7.831,'OldBrick','Proconnesian','Verde',1.373)
     segment(p,q,(-20.54,160.318),(-29.688,160.318),h=4.146,finish='Blocks',doors=(0,))
     segment(p,q,(-1.981,160.387),(-13.766,160.31),h=3.559,finish='PaleBrick',doors=(1,))
-    range_house(p,q,7.648,164.744,180.,19.938,11.103,4,2,'OldBrick',True,z=-.021)
+    range_house(p,q,7.648,164.744,180.,19.938,11.103,4,2,'OldBrick',True,z=-.021,posts=('Brick0','Post3','Post0','Post2','Salvage3'))
     house_line(p.sub(a=180),-.026,-176.207,-18.276,27.884,[2,9,4,12,7],412,.572,True)
     segment(p,q,(-28.783,175.226),(-26.662,182.267),h=4.237,finish='Rubble')
     segment(p,q,(-64.891,175.867),(-29.327,175.867),h=3.416,finish='Blocks')
@@ -509,13 +509,69 @@ def workshop_yards():
     bed(p,q,-5.976,169.477,5.059,5.967,-.011)
     tree(p,'Fig',-5.861,169.341,.234,31,1.471)
     sitting(p,q,-9.378,169.277,-.014,90)
-    clothesline(p,(-4.541,160.514,3.372),(-8.016,176.412,5.429),p.rng,8)
+    fig_line(p)
     courtyard_well(p,q,-21.548,168.637,-.014,False)
     for i in range(3):
         rack_table(*inset(p,q,-14.817+i*5.482,174.972,-.028,176+i*5),i)
     # Ground plugs under the outer side of the three corridors. Stop at
     # the enclosing walls, with natural rear horizons above.
     paired(p,q)
+def fig_line(p):
+    """The fig and the courtyard wall share one short span. Coordinates
+    follow the surveyed sloping fork of FigBark at yaw 31 and scale 1.471.
+    Height here is relative to the yard floor, not to the district datum.
+    """
+    def cord(nodes,d=.014,v=.91):
+        for a,b in zip(nodes,nodes[1:]):
+            p.rod('Rope',a,b,d,n=9,c=v)
+    # The section of bark at z 2.30 m is 166 by 138 mm. Its centre
+    # shifts 8 cm in +X for every 10 cm up this fork.
+    def wrap(t,z):
+        return (-6.38+.786*z+.097*cos(t),168.766-.291*z+.086*sin(t),2.771+z)
+    cord([wrap(t,-.061+.032*t/tau) for t in np.linspace(0,tau*4.4,91)],.017,.79)
+    cord([wrap(t,.052-.03*t/tau) for t in np.linspace(0,tau*1.18,26)],.015)
+    tail=[(-6.392,168.684,2.766),(-6.471,168.673,2.752),(-6.512,168.642,2.714),
+          (-6.512,168.616,2.65),(-6.488,168.593,2.524),(-6.49,168.57,2.417)]
+    cord(tail,.013,.749)
+    end=(-6.414,168.639,2.742)
+    cord([wrap(-1.18,.058),(-6.365,168.641,2.788),end,(-6.419,168.69,2.713),wrap(-2.,-.03)])
+    for i in range(3):
+        y=end[1]-.024*i
+        cord([(end[0]+.031*cos(t),y,end[2]+.027*sin(t)) for t in np.linspace(0,tau,13)],.012)
+    # Hand-forged eye on an embedded peg at the opposite end.
+    start=(-4.541,160.753,3.273)
+    p.box('Walnut',-4.541,160.663,3.138,.152,.199,.213,.018,c=.76)
+    p.rod('Iron',(-4.541,160.59,3.262),(-4.541,160.79,3.262),.032,n=10)
+    for j in range(2):
+        x=-4.563+j*.044
+        cord([(x,160.754+.045*cos(t),3.251+.046*sin(t)) for t in np.linspace(0,tau,17)],.012)
+    # Use horizontal arc position so every peg sits on the cord even
+    # at a difference in anchor heights. No panels in the leafy end.
+    def span(u):
+        x,y,z=blend(start,end,u)
+        return x,y,z-1.283*u*(1.-u)
+    cord([span(i/48) for i in range(49)],.012,.89)
+    angle=degrees(atan2(end[1]-start[1],end[0]-start[0]))
+    along=dist(start[:2],end[:2])
+    a=p.sub(*start,angle)
+    rng=random.Random(81487)
+    for j,(m,u,w,h) in enumerate([('Flax',.171,1.129,.909),('MilkCloth',.335,1.173,1.067),
+                                 ('MilkCloth',.515,1.113,.946),('Saffron',.674,.876,.702)]):
+        phase=rng.uniform(0,tau)
+        def pos(t,v):
+            x=u+(t-.5)*w/along
+            return (x*along+.019*v*sin(8*v+phase),
+                    .057*sin(17*t+4*v+phase)*v**.591+.092*v**1.5,
+                    span(x)[2]-start[2]-.003-h*v+.022*v*sin(17*t+phase))
+        for k in range(18):
+            for r in range(11):
+                coords=[(i/18,l/11) for i,l in [(k,r),(k+1,r),(k+1,r+1),(k,r+1)]]
+                a.face('Walnut' if j==1 and r in (1,9) else m,[pos(*q) for q in coords],.87,uv=[(x*w/6,y*h/4) for x,y in coords])
+        for f in [.059,.509,.939]:
+            x,y,z=pos(f,0)
+            a.box('Cedar',x,0,z-.076,.027,.061,.138,.004,c=.76)
+            a.box('Walnut',x,0,z+.022,.031,.067,.019,.003,c=.79)
+
 def dyebath():
     p,q=point_pair('Vats',0,0,FLOOR_Z-.097)
     # Stave-built vats, paired rims and metal ties. A twist of yarn is

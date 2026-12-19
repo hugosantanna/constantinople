@@ -62,3 +62,4 @@ Constantinople1150/Furnishings/Lighting/*.blend
 Constantinople1150/District[0-9]*/
 Constantinople1150/DistrictBuild*/
 Constantinople1150/FamilyBuild/
+**/LocalBuildPath.txt

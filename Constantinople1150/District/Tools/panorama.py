@@ -326,7 +326,8 @@ def lower_garden(alt):
     p.ring('MarbleCut',97.983,0,.803,1.261,.135,18,7)
     for i in range(4):
         x=97.983+1.412*(-1)**i;y=1.412*(-1)**(i//2)
-        p.instance('Lodge',x,y,-.206,k=.863)
+        from yard import use
+        use(p,None,x,y,-.206,'Post'+str(i),.863)
     hipped_roof(p.sub(97.983,0),3.431,3.426,2.844,.424,.442,.456,'TileShade',1)
     for sign in [-1,1]:
         a=p.sub(0,0,0,90.)

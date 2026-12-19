@@ -54,17 +54,17 @@ def kiln(name,n,wall,rows,columns,older):
         line=yy[ind]+(iy-ind).astype('f')[:,None]
         mask=(line>=j*rowstep)&(line<(j+1)*rowstep)
         ctr=(j+.5)*rowstep
-        count=columns+rng.choice([-1,0,0,0,0,1])
-        br=rng.uniform(.888,1.103,count)
-        if rng.random()<.4:
-            k=rng.integers(count);br[k]*=.62
+        count=columns+rng.choice([-1,-1,0,0,0,1,2])
+        br=rng.uniform(.816,1.212,count)
+        if rng.random()<.72:
+            k=rng.integers(count);br[k]*=.58
         edge=np.r_[0.,br.cumsum()*n/br.sum()].astype('f')
         v=(xx[ind]+(j%2*.5+rng.uniform(-.16,.16))*n/count)%n
         which=np.searchsorted(edge[1:],v).clip(0,count-1)
         pick=lambda a,b:rng.uniform(a,b,count).astype('f')[which]
         scale=edge[which+1]-edge[which]
         t=v-edge[which]
-        h=pick(.0204,.0255)*pix
+        h=pick(.0184,.0261)*pix
         ydev=line-ctr+pick(-1.54,1.54)+pick(-2.08,2.08)*(t/scale-.5)
         sl=ind[np.where(mask)[0]],np.where(mask)[1]
         dx[sl]=(np.minimum(t,scale-t)-pick(.004,.0107)*pix)[mask]
@@ -81,11 +81,11 @@ def kiln(name,n,wall,rows,columns,older):
     edge=soft((margin+1.08)*.56)
     roll=soft((margin+2.)/6.)
     bloom=soft((f(8)*.51+f(36)*.27+coarseness*.16+body*.33+sand*.08-.58)*1.25)
-    brick=np.asarray([148,88,62] if older else [155,79,53],dtype="f")+np.dstack((clay*19.+fire*3.,clay*18.+fire*10.,clay*13.+fire*9.))
+    brick=np.asarray([148,88,62] if older else [155,79,53],dtype="f")+np.dstack((clay*24.+fire*8.,clay*21.+fire*14.,clay*15.+fire*13.))
     mortar=np.asarray([177.,148.,124.] if older else [162.,129.,108.],dtype='f')
     clasts=soft((sand*.61+grit*.71+f(461)*.26-1.16)*1.62)
     # Light lime fines and ceramic grog in deep beds. Avoid a black outline.
-    stain=8.*body+4.*f(19)+6.3*grit+3.8*sand
+    stain=9.4*body+6.*f(19)+6.3*grit+3.8*sand
     bed=mortar+((stain+.5*coarseness*9.+clasts*30.-pores*27.-pock*43.)[:,:,None])
     grog=soft((coarseness*.86+grit*.23+sand*.59-1.55)*1.7)
     bed-=grog[:,:,None]*np.asarray([25.,51.,62.],dtype='f')
@@ -129,7 +129,7 @@ def weather(n):
     # R modulates diffuse, G accentuates lime bleeds, B varies roughness.
     writeimage(TEXTURES/'Mottling.png',np.dstack([key,salts,sat(.36+.381*patches+.704*runoff)])*255.)
 def build(force=False):
-    for name,params in [('WallPlateA',(2048,4.52,44,12,True)),('WallPlateB',(2048,4.184,41,11,False)),('ChalkRender',(2048,))]:
+    for name,params in [('WallPlateD',(2048,4.52,44,12,True)),('WallPlateE',(2048,4.184,41,11,False)),('ChalkRender',(2048,))]:
         if force or any(not (TEXTURES/f'{name}_{s}.png').is_file() for s in 'CNM'):
             print('Fabric',name,flush=True)
             (lime if name=='ChalkRender' else kiln)(name,*params)

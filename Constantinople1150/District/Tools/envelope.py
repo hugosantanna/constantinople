@@ -21,33 +21,100 @@ def ringwork(p,x,y,z,r,h,deep=.183,t=.413,stone='RedBrick',inner=False):
     if not inner:
         a.arch('FiredPatch',0,.005,0,r+t+.052,deep+.061,.062,n=38,rise=h+t+.048,c=.91)
 def repair(p,x,y,z,w,h,kind='LimePatch',thick=.031):
-    """Irregular surviving island or repointing. Its edges follow the courses."""
+    """A solid patch with a broken face, undercut edge and darker bedding.
+    Sample an irregular contour at physical scale. Splits are angled and a
+    few losses follow individual brick beds. Keep the finish opaque.
+    """
+    if min(w,h)<.044:return
+    rng=random.Random(seedfor(f'flint/{p.mesh.name}/{p.x+x:.4f}/{p.y+y:.4f}/{p.z+z:.4f}/{w:.4f}/{h:.4f}'))
     a=p.sub(x,y,z)
-    n=max(5,round(h/.115));dz=h/n
-    sides=[[],[]]
-    for s in (-1,1):
-        off=.79
-        for j in range(n):
-            off=off*.59+p.rng.uniform(.17,.51)
-            k=(j+.5)/n
-            u=s*.455*w*(off*max(.12,sin(pi*k))**.32+p.rng.uniform(-.077,.088))
-            sides[s>0].extend([(u,dz*j),(u+p.rng.uniform(-.009,.009),dz*(j+1))])
-    outline=sides[0]+sides[1][::-1]
-    a.profile(kind,outline,-thick*.46,thick*2.,p.rng.uniform(.627,.819))
-    for j in range(max(2,n//4)):
-        v=p.rng.choice(sides[p.rng.randrange(2)])
-        w1=p.rng.uniform(.034,.139)
-        a.box(kind,v[0]+copysign(w1+.037,v[0]),-.014,v[1],w1,.052,p.rng.uniform(.049,.125),.006,c=.767,chip=.91)
+    grain=[rng.random()*tau for k in range(9)]
+    count=min(182,max(27,round((w+h)*2/.055)))
+    # A simple star polygon stays triangulable even at the narrowest waists.
+    radii=[]
+    for j in range(count):
+        t=tau*j/count
+        v=sum(c*sin(freq*t+b) for c,freq,b in zip(
+            (.079,.069,.075,.047,.036,.022), (2,3,5,7,11,17),grain))
+        df=(1.-abs(cos(t))**6)
+        v+=.115*df*sin(4*t+grain[8])
+        d=rng.uniform(-.037,.038)
+        if rng.random()<.086:d-=rng.uniform(.027,.105)
+        radii.append(min(1.,max(.482,.805+v+d)))
+    layer=max(.009,thick)
+    colour=rng.uniform(.69,.896)
+    # Section the worn edge down to a grey-brown substrate. All layers
+    # are part of a single sealed solid, with no duplicate flat decals.
+    outer=[];rim=[];face=[];inside=[]
+    for j,v in enumerate(radii):
+        t=tau*j/count
+        x0=.495*w*cos(t)*v;h0=.495*h*sin(t)*v
+        wz=min(w,h)*.206
+        retreat=min(.118,.0038/max(.019,hypot(x0,h0)))*rng.uniform(.52,1.58)
+        q=rng.uniform(.54,1.17)
+        outer.append((x0,-max(.023,layer*.92),.5*h+h0))
+        rim.append((x0,.53*layer*q,.5*h+h0))
+        face.append(((1-retreat)*x0,layer*(.863+.081*q),.5*h+(1-retreat)*h0))
+        inside.append((.757*x0,layer*(.987+.061*q),.5*h+.757*h0))
+    # Positive t runs anticlockwise in X,Z, so reverse the outer cap.
+    center=(0,layer*1.097,.5*h)
+    base=(0,-max(.023,layer*.92),.5*h)
+    for j in range(count):
+        i=j-1
+        a.face('Mortar',[base,outer[i],outer[j]],.462)
+        a.face('Mortar',[outer[i],rim[i],rim[j],outer[j]],shade(.448+.05*sin(j*.227),.051))
+        a.face(kind,[rim[i],face[i],face[j],rim[j]],shade(colour*.811,.044))
+        a.face(kind,[face[i],inside[i],inside[j],face[j]],
+               [shade(colour*.914),shade(colour),shade(colour),shade(colour*.914)])
+        a.face(kind,[center,inside[j],inside[i]],colour)
+
 def fabric(p,w,y,bottom,top,seed,fill=.51):
-    rng=random.Random(seedfor('render:'+str(seed)))
-    if w<.43 or top-bottom<.41:return
-    for i in range(max(1,round(fill*w*(top-bottom)/3.3))):
-        h=rng.uniform(.231,min(4.68,top-bottom-.053))
-        dx=rng.uniform(.187,min(3.41,w-.17))
-        x=(w-dx)*rng.uniform(-.421,.421)
-        z=rng.uniform(bottom,top-h-.021)
-        kind=rng.choice(['LimePatch','LimePatch','Mortar','LimeChips','FiredPatch'])
-        repair(p,x,y+rng.uniform(-.002,.009),z,dx,h,kind,.022+.004*(i%3))
+    """The remnant edges sit under the upper lip and along sill or plinth
+    returns. Keep exposed strips below the run-off from the coping.
+    """
+    height=top-bottom
+    if w<.39 or height<.39:return
+    rng=random.Random(seedfor(f'render/{seed}/{p.x:.2f}/{p.y:.2f}/{w:.3f}'))
+    # One wet streak under a joint for each ~2 m length. Allow some bays
+    # to have weathered away completely and others to retain broad islands.
+    spans=max(1,round(w/rng.uniform(1.49,2.53)))
+    step=w/spans
+    for j in range(spans):
+        f=(j+.5)*step-.5*w
+        if rng.random()<.112:continue
+        side=rng.choice([-1.,1.])
+        channel=side*rng.uniform(.205,.312)*step
+        top_edge=top-rng.uniform(.001,.052)
+        sill_edge=bottom+rng.uniform(.015,.117)
+        breadth=step*rng.uniform(.507,.812)
+        deep=min(height*.45,breadth*rng.uniform(.58,1.41))
+        stain=rng.choice(['LimePatch','LimeChips','LimeChips'])
+        mode=rng.random()
+        if mode<min(.94,fill+.35):
+            x=f-.111*side*step
+            h=deep*rng.uniform(.61,1.11)
+            repair(p,x,y,top_edge-h*.911,breadth,h,stain,.021)
+            if height>1.36:
+                # One broken shoulder at the limit of the surviving skin.
+                repair(p,x+channel*.116,y,top_edge-h*.885-rng.uniform(.143,.274),
+                       .183*breadth,min(.271,h*.39),'LimePatch',.0145)
+            if height>1.86 and step>1.04:
+                # Short mineral tracks at the exposed bed, behind the lip.
+                runoff(p,f+channel,y+.003,top_edge,min(.53,deep*.88),.011)
+        if height<.9 or mode<=.19:continue
+        if j in (0,spans-1) and height>1.91 and rng.random()<.48:
+            # Broken side return, interrupted near the foot of the wall.
+            width=min(.391,step*.29)
+            x=f+(-1 if j==0 else 1)*(.50*step-.451*width)
+            high=min(height*.522,rng.uniform(.72,2.13))
+            repair(p,x,y,bottom+.232,width,high,'LimePatch',.019)
+        width=step*rng.uniform(.242,.633)
+        h=min(.311*height,rng.uniform(.193,.807))
+        x=f+rng.uniform(-.14,.14)*step
+        repair(p,x,y,sill_edge-.098*h,width,h,'LimeChips',.022)
+        if h>.312:
+            u=f+.38*step*side
+            repair(p,u,y,sill_edge+.013,.127*step,.407*h,'Mortar',.014)
 def ledge(p,w,y,z,d=.248,h=.21,stone='Limestone'):
     n=max(1,round(w/1.76))
     for j in range(n):
@@ -201,13 +268,16 @@ def register_glass():
     finish('CloudPane',0x687166,.53,.108,both=True)
     finish('OldPane',0x878770,.59,.063,both=True)
 
-def folded(p,x0,x1,y0,y1,height,bed,*,pitch=.841,step=1.013,wall='OldBrick',depth=.072,returns=True):
+def folded(p,x0,x1,y0,y1,height,bed,*,pitch=.841,step=1.013,wall='OldBrick',depth=.072,returns=True,curve=None):
     """Rolled sheet panels over a bedding. The standing seams follow the fall.
     Sample a height function in metres, with a closed fascia at the boundary.
     """
     nx=max(1,round((x1-x0)/pitch));ny=max(2,round((y1-y0)/step))
     xs=np.linspace(x0,x1,nx+1).tolist();ys=np.linspace(y0,y1,ny+1).tolist()
-    pts=[[(x,y,height(x,y)) for y in ys] for x in xs]
+    def vertex(x,y):
+        if curve:x,y=curve(x,y)
+        return (x,y,height(x,y))
+    pts=[[vertex(x,y) for y in ys] for x in xs]
     for i in range(nx):
         c=p.rng.uniform(.785,.988)
         for j in range(ny):
@@ -315,7 +385,25 @@ def west_lights(p,centres):
     for i,(x0,x1) in enumerate(zip(gaps[::2],gaps[1::2])):
         a=p.sub(.5*(x0+x1),0)
         a.box('PaleBrick',0,0,14.061,x1-x0+.016,1.622,9.142)
-        fabric(a,x1-x0,.811,14.13,22.552,i+332,.661)
+        if i not in (0,9):fabric(a,x1-x0,.811,14.13,22.552,i+332,.661)
+        else:
+            sign=1 if i==9 else -1
+            width=x1-x0
+            # Wetting at the parapet and small accumulations in the inner
+            # corner. Keep the middle courses exposed to the west wind.
+            for u,z,l,h,mat,d in [
+                (.091,20.83,.436,2.157,'LimePatch',.023),
+                (.027,20.632,.121,.521,'LimeChips',.017),
+                (.249,21.572,.193,1.552,'LimeChips',.018),
+                (-.416,21.767,.14,1.204,'Mortar',.021),
+                (-.46,14.154,.08,1.086,'LimeChips',.016),
+                (.271,14.117,.128,2.361,'LimePatch',.022),
+                (.128,14.099,.213,.86,'LimeChips',.017),
+                (.149,15.026,.037,.342,'Mortar',.011),
+                (.287,16.506,.057,.283,'LimePatch',.018)]:
+                repair(a,sign*width*u,.811,z,width*l,h,mat,d)
+            runoff(a,-.19*sign*width,.818,22.81,1.577,.019)
+            runoff(a,.317*sign*width,.818,18.199,.928,.011)
         if i in (0,9):
             a.box('OldBrick',(-1 if i==0 else 1)*(x1-x0)*.419,.272,13.281,.911,1.561,9.888,.027)
     for s in (-1,1):
@@ -449,11 +537,22 @@ def end_cover(sx,sy):
         fall=max(0.,x-31.643)*.104+max(0.,20.441-x)*.156
         crown=1.188*max(0.,1.-((x-26.72)/6.633)**2)
         return 24.029+.079*(36.14-y)+crown*(.935+.061*cos(y))-.043*abs(y-25.84)-fall+.034*sin(1.717*x-.516*y)
-    folded(p,*span(18.788,39.251),19.047,36.223,slope,22.774,pitch=.766,step=.829)
+    # Scribe the two roof aprons to the outside of the conch. The
+    # overlap with the exterior lead is intentional, behind its lining.
+    cx,cy=25.1245,14.64015
+    def cut(axis):
+        return sqrt(max(0.,6.904**2-axis*axis))
+    def shoulder(x,y):
+        inset=max(0.,cy+cut(abs(x)-cx)-19.047)
+        return x,y+inset*(36.223-y)/(36.223-19.047)
+    def cheek(x,y):
+        inset=max(0.,cx+cut(y-cy)-30.627)
+        return x+k*inset*(39.235-abs(x))/(39.235-30.627),y
+    folded(p,*span(18.788,39.251),19.047,36.223,slope,22.774,pitch=.766,step=.829,curve=shoulder)
     def base(x,y):
         return slope(x,19.047)+.031+.045*(19.047-y)-max(0.,abs(x)-31.196)*.079
-    folded(p,*span(29.913,39.235),8.341,19.147,base,22.933,pitch=.763,step=.741)
-    calotte(p.sub(k*26.998,25.713),6.591,5.328,25.787,2.173,48,12)
+    folded(p,*span(30.627,39.235),8.341,19.147,base,22.933,pitch=.763,step=.741,curve=cheek)
+    calotte(p.sub(k*26.998,26.202),6.591,4.658,25.787,2.173,48,12)
     barrel_crown(p,k*26.876,5.414,1.071,29.331,36.094,23.531,2.238,n=29)
     # Lead hips and flashing over the masonry of the exedra. Kept outside
     # the gold lining, at the base of the shell.
@@ -549,12 +648,12 @@ def abutment(a,w,d,sx,sy,outer):
             folded(b,lo,hi,-d*.484,d*.513,lambda x,y:37.753+.198*(3.58-abs(x)),37.562,pitch=.763)
         b.box('Lead',0,-2.127,37.63,4.01,3.146,.141,c=.828)
     else:
-        b.box('PaleBrick',0,0,34.881,w-.119,d-.248,5.895,.054,c=.926)
+        b.box('PaleBrick',0,.816,34.881,w-.119,d-1.88,5.895,.054,c=.926)
         b.box('Limestone',0,0,40.451,w+.156,d+.213,.286,.026,c=.819)
         folded(b,-w*.53,w*.53,-d*.519,d*.519,lambda x,y:41.189-.058*y-.043*abs(x),40.578)
         for side in (-1,1):
             face=b.sub(side*(w*.5-.047),0,0,-side*90)
-            fabric(face,d*.93,.013,35.828,40.241,round(a.x*71+a.y*3.),.88)
+            fabric(face.sub(.842*side),d-1.86,.013,35.828,40.241,round(a.x*71+a.y*3.),.88)
             recessed(face,.046,36.833,1.146,1.961,True,'Dark',.244)
 def ridge_walk(a):
     # Solid transverse load path above the passage roughly follows the side
@@ -594,7 +693,7 @@ def bema_end(p,q,R,skirt,revet,bands):
         revet(a.sub(0,-thick*.5,0,180),inside,4.579,'Pavonazzetto','RedMarble',seed=j+4)
         ashlar(a,w,.737,-.609,4,.478,.233,1)
         fabric(a,w,.693,1.771,4.462,j*47,.913)
-        for level,(lo,spring,ht) in enumerate([(4.771,10.194,13.368),(13.768,18.909,23.801)]):
+        for level,(lo,spring,ht) in enumerate([(4.771,10.194,13.368),(13.768,18.909,23.537)]):
             m='PaleBrick' if j!=1 else 'OldBrick'
             if j in (0,4):
                 a.box(m,0,0,lo-.013,w,thick,ht-lo+.121)
@@ -617,13 +716,20 @@ def bema_end(p,q,R,skirt,revet,bands):
             a.box('Proconnesian',0,-.552,ht-.246,inside+.021,.459,.291,.017,c=.909)
         a.box('OldBrick',0,0,13.219,w+.026,thick,.637)
         skirt(a.sub(0,-.686,0,180),inside)
-        bands(a.sub(0,-.681,0,180),inside,22.85,.163,.349,1.37)
+        # The inside cornice runs on the circle as a single assembly.
+        for side in (-1,1):
+            a.box('GoldVault',side*(inside*.5-.019),-.711,13.712,.196,.144,9.074,.011,c=.946)
+        # The longitudinal panel edge and the shallower end facet meet
+        # at 70 degrees on the apse. Turn glass over both mitres.
+        if abs(angle)==80.:
+            a.box('GoldVault',copysign(1.291,angle),-.759,13.662,.247,.164,9.062,.014,c=.957)
+            a.box('Giallo',copysign(1.291,angle),-.762,4.668,.241,.162,8.143,.013,c=.963)
         ledge(a,w,.673,22.919,.297,.27,'Bedrock')
-        a.box('OldBrick',0,.096,23.46,w+.043,thick+.097,.461)
-        a.box('Lead',0,.127,23.795,w+.141,thick+.298,.166,.027,c=.821)
+        a.box('OldBrick',0,.286,23.46,w+.043,thick-.287,.461)
+        a.box('Lead',0,.364,23.795,w+.141,thick+.18,.166,.027,c=.821)
         # Lead flashing runs from the polygon to the curved extrados.
         f=b.sub(y=rad-.027)
         left,right=-w*.5,w*.5
-        folded(f,left,right,-.218,1.507,lambda x,y:24.61+.465*(1.-abs(x)/3.651)-.334*y,23.697,pitch=.645,step=.662)
+        folded(f,left,right,.407,1.507,lambda x,y:24.61+.465*(1.-abs(x)/3.651)-.334*y,23.697,pitch=.645,step=.662)
         if angle in (-47.,47.):chute(a,copysign(2.362,angle),.951,23.818,.912)
         p.mesh.flush()

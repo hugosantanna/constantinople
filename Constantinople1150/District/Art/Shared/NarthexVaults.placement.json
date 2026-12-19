@@ -1,0 +1,117 @@
+{
+  "asset": "NarthexVaults",
+  "what": "Hagia Sophia about AD 1150, inner narthex, ground level: the mosaic of all nine groin-vaulted bays and the eight transverse arches between them (soffit, both faces with their patterned band, and the gold sliver between band and vault). Surfaces above the springing only: no walls, lunettes, doors, floor or collision.",
+  "files": {
+    "model": "NarthexVaults.glb",
+    "blend": "NarthexVaults.blend",
+    "textures": "Textures/NarthexVault_* (BaseColor, Normal, ORM); arches use AisleVaults/Textures/EndArchBand_* and EndGold_*",
+    "source": "Source/ndims.py, tex_narthex.py, build_narthex.py"
+  },
+  "units": "metres",
+  "axes": {
+    "blender": "church coordinates: +X toward the apse, +Y north, +Z up, origin under the dome at pavement level",
+    "glb": "glTF Y-up: glTF X = Blender X, glTF Y = Blender Z, glTF Z = -Blender Y",
+    "note": "Already in place: no offset. The district's Y points south; the model is symmetric about the long axis apart from random wear, so place it as it is or mirrored in Y."
+  },
+  "anchor": {
+    "name": "dome centre at pavement",
+    "local": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "plan_m": {
+    "hall_centre_x": -43.27,
+    "vault_width_across_hall": 8.496,
+    "bay_divisions_y": [
+      -30.85,
+      -24.027,
+      -17.5385,
+      -10.6845,
+      -3.583,
+      3.583,
+      10.6845,
+      17.5385,
+      24.027,
+      30.85
+    ],
+    "bays_centre_y_and_length": [
+      [
+        -27.4385,
+        6.823
+      ],
+      [
+        -20.7828,
+        6.4885
+      ],
+      [
+        -14.1115,
+        6.854
+      ],
+      [
+        -7.1338,
+        7.1015
+      ],
+      [
+        0.0,
+        7.166
+      ],
+      [
+        7.1338,
+        7.1015
+      ],
+      [
+        14.1115,
+        6.854
+      ],
+      [
+        20.7828,
+        6.4885
+      ],
+      [
+        27.4385,
+        6.823
+      ]
+    ],
+    "transverse_arch_thickness": 0.822
+  },
+  "key_levels_m": {
+    "springing": 8.45,
+    "vault_crown": 12.163,
+    "arch_crown": 11.766
+  },
+  "materials": {
+    "NarthexVault": "hero map, UV 0..1 over each bay, clamp; one map on all nine bays (drawn for a 6.9 m bay; bays are 6.49 to 7.17 m, so up to 6 per cent stretch)",
+    "EndArchBand": "clamp",
+    "EndGold": "repeat, 5.9 m"
+  },
+  "extents": [
+    [
+      -47.518,
+      -30.847,
+      8.45
+    ],
+    [
+      -39.022,
+      30.847,
+      12.175
+    ]
+  ],
+  "triangles": 68992,
+  "objects": {
+    "Narthex_Vaults": 64512,
+    "Narthex_ArchBands": 3776,
+    "Narthex_ArchSpandrels": 704
+  },
+  "replaces_in_district": "In narthex.py hall_vaults, the inner pass only (shift 0): vault(f,w,d,h,rise,'GoldVault','BlueSmalt',19) with its wreath and the springing arcs for all nine bays, and for the eight interior axes the a.spandrel('GoldVault',...), the BlueSmalt and Smalt arcs and the RedSmalt/Smalt beams. Same plan, springing 8.45, vault rise 3.713 and arch rise 3.316 as yours. NOT replaced: the outer narthex (plain plaster, correctly), the end vestibule vaults, the wall lunettes including the imperial door mosaic, lamps.",
+  "not_done": [
+    "Not imported into Unreal or fitted against the district meshes; checked in three Blender renders (Preview/).",
+    "The same wear pattern repeats on all nine bays.",
+    "No lunette or wall surfaces: where each bay meets the east and west walls the vault ends in an open arch 3.713 high over the bay length."
+  ],
+  "uncertainties": [
+    "Non-figural gold mosaic with bands on the groins and a medallion at each crown is the kind of decoration that survives in the narthex; this exact design is CONJECTURE, shared with the aisle vaults.",
+    "Plan and levels from the district as built."
+  ]
+}

@@ -1,5 +1,5 @@
-# Ship an isolated build of the current level. Each unique build has a new
-# destination. Keep the previous family release and all QA packages intact.
+# Ship outside the live source tree on the production workstation.
+# Standalone source checkouts keep the distribution next to District.
 [CmdletBinding()]
 param(
     [string]$Engine='C:\Program Files\Epic Games\UE_5.9',
@@ -11,15 +11,31 @@ $ErrorActionPreference='Stop'
 . "$PSScriptRoot/Activity.ps1"
 $activity=Get-DistrictEditorState
 $project=(Split-Path -Parent $PSScriptRoot)
-$dst=Join-Path (Split-Path -Parent $project) $Label
+function Get-DistrictBuildRoot([string]$ProjectDirectory) {
+    $base=Split-Path -Parent $ProjectDirectory
+    $layout=Join-Path $base 'LocalBuildPath.txt'
+    if(!(Test-Path -LiteralPath $layout -PathType Leaf)){return $base}
+    $path=(Get-Content -LiteralPath $layout -Raw).Trim()
+    if(!$path -or ![IO.Path]::IsPathRooted($path) -or !(Test-Path -LiteralPath $path -PathType Container)){throw "Check the local build folder in $layout"}
+    return (Resolve-Path -LiteralPath $path).Path
+}
+$buildRoot=Get-DistrictBuildRoot $project
+$dst=Join-Path $buildRoot $Label
+if($buildRoot -ne (Split-Path -Parent $project)){
+    $retained=@(Get-ChildItem -LiteralPath $buildRoot -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'Windows/Regia.exe') })
+    if($retained.Count -ge 2){throw 'Two releases are installed. Check the current and fallback versions before retiring the oldest one.'}
+}
 if((Test-Path -LiteralPath $dst)){throw "Archive path already exists. Choose a fresh Label for this build. $dst"}
 if($activity.Editing -or (Get-Process -Name blender -ErrorAction SilentlyContinue)){throw 'Please check the shared job board. A render or edit is active.'}
 if(!$Offline -and $activity.Playing){throw 'A game is active. Use the CPU-only option to leave it running.'}
+$oldDDC=[Environment]::GetEnvironmentVariable('UE-LocalDataCachePath','Process')
+$oldCache=$env:UE_LocalDataCachePath
 Push-Location -LiteralPath $project
 try {
     $log="Checks/Package-$Label.log"
     if(!$SkipEditor){ & "$PSScriptRoot/Run.ps1" Build -Engine $Engine }
     $env:UE_LocalDataCachePath="$project\DerivedDataCache"
+    [Environment]::SetEnvironmentVariable('UE-LocalDataCachePath',$env:UE_LocalDataCachePath,'Process')
     $jobs=if($Offline){2}else{4}
     $cookFlags=if($Offline){'-nullrhi -corelimit=4 -ini:Engine:[DevOptions.Shaders]:NumUnusedShaderCompilingThreads=10'}else{'-corelimit=5 -ini:Engine:[DevOptions.Shaders]:NumUnusedShaderCompilingThreads=8'}
     $start=Get-Date
@@ -32,5 +48,7 @@ try {
     $files=Get-ChildItem -LiteralPath "$dst/Windows" -Recurse -File
     Write-Output "$($files.Count) files, $(($files|Measure-Object -Property Length -Sum).Sum) bytes. $((Get-Date)-$start)."
 } finally {
+    [Environment]::SetEnvironmentVariable('UE-LocalDataCachePath',$oldDDC,'Process')
+    $env:UE_LocalDataCachePath=$oldCache
     Pop-Location
 }

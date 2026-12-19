@@ -224,8 +224,8 @@ def marble_yard(p,q):
     for i in range(6):
         x=(i-2.5)*(w-.462)/5
         if i in (1,3):
-            p.instance('OldArcade' if i==1 else 'Lodge',x,d,.022)
-            supports(q,x,d,0,.25,3.554)
+            from yard import use
+            use(p,q,x,d,.014,'Salvage0' if i==1 else 'Drum0',1.006)
         elif i not in (0,5):
             p.box('Wood',x,d,.148,.286,.306,3.468,.019,c=.723,grain=3,offset=True)
             p.box('Bedrock',x,d,.021,.511,.491,.364,.027,c=.818,chip=.92)
@@ -331,7 +331,8 @@ def courts():
     # A low broken colonnade. Freestanding open arches set a short shady
     # walk opposite the stone shed and a single surviving spandrel.
     a,b=inset(p,q,-125.367,51.676,.0,-90.)
-    long_arcade(a,b,4,bay=4.217,height=3.556,r=.248,depth=3.529,body='OldArcade',other='Lodge',cover='TileShade',back=None,arches=True,m=1)
+    long_arcade(a,b,4,bay=4.217,height=3.556,r=.248,depth=3.529,body='OldArcade',other='Lodge',cover='TileShade',back=None,arches=True,m=1,
+                posts=('Brick0','Salvage1','Drum0','Drum1','Brick1'))
     support_wall(a,b,0,-3.527,17.25,0.,3.579,'Rubble',doors=(0,2))
     for u in [-6.179,2.017]:
         counter(a,u,-2.372,'potter' if u<0 else 'druggist')

@@ -20,9 +20,74 @@
   "sha256": "17f794cf0380f04911b6f69f216bfa353e17ac236fa5b28c6e82f9509ec84c45"
  },
  {
+  "file": "District/Art/Inlays/Alexander/source.jpg",
+  "size": 747860,
+  "sha256": "4d6ed28cc65c47da8db30eada6c28eb0166e0aeceacf3533598c26f3b974f564"
+ },
+ {
+  "file": "District/Art/Inlays/Armenia/source.jpg",
+  "size": 179480,
+  "sha256": "b24f616cf5f778e6748d80da28557c1235aa2ed04db752bc61bc078e4005bcd1"
+ },
+ {
+  "file": "District/Art/Inlays/Basil/source.jpg",
+  "size": 191293,
+  "sha256": "d63fac78fffe03c359011dd2a6d57f5e92fbed10612e6450f3e08f4b8671d53c"
+ },
+ {
+  "file": "District/Art/Inlays/Chrysostom/source.jpg",
+  "size": 613746,
+  "sha256": "ba8c7fa58497084a2e5df31207e0f6a0cdea712b3c0630e6f12261fcade3bbf7"
+ },
+ {
+  "file": "District/Art/Inlays/Dionysios/source.jpg",
+  "size": 175266,
+  "sha256": "5ed3a753fddf7c75dd2b215b1fec0eba2000efed278eeb8ac7f8833d5a9dd390"
+ },
+ {
+  "file": "District/Art/Inlays/Gabriel/source.jpg",
+  "size": 427428,
+  "sha256": "56c195879d850382f4c43b92b804931626adc2978d7549ee5dfabbb408a8fa12"
+ },
+ {
+  "file": "District/Art/Inlays/Komnenos/source.jpg",
+  "size": 969875,
+  "sha256": "d2e38454574af3e77b83af2d2e0c56041792d566588b679de5ca5e10eda5d043"
+ },
+ {
+  "file": "District/Art/Inlays/Nicholas/source.jpg",
+  "size": 197581,
+  "sha256": "d65630e03ba06b428dc7432cfe22b8fa3370605fe3dad3932596f0d9e686e2aa"
+ },
+ {
+  "file": "District/Art/Inlays/Theologian/source.jpg",
+  "size": 208233,
+  "sha256": "8945bec09199b16807267351fb2432832857fa4cda1b79e95e608caaacc2d64c"
+ },
+ {
+  "file": "District/Art/Inlays/Theophorus/source.jpg",
+  "size": 3785716,
+  "sha256": "58335326f2569882df8931bfbd7a8649805df2dcb722a7c2960349520759c60d"
+ },
+ {
+  "file": "District/Art/Inlays/Younger/source.jpg",
+  "size": 379465,
+  "sha256": "cc33b047a5936453d8845d448cc5606fee78108fad63e3ed0a17a91e064772b9"
+ },
+ {
+  "file": "District/Art/Inlays/Zoe/source.jpg",
+  "size": 1397641,
+  "sha256": "5375c6eef6297c7335e034b434b410d3f4b8a29c0d36358d9e7309e3bdbe02ca"
+ },
+ {
   "file": "District/Art/Original/Chalkites.png",
   "size": 4231111,
   "sha256": "c4bd85dae0ebbcb95b5c386a0e30ee248e970927aad7dd1deac0c1cca773595d"
+ },
+ {
+  "file": "District/Art/Original/Hexapterygon.png",
+  "size": 4302550,
+  "sha256": "43a1f23bfb0863a141c194eaa3619f55fed05073acf0bbe8e4cf274a5244324a"
  },
  {
   "file": "District/Art/PublicDomain/Apse/source.jpg",
@@ -280,9 +345,19 @@
   "sha256": "833caafc302bd9306de494f32ee1bc51d3a2e6641183329b031ac06ef0f4277e"
  },
  {
-  "file": "District/Art/PublicDomain/church_bricks_03/church_bricks_03_arm_2k.jpg",
-  "size": 670416,
-  "sha256": "61d28ab3ae82d03a798edbec4e9dbef99a99e5ca7a2416785fc231bfee143772"
+  "file": "District/Art/PublicDomain/Imperial/source.jpg",
+  "size": 1378225,
+  "sha256": "a5caa966de0cb0f747f9c0f7d2b1a022ad972b8e8e5a2f5f949ceab13354f515"
+ },
+ {
+  "file": "District/Art/PublicDomain/RoyalLunette/source.jpg",
+  "size": 7943095,
+  "sha256": "632c85a8b02666c310afe409f24960cba9d1670399a1c175ddccc65394d4637e"
+ },
+ {
+  "file": "District/Art/PublicDomain/Vestibule/source.jpg",
+  "size": 10012024,
+  "sha256": "92225f3bb06eb25890e82eadfbd29587ba106af77996ef4dc100e8e6ab615dbc"
  },
  {
   "file": "District/Art/PublicDomain/church_bricks_03/church_bricks_03_Diffuse_2k.jpg",
@@ -295,14 +370,14 @@
   "sha256": "050698e7f8a322d7d24b27d382917abdc2102831b75ceb58de1a2348d99acdb2"
  },
  {
+  "file": "District/Art/PublicDomain/church_bricks_03/church_bricks_03_arm_2k.jpg",
+  "size": 670416,
+  "sha256": "61d28ab3ae82d03a798edbec4e9dbef99a99e5ca7a2416785fc231bfee143772"
+ },
+ {
   "file": "District/Art/PublicDomain/church_bricks_03/church_bricks_03_nor_dx_2k.jpg",
   "size": 4147002,
   "sha256": "94a979faa3804b8154f36fdff1af624472631367309f02c7d618e4938777be5a"
- },
- {
-  "file": "District/Art/PublicDomain/clay_floor_001/clay_floor_001_arm_2k.jpg",
-  "size": 401643,
-  "sha256": "50fa6579ef6d1f1d266e72cd6566d3dfc2d8a08e0dcd38da398a6719dfd5a367"
  },
  {
   "file": "District/Art/PublicDomain/clay_floor_001/clay_floor_001_Diffuse_2k.jpg",
@@ -315,14 +390,14 @@
   "sha256": "4f0a42a276f39b8da06c7460d35ab3828b0354c21125215cccc2c1f5de7347d2"
  },
  {
+  "file": "District/Art/PublicDomain/clay_floor_001/clay_floor_001_arm_2k.jpg",
+  "size": 401643,
+  "sha256": "50fa6579ef6d1f1d266e72cd6566d3dfc2d8a08e0dcd38da398a6719dfd5a367"
+ },
+ {
   "file": "District/Art/PublicDomain/clay_floor_001/clay_floor_001_nor_dx_2k.jpg",
   "size": 465128,
   "sha256": "6311541864bfd29703bfd7f7d2d4c1b695c15602a8ffb38667a3bccbf42d83a2"
- },
- {
-  "file": "District/Art/PublicDomain/clay_plaster/clay_plaster_arm_2k.jpg",
-  "size": 1449174,
-  "sha256": "bd9e6161c2ec8af153a9102587da07bd034d34a16ea30c105d809d1876f8e487"
  },
  {
   "file": "District/Art/PublicDomain/clay_plaster/clay_plaster_Diffuse_2k.jpg",
@@ -335,14 +410,14 @@
   "sha256": "42693aaca7f792bc897d3285f9f56b669777c559dcf5ab2b3d458ca4f37cdaa5"
  },
  {
+  "file": "District/Art/PublicDomain/clay_plaster/clay_plaster_arm_2k.jpg",
+  "size": 1449174,
+  "sha256": "bd9e6161c2ec8af153a9102587da07bd034d34a16ea30c105d809d1876f8e487"
+ },
+ {
   "file": "District/Art/PublicDomain/clay_plaster/clay_plaster_nor_dx_2k.jpg",
   "size": 3202797,
   "sha256": "2cd9ba46d931e8bdd31a4e01ba083a625b4a780b66a9e1e59755b51293d7134b"
- },
- {
-  "file": "District/Art/PublicDomain/clay_roof_tiles_02/clay_roof_tiles_02_arm_2k.jpg",
-  "size": 2014906,
-  "sha256": "8e7cb954ebff60591bb19fb950f6e85727793caca16077bc2b42222e050efbb7"
  },
  {
   "file": "District/Art/PublicDomain/clay_roof_tiles_02/clay_roof_tiles_02_Diffuse_2k.jpg",
@@ -355,14 +430,14 @@
   "sha256": "9e289eef96763ea7f7034cb3d1997adf7f84c692dd76edbaf9512aaf35fce3b0"
  },
  {
+  "file": "District/Art/PublicDomain/clay_roof_tiles_02/clay_roof_tiles_02_arm_2k.jpg",
+  "size": 2014906,
+  "sha256": "8e7cb954ebff60591bb19fb950f6e85727793caca16077bc2b42222e050efbb7"
+ },
+ {
   "file": "District/Art/PublicDomain/clay_roof_tiles_02/clay_roof_tiles_02_nor_dx_2k.jpg",
   "size": 3509214,
   "sha256": "292320e0518ead151aa73bd543e9f94eca1b922698787d0b8be81deec215bf20"
- },
- {
-  "file": "District/Art/PublicDomain/cobblestone_floor_03/cobblestone_floor_03_arm_2k.jpg",
-  "size": 540210,
-  "sha256": "93bc088d038e2ecd9e3975d69b7e8bf306ccacad1affe99afdce343167fae283"
  },
  {
   "file": "District/Art/PublicDomain/cobblestone_floor_03/cobblestone_floor_03_Diffuse_2k.jpg",
@@ -375,14 +450,14 @@
   "sha256": "3a6ac8f943620ade9083512f54620b7300b98c843ec6ce8d371bb27327dc772c"
  },
  {
+  "file": "District/Art/PublicDomain/cobblestone_floor_03/cobblestone_floor_03_arm_2k.jpg",
+  "size": 540210,
+  "sha256": "93bc088d038e2ecd9e3975d69b7e8bf306ccacad1affe99afdce343167fae283"
+ },
+ {
   "file": "District/Art/PublicDomain/cobblestone_floor_03/cobblestone_floor_03_nor_dx_2k.jpg",
   "size": 1493167,
   "sha256": "39450c1a9cbcd54f72426708a2eaf9f026d8baa249bc46b59915b3dfda674244"
- },
- {
-  "file": "District/Art/PublicDomain/cobblestone_floor_05/cobblestone_floor_05_arm_2k.jpg",
-  "size": 631654,
-  "sha256": "af887f212191e6eb324ff3c5dbfb023091b9e4dc377356176b721e38921f93bf"
  },
  {
   "file": "District/Art/PublicDomain/cobblestone_floor_05/cobblestone_floor_05_Diffuse_2k.jpg",
@@ -395,14 +470,14 @@
   "sha256": "bd422bf7befe69659fbfa34813fff12ebaadc23cadfa7183fd90e2fe62f85745"
  },
  {
+  "file": "District/Art/PublicDomain/cobblestone_floor_05/cobblestone_floor_05_arm_2k.jpg",
+  "size": 631654,
+  "sha256": "af887f212191e6eb324ff3c5dbfb023091b9e4dc377356176b721e38921f93bf"
+ },
+ {
   "file": "District/Art/PublicDomain/cobblestone_floor_05/cobblestone_floor_05_nor_dx_2k.jpg",
   "size": 898234,
   "sha256": "10d3388516340b93bbfcfc0520e2b9ae4c3ff24412ee2a99d35628f4032225bb"
- },
- {
-  "file": "District/Art/PublicDomain/dirt_floor/dirt_floor_arm_2k.jpg",
-  "size": 2716388,
-  "sha256": "e21fa527b3dc8d4ec3492b0f0b37b38bedd3ec4149aa91e406a93c545bfa0164"
  },
  {
   "file": "District/Art/PublicDomain/dirt_floor/dirt_floor_Diffuse_2k.jpg",
@@ -413,6 +488,11 @@
   "file": "District/Art/PublicDomain/dirt_floor/dirt_floor_Displacement_2k.jpg",
   "size": 1552069,
   "sha256": "51ec6654074625a205f29e07e4c928ebfa5a892036303b6eb921c2791cc88403"
+ },
+ {
+  "file": "District/Art/PublicDomain/dirt_floor/dirt_floor_arm_2k.jpg",
+  "size": 2716388,
+  "sha256": "e21fa527b3dc8d4ec3492b0f0b37b38bedd3ec4149aa91e406a93c545bfa0164"
  },
  {
   "file": "District/Art/PublicDomain/dirt_floor/dirt_floor_nor_dx_2k.jpg",
@@ -448,11 +528,6 @@
   "file": "District/Art/PublicDomain/fern_02/textures/fern_02_nor_gl_1k.jpg",
   "size": 367222,
   "sha256": "45bce132c6e96a0864bc89ab5da51361ab3f4afa83a6669ae499ab5ca811f621"
- },
- {
-  "file": "District/Art/PublicDomain/Imperial/source.jpg",
-  "size": 1378225,
-  "sha256": "a5caa966de0cb0f747f9c0f7d2b1a022ad972b8e8e5a2f5f949ceab13354f515"
  },
  {
   "file": "District/Art/PublicDomain/island_tree_01/alpha.png",
@@ -575,11 +650,6 @@
   "sha256": "1580d5a42d02f4ede51bfb03972ab0aef3d8acafbd3692276879171007bb70ec"
  },
  {
-  "file": "District/Art/PublicDomain/marble_rock_02/marble_rock_02_arm_2k.jpg",
-  "size": 1573321,
-  "sha256": "2d3e3df4adf471169e450ef74d5bdf3f57f5471ccff4ccf017310b084bb7c9be"
- },
- {
   "file": "District/Art/PublicDomain/marble_rock_02/marble_rock_02_Diffuse_2k.jpg",
   "size": 2786292,
   "sha256": "8c3d7103368ac77ec1b94bc2079c9d6ca3480759ed5cf46993d0b657b0b4c98e"
@@ -590,14 +660,14 @@
   "sha256": "48c73a9163cd24af8748a932daffa587e5304ce4e7fe53eacacb5939b4aca706"
  },
  {
+  "file": "District/Art/PublicDomain/marble_rock_02/marble_rock_02_arm_2k.jpg",
+  "size": 1573321,
+  "sha256": "2d3e3df4adf471169e450ef74d5bdf3f57f5471ccff4ccf017310b084bb7c9be"
+ },
+ {
   "file": "District/Art/PublicDomain/marble_rock_02/marble_rock_02_nor_dx_2k.jpg",
   "size": 2997648,
   "sha256": "dc67ca05ef8ca19a365049f08af0d3bff113ef1246a6443aacb1c62adca4d974"
- },
- {
-  "file": "District/Art/PublicDomain/medieval_blocks_05/medieval_blocks_05_arm_2k.jpg",
-  "size": 667549,
-  "sha256": "c3378a3f55828a2a182dc158df0185f6b37aab5423b46883ef5f9dea9515129e"
  },
  {
   "file": "District/Art/PublicDomain/medieval_blocks_05/medieval_blocks_05_Diffuse_2k.jpg",
@@ -610,14 +680,14 @@
   "sha256": "ba1aef925bfd21c02da3ae922f6d812caaba7c9d2545a0e35f6778fd07a5f8d2"
  },
  {
+  "file": "District/Art/PublicDomain/medieval_blocks_05/medieval_blocks_05_arm_2k.jpg",
+  "size": 667549,
+  "sha256": "c3378a3f55828a2a182dc158df0185f6b37aab5423b46883ef5f9dea9515129e"
+ },
+ {
   "file": "District/Art/PublicDomain/medieval_blocks_05/medieval_blocks_05_nor_dx_2k.jpg",
   "size": 3959720,
   "sha256": "9b22488cb3c37b9083257d22b8f945bc9ce90a68e87588ed8964e80f08eba292"
- },
- {
-  "file": "District/Art/PublicDomain/medieval_red_brick/medieval_red_brick_arm_2k.jpg",
-  "size": 2787687,
-  "sha256": "8ae8f26ea59f57adfe6ca5bb38760d3326a9b088bf8ec049cf75724de6fc672b"
  },
  {
   "file": "District/Art/PublicDomain/medieval_red_brick/medieval_red_brick_Diffuse_2k.jpg",
@@ -630,14 +700,14 @@
   "sha256": "46cc1606c899a9b5442e08240a9631b3bb90228b5e784a8f59b4b1fd5d9cc044"
  },
  {
+  "file": "District/Art/PublicDomain/medieval_red_brick/medieval_red_brick_arm_2k.jpg",
+  "size": 2787687,
+  "sha256": "8ae8f26ea59f57adfe6ca5bb38760d3326a9b088bf8ec049cf75724de6fc672b"
+ },
+ {
   "file": "District/Art/PublicDomain/medieval_red_brick/medieval_red_brick_nor_dx_2k.jpg",
   "size": 4714811,
   "sha256": "4e5f87207f393745ee8f5ea65677ed07808bdadbf66ac38eb1636f6de66252c0"
- },
- {
-  "file": "District/Art/PublicDomain/monastery_stone_floor/monastery_stone_floor_arm_2k.jpg",
-  "size": 2331525,
-  "sha256": "05b540e571d2c7250bce9763f7ea0b03120d726fdc6e48f1a16fd7f922a5f891"
  },
  {
   "file": "District/Art/PublicDomain/monastery_stone_floor/monastery_stone_floor_Diffuse_2k.jpg",
@@ -650,14 +720,14 @@
   "sha256": "164d97eb875ba7500f3d03f571d0187619cdd8ddfa2abad6851b04be83ff337e"
  },
  {
+  "file": "District/Art/PublicDomain/monastery_stone_floor/monastery_stone_floor_arm_2k.jpg",
+  "size": 2331525,
+  "sha256": "05b540e571d2c7250bce9763f7ea0b03120d726fdc6e48f1a16fd7f922a5f891"
+ },
+ {
   "file": "District/Art/PublicDomain/monastery_stone_floor/monastery_stone_floor_nor_dx_2k.jpg",
   "size": 4222391,
   "sha256": "f8a78bf96eeb455cea5478951d7d79a75c272447db645fb0d88525e0be18739e"
- },
- {
-  "file": "District/Art/PublicDomain/mossy_cobblestone/mossy_cobblestone_arm_2k.jpg",
-  "size": 3122509,
-  "sha256": "ad7c1f76ce36e6254ade7475d472ace064cca618c186e75ce7834b3b08ac4f23"
  },
  {
   "file": "District/Art/PublicDomain/mossy_cobblestone/mossy_cobblestone_Diffuse_2k.jpg",
@@ -668,6 +738,11 @@
   "file": "District/Art/PublicDomain/mossy_cobblestone/mossy_cobblestone_Displacement_2k.jpg",
   "size": 1207059,
   "sha256": "1b0cc25773532039a1fe0f096415081c00b51f31be8eac2c46c5a57263257ead"
+ },
+ {
+  "file": "District/Art/PublicDomain/mossy_cobblestone/mossy_cobblestone_arm_2k.jpg",
+  "size": 3122509,
+  "sha256": "ad7c1f76ce36e6254ade7475d472ace064cca618c186e75ce7834b3b08ac4f23"
  },
  {
   "file": "District/Art/PublicDomain/mossy_cobblestone/mossy_cobblestone_nor_dx_2k.jpg",
@@ -705,11 +780,6 @@
   "sha256": "ab5d0cdc9a487a8874b6e9a11bf67ef90319f02bbd74579576198aca90b0fa85"
  },
  {
-  "file": "District/Art/PublicDomain/old_planks_02/old_planks_02_arm_2k.jpg",
-  "size": 501912,
-  "sha256": "5317488c3aad25c3439ceb5a39c9626e33116fe6648bad53db11d871b7499efc"
- },
- {
   "file": "District/Art/PublicDomain/old_planks_02/old_planks_02_Diffuse_2k.jpg",
   "size": 1430659,
   "sha256": "04191d71093db79b378b6b16d0f7c51560294cfd8b7c15d20456d154eb5811d7"
@@ -718,6 +788,11 @@
   "file": "District/Art/PublicDomain/old_planks_02/old_planks_02_Displacement_2k.jpg",
   "size": 435819,
   "sha256": "d9e03b179ef44bcecb22eef9f8cebfcdf01177cc67b0b7b6d48ebecefad7225e"
+ },
+ {
+  "file": "District/Art/PublicDomain/old_planks_02/old_planks_02_arm_2k.jpg",
+  "size": 501912,
+  "sha256": "5317488c3aad25c3439ceb5a39c9626e33116fe6648bad53db11d871b7499efc"
  },
  {
   "file": "District/Art/PublicDomain/old_planks_02/old_planks_02_nor_dx_2k.jpg",
@@ -785,11 +860,6 @@
   "sha256": "33f842444c84aaec9ea8c5eabc5f337a153a942d1a3cfbc62a3893739a06a506"
  },
  {
-  "file": "District/Art/PublicDomain/plaster_stone_wall_02/plaster_stone_wall_02_arm_2k.jpg",
-  "size": 2524809,
-  "sha256": "d755791dcd8db047bdecf5c432c27dab46dba23075b5a271ddb90516b47a2161"
- },
- {
   "file": "District/Art/PublicDomain/plaster_stone_wall_02/plaster_stone_wall_02_Diffuse_2k.jpg",
   "size": 3341380,
   "sha256": "b938c553be7e23234f2838c41b4e8b4497271a66185abad1ec4ab413dfc4ba98"
@@ -800,14 +870,14 @@
   "sha256": "3cfa2c5c7058738abdf1b0dd264376b6d840bc41164ef8ae650b6b88c57e8424"
  },
  {
+  "file": "District/Art/PublicDomain/plaster_stone_wall_02/plaster_stone_wall_02_arm_2k.jpg",
+  "size": 2524809,
+  "sha256": "d755791dcd8db047bdecf5c432c27dab46dba23075b5a271ddb90516b47a2161"
+ },
+ {
   "file": "District/Art/PublicDomain/plaster_stone_wall_02/plaster_stone_wall_02_nor_dx_2k.jpg",
   "size": 4266968,
   "sha256": "56397f850ab8a9861aa55fd53d85c9545806818e463416ad171d5079415ff00a"
- },
- {
-  "file": "District/Art/PublicDomain/rough_linen/rough_linen_arm_1k.jpg",
-  "size": 1191393,
-  "sha256": "e1ca6b51ed62834063253e08f8f2e23836aa00d72675b960ddd8e608d9f0c7e6"
  },
  {
   "file": "District/Art/PublicDomain/rough_linen/rough_linen_Diffuse_1k.jpg",
@@ -820,14 +890,14 @@
   "sha256": "38b1cd43b45e5ef0c09df779787ef18a6bcf3c7665f78c7d698d755f5305ac65"
  },
  {
+  "file": "District/Art/PublicDomain/rough_linen/rough_linen_arm_1k.jpg",
+  "size": 1191393,
+  "sha256": "e1ca6b51ed62834063253e08f8f2e23836aa00d72675b960ddd8e608d9f0c7e6"
+ },
+ {
   "file": "District/Art/PublicDomain/rough_linen/rough_linen_nor_dx_1k.jpg",
   "size": 897394,
   "sha256": "e76e1d7bd6568a5fbc4cb4ef9908d4233af5493c533a8342283db46f210110f0"
- },
- {
-  "file": "District/Art/PublicDomain/rough_plaster_brick_04/rough_plaster_brick_04_arm_2k.jpg",
-  "size": 878969,
-  "sha256": "feafe2e65c2c38fa13561fb0358a4656cdb4db6a666b0233aaa742d54613c23f"
  },
  {
   "file": "District/Art/PublicDomain/rough_plaster_brick_04/rough_plaster_brick_04_Diffuse_2k.jpg",
@@ -840,14 +910,14 @@
   "sha256": "ce6b73f4acf9e8e9e6099559a464bd2136959cbe159369f9c7d75a4381f3dd91"
  },
  {
+  "file": "District/Art/PublicDomain/rough_plaster_brick_04/rough_plaster_brick_04_arm_2k.jpg",
+  "size": 878969,
+  "sha256": "feafe2e65c2c38fa13561fb0358a4656cdb4db6a666b0233aaa742d54613c23f"
+ },
+ {
   "file": "District/Art/PublicDomain/rough_plaster_brick_04/rough_plaster_brick_04_nor_dx_2k.jpg",
   "size": 4001577,
   "sha256": "5ef3918f02056443645a66a7480314f81a086eddd526270712f76a02c0f1d0a1"
- },
- {
-  "file": "District/Art/PublicDomain/rough_wood/rough_wood_arm_2k.jpg",
-  "size": 575486,
-  "sha256": "bd7597ff0d2d6682e6990a0204b67260c001cdffe01acf95e8f8b43881edb4af"
  },
  {
   "file": "District/Art/PublicDomain/rough_wood/rough_wood_Diffuse_2k.jpg",
@@ -860,19 +930,14 @@
   "sha256": "f41a9053cd5404e439edc6b2f901b322e9d6e43c1d775abfc7ae70439a96f522"
  },
  {
+  "file": "District/Art/PublicDomain/rough_wood/rough_wood_arm_2k.jpg",
+  "size": 575486,
+  "sha256": "bd7597ff0d2d6682e6990a0204b67260c001cdffe01acf95e8f8b43881edb4af"
+ },
+ {
   "file": "District/Art/PublicDomain/rough_wood/rough_wood_nor_dx_2k.jpg",
   "size": 2437539,
   "sha256": "816f9d2514347c89e0849c1eaf416d39728c65fd393112018ea8a97e47b6288d"
- },
- {
-  "file": "District/Art/PublicDomain/RoyalLunette/source.jpg",
-  "size": 7943095,
-  "sha256": "632c85a8b02666c310afe409f24960cba9d1670399a1c175ddccc65394d4637e"
- },
- {
-  "file": "District/Art/PublicDomain/sandy_gravel_02/sandy_gravel_02_arm_2k.jpg",
-  "size": 3510676,
-  "sha256": "0279eea78d3f9dc3edce3631a082d662d144fb2810ad0e8a36d20028f236c3c5"
  },
  {
   "file": "District/Art/PublicDomain/sandy_gravel_02/sandy_gravel_02_Diffuse_2k.jpg",
@@ -883,6 +948,11 @@
   "file": "District/Art/PublicDomain/sandy_gravel_02/sandy_gravel_02_Displacement_2k.jpg",
   "size": 1601158,
   "sha256": "598b0621817313e86c74acb4d118b883c1d5726bb5a0bc9b390e032e1bd7eeda"
+ },
+ {
+  "file": "District/Art/PublicDomain/sandy_gravel_02/sandy_gravel_02_arm_2k.jpg",
+  "size": 3510676,
+  "sha256": "0279eea78d3f9dc3edce3631a082d662d144fb2810ad0e8a36d20028f236c3c5"
  },
  {
   "file": "District/Art/PublicDomain/sandy_gravel_02/sandy_gravel_02_nor_dx_2k.jpg",
@@ -950,11 +1020,6 @@
   "sha256": "0bb2e2aba7831a4e642ad6b1985ad82b0a574930ec6982f9a1a66ad8b41a94b3"
  },
  {
-  "file": "District/Art/PublicDomain/stone_pathway/stone_pathway_arm_2k.jpg",
-  "size": 2470184,
-  "sha256": "1ce3bb89dde20e0846b7a81d113f8cb78b6b6e4771d01fe04f3feab93d271438"
- },
- {
   "file": "District/Art/PublicDomain/stone_pathway/stone_pathway_Diffuse_2k.jpg",
   "size": 2776151,
   "sha256": "54a1bd75dc946ef04315d30a49498762ab0f5766fd9248e1d8dbb03be40ae492"
@@ -965,14 +1030,14 @@
   "sha256": "2d19d68292d0e25c079590d75a815762d139e74ed1cb23cbb403cf73b1f5537f"
  },
  {
+  "file": "District/Art/PublicDomain/stone_pathway/stone_pathway_arm_2k.jpg",
+  "size": 2470184,
+  "sha256": "1ce3bb89dde20e0846b7a81d113f8cb78b6b6e4771d01fe04f3feab93d271438"
+ },
+ {
   "file": "District/Art/PublicDomain/stone_pathway/stone_pathway_nor_dx_2k.jpg",
   "size": 3708729,
   "sha256": "b01a9a4c292669906262617bf11ca67f031effab9a2e142ebe17d63e9a18a9b0"
- },
- {
-  "file": "District/Art/PublicDomain/stone_pavers/stone_pavers_arm_2k.jpg",
-  "size": 2480180,
-  "sha256": "185753fb349c86e33365dee347a6af17fa668d77f8de120b1f34a0473f789436"
  },
  {
   "file": "District/Art/PublicDomain/stone_pavers/stone_pavers_Diffuse_2k.jpg",
@@ -983,6 +1048,11 @@
   "file": "District/Art/PublicDomain/stone_pavers/stone_pavers_Displacement_2k.jpg",
   "size": 1178566,
   "sha256": "75eaf10f3791362ff66c815e8a62aee2141d8eea6d231d18e8a27249ffd5fa65"
+ },
+ {
+  "file": "District/Art/PublicDomain/stone_pavers/stone_pavers_arm_2k.jpg",
+  "size": 2480180,
+  "sha256": "185753fb349c86e33365dee347a6af17fa668d77f8de120b1f34a0473f789436"
  },
  {
   "file": "District/Art/PublicDomain/stone_pavers/stone_pavers_nor_dx_2k.jpg",
@@ -1050,11 +1120,6 @@
   "sha256": "3062a709614c05b80fdc1e56583998bc3cb1027b0d52f956c8ecfb882ff8ca6d"
  },
  {
-  "file": "District/Art/PublicDomain/Vestibule/source.jpg",
-  "size": 10012024,
-  "sha256": "92225f3bb06eb25890e82eadfbd29587ba106af77996ef4dc100e8e6ab615dbc"
- },
- {
   "file": "District/Art/PublicDomain/weed_plant_02/alpha.png",
   "size": 182453,
   "sha256": "ceb47162756cba3d8306ce8aa7097f81786c9cd98785b7da5b191806a88ae44e"
@@ -1085,11 +1150,6 @@
   "sha256": "20fe9aa14ec8160de54d8027422ce6db93bcc6211299509067ee3edbceff218b"
  },
  {
-  "file": "District/Art/PublicDomain/worn_cracked_plaster/worn_cracked_plaster_arm_2k.jpg",
-  "size": 2298861,
-  "sha256": "a33b2554c1f022e3001b43fb61d07ff079bf999c6433eed1efabd59d2d44eceb"
- },
- {
   "file": "District/Art/PublicDomain/worn_cracked_plaster/worn_cracked_plaster_Diffuse_2k.jpg",
   "size": 3773492,
   "sha256": "26b3771611b553d87b8411d5dd20c64aec79e295b87f4f5f1b94dcb04157988a"
@@ -1100,14 +1160,14 @@
   "sha256": "d6288f5cb84022adba67a4f94a262ac2d05cb7117a6a0c20ab9a26b4e6342b3e"
  },
  {
+  "file": "District/Art/PublicDomain/worn_cracked_plaster/worn_cracked_plaster_arm_2k.jpg",
+  "size": 2298861,
+  "sha256": "a33b2554c1f022e3001b43fb61d07ff079bf999c6433eed1efabd59d2d44eceb"
+ },
+ {
   "file": "District/Art/PublicDomain/worn_cracked_plaster/worn_cracked_plaster_nor_dx_2k.jpg",
   "size": 3426084,
   "sha256": "ab3fbd18f93723b381324656cb0292a515c0a63decdb886791df24cfb4c25534"
- },
- {
-  "file": "District/Art/PublicDomain/worn_plaster_wall/worn_plaster_wall_arm_2k.jpg",
-  "size": 1644844,
-  "sha256": "228ec3a51edbb51c1442ffe15b94656f3e15e748e23c138216199681e4928863"
  },
  {
   "file": "District/Art/PublicDomain/worn_plaster_wall/worn_plaster_wall_Diffuse_2k.jpg",
@@ -1118,6 +1178,11 @@
   "file": "District/Art/PublicDomain/worn_plaster_wall/worn_plaster_wall_Displacement_2k.jpg",
   "size": 387205,
   "sha256": "05d4df483465d2c3178f6652d147ff037981a7db7b3f862678ced211df0fa874"
+ },
+ {
+  "file": "District/Art/PublicDomain/worn_plaster_wall/worn_plaster_wall_arm_2k.jpg",
+  "size": 1644844,
+  "sha256": "228ec3a51edbb51c1442ffe15b94656f3e15e748e23c138216199681e4928863"
  },
  {
   "file": "District/Art/PublicDomain/worn_plaster_wall/worn_plaster_wall_nor_dx_2k.jpg",
@@ -1305,14 +1370,29 @@
   "sha256": "d69ae0233ac5416073a7d5e1e72ae44038eb2d492e10fea60715de312d5ffa05"
  },
  {
-  "file": "District/Art/Shared/Detail_Jitter.png",
-  "size": 529754,
-  "sha256": "ef0ed521322fb629e9d7e3b45346c1456ab8c4e50c460587b9bc78f4845a7b99"
+  "file": "District/Art/Shared/AisleEndVault.glb",
+  "size": 145972728,
+  "sha256": "811bf2eb0ba15b16949081afdd405406f91b54113c9b08e7f3a8c020f46d3478"
  },
  {
-  "file": "District/Art/Shared/Detail_Mask.png",
-  "size": 472094,
-  "sha256": "18e81d4a9fed9fbef1c968e94e9378a7a01166dc158211c6d8244968c0dd4b97"
+  "file": "District/Art/Shared/AisleEndVault.placement.json",
+  "size": 4203,
+  "sha256": "955b455d21ec6780cffcdc02b9f83178236bcec7f92e93f49ddc16d27223f5ee"
+ },
+ {
+  "file": "District/Art/Shared/AislePierPassage.glb",
+  "size": 35020200,
+  "sha256": "21a4a0fc3dfdf01a39fb631c268ae0f0866317c8318120d59a8788db8a5454e4"
+ },
+ {
+  "file": "District/Art/Shared/AislePierPassage.placement.json",
+  "size": 3351,
+  "sha256": "4ea007cbf5b4da9938b3cfb87d7a8e46ac5acac54d99487372d526874a708864"
+ },
+ {
+  "file": "District/Art/Shared/Augustaion/Courser.npz",
+  "size": 437217,
+  "sha256": "6d0ffd2189648425bf6f02aff52bcc204996e5a6708e91fea511ab2549a43a95"
  },
  {
   "file": "District/Art/Shared/DetailGrain_Normal.png",
@@ -1323,6 +1403,16 @@
   "file": "District/Art/Shared/DetailMarble_Normal.png",
   "size": 209307,
   "sha256": "75d66d77b7423dc12af163809e2a77970fff7514d0ecc84a3785f23ecc49ea6e"
+ },
+ {
+  "file": "District/Art/Shared/Detail_Jitter.png",
+  "size": 529754,
+  "sha256": "ef0ed521322fb629e9d7e3b45346c1456ab8c4e50c460587b9bc78f4845a7b99"
+ },
+ {
+  "file": "District/Art/Shared/Detail_Mask.png",
+  "size": 472094,
+  "sha256": "18e81d4a9fed9fbef1c968e94e9378a7a01166dc158211c6d8244968c0dd4b97"
  },
  {
   "file": "District/Art/Shared/Lighting/Candelabrum_Standing.glb",
@@ -1415,6 +1505,16 @@
   "sha256": "1dc7e33441c5537fa75865d6402b85cce97dfaa6eaa7593c1c3f56bf8256ac08"
  },
  {
+  "file": "District/Art/Shared/Lighting/Lamp_GlassSingle.glb",
+  "size": 2873480,
+  "sha256": "d4abbc76b3ba952fc766a5f5a8319932cb733b145c2c0278fa5bb258a7e466b8"
+ },
+ {
+  "file": "District/Art/Shared/Lighting/Lamp_GlassSingle_LOD1.glb",
+  "size": 2765296,
+  "sha256": "36b2e4a89c09e32fb6aae0a63ea83f5a86974ab0dcd911a6dd65f48a7ccfb8c6"
+ },
+ {
   "file": "District/Art/Shared/Lighting/Lamp_Glass_Conical.glb",
   "size": 601876,
   "sha256": "6671333a427d85e6b451cae7c98cb4ad2cad9944f14b489992c2fc963527af16"
@@ -1443,16 +1543,6 @@
   "file": "District/Art/Shared/Lighting/Lamp_Glass_HandledCup_LOD1.glb",
   "size": 593480,
   "sha256": "3e543691b6bab2e7537b95fe4ef783c1b36f3eb0892da5731dc4192ce36a7e4a"
- },
- {
-  "file": "District/Art/Shared/Lighting/Lamp_GlassSingle.glb",
-  "size": 2873480,
-  "sha256": "d4abbc76b3ba952fc766a5f5a8319932cb733b145c2c0278fa5bb258a7e466b8"
- },
- {
-  "file": "District/Art/Shared/Lighting/Lamp_GlassSingle_LOD1.glb",
-  "size": 2765296,
-  "sha256": "36b2e4a89c09e32fb6aae0a63ea83f5a86974ab0dcd911a6dd65f48a7ccfb8c6"
  },
  {
   "file": "District/Art/Shared/Lighting/Lamp_SilverDish.glb",
@@ -1515,6 +1605,151 @@
   "sha256": "35e96124f45574ebc9489c1ebbdbebf3e8119ed4f8b4f0a566447f78ddd8d625"
  },
  {
+  "file": "District/Art/Shared/Marbles2/BosporusBlackTile_BaseColor.png",
+  "size": 4045105,
+  "sha256": "0c610e441f9185edcd0952ec939626ec94ac9720f48fcdb80c4b234923fa0db4"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/BosporusBlackTile_Normal.png",
+  "size": 2809441,
+  "sha256": "91c2bdd7a99701154aa004cce04982f83e95bdd65c1d8544eb1435a130c0b203"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/BosporusBlackTile_ORM.png",
+  "size": 3396750,
+  "sha256": "9e337d0c4ce0c490cb7aa4a0b417f109afa3126a2edd793232aa2a386efa5ffc"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/CipollinoVerdeTile_BaseColor.png",
+  "size": 5844120,
+  "sha256": "0accfbafb9dffc4add1c8e1ecfe27578612fdbb087ea6da56a407d8b2f25a1cb"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/CipollinoVerdeTile_Normal.png",
+  "size": 2904331,
+  "sha256": "fb3460795365539c368e14a1a8a3b2c5e6c6a32409e953d078571d7ae7e3b550"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/CipollinoVerdeTile_ORM.png",
+  "size": 3520868,
+  "sha256": "6cfdd42b63f4cb20e867f5b857392b54c3c79ecc43e7be99583c66db0a2b3a01"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/GialloAnticoTile_BaseColor.png",
+  "size": 6861270,
+  "sha256": "0f50427b882ef1edaf5c0d8c8a815633a123774d2228454c364a0571d3bba264"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/GialloAnticoTile_Normal.png",
+  "size": 3002891,
+  "sha256": "cc73e895c3986406fffd067e1693073a6dd9e7bac04bca3fc99685d8b3b7af4b"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/GialloAnticoTile_ORM.png",
+  "size": 3624989,
+  "sha256": "a44a7df908a7b04fb5c2fb933cf50c52e19cb5a29b508647a85d96b2805d1701"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/IasianRedTile_BaseColor.png",
+  "size": 4480692,
+  "sha256": "1a23793139f8a7c4b722779d0e0296b647bb2a8664c3e1006aa5733cbf567219"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/IasianRedTile_Normal.png",
+  "size": 2805139,
+  "sha256": "d12e3572a853ebed7206ea08b12284213e73d6b02e9dfbe1c82a5ced126193ef"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/IasianRedTile_ORM.png",
+  "size": 3392210,
+  "sha256": "185a7a6dd160d16930a6e3a746aa2930bd1c6159657df0960a58aa2be3914cc4"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/OnyxAlabasterTile_BaseColor.png",
+  "size": 5938915,
+  "sha256": "4b438f6b3c6972073844f125270e5d0098bc51fff6cc5bf7b30d1b2d69e5b1b5"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/OnyxAlabasterTile_Normal.png",
+  "size": 2538338,
+  "sha256": "6afc3cc16db07aeba6d4c9497332bcc8dca37d69b416a571dea988af4e7a87ac"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/OnyxAlabasterTile_ORM.png",
+  "size": 3200313,
+  "sha256": "151d4624184199a44dd5d264df3f01be2e638bd2c174ddf4bd458c1f9f1822c2"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/PavonazzettoVeined_BaseColor.png",
+  "size": 5268931,
+  "sha256": "67265dcbef77ac55be02eb78ea3421b5345553fa2f937b19eb8bca8e1c6ef8df"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/PavonazzettoVeined_Normal.png",
+  "size": 3561082,
+  "sha256": "cd179e840afe6411ad3337042c8192f2949ac6f1813fc377ebcdb1a5b12b90f7"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/PavonazzettoVeined_ORM.png",
+  "size": 4143971,
+  "sha256": "8be9adbb1d1cd34094a44ea1d50528d907937ba4041cf2f598c323fae4346959"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/PorphyrySpeckled_BaseColor.png",
+  "size": 5287804,
+  "sha256": "d509742cfcbb81e82330b682e2e30ff8de3d0c75c75fe5fed3e9fb4c62d2bbea"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/PorphyrySpeckled_Normal.png",
+  "size": 1911927,
+  "sha256": "7b1421bcd03410083b797e582fd9c7ed7d3415d9e706fa2b00e2566bcc962579"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/PorphyrySpeckled_ORM.png",
+  "size": 1913435,
+  "sha256": "5300c7a0fe7382d2a2b20e2b6fea281e783795370d561faa9fd06ec0c718cb2b"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/ProconnesianCool_BaseColor.png",
+  "size": 4400857,
+  "sha256": "46cb20a61a400b615d5c1a82486d4322e885d1677a622d745d5f95dcd647888d"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/ProconnesianCool_Normal.png",
+  "size": 3543109,
+  "sha256": "5df1a0d73fc009176c335b776e620e89184779c3309f31c676b3ead40a33b203"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/ProconnesianCool_ORM.png",
+  "size": 4084620,
+  "sha256": "ed57aa8ee0344e5243d00d48eb70b6ba44ef897301b90f6d51c9818d78e22c41"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/VerdeAnticoTile_BaseColor.png",
+  "size": 7630780,
+  "sha256": "09b9ccda91c7af9683308d16e366492bae023948218b02023dc05abf6b06c9ef"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/VerdeAnticoTile_Normal.png",
+  "size": 2795148,
+  "sha256": "e7bc655c574a7a50d01ac42c746b143817eb31d0eb279f134b8a33fec6a5e683"
+ },
+ {
+  "file": "District/Art/Shared/Marbles2/VerdeAnticoTile_ORM.png",
+  "size": 3473795,
+  "sha256": "cd204ff6a84b9d44093a7ccd02923f9048ee317a289bac5e666439441f3b2190"
+ },
+ {
+  "file": "District/Art/Shared/NarthexVaults.glb",
+  "size": 129654016,
+  "sha256": "eaf1977422adfd43741cadc0b951e53f198ce69c3c0e56c680adf6e45d238faa"
+ },
+ {
+  "file": "District/Art/Shared/NarthexVaults.placement.json",
+  "size": 3827,
+  "sha256": "d46ac2ded4b5e853eb5a7cba6185f1f52b4f7e7abe39bdb37caf5e2b664f2d15"
+ },
+ {
   "file": "District/Art/Shared/NaveArcade.collision.glb",
   "size": 36992,
   "sha256": "73b2cb220fbd299a45de5fe55fdd244dca0cbcd67da4a32186f19abfbacb3557"
@@ -1533,6 +1768,21 @@
   "file": "District/Art/Shared/SouthAisleBay.glb",
   "size": 276367556,
   "sha256": "c16e261e9e53779f4789285c591fdcc91ebd822baf2afceb3db4ff3cf2b5b3e7"
+ },
+ {
+  "file": "District/Art/Shared/Vault2/Vault2_BaseColor.png",
+  "size": 37876352,
+  "sha256": "9888ae98706d7e099ec51baf6aab781866c828f3a662d6005e2205f924efeeeb"
+ },
+ {
+  "file": "District/Art/Shared/Vault2/Vault2_Normal.png",
+  "size": 34398471,
+  "sha256": "9987543bf76689225a0c69e2ef9e64b87a9513f2ef51ed33bad9d67b7536bf6e"
+ },
+ {
+  "file": "District/Art/Shared/Vault2/Vault2_ORM.png",
+  "size": 41614549,
+  "sha256": "745287622df210936f59dd4fd9d85f3c5f40f354b0bbd86d7e80ca8f6f4e28e6"
  },
  {
   "file": "District/Art/Shared/Veins/bigio.jpg",
@@ -2113,120 +2363,5 @@
   "file": "Library/Swatches/white_marble_close.jpg",
   "size": 44360,
   "sha256": "d848d56d5bc49d881e84713fb66cf319b03c8abdc20918b5062e60d9ad9ffc90"
- },
- {
-  "file": "District/Art/Inlays/Alexander/source.jpg",
-  "size": 747860,
-  "sha256": "4d6ed28cc65c47da8db30eada6c28eb0166e0aeceacf3533598c26f3b974f564"
- },
- {
-  "file": "District/Art/Inlays/Armenia/source.jpg",
-  "size": 179480,
-  "sha256": "b24f616cf5f778e6748d80da28557c1235aa2ed04db752bc61bc078e4005bcd1"
- },
- {
-  "file": "District/Art/Inlays/Basil/source.jpg",
-  "size": 191293,
-  "sha256": "d63fac78fffe03c359011dd2a6d57f5e92fbed10612e6450f3e08f4b8671d53c"
- },
- {
-  "file": "District/Art/Inlays/Chrysostom/source.jpg",
-  "size": 613746,
-  "sha256": "ba8c7fa58497084a2e5df31207e0f6a0cdea712b3c0630e6f12261fcade3bbf7"
- },
- {
-  "file": "District/Art/Inlays/Dionysios/source.jpg",
-  "size": 175266,
-  "sha256": "5ed3a753fddf7c75dd2b215b1fec0eba2000efed278eeb8ac7f8833d5a9dd390"
- },
- {
-  "file": "District/Art/Inlays/Gabriel/source.jpg",
-  "size": 427428,
-  "sha256": "56c195879d850382f4c43b92b804931626adc2978d7549ee5dfabbb408a8fa12"
- },
- {
-  "file": "District/Art/Inlays/Komnenos/source.jpg",
-  "size": 969875,
-  "sha256": "d2e38454574af3e77b83af2d2e0c56041792d566588b679de5ca5e10eda5d043"
- },
- {
-  "file": "District/Art/Inlays/Nicholas/source.jpg",
-  "size": 197581,
-  "sha256": "d65630e03ba06b428dc7432cfe22b8fa3370605fe3dad3932596f0d9e686e2aa"
- },
- {
-  "file": "District/Art/Inlays/Theologian/source.jpg",
-  "size": 208233,
-  "sha256": "8945bec09199b16807267351fb2432832857fa4cda1b79e95e608caaacc2d64c"
- },
- {
-  "file": "District/Art/Inlays/Theophorus/source.jpg",
-  "size": 3785716,
-  "sha256": "58335326f2569882df8931bfbd7a8649805df2dcb722a7c2960349520759c60d"
- },
- {
-  "file": "District/Art/Inlays/Younger/source.jpg",
-  "size": 379465,
-  "sha256": "cc33b047a5936453d8845d448cc5606fee78108fad63e3ed0a17a91e064772b9"
- },
- {
-  "file": "District/Art/Inlays/Zoe/source.jpg",
-  "size": 1397641,
-  "sha256": "5375c6eef6297c7335e034b434b410d3f4b8a29c0d36358d9e7309e3bdbe02ca"
- },
- {
-  "file": "District/Art/Shared/AisleEndVault.glb",
-  "size": 145972728,
-  "sha256": "811bf2eb0ba15b16949081afdd405406f91b54113c9b08e7f3a8c020f46d3478"
- },
- {
-  "file": "District/Art/Shared/AisleEndVault.placement.json",
-  "size": 4203,
-  "sha256": "955b455d21ec6780cffcdc02b9f83178236bcec7f92e93f49ddc16d27223f5ee"
- },
- {
-  "file": "District/Art/Shared/Marbles2/PavonazzettoVeined_BaseColor.png",
-  "size": 5268931,
-  "sha256": "67265dcbef77ac55be02eb78ea3421b5345553fa2f937b19eb8bca8e1c6ef8df"
- },
- {
-  "file": "District/Art/Shared/Marbles2/PavonazzettoVeined_Normal.png",
-  "size": 3561082,
-  "sha256": "cd179e840afe6411ad3337042c8192f2949ac6f1813fc377ebcdb1a5b12b90f7"
- },
- {
-  "file": "District/Art/Shared/Marbles2/PavonazzettoVeined_ORM.png",
-  "size": 4143971,
-  "sha256": "8be9adbb1d1cd34094a44ea1d50528d907937ba4041cf2f598c323fae4346959"
- },
- {
-  "file": "District/Art/Shared/Marbles2/PorphyrySpeckled_BaseColor.png",
-  "size": 5287804,
-  "sha256": "d509742cfcbb81e82330b682e2e30ff8de3d0c75c75fe5fed3e9fb4c62d2bbea"
- },
- {
-  "file": "District/Art/Shared/Marbles2/PorphyrySpeckled_Normal.png",
-  "size": 1911927,
-  "sha256": "7b1421bcd03410083b797e582fd9c7ed7d3415d9e706fa2b00e2566bcc962579"
- },
- {
-  "file": "District/Art/Shared/Marbles2/PorphyrySpeckled_ORM.png",
-  "size": 1913435,
-  "sha256": "5300c7a0fe7382d2a2b20e2b6fea281e783795370d561faa9fd06ec0c718cb2b"
- },
- {
-  "file": "District/Art/Shared/Marbles2/ProconnesianCool_BaseColor.png",
-  "size": 4400857,
-  "sha256": "46cb20a61a400b615d5c1a82486d4322e885d1677a622d745d5f95dcd647888d"
- },
- {
-  "file": "District/Art/Shared/Marbles2/ProconnesianCool_Normal.png",
-  "size": 3543109,
-  "sha256": "5df1a0d73fc009176c335b776e620e89184779c3309f31c676b3ead40a33b203"
- },
- {
-  "file": "District/Art/Shared/Marbles2/ProconnesianCool_ORM.png",
-  "size": 4084620,
-  "sha256": "ed57aa8ee0344e5243d00d48eb70b6ba44ef897301b90f6d51c9818d78e22c41"
  }
 ]

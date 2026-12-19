@@ -1,0 +1,65 @@
+{
+  "asset": "AislePierPassage",
+  "what": "Hagia Sophia about AD 1150, ground level: mosaic of one passage through a main pier of the aisles. The barrel vault of the passage (gold ground, patterned bands along both springings and along the crown) and the two upper pier faces above the cornice, each with an archivolt band round the passage arch: one face closes the central aisle bay, the other the end compartment. Surfaces above the springing only.",
+  "files": {
+    "model": "AislePierPassage.glb",
+    "blend": "AislePierPassage.blend",
+    "textures": "Textures/EndGold_*, EndArchBand_* (shared with AisleEndVault)",
+    "source": "Source/build_passage.py (uses build_vaults.py, dims.py and SouthAisleBay/Source/layout.py)"
+  },
+  "units": "metres",
+  "axes": {
+    "blender": "+X toward the apse, +Y away from the long axis, +Z up; floor at Z = 0",
+    "glb": "glTF Y-up: glTF X = Blender X, glTF Y = Blender Z, glTF Z = -Blender Y",
+    "handedness_note": "Right-handed; as modelled this is the NORTH-EAST pier. Symmetric about the passage axis except for the outline of the two faces, which follows the vaults they meet: use a mirror in X for the western piers and in Y for the southern ones, flipping winding."
+  },
+  "local_origin": "on the pier face toward the central bay, on the passage axis: church X 11.20, 25.855 from the long axis",
+  "anchor": {
+    "name": "dome centre at pavement",
+    "local": [
+      -11.2,
+      -25.855,
+      0.0
+    ]
+  },
+  "plan_m": {
+    "length_through_pier": 7.788,
+    "clear_width": 5.97,
+    "district_reference": "Tower_* x0 11.20, x1 18.988; passage between y 22.87 and 28.84 (Tools/marble.py main_piers)"
+  },
+  "key_levels_m": {
+    "springing": 7.72,
+    "passage_crown": 10.705,
+    "face_toward_bay_rises_to": "the bay's own soffit: its vault edge (12.17 at mid span) and the strip vaults either side",
+    "face_toward_end_compartment_rises_to": 12.577
+  },
+  "extents_local": [
+    [
+      0.0,
+      -8.505,
+      7.713
+    ],
+    [
+      7.788,
+      9.469,
+      12.577
+    ]
+  ],
+  "triangles": 5164,
+  "objects": {
+    "Passage_Barrel": 1440,
+    "Passage_BarrelBands": 720,
+    "Passage_Faces": 2780,
+    "Passage_ArchBands": 224
+  },
+  "replaces_in_district": "In main_piers (Tools/marble.py): a.spandrel('GoldVault',0,0,7.71,3.088,7.95,13.236,...) and its BlueSmalt and RedSmalt arcs at ground level, and the GoldVault boxes on the pier faces above the cornice toward the bay and toward the end compartment. Your half span is 3.088 against my 2.985 (the pier faces at 22.87 and 28.84) and your crown 10.712 against my 10.705. Gallery level not covered.",
+  "not_done": [
+    "Not imported into Unreal or fitted against the district meshes; checked in three Blender renders (Preview/P1..P3).",
+    "The face toward the end compartment covers only from 0.48 m inside the nave-side column line to the window wall; the part nearer the nave is left to the district.",
+    "Faces stop at the soffit line computed from the bay and end-vault formulas; if the placed vaults differ by more than a few millimetres a sliver could show."
+  ],
+  "uncertainties": [
+    "Decoration of the passage (bands at springing and crown) is CONJECTURE on the pattern of the bay's barrel vault.",
+    "Plan from the district as built."
+  ]
+}

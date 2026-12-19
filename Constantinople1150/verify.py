@@ -44,7 +44,7 @@ def check_sources():
     for font in (art/'Reference'/'Fonts').glob('*/Source.txt'):
         for code,name in re.findall(r'^([0-9a-f]{64})  (.+)$',font.read_text('utf8'),re.M):
             verify(font.parent/name.strip(),code)
-    for folder in ('District/Tools','City/Source','Library','Furnishings/Lighting/Source','SouthAisleBay/Source','NaveArcade/Source','AisleVaults/Source'):
+    for folder in ('District/Tools','City/Source','Library','Furnishings/Lighting/Source','SouthAisleBay/Source','NaveArcade/Source','AisleVaults/Source','NarthexVaults/Source'):
         for script in (root/folder).glob('*.py'):
             compile(script.read_text('utf-8-sig'),str(script),'exec')
 
@@ -90,10 +90,14 @@ def check_scene():
         check((art/'Textures'/(surface+'.png')).is_file(),surface)
     for page in ('Actions','KeysEN','KeysPT','SourcesEN','SourcesPT','PlanEN','PlanPT','Neighbourhood','AreaShade','ReadEN','ReadPT','PlaceEN','PlacePT'):
         check((art/'Guide'/(page+'.png')).is_file(),page)
-    for key in ('Bread','BreadWalk','BreadTrade','Shoulder','BakeryFilm','Landmarks','Circuit','LightDesk','LightSweep','Plaques','PlaqueText','Minimap','MarketLight','StoneLight','Lantern','Sightline','Portrayal','WalkFilm','Witnesses','Smalt','AvatarRun','Flight','PorticoVault','CloakLight'):
+    for key in ('Bread','BreadWalk','BreadTrade','Shoulder','BakeryFilm','Landmarks','Circuit','LightDesk','LightSweep','Plaques','PlaqueText','Minimap','MarketLight','StoneLight','Lantern','Sightline','Portrayal','WalkFilm','Witnesses','Smalt','AvatarRun','Flight','PorticoVault','CloakLight','RelicStudy','RenewalFlight','PorchFlight','PorchChecks','PierVaults','HallVaults','LimeFlight','CrownFlight'):
         path=district/'Saved'/'DistrictReview'/(key+'.json')
         check(path.is_file() and read(path)['stops'],key)
     plan=district/'Saved'/'DistrictReview'
+    renewal=read(plan/'RenewalFlight.json')['stops']
+    check(len(renewal)==29 and all(x[7] for x in renewal),'Architectural views')
+    check(sum(a[0]=='DoubleArmRelic' for a in scene['actors'])==1,'Exaltation relic')
+    check(len([a for a in scene['actors'] if a[0].startswith('SquarePost')])==8,'Revetted pier count')
     flight=read(plan/'Flight.json')['stops']
     check(len(flight)==4 and flight[1][1:6]==flight[3][1:6] and flight[1][9]==flight[3][9] and flight[2][8], 'Flight pair')
     take=read(plan/'WalkFilm.json')['stops']

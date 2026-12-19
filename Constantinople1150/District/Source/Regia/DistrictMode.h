@@ -100,6 +100,9 @@ public:
     int32 Area=INDEX_NONE,PendingArea=INDEX_NONE,Nearby=INDEX_NONE,Reading=INDEX_NONE;
     float AreaTime=0.f,AreaDwell=0.f;
     bool bSignsHidden=false;
+    static constexpr int32 Relic=1000;
+    static FVector RelicFocus(){return FVector(3390.,0.,191.1);}
+    float RelicView=0.f;
     int32 ReadChecks=0;
     void FindSite(AVisitor* V,APlayerController* PC,float Dt);
     bool UsePlaque(AVisitor* V,bool Open,bool Close,bool Pad);
@@ -122,7 +125,7 @@ public:
     bool bMapPad=false;
     TWeakObjectPtr<APassers> Pedestrians;
     UPROPERTY() TObjectPtr<URegiaAcoustics> Acoustics;
-    static constexpr int32 ReviewBuild=87;
+    static constexpr int32 ReviewBuild=88;
     bool bFlying=false,bFlyCollide=false,bFreeze=false,bFast=false;
     FVector FlyVelocity=FVector::ZeroVector;
     FVector FlyEye=FVector::ZeroVector,Parked=FVector::ZeroVector;
