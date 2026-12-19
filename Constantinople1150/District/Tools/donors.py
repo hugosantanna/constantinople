@@ -6,7 +6,7 @@ photograph, published readings and reconstruction limits see the sources.
 """
 from math import pi,cos,sin
 import numpy as np
-from shapely.geometry import Polygon,box,LineString
+from shapely.geometry import Polygon,box
 from shapely.affinity import scale,translate
 from shapely.ops import unary_union
 from archscript import form,WIDTH
@@ -27,7 +27,8 @@ REPEATS=20
 SECTORS=REPEATS*4
 HALF=2.874
 RUBY=(113,10,8)
-MOSS=(11,48,24)
+MOSS=(4,17,14)
+AZURE=(35,139,251)
 
 def lunette(radius,base):
     angles=np.linspace(pi,0.,SECTORS+1)
@@ -50,7 +51,13 @@ def titles():
             for c,w in zip(group,weights):
                 width=span*w/sum(weights)
                 z=top-i*dy-height
-                letter=scale(form(c),width,height,origin=(0.,0.))
+                # A second squeeze by WIDTH would make the iota only 3 mm
+                # wide. Keep its upright at just over one row of glass.
+                shape=form(c)
+                if c=='Ι':
+                    shape=scale(shape,2.7,1.,origin=(.5,.5))
+                letter=scale(shape,width,height,origin=(0.,0.))
+                letter=letter.buffer(.00085,join_style=2,mitre_limit=1.4)
                 signs.append(translate(letter,start,z))
                 start+=width
     line(-2.025,8.276,'ΙΟΥϹΤΙΝΙΑΝΟϹ')
@@ -60,7 +67,7 @@ def titles():
     line(2.078,8.131,'ΜΕΓΑϹΒΑϹ')
     for i,c in enumerate('ΙΛΕΥϹ'):
         line(2.037+.069*i,7.286,c,.094)
-    return unary_union(signs)
+    return unary_union(signs).simplify(.000093)
 
 WIDTH_ART=4.899
 HEIGHT_ART=3.303
@@ -101,7 +108,7 @@ def glass(p):
     inside=lunette(R-MARGIN,BASE+MARGIN)
     # Remove nearly collinear points where two serif strokes meet. Use
     # these same outlines for the glass cutouts and the inserted letters.
-    writing=titles().simplify(.000093)
+    writing=titles()
     assert inside.contains(writing),writing.difference(inside).bounds
     # The reds at the edge are separate tesserae in the same plane. Four
     # courses of ground darken from the feet towards the back of the scene.
@@ -165,18 +172,19 @@ def glass(p):
 def chain(x,y,w,h):
     """Four round leaves around a square. Corners link adjacent squares."""
     for a,b in ((1,0),(0,1),(-1,0),(0,-1)):
-        cx=x+a*.233*w
-        cy=y+b*.233*h
-        yield GILT,circ(cx,cy,.107*h,12)
-        yield MOSS,circ(cx,cy,.155*h,12)
-    yield GOLD,box(x-.174*w,y-.174*h,x+.174*w,y+.174*h)
-    yield NAVY,box(x-.213*w,y-.213*h,x+.213*w,y+.213*h)
+        cx=x+a*.181*w
+        cy=y+b*.181*h
+        yield GILT,circ(cx,cy,.119*h,12)
+        yield BLACK,circ(cx,cy,.161*h,12)
+    yield GILT,box(x-.129*w,y-.129*h,x+.129*w,y+.129*h)
+    yield BLACK,box(x-.174*w,y-.174*h,x+.174*w,y+.174*h)
 
 def vault_pattern():
     """A single pair of repeats across the barrel, in unrolled metres."""
     width=pi*R/REPEATS
-    rim=.178
-    h=(DEPTH-2.*rim)/4.
+    rim=.154
+    depth_steps=5
+    h=(DEPTH-2.*rim)/depth_steps
     cells=[]
     span=2*width
     for d in (0.,DEPTH-rim):
@@ -190,24 +198,28 @@ def vault_pattern():
                      (GOLD,lozenge(cx,cy,width*.25,rim*.48))]
             cells.extend(field(box(a,d,a+.5*width,d+rim),details,NAVY))
     for i in range(2):
-        for j in range(4):
+        for j in range(depth_steps):
             x=(i+.5)*width
             y=rim+(j+.5)*h
             tablet=box(i*width,rim+j*h,(i+1)*width,rim+(j+1)*h)
             details=[]
             for a in (i*width,(i+1)*width):
                 for b in (rim+j*h,rim+(j+1)*h):
-                    details.extend([(GILT,box(a-.017,b-.017,a+.017,b+.017)),
-                                    (MOSS,lozenge(a,b,.064,.064))])
-                    details.append((MOSS,LineString([(x,y),(a,b)]).buffer(.014,cap_style=2)))
+                    details.extend([(GILT,box(a-.024,b-.019,a+.024,b+.019)),
+                                    (RUBY,lozenge(a,b,.066,.053))])
+                    for u in (.41,.71):
+                        px=a+u*(x-a)
+                        py=b+u*(y-b)
+                        details.extend([(MOSS,box(px-.012,py-.011,px+.012,py+.011)),
+                                        (BLACK,box(px-.031,py-.025,px+.031,py+.025))])
             # The central ornament sits in front of the links.
             if (i+j)%2:
-                middle=[(GOLD,box(x-.048,y-.048,x+.048,y+.048)),
-                        (BLACK,box(x-.078,y-.078,x+.078,y+.078)),
-                        (GILT,lozenge(x,y,.135,.135)),
-                        (RUBY,lozenge(x,y,.178,.178))]
+                middle=[(GOLD,box(x-.043,y-.038,x+.043,y+.038)),
+                        (BLACK,box(x-.069,y-.059,x+.069,y+.059)),
+                        (GILT,lozenge(x,y,.131,.112)),
+                        (RUBY,lozenge(x,y,.164,.136))]
             else:middle=list(chain(x,y,width,h))
-            cells.extend(field(tablet,middle+details,GOLD))
+            cells.extend(field(tablet,middle+details,(167,96,51)))
     # Never span a chord with a single triangle. At both lips these
     # divisions match the profile of the lunette, without a floating rim.
     steps=2*SECTORS//REPEATS
@@ -286,30 +298,21 @@ def returns(p):
         side=p.sub(sign*HALF,BACK+DEPTH*.5,0.,-angle)
         side.face('GoldVault',[(-DEPTH*.5,0,SPRING),(-DEPTH*.5,0,10.662),
                                (DEPTH*.5,0,10.662),(DEPTH*.5,0,SPRING)])
-        p.box('BlueSmalt',sign*mid,(BACK+FRONT)*.5,BASE,w,DEPTH,height,
+        p.box('Chalk',sign*mid,(BACK+FRONT)*.5,BASE,w,DEPTH,height,
               omit=(int(sign<0),2,3,5))
         for v in (0.,height-.07):
-            f.box('Proconnesian',0.,-.195,v,DEPTH+.054,.477,.07,.011)
-            f.box('Chalk',0.,-.195,v+.023,DEPTH+.071,.498,.027,.005)
-        # The relief on each long side has five motifs. The narrow ends
-        # use one each. Their rhythm follows the long side rather than
-        # stretching a corner pattern across the entire wall.
-        for q,n,width in ((f,5,DEPTH),(p.sub(sign*mid,FRONT,BASE),1,w)):
-            q.face('BlueSmalt',[(-width*.5,0.,.07),(-width*.5,0.,height-.07),
-                                 (width*.5,0.,height-.07),(width*.5,0.,.07)])
+            f.box('Proconnesian',0.,-.195,v,DEPTH+.089,.477,.07,.009)
+            if v==0.:
+                f.box('Chalk',0.,-.195,v+.018,DEPTH+.105,.495,.027,.005)
+        # The two short faces continue the same vine around each corner.
+        # For the spiral and berries see the Myrabella photograph.
+        from plaster_vine import relief,ovolo
+        for q,n,width in ((f,4,DEPTH),(p.sub(sign*mid,FRONT,BASE),1,w)):
+            q.face('Chalk',[(-width*.5,0.,.07),(-width*.5,0.,height-.07),
+                            (width*.5,0.,height-.07),(width*.5,0.,.07)],c=AZURE)
+            ovolo(q,width,height-.035)
             for k in range(n):
-                cx=width*((k+.5)/n-.5)
-                h=.5*height
-                for a in range(4):
-                    shift=.5*pi*a
-                    points=[]
-                    for dx,dy in ((0,.008),(.049,.061),(.06,.105),(.038,.152),
-                                  (0,.17),(-.038,.152),(-.06,.105),(-.049,.061)):
-                        points.append((cx+dx*cos(shift)-dy*sin(shift),
-                                       h+dx*sin(shift)+dy*cos(shift)))
-                    q.profile('Chalk',points,.007,.034,c=.893)
-                q.rod('Giallo',(cx,.018,h),(cx,.048,h),.04,n=12)
-                q.rod('Chalk',(cx,.035,h),(cx,.058,h),.026,n=12)
+                relief(q,width*(k/n-.5),.07,width/n,height-.14,grapes=(k+sign)%3==0)
 
 def build(p,w):
     recipe=surfaces['GoldVault']
@@ -332,8 +335,9 @@ def views(p):
         ['Lamp',p.x,34.245,0.,65.42,-90.,2.66,True,True,61.5]])
     inspection('DonorFlight',[
         ['Offering',p.x,34.294,6.228,1.0,-90.,3.1,True,False,96.],
-        ['Church',p.x-1.53,33.398,6.218,-.6,-90.,2.2,True,False,101.],
-        ['City',p.x+1.53,33.398,6.218,-.6,-90.,2.2,True,False,101.],
-        ['Mother',p.x,33.47,6.437,.4,-90.,2.2,True,False,60.],
+        ['Church',p.x-1.53,33.733,6.239,.9,-90.,2.2,True,False,100.],
+        ['City',p.x+1.53,33.733,6.239,.9,-90.,2.2,True,False,100.],
+        ['Mother',p.x,33.94,6.38,0.,-90.,2.2,True,False,96.],
+        ['Child',p.x,33.17,6.677,.6,-90.,2.2,True,False,54.],
         ['Soffit',p.x,34.15,5.72,47.,-90.,2.31,True,False,97.],
-        ['Return',p.x-.933,33.952,5.266,-2.,-136.,2.2,True,False,74.]])
+        ['Return',p.x-.933,33.488,5.137,-1.,-152.,2.2,True,False,76.]])
