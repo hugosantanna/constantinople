@@ -82,6 +82,46 @@ namespace ArrivalWater
         const double Roll=FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan(-PY/YY)),-8.,8.);
         return FTransform(FRotator(Pitch,Yaw,Roll),Centre);
     }
+    // The cooked PierLine2_0 pivots at a fixed post. Its far cap centre,
+    // in centimetres, comes from Tools/ships.py secure() and the grip in
+    // TideModel. Reuse the continuous hemp UVs and the actual bowed cable.
+    const FVector Cord(136.25858,154.41385,-140.52421);
+
+    static FVector Stem(int32 End)
+    {
+        // Two turns below the brass cap on MarketSkiff0's raked stem.
+        return End?FVector(289.25,0.,129.4):FVector(291.29,0.,136.6);
+    }
+
+    static FTransform Bridle(const FTransform& Boat,int32 End)
+    {
+        // Outer piles and their rope wraps, from Tools/wharf.py.
+        const FVector Post=End?Shore(22.816,44.666,Deck+1.255):Shore(17.984,44.666,Deck+1.098);
+        const FVector Span=Boat.TransformPosition(Stem(End))-Post;
+        // A falling stem takes up slack. Scale the vertical sag first,
+        // then solve the horizontal stretch to put the eye on the stem.
+        const double Ease=FMath::Clamp(1.05+.011*((End?272.:262.)-Span.Size()),.875,1.225);
+        const double Reach=FMath::Sqrt(FMath::Max(.01,
+            (Span.SizeSquared()-FMath::Square(Cord.Z*Ease))/Cord.SizeSquared2D()));
+        const FVector Scale(Reach,Reach,Ease);
+        // Match yaw and elevation independently so the sag stays down.
+        const auto Swing=Span.ToOrientationQuat()*(Cord*Scale).ToOrientationQuat().Inverse();
+        return FTransform(Swing,Post,Scale);
+    }
+
+    static UStaticMeshComponent* CopySurface(AActor& Owner,UStaticMeshComponent* Source)
+    {
+        auto* Part=NewObject<UStaticMeshComponent>(&Owner);
+        Part->SetMobility(EComponentMobility::Movable);
+        Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Part->SetCanEverAffectNavigation(false);
+        Part->SetGenerateOverlapEvents(false);
+        Part->SetStaticMesh(Source->GetStaticMesh());
+        for(int32 I=0;I<Source->GetNumMaterials();++I)
+            Part->SetMaterial(I,Source->GetMaterial(I));
+        Part->SetCastShadow(true);
+        return Part;
+    }
 }
 
 // Keep the wake in the same local wave field as the pier posts and the
@@ -107,6 +147,13 @@ void FHarbourWater::ArrivalWake(float Elapsed,float Dt)
 struct FArrivalRig
 {
     TWeakObjectPtr<UStaticMeshComponent> Hull;
+    TWeakObjectPtr<UStaticMeshComponent> Lines[2];
+    bool Tied=false;
+    void MoveLines(const FTransform& Boat)
+    {
+        for(int32 I=0;I<2;++I)if(auto* Line=Lines[I].Get())
+            Line->SetWorldTransform(ArrivalWater::Bridle(Boat,I));
+    }
     FVector Eye=FVector::ZeroVector;
     FRotator Look=FRotator::ZeroRotator;
     float Lens=77.f;
@@ -119,29 +166,61 @@ bool FArrivalVoyage::Begin(AActor& Owner)
     if(!World)return false;
     // Borrow only the cooked asset and its finishes. Do not touch the
     // original boat's rigid body, mooring lines, transform or ownership.
+    UStaticMeshComponent* Source=nullptr;
+    UStaticMeshComponent* Cord=nullptr;
     for(TActorIterator<AStaticMeshActor> It(World);It;++It)
     {
-        if(!It->ActorHasTag(TEXT("Berth1")))continue;
-        auto* Source=It->GetStaticMeshComponent();
-        if(!Source||!Source->GetStaticMesh())continue;
-        auto* Hull=NewObject<UStaticMeshComponent>(&Owner);
-        Hull->SetMobility(EComponentMobility::Movable);
-        Hull->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        Hull->SetCanEverAffectNavigation(false);
-        Hull->SetGenerateOverlapEvents(false);
-        Hull->SetStaticMesh(Source->GetStaticMesh());
-        for(int32 I=0;I<Source->GetNumMaterials();++I)
-            Hull->SetMaterial(I,Source->GetMaterial(I));
-        Hull->SetCastShadow(true);
-        Rig=MakeShared<FArrivalRig>();
-        Rig->Hull=Hull;
-        SetTime(0.f);
-        Hull->RegisterComponent();
-        UE_LOG(LogTemp,Display,TEXT("REGIA arrival skiff %s entering Mangana"),*Source->GetStaticMesh()->GetName());
-        return true;
+        auto* Part=It->GetStaticMeshComponent();
+        if(!Part||!Part->GetStaticMesh())continue;
+        if(It->ActorHasTag(TEXT("Berth1")))Source=Part;
+        if(It->ActorHasTag(TEXT("PierLine2_0")))Cord=Part;
+        if(Source&&Cord)break;
     }
-    UE_LOG(LogTemp,Warning,TEXT("REGIA arrival could not find the Berth1 skiff"));
-    return false;
+    if(!Source)
+    {
+        UE_LOG(LogTemp,Warning,TEXT("REGIA arrival could not find the Berth1 skiff"));
+        return false;
+    }
+    auto* Hull=ArrivalWater::CopySurface(Owner,Source);
+    Rig=MakeShared<FArrivalRig>();
+    Rig->Hull=Hull;
+    SetTime(0.f);
+    Hull->RegisterComponent();
+    // Register both lines once, before play. At landing they need only
+    // visibility and a transform. A missing rope cannot block the voyage.
+    if(Cord)
+    {
+        const auto Berth=ArrivalWater::Afloat(ArrivalWater::Course(Duration),nullptr);
+        for(int32 I=0;I<2;++I)
+        {
+            auto* Line=ArrivalWater::CopySurface(Owner,Cord);
+            Rig->Lines[I]=Line;
+            Line->SetVisibility(false);
+            Line->SetWorldTransform(ArrivalWater::Bridle(Berth,I));
+            Line->RegisterComponent();
+        }
+    }
+    UE_LOG(LogTemp,Display,TEXT("REGIA arrival skiff %s entering Mangana"),*Source->GetStaticMesh()->GetName());
+    return true;
+}
+
+void FArrivalVoyage::TieUp()
+{
+    if(!Rig||Rig->Tied||!Rig->Hull.IsValid())return;
+    Rig->Tied=true;
+    Rig->MoveLines(Rig->Hull->GetComponentTransform());
+    for(auto& Line:Rig->Lines)if(Line.IsValid())Line->SetVisibility(true);
+}
+
+bool FArrivalVoyage::AtBerth() const
+{
+    if(!Rig||!Rig->Tied||!Rig->Hull.IsValid())return false;
+    const auto* Hull=Rig->Hull.Get();
+    const auto Target=ArrivalWater::Afloat(ArrivalWater::Course(Duration),nullptr).GetLocation();
+    if(!Hull->IsRegistered()||!Hull->IsVisible()||FVector::Dist2D(Hull->GetComponentLocation(),Target)>1.)return false;
+    for(const auto& Line:Rig->Lines)
+        if(!Line.IsValid()||!Line->IsRegistered()||!Line->IsVisible())return false;
+    return true;
 }
 
 void FArrivalVoyage::SetTime(float Seconds,const FHarbourWater* Surface)
@@ -152,6 +231,7 @@ void FArrivalVoyage::SetTime(float Seconds,const FHarbourWater* Surface)
     const double T=FMath::Clamp(double(Seconds),0.,double(Duration));
     const auto Boat=ArrivalWater::Afloat(ArrivalWater::Course(T),Surface);
     Hull->SetWorldTransform(Boat);
+    if(Rig->Tied){Rig->MoveLines(Boat);return;}
     // The passenger sits aft of the centre thwart, then rises and steps
     // to the stem. Compensate roll with the neck, retain the actual deck
     // height and a little motion of the horizon instead of a rigid lens.
@@ -186,7 +266,11 @@ void FArrivalVoyage::Camera(FMinimalViewInfo& Out) const
 
 void FArrivalVoyage::Release()
 {
-    if(Rig)if(auto* Hull=Rig->Hull.Get())Hull->DestroyComponent();
+    if(Rig)
+    {
+        for(auto& Line:Rig->Lines)if(Line.IsValid())Line->DestroyComponent();
+        if(auto* Hull=Rig->Hull.Get())Hull->DestroyComponent();
+    }
     Rig.Reset();
 }
 
@@ -295,6 +379,16 @@ bool FArrivalVoyage::Verify(FString& Report)
     const auto Skip=ArrivalWater::Afloat(ArrivalWater::Course(Duration),nullptr);
     if(FVector::Dist2D(Previous,Skip.GetLocation())>.01||FVector::DotProduct(Skip.GetUnitAxis(EAxis::X),Outward)>-.999||
        FVector::Dist2D(Landing(),Clerk())<150.)return Fail(TEXT("skip or landing orientation"));
+
+    for(int32 EndIndex=0;EndIndex<2;++EndIndex)
+    {
+        const auto Cable=ArrivalWater::Bridle(Skip,EndIndex);
+        const auto Knot=Skip.TransformPosition(ArrivalWater::Stem(EndIndex));
+        const auto EndPoint=Cable.TransformPosition(ArrivalWater::Cord);
+        if(Cable.ContainsNaN()||FVector::Dist(Knot,EndPoint)>.1||
+            Cable.GetScale3D().GetMin()<.8||Cable.GetScale3D().GetMax()>1.3)
+            return Fail(TEXT("mooring or cable length"));
+    }
 
     // Endpoints sampled from the six equipped poses in the starting row.
     // The side-on lance and the small gap at 4:3 are the limiting cases.

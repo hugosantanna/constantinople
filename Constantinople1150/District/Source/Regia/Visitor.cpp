@@ -456,7 +456,7 @@ void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
         Pawn->Arm>=(Lit?82.f:67.f)&&T.Grip<=.01f)
     {
         if(!StreetKit)StreetKit=MakeShared<FStreetKit>();
-        StreetKit->Fit(*this,*Figure,Mode->StreetGear);
+        StreetKit->Fit(*this,*Figure,Mode->StreetGear,Pawn->Arm);
     }
     else if(StreetKit)StreetKit->Hide();
 }

@@ -78,12 +78,49 @@ static UProceduralMeshComponent* Ledger(APassers& Owner)
     for(double U:{-6.45,1.03})
         B.Rod({{U,19.92,3.93},{U,20.11,4.34},{U,20.54,4.5},{U,20.83,4.32},{U,21.03,3.95}},
               .144,Dark,EFinish::Leather,6);
-    // A scored lozenge on the back leaves the worn edge readable in silhouette.
-    for(double S:{1.,.76})
-        B.Rod({{-9.27-2.03*S,14.6,2.59},{-9.27,14.6+4.05*S,2.59},
-               {-9.27+2.03*S,14.6,2.59},{-9.27,14.6-4.05*S,2.59},{-9.27-2.03*S,14.6,2.59}},
-              .087,S==1.?Dark:Bronze,EFinish::Timber,5);
-    B.Stud({-9.27,14.6,2.59},{.65,1.24,.16},Brass,EFinish::Metal);
+    // The Blue Knot starts here. The clerk keeps the folded linen under
+    // the register's two cords, with a fleck of crust in the second knot.
+    // Small ridges flatten against the ties and curl at the exposed fold.
+    auto Linen=[](double S,double T)
+    {
+        const double U=FMath::Abs(S);
+        const double X0=-10.68+3.36*S+.114*S*FMath::Sin(9.*T+.8);
+        const double Y0=9.19+10.17*T+.164*S+.083*FMath::Sin(11.*S);
+        const double Fold=1.-.40*FMath::Exp(-21.*S*S)+U*(.065*FMath::Cos(17.*T+5.*S)+.076*FMath::Cos(20.*S));
+        const double Edge=(1.-Ease(U,.87,1.))*Ease(T,0.,.08)*(1.-Ease(T,.92,1.));
+        return FVector(X0,Y0,2.637-Edge*(Fold+.052*FMath::Sin(5.9*S-12.*T)));
+    };
+    B.Grid(EFinish::Cloth,17,15,false,[&](int32 I,int32 J)->FPoint
+    {
+        const double S=I/8.-1.,T=J/14.;
+        return {Linen(S,T),I==2||I==14?0xb48a5dU:0xe7cc98U,
+                .89+.075*FMath::Sin(2.76*I)+.032*FMath::Cos(1.71*J+I)};
+    });
+    // A rolled hem and loose ends break the straight edge of the tablet.
+    TArray<FVector> Hem;
+    for(int32 I=0;I<=12;++I)Hem.Add(Linen(-.868,.08+.07*I)-FVector(0.,0.,.017));
+    B.Rod(Hem,.112,Flax,EFinish::Cloth,6);
+    for(int32 I=0;I<7;++I)
+    {
+        const auto A=Linen(-.866,.144+.046*I+(I>2?.328:0.));
+        const double Fray=.57+.31*FMath::Sin(I*3.8);
+        B.Rod({A,A+FVector(-.36,.038,-.09),A+FVector(-Fray,-.081,-.17-.23*Fray)},
+              0.,Flax,EFinish::Cloth,5,{.079,.054,.024});
+        const double T=.108+.123*I;
+        const auto Stitch=FVector(0.,0.,.061);
+        B.Rod({Linen(.62,T)-Stitch,Linen(.64,T+.066)-Stitch},.062,0x986944,EFinish::Cloth,5);
+    }
+    for(double V:{12.63,15.94})
+    {
+        const FVector O(-10.68,V,1.62);
+        for(double S:{-1.,1.})
+            B.Rod({O+FVector(S*.23,-.83,.18),O+FVector(S*.56,-.34,-.11),
+                   O+FVector(S*.42,.21,-.36-S*.23),O+FVector(-S*.34,.39,-.39-S*.23),
+                   O+FVector(-S*.55,.02,.12),O+FVector(-S*.25,-.59,-.08)},
+                  .199,S>0.?Thread:LightThread,EFinish::Cloth,7);
+    }
+    B.Stud({-11.43,15.78,1.39},{.51,.235,.213},0xc98438,EFinish::Timber,7);
+    B.Stud({-11.74,15.87,1.33},{.27,.194,.188},0xffda86,EFinish::Timber,6);
     for(double U:{-10.91,-10.45})
     {
         for(double Side:{-1.,1.})
@@ -92,7 +129,9 @@ static UProceduralMeshComponent* Ledger(APassers& Owner)
             for(int32 I=0;I<=42;++I)
             {
                 const double T=I/42.,A=Side*Tau*6.*T;
-                Cord.Add({U+Side*.097*FMath::Cos(A),7.56+13.64*T,2.39+.097*FMath::Sin(A)});
+                const double V=7.56+13.64*T;
+                const double H=2.39-.59*Ease(V,8.56,9.91)*(1.-Ease(V,18.64,20.02));
+                Cord.Add({U+Side*.097*FMath::Cos(A),V,H+.097*FMath::Sin(A)});
             }
             B.Rod(Cord,.12,Side<0.?Thread:LightThread,EFinish::Cloth,5);
         }
@@ -205,6 +244,7 @@ struct FArrivalClerk
     {
         using namespace QuayScribe;
         Clock+=Dt;
+        const bool Acquire=Speaking&&!WasSpeaking&&Seen<.94;
         if(Speaking&&!WasSpeaking)
         {
             Line=0.;
@@ -214,7 +254,9 @@ struct FArrivalClerk
         WasSpeaking=Speaking;
         Line+=Dt;
         const double Near=1.-Ease(Eye.Size2D(),510.,1030.);
-        Seen=FMath::Lerp(Seen,Near,1.-FMath::Exp(-7.2*Dt));
+        // At a camera cut the passenger is already under the reader's eyes.
+        // During a continuous approach the pupils still move ahead of the chin.
+        Seen=Acquire?Near:FMath::Lerp(Seen,Near,1.-FMath::Exp(-7.2*Dt));
         const double Say=Speaking?Ease(Line,.04,.43)*(1.-Ease(Line,2.74,3.68)):0.;
         // Raise the offered hand for the question. Answer the visitor with
         // a smaller motion and a deeper nod after the register closes.
@@ -240,7 +282,7 @@ struct FArrivalClerk
         const FVector ToEye=Eye-FVector(1.4,10.4,160.4);
         const double Look=FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(-ToEye.X,ToEye.Y)),-34.,34.);
         const double Lift=FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(ToEye.Z,ToEye.Size2D())),-34.,16.);
-        const double Catch=1.-FMath::Exp(-9.2*Dt);
+        const double Catch=Acquire?1.:1.-FMath::Exp(-9.2*Dt);
         Yaw=FMath::Lerp(Yaw,FMath::Lerp(-15.,Look,Seen),Catch);
         Pitch=FMath::Lerp(Pitch,FMath::Lerp(-31.,Lift,Seen),Catch);
         for(int32 I:{Rig.Neck,Rig.Head})
@@ -251,7 +293,6 @@ struct FArrivalClerk
         }
         const double Dart=FMath::Clamp(FMath::Lerp(-15.,Look,Near)-Yaw,-8.,8.);
         const double Tilt=FMath::Clamp(FMath::Lerp(-37.,Lift,Near)-Pitch-Nod,-9.,9.);
-        const double Blink=SpeakBlink();
         // Both pupils follow the passenger through the swell. Work from
         // this frame's local chain before refreshing the whole skeleton.
         FTransform Head=FTransform::Identity;
@@ -266,14 +307,22 @@ struct FArrivalClerk
             const auto Scan=Z(Dart)*X(Tilt)*FQuat::Slerp(FQuat::Identity,P[I].GetRotation(),.34);
             P[I].SetRotation(FQuat::Slerp(Scan,Aim,Contact));
         }
-        for(int32 I:Grip.Lids)if(I>=0&&Blink>0.)
-            P[I].SetRotation(FQuat::Slerp(P[I].GetRotation(),X(-33.),Blink));
+        // Open the upper lids slightly as he asks the question, then
+        // blink once at the change of thought. Give the resident's own
+        // idle eyelid track back as the line trails off.
+        if(Speaking&&Line<2.72)
+        {
+            const double T=Line-(Greeting?1.66:.91);
+            const double Blink=Ease(T,-.068,0.)*(1.-Ease(T,.015,.122));
+            const double Delivery=1.-Ease(Line,2.24,2.72);
+            for(int32 I:Grip.Lids)if(I>=0)
+            {
+                const double Open=1.4+Accent*(I==Grip.Lids[0]?2.2:1.3);
+                const auto Lid=X(FMath::Lerp(Open,-33.,Blink));
+                P[I].SetRotation(FQuat::Slerp(P[I].GetRotation(),Lid,Delivery));
+            }
+        }
         Figure.RefreshBoneTransforms();
-    }
-
-    double SpeakBlink() const
-    {
-        return WasSpeaking?QuayScribe::Ease(Line,.091,.161)*(1.-QuayScribe::Ease(Line,.163,.269)):0.;
     }
 
     void Hang(UPoseableMeshComponent& Figure,double Dt)
@@ -347,23 +396,24 @@ bool FArrivalScribe::Begin(APassers& Cast)
     Clerk->Tablet=QuayScribe::Ledger(Cast);
     Clerk->Token=QuayScribe::Seal(Cast);
 
-    // A broad warm reflection from the deck. Keep it off the stone, sea
-    // and other people, even when the camera is very close to the pier.
+    // Low, broad reflection from the water. The return reaches under
+    // the writing board and the brow while the sun lights the forehead.
+    // Leave the masonry and the rest of the cast in district light.
     auto* Light=NewObject<UPointLightComponent>(&Cast);
     Light->SetMobility(EComponentMobility::Movable);
     Light->SetLightingChannels(false,false,true);
     Light->SetVisibility(false);
     Light->SetCastShadows(false);
     Light->SetIntensityUnits(ELightUnits::Candelas);
-    Light->SetIntensity(5.1f);
+    Light->SetIntensity(9.15f);
     Light->SetAttenuationRadius(255.f);
     Light->SetSourceRadius(55.f);
     Light->SetSoftSourceRadius(86.f);
     Light->SetSpecularScale(.19f);
     Light->SetIndirectLightingIntensity(0.f);
     Light->SetVolumetricScatteringIntensity(0.f);
-    Light->SetLightColor(FLinearColor(.99f,.89f,.76f),false);
-    Light->SetWorldLocation(Body->GetComponentTransform().TransformPosition(FVector(-55.,109.,184.)));
+    Light->SetLightColor(FLinearColor(.79f,.90f,1.f),false);
+    Light->SetWorldLocation(Body->GetComponentTransform().TransformPosition(FVector(-51.,137.,99.)));
     Light->RegisterComponent();
     Clerk->Fill=Light;
     return Ready();

@@ -201,8 +201,8 @@ def acquire(group):
 
 def headings(report):
     pt=report['language']=='pt'
-    labels=['A travessia','Quem é você?','Escolha sua vocação','O selo','No cais'] if pt else [
-        'Aboard the skiff','Who are you?','Choose a calling','The seal','On the pier']
+    labels=['A travessia','Quem é você?','Escolha seu personagem','O selo','No cais'] if pt else [
+        'Aboard the skiff','Who are you?','Choose your character','The seal','On the pier']
     name='Constantinopla 1150 · Chegada' if pt else 'Constantinople 1150 · Landfall'
     question=next(e['frame'] for e in report['audio']['events'] if e['kind']=='tablet')
     starts=[0,question,PREVIEW,HEARD,LAND,COUNT]

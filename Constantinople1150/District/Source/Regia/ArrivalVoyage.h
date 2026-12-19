@@ -6,7 +6,7 @@ class FHarbourWater;
 struct FMinimalViewInfo;
 struct FArrivalRig;
 
-// A temporary, non-colliding passenger craft. The district keeps ownership
+// A non-colliding passenger craft. The district keeps ownership
 // of its original boats, shore workers, water solver and first-person pawn.
 struct FArrivalVoyage
 {
@@ -14,6 +14,8 @@ struct FArrivalVoyage
     bool Begin(AActor& Owner);
     void SetTime(float Seconds,const FHarbourWater* Surface=nullptr);
     void Camera(FMinimalViewInfo& Out) const;
+    void TieUp();
+    bool AtBerth() const;
     void Release();
 
     // Absolute world centimetres. Clerk(), Landing() and Preview() give

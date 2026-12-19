@@ -11,6 +11,7 @@ class UWorld;
 struct FYardAudio
 {
     void Play(UWorld* World,const FYardEvent& Event);
+    void TryOn(const FYard& Game,FName Item,bool Gallery,float ClickWindow=0.f);
     void Update(UWorld* World,const FYard& Game,float Dt);
     void Capture(int32 Frame,int32 Frames,const FString& Folder);
     void Release();
@@ -43,7 +44,10 @@ private:
     FString FilmEvents;
     int32 FilmFrame=0;
     bool bRecording=false;
-    uint32 Serial=0;
+    uint32 Serial=0,FittingSerial=0;
+    FName OnView;
+    float ListenAt=-1.f,QuietUntil=0.f;
+    bool InGallery=false;
     float Pulse=0.f,Air=0.f,Reserve=0.f;
     bool bLowMana=false;
 };

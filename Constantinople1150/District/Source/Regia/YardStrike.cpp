@@ -80,7 +80,11 @@ void FYard::Strike(int32 Side)
     }
     Event("swing",Side,0,Bash?"crush":W.Type);
     const float Distance=float(FVector::Dist2D(A.Feet,B.Feet));
-    const float Reach=Bash?137.f:A.Stats.Reach;
+    float Reach=Bash?137.f:A.Stats.Reach;
+    // The Lion keeps the two roots 139 cm apart. Without room to meet
+    // the near side of its body, a bash falls short even at full contact
+    // and the recommended mace works only on the exact spacing boundary.
+    if(!B.Creature.IsNone())Reach=FMath::Max(Reach,YardHunt::Spacing(B.Creature)+12.f);
     const float Alignment=float(FVector::DotProduct(X.Heading,(B.Feet-A.Feet).GetSafeNormal2D()));
     if(Distance>Reach||Alignment<(W.Id=="spear"?.72f:.32f)||B.Invulnerable>0)
     {
@@ -170,13 +174,17 @@ void FYard::Impact(int32 Side,FName Kind,FName Spell,float Power,float Flight)
         if(Profile.Mode=="drill"&&Side==1)++Passes;
         return;
     }
+    // A charge adds an element to the physical blow. Keep both parts
+    // separate so a frost-resistant Lion still takes the staff's crush.
+    if(!B.Creature.IsNone())Damage*=YardHunt::Scale(B.Creature,Type);
     if(Charged)
     {
         A.Mana-=W.Id=="froststaff"?9.f:8.f;
         A.LastSpell=Clock;Type=W.Element;
-        Damage+=W.Magic*(1.f-B.Stats.Resist);
+        float Extra=W.Magic*(1.f-B.Stats.Resist);
+        if(!B.Creature.IsNone())Extra*=YardHunt::Scale(B.Creature,Type);
+        Damage+=Extra;
     }
-    if(!B.Creature.IsNone())Damage*=YardHunt::Scale(B.Creature,Type);
     Damage*=Power*(Ward?(Magic?.24f:.59f):1.f);
     bool Broke=false;
     if(Guard)

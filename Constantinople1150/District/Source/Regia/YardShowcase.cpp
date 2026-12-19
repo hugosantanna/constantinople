@@ -1,5 +1,6 @@
 #include "YardShowcase.h"
 #include "Yard.h"
+#include "YardAudio.h"
 #include "Camera/CameraTypes.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/Pawn.h"
@@ -87,7 +88,9 @@ bool FYardShowcase::Tick(FYard& Game,APlayerController& PC,float Dt)
     Zoom=FMath::Clamp(Zoom*FMath::Exp((float(Up)-float(Lower))*.123f+Push*Dt),.56f,3.5f);
     Yaw=FMath::UnwindDegrees(Yaw);Tilt=FMath::Clamp(Tilt,-79.f,79.f);
     if(Reset||Press(EKeys::R))ResetView();
-    return Place(Game,PC);
+    const bool Shown=Place(Game,PC);
+    if(Game.Audio)Game.Audio->TryOn(Game,Shown?Collection.Items()[Index]:NAME_None,true);
+    return Shown;
 }
 
 void FYardShowcase::Record(FYard& Game,APlayerController& PC,int32 Frame,FString& Log)

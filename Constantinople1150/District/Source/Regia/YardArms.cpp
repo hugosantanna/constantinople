@@ -156,22 +156,58 @@ void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fig
     const FName Weapon=Fighter.Weapon();
     const FName Cover=YardForge::Launcher(Weapon)||YardForge::TwoHands(Weapon)?NAME_None:Fighter.Shield();
     // Leave both hands free to hold the loaf, pottery or torch in the streets.
-    Gear("weapon",Weapon,Figure.Weapon,!WornOnly);
-    Gear("shield",Cover,Figure.Shield,!WornOnly);
     const auto& Act=Fighter.Action;
     const bool Bottle=Act.Kind=="drink"&&Act.Progress>=.157f&&Act.Progress<.869f;
     Gear("flask",Act.Spell,YardForge::Bow(Weapon)?Figure.Right:Figure.Left,Bottle);
     const bool Cross=Weapon=="crossbow";
     const FName Dart=Cross?FName("bolt"):FName("arrow");
     const auto Nock=YardForge::Nock(Weapon,Figure.Draw);
-    const FTransform Shaft(FQuat(FVector::ForwardVector,-UE_DOUBLE_PI*.5),
+    FTransform Shaft(FQuat(FVector::ForwardVector,-UE_DOUBLE_PI*.5),
         Nock+FVector(0.,YardForge::Length(Dart),0.));
-    Gear("missile",Dart,Shaft*Figure.Weapon,Figure.Nocked);
+    // During the return stroke, carry the arrow under the drawing fingers.
+    // Roll the split nock around the serving before settling onto the rest.
+    const double Reload=Act.Progress;
+    const bool Carry=!WornOnly&&YardForge::Bow(Weapon)&&Act.Kind=="reload"&&Reload>.24&&Reload<.89;
+    if(Carry)
+    {
+        // Invert the drawing hand offset used by Archery in YardPose.
+        const auto Seat=Figure.Weapon.InverseTransformPosition(Figure.Right.GetLocation())+FVector(1.33,-.23,.73);
+        auto Tail=FMath::Lerp(Seat,Nock,FMath::SmoothStep(.79,.89,Reload));
+        Tail.Y+=.84*FMath::SmoothStep(.745,.812,Reload)*(1.-FMath::SmoothStep(.824,.89,Reload));
+        const double Lift=1.-FMath::SmoothStep(.48,.89,Reload);
+        const double Rise=(Nock.Z-Tail.Z+1.37*Lift)/FMath::Max(10.,-Tail.Y);
+        const FVector Axis=FVector(-.126*Lift,1.,Rise).GetSafeNormal();
+        Shaft=FTransform(FQuat::FindBetweenNormals(FVector::RightVector,Axis)*Shaft.GetRotation(),
+            Tail+Axis*YardForge::Length(Dart));
+    }
+    Gear("missile",Dart,Shaft*Figure.Weapon,Figure.Nocked||Carry);
 
     auto Joint=[&](FName Name){return Body->GetBoneTransform(Body->GetBoneIndex(Name));};
     const auto Chest=Joint("spine_03");
-    Gear("quiver",Weapon=="crossbow"?FName("boltcase"):FName("bowcase"),
-        YardForge::CaseMount()*Joint("pelvis"),YardForge::Launcher(Weapon));
+    if(YardForge::Launcher(Weapon))
+    {
+        auto Mount=YardForge::CaseMount(WornOnly);
+        if(WornOnly)
+        {
+            // The arms swing through the combat mount on a long stride.
+            // Sling the case across the shoulders. Let its shoe settle
+            // inward as the four folds of wool beneath it draw in.
+            auto Space=[&](FName Name,double Limit)
+            {
+                const int32 Bone=Body->GetBoneIndex(Name);
+                if(Bone==INDEX_NONE)return 0.;
+                return Limit+Chest.InverseTransformPosition(Body->GetBoneTransform(Bone).GetTranslation()).Y;
+            };
+            const double Back=FMath::Min(Space("wool_06_06",25.),Space("wool_07_08",26.));
+            const double Hem=FMath::Min(Space("wool_08_09",29.),Space("wool_09_09",31.));
+            const double Settle=FMath::Clamp(.02*FMath::Min(Back,Hem),0.,.22);
+            Mount.SetRotation(FQuat(FVector::ForwardVector,Settle)*Mount.GetRotation());
+            const FName Pack=Cross?FName("boltpack"):Weapon=="longbow"?FName("longpack"):FName("bowpack");
+            Gear("quiver",Pack,Mount*Chest,!Figure.TightCamera);
+        }
+        else Gear("quiver",Cross?FName("boltcase"):FName("bowcase"),Mount*Joint("pelvis"));
+    }
+    else Gear("quiver",NAME_None,FTransform::Identity);
     auto Frame=[&](FName Start,FName End)
     {
         const FVector Origin=Joint(Start).GetTranslation();
@@ -179,6 +215,33 @@ void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fig
         const auto Rotation=FRotationMatrix::MakeFromZY(Axis,Chest.GetRotation().GetAxisY()).ToQuat();
         return FTransform(Rotation,Origin);
     };
+    if(WornOnly&&!YardForge::Launcher(Weapon)&&!YardForge::TwoHands(Weapon))
+    {
+        // The sling pivots under the collar. Follow the wool behind the
+        // satchel as it lifts in a turn, with less weight on the hem.
+        auto Depth=[&](FName Name)
+        {
+            const int32 Bone=Body->GetBoneIndex(Name);
+            if(Bone==INDEX_NONE)return 30.;
+            return -Chest.InverseTransformPosition(Body->GetBoneTransform(Bone).GetTranslation()).Y;
+        };
+        const double Tilt=.75*Depth("wool_07_02")+.075*Depth("wool_09_06")+1.4;
+        const double Swing=FMath::DegreesToRadians(FMath::Clamp(Tilt,12.,26.));
+        const FQuat Hinge=FQuat(FVector::ForwardVector,-Swing)*FQuat(FVector::UpVector,UE_DOUBLE_PI);
+        const FVector Pin(-6.,-18.7,30.);
+        const auto ShoulderShield=FTransform(Hinge,Pin-Hinge.RotateVector(FVector(0.,-3.,28.)))*Chest;
+        const FName Slung=Cover=="kite"?FName("slingkite"):Cover=="roundshield"?FName("slinground"):
+            Cover=="buckler"?FName("slingbuckler"):NAME_None;
+        Gear("shield",Slung,ShoulderShield,!Figure.TightCamera);
+        const FName Bundled=Weapon=="sword"?FName("sheathsword"):Weapon=="emberblade"?FName("sheathfire"):
+            Weapon=="axe"?FName("slingaxe"):Weapon=="mace"?FName("slingmace"):NAME_None;
+        Gear("weapon",Bundled,ShoulderShield,!Figure.TightCamera);
+    }
+    else
+    {
+        Gear("shield",Cover,Figure.Shield,!WornOnly);
+        Gear("weapon",Weapon,Figure.Weapon,!WornOnly);
+    }
     const auto Head=Fighter.Gear.FindRef("head");
     const auto Torso=Fighter.Gear.FindRef("torso");
     const auto Hands=Fighter.Gear.FindRef("hands");
@@ -197,6 +260,20 @@ void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fig
     Gear("legs_l",Legs,Knee("foot_l","calf_l"));
     Gear("feet_r",Boots,Frame("foot_r","calf_r"));
     Gear("feet_l",Boots,Frame("foot_l","calf_l"));
+    // The hand, foot and toe have their own rotations. Keep the palm
+    // and sole on the skinned resident and hide stale pieces on unequip.
+    const FName RightHand=Hands=="wraps"?FName("wrap_r"):Hands=="gloves"?FName("mail_r"):NAME_None;
+    const FName LeftHand=Hands=="wraps"?FName("wrap_l"):Hands=="gloves"?FName("mail_l"):NAME_None;
+    const FName Vamp=Boots=="boots"?FName("boot_vamp"):Boots=="greaves"?FName("plate_vamp"):
+                     Boots=="sandals"?FName("lace_vamp"):NAME_None;
+    const FName Toe=Boots=="boots"?FName("boot_toe"):Boots=="greaves"?FName("plate_toe"):
+                    Boots=="sandals"?FName("lace_toe"):NAME_None;
+    Gear("backhand_r",RightHand,Joint("hand_r"));
+    Gear("backhand_l",LeftHand,Joint("hand_l"));
+    Gear("instep_r",Vamp,Joint("foot_r"));
+    Gear("instep_l",Vamp,Joint("foot_l"));
+    Gear("toe_r",Toe,Joint("ball_r"));
+    Gear("toe_l",Toe,Joint("ball_l"));
     // The coat stands proud of the tunic. Without it, bring the pendant
     // back to the breast and shorten the return of the cord at the neck.
     const bool Tunic=Torso.IsNone();

@@ -22,6 +22,10 @@ struct FYardJournal
     void Toast(AHUD& Hud,UCanvas& Canvas,bool PT)const;
     void Welcome(AHUD& Hud,UCanvas& Canvas,bool PT,float Remaining)const;
 
+    // Taken from the yard profile when it is read or when the visitor lands.
+    // Deliberately absent from the journal file and every progression check.
+    FName Calling;
+    FString FirstThought(bool PT)const;
     FName Witness,Meeting,Method;
     bool Confirm=false,Writable=true;
     FString File;

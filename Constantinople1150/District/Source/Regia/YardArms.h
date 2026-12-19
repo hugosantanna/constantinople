@@ -51,6 +51,7 @@ struct FYardFigure : FYardMotionHistory
     TWeakObjectPtr<UPointLightComponent> Fill;
     int32 Costume=INDEX_NONE;
     FYardMantle Mantle;
+    bool TightCamera=false;
     TMap<FName,FYardPiece> Pieces;
     TMap<FName,FVector> Sockets;
     FTransform Weapon=FTransform::Identity,Shield=FTransform::Identity;

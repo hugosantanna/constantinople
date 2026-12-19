@@ -66,6 +66,22 @@ bool YardHunt::Verify(FString& Report,const FString& ReviewFile)
         Heavy();
         Require(A.Guarding&&A.Stamina>0.f&&A.Effects.IsEmpty()&&(Q.Id!="hound"||A.Mana==A.Stats.Mana)&&
             FVector::DotProduct(A.Impulse,B.Feet-A.Feet)<0.,TEXT("guard counters signature"));
+        if(Q.Id=="lion"||Q.Id=="hound")
+        {
+            const auto Original=P;
+            const bool Cold=Q.Id=="lion";
+            const auto& Tool=G.Items.FindChecked(Cold?FName("froststaff"):FName("emberblade"));
+            Require(G.Trial(P,"equip",Tool.Id),TEXT("equip a mixed damage weapon"));
+            G.Fight();A.Mana=0.f;
+            G.Impact(0,"light",NAME_None,1.f);
+            const float Physical=B.Stats.HP-B.HP;
+            G.Fight();
+            const float Extra=Tool.Magic*(1.f-B.Stats.Resist)*Scale(Q.Id,Tool.Element);
+            G.Impact(0,"light",NAME_None,1.f);
+            Require(Physical>0.f&&FMath::IsNearlyEqual(B.Stats.HP-B.HP,Physical+Extra,.001f)&&
+                A.Mana==A.Stats.Mana-(Cold?9.f:8.f),TEXT("charging keeps the physical damage and adds the element"));
+            P=Original;
+        }
         if(Q.Id=="archer")
         {
             G.Fight();G.Phase="fight";G.NextStrike=0;
@@ -106,6 +122,23 @@ bool YardHunt::Verify(FString& Report,const FString& ReviewFile)
             Require(B.Mana<Cost,TEXT("kiln starts cold"));
             Heavy();G.Decide(1.f/120.f);
             Require(B.Mana>=Cost&&G.Input[1].Press==Q.Spell,TEXT("heavy bite fuels a fire attack"));
+        }
+        if(Q.Id=="lion")
+        {
+            const auto Saved=P;
+            Require(G.Trial(P,"equip","mace"),TEXT("equip the Lion's recommended weapon"));
+            auto Connects=[&](FName Action,float Gap)
+            {
+                G.Fight();G.Phase="fight";
+                A.Feet=G.Centre;
+                B.Feet=A.Feet+A.Facing()*(Q.Spacing+Gap);
+                G.StartAction(0,Action,.5f,.2f);
+                G.Strike(0);
+                return B.HP<B.Stats.HP;
+            };
+            Require(Connects("light",6.f)&&Connects("bash",6.f),TEXT("mace and bash reach the Lion up close"));
+            Require(!Connects("light",24.f)&&!Connects("bash",24.f),TEXT("short attacks still miss at distance"));
+            P=Saved;
         }
         if(Guardian(Q.Id))
         {

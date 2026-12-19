@@ -32,6 +32,7 @@ void ADistrictMode::PrepareArrival()
         Saved.Init();Saved.ProfileFile=File;
         if(Journal&&!Journal->Reward().IsNone())Saved.Profile.Owned.AddUnique(Journal->Reward());
         Saved.Load();
+        if(Journal)Journal->Calling=Saved.Origin;
         if(!Saved.Origin.IsNone())StreetGear=Saved.Profile.Gear;
         return;
     }
@@ -74,9 +75,26 @@ void FArrival::Choose(FYard& Game,int32 Which)
     FYardProfile Draft=Original;
     if(!Game.Trial(Draft,"build",Options[Next]))return;
     Index=Next;
-    Yaw=0;
     Game.Profile=MoveTemp(Draft);
     Game.Preview(Game.Profile);
+    // At zero yaw the long shaft overlaps the grip in the portrait.
+    const FName Weapon=Game.Fighters[0].Weapon();
+    Yaw=Weapon=="spear"?17.f:Weapon=="longsword"?14.f:0.f;
+}
+
+void FArrival::Confirm(FYard& Game,bool KeepGear)
+{
+    Keep=Existing&&KeepGear;
+    if(Keep)
+    {
+        Game.Profile=Original;
+        // A visitor may have trained for a different role since landing.
+        const FName Name=Game.Origin.IsNone()?Original.Build:Game.Origin;
+        Index=FMath::Max(0,Register.Builds().IndexOfByKey(Name));
+    }
+    if(!Keep||Game.Origin.IsNone())Game.Origin=Game.Profile.Build;
+    Committed=true;
+    if(Game.SaveEnabled)Game.Save();
 }
 
 bool FArrival::Update(FYard& Game,APlayerController& PC,float Dt)
@@ -127,11 +145,7 @@ bool FArrival::Update(FYard& Game,APlayerController& PC,float Dt)
         }
         else if(Next||(Existing&&(Current||Button==11||Press(EKeys::K))))
         {
-            Keep=Existing&&(Current||Button==11||Press(EKeys::K));
-            if(Keep){Game.Profile=Original;Index=FMath::Max(0,Register.Builds().IndexOfByKey(Original.Build));}
-            if(!Keep||Game.Origin.IsNone())Game.Origin=Game.Profile.Build;
-            Committed=true;
-            if(Game.SaveEnabled)Game.Save();
+            Confirm(Game,Current||Button==11||Press(EKeys::K));
             Switch(S::Welcome);
         }
         else
@@ -258,9 +272,12 @@ bool ADistrictMode::StepArrival(AVisitor* V,APlayerController* PC,float Dt)
     PC->SetInputMode(FInputModeGameOnly());
     bSkipMouse=true;bCursorVisible=false;Intro=0;
     StreetGear=Yard->Profile.Gear;
+    if(Journal)Journal->Calling=Yard->Origin;
     if(!Yard->SaveEnabled)SessionOutfit=MakeShared<FYardProfile>(Yard->Profile);
     A.Complete=true;
-    A.Voyage.Release();A.Scribe.Release();
+    if(Clear&&Water)Water->Moor(MoveTemp(A.Voyage));
+    else A.Voyage.Release();
+    A.Scribe.Release();
     Yard->Release();Yard.Reset();
     if(!bFilm){A.Sound.Release();Arrival.Reset();}
     return true;

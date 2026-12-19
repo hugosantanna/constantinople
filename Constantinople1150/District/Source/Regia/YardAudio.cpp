@@ -77,6 +77,46 @@ static FStock Instrument(FName Id)
     return {EFamily::Edge,1.f,1.f,514,.095f};
 }
 
+// The item being fitted is independent of the weapon in hand. For
+// example, trying on a ring shirt while holding a bow moves links, not
+// the bowstring. Hz is the most audible mode, Mass shapes the gesture.
+enum class EFitting : uint8
+{
+    Blade,Haft,Pole,Bow,Shield,Cloth,Helm,Hide,Mail,Scales,Seal,Flask,Shaft,Case
+};
+struct FFitting
+{
+    FName Id;
+    EFitting Form;
+    float Hz,Mass;
+};
+static const FFitting* Fitting(FName Id)
+{
+    if(Id.IsNone())return nullptr;
+    using F=EFitting;
+    static const FFitting Pieces[]={
+        {"sword",F::Blade,514,1.f},{"longsword",F::Blade,351,1.27f},{"emberblade",F::Blade,589,.98f},
+        {"axe",F::Haft,693,1.18f},{"mace",F::Haft,288,1.33f},
+        {"staff",F::Pole,219,.95f},{"spear",F::Pole,191,1.13f},{"froststaff",F::Pole,198,1.16f},
+        {"bow",F::Bow,171,.82f},{"longbow",F::Bow,120,1.08f},{"crossbow",F::Bow,236,1.19f},
+        {"buckler",F::Shield,681,.73f},{"roundshield",F::Shield,184,1.f},{"kite",F::Shield,129,1.23f},
+        {"hood",F::Cloth,801,.82f},{"linen",F::Cloth,1227,1.14f},{"robe",F::Cloth,1640,1.3f},
+        {"wraps",F::Cloth,1875,.61f},{"hose",F::Cloth,655,1.07f},
+        {"helm",F::Helm,493,.94f},{"ridge",F::Helm,344,1.21f},
+        {"leather",F::Hide,428,1.28f},{"bracers",F::Hide,913,.83f},
+        {"sandals",F::Hide,1107,.65f},{"boots",F::Hide,503,1.07f},
+        {"mail",F::Mail,2140,1.41f},{"gloves",F::Mail,3470,.68f},{"chausses",F::Mail,2550,1.12f},
+        {"lamellar",F::Scales,864,1.52f},{"scales",F::Scales,1322,1.13f},{"greaves",F::Scales,592,.94f},
+        {"sun",F::Seal,1568,.98f},{"wave",F::Seal,1175,1.04f},{"owl",F::Seal,1318,.94f},
+        {"balance",F::Seal,987,1.16f},{"knot",F::Seal,1396,.86f},{"fare",F::Seal,1186,1.12f},
+        {"red",F::Flask,685,1.12f},{"blue",F::Flask,1090,.95f},{"green",F::Flask,829,1.f},
+        {"arrow",F::Shaft,574,.74f},{"bolt",F::Shaft,927,.93f},
+        {"bowcase",F::Case,413,1.11f},{"boltcase",F::Case,793,.89f}
+    };
+    for(const auto& Piece:Pieces)if(Piece.Id==Id)return &Piece;
+    return nullptr;
+}
+
 struct FCue
 {
     float Duration,Peak;
@@ -114,6 +154,7 @@ static FCue Cue(const FYardEvent& E)
     if(K=="start") return {.94f,.197f,5};
     if(K=="win") return {1.98f,.235f,9};
     if(K=="lose") return {1.48f,.213f,9};
+    if(K=="fitting")return Fitting(E.Resource)?FCue{.356f,.079f,1}:FCue{};
     if(K=="equip") return {.55f,.154f,2};
     if(K=="learn") return {.92f,.128f,3};
     if(K=="select") return {.114f,.068f,1};
@@ -1402,9 +1443,290 @@ class FTake
         else Chime(.198f,Hz*2.f,.179f,0,.81f);
     }
 
+    void FittingGesture(const FFitting& Piece,bool Preview)
+    {
+        const auto Id=Piece.Id;
+        const float H=Piece.Hz*Vary(.017f),M=Piece.Mass;
+        const float Span=(Preview?.14f:.226f)*M*Vary(.041f);
+        const float Catch=.021f+Span*.74f;
+        const float Edge=Preview?.69f:1.f;
+        const float P=.051f*Noise();
+
+        // A fold moving under a hand has small pockets of tension and
+        // release. Soft wool has a lower, less distinct edge than linen.
+        auto Fold=[&](float At,float Length,float Place,float Hz,float Amount)
+        {
+            const float Tilt=.18f*Noise(),Turns=7.8f*Vary(.46f);
+            Arc(At,Length,Hz*.46f,Hz*.14f,.21f*Amount,Place-Tilt,Place+Tilt,.35f);
+            Rub(At,Length,73,Hz*.71f,.31f*Amount,Place,.27f);
+            for(int32 J=0;J<17;++J)
+            {
+                const float T=(J+.81f*Rand())/17.f;
+                const float Tension=FMath::Sin(T*3.14f)*(.14f+.86f*FMath::Square(FMath::Sin(T*Turns)));
+                const float Gain=Tension*.39f*Amount*Vary(.62f);
+                const float Center=Hz*Vary(.43f);
+                const float Target=Place+Tilt*(T*2.f-1.f)+.069f*Noise();
+                const float Width=Length*(.097f+.26f*Rand());
+                if(J%3)Rub(At+Length*T,Width,Center*.26f,Center*1.53f,Gain,Target,.32f);
+                else Arc(At+Length*T,Width,Center*.63f,Center*1.21f,Gain*.67f,Target,Target,.24f);
+            }
+        };
+        // A strap catches repeatedly as the pull slows. Staggering
+        // those contacts avoids a single rising pitch on every item.
+        auto Strap=[&](float At,float Length,float Place,float Hz,float Amount)
+        {
+            Fold(At,Length,Place,Hz*1.23f,.63f*Amount);
+            const float Pitch=FMath::Clamp(Hz,349.f,790.f);
+            for(int32 J=0;J<18;++J)
+            {
+                const float T=J/18.f;
+                const float Beat=At+Length*(.17f+.58f*T*T+.014f*Rand());
+                const float Grow=Amount*FMath::Sin(3.14f*T)*Vary(.6f);
+                const float Freq=Pitch*(1.2f-T*.47f)*Vary(.26f);
+                Ring(Beat,Freq,.064f*Grow,.0061f,Place,.001f);
+                Ring(Beat,Freq*1.832f,-.027f*Grow,.0037f,Place,.0008f);
+                Rub(Beat,.012f,327,2050,.24f*Grow,Place,.12f);
+            }
+        };
+        // The yielding backing damps a fitting much faster than a
+        // weapon strike. The upper modes die first after the impulse.
+        auto Metal=[&](float At,float Place,float Hz,float Amount,float Decay=.032f)
+        {
+            static constexpr float Modes[]={.617f,1.f,1.047f,1.447f,1.743f,2.106f,2.41f,3.225f,4.61f,5.206f};
+            static constexpr float Gains[]={.34f,.72f,-.46f,.31f,-.86f,.44f,-.66f,.53f,.39f,-.23f};
+            Rub(At,.017f,775,7910,.31f*Amount,Place,.048f);
+            Rub(At,.043f,216,2380,.19f*Amount,Place,.095f);
+            for(int32 J=0;J<10;++J)
+            {
+                const float Start=At+.0012f*Rand();
+                const float Tone=Hz*Modes[J]*Vary(.013f);
+                const float Strength=.104f*Amount*Gains[J]*Vary(.21f);
+                const float Life=Decay*Vary(.21f)/(1.f+.146f*Modes[J]);
+                Ring(Start,Tone,Strength,Life,Place,.00023f);
+            }
+        };
+        auto Timber=[&](float At,float Place,float Hz,float Amount)
+        {
+            Rub(At,.065f,102,1431,.66f*Amount,Place,.051f);
+            Rub(At,.012f,751,5113,.33f*Amount,Place,.09f);
+            Ring(At,Hz,.126f*Amount,.031f,Place);
+            Ring(At+.001f,Hz*1.668f,-.085f*Amount,.017f,Place);
+            Ring(At,Hz*2.53f,.126f*Amount,.014f,Place);
+            Ring(At+.001f,Hz*4.17f,-.076f*Amount,.008f,Place);
+        };
+        auto Buckle=[&](float At,float Place,float Amount)
+        {
+            Metal(At,Place,1549*Vary(.21f),Amount,.017f);
+            Metal(At+.024f*Vary(.42f),Place,1957,.61f*Amount,.028f);
+            Scatter(At+.031f,.052f,Place,.24f*Amount,6,.86f);
+        };
+        using F=EFitting;
+        switch(Piece.Form)
+        {
+        case F::Blade:
+            // Thumb at the guard, short slide, then the sheath catches.
+            Buckle(.003f,P+.117f,.67f);
+            Strap(.022f,Span*.79f,P-.1f,590,.61f);
+            Arc(.027f,Span*.89f,3340,847,.091f,P+.141f,P-.203f,.49f);
+            for(int32 J=0;J<14;++J)
+            {
+                const float T=J/14.f;
+                const float Start=.029f+T*Span*.72f;
+                const float Tone=H*(2.58f+2.11f*T)*Vary(.021f);
+                Ring(Start,Tone,.039f*Vary(.49f),.024f,P-.21f*T);
+            }
+            Metal(Catch,P-.18f,H,.84f,.091f*M);
+            Metal(Catch+.031f,P-.139f,H*2.56f,.61f*Edge,.073f);
+            Weight(Catch+.006f,P-.13f,M,.29f);
+            if(Id=="emberblade")
+            {
+                Scatter(Catch+.04f,.171f,P-.13f,.69f,13,.69f);
+                Rub(.024f,Span+.164f,74,590,.79f,P-.14f,.51f);
+            }
+            break;
+        case F::Haft:
+            Timber(Id=="mace"?.007f:.047f,P+.13f,293.f/M,.71f);
+            Strap(.012f,Span*.84f,P-.14f,623,1.21f);
+            Weight(Catch,P-.14f,M,.38f);
+            Metal(Catch+.002f,P-.17f,H,1.f,.057f);
+            if(Id=="mace")
+            {
+                Metal(Catch+.055f,P-.16f,H*1.92f,.77f);
+                Metal(Catch+.093f,P-.16f,H*2.74f,.31f);
+            }
+            else Buckle(Catch+.028f,P-.073f,.69f);
+            break;
+        case F::Pole:
+            Timber(.007f,P+.19f,H,.79f);
+            Fold(.012f,Span,P,799,.83f);
+            Arc(.022f,Span,1370,339,.063f,P+.22f,P-.177f,.47f);
+            Timber(Catch,P-.16f,H*1.04f,1.f);
+            Timber(Catch+.053f,P-.14f,H,.38f);
+            if(Id=="spear")Metal(Catch+.023f,P-.22f,936.f,.67f,.087f);
+            if(Id=="froststaff")
+            {
+                Crystals(Catch,P-.09f,.149f,.65f,7);
+                Chime(Catch+.039f,933.f,.117f,P-.206f,.52f);
+            }
+            break;
+        case F::Bow:
+        {
+            const bool Cross=Id=="crossbow";
+            Strap(.004f,Span,P-.15f,823,.81f);
+            Timber(.036f,P+.137f,H*1.89f,.47f);
+            if(Cross)
+            {
+                Buckle(.067f,P-.094f,.73f);
+                Buckle(.135f,P-.09f,.57f);
+                Timber(Catch,P-.14f,H,.88f);
+            }
+            else Arc(.016f,Span,607,1129,.091f,P-.14f,P+.19f,.41f);
+            // A finger checks the string. The crossbow prod is stiffer.
+            Rub(Catch,.036f,612,3940,.327f,P+.11f,.072f);
+            for(int32 J=1;J<=8;++J)
+            {
+                const float Strength=.148f*FMath::Sin(.71f*J)/FMath::Sqrt(float(J));
+                Ring(Catch,H*J*(1.f+.00081f*J*J),Strength,(Cross?.042f:.113f*M)/FMath::Sqrt(float(J)),P+.13f,.00073f);
+            }
+            break;
+        }
+        case F::Shield:
+        {
+            const bool Buckler=Id=="buckler",Kite=Id=="kite";
+            Strap(.004f,Span,P+.14f,427,1.19f);
+            if(!Buckler)
+            {
+                Timber(.023f,P+.17f,H,.63f);
+                Timber(Catch,P+.19f,H,1.f);
+                Timber(Catch+.074f,P+.09f,H*1.23f,Kite?.67f:.31f);
+                if(Kite)Weight(Catch+.071f,P+.051f,M,.41f);
+            }
+            Metal(Catch+.003f,P+.21f,Buckler?H:721.f/M,Buckler?1.f:.62f,Buckler?.084f:.034f);
+            Buckle(Catch+.046f,P+.121f,Edge*.56f);
+            break;
+        }
+        case F::Cloth:
+            Fold(.002f,Span,P-.092f,H,1.f);
+            Fold(Catch,.61f*Span,P+.138f,H*1.22f,.69f);
+            if(Id=="hood")Arc(.031f,Span*1.23f,513,175,.29f,P-.31f,P+.31f,.57f);
+            if(Id=="wraps")Fold(Catch+.077f,.67f*Span,P-.16f,H,.84f);
+            if(Id=="robe")Arc(Catch,.146f,1697,571,.193f,P+.17f,P-.139f,.41f);
+            if(Id=="hose")Fold(.063f,.43f*Span,P+.123f,H*1.83f,.91f);
+            break;
+        case F::Helm:
+            Metal(.008f,P-.14f,H,.78f,.071f);
+            Fold(.012f,Span,P,695,1.16f);
+            Weight(Catch,P,.93f,.27f);
+            Metal(Catch,P+.07f,H,.76f,.036f);
+            if(Id=="ridge")Scatter(Catch,.097f,P,.61f,12,.62f);
+            Buckle(Catch+.054f,P+.063f,.58f*Edge);
+            break;
+        case F::Hide:
+        {
+            const bool Boots=Id=="boots";
+            Strap(.004f,Span,P-.14f,H,1.13f);
+            if(Boots)Weight(Catch,P-.14f,1.f,.47f);
+            else Buckle(Catch,P-.11f,.57f);
+            if(Id!="leather")
+            {
+                Strap(Catch,.68f*Span,P+.17f,H,.88f);
+                if(Boots)Weight(Catch+.093f,P+.16f,.94f,.53f*Edge);
+                else Buckle(Catch+.087f,P+.14f,.41f*Edge);
+            }
+            else Fold(Catch,.52f*Span,P+.041f,570,.79f);
+            break;
+        }
+        case F::Mail:
+        case F::Scales:
+        {
+            // Loose links run in falling groups, laced plates in rows.
+            const bool Links=Piece.Form==F::Mail;
+            const int32 Count=Links?int32(M*38):Id=="greaves"?5:int32(M*11);
+            Fold(.006f,Span,P,648,.97f);
+            for(int32 J=0;J<Count;++J)
+            {
+                const float T=(J+.87f*Rand())/Count;
+                const float Start=.006f+Span*T;
+                const float Position=P-.19f+.38f*T+.096f*Noise();
+                const float Tone=H*Vary(Links?.36f:.21f);
+                const float V=(.13f+.87f*FMath::Square(FMath::Sin(T*10.4f)))*Vary(.47f);
+                if(Links)
+                {
+                    Ring(Start,Tone,.092f*V,.0163f,Position,.00029f);
+                    Ring(Start+.0004f,Tone*1.79f,-.061f*V,.0079f,Position,.00037f);
+                    Ring(Start+.0051f,Tone*1.037f,.041f*V,.0119f,Position,.00023f);
+                    Rub(Start,.014f,681,6614,.24f*V,Position,.072f);
+                }
+                else Metal(Start,Position,Tone,.61f*V,.029f);
+            }
+            if(Id=="greaves")Buckle(Catch+.081f,P+.197f,.63f);
+            else if(Links)Scatter(Catch,.159f,P,.35f,19,.83f);
+            else Weight(Catch,P,M,.47f*Edge);
+            break;
+        }
+        case F::Seal:
+            // The Fare seal shares the shore clerk's 1186 Hz stamp.
+            Fold(.004f,Span,P,1291,.39f);
+            Scatter(.011f,Span*.69f,P,Id=="knot"?.13f:.31f,13,1.13f);
+            Metal(Id=="owl"?.017f:.064f,P-.074f,H,.48f,.021f);
+            Metal(Catch,P,H,.79f,Id=="sun"?.089f:.051f);
+            Metal(Catch+.019f*Vary(.41f),P+.089f,H*1.083f,.41f);
+            if(Id=="balance")Metal(Catch+.091f,P-.117f,H*1.48f,.71f,.047f);
+            if(Id=="wave")Metal(Catch+.043f,P-.154f,H*.75f,.59f,.073f);
+            if(Id=="fare")
+            {
+                Metal(Catch+.041f,P+.11f,2142.f,.53f,.041f);
+                Timber(Catch+.093f,P+.06f,537,.39f);
+            }
+            if(Id=="knot")Fold(Catch+.027f,.103f,P,1630,.81f);
+            break;
+        case F::Flask:
+            Strap(.003f,Span,P,709,.72f);
+            Timber(.014f,P-.091f,H*.73f,.39f);
+            Metal(.016f,P-.091f,H,.44f,.029f);
+            for(int32 J=0;J<45;++J)
+            {
+                const float T=(J+.71f*Rand())/45.f;
+                const float Start=.022f+Span*1.17f*T;
+                const float Tone=H*(.27f+1.61f*FMath::Square(Rand()));
+                const float Position=P+.17f*FMath::Sin(T*7.3f);
+                const float Swell=.31f+.69f*FMath::Square(FMath::Sin(T*8.6f));
+                Arc(Start,.017f*Vary(.49f),Tone,Tone*1.17f,.058f*Swell,Position,Position,.14f,false);
+                Rub(Start,.023f,221,929,.31f*Swell,Position,.26f);
+            }
+            Metal(Catch+.047f,P+.126f,H,.65f,.047f);
+            break;
+        case F::Shaft:
+        case F::Case:
+        {
+            const bool Case=Piece.Form==F::Case;
+            const int32 Count=Case?(Id=="bowcase"?9:6):2;
+            if(Case)Strap(.006f,Span,P+.13f,587,1.07f);
+            for(int32 J=0;J<Count;++J)
+            {
+                const float T=.017f+Span*(J+.81f*Rand())/Count;
+                const float Place=P+.19f*Noise(),Pitch=H*Vary(.17f);
+                Timber(T,Place,Pitch,Case?.46f:.67f);
+                Ring(T+.007f,Pitch*3.1f,.04f,.023f,Place);
+            }
+            Fold(.017f,Span,P-.19f,2731,.44f);
+            if(Case)Buckle(Catch+.047f,P+.121f,.39f);
+            break;
+        }
+        }
+    }
+
     void Action()
     {
         const auto K=E.Kind;
+        if(K=="equip"||K=="fitting")
+        {
+            if(const auto* Item=Fitting(E.Resource))
+            {
+                FittingGesture(*Item,K=="fitting");
+                return;
+            }
+        }
         if(ActorVoice!=EVoice::Person)
         {
             if(K=="awaken"){Awaken();return;}
@@ -1567,7 +1889,8 @@ class FTake
         const bool LongTail=(Crossing||ActorVoice==EVoice::Keeper||ActorVoice==EVoice::Lion)&&
             (Hurt||E.Kind=="wind"||E.Kind=="charge"||E.Kind=="cast"||E.Kind=="down"||
              E.Kind=="awaken"||E.Kind=="block"||E.Kind=="parry");
-        if(LongTail)
+        const bool Fitted=E.Kind=="fitting"||(E.Kind=="equip"&&Fitting(E.Resource));
+        if(LongTail||Fitted)
         {
             // Diffuse the bell and stone chambers through two staggered,
             // damped returns without moving their first arrivals.
@@ -1582,9 +1905,9 @@ class FTake
                 Right[I]+=.243f*WarmR;
             }
         }
-        const float Cutoff=13800.f/(1.f+Far*.171f);
+        const float Cutoff=Fitted?6900.f:13800.f/(1.f+Far*.171f);
         const float Coeff=1.f-FMath::Exp(-Tau*Cutoff/Rate);
-        const float Rise=1.f/(.0018f*Rate),Fall=1.f/((LongTail?.048f:.016f)*Rate);
+        const float Rise=1.f/(.0018f*Rate),Fall=1.f/(((LongTail||Fitted)?.048f:.016f)*Rate);
         // Remove the subsonic offset of the pulse-driven vocals only.
         const bool Pulses=Vocal==EVoice::Ferryman||Vocal==EVoice::Gryphon||Vocal==EVoice::Hound||Crossing;
         const float Bass=Pulses&&(Hurt||E.Kind=="wind"||E.Kind=="charge"||E.Kind=="down"||
@@ -1620,7 +1943,8 @@ public:
     {
         State=(uint32(E.Seed)^((Variation+1u)*0x9e3779b9u)^(E.Actor?0x5faa47u:0xcb770u))|1u;
         const auto K=E.Kind;
-        const bool Local=K=="start"||K=="win"||K=="lose"||K=="learn"||K=="select"||K=="out"||K=="low";
+        const bool Local=K=="start"||K=="win"||K=="lose"||K=="learn"||K=="select"||K=="out"||K=="low"||
+            K=="fitting"||(K=="equip"&&Fitting(E.Resource));
         Pan=Local?0.f:FMath::Clamp(E.Pan,-1.f,1.f)*.847f;
         Side=E.Actor?-1.f:1.f;
         Far=Local?0.f:FMath::Clamp(E.Distance*.01f-1.2f,0.f,70.f);
@@ -1642,13 +1966,55 @@ bool FYardAudio::Render(const FYardEvent& Event,uint32 Variation,TArray<int16>& 
     return !Samples.IsEmpty();
 }
 
+// A preview is an audio-only gesture. It does not touch the event list,
+// match clock, saves, recorded shots or the variation sequence for combat.
+void FYardAudio::TryOn(const FYard& Game,FName Item,bool Gallery,float ClickWindow)
+{
+    if(!Gallery)
+    {
+        const auto* Piece=Game.Items.Find(Item);
+        if(!Piece||Game.Profile.Gear.FindRef(Piece->Slot)==Item||
+           Game.Fighters[0].Gear.FindRef(Piece->Slot)!=Item)Item=NAME_None;
+    }
+    const bool Changed=Item!=OnView||Gallery!=InGallery;
+    if(!Changed&&ListenAt<0.f)return;
+    const bool Returning=InGallery&&!Gallery;
+    InGallery=Gallery;
+    OnView=Item;
+    auto* World=Game.Stage.Get();
+    const float Now=Game.Sequence;
+    if(Item.IsNone()||Returning||!Game.Sound||Game.TestOnly||Game.Playback||bRecording||
+        Game.ReturnRequested||Game.Page!="menu"||Game.Tab!="gear"||!World||!World->GetAudioDeviceRaw())
+    {
+        ListenAt=-1.f;
+        return;
+    }
+    if(Changed)
+    {
+        // Let a rolling wheel, a held direction or the second click of a
+        // double-click settle. Only the final fitted piece gets a voice.
+        const float Dwell=Gallery?.134f:FMath::Max(.171f,ClickWindow);
+        ListenAt=FMath::Max(Now+Dwell,QuietUntil);
+        return;
+    }
+    if(ListenAt<0.f||Now<ListenAt)return;
+    const float Late=Now-ListenAt;
+    ListenAt=-1.f;
+    if(Late>.28f)return;
+    FYardEvent E;
+    E.Kind="fitting";E.Resource=Item;
+    Play(World,E);
+    QuietUntil=Now+.32f;
+}
+
 void FYardAudio::Release()
 {
     for(auto& Sound:Playing)
         if(auto* A=Sound.Component.Get())A->Stop();
     Playing.Reset();
     Pending.Reset();
-    Serial=0;
+    Serial=FittingSerial=0;
+    ListenAt=-1.f;QuietUntil=0.f;
     Pulse=Air=Reserve=0.f;
     bLowMana=false;
 }
@@ -1657,6 +2023,7 @@ void FYardAudio::Play(UWorld* World,const FYardEvent& Event)
 {
     const auto Kind=Event.Kind;
     if(Kind=="pause"){Release();return;}
+    if(Kind=="equip"||Kind=="start")ListenAt=-1.f;
     const bool Live=World&&World->GetAudioDeviceRaw();
     if(!Live&&!bRecording)return;
     const auto Shape=RegiaYardSound::Cue(Event);
@@ -1667,6 +2034,7 @@ void FYardAudio::Play(UWorld* World,const FYardEvent& Event)
         Kind=="cast"||Kind=="heal"||Kind=="fire"||Kind=="swing"||Kind=="dodge";
     const auto Cancel=[&](FName Preparation,int32 Actor)
     {
+        if(Preparation=="fitting")return true;
         const bool Prep=Preparation=="wind"||Preparation=="charge"||Preparation=="reload";
         return Prep&&(((Begin||End||(Kind=="down"&&!Event.Creature.IsNone()))&&Actor==Event.Actor)||
             ((Kind=="break"||Kind=="parry"||Kind=="down")&&Actor==Event.Target));
@@ -1701,7 +2069,8 @@ void FYardAudio::Play(UWorld* World,const FYardEvent& Event)
         Playing.RemoveAtSwap(Cheapest,1,EAllowShrinking::No);
     }
     TArray<int16> PCM;
-    if(!Render(Event,Serial++,PCM))return;
+    const uint32 Variant=Kind=="fitting"?FittingSerial++:Serial++;
+    if(!Render(Event,Variant,PCM))return;
     if(bRecording)
     {
         for(auto& S:Pending)if(Cancel(S.Kind,S.Actor))S.Fade=Rate*12/1000;

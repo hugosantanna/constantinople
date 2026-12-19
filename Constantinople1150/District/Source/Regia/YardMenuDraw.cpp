@@ -555,7 +555,7 @@ struct FPanel final : FPaint
             Mid(Number(Menu.First+1)+TEXT("-")+Number(FMath::Min(Menu.First+Menu.PageRows,Count))+TEXT("/")+Number(Count),EndX-70,744,17.5f,Mist,65);
             Button(EndX-34,723,34,42,TEXT(">"),{"scroll",NAME_None,Menu.PageRows},false,false,Menu.First+Menu.PageRows>=Count);
         }
-        else End(Number(Count)+YARD(" items"," itens"),EndX,744,18,Mist,Inside*.42f);
+        else End(Number(Count)+(Count==1?YARD(" item"," item"):YARD(" items"," itens")),EndX,744,18,Mist,Inside*.42f);
     }
     void Insignia(FName Id,float Y,FTint Color)
     {
@@ -1013,7 +1013,8 @@ struct FPanel final : FPaint
         const float Span=(Panel-24)/3;
         Label(YARD("Talents","Talentos"),L,141,32,Ivory,Span);
         const float EndX=Margin+Panel-23;
-        End(Number(Profile.Points)+YARD(" unspent points"," pontos disponíveis"),EndX,141,22,Gold,Span);
+        const auto Units=Profile.Points==1?YARD(" unspent point"," ponto disponível"):YARD(" unspent points"," pontos disponíveis");
+        End(Number(Profile.Points)+Units,EndX,141,22,Gold,Span);
         for(int32 I=0;I<5;++I)
         {
             const float X=Margin+Panel*.5f+(I-2)*26;

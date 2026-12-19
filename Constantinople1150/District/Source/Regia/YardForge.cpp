@@ -220,11 +220,11 @@ static void Blade(FBench& B,double Tip,bool Long,bool Fire)
     }
 }
 
-static void Sword(FBench& B,FName Id)
+static void Sword(FBench& B,FName Id,bool Sheathed=false)
 {
     const bool Long=Id=="longsword",Fire=Id=="emberblade";
     Pommel(B,Long,Fire);
-    Blade(B,Length(Id),Long,Fire);
+    if(!Sheathed)Blade(B,Length(Id),Long,Fire);
     // The short guards turn away from the supporting wrist so the
     // inner quillon clears the round shield when the block is tucked.
     const double Span=Long?17.8:Fire?11.25:8.34;
@@ -531,6 +531,112 @@ static void Pole(FBench& B,FName Id)
     }
 }
 
+// Travel gear is built once, in the shield sling's local frame. The
+// crossguard and pommel are the fighting sword's own, with the blade
+// omitted beneath the leather. These meshes never take part in combat.
+static void Scabbard(FBench& B,bool Fire)
+{
+    const double W=Fire?4.36:3.59;
+    const uint32 Hide=Fire?0x432332:0x582b21,Edge=Fire?0x954733:0x9b562f;
+    // A turned brass lip, a stiff leather-covered core and a rolled
+    // shoe. The two fine ridges follow the taper on both broad faces.
+    B.Turn({{9.1,1.13,Hide,W},{18.,1.13,Hide,W},{45.,1.03,Hide,.91*W},
+        {68.,.91,Hide,.757*W},{79.,.768,Hide,.61*W},{87.7,.42,Hide,1.07}},EFinish::Leather,20);
+    B.Turn({{8.64,.34,Bronze,W*.25},{8.64,1.24,Bronze,W+.123},{8.87,1.43,Brass,W+.317},
+        {9.44,1.43,Brass,W+.317},{9.64,1.27,Bronze,W+.18},{11.41,1.266,Bronze,W+.18},
+        {11.53,1.39,Brass,W+.26},{11.98,1.37,Brass,W+.26},{12.13,.998,Brass,W*.93}},EFinish::Metal,20);
+    B.Turn({{78.42,.68,Bronze,W*.54},{78.45,.973,Brass,W*.68},{78.67,1.013,Brass,W*.684},
+        {79.14,1.013,Brass,W*.684},{79.28,.916,Bronze,W*.649},{80.45,.89,Bronze,W*.638},
+        {84.6,.81,Brass,W*.48},{87.73,.689,Bronze,1.324},{88.9,.674,Brass,.894},
+        {89.26,.594,Brass,.761},{89.71,.027,Brass,.036}},EFinish::Metal,16);
+    for(double S:{-1.,1.})
+    {
+        for(double K:{-1.,1.})
+        {
+            B.Rod({{S*.842,K*.639*W,11.7},{S*.842,K*.639*W,18.},
+                   {S*.777,K*.579*W,45.},{S*.692,K*.483*W,68.},
+                   {S*.57,K*.39*W,79.}},.121,Edge,EFinish::Leather,6);
+            B.Rod({{S*1.13,0.,13.15},{S*.865,K*.588*W,24.8},
+                   {S*1.086,0.,34.43}},.104,Fire?Brass:Bronze,EFinish::Metal,6);
+            // Tapered metal tongues extend the shoe around the stitching.
+            B.Rod({{S*.806,K*.184*W,72.3},{S*.674,K*.307*W,76.2},
+                {S*.624,K*.389*W,79.8}},0.,Brass,EFinish::Metal,6,{.02,.105,.164});
+        }
+        B.Stud({S*1.094,0.,24.8},{.27,.99,1.87},Brass,EFinish::Metal,8);
+        B.Stud({S*1.316,0.,24.8},{.189,.621,1.16},Fire?Wine:Blue,EFinish::Enamel,8);
+    }
+}
+
+// The retaining straps pass behind the core. Their inner ends tuck
+// beneath the mantle so the exposed leather can move with the sling.
+static void CarrierStrap(FBench& B,FVector From,FVector To)
+{
+    const FVector Along=(To-From).GetSafeNormal();
+    const FVector Side=FVector::CrossProduct(FVector::UpVector,Along).GetSafeNormal();
+    const FVector Rise=FVector::CrossProduct(Along,Side);
+    auto Centre=[&](double T)
+    {
+        return FMath::Lerp(From,To,T)-Rise*(.81*FMath::Sin(UE_DOUBLE_PI*T));
+    };
+    B.Grid(EFinish::Leather,9,8,true,[&](int32 I,int32 J)->FPoint
+    {
+        constexpr double Width[]={1.55,1.55,1.37,-1.37,-1.55,-1.55,-1.37,1.37};
+        constexpr double Depth[]={.21,-.21,-.401,-.401,-.21,.21,.401,.401};
+        return {Centre(I/8.)+Side*Depth[J]+Rise*Width[J],J==2||J==3||J>5?0x563125u:0x98623eu};
+    });
+    for(double S:{-1.,1.})
+    {
+        B.Pin(Centre(.73)+Side*(S*.387),.313,Brass,EFinish::Metal,7);
+        for(double R:{-1.,1.})
+        {
+            TArray<FVector> Bead;
+            for(int32 I=0;I<=8;++I)Bead.Add(Centre(I/8.)+Side*(S*.386)+Rise*(R*1.218));
+            B.Rod(Bead,.077,0xc08751,EFinish::Leather,5);
+        }
+    }
+}
+
+static void Carry(FBench& B,FName Id)
+{
+    const bool Fire=Id=="sheathfire",Edged=Id=="sheathsword"||Fire,Hatchet=Id=="slingaxe";
+    if(Edged)
+    {
+        Sword(B,Fire?FName("emberblade"):FName("sword"),true);
+        Scabbard(B,Fire);
+    }
+    else if(Hatchet)Axe(B,Length("axe"));
+    else Mace(B,Length("mace"));
+
+    // Strap the haft head-up. The two keepers sit below the axe eye
+    // and clear the raised flame ornaments on the wider sword.
+    const double At=Edged?14.5:Hatchet?58.1:53.2;
+    const double Upper=Edged?14.6:Hatchet?51.2:48.,Lower=Edged?40.:Hatchet?32.2:30.5;
+    for(double Z:{Upper,Lower})
+    {
+        const bool Top=Z==Upper;
+        const double H=Edged?(Top?1.52:1.4):Top?2.71:2.42;
+        const double W=Edged?(Fire?4.36:3.59)*(Top?1.:.941)+.359:H;
+        B.Turn({{Z-1.87,H*.65,Dark,W*.64},{Z-1.87,H-.1,Dark,W-.11},
+            {Z-1.68,H,Russet,W},{Z-1.32,H,Dark,W},{Z+1.32,H,Dark,W},{Z+1.68,H,Russet,W},
+            {Z+1.87,H-.1,Dark,W-.11},{Z+1.87,H*.65,Dark,W*.64}},EFinish::Leather,16);
+        for(double S:{-1.,1.})for(double Offset:{-1.,1.})
+            B.Pin({S*H,0.,Z+Offset*.89},.34,Brass,EFinish::Metal,7);
+    }
+    const double Cant=Edged?.143:.177;
+    const FVector Seat(18.65,Edged?-3.67:-3.14,Edged?31.3:35.95);
+    const FVector Z=FVector(Cant,Edged?.121:.1,-1.).GetSafeNormal()*(Edged?1.:-1.);
+    const FVector Y=FVector(1.,0.,Cant).GetSafeNormal();
+    const FVector X=FVector::CrossProduct(Y,Z);
+    auto Rotate=[&](const FVector& P){return X*P.X+Y*P.Y+Z*P.Z;};
+    for(auto& Part:B.Sections)
+    {
+        for(auto& P:Part.Points)P=Rotate(P)+Seat-Z*At;
+        for(auto& N:Part.Normals)N=Rotate(N);
+    }
+    CarrierStrap(B,{13.6,-15.7,31.4},Seat+Z*(Upper-At));
+    CarrierStrap(B,{8.8,-17.1,3.9},Seat+Z*(Lower-At));
+}
+
 // Small glazed pilgrim bottle. The hand grips the leather at z=0.
 // Its pitched, hollow lip is the animation contact, 76 mm above the grip.
 static void Flask(FBench& B,FName Id)
@@ -599,11 +705,14 @@ void Build(UProceduralMeshComponent& Mesh,FName Id)
     if(Id=="sword"||Id=="longsword"||Id=="emberblade")Sword(B,Id);
     else if(Id=="axe")Axe(B,Length(Id));
     else if(Id=="mace")Mace(B,Length(Id));
+    else if(Id=="sheathsword"||Id=="sheathfire"||Id=="slingaxe"||Id=="slingmace")Carry(B,Id);
     else if(Id=="staff"||Id=="spear"||Id=="froststaff")Pole(B,Id);
     else if(Id=="red"||Id=="blue"||Id=="green")Flask(B,Id);
     else if(Launcher(Id)){LauncherStock(B,Id);Spring(B,Id,0.);}
     else if(Id=="arrow"||Id=="bolt")Projectile(B,Id);
     else if(Id=="bowcase"||Id=="boltcase")Quiver(B,Id=="boltcase");
+    else if(Id=="bowpack"||Id=="longpack"||Id=="boltpack")
+        TravelStock(B,Id=="boltpack"?FName("crossbow"):Id=="longpack"?FName("longbow"):FName("bow"));
     else if(Id=="buckler"||Id=="roundshield"||Id=="kite")Shield(B,Id);
     else if(!Id.IsNone())Armour(B,Id);
     B.Apply(Mesh);

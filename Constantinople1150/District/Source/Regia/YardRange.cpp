@@ -74,8 +74,15 @@ void Projectile(FBench& B,FName Id)
     });
 }
 
-FTransform CaseMount()
+FTransform CaseMount(bool Slung)
 {
+    if(Slung)
+    {
+        const auto TravelAxis=FVector(-.5,.3,.8).GetSafeNormal();
+        const auto Tilt=FQuat::FindBetweenNormals(FVector::UpVector,TravelAxis);
+        const auto Twist=FQuat(FVector::UpVector,FMath::DegreesToRadians(111.));
+        return FTransform(Tilt*Twist,FVector(-12.,-31.5,26.));
+    }
     // Carry at a forward rake beyond the satchel. The reserve vanes sit
     // below the moving cuff while the hand reaches for the next shaft.
     const FVector Axis=FVector(.305,.834,.46).GetSafeNormal();
@@ -85,7 +92,7 @@ FTransform CaseMount()
 // A stitched leather case with a separate shoe and two belt hangers.
 // The case is a reusable part. Only the visible ends of the spares are
 // built, with their points concealed below the dark lining.
-void Quiver(FBench& B,bool Bolts)
+void Quiver(FBench& B,bool Bolts,bool Slung)
 {
     const double L=Bolts?33.6:59.6;
     const uint32 Hide=Bolts?0x5d3025u:0x804026u,Face=Bolts?0x314450u:0x702729u;
@@ -137,7 +144,10 @@ void Quiver(FBench& B,bool Bolts)
         // Two flat leather hangers rise over the tunic, turn around the
         // belt and tuck back under their own riveted folds.
         const auto A0=Shell(Tau*(.75+.105*Sign),-3.82,.1);
-        const auto Inv=CaseMount().Inverse();
+        // Turn the two belt loops onto the upper back for travel.
+        const auto Inv=Slung?
+            FTransform(FQuat(FVector::UpVector,UE_DOUBLE_PI*.5),FVector(-11.,4.,5.))*CaseMount(true).Inverse():
+            CaseMount().Inverse();
         const double Attach=Sign*4.8-1.1;
         const FVector Path[]={A0,Inv.TransformPosition({-25.,Attach-2.44,7.94}),
             Inv.TransformPosition({-20.06,Attach,13.94}),Inv.TransformPosition({-18.79,Attach,16.63}),
@@ -198,7 +208,7 @@ static void Stock(FBench& B)
     // Raised guide rails keep the bolt clear of the serving and nut.
     constexpr double Long[]={-21.,-20.1,-18.,-13.,-8.,-5.,4.2,6.,15.,23.,32.,39.,41.,41.12};
     constexpr double Width[]={.2,2.1,2.2,1.73,1.7,1.55,1.56,2.24,2.11,1.72,1.78,2.31,2.12,.18};
-    constexpr double Deep[]={.2,3.9,3.83,2.52,1.66,1.65,1.69,2.62,2.17,1.65,1.79,2.6,2.35,.18};
+    constexpr double Deep[]={.2,3.9,3.83,2.52,1.66,1.65,1.69,2.23,2.17,1.65,1.79,2.12,2.21,.18};
     B.Grid(EFinish::Timber,UE_ARRAY_COUNT(Long),24,true,[&](int32 I,int32 J)->FPoint
     {
         const double A=J*Tau/24.;
@@ -223,11 +233,13 @@ static void Stock(FBench& B)
         constexpr double W[]={.85,1.02,1.02,.95},D[]={.0,.91,39.52,40.96};
         const double X=FMath::Sin(J*Tau/10.),Z=FMath::Cos(J*Tau/10.);
         return {{1.49*W[I]*FMath::Sign(X)*FMath::Sqrt(FMath::Abs(X)),D[I],
-                 1.91+.6*FMath::Sign(Z)*FMath::Sqrt(FMath::Abs(Z))},J==0?Ebony:Dark};
+                 1.79-.047*I+.6*FMath::Sign(Z)*FMath::Sqrt(FMath::Abs(Z))},J==0?Ebony:Dark};
     });
     for(double Sign:{-1.,1.})
     {
-        B.Rod({{Sign*.714,.53,2.13},{Sign*.714,1.16,2.39},{Sign*.714,40.1,2.39},{Sign*.714,41.,2.16}},
+        // Let the guides open around the socket and forged head.
+        B.Rod({{Sign*.746,.53,2.13},{Sign*.746,1.16,2.39},{Sign*.746,36.8,2.39},
+              {Sign*.820,38.45,2.39},{Sign*.820,40.1,2.39},{Sign*.820,41.,2.16}},
             .41,Brass,EFinish::Metal,8);
         B.Rod({{Sign*1.39,-3.6,.81},{Sign*1.44,-.2,.93},{Sign*1.41,4.9,.62}},
             0.,Bronze,EFinish::Metal,8,{.36,.64,.35});
@@ -273,6 +285,54 @@ static void Stock(FBench& B)
               {2.53,Y,-2.33},{3.09,Y,-1.52},{3.69,37.15,1.62}},
               .325,I==0||I==5?Russet:Flax,EFinish::Cloth,6);
     }
+}
+
+// A slack, unloaded launcher, lashed into the two loops on its case. The
+// whole rig moves on the same hinge. Nothing is re-meshed as the cloak lifts.
+void TravelStock(FBench& B,FName Weapon)
+{
+    const bool Bolts=Weapon=="crossbow",Long=Weapon=="longbow";
+    LauncherStock(B,Weapon);
+    Spring(B,Weapon,0.);
+
+    // Fit in chest space first. The tiller runs along Y and points down,
+    // with the prod below the satchel. Both hand bows run along Z.
+    const FVector Grip=Bolts?FVector(-4.75,-46.5,8.75):Long?FVector(6.,-50.,6.):FVector(9.,-52.,-6.);
+    const FQuat Lean(FVector::RightVector,FMath::DegreesToRadians(Bolts?150.:Long?13.:16.));
+    const FQuat Tip(FVector::ForwardVector,FMath::DegreesToRadians(Bolts?11.25:Long?-8.5:-11.));
+    const FQuat Turn(FVector::UpVector,FMath::DegreesToRadians(Bolts?75.25:Long?90.:96.));
+    FQuat Orientation=Lean*Tip*Turn;
+    if(Bolts)Orientation=Orientation*FQuat(.5,.5,.5,.5);
+    const auto Rest=FTransform(Orientation,Grip)*CaseMount(true).Inverse();
+    for(auto& Part:B.Sections)
+    {
+        for(auto& Point:Part.Points)Point=Rest.TransformPosition(Point);
+        for(auto& Normal:Part.Normals)Normal=Rest.GetRotation().RotateVector(Normal);
+    }
+    Quiver(B,Bolts,true);
+
+    // Run the two ends of each broad keeper under the hide. The straps
+    // turn over the wrap, clear of the string, with a brass fastening.
+    const auto Axis=Bolts?Rest.GetRotation().GetAxisY():Rest.GetRotation().GetAxisZ();
+    auto Keeper=[&](double Offset,double Radius)
+    {
+        const FVector Centre=Rest.GetTranslation()+Axis*Offset;
+        const FVector Root(0.,0.,Centre.Z);
+        const FVector Side=FVector::CrossProduct(Centre-Root,Axis).GetSafeNormal();
+        const FVector Out=FVector::CrossProduct(Axis,Side);
+        constexpr int32 Steps=12;
+        B.Grid(EFinish::Leather,Steps+3,8,true,[&](int32 I,int32 J)->FPoint
+        {
+            const double A=UE_DOUBLE_PI*FMath::Clamp(I-1,0,Steps)/Steps;
+            const auto Radial=Side*FMath::Cos(A)+Out*FMath::Sin(A);
+            const auto P=(I==0||I==Steps+2)?Root+Radial*(Radius*.67):Centre+Radial*Radius;
+            const double Angle=Tau*J/8.;
+            return {P+Axis*(1.05*FMath::Cos(Angle))+Radial*(.26*FMath::Sin(Angle)),J%4?Dark:Russet};
+        });
+        B.Pin(Centre+Out*(Radius+.17),.42,Brass,EFinish::Metal,7);
+    };
+    Keeper(Bolts?-7.4:-4.45,Bolts?2.31:1.91);
+    Keeper(Bolts?6.8:1.85,Bolts?3.08:1.91);
 }
 
 void LauncherStock(FBench& B,FName Id)

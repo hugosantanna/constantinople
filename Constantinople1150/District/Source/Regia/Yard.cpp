@@ -64,7 +64,10 @@ bool FYard::Change(FName Type,FName Id,FName Slot,int32 Index)
         else if(const auto* B=Builds.Find(Id))Notice=B->Name(Portuguese);
         else Notice=Portuguese?TEXT("Pronto"):TEXT("Ready");
         Preview(Profile);
-        Event(Type=="learn"?"learn":Type=="equip"?"equip":"select");
+        // An equipped item can be on any socket. The active weapon alone
+        // does not identify which material the visitor has just fastened.
+        if(Type=="equip"&&!Playback&&!TestOnly)Event("equip",0,0.f,NAME_None,false,Id);
+        else Event(Type=="learn"?"learn":Type=="equip"?"equip":"select");
         if(SaveEnabled)Save();
     }
     Feedback=Ok?1.3f:2.2f;
@@ -138,6 +141,8 @@ void FYard::Start(ADistrictMode* Mode,AVisitor* V,APlayerController* PC)
     if(Mode->Journal&&!Mode->Journal->Reward().IsNone())
         Profile.Owned.AddUnique(Mode->Journal->Reward());
     if(SaveEnabled)Load();
+    // A direct trip to training bypasses the district's normal profile read.
+    if(Mode->Journal&&!Origin.IsNone())Mode->Journal->Calling=Origin;
     ReturnRequested=false;Cursor=false;
     SetSite(Site);
     Arms=MakeShared<FYardArms>();
@@ -195,14 +200,31 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
         if(Review)Review->Playing=false;
         return true;
     }
+    auto SetMenuCursor=[&](bool Visible)
+    {
+        if(Cursor==Visible)return;
+        Cursor=Visible;
+        PC->SetShowMouseCursor(Cursor);
+        if(Cursor)PC->SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false)
+                .SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
+        else PC->SetInputMode(FInputModeGameOnly());
+    };
     if(!Playback&&!GalleryRequest.IsNone()&&!Gallery&&Page=="menu"&&Tab=="gear")
     {
+        // -YardGallery can enter before the inventory's first input tick.
+        SetMenuCursor(true);
         Gallery=MakeShared<FYardShowcase>();
         Gallery->Start(GalleryRequest);
         GalleryRequest=NAME_None;
     }
+    auto ToggleSound=[&]()
+    {
+        Sound=!Sound;if(!Sound&&Audio)Audio->Release();
+        if(SaveEnabled)Save();
+    };
     if(!Playback&&Gallery)
     {
+        if(!ReturnRequested&&Press(EKeys::M))ToggleSound();
         if(!ReturnRequested&&Gallery->Tick(*this,*PC,Dt))return true;
         Gallery->Collection.Release();
         Gallery.Reset();
@@ -272,11 +294,7 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
     {
         if(Press(EKeys::B)||Press(EKeys::F6)||Press(EKeys::Gamepad_LeftThumbstick))Leave();
         else if(Press(EKeys::T))Mode->SetLight(!Mode->bNight);
-        else if(Press(EKeys::M))
-        {
-            Sound=!Sound;if(!Sound&&Audio)Audio->Release();
-            if(SaveEnabled)Save();
-        }
+        else if(Press(EKeys::M))ToggleSound();
         else if(Page=="menu")Menu->Input(*PC,*this,Dt);
         else if(Press(EKeys::P))Portuguese=!Portuguese;
         else if(Press(EKeys::I)||Press(EKeys::K)||Press(EKeys::Gamepad_Special_Left))
@@ -315,14 +333,7 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
         UE_LOG(LogTemp,Display,TEXT("REGIA native Bronze Yard closed, walking resumed"));
         return true;
     }
-    if(!Playback&&Cursor!=(Page=="menu"))
-    {
-        Cursor=Page=="menu";
-        PC->SetShowMouseCursor(Cursor);
-        if(Cursor)PC->SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false)
-                .SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
-        else PC->SetInputMode(FInputModeGameOnly());
-    }
+    if(!Playback)SetMenuCursor(Page=="menu");
     if(Page=="arena"&&!Playback)Advance(Dt);
     if(Page=="menu")Fighters[0].Clock=Sequence;
     UpdateCamera(Dt,Aspect);

@@ -2,6 +2,8 @@
 #include "DistrictMode.h"
 #include "Passers.h"
 #include "YardArms.h"
+#include "YardJournal.h"
+#include "RegiaProps.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
@@ -67,7 +69,7 @@ void ADistrictMode::RecordArrival(AVisitor* V,APlayerController* PC)
         Key(60,EKeys::Gamepad_DPad_Up);
         if(F==122||F==136)
             PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Right,F==122?IE_Pressed:IE_Released,F==122?1.f:0.f));
-        Check(135,A.Yaw>18.f,TEXT("turn the lancer for a side view"));
+        Check(135,A.Yaw>35.f,TEXT("turn the lancer for a side view"));
     }
     for(int32 I=0;I<6;++I)
     {
@@ -99,6 +101,24 @@ void ADistrictMode::RecordArrival(AVisitor* V,APlayerController* PC)
             Check(F,In.SaveEnabled&&In.Origin==Out.Origin&&In.Profile.Build==Out.Profile.Build&&
                 In.Profile.Gear.OrderIndependentCompareEqual(Out.Profile.Gear)&&In.Profile.Spells==Out.Profile.Spells&&
                 In.Profile.Coins==Out.Profile.Coins&&In.Profile.Talents==Out.Profile.Talents,TEXT("read back equipment and origin"));
+            if(Short)
+            {
+                // The remembered passenger and the current combat kit can differ.
+                FArrival Replay;
+                Replay.Existing=true;
+                const bool Changed=In.Trial(In.Profile,"build","scout");
+                Replay.Original=In.Profile;
+                Replay.Choose(In,Replay.Register.Builds().IndexOfByKey("sage"));
+                const bool Tried=In.Profile.Build=="sage";
+                Replay.Confirm(In,true);
+                FYard Again;Again.Init();Again.ProfileFile=In.ProfileFile;Again.Load();
+                Check(F,Changed&&Tried&&Replay.Committed&&Replay.Keep&&Again.SaveEnabled&&
+                    Replay.Index==Replay.Register.Builds().IndexOfByKey("duelist")&&
+                    Again.Origin=="duelist"&&Again.Profile.Build=="scout"&&
+                    Again.Profile.Gear.OrderIndependentCompareEqual(Replay.Original.Gear)&&
+                    Again.Profile.Talents==Replay.Original.Talents&&Again.Profile.Coins==Replay.Original.Coins,
+                    TEXT("replay keeps the fitted kit and original answer after retraining"));
+            }
         }
     }
     Key(Leave,EKeys::Enter);
@@ -111,6 +131,10 @@ void ADistrictMode::RecordArrival(AVisitor* V,APlayerController* PC)
         FilmNotes+=FString::Printf(TEXT("landing %s wardrobe=%d\n"),*P.ToString(),
             Pedestrians.IsValid()?Pedestrians->StreetPieces():0);
         Check(F,Landed,TEXT("on foot at the pier wearing the chosen kit"));
+        Check(F,Market.IsValid()&&Market->Harbour.HasPassengerSkiff(),
+            TEXT("skiff still afloat with both lines fast after landing"));
+        Check(F,Journal&&Journal->Calling=="duelist"&&!Journal->FirstThought(bPortuguese).IsEmpty(),
+            TEXT("the Blue Knot remembers the answer"));
         if(!Short&&Landed)FilmNotes+=TEXT("PASS landfall\n");
     }
     if(Short)

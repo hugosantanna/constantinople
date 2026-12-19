@@ -85,6 +85,7 @@ namespace YardForge
     void Spring(FBench& Work,FName Id,double Draw);
     void LauncherStock(FBench& Work,FName Id);
     void Projectile(FBench& Work,FName Id);
-    void Quiver(FBench& Work,bool Bolts);
+    void Quiver(FBench& Work,bool Bolts,bool Slung=false);
+    void TravelStock(FBench& Work,FName Weapon);
     void Armour(FBench& Work,FName Id);
 }

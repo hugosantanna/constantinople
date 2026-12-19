@@ -1,5 +1,7 @@
 #include "YardMenu.h"
 #include "Yard.h"
+#include "YardAudio.h"
+#include "Misc/ScopeExit.h"
 #include "YardHunt.h"
 #include "YardArms.h"
 #include "GameFramework/PlayerController.h"
@@ -48,9 +50,13 @@ void FYardMenu::InspectCamera(const FYard& Game,float Dt,FVector& Target,float& 
             };
             FVector Pivot=Point(Pin);
             float Size=Frame->Size,Angle=Frame->Angle;
-            // Look just inside the raised sword. Its blade crosses the
-            // centre of the seal from the usual three-quarter view.
-            if(Part=="charm"&&Actor.Weapon()=="sword")Angle=27.f;
+            // Frame the seal between the shield and the raised weapon.
+            // The flared ember guard and the crossbow need a narrower angle.
+            if(Part=="charm"&&Weapon)
+            {
+                if(Weapon->Id=="emberblade"||Weapon->Id=="crossbow")Angle=23.f;
+                else if(Weapon->Hands==1)Angle=27.f;
+            }
             if(Part=="weapon")
             {
                 Pivot=FMath::Lerp(Point(Bow?"left":"right"),Pivot,.53);
@@ -380,6 +386,13 @@ void FYardMenu::Navigate(FYard& Game,int32 DX,int32 DY)
 bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
 {
     if(Tab!=Game.Tab)Switch(Game,Game.Tab);
+    // All input paths must settle first, including the second click
+    // of a quick equip and requests that open the full item gallery.
+    ON_SCOPE_EXIT
+    {
+        const bool Fitted=Tab=="gear"&&!Restored&&Game.GalleryRequest.IsNone();
+        if(Game.Audio)Game.Audio->TryOn(Game,Fitted?Selected:NAME_None,false,LastClick==Selected?DoubleClick:0.f);
+    };
     auto Press=[&PC](const FKey& K){return PC.WasInputKeyJustPressed(K);};
     auto Held=[&PC](const FKey& K){return PC.IsInputKeyDown(K);};
     Controller=Game.UsingPad;

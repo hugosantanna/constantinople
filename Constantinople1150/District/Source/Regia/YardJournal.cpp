@@ -186,6 +186,30 @@ bool FYardJournal::Handle(APlayerController& PC,bool& PT,bool Available)
 bool FYardJournal::Verify(FString& Report,const FString& Directory)
 {
     if(!VerifyTrace(Report))return false;
+    // Old profiles, replayed arrivals and both languages share one quest.
+    const FName Callings[]={"warden","breaker","scout","lancer","sage","duelist"};
+    for(bool PT:{false,true})
+    {
+        FYardJournal Plain,Page;
+        Plain.Compose(PT);
+        if(!Plain.FirstThought(PT).IsEmpty())return false;
+        TSet<FString> Voices;
+        for(FName Id:Callings)
+        {
+            Page.Calling=Id;Page.Compose(PT);
+            const FString Thought=Page.FirstThought(PT);
+            if(Thought.IsEmpty()||Thought==Page.FirstThought(!PT)||Page.Body!=Plain.Body||
+                Page.Line!=Plain.Line||Page.Goal!=Plain.Goal||Page.Hint!=Plain.Hint||
+                Page.Choices!=Plain.Choices||Page.Details!=Plain.Details)return false;
+            Voices.Add(Thought);
+        }
+        if(Voices.Num()!=int32(UE_ARRAY_COUNT(Callings)))return false;
+        Page.Calling="unknown";
+        if(!Page.FirstThought(PT).IsEmpty())return false;
+        Page.Calling="warden";
+        for(Page.Stage=1;Page.Stage<=6;++Page.Stage)if(!Page.FirstThought(PT).IsEmpty())return false;
+    }
+    Report+=TEXT("Blue Knot passenger voices passed in both languages.\n");
     for(int32 PathIndex=0;PathIndex<2;++PathIndex)
     {
         const bool PT=PathIndex!=0;

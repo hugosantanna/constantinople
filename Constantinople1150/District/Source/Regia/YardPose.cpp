@@ -1040,7 +1040,8 @@ static void Archery(const FSolve& K,const FActing& P,const FYardFighter& F,
     const double T=P.Aim;
     const double Lift=P.Reload;
     const double Guard=FMath::Max(P.Guard,P.Bash);
-    const double Low=64.*P.Down+17.*P.Duck+6.*P.Hit;
+    // Rest the bow or stock below the seal in the equipment view.
+    const double Low=64.*P.Down+17.*P.Duck+6.*P.Hit+(F.Menu?10.:0.);
     const double Bounce=FMath::Sin(2.4*F.Clock+F.Side)*.6*(1.-T);
     if(P.Cross)
     {
@@ -1212,8 +1213,11 @@ static void Actions(FSolve& K,const FActing& P,FYardFigure& Figure,const FYardFi
         const auto Wrist=K.Current(K.Id("hand_l")).GetLocation();
         const auto Rest=FMath::Lerp(Elbow,Wrist,.28)+FVector(13.2,1.6,-4.);
         const double Carry=FMath::Max(P.Drink,P.Charge);
-        Figure.Shield=FTransform(Blend(ShieldHold.Turn,Z(-78.)*X(-4.)*Y(11.),Carry),
-            FMath::Lerp(ShieldHold.At,Rest,Carry))*World;
+        // Let the cuff pass the wrapped grip while the hand slips free.
+        // Settle back on the same grip and strap at both endpoints.
+        const auto Turn=Blend(ShieldHold.Turn,Z(-78.)*X(-4.)*Y(11.),Carry);
+        const auto Lift=Turn.GetAxisY()*(5.2*Carry*(1.-Carry));
+        Figure.Shield=FTransform(Turn,FMath::Lerp(ShieldHold.At,Rest,Carry)+Lift)*World;
     }
     if(P.Launcher)Figure.Weapon=FTransform(Object,(P.Bow?Rear:Lead).GetTranslation())*World;
     else

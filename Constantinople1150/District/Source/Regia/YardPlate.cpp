@@ -1099,9 +1099,326 @@ static void Greaves(FBench& B,const FCut& Form)
 }
 }
 
+// Fingers and palms on the visitor already curl around the selected haft.
+// Only the padded back travels with the hand joint. The gallery adds a
+// hollow palm and the cut ends of the fingers to the same pattern.
+namespace Apparel
+{
+struct FBackhand
+{
+    bool Left,Display;
+
+    FVector At(double U,double V,double H=0.) const
+    {
+        const double Side=Left?-1.:1.;
+        const double V2=V*V;
+        const double Tuck=Display?0.:3.47*V2;
+        const double Y=-2.94+U*(12.37-1.12*V2)+(1.-U)*Tuck;
+        const double W=FMath::SmoothStep(.0,6.,Y);
+        const double K=FMath::SmoothStep(3.,9.,Y);
+        const double Thumb=FMath::SmoothStep(.51,.92,Side*V)*FMath::SmoothStep(.46,3.,Y)
+                            *(1.-FMath::SmoothStep(5.21,7.38,Y));
+        const double X=(3.43+1.24*W)*V+Side*(.12-.67*K+.34*Thumb);
+        const double Wrist=.82*(1.-FMath::SmoothStep(-1.,2.74,Y));
+        const double Z=2.04+.12*W-.72*K+Wrist-.99*V2-1.98*V2*V2*V2+.35*Thumb+H;
+        // The two residents share the same rest axes within a quarter
+        // degree. Reverse the transverse axis with the thumb side to
+        // preserve the winding on the left hand.
+        if(Display)return {X,Z,-Y};
+        return {.504*X-Side*(.432*Y+.748*Z),
+                Side*.639*X+.769*Y-.015*Z,
+                Side*.582*X-.47*Y+.664*Z};
+    }
+};
+
+static void Palm(FBench& B,const FBackhand& Hand,bool Mail)
+{
+    const auto Mat=Mail?EFinish::Leather:EFinish::Cloth;
+    const uint32 Dye=Mail?0x73432b:0xb49464;
+    B.Grid(Mat,15,17,false,[&](int32 I,int32 J)->FPoint
+    {
+        const double V=(8-J)*.125;
+        const double D=(4.91+1.22*V*V)*(1.-V*V);
+        return {Hand.At(I/14.,V,-D),J==0||J==16?Dark:Dye,.88+.097*FMath::Cos(J*1.8)};
+    });
+    for(int32 N=0;N<5;++N)
+    {
+        const bool Thumb=N==4;
+        constexpr double Length[]={4.12,5.01,5.54,5.14,4.23};
+        constexpr double Start[]={-3.42,-1.36,.78,2.97,3.04};
+        constexpr double Radius[]={.96,1.08,1.12,1.11,1.32};
+        constexpr double Station[]={0.,.38,.74,.87,.94,.986,1.,.966,.718};
+        constexpr double Roll[]={.0,.07,.0,.08,.13,.09,-.09,-.26,-.28};
+        B.Grid(Mat,9,14,true,[&](int32 I,int32 J)->FPoint
+        {
+            const double A=Tau*J/14.,T=Station[I];
+            const double X=(Radius[N]+Roll[I])*FMath::Sin(A);
+            const double Z=(1.91-.31*T+Roll[I])*FMath::Cos(A);
+            const double D=T*Length[N];
+            const double W=Start[N]+(Thumb?.73*X+.84*D-.83*T*T:X+.092*(N-2)*T);
+            const double Y=Thumb?3.55+.61*D-.72*X+.71*T*T:7.56+D;
+            const double H=(Thumb?-1.58:-.98)-(Thumb?1.34:.71)*T*T+Z;
+            return {{W,H,-Y},I>=6?Dark:I==4?Mail?0xb17b4c:Flax:Dye};
+        });
+    }
+}
+
+static void HandPiece(FBench& B,bool Left,bool Display,bool Mail)
+{
+    const FBackhand Hand{Left,Display};
+    const auto Mat=Mail?EFinish::Leather:EFinish::Cloth;
+    if(Display)Palm(B,Hand,Mail);
+    B.Grid(Mat,15,19,false,[&](int32 I,int32 J)->FPoint
+    {
+        const double U=I/14.,V=(J-9)/9.;
+        const bool Seam=I==14||J==0||J==18;
+        const double Roll=Display?0.:I==0?-.96:I==1?-.39:.0;
+        return {Hand.At(U,V,Roll+(Seam?(Display?0.:-.068):.014*FMath::Sin(13.*V-5.*U))),
+                Seam?Dark:Mail?0x483139u:0xb8955eu};
+    });
+    if(Mail)
+    {
+        // Short, banked links follow the padding to the knuckle fold.
+        for(int32 I=0;I<6;++I)for(int32 J=0;J<5;++J)
+        {
+            const double Lean=I%2?-1.:1.;
+            B.Grid(EFinish::Metal,3,8,true,[&](int32 K,int32 L)->FPoint
+            {
+                const double A=Tau*L*.125;
+                const double X=FMath::Cos(A),Y=FMath::Sin(A),R=1.-.174*K;
+            const double U=.254+.123*I+.074*R*Y;
+                const double V=.322*(J-2)+.063*Lean+.18*R*(X+.21*Y*Lean);
+                const double D=.142+.101*Lean*X+(K==1?.124:0.);
+                return {Hand.At(U,V,D),K==1?0x909ca8u:0x414653u,1.+.084*Y};
+            });
+        }
+        for(double S:{-1.,1.})
+        {
+            TArray<FVector> Seam;
+            for(int32 I=0;I<=12;++I)Seam.Add(Hand.At(I/12.,.927*S,!Display&&I==0?-.51:.09));
+            B.Rod(Seam,.183,Russet,EFinish::Leather,6);
+        }
+    }
+    else
+    {
+        for(int32 I=0;I<4;++I)
+        {
+            B.Grid(Mat,7,21,false,[&](int32 J,int32 K)->FPoint
+            {
+                const double X=(K-10)*.1;
+                const double U=.168+.203*I+.039*(J-3)+.083*X;
+                const double Lift=.054+.027*J+.051*FMath::Sin(X*10.+J);
+                return {Hand.At(U,X,J==0||J==6?.036:Lift),J==0||J==6?0xa67d51u:J==5?Flax:0xc6a973u};
+            });
+        }
+    }
+    B.Grid(Mat,7,21,false,[&](int32 I,int32 J)->FPoint
+    {
+        const double V=(J-10)*.1;
+        return {Hand.At(.903+.016*I,V,I==0||I==6?-.031:.24),
+                I==0||I==6?Dark:Mail?Russet:Flax};
+    });
+    // A folded binding at the wrist slips inside the moving cuff.
+    B.Grid(Mat,6,21,false,[&](int32 I,int32 J)->FPoint
+    {
+        const double V=(J-10)*.1;
+        return {Hand.At(.079+.022*I,V,I==0||I==5?-.05:.211),
+                I==0||I==5?Dark:Mail?Russet:Flax};
+    });
+    if(Mail)for(int32 K=-4;K<=4;++K)
+    {
+        const double V=.19*K;
+        B.Rod({Hand.At(.944,V-.048,.249),Hand.At(.95,V+.044,.249)},.061,Flax,Mat,4);
+    }
+}
+
+// The residents' soles are already skinned across the toe joint. Leave the
+// crease open and travel with each side separately, keeping the ground
+// contact, toe roll and ankle bend of the original animation.
+struct FLast
+{
+    bool Toe,Display;
+
+    FVector At(double U,double V,double Lift=0.) const
+    {
+        // The centre retreats from the shin while the two sides continue
+        // under the ankle. The return at the sides tucks into the welt.
+        const double Arch=4.83*FMath::Square(1.-V*V);
+        const double Y=Toe?2.73+5.32*U:2.68+9.47*U+Arch*(1.-U);
+        const double T=Y-2.7;
+        const double Turn=Toe?FMath::SmoothStep(.67,1.,U):0.;
+        const double Tuck=FMath::SmoothStep(.86,1.,FMath::Abs(V))*(1.-Turn);
+        const double Width=Toe?5.22-.278*T-.047*T*T-.209*FMath::Square(FMath::Max(Y-5.4,.0)):
+                                 5.97-.013*FMath::Square(Y-9.);
+        const double Crown=Toe?4.84-.179*T-.11*FMath::Square(FMath::Max(Y-4.5,.0))
+                                  -.45*FMath::Square(FMath::Max(Y-6.53,.0))-.66*FMath::SmoothStep(.86,1.,U):
+                                .67-.528*(Y-10.)+.055*FMath::Square(Y-10.);
+        const double Edge=Toe?-.13-.32*Turn:-6.12;
+        const double Angle=(1.637-.148*Turn)*V;
+        const double S=FMath::Sin(Angle),C=FMath::Cos(Angle);
+        const double X=S*(1.+(Toe?.12:.212)*C*C)*(Width+Lift-.65*Tuck);
+        const double Z=Edge+C*(1.+(Toe?.31:.10)*S*S)*(Crown-Edge+Lift);
+        if(Display&&Toe)return {X,Y+12.78,Z-6.24};
+        return {X,Y,Z};
+    }
+};
+
+static void ShoeBody(FBench& B,bool Light)
+{
+    // The empty display last supplies the lining and sole which are part
+    // of the resident mesh in play. Roll the upper into the welt return.
+    struct FSlice {double Y,W,Top;};
+    constexpr FSlice Profile[]={
+        {-7.05,.23,-4.79},{-6.66,1.32,-2.7},{-6.03,2.14,.87},
+        {-5.15,3.49,4.16},{-3.92,4.25,5.82},{-2.47,4.69,6.67},
+        {-.31,5.07,6.87},{2.36,5.11,6.52},{4.23,5.31,5.42},
+        {5.64,5.52,2.44},{6.28,5.71,.51},{7.52,5.82,.07},
+        {9.15,5.86,-.8},{11.1,5.71,-1.47},{13.38,5.37,-1.81},
+        {15.1,4.91,-1.91},{16.87,4.31,-2.41},{18.03,3.8,-2.61},
+        {19.29,2.86,-3.37},{19.98,2.08,-4.17},{20.33,1.37,-5.07},
+        {20.66,.54,-5.63},{20.75,.18,-5.74}};
+    constexpr double SectionX[]={.28,.69,.91,.98,1.,1.,.998,.977,.932,.77,.51,.28,.11};
+    constexpr double SectionZ[]={0.,.003,.018,.054,.172,.194,.216,.47,.68,.847,.953,.992,1.};
+    constexpr double Soles[]={1.,1.,1.02,1.073,1.08,1.08,1.02,1.,1.,1.,1.,1.,1.};
+    constexpr int32 Rows=UE_ARRAY_COUNT(Profile);
+    auto Point=[&](int32 I,int32 J)->FPoint
+    {
+        const auto& P=Profile[I];
+        const int32 Index=FMath::Min(J,25-J);
+        const double Floor=-8.1+.39*FMath::SmoothStep(16.,21.,P.Y);
+        const double Z=Index<7?Floor+SectionZ[Index]*8.4:
+            FMath::Lerp(Floor+1.81,P.Top,SectionZ[Index]);
+        const double X=P.W*SectionX[Index]*Soles[Index]*(J>12?1.:-1.);
+        return {{X,P.Y,Z},Index<4?0x392019u:Index==4?0x774327u:Index<7?Dark:
+                Light?0x916642u:0x512b1eu,.96+.061*FMath::Sin(I*2.71+J*.64)};
+    };
+    B.Grid(EFinish::Leather,Rows,26,true,Point);
+    for(int32 End:{0,Rows-1})B.Grid(EFinish::Leather,2,13,false,[&](int32 I,int32 J)
+    {
+        const int32 Col=End?J:12-J;
+        return Point(End,I?25-Col:Col);
+    });
+}
+
+static void FootPiece(FBench& B,FName Id,bool Toe,bool Display)
+{
+    const FLast Last{Toe,Display};
+    const bool Light=Id=="sandals",Ironbound=Id=="greaves";
+    const auto Mat=Ironbound?EFinish::Metal:Light?EFinish::Cloth:EFinish::Leather;
+    const uint32 Dye=Ironbound?0x9d6739u:Light?0x976c40u:0x63321fu;
+    // The crossing straps rest on a felt pad. A returned margin closes
+    // the slight gap between each rigid overlay and the flexing shoe.
+    B.Grid(Mat,17,23,false,[&](int32 I,int32 J)->FPoint
+    {
+        const double V=(J-11)/11.;
+        const double U=I/16.;
+        const bool Margin=I==0||I==16||J==0||J==22;
+        const double Arch=Ironbound?.25*FMath::Square(1.-FMath::Abs(V)):
+                                  .063*FMath::Sin(17.*U+V);
+        const double Turn=I==0?(Toe?-.91:-1.94):I==16&&!Toe?-1.39:-.13;
+        const double D=Margin?Turn:Light?-.138:.012+Arch;
+        const uint32 Face=Ironbound&&J==11?Brass:Dye;
+        return {Last.At(U,V,D),Margin&&!(Toe&&I==16)?Dark:Face,.951+.066*FMath::Sin(I*2.91+J*.64)};
+    });
+    if(Toe)B.Grid(Mat,4,23,false,[&](int32 I,int32 J)->FPoint
+    {
+        const FVector Edge=Last.At(1.,(J-11)/11.,-.13);
+        const double T=I/3.;
+        const double Sole=Display?-6.97:-.73;
+        return {{Edge.X,Edge.Y-.59*T*T,FMath::Lerp(Edge.Z,Sole,T)},I>1?Dark:Dye};
+    });
+    if(Light)
+    {
+        // Plaited leather passes under the sole edge at the sides. The
+        // two diagonal passes continue the crossed lacing on the calf.
+        for(int32 N=0;N<(Toe?1:2);++N)
+        {
+            B.Grid(EFinish::Leather,7,23,false,[&](int32 I,int32 J)->FPoint
+            {
+                const double V=(J-11)/11.;
+                const double T=Toe?.28+.067*V:.461+.303*V*(N?1.:-1.);
+                const double U=T+(I-3)*(Toe?.052:.032);
+                const double D=(I==0||I==6?-.071:I==1||I==5?.137:.094)+.158*N;
+                return {Last.At(U,V,D),I==0||I==6?Dark:I==1||I==5?0xb56738u:0x7b3822u};
+            });
+        }
+        if(!Toe)B.Pin(Last.At(.461,0.,.293),.337,Brass,EFinish::Metal,7);
+        return;
+    }
+    const double Seam=Toe?.087:.918;
+    TArray<FVector> Binding;
+    for(int32 J=-11;J<=11;++J)Binding.Add(Last.At(Seam,J/11.,.143));
+    B.Rod(Binding,.134,Ironbound?Brass:Russet,Mat,6);
+    for(double S:{-1.,1.})
+    {
+        if(Ironbound)
+        {
+            TArray<FVector> Flute;
+            for(int32 J=0;J<=9;++J)
+            {
+                const double U=.07+.092*J;
+                Flute.Add(Last.At(U,S*(Toe?.349-.221*U:.112+.246*U),.213));
+            }
+            B.Rod(Flute,.138,Brass,Mat,6);
+            B.Pin(Last.At(Seam,S*.536,.151),.269,Gilt,Mat,7);
+        }
+        else
+        {
+            for(int32 J=0;J<7;++J)
+            {
+                const double X=(.052+.119*J)*S,T=Toe?.161:.846;
+                B.Rod({Last.At(T,X,.097),Last.At(T,X+.064*S,.102)},.062,0xbd895du,Mat,4);
+            }
+        }
+    }
+}
+
+// A hollow item on the turntable needs the lining otherwise filled by
+// the tunic or trouser leg. Reverse the winding for its inner surface.
+static void Lining(FBench& B,bool Arm)
+{
+    const FCut Form{Arm,false};
+    B.Grid(EFinish::Cloth,7,32,true,[&](int32 I,int32 J)->FPoint
+    {
+        const double U=I/6.;
+        const double H=I==0||I==6?-.93:-1.51;
+        return {Form.At(.036+.928*U,-J*Tau/32.,H),0x463027u,.72+.12*FMath::Cos(2.2*J)};
+    });
+}
+
+// Presentation ids never enter an inventory. Both presentations use the
+// same cuff, vamp, toe and backhand patterns. Rig pieces have independent
+// component ids so the existing cache can update them at equip time only.
+static FName Fittings(FBench& B,FName Id)
+{
+    if(Id=="showwraps"||Id=="showgloves")
+    {
+        Lining(B,true);
+        HandPiece(B,false,true,Id=="showgloves");
+        return Id=="showgloves"?"gloves":"wraps";
+    }
+    if(Id=="showsandals"||Id=="showboots"||Id=="showgreaves")
+    {
+        const FName Pair=Id=="showsandals"?"sandals":Id=="showboots"?"boots":"greaves";
+        Lining(B,false);
+        ShoeBody(B,Pair=="sandals");
+        FootPiece(B,Pair,false,true);
+        FootPiece(B,Pair,true,true);
+        return Pair;
+    }
+    if(Id=="wrap_r"||Id=="wrap_l")HandPiece(B,Id=="wrap_l",false,false);
+    else if(Id=="mail_r"||Id=="mail_l")HandPiece(B,Id=="mail_l",false,true);
+    else if(Id=="lace_vamp"||Id=="lace_toe")FootPiece(B,"sandals",Id=="lace_toe",false);
+    else if(Id=="boot_vamp"||Id=="boot_toe")FootPiece(B,"boots",Id=="boot_toe",false);
+    else if(Id=="plate_vamp"||Id=="plate_toe")FootPiece(B,"greaves",Id=="plate_toe",false);
+    return Id;
+}
+}
+
 static void Sleeve(FBench& B,FName Id)
 {
     using namespace Apparel;
+    Id=Fittings(B,Id);
     const bool Arm=Id=="wraps"||Id=="bracers"||Id=="gloves";
     const bool Knee=Id=="hose"||Id=="chausses"||Id=="scales";
     const FCut Form{Arm,Knee};
@@ -1220,7 +1537,7 @@ static void SealCord(FBench& B,uint32 Wire,uint32 Stone)
             const auto Axis=(Path[I+1]-Path[I-1]).GetSafeNormal();
             B.Stud(Path[I],FVector(.365),Stone,EFinish::Enamel,7);
             for(double Sign:{-1.,1.})
-                B.Rod({Path[I]+Axis*(.248*Sign),Path[I]+Axis*(.429*Sign)},.291,Gilt,EFinish::Metal,7);
+                B.Rod({Path[I]+Axis*(.19*Sign),Path[I]+Axis*(.429*Sign)},.291,Gilt,EFinish::Metal,7);
         }
     }
 }
@@ -1395,7 +1712,7 @@ static void SealTide(FBench& B)
     for(double S:{-1.,1.})
     {
         SealInset(B,{S*.176,1.02,S*2.27},.272,.272,.31,0x77e1db,EFinish::Enamel,7);
-        SealInset(B,{S*.79,.98,S*2.61},.171,.171,.217,Gilt,EFinish::Metal,6);
+        SealInset(B,{S*.79,.925,S*2.61},.171,.171,.217,Gilt,EFinish::Metal,6);
     }
 }
 
@@ -1501,8 +1818,37 @@ static void Seal(FBench& B,FName Id)
     else SealTide(B);
 }
 
+static void SlungShield(FBench& B,FName Id)
+{
+    Shield(B,Id);
+    // Wrap the centre grip. Both halves of the guige disappear under
+    // the mantle at the shoulder line, either side of the neck.
+    B.Band(4.8,2.23,3.2,Dark,EFinish::Leather,12);
+    for(double S:{-1.,1.})
+    {
+        const FVector Start(1.28*S,-.6,4.9);
+        const FVector End(13.*S-5.,-14.,27.);
+        const FVector Axis=End-Start;
+        const FVector Wide=FVector(Axis.Z,0.,-Axis.X).GetSafeNormal();
+        const FVector Out=FVector::CrossProduct(Axis,Wide).GetSafeNormal();
+        B.Grid(EFinish::Leather,9,12,true,[&](int32 I,int32 J)->FPoint
+        {
+            constexpr double X[]={1.,.94,.81,.72,-.72,-.81,-.94,-1.,-.94,-.8,.8,.94};
+            constexpr double Y[]={0.,.22,.29,.23,.23,.29,.22,0.,-.19,-.25,-.25,-.19};
+            const double T=I*.125;
+            const FVector P=FMath::Lerp(Start,End,T)+Wide*(X[J]*(1.28+.57*T))+Out*Y[J];
+            const uint32 C=J==2||J==5?0xc48755u:J>7?Dark:0x703922u;
+            return {P,C,.94+.08*FMath::Cos(I*2.58)};
+        });
+        B.Pin(Start+Axis*.174+Out*.2,.46,Brass,EFinish::Metal,7);
+    }
+}
+
 void Armour(FBench& B,FName Id)
 {
+    if(Id=="slingkite"){SlungShield(B,"kite");return;}
+    if(Id=="slinground"){SlungShield(B,"roundshield");return;}
+    if(Id=="slingbuckler"){SlungShield(B,"buckler");return;}
     if(Id=="helm"||Id=="hood"||Id=="ridge"){Head(B,Id);return;}
     if(Id=="mail"||Id=="leather"||Id=="lamellar"||Id=="linen"||Id=="robe"){Chest(B,Id);return;}
     if(Id=="sun"||Id=="wave"||Id=="owl"||Id=="balance"||Id=="knot"||Id=="fare"){Seal(B,Id);return;}

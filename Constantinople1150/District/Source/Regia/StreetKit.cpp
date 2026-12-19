@@ -3,7 +3,7 @@
 #include "Components/PoseableMeshComponent.h"
 #include "ProceduralMeshComponent.h"
 
-void FStreetKit::Fit(APassers& Cast,UPoseableMeshComponent& Body,const TMap<FName,FName>& Gear)
+void FStreetKit::Fit(APassers& Cast,UPoseableMeshComponent& Body,const TMap<FName,FName>& Gear,float Arm)
 {
     // Reuse the same mesh IDs, bone frames and materials as the fitting room.
     // There is no second animated body and no access to the purse or save.
@@ -14,6 +14,9 @@ void FStreetKit::Fit(APassers& Cast,UPoseableMeshComponent& Body,const TMap<FNam
         Figure.Body=&Body;
     }
     if(!Outfit.Gear.OrderIndependentCompareEqual(Gear))Outfit.Gear=Gear;
+    // A close wall can push the lens through a bow tip. Keep the rest of
+    // the clothing visible and leave a little room before showing the pack again.
+    Figure.TightCamera=Arm<(Figure.TightCamera?113.f:98.f);
     FYardArms::Dress(Cast,Figure,Outfit,true);
     Fitted=true;
 }

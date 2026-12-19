@@ -7,7 +7,7 @@
 // Only the removable pieces belong to this cache. Never release the body.
 struct FStreetKit
 {
-    void Fit(APassers& Cast,UPoseableMeshComponent& Body,const TMap<FName,FName>& Gear);
+    void Fit(APassers& Cast,UPoseableMeshComponent& Body,const TMap<FName,FName>& Gear,float Arm);
     void Hide();
     void Release();
     int32 Visible()const;

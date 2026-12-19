@@ -27,6 +27,7 @@ struct FArrival
     bool Film=false,ArrivedBySkip=false,BoatReady=false,ShoreReady=false;
     bool Begin(FYard& Game,APassers& Cast,APlayerController& PC);
     void Choose(FYard& Game,int32 Which);
+    void Confirm(FYard& Game,bool KeepGear);
     bool Update(FYard& Game,APlayerController& PC,float Dt);
     void Aim(FYard& Game,float Dt,const FHarbourWater* Water);
     void Pose(APassers& Cast,FYard& Game,float Dt);

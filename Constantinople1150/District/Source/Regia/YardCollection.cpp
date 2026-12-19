@@ -50,6 +50,8 @@ namespace RegiaCollection
             return {96.,-4.,0.};
         if(Id=="roundshield"||Id=="buckler"||Id=="kite")return {105.,-6.,0.};
         if(Id=="hood"||Id=="helm"||Id=="ridge")return {116.,-7.,0.};
+        if(Id=="boots"||Id=="greaves"||Id=="sandals")return {132.,-12.,0.};
+        if(Id=="gloves"||Id=="wraps")return {112.,-8.,-11.};
         if(Id=="linen"||Id=="leather"||Id=="mail"||Id=="lamellar"||Id=="robe")
             return {102.,-5.,0.};
         return {108.,-11.,0.};
@@ -150,7 +152,7 @@ struct FYardCollectionStage
     FVector Detail=FVector::ZeroVector,Pan=FVector::ZeroVector;
     FBox Local{ForceInit};
     int32 Faces=0;
-    double Outer=0.;
+    double Outer=0.,Rim=0.;
     float Aspect=16.f/9.f;
     float Zoom=1.f;
     static constexpr int32 Bands=64;
@@ -187,7 +189,13 @@ struct FYardCollectionStage
         Current=NAME_None;
         Faces=0;
         Local.Init();
-        YardForge::Build(Mesh,Id);
+        // On the skeleton the rig supplies the moving hand and foot.
+        // At the bench join the matching fingertips or sole to the cuff
+        // while keeping the real inventory key for labels and interaction.
+        const FName Part=Id=="wraps"?FName("showwraps"):Id=="gloves"?FName("showgloves"):
+            Id=="boots"?FName("showboots"):Id=="greaves"?FName("showgreaves"):
+            Id=="sandals"?FName("showsandals"):Id;
+        YardForge::Build(Mesh,Part);
         for(int32 I=0;I<Mesh.GetNumSections();++I)
         {
             const auto* S=Mesh.GetProcMeshSection(I);
@@ -223,6 +231,9 @@ struct FYardCollectionStage
         Current=Id;
         Profile=RegiaCollection::Portrait(Id);
         Detail=RegiaCollection::DetailAt(Id,Local)-Centre;
+        const bool Open=Id=="linen"||Id=="leather"||Id=="mail"||Id=="lamellar"||
+            Id=="robe"||Id=="bracers"||Id=="hose"||Id=="chausses"||Id=="scales";
+        Rim=Open?.83*FMath::Min(Local.GetExtent().X,Local.GetExtent().Y):0.;
         RegiaCollection::Cut(Host.Get());
         return true;
     }
@@ -263,7 +274,11 @@ struct FYardCollectionStage
         const auto Position=Focus-Rotation.RotateVector(Local.GetCenter()*Scale);
         // Slide the camera laterally during the first octave of zoom. The
         // work stays fixed under the soft boxes as its detail comes forward.
-        Pan=Rotation.RotateVector(Detail*Scale)*FMath::SmoothStep(1.,1.94,double(Zoom));
+        // Through an open cuff at high magnification, centre on the near
+        // rim instead of empty air. Its offset stays steady while spinning.
+        auto Aim=Rotation.RotateVector(Detail);
+        if(Rim>0.)Aim-=Slant.GetAxisX()*(Rim*FMath::SmoothStep(32.,72.,FMath::Abs(double(Tilt))));
+        Pan=Aim*(Scale*FMath::SmoothStep(1.,1.94,double(Zoom)));
         Pan.X=0.;
         Piece->SetWorldTransform(FTransform(Rotation,Position,FVector(Scale)));
         Piece->SetVisibility(true);

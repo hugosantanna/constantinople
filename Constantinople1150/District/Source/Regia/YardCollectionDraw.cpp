@@ -2,6 +2,7 @@
 #include "YardCollection.h"
 #include "Yard.h"
 #include "YardMenuArt.h"
+#include "Misc/CommandLine.h"
 
 namespace RegiaCollectionUI
 {
@@ -130,17 +131,30 @@ struct FPage : FPaint
         Label(Section,X,25,17,Gold,Width);
         Label(Title(),X,62,42,Ivory,Width);
 
-        const int32 Count=FYardCollection::Items().Num();
-        const float Step=FMath::Min(6.f,Span*.21f/(Count-1));
-        Mid(FString::Printf(TEXT("%02d  %s  %02d"),Index+1,T(TEXT("of"),TEXT("de")),Count),
+        // The selector skips unearned rewards. Keep its counter consecutive
+        // without revealing them. Film and developer views include every item.
+        const auto& All=FYardCollection::Items();
+        int32 Count=All.Num(),Cursor=Index;
+        if(!Game.Playback&&!FParse::Param(FCommandLine::Get(),TEXT("YardGallery")))
+        {
+            for(int32 I=0;I<All.Num();++I)
+            {
+                const auto* Entry=Game.Items.Find(All[I]);
+                if(I==Index||!Entry||Entry->Price>=0||Game.Profile.Owned.Contains(All[I]))continue;
+                --Count;
+                if(I<Index)--Cursor;
+            }
+        }
+        const float Step=FMath::Min(6.f,Span*.21f/FMath::Max(1,Count-1));
+        Mid(FString::Printf(TEXT("%02d  %s  %02d"),Cursor+1,T(TEXT("of"),TEXT("de")),Count),
             Centre,39,25,Ivory,Span*.18f);
         for(int32 I=0;I<Count;++I)
         {
             const float At=Centre+(I-.5f*(Count-1))*Step;
-            if(I==Index){Diamond(At,69,Step*.72f,Gold,2.f);continue;}
-            if(FMath::Abs(I-Index)==1)continue;
+            if(I==Cursor){Diamond(At,69,Step*.72f,Gold,2.f);continue;}
+            if(FMath::Abs(I-Cursor)==1)continue;
             const float Radius=I%5==0?4.f:2.5f;
-            Line(At,69-Radius,At,69+Radius,I<Index?Brass:Fade(Mist,.43f),1.35f);
+            Line(At,69-Radius,At,69+Radius,I<Cursor?Brass:Fade(Mist,.43f),1.35f);
         }
     }
 

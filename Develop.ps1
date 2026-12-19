@@ -353,6 +353,7 @@ switch ($Action) {
         if ($Portuguese) { $flags+='-PT' }
         if ($Action -eq 'Gallery') { $flags+='-YardGallery' }
         if ($Action -eq 'Arrival') { $flags+='-Arrival' }
+        if ($Action -eq 'Play') { $flags+='-DistrictWalk' }
         if ($Action -eq 'Hunt') { $flags+='-YardHunt' }
         if ($Action -eq 'Crossing') { $flags+='-YardCrossing' }
         Start-Process -FilePath "$editorRoot\Engine\Binaries\Win64\UnrealEditor.exe" -ArgumentList $flags

@@ -1,5 +1,25 @@
 #include "YardJournal.h"
 
+// The line belongs to the passenger who landed, even after changing
+// equipment in the yard. The note itself never changes between readings.
+FString FYardJournal::FirstThought(bool PT)const
+{
+    if(Stage!=0||Calling.IsNone())return {};
+    if(Calling=="warden")return PT?TEXT("Fico pensando com quem o menino dividiu o pão."):
+        TEXT("I wonder who the boy shared his loaf with.");
+    if(Calling=="breaker")return PT?TEXT("Já amarrei barcos ao cais com menos força."):
+        TEXT("I’ve tied ships to the quay with a gentler hand.");
+    if(Calling=="scout")return PT?TEXT("Já segui rastros menores entre os juncos."):
+        TEXT("I’ve followed smaller tracks through the reeds.");
+    if(Calling=="lancer")return PT?TEXT("Bato duas vezes no nó. Desta vez nada responde."):
+        TEXT("I tap the knot twice. No answer this time.");
+    if(Calling=="sage")return PT?TEXT("Repito os dois números sem emitir um som."):
+        TEXT("I mouth both numbers again, without a sound.");
+    if(Calling=="duelist")return PT?TEXT("Mantenho o linho bem longe da minha lâmina."):
+        TEXT("I keep the linen well away from my blade.");
+    return {};
+}
+
 // The Blue Knot is original fiction. Keep the period parallel about loaf
 // weight separate from the witnesses' claims. See Docs/TheBlueKnot.md.
 void FYardJournal::Compose(bool PT)

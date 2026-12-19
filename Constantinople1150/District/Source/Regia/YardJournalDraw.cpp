@@ -252,7 +252,16 @@ struct FFolio final : FPaint,FJournalLayout
             Prose(Speech,A+17,Y+246+Extra,Space-20,75,23,Ivory,3);
         }
         const float Start=Spoken?326.f:227.f;
-        Prose(Entry.Body,A,Y+Start+Extra,Space,424-Start,Spoken?21.f:23.f,Chalk,Spoken?4:6);
+        const FString Aside=Entry.FirstThought(PT);
+        if(Aside.IsEmpty())Prose(Entry.Body,A,Y+Start+Extra,Space,424-Start,Spoken?21.f:23.f,Chalk,Spoken?4:6);
+        else
+        {
+            // Keep the anonymous note, the description of the knot and
+            // the player's observation on separate lines.
+            Prose(Entry.Body,A,Y+Start+Extra,Space,395.f-Start,21.f,Chalk,3);
+            Diamond(A+5,Y+411+Extra,3.5f,Thread,1.35f);
+            Label(Aside,A+19,Y+411+Extra,19.5f,Gold,Space-19);
+        }
         const float Bar=Y+435+Extra*2;
         Cut(A-9,Bar,Space+18,86,Fade(Bound,.61f),Fade(Bound,.32f),10);
         Line(A-7,Bar+12,A-7,Bar+74,Thread,2.1f);

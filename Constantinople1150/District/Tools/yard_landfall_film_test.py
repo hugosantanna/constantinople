@@ -104,6 +104,9 @@ class Matching(unittest.TestCase):
         _,marks=film.headings(dict(audio=dict(events=events),language='en'))
         self.assertEqual([item[0] for item in marks],[0,539,618,958,1040])
         self.assertEqual(marks[-1][1],1140)
+        self.assertEqual(marks[2][2],'Choose your character')
+        _,pt=film.headings(dict(audio=dict(events=events),language='pt'))
+        self.assertEqual(pt[2][2],'Escolha seu personagem')
 
     def test_missing_or_shifted_cues(self):
         data=self.tsv.read_text(encoding='utf-8')

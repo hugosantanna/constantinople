@@ -348,7 +348,7 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
                 Shelf->Collection.Items()[Shelf->Index]==Id&&Shelf->Collection.Triangles()>0;
         };
         Key(7,EKeys::B);Key(27,EKeys::F8);
-        Check(35,Yard&&!Yard->SaveEnabled&&Piece("sword"),TEXT("open from a fitted sword"));
+        Check(35,Yard&&!Yard->SaveEnabled&&PC->bShowMouseCursor&&Piece("sword"),TEXT("open from a fitted sword"));
         Key(43,EKeys::Left);
         Check(49,Piece("boltcase"),TEXT("wrap to bolt case"));
         Key(57,EKeys::Gamepad_DPad_Right);Key(66,EKeys::Gamepad_DPad_Right);
@@ -367,7 +367,7 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         Key(155,EKeys::Gamepad_FaceButton_Right);Key(173,EKeys::F);
         Check(190,Yard&&!Shelf&&Yard->Page=="arena",TEXT("fight with the same sword"));
         Key(203,EKeys::B);
-        Check(223,!Yard,TEXT("close on foot"));
+        Check(223,!Yard&&!PC->bShowMouseCursor,TEXT("close on foot"));
         if(F==224&&!FilmNotes.Contains(TEXT("FAILED")))FilmNotes+=TEXT("PASS gallery controls\n");
     }
     else if(FilmShot=="Study"&&Yard)
