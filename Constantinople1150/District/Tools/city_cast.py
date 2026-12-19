@@ -84,7 +84,11 @@ def grove(c,models):
             if k==0:
                 tail.extend(ground(*p) for p in sidepath(turns[b][1:],-.89*side))
             elif k==1:
-                tail.extend(ground(*p) for p in turns[b+1][:-1])
+                # Pass the junction once, then reverse inside the side lane.
+                # A turn directly at the fork blocks the player's return.
+                branch=np.array(turns[b+1][:-1],dtype=float)
+                branch[0]+=.15*(branch[1]-branch[0])
+                tail.extend(ground(*p) for p in branch)
             else:
                 tail.extend(ground(*street(y,side*.88)) for y in range(-6,-29,-2))
             haunting(flight+tail,6.24+.48*(side>0)+.53*k,len(flight)+1)

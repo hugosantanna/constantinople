@@ -43,18 +43,21 @@ def firewood(p, solid, rng):
     for j in range(5):
         for i in range(9-j):
             x = (i-4+j*.5)*.149
-            z = .151 + j*.129
+            z = .16 + j*.129
             front = rng.uniform(.219,.327)
-            r = rng.uniform(.059,.076)
-            p.rod('GroveOakBark', (x,-.201,z), (x,front,z), r, n=8, c=rng.uniform(.56,.84))
-            p.rod('Cedar', (x,front-.001,z), (x,front+.004,z), r*.88, n=8, c=rng.uniform(.69,.94))
+            # The 12 sides give a point of contact at both 60-degree
+            # bearings. Keep the smallest diameter above the row pitch.
+            r = rng.uniform(.0748,.078)
+            p.rod('GroveOakBark', (x,-.201,z), (x,front,z), r, n=12, c=rng.uniform(.56,.84))
+            p.rod('Cedar', (x,front-.001,z), (x,front+.004,z), r*.88, n=12, c=rng.uniform(.69,.94))
     solid.box('Collision', 0, 0, -.067, 1.59, .48, .805)
 
 
 def drying(p, index):
     # A bowed cord, a narrow linen and a second piece folded back over it.
+    # The wall plane is 522 mm behind the frame. Sink both ends 38 mm.
     for x in (-1.13, 1.13):
-        p.rod(TIMBER, (x,-.32,0.), (x,.18,.063), .036)
+        p.rod(TIMBER, (x,-.56,0.), (x,.18,.063), .036)
     def cord(t):
         return (t*2.26-1.13, .16, .063-.092*4.*t*(1.-t))
     for j in range(12):
@@ -63,16 +66,43 @@ def drying(p, index):
                                       (.481,.46,.888,DYES[index%len(DYES)])):
         def fold(t, v):
             x,y,z = cord(start+width*t)
-            return x, y+.028+.035*cos(9.*pi*t+v*.66)+.046*v*v, z+.012-drop*v+.026*sin(2.*pi*t)*v
+            # Roll over the cord at v = 0. A short return hangs on the
+            # inside. The billowing folds build up below the pinch line.
+            side = -1 if v < 0 else 1
+            d = abs(v)
+            ripple = cos(9.*pi*t+v*.66)
+            wave = min(1.,d*3.)*(.031+.031*ripple+.042*d*d)
+            return (x, y+side*(.015*min(1.,d/.021)+wave),
+                    z+.01-drop*d+.026*sin(2.*pi*t)*d)
         for j in range(18):
             a, b = j/18., (j+1)/18.
-            for u,v in ((0.,.331),(.331,.667),(.667,.88),(.88,.921),(.921,1.)):
+            for u,v in ((-.24,-.021),(-.021,0.),(0.,.021),(.021,.331),
+                        (.331,.667),(.667,.88),(.88,.921),(.921,1.)):
                 stripe = u==.88
                 p.face('Flax' if stripe else CLOTH, [fold(a,u),fold(b,u),fold(b,v),fold(a,v)],
                        (.79 if index%2 else .58) if stripe else tone, uv=[(a,u),(b,u),(b,v),(a,v)])
         for t in (0.1,.91):
             x,y,z = fold(t,0.)
             p.box('Walnut',x,y,z-.07,.031,.095,.101,.004,.89)
+
+
+def washstand(p, solid, index):
+    # Keep standing visitors clear of the hems. The table blocks both
+    # directions even at the open end of the porch.
+    h = .494 + .026*(index%4)
+    bench(p, solid, 2.304, h)
+    side = 1 if index%2 else -1
+    if index%3:
+        pannier(p.sub(side*.802,0.,h+.064,k=.82),False)
+    else:
+        pitcher(p.sub(side*.804,-.027,h,a=index*45.,k=.816),'GroveClay')
+    # A shallow basin with a turned rim and folded dry cloths.
+    p.lathe('Pottery' if index%3 else 'GroveClay',side*.022,0.,h,
+            [(0.,.139),(.054,.201),(.154,.245),(.171,.251),(.179,.232),
+             (.134,.219),(.022,.131)],14,c=.81)
+    for i in range(1+index%3):
+        p.box(CLOTH,-side*.686,.0,h+i*.063,.523-.014*i,.398,.063,.016,DYES[(index+i)%6])
+    solid.box('Collision',.813*side,0.,h-.01,.378,.394,.283)
 
 
 def household(p, solid, index):
@@ -107,7 +137,8 @@ def household(p, solid, index):
         table.lathe('Basket',.47,0,.487,[(0.,.112),(.069,.187),(.252,.224),(.261,.202),(.046,.071)],12)
     if index in (1,3,6,7,9,11,12,14):
         drying(p.sub(-s*2.764,.522,2.176),index)
-    if index%3:
+        washstand(p.sub(-s*2.764,.687), solid.sub(-s*2.764,.687), index)
+    elif index%3:
         p2 = p.sub(-s*3.223,.65,.02,(index*53)%180)
         pannier(p2,index%2==1)
         solid.drum('Collision',-s*3.223,.65,-.046,.27,.418,n=9)
