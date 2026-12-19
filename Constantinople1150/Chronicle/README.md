@@ -4,12 +4,15 @@ An experimental, local action RPG and authoring workspace set in the existing di
 
 ## Local service
 
-Use the project Python environment and Node.js 20 or newer. From the repository root in PowerShell, run the following.
+On Windows, run `Develop.cmd PrepareRPG` from the root after creating the Python environment. It installs the locked browser dependencies on the first run, builds any missing base geometry and generates the cast, textures, sky probe, ground survey and mesh cache. Rerun after a district bake. Use `-KeepCast` to preserve existing character builds or experiments. Run `Develop.cmd CheckRPG` after preparation. The [sparring lab](../Docs/ChronicleSystems.md) opens with `Develop.cmd Lab`. The [cast review](../Docs/ChronicleCharacters.md) and [district cameras](../Docs/ChronicleRendering.md) use the same service.
+
+For a manual setup, use the project Python environment and Node.js 20 or newer. Start in PowerShell at the repository root after a district bake.
 
 ```powershell
 . .\Develop.ps1 Shell
 Set-Location Constantinople1150\Chronicle
 npm.cmd ci --ignore-scripts --no-audit --no-fund
+python -X utf8 Tools/prepare.py
 python -X utf8 -m unittest discover -s Tests
 python -X utf8 serve.py
 ```

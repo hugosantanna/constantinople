@@ -1,0 +1,50 @@
+import * as THREE from 'three'
+import { districtData } from '../Engine/assets.mjs'
+import { Lighting } from '../Engine/lighting.mjs'
+import { District, profiles } from '../Engine/district.mjs'
+import { Finish } from '../Engine/finish.mjs'
+
+const query = new URLSearchParams(location.search)
+const profile = Object.hasOwn(profiles, query.get('profile')) ? query.get('profile') : 'high'
+const note = document.querySelector('output')
+const canvas = document.querySelector('canvas')
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: profile !== 'light', powerPreference: 'high-performance' })
+renderer.setSize(innerWidth, innerHeight, false)
+const camera = new THREE.PerspectiveCamera(61, innerWidth / innerHeight, .06, 395)
+const scene = new THREE.Scene()
+const { data } = await districtData()
+const district = new District(scene, data, profile)
+const lighting = new Lighting(scene, renderer, data, profiles[profile])
+const finish = new Finish(renderer, profile !== 'light')
+renderer.info.autoReset = false
+await district.init(p => { note.textContent = 'Materials ' + Math.round(100 * p) + '%' })
+lighting.sky = district.textures.sky.image.data
+
+async function view(name = 'WalkFilm.Road', hour = 'dawn', correction = {}) {
+  const [route, stop] = name.split('.')
+  const [x, y, z, pitch, yaw] = data.routes[route][stop]
+  const a = (correction.yaw ?? yaw) * Math.PI / 180
+  const v = (correction.pitch ?? pitch) * Math.PI / 180
+  const height = correction.height ?? 1.64
+  camera.position.set(x, z + height, y)
+  camera.lookAt(x + Math.cos(a), z + height + Math.tan(v), y + Math.sin(a))
+  if (hour !== lighting.hour) lighting.setHour(hour)
+  lighting.tune(correction.lighting || {})
+  lighting.adapted = null
+  lighting.select = 0
+  finish.tune(correction.finish || {})
+  if (correction.sun) lighting.setSun(...correction.sun)
+  note.hidden = false
+  await district.warm(camera, p => { note.textContent = 'Building ' + name + ' · ' + Math.round(100 * p) + '%' })
+  note.hidden = true
+  for (let frame = 0; frame < 3; frame++) {
+    lighting.update(camera, 1 / 60)
+    renderer.info.reset()
+    finish.render(scene, camera)
+    await new Promise(resolve => requestAnimationFrame(resolve))
+  }
+  return { ...district.stats, rendered: renderer.info.render.triangles, frame: renderer.info.render.frame }
+}
+
+window.view = view
+window.initial = await view(query.get('view') || undefined, query.get('hour') || undefined)

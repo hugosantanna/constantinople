@@ -1,0 +1,185 @@
+import * as THREE from 'three'
+import { matrixFor, loadGeometry, geometryBytes, textures } from './assets.mjs'
+import { surfaceMaterials } from './surfaces.mjs'
+
+export const profiles = {
+  light: { resolution: 1, near: 0, range: 64, memory: 210, shadow: 1024, small: 10, lamps: 2 },
+  high: { resolution: 1.25, near: 11, range: 128, memory: 525, shadow: 2048, small: 3.4, lamps: 5 },
+  study: { resolution: 2, near: 24, range: 240, memory: 990, shadow: 4096, small: 1.3, lamps: 8 }
+}
+
+function placements(model) {
+  const [lo, hi] = model.bounds
+  const box = new THREE.Box3(new THREE.Vector3(lo[0], lo[2], lo[1]), new THREE.Vector3(hi[0], hi[2], hi[1]))
+  return model.instances.map(row => {
+    const matrix = matrixFor(row)
+    const hull = box.clone().applyMatrix4(matrix)
+    const size = hull.getSize(new THREE.Vector3())
+    return { matrix, hull, radius: size.length() * .5, limit: row[7] || 1000, tag: row[8] }
+  }).filter(instance => !['Dust', 'Interpretation'].includes(instance.tag))
+}
+
+export class District {
+  constructor(scene, data, profile = 'high') {
+    this.scene = scene
+    this.data = data
+    this.profile = profiles[profile]
+    this.levels = []
+    this.models = []
+    this.queue = []
+    this.pending = 0
+    this.bytes = 0
+    this.faults = []
+    this.clock = 0
+    this.frustum = new THREE.Frustum()
+    this.eye = new THREE.Matrix4()
+    this.position = new THREE.Vector3(Infinity, 0, 0)
+    this.aim = new THREE.Quaternion()
+    this.dirty = true
+    this.stats = {}
+    for (const [name, model] of Object.entries(data.models)) {
+      const items = placements(model)
+      if (!items.length) continue
+      const levels = model.levels.map(info => ({
+        name, info, model, capacity: items.length, bytes: geometryBytes(info),
+        last: -1, needed: Infinity, count: 0, mesh: null, loading: false
+      }))
+      this.levels.push(...levels)
+      this.models.push({ name, items, levels })
+    }
+  }
+
+  async init(onProgress) {
+    this.textures = await textures(this.data, this.profile === profiles.light, onProgress)
+    this.materials = surfaceMaterials(this.textures)
+    return this
+  }
+
+  startJobs() {
+    while (this.pending < 6 && this.queue.length) {
+      const level = this.queue.shift()
+      if (level.mesh || level.loading || level.error) continue
+      level.loading = true
+      this.pending++
+      loadGeometry(level.model, level.info).then(geometry => {
+        if (this.closed) return geometry.dispose()
+        const mesh = new THREE.InstancedMesh(geometry, this.materials.lit, level.capacity)
+        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+        mesh.name = level.name
+        mesh.customDepthMaterial = this.materials.depth
+        mesh.visible = false
+        mesh.frustumCulled = false
+        mesh.receiveShadow = true
+        this.scene.add(mesh)
+        level.mesh = mesh
+        this.bytes += level.bytes
+      }).catch(error => {
+        level.error = error
+        this.faults.push(level.name)
+        console.error(level.name, error)
+      }).finally(() => {
+        this.dirty = true
+        this.pending--
+        level.loading = false
+        this.startJobs()
+      })
+    }
+  }
+
+  discard(level) {
+    this.scene.remove(level.mesh)
+    level.mesh.geometry.dispose()
+    level.mesh.dispose()
+    this.bytes -= level.bytes
+    level.mesh = null
+  }
+
+  release() {
+    this.closed = true
+    this.queue = []
+    for (const level of this.levels) if (level.mesh) this.discard(level)
+    for (const map of Object.values(this.textures || {})) map?.dispose?.()
+    this.materials?.lit.dispose()
+    this.materials?.depth.dispose()
+  }
+
+  update(camera, dt, force = false) {
+    const eye = camera.position
+    this.clock += dt
+    if (this.materials) this.materials.flame.value = 1 + .032 * Math.sin(this.clock * 21) + .062 * Math.sin(this.clock * 13)
+    if (!force && !this.dirty && this.position.distanceToSquared(eye) < .1 &&
+        Math.abs(this.aim.dot(camera.quaternion)) > .99962) return
+    camera.updateMatrixWorld()
+    this.eye.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    this.frustum.setFromProjectionMatrix(this.eye)
+    this.position.copy(eye)
+    this.aim.copy(camera.quaternion)
+    this.dirty = false
+    const { near, range, small, memory } = this.profile
+    const light = this.profile === profiles.light
+    const shadowRange = light ? 10 : 21
+    for (const l of this.levels) {
+      l.needed = Infinity
+      l.count = 0
+      l.casts = false
+    }
+    let visible = 0, missing = 0, draws = 0, triangles = 0
+    for (const entry of this.models) {
+      const full = entry.levels[0], distant = entry.levels.at(-1)
+      for (const item of entry.items) {
+        const { hull, radius, limit } = item
+        const dist = hull.distanceToPoint(eye)
+        if (dist > limit || dist > range || radius * 900 < small * dist) continue
+        const cast = dist < shadowRange && full.model.casts && radius > .075
+        if (!cast && !this.frustum.intersectsBox(hull)) continue
+        const want = near && dist < near * Math.min(1, radius + .38) ? full : distant
+        const fallback = want === full ? distant : full
+        want.needed = Math.min(want.needed, dist - Math.min(8, radius) * .75)
+        let active = want
+        if (!active.mesh && fallback.mesh) active = fallback
+        if (!active.mesh) { missing++; continue }
+        active.casts ||= cast
+        active.mesh.setMatrixAt(active.count++, item.matrix)
+        visible++
+      }
+    }
+    this.queue.length = 0
+    for (const l of this.levels) {
+      if (isFinite(l.needed) && !l.mesh && !l.error && !l.loading) this.queue.push(l)
+      if (!l.mesh) continue
+      l.mesh.visible = l.count > 0
+      if (!l.count) continue
+      l.last = this.clock
+      l.mesh.count = l.count
+      l.mesh.castShadow = l.casts
+      l.mesh.instanceMatrix.needsUpdate = true
+      draws++
+      triangles += l.count * l.info.triangles
+    }
+    this.queue.sort((a, b) => a.needed - b.needed)
+    const maxBytes = memory * 1048576
+    if (this.bytes > maxBytes) {
+      const unused = this.levels.filter(l => l.mesh && !l.count).sort((a, b) => a.last - b.last)
+      for (const l of unused) {
+        this.discard(l)
+        if (this.bytes <= maxBytes) break
+      }
+    }
+    this.startJobs()
+    this.stats = {
+      visible, draws, triangles, missing, loading: this.queue.length + this.pending,
+      memory: Math.round(this.bytes / 1048576), errors: this.faults.length
+    }
+  }
+
+  async warm(camera, progress) {
+    this.update(camera, 0, true)
+    const initial = Math.max(1, this.stats.loading)
+    while (this.stats.loading) {
+      await new Promise(resolve => setTimeout(resolve, 24))
+      this.update(camera, 0)
+      progress?.(1 - this.stats.loading / initial)
+    }
+    if (this.faults.length) throw Error('Missing models ' + this.faults.slice(0, 3).join(', '))
+  }
+}

@@ -4,7 +4,7 @@
 param(
     [Parameter(Position=0)]
     [ValidateSet('Menu','Shell','Doctor','Access','Verify','City','Study','Geometry','Master',
-                 'Import','Editor','Play','Review','Build','Package','Code')]
+                 'Import','Editor','Play','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG')]
     [string]$Action='Menu',
     [string]$Engine=$env:UE_5_9,
     [string]$Blender=$env:BLENDER_EXE,
@@ -12,6 +12,9 @@ param(
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Name,
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Label=('DistrictBuildDev'+(Get-Date -Format yyyyMMddHHmmss)),
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Route='BreadTrade',
+    [ValidateRange(1024,65535)][int]$Port=11500,
+    [switch]$NoOpen,
+    [switch]$KeepCast,
     [switch]$CheckCloth,
     [switch]$GroundOnly
 )
@@ -19,6 +22,7 @@ $ErrorActionPreference='Stop'
 $repo=$PSScriptRoot
 $project=Join-Path $repo 'Constantinople1150'
 $district=Join-Path $project 'District'
+$chronicle=Join-Path $project 'Chronicle'
 $work=Join-Path $repo 'Work'
 $env:PYTHONUTF8='1'
 $env:OPENBLAS_NUM_THREADS='1'
@@ -81,6 +85,18 @@ function Invoke-RegiaPython {
     if (!(Test-Path -LiteralPath $exe)) { throw 'Create the .venv at the repository root. See Constantinople1150/README.md.' }
     Invoke-RegiaCommand $exe (@('-X','utf8')+$Arguments)
 }
+function Invoke-ChronicleNode {
+    param([string[]]$Arguments)
+    Push-Location -LiteralPath $chronicle
+    try { Invoke-RegiaCommand 'node.exe' $Arguments }
+    finally { Pop-Location }
+}
+function Start-Chronicle {
+    param([string]$Page)
+    $argsList=@("$chronicle\serve.py",'--port',"$Port",'--page',$Page)
+    if (!$NoOpen) { $argsList+='--open' }
+    Invoke-RegiaPython $argsList
+}
 function Show-RegiaTools {
     foreach ($tool in 'git.exe','gh.exe','python.exe','g++.exe','clang++.exe','cl.exe',
                           'node.exe','npm.cmd','ffmpeg.exe','ffprobe.exe','code.cmd') {
@@ -111,6 +127,8 @@ function Show-RegiaTools {
     if ($artist) { Write-Host "Blender            $artist" }
     if (Test-Path -LiteralPath "$district\Art\Scene\world.json") { Write-Host 'District geometry found. Use Verify to check sources.' }
     if (Test-Path -LiteralPath "$district\Content\OldCity\HagiaSophia.umap") { Write-Host 'Imported Unreal map found.' }
+    if (Test-Path -LiteralPath "$work\Chronicle\District\district.json.gz") { Write-Host 'Chronicle district cache found.' }
+    if (Test-Path -LiteralPath "$work\Characters\manifest.json") { Write-Host 'Chronicle actors found.' }
 }
 Set-Location -LiteralPath $repo
 $editorRoot=Find-RegiaEngine
@@ -124,9 +142,11 @@ if ($Action -eq 'Menu') {
     Write-Host '1  Aerial city       2  Check sources     3  Open VS Code'
     Write-Host '4  Bake district     5  Build and import  6  Play in Unreal'
     Write-Host '7  Unreal Editor     8  Blender master    9  Tool locations'
+    Write-Host 'P  Prepare RPG       C  Check RPG         L  Sparring lab'
     $menu=@{ '1'='City'; '2'='Verify'; '3'='Code'; '4'='Geometry'; '5'='Import';
-             '6'='Play'; '7'='Editor'; '8'='Master'; '9'='Doctor' }
-    $selected=Read-Host 'Choose a number, or press Enter to close'
+             '6'='Play'; '7'='Editor'; '8'='Master'; '9'='Doctor';
+             'P'='PrepareRPG'; 'C'='CheckRPG'; 'L'='Lab' }
+    $selected=Read-Host 'Choose an option, or press Enter to close'
     if (!$menu.ContainsKey($selected)) { return }
     $Action=$menu[$selected]
     $interactive=$true
@@ -156,6 +176,38 @@ switch ($Action) {
         Invoke-RegiaPython @("$project\City\Source\render.py",'overview','imperial','gate')
     }
     'Geometry' { & "$project\Rebuild.ps1" -GeometryOnly -CheckCloth:$CheckCloth }
+    'PrepareRPG' {
+        if (!(Get-Command node.exe -ErrorAction SilentlyContinue) -or
+            [int](& node.exe -p 'parseInt(process.versions.node)') -lt 20) {
+            throw 'Install Node.js 20 or newer, including npm.'
+        }
+        if (!(Test-Path -LiteralPath "$district\Checks\MapAll.npz") -or
+            !(Test-Path -LiteralPath "$district\Art\Scene\world.json")) {
+            & "$project\Rebuild.ps1" -GeometryOnly -CheckCloth:$CheckCloth
+        }
+        Invoke-RegiaPython @("$project\verify.py",'--scene')
+        $lock=(Get-FileHash -LiteralPath "$chronicle\package-lock.json").Hash
+        $stamp="$chronicle\node_modules\.chronicle-lock"
+        if (!(Test-Path -LiteralPath $stamp) -or (Get-Content -Raw -LiteralPath $stamp).Trim() -ne $lock -or
+            !(Test-Path -LiteralPath "$chronicle\node_modules\three\build\three.module.js") -or
+            !(Test-Path -LiteralPath "$chronicle\node_modules\meshoptimizer\meshopt_decoder.mjs")) {
+            Push-Location -LiteralPath $chronicle
+            try {
+                Invoke-RegiaCommand 'npm.cmd' @('ci','--ignore-scripts','--no-audit','--no-fund')
+                Set-Content -LiteralPath $stamp -Value $lock -Encoding Ascii
+            } finally { Pop-Location }
+        }
+        $prepare=@("$chronicle\Tools\prepare.py")
+        if ($KeepCast) { $prepare+='--skip-cast' }
+        Invoke-RegiaPython $prepare
+    }
+    'CheckRPG' {
+        Invoke-ChronicleNode @('--test')
+        Invoke-RegiaPython @('-m','unittest','discover','-s',"$chronicle\Tests")
+        Invoke-RegiaPython @("$chronicle\Characters\check.py")
+        Invoke-ChronicleNode @('Tools/check_pack.mjs')
+    }
+    'Lab' { Start-Chronicle 'systems' }
     'Build' { & "$project\Rebuild.ps1" -Engine $editorRoot -CheckCloth:$CheckCloth }
     'Package' { & "$project\Rebuild.ps1" -Engine $editorRoot -Package -Label $Label -CheckCloth:$CheckCloth }
     'Import' {

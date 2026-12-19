@@ -12,6 +12,9 @@ The default Unreal project and release launcher remain as described in the [sour
 | `Develop.cmd City` | Open the aerial study in the default browser. |
 | `Develop.cmd Study` | Regenerate the terrain study and take three offline reference views using installed Chrome. |
 | `Develop.cmd Geometry -CheckCloth` | Build the district and test generated geometry, animation and clothing. |
+| `Develop.cmd PrepareRPG` | Prepare the experimental [Chronicle](Constantinople1150/Chronicle/README.md) district and cast. Requires Node 20+ and npm. |
+| `Develop.cmd CheckRPG` | Check simulation, quests, routes, local service, actors and every packed mesh. |
+| `Develop.cmd Lab` | Open the combat tuning and comparison tool in a local browser. |
 | `Develop.cmd Master -Area Bread` | Generate and reopen a new Blender master. Use `-Area Weaver`, `Well` or `Nave` for other locations. |
 | `Develop.cmd Import` | Reuse an existing bake, build the Unreal editor module, import the district and run the ground-only bread trade check. |
 | `Develop.cmd Play` | Start the imported map in a game window using the editor runtime. |
