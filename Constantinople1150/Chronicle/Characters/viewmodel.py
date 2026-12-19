@@ -15,6 +15,7 @@ from scipy.spatial.transform import Rotation
 from gltf import Model
 from kit import LR, angle
 from performance import DUEL, beat, socket
+import carry
 
 
 def pair_mount(name, t, pose, k):
@@ -109,6 +110,11 @@ class FirstPerson:
             basis = pose.R[pose.rig.b[shoulder]]
             offset = np.array([sign*.21,.032,-.138])
             pitch, yaw, roll = 0.,0.,0.
+            if name in carry.CLIPS and sign<0:
+                turn,offset = carry.mount(pose,self.k)
+                sample[root,:4] = Rotation.from_matrix(turn @ basis).as_quat()
+                sample[root,4:] = 100.*offset
+                continue
             if name in DUEL:
                 pitch = 19. if sign<0 else (25. if name.startswith('armed_') else 6.)
                 if sign<0:

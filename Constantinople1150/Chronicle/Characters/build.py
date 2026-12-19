@@ -15,6 +15,7 @@ import presentation
 import forearm
 import fittings
 import staff
+import carry
 from props import PROPS, build_prop
 from viewmodel import FirstPerson
 
@@ -31,6 +32,7 @@ def build_character(key, spec, recipe=None, folder=OUTPUT):
     clips(outfit, spec, model, hands)
     presentation.clips(outfit,model)
     staff.clips(outfit,spec,model,hands)
+    carry.clips(outfit,spec,model,hands)
     swatches = {label:spec[label] for label in SWATCHES}
     item = model.save(kind='actor', height=spec['height'], name=spec['name'], trade=spec['trade'],
                       swatches=swatches,

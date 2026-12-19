@@ -4,6 +4,7 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { equip, loadout } from './fittings.mjs';
+import { basketSheets, dressBasket } from './basket_review.mjs';
 
 const IDs = ['player', 'anna', 'irene', 'leon', 'zoe', 'stranger'];
 const plate = (columns, width, height, shots) => ({columns, width, height, shots});
@@ -23,6 +24,7 @@ const gear = [
   {armor:'quilted',accessory:'sash'}, {armor:'quilted',accessory:'wraps'}
 ];
 const plates = {
+  ...basketSheets(plate, gear),
   cast: plate(3,400,760,cast({yaw:-16})),
   heads: plate(3,610,630,IDs.map(id => ({...portraits(id,'idle',.53), yaw:-19}))),
   brows: plate(2,746,389,cast({focus:'eyes',clip:'talk',phase:.09,size:.091,dy:.008,distance:.65})),
@@ -277,6 +279,7 @@ export async function review(parent,name,scale) {
     rail.visible = Boolean(view.rail);
     actor.rotation.z = T.MathUtils.degToRad(roll);
     actor.updateMatrixWorld(true);
+    const removeBasket = view.basket ? await dressBasket(scene,wearer,asset,view,motion,seconds) : null;
     cord.visible = !!(motion?.line && item);
     if (cord.visible) {
       const {start,end,radius} = motion.line;
@@ -330,6 +333,7 @@ export async function review(parent,name,scale) {
       clip,clip ? seconds.toFixed(3)+'s' : null].filter(Boolean).join('   ·   ');
     panel.append(image,label);
     parent.append(panel);
+    removeBasket?.();
     if (item) item.removeFromParent();
     if (view.equipment) equip(wearer,{});
     actor.removeFromParent();

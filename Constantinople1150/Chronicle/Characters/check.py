@@ -16,6 +16,7 @@ from scipy.spatial.transform import Rotation
 
 from contact import Article, Hands, portrait_contact, rail_contact, shaft_clearance
 from speech_check import speech
+import load_check
 
 OUTPUT = Path(__file__).resolve().parents[3] / 'Work' / 'Characters'
 CAST = ('player', 'anna', 'irene', 'leon', 'zoe', 'stranger')
@@ -429,6 +430,10 @@ class File:
             line += f', paired grip error ≤ {max_spacing*1000:.2f} mm'
         if np.isfinite(min_cloth):
             line += f', shaft axis to clothing ≥ {min_cloth*1000:.1f} mm'
+        if self.key=='player':
+            shell = load_check.assess(self,rest,full)
+            if shell is not None:
+                line += f', sampled willow clearance ≥ {shell*1000:.1f} mm'
         if blink is not None:
             line += f', exposed eye at blink ≤ {blink:.2f} mm²'
         if opening is not None:
@@ -513,6 +518,7 @@ class File:
                 ours = np.einsum('nji,nj->ni',basis[:,a],xyz[:,grip]-xyz[:,a])
                 theirs = np.einsum('nji,nj->ni',rot[:,b],world[:,g]-world[:,b])
                 expect(close(ours,theirs),'Camera arm length or wrist path changed')
+            load_check.check_camera(name,xyz,basis,grip)
             if name in ('ready','guard','armed_run','armed_walk'):
                 x,y,z = xyz[:,grip].T
                 expect((z>.20).all(),'Grip behind camera')

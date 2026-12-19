@@ -147,6 +147,8 @@ The same player build also writes `player_view.glb`. It contains only the arms, 
 | `dodge`, `hit`, `yield` | Evade, react and concede the exchange. Detach the weapon 0.45 seconds into `yield`. |
 | `staff_ready`, `staff_guard`, `staff_armed_walk`, `staff_armed_run` | Two-handed stances and locomotion. Use the prefixed clip whenever the walking staff is equipped. |
 | `staff_attack`, `staff_heavy`, `staff_dodge`, `staff_hit`, `staff_yield` | Two-handed actions with the same timings as the one-handed equivalents. The secondary palm releases at 0.45 s in `staff_yield`. |
+| `carry`, `carry_walk`, `carry_run` | Basket hanging from the traveller’s right hand. The steps use the ordinary walk and run stride. |
+| `carry_pick`, `carry_pass` | Lift from the counter at 0.80 s or pass the basket toward the gallery at 1.32 s. Both actions have a short, stationary grip at the transfer. |
 
 `staff`, `baton` and `sword` are wooden implements. The grip divides the 1.60 m staff into a 0.50 m butt and a 1.10 m striking length. The training sword has a blunted edge. The `loaf` uses the District bakery’s own recipe.
 
@@ -157,6 +159,17 @@ The same player build also writes `player_view.glb`. It contains only the arms, 
 Mount one staff at `grip_r`. Its second winding passes through `grip_l`, 255 mm toward the butt. [staff.py](../Chronicle/Characters/staff.py) describes a single rigid shaft, the stance underneath it, and each elbow’s path while the two grips remain attached. The spacing stays at 255 mm for both actors. The camera arms share a single change of basis during these takes. Independent offsets at the two shoulders would pull the hands apart.
 
 Use `review.py staff paired staff_arc staff_view` to inspect the guard, hands, sweep and camera arms. Include `check.py --all-frames` after changing reach, belt pouches or release timing. It checks the rear grip at keys and between keys. It also compares the staff axis against the skinned front of the tunic, belt and pouches. The first draft cleared both elbows but struck the belt on the return stroke. Moving the hands forward earlier cured that collision. Doubling the sampling rate for the fastest two strokes kept the rear hand on the shaft between keyframes.
+
+### Carrying a load
+
+[carry.py](../Chronicle/Characters/carry.py) positions the player’s right shoulder before reaching the grip. The hand traces a smaller arc than the free hand. Swivelling the elbow back under the moving shoulder keeps the upper arm close to the ribs without swinging the load into the satchel. A separate camera mount shows the hand and the edge of the basket without tilting the loaves toward the lens. It preserves the relative elbow, wrist and finger angles.
+
+The basket hangs from `grip_r`. The grip’s local +Y points along the handle toward the index finger. Align the basket’s +Z to this axis, keeping its +Y as close to upright as the handle allows. [BasketCarry](../Chronicle/Engine/basket-carry.mjs) adds the small pendulum motion during travel. Use the basket’s own meshes, loaves and bindings when evaluating the grip.
+
+* For `carry_pick`, start with the basket on a 72 cm counter. The clip’s `basket.point` and `basket.axis` give its grip and bearing in **world actor local coordinates** in metres, +Y up and +Z forward. Attach at `contact`. The pickup finishes in `carry`. Reverse for unloading and detach when playback crosses the same cue.
+* For `carry_pass`, begin in `carry`, pause at `hold` if needed, then detach at `contact`. The fingers open before the hand withdraws. Both files use the same timing and metadata. To place a held item in first person, sample the camera arm’s actual socket.
+
+Use `review.py carry passing_basket basket_grip basket_view` for body, handoffs, fingers and first person. [load_check.py](../Chronicle/Characters/load_check.py) samples the decoded clothing against the bowl and checks the coiled foot as it passes the edge of the counter. Use `check.py --all-frames` for the full walk, sprint and handoffs including interpolated half steps. This is a vertex test against an approximate shell. Inspect the weave, fingers and sleeves separately. For an in-game walk, run `Tools/basket.py --only public --captures` under Chronicle, using `--library` and `--output` for a separate test cast and captures.
 
 ### Presenting a clue
 
