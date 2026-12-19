@@ -187,9 +187,6 @@ export class Quay {
     observe(player) {
         if (!this.active) return null;
         const info = this.walk.view(player);
-        // The first section bends back towards the Milion. Let him cross
-        // in front before moving down the lane.
-        if (info.cue === 'walk' && this.walk.live.time < this.walk.route.looks[0].when - 3) info.cue = 'cross';
         return { ...info, text: cues[info.cue], name: chapter.clerk };
     }
 

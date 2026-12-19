@@ -413,7 +413,14 @@ function paintBanner() {
     const backdrop = Object.assign(el('img', 'backdrop'), { src: '/assets/preview/' + source[scene.speaker] + '.png', alt: '' });
     const notesTitle = t('City notes', 'Notas da cidade');
     const notes = button(el('span', '', notesTitle), previewNotes, 'tab', 'book', notesTitle);
-    const buttons = el('div', 'modes', identify(graph, 'graph'), identify(preview, 'rehearse'), identify(notes, 'margins'));
+    const trial = link('./pursuit-lab.html?lang=' + language, el('span', '', t('Pursuit', 'Perseguição')), 'tab', 'tune');
+    // Keep an unexported script open in the original tab.
+    trial.target = '_blank';
+    trial.rel = 'noopener';
+    trial.title = t('Rehearse the pursuit in a new tab', 'Ensaiar a perseguição em outra aba');
+    trial.setAttribute('aria-label', trial.title);
+    const buttons = el('div', 'modes', identify(graph, 'graph'), identify(preview, 'rehearse'),
+        identify(notes, 'margins'), identify(trial, 'pursuit'));
     set($('banner'), backdrop, top, buttons);
 }
 

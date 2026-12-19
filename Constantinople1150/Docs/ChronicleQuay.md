@@ -53,17 +53,38 @@ A straight walk from that post to the well crossed a blocked corner. The working
 | Following | Keep about 8–14 m behind. At the stall, get within 14 m with a clear line to the clerk. |
 | A glance | At the cart, arch and end of the lane the clerk turns. A warning starts 1.7 s before each pause. A clear view inside his forward cone is risky below 7.8 m. |
 | Passing too close | Within 2.25 m he can notice someone behind him. A wall blocks recognition. Continuous exposure of 1.16 s gives the player away. |
-| Losing contact | More than 21 m away, or hidden beyond 14 m, the trail starts to go cold. The player has 4.4 s to recover. The clerk allows another 8 s at the stall. |
+| Losing contact | More than 21 m away, or hidden beyond 15 m, the trail starts to go cold. The player has 4.4 s to recover. The clerk allows another 8 s at the stall. |
 | Returning | The clerk retraces the route and resumes his original work. A fresh attempt at the Milion represents waiting for another errand. |
 
 Visibility here is a ground-grid approximation. A blocker can be a low stall as well as a full wall. Review the physical sightline in the district before moving a turn. Save data holds elapsed time and the route signature. A changed alley, missing resident or reduced pack returns an interrupted investigation to the Milion with the copy available.
+
+## Test the route at the desk
+
+Open **Pursuit** in the story desk, or go directly to the [English rehearsal](http://127.0.0.1:11500/Story/pursuit-lab.html) or [Portuguese rehearsal](http://127.0.0.1:11500/Story/pursuit-lab.html?lang=pt) on a prepared local server. The tool borrows a disposable runner, the same clerk, the same neighbours and the district’s navigation field. It leaves campaign saves alone.
+
+1. Select **Close behind**. The orange fan is the area where he can recognise a face. The small circle covers his immediate surroundings. A pillar can cut through both. Click a point to check it or focus the map and move with the arrow keys. Escape clears the point. Distances remain visible to designers even where the game hides the marker.
+2. Drag the time control or jump to the cart, arch or corner. Gold marks glances. Orange marks risk. The strip ends when the attempt does. Playback speed changes how quickly you see it. Walking speed changes the clerk’s actual pace and runs the trials again.
+3. Adjust the player’s wait and gap, or the clerk’s timing and perception. The three fixed approaches stay available as comparisons. Export sends the selected approach, rules, survey signature and results to a local JSON file. Import validates the numeric inputs and recalculates everything in the current district. A file cannot supply a route, outcome, model or asset URL.
+
+The [rehearsal](../Chronicle/Story/pursuit-run.mjs) uses the player’s normal acceleration and collision handling at 30 steps per second. Its walker aims for the cart, follows the lane and moves when the target gap opens. The walker knows the distance even behind a wall. This makes a timing comparison repeatable. Check the real controls and camera before accepting a proposal. To adopt a change, review the exported settings alongside [the live rules](../Chronicle/Story/quay-route.mjs). Pace normally comes from the selected resident.
+
+| Wait | Gap | Other adjustment | Observed on this survey |
+| --- | --- | --- | --- |
+| 16 s | 10.8 m | Current rules | Hears the deal at 70.7 s |
+| 16 s | 6 m | Current rules | Spotted at the cart after 20.9 s |
+| 16 s | 6 m | Turn lasts only 1.05 s | Walks past all three looks unseen, making a close pursuit too forgiving |
+| 33 s | 10.8 m | Current rules | Loses the clerk at 32.7 s, just before setting off |
+| 33 s | 10.8 m | Clerk walks at 0.98 m/s | Still catches up and hears the deal after 92.7 s |
+
+An earlier rule reused the 14 m hearing distance at blind corners. With **Target gap** and **Reach behind cover** both at 14 m, a walker following the instructions lost contact after 52.4 s. The extra metre behind cover fixes this. The walker at 14 m hears the deal. At 14.4 m the same walker still has to step closer at the stall.
 
 ## Author and verify
 
 [The writing](../Chronicle/Story/quay-data.mjs) keeps both languages, gestures, costs, later reactions and future consequences together. [The chapter](../Chronicle/Story/quay.mjs) reads the settled ending without editing its history. Its separate record is empty until the player opts in. A collector of evidence never earns a second payment by saving and reloading.
 
 ```powershell
-node.exe --test Constantinople1150/Chronicle/Story/test/quay.test.mjs Constantinople1150/Chronicle/Story/test/quay-route.test.mjs
+node.exe --test Constantinople1150/Chronicle/Story/test/quay.test.mjs Constantinople1150/Chronicle/Story/test/quay-route.test.mjs Constantinople1150/Chronicle/Story/test/pursuit.test.mjs
+.\.venv\Scripts\python.exe -B -X utf8 Constantinople1150/Chronicle/Story/qa_pursuit.py --captures
 .\.venv\Scripts\python.exe -B -X utf8 Constantinople1150/Chronicle/Tools/quay.py --captures --walk
 .\.venv\Scripts\python.exe -B -X utf8 Constantinople1150/Chronicle/Tools/quay.py --lang pt --captures --width 390 --height 844
 ```

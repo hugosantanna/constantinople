@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#102226">
+  <title>Pursuit rehearsal · Constantinople 1150</title>
+  <link href="/assets/fonts/SourceSans3/SourceSans3[wght].ttf" rel="preload" as="font" type="font/ttf" crossorigin>
+  <link href="/assets/fonts/CormorantGaramond/CormorantGaramond[wght].ttf" rel="preload" as="font" type="font/ttf" crossorigin>
+  <link rel="icon" href="seal.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="editor.css">
+  <link rel="stylesheet" href="pursuit-lab.css">
+</head>
+<body class="pursuit">
+  <header id="desk"></header>
+  <nav id="sections"></nav>
+  <main id="rehearsal" aria-busy="true">
+    <aside id="approach"></aside>
+    <section id="model">
+      <div id="legend"></div>
+      <div id="plot">
+        <canvas id="survey" tabindex="0" role="img" aria-describedby="probe"></canvas>
+        <div id="loading" role="status"></div>
+      </div>
+      <div id="probe"></div>
+      <div id="timeline"></div>
+    </section>
+    <aside id="settings"></aside>
+  </main>
+  <input type="file" id="tuningFile" accept=".json,application/json" hidden>
+  <div id="alert" role="status" aria-live="polite"></div>
+  <script type="module" src="pursuit-lab.mjs"></script>
+</body>
+</html>
