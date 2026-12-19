@@ -1,0 +1,14 @@
+{
+  "quilted": {
+    "cloth": "#a48156", "binding": "#4a3325", "thread": "#d5ba87",
+    "channels": 6, "padding": 0.0095
+  },
+  "sash": {
+    "cloth": "#3e7973", "binding": "#cb9854", "thread": "#e7cc9a",
+    "width": 0.08
+  },
+  "wraps": {
+    "cloth": "#c2ac89", "binding": "#775134", "thread": "#ddcba5",
+    "laps": 3
+  }
+}

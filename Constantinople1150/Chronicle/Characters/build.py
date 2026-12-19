@@ -8,32 +8,39 @@ from pathlib import Path
 import time
 
 from kit import HERE, OUTPUT, check_sources, digest, export_json
-from costume import read_cast, make_outfit, clothe
+from costume import SWATCHES, read_cast, make_outfit, clothe
 from gltf import Model
 from performance import clips, sockets
 import presentation
 import forearm
+import fittings
 import staff
 from props import PROPS, build_prop
 from viewmodel import FirstPerson
 
 
-def build_character(key, spec):
+def build_character(key, spec, recipe=None, folder=OUTPUT):
     outfit = make_outfit(key, spec)
-    model = Model(key)
+    model = Model(key,folder)
     forearm.equip(outfit)
     slots = sockets(outfit.rig)
     presentation.equip(outfit,slots)
     model.skin(outfit.rig, slots)
-    hands = FirstPerson(outfit) if key == 'player' else None
+    hands = FirstPerson(outfit,folder) if key == 'player' else None
     clothe(outfit, model, spec, hands)
     clips(outfit, spec, model, hands)
     presentation.clips(outfit,model)
     staff.clips(outfit,spec,model,hands)
+    swatches = {label:spec[label] for label in SWATCHES}
     item = model.save(kind='actor', height=spec['height'], name=spec['name'], trade=spec['trade'],
+                      swatches=swatches,
                       sockets=list(slots), appearance=digest(
                           json.dumps(spec, sort_keys=True, ensure_ascii=False).encode('utf8')))
-    return {key:item,'player_view':hands.save()} if hands else {key:item}
+    result = {key:item}
+    if hands:
+        result['player_view'] = hands.save(item['appearance'],swatches)
+        result.update(fittings.garments(outfit,hands,recipe or fittings.read(),item['appearance']))
+    return result
 
 
 def main():
@@ -41,25 +48,35 @@ def main():
     parser.add_argument('--cast', type=Path, default=HERE/'cast.json',
                         help='Use an edited copy of cast.json for this build')
     parser.add_argument('--only', nargs='+', help='Space-separated IDs to rebuild, e.g. anna staff')
+    parser.add_argument('--fittings',type=Path,default=HERE/'fittings.json',
+                        help='Use a copy of fittings.json for player equipment')
+    parser.add_argument('--output',type=Path,default=OUTPUT,
+                        help='Write an independent library under Work/Characters')
     opt = parser.parse_args()
+    folder = opt.output.resolve()
+    if not folder.is_relative_to(OUTPUT.resolve()):
+        parser.error('Choose a build directory under Work/Characters')
     cast = read_cast(opt.cast)
     names = (*cast, *PROPS)
-    order = (*names, 'player_view')
-    subset = list(dict.fromkeys('player' if item=='player_view' else item for item in opt.only or names))
+    order = (*names, 'player_view', *fittings.PIECES)
+    attached = {'player_view', *fittings.PIECES}
+    subset = list(dict.fromkeys('player' if item in attached else item for item in opt.only or names))
     for name in subset:
         if name not in names:
             parser.error('Expected one of ' + ', '.join(names))
     check_sources()
-    manifest_path = OUTPUT / 'manifest.json'
+    folder.mkdir(exist_ok=True,parents=True)
+    recipe = fittings.read(opt.fittings) if 'player' in subset else None
+    manifest_path = folder / 'manifest.json'
     manifest = dict(version=1, unit='metre', up='+Y', forward='+Z', assets={})
     if opt.only and manifest_path.exists():
         old = json.loads(manifest_path.read_text('utf8'))
         if old.get('version') == manifest['version']:
             manifest['assets'] = {key: old['assets'][key] for key in order
-                                  if key in old['assets'] and (OUTPUT / (key+'.glb')).is_file()}
+                                  if key in old['assets'] and (folder / (key+'.glb')).is_file()}
     for name in subset:
         tick = time.perf_counter()
-        batch = build_character(name, cast[name]) if name in cast else {name:build_prop(name)}
+        batch = build_character(name,cast[name],recipe,folder) if name in cast else {name:build_prop(name,folder)}
         manifest['assets'].update(batch)
         for asset,item in batch.items():
             print(f"{asset:14} {item['triangles']:>7} triangles  {item['bytes']/1e6:>5.2f} MB  "

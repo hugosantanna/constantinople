@@ -44,6 +44,36 @@ The [local server](../Chronicle/serve.py) serves `/assets/characters/manifest.js
 
 The models face +Z with +Y up, in metres. Root motion belongs to the game. Arm, head and body meshes carry `node.userData.view` in Three.js. The `eyes` node tracks the head at the midpoint of the eyes. Attach a weapon to `grip_r` at local identity. Its long axis is +Y. The `tip` and `butt` nodes give endpoints for trails, contact checks and dropped props. A matching `grip_l` socket is available.
 
+### Fitting the traveller
+
+Keep the indigo tunic as the base outfit. The five files in the table share the rest skeleton of their wearer. They have no clips of their own. The vest, sling, bundle and wrappings are game inventions, evidence grade **D**.
+
+| Equipped item | Third person | First person |
+| --- | --- | --- |
+| Linen | Original tunic | Original sleeves |
+| Quilted | `quilted.glb` | Original sleeves |
+| Carrying sash | `sash.glb` over linen or `sash_quilted.glb` over padding | Out of frame |
+| Hand wraps | `wraps.glb` | `wraps_view.glb` |
+
+Call `equip(actor, equipment)` from [fittings.mjs](../Chronicle/Characters/fittings.mjs) on the world and camera actors. It shares geometry and materials, attaches selected parts to the current skeleton and returns the loaded IDs. It skips absent layers in older libraries. Keep the original bind matrix when equipping under animation. Computing a new bind pose from a raised arm makes the next stroke tear away from the wrist.
+
+The [patterns](../Chronicle/Characters/fittings.json) let an artist vary the cloth, binding and thread, channel count, padding in metres, sash width and number of wrist turns. [The cutter](../Chronicle/Characters/fittings.py) uses the actual shirt, hand, shoulder and bag meshes. Carry the extra cut for the padded sash so the diagonal clears its toggles. The loose end bends over a keeper close to the buckle. Hanging it farther out put the staff butt through it during recovery.
+
+Rebuilding `player` also rebuilds both views and all five pieces. Each actor and its camera model carry the seven `swatches` used to make the active build, even when a trial palette differs from the source. The `appearance` digest binds the patterns to that exact wearer. Use an alternate library to compare a trial without changing the live game.
+
+```powershell
+$characters = "Constantinople1150\Chronicle\Characters"
+$trial = "Work\Characters\Versions\ochre"
+Copy-Item "$characters\fittings.json" Work\Characters\ochre.json
+# Edit the copy before building.
+.\.venv\Scripts\python.exe -X utf8 "$characters\build.py" --fittings Work\Characters\ochre.json --output $trial
+.\.venv\Scripts\python.exe -X utf8 "$characters\check.py" --folder $trial --all-frames
+.\.venv\Scripts\python.exe -X utf8 "$characters\review.py" gear layers arms wrapped_view travel --library $trial --output "$trial\QA"
+node --test "$characters\fittings.test.mjs"
+```
+
+The checker compares joint order and inverse bind matrices, garment and body digests, wrap topology and weighted vertices in both views. Its long pass measures shaft clearance at every paired frame and midpoint up to release. Inspect the shoulder straps in `layers` and `travel` after a body change. The clothing is skinned and may touch the mantle as the shoulder rolls. The checker cannot detect every cloth collision.
+
 ### First person
 
 The same player build also writes `player_view.glb`. It contains only the arms, with a camera-relative shoulder mount and the two grip sockets. Mount it at the camera origin with its local forward aligned to the view. In Three.js, parent its root to the camera and set the root’s local Y rotation to π. Keep the camera’s world transform intact. Use a separate render layer when passing close to walls. The camera arms should not cast a second shadow over the street.

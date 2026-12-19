@@ -231,9 +231,9 @@ def tape(key):
     return item
 
 
-def district_loaf():
+def district_loaf(folder=None):
     bread.grain_finish()
-    model = Model('loaf')
+    model = Model('loaf',folder)
     batch = stonework.Piece('ChronicleLoaf', df=False)
     bread.loaf(mason.Frame(batch), kind=1)
     batch.flush()
@@ -248,11 +248,11 @@ def district_loaf():
                       inspect=dict(size=.34,pitch=35,yaw=56))
 
 
-def build_prop(key):
+def build_prop(key,folder=None):
     finishes()
     if key == 'loaf':
-        return district_loaf()
-    model = Model(key)
+        return district_loaf(folder)
+    model = Model(key,folder)
     if key in WEAPONS:
         stock = weapon(key)
         model.resource.update(grain())

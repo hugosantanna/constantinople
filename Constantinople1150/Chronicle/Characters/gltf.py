@@ -73,8 +73,9 @@ def jpeg(pixels, quality=93):
 
 
 class Model:
-    def __init__(self, key):
+    def __init__(self, key, folder=None):
         self.key = key
+        self.folder = folder or OUTPUT
         self.bin = bytearray()
         self.doc = {
             'asset': {'version': '2.0', 'generator': 'Constantinople 1150 / Chronicle'},
@@ -283,7 +284,7 @@ class Model:
         self.bin.extend(b'\0' * (-len(self.bin) % 4))
         data = (struct.pack('<4sIIII', b'glTF', 2, 28 + len(packed) + len(self.bin), len(packed), 0x4e4f534a)
                 + packed + struct.pack('<I4s', len(self.bin), b'BIN\0') + self.bin)
-        path = OUTPUT / (self.key + '.glb')
+        path = self.folder / (self.key + '.glb')
         export_bytes(path, data)
         bounds = np.stack([np.min(self.bounds, 0), np.max(self.bounds, 0)]).round(6).tolist()
         result = dict(file=path.name, sha256=digest(data), bytes=len(data), triangles=self.triangles,

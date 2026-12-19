@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { equip, loadout } from './fittings.mjs';
 
 const IDs = ['player', 'anna', 'irene', 'leon', 'zoe', 'stranger'];
 const plate = (columns, width, height, shots) => ({columns, width, height, shots});
@@ -17,11 +18,36 @@ const presentations = [
   ['irene','show_tape','selvedge_b'], ['anna','show_tape','selvedge'], ['leon','show_tape','selvedge_b']
 ].map(([id,clip,prop]) => ({id,clip,prop}));
 const handling = [0,1,3,4].map(i => presentations[i]);
+const gear = [
+  {armor:'linen'}, {armor:'quilted'}, {armor:'linen',accessory:'sash'},
+  {armor:'quilted',accessory:'sash'}, {armor:'quilted',accessory:'wraps'}
+];
 const plates = {
   cast: plate(3,400,760,cast({yaw:-16})),
   heads: plate(3,610,630,IDs.map(id => ({...portraits(id,'idle',.53), yaw:-19}))),
   profile: plate(3,430,520,cast({yaw:75, focus:'eyes', dy:-.089, size:.54})),
   back: plate(3,380,710,cast({yaw:156})),
+  gear: plate(5,360,618,[-18,139].flatMap(yaw => gear.map(equipment => ({
+    id:'player',equipment,clip:'idle',time:1.83,yaw
+  })))),
+  layers: plate(3,530,540,[1,2,3].flatMap(i => [-11,67,151].map(yaw => ({
+    id:'player',equipment:gear[i],clip:'idle',time:2.43,center:[0,1.19,0],size:.775,yaw,pitch:6
+  })))),
+  arms: plate(3,520,440,['idle','ready','staff_guard','point'].flatMap(clip =>
+    [-81,9,74].map(yaw => ({
+      id:'player',equipment:gear[4],clip,prop:clip.includes('staff')?'staff':clip==='ready'?'sword':null,
+      focus:'hand_r',size:.342,yaw,pitch:12
+    })))),
+  wrapped_view: plate(3,500,320,['ready','attack','heavy','staff_ready','staff_guard','staff_attack',
+    'staff_heavy','walk','interact'].map(clip => ({
+      id:'player_view',equipment:gear[4],clip,first:true,
+      prop:clip.startsWith('staff')?'staff':['walk','interact'].includes(clip)?null:'sword'
+    }))),
+  travel: plate(4,434,533,[3,4].flatMap(i => ['staff_guard','staff_attack','staff_heavy','run',
+    'ready','heavy','dodge','walk'].map((clip,j) => ({
+      id:'player',equipment:gear[i],clip,prop:clip.startsWith('staff')?'staff':j===4||j===5?'baton':null,
+      center:[0,1.12,.21],size:1.59,yaw:[-45,47,-7,78,20,93,135,-157][j],pitch:7
+    })))),
   witnesses: plate(4,429,743,['zoe','stranger'].flatMap(id => [-58,-4,62,167].map(
     yaw => ({id,yaw,clip:'idle',time:.68,pitch:2})))),
   gallery: plate(3,524,550,['idle','talk','cough','inspect','interact','point',
@@ -181,6 +207,7 @@ export async function review(parent,name,scale) {
   async function asset(id) {
     if (!cache.has(id)) {
       const model = await loader.loadAsync('/assets/characters/'+meta[id].file);
+      model.descriptor = meta[id];
       model.scene.traverse(obj => {
         if (!obj.isMesh) return;
         obj.frustumCulled = false;
@@ -194,6 +221,7 @@ export async function review(parent,name,scale) {
   for (const view of sheet.shots) {
     const {id,prop,yaw=0,pitch=0,roll=0,dy=0,focus,first} = view;
     const {scene:actor,animations} = await asset(id);
+    const wearer = {id, actor:meta[id], object:actor, library:{loaded:cache}};
     const character = meta[id].kind==='actor';
     const heightM = meta[id].height ?? 1.;
     const clip = view.clip ?? (character?'idle':null);
@@ -207,6 +235,12 @@ export async function review(parent,name,scale) {
       act.clampWhenFinished = true;
       act.play();
       mixer.setTime(seconds);
+    }
+    if (view.equipment) {
+      const expected = loadout(id,view.equipment);
+      for (const part of expected) await asset(part);
+      const attached = equip(wearer,view.equipment);
+      if (attached.join()!==expected.join()) throw Error('Missing equipment for '+id);
     }
     actor.traverse(obj => {
       if (obj.isMesh) obj.visible = !first || obj.userData.view==='arms';
@@ -257,10 +291,12 @@ export async function review(parent,name,scale) {
     image.height = height;
     image.getContext('2d').drawImage(renderer.domElement,0,0);
     const label = document.createElement('figcaption');
-    label.textContent = [id,prop,clip,clip ? seconds.toFixed(3)+'s' : null].filter(Boolean).join('   ·   ');
+    label.textContent = [id,view.equipment?.armor,view.equipment?.accessory,prop,
+      clip,clip ? seconds.toFixed(3)+'s' : null].filter(Boolean).join('   ·   ');
     panel.append(image,label);
     parent.append(panel);
     if (item) item.removeFromParent();
+    if (view.equipment) equip(wearer,{});
     actor.removeFromParent();
     mixer.stopAllAction();
     mixer.uncacheRoot(actor);

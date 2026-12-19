@@ -59,7 +59,7 @@ def arm_joints(rig):
 
 
 class FirstPerson:
-    def __init__(self, o):
+    def __init__(self, o, folder=None):
         source = o.rig
         self.k = o.k
         self.selection = arm_joints(source)
@@ -74,12 +74,12 @@ class FirstPerson:
         delta[0] = 0.
         rig = SimpleNamespace(H=heads, names=names, b=lookup, P=parents, offsets=delta)
         self.origin = origin
-        self.model = Model('player_view')
+        self.model = Model('player_view',folder)
         self.model.skin(rig,{'grip'+side:socket(source,side) for side,_ in LR})
         self.right = [i for i,key in enumerate(names) if key.endswith('_r')]
         self.ready = None
 
-    def mesh(self, material, v, w, uv, f, c, n):
+    def mesh(self, material, v, w, uv, f, c, n, *, target=None):
         weights = w[:,self.selection].copy()
         for s,g in LR:
             # Sleeve caps used the clavicle on the third-person skeleton.
@@ -87,7 +87,7 @@ class FirstPerson:
             mask = g*v[:,0]>0.
             missing = 1.-weights[mask].sum(1)
             weights[mask,self.model.rig.b['upperarm'+s]] += np.maximum(0.,missing)
-        self.model.primitive('arms_'+material,material,v-self.origin,weights,uv,f,c,n,view='arms')
+        (target or self.model).primitive('arms_'+material,material,v-self.origin,weights,uv,f,c,n,view='arms')
 
     def sample(self, name, t, pose, local):
         armature = self.model.rig
@@ -155,6 +155,6 @@ class FirstPerson:
             self.ready = sample.copy()
         return sample
 
-    def save(self):
+    def save(self,appearance,swatches):
         return self.model.save(kind='view', source='player', anchor='camera',
-                               sockets=['grip_r','grip_l'])
+                               appearance=appearance,swatches=swatches,sockets=['grip_r','grip_l'])

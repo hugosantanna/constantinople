@@ -5,6 +5,7 @@ import argparse
 from hashlib import sha256
 import json
 from pathlib import Path
+import re
 import struct
 
 import numpy as np
@@ -17,6 +18,14 @@ from contact import Article, Hands, rail_contact, shaft_clearance
 OUTPUT = Path(__file__).resolve().parents[3] / 'Work' / 'Characters'
 CAST = ('player', 'anna', 'irene', 'leon', 'zoe', 'stranger')
 WEAPONS = {'staff': (-.50,1.1), 'sword': (-.14,.83), 'baton': (-.10,.56)}
+SWATCHES = {'dye','trim','hose','leather','hair','eyes','accent'}
+FITTINGS = {
+    'quilted': ('player','quilted','armor',None),
+    'sash': ('player','sash','accessory','linen'),
+    'sash_quilted': ('player','sash','accessory','quilted'),
+    'wraps': ('player','wraps','accessory',None),
+    'wraps_view': ('player_view','wraps','accessory',None),
+}
 GESTURES = ('idle','talk','interact','point','inspect','walk','run')
 DUEL = ('ready','armed_walk','armed_run','guard','attack','heavy','dodge','hit','yield')
 PRESENT = {'anna': ('show_tape','show_loaf'), 'leon': ('show_tape',),
@@ -63,6 +72,11 @@ class File:
         extras = doc['asset']['extras']
         expect(extras['id']==key and extras['forward']=='+Z' and extras['up']=='+Y'
                and extras['metres'], 'Wrong asset coordinates')
+        if 'swatches' in item:
+            palette = item['swatches']
+            expect(palette==extras.get('swatches') and set(palette)==SWATCHES
+                   and all(re.fullmatch(r'#[0-9a-fA-F]{6}',c) for c in palette.values()),
+                   'Bad actor swatches')
         expect(len(doc['buffers'])==1 and 'uri' not in doc['buffers'][0], 'Expected one local buffer')
         nbytes,kind = struct.unpack_from('<I4s',blob,n+20)
         expect((kind,nbytes)==(b'BIN\0',size-28-n),'Invalid binary chunk')
@@ -119,7 +133,7 @@ class File:
                 t = attr['TANGENT']
                 expect(close(np.abs(t[:,3]),1.) and close(length(t[:,:3]),1.) and
                        close(np.sum(normal*t[:,:3],axis=1),0.),'Invalid tangent space')
-            if self.anim:
+            if self.anim or self.item['kind']=='fitting':
                 roles.add(node['extras']['view'])
                 expect(node['skin']==0 and attr['JOINTS_0'].max()<self.item['joints'],'Missing joint')
                 expect(np.all(attr['WEIGHTS_0'].sum(1)==255),'Weights must add to 255')
@@ -129,6 +143,8 @@ class File:
             expect(roles=={'arms','body','head'},'Missing camera visibility tags')
         if self.item['kind']=='view':
             expect(roles=={'arms'}, 'A camera mesh includes non-arm geometry')
+        if self.item['kind']=='fitting':
+            expect(roles=={'arms' if self.item['gear']=='wraps' else 'body'},'Wrong fitting region')
 
     def transforms(self, name=None, midpoints=False):
         """Decode parent-relative channels with unanimated rest offsets included."""
@@ -465,6 +481,9 @@ class File:
 
     def camera(self, player):
         expect(self.meta==player.meta,'World and camera clips are out of step')
+        for field in ('swatches','appearance'):
+            if field in self.item:
+                expect(self.item[field]==player.item[field],f'Camera {field} differs from player')
         expect(self.item['anchor']=='camera','Unexpected camera anchor')
         expect(self.item['sockets']==['grip_r','grip_l'],'Expected two palm sockets')
         grip = self.nodes['grip_r']
@@ -490,6 +509,60 @@ class File:
                        f'{name} has an off-screen grip at 16:9 and 67 degrees')
         return f"{self.item['joints']} joints, {len(self.meta)} synced camera clips"
 
+    def fitting(self, host, full):
+        """Retarget the mesh to the wearer's animated skeleton by index."""
+        owner,gear,slot,over = FITTINGS[self.key]
+        fields = ('actor','gear','slot','over','recipe','appearance')
+        extras = self.doc['asset']['extras']
+        expect(all(self.item.get(k)==extras.get(k) for k in fields),'Fitting metadata changed')
+        expect(tuple(self.item.get(k) for k in fields[:4])==(owner,gear,slot,over)
+               and owner==host.key,'Wrong actor, garment or slot')
+        expect(self.item['appearance']==host.item['appearance'],'Stale pattern for this body')
+        expect(not self.anim and self.item['maxDroppedInfluence']<.015,'Overloaded fitting skin')
+        a,b = self.doc['skins'][0],host.doc['skins'][0]
+        expect(a['joints']==b['joints'] and self.item['joints']==host.item['joints']
+               and all(self.doc['nodes'][i]['name']==host.doc['nodes'][i]['name'] for i in a['joints']),
+               'Different fitting skeleton')
+        expect(np.array_equal(self.values[a['inverseBindMatrices']],host.values[b['inverseBindMatrices']]),
+               'Incompatible inverse binds')
+        rest,_ = host.transforms()
+        own,_ = self.transforms()
+        expect(close(own[:,a['joints']],rest[:,a['joints']]),'Wrong rest pose')
+        result = f"{owner} {slot}, {len(a['joints'])} matching joints"
+        if gear=='wraps':
+            return result
+        nearest = np.inf
+        for name in (['staff_'+key for key in DUEL] if full else ['staff_attack']):
+            xyz,basis = host.transforms(name,midpoints=full)
+            times = np.linspace(0.,host.meta[name]['seconds'],len(xyz))
+            if not full:
+                take = (times>=.24)&(times<=.36)
+                xyz,basis = xyz[take],basis[take]
+            elif name=='staff_yield':
+                take = times<=host.meta[name]['contact']+1.e-6
+                xyz,basis = xyz[take],basis[take]
+            i = host.nodes['grip_r']
+            gap = shaft_clearance(self,xyz,basis,xyz[:,i],basis[:,i,:,1],rest)
+            expect(.018<gap<np.inf,f'{name} shaft is {1000*gap:.1f} mm from {self.key}')
+            nearest = min(nearest,gap)
+        return result+f', tested shaft gap ≥ {1000*nearest:.1f} mm'
+
+    def camera_wrap(self, world):
+        """Match every vertex, triangle and weighted bone, in both views."""
+        a,b = list(self.meshes()),list(world.meshes())
+        expect(len(a)==len(b) and self.item['recipe']==world.item['recipe'],'Mismatched wraps')
+        def origin(model):
+            rest,_ = model.transforms()
+            return rest[0,model.nodes['hand_r']]
+        mapping = np.array([world.nodes[self.doc['nodes'][i]['name']]
+                            for i in self.doc['skins'][0]['joints']])
+        delta = origin(self)-origin(world)
+        for (_,first,faces),(_,third,indices) in zip(a,b):
+            expect(np.array_equal(faces,indices) and close(first['POSITION'],third['POSITION']+delta),
+                   'Camera wrap does not follow the same pattern')
+            expect(np.array_equal(mapping[first['JOINTS_0']],third['JOINTS_0']) and
+                   np.array_equal(first['WEIGHTS_0'],third['WEIGHTS_0']),'Camera wrap weights diverge')
+
 
 def check(folder, full=False):
     manifest = json.loads((folder/'manifest.json').read_text('utf8'))
@@ -498,6 +571,9 @@ def check(folder, full=False):
     required = {*CAST,*WEAPONS,'player_view','loaf','selvedge','selvedge_a','selvedge_b',
                 'board','tablet','coin','figs'}
     expect(required.issubset(assets), 'Build the full cast and props before checking')
+    if FITTINGS.keys() & assets.keys():
+        expect(FITTINGS.keys()<=assets.keys(),'Build all five fittings with the player')
+        expect(assets['sash']['recipe']==assets['sash_quilted']['recipe'],'Mismatched sashes')
     tape = {}
     articles = {}
     def article(key):
@@ -509,6 +585,11 @@ def check(folder, full=False):
             model = File(folder,key,item)
             if item['kind']=='view':
                 detail = model.camera(File(folder,'player',assets['player']))
+            elif key in FITTINGS:
+                source = FITTINGS[key][0]
+                detail = model.fitting(File(folder,source,assets[source]),full)
+                if key=='wraps_view':
+                    model.camera_wrap(File(folder,'wraps',assets['wraps']))
             else:
                 detail = model.actor(article,full) if item['kind']=='actor' else model.prop()
             if key.startswith('selvedge'):

@@ -17,6 +17,8 @@ from drape import Drape
 import tailoring
 import occupations
 
+SWATCHES = ('dye', 'trim', 'hose', 'leather', 'hair', 'eyes', 'accent')
+
 
 def read_cast(path=HERE / 'cast.json'):
     cast = json.loads(path.read_text('utf8'))
@@ -37,7 +39,7 @@ def read_cast(path=HERE / 'cast.json'):
                 raise ValueError(f'{key}.{field} must be in {a}..{b}')
         if spec['portrait'] not in range(8) or type(spec['portrait']) != int:
             raise ValueError(f'{key} needs a valid portrait index')
-        for item in ('hair', 'eyes', 'dye', 'trim', 'hose', 'accent', 'leather'):
+        for item in SWATCHES:
             if not re.fullmatch(r'#[0-9a-fA-F]{6}', spec[item]):
                 raise ValueError(f'{key}.{item} needs a #rrggbb colour')
         if (len(spec['form']) != 3 or abs(sum(spec['form']) - 1.) > .00001

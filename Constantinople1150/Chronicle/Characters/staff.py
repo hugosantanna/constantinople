@@ -106,6 +106,14 @@ def pose(o, name, t, spec):
         rest = np.array(GUARD if name=='guard' else READY)
         path = rest+sin(u)*np.array([.006,.008,.009,1.3,1.5,1.,1.1,1.,.8,1.1,1.2,.004,.002,.005])
     x,y,z,bearing,pitch,roll_r,swivel_r,roll_l,swivel_l,yaw,lean,dx,dy,dz = path
+    if name=='attack':
+        # Pass the butt outside the padded travelling kit before extending.
+        # Turn back onto the original line by the end of the follow-through.
+        seconds = phase*cue.duration
+        sweep = motion.beat(seconds,.203,.274,.287,.361)
+        x -= .021*sweep
+        y += .003*motion.beat(seconds,.198,.264,.552,.602)
+        bearing += 2.2*sweep
     if walking:
         p = motion.locomotion(o,name,phase)
     else:

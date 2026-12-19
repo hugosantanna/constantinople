@@ -22,7 +22,7 @@ SHEETS = ('cast', 'heads', 'profile', 'back', 'shoulders', 'acting', 'faces', 'a
           'heavy', 'impact', 'reactions', 'grips', 'first', 'reach', 'tape', 'tools', 'loaf',
           'tablet', 'coin', 'board', 'dice', 'figs', 'presentation', 'passing', 'pinch',
           'staff', 'paired', 'staff_view', 'staff_arc', 'apron', 'witnesses', 'gallery', 'milion',
-          'lowering', 'feeding')
+          'lowering', 'feeding', 'gear', 'layers', 'arms', 'wrapped_view', 'travel')
 
 
 def render(browser, listener, plates, scale, output):
@@ -52,6 +52,7 @@ def main():
     p.add_argument('--scale', type=float, default=1.)
     p.add_argument('--channel', choices=('chrome', 'msedge', 'chromium'), default='chrome')
     p.add_argument('--output', type=Path, default=serve.WORK/'Characters'/'QA')
+    p.add_argument('--library',type=Path,help='Preview an alternate generation under Work/Characters')
     args = p.parse_args()
     if not .25 <= args.scale <= 2.:
         p.error('Use a scale between .25 and 2.')
@@ -59,6 +60,12 @@ def main():
     for plate in plates:
         if plate not in SHEETS:
             p.error('Unknown plate ' + plate)
+    if args.library:
+        folder = args.library.resolve()
+        if (not folder.is_relative_to((serve.WORK/'Characters').resolve())
+                or not (folder/'manifest.json').is_file()):
+            p.error('Choose a generated library under Work/Characters')
+        serve.MOUNTS['assets/characters/'] = folder
     args.output.mkdir(parents=True, exist_ok=True)
     with serve.server() as listener, sync_playwright() as pw:
         thread = Thread(target=listener.serve_forever, daemon=True)
