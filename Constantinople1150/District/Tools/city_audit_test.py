@@ -33,6 +33,15 @@ class CityAuditTest(TestCase):
         placed = city.transform(np.array([[2., 1., 1.]]), actor)
         np.testing.assert_allclose(placed, [[-82., 91., 8.]])
 
+    def test_road_surface(self):
+        face = np.array([[0., 0., 2.], [0., 1., 4.], [2., 0., 10.]])
+        triangles = np.stack((face, face - [0., 0., .2]))
+        tree = geo.STRtree(geo.polygons(triangles[:, :, :2]))
+        hits = city.road_heights(np.array([[1., .5], [0., 0.], [.5, .25]]), tree, triangles)
+        np.testing.assert_allclose(hits, [7., 2., 4.5])
+        with self.assertRaisesRegex(ValueError, 'misses the actual road'):
+            city.road_heights(np.array([[1., .51]]), tree, triangles)
+
     def probe(self, extent=12., lot=None, lane=None, baked=None):
         far = geo.box(60., -1., 61., 1.)
         audit = city.Audit('fixture')
