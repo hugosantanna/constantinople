@@ -23,6 +23,17 @@ def checked_waves(w):
     assert not w['meshes']['Propontis']['nanite']
     assert w['meshes']['Propontis']['triangles']>100000
     assert w['meshes']['PebbleBed']['triangles']>10000
+    assert w['meshes']['PebbleBed']['collision']
+    posts=w['meshes']['WetPosts']
+    assert posts['collision'] and posts['proxy']
+    drops=w['meshes']['JetDrop']
+    assert not drops['collision'] and drops['materials']==['Spindrift']
+    limits=np.asarray(w['meshes']['TimberPier']['wetSupports'])
+    assert limits.shape[0]>32 and limits.shape[1]==3 and np.isfinite(limits).all()
+    assert min(limits[:,2])>0.
+    for u,v,a,length,beam in [MERCHANT]:
+        assert np.any((abs(limits[:,0]-u)<.1)&(abs(limits[:,1]-v)<.1)&(limits[:,2]>.3*beam))
+    assert 'outer' in water['marine']
     assert water['metal']==0. and water['waves'] and water['marine']
     for k in [*water['marine'].values(),water['normalMap'],w['materials']['TideCedar']['growth']]:
         im=cv2.imread(str(TEXTURES/(k+'.png')))

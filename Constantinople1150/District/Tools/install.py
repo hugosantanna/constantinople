@@ -114,6 +114,7 @@ for recipe in world['materials'].values():
     if recipe.get('marine'):
         texture(recipe['marine']['foam'],'Masks')
         texture(recipe['marine']['distance'],'Masks')
+        if recipe['marine'].get('outer'):texture(recipe['marine']['outer'],'Masks')
     if recipe.get('mosaic'):texture(recipe['mosaic'],'Color')
     if recipe.get('face'):
         texture('Visage_N','Normal')
@@ -419,8 +420,8 @@ def use(name,r):
             label+='_Bishop01'
             sig+='-bishop01'
     if r.get('marine'):
-        label+='_Strait02'
-        sig+='-strait02'
+        label+='_Strait03'
+        sig+='-strait03'
     if r.get('patina'):
         label+='_Littoral01'+r['patina']
         sig+='-littoral01'
@@ -527,6 +528,9 @@ if world.get('wares'):
     library=[meshes[v['mesh']] for v in book['types'].values()]
     library.extend(meshes[p['mesh']] for v in book['types'].values() for p in v.get('pieces',[]))
     req(store.stock(library,json.dumps(book,separators=(',',':'))),'invalid prop catalogue')
+    if 'JetDrop' in meshes:
+        barriers=world['meshes']['TimberPier']['wetSupports']
+        req(store.equip_shore(meshes['JetDrop'],[V(*point) for point in barriers]),'invalid shore solids')
     info(str(len(book['types']))+' ware types at '+str(len(book['places']))+' places, '+
          str(len(library)-len(book['types']))+' fracture meshes')
 arrays=defaultdict(list)

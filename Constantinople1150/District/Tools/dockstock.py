@@ -84,7 +84,8 @@ def stock(book):
     p.add('Pail','Bucket',2.574,42.675,yaw=15.)
     p.add('Pitcher','Jug',2.537,42.224,yaw=-11.)
     point=deck.pt(1.571,42.667,0.)
-    inspection('SeaDrop',[stop('Rail',*point,-52.,YAW,1.8)])
+    for test in ('SeaDrop','SeaFilm'):
+        inspection(test,[stop('Rail',*point,-52.,YAW,1.8)])
     inspection('DockGoods',[customer,stop('Catch',*quay.pt(-20.758,17.846,0.),-30.,YAW-90.,2.6),
             stop('Weighing',*quay.pt(-24.285,17.821,0.),-21.,YAW-116.,2.6),
             stop('Cart',*quay.pt(-4.25,25.645,0.),-15.,YAW+123.,2.6),

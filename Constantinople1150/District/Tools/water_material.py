@@ -43,32 +43,20 @@ def gravity(offset):
     return '\n'.join(lines+['return d * Fade;'])
 
 
-def impulse(api,chart,clock):
-    # Each slot is written once on contact. The material evaluates the
-    # packet independently at full render rate. Keep the height and radial
-    # derivative together so a moving ring refracts and reflects light.
-    params={'Chart':chart,'Seconds':clock}
-    lines=['float3 wave=float3(0.,0.,0.);']
-    for i in range(6):
-        name='Impact'+str(i)
-        v=api['expr']('VectorParameter',0,parameter_name=name,
-                       default_value=api['C'](0.,0.,-20.,0.))
-        params[name]=api['op']('AppendVector',v,(v,'A'),2)
-        lines.append('{ float4 hit='+name+';')
-        lines.append("""
-        float age = Seconds - hit.z;
-        [branch] if(age >= 0. && age < 3.6 && hit.w>0.) {
-            float2 offset = 8.*Chart-hit.xy;
-            float r = max(.001,length(offset));
-            float front = r-1.66*age;
-            float height = .063*hit.w*exp(-2.33*front*front-.72*age)
-                           * saturate(age*13.)*saturate(3.6-age);
-            float s, c;
-            sincos(front*12.1,s,c);
-            wave.z += height*s;
-            wave.xy -= offset/r*height*(12.1*c-4.66*front*s);
-        }}""")
-    return custom(api,'Impact wakes from Chaos','\n'.join(lines+['return wave;']),params,col=4)
+def disturbance(api,domain):
+    # From pier UVs to a 400 by 300 field at 20 cm per cell. Unloaded
+    # levels, maps and editor thumbnails retain the unperturbed waves.
+    expr=api['expr']
+    coords=expr('TextureCoordinate',0,coordinate_index=1,u_tiling=96./80.,v_tiling=96./60.)
+    shift=expr('Constant2Vector',0,r=-.1,g=-22./60.)
+    local=api['op']('Saturate',api['add'](coords,shift,1),col=2)
+    field=api['sample']('Masks','QuayField',domain['distance'],local)
+    u=api['u']
+    api['setprops'](field,mip_value_mode=u.TextureMipValueMode.TMVM_MIP_LEVEL,const_mip_value=0)
+    gain=api['scalar']('QuayEnabled',0.)
+    code='return (RGB*255.0-128.0)*float3(1./181.,1./181.,1./500.)*Gain;'
+    wake=custom(api,'Local slopes and height in metres',code,dict(RGB=field,Gain=gain),col=4)
+    return wake,api['mul']((field,'A'),gain,4)
 
 
 OPTICS="""
@@ -89,7 +77,10 @@ float lace = pow(saturate(1.0-abs(front+curl*0.396-0.926)*14.0),2.0);
 float crest = smoothstep(0.129,0.196,LongWave.z+Streak.r*0.043-0.031);
 float foam = saturate(froth*(0.23+0.77*Cells.g) + 0.40*lace*Streak.g + crest*Cells.g*0.52);
 foam *= saturate(0.27 + Streak.r + Cells.r*0.639);
-foam = saturate(foam+smoothstep(.086,.542,length(Wake.xy)+abs(Wake.z)*7.)*(.28+.72*Cells.g));
+// Air stays in the disturbed patch. The outgoing ripples change the
+// reflected slope without turning into concentric bands of white water.
+float bubbles = saturate((Aeration-.055)*1.31) * saturate(.118+1.27*Cells.g+.43*Cells.r);
+foam = saturate(foam+bubbles);
 float grain = lerp(0.82,1.18,Cells.b);
 Gloss = saturate(GrainRough*grain + 0.051*lee + 0.368*foam);
 Coverage = saturate(0.023 + 0.035*lee + 0.91*foam);
@@ -117,7 +108,7 @@ def build(api,recipe,paint,rough,normal,vertices):
         wire(coords,node,'Coordinate')
         return node
     params={'Chart':chart,'Seconds':clock,'Fade':(vertices,'A')}
-    wakes=impulse(api,chart,clock)
+    wakes,air=disturbance(api,recipe['marine'])
     swell=custom(api,'Crossed swells in centimetres',gravity(True),params,col=4)
     plug(api['add'](swell,api['mul'](wakes,[0.,0.,100.],5),6),'WORLD_POSITION_OFFSET')
     wave=custom(api,'Analytic sea slopes',gravity(False),params,col=4)
@@ -125,8 +116,14 @@ def build(api,recipe,paint,rough,normal,vertices):
     contact=expr('TextureCoordinate',0,coordinate_index=1)
     local=api['op']('Saturate',contact,col=2)
     domain=recipe['marine']
-    feeds=dict(Seconds=clock,LongWave=wave,Wake=wakes,BodyTint=paint,GrainRough=rough,
-        Contact=sample('Masks','',domain['distance'],local),
+    field=sample('Masks','',domain['distance'],local)
+    if 'outer' in domain:
+        uv=expr('TextureCoordinate',0,coordinate_index=1,u_tiling=.25)
+        shift=expr('Constant2Vector',0,r=.375,g=0.)
+        uv=api['op']('Saturate',api['add'](uv,shift,1),col=2)
+        field=api['op']('Max',field,sample('Masks','',domain['outer'],uv),4)
+    feeds=dict(Seconds=clock,LongWave=wave,Wake=wakes,Aeration=air,BodyTint=paint,GrainRough=rough,
+        Contact=field,
         Small=normal,
         Ripples=sample('Normal','',recipe['normalMap'],flow(.091,-.071,3.731)),
         Rings=sample('Normal','',recipe['normalMap'],flow(-.019,-.037,.416)),

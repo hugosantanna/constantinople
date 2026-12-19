@@ -328,7 +328,15 @@ def tie(f,grip,r,sag):
 def freighter():
     p,q=exposed_pair('GlassCarrier',*shore(*MERCHANT[:2]),SEA,YAW)
     length,w=MERCHANT[3:]
-    hull(p,length,w,DECK,trim='OakRed',boarding=True)
+    station=hull(p,length,w,DECK,trim='OakRed',boarding=True)
+    # Let floating objects contact the hull under the deck. The trimmed
+    # solid stops below the opening, so boarding uses the deck proxy.
+    for side in (-1,1):
+        for a,b in zip(STATIONS,STATIONS[1:]):
+            for j in range(5):
+                lo,hi=j*.14,(j+1)*.14
+                outline=[station(t,side,h) for t,h in ((a,lo),(b,lo),(b,hi),(a,hi))]
+                q.face('Collision',[(x,y,min(DECK-.189,z)) for x,y,z in outline[::(-side)]])
     planking(p,length,w,DECK,False)
     rudders(p,length,w,DECK)
     main,foot,head=spar(p,2.132,DECK,w,1.01)

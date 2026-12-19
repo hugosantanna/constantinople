@@ -39,7 +39,7 @@ namespace Strait
     }
 }
 
-void FHarbourWater::Discover(UWorld* World)
+void FHarbourWater::Discover(UWorld* World,UInstancedStaticMeshComponent* Spray,const TArray<FVector>& Breakers)
 {
     for(TActorIterator<AStaticMeshActor> It(World);It;++It)
     {
@@ -48,6 +48,8 @@ void FHarbourWater::Discover(UWorld* World)
         if(It->ActorHasTag(TEXT("StraitWater")))
         {
             Sea=Part->CreateDynamicMaterialInstance(0);
+            Basin.Open(Sea.Get(),Spray,Breakers,FVector2D(Strait::OriginX,Strait::OriginY),
+                FVector2D(Strait::CosYaw,Strait::SinYaw));
             continue;
         }
         if(Part->Mobility!=EComponentMobility::Movable)continue;
@@ -108,37 +110,15 @@ FHarbourWater::FSample FHarbourWater::SurfaceAt(const FVector& At) const
         }
         if(Step!=2)Chart=Target-Push;
     }
-    // Same radial packet as the material. A disturbance loses energy
-    // both to spreading and to drag, and expires after 3.6 seconds.
-    for(const auto& Hit:Impacts)
-    {
-        const double Age=Seconds-Hit.Born;
-        if(Age<0.||Age>=3.6||Hit.Power<=0.)continue;
-        const double R=FVector2D::Distance(Chart,Hit.XY);
-        const double Front=R-1.66*Age;
-        const double Envelope=Hit.Power*FMath::Exp(-2.33*Front*Front-.72*Age)*
-            FMath::Min(1.,Age*13.)*FMath::Min(1.,3.6-Age);
-        Result.Height+=6.3*Envelope*FMath::Sin(Front*12.1);
-    }
+    const FVector2D Local=Basin.Sample(UV);
+    Result.Height+=100.*Local.X;
+    Result.Flow.Z+=100.*Local.Y;
     return Result;
 }
 
 double FHarbourWater::Level(const FVector& P) const
 {
     return SurfaceAt(P).Height;
-}
-
-void FHarbourWater::Displace(const FVector& At,double Power)
-{
-    auto& Hit=Impacts[NextImpact];
-    Hit={FVector2D(At.X*.01,At.Y*.01),Seconds,Power};
-    if(auto* Water=Sea.Get())
-    {
-        Water->SetVectorParameterValue(FName(*FString::Printf(TEXT("Impact%d"),NextImpact)),
-            FLinearColor(float(Hit.XY.X),float(Hit.XY.Y),float(Seconds),float(Power)));
-        ++WakeSignals;
-    }
-    NextImpact=(NextImpact+1)%UE_ARRAY_COUNT(Impacts);
 }
 
 bool FHarbourWater::Immerse(UStaticMeshComponent* Body,FName Surface,FName Kind,
@@ -164,13 +144,18 @@ bool FHarbourWater::Immerse(UStaticMeshComponent* Body,FName Surface,FName Kind,
         State.Wet=false;
         return false;
     }
-    const FVector Delta=Water.Flow-Body->GetPhysicsLinearVelocity();
+    // Orbital velocities fall off beneath the wave zone. A heavy object
+    // that has settled on the gravel should stay asleep there.
+    const double Transmission=FMath::Exp(-FMath::Max(0.,Depth-Radius)*.016);
+    const FVector Delta=Water.Flow*Transmission-Body->GetPhysicsLinearVelocity();
     const double Speed=FMath::Max(Delta.Z,.25*Delta.Size());
     const bool Strike=!State.Wet&&Seconds-State.LastEntry>.72&&Speed>55.;
     if(Strike)
     {
         const double Energy=FMath::Sqrt(Mass)*Speed;
-        Displace(At,FMath::Clamp(Energy*.00134,.144,1.87));
+        Basin.Splash(Strait::Coordinates(At),FVector(At.X,At.Y,Water.Height),Body->GetPhysicsLinearVelocity(),
+            FMath::Clamp(Energy*.00134,.144,1.67));
+        ++WakeSignals;
         State.LastEntry=Seconds;
         State.Entered=true;
         ++Entries;
@@ -191,11 +176,17 @@ bool FHarbourWater::Immerse(UStaticMeshComponent* Body,FName Surface,FName Kind,
     // Archimedes force in cm/kg/s. Project drag onto the local water
     // velocity, with an exponential cap for frame-rate independence.
     const double Ratio=Strait::Density(Surface,Kind,State.WetSeconds);
+    if(Ratio>1.&&Depth>Radius&&!Body->IsAnyRigidBodyAwake())return Strike;
     const double Gravity=FMath::Abs(Body->GetWorld()->GetGravityZ());
     const double Rate=Wet*(4.7+FMath::Min(10.,Delta.Size()*.013));
     FVector Acc=Delta*((1.-FMath::Exp(-Rate*Dt))/Dt);
     Acc.Z+=Gravity*Wet/Ratio;
     Body->AddForce(Acc*Mass);
+    // Momentum opposite to buoyancy and drag excites much smaller waves
+    // as the bucket bobs. Limit the reaction from tiny, fast bodies.
+    if(!Strike&&Depth<Radius*1.4&&Seconds-State.LastEntry>.21)
+        Basin.Disturb(Strait::Coordinates(At),FMath::Clamp(Radius*.022,.31,.73),
+            FMath::Clamp(-Delta.Z*Mass*.0032,-.62,.62)*Dt,0.);
     return Strike;
 }
 
@@ -285,6 +276,8 @@ void FHarbourWater::AdvanceBoat(int32 Index,bool InRange,float Dt)
                 Force+=FVector(Sample.Flow.X*.32-Velocity.X,Sample.Flow.Y*.32-Velocity.Y,0.)*2.57;
             }
             Hull->AddForceAtLocation(Force*(Design.Mass/6.),At);
+            const double Drive=FMath::Clamp((Velocity.Z-Sample.Flow.Z)*.011,-.29,.29);
+            Basin.Disturb(Strait::Coordinates(At),.887,Drive*Dt,0.);
         }
     }
     MoveLines(Index,Pose);
@@ -301,6 +294,7 @@ void FHarbourWater::Advance(UWorld* World,const FVector& Listener,float Dt)
     Seconds=World->GetTimeSeconds();
     const FVector2D L=Strait::Coordinates(Listener);
     InBasin=FMath::Abs(L.X)<111.&&L.Y>-17.&&L.Y<148.;
+    Basin.Advance(InBasin,Dt);
     for(int32 I=0;I<UE_ARRAY_COUNT(Boats);++I)
     {
         auto& B=Boats[I];
@@ -331,5 +325,5 @@ FString FHarbourWater::Report() const
         Out+=FString::Printf(TEXT("boat%d=samples %d, heave %.2f cm, tilt %.2f deg, drift %.2f cm, eye error %.4f cm, peak speed %.2f cm/s, recoveries %d\n"),
             I,B.Samples,B.Rise-B.Fall,B.Tilt,B.Drift,B.LineError,B.PeakSpeed,B.Recoveries);
     }
-    return Out;
+    return Out+Basin.Report();
 }

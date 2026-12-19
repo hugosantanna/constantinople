@@ -106,12 +106,18 @@ def deck(p,q,left,right,start,end,along=False):
         y=(i+.5)*d/count
         x=f.rng.uniform(-.012,.012)
         h=f.rng.uniform(-.018,.007)
-        f.slab('Cedar' if i%6 else 'OldDoor',x+w*.5,y,h,
+        f.slab('Cedar' if i%6 else 'Wood',x+w*.5,y,h,
                w+f.rng.uniform(-.015,.027),d/count-.011,.171,.008,
                c=f.rng.uniform(.56,.839),grain=1,offset=True,chip=1.217)
         for r in range(2):
             for t in (-1,1):
                 f.drum('Iron',.272+r*(w-.544),y+t*.081,h-.007,.018,.012,7,c=.547)
+        # A few trenails and patches under the outer rail. The walk and
+        # the front of the gangplank remain clear.
+        if i%11==3:
+            u=.397 if i%2 else w-.397
+            f.slab('Wood',u,y,h+.006,.427,.156,.014,.004,c=.538,grain=1,offset=True)
+            for k in (-1,1):f.drum('Iron',u+k*.163,y,h+.004,.014,.006,8,c=.407)
     p.mesh.flush()
 
 

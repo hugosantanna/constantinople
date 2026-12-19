@@ -77,8 +77,9 @@ def routes():
     for label,dusk in [('ShoreViews',False),('ShoreDusk',True),('ShoreShoulder',False)]:
         inspection(label,[stop(name,x,y,z,pitch,yaw,2.97,True,dusk)+[76.]
                           for name,x,y,z,yaw,pitch in angles])
-    inspection('TideWatch',[stop(name,x,y,z,pitch,yaw,5.,True)+[76.]
-              for name,x,y,z,yaw,pitch in angles if name in ('Water','OverSea','Merchant','Piles')])
+    film={name:(x,y,z,pitch,yaw) for name,x,y,z,yaw,pitch in angles}
+    inspection('TideWatch',[stop(name,*film[name],5.,True)+[76.]
+              for name in ('Apron','Keel','Piles','Fishing','Mooring','OverSea')])
 
 
 if __name__=='__main__':routes()
