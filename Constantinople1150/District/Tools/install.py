@@ -375,6 +375,9 @@ def makeparent(label,r):
             motion=add(add(mul(rise,[12.,5.1,9.41]),mul(drift,[4.,2.3,8.5]),5),mul(sway,[3.71,5.9,1.8]),6)
             plug(mul(motion,add(.523,mul(loose,.452),4),7),'WORLD_POSITION_OFFSET')
             plug(mul(mul(v,add(.217,mul(.207,pulse))),[1.93,1.49,1.05],5),'EMISSIVE_COLOR')
+    if r.get('brand'):
+        import tow_fire
+        tow_fire.build(globals(),v)
     if r.get('patina'):
         from water_material import growth
         base,rough,normal=growth(globals(),r,base,rough,normal)
@@ -393,7 +396,7 @@ def makeparent(label,r):
     if r.get('foliage'):plug(mul(base,.45,7),'SUBSURFACE_COLOR')
     if r.get('person'):
         edit.set_base_material_usage(master,u.MaterialUsage.MATUSAGE_SKELETAL_MESH,True)
-    else:
+    elif not r.get('brand'):
         edit.set_base_material_usage(master,u.MaterialUsage.MATUSAGE_NANITE,True)
         edit.set_base_material_usage(master,u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES,True)
     # Recompilation requires a renderer. Material graphs are saved here and
@@ -442,6 +445,11 @@ def use(name,r):
         label+='_Wind02'
         sig+='-wind02'
     if r.get('fire'):label+='_Gas02'
+    if r.get('brand'):
+        import tow_fire
+        revision=hashlib.sha256(tow_fire.VOLUME.encode()).hexdigest()[:9]
+        label+='_Torch'+revision
+        sig+='-torch'+revision
     if r.get('dust'):label+='_Dust01'
     if r.get('roadway'):label+='_SurfaceWater03'
     if label not in parents:parents[label]=makeparent(label,r)
@@ -521,6 +529,9 @@ if people:
     ensemble=spawn(u.Passers,'Inhabitants')
     count=ensemble.cast_residents(people,str(data/world.get('motions','Motions.regiaanim')),str(data/'Visits.regiapath'))
     req(count==world['population'],'resident count mismatch')
+    if world.get('watch'):
+        req(ensemble.equip_torches(meshes['PineBrand'],world['watch']),'torch bearer route mismatch')
+        info(str(len(world['watch']))+' torch bearers at dusk')
     info('resident population '+str(count))
 if world.get('wares'):
     book=world['wares']
@@ -561,6 +572,7 @@ for row in singles:
     comp.set_collision_profile_name('BlockAll' if r['collision'] else 'NoCollision')
     obj.set_actor_enable_collision(r['collision'])
     comp.set_cast_shadow(r['cast'])
+    if style in ('Wick','DoorWick','HouseGlow') and limit:limit=max(112.,limit)
     if limit:comp.set_cull_distance(float(limit)*100)
     if style in ('Dust','LiveHearth','ShadeCloth'):setprops(comp,bounds_scale=1.34)
     if r['proxy']:
@@ -591,8 +603,14 @@ for x,y,z,tagname,lumens,radius,temp in world['lights']:
     a,c=light(u.PointLight,tagname,(100*x,100*y,100*z),lumens,extra=tagname)
     islamp=tagname in ('Oil','Vesper','HouseLamp','DoorLamp')
     isroom=tagname in ('ShopDay','HouseSky')
-    setprops(c,attenuation_radius=float(radius),use_temperature=True,temperature=float(temp),cast_shadows=isroom and lumens>17.,source_radius=23. if islamp else (43. if isroom else 102.),specular_scale=.135 if islamp else (.36 if isroom else .004),volumetric_scattering_intensity=.107)
-    setprops(c,max_draw_distance=max(2440.,radius*5.5) if islamp else max(5250.,radius*6.),max_distance_fade_range=1090. if islamp else 1760.)
+    # A lamp must keep its pool of light when viewed along a pier or an
+    # arcade. Keep the radius local. The old 24.4 m viewing cutoff began
+    # fading most lamps at 13.5 m, in full sight of the luminous wick.
+    reach={'DoorLamp':1.34,'Vesper':1.32}.get(tagname,1.)
+    setprops(c,attenuation_radius=float(radius*reach),use_temperature=True,temperature=float(temp),cast_shadows=isroom and lumens>17.,source_radius=23. if islamp else (43. if isroom else 102.),specular_scale=.135 if islamp else (.36 if isroom else .004),volumetric_scattering_intensity=.107)
+    distance={'Vesper':14200.,'DoorLamp':11100.,'HouseLamp':9700.,'Oil':11600.}
+    setprops(c,max_draw_distance=distance[tagname] if islamp else max(5250.,radius*6.),
+             max_distance_fade_range=2640. if islamp else 1760.)
 start=world['start']
 position=[start[0]*100,start[1]*100,start[2]*100+94]
 pose=R(pitch=world['aim'][0],yaw=world['aim'][1],roll=0)

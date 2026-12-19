@@ -73,8 +73,10 @@ namespace RegiaLight
         // Neutral reference for comparisons with the earlier light settings.
         {35,-71,21.5f,5530,.5357f,3.38f,1.f,6.1f,1.78f,1.61f,.824f,1.27f,.114f,.5f,
             -.79f,1,1,1,.675f,1,.27f,288,62,150,0,0,0,7.9f},
-        {26,41,.207f,10900,1.2f,.56f,1.1f,13,1.47f,1.41f,.063f,.102f,.241f,.7f,
-            -1.97f,.78f,.76f,.918f,.53f,1.013f,.38f,304,67,152,.77f,-4,3.3f,6.7f}
+        // Keep the stone and road edges readable in the gaps between
+        // warm lights. Let shadows retain reflected light from the sky.
+        {26,41,.426f,8750,1.62f,1.49f,1.22f,10,1.27f,1.29f,.083f,.126f,.196f,.55f,
+            -1.24f,.71f,.663f,.861f,.467f,1.004f,.29f,304,67,152,.77f,-4,3.3f,6.7f}
     };
     constexpr int32 Night=UE_ARRAY_COUNT(Profiles)-1;
 }

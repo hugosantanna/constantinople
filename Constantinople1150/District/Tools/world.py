@@ -110,6 +110,9 @@ def world():
     zone(street_finish)
     from breeze import weather
     weather()
+    from firebrands import build as brands,views as torch_views
+    brands()
+    torch_views()
     from mosaic import clerestory
     clerestory()
     # Stands read the current walkable surface, including on the very

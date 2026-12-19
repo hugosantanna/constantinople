@@ -314,6 +314,7 @@ void ADistrictMode::Move(AVisitor* V,APlayerController* PC,float Dt)
         V->bResetCamera=true;
     }
     if(Press(EKeys::L))ChangeHour(Held(EKeys::LeftShift)||Held(EKeys::RightShift));
+    if(Press(EKeys::T)||Press(EKeys::Gamepad_LeftThumbstick))TorchChoice=WantsTorch()?0:1;
     if(Press(EKeys::R)||V->GetActorLocation().Z < RegiaGuide::BelowShore)ResetVisitor(V,PC);
     float X=0,Y=0;
     PC->GetInputMouseDelta(X,Y);
@@ -494,7 +495,7 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
         if(auto* V=Cast<AVisitor>(PC->GetPawn()))
             Record+=FString::Printf(TEXT("thirdPerson=%d\ncameraHits=%d\nshortestArmCm=%.2f\nchaseFrames=%d\ncloseFrames=%d\ncentreFrames=%d\nmaxRetractCm=%.1f\nmaxEngageStepCm=%.1f\n"),V->bShoulder?1:0,V->Obstructions,V->ShortestArm,V->ChaseFrames,V->EyeFrames,V->WallSwitches,V->CameraSnap,V->MaxEngageStep);
     Record+=FString::Printf(TEXT("areaTitles=%d\n"),AnnouncedAreas.Num())+DiscoveryAudit;
-    if(Test==TEXT("SeaDrop")||Test==TEXT("SeaFilm")||Test==TEXT("TideWatch"))Record+=TradeAudit;
+    if(Test==TEXT("SeaDrop")||Test==TEXT("SeaFilm")||Test==TEXT("TideWatch")||Test==TEXT("QuayFilm"))Record+=TradeAudit;
     if(Test==TEXT("SeaFilm"))
         Record+=FString::Printf(TEXT("framesPerSecond=30\nframes=%d\nleadIn=%.4f\n"),ProofFrame,FilmStart);
     if(Test==TEXT("BreadTrade"))
@@ -507,7 +508,7 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
     if(ArchitecturalView(Test))Record+=TEXT("aerial=1\n");
     if(Test==TEXT("WalkFilm"))
         Record+=FString::Printf(TEXT("framesPerSecond=30\nframes=%d\nleadIn=%.4f\norders=%d\ncoins=%d\nbread=%d\n"),ProofFrame,FilmStart,Trade.Orders,Trade.Coins,int32(Trade.bBread))+TradeAudit;
-    if(Test==TEXT("BakeryFilm")||Test==TEXT("WellFilm")||Test==TEXT("TideWatch"))Record+=TEXT("framesPerSecond=30\n");
+    if(Test==TEXT("BakeryFilm")||Test==TEXT("WellFilm")||Test==TEXT("TideWatch")||Test==TEXT("QuayFilm"))Record+=TEXT("framesPerSecond=30\n");
     Acoustics->Close(CaptureDir);
     Record+=Acoustics->Report();
     if(auto* C=Pedestrians.Get())
@@ -569,7 +570,7 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
         if(Leg>=UE_ARRAY_COUNT(At)){Finish(false,TEXT("Unknown pose"));return;}
         ProofTime=At[Leg];
     }
-    if(Test==TEXT("BakeryFilm")||Test==TEXT("WellFilm")||Test==TEXT("TideWatch"))
+    if(Test==TEXT("BakeryFilm")||Test==TEXT("WellFilm")||Test==TEXT("TideWatch")||Test==TEXT("QuayFilm"))
     {
         // Offscreen animation review. Fixed cameras at the same eye height
         // as the visitor. Advance the actual rig by one sample per image.
@@ -581,6 +582,7 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
         {
             Go(V,PC,W.Point+FVector(0.,0.,91.),W.Rotation);
             if(W.Dusk!=bNight)SetLight(W.Dusk);
+            if(Test==TEXT("QuayFilm"))TorchChoice=0;
             bApproach=true;
             ProofTime=0.f;
             ProofFrame=0;
@@ -591,7 +593,7 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
         {
             Finish(false,TEXT("Camera moved from ")+W.Label);return;
         }
-        if(Test==TEXT("TideWatch")&&ProofFrame==0)
+        if((Test==TEXT("TideWatch")||Test==TEXT("QuayFilm"))&&ProofFrame==0)
             TradeAudit+=FString::Printf(TEXT("shot.%s=%.5f,%d\n"),*W.Label,Time-Dt,FMath::RoundToInt(W.Pause*30.f));
         ProofTime=ProofFrame/30.f;
         FScreenshotRequest::RequestScreenshot(CaptureDir/(W.Label+FString::Printf(TEXT("_%04d.png"),ProofFrame)),false,false,false);
@@ -631,6 +633,14 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
             Finish(false,TEXT("Reader did not close"));return;
         }
         if(Test==TEXT("LightDesk"))Study.Page=Leg%FLightStudy::Pages;
+        if(Test==TEXT("LampRange")||Test==TEXT("DockShift"))TorchChoice=0;
+        if(Test==TEXT("WatchLight"))
+        {
+            if(W.Label==TEXT("Off")||W.Label==TEXT("Relit")||W.Label==TEXT("Manual"))
+                TorchChoice=WantsTorch()?0:1;
+            if(WantsTorch()!=(W.Label!=TEXT("Off")&&W.Label!=TEXT("Morning")))
+            {Finish(false,TEXT("Torch before or after an hour change"));return;}
+        }
         if(Test==TEXT("LightSweep"))
         {
             Study.Preset(FCString::Atoi(*W.Label.Right(1)));

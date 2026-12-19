@@ -19,9 +19,13 @@ The grade refers to that part of each claim only. Dimensions in game metres desc
 
 ## Who is out on the road
 
-The development district has 248 residents. Of these, 94 follow a path. The 43 residents with home and work schedules are a subset of the district population. Several choose a shorter way home at dusk. The counters for home and work count visits, so the same person can contribute more than once.
+The torch development branch defines 307 residents, including 147 who follow paths. The earlier waterfront preview has 248 residents and 94 paths. The 43 residents with home and work schedules are a subset of the district population. Several choose a shorter way home at dusk. The counters for home and work count visits, so the same person can contribute more than once.
 
-The extension from the wine shop to the pier adds 32 people. Four walk the slopes and five follow routes through the yard, ramp and piers. The other 23 have fixed positions, including the fish sellers and the pilot. During daylight all 32 can appear as you approach. The hill courier, wine shop keeper, gate attendant, resting porter and pilot remain after dusk. The other 27 use daylight visibility. They have no modeled walk home. The porter follows the jetty and pauses at the cargo. The route name describes a job. There is no lifting animation.
+The torch branch assigns 91 people to the gardens, descent and shore. Of these, 62 move and 33 remain after dusk. Daylight-only extras leave by visibility changes. Children play in groups of three by the old well (**M** then **0**), in the upper gardens and on the dry court at the top of the landing steps. The baker is at **M** then **3**. Watch the cooper and sweepers on the warehouse side of the quay. Porters and water carriers keep hold of their loads through the cycle. The jobs, costumes and routines are artistic reconstructions **D**. Specific families and work sites are speculative **E**.
+
+On foot **T** or a click of the left stick toggles a hand torch. It defaults on after dusk and off by day, with a new default when daylight changes. It stows while both hands are occupied. **T** still lands in flight. There are 33 torch routes across the district, including 15 new watches between the gardens and the quay. Use **L** to compare the same location by day and night.
+
+These changes require a fresh bake, import and cook. Use `WatchLight` to inspect the grip, manual switch and dawn. Use `LampRange` to view the same gate at 8–54 m with the player torch off. Check `DockShift` in daylight and dusk for handovers, hammer contact, broom strokes, carried goods and moving lights. Review `QuayFilm` with audio before accepting the new art. The earlier preview predates these changes.
 
 Run `python Tools/shorecheck.py` after the district survey to check their paths and schedules in `Checks/Neighbours.json`. The packaged walk also records how many residents reached home or work and how many were visible at once.
 

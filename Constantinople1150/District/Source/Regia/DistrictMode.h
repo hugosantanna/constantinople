@@ -121,6 +121,10 @@ public:
     float LightValue(FLightStudy::EField Key)const;
     float SkyDusk=0.f,HourSeconds=0.f,HourNotice=0.f;
     bool bLateNight=false,bHoldTime=false;
+    // -1 follows dusk and dawn. A manual choice lasts to the next change
+    // of daylight, including the intervening late part of the night.
+    int8 TorchChoice=-1;
+    bool WantsTorch() const {return TorchChoice<0?bNight:TorchChoice!=0;}
     bool UseStudy(AVisitor* V,APlayerController* PC,float Dt);
     void Grade(AVisitor* V,float Dt);
     void SetDaylight(bool Evening);
