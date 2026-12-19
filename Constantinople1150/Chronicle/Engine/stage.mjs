@@ -111,8 +111,10 @@ export class Stage {
       const range = clamp(ground.trace(speaker, pos) * horizontal - .06, .78, horizontal)
       const at = offset(speaker, angle + Math.PI, range)
       this.camera.position.set(at.x, speaker.z + eyes - .04, at.y)
-      this.face(angle + crop, Math.atan2(narrow ? -.36 : -.31, range), fov)
-      this.finish.tune({ focus: range + .25, aperture: 4.8 })
+      const tilt = Math.atan2(narrow ? -.36 : -.31, range)
+      this.face(angle + crop, tilt, fov)
+      const eyeDepth = (range - .14) * Math.cos(crop) * Math.cos(tilt)
+      this.finish.tune({ focus: Math.max(.22, eyeDepth - .015), aperture: 3.4 })
     } else {
       const source = speaker.target ? speaker : c.player
       let z = focus.z + (speaker.target ? 0 : speaker.id === 'well' ? 2.8 : 1.9)
@@ -124,7 +126,7 @@ export class Stage {
       const d = Math.max(.3, distance(source, target))
       this.camera.position.set(source.x, source.z + 1.53, source.y)
       this.face(bearing(source, target) + crop, Math.atan2(z - this.camera.position.y, d), fov)
-      this.finish.tune({ focus: d + .2, aperture: 1.7 })
+      this.finish.tune({ focus: d * Math.cos(crop), aperture: 1.7 })
     }
     this.first = false
   }
