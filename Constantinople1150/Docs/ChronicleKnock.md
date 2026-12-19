@@ -6,6 +6,13 @@ Development chapter following [The Overturned Table](ChronicleTable.md). A blue 
 
 **PT-BR** · Volte a Irene no pátio. Se quiser, peça que leia a carta. Procure o viajante no Milion ou Zoé no poço. Escolha o que levar ao passar pelos vigias do comprador. Deixe sua resposta com quem recebeu a carta. Se perder o bilhete, volte a Irene. Ela pode ditar outro. Para jogar sem pressa, peça uma leitura em voz alta. O leitor fica com sua paga e o pátio inteiro pode ouvir o recado.
 
+| On the street | Na rua |
+| --- | --- |
+| Hold **W** to walk. Hold **F** with it to steer toward the next turn. Stop before a watcher crosses. Use **Shift** to run when there’s a clear way out. | Segure **W** para andar. Segure **F** junto para seguir o caminho. Pare antes que um vigia atravesse. Use **Shift** para correr quando houver uma saída livre. |
+| **Q** lifts the letter. Read the reply out of sight. A visible knot can give you away. With a spare packet use **E** to draw a lookout off the road. | **Q** ergue a carta. Leia fora da vista dos vigias. O nó pode denunciar você. Se tiver uma isca, use **E** para tirar um vigia do caminho. |
+| **X** guards against a reaching hand. A late block can turn it aside. Break sight around a corner or behind people in the street. | **X** protege a carta quando tentam agarrá-la. Uma defesa no último instante pode desviar a mão. Vire uma esquina ou se esconda atrás de quem passa. |
+| **J** reads earlier letters. **M** shows the destination. Both pause the run. To withdraw, press **Esc** and bring the letter back. | **J** abre as cartas anteriores. **M** mostra o destino. Os dois pausam a travessia. Para desistir, pressione **Esc** e traga a carta de volta. |
+
 <details>
 <summary>Story and outcomes · Spoilers</summary>
 
@@ -43,7 +50,17 @@ Use the [project evidence scale](../../PROJECT_SCOPE.md). Sources checked 19 Dec
 - **B** · The [Museum of Thebes](https://www.mthv.gr/en/permanent-exhibition/middle-byzantine-period/) describes the transfer of silk specialists to Sicily after the Norman seizure of Thebes in 1147. [Gang Wu, notes 7–8 and 64–65](https://www.cambridge.org/core/journals/byzantine-and-modern-greek-studies/article/metropolitan-and-the-theban-silk-industry-a-hypothetical-reconstruction/F7205EBA0C17B7A82634034FFA74E1B8) distinguishes Tzetzes’ 1148 praise of Theban weaving from Niketas Choniates’ later account of the women taken. No witness in these sources identifies the family in our story.
 - **C** · The letter of Theophylact of Ohrid to Niketas the deacon, Gautier II no. 84, shows a sensitive request entrusted to intermediaries in the earlier Komnenian world. See [Bojana Krsmanović and Darko Todorović, pp. 91–92](https://visanu.rs/wp-content/uploads/GLASOVI-SLIKE.pdf#page=95). This is elite intercession. For an explicit comparison with a bearer adding a spoken message, [Dimiter Angelov, *The Byzantine Hellene*, p. 6](https://assets.cambridge.org/97811084/80710/excerpt/9781108480710_excerpt.pdf#page=6) discusses the **thirteenth-century** letters of Theodore II Laskaris. The split between two street recipients is ours.
 - **C** · [M. Polychronaki, Museum of Byzantine Culture, pp. 73–74](https://www.mbp.gr/wp-content/uploads/2022/09/MBP_12.pdf#page=75) describes folding a document and threading cord through holes to attach a seal. The author suggests a possible connection between anonymous seals and public scribes. These examples are late Byzantine. Our slip borrows the fold and pierced attachment. Its yellow keeper, size, absent seal and hired reader are **D**.
-- **D** · Eudokia, the missing stitch, three watchers, payments, timing, bouts of pursuit, collective bargaining, six neighbourhood errands and all addresses are invented. The buyer’s men have no stated legal authority. No claim is made about a postal service, a usual tariff, the literacy of a whole trade or the exact location of any historical workshop. The dock and the voyage stay offstage.
+- **D** · Eudokia, the missing stitch, three watchers, payments, timing, bouts of pursuit, collective bargaining, six neighbourhood errands and all addresses are invented. The buyer’s lookouts have no stated legal authority. No claim is made about a postal service, a usual tariff, the literacy of a whole trade or the exact location of any historical workshop. The dock and the voyage stay offstage.
+
+## Two replies · Duas respostas
+
+Open **A Second Telling** in the Story desk. Finish any settlement and choose **Continue to the letters**. The [comparison desk](../Chronicle/Story/knock-lab.html) is also served at `/Story/knock-lab.html?lang=en`. The page starts with the bakery agreement at the quay. It reconstructs a representative path to the selected settlement. A live campaign may instead have freed Leon at the quay.
+
+Set the first two letters once, then compare two versions of the last. Read either exchange to inspect the actual opening line, recipient’s question, spoken closing and later reactions. Pick the street result to test its effect on the fees, or use **Practise** to play a fresh run. Changing who helps can close a later reply. **Find a path** searches the legal decisions, preferring to preserve earlier recipients and replies. **Undo** restores the previous comparison. **Copy link** shares both branches using only local choice IDs. Reopening the link starts with a clean undo history.
+
+Em **Outra versão**, escolha um desfecho e use **Seguir para as cartas**. Também é possível abrir `/Story/knock-lab.html?lang=pt`. O ensaio parte do acordo da padaria. Defina as duas primeiras cartas e compare duas respostas à terceira. **Ler a conversa** mostra as falas e o que muda para cada pessoa. **Ver um caminho** procura uma forma de reunir as marcas. **Desfazer** recupera a comparação anterior. **Treinar** abre uma travessia separada sem gravar por cima do seu jogo.
+
+The [desk model](../Chronicle/Story/knock-rehearse.mjs) builds two independent ledgers. A result picked for study reports the consequences of a successful approach. Timing, cover, stamina and grip still decide what actually happens in the street.
 
 ## Bindings and checks
 

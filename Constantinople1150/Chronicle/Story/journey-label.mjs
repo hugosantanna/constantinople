@@ -6,6 +6,7 @@ import { Basket } from './basket.mjs';
 import { Quay } from './quay.mjs';
 import { Table } from './table.mjs';
 import { Knock } from './knock.mjs';
+import { knockTitles } from './chapter-titles.mjs';
 import { copy as letters } from './knock-data.mjs';
 import { chapter as basket } from './basket-data.mjs';
 import { chapter as quay } from './quay-data.mjs';
@@ -87,13 +88,7 @@ const dispatch = {
     milion: t('The traveller’s reply', 'Resposta do viajante'),
     well: t('Zoe’s reply', 'Resposta de Zoé'),
     irene: t('Public reading', 'Leitura no pátio'),
-    wake: t('A letter at sea', 'Uma carta no mar'),
-    supper: t('A third bowl', 'A terceira tigela'),
-    mornings: t('A morning each', 'Manhãs divididas'),
-    seven: t('Seven places', 'Sete lugares'),
-    threshold: t('The open door', 'A porta aberta'),
-    chorus: t('The square replies', 'A praça responde'),
-    third: t('Two marks together', 'Duas marcas juntas')
+    ...knockTitles
 };
 
 function letterStep(knock) {

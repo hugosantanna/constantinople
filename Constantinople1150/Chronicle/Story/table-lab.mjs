@@ -1,5 +1,6 @@
 import { el, set, button, icon, identify, label, link, select } from './dom.mjs';
 import { chapter, favors } from './table-data.mjs';
+import { tableTitles } from './chapter-titles.mjs';
 import { example, readLink, readTable, retryPath, speakerCards, writeLink } from './table-rehearse.mjs';
 
 const $ = id => document.getElementById(id);
@@ -23,12 +24,7 @@ const context = id => ({
     six: t('A private order', 'Encomenda discreta'), circle: t('Six equal shares', 'Seis partes iguais'),
     water: t('The pail grip', 'A alça do balde')
 })[id];
-const ending = id => ({
-    cords: t('Two colours', 'Duas cores'), hired: t('Another day’s work', 'Mais um dia de trabalho'),
-    escort: t('A paid escort', 'Escolta paga'), name: t('A name for a coin', 'Um nome por uma moeda'),
-    knots: t('By lamplight', 'À luz da lamparina'), oven: t('Wait until dusk', 'Até o anoitecer'),
-    pail: t('A second customer', 'Mais um freguês')
-})[id];
+const ending = id => tableTitles[id]?.[page.lang];
 const movement = (phase, speaker) => ({
     rush: t('Block the rush', 'Conter o avanço'),
     chase: t('Reach the alley', 'Chegar à viela'),
@@ -181,7 +177,9 @@ function scene(run) {
             () => {
                 page.pinned = run;
                 walk(run.path.slice(0, -1));
-            }, 'pin', 'gold'));
+            }, 'pin', 'gold'),
+        identify(link(href('./knock-lab.html', new URLSearchParams({ lang: page.lang, ending: table.outcome.id })),
+            t('Continue to the letters', 'Seguir para as cartas'), 'back', 'script'), 'letters'));
     set($('reading'), beat, detail, reminder, returnCue, words, result || prompt);
 }
 
