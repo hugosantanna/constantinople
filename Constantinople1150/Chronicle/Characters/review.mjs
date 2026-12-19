@@ -9,6 +9,7 @@ import { bowlSheets } from './bowl_review.mjs';
 import { packetSheets } from './packet_review.mjs';
 import { watcherSheets } from './watch_review.mjs';
 import { defenceSheets } from './catch_review.mjs';
+import { drillSheets } from './drill_review.mjs';
 import { toss } from './dish.mjs';
 
 const IDs = ['player', 'anna', 'irene', 'leon', 'zoe', 'stranger'];
@@ -45,6 +46,7 @@ const plates = {
   ...packetSheets(plate),
   ...watcherSheets(plate),
   ...defenceSheets(plate),
+  ...drillSheets(plate),
   haul: plate(4,365,653,[1.,1.64,2.74,3.99].map(time=>gallery(time,{
     yaw:68,pitch:1,size:5.35,center:[0,-.78,.53],receiver:giver(Math.min(time,1.87))
   }))),
@@ -410,8 +412,9 @@ export async function review(parent,name,scale) {
     if (view.receiver) {
       const {id,clip,spacing,time=0} = view.receiver;
       const target = await asset(id);
-      const prop = view.receiver.prop ? (await asset(view.receiver.prop)).scene : null;
-      if (prop) target.scene.getObjectByName(meta[id].clips[clip].socket).add(prop);
+      const stock = view.receiver.prop ? (await asset(view.receiver.prop)).scene : null;
+      const prop = stock && stock===item ? stock.clone(true) : stock;
+      if (prop) target.scene.getObjectByName(meta[id].clips[clip].socket ?? 'grip_r').add(prop);
       if (view.receiver.prop==='coin_bowl') toss(prop,meta[id].clips[clip],time);
       if (view.receiver.source) {
         target.scene.position.fromArray(motion.source.position);

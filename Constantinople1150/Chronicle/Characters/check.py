@@ -25,6 +25,7 @@ import post_check
 import haul_check
 import watch_check
 import weigh_check
+import drill_check
 
 OUTPUT = Path(__file__).resolve().parents[3] / 'Work' / 'Characters'
 CAST = ('player', 'anna', 'irene', 'leon', 'zoe', 'stranger')
@@ -248,7 +249,7 @@ class File:
         """Test a shared shaft at exported keys and halfway between every pair."""
         basic = name.removeprefix('staff_')
         meta = self.meta[name]
-        base = self.meta[basic]
+        base = drill_check.timing(name,meta) if name in drill_check.DRILL else self.meta[basic]
         for field in ('seconds','loop','contact','speed','support','stride'):
             expect(meta.get(field)==base.get(field),f'{name} timing changed')
         expect(meta['grip']=='staff' and meta['spacing']==.255,'Unknown hand spacing')
@@ -337,6 +338,7 @@ class File:
         if self.key in ('player','leon'):
             expected.update(DUEL)
             expected.update('staff_'+k for k in DUEL)
+            drill_check.assess(self,full)
         expected.update(PRESENT.get(self.key,()))
         expect(expected.issubset(self.meta),'Required clips missing')
         carry = self.key in PRESENT or 'check_letter' in self.meta
@@ -562,6 +564,7 @@ class File:
         slots = ['grip_r','grip_l']+(['item'] if 'check_letter' in self.meta else [])
         expect(self.item['sockets']==slots,'Missing camera attachment')
         post_check.camera(player,self)
+        drill_check.camera(player,self)
         grip = self.nodes['grip_r']
         rest,_ = self.transforms()
         for name in self.anim:
@@ -609,7 +612,9 @@ class File:
         if gear=='wraps':
             return result
         nearest = np.inf
-        for name in (['staff_'+key for key in DUEL] if full else ['staff_attack']):
+        takes = ['staff_'+key for key in DUEL]
+        takes.extend(k for k in drill_check.DRILL if k in host.meta)
+        for name in (takes if full else ['staff_attack']):
             xyz,basis = host.transforms(name,midpoints=full)
             times = np.linspace(0.,host.meta[name]['seconds'],len(xyz))
             if not full:
@@ -784,6 +789,8 @@ def check(folder, full=False):
         expect({'purse_light','purse_heavy'}<=assets.keys(),'Build the matching purses')
     if {'purse_light','purse_heavy'}<=assets.keys():
         weigh_check.pair(*(File(folder,key,assets[key]) for key in ('purse_light','purse_heavy')))
+    if any(drill_check.DRILL.keys() & assets[k]['clips'].keys() for k in ('player','leon')):
+        drill_check.pair(*(File(folder,k,assets[k]) for k in ('player','leon','staff')),full=full)
     if 'petros' in assets:
         guard = File(folder,'petros',assets['petros'])
         defence_check.pair(File(folder,'player',assets['player']),guard,full)

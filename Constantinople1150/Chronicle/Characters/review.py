@@ -39,6 +39,9 @@ EXTRA = {
     ('watch_gate','watch_lane','watch_port'): ('watch','watch_face'),
 }
 MOVES = {
+    ('player','staff_check',('leon','staff','player_view','quilted','wraps','wraps_view')): (
+        'drill','drill_contact','drill_reverse','drill_view','drill_guard','drill_miss'),
+    ('player','staff_close',('leon','staff')): ('drill_step',),
     ('player','brace',()): ('brace','sidestep','defence','defence_view'),
     ('player','brace',('petros',)): ('holding_line','parry','pushed'),
     ('leon','hold_bowl',('coin_bowl',)): ('bowl_hands','bowl_point','save_bowl','bowl_toss'),

@@ -17,6 +17,7 @@ from kit import LR, angle
 from performance import DUEL, beat, socket
 import carry
 import defence
+import drill
 import post
 
 
@@ -101,7 +102,9 @@ class FirstPerson:
         sample = local[self.selection].copy()
         sample[0] = [0.,0.,0.,1.,0.,0.,0.]
         if name.startswith('staff_') or name in defence.CLIPS or name in post.PLAYER:
-            if name in post.PLAYER:
+            if name in drill.CLIPS:
+                pivot,turn,offset = drill.mount()
+            elif name in post.PLAYER:
                 pivot,turn,offset = post.mount(pose,name,t,self.k)
             elif name in defence.CLIPS:
                 pivot,turn,offset = defence.mount(pose,name,t,self.k,anchor)

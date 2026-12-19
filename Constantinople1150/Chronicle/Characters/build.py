@@ -15,6 +15,7 @@ import presentation
 import forearm
 import fittings
 import staff
+import drill
 import carry
 import charge
 import defence
@@ -49,6 +50,7 @@ def build_character(key, spec, recipe=None, folder=OUTPUT, courier=False):
     clips(outfit, spec, model, hands)
     presentation.clips(outfit,model)
     staff.clips(outfit,spec,model,hands)
+    drill.clips(outfit,model,hands)
     carry.clips(outfit,spec,model,hands)
     defence.clips(outfit,model,hands)
     if key=='petros':

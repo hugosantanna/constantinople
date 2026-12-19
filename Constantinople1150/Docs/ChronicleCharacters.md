@@ -192,6 +192,31 @@ Mount one staff at `grip_r`. Its second winding passes through `grip_l`, 255 mm 
 
 Use `review.py staff paired staff_arc staff_view` to inspect the guard, hands, sweep and camera arms. Include `check.py --all-frames` after changing reach, belt pouches or release timing. It checks the rear grip at keys and between keys. It also compares the staff axis against the skinned front of the tunic, belt and pouches. The first draft cleared both elbows but struck the belt on the return stroke. Moving the hands forward earlier cured that collision. Doubling the sampling rate for the fastest two strokes kept the rear hand on the shaft between keyframes.
 
+### A paired lesson at the exchange
+
+[drill.py](../Chronicle/Characters/drill.py) adds ten takes to the traveller, Leon and the camera arms. This is original practice choreography for the story. It makes no claim about the instruction available to a Constantinopolitan porter. Both actors keep one rigid staff with the same 255 mm between palms. They face each other along their local +Z on level ground, separated by `mark` (1.54 m). Leave root motion to the host.
+
+| Purpose | Clip | How to play it |
+| --- | --- | --- |
+| Present the outer upper sleeve | `staff_open` | Rest loop, 3.20 s. Also the start and end of each strike. |
+| Enter measure | `staff_close` | Begin 1.94 m apart. Play 0.44 s while moving one root forward by `advance.distance` (0.40 m) times `u*u*(3-2*u)`, where `u` is the elapsed fraction. Reverse both for withdrawal. |
+| Close the line | `staff_raise`, then `staff_cover` | Take 0.12 s to raise from open. Hold the cover with its 1.80 s loop. Play the raise backwards to open again. |
+| Quick | `staff_check` to wood or `staff_touch` to sleeve | 0.72 s. Choose the branch at `decision` (0.20 s). Contact at 0.32 s. |
+| Committed | `staff_press` to wood or `staff_drive` to sleeve | 1.23 s. Choose at 0.46 s. Contact at 0.60 s. |
+| Yield under pressure | `staff_answer` or `staff_tagged` | On contact, start the other actor at frame zero. Each take lasts 0.54 s. The first finishes on cover and the second on open. |
+
+Keep the same animation time when choosing a branch. Through the decision the two motions coincide. At contact, `impact.local` is a glTF position relative to the attacker's root, with `impact.receiver` and `impact.response` naming the waiting pose and recoil. Keep the camera arms attached to the camera with `eye` from the take. For a miss from 1.94 m, keep the wider spacing, finish the stroke and skip both the impact cue and response. Those motions, distances and camera offsets are specific to the training pair. Free movement in the district needs its own contact test.
+
+The lower guard first touched the other staff exactly on cue yet the attacking shaft crossed a raised elbow several frames earlier. Raising the contact and dropping the elbow on the return made the crossing visible to both players. Even when the first static sleeve sample cleared, a single long triangle still spanned the shaft and breathing moved its edge through the wood. Check the triangle edges and all phases of the weight shift after changing sleeve cuts or arm length.
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 "$characters\build.py" --courier --only player leon --output $trial
+.\.venv\Scripts\python.exe -X utf8 "$characters\check.py" --folder $trial --all-frames
+.\.venv\Scripts\python.exe -X utf8 "$characters\review.py" drill drill_contact drill_reverse drill_view drill_guard drill_miss drill_step --library $trial --output "$trial\QA"
+```
+
+Use a complete trial library for those commands. [drill_check.py](../Chronicle/Characters/drill_check.py) compares both attack branches before the decision. It checks foot support during the moving step, camera edges, the two skinned upper sleeves, the ash and the ferrule. Its denser sweep covers 150 ms before to 240 ms after contact in 5 ms increments. The reported gap is a surface sample from a nearby vertex. Edge crossings are tested independently. See the review sheets from both sides after changing anatomy.
+
 ### Carrying a load
 
 [carry.py](../Chronicle/Characters/carry.py) positions the player’s right shoulder before reaching the grip. The hand traces a smaller arc than the free hand. Swivelling the elbow back under the moving shoulder keeps the upper arm close to the ribs without swinging the load into the satchel. A separate camera mount shows the hand and the edge of the basket without tilting the loaves toward the lens. It preserves the relative elbow, wrist and finger angles.
