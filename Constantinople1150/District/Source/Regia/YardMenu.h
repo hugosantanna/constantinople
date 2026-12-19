@@ -35,10 +35,12 @@ private:
     };
     FName Tab,Selected,Filter,Socket;
     int32 First=0,PageRows=7,SpellSlot=0;
-    bool Market=false,Keyboard=false,Dragging=false,Restored=false;
+    bool Market=false,Keyboard=false,Controller=false,Dragging=false,Restored=false;
     float PointerX=-1,PointerY=-1,Scale=1,OffsetX=0,OffsetY=0;
     float MouseX=-1,MouseY=-1,Repeat=0,ConfirmTime=0;
     FTarget Focus,Confirm;
+    FName LastClick;
+    float DoubleClick=0;
     TArray<FHit> Hits;
     TArray<FName> Entries;
     FHit Stage{},List{};

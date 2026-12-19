@@ -948,3 +948,95 @@ void FYardAudio::Capture(int32 Frame,int32 Frames,const FString& Folder)
     Pending.Empty();
     FilmEvents.Empty();
 }
+
+// The headless review uses the actual generator with no audio device.
+// Compare properties and repeatability within this build. Libm and vector
+// instructions can legitimately differ by a few samples on another machine.
+bool FYardAudio::Verify(FString& Report)
+{
+    int32 Cases=0,Highest=0;
+    FYardEvent E;
+    E.Seed=1150;
+    E.Weapon="sword";
+    E.Material="mail";
+    E.Damage=23.f;
+    E.Action="heavy";
+    E.Contact=.593f;
+    E.Duration=.97f;
+    TArray<int16> A,B;
+    const auto Bad=[&](const TCHAR* Reason)
+    {
+        Report+=FString::Printf(TEXT("Yard audio failed %s at %s/%s/%s/%s\n"),Reason,
+            *E.Kind.ToString(),*E.Weapon.ToString(),*E.Spell.ToString(),*E.Material.ToString());
+        return false;
+    };
+    const auto Sample=[&](FName Kind)
+    {
+        ++Cases;
+        E.Kind=Kind;
+        if(!Render(E,27,A)||A.Num()<2||A.Num()>Rate*8||A.Num()%2)return Bad(TEXT("shape"));
+        if(A[0]||A[1]||A.Last()||A.Last(1))return Bad(TEXT("edge"));
+        if(!Render(E,27,B)||A!=B)return Bad(TEXT("repeat"));
+        int32 Peak=0;
+        for(int16 X:A)Peak=FMath::Max(Peak,FMath::Abs(int32(X)));
+        if(Peak<8||Peak>=16384)return Bad(TEXT("headroom"));
+        Highest=FMath::Max(Highest,Peak);
+        return true;
+    };
+
+    const FName Weapons[]={"sword","axe","longsword","mace","staff","spear",
+        "bow","longbow","crossbow","emberblade","froststaff"};
+    TArray<int16> Previous;
+    for(const FName Weapon:Weapons)
+    {
+        E.Weapon=Weapon;
+        const bool Bow=Weapon=="bow"||Weapon=="longbow"||Weapon=="crossbow";
+        if(!Sample("wind")||A.Num()!=2*FMath::RoundToInt(Rate*E.Contact))return Bad(TEXT("wind"));
+        if(!Sample(Bow?"fire":"swing")||!Sample("miss")||!Sample("impact"))return false;
+        if(Previous==A)return Bad(TEXT("weapon colour"));
+        Previous=A;
+        if(Bow&&!Sample("reload"))return false;
+    }
+    E.Weapon="staff";E.Action="cast";
+    const FName Spells[]={"mend","ward","spark","frost","flame","storm"};
+    for(const FName Spell:Spells)
+    {
+        E.Spell=Spell;
+        if(!Sample("charge")||!Sample(Spell=="mend"?"heal":"cast"))return false;
+        if(Spell!="mend"&&Spell!="ward"&&!Sample("impact"))return false;
+    }
+    E.Spell=NAME_None;E.Weapon="sword";E.Action="light";
+    const FName Faces[]={"cloth","mail","plate","flesh","wood","stone"};
+    for(const FName Face:Faces)
+    {
+        E.Material=Face;
+        if(!Sample("impact"))return false;
+    }
+    const FName Shields[]={"buckler","kite","roundshield",NAME_None};
+    for(const FName Shield:Shields)
+    {
+        E.Shield=Shield;
+        if(!Sample("parry")||!Sample("block")||!Sample("break"))return false;
+    }
+    const FName Cues[]={"equip","learn","select","pulse","breath","low","out","drink",
+        "dodge","down","start","lose","win"};
+    for(const FName Kind:Cues)if(!Sample(Kind))return false;
+    const auto Power=[](const TArray<int16>& PCM,int32 Channel)
+    {
+        double Total=0;
+        for(int32 I=Channel;I<PCM.Num();I+=2)Total+=double(PCM[I])*PCM[I];
+        return Total;
+    };
+    E.Pan=-.85f;
+    if(!Sample("step")||Power(A,0)<Power(A,1)*1.5)return Bad(TEXT("left"));
+    E.Pan=.85f;
+    if(!Sample("step")||Power(A,1)<Power(A,0)*1.5)return Bad(TEXT("right"));
+    const double NearPower=Power(A,1);
+    if(!Render(E,28,B)||B==A)return Bad(TEXT("variation"));
+    E.Distance=1100.f;
+    if(!Sample("step")||Power(A,1)>=NearPower*.6)return Bad(TEXT("distance"));
+    E.Kind=NAME_None;
+    if(Render(E,0,A)||!A.IsEmpty())return Bad(TEXT("unknown cue"));
+    Report+=FString::Printf(TEXT("Yard audio cases=%d peak=%d stereo=1 repeat=1\n"),Cases,Highest);
+    return true;
+}

@@ -100,7 +100,7 @@ void FYardEffects::Update(APassers& Cast,const FYard& G,float Dt)
             auto* M=Part(Cast);
             M->SetVisibility(false);Parts.Add(M);
         }
-        for(int32 I=0;I<4;I++)
+        for(int32 I=0;I<6;I++)
         {
             auto* L=NewObject<UPointLightComponent>(&Cast);
             L->SetMobility(EComponentMobility::Movable);
@@ -108,6 +108,15 @@ void FYardEffects::Update(APassers& Cast,const FYard& G,float Dt)
             L->SetCastShadows(false);
             L->SetAttenuationRadius(226.f);
             L->SetSourceRadius(10.f);
+            if(I>=4)
+            {
+                L->SetLightingChannels(false,true,false);
+                L->SetAttenuationRadius(330.f);
+                L->SetSourceRadius(68.f);
+                L->SetSoftSourceRadius(91.f);
+                L->SetSpecularScale(.082f);
+                L->SetLightColor(FLinearColor(.69f,.84f,1.f),false);
+            }
             L->SetIndirectLightingIntensity(0.f);
             L->SetVolumetricScatteringIntensity(0.f);
             L->SetIntensity(0.f);
@@ -128,6 +137,18 @@ void FYardEffects::Update(APassers& Cast,const FYard& G,float Dt)
         }
     };
     const bool Preview=G.Page=="menu";
+    // Indirect skylight from the open arcade, restricted to the actors.
+    // Avoid amplifying the evening street lamps or the blade's flash.
+    for(int32 Side=0;Side<2;Side++)if(auto* L=Lights[4+Side].Get())
+    {
+        const auto& A=G.Fighters[Side];
+        const FVector Front=(G.Eye-A.Feet).GetSafeNormal2D();
+        const FVector Left=FVector::CrossProduct(Front,FVector::UpVector);
+        L->SetVisibility(!Preview||!Side);
+        const FVector Tilt=Preview?Front*114.+Left*86.:Front*148.+Left*31.;
+        L->SetWorldLocation(A.Feet+Tilt+FVector(0,0,159));
+        L->SetIntensity(Preview?5.3f:4.75f);
+    }
     const double T=Preview?G.Sequence:G.Clock;
     if(AtSite!=G.Site)
     {
@@ -246,7 +267,8 @@ void FYardEffects::Update(APassers& Cast,const FYard& G,float Dt)
         const int32 Tint=Block?Gold:Ink(E.Type);
         const FVector P=E.At;
         const double Spare=1.-Age/.48;
-        Shine(2+E.Actor,P+FVector(0,0,25),Tint,float((Bolt?43:Block?13:7)*Spare*Spare));
+        const bool Plain=E.Spell.IsNone()&&Tint==Gold&&!Block;
+        Shine(2+E.Actor,P+FVector(0,0,8),Tint,float((Bolt?29:Block?3.5:Plain?.48:4.)*Spare*Spare));
         if(Bolt&&Age<.235)
         {
             FRandomStream Rng(E.Seed+FMath::FloorToInt(Age*31));

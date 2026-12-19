@@ -2,7 +2,7 @@
 #include "YardAudio.h"
 #include "Engine/World.h"
 
-void FYard::Event(FName Kind,int32 Side,float Damage,FName Type,bool Critical,FName Resource,FName Action,FName Spell)
+void FYard::Event(FName Kind,int32 Side,float Damage,FName Type,bool Critical,FName Resource,FName Action,FName Spell,const FVector* Origin)
 {
     const FYardFighter& A=Fighters[Side];
     const FYardFighter& B=Fighters[1-Side];
@@ -14,6 +14,7 @@ void FYard::Event(FName Kind,int32 Side,float Damage,FName Type,bool Critical,FN
     E.Clock=Clock;E.Duration=A.Action.Duration;E.Contact=A.Action.Contact;
     const bool Hit=Kind=="impact"||Kind=="block"||Kind=="parry"||Kind=="break";
     E.At=(Hit?B.Feet:A.Feet)+FVector(0,0,Kind=="step"?2:Kind=="heal"?106:122);
+    if(Origin)E.At=*Origin;
     if(const auto* Armour=Items.Find(B.Gear.FindRef("torso")))E.Material=Armour->Type;
     if(Kind=="step")E.Material="stone";
     if(Kind=="block"||Kind=="parry")E.Material=B.Shield().IsNone()?"plate":Items.FindChecked(B.Shield()).Type;
@@ -58,7 +59,8 @@ void FYard::PrepareRound()
     const bool Ranged=Items.FindChecked(Profile.Gear.FindRef("weapon")).Family=="bow"||
         Items.FindChecked(Other.Gear.FindRef("weapon")).Family=="bow";
     const float Start=Profile.Mode=="drill"?196.f:Ranged?719.f:418.f;
-    const FVector Axis=Site==1?FVector(0,1,0):FVector(1,0,0);
+    const float Bearing=Site==1?158.f:-84.f;
+    const FVector Axis=FRotator(0.,Bearing,0.).Vector();
     for(int32 Side=0;Side<2;Side++)
     {
         FYardFighter& A=Fighters[Side];
@@ -66,7 +68,7 @@ void FYard::PrepareRound()
         static_cast<FYardProfile&>(A)=Side?Other:Profile;
         A.Side=Side;A.Stats=Attributes(A);A.Clock=Clock;
         A.Feet=Centre+Axis*(Start*(Side?.5:-.5));
-        A.Yaw=(Side?180.f:0.f)+(Site?90.f:0.f);
+        A.Yaw=(Side?180.f:0.f)+Bearing;
         A.HP=A.Stats.HP;A.Mana=A.Stats.Mana;A.Stamina=A.Stats.Stamina;A.Poise=A.Stats.Poise;
         A.LastHurt=A.LastEffort=A.LastSpell=Clock-20;
         Input[Side]=FYardIntent{};

@@ -1,6 +1,8 @@
 # Running a development checkout on Windows
 
-The default Unreal project and release launcher remain as described in the [source checkout](Constantinople1150/README.md#source-checkout-on-windows). After creating the virtual environment and installing dependencies, double-click **Develop.cmd** in the repository root, or run the commands below there. They use the checkout's own environment and leave the machine's PATH unchanged.
+The shared game is [Regia in Unreal Engine](Constantinople1150/District/Regia.uproject). Use the [Windows setup](Constantinople1150/README.md#source-checkout-on-windows), then double-click **Develop.cmd** in the repository root or run the commands below. They use the checkout's own environment and leave the machine's PATH unchanged.
+
+After importing the map, press **R** in the developer launcher to enter the [Bronze Yard](Constantinople1150/Docs/BronzeYard.md). You can also press **B** from the walk and return with the same key. When a teammate changes C++, close the game and use **P** to compile and **C** to run the native duel checks. After changes to art or import tools see the rebuild sequence below.
 
 | Command | Result |
 | --- | --- |
@@ -12,6 +14,23 @@ The default Unreal project and release launcher remain as described in the [sour
 | `Develop.cmd City` | Open the aerial study in the default browser. |
 | `Develop.cmd Study` | Regenerate the terrain study and take three offline reference views using installed Chrome. |
 | `Develop.cmd Geometry -CheckCloth` | Build the district and test generated geometry, animation and clothing. |
+| `Develop.cmd Import` | Compile and import an existing bake, then run the ground-only bread trade check. |
+| `Develop.cmd Compile` | Rebuild the Unreal editor module after a C++ edit. |
+| `Develop.cmd Play` | Start the native street walk. |
+| `Develop.cmd Yard` | Open the native equipment and training menu in the same map. |
+| `Develop.cmd CheckYard` | Check inventory, saves, combat, sounds and 108 matchups in a temporary profile. |
+| `Develop.cmd Editor` | Open Regia in Unreal Editor. |
+| `Develop.cmd Master -Area Bread` | Generate and reopen a new Blender master. Use `-Area Weaver`, `Well` or `Nave` for other areas. |
+| `Develop.cmd Review -Route Shoulder` | Run a repeatable offscreen route with the crowd check. |
+| `Develop.cmd Build` | Rebuild from source through the editor review routes. |
+| `Develop.cmd Package` | Rebuild, package and run the project's Windows checks under a fresh development label. |
+
+## Separate Chronicle prototype
+
+These legacy commands open the Three.js experiments and their own tools. Regia runs without Node, npm or any of their outputs.
+
+| Prototype command | Result |
+| --- | --- |
 | `Develop.cmd PrepareRPG` | Prepare the experimental [Chronicle](Constantinople1150/Chronicle/README.md) district and cast. Requires Node 20+ and npm. |
 | `Develop.cmd CheckRPG` | Check simulation, quests, routes, local service, actors and every packed mesh. |
 | `Develop.cmd RPG` | Play The Twelfth Loaf in your browser. Press F to walk to the first meeting and E to speak. |
@@ -30,13 +49,8 @@ The default Unreal project and release launcher remain as described in the [sour
 | `Develop.cmd Grade` | Review light and lens settings at fixed cameras or along the bakery walk. |
 | `Develop.cmd Lab` | Open the combat tuning and comparison tool in a local browser. |
 | `Develop.cmd Playtest` | Exercise the game in a fresh Chrome profile, including a save and reload. |
-| `Develop.cmd Master -Area Bread` | Generate and reopen a new Blender master. Use `-Area Weaver`, `Well` or `Nave` for other locations. |
-| `Develop.cmd Import` | Reuse an existing bake, build the Unreal editor module, import the district and run the ground-only bread trade check. |
-| `Develop.cmd Play` | Start the imported map in a game window using the editor runtime. |
-| `Develop.cmd Editor` | Open the imported project in Unreal Editor. |
-| `Develop.cmd Review -Route Shoulder` | Run a repeatable offscreen route with the crowd check. |
-| `Develop.cmd Build` | Rebuild from source through the editor review routes. |
-| `Develop.cmd Package` | Rebuild, package and run the project's Windows checks under a fresh development label. |
+
+## Rebuild sequence
 
 In PowerShell, prefix commands with `.\`. For the first Unreal run, use **Geometry → Import → Play**. For subsequent source changes, repeat the affected stages. If an art input or generator changed, regenerate the geometry before importing again. Close active render or editor sessions before rebuilding their content. Check [the project controls](Constantinople1150/Controls.txt) for movement and the inspection routes.
 

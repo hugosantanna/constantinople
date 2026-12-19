@@ -19,6 +19,7 @@ struct FYardAudio
     // Interleaved signed 16-bit stereo, no sound device needed.
     static constexpr int32 Rate=32000;
     static bool Render(const FYardEvent& Event,uint32 Variation,TArray<int16>& Samples);
+    static bool Verify(FString& Report);
 
 private:
     struct FPlaying

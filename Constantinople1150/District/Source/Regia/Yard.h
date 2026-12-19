@@ -179,7 +179,7 @@ struct FYard
     void Save()const;
     void Load();
     void Event(FName Kind,int32 Side=0,float Damage=0,FName Type=NAME_None,bool Critical=false,FName Resource=NAME_None,
-        FName Action=NAME_None,FName Spell=NAME_None);
+        FName Action=NAME_None,FName Spell=NAME_None,const FVector* Origin=nullptr);
     TSharedPtr<FYardArms> Arms;
     TSharedPtr<FYardMenu> Menu;
     TSharedPtr<FYardAudio> Audio;

@@ -2,7 +2,7 @@
 # deterministic clock and new output directory, including repeated reviews.
 [CmdletBinding()]
 param(
-    [ValidateSet('Check','Arm','Talent','Train','Magic','Guard','Bow','Spell','Result','TestGear','TestMenu','TestAI',
+    [ValidateSet('Check','Arm','Talent','Train','Magic','Guard','Bow','Spell','Result','TestGear','TestMenu','TestAI','TestVisit',
         'Arrival','Nave','Gold','Senate','Chalke','Dusk','Map','Market','Well','Bakery','Pottery','City')]
     [string]$Shot='Check',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group=('Yard'+(Get-Date -Format 'yyyyMMddHHmmss')),
@@ -15,6 +15,7 @@ param(
     [switch]$Night,[switch]$Clean,[switch]$Mix,[switch]$Portuguese,[switch]$SystemFont
 )
 $ErrorActionPreference='Stop'
+if($Shot -eq 'TestVisit' -and $Frames -lt 315){$Frames=315}
 . "$PSScriptRoot/Activity.ps1"
 $root=Split-Path -Parent $PSScriptRoot
 $activity=Get-DistrictEditorState
@@ -64,6 +65,10 @@ if($Shot -eq 'Check'){
     if(!(Select-String -LiteralPath "$dest/result.txt" -Pattern '^success=1' -Quiet)){throw 'Yard evaluation failed.'}
 }else{
     if(!(Select-String -LiteralPath "$dest/result.txt" -Pattern '^complete=1' -Quiet)){throw 'Take incomplete.'}
+    if(Select-String -LiteralPath "$dest/result.txt" -Pattern '^FAILED' -Quiet){
+        Get-Content -LiteralPath "$dest/result.txt"|Select-String '^FAILED'
+        throw 'Unreal player control checks failed.'
+    }
     for($i=0;$i -lt $Frames;$i+=$Step){
         $image=Join-Path $dest ('{0}_{1:D5}.png' -f $Shot,$i)
         if(!(Test-Path -LiteralPath $image) -or (Get-Item -LiteralPath $image).Length -lt 2048){throw "Check $image"}

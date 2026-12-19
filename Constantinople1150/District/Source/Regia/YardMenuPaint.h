@@ -64,6 +64,7 @@ struct FPaint
     UFont* Font;
     const float Scale,Left,Top;
     float LineHeight=16;
+    bool FineLines=false;
     FCanvasTriangleItem Triangles;
     TArray<FLabel> Labels;
 #if REGIA_YARD_FONTS
@@ -121,9 +122,24 @@ struct FPaint
     void Rect(float X,float Y,float W,float H,FTint C){Gradient(X,Y,W,H,C,C);}
     void Line(float X,float Y,float U,float V,FTint C,float Thickness=1.f)
     {
-        const FPoint D=FPoint(Y-V,U-X).GetSafeNormal()*(.5f*FMath::Max(Thickness,.85f/Scale));
+        const FPoint Normal=FPoint(Y-V,U-X).GetSafeNormal();
+        const float Radius=.5f*FMath::Max(Thickness,.85f/Scale);
         const FPoint A(X,Y),B(U,V);
-        Quad(A-D,B-D,B+D,A+D,C,C,C,C);
+        if(!FineLines)
+        {
+            const FPoint D=Normal*Radius;
+            Quad(A-D,B-D,B+D,A+D,C,C,C,C);
+            return;
+        }
+        // Canvas triangles have no edge AA. Exchange one physical pixel
+        // across the two edges for a coverage ramp, including diagonal rules.
+        const float Feather=.5f/Scale;
+        const FPoint Outside=Normal*(Radius+Feather);
+        const FPoint Inside=Normal*FMath::Max(0.f,Radius-Feather);
+        const FTint Peak=Fade(C,FMath::Min(1.f,2*Radius*Scale)),Clear=Fade(C,0);
+        Quad(A-Outside,B-Outside,B-Inside,A-Inside,Clear,Clear,Peak,Peak);
+        if(Radius>Feather)Quad(A-Inside,B-Inside,B+Inside,A+Inside,C,C,C,C);
+        Quad(A+Inside,B+Inside,B+Outside,A+Outside,Peak,Peak,Clear,Clear);
     }
     void Cut(float X,float Y,float W,float H,FTint A,FTint B,float R=7)
     {

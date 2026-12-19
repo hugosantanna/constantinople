@@ -127,8 +127,12 @@ void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fig
     Gear("torso",Torso,Chest);
     Gear("hands_r",Hands,Frame("hand_r","lowerarm_r"));
     Gear("hands_l",Hands,Frame("hand_l","lowerarm_l"));
-    Gear("legs_r",Legs,Frame("calf_r","thigh_r"));
-    Gear("legs_l",Legs,Frame("calf_l","thigh_l"));
+    auto Knee=[&](FName Foot,FName Calf)
+    {
+        return FTransform(Frame(Foot,Calf).GetRotation(),Joint(Calf).GetTranslation());
+    };
+    Gear("legs_r",Legs,Knee("foot_r","calf_r"));
+    Gear("legs_l",Legs,Knee("foot_l","calf_l"));
     Gear("feet_r",Boots,Frame("foot_r","calf_r"));
     Gear("feet_l",Boots,Frame("foot_l","calf_l"));
     Gear("charm",Fighter.Gear.FindRef("charm"),FTransform(FVector(0.,23.3,14.1))*Chest);
@@ -148,6 +152,24 @@ void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fig
         Figure.Shield.TransformPosition(FVector(0.,Cover=="buckler"?17.5:20.2,0.)));
     Figure.Sockets.Add("chest",Chest.TransformPosition(FVector(0.,11.,10.)));
     Figure.Sockets.Add("eyes",Joint("head").TransformPosition(FVector(0.,10.,1.8)));
+    if(Fighter.Menu)
+    {
+        // Callouts follow visible surfaces under the orbit camera. The
+        // traveller faces the viewer, so his right arm is on screen left.
+        auto Mark=[&](FName Slot,const FTransform& FrameAt,FVector At)
+        {
+            Figure.Sockets.Add(Slot,FrameAt.TransformPosition(At));
+        };
+        Mark("uiHead",Joint("head"),FVector(-6.,6.5,11.3));
+        Mark("uiTorso",Chest,FVector(-12.8,18.6,9.3));
+        Mark("uiCharm",Chest,FVector(0.,24.,14.1));
+        Mark("uiHands",Frame("hand_l","lowerarm_l"),FVector(0.,6.,10.));
+        Mark("uiLegs",Knee("foot_r","calf_r"),FVector(0.,7.3,-3.7));
+        Mark("uiFeet",Frame("foot_l","calf_l"),FVector(0.,6.7,18.1));
+        const auto At=Cross?FVector(0.,29.5,3.11):YardForge::Bow(Weapon)?
+            FVector(0.,-4.6,36.9):FVector(0.,Weapon=="axe"?7.3:0.,LocalTip.Z*(Weapon=="spear"?.57:.73));
+        Mark("uiWeapon",Figure.Weapon,At);
+    }
 }
 
 void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt)
@@ -181,7 +203,7 @@ void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt)
         {
             Key->SetVisibility(true);
             Key->SetWorldLocation(Carrier.TransformPosition(FVector(81.,132.,174.)));
-            Key->SetIntensity(Fighter.Menu?2.72f:.85f);
+            Key->SetIntensity(Fighter.Menu?8.f:1.7f);
         }
         const auto& Rig=Cast.Rigs[Figure.Costume];
         if(Body->BoneSpaceTransforms.Num()!=Rig.Joints)continue;

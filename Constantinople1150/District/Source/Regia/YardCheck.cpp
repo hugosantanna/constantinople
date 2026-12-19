@@ -1,5 +1,6 @@
 #include "Yard.h"
 #include "YardMenu.h"
+#include "YardAudio.h"
 
 // Exercise the live fixed-step actions, including projectile travel and AI.
 // The review harness supplies a disposable profile path under DistrictReview.
@@ -12,6 +13,7 @@ bool FYard::Verify(FString& Report)
         ++Count;
         if(!OK){Pass=false;Report+=TEXT("FAILED ")+Hint+TEXT("\n");}
     };
+    Require(FYardAudio::Verify(Report),TEXT("yard audio"));
     FYard G;
     G.TestOnly=true;G.SaveEnabled=G.Sound=false;G.Init();
     auto& P=G.Profile;
@@ -23,6 +25,7 @@ bool FYard::Verify(FString& Report)
         G.Trial(P,"equip",Weapon);
         G.SetSite(0);G.Fight();G.Phase="fight";G.Countdown=0;
         A.Feet=G.Centre-FVector(Distance*.5f,0,0);B.Feet=G.Centre+FVector(Distance*.5f,0,0);
+        A.Yaw=0;B.Yaw=180;
         G.Range=Distance;
     };
     auto Run=[&](int32 Frames){for(int32 I=0;I<Frames;++I)G.Advance(1.f/60.f,false);};

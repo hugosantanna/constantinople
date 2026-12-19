@@ -123,7 +123,7 @@ static void Head(FBench& B,FName Id)
     // the skull. Keep the open nasal guard narrow enough for both pupils.
     auto Bowl=[&](double T,double A,double Extra)
     {
-        const double Edge=5.4-5.9*(1.-FMath::Cos(A))-(Hood?3.4:1.2);
+        const double Edge=7.89-6.98*(1.-FMath::Cos(A))-(Hood?.62:0.);
         const double Shape=FMath::Sqrt(FMath::Max(.0001,1.-FMath::Pow(T,3.73)));
         return FVector(-FMath::Sin(A)*(10.42+Extra)*Shape,
             FMath::Cos(A)*(12.51+Extra)*Shape-.25,(1.-T)*Edge+T*(Ridge?19.8:18.5));
@@ -149,8 +149,8 @@ static void Head(FBench& B,FName Id)
     }
     if(!Hood)
     {
-        B.Rod({{0.,12.37,5.},{0.,13.01,2.1},{0.,13.8,-2.9}},.77,Brass);
-        B.Stud({0.,12.55,5.1},{1.73,.61,1.62},Gilt);
+        B.Rod({{0.,12.37,8.1},{0.,13.01,2.1},{0.,13.8,-2.9}},.69,Brass);
+        B.Stud({0.,12.55,8.26},{1.73,.61,1.62},Gilt);
     }
     for(double Sign:{-1.,1.})
     {
@@ -245,10 +245,11 @@ static void Sleeve(FBench& B,FName Id)
     const bool Plate=Id=="greaves"||Id=="bracers"||Id=="scales"||Id=="chausses";
     const uint32 C=Plate?0x70767d:Wrap?0xb68e5e:0x653b29;
     const EFinish F=Plate?EFinish::Metal:Wrap?EFinish::Cloth:EFinish::Leather;
-    const double R=Leg?8.66:Shin?5.97:5.37;
-    const double D=Leg?10.52:Shin?8.12:7.47;
-    const double Start=Leg?4.9:Shin?7.7:2.64,End=Leg?17.7:Shin?31.6:18.5;
-    B.Turn({{Start,R*.87,C},{Start+.26,R,C},{End-.32,D,C},{End,D*.95,C}},F,18);
+    const double R=Leg?7.34:Shin?6.42:5.48;
+    const double D=Leg?7.8:Shin?8.19:7.68;
+    const double Start=Leg?-9.7:Shin?5.2:2.64,End=Leg?1.8:Shin?31.6:18.5;
+    B.Turn({{Start+.26,R*.58,Dark},{Start,R*.87,C},{Start+.26,R,C},
+            {End-.32,D,C},{End,D*.95,C},{End-.13,D*.66,Dark},{End-1.16,D*.63,Dark}},F,24);
     for(double T:{.048,.932})
         B.Band(FMath::Lerp(Start,End,T),FMath::Lerp(R,D,T)+.3,1.,Plate?Brass:Russet,Plate?EFinish::Metal:EFinish::Leather);
     if(Wrap)
@@ -270,19 +271,114 @@ static void Sleeve(FBench& B,FName Id)
     }
 }
 
+// All seals share a dished bronze back and a rolled rim. Their separate
+// inlays are built as relief so a grazing light still describes the mark.
+static void Seal(FBench& B,FName Id)
+{
+    const bool Lock=Id=="knot",Scale=Id=="balance";
+    const bool Sun=Id=="sun",Owl=Id=="owl";
+    const uint32 Base=Lock?0x3f3a70:Scale?0x245278:Sun?0x942e26:Owl?0x613538:0x206076;
+    constexpr double Rim[]={.04,3.54,4.06,4.29,4.31,4.14,3.77,3.49};
+    constexpr double Height[]={-1.32,-1.05,-.8,-.36,.43,.86,1.05,.79};
+    B.Grid(EFinish::Metal,8,48,true,[&](int32 I,int32 J)->FPoint
+    {
+        const double A=J*Tau/48.;
+        return {{Rim[I]*FMath::Sin(A),Height[I],Rim[I]*FMath::Cos(A)},I<3?Bronze:I==5?Gilt:Brass};
+    });
+    B.Grid(EFinish::Enamel,6,40,true,[&](int32 I,int32 J)->FPoint
+    {
+        const double A=J*Tau/40.,R=3.61-.72*I;
+        return {{R*FMath::Sin(A),1.02-.018*R*R,R*FMath::Cos(A)},Base,.62+.07*I};
+    });
+    for(int32 J=0;J<16;++J)
+    {
+        const double A=J*Tau/16.;
+        B.Pin({3.96*FMath::Sin(A),.97,3.96*FMath::Cos(A)},.234,J%2?Bronze:Gilt);
+    }
+    B.Stud({0.,.1,4.26},{.81,.7,.69},Brass);
+    if(Scale)
+    {
+        // The two dishes are level at rest. The beam pivots about a stud.
+        B.Rod({{0.,1.17,-2.12},{0.,1.17,2.38}},.184,Gilt);
+        B.Rod({{-1.12,1.15,-2.23},{0.,1.16,-1.97},{1.12,1.15,-2.23}},.218,Gilt);
+        B.Rod({{-1.94,1.19,1.18},{-1.35,1.19,1.51},{0.,1.19,1.47},
+               {1.35,1.19,1.51},{1.94,1.19,1.18}},.168,Gilt);
+        B.Pin({0.,1.22,1.47},.39,Brass);
+        B.Pin({0.,1.24,2.27},.34,Gilt);
+        for(double S:{-1.,1.})
+        {
+            const double X=1.94*S;
+            B.Rod({{X-.95,1.18,-.66},{X,1.18,1.21},{X+.95,1.18,-.66}},.119,Gilt);
+            B.Pin({X,1.18,1.21},.24,Gilt);
+            B.Grid(EFinish::Metal,5,10,false,[&](int32 I,int32 J)->FPoint
+            {
+                const double U=J/4.5-1.;
+                return {{X+U*1.09,1.23+.24*FMath::Sin(I*Tau/8.),
+                         -.61-(1.02-.91*U*U)*I*.18},I<4?Gilt:Brass};
+            });
+            B.Rod({{X-1.08,1.28,-.59},{X+1.08,1.28,-.59}},.133,Gilt);
+        }
+    }
+    else if(Lock)
+    {
+        // Both closed ovals rise and dip in depth. At each crossing the
+        // far strand of one link passes behind the near strand of the other.
+        for(double S:{-1.,1.})
+        {
+            TArray<FVector> Link;
+            for(int32 I=0;I<=36;++I)
+            {
+                const double A=I*Tau/36.;
+                const double U=1.03*S+1.95*FMath::Cos(A),V=1.23*FMath::Sin(A);
+                Link.Emplace(.81*U-.586*V,1.697+.39*S*FMath::Sin(A),.586*U+.81*V);
+            }
+            B.Rod(Link,.268,Gilt,EFinish::Metal,9);
+            B.Stud(S<0.?Link[18]:Link[0],{.31,.31,.33},Brass);
+        }
+    }
+    else if(Sun)
+    {
+        B.Stud({0.,1.17,0.},{1.57,.55,1.57},Gilt,EFinish::Metal,18);
+        for(int32 J=0;J<10;++J)
+        {
+            const double A=J*Tau/10.;
+            const FVector Radial(FMath::Sin(A),0.,FMath::Cos(A));
+            const auto Offset=FVector(0.,1.17,0.);
+            B.Rod({Offset+Radial*1.75,Offset+Radial*(J%2?2.59:3.07)},
+                0.,Gilt,EFinish::Metal,7,{.30,.087});
+        }
+    }
+    else if(Owl)
+    {
+        for(double S:{-1.,1.})
+        {
+            B.Stud({S*1.24,1.15,.55},{1.07,.27,1.07},Gilt,EFinish::Metal,14);
+            B.Stud({S*1.24,1.41,.53},{.56,.23,.56},Ebony,EFinish::Enamel,12);
+            B.Rod({{0.,1.23,1.13},{S*1.29,1.19,1.97},{S*2.32,1.12,2.32}},.184,Gilt);
+            B.Rod({{S*2.59,1.17,.59},{S*1.89,1.19,-1.47},{0.,1.19,-2.56}},.19,Brass);
+        }
+        B.Rod({{0.,1.45,.18},{0.,1.34,-1.32}},0.,Gilt,EFinish::Metal,7,{.47,.062});
+    }
+    else
+    {
+        for(double Level:{-.89,.89})
+        {
+            TArray<FVector> Line;
+            for(int32 I=0;I<=24;++I)
+            {
+                const double A=I/24.;
+                Line.Emplace((A-.5)*5.34,1.19,Level+.62*FMath::Sin(1.29*A*Tau-.3));
+            }
+            B.Rod(Line,.244,Gilt,EFinish::Metal,7);
+        }
+    }
+}
+
 void Armour(FBench& B,FName Id)
 {
     if(Id=="helm"||Id=="hood"||Id=="ridge"){Head(B,Id);return;}
     if(Id=="mail"||Id=="leather"||Id=="lamellar"||Id=="linen"||Id=="robe"){Chest(B,Id);return;}
-    if(Id=="sun"||Id=="wave"||Id=="owl")
-    {
-        B.Stud({0.,0.,0.},{3.41,.93,3.41},Brass,EFinish::Metal,16);
-        B.Stud({0.,.78,0.},{2.71,.67,2.71},Id=="sun"?Gilt:Id=="owl"?Wine:Blue,EFinish::Enamel,14);
-        for(int32 I=0;I<8;++I)B.Pin({2.7*FMath::Sin(I*Tau/8.),1.1,2.7*FMath::Cos(I*Tau/8.)},.37,Gilt);
-        if(Id=="owl")for(double S:{-1.,1.})B.Pin({.95*S,1.4,.47},.77);
-        if(Id=="wave")B.Rod({{-2.31,1.35,0.},{-.83,1.49,.91},{.84,1.49,-.71},{2.31,1.35,0.}},.23,Gilt);
-        return;
-    }
+    if(Id=="sun"||Id=="wave"||Id=="owl"||Id=="balance"||Id=="knot"){Seal(B,Id);return;}
     Sleeve(B,Id);
 }
 }

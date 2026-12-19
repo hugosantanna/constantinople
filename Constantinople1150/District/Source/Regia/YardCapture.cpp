@@ -9,6 +9,8 @@
 #include "Misc/Paths.h"
 #include "Misc/FileHelper.h"
 #include "Misc/CommandLine.h"
+#include "GameFramework/PlayerController.h"
+#include "InputKeyEventArgs.h"
 
 namespace RegiaYardFilm
 {
@@ -134,7 +136,44 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
             SetLight(FParse::Param(FCommandLine::Get(),TEXT("YardNight")));
         }
     }
-    if(Yard)
+    // Feed the same player controller used by the walk. Keep all input
+    // local to this offscreen world, including the return to city controls.
+    const bool Visit=FilmShot=="TestVisit";
+    if(Visit)
+    {
+        const int32 F=FilmFrame;
+        auto Key=[&](int32 At,FKey Which,int32 Hold=1)
+        {
+            if(F==At||F==At+Hold)
+                PC->InputKey(FInputKeyEventArgs::CreateSimulated(Which,F==At?IE_Pressed:IE_Released,F==At?1.f:0.f));
+        };
+        Key(12,EKeys::B);Key(32,EKeys::Three);Key(46,EKeys::Two);
+        Key(60,EKeys::Four);Key(75,EKeys::One);Key(89,EKeys::F);
+        Key(172,EKeys::W,20);Key(190,EKeys::Z);Key(210,EKeys::I);
+        if(Yard){Key(226,EKeys::Escape);Key(242,EKeys::Escape);}
+        Key(260,EKeys::B);Key(280,EKeys::F6);Key(299,EKeys::B);
+        auto Check=[&](int32 At,bool OK,const TCHAR* Note)
+        {
+            if(F!=At)return;
+            FilmNotes+=FString::Printf(TEXT("%s %d %s\n"),OK?TEXT("PASS"):TEXT("FAILED"),F,Note);
+        };
+        const bool Menu=Yard&&Yard->Page=="menu";
+        Check(9,!Yard,TEXT("on foot"));
+        Check(23,Menu&&Yard->Tab=="gear"&&Yard->Cursor&&!Yard->SaveEnabled,TEXT("inventory"));
+        Check(39,Menu&&Yard->Tab=="talents",TEXT("talents"));
+        Check(52,Menu&&Yard->Tab=="spells",TEXT("spells"));
+        Check(66,Menu&&Yard->Tab=="train",TEXT("trainer"));
+        Check(102,Yard&&Yard->Page=="arena"&&!Yard->Cursor,TEXT("bout"));
+        Check(179,Yard&&Yard->Phase=="fight"&&Yard->Fighters[0].Speed>0,TEXT("advance"));
+        Check(196,Yard&&Yard->Fighters[0].Action.Kind=="light",TEXT("strike"));
+        Check(216,Menu&&Yard->HasKept,TEXT("pause for gear"));
+        Check(234,Yard&&Yard->Page=="pause",TEXT("close inventory"));
+        Check(251,Yard&&Yard->Page=="arena",TEXT("resume"));
+        Check(273,!Yard&&!PC->bShowMouseCursor,TEXT("return to walk"));
+        Check(289,Menu&&Yard->Tab=="gear",TEXT("alternate entrance"));
+        Check(310,!Yard&&!PC->bShowMouseCursor,TEXT("return again"));
+    }
+    else if(Yard)
     {
         auto& G=*Yard;
         if(FilmShot=="TestMenu")
@@ -161,5 +200,5 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         FScreenshotRequest::RequestScreenshot(Path,false,false,false);
     }
     ++FilmFrame;
-    return true;
+    return !Visit;
 }

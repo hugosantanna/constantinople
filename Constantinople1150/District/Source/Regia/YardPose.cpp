@@ -144,13 +144,14 @@ struct FSolve
         const FVector Delta=Hand.GetLocation()-Start;
         return Delta.GetClampedToMaxSize(Span)-Delta;
     }
-    FTransform Arm(FGrip Grip,bool Left,bool LooseString)
+    FTransform Arm(FGrip Grip,bool Left,bool LooseString,double Pull=0.)
     {
         const int32 Wrist=Id(Left?TEXT("hand_l"):TEXT("hand_r"));
         const int32 Lower=Parent(Wrist),Upper=Parent(Lower);
         const double G=Left?1.:-1.;
         const FTransform Hand=Contact(Left).Inverse()*FTransform(Grip.Turn,Grip.At);
-        Chain(Upper,Lower,Wrist,Hand.GetTranslation(),FVector(.72*G,-.68,-.91),Hand.GetRotation(),Grip.Roll);
+        Chain(Upper,Lower,Wrist,Hand.GetTranslation(),LooseString?FMath::Lerp(FVector(-1.31,.08,-1.13),FVector(-1.1,-.76,1.14),Pull):
+            FVector(.72*G,-.68,-.91),Hand.GetRotation(),Grip.Roll);
         for(int32 I=0;I<15;++I)
         {
             const auto& Q=HandPose[Larger?1:0][I];
@@ -289,10 +290,10 @@ static FActing Plan(FYardFigure& Figure,const FYardFighter& F,float Dt)
     if(P.Launcher)
     {
         const bool Loading=A.Kind=="reload";
-        P.Reload=Loading?Beat(T,.01,.30,.74,.99):0.;
+        P.Reload=Loading?(P.Cross?Beat(T,.01,.22,.74,.97):Beat(T,.01,.28,.59,.99)):0.;
         if(P.Cross)
         {
-            P.Arrow=Loading?Ramp(T,.18,.668):F.Reload?0.:1.;
+            P.Arrow=Loading?Ramp(T,.23,.668):F.Reload?0.:1.;
             if(Attack)P.Arrow=1.-Ramp(Time,Contact,Contact+.039);
             P.Aim=Attack?Ease(Before)*(1.-Ramp(After,.21,1.)):0.;
             Figure.Nocked=Loading?T>.79:Attack?Time<Contact:!F.Reload;
@@ -335,9 +336,10 @@ static FActing Plan(FYardFigure& Figure,const FYardFighter& F,float Dt)
     S.Pitch+=13.*P.Hit-41.*P.Down;
     if(F.Menu)
     {
-        S.Bearing=P.Linked?-28.:2.;
-        S.Pitch=P.Linked?51.:43.;
-        S.Grip.X-=P.Linked?2.1:7.6;
+        S.Bearing=P.Linked?(Id=="spear"?-15.6:-26.2):-5.;
+        S.Pitch=P.Linked?(Id=="spear"?22.:32.):37.;
+        S.Grip.X-=P.Linked?3.6:3.4;
+        S.Grip.Z-=P.Linked?18.4:6.1;
     }
     return P;
 }
@@ -415,33 +417,39 @@ static void Archery(const FSolve& K,const FActing& P,const FYardFighter& F,
     if(P.Cross)
     {
         Weapon=Z(-14.*(1.-T)-12.*Lift)*X(-17.*(1.-T)+9.*Lift+8.*Guard+Bounce)*Y(-17.*Lift);
-        Right={FVector(-21.+4.*T,42.+5.*Guard,115.+20.4*T-Low-14.*Lift+Bounce)*K.Scale,
+        Right={FVector(-21.+4.*T,42.+5.*Guard-4.*Lift,115.+20.4*T-Low-7.*Lift+Bounce)*K.Scale,
                Weapon*X(-78.)*Z(-21.),33.,1.};
-        Left={Right.At+Weapon.RotateVector(FVector(0.,15.2,0.)),
-              Weapon*X(-86.)*Z(67.),-29.,1.};
+        Left={Right.At+Weapon.RotateVector(FVector(0.,13.6,0.)),
+              Weapon*X(-89.)*Z(121.),8.,1.};
         if(Lift>0.)
         {
-            const auto At=Right.At+Weapon.RotateVector(YardForge::Nock(F.Weapon(),P.Arrow)+FVector(0.,0.,3.1));
-            Left.Towards({At,Weapon*Y(79.)*Z(12.),-19.,.69},Lift);
+            const auto At=Right.At+Weapon.RotateVector(YardForge::Nock(F.Weapon(),P.Arrow)+FVector(3.6,0.,.7));
+            Left.Towards({At,Weapon*Y(-80.)*Z(31.),-12.,.88},Lift);
+            // Bring the free wrist around the stock and under the cocked cord.
+            const double Arc=FMath::Square(FMath::Sin(UE_DOUBLE_PI*Lift));
+            Left.At+=Weapon.RotateVector(P.Arrow>.6?FVector(12.,-14.,-1.):FVector(14.,0.,2.3))*Arc;
+            Left.Close-=.36*Arc;
         }
         return;
     }
-    const double Draw=P.Arrow;
+    const double Draw=P.Arrow+P.Loose*T;
     // Left fist pushes the bow forward as the right elbow is drawn back.
     // The right thumb follows the actual centre of the moving bowstring.
-    Weapon=Z(13.*(1.-T)-11.*Lift)*X(-8.*(1.-T)+16.*Lift+Bounce)*Y(24.-19.*T+26.*Lift+14.*Guard);
-    Left={FVector(10.7-6.5*T,48.8+17.3*T,117.4+22.4*T-14.*Lift+Bounce-Low)*K.Scale,
+    Weapon=F.Menu?Z(-24.)*X(-5.+Bounce)*Y(37.):
+        Z(13.*(1.-T)-11.*Lift)*X(-8.*(1.-T)+16.*Lift+Bounce)*Y(14.-10.*T+31.*Lift+14.*Guard);
+    Left={FVector(F.Menu?14.:-4.6-13.9*T,49.4+22.3*T,117.4+30.9*T-14.*Lift+Bounce-Low-(F.Menu?10.:0.))*K.Scale,
           Weapon*Z(-18.),-37.-18.*T,1.};
     const auto Nock=Left.At+Weapon.RotateVector(YardForge::Nock(F.Weapon(),Draw));
     Right={Nock+Weapon.RotateVector(FVector(-1.33,.23,-.73)),Weapon*Y(8.)*Z(21.),
-           17.+48.*T,.94};
+           2.-5.*T,.94};
     const double Fly=P.Loose*T;
     if(Fly>0.)
     {
-        const auto Release=Left.At+Weapon.RotateVector(YardForge::Nock(F.Weapon(),1.));
-        Right.Towards({Release+FVector(-5.4,-4.1,1.7),Weapon*Y(-14.)*Z(28.),57.,.22},P.Loose);
+        const auto Release=Right.At;
+        Right.Towards({Release+FVector(-5.4,-4.1,1.7),Weapon*Y(-14.)*Z(28.),57.,.22},Fly);
     }
-    if(Lift>0.)Right.Towards({FVector(-29.,12.,89.)*K.Scale,Y(12.)*Z(-31.),-9.,.45},Lift);
+    const double Fetch=F.Action.Kind=="reload"?1.-Ramp(F.Action.Progress,.09,.89):P.Loose*(1.-T);
+    if(Fetch>0.)Right.Towards({FVector(-28.,16.,103.)*K.Scale,Y(14.)*Z(-26.),-5.,.48},Fetch);
 }
 
 static void Actions(FSolve& K,const FActing& P,FYardFigure& Figure,const FYardFighter& F)
@@ -493,14 +501,14 @@ static void Actions(FSolve& K,const FActing& P,FYardFigure& Figure,const FYardFi
         if(P.Bow)Right.Towards({FVector(-7.,22.,151.)*K.Scale,X(-74.)*Z(-23.),42.,1.},P.Drink);
         else Left.Towards({FVector(7.,22.,151.)*K.Scale,X(-74.)*Z(23.),-43.,1.},P.Drink);
     }
-    if((P.Linked||P.Launcher)&&P.Charge<.001&&P.Drink<.001&&P.Reload<.001)
+    if((P.Linked||P.Launcher)&&P.Charge<.001&&P.Drink<.001&&(P.Cross||P.Reload<.001))
         Adjust(K,Right,Left);
     else
     {
         Right.At+=K.Limit(Right,false);
         Left.At+=K.Limit(Left,true);
     }
-    const FTransform Lead=K.Arm(Right,false,P.Bow),Rear=K.Arm(Left,true,false);
+    const FTransform Lead=K.Arm(Right,false,P.Bow,P.Aim),Rear=K.Arm(Left,true,false);
     const auto& World=K.Mesh.GetComponentTransform();
     Figure.Left=Rear*World;
     Figure.Right=Lead*World;
@@ -510,7 +518,7 @@ static void Actions(FSolve& K,const FActing& P,FYardFigure& Figure,const FYardFi
     {
         // Roll the cutting edge into its path. This rotation is about the
         // handle only, so it never separates the hand from the shaft.
-        const double Angle=P.Linked?18.:F.Action.Kind=="heavy"?14.:36.;
+        const double Angle=F.Menu&&!P.Linked?-79.:P.Linked?18.:F.Action.Kind=="heavy"?14.:36.;
         Figure.Weapon=FTransform(Lead.GetRotation()*Z(-Angle),Lead.GetLocation())*World;
     }
 }

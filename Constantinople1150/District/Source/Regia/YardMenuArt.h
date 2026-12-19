@@ -123,13 +123,25 @@ struct FMark
         const float H=Cross?19.f:8.f;
         L(H,100-Far,Cross?44:H,Cross?56:100-H,Mist,2);
         L(Cross?44:H,Cross?56:100-H,Far,100-H,Mist,2);
-        const float Curve=Long?62.f:Cross?29.f:56.f;
-        L(H,100-Far,Curve,100-Far+6,Brass,6);
-        L(Curve,100-Far+6,Far-6,100-Curve,Gold,7);
-        L(Far-6,100-Curve,Far,100-H,Brass,6);
-        L(H,100-Far-1,Curve,100-Far+5,Light,2);
-        L(Curve+1,100-Far+5,Far-5,100-Curve,Light,2);
-        L(Far-5,100-Curve,Far+1,100-H,Light,2);
+        // Bend each limb from its horn into the wrapped grip. The second
+        // limb is mirrored across the arrow rather than the canvas axes.
+        for(int32 Side=0;Side<2;++Side)
+        {
+            float LastX=H,LastY=100-Far;
+            for(int32 I=1;I<=9;++I)
+            {
+                const float Blend=I/9.f,F=1-Blend;
+                const float X=F*F*F*H+3*F*F*Blend*(Long?33.f:25.f)+3*F*Blend*Blend*(Cross?49.f:46.f)+Blend*Blend*Blend*68;
+                const float Y=F*F*F*(100-Far)+3*F*F*Blend*(Cross?18.f:Long?3.f:23.f)+3*F*Blend*Blend*(Cross?14.f:Long?12.f:4.f)+Blend*Blend*Blend*32;
+                const float A=Side?100-LastY:LastX,B=Side?100-LastX:LastY;
+                const float C=Side?100-Y:X,D=Side?100-X:Y;
+                L(A,B,C,D,I==9?Gold:Brass,3+Blend*5);
+                L(A+1,B-1,C+1,D-1,Ivory,1.6f);
+                LastX=X;LastY=Y;
+            }
+        }
+        L(62,26,74,38,Pigment(0x6e3620),7);
+        for(int32 I=0;I<4;++I)L(60+I*3,29+I*3,65+I*3,24+I*3,Gold,1.8f);
         if(Cross)Arc(65,35,15,165,286,Brass,5);
         L(22,78,85,15,Ivory,3);
         T(90,10,72,17,83,28,Gold);
@@ -143,11 +155,11 @@ struct FMark
         {
             Q(17,27,50,10,50,94,23,60,Gold,Honey);
             Q(50,10,83,27,77,60,50,94,Brass,Light);
-            Q(24,30,50,17,50,83,29,57,Pigment(0x9c4335),Pigment(0x752e26));
-            Q(50,17,76,30,71,57,50,83,Pigment(0x511e1b),Pigment(0x983729));
-            L(50,22,50,77,Gold,4);
-            L(29,39,71,39,Gold,4);
-            Dot(50,39,9,Light,Brass);
+            Q(24,30,50,17,50,83,29,57,Pigment(0x335f7b),Pigment(0x224864));
+            Q(50,17,76,30,71,57,50,83,Pigment(0x142f45),Pigment(0x284967));
+            Sun(50,41,21,Gold);
+            T(44,53,56,53,50,75,Honey);
+            Dot(50,41,8,Light,Brass);
         }
         else
         {

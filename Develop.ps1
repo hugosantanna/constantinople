@@ -4,7 +4,7 @@
 param(
     [Parameter(Position=0)]
     [ValidateSet('Menu','Shell','Doctor','Access','Verify','City','Study','Geometry','Master',
-                 'Import','Editor','Play','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG',
+                 'Import','Editor','Play','Yard','CheckYard','Compile','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG',
                   'RPG','Workshop','Story','Grade','Rehearse','Street','Basket','Playtest','Courier','Letters','Loom','Staff','WalkData','Faces','Water')]
     [string]$Action='Menu',
     [string]$Engine=$env:UE_5_9,
@@ -156,28 +156,21 @@ if ($Action -eq 'Menu') {
     Write-Host '1  Aerial city       2  Check sources     3  Open VS Code'
     Write-Host '4  Bake district     5  Build and import  6  Play in Unreal'
     Write-Host '7  Unreal Editor     8  Blender master    9  Tool locations'
-    Write-Host 'P  Prepare RPG       C  Check RPG         R  Play RPG'
-    Write-Host 'W  Cast workshop     S  Story desk        L  Sparring lab'
-    Write-Host 'G  Light and lens    T  Browser playtest'
-    Write-Host 'D  Dialogue          B  Basket studio     M  Loom'
-    Write-Host 'A  Street rehearsal  K  Letters           F  Lookout map'
-    Write-Host 'H  Staff lesson      J  Walk inspector    N  Faces'
-    Write-Host 'U  The Second Handle'
+    Write-Host 'R  Bronze Yard       C  Check duels       P  Compile C++' -ForegroundColor Cyan
+    Write-Host '   The native game also opens the yard with B.'
+    Write-Host '   See DEVELOPMENT.md for the separate Chronicle prototype.'
     $menu=@{ '1'='City'; '2'='Verify'; '3'='Code'; '4'='Geometry'; '5'='Import';
              '6'='Play'; '7'='Editor'; '8'='Master'; '9'='Doctor';
-             'P'='PrepareRPG'; 'C'='CheckRPG'; 'L'='Lab'; 'R'='RPG';
-             'W'='Workshop'; 'S'='Story'; 'G'='Grade'; 'T'='Playtest';
-             'D'='Rehearse'; 'B'='Basket'; 'A'='Street'; 'K'='Letters'; 'F'='Courier'; 'M'='Loom'; 'H'='Staff'; 'J'='WalkData'; 'N'='Faces'
-             'U'='Water' }
+             'P'='Compile'; 'C'='CheckYard'; 'R'='Yard' }
     $selected=Read-Host 'Choose an option, or press Enter to close'
     if (!$menu.ContainsKey($selected)) { return }
     $Action=$menu[$selected]
     $interactive=$true
 }
-if ($Action -in 'Import','Editor','Play','Review','Build','Package' -and !$editorRoot) {
+if ($Action -in 'Import','Editor','Play','Yard','CheckYard','Compile','Review','Build','Package' -and !$editorRoot) {
     throw 'Install UE 5.9 in Epic Games Launcher or pass -Engine with a complete UE 5.9 directory.'
 }
-if ($Action -in 'Play','Editor','Review' -and !(Test-Path -LiteralPath "$district\Content\OldCity\HagiaSophia.umap")) {
+if ($Action -in 'Play','Yard','CheckYard','Editor','Review' -and !(Test-Path -LiteralPath "$district\Content\OldCity\HagiaSophia.umap")) {
     throw 'The map has not been imported. Run Develop.cmd Geometry, then Develop.cmd Import.'
 }
 switch ($Action) {
@@ -257,10 +250,13 @@ switch ($Action) {
         & "$district\Tools\Run.ps1" Review -Engine $editorRoot -Route BreadTrade -GroundOnly -CheckCrowd
     }
     'Review' { & "$district\Tools\Run.ps1" Review -Engine $editorRoot -Route $Route -GroundOnly:$GroundOnly -CheckCrowd }
-    { $_ -in 'Play','Editor' } {
+    'Compile' { & "$district\Tools\Run.ps1" Build -Engine $editorRoot }
+    'CheckYard' { & "$district\Tools\Yard.ps1" -Shot Check -Engine $editorRoot }
+    { $_ -in 'Play','Yard','Editor' } {
         $flags=@(('"{0}\Regia.uproject"' -f $district),'-NoP4','-NoSplash','-NoLiveCoding','-DisablePlugins=AndroidFileServer',
                  '-NoZenAutoLaunch','-DDC=(InstalledEnginePak,Local)',('"-LocalDataCachePath={0}\DerivedDataCache"' -f $district))
-        if ($Action -eq 'Play') { $flags+=@('/Game/OldCity/HagiaSophia','-game','-windowed','-ResX=1600','-ResY=900') }
+        if ($Action -in 'Play','Yard') { $flags+=@('/Game/OldCity/HagiaSophia','-game','-windowed','-ResX=1600','-ResY=900') }
+        if ($Action -eq 'Yard') { $flags+='-BronzeYard' }
         Start-Process -FilePath "$editorRoot\Engine\Binaries\Win64\UnrealEditor.exe" -ArgumentList $flags
     }
     'Master' {
@@ -274,4 +270,4 @@ switch ($Action) {
     }
     'Code' { Invoke-RegiaCommand 'code.cmd' @('--new-window',$repo) }
 }
-if ($interactive -and $Action -notin 'City','Editor','Play','Code') { Read-Host 'Press Enter to close' | Out-Null }
+if ($interactive -and $Action -notin 'City','Editor','Play','Yard','Code') { Read-Host 'Press Enter to close' | Out-Null }

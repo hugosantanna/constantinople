@@ -1,5 +1,6 @@
 #include "YardMenu.h"
 #include "Yard.h"
+#include "YardArms.h"
 #include "YardMenuArt.h"
 
 namespace RegiaYardUI
@@ -30,6 +31,7 @@ struct FPanel final : FPaint
         L(Margin+22),R(W-Margin-Side+22),Middle(W-2*(Side+Margin))
     {
         UseGuideType();
+        FineLines=true;
         Now=Game.Attributes(Profile);
         Trying=Menu.Project(Game,Peek);
         Then=Trying?Game.Attributes(Peek):Now;
@@ -172,15 +174,17 @@ struct FPanel final : FPaint
             if(Active)HotRule(X+4,81,Span-8);
             const FString S(Names[I]);
             const float TextWidth=FMath::Min(Measure(S,23.f),Span-46);
-            const float A=X+(Span-TextWidth-34)*.5f;
-            Keycap(FString::FromInt(I+1),A+12,42,25,C);
-            Label(S,A+34,42,23,C,TextWidth);
+            const bool Key=!Menu.Controller||I==0||I==3;
+            const float KeyWidth=Key?34.f:0.f;
+            const float A=X+(Span-TextWidth-KeyWidth)*.5f;
+            if(Key)Keycap(Menu.Controller?FString(I?TEXT("RB"):TEXT("LB")):FString::FromInt(I+1),A+12,42,27,C);
+            Label(S,A+KeyWidth,42,23,C,TextWidth);
             if(I==2&&Profile.Points>0)Diamond(X+Span-8,26,4,Gold);
         }
         Button(W-Margin-226,22,51,40,Portuguese?TEXT("EN"):TEXT("PT"),{"lang",NAME_None});
         const FTarget Leave{"leave",NAME_None};
         Button(W-Margin-167,22,96,40,Menu.Confirm==Leave?YARD("Leave?","Sair?"):YARD("City","Cidade"),Leave);
-        Button(W-Margin-63,22,63,40,TEXT("Esc"),{"close",NAME_None});
+        Button(W-Margin-63,22,63,40,Menu.Controller?TEXT("B"):TEXT("Esc"),{"close",NAME_None});
     }
     void Resource(float X,float Width,int32 Index,const FString& Title,FName Stock,float Value,float Rate,float Candidate,FTint C)
     {
@@ -212,25 +216,84 @@ struct FPanel final : FPaint
         Resource(Margin+Span,Span,5,TEXT("Mana"),"blue",Now.Mana,Now.ManaRegen,Then.Mana,Azure);
         Resource(Margin+2*Span,Span,6,YARD("Stamina","Vigor"),"green",Now.Stamina,Now.StaminaRegen,Then.Stamina,Up);
         Rect(B-11,819,1,62,Edge);
-        const bool Hover=Target(B,811,Settings,80,{"tab","train"});
+        const bool Hover=Target(B,811,Settings,80,{"tab","train",1});
         Mid(Mode(Profile.Mode)+TEXT("   /   ")+Name(Game.Difficulties,Profile.Difficulty),B+Settings*.5f,835,21,Hover?Light:Gold,Settings-12);
-        const FString Opponent=Profile.Mode=="dummy"?YARD("Free practice","Prática livre"):Class(Profile.Trainer);
-        Mid(Opponent+TEXT("   ·   ")+YARD("Best of ","Melhor de ")+Number(Profile.Rounds),B+Settings*.5f,864,18,Mist,Settings-12);
+        const FString Match=Profile.Mode=="dummy"?FString(YARD("Free practice","Prática livre")):
+            Profile.Mode=="drill"?FString(YARD("Warden counters","Contra-ataques do guardião")):
+                Class(Profile.Trainer)+TEXT("   ·   ")+YARD("Best of ","Melhor de ")+Number(Profile.Rounds);
+        Mid(Match,B+Settings*.5f,864,18,Mist,Settings-12);
         if(Hover)HotRule(B+16,882,Settings-32);
-        Button(A,822,Action,59,Profile.Locked?YARD("Restart bout    F","Reiniciar    F"):YARD("Start bout    F","Iniciar luta    F"),{"fight",NAME_None},false,true);
+        const bool Restart=Profile.Locked||(Game.HasKept&&Game.FromMenu!="result");
+        const FString Start=Restart?YARD("Restart bout","Reiniciar luta"):YARD("Start bout","Iniciar luta");
+        Button(A,822,Action,59,Prompt(Start,TEXT("F"),TEXT("Y")),{"fight",NAME_None},false,true);
     }
+
+    FString Prompt(const FString& Caption,const TCHAR* Key=TEXT("E"),const TCHAR* Pad=TEXT("X"))const
+    {
+        return Caption+TEXT("    ")+(Menu.Controller?Pad:Key);
+    }
+    bool Context()
+    {
+        const FTarget Hover=Menu.Hover();
+        const bool BySlot=Hover.Op=="socket";
+        if(Menu.Tab!="gear"||(!BySlot&&(Hover.Op!="pick"||Hover.Id==Menu.Selected)))return false;
+        const auto* D=Game.Items.Find(BySlot?Profile.Gear.FindRef(Hover.Id):Hover.Id);
+        if(!BySlot&&!D)return false;
+        const FName Part=BySlot?Hover.Id:D->Slot;
+        const FName Worn=Profile.Gear.FindRef(Part);
+        const FString Position=Name(Game.Slots,Part);
+        const float Width=FMath::Min(536.f,Middle-18);
+        const float X=Half-Width*.5f;
+        Plate(X,723,Width,62,Edge,Ink,11);
+        if(D)FMark(*this,X+35,754,52).Item(D->Id,D->Slot,D->Type);
+        else FMark(*this,X+35,754,45).Item(Part,Part,"cloth");
+        const FString Caption=Position+TEXT("   /   ")+(D?D->Name(Portuguese):FString(YARD("Empty","Vazio")));
+        Label(Caption,X+73,742,20.5f,Gold,Width-86);
+        FString Description;
+        if(BySlot)
+        {
+            if(const auto* Slot=Game.Slots.Find(Part))Description=Slot->Description(Portuguese);
+            Description+=YARD("    ·    See items","    ·    Ver itens");
+        }
+        else if(Worn==D->Id)Description=YARD("Currently equipped","Em uso");
+        else
+        {
+            FYardProfile Preview=Profile;
+            Preview.Locked=false;
+            Preview.Owned.AddUnique(D->Id);
+            if(Game.Trial(Preview,"equip",D->Id))
+            {
+                const auto Sample=Game.Attributes(Preview);
+                if(Part=="weapon")
+                    Description=YARD("Damage ","Dano ")+Number(Now.Damage,1)+TEXT(" > ")+Number(Sample.Damage,1)+
+                        YARD("    ·    Block ","    ·    Bloqueio ")+Number(100*Now.Block)+TEXT("% > ")+Number(100*Sample.Block)+TEXT("%");
+                else if(Part=="charm")Description=D->Description(Portuguese);
+                else Description=YARD("Armour ","Armadura ")+Number(Now.Armor)+TEXT(" > ")+Number(Sample.Armor)+
+                        YARD("    ·    Load ","    ·    Carga ")+Number(Now.Weight,1)+TEXT(" > ")+Number(Sample.Weight,1)+TEXT(" kg");
+            }
+            else Description=Part=="shield"?YARD("A shield needs a free hand","O escudo requer uma mão livre"):
+                YARD("That load exceeds capacity","Esse peso ultrapassa o limite");
+        }
+        Label(Description,X+73,766,17.5f,Mist,Width-86);
+        return true;
+    }
+
     void Stage()
     {
         const float Width=FMath::Min(302.f,Middle-128);
         const bool Preview=Trying&&!Menu.Restored&&(Menu.Tab=="gear"||Menu.Tab=="train");
         const FString Title=Class(Preview?Peek.Build:Profile.Build);
         const FString Tag=Profile.Locked?YARD("PAUSED","PAUSA"):Preview?YARD("PREVIEW","PRÉVIA"):YARD("CLASS","CLASSE");
-        const bool Hot=Target(Half-.5f*Width,101,Width,41,{"tab","train"});
+        const bool Hot=Target(Half-.5f*Width,101,Width,41,{"tab","train",2});
         Plate(Half-.5f*Width,101,Width,41,Hot?Light:Edge,Ink,16);
-        Mid(Tag+TEXT("   /   ")+Title,Half,121,19.5f,Hot?Ivory:Gold,Width-36);
+        Mid(Hot?FString(YARD("Choose a class","Escolher classe")):Tag+TEXT("   /   ")+Title,Half-5,121,19.5f,Hot?Ivory:Gold,Width-55);
+        const float Arrow=Half+Width*.5f-21;
+        Line(Arrow-3,116,Arrow+2,121,Gold,1.7f);
+        Line(Arrow+2,121,Arrow-3,126,Gold,1.7f);
         if(Menu.Tab=="gear")Sockets();
         if(Menu.Tab=="train")ClassRibbon();
         if(Menu.Tab=="spells")SpellRibbon();
+        if(Context())return;
         if(Game.Feedback>0&&!Game.Notice.IsEmpty())
         {
             Plate(Half-Middle*.45f,735,Middle*.9f,49,Honey,Ink,16);
@@ -241,8 +304,10 @@ struct FPanel final : FPaint
             const float Size=FMath::Min(408.f,Middle-20);
             const bool HotReset=Target(Half-Size*.5f,742,Size,39,{"view",NAME_None});
             Plate(Half-Size*.5f,742,Size,39,HotReset?Gold:Edge,Ink,15);
-            Mid(HotReset?YARD("Reset view","Restaurar visão"):YARD("Drag to turn    /    Scroll to zoom","Arraste para girar    /    Roda para aproximar"),
-                Half,762,18.5f,HotReset?Gold:Mist,Size-30);
+            const FString Camera=Menu.Controller?YARD("Right stick   /   Turn and zoom","Analógico direito   /   Girar e aproximar"):
+                Menu.Keyboard?YARD("A D   Turn    /    W S   Zoom","A D   Girar    /    W S   Aproximar"):
+                YARD("Drag to turn    /    Scroll to zoom","Arraste para girar    /    Roda para aproximar");
+            Mid(HotReset?FString(YARD("Reset view","Restaurar visão")):Camera,Half,762,18.5f,HotReset?Gold:Mist,Size-30);
         }
     }
 
@@ -250,41 +315,82 @@ void Sockets()
     {
         // Left and right refer to the viewer. The weapon follows the actor's
         // right hand. Keep the face, chest and both silhouettes unobstructed.
-        struct FSocket { FName Part;int32 Sign;float Y,Height,Offset; };
+        struct FSocket { FName Part,Pin;int32 Sign;float Y,Height,Offset; };
         const FSocket Row[]={
-            {"head",-1,183,186,42},{"charm",1,220,220,48},
-            {"torso",-1,311,295,82},{"hands",1,349,388,116},
-            {"weapon",-1,439,435,112},{"shield",1,477,442,125},
-            {"legs",-1,574,560,67},{"feet",1,623,661,63}
+            {"head","uiHead",-1,183,196,27},{"charm","uiCharm",1,220,276,24},
+            {"torso","uiTorso",-1,311,305,66},{"hands","uiHands",1,349,375,94},
+            {"weapon","uiWeapon",-1,439,341,122},{"shield","shield",1,477,375,89},
+            {"legs","uiLegs",-1,574,561,55},{"feet","uiFeet",1,623,675,46}
         };
         const float Inset=FMath::Min(75.f,Middle*.105f);
         const float Box=FMath::Clamp(Inset*.94f,54.f,68.f);
         const float Room=FMath::Min(130.f,2*Inset-4);
         const auto* Chosen=Game.Items.Find(Menu.Selected);
+        const bool Preview=Trying&&!Menu.Restored;
+        bool Hovering=Menu.Keyboard&&Menu.Focus.Op=="socket";
+        if(!Menu.Keyboard)for(const auto& S:Row)
+        {
+            const float X=Half+S.Sign*(Middle*.5f-Inset);
+            if(FMath::Abs(Menu.PointerX-X)<=Room*.5f&&Menu.PointerY>=S.Y-Box*.5f&&Menu.PointerY<S.Y+Box*.5f+32)
+                Hovering=true;
+        }
         for(const FSocket& S:Row)
         {
             const float X=Half+S.Sign*(Middle*.5f-Inset),Y=S.Y;
-            const auto* Item=Game.Items.Find(Profile.Gear.FindRef(S.Part));
+            const auto* Current=Game.Items.Find(Profile.Gear.FindRef(S.Part));
+            const auto* Item=Preview?Game.Items.Find(Peek.Gear.FindRef(S.Part)):Current;
+            const bool Stowed=Preview&&Current&&!Item;
             const bool Hot=Target(X-Room*.5f,Y-Box*.5f,Room,Box+32,{"socket",S.Part});
             const bool Active=Menu.Socket==S.Part||(Chosen&&Chosen->Slot==S.Part);
             const auto C=Hot?Ivory:Active?Gold:Item?Mist:Smoke;
             const auto Border=Hot?Light:Active?Honey:Edge;
-            if(FMath::Abs(Game.PreviewYaw)<12&&FMath::Abs(Game.PreviewZoom-1)<.06f)
+            const bool PinVisible=Hot||(Active&&!Hovering);
+            if(PinVisible&&FMath::Abs(Game.PreviewYaw)<28&&FMath::Abs(Game.PreviewZoom-1)<.16f)
             {
-                const float A=X-S.Sign*(Box*.5f+5),B=Half+S.Sign*S.Offset;
-                if(FMath::Abs(B-A)>42&&S.Sign*(A-B)>0)
+                const float A=X-S.Sign*(Box*.5f+5);
+                float B=Half+S.Sign*S.Offset,H=S.Height;
+                if(Game.Arms)
                 {
-                    const float D=FMath::Lerp(A,B,.68f);
-                    const auto Guide=Fade(Active?Gold:Mist,Active?.82f:.47f);
-                    Line(A,Y,D,Y,Guide);
-                    Line(D,Y,B,S.Height,Guide);
-                    Diamond(B,S.Height,3.5f,Ink);
-                    Diamond(B,S.Height,2.2f,Guide);
+                    const FVector Pin=Game.Arms->Socket(0,S.Pin);
+                    if(!Pin.IsNearlyZero())
+                    {
+                        // Resolve the holding hand as well as the blade. A long
+                        // blade tip may lie off screen or under a neighbouring slot.
+                        FVector Point=Pin;
+                        if(S.Part=="weapon")
+                        {
+                            const auto* Weapon=Game.Items.Find(Game.Fighters[0].Weapon());
+                            const FVector Hand=Game.Arms->Socket(0,Weapon&&Weapon->Family=="bow"?"left":"right");
+                            if(!Hand.IsNearlyZero())Point=FMath::Lerp(Hand,Pin,.37);
+                        }
+                        const FVector Pos=Hud.Project(Point);
+                        B=(float(Pos.X)-Left)/Scale;
+                        H=(float(Pos.Y)-Top)/Scale;
+                    }
+                }
+                const bool Clear=S.Sign*(A-B)>38&&FMath::Abs(B-Half)<Middle*.42f&&H>145&&H<728;
+                const bool Held=S.Part!="shield"||Item;
+                if(Clear&&Held)
+                {
+                    const float D=FMath::Lerp(A,B,.32f);
+                    const auto Guide=Fade(Gold,Hot?.99f:.86f);
+                    Line(A,Y,D,Y,Fade(Ink,.58f),3.9f);
+                    Line(D,Y,B,H,Fade(Ink,.58f),3.9f);
+                    Line(A,Y,D,Y,Guide,1.4f);
+                    Line(D,Y,B,H,Guide,1.4f);
+                    Diamond(B,H,Hot?6.f:3.5f,Ink);
+                    Diamond(B,H,Hot?4.f:2.2f,Guide);
                 }
             }
             Disk(X,Y,Box*.86f,Fade(Ink,.86f),Fade(Ink,0),12);
             Plate(X-Box*.5f,Y-Box*.5f,Box,Box,Border,Active?Pigment(0x433621):Ink,10,Hot||Active?2.f:1.2f);
             if(Item)FMark(*this,X,Y,Box*.88f).Item(Item->Id,Item->Slot,Item->Type);
+            else if(Stowed)
+            {
+                FMark(*this,X,Y,Box*.79f).Item(Current->Id,Current->Slot,Current->Type);
+                Cut(X-Box*.5f+3,Y-Box*.5f+3,Box-6,Box-6,Fade(Ink,.65f),Fade(Ink,.74f),8);
+                Line(X-Box*.28f,Y+Box*.28f,X+Box*.28f,Y-Box*.28f,Down,2.4f);
+            }
             else
             {
                 FMark(*this,X,Y,Box*.72f).Item(S.Part,S.Part,"cloth");
@@ -390,7 +496,7 @@ void Sockets()
             Paragraph(Menu.Market?YARD("No more items here. Try another category.","Sem mais itens aqui. Escolha outra categoria."):
                 YARD("Nothing here yet. Visit the merchant.","Nada aqui. Visite o mercador."),
                 L+Inside*.5f,473,Inside-30,21,Mist,3,true);
-            Button(L+32,570,Inside-64,46,YARD("Show all","Ver tudo"),{"filter",NAME_None});
+            Button(L+32,570,Inside-64,46,YARD("Show all","Ver tudo"),{"filter",NAME_None,1});
         }
         const FString Weight=Number(Now.Weight,1)+TEXT(" / ")+Number(Now.Capacity)+TEXT(" kg");
         Label(Weight,L,741,18.5f,Now.Weight>Now.Capacity?Down:Mist,Inside*.47f);
@@ -509,7 +615,7 @@ void Sockets()
         FString Verb=Action.Op=="buy"?YARD("Buy","Comprar"):Action.Op=="equip"?YARD("Equip","Equipar"):
             Action.Op=="remove"?YARD("Unequip","Retirar"):YARD("Equipped","Em uso");
         if(Action.Op=="buy")Verb+=TEXT("  ·  ")+Number(D->Price);
-        if(!Disabled)Verb+=TEXT("    E");
+        if(!Disabled)Verb=Prompt(Verb);
         Button(R,687,Sale?Inside*.55f:Inside,54,Verb,{"action",NAME_None},false,!Worn,Disabled);
         if(Sale)
         {
@@ -528,7 +634,7 @@ void SpellRibbon()
         for(int32 I=0;I<3;++I)
         {
             const float X=Half+(I-1)*Span;
-            const bool Hot=Target(X-Span*.5f+3,663,Span-6,62,{"slot",NAME_None,I});
+            const bool Hot=Target(X-Span*.5f+3,663,Span-6,62,{"slot","ribbon",I});
             const bool Active=I==Menu.SpellSlot;
             const FName Id=Profile.Spells.IsValidIndex(I)?Profile.Spells[I]:NAME_None;
             Plate(X-Span*.5f+3,663,Span-6,62,Hot?Light:Active?Gold:Edge,Active?Pigment(0x393521):Ink,10,Active?2.f:1.2f);
@@ -583,7 +689,7 @@ void SpellRibbon()
         const bool Swap=Profile.Spells.Contains(D->Id);
         const float Span=(Inside+8)/3;
         for(int32 J=0;J<3;++J)Button(R+J*Span,605,Span-8,42,Number(J+1),{"slot",NAME_None,J},J==N);
-        const FString Cmd=Already?YARD("Assigned","Atribuído"):Swap?YARD("Swap spells    E","Trocar feitiços    E"):YARD("Assign spell    E","Atribuir feitiço    E");
+        const FString Cmd=Already?FString(YARD("Assigned","Atribuído")):Prompt(Swap?YARD("Swap spells","Trocar feitiços"):YARD("Assign spell","Atribuir feitiço"));
         Button(R,685,Inside,54,Cmd,{"action",NAME_None},false,true,Already||Profile.Locked);
         Mid(YARD("Key ","Tecla ")+Number(N+1)+TEXT("   /   ")+Name(Game.Spells,Old),X,761,18,Mist,Inside);
     }
@@ -627,7 +733,8 @@ void SpellRibbon()
                 Mid(Name(Game.Spells,Chosen->Spells[J]),X,660,16.5f,Mist,Inside/3-6);
             }
         }
-        Button(L,685,Inside,53,YARD("Apply class    E","Aplicar classe    E"),{"action",NAME_None},false,true,Profile.Locked);
+        const FString Action=Trying?Prompt(YARD("Apply class","Aplicar classe")):FString(YARD("Class equipped","Classe em uso"));
+        Button(L,685,Inside,53,Action,{"action",NAME_None},false,true,Profile.Locked||!Trying);
         Mid(YARD("Replaces gear, spells and talents","Substitui itens, feitiços e talentos"),L+Inside*.5f,762,17,Mist,Inside);
     }
     void Training()
@@ -798,7 +905,7 @@ struct FNode
         if(Parent)
         {
             Mid(YARD("REQUIRES","REQUISITO"),X,454,16.5f,Gold,Inside);
-            Button(R+16,476,Inside-32,44,Parent->Name(Portuguese),{"pick",Parent->Id});
+            Button(R+16,476,Inside-32,44,Parent->Name(Portuguese),{"pick",Parent->Id,1});
         }
         else Mid(YARD("First talent in this school","Primeiro talento desta escola"),X,475,19.5f,Mist,Inside);
         FString Hint=Known?YARD("Learned   ·   1 point","Aprendido   ·   1 ponto"):YARD("Cost   ·   1 point","Custo   ·   1 ponto");
@@ -810,7 +917,7 @@ struct FNode
         else if(!Known&&!Profile.Points)Hint=YARD("No points available","Sem pontos disponíveis");
         if(Profile.Locked)Hint=YARD("Talents locked during the bout","Talentos bloqueados na luta");
         Mid(Hint,X,571,19,Trying?Gold:Mist,Inside);
-        Button(R,606,Inside,54,Known?YARD("Refund point    E","Recuperar ponto    E"):YARD("Learn talent    E","Aprender talento    E"),
+        Button(R,606,Inside,54,Prompt(Known?YARD("Refund point","Recuperar ponto"):YARD("Learn talent","Aprender talento")),
             {"action",NAME_None},false,true,!Trying||Profile.Locked);
         const FTarget Reset{"reset",NAME_None};
         Button(R,689,Inside,48,Menu.Confirm==Reset?YARD("Refund all points?","Devolver todos os pontos?"):YARD("Reset talents","Zerar talentos"),

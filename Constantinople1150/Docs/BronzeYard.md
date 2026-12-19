@@ -1,0 +1,69 @@
+# The Bronze Yard
+
+This is an optional action RPG in [Regia](../District/Regia.uproject), the Unreal Engine 5.9 district. The two training grounds use the walk's paving, monument models, residents, time of day and soundscape. Leon, the matches and their rewards are invented. Enchantments and spells are fantasy. The equipment catalogue is a set of game mechanics, with no claim that every named weapon belonged in Constantinople in 1150.
+
+## First three minutes
+
+1. With the map imported, run `Develop.cmd Compile` after pulling C++ changes, then `Develop.cmd Yard`. You can also run `Develop.cmd Play` and press **B** on foot when your hands are free. Close the guide or finish your transaction first. A Windows package accepts `Regia.exe -BronzeYard`.
+2. Keep the Warden's sword and kite shield. Press **4** and choose a single round against the Breaker on Apprentice. Choose **Target** for stationary practice or **Drill** to read an incoming cut. Press **F** to begin.
+3. Move in with **W** and hold **right mouse** early to block. Release, then bring up the guard just before a swing lands. A timed parry opens a counterattack. Strike with **left mouse**. A heavy cut costs more stamina and commits the fighter for longer.
+4. Press **I** to compare equipment. Choose an item to preview it. **E** applies the selection. Previewing a spear shows the loss of your shield. Return to a one-handed weapon to use the off hand again.
+5. Press **B** to return to your previous spot. Training has a separate purse. Money spent on gear never reduces the money for bread.
+
+## Controls
+
+| Action | Keyboard and mouse | Controller |
+| --- | --- | --- |
+| Enter from the walk | B or F6 | Press left stick |
+| Select a tab | 1 gear, 2 spells, 3 talents, 4 training, Tab cycles | Shoulder buttons |
+| Navigate, confirm | Click, arrows and Enter | D-pad or left stick, A |
+| Equip, learn, assign | E, or double-click owned gear | X |
+| Inspect the outfit | Drag and wheel over the actor, or A/D and W/S | Right stick |
+| Change ground | Y or training menu | Training menu |
+| Start | F | Y |
+| Move relative to Leon | WASD | Left stick |
+| Strike, draw, release | Left mouse or Z, hold and release for a bow | Right trigger |
+| Heavy, guard | C, right mouse or X | Right shoulder, left trigger |
+| Dodge, bash | Space, E | A, left shoulder |
+| Three readied spells | 1, 2, 3 | D-pad left, up, right |
+| Health, mana, stamina flask | 4, 5, 6 | D-pad down for health |
+| Gear during play | I or K for talents | View |
+| Pause, resume | Esc | Menu |
+| Replay from result or restart from pause | Enter | A |
+| Change shoulder, light, yard sound, language | Q, T, M, P | Language control in menu |
+| Return to the walk | B or F6 | Open inventory, choose City and confirm |
+
+The combat camera faces the opponent. Settings and equipment chosen during a bout apply to the next fresh bout. Closing the inventory returns to pause with the old health, cooldowns and fighters intact. Starting a new match discards that bout. A guard has a short parry window, followed by a sustained block. Repeatedly tapping guard has a recovery delay. A buckler has the widest window and a kite shield absorbs the most damage. A block can fail when stamina runs out.
+
+## Builds and economy
+
+The six starting builds are complete, freely reselectable configurations. Applying one replaces gear, the three spell slots and talent allocations. Every build starts with five points, some already spent. Taking a talent requires its parent. Refund its descendants first or confirm a full reset. Try the Scout's longbow at distance, the Breaker's armour reduction with the mace, or the Sage's frost and delayed thunder. A two-handed weapon stows the shield. Boots, legs, wrists, torso, head and seal each contribute independently.
+
+The rack loans all six basic melee weapons, three ranged weapons, two enchanted weapons, three shield types and starter clothing. The merchant sells additional armour. Purchases never auto-equip. Only unequipped purchases can be sold, with a second confirmation and a return of 60% rounded down. Weight affects speed, mobility, stamina recovery and cost. Exceeding 38 kg cancels the transaction.
+
+A match is first to one, two or three wins. On victory, each required win pays 8, 15 or 24 practice coins by difficulty. Drills and stationary targets award no coins. The visitor starts each round with fresh flasks and a shared 5.75 second cooldown after drinking one. Health starts recovering after 5.5 seconds without damage at rest. Stamina and mana recover after 0.58 and 1.32 seconds without spending the resource. Enchanted weapons still work as physical weapons without mana.
+
+## Persistence and testing
+
+The game stores equipment, owned pieces, points, spell order, training settings, victories, defeats and purse under `Saved/HagiaSophia/BronzeYard.json` in the game's active profile. Use `-NoYardSave` for an isolated practice session. A malformed save puts that session in read-only mode. Preserve both the original and its `.bak` when investigating. Camera reviews use a unique `-UserDir` and cannot advance the personal profile.
+
+From the repository root, use `Develop.cmd CheckYard`. To inspect an installed Windows package pass `-Windows` followed by the directory containing `Regia.exe` to [Yard.ps1](../District/Tools/Yard.ps1). Omit that argument and pass `-Engine` for an editor run. Keep each output group unique.
+
+```powershell
+$yard = '.\Constantinople1150\District\Tools\Yard.ps1'
+& $yard -Shot Check
+& $yard -Shot TestVisit -Frames 315 -Step 15
+& $yard -Shot TestGear -Frames 660 -Step 10
+& $yard -Shot TestMenu -Frames 600 -Step 30 -Portuguese
+& $yard -Shot Guard -Frames 210 -Step 3 -Mix
+```
+
+`TestVisit` sends simulated keys to the Unreal player controller inside the game process. `TestGear` uses 60 frames per weapon. `TestMenu` previews four screens. Both use a fixed 30 Hz camera. Use `-Night` to check evening lighting, `-SystemFont` to compare the engine font, or `-Clean` to study a fighter without the HUD. Keep captures under the ignored `District/Checks/Yard` tree.
+
+## Code map
+
+- [DistrictMode](../District/Source/Regia/DistrictMode.cpp) owns entry and return. [Yard](../District/Source/Regia/Yard.cpp) owns input, camera and pause snapshots.
+- [Kit](../District/Source/Regia/YardKit.cpp), [trees](../District/Source/Regia/YardTrees.cpp) and [profile](../District/Source/Regia/YardProfile.cpp) define prices, legal changes, stats and previews. A rejected transaction must leave the purse and the gear unchanged.
+- [Battle](../District/Source/Regia/YardBattle.cpp) advances at 120 Hz. [Strike](../District/Source/Regia/YardStrike.cpp) evaluates reach and facing at contact and sweeps projectile motion against a body capsule. [Trainer](../District/Source/Regia/YardTrainer.cpp) samples visible actions on a delayed clock.
+- [Arms](../District/Source/Regia/YardArms.cpp) fits original procedural gear to the resident skeletons. [Effects](../District/Source/Regia/YardEffects.cpp) and [audio](../District/Source/Regia/YardAudio.cpp) follow the live actions. [Menu](../District/Source/Regia/YardMenu.cpp) runs the same transactions in play and in its self-test.
+- [Checks](../District/Source/Regia/YardCheck.cpp) cover the live simulation. Its 108 matchups use a simple scripted light attacker. Treat the results as regressions, never as human win-rate estimates. Watch real-time play separately from staged footage.

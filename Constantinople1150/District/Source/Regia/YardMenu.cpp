@@ -32,8 +32,15 @@ bool FYardMenu::Project(const FYard& Game,FYardProfile& Out)const
     if(T.Op=="buy")Out.Owned.AddUnique(Selected);
     if(T.Op=="equip"||T.Op=="buy")
         return Game.Trial(Out,"equip",Selected);
-    if(T.Op=="build"||T.Op=="learn"||T.Op=="refund")
-        return Game.Trial(Out,T.Op,T.Id);
+    if(T.Op=="build")
+    {
+        if(!Game.Trial(Out,T.Op,T.Id))return false;
+        if(Out.Build!=Game.Profile.Build||Out.Spells!=Game.Profile.Spells||Out.Talents!=Game.Profile.Talents)return true;
+        for(const auto& Pair:Game.Slots)
+            if(Out.Gear.FindRef(Pair.Key)!=Game.Profile.Gear.FindRef(Pair.Key))return true;
+        return false;
+    }
+    if(T.Op=="learn"||T.Op=="refund")return Game.Trial(Out,T.Op,T.Id);
     return false;
 }
 
@@ -135,6 +142,7 @@ void FYardMenu::Activate(FYard& Game,FTarget T)
         if(!Game.Profile.Locked)
         {
             Game.SetSite(1-Game.Site);
+            if(Game.SaveEnabled)Game.Save();
             if(!Restored)Select(Game,Selected);
         }
         return;
@@ -165,6 +173,7 @@ void FYardMenu::Activate(FYard& Game,FTarget T)
         return;
     }
     if(T.Op=="slot"){SpellSlot=T.Index;Focus=T;return;}
+    const FTarget Control=T;
     if(T.Op=="cycle")
     {
         TArray<FName> Keys;
@@ -178,6 +187,8 @@ void FYardMenu::Activate(FYard& Game,FTarget T)
     {
         if(T.Op=="buy"&&Game.Profile.Owned.Contains(T.Id))Market=false;
         Refresh(Game,Before);
+        if(Control.Op=="cycle"||Control.Op=="mode"||Control.Op=="rounds"||Control.Op=="difficulty")
+            Focus=Control;
         if(T.Op=="remove")
         {
             // Leave the newly bare slot visible until the player explicitly
@@ -219,6 +230,13 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
     if(Tab!=Game.Tab)Switch(Game,Game.Tab);
     auto Press=[&PC](const FKey& K){return PC.WasInputKeyJustPressed(K);};
     auto Held=[&PC](const FKey& K){return PC.IsInputKeyDown(K);};
+    if(Press(EKeys::Gamepad_DPad_Left)||Press(EKeys::Gamepad_DPad_Right)||Press(EKeys::Gamepad_DPad_Up)||
+       Press(EKeys::Gamepad_DPad_Down)||Press(EKeys::Gamepad_FaceButton_Bottom)||Press(EKeys::Gamepad_FaceButton_Left)||
+       Press(EKeys::Gamepad_LeftShoulder)||Press(EKeys::Gamepad_RightShoulder))Controller=true;
+    if(Press(EKeys::Left)||Press(EKeys::Right)||Press(EKeys::Up)||Press(EKeys::Down)||Press(EKeys::Enter)||
+       Press(EKeys::E)||Press(EKeys::Tab)||Press(EKeys::One)||Press(EKeys::Two)||Press(EKeys::Three)||
+       Press(EKeys::Four)||Press(EKeys::I)||Press(EKeys::K))Controller=false;
+    DoubleClick=FMath::Max(0.f,DoubleClick-Dt);
     ConfirmTime=FMath::Max(0.f,ConfirmTime-Dt);
     if(ConfirmTime==0)Confirm={};
     if(Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right)||Press(EKeys::RightMouseButton))
@@ -259,14 +277,24 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
     {
         PointerX=(X-OffsetX)/Scale;
         PointerY=(Y-OffsetY)/Scale;
-        if(Click||X!=MouseX||Y!=MouseY)Keyboard=false;
+        if(Click||X!=MouseX||Y!=MouseY){Keyboard=false;Controller=false;}
         if(Dragging)Game.PreviewYaw=FMath::UnwindDegrees(Game.PreviewYaw+(X-MouseX)*.42f/Scale);
         MouseX=X;MouseY=Y;
         const int32 Wheel=int32(Press(EKeys::MouseScrollDown))-int32(Press(EKeys::MouseScrollUp));
         if(Click)
         {
             const FTarget Hit=Hover();
-            if(!Hit.Op.IsNone()){Focus=Hit;Activate(Game,Hit);}
+            if(!Hit.Op.IsNone())
+            {
+                const bool Quick=Hit.Op=="pick"&&Tab=="gear"&&Hit.Id==Selected&&LastClick==Hit.Id&&DoubleClick>0;
+                LastClick=Hit.Op=="pick"?Hit.Id:NAME_None;
+                DoubleClick=Quick?0.f:.36f;
+                Focus=Hit;
+                // A second click can only equip an owned piece. Spending or
+                // refunding always needs its own explicit command.
+                if(Quick&&Command(Game).Op=="equip")Activate(Game,Command(Game));
+                else Activate(Game,Hit);
+            }
             else if(Tab!="talents"&&Stage.Contains(PointerX,PointerY))Dragging=true;
             return true;
         }
@@ -288,11 +316,20 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
     }
     else
     {
-        const int32 DX=int32(Held(EKeys::Right)||Held(EKeys::Gamepad_DPad_Right))-int32(Held(EKeys::Left)||Held(EKeys::Gamepad_DPad_Left));
-        const int32 DY=int32(Held(EKeys::Down)||Held(EKeys::Gamepad_DPad_Down))-int32(Held(EKeys::Up)||Held(EKeys::Gamepad_DPad_Up));
+        int32 DX=int32(Held(EKeys::Right)||Held(EKeys::Gamepad_DPad_Right))-int32(Held(EKeys::Left)||Held(EKeys::Gamepad_DPad_Left));
+        int32 DY=int32(Held(EKeys::Down)||Held(EKeys::Gamepad_DPad_Down))-int32(Held(EKeys::Up)||Held(EKeys::Gamepad_DPad_Up));
+        const float LX=PC.GetInputAnalogKeyState(EKeys::Gamepad_LeftX);
+        const float LY=PC.GetInputAnalogKeyState(EKeys::Gamepad_LeftY);
+        if(!DX&&!DY&&FMath::Max(FMath::Abs(LX),FMath::Abs(LY))>.57f)
+        {
+            Controller=true;
+            if(FMath::Abs(LX)>FMath::Abs(LY))DX=LX>0?1:-1;
+            else DY=LY>0?-1:1;
+        }
         const bool Tap=Press(EKeys::Right)||Press(EKeys::Left)||Press(EKeys::Up)||Press(EKeys::Down)||
             Press(EKeys::Gamepad_DPad_Right)||Press(EKeys::Gamepad_DPad_Left)||Press(EKeys::Gamepad_DPad_Up)||Press(EKeys::Gamepad_DPad_Down);
         Repeat-=Dt;
+        if(!DX&&!DY)Repeat=0;
         if((DX||DY)&&(Tap||Repeat<=0))
         {
             Navigate(Game,DX,DX?0:DY);

@@ -38,8 +38,8 @@ void FYard::Strike(int32 Side)
         {
             if(FVector::Dist2D(B.Feet,X.Target)>164||B.Invulnerable>0)
             {
-                Event("miss",Side,0,"shock");
-                Events.Last().At=X.Target+FVector(0,0,3);
+                const FVector Ground=X.Target+FVector(0,0,3);
+                Event("miss",Side,0,"shock",false,NAME_None,X.Kind,X.Spell,&Ground);
             }
             else Impact(Side,X.Kind,X.Spell,1);
             return;
@@ -118,8 +118,7 @@ void FYard::Projectiles(float Dt)
             Impact(Side,S.Kind,S.Spell,S.Power,S.Distance);
         else
         {
-            Event("miss",Side);
-            Events.Last().At=S.Position;
+            Event("miss",Side,0,NAME_None,false,NAME_None,S.Kind,S.Spell,&S.Position);
         }
         Shots.RemoveAtSwap(Index,1,EAllowShrinking::No);
     }
@@ -158,7 +157,7 @@ void FYard::Impact(int32 Side,FName Kind,FName Spell,float Power,float Flight)
             StartAction(Side,"stagger",.71f);
             A.Impulse-=A.Facing()*156.;
         }
-        Event("parry",Side,0,Type);
+        Event("parry",Side,0,Type,false,NAME_None,Kind,Spell);
         if(Profile.Mode=="drill"&&Side==1)++Passes;
         return;
     }

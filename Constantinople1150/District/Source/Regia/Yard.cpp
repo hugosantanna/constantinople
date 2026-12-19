@@ -23,7 +23,9 @@ void FYard::Preview(const FYardProfile& P)
     static_cast<FYardProfile&>(A)=P;
     A.Side=0;A.Stats=Attributes(P);A.Feet=Centre;A.Menu=true;
     A.HP=A.Stats.HP;A.Stamina=A.Stats.Stamina;A.Mana=A.Stats.Mana;A.Clock=Sequence;
-    A.Yaw=Site?90.f:180.f;
+    // Portrait takes face the eastern arcade. At the other bearing
+    // its bright paving reflection obscures the shirt and the shield.
+    A.Yaw=Site?-12.f:8.f;
     Fighters[1].Menu=true;Fighters[1].Side=1;
     Fighters[1].Feet=Centre+FVector(0,0,-700);
 }
@@ -169,7 +171,7 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
     int32 Width=0,Height=0;
     PC->GetViewportSize(Width,Height);
     const float Aspect=Height>0?float(Width)/Height:16.f/9.f;
-    if(!Playback&&!Mode->bFilm&&!Pending)
+    if(!Playback&&!Pending)
     {
         if(Press(EKeys::B)||Press(EKeys::F6))Leave();
         else if(Press(EKeys::T))Mode->SetLight(!Mode->bNight);
@@ -229,9 +231,9 @@ void FYard::UpdateCamera(float Dt,float Aspect)
     if(Page=="menu")
     {
         Lens=38.f;
-        const float Height=278.f/PreviewZoom;
+        const float Height=288.f/PreviewZoom;
         const float Distance=Height*Aspect/(2.f*FMath::Tan(FMath::DegreesToRadians(.5f*Lens)));
-        Target=A.Feet+FVector(0,0,85.+(PreviewZoom-1.)*41.);
+        Target=A.Feet+FVector(0,0,84.+(PreviewZoom-1.)*41.);
         const FRotator Orbit(-4.,A.Yaw+PreviewYaw+180.f,0);
         Eye=Target-Orbit.Vector()*Distance;View=Orbit;
     }

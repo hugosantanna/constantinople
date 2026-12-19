@@ -454,7 +454,7 @@ void ADistrictMode::Tick(float Dt)
     if(Grounded&&Delta<64.f)Travelled+=Delta;
     V->PoseVisitor(this,Dt,Delta,Grounded);
     Last=Here;
-    if(bFilm){RecordYard(V,PC,Dt);return;}
+    if(bFilm&&RecordYard(V,PC,Dt))return;
     if(!bInspect)
     {
         if((!Yard||!Yard->Active())&&(bOpenYard||PC->WasInputKeyJustPressed(EKeys::B)||

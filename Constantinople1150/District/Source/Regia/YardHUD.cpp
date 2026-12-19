@@ -92,7 +92,8 @@ struct FPanel : FPaint
         float Lost=0;
         for(const auto& Event:Game.Events)
         {
-            if(Event.Target!=Side||Event.Damage<=0||Event.Kind!="impact")continue;
+            if(Event.Target!=Side||Event.Damage<=0)continue;
+            if(Event.Kind!="impact"&&Event.Kind!="block"&&Event.Kind!="break")continue;
             const float Elapsed=Game.Clock-Event.Clock;
             if(Elapsed>=0&&Elapsed<.55f)
                 Lost+=Event.Damage*(1.f-FMath::SmoothStep(.12f,.55f,Elapsed));
@@ -105,7 +106,8 @@ struct FPanel : FPaint
         struct FState {FName Id;const TCHAR* EN;const TCHAR* BR;FTint Hue;};
         static const FState Known[]={
             {"ward",TEXT("Ward"),TEXT("Égide"),Azure},{"burn",TEXT("Burn"),TEXT("Chamas"),Down},
-            {"chill",TEXT("Chill"),TEXT("Frio"),Ice},{"shock",TEXT("Shock"),TEXT("Choque"),Violet}
+            {"chill",TEXT("Chill"),TEXT("Frio"),Ice},{"shock",TEXT("Shock"),TEXT("Choque"),Violet},
+            {"sunder",TEXT("Split"),TEXT("Fenda"),Rose}
         };
         if(Center)
             for(const auto& Row:Known)if(F.Effects.FindRef(Row.Id)>.001f)X-=47;
@@ -195,6 +197,7 @@ struct FPanel : FPaint
     void Potions()
     {
         const float X=W-304,Y=H-137;
+        const float Remaining=You.Cooldowns.FindRef("flask");
         Cut(X-12,Y-5,297,123,Fade(Ink,.77f),Fade(Night,.91f),8);
         const FName Keys[]={"red","blue","green"};
         const TCHAR* Names[]={PT?TEXT("Vida"):TEXT("Health"),TEXT("Mana"),PT?TEXT("Vigor"):TEXT("Stamina")};
@@ -205,11 +208,18 @@ struct FPanel : FPaint
             if(I>0)Line(U-46,Y+9,U-46,Y+71,Edge);
             Mid(FString::FromInt(4+I),U-27,V,19,Gold);
             FMark(*this,U,V,43.f).Flask(Keys[I]);
-            if(!Count)Disk(U,V,20,Fade(Ink,.58f),Fade(Ink,.45f));
+            if(!Count||Remaining>0.f)Disk(U,V,20,Fade(Ink,.6f),Fade(Ink,.53f));
             Mid(FString::FromInt(Count),U+26,V,18,Count>0?Ivory:Smoke);
             Mid(Names[I],U,Y+67,15,Mist,86);
         }
         Rule(X,Y+85,272);
+        // One timer gates all three flasks, even during a long spell.
+        if(Remaining>0.f)
+        {
+            Cut(X+34,Y-44,205,32,Night,Fade(Slate,.81f),5);
+            const FString Hold=T(TEXT("Next draught in "),TEXT("Próxima poção em "));
+            Mid(Hold+Amount(Remaining)+TEXT(" s"),X+136,Y-28,16,Gold,190);
+        }
         Mid(T(TEXT("I   Gear      K   Talents      Esc   Pause"),TEXT("I   Itens      K   Talentos      Esc   Pausa")),
             X+136,Y+101,15,Ivory,269);
     }
@@ -231,8 +241,8 @@ struct FPanel : FPaint
         }
         End(Game.Sound?T(TEXT("M   Sound on"),TEXT("M   Som ligado")):
             T(TEXT("M   Sound off"),TEXT("M   Som desligado")),W-31,31,17,Game.Sound?Ivory:Gold,220);
-        End(PT?TEXT("P   EN      T   Luz      B   Sair"):TEXT("P   PT      T   Light      B   Exit"),
-            W-31,57,16,Mist,269);
+        End(PT?TEXT("P   EN     T   Luz     Q   Câmera     B   Sair"):TEXT("P   PT     T   Light     Q   Camera     B   Exit"),
+            W-31,57,16,Mist,308);
         const float X=MidX-230;
         Halo(Trainer(),MidX,30,23,Ivory,355);
         Gauge(X,52,460,10,Blood,Ratio(Foe.HP,Foe.Stats.HP),RecentLoss(1));
@@ -256,6 +266,18 @@ struct FPanel : FPaint
         return FMath::Clamp(Action.Elapsed/FMath::Max(.001f,End),0.f,1.f);
     }
 
+    FString Stagger(const FYardFighter& F)const
+    {
+        for(int32 I=Game.Events.Num()-1;I>=0;--I)
+        {
+            const auto& Event=Game.Events[I];
+            if(Game.Clock-Event.Clock>F.Action.Elapsed+.015f)break;
+            if(Event.Target==F.Side&&Event.Kind=="break")
+                return T(TEXT("Guard broken"),TEXT("Guarda rompida"));
+        }
+        return T(TEXT("Off balance"),TEXT("Em desequilíbrio"));
+    }
+
     void Tell()
     {
         const auto& A=Foe.Action;
@@ -277,7 +299,7 @@ struct FPanel : FPaint
             Color=Art?Element(A.Spell):K=="heavy"?Down:Gold;
         }
         else if(Open){S=T(TEXT("Counter now"),TEXT("Contra-ataque"));Color=Up;}
-        else if(K=="stagger"||K=="break"){S=T(TEXT("Guard broken"),TEXT("Guarda rompida"));Color=Up;}
+        else if(K=="stagger"||K=="break"){S=Stagger(Foe);Color=Up;}
         else if(Foe.Guarding){S=T(TEXT("Guard up"),TEXT("Em guarda"));Color=Azure;}
         else if(K=="reload"){S=T(TEXT("Reloading"),TEXT("Rearmando"));Color=Up;}
         else return;
@@ -285,7 +307,7 @@ struct FPanel : FPaint
         // Keep an incoming tell in a single place even when Leon circles.
         // The two illuminated ends meet at the estimated contact instant.
         const bool Status=Foe.Effects.FindRef("ward")>0||Foe.Effects.FindRef("burn")>0||
-            Foe.Effects.FindRef("chill")>0||Foe.Effects.FindRef("shock")>0;
+            Foe.Effects.FindRef("chill")>0||Foe.Effects.FindRef("shock")>0||Foe.Effects.FindRef("sunder")>0;
         const float Y=Status?131.f:104.f;
         const float Width=FMath::Max(124.f,Measure(S,18)+35.f);
         Cut(MidX-Width*.5f,Y-13,Width,27,Fade(Ink,.94f),Night,5);
@@ -305,7 +327,7 @@ struct FPanel : FPaint
     {
         const auto& A=You.Action;
         const bool Bow=You.Weapon()=="bow"||You.Weapon()=="longbow"||You.Weapon()=="crossbow";
-        const bool Draw=Bow&&(A.Kind=="draw"||A.Kind=="charge"||You.Draw>0.f);
+        const bool Draw=Bow&&(A.Kind=="draw"||A.Kind=="charge");
         const bool Waiting=A.Kind=="reload";
         const bool Cast=A.Kind=="cast"&&!A.Spell.IsNone()&&!A.Fired;
         const float Y=H-181.f;
@@ -323,7 +345,7 @@ struct FPanel : FPaint
         else if(You.Guarding||A.Kind=="break"||A.Kind=="stagger")
         {
             const bool Open=!You.Guarding;
-            const FString Text=Open?T(TEXT("Guard broken"),TEXT("Guarda rompida")):
+            const FString Text=Open?Stagger(You):
                 You.GuardWindow>0.f?T(TEXT("Parry"),TEXT("Aparar")):T(TEXT("Guard"),TEXT("Guarda"));
             Cut(MidX-89,Y-15,178,31,Night,Fade(Slate,.81f),5);
             Mid(Text,MidX,Y,18,Open?Down:Azure,160);
@@ -331,7 +353,7 @@ struct FPanel : FPaint
         if(!Bow||Foe.HP<=0)return;
         // The bow is target locked. Place the mark on the opponent's
         // breastbone even with a shoulder offset or a wide aspect ratio.
-        const auto At=Hud.Project(Foe.Feet+FVector(0.,0.,126.));
+        const auto At=Hud.Project(Foe.Feet+FVector(0.,0.,119.));
         if(At.Z<=0.)return;
         const float U=float(At.X)/Scale,V=float(At.Y)/Scale;
         if(U<36.f||U>W-36.f||V<165||V>H-165)return;
@@ -378,7 +400,10 @@ struct FPanel : FPaint
                 const float U=FMath::Clamp(X+(Side?1.f:-1.f)*(49.f+Fall*32.f),57.f,W-57.f);
                 const float V=FMath::Clamp(Y-57.f*Fall-Count[Side]*30.f,153.f,H-223.f);
                 const auto Hue=E.Kind=="heal"?Up:!Side?Down:E.Critical?Gold:Ivory;
-                const FString Number=(E.Kind=="heal"?FString(TEXT("+")):FString(TEXT("-")))+Amount(FMath::Abs(E.Damage));
+                const float Magnitude=FMath::Abs(E.Damage);
+                const FString Rounded=Magnitude<.5f?FString(TEXT("<1")):
+                    FString::FromInt(FMath::Max(1,FMath::RoundToInt(Magnitude)));
+                const FString Number=(E.Kind=="heal"?FString(TEXT("+")):FString(TEXT("-")))+Rounded;
                 const float Size=(E.Critical?36.f:27.f)*(1.f+.25f*(1.f-FMath::SmoothStep(0.f,.19f,Age)));
                 Halo(Number,U,V,Size,Fade(Hue,Opacity),108);
                 if(E.Critical)Halo(T(TEXT("Critical"),TEXT("Crítico")),U,V-26,17,Fade(Hue,Opacity),112);
@@ -402,7 +427,19 @@ struct FPanel : FPaint
             {
                 LineText=E.Resource=="mana"?T(TEXT("Low mana"),TEXT("Pouca mana")):
                     E.Resource=="stamina"?T(TEXT("Low stamina"),TEXT("Pouco vigor")):
+                    E.Resource=="cooldown"?T(TEXT("Spell recovering"),TEXT("Feitiço em recarga")):
+                    E.Resource=="health"?T(TEXT("Full health"),TEXT("Vida cheia")):
                     T(TEXT("Unavailable"),TEXT("Indisponível"));
+                if(You.Stock.Contains(E.Resource))
+                {
+                    const bool Full=E.Resource=="red"?You.HP>=You.Stats.HP:
+                        E.Resource=="blue"?You.Mana>=You.Stats.Mana:You.Stamina>=You.Stats.Stamina;
+                    if(!You.Stock.FindRef(E.Resource))LineText=T(TEXT("No potions left"),TEXT("Poção esgotada"));
+                    else if(Full)LineText=E.Resource=="red"?T(TEXT("Full health"),TEXT("Vida cheia")):
+                        E.Resource=="blue"?T(TEXT("Full mana"),TEXT("Mana cheia")):
+                        T(TEXT("Full stamina"),TEXT("Vigor cheio"));
+                    else LineText=T(TEXT("Wait before drinking"),TEXT("Aguarde para beber"));
+                }
                 Tone=Down;
             }
             if(LineText.IsEmpty())continue;

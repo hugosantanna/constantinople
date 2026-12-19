@@ -84,6 +84,96 @@ void LauncherStock(FBench& B,FName Id)
     B.Stud({-1.56,0.,4.39},{.94,1.14,.36},Bronze);
 }
 
+// A limb is a chain of constant-length slices. Solve one curvature
+// coefficient against the length of its own half of the cord. The arrow
+// crosses above the grip, so the upper and lower halves need separate
+// solves. The string rests against the curved back until the draw lifts it.
+struct FLimb
+{
+    static constexpr int32 Slices=22;
+    FVector Centre[Slices+1],Cord[Slices+1];
+    double Rest[Slices],Flex[Slices],Lengths[Slices+1];
+    const bool Cross,Long;
+    const double Sign;
+    const int32 Count;
+    double Total=0.;
+    int32 First=0;
+
+    FLimb(bool Crossbow,bool Longbow,double Side)
+        :Cross(Crossbow),Long(Longbow),Sign(Side),Count(Crossbow?14:Slices)
+    {
+        Centre[0]=Cross?FVector(Sign*1.13,36.9,1.1):FVector(0.,0.,Sign*11.64);
+        for(int32 I=0;I<Count;++I)
+        {
+            const double T=(I+.5)/Count;
+            Rest[I]=Cross?-.193*T:Long?-.02-.36*T:
+                -.51*FMath::Sin(T*UE_DOUBLE_PI)+1.16*FMath::Pow(T,5.)-.04;
+            Flex[I]=T*(1.56-.56*T);
+        }
+    }
+
+    double Curve(double Bend,const FVector& N)
+    {
+        const double Segment=(Cross?35.3:Long?75.8:60.)/Count;
+        double Slope=1000.;
+        First=Count;
+        for(int32 I=0;I<Count;++I)
+        {
+            const double Angle=Rest[I]-Bend*Flex[I];
+            const double Extend=Sign*Segment*FMath::Cos(Angle),Sweep=Segment*FMath::Sin(Angle);
+            Centre[I+1]=Centre[I]+(Cross?FVector(Extend,Sweep,1.6/Count):FVector(0.,Sweep,Extend));
+            const double T=double(I+1)/Count;
+            const double Depth=Cross?.55:Long?1.57-.79*T:1.36-.79*T;
+            Cord[I+1]=Centre[I+1]+FVector(0.,-Depth,Cross?.41:0.);
+            if(!Cross&&!Long&&I+1>Count/2)
+            {
+                const auto D=Cord[I+1]-N;
+                const double AngleToNock=D.Y/FMath::Abs(D.Z);
+                if(AngleToNock<Slope){First=I+1;Slope=AngleToNock;}
+            }
+        }
+        Cord[0]=N;
+        Total=Lengths[First]=FVector::Dist(Cord[First],N);
+        for(int32 I=First+1;I<=Count;++I)
+        {
+            Total+=FVector::Dist(Cord[I],Cord[I-1]);
+            Lengths[I]=Total;
+        }
+        return Total;
+    }
+
+    void Tension(const FVector& Brace,const FVector& Pulled)
+    {
+        const double Length=Curve(0.,Brace);
+        if(FVector::Dist(Brace,Pulled)<.00001)return;
+        double Lower=0.,Upper=1.12;
+        for(int32 I=0;I<16;++I)
+        {
+            const double Bend=(Lower+Upper)*.5;
+            if(Curve(Bend,Pulled)>Length)Lower=Bend;
+            else Upper=Bend;
+        }
+    }
+
+    FVector Thread(double T)const
+    {
+        const double At=T*Total;
+        if(At<=Lengths[First])return FMath::Lerp(Cord[0],Cord[First],At/Lengths[First]);
+        for(int32 I=First+1;I<=Count;++I)
+            if(At<Lengths[I])return FMath::Lerp(Cord[I-1],Cord[I],
+                (At-Lengths[I-1])/(Lengths[I]-Lengths[I-1]));
+        return Cord[Count];
+    }
+
+    FVector Surface(double T,double Side,double Height)const
+    {
+        const int32 Slice=FMath::Min(int32(T*Count),Count-1);
+        const auto Point=FMath::Lerp(Centre[Slice],Centre[Slice+1],T*Count-Slice);
+        if(Cross)return Point+FVector(0.,Height*(1.04-.64*T),Side*(1.93-1.31*T));
+        return Point+FVector(Side*((Long?1.64:2.01)-1.22*T),Height*((Long?1.48:1.26)-.79*T),0.);
+    }
+};
+
 // Both limbs and the serving share one updateable section. The nock is also
 // queried by the archer's hand and the visible practice arrow. The section
 // always has identical topology, including when the fingers release it.
@@ -91,44 +181,34 @@ void Spring(FBench& B,FName Id,double Amount)
 {
     const bool Cross=Id=="crossbow",Long=Id=="longbow";
     const auto N=Nock(Id,Amount);
-    const int32 Steps=Cross?14:22;
     for(double Sign:{-1.,1.})
     {
-        auto Limb=[=](double T,double Side,double Height)
-        {
-            const double Bow=T*T;
-            if(Cross)return FVector(Sign*(1.13+(34.9-5.38*Amount)*T),
-                36.9-(5.1+18.2*Amount)*Bow+Height*(1.04-.64*T),1.1+1.6*T+Side*(1.93-1.31*T));
-            const double Curl=Long?0.:18.*FMath::Pow(T,5.)-7.*FMath::Sin(UE_DOUBLE_PI*T);
-            const double Sweep=Long?-20.*Bow:-16.7*Bow;
-            const double Bend=(Long?31.2:25.7)*Amount*Bow;
-            const double Span=(Long?74.3:54.4)-(Long?17.4:15.1)*Amount;
-            const double Thickness=(Long?1.48:1.26)-.79*T;
-            return FVector(Side*((Long?1.64:2.01)-1.22*T),Sweep+Curl-Bend+Height*Thickness,
-                           Sign*(11.64+Span*T));
-        };
+        FLimb R(Cross,Long,Sign);
+        R.Tension(Nock(Id,0.),N);
+        const int32 Steps=R.Count;
         B.Grid(EFinish::Spring,Steps+1,12,true,[&](int32 I,int32 J)->FPoint
         {
             const double A=J*Tau/12.,T=double(I)/Steps;
             const double Side=-Sign*FMath::Sin(A),Face=FMath::Cos(A);
             const uint32 C=I==1||I==Steps-3?Brass:I==2||I==Steps-4?Wine:
                 I>Steps-3?Dark:Cross?Steel:J%3==0?Flax:Long?Wood:0x6e3424;
-            return {Limb(T,Side,Face),C};
+            return {R.Surface(T,Side,Face),C};
         });
-        const FVector Tip=Limb(1.,0.,0.);
-        const FVector At=Tip+FVector(0.,-.37,Cross?.42:0.);
-        B.Pin(Tip,Cross?.91:.87,Brass,EFinish::Spring,8);
-        const FVector Straight=At-N;
-        B.Rod({N,N+Straight*.116,N+Straight*.81,At},Cross?.217:.109,Flax,EFinish::Spring,6);
-        B.Rod({N,N+Straight*.078},Cross?.263:.175,Dark,EFinish::Spring,6);
-        B.Rod({N+Straight*.943,At},Cross?.313:.201,Russet,EFinish::Spring,6);
+        B.Pin(R.Centre[Steps],Cross?.91:.87,Brass,EFinish::Spring,8);
+        TArray<FVector> Thread;
+        Thread.Add(N);
+        Thread.Add(R.Thread(.57));
+        for(int32 I=0;I<=14;++I)Thread.Add(R.Thread(.65+.025*I));
+        B.Rod(Thread,Cross?.217:.109,Flax,EFinish::Spring,6);
+        B.Rod({N,R.Thread(.078)},Cross?.263:.175,Dark,EFinish::Spring,6);
+        B.Rod({R.Thread(.943),R.Thread(.97),R.Thread(1.)},Cross?.313:.201,Russet,EFinish::Spring,6);
         for(double T:{.12,.16,.82,.86})
         {
             TArray<FVector> Lashing;
             for(int32 I=0;I<=12;++I)
             {
                 const double A=Tau*I/12.;
-                Lashing.Add(Limb(T,FMath::Sin(A)*1.014,FMath::Cos(A)*1.014));
+                Lashing.Add(R.Surface(T,FMath::Sin(A)*1.014,FMath::Cos(A)*1.014));
             }
             B.Rod(Lashing,.141,T>.5?Flax:Brass,EFinish::Spring,5);
         }
