@@ -10,6 +10,23 @@ const handItems = new Set(['staff', 'sword', 'baton'])
 const inHand = id => id?.startsWith('selvedge') ? 'show_tape' : 'show_' + id
 const yawFlip = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI)
 
+export function weaponPose(clips, name, weapon) {
+  return weapon === 'staff' && clips['staff_' + name] ? 'staff_' + name : name
+}
+
+// A held object pins both arms. Sample the facial bones independently so
+// the speaker can finish a phrase, glance and blink without moving the grip.
+function facialTracks(root, clip) {
+  return clip.tracks.flatMap(track => {
+    const [bone, property] = track.name.split('.')
+    if (!/^(chin|(brow|crease|cheek|globe|lid)_[lr])$/.test(bone)) return []
+    const target = root.getObjectByName(bone)?.[property]
+    if (!target || !['position', 'quaternion'].includes(property)) return []
+    const sample = track.createInterpolant()
+    return [seconds => target.fromArray(sample.evaluate(seconds))]
+  })
+}
+
 export class Library {
   constructor() {
     this.loaded = new Map()
@@ -101,6 +118,7 @@ export class Actor {
     this.mixer = new THREE.AnimationMixer(this.object)
     this.actions = {}
     this.items = new Map()
+    this.expression = {}
     this.grip = this.object.getObjectByName('grip_r')
     this.socket = this.object.getObjectByName('item')
     this.eyes = this.object.getObjectByName('eyes')
@@ -110,6 +128,9 @@ export class Actor {
       action.setLoop(THREE.LoopOnce, 1)
       action.clampWhenFinished = true
       this.actions[clip.name] = action
+      if (this.socket && (clip.name === 'idle' || clip.name === 'talk')) {
+        this.expression[clip.name] = facialTracks(this.object, clip)
+      }
     }
     this.setPose('idle', 0)
     this.elapsed = (id.charCodeAt(0) % 5) * .54
@@ -173,6 +194,11 @@ export class Actor {
   play(dt, { speed = 0, reverse = false, weapon, motion, speak, pose } = {}) {
     let next = weapon && this.clips.ready ? 'ready' : 'idle'
     let fade = .16, sec = null
+    if (this.line !== speak?.node) {
+      this.line = speak?.node
+      this.lineTime = 0
+    }
+    this.lineTime = (this.lineTime || 0) + dt
     if (pose && this.clips[pose]) {
       next = pose
     } else if (speak) {
@@ -186,25 +212,53 @@ export class Actor {
       if (this.spoken === speak.node) next = 'talk'
       weapon = this.clips[show] || handItems.has(speak.prop) ? speak.prop : null
     } else if (motion && motion.action !== 'idle') {
-      next = motion.action
+      next = weaponPose(this.clips, motion.action, weapon)
       if (motion.action !== 'guard' && this.clips[next]) sec = motionTime(this.clips[next], motion)
       fade = motion.action === 'hit' ? .042 : .072
     } else if (speed > .08) {
       const gait = speed > 2.85 ? 'run' : 'walk'
-      next = weapon && this.clips['armed_' + gait] ? 'armed_' + gait : gait
+      next = weaponPose(this.clips, weapon && this.clips['armed_' + gait] ? 'armed_' + gait : gait, weapon)
       const clip = this.clips[next]
       this.phase = (this.phase + dt * speed * (reverse ? -1 : 1) / clip.stride + 1) % 1
       sec = this.phase * clip.seconds
       fade = .13
     }
+    if (!speak) next = weaponPose(this.clips, next, weapon)
     if (!speak) this.spoken = null
+    // Use the authored return stroke when a visitor steps away. If the
+    // interruption came early, lower from the current height instead.
+    const previous = this.clips[this.current]
+    if (previous?.hold && !speak && !weapon && !pose && speed <= .08 && !motion?.duration) {
+      if (!this.lowering) {
+        const phase = Math.min(previous.hold, this.elapsed)
+        this.lowering = { phase, direction: phase < previous.hold ? -1 : 1 }
+      }
+      this.lowering.phase += this.lowering.direction * dt * 1.55
+      if (this.lowering.phase > 0 && this.lowering.phase < previous.seconds) {
+        this.setPose(this.current, this.lowering.phase)
+        return
+      }
+    }
+    this.lowering = null
     const clip = this.clips[next] || this.clips.idle
     if (next !== this.current) this.elapsed = 0
     this.elapsed += dt
     this.cross = Math.max(0, this.cross - dt)
     if (sec === null) sec = clip.loop ? this.elapsed % clip.seconds : Math.min(this.elapsed, clip.hold ?? clip.seconds)
+    if (clip.hold && this.elapsed > clip.hold) {
+      // Stay inside the stationary part of the lift. The measured fingers
+      // and the article always sample exactly the same animation instant.
+      sec = clip.hold + .052 * clip.seconds * Math.sin((this.elapsed - clip.hold) * 1.38)
+    }
     this.item(weapon)
     this.setPose(next, sec, fade)
+    if (speak && clip.hold && this.elapsed > clip.hold * .83 && this.expression.talk) {
+      const t = Math.max(0, this.lineTime - .83 * clip.hold)
+      const phrase = this.clips.talk.seconds
+      const mode = t < phrase ? 'talk' : 'idle'
+      const sample = mode === 'talk' ? t : (t - phrase) % this.clips.idle.seconds
+      for (const apply of this.expression[mode]) apply(sample)
+    }
   }
 
   release() {
@@ -243,7 +297,7 @@ export class Cast {
   static async load(scene, progress) {
     const library = await new Library().init()
     await library.preload(['player', 'player_view', 'anna', 'irene', 'leon', 'staff', 'baton', 'sword',
-      'loaf', 'selvedge', 'selvedge_a', 'selvedge_b', 'tablet', 'board'], progress)
+      'loaf', 'selvedge', 'selvedge_a', 'selvedge_b', 'tablet', 'board', 'figs', 'coin'], progress)
     return new Cast(scene, library)
   }
 

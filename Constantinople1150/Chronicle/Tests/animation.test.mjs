@@ -1,7 +1,16 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { motionTime } from '../Engine/actors.mjs'
+import { motionTime, weaponPose } from '../Engine/actors.mjs'
 import { catalog } from '../Systems/index.mjs'
+
+test('two-handed poses are opt-in per clip, character and equipped staff', () => {
+  const library = { ready: {}, staff_ready: {}, attack: {}, staff_attack: {}, hit: {} }
+  assert.equal(weaponPose(library, 'ready', 'staff'), 'staff_ready')
+  assert.equal(weaponPose(library, 'attack', 'staff'), 'staff_attack')
+  assert.equal(weaponPose(library, 'hit', 'staff'), 'hit')
+  assert.equal(weaponPose(library, 'attack', 'sword'), 'attack')
+  assert.equal(weaponPose(library, 'ready', null), 'ready')
+})
 
 test('all weapon attacks hit on the authored staff contact frame', () => {
   for (const item of Object.values(catalog.items).filter(i => i.kind === 'weapon')) {

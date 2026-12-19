@@ -111,7 +111,9 @@ export class Stage {
       const range = clamp(ground.trace(speaker, pos) * horizontal - .06, .78, horizontal)
       const at = offset(speaker, angle + Math.PI, range)
       this.camera.position.set(at.x, speaker.z + eyes - .04, at.y)
-      const tilt = Math.atan2(narrow ? -.36 : -.31, range)
+      // Reserve the lower half of a portrait screen for answers. Both the
+      // eyes and the offered article must sit in front of the clear sky area.
+      const tilt = narrow ? -.335 : Math.atan2(-.31, range)
       this.face(angle + crop, tilt, fov)
       const eyeDepth = (range - .14) * Math.cos(crop) * Math.cos(tilt)
       this.finish.tune({ focus: Math.max(.22, eyeDepth - .015), aperture: 3.4 })
@@ -134,7 +136,8 @@ export class Stage {
   frame(c, dt, state = {}) {
     const { speaker, result } = state
     if (speaker) {
-      this.conversation(c, speaker, this.camera.aspect < 1.15)
+      this.conversation(c, speaker, this.camera.aspect <= 1.15 ||
+        (this.canvas.clientWidth <= 800 && this.camera.aspect <= 1.5))
       return
     }
     if (this.lastSpeaker) this.finish.tune({ aperture: 0 })
