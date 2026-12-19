@@ -38,6 +38,7 @@ try {
     [Environment]::SetEnvironmentVariable('UE-LocalDataCachePath',$env:UE_LocalDataCachePath,'Process')
     $jobs=if($Offline){2}else{4}
     $cookFlags=if($Offline){'-nullrhi -corelimit=4 -ini:Engine:[DevOptions.Shaders]:NumUnusedShaderCompilingThreads=10'}else{'-corelimit=5 -ini:Engine:[DevOptions.Shaders]:NumUnusedShaderCompilingThreads=8'}
+    $cookFlags+=' -DisablePlugins=AndroidFileServer'
     $start=Get-Date
     & "$Engine/Engine/Build/BatchFiles/RunUAT.bat" BuildCookRun "-project=$project\Regia.uproject" -noP4 -utf8output -unattended -installed -nocompileeditor -skipbuildeditor -platform=Win64 -clientconfig=Shipping -build -cook -map=/Game/OldCity/HagiaSophia -stage -pak -iostore -compressed -archive "-archivedirectory=$dst" -NoZenStore -prereqs -nodebuginfo "-UbtArgs=-MaxParallelActions=$jobs" "-AdditionalCookerOptions=-DDC=(InstalledEnginePak,Local) -NoSound $cookFlags" *> $log
     $code=$LASTEXITCODE
