@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Position=0)]
-    [ValidateSet('Menu','Shell','Doctor','Access','Verify','City','Study','Geometry','Master',
+    [ValidateSet('Menu','Shell','Doctor','Access','Sync','Verify','City','Study','Geometry','Master',
                  'Import','Editor','Play','Yard','CheckYard','Compile','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG',
                   'RPG','Workshop','Story','Grade','Rehearse','Street','Basket','Playtest','Courier','Letters','Loom','Staff','WalkData','Faces','Water')]
     [string]$Action='Menu',
@@ -157,11 +157,12 @@ if ($Action -eq 'Menu') {
     Write-Host '4  Bake district     5  Build and import  6  Play in Unreal'
     Write-Host '7  Unreal Editor     8  Blender master    9  Tool locations'
     Write-Host 'R  Bronze Yard       C  Check duels       P  Compile C++' -ForegroundColor Cyan
-    Write-Host '   The native game also opens the yard with B.'
+    Write-Host 'S  Compare branches  A  GitHub access'
+    Write-Host '   In Unreal use B for the yard, J for the journal and F7 in the yard for combat study.'
     Write-Host '   See DEVELOPMENT.md for the separate Chronicle prototype.'
     $menu=@{ '1'='City'; '2'='Verify'; '3'='Code'; '4'='Geometry'; '5'='Import';
              '6'='Play'; '7'='Editor'; '8'='Master'; '9'='Doctor';
-             'P'='Compile'; 'C'='CheckYard'; 'R'='Yard' }
+             'P'='Compile'; 'C'='CheckYard'; 'R'='Yard'; 'S'='Sync'; 'A'='Access' }
     $selected=Read-Host 'Choose an option, or press Enter to close'
     if (!$menu.ContainsKey($selected)) { return }
     $Action=$menu[$selected]
@@ -176,6 +177,7 @@ if ($Action -in 'Play','Yard','CheckYard','Editor','Review' -and !(Test-Path -Li
 switch ($Action) {
     'Shell' { Write-Host 'Project environment loaded. Run .\Develop.ps1 Doctor for paths.' }
     'Doctor' { Show-RegiaTools }
+    'Sync' { Invoke-RegiaPython @("$district\Tools\team_sync.py") }
     'Access' {
         Invoke-RegiaCommand 'gh' @('api','user','--jq','.login')
         Invoke-RegiaCommand 'gh' @('repo','view','--json','nameWithOwner,viewerPermission,defaultBranchRef')

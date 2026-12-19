@@ -8,6 +8,7 @@ After importing the map, press **R** in the developer launcher to enter the [Bro
 | --- | --- |
 | `Develop.cmd Doctor` | Show resolved tools, engine directory and available project data. |
 | `Develop.cmd Access` | Check the current GitHub CLI user, repository role and remote HEAD. No push. |
+| `Develop.cmd Sync` | Fetch the team's branches and show incoming commits, changed files and overlaps with committed and uncommitted work. Leaves the checkout untouched. |
 | `Develop.cmd Shell` | Open a PowerShell prompt configured for this checkout. |
 | `Develop.cmd Code` | Open the source tree in VS Code. |
 | `Develop.cmd Verify` | Check local Git LFS objects, Python package compatibility and source hashes. |

@@ -18,4 +18,6 @@ Both contributors may be working at the same time. During a long session fetch a
 
 Read the [current phase and stopping point](PROJECT_SCOPE.md#current-phase-and-stopping-point) when resuming city work. Use its four open goals to decide what to build and when to pause for review. Keep the rest of the city plan separate from the current milestone.
 
+On Windows, use `Develop.cmd Sync` to fetch and compare all the team's branch tips, including newly published work outside main. A star marks a shared file. Inspect each change in context. A clean file comparison can still hide changes to a shared route, world coordinate or generated asset. The command leaves the index and checkout alone. On a machine without the launcher use `python -X utf8 Constantinople1150/District/Tools/team_sync.py`. The optional `--offline` report only knows the last fetched heads.
+
 The project is one walkable Constantinople, built district by district. Hagia Sophia and its precinct have a strict historical target around 1150. Distinguish the evidence from interpretation. The surrounding streets and daily life allow a looser interpretation of the period. Use original, licensed or owner-supplied assets. Keep source credits and uncertainty notes with the work.
