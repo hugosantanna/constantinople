@@ -9,6 +9,8 @@ import { performance as witnessLine, present, witnesses } from './witnesses.mjs'
 import { fittingIds } from '../Characters/fittings.mjs'
 import { costume } from './costume.mjs'
 import { PortraitLight } from './portrait-light.mjs'
+import { Attention } from './attention.mjs'
+import { gestureAt, wordsFor, writePart } from './delivery.mjs'
 
 const castRoot = '/assets/characters/'
 const handItems = new Set(['staff', 'sword', 'baton'])
@@ -21,19 +23,6 @@ const reflectingWall = new THREE.Color(0xffefdd)
 
 export function weaponPose(clips, name, weapon) {
   return weapon === 'staff' && clips['staff_' + name] ? 'staff_' + name : name
-}
-
-// A held object pins both arms. Sample the facial bones independently so
-// the speaker can finish a phrase, glance and blink without moving the grip.
-function facialTracks(root, clip) {
-  return clip.tracks.flatMap(track => {
-    const [bone, property] = track.name.split('.')
-    if (!/^(chin|lip_(upper|lower)(_[lr])?|(brow|crease|cheek|globe|lid)_[lr])$/.test(bone)) return []
-    const target = root.getObjectByName(bone)?.[property]
-    if (!target || !['position', 'quaternion'].includes(property)) return []
-    const sample = track.createInterpolant()
-    return [seconds => target.fromArray(sample.evaluate(seconds))]
-  })
 }
 
 export class Library {
@@ -129,19 +118,16 @@ export class Actor {
     this.mixer = new THREE.AnimationMixer(this.object)
     this.actions = {}
     this.items = new Map()
-    this.expression = {}
     this.grip = this.object.getObjectByName('grip_r')
     this.socket = this.object.getObjectByName('item')
     this.eyes = this.object.getObjectByName('eyes')
+    if (this.eyes && id !== 'player') this.attention = new Attention(this.object, source)
     for (const clip of source.animations) {
       const action = this.mixer.clipAction(clip)
       action.paused = true
       action.setLoop(THREE.LoopOnce, 1)
       action.clampWhenFinished = true
       this.actions[clip.name] = action
-      if (this.socket && (clip.name === 'idle' || clip.name === 'talk')) {
-        this.expression[clip.name] = facialTracks(this.object, clip)
-      }
     }
     this.setPose('idle', 0)
     this.elapsed = (id.charCodeAt(0) % 5) * .54
@@ -201,6 +187,7 @@ export class Actor {
 
   // Exact-time sampling is shared by the editor, duel and performance checks.
   setPose(name, seconds, fade = 0) {
+    this.attention?.restore()
     if (!this.actions[name]) name = 'idle'
     if (this.current !== name) {
       const current = this.actions[name]
@@ -230,26 +217,46 @@ export class Actor {
     this.drawCord(this.clips[name]?.line)
   }
 
-  play(dt, { speed = 0, reverse = false, weapon, motion, speak, pose, steady = false } = {}) {
-    let next = weapon && this.clips.ready ? 'ready' : 'idle'
-    let fade = .16, sec = null
-    if (this.line !== speak?.node) {
-      this.line = speak?.node
+  // A seek always reconstructs the two poses on either side of a blend.
+  // The live scene instead blends from the last pose the player actually saw.
+  deliver(speak, dt, { listener, lang, steady, direction, take, raw }) {
+    const show = speak.node === 'rope' && this.clips.lower_tablet ? 'lower_tablet' : inHand(speak.prop)
+    const fallback = speak.gesture || 'talk'
+    const start = this.clips[show] ? show : this.clips[fallback] ? fallback : 'talk'
+    const item = this.clips[show] || handItems.has(speak.prop) ? speak.prop : null
+    const seek = Number.isFinite(take)
+    if (!this.part || this.line !== speak.node || this.part.lang !== lang ||
+        this.part.text !== wordsFor(speak, lang) || this.direction !== direction) {
+      this.part = writePart(this.id, speak, lang, direction)
+      this.direction = direction
+      this.offset = this.current === start && item === this.equipped && this.clips[start].hold ? this.elapsed : 0
+      this.line = speak.node
       this.lineTime = 0
     }
-    this.lineTime = (this.lineTime || 0) + dt
+    this.lineTime = seek ? Math.max(0,take) : this.lineTime + dt
+    const time = this.lineTime + (seek ? 0 : this.offset)
+    const { name, seconds, fade, since, before, at } = gestureAt(this.clips, start, time, this.part.end, steady)
+    this.elapsed = steady && this.clips[name].line ? Math.max(since,this.clips[name].hold) : since
+    this.item(item)
+    if (seek && since < fade && name !== before) {
+      this.setPose(before, at)
+      this.setPose(name, seconds, fade)
+      this.cross = fade - since
+    } else this.cross = seek ? 0 : Math.max(0, this.cross - dt)
+    this.setPose(name, seconds, seek && since >= fade ? 0 : fade)
+    this.cue = raw || !this.attention ? null : this.attention.perform(this.part, this.lineTime, listener,
+      this.clips[name].hold ? this.prop : null, steady, name)
+    this.lowering = null
+  }
+
+  play(dt, { speed = 0, reverse = false, weapon, motion, speak, pose, steady = false,
+    listener, lang = 'en', direction, take, raw } = {}) {
+    if (speak && !pose) return this.deliver(speak, dt, { listener, lang, steady, direction, take, raw })
+    this.part = this.line = this.cue = null
+    let next = weapon && this.clips.ready ? 'ready' : 'idle'
+    let fade = .16, sec = null
     if (pose && this.clips[pose]) {
       next = pose
-    } else if (speak) {
-      const show = speak.node === 'rope' && this.clips.lower_tablet ? 'lower_tablet' : inHand(speak.prop)
-      const fallback = speak.gesture || 'talk'
-      next = this.clips[show] ? show : this.clips[fallback] ? fallback : 'talk'
-      if (!this.clips[next]?.loop && this.current === next && !this.clips[next]?.hold &&
-          this.elapsed > this.clips[next].seconds) {
-        this.spoken = speak.node
-      }
-      if (this.spoken === speak.node) next = 'talk'
-      weapon = this.clips[show] || handItems.has(speak.prop) ? speak.prop : null
     } else if (motion && motion.action !== 'idle') {
       next = weaponPose(this.clips, motion.action, weapon)
       if (motion.action !== 'guard' && this.clips[next]) sec = motionTime(this.clips[next], motion)
@@ -262,8 +269,7 @@ export class Actor {
       sec = this.phase * clip.seconds
       fade = .13
     }
-    if (!speak) next = weaponPose(this.clips, next, weapon)
-    if (!speak) this.spoken = null
+    next = weaponPose(this.clips, next, weapon)
     // Use the authored return stroke when a visitor steps away. If the
     // interruption came early, lower from the current height instead.
     const previous = this.clips[this.current]
@@ -275,6 +281,7 @@ export class Actor {
       this.lowering.phase += this.lowering.direction * dt * 1.55
       if (this.lowering.phase > 0 && this.lowering.phase < previous.seconds) {
         this.setPose(this.current, this.lowering.phase)
+        this.attention?.release(dt)
         return
       }
     }
@@ -282,26 +289,11 @@ export class Actor {
     const clip = this.clips[next] || this.clips.idle
     if (next !== this.current) this.elapsed = 0
     this.elapsed += dt
-    if (steady && clip.line && clip.hold) {
-      this.elapsed = Math.max(clip.hold, this.elapsed)
-      fade = 0
-    }
     this.cross = Math.max(0, this.cross - dt)
     if (sec === null) sec = clip.loop ? this.elapsed % clip.seconds : Math.min(this.elapsed, clip.hold ?? clip.seconds)
-    if (clip.hold && !clip.line && this.elapsed > clip.hold) {
-      // Stay inside the stationary part of the lift. The measured fingers
-      // and the article always sample exactly the same animation instant.
-      sec = clip.hold + .052 * clip.seconds * Math.sin((this.elapsed - clip.hold) * 1.38)
-    }
     this.item(weapon)
     this.setPose(next, sec, fade)
-    if (speak && clip.hold && this.elapsed > clip.hold * .83 && this.expression.talk) {
-      const t = Math.max(0, this.lineTime - .83 * clip.hold)
-      const phrase = this.clips.talk.seconds
-      const mode = t < phrase ? 'talk' : 'idle'
-      const sample = mode === 'talk' ? t : (t - phrase) % this.clips.idle.seconds
-      for (const apply of this.expression[mode]) apply(sample)
-    }
+    this.attention?.release(dt, !!motion?.duration || !!pose || speed > .08)
   }
 
   release() {
@@ -350,7 +342,7 @@ export class Cast {
     return new Cast(scene, library)
   }
 
-  update(c, camera, dt, { conversation, speaker, first, result, steady } = {}) {
+  update(c, camera, dt, { conversation, speaker, first, result, steady, lang, direction, take, raw } = {}) {
     const weapon = c.fighting || c.weaponDrawn || result ? c.game.equipment.weapon : null
     const inView = first && !speaker && !result
     const player = this.actors.player
@@ -380,10 +372,9 @@ export class Cast {
       if (!actor.object.visible) continue
       const foe = site.id === 'leon'
       let heading = site.a
-      if (speaking) {
-        heading = bearing(site, { x: camera.position.x, y: camera.position.z })
-        heading = turn(this.directions.get(site.id) ?? site.a, heading, 10, dt)
-      }
+      if (speaking) heading = bearing(site, { x: camera.position.x, y: camera.position.z })
+      if (!steady && !Number.isFinite(take) && !(foe && (c.fighting || result)))
+        heading = turn(this.directions.get(site.id) ?? site.a, heading, speaking ? 9 : 4.4, dt)
       this.directions.set(site.id, heading)
       actor.at(site, heading)
       actor.play(dt, {
@@ -391,6 +382,7 @@ export class Cast {
         speed: foe && c.fighting ? site.speed : 0,
         reverse: site.reverse,
         weapon: foe ? c.stats.enemy?.weapon || result?.opponentWeapon : null,
+        listener: camera.position, steady, lang, direction, take, raw,
         speak: speaking ? conversation || { node: 'address', gesture: 'talk' } : null,
         pose: foe && result?.outcome === 'won' ? 'yield' : null
       })
@@ -401,7 +393,8 @@ export class Cast {
       const speaking = speaker?.id === id
       const onDuty = present(id, c.story) || (id === 'milion' && c.quay?.atMilion)
       actor.object.visible = speaking || (onDuty && distance(c.player, site) < 42)
-      if (actor.object.visible) actor.at(site).play(dt, { speak: speaking ? witnessLine(conversation) : null, steady })
+      if (actor.object.visible) actor.at(site).play(dt, { speak: speaking ? witnessLine(conversation) : null,
+        listener: camera.position, steady, lang, direction, take, raw })
       else if (actor.line) actor.play(0)
     }
     const loser = result && (result.outcome === 'won' ? this.actors.leon : player)

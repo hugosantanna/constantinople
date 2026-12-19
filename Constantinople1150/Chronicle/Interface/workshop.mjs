@@ -290,7 +290,9 @@ function performancePanel() {
     metric(t('Travel speed','Velocidade'), (desk.action.stride / desk.action.seconds).toFixed(2) + ' m/s')
   }
   if (desk.prop) metric(t('Attachment','Encaixe'), desk.action.socket || 'grip_r')
+  const firstLine = { anna:'oven', irene:'loom', leon:'staff', zoe:'message', stranger:'proof' }[desk.id]
   return block('stack', panel, points, button(t('Copy pose link','Copiar link da pose'), copyPose, 'quiet', { id: 'pose-url', glyph: 'pin' }),
+    firstLine && anchor(t('Rehearse dialogue','Ensaiar falas'), '/Tools/rehearsal.html?lang='+lang+'&node='+firstLine, 'ask', 'quiet'),
     copy(t('Drag to turn. Use the wheel to zoom. Space pauses and the arrow keys step by one frame.',
       'Arraste para girar. Use a roda para ampliar. Espaço pausa e as setas avançam um quadro.')))
 }

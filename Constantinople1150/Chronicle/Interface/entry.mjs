@@ -17,9 +17,11 @@ import { developer, times } from './developer.mjs'
 import { mountGrade } from './filter-panel.mjs'
 import { wardrobe } from './wardrobe.mjs'
 import { lessons } from './training.mjs'
+import { readDirection } from '../Engine/delivery.mjs'
 import { character, inventory, journal, offerBout, boutResult, talkPanel, marketPanel, ending, specimen } from './panels.mjs'
 
 const query = new URLSearchParams(location.search)
+const direction = readDirection(query)
 const get = id => document.getElementById(id)
 const titleScreens = new Set(['home', 'slots', 'replace', 'origin', 'loading', 'problem'])
 const conversations = new Set(['talk', 'errand', 'offer'])
@@ -408,7 +410,7 @@ class Game {
 
   stageState() {
     const scene = this.screen === 'specimen' ? this.previous : this.screen
-    return { playing: scene === 'play', speaker: conversations.has(scene) ? this.speaker : null, conversation: this.dialogue,
+    return { playing: scene === 'play', lang: this.lang, direction, speaker: conversations.has(scene) ? this.speaker : null, conversation: this.dialogue,
       result: scene === 'result' ? this.c.lastDuel : null }
   }
 

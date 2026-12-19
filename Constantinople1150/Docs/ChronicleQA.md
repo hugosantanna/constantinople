@@ -16,6 +16,9 @@ python -X utf8 Tools/journeys.py
 python -X utf8 Tools/journeys.py --lang pt --profile light --width 1024 --height 640
 python -X utf8 Tools/workshop.py
 python -X utf8 Characters/check_skylight.py
+node Tools/check_reading.mjs
+python -X utf8 Tools/rehearsal.py
+python -X utf8 Tools/rehearsal.py --lang pt --profile light
 python -X utf8 Tools/outfit.py --lang pt --profile light --require-gear
 python -X utf8 Tools/training.py
 python -X utf8 Tools/training.py --lang pt --profile light
@@ -29,6 +32,7 @@ python -X utf8 Tools/blocking.py --hour day shutter message board pay rope catch
 * `playtest.py` starts a journey, follows a route, talks to Anna, examines her loaf, checks the pack, training, journal and map, visits Irene, opens developer tools and the comparison lens, trades, changes perspective in a lesson, yields and reloads. Use `--brief` to stop before trade and combat.
 * `journeys.py` plays the delivery, balances seven pieces of pottery, earns a sash, reaches each authored ending, declines to replace a full slot and reopens each journey after a reload. It uses the map's visit action between scenes. The Node campaign tests also walk the routes with simulated time. Inspect results in `Work/Chronicle/Journeys`.
 * `workshop.py` samples a handoff, checks a frame step, edits fabric, undoes the edit, reloads a trial, rejects an invalid recipe, links to an exact contact frame, tests a transparent capture and exercises multiple widths. The clipboard is simulated inside the test page.
+* `check_reading.mjs` checks aim and hand placement on the exported rigs. `rehearsal.py` inspects the [directed performances](ChroniclePerformance.md) with the full skinned meshes and camera. Check both sides of a gesture. A plausible still can conceal a sudden change in speed.
 * `training.py` follows K into Apprenticeships. It checks the locks, learns a school, supplies 50 XP in a temporary profile, learns one speciality, reloads and changes paths. Review the branch lines at 1060 px and the Portuguese descriptions at 320 px. The [systems tests](ChronicleSystems.md) check eligibility, prior saves and the effect of each trade-off in the actual rules.
 * `Story/qa_pursuit.py` compares routes and uses a map probe to inspect cover. Recheck the blind corner with the 14 m target gap. Read [The Crooked Mast](ChronicleQuay.md) for the distinction between hearing a deal and keeping contact while a wall intervenes.
 * Use the [cast review](ChronicleCharacters.md), [district views](ChronicleRendering.md), [light survey](ChronicleLight.md) and [lens studio](ChronicleFilters.md) for focused comparisons. Run the [native checks](QUALITY_CONTROL.md) for the original walk.

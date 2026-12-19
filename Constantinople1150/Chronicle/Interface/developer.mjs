@@ -105,5 +105,6 @@ export function developer(app) {
     block('row spread', title(t('Workshop', 'Oficina')), button(t('Return', 'Voltar'), () => app.play(), 'quiet', { hint: 'F3' })),
     values, tabs, body,
     block('row dev-links', link(t('Cast', 'Elenco'), '/workshop.html'),
+      link(t('Rehearse', 'Ensaiar'), '/Tools/rehearsal.html'),
       link(t('Story', 'História'), '/Story/editor.html'), link(t('Duels', 'Duelos'), '/Systems/lab.html'))))
 }

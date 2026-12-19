@@ -32,6 +32,7 @@ Open your character with **K** or your pack with **I** and choose **Try an outfi
 Use the same server for these pages. Append `?lang=pt` to open a page in Brazilian Portuguese.
 
 * [Cast workshop](http://127.0.0.1:11500/workshop.html) uses the game's GLBs, poses and attachment points. Select an action and prop. Pause on the contact or offer marker, then step a frame at a time. **Copy pose link** records the model, action, object, time and camera preset. The recipient needs the same local build. Custom rotations and trial colours stay on the current machine.
+* [Dialogue rehearsal](http://127.0.0.1:11500/Tools/rehearsal.html?node=oven&t=2.07) plays the first two chapters line by line. Select a phrase, slow the motion, adjust the delivery, then choose **Copy take link** or **Play with settings**. See the [performance checks](../Docs/ChroniclePerformance.md).
 * [Light and lens](http://127.0.0.1:11500/Tools/grade.html?view=walk) follows a repeatable path from the street through the bakery. Compare a fixed mark at several hours and export the look. See the [light study](../Docs/ChronicleLight.md).
 * [Story desk](http://127.0.0.1:11500/Story/editor.html) edits the bilingual script. Validate a draft, rehearse the paths and play it in separate journey slots.
 * [Pursuit rehearsal](http://127.0.0.1:11500/Story/pursuit-lab.html) lets you watch the clerk turn, select a hiding place, compare gaps and share a timing study. The rehearsal uses the game’s walk and leaves your journey intact.
