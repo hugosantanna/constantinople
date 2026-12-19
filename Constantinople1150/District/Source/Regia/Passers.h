@@ -62,7 +62,7 @@ struct FNeighbour
     TArray<TWeakObjectPtr<class UMaterialInstanceDynamic>> Collars;
     int32 PortraitLevel=INDEX_NONE;
     bool bExpression=false,bPortraitFailed=false,bGreeted=false;
-    float WelcomeTime=7.2f;
+    float WelcomeTime=7.2f,Incline=0.f;
     FTransform PortraitOffset=FTransform::Identity;
     TWeakObjectPtr<UCapsuleComponent> Space;
     FVector Base=FVector::ZeroVector;

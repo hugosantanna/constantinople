@@ -42,7 +42,7 @@ void ADistrictMode::TestTrade(AVisitor* V,APlayerController* PC,float Dt)
             Trade.Clock,int32(Trade.bInReach),*V->GetActorLocation().ToString()));return;
     }
     if(!GUsingNullRHI&&TradeCheck==7&&Trade.State==ETrade::Exchange&&
-        Trade.Clock<.43f&&Trade.Clock+Dt>=.43f)
+        Trade.Clock<.61f&&Trade.Clock+Dt>=.61f)
         FScreenshotRequest::RequestScreenshot(CaptureDir/TEXT("Greeting.png"),false,false,false);
     switch(TradeCheck)
     {

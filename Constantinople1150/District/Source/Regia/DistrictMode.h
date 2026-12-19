@@ -25,7 +25,7 @@ struct FRegiaTrade
     float ReturnFov=82.f;
     float BackFrom=0.f,BackHands=0.f,BackLook=0.f;
     FRotator BackAngle=FRotator::ZeroRotator;
-    static constexpr float Greeting=.64f;
+    static constexpr float Greeting=.94f;
     // Ease eye contact into the payment, keeping the loaf visible
     // from the moment the seller reaches for it.
     float LookUp() const

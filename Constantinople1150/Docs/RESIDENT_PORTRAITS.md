@@ -36,5 +36,10 @@ After baking, compiling and importing from the district folder, use PowerShell t
 
 Review the stills as well as the result files. A passing interaction route alone cannot prove that a locally configured face loaded. The local log should say `REGIA portrait seller fitted` and `REGIA portrait cloth buyer fitted` for their respective routes. Check the first close view after loading, daylight and lamplight, both sides of the handoff and the second approach. A fresh checkout should have the full generated faces without a missing package warning. The headless route exercises movement and trades only.
 
-
 In normal play the first nearby approach queues the optional assets asynchronously. The character adopts the fitted head when it is ready and the camera is close. On departure the character sheds the added components while the shared asset request stays available for a return visit. Deterministic review routes request the fits at startup. Use `-StreamPortraits` to see live loading during a walk or `-SimpleCrowd` to check the original residents with a local installation present. `ResidentDetail` visits the well, checks three angles at the bakery counter and returns to the well. Use `BreadTrade` to check the greeting, the change of view toward the hands and the smooth withdrawal on cancellation. Compare `maxEngageStepCm` at the same frame rate.
+
+## Close view
+
+Use the greeting in `BreadTrade` to see the neck settle as the seller raises his head. Inspect the gold neckline in the next two pictures as well. The partial turn uses the neck and head joints only. The fixed poses in `Portrayal` show different stages of the exchange without the visitor tracking.
+
+If a dark arc appears below the eyelid on the locally fitted seller, compare the matching high detail skin instance with the unmodified material on the same head. In the local collar shader, enabling the `Normal LOD Baked` switch with a flat detail normal on the nearest skin instance resolved that arc. Keep the original detailed colour, normal, scatter and surface textures. Lower levels have their own normal corrections. Hiding the eyelashes, tear line or eyewear had no effect in this test. Verify newly assembled faces individually.

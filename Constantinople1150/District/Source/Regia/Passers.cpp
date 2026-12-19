@@ -299,7 +299,10 @@ void APassers::Pose(FNeighbour& N,float Distance)
             const float Weight=I==Rig.Head?.63f:.37f;
             const FQuat4f Yaw(FVector3f::UpVector,FMath::DegreesToRadians(N.LookYaw*Weight));
             const FQuat4f Pitch(FVector3f::ForwardVector,FMath::DegreesToRadians(N.LookPitch*Weight));
-            Local.SetRotation(Yaw*Pitch*Local.GetRotation());
+            FQuat4f Turn=Yaw*Pitch;
+            if(N.WorkStation==3&&FMath::Abs(N.Incline)>.01f)
+                Turn*=FQuat4f(FVector3f::RightVector,FMath::DegreesToRadians(N.Incline*Weight));
+            Local.SetRotation(Turn*Local.GetRotation());
         }
         if(I==Rig.Crust||I==Rig.Proof)
             Local.SetScale3D(FVector3f(FMath::Clamp(I==Rig.Crust?Food.X:Food.Y,.0001f,1.f)));

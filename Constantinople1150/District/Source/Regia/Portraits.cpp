@@ -67,7 +67,7 @@ void WearFrames(AActor* Actor,USkeletalMeshComponent* Face,const FRegiaPortrait&
         if(Set.bSeller)
         {
             Lens->SetupAttachment(Face);
-            Lens->SetRelativeLocation(FVector(.035,11.55,176.31));
+            Lens->SetRelativeLocation(FVector(.035,11.55,176.08));
             Lens->SetRelativeScale3D(FVector(.987,1.,.964));
         }
         else Lens->SetupAttachment(Face,TEXT("head"));
@@ -241,14 +241,14 @@ void APassers::DressPortrait(FNeighbour& N,const FRegiaPortrait& Set)
             if(Beard||Lip)
             {
                 Groom->SetHairLengthScaleEnable(true);
-                Groom->SetHairLengthScale(Beard?.474f:.887f);
+                Groom->SetHairLengthScale(Beard?.541f:.852f);
             }
             for(auto& Group:Groom->GroomGroupsDesc)
             {
                 Group.HairShadowDensity_Override=true;
                 Group.HairShadowDensity=1.35f;
             }
-            Groom->SetHairWidth(Beard?.028f:Lip?.0157f:.022f);
+            Groom->SetHairWidth(Beard?.031f:Lip?.0151f:.022f);
             Groom->SetScalarParameterValueOnMaterials(TEXT("hairMelanin"),.99f);
             Groom->SetScalarParameterValueOnMaterials(TEXT("hairRedness"),.034f);
             Groom->SetScalarParameterValueOnMaterials(TEXT("MelaninVariationFine"),.13f);

@@ -123,19 +123,27 @@ void APassers::Work(FNeighbour& N,ADistrictMode* Mode,const FVector& Eye,float D
         // queue or a visitor already at the stand changes the lead-in.
         if(T.State==ETrade::Approach&&T.Clock==0.f&&N.WelcomeTime>1.81f)
             N.WelcomeTime=FMath::Clamp(3.51f-N.WelcomeTime,.26f,1.51f);
-        if(T.State==ETrade::Approach||(T.State==ETrade::Exchange&&T.Clock<.37f))
+        if(T.State==ETrade::Approach||(T.State==ETrade::Exchange&&T.Clock<FRegiaTrade::Greeting-.19f))
             N.WelcomeTime=FMath::FInterpConstantTo(N.WelcomeTime,1.37f,Dt,1.53f);
         else N.WelcomeTime=FMath::Min(7.2f,N.WelcomeTime+Dt);
-        const float Look=Interested?FMath::Clamp(Offset*.83f,-37.f,37.f)*N.WalkAlpha:0.f;
-        N.LookYaw=FMath::FInterpTo(N.LookYaw,Look,Dt,5.35f);
-        N.LookPitch=FMath::FInterpTo(N.LookPitch,Interested?5.f:0.f,Dt,5.2f);
-        if(T.State==ETrade::Exchange||T.State==ETrade::Approach)
+        // Meet the visitor from under the brow. Distribute this across
+        // the neck and head only. Both hands keep the baked sale timing.
+        const float Smile=FMath::SmoothStep(.12f,1.04f,N.WelcomeTime)*
+            (1.f-FMath::SmoothStep(1.84f,3.17f,N.WelcomeTime));
+        float Look=Interested?FMath::Clamp(Offset*.93f,-37.f,37.f)*N.WalkAlpha:0.f;
+        float Raise=Interested?5.f:0.f;
+        float Contact=Interested?Smile:0.f;
+        if(T.State==ETrade::Exchange||T.State==ETrade::Approach||T.State==ETrade::Withdraw)
         {
             if(T.State==ETrade::Exchange)N.WalkAlpha=0.f;
-            const float LookAtVisitor=T.LookUp()*T.Close;
-            N.LookYaw=-7.4f*LookAtVisitor;
-            N.LookPitch=2.13f*LookAtVisitor;
+            const float Meet=T.LookUp()*T.Close;
+            Contact=FMath::Lerp(Contact,Smile*Meet,T.Close);
+            Look=FMath::Lerp(Look,-7.4f*T.LookUp(),T.Close);
+            Raise=FMath::Lerp(Raise,2.13f*T.LookUp(),T.Close);
         }
+        N.LookYaw=FMath::FInterpTo(N.LookYaw,Look-3.8f*Contact,Dt,8.7f);
+        N.LookPitch=FMath::FInterpTo(N.LookPitch,Raise+12.1f*Contact,Dt,8.2f);
+        N.Incline=FMath::FInterpTo(N.Incline,-10.4f*Contact,Dt,6.7f);
     }
     if(!Mode||!Mode->Acoustics||!Mode->Acoustics->IsEnabled()||FVector::DistSquared(Eye,N.Location)>FMath::Square(826.))return;
     const auto Crossed=[&](float Phase)
@@ -349,6 +357,6 @@ bool ADistrictMode::Deal(AVisitor* V,APlayerController* PC,float Dt,const FRegia
             if(T.bBread)T.Reminder=4.3f;
         }
     }
-    V->Sight->SetFieldOfView(FMath::Lerp(T.ReturnFov,FMath::Lerp(74.f-11.f*T.LookUp(),64.f,T.Grip),T.Close));
+    V->Sight->SetFieldOfView(FMath::Lerp(T.ReturnFov,FMath::Lerp(74.f-20.f*T.LookUp(),64.f,T.Grip),T.Close));
     return true;
 }
