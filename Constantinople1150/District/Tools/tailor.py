@@ -190,7 +190,9 @@ class Outfit:
         W=rig.W[pairs[:,0]].copy()
         for i,(s,g) in enumerate(LR):
             x,y,z=((V-a.eye[i])/self.k).T
-            zone=(1.-(x/.0152)**2).clip(0,1)*np.clip((y-.001)/.009,0,1)
+            # The temporal corner is deeper than the inner tear duct.
+            # Carry the upper lid farther outward to close over the iris.
+            zone=(1.-((x-g*.00136)/.01515)**2).clip(0,1)*np.clip((y-.001)/.009,0,1)
             zone*=np.clip((z+.0047)/.004,0,1)*np.clip((.0109-z)/.009,0,1)
             W=between(W,rig.weight('lid'+s),zone)
         # Turn the lowest loops in under the raised neckline.
@@ -596,12 +598,16 @@ class Outfit:
         for g in [-1,1]:
             for j in range(11):
                 u=np.linspace(.0,1.,13)
-                v=eye+k*np.stack([g*(.0009+j*.00072+u*.0279),.0301+.0011*j-.0091*u**2,-.057-.006*u-.017*u**2-.00099*j+.0011*np.sin(j+7*u)],-1)
+                # Shorter hairs at the centre. Sweep the tips outside the
+                # mouth instead of covering the lip corners when he smiles.
+                x=.00124+j*.00051+u*(.0253-.00017*j+.00093*np.sin(1.81*j))
+                z=-.0538-.0047*u-.0092*u*u-.00067*j+.00089*np.sin(j+7*u)
+                v=eye+k*np.stack([g*x,u*0.,z],-1)
                 v[:,1]=eye[1]+k*.069
                 v[:,1]-=self.cast(v,[0.,-1.,0.])
-                v[:,1]+=.0025*k*np.sin(pi*u)
+                v[:,1]+=k*(.00075+.0018*np.sin(pi*u)+.00026*j)
                 for _ in range(2):v[1:-1]=.52*v[1:-1]+.24*(v[:-2]+v[2:])
-                self.tube('Lock',v,'head',k*(.00052+.00281*np.sin(pi*u)),self.hair*self.rng.uniform(.71,1.17),n=5,tag='moust')
+                self.tube('Lock',v,'head',k*(.00021+.00126*np.sin(pi*u)**.61),self.hair*self.rng.uniform(.74,1.33),n=5,tag='moust')
 
     def hat(self,shade=0x8c5443,style='felt'):
         k=self.k;a=self.a

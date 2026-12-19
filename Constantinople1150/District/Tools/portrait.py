@@ -76,7 +76,7 @@ def dress(o,add):
         i=h.b[key]
         h.P[i]=head;h.H[i]=h.H[head];h.offsets[i]=0.
     centre=np.mean(o.a.eye,axis=0)
-    def weights(V,W):
+    def weights(V,W,upper=False):
         x,y,z=((V-centre)*1000./o.k).T
         side=ease((y+9.)/25.)
         for s,g in LR:
@@ -85,12 +85,15 @@ def dress(o,add):
                 return np.exp(-((a-x0)/w)**2-((z-z0)/r)**2)*side
             W=between(W,h.weight('brow'+s),ease((z-5.)/8.)*bump(26.,17.,24.,13.))
             W=between(W,h.weight('cheek'+s),bump(38.,-29.,19.,18.)+.219*bump(31.,-8.9,13.,4.6))
-            W=between(W,h.weight('crease'+s),bump(22.,-66.,14.,14.))
-        lower=ease((-z-65.)/7.)*np.exp(-(x/26.)**2-((z+76.)/21.)**2)*side
+            W=between(W,h.weight('crease'+s),bump(23.,-67.,15.3,15.4))
+        if upper:return W
+        # Keep the chin out of the lip corners. The beard and lower lip
+        # share the jaw's motion. Upper-lip whiskers follow the smile.
+        lower=ease((-z-68.1)/3.8)*np.exp(-(x/21.9)**2-((z+78.)/26.)**2)*side
         return between(W,h.weight('chin'),lower)
-    for i in o.pieces['visible']+o.pieces['brows']+o.pieces['beard']:
+    for i in o.pieces['visible']+o.pieces['brows']+o.pieces['beard']+o.pieces['moust']:
         mat,V,W,T,F,C,N=o.buffers[i]
-        W=weights(V,W)
+        W=weights(V,W,i in o.pieces['moust'])
         if mat==o.skin:
             # Small, asymmetric shift at rest. A hint of wear by the nose
             # and over the knuckles drops the specular highlight away.
