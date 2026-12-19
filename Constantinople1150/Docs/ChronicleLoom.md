@@ -49,6 +49,12 @@ python -B -X utf8 Tools/band_journey.py --preview --ending threshold --hour dawn
 python -B -X utf8 Tools/band_journey.py --preview --ending seven --lang pt --width 390 --height 844 --mark match --profile light --output ../../Work/Chronicle/Band/Phone
 ```
 
+For a complete journey in both languages use the command below. It starts fresh with Anna in a temporary browser profile, carries the three paid letters and a fourth note from a neighbour, then tries both marks on separate runs. It closes the game at the comb, reopens the same slot, finishes the band and reloads a custom sample before returning through the journal. The four replies, three claims, purse and experience must survive intact.
+
+```powershell
+python -B -X utf8 Tools/knock_journey.py --only split --require-watch --require-gallery --loom --captures
+```
+
 ## Evidence and interpretation
 
 **Form of the loom.** Gang Wu’s [How Did Byzantines Weave?](https://grbs.library.duke.edu/index.php/grbs/article/view/16558), *Greek, Roman, and Byzantine Studies* 61 (2021), pp. 368–395, argues from several kinds of evidence for ordinary use of a vertical loom with two beams and accessories. The [discussion of combs and reconstruction](https://www.researchgate.net/publication/362824121_How_Did_Byzantines_Weave_A_Synthesis_of_Textual_Pictorial_Ethnographic_and_Archaeological_Evidence), especially pp. 386–393, informed the little upright practice frame. The study covers more than the capital. It cannot establish the equipment of one household in 1150. Leave room for other technologies.

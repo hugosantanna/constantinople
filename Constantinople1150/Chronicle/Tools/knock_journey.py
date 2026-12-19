@@ -3,6 +3,7 @@
 Each case starts in a fresh Chrome profile and never writes a fixture or
 advances a clock. Inspect the same hand cue as the HUD and count attempts
 to play the knock while muted. Run --only public for a short untimed journey.
+Use --only split --loom to follow four deliveries with a street repair.
 """
 import argparse
 from time import monotonic
@@ -98,9 +99,7 @@ class Post(Walk):
         self.line('irene', 'offer', True)
         self.click('read back')
 
-    def reload_delivery(self, ending=None):
-        before = self.snapshot()
-        self.cues(*([before['decision']] if ending else []))
+    def reload_slot(self, name, ending=None):
         self.page.reload(wait_until='domcontentloaded')
         self.click('slots')
         self.wait('slots')
@@ -110,10 +109,15 @@ class Post(Walk):
         if ending:
             expect(label).to_contain_text(ending)
         assert label.evaluate('e => e.scrollWidth - e.clientWidth') <= 1, label.inner_text()
-        self.capture('slot-' + before['state']['phase'])
+        self.capture('slot-' + name)
         self.click('slot-0')
         self.wait('play', 90000)
         self.cues()
+
+    def reload_delivery(self, ending=None):
+        before = self.snapshot()
+        self.cues(*([before['decision']] if ending else []))
+        self.reload_slot(before['state']['phase'], ending)
         after = self.snapshot()
         if before['state']['phase'] == 'courier':
             assert after['interrupted'] == 'courier' and after['state']['phase'] == 'plan', after
@@ -389,6 +393,120 @@ class Post(Walk):
         self.key('Escape')
         self.wait('play')
 
+    def roller(self, name):
+        self.wait('play')
+        self.page.wait_for_function("""() => {
+            const {c,stage}=chronicle, roll=stage.band
+            return c.nearby()?.id==='loom' && roll?.mesh?.visible && roll.state===c.band.state
+                && roll.mesh.userData.draft===JSON.stringify(c.band.cloth)
+        }""")
+        self.capture('loom-' + name)
+
+    def reload_band(self, name, ledger):
+        before = self.page.evaluate('chronicle.c.band.serialize()')
+        assert before and before['state']['lang'] == self.lang, before
+        assert self.snapshot() == ledger
+        self.reload_slot('loom-' + name)
+        after = self.page.evaluate('chronicle.c.band.serialize()')
+        assert before == after, (before, after)
+        assert self.snapshot() == ledger
+        assert self.page.evaluate("""() => {
+            const {band}=chronicle.c
+            return band.ready && !band.damaged && band.ending==='third'
+                && !localStorage.getItem('chronicle.loom.v1')
+        }""")
+        self.roller('loaded-' + name)
+
+    def loom_journey(self):
+        """Save mid-pick, finish a household band and swap a custom cloth back out."""
+        ledger = self.snapshot()
+        assert len(ledger['history']) == 4 and ledger['decision'] == 'third', ledger
+        assert len(ledger['claims']) == 3
+        mark = 'sign' if self.lang == 'en' else 'match'
+
+        def control(key):
+            return self.find(f'[data-loom="{key}"]')
+
+        def phase(name):
+            expect(control('frame')).to_have_attribute('data-phase', name)
+
+        self.key('m')
+        self.wait('map')
+        self.click('loom visit')
+        self.roller('arrival')
+        assert self.page.evaluate('chronicle.c.band.site===chronicle.c.sites.loom && chronicle.c.band.offered')
+        fault = self.page.evaluate('chronicle.c.band.scene.fault')
+        self.key('e')
+        self.wait('loom')
+        phase('locate')
+        expect(control('ending')).to_have_count(0)
+        control('row-' + str(fault + 1)).click()
+        for row in range(fault, 24):
+            if row == 23:
+                phase('choose')
+                control(mark).click()
+            phase('lift')
+            control('even' if row % 2 else 'odd').click()
+            phase('pass')
+            control('pass').click()
+            phase('beat')
+            if row == fault:
+                self.capture('loom-interrupt')
+                assert self.page.evaluate('chronicle.c.band.state.repair.row') == fault
+                self.cues('neighbour')
+                self.reload_band('comb', ledger)
+                self.key('e')
+                self.wait('loom')
+                phase('beat')
+            control('beat').click()
+        phase('finished')
+        expect(control('again')).to_have_count(0)
+        result = self.page.evaluate('chronicle.c.band.result')
+        assert result['mark'] == mark and result['ending'] == 'third'
+        self.capture('loom-finished')
+        control('open-band').click()
+        control('preset').select_option('quay')
+        control('hex-1').fill('#d6d1b9')
+        control('hex-1').press('Enter')
+        expect(control('swatch')).to_have_attribute('aria-busy', 'false')
+        self.capture('loom-design')
+        self.click('show-draft')
+        self.roller('custom')
+        custom = self.page.evaluate('chronicle.c.band.work')
+        assert custom == self.page.evaluate('chronicle.c.band.state.draft') != result['draft']
+        assert custom['palette'][0] == '#d6d1b9'
+        self.cues()
+        self.reload_band('custom', ledger)
+
+        # Leave the loom and follow the journal entry back to the same roller.
+        self.key('m')
+        self.wait('map')
+        self.click('irene visit')
+        self.wait('play')
+        assert self.page.evaluate('chronicle.c.nearby()?.id') == 'irene'
+        self.key('j')
+        self.wait('journal')
+        expect(self.find('.letter-band')).to_contain_text(result['text'][self.lang])
+        self.click('map-loom')
+        self.wait('map')
+        expect(self.find('[data-action="loom"]')).to_have_attribute('aria-current', 'true')
+        self.capture('loom-map')
+        self.click('visit')
+        self.roller('return')
+        self.key('e')
+        self.wait('loom')
+        expect(control('swatch')).to_have_attribute('aria-busy', 'false')
+        self.click('show-band')
+        self.roller('restored')
+        assert self.page.evaluate('chronicle.c.band.work') is None
+        assert self.page.evaluate('chronicle.c.band.cloth') == result['draft']
+        assert self.page.evaluate('chronicle.c.band.result') == result
+        assert self.page.evaluate('chronicle.c.band.state.draft') == custom
+        assert self.snapshot() == ledger
+        self.cues()
+        assert not self.page.evaluate('chronicle.stage.district.stats.errors')
+        print('Street loom', self.lang, mark, 'preserved', ledger['coins'], 'coins and', ledger['xp'], 'XP', flush=True)
+
     def journey(self, case):
         self.case = case
         print('Knock', self.lang, self.case, flush=True)
@@ -466,6 +584,8 @@ class Post(Walk):
         self.wait('play')
         assert not self.page.evaluate('chronicle.stage.district.stats.errors')
         self.cues('neighbour')
+        if self.args.loom and self.case == 'split':
+            self.loom_journey()
         print('Verified', self.lang, self.case, self.snapshot()['history'], flush=True)
 
 
@@ -505,6 +625,7 @@ if __name__ == '__main__':
     parser.add_argument('--require-cast', action='store_true')
     parser.add_argument('--require-watch', action='store_true', help='Require dedicated hired guards and their gestures')
     parser.add_argument('--require-gallery', action='store_true', help='Require a physical transfer to Zoe on split')
+    parser.add_argument('--loom', action='store_true', help='After split, repair a band, reload and restore a custom display')
     cast_argument(parser)
     capture_argument(parser, WORK / 'Story' / 'QA' / 'Knock')
     args = parser.parse_args()
