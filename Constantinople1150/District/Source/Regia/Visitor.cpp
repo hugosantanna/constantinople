@@ -490,7 +490,24 @@ void APassers::Drape(UPoseableMeshComponent* Figure,const FTransform& Carrier,
     }
     const float Wind=FMath::Clamp(.52f+.31f*FMath::Sin(Time*1.51f)+.22f*FMath::Sin(Time*2.37f),0.f,1.f);
     const Point Gust=bWoolOutside?Vector(Carrier.InverseTransformVectorNoScale(FVector(84.,-59.,12.)*Wind)):Point{};
-    Wool.Step(Target,BodyParts,Shift,Angle,Dt,Run,Gust);
+    // The yard rig pitches the rear folds independently of the legs.
+    // Leave the street traveller's authored drape and other rigs alone.
+    Point Hem[3];
+    bool HasHem=Figure!=Traveller.Body.Get();
+    if(HasHem)
+    {
+        static const FName Folds[]={TEXT("fold_3"),TEXT("fold_4"),TEXT("fold_5")};
+        // Wayfarer hem centres in fold space, in centimetres. Set the
+        // contact points just inside the lining in the carrier basis.
+        const FVector Ends[]={{17.,-13.,-47.},{0.,-20.,-47.},{-17.,-13.,-47.}};
+        for(int32 I=0;I<3;++I)
+        {
+            const int32 B=Skeleton.FindBoneIndex(Folds[I]);
+            if(!Joints.IsValidIndex(B)){HasHem=false;break;}
+            Hem[I]=Vector(Joints[B].TransformPosition(Ends[I])+FVector(0.,2.5,0.));
+        }
+    }
+    Wool.Step(Target,BodyParts,Shift,Angle,Dt,Run,Gust,HasHem?Hem:nullptr);
     WoolLast=Carrier;
     ++WoolFrames;
     for(int32 I=0;I<Count;++I)
