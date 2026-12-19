@@ -283,6 +283,14 @@ class Game {
     } else this.open('slots')
   }
 
+  replay(url) {
+    if (!this.practice || url.origin!==location.origin || url.pathname!==location.pathname) return
+    history.replaceState(null,'',url)
+    for (const k of [...query.keys()]) query.delete(k)
+    for (const [k,v] of url.searchParams) query.set(k,v)
+    this.begin({})
+  }
+
   continue() {
     const slot = this.archive.contents(this.archive.latest) ? this.archive.latest : this.archive.list().find(r => !r.empty)?.slot
     if (slot !== undefined) this.begin({ slot, saved: this.archive.contents(slot) })
@@ -312,6 +320,7 @@ class Game {
         const emit = event => this.event(event)
         if (this.practice) {
           const {letterTrial}=await import('../Engine/letter-practice.mjs')
+          this.fieldDesk=(await import('./letter-lab.mjs')).fieldDesk
           next=letterTrial(this.world,query,emit)
         } else next = new Campaign({ ...this.world, script: this.script, saved, build, emit })
       } catch (error) {
@@ -383,6 +392,7 @@ class Game {
       this.frames.length = 0
       this.open('play')
       this.updateAudio()
+      if (this.practice && query.get('desk')==='1') this.fieldDesk(this)
       if (this.stage.rain.error) this.error(t('Weather unavailable. Run Develop.cmd PrepareRPG.',
         'Clima indisponível. Execute Develop.cmd PrepareRPG.'))
       this.persist(false, recovered)

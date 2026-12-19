@@ -113,6 +113,7 @@ export class Controls {
     }
     if (code === 'KeyP') return a.language()
     if (!a.c || !a.stage || a.screen === 'result' || a.screen === 'ending') return
+    if (code==='F4' && a.practice && playing) { e.preventDefault(); return a.fieldDesk?.(a) }
     if (code === 'F3' && ['play', 'dev'].includes(a.screen)) return playing ? a.open('dev') : a.play()
     if (code === 'KeyG' && a.screen === 'dev' && a.devTab === 'camera') {
       const inspect = a.ui.querySelector('[data-action="probe"]')

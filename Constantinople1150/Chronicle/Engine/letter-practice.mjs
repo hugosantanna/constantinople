@@ -3,6 +3,7 @@ import { example, readTable } from '../Story/table-rehearse.mjs'
 import { settlements } from '../Story/table-data.mjs'
 import { Knock } from '../Story/knock.mjs'
 import { Campaign } from './campaign.mjs'
+import { traceTrial,trialRules,tryMove } from './letter-trace.mjs'
 
 export const practiceOptions={
   to:['milion','well'], plan:['decoy','plain','relay'], ending:['cords',...Object.keys(settlements).filter(k=>k!=='cords')],
@@ -46,10 +47,24 @@ export function letterTrial(world,params,emit) {
   choose(config.to==='well'?'workers':'kin')
   const decision=choose(config.plan)
   if (!decision.ok || !c.encounter) throw Error('No street rehearsal')
-  c.trial={config,action:c.encounter,events:[]}
+  c.encounter.rules=trialRules(params)
+  c.trial=traceTrial(c.encounter,config)
   c.emit=event=>{
-    if (event.type==='dispatch' && c.trial.events.length<120) c.trial.events.push(event)
+    c.trial.note(event)
     emit?.(event)
   }
   return c
+}
+
+// Slice the CPU preview so the author can still edit or cancel a long pass.
+// A fresh campaign owns every piece of state except the read-only survey.
+export async function predictRun(world,params,way,step=()=>{},cancelled=()=>false) {
+  const c=letterTrial(world,params)
+  for (let i=0;i<30*80 && c.encounter;i++) {
+    if (cancelled()) return null
+    c.step(1/30,tryMove(c.encounter,way))
+    if (i%120===119) await step(c.trial.action.elapsed)
+  }
+  c.trial.policy=way
+  return c.trial
 }

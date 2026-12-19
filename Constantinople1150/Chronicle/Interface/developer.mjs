@@ -125,7 +125,7 @@ export function developer(app) {
   for (const [id, name] of Object.entries(names)) tabs.append(button(name, () => toggle(id), 'tab', { id }))
   toggle(app.devTab || 'camera')
   const link = (name, href) => {
-    const a = anchor(name, href + '?lang=' + app.lang, 'arrow', 'quiet')
+    const a = anchor(name, href + (href.includes('?')?'&':'?') + 'lang=' + app.lang, 'arrow', 'quiet')
     a.target = '_blank'
     a.rel = 'noopener'
     return a
@@ -136,5 +136,6 @@ export function developer(app) {
     block('row dev-links', link(t('Cast', 'Elenco'), '/workshop.html'),
       link(t('Rehearse', 'Ensaiar'), '/Tools/rehearsal.html'),
       link(t('Street', 'Rua'), '/Tools/exchange.html'),
+      link(t('Lookouts', 'Vigias'), '/?practice=letter&desk=1'),
       link(t('Story', 'História'), '/Story/editor.html'), link(t('Duels', 'Duelos'), '/Systems/lab.html'))))
 }

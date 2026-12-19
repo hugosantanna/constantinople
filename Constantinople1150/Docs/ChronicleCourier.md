@@ -46,12 +46,26 @@ The street uses the district ground in metres. `Engine/letter-road.mjs` samples 
 
 The throw begins at the player’s measured hand socket at 420 ms. The arm camera blends into the shared ballistic path over 105 ms. The decoy can hit a wall, drop to the ground and draw one nearby observer away. A successful delivery enables the reply. That reply commits the reward. A load or a second click cannot grant another one.
 
+## Lookout map
+
+Run `Develop.cmd Courier` or open [the lookout map](http://127.0.0.1:11500/?practice=letter&desk=1) with the game server running. During a letter rehearsal press F4 or click the rehearsal badge to pause on a live trace. Use **Resume** to return to that exact run. The main campaign keeps its own rules.
+
+The mint ring shows the courier. The gold diamond is the destination. Lookouts I to III have fields of view clipped to the survey. The fans show potential sight, including at night. The individual meters also account for the people in between and for noise. A hidden person can still be heard. A sprint can be heard outside a lookout’s view. The street runs left to right on the map, with a five metre scale.
+
+1. Choose the road, which letter, who carries it and what happened at the table. Try the porter at night on the well road with two decoys.
+2. **Simulate** compares walking with a guard, a sprint, using decoys or walking unguarded. Each preview runs the real movement and stamina rules with 30 inputs per second. Select a signal, throw or reach to see the moment on the map. Drag the time slider to either side. Select **Your run** to compare your own passage.
+3. Change daylight range, vision angle, hearing, pursuit speed, time out of sight or decoy range. **Game values** restores all six. **Play these settings** begins a fresh rehearsal. **Copy run** gives a link to the starting conditions. A collaborator needs the same local source and district. No save data travels in the link.
+4. **Export** saves the displayed trace as JSON with the starting choices, rules, road, patrol, outcome, events and observations. The positions are in district metres and headings are in radians. The vision slider shows a full angle in degrees. The exported `cone` is its half angle in radians. The trace samples every 100 ms plus the final tick. Long attempts keep a moving window of up to 1,201 samples and 160 events. Earlier events outside the visible window cannot be selected.
+
+Outcomes can change with footwork, frame timing and passers-by. Simulation pauses your run and uses a fresh campaign. The editor keeps at most six recent previews while open. It never writes to the campaign or draft slots. To compare just the choices and rewards, open [Two Replies](http://127.0.0.1:11500/Story/knock-lab.html).
+
 ## Checks
 
 From `Constantinople1150/Chronicle` run the following after preparing the district and cast.
 
 ```powershell
-node --test Tests/courier.test.mjs Tests/knock.test.mjs Tests/knock-label.test.mjs
+node --test Tests/courier.test.mjs Tests/letter-trace.test.mjs Tests/knock.test.mjs Tests/knock-label.test.mjs
+python -B -X utf8 Tools/field_desk.py
 python -B -X utf8 Tools/dispatch.py --profile high --hour dawn --require-cast
 python -B -X utf8 Tools/dispatch.py --to well --round 2 --build scribe --lang pt --width 390 --height 844 --output ../../Work/Chronicle/Post/Phone
 python -B -X utf8 Tools/post_audio.py --capture

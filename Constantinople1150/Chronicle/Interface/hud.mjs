@@ -48,7 +48,7 @@ export class HUD {
     this.exchange = new ExchangeMeter(app)
     this.letter = new LetterMeter(app)
     this.practice = app.practice ? button(t('Rehearsal · no save','Ensaio · sem salvar'),
-      ()=>app.open('pause'),'practice-flag',{id:'practice'}) : null
+      ()=>app.fieldDesk?.(app),'practice-flag',{id:'practice',hint:'F4'}) : null
     this.objective = block('objective', this.quest, this.trail.node, this.basket.node, this.exchange.bowl, this.follow)
     this.arrow = line('arrow-distance')
     this.waypoint = button(this.arrow, () => app.follow(), 'waypoint', { id: 'waypoint' })

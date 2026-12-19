@@ -1,0 +1,89 @@
+.field-desk {
+  --board:#0a2023;--mint:#b6ead6;color:var(--paper);color-scheme:dark;
+  margin:auto;border:1px solid #789a8d75;border-radius:6px;background:#0a1a1d;
+  width:min(1110px,96vw);max-width:96vw;max-height:95dvh;padding:0;
+  box-shadow:0 15px 90px #000b;overflow:auto;overscroll-behavior:contain
+}
+.field-desk::backdrop {background:#030d10c9;backdrop-filter:blur(4px)}
+.field-top,.field-layout {display:flex;gap:1.1rem}
+.field-top {align-items:center;justify-content:space-between;padding:.52rem 1.22rem;border-bottom:1px solid var(--edge)}
+.field-top h1,.field-top h2,.field-top .title {margin:0;font:600 2rem/1.12 var(--serif);color:#ffe5b5}
+.field-layout {padding:1rem 1.15rem 1.15rem;align-items:flex-start}
+.field-controls,.field-board {display:grid;gap:.65rem;min-width:0}
+.field-board {flex:1;grid-template-columns:minmax(0,1fr)}
+.field-controls {width:34%;background:#112a2e;padding:.85rem;border-radius:4px;border:1px solid #abd3c31c}
+.field-desk .row {gap:.53rem;align-items:center;flex-wrap:wrap}
+.field-desk .row.spread,.field-top {justify-content:space-between}
+.field-badge,.field-stat {display:flex;gap:.5rem;align-items:center;color:var(--mint);font-weight:600}
+.field-stat,.field-time {font-variant-numeric:tabular-nums;font-size:.9rem}
+.field-time {color:var(--mint);text-align:end;min-width:4rem}
+.field-map {display:block;width:100%;height:auto;border-radius:3px;border:1px solid #8ebeb14d}
+.field-playhead {display:flex;align-items:center;gap:.45rem}
+.field-clock {flex:1;min-width:0;accent-color:var(--mint);height:1.52rem;cursor:pointer}
+.field-readings {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.56rem}
+.field-watcher {display:grid;grid-template-columns:auto 1fr;gap:.16rem .52rem;align-items:center;
+  border:1px solid #8ebeb133;padding:.64rem .7rem;background:var(--board)}
+.field-person {color:#edd3a1;font:600 1.25rem/1 var(--serif)}
+.field-value,.field-read {font-size:.86rem}
+.field-watcher meter,.field-read {grid-column:1/-1;width:100%;height:1rem}
+.field-read {height:auto;color:var(--mint)}
+.field-watcher meter::-webkit-meter-bar {border:none;background:#476361;border-radius:2px}
+.field-watcher meter::-webkit-meter-optimum-value {background:#f1ad70}
+.field-take {font-weight:600;color:#ffdfab}
+.field-log {display:flex;gap:.36rem;flex-wrap:wrap;align-content:start;overflow:auto;max-height:calc(90px + .72rem)}
+.field-desk .field-log button {font-size:.85rem;background:var(--board);border:1px solid #385d5c;border-radius:4px;
+  padding:.31rem .56rem;min-height:30px;color:#c8e7d8;font-variant-numeric:tabular-nums}
+.field-desk .field-log button:hover {background:#305952}
+.field-sim {display:flex;gap:.85rem;align-items:end}
+.field-sim>*:first-child {flex:1}
+.field-status {font-size:.9rem;min-height:1.24rem;color:var(--mint)}
+.field-status input {width:100%}
+.field-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.54rem}
+.field-options label:nth-child(5) {grid-column:1/-1}
+.field-desk .setting {display:grid;grid-template-columns:minmax(0,1fr);gap:.14rem;min-width:0;font-size:.85rem}
+.field-desk .setting+label,.field-desk .range+label {border-top:0;padding-top:0}
+.field-desk select {min-width:0;max-width:100%;width:100%;font-size:.9rem;background:#0c2023;
+  border:1px solid #82aba653;border-radius:3px;min-height:2.12rem;padding:.22rem .45rem;color:var(--paper)}
+.field-desk button {cursor:pointer}
+.field-desk .quiet {min-height:1.9rem;padding:.2rem .3rem}
+.field-desk .label {font-size:.78rem;margin:0}
+.field-adjust {display:grid;gap:.32rem}
+.field-desk .range {display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.5rem;
+  width:100%;min-width:0;font-size:.86rem}
+.field-desk .range input {width:100%;min-width:44px;accent-color:#8acebe}
+.field-desk .range output {min-width:4.55rem;text-align:right;color:#ffe2ae;font-variant-numeric:tabular-nums}
+.field-desk .primary,.field-desk .secondary {justify-content:center;min-height:2.45rem;padding:.42rem .78rem}
+@media(min-width:741px) and (max-height:790px) {
+ .field-layout {padding:.64rem 1.1rem .7rem}
+ .field-controls,.field-board {gap:.44rem}
+ .field-controls {padding:.54rem .83rem}
+ .field-options {gap:.34rem .67rem}
+ .field-adjust {gap:.16rem}
+ .field-desk .range {min-height:1.65rem}
+ .field-desk .setting select {min-height:1.97rem}
+ .field-log {max-height:calc(60px + .36rem)}
+ .field-top {padding-block:.37rem}
+}
+@media(max-width:950px) {
+ .field-layout{gap:.75rem;padding:.8rem}
+ .field-controls {width:37%}
+ .field-watcher {padding:.45rem .38rem}
+ .field-desk .range {grid-template-columns:minmax(0,auto) minmax(3.1rem,1fr) auto;gap:.26rem}
+}
+@media(max-width:740px) {
+ .field-layout {flex-direction:column}
+ .field-board,.field-controls {width:100%}
+ .field-top {position:sticky;top:0;background:#091e20;z-index:1;padding:.5rem .8rem}
+ .field-top h1,.field-top h2,.field-top .title {font-size:1.62rem}
+ .field-sim {gap:.54rem}
+ .field-watcher {display:flex;flex-direction:column;align-items:start;gap:.28rem}
+ .field-readings {gap:.32rem}
+ .field-read,.field-value {font-size:.8rem;line-height:1.15}
+ .field-stat {font-size:.82rem}
+ .field-desk .setting {font-size:.83rem}
+ .field-desk .field-log button {min-height:38px}
+ .field-log {max-height:calc(114px + .72rem)}
+ .field-desk .quiet {min-height:38px}
+ .field-desk select {min-height:40px}
+ .field-desk .range input {height:2rem}
+}

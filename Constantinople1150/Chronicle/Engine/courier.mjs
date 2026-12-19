@@ -10,7 +10,7 @@ import { witnesses } from './witnesses.mjs'
 export const delivery = Object.freeze({
   reach:.82, contact:.42, grab:.90, signal:1.10, warn:.55, throw:1.08,
   check:2, doorstep:1.53, notice:8.6,
-  ear:9.25, chase:4.58, remember:1.20, abandon:5.15, decoy:8.8, read:3.9
+  ear:9.25, chase:4.58, remember:1.20, abandon:5.15, decoy:8.8, read:3.9, cone:1.08
 })
 const tick = 1/HZ
 const pursuing = n => n.mode==='signal' || n.mode==='chase' || n.mode==='reach'
@@ -42,6 +42,7 @@ export function screenBetween(n,p,bodies) {
 export class Courier {
   constructor({ ground, sites, player, game, view, street, challenge, people=[], hour='day' }) {
     this.type='courier'
+    this.rules=delivery
     Object.assign(this,{ground,sites,player,game,view,street,challenge,hour})
     this.destination=sites[challenge.to]
     this.road=new LetterRoad(ground,player,this.destination)
@@ -136,6 +137,7 @@ export class Courier {
       this.fraction-=tick
       this.elapsed=++this.tick*tick
       this.update()
+      if (this.record && (this.tick%10===0 || this.outcome)) this.record(this)
     }
   }
 
@@ -196,14 +198,14 @@ export class Courier {
   notice(n) {
     const p=this.player, gap=n.gap
     const dark=this.hour==='night'
-    const range=delivery.notice*(dark ? .76 : 1)
-    n.visible=gap<delivery.ear && this.ground.trace(n,p)===1
+    const range=this.rules.notice*(dark ? .76 : 1)
+    n.visible=gap<Math.max(this.rules.ear,range) && this.ground.trace(n,p)===1
     n.cover=n.visible ? screenBetween(n,p,this.bodies) : 0
     if (pursuing(n)) return
     const face=Math.abs(angleGap(n.a,bearing(n,p)))
     const close=gap<1.42, loud=this.speed>2.68
-    const sight=n.visible && gap<range && (face<1.08 || close)
-    const heard=n.visible && (loud || (close && this.speed>.45))
+    const sight=n.visible && gap<range && (face<this.rules.cone || close)
+    const heard=n.visible && gap<this.rules.ear && (loud || (close && this.speed>.45))
     const show=this.hand?.action==='check_letter'
     const seen=sight && n.cover<.87
     let rise=0
@@ -215,10 +217,12 @@ export class Courier {
         close ? .55 : this.speed<.22 ? 0 : clamp(this.speed/1.81,.48,1.3)*.34
       rise=(close ? 1.13 : .21+.53*(1-gap/range))*pace*clarity
     }
-    if (heard) rise=Math.max(rise,loud ? .52+.55*(1-gap/delivery.ear) : .28)
+    if (heard) rise=Math.max(rise,loud ? .52+.55*(1-gap/this.rules.ear) : .28)
     // Time to recognise a visitor, separate from the subsequent warning.
     // The plain letter buys extra time before the hand signal begins.
     const grace=this.challenge.grace
+    n.seen=seen
+    n.heard=heard
     n.noticing=rise>0
     n.attention=clamp(n.attention+tick*(rise ? rise/(1.01+grace*.47) : -.62),0,1)
     if (n.attention>=1) {
@@ -272,7 +276,7 @@ export class Courier {
       this.cue('chase',n)
     }
     n.lost=!n.visible || n.cover>.83 ? n.lost+tick : 0
-    if (n.lost>delivery.remember || this.elapsed-n.started>delivery.abandon || n.gap>11.6) {
+    if (n.lost>this.rules.remember || this.elapsed-n.started>delivery.abandon || n.gap>Math.max(11.6,this.rules.notice+1)) {
       n.attention=0
       wait(n,'rest',4.2)
       this.cue('slipped',n)
@@ -283,7 +287,7 @@ export class Courier {
       if (!this.grab && n.last) this.approach(n,n.last,2.87,.29)
       return
     }
-    if (this.approach(n,p,delivery.chase,delivery.reach)) {
+    if (this.approach(n,p,this.rules.chase,delivery.reach)) {
       this.grab=n
       n.a=bearing(n,p)
       p.a=bearing(p,n)
@@ -322,7 +326,7 @@ export class Courier {
 
   distract(drop) {
     const candidates=this.watchers.filter(n=>['search','back','patrol','signal','chase'].includes(n.mode)
-      && (n.mode!=='chase' || n.gap>2.4) && distance(n,drop)<=delivery.decoy && this.ground.trace(n,drop)===1)
+      && (n.mode!=='chase' || n.gap>2.4) && distance(n,drop)<=this.rules.decoy && this.ground.trace(n,drop)===1)
     const weight=n=>distance(n,drop) - (pursuing(n) ? 2.1 : n.attention)
     const n=candidates.sort((a,b)=>weight(a)-weight(b))[0]
     if (n) {

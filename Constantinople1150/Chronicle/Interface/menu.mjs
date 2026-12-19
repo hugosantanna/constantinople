@@ -206,6 +206,7 @@ export function pause(app) {
   const c = app.c
   return page(app, t('Paused', 'Em pausa'),
     block('stack', menuItem(t('Resume', 'Continuar'), () => app.play(), 'resume', true),
+      app.practice && menuItem(t('Lookout map','Mapa dos vigias'),()=>app.fieldDesk?.(app),'field'),
       app.practice && menuItem(t('Restart delivery', 'Reiniciar entrega'),()=>app.begin({}),'restart'),
       c.encounter ? menuItem(c.knock?.active ? t('Bring the letter back', 'Trazer a carta de volta') : t('Step away', 'Sair de cena'), () => {
         app.play()

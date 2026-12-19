@@ -18,6 +18,8 @@ The default Unreal project and release launcher remain as described in the [sour
 | `Develop.cmd Workshop` | Inspect the cast, stage a performance, compare costumes and export a character recipe. |
 | `Develop.cmd Rehearse` | Scrub the [dialogue performance](Constantinople1150/Docs/ChroniclePerformance.md), compare gaze and lip movement, and copy a take. |
 | `Develop.cmd Street` | [Rehearse a block or pursuit](Constantinople1150/Docs/ChronicleTable.md#street-rehearsal), record a take and send a collaborator the exact frame. |
+| `Develop.cmd Letters` | [Rehearse the letters](Constantinople1150/Docs/ChronicleKnock.md), compare the replies, then trace the cost to each household. |
+| `Develop.cmd Courier` | [Tune the lookouts](Constantinople1150/Docs/ChronicleCourier.md#lookout-map), test a route and take the letter through the street in person. |
 | `Develop.cmd Basket` | Test the [woven basket](Constantinople1150/Docs/ChronicleBasket.md) in the hand and inspect the construction of the sleeve. |
 | `Develop.cmd Story` | Write, validate and rehearse a story draft in a separate save space. |
 | `Develop.cmd Grade` | Review light and lens settings at fixed cameras or along the bakery walk. |
