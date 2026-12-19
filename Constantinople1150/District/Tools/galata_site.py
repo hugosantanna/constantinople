@@ -7,12 +7,12 @@ rectangle's azimuth and the height of its platform are interpretations.
 from math import cos, sin, radians, hypot, atan2, degrees
 from stonework import local, rot, ROOT, inspection, stop, writebytes
 from panorama import SEA
+from galata_sight import GENOESE, ROAD_VIEW
 
 # Museum footprint and reconstructed rectangle, east and south in
 # City/Source/geography.py's AEQD. Derived with © OpenStreetMap
 # contributors (ODbL) and Sağlam fig. 1–2, 2024. See Docs/Galata.md.
 # The two Wikidata POIs serve as independent cross-checks only.
-GENOESE = (-486.7, -1921.4)
 BYZANTINE = (-293.55, -1565.98)
 HILL = local(*GENOESE)
 FORT = local(*BYZANTINE)
@@ -76,7 +76,7 @@ def views():
     inspection('GalataChain',trial)
     # Approach on foot. Use the real player's closest lens to check
     # what clears the roofs from this flat landing in Sea Road.
-    x,y,z=140.408,-276.096,-2.462
+    x,y,z=ROAD_VIEW
     pitch,yaw=angle((x,y,z+1.699),on_hill(0.,0.,44.))
     inspection('GalataRoad',[
         stop('Road',x,y,z,pitch,yaw,1.84),

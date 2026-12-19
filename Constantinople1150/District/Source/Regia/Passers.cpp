@@ -12,6 +12,7 @@
 #include "CollisionQueryParams.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Crc.h"
 #include "Serialization/MemoryReader.h"
 
 FTransform3f FRegiaTrack::At(float Phase,int32 Bones,int32 Index) const
@@ -463,7 +464,8 @@ FString APassers::MotionReport() const
     for(int32 J=0;J<Games.Num();++J)
         Play+=FString::Printf(TEXT("game.%d=%d,%d\n"),J,Games[J].Handovers,Games[J].Footfalls);
     Play+=FString::Printf(TEXT("cooperStrikes=%d\nsweepingFrames=%d\nbaleFrames=%d\npitcherFrames=%d\nbaleMetres=%.3f\npitcherMetres=%.3f\n"),Strikes,BroomFrames,PorterFrames,JugFrames,PorterTravel*.01,JugTravel*.01);
-    return Play+FString::Printf(TEXT("laneResidents=%d\nhomecomings=%d\nworkStops=%d\ninsideAtHome=%d\n"),Residents,Arrivals,Working,Inside)+
+    return Play+FString::Printf(TEXT("visitCount=%d\nvisitCrc32=%08X\n"),Neighbours.Num(),FCrc::MemCrc32(Visits.GetData(),Visits.Num()))+
+        FString::Printf(TEXT("laneResidents=%d\nhomecomings=%d\nworkStops=%d\ninsideAtHome=%d\n"),Residents,Arrivals,Working,Inside)+
         FString::Printf(TEXT("ovenTrips=%d\novenTravelM=%.2f\nwindowTrips=%d\nvisitorRig=%d\nhandoffGapCm=%.3f\n"),OvenTrips,OvenTravel*.01f,WindowTrips,HasVisitor()?1:0,HandoffGap)+
         FString::Printf(TEXT("handovers=%d\nrunnerFootfalls=%d\n"),Games.IsEmpty()?0:Games[0].Handovers,RunnerSteps)+
         FString::Printf(TEXT("torchFrames=%d\ntorchGripErrorCm=%.4f\nwatchFrames=%d\npeakTorches=%d\nwatchMetres=%.3f\n"),TorchFrames,TorchMiss,StreetTorches,PeakTorches,TorchTravel*.01)+

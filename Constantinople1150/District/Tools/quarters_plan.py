@@ -18,6 +18,7 @@ from shapely.strtree import STRtree
 
 import district_land as land
 import landmark_sites as sites
+from galata_sight import foreground
 from stonework import rot, seedfor
 
 
@@ -272,8 +273,11 @@ def plan(actors=(), meshes=None, *, with_blocks=False):
     reserved = protected()
     outliers = existing(actors, meshes, reserved)
     barriers = [reserved, *outliers]
+    # Keep the preview from the lower road without moving either anchor.
+    # A skyline limit belongs to houses and trees, never to paving.
+    skyline = foreground(sites.local)
     blocks, candidates = propose(source)
-    lots, stats = fit(candidates, blocks, STRtree(barriers))
+    lots, stats = fit(candidates, blocks, STRtree([*barriers, skyline]))
     stats.update(blocks=len(blocks), sourceRoads=len(source.street_pois),
                  reservations=len(sites.reservations()), outliers=len(outliers))
     data = lots, stats, source.street_pois, barriers

@@ -38,6 +38,8 @@ def flight(streets):
         view('SouthGap',17.93,114.82,67.91,-14.,101.),
         view('Backs',-133.,-74.,29.5,-24.,-131.,73.),
         low('CisternLane',-254.3,-6.2,1.96,6.,-28.),
+        low('Trellis',-221.27,-38.91,1.65,2.,78.),
+        low('MarketReturn',-240.7,-19.48,1.7,5.,8.),
         low('Joinery',-197.25,-62.86,1.96,9.,158.,81.),
         low('StreetBend',-270.15,17.98,2.06,5.,-146.),
         low('Hips',-231.,-5.,14.53,-18.,-103.,71.),
@@ -96,7 +98,8 @@ def build():
         if key in paths:
             row['access'] = paths[key]
     views = flight(streets)
-    furniture = furnish.build(lots,blocks,streets,survey,barriers,views)
+    upright = [*barriers,planner.foreground(planner.sites.local)]
+    furniture = furnish.build(lots,blocks,streets,survey,upright,views)
     count = Counter(r[0] for r in chunks[start:])
     stats.update(homes=sum(q.levels>0 for q in lots),
                  closeHomes=sum(q.levels>0 and q.near for q in lots),
