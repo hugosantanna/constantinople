@@ -45,6 +45,16 @@ def facing(p,w,top):
     for j in range(2):
         u=p.rng.uniform(-.4,.33)*w
         joint(p,u,.162,.257 if j else .046,2+p.rng.randrange(4))
+    # Broken, damp bedding under the lowest courses carries ground cover
+    # in patches. A separate seed keeps the authored brick repairs intact.
+    for j in (0,1,2,3):
+        x=(.163+.167*j-.5)*w
+        t=.5+.5*sin(.719*p.x+1.362*p.y+3.182*j)
+        if t<.391:continue
+        u=p.sub(x,.157,-.017,j*67.)
+        u.instance('Fern'+str(j),0.,0.,.017,13*j,k=.537+.744*t,limit=45.)
+        if t>.786:
+            u.instance('ReedTuft'+str(j),.03,.04,.036,k=.611*t,limit=63.)
     for h in (1.223,3.672,5.821,8.712,10.422):
         if h+.53>top:break
         p.box('OldBrick',0,.004,h,w,.096,.449,.012,c=.804,offset=True)

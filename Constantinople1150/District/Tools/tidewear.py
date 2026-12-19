@@ -165,7 +165,7 @@ def channel():
     n=u.shape[1]
     j=np.arange(u.size).reshape(u.shape)[:-1,:-1].ravel()
     faces=np.vstack([j[:,None]+np.array([0,1,n]),j[:,None]+np.array([n,1,n+1])])
-    p=Piece('PebbleBed',df=False,cast=False,nanite=False)
+    p=Piece('PebbleBed','Solid',df=False,cast=False,nanite=False)
     p.raw('Gravel',pos,normals,pos[:,:2]/2.61,faces,(colors*255.).astype('u1'))
     p.save()
 
@@ -213,6 +213,9 @@ def skerries():
             z=1.3-.109*(v-16.)+.033*(abs(u)-42.)+rng.uniform(-.316,.246)
             stone(u,v,z,w,w*rng.uniform(.61,1.26),w*.671,j)
         p.mesh.flush()
+    from foreshore import naturalise
+    naturalise(stone,rocks)
+    p.mesh.flush()
     for j in range(146):
         u=rng.uniform(-31.,33.)
         v=rng.uniform(29.55,37.)

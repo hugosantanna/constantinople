@@ -2,7 +2,7 @@
 from math import atan2,degrees
 from headwalk import APPROACH,ROUND,surface
 from shore_plan import HIGH,WHARF,YAW,ROAD,APRON,TOE,BERTH,shore,reference
-from stonework import inspection,stop
+from stonework import inspection,stop,emit,OUT
 
 
 def at(label,u,v,dz=0.):
@@ -41,8 +41,16 @@ def routes():
           'Landing':(YAW+104.,6.),'Jetty':(YAW+42.,-5.),'Piles':(YAW+153.,-13.),
           'Quay':(YAW,-5.),'Stairs':(YAW+90.,-7.),'FromDock':(YAW-99.,4.),
           'HomeNorth':(118.,3.1)}
-    follow('ManganaWalk',trip,False,look)
-    follow('ManganaDusk',trip,True,look)
+    # Use the actual route boundaries to profile the same walk on either
+    # side of dusk. Keep the quay interval separate from the inland roads.
+    street=len(path)-len(ROAD)
+    pier=len(path)
+    climb=pier+len(outward)+len(home)
+    sections=[[0,street,'Upper'],[street,pier,'Downhill'],[pier,climb,'Landing'],
+              [climb,climb+len(ROAD),'Uphill'],[climb+len(ROAD),len(trip),'Home']]
+    for name in ('ManganaWalk','ManganaDusk'):
+        follow(name,trip,name=='ManganaDusk',look)
+        emit(OUT/(name+'Sections.json'),sections)
     follow('Moorings',[at(*k) for k in [
         ('Postern',0,-7.),('_Lintel',0,4.),('CartTrack',-6.9,8.),('Below',-6.9,23.682),
         ('Fish',-20.3,24.451),('Berth',-20.3,41.891),('_End',-20.3,25.386),
@@ -77,8 +85,9 @@ def routes():
     for label,dusk in [('ShoreViews',False),('ShoreDusk',True),('ShoreShoulder',False)]:
         inspection(label,[stop(name,x,y,z,pitch,yaw,2.97,True,dusk)+[76.]
                           for name,x,y,z,yaw,pitch in angles])
-    inspection('TideWatch',[stop(name,x,y,z,pitch,yaw,5.,True)+[76.]
-              for name,x,y,z,yaw,pitch in angles if name in ('Water','OverSea','Merchant','Piles')])
+    film={name:(x,y,z,pitch,yaw) for name,x,y,z,yaw,pitch in angles}
+    inspection('TideWatch',[stop(name,*film[name],5.,True)+[76.]
+              for name in ('Apron','Keel','Piles','Fishing','Mooring','OverSea')])
 
 
 if __name__=='__main__':routes()

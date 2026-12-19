@@ -1,5 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
+#include "QuayBasin.h"
 
 class UWorld;
 class UMaterialInstanceDynamic;
@@ -12,6 +13,9 @@ struct FImmersion
     double LastEntry=-10.;
     float WetSeconds=0.f;
     float SurfaceOffsetCm=0.f;
+    int32 RidingSamples=0;
+    double LowWaterCm=0.,HighWaterCm=0.,AngularSpeed=0.,TravelCm=0.;
+    FVector AfloatAt=FVector::ZeroVector;
 };
 
 // Metres in the exported model, centimetres at the physics boundary.
@@ -20,13 +24,14 @@ struct FImmersion
 class FHarbourWater
 {
 public:
-    void Discover(UWorld* World);
+    void Discover(UWorld* World,UInstancedStaticMeshComponent* Spray,const TArray<FVector>& Breakers);
     void Advance(UWorld* World,const FVector& Listener,float Dt);
     bool Immerse(UStaticMeshComponent* Body,FName Surface,FName Kind,float Mass,float Dt,FImmersion& State);
     bool NearWater(const FVector& At) const;
     double Level(const FVector& P) const;
     FString Report() const;
     bool BoatsReady() const;
+    bool FieldReady() const {return Basin.Verified();}
     bool HasSurface() const {return Sea.IsValid();}
     int32 Entries=0,Sunken=0,WakeSignals=0;
 private:
@@ -48,15 +53,8 @@ private:
         FVector Flow=FVector::ZeroVector;
     };
     FSample SurfaceAt(const FVector& At) const;
-    struct FDisturbance
-    {
-        FVector2D XY=FVector2D::ZeroVector;
-        double Born=-20.,Power=0.;
-    };
-    FDisturbance Impacts[6];
+    FQuayBasin Basin;
     TWeakObjectPtr<UMaterialInstanceDynamic> Sea;
     double Seconds=0.;
-    int32 NextImpact=0;
     bool InBasin=false;
-    void Displace(const FVector& At,double Power);
 };

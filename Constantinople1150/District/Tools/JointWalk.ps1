@@ -151,7 +151,9 @@ foreach($entry in $plan){
                         'peakResidents','shortestArmCm','orders','portraitGaps','grabs','throws','drops',
                         'pushes','smashes','peakPieces','pieces','carryMissCm','thirdPerson','waits',
                         'movingActors','nearestSolidCm','longestStallSec','auditSamples',
-                        'waterEntries','sunken','ripples','boat0','boat1','boat2','boat3'){
+                        'waterEntries','sunken','ripples','boat0','boat1','boat2','boat3',
+                        'bedGapCm','claySpeedCmSec','wetCells','solidCells','waterSteps','clippedHeights',
+                        'fieldUploads','peakWaveCm','travelMetres','foam','spray','landed','heardEntries'){
             if($data.ContainsKey($key)){$result[$key]=$data[$key]}
         }
         if($launchError){
@@ -170,6 +172,22 @@ foreach($entry in $plan){
             if($data.grabs -ne '2' -or $data.throws -ne '2' -or [int]$data.waterEntries -lt 2 -or
                [int]$data.ripples -lt 2 -or $data.comment -notlike 'Floating wood *submerged clay *'){
                 throw 'Missing bucket, jug or water impacts'
+            }
+            if($data.ContainsKey('waterSteps')){
+                # The game checks unrounded distances and fluid limits. The
+                # report must also demonstrate contact with the seabed and
+                # that the displaced water and spray actually moved.
+                foreach($key in 'bedGapCm','claySpeedCmSec','peakWaveCm','travelMetres','foam'){
+                    if($data[$key] -notmatch '^-?\d+\.\d+$'){throw "Missing sea measurement $key"}
+                }
+                if([Math]::Abs([double]$data.bedGapCm) -gt 8 -or [double]$data.claySpeedCmSec -gt 6 -or
+                   [int]$data.waterSteps -le 0 -or [int]$data.wetCells -le 0 -or $data.clippedHeights -ne '0' -or
+                   [int]$data.spray -le 80 -or $data.landed -ne $data.spray -or
+                   [double]$data.travelMetres -lt 1.1 -or [double]$data.peakWaveCm -lt .7 -or [double]$data.foam -lt .12){
+                    throw 'Check the seabed landing, displacement and returning spray'
+                }
+            }else{
+                Write-Warning 'Earlier water model. This test covers flotation and moorings only.'
             }
             # BoatsReady checks the unrounded floats before printing this report.
             # Require all four series with actual motion and no emergency resets.

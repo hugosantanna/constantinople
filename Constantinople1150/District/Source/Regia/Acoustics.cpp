@@ -261,10 +261,21 @@ void URegiaAcoustics::Foot(const FVector& Location,float Speed,int32 Step)
 }
 void URegiaAcoustics::Work(FName Cue,const FVector& Location,float Volume)
 {
-    if(!bActive||FVector::DistSquared(Location,LastEye)>FMath::Square(582.))return;
+    if(!bActive)return;
+    // A throw clears the rail and lands beyond the close handling radius.
+    // Keep dry contacts local and let a water entry carry across a berth.
+    const bool Entry=Cue==TEXT("WaterEntry");
+    const double Range=FVector::Dist(Location,LastEye);
+    if(Range>(Entry?1547.:582.))return;
     if(auto* S=Wave(Cue))
     {
-        UGameplayStatics::PlaySoundAtLocation(Mode,S,Location,Volume,Dice.FRandRange(.945f,1.048f),0.f,Near);
+        const float Pitch=Dice.FRandRange(.945f,1.048f);
+        UGameplayStatics::PlaySoundAtLocation(Mode,S,Location,Volume,Pitch,0.f,Entry?Lane.Get():Near.Get());
+        if(Entry)
+        {
+            ++SplashCount;
+            if(bRecord)SplashAudit+=FString::Printf(TEXT("splash.%d=%.5f,%.5f,%.1f\n"),SplashCount,Time,Pitch,Range);
+        }
         ++Events;
     }
 }
@@ -302,5 +313,6 @@ void URegiaAcoustics::Close(const FString& Folder)
 FString URegiaAcoustics::Report() const
 {
     return FString::Printf(TEXT("mixed=%d\nroad=%d\nstone=%d\nnave=%d\nwood=%d\npeakEmitters=%d\notherFeet=%d\nsignals=%d\n"),
-        int32(bActive),Footprints[0],Footprints[1],Footprints[2],Footprints[3],Peak,Nearby,Events);
+        int32(bActive),Footprints[0],Footprints[1],Footprints[2],Footprints[3],Peak,Nearby,Events)+
+        FString::Printf(TEXT("heardEntries=%d\n"),SplashCount)+SplashAudit;
 }

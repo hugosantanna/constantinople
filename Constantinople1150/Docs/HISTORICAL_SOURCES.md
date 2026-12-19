@@ -169,3 +169,9 @@ B for the single arched bay per pier and marble parapets in the original scheme.
 | [Glass finds at the Pantokrator and Chora, p. 101](https://omphale.arthistory.wisc.edu/pdf/Sardis_R6.pdf#page=125) and [Francesca Dell’Acqua on the two assemblages](https://www.iris.unisa.it/handle/11386/1633521) | A comparison when considering coloured lights in secular windows. | B for decorated window glass in Constantinople. An attribution to the foundation period at the Pantokrator, around 1126, does not date every fragment. Find context, original opening, panel layout and painters are distinct questions. E for a narrative window in this palace. No change to Hagia Sophia follows from this comparison. |
 
 The oyster follows the textual evidence recorded above. Its placement near a screened opening lets a visitor see the edge of the shell in raking light. All new forms are original procedural models. No publication figure, museum image, scan or translation is embedded in the game.
+
+## The Bosporus descent and Mangana · 19 December 2026
+
+[The upper district](Headland.md) records the chronology and analogies for the garden, chapel, lodging house, wine shop and ordinary streets. The paths, ownership, vacancies and hours of occupation are artistic choices **D**. The street survey is a game measurement.
+
+[The Mangana landing](Mangana.md#what-is-known) separates the **B** gate location, the **C** possibility of a landing serving St George and the **E** decision to place a pier at this postern. The comparison vessels are the Serçe Limanı freighter and Yenikapı 12. No vessel represented here is identified with this location. The references, dimensions, alternatives and asset rights are in the same entry. The approximate surface current uses modern observation by analogy **C**. The strength of that flow, the seabed, weathering and wave conditions are **D**. The water simulation is an interpretive model for exploration.

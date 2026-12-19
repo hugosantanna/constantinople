@@ -52,7 +52,7 @@ def checked_stock(w):
             j=np.argmax(abs(diff))
             errors.append((key,'floor',probe.names[ids[j]],round(float(diff[j]),3)))
     assert len(allstock)>=100 and len(set(p[0] for p in allstock))==len(allstock)
-    for label in ['QuayShoulder','QuayTrade','SeaDrop','DockGoods','ShoreViews']:
+    for label in ['QuayShoulder','QuayTrade','SeaDrop','SeaFilm','DockGoods','ShoreViews']:
         for pose in route(label):
             d,key=min((shape.distance(Point(pose[1:3])),k) for k,shape,_,__ in allstock)
             if d<.32:errors.append((label,pose[0],key,round(d,3)))

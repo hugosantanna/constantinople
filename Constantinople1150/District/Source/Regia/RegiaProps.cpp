@@ -2,6 +2,7 @@
 #include "DistrictMode.h"
 #include "Acoustics.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -16,6 +17,14 @@
 ARegiaProps::ARegiaProps()
 {
     SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Market")));
+    Spray=CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Spindrift"));
+    Spray->SetupAttachment(RootComponent);
+    Spray->SetMobility(EComponentMobility::Movable);
+    Spray->SetCanEverAffectNavigation(false);
+    Spray->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Spray->SetGenerateOverlapEvents(false);
+    Spray->SetCastShadow(false);
+    Spray->bAffectDistanceFieldLighting=false;
     Hand=CreateDefaultSubobject<UPhysicsHandleComponent>(TEXT("Grip"));
     Hand->SetInterpolationSpeed(18.f);
     Hand->SetLinearStiffness(2650.f);
@@ -108,10 +117,25 @@ bool ARegiaProps::Stock(const TArray<UStaticMesh*>& Models,const FString& Manife
 #endif
 }
 
+bool ARegiaProps::EquipShore(UStaticMesh* Drop,const TArray<FVector>& Breakers)
+{
+#if WITH_EDITOR
+    if(!Drop||Breakers.IsEmpty()||Breakers.Num()>4096)return false;
+    for(const FVector& P:Breakers)if(P.ContainsNaN()||P.Z<=0.||P.Z>6.)return false;
+    Modify();
+    Spray->Modify();
+    Spray->SetStaticMesh(Drop);
+    ShoreBreakers=Breakers;
+    return true;
+#else
+    return false;
+#endif
+}
+
 void ARegiaProps::BeginPlay()
 {
     Super::BeginPlay();
-    Harbour.Discover(GetWorld());
+    Harbour.Discover(GetWorld(),Spray,ShoreBreakers);
     Props.Reserve(Places.Num());
     State.SetNum(Places.Num());
     for(int32 Id=0;Id<Places.Num();++Id)
@@ -416,7 +440,8 @@ void ARegiaProps::Impacts()
         NoSoundUntil=Now+.038;
         const FName Cue=Breaks?FName(TEXT("ClayBreak")):
             FName(*FString::Printf(TEXT("Tap_%s"),*Def.Surface.ToString()));
-        if(District.IsValid()&&District->Acoustics)
+        const bool Submerged=S.Immersion.Wet&&S.Immersion.SurfaceOffsetCm<-30.f;
+        if(!Submerged&&District.IsValid()&&District->Acoustics)
             District->Acoustics->Work(Cue,HitInfo.Point,Breaks?.91f:FMath::Clamp(HitInfo.Speed/688.f,.13f,.78f));
         ++Taps;
         if(Breaks)
