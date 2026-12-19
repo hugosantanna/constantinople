@@ -182,6 +182,22 @@ def makeparent(label,r):
         setprops(master,blend_mode=u.BlendMode.BLEND_TRANSLUCENT,translucency_lighting_mode=u.TranslucencyLightingMode.TLM_SURFACE)
         plug(scalar('Clarity',.34),'OPACITY')
     if r.get('cutout'):setprops(master,blend_mode=u.BlendMode.BLEND_MASKED,opacity_mask_clip_value=.39)
+    if r.get('lykosMask'):
+        # Only the four remote night costumes use this transition. A plain
+        # actor without custom data is solid, including those in the crypt.
+        setprops(master,blend_mode=u.BlendMode.BLEND_MASKED,opacity_mask_clip_value=.5)
+        dissolve=expr('ScalarParameter',1,parameter_name='LykosDissolve',default_value=0.,
+                      use_custom_primitive_data=True,primitive_data_index=0)
+        pixel=expr('ScreenPosition',0)
+        x=expr('ComponentMask',1,r=True,g=False,b=False,a=False)
+        y=expr('ComponentMask',1,r=False,g=True,b=False,a=False)
+        wire((pixel,'PixelPosition'),x,'')
+        wire((pixel,'PixelPosition'),y,'')
+        # Stationary interleaved gradient noise in screen pixels. No new
+        # textures or per-figure dynamic material instances are required.
+        seed=add(mul(x,.06711056,2),mul(y,.00583715,2),3)
+        noise=op('Frac',mul(52.982,op('Frac',seed,col=4),5),col=6)
+        plug(add(add(noise,.5,7),mul(dissolve,-1.,6),8),'OPACITY_MASK')
     if r.get('foliage'):setprops(master,shading_model=u.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
     v=expr('VertexColor',2)
     pigment=vector('Pigment',[1.,1.,1.])
@@ -414,6 +430,8 @@ materials={}
 version='Finish_v01'
 def use(name,r):
     key=matfolder+'MI_'+name
+    if r.get('person') and name in ('LykosMarrow','LykosSackcloth','LykosScale','LykosCold','LykosEmber'):
+        r=dict(r,lykosMask=True)
     label='M_Stone'+''.join('_'+tag for field,tag in [('colorMap','C'),('normalMap','N'),('armMap','M'),('fine','Detail'),('glow','Glow'),('both','Shell'),('cutout','Mask'),('foliage','Leaf'),('thin','Glass'),('sunGlass','SunGlass')] if r.get(field))
     sig=hashlib.sha256((version+json.dumps(r,sort_keys=True)).encode()).hexdigest()
     if r.get('colorMap')=='Smalt_C':
@@ -434,6 +452,7 @@ def use(name,r):
     if r.get('litWeave'):label+='_Veil'
     if r.get('weathered'):label+='_Weather01'
     if r.get('person'):label+='_Portrayal'
+    if r.get('lykosMask'):label+='_LykosMask01'
     if r.get('face'):label+='_Visage'
     if r.get('streetRelief'):
         label+='_'+r['streetRelief']
