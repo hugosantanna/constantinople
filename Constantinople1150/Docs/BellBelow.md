@@ -94,11 +94,12 @@ Use **Develop.cmd Shell** from the repository root. Change the Windows path to t
 
 ```powershell
 $tools = './Constantinople1150/District/Tools'
-$windows = './Constantinople1150/DistrictBuildDevChapterOne/Windows'
+$windows = './Constantinople1150/DistrictBuildDevChapterOneUI/Windows'
 $group = 'Chapter' + (Get-Date -Format yyyyMMddHHmmss)
 python -B -X utf8 "$tools/check_regia_layout.py" --target both
 & "$tools/Yard.ps1" -Windows $windows -Group $group -Shot Check
-& "$tools/Yard.ps1" -Windows $windows -Group $group -Shot TestPause -Step 3
+& "$tools/Yard.ps1" -Windows $windows -Group $group -Shot TestPause -Step 6
+& "$tools/Yard.ps1" -Windows $windows -Group "${group}PT" -Shot TestPause -Step 6 -Portuguese
 & "$tools/Yard.ps1" -Windows $windows -Group $group -Shot TestCampaign -Step 120
 & "$tools/Yard.ps1" -Windows $windows -Group "${group}PT" -Shot TestCampaign -Step 120 -Portuguese
 python -B -X utf8 "$tools/campaign_board.py" $group --route map --output "./Work/Reviews/$group"
@@ -112,3 +113,19 @@ Read the result and sampled images in `District/Checks/Yard/<group>/<shot>`. **T
 **TestPause** covers keyboard and controller input, saved look settings, timer suspension, confirmation defaults, a return to the street and opening equipment during training. **TestPause**, **Valley** and **TestChapter** also accept `-LogicOnly` with a Windows package. On a rendered run inspect mouse hover, slider endpoints and the weapon chosen for the next bout. Manually verify physical controls on a live build before release.
 
 For uninterrupted chapter footage use `-Shot TheBell -Step 1 -Mix`. Run `python -B -X utf8 "$tools/chapter_audit.py" $group` on that take to check the recorded stems and scene timing. A standalone valley preview or movie skips the bakery prerequisite and cannot substitute for the continuous test.
+
+### Reviewing controls and encounters
+
+Recheck a saved controls run with `& "$tools/YardEvidence.ps1" -Shot TestPause -Group $group`. The reader compares the action sequence to the native test, checks the stopped clocks and computes camera movement independently from both input samples. The rendered test also stages a different weapon in the equipment screen.
+
+Use `chapter_balance.py` with **Check** from a build that includes the expanded encounter test. A defeat ends the current wave. All three rooms start fresh. Only the two extra Keeper attempts allow a red flask below 51% health. The last attempt also uses the first equipped attack spell. Measure the spells actually released. Counting every mana cost would include elemental weapon strikes.
+
+```powershell
+python -B -X utf8 "$tools/chapter_balance.py" --group $group --output "./Work/Reviews/$group/Encounters.html"
+```
+
+For a bilingual guide, capture both **TestPause** and **TestCampaign** in each group as above. Use Python with Pillow and ReportLab. Supply the revision that produced the packaged game. The guide takes five views from each campaign and one settings screen from each controls run. It omits the endings.
+
+```powershell
+python -B -X utf8 "$tools/chapter_guide.py" $group "${group}PT" $buildRevision "./Work/Reviews/$group/FirstJourney.pdf"
+```
