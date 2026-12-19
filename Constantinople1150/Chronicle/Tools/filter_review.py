@@ -25,7 +25,7 @@ OUT = WORK / 'Chronicle' / 'Filters'
 ENGINE = Path(__file__).resolve().parent.parent / 'Engine'
 CAMERAS = ['WalkFilm.Light', 'WalkFilm.Road', 'Bread.Door', 'Bread.Inside',
            'Weavers.Yard', 'Exchange.Stalls']
-MODULES = ['finish.mjs', 'lighting.mjs', 'surfaces.mjs', 'district.mjs', 'assets.mjs']
+MODULES = ['finish.mjs', 'lighting.mjs', 'surfaces.mjs', 'district.mjs', 'assets.mjs', 'lens.mjs']
 cv2.setNumThreads(1)
 
 
@@ -54,7 +54,7 @@ def module_source(page, reference, lighting, snapshot=None):
     if lighting:
         dependencies.extend((OUT / lighting).glob('illumination-*.mjs'))
     for filename in sorted(set(MODULES + [f.name for f in dependencies])):
-        folder = lighting if filename != 'finish.mjs' else reference
+        folder = reference if filename in ('finish.mjs', 'lens.mjs') else lighting
         src = OUT / folder / filename if folder else ENGINE / filename
         if not src.exists() and filename not in MODULES[:3]:
             src = ENGINE / filename

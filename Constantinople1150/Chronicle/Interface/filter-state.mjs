@@ -11,7 +11,7 @@ export const banks = { sun: sunLimits, lighting: lightingLimits, filters: filter
 export const groups = {
   sun: ['azimuth', 'altitude', 'exposure', 'adaptation', 'sunlight', 'ambient', 'softness'],
   air: ['bounce', 'lamps', 'window', 'flame', 'fog', 'cloud', 'wind', 'dust'],
-  lens: ['focus', 'aperture', 'bloom', 'threshold', 'vignette', 'grain'],
+  lens: ['focus', 'aperture', 'layered', 'bloom', 'threshold', 'vignette', 'grain'],
   color: ['temperature', 'contrast', 'saturation', 'contact', 'radius', 'antialias', 'sharpness']
 }
 
@@ -50,7 +50,7 @@ export const looks = {
   }
 }
 
-export const schema = 'chronicle.light.v2'
+export const schema = 'chronicle.light.v3'
 export function gradeFor(name, currentHour) {
   if (!Object.hasOwn(looks, name)) throw new RangeError('Unknown lighting study')
   const preset = looks[name]
@@ -84,8 +84,9 @@ export function parseGrade(input) {
   if (typeof input === 'string' && input.length > 16384) throw new RangeError('Study too large')
   const data = typeof input === 'string' ? JSON.parse(input) : input
   const legacy = data?.schema === 'chronicle.light.v1'
+  const previous = legacy || data?.schema === 'chronicle.light.v2'
   if (!matches(data, ['schema', 'hour', ...Object.keys(banks), ...(legacy ? [] : ['weather'])]) ||
-      !(legacy || data.schema === schema) || typeof data.hour !== 'string' || !Object.hasOwn(hours, data.hour)) {
+      !(previous || data.schema === schema) || typeof data.hour !== 'string' || !Object.hasOwn(hours, data.hour)) {
     throw new RangeError('Invalid lighting study')
   }
   const result = gradeFor('default', data.hour)
@@ -99,10 +100,17 @@ export function parseGrade(input) {
     result.weather = weatherProfile(w.name,w)
   }
   for (const [bank, rules] of Object.entries(banks)) {
-    if (!matches(data[bank], Object.keys(rules))) throw new RangeError(bank)
+    let values = data[bank]
+    // Earlier studies used the original single-layer blur. Preserve it
+    // when replaying them, regardless of the current scene URL.
+    if (previous && bank === 'filters' && matches(values, Object.keys(rules).filter(k => k !== 'layered'))) {
+      values = { ...values, layered: 0 }
+    }
+    if (!matches(values, Object.keys(rules))) throw new RangeError(bank)
     for (const [key, { min, max }] of Object.entries(rules)) {
-      const value = data[bank][key]
+      const value = values[key]
       if (!Number.isFinite(value) || value < min || value > max) throw new RangeError(key)
+      if (key === 'layered' && !Number.isInteger(value)) throw new RangeError(key)
       result[bank][key] = value
     }
   }

@@ -220,6 +220,9 @@ class Grade {
   }
 
   apply(config, label = 'custom', record = true) {
+    if (Object.hasOwn(looks,label) && label !== 'default') {
+      config = { ...config, filters:{ ...config.filters, layered:this.stage.finish.settings.layered } }
+    }
     applyGrade(this.stage, config, this.options.setHour)
     // A look changes the lens and light without cancelling the user's
     // weather. Explicit reset, imported studies and history restore both.
@@ -256,6 +259,25 @@ class Grade {
     const label = spec.name[this.lang]
     const row = el('div', 'control')
     const caption = el('label', '', label)
+    if (key === 'layered') {
+      row.classList.add('lens-method')
+      const names = this.lang === 'pt' ? ['Clássico', 'Em camadas'] : ['Classic', 'Layered']
+      const change = n => {
+        this.adjust(key, +n)
+        this.pushHistory()
+        input.value = String(n)
+        row.classList.toggle('touched', +n !== spec.value)
+      }
+      const current = this.stage.finish.settings.layered
+      const picker = select(label, names.map((name,i) => [String(i),name]), String(current), change)
+      const input = picker.querySelector('select')
+      input.dataset.key = key
+      caption.htmlFor = input.id = 'light-' + key
+      row.classList.toggle('touched', current !== spec.value)
+      const reset = button(this.words.restore + ' · ' + label, 'reset', () => change(spec.value), true)
+      row.append(caption, reset, picker)
+      return row
+    }
     const range = el('input')
     range.id = 'light-' + key
     range.type = 'range'

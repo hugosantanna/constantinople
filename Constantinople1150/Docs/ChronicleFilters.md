@@ -37,12 +37,13 @@ The walk follows eight surveyed `WalkFilm` marks over 17.7 m in 354 intervals at
 
 **Export** downloads JSON. The camera icon saves the current inspection view at render resolution without controls or wipe. Share the study, camera link, timeline frame, viewport size, detail profile and source revision. A study stores the hour, sun angles, lighting, weather, storm time and lens settings. Camera pose, actor time and the pinned reference stay outside the file.
 
-The `chronicle.light.v2` importer reads older `chronicle.light.v1` files as clear weather. It rejects unknown keys, missing fields, unsupported versions, nonnumeric or out-of-range values and files over 16 KiB. Failed imports preserve the current look and undo history. The local storage key remains `chronicle.grade.v1`. Export works independently of browser storage.
+The `chronicle.light.v3` importer preserves the Classic lens on older v1 and v2 studies. Version 1 also gets clear weather. The importer rejects unknown keys, missing fields, unsupported versions, nonnumeric or out-of-range values and files over 16 KiB. Failed imports preserve the current look and undo history. The local storage key remains `chronicle.grade.v1`. Export works independently of browser storage.
 
 ## Reading the image
 
 - **Contact shade** estimates light lost where visible surfaces meet. Check column bases and feet on stone. Watch for outlines on distant silhouettes.
 - **Focus plane** uses amber for nearer surfaces, blue for farther ones and grey for the sharp region. Picking reads a single camera-axis depth in metres, capped at 100 m. Aperture zero disables blur. Higher values open the lens, where 4 approximates ƒ/2 on a 24 mm high gate. The focus slider favours faces and hands. Arrows step 1 cm or 10 cm with Shift.
+- **Lens blur** switches between Classic and [Layered](ChronicleLens.md). To compare the outline of a sleeve or the edges of a hanging lamp, pin an image with the aperture open. Changing the blur model keeps focus and aperture fixed. High and Study start with Layered. Use `?lens=classic` to start with the earlier model.
 - **Bloom only** shows light spread from bright surfaces. Threshold uses exposed linear brightness before the display transform.
 - **Exposure** marks the bottom and top 2% of display brightness in blue and red. The histogram samples the active preview at 160 × 96 pixels and uses square-root scaling. Return to **Final image** to meter the grade. The meter cannot measure scene illuminance or individual colour channel clipping.
 - **Base image** disables contact, bloom, sharpening, smoothing, vignette, grain and defocus. The common display transform and shadow toe remain. If a defect persists on a prop, investigate its mesh, material and lighting.
@@ -97,7 +98,7 @@ Ten camera offsets move by half a pixel with static geometry and lights. `intege
 
 ## Findings
 
-The compatible path uses linear HDR, up to four coverage samples, an 8-bit contact buffer and a five-level half-float bloom pyramid. Setting bloom or contact to zero skips its work. Ordinary walking keeps blur off. The thin-lens approximation gathers up to 24 samples in an 11-pixel radius. The finish keeps no motion history.
+The compatible path uses linear HDR, up to four coverage samples, an 8-bit contact buffer and a five-level half-float bloom pyramid. Setting bloom or contact to zero skips its work. Ordinary walking keeps blur off. Classic gathers up to 24 samples and Layered up to 48, each in an 11-pixel radius. Neither blur model needs motion history.
 
 Irregular contact taps crawled across the door jamb and paving. Eight interleaved horizon directions and depth-aware filtering reduced that movement. Sharpening every moderate contrast change still exaggerated speckle in partial shadow. Suppressing isolated, low-amplitude spikes reused existing samples. Dark blocks on the bakery cloth survived when these effects were disabled. They needed a material fix.
 

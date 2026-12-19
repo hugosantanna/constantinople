@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { chooseLens, layeredGather, lensLimit, lensRadius, lensRegions, lensTile } from './lens.mjs'
 
 // All colour inputs to this pass are linear HDR. Tone-map and encode once,
 // after lens effects and grading. The game's HUD stays at native resolution.
@@ -19,6 +20,7 @@ export const filterLimits = Object.freeze({
   vignette: range('Vignette', 'Vinheta', .18, 0, .45, .01),
   grain: range('Grain', 'Granulação', .004, 0, .04, .001),
   focus: range('Focus distance (m)', 'Distância de foco (m)', 1, .15, 100, .05),
+  layered: range('Lens blur', 'Desfoque', 1, 0, 1, 1),
   aperture: range('Aperture', 'Abertura', 0, 0, 8, .1)
 })
 export const filterDefaults = Object.freeze(Object.fromEntries(
@@ -139,7 +141,7 @@ void main() {
   gl_FragColor = vec4(visibility(), 0., 0., 1.);
 }`
 
-const finishShader = common + `
+const resolvedShader = common + `
 uniform sampler2D source;
 uniform sampler2D shade;
 uniform sampler2D glowSmall;
@@ -218,6 +220,26 @@ vec3 resolveDetail(vec3 hdr) {
 float coc(float z) {
   return clamp(lens * (1. - focus / z), -limit, limit);
 }
+
+vec3 resolvedAt(float z, float occ) {
+  vec3 hdr = resolveDetail(textureLod(source, at, 0.).rgb);
+  float influence = (.8 + .2 * smoothstep(.95, 2.8, z)) *
+                    (1. - .58 * smoothstep(.25, 1.6, luma(hdr) * exposure));
+  return hdr * (1. - influence * occ);
+}`
+
+// Resolve contact and fine detail before gathering. Otherwise every tap
+// except the centre reintroduces unshaded colour and unfiltered edges.
+const filmShader = resolvedShader + `
+void main() {
+  float z = metric(at);
+  gl_FragColor = vec4(resolvedAt(z, occlusion(z)), coc(z));
+}`
+
+const finishShader = resolvedShader + `
+#ifdef LAYERED_LENS
+${layeredGather}
+#else
 vec3 defocus(vec3 hdr, float blur) {
   float r = abs(blur);
   if (r < .5) return hdr;
@@ -235,6 +257,7 @@ vec3 defocus(vec3 hdr, float blur) {
   }
   return mix(hdr, sum / total, smoothstep(.5, 1.6, r));
 }
+#endif
 
 vec3 grade(vec3 hdr) {
   vec3 gains = exp2(temperature * vec3(.29, -.018, -.36));
@@ -248,12 +271,14 @@ vec3 grade(vec3 hdr) {
 }
 void main() {
   float z = metric(at);
-  vec3 hdr = resolveDetail(textureLod(source, at, 0.).rgb);
+  #ifdef LAYERED_LENS
+  float occ = 0.;
+  vec3 hdr = gatherLens();
+  #else
   float occ = occlusion(z);
-  float influence = (.8 + .2 * smoothstep(.95, 2.8, z)) *
-                    (1. - .58 * smoothstep(.25, 1.6, luma(hdr) * exposure));
-  hdr *= 1. - influence * occ;
+  vec3 hdr = resolvedAt(z, occ);
   if (lens > 0.) hdr = defocus(hdr, coc(z));
+  #endif
   vec3 light = vec3(0.);
   if (bloom > 0.) {
     light = .29 * diffuseGlow(glowSmall) + .27 * diffuseGlow(glowMedium)
@@ -300,8 +325,8 @@ const scales = [2, 4, 8, 16, 32]
 export class Finish {
   constructor(renderer, enabled = true) {
     this.renderer = renderer
-    this.settings = { ...filterDefaults }
     this.enabled = enabled && renderer.extensions.has('EXT_color_buffer_float')
+    this.settings = { ...filterDefaults, layered: this.enabled ? chooseLens(filterDefaults.layered) : 0 }
     if (!this.enabled) return
     this.hdr = new THREE.WebGLRenderTarget(1, 1, {
       type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(1, 1),
@@ -340,6 +365,7 @@ export class Finish {
   tune(changes) {
     for (const [key, value] of Object.entries(changes || {})) {
       if (!Object.hasOwn(filterLimits, key) || !Number.isFinite(value)) continue
+      if (key === 'layered' && value !== 0 && value !== 1) continue
       const { min, max } = filterLimits[key]
       this.settings[key] = THREE.MathUtils.clamp(value, min, max)
       if (this.grade) this.grade.uniforms[key].value = this.settings[key]
@@ -372,6 +398,30 @@ export class Finish {
     this.renderer.render(this.scene, this.camera)
   }
 
+  // These targets are only needed for a shot with an open aperture.
+  // Presets and the reference wipe share the same allocation.
+  drawLens(w, h) {
+    if (!this.layers) {
+      const u = this.grade.uniforms
+      const film = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false })
+      const tiles = new THREE.WebGLRenderTarget(1, 1, { format: THREE.RedFormat, depthBuffer: false })
+      const source = { film: { value: film.texture }, tiles: { value: tiles.texture } }
+      const prepare = pass(filmShader, u)
+      const regions = pass(lensRegions, { film: source.film, limit: u.limit })
+      const composite = pass(finishShader, { ...u, ...source }, true)
+      composite.defines.LAYERED_LENS = 1
+      this.layers = { film, tiles, prepare, regions, composite }
+    }
+    const { film, tiles, prepare, regions, composite } = this.layers
+    if (film.width !== w || film.height !== h) {
+      film.setSize(w, h)
+      tiles.setSize(Math.ceil(w / lensTile), Math.ceil(h / lensTile))
+    }
+    this.present(prepare, film)
+    this.present(regions, tiles)
+    this.present(composite, null)
+  }
+
   render(scene, camera) {
     const r = this.renderer
     if (!this.enabled) return r.render(scene, camera)
@@ -390,11 +440,8 @@ export class Finish {
     u.slope.value.set(1 / projection[0], 1 / projection[5])
     u.offset.value.set(projection[8], projection[9])
     u.exposure.value = Math.max(.0001, r.toneMappingExposure)
-    // Vertical 24 mm gate. The aperture control maps linearly to entrance
-    // pupil size at a given field of view. Four means f/2, zero disables blur.
-    const f = .012 * projection[5]
-    u.lens.value = (f * f * h * this.settings.aperture) / (.384 * Math.max(.002, this.settings.focus - f))
-    u.limit.value = Math.min(11, h / 85)
+    u.lens.value = lensRadius(projection[5], h, this.settings.focus, this.settings.aperture)
+    u.limit.value = lensLimit(h)
     r.setRenderTarget(this.hdr)
     r.render(scene, camera)
     if (this.settings.contact > 0) this.present(this.horizon, this.shade)
@@ -411,13 +458,16 @@ export class Finish {
         prev = rt
       }
     }
-    this.present(this.grade, null)
+    const view = u.diagnostic.value
+    if (this.settings.layered && u.lens.value > 0 && view !== 1 && view !== 3) this.drawLens(w, h)
+    else this.present(this.grade, null)
     this.rendered = true
   }
 
   release() {
     if (!this.hdr) return
     this.rendered = false
+    if (this.layers) for (const resource of Object.values(this.layers)) resource.dispose()
     for (const item of [this.hdr, ...this.pyramid, this.shade, this.grade, this.horizon, this.readback, this.distancePass,
       this.reduction, this.quad.geometry]) item.dispose()
   }

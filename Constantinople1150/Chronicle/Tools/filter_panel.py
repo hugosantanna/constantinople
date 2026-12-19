@@ -105,6 +105,18 @@ SAMPLE = """() => {
 
 
 def controls(page, out, checks):
+    method = page.locator('#light-layered')
+    before = inspect(page, 's.finish.settings.layered')
+    method.select_option(str(1-before))
+    ready(page)
+    assert inspect(page, 'p.serialize().filters.layered') == 1-before
+    click(page, 'Undo')
+    ready(page)
+    assert method.input_value() == str(before)
+    method.select_option('1')
+    checks['layered'] = capture(page, 'layered', out)
+    assert inspect(page, 's.finish.layers.film.width === s.renderer.domElement.width')
+    method.select_option(str(before))
     frame = page.locator('.image')
     frame.focus()
     frame.press('f')

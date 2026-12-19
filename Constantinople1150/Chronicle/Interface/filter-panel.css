@@ -166,6 +166,9 @@ aside {
   grid-template-rows:28px 22px; align-items:center; padding-block:clamp(3px,.65vh,8px);
 }
 .control label { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; cursor:pointer }
+.control.lens-method { grid-template-columns:minmax(0,1fr) 29px 125px; grid-template-rows:34px }
+.lens-method .choice { height:32px }
+.lens-method .choice select { padding-left:8px; font-size:13px }
 .control.touched label { color:var(--gold) }
 .control .icon-button { visibility:hidden; width:26px; height:26px; color:var(--faint) }
 .control.touched .icon-button { visibility:visible }

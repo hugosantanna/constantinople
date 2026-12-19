@@ -162,6 +162,7 @@ async function start() {
     if (track) positionTrack(dt)
     cast.update(campaign, camera, dt, { speaker, first: true })
     stage.rain.update(camera, dt)
+    stage.portraits.weather(cast.actors, stage.rain, campaign.player)
     district.update(camera, dt)
     finish.render(stage.scene, camera)
     // A paused camera pays for additional frames only when panning reveals
@@ -171,7 +172,11 @@ async function start() {
 
   await onCamera(firstView.id)
   const look = query.get('look')
-  if (Object.hasOwn(looks, look)) applyGrade(stage, gradeFor(look, campaign.hour), setHour)
+  if (Object.hasOwn(looks, look)) {
+    const preset = gradeFor(look, campaign.hour)
+    preset.filters.layered = finish.settings.layered
+    applyGrade(stage, preset, setHour)
+  }
   const panel = mountGrade({
     stage, standalone: true, views, camera: firstView.id, onCamera, onMove, redraw,
     track: () => track,
