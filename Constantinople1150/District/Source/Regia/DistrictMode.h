@@ -14,7 +14,7 @@ class APointLight;
 class APassers;
 class UTexture2D;
 
-enum class ETrade : uint8 { Free,Waiting,Approach,Exchange,Receive,Examine,Raise,Stow,Eat };
+enum class ETrade : uint8 { Free,Waiting,Approach,Exchange,Receive,Examine,Raise,Stow,Eat,Withdraw };
 struct FRegiaTrade
 {
     ETrade State=ETrade::Free;
@@ -23,11 +23,23 @@ struct FRegiaTrade
     float Clock=0.f,Phase=0.f,Engage=0.f,Grip=0.f,Tilt=0.f,Turn=0.f;
     float Close=0.f,Reminder=0.f,Hold=0.f,Miss=0.f;
     float ReturnFov=82.f;
+    float BackFrom=0.f,BackHands=0.f,BackLook=0.f;
+    FRotator BackAngle=FRotator::ZeroRotator;
+    static constexpr float Greeting=.64f;
+    // Ease eye contact into the payment, keeping the loaf visible
+    // from the moment the seller reaches for it.
+    float LookUp() const
+    {
+        if(State==ETrade::Approach)return 1.f;
+        if(State==ETrade::Exchange)return 1.f-FMath::SmoothStep(Greeting-.12f,Greeting+.57f,Clock);
+        if(State==ETrade::Withdraw)return BackLook;
+        return 0.f;
+    }
     FVector Stand=FVector::ZeroVector,From=FVector::ZeroVector;
     FRotator Facing=FRotator::ZeroRotator,Original=FRotator::ZeroRotator;
     bool Active() const {return State!=ETrade::Free;}
-    bool Selling() const {return State==ETrade::Approach||State==ETrade::Exchange||State==ETrade::Receive;}
-    bool HideStock() const {return State==ETrade::Receive||(State==ETrade::Exchange&&Phase>.57f);}
+    bool Selling() const {return State==ETrade::Approach||State==ETrade::Exchange||State==ETrade::Receive||State==ETrade::Withdraw;}
+    bool HideStock() const {return State==ETrade::Receive||((State==ETrade::Exchange||State==ETrade::Withdraw)&&Phase>.57f);}
     void Start(ETrade Next){State=Next;Clock=0.f;}
 };
 struct FRegiaInput

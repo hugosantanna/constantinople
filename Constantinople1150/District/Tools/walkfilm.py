@@ -81,6 +81,22 @@ def lighting():
         yaw=degrees(atan2(v-y,u-x))+shop.a
         poses.append(stop(name,*shop.pt(x,y,0.),pitch,yaw,4.25 if not poses else 2.35,True,night)+[float(w)])
     inspection('Portrayal',poses)
+    # Cross the loading boundary twice, returning to the first resident after the sale.
+    portrait=[]
+    for name,x,y,angle,delay,buyer in [
+        ('Partner',-49.52,23.45,41.,4.1,True),
+        ('Linen',-49.03,23.86,36.,2.15,True),
+        ('Queue',-1.741,-2.179,42.,4.13,False),
+        ('Counter',-2.127,-2.871,39.,2.29,False),
+        ('Crust',-2.101,-2.898,34.,1.44,False),
+        ('Return',-49.13,23.75,36.,3.75,True)]:
+        u,v,z=(-47.92,24.23,1.554) if buyer else (-2.636,-4.056,1.544)
+        yaw=degrees(atan2(v-y,u-x))
+        pitch=degrees(atan2(z-1.695,hypot(u-x,v-y)))
+        pose=(view(name,x,y,-.041,pitch,yaw,delay,True,False) if buyer else
+              stop(name,*shop.pt(x,y,0.),pitch,yaw+shop.a,delay,True,False))
+        portrait.append(pose+[angle])
+    inspection('ResidentDetail',portrait)
     plan=[p.copy() for p in (lantern[0],lantern[2],lantern[4],stone['FromNave'],stone['Chalke'])]
     for p,wait in zip(plan,[3.,1.7,4.6,1.7,4.3]):p[6]=wait
     inspection('Minimap',plan)

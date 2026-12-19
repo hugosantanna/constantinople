@@ -29,6 +29,12 @@ After baking, compiling and importing from the district folder, use PowerShell t
 ./Tools/Run.ps1 Review -Route Portrayal -CheckCrowd -Fps 24
 ./Tools/Run.ps1 Review -Route BreadTrade -CheckCrowd -Fps 30
 ./Tools/Run.ps1 Review -Route WellGreetings -CheckCrowd -Fps 24
+./Tools/Run.ps1 Review -Route ResidentDetail -CheckCrowd -Fps 24
+./Tools/Run.ps1 Review -Route BreadTrade -SimpleCrowd -Portuguese -ShowUI -CheckCrowd -Fps 60
+./Tools/Run.ps1 Review -Route WalkFilm -StreamPortraits -CheckCrowd -Fps 30
 ```
 
 Review the stills as well as the result files. A passing interaction route alone cannot prove that a locally configured face loaded. The local log should say `REGIA portrait seller fitted` and `REGIA portrait cloth buyer fitted` for their respective routes. Check the first close view after loading, daylight and lamplight, both sides of the handoff and the second approach. A fresh checkout should have the full generated faces without a missing package warning. The headless route exercises movement and trades only.
+
+
+In normal play the first nearby approach queues the optional assets asynchronously. The character adopts the fitted head when it is ready and the camera is close. On departure the character sheds the added components while the shared asset request stays available for a return visit. Deterministic review routes request the fits at startup. Use `-StreamPortraits` to see live loading during a walk or `-SimpleCrowd` to check the original residents with a local installation present. `ResidentDetail` visits the well, checks three angles at the bakery counter and returns to the well. Use `BreadTrade` to check the greeting, the change of view toward the hands and the smooth withdrawal on cancellation. Compare `maxEngageStepCm` at the same frame rate.

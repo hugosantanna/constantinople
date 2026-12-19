@@ -41,6 +41,9 @@ void ADistrictMode::TestTrade(AVisitor* V,APlayerController* PC,float Dt)
         Finish(false,FString::Printf(TEXT("Trade stage %d state %d t %.3f reach %d at %s"),TradeCheck,int32(Trade.State),
             Trade.Clock,int32(Trade.bInReach),*V->GetActorLocation().ToString()));return;
     }
+    if(!GUsingNullRHI&&TradeCheck==7&&Trade.State==ETrade::Exchange&&
+        Trade.Clock<.43f&&Trade.Clock+Dt>=.43f)
+        FScreenshotRequest::RequestScreenshot(CaptureDir/TEXT("Greeting.png"),false,false,false);
     switch(TradeCheck)
     {
         case 0:PlaceAt(0);Advance(TEXT("_Start"));break;

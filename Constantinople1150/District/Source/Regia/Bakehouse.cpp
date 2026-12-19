@@ -104,7 +104,7 @@ void APassers::Work(FNeighbour& N,ADistrictMode* Mode,const FVector& Eye,float D
     if(N.WorkStation==3&&Mode&&!Fixed)
     {
         const auto& T=Mode->Trade;
-        const bool Rest=bLeaving&&!T.Selling()&&T.State!=ETrade::Approach&&
+        const bool Rest=bLeaving&&(!T.Selling()||T.State==ETrade::Withdraw)&&
             (bAtWindow||Window<.84f);
         N.WalkAlpha=FMath::FInterpConstantTo(N.WalkAlpha,Rest?1.f:0.f,Dt,Rest?2.47f:4.3f);
         N.Walk=FMath::Frac(N.Walk+Dt/FMath::Max(.1f,Rig.Walk.Duration));
@@ -119,11 +119,23 @@ void APassers::Work(FNeighbour& N,ADistrictMode* Mode,const FVector& Eye,float D
             N.bGreeted=true;
             N.WelcomeTime=0.f;
         }
-        N.WelcomeTime=FMath::Min(7.2f,N.WelcomeTime+Dt);
+        // Keep the crest of the greeting at eye contact. A long
+        // queue or a visitor already at the stand changes the lead-in.
+        if(T.State==ETrade::Approach&&T.Clock==0.f&&N.WelcomeTime>1.81f)
+            N.WelcomeTime=FMath::Clamp(3.51f-N.WelcomeTime,.26f,1.51f);
+        if(T.State==ETrade::Approach||(T.State==ETrade::Exchange&&T.Clock<.37f))
+            N.WelcomeTime=FMath::FInterpConstantTo(N.WelcomeTime,1.37f,Dt,1.53f);
+        else N.WelcomeTime=FMath::Min(7.2f,N.WelcomeTime+Dt);
         const float Look=Interested?FMath::Clamp(Offset*.83f,-37.f,37.f)*N.WalkAlpha:0.f;
         N.LookYaw=FMath::FInterpTo(N.LookYaw,Look,Dt,5.35f);
         N.LookPitch=FMath::FInterpTo(N.LookPitch,Interested?5.f:0.f,Dt,5.2f);
-        if(T.State==ETrade::Exchange){N.WalkAlpha=0.f;N.LookPitch=N.LookYaw=0.f;}
+        if(T.State==ETrade::Exchange||T.State==ETrade::Approach)
+        {
+            if(T.State==ETrade::Exchange)N.WalkAlpha=0.f;
+            const float LookAtVisitor=T.LookUp()*T.Close;
+            N.LookYaw=-7.4f*LookAtVisitor;
+            N.LookPitch=2.13f*LookAtVisitor;
+        }
     }
     if(!Mode||!Mode->Acoustics||!Mode->Acoustics->IsEnabled()||FVector::DistSquared(Eye,N.Location)>FMath::Square(826.))return;
     const auto Crossed=[&](float Phase)
@@ -233,9 +245,25 @@ bool ADistrictMode::Deal(AVisitor* V,APlayerController* PC,float Dt,const FRegia
     const bool Cancel=In.Back||(T.State==ETrade::Waiting&&(In.Use||Leaving));
     if(Cancel&&(T.State==ETrade::Waiting||T.State==ETrade::Approach||T.State==ETrade::Exchange))
     {
-        Release();return true;
+        if(T.Close<=.001f){Release();return true;}
+        // Freeze the sale before ownership changes. Give the arms
+        // and the camera time to settle without sweeping through a wall.
+        T.BackFrom=T.Close;
+        T.BackHands=T.Engage;
+        T.BackAngle=Look;
+        T.BackLook=T.LookUp();
+        T.Start(ETrade::Withdraw);
+        return true;
     }
-    if(T.State==ETrade::Waiting)
+    if(T.State==ETrade::Withdraw)
+    {
+        const float P=Ease(TimeInState/FMath::Lerp(.19f,.65f,T.BackFrom));
+        T.Close=T.BackFrom*(1.f-P);
+        T.Engage=T.BackHands*(1.f-P);
+        PC->SetControlRotation(FQuat::Slerp(T.BackAngle.Quaternion(),T.Original.Quaternion(),P).Rotator());
+        if(P>=.9999f){Release();return true;}
+    }
+    else if(T.State==ETrade::Waiting)
     {
         if(FVector::Dist2D(Here,T.From)>27.||TimeInState>12.f)
         {
@@ -271,7 +299,7 @@ bool ADistrictMode::Deal(AVisitor* V,APlayerController* PC,float Dt,const FRegia
     {
         // Payment precedes delivery. Keep both bodies on the same phase.
         // Commit the debit and change of owner together, once, at contact.
-        const float U=TimeInState/5.47f;
+        const float U=FMath::Max(0.f,TimeInState-FRegiaTrade::Greeting)/5.47f;
         T.Phase=FMath::Frac(.603f+U);
         if(U>=.794f)
         {
@@ -306,7 +334,7 @@ bool ADistrictMode::Deal(AVisitor* V,APlayerController* PC,float Dt,const FRegia
     else if(T.State==ETrade::Eat||T.State==ETrade::Stow)
     {
         const bool Eat=T.State==ETrade::Eat;
-        const float P=Ease((TimeInState-(Eat?.62f:0.f))/.63f);
+        const float P=Ease((TimeInState-(Eat?.62f:0.f))/.836f);
         T.Close=T.Grip=1.f-P;
         if(P>0.f)PC->SetControlRotation(FQuat::Slerp(PC->GetControlRotation().Quaternion(),T.Original.Quaternion(),P).Rotator());
         T.Hold=Eat?-Ease(TimeInState/.392f)*(1.f-Ease((TimeInState-.58f)/.49f)):P;
@@ -321,6 +349,6 @@ bool ADistrictMode::Deal(AVisitor* V,APlayerController* PC,float Dt,const FRegia
             if(T.bBread)T.Reminder=4.3f;
         }
     }
-    V->Sight->SetFieldOfView(FMath::Lerp(T.ReturnFov,FMath::Lerp(71.f,64.f,T.Grip),T.Close));
+    V->Sight->SetFieldOfView(FMath::Lerp(T.ReturnFov,FMath::Lerp(74.f-11.f*T.LookUp(),64.f,T.Grip),T.Close));
     return true;
 }

@@ -49,8 +49,9 @@ struct FRegiaPortrait
     FSoftObjectPath Blueprint,Expression;
     TArray<FSoftObjectPath> Frames,Finishes;
     TSharedPtr<struct FStreamableHandle> Loading;
-    bool bSeller=false;
+    bool bSeller=false,bSynchronous=false,bRequested=false;
     void Prepare(bool AtCounter,bool Synchronous);
+    void Request();
     bool Ready() const;
 };
 struct FNeighbour

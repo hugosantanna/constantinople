@@ -11,6 +11,7 @@ param(
     [switch]$ForceSurfaces,
     [switch]$LiveTiming,
     [switch]$StudyPeople,
+    [switch]$SimpleCrowd,[switch]$StreamPortraits,
     [switch]$CheckCrowd,
     [switch]$RefreshResidents,
     [switch]$Cap,
@@ -93,6 +94,8 @@ try {
             $flags=@($flags|Where-Object {$_ -ne '-corelimit=6'})+@('-corelimit=4')
         }
         if($StudyPeople){$timing+='-StudyPeople'}
+        if($SimpleCrowd){$timing+='-SimpleCrowd'}
+        if($StreamPortraits){$timing+='-StreamPortraits'}
         if($CheckCrowd){$timing+='-CheckCrowd'}
         if($Cap){$timing+='-RegiaCap'}
         if($ShowUI -or $ShowMap -or $ShowHelp -or $ShowSources -or $ShowOptions){$timing+='-PreviewUI'}

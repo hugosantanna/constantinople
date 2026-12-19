@@ -10,6 +10,7 @@ param(
     [switch]$LiveTiming,[switch]$Mute,[switch]$Direct,[switch]$Portuguese,
     [switch]$ShowUI,[switch]$Cap,[switch]$ShowMap,[switch]$ShowHelp,[switch]$ShowSources,
     [switch]$GroundOnly,[switch]$CaptureMix,[switch]$CheckCrowd,[switch]$ShowOptions,
+    [switch]$SimpleCrowd,[switch]$StreamPortraits,
     [switch]$QuietView,[switch]$BackgroundFilm,[switch]$FilmProof
 )
 $ErrorActionPreference='Stop'
@@ -57,6 +58,8 @@ try {
     if($FilmProof){$flags+='-FilmProof'}
     if($GroundOnly){$flags+=@('-nullrhi','-corelimit=4')}
     if($CheckCrowd){$flags+='-CheckCrowd'}
+    if($SimpleCrowd){$flags+='-SimpleCrowd'}
+    if($StreamPortraits){$flags+='-StreamPortraits'}
     if($CaptureMix){$flags+=@('-ForceSound','-DeterministicAudio','-ReviewMix','-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0')}
     elseif($Mute -or $GroundOnly -or $QuietView){ $flags+='-NoSound' }else{ $flags+='-ForceSound' }
     if($Portuguese){$flags+='-PT'}

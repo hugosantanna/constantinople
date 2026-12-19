@@ -79,6 +79,7 @@ void WearFrames(AActor* Actor,USkeletalMeshComponent* Face,const FRegiaPortrait&
 void FRegiaPortrait::Prepare(bool AtCounter,bool Synchronous)
 {
     bSeller=AtCounter;
+    bSynchronous=Synchronous;
     const FString Key=AtCounter?TEXT("Seller"):TEXT("ClothBuyer");
     const auto Setting=[&Key](const TCHAR* Suffix)
     {
@@ -88,27 +89,38 @@ void FRegiaPortrait::Prepare(bool AtCounter,bool Synchronous)
     };
     Blueprint=LocalAsset(Setting(TEXT("Class")),true);
     if(Blueprint.IsNull())return;
-    TArray<FSoftObjectPath> Assets{Blueprint};
+
     const FString Look=TEXT("/Game/Bakehouse/Finishes/")+Key+TEXT("/MI_Face_Skin_Baked_LOD");
     for(const TCHAR* L:{TEXT("0"),TEXT("1"),TEXT("2"),TEXT("3"),TEXT("4"),TEXT("5to7")})
     {
         const auto Mat=LocalAsset(Look+L+TEXT("_VT"));
-        if(!Mat.IsNull()){Finishes.Add(Mat);Assets.Add(Mat);}
+        if(!Mat.IsNull())Finishes.Add(Mat);
     }
     const FString Stem=Setting(TEXT("Frames"));
     if(!Stem.IsEmpty())for(const TCHAR* Name:{TEXT("Acetate"),TEXT("Hardware"),TEXT("Optical")})
     {
         const auto Item=LocalAsset(Stem+Name);
-        if(!Item.IsNull()){Frames.Add(Item);Assets.Add(Item);}
+        if(!Item.IsNull())Frames.Add(Item);
     }
     Expression=LocalAsset(Setting(TEXT("Motion")));
+}
+
+// Start on the approaches to the shop or the orchard. Keep completed
+// requests available for repeat visits. A walk confined to the church
+// should never bring in either wardrobe or its facial textures.
+void FRegiaPortrait::Request()
+{
+    if(Blueprint.IsNull()||Finishes.IsEmpty()||bRequested)return;
+    bRequested=true;
+    TArray<FSoftObjectPath> Assets{Blueprint};
+    Assets.Append(Finishes);
+    Assets.Append(Frames);
     if(!Expression.IsNull())Assets.Add(Expression);
-    // Fixed-time inspection runs may teleport straight to either subject.
-    // Live visits stream both sets in the background on arrival in town.
     auto& Stream=UAssetManager::GetStreamableManager();
-    if(Synchronous)Loading=Stream.RequestSyncLoad(Assets);
+    if(bSynchronous)Loading=Stream.RequestSyncLoad(Assets);
     else Loading=Stream.RequestAsyncLoad(Assets);
-    UE_LOG(LogTemp,Display,TEXT("REGIA portrait request %s assets=%d synchronous=%d"),*Key,Assets.Num(),int(Synchronous));
+    UE_LOG(LogTemp,Display,TEXT("REGIA portrait request %s assets=%d synchronous=%d"),
+        bSeller?TEXT("seller"):TEXT("cloth buyer"),Assets.Num(),int(bSynchronous));
 }
 
 bool FRegiaPortrait::Ready()const
@@ -123,8 +135,10 @@ void APassers::PreparePortraits()
         FParse::Param(FCommandLine::Get(),TEXT("SimpleCrowd")))return;
     const bool Inspection=FParse::Param(FCommandLine::Get(),TEXT("StudyPeople"))||
         FCString::Stristr(FCommandLine::Get(),TEXT("RegiaTest="))!=nullptr;
-    CounterLook.Prepare(true,Inspection);
-    LaneLook.Prepare(false,Inspection);
+    // Optional asynchronous path for the same deterministic test inputs.
+    const bool Sync=Inspection&&!FParse::Param(FCommandLine::Get(),TEXT("StreamPortraits"));
+    CounterLook.Prepare(true,Sync);
+    LaneLook.Prepare(false,Sync);
 }
 
 void APassers::DressPortrait(FNeighbour& N,const FRegiaPortrait& Set)
@@ -174,11 +188,12 @@ void APassers::DressPortrait(FNeighbour& N,const FRegiaPortrait& Set)
     FTransform Bind=FTransform::Identity;
     for(;Bone!=INDEX_NONE;Bone=Ref.GetParentIndex(Bone))Bind*=Ref.GetRefBonePose()[Bone];
     const auto& Faces=Mesh->GetMaterials();
-    int32 Matched=0;
+    int32 Matched=0,Required=0;
     for(int32 I=0;I<Faces.Num();++I)
     {
         UMaterialInterface* Base=Faces[I].MaterialInterface;
         if(!Base||!Base->GetName().StartsWith(TEXT("MI_Face_Skin_Baked_")))continue;
+        ++Required;
         for(const auto& Path:Set.Finishes)
         {
             if(Path.GetAssetName()!=Base->GetName())continue;
@@ -196,9 +211,10 @@ void APassers::DressPortrait(FNeighbour& N,const FRegiaPortrait& Set)
     }
     // The stock face reaches down to the shoulders. Only use it after
     // its local neckline material and the split costume are both ready.
-    if(Matched!=Set.Finishes.Num()||Matched==0||!CoverOriginal(Body,true))
+    if(Matched!=Required||Matched==0||!CoverOriginal(Body,true))
     {
-        UE_LOG(LogTemp,Warning,TEXT("REGIA costume fallback, fitted finishes %d/%d"),Matched,Set.Finishes.Num());
+        UE_LOG(LogTemp,Warning,TEXT("REGIA costume fallback, fitted finishes %d/%d"),Matched,Required);
+        N.Collars.Reset();
         Slot->DestroyComponent();
         return;
     }
@@ -219,11 +235,27 @@ void APassers::DressPortrait(FNeighbour& N,const FRegiaPortrait& Set)
         for(auto* Groom:Hair)
         {
             const FString Name=Groom->GetName();
-            if(Name==TEXT("Beard")||Name==TEXT("Mustache"))
+            const bool Beard=Name==TEXT("Beard");
+            const bool Lip=Name==TEXT("Mustache");
+            if(!Beard&&!Lip&&Name!=TEXT("Eyebrows"))continue;
+            if(Beard||Lip)
             {
                 Groom->SetHairLengthScaleEnable(true);
-                Groom->SetHairLengthScale(Name==TEXT("Beard")?.418f:.871f);
+                Groom->SetHairLengthScale(Beard?.474f:.887f);
             }
+            for(auto& Group:Groom->GroomGroupsDesc)
+            {
+                Group.HairShadowDensity_Override=true;
+                Group.HairShadowDensity=1.35f;
+            }
+            Groom->SetHairWidth(Beard?.028f:Lip?.0157f:.022f);
+            Groom->SetScalarParameterValueOnMaterials(TEXT("hairMelanin"),.99f);
+            Groom->SetScalarParameterValueOnMaterials(TEXT("hairRedness"),.034f);
+            Groom->SetScalarParameterValueOnMaterials(TEXT("MelaninVariationFine"),.13f);
+            Groom->SetScalarParameterValueOnMaterials(TEXT("MelaninVariationRough"),.051f);
+            Groom->SetScalarParameterValueOnMaterials(TEXT("RootFade"),.105f);
+            Groom->SetScalarParameterValueOnMaterials(TEXT("OpacityNear"),1.74f);
+            Groom->SetScalarParameterValueOnMaterials(TEXT("OpacityFar"),1.4f);
         }
     }
     const FVector Pivot=Face->GetComponentTransform().GetRelativeTransform(Actor->GetActorTransform()).TransformPosition(Bind.GetLocation());
@@ -242,6 +274,8 @@ void APassers::DressPortrait(FNeighbour& N,const FRegiaPortrait& Set)
 void APassers::PortraitRange(FNeighbour& N,bool Visible,float Range,float Distance)
 {
     const float Size=FMath::Min(Range,Distance);
+    auto& Set=N.WorkStation==3?CounterLook:LaneLook;
+    if(Visible&&(Range<3700.f||Size<1560.f))Set.Request();
     auto* Slot=N.Portrait.Get();
     if(!Visible||Size>1370.f)
     {
@@ -257,8 +291,7 @@ void APassers::PortraitRange(FNeighbour& N,bool Visible,float Range,float Distan
         }
         return;
     }
-    const bool SellerRole=N.WorkStation==3;
-    if(!Slot&&Size<1100.f)DressPortrait(N,SellerRole?CounterLook:LaneLook);
+    if(!Slot&&Size<1100.f)DressPortrait(N,Set);
     Slot=N.Portrait.Get();
     if(!Slot||!Slot->GetChildActor())return;
     const int32 Target=Size<235.f?0:Size<418.f?1:Size<680.f?2:3;
@@ -311,8 +344,8 @@ void APassers::PosePortrait(FNeighbour& N)
     {
         // Smile on first contact, glance down during the transfer, then
         // settle while counting the coin. The smaller smile is the thanks.
-        if(N.WelcomeTime<3.16f)Key=N.WelcomeTime;
-        else if(N.WalkAlpha>.37f)Key=6.35f-.835f*FMath::Cos(2.f*PI*N.Walk);
+        if(N.WelcomeTime<3.25f)Key=N.WelcomeTime;
+        else if(N.WalkAlpha>.37f)Key=6.35f-.835f*FMath::Cos(2.f*PI*Time*.245f);
         else if(T<1.f)Key=3.f+.58f*T;
         else if(T<2.64f)Key=3.58f+.36f*(T-1.f);
         else if(T<5.6f)Key=4.17f+.68f*(T-2.64f);

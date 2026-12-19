@@ -121,8 +121,11 @@ void AVisitor::CalcCamera(float Dt,FMinimalViewInfo& Out)
         const double H=FMath::DegreesToRadians(double(Yaw));
         const FVector Forward(FMath::Cos(H),FMath::Sin(H),0.);
         const FVector Side(-Forward.Y,Forward.X,0.);
-        const FVector Station=Feet+FVector(0.,0.,169.+1.75*S)+Forward*(8.+5.5*S)+Side*(39.-37.*S);
-        const FVector Subject=Feet+FVector(0.,0.,132.-4.2*S)+Forward*(77.-32.7*S);
+        const double Hello=T.LookUp();
+        const double Trade=T.Selling()?(1.-S):0.;
+        const FVector Station=Feet+FVector(0.,0.,169.+1.75*S)+Forward*(8.+5.5*S-5.*Trade)+Side*(39.-37.*S);
+        const FVector Subject=Feet+FVector(0.,0.,132.-4.2*S+4.9*Trade+14.8*Hello)
+            +Forward*(77.-32.7*S+3.4*Trade+20.5*Hello);
         Goal=FMath::Lerp(Goal,Station,Close);
         Out.Rotation=FQuat::Slerp(Out.Rotation.Quaternion(),(Subject-Station).Rotation().Quaternion(),Close).Rotator();
     }
@@ -191,7 +194,12 @@ void AVisitor::CalcCamera(float Dt,FMinimalViewInfo& Out)
         Out.Rotation.Yaw+=(SideGoal<0.?-1.:1.)*5.7*(1.-Turn)*Fraction;
     }
     if(!bResetCamera&&(LastClose>0.f||Close>0.))
-        MaxEngageStep=FMath::Max(MaxEngageStep,float(FVector::Dist(LastLens,Out.Location)));
+    {
+        const float Step=FVector::Dist(LastLens,Out.Location);
+        if(Step>25.f&&Mode->bInspect)
+            UE_LOG(LogTemp,Display,TEXT("REGIA counter camera step=%.2f phase=%d close=%.2f from=%.2f arm=%.1f"),Step,int(T.State),Close,LastClose,Arm);
+        MaxEngageStep=FMath::Max(MaxEngageStep,Step);
+    }
     LastClose=Close;
     LastLens=Out.Location;
     bBody=(Far&&!Near)||(Close>.24&&Arm>21.)||T.Grip>.05f;
