@@ -13,6 +13,7 @@ import { Attention } from './attention.mjs'
 import { atCounter, counterBounce } from './market-shot.mjs'
 import { BasketCarry } from './basket-carry.mjs'
 import { gestureAt, wordsFor, writePart } from './delivery.mjs'
+import { exchangeCast, exchangeProps } from './exchange-sites.mjs'
 
 const castRoot = '/assets/characters/'
 const handItems = new Set(['staff', 'sword', 'baton'])
@@ -22,6 +23,27 @@ const up = new THREE.Vector3(0, 1, 0)
 const from = new THREE.Vector3(), to = new THREE.Vector3()
 const lamplight = new THREE.Color(0xffc480)
 const reflectingWall = new THREE.Color(0xffefdd)
+
+function disposeSources(sources) {
+  const dispose = new Set()
+  for (const {scene} of sources) scene.traverse(o => {
+    if (!o.isMesh) return
+    dispose.add(o.geometry)
+    dispose.add(o.material)
+    for (const value of Object.values(o.material)) if (value?.isTexture) dispose.add(value)
+  })
+  for (const resource of dispose) resource.dispose()
+}
+
+function articleTake(clips, speak) {
+  if (speak.node === 'rope' && clips.lower_tablet) return 'lower_tablet'
+  if (exchangeProps.includes(speak.prop)) {
+    if (speak.gesture === 'return_purse' && clips.return_purse) return 'return_purse'
+    return 'show_purse'
+  }
+  if (speak.prop === 'coin' && speak.gesture === 'rub_coin' && clips.rub_coin) return 'rub_coin'
+  return inHand(speak.prop)
+}
 
 export function weaponPose(clips, name, weapon) {
   return weapon === 'staff' && clips['staff_' + name] ? 'staff_' + name : name
@@ -45,11 +67,15 @@ export class Library {
   }
 
   async load(id) {
-    if (!Object.hasOwn(this.assets, id)) return null
+    if (this.closed || !Object.hasOwn(this.assets, id)) return null
     if (this.wait.has(id)) return this.wait.get(id)
     const descriptor = this.assets[id]
     const future = this.loader.loadAsync(castRoot + descriptor.file + '?build=' + descriptor.sha256.slice(0, 12))
       .then(gltf => {
+        if (this.closed) {
+          disposeSources([gltf])
+          return null
+        }
         const source = { ...gltf, descriptor }
         source.scene.traverse(part => {
           if (!part.isMesh) return
@@ -63,6 +89,9 @@ export class Library {
         this.portraits.mount(source)
         this.loaded.set(id, source)
         return source
+      }).catch(error => {
+        this.wait.delete(id)
+        throw error
       })
     this.wait.set(id, future)
     return future
@@ -86,14 +115,8 @@ export class Library {
   }
 
   release() {
-    const dispose = new Set()
-    for (const { scene } of this.loaded.values()) scene.traverse(o => {
-      if (!o.isMesh) return
-      dispose.add(o.geometry)
-      dispose.add(o.material)
-      for (const value of Object.values(o.material)) if (value?.isTexture) dispose.add(value)
-    })
-    for (const resource of dispose) resource.dispose()
+    this.closed = true
+    disposeSources(this.loaded.values())
     this.loaded.clear()
     this.wait.clear()
   }
@@ -222,7 +245,7 @@ export class Actor {
   // A seek always reconstructs the two poses on either side of a blend.
   // The live scene instead blends from the last pose the player actually saw.
   deliver(speak, dt, { listener, lang, steady, direction, take, raw }) {
-    const show = speak.node === 'rope' && this.clips.lower_tablet ? 'lower_tablet' : inHand(speak.prop)
+    const show = articleTake(this.clips, speak)
     const fallback = speak.gesture || 'talk'
     const start = this.clips[show] ? show : this.clips[fallback] ? fallback : 'talk'
     const item = this.clips[show] || handItems.has(speak.prop) ? speak.prop : null
@@ -346,6 +369,33 @@ export class Cast {
     return new Cast(scene, library)
   }
 
+  // Keep the opening chapters usable with a smaller cast. An explicit
+  // rehearsal, a saved visit or an invitation to the exchange can all ask
+  // for this group concurrently. Only one copy of each rig enters the scene.
+  async exchange(progress) {
+    if (this.library.closed) return false
+    if (this.exchangeTask) return this.exchangeTask
+    const {library, scene} = this
+    this.exchangeTask = (async () => {
+      const ids = [...exchangeCast,...exchangeProps].filter(id => library.assets[id])
+      await library.preload(ids,progress)
+      if (library.closed) return false
+      const late = {}
+      for (const id of exchangeCast) {
+        if (!library.loaded.has(id)) continue
+        const actor = late[id] = this.actors[id] = new Actor(library,id)
+        actor.object.visible = false
+        scene.add(actor.object)
+      }
+      if (Object.keys(late).length) this.exchangeShadows = new FootContact(scene,late)
+      return exchangeCast.every(id => this.actors[id])
+    })().catch(error => {
+      this.exchangeTask = null
+      throw error
+    })
+    return this.exchangeTask
+  }
+
   update(c, camera, dt, { conversation, speaker, first, result, steady, lang, direction, take, raw } = {}) {
     const weapon = c.fighting || c.weaponDrawn || result ? c.game.equipment.weapon : null
     const inView = first && !speaker && !result
@@ -371,7 +421,9 @@ export class Cast {
     const haveLoad = this.handCarry.play(dt, movement, load, { steady, shown:inView })
     this.showHands = Boolean(inView && this.arms && (weapon || haveLoad))
     if (this.showHands && !haveLoad) this.arms.play(dt, movement)
-    for (const site of c.people) {
+    for (const id of exchangeCast) if (this.actors[id]) this.actors[id].object.visible = false
+    const people = speaker?.offstage && exchangeCast.includes(speaker.id) ? [...c.people,speaker] : c.people
+    for (const site of people) {
       const actor = this.actors[site.id]
       if (!actor) continue
       const d = distance(c.player, site)
@@ -408,6 +460,7 @@ export class Cast {
     const loser = result && (result.outcome === 'won' ? this.actors.leon : player)
     this.concession.update(loser, c.ground, this.onLanding)
     this.shadows.update(c.ground, camera)
+    this.exchangeShadows?.update(c.ground,camera)
     const light = this.portraitLight
     const subject = this.actors[witnesses[speaker?.id]?.id || speaker?.id]
     light.intensity = 0
@@ -462,6 +515,7 @@ export class Cast {
     for (const actor of Object.values(this.actors)) actor.release()
     this.arms?.release()
     this.shadows.release()
+    this.exchangeShadows?.release()
     this.portraitLight.removeFromParent()
     this.library.release()
   }

@@ -30,6 +30,7 @@ export class FootContact {
           }`
       })
       const mesh = new THREE.Mesh(this.geometry, mat)
+      mesh.visible = false
       this.pads.push({ mesh, actor, joint, ball })
       scene.add(mesh)
     }

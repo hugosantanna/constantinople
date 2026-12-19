@@ -7,6 +7,7 @@ import { marketSites, marketAct, marketView } from '../Systems/market.mjs'
 import { angleGap, approach, bearing, clamp, distance, offset, turn } from './ground.mjs'
 import { Streets } from './streets.mjs'
 import { cloth } from './outfit.mjs'
+import { exchangeSites } from './exchange-sites.mjs'
 
 const t = (en, pt) => ({ en, pt })
 const commissions = new WeakMap()
@@ -53,6 +54,7 @@ export class Campaign {
     }
     this.sites.leon.radius = .68
     this.people = Object.values(this.sites).filter(s => s.kind === 'person')
+    Object.assign(this.sites,exchangeSites(data,ground,this.sites.leon.home))
     const start = ground.stop(data.routes, 'WalkFilm', 'Road')
     this.game = createGame(build, tuning)
     this.story = createStory()
@@ -221,6 +223,7 @@ export class Campaign {
     const p = this.player
     let best = null, score = Infinity
     for (const s of Object.values(this.sites)) {
+      if (s.offstage) continue
       const d = distance(p, s)
       if (d > radius || this.ground.trace(p, s) < 1) continue
       const bias = 1 - Math.cos(bearing(p, s) - this.view.a)
@@ -453,6 +456,7 @@ export class Campaign {
     this.handle(result.events)
     this.stats = inspect(this.game)
     for (const s of Object.values(this.sites)) {
+      if (s.offstage) continue
       const d = distance(p, s)
       if (d < 3.75 && !this.visited.has(s.id) && this.ground.trace(p, s) === 1) {
         this.visited.add(s.id)

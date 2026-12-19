@@ -11,7 +11,10 @@ const readers = {
   irene:    { pace: .92, side: 1, lead: .46, bow: .76, openness: .83 },
   leon:     { pace: 1.03, side: 1, lead: .26, bow: 1.15, openness: 1.06 },
   zoe:      { pace: .96, side: -1, lead: .38, bow: .58, openness: .78 },
-  stranger: { pace: .93, side: 1, lead: .48, bow: .53, openness: .91 }
+  stranger: { pace: .93, side: 1, lead: .48, bow: .53, openness: .91 },
+  changer:  { pace: 1.08, side: -1, lead: .22, bow: .87, openness: .95 },
+  petros:   { pace: .98, side: 1, lead: .33, bow: .76, openness: 1.03 },
+  maria:    { pace: 1.12, side: 1, lead: .29, bow: .94, openness: .94 }
 }
 
 export const directionDefaults = Object.freeze({ tempo: 1, contact: 1, attention: 1, emphasis: 1 })
