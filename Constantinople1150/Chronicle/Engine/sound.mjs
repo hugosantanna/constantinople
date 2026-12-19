@@ -1,4 +1,5 @@
 import { bearing, clamp, distance } from './ground.mjs'
+import { RainSound } from './rain-sound.mjs'
 
 const environment = [
   ['LoopBreeze', 0, 0, 0, .34],
@@ -27,6 +28,7 @@ export class Sound {
       this.master = c.createGain()
       this.master.gain.value = 0
       this.master.connect(c.destination)
+      this.rain = new RainSound(c, this.master)
       for (const [key, x, y, radius, strength] of environment) {
         this.buffer(key).then(sample => {
           if (!sample) return
@@ -48,6 +50,7 @@ export class Sound {
 
   set(level) {
     this.volume = level
+    this.rain?.setEnabled(level > 0)
     if (this.master) this.master.gain.setTargetAtTime(level, this.ctx.currentTime, .035)
   }
 
@@ -123,7 +126,7 @@ export class Sound {
     }
   }
 
-  update(c, dt, paused) {
+  update(c, dt, paused, weather) {
     if (!this.ctx) return
     const p = c.player, night = c.hour === 'night'
     if (!paused && c.speed > .12) {
@@ -139,6 +142,7 @@ export class Sound {
     }
     if ((this.stepCount += dt) < .09) return
     this.stepCount = 0
+    this.rain?.update(weather, { paused })
     const indoors = distance(p, c.sites.counter) < 3.6
     for (const site of this.rooms) {
       const range = site.radius ? clamp(1 - distance(site, p) / site.radius, 0, 1) : 1
