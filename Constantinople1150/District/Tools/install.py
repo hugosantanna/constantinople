@@ -521,6 +521,9 @@ if people:
     ensemble=spawn(u.Passers,'Inhabitants')
     count=ensemble.cast_residents(people,str(data/world.get('motions','Motions.regiaanim')),str(data/'Visits.regiapath'))
     req(count==world['population'],'resident count mismatch')
+    if world.get('watch'):
+        req(ensemble.equip_torches(meshes['PineBrand'],world['watch']),'torch bearer route mismatch')
+        info(str(len(world['watch']))+' torch bearers at dusk')
     info('resident population '+str(count))
 if world.get('wares'):
     book=world['wares']
@@ -561,6 +564,7 @@ for row in singles:
     comp.set_collision_profile_name('BlockAll' if r['collision'] else 'NoCollision')
     obj.set_actor_enable_collision(r['collision'])
     comp.set_cast_shadow(r['cast'])
+    if style in ('Wick','DoorWick','HouseGlow') and limit:limit=max(112.,limit)
     if limit:comp.set_cull_distance(float(limit)*100)
     if style in ('Dust','LiveHearth','ShadeCloth'):setprops(comp,bounds_scale=1.34)
     if r['proxy']:
@@ -591,8 +595,14 @@ for x,y,z,tagname,lumens,radius,temp in world['lights']:
     a,c=light(u.PointLight,tagname,(100*x,100*y,100*z),lumens,extra=tagname)
     islamp=tagname in ('Oil','Vesper','HouseLamp','DoorLamp')
     isroom=tagname in ('ShopDay','HouseSky')
-    setprops(c,attenuation_radius=float(radius),use_temperature=True,temperature=float(temp),cast_shadows=isroom and lumens>17.,source_radius=23. if islamp else (43. if isroom else 102.),specular_scale=.135 if islamp else (.36 if isroom else .004),volumetric_scattering_intensity=.107)
-    setprops(c,max_draw_distance=max(2440.,radius*5.5) if islamp else max(5250.,radius*6.),max_distance_fade_range=1090. if islamp else 1760.)
+    # A lamp must keep its pool of light when viewed along a pier or an
+    # arcade. Keep the radius local. The old 24.4 m viewing cutoff began
+    # fading most lamps at 13.5 m, in full sight of the luminous wick.
+    reach={'DoorLamp':1.34,'Vesper':1.32}.get(tagname,1.)
+    setprops(c,attenuation_radius=float(radius*reach),use_temperature=True,temperature=float(temp),cast_shadows=isroom and lumens>17.,source_radius=23. if islamp else (43. if isroom else 102.),specular_scale=.135 if islamp else (.36 if isroom else .004),volumetric_scattering_intensity=.107)
+    distance={'Vesper':14200.,'DoorLamp':11100.,'HouseLamp':9700.,'Oil':11600.}
+    setprops(c,max_draw_distance=distance[tagname] if islamp else max(5250.,radius*6.),
+             max_distance_fade_range=2640. if islamp else 1760.)
 start=world['start']
 position=[start[0]*100,start[1]*100,start[2]*100+94]
 pose=R(pitch=world['aim'][0],yaw=world['aim'][1],roll=0)

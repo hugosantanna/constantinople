@@ -208,4 +208,5 @@ def population(fresh=False):
     cast=bakers.join_crew(people)
     cast=square.join(cast,gathering)
     assert len(cast['people'])==first
-    return dict(append_library(cast,extra),population=count)
+    from firebrands import watch
+    return dict(append_library(cast,extra),population=count,watch=watch(c.records))

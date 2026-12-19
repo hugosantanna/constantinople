@@ -6,6 +6,8 @@
 
 class UPoseableMeshComponent;
 class UPointLightComponent;
+class UStaticMeshComponent;
+class UStaticMesh;
 class UCapsuleComponent;
 class USkeletalMesh;
 class AVisitor;
@@ -67,6 +69,10 @@ struct FNeighbour
     float WelcomeTime=7.2f,Incline=0.f;
     FTransform PortraitOffset=FTransform::Identity;
     TWeakObjectPtr<UCapsuleComponent> Space;
+    TWeakObjectPtr<UStaticMeshComponent> Brand;
+    TWeakObjectPtr<UPointLightComponent> Firelight;
+    bool bTorchBearer=false,bLit=false;
+    float WallClearance=1.f;
     FVector Base=FVector::ZeroVector;
     FVector Facing=FVector::ForwardVector;
     FVector Location=FVector::ZeroVector;
@@ -109,6 +115,8 @@ public:
     APassers();
     UFUNCTION(BlueprintCallable, Category="Residents")
     int32 CastResidents(const TArray<USkeletalMesh*>& People,const FString& Motions,const FString& Routes);
+    UFUNCTION(BlueprintCallable, Category="Residents")
+    bool EquipTorches(UStaticMesh* Model,const TArray<int32>& Walkers);
     virtual void BeginPlay() override;
     virtual void Tick(float Dt) override;
     FVector Guide(const FVector& Visitor,const FVector& Input) const;
@@ -125,6 +133,7 @@ public:
     int32 GripPoses=0;
     double ClearCamera(const FVector& Pivot,const FVector& Target,double MaxReach) const;
     void ShowTraveller(bool Show);
+    bool TorchInHand()const {return Traveller.bLit;}
     int32 OvenTrips=0,WindowTrips=0;
     float OvenTravel=0.f;
     bool bVisitorVisible=false;
@@ -135,6 +144,12 @@ private:
     UPROPERTY() TArray<TObjectPtr<USkeletalMesh>> Models;
     UPROPERTY() TArray<uint8> Animation;
     UPROPERTY() TArray<uint8> Visits;
+    UPROPERTY() TObjectPtr<UStaticMesh> TorchMesh;
+    UPROPERTY() TArray<int32> Watch;
+    void Extinguish(FNeighbour& N);
+    void CarryTorch(FNeighbour& N,bool Player,float Dt);
+    int32 TorchFrames=0,StreetTorches=0,PeakTorches=0;
+    double TorchMiss=0.,TorchTravel=0.;
     TArray<FNeighbour> Neighbours;
     TArray<FRegiaRig> Rigs;
     FNeighbour Traveller;
@@ -190,9 +205,15 @@ private:
     void Routine(FNeighbour& N,const FVector& Walker,bool Evening,float Dt);
     void Arrive(FNeighbour& N);
     void Describe(const FNeighbour& N,FString& Reply,bool PT)const;
-    // A single tag game beside the well. No movement is baked into a
-    // skeleton root, so every child can slow for a passerby.
-    int32 Pursuer=0,Handovers=0,RunnerSteps=0;
-    float NextChase=0.f;
+    // One turn and cooldown per courtyard. Only the well track crosses
+    // the raised repairs along the old shop fronts.
+    struct FTagGame
+    {
+        int32 First=0,Pursuer=0,Handovers=0,Footfalls=0;
+        float NextChase=0.f;
+    };
+    TArray<FTagGame> Games;
+    int32 RunnerSteps=0;
+    void Chase(FTagGame& Game,const FVector& Walker,float Dt);
     void SquarePlay(const FVector& Walker,bool Evening,float Dt);
 };

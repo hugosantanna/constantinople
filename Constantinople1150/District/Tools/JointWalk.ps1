@@ -17,7 +17,8 @@ $sets=[ordered]@{
     City=@('BreadTrade','WellGreetings','MarketDay','LightDesk','PierFlight','Shoulder',
            'UpperCheck','HousePortrait','NaveStart','WalkFilm','Bookmarks')
     Shore=@('ManganaWalk','ManganaDusk','Moorings','Boarding','Landmarks',
-           'ShoreViews','ShoreDusk','ShoreShoulder','WetDetails','AreaRun','GalataShow','GalataRoad','GalataChain')
+           'ShoreViews','ShoreDusk','ShoreShoulder','WetDetails','AreaRun','GalataShow','GalataRoad','GalataChain',
+           'LampRange','WatchLight')
     Quay=@('DockGoods','QuayTrade','QuayShoulder','SeaDrop')
 }
 $markets=@('MarketDay','QuayTrade','QuayShoulder')
@@ -92,6 +93,13 @@ $plan=foreach($name in $sets.Keys){
                     $poses[$i][8] -or $poses[$i+5][8] -or !$poses[$i+10][8]){
                     throw "Check the dates and light for Galata $label"
                 }
+            }
+        }
+        if($route -in 'LampRange','WatchLight'){
+            $order=if($route -eq 'LampRange'){'Gate54 Gate42 Gate32 Gate26 Gate22 Gate12 Gate8'}
+                   else{'Jetty Pier Apron Threshold Yard Off Relit Lane11 Lane7 Lane3 Morning Manual'}
+            if($placements -ne $poses.Count -or (($poses|ForEach-Object {$_[0]}) -join ' ') -ne $order){
+                throw "Regenerate the torch and lamp comparisons for $route"
             }
         }
         if($route -in 'AreaRun','GalataChain'){

@@ -5,11 +5,16 @@
 void APassers::SquarePlay(const FVector& Walker,bool Evening,float Dt)
 {
     if(Evening||Dt<=0.f)return;
-    FNeighbour* Group[3]={};
-    for(auto& N:Neighbours)
-        if(N.Expression>=3&&N.Expression<=5&&N.Course.Num()>2)
-            Group[N.Expression-3]=&N;
-    if(!Group[0]||!Group[1]||!Group[2])return;
+    for(auto& Game:Games)Chase(Game,Walker,Dt);
+}
+
+void APassers::Chase(FTagGame& Game,const FVector& Walker,float Dt)
+{
+    FNeighbour* Group[]={&Neighbours[Game.First],&Neighbours[Game.First+1],&Neighbours[Game.First+2]};
+    const bool Well=Game.First==Games[0].First;
+    int32& Pursuer=Game.Pursuer;
+    int32& Handovers=Game.Handovers;
+    float& NextChase=Game.NextChase;
     const int32 Substeps=FMath::Clamp(FMath::CeilToInt(Dt*48.f),1,6);
     const float Slice=FMath::Min(.12f,Dt)/Substeps;
     for(int32 Sub=0;Sub<Substeps;++Sub)
@@ -131,6 +136,7 @@ void APassers::SquarePlay(const FVector& Walker,bool Evening,float Dt)
             auto Paved=[&](const FVector& B,const FVector& O)
             {
                 FVector P=B+O;
+                if(!Well)return P;
                 // Track points on the front straight lie on the low
                 // pavement. Their opposite numbers are on the raised strip.
                 const auto& R=*Group[0];
@@ -243,7 +249,7 @@ void APassers::SquarePlay(const FVector& Walker,bool Evening,float Dt)
                     Pursuer=(I+1)%3;
                     N.Pause=.78f+.117f*(Handovers%4);
                     NextChase=Now+.659f;
-                    if(bAudit)UE_LOG(LogTemp,Display,TEXT("REGIA tag %d to %d at %.2fs %.1f cm"),I,Pursuer,Now,Gap);
+                    if(bAudit&&Well)UE_LOG(LogTemp,Display,TEXT("REGIA tag %d to %d at %.2fs %.1f cm"),I,Pursuer,Now,Gap);
                 }
             }
             else if(H.Clock>0.f)

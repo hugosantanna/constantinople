@@ -332,8 +332,10 @@ def help_card(pt):
     g.text('CONSTANTINOPLA   /   1150' if pt else 'CONSTANTINOPLE   /   1150',74,84,22,GOLD,weight=620,tracking=3.5)
     title=g.text('Explorar a cidade' if pt else 'Explore the city',72,143,54,IVORY,'title',610)
     assert 72+title<505
-    g.key('Shift + L',535,84,32)
-    g.text('Pausar o tempo' if pt else 'Pause time',678,84,23,MUTED,weight=510)
+    g.key('T',461,84,32)
+    g.text('Tocha' if pt else 'Torch',506,84,23,MUTED,weight=510)
+    g.key('Shift + L',598,84,32)
+    g.text('Pausar o tempo' if pt else 'Pause time',733,84,23,MUTED,weight=510)
     g.key('B',535,143,32)
     yard=g.text('Pátio de Bronze' if pt else 'Bronze Yard',581,142,23,LIGHT,weight=560)
     assert 581+yard<749

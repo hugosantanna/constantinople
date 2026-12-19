@@ -40,10 +40,12 @@ $pad=New-YardActions @(
     '320 desktop prompts','333 pad prompts','353 return to walk'
 )
 $visit=New-YardActions @(
-    '9 on foot','23 inventory','30 independent yard daylight','39 talents','52 spells','66 trainer',
+    '9 on foot','11 carry a torch at night','23 inventory','24 stow the street torch in training',
+    '30 independent yard daylight','39 talents','52 spells','66 trainer',
     '102 bout','179 advance','196 strike','216 pause for gear','234 close inventory','251 resume',
-    '273 return to walk','276 restore sleeping street and clock','289 alternate entrance',
-    '310 return again','322 open journal','334 accept the case','351 close journal','354 open city map',
+    '273 return to walk','276 restore sleeping street and clock','277 relight the street torch',
+    '279 put out torch on foot','289 alternate entrance','310 return again',
+    '311 honour unlit torch after daylight practice','322 open journal','334 accept the case','351 close journal','354 open city map',
     '356 map B selects Mangana','359 on foot at Mangana'
 )
 $galata=New-YardActions @(
@@ -67,7 +69,7 @@ $knot=New-YardActions @(
     'frame=864 expected=4 stage=4','frame=1005 expected=5 stage=5',
     'frame=1080 expected=5 stage=5','frame=1120 expected=6 stage=6','equipped=Balance'
 )
-$prior=$visit -notmatch '^PASS (354|356|359) '
+$prior=$visit -notmatch '^PASS (11|24|277|279|311|354|356|359) '
 
 Test-YardReport TestPad $pad
 Test-YardReport TestVisit $visit
@@ -93,7 +95,9 @@ Test-YardReport TestKnot ($knot -replace 'stage=3','stage=5') 'expected=3'
 Test-YardReport TestKnot $knot 'equipped=Knot' -Portuguese
 
 # A partial transfer must never qualify as a complete earlier visit.
-Test-YardReport TestVisit $prior '354 open city map'
+Test-YardReport TestVisit $prior '11 carry a torch'
+Test-YardReport TestVisit ($visit -notmatch '^PASS 277 ') '277 relight'
+Test-YardReport TestVisit ($visit -notmatch '^PASS 311 ') '311 honour' -AllowPreMangana
 Test-YardReport TestVisit $prior -AllowPreMangana
 Test-YardReport TestVisit ($visit -notmatch '^PASS 359 ') '359 on foot' -AllowPreMangana
 Test-YardReport TestVisit ($prior -notmatch '^PASS 30 ') '30 independent' -AllowPreMangana

@@ -179,10 +179,11 @@ $actual=@($lines -match '^PASS ')
 if($Shot -eq 'TestVisit'){
     # A complete older visit stops at the journal. Never excuse a partial
     # map transition or missing earlier clock / menu assertions.
-    if($AllowPreMangana -and $actual.Count -eq 19 -and $expected.Count -ge 19 -and
-       $expected[18] -eq 'PASS 351 close journal'){
-        $expected=$expected[0..18]
-        Write-Warning 'Reviewing a pre-Mangana archive. No map transfer or held B was verified.'
+    $archive=@($expected -notmatch '^PASS (11|24|277|279|311|354|356|359) ')
+    if($AllowPreMangana -and $actual.Count -le 19 -and $archive.Count -eq 19 -and
+       $archive[18] -eq 'PASS 351 close journal'){
+        $expected=$archive
+        Write-Warning 'Reviewing a pre-Mangana archive. Map transfer, held B and torch choices were absent.'
     }else{
         foreach($marker in '354 open city map','356 map B selects Mangana','359 on foot at Mangana'){
             if($expected -notcontains "PASS $marker"){

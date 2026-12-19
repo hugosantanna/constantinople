@@ -125,6 +125,7 @@ void FYard::Start(ADistrictMode* Mode,AVisitor* V,APlayerController* PC)
     Stage=Mode->GetWorld();
     OldNight=Mode->bNight;OldPhotograph=Mode->bPhotograph;
     OldLate=Mode->bLateNight;OldHourSeconds=Mode->HourSeconds;OldSkyDusk=Mode->SkyDusk;
+    OldTorchChoice=Mode->TorchChoice;
     Park=V->GetActorLocation();ParkLook=PC->GetControlRotation();
     V->GetCharacterMovement()->StopMovementImmediately();
     Mode->Intro=0;Mode->bPhotograph=false;
@@ -283,6 +284,7 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
         // A training light change must not reset the walk to the start of
         // the evening, relight a sleeping house or lose a partial sunset.
         Mode->SetStreetHour(OldNight,OldLate);
+        Mode->TorchChoice=OldTorchChoice;
         Mode->HourSeconds=OldHourSeconds;
         if(Mode->SkyDusk!=OldSkyDusk)
         {

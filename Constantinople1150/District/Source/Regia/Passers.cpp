@@ -51,6 +51,7 @@ bool APassers::Decode()
 {
     Rigs.Empty();
     Neighbours.Empty();
+    Games.Reset();
     if(Animation.Num()<8 || Visits.Num()<8)return false;
     FMemoryReader Reader(Animation);
     int32 Token=0,Count=0;
@@ -159,6 +160,19 @@ bool APassers::Decode()
         N.Next=1%Stops;
         if(Stops>1&&N.Pause<=0.f)N.WalkAlpha=1.f;
     }
+    for(int32 I=0;I<Neighbours.Num();++I)
+    {
+        if(Neighbours[I].Expression<3)continue;
+        if(!Neighbours.IsValidIndex(I+2))return false;
+        for(int32 J=0;J<3;++J)
+        {
+            const auto& Player=Neighbours[I+J];
+            if(Player.Expression!=3+J||Player.Course.Num()<16||!Player.bDay)return false;
+        }
+        auto& Game=Games.AddDefaulted_GetRef();
+        Game.First=I;
+        I+=2;
+    }
     if(Token>=115079)
     {
         int32 Number=0;
@@ -233,6 +247,8 @@ void APassers::BeginPlay()
         Neighbours.Empty();Rigs.Empty();SetActorTickEnabled(false);
         return;
     }
+    for(int32 Index:Watch)
+        if(Neighbours.IsValidIndex(Index))Neighbours[Index].bTorchBearer=true;
     PreparePortraits();
     bStudy=FParse::Param(FCommandLine::Get(),TEXT("StudyPeople"));
     bAudit=FParse::Param(FCommandLine::Get(),TEXT("CheckCrowd"));
@@ -325,6 +341,12 @@ void APassers::Pose(FNeighbour& N,float Distance)
             if(District&&District->Trade.HideStock())Local.SetScale3D(FVector3f(.0001f));
         }
         Body->BoneSpaceTransforms[I]=FTransform(Local);
+    }
+    if(N.bTorchBearer)
+    {
+        const auto* Mode=GetWorld()->GetAuthGameMode<ADistrictMode>();
+        if(Mode&&Mode->bNight)CarryTorch(N,false,GetWorld()->GetDeltaSeconds());
+        else Extinguish(N);
     }
     Body->RefreshBoneTransforms();
     if(N.Portrait.IsValid())PosePortrait(N);
@@ -452,9 +474,13 @@ FString APassers::MotionReport() const
         Working+=N.Home.AtWork;
         if(N.Home.bIndoors)++Inside;
     }
-    return FString::Printf(TEXT("laneResidents=%d\nhomecomings=%d\nworkStops=%d\ninsideAtHome=%d\n"),Residents,Arrivals,Working,Inside)+
+    FString Play;
+    for(int32 J=0;J<Games.Num();++J)
+        Play+=FString::Printf(TEXT("game.%d=%d,%d\n"),J,Games[J].Handovers,Games[J].Footfalls);
+    return Play+FString::Printf(TEXT("laneResidents=%d\nhomecomings=%d\nworkStops=%d\ninsideAtHome=%d\n"),Residents,Arrivals,Working,Inside)+
         FString::Printf(TEXT("ovenTrips=%d\novenTravelM=%.2f\nwindowTrips=%d\nvisitorRig=%d\nhandoffGapCm=%.3f\n"),OvenTrips,OvenTravel*.01f,WindowTrips,HasVisitor()?1:0,HandoffGap)+
-        FString::Printf(TEXT("handovers=%d\nrunnerFootfalls=%d\n"),Handovers,RunnerSteps)+
+        FString::Printf(TEXT("handovers=%d\nrunnerFootfalls=%d\n"),Games.IsEmpty()?0:Games[0].Handovers,RunnerSteps)+
+        FString::Printf(TEXT("torchFrames=%d\ntorchGripErrorCm=%.4f\nwatchFrames=%d\npeakTorches=%d\nwatchMetres=%.3f\n"),TorchFrames,TorchMiss,StreetTorches,PeakTorches,TorchTravel*.01)+
         FString::Printf(TEXT("counterShows=%d\nlaneShows=%d\nportraitWaits=%d\nportraitGaps=%d\n"),CounterShows,LaneShows,WaitingPoses,MissingPoses)+
         FString::Printf(TEXT("movingActors=%d\nsmallestWalkM=%.2f\nlongestStallSec=%.3f\n"),Count,Shortest,Longest)+
         FString::Printf(TEXT("woolFrames=%d\nwoolMaxCm=%.2f\n"),WoolFrames,WoolExcursion)+Nearby;
@@ -947,12 +973,13 @@ void APassers::Tick(float Dt)
     if(!Frozen)Time+=Dt;
     if(Active)Market(Mode,Walker,Dt);
     if(Active)SquarePlay(Walker,Evening,Dt);
-    int32 VisibleCount=0;
+    int32 VisibleCount=0,LitCount=0;
     for(auto& N:Neighbours)
     {
         // Group movement happens before the individual updates. Remember
         // the previous foot until all movement for this frame is complete.
         const int32 Heel=N.LastHeel;
+        const float BeforeMove=N.Progress;
         if(Active&&N.Expression==2)Work(N,Mode,Walker,Dt);
         else if(Active&&N.Home.Resident())
         {
@@ -984,12 +1011,28 @@ void APassers::Tick(float Dt)
         if(N.WorkStation==3||N.Voice==6)PortraitRange(N,Visible,Range,Range*Angle/N.Scale);
         const bool Close=Visible&&FVector::DistSquared(Walker,N.Location)<FMath::Square(520.)&&FMath::Abs(Walker.Z-N.Location.Z)<168.;
         if(Close||N.bSolid)BodySpace(N,Walker,Close);
-        if(!Visible)continue;
+        if(!Visible){Extinguish(N);continue;}
+        if(N.bTorchBearer&&N.bLit!=Evening)N.NextPose=-1.f;
         if(Range<539.f&&N.WalkAlpha>.61f&&Heel!=N.LastHeel&&Mode&&Mode->Acoustics)
         {
             Mode->Acoustics->Other(N.Location,int32(&N-Neighbours.GetData())+Heel);
-            if(N.Expression>=3&&N.Expression<=5)++RunnerSteps;
+            if(N.Expression>=3&&N.Expression<=5)
+            {
+                ++RunnerSteps;
+                const int32 First=int32(&N-Neighbours.GetData())-(N.Expression-3);
+                for(auto& Game:Games)if(Game.First==First){++Game.Footfalls;break;}
+            }
         }
+        if(N.bLit)
+        {
+            ++LitCount;
+            if(bAudit&&Range<2600.f)
+            {
+                ++StreetTorches;
+                TorchTravel+=FMath::Max(0.f,N.Progress-BeforeMove);
+            }
+        }
+        PeakTorches=FMath::Max(PeakTorches,LitCount);
         ++VisibleCount;
         const float Distance=Range*Angle/N.Scale;
         if(Enter||N.Course.Num()>1||Rigs[N.Costume].Drive!=INDEX_NONE)
@@ -1021,7 +1064,14 @@ void APassers::Tick(float Dt)
             if(Gap<42.f)++Contacts;
         }
     }
-    if(Training&&HasVisitor())Mode->Yard->Pose(*this,Dt);
+    if(Training&&HasVisitor())
+    {
+        // A street torch uses a separate mesh and light. The visitor's body
+        // can move to the yard while the torch stays behind in the street.
+        // Restore it on return via PlayVisitor and the saved hour choice.
+        Extinguish(Traveller);
+        Mode->Yard->Pose(*this,Dt);
+    }
     else if(Mode&&HasVisitor())PlayVisitor(Visitor,Mode,Dt);
     MaxVisible=FMath::Max(MaxVisible,VisibleCount);
     if(bAudit&&Time>NextCheck)

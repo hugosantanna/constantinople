@@ -140,6 +140,7 @@ struct FYard
     FName FromMenu;
     bool HasKept=false,SaveEnabled=true,TestOnly=false,Playback=false,Cinematic=false;
     bool ReturnRequested=false,Cursor=false,OldNight=false,OldLate=false,OldPhotograph=false;
+    int8 OldTorchChoice=-1;
     float OldHourSeconds=0,OldSkyDusk=0;
     bool WasDrawing=false,Pending=false,UsingPad=false;
     float AIThink=0,AICommit=0,AIReact=0,AIShift=1,NextStrike=0,LastSeen=0,LookSide=1;

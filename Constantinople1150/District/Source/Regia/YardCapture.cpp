@@ -1,4 +1,5 @@
 #include "DistrictMode.h"
+#include "Passers.h"
 #include "Yard.h"
 #include "YardHunt.h"
 #include "YardArms.h"
@@ -491,12 +492,12 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
             if(F==At||F==At+Hold)
                 PC->InputKey(FInputKeyEventArgs::CreateSimulated(Which,F==At?IE_Pressed:IE_Released,F==At?1.f:0.f));
         };
-        if(F==5){SetStreetHour(true,true);HourSeconds=91.25f;}
+        if(F==5){SetStreetHour(true,true);HourSeconds=91.25f;TorchChoice=1;}
         Key(12,EKeys::B);Key(25,EKeys::T);Key(32,EKeys::Three);Key(46,EKeys::Two);
         Key(60,EKeys::Four);Key(75,EKeys::One);Key(89,EKeys::F);
         Key(172,EKeys::W,20);Key(190,EKeys::Z);Key(210,EKeys::I);
         if(Yard){Key(226,EKeys::Escape);Key(242,EKeys::Escape);}
-        Key(260,EKeys::B);Key(280,EKeys::F6);Key(299,EKeys::B);
+        Key(260,EKeys::B);Key(277,EKeys::T);Key(280,EKeys::F6);Key(292,EKeys::T);Key(299,EKeys::B);
         Key(314,EKeys::J);Key(327,EKeys::Enter);Key(344,EKeys::J);
         // B takes the visitor to Mangana while the map is open. A repeat
         // after travel must not reopen the yard on the newly visible street.
@@ -509,7 +510,9 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         };
         const bool Menu=Yard&&Yard->Page=="menu";
         Check(9,!Yard,TEXT("on foot"));
+        Check(11,Pedestrians.IsValid()&&Pedestrians->TorchInHand(),TEXT("carry a torch at night"));
         Check(23,Menu&&Yard->Tab=="gear"&&Yard->Cursor&&!Yard->SaveEnabled,TEXT("inventory"));
+        Check(24,Pedestrians.IsValid()&&!Pedestrians->TorchInHand(),TEXT("stow the street torch in training"));
         Check(30,Menu&&!bNight&&!bLateNight,TEXT("independent yard daylight"));
         Check(39,Menu&&Yard->Tab=="talents",TEXT("talents"));
         Check(52,Menu&&Yard->Tab=="spells",TEXT("spells"));
@@ -522,8 +525,11 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         Check(251,Yard&&Yard->Page=="arena",TEXT("resume"));
         Check(273,!Yard&&!PC->bShowMouseCursor,TEXT("return to walk"));
         Check(276,bNight&&bLateNight&&HourSeconds==91.25f,TEXT("restore sleeping street and clock"));
+        Check(277,TorchChoice==1&&Pedestrians.IsValid()&&Pedestrians->TorchInHand(),TEXT("relight the street torch"));
+        Check(279,TorchChoice==0&&!WantsTorch(),TEXT("put out torch on foot"));
         Check(289,Menu&&Yard->Tab=="gear",TEXT("alternate entrance"));
         Check(310,!Yard&&!PC->bShowMouseCursor,TEXT("return again"));
+        Check(311,bNight&&TorchChoice==0&&Pedestrians.IsValid()&&!Pedestrians->TorchInHand(),TEXT("honour unlit torch after daylight practice"));
         if(F==311)SetStreetHour(false,false);
         Check(322,Journal&&Journal->Open&&Journal->Stage==0,TEXT("open journal"));
         Check(334,Journal&&Journal->Open&&Journal->Stage==1,TEXT("accept the case"));

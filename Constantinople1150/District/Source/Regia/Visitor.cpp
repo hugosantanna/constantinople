@@ -245,7 +245,7 @@ void AVisitor::CalcCamera(float Dt,FMinimalViewInfo& Out)
             bBody=true;
         }
     }
-    Crowd->ShowTraveller(bBody);
+    Crowd->ShowTraveller(bBody||Crowd->TorchInHand());
     bResetCamera=false;
 }
 void AVisitor::PoseVisitor(ADistrictMode* Mode,float Dt,float Delta,bool Grounded)
@@ -323,9 +323,12 @@ void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
     if(Held)CarryKind=Mode->Market->Subject()->Key;
     CarryBlend=FMath::FInterpConstantTo(CarryBlend,Held?1.f:0.f,FMath::Min(.06f,Dt),Held?4.2f:4.8f);
     const bool Carry=CarryBlend>0.f&&T.Grip==0.f&&T.Engage==0.f&&!Mode->bFlying;
+    const bool Lit=TorchMesh&&Mode->WantsTorch()&&!Mode->bFlying&&!Held&&!Carry&&
+        Mode->RelicView<=.05f&&!T.Active()&&T.Grip<=0.f&&T.Engage<=0.f;
+    if(!Lit)Extinguish(Traveller);
     const bool Wanted=Mode->RelicView>.05f?false:Mode->bFlying?
         FVector::DistSquared(Mode->FlyEye,Pawn->GetActorLocation()+FVector(0,0,48.))>FMath::Square(78.):
-        (Pawn->bShoulder&&!Pawn->bFocus)||T.Close>.0f||Carry;
+        (Pawn->bShoulder&&!Pawn->bFocus)||T.Close>.0f||Carry||Lit;
     if(!Wanted){Wool.ready=false;ShowTraveller(false);return;}
     const auto& Rig=Rigs[Traveller.Costume];
     Traveller.Location=Pawn->Feet;
@@ -358,7 +361,7 @@ void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
     }
     auto* Figure=Traveller.Body.Get();
     if(!Figure||Figure->BoneSpaceTransforms.Num()!=Rig.Joints)return;
-    if(Mode->bFlying||Pawn->bBody||T.Grip>.01f||Carry)ShowTraveller(true);
+    if(Mode->bFlying||Pawn->bBody||T.Grip>.01f||Carry||Lit)ShowTraveller(true);
     BounceOnWool(Pawn,Mode,Dt);
     FVector Base=Pawn->Feet;
     // Follow the actual counter datum through the handoff. Character
@@ -425,6 +428,14 @@ void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
         Figure->BoneSpaceTransforms[I]=FTransform(Pose);
     }
     if(Carry)PoseCarry(Figure,Rig,Carrier,Pawn,Held);
+    if(Lit)
+    {
+        Traveller.Walk=Pawn->Gait;
+        Traveller.WalkAlpha=Pawn->Walking;
+        CarryTorch(Traveller,true,Dt);
+        if(!Pawn->bShoulder||Pawn->bFocus||Pawn->Arm<82.f)
+            Figure->BoneSpaceTransforms[Rig.Neck].SetScale3D(FVector(.0001));
+    }
     Drape(Figure,Carrier,Rig,Dt,Pawn->Running);
     Figure->RefreshBoneTransforms();
 }
