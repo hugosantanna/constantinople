@@ -105,14 +105,32 @@ def check_scene():
     check(sum(a[0].startswith('StoaSupport') for a in scene['actors'])==32,'Exposed portico supports')
     check(sum(a[-1]=='ShadeCloth' for a in scene['actors'])==12,'Awning count')
     check(sum(a[-1]=='LiveHearth' for a in scene['actors'])==1,'Oven flame')
-    # The optional portrait component hides a separate slot on the common
-    # rig. Its close-up uses exactly the same relief as the original seller.
+    # The seller and the quay clerk each have a detachable head section.
+    # It must share its own costume's material, even when the rest of the
+    # street uses the newer expression atlas.
     relief={k:q for k,q in scene['materials'].items() if q.get('relief')}
     heads={k:q for k,q in relief.items() if k.startswith('PortraitHead_')}
     expected={f'Portrait{i}_Near' for i in (0,2,4,6)}|{'Portrait0_Merchant_Near'}
+    slots={p['key']:set(p['materials']) for p in scene['people']}
+    street={f'Portrait{i}_Street_Near' for i in range(8)}
+    separate={'BreadSeller':'Portrait0_Merchant_Near'}
+    if any(k.endswith('_Street_Near') for rows in slots.values() for k in rows):
+        expected|=street
+        separate['Clerk']='Portrait0_Street_Near'
+        check(street<=set().union(*slots.values()),'Street portrait coverage')
     check(relief.keys()-heads.keys()==expected,'Face charts')
-    check(set(heads)=={'PortraitHead_Portrait0_Merchant_Near'} and
-          all(relief.get(k.removeprefix('PortraitHead_'))==v for k,v in heads.items()),'Separate seller head material')
+    check(set(heads)=={'PortraitHead_'+k for k in separate.values()},'Separate portrait head slots')
+    for actor,key in separate.items():
+        head='PortraitHead_'+key
+        check({key,head}<=slots.get(actor,set()) and key in relief and heads.get(head)==relief[key],
+              actor+' separate head material')
+    if any(q.get('streetRelief') for q in materials.values()):
+        check(all(relief.get(k,{}).get('streetRelief')=='StreetExpression01' for k in street),
+              'Street expression atlas bindings')
+        check(all(k.endswith('_Street_Near') for k,q in materials.items() if q.get('streetRelief')),
+              'Street expression atlas on a dedicated task')
+        for suffix in ('M','N'):
+            check((art/'Textures'/('StreetExpression01_'+suffix+'.png')).is_file(),'Street expression '+suffix)
     for surface in ('Visage_N','Visage_M','Expression_N','Expression_M','MeseDrainage03','Fine_Marble_N','Fine_Grain_N','Fine_Mask','Mottling'):
         check((art/'Textures'/(surface+'.png')).is_file(),surface)
     for page in ('Actions','KeysEN','KeysPT','SourcesEN','SourcesPT','GalataEN','GalataPT','PlanEN','PlanPT','Neighbourhood','AreaShade','ReadEN','ReadPT','PlaceEN','PlacePT'):
