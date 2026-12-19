@@ -33,9 +33,11 @@ The two 1080p **TestCampaign** runs used a single world each, simulated player i
 
 The driver pairs each language with one route to exercise both endings. Players choose independently. All eight story beats completed in both sessions. The state tests separately reopened six callings with two bakery verdicts from disk, including a worn seal and partially recovered names. They also exercised retries, old saves, a backup and a newer unsupported save.
 
-A third run at 1280 × 720 started from the packaged Windows launcher, `Regia.exe`. The isolated arrival, complete English campaign and all 30 rendered pause actions passed there as well. The campaign reached the same frame 4203 return as the 1080p English run. The other two rendered controls tests used 1600 × 900 in English and 1440 × 810 in Portuguese.
+A third run at 1280 × 720 started from the packaged Windows launcher, `Regia.exe`. The isolated arrival, complete English campaign and all 30 rendered pause actions passed there as well. The campaign reached the same frame 4203 return as the 1080p English run.
 
 ## Controls and time
+
+All 30 actions passed at five viewport sizes. English used 1280 × 720, 1600 × 900 and 2560 × 1080. Portuguese used 1440 × 810 and 900 × 1050. On the narrow screen the key guide stacked the two sets of controls and the slider tracks moved below their labels. The ultrawide menu stayed centered. To exercise both layouts, use `-Shot TestPause -ThroughLauncher -Step 6` with the corresponding `-Width` and `-Height`, adding `-Portuguese` for the narrow run.
 
 **TestPause** covered Esc on the street and controller Menu during a church fight. The world clock stopped during pause. The test restored defaults, returned to the street at the same checkpoint and opened the collection from equipment. In a separate training match it staged an axe, kept the active sword and resumed the same duel.
 
@@ -47,6 +49,7 @@ The test reloaded 105% mouse sensitivity with inverted Y and 125% keyboard and s
 - **Valley** showed the daylight street, the doors closing at dusk and people returning after dawn. The night sample had four doors, no residents outside and 108 active undead in Upper Lykos. The ordinary city schedule remains independent. The household check also exercised 64 paths, including reversals and entering at night.
 - **Check** completed 292 checks, all 108 trainer duels, 460 hunt checks, all 144 hunts, both courts and a duel rehearsal. These are deterministic tests. They establish that the encounters run to completion.
 - **TheBell** recorded 3,600 continuous frames. The dry combat and crypt stems passed 138 audio event windows. Their combined estimated peak was -7.02 dBTP. This two-minute film starts at the bakery decision and includes an ending. Use the full campaign route to check the opening and the return to street control.
+- **Controls and Daybreak** preserved all 456 pause frames and the 816 exterior frames from the valley check. Downsampled comparisons covered every exported frame. The measured stereo correlation for the exterior audio exceeded 0.999 away from the fades.
 - **Build checks** verified 533 input files, 1,331 models, 66,461 placements and 307 residents. Editor and Shipping link checks each found 99 objects and zero conflicting layouts. Packaging reported zero errors and one warning about the legacy filesystem cache used for offline cooking.
 
 ## Follow-up balance study
