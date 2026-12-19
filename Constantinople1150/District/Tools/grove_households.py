@@ -105,10 +105,20 @@ def washstand(p, solid, index):
     solid.box('Collision',.813*side,0.,h-.01,.378,.394,.283)
 
 
+def work_x(index):
+    return (1. if index%3 != 1 else -1.)*(2.66+.18*(index%4))
+
+
+def door_course(index):
+    """Start beside the outdoor work, look down the lane, then enter."""
+    return [(.81*work_x(index),1.738+.071*(index%3)), (0.,1.99+.061*(index%4)),
+            (0.,1.08), (0.,.28), (0.,-1.38)]
+
+
 def household(p, solid, index):
     rng = Random(5123+index)
-    s = 1. if index%3 != 1 else -1.
-    x = s*(2.66+.18*(index%4))
+    x = work_x(index)
+    s = 1. if x>0 else -1.
     y = .686
     table = p.sub(x,y)
     body = solid.sub(x,y)

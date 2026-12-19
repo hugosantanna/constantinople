@@ -486,8 +486,14 @@ FString APassers::MotionReport() const
         Shortest=FMath::Min(Shortest,N.Progress*.01f);
     }
     int32 Residents=0,Arrivals=0,Working=0,Inside=0;
+    int32 ActiveHomes=0,PorchTrips=0;
     for(const auto& N:Neighbours)
     {
+        if(N.Part==EStreetRole::Home&&N.Home.Trips>0)
+        {
+            ++ActiveHomes;
+            PorchTrips+=N.Home.Trips;
+        }
         if(!N.Home.Resident())continue;
         ++Residents;
         Arrivals+=N.Home.Trips;
@@ -496,6 +502,7 @@ FString APassers::MotionReport() const
     }
     FString Play;
     Play+=ScenicReport();
+    Play+=FString::Printf(TEXT("groveActiveHomes=%d\ngroveErrands=%d\n"),ActiveHomes,PorchTrips);
     Play+=FString::Printf(TEXT("groveHomes=%d\ngroveLane=%d\ngroveVault=%d\ngroveMistakes=%d\nagoraLines=%d\npracticeHits=%d\n"),
          GroveMaxHome,GroveMaxStreet,GroveMaxVault,GroveMistakes,AgoraCount,PracticeHits);
     for(int32 J=0;J<Games.Num();++J)
@@ -514,6 +521,7 @@ FString APassers::MotionReport() const
 #include "SquarePlay.inl"
 #include "StreetPassing.inl"
 #include "ScenicCrowd.inl"
+#include "GrovePorch.h"
 #include "StreetScenes.inl"
 
 void APassers::Move(FNeighbour& N,const FVector& Eye,bool Evening,float Dt)
@@ -1014,7 +1022,7 @@ void APassers::Tick(float Dt)
         const float PreviousPhase=N.Rest;
         if(Mode&&N.Part!=EStreetRole::Standard)
         {
-            StreetPose(N,Mode,Active?Dt:0.f);
+            StreetPose(N,Mode,Walker,Active?Dt:0.f);
             if(!N.bAway)
             {
                 if(N.Part==EStreetRole::Home)++LocalHomes;

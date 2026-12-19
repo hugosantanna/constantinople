@@ -175,7 +175,7 @@ private:
     double PorterTravel=0.,JugTravel=0.;
     TArray<FNeighbour> Neighbours;
     void StreetScene(ADistrictMode* Mode,const FVector& Eye,float Dt);
-    void StreetPose(FNeighbour& N,ADistrictMode* Mode,float Dt);
+    void StreetPose(FNeighbour& N,ADistrictMode* Mode,const FVector& Walker,float Dt);
     bool AgoraCaption(FString& Label,FString& Answer,bool PT,bool& Pad) const;
     int32 AgoraLine=0,AgoraCount=0,PracticeHits=0;
     float AgoraTime=-.38f,LastParry=0.f;

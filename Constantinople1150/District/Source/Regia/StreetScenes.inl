@@ -87,7 +87,7 @@ bool APassers::AgoraCaption(FString& Label,FString& Answer,bool PT,bool& Pad) co
     return true;
 }
 
-void APassers::StreetPose(FNeighbour& N,ADistrictMode* Mode,float Dt)
+void APassers::StreetPose(FNeighbour& N,ADistrictMode* Mode,const FVector& Walker,float Dt)
 {
     using namespace RegiaStreet;
     const auto& Rig=Rigs[N.Costume];
@@ -97,21 +97,64 @@ void APassers::StreetPose(FNeighbour& N,ADistrictMode* Mode,float Dt)
     {
         // The final 1.38 m are inside the shaded entrance. The last resident
         // clears the outer jamb before the earliest closing animation.
+        using RegiaPorch::EFacing;
+        const int32 Junction=int32(N.Wait[0]);
         const float End=N.Lengths.Last();
-        const float Along=FMath::Clamp(Mode->GroveCurfew-N.Pause-.37f,0.f,4.f)*136.f;
-        const bool Inside=Along>=End;
-        N.bAway=Inside;
-        Follow(N,FMath::Min(Along,End),!Mode->bNight||Mode->GroveCurfew<=N.Pause,Dt);
+        const bool Day=!Mode->bNight&&Mode->GroveCurfew<=0.f;
+        if(Day)N.Home.Elapsed+=Dt;
+        const auto Pose=RegiaPorch::Locate(N.Home.Elapsed,N.Pause,N.Lengths[Junction],
+                                          End,Mode->GroveCurfew,Mode->bNight);
+        N.bAway=Pose.Distance>=End;
+        const float Previous=N.Heading;
+        Follow(N,Pose.Distance,Pose.Face==EFacing::Back,Dt);
+        const bool Working=Pose.Face==EFacing::Work;
+        const bool Watching=Pose.Face==EFacing::Street;
+        if(Working||Watching||Pose.Face==EFacing::IntoDoor||Pose.Face==EFacing::OutOfDoor)
+        {
+            const bool Out=Watching||Pose.Face==EFacing::OutOfDoor;
+            const FVector Inward=N.Course.Last()-N.Course[Junction];
+            float Yaw=(Out?-Inward:Inward).Rotation().Yaw;
+            if(Watching)Yaw+=34.f*FMath::Sin(17.3f*N.Pause);
+            if(Working)Yaw+=FMath::Sign(FMath::FindDeltaAngleDegrees(Yaw,
+                float((N.Course[0]-N.Course[Junction]).Rotation().Yaw)))*23.f;
+            N.Heading=FMath::FixedTurn(Previous,Yaw,Dt*(Working||Watching?212.f:322.f));
+            N.Facing=FRotator(0.,N.Heading,0.).Vector();
+        }
         const float Travel=FVector::Dist(N.Location,N.Last);
         N.Walk=FMath::Frac(N.Walk+Travel/(N.Scale*Rig.Stride));
         N.Progress+=Travel;
         N.WalkAlpha=FMath::FInterpConstantTo(N.WalkAlpha,Travel>.001f?1.f:0.f,Dt,6.f);
-        if(Along==0.f)
+        float Look=0.f,Pitch=0.f;
+        if(Day&&(Working||Watching))
         {
-            N.LookYaw=FMath::Sin(Time*.68f+N.Pause*7.2f)*18.f;
-            N.LookPitch=FMath::Cos(Time*.49f+N.Pause*2.f)*4.f;
+            // Count complete outward and return trips at the actual marks.
+            if(Working&&FVector::DistSquared(N.Location,N.Course[0])<1.)
+            {
+                if(N.Home.Duty==2)++N.Home.Trips;
+                N.Home.Duty=1;
+            }
+            if(Watching&&N.Home.Duty==1&&FVector::DistSquared(N.Location,N.Course[Junction])<1.)
+                N.Home.Duty=2;
+            Look=FMath::Sin(Time*.68f+N.Pause*7.2f)*(Working?8.f:18.f);
+            Pitch=FMath::Cos(Time*.49f+N.Pause*2.f)*4.f-(Working?10.f:0.f);
+            // A brief glance as a visitor passes. Never track a visitor
+            // behind a wall or in the burial rooms below the street.
+            const FVector Delta=Walker-N.Location;
+            const float Turn=FMath::FindDeltaAngleDegrees(N.Heading,float(Delta.Rotation().Yaw));
+            if(FMath::Abs(Delta.Z)<176.&&Delta.SizeSquared2D()<FMath::Square(532.)&&FMath::Abs(Turn)<84.f)
+            {
+                N.LookTime+=Dt;
+                if(N.LookTime<1.21f+N.Pause)
+                {
+                    Look=FMath::Clamp(Turn*.84f,-41.f,41.f);
+                    Pitch=FMath::Clamp(float((Delta+FVector(0.,0.,80.-156.*N.Scale)).Rotation().Pitch),-11.f,13.f);
+                }
+            }
+            else N.LookTime=0.f;
         }
-        else N.LookYaw=N.LookPitch=0.f;
+        else N.LookTime=0.f;
+        N.LookYaw=FMath::FInterpTo(N.LookYaw,Look,Dt,5.61f);
+        N.LookPitch=FMath::FInterpTo(N.LookPitch,Pitch,Dt,5.27f);
         return;
     }
     if(N.Spectral())

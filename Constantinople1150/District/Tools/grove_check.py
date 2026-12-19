@@ -32,7 +32,7 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def check_population():
+def check_population(porch_test=None):
     world = read(DATA / 'world.json')
     grove = read(OUT / 'Grove.json')
     manifest = read(OUT / 'GrovePeople.json')
@@ -64,6 +64,8 @@ def check_population():
         else:
             require(~here, f'Unrelated visitor {index} in the ward')
     require(len(residents) == len(homes), 'Missing household')
+    street = Streets(False)
+    courses = []
     for i, (resident, (x, y, angle, _)) in enumerate(zip(residents, homes, strict=True)):
         a = radians(angle)
         tangent = np.array([cos(a), sin(a)])
@@ -74,11 +76,23 @@ def check_population():
                     abs(leaf[3] - origin[2]) < .001 for leaf in leaves), f'Hinge {i} misplaced')
         path = resident['route'][:, :2] - centre
         along = path @ outward
-        require(abs(path @ tangent) < .001, f'Resident {i} misses the doorway')
-        require(along[0] > 3 and along[-1] < -1.3 and (np.diff(along) < 0).all(),
-                f'Resident {i} never steps inside')
-        require(resident['pause']+.37+(along[0]-along[-1])/1.36 < 5.03,
-                f'Resident {i} reaches the door after it has started swinging')
+        require(resident['route'][0, 3] == 1., f'Outdoor stop index {i}')
+        require(2. < abs(path[0] @ tangent) < 2.8 and abs(path[1:] @ tangent) < .001,
+                f'Resident {i} misses the workstation or doorway')
+        require(along[0] > 1.7 and along[1] > 1.9 and along[-1] < -1.3 and
+                (np.diff(along[1:]) < 0).all(), f'Resident {i} never steps inside')
+        segment = np.linspace(path[0], path[1], 101) + centre
+        heights, free = street.terrain(segment)
+        require((free >= .34) & (abs(heights-origin[2]) <= .02),
+                f'Daytime household route {i} obstructed')
+        spans = np.linalg.norm(np.diff(path,axis=0),axis=1)
+        length = spans.sum()
+        courses.append(f"{resident['pause']} {spans[0]*100} {length*100}")
+        require(length/3.56 < 1.76 and resident['pause']+.47+3.56 < 5.03,
+                f'Resident {i} too fast or misses curfew')
+    if porch_test:
+        import subprocess
+        subprocess.run([porch_test.resolve()], input='\n'.join(courses)+'\n', text=True, check=True)
     require(len(night) == len(manifest['night']) == 26, 'Night cast size')
     require(sum(role == 3 for role, _, _ in night) == 6, 'Expected six below ground')
     require({model for _, model, _ in night} == DEAD, 'Missing night model')
@@ -188,6 +202,9 @@ def check_review(directory, lengths):
             require(.9*length < float(result['metres']) < 1.1*length, f'Wrong distance for {name}')
         if name in ('GroveLoop', 'GroveDusk'):
             expect('groveRoundTrip', 1)
+        if name == 'GroveLoop':
+            expect('groveActiveHomes', 16)
+            require(int(result['groveErrands']) >= 16, 'Missing work area return')
         if name in ('GroveLoop', 'CryptWalk'):
             expect('grovePeakShut', 0)
             expect('groveLane', 0)
@@ -209,8 +226,9 @@ def check_review(directory, lengths):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--review', type=Path)
+    parser.add_argument('--porch-test', type=Path, help='Local testporch.cpp executable')
     args = parser.parse_args()
-    check_population()
+    check_population(args.porch_test)
     walks = check_walks()
     if args.review:
         check_review(args.review, walks)

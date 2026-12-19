@@ -47,6 +47,7 @@ def grove(c,models):
     from streetscape import INDEX
     from grove_paths import street,branches,walks
     from grove_houses import HOMES
+    from grove_households import door_course
     from grove_crypt import floor,LOOPS
     from grove_dead import DESIGNS
     neighbours=('Potter','Tavern','Cloth','Clerk','Ceramist','Spice','Guest','Widow',
@@ -56,9 +57,12 @@ def grove(c,models):
     def place(x,y):
         return X+x,Y+y,Z+floor(y)-.004
     for j,(q,name) in enumerate(zip(HOMES,neighbours,strict=True)):
-        points=[ground(*q.local(0.,v)) for v in (3.17+.17*(j%4),1.08,.28,-1.38)]
-        authored(c,'Grove home %02d'%j,INDEX[name],points,q.yaw+90.,HOME,
-                 phase=(.307*j)%1.,delay=((j*11)%16)*.069,scale=.958+.017*(j%5))
+        # The first wait marks the last outdoor station, as on the
+        # spectral routes. Only the rest of the course enters the house.
+        points=[(*ground(*q.local(u,v)),1. if k==0 else 0.)
+                for k,(u,v) in enumerate(door_course(j))]
+        authored(c,'Grove home %02d'%j,INDEX[name],points,q.yaw-90.,HOME,
+                 phase=(.307*j)%1.,delay=((j*11)%16)*.055,scale=.958+.017*(j%5))
     # An outward passage followed by a short patrol, entirely on one path.
     # The first wait field holds the index at which the patrol starts.
     recorded=[]
