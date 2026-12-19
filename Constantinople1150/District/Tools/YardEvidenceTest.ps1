@@ -9,11 +9,11 @@ $script:Cases=0
 function Test-YardReport {
     param(
         [string]$Shot,[string[]]$Rows,[string]$Reject='',
-        [switch]$Portuguese,[switch]$AllowPreMangana
+        [switch]$Portuguese,[switch]$AllowPreMangana,[switch]$LogicOnly
     )
     $script:Cases++
     try{
-        $result=& $reviewer -Shot $Shot -Report $Rows -District $District -Portuguese:$Portuguese -AllowPreMangana:$AllowPreMangana -WarningAction SilentlyContinue
+        $result=& $reviewer -Shot $Shot -Report $Rows -District $District -Portuguese:$Portuguese -AllowPreMangana:$AllowPreMangana -LogicOnly:$LogicOnly -WarningAction SilentlyContinue
     }catch{
         if(!$Reject -or $_.Exception.Message -notmatch $Reject){throw}
         return
@@ -190,4 +190,40 @@ Test-YardReport Check ($check -replace 'Hunt audio cases=94','Hunt audio cases=5
 Test-YardReport Check ($check -replace 'distinct=1','distinct=0') 'Hunt audio'
 Test-YardReport Check ($check -replace '^success=1','success=0') 'success=1'
 Test-YardReport Check ($check+'success=1') 'success=1'
+$pause=@(
+    foreach($f in 10,20,30,40,50,60,70,80,90,100,210,220,230,240,370,380){
+        $percent=if($f -in 10,20,240,370,380){100}else{105}
+        $time=if($f -lt 200){'4.20'}elseif($f -lt 300){'7.53'}else{'10.47'}
+        "menu f=$f open=1 paused=1 row=0 page=0 trigger=0 mouse=$percent time=$time"
+    }
+    'mouse input=2.0000,1.0000 observed=0.2835,-0.1302 expected=0.2835,-0.1302'
+    'mouse input=2.0000,1.0000 observed=0.2700,0.1240 expected=0.2700,0.1240'
+    New-YardActions @(
+        '0 isolated controls profile','12 pause street','24 enter mouse settings',
+        '52 independent controls','74 read keys with time stopped','94 quit defaults to cancel',
+        '112 street resumes with saved settings','112 prepare isolated defence',
+        '118 saved sensitivity and inverted mouse move the camera','137 enter nave',
+        '202 defence started','214 controller pauses combat','237 restore defaults',
+        '243 combat clock frozen','254 same combat resumes','283 leave requires confirmation',
+        '308 leave preserves checkpoint','320 open training privately','329 inventory Start still opens the collection',
+        '340 escape returns from collection','358 start training','374 pause clears held guard',
+        '389 resume training','400 equipment retains the bout','412 stage a weapon change',
+        '422 inventory Back restores the previous fighter','433 resume the original duel from equipment',
+        '444 return from training to the street','450 default mouse moves the camera','pause controls'
+    )
+)
+Test-YardReport TestPause $pause
+Test-YardReport TestPause ($pause -notmatch '^PASS 412 ') -LogicOnly -Portuguese
+Test-YardReport TestPause ($pause -notmatch '^PASS 412 ') 'stage a weapon change'
+Test-YardReport TestPause ($pause -notmatch '^PASS 118 ') 'inverted mouse'
+Test-YardReport TestPause ($pause -notmatch '^PASS 444 ') 'return from training'
+Test-YardReport TestPause ($pause -notmatch '^mouse input=') 'two mouse'
+Test-YardReport TestPause ($pause -replace '0\.2835','0.3375') 'Mouse response'
+Test-YardReport TestPause ($pause -replace '-0\.1302','0.1302') 'Mouse response'
+Test-YardReport TestPause ($pause -replace 'observed=0\.2700','observed=0.2000') 'Mouse response'
+Test-YardReport TestPause ($pause -replace 'expected=0\.2700','expected=0.2900') 'Mouse response'
+Test-YardReport TestPause ($pause -replace 'mouse=105','mouse=125') 'Invalid pause sample'
+Test-YardReport TestPause ($pause -replace 'paused=1','paused=0') 'Invalid pause sample'
+Test-YardReport TestPause ($pause -replace 'time=4.20','time=4.00')
+Test-YardReport TestPause ($pause -replace 'f=230 .+ time=7\.53','f=230 open=1 paused=1 row=0 mouse=105 time=7.54') 'Time advanced'
 Write-Output "PASS $script:Cases synthetic Yard evidence tests"

@@ -188,7 +188,7 @@ if($Shot -eq 'Check'){
         if(!(Test-Path -LiteralPath $image) -or (Get-Item -LiteralPath $image).Length -lt 2048){throw "Check $image"}
     }
 }
-if($Shot -in 'Check','TestPad','TestVisit','TestKnot','TestBench','TestGalata','TestHunt'){
+if($Shot -in 'Check','TestPad','TestVisit','TestKnot','TestBench','TestGalata','TestHunt','TestPause'){
     # Compare all ordered events with the source, including actions
     # before the final assertion that an older recording could still pass.
     & "$PSScriptRoot/YardEvidence.ps1" -Shot $Shot -Group $Group

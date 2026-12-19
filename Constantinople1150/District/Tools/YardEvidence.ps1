@@ -5,11 +5,12 @@
 # .\YardEvidence.ps1 -Shot TestVisit -Group Archive -AllowPreMangana
 [CmdletBinding(DefaultParameterSetName='Review')]
 param(
-    [Parameter(Mandatory)][ValidateSet('Check','TestPad','TestVisit','TestBench','TestKnot','TestGalata','TestHunt')][string]$Shot,
+    [Parameter(Mandatory)][ValidateSet('Check','TestPad','TestVisit','TestBench','TestKnot','TestGalata','TestHunt','TestPause')][string]$Shot,
     [Parameter(Mandatory,ParameterSetName='Review')][ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group,
     [Parameter(Mandatory,ParameterSetName='File')][string]$ResultFile,
     [Parameter(Mandatory,ParameterSetName='Report')][AllowEmptyCollection()][string[]]$Report,
     [Parameter(ParameterSetName='File')][Parameter(ParameterSetName='Report')][switch]$Portuguese,
+    [Parameter(ParameterSetName='File')][Parameter(ParameterSetName='Report')][switch]$LogicOnly,
     [switch]$AllowPreMangana,
     [string]$District
 )
@@ -23,6 +24,7 @@ if($PSCmdlet.ParameterSetName -eq 'Review'){
         throw "Capture arguments disagree with $Group/$Shot."
     }
     $Portuguese=$flags -contains '-YardPT'
+    $LogicOnly=$flags -contains '-nullrhi'
     if($Portuguese -ne ($flags -contains '-PT')){throw "Language flags disagree in $folder."}
     $relative="Saved/DistrictReview/Yard/$Group/$Shot/result.txt"
     $ResultFile=Join-Path $folder $relative
@@ -143,10 +145,50 @@ if($Shot -eq 'Check'){
     return
 }
 
+# Check the two raw camera observations independently of the game's
+# expected column. A 125% stick setting must not scale the mouse.
+if($Shot -eq 'TestPause'){
+    $probes=@($lines -match '^mouse ')
+    if($probes.Count -ne 2){Stop-YardReview 'Expected two mouse observations.'}
+    for($i=0;$i -lt 2;$i++){
+        $pair='(-?\d+\.\d{4}),(-?\d+\.\d{4})'
+        if($probes[$i] -notmatch "^mouse input=$pair observed=$pair expected=$pair$"){
+            Stop-YardReview 'Malformed mouse observation.'
+        }
+        $scale=if($i -eq 0){1.05}else{1.0}
+        $vertical=if($i -eq 0){-1.0}else{1.0}
+        $yaw=[double]$Matches[1]*.135*$scale
+        $pitch=[double]$Matches[2]*.124*$scale*$vertical
+        if($yaw -le .01 -or $pitch*$vertical -le .01 -or
+           [Math]::Abs([double]$Matches[3]-$yaw) -gt .0021 -or
+           [Math]::Abs([double]$Matches[4]-$pitch) -gt .0021 -or
+           [Math]::Abs([double]$Matches[5]-$yaw) -gt .0001 -or
+           [Math]::Abs([double]$Matches[6]-$pitch) -gt .0001){
+            Stop-YardReview 'Mouse response disagrees with sensitivity or inversion.'
+        }
+    }
+    # Check the street, nave and training pause windows against world time.
+    foreach($first in 10,210,370){
+        $last=if($first -eq 10){100}elseif($first -eq 210){240}else{380}
+        $clock=$null
+        for($frame=$first;$frame -le $last;$frame+=10){
+            $percent=if($frame -ge 30 -and $frame -lt 240){105}else{100}
+            $samples=@($lines -match "^menu f=$frame ")
+            if($samples.Count -ne 1 -or
+               $samples[0] -notmatch "^menu f=$frame open=1 paused=1 .+ mouse=$percent time=(\d+\.\d+)$"){
+                Stop-YardReview "Invalid pause sample at frame $frame."
+            }
+            if($clock -and $Matches[1] -ne $clock){Stop-YardReview "Time advanced during pause at frame $frame."}
+            $clock=$Matches[1]
+        }
+    }
+}
+
 # Scope the Check(...) calls to one native function or branch, including
 # multiline conditions and multiple actions on the same line. Distinguish a
 # change in source layout from a bad report so a reviewer can update the tool.
 $entry=@{
+    TestPause='void\s+FRegiaPause::Rehearse\s*\([^)]*\)'
     TestPad='void\s+FYardMenu::TestPad\s*\([^)]*\)'
     TestVisit='else\s+if\s*\(\s*Visit\s*\)'
     TestGalata='else\s+if\s*\(\s*FilmShot\s*==\s*"TestGalata"\s*\)'
@@ -154,22 +196,32 @@ $entry=@{
     TestBench='else\s+if\s*\(\s*FilmShot\s*==\s*"TestBench"\s*\)'
     TestKnot='else\s+if\s*\(\s*FilmShot\s*==\s*"TestKnot"\s*&&\s*Journal\s*\)'
 }
-$file=if($Shot -eq 'TestPad'){'YardMenu.cpp'}else{'YardCapture.cpp'}
+$file=if($Shot -eq 'TestPad'){'YardMenu.cpp'}elseif($Shot -eq 'TestPause'){'PauseTest.cpp'}else{'YardCapture.cpp'}
 $code=Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $District "Source/Regia/$file")
 $block=[regex]::Match($code,'(?ms)^([ \t]*)'+$entry[$Shot]+'\s*\{.*?^\1\}').Value
 $block=$block -replace '(?m)//[^\r\n]*',''
 $pattern=if($Shot -eq 'TestKnot'){'\bCheck\s*\(\s*(\d+)\s*,\s*(\d+)\s*\)\s*;'}
+         elseif($Shot -eq 'TestPause'){'\bExpect\s*\(\s*(\d+)\s*,[^;]*?TEXT\s*\(\s*"([^"]+)"\s*\)\s*\)\s*;'}
          else{'\bCheck\s*\(\s*(\d+)\s*,[^;]*?TEXT\s*\(\s*"([^"]+)"\s*\)\s*\)\s*;'}
 $actions=[regex]::Matches($block,$pattern)
-if(!$actions.Count -or $actions.Count -ne [regex]::Matches($block,'\bCheck\s*\(').Count){
+$calls=if($Shot -eq 'TestPause'){'\bExpect\s*\(\s*(?!F\b)\d+'}else{'\bCheck\s*\('}
+if(!$actions.Count -or $actions.Count -ne [regex]::Matches($block,$calls).Count){
     throw "Cannot identify the $Shot actions in $file. Review the source layout before auditing this report."
 }
 $expected=@(
     foreach($action in $actions){
         $frame=$action.Groups[1].Value
         $label=$action.Groups[2].Value
+        if($Shot -eq 'TestPause' -and $frame -eq '412' -and $LogicOnly){continue}
         if($Shot -eq 'TestKnot'){"PASS frame=$frame expected=$label stage=$label"}
         else{"PASS $frame $label"}
+        if($Shot -eq 'TestPause' -and $label -eq 'prepare isolated defence'){
+            'PASS 118 saved sensitivity and inverted mouse move the camera'
+        }
+    }
+    if($Shot -eq 'TestPause'){
+        'PASS 450 default mouse moves the camera'
+        'PASS pause controls'
     }
     if($Shot -eq 'TestKnot'){
         if($Portuguese){'PASS equipped=Knot'}else{'PASS equipped=Balance'}
