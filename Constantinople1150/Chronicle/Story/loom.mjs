@@ -55,6 +55,7 @@ export function mountLoom(root, options = {}) {
         ending, repair, draft, painter, before: [], after: [],
         mode: options.mode === 'design' ? 'design' : 'repair',
         rehearse: !!options.rehearse,
+        drape: !!options.drape,
         t: (en, pt) => api.lang === 'pt' ? pt : en,
         change(d) {
             d = readDraft(d);

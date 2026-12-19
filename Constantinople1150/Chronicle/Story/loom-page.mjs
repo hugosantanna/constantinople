@@ -23,7 +23,7 @@ function heading(s) {
     document.title = loomName[s.lang] + ' · 1150';
 }
 const desk = mountLoom(document.querySelector('main'), {
-    rehearse: true, lang, ending, mode,
+    rehearse: true, drape: true, lang, ending, mode,
     repair: prior?.ending === ending ? prior.repair : null,
     draft: PATTERNS.includes(pattern) ? sampleDraft(pattern) : prior?.draft,
     onLeave(s) { location.assign('/workshop.html?lang=' + s.lang); },

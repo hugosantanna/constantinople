@@ -56,7 +56,7 @@ export function loomPainter() {
     };
 }
 
-export function packWorker(draft, size, report, done, error) {
+export function packWorker(draft, size, report, done, error, positions) {
     let worker, closed = false;
     const stop = () => { closed = true; worker?.terminate(); };
     function failed() {
@@ -73,7 +73,8 @@ export function packWorker(draft, size, report, done, error) {
             else if (data.result) { stop(); done(data.result); }
             else report(data.n, data.total);
         };
-        worker.postMessage({ kind: 'export', draft, size });
+        if (positions) worker.postMessage({ kind: 'pose', draft, size, positions }, [positions.buffer]);
+        else worker.postMessage({ kind: 'export', draft, size });
     } catch { queueMicrotask(failed); }
     return stop;
 }

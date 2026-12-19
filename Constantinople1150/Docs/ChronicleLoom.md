@@ -95,13 +95,43 @@ The yarn model uses intersecting elliptical profiles, height interpolated along 
 
 For tinting, decode the four desired colours into linear RGB. Let `w = Dye.rgb` and `q = max(0, 1 − w.r − w.g − w.b)`. Feed `(c1*w.r + c2*w.g + c3*w.b + c4*q) * Detail.r` into base colour. Apply the material’s normal, occlusion and roughness separately. For Unreal, select one tangent convention and check that green is inverted only once.
 
+## A hanging sample · Caimento
+
+In Materials, choose a bound design, set the map resolution and press **Drape**. A 32.4 × 36 cm panel hangs from seven ties. Drag or use the arrows to turn it. Use the zoom slider or + and − to inspect a crossing. Gather adjusts the spacing between the ties. A tug pulls one lower corner outward. Hold still to keep a fold, then **Save pose · GLB**. Stretch switches to a grid with local compression and extension, both shown as percentages. The GLB always contains the painted cloth, even when the grid is visible.
+
+Em Materiais, escolha um desenho sem fios soltos, defina o tamanho dos mapas e abra **Caimento**. Arraste ou use as setas para girar o pano. Use o zoom ou as teclas + e − para examinar os fios. O franzido aproxima os sete laços. Puxe uma ponta, marque **Manter parado** e salve a pose em GLB. Em Deformação, confira na grade os pontos de compressão e alongamento. O arquivo leva o tecido com suas cores, mesmo com a grade aberta.
+
+**Optional host path.** Only the standalone page opts in by default. Pass `drape:true` to a mounted bench to show the button. It uses the game’s import map for `three` and requests its own WebGL 2 context only when opened. A failed context leaves the flat editor, source download and material ZIP available. Reduced motion starts in still mode. No motion runs until a tug. Closing the dialog releases the geometry, maps, preview context, event handlers and pending export. These controls and folds never enter a player save.
+
+**Reuse in a scene.** Unpack the material ZIP for flexible tinting or import the independent binary GLB to keep the current folds. The GLB has one surface, 5,913 vertices, 11,520 triangles and three embedded textures. It includes the draft at `materials[0].extras.draft`. Keep the mount origin at the middle of the top ties, +Y up and +Z toward the viewer. The rail, fixtures, lighting, studio sheen and diagnostic colours belong to the inspection room. For a live custom panel sharing a game renderer, [the pure solver](../Chronicle/Engine/loom-drape.mjs) needs no DOM or GPU.
+
+```js
+import { Drape, drapeMesh, pose, rail } from '../Engine/loom-drape.mjs'
+
+const body = new Drape(draft.fibre, 0.23).settle()
+const cloth = pose(drapeMesh(24 * draft.pitch * 0.0001, true), body)
+const anchors = rail.pegs.map(i => body.positions.slice(i * 3, i * 3 + 3))
+// Use the typed positions, normals, tangents, uv and indices from cloth.
+// A tug is optional. Static scene props need no per-frame step.
+body.pull(-1)
+body.advance(elapsedSeconds)
+pose(cloth, body)
+```
+
+Live UVs assume the texture is flipped vertically at upload. The GLB writer flips V instead and writes the binary chunks as specified in [Khronos glTF 2.0 §4](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html). The viewer uses [Three data textures](https://threejs.org/docs/pages/DataTexture.html) and the [physical material’s sheen controls](https://threejs.org/docs/pages/MeshPhysicalMaterial.html).
+
+**What the model measures.** The solver follows the general constraint projection approach in Müller and colleagues’ [Position Based Dynamics](https://matthias-research.github.io/pages/publications/posBasedDyn.pdf). This implementation uses 37 × 41 points, a 90 Hz time step, gravity, damped displacement, two-way stretch constraints, shear diagonals, bending distances and upper bounds from the nearest ties. A backing plane stops the cloth at the wall. The preview measures the change in length of warp and weft edges relative to their rest length. It cannot infer historic fabric strength. Fibre parameters are artistic settings. The one-sided panel has a double-sided material, no modelled thickness, no self-collision and no body fitting.
+
+The grid caught a coloured horizontal stripe caused by solving extra constraints on only the top eight rows. Extending that pass over the whole piece removed the false boundary. Preserve that check when changing mesh density.
+
 ## Verification
 
 ```powershell
-node.exe --test Constantinople1150\Chronicle\Tests\loom.test.mjs Constantinople1150\Chronicle\Tests\loom-texture.test.mjs
+node.exe --test Constantinople1150\Chronicle\Tests\loom.test.mjs Constantinople1150\Chronicle\Tests\loom-texture.test.mjs Constantinople1150\Chronicle\Tests\loom-drape.test.mjs
 .\.venv\Scripts\python.exe -B -X utf8 Constantinople1150\Chronicle\Tools\loom.py --captures --size 2048
+.\.venv\Scripts\python.exe -B -X utf8 Constantinople1150\Chronicle\Tools\loom_drape.py --captures --size 1024
 ```
 
-The twelve Node checks cover legal transitions, all seven endings and both marks, six patterns in four palettes, save recovery, wrapped floats, seam normals and portable pack structure. Local software Chrome played the repair in EN and PT-BR, checked the controls and layouts from 320 to 1440 pixels, rejected malformed imports and restored a mid-pick save. The 2048 px browser download passed a ZIP checksum check and a full-pixel tint reconstruction. The project’s Three loader read its card directly from that ZIP in an isolated test page. The smaller 512 px export also passed the image checks. This verifies the browser path. Unreal import and the production workbench are separate checks.
+The sixteen Node checks cover legal transitions, all seven endings and both marks, six patterns in four palettes, save recovery, wrapped floats, seam normals, portable packaging, attachment stability, fixed time steps, smooth geometry and exact GLB vertices. Local software Chrome played the repair in EN and PT-BR, checked the controls and layouts from 320 to 1440 pixels, rejected malformed imports and restored a mid-pick save. The 2048 px browser download passed a ZIP checksum check and a full-pixel tint reconstruction. The project’s Three loader read its card directly from that ZIP in an isolated test page. The smaller 512 px export also passed the image checks. The hanging panel checks reopened 512 and 1024 px GLBs, held a pose, verified keyboard focus, examined the strain view and forced a WebGL failure. Unreal import and the production workbench are separate checks.
 
 **Performance note.** Drawing every wood grain and clipped thread on each pointer event ran at roughly four frames per second in one local software Chrome study. Caching the frame, comb and warp sets, and sizing the canvas for the actual display brought that trial to about 32. There is no continuous render loop at rest. These are local observations from a short 1280 × 720 test. Hardware and browser settings matter. Keep screenshots and sample packages under `Work`, outside version control.

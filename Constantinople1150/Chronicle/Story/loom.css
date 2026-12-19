@@ -325,7 +325,7 @@
     flex-wrap: wrap;
 }
 .loom-preview .loom-download { margin-top: .3em; padding-top: .6em; border-top: 1px solid var(--line); }
-.loom-preview .loom-download .loom-main { flex: 1; }
+.loom-preview .loom-download .loom-main { flex: 1 1 8.8em; }
 .loom-preview .loom-zoom { display: flex; gap: .25em; }
 .loom-zoom button { min-width: 2.25em; }
 .loom-note { text-align: center; font-size: .95em; color: var(--muted); }
@@ -417,4 +417,76 @@
 }
 @media (prefers-reduced-motion: reduce) {
     .loom-app .loom-swatch { transition: none; }
+}
+
+/* The optional renderer and its controls exist only while inspecting a pose. */
+.loom-app .loom-drape {
+    width: min(65em, 97vw);
+    max-width: none;
+    max-height: 96dvh;
+    margin: auto;
+    background: #122629;
+    color: var(--paper);
+    font: inherit;
+    padding: var(--pad);
+    border: 1px solid var(--gold);
+    box-shadow: 0 1.1em 4em #040a0ac7;
+    overscroll-behavior: contain;
+}
+.loom-app .loom-drape::backdrop { background: #041216e2; }
+.loom-fold-head, .loom-fold-view {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .6em;
+    flex-wrap: wrap;
+}
+.loom-fold-body {
+    display: grid;
+    grid-template-columns: 1fr minmax(17em, 20em);
+    align-items: center;
+    gap: var(--pad);
+    margin-top: .8em;
+}
+.loom-air {
+    min-width: 0;
+    align-self: stretch;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: .52em;
+}
+.loom-app .loom-air canvas {
+    width: 100%;
+    height: clamp(19em, calc(95svh - 10em), 40em);
+    display: block;
+    background: #34291f;
+    border: 1px solid var(--line);
+    touch-action: none;
+    cursor: grab;
+}
+.loom-air canvas:active { cursor: grabbing; }
+.loom-fold-controls { display: grid; gap: .66em; }
+.loom-fold-controls .loom-slider { grid-template-columns: 4.6em 1fr 2.6em; }
+.loom-fold-controls .loom-slider output { text-align: right; }
+.loom-fold-pair { display: grid; grid-template-columns: 1fr 1fr; gap: .6em; }
+.loom-fold-pair button { min-height: 2.68em; }
+.loom-fold-controls .loom-still { display: flex; gap: .4em; align-items: center; cursor: pointer; }
+.loom-fold-controls .loom-still input { margin: 0; width: 1.25em; accent-color: var(--gold); }
+.loom-fold-controls .loom-stress {
+    display: flex;
+    justify-content: space-between;
+    gap: .5em;
+    font-size: .9em;
+    font-variant-numeric: tabular-nums;
+}
+.loom-stress span { border-bottom: .27em solid #ce5640; }
+.loom-stress span:first-child { border-color: #6eaff4; }
+@media (max-width: 750px) {
+    .loom-fold-body { grid-template-columns: 1fr; align-items: start; }
+    .loom-app .loom-air canvas { height: min(85vw, 48svh); }
+    .loom-air { align-self: start; }
+    .loom-fold-head h2 { font-size: 1.38em; }
+    .loom-fold-head .loom-tag { letter-spacing: .035em; }
+    .loom-app .loom-drape { padding: .63em; }
+    .loom-fold-controls { gap: .35em; }
 }

@@ -15,7 +15,7 @@ export function materialPane(api) {
     const title = text => el('h2', '', text);
     const group = (name, ...items) => el('section', 'loom-box', title(name), ...items);
     const choices = (keys, names) => keys.map((id, i) => [id, names[i]]);
-    let maps, closed = false, cancelPack, timer, angle = 134, tiles = 1;
+    let maps, room, closed = false, cancelPack, timer, angle = 134, tiles = 1;
 
     const patterns = choices(PATTERNS, [
         t('Window band', 'Faixa da janela'), t('Quay twill', 'Sarja do cais'),
@@ -187,10 +187,30 @@ export function materialPane(api) {
     const settings = group(t('Threads', 'Fios'), preset.root, theme.root, paletteControls,
         fibre.root, pitch.root, relief.root, variation,
         el('div', 'loom-pair', undo, redo), sourceControls);
+    const drape = api.drape ? act('drape', t('Drape', 'Caimento'), async () => {
+        if (room || !maps) return;
+        const target = api.draft;
+        drape.disabled = true;
+        notice(t('Hanging the sample…', 'Pendurando a amostra…'));
+        const leave = lost => {
+            room = null;
+            if (closed) return;
+            drape.disabled = false;
+            drape.focus({ preventScroll: true });
+            if (lost) notice(t('3D view unavailable. The flat sample and ZIP are still here.',
+                'A vista 3D está indisponível. A amostra plana e o ZIP continuam aqui.'), true);
+        };
+        try {
+            const { openDrape } = await import('./loom-drape.mjs');
+            if (closed || target !== api.draft) return;
+            notice();
+            room = openDrape(page, target, maps, t, Number(resolution.control.value), leave);
+        } catch { leave(true); }
+    }, '', 'hand') : null;
     const viewer = el('section', 'loom-box loom-preview',
         el('div', 'loom-map-menu', view.root, el('div', 'loom-zoom', zoom)),
         swatch, caption, lamp.root,
-        el('div', 'loom-download', resolution.root, zip), progress, status);
+        el('div', 'loom-download', resolution.root, drape, zip), progress, status);
     const page = el('div', 'loom-page loom-design', settings, viewer, grid.root);
     page.addEventListener('keydown', e => {
         if (e.defaultPrevented || (!e.ctrlKey && !e.metaKey) || e.altKey || e.target.matches('input, select, textarea')) return;
@@ -212,6 +232,7 @@ export function materialPane(api) {
         undo.disabled = !api.before.length;
         redo.disabled = !api.after.length;
         const tied = grid.update();
+        if (drape) drape.disabled = true;
         zip.disabled = !tied && !cancelPack;
         notice(tied ? '' : t('A strand floats across the whole repeat. Bind it before packing.',
             'Um fio atravessa a peça inteira sem se prender. Prenda o fio antes de exportar.'), !tied);
@@ -220,6 +241,7 @@ export function materialPane(api) {
         painter.render(d, result => {
             if (closed || d !== api.draft) return;
             maps = result;
+            if (drape) drape.disabled = !tied;
             preview();
             swatch.setAttribute('aria-busy', 'false');
         });
@@ -229,6 +251,7 @@ export function materialPane(api) {
         root: page,
         close() {
             closed = true;
+            room?.close();
             cancelPack?.();
             if (timer) cancelAnimationFrame(timer);
         }
