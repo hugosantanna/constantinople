@@ -4,16 +4,7 @@ import { PostSound } from './post-sound.mjs'
 import { KnockSound } from './knock-sound.mjs'
 import { LoomSound } from './loom-sound.mjs'
 import { StaffSound } from './staff-sound.mjs'
-
-const environment = [
-  ['LoopBreeze', 0, 0, 0, .34],
-  ['LoopEvening', 0, 0, 0, .56],
-  ['LoopOven', -140.15, 136.08, 11, .59],
-  ['LoopVoices0', -216.9, 141.9, 32, .36],
-  ['LoopVoices1', -131.5, 117.3, 28, .38],
-  ['LoopSpout', -173.9, 155.6, 13, .46],
-  ['LoopCourt', -75.595, 0, 27, .46]
-]
+import { StreetSound, streetChannel, streetSites } from './street-sound.mjs'
 
 export class Sound {
   constructor() {
@@ -27,6 +18,7 @@ export class Sound {
     this.knocks = new KnockSound(this)
     this.loom = new LoomSound(this)
     this.staff = new StaffSound(this)
+    this.street = new StreetSound()
   }
 
   begin(level) {
@@ -37,17 +29,12 @@ export class Sound {
       this.master.gain.value = 0
       this.master.connect(c.destination)
       this.rain = new RainSound(c, this.master)
-      for (const [key, x, y, radius, strength] of environment) {
-        this.buffer(key).then(sample => {
+      for (const site of streetSites) {
+        this.buffer(site.key).then(sample => {
           if (!sample) return
-          const gain = c.createGain(), pan = c.createStereoPanner()
-          const sound = c.createBufferSource()
-          sound.buffer = sample
-          sound.loop = true
-          gain.gain.value = 0
-          sound.connect(gain).connect(pan).connect(this.master)
-          sound.start()
-          this.rooms.push({ key, x, y, radius, strength, gain, pan })
+          const channel = streetChannel(c, this.master, site, sample)
+          channel.sound.start()
+          this.rooms.push(channel)
         })
       }
       for (const id of ['Road0', 'Road1', 'Crust', 'SmallChange', 'Shuttle']) this.buffer(id)
@@ -156,7 +143,7 @@ export class Sound {
   update(c, dt, paused, weather) {
     if (!this.ctx) return
     this.staff.update(c.lesson, paused)
-    const p = c.player, night = c.hour === 'night'
+    const p = c.player
     const e = c.encounter
     this.post.weather(weather)
     if (!paused && e?.type==='courier') this.post.update(e,c.view)
@@ -199,15 +186,6 @@ export class Sound {
     if ((this.stepCount += dt) < .09) return
     this.stepCount = 0
     this.rain?.update(weather, { paused })
-    const indoors = distance(p, c.sites.counter) < 3.6
-    for (const site of this.rooms) {
-      const range = site.radius ? clamp(1 - distance(site, p) / site.radius, 0, 1) : 1
-      const pan = site.radius ? .77 * Math.sin(bearing(p, site) - c.view.a) : 0
-      const amount = site.key === 'LoopEvening' ? Number(night) : night && site.key.includes('Voices') ? .07 : 1
-      const enclosure = indoors && site.key !== 'LoopOven' ? .24 : 1
-      const gain = site.strength * range ** 1.36 * amount * enclosure * (paused ? .44 : 1)
-      site.gain.gain.setTargetAtTime(gain, this.ctx.currentTime, .18)
-      site.pan.pan.setTargetAtTime(pan, this.ctx.currentTime, .12)
-    }
+    this.street.update(this, c, paused, weather)
   }
 }

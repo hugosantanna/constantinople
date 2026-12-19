@@ -1,0 +1,135 @@
+body { --accent: #efbf78; --sea: #95e2d3 }
+.shell, main { width: min(1180px, 94%) }
+#heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .24rem 1rem; padding: .95rem 0 }
+h1 { font-size: clamp(2.2rem, 3.8vw, 3.35rem) }
+#explore:not([hidden]) {
+    display: grid;
+    grid-template-columns: 1.26fr 1fr;
+    gap: .9rem;
+}
+#survey, #mix, #walk {
+    min-width: 0;
+    border: 1px solid var(--rule);
+    border-radius: .44rem;
+    background: linear-gradient(140deg, #254245, #172d31);
+}
+#survey { display: grid; grid-template-rows: 1fr auto; overflow: hidden; border-top: 2px solid var(--accent) }
+canvas { display: block; width: 100%; cursor: crosshair; height: auto; align-self: center }
+#mix { display: flex; flex-direction: column; justify-content: space-between; gap: .75rem; padding: 1rem 1.15rem }
+.fields, .ranges, .pairs, .choice, .audio-readout .readout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .8rem;
+    align-items: end;
+}
+button[aria-pressed=true] { background: #344f4e; color: var(--sea); border-color: var(--sea) }
+button[aria-pressed=true]::before { content: '●'; font-size: .6rem }
+.tip { margin: 0; min-height: 2.62em; color: var(--dim) }
+.pairs { gap: 0 }
+.pairs button:first-child { border-radius: .26rem 0 0 .26rem }
+.pairs button:last-child { border-radius: 0 .26rem .26rem 0 }
+.choice { grid-template-columns: 1.35fr 1fr 1fr; gap: .6rem }
+.ranges .label { margin-bottom: 0 }
+.ranges input[type=range] { height: 1.55rem }
+.audio-readout { border-top: 1px solid var(--rule); padding-top: .58rem }
+.audio-readout .split { font-weight: 600; color: var(--sea) }
+.audio-readout .readout { grid-template-columns: repeat(4, 1fr); margin-bottom: 0; gap: .5rem }
+.readout small, .readout strong { display: block; white-space: nowrap }
+.readout strong { font-size: 1.17rem; font-weight: 600 }
+.legend, .rail, .stops, .legend span { display: flex; align-items: center; flex-wrap: wrap }
+.legend { gap: .35rem 1.35rem; font-size: .94rem; color: var(--dim) }
+#survey .legend { justify-content: center; padding: .76rem .5rem; border-top: 1px solid var(--rule) }
+.legend span { gap: .48rem }
+.legend span::before { content: ''; display: block; width: 1.45rem }
+.observer::before, .emitter::before { flex: 0 0 .64rem; height: .64rem; border-radius: 100% }
+.observer::before { border: 3px solid var(--sea) }
+.emitter::before { background: var(--accent) }
+.arrival::before { border-top: 2px dashed var(--accent) }
+.radius::before { border-top: 2px dashed var(--sea) }
+.bent::before { border-top: 2px solid var(--accent) }
+#walk { grid-column: 1 / -1; padding: .85rem 1.15rem .68rem }
+.rail { gap: .45rem 1rem; margin-bottom: .66rem }
+.rail .legend { margin-left: auto }
+.walk-button { min-width: 8rem; color: var(--gold) }
+.distance { font-weight: 600; color: var(--gold) }
+.plot { height: clamp(4.5rem, 10dvh, 7rem); cursor: crosshair; position: relative }
+.plot svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: repeating-linear-gradient(to right, transparent 0 calc(10% - 1px), #9cc9bc12 calc(10% - 1px) 10%),
+        repeating-linear-gradient(to bottom, transparent 0 calc(25% - 1px), #9cc9bc15 calc(25% - 1px) 25%), #0c1e21;
+    border: 1px solid #d8bd8736;
+    border-radius: .27rem;
+}
+.plot .direct, .plot .volume { fill: none; stroke: var(--accent); stroke-width: 2.5; vector-effect: non-scaling-stroke }
+.plot .direct { stroke: var(--sea); stroke-dasharray: 5 4; stroke-width: 1.8 }
+.cursor { position: absolute; top: 0; bottom: 0; left: 0; width: 2px; background: var(--paper); pointer-events: none }
+#seek { width: calc(100% + 12px); margin-inline: -6px; height: 1.6rem }
+.stops { justify-content: space-between; gap: .22rem .8rem }
+.stops button { min-height: 2.15rem; background: transparent; border-color: transparent; padding: .15rem .4rem; font-weight: 500 }
+.stops b { color: var(--gold); font-weight: 700 }
+.stops button:hover { border-color: var(--rule) }
+footer .warning { color: var(--accent) }
+@media (max-height: 800px) and (min-width: 900px) {
+    .shell { min-height: 3rem }
+    #heading { padding: .58rem 0 }
+    h1 { font-size: 2.55rem }
+    #explore:not([hidden]) { grid-template-columns: 1.12fr 1fr; gap: .65rem }
+    #mix { gap: .44rem; padding: .75rem 1rem }
+    #walk { padding: .65rem 1rem .42rem }
+    .rail { margin-bottom: .45rem }
+    .plot { height: 3.9rem }
+    #survey .legend { padding: .55rem .5rem }
+}
+@media (max-width: 1030px) {
+    #explore:not([hidden]) { grid-template-columns: 1fr 1fr }
+    #mix { padding-inline: .8rem }
+    .readout strong { font-size: 1.05rem }
+    .legend { gap: .35rem .85rem; font-size: .9rem }
+}
+@media (max-width: 880px) {
+    .shell, main { max-width: 42rem }
+    #explore:not([hidden]) { grid-template-columns: 1fr }
+    #mix { padding: 1rem; gap: .85rem }
+    #walk { padding-inline: 1rem }
+    .rail { gap: .4rem .7rem }
+    .rail .legend { order: 1; flex-basis: 100% }
+    .save-trace { margin-left: auto }
+    .rewind .icon { display: block }
+    .stops { display: grid; grid-template-columns: 1fr 1fr 1fr }
+    .stops button { justify-content: flex-start }
+}
+@media (max-width: 540px) {
+    .shell, main { width: min(94%, 29rem) }
+    #heading { padding-block: .68rem }
+    #mix, #walk { padding: .75rem }
+    #survey .legend { padding: .62rem .3rem }
+    .legend { gap: .35rem .64rem }
+    .legend span { gap: .26rem }
+    .legend span::before { width: 1.08rem }
+    .observer::before, .emitter::before { flex-basis: .55rem; height: .55rem }
+    .fields, .ranges { gap: .48rem }
+    .pairs button { min-height: 3rem; padding: .13rem .3rem; height: 100% }
+    .choice { gap: .36rem }
+    .audio-readout .readout { grid-template-columns: 1fr 1fr }
+    .readout small, .readout strong { display: inline-block }
+    .readout small { margin-right: .36rem }
+    .readout strong { font-size: 1rem }
+    .walk-button { min-width: 0 }
+    .rail { gap: .52rem }
+    .rail button { padding-inline: .4rem }
+    .stops { gap: .25rem; grid-template-columns: 1fr 1fr }
+    .distance { font-size: .95rem }
+}
+@media (max-width: 410px) {
+    .fields { grid-template-columns: 1fr }
+    .readout small, .readout strong { display: block }
+    .choice button { padding-inline: .3rem }
+    .listen .icon, .save-trace .icon, .walk-button .icon { display: none }
+    .rail { gap: .32rem }
+    .legend { font-size: .84rem }
+    .rail button { padding-inline: .32rem }
+    .rewind { width: 2.1rem }
+    .tip { min-height: auto }
+}
