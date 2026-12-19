@@ -89,7 +89,7 @@ struct FRegiaScenic
     FVector Crypt=FVector::ZeroVector;
     float Reach=0.f,Front=0.f,LastFront=0.f;
     double DuskAt=0.;
-    bool bHoming=false;
+    bool bHoming=false,bClosing=false;
     int32 DayCount=0,Houses=0,Dead=0,GoingHome=0,Roaming=0;
     int32 PeakDead=0,PeakHomes=0,Arrived=0,WrongHour=0;
 
@@ -240,7 +240,7 @@ struct FRegiaScenic
           for(int32 J=Group.From;J<Group.End;++J)
           {
             const auto& Lane=Lanes[J];
-            if((Lane.Role==Home&&Evening)||(Lane.Role==Outbreak&&(!Evening||Front<=0.f)))continue;
+            if((Lane.Role==Home&&(Evening||bClosing))||(Lane.Role==Outbreak&&(!Evening||Front<=0.f)))continue;
             const FVector Mid=Lane.Centre-Eye;
             if(Mid.SizeSquared()>FMath::Square(Range*1.12+Lane.Radius+200.)||
                Aim.Dot(Mid)<-Lane.Radius-2300.)continue;
@@ -376,12 +376,15 @@ void APassers::TickScenic(ADistrictMode* Mode,APlayerController* PC,const FVecto
     const double Started=bAudit?FPlatformTime::Seconds():0.;
     S.Clock+=Dt;
     S.Front=Mode?FMath::Clamp(Mode->LykosSpread,0.f,1.f):0.f;
-    // The final 50 seconds of the 720-second day cover the longest route
-    // plus the stagger. An explicit sky jump always honours bNight first.
-    const bool Return=Mode&&!Evening&&Mode->HourSeconds>=670.f;
-    if(Return&&!S.bHoming)S.DuskAt=S.Clock-(Mode->HourSeconds-670.);
-    if(Return!=S.bHoming)S.NextQuery=0.;
+    // The return starts 56 s before dusk. The longest path and stagger
+    // finish before the outward-folded shutters swing through street space
+    // at second 716. Enforce this cutoff on a sky jump or fast-forward too.
+    const bool Return=Mode&&!Evening&&Mode->HourSeconds>=664.f;
+    const bool Closing=Return&&Mode->HourSeconds>=716.f;
+    if(Return&&!S.bHoming)S.DuskAt=S.Clock-(Mode->HourSeconds-664.);
+    if(Return!=S.bHoming||Closing!=S.bClosing)S.NextQuery=0.;
     S.bHoming=Return;
+    S.bClosing=Closing;
     const auto* Camera=PC->PlayerCameraManager.Get();
     const bool Flying=Mode&&Mode->bFlying;
     const FRotator View=Flying?Mode->FlyFacing:(Camera?Camera->GetCameraRotation():PC->GetControlRotation());

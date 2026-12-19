@@ -39,6 +39,35 @@ def reservations():
     return shp.union_all([shp.box(*COMPOUND),*[shp.Polygon(r['polygon']) for r in sites.reservations()]])
 
 
+def leaf_hulls(lots,angle):
+    """Project each board, strap and knob about its actual outboard hinge.
+
+    valley_banks.frontage places both leaves 77 mm beyond the front plane.
+    The day and night populations avoid both terminal poses. No one roams
+    here during the intervening closing swing.
+    """
+    houses = [r for r in lots if r['levels'] and r['zone']=='Lykos']
+    if not houses:
+        return []
+    sx,sy = np.asarray([r['pose'][4:6] for r in houses]).T
+    centre = np.asarray([r['door'][:2] for r in houses])
+    normal = np.asarray([r['facing'] for r in houses])-centre
+    normal /= np.linalg.norm(normal,axis=1,keepdims=True)
+    across = normal[:,::-1]*[1.,-1.]
+    half = np.asarray([(.61,.855,.515,.72)[r['seed']%4] for r in houses])*sx
+    c,s = np.cos(np.radians(angle)),np.sin(np.radians(angle))
+    hulls = []
+    for sign in (1.,-1.):
+        corners = []
+        for x0,x1,y0,y1 in ((.001,.983,-.026,.026),(.0,.74,.0235,.0505),(.8505,.9235,.0165,.0775)):
+            for u,v in ((x0,y0),(x0,y1),(x1,y1),(x1,y0)):
+                x = sign*(u*half*c-v*sy*s-half)
+                y = .077+u*half*s+v*sy*c
+                corners.append(centre+across*x[:,None]+normal*y[:,None])
+        hulls.append(shp.convex_hull(shp.multipoints(np.stack(corners,axis=1))))
+    return np.concatenate(hulls)
+
+
 def inspection_route():
     """Paired fixed aerial and low road views at both ends of the district."""
     from stonework import inspection,stop
@@ -76,12 +105,14 @@ class Layout:
         # QuarterHill houses have only a shallow inset exterior door panel.
         # A centre can reach its own front threshold but must stay outside.
         blockers = [shp.Polygon(r.get('footprint',r['envelope'])) for r in self.lots]
+        for pose in (0.,158.):
+            blockers.extend(leaf_hulls(self.lots,pose))
         blockers.extend(shp.Polygon(r['envelope']) for r in survey.get('furnishings',[]))
         blockers.extend(shp.Polygon(t).buffer(.24) for r in survey['streets']
                         for step in r.get('stone',[]) for t in step['treads'])
         if actors:
             from quarters_plan import placed_bounds
-            extra = [a for a in actors if not a[0].startswith(('Quarter','YardSet','SquareStudy_'))]
+            extra = [a for a in actors if not a[0].startswith(('Quarter','YardSet','SquareStudy_','ValleyDoor','LykosHouseBody','LykosRelief'))]
             _,hulls = placed_bounds(extra,meshes)
             if len(hulls):
                 b = shp.bounds(hulls)
@@ -108,7 +139,7 @@ class Layout:
         outward = np.asarray(house['facing'])-door
         outward /= np.linalg.norm(outward)
         side = outward[::-1]*[-1.,1.]
-        first = door+outward*1.09
+        first = door+outward*1.16
         sign = rng.choice((-1.,1.))
         here = shp.Point(door)
         neighbour = self.paths.geometries[self.paths.nearest(here)]
