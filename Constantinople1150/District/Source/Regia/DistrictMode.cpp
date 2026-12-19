@@ -40,11 +40,24 @@
 #include "ShaderPipelineCache.h"
 #include "ContentStreaming.h"
 
+namespace RegiaSky
+{
+    // The same orbit at a variable rate. Give sunrise and sunset room to
+    // breathe, with matching speeds across each street-hour boundary.
+    static double FilmTime(int32 Index,int32 Frames)
+    {
+        const double Arc=Wrap(Period*(double(Index)/Frames-.05));
+        const double Start=Arc<Day?0.:Day,Length=Arc<Day?Day:Period-Day;
+        const double T=(Arc-Start)/Length;
+        return Start+Length*(T-.78*std::sin(360.*Degrees*T)/(360.*Degrees));
+    }
+}
+
 // The Flight regression drives the live controls and the pawn. These
 // photographic routes instead reproduce the logged F12 pose exactly.
 static bool ArchitecturalView(const FString& Route)
 {
-    return Route==TEXT("SkyCycle")||Route==TEXT("Plates")||Route==TEXT("LimeFlight")||
+    return Route==TEXT("SkyCycle")||Route==TEXT("SkyFilm")||Route==TEXT("Plates")||Route==TEXT("LimeFlight")||
         Route==TEXT("RepairFlight")||Route==TEXT("FaceFlight")||Route==TEXT("PalaceFlight")||
         Route==TEXT("LandmarkFlight")||Route==TEXT("QuarterFlight")||
         Route==TEXT("PorchFlight")||Route==TEXT("DonorFlight")||Route==TEXT("CrownFlight")||
@@ -383,7 +396,7 @@ void ADistrictMode::Tick(float Dt)
         Intro=Test==TEXT("AreaRun")?0.f:8.f;
         if(!bInspect)ApplyPreferences(V);
         if(Test==TEXT("HouseHours")&&!CheckStreetClock()){Finish(false,TEXT("House clock validation failed"));return;}
-        if(Test==TEXT("SkyCycle")&&!CheckSky()){Finish(false,TEXT("Sky cycle validation failed"));return;}
+        if((Test==TEXT("SkyCycle")||Test==TEXT("SkyFilm"))&&!CheckSky()){Finish(false,TEXT("Sky cycle validation failed"));return;}
         if(Test==TEXT("LightDesk")&&!TestStudy()){Finish(false,TEXT("Study validation failed"));return;}
         if(bBookmarkTest&&!TestPreferences(V)){Finish(false,TEXT("Settings validation failed"));return;}
         UE_LOG(LogTemp,Display,TEXT("REGIA visitor at %s"),*Last.ToString());
@@ -518,8 +531,10 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
     if(Test==TEXT("LightDesk"))Record+=FString::Printf(TEXT("lightChecks=%d\n"),StudyChecks);
     if(Test==TEXT("Flight"))Record+=FString::Printf(TEXT("flightChecks=%d\n"),FlightChecks);
     if(ArchitecturalView(Test))Record+=TEXT("aerial=1\n");
-    if(Test==TEXT("SkyCycle"))
+    if(Test==TEXT("SkyCycle")||Test==TEXT("SkyFilm"))
     {
+        if(Test==TEXT("SkyFilm"))Record+=FString::Printf(TEXT("framesPerSecond=%d\nframes=%d\n"),
+            FMath::RoundToInt32(1./FApp::GetFixedDeltaTime()),ProofFrame);
         Record+=FString::Printf(TEXT("skyChecks=%d\nskyShots=%d\n"),Celestial.Checks,Celestial.Shots);
         FFileHelper::SaveStringToFile(Celestial.Log,*(CaptureDir/TEXT("sky.csv")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
     }
@@ -630,12 +645,36 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
             // Blender and saved F12 routes specify a 169.9 cm camera.
             // AVisitor::CalcCamera adds 80 cm above the actor origin.
             Go(V,PC,W.Point+FVector(0.,0.,Test==TEXT("Plates")?91.:89.9),W.Rotation);
-            if(Test==TEXT("SkyCycle"))
+            if(Test==TEXT("SkyFilm"))
+            {
+                if(!FApp::UseFixedTimeStep()||Route.Num()!=1||W.Pause<5.f||W.Pause>60.f||
+                   FApp::GetFixedDeltaTime()<1./121.||FApp::GetFixedDeltaTime()>1./14.)
+                {Finish(false,TEXT("SkyFilm requires one 5-60 second fixed-step take"));return;}
+                ProofFrame=0;
+                SeekSky(RegiaSky::FilmTime(0,1));
+            }
+            else if(Test==TEXT("SkyCycle"))
             {
                 if(!CaptureSky(W)){Finish(false,TEXT("Sky mismatch at ")+W.Label);return;}
             }
             else if(bNight!=W.Dusk)SetLight(W.Dusk);
             bApproach=true;
+            return;
+        }
+        if(Test==TEXT("SkyFilm"))
+        {
+            if((Wait+=Dt)<5.4f)return;
+            const int32 Frames=FMath::RoundToInt32(W.Pause/FApp::GetFixedDeltaTime());
+            SeekSky(RegiaSky::FilmTime(ProofFrame,Frames),false);
+            FWaypoint Shot=W;
+            Shot.Label+=FString::Printf(TEXT("_%04d"),ProofFrame);
+            if(!CaptureSky(Shot)){Finish(false,TEXT("Sky mismatch at ")+Shot.Label);return;}
+            if(!GUsingNullRHI)FScreenshotRequest::RequestScreenshot(CaptureDir/(Shot.Label+TEXT(".png")),false,false,false);
+            if(++ProofFrame==Frames)
+            {
+                UE_LOG(LogTemp,Display,TEXT("REGIA filmed %s frames=%d"),*W.Label,ProofFrame);
+                Leg++;Wait=0.f;bApproach=false;
+            }
             return;
         }
         if((Wait+=Dt)<W.Pause+(Leg==0?2.25f:0.f))return;
