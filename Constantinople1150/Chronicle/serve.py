@@ -36,7 +36,8 @@ MOUNTS = {
 }
 PAGES = {'game': '/', 'workshop': '/workshop.html', 'story': '/Story/editor.html',
          'systems': '/Systems/lab.html', 'grade': '/Tools/grade.html',
-         'rehearse': '/Tools/rehearsal.html', 'basket': '/Tools/basket_review.html'}
+         'rehearse': '/Tools/rehearsal.html', 'basket': '/Tools/basket_review.html',
+         'street': '/Tools/exchange.html'}
 
 
 def resolve_file(url, gzip_ok=True):

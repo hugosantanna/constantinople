@@ -10,6 +10,8 @@ After any ending, return to the district. The journal names the person who has n
 
 After the agreement, return to Zoe’s gallery for [The Empty Basket](../Docs/ChronicleBasket.md). Choose who gets paid for a sample at her counting board or test the grip by carrying bread to the scales. You want the seller to notice the work on the outward trip. On the way home, a curious neighbour can change the bargain. **F** follows the public path. Take the other side of the well to approach quietly. Each journey slot remembers the last agreement.
 
+Visit Menas by the wagon after Zoe settles the price. In [The Overturned Table](../Docs/ChronicleTable.md) a crowd has gathered over two purses. Stand between the men, run down a witness or find a way for the owner to get the money back quietly. The [route in English and Portuguese](../Docs/ChronicleTable.md) includes a short path through the earlier chapters.
+
 | Goal | Control |
 | --- | --- |
 | Walk, run and look | W A S D, hold Shift, drag the view or use arrow keys |
@@ -36,6 +38,7 @@ Use the same server for these pages. Append `?lang=pt` to open a page in Brazili
 
 * [Cast workshop](http://127.0.0.1:11500/workshop.html) uses the game's GLBs, poses and attachment points. Select an action and prop. Pause on the contact or offer marker, then step a frame at a time. **Copy pose link** records the model, action, object, time and camera preset. The recipient needs the same local build. Custom rotations and trial colours stay on the current machine.
 * [Dialogue rehearsal](http://127.0.0.1:11500/Tools/rehearsal.html?node=oven&t=2.07) plays the first two chapters line by line. Select a phrase, slow the motion, adjust the delivery, then choose **Copy take link** or **Play with settings**. See the [performance checks](../Docs/ChroniclePerformance.md).
+* [Street rehearsal](http://127.0.0.1:11500/Tools/exchange.html) lets you practise in the crowd, compare timings, record new inputs and share the moment of contact. Try [the pursuit](http://127.0.0.1:11500/Tools/exchange.html?act=chase&weather=passing&phase=62) under a passing shower.
 * [Basket studio](http://127.0.0.1:11500/Tools/basket_review.html) shows the reed work, bread, sleeve, clasp and knot. Use the motion controls to check the wrist, hem and load and the bench to inspect a loose end.
 * [Market paving](../Docs/ChronicleStone.md) compares the new Milion marble and road finishes to the district originals. Prepare the cache again after pulling changes to source materials.
 * [Light and lens](http://127.0.0.1:11500/Tools/grade.html?view=walk) follows a repeatable path from the street through the bakery. Compare a fixed mark at several hours and export the look. See the [light study](../Docs/ChronicleLight.md).

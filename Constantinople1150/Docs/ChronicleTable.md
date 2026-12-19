@@ -138,6 +138,17 @@ From the repository root use the project Python interpreter on `Constantinople11
 
 The default run covers both languages. `--require-cast` checks that the actual speaking actors, Petros and the expected hand gestures appear. The optional `--library` switch can try a new actor batch without changing the live pack. The generated screenshots belong under `Work`.
 
+## Street rehearsal
+
+Start `Develop.cmd Street` or open [the rush](http://127.0.0.1:11500/Tools/exchange.html) with the district already running. The rehearsal starts from the bargain and background you select. It runs the game’s movement and collision checks on a fresh character. There is no need to play through the story, and your equipment, apprenticeships and saved journeys stay separate.
+
+1. Pause at the gold mark. Use the arrow keys to step by a hundredth of a second. Compare the view from the traveller’s eyes with the close view of the hands. Watch the gap and the stamina cost.
+2. Try [a press 0.25 seconds before contact](http://127.0.0.1:11500/Tools/exchange.html?act=rush&take=turn&lead=0.25&window=0.16). It stops the first shove and leaves you facing a second. [Allow 0.32 seconds](http://127.0.0.1:11500/Tools/exchange.html?act=rush&take=turn&lead=0.25&window=0.32) and the same press turns Petros aside. Tuning here affects just this rehearsal.
+3. Open [the pursuit in the rain](http://127.0.0.1:11500/Tools/exchange.html?act=chase&weather=passing&phase=62). Press **R** to try it. Hold **Shift + W** to run and **F** for steering help. Try calling with **E**. The screen buttons work on touch. **Escape** cancels a recording.
+4. Choose **Copy take** after a run. The link carries the camera, timing, weather and up to 300 changes in the rehearsal controls. Have both contributors use the same revision, prepared assets and port. To compare a recording after a code change, first note the original outcome and frame time. The receiving machine simulates the controls again, so a change to movement can change the result.
+
+From `Chronicle` run `node --test Tests/exercise.test.mjs Tests/intervention.test.mjs`. The tests cover all ten sample takes, a recorded sequence with the crowd, both sides of the rush and replay after rewinding past a contact. Run `python -B -X utf8 Tools/exercise.py --captures` for a browser check with English, Portuguese, a live recording and a fresh page opened from its link.
+
 ## A Second Telling · Outra versão
 
 Run `Develop.cmd Story` to open the **Story desk**. In the middle pane, choose **Endings** (the flag). This opens [A Second Telling](../Chronicle/Story/table-lab.html) in a separate tab so a writer can keep a draft open. The tool uses the published script. It reads neither a campaign slot nor an unpublished draft.

@@ -123,8 +123,7 @@ function castLink() {
 }
 
 function training(run) {
-    const live = false; // Enable once the host exercise is available.
-    if (!live || !run.table.active) return null;
+    if (!run.table.active) return null;
     const params = new URLSearchParams({ lang: page.lang, favor: run.favor, act: run.table.challenge.kind });
     return link(href('/Tools/exchange.html', params), t('Practise in the street', 'Treinar na rua'), 'direct', 'play');
 }
