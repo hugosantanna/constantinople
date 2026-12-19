@@ -242,8 +242,8 @@ export class Table {
         }
         this.interrupted = null;
         this.serial++;
-        const done = this.complete && { node: 'table.done.' + speaker, speaker, text: this.outcome.text,
-            choices: [], gesture: 'talk' };
+        const done = this.complete && { node: 'table.done.' + speaker, speaker,
+            text: settlements[s.decision].close, choices: [], gesture: 'talk' };
         return this.#result(done || this.talk(speaker), events);
     }
 }

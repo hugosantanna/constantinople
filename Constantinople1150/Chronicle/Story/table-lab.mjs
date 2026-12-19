@@ -171,10 +171,13 @@ function scene(run) {
         : t('Your reply', 'Sua resposta');
     const returnCue = cue && el('p', 'cue', word(cue.text));
     const reminder = table.interrupted && el('p', 'cue', word(chapter.interrupted));
-    const detail = speaker && !table.complete && el('p', 'role', word(speaker.role), ' · ', word(speaker.place));
+    const detail = speaker && el('p', 'role', table.complete ? word(speaker.name) : word(speaker.role),
+        ' · ', word(speaker.place));
     const words = el('blockquote', '', subject);
     const prompt = el('div', 'options', tag(preview), choices.map(choice));
-    const result = table.complete && el('div', 'settled', after(run, page.pinned),
+    const result = table.complete && el('div', 'settled',
+        tag(t('In the journal', 'No diário')), el('p', 'recall', word(table.outcome.text)),
+        after(run, page.pinned),
         act('pin', page.pinned ? t('Replace comparison', 'Substituir comparação') : t('Pin & try another', 'Fixar e tentar outra'),
             () => {
                 page.pinned = run;
@@ -212,7 +215,7 @@ function comparison(run) {
             replace(pinned);
         }, 'graph', 'swap');
         return set($('comparison'), row(tag(t('Pinned ending', 'Desfecho fixado')), release),
-            title(ending(pinned.table.outcome.id)), small(context(pinned.favor)), el('p', 'recall', word(pinned.line.text)),
+            title(ending(pinned.table.outcome.id)), small(context(pinned.favor)), el('p', 'recall', word(pinned.table.outcome.text)),
             after(pinned, run), swap);
     }
     if (run.table.complete) {

@@ -32,6 +32,13 @@ function choose(chapter, id) {
         assert.deepEqual(result.challenge, chapter.challenge);
         assert.deepEqual(result.outcome, chapter.outcome);
         if (result.dialogue) assert.equal(result.dialogue.speaker, target);
+        if (result.outcome) {
+            const settled = data.settlements[result.outcome.id];
+            assert.deepEqual(result.dialogue.text, settled.close);
+            assert.deepEqual(chapter.describe().objective, settled.result);
+            assert.notDeepEqual(settled.close, settled.result);
+            assert.equal(target, ['cords', 'name', 'hired'].includes(id) ? 'changer' : 'leon');
+        }
     }
     return result;
 }

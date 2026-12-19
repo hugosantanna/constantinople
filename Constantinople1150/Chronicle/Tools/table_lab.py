@@ -49,6 +49,9 @@ def review(page, args):
     heard = find('blockquote').inner_text()
     replies('return', 'name')
     outcome('name')
+    ending = page.evaluate("async () => (await import('/Story/table-data.mjs')).settlements.name")
+    assert find('blockquote').inner_text() == ending['close']['en']
+    assert find('.settled .recall').inner_text() == ending['result']['en']
     find('#pin').click()
     phase('reckoning')
     replies('cords')

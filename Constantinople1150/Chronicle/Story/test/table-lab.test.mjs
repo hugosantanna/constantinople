@@ -25,7 +25,8 @@ test('every example and pinned comparison round-trips with a real prior ledger',
             assert.deepEqual(again.run.table.outcome, run.table.outcome);
             assert.deepEqual(again.pinned.table.outcome, pinned.table.outcome);
             assert.deepEqual(again.run.table.game.claimed, run.table.game.claimed);
-            assert.equal(again.run.line.text, run.table.outcome.text);
+            assert.equal(again.run.line.text, settlements[id].close);
+            assert.notDeepEqual(again.run.line.text, run.table.outcome.text);
             assert.ok(['leon', 'changer'].includes(run.line.speaker));
         }
         assert.deepEqual(original.table.game, before);

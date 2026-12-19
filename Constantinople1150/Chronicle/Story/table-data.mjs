@@ -23,8 +23,8 @@ export const chapter = {
     caught: t('Hear the runner’s side before you tell Menas.', 'Ouça a versão da mulher antes de falar com Menas.'),
     interrupted: t('You stepped away. Choose whether to take your place again.',
         'Você se afastou. Escolha se quer voltar à posição.'),
-    mixed: t('Two pouches, the same knot. The washhouse pay is still here.',
-        'Duas bolsas, o mesmo nó. A paga das lavadeiras ainda está aqui.'),
+    mixed: t('Two pouches, the same knot. The washhouse wages are still at the stalls.',
+        'Duas bolsas, o mesmo nó. A paga das lavadeiras ficou nas bancas.'),
     settled: t('The washhouse has its wages. Petros kept his pay. No loose coin was missing from Leon’s bowl.',
         'As lavadeiras receberam. Pedro ficou com a paga dele. Na tigela de Leão não faltava uma moeda sequer.'),
     other: t('While Leon caught the loose coins, another hand took the pouch.',
@@ -103,8 +103,8 @@ export const speech = {
         'Ainda dá para ver a tigela. Dê uma chance a quem quer devolver a bolsa. Posso abrir a capa entre você e a banca.'),
     returned: t('The heavy one is back. The light one has gone to the washhouse. I offered you a coin for a name. What shall I spend it on?',
         'A pesada voltou. A leve foi para as lavadeiras. Ofereci uma moeda por um nome. Vou gastar a moeda em quê?'),
-    caught: t('I’m Maria. I came for the washhouse wages. Look at this knot. I thought I had the right one until I felt the weight.',
-        'Sou Maria. Vim buscar a paga das lavadeiras. Veja o nó. Achei que era a bolsa certa até sentir o peso.'),
+    caught: t('I’m Maria. I came for the washhouse wages and Sunday’s soap money. Same knot on both. I only felt the difference when I lifted it.',
+        'Sou Maria. Vim buscar a paga das lavadeiras e o dinheiro do sabão de domingo. O mesmo nó nas duas. Só percebi a troca pelo peso.'),
     promise: t('I turned to give it back. A whole street was coming for me. Tell him the knots fooled me. If he hears my name, I lose the work.',
         'Virei para devolver a bolsa. Vi uma rua inteira vindo atrás de mim. Conte que os nós me enganaram. Se ele souber meu nome, perco o trabalho.'),
     identified: t('A mistake? Look at that. I tied both pouches myself. One coin for her name. I’ll want another messenger.',
@@ -124,8 +124,11 @@ export const replies = {
     return: t('Give me the heavy one. I’ll speak to Menas.', 'Me dê a pesada. Vou falar com Menas.')
 };
 
+// The witness speaks now. The result belongs to the journal on a later day.
 export const settlements = {
     cords: {
+        close: t('Pass me the red cord. I tied them alike. I’ll undo this knot myself, just as soon as my hands stop shaking.',
+            'Me passe o cordão vermelho. Dei o mesmo nó nas duas. Eu mesmo vou desatar este, assim que minha mão parar de tremer.'),
         text: t('Buy a second colour of cord. No names.', 'Compre cordão de outra cor. Sem nomes.'),
         result: t('One cord stays pale. The other comes back red. Petros knots them. At the next pay round a hand reaches straight for the red one.',
             'Um cordão fica claro. O outro volta vermelho. Pedro dá os nós. No dia da próxima paga, uma mão vai direto ao vermelho.'),
@@ -134,6 +137,8 @@ export const settlements = {
         work: 'two_cords', messenger: 'private', coins: 0
     },
     hired: {
+        close: t('Petros, take this. If she wants you beside her, go. If she says six paces behind, give her seven.',
+            'Pedro, tome. Se ela quiser você ao lado, vá. Se pedir que fique seis passos atrás, fique sete.'),
         text: t('Send Petros along next time. Pay him that coin.', 'Na próxima, mande Pedro junto. Dê a moeda a ele.'),
         result: t('Petros walks beside the messenger. Once, where the street narrows, he drops behind to let her choose the way.',
             'Pedro caminha ao lado da mensageira. Onde a rua se estreita, ele dá um passo atrás e deixa que ela escolha o caminho.'),
@@ -142,6 +147,8 @@ export const settlements = {
         work: 'guard_hired', messenger: 'private', coins: 0
     },
     name: {
+        close: t('Maria. Take your coin. Petros, tell the women they’ll have to send someone else tomorrow.',
+            'Maria. Tome a sua moeda. Pedro, avise às lavadeiras que amanhã vão ter que mandar outra pessoa.'),
         text: t('Give him Maria’s name. Take the coin. She loses the route.',
             'Dizer o nome de Maria. Receber a moeda. Ela perde o serviço.'),
         result: t('Menas pays you. Another messenger comes for the washhouse purse. Maria shows her which knot to look for.',
@@ -151,6 +158,8 @@ export const settlements = {
         work: 'new_messenger', messenger: 'named', coins: 1
     },
     escort: {
+        close: t('A coin for the walk, Petros. Leave the bowl with me. Just once I’d like to catch a bit of stew in it.',
+            'Uma moeda pela caminhada, Pedro. Deixe a tigela comigo. Para variar, bem que podia cair um pouco de ensopado aqui dentro.'),
         text: t('Hire Petros to walk the wages over. Spend one coin.',
             'Contratar Pedro para levar a paga. Gastar uma moeda.'),
         result: t('At the washhouse Petros meets a woman carrying a pouch the other way. Both of them hesitate. The two purses change hands.',
@@ -160,6 +169,8 @@ export const settlements = {
         work: 'one_journey', messenger: 'private', coins: -1
     },
     knots: {
+        close: t('Those two will be sewing till midnight now. I can at least go up with some oil. Has anyone got a little flask?',
+            'Agora as duas vão costurar até meia-noite. Pelo menos posso levar um pouco de azeite. Alguém tem um frasquinho?'),
         text: t('Ask Zoe and Irene to witness the exchange. It takes their morning.',
             'Pedir o testemunho de Zoé e Irene. Elas perdem a manhã.'),
         result: t('Zoe takes the light one. Irene brings the heavy one back. That evening they work by lamplight, the scissors passing between them.',
@@ -169,6 +180,8 @@ export const settlements = {
         work: 'lamplight', messenger: 'witnessed', coins: 0
     },
     oven: {
+        close: t('At dusk, then. I’ll ask Anna to leave the last loaf on the bench. If I know her, it’ll be in two equal pieces.',
+            'Ao anoitecer, então. Vou pedir a Ana que deixe o último pão na bancada. Do jeito que a conheço, vai estar em dois pedaços iguais.'),
         text: t('Ask Anna for the collection bench. Both sides wait till dusk.',
             'Pedir a bancada de Ana. Os dois lados esperam até o anoitecer.'),
         result: t('At dusk Anna holds up two purses. “They feel different. Shall we always make a woman run for her life before we let her weigh them?”',
@@ -178,6 +191,8 @@ export const settlements = {
         work: 'late_collection', messenger: 'private', coins: 0
     },
     pail: {
+        close: t('She can carry water up these steps without spilling a drop. I’ve watched where she puts her feet. It hasn’t helped.',
+            'Ela sobe esses degraus com água sem derramar uma gota. Já reparei bem onde ela põe os pés. Não adiantou.'),
         text: t('Let the water carrier make the exchange. Give her the fee.',
             'Pedir a troca à mulher que traz água. Dar a moeda a ela.'),
         result: t('The woman sets her empty pail down at the washhouse. A moment later the pale cord hangs over the rim. Someone inside says thank you.',
