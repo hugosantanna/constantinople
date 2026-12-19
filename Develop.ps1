@@ -4,7 +4,7 @@
 param(
     [Parameter(Position=0)]
     [ValidateSet('Menu','Shell','Doctor','Access','Sync','Verify','City','Study','Geometry','Master',
-                 'Import','Editor','Play','Yard','CheckYard','Balance','Compile','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG',
+                 'Import','Editor','Play','Yard','CheckYard','Balance','Film','Compile','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG',
                   'RPG','Workshop','Story','Grade','Rehearse','Street','Basket','Playtest','Courier','Letters','Loom','Staff','WalkData','Faces','Water')]
     [string]$Action='Menu',
     [string]$Engine=$env:UE_5_9,
@@ -16,6 +16,10 @@ param(
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Route='BreadTrade',
     [ValidateRange(1024,65535)][int]$Port=11500,
     [switch]$NoOpen,
+    [ValidateSet('Duel','Combat')][string]$Cut='Duel',
+    [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$FromTake,
+    [string]$Windows,
+    [switch]$Portuguese,
     [switch]$KeepCast,
     [switch]$CheckCloth,
     [switch]$GroundOnly
@@ -159,11 +163,12 @@ if ($Action -eq 'Menu') {
     Write-Host '7  Unreal Editor     8  Blender master    9  Tool locations'
     Write-Host 'R  Bronze Yard       C  Check duels       P  Compile C++' -ForegroundColor Cyan
     Write-Host 'S  Compare branches  A  GitHub access     D  Duel results'
+    Write-Host 'F  Record one uncut Unreal duel with sound (several minutes)'
     Write-Host '   In Unreal use B for the yard, J for the journal and F7 in the yard for combat study.'
     Write-Host '   See DEVELOPMENT.md for the separate Chronicle prototype.'
     $menu=@{ '1'='City'; '2'='Verify'; '3'='Code'; '4'='Geometry'; '5'='Import';
              '6'='Play'; '7'='Editor'; '8'='Master'; '9'='Doctor';
-             'P'='Compile'; 'C'='CheckYard'; 'R'='Yard'; 'S'='Sync'; 'A'='Access'; 'D'='Balance' }
+             'P'='Compile'; 'C'='CheckYard'; 'R'='Yard'; 'S'='Sync'; 'A'='Access'; 'D'='Balance'; 'F'='Film' }
     $selected=Read-Host 'Choose an option, or press Enter to close'
     if (!$menu.ContainsKey($selected)) { return }
     $Action=$menu[$selected]
@@ -264,6 +269,35 @@ switch ($Action) {
         if ($Name) { $params+="--group=$Name" }
         if ($Before) { $params+="--before=$Before" }
         Invoke-RegiaPython $params
+    }
+    'Film' {
+        if ($FromTake -and $Windows) { throw 'Use -Windows to capture or -FromTake to edit an existing recording.' }
+        if (!$Name) { $Name=$Cut+(Get-Date -Format yyyyMMddHHmmss) }
+        $out=Join-Path $work "Film\Takes\$Name"
+        if (Test-Path -LiteralPath $out) { throw "Choose a new -Name. The export folder already exists at $out" }
+        $group=if ($FromTake) { $FromTake } else { $Name }
+        $movie=Join-Path $out "Constantinople-1150-$Cut.mp4"
+        $tools=Join-Path $district 'Tools'
+        $plan=[ordered]@{Duel=1} # The rehearsal sets the full frame count.
+        $edit=@("$tools\yard_duel.py")
+        if ($Cut -eq 'Combat') {
+            $plan=[ordered]@{Guard=210;Fitting=150;Bow=180;Spell=240;TestAI=210;Result=140}
+            $lang=if ($Portuguese) { 'pt' } else { 'en' }
+            $edit=@("$tools\yard_reel_combat.py","--work=$out\Edit","--lang=$lang")
+        }
+        if (!$FromTake) {
+            $capture=@{Group=$group;Step=1;Mix=$true;Portuguese=$Portuguese.IsPresent}
+            if ($Windows) { $capture.Windows=$Windows }
+            elseif ($editorRoot) { $capture.Engine=$editorRoot }
+            else { throw 'Supply -Windows for a package or -Engine for the imported UE 5.9 map.' }
+            # Check encoder dependencies before recording thousands of frames.
+            Invoke-RegiaPython @('-c',"import PIL, numpy, scipy, shutil; assert shutil.which('ffmpeg') and shutil.which('ffprobe'), 'Install ffmpeg and ffprobe'")
+            foreach ($shot in $plan.Keys) {
+                & "$tools\Yard.ps1" @capture -Shot $shot -Frames $plan[$shot]
+            }
+        }
+        Invoke-RegiaPython ($edit+@("--group=$group","--output=$movie",'--threads=3'))
+        Write-Host "Verified $movie" -ForegroundColor Green
     }
     { $_ -in 'Play','Yard','Editor' } {
         $flags=@(('"{0}\Regia.uproject"' -f $district),'-NoP4','-NoSplash','-NoLiveCoding','-DisablePlugins=AndroidFileServer',

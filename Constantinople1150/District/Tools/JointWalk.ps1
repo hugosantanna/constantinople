@@ -4,7 +4,7 @@
 param(
     [string]$Windows,
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group=('Joint'+(Get-Date -Format 'yyyyMMddHHmmss')),
-    [ValidateSet('All','Palace','North','City')][string]$Suite='All',
+    [ValidateSet('All','Palace','North','City','Shore')][string]$Suite='All',
     [switch]$ListOnly
 )
 $ErrorActionPreference='Stop'
@@ -15,9 +15,12 @@ $sets=[ordered]@{
             'ChapelYard','WalkVacant','WalkHouses','HeadlandShoulder','HeadlandViews','HouseHours')
     City=@('BreadTrade','WellGreetings','MarketDay','LightDesk','PierFlight','Shoulder',
            'UpperCheck','HousePortrait','NaveStart','WalkFilm','Bookmarks')
+    Shore=@('ManganaWalk','ManganaDusk','Moorings','Boarding','Landmarks',
+            'ShoreViews','ShoreDusk','ShoreShoulder')
 }
 $continuous=$sets.Palace + @('HeadlandWalk','HeadlandDusk','HeadlandTurn','InnWalk','WineWalk',
-                             'GardenWalk','ChapelYard','WalkFilm')
+                             'GardenWalk','ChapelYard','WalkFilm','ManganaWalk','ManganaDusk',
+                             'Moorings','Boarding')
 $plan=foreach($name in $sets.Keys){
     if($Suite -ne 'All' -and $name -ne $Suite){continue}
     foreach($route in $sets[$name]){
@@ -38,10 +41,23 @@ $plan=foreach($name in $sets.Keys){
         if($route -in $continuous -and ($placements -ne 1 -or $metres -le 0)){
             throw "$route must be one connected walk"
         }
-        if($route -in 'GateCrossing','GateLamps','HeadlandWalk','HeadlandDusk','HeadlandTurn'){
+        if($route -in 'GateCrossing','GateLamps','HeadlandWalk','HeadlandDusk','HeadlandTurn','ManganaWalk','ManganaDusk'){
             if($poses[0][1] -ne $poses[-1][1] -or $poses[0][2] -ne $poses[-1][2]){
                 throw "$route must return to its starting point"
             }
+        }
+        if($route -in 'ManganaWalk','ManganaDusk'){
+            $evening=$route -eq 'ManganaDusk'
+            $tags=@($poses|ForEach-Object {$_[0]})
+            if($metres -lt 1400 -or 'Mangana' -notin $tags -or 'Landing' -notin $tags -or 'Postern' -notin $tags){
+                throw "Expected an uninterrupted trip to the landing and back in $route"
+            }
+            foreach($pose in $poses){
+                if($pose[8] -ne $evening){throw "Check the hour at $($pose[0]) in $route"}
+            }
+        }
+        if($route -eq 'Landmarks' -and ($poses.Count -ne 11 -or $poses[-1][0] -ne 'Cargo')){
+            throw 'Regenerate all map landmarks with the Mangana destination'
         }
         # PotteryReview.cpp uses two placements for a 19-step physics
         # sequence. Its Leg field counts actions, not camera positions.
@@ -61,10 +77,22 @@ if($ListOnly){$plan;return}
 if(!$Windows){throw 'Pass -Windows with the distribution directory, or use -ListOnly.'}
 $folder=(Resolve-Path -LiteralPath $Windows).Path
 $game=Join-Path $folder 'Regia/Binaries/Win64/Regia-Win64-Shipping.exe'
+$paks=Join-Path $folder 'Regia/Content/Paks'
+function Get-DistrictPackageHashes {
+    # UE's staged maps and models can change without relinking the exe.
+    foreach($file in Get-ChildItem -LiteralPath $paks -File | Sort-Object Name){
+        if($file.Extension -in '.pak','.utoc','.ucas'){
+            "$($file.Name) $((Get-FileHash -LiteralPath $file.FullName).Hash)"
+        }
+    }
+}
+$content=@(Get-DistrictPackageHashes)
+if(!$content.Count){throw 'No packaged district content found'}
 $target=Join-Path $root "Checks/$Group"
 if(Test-Path -LiteralPath $target){throw "Choose a new group. Already exists at $target"}
 $report=[ordered]@{
     executable=(Get-FileHash -LiteralPath $game).Hash
+    content=$content
     startedUtc=[DateTime]::UtcNow.ToString('o');group=$Group;suite=$Suite
     complete=$false;passed=$false;routes=$plan;results=@()
 }
@@ -76,8 +104,14 @@ foreach($entry in $plan){
     $result=[ordered]@{route=$route;ok=$false}
     $log=Join-Path $target "Saved/DistrictReview/$route/result.txt"
     try{
-        & "$PSScriptRoot/PackagedTest.ps1" -Folder $folder -Label $Group -Route $route `
-            -GroundOnly -CheckCrowd -Fps 30 -Direct|Out-Host
+        $launchError=$null
+        try{
+            & "$PSScriptRoot/PackagedTest.ps1" -Folder $folder -Label $Group -Route $route `
+                -GroundOnly -CheckCrowd -Fps 30 -Direct|Out-Host
+        }catch{
+            if(!(Test-Path -LiteralPath $log)){throw}
+            $launchError=$_.Exception.Message
+        }
         $copy=Join-Path $target "Saved/DistrictReview/$route.json"
         if((Get-FileHash -LiteralPath $copy).Hash -ne $entry.sha256){throw "Route changed during $Group"}
         $data=@{}
@@ -86,8 +120,13 @@ foreach($entry in $plan){
         }
         foreach($key in 'comment','stops','metres','maxFloorErrorCm','maxAirborneSec','contactFrames',
                         'peakResidents','shortestArmCm','orders','portraitGaps','grabs','throws','drops',
-                        'pushes','smashes','peakPieces','pieces','carryMissCm'){
+                        'pushes','smashes','peakPieces','pieces','carryMissCm','thirdPerson','waits',
+                        'movingActors','nearestSolidCm','longestStallSec','auditSamples'){
             if($data.ContainsKey($key)){$result[$key]=$data[$key]}
+        }
+        if($launchError){
+            foreach($key in $data.Keys){if($key -match '^nearby\d+$'){$result[$key]=$data[$key]}}
+            throw "$launchError. $($data.comment)"
         }
         if($data.passed -ne '1' -or [int]$data.stops -ne $entry.expectedSteps){
             throw "Expected $($entry.expectedSteps) steps, received $($data.stops)"
@@ -100,6 +139,11 @@ foreach($entry in $plan){
         if($route -in $continuous -and (!$data.metres -or [double]$data.metres -le 0)){
             throw 'Missing walked distance'
         }
+        if($route -in 'WalkHouses','ManganaWalk','ManganaDusk','Moorings','Boarding'){
+            if($data.contactFrames -ne '0' -or [int]$data.auditSamples -le 0){throw 'Inspect crowd clearance'}
+            if([double]$data.metres -lt .85*$entry.plannedMetres){throw 'Unexpectedly short walk'}
+        }
+        if($route -like '*Shoulder' -and $data.thirdPerson -ne '1'){throw 'Missing shoulder camera'}
         $result.ok=$true
     }catch{
         $result.error=$_.Exception.Message
@@ -110,7 +154,9 @@ foreach($entry in $plan){
 }
 $failed=@($report.results|Where-Object {!$_.ok})
 $report.complete=$true
-$report.passed=$failed.Count -eq 0 -and (Get-FileHash -LiteralPath $game).Hash -eq $report.executable
+$report.packageUnchanged=(Get-FileHash -LiteralPath $game).Hash -eq $report.executable -and
+    ($content -join '|') -eq (@(Get-DistrictPackageHashes) -join '|')
+$report.passed=$failed.Count -eq 0 -and $report.packageUnchanged
 $report|ConvertTo-Json -Depth 5|Set-Content -LiteralPath $record -Encoding UTF8
 if(!$report.passed){throw "Inspect the package and $($failed.Count) failed routes in $record"}
 Write-Output "Verified $($plan.Count) routes in $record"

@@ -21,11 +21,24 @@ After importing the map, press **R** in the developer launcher to enter the [Bro
 | `Develop.cmd Yard` | Open the native equipment and training menu in the same map. |
 | `Develop.cmd CheckYard` | Check inventory, saves, combat, sounds and 108 matchups in a temporary profile. |
 | `Develop.cmd Balance` | Show the newest Unreal check as six player builds against six trainer builds at three difficulty levels. This only reads local evidence. |
+| `Develop.cmd Film` | Record and check a complete duel with the trainer. Use `-Cut Combat` for six highlights with chapter markers and two subtitle tracks. |
 | `Develop.cmd Editor` | Open Regia in Unreal Editor. |
 | `Develop.cmd Master -Area Bread` | Generate and reopen a new Blender master. Use `-Area Weaver`, `Well` or `Nave` for other areas. |
 | `Develop.cmd Review -Route Shoulder` | Run a repeatable offscreen route with the crowd check. |
 | `Develop.cmd Build` | Rebuild from source through the editor review routes. |
 | `Develop.cmd Package` | Rebuild, package and run the project's Windows checks under a fresh development label. |
+
+### Film a fight
+
+Press **F** in the development launcher or run `Develop.cmd Film` with an up-to-date imported game. The capture runs offscreen. The camera clock is fixed, and the player follows scripted inputs. Leon makes his own decisions in the [uncut duel](Constantinople1150/Docs/UncutDuel.md). The [highlights](Constantinople1150/Docs/BronzeYardFilm.md) cut between several characters and bouts. Close other district sessions before capturing. Allow several minutes and space for the source frames.
+
+```powershell
+.\Develop.cmd Film -Name FirstDuel
+.\Develop.cmd Film -Cut Combat -Name FirstHighlights -Windows .\Constantinople1150\DistrictBuildDevBronzeYard\Windows
+.\Develop.cmd Film -Cut Combat -FromTake FirstHighlights -Portuguese -Name HighlightsPT
+```
+
+The first two commands capture new takes. The last reuses footage and changes the chapter names and credits to Portuguese. For Portuguese menus and HUD, supply `-Portuguese` during capture. Files stay under `Work/Film/Takes/<name>`, with the source images under the district’s local review folders. Each export requires an unused name. `-Windows` selects the folder containing `Regia.exe`, and `-FromTake` works without opening Unreal. Both options are optional and mutually exclusive.
 
 ### Compare two Unreal builds
 
@@ -37,7 +50,7 @@ Each row advances to range and attempts light attacks. The trainer chooses its o
 
 Run `.\Constantinople1150\District\Tools\JointWalk.ps1 -ListOnly` after the bake. It checks that each continuous route starts on foot with a single placement. The matching day and night circuits must also reach their own starting points again. It prints planned distances without opening Unreal.
 
-To check the actual Windows build, close other Unreal sessions, open `Develop.cmd Shell` and run the following with the path to your Windows package. The optional `-Suite Palace`, `-Suite North` and `-Suite City` switches narrow the routes. By default the command covers all three groups.
+To check the actual Windows build, close other Unreal sessions, open `Develop.cmd Shell` and run the following with the path to your Windows package. Use `-Suite Palace`, `-Suite North`, `-Suite City` or `-Suite Shore` to narrow the routes. By default the command covers all four groups.
 
 ```powershell
 $tools = '.\Constantinople1150\District\Tools'
@@ -46,7 +59,7 @@ $windows = '.\Constantinople1150\DistrictBuildDevBronzeYard\Windows'
 & "$tools\Yard.ps1" -Windows $windows -Shot Check
 ```
 
-`District/Checks/Joint…/joint-walk.json` records the executable and route hashes, placements, expected and reported distances and errors. Each route's own `result.txt` has the full measurements. These runs have no renderer. Inspect the [gate crossing](Constantinople1150/Docs/GateCourt.md), [street lights](Constantinople1150/Docs/Headland.md), [combat poses](Constantinople1150/Docs/BronzeYardContact.md) and [uncut trainer bout](Constantinople1150/Docs/UncutDuel.md) separately before recommending a build.
+`District/Checks/Joint…/joint-walk.json` records the executable, content and route hashes, placements, expected and reported distances and errors. It checks that the same packaged files were present before and after the run. Each route's own `result.txt` has the full measurements. The market exercises 19 actions between two placements. The two [Mangana](Constantinople1150/Docs/Mangana.md) circuits must pass the sea gate in both directions, reach the landing and cover more than 1.4 km each. These runs have no renderer. Inspect the [gate crossing](Constantinople1150/Docs/GateCourt.md), [street lights](Constantinople1150/Docs/Headland.md), water in motion, [combat poses](Constantinople1150/Docs/BronzeYardContact.md) and [uncut trainer bout](Constantinople1150/Docs/UncutDuel.md) separately before recommending a build.
 
 ## Separate Chronicle prototype
 
