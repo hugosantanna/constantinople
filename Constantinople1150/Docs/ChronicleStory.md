@@ -44,6 +44,26 @@ Compare the [character workshop](ChronicleCharacters.md) with the [systems notes
 
 A future quay chapter could start from a fish seller’s drawing, a thumbprint or a paid porter. Preserve those distinct leads and the fate of the buyer’s order. A claimant might confront the player about a loss even after the player has solved the immediate dispute. The quay chapter is a proposal. No current objective requires leaving this district.
 
+## The city’s margins · À margem da cidade
+
+Take the optional walk in any order. Open **J** and choose **City notes**. Pick an unread drawing for a clue and **Show on map**. Approach the detail, press **R** and follow the picture or open **Describe the drawing**. Choose with the mouse or **1–3**. A wrong answer gives a hint without taking anything. Use **Esc** to return. A discovered detail can be read again from the journal anywhere.
+
+| Pair | Where to look | What the two observations ask |
+| --- | --- | --- |
+| The key to the city | Bread on the counter at `Bread.Walkup` and the western arch at `Headway.Mile` | A knife can divide one loaf. A legend promises enough food for a city. Who actually made room for another mouth today? |
+| Two ways to count | The balance at `MarketLight.Money` and a throw of dice heard from `WellHouse.Gallery` | When do you want the same result twice? Carry Zoe’s answer to the Milion, then read this pair again. |
+| Whose name survives? | A street loom near `Courts.Stoa` and the pattern cords beside `Zeuxippos.Work` | The worker leaves a mark on the treadle. The names on the silk belong to officials. Who should know Zoe’s name? |
+
+A pair adds a line that changes with the player’s decisions. Complete all six to find a last entry. It changes when a particular lead to the quay emerges. Only the six discovery IDs and a format version travel with the journey. The notebook reads current story flags and never changes equipment, receipts, experience or the course of an investigation.
+
+The [English desk copy](http://127.0.0.1:11500/Story/editor.html?notes=1) and [Portuguese desk copy](http://127.0.0.1:11500/Story/editor.html?lang=pt&notes=1) let writers try any drawing from the current scene or rehearsal. Use **Clear study marks** to restart this disposable copy. Research titles open the fixed links in [margin-data.mjs](../Chronicle/Story/margin-data.mjs) only at the desk. A draft cannot supply a link. The [illustrations](../Chronicle/Story/margin-art.mjs) and interactions are **D**. Each reading separates the invented moment from a dated claim and its limit.
+
+### Placing a detail
+
+The survey stores one walkable height per cell. Pinning an interaction to the upstairs table could put a visitor on the floor below it. Place the visitor outside the gallery and let someone upstairs draw the throw instead. The working loom is another, street-level instance. See the [district loom generator](../District/Tools/weaving.py).
+
+Use named stops and small local offsets. Check the first-person view as well as the path. The default workroom view hid the pattern cords behind two braces. Walking around the loom brought the pale toggles into view. The [notebook](../Chronicle/Story/margin-book.mjs) rejects a bad floor, a blocked approach or an absent stop. Keep every question answerable from the drawn detail and its description even when a passer-by blocks the camera.
+
 ## What the evidence supports
 
 Use the [project evidence scale](../../PROJECT_SCOPE.md). A grade belongs to the precise claim beside it. A historical text can directly attest a story people told without proving that the story happened. Source pages checked 19 December 2026.
@@ -85,10 +105,13 @@ All named residents, dialogue, staff challenge, cloth receipt, workshop dispute 
 From the repository root in the project environment, run the following checks.
 
 ```powershell
-node.exe --test Constantinople1150/Chronicle/Story/test/story.test.mjs Constantinople1150/Chronicle/Story/test/desk.test.mjs
+node.exe --test Constantinople1150/Chronicle/Story/test/story.test.mjs Constantinople1150/Chronicle/Story/test/desk.test.mjs Constantinople1150/Chronicle/Story/test/margins.test.mjs
 .\.venv\Scripts\python.exe -B -X utf8 Constantinople1150\Chronicle\Story\qa_editor.py --captures
+.\.venv\Scripts\python.exe -B -X utf8 Constantinople1150\Chronicle\Story\qa_margins.py --captures
 ```
 
 The opening script covers 37 dialogue nodes, 68 responses, 10 objective stages and three endings. The [validator](../Chronicle/Story/validate.mjs) explores 6,244 distinguishable narrative states in this revision. It folds paths whose remaining observable facts agree. These are structural checks. The [regression suite](../Chronicle/Story/test/story.test.mjs) also exercises the actual inventory reducer, interruption, legal replay, all five bread choices and all backgrounds at zero coins. Generated route checks run when district review data is available.
 
-The browser check uses a temporary local profile and exercises both languages, import, export, undo, rehearsal, narrow screens and the payload sent to the draft URL. It intercepts that destination so the desk can be tested without a city bake. Running the 3D campaign and checking the Unreal walk are separate tests. Optional captures go under ignored `Work/Story/QA`.
+The [notebook tests](../Chronicle/Story/test/margins.test.mjs) try all 720 discovery orders, invalid saves, retries, three pairs and the closing lines. With the district prepared, they check positions against the actual models, follow all six guided routes, travel and reload after every discovery.
+
+The browser checks use temporary local profiles. The editor check exercises both languages, import, export, undo, rehearsal, narrow screens and the payload sent to the draft URL. It intercepts that destination so the desk can be tested without a city bake. The notebook check runs the desk and a small game fixture for keyboard focus, map and save callbacks, source links and layouts. Running the 3D campaign and checking the Unreal walk are separate tests. Optional captures go under ignored `Work/Story/QA`.

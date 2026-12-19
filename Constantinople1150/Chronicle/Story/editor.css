@@ -212,6 +212,7 @@ select { cursor: pointer; }
     min-height: 2.88rem; padding: .6rem .1rem; border-radius: 0; font-weight: 600;
 }
 .modes .tab { background: none; text-shadow: 0 2px 4px #0009; }
+#margins { margin-left: auto; }
 .tab.active { color: var(--light); box-shadow: inset 0 -2px var(--gold); }
 #flow {
     background: radial-gradient(ellipse at 50% 10%, #18363878, transparent 76%),
@@ -455,6 +456,8 @@ button.issue:hover { text-decoration: underline; }
     .small { min-height: 2.3rem; }
 }
 @media (max-width: 665px) {
+    #margins span { display: none; }
+    #margins { width: 2rem; }
     :root { --pad: 15px; --gutter: 15px; }
     .brand { width: 100%; }
     #toolbar { display: grid; grid-template-columns: 1fr auto; }

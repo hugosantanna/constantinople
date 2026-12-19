@@ -1,4 +1,5 @@
-import { storyData } from './index.mjs';
+import { storyData, restoreStory } from './index.mjs';
+import { mountMargins } from './margins.mjs';
 import { validateStory, MAX_DRAFT_BYTES } from './validate.mjs';
 import { defaults, locate, rehearse } from './rehearse.mjs';
 import { catalog } from '../Systems/index.mjs';
@@ -40,6 +41,7 @@ let scenes = buildScenes(project(), check);
 let node = scenes[0].root, scene = scenes[0], variant = -1, reply = -1, tab = 'lines';
 let query = '', mode = 'graph', options = { ...defaults }, test = null;
 let revision = 0, waiting = false, saved = true, debounce, worker;
+let notebook;
 let noticeTimer;
 const narrow = () => window.matchMedia('(max-width: 1000px)').matches;
 const row = () => node.startsWith('#') ? project().endings[node.slice(1)] : project().nodes[node];
@@ -141,6 +143,15 @@ function currentPath() {
     const c = row()?.choices?.[reply];
     const path = routes.examples[c ? node + '/' + c.id : node + '.' + (variant >= 0 ? variant : 'base')];
     return path ?? routes.paths[node] ?? [];
+}
+function previewNotes() {
+    if (!verify()) return diagnostics();
+    notebook ??= mountMargins({
+        preview: true,
+        getLanguage: () => language,
+        getStory: () => mode === 'test' ? test.story : restoreStory({ version: 1, history: currentPath() }, { data: project() })
+    });
+    notebook.openJournal();
 }
 function afterReplace(id, index = -1, alt = -1) {
     mode = 'graph';
@@ -400,7 +411,9 @@ function paintBanner() {
         if (mode !== 'test') startPreview();
     }, 'tab', 'play', t('Test from this line with a disposable character', 'Testar esta fala com um personagem temporário')), mode === 'test');
     const backdrop = Object.assign(el('img', 'backdrop'), { src: '/assets/preview/' + source[scene.speaker] + '.png', alt: '' });
-    const buttons = el('div', 'modes', identify(graph, 'graph'), identify(preview, 'rehearse'));
+    const notesTitle = t('City notes', 'Notas da cidade');
+    const notes = button(el('span', '', notesTitle), previewNotes, 'tab', 'book', notesTitle);
+    const buttons = el('div', 'modes', identify(graph, 'graph'), identify(preview, 'rehearse'), identify(notes, 'margins'));
     set($('banner'), backdrop, top, buttons);
 }
 
@@ -640,7 +653,7 @@ function paint() {
 $('import').addEventListener('change', loadFile);
 document.addEventListener('pointerdown', () => { $('notice').className = ''; });
 document.addEventListener('keydown', e => {
-    if (modal.open || !(e.ctrlKey || e.metaKey) || e.altKey) return;
+    if (modal.open || notebook?.active || !(e.ctrlKey || e.metaKey) || e.altKey) return;
     const key = e.key.toLowerCase();
     if (key === 'k') {
         e.preventDefault();
@@ -673,6 +686,7 @@ try {
 } catch { /* Synchronous validation is available on older engines. */ }
 
 paint();
+if (!pendingDraft && new URLSearchParams(location.search).get('notes') === '1') previewNotes();
 if (pendingDraft) {
     showDialog(t('Earlier draft found', 'Rascunho anterior'), el('p', 'hint', t(
         'The source script changed. Save a copy of the earlier version or continue with the current script.',
