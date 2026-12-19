@@ -94,15 +94,12 @@ def stall(p,q,x,y,yaw=0.,i=0,kind='grocer',awning=True):
                 a.face(m,[blend(v,u,j/6),blend(v,u,(j+1)/6),flap((j+1)/6),flap(j/6)],.869)
     if kind in ['grocer','druggist','tavern','potter','dyer','silversmith','cloth']:
         counter(a,-.496,.511,kind)
-    elif kind=='landing':
-        a.instance('OilTable',-.496,.511,0,limit=64.)
-        a.instance('Catch',-.762,.511,.889,-2.,1.06,limit=38.)
-        a.instance('ReedBasket',.077,.511,.874,3.,.964,limit=46.)
     elif kind=='fish':
         a.instance('OilTable',-.496,.511,0,limit=64.)
         a.instance('Tub',-.593,.521,.873,11,.724,limit=49.)
         a.instance('ReedGrapes',-.043,.511,.873,-33,.85,limit=45.)
-    b.box('Collision',-.498,.517,-.047,1.837,.671,1.053)
+    # The waterfront trestles and fish have their own Chaos hulls.
+    if kind!='landing':b.box('Collision',-.498,.517,-.047,1.837,.671,1.053)
     a.instance('PlankBox',.966,.556,.0,6.,.943,limit=68.)
     a.instance('ReedFruit' if i%2==0 else 'ReedGreen',.996,.512,.463,21,1.211,limit=54.)
     b.box('Collision',.966,.541,-.034,.753,.578,.791)

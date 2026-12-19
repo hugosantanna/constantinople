@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "HarbourWater.h"
 #include "RegiaProps.generated.h"
 
 class ADistrictMode;
@@ -48,6 +49,7 @@ struct FWareState
     double LastContact=-10.,Released=-10.,ArmedAt=0.;
     FVector Previous=FVector::ZeroVector;
     bool Active=false,Broken=false,Separated=true;
+    FImmersion Immersion;
 };
 
 UCLASS()
@@ -85,6 +87,7 @@ private:
     void CheckSupport();
     int32 NextSlot=0,PeakFragments=0;
     TArray<FWareState> State;
+    FHarbourWater Harbour;
     TMap<UPrimitiveComponent*,int32> Index;
     TWeakObjectPtr<ADistrictMode> District;
     TWeakObjectPtr<AVisitor> Player;

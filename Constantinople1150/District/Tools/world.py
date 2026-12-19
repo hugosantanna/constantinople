@@ -135,6 +135,8 @@ def world():
     residents_wares(book)
     from upper_trade import goods
     goods(book)
+    from dockstock import stock as stock_landing
+    stock_landing(book)
     from produce import stock
     stock(book)
     sounds()
