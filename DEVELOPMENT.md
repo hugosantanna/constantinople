@@ -82,6 +82,26 @@ $group = 'Exercise' + (Get-Date -Format 'yyyyMMddHHmmss')
 
 `District/Checks/Joint…/joint-walk.json` records the executable, content and route hashes, placements, expected and reported distances and errors. It checks that the same packaged files were present before and after the run. Each route's own `result.txt` has the full measurements. The market exercises 19 actions between two placements. The two [Mangana](Constantinople1150/Docs/Mangana.md) circuits must pass the sea gate in both directions, reach the landing and cover more than 1.4 km each. These runs have no renderer. Inspect the [gate crossing](Constantinople1150/Docs/GateCourt.md), [street lights](Constantinople1150/Docs/Headland.md), water in motion, [combat poses](Constantinople1150/Docs/BronzeYardContact.md) and [uncut trainer bout](Constantinople1150/Docs/UncutDuel.md) separately before recommending a build.
 
+### Compare lighting at the same stops
+
+In the city press **F3** to open the lighting desk. Select bank **1**, **2** or **3**, press **K** to save and **J** to recall it. The file is `Lighting1.json`, `Lighting2.json` or `Lighting3.json` under the visitor's save folder. It includes camera controls as well as both lighting states.
+
+The packaged route tool can capture the built-in settings without touching a player save. From the repository root in PowerShell, use your own package path and a new label for each comparison.
+
+```powershell
+$run = '.\Constantinople1150\District\Tools\PackagedTest.ps1'
+$argsForView = @{ Folder = '..\DistrictBuildDevQuay\Windows'; Route = 'ShoreDusk'; Mute = $true; Direct = $true }
+& $run @argsForView -Label DuskDefault -RecordLight
+$baseline = '.\Constantinople1150\District\Checks\DuskDefault\Saved\DistrictReview\ShoreDusk\AppliedLight.json'
+$settings = Get-Content -Raw $baseline | ConvertFrom-Json
+$settings.night.shadows = 0.62
+$trial = '.\Work\DuskTrial.json'
+$settings | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 $trial
+& $run @argsForView -Label DuskTrial -LightProfile $trial
+```
+
+Compare the same PNGs at `Water`, `Merchant` and `Quay`. Look for broken highlights around the lamps and lost detail along the hull. The example changes one setting for inspection. Pass a saved F3 file instead to test a complete setup. The engine checks all controls before it applies either state. The runner compares the requested numbers with `AppliedLight.json` from the game and fails if a package ignored the option.
+
 ### Review a captured exercise
 
 [Yard.ps1](Constantinople1150/District/Tools/Yard.ps1) verifies each new exercise against this checkout. The following commands repeat that comparison without opening the game. The last command tests the reviewer with synthetic reports.

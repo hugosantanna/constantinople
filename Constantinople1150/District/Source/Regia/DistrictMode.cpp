@@ -239,6 +239,26 @@ void ADistrictMode::BeginPlay()
         }
         CaptureDir=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("DistrictReview")/Test);
         IFileManager::Get().MakeDirectory(*CaptureDir,true);
+        // An inspection may replay a lighting desk save. Only open the
+        // staged copy in this route's scratch directory. The visitor's
+        // three interactive banks and the shipping presets are untouched.
+        const bool ReplayLight=FParse::Param(FCommandLine::Get(),TEXT("ReplayLight"));
+        if(ReplayLight)
+        {
+            if(!Study.Restore(CaptureDir/TEXT("InputLight.json")))
+            {
+                Finish(false,TEXT("Invalid lighting profile"));
+                return;
+            }
+            Study.Snapshot=Study.Work;
+            SetLight(false);
+        }
+        if((ReplayLight||FParse::Param(FCommandLine::Get(),TEXT("RecordLight")))&&
+            !Study.Store(CaptureDir/TEXT("AppliedLight.json")))
+        {
+            Finish(false,TEXT("Could not record lighting profile"));
+            return;
+        }
         FString Text;
         FFileHelper::LoadFileToString(Text,*(FPaths::ProjectSavedDir()/TEXT("DistrictReview")/(Test+TEXT(".json"))));
         TSharedPtr<FJsonObject> Obj;
