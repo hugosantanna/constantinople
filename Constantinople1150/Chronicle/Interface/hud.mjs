@@ -53,6 +53,8 @@ export class HUD {
       symbol('eye', t('View · V', 'Visão · V'), () => app.view()))
     this.pause = symbol('pause', t('Pause', 'Pausa'), () => app.open('pause'), 'game-pause')
     this.action = button('', () => app.interact(), 'interact', { hint: 'E', id: 'interact' })
+    this.study = button('', () => app.study(), 'interact study', { hint: 'R', id: 'study' })
+    this.study.setAttribute('aria-keyshortcuts', 'R')
     this.help = button(t('Controls', 'Controles'), () => app.open('help'), 'help-call', { hint: 'H' })
     this.reticle = line('reticle')
     this.enemy = gauge(t('Opponent', 'Oponente'), 'enemy')
@@ -92,7 +94,8 @@ export class HUD {
     this.touch.append(stick)
     this.save = line('saving', icon('check', 15), t('Saved', 'Salvo'))
     this.root.replaceChildren(this.hit, this.objective, this.waypoint, this.reticle, this.resource, this.touch,
-      this.action, this.help, this.nav, this.pause, this.enemyBar, this.duelActions, this.feedback, this.save)
+      block('interactions', this.action, this.study), this.help, this.nav, this.pause, this.enemyBar, this.duelActions,
+      this.feedback, this.save)
     this.save.hidden = this.feedback.hidden = this.hit.hidden = true
   }
 
@@ -137,7 +140,7 @@ export class HUD {
     this.help.hidden = fighting || minimal || c.time > 65
     this.duelActions.hidden = this.enemyBar.hidden = !fighting
     if (fighting) {
-      this.waypoint.hidden = this.action.hidden = true
+      this.waypoint.hidden = this.action.hidden = this.study.hidden = true
       this.enemy.update(stats.enemy.hp, stats.enemy.maxHp)
       const e = stats.enemy
       set(this.foeName, l(catalog.encounters[e.id].name))
@@ -152,13 +155,20 @@ export class HUD {
     }
     const goal = c.target, nearest = c.nearby()
     const job = goal?.kind === 'errand' ? c.commission(goal.id, a.lang) : null
-    set(this.chapter, job ? job.title : chapterId(c.status.chapter) + '  ·  ' + l(c.status.title))
-    set(this.current, job ? job.objective : c.tracked && goal ? l(goal.place || goal.name) : l(c.status.objective))
+    const note = a.notes?.nearest(c.player)
+    const arrived = c.observation ? !c.guide && note?.id === goal.id : goal === nearest
+    set(this.chapter, c.observation ? l(goal.title) : job ? job.title : chapterId(c.status.chapter) + '  ·  ' + l(c.status.title))
+    set(this.current, c.observation ? l(goal.place) : job ? job.objective : c.tracked && goal ? l(goal.place || goal.name) : l(c.status.objective))
     this.action.hidden = !nearest
     if (nearest) set(this.action.querySelector('.action-label'), l(nearest.action) + (nearest.kind === 'errand' ? ' · ' + l(nearest.name) : ''))
-    this.follow.hidden = !goal || goal === nearest
+    // Completed studies remain available with R. Leave the street quiet
+    // after the first reading unless the player chose to revisit on the map.
+    this.study.hidden = !note || !!c.guide || (note.found && c.observation?.id !== note.id) ||
+      (minimal && !a.prefs.touch && !c.observation)
+    if (!this.study.hidden) set(this.study.querySelector('.action-label'), l(note.action))
+    this.follow.hidden = !goal || arrived
     set(this.follow.querySelector('.action-label'), c.guide ? t('Stop walking', 'Parar') : t('Follow', 'Seguir'))
-    this.waypoint.hidden = minimal || !goal || goal === nearest
+    this.waypoint.hidden = minimal || !goal || arrived
     if (!this.waypoint.hidden) {
       const pos = a.stage.project(goal, goal.kind === 'person' ? 2.06 : 1.64)
       const behind = pos.behind

@@ -167,6 +167,7 @@ export function commands(app) {
     ['W A S D', t('Walk. Hold Shift to run.', 'Ande. Segure Shift para correr.')],
     ['← → ↑ ↓', t('Look around or drag the mouse.', 'Olhe ao redor ou arraste o mouse.')],
     ['E', t('Speak, buy or examine.', 'Fale, compre ou examine.')],
+    ['R', t('Study a nearby detail or open City notes.', 'Examine um detalhe próximo ou abra as Notas da cidade.')],
     ['F', t('Follow the trail. Move to take over.', 'Siga o caminho. Mova-se para assumir o controle.')],
     ['V · Q', t('Change view · draw or put away a weapon.', 'Mude a visão · empunhe ou guarde a arma.')],
     ['I · J · M', t('Pack, journal and map.', 'Bolsa, diário e mapa.')],

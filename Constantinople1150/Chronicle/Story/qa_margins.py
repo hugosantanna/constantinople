@@ -52,6 +52,7 @@ def exercise(page, root, captures):
         page.keyboard.press(str(answer))
         expect(host.locator(".progress")).to_have_text(f"{n+1} / 6")
         expect(host.locator(".references a").first).to_be_visible()
+        expect(host.locator(".complete")).to_have_count(int(n == 5))
         if n == 1:
             shot("pair")
         host.locator("footer .plain").click()

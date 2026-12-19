@@ -24,7 +24,7 @@ export class Controls {
         this.clear()
         app.persist()
         app.sound.set(0)
-        if (app.screen === 'play') app.open('pause')
+        if (app.screen === 'play' && !app.modal()) app.open('pause')
       } else app.updateAudio()
     })
     window.addEventListener('pagehide', () => app.persist())
@@ -112,6 +112,7 @@ export class Controls {
     if (!a.c || !a.stage || a.screen === 'result' || a.screen === 'ending') return
     if (code === 'F3' && ['play', 'dev'].includes(a.screen)) return playing ? a.open('dev') : a.play()
     if (code === 'F6' && playing) { a.hiddenHud = !a.hiddenHud; return }
+    if (code === 'KeyR' && (playing || a.screen === 'journal')) return a.study()
     const screen = { KeyI: 'pack', KeyK: 'character', KeyM: 'map', KeyJ: 'journal', KeyH: 'help' }[code]
     if (screen && a.screen === screen) { a.play(); return }
     if (screen && (playing || ['pack', 'map', 'journal', 'character'].includes(a.screen))) {
@@ -135,7 +136,6 @@ export class Controls {
       case 'KeyF': a.follow(); break
       case 'KeyQ': a.drawWeapon(); break
       case 'KeyL': a.cycleHour(); break
-      case 'KeyR': if (a.notes) a.notes.open(a.notes.nearest(a.c.player)?.id); break
     }
   }
 

@@ -1,5 +1,6 @@
 import { act, advance, apply, catalog, createGame, inspect, load, retune, save } from '../Systems/index.mjs'
 import { choose, createStory, describe, resolveDuel, restoreStory, storyData, talk } from '../Story/index.mjs'
+import { MarginBook } from '../Story/margin-book.mjs'
 import { marketSites, marketAct, marketView } from '../Systems/market.mjs'
 import { angleGap, approach, bearing, clamp, distance, offset, turn } from './ground.mjs'
 import { Streets } from './streets.mjs'
@@ -65,7 +66,8 @@ export class Campaign {
     this.dodge = null
     this.afterBout = null
     this.lastDuel = null
-    this.notes = null
+    this.notebook = new MarginBook({ ground, routes: data.routes })
+    this.observation = null
     if (saved) this.restore(saved)
     if (data.residents) {
       this.street = new Streets(data.residents, ground)
@@ -80,12 +82,16 @@ export class Campaign {
 
   get fighting() { return !!this.game.duel }
   get opponent() { return this.sites.leon }
+  get notes() { return this.notebook.serialize() }
+  set notes(saved) { this.notesDamaged = !this.notebook.restore(saved) }
+  // A detour should never compete with a speaker, trade or job for the E key.
+  get target() { return this.observation || this.goal }
 
   refresh() {
     this.status = describe(this.story, this.context)
     this.stats = inspect(this.game)
     if (!this.sites[this.tracked]) this.tracked = null
-    this.target = this.sites[this.tracked || this.status.markers[0]?.id] || null
+    this.goal = this.sites[this.tracked || this.status.markers[0]?.id] || null
   }
 
   encode() {
@@ -94,7 +100,7 @@ export class Campaign {
       game: JSON.parse(save(this.game)), story: this.story,
       player: this.player, opponent: this.fighting ? { x: this.opponent.x, y: this.opponent.y, a: this.opponent.a } : null,
       view: this.view, visited: [...this.visited], hour: this.hour, time: this.time, tracked: this.tracked,
-      notes: this.notes, weaponDrawn: this.weaponDrawn
+      notes: this.notes, observation: this.observation?.id ?? null, weaponDrawn: this.weaponDrawn
     })
   }
 
@@ -126,6 +132,7 @@ export class Campaign {
     if (Number.isFinite(saved.time)) this.time = clamp(saved.time, 0, 1e8)
     if (typeof saved.tracked === 'string' && Object.hasOwn(this.sites, saved.tracked)) this.tracked = saved.tracked
     this.notes = saved.notes ?? null
+    this.observation = this.notebook.markers.find(site => site.id === saved.observation) ?? null
     this.weaponDrawn = saved.weaponDrawn === true
   }
 
@@ -151,20 +158,37 @@ export class Campaign {
     if (this.fighting || !site) return false
     const points = this.plan(site)
     if (!points) return false
-    this.tracked = site.id
-    this.target = site
+    if (site.kind === 'margin') this.observation = site
+    else {
+      this.observation = null
+      this.tracked = site.id
+      this.goal = site
+    }
     this.guide = { points, index: 1, site, stalled: 0 }
     return true
   }
 
   travel(site) {
     if (this.fighting || !site) return false
+    if (site.kind === 'margin') {
+      // The survey position is a viewing spot, already on the walkable grid.
+      // Offsetting it as for an actor can put the loom behind a wall.
+      const mark = this.notebook.markers.find(m => m.id === site.id)
+      if (!mark) return false
+      this.observation = mark
+      this.stop()
+      Object.assign(this.player, mark.home)
+      Object.assign(this.view, { a: mark.a, pitch: mark.pitch })
+      this.emit({ type: 'travel', id: mark.id })
+      return true
+    }
     const p = this.openSpot(site, 1.65, site.home?.a + Math.PI || site.a || 0) || this.openSpot(site, .9)
     if (!p) return false
     this.stop()
     Object.assign(this.player, p)
     Object.assign(this.view, { a: p.a, pitch: -.08 })
     this.visited.add(site.id)
+    this.observation = null
     this.tracked = null
     this.refresh()
     this.emit({ type: 'travel', id: site.id })
@@ -185,7 +209,7 @@ export class Campaign {
       const d = distance(p, s)
       if (d > radius || this.ground.trace(p, s) < 1) continue
       const bias = 1 - Math.cos(bearing(p, s) - this.view.a)
-      const rank = d + bias * .6 - (this.target === s ? .57 : 0)
+      const rank = d + bias * .6 - (this.goal === s ? .57 : 0)
       if (rank < score) { best = s; score = rank }
     }
     return best
@@ -203,7 +227,10 @@ export class Campaign {
     const result = marketAct(this.game, id, choice, packing)
     if (result.ok) {
       this.handle(result.events)
-      if (result.events.some(e => e.type === 'market')) this.tracked = this.commission(id, 'en').next
+      if (result.events.some(e => e.type === 'market')) {
+        this.observation = null
+        this.tracked = this.commission(id, 'en').next
+      }
       this.refresh()
     }
     return result
@@ -212,7 +239,7 @@ export class Campaign {
   choose(node, choice) {
     const result = choose(this.story, node, choice, this.context)
     if (!result.ok) return result
-    this.tracked = null
+    this.observation = this.tracked = null
     this.handle(result.events)
     for (const effect of result.effects) {
       if (effect.type === 'duel') {
@@ -283,10 +310,11 @@ export class Campaign {
   moveGuide(dt) {
     const path = this.guide, p = this.player
     const { site, points } = path
-    if (distance(p, site) < 1.65 && this.ground.trace(p, site) === 1) {
+    const detail = site.kind === 'margin'
+    if (distance(p, site) < (detail ? .075 : 1.65) && this.ground.trace(p, site) === 1) {
       this.stop()
-      p.a = this.view.a = bearing(p, site)
-      this.view.pitch = -.085
+      p.a = this.view.a = detail ? site.a : bearing(p, site)
+      this.view.pitch = detail ? site.pitch : -.085
       this.emit({ type: 'arrive', id: site.id })
       return
     }

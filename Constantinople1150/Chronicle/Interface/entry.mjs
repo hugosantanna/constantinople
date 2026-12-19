@@ -1,5 +1,6 @@
 import { catalog } from '../Systems/index.mjs'
 import { storyData } from '../Story/index.mjs'
+import { mountMargins } from '../Story/margins.mjs'
 import { validateStory } from '../Story/validate.mjs'
 import { Archive, draftKey, preferencesKey, read, write } from '../Engine/store.mjs'
 import { Campaign, language } from '../Engine/campaign.mjs'
@@ -170,6 +171,7 @@ class Game {
   }
 
   problem(head, text, actions) {
+    this.notes?.close()
     this.screen = 'problem'
     this.clean()
     document.body.dataset.screen = 'problem'
@@ -313,6 +315,30 @@ class Game {
       this.preferencesToStage()
       await this.stage.enter(next, update)
       this.c = next
+      this.notes?.dispose()
+      this.notes = mountMargins({
+        book: next.notebook,
+        getLanguage: () => this.lang,
+        getStory: () => next.story,
+        onFocus: opened => {
+          this.controls.clear()
+          if (opened) {
+            next.stop()
+            this.message('')
+          } else if (this.screen === 'play' && this.c === next) {
+            this.canvas.focus({ preventScroll: true })
+            this.hud.update()
+          }
+        },
+        onMap: marker => {
+          this.mapChoice = marker.id
+          this.open('map')
+        },
+        onSave: state => {
+          if (state.found.includes(next.observation?.id)) next.observation = null
+          this.persist(true)
+        }
+      })
       this.grade?.dispose()
       this.grade = mountGrade({
         stage: this.stage,
@@ -332,9 +358,13 @@ class Game {
       this.open('play')
       this.updateAudio()
       this.persist(false, recovered)
+      if (next.notesDamaged) this.error(t('The city notes could not be restored. Your journey is intact.',
+        'Não foi possível recuperar as notas da cidade. Sua jornada está intacta.'))
       if (next.fighting) this.message(t('Bout resumed. Hold X to guard.', 'Duelo retomado. Segure X para defender.'))
     } catch (error) {
       console.error(error)
+      this.notes?.dispose()
+      this.notes = null
       this.grade?.dispose()
       this.grade = null
       this.c = null
@@ -354,7 +384,6 @@ class Game {
     if (!this.c || this.screen === 'loading') return true
     let ok = false
     try {
-      if (this.notes) this.c.notes = this.notes.serialize()
       ok = this.archive.put(this.c.encode(), preserve)
     } catch (error) { console.warn(error.message) }
     if (ok) {
@@ -445,7 +474,7 @@ class Game {
         this.persist()
         break
       case 'arrive':
-        this.message(this.l(c.sites[event.id]?.place), 1600)
+        this.message(this.l(c.target?.place), 1600)
         break
       case 'blocked':
         this.message(t('The path narrows. Move around the obstacle.', 'O caminho estreitou. Contorne o obstáculo.'))
@@ -460,6 +489,14 @@ class Game {
   guard(held) {
     if (!this.c?.fighting || this.c.game.duel.guarding === held) return
     this.command({ type: 'guard', held })
+  }
+
+  study() {
+    if (!this.notes || this.c.fighting || this.modal()) return
+    const mark = this.screen === 'play' && this.notes.nearest(this.c.player)
+    if (!mark) return this.notes.openJournal()
+    if (mark.found && this.c.observation?.id === mark.id) this.c.observation = null
+    return this.notes.open(mark.id)
   }
 
   interact() {

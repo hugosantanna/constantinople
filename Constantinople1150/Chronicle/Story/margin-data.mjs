@@ -107,7 +107,7 @@ export const objects = [
         name: t('Two-pan balance', 'Balança de dois pratos'),
         title: t('The fraying cord', 'O cordão gasto'),
         place: t('Money changer’s stall', 'Banca do cambista'),
-        action: t('Examine the balance', 'Examinar a balança'),
+        action: t('Study the frayed cord', 'Observar o cordão gasto'),
         clue: t('Look under the portico west of the bakery. Find the hanging pans, just south of the Mese.',
             'Procure os pratos suspensos sob o pórtico a oeste da padaria, logo ao sul da Mese.'),
         prompt: t('One cord on the left pan is fraying. If it snaps, how many cords will still hold that pan?',

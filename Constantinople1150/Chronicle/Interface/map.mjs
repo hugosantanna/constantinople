@@ -52,9 +52,11 @@ function paint(canvas, c, sites, selection, path, lang, choose) {
   ctx.scale(ratio, ratio)
   const pins = [c.player, ...sites, ...(path || [])]
   const x = pins.map(p => p.x), y = pins.map(p => p.y)
-  const x0 = Math.min(...x) - 8, x1 = Math.max(...x) + 8
-  const y0 = Math.min(...y) - 10, y1 = Math.max(...y) + 10
-  const spacing = Math.min(w / (x1 - x0), h / (y1 - y0))
+  const x0 = Math.min(...x), x1 = Math.max(...x)
+  const y0 = Math.min(...y), y1 = Math.max(...y)
+  // Keep even the outermost active pin inside the canvas on a narrow phone.
+  const fit = (pixels, span, pad) => Math.min(pixels / (span + pad * 2), Math.max(1, pixels - 46) / Math.max(1, span))
+  const spacing = Math.min(fit(w, x1 - x0, 8), fit(h, y1 - y0, 10))
   const a = w * .5 - spacing * (x0 + x1) * .5, b = h * .5 - spacing * (y0 + y1) * .5
   const pixel = p => [a + spacing * p.x, b + spacing * p.y]
   ctx.fillStyle = '#1b3335'
@@ -144,21 +146,33 @@ function paint(canvas, c, sites, selection, path, lang, choose) {
 
 export function mapPage(app) {
   const { c, t, l } = app
-  const sites = ordered(c)
+  // Keep the six details on a separate page. The bakery drawing would
+  // otherwise cover Anna and the counter at ordinary map scales.
+  const places = ordered(c), notes = app.notes?.markers || []
+  const start = [...places, ...notes].find(site => site.id === app.mapChoice) || c.target || places[0]
+  const modes = block('map-modes')
+  modes.setAttribute('role', 'group')
+  modes.setAttribute('aria-label', t('Map layer', 'Camada do mapa'))
   const canvas = el('canvas', 'chart')
   const area = block('atlas', canvas, line('north', icon('compass', 36), 'N'))
   const destinations = block('destinations')
   const info = block('route-actions')
-  let selected, trail
+  const recent = new Map([[places, c.goal], [notes, c.observation || notes.find(site => !site.found)]])
+  let sites, selected, trail
   const redraw = () => paint(canvas, c, sites, selected, trail, app.lang, choose)
   const choose = site => {
     selected = site
+    recent.set(sites, site)
     app.mapChoice = site.id
     trail = c.plan(site)
     const length = trail?.slice(1).reduce((sum, p, i) => sum + distance(p, trail[i]), 0)
-    for (const entry of destinations.children) entry.classList.toggle('chosen', entry.dataset.action === site.id)
+    for (const entry of destinations.children) {
+      const current = entry.dataset.action === site.id
+      entry.classList.toggle('chosen', current)
+      entry.setAttribute('aria-current', String(current))
+    }
     info.replaceChildren(
-      label(l(site.name) + '  ·  ' + (trail ? Math.round(length) + ' m' : t('Off route', 'Sem rota'))),
+      label(l(site.kind === 'margin' ? site.place : site.name) + '  ·  ' + (trail ? Math.round(length) + ' m' : t('Off route', 'Sem rota'))),
       button(t('Walk there', 'Ir a pé'), () => { if (c.follow(site)) app.play() }, 'primary', {
         glyph: 'compass', id: 'follow', muted: !trail
       }),
@@ -167,19 +181,29 @@ export function mapPage(app) {
       }))
     redraw()
   }
-  for (const [i, site] of sites.entries()) {
-    const goal = c.status.markers.some(mark => mark.id === site.id)
-    const item = button(l(site.name), () => choose(site), 'destination', { id: site.id })
-    item.prepend(line('number', i + 1))
-    if (goal) item.append(icon('pin', 15))
-    else if (c.visited.has(site.id)) item.append(icon('check', 15))
-    destinations.append(item)
+  const show = (layer, entry) => {
+    sites = layer
+    for (const control of modes.children) {
+      control.setAttribute('aria-pressed', String((control.dataset.action === 'map-notes') === (sites === notes)))
+    }
+    destinations.replaceChildren()
+    for (const [i, site] of sites.entries()) {
+      const goal = c.status.markers.some(mark => mark.id === site.id)
+      const item = button(l(site.name), () => choose(site), 'destination', { id: site.id })
+      item.prepend(line('number', i + 1))
+      if (goal) item.append(icon('pin', 15))
+      else if (site.found || c.visited.has(site.id)) item.append(icon('check', 15))
+      destinations.append(item)
+    }
+    choose(entry || recent.get(layer) || layer[0])
   }
-  const sidebar = block('locations', label(t('The Mese', 'A Mese')), title(t('Map', 'Mapa')), destinations, info)
-  const entry = c.sites[app.mapChoice] || c.target || sites[0]
+  if (notes.length) modes.append(
+    button(t('Places', 'Lugares'), () => show(places), 'quiet', { id: 'map-places' }),
+    button(t('City notes', 'Notas da cidade'), () => show(notes), 'quiet', { id: 'map-notes' }))
+  const sidebar = block('locations', title(t('Map', 'Mapa')), modes, destinations, info)
   const observer = new ResizeObserver(redraw)
   observer.observe(canvas)
   app.cleanup.push(() => observer.disconnect())
-  choose(entry)
+  show(start.kind === 'margin' ? notes : places, start)
   return block('page map-page', topbar(app, () => app.play()), block('map-layout', area, sidebar))
 }

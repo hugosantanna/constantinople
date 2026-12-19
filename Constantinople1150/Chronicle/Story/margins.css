@@ -11,7 +11,7 @@
     --leaf: #f3deac;
     --book: Cormorant, Georgia, serif;
     --pad: clamp(18px, 2.7vw, 36px);
-    font: 400 clamp(16px, 1.16vw, 19px)/1.42 Source, 'Segoe UI', sans-serif;
+    font: 400 calc(var(--note-scale, 1) * clamp(16px, 1.16vw, 19px))/1.42 Source, 'Segoe UI', sans-serif;
     color-scheme: dark;
 }
 * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: #ae996987 transparent; }
@@ -166,7 +166,7 @@ details p { margin-top: .44em; }
 }
 @media (max-width: 390px) and (max-height: 720px) {
     .print { min-height: 0; padding: .86em .4em 1em; }
-    .print .illustration { max-height: 111px; }
+    .print .illustration { max-height: min(111px, 15vh); }
     figcaption { font-size: .81em; }
     .text { padding-block: .76em; }
     .answer { padding-block: .39em; min-height: 2.42em; }

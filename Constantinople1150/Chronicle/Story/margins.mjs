@@ -14,7 +14,9 @@ class Margins {
     constructor(options) {
         this.options = options;
         this.preview = !!options.preview;
-        this.book = new MarginBook(options);
+        // A running campaign owns the same survey used by its route planner.
+        // The desk keeps a separate, disposable copy.
+        this.book = options.book ?? new MarginBook(options);
         this.host = el('div');
         this.host.setAttribute('data-chronicle-margins', '');
         this.root = this.host.attachShadow({ mode: 'open' });
@@ -54,6 +56,7 @@ class Margins {
     get active() { return this.dialog.open; }
     get markers() { return this.book.markers; }
     get found() { return this.book.found; }
+    get total() { return objects.length; }
     get complete() { return this.book.complete; }
     get lang() { return this.options.getLanguage?.() === 'pt' ? 'pt' : 'en'; }
     get story() { return this.options.getStory?.(); }
@@ -223,6 +226,11 @@ class Margins {
         const pair = this.book.connection(item.id, this.story);
         if (pair) body.append(el('section', 'joined',
             el('h3', '', icon('graph'), this.local(pair.title)), el('p', '', this.local(pair.text))));
+        // Reveal the closing line on the sixth page as well as in the
+        // journal. Reopening after the quest can change the lead to the quay.
+        const coda = this.book.coda(this.story);
+        if (coda && this.serialize().found.at(-1) === item.id)
+            body.append(el('p', 'complete', icon('diamond'), this.local(coda)));
         body.append(el('p', 'evidence', this.local(item.fact)), el('p', 'limit', this.local(item.limit)));
         const citations = el('details', 'references', el('summary', '', this.t('Sources', 'Fontes')));
         citations.append(el('p', 'scope', item.evidence + ' · ' + this.t(...grades[item.evidence])));

@@ -16,10 +16,14 @@
 .waypoint .icon {fill:#47301d99;stroke-width:1.4}
 .waypoint.behind .icon {transform:rotate(var(--turn))}
 .waypoint .arrow-distance {color:#fff3da;white-space:nowrap}
-#hud .interact {position:absolute;bottom:16vh;left:50%;min-height:45px;max-width:93vw;transform:translateX(-50%);
+#hud .interactions {position:absolute;bottom:max(16vh,74px);left:50%;transform:translateX(-50%);display:flex;
+  align-items:center;justify-content:center;max-width:93vw}
+#hud .interact {min-height:45px;max-width:100%;
   padding:.62rem 2.25rem;background:linear-gradient(90deg,transparent,#071517da 14%,#0c1b1eed 85%,transparent);
   font-weight:600;font-size:1.12rem;color:#ffebbd;flex-direction:row-reverse;white-space:nowrap}
 #hud .interact kbd {font-size:.97rem;padding:.25rem .45rem;background:#ffe8b7;color:#192627;border-color:#fff0ce}
+#hud .study {color:#e6f6ef}
+#hud .study kbd {background:#b3dfd2;border-color:#d9eede}
 .saving {position:absolute;top:12.7vh;right:3vw;font-size:.83rem;display:flex;align-items:center;gap:.34rem;color:var(--paper)}
 #hud .reticle {position:absolute;top:50%;left:50%;width:4px;height:4px;border-radius:100%;background:#fffae5;box-shadow:0 0 2px 1px #26180db5;transform:translate(-50%,-50%)}
 .game-nav,.combat-actions {position:absolute;right:3vw;bottom:4.2vh;display:flex;gap:1.1rem;align-items:center}
@@ -136,6 +140,9 @@
 .facts {display:flex;gap:1rem;justify-content:space-between;align-items:center;padding:.54rem .2rem;border-bottom:1px solid var(--edge)}
 .journal-layout {max-width:88rem;grid-template-columns:.83fr 1.25fr}
 .journal-quests .label {margin-bottom:-.25rem}
+.journal-notes .action-label {display:flex;align-items:center;gap:1rem}
+.journal-notes .note-count {color:var(--gold);font-variant-numeric:tabular-nums;letter-spacing:.04em;white-space:nowrap}
+body.large [data-chronicle-margins] {--note-scale:1.13}
 .side-job {border-top:1px solid var(--edge);padding-top:1.4rem;margin-top:1rem}
 .side-job .secondary {align-self:flex-start}
 .ledger-list {list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1.15rem;
@@ -145,6 +152,11 @@
 .ledger-list li:first-child::before {background:var(--gold)}
 .ledger-list li:first-child {color:#fff5d6}
 .map-layout {grid-template-columns:1.85fr minmax(300px,1fr);align-items:stretch;gap:3rem;max-width:100rem}
+.map-modes {display:flex;gap:1.4rem;border-bottom:1px solid var(--edge);margin-top:.66rem}
+.map-modes:empty {display:none}
+.map-modes .quiet {min-height:39px;color:#bccac8;border-bottom:2px solid transparent;letter-spacing:.1em}
+.map-modes [aria-pressed=true] {color:var(--gold);border-color:var(--gold)}
+.map-modes .quiet:hover {color:var(--light)}
 .atlas {min-height:min(59vh,800px);border:1px solid var(--copper);outline:1px solid var(--edge);outline-offset:5px;position:relative}
 .chart {display:block;width:100%;height:100%;position:absolute;inset:0;cursor:crosshair}
 .north {display:flex;flex-direction:column-reverse;align-items:center;position:absolute;top:16px;right:18px;color:var(--gold);text-shadow:1px 1px 2px #031418;font-size:.8rem;font-weight:650;pointer-events:none}
@@ -189,7 +201,8 @@
 @media(max-width:800px),(max-aspect-ratio:23/20) {
   .inventory-layout,.journal-layout,.map-layout,.skill-body{grid-template-columns:1fr}
   .atlas{min-height:38vh}
-  .map-page .locations .label:first-child,.map-page .locations h2{display:none}
+  .map-page .locations h2{display:none}
+  .map-modes{margin-top:0}
   .destinations{max-height:27vh;margin-top:.25rem}
   .route-actions{margin-top:.8rem}
   .tabs .action-label,.tabs .quiet kbd,.tabs kbd{display:none}
@@ -206,7 +219,9 @@
   #hud .quest-link{max-width:67vw}
   .quest-body .chapter{font-size:1.2rem}
   .quest-body .current{font-size:.92rem}
-  #hud .interact{bottom:11.5vh}
+  #hud .interactions{bottom:max(11.5vh,72px);flex-direction:column;width:93vw}
+  #hud .interact{white-space:normal;padding:.52rem .88rem}
+  #hud .thumb-controls:not([hidden])+.interactions{left:calc(4vw + 119px);right:3vw;transform:none;width:auto;align-items:flex-end}
   .combat-actions{bottom:12vh;gap:.35rem}
   #hud .combat-actions .nav-command{background:#0b1b1c9e;border:1px solid var(--edge);min-width:3.8rem;min-height:48px;padding:.28rem}
   #hud .combat-actions .action-label{font-size:.81rem}
@@ -221,7 +236,8 @@
   .track{width:28vw}
   .game-nav{gap:.36rem}
   .vitals{gap:.4rem}
-  #hud .interact {font-size:.94rem;white-space:normal;padding:.52rem .88rem}
+  #hud .interact {font-size:.94rem}
+  .journal-notes {padding:.6rem .75rem}
   #hud .objective{top:3vh}
   .topbar .reverse kbd{display:none}
   .route-actions .secondary,.route-actions .primary{font-size:.75rem}

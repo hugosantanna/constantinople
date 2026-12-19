@@ -164,12 +164,16 @@ export function journal(app) {
     title(l(state.title)), copy(l(state.ending?.text || state.objective)),
     block('row', state.markers.map(m => targetButton(app, m))))
   const left = block('stack journal-quests', story)
+  if (app.notes) {
+    const count = app.notes.found + ' / ' + app.notes.total
+    left.append(button([t('City notes', 'Notas da cidade'), line('note-count', count)], () => app.study(),
+      'secondary journal-notes', { id: 'notes', glyph: 'journal', hint: 'R' }))
+  }
   if (c.errand) {
     const job = c.commission('potter', app.lang)
     left.append(block('stack side-job', label(t('A favour', 'Um favor')), el('h3', '', job.title), copy(job.objective),
       job.next ? targetButton(app, { id: job.next }) : badge('check', t('Complete', 'Concluído'))))
   }
-  if (app.notes) left.append(button(t('City notes', 'Notas da cidade'), () => app.notes.openJournal(), 'quiet', { glyph: 'journal' }))
   return block('page journal', topbar(app, () => app.play(), tabbar(app, 'journal')),
     block('journal-layout', left, block('recent', label(t('What you know', 'O que você sabe')), entries)))
 }
