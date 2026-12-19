@@ -308,7 +308,9 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
             FString Caption=Mode->bShowInferred?
                 (Mode->bPortuguese?TEXT("K    Mosaicos hipotéticos visíveis"):TEXT("K    Conjectural mosaics shown")):
                 (Mode->bPortuguese?TEXT("K    Mosaicos hipotéticos ocultos"):TEXT("K    Conjectural mosaics hidden"));
-            if(Mode->HourNotice>0.f)
+            if(Mode->HourNotice>0.f&&Mode->Celestial.bActive)
+                Caption=Mode->Celestial.Caption(Mode->bPortuguese,Mode->bHoldTime);
+            else if(Mode->HourNotice>0.f)
             {
                 const bool PT=Mode->bPortuguese;
                 Caption=Mode->bLateNight?(PT?TEXT("Madrugada"):TEXT("Late night")):

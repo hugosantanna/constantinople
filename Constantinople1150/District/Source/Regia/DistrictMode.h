@@ -4,6 +4,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/HUD.h"
 #include "LightStudy.h"
+#include "LivingSky.h"
 #include "DistrictMode.generated.h"
 
 class UCameraComponent;
@@ -117,6 +118,15 @@ public:
     void AdvanceHour(float Delta);
     void RefreshStreetLighting();
     bool CheckStreetClock();
+    FLivingSky Celestial;
+    void SetStreetActivity(bool Evening,bool Late);
+    void StartSky();
+    void ChangeSkySpeed();
+    void SeekSky(double Seconds,bool Jump=true);
+    void IlluminateSky();
+    void SkyDesk();
+    bool CheckSky();
+    bool CaptureSky(const FWaypoint& Point);
     FLightStudy Study;
     float LightValue(FLightStudy::EField Key)const;
     float SkyDusk=0.f,HourSeconds=0.f,HourNotice=0.f;
