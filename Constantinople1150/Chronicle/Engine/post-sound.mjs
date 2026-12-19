@@ -6,6 +6,31 @@ const shapes={
   cuff:[.125,5,.16,.47], tear:[.352,38,.49,.22]
 }
 
+// A short brush of fibre against the palm. Use a separate friction band
+// and a quiet low body as the fingers close. The twist goes faster in the
+// middle of the stroke and slows down as the opposite hand takes over.
+export function cordVoice(rate) {
+  const length=.273, wave=new Float32Array(Math.ceil(length*rate))
+  const cut=hz=>1-Math.exp(-2*Math.PI*hz/rate)
+  const low=cut(570),high=cut(4820),base=cut(205)
+  let seed=938271, dark=0, bright=0, body=0, twist=0
+  for (let i=0;i<wave.length;i++) {
+    const f=i/(wave.length-1)
+    const t=f*length
+    const draw=Math.sin(Math.PI*f)
+    const pinch=Math.exp(-(((t-.029)/.021)**2))
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0
+    const noise=seed/2147483648-1
+    dark+=(noise-dark)*low
+    bright+=(noise-bright)*high
+    body+=(noise-body)*base
+    twist+=2*Math.PI*(24+47*draw)/rate
+    const fibres=(bright-dark)*(.68+.16*Math.sin(twist)+.14*Math.sin(2.19*twist))
+    wave[i]=draw*(.24*fibres*draw+1.4*pinch*body)
+  }
+  return wave
+}
+
 export function paperVoice(name,rate) {
   const [length,crests,high,low]=shapes[name]
   const samples=new Float32Array(Math.ceil(rate*length))
@@ -56,7 +81,7 @@ export class PostSound {
     const {ctx,volume,master}=this.sound
     if (!ctx || !volume || document.hidden) return
     if (!this.samples.has(name)) {
-      const samples=paperVoice(name,ctx.sampleRate)
+      const samples=name==='cord' ? cordVoice(ctx.sampleRate) : paperVoice(name,ctx.sampleRate)
       const buffer=ctx.createBuffer(1,samples.length,ctx.sampleRate)
       buffer.copyToChannel(samples,0)
       this.samples.set(name,buffer)
@@ -81,7 +106,27 @@ export class PostSound {
     if (result==='signal') this.sound.play('OtherStep3',.28,pan,.83)
   }
 
+  lift(beat) {
+    const {time,cloth}=beat
+    if (beat.walking || !cloth?.pulls) return
+    const cursor=this.gait.get(beat) ?? {next:0,finished:false}
+    this.gait.set(beat,cursor)
+    // Read the actual animation times. A paused tab cannot schedule future
+    // strokes. A dropped frame cannot queue a burst of old cues on resume.
+    while (cursor.next<cloth.pulls.length && time>=cloth.pulls[cursor.next]) {
+      const i=cursor.next++
+      if (time-cloth.pulls[i]>.16) continue
+      const pitch=[.92,1.03,1.08,.98,1.04,1,.96,.9][i] ?? 1
+      this.play('cord',i%2 ? .075 : -.09,.24+.16*i/cloth.pulls.length,pitch)
+    }
+    if (!cursor.finished && time>=cloth.release) {
+      cursor.finished=true
+      if (time-cloth.release<=.16) this.play('fold',.04,.48,1.13)
+    }
+  }
+
   update(encounter,view) {
+    if (encounter.pass?.gallery) this.lift(encounter.pass)
     for (const n of encounter.watchers) {
       const cursor=this.gait.get(n) ?? {foot:0,at:0}
       const interval=n.speed>2.55 ? 1.26 : n.speed>1.56 ? .8 : .67

@@ -40,7 +40,13 @@ Start with `/?practice=letter` and add the settings below. Rehearsals rebuild ea
 | `hour` | `dawn`, `day`, `dusk`, `night` |
 | `lang` | `en`, `pt` |
 
-The camera looks across the palms during the handoff. When the path to the final mark is blocked the pair can cut back to the street. Watch the stitching from the visitor’s side. The straight side view hid it edge-on. A short bounce centred between the two faces keeps Irene legible in courtyard shade. The traveller stands on the paving opposite the Milion marker. Zoe reads the incoming letter in her gallery. The gallery transfer currently happens between shots.
+The camera looks across the palms during the handoff. When the path to the final mark is blocked the pair can cut back to the street. Watch the stitching from the visitor’s side. The straight side view hid it edge-on. A short bounce centred between the two faces keeps Irene legible in courtyard shade. The traveller stands on the paving opposite the Milion marker.
+
+### At the gallery
+
+Come to the well with an intact note. The visitor walks the last few metres to the line below Zoe. During the walk the knot has an empty place waiting at the end of the cord. One second into the handoff, the letter passes to that exact point. Zoe draws it up 3.23 metres in eight strokes. The motion of each wrist supplies the sound timing. At 4.65 seconds she lets go of the cord. The final pose connects to the start of her reading. Press **E** to call up for a reply. She keeps the letter if you wait or reload.
+
+Set **Camera movement** to zero for the fixed wide shot. The moving shot rises with the letter and comes round the rail once the courier is below frame. Mirroring the entire shot put the cord over Zoe’s eyes on the left shoulder. The two takes now share a final angle. On a blocked approach or an older character library a direct cut still permits a reply. The usual well mark returns when the conversation is complete.
 
 The street uses the district ground in metres. `Engine/letter-road.mjs` samples by distance along each surveyed path. `Engine/courier.mjs` steps the encounter at 100 Hz, while walking, collisions and stamina use the same campaign input as the rest of the game. Each patrol sees passing bodies and corners. The visibility check uses the walkable grid at street level. Thin props and openings at eye height can differ from it.
 
@@ -68,9 +74,11 @@ node --test Tests/courier.test.mjs Tests/letter-trace.test.mjs Tests/knock.test.
 python -B -X utf8 Tools/field_desk.py
 python -B -X utf8 Tools/dispatch.py --profile high --hour dawn --require-cast
 python -B -X utf8 Tools/dispatch.py --to well --round 2 --build scribe --lang pt --width 390 --height 844 --output ../../Work/Chronicle/Post/Phone
-python -B -X utf8 Tools/post_audio.py --capture
+python -B -X utf8 Tools/letter_blocking.py --framing
+python -B -X utf8 Tools/letter_blocking.py --steady --output ../../Work/Chronicle/Post/Fixed
+python -B -X utf8 Tools/post_audio.py --require-gallery --capture
 ```
 
 The tests make real decisions, sweep the decoy into a wall, measure contact, walk both streets, guard, lose the note, reload and accept one reply. The browser pass uses a private Chrome profile, opens and restarts an actual rehearsal and compares the original and backup slots. Inspect the resulting images under `Work/Chronicle/Post`. A quick route does not replace a complete playthrough from Anna.
 
-The offline sound pass renders six seconds of folding, dropping, blocking and tearing mixed with a street footfall and rain. It saves `Work/Chronicle/Sound/letters-in-rain.wav`. The opening, panning, peak and end-of-cue checks use the same game audio graph. It never requests a microphone or changes device volume.
+The offline sound pass renders six seconds of folding, dropping, blocking and tearing mixed with a street footfall and rain. It saves `Work/Chronicle/Sound/letters-in-rain.wav` and the isolated lift in `the-gallery.wav`. The opening, panning, peak and end-of-cue checks use the same game audio graph. It never requests a microphone or changes device volume.

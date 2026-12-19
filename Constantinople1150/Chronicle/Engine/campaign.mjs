@@ -12,6 +12,7 @@ import { cloth } from './outfit.mjs'
 import { exchangeSites } from './exchange-sites.mjs'
 import { Intervention } from './intervention.mjs'
 import { Courier } from './courier.mjs'
+import { locateReply } from './letter-lift.mjs'
 
 const t = (en, pt) => ({ en, pt })
 const commissions = new WeakMap()
@@ -127,6 +128,7 @@ export class Campaign {
       maria.bystander = this.table.target !== 'maria'
       this.people = Object.values(this.sites).filter(s => s.kind === 'person' && !s.offstage)
     }
+    locateReply(this.ground,this.sites.well,this.knock.state,this.player)
     this.lead = this.knock.describe() ?? table ?? this.basket.describe() ?? this.quay.describe()
     this.goals = this.lead?.targets ?? this.status.markers.map(m => m.id)
     this.stats = inspect(this.game)
@@ -347,7 +349,7 @@ export class Campaign {
     this.refresh()
     if (this.goal && distance(this.player,this.goal)<3.5) {
       this.player.a = this.view.a = bearing(this.player,this.goal)
-      this.view.pitch = -.12
+      this.view.pitch = this.goal.gallery ? (this.view.first ? .97 : .57) : -.12
     }
     this.emit({type:letters?'knock':'table',result:outcome,text:this.lead.objective,next:this.lead})
     return true

@@ -174,14 +174,15 @@ export class Sound {
         this.play('OtherStep'+(this.otherFoot++%4), .42/(1+e.gap*.16),pan,run?1.11:.9)
       }
     } else if (!e) this.scene = null
-    if (!paused && c.speed > .12) {
-      this.distance += dt * c.speed
-      const stride = c.speed < 2.85 ? .68 : 1.23
+    const pace=e?.pass?.walking ? e.pass.speed : c.speed
+    if (!paused && pace > .12) {
+      this.distance += dt * pace
+      const stride = pace < 2.85 ? .68 : 1.23
       if (this.distance > stride) {
         this.distance -= stride
         this.foot = (this.foot + 3) % 8
         const indoor = distance(p, c.sites.counter) < 3.6
-        this.play((indoor ? 'StepStone' : 'Road') + this.foot, c.speed > 2.85 ? .5 : .34,
+        this.play((indoor ? 'StepStone' : 'Road') + this.foot, pace > 2.85 ? .5 : .34,
           this.foot % 2 ? -.17 : .17, .964 + .076 * Math.random())
       }
     }

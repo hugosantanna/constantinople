@@ -8,6 +8,7 @@ import { Cast } from './actors.mjs'
 import { Crowd } from './crowd.mjs'
 import { witnesses, witnessShot } from './witnesses.mjs'
 import { profileShot } from './letter-pass.mjs'
+import { galleryShot } from './letter-lift.mjs'
 import { atCounter, balanceShot } from './market-shot.mjs'
 import { approach, bearing, clamp, distance, offset } from './ground.mjs'
 import { shove } from './intervention.mjs'
@@ -203,7 +204,20 @@ export class Stage {
     this.punch = approach(this.punch, 0, 8, dt)
     if (!c.view.first && c.encounter?.type==='rush') return this.intervention(c,dt)
     const beat=c.encounter?.pass
-    if (beat) {
+    if (this.followCord && !beat?.gallery) {
+      this.followCord=false
+      this.finish.tune({aperture:0})
+    }
+    if (beat?.gallery && !beat.walking) {
+      const shot=galleryShot(beat,this.camera.aspect,options.shoulder,options.bob===0)
+      this.camera.position.set(shot.x,shot.z,shot.y)
+      this.first=false
+      this.face(shot.yaw,shot.pitch,shot.fov)
+      this.followCord=true
+      this.finish.tune({focus:shot.depth,aperture:options.bob===0 ? 0 : .85})
+      return
+    }
+    if (beat && !beat.gallery) {
       const shot=profileShot(c.ground,p,beat.reader,this.camera.aspect,options.shoulder,beat.time,options.bob===0)
       this.camera.position.set(shot.x,shot.z,shot.y)
       this.first=false

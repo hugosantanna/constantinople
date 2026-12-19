@@ -7,8 +7,10 @@ import { Ground, bearing, distance, offset } from '../Engine/ground.mjs'
 import { Courier, delivery, screenBetween } from '../Engine/courier.mjs'
 import { LetterRoad, posts, stepAround } from '../Engine/letter-road.mjs'
 import { pass, offer, passPose, profileShot, stepPass } from '../Engine/letter-pass.mjs'
+import { gallery, offerLift, galleryShot, hoist } from '../Engine/letter-lift.mjs'
+import { tryMove } from '../Engine/letter-trace.mjs'
 import { castPacket, advancePacket } from '../Engine/packet-flight.mjs'
-import { paperVoice } from '../Engine/post-sound.mjs'
+import { cordVoice, paperVoice,PostSound } from '../Engine/post-sound.mjs'
 import { letterTrial,practiceSettings } from '../Engine/letter-practice.mjs'
 import { makeDispatch } from '../Story/knock.mjs'
 import { createGame, inspect } from '../Systems/index.mjs'
@@ -271,4 +273,95 @@ test('the runner loses pursuit, a porter turns a hand, and a scribe can lose the
   assert.equal(walk('to=milion&plan=plain',30,'rush').outcome,'crowd')
   assert.equal(walk('to=well&plan=plain&build=porter',30,'rush').outcome,'guard')
   assert.equal(walk('to=well&plan=plain&build=scribe',60,'lose').outcome,'lost')
+})
+
+test('the last steps lead to the gallery with continuous ground contact and one letter until the catch',prepared,()=>{
+  const c=letterTrial(world,new URLSearchParams('to=well&plan=plain&build=porter&view=first'))
+  const e=c.encounter,well=c.sites.well
+  const place=gallery(c.ground,well)
+  const {goal,reader}=place
+  assert.ok(offerLift(c.ground,well,place,[]))
+  assert.equal(offerLift(c.ground,well,place,[{...goal,radius:.5}]),null)
+  assert.ok(Math.abs(goal.z+.482)<1e-6 && distance(goal,well)>7.8)
+  let walking=0,holding=0,owner=null,changes=0
+  while (c.encounter && e.elapsed<68) {
+    const last={...c.player}
+    c.step(.01,tryMove(e,'rush'))
+    const beat=e.pass
+    if (!beat?.gallery) continue
+    // The tick that crosses the well may still be a sprint.
+    if (beat.age>0) assert.ok(distance(last,c.player)<=.019201)
+    assert.ok(Math.abs(c.player.z-c.ground.height(c.player.x,c.player.y))<1e-6)
+    assert.ok(Math.abs(well.x-well.home.x)<1e-6)
+    if (beat.walking) {walking++;continue}
+    assert.ok(distance(c.player,goal)<.00051)
+    assert.ok(Math.cos(c.player.a-reader.a)<-.99999)
+    const player=e.motion('player'),zoe=e.motion('zoe')
+    assert.equal(zoe.motion.action,'lift_letter')
+    const owners=[player,zoe].filter(v=>v.prop==='letter')
+    assert.equal(owners.length,1)
+    const next=owners[0]===player ? 'player':'zoe'
+    if (owner && owner!==next) {
+      assert.equal(next,'zoe')
+      assert.equal(beat.time,hoist.receive)
+      changes++
+    }
+    owner=next
+    holding++
+    for (const side of [1,-1]) for (const aspect of [.46,1.777]) {
+      const camera=galleryShot(beat,aspect,side,false)
+      assert.equal(c.ground.trace(goal,camera),1)
+      assert.ok(camera.depth>1 && Number.isFinite(camera.pitch))
+      const fixed=galleryShot(beat,aspect,side,true)
+      assert.deepEqual(fixed,galleryShot({...beat,time:0},aspect,side,true))
+    }
+  }
+  assert.ok(walking>350 && holding===544 && changes===1)
+  assert.equal(c.nearby()?.id,'well')
+  assert.ok(c.goal.gallery && c.view.pitch>.9)
+  const saved=c.encode()
+  const restored=new Campaign({...world,saved})
+  assert.equal(restored.nearby().id,'well')
+  assert.ok(restored.goal.gallery)
+  assert.ok(restored.choose(restored.speak('well').node,'keep').ok)
+  assert.ok(distance(restored.sites.well,well.home)<.0001)
+  assert.equal(restored.goal.id,'irene')
+})
+
+test('an older cast still gives a nearby reply on the former well mark after reloading',prepared,()=>{
+  const c=letterTrial(world,new URLSearchParams('to=well&plan=plain&build=porter'))
+  const e=c.encounter
+  e.supportsLift=false
+  while(c.encounter && e.elapsed<68) c.step(1/30,tryMove(e,'rush'))
+  assert.equal(e.outcome,'guard')
+  const restored=new Campaign({...world,saved:c.encode()})
+  assert.equal(restored.nearby().id,'well')
+  assert.ok(!restored.goal.gallery)
+  assert.ok(restored.choose(restored.speak('well').node,'keep').ok)
+})
+
+test('the two pulling hands follow clip markers once and stay quiet during a pause',()=>{
+  for (const rate of [44100,48000,96000]) {
+    const wave=cordVoice(rate)
+    const peak=wave.reduce((m,v)=>Math.max(m,Math.abs(v)),0)
+    assert.ok(peak>.035 && peak<.6)
+    assert.ok(Math.abs(wave[0])<1e-8 && Math.abs(wave.at(-1))<1e-8)
+    assert.deepEqual(wave,cordVoice(rate))
+  }
+  const sound=new PostSound({})
+  const log=[]
+  sound.play=(...entry)=>log.push(entry)
+  const cloth={pulls:[1.125,1.575,1.96,2.328,2.703,3.079,3.481,3.857],release:4.65}
+  const beat={cloth,time:0}
+  for (let tick=0;tick<160;tick++) {
+    beat.time=tick/30
+    sound.lift(beat)
+    sound.lift(beat)
+  }
+  assert.deepEqual(log.map(v=>v[0]),[...Array(8).fill('cord'),'fold'])
+  assert.ok(log[0][1]*log[1][1]<0 && log[0][2]<log[7][2])
+  sound.lift({cloth,time:3.89})
+  assert.equal(log.length,10)
+  sound.lift({cloth,time:5.4})
+  assert.equal(log.length,10)
 })

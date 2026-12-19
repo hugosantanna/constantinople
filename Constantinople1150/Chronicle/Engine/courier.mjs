@@ -3,6 +3,7 @@ import { angleGap, bearing, clamp, distance, turn } from './ground.mjs'
 import { posts, LetterRoad, stepAround } from './letter-road.mjs'
 import { advancePacket, castPacket, release } from './packet-flight.mjs'
 import { offer, performance, stepPass } from './letter-pass.mjs'
+import { gallery,offerLift,stepLift,liftPose } from './letter-lift.mjs'
 import { witnesses } from './witnesses.mjs'
 
 // Seconds, metres and metres per second. Gameplay and the street rehearsal
@@ -45,10 +46,11 @@ export class Courier {
     this.rules=delivery
     Object.assign(this,{ground,sites,player,game,view,street,challenge,hour})
     this.destination=sites[challenge.to]
+    this.gallery=challenge.to==='well' ? gallery(ground,this.destination) : null
     this.road=new LetterRoad(ground,player,this.destination)
     if (!this.road.target) throw Error('The letter has no road')
     const {path,length,patrol}=posts(ground,sites,challenge)
-    this.path=path
+    this.path=this.gallery ? [...path,this.gallery.goal] : path
     this.length=length
     this.watchers=patrol
     this.fixed=people.concat(patrol)
@@ -146,7 +148,12 @@ export class Courier {
     if (this.pass) {
       const beat=this.pass
       const avoid=this.street?.around(p,this.fixed) ?? this.fixed
-      const done=stepPass(beat,p,this.ground,tick,avoid)
+      const done=beat.gallery ? stepLift(beat,p,this.ground,tick,avoid) : stepPass(beat,p,this.ground,tick,avoid)
+      if (beat.gallery && beat.walking) {
+        this.view.a=turn(this.view.a,p.a,7,tick)
+        this.view.pitch=turn(this.view.pitch,.074,4,tick)
+        this.speed=beat.speed
+      }
       if (!beat.heard && beat.time>=1) {beat.heard=true;this.cue('pass')}
       if (!done) return
       this.pass=null
@@ -344,7 +351,10 @@ export class Courier {
     this.delay=this.phase==='arrival' ? .46 : .94
     if (this.phase==='arrival') {
       this.view.a=this.player.a=bearing(this.player,this.destination)
-      if (this.destination.id==='milion') {
+      if (this.gallery && this.supportsLift!==false) {
+        this.pass=offerLift(this.ground,this.player,this.gallery,this.bodies)
+        if (this.pass) this.view.a=this.player.a=bearing(this.player,this.pass.goal)
+      } else if (this.destination.id==='milion') {
         this.pass=offer(this.ground,this.player,witnesses.milion,false,this.bodies)
         if (this.pass) this.view.a=this.pass.heading
       }
@@ -365,7 +375,7 @@ export class Courier {
   }
 
   motion(id) {
-    const staged=performance(this.pass,id)
+    const staged=this.pass?.gallery ? liftPose(this.pass,id) : performance(this.pass,id)
     if (staged) return staged
     if (id==='player') {
       const age=this.reaction ? this.elapsed-this.reaction.time : Infinity

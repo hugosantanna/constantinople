@@ -75,6 +75,8 @@ export class PostStage {
     const e=c.encounter?.type==='courier' ? c.encounter : null
     const clip=actors.player?.clips.drop_decoy
     if (e && clip?.launch) e.launch=clip.launch
+    if (e?.gallery) e.supportsLift=!!actors.zoe?.clips.lift_letter && this.library.loaded.has('letter')
+    if (e?.pass?.gallery) e.pass.cloth=actors.zoe?.clips.lift_letter
     watchers.forEach((key,i)=>{
       const a=actors[key]
       if (!a) return

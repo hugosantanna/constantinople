@@ -198,11 +198,14 @@ export class Actor {
 
   // The tablet and the paying-out hand each have their own animated
   // attachment. Join them after the mixer, including when scrubbing backwards.
-  drawCord(line) {
+  drawCord(line,waiting=false) {
     if (this.cord) this.cord.visible = false
-    if (!line || !this.prop) return
+    if (!line || (!this.prop && !waiting)) return
     const top = this.object.getObjectByName(line.start)
-    const bottom = this.prop.getObjectByName(line.end)
+    // The free end waits for the knot. Use the exported offset without
+    // duplicating the letter that the visitor is still carrying.
+    const bottom = waiting ? this.library.loaded.get('letter')?.scene.getObjectByName(line.end) :
+      this.prop.getObjectByName(line.end)
     if (!top || !bottom) return
     if (!this.cord) {
       this.cord = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 8),
@@ -212,7 +215,9 @@ export class Actor {
       this.object.add(this.cord)
     }
     this.object.worldToLocal(top.getWorldPosition(from))
-    this.object.worldToLocal(bottom.getWorldPosition(to))
+    bottom.getWorldPosition(to)
+    if (waiting) this.socket.localToWorld(to)
+    this.object.worldToLocal(to)
     const length = from.distanceTo(to)
     if (length < .0001) return
     this.cord.position.lerpVectors(from, to, .5)
@@ -258,7 +263,10 @@ export class Actor {
     this.mixer.update(0)
     if (this.equipped === 'coin_bowl') toss(this.prop,this.clips[name],current.time)
     this.object.updateMatrixWorld(true)
-    this.drawCord(this.clips[name]?.line)
+    const lineClip=this.clips[name]
+    const lift=name==='lift_letter'
+    this.drawCord(lift && current.time>=lineClip.release ? null : lineClip?.line,
+      lift && current.time<lineClip.receive)
   }
 
   // A seek always reconstructs the two poses on either side of a blend.
@@ -343,6 +351,9 @@ export class Actor {
     const clip = this.clips[next] || this.clips.idle
     if (next !== this.current) this.elapsed = 0
     this.elapsed += dt
+    // Hold the letter until the visitor calls. A long wait on the street
+    // must not skip the reply or restart the lift when languages change.
+    if (pose==='show_letter' && clip.hold) this.elapsed=Math.min(clip.hold,this.elapsed)
     this.cross = Math.max(0, this.cross - dt)
     if (sec === null) sec = clip.loop ? this.elapsed % clip.seconds : Math.min(this.elapsed, clip.hold ?? clip.seconds)
     this.item(weapon || prop)
@@ -503,9 +514,12 @@ export class Cast {
       const onDuty = present(id, c.story) || (id === 'milion' && c.quay?.atMilion) || courier
       actor.object.visible = speaking || (onDuty && distance(c.player, site) < 42)
       const reader=exchange?.pass?.reader
+      const waiting=!exchange && !speaking && c.knock?.state?.phase==='reply' &&
+        c.knock.state.to===id && actor.clips.show_letter && this.library.loaded.has('letter')
       if (actor.object.visible) actor.at(reader?.id===site.id ? reader : site).play(dt, {
         speak: speaking ? witnessLine(conversation) : null,
-        listener: camera.position, steady, lang, direction, take, raw, ...exchange?.motion(site.id) })
+        listener: camera.position, steady, lang, direction, take, raw,
+        ...(waiting ? {prop:'letter',pose:'show_letter'} : exchange?.motion(site.id)) })
       else if (actor.line) actor.play(0)
     }
     // Re-seek both sides of a recorded blend, including a reverse step.
@@ -533,12 +547,16 @@ export class Cast {
       // short bounce a shared centre so it also reaches the offered edge.
       const reader=exchange.pass.reader
       to.set((c.player.x+reader.x)*.5,reader.z+1.37,(c.player.y+reader.y)*.5)
+      if (exchange.pass.gallery) {
+        const k=clamp((exchange.pass.time-1.12)/3.23,0,1)
+        to.set(exchange.pass.anchor.x,exchange.pass.anchor.z+.29+3.14*k,exchange.pass.anchor.y)
+      }
       from.copy(camera.position).sub(to).normalize()
       light.position.copy(to).addScaledVector(from,1.04)
       light.position.y+=.20
       light.color.setHex(c.hour==='night' ? 0xffd7a7 : 0xffecda)
       light.distance=2.65
-      light.intensity=c.hour==='night' ? .63 : 1.22
+      light.intensity=exchange.pass.gallery && exchange.pass.walking ? 0 : c.hour==='night' ? .63 : 1.22
     } else if (atCounter(speaker)) {
       const night = c.hour === 'night'
       const p = counterBounce(speaker)

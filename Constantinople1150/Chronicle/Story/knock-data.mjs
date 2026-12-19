@@ -32,8 +32,8 @@ const reactions = {
     public: t('The reader takes the courier’s fee. The courtyard will hear.', 'O leitor fica com a paga do mensageiro. O pátio vai ouvir.')
 };
 const directs = {
-    milion: t('Give the traveller the letter under the Milion.', 'Entregue a carta ao viajante no Milion.'),
-    well: t('Give Zoe the letter by the well.', 'Entregue a carta a Zoé perto do poço.'),
+    milion: t('Ask the traveller for his reply under the Milion.', 'Peça a resposta do viajante no Milion.'),
+    well: t('Call up to Zoe for her reply.', 'Chame Zoé na varanda para ouvir a resposta.'),
     irene: t('Choose what the reader can say in the yard.', 'Escolha o que o leitor pode dizer no pátio.')
 };
 const cues = {
