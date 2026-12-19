@@ -155,6 +155,17 @@ class File:
         return xyz,basis
 
     def actor(self):
+        # Stitching both panels with the very same weights prevents cracks at
+        # the shoulder in any blended pose. The UV seam duplicates are fine.
+        seams = {}
+        for node,attr,_ in self.meshes():
+            role = node['extras']['view']
+            if node['extras']['finish']=='Homespun' and role in ('arms','body'):
+                seams[role] = {v.tobytes(): (j.astype('<u2',copy=False).tobytes(),w.tobytes()) for v,j,w in zip(
+                    attr['POSITION'],attr['JOINTS_0'],attr['WEIGHTS_0'])}
+        shared = set(seams['arms']).intersection(seams['body'])
+        expect(len(shared)>=72,'Expected two closed sleeve seams')
+        expect(all(seams['arms'][s]==seams['body'][s] for s in shared),'Sleeve seam weights disagree')
         expected = set(GESTURES)
         if self.key in ('player','leon'):
             expected.update(DUEL)
@@ -194,6 +205,25 @@ class File:
                         if live.any():
                             z = mark[:,2] + phase*meta['stride']
                             expect(np.ptp(z[live])<.006, f'{name} support skate above 6 mm')
+                    # Decode the actual weighted sole. A mathematically planted
+                    # ankle can still leave the tip of its boot in midair.
+                    soles = []
+                    for node,attr,_ in self.meshes():
+                        if node['extras']['finish']!='Cobbler':
+                            continue
+                        v = attr['POSITION']
+                        visible = (v[:,1]<.015*scale) & ((v[:,0]>0)==(side=='l'))
+                        if not visible.any():
+                            continue
+                        joints = attr['JOINTS_0'][visible]
+                        weights = attr['WEIGHTS_0'][visible]/255.
+                        relative = v[visible,None,:]-rest[0,joints]
+                        y = np.einsum('nijd,ijd->nij',basis[:,joints,1,:],relative)
+                        y += xyz[:,joints,1]
+                        soles.append(np.sum(y*weights,axis=2).min(1))
+                    height = np.min(soles,axis=0)
+                    expect(np.abs(height[planted]).max()<.005 and height.min()>-.003,
+                           f'{name} outsole loses contact with ground')
             if name not in DUEL:
                 continue
             grip = get('grip_r')

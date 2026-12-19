@@ -16,6 +16,8 @@ const plates = {
   heads: plate(2,610,630,IDs.map(id => ({...portraits(id,'idle',.53), yaw:-19}))),
   profile: plate(4,430,520,cast({yaw:75, focus:'eyes', dy:-.089, size:.54})),
   back: plate(4,380,710,cast({yaw:156})),
+  shoulders: plate(3,440,430,['player','leon'].flatMap(id =>
+    action(id,'heavy',[0,.33,.47,.6,.8,1.03],{focus:'upperarm_r',dy:-.03,size:.69,yaw:-98,pitch:-6}))),
   acting: plate(4,410,580,['talk','inspect','point','interact'].flatMap(clip =>
     cast({clip, time:clip==='talk' ? .61 : undefined, center:[0,1.22,.13], size:1.56, yaw:-24}))),
   faces: plate(4,400,450,IDs.flatMap(id => [.04,.21,.266,.678].map(

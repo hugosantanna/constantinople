@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import serve
 
-SHEETS = ('cast', 'heads', 'profile', 'back', 'acting', 'faces', 'activity', 'attack',
+SHEETS = ('cast', 'heads', 'profile', 'back', 'shoulders', 'acting', 'faces', 'activity', 'attack',
           'heavy', 'reactions', 'grips', 'first', 'reach', 'tape', 'tools', 'loaf')
 
 

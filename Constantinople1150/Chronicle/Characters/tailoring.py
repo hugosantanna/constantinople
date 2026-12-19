@@ -146,3 +146,183 @@ def scarf(o, shade, trim):
     w = wt[a,b]
     o.bead('CopperThin',pos,w,k*np.array([.014,.005,.015]),0xb8894a,n=19,m=10,tag='pin')
     o.bead('Iris',pos+[0.,.004*k,0.],w,k*np.array([.009,.004,.009]),0x3b625b,n=16,m=9,tag='pin')
+    # The shawl continues over both shoulders. Its back falls lower at the
+    # middle and covers the rough edge of the under-veil below the nape.
+    lon = np.linspace(-1.,1.,79)[None,:]
+    t = np.linspace(0.,1.,20)[:,None]
+    column = (shell.shape[1]-1)*.5 + lon*(31.+3.*t)
+    row = -3.26 - (6.27+.92*np.cos(3.8*lon))*t + .59*lon - .63*np.sin(6*lon)
+    i,j = np.floor(row).astype(int),np.floor(column).astype(int)
+    fy,fx = (row-i)[:,:,None],(column-j)[:,:,None]
+    back = at(shell)
+    weights = at(W)
+    radial = unit((back-[0.,.013*k,0.])*[1.,1.,0.])
+    fall = .052 + .018*np.cos(lon*4.7+t) + .0052*np.cos(19*lon-8*t)
+    back += k*radial*fall[:,:,None]
+    back[:,:,2] += k*(.007+.021*(1.-t)**2+.0032*np.sin(lon*28+3*t))
+    o.sheet('Homespun',back,weights,shade,cyclic=False,tag='veil')
+    o.tube('Brocade',back[-1],weights[-1],k*.00187,trim,n=6,tag='veil')
+
+
+def mantle_clasp(o):
+    """Fasten both sides of the traveller's mantle at the neckline."""
+    m,v,w,t,f,c,n = o.buffers[o.pieces['mantle'][0]]
+    k = o.k
+    width = 113
+    x = np.linspace(0.,1.,24)[:,None]
+    path = v[0] + x*(v[width-1]-v[0])
+    path += k*np.sin(x*np.pi)*np.array([0.,.028,-.038])
+    wt = w[0] + x*(w[width-1]-w[0])
+    o.tube('Cobbler',path,wt,k*.0051,0x572e21,n=7,tag='brooch')
+    for j in (0,-1):
+        o.bead('CopperThin',path[j],wt[j],k*np.array([.008,.004,.008]),
+               0xb27f3c,n=12,m=8,tag='brooch')
+    base = path[11]+[0.,.005*k,0.]
+    o.bead('CopperThin',base,wt[11],k*np.array([.021,.005,.021]),0xa17135,n=24,m=10,tag='brooch')
+    a = np.linspace(0.,tau,29)
+    circ = np.column_stack((np.sin(a),np.zeros_like(a),np.cos(a)))
+    for r in (.012,.019):
+        o.tube('CopperThin',base+[0.,.0041*k,0.]+k*r*circ,wt[11],k*.0014,
+               0xd4a15f,n=5,tag='brooch')
+    o.bead('Iris',base+[0.,.0044*k,0.],wt[11],k*np.array([.009,.004,.009]),0x436177,
+           n=16,m=7,tag='brooch')
+
+
+def collar_fit(o):
+    """Turn the lower neck under the binding even when the actor looks aside."""
+    slot = o.pieces['visible'][0]
+    mat,v,w,t,f,c,n = o.buffers[slot]
+    k = o.k
+    neck = o.a.joint('neck_01')[2]/k
+    points = v.copy()/k
+    x,y,z = points.T
+    rim = np.array([0.,.022])
+    radii = np.array([.045,.038])
+    offset = points[:,:2] - rim
+    length = np.linalg.norm(offset/radii,axis=1)
+    fade = ease((neck+.041-z)/.047) * ease((.14-np.abs(x))/.042)
+    correction = np.maximum(0.,1.-1./np.maximum(1.,length))*fade
+    points[:,:2] -= offset*correction[:,None]
+    o.buffers[slot] = mat,points*k,w,t,f,c,n
+
+
+def armhole(v, f, count, sign):
+    """Cut a 36-edge seam with the sleeve's exact vertex count."""
+    width = int(f[0,2])
+    # The sleeve grid runs up the arm. The top edge runs in reverse order,
+    # so its last ring follows the opposite winding of the removed triangles.
+    row = f.min(1)//width
+    col = np.min(f%width,axis=1)
+    mid = (width-1)*(3 if sign>0 else 1)//4
+    start = len(v)//width - 10
+    inside = np.zeros(len(f),bool)
+    for i,span in enumerate((5,7,7,5)):
+        inside |= (row==start+i)&(col>=mid-span)&(col<mid+span)
+    links = set()
+    for face in f[inside]:
+        for a,b in zip(face,np.roll(face,-1)):
+            if (b,a) in links:
+                links.remove((b,a))
+            else:
+                links.add((a,b))
+    chain = dict(links)
+    if len(chain)!=count or len(links)!=count:
+        raise ValueError('Sleeve and armhole have different seam lengths')
+    loop = [min(chain)]
+    while len(loop)<count:
+        loop.append(chain[loop[-1]])
+    if chain[loop[-1]]!=loop[0] or len(set(loop))!=count:
+        raise ValueError('Armhole is not a closed ring')
+    return np.asarray(loop[::-1]), inside
+
+
+def shoulder_weights(o, v, w):
+    x,y,z = (v/o.k).T
+    for s,g in (('_l',1),('_r',-1)):
+        h = o.a.joint('upperarm'+s)[2]/o.k
+        reach = ease((g*x-.068)/.105)*ease((z-h+.245)/.127)
+        reach *= ease((h+.12-z)/.056)
+        cap = o.rig.weight('clavicle'+s)*.86 + o.rig.weight('upperarm'+s)*.14
+        w = w + (.81*reach)[:,None]*(cap-w)
+    return w
+
+
+def shoulders(o):
+    """Sew each sleeve into the yoke with a shared, moving ring.
+
+    Leave the original cuffs and forearm panels intact. The shaped shoulder
+    replaces the district's rounded sleeve cap. No hidden ball joint remains.
+    """
+    slot = o.pieces['tunic'][0]
+    mat,v,w,uv,f,c,n = o.buffers[slot]
+    w = shoulder_weights(o,v,w)
+    v = v.copy()
+    seams = []
+    hidden = np.zeros(len(f),bool)
+    for sleeve in o.pieces['sleeves']:
+        m,sv,sw,st,sf,sc,sn = o.buffers[sleeve]
+        sign = 1 if sv[0,0]>0 else -1
+        width = int(sf[0,2])
+        vert = sv.reshape(-1,width,3).copy()
+        weights = sw.reshape(*vert.shape[:2],-1).copy()
+        rim,cut = armhole(v,f,width-1,sign)
+        hidden |= cut
+        edge = v[rim]
+        for _ in range(3):
+            edge = .54*edge + .23*(np.roll(edge,1,axis=0)+np.roll(edge,-1,axis=0))
+        v[rim] = edge
+        # Orient both rings in the plane perpendicular to the biceps.
+        start = -12
+        section = vert[start,:-1]
+        u = unit(section-section.mean(0))
+        outward = unit(edge-edge.mean(0))
+        score = [np.sum(u*np.roll(outward,j,axis=0)) for j in range(len(rim))]
+        if max(score)<.35*len(rim):
+            raise ValueError('Sleeve orientation mismatch')
+        rim = np.roll(rim,int(np.argmax(score)))
+        edge = v[rim]
+        # Follow the arm toward the shoulder, then turn over into the yoke.
+        sweep = np.linspace(0.,1.,-start)[:,None]
+        a = np.linspace(0.,tau,len(rim),endpoint=False)[None,:]
+        ridge = .0098 + .0037*np.sin(6*a + 4*sweep + .23*sign)
+        ridge += .0026*np.cos(13*a-7*sweep) + .0015*np.sin(16*sweep-5*a)
+        rise = np.sin(np.pi*sweep)*ridge*o.k
+        join = section + sweep[:,:,None]*(edge-section) + rise[:,:,None]*u
+        vert[start:,:-1] = join
+        vert[start:,-1] = join[:,0]
+        blend = ease(sweep)[:,:,None]
+        ring = weights[start,:-1]
+        joined = ring + blend*(w[rim]-ring)
+        weights[start:,:-1] = joined
+        weights[start:,-1] = joined[:,0]
+        # Each paired vertex must agree exactly after GLB weight quantisation.
+        weights[-1,:-1] = w[rim]
+        weights[-1,-1] = w[rim[0]]
+        reshaped = weights.reshape(sw.shape)
+        o.buffers[sleeve] = m,sv,reshaped,st,sf,sc,sn
+        refit(o,sleeve,vert,[])
+        seams.append((sleeve,rim))
+    faces = f[~hidden]
+    normal = tailor.normals(v,faces)
+    unlit = np.linalg.norm(normal,axis=1)<.1
+    normal[unlit] = n[unlit]
+    # The UV split on the chest still needs one continuous normal.
+    column = int(f[0,2])
+    grid = normal.reshape(-1,column,3)
+    end = unit(grid[:,0]+grid[:,-1])
+    grid[:,0] = grid[:,-1] = end
+    for sleeve,rim in seams:
+        m,sv,sw,st,sf,sc,sn = o.buffers[sleeve]
+        idx = np.arange(len(sv)-len(rim)-1,len(sv)-1)
+        shared = unit(normal[rim] + sn[idx])
+        normal[rim] = unit(.72*shared+.28*normal[rim])
+        sn[idx] = unit(.71*shared+.29*sn[idx])
+        sn[-1] = sn[idx[0]]
+        line = v[rim] + .00095*o.k*shared
+        o.tube('Homespun',np.vstack([line,line[:1]]),np.vstack([w[rim],w[rim[:1]]]),
+               .00145*o.k,o.dye*.87,n=5,tag='shoulder')
+    o.buffers[slot] = mat,v,w,uv,faces,c,normal
+    for tag in ('clavi','braid'):
+        for index in o.pieces[tag]:
+            m,a,b,t,i,d,n = o.buffers[index]
+            o.buffers[index] = m,a,shoulder_weights(o,a,b),t,i,d,n

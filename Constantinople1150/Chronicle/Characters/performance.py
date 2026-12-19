@@ -315,7 +315,10 @@ def fight(o, name, t):
     loaded = beat(t, .043, .224, .322, .546) if name in ('attack', 'heavy') else 0.
     braced = float(name == 'guard')
     torso(p, yaw, lean, -12.*duck+4.*hurt, [dx,dy,dz], (3.*hurt,-3.-5.*loaded+6.*hurt), .165, .159)
-    p.bone('clavicle_r', angle(3. + 3.*loaded) @ angle(5.4*loaded, 'Y'))
+    extension = ease((y-.354)/.31)
+    overhead = ease((z-1.31)/.372)
+    p.bone('clavicle_r', angle(3.*loaded-8.2*extension)
+           @ angle(9.2*extension+12.1*overhead,'Y'))
     turns = (ROLLS[name](t*DUEL[name].duration) if name in ROLLS
              else (41.,34.) if name == 'guard' else (1.,13.))
     wield(p, [x,y,z], bearing, pitch, 1.-wave, turns)
@@ -385,12 +388,48 @@ def locomotion(o, name, t):
     return p.solve()
 
 
+@lru_cache(maxsize=16)
+def descendants(rig, name):
+    indices = {rig.b[name]}
+    for child,parent in enumerate(rig.P):
+        if parent in indices:
+            indices.add(child)
+    return np.asarray(sorted(indices))
+
+
+def shoulder_motion(p, name):
+    """Let the collarbone rise and sweep with each free arm.
+
+    The weapon arm already has a constrained shoulder and an IK target.
+    Preserve all relative rotations down the free arm, including the fingers.
+    """
+    r = p.rig
+    for s,g in LR:
+        if name in DUEL and g<0:
+            continue
+        clavicle = r.b['clavicle'+s]
+        upper = r.b['upperarm'+s]
+        elbow = r.b['lowerarm'+s]
+        parent = r.P[clavicle]
+        direction = p.R[parent].T @ unit(p.J[elbow]-p.J[upper])
+        lift = np.degrees(np.arccos(np.clip(-direction[2],-1.,1.)))
+        elevation = 13.6*ease((lift-16.)/82.)-.73
+        sweep = 8.4*direction[1] + 2.1*ease((lift-8.)/54.)
+        p.bone('clavicle'+s, angle(g*sweep) @ angle(-g*elevation,'Y'))
+        target = p.J[clavicle] + p.R[clavicle] @ r.offsets[upper]
+        movement = target - p.J[upper]
+        p.J[descendants(r,'upperarm'+s)] += movement
+    return p
+
+
 def pose(o, name, t, spec):
     if name.endswith(('walk', 'run')):
-        return locomotion(o, name, t)
-    if name in DUEL:
-        return fight(o, name, t)
-    return manner(o, name, t, spec['gesture'])
+        p = locomotion(o, name, t)
+    elif name in DUEL:
+        p = fight(o, name, t)
+    else:
+        p = manner(o, name, t, spec['gesture'])
+    return shoulder_motion(p,name)
 
 
 def clips(o, spec, model, hands=None):

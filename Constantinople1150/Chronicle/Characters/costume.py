@@ -81,7 +81,8 @@ def apron(o, accent):
     p, w, n = front(o, .323, o.a.joint('pelvis')[2]/k + .14, -16, 16)
     h, width = p.shape[:2]
     u, v = np.meshgrid(np.linspace(-1, 1, width), np.linspace(0, 1, h))
-    p = p + k * (.0086 + .008 * (1.-u*u) * np.sin(v*pi))[..., None] * n
+    outside = .0086 + .008 * (1.-u*u) * np.sin(v*pi) - .022*ease((v-.895)/.105)
+    p = p + (k*outside)[..., None] * n
     p[:, :, 2] += k * (.014*u + .0046*np.sin(7*u+1.3)) * (1. - v) ** 2
     p[:, :, 1] += k * .0027 * np.cos(15*u + 3*v)
     dust = np.exp(-((u + .28*v - .57)/.44)**2 - ((v-.62-.12*u)/.27)**2)
@@ -169,14 +170,24 @@ def sash(o, accent):
     radial = unit((centre - np.array([0, .02, 0])) * [1., 1., 0.])
     a = np.linspace(0., tau, len(centre))[None, :]
     t = np.linspace(-1., 1., 14)[:, None]
-    bunch = .009 + .0042*np.cos(6*t + np.cos(4*a)) + .0015*np.sin(7*t + 15*a)
-    z = .019 + .042*t + .016*np.sin(a+.24) + .006*np.cos(6*a+1.4*t)
+    bunch = .018 + .0042*np.cos(6*t + np.cos(4*a)) + .0015*np.sin(7*t + 15*a)
+    # The upper turn disappears into the bloused tunic, while the lower
+    # edge must clear the wider skirt even when the porter bends forward.
+    bunch += .015*ease(-t/.89) - .026*ease((t-.56)/.41)
+    z = .0005 + .033*t + .006*np.sin(a+.24) + .003*np.cos(6*a+1.4*t)
     vertices = centre + bunch[..., None] * radial[None, :, :]*k + z[..., None]*[0., 0., k]
     tint = colour(accent) * (1.07 + .16*np.sin(7*t + np.cos(3*a)))[..., None]
     tint[[1, -2]] = colour(0x879c9a)
     o.sheet('Homespun', vertices, weight[None], tint, cyclic=False, tag='sash')
     knot = vertices[7, -13] + [.013, .012, 0.]
-    o.bead('Homespun', knot, weight[-13], k*np.array([.038, .034, .029]), accent, n=16, m=10, tag='sash')
+    o.bead('Homespun', knot, weight[-13], k*np.array([.032, .027, .024]), accent, n=16, m=10, tag='sash')
+    u,vv = np.meshgrid(np.linspace(-1.,1.,15), np.linspace(-.14,1.14,23))
+    curve = vv*np.pi
+    tied = knot + k*np.stack((.023*u+.005*np.sin(3*curve),.03*np.sin(curve)+.004*np.cos(7*u),
+                             .028*np.cos(curve)+.006*u),-1)
+    colour_knot = colour(accent)*(.89+.15*np.cos(8*u-3*vv))[:,:,None]
+    colour_knot[:,[0,-1]] *= 1.38
+    o.sheet('Homespun',tied,weight[-13],colour_knot,cyclic=False,tag='sash')
     p, w, n = front(o, .734, centre[0, 2]/k+.018, -15, -9)
     p = p + .022 * k * n
     u = np.linspace(-1., 1., p.shape[1])[None, :]
@@ -265,6 +276,7 @@ def make_outfit(key, spec):
                       lining=tone['hose'], leather=tone['leather'], hair=tone['hair'], eyes=tone['eyes'])
     rolled = key in ('anna', 'leon')
     o.exposed(rolled)
+    tailoring.collar_fit(o)
     o.brows()
     o.eyeset()
     o.hairline({'player': 'curly', 'leon': 'short', 'anna': 'capped', 'irene': 'capped'}[key])
@@ -273,6 +285,7 @@ def make_outfit(key, spec):
     o.trunk(spec['hem'], ornate=key == 'player', tabard=key in ('player', 'anna'), collar=False)
     o.sleeves(rolled)
     tailoring.reshape(o)
+    tailoring.shoulders(o)
     o.boots(spec['boot'])
     if key == 'anna':
         kerchief(o)
@@ -292,7 +305,13 @@ def make_outfit(key, spec):
         # also gives individual attachment points to the bag, edging and cowl.
         bakers.extra(o, [f'gore_{j}' for j in range(5)])
         bakers.extra(o, [f'wool_{i:02d}_{j:02d}' for i in range(13) for j in range(13)])
+        # Preserve covered back faces. The duel camera can look beneath the
+        # edge of the moving mantle during a high swing.
+        tunic = o.pieces['tunic'][0]
+        under = o.buffers[tunic]
         visitor.travelling_clothes(o)
+        o.buffers[tunic] = under
+        tailoring.mantle_clasp(o)
         boost = colour(tone['accent']) / np.maximum(1.e-4, colour(0x974835))
         for idx, (mat, v, w, uv, f, c, n) in enumerate(o.buffers):
             if mat == 'MadderWool':
