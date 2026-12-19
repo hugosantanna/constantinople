@@ -36,6 +36,33 @@ const forecourt = new Set([
   'Stoa_0', 'Stoa_1', 'Stoa_2', 'Stoa_3'
 ])
 
+// These silhouettes frame the two long views along the Mese. The slope
+// beyond the roadworks shares one model with the paving underfoot, while
+// each of its flanking arcades is instanced separately. Keep the bend and
+// its roofline together, using the small authored bays at their far level.
+function vistaRange(name) {
+  if (name==='StreetEnd' || /^FarMese\d+(?:_Join\d+)?$/.test(name)) return 240
+  // Looking east through the Milion, the brick wall, arcade and paving
+  // form one backdrop. Without them the sky shows through at street level.
+  if (name==='Milion' || name==='ImperialBronze') return 218
+  if (name==='OuterHouse' || name==='Stoa_3' || name==='SouthStoaStreet') return 184
+  return 0
+}
+
+function sightline(routes) {
+  const mile = routes?.Headway?.Mile
+  const stalls = routes?.Exchange?.Stalls
+  if (!mile || !stalls) return null
+  const dx = stalls[0]-mile[0], dy = stalls[1]-mile[1]
+  const length = Math.hypot(dx,dy)
+  if (length < 1) return null
+  return eye => {
+    const x=eye.x-mile[0], y=eye.z-mile[1]
+    const along=(x*dx+y*dy)/length
+    return along>=-26 && along<=length+64 && Math.abs(x*dy-y*dx)<length*21
+  }
+}
+
 function placements(model, light) {
   const [lo, hi] = model.bounds
   const box = new THREE.Box3(new THREE.Vector3(lo[0], lo[2], lo[1]), new THREE.Vector3(hi[0], hi[2], hi[1]))
@@ -52,6 +79,7 @@ export class District {
     this.scene = scene
     this.data = data
     this.profile = profiles[profile]
+    this.onMese = sightline(data.routes)
     this.levels = []
     this.models = []
     this.queue = []
@@ -77,7 +105,7 @@ export class District {
       if (this.profile === profiles.light && name === 'GreatDome') {
         this.crown = items[0].hull.getCenter(new THREE.Vector3())
       }
-      this.models.push({ name, items, levels, detail,
+      this.models.push({ name, items, levels, detail, vista:vistaRange(name),
         shell: churchShell.has(name), side: churchSides.has(name), court: forecourt.has(name) })
     }
   }
@@ -163,6 +191,7 @@ export class District {
     // axis, the entrance front hides both flanks behind its 72 m span.
     const side = approach ? eye.z - crown.z : 0
     const flank = Math.abs(side) > 32
+    const longView = this.onMese?.(eye)
     for (const l of this.levels) {
       l.needed = Infinity
       l.count = 0
@@ -175,7 +204,7 @@ export class District {
       const church = approach && (entry.shell || (entry.side && flank))
       // From the Milion, keep both the railings and their supporting arches
       // across the far side of the square.
-      const reach = approach && entry.court ? 152 : range
+      const reach = Math.max(range,longView ? entry.vista : 0,approach && entry.court ? 152 : 0)
       for (const item of entry.items) {
         const { hull, radius, limit } = item
         const dist = hull.distanceToPoint(eye)

@@ -101,7 +101,17 @@ function reduce(indices, raw, ratio, error, foliage) {
 
 function packLevel(input, meta, materials, ratio, error, foliage) {
   const { raw, colors, slot, bySlot, n } = input
-  const groups = bySlot.map(group => reduce(group, raw, ratio, error, foliage))
+  // In StreetEnd the flags and the sloping section are separate skins
+  // over a bed of setts. Their 3–5 cm relief falls inside the far mesh's
+  // error budget. Simplifying either face cuts holes down to the bedding.
+  // The grey and pale inserts share edges with the main course. Retain
+  // them with the road, leaving other grey masonry on its usual budget.
+  const raised = meta.materials.includes('Causeway')
+  const groups = bySlot.map((group,i) => {
+    const face = meta.materials[i]
+    if (raised && ['Road','Causeway','SlabGrey','SlabLight','Setts'].includes(face)) return group
+    return reduce(group, raw, ratio, error, foliage)
+  })
   const indices = new Uint32Array(groups.reduce((sum, g) => sum + g.length, 0))
   let pos = 0
   for (const group of groups) { indices.set(group, pos); pos += group.length }

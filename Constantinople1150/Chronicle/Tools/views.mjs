@@ -54,4 +54,11 @@ async function view(name = 'WalkFilm.Road', hour = 'dawn', correction = {}) {
 
 window.view = view
 if (query.has('inspect')) window.inspection = { scene, renderer, camera, district, lighting, finish, data, rain }
-window.initial = await view(query.get('view') || undefined, query.get('hour') || undefined)
+// An exact bearing makes a long sightline reproducible without changing
+// the surveyed stop or mutating subsequent scripted calls to view().
+const pose={}
+for (const [key,lo,hi] of [['yaw',-360,360],['pitch',-88,88],['height',.1,12]]) {
+  const n=query.get(key)
+  if (n && n.trim() && +n>=lo && +n<=hi) pose[key]=+n
+}
+window.initial = await view(query.get('view') || undefined, query.get('hour') || undefined, pose)

@@ -39,6 +39,16 @@ The [district credits](../CREDITS.md#architecture-and-surfaces) cover the projec
 
 The road uses one continuous chart over 85.4 × 19.3 m. The array has four overlapping sections. Compute the gradients on the continuous coordinates before subtracting each panel’s origin. Otherwise the jump between panels blurs the seam. The street shader keeps the darker drains, worn wheel tracks and silt near the portico. Dampen joints embedded in the scanned paver texture to prevent a second set of smaller cuts crossing the dressed blocks.
 
+## Looking both ways along the Mese
+
+Use the [westward view from the exchange](http://127.0.0.1:11500/Tools/views.html?view=Exchange.Stalls&profile=light&hour=day&yaw=163.85&pitch=0) to check the paving. Look at the grey inserts interspersed with the main course. The street should continue through the works and bend out of sight. Turn [east to the Milion](http://127.0.0.1:11500/Tools/views.html?view=Exchange.Stalls&profile=light&hour=day&yaw=-17&pitch=3) and look through the arch for the brickwork behind it. Use `profile=high` or `profile=study` for comparison. The review page accepts yaw and pitch in degrees and height above ground in metres.
+
+The first reduced mesh cut through the bedding by several centimetres. Preserving the main course fixed the centre but left broken grey inserts at the sides. The [district inspector](ChronicleProbe.md) identified the five materials that share the road. The packer now retains all 36,780 triangles in these materials for the build 88 west section. Its other walls, roofs and fittings still simplify. Rebuild with `Develop.cmd PrepareRPG` after pulling the change.
+
+The road, arch, monument and distant buildings all come from the existing district. Streaming everything to 240 m from `MarketLight.Street` put 7.17 million triangles in view on High. Keeping the silhouettes and their backing on the street brought the same view to 3.78 million, compared with 3.75 million before. Only the paved approach between the Milion and the western works uses the longer view. These are submitted model counts at 980 × 552, before shadow passes. They do not measure frame time.
+
+Run `node --test Tests/mese.test.mjs Tools/light_rig.test.mjs` in `Chronicle`. The geometry test compares every preserved corner with the high detail mesh. The streaming test uses a rotated street and checks that furniture and explicitly distance-limited objects keep their usual ranges. A separate test protects the views from outside the church.
+
 ## Lessons from the walk
 
 * Thin dark geometry at the bottom of every joint flickered along the distant rows. Use interpolation within each flag and integrate the visible gap over a pixel with smooth edges. Widen the softer band of dirt as the view becomes oblique while reducing its contrast.
