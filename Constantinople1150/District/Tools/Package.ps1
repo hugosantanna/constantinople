@@ -5,6 +5,7 @@ param(
     [string]$Engine='C:\Program Files\Epic Games\UE_5.9',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Label='DistrictBuild',
     [switch]$SkipEditor,
+    [switch]$CheckLayouts,
     [switch]$Offline
 )
 $ErrorActionPreference='Stop'
@@ -45,6 +46,13 @@ try {
     Get-Content $log -Tail 12
     if($code){throw "Packaging failed. See $log"}
     $exe=Get-Item -LiteralPath "$dst/Windows/Regia.exe"
+    if($CheckLayouts){
+        & python -B -X utf8 "$PSScriptRoot/check_regia_layout.py" --project $project --target both
+        if($LASTEXITCODE){throw 'Check the linked Regia object layouts before using this archive.'}
+    }
+    if($Label.StartsWith('DistrictBuildDev',[System.StringComparison]::OrdinalIgnoreCase)){
+        Copy-Item -LiteralPath "$PSScriptRoot/ChapterMenu.cmd" -Destination "$dst/Play-Development.cmd"
+    }
     if($exe.LastWriteTime -lt $start.AddDays(-30)){Write-Warning "Check launcher date $($exe.LastWriteTime)"}
     $files=Get-ChildItem -LiteralPath "$dst/Windows" -Recurse -File
     Write-Output "$($files.Count) files, $(($files|Measure-Object -Property Length -Sum).Sum) bytes. $((Get-Date)-$start)."
