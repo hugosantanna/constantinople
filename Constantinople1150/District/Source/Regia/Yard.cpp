@@ -4,6 +4,7 @@
 #include "YardArms.h"
 #include "YardHUD.h"
 #include "YardJournal.h"
+#include "YardStudio.h"
 #include "YardMenu.h"
 #include "YardEffects.h"
 #include "RegiaProps.h"
@@ -16,6 +17,7 @@
 #include "Camera/CameraTypes.h"
 #include "Misc/Paths.h"
 #include "Misc/CommandLine.h"
+#include "Misc/App.h"
 
 void FYard::Preview(const FYardProfile& P)
 {
@@ -176,6 +178,34 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
     int32 Width=0,Height=0;
     PC->GetViewportSize(Width,Height);
     const float Aspect=Height>0?float(Width)/Height:16.f/9.f;
+    const bool Background=!Mode->bFilm&&!FApp::HasFocus();
+    if(!Playback&&!Pending&&!Background&&Press(EKeys::F7)&&!Review)
+    {
+        Review=MakeShared<FYardReview>();
+        if(Mode->bFilm)Review->FolderOverride=Mode->FilmFolder;
+        Review->Start(*this);Review->Aim(Aspect);
+        if(Audio)Audio->Release();
+        PC->SetShowMouseCursor(false);
+        PC->SetInputMode(FInputModeGameOnly());
+        Cursor=false;
+        return true;
+    }
+    if(Review)
+    {
+        if(Press(EKeys::F7)||Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right)||
+           Press(EKeys::B)||Press(EKeys::F6))
+        {
+            Review.Reset();Pending=true;
+            Input[0]=FYardIntent{};
+            if(Page=="arena")Page="pause";
+            if(Press(EKeys::B)||Press(EKeys::F6))Leave();
+        }
+        else
+        {
+            Review->Tick(*PC,Dt,Aspect,Background);
+            return true;
+        }
+    }
     // One active input scheme for the yard, training and supply prompts.
     // Ignore analogue drift and the cursor warp when the menu first opens.
     if(!Playback)
@@ -299,12 +329,14 @@ void FYard::UpdateCamera(float Dt,float Aspect)
 bool FYard::Camera(FMinimalViewInfo& Out)const
 {
     if(!Active())return false;
+    if(Review)return Review->Test.Camera(Out);
     Out.Location=Eye;Out.Rotation=View;Out.FOV=Lens;
     return true;
 }
 
 void FYard::Pose(APassers& Cast,float Dt)
 {
+    if(Review){Review->Render(Cast,*this);return;}
     if(Arms)Arms->Update(Cast,*this,Page=="pause"||Page=="result"?0.f:Dt);
     if(Visuals)Visuals->Update(Cast,*this,Dt);
 }
@@ -312,12 +344,14 @@ void FYard::Pose(APassers& Cast,float Dt)
 void FYard::Draw(AHUD& HUD,UCanvas& C)
 {
     if(Cinematic)return;
+    if(Review){Review->Draw(HUD,C);return;}
     if(Page=="menu"){if(Menu)Menu->Draw(HUD,C,*this);}
     else FYardHUD::Draw(HUD,C,*this);
 }
 
 void FYard::Release()
 {
+    Review.Reset();
     if(Visuals)Visuals->Release();
     if(Arms)Arms->Release();
     if(Audio)Audio->Release();

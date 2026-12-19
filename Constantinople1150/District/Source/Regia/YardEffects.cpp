@@ -89,7 +89,7 @@ namespace RegiaYardFX
     };
 }
 
-void FYardEffects::Update(APassers& Cast,const FYard& G,float Dt)
+void FYardEffects::Update(APassers& Cast,const FYard& G,float Dt,float Fill,float Flash)
 {
     using namespace RegiaYardFX;
     if(!G.Arms)return;
@@ -132,7 +132,7 @@ void FYardEffects::Update(APassers& Cast,const FYard& G,float Dt)
         if(Power<=Energy[Id])return;
         if(auto* L=Lights[Id].Get())
         {
-            L->SetWorldLocation(P);L->SetIntensity(Power);L->SetLightColor(Dye[Tint],false);
+            L->SetWorldLocation(P);L->SetIntensity(Power*Flash);L->SetLightColor(Dye[Tint],false);
             L->SetVisibility(true);Energy[Id]=Power;
         }
     };
@@ -147,7 +147,7 @@ void FYardEffects::Update(APassers& Cast,const FYard& G,float Dt)
         L->SetVisibility(!Preview||!Side);
         const FVector Tilt=Preview?Front*114.+Left*86.:Front*148.+Left*31.;
         L->SetWorldLocation(A.Feet+Tilt+FVector(0,0,159));
-        L->SetIntensity(Preview?5.3f:4.75f);
+        L->SetIntensity((Preview?5.3f:4.75f)*Fill);
     }
     const double T=Preview?G.Sequence:G.Clock;
     if(AtSite!=G.Site)

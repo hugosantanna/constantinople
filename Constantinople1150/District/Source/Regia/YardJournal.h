@@ -1,7 +1,9 @@
 #pragma once
 #include "CoreMinimal.h"
 
+class AActor;
 class AHUD;
+class UProceduralMeshComponent;
 class UCanvas;
 class APlayerController;
 struct FYard;
@@ -32,6 +34,9 @@ struct FYardJournal
     void Receipt(int32 Orders,bool PT);
     void Practice(const FYard& Yard);
     FName Reward()const;
+    TWeakObjectPtr<UProceduralMeshComponent> Trace;
+    void Place(AActor& Street);
+    static bool VerifyTrace(FString& Report);
     void Store();
     static bool Verify(FString& Report,const FString& Directory);
 };

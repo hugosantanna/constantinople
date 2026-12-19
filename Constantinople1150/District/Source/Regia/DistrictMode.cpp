@@ -1,6 +1,7 @@
 #include "DistrictMode.h"
 #include "Yard.h"
 #include "YardJournal.h"
+#include "ProceduralMeshComponent.h"
 #include "RegiaProps.h"
 #include "Passers.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -399,7 +400,8 @@ void ADistrictMode::Tick(float Dt)
         PC->SetInputMode(FInputModeGameOnly());
         Intro=8.f;
         if(!bInspect&&!bFilm)ApplyPreferences(V);
-        if(!bInspect&&(!bFilm||FilmShot=="TestVisit"||FilmShot=="Journal"||FilmShot=="TestKnot"))
+        if(!bInspect&&(!bFilm||FilmShot=="TestVisit"||FilmShot=="Journal"||FilmShot=="TestKnot"||
+                      FilmShot=="Balance"||FilmShot=="Knot"))
         {
             Journal=MakeShared<FYardJournal>();
             const bool Local=!bFilm&&!FParse::Param(FCommandLine::Get(),TEXT("NoYardSave"));
@@ -461,6 +463,8 @@ void ADistrictMode::Tick(float Dt)
     if(Grounded&&Delta<64.f)Travelled+=Delta;
     V->PoseVisitor(this,Dt,Delta,Grounded);
     Last=Here;
+    if(Journal&&Journal->Stage==6&&!Journal->Trace.IsValid()&&Pedestrians.IsValid())
+        Journal->Place(*Pedestrians.Get());
     if(bFilm&&RecordYard(V,PC,Dt))return;
     if(!bInspect)
     {

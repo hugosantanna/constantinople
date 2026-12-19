@@ -32,7 +32,7 @@ struct FYardFigure
     bool Nocked=false;
     double Gap=0.,GuardImpact=-1.,BladeImpact=-1.,CheckedGap=0.;
     FName OpposingShield,BindKind;
-    bool HasGuard=false,Turned=false;
+    bool HasGuard=false,Turned=false,Seek=false;
     FVector PreviousFooting=FVector::ZeroVector;
     FName PreviousStrike;
     double PreviousPhase=0.,PreviousTime=-1.,Stride=0.;

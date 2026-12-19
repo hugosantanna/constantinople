@@ -1,6 +1,8 @@
 #include "DistrictMode.h"
 #include "Yard.h"
 #include "YardJournal.h"
+#include "YardStudio.h"
+#include "ProceduralMeshComponent.h"
 #include "YardMenu.h"
 #include "YardAudio.h"
 #include "Acoustics.h"
@@ -33,7 +35,8 @@ static void SetDuel(FYard& G,FName Shot,int32 Segment)
     G.Fight();
     G.Phase="fight";G.Countdown=0;
     auto& A=G.Fighters[0];auto& B=G.Fighters[1];
-    const float Gap=G.Items[A.Weapon()].Family=="bow"?718.f:Shot=="Spell"?469.f:Shot=="Guard"?190.f:A.Stats.Reach-8.f;
+    const float Gap=G.Items[A.Weapon()].Family=="bow"?718.f:Shot=="Spell"?469.f:
+        Shot=="TestAI"?311.f:Shot=="Guard"?190.f:A.Stats.Reach-8.f;
     G.Range=Gap;
     const FVector Offset=A.Facing()*(Gap*.5f);
     A.Feet=G.Centre-Offset;B.Feet=G.Centre+Offset;
@@ -90,6 +93,17 @@ static void Play(FYard& G,FName Shot,int32 Frame)
         if(Frame==37)A.Queue("light");
         A.Ahead=G.Range>152?.6f:0.f;
     }
+    if(Shot=="TestAI")
+    {
+        // Drive just the near fighter. Leon keeps the native perception,
+        // decision clock, stamina constraints and action selection.
+        A.Ahead=G.Range>159.f?.85f:0.f;
+        A.Right=(Frame>=33&&Frame<65)?.7f:0.f;
+        A.Block=Frame>=80&&Frame<106;
+        if(Frame==14||Frame==108||Frame==173)A.Queue("light");
+        if(Frame==43)A.Queue("dodge");
+        if(Frame==62||Frame==137)A.Queue("heavy");
+    }
     G.Advance(1.f/30.f,Shot=="TestAI");
 }
 }
@@ -128,7 +142,7 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
     if(FilmFrame==-120)
     {
         FApp::SetUseFixedTimeStep(true);FApp::SetFixedDeltaTime(1./30.);
-        if(MenuTake||Duel)
+        if(MenuTake||Duel||FilmShot=="Study")
         {
             Yard=MakeShared<FYard>();Yard->Playback=true;
             Yard->Start(this,V,PC);
@@ -139,8 +153,69 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
     }
     // Feed the same player controller used by the walk. Keep all input
     // local to this offscreen world, including the return to city controls.
-    const bool Visit=FilmShot=="TestVisit";
-    if(FilmShot=="Journal"&&Journal)
+    const bool Visit=FilmShot=="TestVisit"||FilmShot=="TestBench";
+    if(FilmShot=="Study"&&Yard)
+    {
+        if(FilmFrame==-120)
+        {
+            Yard->Review=MakeShared<FYardReview>();
+            Yard->Review->Start(*Yard);
+        }
+        auto& Desk=*Yard->Review;
+        const int32 F=FMath::Max(0,FilmFrame);
+        Desk.Selected=F<54?FYardReview::Move:F<98?FYardReview::Pierce:FYardReview::Angle;
+        if(FilmFrame==62)Desk.Cycle(FYardReview::Pierce,4);
+        if(FilmFrame==90)Desk.Swap();
+        Desk.Values[FYardReview::Angle]=-74.f+48.f*FMath::SmoothStep(100.f,177.f,float(F));
+        Desk.Seek(F<60?F:F<101?90:F-11);
+        Desk.Playing=F<60||F>=101;
+        Desk.Aim(16.f/9.f);
+        if(FilmFrame==FilmLength-1)FilmNotes+=TEXT("PASS combat study\n");
+    }
+    else if(FilmShot=="TestBench")
+    {
+        const int32 F=FilmFrame;
+        auto Key=[&](int32 At,FKey Which)
+        {
+            if(F==At||F==At+1)
+                PC->InputKey(FInputKeyEventArgs::CreateSimulated(Which,F==At?IE_Pressed:IE_Released,F==At?1.f:0.f));
+        };
+        auto Check=[&](int32 At,bool OK,const TCHAR* Note)
+        {
+            if(F==At)FilmNotes+=FString::Printf(TEXT("%s %d %s\n"),OK?TEXT("PASS"):TEXT("FAILED"),F,Note);
+        };
+        Key(12,EKeys::B);Key(32,EKeys::F7);Key(60,EKeys::SpaceBar);
+        Key(75,EKeys::Home);Key(90,EKeys::Period);Key(100,EKeys::Comma);
+        Key(110,EKeys::Down);Key(120,EKeys::Right);Key(134,EKeys::Tab);
+        Key(145,EKeys::Tab);Key(155,EKeys::S);Key(165,EKeys::R);Key(179,EKeys::L);
+        Key(192,EKeys::Escape);Key(210,EKeys::F);Key(314,EKeys::F7);
+        Key(355,EKeys::F7);Key(386,EKeys::B);
+        const auto* D=Yard?Yard->Review.Get():nullptr;
+        Check(48,D&&D->Frame>0&&D->Test.TestOnly&&!D->Test.SaveEnabled,TEXT("study loop"));
+        Check(68,D&&!D->Playing,TEXT("freeze"));
+        Check(97,D&&D->Frame==1,TEXT("step"));
+        Check(106,D&&D->Frame==0,TEXT("rewind"));
+        Check(128,D&&D->Values[FYardReview::Reply]==1,TEXT("edit"));
+        Check(139,D&&D->Second&&D->Values[FYardReview::Reply]==0,TEXT("alternate"));
+        Check(173,D&&D->Values[FYardReview::Reply]==0,TEXT("reset"));
+        Check(186,D&&!D->Second&&D->Values[FYardReview::Reply]==1,TEXT("read preset"));
+        Check(203,Yard&&!D&&Yard->Cursor&&Yard->Page=="menu",TEXT("return to gear"));
+        Check(332,D&&Yard->Page=="arena"&&Yard->Wins==0&&Yard->Profile.Coins==160,TEXT("live isolation"));
+        Check(377,Yard&&!D&&Yard->Page=="pause"&&Yard->Profile.Coins==160,TEXT("paused bout"));
+        Check(408,!Yard&&!PC->bShowMouseCursor,TEXT("close on foot"));
+    }
+    else if((FilmShot=="Balance"||FilmShot=="Knot")&&Journal)
+    {
+        if(FilmFrame==-120)
+        {
+            Journal->Stage=6;Journal->Path=FilmShot=="Balance"?1:2;
+            Journal->Compose(bPortuguese);
+        }
+        YardFilm(FilmShot,FilmFrame,V,PC);
+        if(FilmFrame==0)FilmNotes+=FString::Printf(TEXT("%s 3D evidence %s\n"),
+            Journal->Trace.IsValid()?TEXT("PASS"):TEXT("FAILED"),*Journal->Reward().ToString());
+    }
+    else if(FilmShot=="Journal"&&Journal)
     {
         YardFilm("Well",FilmFrame,V,PC);
         if(FilmFrame==-120)
@@ -201,7 +276,7 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
             {
                 Journal->Open=false;
                 Yard=MakeShared<FYard>();Yard->Playback=true;Yard->Start(this,V,PC);
-                bool OK=Yard->Change("equip",Journal->Reward());
+                bool OK=Journal->Trace.IsValid()&&Yard->Change("equip",Journal->Reward());
                 FilmNotes+=FString::Printf(TEXT("%s equipped=%s\n"),OK?TEXT("PASS"):TEXT("FAILED"),*Journal->Reward().ToString());
                 Yard->Tick(this,V,PC,1.f/30.f);
             }

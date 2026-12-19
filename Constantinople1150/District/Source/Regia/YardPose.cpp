@@ -345,6 +345,19 @@ static void Intercept(FActing& P,const FYardFigure& Figure,const FYardFighter& F
 static FActing Plan(FYardFigure& Figure,const FYardFighter& F,float Dt)
 {
     FActing P;
+    // In the rehearsal desk any pose may immediately follow any other.
+    // Seed filters from this sample. Ordinary pauses retain their history.
+    if(Figure.Seek)
+    {
+        Figure.PreviousStrike=NAME_None;
+        Figure.PreviousTime=-1.;
+        Figure.Stride=Figure.Turned?(Figure.BindKind=="heavy"?48.:22.):0.;
+        const double Speed=F.Menu?0.:F.Velocity.Size2D();
+        Figure.Walk=Speed>10.?1.f:0.f;
+        Figure.Run=float(Ramp(Speed,155.,340.));
+        Figure.Gait=float(FMath::Frac(F.Clock*Speed/(127.+86.*Figure.Run)));
+        Figure.Guard=(F.Guarding||F.Action.Kind=="block")?1.f:0.f;
+    }
     P.Footing=FFooting::Measure(Figure,F);
     const auto& A=F.Action;
     const FName Id=F.Weapon();

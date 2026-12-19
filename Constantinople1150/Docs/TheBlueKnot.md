@@ -25,7 +25,7 @@ Use evidence grade **E** for this case. The price, ration size, waxed thread, ac
 | Record Leon’s name | The baker is cleared. Leon loses pay and his post on the bread watch. People still queue at the wall. | Balance seal gives 12 poise and reduces guard cost by 15%. |
 | Take up Anna's collection | The neighbours owe the baker. Leon joins their queue to pay his share. Twelve threads hang at the well. | Knot seal gives 2 more mana and 3 more stamina per second during recovery. |
 
-The closing images are prose. They do not change the physical set. Each choice grants one permanent, unsellable item. The endings are mutually exclusive within a journal. The profile can remember an equipped seal, but only a completed journal grants ownership.
+After the case closes, return to the bread counter to see the copper balance or to the well to see the twelve ties. [The physical evidence](../District/Source/Regia/YardJournalTrace.cpp) uses the same street frame as the bakery and well. The remaining consequences are narrated. Each choice grants one permanent, unsellable item. The endings are mutually exclusive within a journal. The profile can remember an equipped seal, but only a completed journal grants ownership.
 
 ## Regression checks
 

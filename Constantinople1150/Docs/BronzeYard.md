@@ -33,6 +33,7 @@ This is an optional action RPG in [Regia](../District/Regia.uproject), the Unrea
 | Pause, resume | Esc | Menu |
 | Replay from result or restart from pause | Enter | A |
 | Change shoulder, light, yard sound, language | Q, T, M, P | Language control in menu |
+| Combat study | F7 from gear or a bout | D-pad to adjust, shoulders to step once open |
 | Return to the walk | B or F6 | Open inventory, choose City and confirm |
 
 The combat camera faces the opponent. Settings and equipment chosen during a bout apply to the next fresh bout. Closing the inventory returns to pause with the old health, cooldowns and fighters intact. Starting a new match discards that bout. A guard has a short parry window, followed by a sustained block. Repeatedly tapping guard has a recovery delay. A buckler has the widest window and a kite shield absorbs the most damage. A block can fail when stamina runs out.
@@ -45,6 +46,14 @@ The rack loans all six basic melee weapons, three ranged weapons, two enchanted 
 
 A match is first to one, two or three wins. On victory, each required win pays 8, 15 or 24 practice coins by difficulty. Drills and stationary targets award no coins. The visitor starts each round with fresh flasks and a shared 5.75 second cooldown after drinking one. Health starts recovering after 5.5 seconds without damage at rest. Stamina and mana recover after 0.58 and 1.32 seconds without spending the resource. Enchanted weapons still work as physical weapons without mana.
 
+## Compare a strike in the combat study
+
+1. Equip a weapon and press **F7**. An independent three-second bout starts at half speed. The selected equipment, opponent and ground come from the live session. The test fighter earns no progress and the player’s original health and purse stay where they were.
+2. Use the arrows to choose a row and change its value. Try **Heavy** against a stationary opponent. Pause with **Space** just after impact. Add 20 percentage points to the piercing bonus and compare the damage at that same instant. Press **Tab** to switch between settings A and B. The thin tick on a slider shows the other setting.
+3. Use **,** and **.** to scrub backwards and forwards by 1/120 s. **Shift** steps twelve frames or changes a slider five increments. **Home** returns to the start. Try the live AI response, rotate the camera and compare the lighting. **R** resets the selected bank.
+4. **S** writes the active settings, playhead and measurements to `Saved/HagiaSophia/YardStudy.json`. **L** loads the settings and playhead against the current equipment, even if you have changed weapons. The recorded stats, trainer and weapon names are for comparison only. A previous copy is kept in `.bak`. A review shot uses its own folder.
+5. **F7** or **Esc** closes the study. An ongoing bout remains paused until you resume. For repeatable projectile comparisons the study fires from a fixed body-relative point. Normal combat takes its release position from the animated hand or weapon. Check projectile alignment in a real duel as well.
+
 ## Persistence and testing
 
 The game stores equipment, owned pieces, points, spell order, training settings, victories, defeats and purse under `Saved/HagiaSophia/BronzeYard.json` in the game's active profile. Use `-NoYardSave` for an isolated practice session. A malformed save puts that session in read-only mode. Preserve both the original and its `.bak` when investigating. Camera reviews use a unique `-UserDir` and cannot advance the personal profile.
@@ -55,6 +64,7 @@ From the repository root, use `Develop.cmd CheckYard`. To inspect an installed W
 $yard = '.\Constantinople1150\District\Tools\Yard.ps1'
 & $yard -Shot Check
 & $yard -Shot TestVisit -Frames 360 -Step 15
+& $yard -Shot TestBench -Frames 420 -Step 15
 & $yard -Shot TestKnot -Frames 1190 -Step 30
 & $yard -Shot TestGear -Frames 660 -Step 10
 & $yard -Shot TestMenu -Frames 600 -Step 30 -Portuguese

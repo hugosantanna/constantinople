@@ -2,6 +2,7 @@
 #include "YardMenu.h"
 #include "YardAudio.h"
 #include "YardJournal.h"
+#include "YardStudio.h"
 #include "Misc/Paths.h"
 
 // Exercise the live fixed-step actions, including projectile travel and AI.
@@ -16,6 +17,7 @@ bool FYard::Verify(FString& Report)
         if(!OK){Pass=false;Report+=TEXT("FAILED ")+Hint+TEXT("\n");}
     };
     Require(FYardAudio::Verify(Report),TEXT("yard audio"));
+    Require(FYardReview::Verify(Report),TEXT("combat study"));
     if(!ProfileFile.IsEmpty())Require(FYardJournal::Verify(Report,FPaths::GetPath(ProfileFile)),TEXT("blue knot"));
     FYard G;
     G.TestOnly=true;G.SaveEnabled=G.Sound=false;G.Init();

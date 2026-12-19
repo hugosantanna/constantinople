@@ -20,7 +20,7 @@ void ADistrictMode::YardFilm(FName Shot,int32 Frame,AVisitor* V,APlayerControlle
     if(First)
     {
         bFlying=false;
-        bPhotograph=Shot!="Map"&&Shot!="Well";
+        bPhotograph=Shot!="Map"&&Shot!="Well"&&Shot!="Reading";
         bMap=bOptions=bHelp=bSignsHidden=false;
         bSources=bMapPad=false;
         Intro=ArrivalFade=NoticeSeconds=FlightNotice=0.f;
@@ -90,6 +90,18 @@ void ADistrictMode::YardFilm(FName Shot,int32 Frame,AVisitor* V,APlayerControlle
         Rail(150,{-51.8,120.7,37.1},{-48.2,131.,43.4},{2.1,-87.8,0.},{-7.5,-88.9,0.},78.f,73.f);
         return;
     }
+    if(Shot=="Balance"||Shot=="Knot")
+    {
+        // Two independent returns to the street. The journal's actual
+        // settlement determines which sign is present in the world.
+        if(Shot=="Balance")
+            Rail(126,{-138.18184,130.75436,1.221},{-137.04912,131.41954,1.286},
+                {-.304,45.286,0.},{3.405,51.893,0.},57.f,31.f);
+        else
+            Rail(126,{-175.16248,156.23936,1.203},{-176.19915,158.66337,1.219},
+                {-2.422,97.317,0.},{6.586,86.025,0.},58.f,35.f);
+        return;
+    }
 
     auto Stand=[&](FVector Ground,double Pitch,double Yaw,float Lens)
     {
@@ -106,6 +118,20 @@ void ADistrictMode::YardFilm(FName Shot,int32 Frame,AVisitor* V,APlayerControlle
     }
     auto* Crowd=Pedestrians.Get();
     auto* Goods=Market.Get();
+    if(Shot=="Reading")
+    {
+        // The survey mark from PlaqueText / ReadSenate. Keep the same
+        // sight and distance checks a visitor must pass before pressing E.
+        if(First)Stand({29.472,94.566,-.34},-4.,-24.,Preferences.Get(RegiaGuide::Lens));
+        const double U=Ease(-9,21);
+        PC->SetControlRotation(FRotator(-4.-13.*U,-24.-9.*U,0.));
+        FindSite(V,PC,Dt);
+        if(Frame>=21&&Reading<0&&Nearby>=0&&UsePlaque(V,true,false,false))
+            UE_LOG(LogTemp,Display,TEXT("REGIA film read frame=%d plaque=%d"),Frame,Reading);
+        if(Frame==FilmLength-1)
+            UE_LOG(LogTemp,Display,TEXT("REGIA film guide plaque=%d"),Reading);
+        return;
+    }
     if(Shot=="Market")
     {
         if(First)Stand({-168.035,128.979,-.46},2.24,-25.55,79);
@@ -130,7 +156,11 @@ void ADistrictMode::YardFilm(FName Shot,int32 Frame,AVisitor* V,APlayerControlle
         const FVector StandAt=Base+FVector(-49.146,23.021,-.041).RotateAngleAxis(-16.15,FVector::UpVector);
         const FVector To=FVector(.216,1.789,-.21).RotateAngleAxis(-16.15,FVector::UpVector);
         if(First)Stand(StandAt,To.Rotation().Pitch,To.Rotation().Yaw,65);
-        PC->SetControlRotation(To.Rotation()+FRotator(0.,2.8*Ease(17,137),0.));
+        // Leave the right half clear for the final entry. Keep the
+        // ordinary greeting centred on the native well conversation.
+        const double U=Ease(17,137);
+        const FRotator Offset=FilmShot=="Journal"?FRotator(-1.55,14.45-.85*U,0.):FRotator(0.,2.8*U,0.);
+        PC->SetControlRotation(To.Rotation()+Offset);
         V->Sight->SetFieldOfView(float(65.-7.*Ease(3,145)));
         // The review bypasses Move. Refresh the counter's distance here
         // too, so returning to the well releases the bakery interaction.

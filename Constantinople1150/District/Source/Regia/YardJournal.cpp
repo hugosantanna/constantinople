@@ -185,6 +185,7 @@ bool FYardJournal::Handle(APlayerController& PC,bool& PT,bool Available)
 
 bool FYardJournal::Verify(FString& Report,const FString& Directory)
 {
+    if(!VerifyTrace(Report))return false;
     for(int32 PathIndex=0;PathIndex<2;++PathIndex)
     {
         const bool PT=PathIndex!=0;

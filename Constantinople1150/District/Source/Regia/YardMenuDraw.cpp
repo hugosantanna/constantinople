@@ -315,8 +315,8 @@ struct FPanel final : FPaint
             const bool HotReset=Target(Half-Size*.5f,742,Size,39,{"view",NAME_None});
             Plate(Half-Size*.5f,742,Size,39,HotReset?Gold:Edge,Ink,15);
             const FString Camera=Menu.Controller?YARD("Right stick   /   Turn and zoom","Analógico direito   /   Girar e aproximar"):
-                Menu.Keyboard?YARD("A D   Turn    /    W S   Zoom","A D   Girar    /    W S   Aproximar"):
-                YARD("Drag to turn    /    Scroll to zoom","Arraste para girar    /    Roda para aproximar");
+                Menu.Keyboard?YARD("A D   Turn    /    W S   Zoom    /    F7   Study","A D   Girar    /    W S   Zoom    /    F7   Estudo"):
+                YARD("Drag to turn    /    Scroll to zoom    /    F7   Study","Arraste para girar    /    Roda para zoom    /    F7   Estudo");
             Mid(HotReset?FString(YARD("Reset view","Restaurar visão")):Camera,Half,762,18.5f,HotReset?Gold:Mist,Size-30);
         }
     }

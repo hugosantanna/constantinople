@@ -90,7 +90,7 @@ void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fig
             Part.Id=Id;
             Part.Draw=0.f;
         }
-        if(Slot=="weapon"&&YardForge::Launcher(Id)&&FMath::Abs(Figure.Draw-Part.Draw)>.0005)
+        if(Slot=="weapon"&&YardForge::Launcher(Id)&&(Figure.Seek?float(Figure.Draw)!=Part.Draw:FMath::Abs(Figure.Draw-Part.Draw)>.0005))
         {
             YardForge::Draw(*Mesh,Id,Figure.Draw);
             Part.Draw=float(Figure.Draw);
@@ -210,6 +210,8 @@ void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt)
         // Match reactions to the authoritative hit, including a successful
         // parry that has already replaced the attacker's action with stagger.
         const auto& Other=Game.Fighters[1-Side];
+        Figure.Seek=Game.TestOnly&&Dt<=0.f;
+        if(Figure.Seek)Figure.CheckedGap=0.;
         Figure.Gap=FVector::Dist2D(Fighter.Feet,Other.Feet);
         Figure.HasGuard=Other.Guarding;
         Figure.OpposingShield=Other.Shield();
