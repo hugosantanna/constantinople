@@ -310,7 +310,17 @@ void FYard::UpdateCamera(float Dt,float Aspect)
         float Height=288.f/PreviewZoom,Azimuth=PreviewYaw;
         Target=A.Feet+FVector(0,0,84.+(PreviewZoom-1.)*41.);
         if(Menu)Menu->InspectCamera(*this,Dt,Target,Height,Azimuth);
-        const float Distance=Height*Aspect/(2.f*FMath::Tan(FMath::DegreesToRadians(.5f*Lens)));
+        // The visitor camera keeps vertical FOV from the 16:9 reference lens.
+        // Reserve the actual opening between the two socket columns. A round
+        // shield and its raised rim need 454 of the menu's 900 design units.
+        const float CanvasWidth=FMath::Clamp(Aspect*900.f,1240.f,1800.f);
+        const float SidePanel=FMath::Clamp(CanvasWidth*.267f,354.f,453.f);
+        const float Opening=CanvasWidth-2.f*(30.f+SidePanel);
+        const float Inset=FMath::Min(75.f,Opening*.105f);
+        const float Gap=Opening-2.f*Inset-FMath::Clamp(Inset*.94f,54.f,68.f);
+        const float MenuScale=FMath::Clamp(Aspect*900.f/1240.f,.25f,1.f);
+        const float Clearance=FMath::Max(1.f,454.f/(MenuScale*Gap));
+        const float Distance=Height*(16.f/9.f)*Clearance/(2.f*FMath::Tan(FMath::DegreesToRadians(.5f*Lens)));
         const FRotator Orbit(-4.,A.Yaw+Azimuth+180.f,0);
         Eye=Target-Orbit.Vector()*Distance;View=Orbit;
     }

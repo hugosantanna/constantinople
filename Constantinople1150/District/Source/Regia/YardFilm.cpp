@@ -142,10 +142,18 @@ void ADistrictMode::YardFilm(FName Shot,int32 Frame,AVisitor* V,APlayerControlle
         const double U=Ease(-9,21);
         PC->SetControlRotation(FRotator(-4.-13.*U,-24.-9.*U,0.));
         FindSite(V,PC,Dt);
+        // Store both observations with the capture. Shipping builds may
+        // strip the diagnostic log even when the game opens the plaque.
         if(Frame>=21&&Reading<0&&Nearby>=0&&UsePlaque(V,true,false,false))
+        {
+            FilmNotes+=FString::Printf(TEXT("REGIA film read frame=%d plaque=%d\n"),Frame,Reading);
             UE_LOG(LogTemp,Display,TEXT("REGIA film read frame=%d plaque=%d"),Frame,Reading);
+        }
         if(Frame==FilmLength-1)
+        {
+            FilmNotes+=FString::Printf(TEXT("REGIA film guide plaque=%d\n"),Reading);
             UE_LOG(LogTemp,Display,TEXT("REGIA film guide plaque=%d"),Reading);
+        }
         return;
     }
     if(Shot=="Market")
