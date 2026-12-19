@@ -62,3 +62,33 @@ camera actually sees. `scenicTravelM` sums movement while submitted and
 excludes repositioning on entry. `scenicEntries`, `scenicRebinds`,
 `scenicQueries` and `scenicPoses` track streaming work. The normal crowd
 trace and gameplay interaction metrics still describe the original roster.
+
+## Lykos
+
+Registering all four Lykos costumes enables the district replacement.
+Loading a scene without any of them keeps the original street stream. A
+partial registration fails the bake. The extended stream stores the crypt
+origin and maximum spread distance in centimetres. Its day and night
+counts describe separate schedules, with the total stored identities
+listed in the checks report.
+
+The daytime routes end at surveyed house thresholds. Homecoming begins
+50 seconds before the regular 720-second day ends. The shells have no
+playable interiors, so each resident leaves the visible population at the
+door. A jump directly to night removes all of them immediately. Only the
+night cast uses the district’s through roads after that point. Roads
+crossing the boundary have separate circuits on each side. The harbour,
+protected sites, commercial squares and playable crypt compound are
+excluded from the wave.
+
+The district mode supplies `LykosSpread` from 0 to 1 after the first
+group leaves the source. Exposure is delayed by distance and a small
+individual offset. Only the five dedicated creature finishes use custom
+primitive float 0 as a screen-door dissolve. The default value of zero
+leaves the source actors solid. The same clock reverses the wave at dawn.
+
+`LykosStreets` compares eight paired views at 1.65 seconds per stop.
+The aerial inspection settles the wave immediately. Use an ordinary sky
+transition to inspect the spread itself. Check `lykosWrongHour=0` and
+positive `lykosDayPeak` and `lykosDeadPeak`. The arrival counter only
+includes returns witnessed by a camera during a continuous dusk.

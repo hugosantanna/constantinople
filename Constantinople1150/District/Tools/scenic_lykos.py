@@ -39,6 +39,27 @@ def reservations():
     return shp.union_all([shp.box(*COMPOUND),*[shp.Polygon(r['polygon']) for r in sites.reservations()]])
 
 
+def inspection_route():
+    """Paired fixed aerial and low road views at both ends of the district."""
+    from stonework import inspection,stop
+    sites = [
+        ('Approach',-4248.,739.,22.,-21.,137.,74.),
+        ('UpperLane',-4138.8046,826.3903,2.40,-2.,-74.625,76.),
+        ('Valley',-3274.,863.,20.,-14.,-35.,75.),
+        ('WestRoad',-3164.0461,813.6347,4.60,-4.,146.328,76.),
+        ('Courts',-1880.,396.,35.,-28.,-103.,79.),
+        ('NorthRoad',-2030.0056,345.8795,2.40,-2.,-78.18,76.),
+        ('EastLane',-1466.6363,120.8483,2.40,-2.,-117.363,76.),
+        ('LowerSlope',-2260.,2181.,52.,-26.,-77.,82.)]
+    views = []
+    for night in (False,True):
+        for name,x,y,rise,pitch,yaw,lens in sites:
+            z = round(float(land.ground_z(x,y))+rise-1.699,5)
+            views.append(stop(name+('Night' if night else 'Day'),x,y,z,pitch,yaw,1.65,True,night)+[lens])
+    inspection('LykosStreets',views)
+    return views
+
+
 class Layout:
     def __init__(self,survey,actors,meshes):
         self.ward = territory()
