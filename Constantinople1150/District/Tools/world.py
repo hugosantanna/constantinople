@@ -153,5 +153,8 @@ def world():
     from produce import stock
     stock(book)
     sounds()
-    publish(streetFrame(None).pt(-47.,1.,0.),(4,-14),(-35,-71),dict(population(os.environ.get('REGIA_RESIDENTS')=='1'),parcels=PARCELS,wares=book))
+    from scenic_population import build as scenic_population
+    cast=population(os.environ.get('REGIA_RESIDENTS')=='1')
+    cast['scenicPopulation']=scenic_population(cast,mesh_records)
+    publish(streetFrame(None).pt(-47.,1.,0.),(4,-14),(-35,-71),dict(cast,parcels=PARCELS,wares=book))
 if __name__=='__main__':world()

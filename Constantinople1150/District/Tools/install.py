@@ -535,6 +535,12 @@ if people:
     ensemble=spawn(u.Passers,'Inhabitants')
     count=ensemble.cast_residents(people,str(data/world.get('motions','Motions.regiaanim')),str(data/'Visits.regiapath'))
     req(count==world['population'],'resident count mismatch')
+    if world.get('scenicPopulation'):
+        scenic=world['scenicPopulation']
+        courses=data/scenic['file']
+        req(hashlib.sha256(courses.read_bytes()).hexdigest()==scenic['sha256'],'stale scenic courses')
+        req(ensemble.cast_scenic(str(courses))==scenic['count'],'scenic resident count mismatch')
+        info('scenic residents '+str(scenic['count'])+' day, '+str(scenic['night'])+' night')
     if world.get('watch'):
         req(ensemble.equip_torches(meshes['PineBrand'],world['watch']),'torch bearer route mismatch')
         info(str(len(world['watch']))+' torch bearers at dusk')
