@@ -57,7 +57,7 @@ def restore_raw(name,sig,info):
     stamps=json.loads(audit.read_text('utf8'))
     if stamps['raw']!=sig or digest(raw_bytes(name))!=stamps['output']:return False
     data=path.read_bytes()
-    if digest(json.dumps(info,sort_keys=True).encode()+data)!=sig:return False
+    if not matches_piece(name,info,data,sig):return False
     writebytes(DATA/(name+'.regia'),data)
     return True
 

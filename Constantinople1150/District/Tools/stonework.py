@@ -61,6 +61,22 @@ def lamp(p,kind='Oil',lumens=100,radius=563,temp=2400):
     lights.append([*p,kind,lumens,radius,temp])
 chunks=[]
 mesh_records={}
+def matches_piece(name,info,payload,signature):
+    # The pier's water contacts are a separate, non-mesh table. A skiff's
+    # collision cloud has its own second digest in ships.py. Validate both
+    # conventions so these assets can safely be used for staged bakes.
+    def stamp(row):
+        return digest(json.dumps(row,sort_keys=True).encode()+payload)
+    if stamp(info)==signature:
+        return True
+    if name=='TimberPier' and 'wetSupports' in info:
+        return stamp({k:v for k,v in info.items() if k!='wetSupports'})==signature
+    if name in ('LittleCoaster','MarketSkiff0','MarketSkiff1','MarketSkiff2') and len(info.get('convex',()))==1:
+        original=stamp({k:v for k,v in info.items() if k!='convex'})
+        return digest((original+json.dumps(info['convex'][0],separators=(',',':'))).encode())==signature
+    return False
+
+
 def place(name,xyz=(0.,0.,0.),yaw=0,scale=(1.,1.,1.),limit=0,static=True,style=''):
     if isinstance(scale,(float,int)):scale=(scale,)*3
     chunks.append([name,*[round(float(t),5) for t in (*xyz,yaw,*scale,limit)],static,style])
