@@ -118,6 +118,8 @@ public:
     UFUNCTION(BlueprintCallable, Category="Residents")
     int32 CastResidents(const TArray<USkeletalMesh*>& People,const FString& Motions,const FString& Routes);
     UFUNCTION(BlueprintCallable, Category="Residents")
+    int32 CastScenic(const FString& Courses);
+    UFUNCTION(BlueprintCallable, Category="Residents")
     bool EquipTorches(UStaticMesh* Model,const TArray<int32>& Walkers);
     virtual void BeginPlay() override;
     virtual void Tick(float Dt) override;
@@ -148,6 +150,12 @@ private:
     UPROPERTY() TArray<TObjectPtr<USkeletalMesh>> Models;
     UPROPERTY() TArray<uint8> Animation;
     UPROPERTY() TArray<uint8> Visits;
+    UPROPERTY() TArray<uint8> ScenicCourses;
+    TSharedPtr<struct FRegiaScenic> Scenic;
+    void StartScenic();
+    void TickScenic(ADistrictMode* Mode,APlayerController* PC,const FVector& Eye,float Fov,
+                    int32 Regular,float Dt,bool Aerial,bool Evening);
+    FString ScenicReport() const;
     UPROPERTY() TObjectPtr<UStaticMesh> TorchMesh;
     UPROPERTY() TArray<int32> Watch;
     void Extinguish(FNeighbour& N);

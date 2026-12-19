@@ -255,6 +255,7 @@ void APassers::BeginPlay()
     PreparePortraits();
     bStudy=FParse::Param(FCommandLine::Get(),TEXT("StudyPeople"));
     bAudit=FParse::Param(FCommandLine::Get(),TEXT("CheckCrowd"));
+    StartScenic();
     if(auto* Mode=GetWorld()->GetAuthGameMode<ADistrictMode>())
     {
         Mode->Pedestrians=this;
@@ -461,6 +462,7 @@ FString APassers::MotionReport() const
         if(N.Home.bIndoors)++Inside;
     }
     FString Play;
+    Play+=ScenicReport();
     for(int32 J=0;J<Games.Num();++J)
         Play+=FString::Printf(TEXT("game.%d=%d,%d\n"),J,Games[J].Handovers,Games[J].Footfalls);
     Play+=FString::Printf(TEXT("cooperStrikes=%d\nsweepingFrames=%d\nbaleFrames=%d\npitcherFrames=%d\nbaleMetres=%.3f\npitcherMetres=%.3f\n"),Strikes,BroomFrames,PorterFrames,JugFrames,PorterTravel*.01,JugTravel*.01);
@@ -476,6 +478,7 @@ FString APassers::MotionReport() const
 
 #include "SquarePlay.inl"
 #include "StreetPassing.inl"
+#include "ScenicCrowd.inl"
 
 void APassers::Move(FNeighbour& N,const FVector& Eye,bool Evening,float Dt)
 {
@@ -1087,6 +1090,7 @@ void APassers::Tick(float Dt)
     }
     if(Mode&&HasVisitor())PlayVisitor(Visitor,Mode,Dt);
     MaxVisible=FMath::Max(MaxVisible,VisibleCount);
+    if(Scenic)TickScenic(Mode,PC,Eye,Fov,VisibleCount,Active?Dt:0.f,Aerial,Evening);
     if(bAudit)SampleCrowd(Mode,PC,Walker,Dt);
     if(bAudit&&Time>NextCheck)
     {
