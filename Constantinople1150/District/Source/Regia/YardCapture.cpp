@@ -410,6 +410,10 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         if(Yard){Key(226,EKeys::Escape);Key(242,EKeys::Escape);}
         Key(260,EKeys::B);Key(280,EKeys::F6);Key(299,EKeys::B);
         Key(314,EKeys::J);Key(327,EKeys::Enter);Key(344,EKeys::J);
+        // B takes the visitor to Mangana while the map is open. A repeat
+        // after travel must not reopen the yard on the newly visible street.
+        Key(352,EKeys::M);Key(354,EKeys::B,3);
+        if(F==356)PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::B,IE_Repeat,1.f));
         auto Check=[&](int32 At,bool OK,const TCHAR* Note)
         {
             if(F!=At)return;
@@ -436,6 +440,17 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         Check(322,Journal&&Journal->Open&&Journal->Stage==0,TEXT("open journal"));
         Check(334,Journal&&Journal->Open&&Journal->Stage==1,TEXT("accept the case"));
         Check(351,Journal&&!Journal->Open,TEXT("close journal"));
+        Check(354,bMap&&!Yard&&PC->bShowMouseCursor,TEXT("open city map"));
+        Check(356,!bMap&&!Yard&&MapIndex==10&&!PC->bShowMouseCursor,TEXT("map B selects Mangana"));
+        if(F==359)
+        {
+            // The surveyed deck allows a 108 cm landing search around the pin.
+            const FVector Landing=V->GetActorLocation();
+            const FVector Pier=FVector(476.289625,-410.582252,-32.932)*100.;
+            Check(359,!bMap&&!Yard&&!PC->IsInputKeyDown(EKeys::B)&&!PC->bShowMouseCursor&&
+                FVector::Dist2D(Landing,Pier)<109.&&FMath::Abs(Landing.Z-Pier.Z-90.)<17.,
+                TEXT("on foot at Mangana"));
+        }
     }
     else if(Yard)
     {

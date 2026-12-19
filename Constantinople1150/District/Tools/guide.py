@@ -318,13 +318,20 @@ def help_card(pt):
     g.rect(12,12,962,932,'#102326f5')
     g.rect(24,24,938,908,None,'#846844',1)
     g.text('CONSTANTINOPLA   /   1150' if pt else 'CONSTANTINOPLE   /   1150',74,84,22,GOLD,weight=620,tracking=3.5)
-    g.text('Explorar Santa Sofia' if pt else 'Explore Hagia Sophia',72,143,57,IVORY,'title',610)
+    title=g.text('Explorar a cidade' if pt else 'Explore the city',72,143,54,IVORY,'title',610)
+    assert 72+title<505
     g.key('Shift + L',535,84,32)
     g.text('Pausar o tempo' if pt else 'Pause time',678,84,23,MUTED,weight=510)
+    g.key('B',535,143,32)
+    yard=g.text('Pátio de Bronze' if pt else 'Bronze Yard',581,142,23,LIGHT,weight=560)
+    assert 581+yard<749
+    g.key('J',764,143,32)
+    journal=g.text('Diário' if pt else 'Journal',810,142,23,LIGHT,weight=560)
+    assert 810+journal<927
     g.rule(201,74,837)
     entries=[
         [('W A S D','Walk','Andar'),('Mouse','Look around','Olhar ao redor'),('Shift','Run','Correr'),('Ctrl','Walk slowly','Andar devagar'),('RMB','Hold + wheel to zoom','Segure e role p/ zoom'),('R','Back to the shops','Voltar às lojas')],
-        [('M','District map','Mapa do bairro'),('0 – 9','Travel on the map','Viajar pelo mapa'),('L','Change time of day','Mudar a hora'),('Tab','Hide guides','Ocultar texto'),('P','Português','English'),('Esc','Back or quit','Voltar ou sair')]]
+        [('M','District map','Mapa do bairro'),('0–9, B','Travel on the map','Viajar pelo mapa'),('L','Change time of day','Mudar a hora'),('Tab','Hide guides','Ocultar texto'),('P','Português','English'),('Esc','Back or quit','Voltar ou sair')]]
     for i,group in enumerate(entries):
         for j,(key,en,br) in enumerate(group):
             x=74+i*438;y=253+j*60

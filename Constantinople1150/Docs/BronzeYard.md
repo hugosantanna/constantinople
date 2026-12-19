@@ -10,6 +10,7 @@ This is an optional action RPG in [Regia](../District/Regia.uproject), the Unrea
 4. Press **I** to compare equipment. Choose an item to preview it. **E** applies the selection. Previewing a spear shows the loss of your shield. Return to a one-handed weapon to use the off hand again.
 5. Press **B** to return to your previous spot. Training has a separate purse. Money spent on gear never reduces the money for bread.
 6. On foot, press **J** for [The Blue Knot](TheBlueKnot.md). The optional case connects two witnesses, a bread purchase and Leon's training. You can clear the baker by either route and earn one of two seals.
+7. To visit [the Mangana landing](Mangana.md), press **M**, then **B** with the map open. Release **B** after travelling. A new **B** press on foot opens the yard. The **H** panel distinguishes the street and map controls in English and Portuguese.
 
 ## Controls
 
@@ -87,7 +88,9 @@ $yard = '.\Constantinople1150\District\Tools\Yard.ps1'
 & $yard -Shot Guard -Frames 210 -Step 3 -Mix
 ```
 
-`TestVisit` sends simulated keys to the Unreal player controller inside the game process. `TestPad` follows a player from their first shield swap to an interrupted practice session. Its simulated right-stick inputs turn and zoom the shield at frame 49 and restore the orbit by frame 56. Check the close-up on frame 60 and the spellbook on frame 75. R3 swaps the combat shoulder and Q restores it at checks 151 and 171. The remaining checks cover releasing guard while paused, keeping spent mana and staging an axe for the next bout without changing the current sword. Check physical gamepads separately for drift, dead zones and disconnects.
+`TestVisit` sends simulated keys to the Unreal player controller inside the game process. It enters the yard from a sleeping street, verifies the same time on return, opens the journal, accepts a case and closes it. Frames 352–359 test the map and a held **B** through arrival at Mangana. Check the landing against the final row of `Destinations.inl` if the pier moves.
+
+`TestPad` follows a player from their first shield swap to an interrupted practice session. Its simulated right-stick inputs turn and zoom the shield at frame 49 and restore the orbit by frame 56. Check the close-up on frame 60 and the spellbook on frame 75. R3 swaps the combat shoulder and Q restores it at checks 151 and 171. The remaining checks cover releasing guard while paused, keeping spent mana and staging an axe for the next bout without changing the current sword. Check physical gamepads separately for drift, dead zones and disconnects.
 
 `TestBench` exercises the F7 controls and returning to the city. `TestKnot` chooses the balance in English and the knot in Portuguese for test coverage. Either choice is available in both languages during play. Each of these reviews requires the final in-game action in `result.txt`. Earlier builds could write a complete set of stills for a shot they did not understand.
 

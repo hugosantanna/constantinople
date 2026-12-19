@@ -482,7 +482,10 @@ void ADistrictMode::Tick(float Dt)
             }
             if(FreeHands&&!bPhotograph)Journal->Flash=FMath::Max(0.f,Journal->Flash-Dt);
         }
-        if((!Yard||!Yard->Active())&&!bInBackground&&(bOpenYard||PC->WasInputKeyJustPressed(EKeys::B)||
+        // B is the pier shortcut on the map. Give M priority when
+        // opening the map and selecting the pier in the same frame.
+        const bool YardKey=PC->WasInputKeyJustPressed(EKeys::B)&&!PC->WasInputKeyJustPressed(EKeys::M);
+        if((!Yard||!Yard->Active())&&!bInBackground&&(bOpenYard||YardKey||
            PC->WasInputKeyJustPressed(EKeys::F6)||(PC->WasInputKeyJustPressed(EKeys::Gamepad_LeftThumbstick)&&
            !PC->IsInputKeyDown(EKeys::Gamepad_RightShoulder)))
            &&FreeHands&&Pedestrians.IsValid()&&Pedestrians->HasVisitor())

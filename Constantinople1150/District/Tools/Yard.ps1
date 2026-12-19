@@ -81,7 +81,7 @@ if($Shot -eq 'Check'){
     # observable game action, including the correct reward for each route.
     $reward=if($Portuguese){'Knot'}else{'Balance'}
     $lastAction=@{
-        TestVisit='351 close journal'
+        TestVisit='359 on foot at Mangana'
         TestPad='353 return to walk'
         TestBench='408 close on foot'
         TestKnot="equipped=$reward"
