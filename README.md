@@ -1,55 +1,92 @@
 # Constantinople · 1150
 
-We are rebuilding the entire city of Constantinople for a visitor on foot. **Hagia Sophia and the streets around it are the first playable district.** Each new monument, workshop, house and stretch of road adds to the same city.
+**Walk through Byzantine Constantinople around 1150.** Follow the shops along the Mese, cross the Augustaion and step inside Hagia Sophia. We’re reconstructing the city one district at a time.
 
-[Project scope](PROJECT_SCOPE.md) · [Build and explore](Constantinople1150/README.md) · [Production plan](Constantinople1150/Docs/MASTER_PLAN.md) · [Historical evidence](Constantinople1150/Docs/HISTORICAL_SOURCES.md)
+[Explore the district](#walk-the-district) · [Historical sources](Constantinople1150/Docs/HISTORICAL_SOURCES.md) · [Current scope](PROJECT_SCOPE.md#current-phase-and-stopping-point) · [Build on Windows](Constantinople1150/README.md#source-checkout-on-windows)
 
-![The Augustaion and Hagia Sophia in the 1150 district](Constantinople1150/Preview/Augustaion.png)
+![View up from the nave of Hagia Sophia, with the arcades, hanging lamps, gold apse and a ring of light below the dome](Constantinople1150/Preview/Nave89.png)
 
-## Windows 89
+*Hagia Sophia from the nave, Unreal Engine, build 89. The image of Christ at the crown of the dome and the six-winged figures below are artistic interpretations.*
 
-Stand below the [bronze doors at Hagia Sophia](Constantinople1150/Preview/Vestibule89.png) and look up. On the left, Justinian carries a model of the church. On the right, Constantine holds a walled city. Press **M**, then **1**, and turn right in the long entrance hall. Go through the bronze doors and turn around.
+## Hagia Sophia in photographs and in the model
 
-![The reconstructed offering mosaic above the bronze doors](Constantinople1150/Preview/Offering89.png)
+### The offering above the bronze doors
 
-Press **M**, then **3** to buy bread, or **M**, then **0** to meet the neighbours by the well. Along the Mese, you can [pick up goods at a fruit stall](Constantinople1150/Preview/Market89.png). [Visit the district](Constantinople1150/README.md#walking-through-build-89) · [Rebuild on Windows](Constantinople1150/README.md#source-checkout-on-windows)
+Walk through the [bronze doors](Constantinople1150/Preview/Vestibule89.png) at the south end of the entrance hall. Turn around and look up. On the left, **Justinian** presents a model of Hagia Sophia to the Virgin and Child. On the right, **Constantine** presents the walled city.
 
-## Windows 88
-
-Follow the aisle toward the sanctuary, look up at the curve of the gold mosaic, then press **E** at the Holy Table to inspect the double-barred relic. [See the corrected arcade and the relic](Constantinople1150/README.md#inside-hagia-sophia-in-build-88) or [rebuild the game](Constantinople1150/README.md#source-checkout-on-windows).
-
-## A walk from the Mese
-
-Start under the porticoes. Look into the shops, follow the side streets to a courtyard, then cross the Augustaion and walk through the doors of Hagia Sophia. The Windows build has a map, daylight and evening lighting, English and Brazilian Portuguese controls, and a saved viewpoint.
-
-| Shops along the Mese | A residential street |
+| Southwest vestibule · Istanbul, 2018 | Reconstructed mosaic · Windows 89 |
 | --- | --- |
-| ![Low light along the Mese](Constantinople1150/Preview/DawnApproach.png) | ![Sunlit lane between houses](Constantinople1150/Preview/Court.png) |
+| [![The surviving mosaic with the two emperors on either side of the Virgin and Child](Constantinople1150/Preview/Offering2018.jpg)](https://commons.wikimedia.org/wiki/File:2._Southwestern_entrance_mosaic,_Hagia_Sophia,_10th_century_CE._Istanbul,_Turkey.jpg) | [![The newly painted mosaic fitted into the lunette above the bronze doors](Constantinople1150/Preview/Offering89.png)](Constantinople1150/Preview/Offering89.png) |
 
-![Inside Hagia Sophia looking towards the sanctuary](Constantinople1150/Preview/FromWest.png)
+*Photograph by [Osama Shukir Muhammed Amin FRCP(Glasg)](https://commons.wikimedia.org/wiki/File:2._Southwestern_entrance_mosaic,_Hagia_Sophia,_10th_century_CE._Istanbul,_Turkey.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).*
 
-The opening view follows a traveller in a madder mantle. Press **V** to see through the traveller’s eyes, **E** at one of 18 bronze stands to learn about a place, or **F3** to adjust the light. [Compare the light from the street](Constantinople1150/Preview/LightDesk.png).
+The [surviving mosaic](https://www.sussex.ac.uk/byzantine/mosaic/view/structure/id/1) gives us the subject and arrangement. We made [new artwork](Constantinople1150/District/Art/Original/Prompts/Vestibule.md) for the curved panel, set the Greek titles and checked what visitors can see past the open doors.
 
-Press **G** to inspect the vaults, roofs and streets in the Unreal build. **T** brings the traveller to a clear floor below. **G** returns to where you left him. [Inspection and screenshot controls](Constantinople1150/README.md#inspecting-the-district)
+### The north window wall
 
-## The bakery
+Look below the windows, just above the gallery. The photograph shows **John Chrysostom** and **Ignatios of Antioch**. In the [closer view of the model](Constantinople1150/Preview/Bishops89.png), count from the left to find them in the fourth and fifth arches.
 
-At the eastern end of the street, one worker kneads dough, another tends a brick oven and a seller serves a customer. This is a proposed everyday setting. The exact shop, its occupants and their routines are conjectural.
-
-| Kneading at the workbench | Turning a loaf in the oven |
+| North wall detail · Istanbul, 2013 | The full north wall · Windows 89 |
 | --- | --- |
-| ![Hands pressing dough](Constantinople1150/Preview/Kneader.png) | ![Baker with a wooden peel](Constantinople1150/Preview/Oven.png) |
+| [![Two surviving bishop mosaics below the windows on the north wall](Constantinople1150/Preview/NorthWall2013.jpg)](https://commons.wikimedia.org/wiki/File:Hagia_Sophia_2013-03-17y.jpg) | [![The reconstruction seen from the nave, with seven arched recesses below two tiers of windows](Constantinople1150/Preview/NorthWall89.png)](Constantinople1150/Preview/NorthWall89.png) |
 
-[Watch the workers in motion](Constantinople1150/Preview/Bakery.mp4). Walk up to the seller, press **E** and examine the loaf in your hands. Press **V** to switch between shoulder and eye-level views.
+*Photograph by [Rabe!](https://commons.wikimedia.org/wiki/File:Hagia_Sophia_2013-03-17y.jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).*
 
-| A purchase | Bread in the hand |
+There are seven portraits on each side of the nave in the reconstruction. Three on the north wall have substantial surviving mosaic evidence. Our [guide to all fourteen portraits](Constantinople1150/Docs/Tympana.md) distinguishes surviving details, identities supported by historical records and figures whose names remain unknown.
+
+## Restoring a monument in 3D
+
+A low viewpoint in the aisle exposed a problem. The red marble arch cut through the gold vault. We rebuilt the lower arcade in each corner with [three arches that follow the curve](Constantinople1150/District/Tools/exedra.py). The [geometry check](Constantinople1150/District/Tools/renewalcheck.py) now measures about 46 cm of clearance in all four bays of the model.
+
+| Before · Build 87 | After · Build 88 |
 | --- | --- |
-| ![Receiving the loaf](Constantinople1150/Preview/Handoff.png) | ![Inspecting the crust](Constantinople1150/Preview/Loaf.png) |
+| ![The red marble arch intersects the mosaic ceiling](Constantinople1150/Preview/Crimson87.png) | ![The arcade follows the curve below the ceiling, leaving the mosaic band unbroken](Constantinople1150/Preview/Crimson88.png) |
 
-[See the bakery in daylight](Constantinople1150/Preview/Bakery.png) or [by lamplight](Constantinople1150/Preview/Dusk.png). These views come from development builds of the Unreal district.
+A digital restoration also has to show where the evidence runs out. The [1894 survey](https://www.gutenberg.org/files/66302/66302-h/66302-h.htm) and its [architectural drawings](Constantinople1150/Docs/lethaby-figures.html) help us distinguish square piers from round columns. The [gallery study](Constantinople1150/Docs/Galleries.md) records the dimensions we adopted. The [source notes](Constantinople1150/Docs/HISTORICAL_SOURCES.md) explain which colours, profiles and lost images we had to imagine.
 
-## Working on the city
+## From the Augustaion to the Mese
 
-- The [1150 project](Constantinople1150/) contains the [Unreal district](Constantinople1150/District/), [city study](Constantinople1150/City/Source/) and [source credits](Constantinople1150/CREDITS.md). Use Git LFS for the large assets.
-- Start with the [scope](PROJECT_SCOPE.md) for what is walkable, what is under construction and where the city will extend.
-- Use the [art direction](Constantinople1150/Docs/ART_DIRECTION.md) and [quality checks](Constantinople1150/Docs/QUALITY_CONTROL.md) when contributing a location or scene.
+[![Hagia Sophia and the reconstructed Column of Justinian above the porticoes of the Augustaion](Constantinople1150/Preview/Augustaion.png)](Constantinople1150/Preview/Augustaion.png)
+
+Outside the church, the **Column of Justinian** gives the square a landmark you can follow from the street. The original column and statue are lost. [Descriptions and a surviving drawing](https://www.thebyzantinelegacy.com/justinian-column) informed the reconstruction of the bronze horse and rider. The reliefs on the base and the proportions of the surrounding porticoes are our interpretation.
+
+| The Mese under the morning sun | A lane behind the shops |
+| --- | --- |
+| ![A traveller walking toward an arch between two rows of shopfronts](Constantinople1150/Preview/DawnApproach.png) | ![Timber upper floors, masonry walls and washing above a residential lane](Constantinople1150/Preview/Court.png) |
+
+Leave the [covered street](Constantinople1150/Preview/Mese.png) for the well, where neighbours gather and children play. At the [market](Constantinople1150/Preview/Market89.png), you can handle the goods. In the bakery, [watch one worker knead and another tend the oven](Constantinople1150/Preview/Bakery.mp4) while the seller serves the next customer. Press **E** at the counter to [buy a loaf](Constantinople1150/Preview/Handoff.png) and [examine the crust](Constantinople1150/Preview/Loaf.png). The shop layouts, residents and their routines are imagined.
+
+## Walk the district
+
+### Unreal Engine · Windows build 89
+
+Follow the traveller or press **V** to see through their eyes. Press **E** to interact and **G** to inspect the vaults and rooflines in flight. The upper gallery is closed to visitors on foot.
+
+| On the map | Where to look |
+| --- | --- |
+| **M** then **1** | Turn right in Hagia Sophia’s entrance hall and look back after crossing the bronze doors. |
+| **M** then **2** | In the [fountain court](Constantinople1150/Preview/Fountain88.png), count the two marble columns between each pair of brick piers. |
+| **M** then **3** | Enter the middle arch of the bakery, go left and wait for the customer to step aside. |
+| **M** then **0** | In daylight, look left for Anna and Leontios by the well. |
+
+[Walking guide](Constantinople1150/README.md#walking-through-build-89) · [Controls](Constantinople1150/Controls.txt) · [Inspection and photography](Constantinople1150/README.md#inspecting-the-district)
+
+### The guide inside the district
+
+Press **E** at any of the 18 bronze book stands. The guide tells you what stood there, when it changed and where the reconstruction fills a gap. Press **P** to switch between English and [Brazilian Portuguese](Constantinople1150/Preview/Relic88PT.png).
+
+| In the entrance hall | On the Augustaion |
+| --- | --- |
+| [![Hagia Sophia guide panel explaining the dome collapse and the surviving piers](Constantinople1150/Preview/GuideSophia89.png)](Constantinople1150/Preview/GuideSophia89.png) | [![Augustaion guide panel describing the bronze horseman and the conjectural paving](Constantinople1150/Preview/GuideSquare89.png)](Constantinople1150/Preview/GuideSquare89.png) |
+
+### Chronicle · Browser game in development
+
+[Maurício Mota](https://github.com/maulmota) is developing [Chronicle](Constantinople1150/Chronicle/README.md), a browser game that uses the same district for a fictional investigation that begins with a disputed loaf. Follow the [Windows setup](DEVELOPMENT.md), run `Develop.cmd PrepareRPG` once, then `Develop.cmd RPG`. In play, open **F3 → Sky** to bring a [passing shower](Constantinople1150/Docs/ChronicleWeather.md) over the Mese. These stories and weather controls run in the browser.
+
+## Building the rest of the city
+
+Our [current milestone](PROJECT_SCOPE.md#current-phase-and-stopping-point) is to extend the walk toward the Black Sea, complete the Chalke, build the Great Imperial Palace and repair the Senate House. Each goal has a route to verify on foot before we move on.
+
+The [citywide study](Constantinople1150/City/Source/) helps us place future districts. Use Git LFS for the large source assets.
+
+[Production plan](Constantinople1150/Docs/MASTER_PLAN.md) · [Art direction](Constantinople1150/Docs/ART_DIRECTION.md) · [Contributing](Constantinople1150/Docs/CONTRIBUTING.md) · [Tests and known issues](Constantinople1150/Docs/QUALITY_CONTROL.md) · [Credits](Constantinople1150/CREDITS.md)

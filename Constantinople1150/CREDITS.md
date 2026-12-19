@@ -27,3 +27,10 @@ The Unreal Engine installation is separate. Engine binaries, engine content, loc
 The lower exedra arcade adapts the project’s original nave arcade to a curved plan. The new passage, narthex vaults and additional stones are original work contributed to the project. Their editable generators are in AisleVaults, NarthexVaults, SouthAisleBay, Library and District/Tools. The six-winged figure is an AI-generated interpretation. The horse is original geometry. The rider and hands use the CC0 adult base from the public-domain body set credited above.
 
 W. R. Lethaby and Harold Swainson, [The Church of Sancta Sophia, Constantinople](https://www.gutenberg.org/files/66302/66302-h/66302-h.htm), 1894, supplies the architectural reference and the comparative forms in [Fig. 14](https://www.gutenberg.org/files/66302/66302-h/66302-h.htm#f14). The case, feast-day display and materials are interpretive.
+
+## Photographs in the project README
+
+We use the following 1,280-pixel versions from Wikimedia Commons for comparison. Both files are reproduced as supplied by Commons, without further edits. The [Creative Commons Attribution-ShareAlike 4.0 International license](https://creativecommons.org/licenses/by-sa/4.0/) applies to each photograph. The images alongside them are renders of the project’s own reconstruction.
+
+- [*2. Southwestern entrance mosaic, Hagia Sophia, 10th century CE. Istanbul, Turkey.jpg*](https://commons.wikimedia.org/wiki/File:2._Southwestern_entrance_mosaic,_Hagia_Sophia,_10th_century_CE._Istanbul,_Turkey.jpg) by [Osama Shukir Muhammed Amin FRCP(Glasg)](https://commons.wikimedia.org/wiki/User:Neuroforever), 26 April 2018. [Photograph in this repository](Preview/Offering2018.jpg).
+- [*Hagia Sophia 2013-03-17y.jpg*](https://commons.wikimedia.org/wiki/File:Hagia_Sophia_2013-03-17y.jpg) by [Rabe!](https://commons.wikimedia.org/wiki/User:Rabe!), 17 March 2013. [Photograph in this repository](Preview/NorthWall2013.jpg).
