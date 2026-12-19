@@ -17,6 +17,8 @@ LINES = {
     'leon':     (26.1,26.6,28.7,31.2,27,21,17,9,3,-16,-7,5,2,-6,-21,-35,-43,-44),
     'stranger': (32,35,40.4,42.9,42,30,19,11,4,-19,-9,5,3,-4,-20,-32,-39,-41),
     'changer':  (54,58,61,62,52,39,26,13,3,-18,-8,6,5,-3,-19,-28,-36,-39),
+    'watch_gate': (39,41,46,49,45,34,22,11,6,-13,-6,5,4,-2,-21,-31,-42,-42),
+    'watch_port': (24,26,26,29,27,22,17,9,1,-9,-3,6,3,-4,-25,-34,-45,-46),
     'player':   (26,26,27,31,27,20,14,8,2,-14,-9,4,2,-6,-23,-33,-39,-40),
     'covered':  (32,32,33,32,29,23,19,13,7,-8,-4,6,4,-3,-18,-31,-38,-40),
 }
@@ -48,6 +50,8 @@ class Scalp:
             theta += .047*np.sin(2.7*a)*ease(front/.45)
         if self.cut=='changer':
             theta += (.063*np.sin(3.4*a+.37)+.024*np.sin(12.*a+.4))*ease(front/.57)
+        if self.cut=='watch_gate':
+            theta += .031*np.sin(5.3*a-.38)*ease(front/.51)
         if self.covered:
             theta -= (.064 if self.o.name=='irene' else .018)*ease(front/.64)
             if self.o.name=='irene':
@@ -72,6 +76,8 @@ class Scalp:
                 lift *= .78+.25*ease((.72-np.cos(a))/.28)
             if self.cut=='changer':
                 lift *= .58+.29*ease((.67-np.cos(a))/.28)
+            if self.cut=='watch_gate':
+                lift *= .73+.12*ease((.86-np.cos(a))/.26)
         return root+self.k*.001*lift[...,None]*outward,outward
 
     def crown(self):
@@ -89,6 +95,9 @@ class Scalp:
         if self.cut=='changer':
             grey = .094+.19*ease((np.abs(a)-.65)/.69)*ease((.52-v)/.38)
             colour_map = between(colour_map,colour(0xa59e91),grey)
+        if self.cut=='watch_gate':
+            grey = .12+.47*ease((np.abs(a)-.73)/.68)*ease((.62-v)/.47)
+            colour_map = between(colour_map,colour(0xbbac95),grey)
         self.o.sheet('Lock',points,'head',colour_map,tag='cap',scale=.157)
 
         # Fade the root shadow across the visible scalp margin. The UV

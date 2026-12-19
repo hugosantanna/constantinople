@@ -12,21 +12,19 @@ from embreex.mesh_construction import TriangleMesh
 import numpy as np
 
 
-class Article:
-    def __init__(self, model):
+class Surface:
+    """A static sample of an article or several posed garment panels."""
+    def __init__(self, parts, sheet=False):
         self.scene = rtcore_scene.EmbreeScene()
         self.meshes = []
         bounds = []
-        xyz,rot = model.transforms()
-        for node,attr,faces in model.meshes():
-            i = model.nodes[node['name']]
-            points = attr['POSITION'] @ rot[0,i].T+xyz[0,i]
+        for points,faces in parts:
             self.meshes.append(TriangleMesh(self.scene,points.astype('f'),faces.astype('i')))
             bounds.append([points.min(0),points.max(0)])
         self.bounds = np.asarray(bounds)
         directions = np.array([p for p in product((-1.,0.,1.),repeat=3) if any(p)])
         self.rays = directions/np.linalg.norm(directions,axis=1)[:,None]
-        self.sheet = model.key.startswith('selvedge')
+        self.sheet = sheet
 
     def gaps(self, points):
         directions = np.tile(self.rays,(len(points),1)).astype('f')
@@ -48,6 +46,16 @@ class Article:
         behind = (hit['Ng'][nearest]*directions[nearest]).sum(1)>0.
         signed = np.where(valid[nearest] & possible & behind,-1.,1.)
         return length[nearest]*signed
+
+
+class Article(Surface):
+    def __init__(self, model):
+        xyz,rot = model.transforms()
+        parts = []
+        for node,attr,faces in model.meshes():
+            i = model.nodes[node['name']]
+            parts.append((attr['POSITION'] @ rot[0,i].T+xyz[0,i],faces))
+        super().__init__(parts,sheet=model.key.startswith('selvedge'))
 
 
 def portrait_contact(actor, xyz, rot, rest, full):

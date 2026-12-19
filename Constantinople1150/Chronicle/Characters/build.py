@@ -21,6 +21,8 @@ import defence
 import catch_bowl
 import exchange
 import post
+import lookouts
+import watch_motion
 from packet import PACKETS
 from props import PROPS, build_prop
 from purses import PURSES
@@ -35,6 +37,8 @@ def build_character(key, spec, recipe=None, folder=OUTPUT, courier=False):
     presentation.equip(outfit,slots)
     if key=='petros':
         charge.equip(outfit,slots)
+    if key in lookouts.ROLES:
+        watch_motion.equip(outfit,slots)
     item = post.slot(outfit.rig) if courier and key=='player' else None
     if item is not None:
         slots['item'] = item
@@ -52,6 +56,8 @@ def build_character(key, spec, recipe=None, folder=OUTPUT, courier=False):
         catch_bowl.clips(outfit,model)
     if courier:
         post.clips(outfit,model,hands)
+    if key in lookouts.ROLES:
+        watch_motion.clips(outfit,model)
     swatches = {label:spec[label] for label in SWATCHES}
     item = model.save(kind='actor', height=spec['height'], name=spec['name'], trade=spec['trade'],
                       swatches=swatches,
@@ -74,7 +80,7 @@ def main():
     parser.add_argument('--exchange',action='store_true',
                         help='Include the later crowd at the money changer’s table')
     parser.add_argument('--courier',action='store_true',
-                        help='Include the exchange, the private letter and its handoffs')
+                        help='Include the exchange, the private letter, handoffs and lookouts')
     parser.add_argument('--output',type=Path,default=OUTPUT,
                         help='Write an independent library under Work/Characters')
     opt = parser.parse_args()
@@ -88,15 +94,15 @@ def main():
         if previous.get('version')==1:
             old = previous['assets']
     # A partial clothing or player rebuild keeps the existing chapter.
-    courier = opt.courier or bool(set(PACKETS) & (set(opt.only or ()) | old.keys()))
+    courier = opt.courier or bool({*PACKETS,*lookouts.ROLES} & (set(opt.only or ()) | old.keys()))
     extra = courier or opt.exchange or any(key in (*exchange.ROLES,*PURSES) for key in (opt.only or ()))
-    cast = read_cast(opt.cast, extra)
+    cast = read_cast(opt.cast,extra,courier)
     props = (*PROPS,*PURSES) if {'changer','maria'} & cast.keys() else PROPS
     if courier:
         props = (*props,*PACKETS)
     names = (*cast,*props)
-    primary = tuple(key for key in cast if key not in exchange.ROLES)
-    order = (*primary,*exchange.ROLES,*PROPS,*PURSES,*PACKETS,'player_view',*fittings.PIECES)
+    primary = tuple(key for key in cast if key not in (*exchange.ROLES,*lookouts.ROLES))
+    order = (*primary,*exchange.ROLES,*lookouts.ROLES,*PROPS,*PURSES,*PACKETS,'player_view',*fittings.PIECES)
     attached = {'player_view', *fittings.PIECES}
     subset = list(dict.fromkeys('player' if item in attached else item for item in opt.only or names))
     for name in subset:

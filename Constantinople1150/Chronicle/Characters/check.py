@@ -21,6 +21,7 @@ import charge_check
 import defence_check
 import bowl_check
 import post_check
+import watch_check
 import weigh_check
 
 OUTPUT = Path(__file__).resolve().parents[3] / 'Work' / 'Characters'
@@ -310,6 +311,8 @@ class File:
             expected.update(('cough','lower_tablet'))
         if self.key=='petros':
             expected.update(charge_check.CLIPS)
+        if self.key in watch_check.ROLES:
+            expected.update(watch_check.DURATION)
         if self.key in ('player','leon'):
             expected.update(DUEL)
             expected.update('staff_'+k for k in DUEL)
@@ -319,7 +322,7 @@ class File:
         slots = ['grip_r','grip_l','eyes']+(['item'] if carry else [])
         if self.key == 'zoe':
             slots.append('rope')
-        if self.key=='petros':
+        if self.key=='petros' or self.key.startswith('watch_'):
             slots.extend(('palm_l','palm_r'))
         expect(slots==self.item['sockets'],'Unexpected attachment slots')
         for key in slots:
@@ -376,7 +379,7 @@ class File:
                 max_tip = max(max_tip,hands.test(xyz,basis,meta,article,full))
             if (self.key,name) in weigh_check.ITEMS:
                 max_tip = max(max_tip,weigh_check.assess(self,name,hands,article,full))
-            if name.endswith(('run','walk')) or name=='rush':
+            if name.endswith(('run','walk')) or name in ('rush','brisk'):
                 expect(close(meta['seconds']*meta['speed'],meta['stride']), 'Stride mismatch')
                 stop = meta['support']
                 u = np.linspace(0.,1.,meta['frames'])
@@ -456,6 +459,8 @@ class File:
             line += defence_check.assess(self,rest,full)
         if self.key=='petros':
             line += charge_check.assess(self,rest,full)
+        if self.key in watch_check.ROLES:
+            line += watch_check.assess(self,rest,full)
         if self.key=='leon':
             line += bowl_check.actor(self,hands,article,full)
         line += post_check.actor(self,hands,article,full)
@@ -767,6 +772,10 @@ def check(folder, full=False):
         expect({'letter','decoy'}<=assets.keys(),'Build both private packets')
         post_check.pair(*(File(folder,key,assets[key]) for key in
                           ('player','irene','zoe','stranger','letter')))
+    if any(key in assets for key in watch_check.ROLES):
+        patrol = (File(folder,k,assets[k]) for k in watch_check.ROLES if k in assets)
+        gear = [File(folder,k,assets[k]) for k in ('wraps','quilted') if k in assets]
+        watch_check.pair(File(folder,'player',assets['player']),patrol,gear,full)
     tape = {}
     articles = {}
     def article(key):

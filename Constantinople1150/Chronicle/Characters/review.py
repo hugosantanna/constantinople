@@ -35,6 +35,7 @@ EXTRA = {
     ('purse_heavy','purse_light'): ('purses',),
     ('coin_bowl',): ('bowl',),
     ('letter','decoy'): ('packets',),
+    ('watch_gate','watch_lane','watch_port'): ('watch','watch_face'),
 }
 MOVES = {
     ('player','brace',()): ('brace','sidestep','defence','defence_view'),
@@ -44,6 +45,9 @@ MOVES = {
     ('player','check_letter',('letter','decoy')): ('packet_hands','packet_pass','packet_view','packet_drop'),
     ('irene','show_letter',('letter','zoe','stranger')): ('readers',),
     ('player','pass_letter',('letter','irene','stranger')): ('packet_pair',),
+    ('watch_gate','reach',('watch_lane','watch_port','player')): (
+        'watch_gait','watch_signal','watch_cloth','watch_search','watch_reach',
+        'watch_pair','watch_contact','watch_stagger'),
 }
 
 

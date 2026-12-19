@@ -7,6 +7,7 @@ import { equip, loadout } from './fittings.mjs';
 import { basketSheets, dressBasket } from './basket_review.mjs';
 import { bowlSheets } from './bowl_review.mjs';
 import { packetSheets } from './packet_review.mjs';
+import { watcherSheets } from './watch_review.mjs';
 import { toss } from './dish.mjs';
 
 const IDs = ['player', 'anna', 'irene', 'leon', 'zoe', 'stranger'];
@@ -39,6 +40,7 @@ const plates = {
   ...basketSheets(plate, gear),
   ...bowlSheets(plate),
   ...packetSheets(plate),
+  ...watcherSheets(plate),
   brace: plate(3,501,550,[-13,64,164].flatMap(yaw=>[{},gear[4]].map(equipment=>({
     id:'player',clip:'brace',phase:.22,yaw,size:1.87,center:[0,.88,0],equipment
   })))),

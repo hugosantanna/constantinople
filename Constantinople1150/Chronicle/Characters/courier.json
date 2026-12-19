@@ -1,0 +1,32 @@
+{
+  "watch_gate": {
+    "name": {"en": "Gate lookout", "pt": "Vigia do portão"},
+    "trade": {"en": "In the buyer’s pay", "pt": "A serviço do comprador"},
+    "age": 55, "height": 1.697, "mass": 0.322, "muscle": 0.157,
+    "portrait": 4, "form": [0.714, 0.079, 0.207],
+    "features": {"head-square": 0.32, "head-fat-incr": 0.2, "nose-hump-incr": 0.39, "nose-point-down": 0.285, "nose-scale-depth-incr": 0.38, "mouth-laugh-lines-in": 0.67, "mouth-scale-horiz-incr": 0.33, "chin-cleft-incr": 0.26, "chin-width-incr": 0.293},
+    "dye": "#a4562d", "trim": "#60362b", "hose": "#504943", "leather": "#553628",
+    "hair": "#75665c", "eyes": "#5a4336", "accent": "#dcaf68", "hem": 0.435, "boot": 0.301,
+    "gait": 0.914, "gesture": 0.83
+  },
+  "watch_lane": {
+    "name": {"en": "Lane lookout", "pt": "Vigia da viela"},
+    "trade": {"en": "In the buyer’s pay", "pt": "A serviço do comprador"},
+    "age": 42, "height": 1.654, "mass": 0.019, "muscle": 0.267,
+    "portrait": 3, "form": [0.539, 0.261, 0.2],
+    "features": {"head-rectangular": 0.46, "head-fat-decr": 0.176, "nose-greek-incr": 0.23, "nose-curve-convex": 0.28, "nose-scale-depth-incr": 0.36, "chin-triangle": 0.285, "chin-prominent-incr": 0.23, "mouth-laugh-lines-in": 0.34, "mouth-lowerlip-volume-incr": 0.31},
+    "dye": "#7a4534", "trim": "#c49d69", "hose": "#645744", "leather": "#503229",
+    "hair": "#382323", "eyes": "#605734", "accent": "#374370", "hem": 0.185, "boot": 0.183,
+    "gait": 1.032, "gesture": 1.095
+  },
+  "watch_port": {
+    "name": {"en": "Runner at the port", "pt": "Corredor do porto"},
+    "trade": {"en": "In the buyer’s pay", "pt": "A serviço do comprador"},
+    "age": 27, "height": 1.766, "mass": -0.114, "muscle": 0.396,
+    "portrait": 0, "form": [0.614, 0.285, 0.101],
+    "features": {"head-oval": 0.42, "head-fat-decr": 0.18, "nose-point-up": 0.19, "nose-scale-depth-incr": 0.22, "mouth-lowerlip-volume-incr": 0.37, "mouth-angles-up": 0.14, "mouth-scale-horiz-incr": 0.12, "chin-prominent-incr": 0.34, "chin-triangle": 0.31},
+    "dye": "#dbc292", "trim": "#607485", "hose": "#685549", "leather": "#60371e",
+    "hair": "#432c1c", "eyes": "#57351c", "accent": "#4a7285", "hem": 0.589, "boot": 0.186,
+    "gait": 1.133, "gesture": 1.032
+  }
+}

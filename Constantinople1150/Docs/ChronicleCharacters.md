@@ -270,6 +270,30 @@ In [post_check.py](../Chronicle/Characters/post_check.py), inspect the outer fac
 
 For historical context see the [letter notes](ChronicleKnock.md) and the Museum of Byzantine Culture’s [guide to seals, p. 13](https://www.mbp.gr/wp-content/uploads/2022/11/Sfragides_BookEngl-1.pdf#page=13). Folding and fastening a document provide a **C** comparison. The private note, size, ties, absence of an official seal and the match to the earlier clue are **D**.
 
+### The three lookouts
+
+The buyer hires three private lookouts. Their occupations, clothes and actions are **D** reconstruction for the story. These adults have no official uniforms. The gate lookout wears a rust-coloured tunic, braided wool over his belt and a cropped grey beard. On the lane, look for an indigo mantle, linen wrap and a hand raised near the toggle. The younger runner at the port wears a pale tunic with rolled sleeves and a faded blue headband. [courier.json](../Chronicle/Characters/courier.json) holds their measurements and dyes. [lookouts.py](../Chronicle/Characters/lookouts.py) makes their clothing, hair and weathered skin.
+
+A complete `--courier` library has 34 assets. To extend a pack that already has the letter and the exchange, keep the same `$actors` and `$trial` as above and run the following commands.
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 "$actors\build.py" --courier --only watch_gate watch_lane watch_port --output $trial
+.\.venv\Scripts\python.exe -X utf8 "$actors\check.py" --folder $trial --all-frames
+.\.venv\Scripts\python.exe -X utf8 "$actors\review.py" watch watch_face watch_cloth watch_gait watch_signal watch_search watch_contact watch_pair watch_reach watch_stagger --library $trial --output 'Work\Characters\QA\Patrol'
+```
+
+| Clip | Direction for staging |
+| --- | --- |
+| `brisk` | Walk at 1.780, 1.914 or 2.094 m/s for gate, lane or port respectively. Sample the loop by distance travelled divided by `stride`. |
+| `signal` | Raise an open hand. The palm is up at 0.55 s and lowers by 1.10 s. |
+| `search` | The eyes lead a head turn to either side, with pauses near 0.56 s and 1.86 s. The person on the lane looks the other way first. Loop every 2.60 s. |
+| `reach` | Begin 0.820 m apart, face to face on level ground. Hold the traveller on `brace` at frame zero. The palm meets the near forearm at 0.42 s. Leave the roots still. If the traveller misses the deflection, release at 0.50 s and finish at 0.90 s. |
+| `stagger` | Cut at `reach.contact` to the first frame. Both hands, the head, hips and feet match. The lookout takes a step back and recovers over 1.00 s. Keep the root in place. |
+
+The `impact` record contains the contact point and palm normal in the lookout’s local frame. The two older lookouts press near the base of the little finger. The runner uses the base of the thumb. If changing their height or the traveller’s sleeves, retune `FITTED` in [watch_motion.py](../Chronicle/Characters/watch_motion.py). The first three numbers give the palm target in metres, ordered as lateral distance, forward distance and height. The final offset is in millimetres in the hand frame. A spot check on the wrists missed thumb overlap. [watch_check.py](../Chronicle/Characters/watch_check.py) reads the exported pressure sockets, then samples the approaching hands and cuffs against the posed traveller, including equipped wrist wraps and quilted armour when present. With `--all-frames` it includes halfway poses and the withdrawal on a deflection. Check `watch_contact` from both sides as the ray samples cannot rule out every triangle intersection.
+
+Two close views helped make the poses readable. The lane lookout first looked alarmed even when still. Her visible eye opening was 8.8 mm high, so [performance.py](../Chronicle/Characters/performance.py) lowers her upper lids toward 7.4 mm while preserving full closure on a blink. Under the raised arm a bright patch appeared where skinning rotated the underside of a sleeve toward the rim light. The `fit_sleeve` step uses the surface of the raised sleeve to correct the shading across the stretched fold. It leaves the sewn edge and skin weights intact. Compare `watch_cloth` against `watch_signal` in a full-length shot.
+
 ### Presenting a clue
 
 Read `socket`, `props` and `hold` from the selected clip in the actor’s manifest entry. Each take begins with the object already in the hands below chest height, lifts it toward the listener, then lowers it. Attach a fresh copy of a compatible prop at the `item` socket with zero translation, identity rotation and unit scale. Keep it hidden while fading in from another motion. Pause at `hold` in seconds, resume on player input and detach before the next gesture. Mixing two different grips can let an otherwise constrained hand pass through the article.

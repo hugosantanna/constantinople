@@ -85,7 +85,8 @@ def expression(p, who, t, clip):
     u = tau*t
     blink = beat(t, .253, .267, .274, .294) + beat(t, .804, .818, .823, .849)
     smile = {'anna': .34, 'leon': .04, 'irene': .17, 'player': .09, 'zoe': -.12, 'stranger': -.04,
-             'petros': -.224, 'changer': -.07, 'maria': -.14}[who]
+             'petros': -.224, 'changer': -.07, 'maria': -.14,
+             'watch_gate': -.13, 'watch_lane': -.06, 'watch_port': .021}[who]
     jaw = .14 + .066 * sin(2*u+.41)
     rounding = lift = 0.
     brow = .16
@@ -203,6 +204,35 @@ def expression(p, who, t, clip):
             pitch -= 7.4*inspect
             brow += .54*inspect
             blink = .09+.93*beat(t,.636,.682,.703,.752)
+    if who.startswith('watch_'):
+        brow -= .15
+        if clip=='signal':
+            warn = beat(t,.18,.37,.59,.84)
+            jaw += .482*warn
+            blink *= .34
+            brow += .67*warn
+            glance *= .13
+        if clip=='search':
+            brow += .15*cos(2.*u+.41)
+            direction = -1. if who=='watch_lane' else 1.
+            glance = direction*(7.8*beat(t,.0,.046,.145,.26)-8.2*beat(t,.291,.40,.58,.691)
+                                +5.4*beat(t,.709,.763,.811,.994))
+            blink = .12+.74*beat(t,.326,.341,.352,.391)
+        if clip in ('reach','stagger'):
+            contact = beat(t,.16,.39,.62,.91) if clip=='reach' else 1.-ease((t-.17)/.51)
+            smile -= .26*contact
+            jaw += .344*contact
+            brow -= .47*contact
+            glance = .096*glance+4.9*contact
+            pitch -= 5.2*contact
+            blink = .084+.91*beat(t,.03,.093,.158,.287)*(clip=='stagger')
+        if who=='watch_lane':
+            # A measured 8.8 mm opening at rest made the patrol look
+            # alarmed even at a standstill. Keep the complete blink.
+            blink = .154+blink*.846
+            if clip=='idle':
+                glance = 3.31*beat(t,.062,.093,.292,.333)-4.17*beat(t,.514,.55,.718,.777)
+                pitch -= 1.66
     for s,g in LR:
         k = p.rig.k
         corner = smile*(1.+g*.16)*np.array([.0025*g,-.0018,.0052])
@@ -292,8 +322,9 @@ def manner(o, name, t, gesture):
     p = Pose(o.rig)
     u = tau*t
     side = {'anna': -1., 'leon': 1., 'irene': 1., 'player': -1.,
-            'petros': -1., 'changer': 1., 'maria': 1.}[who]
-    age = 1. if who in ('irene','changer') else 0.
+            'petros': -1., 'changer': 1., 'maria': 1.,
+            'watch_gate': 1., 'watch_lane': -1., 'watch_port': -1.}[who]
+    age = 1. if who in ('irene','changer','watch_gate') else 0.
     speaking = name == 'talk'
     opening = beat(t, .036, .259, .323, .503) if speaking else 0.
     reply = beat(t, .413, .639, .72, .976) if speaking else 0.
@@ -324,6 +355,18 @@ def manner(o, name, t, gesture):
         gaze[1] -= 4.1*glance
         yaw -= 3.3*glance
         tilt += 1.65*opening-1.3*reply
+    if who.startswith('watch_'):
+        look = beat(t,.127,.222,.318,.45)-beat(t,.552,.636,.753,.888)
+        if who=='watch_gate':
+            tilt += 2.1
+            offset[0] += .021
+        if who=='watch_lane':
+            gaze[0] += 12.8*look
+            yaw += 4.1*look
+        if who=='watch_port':
+            lean += 4.7-.91*breath
+            offset[2] -= .01
+            gaze[1] += 2.4*look
     torso(p, yaw, lean, tilt, offset, gaze)
     for s,g in LR:
         primary = side == g
@@ -336,6 +379,8 @@ def manner(o, name, t, gesture):
             casual = .814
         if who=='maria':
             casual = .56
+        if who.startswith('watch_'):
+            casual = .87 if who=='watch_gate' else .48 if who=='watch_lane' else .35
         prop = (1. if not primary else .33) * casual * (1. - max(count, present, eye))
         lift = -9. + 1.28*g*sin(2*u) + 21.*count + 43.*present + 28.*eye + 69.*reach
         bend = 21. + 42.*prop + 58.*count + 24.*present + 49.*eye - 7.*reach
