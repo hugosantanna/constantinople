@@ -189,7 +189,7 @@ export class Stage {
 
   paint(c, dt, state = {}) {
     this.renderer.info.reset()
-    if (this.lighting.hour !== c.hour) this.lighting.setHour(c.hour)
+    if (this.lighting.hour !== c.hour) this.lighting.setHour(c.hour, dt > 0 ? 1.55 : 0)
     this.frame(c, dt, state)
     this.lastSpeaker = !!state.speaker
     this.cast.update(c, this.camera, dt, { ...state, first: this.first })
@@ -210,8 +210,8 @@ export class Stage {
     this.district?.release()
     this.cast?.release()
     this.finish?.release()
-    this.lighting?.release?.()
-    this.lighting?.sun?.shadow?.dispose?.()
+    if (this.lighting?.release) this.lighting.release()
+    else this.lighting?.sun?.shadow?.dispose?.()
     this.scene.environment?.dispose()
     this.renderer.dispose()
   }

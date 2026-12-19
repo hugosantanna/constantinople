@@ -8,7 +8,7 @@ export const profiles = {
   study: { resolution: 2, near: 24, range: 240, memory: 990, shadow: 4096, small: 1.3, lamps: 8 }
 }
 
-function placements(model) {
+function placements(model, light) {
   const [lo, hi] = model.bounds
   const box = new THREE.Box3(new THREE.Vector3(lo[0], lo[2], lo[1]), new THREE.Vector3(hi[0], hi[2], hi[1]))
   return model.instances.map(row => {
@@ -16,7 +16,7 @@ function placements(model) {
     const hull = box.clone().applyMatrix4(matrix)
     const size = hull.getSize(new THREE.Vector3())
     return { matrix, hull, radius: size.length() * .5, limit: row[7] || 1000, tag: row[8] }
-  }).filter(instance => !['Dust', 'Interpretation'].includes(instance.tag))
+  }).filter(instance => instance.tag !== 'Interpretation' && !(light && instance.tag === 'Dust'))
 }
 
 export class District {
@@ -38,7 +38,7 @@ export class District {
     this.dirty = true
     this.stats = {}
     for (const [name, model] of Object.entries(data.models)) {
-      const items = placements(model)
+      const items = placements(model, this.profile === profiles.light)
       if (!items.length) continue
       const levels = model.levels.map(info => ({
         name, info, model, capacity: items.length, bytes: geometryBytes(info),
@@ -66,9 +66,10 @@ export class District {
         const mesh = new THREE.InstancedMesh(geometry, this.materials.lit, level.capacity)
         mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
         mesh.name = level.name
-        mesh.customDepthMaterial = this.materials.depth
+        if (this.materials.needsDepth(level.model)) mesh.customDepthMaterial = this.materials.depth
         mesh.visible = false
-        mesh.frustumCulled = false
+        mesh.boundingSphere = new THREE.Sphere()
+        level.extent = new THREE.Box3()
         mesh.receiveShadow = true
         this.scene.add(mesh)
         level.mesh = mesh
@@ -122,6 +123,7 @@ export class District {
       l.needed = Infinity
       l.count = 0
       l.casts = false
+      l.extent?.makeEmpty()
     }
     let visible = 0, missing = 0, draws = 0, triangles = 0
     for (const entry of this.models) {
@@ -140,6 +142,7 @@ export class District {
         if (!active.mesh && fallback.mesh) active = fallback
         if (!active.mesh) { missing++; continue }
         active.casts ||= cast
+        active.extent.union(hull)
         active.mesh.setMatrixAt(active.count++, item.matrix)
         visible++
       }
@@ -152,6 +155,10 @@ export class District {
       if (!l.count) continue
       l.last = this.clock
       l.mesh.count = l.count
+      // Test each visible batch against both the main camera and each
+      // sun cascade. Leave room for awning and flame displacement.
+      l.extent.getBoundingSphere(l.mesh.boundingSphere)
+      l.mesh.boundingSphere.radius += .22
       l.mesh.castShadow = l.casts
       l.mesh.instanceMatrix.needsUpdate = true
       draws++
