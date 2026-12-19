@@ -13,6 +13,7 @@ from shapely import STRtree
 from shapely.geometry import LineString, Point, Polygon
 
 from shore_plan import ROAD, GATE, YAW
+from landmark_evidence import evidence
 
 
 @lru_cache(maxsize=1)
@@ -52,7 +53,7 @@ def _register():
             raise ValueError('Anchor outside reservation for '+key)
         records[key] = dict(id=key, name=name, centre=tuple(centre), extent=polygon.bounds,
                             shape=kind, polygon=tuple(polygon.exterior.coords), grade=grade,
-                            source=source, status=status)
+                            source=source, status=status, **evidence(key,status,source))
         shapes.append(polygon)
 
     def rect(key, name, centre, w, d, angle, grade, source, status='reserve'):
