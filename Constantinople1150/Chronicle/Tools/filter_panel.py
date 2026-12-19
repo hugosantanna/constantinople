@@ -1,7 +1,7 @@
 """Exercise the real lighting panel in Chrome. Captures stay in Work/Chronicle/Filters."""
 import argparse
 import json
-from pathlib import Path
+from urllib.parse import urljoin
 
 from filter_review import slug
 from views import browser_page, WORK
@@ -39,6 +39,7 @@ def capture(page, name, out):
     state = page.evaluate(CHECK)
     print(name, state['render'], state['hour'], state['view'], state['cut'], flush=True)
     assert state['viewport'][2] > 0 and state['viewport'][3] > 0 and not state['errors']
+    assert not state['cut'], state['cut']
     page.screenshot(path=out / (name + '.png'))
     return state
 
@@ -120,6 +121,10 @@ def controls(page, out, checks):
     depth = inspect(page, "s.finish.settings.focus")
     assert .65 < depth < 1.9, depth
     checks['eyeDepth'] = depth
+    page.locator('#light-focus').press('ArrowRight')
+    assert abs(inspect(page, 's.finish.settings.focus') - depth - .01) < .00001
+    page.locator('#light-focus').press('ArrowLeft')
+    assert inspect(page, 's.finish.settings.focus') == depth
     choose(page, '.screen-tools', 'final')
     click(page, 'Light')
     exposure = page.locator('#light-exposure')
@@ -260,19 +265,91 @@ def integrated(page, out, checks):
     assert not page.locator('[data-chronicle-grade]').count()
 
 
+def touch_controls(desktop, out, checks, errors):
+    # Emulate actual touch pointer capture, including a simultaneous two-finger spread.
+    mobile = desktop.context.browser.new_page(viewport={'width':390,'height':844},
+        is_mobile=True, has_touch=True, device_scale_factor=1)
+    mobile.on('pageerror', lambda error: errors.append(error.stack or str(error)))
+    mobile.on('console', lambda msg: errors.append(msg.text) if msg.type == 'error' else None)
+    mobile.set_default_timeout(12000)
+    try:
+        base = desktop.request.get('/Interface/seal.svg').url
+        mobile.goto(urljoin(base, '/Tools/grade.html?inspect=1&view=walk&lang=pt'),
+                    wait_until='domcontentloaded')
+        ready(mobile)
+        slider = mobile.locator('.timeline input')
+        slider.tap()
+        ready(mobile)
+        before = inspect(mobile, 'p.options.track().frame')
+        assert 0 < before < inspect(mobile, 'p.options.track().end')
+        mobile.get_by_role('button', name='Próximo quadro').tap()
+        assert inspect(mobile, 'p.options.track().frame') == before + 1
+        mobile.get_by_role('button', name='Quadro anterior').tap()
+        assert inspect(mobile, 'p.options.track().frame') == before
+        camera = mobile.locator('.image')
+        rect = camera.bounding_box()
+        x = rect['x'] + rect['width']/2
+        y = rect['y'] + rect['height']/2
+        driver = mobile.context.new_cdp_session(mobile)
+        driver.send('Emulation.setTouchEmulationEnabled', {'enabled':True, 'maxTouchPoints':2})
+
+        def gesture(kind, offsets):
+            points = [dict(x=x+dx,y=y,id=i+1) for i,dx in enumerate(offsets)]
+            driver.send('Input.dispatchTouchEvent', {'type':kind,'touchPoints':points})
+
+        fov = inspect(mobile, 's.camera.fov')
+        gesture('touchStart', [-34,34])
+        for step in [40,44,55,65]:
+            gesture('touchMove', [-step,step])
+        gesture('touchEnd', [])
+        ready(mobile)
+        assert inspect(mobile,'s.camera.fov') < fov
+        mobile.get_by_role('button',name='Comparar').tap()
+        mobile.get_by_role('button',name='Noite').tap()
+        ready(mobile)
+        gesture('touchStart', [0])
+        for dx in [10,28,45,60]:
+            gesture('touchMove',[dx])
+        gesture('touchEnd', [])
+        ready(mobile)
+        assert inspect(mobile,'p.image.split') > .60
+        driver.detach()
+        checks['touch'] = capture(mobile,'touch',out)
+        # A rapid synthetic fling can suppress the next compatibility click
+        # in Chrome even after pointerup. Allow that gesture to settle.
+        mobile.wait_for_timeout(650)
+        mobile.get_by_role('button',name='Focar aqui').tap()
+        mobile.wait_for_function('gradeReview.panel.picking',timeout=3000)
+        mobile.touchscreen.tap(x,y)
+        ready(mobile)
+        state = inspect(mobile, "[p.group, p.picking, s.finish.settings.aperture, p.image.status.textContent]")
+        assert state[0] == 'lens' and state[2] > 0, state
+        mobile.get_by_role('button',name='Animar a cena').tap()
+        mobile.wait_for_function('gradeReview.panel.options.track().frame > ' + str(before+2))
+        mobile.get_by_role('button',name='Pausar a cena').tap()
+        assert inspect(mobile,'!p.playing')
+    finally:
+        mobile.close()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('label', type=slug)
     parser.add_argument('--quick', action='store_true')
+    parser.add_argument('--touch-only', action='store_true')
     args = parser.parse_args()
     dest = WORK / 'Chronicle' / 'Filters' / args.label
     dest.mkdir(parents=True, exist_ok=True)
     errors, checks = [], {}
     with browser_page(1440, 900, errors=errors) as page:
         try:
-            exercise(page, dest, checks, args.quick)
-            if not args.quick:
+            if args.touch_only:
+                touch_controls(page, dest, checks, errors)
+            else:
+                exercise(page, dest, checks, args.quick)
+            if not args.quick and not args.touch_only:
                 integrated(page, dest, checks)
+                touch_controls(page, dest, checks, errors)
             assert not errors, errors
         finally:
             (dest / 'controls.json').write_text(json.dumps({'checks': checks, 'errors': errors},

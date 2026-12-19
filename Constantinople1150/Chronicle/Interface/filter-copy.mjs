@@ -25,6 +25,7 @@ const words = {
     dark: 'Shadows', bright: 'Highlights', meter: 'Brightness distribution',
     pan: 'Drag to look, scroll to zoom. Arrow keys also move the camera.',
     viewReset: 'Reset camera', collapse: 'Hide controls', expand: 'Show controls',
+    frame: 'Camera frame', previous: 'Previous frame', next: 'Next frame',
     shot: 'Save frame', captureError: 'Could not capture the image.', full: 'Full view',
     stop: 'Pause scene', start: 'Play scene', motion: 'Play the scene to check light in motion.',
     touch: 'Focus on this point', idle: 'Live camera', editing: 'Visual study'
@@ -55,6 +56,7 @@ const words = {
     dark: 'Sombras', bright: 'Realces', meter: 'Distribuição de brilho',
     pan: 'Arraste para olhar, use a roda para ampliar. As setas também movem a câmera.',
     viewReset: 'Restaurar câmera', collapse: 'Ocultar controles', expand: 'Mostrar controles',
+    frame: 'Quadro da câmera', previous: 'Quadro anterior', next: 'Próximo quadro',
     shot: 'Salvar imagem', captureError: 'Não foi possível capturar a imagem.', full: 'Vista completa',
     stop: 'Pausar a cena', start: 'Animar a cena', motion: 'Anime a cena para verificar a luz em movimento.',
     touch: 'Focar neste ponto', idle: 'Câmera ao vivo', editing: 'Estudo visual'
@@ -85,6 +87,8 @@ const icons = {
   expand: 'M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5',
   collapse: 'M3 8h5V3m8 0v5h5M3 16h5v5m8 0v-5h5',
   start: 'M6 3l14 9-14 9Z',
+  previous: 'M5 4v16M19 4l-11 8 11 8Z',
+  next: 'M19 4v16M5 4l11 8-11 8Z',
   stop: 'M7 4v16m10-16v16'
 }
 export function sign(name, size = 18) {

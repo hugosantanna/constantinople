@@ -30,6 +30,7 @@ button, .choice {
 }
 button.icon-button { padding:0; width:var(--btn); flex-shrink:0 }
 button svg, .choice svg { flex:none }
+button > *, .divider svg { pointer-events:none }
 button:disabled { cursor:default; opacity:.34 }
 button[aria-pressed=true] { background:rgb(216 185 126/.13); color:var(--gold) }
 button:hover:not(:disabled), .choice:hover { background:var(--hover); color:var(--gold) }
@@ -64,7 +65,7 @@ h1 { margin:0; font:600 28px/.98 Cormorant,Georgia,serif }
 .locale { font-size:14px; font-weight:620; letter-spacing:.04em }
 
 main, aside { min-width:0; min-height:0; display:grid }
-main { grid-template-rows:minmax(0,1fr) 58px; grid-template-columns:minmax(0,1fr) }
+main { grid-template-rows:minmax(0,1fr) auto auto; grid-template-columns:minmax(0,1fr) }
 .viewport {
   position:relative; min-width:0; min-height:0; overflow:hidden; display:grid;
   place-items:center; grid-template:100%/100%; background:#040b0c;
@@ -115,7 +116,13 @@ main { grid-template-rows:minmax(0,1fr) 58px; grid-template-columns:minmax(0,1fr
 figcaption { display:flex; justify-content:space-between; font-size:12px; padding-top:5px; font-variant-numeric:tabular-nums }
 figcaption span:first-child { color:#aacefa }
 figcaption span:last-child { color:#ffbb99 }
-.screen-tools { gap:3px; padding-inline:12px; border-top:1px solid var(--hairline); background:var(--ink); container:screen / inline-size }
+.screen-tools { height:58px; gap:3px; padding-inline:12px; border-top:1px solid var(--hairline); background:var(--ink); container:screen / inline-size }
+.timeline {
+  display:flex; align-items:center; padding-inline:9px 15px;
+  border-top:1px solid var(--hairline); background:var(--coal);
+}
+.timeline output { font-size:13px; font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--cream) }
+.timeline input { flex:1; margin-inline:9px 15px }
 .screen-tools .gap { flex:1 }
 .screen-tools .choice { flex-shrink:1 }
 @container screen (width < 620px) {
@@ -168,9 +175,9 @@ aside {
 }
 .control input[type=number]::-webkit-inner-spin-button,
 .control input[type=number]::-webkit-outer-spin-button { appearance:none; margin:0 }
-.control input[type=range] {
+input[type=range] {
   --rail:linear-gradient(90deg,var(--copper) var(--fill),#3c5150 var(--fill));
-  grid-column:1/-1; width:100%; appearance:none; height:24px; margin:0;
+  grid-column:1/-1; width:100%; appearance:none; height:24px;
   padding:0; touch-action:pan-y; outline-offset:0;
 }
 input[type=range]::-webkit-slider-runnable-track { height:2px; border-radius:2px; background:var(--rail) }
@@ -189,18 +196,18 @@ footer { border-top:1px solid var(--hairline); padding:9px var(--pad) var(--pad)
 .confirm button { flex:1; height:42px; border:1px solid var(--hairline) }
 button.primary { flex:1.14; background:var(--gold); color:var(--ink); font-weight:630 }
 button.primary:hover:not(:disabled) { color:var(--ink); background:var(--paper) }
-dialog[aria-busy=true] :is(.camera-tools,.screen-tools,aside) { opacity:.58; pointer-events:none }
+dialog[aria-busy=true] :is(.camera-tools,.screen-tools,.timeline,aside) { opacity:.58; pointer-events:none }
 dialog.full { display:block }
 dialog.full main, dialog.full .viewport { width:100%; height:100%; display:block }
 dialog.full .viewport { display:grid }
-dialog.full :is(.identity,.camera-tools,.screen-tools,aside,.locale,.window-tools button:last-child) { display:none }
+dialog.full :is(.identity,.camera-tools,.screen-tools,.timeline,aside,.locale,.window-tools button:last-child) { display:none }
 dialog.full header { position:absolute; top:12px; right:12px; z-index:2; border:1px solid var(--hairline); padding:0; border-radius:3px; background:rgb(7 21 23/.85) }
 dialog.full .window-tools { border:none; padding:0 }
 dialog.full .after { right:62px }
 
 @media (max-height:800px) {
   dialog[open] { grid-template-rows:62px minmax(0,1fr) }
-  main { grid-template-rows:minmax(0,1fr) 54px }
+  .screen-tools { height:54px }
   .heading { padding-top:12px }
   .hours button { height:48px; gap:2px }
   .preset-line { margin-top:8px }
@@ -232,7 +239,7 @@ dialog.full .after { right:62px }
   .camera-tools .choice svg:first-child { display:none }
   .window-tools { padding:0; gap:0; border:0 }
   .window-tools button { padding:0; width:32px }
-  main { grid-template-rows:minmax(0,1fr) 44px }
+  .screen-tools { height:44px }
   aside { border-top:1px solid var(--hairline); border-left:0 }
   .heading { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:7px; padding:7px 9px 0 }
   .basic { grid-column:1/-1; margin:0; font-size:13px }
@@ -273,7 +280,7 @@ dialog.full .after { right:62px }
 }
 @media (orientation:landscape) and (max-height:585px) and (min-width:541px) {
   dialog[open] { grid-template-rows:44px minmax(0,1fr); grid-template-columns:minmax(0,1fr) 266px }
-  main { grid-template-rows:minmax(0,1fr) 42px }
+  .screen-tools { height:42px }
   header { gap:5px; padding-inline:10px }
   .identity img { width:29px; height:29px }
   .identity small, .hours span, .confirm svg, .files span { display:none }

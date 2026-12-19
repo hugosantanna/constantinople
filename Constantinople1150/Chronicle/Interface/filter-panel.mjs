@@ -300,6 +300,7 @@ class Grade {
     stage.finish.preview(this.diagnostic)
     options.redraw(dt)
     image.present()
+    this.updateTimeline()
   }
 
   setDiagnostic(mode) {
@@ -339,6 +340,8 @@ class Grade {
 
   togglePlayback() {
     if (this.playing) return this.stopPlayback()
+    const track = this.options.track?.()
+    if (track && track.frame === track.end) this.options.seek(0)
     this.image.showCompare(false)
     this.playing = true
     this.playLabel()
@@ -347,13 +350,14 @@ class Grade {
       if (!this.active || !this.playing) return
       if (!this.busy && !document.hidden) this.render(Math.min(.09, (now - previous) / 1000))
       previous = now
-      this.playFrame = requestAnimationFrame(update)
+      if (this.playing) this.playFrame = requestAnimationFrame(update)
     }
     this.playFrame = requestAnimationFrame(update)
   }
 
   async changeCamera(id) {
     if (this.busy || !this.options.onCamera) return
+    this.stopPlayback()
     const previous = this.camera
     const filters = JSON.stringify(this.stage.finish.settings)
     this.camera = id
@@ -377,6 +381,7 @@ class Grade {
       this.dialog.querySelector('.camera-tools select').value = this.camera
       this.busy = false
       this.dialog.removeAttribute('aria-busy')
+      this.updateTimeline()
       this.requestFrame(true)
     }
   }
@@ -390,6 +395,7 @@ class Grade {
       else if (key === 'y') this.stepHistory(1)
       else return
     } else if (event.target.tagName === 'SELECT') return
+    else if (key === ' ' && this.standalone && event.target === this.image.frame) this.togglePlayback()
     else if (key === 'c') this.toggleCompare()
     else if (key === 'f' && this.hdr) this.setPicking(!this.picking)
     else if (key === 'h') this.toggleMeter()
@@ -465,6 +471,52 @@ class Grade {
       bar.append(this.playButton)
     }
     return bar
+  }
+
+  timeline() {
+    const t = this.words
+    this.trackBar = el('div', 'timeline')
+    this.trackBar.hidden = true
+    if (!this.options.track) return this.trackBar
+    const slider = this.trackSlider = el('input')
+    slider.type = 'range'
+    slider.min = 0
+    slider.step = 1
+    slider.setAttribute('aria-label', t.frame)
+    const seek = frame => {
+      this.stopPlayback()
+      this.options.seek(frame)
+      this.updateTimeline()
+      this.requestFrame(true)
+    }
+    slider.addEventListener('input', () => seek(slider.valueAsNumber))
+    this.trackTime = el('output')
+    this.trackTime.setAttribute('aria-live', 'off')
+    this.previousFrame = button(t.previous, 'previous', () => seek(slider.valueAsNumber - 1), true)
+    this.nextFrame = button(t.next, 'next', () => seek(slider.valueAsNumber + 1), true)
+    this.trackBar.append(this.previousFrame, this.nextFrame, slider, this.trackTime)
+    this.updateTimeline()
+    return this.trackBar
+  }
+
+  updateTimeline() {
+    const track = this.options.track?.()
+    if (!track) {
+      if (this.trackBar) this.trackBar.hidden = true
+      return
+    }
+    const { frame, end, fps } = track
+    this.trackBar.hidden = false
+    const slider = this.trackSlider
+    slider.max = String(end)
+    slider.value = String(frame)
+    slider.style.setProperty('--fill', (100 * frame / end) + '%')
+    const time = n => (n / fps).toFixed(2).replace('.', this.lang === 'pt' ? ',' : '.')
+    this.trackTime.value = time(frame) + ' / ' + time(end) + ' s'
+    slider.setAttribute('aria-valuetext', frame + ' · ' + this.trackTime.value)
+    this.previousFrame.disabled = frame === 0
+    this.nextFrame.disabled = frame === end
+    if (frame === end && this.playing) this.stopPlayback()
   }
 
   presetMenu() {
@@ -569,7 +621,7 @@ class Grade {
     this.dialog.setAttribute('aria-label', this.words.studio)
     this.image.labels()
     const screen = el('main')
-    screen.append(this.image.wrap, this.imageTools())
+    screen.append(this.image.wrap, this.timeline(), this.imageTools())
     this.dialog.replaceChildren(this.toolbar(), screen, this.rail())
     this.requestFrame()
   }

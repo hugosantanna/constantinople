@@ -1,5 +1,6 @@
 import { Vector3 } from 'three'
 import { Campaign } from '../Engine/campaign.mjs'
+import { ReviewTrack } from '../Engine/filter-track.mjs'
 import { clamp } from '../Engine/ground.mjs'
 import { hours } from '../Engine/lighting.mjs'
 import { Stage } from '../Engine/stage.mjs'
@@ -31,6 +32,7 @@ function localize(code) {
 const view = (id, en, pt) => ({ id, name: { en, pt } })
 const views = [
   view('WalkFilm.Road', 'The Mese', 'A Mese'),
+  view('walk', 'Walk · Street to oven', 'Passeio · Da rua ao forno'),
   view('WalkFilm.Light', 'Morning street', 'Rua pela manhã'),
   view('WalkFilm.Portico', 'Under the portico', 'Sob o pórtico'),
   view('Bread.Door', 'Bakery threshold', 'Porta da padaria'),
@@ -60,8 +62,15 @@ async function start() {
   setHour(Object.hasOwn(hours, initialHour) ? initialHour : 'dawn')
   lighting.setHour(campaign.hour)
   const firstView = views.find(v => v.id === query.get('view')) || views[0]
-  let speaker = null, lens = null, moved = false
+  let speaker = null, lens = null, moved = false, track = null
   let yaw, pitch, fov
+
+  function positionTrack(dt = 0) {
+    const pose = track.advance(dt)
+    Object.assign(campaign.player, pose)
+    camera.position.set(pose.x, pose.z + 1.59, pose.y)
+    stage.face(pose.a + yaw, clamp(pose.pitch + pitch, -86 * deg, 86 * deg), fov)
+  }
 
   function pointCamera(id, resize = false) {
     const { focus, aperture } = finish.settings
@@ -69,6 +78,7 @@ async function start() {
     // conversation lens in place only while using the portrait cameras.
     const custom = lens && (lens.focus !== focus || lens.aperture !== aperture)
     speaker = campaign.sites[id]
+    track = id === 'walk' ? new ReviewTrack(stage.world) : null
     if (speaker) {
       if (!resize) campaign.travel(speaker)
       stage.conversation(campaign, speaker, camera.aspect < 1.15)
@@ -76,6 +86,11 @@ async function start() {
       yaw = Math.atan2(dir.z, dir.x)
       pitch = Math.asin(dir.y)
       fov = camera.fov
+    } else if (track) {
+      yaw = pitch = 0
+      fov = 67
+      positionTrack()
+      finish.tune({ focus: 1, aperture: 0 })
     } else {
       const [route, name] = id.split('.')
       const [x, y, z, tilt, angle] = stage.world.data.routes[route][name]
@@ -96,6 +111,27 @@ async function start() {
     pointCamera(id)
     lighting.adapted = null
     status.textContent = language(lang).loading
+    if (track) {
+      // The street corner briefly exposes geometry between the named
+      // stops. Include intermediate frusta before starting playback.
+      const aspect = camera.aspect
+      camera.aspect = Math.max(aspect, 16 / 9)
+      camera.updateProjectionMatrix()
+      try {
+        const poses = new Set(track.stops.map(stop => stop.frame))
+        for (let frame = track.end; frame > 0; frame -= 10) poses.add(frame)
+        for (const frame of [...poses].sort((a, b) => b - a)) {
+          track.seek(frame)
+          positionTrack()
+          await district.warm(camera)
+        }
+      } finally {
+        camera.aspect = aspect
+        camera.updateProjectionMatrix()
+      }
+      track.seek(0)
+      positionTrack()
+    }
     await district.warm(camera, n => { progress.value = .68 + .31 * n })
     for (let i = 0; i < 42; i++) cast.update(campaign, camera, 1 / 60, { speaker, first: true })
   }
@@ -106,7 +142,8 @@ async function start() {
     yaw -= dx * radiansPerPixel
     pitch = clamp(pitch + dy * radiansPerPixel, -86 * deg, 86 * deg)
     fov = clamp(fov + zoom, 20, 85)
-    stage.face(yaw, pitch, fov)
+    if (track) positionTrack()
+    else stage.face(yaw, pitch, fov)
   }
 
   let poll = 0
@@ -119,6 +156,7 @@ async function start() {
 
   function redraw(dt = 0) {
     renderer.info.reset()
+    if (track) positionTrack(dt)
     cast.update(campaign, camera, dt, { speaker, first: true })
     lighting.update(camera, dt)
     district.update(camera, dt)
@@ -133,6 +171,12 @@ async function start() {
   if (Object.hasOwn(looks, look)) applyGrade(stage, gradeFor(look, campaign.hour), setHour)
   const panel = mountGrade({
     stage, standalone: true, views, camera: firstView.id, onCamera, onMove, redraw,
+    track: () => track,
+    seek: frame => {
+      track.seek(frame)
+      positionTrack()
+      lighting.adapted = null
+    },
     getLanguage: () => lang, onLanguage: localize, getHour: () => campaign.hour, setHour,
     onResize: () => {
       if (!moved && speaker) pointCamera(speaker.id, true)
