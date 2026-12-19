@@ -79,6 +79,7 @@ export class LetterMeter {
     set(this.route,e.challenge.to==='milion' ? t('The Milion','Milion') : t('Zoe at the well','Zoé no poço'))
     set(this.distance,Math.ceil(s.remaining)+' m')
     // The shared arrow icon points right. Zero bearing means straight ahead.
+    this.arrow.hidden=!!e.contactActor
     if (s.target) css(this.arrow,'transform','rotate('+(angleGap(c.view.a,bearing(c.player,s.target))-Math.PI/2).toFixed(2)+'rad)')
     const alarmed=alarm(n) && !e.pending
     const good=s.pulse || e.pending && e.pending!=='lost' || distracted(n)
@@ -92,7 +93,7 @@ export class LetterMeter {
     e.watchers.forEach((w,i)=>{
       const badge=this.eyes[i]
       const point=stage.project(w,2.06)
-      badge.hidden=!reveal || !!e.pending || w.gap>14 || point.behind ||
+      badge.hidden=!reveal || !!e.grab || !!e.pending || w.gap>14 || point.behind ||
         point.y<.18 || point.y>.92 || point.x<.02 || point.x>.98 || c.ground.trace(c.player,w)!==1
       if (badge.hidden) return
       badge.classList.toggle('alert',alarm(w))

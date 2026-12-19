@@ -306,6 +306,8 @@ export class Actor {
     if (speak && !pose) return this.deliver(speak, dt, { listener, lang, steady, direction, take, raw })
     // Earlier travel packs can still open a save compiled with the new cast.
     if (pose==='brace' && !this.clips.brace) pose = 'guard'
+    if (motion?.action?.startsWith('catch_') && !this.clips[motion.action])
+      motion={...motion,action:motion.action.slice(6)}
     if (motion && !this.clips[motion.action]) {
       if (['unbraced','absorbed','deflect'].includes(motion.action)) motion = {...motion,action:'hit'}
       else if (motion.action==='save_bowl') motion = {...motion,action:'hit',duration:.52}
@@ -321,6 +323,8 @@ export class Actor {
       next = weaponPose(this.clips, motion.action, weapon)
       if (motion.action !== 'guard' && this.clips[next]) sec = motionTime(this.clips[next], motion)
       fade = motion.action === 'hit' ? .042 : .072
+      if ((this.current==='reach' && next==='stagger') ||
+          (this.current==='brace' && next.startsWith('catch_'))) fade=0
     } else if (speed > .08) {
       const gait = speed > 2.85 ? 'run' : 'walk'
       next = weaponPose(this.clips, weapon && this.clips['armed_' + gait] ? 'armed_' + gait : gait, weapon)
@@ -445,7 +449,7 @@ export class Cast {
     this.dish.update(c,part)
     this.post.update(c,this.actors,camera,first,dt)
     const rush = exchange?.type==='rush'
-    const post = exchange?.type==='courier' && !!(exchange.hand || exchange.grab || exchange.held)
+    const post = exchange?.type==='courier' && !!(exchange.hand || exchange.grab || exchange.held || exchange.recovering)
     const weapon = c.fighting || c.weaponDrawn || result ? c.game.equipment.weapon : null
     const inView = first && !speaker && !result
     const player = this.actors.player
@@ -542,12 +546,13 @@ export class Cast {
     const subject = this.actors[witnesses[speaker?.id]?.id || speaker?.id]
     light.intensity = 0
     light.distance = 3.3
-    if (exchange?.pass) {
+    const contact=exchange?.contactActor
+    if (exchange?.pass || contact) {
       // Both faces fall into the same courtyard shadow at dawn. Give the
       // short bounce a shared centre so it also reaches the offered edge.
-      const reader=exchange.pass.reader
+      const reader=contact || exchange.pass.reader
       to.set((c.player.x+reader.x)*.5,reader.z+1.37,(c.player.y+reader.y)*.5)
-      if (exchange.pass.gallery) {
+      if (exchange.pass?.gallery) {
         const k=clamp((exchange.pass.time-1.12)/3.23,0,1)
         to.set(exchange.pass.anchor.x,exchange.pass.anchor.z+.29+3.14*k,exchange.pass.anchor.y)
       }
@@ -556,7 +561,15 @@ export class Cast {
       light.position.y+=.20
       light.color.setHex(c.hour==='night' ? 0xffd7a7 : 0xffecda)
       light.distance=2.65
-      light.intensity=exchange.pass.gallery && exchange.pass.walking ? 0 : c.hour==='night' ? .63 : 1.22
+      light.intensity=exchange.pass?.gallery && exchange.pass.walking ? 0 : c.hour==='night' ? .63 : 1.22
+      if (contact && !first) {
+        // A face in profile receives very little light from the lens side.
+        // Bring the bounce across the cuffs to catch both brows, especially
+        // against the dark wall near the first lookout.
+        from.set(reader.x-c.player.x,0,reader.y-c.player.y).normalize()
+        light.position.addScaledVector(from,.26)
+        light.intensity=c.hour==='night' ? 1.56 : 1.76
+      }
     } else if (atCounter(speaker)) {
       const night = c.hour === 'night'
       const p = counterBounce(speaker)

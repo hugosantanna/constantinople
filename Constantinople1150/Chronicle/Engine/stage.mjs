@@ -7,7 +7,7 @@ import { Finish } from './finish.mjs'
 import { Cast } from './actors.mjs'
 import { Crowd } from './crowd.mjs'
 import { witnesses, witnessShot } from './witnesses.mjs'
-import { profileShot } from './letter-pass.mjs'
+import { profileShot,reachShot } from './letter-pass.mjs'
 import { galleryShot } from './letter-lift.mjs'
 import { atCounter, balanceShot } from './market-shot.mjs'
 import { approach, bearing, clamp, distance, offset } from './ground.mjs'
@@ -204,16 +204,19 @@ export class Stage {
     this.punch = approach(this.punch, 0, 8, dt)
     if (!c.view.first && c.encounter?.type==='rush') return this.intervention(c,dt)
     const beat=c.encounter?.pass
-    if (this.followCord && !beat?.gallery) {
-      this.followCord=false
+    const cuff=!c.view.first && c.encounter?.contactActor
+    if (this.letterFocus && !cuff && !beat?.gallery) {
+      this.letterFocus=false
       this.finish.tune({aperture:0})
     }
-    if (beat?.gallery && !beat.walking) {
-      const shot=galleryShot(beat,this.camera.aspect,options.shoulder,options.bob===0)
+    if (cuff || beat?.gallery && !beat.walking) {
+      const shot=cuff ? reachShot(c.ground,p,cuff,this.camera.aspect,options.shoulder) :
+        galleryShot(beat,this.camera.aspect,options.shoulder,options.bob===0)
       this.camera.position.set(shot.x,shot.z,shot.y)
       this.first=false
-      this.face(shot.yaw,shot.pitch,shot.fov)
-      this.followCord=true
+      const pulse=cuff ? this.shake*options.shake : 0
+      this.face(shot.yaw+Math.sin(c.time*69)*pulse*.17,shot.pitch+Math.cos(c.time*51)*pulse*.19,shot.fov)
+      this.letterFocus=true
       this.finish.tune({focus:shot.depth,aperture:options.bob===0 ? 0 : .85})
       return
     }
@@ -254,7 +257,8 @@ export class Stage {
       // A short, unarmed exchange uses a matched pair of shoulder roots.
       // Match the eye transform embedded in that clip, so the two pairs
       // of hands touch at the same screen point in world and arm passes.
-      const eye = (c.encounter?.type==='rush' || c.encounter?.grab) && this.cast.arms?.clips.brace?.eye
+      const eye = (c.encounter?.type==='rush' || c.encounter?.grab || c.encounter?.recovering) &&
+        this.cast.arms?.clips.brace?.eye
       if (eye) {
         const cam = offset(offset(p,p.a,-eye.back),p.a-Math.PI/2,eye.lateral??0)
         this.camera.position.set(cam.x,ledge+eye.height,cam.y)

@@ -20,7 +20,9 @@ START = """async ({side,steady,part})=>{
   if (steady) stage.options.bob=0
   if (side==='left') stage.options.shoulder=-.39
   const {tryMove}=await import('/Engine/letter-trace.mjs')
-  const act=()=>c.step(.01,tryMove(e,part==='lost'?'risk':'rush'))
+  // The sprint leaves just enough breath for a late deflection. The full
+  // guard costs more, so walk the first leg for the early block take.
+  const act=()=>c.step(.01,tryMove(e,part==='lost'?'risk':part==='block'?'walk':'rush'))
   const pass=part==='gallery'
   while (c.encounter && e.elapsed<69 && !(pass ? e.pass?.gallery : e.grab)) {
     act()
@@ -64,7 +66,10 @@ START = """async ({side,steady,part})=>{
     const line=z.cord?.visible && z.cord
     const bottom=line && line.localToWorld(stage.camera.position.clone().set(0,-.5,0))
     return {time:age(),camera:stage.camera.position.toArray(),first:stage.first,
-      player:player.current,eyes:ndc(player.eyes),other:pass ? z.current : A[mark.id].current,
+      player:stage.first ? stage.cast.arms?.current : player.current,
+      eyes:ndc(player.eyes),other:pass ? z.current : A[mark.id].current,
+      watcher:pass ? null : ndc(A[mark.id].eyes),reaction:e.reaction?.kind,
+      arms:!!stage.cast.showHands,body:player.object.visible,
       letter:ndc(letter),holders:[player,z].filter(owns).map(o=>o.id),cord:!!line,
       gap:bottom && point ? point.distanceTo(bottom) : null,high:ndc(z.eyes),
       screen:a.screen,errors:stage.district.stats.errors}
@@ -82,12 +87,29 @@ def study(page, args):
     gallery = args.part == 'gallery'
     marks = ([-1,.18,.75,.99,1.,1.02,1.45,2.15,2.85,3.6,4.33,4.66,5.38] if gallery else
              [0,.23,.41,.42,.45,.58,.74,.87])
+    if args.part == 'lost':
+        marks += [.90, 1.25]
     for i, t in enumerate(marks):
         preload = i < 2 or t == 3.6
         data = page.evaluate('([t,warm])=>atMark(t,warm)', [t, preload])
         print(t, data, flush=True)
         page.screenshot(path=args.output / (args.part + '-' + str(i).zfill(2) + '.png'))
         assert not data['errors']
+        if not gallery and args.framing:
+            view = args.view == 'first'
+            assert data['first'] == view and data['body'] != view, data
+            assert data['arms'] == view, data
+            if not view:
+                for key in ['eyes', 'watcher']:
+                    assert all(abs(x) < .94 for x in data[key][:2]), data
+            if t < .42:
+                assert data['player'] == 'brace' and data['other'] == 'reach', data
+            else:
+                kind, clip = dict(turn=('turned', 'catch_deflect'), block=('blocked', 'catch_absorbed'),
+                                  lost=('broken', 'catch_unbraced'))[args.part]
+                assert data['reaction'] == kind and data['player'] == clip, data
+                if t < .90:
+                    assert data['other'] == ('stagger' if kind == 'turned' else 'reach'), data
         if gallery and t >= 0:
             assert data['holders'] == (['player'] if t < 1 else ['zoe'])
             assert data['cord'] == (t < 4.65)

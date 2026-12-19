@@ -42,6 +42,14 @@ Start with `/?practice=letter` and add the settings below. Rehearsals rebuild ea
 
 The camera looks across the palms during the handoff. When the path to the final mark is blocked the pair can cut back to the street. Watch the stitching from the visitor’s side. The straight side view hid it edge-on. A short bounce centred between the two faces keeps Irene legible in courtyard shade. The traveller stands on the paving opposite the Milion marker.
 
+### The reaching hand
+
+Lookouts can reach the courier from behind. The following camera once put a blue hood between the lens and the defence. For those 90 ticks, use a clear side of the pavement and light the faces just above the sleeves. The direction of travel returns unchanged. In first person, stay over the shoulders and match the arm rig to the eyes.
+
+The lookout starts the reach 82 cm from the courier. At 420 ms a late guard turns the wrist, an early guard absorbs it and an empty guard loses the letter. At that instant switch to the appropriate `catch_*` clip in both rigs. Start the turned lookout’s stagger on the same tick. Restarting it at release snapped the hand back. On a loss let the arm withdraw while the player recoils. Keep movement locked only for the existing encounter interval.
+
+Check pursuit at and above the 100 Hz simulation rate. A test for arrival only before moving let the fastest displays slip through every time. The final approach also tests the remaining distance and the sightline after moving. At 24 through 240 frames per second the plain well sprint with the porter needed two guards in the original street study. Walking without a guard cost the scribe the letter at every rate. The exact route can change as the crowd changes.
+
 ### At the gallery
 
 Come to the well with an intact note. The visitor walks the last few metres to the line below Zoe. During the walk the knot has an empty place waiting at the end of the cord. One second into the handoff, the letter passes to that exact point. Zoe draws it up 3.23 metres in eight strokes. The motion of each wrist supplies the sound timing. At 4.65 seconds she lets go of the cord. The final pose connects to the start of her reading. Press **E** to call up for a reply. She keeps the letter if you wait or reload.
@@ -76,6 +84,9 @@ python -B -X utf8 Tools/dispatch.py --profile high --hour dawn --require-cast
 python -B -X utf8 Tools/dispatch.py --to well --round 2 --build scribe --lang pt --width 390 --height 844 --output ../../Work/Chronicle/Post/Phone
 python -B -X utf8 Tools/letter_blocking.py --framing
 python -B -X utf8 Tools/letter_blocking.py --steady --output ../../Work/Chronicle/Post/Fixed
+python -B -X utf8 Tools/letter_blocking.py --part turn --width 390 --height 844 --profile light --framing --output ../../Work/Chronicle/Post/Turn
+python -B -X utf8 Tools/letter_blocking.py --part block --view first --hour dawn --framing --output ../../Work/Chronicle/Post/Guard
+python -B -X utf8 Tools/letter_blocking.py --part lost --hour dusk --weather rain --side left --framing --output ../../Work/Chronicle/Post/Loss
 python -B -X utf8 Tools/post_audio.py --require-gallery --capture
 ```
 

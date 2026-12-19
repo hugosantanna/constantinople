@@ -59,15 +59,10 @@ export function performance(beat,id) {
 }
 
 // A clear side of the actual pavement wins over the preferred camera side.
-// Frame the palms and the faces together, including in a portrait viewport.
-export function profileShot(ground,p,q,aspect,shoulder,time,steady) {
-  const middle={x:(p.x+q.x)/2, y:(p.y+q.y)/2}
-  const dir=bearing(p,q), side=shoulder<0 ? -1 : 1
-  const narrow=clamp((1.28-aspect)/.82,0,1)
-  const weight=steady ? 0 : ease(clamp(time,0,1))*ease(clamp(2-time,0,1))
-  const arm=Math.max(1.72, distance(p,q)*.76+.96)+narrow*.84-.24*weight
+function across(ground,middle,dir,arm,shoulder,angles) {
+  const side=shoulder<0 ? -1 : 1
   let chosen=null
-  for (const d of [1.34,-1.34,1,-1,.7,-.7]) {
+  for (const d of angles) {
     const a=dir+Math.PI/2 * side*d
     const goal=offset(middle,a,arm)
     const fraction=ground.trace(middle,goal)
@@ -75,6 +70,31 @@ export function profileShot(ground,p,q,aspect,shoulder,time,steady) {
     if (!chosen || length>chosen.length) chosen={...offset(middle,a,length),length}
     if (fraction===1) break
   }
+  return chosen
+}
+
+// The lookout may arrive from directly behind. The runner faces the hand
+// for 90 ticks, independently of the direction the player was looking.
+export function reachShot(ground,p,q,aspect,shoulder) {
+  const middle={x:(p.x+q.x)/2,y:(p.y+q.y)/2}
+  const narrow=clamp((1.28-aspect)/.82,0,1)
+  const arm=1.84+narrow*.99
+  // Come round to the lookout's reaching side. Over the other arm the
+  // traveller's raised palm can cover the gripping fingers completely.
+  const chosen=across(ground,middle,bearing(p,q),arm,-shoulder,[1.14,.86,-1.14,-.86,1.39,-1.39,.63,-.63])
+  const focus=(p.z+q.z)*.5+1.19, height=focus+.29
+  return {x:chosen.x,y:chosen.y,z:height,depth:Math.hypot(.29,chosen.length),
+    yaw:bearing(chosen,middle),pitch:Math.atan2(focus-height,chosen.length),
+    fov:clamp(47+narrow*17+Math.max(0,arm-chosen.length)*18,45,84)}
+}
+
+// Frame the palms and the faces together, including in a portrait viewport.
+export function profileShot(ground,p,q,aspect,shoulder,time,steady) {
+  const middle={x:(p.x+q.x)/2, y:(p.y+q.y)/2}
+  const narrow=clamp((1.28-aspect)/.82,0,1)
+  const weight=steady ? 0 : ease(clamp(time,0,1))*ease(clamp(2-time,0,1))
+  const arm=Math.max(1.72, distance(p,q)*.76+.96)+narrow*.84-.24*weight
+  const chosen=across(ground,middle,bearing(p,q),arm,shoulder,[1.34,-1.34,1,-1,.7,-.7])
   const height=p.z+1.58+.07*weight
   const focus=(p.z+q.z)*.5+1.32-.042*weight
   return {x:chosen.x,y:chosen.y,z:height,

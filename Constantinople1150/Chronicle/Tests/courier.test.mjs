@@ -6,7 +6,7 @@ import { Campaign } from '../Engine/campaign.mjs'
 import { Ground, bearing, distance, offset } from '../Engine/ground.mjs'
 import { Courier, delivery, screenBetween } from '../Engine/courier.mjs'
 import { LetterRoad, posts, stepAround } from '../Engine/letter-road.mjs'
-import { pass, offer, passPose, profileShot, stepPass } from '../Engine/letter-pass.mjs'
+import { pass, offer, passPose, profileShot, reachShot, stepPass } from '../Engine/letter-pass.mjs'
 import { gallery, offerLift, galleryShot, hoist } from '../Engine/letter-lift.mjs'
 import { tryMove } from '../Engine/letter-trace.mjs'
 import { castPacket, advancePacket } from '../Engine/packet-flight.mjs'
@@ -175,6 +175,46 @@ test('the hand signal, stamina and first contact are distinct from a duel',()=>{
     assert.equal(game.duel,null)
     assert.equal(e.pending,when===null?'lost':null)
     if (when!==null) assert.ok(game.stamina<before)
+    const action={turned:'catch_deflect',blocked:'catch_absorbed',broken:'catch_unbraced'}[kind]
+    const other=kind==='turned' ? 'stagger' : 'reach'
+    for (let i=43;i<90;i++) {
+      assert.equal(e.grab,n)
+      assert.equal(e.contactActor,n)
+      const played=e.motion('player').motion
+      assert.equal(played.action,action)
+      assert.ok(Math.abs(played.elapsed-(i-42)/100)<.0001)
+      assert.equal(e.motion(n.id).motion.action,other)
+      e.advance(.01,{},state)
+    }
+    assert.equal(e.grab,null)
+    assert.equal(e.contactActor,kind==='broken' ? n : null)
+    assert.equal(n.mode,kind==='turned' ? 'stagger' : 'rest')
+    if (kind==='turned') assert.ok(Math.abs(n.age-.48)<.0001)
+    assert.equal(e.motion('player').motion.action,action)
+    if (kind==='broken') {
+      e.advance(.45,{},state)
+      assert.equal(e.outcome,null)
+      e.advance(.02,{},state)
+      assert.equal(e.outcome,'lost')
+    }
+  }
+})
+
+test('a lookout arriving from behind leaves both faces visible on the clear side of a wall',()=>{
+  const p={x:4,y:5,z:2}, n={...p,x:4+delivery.reach}
+  const wall={trace:(start,end)=>end.y>start.y ? .38 : 1}
+  for (const aspect of [390/844,1,16/9,21/9]) for (const side of [-1,1]) {
+    const eye=reachShot(wall,p,n,aspect,side)
+    assert.ok(eye.y<p.y && eye.depth>1.8)
+    for (const a of [p,n]) {
+      const d=bearing(eye,a)-eye.yaw
+      const tan=Math.tan(eye.fov*Math.PI/360)
+      assert.ok(Math.abs(Math.tan(d))<aspect*tan*.71)
+      for (const h of [1.06,1.73]) {
+        const angle=Math.atan2(a.z+h-eye.z,distance(a,eye)*Math.cos(d))-eye.pitch
+        assert.ok(Math.abs(Math.tan(angle))<tan*.87)
+      }
+    }
   }
 })
 
@@ -273,6 +313,13 @@ test('the runner loses pursuit, a porter turns a hand, and a scribe can lose the
   assert.equal(walk('to=milion&plan=plain',30,'rush').outcome,'crowd')
   assert.equal(walk('to=well&plan=plain&build=porter',30,'rush').outcome,'guard')
   assert.equal(walk('to=well&plan=plain&build=scribe',60,'lose').outcome,'lost')
+})
+
+test('display rates at or above the patrol clock cannot skip a reach between steps',prepared,()=>{
+  for (const fps of [100,144,240]) {
+    assert.equal(walk('to=well&plan=plain&build=porter',fps,'rush').outcome,'guard')
+    assert.equal(walk('to=well&plan=plain&build=scribe',fps,'lose').outcome,'lost')
+  }
 })
 
 test('the last steps lead to the gallery with continuous ground contact and one letter until the catch',prepared,()=>{

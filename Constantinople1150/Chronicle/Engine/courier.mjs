@@ -16,6 +16,9 @@ export const delivery = Object.freeze({
 const tick = 1/HZ
 const pursuing = n => n.mode==='signal' || n.mode==='chase' || n.mode==='reach'
 const mark = (action, elapsed, duration, contact=0) => ({action,elapsed,duration,contact})
+const recover = {
+  turned:['catch_deflect',.70],blocked:['catch_absorbed',.75],broken:['catch_unbraced',.90]
+}
 const change = (n,mode) => { n.mode=mode; n.age=n.stall=0; n.side=0 }
 const wait = (n,mode,duration) => { change(n,mode); n.wait=duration }
 const seek = (n,mode,q) => { change(n,mode); n.dest=q }
@@ -73,6 +76,17 @@ export class Courier {
   }
 
   get running() { return !this.pass && !this.grab && !this.hand && !this.pending && !this.outcome }
+  get contactActor() {
+    // The failed attempt holds on both faces while the traveller recoils.
+    // Successful attempts hand control back as soon as the cuffs part.
+    if (this.grab) return this.grab
+    return this.pending==='lost' ? this.watchers.find(n=>n.id===this.reaction?.watch) : null
+  }
+  get recovering() {
+    if (!this.reaction || this.pass || this.hand) return false
+    if (this.grab && this.reaction.watch!==this.grab.id) return false
+    return this.speed<.12 && this.elapsed-this.reaction.time<recover[this.reaction.kind][1]
+  }
   get parryWindow() { return this.stats?.parryWindow ?? this.game.tuning.parryWindow }
 
   guard(held) {
@@ -176,6 +190,12 @@ export class Courier {
     }
     for (const drop of this.drops) if (advancePacket(this.ground,drop,tick)) this.distract(drop)
     if (this.pending) {
+      // The decision has been made but the reaching hand still needs to
+      // open and withdraw before control returns to the street.
+      if (this.pending==='lost' && this.grab) {
+        this.grab.age+=tick
+        this.reach(this.grab)
+      }
       if (this.elapsed-this.finish>=this.delay) this.outcome=this.pending
       return
     }
@@ -185,6 +205,11 @@ export class Courier {
       n.gap=distance(p,n)
       if (n.mode==='reach') this.reach(n)
       else if (n.mode==='stagger') {
+        if (this.grab===n && n.age+1e-8>=delivery.grab-delivery.contact) {
+          this.grab=null
+          n.hit=false
+          n.attention=0
+        }
         if (n.age>=1) wait(n,'rest',6)
       } else if (n.mode==='rest' || n.mode==='read') {
         if (n.age>=n.wait) seek(n,'back',n.stops[n.leg])
@@ -252,7 +277,10 @@ export class Courier {
     n.speed=d/tick
     n.gait+=d
     n.stall=d<.001 ? n.stall+tick : 0
-    return false
+    // Catch on the tick the step arrives. At 100+ FPS the runner can
+    // move before *every* simulation tick. Waiting one more tick made
+    // an otherwise reachable player permanently immune to a pursuit.
+    return q===this.player && distance(n,q)<=stop+.005 && this.ground.trace(n,q)===1
   }
 
   patrol(n) {
@@ -296,6 +324,7 @@ export class Courier {
     }
     if (this.approach(n,p,this.rules.chase,delivery.reach)) {
       this.grab=n
+      n.speed=0
       n.a=bearing(n,p)
       p.a=bearing(p,n)
       this.hand=null
@@ -308,8 +337,8 @@ export class Courier {
     // If a runner turned into the signalling hand, give the lookout a
     // planted half-step to recover the authored forearm distance.
     const p=this.player, gap=distance(n,p)
-    if (!n.hit && gap<delivery.reach-.0001) {
-      const a=bearing(p,n),step=Math.min(tick*1.17,delivery.reach-gap)
+    if (!n.hit && Math.abs(gap-delivery.reach)>.00005) {
+      const a=bearing(p,n),step=clamp(delivery.reach-gap,-tick*1.17,tick*1.17)
       this.ground.move(n,Math.cos(a)*step,Math.sin(a)*step,this.others)
       n.a=bearing(n,p)
       p.a=bearing(p,n)
@@ -318,16 +347,19 @@ export class Courier {
       n.hit=true
       const held=!this.held ? null : this.press<0 ? 100 : this.elapsed-this.press
       const {kind,cost}=brace(this.game,held)
-      this.reaction={time:this.elapsed,kind}
+      this.reaction={time:this.elapsed,kind,watch:n.id}
       this.cue(kind,n,{cost})
       if (kind==='broken') this.end('lost')
-      else this.defended=true
+      else {
+        this.defended=true
+        if (kind==='turned') change(n,'stagger')
+      }
     }
     if (n.age+1e-8>=delivery.grab) {
       this.grab=null
       n.attention=0
       n.hit=false
-      change(n,'stagger')
+      wait(n,'rest',7)
     }
   }
 
@@ -378,10 +410,9 @@ export class Courier {
     const staged=this.pass?.gallery ? liftPose(this.pass,id) : performance(this.pass,id)
     if (staged) return staged
     if (id==='player') {
-      const age=this.reaction ? this.elapsed-this.reaction.time : Infinity
-      if (age<.87 && (this.grab || this.pending==='lost')) {
-        const hit={turned:'deflect',blocked:'absorbed',broken:'unbraced'}[this.reaction.kind]
-        return {motion:mark(hit,age,hit==='deflect' ? .85 : .90)}
+      if (this.recovering) {
+        const [hit,duration]=recover[this.reaction.kind]
+        return {motion:mark(hit,this.elapsed-this.reaction.time,duration)}
       }
       if (this.hand) return {motion:this.hand, prop:this.hand.released ? null :
         this.hand.action==='check_letter' ? 'letter' : 'decoy'}
