@@ -173,7 +173,12 @@ def survey_before_guides():
 def population(fresh=False):
     survey_before_guides()
     c=Streets()
-    traders(c);commons(c);clusters(c);marketviews();seating(c);newviews(c)
+    # Standing conversations also avoid the long walks. Generate those
+    # paths now so a new checkout uses the same right of way as a rebake.
+    from measure import circuit
+    traders(c);commons(c);clusters(c);marketviews()
+    circuit()
+    seating(c);newviews(c)
     import bakers
     bakers.position(c,len(TAILORS))
     from plots import PARCELS

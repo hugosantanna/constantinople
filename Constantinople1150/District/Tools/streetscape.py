@@ -176,9 +176,8 @@ def reserves():
     # The public rights of way include the measured walks. Keep the center
     # of these routes empty of fixed actors. Add all occupied test cameras.
     samples=[]
-    for route in ('Circuit','Trades','EastCoast','Zeuxippos','Chalke','Yarns','Artisans','Enter','Senate','Clerks','Joined','Through','Passage','Copyist','Weavers','WalkEast','People','Shops','Beyond','Market','Shuttles','Stones','Courts','Square','Workstations'):
+    for route in ('Circuit','Trades','EastCoast','Zeuxippos','Chalke','Yarns','Artisans','Enter','Senate','Clerks','Joined','Through','Passage','Copyist','Weavers','WalkEast','People','Shops','Beyond','Shuttles','Stones','Courts','Square'):
         file=TESTS/(route+'.json')
-        if not file.exists():continue
         steps=json.loads(file.read_text('utf8'))['stops']
         for j,d in enumerate(steps):
             a=np.array(d[1:4])

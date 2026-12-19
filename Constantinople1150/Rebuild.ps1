@@ -19,7 +19,6 @@ try {
     Invoke-SourceStep 'verify.py'
     Invoke-SourceStep 'City/Source/relief.py'
     & ./District/Tools/Run.ps1 Bake -RefreshResidents
-    Invoke-SourceStep 'District/Tools/measure.py' -Arguments @('design')
     Invoke-SourceStep 'District/Tools/groundcheck.py'
     Invoke-SourceStep 'District/Tools/gripcheck.py'
     Invoke-SourceStep 'District/Tools/sherdcheck.py'
