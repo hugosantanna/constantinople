@@ -43,7 +43,7 @@ def array(stream, dtype, count):
 
 def visits(stream, keys):
     header, count = take(stream, '2i')
-    require(header in (115074, 115075, 115079, 115080) and 1 <= count <= 4096, 'Unknown route version')
+    require(header in (115074, 115075, 115079, 115080, 115081) and 1 <= count <= 4096, 'Unknown route version')
     routes = []
     for _ in range(count):
         model, action, flags, size, yaw, tempo, rest, gait, scale, wait, radius = take(stream, '4i7f')
@@ -57,7 +57,7 @@ def visits(stream, keys):
         routes.append(dict(name=keys[model], role=action, flags=flags, a=math.radians(yaw), tempo=tempo,
                            rest=rest, gait=gait, scale=scale, wait=wait, radius=.01*radius,
                            stops=np.round(path, 5).tolist()))
-    if header in (115079, 115080):
+    if header in (115079, 115080, 115081):
         people, = take(stream, 'i')
         require(1 <= people <= len(routes), 'Unknown household count')
         for _ in range(people):
@@ -71,9 +71,17 @@ def visits(stream, keys):
                         'Unknown household stop')
                 plan[point] = [task, math.radians(heading)]
             routes[index]['home'] = dict(title=title, seed=seed, duty=duty, plan=plan)
-    if header == 115080:
+    grids = 1 if header == 115080 else 0
+    if header == 115081:
+        grids, = take(stream, 'i')
+        require(1 <= grids <= 64, 'Invalid walking grid count')
+    for _ in range(grids):
+        if header == 115081:
+            datum, = take(stream, 'f')
+            require(math.isfinite(datum), 'Invalid street level')
         width, height, x, y, pitch = take(stream, '2i3f')
-        require(width > 0 and height > 0 and 4 < pitch < 20 and width * height < 4000000, 'Invalid walking grid')
+        require(width > 0 and height > 0 and math.isfinite(x) and math.isfinite(y) and
+                4 < pitch < 20 and width * height < 4000000, 'Invalid walking grid')
         # The browser's own floor survey handles clearance. Validate the native
         # grid as well so a partial write can never appear as a valid build.
         require(len(stream.read(width * height)) == width * height, 'Truncated walking grid')

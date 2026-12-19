@@ -243,8 +243,8 @@ def hall(row,p,q,w,d,h):
         q.box('Collision',x+s*1.39,-d+.982,floor,.669,.581,.427)
     # Allow a soft bounce from the open doorway by day, and warm lamp
     # light from the table side at night.
-    lamp(p.pt(x+s*.782,-1.696,2.338),'ShopDay',126 if basic else 218,465,4690)
-    lamp(p.pt(tx,ty-.328,1.539),'Vesper',91,446,2120)
+    lamp(p.pt(x+s*.782,-1.696,2.338),'HouseSky',126 if basic else 218,465,4690)
+    lamp(p.pt(tx,ty-.328,1.539),'HouseLamp',91,446,2120)
     if house['trade'] in ('poultry','vegetables'):
         garden(row,p,q,s,tx)
 

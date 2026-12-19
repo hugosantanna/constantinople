@@ -13,8 +13,8 @@ FOLDER.mkdir(parents=True,exist_ok=True)
 W,H=2048,1152
 # Canvas positions must agree with Source/Regia/Guide.cpp. Frame linear
 # transformation from floor metres. Natural church axis appears horizontal.
-ORIGIN=(1506,338)
-RES=3.06
+ORIGIN=(1124,723)
+RES=1.463
 S=2
 GOLD='#daa665';LIGHT='#f4d39d';INK='#142527';GARNET='#8f3429'
 IVORY='#f6ecd6';MUTED='#b9c7bc';RUBY='#bd5742'
@@ -75,6 +75,7 @@ def route(key):return json.loads((TESTS/(key+'.json')).read_text('utf8'))['stops
 def stopby(key,label):
     return next(row for row in route(key) if row[0]==label)
 def stops():
+    from shore_plan import shore
     return [
         ('Hagia Sophia','Santa Sofia','Joined','Arrival',0.,0,(-4,-7)),
         ('Fountain court','Átrio da fonte','Artisans','Phiale',1.,2,(-75,0)),
@@ -85,8 +86,9 @@ def stops():
         ('Baptistery','Batistério','Through','Arcade',0.,0,(-27,51)),
         ('Silk workshops','Oficinas de seda','Zeuxippos','Door',-2.,90,(-48,167)),
         ('Sea terrace','Terraço sobre o mar','Terrace','Upper',-5.,17,(73,-4)),
-        ('Lane by the well','Rua do poço','WellLane','Arrival',-4.5,117.,(-175.62,159.87))]
-def digit(i):return str((i+1)%10)
+        ('Lane by the well','Rua do poço','WellLane','Arrival',-4.5,117.,(-175.62,159.87)),
+        ('Mangana landing','Cais de Mangana','ManganaWalk','Cargo',-4.,-12.8,shore(0.,52.73))]
+def digit(i):return '1234567890B'[i]
 def charts():
     # Make the native navigation choices and test trip from one set of
     # validated destinations. The marker shows the point of interest.
@@ -112,7 +114,7 @@ def charts():
     # Save upstairs, move back to the street, read from disk and return.
     # Exercise both daylight and oil light at the original location.
     check=[]
-    for i,(source,key) in enumerate([('WellHouse','Table'),('Hearth','Room'),('Ambo','High'),('Terrace','Upper')]):
+    for i,(source,key) in enumerate([('WellHouse','Table'),('Hearth','Room'),('Ambo','High'),('Terrace','Upper'),('ManganaWalk','Cargo'),('ManganaWalk','InnerCourt')]):
         a=stopby(source,key)[1:6]
         b=trip[2][1:6]
         for label,place,dusk in [('Save',a,i%2==1),('Leave',b,i%2==0),('Restore',a,i%2==1)]:
@@ -136,6 +138,19 @@ def mapbase():
     outline=cv2.dilate(outline,circle(px(11)))
     backdrop=np.empty((hi,wi,3),'uint8')
     backdrop[:]=(18,39,43)
+    # Sample the same relief and recess as the playable water, at a
+    # deliberately coarser resolution than the walking plan.
+    from panorama import altitude_sampler
+    from shore_plan import SEA,cut
+    jj,ii=np.mgrid[:H:2,:W:2]
+    x=(ii-ORIGIN[0])/RES
+    y=(jj-ORIGIN[1])/RES
+    water=(cut(x,y,altitude_sampler()(x,y))<SEA)&(x>287.)
+    wet=cv2.resize(water.astype('uint8')*255,(wi,hi),interpolation=cv2.INTER_LINEAR)
+    backdrop[wet>126]=(24,53,62)
+    inset=cv2.distanceTransform((wet>126).astype('uint8'),cv2.DIST_L2,5)
+    for i in range(6):
+        backdrop[np.abs(inset-(4.+7.4*i)*S)<.42*S]=(42,74,79)
     for width,color in ((15,(34,56,55)),(13,(18,39,43)),(5,(126,101,66)),(4,(18,39,43)),(1,(210,170,100))):
         backdrop[cv2.dilate(outline,circle(px(width)))>99]=color
     backdrop[outline>99]=(108,85,68)
@@ -188,7 +203,12 @@ def routes(g):
     dotted(g,xy('WellHouse',0,7),GARNET)
     journey=route('Enclosure')
     turn=next(i for i,row in enumerate(journey) if row[0]=='Throne')
-    dotted(g,[row[1:3] for row in journey[:turn+1]],'#374d84')
+    dotted(g,[row[1:3] for row in journey[:turn+1]],'#9b532d')
+    from headwalk import APPROACH,ROUND
+    dotted(g,[s[1:3] for s in APPROACH+ROUND],'#385181')
+    from headland_plan import END
+    from shore_plan import ROAD,shore,BERTH
+    dotted(g,[END]+[p[:2] for p in ROAD]+[shore(*BERTH)],'#385181')
 def places(g,pt):
     for i,(en,br,key,label,_,__,xy) in enumerate(stops()):
         x,y=world(*xy)
@@ -197,19 +217,45 @@ def places(g,pt):
         g.text(digit(i),x,y-.6,25,IVORY,weight=700,anchor='mm')
     for xy,names in [
         ((-26,-89),('NORTH PORTICO','PÓRTICO NORTE')),
-        ((-198,51),('STONE YARD','PÁTIO DOS CANTEIROS'))]:
+        ((-231,43),('STONE YARD','PÁTIO DOS CANTEIROS'))]:
         if not names[pt]:continue
         x,y=world(*xy)
         g.text(names[pt],x,y,19,LIGHT,weight=550,anchor='mm',tracking=2.)
-    for xy,ab in [((-119,47),(-160,51))]:
+    for xy,ab in [((-119,47),(-148,43))]:
         g.line([world(*xy),world(*ab)],GOLD,1)
         g.disk(*world(*xy),2.8,GOLD)
-    for (x,y),en,br in [((49,94),'SENATE','SENADO'),((48,139),'CHALKE','CALCE'),
-                        ((77,216.6),'GREAT PALACE','GRANDE PALÁCIO')]:
-        u,v=world(x,y)
-        g.disk(u,v,4.1,GARNET,IVORY,1.2)
-        g.line([(u+4.1,v),(1827,v)],GOLD,1.3)
-        g.text(br if pt else en,1919,v,19,LIGHT,weight=620,anchor='mm',tracking=1.3)
+    from headland_plan import END
+    # The lettered pier is also a travel destination. Other marks are
+    # landmarks along the uninterrupted walk from the garden.
+    from shore_plan import GATE,shore
+    for mark,x1,y1,en,br in [
+        ((49.,94.),1335,853,'Senate','Senado'),
+        ((48.,139.),1335,923,'Chalke','Calce'),
+        ((77.,216.6),1349,1041,'Great Palace','Grande Palácio'),
+        (END,1257,249,'Bosporus lookout','Mirante do Bósforo'),
+        ((37.,-222.),1110,369,'Chapel yard','Pátio da capela'),
+        ((44.,-182.6),1110,437,'Inn','Hospedaria'),
+        ((63.,-181.76),1341,443,'Orchard','Pomar'),
+        ((64.,-161.),1110,501,'Upper well','Poço do alto'),
+        ((87.,-140.),1341,512,'Wine shop','Taberna'),
+        ((73.17,-57.8),1341,613,'Garden gate','Portão do jardim'),
+        ((200.,-305.),1443,366,'Dyers','Tintureiros'),
+        ((259.,-315.),1531,305,'Well','Poço'),
+        (GATE,1637,96,'Sea gate','Portão do mar'),
+        (shore(-19.,16.),1781,259,'Fish market','Peixaria')]:
+        a,b=world(*mark)
+        side=-1 if x1<a else 1
+        g.line([(a,b),(x1-20*side,y1),(x1-8*side,y1)],'#644733',3.3)
+        g.line([(a,b),(x1-20*side,y1),(x1-8*side,y1)],GOLD,1.6)
+        g.disk(a,b,8 if mark==END else 4.6,'#9b532d' if mark[1]>90 else '#385181',IVORY,1.4)
+        g.text(br if pt else en,x1,y1,22,IVORY,weight=560,anchor='rm' if side<0 else 'lm')
+    x,y=world(*shore(0.,52.73))
+    g.text('Cais de Mangana' if pt else 'Mangana landing',x+6,61,24,
+           IVORY,weight=670,anchor='mm')
+    g.line([(x,79),(x,y-20)],GOLD,1.4)
+    g.text('RUMO AO MAR NEGRO' if pt else 'TOWARDS THE BLACK SEA',934,126,20,GOLD,weight=640,tracking=2.1)
+    g.text('Passe pelo portão do jardim.' if pt else 'Go through the garden gate.',934,173,23,IVORY)
+    g.text('Siga o caminho azul até o cais.' if pt else 'Follow the blue trail to the pier.',934,210,23,IVORY)
     # True north relative to church axis X, bearing 123.5 degrees.
     x,y=805,178
     g.disk(x,y,60,None,'#977b53',1.2)
@@ -240,18 +286,19 @@ def plate(pt=False):
     g.rule(224,67,503)
     g.text('LUGARES PARA VISITAR' if pt else 'PLACES TO VISIT',68,277,22,MUTED,weight=640,tracking=2.61)
     for i,place in enumerate(stops()):
-        y=331+54*i
+        y=329+49*i
         g.key(digit(i),68,y,34)
         w=g.text(place[pt],126,y-.5,33,IVORY,weight=510)
         assert w<428,(place,w)
-    g.rule(868,67,503)
-    for y,col,ttl in [(895,RUBY,'Pelas lojas' if pt else 'By the shops'),
-                      (929,'#5ba499','Pela rua dos artesãos' if pt else 'By the artisans’ lane'),
-                      (963,'#849de0','Até o Grande Palácio' if pt else 'To the Great Palace')]:
+    g.rule(851,67,503)
+    for y,col,ttl in [(873,RUBY,'Pelas lojas' if pt else 'By the shops'),
+                      (904,'#5ba499','Pela rua dos artesãos' if pt else 'By the artisans’ lane'),
+                      (935,'#88a7de','Até o cais de Mangana' if pt else 'To the Mangana landing'),
+                      (966,'#dea168','Até o Grande Palácio' if pt else 'To the Great Palace')]:
         for x in (72,84,96,108):g.disk(x,y,4.,col)
         g.text(ttl,126,y-.5,26,MUTED)
-    g.key('0 – 9',68,1011,33)
-    g.text('Ir até o local' if pt else 'Go to a place',159,1011,25,IVORY)
+    g.key('0 – 9, B',68,1011,29)
+    g.text('Ir até o local' if pt else 'Go to a place',181,1011,23,IVORY)
     g.key('↑ ↓',332,1011,33)
     g.text('Escolher' if pt else 'Select',402,1011,25,MUTED)
     g.key('M',68,1061,33)
@@ -278,10 +325,12 @@ def help_card(pt):
     g.rect(24,24,938,908,None,'#846844',1)
     g.text('CONSTANTINOPLA   /   1150' if pt else 'CONSTANTINOPLE   /   1150',74,84,22,GOLD,weight=620,tracking=3.5)
     g.text('Explorar Santa Sofia' if pt else 'Explore Hagia Sophia',72,143,57,IVORY,'title',610)
+    g.key('Shift + L',535,84,32)
+    g.text('Pausar o tempo' if pt else 'Pause time',678,84,23,MUTED,weight=510)
     g.rule(201,74,837)
     entries=[
         [('W A S D','Walk','Andar'),('Mouse','Look around','Olhar ao redor'),('Shift','Run','Correr'),('Ctrl','Walk slowly','Andar devagar'),('RMB','Hold + wheel to zoom','Segure e role p/ zoom'),('R','Back to the shops','Voltar às lojas')],
-        [('M','District map','Mapa do bairro'),('0 – 9','Travel on the map','Viajar pelo mapa'),('L','Day or evening','Dia ou noite'),('Tab','Hide guides','Ocultar texto'),('P','Português','English'),('Esc','Back or quit','Voltar ou sair')]]
+        [('M','District map','Mapa do bairro'),('0 – 9','Travel on the map','Viajar pelo mapa'),('L','Change time of day','Mudar a hora'),('Tab','Hide guides','Ocultar texto'),('P','Português','English'),('Esc','Back or quit','Voltar ou sair')]]
     for i,group in enumerate(entries):
         for j,(key,en,br) in enumerate(group):
             x=74+i*438;y=253+j*60

@@ -58,9 +58,13 @@ def check_scene():
         for finish in record['materials']:
             check(not materials[finish].get('person'),key+' uses a skeletal-only material '+finish)
     for name,mat in materials.items():
-        for field in ('colorMap','normalMap','armMap','mosaic'):
+        for field in ('colorMap','normalMap','armMap','mosaic','growth'):
             if field in mat:
                 check((art/'Textures'/(mat[field]+'.png')).is_file(),name+' '+mat[field])
+        if mat.get('patina'):
+            check((art/'Textures'/'MossFace_N.png').is_file(),name+' moss relief')
+        for field,stem in mat.get('marine',{}).items():
+            check((art/'Textures'/(stem+'.png')).is_file(),name+' '+field)
     for row in scene['actors']:
         check(row[0] in scene['meshes'],row[0])
     people=scene['people']
@@ -72,7 +76,8 @@ def check_scene():
         check(token==115078 and count==len(people) and 0<first<count,'Resident clip count')
         households=[p['household'] for p in scene['parcels'] if p.get('household')]
         members=sum(len(q['members']) for q in households)
-        check(members==count-first and len(households)==15,'Roster and street plan disagree')
+        check(members==count-first and sum(h['profile']=='SouthLane' for h in households)==15,
+              'Roster and street plan disagree')
         for number,entry in enumerate(people):
             bones,stride=struct.unpack('<if',inp.read(8))
             check(bones==entry['bones'] and stride>0,entry['key']+' skeleton')
@@ -82,7 +87,8 @@ def check_scene():
                 inp.seek(28*keys*bones,1)
         check(inp.tell()==(folder/scene['motions']).stat().st_size,'Motion stream length')
     with (folder/'Visits.regiapath').open('rb') as inp:
-        check(struct.unpack('<2i',inp.read(8))==(115080,scene['population']),'Visit header')
+        token,count=struct.unpack('<2i',inp.read(8))
+        check(token in (115080,115081) and count==scene['population'],'Visit header')
     shop=scene['wares']
     check(len(shop['types'])==29 and len(shop['places'])>0,'Empty inventory')
     check(len({p['id'] for p in shop['places']})==len(shop['places']),'Repeated object id')

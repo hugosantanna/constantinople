@@ -1,0 +1,14 @@
+{
+  "source": "https://polyhaven.com/a/mossy_rock",
+  "license": "CC0 1.0",
+  "licenseURL": "https://polyhaven.com/license",
+  "authors": {
+    "Rob Tuytel": "All"
+  },
+  "dimensionsMM": [
+    3000,
+    3000
+  ],
+  "asset": "mossy_rock",
+  "type": "textures"
+}

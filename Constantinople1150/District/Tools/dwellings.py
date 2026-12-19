@@ -184,7 +184,7 @@ def apertures(row,face,w,floor,rng,m,grand):
         x=gate['x']
         key=rng.choice([0,1,3,4,0,1] if grand else [1,2,2,3,4,5,5])
         width,height=GA[key]
-        if row.get('household'):
+        if row.get('household') or row.get('emptyRoom'):
             from courtyard import DOOR
             width,height=DOOR
         fits.append((x-width*.5,0,width,height,key,True))
@@ -456,8 +456,8 @@ def fit_room(row,p,w,d,h,floor,rng,gallery):
     if w<2.6 or d<2.8:return
     behind=rng.uniform(.377,.605)*d
     glow=2 if row['light'] and floor==1 else 1 if rng.random()<.217 else 0
-    if row['stage']:glow=0
-    p.box('WindowLight'+str(glow),0,-behind,.028,w-.431,.159,h-.035,c=.717)
+    if row['stage'] or row['occupation'].startswith('vacant'):glow=0
+    p.box('Char',0,-behind,.028,w-.431,.159,h-.035,c=.717)
     if row['stage']:return
     p.box('Panel' if floor else 'Rubble',0,-behind+.073,.011,w-.453,.089,h-.029,c=.441,offset=True)
     # Slight return at the central partition and visible beams overhead.
@@ -478,11 +478,11 @@ def fit_room(row,p,w,d,h,floor,rng,gallery):
                 p.box('Pine',u,-behind+.347,.408,w*.291,.714,.138,.019,c=.811,grain=1)
                 p.instance(rng.choice(['Jug','Basin','Bowl','Pitcher']),u+.186,-behind+.354,.542,33*j,1.087,limit=41.)
         if glow==2:
-            p.box('LampWall',0,-behind+.121,.116,w-.96,.021,h-.385,c=.483)
+            p.box('Panel',0,-behind+.121,.116,w-.96,.021,h-.385,c=.483)
             p.rod('Iron',(.449,-1.442,h-.091),(.449,-1.442,1.951),.011,n=6)
             p.instance('LampDish',.449,-1.442,1.551,17.,.942,limit=62.)
-            p.instance('EveningWick',.449,-1.442,1.551,17.,.942,limit=47.,style='Wick')
-            lamp(p.pt(.449,-1.442,1.786),'Vesper',37.,339,2150)
+            p.instance('EveningWick',.449,-1.442,1.551,17.,.942,limit=47.,style='HouseGlow')
+            lamp(p.pt(.449,-1.442,1.786),'HouseLamp',37.,339,2150)
     if gallery:
         p.box('Wheat',0,-2.167,.0,w*.427,.441,h+.026,.014,c=.721)
         if rng.random()<.75:
@@ -510,11 +510,12 @@ def building(row,p,q):
         H[1]=3.206
     house=row.get('household')
     if house:
-        from courtyard import FRONTS,wall_proxy,hall
+        from courtyard import FRONTS,hall
         grand=house['means']=='wealthy'
         n=house['floors']-1
         H=H[:n+1]
         while len(H)<=n:H.append(rng.uniform(2.931,3.217))
+    room=house or row.get('emptyRoom')
     row['heights']=H
     total=sum(H)
     base=rng.choices(['OldBrick','PaleBrick','Battered','Rubble','Blocks','RedBrick'],[4,2,3,2,1,1])[0]
@@ -527,7 +528,9 @@ def building(row,p,q):
     if port:gallery=False
     row['gallery']=bool(gallery)
     row['openings']=[]
-    if house:wall_proxy(row,q,w,d,h0)
+    if room:
+        from courtyard import wall_proxy
+        wall_proxy(row,q,w,d,h0)
     elif q:
         q.box('Collision',0,-.5*d,-.766,w,d+.017,total+.811)
     y=0
@@ -554,7 +557,7 @@ def building(row,p,q):
             else:
                 cells=apertures(row,j,width,k,rng,m,grand)
                 row['openings'].append([j,k,cells])
-                commit_skin(f,width,h,d,m,cells,k,row['stage'],house)
+                commit_skin(f,width,h,d,m,cells,k,row['stage'],room)
                 if near and not k:
                     vestiges(f,width,cells,h,m,j==0 or row['exposure'][j]>.883,row['seed']+j)
                     for start,z,b,ht,typ,door in cells:
@@ -581,6 +584,9 @@ def building(row,p,q):
                     f.box('Wood',s*(width*.5-.122),-.051,-.014,.186,.163,h+.039,.011,c=.717,grain=3)
                     f.beam('Cedar',(s*(width*.5-.183),.036,h-.656),(s*(width*.5-.886),.014,h-.098),.103,.127,c=.743)
         if house and not k:hall(row,bank,q,w,d,h)
+        elif room and not k:
+            from house_life import vacant_room
+            vacant_room(row,bank,q,w,d,h)
         else:fit_room(row,bank,w,d,h,k,rng,k==1 and gallery)
         y+=h
         p.mesh.flush()
@@ -597,6 +603,9 @@ def build_streets():
     from households import assign,typology
     from courtyard import commodities
     houses=assign(rows)
+    from house_life import allocate,visits
+    allocate(rows)
+    visits(rows)
     commodities()
     print('Inhabited plots',len(houses),typology(houses))
     cells=defaultdict(list)
@@ -613,5 +622,9 @@ def build_streets():
             building(a,frame,frame.sub(mesh=proxy) if proxy else None)
         art.save()
         if proxy:proxy.save()
+    from housefronts import install
+    install(rows)
+    from house_life import lights
+    lights(rows)
     PARCELS.extend(rows)
     print(len(cells),'cells,',sum(int(q['gallery']) for q in rows),'open upper galleries,',sum(len(wins) for q in rows for j,k,wins in q['openings']),'fitted apertures',flush=True)

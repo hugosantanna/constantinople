@@ -94,6 +94,10 @@ def stall(p,q,x,y,yaw=0.,i=0,kind='grocer',awning=True):
                 a.face(m,[blend(v,u,j/6),blend(v,u,(j+1)/6),flap((j+1)/6),flap(j/6)],.869)
     if kind in ['grocer','druggist','tavern','potter','dyer','silversmith','cloth']:
         counter(a,-.496,.511,kind)
+    elif kind=='landing':
+        a.instance('OilTable',-.496,.511,0,limit=64.)
+        a.instance('Catch',-.762,.511,.889,-2.,1.06,limit=38.)
+        a.instance('ReedBasket',.077,.511,.874,3.,.964,limit=46.)
     elif kind=='fish':
         a.instance('OilTable',-.496,.511,0,limit=64.)
         a.instance('Tub',-.593,.521,.873,11,.724,limit=49.)
@@ -102,7 +106,10 @@ def stall(p,q,x,y,yaw=0.,i=0,kind='grocer',awning=True):
     a.instance('PlankBox',.966,.556,.0,6.,.943,limit=68.)
     a.instance('ReedFruit' if i%2==0 else 'ReedGreen',.996,.512,.463,21,1.211,limit=54.)
     b.box('Collision',.966,.541,-.034,.753,.578,.791)
-    if i%3==1:
+    if kind=='landing':
+        a.instance('Tub',.866,-.651,.001,14.,.937,limit=46.)
+        b.drum('Collision',.866,-.651,-.091,.268,.467,n=9)
+    elif i%3==1:
         a.instance('Cooperage',-.382,-.737,0,64.,1.1,limit=63.)
         b.drum('Collision',-.382,-.737,-.054,.337,1.019,n=11)
     else:

@@ -117,7 +117,8 @@ def long_arcade(p,proxy,n,bay=4.75,height=5.473,r=.331,depth=5.5,body='CivicPale
     peak=spring+(.5*bay+.491 if arches else .681)
     for i in range(n+1):
         x=i*bay-edge
-        if posts is not None:
+        # A partial schedule leaves the regular order in the other bays.
+        if posts is not None and posts[i] is not None:
             from yard import use
             choice=posts[i]
             if choice=='Wall':

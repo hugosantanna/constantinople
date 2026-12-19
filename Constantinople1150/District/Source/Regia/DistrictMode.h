@@ -50,6 +50,9 @@ struct FRegiaInput
 
 namespace RegiaGuide
 {
+    // District centimetres. Sea level is -3420. Keep landing traces and
+    // fall recovery below the lowest walking surface at the timber pier.
+    inline constexpr double BelowShore=-3820.;
     enum class ENotice : uint8 { Saved,Restored,Empty,Stand,Blocked,WriteFailed,Reset,Obsolete,Count };
     enum ESetting : uint8 { Lens,Speed,Brightness,Volume,Scale,Sharpen,Limit,SettingCount };
     struct FPreferences
@@ -95,6 +98,7 @@ struct FWaypoint
     float Pause;
     bool Teleport;
     bool Dusk;
+    bool Late=false;
     float Fov=82.f;
 };
 
@@ -107,8 +111,15 @@ public:
     virtual void BeginPlay() override;
     virtual void Tick(float Dt) override;
     void SetLight(bool Evening);
+    void SetStreetHour(bool Evening,bool Late);
+    void ChangeHour(bool Hold);
+    void AdvanceHour(float Delta);
+    void RefreshStreetLighting();
+    bool CheckStreetClock();
     FLightStudy Study;
-    float LightValue(FLightStudy::EField Key)const{return Study.Read(Key,bNight);}
+    float LightValue(FLightStudy::EField Key)const;
+    float SkyDusk=0.f,HourSeconds=0.f,HourNotice=0.f;
+    bool bLateNight=false,bHoldTime=false;
     bool UseStudy(AVisitor* V,APlayerController* PC,float Dt);
     void Grade(AVisitor* V,float Dt);
     void SetDaylight(bool Evening);
@@ -165,8 +176,10 @@ public:
 private:
     TArray<TWeakObjectPtr<APointLight>> Lamps;
     TArray<float> LampOutputs;
-    TArray<uint8> DuskOnly;
-    TArray<TWeakObjectPtr<AActor>> Wicks;
+    enum class ELampUse : uint8 { Oil, Vesper, House, Door };
+    TArray<ELampUse> LampUses;
+    float LampScale(ELampUse Use)const;
+    TArray<TWeakObjectPtr<AActor>> Wicks,HouseGlows,DoorWicks;
     TArray<TWeakObjectPtr<APointLight>> WindowLights;
     TArray<float> DaylightOutputs;
     TArray<uint8> ShopLights;

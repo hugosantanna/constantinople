@@ -130,10 +130,11 @@ def boundaries():
         range_house(p,q,94.72,y,90,8.127,9.485,2,2,'RedBrick',False)
     paired(p,q)
 
-def covered(p,q,x,y,yaw,n,span,depth,seed=0):
+def covered(p,q,x,y,yaw,n,span,depth,seed=0,returns=False):
     a,b=inset(p,q,x,y,.011,yaw)
     long_arcade(a,b,n,span/n,5.473,.331,depth,'CivicPale','CivicGreen',
-                cover='Tiles',back=None,m=seed)
+                cover='Tiles',back=None,m=seed,
+                posts=['Shared']+[None]*(n-1)+['Shared'] if returns else None)
     banded_floor(a,0,-depth/2,.006,span+.131,depth+.287,'MarbleCut','Verde','Giallo')
     for j in range(n):
         f=a.sub(((j+.5)/n-.5)*span)
@@ -187,7 +188,9 @@ def ranges():
                 q.box('Collision',MID+t*4.252,END-.547,-.267,1.199,1.411,9.134)
             hipped_roof(f,9.612,2.132,8.831,.424,.539,.488,'Tiles',1)
     # A long tiled west gallery with a real change of direction opposite the dais.
-    covered(p,q,30.217,215.507,-90.,11,48.57,5.662,1)
+    # Both end shafts and their footings belong to the transverse runs.
+    covered(p,q,36.657-12.71/2,(191.282+239.75)/2,-90.,11,
+            239.75-191.282,5.662,1,returns=True)
     for i in range(3):
         y=199.615+i*15.847
         range_house(p,q,22.641,y,-90.,15.582,3.954,4,2 if i==1 else 1,'OldBrick',False,z=.042)

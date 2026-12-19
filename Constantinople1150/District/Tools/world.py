@@ -58,6 +58,8 @@ def street():
     line();first_shops(True);routes()
 def world():
     from dwellings import build_streets
+    from headland import headland
+    from shore import build as coast
     from plots import PARCELS
     stages={
         'Material':(external,make_goods,fixtures,bay,simple_floor),
@@ -86,6 +88,8 @@ def world():
         'Home':(home,),
         'House':(residence,),
         'Rear':(skyward,),
+        'Headland':(headland,),
+        'Shore':(coast,),
         'Blocks':(build_streets,),
     }
     prefix=os.environ.get('REGIA_REUSE','')
@@ -129,6 +133,8 @@ def world():
     from market_sounds import sounds
     book=library()
     residents_wares(book)
+    from upper_trade import goods
+    goods(book)
     from produce import stock
     stock(book)
     sounds()

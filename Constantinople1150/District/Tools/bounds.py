@@ -7,9 +7,10 @@ import cv2
 cv2.setNumThreads(2)
 from street import MILION,ANGLE
 from palacewalk import raised_floors
+from headland_plan import datum
 def topology(road=False,unit=.1275,manifest=None):
     probe=Probe(visual=False,manifest=manifest)
-    x0,x1,y0,y1=(-189.,37.,-93.,77.) if road else (-325.,122.,-96.,255.)
+    x0,x1,y0,y1=(-189.,37.,-93.,77.) if road else (-325.,515.,-480.,268.)
     origin=np.array(MILION) if road else np.array([0.,0.,0.])
     a=radians(ANGLE if road else 0.)
     c=cos(a);s=sin(a)
@@ -24,10 +25,10 @@ def topology(road=False,unit=.1275,manifest=None):
     for j in range(0,h,96):
         t,u=np.mgrid[j:min(j+96,h),:w]
         x,y=world(u,t)
-        level=raised_floors(x,y)
+        level=datum(x,y)+raised_floors(x,y)
         o=np.stack([x,y,level+1.367],axis=2)
         dep,index,N=probe.cast(o,[0.,0.,-1.],True)
-        z=1.367-dep
+        z=1.367-dep  # relative to the local street datum
         # Downward sight ray leaving the inside of a solid, or upward ray
         # leaving it towards the roof. Normals follow UE's reversed winding.
         o[:,:,2]=level+np.maximum(z,-.8)+.046
@@ -44,7 +45,7 @@ def topology(road=False,unit=.1275,manifest=None):
     for j in range(0,h,101):
         t,u=np.mgrid[j:min(j+101,h),:w]
         x,y=world(u,t)
-        level=raised_floors(x,y)
+        level=datum(x,y)+raised_floors(x,y)
         field[j:j+len(t)]+=level
         o=np.stack([x,y,level+.466],axis=2)
         for d in ([c,s,0.],[-s,c,0.]):
@@ -79,7 +80,7 @@ def render(road=False,unit=.1275,name=None,manifest=None):
             cv2.circle(image,(x,y),2,(25,69,202),-1)
             if (u%20==0 and v%20==0) or road:
                 cv2.putText(image,str(u)+','+str(v),(x+3,y-2),cv2.FONT_HERSHEY_SIMPLEX,.384,(28,79,178),1,cv2.LINE_AA)
-    for route in (['Weavers','SideWalk','Exchange'] if road else ['Headway','Passage','Joined']):
+    for route in (['Weavers','SideWalk','Exchange'] if road else ['Headway','Passage','Joined','ManganaWalk']):
         if not (TESTS/(route+'.json')).exists():continue
         specs=json.loads((TESTS/(route+'.json')).read_text())['stops']
         for j,l in enumerate(specs):
