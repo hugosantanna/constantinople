@@ -27,6 +27,7 @@ SHEETS = ('cast', 'heads', 'profile', 'back', 'shoulders', 'acting', 'faces', 'a
           'brows', 'eyelids', 'hairline', 'whiskers', 'midshot', 'vowels', 'voice_profile',
           'carry', 'passing_basket', 'basket_view', 'basket_grip')
 EXTRA = {
+    ('wraps','quilted'): ('handles',),
     ('petros',): ('petros','guard_face','guard_detail','warning','rush','shove',
                   'shove_contact','shove_pair','guard_exit'),
     ('changer',): ('changer','changer_face','coin_gesture'),

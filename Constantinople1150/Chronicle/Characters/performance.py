@@ -14,6 +14,7 @@ from scipy.interpolate import PchipInterpolator
 
 from kit import LR, Pose, angle, atelier, between, ease, motion, unit, visitor
 import forearm
+import handles
 import mouth
 
 
@@ -48,8 +49,7 @@ DUEL = {
 FIGHTERS = ('player', 'leon')
 
 
-@lru_cache(maxsize=16)
-def socket(rig, side):
+def neutral(rig, side):
     """Fit grip to the actual metacarpals, allowing room for the shaft and thumb."""
     joint = rig.a.joint
     wrist = joint('hand' + side)
@@ -62,6 +62,20 @@ def socket(rig, side):
     # The shaft lies diagonally across the palm. A transverse grip would
     # require extreme wrist flexion to bring the staff down to the target.
     return 'hand' + side, anchor, frame @ angle(-18., 'X')
+
+
+def fit_handles(o):
+    if o.name in FIGHTERS:
+        _,offset,frame = neutral(o.rig,'_r')
+        o.rig.handle = handles.fit(o,offset,frame)
+
+
+@lru_cache(maxsize=16)
+def socket(rig, side):
+    joint,offset,frame = neutral(rig,side)
+    if hasattr(rig,'handle'):
+        offset = rig.handle.anchor(offset,frame,side)
+    return joint,offset,frame
 
 
 def sockets(rig):
@@ -253,6 +267,8 @@ def expression(p, who, t, clip):
 def hand_grip(p, s, g, palm, grip=1.):
     """Curl the three phalanges of each digit around a 32 mm grip."""
     _, _, frame = socket(p.rig, s)
+    if grip and hasattr(p.rig,'handle'):
+        return p.rig.handle.curl(p,s,g,palm,frame,grip)
     a = p.rig.a
     # Each finger follows a slightly different arc. Maintain bone lengths.
     for finger, angles in (

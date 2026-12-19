@@ -258,10 +258,24 @@ const plates = {
       id,clip,phase:.54,yaw:-28,size:2.22,prop:clip==='yield'?null:'staff'
     })))),
   grips: plate(3,465,450,['player','leon'].flatMap(id => [-79,4,57].map(yaw =>
-    ({id, yaw, pitch:14, clip:'ready', time:.2, focus:'grip_r', size:.26, prop:'staff'})))),
+    ({id, yaw, pitch:14, clip:'ready', time:.2, focus:'grip_r', size:.26, prop:'sword'})))),
+  handles: plate(4,408,378,[
+    ...['player','leon'].flatMap(id => ['r','l'].flatMap((side,index) =>
+      [76,-61].map((yaw,i) => ({
+        id, prop:'staff', clip:'staff_ready', time:.17, focus:'grip_'+side, size:.192,
+        yaw:index?-yaw:yaw,pitch:i===0?-16:23,distance:.74
+      })))),
+    ...['baton','sword','staff','staff'].flatMap((prop,i) =>
+      [false,true].map(wrapped => ({
+        id:'player',prop,clip:i<2?'attack':'staff_attack',time:.32,
+        focus:i===3?'grip_l':'grip_r',size:.202,yaw:[112,-53,68,-73][i],
+        pitch:[16,-24,28,-32][i],distance:.59,equipment:wrapped?gear[4]:undefined
+      })))
+  ]),
   first: plate(3,500,320,['staff','sword','baton'].flatMap(prop =>
     ['ready','guard','attack','heavy','hit','armed_run'].map(clip => ({
-      id:'player_view', prop, clip, first:true, phase:clip==='heavy' ? .38 : undefined
+      id:'player_view', prop, clip:prop==='staff'?'staff_'+clip:clip, first:true,
+      phase:clip==='heavy' ? .38 : undefined
     })))),
   reach: plate(4,410,300,['idle','run','talk','interact','point','inspect','yield','dodge'].map(clip => ({
     id:'player_view', clip, first:true, phase:clip==='yield' ? .8 : clip==='talk' ? .275 : .53

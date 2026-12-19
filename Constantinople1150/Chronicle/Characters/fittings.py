@@ -383,7 +383,9 @@ def winding(o,source,side,g,spec):
     frame = rest @ angle(18.,'X')
     x,y,z = (((v-o.a.joint(hand)) @ frame)/k).T
     # Free the thumb and leave the middle and distal knuckles exposed.
-    for j,(low,high,tilt) in enumerate(((-.011,.034,.061),(.021,.061,.144),(.049,.079,-.18))):
+    # Leave at least one fold over its neighbour along the little-finger
+    # edge. Otherwise a tight grip exposes a diagonal slit in the palm.
+    for j,(low,high,tilt) in enumerate(((-.011,.034,.061),(.021,.061,.144),(.040,.079,-.154))):
         planes = np.column_stack([y-low-tilt*z,high-y+tilt*z,.0417+.199*y-z,.046+z,
                                   .056-np.abs(x),g*v[:,0]-.21])
         sample,faces,seams = clipped(f,planes)
@@ -396,7 +398,10 @@ def winding(o,source,side,g,spec):
         o.emit(WEAVE,p,weights,sample(uv)*18.,faces,tint,N=normals,tag='wrap')
         # A small turned edge accounts for the thickness of the linen.
         segments = np.linalg.norm(p[seams[:,0]]-p[seams[:,1]],axis=1)
+        hidden = sample(planes[:,1,None])[:,0]<1.e-8
         for first,last in seams[segments>.00027]:
+            if j<2 and hidden[first] and hidden[last]:
+                continue
             index = [first,last]
             thread(o,p[index],weights[index],.00069,yarn if j==2 else edge)
 

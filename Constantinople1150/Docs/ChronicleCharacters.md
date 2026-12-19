@@ -170,6 +170,22 @@ The same player build also writes `player_view.glb`. It contains only the arms, 
 
 `selvedge` is 22 cm by 4 cm before fraying. Both long edges have one blue stripe. There are five short stitches and one longer stitch along a gold diagonal. `selvedge_a` is the upper half and `selvedge_b` the lower half. They share a local origin. Align the two roots to reconstruct the clue without rotating or scaling either piece. Do not recenter each torn half independently.
 
+### Hand pressure and fitted wraps
+
+[handles.py](../Chronicle/Characters/handles.py) fits the traveller and Leon when the roster is baked. It compresses the visible hand weights to the same four influences used by the glTF export and solves one grasp on the right. The mirrored hand uses the same solution. It adjusts the socket centre, the direction of each finger joint and the thumb roll. It keeps finger lengths intact. The 16.94 mm fitting radius allows for the leather winding over the wood and the chords between skin vertices. The basket uses this grip too.
+
+The first method measured a line through both fists. The line was accurate to a millimetre, yet the index finger entered the wood by nearly 11 mm. Measuring the moving skin showed where to open the grip. Looking across the palm showed a second problem. The thumb and middle finger met inside one another and the winding left a narrow gap below the little finger. Turning the thumb pad and widening the last strip of linen restored the folds.
+
+To update a full courier trial and inspect both grips, run the following.
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 "$characters\build.py" --courier --only player leon --output $trial
+.\.venv\Scripts\python.exe -X utf8 "$characters\check_handles.py" --folder $trial
+.\.venv\Scripts\python.exe -X utf8 "$characters\review.py" handles grips basket_grip first --library $trial --output "$trial\QA"
+```
+
+[check_handles.py](../Chronicle/Characters/check_handles.py) samples the three practice weapons on both bodies and the traveller’s camera arms. It includes triangle centres and edges, checks individual finger contact in the ready pose and rejects a thumb crossing another finger. Negative distances indicate sampled overlap. In the fitted cast the closest skin samples ran from −0.33 to +0.58 mm over six poses, with up to 0.62 mm compression of the linen. Inspect close views after changing body or grip dimensions. The test does not simulate tissue pressure.
+
 ### Two-handed staff
 
 Mount one staff at `grip_r`. Its second winding passes through `grip_l`, 255 mm toward the butt. [staff.py](../Chronicle/Characters/staff.py) describes a single rigid shaft, the stance underneath it, and each elbow’s path while the two grips remain attached. The spacing stays at 255 mm for both actors. The camera arms share a single change of basis during these takes. Independent offsets at the two shoulders would pull the hands apart.

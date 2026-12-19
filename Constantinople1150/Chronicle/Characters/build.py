@@ -10,7 +10,7 @@ import time
 from kit import HERE, OUTPUT, check_sources, digest, export_json
 from costume import SWATCHES, read_cast, make_outfit, clothe
 from gltf import Model
-from performance import clips, sockets
+from performance import clips, fit_handles, sockets
 import presentation
 import forearm
 import fittings
@@ -33,6 +33,7 @@ def build_character(key, spec, recipe=None, folder=OUTPUT, courier=False):
     outfit = make_outfit(key, spec)
     model = Model(key,folder)
     forearm.equip(outfit)
+    fit_handles(outfit)
     slots = sockets(outfit.rig)
     presentation.equip(outfit,slots)
     if key=='petros':
