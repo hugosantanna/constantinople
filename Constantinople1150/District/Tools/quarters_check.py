@@ -1,0 +1,130 @@
+"""Compare the quarter survey to independently loaded scene and mesh data."""
+from argparse import ArgumentParser
+from collections import Counter
+import json
+from pathlib import Path
+
+import numpy as np
+from scipy.spatial import cKDTree
+import shapely as shp
+from shapely.strtree import STRtree
+
+import district_land as land
+from joins import record
+import landmark_sites
+from quarters_plan import existing, placed_bounds, protected
+from stonework import DATA, OUT, TESTS
+
+
+def check(value, message):
+    if not np.all(value):
+        raise ValueError(message)
+
+
+def check_roofs(lots, meshes, folder):
+    groups = {}
+    for q in lots:
+        if q['levels']:
+            groups.setdefault(q['model'],[]).append(q)
+    peaks = []
+    for model, rows in groups.items():
+        v,f = record((folder/(model+'.regia')).read_bytes())
+        material = rows[0]['finishes'][2]
+        slot = meshes[model]['materials'].index(material)
+        roof = v['pos'][f[f[:,3]==slot,:3].ravel()]
+        points = np.asarray([q['eaves']+q['ridge'] for q in rows])
+        poses = np.asarray([q['pose'] for q in rows])
+        dx,dy,dz = (points-poses[:,None,:3]).transpose(2,0,1)
+        angle = np.radians(poses[:,3:4])
+        c,s = np.cos(angle),np.sin(angle)
+        local = np.stack(((dx*c+dy*s)/poses[:,4:5],(dy*c-dx*s)/poses[:,5:6],dz),axis=2)
+        error,_ = cKDTree(roof).query(local)
+        check(error<.0001,'Roof survey misses tiled surface in '+model)
+        peaks.append(float(error.max()))
+    houses = [q for q in lots if q['levels']]
+    door = np.array([q['door'] for q in houses])
+    diff = door[:,2]-land.ground_z(*door.T[:2])
+    check(abs(diff-.026)<.001,'Threshold detached from grade')
+    print('Worst eave or ridge error (mm)',round(1000*max(peaks),4))
+    print('Roof types',dict(Counter(q['roof'] for q in houses)))
+    print('Clay',dict(Counter(q['finishes'][2] for q in houses)))
+
+
+def check_lanes(streets, footprints, folder):
+    v,f = record((folder/'QuarterLanes.regia').read_bytes())
+    points = v['pos'].astype(float)
+    check(land.dry(*points.T[:2],1.5),'Wet road')
+    triangles = points[f[:,:3]]
+    a,b,c = triangles.transpose(1,0,2)
+    areas = np.cross(c-a,b-a)[:,2]*.5
+    check(areas>0.,'Road wound backwards')
+    expected = shp.area(footprints).sum()
+    check(abs(areas.sum()-expected) < expected*.00001,'Lost road surface')
+    centres = triangles.mean(axis=1)
+    dz = centres[:,2]-land.ground_z(*centres.T[:2])
+    check((dz>.012)&(dz<.08),'Road below ground or floating')
+    routes = [shp.LineString(path) for q in streets for path in q['paths']]
+    print('Street sections',len(footprints),'axis metres',round(sum(shp.length(routes)),1),
+          'surface m²',round(float(areas.sum()),1),'clearance mm',np.round([dz.min()*1e3,dz.max()*1e3],2))
+
+
+def audit(world, survey, folder):
+    lots, streets = survey['lots'],survey['streets']
+    meshes = world['meshes']
+    actors = [r for r in world['actors'] if r[0].startswith('Quarter')]
+    check(not any(meshes[r[0]]['collision'] for r in actors),'Scenery has collision')
+    check(len(actors)==survey['stats']['instances'],'Actor count')
+    by_pose = {tuple(q['pose']): q for q in lots}
+    check(len(by_pose)==len(lots),'Coincident pivots')
+    check(len({(q['block'],q['seed']) for q in lots})==len(lots),'Repeated lot key')
+    details = [r for r in actors if r[0].startswith('QuarterJoinery')]
+    models = [r for r in actors if r[0]!='QuarterLanes' and not r[0].startswith('QuarterJoinery')]
+    check(Counter((q['model'],*q['pose']) for q in lots)==Counter(tuple(r[:8]) for r in models),
+          'Lot and actual actor transform mismatch')
+    check(Counter(tuple(r[1:8]) for r in details)==Counter(tuple(r[1:8]) for r in models
+                                                        if r[0].startswith('QuarterHome')),
+          'Missing or duplicate trim')
+    check(all(r[8]==130. for r in details) and not any(r[8] for r in models),'Distance culling')
+    for group in (models,details):
+        _,bounds = placed_bounds(group,meshes)
+        envelopes = shp.polygons([by_pose[tuple(r[1:8])]['envelope'] for r in group])
+        check(shp.contains(envelopes,bounds),'Model or fitting overhangs lot')
+    corners = np.asarray([q['envelope'] for q in lots])
+    check(land.dry(*corners.transpose(2,0,1),1.99),'Wet lot')
+    envelopes = shp.polygons(corners)
+    lanes = np.array([shp.Polygon(r['footprint'][0],r['footprint'][1:]) for r in streets])
+    check(shp.is_valid(lanes),'Invalid street polygon')
+    tree = STRtree(envelopes)
+    i,j = tree.query(envelopes,predicate='dwithin',distance=.139)
+    check(i==j,'Lot footprints overlap')
+    check(not tree.query(lanes,predicate='intersects').size,'Street through lot')
+    old = [r for r in world['actors'] if not r[0].startswith('Quarter')]
+    fixed = protected()
+    shp.prepare(fixed)
+    sites = landmark_sites.reservations()
+    reserved = STRtree([shp.Polygon(s['polygon']) for s in sites])
+    for group in (envelopes,lanes):
+        a,b = reserved.query(group,predicate='dwithin',distance=.90)
+        check(not len(a),'Entered protected area '+str([sites[j]['id'] for j in b[:10]]))
+        check(~shp.intersects(fixed,group),'Conflict with original district')
+    remains = existing(old,meshes,fixed)
+    check(not STRtree(remains).query(np.r_[envelopes,lanes],predicate='intersects').size,
+          'Conflict with visible older model bounds')
+    check_roofs(lots,meshes,folder)
+    check_lanes(streets,lanes,folder)
+    stops = json.loads((TESTS/'QuarterFlight.json').read_text('utf8'))['stops']
+    check(len(stops)==14 and all(s[7] and 40<=s[9]<=90 for s in stops),'Flight contract')
+    low = [shp.Point(r[1:3]) for r in stops if r[0] in ('Joinery','CisternLane','StreetBend')]
+    check(shp.distance(low,lanes[STRtree(lanes).nearest(low)])<.10,'Camera outside lane')
+    print('Protected sites',len(sites),'flight stops',len(stops),
+          'zones',dict(Counter(q['zone'] for q in lots if q['levels'])))
+    print('Survey and scene aligned',survey['stats'])
+
+
+if __name__=='__main__':
+    cli = ArgumentParser()
+    cli.add_argument('--manifest',type=Path,default=DATA/'world.json')
+    cli.add_argument('--survey',type=Path,default=OUT/'Quarters.json')
+    options = cli.parse_args()
+    audit(json.loads(options.manifest.read_text('utf8')),
+          json.loads(options.survey.read_text('utf8')),DATA)
