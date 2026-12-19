@@ -43,8 +43,16 @@ $plan=foreach($name in $sets.Keys){
                 throw "$route must return to its starting point"
             }
         }
+        # PotteryReview.cpp uses two placements for a 19-step physics
+        # sequence. Its Leg field counts actions, not camera positions.
+        $expectedSteps=$poses.Count
+        if($route -eq 'MarketDay'){
+            if($poses.Count -ne 2 -or $placements -ne 2){throw 'Check shop and remote market placements'}
+            $expectedSteps=19
+        }
         [pscustomobject]@{
             suite=$name;route=$route;stops=$poses.Count;placements=$placements
+            expectedSteps=$expectedSteps
             plannedMetres=[math]::Round($metres,2);sha256=(Get-FileHash -LiteralPath $path).Hash
         }
     }
@@ -77,10 +85,18 @@ foreach($entry in $plan){
             if($line -match '^([A-Za-z0-9]+)=(.*)$'){$data[$Matches[1]]=$Matches[2].Trim()}
         }
         foreach($key in 'comment','stops','metres','maxFloorErrorCm','maxAirborneSec','contactFrames',
-                        'peakResidents','shortestArmCm','orders','portraitGaps'){
+                        'peakResidents','shortestArmCm','orders','portraitGaps','grabs','throws','drops',
+                        'pushes','smashes','peakPieces','pieces','carryMissCm'){
             if($data.ContainsKey($key)){$result[$key]=$data[$key]}
         }
-        if($data.passed -ne '1' -or [int]$data.stops -ne $entry.stops){throw 'Check completed stop count'}
+        if($data.passed -ne '1' -or [int]$data.stops -ne $entry.expectedSteps){
+            throw "Expected $($entry.expectedSteps) steps, received $($data.stops)"
+        }
+        if($route -eq 'MarketDay' -and ($data.grabs -ne '2' -or $data.throws -ne '1' -or
+            $data.drops -ne '1' -or $data.pushes -ne '1' -or [int]$data.smashes -lt 1 -or
+            [int]$data.peakPieces -lt 5 -or $data.pieces -ne '0')){
+            throw 'Check pickup, throw, drop, push, fracture and reset evidence'
+        }
         if($route -in $continuous -and (!$data.metres -or [double]$data.metres -le 0)){
             throw 'Missing walked distance'
         }

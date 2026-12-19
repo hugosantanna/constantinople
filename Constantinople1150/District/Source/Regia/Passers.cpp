@@ -418,6 +418,24 @@ FString APassers::MotionReport() const
 {
     int32 Count=0;
     float Longest=0.f,Shortest=FLT_MAX;
+    FString Nearby;
+    // Keep a failed packaged walk diagnosable with shipping logging off.
+    // Only include solid neighbours in reach of the audited visitor.
+    if(bAudit)
+    {
+        const auto* PC=GetWorld()?GetWorld()->GetFirstPlayerController():nullptr;
+        if(const APawn* Pawn=PC?PC->GetPawn():nullptr)
+        {
+            const FVector Walker=Pawn->GetActorLocation();
+            for(const auto& N:Neighbours)
+            {
+                const FVector Delta=N.Footprint()-Walker;
+                if(!N.bSolid||FMath::Abs(Delta.Z)>151.||Delta.Size2D()>160.)continue;
+                Nearby+=FString::Printf(TEXT("nearby%d=%s relativeCm %.1f %.1f distanceCm %.1f next %d wait %.2f stall %.2f bypass %d yielding %d\n"),
+                    int32(&N-Neighbours.GetData()),*N.Home.Name,Delta.X,Delta.Y,Delta.Size2D(),N.Next,N.Pause,N.Stuck,N.Bypass.Num(),int32(N.Yielding));
+            }
+        }
+    }
     for(const auto& N:Neighbours)
     {
         if(N.Course.Num()<2)continue;
@@ -439,7 +457,7 @@ FString APassers::MotionReport() const
         FString::Printf(TEXT("handovers=%d\nrunnerFootfalls=%d\n"),Handovers,RunnerSteps)+
         FString::Printf(TEXT("counterShows=%d\nlaneShows=%d\nportraitWaits=%d\nportraitGaps=%d\n"),CounterShows,LaneShows,WaitingPoses,MissingPoses)+
         FString::Printf(TEXT("movingActors=%d\nsmallestWalkM=%.2f\nlongestStallSec=%.3f\n"),Count,Shortest,Longest)+
-        FString::Printf(TEXT("woolFrames=%d\nwoolMaxCm=%.2f\n"),WoolFrames,WoolExcursion);
+        FString::Printf(TEXT("woolFrames=%d\nwoolMaxCm=%.2f\n"),WoolFrames,WoolExcursion)+Nearby;
 }
 
 #include "SquarePlay.inl"

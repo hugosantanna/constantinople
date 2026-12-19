@@ -47,7 +47,29 @@ bool APassers::FindPassingRoute(FNeighbour& N,const FVector& Walker,bool Evening
     };
     const uint8 Ground=Level[Mid];
     if(!Ground)return false;
-    if(FMath::Abs(N.Location.Z-Walker.Z)<173.)Exclude(Walker,62.f);
+    constexpr double PersonalSpace=62.;
+    const bool WalkerNear=FMath::Abs(N.Location.Z-Walker.Z)<173.;
+    const bool Crowded=WalkerNear&&FVector::DistSquared2D(N.Location,Walker)<FMath::Square(PersonalSpace);
+    if(WalkerNear)
+    {
+        // The visitor can approach closer than the planner's 62 cm
+        // buffer. At a narrow door that can leave the origin as an
+        // island. Preserve one outward step on surveyed floor so a
+        // neighbour can back away without walking through the visitor.
+        constexpr int32 Step[]={-1,1,-Span,Span};
+        const uint8 Adjacent[]={Level[Mid-1],Level[Mid+1],Level[Mid-Span],Level[Mid+Span]};
+        Exclude(Walker,PersonalSpace);
+        if(Crowded)
+        {
+            for(int32 I=0;I<UE_ARRAY_COUNT(Step);++I)
+            {
+                const int32 K=Mid+Step[I];
+                const FVector P=Corner+FVector((K%Span)*FloorStep,(K/Span)*FloorStep,0.);
+                if((P.X-N.Location.X)*(N.Location.X-Walker.X)+(P.Y-N.Location.Y)*(N.Location.Y-Walker.Y)>0.)
+                    Level[K]=Adjacent[I];
+            }
+        }
+    }
     for(const auto& Person:Neighbours)
         if(&Person!=&N&&!(Evening&&Person.bDay)&&FMath::Abs(N.Location.Z-Person.Location.Z)<140.f
             &&FVector::DistSquared2D(N.Location,Person.Location)<FMath::Square(545.))Exclude(Person.Footprint(),52.f+Person.ExtraRadius());
@@ -81,7 +103,8 @@ bool APassers::FindPassingRoute(FNeighbour& N,const FVector& Walker,bool Evening
         const int32 Y=FMath::RoundToInt(Offset.Y/FloorStep);
         if(X<1||Y<1||X>=Span-1||Y>=Span-1)break;
         const int32 Cell=Y*Span+X;
-        if(Prev[Cell]!=INDEX_NONE&&Cell!=Mid&&FMath::Abs((int32(Level[Cell])-152)*.5-Offset.Z)<20.)
+        if(Prev[Cell]!=INDEX_NONE&&Cell!=Mid&&FMath::Abs((int32(Level[Cell])-152)*.5-Offset.Z)<20.
+            &&(!Crowded||FVector::DistSquared2D(N.Course[At],Walker)>=FMath::Square(PersonalSpace)))
         {
             Target=At;
             Goal=Cell;
@@ -107,7 +130,8 @@ bool APassers::FindPassingRoute(FNeighbour& N,const FVector& Walker,bool Evening
             if(X<1||Y<1||X>=Span-1||Y>=Span-1)break;
             const int32 Cell=Y*Span+X;
             const FVector Vector=N.Course[Back]-N.Location;
-            if(Prev[Cell]!=INDEX_NONE&&Vector.Dot(Onward)<-41.&&FMath::Abs((int32(Level[Cell])-152)*.5-Offset.Z)<20.)
+            if(Prev[Cell]!=INDEX_NONE&&Vector.Dot(Onward)<-41.&&FMath::Abs((int32(Level[Cell])-152)*.5-Offset.Z)<20.
+                &&(!Crowded||FVector::DistSquared2D(N.Course[Back],Walker)>=FMath::Square(PersonalSpace)))
             {
                 Target=Back;
                 Goal=Cell;
