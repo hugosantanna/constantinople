@@ -4,6 +4,7 @@ import { clamp } from './ground.mjs'
 import { atmosphere, reflectionSky } from './illumination-sky.mjs'
 import { assignLamps, lampSources, lampVolume } from './illumination-lamps.mjs'
 import { illuminationFor } from './surfaces.mjs'
+import { sunContact, sunSpread } from './sun-contact.mjs'
 
 // Angles point toward the light. LightStudy.cpp stores the direction in
 // which it travels. Dawn is an art direction choice for this street view
@@ -92,6 +93,7 @@ export class Lighting {
     this.direction = new THREE.Vector3()
     this.look = new THREE.Vector3()
     this.uniforms = illuminationFor(data.surfaces)
+    this.uniforms.sunCaster = sunContact(this.sun)
     this.setAtmosphere('district')
     this.dome = atmosphere(this.direction, this.sun.color, this.uniforms.coastal)
     this.candidates = lampSources(data)
@@ -197,7 +199,7 @@ export class Lighting {
     this.ambient.color.copy(c.sky).lerp(cloudLight, .69 * scattered)
     this.ambient.groundColor.copy(c.earth).lerp(coolGround, .8 * scattered)
     this.sun.intensity = c.sunPower * o.sunlight * (1 - (.72 + .245 * c.daylight) * bank)
-    this.sun.shadow.radius = o.softness * c.spread * (this.sun.isSunLight ? 1.52 : 1.35) * (1 + 1.04*bank)
+    this.sun.shadow.radius = o.softness * c.spread * (this.sun.isSunLight ? sunSpread : 1.35) * (1 + 1.04*bank)
     this.ambient.intensity = c.ambient * o.ambient * (1 + .41 * scattered)
     this.scene.fog.color.copy(c.fog).lerp(rainFog, .93 * scattered)
     this.scene.fog.density = (c.density + .011 * bank) * o.fog

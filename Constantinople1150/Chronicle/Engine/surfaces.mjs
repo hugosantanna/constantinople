@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { districtShadows } from './illumination-shadows.mjs'
+import { contactShadows } from './sun-contact.mjs'
 import { districtFog } from './illumination-sky.mjs'
 import { stoneClasses, stoneWork, stoneShift, stonePigment, stoneColor, stoneSample } from './stone.mjs'
 import { rainBindings, rainFlags } from './rain-surface.mjs'
@@ -276,6 +277,7 @@ function customize(shader, maps, flame, state, isDepth, rain) {
     (rain ? rainUniforms : '') + shader.fragmentShader
     .replace('#include <map_fragment>', cut + (isDepth ? shadow : glass))
   if (isDepth) return
+  if (state.sunCaster) shader.uniforms.cityCasterMap = state.sunCaster
   if (stone) shader.fragmentShader = shader.fragmentShader
     .replace('diffuseColor.rgb *= surfaceColor.rgb', stonePigment + 'diffuseColor.rgb *= surfaceColor.rgb')
     .replace('#include <color_fragment>', stoneColor)
@@ -288,7 +290,7 @@ function customize(shader, maps, flame, state, isDepth, rain) {
       vec3 localNormal = vec3(slopes, sqrt(max(.005, 1.0 - dot(slopes, slopes))));
       normal = normalize(tbn * localNormal);
     ` : '')
-    .replace('#include <shadowmap_pars_fragment>', districtShadows)
+    .replace('#include <shadowmap_pars_fragment>', state.sunCaster ? contactShadows() : districtShadows)
     .replace('#include <lights_physical_fragment>', (rain ? rainLevel : '') +
       '#include <lights_physical_fragment>\n' + (rain ? rainInterface : ''))
     .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + (rain ? rainReflection : ''))
@@ -325,7 +327,7 @@ export function surfaceMaterials(maps) {
     if (mat === lit && !maps.relief) mat.defines.CITY_REDUCED = 1
     mat.onBeforeCompile = shader => customize(shader, maps, flame, state, mat === depth, mat === lit && weather())
     mat.customProgramCacheKey = () => 'regia-' + (mat === depth ? 'depth' : 'lit') + Boolean(maps.relief) +
-      Boolean(maps.stone) + (mat === lit && weather() ? '-wet' : '')
+      Boolean(maps.stone) + (mat === lit && weather() ? '-wet' : '') + (mat === lit && state.sunCaster ? '-sun' : '')
   }
   // Solid masonry can use Three's cheaper built-in shadow shader. The other
   // batches need the animated vertices or pixel coverage of the colour pass.
