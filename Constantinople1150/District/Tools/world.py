@@ -59,7 +59,7 @@ def street():
 def world():
     from dwellings import build_streets
     from headland import headland
-    from porter_court import porter_court
+    from porter_court import court_walks
     from shore import build as coast
     from plots import PARCELS
     stages={
@@ -92,7 +92,6 @@ def world():
         'Headland':(headland,),
         'Shore':(coast,),
         'Blocks':(build_streets,),
-        'GateCourt':(porter_court,),
     }
     prefix=os.environ.get('REGIA_REUSE','')
     if prefix and prefix not in stages:raise ValueError('Unknown milestone '+prefix)
@@ -104,6 +103,7 @@ def world():
             continue
         zone(*tasks)
         savepoint(key)
+    court_walks()
     from square import furniture
     furniture()
     from wearing import street_finish

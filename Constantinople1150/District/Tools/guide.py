@@ -206,6 +206,9 @@ def routes(g):
     from headland_plan import END
     from shore_plan import ROAD,shore,BERTH
     dotted(g,[END]+[p[:2] for p in ROAD]+[shore(*BERTH)],'#385181')
+    journey=route('Enclosure')
+    turn=next(i for i,row in enumerate(journey) if row[0]=='Throne')
+    dotted(g,[row[1:3] for row in journey[:turn+1]],'#945523')
 def places(g,pt):
     for i,(en,br,key,label,_,__,xy) in enumerate(stops()):
         x,y=world(*xy)
@@ -214,12 +217,11 @@ def places(g,pt):
         g.text(digit(i),x,y-.6,25,IVORY,weight=700,anchor='mm')
     for xy,names in [
         ((-26,-89),('NORTH PORTICO','PÓRTICO NORTE')),
-        ((-218,43),('STONE YARD','PÁTIO DOS CANTEIROS')),
-        ((147,150),('CHALKE','CHALKE'))]:
+        ((-218,43),('STONE YARD','PÁTIO DOS CANTEIROS'))]:
         if not names[pt]:continue
         x,y=world(*xy)
         g.text(names[pt],x,y,19,LIGHT,weight=550,anchor='mm',tracking=2.)
-    for xy,ab in [((-119,47),(-145,43)),((48,139),(105,150))]:
+    for xy,ab in [((-119,47),(-145,43))]:
         g.line([world(*xy),world(*ab)],GOLD,1)
         g.disk(*world(*xy),2.8,GOLD)
     from headland_plan import END
@@ -251,6 +253,12 @@ def places(g,pt):
     g.text('RUMO AO MAR NEGRO' if pt else 'TOWARDS THE BLACK SEA',934,126,20,GOLD,weight=640,tracking=2.1)
     g.text('Passe pelo portão do jardim.' if pt else 'Go through the garden gate.',934,173,23,IVORY)
     g.text('Siga o caminho azul até o cais.' if pt else 'Follow the blue trail to the pier.',934,210,23,IVORY)
+    for (x,y),en,br in [((49,94),'SENATE','SENADO'),((48,139),'CHALKE','CALCE'),
+                        ((77,216.6),'GREAT PALACE','GRANDE PALÁCIO')]:
+        u,v=world(x,y)
+        g.disk(u,v,4.1,GARNET,IVORY,1.2)
+        g.line([(u+4.1,v),(1440,v)],GOLD,1.3)
+        g.text(br if pt else en,1462,v,19,LIGHT,weight=620,anchor='lm',tracking=1.3)
     # True north relative to church axis X, bearing 123.5 degrees.
     x,y=805,178
     g.disk(x,y,60,None,'#977b53',1.2)
@@ -286,19 +294,20 @@ def plate(pt=False):
         w=g.text(place[pt],126,y-.5,33,IVORY,weight=510)
         assert w<428,(place,w)
     g.rule(858,67,503)
-    for y,col,ttl in [(890,RUBY,'Pelas lojas' if pt else 'By the shops'),
-                      (925,'#5ba499','Pela rua dos artesãos' if pt else 'By the artisans’ lane'),
-                      (960,'#88a7de','Até o cais de Mangana' if pt else 'To the Mangana landing')]:
+    for y,col,ttl in [(886,RUBY,'Pelas lojas' if pt else 'By the shops'),
+                      (918,'#5ba499','Pela rua dos artesãos' if pt else 'By the artisans’ lane'),
+                      (950,'#88a7de','Até o cais de Mangana' if pt else 'To the Mangana landing'),
+                      (982,'#e0a465','Até o Grande Palácio' if pt else 'To the Great Palace')]:
         for x in (72,84,96,108):g.disk(x,y,4.,col)
         g.text(ttl,126,y-.5,26,MUTED)
-    g.key('0 – 9, B',68,1011,29)
-    g.text('Ir até o local' if pt else 'Go to a place',181,1011,23,IVORY)
-    g.key('↑ ↓',332,1011,33)
-    g.text('Escolher' if pt else 'Select',402,1011,25,MUTED)
-    g.key('M',68,1061,33)
-    g.text('Fechar mapa' if pt else 'Close map',116,1061,25,IVORY)
-    g.key('P',298,1061,33)
-    g.text('English' if pt else 'Português',348,1061,25,IVORY)
+    g.key('0 – 9, B',68,1031,29)
+    g.text('Ir até o local' if pt else 'Go to a place',181,1031,23,IVORY)
+    g.key('↑ ↓',332,1031,33)
+    g.text('Escolher' if pt else 'Select',402,1031,25,MUTED)
+    g.key('M',68,1081,33)
+    g.text('Fechar mapa' if pt else 'Close map',116,1081,25,IVORY)
+    g.key('P',298,1081,33)
+    g.text('English' if pt else 'Português',348,1081,25,IVORY)
     g.rect(26,26,W-52,H-52,None,'#886e47',1)
     for x,y in [(26,26),(W-26,26),(W-26,H-26),(26,H-26)]:
         g.motif(x,y,12)

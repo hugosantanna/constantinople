@@ -551,7 +551,7 @@ def main(argv=None):
     p.add_argument('--reading', action='store_true', help='Include the interpretive guide at the Senate')
     p.add_argument('--partial', action='store_true', help='Skip absent or incomplete takes, report them')
     p.add_argument('--features', action='store_true', help='Include the guide, combat study, trainer and both outcomes')
-    p.add_argument('--court', action='store_true', help='Extend the full tour with the optional palace waiting court')
+    p.add_argument('--court', action='store_true', help='Extend the full tour with the guard court beyond the Chalke')
     duration = p.add_mutually_exclusive_group()
     duration.add_argument('--short', action='store_true', help='Gameplay-first companion with its own cut and captions')
     duration.add_argument('--extended', action='store_true', help='Include untrimmed leads and tails')

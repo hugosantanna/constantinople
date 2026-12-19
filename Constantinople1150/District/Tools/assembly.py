@@ -167,7 +167,7 @@ def survey_before_guides():
     # A datum or map change alone must invalidate an older coverage mask.
     from pathlib import Path
     survey_code=[digest(Path(__file__).with_name(k+'.py').read_bytes())
-                 for k in ('bounds','headland_plan','shore_plan')]
+                 for k in ('bounds','headland_plan','shore_plan','palacewalk')]
     manifest=dict(meshes=mesh_records,actors=chunks)
     signature=digest(json.dumps([.096,survey_code,[(mesh_records[r[0]]['hash'],r) for r in chunks if mesh_records[r[0]]['collision']]]).encode())
     file=OUT/'Survey.txt'

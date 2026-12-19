@@ -7,7 +7,7 @@ The two viewer controls in this film are chapters and optional English or Brazil
 | Cut | Length | Scenes | Frames | Samples per channel | Chapters |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | City and yard, `--features` | 2 min 41 s | 30 | 4,830 | 7,728,000 | 15 |
-| With the optional waiting court, `--features --court` | 2 min 45 s | 31 | 4,950 | 7,920,000 | 15 |
+| With the guard court, `--features --court` | 2 min 45 s | 31 | 4,950 | 7,920,000 | 15 |
 | Action first, `--short` | 1 min 35 s | 26 | 2,850 | 4,560,000 | 9 |
 | Bronze Yard only, `yard_reel_combat.py` | 37.67 s | 6 | 1,130 | 1,808,000 | 6 |
 
@@ -37,7 +37,7 @@ For the combat demo alone, capture Guard 210, Fitting 150, Bow 180, Spell 240, T
 
 For production, capture each named shot from `--plan --features` with the indicated frame count and `-Step 1` in the same group. This also supplies every picture in `--short`. Keep the original time of day unless the shot calls for a change. Use `-Mix` to request the Unreal mixer. Confirm the first full take before starting the rest. Leave adequate space for thousands of PNG frames.
 
-To include the optional [waiting court](../District/Tools/porter_court.py), add `--court` to the long planning and editing commands. Capture `-Shot Court -Frames 120 -Mix` with a build containing the new paving. The camera crosses the southern threshold after the dome shot. A vertical trace checks the ground height on frame 119. The shot adds four seconds to this cut and leaves the action film unchanged. The room arrangement, planting and waiting function are invented, grade E.
+To include the [guard court](GateCourt.md), add `--court` to the long planning and editing commands. Capture `-Shot Court -Frames 120 -Mix` with a build containing the upper palace. The camera crosses the southern threshold after the dome shot. A vertical trace checks the ground height on frame 119. The shot adds four seconds to this cut and leaves the action film unchanged. Older films show a temporary waiting court on the same site. Re-record the shot before using the new captions.
 
 | Shots | What to see in the contact sheet |
 | --- | --- |

@@ -530,7 +530,8 @@ namespace RegiaGuide
         #include "GuideSites.inl"
     };
     static constexpr int32 SitesCount=UE_ARRAY_COUNT(Sites),Regions=SitesCount+5;
-    static_assert(SitesCount==18);
+    static constexpr int32 Columns=3,Rows=(SitesCount+Columns-1)/Columns;
+    static_assert(Columns*1024<=4096 && Rows*444<=4096);
 }
 void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
 {
@@ -546,7 +547,7 @@ void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
     const auto P=ReviewPosition(V)*.01;
     const auto Eye=P+FVector(0.,0.,.8);
     const auto Look=PC->GetControlRotation().Vector();
-    int32 Zone=P.Y< -34.?20:P.X>26.?19:P.X< -113.?21:P.Y>143.?22:18;
+    int32 Zone=SitesCount+(P.Y< -34.?2:P.X>26.?1:P.X< -113.?3:P.Y>143.?4:0);
     double Priority=1.e8;
     for(int32 I=0;I<SitesCount;I++)
     {
@@ -629,7 +630,7 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
         const int32 Index=Mode->Reading;
         DrawRect(FLinearColor(.002f,.008f,.011f,.398f),0,0,W,H);
         DrawTexture(Papers[PT?ReadPT:ReadEN],Centre-512*K,H*.495f-222*K,1024*K,444*K,
-            (Index%2)*.5f,(Index/2)/9.f,.5f,1.f/9);
+            (Index%Columns)/float(Columns),(Index/Columns)/float(Rows),1.f/Columns,1.f/Rows);
         return;
     }
     if(Mode->bInspect&&Mode->bSignsHidden)return;

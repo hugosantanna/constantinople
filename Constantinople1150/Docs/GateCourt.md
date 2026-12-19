@@ -1,25 +1,28 @@
 # Through the bronze leaves
 
-Walk south from the Senate porch into the Chalke. Pass under the mosaic and continue through the bronze doors. At the small tree, bear left toward the porter's shuttered door under the tiled arcade. Turn around to see the gate from inside the precinct. The waiting court is the current end of this walk on the Bronze Yard development branch.
+Leave the Senate, cross the square and walk south through both pairs of bronze doors. On the far side of the Chalke, look under the covered walk for the guard room with shields. Continue through the arch to the garden. Walk between the pool and the arbour, climb three shallow steps and pass through the five-arched front of the hall. Four more steps lead to the throne platform. Retrace the route through the garden and guard court to the square.
 
-## What is conjecture
-
-**E · invented for this game.** The location, paving, office, tree, seats and connections of this particular waiting court are speculative. The porter's range is an exterior with a sheltered approach. Its door stays closed. The court does not establish a historical plan or complete the Great Palace. See the [historical notes on the Chalke and the Great Palace](HISTORICAL_SOURCES.md#the-houses-of-officials-the-chalke-and-the-great-palace--19-december-2026) for the limits of the evidence. All geometry uses the existing district generators and [credited materials](../CREDITS.md).
+The visit ends in the **upper palace**. The locations of the rooms, the view through the gate and the route taken by a visitor are interpretations. See [the evidence for the upper palace](HISTORICAL_SOURCES.md#inside-the-upper-palace--19-december-2026) and [the limits of the walk](EasternWalk.md#through-the-gate). The imperial harbour and the lower palace remain outside this model.
 
 ## How the branches meet
 
-On 19 December 2026 the open Chalke from the palace branch and the headland survey from the household branch exposed 2,859 reachable boundary cells behind the gate. The connected area included a thin strip directly outside the back wall that led to the unbuilt base plane. The new side walls meet the gate piers. The paving starts at Y 154.034 m, flush with the existing PalaceAvenue, and the arcade closes the far side.
+On 19 December 2026, opening the gate on the household survey exposed 2,859 reachable boundary cells. Walking past the back wall led onto the unbuilt base plane. A temporary waiting court closed that gap on the Bronze Yard branch. Its office, tree and seats were invented for the game. Early films show this version.
 
-[porter_court.py](../District/Tools/porter_court.py) is its own `GateCourt` stage after `Blocks` in [world.py](../District/Tools/world.py). When continuing the palace, review that stage and its tests with the adjoining precinct. A palace extension may replace the court or open a route through the range. Do not place a second set of buildings across it. Retain the crossing and a verified return path.
+[Hugo’s upper palace](../District/Tools/upper.py) now occupies the site. It owns the paving, walls, rooms and planted courts. The earlier `GateCourt` stage has been removed. Bringing it back would block the onward walk. [The crossing tests](../District/Tools/porter_court.py) add cameras and a second lighting pass at the end of the street build. They add no geometry.
 
 ## Reproduce the checks
 
-From the district folder with the project Python active, run a fresh bake with `Tools/Run.ps1 Bake`. Use a matching local `Blocks` checkpoint only if all earlier stages and their inputs are unchanged. Run the following after the bake.
+From the district folder with the project Python active, run a fresh bake with `Tools/Run.ps1 Bake`. A local `Southern` checkpoint can be reused if its inputs are unchanged. A `Blocks` checkpoint from the earlier court predates the new palace and its floor survey.
 
 ```powershell
+python -X utf8 Tools/palacewalk.py
 python -X utf8 Tools/headcheck.py
+python -X utf8 Tools/shorecheck.py
 python -X utf8 Tools/footcheck.py
 python -X utf8 ../verify.py --scene
+& ./Tools/JointWalk.ps1 -Suite Palace -ListOnly
 ```
 
-The combined survey now reports zero exposed edge cells at 9.6 cm resolution. Each of `GateCrossing` and `GateLamps` samples 93.40 m at 1,964 stations with a maximum 8.8 cm change in height. Each route starts at the same gate approach and uses a single placement. These are generator results. Repeat both walks with `Tools/PackagedTest.ps1` after importing and packaging. Check the entrance, clearance of the arcade post and the return at eye level. Add the optional `Court` shot to the [Unreal film](BronzeYardFilm.md) to inspect the new approach. Its final frame also probes for paving beyond the former boundary.
+`GateCrossing` and `GateLamps` each plan 109.04 m through the doors and back. `Enclosure` and `EnclosureDusk` share 48 stops and a planned 454.15 m round trip from the church to the throne. Only the first stop places the visitor. Measure the distance actually walked in the package.
+
+After importing and packaging, run `Tools/JointWalk.ps1 -Windows <distribution> -Suite Palace` with the Windows directory of the tested build. The suite checks the longer route at eye level by day and over the shoulder at dusk. For rendered views repeat with `Tools/PackagedTest.ps1`, adding `-Shoulder` for the chase camera. Inspect the return under the bronze leaves, both stair flights, camera clearance and the side room. The optional [Court shot](BronzeYardFilm.md) checks paving on its last frame.

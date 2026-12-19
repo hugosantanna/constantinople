@@ -18,7 +18,7 @@ NAMES = {
     'Reading': ('The Senate plaque · E', 'A placa do Senado · E'),
     'Chalke': ('The Chalke Gate', 'A Porta de Calce'),
     'Triumph': ('An imagined dome mosaic', 'Um mosaico recriado na cúpula'),
-    'Court': ('The waiting court', 'O pátio de espera'),
+    'Court': ('The guard court', 'O pátio da guarda'),
     'Map': ('District map · M', 'Mapa do bairro · M'),
     'Market': ('Walk the Mese · V', 'Percorra a Mese · V'),
     'Weaver': ('The weaver’s house', 'A casa da tecelã'),

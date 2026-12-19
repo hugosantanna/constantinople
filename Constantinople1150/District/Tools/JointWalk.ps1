@@ -10,13 +10,17 @@ param(
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $sets=[ordered]@{
-    Palace=@('GateCrossing','GateLamps','Senate','Council','Chalke')
+    Palace=@('GateCrossing','GateLamps','Senate','Council','Chalke','Enclosure','EnclosureDusk',
+             'Embassy','Garden','Porters','Audience')
     North=@('HeadlandWalk','HeadlandDusk','HeadlandTurn','InnWalk','WineWalk','GardenWalk',
             'ChapelYard','WalkVacant','WalkHouses','HeadlandShoulder','HeadlandViews','HouseHours')
     City=@('BreadTrade','WellGreetings','MarketDay','LightDesk','PierFlight','Shoulder',
            'UpperCheck','HousePortrait','NaveStart','WalkFilm','Bookmarks')
     Shore=@('ManganaWalk','ManganaDusk','Moorings','Boarding','Landmarks',
             'ShoreViews','ShoreDusk','ShoreShoulder')
+}
+if(Select-String -Path "$PSScriptRoot/palacewalk.py" -Pattern '^SHOW_CARVING\s*=\s*True\b' -Quiet){
+    $sets.Palace+='Lapidary'
 }
 $continuous=$sets.Palace + @('HeadlandWalk','HeadlandDusk','HeadlandTurn','InnWalk','WineWalk',
                              'GardenWalk','ChapelYard','WalkFilm','ManganaWalk','ManganaDusk',
@@ -45,6 +49,25 @@ $plan=foreach($name in $sets.Keys){
             if($poses[0][1] -ne $poses[-1][1] -or $poses[0][2] -ne $poses[-1][2]){
                 throw "$route must return to its starting point"
             }
+        }
+        if($route -in 'Enclosure','EnclosureDusk'){
+            $evening=$route -eq 'EnclosureDusk'
+            $visits=@('FromChurch','Threshold','Watch','GardenDoor','AudienceHall','Throne','Return',
+                      'GateReverse','BronzeReverse','InnerReverse','OuterReverse','Senate','Church')
+            $next=0
+            $turns=foreach($pose in $poses){
+                if($pose[8] -ne $evening){throw "Check the hour at $($pose[0]) in $route"}
+                if($next -lt $visits.Count -and $pose[0] -eq $visits[$next]){$next++}
+                $pose[0..7] -join '|'
+            }
+            # The two church marks in the survey are a few millimetres apart.
+            if($next -ne $visits.Count -or $metres -lt 400 -or
+               [math]::Abs($poses[0][1]-$poses[-1][1]) -gt .05 -or
+               [math]::Abs($poses[0][2]-$poses[-1][2]) -gt .05){
+                throw "Check the path from the church to the throne and back in $route"
+            }
+            if(!$evening){$palaceDay=$turns -join ';'}
+            elseif(($turns -join ';') -ne $palaceDay){throw 'The two Enclosure paths differ'}
         }
         if($route -in 'ManganaWalk','ManganaDusk'){
             $evening=$route -eq 'ManganaDusk'
@@ -107,7 +130,7 @@ foreach($entry in $plan){
         $launchError=$null
         try{
             & "$PSScriptRoot/PackagedTest.ps1" -Folder $folder -Label $Group -Route $route `
-                -GroundOnly -CheckCrowd -Fps 30 -Direct|Out-Host
+                -GroundOnly -CheckCrowd -Fps 30 -Direct -Shoulder:($route -eq 'EnclosureDusk')|Out-Host
         }catch{
             if(!(Test-Path -LiteralPath $log)){throw}
             $launchError=$_.Exception.Message
@@ -139,11 +162,14 @@ foreach($entry in $plan){
         if($route -in $continuous -and (!$data.metres -or [double]$data.metres -le 0)){
             throw 'Missing walked distance'
         }
-        if($route -in 'WalkHouses','ManganaWalk','ManganaDusk','Moorings','Boarding'){
+        if($route -in 'WalkHouses','ManganaWalk','ManganaDusk','Moorings','Boarding','Enclosure','EnclosureDusk'){
             if($data.contactFrames -ne '0' -or [int]$data.auditSamples -le 0){throw 'Inspect crowd clearance'}
             if([double]$data.metres -lt .85*$entry.plannedMetres){throw 'Unexpectedly short walk'}
         }
-        if($route -like '*Shoulder' -and $data.thirdPerson -ne '1'){throw 'Missing shoulder camera'}
+        if(($route -like '*Shoulder' -or $route -eq 'EnclosureDusk') -and $data.thirdPerson -ne '1'){
+            throw 'Missing shoulder camera'
+        }
+        if($route -eq 'Enclosure' -and $data.thirdPerson -ne '0'){throw 'Missing eye-level camera'}
         $result.ok=$true
     }catch{
         $result.error=$_.Exception.Message
