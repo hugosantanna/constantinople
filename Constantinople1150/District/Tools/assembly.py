@@ -195,18 +195,25 @@ def population(fresh=False):
     import square
     gathering=square.populate(c,first)
     first+=len(gathering)
+    from dockhands import costumes,combine
+    from docklife import streets
+    crews=costumes()
+    models={name:first+i for i,name in enumerate(crews)}
+    first+=len(crews)
     if extra:
         assert populate(c,PARCELS,first)==len(extra)
         views(PARCELS)
     from headland import passers
     passers(c)
     from shore import activity
-    activity(c)
+    activity(c,models)
+    streets(c,models)
     count=c.save()
     people=library(list(TAILORS.values())) if fresh or not (OUT/'Residents.json').exists() else prior_library()
     if fresh:bakers.pack_crew(bakers.library_folder())
     cast=bakers.join_crew(people)
     cast=square.join(cast,gathering)
+    cast=combine(cast,crews)
     assert len(cast['people'])==first
     from firebrands import watch
     return dict(append_library(cast,extra),population=count,watch=watch(c.records))

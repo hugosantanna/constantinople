@@ -169,6 +169,8 @@ def work():
     paired(p,q)
 
     p,q=exposed_pair('FishQuay',*GATE,WHARF,YAW)
+    from docklife import workshop
+    workshop(p,q)
     for i,u in enumerate(FISH_STALLS):
         stall(p,q,u,15.982,0.,i+2,'landing')
         p.instance('Tub',u-.397,18.436,.0,i*36,1.21,limit=43.)

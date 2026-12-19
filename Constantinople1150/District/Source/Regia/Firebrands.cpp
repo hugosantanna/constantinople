@@ -107,7 +107,7 @@ void APassers::CarryTorch(FNeighbour& N,bool Player,float Dt)
     const double Breath=FMath::Sin(Time*1.947+N.Rest*4.);
     const FVector Pole=FVector(.036+.026*Swing,.132+.027*Breath,1.).GetSafeNormal();
     FVector Grip=Root+Scale*FVector((Player?8.9:15.)+1.4*Swing,
-        (Player?46.3:36.)-2.2*Swing,(Player?-10.6:-9.)+1.66*Lift+.9*Breath);
+        (Player?47.5:36.)-2.2*Swing,(Player?-17.6:-9.)+1.66*Lift+.9*Breath);
     // Draw the hand in before a wall or a door. The first-person light
     // must stay on this side of masonry, even with the camera pressed in.
     if(Player)

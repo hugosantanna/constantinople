@@ -1,20 +1,19 @@
 """Portable pine and tow light. The origin is the centre of the grasp.
 
-The shaft and the moving flame share a single local transform. Tongue
-already supplies emissive colour and the time-dependent vertex offset
-for the bakehouse fire. Vertex alpha here measures free length.
+The shaft and the moving flame share a single local transform. The
+flame is integrated along the view ray inside a compact local volume.
 """
 from math import cos,sin,tau
-from mason import Frame,shade
-from stonework import Piece,inspection,stop,OUT
+from mason import Frame
+from stonework import Piece,inspection,stop
 from shore_plan import YAW,ROAD,shore,reference
 
 
 def build():
     p=Frame(Piece('PineBrand',cast=False,df=False,nanite=False))
-    p.lathe('Wood',0.,0.,0.,[(-.205,.013),(-.196,.017),(-.099,.018),
+    p.lathe('Cedar',0.,0.,0.,[(-.205,.013),(-.196,.017),(-.099,.018),
             (-.085,.016),(.089,.016),(.107,.019),(.224,.018),(.289,.014)],
-            n=10,c=.72,warp=.036)
+            n=14,c=.46,warp=.031)
     # Leather over the grip, a recessed foot, and the ferrule.
     for base,height,r in [(-.19,.027,.0186),(-.089,.012,.019),
                           (.082,.012,.019),(.201,.033,.023)]:
@@ -31,28 +30,34 @@ def build():
         r=.029+j*.00327
         p.drum('Rope',0.,0.,.233+j*.0173,r,.014,13,c=.53-.067*j,b=.0018)
     p.drum('Coal',0.,0.,.323,.045,.033,15,c=.57,b=.004)
-    # Split tongues have distinct offsets at their tips. Keep a dark
-    # contour around the glowing fuel and expose embers between fibres.
-    for i in range(14):
-        theta=i*tau/14.
-        x,y=(.031*cos(theta),.031*sin(theta)) if i>2 else (0.,0.)
-        h=(.241-.021*i) if i<3 else .086+.066*(1.+cos(3*theta))
-        wide=.025 if i<3 else .011+.008*sin(theta*5)**2
-        last=None
-        for t,r in [(0.,.29),(.16,.82),(.32,1.),(.61,.49),(.84,.21),(1.,.016)]:
-            row=[]
-            for j in range(7):
-                a=j/7*tau
-                pos=(x*(1.-t*.74)+wide*r*cos(a)+t*.027*cos(6*t+theta),
-                     y*(1.-t*.68)+wide*r*sin(a)-.038*t+.024*t*sin(5*t+theta),
-                     .336+t*h+.01*sin(theta))
-                glow=(1.-t*.92)**(1.74 if i<3 else 2.34)
-                row.append((pos,shade(glow,.002,t*.88)))
-            if last:
-                for j in range(7):
-                    pts,col=zip(last[j-1],last[j],row[j],row[j-1])
-                    p.face('Tongue',pts,c=col)
-            last=row
+    # Small coals below a volume of hot gas. Position of each corner
+    # within the local volume is interpolated in RGB for the ray march.
+    from stonework import finish
+    finish('BrandAsh',0x220e06,.752,glow=[.64,.052,.003])
+    finish('BrandFire',0x3c1607,.75,brand=True)
+    for j in range(19):
+        a=j*tau/19.
+        h=.022+.012*sin(j*3.13)
+        p.rod('BrandAsh',(.042*cos(a),.042*sin(a),.337),
+              (.037*cos(a+.04),.037*sin(a+.04),.337+h),.005,n=7,end=.003)
+    for z,r in [(.228,.029),(.277,.0395),(.312,.045)]:
+        p.drum('Iron',0.,0.,z,r,.012,17,b=.0013,c=.58)
+        for j in range(5):
+            a=tau*j/5.+1.4*z
+            p.rod('Iron',(r*cos(a),r*sin(a),z+.006),
+                  ((r+.002)*cos(a),(r+.002)*sin(a),z+.006),.0037,c=.87,n=7)
+    for face in range(3):
+        for side in (0,1):
+            pts=[];colors=[]
+            for u,v in [(0,0),(1,0),(1,1),(0,1)]:
+                xyz=[0,0,0]
+                xyz[face]=side
+                xyz[(face+1)%3]=u if side else 1-u
+                xyz[(face+2)%3]=v
+                x,y,z=xyz
+                pts.append(((x-.5)*.236,(y-.5)*.236,.312+z*.318))
+                colors.append((255*x,255*y,255*z,255))
+            p.face('BrandFire',pts,c=colors)
     p.mesh.save(False)
 
 

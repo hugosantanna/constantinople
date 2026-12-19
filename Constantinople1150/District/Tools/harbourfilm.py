@@ -2,7 +2,7 @@
 
 Run both packaged reviews with -Fps 30 -CaptureMix in a fresh label.
 Pass the Saved/DistrictReview directory under that label and an .mp4 path.
-The optional --throws argument selects just the continuous reticle test.
+Use --throws for the uninterrupted throws or --people for QuayFilm.
 """
 import argparse
 from pathlib import Path
@@ -50,8 +50,9 @@ def read_shots(folder):
             peak=max(peak,float(level))
     return shots,(width,height),peak
 
-def encode(review,output,throws):
+def encode(review,output,throws=False,people=False):
     folders=[review/'SeaFilm'] if throws else [review/'TideWatch',review/'SeaFilm']
+    if people:folders=[review/'QuayFilm']
     reports=[read_shots(folder) for folder in folders]
     assert len(set(r[1] for r in reports))==1
     gain=min(6.,.90/max(r[2] for r in reports))
@@ -94,5 +95,7 @@ if __name__=='__main__':
     args=argparse.ArgumentParser(description=__doc__)
     args.add_argument('review',type=Path)
     args.add_argument('output',type=Path)
-    args.add_argument('--throws',action='store_true')
+    selection=args.add_mutually_exclusive_group()
+    selection.add_argument('--throws',action='store_true')
+    selection.add_argument('--people',action='store_true')
     encode(**vars(args.parse_args()))

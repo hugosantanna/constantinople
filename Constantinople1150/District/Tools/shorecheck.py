@@ -81,7 +81,8 @@ def checked_routes(grid):
     for name in ('Boarding','Moorings'):
         check_footpath(grid,name)
         assert not any(s[7] for s in route(name)[1:])
-    for key in ('ShoreViews','ShoreDusk','ShoreShoulder','TideWatch','WetDetails'):
+    for key in ('ShoreViews','ShoreDusk','ShoreShoulder','TideWatch','WetDetails',
+                'WatchLight','LampRange','DockShift','QuayFilm'):
         for s in route(key):
             z,d=grid.terrain(np.array([s[1:3]]))
             assert d[0]>.11 and abs(z[0]-s[3])<.137,(key,s[0],z,d)
@@ -105,16 +106,17 @@ def checked_routes(grid):
     print('Pier end in district metres',p[-1].round(3),'deck above water',round(z[-1]-SEA,3),'m')
 
 
-def checked_neighbours():
+def checked_neighbours(w):
     # Read the walking survey, including daylight restrictions. Other
     # districts may add residents on either side of this group.
     visits=json.loads((OUT/'Neighbours.json').read_text('utf8'))
     labels={r['label']:r for r in visits}
     begin=visits.index(labels['Wine shop keeper'])
-    end=visits.index(labels['Castle yard'])+1
+    original=visits.index(labels['Castle yard'])+1
+    end=visits.index(labels['To the orchards'])+1
     district=visits[begin:end]
     moving=[r for r in district if r['count']>1]
-    assert len(district)>=32 and all(not r['warning'] and r['minFree']>.19 for r in district)
+    assert len(district)>=91 and len(moving)>=62 and all(not r['warning'] and r['minFree']>.19 for r in district)
     required={'To the dyer','Down to the well','On the last hill','Salt load',
               'Where the catch lands','Passing the quay','Bringing bales in',
               'Ramp runner','Castle yard'}
@@ -123,8 +125,20 @@ def checked_neighbours():
         visit=labels[key]
         assert visit['speed']>0. and len(visit['xy'])>=2
         assert max(dist(a,b) for a in visit['xy'] for b in visit['xy'])>5.,key
-    after_dark={r['label'] for r in district if not r['day']}
+    after_dark={r['label'] for r in visits[begin:original] if not r['day']}
     assert after_dark=={'Wine shop keeper','Gate attendant','Pilot','Resting porter','On the last hill'}
+    from dockhands import KIDS,ORCHARD,DESIGNS
+    from firebrands import watch
+    assert w['watch']==watch(visits) and len(w['watch'])>=33
+    assert sum(not r['day'] for r in district)>=33
+    for child in (*KIDS,*ORCHARD):
+        row=labels[child]
+        assert row['day'] and row['count']>20 and row['minFree']>.74
+        assert w['people'][row['model']]['key']==child
+    jobs={w['people'][r['model']]['key'] for r in district}
+    assert set(DESIGNS)<=jobs
+    assert not w['meshes']['PineBrand']['collision']
+    assert w['materials']['BrandFire']['brand']
     print(len(district),'new placements,',len(moving),'routes,',
           sum(not r['day'] for r in district),'present after dusk')
 
@@ -133,7 +147,7 @@ def run():
     w=json.loads((DATA/'world.json').read_text('utf8'))
     checked_waves(w)
     checked_routes(Streets(False))
-    checked_neighbours()
+    checked_neighbours(w)
     from dockcheck import checked_stock
     checked_stock(w)
 
