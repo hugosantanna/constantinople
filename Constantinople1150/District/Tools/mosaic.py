@@ -219,16 +219,6 @@ def cap(p,key,z,r,h,columns,rows,start,span):
                 quad(p,mat,(*top,prev[j+1],prev[j]))
         prev=row
 
-def source(key,paint=False):
-    """Only project the licensed record. Originals stay intact."""
-    mat='Panel_'+key
-    if mat not in surfaces:
-        # UE and Blender both source the same plate through the texture library.
-        inject(mat+'_C',ART/'Inlays'/key/'source.jpg',maxsize=2048)
-        register(key)
-        if paint:surfaces[mat]['drawing']=True
-    return mat
-
 # Two related but different designs. The staff, inner edges of the wings,
 # raised hand and hem are islands, not a single rectangular image margin.
 _ANGELS=(
@@ -296,52 +286,9 @@ def angel(p,cy,z,r,depth,thickness):
         previous=row;last=back
     p.face('GoldVault',[previous[0][0],last[0],last[1],previous[-1][0]])
 
-# The two rows are ordered as seen from the nave. The empty recesses
-# preserve the gaps in the record. The south drawings are approximations.
-NORTH=('Younger',None,None,'Chrysostom','Theophorus',None,None)
-SOUTH=('Basil','Theologian',None,None,'Dionysios','Nicholas','Armenia')
 def tympana():
-    for side,subjects in [(-1,NORTH),(1,SOUTH)]:
-        p=Frame(Piece('FathersNorth' if side<0 else 'FathersSouth'),0.,side*17.557,0.,180 if side>0 else 0)
-        pitch=23.013/7.
-        for index,key in enumerate(subjects):
-            shift=(index-3)*pitch
-            frame=p.sub(x=shift)
-            centre=25.27
-            def basin(x,z):
-                # Shallow semi-domical niche arched at the head.
-                a=abs(x)
-                rr=hypot(a,max(0.,z-centre))
-                return .194*ramp(1.247-rr,.34)*ramp(z-23.524,.163)+.087*ramp(1.126-rr,.978)*ramp(z-23.532,.23)
-            def figure(x,z):
-                rr=hypot(x,max(0.,z-centre))
-                level=(z-23.606)/2.713
-                fade=ramp(1.134-rr,.244)*ramp(z-23.577,.219)*ramp(26.384-z,.2)
-                # Geometry absorbs the original camera perspective. The
-                # wire spanning the north photographs is excluded at source
-                # coordinates so that no modern cable crosses the figure.
-                if key=='Younger':
-                    a=.47+x*(.281-.023*level)
-                    b=.787-.520*level
-                    # Skip the two narrow wire intervals in the projected UV.
-                    b+=.0034 if b>.657 else -.0034
-                    a+=.006 if a>.68 else -.006
-                elif key=='Theophorus':
-                    a=.573+x*.226
-                    b=.92-.831*level
-                    b+=.004 if b>.686 else -.004
-                elif key=='Chrysostom':
-                    a=.503+x*.381;b=1.-level*.968
-                elif key:
-                    a=.5+x*.379;b=1.-level
-                    # The surviving studies end at different heights.
-                    if key in ('Nicholas','Dionysios','Armenia'):b-=.012
-                else:return (.5,.5),0.
-                return uv(a,b),fade
-            mat=source(key,side>0) if key else 'GoldVault'
-            wall(frame,mat,0.,22.921,pitch,1.419,3.826,figure,step=.059,relief=basin,offset=shift)
-        p.mesh.save()
-
+    from tympana import build
+    build()
 
 def clerestory():
     # Diffuse bounce from the high window reveals, dimmed with the other

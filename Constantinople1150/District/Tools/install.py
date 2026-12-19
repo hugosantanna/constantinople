@@ -158,8 +158,11 @@ def expr(kind,col,**kwargs):
     n=edit.create_material_expression(master,getattr(u,'MaterialExpression'+kind),-2600+col*265,-920+row*255)
     if not n:raise RuntimeError('Node class unavailable '+kind)
     return setprops(n,**kwargs)
+def bishop(r):
+    return r.get('mosaic') in ('Panel_NorthWitnesses_C','Panel_Patriarchs_C','Panel_Alexandrians_C',
+                               'Panel_SouthWitnesses_C','Panel_SouthernBishops_C')
 def field_join(r):
-    return r.get('mosaic') in ('Panel_Apse_C','Panel_Gabriel_C','Panel_Michael_C')
+    return bishop(r) or r.get('mosaic') in ('Panel_Apse_C','Panel_Gabriel_C','Panel_Michael_C')
 def makeparent(label,r):
     global master,nextrow
     path=matfolder+label
@@ -222,7 +225,21 @@ def makeparent(label,r):
         coords=expr('TextureCoordinate',0,coordinate_index=1)
         image=sample('Color','Inlay',r['mosaic'],coords)
         relief=add(.736,mul((color,'R'),.462,3),4)
-        figure=mul(mul(image,v,4),relief,5)
+        if bishop(r):
+            # UV1 is the atlas for a portrait. A negative second coordinate
+            # denotes a letter cut directly into the same field of glass.
+            # Restore the blue dado's independent tint under the optional
+            # artwork. K hides each inscription together with its portrait.
+            base=mul(base,[1.,2.,6.],6)
+            uvY=expr('ComponentMask',1,r=False,g=True,b=False,a=False)
+            wire(coords,uvY,'')
+            ink=op('Saturate',mul(uvY,-1.,2),col=3)
+            face=expr('LinearInterpolate',5)
+            wire(image,face,'A')
+            wire(const([.009,.014,.055]),face,'B')
+            wire(ink,face,'Alpha')
+            figure=mul(mul(face,.96,6),relief,7)
+        else:figure=mul(mul(image,v,4),relief,5)
         coverage=mul((v,'A'),scalar('ShowImage',1.),4)
         if field_join(r):
             # The warm tones outside the outline carry illustrative tiles
@@ -399,6 +416,9 @@ def use(name,r):
         if field_join(r):
             label+='_Contour01'
             sig+='-contour01'
+        if bishop(r):
+            label+='_Bishop01'
+            sig+='-bishop01'
     if r.get('waves'):label+='_Ripples'
     if r.get('litWeave'):label+='_Veil'
     if r.get('weathered'):label+='_Weather01'
