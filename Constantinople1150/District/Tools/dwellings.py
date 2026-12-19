@@ -8,6 +8,7 @@ from openings import veil,tile
 from neighbours import HOMES
 from envelope import ringwork,repair,runoff
 from finishes import clone
+import quarters_palette
 
 def leaf(q,s,w,h,angle,material,backs=True):
     # Hinge on the outside of the wall so a wide leaf can fold flat.
@@ -327,6 +328,7 @@ def roof_tiles():
            colorMap='PanCovers_C',normalMap='PanCovers_N',armMap='PanCovers_M')
     clone('BurntTiles','PanCovers',[.656,.79,.911])
     clone('StrawTiles','PanCovers',[1.098,1.226,1.216])
+    quarters_palette.register()
     for i,pitch in enumerate((.269,.345,.416,.48)):
         p=Frame(Piece('Domus_Tile'+str(i),df=False))
         tile(p,(0,0,.026),(0,-.422,.016+.422*pitch),.088,.756+.037*i)
@@ -387,6 +389,9 @@ def roof(row,f,mwall,rng):
     if row.get('household'):
         from courtyard import ROOFS
         m,tint=ROOFS[row['household']['roof']]
+    else:
+        m=quarters_palette.cover(row,f.mesh.name,m)
+    if 'seed' in row:row['cover']=m
     kind=row['kind']
     W=w+l+r;D=d+b+v
     center=f.sub((r-l)*.5,(-d+v-b)*.5,.13)
@@ -523,6 +528,7 @@ def building(row,p,q):
     if grand and rng.random()<.684:upper=rng.choice(['OldBrick','PaleBrick','RedLime','Ivory'])
     if n and rng.random()<.129:base=upper
     if house:base,upper,_=FRONTS[house['front']]
+    base,upper=quarters_palette.finish_plot(row,base,upper)
     row['materials']=[base,upper]
     gallery=near and n>0 and w>6.13 and d>5.4 and rng.random()<(.401 if ID in (2,5,6,11,12) else .164)
     if port:gallery=False
