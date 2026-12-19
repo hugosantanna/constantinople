@@ -79,7 +79,7 @@ export class ExchangeMeter {
       this.bowl.classList.toggle('covered',cover.hidden)
       this.progress.style.transform = 'scaleX(' + cover.progress + ')'
     }
-    this.indicator.hidden = this.commands.hidden = !e || e.type==='courier'
+    this.indicator.hidden = this.commands.hidden = e?.type!=='rush' && e?.type!=='chase'
     if (this.commands.hidden) return
     const rush = e.type==='rush'
     const help = controls.assist || controls.keys.has('KeyF')

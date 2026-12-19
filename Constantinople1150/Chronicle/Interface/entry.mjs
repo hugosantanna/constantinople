@@ -69,7 +69,8 @@ class Game {
     this.cleanup = []
     this.script = storyData
     this.loomTrial = query.get('practice')==='loom'
-    this.practice = this.loomTrial || query.get('practice')==='letter'
+    this.staffTrial = query.get('practice')==='staff'
+    this.practice = this.staffTrial || this.loomTrial || query.get('practice')==='letter'
     this.draft = !this.practice && query.get('draft') === '1'
     this.archive = this.practice ? new Archive(false,null) : new Archive(this.draft)
     this.controls = new Controls(this, this.canvas)
@@ -322,7 +323,15 @@ class Game {
       let next
       try {
         const emit = event => this.event(event)
-        if (this.loomTrial) {
+        if (this.staffTrial) {
+          next=new Campaign({...this.world,emit})
+          next.travel(next.opponent)
+          next.view.first=query.get('first')==='1'
+          if (Object.hasOwn(times(t),query.get('hour'))) next.hour=query.get('hour')
+          if (!next.practise({match:query.get('match')==='1',tempo:Number(query.get('tempo')||1)}))
+            throw Error('No clear paving for the lesson')
+          this.fieldDesk=(await import('./staff-lab.mjs')).fieldDesk
+        } else if (this.loomTrial) {
           const {bandTrial}=await import('../Engine/band-practice.mjs')
           next=bandTrial(this.world,query,emit)
           this.fieldDesk=app=>{
@@ -358,6 +367,12 @@ class Game {
         this.stage.cast.onLanding = (speed, weapon) => this.sound.wood(speed > 4.2, weapon === 'sword')
       } else this.stage.resize()
       this.preferencesToStage()
+      if (this.staffTrial && !this.stage.cast.staffReady) {
+        return this.problem(t('Staff movements missing','Faltam os movimentos de bastão'),
+          t('Run Develop.cmd PrepareRPG to update both partners and the first-person rig.',
+            'Execute Develop.cmd PrepareRPG para atualizar os dois parceiros e os braços em primeira pessoa.'),
+          [button(t('Back to title','Voltar ao início'),()=>this.home(),'primary')])
+      }
       if (next.table.link) await this.stage.cast.exchange()
       await this.stage.enter(next, update)
       this.c = next
@@ -517,6 +532,11 @@ class Game {
   event(event) {
     const { t, c } = this
     if (!c) return
+    if (event.type==='staff' && c.lesson && this.stage) {
+      const at=event.actor==='player'?c.player:c.opponent
+      event.pan=c.view.first?0:Math.max(-1,Math.min(1,this.stage.project(at,1.25).x*2-1))
+    }
+    if (event.type==='staffRecord') this.persist()
     this.sound.event(event)
     this.stage?.impact(event)
     this.hud.flash(event)
@@ -558,6 +578,18 @@ class Game {
     if (this.c?.encounter) return this.c.encounter.guard(held)
     if (!this.c?.fighting || this.c.game.duel.guarding === held) return
     this.command({ type: 'guard', held })
+  }
+
+  borrow(match=false) {
+    if (this.stage.cast.staffReady && this.c.practise({match})) this.play()
+    else this.error(this.t('The paving must be clear and both staffs ready.', 'O chão deve estar livre e os bastões prontos.'))
+  }
+
+  returnStaff() {
+    if (!this.c.lesson) return
+    if (this.staffTrial) return this.home()
+    this.c.leaveIntervention()
+    this.play()
   }
 
   study() {

@@ -17,6 +17,7 @@ import { exchangeCast, exchangeProps } from './exchange-sites.mjs'
 import { toss } from '../Characters/dish.mjs'
 import { bowlPart, CoveredBowl } from './covered-bowl.mjs'
 import { hire, postCast, PostStage } from './post-stage.mjs'
+import { preparedStaff } from './measure.mjs'
 
 const castRoot = '/assets/characters/'
 const handItems = new Set(['staff', 'sword', 'baton'])
@@ -323,6 +324,7 @@ export class Actor {
       next = weaponPose(this.clips, motion.action, weapon)
       if (motion.action !== 'guard' && this.clips[next]) sec = motionTime(this.clips[next], motion)
       fade = motion.action === 'hit' ? .042 : .072
+      if (motion.paired) fade=0
       if ((this.current==='reach' && next==='stagger') ||
           (this.current==='brace' && next.startsWith('catch_'))) fade=0
     } else if (speed > .08) {
@@ -445,12 +447,12 @@ export class Cast {
 
   update(c, camera, dt, { conversation, speaker, first, result, steady, lang, direction, take, raw, samples } = {}) {
     const exchange = c.encounter
-    const part=bowlPart(c,conversation,!!result)
+    const part=c.lesson ? null : bowlPart(c,conversation,!!result)
     this.dish.update(c,part)
     this.post.update(c,this.actors,camera,first,dt)
     const rush = exchange?.type==='rush'
     const post = exchange?.type==='courier' && !!(exchange.hand || exchange.grab || exchange.held || exchange.recovering)
-    const weapon = c.fighting || c.weaponDrawn || result ? c.game.equipment.weapon : null
+    const weapon = c.lesson ? 'staff' : c.fighting || c.weaponDrawn || result ? c.game.equipment.weapon : null
     const inView = first && !speaker && !result
     const player = this.actors.player
     costume(player, c.game.equipment, c.cloth)
@@ -474,6 +476,10 @@ export class Cast {
     }
     const haveLoad = this.handCarry.play(dt, movement, load, { steady, shown:inView })
     this.showHands = Boolean(inView && this.arms && (weapon || haveLoad || rush || post))
+    // The loaned staffs can pass either side of each other. Render these
+    // calibrated arms in the district's depth buffer so the nearest wins.
+    const handsScene=c.lesson && this.showHands ? this.scene : this.hands
+    if (this.arms && this.arms.object.parent!==handsScene) handsScene.add(this.arms.object)
     if (this.showHands && !haveLoad) this.arms.play(dt, movement)
     for (const id of exchangeCast) if (this.actors[id]) this.actors[id].object.visible = false
     const people = speaker?.offstage && exchangeCast.includes(speaker.id) ? [...c.people,speaker] : c.people
@@ -606,8 +612,13 @@ export class Cast {
     }
   }
 
+  get staffReady() {
+    return this.library.loaded.has('staff') && preparedStaff(this.actors.player.clips) &&
+      preparedStaff(this.actors.leon?.clips) && preparedStaff(this.arms?.clips,true)
+  }
+
   renderArms(renderer, camera, lighting) {
-    if (!this.showHands) return
+    if (!this.showHands || this.arms.object.parent===this.scene) return
     const cam = this.handsCamera
     cam.position.copy(camera.position)
     cam.quaternion.copy(camera.quaternion)

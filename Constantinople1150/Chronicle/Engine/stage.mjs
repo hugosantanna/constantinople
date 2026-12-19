@@ -13,6 +13,8 @@ import { galleryShot } from './letter-lift.mjs'
 import { atCounter, balanceShot } from './market-shot.mjs'
 import { approach, bearing, clamp, distance, offset } from './ground.mjs'
 import { shove } from './intervention.mjs'
+import { lessonShot } from './measure.mjs'
+import { PracticeLight } from './practice-light.mjs'
 
 export const cameraDefaults = { fov: 61, distance: 3.05, shoulder: .39, height: 1.37, bob: .65, shake: .55 }
 const cameraGoal = new THREE.Vector3()
@@ -65,6 +67,7 @@ export class Stage {
       this.district.init(n => { surface = n; report() })
     ])
     this.cast = actors
+    this.practiceLight=new PracticeLight(this.scene,this.district)
     if (data.residents) this.crowd = new Crowd(this.scene, this.district, this.profile)
     this.portraits = this.cast.library.portraits
     this.portraits.charts = this.crowd?.charts
@@ -77,12 +80,15 @@ export class Stage {
     this.reach = this.options.distance
     this.lighting.setHour(c.hour)
     this.frame(c, 0)
-    await Promise.all([this.district.warm(this.camera, p => progress(.68 + .29 * p)), this.crowd?.warm(c, this.camera)])
+    await Promise.all([this.district.warm(this.camera, p => progress(.68 + .29 * p)), this.crowd?.warm(c, this.camera),
+      c.lesson && this.practiceLight.load()])
     this.paint(c, 0)
     progress(1)
   }
 
   impact(event) {
+    if (event.type==='staff' && event.kind==='wood') this.shake=event.heavy ? .024 : .012
+    if (event.type==='staff' && event.kind==='linen') this.shake=.012
     if (event.type==='interpose') this.shake = event.result==='broken' ? .073 : .032
     if (event.type==='dispatch' && ['turned','blocked','broken'].includes(event.result))
       this.shake=event.result==='broken' ? .052 : .026
@@ -219,6 +225,30 @@ export class Stage {
       this.letterFocus=false
       this.finish.tune({aperture:0})
     }
+    if (c.lesson) {
+      this.lessonFocus=true
+      const {aspect}=this.camera
+      this.first=c.view.first
+      const eye=this.first && this.cast.arms?.clips.staff_open?.eye
+      if (eye) {
+        const cam=offset(offset(p,p.a,-eye.back),p.a-Math.PI/2,eye.lateral??0)
+        this.camera.position.set(cam.x,p.z+eye.height,cam.y)
+        this.face(p.a,eye.pitch,67+clamp((.9-aspect)*42,0,19))
+        this.finish.tune({focus:c.lesson.gap,aperture:.48})
+        return
+      }
+      this.first=false
+      const shot=lessonShot(c.ground,p,c.opponent,aspect,{...options,steady:options.bob===0,...state.staff})
+      const pulse=state.staff?0:this.shake*options.shake
+      this.camera.position.set(shot.x,shot.z,shot.y)
+      this.face(shot.yaw+Math.sin(c.time*68)*pulse*.13,shot.pitch+Math.cos(c.time*61)*pulse*.15,shot.fov)
+      this.finish.tune({focus:shot.depth,aperture:state.staff ? .4 : 1.06})
+      return
+    }
+    if (this.lessonFocus) {
+      this.lessonFocus=false
+      this.finish.tune({aperture:0})
+    }
     if (cuff || beat?.gallery && !beat.walking) {
       const shot=cuff ? reachShot(c.ground,p,cuff,this.camera.aspect,options.shoulder) :
         galleryShot(beat,this.camera.aspect,options.shoulder,options.bob===0)
@@ -319,6 +349,7 @@ export class Stage {
     // Keep the street moving without advancing the visitor or the duel.
     this.crowd?.update(c, this.camera, state.playing ? 0 : dt, state.speaker)
     this.rain.update(this.camera, dt)
+    this.practiceLight.update(c.lesson,this.lighting,this.cast.portraitLight,this.options.bob===0,this.rain.sound.rain)
     this.band.update(c,state.roller)
     this.portraits.weather(this.cast.actors,this.rain,c.player)
     this.district.update(this.camera, dt)
@@ -334,6 +365,7 @@ export class Stage {
   }
 
   release() {
+    this.practiceLight?.release()
     this.band?.release()
     this.rain?.release()
     this.crowd?.release()

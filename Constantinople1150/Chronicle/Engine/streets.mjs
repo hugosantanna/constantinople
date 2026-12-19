@@ -213,8 +213,10 @@ export class Streets {
         if (n.aside || !unobstructed(n)) continue
         const b = n.base
         n.dx = n.dy = 0
-        if (player) pass(n, player, fighting ? 1.64 : .84, 1)
-        if (people) for (const actor of people) pass(n, actor, fighting && actor === opponent ? 1.65 : .74, 1)
+        const sparring=fighting || encounter?.type==='lesson'
+        if (player) pass(n, player, sparring ? 1.64 : .84, 1)
+        if (encounter?.lamp) pass(n,encounter.lamp,.69,1)
+        if (people) for (const actor of people) pass(n, actor, sparring && actor === opponent ? 1.65 : .74, 1)
         if (encounter?.watchers) for (const lookout of encounter.watchers) pass(n,lookout,.78,1)
         if (n.way) {
           for (const other of this.people) {

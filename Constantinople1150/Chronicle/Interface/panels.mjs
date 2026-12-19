@@ -267,6 +267,10 @@ export function talkPanel(app) {
       if (c.game.claimed.includes('duel:spar')) {
         option('master', t('Try the harder drill', 'Tentar o treino avançado'), () => app.readyBout('master'), 'hands')
       }
+      if (app.stage.cast.staffReady && !c.mustWalk && (!c.table.link || c.table.complete)) {
+        option('borrow',t('Borrow a staff and learn to parry','Pegar um bastão e treinar a defesa'),()=>app.borrow(),'hands')
+        if (c.staff) option('three',t('First to three touches','Três toques para vencer'),()=>app.borrow(true),'hands')
+      }
     }
   }
   if (!visiting && s.id === 'anna') {

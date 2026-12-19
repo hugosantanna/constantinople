@@ -12,6 +12,10 @@ After the agreement, return to Zoe’s gallery for [The Empty Basket](../Docs/Ch
 
 Visit Menas by the wagon after Zoe settles the price. In [The Overturned Table](../Docs/ChronicleTable.md) a crowd has gathered over two purses. Stand between the men, run down a witness or find a way for the owner to get the money back quietly. The [route in English and Portuguese](../Docs/ChronicleTable.md) includes a short path through the earlier chapters.
 
+Return to Irene after the exchange. Carry three replies in [The Third Knock](../Docs/ChronicleKnock.md), then repair [a household band](../Docs/ChronicleLoom.md) on the street loom. What you hang there can change two neighbours' stories in [The Last Lamp](../Docs/ChronicleHouseholds.md).
+
+At the stalls, ask Leon to lend you a staff for [The long measure](../Docs/ChronicleMeasure.md). A tap to the sleeve earns a point. Return the staff through the pause menu or play to three. You can also [start the lesson directly](http://127.0.0.1:11500/?practice=staff) without a save.
+
 | Goal | Control |
 | --- | --- |
 | Walk, run and look | W A S D, hold Shift, drag the view or use arrow keys |
@@ -21,6 +25,7 @@ Visit Menas by the wagon after Zoe settles the price. In [The Overturned Table](
 | Record a city observation or read the notebook | R. Open City notes from the map for a detour. |
 | Draw a weapon or change perspective | Q, V |
 | Spar with Leon | Z or left click for a quick attack, C for a heavy strike, X or right click to guard, Space to dodge |
+| Borrow a staff | W and S change distance. Z touches, C presses, X parries. E plays a set. |
 | Change the hour or interface language | L, P |
 | Tune camera, lighting and combat | F3. Choose Light → Compare lighting for a side-by-side view. |
 | Change the weather or freeze a shower | F3 → Sky. Choose Compare weather to pin a reference. |
@@ -33,6 +38,8 @@ Open **K → Apprenticeships** to study the porters’ road, practice yard or wo
 Open your character with **K** or your pack with **I** and choose **Try an outfit**. Turn the traveller, try a different cloak and tunic, then compare reach, protection and carrying capacity. Only items in the pack are available. Wear the outfit to save it, or use Escape to discard the preview. At the market you can inspect clothing on the traveller before buying. The colours are fictional choices. The [patterns and fitting checks](../Docs/ChronicleCharacters.md#fitting-the-traveller) cover the world and first-person models.
 
 ## Work with the same assets as the game
+
+* [Staff contact](http://127.0.0.1:11500/?practice=staff&desk=1) stops a swing at the crossing. Compare the sleeve and guard, change the camera and light, or step by 10 ms. Use **F4** in the lesson started with `Develop.cmd Staff`.
 
 Use the same server for these pages. Append `?lang=pt` to open a page in Brazilian Portuguese.
 

@@ -3,6 +3,7 @@ import { RainSound } from './rain-sound.mjs'
 import { PostSound } from './post-sound.mjs'
 import { KnockSound } from './knock-sound.mjs'
 import { LoomSound } from './loom-sound.mjs'
+import { StaffSound } from './staff-sound.mjs'
 
 const environment = [
   ['LoopBreeze', 0, 0, 0, .34],
@@ -25,6 +26,7 @@ export class Sound {
     this.post = new PostSound(this)
     this.knocks = new KnockSound(this)
     this.loom = new LoomSound(this)
+    this.staff = new StaffSound(this)
   }
 
   begin(level) {
@@ -59,6 +61,7 @@ export class Sound {
     if (!level) {
       this.knocks.silence()
       this.loom.silence()
+      this.staff.silence()
     }
     this.rain?.setEnabled(level > 0)
     if (this.master) this.master.gain.setTargetAtTime(level, this.ctx.currentTime, .035)
@@ -124,6 +127,7 @@ export class Sound {
   }
 
   event(event) {
+    if (event.type==='staff') return this.staff.play(event)
     if (event.type==='dispatch') this.post.event(event)
     // Layer the district's own dry slap and cloth scrape. No staff crack
     // when an open palm strikes a sleeve. The bowl is behind the listener.
@@ -151,6 +155,7 @@ export class Sound {
 
   update(c, dt, paused, weather) {
     if (!this.ctx) return
+    this.staff.update(c.lesson, paused)
     const p = c.player, night = c.hour === 'night'
     const e = c.encounter
     this.post.weather(weather)
@@ -180,7 +185,7 @@ export class Sound {
       }
     } else if (!e) this.scene = null
     const pace=e?.pass?.walking ? e.pass.speed : c.speed
-    if (!paused && pace > .12) {
+    if (!paused && !c.lesson && pace > .12) {
       this.distance += dt * pace
       const stride = pace < 2.85 ? .68 : 1.23
       if (this.distance > stride) {

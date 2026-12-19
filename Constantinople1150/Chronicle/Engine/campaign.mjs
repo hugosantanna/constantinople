@@ -15,6 +15,8 @@ import { Intervention } from './intervention.mjs'
 import { Courier } from './courier.mjs'
 import { locateReply } from './letter-lift.mjs'
 import { Band,loomSite } from './band.mjs'
+import { Lesson,staffRecord } from './lesson.mjs'
+import { yard } from './measure.mjs'
 
 const t = (en, pt) => ({ en, pt })
 const commissions = new WeakMap()
@@ -97,6 +99,7 @@ export class Campaign {
     this.knock = new Knock({ table:this.table,sites:this.sites,saved:previous?.knock })
     this.band = new Band(this.knock,loom,previous?.band)
     this.household=new Households(this.band,previous?.household)
+    this.staff=staffRecord(previous?.staff)
     if (this.fighting && (this.table.interrupted || this.table.blind))
       throw Error('A bout cannot overlap a dispute at the exchange')
     if (this.table.state.chase === 'caught' && this.sites.maria) {
@@ -116,6 +119,7 @@ export class Campaign {
   get mustWalk() { return this.basket.active || this.intervening || this.quay.active }
   get opponent() { return this.sites.leon }
   get lamp() { return this.household.describe(this.hour) }
+  get lesson() { return this.encounter?.type==='lesson' ? this.encounter : null }
   get notes() { return this.notebook.serialize() }
   set notes(saved) { this.notesDamaged = !this.notebook.restore(saved) }
   // A detour should never compete with a speaker, trade or job for the E key.
@@ -150,6 +154,7 @@ export class Campaign {
 
   encode() {
     const maria = this.sites.maria
+    const visit=this.lesson?.entry ?? this
     return JSON.stringify({
       version: 1, savedAt: Date.now(), source: this.data.source, script: this.script.id,
       game: JSON.parse(save(this.game)), story: this.story, quay: this.quay.serialize(),
@@ -157,8 +162,9 @@ export class Campaign {
       band:this.band.serialize(),
       household:this.household.serialize(),
       messenger: maria && this.table.state.chase === 'caught' ? { x:maria.x, y:maria.y, a:maria.a } : null,
-      player: this.player, opponent: this.fighting ? { x: this.opponent.x, y: this.opponent.y, a: this.opponent.a } : null,
-      view: this.view, visited: [...this.visited], hour: this.hour, time: this.time, tracked: this.tracked,
+      staff:this.staff,
+      player: visit.player, opponent: this.fighting ? { x: this.opponent.x, y: this.opponent.y, a: this.opponent.a } : null,
+      view: visit.view, visited: [...this.visited], hour: this.hour, time: this.time, tracked: this.tracked,
       notes: this.notes, observation: this.observation?.id ?? null, weaponDrawn: this.weaponDrawn, cloth: this.cloth
     })
   }
@@ -384,6 +390,13 @@ export class Campaign {
   leaveIntervention(outcome = 'withdraw') {
     const e = this.encounter
     if (!e || (outcome !== 'withdraw' && outcome !== e.outcome)) return false
+    if (this.lesson) {
+      this.stop()
+      this.lesson.exit()
+      this.encounter=null
+      this.refresh()
+      return true
+    }
     const letters = e.type==='courier'
     if (!(letters ? this.knock : this.table).resolve(outcome).ok) return false
     this.stop()
@@ -412,6 +425,16 @@ export class Campaign {
     this.stop()
     this.refresh()
     this.emit(result)
+    return true
+  }
+
+  practise({match=false,tempo=1}={}) {
+    if (this.mustWalk || this.fighting || this.nearby()!==this.opponent ||
+        (this.table.link && !this.table.complete) || this.knock.active) return false
+    const start=yard(this.ground,this.opponent.home,this.people)
+    if (!start) return false
+    this.stop()
+    this.encounter=new Lesson(this,start,{match,tempo})
     return true
   }
 
@@ -450,6 +473,13 @@ export class Campaign {
 
   handle(events) {
     for (const event of events) {
+      if (event.type==='staffRecord' && this.lesson) {
+        this.staff??={v:1,wins:0,best:null}
+        if (event.winner==='player') {
+          this.staff.wins=Math.min(this.staff.wins+1,9999)
+          this.staff.best=Math.min(this.staff.best??3,event.against)
+        }
+      }
       if (event.type === 'duelEnd') {
         this.lastDuel = { ...event, opponentWeapon: catalog.encounters[event.id].weapon }
         this.dodge = null
@@ -562,6 +592,14 @@ export class Campaign {
     }
     this.time += dt
     const p = this.player, q = this.opponent
+    if (this.lesson) {
+      const e=this.lesson
+      e.steer(input)
+      e.advance(dt)
+      this.street?.advance(dt,this)
+      if (e.events.length) this.handle(e.events.splice(0))
+      return
+    }
     const observed = this.quay.advance(dt, p) ?? this.basket.advance(dt, p) ?? this.table.advance(dt,p,this.view)
     if (observed) {
       this.refresh()

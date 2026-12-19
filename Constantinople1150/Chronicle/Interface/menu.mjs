@@ -165,6 +165,18 @@ export function settings(app) {
 
 export function commands(app) {
   const { t } = app
+  if (app.c?.lesson) return page(app,t('The long measure','O alcance do bastão'),
+    block('manual',copy(t('A touch on a sleeve is one point. The first to three wins. Both staffs are on loan and nobody loses health.',
+      'Um toque na manga vale um ponto. Vence quem chegar a três. Os bastões são emprestados e ninguém perde vida.')),
+      label(t('Find your reach','Acerte a distância')),
+      copy(t('W steps in. S steps back. Z taps the sleeve. Press C into a high guard and follow with Z as the wood springs back.',
+        'W avança. S recua. Z toca a manga. Pressione C contra a guarda alta e use Z quando a madeira voltar.')),
+      label(t('Read his hands','Observe as mãos')),
+      copy(t('Wait for Leon to lift his staff. Tap X as the gold line fills, then Z to answer. Holding early is safe but gives him the next turn.',
+        'Espere Leão erguer o bastão. Aperte X enquanto a linha dourada se enche e depois Z para responder. Se defender cedo, a vez continua com ele.')),
+      copy(t('Gamepad · Left stick to step, RT to tap, RB to press, LT to guard. A starts the next set. V switches camera.',
+        'Controle · Analógico esquerdo para mover, RT para tocar, RB para pressionar, LT para defender. A inicia outra série. V troca a câmera.')),
+      button(t('Got it','Entendi'),()=>app.play(),'primary')), {className:'help-page'})
   const courier = app.c?.lead?.chapter === 'knock'
   const controls = [
     ['W A S D', t('Walk. Hold Shift to run.', 'Ande. Segure Shift para correr.')],
@@ -206,9 +218,11 @@ export function pause(app) {
   const c = app.c
   return page(app, t('Paused', 'Em pausa'),
     block('stack', menuItem(t('Resume', 'Continuar'), () => app.play(), 'resume', true),
-      app.practice && !app.loomTrial && menuItem(t('Lookout map','Mapa dos vigias'),()=>app.fieldDesk?.(app),'field'),
-      app.practice && menuItem(app.loomTrial ? t('Restart repair','Reiniciar conserto') :
+      app.practice && !app.loomTrial && menuItem(app.staffTrial ? t('Study contact','Examinar contato') :
+        t('Lookout map','Mapa dos vigias'),()=>app.fieldDesk?.(app),'field'),
+      app.practice && menuItem(app.staffTrial ? t('Restart lesson','Reiniciar treino') : app.loomTrial ? t('Restart repair','Reiniciar conserto') :
         t('Restart delivery', 'Reiniciar entrega'),()=>app.begin({}),'restart'),
+      c.lesson ? !app.staffTrial && menuItem(t('Return the staff','Devolver o bastão'),()=>app.returnStaff(),'withdraw') :
       c.encounter ? menuItem(c.knock?.active ? t('Bring the letter back', 'Trazer a carta de volta') : t('Step away', 'Sair de cena'), () => {
         app.play()
         c.leaveIntervention()

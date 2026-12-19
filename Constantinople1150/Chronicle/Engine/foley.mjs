@@ -9,7 +9,7 @@ const position = pan => Math.min(.98, Math.max(-.98, pan));
 export class Foley {
     constructor(rate, seconds, seed) {
         if (!Number.isInteger(rate) || rate < 8000 || rate > 192000 ||
-            !Number.isFinite(seconds) || seconds <= 0 || seconds > 4)
+            !Number.isFinite(seconds) || seconds <= 0 || seconds > 6.25)
             throw new RangeError('Invalid take length or sample rate');
         this.rate = rate;
         this.left = new Float32Array(Math.ceil(seconds * rate));

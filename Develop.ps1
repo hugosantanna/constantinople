@@ -5,7 +5,7 @@ param(
     [Parameter(Position=0)]
     [ValidateSet('Menu','Shell','Doctor','Access','Verify','City','Study','Geometry','Master',
                  'Import','Editor','Play','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG',
-                 'RPG','Workshop','Story','Grade','Rehearse','Street','Basket','Playtest','Courier','Letters','Loom')]
+                 'RPG','Workshop','Story','Grade','Rehearse','Street','Basket','Playtest','Courier','Letters','Loom','Staff')]
     [string]$Action='Menu',
     [string]$Engine=$env:UE_5_9,
     [string]$Blender=$env:BLENDER_EXE,
@@ -96,7 +96,7 @@ function Invoke-ChronicleNode {
 }
 function Start-Chronicle {
     param([string]$Page)
-    if ($Page -in 'game','workshop','grade','rehearse','street','basket','courier') {
+    if ($Page -in 'game','workshop','grade','rehearse','street','basket','courier','staff') {
         $needed=@("$chronicle\node_modules\three\build\three.module.js",
                   "$chronicle\node_modules\meshoptimizer\meshopt_decoder.mjs",
                   "$work\Characters\manifest.json")
@@ -161,11 +161,12 @@ if ($Action -eq 'Menu') {
     Write-Host 'G  Light and lens    T  Browser playtest'
     Write-Host 'D  Dialogue          B  Basket studio     M  Loom'
     Write-Host 'A  Street rehearsal  K  Letters           F  Lookout map'
+    Write-Host 'H  Staff lesson and contact viewer'
     $menu=@{ '1'='City'; '2'='Verify'; '3'='Code'; '4'='Geometry'; '5'='Import';
              '6'='Play'; '7'='Editor'; '8'='Master'; '9'='Doctor';
              'P'='PrepareRPG'; 'C'='CheckRPG'; 'L'='Lab'; 'R'='RPG';
              'W'='Workshop'; 'S'='Story'; 'G'='Grade'; 'T'='Playtest';
-             'D'='Rehearse'; 'B'='Basket'; 'A'='Street'; 'K'='Letters'; 'F'='Courier'; 'M'='Loom' }
+             'D'='Rehearse'; 'B'='Basket'; 'A'='Street'; 'K'='Letters'; 'F'='Courier'; 'M'='Loom'; 'H'='Staff' }
     $selected=Read-Host 'Choose an option, or press Enter to close'
     if (!$menu.ContainsKey($selected)) { return }
     $Action=$menu[$selected]
@@ -237,6 +238,7 @@ switch ($Action) {
     'Courier' { Start-Chronicle 'courier' }
     'Letters' { Start-Chronicle 'letters' }
     'Loom' { Start-Chronicle 'loom' }
+    'Staff' { Start-Chronicle 'staff' }
     'Basket' { Start-Chronicle 'basket' }
     'Workshop' { Start-Chronicle 'workshop' }
     'RPG' { Start-Chronicle 'game' }

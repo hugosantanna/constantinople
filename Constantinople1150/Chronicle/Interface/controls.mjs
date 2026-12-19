@@ -33,7 +33,7 @@ export class Controls {
       if (app.screen !== 'play' || this.pointer || app.modal()) return
       canvas.focus({ preventScroll: true })
       canvas.setPointerCapture(e.pointerId)
-      const guard = e.button === 2 && (app.c.fighting || ['rush','courier'].includes(app.c.encounter?.type))
+      const guard = e.button === 2 && (app.c.fighting || ['rush','courier','lesson'].includes(app.c.encounter?.type))
       this.pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, guard, button: e.button }
       if (guard) app.guard(true)
     }
@@ -51,6 +51,7 @@ export class Controls {
       if (start.guard) app.guard(false)
       if (start.moved < 8 && app.screen === 'play' && e.button === 0) {
         if (app.c.fighting) app.command({ type: 'attack' })
+        else if (app.c.lesson) app.c.lesson.hit(e.shiftKey?'heavy':'light')
         else if (['chase','courier'].includes(app.c.encounter?.type) || app.c.nearby()) app.interact()
       }
       this.pointer = null
@@ -84,7 +85,7 @@ export class Controls {
 
   look(dx, dy) {
     const { c, prefs } = this.app
-    if (!c || c.encounter?.type==='rush') return
+    if (!c || c.encounter?.type==='rush' || c.lesson) return
     if (!c.fighting) c.view.a = (c.view.a + dx * prefs.sensitivity) % (2 * Math.PI)
     c.view.pitch = clamp(c.view.pitch + dy * prefs.sensitivity * (prefs.invert ? -1 : 1), -1.05, 1.13)
   }
@@ -133,6 +134,11 @@ export class Controls {
     if (!playing) return
     if (code === 'KeyV') return a.view()
     if (a.c.encounter) {
+      if (a.c.lesson) {
+        if (code==='KeyZ' || code==='KeyC') a.c.lesson.hit(code==='KeyC'?'heavy':'light')
+        if (code==='KeyW' || code==='KeyS') a.c.lesson.move(code==='KeyW'?1:-1)
+        if (code==='KeyL') a.cycleHour()
+      }
       if (code==='KeyX') a.guard(true)
       if (code==='KeyE') a.interact()
       if (code==='KeyQ') a.c.encounter.check?.()
@@ -179,6 +185,7 @@ export class Controls {
       else if (app.c.knock?.active && start(12)) app.open('journal')
       else if (start(3)) app.view()
       else if (app.c.encounter) {
+        if (app.c.lesson && (start(7) || start(5))) app.c.lesson.hit(start(5)?'heavy':'light')
         if (start(0)) app.interact()
         if (start(1)) app.c.encounter.check?.()
         if (down(6) !== this.padPrior[6]) app.guard(!!down(6))
