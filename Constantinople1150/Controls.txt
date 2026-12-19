@@ -1,5 +1,5 @@
 CONSTANTINOPLE 1150     /     HAGIA SOPHIA
-A walk through the district     ·     18 December 2026     ·     v88
+A walk through the district     ·     19 December 2026     ·     v89
 
 Open Windows\Regia.exe. Keep the Windows folder together.
 This version needs Windows with DirectX 12, Shader Model 6 and Nanite.
@@ -7,7 +7,42 @@ If Windows asks for the Unreal prerequisites, the installer is included in
 Windows\Engine\Extras\Redist\en-us.
 
 New in this build
-Press M then 1. In the fountain court, look along either side and count
+
+At the bread counter
+Press M, then 3. Walk through the middle arch and go to the counter
+on your left. Face the seller and press E or gamepad A. Watch him as he
+greets you, takes your coin and offers the loaf. Esc or B lets you
+cancel before delivery. The kneader and the oven worker have their own
+jobs. Some local installations include two guest portraits with modern
+eyeglasses. Those glasses are a personal detail.
+
+On the lane by the well
+In daylight, press M, then 0. Look to your left for Anna and Leontios.
+Walk close enough to see a name. Press E or A to greet a neighbour.
+Try greeting the same person twice. Watch the children change course
+when you step into their game. Press P to switch languages.
+
+At the fruit stall
+Press R and follow the shops toward the bakery. Look to the right for
+a clay jug and melons on a table. Face an object and press E or A to
+pick it up. Press the same button to let go. Click the left mouse
+button or squeeze the right trigger to throw. The large sack slides
+when pushed. Ceramic vessels can break on hard impacts.
+
+At Hagia Sophia
+Press M, then 1. Turn right in the long entrance hall. Walk through
+the bronze doors at the far end, turn around and look up. Justinian
+offers the church on the left. Constantine offers the city on the
+right. The Virgin and Child sit between them. Hold the right mouse
+button to look at the gold, Greek lettering and painted relief.
+
+In the nave, look above the upper arcades for two rows of bishops,
+one on each side of the church. Some portraits survive. Others are
+interpretations. F4 opens the credits. Use G to fly up for a closer
+look. The upper gallery floor is still closed to visitors on foot.
+
+Other places to explore
+Press M then 2. In the fountain court, look along either side and count
 the two marble columns between each pair of square brick piers. The
 arcades on the shopping street by the Milion are a different design.
 We know about the covered walks. The colours, spacing and capitals
@@ -47,10 +82,10 @@ F12 saves a PNG and camera coordinates, on foot or in flight.
 Paste %LOCALAPPDATA%\Regia\Saved\Views in the File Explorer address bar.
 Tab hides the guides. F4 shows the mosaic credits.
 
-To try the new cloak, stay in third person. Hold Left Shift and run
+To try the cloak, stay in third person. Hold Left Shift and run
 down the street, change direction and stop. The hem swings and settles.
 Try the stairs at the weaver's house (M, then 4) and pick up a loaf in
-the bakery. The new cloth simulation is on the traveller.
+the bakery. The cloth simulation is on the traveller.
 
 Press M, then 1. Look above the central bronze doors, walk into the nave
 and look up. Below the high windows you can see the church fathers.
@@ -99,6 +134,7 @@ Mouse or arrows         Look around
 Left Shift / Ctrl       Run / walk slowly
 V                       Switch between shoulder and eye-level views
 Hold right mouse        Inspect closely
+E / left mouse          Pick up or release / throw at the fruit stall
 E / I / F               Buy or stow / examine bread / eat during inspection
 M                       District map
 0–9 on the map          Travel to a place. You can also click or use ↑ ↓ and Enter.
@@ -115,7 +151,7 @@ Map places
 1   Hagia Sophia        2   Fountain court     3   Mese bakery
 4   Weaver’s house      5   Market square      6   Augustaion
 7   Baptistery          8   Silk workshops     9   Sea terrace
-0   House by the well
+0   Lane by the well
 
 The controls also support a gamepad. Use the sticks to move
 and look. Left shoulder runs, right shoulder focuses. View opens the map,
@@ -132,13 +168,13 @@ the previous viewpoint. Save on level ground. If someone occupies a place,
 wait for them to pass and try again. Returning does not rewind pedestrians.
 
 A historical interpretation. These houses, households, workshops, colours,
-street alignments and routes are illustrative. This is an exploration build
-with no quests, dialogue or combat. The wider city is scenery.
+street alignments and routes are illustrative. Short conversations and purchases
+are available during free exploration. The wider city is scenery.
 
 ────────────────────────────────────────────────────────────────────────────
 
 CONSTANTINOPLA 1150     /     SANTA SOFIA
-Passeio pelo bairro     ·     18 de dezembro de 2026     ·     v88
+Passeio pelo bairro     ·     19 de dezembro de 2026     ·     v89
 
 Abra Windows\Regia.exe e mantenha a pasta Windows inteira. Esta versão
 requer Windows com DirectX 12, Shader Model 6 e Nanite. Se o Windows pedir
@@ -146,7 +182,43 @@ os pré-requisitos do Unreal, o instalador fica na pasta
 Windows\Engine\Extras\Redist\en-us.
 
 Novidades desta versão
-Aperte M e depois 1. No pátio da fonte, veja as duas colunas de
+
+No balcão da padaria
+Aperte M e depois 3. Entre pelo arco do meio e vá ao balcão à esquerda.
+Olhe para o vendedor e aperte E ou A no controle. Observe como ele
+cumprimenta você, recebe a moeda e oferece o pão. Esc ou B cancela a
+compra antes da entrega. Os outros dois funcionários cuidam da massa
+e do forno. Em algumas instalações locais, dois moradores usam óculos
+modernos como detalhe pessoal.
+
+Na rua do poço
+Durante o dia, aperte M e depois 0. Olhe à esquerda e procure Anna e
+Leontios. Aproxime-se até ver o nome de alguém. Aperte E ou A para
+cumprimentar. Tente falar duas vezes com a mesma pessoa. Entre no
+caminho das crianças e veja como elas desviam durante a brincadeira.
+Aperte P para mudar de idioma.
+
+Na banca de frutas
+Aperte R e siga pelas lojas em direção à padaria. À direita, procure
+um jarro de barro e melões sobre a mesa. Olhe para um objeto e aperte
+E ou A para pegar. Aperte de novo para soltar. Para arremessar, use o
+botão esquerdo do mouse ou o gatilho direito do controle. Dá para
+empurrar o saco grande. Os vasos de cerâmica podem quebrar com a batida.
+
+Em Santa Sofia
+Aperte M e depois 1. No corredor de entrada, vire à direita. Atravesse
+as portas de bronze no fim do corredor, vire-se e olhe para cima.
+À esquerda, Justiniano oferece a igreja. À direita, Constantino oferece
+a cidade. Ao centro estão a Virgem e o Menino. Segure o botão direito
+do mouse para observar o ouro, as inscrições gregas e o relevo pintado.
+
+Na nave, olhe acima das arcadas das galerias. Há uma fileira de bispos
+de cada lado da igreja. Alguns retratos sobreviveram. Outros são
+interpretações. F4 abre os créditos. Use G para voar e ver de perto.
+As galerias superiores ainda estão fechadas para quem está a pé.
+
+Outros lugares para visitar
+Aperte M e depois 2. No pátio da fonte, veja as duas colunas de
 mármore entre cada par de pilares quadrados de tijolos. A rua comercial
 perto do Milion tem outro tipo de pórtico. Os passeios cobertos têm
 base histórica. As cores, a distância entre as colunas e os capitéis
@@ -187,10 +259,10 @@ F12 salva uma imagem PNG e as coordenadas da câmera, a pé ou em voo.
 Cole %LOCALAPPDATA%\Regia\Saved\Views no Explorador de Arquivos.
 Tab oculta os guias. F4 mostra os créditos dos mosaicos.
 
-Para testar a capa nova, fique em terceira pessoa. Segure Shift esquerdo,
+Para testar a capa, fique em terceira pessoa. Segure Shift esquerdo,
 corra pela rua, mude de direção e pare. Observe a barra balançar e voltar
 ao lugar. Tente subir a escada da casa do tecelão (M e depois 4) e compre
-um pão na padaria. A nova simulação de tecido se aplica ao viajante.
+um pão na padaria. A simulação de tecido se aplica ao viajante.
 
 Aperte M e depois 1. Olhe acima das portas centrais de bronze. Entre
 na nave e olhe para cima. Os padres da Igreja estão logo abaixo das
@@ -206,8 +278,8 @@ claras na bainha do toldo vermelho se movem com o vento.
 
 Entre pelo arco do meio. À direita
 o padeiro sova a massa. O forneiro leva o pão assado à bancada e volta
-com uma nova massa na pá. Vá até o balcão à esquerda e olhe para a
-vendedora. Aperte E para comprar pão e espere o freguês dar passagem.
+com uma nova massa na pá. Vá até o balcão à esquerda e olhe para o
+vendedor. Aperte E para comprar pão e espere o freguês dar passagem.
 Gire o pão com o mouse. Use E para guardar, I para examinar de novo
 e F para comer enquanto examina. Esc cancela antes da entrega.
 
@@ -240,6 +312,7 @@ Mouse ou setas          Olhar ao redor
 Shift esquerdo / Ctrl   Correr / andar devagar
 V                       Alternar entre terceira e primeira pessoa
 Botão direito do mouse  Segure para ver de perto
+E / clique esquerdo     Pegar ou soltar / arremessar na banca de frutas
 E / I / F               Comprar ou guardar / examinar / comer ao examinar
 M                       Mapa do bairro
 0–9 no mapa             Ir até o local. Também é possível clicar ou usar ↑ ↓ e Enter.
@@ -256,7 +329,7 @@ Locais no mapa
 1   Santa Sofia         2   Átrio da fonte     3   Padaria da Mese
 4   Casa do tecelão     5   Praça do mercado   6   Augustaion
 7   Batistério          8   Oficinas de seda   9   Terraço sobre o mar
-0   Casa do poço
+0   Rua do poço
 
 Com controle, use os analógicos para andar e olhar. LB para correr, RB
 para ver de perto, View para o mapa, Menu para a ajuda, X para as opções
@@ -273,5 +346,5 @@ anterior. Salve em piso plano. Se alguém estiver no lugar, espere a pessoa
 passar e tente de novo. Os moradores continuam caminhando durante a visita.
 
 Reconstrução interpretativa. As casas, famílias, oficinas, cores, ruas e
-percursos são hipóteses. Esta versão é de exploração livre, sem missões,
-diálogos nem combate. A cidade ao longe faz parte da paisagem.
+percursos são hipóteses. Durante o passeio livre, você pode comprar
+pão e conversar com os moradores. A cidade ao longe faz parte da paisagem.
