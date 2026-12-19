@@ -33,6 +33,21 @@ Run `Develop.cmd CheckYard -Name BeforeTuning`, change the combat rules, compile
 
 Each row advances to range and attempts light attacks. The trainer chooses its own counters. Each pairing runs once per difficulty. Use the table to find regressions, then try interesting pairings in the yard and open the [combat study](Constantinople1150/Docs/BronzeYard.md) with **F7**. It takes human play sessions to judge pacing, readability and fairness.
 
+### Check the combined district
+
+Run `.\Constantinople1150\District\Tools\JointWalk.ps1 -ListOnly` after the bake. It checks that each continuous route starts on foot with a single placement. The matching day and night circuits must also reach their own starting points again. It prints planned distances without opening Unreal.
+
+To check the actual Windows build, close other Unreal sessions, open `Develop.cmd Shell` and run the following with the path to your Windows package. The optional `-Suite Palace`, `-Suite North` and `-Suite City` switches narrow the routes. By default the command covers all three groups.
+
+```powershell
+$tools = '.\Constantinople1150\District\Tools'
+$windows = '.\Constantinople1150\DistrictBuildDevBronzeYard\Windows'
+& "$tools\JointWalk.ps1" -Windows $windows
+& "$tools\Yard.ps1" -Windows $windows -Shot Check
+```
+
+`District/Checks/Joint…/joint-walk.json` records the executable and route hashes, placements, expected and reported distances and errors. Each route's own `result.txt` has the full measurements. These runs have no renderer. Inspect the [gate crossing](Constantinople1150/Docs/GateCourt.md), [street lights](Constantinople1150/Docs/Headland.md), [combat poses](Constantinople1150/Docs/BronzeYardContact.md) and [uncut trainer bout](Constantinople1150/Docs/UncutDuel.md) separately before recommending a build.
+
 ## Separate Chronicle prototype
 
 These legacy commands open the Three.js experiments and their own tools. Regia runs without Node, npm or any of their outputs.
