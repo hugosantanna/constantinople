@@ -23,7 +23,7 @@ SHEETS = ('cast', 'heads', 'profile', 'back', 'shoulders', 'acting', 'faces', 'a
           'tablet', 'coin', 'board', 'dice', 'figs', 'presentation', 'passing', 'pinch',
           'staff', 'paired', 'staff_view', 'staff_arc', 'apron', 'witnesses', 'gallery', 'milion',
           'lowering', 'feeding', 'gear', 'layers', 'arms', 'wrapped_view', 'travel', 'kit',
-          'brows', 'eyelids', 'hairline', 'whiskers', 'midshot')
+          'brows', 'eyelids', 'hairline', 'whiskers', 'midshot', 'vowels', 'voice_profile')
 
 
 def render(browser, listener, plates, scale, output):

@@ -40,7 +40,7 @@ function orientation(actor, at) {
 }
 
 const marks = { anna:'oven', irene:'loom', leon:'staff', well:'message', milion:'proof' }
-let deliveries = 0
+let deliveries = 0, inspected = 0, maxGap = 0
 for (const [site,key] of Object.entries(marks)) {
   const row = witnesses[site], id = row?.id || site
   const lib = await skeleton(id)
@@ -70,6 +70,17 @@ for (const [site,key] of Object.entries(marks)) {
         actor.play(0,{speak,listener,take,lang})
         const pose = actor.attention.fields.map(({target})=>target.toArray())
         assert.ok(pose.flat().every(Number.isFinite))
+        const { chin, upper, lower, tongue, k } = actor.attention
+        if (upper && lower && tongue && actor.current !== 'cough') {
+          const mm = .001*k
+          const gap = (upper.position.y - lower.position.y - chin.position.y) / mm
+          assert.ok(gap >= -.00001 && gap <= 8.82001, id + ' lip gap ' + gap)
+          assert.ok(Math.abs(upper.position.z/mm - 2.83*actor.cue.rounding) < .00001)
+          assert.ok(Math.abs(tongue.position.y/mm - 1.72*actor.cue.tongueLift) < .00001)
+          if (!actor.cue.jaw) assert.ok(Math.abs(gap) < .00001)
+          inspected++
+          maxGap = Math.max(maxGap, gap)
+        }
         const wrist=point(actor.grip)
         const prop=actor.prop && point(actor.prop)
         actor.play(0,{speak,listener,take,lang,raw:true})
@@ -87,4 +98,8 @@ for (const [site,key] of Object.entries(marks)) {
   actor.release()
 }
 assert.equal(deliveries,Object.keys(storyData.nodes).length*2)
+if (inspected) {
+  assert.ok(maxGap > 5)
+  console.log(inspected, 'lip and tongue samples, maximum aperture', maxGap.toFixed(2), 'mm at unit scale.')
+}
 console.log(deliveries,'readings, six marks per line. Wrist and prop unchanged. Pose repeated after toggling direction.')

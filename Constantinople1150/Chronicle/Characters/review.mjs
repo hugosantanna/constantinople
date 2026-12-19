@@ -39,6 +39,13 @@ const plates = {
     id,focus:'eyes',clip:'talk',phase:.119,size:.805,dy:-.212,
     distance:1.6,yaw:[-16,51,-24][i],pitch:4,light
   })))),
+  vowels: plate(4,425,285,IDs.flatMap(id => [0,13,70,81].map(frame => ({
+    id,focus:'eyes',clip:'talk',phase:frame/116,size:.089,dy:-.069,distance:.75,yaw:-3
+  })))),
+  voice_profile: plate(3,536,332,IDs.flatMap(id => [-53,9,58].map((yaw,i) => ({
+    id,focus:'eyes',clip:'talk',phase:81/116,size:.121,dy:-.071,distance:.75,
+    yaw,pitch:[7,-21,19][i]
+  })))),
   profile: plate(3,430,520,cast({yaw:75, focus:'eyes', dy:-.089, size:.54})),
   back: plate(3,380,710,cast({yaw:156})),
   kit: plate(3,552,414,[

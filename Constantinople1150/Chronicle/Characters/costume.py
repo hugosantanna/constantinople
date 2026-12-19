@@ -17,6 +17,7 @@ from drape import Drape
 import groom
 import scalp
 import whiskers
+import mouth
 import tailoring
 import occupations
 
@@ -290,6 +291,7 @@ def make_outfit(key, spec):
         occupations.cuff(o, None, repair=True)
         occupations.mantle(o, tone['accent'])
     portrait.dress(o, bakers.extra)
+    mouth.dress(o)
     if key == 'player':
         # Use the district traveller's drafted mantle. The woven control net
         # also gives individual attachment points to the bag, edging and cowl.
@@ -357,7 +359,7 @@ def sections(o):
     """Preserve separate arms for first person, but batch by view and material."""
     tags = {i: label for label, indices in o.pieces.items() for i in indices}
     face_tags = {'brows', 'lashes', 'beard', 'moust', 'eyes', 'cap', 'stray', 'locks',
-                 'stubble', 'sheen', 'kerchief', 'veil'}
+                 'stubble', 'sheen', 'kerchief', 'veil', 'mouth'}
     arm_tags = {'sleeves', 'cuff'}
     groups = defaultdict(list)
     for i, (mat, v, w, uv, f, c, n) in enumerate(o.buffers):

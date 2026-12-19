@@ -54,6 +54,8 @@ def review(out, lang, profile):
             assert initial['action'] == 'show_loaf'
             click('hands')
             capture('hands')
+            click('mouth')
+            assert capture('mouth')['pose'] == initial['pose']
             click('portrait')
             click('original')
             unposed = capture('raw')

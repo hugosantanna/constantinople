@@ -61,6 +61,15 @@ export function wordsFor(line, lang) {
   return String(line?.text?.[lang] ?? line?.text?.en ?? (typeof line?.text === 'string' ? line.text : '')).trim()
 }
 
+// A broad visible shape, estimated from spelling. Use both ends of a
+// cluster so the lips can round into the last vowel of "meu" or "ou".
+function lipShape(vowel, lang) {
+  const shape = letter => letter === 'u' ? .88 : letter === 'o' ? .66 :
+    letter === 'i' || letter === 'y' ? -.26 : letter === 'e' ? -.17 : 0
+  if (lang !== 'pt' && /^(oo|ou|oa)$/.test(vowel)) return [.71, vowel === 'oo' ? .88 : .58]
+  return [shape(vowel[0]), shape(vowel.at(-1))]
+}
+
 export function writePart(id, line, lang = 'en', adjustments) {
   const reader = readers[id] || readers.anna
   const tuning = direction(adjustments)
@@ -85,18 +94,24 @@ export function writePart(id, line, lang = 'en', adjustments) {
     phrase.push(token)
     let word = token.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
     if (lang !== 'pt' && word.length > 3) word = word.replace(/([^aeiou])e$/, '$1')
-    const groups = word.match(lang === 'pt' ? /[aeiou]+/g : /[aeiouy]+/g) || ['']
+    const groups = [...word.matchAll(lang === 'pt' ? /[aeiou]+/g : /[aeiouy]+/g)]
+    if (!groups.length) groups.push(Object.assign([''], { index:word.length }))
     const space = (.050 + Math.min(.076, word.length * .009)) / pace
     time += space * .46
     for (let i = 0; i < groups.length; i++) {
-      const vowel = groups[i]
+      const vowel = groups[i][0]
+      const last = groups[i-1]
+      const onset = word.slice(last ? last.index + last[0].length : 0, groups[i].index)
+      const [roundIn, roundOut] = lipShape(vowel, lang)
       const wide = /[ao]/.test(vowel)
-      const stop = i === 0 && /^[mbpfv]/.test(word)
+      const stop = /[mbpfv]/.test(onset)
       const stressed = word.length > 3 && (i === 0 || (lang === 'pt' && i === groups.length - 2))
       const duration = (.155 + .019 * Number(wide) + (stressed ? .034 : 0)) / pace
       const peak = time + duration * (stop ? .64 : .51)
       const strength = (wide ? .82 : .61) * (stressed ? 1.12 : .88)
-      syllables.push({ peak, width: duration * (stop ? .69 : .91), strength })
+      syllables.push({ peak, width: duration * (stop ? .69 : .91), strength,
+        roundIn, roundOut, lift: /[lntdzs]/.test(onset) ? 1 : /[iey]/.test(vowel) ? .48 : .13,
+        seal: /[mbp]/.test(onset) ? 1 : stop ? .56 : 0 })
       time += duration
     }
     time += space * .54
@@ -117,10 +132,21 @@ export function readPart(part, t, steady = false) {
   const small = steady ? .24 : 1
   const voice = beat(t, lead - .09, lead + .03, end, end + .13)
   let jaw = 0, index = -1, brow = 0, nod = 0, glance = 0
+  let rounding = 0, total = 0, tongueLift = 0, seal = 0
   if (voice > 0) {
-    for (const { peak, width, strength } of syllables) {
-      if (peak - width > t) break
-      if (peak + width >= t) jaw = Math.max(jaw, (1 - sCurve(Math.abs(t - peak) / width)) * strength)
+    for (const s of syllables) {
+      // The tongue and corners anticipate jaw opening. Blending adjacent
+      // groups avoids snapping between the two target mouth shapes.
+      const u = (t - s.peak) / s.width
+      if (u < -2) break
+      if (u > 1.2) continue
+      const weight = 1 - sCurve(Math.abs(u + .105) / 1.19)
+      const glide = sCurve((u + .42) / .87)
+      rounding += weight * (s.roundIn + glide * (s.roundOut - s.roundIn))
+      total += weight
+      jaw = Math.max(jaw, (1 - sCurve(Math.abs(u))) * s.strength)
+      tongueLift = Math.max(tongueLift, (1 - sCurve(Math.abs(u + .32))) * s.lift)
+      seal = Math.max(seal, (1 - sCurve(Math.abs(u + .92) / .57)) * s.seal)
     }
     for (const [i, p] of phrases.entries()) {
       if (p.start > t + .19) break
@@ -143,8 +169,12 @@ export function readPart(part, t, steady = false) {
   const evidence = (delay, speed) => look && look[1] > look[0] ?
     beat(t - delay, look[0], look[0] + speed, look[1], look[1] + speed) * tuning.attention : 0
   const side = reader.side * (glance * .088 + listening * away * .149) * small
+  jaw = Math.min(1, jaw * voice * reader.openness * tuning.emphasis) * (1 - seal)
+  const shape = voice * sCurve((jaw - .22) / .38)
   return {
-    t, index, voice, listening, jaw: Math.min(1, jaw * voice * reader.openness * tuning.emphasis),
+    t, index, voice, listening, jaw,
+    rounding: clamp(rounding / Math.max(.45, total), -.26, .88) * shape,
+    tongueLift: tongueLift * voice * (1 - seal) * sCurve(jaw / .27),
     brow: Math.min(1.24, brow * strength), nod: .043 * nod * strength * small,
     side, tilt: .014 * reader.side * strength * small * Math.sin(t * 1.28) * voice,
     look: evidence(0, .141), follow: evidence(.073, .428),

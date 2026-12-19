@@ -24,9 +24,31 @@ test('each translation has a finite reading, then the cast listens without repea
     for (let s=0;s<t;s+=1/24) {
       const r = readPart(part,s)
       assert.ok(Object.values(r).every(Number.isFinite))
-      for (const field of ['jaw','voice','look','contact','follow']) assert.ok(r[field] >= 0 && r[field] <= 1)
+      for (const field of ['jaw','voice','look','contact','follow','tongueLift']) assert.ok(r[field] >= 0 && r[field] <= 1)
+      assert.ok(r.rounding >= -.26 && r.rounding <= .88)
+      if (r.jaw === 0) assert.equal(Math.abs(r.rounding) + r.tongueLift, 0)
     }
   }
+})
+
+test('visible vowel and consonant shapes blend independently of the head and spoken language', () => {
+  const take = (text, lang) => writePart('anna', { text }, lang)
+  for (const lang of ['en','pt']) {
+    const [open, pursed, spread, shut, lifted] = ['a','o','i','pa','ta'].map(word => take(word, lang))
+    const mark = (part, dt = 0) => {
+      const { peak, width } = part.syllables[0]
+      return readPart(part, peak + width * dt)
+    }
+    assert.equal(mark(open).rounding, 0)
+    assert.ok(mark(pursed).rounding > .6)
+    assert.ok(mark(spread).rounding < -.12)
+    assert.ok(mark(lifted,-.32).tongueLift > .98)
+    assert.ok(mark(shut,-.92).jaw < .01)
+    assert.ok(mark(shut).jaw > .5)
+  }
+  const eu = take('meu','pt')
+  const { peak, width } = eu.syllables[0]
+  assert.ok(readPart(eu,peak + width*.23).rounding > readPart(eu,peak - width*.23).rounding)
 })
 
 test('questions lift before the following phrase, with closed lips during the pause', () => {

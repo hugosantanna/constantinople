@@ -14,6 +14,7 @@ from scipy.interpolate import PchipInterpolator
 
 from kit import LR, Pose, angle, atelier, between, ease, motion, unit, visitor
 import forearm
+import mouth
 
 
 @dataclass(frozen=True)
@@ -85,6 +86,7 @@ def expression(p, who, t, clip):
     blink = beat(t, .253, .267, .274, .294) + beat(t, .804, .818, .823, .849)
     smile = {'anna': .34, 'leon': .04, 'irene': .17, 'player': .09, 'zoe': -.12, 'stranger': -.04}[who]
     jaw = .14 + .066 * sin(2*u+.41)
+    rounding = lift = 0.
     brow = .16
     glance = 1.87*sin(3*u) + 3.21*(beat(t, .141, .156, .33, .353) - beat(t, .521, .537, .67, .699))
     pitch = -.36
@@ -92,6 +94,13 @@ def expression(p, who, t, clip):
         # Short syllable groups punctuated by pauses. No lip-sync is implied.
         phrase = beat(t,.021,.107,.438,.477) + beat(t,.531,.576,.856,.938)
         jaw += phrase * (.54 + .21*sin(16*u+.51) + .12*cos(23*u) + .15*sin(9*u))
+        # A few brief seals punctuate the two clusters, even before a
+        # dialogue cue track or individual language timing is available.
+        seal = (beat(t,.142,.154,.162,.178) + beat(t,.352,.365,.376,.394)
+                +beat(t,.715,.733,.749,.766))
+        jaw *= 1.-.86*seal
+        rounding = phrase*ease((jaw-.27)/.42)*(.31+.57*sin(7*u+.13))
+        lift = phrase*ease(.39+.61*sin(14*u+.82))
         brow += .74*beat(t,.024,.091,.24,.33) - .54*beat(t,.547,.635,.731,.918)
         smile += (.33 if who == 'anna' else .14)*beat(t,.289,.418,.56,.635)
         pitch = -4.8*beat(t,.44,.477,.526,.568)
@@ -124,7 +133,9 @@ def expression(p, who, t, clip):
         pitch -= 3.1 + 3.3*look
     for s,g in LR:
         k = p.rig.k
-        p.bone('crease'+s, delta=k*smile*(1.+g*.16)*np.array([.0025*g,-.0018,.0052]))
+        corner = smile*(1.+g*.16)*np.array([.0025*g,-.0018,.0052])
+        corner += rounding*np.array([-.00442*g,.00185,-.00043])
+        p.bone('crease'+s,delta=k*corner)
         p.bone('cheek'+s, delta=k*np.array([.0008*g,.0013,.0032])*(smile+.17*blink))
         p.bone('brow'+s, delta=k*np.array([.00021*g,.00028,.0034])*(brow*(1.+.24*g)+.086*sin(3*u+.61*g)))
         p.bone('globe'+s, angle(glance+1.19*g) @ angle(pitch,'X'))
@@ -132,7 +143,9 @@ def expression(p, who, t, clip):
         # over the convex eye rather than cut through the reflected glint.
         p.bone('lid'+s, angle(-34.*blink-2.1*smile-.091*max(0.,-pitch),'X'),
                delta=k*np.array([0.,.00132*min(1.,blink),0.]))
-    p.bone('chin', delta=p.rig.k * np.array([.00017*sin(3*u),-.0013,-.0039])*jaw)
+    drift = .00017*sin(3*u)*max(0.,jaw-.22)
+    p.bone('chin',delta=p.rig.k*np.array([drift,-.0013*jaw,-.0039*jaw]))
+    mouth.articulate(p,jaw,rounding,lift)
 
 
 def hand_grip(p, s, g, palm, grip=1.):

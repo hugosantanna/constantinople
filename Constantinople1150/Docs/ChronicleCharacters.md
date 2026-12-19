@@ -55,6 +55,25 @@ $trial = "Work\Characters\Versions\PortraitStudy"
 * Preserve the separate random seeds. Calling the District guides before replacing their meshes keeps the sleeve folds and weave variation stable. The measured root positions and the cheek, jaw and lid weights come from the final dressed head.
 * Both rotation and translation matter for a blink. The upper lid advances up to 1.32 mm at standard height to pass over the reflected highlight. The checker welds UV duplicates to catch missing outer ear faces. With `--all-frames`, it also casts through both eyes at the open and closed phases of idle from the front and ±25°. A 0.18 mm sampling grid tests the exported eyeballs against the skin, ignoring lashes. At closure no more than 0.5% of the open area may be visible. Check the rendered lower lid and any sparkle in motion as well.
 
+### Speaking mouths
+
+The cast can speak with the stock `talk` loop or with timed runtime cues. The loop has two phrase groups and several short closures. It suggests phrasing without claiming lip sync to a recording. Use `review.py vowels voice_profile` to compare the seal, a quiet syllable, a rounded vowel and the broadest opening. The second sheet looks up into the open mouth and catches exposed crowns in profile.
+
+[mouth.py](../Chronicle/Characters/mouth.py) walks fourteen loops of the same CC0 body used for the skin. The upper path has three extra points on either side. Matching those points to the opposite segment midpoints lets the lips meet even when the corners turn. Matching by vertex height alone dragged the upper lip down with the chin. Moving rigid tooth blocks into curved guides left overlaps around the canines. The current crowns bend along the upper and lower MPFB dental guides. The existing tongue helper gets its own control and a shallow central furrow. These parts share the `Mouth` material and a single additional draw.
+
+All three new controls rest at their parent's origin. The numbers below are local translations in glTF axis order. Multiply them by `0.001 * height / 1.731` for metres. Use a jaw value `j` near 0.14 at rest and up to 1 for a full vowel. Define `a = clamp((j - .22) / .78, 0, 1)`. Let `r` vary from −0.26 to +0.88 for spread and rounding, easing to zero below 0.27 jaw. Let `t` vary from 0 to 1 for tongue lift.
+
+| Joint | Parent | X | Y | Z |
+| --- | --- | --- | --- | --- |
+| `chin` | `head` | 0 | −3.9 j | −1.3 j |
+| `lip_upper` | `head` | 0 | 3.85 a | 2.83 r |
+| `lip_lower` | `chin` | 0 | 3.9 j − 4.97 a | 1.3 j + 2.63 r |
+| `tongue` | `chin` | 0 | 1.72 t | .41 t |
+
+The lower control cancels jaw travel until the lips begin to part. For rounded vowels, add `[-4.42, -.43, 1.85] * r` to the left crease, reversing X for the right crease. Apply the same unit conversion to this addition. Leave the smile and brow controls intact.
+
+[speech_check.py](../Chronicle/Characters/speech_check.py) decodes the GLB skin and joints independently. It measures interior visibility from three angles at rest, checks the widest opening and tests edges of the teeth and tongue against the actual skin. Use `check.py --all-frames` to sample every key of the conversation clip. Segment tests can find intersections missed in a front portrait. They cannot certify every point in a continuous blend between clips. Older libraries without these controls retain their original checks.
+
 ## Using the assets
 
 The [local server](../Chronicle/serve.py) serves `/assets/characters/manifest.json` and `/assets/characters/<id>.glb`. Each manifest entry records the content hash, sizes, rest bounds and type. Actor entries include translations for the name and trade plus per-clip seconds, loop status, contact time when defined, and gait parameters. Fit the character’s visual step to the measured world speed using `timeScale = speedInMetresPerSecond / clip.speed`.

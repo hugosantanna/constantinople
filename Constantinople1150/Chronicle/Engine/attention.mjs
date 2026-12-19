@@ -5,7 +5,7 @@ import { readPart } from './delivery.mjs'
 // All offsets are in the Y-up, +Z forward rest frame. This layer writes
 // no grip, spine, cloth or item joints. Restore the exact mixer output
 // before every sample. Three skips unchanged tracks on update(0).
-const facial = /^(chin|lip_(upper|lower)(_[lr])?|(brow|crease|cheek|globe|lid)_[lr])$/
+const facial = /^(chin|tongue|lip_(upper|lower)(_[lr])?|(brow|crease|cheek|globe|lid)_[lr])$/
 const up = new THREE.Vector3(0, 1, 0)
 const straight = new THREE.Quaternion()
 const axes = new THREE.Euler()
@@ -63,6 +63,10 @@ export class Attention {
     this.lidRest = this.lids.map(lid => lid?.position.z)
     this.brows = [joint('brow_l'),joint('brow_r')].filter(Boolean)
     this.chin = joint('chin')
+    this.upper = joint('lip_upper')
+    this.lower = joint('lip_lower')
+    this.tongue = joint('tongue')
+    this.corners = [joint('crease_l'), joint('crease_r')]
     this.k = source.descriptor.height / 1.731
     this.face = sampleFace(root, source)
     this.fields = []
@@ -110,11 +114,7 @@ export class Attention {
       // suspended handoff. The cheeks and the brows still move between words.
       if (t < part.end + .28) this.face.talk(t * part.tuning.tempo)
       if (t > part.end) this.face.idle(t - part.end, clamp((t - part.end) / .28, 0, 1))
-      if (this.chin) {
-        const jaw = this.k * (.107 + .032 * Math.sin(2.03 * t) + cue.jaw * .92)
-        this.chin.position.y = -.0039 * jaw
-        this.chin.position.z = -.0013 * jaw
-      }
+      if (this.chin) this.articulate(cue, t)
       for (const brow of this.brows) brow.position.y += this.k * .00168 * cue.brow
     }
     if (listener && this.eyes && this.head && this.neck && cue.contact) {
@@ -124,6 +124,30 @@ export class Attention {
     for (const { target, posed } of this.fields) posed.copy(target)
     this.releaseTime = .285
     return cue
+  }
+
+  articulate(cue, t) {
+    const mm = .001 * this.k
+    const jaw = Math.min(1, .107 + .032 * Math.sin(2.03 * t) + cue.jaw * .92)
+    const open = clamp((jaw - .22) / .78, 0, 1)
+    this.chin.position.set(this.chin.position.x * open, -3.9 * mm * jaw, -1.3 * mm * jaw)
+    if (!this.upper || !this.lower || !this.tongue) return
+    // The authored talk already contains a rounding pass. Subtract that
+    // contribution once, leaving the speaker's own asymmetric smile intact.
+    const round = jaw > .27 ? cue.rounding : 0
+    const shift = mm * round - this.upper.position.z / 2.83
+    for (let i=0; i<2; i++) {
+      const corner = this.corners[i]?.position
+      if (!corner) continue
+      corner.x += (i ? 4.42 : -4.42) * shift
+      corner.y -= .43 * shift
+      corner.z += 1.85 * shift
+    }
+    // The lower lip and tongue are children of the chin. Compensate jaw
+    // translation so the upper and lower lips meet in pauses.
+    this.upper.position.set(0, 3.85 * open, 2.83 * round).multiplyScalar(mm)
+    this.lower.position.set(0, 3.9 * jaw - 4.97 * open, 1.3 * jaw + 2.63 * round).multiplyScalar(mm)
+    this.tongue.position.set(0, 1.72, .41).multiplyScalar(mm * cue.tongueLift)
   }
 
   lookAt(cue, listener, prop, weight) {

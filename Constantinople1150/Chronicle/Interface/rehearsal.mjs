@@ -14,7 +14,7 @@ const entries = Object.entries(storyData.nodes)
 const nodes = Object.keys(storyData.nodes)
 let node = choose('node', nodes, 'oven'), lang = choose('lang', ['en','pt'], 'en')
 let hour = choose('hour', ['dawn','day','dusk','night'], 'dawn')
-let camera = choose('camera',['portrait','hands','street'],'portrait')
+let camera = choose('camera',['portrait','hands','street','mouth'],'portrait')
 let settings = readDirection(query), raw = query.get('raw') === '1'
 let seconds = query.has('t') && Number.isFinite(Number(query.get('t'))) ? Number(query.get('t')) : 2.07
 let stage, game, actor, part, state, duration, warmed, ready = false, playing = false, rate = 1
@@ -26,6 +26,7 @@ const names = {
 }
 const clock = time => time.toFixed(2).replace('.', t('.',','))
 const point = new THREE.Vector3(), focus = new THREE.Vector3()
+const headFrame = new THREE.Quaternion()
 const speakerName = () => storyData.speakers[storyData.nodes[node].speaker]
 const playGlyph = () => {
   const svg = icon('arrow', 18)
@@ -96,13 +97,16 @@ function drawScore() {
       get('dial').append(mark)
     }
   }
-  let voice = 'M0 59', look = 'M0 82'
+  let voice = 'M0 59', look = 'M0 82', lips = 'M0 54'
   for(let i=0;i<=800;i++) {
     const s=i*duration/800, cue=readPart(part,s)
     voice += 'L'+x(s)+' '+(59-33*cue.jaw).toFixed(1)
+    lips += 'L'+x(s)+' '+(54-30*cue.rounding).toFixed(1)
     look += 'L'+x(s)+' '+(82-13*cue.look).toFixed(1)
   }
   shape('path',{d:voice+' V59Z',fill:'#efc28c','fill-opacity':.82,stroke:'#f1c88e','stroke-width':1})
+  shape('path',{d:lips,fill:'none',stroke:'#371e21','stroke-width':3,'vector-effect':'non-scaling-stroke'})
+  shape('path',{d:lips,fill:'none',stroke:'#f29b8d','stroke-width':1.6,'vector-effect':'non-scaling-stroke'})
   shape('path',{d:look+' V82Z',fill:'#89c9b7','fill-opacity':.82,stroke:'#86c7b6','stroke-width':1})
 }
 
@@ -126,7 +130,8 @@ function slate() {
   get('slate').replaceChildren(block('', el('h2','',who.name[lang]),el('p','',who.place[lang])),
     line('stamp', icon('lens',16), raw ? t('Original clip','Clipe original') : t('Directed','Com direção')))
   get('frame').setAttribute('aria-label', who.name[lang]+' · '+who.place[lang])
-  const views = { street:t('Street','Cena'),portrait:t('Portrait','Retrato'),hands:t('Hands','Mãos') }
+  const views = { street:t('Street','Cena'),portrait:t('Portrait','Retrato'),
+    mouth:t('Mouth','Boca'),hands:t('Hands','Mãos') }
   const item = witness(state.conversation)?.prop
   const detail = !!item && (['staff','sword','baton'].includes(item) ||
     actor.clips['show_' + (item.startsWith('selvedge') ? 'tape' : item)])
@@ -221,7 +226,8 @@ function transport() {
   readout.id='clock'
   get('transport').replaceChildren(b(t('Play','Iniciar'),run,'play','arrow','gold play'),previous,next,readout,speed,toggle)
   get('time').setAttribute('aria-label',t('Reading time','Tempo da fala'))
-  get('keys').replaceChildren(block('legend',line('',t('Speech','Fala')),line('evidence',t('Look at object','Olhar o objeto'))),
+  get('keys').replaceChildren(block('legend',line('',t('Jaw','Queixo')),line('lips',t('Round lips','Lábios em O')),
+    line('evidence',t('Look at object','Olhar o objeto'))),
     line('tips',t('Space to play   ·   ← →   Step   ·   B   Compare','Espaço para iniciar   ·   ← →   Avançar   ·   B   Comparar')))
   playback()
 }
@@ -277,9 +283,12 @@ function draw(dt) {
     const hands = camera==='hands' && actor.prop
     const target = hands ? actor.prop : actor.eyes
     target.getWorldPosition(focus)
-    if (!hands) focus.y-=.045
+    if (camera==='mouth') {
+      actor.attention.head.getWorldQuaternion(headFrame)
+      focus.add(point.set(0,-.069,.015).multiplyScalar(actor.attention.k).applyQuaternion(headFrame))
+    } else if (!hands) focus.y-=.045
     const distance=cam.position.distanceTo(focus)
-    const field=(hands ? .46 : .445)/Math.min(1,cam.aspect*1.21)
+    const field=(hands ? .46 : camera==='mouth' ? .136 : .445)/Math.min(1,cam.aspect*1.21)
     cam.fov=THREE.MathUtils.radToDeg(2*Math.atan(field/(2*distance)))
     cam.lookAt(focus)
     cam.updateProjectionMatrix()
