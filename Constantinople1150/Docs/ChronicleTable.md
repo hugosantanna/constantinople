@@ -1,0 +1,87 @@
+# The Overturned Table · A banca virada
+
+A development chapter after [The Empty Basket](ChronicleBasket.md). The following notes include all the endings.
+
+## Who earns the coin?
+
+A shout. Menas tips his changing table. Leon catches the loose coins in a bowl. Petros, hired to keep the money safe, sees Leon’s hands and moves to stop him. He has a day’s pay at stake. Someone else has picked up a tied purse.
+
+The first choice is whether to step between them, show empty hands or ask what help is near. The guard reaches for the bowl with open hands. He can leave a bruise. He never needs to be killed. If Leon has time to look up he sees a pale band at a wrist. Reach the messenger before the alley and Maria can tell you why a person who meant to give something back would run.
+
+Two purses have the same knot. Menas tied both of them. The heavier one is his. The other holds the washhouse wages. The real question is who gets the coin Menas offered for a name. If Maria loses her round she still shows the new messenger how to find the wages.
+
+### Try both with an empty purse
+
+- Give Leon room. Leave the wages under the bowl. Walk towards Menas without turning back. A scrape against stone tells you someone has taken the risk of coming back unseen. Have Menas spend the fee on two colours of cord or another day of work for Petros.
+- Hold Petros back. Reach the pale wristband in time. Ask Maria what she was afraid of, then return the purse. Tell Menas her name for a coin, or give up the coin and change the knots. A successful pursuit gives you the option of keeping quiet.
+
+The anonymous return also works after a missed block, a missed turn or a withdrawal. Menas can spread his cloak to shield the bowl if turning the camera is difficult. A player with a coin can hire Petros to carry the wages over today. This costs the player a coin even though the messenger keeps her round.
+
+### Work already done in this street
+
+The promise made at Zoe’s window changes this encounter. The player can ask Menas who can help before intervening. The help is available even if they skip the question.
+
+| Basket agreement | Effect here | What someone gives up |
+| --- | --- | --- |
+| One sample · `trial` | Anna’s runner knows the turn. Add 0.85 s of lead to the pursuit. | The messenger can still be named. |
+| Two witnesses · `pair` | Zoe and Irene exchange the purses separately. | A morning’s work has to be finished by lamplight. |
+| A private order · `six` | Anna offers her collection bench. | Both parties have to wait until dusk. |
+| Six equal shares · `circle` | The women recognise Petros’s first movement. Add 0.28 s to each warning. | The guard can still push past. |
+| A pail grip · `water` | The water carrier takes the fee and finds another customer. | The player passes on the fee. |
+
+The last column describes stakes, including risks that remain after help arrives. A settlement pays 30 XP. Holding the line adds 2 XP, and reaching Maria adds a further 2 XP. These differences reward physical play without making either timed test a condition for progress. A settlement pays only once. No inventory coin represents a historical denomination.
+
+## Evidence and invention
+
+Using the [project evidence scale](../../PROJECT_SCOPE.md), checked 19 December 2026.
+
+- **C** · Odo of Deuil travelled with Louis VII’s expedition. He reports a cry, theft at the money changers’ tables and panic **after crossing the Bosporus in 1147**, on the Asian shore. The king punishes the instigator, offers pardon for restitution and directs the goods through the bishop of Langres so people can come forward with less fear or embarrassment. Read [Odo, *De profectione Ludovici VII in Orientem*, Italian translation by Eugenio Burgio, pp. 44–45](https://iris.unive.it/retrieve/e4239ddb-52e2-7180-e053-3705fe0a3322/art_30_burgio_odeuil_de%20profectione.pdf#page=44). His account is partisan. A French king’s response during an expedition tells us little about the ordinary law of the capital.
+- **C** · [Benjamin of Tudela’s account of Constantinople](https://depts.washington.edu/silkroad/texts/tudela.html) describes merchants arriving by sea and land under Manuel I. This later account gives some sense of the traffic a changer might see. It cannot locate this table.
+- **D** · The market in the eastern Mese, the accident in 1150, these people, their private terms, the misplaced wage purse, matching cords and every spoken line are inventions. The story takes the question of how to let frightened people return goods and gives that power to working neighbours. The two pouches and the pale wristband are legibility choices. Neither the guard’s wages nor the messenger’s employment depend on a documented rule. Keep the washhouse off the map until a separately researched building is ready.
+
+## Binding a scene
+
+Use [Table](../Chronicle/Story/table.mjs) and [the bilingual copy](../Chronicle/Story/table-data.mjs). Keep a single game ledger across the campaign, even when changing wardrobe.
+
+```js
+c.table = new Table({ basket: c.basket, sites: c.sites, saved: previous?.table });
+const lead = c.table.describe() ?? c.basket.describe() ?? c.quay.describe();
+```
+
+1. Make `changer` the meeting at `Exchange.Wagon`. Keep Leon’s home and the bowl at `Exchange.Stalls`. The household already uses the id `table`. Petros takes part in the intervention. Maria becomes a speaking target after a successful chase. The script always works by role, with no resident index or dependence on a particular model.
+2. Use `talk(id)` at the current target. Route `table.` nodes to `choose(node, id)`. A successful result gives `dialogue` for the same speaker or `next` for the new target, a possible `challenge`, `events`, `effects` and any `outcome`. Save and refresh after each success. Preserve previous journal endings. After settlement `echo(id)` supplies later remarks for Leon and Menas.
+3. Start the physical action from `challenge.kind`. Use `warning` on the rush and `lead` in the chase, in seconds. While `active`, keep travel shortcuts, duelling and other conversations out of the action. Finish with `resolve('held' | 'broken' | 'withdraw')` on the rush, or `resolve('caught' | 'lost' | 'withdraw')` on the chase. Return control before starting the next conversation. A missed catch and withdrawal return to Leon. A catch lets the player speak to Maria. Deciding to stay after the rush is valid.
+4. While `blind`, use `observe(player, view)` to show the current hint and call `advance(dt, player, view)` only during live play. The camera must look at least 100° away from Leon’s home from a distance of at least 3 m for 0.85 s. Looking back breaks the spell. Time steps are capped at 0.25 s. A single return event supplies `text` and the next objective. Allow ordinary and guided walking. If talking to Menas first, the `cloak` choice works immediately.
+5. Store `table: c.table.serialize()`. An earlier save has no field. A live attempt resumes at its preceding decision with an interruption note. Conversations and the covered exchange retain their exact state. Version 1 checks the previous basket receipt, plausible combinations of action results and one matching payment. Names, dialogue, timers for the rush and actor transforms are absent from saves. A changed route cannot collect the fee again.
+
+### Quick paths for authors
+
+Tokens beginning with a plus sign are action results for the story test. The real game gets them from the player’s intervention.
+
+| Route | Result |
+| --- | --- |
+| `hands offer turn`, then turn away and walk, `hired` | Pay Petros for the next round. |
+| `hands offer turn cloak cords` | Buy distinct cords, including a second knot for use in the dark. |
+| `step +held chase +caught listen return name` | Name Maria and accept the coin. |
+| `step +broken escort` | Pay Petros for today’s journey. Leon remembers the bruise. |
+| `step +held stay knots` with `pair` | The two witnesses lose their morning. |
+| `step +held chase +lost oven` with `six` | Both sides wait. |
+| `hands pail` with `water` | The water carrier gets the fee. |
+
+From `Constantinople1150/Chronicle`, run `node --test Story/test/table.test.mjs`. The development check ran ten tests, including 118 combinations of approach and settlement, all nine prior quay agreements, both languages, interrupted attempts, stale replies, payment limits and a walk from the stalls to the wagon on the prepared district navigation surface. The walk check skips with an explicit reason if the district cache is absent. These are script and navigation checks. They do not judge the timing of a human player’s block.
+
+## Later studies for contributors
+
+The following are optional sketches. Their lengths are estimates from the current generated walking surface. A route revision needs a fresh walk.
+
+### Make Way · Abram caminho
+
+An injured dyer has to get out of the press of carts. Walk at the handcart’s pace from `Zeuxippos.Store` through `Door` and `Front` to `Stalls`, around 8.9 + 13.0 + 14.3 m. A contractor insists on a witness before his men let the cart through. Screen the patient while a friend finds a way around, leave your weapon as security, or let the dyer choose who will speak. The patient gets help either way. Who stays and loses a day’s work can change.
+
+**A** for the written provision alone. John II’s [1136 Pantokrator foundation charter, ed. Paul Gautier](https://www.persee.fr/doc/rebyz_0766-5598_1974_num_32_1_1481), [§36 in Robert Jordan’s translation](https://macedonia.kroraina.com/bbi/dos_byzantine_monastic_foundation_documents_2000.pdf#page=807), specifies fifty hospital beds including ten for wounds and fractures. A foundation rule cannot promise a particular patient an available bed. Keep the hospital off this route. **D** for the characters, handcart, escort and terms of release.
+
+### Mind the Lintel · Cuidado com a viga
+
+A wind gust shifts a timber over a neighbour’s door. Brace it, turn passers-by aside and decide when to let go. Save the folded cloth or clear the passage before the next gust. Use `Headway.Mile` to `Zeuxippos.Well`, `_Cart` and `Cloth`, around 9.9 + 5.2 + 12.1 m. A returning household can see whether its goods are ruined.
+
+**C** · In *Letter 18*, John Tzetzes asks for material to repair the lintel above his door in a building with neighbours upstairs. The flood in his comic complaint involves children and piglets relieving themselves. See [Panagiotis A. Agapitos on the letter, p. 150](https://edinburghuniversitypress.com/pub/media/ebooks/9781474493642.pdf?v=1770357734#page=167). **D** for the storm, threatened collapse and rescue. The letter gives us the friction between neighbours. It provides no evidence for a storm at this site.
