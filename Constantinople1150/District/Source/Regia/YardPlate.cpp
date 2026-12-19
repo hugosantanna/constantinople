@@ -118,44 +118,106 @@ void Shield(FBench& B,FName Id)
 
 static void Head(FBench& B,FName Id)
 {
-    const bool Hood=Id=="hood",Ridge=Id=="ridge";
+    const bool Hood=Id=="hood",Ridge=Id=="ridge",Open=Id=="helm";
     const uint32 C=Hood?0x394c5d:Ridge?0x5b6370:0x78828c;
     const auto F=Hood?EFinish::Cloth:EFinish::Metal;
     // The brow line rises above the eyes but drops to cover the back of
     // the skull. Keep the open nasal guard narrow enough for both pupils.
     auto Bowl=[&](double T,double A,double Extra)
     {
-        const double Edge=7.89-6.98*(1.-FMath::Cos(A))-(Hood?.62:0.);
-        const double Shape=FMath::Sqrt(FMath::Max(.0001,1.-FMath::Pow(T,3.73)));
+        const double Edge=7.89-(Open?5.94:6.98)*(1.-FMath::Cos(A))-(Hood?.62:0.);
+        const double Shape=FMath::Sqrt(FMath::Max(.0001,1.-FMath::Pow(T,Open?3.25:3.73)));
         return FVector(-FMath::Sin(A)*(10.42+Extra)*Shape,
             FMath::Cos(A)*(12.51+Extra)*Shape-.25,(1.-T)*Edge+T*(Ridge?19.8:18.5));
     };
     B.Grid(F,17,40,true,[&](int32 I,int32 J)->FPoint
     {
-        return {Bowl(I/16.,J*Tau/40.,Hood?.65:0.),C,.91+.075*FMath::Sin(J*1.46)};
+        const double Shade=.91+.075*FMath::Sin(J*1.46);
+        if(Open)return {Bowl(I/16.,J*Tau/40.,0.),I<2?Iron:0x647282,
+            Shade+.045*FMath::Sin(.9*I+2.6*J)};
+        return {Bowl(I/16.,J*Tau/40.,Hood?.65:0.),C,Shade};
     });
+    if(Open)
+    {
+        // A turned underlip darkens the gap between shell and temple.
+        // The original eye line stays clear on both district wearers.
+        constexpr double Inset[]={-1.34,-.29,.15,.17,.06,-.3};
+        constexpr double Rise[]={-.08,-.19,.02,1.13,1.37,1.48};
+        constexpr uint32 Tone[]={Dark,Iron,Bronze,0x764222,Brass,Iron};
+        B.Grid(F,6,40,true,[&](int32 I,int32 J)->FPoint
+        {
+            return {Bowl(0.,J*Tau/40.,Inset[I])+FVector(0.,0.,Rise[I]),Tone[I]};
+        });
+        B.Stud({0.,-.25,18.51},{1.14,1.16,.57},Bronze);
+    }
     for(double Lift:{0.,1.3})
     {
         TArray<FVector> Rim;
         for(int32 I=0;I<=40;++I)Rim.Add(Bowl(0.,I*Tau/40.,Hood?.66:.07)+FVector(0.,0.,Lift));
-        B.Rod(Rim,.47,Hood?Flax:Brass,Hood?EFinish::Cloth:EFinish::Metal);
+        B.Rod(Rim,Open?.21:.47,Hood?Flax:Brass,Hood?EFinish::Cloth:EFinish::Metal);
     }
     for(int32 J=0;J<16;++J)
     {
         const double A=J*Tau/16.;
-        B.Pin(Bowl(0.,A,.13)+FVector(0.,0.,.65),.43,Gilt);
+        B.Pin(Bowl(0.,A,Open?.17:.13)+FVector(0.,0.,.65),Open?.31:.43,Gilt);
         if(J%4!=0||Hood)continue;
         TArray<FVector> Seam;
         for(int32 I=1;I<=20;++I)Seam.Add(Bowl(I/20.,A,.22));
-        B.Rod(Seam,J%8==0&&Ridge?1.08:.46,Ridge?Gilt:Brass);
+        B.Rod(Seam,J%8==0&&Ridge?1.08:Open?.32:.46,Ridge?Gilt:Brass);
     }
-    if(!Hood)
+    if(Open)
+    {
+        // Narrow steel at the pupils, then a flared, rolled point over
+        // the nose. Keep the front clear of the larger trainer's face.
+        struct FGuard {double Z,Y,Width;};
+        constexpr FGuard Rib[]={{-.94,13.58,.06},{-.76,13.64,.64},{-.19,13.67,.97},
+            {.91,13.51,.72},{2.91,13.01,.51},{5.37,12.63,.52},
+            {7.06,12.47,.94},{7.94,12.42,1.61},{8.81,12.31,1.06}};
+        B.Grid(F,UE_ARRAY_COUNT(Rib),8,true,[&](int32 I,int32 J)->FPoint
+        {
+            const auto& R=Rib[I];
+            const double A=Tau*J/8.;
+            return {{-R.Width*FMath::Sin(A),R.Y+.39*FMath::Cos(A),R.Z},
+                J==0?Steel:J==2||J==6?Brass:Iron};
+        });
+        B.Stud({0.,12.61,8.49},{1.54,.49,1.42},Brass);
+        B.Stud({0.,12.98,8.49},{1.16,.33,1.07},0x51301f);
+        B.Stud({0.,13.16,8.49},{.78,.34,.73},Gilt);
+    }
+    else if(!Hood)
     {
         B.Rod({{0.,12.37,8.1},{0.,13.01,2.1},{0.,13.84,-1.18}},.69,Brass);
         B.Stud({0.,12.55,8.26},{1.73,.61,1.62},Gilt);
     }
     for(double Sign:{-1.,1.})
     {
+        if(Open)
+        {
+            // Shaped cheek lames turn in towards the jaw. Wrap the
+            // lower edge back into the steel instead of a square cut.
+            auto Cheek=[&](double T,double U)
+            {
+                const double A=Sign*(1.042+.796*U+T*(.036-.193*U));
+                FVector P=Bowl(.04,A,.16);
+                P.X*=1.-.214*T*T;
+                P.Y+=T*(.51+1.13*T);
+                P.Z-=T*(11.24-4.21*U-1.64*FMath::Square(2.*U-1.));
+                return P;
+            };
+            B.Grid(F,7,9,false,[&](int32 I,int32 J)->FPoint
+            {
+                const double U=Sign>0.?1.-J/8.:J/8.;
+                return {Cheek(I/6.,U),I==6?Bronze:J==0||J==8?Iron:0x566472,
+                    .87+.093*FMath::Cos(1.43*J)};
+            });
+            TArray<FVector> Lip;
+            for(int32 I=0;I<6;++I)Lip.Add(Cheek(I/6.,0.));
+            for(int32 I=0;I<=8;++I)Lip.Add(Cheek(1.,I/8.));
+            for(int32 I=5;I>=0;--I)Lip.Add(Cheek(I/6.,1.));
+            B.Rod(Lip,.196,Brass,F,6);
+            for(double U:{.18,.78})B.Pin(Cheek(.22,U),.36,Brass,F,7);
+            continue;
+        }
         B.Grid(F,4,8,false,[&](int32 I,int32 J)->FPoint
         {
             const double A=Sign*(1.05+J*(Hood?.305:.112));
@@ -171,20 +233,76 @@ static void Head(FBench& B,FName Id)
             0.,Wine,EFinish::Cloth,12,{.39,1.47,2.13,2.4,1.97,.19});
 }
 
+// A folded hide strap follows the turn over the shoulder. Carry the
+// section around that turn so the seam and buckle stay on the grain side.
+static void MailStrap(FBench& B,const TArray<FVector>& Path,double Sign)
+{
+    TArray<FVector> Side,Out;
+    for(int32 I=0;I<Path.Num();++I)
+    {
+        const auto D=(Path[FMath::Min(I+1,Path.Num()-1)]-Path[FMath::Max(0,I-1)]).GetSafeNormal();
+        const double Turn=FMath::SmoothStep(13.,19.,double(I));
+        const FVector Width(1.,Sign*.68*(1.-Turn),Sign*.64*Turn);
+        Side.Add(FVector::VectorPlaneProject(Width,D).GetSafeNormal());
+        Out.Add(FVector::CrossProduct(D,Side.Last()));
+    }
+    auto At=[&](int32 I,double X,double H){return Path[I]+Side[I]*X+Out[I]*H;};
+    constexpr double Across[]={1.27,1.47,1.46,1.26,.91,-.91,-1.26,-1.46,-1.47,-1.27};
+    constexpr double Depth[]={-.26,-.16,.11,.26,.23,.23,.26,.11,-.16,-.26};
+    constexpr uint32 Dye[]={Dark,Dark,0x573122,0xa56843,0x72402b,0x663720,
+                            0x965a36,0x4c271a,Dark,Dark};
+    B.Grid(EFinish::Leather,Path.Num(),10,true,[&](int32 I,int32 J)->FPoint
+    {
+        return {At(I,Across[J],Depth[J]),Dye[J],.97+.048*FMath::Sin(1.8*I+.51*J)};
+    });
+    // A narrow padded return takes up the difference in shoulder slope
+    // between the Wayfarer and the taller tavern keeper.
+    B.Grid(EFinish::Leather,Path.Num()-13,6,true,[&](int32 I,int32 J)->FPoint
+    {
+        const double H=.39+3.37*FMath::SmoothStep(0.,4.,double(I));
+        constexpr double X[]={1.16,1.21,-1.21,-1.16,-.89,.89};
+        const double L=J==1||J==2?.16:J==0||J==3?.35:H;
+        return {At(13+I,X[J],-L),J==0||J==3?0x543223:Dark};
+    });
+    for(double S:{-1.,1.})for(int32 I=0;I+1<Path.Num();++I)
+    {
+        const auto A=At(I,1.06*S,.267);
+        const auto End=FMath::Lerp(A,At(I+1,.91*S,.27),.58);
+        B.Rod({A,End},.058,0xc69865,EFinish::Leather,4);
+    }
+    // A cast keeper, a punched tongue and the two rivets at the return.
+    const auto Z=(Path[13]-Path[11]).GetSafeNormal();
+    TArray<FVector> Loop;
+    for(double U:{-1.,1.})
+    {
+        Loop.Add(At(12,1.39*U,.49)-Z*(U*1.63));
+        Loop.Add(At(12,1.75*U,.45)-Z*(U*1.26));
+        Loop.Add(At(12,1.75*U,.45)+Z*(U*1.26));
+        Loop.Add(At(12,1.39*U,.49)+Z*(U*1.63));
+    }
+    Loop.Add(Loop[0]);
+    B.Rod(Loop,.237,Brass,EFinish::Metal,7);
+    B.Rod({At(12,0.,.15),At(12,0.,.47)+Z*.46,At(12,0.,.7)+Z*1.72},.176,Brass,EFinish::Metal,6);
+    for(int32 I:{1,10,14})B.Stud(At(I,0.,.25),FVector(.37,.32,.37),Gilt,EFinish::Metal,7);
+}
+
 static void Chest(FBench& B,FName Id)
 {
     const bool Mail=Id=="mail",Scale=Id=="lamellar",Soft=Id=="robe"||Id=="linen";
-    const uint32 Colour=Soft?(Id=="robe"?Blue:0xc9ae84):Mail?0x67686d:Scale?Iron:0x6a3925;
+    const uint32 Colour=Soft?(Id=="robe"?Blue:0xc9ae84):Mail?0x35393f:Scale?Iron:0x6a3925;
     const EFinish F=Soft?EFinish::Cloth:Mail||Scale?EFinish::Metal:EFinish::Leather;
     // Front half of a cuirass. The back remains free for the simulated
     // mantle and bag. The lower rim clears the hips when the wearer ducks.
-    auto Panel=[](double T,double A,double Extra)
+    auto Panel=[Mail](double T,double A,double Extra)
     {
-        const double Width=17.35+3.9*FMath::Sin(T*2.62);
+        const double Hem=Mail?1.-FMath::SmoothStep(.177,.49,T):0.;
+        const double Width=17.35+3.9*FMath::Sin(T*2.62)+1.36*Hem;
         const double Depth=15.76+1.66*FMath::Sin(T*3.27);
         const double C=FMath::Cos(A);
+        const double Fit=Mail?Hem*(1.05+3.52*(1.-C*C))*FMath::SmoothStep(.08,.56,C)
+            -1.67*FMath::SmoothStep(.802,1.,T)*FMath::Square(C*C):0.;
         return FVector(-FMath::Sin(A)*(Width+Extra),
-            5.16+C*(Depth+Extra),-6.8+T*(31.7-2.6*C)-2.2*C*(1.-T));
+            5.16+C*(Depth+Extra)+Fit,-6.8+T*(31.7-2.6*C)-2.2*C*(1.-T));
     };
     B.Grid(F,17,35,false,[&](int32 I,int32 J)->FPoint
     {
@@ -193,13 +311,22 @@ static void Chest(FBench& B,FName Id)
     });
     for(double T:{.015,.988})
     {
+        if(Mail)
+        {
+            const double End=T<.5?0.:1.,S=End==0.?1.:-1.;
+            B.Grid(EFinish::Leather,4,35,false,[&](int32 I,int32 J)->FPoint
+            {
+                constexpr double H[]={0.,.31,.39,.13};
+                return {Panel(End+S*.013*I,(J-17)*.087,H[I]),I==1?0x935737:Dark};
+            });
+        }
         TArray<FVector> Edge;
-        for(int32 J=-17;J<=17;++J)Edge.Add(Panel(T,J*.087,.13));
-        B.Rod(Edge,.48,Soft?Flax:Brass,Soft?EFinish::Cloth:EFinish::Metal);
+        for(int32 J=-17;J<=17;++J)Edge.Add(Panel(T,J*.087,Mail?.44:.13));
+        B.Rod(Edge,Mail?.164:.48,Soft?Flax:Brass,Soft?EFinish::Cloth:EFinish::Metal);
     }
     if(Scale||Mail)
     {
-        const int32 Count=Mail?29:15,Rows=Mail?18:8;
+        const int32 Count=Mail?32:15,Rows=Mail?19:8;
         const double Gap=2.75/Count;
         for(int32 I=0;I<Rows;++I)for(int32 J=0;J<Count;++J)
         {
@@ -207,13 +334,20 @@ static void Chest(FBench& B,FName Id)
             const double T=(I+.5)/Rows;
             if(Mail)
             {
-                TArray<FVector> Link;
-                for(int32 K=0;K<=8;++K)
+                // Opposed rows bank alternately into the dark backing.
+                // Only the exposed half of the wire needs a bevel. The
+                // returned edges tuck under the bindings at both hems.
+                const double S=I%2?1.:-1.;
+                const double Level=.072+.856*I/(Rows-1);
+                const uint32 SteelTint=(I*3+J)%7?0x8b939e:0x777d86;
+                B.Grid(F,3,10,true,[&](int32 K,int32 L)->FPoint
                 {
-                    const double U=K*Tau/8.;
-                    Link.Add(Panel(T+.029*FMath::Sin(U),A+.046*FMath::Cos(U),.31+.17*FMath::Sin(U*2.)));
-                }
-                B.Rod(Link,.145,(I+J)%5?0x989ba1:0x777b84,EFinish::Metal,4);
+                    const double U=L*Tau/10.,X=FMath::Cos(U),Z=FMath::Sin(U);
+                    const double R=1.18-.18*K;
+                    const double Y=.303+.176*S*X+.071*FMath::Sin(2.*U)+(K==1?.161:0.);
+                    return {Panel(Level+.0354*Z*R,A+Gap*(.09*S+.48*X*R+.143*S*Z),Y),
+                        K==1?SteelTint:0x515862,.974+.081*Z};
+                });
             }
             else
             {
@@ -230,6 +364,25 @@ static void Chest(FBench& B,FName Id)
     for(double Sign:{1.,-1.})
     {
         TArray<FVector> Strap;
+        if(Mail)
+        {
+            for(int32 I=0;I<=14;++I)
+            {
+                const double T=.013+.967*I/14.;
+                Strap.Add(Panel(T,Sign*(.789-.173*T),1.13));
+            }
+            Strap.Emplace(-Sign*12.17,17.94,24.4);
+            Strap.Emplace(-Sign*12.62,16.46,26.61);
+            Strap.Emplace(-Sign*13.06,14.52,29.16);
+            Strap.Emplace(-Sign*13.4,11.44,30.84);
+            Strap.Emplace(-Sign*13.6,8.32,31.76);
+            Strap.Emplace(-Sign*13.54,5.37,31.98);
+            Strap.Emplace(-Sign*13.47,3.06,31.76);
+            Strap.Emplace(-Sign*13.14,.2,31.32);
+            Strap.Emplace(-Sign*13.17,-3.5,28.3);
+            MailStrap(B,Strap,Sign);
+            continue;
+        }
         for(int32 I=0;I<=14;++I)Strap.Add(Panel(I/14.,Sign*(.78-.21*I/14.),1.07));
         Strap.Emplace(-Sign*12.9,13.,26.);
         Strap.Emplace(-Sign*13.72,6.1,30.8);

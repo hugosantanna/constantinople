@@ -43,7 +43,7 @@ struct FYardFigure : FYardMotionHistory
     double Draw=0.;
     bool Nocked=false;
     double Gap=0.,GuardImpact=-1.,BladeImpact=-1.;
-    FName OpposingShield,BindKind,OtherWeapon;
+    FName OpposingShield,BindKind,OtherWeapon,OpposingCreature;
     double OpposingGuard=0.;
     bool HasGuard=false,Turned=false,Seek=false;
 };

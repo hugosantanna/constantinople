@@ -254,6 +254,7 @@ void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt)
         Figure.Gap=FVector::Dist2D(Fighter.Feet,Other.Feet);
         Figure.HasGuard=Other.Guarding;
         Figure.OtherWeapon=Other.Weapon();
+        Figure.OpposingCreature=Other.Creature;
         Figure.OpposingGuard=FMath::Clamp(Other.GuardTime*12.,0.,1.);
         Figure.OpposingShield=Other.Shield();
         Figure.Turned=false;

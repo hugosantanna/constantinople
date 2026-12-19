@@ -285,21 +285,24 @@ struct FSolve
             }
             if(Step.Firm>0.)
             {
-                const double U=Left?Ramp(Step.Phase,.075,.832):Ramp(Step.Phase,.604,1.44);
+                // Plant the leading heel before gathering the rear leg.
+                // A long lunge needs the rear knee to come through sooner.
+                const double Push=FMath::Clamp(Step.Moving,0.,1.);
+                const double U=Left?Ramp(Step.Phase,.075,.773):Ramp(Step.Phase,.981-.247*Push*Push,1.474);
                 const double Arc=FMath::Square(FMath::Sin(UE_DOUBLE_PI*U));
                 const double Roll=Left?0.:(18.+26.*Step.Moving)*Beat(Step.Phase,.17,.63,.89,1.34);
                 Ankle+=Step.Axis*(U*Step.Remaining-(1.-U)*Step.Travel);
                 Ankle.Z+=(Left?5.1+3.9*Step.Moving:4.2+6.4*Step.Moving)*Arc;
                 Pitch+=Left?14.*Beat(U,.45,.74,.83,1.)-8.*Beat(U,0.,.24,.34,.6):0.;
                 Pitch-=Roll;
-                if(Left)Ankle.Z+=.06*FMath::Abs(Pitch)*Step.Firm;
+                if(Left)Ankle.Z+=(.064*FMath::Abs(Pitch)+1.1*Beat(U,.57,.81,.87,1.))*Step.Firm;
                 if(Roll>0.)
                 {
                     // Roll about the ball and counter-rotate the toes.
                     const int32 Ball=Id("ball_r");
                     const auto Pivot=Rest(Ball).GetTranslation();
                     Ankle+=Z(Turn).RotateVector(Pivot-X(-Roll).RotateVector(Pivot));
-                    Ankle.Z+=.446*FMath::Sin(Roll*Rad);
+                    Ankle.Z+=.579*FMath::Sin(Roll*Rad);
                 }
             }
             if(Fighter.Action.Kind=="dodge")FSlip(Fighter,Mesh.GetComponentTransform()).Foot(G,Ankle,Pitch);
@@ -315,7 +318,7 @@ struct FActing
     FFooting Footing;
     double Guard=0.,Blow=0.,Hit=0.,Down=0.,Duck=0.,Bash=0.,Charge=0.,Send=0.,Drink=0.,Sip=0.,Tip=0.,Step=0.;
     double Tilt=0.,Look=0.,Arrow=0.,Loose=0.,Reload=0.,Aim=0.;
-    double Coil=0.,Check=0.,Spread=0.,Outside=0.;
+    double Coil=0.,Check=0.,Spread=0.,Outside=0.,Pivot=0.;
     bool Linked=false,Launcher=false,Bow=false,Cross=false;
 };
 
@@ -424,6 +427,53 @@ static void Brush(FActing& P,const FYardFigure& Figure,const FYardFighter& F,
     }
     auto Return=Mix(Stroke,P.Linked?Pair:Free,Ramp(After,.25,.994));
     P.Stroke=Mix(P.Stroke,Return,Enter*(1.-Ramp(Gap,Meter,Meter+19.)));
+}
+
+// Aim along the near shoulder of the crouching kiln hound. The normal
+// sleeve mark sits above its coat. Pull the axe beard back by its lateral
+// offset and bring both grips down together for the longer weapons.
+static void LowCut(FActing& P,const FYardFigure& Figure,const FYardFighter& F,
+                   bool Heavy,double Before,double After)
+{
+    const auto Id=F.Weapon();
+    const double Gap=FMath::Max(117.,Figure.Gap-P.Footing.Remaining);
+    const double Full=YardForge::Length(Id)+82.;
+    const double Aim=1.-Ramp(Gap,Full,Full+19.);
+    if(Aim<=0.)return;
+    const bool Axe=Id=="axe",Mace=Id=="mace",Spear=Id=="spear";
+    const bool Overhead=Heavy&&!Spear;
+    const double Height=Axe?(Overhead?17.:5.):Mace&&!Overhead?4.:.0;
+    const double Offset=Axe?(Overhead?4.1:16.):Mace&&!Overhead?3.:.0;
+    const double Near=1.-Ramp(Gap,117.,157.);
+    const double X0=P.Linked?-9.-(Spear?4.85:3.18)*Near:Axe&&!Heavy?-38.:Overhead?-26.:-31.;
+    const double Y0=P.Linked?71.2-2.1*Near:FMath::Clamp(Gap-(Axe||Mace?85.:75.),37.,63.);
+    const double Reach=FMath::Max(26.,Gap-22.-Y0);
+    const double DX=((-22.-Offset)-X0)/Reach;
+    const double GripHeight=(Overhead?111.:106.)+.46*Height;
+    const double DZ=((Overhead?96.:91.)+Height-GripHeight)/Reach;
+    auto Cut=P.Linked?Sample(Sweep,.32):Sample(Quick,.32);
+    const double Raise=1.-Ramp(Before,Overhead?.702:.584,1.);
+    const double Leave=Ramp(After,.014,.287);
+    const double Shorten=Raise+Leave;
+    Cut.Grip=FVector(X0-(P.Linked?1.9:5.1)*Shorten,
+                     Y0+(P.Linked?1.7:-5.6)*Shorten,
+                     GripHeight+(Overhead?18.:8.1)*Raise+4.1*Leave)*(173.1/171.2);
+    Cut.Bearing=FMath::Atan2(DX,1.)/Rad-(Spear?3.4:Overhead?7.21:18.)*Shorten;
+    Cut.Pitch=FMath::Atan2(DZ,FMath::Sqrt(1.+DX*DX))/Rad+
+              (Spear?5.1:Overhead?58.:21.)*Raise+(Spear?4.1:Overhead?26.:14.)*Leave;
+    Cut.Roll=P.Linked?-38.:Overhead?1.:Axe?-38.:-12.;
+    Cut.Swivel=P.Linked?49.:Overhead?42.:47.;
+    Cut.RearRoll=29.;
+    Cut.RearSwivel=-39.;
+    Cut.Hips=FVector(.61,4.11,-11.3);
+    Cut.Lean=Overhead?18.3:15.4;
+    Cut.Yaw=Overhead?-21.:-16.;
+    const double BlendIn=Ramp(Before,Spear?.644:Overhead?.54:.419,.938)*Aim;
+    const auto Return=Mix(Cut,P.Linked?Pair:Free,Ramp(After,.192,.992));
+    P.Stroke=Mix(P.Stroke,Return,BlendIn);
+    // Keep the butt clear of the mail until it has swung outside the ribs.
+    if(P.Linked)P.Stroke.Grip.Y+=4.31*BlendIn*Beat(After,.18,.41,.52,.807);
+    P.Look=13.1*Aim*Beat(Before+After,.0,.38,1.49,1.98);
 }
 
 // A weapon-only guard crosses from the right side of the wearer to
@@ -651,6 +701,57 @@ static void Shove(FActing& P,const FYardFigure& Figure,const FYardFighter& F)
     P.Stroke=Mix(Mix(P.Stroke,Pull,Load),Thrusting,Press);
 }
 
+// The pelvis starts the turn. The rib cage and wrist catch up as the
+// forward heel lands. Leave a quiet interval around every authored bind
+// so shakes and recovery never pull the blade off the contact mark.
+static void Transfer(FActing& P,const FYardFigure& Figure,const FYardFighter& F,double Before,double After)
+{
+    if(F.Menu||P.Launcher)return;
+    auto& S=P.Stroke;
+    const auto Kind=F.Action.Kind;
+    if(Kind=="light"||Kind=="heavy")
+    {
+        const bool Heavy=Kind=="heavy";
+        const double Mass=Heavy?1.:.58;
+        const double Load=Beat(Before,.0,.374,.51,.81)*Mass;
+        const double Drive=Beat(Before,.37,.68,.78,.958)*Mass;
+        const double Carry=Beat(After,.097,.211,.251,.688)*Mass;
+        const double Settle=Beat(After,.246,.55,.66,.99)*Mass;
+        const double Follow=Figure.BladeImpact>=0.?-.51:1.;
+        P.Pivot=4.3*Load-6.2*Drive+2.4*Settle;
+        P.Tilt+=2.6*Load-2.41*Drive-2.8*Carry+1.45*Settle;
+        S.Hips+=FVector(-1.37*Load+1.68*Drive+1.53*Carry,
+                        -1.45*Load+1.72*Drive+2.61*Carry*Follow-.87*Settle,
+                        -1.72*Load-1.13*Drive-3.58*Carry+.57*Settle);
+        S.Lean+=-2.13*Load+1.94*Drive+4.8*Carry*Follow-1.68*Settle;
+        S.Yaw+=2.4*Load-2.16*Drive-5.75*Carry*Follow+1.31*Settle;
+        // An overhead stroke follows through low. A quick cut travels
+        // farther across the body. Both hands of a staff share the motion.
+        const double ArmWeight=F.Weapon()=="spear"?.23:P.Linked?.55:1.;
+        S.Grip+=FVector(-1.57*Load+(Heavy?2.21:6.4)*Carry*Follow,
+                        -1.72*Load-1.03*Settle,
+                         2.21*Load-(Heavy?5.91:3.27)*Carry*Follow+1.67*Settle)*ArmWeight;
+        S.Pitch+=(3.8*Load-(Heavy?7.8:4.1)*Carry*Follow+2.3*Settle)*ArmWeight;
+        S.Bearing+=(-3.2*Load+(Heavy?4.1:13.7)*Carry*Follow-2.5*Settle)*ArmWeight;
+        S.Roll+=(-4.3*Load+5.17*Drive-4.8*Carry*Follow)*ArmWeight;
+    }
+    if(Figure.GuardImpact<0.||P.Guard<=0.||P.Linked||F.Shield().IsNone()||
+       (Kind!="block"&&Kind!="idle"&&Kind!="move"))return;
+    // The rim gives first. The shoulder then carries the load diagonally
+    // down through the opposite hip. A buckler needs less of the body.
+    const double Age=Figure.GuardImpact;
+    const double Mass=P.Guard*(F.Shield()=="buckler"?.64:1.);
+    const double Brace=Beat(Age,.007,.093,.111,.267)*Mass;
+    const double Return=Beat(Age,.112,.201,.218,.341)*Mass;
+    S.Hips+=FVector(-1.71*Brace,-2.46*Brace+.64*Return,-2.91*Brace+.49*Return);
+    S.Yaw+=-6.71*Brace+2.11*Return;
+    S.Lean+=-4.65*Brace+1.84*Return;
+    P.Pivot+=1.47*Brace;
+    P.Tilt+=3.71*Brace-1.34*Return;
+    S.Grip+=FVector(-1.83*Brace,-2.31*Brace,2.34*Brace-.74*Return);
+    S.Pitch+=5.37*Brace-2.21*Return;
+}
+
 static FActing Plan(FYardFigure& Figure,const FYardFighter& F,float Dt)
 {
     FActing P;
@@ -732,7 +833,13 @@ static FActing Plan(FYardFigure& Figure,const FYardFighter& F,float Dt)
             P.Stroke.Lean+=Ramp(After,0.,.21)*(1.-Ramp(After,.31,.84))*4.3;
         }
     }
-    if(Attack&&!P.Launcher)Brush(P,Figure,F,Strong,Before,After);
+    if(Attack&&!P.Launcher)
+    {
+        if(F.Side==0&&!F.Menu&&Figure.OpposingCreature=="hound"&&Figure.Gap>0.&&
+           !Figure.HasGuard&&Figure.BladeImpact<0.)
+            LowCut(P,Figure,F,Strong,Before,After);
+        else Brush(P,Figure,F,Strong,Before,After);
+    }
     if((Attack||Figure.Turned)&&!P.Launcher)
     {
         const bool Force=Figure.Turned?Figure.BindKind=="heavy":Strong;
@@ -822,6 +929,7 @@ static FActing Plan(FYardFigure& Figure,const FYardFighter& F,float Dt)
         S.Bearing-=Clear*Ready*21.;
         S.Grip.X-=Clear*Ready*2.7;
     }
+    Transfer(P,Figure,F,Before,After);
     if(F.Menu)
     {
         S.Bearing=P.Linked?(Id=="spear"?-15.6:-26.2):-5.;
@@ -838,11 +946,11 @@ static void BodyAction(FSolve& K,const FActing& P,const FYardFigure& Figure,cons
 {
     const auto& S=P.Stroke;
     const FVector Hip=S.Hips*K.Scale;
-    K.Rotate("pelvis",Z(.34*S.Yaw)*Y(P.Tilt*.48)*X(-S.Lean*.11));
+    K.Rotate("pelvis",Z(.34*S.Yaw+P.Pivot)*Y(P.Tilt*.48)*X(-S.Lean*.11));
     K.Position("pelvis",Hip);
     auto Spine=[&](FName Name,double Weight)
     {
-        K.Rotate(Name,Z(.66*S.Yaw*Weight)*Y(P.Tilt*.52*Weight)*X(-S.Lean*.89*Weight));
+        K.Rotate(Name,Z((.66*S.Yaw-P.Pivot)*Weight)*Y(P.Tilt*.52*Weight)*X(-S.Lean*.89*Weight));
     };
     Spine("spine_01",.214);
     Spine("spine_02",.297);
@@ -862,7 +970,7 @@ static void BodyAction(FSolve& K,const FActing& P,const FYardFigure& Figure,cons
     // Turn the chin into the crook of the raised arm. Keep the hand
     // on the lip while the vessel tips above the horizontal.
     const double Yaw=-S.Yaw+3.*P.Hit+29.*P.Sip;
-    const double Pitch=-2.1+S.Lean-3.4*P.Blow+7.6*P.Hit-48.*P.Down-11.*P.Reload+8.1*P.Sip+5.5*P.Tip;
+    const double Pitch=-2.1-P.Look+S.Lean-3.4*P.Blow+7.6*P.Hit-48.*P.Down-11.*P.Reload+8.1*P.Sip+5.5*P.Tip;
     K.Rotate("neck_01",Z(.38*Yaw)*X(.41*Pitch)*Y(-.31*P.Tilt));
     K.Rotate("head",Z(.62*Yaw)*X(.59*Pitch)*Y(-.41*P.Tilt));
     const double Phase=FMath::Frac(Fighter.Clock*.273+.391*Fighter.Side);
@@ -998,11 +1106,22 @@ static void Actions(FSolve& K,const FActing& P,FYardFigure& Figure,const FYardFi
         const double Open=F.Menu?0.:(1.-Stop)*(1.-Counter);
         const double Side=18.+7.*Open+Span+(13.1+Span)*Counter-15.8*Stop+8.*P.Hit;
         const double Rock=Beat(Figure.GuardImpact,.0,.069,.088,.231);
+        // A tucked shield has less room to recoil before its upper rim
+        // reaches the helmet. Let the knees take the rest of the load.
+        const double Give=Rock*(1.-.033*Tuck(Figure.Gap));
         const double Reach=39.7-7.*Open+10.1*Stop+11.4*P.Bash-13.9*Counter-8.*P.Hit-
-            P.Guard*(Tuck(Figure.Gap)+7.4*Rock);
+            P.Guard*(Tuck(Figure.Gap)+7.4*Give);
         const double Height=111.2-18.*Open+12.*Stop-10.6*Counter-3.*P.Hit-Low;
         Left={FVector(Side,Reach,Height)*K.Scale,
-            Z(-24.-23.*Open+17.*Stop-31.*Counter+5.*Rock)*X(6.4-10.8*P.Bash+9.*Rock)*Y(-8.+14.*Stop),-21.-12.*Stop,1.};
+            Z(-24.-23.*Open+17.*Stop-31.*Counter+5.*Rock)*X(6.4-10.8*P.Bash+9.*Give)*Y(-8.+14.*Stop),-21.-12.*Stop,1.};
+        if(!F.Menu&&Figure.GuardImpact>0.&&P.Guard>0.&&
+           (F.Action.Kind=="block"||F.Action.Kind=="idle"||F.Action.Kind=="move"))
+        {
+            const double Turn=Beat(Figure.GuardImpact,.021,.097,.113,.231)*P.Guard;
+            Left.At+=FVector(2.54,0.,-2.04)*(Turn*K.Scale);
+            Left.Turn=Z(-4.85*Turn)*Left.Turn*Y(3.61*Turn);
+            Left.Roll+=5.1*Turn;
+        }
         if(P.Coil>0.)
         {
             Left.Towards({FVector(26.,33.,111.)*K.Scale,
@@ -1104,7 +1223,10 @@ static void Actions(FSolve& K,const FActing& P,FYardFigure& Figure,const FYardFi
         // A successful parry changes the action to stagger on this frame.
         // Keep the sampled attack edge on the quillon through the recoil.
         const bool Heavy=Figure.Turned?Figure.BindKind=="heavy":F.Action.Kind=="heavy";
-        const double Angle=F.Menu&&!P.Linked?-79.:P.Linked?18.:Heavy?14.:36.;
+        // Idle and a one-hand heavy differ by 22 degrees around the
+        // handle. Turn the edge with the fingers through load and release.
+        const double Cut=Figure.Turned?1.-Ramp(Figure.BladeImpact,.13,.49):P.Blow;
+        const double Angle=F.Menu&&!P.Linked?-79.:P.Linked?18.:36.-(Heavy?22.*Cut:0.);
         Figure.Weapon=FTransform(Lead.GetRotation()*Z(-Angle),Lead.GetLocation())*World;
     }
 }
