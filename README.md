@@ -91,4 +91,8 @@ Our [current milestone](PROJECT_SCOPE.md#current-phase-and-stopping-point) is to
 
 The [citywide study](Constantinople1150/City/Source/) helps us place future districts. Use Git LFS for the large source assets.
 
+## License
+
+The code is under the [MIT License](LICENSE). The project's original artwork, models, text and research are under [Creative Commons Attribution 4.0](LICENSES/CC-BY-4.0.txt). Photographs, museum images and other material from outside the project keep their own terms. [Licensing](LICENSING.md) explains what falls where and how to credit the project.
+
 [Production plan](Constantinople1150/Docs/MASTER_PLAN.md) · [Art direction](Constantinople1150/Docs/ART_DIRECTION.md) · [Contributing](Constantinople1150/Docs/CONTRIBUTING.md) · [Tests and known issues](Constantinople1150/Docs/QUALITY_CONTROL.md) · [Credits](Constantinople1150/CREDITS.md)
