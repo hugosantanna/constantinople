@@ -107,7 +107,10 @@ export class HUD {
       block('interactions', this.action, this.study), this.help, this.nav, this.pause, this.enemyBar, this.duelActions,
       this.exchange.indicator, this.exchange.commands, this.letter.node, this.feedback, this.save)
     this.save.hidden = this.feedback.hidden = this.hit.hidden = true
-    if (this.practice) this.root.append(this.practice)
+    if (this.practice) {
+      if (app.loomTrial) this.practice.classList.add('loom-flag')
+      this.root.append(this.practice)
+    }
   }
 
   saved() {
@@ -142,7 +145,7 @@ export class HUD {
     const minimal = !a.prefs.guidance
     const busy = fighting || !!c.encounter
     const passing=!!c.encounter?.pass
-    if (this.practice) this.practice.hidden=passing || !c.encounter
+    if (this.practice) this.practice.hidden=a.loomTrial ? !c.band.ready || busy : passing || !c.encounter
     this.resource.hidden=passing
     this.root.classList.toggle('in-combat', busy)
     this.exchange.update()
@@ -187,9 +190,10 @@ export class HUD {
     const note = !chase && !c.intervening && a.notes?.nearest(c.player)
     const arrived = chase ? !chase.visible : c.observation ? !c.guide && note?.id === goal.id : goal === nearest
     const lead = c.lead && (chase || c.goals.includes(goal?.id))
-    set(this.chapter, lead ? l(c.lead.title) : c.observation ? l(goal.title) :
+    const loom=goal?.kind==='loom'
+    set(this.chapter, loom ? l(goal.title) : lead ? l(c.lead.title) : c.observation ? l(goal.title) :
       job ? job.title : chapterId(c.status.chapter) + '  ·  ' + l(c.status.title))
-    set(this.current, chase ? t('Keep 8–14 m behind.', 'Fique de 8 a 14 m atrás.') : lead ? l(c.lead.objective) :
+    set(this.current, loom ? l(goal.objective) : chase ? t('Keep 8–14 m behind.', 'Fique de 8 a 14 m atrás.') : lead ? l(c.lead.objective) :
       c.observation ? l(goal.place) : job ? job.objective : c.tracked && goal ? l(goal.place || goal.name) : l(c.status.objective))
     this.action.hidden = !nearest
     if (nearest) set(this.action.querySelector('.action-label'), l(nearest.action) + (nearest.kind === 'errand' ? ' · ' + l(nearest.name) : ''))

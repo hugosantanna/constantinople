@@ -13,6 +13,7 @@ import { exchangeSites } from './exchange-sites.mjs'
 import { Intervention } from './intervention.mjs'
 import { Courier } from './courier.mjs'
 import { locateReply } from './letter-lift.mjs'
+import { Band,loomSite } from './band.mjs'
 
 const t = (en, pt) => ({ en, pt })
 const commissions = new WeakMap()
@@ -78,6 +79,8 @@ export class Campaign {
     this.afterBout = null
     this.lastDuel = null
     this.notebook = new MarginBook({ ground, routes: data.routes })
+    const loom = loomSite(data,this.notebook.markers)
+    if (loom) this.sites.loom=loom
     this.observation = null
     const previous = saved ? this.restore(saved) : null
     if (data.residents) {
@@ -91,6 +94,7 @@ export class Campaign {
     this.encounter = null
     this.table = new Table({ basket:this.basket, sites:this.sites, saved:previous?.table })
     this.knock = new Knock({ table:this.table,sites:this.sites,saved:previous?.knock })
+    this.band = new Band(this.knock,loom,previous?.band)
     if (this.fighting && (this.table.interrupted || this.table.blind))
       throw Error('A bout cannot overlap a dispute at the exchange')
     if (this.table.state.chase === 'caught' && this.sites.maria) {
@@ -130,7 +134,9 @@ export class Campaign {
     }
     locateReply(this.ground,this.sites.well,this.knock.state,this.player)
     this.lead = this.knock.describe() ?? table ?? this.basket.describe() ?? this.quay.describe()
+    this.band.refresh()
     this.goals = this.lead?.targets ?? this.status.markers.map(m => m.id)
+    if (this.band.offered) this.goals=['loom']
     this.stats = inspect(this.game)
     const tracked = this.sites[this.tracked]
     if (!tracked || tracked.offstage || tracked.bystander) this.tracked = null
@@ -143,6 +149,7 @@ export class Campaign {
       version: 1, savedAt: Date.now(), source: this.data.source, script: this.script.id,
       game: JSON.parse(save(this.game)), story: this.story, quay: this.quay.serialize(),
       basket: this.basket.serialize(), table: this.table.serialize(), knock:this.knock.serialize(),
+      band:this.band.serialize(),
       messenger: maria && this.table.state.chase === 'caught' ? { x:maria.x, y:maria.y, a:maria.a } : null,
       player: this.player, opponent: this.fighting ? { x: this.opponent.x, y: this.opponent.y, a: this.opponent.a } : null,
       view: this.view, visited: [...this.visited], hour: this.hour, time: this.time, tracked: this.tracked,
@@ -224,6 +231,17 @@ export class Campaign {
 
   // Rehearsal can frame a performer before their part in the story.
   placeVisitor(site) {
+    if (site.kind==='loom') {
+      if (site!==this.sites.loom || !this.band.ready) return false
+      this.stop()
+      Object.assign(this.player,site.home)
+      Object.assign(this.view,{a:site.a,pitch:site.pitch})
+      this.visited.add(site.id)
+      this.observation=this.tracked=null
+      this.refresh()
+      this.emit({type:'travel',id:site.id})
+      return true
+    }
     if (site.kind === 'margin') {
       // The survey position is a viewing spot, already on the walkable grid.
       // Offsetting it as for an actor can put the loom behind a wall.
@@ -263,6 +281,7 @@ export class Campaign {
     for (const s of Object.values(this.sites)) {
       if (s.offstage || s.bystander || (this.table.blind && s.id!=='changer')) continue
       const d = distance(p, s)
+      if (s.kind==='loom' && d>1.4) continue
       if (d > radius || this.ground.trace(p, s) < 1) continue
       const bias = 1 - Math.cos(bearing(p, s) - this.view.a)
       const rank = d + bias * .6 - (this.goal === s ? .57 : 0)
@@ -274,6 +293,15 @@ export class Campaign {
   speak(id) {
     return this.knock.talk(id) ?? this.table.talk(id) ?? this.basket.talk(id, this.player) ??
       this.quay.talk(id) ?? talk(this.story, id, this.context)
+  }
+
+  weave(snapshot,display) {
+    if (!this.band.ready || this.nearby()!==this.sites.loom) return false
+    const completed=!!this.band.result
+    if (!this.band.update(snapshot,display)) return false
+    if (this.band.result && !completed && this.tracked==='loom') this.tracked=null
+    this.refresh()
+    return true
   }
 
   commission(id, lang, packing = 0) {
@@ -434,7 +462,7 @@ export class Campaign {
   moveGuide(dt) {
     const path = this.guide, p = this.player
     const { site, points } = path
-    const detail = site.kind === 'margin'
+    const detail = site.kind === 'margin' || site.kind === 'loom'
     if (distance(p, site) < (detail ? .075 : 1.65) && this.ground.trace(p, site) === 1) {
       this.stop()
       p.a = this.view.a = detail ? site.a : bearing(p, site)

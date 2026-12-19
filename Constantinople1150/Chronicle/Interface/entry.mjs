@@ -14,6 +14,7 @@ import { HUD } from './hud.mjs'
 import { block, button, copy, el, key, label, line, title } from './elements.mjs'
 import { home, loading, pause, backgrounds, settings, savingSlots, replace, credits, commands } from './menu.mjs'
 import { mapPage } from './map.mjs'
+import { bandPage,rollerPage } from './band.mjs'
 import { developer, times } from './developer.mjs'
 import { mountGrade } from './filter-panel.mjs'
 import { wardrobe } from './wardrobe.mjs'
@@ -28,7 +29,7 @@ const titleScreens = new Set(['home', 'slots', 'replace', 'origin', 'loading', '
 const conversations = new Set(['talk', 'errand', 'offer'])
 const pages = {
   home, origin: backgrounds, slots: savingSlots, replace, credits, loading, help: commands,
-  pause, settings, map: mapPage, dev: developer, pack: inventory, shop: inventory,
+  pause, settings, map: mapPage, loom: bandPage, roller: rollerPage, dev: developer, pack: inventory, shop: inventory,
   character, wardrobe, lessons, journal, offer: offerBout, result: boutResult, talk: talkPanel, errand: marketPanel, ending, specimen
 }
 const initial = {
@@ -67,7 +68,8 @@ class Game {
     this.sound = new Sound()
     this.cleanup = []
     this.script = storyData
-    this.practice = query.get('practice')==='letter'
+    this.loomTrial = query.get('practice')==='loom'
+    this.practice = this.loomTrial || query.get('practice')==='letter'
     this.draft = !this.practice && query.get('draft') === '1'
     this.archive = this.practice ? new Archive(false,null) : new Archive(this.draft)
     this.controls = new Controls(this, this.canvas)
@@ -239,6 +241,7 @@ class Game {
     switch (this.screen) {
       case 'home': case 'loading': case 'problem': return
       case 'play': return this.open('pause')
+        case 'roller': return this.open('loom')
       case 'specimen': return this.open(this.previous || 'pack')
       case 'wardrobe': return this.open(this.dressing?.back || 'character')
       case 'lessons': return this.open('character')
@@ -319,7 +322,14 @@ class Game {
       let next
       try {
         const emit = event => this.event(event)
-        if (this.practice) {
+        if (this.loomTrial) {
+          const {bandTrial}=await import('../Engine/band-practice.mjs')
+          next=bandTrial(this.world,query,emit)
+          this.fieldDesk=app=>{
+            const site=app.c.sites.loom
+            if (app.c.nearby()===site || app.c.travel(site)) app.open('loom')
+          }
+        } else if (this.practice) {
           const {letterTrial}=await import('../Engine/letter-practice.mjs')
           this.fieldDesk=(await import('./letter-lab.mjs')).fieldDesk
           next=letterTrial(this.world,query,emit)
@@ -397,6 +407,8 @@ class Game {
       if (this.stage.rain.error) this.error(t('Weather unavailable. Run Develop.cmd PrepareRPG.',
         'Clima indisponível. Execute Develop.cmd PrepareRPG.'))
       this.persist(false, recovered)
+      if (next.band.damaged) this.error(t('The loom draft could not be read. Your journey is intact.',
+        'Não foi possível recuperar o desenho do tear. Sua jornada está intacta.'))
       if (next.notesDamaged) this.error(t('The city notes could not be restored. Your journey is intact.',
         'Não foi possível recuperar as notas da cidade. Sua jornada está intacta.'))
       if (next.fighting) this.message(t('Bout resumed. Hold X to guard.', 'Duelo retomado. Segure X para defender.'))
@@ -441,7 +453,7 @@ class Game {
   stageState() {
     const scene = this.screen === 'specimen' ? this.previous : this.screen
     return { playing: scene === 'play', lang: this.lang, direction, speaker: conversations.has(scene) ? this.speaker : null, conversation: this.dialogue,
-      result: scene === 'result' ? this.c.lastDuel : null }
+      roller:scene==='roller' ? this.roller : null, result: scene === 'result' ? this.c.lastDuel : null }
   }
 
   frame(now) {
@@ -459,7 +471,8 @@ class Game {
           if (this.frames.length > 180) this.frames.shift()
         }
       }
-      const animated = active || conversations.has(this.screen) || this.screen === 'result' || this.screen === 'dev'
+      const animated = active || conversations.has(this.screen) || this.screen === 'result' ||
+        this.screen === 'dev' || this.screen === 'roller'
       this.idleTimer += dt
       if (animated || this.needsRender || (this.stage.district.dirty && this.idleTimer > .12)) {
         this.stage.paint(this.c, animated ? dt : 0, this.stageState())
@@ -561,8 +574,9 @@ class Game {
       if (this.c.target) this.message(this.t('Walk closer or press F to follow the route.', 'Chegue mais perto ou pressione F para seguir a rota.'))
       return
     }
-    this.speaker = site
     this.c.visited.add(site.id)
+    if (site.kind==='loom') return this.open('loom')
+    this.speaker = site
     this.dialogue = null
     if (site.kind === 'trade') return this.shop(site)
     if (site.kind === 'errand') {

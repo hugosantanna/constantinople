@@ -3,6 +3,7 @@ import { districtData, toWorld } from './assets.mjs'
 import { District, profiles } from './district.mjs'
 import { Lighting } from './lighting.mjs'
 import { Rain } from './rain.mjs'
+import { BandRoll,rollerShot } from './band-roll.mjs'
 import { Finish } from './finish.mjs'
 import { Cast } from './actors.mjs'
 import { Crowd } from './crowd.mjs'
@@ -54,6 +55,7 @@ export class Stage {
     const { data } = this.world
     this.lighting = new Lighting(this.scene, this.renderer, data, profiles[this.profile])
     this.rain = new Rain(this.scene,data,this.lighting,this.profile)
+    this.band = new BandRoll(this.scene)
     this.finish = new Finish(this.renderer, this.profile !== 'light')
     this.district = new District(this.scene, data, this.profile)
     let cast = 0, surface = 0
@@ -193,6 +195,14 @@ export class Stage {
 
   frame(c, dt, state = {}) {
     const { speaker, result } = state
+    if (state.roller) {
+      const shot=rollerShot(c.band.site.frame,state.roller,this.camera.aspect)
+      this.camera.position.copy(shot.eye)
+      this.face(shot.yaw,shot.pitch,shot.fov)
+      this.first=false
+      this.finish.tune({focus:shot.depth,aperture:.83})
+      return
+    }
     if (speaker) {
       this.conversation(c, speaker, this.camera.aspect <= 1.15 ||
         (this.canvas.clientWidth <= 800 && this.camera.aspect <= 1.5), state.conversation?.node)
@@ -298,15 +308,18 @@ export class Stage {
 
   paint(c, dt, state = {}) {
     this.renderer.info.reset()
-    if (this.lighting.hour !== c.hour) this.lighting.setHour(c.hour, dt > 0 ? 1.55 : 0)
+    const hour=state.roller?.hour ?? c.hour
+    if (this.lighting.hour !== hour) this.lighting.setHour(hour, dt > 0 && !state.roller ? 1.55 : 0)
     this.frame(c, dt, state)
-    this.lastSpeaker = !!state.speaker
-    this.cast.update(c, this.camera, dt, { ...state, first: this.first, steady: this.options.bob === 0 })
+    const speaker=state.roller ? c.band.site : state.speaker
+    this.lastSpeaker = !!speaker
+    this.cast.update(c, this.camera, dt, { ...state, speaker, first: this.first, steady: this.options.bob === 0 })
     if (state.conversation?.node === 'rope' && state.speaker) this.frame(c, 0, state)
     // During a conversation and in the lighting tools, game time is paused.
     // Keep the street moving without advancing the visitor or the duel.
     this.crowd?.update(c, this.camera, state.playing ? 0 : dt, state.speaker)
     this.rain.update(this.camera, dt)
+    this.band.update(c,state.roller)
     this.portraits.weather(this.cast.actors,this.rain,c.player)
     this.district.update(this.camera, dt)
     this.finish.render(this.scene, this.camera)
@@ -321,6 +334,7 @@ export class Stage {
   }
 
   release() {
+    this.band?.release()
     this.rain?.release()
     this.crowd?.release()
     this.district?.release()

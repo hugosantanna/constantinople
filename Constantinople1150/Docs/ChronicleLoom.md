@@ -1,6 +1,10 @@
 # A hand’s breadth · Um palmo de pano
 
-Development study for the household after [The Third Knock](ChronicleKnock.md). The standalone loom has no access to a player’s archive, wardrobe or coins. Open `/Story/loom.html` on the Chronicle server. For example, from the checkout root in PowerShell run
+An optional job after [The Third Knock](ChronicleKnock.md). Once three paid letters have been answered, open the journal and choose **Street loom**. Follow with **F**, then press **E** to work. **R** still opens the separate city note about the treadles. The job waits while you take another letter.
+
+**PT-BR** · Depois das três respostas, abra o diário e escolha **Tear da rua**. Siga o caminho com **F** e pressione **E** para começar. Ao fechar o tear, a última passada fica salva com a jornada. Use **R** para ler a nota sobre os pedais.
+
+From the checkout root, choose `Develop.cmd RPG` for the campaign. You can also try [Zoe’s stool in the lane](http://127.0.0.1:11500/?practice=loom&ending=third) or [sete lugares ao entardecer](http://127.0.0.1:11500/?practice=loom&ending=seven&hour=dusk&lang=pt&desk=1) without saving. In these rehearsals **F4** returns to the frame. The separate material editor has no access to the campaign slots. Launch it with
 
 ```powershell
 .\Develop.cmd Loom
@@ -25,7 +29,25 @@ Irene or Zoe lends the player the width of the band already in her hands. A pale
 | `chorus` | Irene | A shutter needs tying before the entire street joins in again. |
 | `third` | Zoe | The new stool has a splinter. The lost day’s pay stays lost. |
 
-The 14 closes live in [loom-story.mjs](../Chronicle/Story/loom-story.mjs). Each is a short proposed scene. None settles Thekla’s fate. No mark confers an inventory item or payment in the prototype.
+The 14 closes live in [loom-story.mjs](../Chronicle/Story/loom-story.mjs). None settles Thekla’s fate. The house keeps the repair. The player gains a place to exhibit a pattern in the lane. Coins, experience and the earlier wage stay unchanged.
+
+## The sample in the lane
+
+After the last beat use **Edit this cloth** or **Materials**, then **View in the lane**. Compare the original band, your draft and an installed sample from the same camera. Turn the lens up to 42 degrees either way, zoom from 1× to 6× and inspect the cloth from dawn to night. **Esc** restores the desk. The camera leaves the visitor, hour and inventory unchanged. **Hang this pattern** puts a copy on the front roller. **Restore the band** returns the household sample. You can keep editing either way. If a thread runs free across a whole repeat, use **Bind** before hanging or packing.
+
+**PT-BR** · Use **Editar este tecido** e **Ver na rua** para comparar o desenho com a fita da casa. Troque a luz e o ângulo. **Esc** volta ao tear. **Pendurar este desenho** põe uma cópia no rolo da frente. **Repor a fita** recupera a amostra da casa.
+
+[band.mjs](../Chronicle/Engine/band.mjs) locates the ground-floor `FrameLoom0` beside `note_loom`. A taller frame or a nearer duplicate upstairs would put the work behind a wall. [band-roll.mjs](../Chronicle/Engine/band-roll.mjs) uses the wooden axle centre at 931 mm, the existing roll radius of 112 mm and a 5 mm allowance. A continuous tangent leads from the roller to the free edge and fringe. The street uses a shaped mesh with the draft’s real repeat pitch. The seven-peg cloth simulator is available separately under **Drape**.
+
+The active slot stores the two drafts and the interrupted gesture. A completed repair cannot be reopened for another mark. A damaged display copy falls back to the household band. A rehearsal takes only an ending ID, hour and view, reconstructs the three letters through their normal choices and never writes a slot.
+
+From `Constantinople1150/Chronicle` run
+
+```powershell
+node --test Tests/band.test.mjs
+python -B -X utf8 Tools/band_journey.py --preview --ending threshold --hour dawn
+python -B -X utf8 Tools/band_journey.py --preview --ending seven --lang pt --width 390 --height 844 --mark match --profile light --output ../../Work/Chronicle/Band/Phone
+```
 
 ## Evidence and interpretation
 

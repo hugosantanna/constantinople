@@ -25,6 +25,8 @@ Watch the warm line grow when a lookout notices your pace. Pause a few paces awa
 
 See [the chapter notes](ChronicleKnock.md) for the family history, rewards, alternate endings, sources and fictional details.
 
+When all three replies have been paid, the journal offers the [street loom](ChronicleLoom.md). You can still approach Irene for neighbourhood letters. The strip will wait on the roller.
+
 ## Authoring a run
 
 Start with `/?practice=letter` and add the settings below. Rehearsals rebuild earlier decisions through the story APIs. They accept bounded IDs, never serialized saves. Changing the plan leaves each gate in place. Changing the round or the table settlement changes patrol timing.

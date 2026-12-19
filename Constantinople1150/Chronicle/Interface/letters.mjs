@@ -52,6 +52,13 @@ export function letterCard(app, target) {
   if (lead.complete) {
     body.append(badge('check', t('Complete', 'Concluído') + '  ·  ' + fee(app, lead.outcome)),
       copy(l(lead.noticed)), block('row', marker('irene')))
+    const job=c.band
+    if (job?.ready) {
+      body.append(block('stack letter-band',label(l(job.site.title)+'  ·  '+l(job.owner)),
+        copy(l(job.result?.text ?? job.scene.opening)),
+        line('letter-clue',l(job.site.objective)),
+        block('row',target(app,{id:'loom'},l(job.site.name)))))
+    }
   } else {
     if (lead.phase === 'plan' || lead.phase === 'retry' || lead.phase === 'reply')
       body.append(line('letter-sign', icon('eye', 18), l(lead.evidence)))

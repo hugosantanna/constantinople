@@ -39,7 +39,7 @@ function plan(ground) {
 
 function ordered(c) {
   const labels = [...c.goals, c.tracked, 'anna', 'counter', 'irene', 'leon',
-    'market', 'well', 'milion', 'potter', 'scale', 'table', 'changer']
+    'market', 'well', 'milion', 'potter', 'scale', 'table', 'changer','loom']
   return [...new Set(labels)].map(id => c.sites[id]).filter(site => site && !site.offstage && !site.bystander)
 }
 
@@ -175,6 +175,16 @@ export function mapPage(app) {
       entry.classList.toggle('chosen', current)
       entry.setAttribute('aria-current', String(current))
     }
+    // Journal links can select a place below the fold. Move only the
+    // destination list, leaving the route and its actions where they are.
+    requestAnimationFrame(()=>{
+      if (!destinations.isConnected || selected!==site) return
+      const row=destinations.querySelector('.chosen')
+      if (!row) return
+      const box=destinations.getBoundingClientRect(),area=row.getBoundingClientRect()
+      const delta=area.top<box.top ? area.top-box.top : Math.max(0,area.bottom-box.bottom)
+      if (delta) destinations.scrollTop+=delta
+    })
     if (carrying) info.replaceChildren(
       label(l(c.lead.objective)),
       button(t('Resume', 'Continuar'), () => app.play(), 'primary', { id: 'knock-resume' }),
