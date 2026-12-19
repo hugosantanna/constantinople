@@ -1,5 +1,7 @@
 #include "DistrictMode.h"
 #include "Yard.h"
+#include "YardHunt.h"
+#include "YardArms.h"
 #include "YardJournal.h"
 #include "YardStudio.h"
 #include "ProceduralMeshComponent.h"
@@ -74,6 +76,16 @@ static bool Courts(UWorld& World,AVisitor* Visitor,FString& Report)
 
 static void SetDuel(FYard& G,FName Shot,int32 Segment)
 {
+    if(const auto* Q=YardHunt::Find(Shot))
+    {
+        G.Trial(G.Profile,"build","warden");
+        G.Profile.Mode="hunt";G.Profile.Quarry=Q->Id;G.Profile.Rounds=1;
+        G.Profile.Difficulty="regular";
+        G.SetSite(Q->Id=="sentinel"||Q->Id=="basilisk"?1:0);
+        G.Fight();
+        G.Phase="fight";G.Countdown=0;G.NextStrike=.35f;
+        return;
+    }
     const bool Gear=Shot=="TestGear";
     G.Trial(G.Profile,"build",Shot=="Bow"?"scout":Shot=="Spell"?"sage":Shot=="Result"?"breaker":"warden");
     G.Profile.Rounds=1;
@@ -154,7 +166,7 @@ static void Play(FYard& G,FName Shot,int32 Frame)
 {
     if(Frame==-120)SetDuel(G,Shot,0);
     if(Frame<0&&Shot!="Result")return;
-    if(Shot=="Duel"){Spar(G);return;}
+    if(Shot=="Duel"||YardHunt::Find(Shot)){Spar(G);return;}
     auto& A=G.Input[0];auto& B=G.Input[1];
     if(Shot=="TestGear")
     {
@@ -229,7 +241,8 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         Review.ProfileFile=FilmFolder/TEXT("Trial.json");
         const bool Tests=Review.Verify(FilmNotes);
         const bool Timed=RegiaYardFilm::DuelLength(FilmNotes)>0;
-        const bool OK=RegiaYardFilm::Courts(*GetWorld(),V,FilmNotes)&&Tests&&Timed;
+        const bool Beasts=YardHunt::Verify(FilmNotes,FilmFolder/TEXT("Trophy.json"));
+        const bool OK=RegiaYardFilm::Courts(*GetWorld(),V,FilmNotes)&&Tests&&Timed&&Beasts;
         FilmNotes+=FString::Printf(TEXT("success=%d\n"),int32(OK));
         Write(TEXT("result.txt"),FilmNotes);
         UE_LOG(LogTemp,Display,TEXT("REGIA yard evaluation success=%d"),int32(OK));
@@ -249,7 +262,7 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
     const bool MenuTake=FilmShot=="Arm"||FilmShot=="Talent"||FilmShot=="Train"||FilmShot=="Magic"||
         FilmShot=="TestMenu"||FilmShot=="Fitting";
     const bool Duel=FilmShot=="Guard"||FilmShot=="Bow"||FilmShot=="Spell"||FilmShot=="Result"||
-        FilmShot=="TestGear"||FilmShot=="TestAI"||FilmShot=="Duel";
+        FilmShot=="TestGear"||FilmShot=="TestAI"||FilmShot=="Duel"||YardHunt::Find(FilmShot);
     if(FilmFrame==-120)
     {
         FApp::SetUseFixedTimeStep(true);FApp::SetFixedDeltaTime(1./30.);
@@ -272,7 +285,8 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
     }
     // Feed the same player controller used by the walk. Keep all input
     // local to this offscreen world, including the return to city controls.
-    const bool Visit=FilmShot=="TestVisit"||FilmShot=="TestBench"||FilmShot=="TestPad"||FilmShot=="TestGalata";
+    const bool Visit=FilmShot=="TestVisit"||FilmShot=="TestBench"||FilmShot=="TestPad"||
+        FilmShot=="TestGalata"||FilmShot=="TestHunt";
     if(FilmShot=="Study"&&Yard)
     {
         if(FilmFrame==-120)
@@ -292,6 +306,44 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         if(FilmFrame==FilmLength-1)FilmNotes+=TEXT("PASS combat study\n");
     }
     else if(FilmShot=="TestPad")FYardMenu::TestPad(*PC,Yard.Get(),FilmFrame,FilmNotes);
+    else if(FilmShot=="TestHunt")
+    {
+        const int32 F=FilmFrame;
+        auto Key=[&](int32 At,FKey Which)
+        {
+            if(F==At||F==At+1)
+                PC->InputKey(FInputKeyEventArgs::CreateSimulated(Which,F==At?IE_Pressed:IE_Released,F==At?1.f:0.f));
+        };
+        auto Check=[&](int32 At,bool OK,const TCHAR* Note)
+        {
+            if(F==At)FilmNotes+=FString::Printf(TEXT("%s %d %s\n"),OK?TEXT("PASS"):TEXT("FAILED"),F,Note);
+        };
+        auto Portrait=[&](FName Who)
+        {
+            return Yard&&Yard->HuntPreview()&&Yard->Profile.Quarry==Who&&Yard->Arms&&
+                Yard->Arms->CreatureParts()>12&&Yard->Arms->Socket(0,"head").Z>Yard->Centre.Z+65.;
+        };
+        Key(12,EKeys::B);Key(30,EKeys::Four);Key(48,EKeys::H);
+        Key(90,EKeys::RightBracket);Key(132,EKeys::RightBracket);Key(174,EKeys::RightBracket);
+        Key(216,EKeys::RightBracket);Key(231,EKeys::LeftBracket);Key(246,EKeys::H);
+        Key(261,EKeys::H);Key(276,EKeys::F);Key(411,EKeys::B);
+        Check(23,Yard&&Yard->Tab=="gear"&&!Yard->SaveEnabled,TEXT("enter isolated yard"));
+        Check(42,Yard&&Yard->Tab=="train"&&!Yard->Hunting(),TEXT("open training"));
+        Check(81,Portrait("ferryman"),TEXT("drowned ferryman portrait"));
+        Check(123,Portrait("sentinel"),TEXT("hollow sentinel portrait"));
+        Check(165,Portrait("gryphon"),TEXT("mosaic gryphon portrait"));
+        Check(207,Portrait("basilisk"),TEXT("cistern basilisk portrait"));
+        Check(225,Portrait("ferryman"),TEXT("wrap to first creature"));
+        Check(240,Portrait("basilisk"),TEXT("wrap back to last creature"));
+        Check(255,Yard&&!Yard->Hunting()&&Yard->Arms&&Yard->Arms->CreatureParts()==0,TEXT("return to human preview"));
+        Check(270,Portrait("basilisk"),TEXT("restore chosen hunt"));
+        Check(309,Yard&&Yard->Page=="arena"&&Yard->Fighters[0].Creature.IsNone()&&
+            Yard->Fighters[1].Creature=="basilisk"&&Yard->Arms&&Yard->Arms->CreatureParts()>12&&
+            Yard->Arms->Socket(1,"head").Z>Yard->Centre.Z+65.,TEXT("face the chosen creature"));
+        Check(402,Yard&&Yard->Phase=="fight"&&Yard->AICycle>0&&
+            Yard->Fighters[1].Mana<Yard->Fighters[1].Stats.Mana,TEXT("basilisk casts fire"));
+        Check(429,!Yard&&!PC->bShowMouseCursor&&Journal&&!Journal->Open&&Journal->Stage==0,TEXT("leave hunt on foot"));
+    }
     else if(FilmShot=="TestGalata")
     {
         // Exercise the actual visitor input path. A map view must never
@@ -499,6 +551,16 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         else if(MenuTake)G.Menu->StageShot(G,FilmShot,FilmFrame);
         else RegiaYardFilm::Play(G,FilmShot,FilmFrame);
         G.Tick(this,V,PC,1.f/30.f);
+        if(FilmFrame==FilmLength-1&&YardHunt::Find(FilmShot))
+        {
+            const int32 Parts=G.Arms?G.Arms->CreatureParts():0;
+            const bool Live=G.Fighters[1].Creature==FilmShot&&Parts>12&&G.AICycle>0&&
+                G.Record[0].Landed+G.Record[1].Landed+G.Record[0].Parried+G.Record[1].Parried>0;
+            FilmNotes+=FString::Printf(TEXT("creature=%s parts=%d moves=%d hits=%d/%d parries=%d/%d\n"),
+                *FilmShot.ToString(),Parts,G.AICycle,G.Record[0].Landed,G.Record[1].Landed,
+                G.Record[0].Parried,G.Record[1].Parried);
+            FilmNotes+=FString::Printf(TEXT("%s hunt %s\n"),Live?TEXT("PASS"):TEXT("FAILED"),*FilmShot.ToString());
+        }
         if(FilmShot=="Duel"&&FilmFrame>=0)
         {
             if((G.Page=="result")!=(FilmFrame>=FilmLength-69)&&!FilmNotes.Contains(TEXT("FAILED duel clock")))

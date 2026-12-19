@@ -245,6 +245,7 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
                 EKeys::Enter,EKeys::Tab,EKeys::Escape,EKeys::Left,EKeys::Right,EKeys::Up,EKeys::Down,
                 EKeys::W,EKeys::S,EKeys::A,EKeys::D,EKeys::SpaceBar,EKeys::E,EKeys::Z,EKeys::X,EKeys::C,
                 EKeys::I,EKeys::K,EKeys::P,EKeys::Q,EKeys::F,EKeys::Y,EKeys::M,EKeys::T,
+                EKeys::H,EKeys::LeftBracket,EKeys::RightBracket,
                 EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six};
             for(const FKey& Key:DesktopKeys)if(Press(Key)){UsingPad=false;break;}
         }
@@ -321,6 +322,15 @@ void FYard::UpdateCamera(float Dt,float Aspect)
         float Height=288.f/PreviewZoom,Azimuth=PreviewYaw;
         Target=A.Feet+FVector(0,0,84.+(PreviewZoom-1.)*41.);
         if(Menu)Menu->InspectCamera(*this,Dt,Target,Height,Azimuth);
+        if(HuntPreview())
+        {
+            const bool Wings=Profile.Quarry=="gryphon";
+            // Frame the feet above the stats ribbon. The Ferryman's hook
+            // and the spread feathers need more room than the body alone.
+            Height=(Wings?522.f:Profile.Quarry=="basilisk"?413.f:424.f)/PreviewZoom;
+            Target=A.Feet+FVector(0,0,(Wings?78.:62.)+(PreviewZoom-1.)*75.);
+            Azimuth+=Wings?34.f:19.f;
+        }
         // The visitor camera keeps vertical FOV from the 16:9 reference lens.
         // Reserve the actual opening between the two socket columns. A round
         // shield and its raised rim need 454 of the menu's 900 design units.
@@ -346,7 +356,8 @@ void FYard::UpdateCamera(float Dt,float Aspect)
         const FVector Mid=(A.Feet+B.Feet)*.5;
         Target=Mid+F*(Detail*FMath::Min(41.,.27*Gap))+FVector(0,0,103.+9.*Detail);
         const double Angle=F.Rotation().Yaw-110.-45.*Detail;
-        const double Span=FMath::Max((255.-81.*Detail)*FMath::Max(1.f,Aspect),Gap+195.-60.*Detail);
+        const double Room=B.Creature=="gryphon"?358.:B.Creature.IsNone()?255.:285.;
+        const double Span=FMath::Max((Room-81.*Detail)*FMath::Max(1.f,Aspect),Gap+195.-60.*Detail);
         const double Arm=FMath::Lerp(FMath::Min(.85*Radius,Span*.92),160.,Detail);
         const FVector Want=Target-FRotator(0.,Angle,0.).Vector()*Arm+FVector(0,0,42.+156.*Detail);
         const float Desired=FMath::RadiansToDegrees(2.*FMath::Atan2(Span*.5,FVector::Distance(Target,Want)));
@@ -364,9 +375,11 @@ void FYard::UpdateCamera(float Dt,float Aspect)
         const float Pull=Bow&&A.Action.Kind=="draw"?A.Action.Progress:0.f;
         const float Desired=FMath::Clamp(68.f-Wide*7.f-10*Pull+FMath::Max(0.f,1.6f-Aspect)*28.f,47.f,93.f);
         Lens=Dt>0?FMath::FInterpTo(Lens,Desired,Dt,9.f):Desired;
-        const FVector Want=A.Feet-F*(257.+Wide*57.-Pull*86.)+Right*(LookSide*(184.-Wide*75.-Pull*45.))
+        const double Back=B.Creature=="gryphon"?79.:Hunting()?26.:0.;
+        const FVector Want=A.Feet-F*(257.+Wide*57.-Pull*86.+Back)+Right*(LookSide*(184.-Wide*75.-Pull*45.))
             +FVector(0,0,174.+Wide*39.-Pull*52.);
         Target=A.Feet+F*(FMath::Min(Range,560.f)*(.49+.17*Wide))+FVector(0,0,96.+Wide*8.+Pull*20.);
+        if(Hunting())Target.Z+=B.Creature=="gryphon"?22.:8.;
         if(Eye.IsNearlyZero()||Dt<=0||FVector::DistSquared(Eye,Want)>FMath::Square(710.))Eye=Want;
         else Eye=FMath::VInterpTo(Eye,Want,Dt,Phase=="ready"?6.8f:12.5f);
         View=(Target-Eye).Rotation();

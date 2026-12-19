@@ -1,4 +1,5 @@
 #include "Yard.h"
+#include "YardHunt.h"
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonSerializer.h"
 #include "HAL/FileManager.h"
@@ -22,7 +23,10 @@ void FYard::Save()const
     J->SetStringField(TEXT("build"),P.Build.ToString());
     J->SetStringField(TEXT("trainer"),P.Trainer.ToString());
     J->SetStringField(TEXT("difficulty"),P.Difficulty.ToString());
-    J->SetStringField(TEXT("mode"),P.Mode.ToString());
+    // A pre-hunt v1 game can still read this visitor and their equipment.
+    J->SetStringField(TEXT("mode"),P.Mode=="hunt"?FString(TEXT("duel")):P.Mode.ToString());
+    J->SetBoolField(TEXT("hunt"),P.Mode=="hunt");
+    J->SetStringField(TEXT("quarry"),P.Quarry.ToString());
     auto List=[&](const TCHAR* Key,const TArray<FName>& Ids)
     {
         TArray<TSharedPtr<FJsonValue>> Values;
@@ -33,6 +37,7 @@ void FYard::Save()const
     P.Gear.GenerateValueArray(Gear);
     List(TEXT("gear"),Gear);List(TEXT("talents"),P.Talents);
     List(TEXT("owned"),P.Owned);List(TEXT("spells"),P.Spells);
+    List(TEXT("seals"),Seals);
     FString Bytes;
     if(!FJsonSerializer::Serialize(J,TJsonWriterFactory<>::Create(&Bytes)))return;
     auto& Files=IFileManager::Get();
@@ -76,6 +81,25 @@ void FYard::Load()
             if(!J->TryGetStringField(Field,Id)||!Trial(P,FName(Field),Key(Id)))return false;
         }
         if(!Trial(P,"rounds",NAME_None,NAME_None,Count))return false;
+        TArray<FName> Collected;
+        if(J->HasField(TEXT("hunt"))||J->HasField(TEXT("quarry"))||J->HasField(TEXT("seals")))
+        {
+            // Instantiate the small catalogue before looking up saved names.
+            const int32 Entries=YardHunt::All().Num();
+            bool Selected=false;
+            FString Which;
+            TArray<FString> Found;
+            if(!J->TryGetBoolField(TEXT("hunt"),Selected)||
+               !J->TryGetStringField(TEXT("quarry"),Which)||!Trial(P,"quarry",Key(Which))||
+               !J->TryGetStringArrayField(TEXT("seals"),Found)||Found.Num()>Entries)return false;
+            if(Selected&&!Trial(P,"mode","hunt"))return false;
+            for(const auto& S:Found)
+            {
+                const FName Id=Key(S);
+                if(!YardHunt::Find(Id)||Collected.Contains(Id))return false;
+                Collected.Add(Id);
+            }
+        }
         TArray<FString> Owned,Equipped,Study,Arts;
         if(!J->TryGetStringArrayField(TEXT("owned"),Owned)||Owned.Num()>Items.Num()||
            !J->TryGetStringArrayField(TEXT("gear"),Equipped)||Equipped.Num()>Slots.Num()||
@@ -113,6 +137,7 @@ void FYard::Load()
         for(const auto& S:Study)if(!Trial(P,"learn",Key(S)))return false;
         P.Coins=Money;
         Profile=MoveTemp(P);Wins=Victory;Losses=Defeat;Site=Location;Sound=Hear;
+        Seals=MoveTemp(Collected);
         return true;
     };
     if(Read(ProfileFile))return;

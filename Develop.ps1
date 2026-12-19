@@ -4,7 +4,7 @@
 param(
     [Parameter(Position=0)]
     [ValidateSet('Menu','Shell','Doctor','Access','Sync','Verify','City','Study','Geometry','Master',
-                 'Import','Editor','Play','Yard','CheckYard','Balance','Strikes','Film','Compile','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG',
+                 'Import','Editor','Play','Yard','Hunt','CheckYard','Balance','Strikes','Film','Compile','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG',
                   'RPG','Workshop','Story','Grade','Rehearse','Street','Basket','Playtest','Courier','Letters','Loom','Staff','WalkData','Faces','Water')]
     [string]$Action='Menu',
     [string]$Engine=$env:UE_5_9,
@@ -166,20 +166,20 @@ if ($Action -eq 'Menu') {
     Write-Host 'R  Bronze Yard       C  Check duels       P  Compile C++' -ForegroundColor Cyan
     Write-Host 'S  Compare branches  A  GitHub access     D  Duel results'
     Write-Host 'F  Record a duel     W  Weapon timings from TestGear'
-    Write-Host '   In Unreal use B for the yard, J for the journal and F7 in the yard for combat study.'
+    Write-Host 'H  Hunt              B in town opens the yard. Use J for the journal or F7 in the yard to study combat.'
     Write-Host '   See DEVELOPMENT.md for the separate Chronicle prototype.'
     $menu=@{ '1'='City'; '2'='Verify'; '3'='Code'; '4'='Geometry'; '5'='Import';
              '6'='Play'; '7'='Editor'; '8'='Master'; '9'='Doctor';
-             'P'='Compile'; 'C'='CheckYard'; 'R'='Yard'; 'S'='Sync'; 'A'='Access'; 'D'='Balance'; 'F'='Film'; 'W'='Strikes' }
+             'P'='Compile'; 'C'='CheckYard'; 'R'='Yard'; 'H'='Hunt'; 'S'='Sync'; 'A'='Access'; 'D'='Balance'; 'F'='Film'; 'W'='Strikes' }
     $selected=Read-Host 'Choose an option, or press Enter to close'
     if (!$menu.ContainsKey($selected)) { return }
     $Action=$menu[$selected]
     $interactive=$true
 }
-if ($Action -in 'Import','Editor','Play','Yard','CheckYard','Compile','Review','Build','Package' -and !$editorRoot) {
+if ($Action -in 'Import','Editor','Play','Yard','Hunt','CheckYard','Compile','Review','Build','Package' -and !$editorRoot) {
     throw 'Install UE 5.9 in Epic Games Launcher or pass -Engine with a complete UE 5.9 directory.'
 }
-if ($Action -in 'Play','Yard','CheckYard','Editor','Review' -and !(Test-Path -LiteralPath "$district\Content\OldCity\HagiaSophia.umap")) {
+if ($Action -in 'Play','Yard','Hunt','CheckYard','Editor','Review' -and !(Test-Path -LiteralPath "$district\Content\OldCity\HagiaSophia.umap")) {
     throw 'The map has not been imported. Run Develop.cmd Geometry, then Develop.cmd Import.'
 }
 switch ($Action) {
@@ -322,11 +322,12 @@ switch ($Action) {
         Invoke-RegiaPython ($edit+@("--group=$group","--output=$movie",'--threads=3'))
         Write-Host "Verified $movie" -ForegroundColor Green
     }
-    { $_ -in 'Play','Yard','Editor' } {
+    { $_ -in 'Play','Yard','Hunt','Editor' } {
         $flags=@(('"{0}\Regia.uproject"' -f $district),'-NoP4','-NoSplash','-NoLiveCoding','-DisablePlugins=AndroidFileServer',
                  '-NoZenAutoLaunch','-DDC=(InstalledEnginePak,Local)',('"-LocalDataCachePath={0}\DerivedDataCache"' -f $district))
-        if ($Action -in 'Play','Yard') { $flags+=@('/Game/OldCity/HagiaSophia','-game','-windowed','-ResX=1600','-ResY=900') }
-        if ($Action -eq 'Yard') { $flags+='-BronzeYard' }
+        if ($Action -in 'Play','Yard','Hunt') { $flags+=@('/Game/OldCity/HagiaSophia','-game','-windowed','-ResX=1600','-ResY=900') }
+        if ($Action -in 'Yard','Hunt') { $flags+='-BronzeYard' }
+        if ($Action -eq 'Hunt') { $flags+='-YardHunt' }
         Start-Process -FilePath "$editorRoot\Engine\Binaries\Win64\UnrealEditor.exe" -ArgumentList $flags
     }
     'Master' {
@@ -340,4 +341,4 @@ switch ($Action) {
     }
     'Code' { Invoke-RegiaCommand 'code.cmd' @('--new-window',$repo) }
 }
-if ($interactive -and $Action -notin 'City','Editor','Play','Yard','Code') { Read-Host 'Press Enter to close' | Out-Null }
+if ($interactive -and $Action -notin 'City','Editor','Play','Yard','Hunt','Code') { Read-Host 'Press Enter to close' | Out-Null }

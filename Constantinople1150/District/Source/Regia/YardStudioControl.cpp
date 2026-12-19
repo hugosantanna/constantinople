@@ -1,4 +1,5 @@
 #include "YardStudio.h"
+#include "YardHunt.h"
 #include "GameFramework/PlayerController.h"
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonSerializer.h"
@@ -12,6 +13,7 @@ FString FYardReview::Export()const
     J->SetNumberField(TEXT("version"),1);
     J->SetStringField(TEXT("weapon"),Base.Gear.FindRef("weapon").ToString());
     J->SetStringField(TEXT("trainer"),Base.Trainer.ToString());
+    if(Base.Mode=="hunt")J->SetStringField(TEXT("quarry"),Base.Quarry.ToString());
     J->SetNumberField(TEXT("site"),Test.Site);
     J->SetNumberField(TEXT("frame"),Frame);
     J->SetNumberField(TEXT("framesPerSecond"),120);
@@ -134,6 +136,19 @@ bool FYardReview::Verify(FString& Report)
         if(R.Test.Eye.ContainsNaN()||R.Test.Fighters[0].Feet.ContainsNaN())return false;
     }
     if(Live.Profile.Coins!=Coins||Live.Fighters[0].Stamina!=Original||Live.Clock!=0||Live.Wins!=0)return false;
-    Report+=TEXT("Combat study: damage, penetration, A/B, rewind, presets and live isolation passed.\n");
+    for(const auto& Q:YardHunt::All())
+    {
+        Live.Profile.Mode="hunt";Live.Profile.Quarry=Q.Id;
+        Live.Fight();R.Start(Live);R.Seek(37);
+        const auto& Foe=R.Test.Fighters[1];
+        if(!R.Test.Hunting()||Foe.Creature!=Q.Id||Foe.Action.Kind!="heavy")return false;
+        R.Cycle(Reply,-1);
+        if(Foe.Action.Spell!=Q.Spell||!R.Export().Contains(TEXT("\"quarry\"")))return false;
+        R.Cycle(Reply,-1);
+        if(Foe.Action.Kind!="light"||Live.Fighters[1].Action.Kind!="idle")return false;
+        R.Cycle(Reply,3);R.Seek(LastFrame);
+        if(R.Test.AICycle==0||Live.Clock!=0||!Live.Seals.IsEmpty())return false;
+    }
+    Report+=TEXT("Combat study: damage, penetration, A/B, rewind, presets, hunt responses and live isolation passed.\n");
     return true;
 }

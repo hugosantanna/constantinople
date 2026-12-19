@@ -11,6 +11,7 @@ struct FRegiaRig;
 struct FYard;
 struct FYardFighter;
 struct FYardReturnPose;
+struct FYardCreature;
 
 struct FYardPiece
 {
@@ -52,11 +53,13 @@ struct FYardArms
     void Update(APassers& Cast,const FYard& Game,float Dt);
     void Release();
     FVector Socket(int32 Side,FName Slot) const;
+    int32 CreatureParts() const;
 
 private:
     FYardFigure Figures[2];
     TWeakObjectPtr<APassers> Home;
     TSharedPtr<FYardReturnPose> ReturnPose;
+    TSharedPtr<FYardCreature> Creature;
     bool Start(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fighter);
     static void Pose(FYardFigure& Figure,const FYardFighter& Fighter,
                      USkeletalMesh& Model,const FRegiaRig& Rig,float Dt);

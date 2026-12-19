@@ -1,5 +1,6 @@
 #include "YardMenu.h"
 #include "Yard.h"
+#include "YardHunt.h"
 #include "YardArms.h"
 #include "YardMenuArt.h"
 
@@ -60,6 +61,7 @@ struct FPanel final : FPaint
     }
     FString Mode(FName Id)const
     {
+        if(Id=="hunt")return YARD("Hunt","Caçada");
         if(Id=="drill")return YARD("Drill","Exercício");
         if(Id=="dummy")return YARD("Target","Alvo");
         return YARD("Duel","Duelo");
@@ -235,13 +237,15 @@ struct FPanel final : FPaint
         Rect(B-11,819,1,62,Edge);
         const bool Hover=Target(B,811,Settings,80,{"tab","train",1});
         Mid(Mode(Profile.Mode)+TEXT("   /   ")+Name(Game.Difficulties,Profile.Difficulty),B+Settings*.5f,835,21,Hover?Light:Gold,Settings-12);
-        const FString Match=Profile.Mode=="dummy"?FString(YARD("Free practice","Prática livre")):
+        const auto* Q=Game.Hunting()?YardHunt::Find(Profile.Quarry):nullptr;
+        const FString Match=Q?Q->Name(Portuguese):Profile.Mode=="dummy"?FString(YARD("Free practice","Prática livre")):
             Profile.Mode=="drill"?FString(YARD("Warden counters","Contra-ataques do guardião")):
                 Class(Profile.Trainer)+TEXT("   ·   ")+YARD("Best of ","Melhor de ")+Number(Profile.Rounds);
         Mid(Match,B+Settings*.5f,864,18,Mist,Settings-12);
         if(Hover)HotRule(B+16,882,Settings-32);
         const bool Restart=Profile.Locked||MidBout();
-        const FString Start=Restart?YARD("Restart bout","Reiniciar luta"):YARD("Start bout","Iniciar luta");
+        const FString Start=Restart?YARD("Restart bout","Reiniciar luta"):
+            Game.Hunting()?YARD("Start hunt","Iniciar caçada"):YARD("Start bout","Iniciar luta");
         Button(A,MidBout()?812:822,Action,MidBout()?51:59,Prompt(Start,TEXT("F"),TEXT("Y")),{"fight",NAME_None},false,true);
         if(MidBout())
             Mid(YARD("Changes apply next bout","Mudanças valem na próxima luta"),A+Action*.5f,882,17.5f,Light,Action);
@@ -306,15 +310,18 @@ struct FPanel final : FPaint
         const float Width=FMath::Min(302.f,Middle-(Gear?Tool+46.f:128.f));
         const float Centre=Half-(Gear?(Tool+10)*.5f:0.f);
         const bool Preview=Trying&&!Menu.Restored&&(Menu.Tab=="gear"||Menu.Tab=="train");
-        const FString Title=Class(Preview?Peek.Build:Profile.Build);
-        const FString Tag=Profile.Locked?YARD("PAUSED","PAUSA"):Preview?YARD("PREVIEW","PRÉVIA"):
-            MidBout()?YARD("NEXT BOUT","PRÓXIMA LUTA"):YARD("CLASS","CLASSE");
-        const bool Hot=Target(Centre-.5f*Width,101,Width,41,{"tab","train",2});
-        Plate(Centre-.5f*Width,101,Width,41,Hot?Light:Edge,Ink,16);
-        Mid(Hot?FString(YARD("Choose a class","Escolher classe")):Tag+TEXT("   /   ")+Title,Centre-5,121,19.5f,Hot?Ivory:Gold,Width-55);
-        const float Arrow=Centre+Width*.5f-21;
-        Line(Arrow-3,116,Arrow+2,121,Gold,1.7f);
-        Line(Arrow+2,121,Arrow-3,126,Gold,1.7f);
+        if(!Game.HuntPreview())
+        {
+            const FString Title=Class(Preview?Peek.Build:Profile.Build);
+            const FString Tag=Profile.Locked?YARD("PAUSED","PAUSA"):Preview?YARD("PREVIEW","PRÉVIA"):
+                MidBout()?YARD("NEXT BOUT","PRÓXIMA LUTA"):YARD("CLASS","CLASSE");
+            const bool Hot=Target(Centre-.5f*Width,101,Width,41,{"tab","train",2});
+            Plate(Centre-.5f*Width,101,Width,41,Hot?Light:Edge,Ink,16);
+            Mid(Hot?FString(YARD("Choose a class","Escolher classe")):Tag+TEXT("   /   ")+Title,Centre-5,121,19.5f,Hot?Ivory:Gold,Width-55);
+            const float Arrow=Centre+Width*.5f-21;
+            Line(Arrow-3,116,Arrow+2,121,Gold,1.7f);
+            Line(Arrow+2,121,Arrow-3,126,Gold,1.7f);
+        }
         if(Gear)
         {
             const FString Caption=Menu.Inspecting?YARD("Full view","Corpo inteiro"):YARD("Inspect","Examinar");
@@ -322,7 +329,8 @@ struct FPanel final : FPaint
                 {"inspect",NAME_None},Menu.Inspecting,false,Menu.Selected.IsNone());
             Sockets();
         }
-        if(Menu.Tab=="train")ClassRibbon();
+        if(Game.HuntPreview())HuntRibbon();
+        else if(Menu.Tab=="train")ClassRibbon();
         if(Menu.Tab=="spells")SpellRibbon();
         if(Context())return;
         if(Game.Feedback>0&&!Game.Notice.IsEmpty())
@@ -770,6 +778,23 @@ struct FPanel final : FPaint
         const FString ActiveKey=Menu.Controller?Direction(N):YARD("Key ","Tecla ")+Number(N+1);
         Mid(ActiveKey+TEXT("   /   ")+Name(Game.Spells,Old),X,761,18,Mist,Inside);
     }
+    void HuntRibbon()
+    {
+        const auto* Q=YardHunt::Find(Profile.Quarry);
+        if(!Q)return;
+        const float Width=FMath::Min(Middle-30,561.f);
+        const float LeftEdge=Half-Width*.5f;
+        Plate(LeftEdge,640,Width,87,Edge,Ink,10);
+        const float X=LeftEdge+42;
+        FMark(*this,X,683,57).Spell(Q->Spell);
+        const FString Known=Game.Seals.Contains(Q->Id)?YARD("Seal earned","Selo obtido"):YARD("First win   +12","1ª vitória   +12");
+        Label(Q->Name(Portuguese),X+44,666,23,Gold,Width-224);
+        End(Known,Half+Width*.5f-16,666,16,Light,119);
+        const FString Vitals=Number(Q->Health(Profile.Difficulty))+
+            YARD(" HP     /     Armour   "," PV     /     Armadura   ")+Number(Q->Armour)+
+            YARD("     /     Reach   ","     /     Alcance   ")+Number(Q->Reach*.01f,2)+TEXT(" m");
+        Label(Vitals,X+44,701,17.5f,Ivory,Width-105);
+    }
     void ClassRibbon()
     {
         const auto* B=Game.Builds.Find(Menu.Selected);
@@ -816,8 +841,12 @@ struct FPanel final : FPaint
     }
     void Training()
     {
-        Label(YARD("Training","Treino"),R,141,32,Ivory,Inside);
-        const bool Duel=Profile.Mode=="duel",Drill=Profile.Mode=="drill";
+        const auto* Q=Game.Hunting()?YardHunt::Find(Profile.Quarry):nullptr;
+        Label(YARD("Training","Treino"),R,141,32,Ivory,Inside*.48f);
+        const FString Hunt=Menu.Controller?FString(YARD("Hunt","Caçada")):
+            FString(YARD("Hunt    H","Caçada    H"));
+        Button(R+Inside*.52f,119,Inside*.48f,45,Hunt,{"mode","hunt"},Q!=nullptr,false,Profile.Locked);
+        const bool Duel=Profile.Mode=="duel"||Q!=nullptr,Drill=Profile.Mode=="drill";
         const bool Disabled=Profile.Locked;
         const auto Title=[this](float Y,const FString& S)
         {
@@ -828,10 +857,21 @@ struct FPanel final : FPaint
         const FName Modes[]={"duel","drill","dummy"};
         for(int32 I=0;I<3;++I)Button(R+I*Span,211,Span-6,43,Mode(Modes[I]),{"mode",Modes[I]},Profile.Mode==Modes[I],false,Disabled);
         const auto Trainer=Drill?FName("warden"):Profile.Trainer;
-        Title(291,YARD("Trainer","Instrutor"));
+        if(Q)
+        {
+            Title(291,YARD("Bestiary","Bestiário"));
+            End(Number(Game.Seals.Num())+TEXT(" / ")+Number(YardHunt::All().Num())+
+                YARD(" seals"," selos"),R+Inside,291,17,Mist,Inside*.48f);
+        }
+        else Title(291,YARD("Trainer","Instrutor"));
         Button(R,312,44,54,TEXT("<"),{"cycle",NAME_None,-1},false,false,Disabled||!Duel);
         Button(R+Inside-44,312,44,54,TEXT(">"),{"cycle",NAME_None,1},false,false,Disabled||!Duel);
-        if(Duel||Drill)
+        if(Q)
+        {
+            Mid(Q->Name(Portuguese),X,327,23,Ivory,Inside-100);
+            Mid(Q->Trait(Portuguese),X,353,17.5f,Mist,Inside-100);
+        }
+        else if(Duel||Drill)
         {
             Mid(Class(Trainer),X,327,23,Ivory,Inside-100);
             const auto* B=Game.Builds.Find(Trainer);
@@ -843,10 +883,11 @@ struct FPanel final : FPaint
         for(int32 I=0;I<3;++I)
             Button(R+I*Span,427,Span-6,43,Name(Game.Difficulties,Difficulty[I]),{"difficulty",Difficulty[I]},Profile.Difficulty==Difficulty[I],false,Disabled||!Duel);
         FString Details;
-        if(!Duel)Details=Drill?YARD("Practise parrying and dodging the warden.","Treine aparar e esquivar do guardião."):
+        if(Q)Details=Q->Hint(Portuguese);
+        else if(!Duel)Details=Drill?YARD("Practise parrying and dodging the warden.","Treine aparar e esquivar do guardião."):
             YARD("Try a weapon against a stationary target.","Teste uma arma contra um alvo imóvel.");
         else if(const auto* Skill=Game.Difficulties.Find(Profile.Difficulty))Details=Skill->Description(Portuguese);
-        Paragraph(Details,R,497,Inside,18.5f,Mist,2);
+        Paragraph(Details,R,Q?492.f:497.f,Inside,Q?17.5f:18.5f,Mist,Q?3:2);
         Title(570,YARD("Best of","Melhor de"));
         for(int32 I=0;I<3;++I)Button(R+I*Span,592,Span-6,43,Number(1+2*I),{"rounds",NAME_None,1+2*I},Profile.Rounds==1+2*I,false,Disabled||!Duel);
         Title(675,YARD("Training ground","Local de treino"));

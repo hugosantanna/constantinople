@@ -1,4 +1,5 @@
 #include "Yard.h"
+#include "YardHunt.h"
 
 void FYard::Position(float Dt)
 {
@@ -31,7 +32,7 @@ void FYard::Position(float Dt)
         if(Attack&&Items.FindChecked(A.Weapon()).Family!="bow"&&!X.Fired)
         {
             const float At=FMath::Clamp(X.Elapsed/FMath::Max(X.Contact,.001f),0.f,1.f);
-            const float Lunge=X.Kind=="heavy"?48.f:22.f;
+            const float Lunge=X.Kind=="heavy"?(A.Creature=="gryphon"?88.f:48.f):22.f;
             Step+=X.Heading*(Lunge*1.5708f*FMath::Sin(PI*At)/FMath::Max(.12f,X.Contact));
         }
         A.Impulse*=FMath::Exp(-9.5f*Dt);
@@ -46,15 +47,16 @@ void FYard::Position(float Dt)
         if(A.Foot>76.f&&A.Speed>40&&X.Kind!="dodge"){Event("step",Side);A.Foot=0;}
     }
     // Resolve the two body discs symmetrically, including along the edge.
+    const double Spacing=Hunting()?YardHunt::Spacing(Fighters[1].Creature):94.;
     for(int32 J=0;J<4;J++)
     {
         const FVector Delta=Fighters[1].Feet-Fighters[0].Feet;
         const double Length=Delta.Size2D();
-        if(Length>=94.)break;
+        if(Length>=Spacing)break;
         const FVector Axis=Length>.01?Delta/Length:FVector::ForwardVector;
         const double Share=Profile.Mode=="dummy"?1.:.5;
-        Fighters[0].Feet-=Axis*((94.-Length)*Share);
-        Fighters[1].Feet+=Axis*((94.-Length)*(1.-Share));
+        Fighters[0].Feet-=Axis*((Spacing-Length)*Share);
+        Fighters[1].Feet+=Axis*((Spacing-Length)*(1.-Share));
         for(auto& A:Fighters)A.Feet=Centre+(A.Feet-Centre).GetClampedToMaxSize(Radius);
     }
     Range=float(FVector::Dist2D(Fighters[0].Feet,Fighters[1].Feet));
@@ -64,6 +66,7 @@ void FYard::Position(float Dt)
 // visitor's queued command, cooldowns or future projectile endpoints.
 void FYard::Decide(float Dt)
 {
+    if(Hunting()){YardHunt::Decide(*this,Dt);return;}
     FYardIntent& I=Input[1];
     const auto& Trainer=Fighters[1];
     const auto& Player=Fighters[0];

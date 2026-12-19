@@ -1,6 +1,7 @@
 #include "YardArms.h"
 #include "Yard.h"
 #include "YardForge.h"
+#include "YardCreature.h"
 #include "Passers.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -210,16 +211,26 @@ void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt)
         ReturnPose.Reset();
     }
     Cast.ShowTraveller(false);
+    const bool Preview=Game.HuntPreview();
+    const bool Live=Game.Hunting()&&!Game.Fighters[0].Menu&&!Game.Fighters[1].Creature.IsNone();
+    if(!Preview&&!Live&&Creature){Creature->Release();Creature.Reset();}
     for(int32 Side=0;Side<2;++Side)
     {
         auto& Figure=Figures[Side];
         const auto& Fighter=Game.Fighters[Side];
         const bool Hide=Side==1&&Game.Fighters[0].Menu;
-        if(Hide)
+        const bool Monster=(Side==0&&Preview)||(Side==1&&Live);
+        if(Hide||Monster)
         {
             if(auto* Body=Figure.Body.Get())Body->SetVisibility(false);
             if(auto* Key=Figure.Fill.Get())Key->SetVisibility(false);
             for(auto& Pair:Figure.Pieces)if(auto* Mesh=Pair.Value.Mesh.Get())Mesh->SetVisibility(false);
+            if(Monster)
+            {
+                if(!Creature)Creature=MakeShared<FYardCreature>();
+                Creature->Update(Cast,Preview?Game.Profile.Quarry:Fighter.Creature,Fighter,
+                    Preview?210.:Game.Range,Dt,Figure.Sockets);
+            }
             continue;
         }
         if(!Start(Cast,Figure,Fighter))continue;
@@ -275,8 +286,14 @@ FVector FYardArms::Socket(int32 Side,FName Slot) const
     return Side>=0&&Side<2?Figures[Side].Sockets.FindRef(Slot):FVector::ZeroVector;
 }
 
+int32 FYardArms::CreatureParts() const
+{
+    return Creature?Creature->Count():0;
+}
+
 void FYardArms::Release()
 {
+    if(Creature){Creature->Release();Creature.Reset();}
     for(auto& Figure:Figures)
     {
         for(auto& Pair:Figure.Pieces)if(auto* Mesh=Pair.Value.Mesh.Get())Mesh->DestroyComponent();

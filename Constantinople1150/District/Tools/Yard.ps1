@@ -4,7 +4,8 @@
 param(
     [ValidateSet('Check','Arm','Talent','Train','Magic','Guard','Bow','Spell','Result','Duel','TestGear','TestMenu','TestAI','TestVisit','TestPad',
         'Arrival','Nave','Gold','Senate','Chalke','Dusk','Map','Market','Well','Bakery','Pottery','City','Journal','TestKnot',
-        'Balance','Knot','Reading','TestBench','Study','Weaver','Triumph','Fitting','Headland','Court','TestGalata')]
+        'Balance','Knot','Reading','TestBench','Study','Weaver','Triumph','Fitting','Headland','Court','TestGalata',
+        'TestHunt','Ferryman','Sentinel','Gryphon','Basilisk')]
     [string]$Shot='Check',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group=('Yard'+(Get-Date -Format 'yyyyMMddHHmmss')),
     [ValidateRange(1,3600)][int]$Frames=1,
@@ -17,13 +18,16 @@ param(
     [switch]$Night,[switch]$Clean,[switch]$Mix,[switch]$Portuguese,[switch]$SystemFont
 )
 $ErrorActionPreference='Stop'
-if($View -ne 'Player' -and $Shot -notin 'TestGear','Guard','Bow','Spell','Result','TestAI','Duel'){
+$quarries='Ferryman','Sentinel','Gryphon','Basilisk'
+if($View -ne 'Player' -and $Shot -notin 'TestGear','Guard','Bow','Spell','Result','TestAI','Duel' -and $Shot -notin $quarries){
     throw 'Select a fight or weapon trial for an alternate combat camera.'
 }
 if($Shot -in 'TestVisit','TestPad' -and $Frames -lt 360){$Frames=360}
 if($Shot -eq 'TestKnot' -and $Frames -lt 1190){$Frames=1190}
 if($Shot -eq 'TestBench' -and $Frames -lt 420){$Frames=420}
 if($Shot -eq 'TestGalata' -and $Frames -lt 180){$Frames=180}
+if($Shot -eq 'TestHunt' -and $Frames -lt 432){$Frames=432}
+if($Shot -in $quarries -and $Frames -lt 150){$Frames=150}
 if($Shot -eq 'Fitting' -and $Frames -lt 150){$Frames=150}
 if($Shot -eq 'Headland' -and $Frames -lt 180){$Frames=180}
 if($Shot -eq 'Court' -and $Frames -lt 120){$Frames=120}
@@ -92,6 +96,7 @@ if($Shot -eq 'Check'){
     $lastAction=@{
         TestVisit='359 on foot at Mangana'
         TestGalata='178 resume the street'
+        TestHunt='429 leave hunt on foot'
         TestPad='353 return to walk'
         TestBench='408 close on foot'
         TestKnot="equipped=$reward"
@@ -103,6 +108,7 @@ if($Shot -eq 'Check'){
         Balance='3D evidence Balance'
         Knot='3D evidence Knot'
     }
+    if($Shot -in $quarries){$lastAction[$Shot]="hunt $Shot"}
     if($lastAction.ContainsKey($Shot)){
         $marker='PASS '+$lastAction[$Shot]
         if((Get-Content -LiteralPath "$dest/result.txt") -notcontains $marker){
@@ -132,7 +138,7 @@ if($Shot -eq 'Check'){
         if(!(Test-Path -LiteralPath $image) -or (Get-Item -LiteralPath $image).Length -lt 2048){throw "Check $image"}
     }
 }
-if($Shot -in 'Check','TestPad','TestVisit','TestKnot','TestBench','TestGalata'){
+if($Shot -in 'Check','TestPad','TestVisit','TestKnot','TestBench','TestGalata','TestHunt'){
     # Compare all ordered events with the source, including actions
     # before the final assertion that an older recording could still pass.
     & "$PSScriptRoot/YardEvidence.ps1" -Shot $Shot -Group $Group

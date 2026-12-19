@@ -1,4 +1,5 @@
 #include "Yard.h"
+#include "YardHunt.h"
 #include "YardArms.h"
 
 void FYard::Strike(int32 Side)
@@ -88,7 +89,9 @@ void FYard::Strike(int32 Side)
         A.Chain=0;return;
     }
     float Force=X.Power;
-    if(W.Id=="spear"&&Distance<113.f)Force*=.66f;
+    // The Ferryman hooks at the haft and draws inward. A human spear
+    // still needs space in front of its point.
+    if(W.Id=="spear"&&A.Creature.IsNone()&&Distance<113.f)Force*=.66f;
     if(!Bash)
     {
         A.Chain=A.Combo>0?(A.Chain+1)%3:1;
@@ -172,6 +175,7 @@ void FYard::Impact(int32 Side,FName Kind,FName Spell,float Power,float Flight)
         A.LastSpell=Clock;Type=W.Element;
         Damage+=W.Magic*(1.f-B.Stats.Resist);
     }
+    if(!B.Creature.IsNone())Damage*=YardHunt::Scale(B.Creature,Type);
     Damage*=Power*(Ward?(Magic?.24f:.59f):1.f);
     bool Broke=false;
     if(Guard)
@@ -220,6 +224,7 @@ void FYard::Impact(int32 Side,FName Kind,FName Spell,float Power,float Flight)
         }
     }
     B.Impulse+=(B.Feet-A.Feet).GetSafeNormal2D()*(Bash?365.:Broke?249.:Heavy?154.:69.);
+    if(!A.Creature.IsNone()&&!Ward&&(!Guard||Broke)&&Edge)YardHunt::OnContact(A,B,Heavy);
     // The damage readout shows the force of the blow. The record counts
     // only health actually lost, even on a finishing blow.
     Record[Side].Damage+=FMath::Min(B.HP,Damage);

@@ -416,7 +416,8 @@ void ADistrictMode::Tick(float Dt)
         PC->SetInputMode(FInputModeGameOnly());
         Intro=8.f;
         if(!bInspect&&!bFilm)ApplyPreferences(V);
-        if(!bInspect&&(!bFilm||FilmShot=="TestVisit"||FilmShot=="TestGalata"||FilmShot=="Journal"||FilmShot=="TestKnot"||
+        if(!bInspect&&(!bFilm||FilmShot=="TestVisit"||FilmShot=="TestGalata"||FilmShot=="TestHunt"||
+           FilmShot=="Journal"||FilmShot=="TestKnot"||
                       FilmShot=="Balance"||FilmShot=="Knot"))
         {
             Journal=MakeShared<FYardJournal>();
@@ -512,9 +513,17 @@ void ADistrictMode::Tick(float Dt)
            !PC->IsInputKeyDown(EKeys::Gamepad_RightShoulder)))
            &&FreeHands&&Pedestrians.IsValid()&&Pedestrians->HasVisitor())
         {
+            const bool OpenHunt=bOpenYard&&FParse::Param(FCommandLine::Get(),TEXT("YardHunt"));
             bOpenYard=false;
             Yard=MakeShared<FYard>();
             Yard->Start(this,V,PC);
+            if(OpenHunt)
+            {
+                // Opening the bestiary alone must not edit the visitor's save.
+                Yard->Profile.Mode="hunt";
+                Yard->OpenMenu("train");
+                Yard->UpdateCamera(0,16.f/9.f);
+            }
             Yard->Pending=true;
         }
         if(Yard&&Yard->Active())

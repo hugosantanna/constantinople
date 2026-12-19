@@ -52,6 +52,12 @@ $galata=New-YardActions @(
     '115 return to the same pavement','131 enter yard after map',
     '158 open journal after yard','178 resume the street'
 )
+$hunt=New-YardActions @(
+    '23 enter isolated yard','42 open training','81 drowned ferryman portrait',
+    '123 hollow sentinel portrait','165 mosaic gryphon portrait','207 cistern basilisk portrait',
+    '225 wrap to first creature','240 wrap back to last creature','255 return to human preview',
+    '270 restore chosen hunt','309 face the chosen creature','402 basilisk casts fire','429 leave hunt on foot'
+)
 $bench=New-YardActions @(
     '48 study loop','68 freeze','97 step','106 rewind','128 edit','139 alternate','173 reset',
     '186 read preset','203 return to gear','332 live isolation','377 paused bout','408 close on foot'
@@ -66,6 +72,10 @@ $prior=$visit -notmatch '^PASS (354|356|359) '
 Test-YardReport TestPad $pad
 Test-YardReport TestVisit $visit
 Test-YardReport TestGalata $galata
+Test-YardReport TestHunt $hunt
+Test-YardReport TestHunt ($hunt -notmatch '^PASS 165 ') '165 mosaic'
+Test-YardReport TestHunt ($hunt -notmatch '^PASS 255 ') '255 return to'
+Test-YardReport TestHunt ($hunt -replace '402 basilisk','402 sentinel') '402 basilisk'
 Test-YardReport TestGalata ($galata -notmatch '^PASS 55 ') '55 lock yard'
 Test-YardReport TestGalata ($galata -notmatch '^PASS 115 ') '115 return to'
 Test-YardReport TestBench $bench
@@ -101,6 +111,7 @@ Test-YardReport TestPad (@('FAILED unsafe controller rehearsal')+$pad) 'FAILED u
 function New-YardCheck([int]$Wins){
     'Yard menu: test passed.'
     'Yard audio cases=12 peak=623 stereo=1 repeat=1'
+    'Hunt audio cases=30 distinct=1 timing=1'
     'Combat study: test passed.'
     'Blue Knot balance geometry: 45 triangles in 2 sections.'
     'Blue Knot threads geometry: 135 triangles in 1 sections.'
@@ -119,6 +130,15 @@ function New-YardCheck([int]$Wins){
         }
     }
     "checks=292 duels=108 finished=108 attackerWins=$Wins"
+    foreach($level in 'easy','regular','expert'){
+        foreach($player in $classes){
+            foreach($monster in 'ferryman','sentinel','gryphon','basilisk'){
+                $winner=[int]($level -eq 'expert')
+                "hunt $level $player $monster 14.71 winner=$winner moves=8"
+            }
+        }
+    }
+    'huntChecks=193 hunts=72 finished=72 hunterWins=48'
     'PASS rehearsal frames=603 hits=2/4 parries=1/0'
     'court 0 paving=1089 camera=256 deltaCm=0.245 blocked=0'
     'court 1 paving=1089 camera=256 deltaCm=0.092 blocked=0'
@@ -143,6 +163,14 @@ Test-YardReport Check ($check -notmatch '^duel easy warden scout ') 'distinct du
 Test-YardReport Check ($check -replace 'easy warden scout','easy warden breaker') 'Duplicate matchup'
 Test-YardReport Check ($check -replace 'easy warden scout','easy warden other') 'Unexpected or unfinished'
 Test-YardReport Check ($check -replace 'winner=1','winner=-1') 'unfinished duel'
+Test-YardReport Check ($check -cnotmatch '^hunt ') '72 distinct hunts'
+Test-YardReport Check ($check -replace 'scout basilisk','scout gryphon') 'Duplicate hunt'
+Test-YardReport Check ($check -replace 'warden gryphon','warden other') 'unfinished hunt'
+Test-YardReport Check ($check -replace 'moves=8','moves=0') 'unfinished hunt'
+Test-YardReport Check ($check -replace 'hunterWins=48','hunterWins=50') 'hunt summary'
+Test-YardReport Check ($check -notmatch '^huntChecks=') 'hunt summary'
+Test-YardReport Check ($check -notmatch '^Hunt audio ') 'Hunt audio'
+Test-YardReport Check ($check -replace 'distinct=1','distinct=0') 'Hunt audio'
 Test-YardReport Check ($check -replace '^success=1','success=0') 'success=1'
 Test-YardReport Check ($check+'success=1') 'success=1'
 Write-Output "PASS $script:Cases synthetic Yard evidence tests"

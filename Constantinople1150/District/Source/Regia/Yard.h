@@ -46,6 +46,7 @@ struct FYardProfile
     TMap<FName,int32> Stock;
     int32 Coins=160,Points=5,Rounds=3;
     FName Build="warden",Trainer="breaker",Difficulty="regular",Mode="duel";
+    FName Quarry="ferryman";
     bool Locked=false;
 };
 struct FYardStats
@@ -64,6 +65,7 @@ struct FYardAction
 };
 struct FYardFighter : FYardProfile
 {
+    FName Creature;
     int32 Side=0;
     FVector Feet=FVector::ZeroVector,Velocity=FVector::ZeroVector;
     float Yaw=0,Speed=0,Strafe=0,Forward=0,Clock=0;
@@ -84,6 +86,8 @@ struct FYardFighter : FYardProfile
 };
 struct FYardEvent
 {
+    FName Creature;
+    FName VictimCreature;
     FName Kind,Action,Weapon,Shield,Spell,Material,Resource,Type;
     int32 Actor=0,Target=1,Seed=0;
     bool Critical=false;
@@ -124,6 +128,7 @@ struct FYard
     TMap<FName,FYardTalent> Talents;
     TArray<FYardEvent> Events;
     TArray<FYardShot> Shots;
+    TArray<FName> Seals;
     FYardIntent Input[2];
     FYardRecord Record[2];
     float FightSeconds=0;
@@ -157,6 +162,8 @@ struct FYard
     float Radius=680;
     FString Notice;
     bool Active()const{return Page!="off";}
+    bool Hunting()const{return Profile.Mode=="hunt";}
+    bool HuntPreview()const{return Page=="menu"&&Tab=="train"&&Hunting()&&Fighters[0].Build==Profile.Build;}
     FYardStats Attributes(const FYardProfile& P)const;
     bool Trial(FYardProfile& P,FName Type,FName Id=NAME_None,FName Slot=NAME_None,int32 Index=0)const;
     bool Change(FName Type,FName Id=NAME_None,FName Slot=NAME_None,int32 Index=0);

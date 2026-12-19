@@ -1,4 +1,5 @@
 #include "Yard.h"
+#include "YardHunt.h"
 
 FYardStats FYard::Attributes(const FYardProfile& P)const
 {
@@ -112,8 +113,9 @@ bool FYard::Trial(FYardProfile& P,FName Type,FName Id,FName Slot,int32 Index)con
         Next.Points=5-Next.Talents.Num();
     }
     else if(Type=="trainer"&&Builds.Contains(Id))Next.Trainer=Id;
+    else if(Type=="quarry"&&YardHunt::Find(Id))Next.Quarry=Id;
     else if(Type=="difficulty"&&Difficulties.Contains(Id))Next.Difficulty=Id;
-    else if(Type=="mode"&&(Id=="duel"||Id=="dummy"||Id=="drill"))Next.Mode=Id;
+    else if(Type=="mode"&&(Id=="duel"||Id=="dummy"||Id=="drill"||Id=="hunt"))Next.Mode=Id;
     else if(Type=="rounds"&&(Index==1||Index==3||Index==5))Next.Rounds=Index;
     else return false;
     const auto S=Attributes(Next);

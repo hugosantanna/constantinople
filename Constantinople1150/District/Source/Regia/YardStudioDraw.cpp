@@ -1,4 +1,5 @@
 #include "YardStudio.h"
+#include "YardHunt.h"
 #include "YardMenuPaint.h"
 
 FString FYardReview::Describe(int32 Row)const
@@ -14,6 +15,11 @@ FString FYardReview::Describe(int32 Row)const
     }
     if(Row==Reply)
     {
+        if(Test.Hunting())
+        {
+            if(V==1)return PT?TEXT("Leve"):TEXT("Light");
+            if(V==2)return Test.Spells.FindChecked(Test.Fighters[1].Spells[0]).Name(PT);
+        }
         const TCHAR* EN[]={TEXT("Still"),TEXT("Block"),TEXT("Late guard"),TEXT("Heavy"),TEXT("Live AI")};
         const TCHAR* BR[]={TEXT("Parado"),TEXT("Bloqueio"),TEXT("Guarda tardia"),TEXT("Pesado"),TEXT("IA ativa")};
         return PT?BR[V]:EN[V];
@@ -95,7 +101,10 @@ void FYardReview::Draw(AHUD& HUD,UCanvas& C)const
     P.End(PT?TEXT("F7   Sair"):TEXT("F7   Exit"),X+Wide-23,V+88,19,Accent,115);
     const float Box=W-383;
     P.Cut(Box,25,347,61,Fade(Ink,.94f),Fade(Ink,.86f),8);
-    P.Mid(FlashTime>0?Message:(PT?TEXT("Simulação   ·   Treino sem prêmios"):TEXT("Simulation   ·   No rewards")),
+    const auto* Q=YardHunt::Find(Other.Creature);
+    const FString Status=Q?Q->Name(PT)+(PT?TEXT("   ·   Estudo"):TEXT("   ·   Study")):
+        FString(PT?TEXT("Simulação   ·   Treino sem prêmios"):TEXT("Simulation   ·   No rewards"));
+    P.Mid(FlashTime>0?Message:Status,
           Box+173,55,19,FlashTime>0?Up:Ivory,322);
     P.Flush();
 }

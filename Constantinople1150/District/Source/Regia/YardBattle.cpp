@@ -1,4 +1,5 @@
 #include "Yard.h"
+#include "YardHunt.h"
 #include "YardAudio.h"
 #include "Engine/World.h"
 
@@ -7,6 +8,8 @@ void FYard::Event(FName Kind,int32 Side,float Damage,FName Type,bool Critical,FN
     const FYardFighter& A=Fighters[Side];
     const FYardFighter& B=Fighters[1-Side];
     FYardEvent E;
+    E.Creature=A.Creature;
+    E.VictimCreature=B.Creature;
     E.Kind=Kind;E.Actor=Side;E.Target=1-Side;E.Action=A.Action.Kind;E.Weapon=A.Weapon();
     E.Shield=B.Shield();E.Spell=A.Action.Spell;E.Seed=++Serial;
     if(!Action.IsNone()){E.Action=Action;E.Spell=Spell;}
@@ -71,7 +74,7 @@ void FYard::PrepareRound()
     LastSeen=-10.f;AICycle=0;
     FYardProfile Other=Profile;
     Other.Locked=false;
-    Trial(Other,"build",Profile.Trainer);
+    Trial(Other,"build",Hunting()?FName("warden"):Profile.Trainer);
     if(Profile.Mode=="drill")Trial(Other,"build","warden");
     const bool Ranged=Items.FindChecked(Profile.Gear.FindRef("weapon")).Family=="bow"||
         Items.FindChecked(Other.Gear.FindRef("weapon")).Family=="bow";
@@ -84,6 +87,8 @@ void FYard::PrepareRound()
         A=FYardFighter{};
         static_cast<FYardProfile&>(A)=Side?Other:Profile;
         A.Side=Side;A.Stats=Attributes(A);A.Clock=Clock;
+        if(Side&&Hunting())
+            if(const auto* Q=YardHunt::Find(Profile.Quarry))YardHunt::Prepare(A,*Q,Profile.Difficulty);
         A.Feet=Centre+Axis*(Start*(Side?.5:-.5));
         A.Yaw=(Side?180.f:0.f)+Bearing;
         A.HP=A.Stats.HP;A.Mana=A.Stats.Mana;A.Stamina=A.Stats.Stamina;A.Poise=A.Stats.Poise;
@@ -324,13 +329,15 @@ void FYard::CheckRound()
 void FYard::Settle()
 {
     Phase="over";Page="result";
-    if(Profile.Mode=="duel")
+    if(Profile.Mode=="duel"||Hunting())
     {
         if(Winner==0)
         {
             Wins=FMath::Min(Wins+1,1000000);
             const int32 Prize=Profile.Difficulty=="easy"?8:Profile.Difficulty=="expert"?24:15;
-            WonCoins=FMath::Min(99999-Profile.Coins,Prize*((Profile.Rounds+1)/2));
+            const bool First=Hunting()&&!Seals.Contains(Profile.Quarry);
+            if(First)Seals.Add(Profile.Quarry);
+            WonCoins=FMath::Min(99999-Profile.Coins,Prize*((Profile.Rounds+1)/2)+(First?12:0));
             Profile.Coins+=WonCoins;
         }
         else Losses=FMath::Min(Losses+1,1000000);

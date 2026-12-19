@@ -1,5 +1,6 @@
 #include "YardMenu.h"
 #include "Yard.h"
+#include "YardHunt.h"
 #include "YardArms.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
@@ -255,7 +256,11 @@ void FYardMenu::Activate(FYard& Game,FTarget T)
     }
     if(T.Op=="slot"){SpellSlot=T.Index;Focus=T;return;}
     const FTarget Control=T;
-    if(T.Op=="cycle")
+    if(T.Op=="cycle"&&Game.Hunting())
+    {
+        T={"quarry",YardHunt::Cycle(Game.Profile.Quarry,T.Index)};
+    }
+    else if(T.Op=="cycle")
     {
         TArray<FName> Keys;
         for(const auto& Pair:Game.Builds)Keys.Add(Pair.Key);
@@ -266,8 +271,13 @@ void FYardMenu::Activate(FYard& Game,FTarget T)
     const auto Before=Selected;
     if(Execute(Game,T))
     {
+        if(T.Op=="quarry"||(T.Op=="mode"&&T.Id=="hunt"))
+        {
+            Game.PreviewZoom=1.f;Game.PreviewYaw=0.f;
+            Game.Feedback=0;
+        }
         if(T.Op=="buy"&&Game.Profile.Owned.Contains(T.Id))Market=false;
-        Refresh(Game,Before);
+        Refresh(Game,T.Op=="quarry"||(T.Op=="mode"&&T.Id=="hunt")?Game.Profile.Build:Before);
         if(Control.Op=="cycle"||Control.Op=="mode"||Control.Op=="rounds"||Control.Op=="difficulty")
             Focus=Control;
         if(T.Op=="remove")
@@ -377,6 +387,16 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
     if(Press(EKeys::F)||Press(EKeys::Gamepad_FaceButton_Top))
     {
         Activate(Game,{"fight",NAME_None});
+        return true;
+    }
+    if(Tab=="train"&&Press(EKeys::H))
+    {
+        Activate(Game,{"mode",Game.Hunting()?FName("duel"):FName("hunt")});
+        return true;
+    }
+    if(Tab=="train"&&Game.Hunting()&&(Press(EKeys::LeftBracket)||Press(EKeys::RightBracket)))
+    {
+        Activate(Game,{"cycle",NAME_None,Press(EKeys::LeftBracket)?-1:1});
         return true;
     }
     if(Tab=="gear"&&(Press(EKeys::R)||Press(EKeys::Gamepad_RightThumbstick)))

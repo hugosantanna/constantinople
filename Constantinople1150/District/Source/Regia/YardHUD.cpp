@@ -1,5 +1,6 @@
 #include "YardHUD.h"
 #include "Yard.h"
+#include "YardHunt.h"
 #include "YardMenuPaint.h"
 #include "YardMenuArt.h"
 
@@ -44,6 +45,7 @@ struct FPanel : FPaint
     }
     FString Trainer()const
     {
+        if(const auto* Q=YardHunt::Find(Foe.Creature))return Q->Name(PT);
         if(Game.Profile.Mode=="dummy")return T(TEXT("Practice target"),TEXT("Alvo de treino"));
         const auto* Build=Game.Builds.Find(Foe.Build);
         const FString Name=T(TEXT("Leon"),TEXT("Leão"));
@@ -241,7 +243,8 @@ struct FPanel : FPaint
     {
         Gradient(0,0,W,138,Fade(Night,.83f),Fade(Night,0));
         Label(Title(),31,31,24,Gold,278);
-        const FString Mode=Game.Profile.Mode=="dummy"?T(TEXT("Target"),TEXT("Alvo")):
+        const FString Mode=Game.Hunting()?T(TEXT("Hunt"),TEXT("Caçada")):
+            Game.Profile.Mode=="dummy"?T(TEXT("Target"),TEXT("Alvo")):
             Game.Profile.Mode=="drill"?T(TEXT("Drill"),TEXT("Exercício")):T(TEXT("Duel"),TEXT("Duelo"));
         const FString Round=T(TEXT("Round "),TEXT("Rodada "))+FString::Printf(TEXT("%d / %d"),
             Game.Round,FMath::Max(1,Game.Profile.Rounds));
@@ -429,7 +432,7 @@ struct FPanel : FPaint
             if(E.Kind=="block")LineText=T(TEXT("Blocked"),TEXT("Bloqueio"));
             else if(E.Kind=="parry")
             {
-                LineText=E.Target?T(TEXT("Leon parried"),TEXT("Leão aparou")):T(TEXT("Parry"),TEXT("Aparou"));
+                LineText=E.Target?(Game.Hunting()?T(TEXT("Deflected"),TEXT("Desviado")):T(TEXT("Leon parried"),TEXT("Leão aparou"))):T(TEXT("Parry"),TEXT("Aparou"));
                 Tone=E.Target?Down:Up;
             }
             else if(E.Kind=="break")
@@ -483,6 +486,19 @@ struct FPanel : FPaint
 
     FString Coaching()const
     {
+        if(const auto* Q=YardHunt::Find(Foe.Creature))
+        {
+            if(Game.Winner!=0)return Q->Hint(PT);
+            // Four fragments of one invented dockside story.
+            if(Q->Id=="ferryman")return T(TEXT("A brass fare rolls from his fist. A tiny crown marks one face."),
+                TEXT("Uma moeda de latão cai da mão dele. Há uma coroa na face."));
+            if(Q->Id=="sentinel")return T(TEXT("Inside the empty helm, a child has drawn a boat in charcoal."),
+                TEXT("No elmo vazio, uma criança desenhou um barco com carvão."));
+            if(Q->Id=="gryphon")return T(TEXT("One blue tile falls loose. Under it, steps lead down to water."),
+                TEXT("Uma peça azul se solta. Debaixo dela, degraus levam à água."));
+            return T(TEXT("The cistern falls quiet. A girl on the far bank asks for her fare."),
+                TEXT("A cisterna se cala. Na outra margem, uma menina pede a passagem."));
+        }
         const auto& R=Game.Record[0];
         if(Game.Profile.Mode=="drill"&&Game.Passes>=5)
             return T(TEXT("Five clean defences. Try the same timing in a duel."),
@@ -567,6 +583,8 @@ struct FPanel : FPaint
                 T(TEXT(" coins"),TEXT(" moedas"));
         else if(Game.Profile.Mode=="drill")Note=T(TEXT("Drill complete"),TEXT("Treino concluído"));
         else Note=Game.Difficulties.FindChecked(Game.Profile.Difficulty).Name(PT);
+        if(!Pause&&Won&&Game.Hunting())Note+=T(TEXT("    /    Seals   "),TEXT("    /    Selos   "))+
+            FString::FromInt(Game.Seals.Num())+TEXT(" / ")+FString::FromInt(YardHunt::All().Num());
         Mid(Note,MidX,Y+204,21,Pause?Gold:Mist,598);
         Rule(X+35,Y+235,592);
         if(Review)

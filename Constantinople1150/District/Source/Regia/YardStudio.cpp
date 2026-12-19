@@ -1,5 +1,6 @@
 #include "YardStudio.h"
 #include "YardArms.h"
+#include "YardHunt.h"
 #include "YardEffects.h"
 
 const FYardReview::FSetting FYardReview::Options[Count]={
@@ -9,7 +10,7 @@ const FYardReview::FSetting FYardReview::Options[Count]={
     {TEXT("damage"),TEXT("Weapon damage"),TEXT("Dano da arma"),25,250,5,100},
     {TEXT("piercing"),TEXT("Pierce bonus"),TEXT("Perfuração extra"),-50,75,5,0},
     {TEXT("speed"),TEXT("Weapon speed"),TEXT("Velocidade"),50,175,5,100},
-    {TEXT("armor"),TEXT("Leon’s armour"),TEXT("Armadura de Leão"),0,300,10,100},
+    {TEXT("armor"),TEXT("Target armour"),TEXT("Armadura do alvo"),0,300,10,100},
     {TEXT("effort"),TEXT("Stamina cost"),TEXT("Custo de vigor"),20,200,5,100},
     {TEXT("magic"),TEXT("Spell power"),TEXT("Poder mágico"),25,250,5,100},
     {TEXT("tempo"),TEXT("Playback"),TEXT("Reprodução"),5,150,5,50},
@@ -28,7 +29,8 @@ void FYardReview::Start(const FYard& Live)
     Test.Portuguese=Live.Portuguese;
     Base=Live.Page=="menu"?Live.Profile:static_cast<const FYardProfile&>(Live.Fighters[0]);
     Base.Locked=false;
-    Base.Mode="duel";
+    Base.Mode=Live.Hunting()?"hunt":"duel";
+    Base.Quarry=Live.Profile.Quarry;
     Base.Rounds=1;
     Test.SetSite(Live.Site);
     Defaults();
@@ -41,6 +43,13 @@ void FYardReview::Defaults()
     for(int32 K=0;K<Count;++K)Values[K]=Options[K].Default;
     const FYardItem& W=Test.Items.FindChecked(Base.Gear.FindRef("weapon"));
     Values[Distance]=W.Family=="bow"?565.f:FMath::Clamp(5.f*FMath::RoundToFloat((W.Reach-18.f)/5.f),115.f,235.f);
+    if(Base.Mode=="hunt")
+    {
+        Values[Move]=4; // The visitor guards while the new opponent strikes.
+        Values[Reply]=3;
+        Values[Distance]=FMath::Max(Values[Distance],YardHunt::Spacing(Base.Quarry));
+        Values[Distance]=5.f*FMath::CeilToFloat(Values[Distance]*.2f);
+    }
     Rewind=true;
 }
 
@@ -83,7 +92,7 @@ void FYardReview::Seek(int32 To)
         A.Stats.Cost*=.01f*Values[Effort];
         A.Stats.SpellPower*=.01f*Values[Power];
         B.Stats.Armor*=.01f*Values[Armor];
-        Test.Range=Values[Distance];
+        Test.Range=Base.Mode=="hunt"?FMath::Max(Values[Distance],YardHunt::Spacing(Base.Quarry)):Values[Distance];
         const FVector Offset=A.Facing()*(.5f*Test.Range);
         A.Feet=Test.Centre-Offset;
         B.Feet=Test.Centre+Offset;
@@ -102,7 +111,12 @@ void FYardReview::Seek(int32 To)
             if(Action!=4)A.Queue(Action<5?Keys[Action]:Base.Spells[Action-5]);
         }
         A.Block=Action==4&&Frame>=36&&Frame<174;
-        B.Block=React==1||(React==2&&Frame>44&&Frame<142);
+        if(Test.Hunting())
+        {
+            if(Frame==12&&React==1)B.Queue("light");
+            if(Frame==12&&React==2)B.Queue(Test.Fighters[1].Spells[0]);
+        }
+        else B.Block=React==1||(React==2&&Frame>44&&Frame<142);
         if(React==3&&Frame==12)B.Queue("heavy");
         Test.Advance(1.f/120.f,React==4);
         ++Frame;
@@ -113,9 +127,10 @@ void FYardReview::Seek(int32 To)
 void FYardReview::Aim(float Aspect)
 {
     const FVector A=Test.Fighters[0].Feet,B=Test.Fighters[1].Feet;
-    const FVector Target=(A+B)*.5+FVector(0,0,97);
+    const bool Wings=Test.Fighters[1].Creature=="gryphon";
+    const FVector Target=(A+B)*.5+FVector(0,0,Wings?123.:97.);
     Test.Lens=Values[Lens];
-    const double Span=FMath::Max(298.*FMath::Max(1.f,Aspect),FVector::Dist2D(A,B)+222.);
+    const double Span=FMath::Max((Wings?406.:Test.Hunting()?328.:298.)*FMath::Max(1.f,Aspect),FVector::Dist2D(A,B)+222.);
     const double Radius=Span/(2*FMath::Tan(FMath::DegreesToRadians(.5*Test.Lens)));
     const FRotator Heading(0,(B-A).Rotation().Yaw+Values[Angle],0);
     Test.Eye=Target-Heading.Vector()*Radius+FVector(0,0,Values[Height]-97.);

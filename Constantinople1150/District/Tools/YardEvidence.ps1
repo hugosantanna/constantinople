@@ -5,7 +5,7 @@
 # .\YardEvidence.ps1 -Shot TestVisit -Group Archive -AllowPreMangana
 [CmdletBinding(DefaultParameterSetName='Review')]
 param(
-    [Parameter(Mandatory)][ValidateSet('Check','TestPad','TestVisit','TestBench','TestKnot','TestGalata')][string]$Shot,
+    [Parameter(Mandatory)][ValidateSet('Check','TestPad','TestVisit','TestBench','TestKnot','TestGalata','TestHunt')][string]$Shot,
     [Parameter(Mandatory,ParameterSetName='Review')][ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group,
     [Parameter(Mandatory,ParameterSetName='File')][string]$ResultFile,
     [Parameter(Mandatory,ParameterSetName='Report')][AllowEmptyCollection()][string[]]$Report,
@@ -59,6 +59,7 @@ if($Shot -eq 'Check'){
     # package can report 292 checks and omit the uncut rehearsal.
     foreach($pattern in @(
         '^Yard menu: .+ passed\.$','^Yard audio cases=[1-9]\d* .+ stereo=1 repeat=1$',
+        '^Hunt audio cases=([3-9]\d|\d{3,}) distinct=1 timing=1$',
         '^Combat study: .+ passed\.$','^Blue Knot: .+ passed\.$',
         '^Blue Knot balance geometry: [1-9]\d* triangles in [1-9]\d* sections\.$',
         '^Blue Knot threads geometry: [1-9]\d* triangles in [1-9]\d* sections\.$',
@@ -112,7 +113,33 @@ if($Shot -eq 'Check'){
     }
     if($seen.Count -ne $needed){Stop-YardReview "Expected $needed distinct duels, found $($seen.Count)."}
     if($wins -ne $victories){Stop-YardReview "Summary claims $victories attacker wins, found $wins."}
-    Write-Output "Verified $count checks, $needed finished matchups, both courts and the duel rehearsal in $ResultFile"
+    $catalogue=Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $District 'Source/Regia/YardHunt.cpp')
+    $species=@([regex]::Matches($catalogue,'(?m)^\s*\{\s*"(\w+)"\s*,\s*"\w+"\s*,\s*"\w+"') |
+        ForEach-Object {$_.Groups[1].Value})
+    if($species.Count -lt 4 -or @($species|Sort-Object -Unique).Count -ne $species.Count){
+        throw 'Cannot identify the species in YardHunt.cpp. Check the roster layout.'
+    }
+    $expectedHunts=$levels.Count*$classes.Count*$species.Count
+    $hunts=@{}
+    $players=0
+    foreach($row in ($lines -cmatch '^hunt ')){
+        if($row -notmatch '^hunt (\w+) (\w+) (\w+) \d+(?:\.\d+)? winner=([01]) moves=[1-9]\d*$' -or
+           $Matches[1] -notin $levels -or $Matches[2] -notin $classes -or $Matches[3] -notin $species){
+            Stop-YardReview "Unexpected or unfinished hunt '$row'."
+        }
+        $key="$($Matches[1]) $($Matches[2]) $($Matches[3])"
+        if($hunts.ContainsKey($key)){Stop-YardReview "Duplicate hunt '$key'."}
+        if($Matches[4] -eq '0'){$players++}
+        $hunts[$key]=$true
+    }
+    if($hunts.Count -ne $expectedHunts){Stop-YardReview "Expected $expectedHunts distinct hunts, found $($hunts.Count)."}
+    $summary=@($lines -match '^huntChecks=')
+    if($summary.Count -ne 1 -or
+       $summary[0] -notmatch "^huntChecks=([1-9]\d*) hunts=$expectedHunts finished=$expectedHunts hunterWins=$players$" -or
+       [int]$Matches[1] -lt 2*$expectedHunts -or $players -le 0 -or $players -ge $expectedHunts){
+        Stop-YardReview 'Missing or inconsistent hunt summary.'
+    }
+    Write-Output "Verified $count checks, $needed duels, $expectedHunts hunts, both courts and the duel rehearsal in $ResultFile"
     return
 }
 
@@ -123,6 +150,7 @@ $entry=@{
     TestPad='void\s+FYardMenu::TestPad\s*\([^)]*\)'
     TestVisit='else\s+if\s*\(\s*Visit\s*\)'
     TestGalata='else\s+if\s*\(\s*FilmShot\s*==\s*"TestGalata"\s*\)'
+    TestHunt='else\s+if\s*\(\s*FilmShot\s*==\s*"TestHunt"\s*\)'
     TestBench='else\s+if\s*\(\s*FilmShot\s*==\s*"TestBench"\s*\)'
     TestKnot='else\s+if\s*\(\s*FilmShot\s*==\s*"TestKnot"\s*&&\s*Journal\s*\)'
 }

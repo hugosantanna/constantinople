@@ -4,6 +4,8 @@ This is an optional action RPG in [Regia](../District/Regia.uproject), the Unrea
 
 ## First three minutes
 
+For the [four fictional hunts](Hunts.md), start with `Develop.cmd Hunt` or enter the yard from the city, press **4** and choose **Hunt**. Turn the portrait with **A/D**, change creatures with **[** and **]**, then press **F**.
+
 1. With the map imported, run `Develop.cmd Compile` after pulling C++ changes, then `Develop.cmd Yard`. You can also run `Develop.cmd Play` and press **B** on foot when your hands are free. Close the guide or finish your transaction first. A Windows package accepts `Regia.exe -BronzeYard`.
 2. Keep the Warden's sword and kite shield. Press **4** and choose a single round against the Breaker on Apprentice. Choose **Target** for stationary practice or **Drill** to read an incoming cut. Press **F** to begin.
 3. Move in with **W** and hold **right mouse** early to block. Release, then bring up the guard just before a swing lands. A timed parry opens a counterattack. Strike with **left mouse**. A heavy cut costs more stamina and commits the fighter for longer.
@@ -24,6 +26,7 @@ This is an optional action RPG in [Regia](../District/Regia.uproject), the Unrea
 | Turn and zoom the outfit | Drag and wheel over the actor, or A/D and W/S | Move the right stick sideways to turn or up and down to zoom |
 | Focus on the selected piece | R or Inspect. Pull back with Esc or right click | Click right stick (R3). Pull back with B |
 | Change ground | Y or training menu | Training menu |
+| Choose a creature | 4, H and the bracket keys | Training, Hunt, then the bestiary arrows |
 | Start | F | Y |
 | Move relative to Leon | WASD | Left stick |
 | Strike, draw, release | Left mouse or Z, hold and release for a bow | Right trigger |
@@ -77,6 +80,7 @@ The check uses the current imported level. For each training ground it casts dow
 $yard = '.\Constantinople1150\District\Tools\Yard.ps1'
 & $yard -Shot Check
 & $yard -Shot TestVisit -Frames 360 -Step 15
+& $yard -Shot TestHunt -Frames 432 -Step 6
 & $yard -Shot TestPad -Frames 360 -Step 15
 & $yard -Shot TestBench -Frames 420 -Step 15
 & $yard -Shot TestKnot -Frames 1190 -Step 30
@@ -99,6 +103,8 @@ $yard = '.\Constantinople1150\District\Tools\Yard.ps1'
 For a framing check, repeat `Fitting` at 1920×1080, 1280×960 and 2240×960 using `-Width` and `-Height`. Start with the full figure at frame 0. Compare frames 30, 60, 105, 135, 180, 210, 255 and 285. Check that the shield rim clears both hand labels, the camera follows the visible bracer and the nearer toe clears the camera controls. The camera uses a fixed vertical field of view. The space between the body icons limits how close it can move at default zoom.
 
 ## Code map
+
+- [Hunt](../District/Source/Regia/YardHunt.cpp) owns species, decisions and weaknesses. [Creature](../District/Source/Regia/YardCreature.cpp) translates the same combat clock into articulated local poses. [Hunt tests](../District/Source/Regia/YardHuntTest.cpp) exercise the encounters and separate hunting seals.
 
 - [DistrictMode](../District/Source/Regia/DistrictMode.cpp) owns entry and return. [Yard](../District/Source/Regia/Yard.cpp) owns input, camera and pause snapshots.
 - [Journal](../District/Source/Regia/YardJournal.cpp) listens for a greeting, a receipt and a completed trial. [Text](../District/Source/Regia/YardJournalText.cpp) contains both languages. The journal grants its seal independently of the equipment save.
