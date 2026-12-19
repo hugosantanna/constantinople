@@ -79,9 +79,11 @@ Press **E** at any of the 18 bronze book stands. The guide tells you what stood 
 | --- | --- |
 | [![Hagia Sophia guide panel explaining the dome collapse and the surviving piers](Constantinople1150/Preview/GuideSophia89.png)](Constantinople1150/Preview/GuideSophia89.png?raw=true) | [![Augustaion guide panel describing the bronze horseman and the conjectural paving](Constantinople1150/Preview/GuideSquare89.png)](Constantinople1150/Preview/GuideSquare89.png?raw=true) |
 
-### Chronicle · Browser game in development
+### Chronicle and Bronze Yard
 
-[Maurício Mota](https://github.com/maulmota) is developing [Chronicle](Constantinople1150/Chronicle/README.md), a browser game that uses the same district for a fictional investigation that begins with a disputed loaf. Follow the [Windows setup](DEVELOPMENT.md), run `Develop.cmd PrepareRPG` once, then `Develop.cmd RPG`. In play, open **F3 → Sky** to bring a [passing shower](Constantinople1150/Docs/ChronicleWeather.md) over the Mese. These stories and weather controls run in the browser.
+[Maurício Mota](https://github.com/maulmota) created [Chronicle](Constantinople1150/Chronicle/README.md), a browser prototype that uses the same district for a fictional investigation that begins with a disputed loaf. Follow the [Windows setup](DEVELOPMENT.md), run `Develop.cmd PrepareRPG` once, then `Develop.cmd RPG`. In play, open **F3 → Sky** to bring a [passing shower](Constantinople1150/Docs/ChronicleWeather.md) over the Mese. These stories and weather controls run in the browser.
+
+**Bronze Yard** brings duels, equipment, spells and training into Unreal. Browse [Mota’s development snapshot](https://github.com/hugosantanna/constantinople/tree/5034ff98eb5aacf82c349b2765d3cb8a16804232/Constantinople1150/District/Source/Regia) or inspect the [review script](https://github.com/hugosantanna/constantinople/blob/5034ff98eb5aacf82c349b2765d3cb8a16804232/Constantinople1150/District/Tools/Yard.ps1). Build 89 predates these features.
 
 ## Building the rest of the city
 
