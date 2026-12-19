@@ -137,7 +137,7 @@ void ADistrictMode::BeginPlay()
         FilmFolder=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("DistrictReview/Yard")/Group/Take);
         IFileManager::Get().MakeDirectory(*FilmFolder,true);
     }
-    bAvatarTest=bInspect&&(Test==TEXT("Shoulder")||Test==TEXT("MarketShoulder")||Test==TEXT("WellWalk")||Test==TEXT("BreadWalk")||Test==TEXT("Lantern")||Test==TEXT("LightDesk")||Test==TEXT("BreadTrade")||Test==TEXT("WalkFilm")||Test==TEXT("AvatarRun")||Test==TEXT("Flight")||Test==TEXT("CloakLight")||FParse::Param(FCommandLine::Get(),TEXT("Shoulder")));
+    bAvatarTest=bInspect&&(Test==TEXT("Shoulder")||Test==TEXT("HeadlandShoulder")||Test==TEXT("MarketShoulder")||Test==TEXT("WellWalk")||Test==TEXT("BreadWalk")||Test==TEXT("Lantern")||Test==TEXT("LightDesk")||Test==TEXT("BreadTrade")||Test==TEXT("WalkFilm")||Test==TEXT("AvatarRun")||Test==TEXT("Flight")||Test==TEXT("CloakLight")||FParse::Param(FCommandLine::Get(),TEXT("Shoulder")));
     bEyeProof=bInspect&&!bAvatarTest&&!FParse::Param(FCommandLine::Get(),TEXT("ProfileWalk"));
     if(FPlatformProperties::RequiresCookedData()&&!GUsingNullRHI&&!UseNanite(GMaxRHIShaderPlatform))
     {
@@ -169,20 +169,25 @@ void ADistrictMode::BeginPlay()
     Acoustics=NewObject<URegiaAcoustics>(this);
     Acoustics->Open(this,bInspect&&!bBenchmark,(bInspect||bFilm)&&FParse::Param(FCommandLine::Get(),TEXT("ReviewMix")));
     for(TActorIterator<APointLight> It(GetWorld());It;++It)
-        if(It->ActorHasTag(TEXT("Oil"))||It->ActorHasTag(TEXT("Vesper")))
+        if(It->ActorHasTag(TEXT("Oil"))||It->ActorHasTag(TEXT("Vesper"))||
+           It->ActorHasTag(TEXT("HouseLamp"))||It->ActorHasTag(TEXT("DoorLamp")))
         {
             Lamps.Add(*It);
             LampOutputs.Add(It->GetLightComponent()->Intensity);
-            DuskOnly.Add(It->ActorHasTag(TEXT("Vesper"))?1:0);
+            LampUses.Add(It->ActorHasTag(TEXT("HouseLamp"))?ELampUse::House:
+                         It->ActorHasTag(TEXT("DoorLamp"))?ELampUse::Door:
+                         It->ActorHasTag(TEXT("Vesper"))?ELampUse::Vesper:ELampUse::Oil);
         }
-        else if(It->ActorHasTag(TEXT("SkyFill"))||It->ActorHasTag(TEXT("ShopDay")))
+        else if(It->ActorHasTag(TEXT("SkyFill"))||It->ActorHasTag(TEXT("ShopDay"))||It->ActorHasTag(TEXT("HouseSky")))
         {
             WindowLights.Add(*It);
-            ShopLights.Add(It->ActorHasTag(TEXT("ShopDay"))?1:0);
+            ShopLights.Add(It->ActorHasTag(TEXT("HouseSky"))?2:It->ActorHasTag(TEXT("ShopDay"))?1:0);
             DaylightOutputs.Add(It->GetLightComponent()->Intensity);
         }
     for(TActorIterator<AActor> It(GetWorld());It;++It)
         if(It->ActorHasTag(TEXT("Wick"))) Wicks.Add(*It);
+        else if(It->ActorHasTag(TEXT("HouseGlow"))) HouseGlows.Add(*It);
+        else if(It->ActorHasTag(TEXT("DoorWick"))) DoorWicks.Add(*It);
         else if(It->ActorHasTag(TEXT("Interpretation"))){Guides.Add(*It);It->SetActorHiddenInGame(bInspect);}
     bSignsHidden=bInspect;
     for(TActorIterator<AActor> It(GetWorld());It;++It)
@@ -245,7 +250,7 @@ void ADistrictMode::BeginPlay()
         for(auto& Item:Obj->GetArrayField(TEXT("stops")))
         {
             const auto& Args=Item->AsArray();
-            if(Args.Num()!=9 && Args.Num()!=10){Finish(false,TEXT("Invalid stop"));return;}
+            if(Args.Num()<9 || Args.Num()>11){Finish(false,TEXT("Invalid stop"));return;}
             FWaypoint W;
             W.Label=Args[0]->AsString();
             if(!ValidTestName(W.Label)){Finish(false,TEXT("Invalid shot"));return;}
@@ -254,6 +259,8 @@ void ADistrictMode::BeginPlay()
             W.Pause=Args[6]->AsNumber();
             W.Teleport=Args[7]->AsBool();
             W.Dusk=Args[8]->AsBool();
+            W.Late=Args.Num()>10&&Args[10]->AsBool();
+            if(W.Late&&!W.Dusk){Finish(false,TEXT("Late hour requires evening sky"));return;}
             if(ArchitecturalView(Test)&&(!W.Teleport||bBenchmark))
             {
                 Finish(false,TEXT("Architectural views require fixed, teleported camera stops"));
@@ -281,20 +288,6 @@ void ADistrictMode::Go(AVisitor* V,APlayerController* PC,FVector Location,FRotat
 void ADistrictMode::ResetVisitor(AVisitor* V,APlayerController* PC)
 {
     if(auto* Start=FindPlayerStart(PC))Go(V,PC,Start->GetActorLocation(),Start->GetActorRotation());
-}
-void ADistrictMode::SetLight(bool Evening)
-{
-    bNight=Evening;
-    for(int32 I=0;I<Lamps.Num();++I)
-        if(auto* Light=Lamps[I].Get())
-            Light->GetLightComponent()->SetIntensity(LampOutputs[I]*LightValue(FLightStudy::Flame)*(Evening||!DuskOnly[I]?1.f:0.f));
-    for(const auto& Wick : Wicks)
-        if(auto* Flame=Wick.Get()) Flame->SetActorHiddenInGame(!Evening);
-    for(int32 I=0; I<WindowLights.Num(); ++I)
-        if(auto* Light=WindowLights[I].Get())
-            Light->GetLightComponent()->SetIntensity(DaylightOutputs[I]*LightValue(ShopLights[I]?FLightStudy::Shop:FLightStudy::Windows));
-    SetDaylight(Evening);
-    NextLightUpdate=0;
 }
 void AVisitor::InspectLens(bool Hold,int32 Wheel,bool Cycle,float DefaultAngle,float Dt)
 {
@@ -342,7 +335,7 @@ void ADistrictMode::Move(AVisitor* V,APlayerController* PC,float Dt)
         V->bShoulder=!V->bShoulder;
         V->bResetCamera=true;
     }
-    if(Press(EKeys::L))SetLight(!bNight);
+    if(Press(EKeys::L))ChangeHour(Held(EKeys::LeftShift)||Held(EKeys::RightShift));
     if(Press(EKeys::R)||V->GetActorLocation().Z < -2100.)ResetVisitor(V,PC);
     float X=0,Y=0;
     PC->GetInputMouseDelta(X,Y);
@@ -408,6 +401,7 @@ void ADistrictMode::Tick(float Dt)
             const bool Local=!bFilm&&!FParse::Param(FCommandLine::Get(),TEXT("NoYardSave"));
             Journal->Init(Local?FPaths::ProjectSavedDir()/TEXT("HagiaSophia/BlueKnot.json"):FString(),bPortuguese);
         }
+        if(Test==TEXT("HouseHours")&&!CheckStreetClock()){Finish(false,TEXT("House clock validation failed"));return;}
         if(Test==TEXT("LightDesk")&&!TestStudy()){Finish(false,TEXT("Study validation failed"));return;}
         if(bBookmarkTest&&!TestPreferences(V)){Finish(false,TEXT("Settings validation failed"));return;}
         UE_LOG(LogTemp,Display,TEXT("REGIA visitor at %s"),*Last.ToString());
@@ -419,6 +413,10 @@ void ADistrictMode::Tick(float Dt)
         bSkipMouse=true;
     }
     Time+=Dt;
+    HourNotice=FMath::Max(0.f,HourNotice-Dt);
+    if(!bInspect&&!bFilm&&!Yard&&(!Journal||!Journal->Open)&&!bHoldTime&&!bInBackground&&
+       !bFreeze&&!bPhotograph&&!Study.bOpen&&!bMap&&!bOptions&&!bHelp)
+        AdvanceHour(Dt);
     NoticeSeconds=FMath::Max(0.f,NoticeSeconds-Dt);
     ArrivalFade=FMath::Max(0.f,ArrivalFade-Dt);
     RelicView=FMath::FInterpConstantTo(RelicView,Reading==Relic?1.f:0.f,FMath::Min(Dt,.083f),2.f);
@@ -451,11 +449,12 @@ void ADistrictMode::Tick(float Dt)
         NextLightUpdate=Time+.048f;
         for(int32 J=0;J<Lamps.Num();++J)if(auto* L=Lamps[J].Get())
         {
-            if(!bNight&&DuskOnly[J])continue;
+            const float Output=LampScale(LampUses[J]);
+            if(Output<=0.f)continue;
             if(FVector::DistSquared(L->GetActorLocation(),VisitorPosition)>FMath::Square(3800.))continue;
             const float T=Time+J*3.785f;
             const float Flicker=1.f+.043f*FMath::Sin(8.47f*T)+.023f*FMath::Sin(20.f*T);
-            L->GetLightComponent()->SetIntensity(LampOutputs[J]*LightValue(FLightStudy::Flame)*Flicker);
+            L->GetLightComponent()->SetIntensity(LampOutputs[J]*LightValue(FLightStudy::Flame)*Flicker*Output);
         }
     }
     auto Here=V->GetActorLocation();
@@ -682,7 +681,7 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
     }
     auto Here=V->GetActorLocation();
     const bool Loading=bBookmarkTest&&W.Label.StartsWith(TEXT("Restore"));
-    if(!Loading&&W.Dusk!=bNight)SetLight(W.Dusk);
+    if(!Loading&&(W.Dusk!=bNight||W.Late!=bLateNight))SetStreetHour(W.Dusk,W.Late);
     if(!bApproach)
     {
         if(Reading>=0&&(!UsePlaque(V,false,true,false)||Reading!=INDEX_NONE))
@@ -699,7 +698,7 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
         {
             if(Loading)
             {
-                if(!RestoreSpot(V,PC)||bNight!=W.Dusk||!PC->GetControlRotation().Equals(W.Rotation,.05))
+                if(!RestoreSpot(V,PC)||bNight!=W.Dusk||bLateNight!=W.Late||!PC->GetControlRotation().Equals(W.Rotation,.05))
                 {
                     Finish(false,FString::Printf(TEXT("Restore failed at %s message %d"),*W.Label,int32(Message)));return;
                 }

@@ -113,7 +113,7 @@ void ADistrictMode::FlyInput(AVisitor* V,APlayerController* PC,float Dt)
     if(Press(EKeys::T)){Land(V,PC);return;}
     if(Press(EKeys::C))bFlyCollide=!bFlyCollide;
     if(Press(EKeys::N))bFreeze=!bFreeze;
-    if(Press(EKeys::L))SetLight(!bNight);
+    if(Press(EKeys::L))ChangeHour(Held(EKeys::LeftShift)||Held(EKeys::RightShift));
     bFast=Held(EKeys::LeftShift)||Held(EKeys::RightShift);
     FlyAdjust(int32(Press(EKeys::MouseScrollUp))-int32(Press(EKeys::MouseScrollDown)));
     float X=0.f,Y=0.f;
@@ -152,8 +152,8 @@ void ADistrictMode::DescribeView(APlayerController* PC)
     const auto Facing=Camera.Rotation.GetNormalized();
     int32 Width=0,Height=0;
     PC->GetViewportSize(Width,Height);
-    const FString Note=FString::Printf(TEXT("Regia v%d\nmetres=%.4f,%.4f,%.4f\npitch=%.4f\nyaw=%.4f\nroll=%.4f\nfov=%.4f\nviewport=%d x %d\narea=%d\ndusk=%d\nflight=%d\ncollision=%d\nfrozen=%d\nhideHud=%d\n"),
-        ReviewBuild,Eye.X,Eye.Y,Eye.Z,Facing.Pitch,Facing.Yaw,Facing.Roll,double(Camera.FOV),Width,Height,Area,int32(bNight),
+    const FString Note=FString::Printf(TEXT("Regia v%d\nmetres=%.4f,%.4f,%.4f\npitch=%.4f\nyaw=%.4f\nroll=%.4f\nfov=%.4f\nviewport=%d x %d\narea=%d\ndusk=%d\nlate=%d\nflight=%d\ncollision=%d\nfrozen=%d\nhideHud=%d\n"),
+        ReviewBuild,Eye.X,Eye.Y,Eye.Z,Facing.Pitch,Facing.Yaw,Facing.Roll,double(Camera.FOV),Width,Height,Area,int32(bNight),int32(bLateNight),
         int32(bFlying),int32(bFlyCollide),int32(bFreeze),int32(bPhotograph));
     if(!FFileHelper::SaveStringToFile(Note,*(ViewFile+TEXT(".txt")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
         UE_LOG(LogTemp,Warning,TEXT("Failed to save review coordinates."));
@@ -170,7 +170,7 @@ void ADistrictHUD::DrawFlight(ADistrictMode* Mode)
     {
         const auto Eye=Mode->FlyEye*.01;
         Rows.Add(FString::Printf(TEXT("%s   /   v%d      %4.1f m/s      %s"),PT?TEXT("VOO"):TEXT("FLIGHT"),ADistrictMode::ReviewBuild,
-            Mode->ReviewSpeed(),Mode->bNight?(PT?TEXT("ANOITECER"):TEXT("DUSK")):(PT?TEXT("DIA"):TEXT("DAY"))));
+            Mode->ReviewSpeed(),Mode->bLateNight?(PT?TEXT("MADRUGADA"):TEXT("LATE NIGHT")):Mode->bNight?(PT?TEXT("ANOITECER"):TEXT("DUSK")):(PT?TEXT("DIA"):TEXT("DAY"))));
         Rows.Add(FString::Printf(TEXT("X  %.2f     Y  %.2f     Z  %.2f  m"),Eye.X,Eye.Y,Eye.Z));
         Rows.Add(FString::Printf(TEXT("%s  %.1f     %s  %.1f     FOV  %.0f"),
             PT?TEXT("Rumo"):TEXT("Yaw"),Mode->FlyFacing.Yaw,PT?TEXT("Inclin."):TEXT("Pitch"),Mode->FlyFacing.Pitch,Mode->FlyFov));

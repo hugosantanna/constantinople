@@ -194,6 +194,8 @@ def population(fresh=False):
     if extra:
         assert populate(c,PARCELS,first)==len(extra)
         views(PARCELS)
+    from headland import passers
+    passers(c)
     count=c.save()
     people=library(list(TAILORS.values())) if fresh or not (OUT/'Residents.json').exists() else prior_library()
     if fresh:bakers.pack_crew(bakers.library_folder())

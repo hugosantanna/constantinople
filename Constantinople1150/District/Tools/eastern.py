@@ -260,7 +260,11 @@ def sea_steps():
         # North and south stretches of the wall, continuous at each ramp.
         r=side
         lowwall(p,q,73.011,side*26.836,9.058,90,-.011,1.072,True)
-        segment(p,q,(73.17,side*30.857),(73.17,side*69.94),finish='OldBrick',h=3.676,doors=(1,5))
+        if side < 0:
+            from headland import passage
+            passage(p,q)
+        else:
+            segment(p,q,(73.17,side*30.857),(73.17,side*69.94),finish='OldBrick',h=3.676,doors=(1,5))
         # Meet the north housing plot and the civic compound to the south.
         if r<0:segment(p,q,(72.881,-69.7),(62.942,-69.74),finish='Blocks',h=3.66)
         for j in range(3):

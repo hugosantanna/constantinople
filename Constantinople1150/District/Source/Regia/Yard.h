@@ -134,7 +134,8 @@ struct FYard
     void ApplyNext();
     FName FromMenu;
     bool HasKept=false,SaveEnabled=true,TestOnly=false,Playback=false,Cinematic=false;
-    bool ReturnRequested=false,Cursor=false,OldNight=false,OldPhotograph=false;
+    bool ReturnRequested=false,Cursor=false,OldNight=false,OldLate=false,OldPhotograph=false;
+    float OldHourSeconds=0,OldSkyDusk=0;
     bool WasDrawing=false,Pending=false,UsingPad=false;
     float AIThink=0,AICommit=0,AIReact=0,AIShift=1,NextStrike=0,LastSeen=0,LookSide=1;
     int32 AICycle=0,Serial=0,Drill=0,Passes=0,Wins=0,Losses=0,WonCoins=0;

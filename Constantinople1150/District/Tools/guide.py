@@ -13,8 +13,8 @@ FOLDER.mkdir(parents=True,exist_ok=True)
 W,H=2048,1152
 # Canvas positions must agree with Source/Regia/Guide.cpp. Frame linear
 # transformation from floor metres. Natural church axis appears horizontal.
-ORIGIN=(1623,380)
-RES=3.56
+ORIGIN=(1534,648)
+RES=2.16
 S=2
 GOLD='#daa665';LIGHT='#f4d39d';INK='#142527';GARNET='#8f3429'
 IVORY='#f6ecd6';MUTED='#b9c7bc';RUBY='#bd5742'
@@ -96,6 +96,8 @@ def charts():
         table.append('{'+','.join('%.6f'%a for a in (*pos,pitch,yaw,*world(*xy)))+'},')
         trip.append(stop(label,*pos,pitch,yaw,1.483,True))
     writebytes(ROOT/'Source'/'Regia'/'Destinations.inl',('// Generated from Tools/guide.py\n'+'\n'.join(table)+'\n').encode())
+    projection='// Generated from Tools/guide.py\nconstexpr float MapX=%.1ff,MapY=%.1ff,PixelsPerMetre=%.4ff;\n'
+    writebytes(ROOT/'Source'/'Regia'/'MapProjection.inl',(projection%(*ORIGIN,RES)).encode())
     inspection('Landmarks',trip)
     # Flight starts at the bakery map pin. The remaining positions are
     # optical centres, in metres. The last shot repeats the first vault
@@ -184,6 +186,8 @@ def routes(g):
     dotted(g,[(-178.8,130.6)]+xy('Weavers',1,5)+[(-198.1,96.6),(-199.7,94.4),(-193.,92.3)],GARNET)
     dotted(g,[(-178.6,130.6),(-218.58,142.2)],GARNET)
     dotted(g,xy('WellHouse',0,7),GARNET)
+    from headwalk import APPROACH,ROUND
+    dotted(g,[s[1:3] for s in APPROACH+ROUND],'#385181')
 def places(g,pt):
     for i,(en,br,key,label,_,__,xy) in enumerate(stops()):
         x,y=world(*xy)
@@ -200,6 +204,25 @@ def places(g,pt):
     for xy,ab in [((-119,47),(-160,51)),((48,139),(47,181))]:
         g.line([world(*xy),world(*ab)],GOLD,1)
         g.disk(*world(*xy),2.8,GOLD)
+    from headland_plan import END
+    # A route marker is distinct from a numbered travel destination.
+    for mark,x1,y1,en,br in [
+        (END,1800,83,'Bosporus lookout','Mirante do Bósforo'),
+        ((37.,-222.),1509,158,'Chapel yard','Pátio da capela'),
+        ((44.,-182.6),1509,224,'Inn','Hospedaria'),
+        ((63.,-181.76),1800,220,'Orchard','Pomar'),
+        ((64.,-161.),1509,292,'Upper well','Poço do alto'),
+        ((87.,-140.),1800,339,'Wine shop','Taberna'),
+        ((73.17,-57.8),1800,505,'Garden gate','Portão do jardim')]:
+        a,b=world(*mark)
+        side=-1 if x1<a else 1
+        g.line([(a,b),(x1-20*side,y1),(x1-8*side,y1)],'#644733',3.3)
+        g.line([(a,b),(x1-20*side,y1),(x1-8*side,y1)],GOLD,1.6)
+        g.disk(a,b,9 if mark==END else 5,'#385181',IVORY,1.7)
+        g.text(br if pt else en,x1,y1,22,IVORY,weight=560,anchor='rm' if side<0 else 'lm')
+    g.text('RUMO AO MAR NEGRO' if pt else 'TOWARDS THE BLACK SEA',993,161,22,GOLD,weight=640,tracking=2.8)
+    g.text('Passe pelo portão do jardim e' if pt else 'Pass the garden gate and take',993,210,25,IVORY)
+    g.text('suba até o Bósforo.' if pt else 'the uphill road to the Bosporus.',993,246,25,IVORY)
     # True north relative to church axis X, bearing 123.5 degrees.
     x,y=805,178
     g.disk(x,y,60,None,'#977b53',1.2)
@@ -234,9 +257,10 @@ def plate(pt=False):
         g.key(digit(i),68,y,34)
         w=g.text(place[pt],126,y-.5,33,IVORY,weight=510)
         assert w<428,(place,w)
-    g.rule(868,67,503)
-    for y,col,ttl in [(906,RUBY,'Pelas lojas' if pt else 'By the shops'),
-                      (948,'#5ba499','Pela rua dos artesãos' if pt else 'By the artisans’ lane')]:
+    g.rule(858,67,503)
+    for y,col,ttl in [(890,RUBY,'Pelas lojas' if pt else 'By the shops'),
+                      (925,'#5ba499','Pela rua dos artesãos' if pt else 'By the artisans’ lane'),
+                      (960,'#88a7de','Rumo ao Bósforo' if pt else 'Up to the Bosporus')]:
         for x in (72,84,96,108):g.disk(x,y,4.,col)
         g.text(ttl,126,y-.5,26,MUTED)
     g.key('0 – 9',68,1011,33)
@@ -267,10 +291,12 @@ def help_card(pt):
     g.rect(24,24,938,908,None,'#846844',1)
     g.text('CONSTANTINOPLA   /   1150' if pt else 'CONSTANTINOPLE   /   1150',74,84,22,GOLD,weight=620,tracking=3.5)
     g.text('Explorar Santa Sofia' if pt else 'Explore Hagia Sophia',72,143,57,IVORY,'title',610)
+    g.key('Shift + L',535,84,32)
+    g.text('Pausar o tempo' if pt else 'Pause time',678,84,23,MUTED,weight=510)
     g.rule(201,74,837)
     entries=[
         [('W A S D','Walk','Andar'),('Mouse','Look around','Olhar ao redor'),('Shift','Run','Correr'),('Ctrl','Walk slowly','Andar devagar'),('RMB','Hold + wheel to zoom','Segure e role p/ zoom'),('R','Back to the shops','Voltar às lojas')],
-        [('M','District map','Mapa do bairro'),('0 – 9','Travel on the map','Viajar pelo mapa'),('L','Day or evening','Dia ou noite'),('Tab','Hide guides','Ocultar texto'),('P','Português','English'),('Esc','Back or quit','Voltar ou sair')]]
+        [('M','District map','Mapa do bairro'),('0 – 9','Travel on the map','Viajar pelo mapa'),('L','Change time of day','Mudar a hora'),('Tab','Hide guides','Ocultar texto'),('P','Português','English'),('Esc','Back or quit','Voltar ou sair')]]
     for i,group in enumerate(entries):
         for j,(key,en,br) in enumerate(group):
             x=74+i*438;y=253+j*60

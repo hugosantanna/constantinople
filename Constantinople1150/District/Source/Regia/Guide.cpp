@@ -17,6 +17,7 @@
 
 namespace RegiaGuide
 {
+    #include "MapProjection.inl"
     struct FDestination
     {
         double X,Y,Floor,Pitch,Yaw,PinX,PinY;
@@ -238,7 +239,7 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
         bPhotograph=bHelp=false;RestoreSpot(V,PC);return true;
     }
     if(bHelp)return true;
-    if(Press(EKeys::Gamepad_FaceButton_Top))SetLight(!bNight);
+    if(Press(EKeys::Gamepad_FaceButton_Top))ChangeHour(PC->IsInputKeyDown(EKeys::Gamepad_LeftShoulder));
     return false;
 }
 
@@ -268,12 +269,20 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
     const float X=(W-2048.f*K)*.5f,Y=(H-1152.f*K)*.5f;
     auto Notice=[&]()
     {
-        if(Mode->GlassNotice>0.f&&!Mode->bHelp&&!Mode->bMap&&!Mode->bOptions)
+        if((Mode->GlassNotice>0.f||Mode->HourNotice>0.f)&&!Mode->bHelp&&!Mode->bMap&&!Mode->bOptions)
         {
-            const float Fade=FMath::Min(1.f,Mode->GlassNotice*4.f);
-            const FString Caption=Mode->bShowInferred?
+            const float Fade=FMath::Min(1.f,FMath::Max(Mode->HourNotice,Mode->GlassNotice)*4.f);
+            FString Caption=Mode->bShowInferred?
                 (Mode->bPortuguese?TEXT("K    Mosaicos hipotéticos visíveis"):TEXT("K    Conjectural mosaics shown")):
                 (Mode->bPortuguese?TEXT("K    Mosaicos hipotéticos ocultos"):TEXT("K    Conjectural mosaics hidden"));
+            if(Mode->HourNotice>0.f)
+            {
+                const bool PT=Mode->bPortuguese;
+                Caption=Mode->bLateNight?(PT?TEXT("Madrugada"):TEXT("Late night")):
+                        Mode->bNight?(PT?TEXT("Anoitecer"):TEXT("Evening")):(PT?TEXT("Manhã"):TEXT("Morning"));
+                Caption+=Mode->bHoldTime?(PT?TEXT("    ·    Tempo pausado"):TEXT("    ·    Time paused")):
+                                         (PT?TEXT("    ·    Ciclo ativo"):TEXT("    ·    Clock running"));
+            }
             if(auto* Type=GEngine->GetMediumFont())
             {
                 float Wide=0,High=0;
@@ -321,7 +330,7 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
         if(PlayerOwner&&PlayerOwner->GetPawn())
         {
             const auto P=Mode->ReviewPosition(PlayerOwner->GetPawn());
-            const float U=1623.f+float(P.X)*.0356f,V=380.f+float(P.Y)*.0356f;
+            const float U=MapX+float(P.X)*PixelsPerMetre*.01f,V=MapY+float(P.Y)*PixelsPerMetre*.01f;
             const float Angle=float(Mode->bFlying?Mode->FlyFacing.Yaw:PlayerOwner->GetControlRotation().Yaw);
             if(U>=0&&U<=2048&&V>=0&&V<=1152)DrawTexture(Papers[Here],X+(U-40)*K,Y+(V-40)*K,80*K,80*K,0,0,1,1,
                         FLinearColor::White,BLEND_Translucent,1.f,false,Angle,FVector2D(.5,.5));
@@ -651,8 +660,8 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
     }
     if(!Mode->bFlying&&T<3.55f&&Mode->Nearby<0)return;
     const auto P=Mode->ReviewPosition(Pawn)*.01;
-    const float U=1623.f+float(P.X)*3.56f,V=380.f+float(P.Y)*3.56f;
-    const float Span=208.f,Side=202*A,Mid=W-173*A,Top=84*A;
+    const float U=MapX+float(P.X)*PixelsPerMetre,V=MapY+float(P.Y)*PixelsPerMetre;
+    const float Span=58.43f*PixelsPerMetre,Side=202*A,Mid=W-173*A,Top=84*A;
     const float X=Mid-Side*.5f,R=Side/Span;
     const float Left=FMath::Clamp(U-.5f*Span,0.f,2048.f-Span);
     const float Upper=FMath::Clamp(V-.5f*Span,0.f,1152.f-Span);
@@ -664,7 +673,7 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
     for(int32 I=0;I<SitesCount;I++)
     {
         const auto& D=Sites[I];
-        const float Dx=1623.f+3.56f*D.X-Left,Dy=380.f+3.56f*D.Y-Upper;
+        const float Dx=MapX+PixelsPerMetre*D.X-Left,Dy=MapY+PixelsPerMetre*D.Y-Upper;
         if(Dx<8||Dy<8||Dx>Span-8||Dy>Span-8)continue;
         const float Px=X+Dx*R,Py=Top+Dy*R;
         const float Q=I==Mode->Area?7.6f:6.f;

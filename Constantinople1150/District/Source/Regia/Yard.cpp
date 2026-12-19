@@ -124,6 +124,7 @@ void FYard::Start(ADistrictMode* Mode,AVisitor* V,APlayerController* PC)
     Init();
     Stage=Mode->GetWorld();
     OldNight=Mode->bNight;OldPhotograph=Mode->bPhotograph;
+    OldLate=Mode->bLateNight;OldHourSeconds=Mode->HourSeconds;OldSkyDusk=Mode->SkyDusk;
     Park=V->GetActorLocation();ParkLook=PC->GetControlRotation();
     V->GetCharacterMovement()->StopMovementImmediately();
     Mode->Intro=0;Mode->bPhotograph=false;
@@ -277,7 +278,16 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
     if(ReturnRequested)
     {
         Release();Page="off";Mode->bPhotograph=OldPhotograph;
-        Mode->SetLight(OldNight);Mode->bPortuguese=Portuguese;
+        // A training light change must not reset the walk to the start of
+        // the evening, relight a sleeping house or lose a partial sunset.
+        Mode->SetStreetHour(OldNight,OldLate);
+        Mode->HourSeconds=OldHourSeconds;
+        if(Mode->SkyDusk!=OldSkyDusk)
+        {
+            Mode->SkyDusk=OldSkyDusk;
+            Mode->RefreshStreetLighting();
+        }
+        Mode->bPortuguese=Portuguese;
         PC->SetShowMouseCursor(false);PC->SetInputMode(FInputModeGameOnly());PC->SetControlRotation(ParkLook);
         V->bResetCamera=true;
         if(Mode->Pedestrians.IsValid())Mode->Pedestrians->ShowTraveller(V->bShoulder);

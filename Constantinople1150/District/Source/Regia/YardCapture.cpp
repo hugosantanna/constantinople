@@ -348,7 +348,8 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
             if(F==At||F==At+Hold)
                 PC->InputKey(FInputKeyEventArgs::CreateSimulated(Which,F==At?IE_Pressed:IE_Released,F==At?1.f:0.f));
         };
-        Key(12,EKeys::B);Key(32,EKeys::Three);Key(46,EKeys::Two);
+        if(F==5){SetStreetHour(true,true);HourSeconds=91.25f;}
+        Key(12,EKeys::B);Key(25,EKeys::T);Key(32,EKeys::Three);Key(46,EKeys::Two);
         Key(60,EKeys::Four);Key(75,EKeys::One);Key(89,EKeys::F);
         Key(172,EKeys::W,20);Key(190,EKeys::Z);Key(210,EKeys::I);
         if(Yard){Key(226,EKeys::Escape);Key(242,EKeys::Escape);}
@@ -362,6 +363,7 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         const bool Menu=Yard&&Yard->Page=="menu";
         Check(9,!Yard,TEXT("on foot"));
         Check(23,Menu&&Yard->Tab=="gear"&&Yard->Cursor&&!Yard->SaveEnabled,TEXT("inventory"));
+        Check(30,Menu&&!bNight&&!bLateNight,TEXT("independent yard daylight"));
         Check(39,Menu&&Yard->Tab=="talents",TEXT("talents"));
         Check(52,Menu&&Yard->Tab=="spells",TEXT("spells"));
         Check(66,Menu&&Yard->Tab=="train",TEXT("trainer"));
@@ -372,8 +374,10 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         Check(234,Yard&&Yard->Page=="pause",TEXT("close inventory"));
         Check(251,Yard&&Yard->Page=="arena",TEXT("resume"));
         Check(273,!Yard&&!PC->bShowMouseCursor,TEXT("return to walk"));
+        Check(276,bNight&&bLateNight&&HourSeconds==91.25f,TEXT("restore sleeping street and clock"));
         Check(289,Menu&&Yard->Tab=="gear",TEXT("alternate entrance"));
         Check(310,!Yard&&!PC->bShowMouseCursor,TEXT("return again"));
+        if(F==311)SetStreetHour(false,false);
         Check(322,Journal&&Journal->Open&&Journal->Stage==0,TEXT("open journal"));
         Check(334,Journal&&Journal->Open&&Journal->Stage==1,TEXT("accept the case"));
         Check(351,Journal&&!Journal->Open,TEXT("close journal"));

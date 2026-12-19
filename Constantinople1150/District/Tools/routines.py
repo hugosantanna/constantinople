@@ -102,11 +102,14 @@ def origin(row):
     return Frame(None,*row['origin'])
 
 def lane_points(c,rows):
+    from headland_plan import WELL as north_well
     street=streetFrame(None)
-    well=pt(street,(-57.944,28.893))
+    upper=rows[0]['section']=='UpperWard'
+    well=north_well if upper else pt(street,(-57.944,28.893))
     entries=list(inhabitants(rows))
     doors={h['key']:pt(origin(row),h['at']['door']) for row,h,_,_ in entries}
-    positions=list(doors.values())+[pt(street,(-54.,3.8)),well]
+    market=(81.09,-160.) if upper else pt(street,(-54.,3.8))
+    positions=list(doors.values())+[market,well]
     nav=Routes(c,positions)
     assigned=[]
     details=[]
@@ -136,13 +139,16 @@ def lane_points(c,rows):
         if nav.free(call,call)<.31:call=target
         a=(number*2.4+1.76)%(2.*pi)
         water=tuple(well+np.array([math.cos(a),math.sin(a)])*1.677)
-        if nav.free(water,water)<.37:water=pt(street,(-56.3,28.67))
-        mx=rng.choice([-58.2,-53.78,-50.81,-48.52,-61.437,-55.118])
-        stall=pt(street,(mx,4.26))
-        if nav.free(stall,stall)<.36:stall=pt(street,(mx,3.057))
+        if nav.free(water,water)<.37:water=(62.21,-161.) if upper else pt(street,(-56.3,28.67))
+        if upper:
+            stall=(81.11,rng.choice([-156.47,-157.21,-158.32,-161.43,-162.58,-163.42]))
+        else:
+            mx=rng.choice([-58.2,-53.78,-50.81,-48.52,-61.437,-55.118])
+            stall=pt(street,(mx,4.26))
+            if nav.free(stall,stall)<.36:stall=pt(street,(mx,3.057))
         site={'home':(home,f.a+90,HOME),'work':(own,face,WORK),
               'well':(water,facing(water,well),WELL),
-              'market':(stall,street.a+88,MARKET),
+              'market':(stall,0. if upper else street.a+88,MARKET),
               'call':(call,origin(partner).a-90,CALL)}
         if 'yard' in h['at']:
             site['yard']=(aim('yard'),facing(aim('yard'),pt(f,h['yardCenter'])),YARD)
@@ -222,7 +228,13 @@ def lane_points(c,rows):
     return details
 
 def populate(c,rows,first):
-    people=lane_points(c,rows)
+    # Keep markets, calls and wells local. The cast is still keyed by
+    # household address in inhabitants(), independent of the route graphs.
+    groups={}
+    for row in rows:
+        if row.get('household'):groups.setdefault(row['section'],[]).append(row)
+    records={r['id']:r for group in groups.values() for r in lane_points(c,group)}
+    people=[records[m['id']] for _,_,_,m in inhabitants(rows)]
     for i,r in enumerate(people):
         c.pathway(r['id'],first+i,r['course'],facing=r['initial'],day=False,delay=r['delay'],scale=r['scale'],pace=r['pace'])
         info=c.records[-1]
