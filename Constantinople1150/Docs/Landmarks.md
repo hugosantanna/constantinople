@@ -19,6 +19,8 @@ The town plan uses [the city study](../City/Source/geography.py), its [street la
 
 ## Using the registry
 
+Run `python -X utf8 District/Tools/landmark_atlas.py` for an offline map in `District/Checks/LandmarkAtlas.html` and the matching records in `District/Checks/LandmarkRegister.json`. Open the HTML directly. Select a dot or a name, filter by treatment, or search for a source ID. Drag the map to pan and use the wheel to zoom. The map is north up, with the city's approximate coast for orientation. The inspector reports local district coordinates.
+
 Call `clear(x, y, radius)` for a circle enclosing an entire proposal. For tighter spaces use `clear_polygon(corners, padding)` and include projecting eaves. Check streets with `clear_path(centre_line, half_width)`. Touching counts as an overlap. Use `conflicts(corners, padding)` to see which protections apply. The separate terrain and existing scenery checks still apply. Keep site IDs stable.
 
 Run `python -X utf8 District/Tools/landmark_checks.py` from the project folder. Add `--walk District/Checks` after a bake. The second check samples the connected map every tenth grid cell and tests every listed resident waypoint. At the first combined development bake, all 67,257 sampled locations at 0.96 m intervals and the 248 sets of resident anchors fall within protected areas. This measures the current sample coverage only. It does not establish collision clearance or walking access beyond the district.
