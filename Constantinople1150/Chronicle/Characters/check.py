@@ -17,6 +17,7 @@ from scipy.spatial.transform import Rotation
 from contact import Article, Hands, portrait_contact, rail_contact, shaft_clearance
 from speech_check import speech
 import load_check
+import charge_check
 
 OUTPUT = Path(__file__).resolve().parents[3] / 'Work' / 'Characters'
 CAST = ('player', 'anna', 'irene', 'leon', 'zoe', 'stranger')
@@ -173,6 +174,12 @@ class File:
                     expect((values[:-1]*values[1:]).sum(1).min()>=-1.e-6,'Quaternion discontinuity')
                     quat[:,j] = values
                 else:
+                    joint = nodes[j]['name']
+                    if (self.item['kind']=='actor' and joint.startswith((
+                            'clavicle_','upperarm_','lowerarm_','hand_','thumb_','index_',
+                            'middle_','ring_','pinky_','thigh_','calf_','foot_','ball_'))):
+                        expect(close(values,nodes[j]['translation'],.00005),
+                               f'{name} detached {joint} from its parent')
                     xyz[:,j] = values
         if midpoints:
             # At the halfway point the normalized short-arc quaternion sum
@@ -296,6 +303,8 @@ class File:
         expected = set(GESTURES)
         if self.key == 'zoe':
             expected.update(('cough','lower_tablet'))
+        if self.key=='petros':
+            expected.update(charge_check.CLIPS)
         if self.key in ('player','leon'):
             expected.update(DUEL)
             expected.update('staff_'+k for k in DUEL)
@@ -304,6 +313,8 @@ class File:
         slots = ['grip_r','grip_l','eyes']+(['item'] if self.key in PRESENT else [])
         if self.key == 'zoe':
             slots.append('rope')
+        if self.key=='petros':
+            slots.extend(('palm_l','palm_r'))
         expect(slots==self.item['sockets'],'Unexpected attachment slots')
         for key in slots:
             node = self.doc['nodes'][self.nodes[key]]
@@ -357,7 +368,7 @@ class File:
                     bend = np.rad2deg(np.arccos(np.clip((a*b).sum(1)/(length(a)*length(b)),-1.,1.)))
                     expect(bend.max()<50.,f'{name} extreme wrist bend')
                 max_tip = max(max_tip,hands.test(xyz,basis,meta,article,full))
-            if name.endswith(('run','walk')):
+            if name.endswith(('run','walk')) or name=='rush':
                 expect(close(meta['seconds']*meta['speed'],meta['stride']), 'Stride mismatch')
                 stop = meta['support']
                 u = np.linspace(0.,1.,meta['frames'])
@@ -396,7 +407,7 @@ class File:
                     height = np.min(soles,axis=0)
                     expect(np.abs(height[planted]).max()<.005 and height.min()>-.003,
                            f'{name} outsole loses contact with ground')
-            if name not in DUEL:
+            if name not in DUEL or self.key=='petros':
                 continue
             grip = get('grip_r')
             shaft = basis[:,self.nodes['grip_r'],:,1]
@@ -434,6 +445,8 @@ class File:
             shell = load_check.assess(self,rest,full)
             if shell is not None:
                 line += f', sampled willow clearance ≥ {shell*1000:.1f} mm'
+        if self.key=='petros':
+            line += charge_check.assess(self,rest,full)
         if blink is not None:
             line += f', exposed eye at blink ≤ {blink:.2f} mm²'
         if opening is not None:

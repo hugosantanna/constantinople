@@ -20,11 +20,12 @@ import whiskers
 import mouth
 import tailoring
 import occupations
+import exchange
 
 SWATCHES = ('dye', 'trim', 'hose', 'leather', 'hair', 'eyes', 'accent')
 
 
-def read_cast(path=HERE / 'cast.json'):
+def read_cast(path=HERE / 'cast.json', extra=False):
     cast = json.loads(path.read_text('utf8'))
     original = {'anna', 'irene', 'leon', 'player'}
     # Early workshop exports predate the gallery and Milion scenes. Keep all
@@ -32,8 +33,12 @@ def read_cast(path=HERE / 'cast.json'):
     stock = HERE / 'cast.json'
     if set(cast) == original and path.resolve() != stock.resolve():
         cast = {**json.loads(stock.read_text('utf8')), **cast}
-    if set(cast) != original | {'zoe', 'stranger'}:
-        raise ValueError('Expected all six roles in cast.json')
+    primary = original | {'zoe','stranger'}
+    if set(cast)==primary and extra:
+        more = json.loads((HERE/'exchange.json').read_text('utf8'))
+        cast.update({key:more[key] for key in exchange.ROLES})
+    if set(cast) not in (primary,primary.union(exchange.ROLES)):
+        raise ValueError('Expected the six primary roles with or without the Exchange cast')
     for key, spec in cast.items():
         limits = {'age': (20, 77), 'height': (1.46, 1.94), 'mass': (-.44, .55),
                   'muscle': (.02, .55), 'gait': (.7, 1.2), 'gesture': (.35, 1.2),
@@ -259,11 +264,13 @@ def make_outfit(key, spec):
     rolled = key in ('anna', 'leon')
     o.exposed(rolled)
     groom.ears(o)
+    if key=='petros':
+        exchange.nose(o)
     tailoring.collar_fit(o)
     o.brows()
     o.eyeset()
     o.hairline({'player': 'curly', 'leon': 'short', 'anna': 'capped', 'irene': 'capped',
-                'zoe': 'veiled', 'stranger': 'receding'}[key])
+                'zoe': 'veiled', 'stranger': 'receding', **exchange.CUTS}[key])
     if key == 'player':
         o.whiskers(.51)
     if key == 'stranger':
@@ -308,9 +315,11 @@ def make_outfit(key, spec):
         for idx, (mat, v, w, uv, f, c, n) in enumerate(o.buffers):
             if mat == 'MadderWool':
                 o.buffers[idx] = mat, v, w, uv, f, c*boost, n
-    groom.dress(o)
+    groom.dress(o,exchange.BROWS.get(key))
     scalp.dress(o)
     whiskers.dress(o)
+    if key in exchange.ROLES:
+        exchange.dress(o,tone)
     atelier.fitted(o)
     wear(o, key)
     o.drape = occupations.Cloaked(o) if key == 'stranger' else Drape(o)
@@ -349,7 +358,7 @@ def skin_maps(o, model, age):
     model.resource['Pores_N'] = jpeg(micro)
     skin = {'player': [.97, .92, .88], 'anna': [.77, .67, .60],
             'irene': [.81, .74, .66], 'leon': [.67, .55, .46],
-            'zoe': [.782, .688, .616], 'stranger': [.591, .486, .381]}[o.name]
+            'zoe': [.782, .688, .616], 'stranger': [.591, .486, .381], **exchange.SKIN}[o.name]
     surface[material].update(color=skin, normalMap='Pores_N', normalScale=.46, rough=.7)
     surface['Cobbler'].update(rough=.63)
     surface['Lock'].update(rough=.71, normalScale=.52)

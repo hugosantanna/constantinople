@@ -1,0 +1,12 @@
+{
+  "petros": {
+    "name": {"en": "Petros", "pt": "Pedro"},
+    "trade": {"en": "Guard in Menas’s pay", "pt": "Guarda a serviço de Menas"},
+    "age": 36, "height": 1.791, "mass": 0.293, "muscle": 0.451,
+    "portrait": 2, "form": [0.759, 0.166, 0.075],
+    "features": {"head-rectangular": 0.49, "head-fat-incr": 0.21, "nose-hump-incr": 0.53, "nose-point-down": 0.175, "chin-prominent-incr": 0.35, "chin-width-incr": 0.49, "mouth-angles-up": 0.06, "mouth-lowerlip-volume-incr": 0.21},
+    "dye": "#394d5f", "trim": "#8f6941", "hose": "#65503a", "leather": "#563321",
+    "hair": "#47291d", "eyes": "#555d49", "accent": "#70412b", "hem": 0.574, "boot": 0.283,
+    "gait": 1.037, "gesture": 0.98
+  }
+}

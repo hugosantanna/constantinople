@@ -6,6 +6,7 @@ manual review. This command starts a private instance on a free loopback port.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 from pathlib import Path
 import sys
@@ -25,6 +26,8 @@ SHEETS = ('cast', 'heads', 'profile', 'back', 'shoulders', 'acting', 'faces', 'a
           'lowering', 'feeding', 'gear', 'layers', 'arms', 'wrapped_view', 'travel', 'kit',
           'brows', 'eyelids', 'hairline', 'whiskers', 'midshot', 'vowels', 'voice_profile',
           'carry', 'passing_basket', 'basket_view', 'basket_grip')
+EXTRA = {'petros': ('petros','guard_face','guard_detail','warning','rush','shove',
+                    'shove_contact','shove_pair','guard_exit')}
 
 
 def render(browser, listener, plates, scale, output):
@@ -50,7 +53,8 @@ def render(browser, listener, plates, scale, output):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('plates', nargs='*', help='all, or any of ' + ', '.join(SHEETS))
+    options = (*SHEETS,*(v for values in EXTRA.values() for v in values))
+    p.add_argument('plates', nargs='*', help='all, or any of ' + ', '.join(options))
     p.add_argument('--scale', type=float, default=1.)
     p.add_argument('--channel', choices=('chrome', 'msedge', 'chromium'), default='chrome')
     p.add_argument('--output', type=Path, default=serve.WORK/'Characters'/'QA')
@@ -60,7 +64,7 @@ def main():
         p.error('Use a scale between .25 and 2.')
     plates = SHEETS if args.plates == ['all'] else (args.plates or ['cast', 'heads', 'attack', 'grips'])
     for plate in plates:
-        if plate not in SHEETS:
+        if plate not in options:
             p.error('Unknown plate ' + plate)
     if args.library:
         folder = args.library.resolve()
@@ -68,6 +72,10 @@ def main():
                 or not (folder/'manifest.json').is_file()):
             p.error('Choose a generated library under Work/Characters')
         serve.MOUNTS['assets/characters/'] = folder
+    if args.plates==['all']:
+        manifest = serve.MOUNTS['assets/characters/']/'manifest.json'
+        ids = json.loads(manifest.read_text('utf8'))['assets']
+        plates = [*plates,*(shot for role,names in EXTRA.items() if role in ids for shot in names)]
     args.output.mkdir(parents=True, exist_ok=True)
     with serve.server() as listener, sync_playwright() as pw:
         thread = Thread(target=listener.serve_forever, daemon=True)

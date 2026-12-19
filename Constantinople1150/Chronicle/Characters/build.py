@@ -16,6 +16,8 @@ import forearm
 import fittings
 import staff
 import carry
+import charge
+import exchange
 from props import PROPS, build_prop
 from viewmodel import FirstPerson
 
@@ -26,6 +28,8 @@ def build_character(key, spec, recipe=None, folder=OUTPUT):
     forearm.equip(outfit)
     slots = sockets(outfit.rig)
     presentation.equip(outfit,slots)
+    if key=='petros':
+        charge.equip(outfit,slots)
     model.skin(outfit.rig, slots)
     hands = FirstPerson(outfit,folder) if key == 'player' else None
     clothe(outfit, model, spec, hands)
@@ -33,6 +37,8 @@ def build_character(key, spec, recipe=None, folder=OUTPUT):
     presentation.clips(outfit,model)
     staff.clips(outfit,spec,model,hands)
     carry.clips(outfit,spec,model,hands)
+    if key=='petros':
+        charge.clips(outfit,model)
     swatches = {label:spec[label] for label in SWATCHES}
     item = model.save(kind='actor', height=spec['height'], name=spec['name'], trade=spec['trade'],
                       swatches=swatches,
@@ -52,15 +58,18 @@ def main():
     parser.add_argument('--only', nargs='+', help='Space-separated IDs to rebuild, e.g. anna staff')
     parser.add_argument('--fittings',type=Path,default=HERE/'fittings.json',
                         help='Use a copy of fittings.json for player equipment')
+    parser.add_argument('--exchange',action='store_true',
+                        help='Include the later crowd at the money changer’s table')
     parser.add_argument('--output',type=Path,default=OUTPUT,
                         help='Write an independent library under Work/Characters')
     opt = parser.parse_args()
     folder = opt.output.resolve()
     if not folder.is_relative_to(OUTPUT.resolve()):
         parser.error('Choose a build directory under Work/Characters')
-    cast = read_cast(opt.cast)
+    extra = opt.exchange or any(key in exchange.ROLES for key in (opt.only or ()))
+    cast = read_cast(opt.cast, extra)
     names = (*cast, *PROPS)
-    order = (*names, 'player_view', *fittings.PIECES)
+    order = tuple(dict.fromkeys((*names,*exchange.ROLES,'player_view',*fittings.PIECES)))
     attached = {'player_view', *fittings.PIECES}
     subset = list(dict.fromkeys('player' if item in attached else item for item in opt.only or names))
     for name in subset:

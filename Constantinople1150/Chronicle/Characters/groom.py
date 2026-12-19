@@ -290,10 +290,10 @@ def lashes(o,face,style,rng):
             strands(o,'lashes',pos,joints,normal[:,None,:],radius,tint)
 
 
-def dress(o):
+def dress(o,style=None):
     replace(o,'brows','lashes')
     o.roots = []
-    style = STYLES[o.name]
+    style = style or STYLES[o.name]
     face = Shell(o.buffers[o.pieces['visible'][0]])
     rng = np.random.default_rng(stonework.seedfor(o.name+' roots'))
     brows(o,face,style,rng)

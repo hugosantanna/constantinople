@@ -84,7 +84,8 @@ def expression(p, who, t, clip):
     """Keep the facial performance separate from the jaw and neck silhouettes."""
     u = tau*t
     blink = beat(t, .253, .267, .274, .294) + beat(t, .804, .818, .823, .849)
-    smile = {'anna': .34, 'leon': .04, 'irene': .17, 'player': .09, 'zoe': -.12, 'stranger': -.04}[who]
+    smile = {'anna': .34, 'leon': .04, 'irene': .17, 'player': .09, 'zoe': -.12, 'stranger': -.04,
+             'petros': -.224}[who]
     jaw = .14 + .066 * sin(2*u+.41)
     rounding = lift = 0.
     brow = .16
@@ -131,6 +132,36 @@ def expression(p, who, t, clip):
         glance = .27*glance + 1.42 - 10.5*look
         brow -= .31
         pitch -= 3.1 + 3.3*look
+    if who=='petros':
+        # A moment of doubt before committing. Look down toward the bowl
+        # before turning the head. Keep the eyes on the mark during a rush.
+        brow -= .22
+        blink = max(blink,.085)
+        if clip in ('ready','warning','rush','shove','recover','stagger','stand_down'):
+            glance *= .088
+            pitch = -.79
+            blink = .069
+            brow = -.44
+            if clip=='warning':
+                gather = beat(t,.09,.244,.473,.864)
+                brow += .57*gather-.49*ease((t-.56)/.26)
+                jaw += .66*gather
+                pitch += 1.86*gather
+            elif clip in ('shove','stagger'):
+                onset = beat(t,.17,.37,.51,.83) if clip=='shove' else beat(t,.0,.097,.25,.61)
+                brow += onset*(.86 if clip=='stagger' else -.40)
+                blink += onset*(.69 if clip=='stagger' else .21)
+                jaw += onset*.55
+            elif clip=='stand_down':
+                brow += .92*beat(t,.07,.24,.52,.91)
+                blink += .88*beat(t,.412,.471,.487,.566)
+                glance += 5.7*beat(t,.39,.52,.74,.94)
+        if clip=='distracted':
+            inspect = beat(t,.061,.143,.563,.742)
+            glance = 12.3*inspect-6.3*beat(t,.657,.714,.776,.914)
+            pitch -= 7.4*inspect
+            brow += .54*inspect
+            blink = .09+.93*beat(t,.636,.682,.703,.752)
     for s,g in LR:
         k = p.rig.k
         corner = smile*(1.+g*.16)*np.array([.0025*g,-.0018,.0052])
@@ -219,7 +250,8 @@ def manner(o, name, t, gesture):
     who = o.name
     p = Pose(o.rig)
     u = tau*t
-    side = {'anna': -1., 'leon': 1., 'irene': 1., 'player': -1.}[who]
+    side = {'anna': -1., 'leon': 1., 'irene': 1., 'player': -1.,
+            'petros': -1.}[who]
     age = 1. if who == 'irene' else 0.
     speaking = name == 'talk'
     opening = beat(t, .036, .259, .323, .503) if speaking else 0.

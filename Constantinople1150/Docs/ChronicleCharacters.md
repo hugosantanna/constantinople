@@ -171,6 +171,28 @@ The basket hangs from `grip_r`. The grip’s local +Y points along the handle to
 
 Use `review.py carry passing_basket basket_grip basket_view` for body, handoffs, fingers and first person. [load_check.py](../Chronicle/Characters/load_check.py) samples the decoded clothing against the bowl and checks the coiled foot as it passes the edge of the counter. Use `check.py --all-frames` for the full walk, sprint and handoffs including interpolated half steps. This is a vertex test against an approximate shell. Inspect the weave, fingers and sleeves separately. For an in-game walk, run `Tools/basket.py --only public --captures` under Chronicle, using `--library` and `--output` for a separate test cast and captures.
 
+### At the exchange
+
+The six original roles build by default. Add [the exchange cast](../Chronicle/Characters/exchange.json) to a separate library for rehearsals. This includes Petros, an adult guard paid by the money changer. The game can load his GLB as the player approaches the exchange. Keep the traveller and Leon resident across the encounter. The guard has no dependency on a weapon model.
+
+```powershell
+$actors = 'Constantinople1150\Chronicle\Characters'
+$trial = 'Work\Characters\Versions\GuardStudy'
+.\.venv\Scripts\python.exe -X utf8 "$actors\build.py" --exchange --output $trial
+.\.venv\Scripts\python.exe -X utf8 "$actors\check.py" --folder $trial --all-frames
+.\.venv\Scripts\python.exe -X utf8 "$actors\review.py" petros guard_face guard_detail warning rush shove shove_contact shove_pair guard_exit --library $trial --output Work\Characters\QA\GuardStudy
+```
+
+Use `build.py --only petros --output $trial` to update a complete trial. Rebuild the entire library after changing shared body or animation code. A partial build preserves other manifest entries and cannot update those files. The short belted tunic, lower leg coverings and outdoor cap draw on the [Exploring Byzantium overview of dress](https://exploringbyzantium.gr/EKBMM/Page?id=42&lang=en&level=3&name=ypomeleti&sub=545). His rolled cap, three fastenings, punched belt, auburn beard and healed nose are our character design. Petros has no official uniform. Use manuscript images with care. The [Madrid Skylitzes](https://www.sussex.ac.uk/byzantine/research/skylitzes) was made in twelfth-century Sicily and illustrates earlier events.
+
+[charge.py](../Chronicle/Characters/charge.py) poses both hands and feet relative to a stationary root. The host controls travel and the recipient’s reaction. Read the exact seconds and positions from the GLB’s manifest entry, especially after editing height.
+
+* Begin with `ready`. In `warning` the left palm rises to a stop at `hold` (0.49 s). Lock direction at `lock` (0.743 s), finish the 1.05 s warning, then loop `rush`. At normal playback Petros travels 2.628 m per 0.646 s cycle. Scale playback with horizontal speed.
+* Start `shove` with actors facing one another about 0.94 m apart on level ground. Keep their roots within 3 cm of that separation until `contact` (0.34 s). The `palm_l` and `palm_r` sockets mark the pads. Local +Z is the pressure direction and +Y points toward the fingertips. The `impact` block gives the radius and left and right centres in actor space. The current hands reach 0.795 and 0.803 m forward, 1.286 and 1.326 m above the ground. The remaining gap to the other root allows for the depth of a clothed chest. Check the actual paired pose in `shove_pair` before changing spacing.
+* On a parry, cut at contact into `stagger` (1 s). Otherwise finish the 0.78 s shove and play `recover` (0.8 s). Both return to `ready`. Use `distracted` for a glance down toward Leon’s bowl, or `stand_down` (1.75 s) to lower both hands and restore the conversational stance.
+
+[charge_check.py](../Chronicle/Characters/charge_check.py) decodes the exported skin, measures pressure markers against palm triangles, and checks the lowest boot on planted poses through transitions. Rehearse bent and straight fingers separately. A correct palm target can still put a thumb through the receiver. When replacing the arms of a running pose, clear the old upper-body solve first. Keeping stale translations stretched the thumbs while the wrist path looked correct.
+
 ### Presenting a clue
 
 Read `socket`, `props` and `hold` from the selected clip in the actor’s manifest entry. Each take begins with the object already in the hands below chest height, lifts it toward the listener, then lowers it. Attach a fresh copy of a compatible prop at the `item` socket with zero translation, identity rotation and unit scale. Keep it hidden while fading in from another motion. Pause at `hold` in seconds, resume on player input and detach before the next gesture. Mixing two different grips can let an otherwise constrained hand pass through the article.

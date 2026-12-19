@@ -25,6 +25,36 @@ const gear = [
 ];
 const plates = {
   ...basketSheets(plate, gear),
+  petros: plate(3,486,675,[-22,75,159].map(yaw => ({id:'petros',yaw,phase:.19}))),
+  guard_face: plate(3,530,540,[-25,3,68].map((yaw,i) => ({
+    id:'petros',clip:'talk',phase:[.07,.473,.618][i],
+    focus:'eyes',size:.383,dy:-.026,pitch:5,yaw,distance:1.4
+  }))),
+  guard_detail: plate(3,468,470,[
+    {focus:'eyes',dy:.062,size:.259,pitch:28,yaw:-55},
+    {focus:'eyes',dy:-.088,size:.162,pitch:-12,yaw:-12},
+    {focus:'pelvis',dy:.15,size:.416,pitch:12,yaw:14}
+  ].map(view=>({id:'petros',...view}))),
+  warning: plate(4,396,507,[0,.126,.255,.4,.52,.71,.89,1.05].map(time => ({
+    id:'petros',clip:'warning',time,yaw:-18,pitch:4,size:1.98,center:[0,.89,.14]
+  }))),
+  rush: plate(4,428,491,[-54,7].flatMap(yaw =>
+    [0,.137,.289,.429].map(phase => ({id:'petros',clip:'rush',phase,yaw,size:2.12})))),
+  shove: plate(4,414,527,[0,.137,.24,.302,.34,.395,.53,.78].map(time => ({
+    id:'petros',clip:'shove',time,yaw:-69,pitch:1,size:2.08,center:[0,.89,.3]
+  }))),
+  shove_contact: plate(3,539,412,[.255,.34,.414].flatMap(time =>
+    [-77,0,41].map(yaw=>({id:'petros',clip:'shove',time,yaw,
+      size:1.06,pitch:3,center:[0,1.295,.462],distance:1.305})))),
+  shove_pair: plate(3,511,432,[-88,85,20].flatMap(yaw =>
+    [['player','idle',.94],['player','ready',.958],['leon','idle',.959]].map(([id,clip,spacing])=>({
+      id:'petros',clip:'shove',time:.34,yaw,size:1.05,center:[0,1.274,.635],pitch:15,
+      receiver:{id,clip,spacing}
+    })))),
+  guard_exit: plate(4,398,491,['recover','stagger','distracted','stand_down'].flatMap(clip =>
+    [.15,.27,.59,.86].map(phase => ({
+      id:'petros',clip,phase,yaw:-23,size:2.06,center:[0,.87,.14]
+    })))),
   cast: plate(3,400,760,cast({yaw:-16})),
   heads: plate(3,610,630,IDs.map(id => ({...portraits(id,'idle',.53), yaw:-19}))),
   brows: plate(2,746,389,cast({focus:'eyes',clip:'talk',phase:.09,size:.091,dy:.008,distance:.65})),
@@ -276,6 +306,23 @@ export async function review(parent,name,scale) {
     const item = prop ? (await asset(prop)).scene : null;
     if (item) actor.getObjectByName(motion?.socket ?? 'grip_r').add(item);
     scene.add(actor);
+    let receiver;
+    if (view.receiver) {
+      const {id,clip,spacing} = view.receiver;
+      const target = await asset(id);
+      target.scene.position.z = spacing;
+      target.scene.rotation.y = Math.PI;
+      const animator = new T.AnimationMixer(target.scene);
+      animator.clipAction(T.AnimationClip.findByName(target.animations,clip)).play();
+      animator.setTime(0);
+      scene.add(target.scene);
+      receiver = () => {
+        animator.stopAllAction();
+        animator.uncacheRoot(target.scene);
+        target.scene.removeFromParent();
+        target.scene.position.z = target.scene.rotation.y = 0;
+      };
+    }
     rail.visible = Boolean(view.rail);
     actor.rotation.z = T.MathUtils.degToRad(roll);
     actor.updateMatrixWorld(true);
@@ -334,6 +381,7 @@ export async function review(parent,name,scale) {
     panel.append(image,label);
     parent.append(panel);
     removeBasket?.();
+    receiver?.();
     if (item) item.removeFromParent();
     if (view.equipment) equip(wearer,{});
     actor.removeFromParent();
