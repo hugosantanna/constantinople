@@ -4,12 +4,14 @@ import { MarginBook } from '../Story/margin-book.mjs'
 import { Quay } from '../Story/quay.mjs'
 import { Basket } from '../Story/basket.mjs'
 import { Table } from '../Story/table.mjs'
+import { Knock } from '../Story/knock.mjs'
 import { marketSites, marketAct, marketView } from '../Systems/market.mjs'
 import { angleGap, approach, bearing, clamp, distance, offset, turn } from './ground.mjs'
 import { Streets } from './streets.mjs'
 import { cloth } from './outfit.mjs'
 import { exchangeSites } from './exchange-sites.mjs'
 import { Intervention } from './intervention.mjs'
+import { Courier } from './courier.mjs'
 
 const t = (en, pt) => ({ en, pt })
 const commissions = new WeakMap()
@@ -87,13 +89,14 @@ export class Campaign {
     this.basket = new Basket({ quay:this.quay, sites:this.sites, street:this.street, ground, saved:previous?.basket })
     this.encounter = null
     this.table = new Table({ basket:this.basket, sites:this.sites, saved:previous?.table })
+    this.knock = new Knock({ table:this.table,sites:this.sites,saved:previous?.knock })
     if (this.fighting && (this.table.interrupted || this.table.blind))
       throw Error('A bout cannot overlap a dispute at the exchange')
     if (this.table.state.chase === 'caught' && this.sites.maria) {
       const where = readPoint(ground, previous?.messenger)
       if (where && distance(where,this.opponent.home)<30) Object.assign(this.sites.maria,where)
     }
-    if (this.table.interrupted || this.table.blind) this.observation = this.tracked = null
+    if (this.table.interrupted || this.table.blind || this.knock.interrupted) this.observation = this.tracked = null
     this.refresh()
   }
 
@@ -124,7 +127,7 @@ export class Campaign {
       maria.bystander = this.table.target !== 'maria'
       this.people = Object.values(this.sites).filter(s => s.kind === 'person' && !s.offstage)
     }
-    this.lead = table ?? this.basket.describe() ?? this.quay.describe()
+    this.lead = this.knock.describe() ?? table ?? this.basket.describe() ?? this.quay.describe()
     this.goals = this.lead?.targets ?? this.status.markers.map(m => m.id)
     this.stats = inspect(this.game)
     const tracked = this.sites[this.tracked]
@@ -137,7 +140,7 @@ export class Campaign {
     return JSON.stringify({
       version: 1, savedAt: Date.now(), source: this.data.source, script: this.script.id,
       game: JSON.parse(save(this.game)), story: this.story, quay: this.quay.serialize(),
-      basket: this.basket.serialize(), table: this.table.serialize(),
+      basket: this.basket.serialize(), table: this.table.serialize(), knock:this.knock.serialize(),
       messenger: maria && this.table.state.chase === 'caught' ? { x:maria.x, y:maria.y, a:maria.a } : null,
       player: this.player, opponent: this.fighting ? { x: this.opponent.x, y: this.opponent.y, a: this.opponent.a } : null,
       view: this.view, visited: [...this.visited], hour: this.hour, time: this.time, tracked: this.tracked,
@@ -267,7 +270,8 @@ export class Campaign {
   }
 
   speak(id) {
-    return this.table.talk(id) ?? this.basket.talk(id, this.player) ?? this.quay.talk(id) ?? talk(this.story, id, this.context)
+    return this.knock.talk(id) ?? this.table.talk(id) ?? this.basket.talk(id, this.player) ??
+      this.quay.talk(id) ?? talk(this.story, id, this.context)
   }
 
   commission(id, lang, packing = 0) {
@@ -291,10 +295,18 @@ export class Campaign {
     const sequel = typeof node === 'string' && node.startsWith('quay.')
     const basket = typeof node === 'string' && node.startsWith('basket.')
     const table = typeof node === 'string' && node.startsWith('table.')
-    const result = table ? this.table.choose(node,choice) : basket ? this.basket.choose(node, choice, this.player) :
+    const knock = typeof node === 'string' && node.startsWith('knock.')
+    const result = knock ? this.knock.choose(node,choice) :
+      table ? this.table.choose(node,choice) : basket ? this.basket.choose(node, choice, this.player) :
       sequel ? this.quay.choose(node, choice) : choose(this.story, node, choice, this.context)
     if (!result.ok) return result
     this.observation = this.tracked = null
+    if (knock && result.challenge) {
+      this.stop()
+      this.weaponDrawn=false
+      this.encounter=new Courier({ ground:this.ground,sites:this.sites,player:this.player,game:this.game,
+        view:this.view,street:this.street,people:this.people,hour:this.hour,challenge:result.challenge })
+    }
     if (table && (result.challenge || this.table.blind)) {
       this.stop()
       this.weaponDrawn = false
@@ -319,6 +331,7 @@ export class Campaign {
       if (this.encounter) this.street?.advance(0,this)
       return { ...result, table:true }
     }
+    if (knock) return { ...result, knock:true }
     if (basket) return { ...result, basket:true }
     return sequel ? { ...result, quay: true } : result
   }
@@ -326,7 +339,8 @@ export class Campaign {
   leaveIntervention(outcome = 'withdraw') {
     const e = this.encounter
     if (!e || (outcome !== 'withdraw' && outcome !== e.outcome)) return false
-    if (!this.table.resolve(outcome).ok) return false
+    const letters = e.type==='courier'
+    if (!(letters ? this.knock : this.table).resolve(outcome).ok) return false
     this.stop()
     this.encounter = null
     this.observation = this.tracked = null
@@ -335,7 +349,7 @@ export class Campaign {
       this.player.a = this.view.a = bearing(this.player,this.goal)
       this.view.pitch = -.12
     }
-    this.emit({type:'table',result:outcome,text:this.lead.objective,next:this.lead})
+    this.emit({type:letters?'knock':'table',result:outcome,text:this.lead.objective,next:this.lead})
     return true
   }
 
@@ -449,7 +463,7 @@ export class Campaign {
     if (this.guide) { this.moveGuide(dt); return false }
     const now = this.stats
     const da = Math.atan2(right, ahead)
-    const a = this.view.a + da
+    const a = (input.direction ?? this.view.a) + da
     const magnitude = Math.min(1, Math.hypot(ahead, right))
     const sprint = !!(magnitude && input.sprint && now.canSprint)
     const speed = (sprint ? now.sprintSpeed : now.speed) * now.player.moveScale
@@ -466,7 +480,8 @@ export class Campaign {
       v.y = approach(v.y, Math.sin(a) * speed * magnitude, rate, dt)
     }
     const step = Math.hypot(v.x, v.y)
-    const avoid = step >= .018 && this.street ? this.street.around(p, this.people) : this.people
+    const fixed = this.encounter?.fixed ?? this.people
+    const avoid = step >= .018 && this.street ? this.street.around(p, fixed) : fixed
     this.speed = step < .018 ? 0 : this.ground.move(p, v.x * dt, v.y * dt, avoid) / dt
     if (this.fighting) {
       const heading = bearing(p, q)
@@ -511,10 +526,10 @@ export class Campaign {
     const e = this.encounter
     let sprinting = false
     if (e) {
-      e.steer(input,dt)
-      if (e.running) sprinting = this.movePlayer(dt,input)
-      else this.speed = 0
-      e.advance(dt,input,this.stats)
+      const motion=e.steer(input,dt)
+      if (e.running) sprinting = this.movePlayer(dt,motion)
+      else this.speed = this.velocity.x = this.velocity.y = 0
+      e.advance(dt,input,this.stats,this.speed)
       if (e.type==='rush') this.speed = e.playerSpeed
       if (e.events.length) this.handle(e.events.splice(0))
     } else sprinting = this.movePlayer(dt, input)
@@ -528,7 +543,7 @@ export class Campaign {
     const result = advance(this.game, dt, { ...ctx, sprinting, moving: this.speed > .05 })
     this.handle(result.events)
     this.stats = inspect(this.game)
-    if (e?.outcome && this.table.active) this.leaveIntervention(e.outcome)
+    if (e?.outcome && (this.table.active || this.knock.active)) this.leaveIntervention(e.outcome)
     for (const s of Object.values(this.sites)) {
       if (s.offstage) continue
       if (e && (s === e.petros || s === e.maria || s === e.leon)) continue

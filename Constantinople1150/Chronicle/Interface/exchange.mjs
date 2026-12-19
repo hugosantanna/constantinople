@@ -4,7 +4,7 @@ import { clamp } from '../Engine/ground.mjs'
 
 const set = (node, text) => { if (node.textContent!==text) node.textContent = text }
 
-function hold(label, shortcut, id, press) {
+export function hold(label, shortcut, id, press) {
   const node = button(label, null, 'nav-command', {hint:shortcut,id})
   node.onpointerdown = event => {
     node.setPointerCapture(event.pointerId)
@@ -79,8 +79,8 @@ export class ExchangeMeter {
       this.bowl.classList.toggle('covered',cover.hidden)
       this.progress.style.transform = 'scaleX(' + cover.progress + ')'
     }
-    this.indicator.hidden = this.commands.hidden = !e
-    if (!e) return
+    this.indicator.hidden = this.commands.hidden = !e || e.type==='courier'
+    if (this.commands.hidden) return
     const rush = e.type==='rush'
     const help = controls.assist || controls.keys.has('KeyF')
     const cue = readAction(e,t,help,prefs.touch)

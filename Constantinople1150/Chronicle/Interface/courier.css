@@ -1,0 +1,52 @@
+.letter-run {--tone:#ffd99b}
+#hud .letter-view,#hud .letter-log {position:absolute;right:3vw;top:calc(4vh + 50px);background:#071d20b8;border:1px solid var(--edge)}
+#hud .letter-log {top:calc(4vh + 100px)}
+#hud .practice-flag {
+  position:absolute;top:4vh;left:3vw;color:#ffe5b4;background:#101e22c7;font-size:.9rem;
+  padding:.45rem .75rem;border:1px solid var(--edge);border-radius:3px
+}
+@media(max-width:880px) {
+  #hud .practice-flag {top:auto;bottom:3vh;left:auto;right:3vw;font-size:.76rem;padding:.35rem}
+}
+.letter-run .alert {--tone:#ffab8b}
+.letter-run .safe {--tone:#a2f0d7}
+.letter-route {
+  position:absolute;top:3vh;left:50%;width:min(26rem,73vw);transform:translateX(-50%);
+  display:grid;justify-items:center;gap:.36rem;padding:.44rem 0 .54rem;
+  background:linear-gradient(90deg,transparent,#081d20d6 17%,#081d20d6 83%,transparent);
+  text-align:center
+}
+.letter-heading {display:flex;align-items:center;gap:.64rem;color:var(--tone);font:600 1.46rem/1.05 var(--serif)}
+.letter-bearing {display:inline-flex}
+.letter-distance {font:600 .94rem/1 system-ui;font-variant-numeric:tabular-nums}
+.letter-alert {font-size:.95rem;color:#fff2da;font-weight:550}
+.letter-route .timing {width:72%;background:#f7daac45}
+.letter-route .timing-inner {background:var(--tone);box-shadow:0 0 7px var(--tone)}
+.letter-eye {position:absolute;display:grid;place-items:center;width:30px;height:30px;color:var(--tone);
+  background:#081d20b5;transform:translate(-50%,-70%);border-radius:50%;filter:drop-shadow(0 2px 4px #1a100b66)}
+.letter-eye.alert {border:1px solid currentColor}
+.letter-fold {
+  position:absolute;bottom:22%;left:50%;transform:translateX(-50%);padding:.66rem .95rem;max-width:90vw;
+  width:max-content;background:#071c20db;border-left:2px solid #e2bb81;color:#ffe9bf;
+  font:italic 1.23rem/1.22 var(--serif);text-align:center
+}
+.letter-run.compact .letter-route {width:min(20rem,72vw)}
+.letter-run.compact .letter-alert {display:none}
+@media (max-width:880px) {
+  .letter-actions {gap:.4rem;bottom:max(13vh,78px)}
+  #hud .letter-actions button {padding:.4rem .5rem}
+  .letter-route {left:3vw;transform:none;width:76vw}
+  .letter-heading {font-size:1.23rem}
+  .letter-alert {font-size:.82rem}
+}
+@media (max-width:540px) {
+  .letter-actions {display:grid;grid-template-columns:repeat(2,1fr);max-width:55vw}
+  #hud .letter-actions button {padding:.35rem .5rem;min-width:4.35rem}
+  .letter-fold {bottom:auto;top:max(15%,102px);font-size:1rem}
+}
+@media (max-height:510px) {
+  .letter-route {top:1.6vh;gap:3px;padding:4px}
+  .letter-heading {font-size:1.15rem}
+  .letter-fold {bottom:33%}
+  .letter-actions {bottom:4vh}
+}

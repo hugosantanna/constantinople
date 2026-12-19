@@ -1,0 +1,59 @@
+# The Third Knock on foot
+
+Start the [Chronicle district](../Chronicle/) with `Develop.cmd RPG`. If the cast predates the folding and throwing animations, run `Develop.cmd PrepareRPG` first. The playable chapter follows [The Overturned Table](ChronicleTable.md). It runs in the browser district. The Unreal walk has its own build.
+
+## Two short playtests
+
+- [Irene to the Milion at dawn](http://127.0.0.1:11500/?practice=letter&to=milion&plan=decoy&hour=dawn) gives the runner two linen decoys. The prior exchange ended with the two cords.
+- [Amanhecer no poço](http://127.0.0.1:11500/?practice=letter&to=well&plan=plain&round=2&build=scribe&hour=dawn&lang=pt) começa na segunda carta, sem iscas. O escriba chega mais cedo se correr, mas os vigias ouvem os passos.
+
+In both rehearsals, **Esc** opens a restart for the same street. The rehearsal uses a disposable campaign with no storage medium. Quitting it returns to the title. The ordinary game still has three slots and a previous version of each. A campaign resumed during a delivery returns to Irene’s decision with the earlier rewards intact.
+
+| Action | Keyboard | Controller | Touch |
+| --- | --- | --- | --- |
+| Walk with help at bends | Hold W + F | Left stick and west button | Stick and Guide |
+| Sprint | Shift | Click left stick | Push past the edge |
+| Distract | E | South button | Decoy |
+| Check the letter | Q | East button | Letter |
+| Guard | X or right mouse button | Left trigger | Guard |
+| Change view | V | North button | Eye |
+| Map or journal | M or J | Back or D-pad up | Journal, then Map |
+
+Watch the warm line grow when a lookout notices your pace. Pause a few paces away to let suspicion fall. Up close, the raised hand gives away what comes next. Move quickly around a bend, put somebody between you or brace. A timed defence spends less stamina than an early block. The letter can tear when your hands are down or you have no strength left. You can return to Irene for a fresh attempt. Nobody dies.
+
+**PT-BR** · Segure **W + F** para seguir a rua. Ande sem pressa, pare longe do vigia ou deixe alguém passar entre vocês. Corra com **Shift**, jogue uma isca com **E** e veja a costura com **Q**. Se o vigia tentar pegar a carta, use **X** para defender. Se ela rasgar, volte a Irene. No ensaio, **Esc** permite recomeçar. Os jogos salvos ficam intactos.
+
+See [the chapter notes](ChronicleKnock.md) for the family history, rewards, alternate endings, sources and fictional details.
+
+## Authoring a run
+
+Start with `/?practice=letter` and add the settings below. Rehearsals rebuild earlier decisions through the story APIs. They accept bounded IDs, never serialized saves. Changing the plan leaves each gate in place. Changing the round or the table settlement changes patrol timing.
+
+| Parameter | Accepted choices |
+| --- | --- |
+| `to` | `milion`, `well` |
+| `plan` | `decoy`, `plain`, `relay`. The rehearsal with `ending=name` uses the two decoys if asked for a relay. |
+| `round` | `1`, `2`, `3`. Earlier letters visit the traveller then Zoe, with private replies. |
+| `ending` | `cords`, `hired`, `name`, `escort`, `knots`, `oven`, `pail` |
+| `build` | `runner`, `porter`, `scribe` |
+| `view` | `first`, `third` |
+| `hour` | `dawn`, `day`, `dusk`, `night` |
+| `lang` | `en`, `pt` |
+
+The camera looks across the palms during the handoff. When the path to the final mark is blocked the pair can cut back to the street. Watch the stitching from the visitor’s side. The straight side view hid it edge-on. A short bounce centred between the two faces keeps Irene legible in courtyard shade. The traveller stands on the paving opposite the Milion marker. Zoe reads the incoming letter in her gallery. The gallery transfer currently happens between shots.
+
+The street uses the district ground in metres. `Engine/letter-road.mjs` samples by distance along each surveyed path. `Engine/courier.mjs` steps the encounter at 100 Hz, while walking, collisions and stamina use the same campaign input as the rest of the game. Each patrol sees passing bodies and corners. The visibility check uses the walkable grid at street level. Thin props and openings at eye height can differ from it.
+
+The throw begins at the player’s measured hand socket at 420 ms. The arm camera blends into the shared ballistic path over 105 ms. The decoy can hit a wall, drop to the ground and draw one nearby observer away. A successful delivery enables the reply. That reply commits the reward. A load or a second click cannot grant another one.
+
+## Checks
+
+From `Constantinople1150/Chronicle` run the following after preparing the district and cast.
+
+```powershell
+node --test Tests/courier.test.mjs Tests/knock.test.mjs Tests/knock-label.test.mjs
+python -B -X utf8 Tools/dispatch.py --profile high --hour dawn --require-cast
+python -B -X utf8 Tools/dispatch.py --to well --round 2 --build scribe --lang pt --width 390 --height 844 --output ../../Work/Chronicle/Post/Phone
+```
+
+The tests make real decisions, sweep the decoy into a wall, measure contact, walk both streets, guard, lose the note, reload and accept one reply. The browser pass uses a private Chrome profile, opens and restarts an actual rehearsal and compares the original and backup slots. Inspect the resulting images under `Work/Chronicle/Post`. A quick route does not replace a complete playthrough from Anna.

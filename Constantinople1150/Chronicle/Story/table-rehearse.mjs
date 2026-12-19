@@ -38,9 +38,9 @@ function priorChoices(story, path) {
     }
 }
 
-function opening(favor, empty) {
+function opening(favor, empty, build) {
     prior ??= validateStory(storyData).paths['#witness'];
-    const { story, game, blocked } = rehearse(prior, { bread: 1 });
+    const { story, game, blocked } = rehearse(prior, { bread: 1, build });
     if (blocked || !story.ending) throw new Error('Missing public ending for the table');
     const quay = new Quay({ story, game });
     priorChoices(quay, 'investigate copy wage oven');
@@ -79,12 +79,12 @@ function step(table, line, id) {
 
 // Unreachable suffixes can occur when changing the prior bargain or opening a
 // link from an older draft. Stop at the last valid decision and explain why.
-export function readTable({ favor = 'trial', path = [], empty = false } = {}) {
+export function readTable({ favor = 'trial', path = [], empty = false, build = 'runner' } = {}) {
     if (typeof favor !== 'string' || !Object.hasOwn(favors, favor) || typeof empty !== 'boolean' || !Array.isArray(path) ||
         path.length > maxLength || path.some(id => typeof id !== 'string' || !/^[a-z]{3,10}$/.test(id))) {
         throw new RangeError('Invalid table rehearsal');
     }
-    let table = opening(favor, empty), last, cue;
+    let table = opening(favor, empty, build), last, cue;
     const before = { xp: table.game.xp, coins: table.game.coins };
     const history = [];
     for (;;) {
@@ -159,5 +159,5 @@ export function example(run, id) {
     if (id === 'escort') prefix = 'step broken';
     if (id === 'knots') prefix = 'step held stay';
     if (id === 'oven') prefix = 'step held chase lost';
-    return readTable({ favor, empty: run.empty && id !== 'escort', path: [...prefix.split(' '), id] });
+    return readTable({ favor, build:run.table?.game.build, empty: run.empty && id !== 'escort', path: [...prefix.split(' '), id] });
 }

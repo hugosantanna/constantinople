@@ -206,6 +206,7 @@ export function pause(app) {
   const c = app.c
   return page(app, t('Paused', 'Em pausa'),
     block('stack', menuItem(t('Resume', 'Continuar'), () => app.play(), 'resume', true),
+      app.practice && menuItem(t('Restart delivery', 'Reiniciar entrega'),()=>app.begin({}),'restart'),
       c.encounter ? menuItem(c.knock?.active ? t('Bring the letter back', 'Trazer a carta de volta') : t('Step away', 'Sair de cena'), () => {
         app.play()
         c.leaveIntervention()
@@ -215,7 +216,8 @@ export function pause(app) {
       menuItem(t('How to play', 'Como jogar'), () => app.open('help'), 'help'),
       menuItem(t('Settings', 'Opções'), () => app.open('settings'), 'settings'),
       menuItem(t('Developer tools', 'Ferramentas'), () => app.open('dev'), 'dev'),
-      menuItem(t('Save and return to title', 'Salvar e voltar ao início'), () => app.leave(), 'leave')),
+      menuItem(app.practice ? t('Leave rehearsal','Sair do ensaio') :
+        t('Save and return to title', 'Salvar e voltar ao início'), () => app.leave(), 'leave')),
     { className: 'narrow-page pause-page', eyebrow: app.l(c.lead?.title ?? c.status.title) +
         (c.knock?.active ? '  ·  ' + app.l(c.lead.section) : '') + '  ·  ' + elapsed(c.time), onBack: () => app.play() })
 }

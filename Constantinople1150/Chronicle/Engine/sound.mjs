@@ -1,5 +1,6 @@
 import { bearing, clamp, distance } from './ground.mjs'
 import { RainSound } from './rain-sound.mjs'
+import { PostSound } from './post-sound.mjs'
 
 const environment = [
   ['LoopBreeze', 0, 0, 0, .34],
@@ -19,6 +20,7 @@ export class Sound {
     this.foot = 0
     this.distance = .27
     this.volume = 0
+    this.post = new PostSound(this)
   }
 
   begin(level) {
@@ -114,6 +116,7 @@ export class Sound {
   }
 
   event(event) {
+    if (event.type==='dispatch') this.post.event(event)
     // Layer the district's own dry slap and cloth scrape. No staff crack
     // when an open palm strikes a sleeve. The bowl is behind the listener.
     if (event.type === 'interpose') {
@@ -142,6 +145,7 @@ export class Sound {
     if (!this.ctx) return
     const p = c.player, night = c.hour === 'night'
     const e = c.encounter
+    if (!paused && e?.type==='courier') this.post.update(e,c.view)
     if (!paused && (e?.type==='chase' || e?.type==='rush')) {
       const run = e.type==='chase', actor = run ? e.maria : e.petros
       const speed = run ? e.runnerSpeed : e.guardSpeed

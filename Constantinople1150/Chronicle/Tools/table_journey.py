@@ -341,6 +341,7 @@ class Walk:
         self.capture('returned')
 
     def settlement(self, ident, before):
+        assert self.page.evaluate("window.chronicle.c.lead?.chapter === 'table'")
         self.click(ident)
         self.wait('talk')
         self.capture('settled')
@@ -366,7 +367,20 @@ class Walk:
         self.wait('journal')
         expect(self.find('body')).to_contain_text(self.title)
         expect(self.find('body')).to_contain_text(received['text'][self.lang])
+        # The next chapter is available immediately. It must not hide the
+        # settlement, issue a second receipt or take over this slot label.
+        assert self.page.evaluate("""() => {
+            const {c} = window.chronicle
+            return c.lead?.chapter === 'knock' && c.knock.target === 'irene' &&
+                c.knock.serialize() === null && !c.game.claimed.some(key => key.startsWith('district.knock.'))
+        }""")
+        expect(self.find('.letter-receipt:visible')).to_contain_text(received['text'][self.lang])
+        expect(self.find('.letter-card h2')).to_have_text(
+            'The Third Knock' if self.lang == 'en' else 'A terceira batida')
         self.capture('journal')
+        self.click('letter-past')
+        expect(self.find('.letter-prior').first).to_contain_text(received['text'][self.lang])
+        expect(self.find('.letter-prior')).to_have_count(3)
         self.key('Escape')
         self.wait('play')
         self.resume()

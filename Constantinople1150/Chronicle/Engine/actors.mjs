@@ -16,6 +16,7 @@ import { gestureAt, wordsFor, writePart } from './delivery.mjs'
 import { exchangeCast, exchangeProps } from './exchange-sites.mjs'
 import { toss } from '../Characters/dish.mjs'
 import { bowlPart, CoveredBowl } from './covered-bowl.mjs'
+import { hire, postCast, PostStage } from './post-stage.mjs'
 
 const castRoot = '/assets/characters/'
 const handItems = new Set(['staff', 'sword', 'baton'])
@@ -371,6 +372,7 @@ export class Cast {
     this.shadows = new FootContact(this.scene, this.actors)
     this.concession = new Concession(scene)
     this.dish = new CoveredBowl(scene,library)
+    this.post = new PostStage(scene,library)
     this.hands = new THREE.Scene()
     this.handsCamera = new THREE.PerspectiveCamera(67, 1, .022, 8)
     this.handsSky = new THREE.HemisphereLight()
@@ -403,7 +405,7 @@ export class Cast {
     if (this.exchangeTask) return this.exchangeTask
     const {library, scene} = this
     this.exchangeTask = (async () => {
-      const ids = [...exchangeCast,...exchangeProps,'coin_bowl'].filter(id => library.assets[id])
+      const ids = [...exchangeCast,...exchangeProps,'coin_bowl',...postCast].filter(id => library.assets[id])
       await library.preload(ids,progress)
       if (library.closed) return false
       const late = {}
@@ -413,6 +415,7 @@ export class Cast {
         actor.object.visible = false
         scene.add(actor.object)
       }
+      Object.assign(late,hire(library,this.actors,scene,Actor))
       if (Object.keys(late).length) this.exchangeShadows = new FootContact(scene,late)
       return exchangeCast.every(id => this.actors[id])
     })().catch(error => {
@@ -426,7 +429,9 @@ export class Cast {
     const exchange = c.encounter
     const part=bowlPart(c,conversation,!!result)
     this.dish.update(c,part)
+    this.post.update(c,this.actors,camera,first,dt)
     const rush = exchange?.type==='rush'
+    const post = exchange?.type==='courier' && !!(exchange.hand || exchange.grab || exchange.held)
     const weapon = c.fighting || c.weaponDrawn || result ? c.game.equipment.weapon : null
     const inView = first && !speaker && !result
     const player = this.actors.player
@@ -444,13 +449,13 @@ export class Cast {
     const load = c.basket?.carry
     if (!this.carrier.play(dt, movement, load, { steady }) && player.object.visible)
       player.play(dt, movement)
-    if (inView && this.arms && (weapon || load || rush)) {
+    if (inView && this.arms && (weapon || load || rush || post)) {
       const cameraArms = this.arms.object
       cameraArms.position.copy(camera.position)
       cameraArms.quaternion.copy(camera.quaternion).multiply(yawFlip)
     }
     const haveLoad = this.handCarry.play(dt, movement, load, { steady, shown:inView })
-    this.showHands = Boolean(inView && this.arms && (weapon || haveLoad || rush))
+    this.showHands = Boolean(inView && this.arms && (weapon || haveLoad || rush || post))
     if (this.showHands && !haveLoad) this.arms.play(dt, movement)
     for (const id of exchangeCast) if (this.actors[id]) this.actors[id].object.visible = false
     const people = speaker?.offstage && exchangeCast.includes(speaker.id) ? [...c.people,speaker] : c.people
@@ -467,7 +472,9 @@ export class Cast {
       if (bowl && address?.node?.startsWith('table.')) address={...address,prop:'coin_bowl'}
       let heading = site.a
       if (speaking) heading = bearing(site, { x: camera.position.x, y: camera.position.z })
-      const directed = exchange && (site === exchange.petros || site === exchange.maria || foe)
+      const receiver=exchange?.pass?.reader
+      const directed = exchange && (site === exchange.petros || site === exchange.maria || foe || receiver?.id===site.id)
+      if (receiver?.id===site.id) heading=receiver.a
       if (!directed && !steady && !Number.isFinite(take) && !(foe && (c.fighting || result)))
         heading = turn(this.directions.get(site.id) ?? site.a, heading, speaking ? 9 : 4.4, dt)
       this.directions.set(site.id, heading)
@@ -489,10 +496,13 @@ export class Cast {
       const actor = this.actors[site.id]
       if (!actor) continue
       const speaking = speaker?.id === id
-      const onDuty = present(id, c.story) || (id === 'milion' && c.quay?.atMilion)
+      const courier = id==='milion' && (c.knock?.target===id || exchange?.challenge?.to===id)
+      const onDuty = present(id, c.story) || (id === 'milion' && c.quay?.atMilion) || courier
       actor.object.visible = speaking || (onDuty && distance(c.player, site) < 42)
-      if (actor.object.visible) actor.at(site).play(dt, { speak: speaking ? witnessLine(conversation) : null,
-        listener: camera.position, steady, lang, direction, take, raw })
+      const reader=exchange?.pass?.reader
+      if (actor.object.visible) actor.at(reader?.id===site.id ? reader : site).play(dt, {
+        speak: speaking ? witnessLine(conversation) : null,
+        listener: camera.position, steady, lang, direction, take, raw, ...exchange?.motion(site.id) })
       else if (actor.line) actor.play(0)
     }
     // Re-seek both sides of a recorded blend, including a reverse step.
@@ -515,7 +525,18 @@ export class Cast {
     const subject = this.actors[witnesses[speaker?.id]?.id || speaker?.id]
     light.intensity = 0
     light.distance = 3.3
-    if (atCounter(speaker)) {
+    if (exchange?.pass) {
+      // Both faces fall into the same courtyard shadow at dawn. Give the
+      // short bounce a shared centre so it also reaches the offered edge.
+      const reader=exchange.pass.reader
+      to.set((c.player.x+reader.x)*.5,reader.z+1.37,(c.player.y+reader.y)*.5)
+      from.copy(camera.position).sub(to).normalize()
+      light.position.copy(to).addScaledVector(from,1.04)
+      light.position.y+=.20
+      light.color.setHex(c.hour==='night' ? 0xffd7a7 : 0xffecda)
+      light.distance=2.65
+      light.intensity=c.hour==='night' ? .63 : 1.22
+    } else if (atCounter(speaker)) {
       const night = c.hour === 'night'
       const p = counterBounce(speaker)
       light.position.set(p.x, p.z, p.y)
@@ -557,6 +578,7 @@ export class Cast {
     cam.position.copy(camera.position)
     cam.quaternion.copy(camera.quaternion)
     cam.aspect = camera.aspect
+    cam.fov = this.arms.current==='check_letter' ? 67+clamp((.7-cam.aspect)*46,0,16) : 67
     cam.updateProjectionMatrix()
     this.hands.environment = this.scene.environment
     this.hands.environmentIntensity = this.scene.environmentIntensity
@@ -576,6 +598,7 @@ export class Cast {
   release() {
     this.concession.clear()
     this.dish.release()
+    this.post.release()
     this.carrier.release()
     this.handCarry.release()
     for (const actor of Object.values(this.actors)) actor.release()

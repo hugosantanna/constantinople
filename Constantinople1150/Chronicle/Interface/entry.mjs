@@ -67,8 +67,9 @@ class Game {
     this.sound = new Sound()
     this.cleanup = []
     this.script = storyData
-    this.draft = query.get('draft') === '1'
-    this.archive = new Archive(this.draft)
+    this.practice = query.get('practice')==='letter'
+    this.draft = !this.practice && query.get('draft') === '1'
+    this.archive = this.practice ? new Archive(false,null) : new Archive(this.draft)
     this.controls = new Controls(this, this.canvas)
     this.hud = new HUD(this, get('hud'))
     this.build = 'runner'
@@ -102,7 +103,12 @@ class Game {
         return
       }
     }
-    this.open('home')
+    if (this.practice) {
+      const wake=()=>this.sound.begin(this.level)
+      window.addEventListener('pointerdown',wake,{once:true})
+      window.addEventListener('keydown',wake,{once:true})
+      this.begin({})
+    } else this.open('home')
     requestAnimationFrame(this.frame)
   }
 
@@ -112,7 +118,7 @@ class Game {
   preference(name, value) {
     this.prefs[name] = value
     if (name === 'volume' && value) this.prefs.muted = false
-    write(preferencesKey, this.prefs)
+    if (!this.practice) write(preferencesKey, this.prefs)
     if (name === 'volume') this.updateAudio()
     if (name === 'largeText') document.body.classList.toggle('large', value)
     if (this.stage) {
@@ -257,6 +263,7 @@ class Game {
   }
 
   home() {
+    if (this.practice) return location.assign('/?lang='+this.lang)
     this.c = null
     this.notes?.dispose()
     this.notes = null
@@ -288,7 +295,7 @@ class Game {
     this.open('loading')
     this.slot = slot
     this.warning = false
-    this.archive.open(slot)
+    if (!this.practice) this.archive.open(slot)
     const update = progress => {
       const bar = this.ui.querySelector('progress')
       if (!bar) return
@@ -298,11 +305,15 @@ class Game {
         t('Opening the streets', 'Abrindo as ruas')) + '  ·  ' + Math.round(100 * progress) + '%'
     }
     try {
-      this.sound.begin(this.level)
+      if (!this.practice) this.sound.begin(this.level)
       this.world ||= await districtData()
       let next
       try {
-        next = new Campaign({ ...this.world, script: this.script, saved, build, emit: event => this.event(event) })
+        const emit = event => this.event(event)
+        if (this.practice) {
+          const {letterTrial}=await import('../Engine/letter-practice.mjs')
+          next=letterTrial(this.world,query,emit)
+        } else next = new Campaign({ ...this.world, script: this.script, saved, build, emit })
       } catch (error) {
         if (!saved) throw error
         const backup = !recovered && this.archive.contents(slot, true)
@@ -378,7 +389,7 @@ class Game {
       if (next.notesDamaged) this.error(t('The city notes could not be restored. Your journey is intact.',
         'Não foi possível recuperar as notas da cidade. Sua jornada está intacta.'))
       if (next.fighting) this.message(t('Bout resumed. Hold X to guard.', 'Duelo retomado. Segure X para defender.'))
-      else if (next.table.interrupted) this.message(this.l(next.lead.noticed),5200)
+      else if (next.table.interrupted || next.knock.interrupted) this.message(this.l(next.lead.noticed),5200)
     } catch (error) {
       console.error(error)
       this.notes?.dispose()
@@ -399,6 +410,7 @@ class Game {
   }
 
   persist(indicate = false, preserve = false) {
+    if (this.practice) { this.savedSeconds=0; return true }
     if (!this.c || this.screen === 'loading') return true
     let ok = false
     try {
@@ -495,6 +507,7 @@ class Game {
       case 'arrive':
         this.message(this.l(c.target?.place), 1600)
         break
+      case 'knock':
       case 'table':
         this.controls.clear()
         this.persist(true)
@@ -565,7 +578,7 @@ class Game {
     if (result.basket && c.table.link) this.stage.cast.exchange().catch(() => {
       this.error(this.t('Refresh the cast with Develop.cmd PrepareRPG.', 'Atualize o elenco com Develop.cmd PrepareRPG.'))
     })
-    if (c.status.complete && !result.quay && !result.basket && !result.table) { this.open('ending'); return }
+    if (c.status.complete && !result.quay && !result.basket && !result.table && !result.knock) { this.open('ending'); return }
     if (result.dialogue) { this.dialogue = result.dialogue; this.draw() }
     else this.play()
     if (c.game.level > previous) this.message(this.t('New level · Train with K', 'Novo nível · Treine com K'))

@@ -215,6 +215,7 @@ export class Streets {
         n.dx = n.dy = 0
         if (player) pass(n, player, fighting ? 1.64 : .84, 1)
         if (people) for (const actor of people) pass(n, actor, fighting && actor === opponent ? 1.65 : .74, 1)
+        if (encounter?.watchers) for (const lookout of encounter.watchers) pass(n,lookout,.78,1)
         if (n.way) {
           for (const other of this.people) {
             if (!other.enabled || other === n || Math.abs(other.base.x - b.x) > 1.5 ||

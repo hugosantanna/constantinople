@@ -7,6 +7,7 @@ import { Finish } from './finish.mjs'
 import { Cast } from './actors.mjs'
 import { Crowd } from './crowd.mjs'
 import { witnesses, witnessShot } from './witnesses.mjs'
+import { profileShot } from './letter-pass.mjs'
 import { atCounter, balanceShot } from './market-shot.mjs'
 import { approach, bearing, clamp, distance, offset } from './ground.mjs'
 import { shove } from './intervention.mjs'
@@ -80,6 +81,8 @@ export class Stage {
 
   impact(event) {
     if (event.type==='interpose') this.shake = event.result==='broken' ? .073 : .032
+    if (event.type==='dispatch' && ['turned','blocked','broken'].includes(event.result))
+      this.shake=event.result==='broken' ? .052 : .026
     if (event.type === 'attack' && event.actor === 'player') this.punch = event.action === 'heavy' ? .09 : .048
     if (['parry', 'block', 'hit'].includes(event.type)) {
       this.shake = event.target === 'player' && event.type === 'hit' ? .09 : .037
@@ -199,6 +202,14 @@ export class Stage {
     this.shake = approach(this.shake, 0, 14, dt)
     this.punch = approach(this.punch, 0, 8, dt)
     if (!c.view.first && c.encounter?.type==='rush') return this.intervention(c,dt)
+    const beat=c.encounter?.pass
+    if (beat) {
+      const shot=profileShot(c.ground,p,beat.reader,this.camera.aspect,options.shoulder,beat.time,options.bob===0)
+      this.camera.position.set(shot.x,shot.z,shot.y)
+      this.first=false
+      this.face(shot.yaw,shot.pitch,shot.fov)
+      return
+    }
     this.stand = null
     this.bob += c.speed * dt * (c.speed > 2.85 ? 2.5 : 4.6)
     const effect = options.shake
@@ -226,7 +237,7 @@ export class Stage {
       // A short, unarmed exchange uses a matched pair of shoulder roots.
       // Match the eye transform embedded in that clip, so the two pairs
       // of hands touch at the same screen point in world and arm passes.
-      const eye = c.encounter?.type==='rush' && this.cast.arms?.clips.brace?.eye
+      const eye = (c.encounter?.type==='rush' || c.encounter?.grab) && this.cast.arms?.clips.brace?.eye
       if (eye) {
         const cam = offset(offset(p,p.a,-eye.back),p.a-Math.PI/2,eye.lateral??0)
         this.camera.position.set(cam.x,ledge+eye.height,cam.y)
@@ -275,6 +286,7 @@ export class Stage {
     // Keep the street moving without advancing the visitor or the duel.
     this.crowd?.update(c, this.camera, state.playing ? 0 : dt, state.speaker)
     this.rain.update(this.camera, dt)
+    this.portraits.weather?.(this.cast.actors,this.rain,c.player)
     this.district.update(this.camera, dt)
     this.finish.render(this.scene, this.camera)
     this.cast.renderArms(this.renderer, this.camera, this.lighting)

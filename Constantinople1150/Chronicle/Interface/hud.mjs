@@ -5,6 +5,7 @@ import { catalog } from '../Systems/index.mjs'
 import { QuayMeter } from './quay.mjs'
 import { BasketWatch } from './basket.mjs'
 import { ExchangeMeter } from './exchange.mjs'
+import { LetterMeter } from './courier.mjs'
 
 const set = (node, text) => { if (node.textContent !== String(text)) node.textContent = text }
 
@@ -45,6 +46,9 @@ export class HUD {
     this.trail = new QuayMeter(app)
     this.basket = new BasketWatch(app)
     this.exchange = new ExchangeMeter(app)
+    this.letter = new LetterMeter(app)
+    this.practice = app.practice ? button(t('Rehearsal · no save','Ensaio · sem salvar'),
+      ()=>app.open('pause'),'practice-flag',{id:'practice'}) : null
     this.objective = block('objective', this.quest, this.trail.node, this.basket.node, this.exchange.bowl, this.follow)
     this.arrow = line('arrow-distance')
     this.waypoint = button(this.arrow, () => app.follow(), 'waypoint', { id: 'waypoint' })
@@ -101,8 +105,9 @@ export class HUD {
     this.save = line('saving', icon('check', 15), t('Saved', 'Salvo'))
     this.root.replaceChildren(this.hit, this.objective, this.waypoint, this.reticle, this.resource, this.touch,
       block('interactions', this.action, this.study), this.help, this.nav, this.pause, this.enemyBar, this.duelActions,
-      this.exchange.indicator, this.exchange.commands, this.feedback, this.save)
+      this.exchange.indicator, this.exchange.commands, this.letter.node, this.feedback, this.save)
     this.save.hidden = this.feedback.hidden = this.hit.hidden = true
+    if (this.practice) this.root.append(this.practice)
   }
 
   saved() {
@@ -136,16 +141,20 @@ export class HUD {
     if (this.root.hidden) return
     const minimal = !a.prefs.guidance
     const busy = fighting || !!c.encounter
+    const passing=!!c.encounter?.pass
+    if (this.practice) this.practice.hidden=passing || !c.encounter
+    this.resource.hidden=passing
     this.root.classList.toggle('in-combat', busy)
     this.exchange.update()
+    this.letter.update()
     this.hp.update(c.game.hp, stats.maxHp)
     this.stamina.update(c.game.stamina, stats.maxStamina)
     this.level.textContent = c.game.level
-    this.touch.hidden = !a.prefs.touch
+    this.touch.hidden = !a.prefs.touch || passing
     this.objective.hidden = busy || (minimal && !c.mustWalk) ||
       (c.basket.complete && !c.target)
     this.nav.hidden = busy
-    this.reticle.hidden = !a.stage.first
+    this.reticle.hidden = !a.stage.first || !!c.encounter?.hand
     this.help.hidden = busy || minimal || c.time > 65
     this.duelActions.hidden = this.enemyBar.hidden = !fighting
     if (c.encounter) {

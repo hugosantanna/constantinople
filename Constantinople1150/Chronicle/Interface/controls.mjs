@@ -33,7 +33,7 @@ export class Controls {
       if (app.screen !== 'play' || this.pointer || app.modal()) return
       canvas.focus({ preventScroll: true })
       canvas.setPointerCapture(e.pointerId)
-      const guard = e.button === 2 && (app.c.fighting || app.c.encounter?.type==='rush')
+      const guard = e.button === 2 && (app.c.fighting || ['rush','courier'].includes(app.c.encounter?.type))
       this.pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, guard, button: e.button }
       if (guard) app.guard(true)
     }
@@ -51,7 +51,7 @@ export class Controls {
       if (start.guard) app.guard(false)
       if (start.moved < 8 && app.screen === 'play' && e.button === 0) {
         if (app.c.fighting) app.command({ type: 'attack' })
-        else if (app.c.encounter?.type==='chase' || app.c.nearby()) app.interact()
+        else if (['chase','courier'].includes(app.c.encounter?.type) || app.c.nearby()) app.interact()
       }
       this.pointer = null
     }
@@ -125,7 +125,7 @@ export class Controls {
     const screen = { KeyI: 'pack', KeyK: 'character', KeyM: 'map', KeyJ: 'journal', KeyH: 'help' }[code]
     if (screen && a.screen === screen) { a.play(); return }
     if (screen && (playing || ['pack', 'map', 'journal', 'character', 'lessons'].includes(a.screen))) {
-      if (!a.c.fighting && !a.c.encounter) a.open(screen)
+      if (!a.c.fighting && (!a.c.encounter || a.c.knock?.active && ['journal','map'].includes(screen))) a.open(screen)
       else if (screen === 'help') a.open('help')
       return
     }
@@ -134,6 +134,7 @@ export class Controls {
     if (a.c.encounter) {
       if (code==='KeyX') a.guard(true)
       if (code==='KeyE') a.interact()
+      if (code==='KeyQ') a.c.encounter.check?.()
       return
     }
     if (a.c.fighting) {
@@ -173,9 +174,12 @@ export class Controls {
       dy -= axis(3)
       sprint ||= !!down(10)
       if (start(9)) app.open('pause')
+      else if (app.c.knock?.active && start(8)) app.open('map')
+      else if (app.c.knock?.active && start(12)) app.open('journal')
       else if (start(3)) app.view()
       else if (app.c.encounter) {
         if (start(0)) app.interact()
+        if (start(1)) app.c.encounter.check?.()
         if (down(6) !== this.padPrior[6]) app.guard(!!down(6))
         help ||= !!down(2)
       } else if (app.c.fighting) {
