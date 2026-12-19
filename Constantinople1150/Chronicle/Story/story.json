@@ -813,14 +813,14 @@
         },
         {
           "id": "ask",
-          "text": { "en": "Trace the marks in the wax.", "pt": "Seguir as marcas na cera." },
+          "text": { "en": "Read the question again. Remember Zoe’s voice.", "pt": "Reler a pergunta. Lembrar da voz de Zoé." },
           "next": "again"
         }
       ]
     },
     "again": {
       "speaker": "milion",
-      "text": { "en": "You feel three groups of scratches under the question. Two. Six. Five. The crowd presses close. The voice is still there.", "pt": "Sob a pergunta, seus dedos encontram três grupos de riscos. Dois. Seis. Cinco. A multidão se aperta. A voz continua ali." },
+      "text": { "en": "Two. Six. Five. You can almost hear Zoe counting from her gallery. The crowd presses close. Someone is still waiting.", "pt": "Dois. Seis. Cinco. Quase dá pra ouvir Zoé contando lá da varanda. A multidão se aperta. Alguém ainda espera." },
       "prop": "tablet",
       "choices": [
         {

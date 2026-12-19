@@ -199,6 +199,9 @@ def exercise(page, root, captures):
     page.wait_for_url(destination)
     played = page.evaluate("JSON.parse(localStorage.getItem('chronicle.story.draft.v1'))")
     assert played["nodes"]["oven"]["text"]["en"] == "Play this draft."
+    page.goto(root + "/Story/editor.html?lang=pt", wait_until="networkidle")
+    expect(page.locator("html")).to_have_attribute("lang", "pt-BR")
+    expect(page.locator("#flow .words")).to_have_text(old_pt)
     assert not errors, errors
 
 

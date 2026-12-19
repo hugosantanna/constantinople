@@ -26,6 +26,8 @@ try {
         else pendingDraft = data;
     }
 } catch { /* An unavailable or incompatible cache never replaces story.json. */ }
+const requestedLanguage = new URLSearchParams(location.search).get('lang');
+if (Object.hasOwn(langName, requestedLanguage)) language = requestedLanguage;
 const t = (en, pt) => language === 'pt' ? pt : en;
 const local = text => text?.[language] ?? '';
 const resultLabel = key => ({
