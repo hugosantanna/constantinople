@@ -261,6 +261,7 @@ def build(cast,meshes):
     routes = list(streets(survey,layout))
     if layout:
         routes.extend(layout.homes(routes))
+        lykos.inspection_route()
     # A quarters-only bake must never reuse an old forum survey on empty land.
     if any(k.startswith('SquareStudy_') for k in meshes):
         squares = load('ForumSquares.json')
