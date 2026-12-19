@@ -1,5 +1,6 @@
 """Prepare continuous walks and analyse CSV. No screenshot writes in a timed run.
 Usage: python -X utf8 Tools/measure.py design
+       python -X utf8 Tools/measure.py repeat-room
        python -X utf8 Tools/measure.py Circuit [path to frames.csv]
 """
 from stonework import *
@@ -47,6 +48,30 @@ def circuit():
         ('Chapel',part('NorthWalk',15,16)+part('WalkEast',1,4)),
         ('Steps',part('Terrace',0,6)),('Sea',part('Terrace',6,11)),('East',part('Terrace',11,None)),
         ('Portico',[stop('Across',61.739,-2.066,0,11,181),stop('Over',53.331,-2.162,0,9,-93)]+part('WalkEast',5,14)),('Clerks',part('Clerks',17,None))])
+def repeat_room():
+    """Use the normal house approach and the same motion speeds as AvatarRun."""
+    path=TESTS/'AvatarRun.json'
+    stops=json.loads(path.read_text(encoding='utf-8-sig'))['stops']
+    names=['Above','Turn','Crossing','Pass','Threshold','Table','Room']
+    visits=stops[-len(names):]
+    if [v[0] for v in visits]!=names or any(len(v)<9 or v[7] for v in visits):
+        raise ValueError('Expected the continuous upper-floor section at the end of AvatarRun')
+    steps=[]
+    for visit in range(5):
+        for index,original in enumerate(visits):
+            step=original.copy()
+            step[0]+=str(visit)
+            if index==0:
+                step[6]=2.5
+                step[7]=True
+            steps.append(step)
+    # The game recognizes AvatarRun to set camera and walk speed. Preserve
+    # the normal route in Saved and point PackagedTest at this separate copy.
+    folder=OUT/'FiveVisits'/'Test'
+    folder.mkdir(parents=True,exist_ok=True)
+    emit(folder/'AvatarRun.json',dict(stops=steps))
+    print('Five visits prepared in',folder)
+
 def report(name,file=None):
     path=Path(file) if file else TESTS/name/'frames.csv'
     table=np.genfromtxt(path,names=True,delimiter=',',dtype='f8')
@@ -77,4 +102,6 @@ def report(name,file=None):
         print('Worst frames',[(round(float(t['frame_ms']),2),int(t['leg']),tuple(round(float(t[k]),2) for k in ('x','y'))) for t in sorted(table[first],key=lambda row:row['frame_ms'])[-5:]])
         emit(path.with_name('summary.json'),data)
 if __name__=='__main__':
-    circuit() if len(sys.argv)<2 or sys.argv[1]=='design' else report(*sys.argv[1:])
+    if len(sys.argv)<2 or sys.argv[1]=='design':circuit()
+    elif sys.argv[1:]==['repeat-room']:repeat_room()
+    else:report(*sys.argv[1:])
