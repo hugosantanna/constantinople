@@ -52,7 +52,7 @@ void Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC)
     };
     if(F==-120)
     {
-        Notes+=TEXT("TestCampaign at 30 Hz. Survey fast travel covers the links between the pier, well and bakery. Interactions use the live player controller.\n");
+        Notes+=TEXT("TestCampaign at 30 Hz. Live player controls for M 0, M 3, M 0, the three approaches and every interaction.\n");
         Check(Mode.Arrival&&J.File.IsEmpty()&&Chapter.State.File.IsEmpty()&&J.Stage==0&&J.Path==0&&
               Chapter.State.Step==0&&!Mode.SessionOutfit&&Trade.Orders==0,TEXT("start with an empty passenger record"));
     }
@@ -96,29 +96,70 @@ void Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC)
     TArray<FKey,TInlineAllocator<4>> Keys;
     auto Press=[&](FKey Key){Keys.AddUnique(Key);};
     auto At=[&](int32 Frame,FKey Key){if(F==Frame)Press(Key);};
-    auto Survey=[&](FName Stop)
+    // Use the same map, crowd steering, capsule and interaction tests as
+    // a player. FindLanding may shift an occupied landing by up to 108 cm.
+    const FVector Here=Visitor.GetActorLocation();
+    const double Yaw=PC.GetControlRotation().GetNormalized().Yaw;
+    auto Report=[&](const TCHAR* Leg)
     {
-        Notes+=FString::Printf(TEXT("survey fast travel frame=%d stop=%s\n"),F,*Stop.ToString());
-        Mode.YardFilm(Stop,-120,&Visitor,&PC);
+        Notes+=FString::Printf(TEXT("travel frame=%d %s xy=%.1f,%.1f yaw=%.1f speed=%.1f reach=%d\n"),
+            F,Leg,Here.X,Here.Y,Yaw,Visitor.GetVelocity().Size2D(),int32(Trade.bInReach));
     };
+    auto Travel=[&](int32 Start,bool Bakery)
+    {
+        At(Start,EKeys::M);
+        if(F==Start+2)
+        {
+            Check(Mode.bMap,TEXT("opened the district map"));
+            Press(Bakery?EKeys::Three:EKeys::Zero);
+        }
+        if(F==Start+4)
+        {
+            const FVector Base=Bakery?FVector(-14162.,12872.,0.):FVector(-17301.,15356.,0.);
+            Report(Bakery?TEXT("M 3"):TEXT("M 0"));
+            Check(!Mode.bMap&&Mode.MapIndex==(Bakery?2:9)&&FVector::Dist2D(Here,Base)<110.,
+                TEXT("landed at the selected district stop"));
+        }
+    };
+    auto Approach=[&](bool Bakery)
+    {
+        // Walk through the middle of the bakery door before moving left
+        // across the shop. The straight line to the seller clips a post.
+        const bool Door=Bakery&&FVector::DotProduct(Here-FVector(-14162.,12872.,0.),FVector(.278,.961,0.))<235.;
+        const FVector Goal=Door?FVector(-14077.,13133.,0.):Bakery?FVector(-13871.,13124.,0.):FVector(-16920.,15195.,0.);
+        const FVector Face=Bakery?FVector(-13755.,13297.,0.):FVector(-16810.,15344.,0.);
+        const double Range=FVector::Dist2D(Goal,Here);
+        const double Turn=FMath::FindDeltaAngleDegrees(Yaw,(Face-Here).Rotation().Yaw);
+        if(!Door&&Range<160.&&FMath::Abs(Turn)>5.)Press(Turn<0.?EKeys::Left:EKeys::Right);
+        if(Door||Range>24.)
+        {
+            const double Angle=FMath::FindDeltaAngleDegrees(Yaw,(Goal-Here).Rotation().Yaw);
+            const double Bearing=FMath::Abs(Angle);
+            if(Bearing<67.5)Press(EKeys::W);
+            if(Bearing>112.5)Press(EKeys::S);
+            if(Bearing>=22.5&&Bearing<=157.5)Press(Angle<0.?EKeys::A:EKeys::D);
+            if(!Bakery&&Range>130.)Press(EKeys::LeftShift);
+        }
+        else if(FMath::Abs(Turn)<16.&&Visitor.GetVelocity().Size2D()<25.&&(!Bakery||Trade.bInReach)&&F%3==0)
+        {
+            Report(Bakery?TEXT("order"):TEXT("greet"));
+            Press(EKeys::E);
+        }
+        if(F%20==0)Report(Door?TEXT("door"):Bakery?TEXT("counter"):TEXT("well"));
+    };
+    Travel(328,false);
+    Travel(446,true);
+    Travel(1592,false);
     At(304,EKeys::J);
     At(311,EKeys::Enter);
     At(318,EKeys::J);
     At(322,EKeys::V);
-    if(F==328)
+    if(F==328)Check(!J.Open&&J.Stage==1&&!Visitor.bShoulder,TEXT("accepted the Blue Knot in the journal"));
+    if(F>=332&&F<440&&J.Stage==1)Approach(false);
+    if(F==446)Check(J.Stage==2&&!J.Witness.IsNone(),TEXT("heard the first witness"));
+    if(F>=450&&F<1020)
     {
-        Check(!J.Open&&J.Stage==1&&!Visitor.bShoulder,TEXT("accepted the Blue Knot in the journal"));
-        Survey("Well");
-    }
-    if(F>=370&&F<440&&J.Stage==1&&F%10==0)Press(EKeys::E);
-    if(F==446)
-    {
-        Check(J.Stage==2&&!J.Witness.IsNone(),TEXT("heard the first witness"));
-        Survey("Bakery");
-    }
-    if(F>=468&&F<1020)
-    {
-        if(!Trade.Active()&&Trade.bInReach&&Trade.Orders==0&&F%6==0)Press(EKeys::E);
+        if(!Trade.Active()&&Trade.Orders==0)Approach(true);
         if(Trade.State==ETrade::Examine&&Trade.Clock>.4f&&F%3==0)Press(EKeys::F);
     }
     if(F==1030)
@@ -147,12 +188,8 @@ void Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC)
         G->Record[1].Deflected==5&&G->WonCoins==0&&J.Stage==4&&J.Method=="drill",
         TEXT("earned the drill result with five live parries"));
     At(1582,EKeys::B);
-    if(F==1592)
-    {
-        Check(!G&&Dressed(),TEXT("left the drill with the same equipment"));
-        Survey("Well");
-    }
-    if(F>=1624&&F<1670&&J.Stage==4&&F%8==0)Press(EKeys::E);
+    if(F==1592)Check(!G&&Dressed(),TEXT("left the drill with the same equipment"));
+    if(F>=1596&&F<1670&&J.Stage==4)Approach(false);
     At(1672,EKeys::V);
     if(F==1677)
     {
@@ -179,6 +216,7 @@ void Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC)
         TEXT("street gear retained the seal"));
 
     for(const auto K:{EKeys::J,EKeys::Enter,EKeys::V,EKeys::E,EKeys::F,EKeys::B,EKeys::Four,EKeys::X,
+        EKeys::M,EKeys::Zero,EKeys::Three,EKeys::W,EKeys::A,EKeys::S,EKeys::D,EKeys::LeftShift,EKeys::Left,EKeys::Right,
         EKeys::Gamepad_DPad_Right,EKeys::Gamepad_DPad_Down,EKeys::Gamepad_FaceButton_Bottom,
         EKeys::Gamepad_FaceButton_Top,EKeys::Gamepad_FaceButton_Left})
     {
