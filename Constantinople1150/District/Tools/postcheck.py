@@ -7,6 +7,7 @@ from stonework import *
 import itertools
 KEYS=('Aisle_Column_','Naos_Column_','OldArcade','Lodge','StoaSupport',
       'CivicPale','CivicGreen','CourtLight','CourtVeins','MarkerRose','MarkerWhite',
+      'HallIvory','HallVeined','CourtIvory','CourtVeined',
       'ExchangePale','ExchangeVeins','ExedraRed','GalleryPlain','GalleryMint',
       'GalleryAisle','AisleThessaly','AisleIvory','AisleJasper','SquarePost','VestibuleGreen',
       'UpperRose','MarbleOfSenate','RevettedPost','AmboRose','PulpitStem',

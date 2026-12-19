@@ -131,7 +131,7 @@ def ground_z(x,y):
 def dry(x,y,margin=1.5):
     x,y=np.broadcast_arrays(np.asarray(x,float),np.asarray(y,float))
     active=((x>=-4918.)&(x<=EAST)&(y>=-3450.)&(y<=5050.))|(
-             (x>=EAST)&(x<=524.)&(y>=-650.)&(y<=1470.))
+             (x>=EAST)&(x<=524.)&(y>=-1130.)&(y<=1470.))
     return active&(ground_z(x,y)>SEA+margin)
 
 def ground(x,y):

@@ -3,6 +3,9 @@ supports the porch, not a surviving plan for the hall or this session.
 Local origin is the threshold, +Y toward the square, -Y into the building.
 """
 from verger import *
+from functools import partial
+import civic_fittings as civic
+bench=partial(civic.seat,style='Senate')
 from scholars import scribe,chest
 from civic_stone import council_path
 from courtlight import hang,standard
@@ -54,7 +57,7 @@ def returns(p,q,w,back=False):
             for k in (-1,1):
                 u.rod('Iron',(k,0,7.899),(k,.458,8.013),.044,n=8)
         else:
-            rosette(u,0,.14,6.367,.79,'Verde','Pavonazzetto',10)
+            civic.tablet(u,0,.14,6.367,.79,'Verde','Pavonazzetto',10)
     for h in (4.231,8.169,15.422):
         bands(a,w,h,.086,.224,1.09)
     for j in range(6):
@@ -64,9 +67,9 @@ def returns(p,q,w,back=False):
         u.box('Limestone',0,.044,.681,bay,.446,.283,.017)
         blind_arch(u,0,.038,1.328,bay-.952,5.572,'Limestone','Chalk')
         panel(u,0,.113,1.341,bay-1.238,3.714,'Chalk','Verde','Proconnesian')
-        rosette(u,0,.23,4.993,.712,'Proconnesian','Verde',8+j%3)
+        civic.tablet(u,0,.23,4.993,.712,'Proconnesian','Verde',8+j%3)
         if j%2 and not back:
-            sitting(p,q,x,1.067,-.718)
+            bench(p,q,x,1.067,-.718)
             pots(p,x-1.633,1.125,-.714,1,'Nettle',1.182,600+j)
         for s in (-1,1):
             u.box('OldBrick',s*(bay/2-.155),.146,-.72,.302,.624,HEIGHT+.666,.013,c=.92)
@@ -99,17 +102,17 @@ def facade(p,q):
                 a.box('OldBrick',0,-WALL/2,8.821,dx,WALL,HEIGHT-8.821,c=.881)
                 u=a.sub(y=-WALL,a=180)
                 blind_arch(u,0,.048,9.131,2.886,5.002,'Limestone','Verde')
-                rosette(u,0,.181,11.67,.791,'Giallo','Porphyry',10)
+                civic.tablet(u,0,.181,11.67,.791,'Giallo','Porphyry',10)
                 for f in [a.sub(y=.035,z=9.051),a.sub(y=.143,z=1.419)]:
                     blind_arch(f,0,0,0.,3.003,5.058,'Proconnesian','Pavonazzetto')
-                    rosette(f,0,.104,2.497,.894,'Chalk','Verde',10)
+                    civic.tablet(f,0,.104,2.497,.894,'Chalk','Verde',10)
                 a.box('OldBrick',s*1.591,.14,-.841,.731,.671,HEIGHT+.802,.019,c=.853)
                 for h in [.742,4.239,7.317,14.924]:
                     a.box('Chalk',s*1.591,.151,h,.782,.758,.194,.019)
             else:
                 light=2.68
                 if j==0:
-                    rosette(a,0,.208,4.237,1.068,'Giallo','Verde',12)
+                    civic.tablet(a,0,.208,4.237,1.068,'Giallo','Verde',12)
                 for k in (-1,1):
                     a.box('OldBrick',k*(dx+light)/4,-WALL/2,8.817,(dx-light)/2,WALL,HEIGHT-8.817,c=.873)
                 real_window(a.sub(y=-WALL/2),light,WALL,8.834,3.189,1.214,2,'OldBrick','Chalk',HEIGHT,None,'Limestone',True)
@@ -120,7 +123,7 @@ def facade(p,q):
         for z in (.239,7.924,14.421):
             bands(p.sub(s*8.783),length,z,.193,.227)
     p.box('OldBrick',0,-WALL/2,7.72,2*half,WALL,1.207,c=.851)
-    opening(p.sub(y=-WALL/2),q.sub(y=-WALL/2),2*half,7.791,WALL,True,
+    civic.portal(p.sub(y=-WALL/2),q.sub(y=-WALL/2),2*half,7.791,WALL,True,
             'Consistorium','Proconnesian',False)
     real_window(p.sub(y=-WALL/2),2*half,WALL,8.916,4.466,1.064,3,
                 'OldBrick','Proconnesian',HEIGHT,None,'Limestone',True)
@@ -153,7 +156,7 @@ def chamber():
             y=-6.144-3.671*j
             for offset in (4.901,9.866):
                 x=s*offset
-                sitting(p,q,x,y,.005,90*s)
+                bench(p,q,x,y,.005,90*s)
             if j in (0,3):standard(p,q,s*3.978,y,.012,42*s,1.646)
         scribe(p,q,4.3*s,-18.618,180+15*s,0 if s==1 else 1)
         chest(p,q,9.3*s,-19.17,12*s)

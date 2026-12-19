@@ -2,6 +2,9 @@
 A visitor can cross the portico, inspect the shields and return to the gate.
 """
 from verger import *
+from functools import partial
+import civic_fittings as civic
+bench=partial(civic.seat,style='Guard')
 from courtlight import hang,standard
 from scholars import scribe,chest
 from courtcloth import hanging
@@ -88,7 +91,7 @@ def light_bay(p,q,w,n,top,head=2.234):
             for x in (-(w-.667)/2,(w-.667)/2):
                 f.box('Wood',x,0,.681,.171,.222,top-.705,.013,c=.772)
         elif n%2:
-            rosette(a,0,.129,6.484,.372,'Verde','Giallo',6)
+            civic.tablet(a,0,.129,6.484,.372,'Verde','Giallo',6)
 
 def hall():
     p,q=point_pair('WatchRoom',FRONT,MID,COURT+.105,-90.)
@@ -96,7 +99,7 @@ def hall():
     # the exposed rear of the strip between this hall and the perimeter.
     centre=9.112
     span=(SPAN-centre)*.25
-    archway(p,q,centre,4.126,HEIGHT,thick=WALL,portal='WatchDoor',rose=True)
+    archway(p,q,centre,4.126,HEIGHT,thick=WALL,portal='WatchDoor',rose=True,fittings=civic)
     for s in (-1,1):
         for j in range(2):
             x=s*(centre/2+span*(j+.5))
@@ -141,9 +144,9 @@ def hall():
     for s in (-1,1):
         stand(p,q,s*3.477,-9.849,0,3+s)
         stand(p,q,s*13.275,-5.422,90*s,4-s)
-        sitting(p,q,s*5.608,-7.423,.018)
-        sitting(p,q,s*10.136,-3.171,.018,180)
-        sitting(p,q,s*5.661,-1.671,.018,180)
+        bench(p,q,s*5.608,-7.423,.018)
+        bench(p,q,s*10.136,-3.171,.018,180)
+        bench(p,q,s*5.661,-1.671,.018,180)
         chest(p,q,s*11.619,-9.434,15*s)
         scribe(p,q,s*9.433,-8.925,12*s,1 if s==1 else 0,.018)
         f=p.sub(s*8.436,-10.032)
@@ -158,6 +161,6 @@ def hall():
         f.instance('Pitcher',-.437,.081,.016,92,.741,limit=32.)
         q.drum('Collision',11.758*s,-1.529,0,.481,.986,n=10)
     f=p.sub(y=-10.341)
-    rosette(f,0,.036,2.421,.736,'Verde','Giallo')
+    civic.tablet(f,0,.036,2.421,.736,'Verde','Giallo')
     lamp(p.pt(0,-3.919,4.691),'SkyFill',292,795,5170)
     paired(p,q)

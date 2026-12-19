@@ -495,7 +495,17 @@ def workshop_yards():
     # into the dyers' yard. Both street ends open into covered spaces.
     plain_opening(p,q,-17.144,160.331,2.332,3.611,7.831,'OldBrick','Proconnesian','Verde',1.373)
     segment(p,q,(-20.54,160.318),(-29.688,160.318),h=4.146,finish='Blocks',doors=(0,))
-    segment(p,q,(-1.981,160.387),(-13.766,160.31),h=3.559,finish='PaleBrick',doors=(1,))
+    segment(p,q,(-1.981,160.387),(-13.766,160.31),h=3.559,finish='PaleBrick',doors=(1,),wear=False)
+    # The wicket is a closed store. Span the pilasters with a stone
+    # relieving arch and carry the sandstone return into the lintel.
+    lintel=p.sub(-7.8735,160.3485,0.,180.3744)
+    lintel.voussoirs('RedBrick',0,.314,2.302,.894,.174,.216,19,'Limestone',5,rise=.472)
+    lintel.arch('Limestone',0,.341,2.302,1.106,.14,.048,n=26,rise=.69)
+    lintel.profile('Battered',[(-.891,2.275),(.891,2.275)]+[
+        (.892*cos(pi*j/23.),2.299+.47*sin(pi*j/23.)) for j in range(24)],.316,.065,c=.932)
+    for s in (-1,1):
+        lintel.box('Limestone',s*.78,.314,.023,.166,.184,2.161,.019,c=.859)
+        lintel.box('RedBrick',s*1.484,.282,.53,.628,.098,.139,.011,c=.834)
     range_house(p,q,7.648,164.744,180.,19.938,11.103,4,2,'OldBrick',True,z=-.021,posts=('Brick0','Post3','Post0','Post2','Salvage3'))
     house_line(p.sub(a=180),-.026,-176.207,-18.276,27.884,[2,9,4,12,7],412,.572,True)
     segment(p,q,(-28.783,175.226),(-26.662,182.267),h=4.237,finish='Rubble')

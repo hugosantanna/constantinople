@@ -5,6 +5,9 @@ Chalke. Their 1150 survival, position, dimensions and finishes are hypotheses.
 Walk west out of the Senate, then south through the open bronze leaves.
 """
 from verger import *
+from functools import partial
+import civic_fittings as civic
+bench=partial(civic.seat,style='Lane')
 from civic_stone import council_path,gate_path
 from vaulting import strip
 import mosaic
@@ -105,7 +108,7 @@ def anthemion(p,w,z,k=1.,palette=0):
             a.box('Chalk',x,side*.948,1.314,.217,.196,.253,.022,c=.91,offset=True)
             if j%2:
                 a.rod('Giallo',(x,side*.786,.868),(x,side*.883,.868),.063,n=10)
-        festoon(a.sub(y=side*.822,a=0 if side==1 else 180),w-.05,.612,'BlueSmalt' if not palette else 'RedSmalt',.923)
+        civic.laurel(a.sub(y=side*.822,a=0 if side==1 else 180),w-.05,.612,'BlueSmalt' if not palette else 'RedSmalt',.923)
 def senate_house():
     import council
     p,q=point_pair('GreatSenate',*SENATE)
@@ -126,7 +129,7 @@ def senate_house():
             banded_floor(p,s*6.412,1.421+j*2.392,.008,7.176,2.379,'Chalk','Verde','Pavonazzetto')
         for x,m,w in [(1.967,'Black',.071),(2.296,'Giallo',.601),(2.627,'Verde',.122)]:
             p.slab(m,x*s,6.472,.02,w,11.85,.082,.012)
-        sitting(p,q,s*6.27,1.476,.021,0)
+        bench(p,q,s*6.27,1.476,.021,0)
         courtlight.standard(p,q,s*3.893,1.141,.018,power=1.692)
         for t in [-1,1]:pots(p,s*6.27+t*1.538,1.357,.013,0 if t<0 else 2,'Fern',1.297,int(s*41+t*6))
     paired(p,q)
@@ -218,12 +221,12 @@ def gate_portal(p,q,front=True):
                 a.box(m,0,0,h,w,1.132+w,.208,.026,c=.952)
             q.box('Collision',(clear*.5+.627)*s,.154,-.356,1.51,2.554,5.947)
             panel(a,0,1.239,1.41,1.215,3.63,'Chalk','Giallo','Verde')
-            rosette(a,0,1.331,3.477,.323,'Proconnesian','Porphyry')
+            civic.tablet(a,0,1.331,3.477,.323,'Proconnesian','Porphyry')
     else:
-        opening(p,q,clear,rise,thick,True,'Chalke','BronzeDoor',True)
+        civic.portal(p,q,clear,rise,thick,True,'Chalke','BronzeDoor',True)
         p.box('GoldVault',0,0,rise-.079,clear+.028,thick,high-rise+.084)
         blind_arch(p,0,.801,8.612,4.697,5.456,'Proconnesian','Porphyry',1)
-        rosette(p,0,.973,11.188,1.655,'Gilt','Verde',12)
+        civic.tablet(p,0,.973,11.188,1.655,'Gilt','Verde',12)
         for s in [-1,1]:courtlight.standard(p,q,(clear*.5+1.372)*s,1.797,.026,24*s,1.694)
     for s in [-1,1]:
         dx=(width-clear)/2
@@ -235,21 +238,21 @@ def gate_portal(p,q,front=True):
             b=a.sub(y=f*thick*.5,a=0 if f>0 else 180)
             if f==-1 or not front:
                 revet(b,dx-.01,8.361,'Cipollino','Porphyry',seed=73+s*4+int(front))
-                festoon(b,dx,8.337,'BlueSmalt')
+                civic.laurel(b,dx,8.337,'BlueSmalt')
                 blind_arch(b,0,.038,9.318,2.819,4.203,'Giallo','GoldVault')
-                rosette(b,0,.142,11.603,.877,'Verde','RedSmalt')
+                civic.tablet(b,0,.142,11.603,.877,'Verde','RedSmalt')
             else:
                 a1=b.sub(.509*s,.098)
                 a1.box('Blocks',0,0,-.512,dx-1.,.442,1.91,.023,c=.789)
                 blind_arch(a1,0,.069,1.579,2.937,5.752,'Limestone','Pavonazzetto')
-                rosette(a1,0,.222,4.483,1.062,'Gilt','Porphyry',10)
+                civic.tablet(a1,0,.222,4.483,1.062,'Gilt','Porphyry',10)
                 blind_arch(a1,0,.083,9.541,3.018,4.892,'Proconnesian','Dark',2,True)
                 for h in [1.199,7.604,8.236,14.873]:bands(a1,dx-1.,h,.119,.248,1.)
                 a1.box('OldBrick',2.397*s,.116,-.441,1.218,.942,high+.451,.026,c=.854)
                 a1.box('Blocks',2.397*s,.153,-.398,1.539,1.031,1.884,.029,c=.757)
                 for h in [1.246,3.688,7.599,10.266,13.023,15.204]:
                     a1.box('Limestone',2.397*s,.26,h,1.33,1.125,.232,.022,c=.853)
-                a1.instance('CivicGreen',-1.75*s,1.102,0,k=1.036)
+                a1.instance(civic.shaft('CourtVeined'),-1.75*s,1.102,0,k=1.036)
                 supports(q,x+(.509-1.75)*s,1.977,0,.352,5.677)
                 a1.box('Proconnesian',-1.75*s,.441,5.588,1.343,2.411,.375,.032)
                 a1.box('Lead',-1.75*s,.493,5.955,1.453,2.581,.097,.015)
@@ -282,7 +285,7 @@ def gate_wing(p,q,s):
         outside=f.sub(y=.88)
         feet(outside,w/5,791+i)
         blind_arch(outside,0,.038,1.515,2.621,4.993,'Proconnesian','Verde',1)
-        rosette(outside,0,.143,3.825,.759,'Giallo','Porphyry')
+        civic.tablet(outside,0,.143,3.825,.759,'Giallo','Porphyry')
         for z in [.83,6.751,7.982,12.632,14.635]:
             bands(outside,w/5,z,.044,.317,1.129)
         f.box('PaleBrick',w/10-.279,.879,-.341,.627,.79,high+.452,.023,c=.806)
@@ -291,14 +294,18 @@ def gate_wing(p,q,s):
             f.box('Limestone',w/10-.279,.977,z,.771,.879,.203,.018,c=.816)
         inside=f.sub(y=-.896,a=180)
         revet(inside,w/5,7.86,'Pavonazzetto','Verde',seed=i*9+s)
-        festoon(inside,w/5,7.748,'RedSmalt',1.139)
+        civic.laurel(inside,w/5,7.748,'RedSmalt',1.139)
         if 1<=i<=3:
             for k in [-1,1]:panel(inside,k*1.112,.096,1.013,2.143,2.773,'Proconnesian','Giallo','Cipollino')
-            sitting(f,b.sub((i-2)*w/5),0,-1.682,.021,180)
+            bench(f,b.sub((i-2)*w/5),0,-1.682,.021,180)
         f.box('GoldVault',0,-.888,12.274,w/5,.113,4.134)
     decorated_rim(a.sub(y=1.036),w,16.028,1.247)
     hipped_roof(a.sub(y=.033),w,2.11,16.609,.561,.451,.19,'Tiles',1)
     a.mesh.flush()
+CAP_BASE=2.246
+CAP_RISE=2.731
+CAP_SKIN=.924
+
 def mosaic_drum(p,r,spring):
     # Four spherical triangles connect the springing of the high arches
     # to the circular drum. Two cut lines of blue glass mark each seam.
@@ -325,25 +332,64 @@ def mosaic_drum(p,r,spring):
     z=spring+r
     for j,(h,m,rad) in enumerate([(0,'Chalk',.211),(.148,'Black',.217),(.222,'Proconnesian',.298),(.404,'Giallo',.281),(.553,'Verde',.315)]):
         p.ring(m,0,0,z+h,r+.183,rad,96,9)
-    # A real aperture at each face of the polygonal drum.
-    N=16;face=r*tan(pi/N)*2+.334
-    for j in range(N):
-        a=p.sub(a=360*j/N).sub(y=r+.524,z=z)
-        a.box('MarbleCut',0,-.127,.083,face,1.019,.698,c=.844)
-        real_window(a,1.266,1.,.727,1.412,.612,1,'OldBrick','Chalk',3.298,'HighGlass','Limestone')
-        for s in [-1,1]:
-            a.box('OldBrick',s*(1.266+face)*.25,.042,.372,(face-1.266)*.5+.01,1.071,2.927,.011,c=.871)
-            a.box('GoldVault',s*(face+1.27)*.25,-.511,.621,(face-1.276)*.5+.009,.207,2.647)
-        a.box('Chalk',0,.096,3.103,face+.157,1.268,.271,.041,c=.862)
-        a.box('Lead',0,.599,3.36,face+.198,.467,.094,.012,c=.861)
-    p.ring('Giallo',0,0,z+3.316,r,.236,n=72)
-    # A lost sixth-century subject, projected onto the dome as an
-    # interpretation. Its position and survival in 1150 are uncertain.
-    curved_cap(p,z+3.331,r,4.384,128,44,'Lead','GoldVault',thickness=1.326,seams=16,art='Triumph')
-    p.ring('BlueSmalt',0,0,z+3.671,r-.029,.092,128,9)
-    p.ring('RedSmalt',0,0,z+3.811,r-.037,.048,128,8)
-    p.lathe('Bronze',0,0,z+8.86,[(0,.738),(.174,.66),(.242,.367),(.47,.196),(.63,.197)],n=24)
-    cross_finial(p,0,0,z+9.188,2.233,'Gilt',0)
+    # A low ventilated curb above the vaults. The gold setting and the
+    # rectangular windows sit inside the square parapet. For the evidence
+    # for the curve and the uncertainties of the roof, see EasternWalk.md.
+    from finishes import clone
+    clone('GateCopper','Bronze',(.431,.639,.821))
+    n=24
+    face=2*(r+.561)*tan(pi/n)+.189
+    for j in range(n):
+        a=p.sub(a=360*j/n).sub(y=r+.554,z=z)
+        a.box('OldBrick',0,0,.047,face,1.134,1.157,c=.846)
+        a.box('Chalk',0,.041,.997,face+.063,1.319,.183,.028,c=.921)
+        a.box('GoldVault',0,-.493,.575,face-.079,.213,.607)
+        a.box('PaleBrick',0,.038,1.939,face+.009,1.12,.316,c=.839)
+        a.box('Giallo',0,-.477,1.94,face,.214,.156,.028)
+        a.box('GateCopper',0,.081,2.148,face+.087,1.331,.136,.01)
+        a.box('Bronze',0,.723,2.115,face+.094,.084,.113,.009)
+        for s in (-1,1):
+            a.box('MarbleCut',s*(face*.25+.282),0,1.151,face*.5-.564,1.144,.82,.016,c=.882)
+            a.box('GoldVault',s*(face*.25+.282),-.525,1.151,face*.5-.575,.114,.827)
+        for m in range(4):
+            x=(m-1.5)*.274
+            a.box('HighGlass',x,0,1.177,.257,.021,.749,c=.911)
+            a.box('Bronze',x-.136,0,1.172,.031,.091,.787,.004)
+            for s in (-1,1):
+                a.rod('Bronze',(x-.134,s*.045,1.481),(x+.134,s*.045,1.759),.016,n=5)
+                a.rod('Bronze',(x-.134,s*.045,1.759),(x+.134,s*.045,1.481),.016,n=5)
+    for j in range(4):
+        a=p.sub(a=j*90.)
+        a.box('OldBrick',0,7.992,17.17,16.401,.354,.594,c=.827)
+        a.box('Limestone',0,7.992,17.679,16.477,.464,.171,.019,c=.862)
+        a.box('GateCopper',0,7.992,17.831,16.573,.508,.076,.011)
+        for k in range(19):
+            u=a.sub((k-9)*.848,8.19,17.428)
+            u.profile('MarbleCut',[(-.21,0.),(0.,-.167),(.21,0.),(0.,.167)],0.,.076,c=.881)
+    # Fill the four exposed haunches between the ledge and circular
+    # curb. A ring alone leaves the square corners open to the sky.
+    for j in range(4):
+        a=p.sub(a=90*j)
+        rr=r+.408
+        edge=[(rr*sin(k*pi/48.),rr*cos(k*pi/48.)) for k in range(-12,13)]
+        # One continuous surface per quadrant avoids overlapping lead
+        # strips and the dark rectangular artefacts at their mitres.
+        a.floorpoly('Lead',edge+[(8.228,8.228),(-8.228,8.228)],17.218,.176,c=.877)
+        for k in range(-5,6):
+            x=1.295*k
+            first=max(abs(x)+.066,sqrt(max(0.,(r+.938)**2-x*x)))
+            a.rod('Lead',(x,first,17.22),(x,7.891,17.22),.027,n=7)
+        a.rod('Lead',(4.494,4.494,17.224),(7.882,7.882,17.224),.036,n=8)
+    p.ring('Giallo',0,0,z+CAP_BASE,r,.173,n=96)
+    # Procopius supports a vaulted gate and triumphal decoration beneath
+    # it. The roof treatment, lattice and 1150 survival are conjectural.
+    curved_cap(p,z+CAP_BASE,r,CAP_RISE,128,44,'GateCopper','GoldVault',thickness=CAP_SKIN,seams=24,art='Triumph')
+    p.ring('BlueSmalt',0,0,z+CAP_BASE+.175,r-.039,.091,128,9)
+    p.ring('RedSmalt',0,0,z+CAP_BASE+.298,r-.067,.047,128,8)
+    top=z+CAP_BASE+CAP_RISE+CAP_SKIN
+    p.lathe('GateCopper',0,0,top-.077,[(0,.765),(.098,.72),(.168,.528),(.184,.097)],n=32)
+    p.drum('Bronze',0,0,top+.077,.154,.052,n=18)
+
 def gates():
     p,q=point_pair('Chalke',*GATE)
     p.slab('Black',0,0,-.046,18.669,25.791,.251,c=.83)
@@ -374,8 +420,8 @@ def gates():
                 w=1.196
                 panel(h,(l-.5)*1.235,.076,1.018,w,2.617,'Chalk','RedMarble','Cipollino')
             panel(h,0,.071,4.31,2.491,2.357,'Giallo','Proconnesian','Porphyry')
-            rosette(h,0,.14,5.463,.683,'Chalk','Verde',12)
-            festoon(h,side+.224,8.482,'RedSmalt',1.17)
+            civic.tablet(h,0,.14,5.463,.683,'Chalk','Verde',12)
+            civic.laurel(h,side+.224,8.482,'RedSmalt',1.17)
             h.box('Verde',0,.019,9.076,side+.184,.314,1.015,.027,c=.876,offset=True)
             bands(h,side+.434,9.946,.093,.517,1.922)
         # Four main arches. The barrel at each end continues to the doors.
@@ -402,7 +448,6 @@ def gates():
                 a.sub(x,9.717,0,90).arch('Pavonazzetto',0,0,spring,1.517,side,.593,n=24,rise=2.399)
                 a.sub(x,9.717,0,90).arch('GoldVault',0,0,spring,1.433,side+.055,.186,n=25,rise=2.326)
                 courtlight.hang(a,x,9.736,spring+.013,3.584,'Flask',2.213,1.273)
-        a.box('Lead',0,7.142,17.076,16.599,2.347,.184,.024,c=.883)
         courtlight.hang(a,0,6.613,15.943,5.217,'Hexagon',1.291,1.258)
         p.mesh.flush()
     # Inner surface of the dome and facade of the drum.
@@ -410,10 +455,10 @@ def gates():
     # Keep the central subject clear from below. Both chains terminate
     # on the curved soffit at the same radius.
     x=3.834
-    apex=spring+r+3.331+4.384*sqrt(1.-(x/r)**2)
+    apex=spring+r+CAP_BASE+CAP_RISE*sqrt(1.-(x/r)**2)
     for sign in (-1,1):
         courtlight.hang(p,x*sign,0,apex+.032,7.433,'Hexagon',1.67,1.486)
-    lamp(p.pt(.34,.091,18.937),'SkyFill',1284,777,5350)
+    lamp(p.pt(.34,.091,18.741),'SkyFill',1284,777,5350)
     paired(p,q)
 def stoa_back(p,q,n,openings,step=4.75,style=0,omit=()):
     # Treat the blank side of each of the long walks. Edge relief, small
@@ -432,7 +477,7 @@ def stoa_back(p,q,n,openings,step=4.75,style=0,omit=()):
             a.arch('Giallo',0,.132,3.983,step*.5+.336,.22,.118,n=37)
             a.box('RedBrick',0,-.271,6.817,step+.228,.869,2.344,c=.797)
             bands(a,step+.422,6.883,.168)
-            for s in [-1,1]:rosette(a,1.716*s,.126,6.301,.282)
+            for s in [-1,1]:civic.tablet(a,1.716*s,.126,6.301,.282)
             for s in (-1,1):
                 a.rod('BronzeEdge',(s*1.942,0,3.169),(s*1.942,.791,3.578),.039,n=8)
                 a.rod('BronzeDoor',(s*1.942,0,3.611),(s*1.942,.841,3.611),.069,n=9)
@@ -445,7 +490,7 @@ def stoa_back(p,q,n,openings,step=4.75,style=0,omit=()):
                 blind_arch(a,0,.033,1.051,3.126,4.113,'PaleBrick','Battered' if (j+style)%3 else 'Ochre')
                 a.box('OldBrick',0,.136,1.981,3.253,.156,.128,.013,c=.744)
                 if (j+style)%3:
-                    rosette(a,0,.142,3.279,.803,'Giallo','Verde' if j%2 else 'Porphyry',8+j%4)
+                    civic.tablet(a,0,.142,3.279,.803,'Giallo','Verde' if j%2 else 'Porphyry',8+j%4)
                 else:
                     a.arch('OldBrick',0,.143,3.664,.846,.081,.134,n=21,rise=.646)
                     lower_window(a,0,.177,2.317,1.292,1.246,j)
@@ -458,7 +503,7 @@ def stoa_back(p,q,n,openings,step=4.75,style=0,omit=()):
                     for s in [-1,1]:
                         a.box('OldBrick',s*1.389,.071,1.058,.686,.401,4.536,.013,c=.819)
                         a.box('Chalk',s*1.389,.216,4.137,.821,.239,.194,.016,c=.911)
-                    sitting(a,b,0,.89,.007)
+                    bench(a,b,0,.89,.007)
                     pots(a,1.728,.953,.012,j%3,'Bloom' if j%3 else 'Nettle',1.17,934+j)
             for k in [-1,1]:
                 a.box('PaleBrick',k*(step*.5-.136),.098,-.261,.272,.458,7.492,.017,c=.833)
@@ -484,40 +529,55 @@ def concourse():
     segment(p,q,(73.17,69.631),(73.17,80.091),finish='OldBrick',h=4.957,doors=(1,))
     segment(p,q,(73.17,108.621),(73.17,152.734),finish='OldBrick',h=5.127,doors=(1,6))
     # Office facing church stair and a water court tucked behind it.
-    range_house(p,q,31.064,73.427,180.,15.731,6.363,4,1,'PaleBrick',False,z=0.)
-    range_house(p,q,67.576,73.451,90.,10.244,11.621,3,2,'OldBrick',True,z=-.01,posts=('Brick1','Post1','Post0','Drum1'))
+    range_house(p,q,31.064,73.427,180.,15.731,6.363,4,1,'PaleBrick',False,z=0.,bench=bench)
+    range_house(p,q,67.576,73.451,90.,10.244,11.621,3,2,'OldBrick',True,z=-.01,posts=('Brick1','Post1','Post0','Drum1'),bench=bench)
     drinking_water(p,q,32.641,77.381,.003)
-    sitting(p,q,26.721,77.462)
+    bench(p,q,26.721,77.462)
     bed(p,q,36.308,77.868,3.428,1.736,0.)
     tree(p,'Shade',36.521,77.791,.223,134,1.032)
     for i in range(2):
         x=52.847+i*3.859
         bed(p,q,x,70.344,2.561,2.734,-.016)
         tree(p,['Pillar','Spire'][i],x,70.273,.146,31+i*51,1.295-i*.17)
-        sitting(p,q,x,72.691,.003)
+        bench(p,q,x,72.691,.003)
     bed(p,q,23.296,97.978,3.817,19.813,.014)
     for i in range(4):
         tree(p,'Spire' if i in [0,3] else 'Pillar',23.416,89.891+i*5.378,.221,93*i,1.291-i*.089)
         if i%3:
-            sitting(p,q,26.171,89.861+i*5.432,.012,-90)
+            bench(p,q,26.171,89.861+i*5.432,.012,-90)
     bed(p,q,29.876,132.051,5.132,8.198,-.021)
     tree(p,'Fig',29.519,132.361,.204,7,1.461)
     for s in [-1,1]:
-        sitting(p,q,33.381,132.823+s*1.637,.009,90.)
+        bench(p,q,33.381,132.823+s*1.637,.009,90.)
         pots(p,33.35,132.744+s*3.248,.024,1 if s<0 else 2,'Nettle',1.312,16+s)
     # East wing of the gate with a porter's court, a planted divider, and
     # the two closed ranges against the back wall of the palace.
-    range_house(p,q,68.412,127.129,90.,18.892,9.411,4,2,'RedBrick',True,z=.007,posts=('Drum1','Post3','Post1','Brick0','Post0'))
-    range_house(p,q,64.72,145.189,180,14.190,12.648,3,1,'OldBrick',False,z=.001)
+    range_house(p,q,68.412,127.129,90.,18.892,9.411,4,2,'RedBrick',True,z=.007,posts=('Drum1','Post3','Post1','Brick0','Post0'),bench=bench)
+    range_house(p,q,64.72,145.189,180,14.190,12.648,3,1,'OldBrick',False,z=.001,bench=bench)
     segment(p,q,(56.317,147.94),(73.161,147.94),finish='RedBrick',h=7.844)
     segment(p,q,(23.,147.91),(38.93,147.91),finish='RedBrick',h=6.732)
-    range_house(p,q,30.691,147.417,180,15.418,8.482,3,1,'OldBrick',True,z=-.013,posts=('Wall','Post1','Post0','Drum0'))
+    range_house(p,q,30.691,147.417,180,15.418,8.482,3,1,'OldBrick',True,z=-.013,posts=('Wall','Post1','Post0','Drum0'),bench=bench)
     # The service range connects to the silk quarter via a narrow side lane.
-    segment(p,q,(16.711,151.574),(26.021,151.574),finish='Rubble',h=4.057,doors=(0,))
+    # Close the wall against the return instead of embedding half a
+    # doorway in the dyers' cross wall. The service passage stays open.
+    segment(p,q,(18.708,151.574),(26.021,151.574),finish='Rubble',h=4.057,roots=False)
+    f,g=inset(p,q,18.724,149.724,0.,90.)
+    for side in (-1,1):
+        f.box('OldBrick',side*1.743,0,-.487,.61,.799,6.36,.016,c=.83)
+        f.box('Blocks',side*1.731,0,-.011,.693,.882,.57,.017,c=.844)
+        f.box('Chalk',side*1.711,0,3.179,.713,.919,.212,.018,c=.885)
+        g.box('Collision',side*1.723,0,-.39,.659,.848,5.96)
+    f.spandrel('OldBrick',0,0,3.381,1.478,.719,5.927,28,rise=1.507)
+    for sign in (-1,1):
+        f.voussoirs('MarbleCut',0,sign*.399,3.379,1.416,.215,.311,23,'RedBrick',3,rise=1.459)
+        f.arch('RedBrick',0,sign*.425,3.379,1.724,.175,.107,n=31,rise=1.77)
+    g.box('Collision',0,0,4.684,3.399,.793,1.172)
+    f.box('Limestone',0,.0,5.747,4.123,1.03,.221,.019,c=.896)
+    hipped_roof(f,4.16,1.08,5.957,.141,.346,.389,'TileShade',2)
     bed(p,q,69.476,112.57,4.639,4.721,.013)
     tree(p,'Orchard',69.213,112.633,.233,212,1.607)
     pots(p,68.926,116.294,.012,1,'Fern',1.732,324)
-    sitting(p,q,69.021,116.381,.041,0)
+    bench(p,q,69.021,116.381,.041,0)
     for s in [-1,1]:
         bed(p,q,47.831+s*8.122,121.653,2.531,3.249,.008)
         tree(p,'Pillar',47.742+s*8.161,121.517,.234,42+s*81,1.174)
