@@ -43,7 +43,7 @@ export function basketCard(app, target) {
   const body = block('stack basket-card', label(l(lead.section)), title(l(lead.title)), copy(l(lead.objective)))
   if (lead.complete) {
     const { coins, xp } = lead.outcome
-    const paid = coins ? t('  ·  +1 coin','  ·  +1 moeda') : ''
+    const paid = coins ? '  ·  ' + (coins>0?'+':'−') + Math.abs(coins) + t(' coin',' moeda') : ''
     body.append(line('badge',icon('check',15), t('Complete','Concluído') + '  ·  +' + xp + ' XP' + paid))
   } else {
     if (c.basket.active) {

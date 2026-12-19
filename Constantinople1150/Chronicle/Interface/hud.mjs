@@ -4,6 +4,7 @@ import { chapterId } from '../Engine/campaign.mjs'
 import { catalog } from '../Systems/index.mjs'
 import { QuayMeter } from './quay.mjs'
 import { BasketWatch } from './basket.mjs'
+import { ExchangeMeter } from './exchange.mjs'
 
 const set = (node, text) => { if (node.textContent !== String(text)) node.textContent = text }
 
@@ -43,7 +44,8 @@ export class HUD {
     this.follow = button(t('Follow', 'Seguir'), () => app.follow(), 'follow-link', { hint: 'F', id: 'follow' })
     this.trail = new QuayMeter(app)
     this.basket = new BasketWatch(app)
-    this.objective = block('objective', this.quest, this.trail.node, this.basket.node, this.follow)
+    this.exchange = new ExchangeMeter(app)
+    this.objective = block('objective', this.quest, this.trail.node, this.basket.node, this.exchange.bowl, this.follow)
     this.arrow = line('arrow-distance')
     this.waypoint = button(this.arrow, () => app.follow(), 'waypoint', { id: 'waypoint' })
     this.waypoint.prepend(icon('pin', 29))
@@ -99,7 +101,7 @@ export class HUD {
     this.save = line('saving', icon('check', 15), t('Saved', 'Salvo'))
     this.root.replaceChildren(this.hit, this.objective, this.waypoint, this.reticle, this.resource, this.touch,
       block('interactions', this.action, this.study), this.help, this.nav, this.pause, this.enemyBar, this.duelActions,
-      this.feedback, this.save)
+      this.exchange.indicator, this.exchange.commands, this.feedback, this.save)
     this.save.hidden = this.feedback.hidden = this.hit.hidden = true
   }
 
@@ -133,17 +135,27 @@ export class HUD {
     this.root.hidden = a.screen !== 'play' || a.hiddenHud
     if (this.root.hidden) return
     const minimal = !a.prefs.guidance
-    this.root.classList.toggle('in-combat', fighting)
+    const busy = fighting || !!c.encounter
+    this.root.classList.toggle('in-combat', busy)
+    this.exchange.update()
     this.hp.update(c.game.hp, stats.maxHp)
     this.stamina.update(c.game.stamina, stats.maxStamina)
     this.level.textContent = c.game.level
     this.touch.hidden = !a.prefs.touch
-    this.objective.hidden = fighting || (minimal && !c.quay.active && !c.basket.active) ||
+    this.objective.hidden = busy || (minimal && !c.mustWalk) ||
       (c.basket.complete && !c.target)
-    this.nav.hidden = fighting
+    this.nav.hidden = busy
     this.reticle.hidden = !a.stage.first
-    this.help.hidden = fighting || minimal || c.time > 65
+    this.help.hidden = busy || minimal || c.time > 65
     this.duelActions.hidden = this.enemyBar.hidden = !fighting
+    if (c.encounter) {
+      this.waypoint.hidden = this.action.hidden = this.study.hidden = true
+      if (c.encounter.type==='chase' && !c.encounter.pending && !minimal) {
+        this.point(c.encounter.maria,2.03,'')
+        this.waypoint.hidden = false
+      }
+      return
+    }
     if (fighting) {
       this.waypoint.hidden = this.action.hidden = this.study.hidden = true
       this.enemy.update(stats.enemy.hp, stats.enemy.maxHp)
@@ -163,7 +175,7 @@ export class HUD {
     this.basket.update(c.basket.observe(c.player))
     const goal = chase?.clerk || c.target, nearest = c.nearby()
     const job = goal?.kind === 'errand' ? c.commission(goal.id, a.lang) : null
-    const note = !chase && a.notes?.nearest(c.player)
+    const note = !chase && !c.intervening && a.notes?.nearest(c.player)
     const arrived = chase ? !chase.visible : c.observation ? !c.guide && note?.id === goal.id : goal === nearest
     const lead = c.lead && (chase || c.goals.includes(goal?.id))
     set(this.chapter, lead ? l(c.lead.title) : c.observation ? l(goal.title) :
@@ -181,17 +193,21 @@ export class HUD {
     set(this.follow.querySelector('.action-label'), chase ? t('Face the clerk', 'Olhar para o escrivão') :
       c.guide ? t('Stop walking', 'Parar') : t('Follow', 'Seguir'))
     this.waypoint.hidden = minimal || !goal || arrived
-    if (!this.waypoint.hidden) {
-      const pos = a.stage.project(goal, chase || goal.kind === 'person' ? 2.06 : 1.64)
-      const behind = pos.behind
-      const direction = Math.sign(angleGap(c.view.a, bearing(c.player, goal)))
-      const px = behind ? (direction > 0 ? .955 : .045) : clamp(pos.x, .047, .953)
-      const py = behind ? .45 : clamp(pos.y, .19, .75)
-      this.waypoint.style.left = px * 100 + '%'
-      this.waypoint.style.top = py * 100 + '%'
-      this.waypoint.classList.toggle('behind', behind || Math.abs(px - pos.x) > .01)
-      this.waypoint.style.setProperty('--turn', px > .5 ? '-90deg' : '90deg')
-      set(this.arrow, Math.ceil(distance(c.player, goal)) + ' m')
-    }
+    if (!this.waypoint.hidden) this.point(goal,chase || goal.kind==='person'?2.06:1.64,
+      Math.ceil(distance(c.player, goal)) + ' m')
+  }
+
+  point(goal,height,label) {
+    const { c,stage } = this.app
+    const pos = stage.project(goal,height)
+    const behind = pos.behind
+    const direction = Math.sign(angleGap(c.view.a, bearing(c.player, goal)))
+    const px = behind ? (direction > 0 ? .955 : .045) : clamp(pos.x, .047, .953)
+    const py = behind ? .45 : clamp(pos.y, .19, .75)
+    this.waypoint.style.left = px * 100 + '%'
+    this.waypoint.style.top = py * 100 + '%'
+    this.waypoint.classList.toggle('behind', behind || Math.abs(px - pos.x) > .01)
+    this.waypoint.style.setProperty('--turn', px > .5 ? '-90deg' : '90deg')
+    set(this.arrow,label)
   }
 }

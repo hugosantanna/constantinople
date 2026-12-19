@@ -123,10 +123,15 @@ export function writePart(id, line, lang = 'en', adjustments) {
   const end = phrases.at(-1)?.end ?? lead
   const prop = line?.prop && !['staff', 'sword', 'baton'].includes(line.prop)
   const delay = line?.node === 'rope' ? .31 : .17
+  // Hold the eye on the cord through the catch, then raise it a beat
+  // before the head. The heavier pouch takes longer to settle.
+  const inspect = line?.gesture==='show_purse' ? (line.prop==='purse_heavy'?1.51:1.29) :
+    line?.gesture==='rub_coin' ? 1.62 : line?.gesture==='return_purse' ? 1.3 :
+      line?.gesture==='inspect' ? 1.54 : 1.14
   return {
     id, lang, text, node: line?.node, phrases, syllables, lead, end, reader, tuning,
     look: prop && line?.node !== 'catch' ? [delay, line.node === 'rope' ? 4.85 :
-      Math.min(end, delay + (line.gesture === 'inspect' ? 1.54 : 1.14))] : null
+      Math.min(end, delay + inspect)] : null
   }
 }
 

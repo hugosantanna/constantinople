@@ -108,7 +108,7 @@ function buildPart() {
   duration = Math.ceil((part.end + 2.55) * 10) / 10
   get('time').max = duration
   game.hour = hour
-  game.travel(site)
+  game.placeVisitor(site)
   stage.cameraBase = game.player.z
 }
 

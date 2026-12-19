@@ -1,0 +1,34 @@
+.exchange-meter {
+  position:absolute;top:3.4vh;left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:.38rem;
+  text-align:center;width:min(23rem,70vw);padding:.52rem 1rem .7rem;
+  background:linear-gradient(to right,transparent,#07171bdc 15%,#07171bdc 85%,transparent);
+  --tone:#f6cc8e;
+}
+.exchange-meter.held {--tone:#aff7da}
+.exchange-meter.lost {--tone:#ffada1}
+.exchange-meter .opponent-name {color:var(--tone)}
+.exchange-meter .timing {width:78%;background:#bcaf9245}
+.exchange-meter .timing-inner,.bowl-cue .timing-inner {background:var(--tone);box-shadow:0 0 7px var(--tone)}
+.exchange-hint {font-size:.94rem;color:var(--paper);font-weight:540;line-height:1.2;white-space:pre-wrap}
+#hud .exchange-actions button {
+  background:#0d2024d9;min-height:46px;padding:.5rem .85rem;
+  box-shadow:0 4px 16px #07171b55;border:1px solid var(--edge);border-radius:3px;
+}
+#hud .exchange-actions button.pressed {color:#b0f4d9;border-color:#7ecca9;background:#153f37}
+.bowl-cue {margin-left:2rem;display:grid;gap:.4rem;color:var(--tone);--tone:#ffe3ae;max-width:min(38vw,21rem)}
+.bowl-cue>span {display:flex;align-items:center;gap:.4rem;font-size:.9rem}
+.bowl-cue.covered {--tone:#adf2d7}
+@media (max-width:720px) {
+  .exchange-meter {left:3vw;transform:none;width:76vw;padding:.45rem .35rem}
+  .exchange-meter .opponent-name {font-size:1.34rem}
+  .exchange-hint {font-size:.85rem}
+  .bowl-cue {margin-left:0;max-width:69vw}
+  #hud .exchange-actions button {padding:.36rem .4rem}
+  .exchange-actions {bottom:max(13.5vh,86px)}
+}
+@media (max-height:520px) {
+  .exchange-meter {top:1vh;gap:4px;padding:5px .56rem}
+  .exchange-meter .opponent-name {font-size:1.3rem}
+  .exchange-actions {bottom:4vh}
+}

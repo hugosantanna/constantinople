@@ -72,7 +72,7 @@ test('an older paid agreement can lead to either price without duplicating payme
   resume()
   assert.equal(c.game.xp, xp + 20)
   assert.equal(c.game.coins, coins)
-  assert.deepEqual(c.goals, [])
+  assert.deepEqual(c.goals, ['changer'])
   assert.equal(c.basket.outcome.id, 'pair')
   start()
   say(c, 'well', 'carry')
@@ -111,7 +111,7 @@ test('an older paid agreement can lead to either price without duplicating payme
   assert.equal(c.game.xp, xp + 24)
   assert.equal(c.game.claimed.filter(k => k.startsWith('district.basket.')).length, 1)
   assert.equal(c.basket.outcome.id, 'circle')
-  assert.deepEqual(c.goals, [])
+  assert.deepEqual(c.goals, ['changer'])
   assert.ok(c.travel(c.sites.anna))
 })
 

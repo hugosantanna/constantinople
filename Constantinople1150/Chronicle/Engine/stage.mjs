@@ -9,6 +9,7 @@ import { Crowd } from './crowd.mjs'
 import { witnesses, witnessShot } from './witnesses.mjs'
 import { atCounter, balanceShot } from './market-shot.mjs'
 import { approach, bearing, clamp, distance, offset } from './ground.mjs'
+import { shove } from './intervention.mjs'
 
 export const cameraDefaults = { fov: 61, distance: 3.05, shoulder: .39, height: 1.37, bob: .65, shake: .55 }
 const cameraGoal = new THREE.Vector3()
@@ -78,6 +79,7 @@ export class Stage {
   }
 
   impact(event) {
+    if (event.type==='interpose') this.shake = event.result==='broken' ? .073 : .032
     if (event.type === 'attack' && event.actor === 'player') this.punch = event.action === 'heavy' ? .09 : .048
     if (['parry', 'block', 'hit'].includes(event.type)) {
       this.shake = event.target === 'player' && event.type === 'hit' ? .09 : .037
@@ -151,6 +153,35 @@ export class Stage {
     this.first = false
   }
 
+  // Shoot across Leon's line of sight. The guard, traveller and porter all
+  // fit before the first rush. Follow the changing distance on contact.
+  intervention(c,dt) {
+    const e = c.encounter, p = e.player, q = e.petros, b = e.leon
+    const {aspect} = this.camera, {shoulder,shake,fov} = this.options
+    const narrow = clamp((1.34-aspect)/.84,0,1)
+    const axis = e.axis + e.sign * shove.angle * (
+      e.phase==='recover' ? clamp(e.time/.84,0,1) : e.attacking===e.axis ? 0 : 1)
+    const across = (shoulder<0?-1:1) * (.94 - narrow*.55)
+    const focus = {x:(3*p.x+2*q.x+2*b.x)/7,y:(3*p.y+2*q.y+2*b.y)/7}
+    const lens = clamp(fov-11,42,66) + narrow*16
+    const frame = (.86 + Math.max(0,distance(q,b)-2)*.045) * 2.14 / Math.tan(lens*Math.PI/360)
+    const arm = frame + narrow*1.15 + .28
+    const destination = offset(focus,axis+Math.PI-across,arm)
+    const trace = c.ground.trace(focus,destination)
+    const eye = offset(focus,axis+Math.PI-across,arm*trace*.99)
+    const elevation = p.z + 1.85 + narrow*1.16
+    const at = this.camera.position
+    const cut = !dt || this.stand!==e
+    this.stand = e
+    at.set(cut ? eye.x : ease(at.x,eye.x,8,dt),cut ? elevation : ease(at.y,elevation,10,dt),
+      cut ? eye.y : ease(at.z,eye.y,8,dt))
+    const from = {x:at.x,y:at.z}
+    const pulse = this.shake*shake
+    this.face(bearing(from,focus) + Math.sin(c.time*69)*pulse*.17,
+      Math.atan2(p.z+1.07-at.y,distance(from,focus)) + Math.cos(c.time*51)*pulse*.19, lens)
+    this.first = false
+  }
+
   frame(c, dt, state = {}) {
     const { speaker, result } = state
     if (speaker) {
@@ -162,6 +193,8 @@ export class Stage {
     const p = c.player, options = this.options
     this.shake = approach(this.shake, 0, 14, dt)
     this.punch = approach(this.punch, 0, 8, dt)
+    if (!c.view.first && c.encounter?.type==='rush') return this.intervention(c,dt)
+    this.stand = null
     this.bob += c.speed * dt * (c.speed > 2.85 ? 2.5 : 4.6)
     const effect = options.shake
     const yaw = c.view.a + Math.sin(c.time * 69) * this.shake * effect * .27
@@ -172,8 +205,10 @@ export class Stage {
     // Fighting directly down the line of a staff hides the other fighter.
     // A three-quarter camera leaves both hands and the incoming strike visible.
     const combat = c.fighting || Boolean(result)
+    const pursuit = c.encounter?.type==='chase'
     const gap = combat ? distance(p, c.opponent) : 0
-    const rail = combat ? (options.shoulder < 0 ? -1 : 1) * (2.08 + Math.abs(options.shoulder) + gap * .10) : options.shoulder
+    const rail = combat ? (options.shoulder < 0 ? -1 : 1) * (2.08 + Math.abs(options.shoulder) + gap * .10) :
+      pursuit ? (options.shoulder<0?-1:1)*clamp(this.camera.aspect*.78,.45,1.24) : options.shoulder
     const arm = combat ? options.distance * .46 + Math.max(0, gap - 2) * .24 : options.distance
     const anchor = offset(p, yaw + Math.PI / 2, rail)
     const wanted = offset(anchor, yaw + Math.PI, arm * Math.cos(pitch))
@@ -191,7 +226,7 @@ export class Stage {
     } else {
       const scale = this.reach / arm
       const x = p.x + (wanted.x - p.x) * scale, y = p.y + (wanted.y - p.y) * scale
-      const elevation = clamp(ledge + options.height + (combat ? .46 : 0) - this.reach * Math.sin(pitch), ledge + .34, ledge + 2.44)
+      const elevation = clamp(ledge + options.height + (combat ? .46 : pursuit ? .42 : 0) - this.reach * Math.sin(pitch), ledge + .34, ledge + 2.44)
       this.camera.position.set(x, elevation, y)
       let tilt = Math.atan2(ledge + options.height - elevation, Math.max(.01, horizontal * scale))
       if (c.fighting || result) {
@@ -199,6 +234,12 @@ export class Stage {
         const target = { x: p.x + (foe.x - p.x) * .49, y: p.y + (foe.y - p.y) * .49 }
         aim = bearing({ x, y }, target)
         tilt = Math.atan2(ledge + .98 - elevation, Math.max(.01, distance({ x, y }, target)))
+      } else if (pursuit) {
+        // Keep a view past the traveller's shoulder all the way to the call.
+        // Movement still follows the player's heading, including free look.
+        const lead = offset(p,yaw,Math.max(1,c.encounter.gap))
+        aim = bearing({x,y},lead)
+        tilt = pitch - .11
       } else {
         // Once the camera touches its vertical travel limit, keep the extra
         // look angle so a visitor can still inspect the vaults overhead.

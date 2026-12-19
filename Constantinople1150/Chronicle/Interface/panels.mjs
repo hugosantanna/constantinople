@@ -167,16 +167,20 @@ export function journal(app) {
   const state = c.status
   const entries = el('ol', 'ledger-list')
   if (c.lead?.evidence) entries.append(el('li', 'quay-evidence', l(c.lead.evidence)))
-  if (c.lead?.chapter === 'basket') entries.append(previousAgreement(c,l))
+  if (c.lead?.chapter === 'table') {
+    const done = c.basket.describe()
+    entries.append(el('li','',el('strong','',l(done.title)), ' · ', l(done.objective)))
+  }
+  if (['table','basket'].includes(c.lead?.chapter)) entries.append(previousAgreement(c,l))
   if (c.lead && state.ending) entries.append(el('li', '', el('strong', '', l(state.ending.title)), ' · ', l(state.ending.text)))
   if (!state.log.length) entries.append(el('li', '', l(app.script.hook)))
   for (const row of state.log.slice().reverse()) entries.append(el('li', '', l(row.text)))
   const story = block('stack', label(t('Chapter ', 'Capítulo ') + chapterId(state.chapter)),
     title(l(state.title)), copy(l(state.ending?.text || state.objective)),
     block('row', state.markers.map(m => targetButton(app, m))))
-  const left = block('stack journal-quests', c.lead?.chapter === 'basket' ? basketCard(app,targetButton) :
+  const left = block('stack journal-quests', ['basket','table'].includes(c.lead?.chapter) ? basketCard(app,targetButton) :
     c.lead ? quayCard(app, targetButton) : story)
-  if (app.notes) {
+  if (app.notes && !c.intervening) {
     const count = app.notes.found + ' / ' + app.notes.total
     left.append(button([t('City notes', 'Notas da cidade'), line('note-count', count)], () => app.study(),
       'secondary journal-notes', { id: 'notes', glyph: 'journal', hint: 'R' }))
@@ -226,7 +230,7 @@ export function talkPanel(app) {
   if (s.id === 'leon') {
     if (!lineNow) words = t('“The square is clear. Shall we practise? No iron, no grudges.”',
       '“A praça está livre. Vamos treinar? Sem ferro, sem rancor.”')
-    if (!lineNow || options.length <= 4) {
+    if (!c.intervening && !lineNow?.node?.startsWith('table.') && (!lineNow || options.length <= 4)) {
       option('spar', t('Ask for a lesson', 'Pedir uma lição'), () => app.readyBout('spar'), 'hands')
       if (c.game.claimed.includes('duel:spar')) {
         option('master', t('Try the harder drill', 'Tentar o treino avançado'), () => app.readyBout('master'), 'hands')
@@ -240,7 +244,7 @@ export function talkPanel(app) {
   }
   if (s.id === 'irene' && !lineNow) words = t('The shuttle slips through the warp. Irene counts under her breath.',
     'A lançadeira cruza a trama. Irene conta em voz baixa.')
-  const echo = c.basket.echo(s.id) ?? c.quay.echo(s.id)
+  const echo = c.table.echo(s.id) ?? c.basket.echo(s.id) ?? c.quay.echo(s.id)
   if (!lineNow && echo) words = l(echo)
   if (!lineNow && !words && s.kind === 'trade') return inventory(app)
   if (!lineNow && !words) words = t('You listen. The street carries on around you.', 'Você escuta. A rua segue seu ritmo ao redor.')

@@ -38,8 +38,8 @@ function plan(ground) {
 
 function ordered(c) {
   const labels = [...c.goals, c.tracked, 'anna', 'counter', 'irene', 'leon',
-    'market', 'well', 'milion', 'potter', 'scale', 'table']
-  return [...new Set(labels)].map(id => c.sites[id]).filter(Boolean)
+    'market', 'well', 'milion', 'potter', 'scale', 'table', 'changer']
+  return [...new Set(labels)].map(id => c.sites[id]).filter(site => site && !site.offstage && !site.bystander)
 }
 
 function paint(canvas, c, sites, selection, path, lang, choose) {
@@ -181,8 +181,9 @@ export function mapPage(app) {
       button(t('Walk there', 'Ir a pé'), () => { if (c.follow(site)) app.play() }, 'primary', {
         glyph: 'compass', id: 'follow', muted: !trail
       }),
-      button(c.basket.active ? t('Carry on foot','Levar a pé') : t('Visit now', 'Visitar agora'), () => app.jump(site), 'secondary', {
-        glyph: c.basket.active ? 'lock' : 'arrow', id: 'visit', muted: !trail || c.basket.active
+      button(c.table.blind ? t('Walk back','Voltar a pé') :
+        c.basket.active ? t('Carry on foot','Levar a pé') : t('Visit now', 'Visitar agora'), () => app.jump(site), 'secondary', {
+        glyph: c.mustWalk ? 'lock' : 'arrow', id: 'visit', muted: !trail || c.mustWalk
       }))
     redraw()
   }

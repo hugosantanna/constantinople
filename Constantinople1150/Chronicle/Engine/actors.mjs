@@ -23,6 +23,7 @@ const up = new THREE.Vector3(0, 1, 0)
 const from = new THREE.Vector3(), to = new THREE.Vector3()
 const lamplight = new THREE.Color(0xffc480)
 const reflectingWall = new THREE.Color(0xffefdd)
+const paleBrick = new THREE.Color(0xfff0e0)
 
 function disposeSources(sources) {
   const dispose = new Set()
@@ -277,6 +278,12 @@ export class Actor {
   play(dt, { speed = 0, reverse = false, weapon, motion, speak, pose, steady = false,
     listener, lang = 'en', direction, take, raw } = {}) {
     if (speak && !pose) return this.deliver(speak, dt, { listener, lang, steady, direction, take, raw })
+    // Earlier travel packs can still open a save compiled with the new cast.
+    if (pose==='brace' && !this.clips.brace) pose = 'guard'
+    if (motion && !this.clips[motion.action]) {
+      if (['unbraced','absorbed','deflect'].includes(motion.action)) motion = {...motion,action:'hit'}
+      else if (motion.action?.startsWith('sidestep_')) pose = 'guard'
+    }
     this.part = this.line = this.cue = null
     let next = weapon && this.clips.ready ? 'ready' : 'idle'
     let fade = .16, sec = null
@@ -396,7 +403,9 @@ export class Cast {
     return this.exchangeTask
   }
 
-  update(c, camera, dt, { conversation, speaker, first, result, steady, lang, direction, take, raw } = {}) {
+  update(c, camera, dt, { conversation, speaker, first, result, steady, lang, direction, take, raw, samples } = {}) {
+    const exchange = c.encounter
+    const rush = exchange?.type==='rush'
     const weapon = c.fighting || c.weaponDrawn || result ? c.game.equipment.weapon : null
     const inView = first && !speaker && !result
     const player = this.actors.player
@@ -405,7 +414,8 @@ export class Cast {
     const movement = {
       speed: c.speed, weapon, motion: c.stats.player,
       pose: result && result.outcome !== 'won' ? 'yield' : null,
-      reverse: c.fighting && c.velocity.x * Math.cos(c.player.a) + c.velocity.y * Math.sin(c.player.a) < 0
+      reverse: c.fighting && c.velocity.x * Math.cos(c.player.a) + c.velocity.y * Math.sin(c.player.a) < 0,
+      ...exchange?.motion('player')
     }
     const playerRange = camera.position.distanceTo(toWorld(c.player).add(new THREE.Vector3(0, 1.24, 0)))
     player.object.visible = !inView && !speaker && playerRange > .55
@@ -413,13 +423,13 @@ export class Cast {
     const load = c.basket?.carry
     if (!this.carrier.play(dt, movement, load, { steady }) && player.object.visible)
       player.play(dt, movement)
-    if (inView && this.arms && (weapon || load)) {
+    if (inView && this.arms && (weapon || load || rush)) {
       const cameraArms = this.arms.object
       cameraArms.position.copy(camera.position)
       cameraArms.quaternion.copy(camera.quaternion).multiply(yawFlip)
     }
     const haveLoad = this.handCarry.play(dt, movement, load, { steady, shown:inView })
-    this.showHands = Boolean(inView && this.arms && (weapon || haveLoad))
+    this.showHands = Boolean(inView && this.arms && (weapon || haveLoad || rush))
     if (this.showHands && !haveLoad) this.arms.play(dt, movement)
     for (const id of exchangeCast) if (this.actors[id]) this.actors[id].object.visible = false
     const people = speaker?.offstage && exchangeCast.includes(speaker.id) ? [...c.people,speaker] : c.people
@@ -433,7 +443,8 @@ export class Cast {
       const foe = site.id === 'leon'
       let heading = site.a
       if (speaking) heading = bearing(site, { x: camera.position.x, y: camera.position.z })
-      if (!steady && !Number.isFinite(take) && !(foe && (c.fighting || result)))
+      const directed = exchange && (site === exchange.petros || site === exchange.maria || foe)
+      if (!directed && !steady && !Number.isFinite(take) && !(foe && (c.fighting || result)))
         heading = turn(this.directions.get(site.id) ?? site.a, heading, speaking ? 9 : 4.4, dt)
       this.directions.set(site.id, heading)
       actor.at(site, heading)
@@ -444,7 +455,8 @@ export class Cast {
         weapon: foe ? c.stats.enemy?.weapon || result?.opponentWeapon : null,
         listener: camera.position, steady, lang, direction, take, raw,
         speak: speaking ? conversation || { node: 'address', gesture: 'talk' } : null,
-        pose: foe && result?.outcome === 'won' ? 'yield' : null
+        pose: foe && result?.outcome === 'won' ? 'yield' : null,
+        ...exchange?.motion(site.id)
       })
     }
     for (const [id, site] of Object.entries(witnesses)) {
@@ -457,6 +469,18 @@ export class Cast {
         listener: camera.position, steady, lang, direction, take, raw })
       else if (actor.line) actor.play(0)
     }
+    // Re-seek both sides of a recorded blend, including a reverse step.
+    // Never let the previous mouse position change an authored contact.
+    if (samples) for (const [id,values] of Object.entries(samples)) {
+      const actor = id==='player_view' ? this.arms : this.actors[id]
+      if (!actor) continue
+      if (values.before) {
+        actor.setPose(values.before.name,values.before.time)
+        actor.setPose(values.name,values.time,values.fade)
+        actor.cross = values.fade-values.since
+      }
+      actor.setPose(values.name,values.time,values.before ? values.fade : 0)
+    }
     const loser = result && (result.outcome === 'won' ? this.actors.leon : player)
     this.concession.update(loser, c.ground, this.onLanding)
     this.shadows.update(c.ground, camera)
@@ -464,6 +488,7 @@ export class Cast {
     const light = this.portraitLight
     const subject = this.actors[witnesses[speaker?.id]?.id || speaker?.id]
     light.intensity = 0
+    light.distance = 3.3
     if (atCounter(speaker)) {
       const night = c.hour === 'night'
       const p = counterBounce(speaker)
@@ -483,6 +508,20 @@ export class Cast {
       const distance2 = clamp(to.distanceToSquared(light.position), 1.22, 4.95)
       const power = (night ? .93 : .62) * distance2
       light.intensity = THREE.MathUtils.lerp(night ? .72 : 1.65, power, t)
+      // Maria stops in the shade against a pale wall. The broad fill
+      // aimed up to the gallery leaves her eyes lost below the cloth.
+      // Move the existing light down to a short, warm bounce here.
+      if (speaker.id==='maria' && t>0) {
+        from.copy(camera.position).sub(to).normalize()
+        to.addScaledVector(from,.84)
+        to.addScaledVector(from.set(1,0,0).applyQuaternion(camera.quaternion),-.36)
+        to.y+=.12
+        light.position.lerp(to,t)
+        light.distance=THREE.MathUtils.lerp(3.3,1.54,t)
+        light.color.lerp(night ? lamplight : paleBrick,t)
+        const bounce = night ? 1.28 : c.hour==='day' ? 2.1 : 2.68
+        light.intensity=THREE.MathUtils.lerp(light.intensity,bounce,t)
+      }
     }
   }
 

@@ -48,7 +48,7 @@ const views = [
   view('Zeuxippos.Work', 'Workshop', 'Oficina'),
   view('anna', 'Portrait · Anna', 'Retrato · Anna'),
   view('irene', 'Portrait · Irene', 'Retrato · Irene'),
-  view('leon', 'Portrait · Leon', 'Retrato · Leon')
+  view('leon', 'Portrait · Leon', 'Retrato · Leão')
 ]
 
 async function start() {

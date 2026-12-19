@@ -129,6 +129,22 @@ function spend(s, amount, lock) {
     if (s.stamina <= 0) s.winded = true;
 }
 
+// The hired guard is trying to reach a third person. Use the same stamina,
+// kit, timing and recovery rules as the yard, without starting a weapon bout.
+export function brace(s, heldFor) {
+    if (s.duel || !Number.isFinite(heldFor) || heldFor < 0) return { kind: 'broken', cost: 0 };
+    const a = attributes(s);
+    const deflect = heldFor <= a.parryWindow + 1e-9;
+    const cost = Math.ceil((deflect ? 9 : 34) * a.guardCost);
+    if (s.stamina < cost) {
+        const left = s.stamina;
+        spend(s, left, 64);
+        return { kind: 'broken', cost: left };
+    }
+    spend(s, cost, deflect ? 28 : 64);
+    return { kind: deflect ? 'turned' : 'blocked', cost };
+}
+
 function attackEvent(move, actor) {
     return {
         type: 'attack', actor, target: actor === 'player' ? 'enemy' : 'player',

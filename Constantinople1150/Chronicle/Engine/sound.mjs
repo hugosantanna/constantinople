@@ -114,6 +114,19 @@ export class Sound {
   }
 
   event(event) {
+    // Layer the district's own dry slap and cloth scrape. No staff crack
+    // when an open palm strikes a sleeve. The bowl is behind the listener.
+    if (event.type === 'interpose') {
+      const turn = event.result==='turned', fall = event.result==='broken'
+      this.play('Knead' + (turn ? 1 : 0), fall ? .61 : turn ? .34 : .48, 0, turn ? 1.2 : 1)
+      this.play('OtherStep2', fall ? .42 : .24, -.07, fall ? .81 : 1.14)
+      if (event.target==='leon') this.play('SmallChange',.26,.18,.82)
+    }
+    if (event.type==='table' && event.result==='returned') {
+      this.play('Peel0',.45,-.39,.83)
+      this.play('SmallChange',.2,-.43,.78)
+    }
+    if (event.type==='pursuit' && event.result==='caught') this.play('OtherStep1',.31,.08,.86)
     if (['hit', 'block', 'parry'].includes(event.type)) this.wood(event.action === 'heavy', event.type === 'parry')
     if (event.type === 'coins') this.play('SmallChange', .39)
     if (event.type === 'meal') this.play('Crust', .42)
@@ -129,6 +142,24 @@ export class Sound {
   update(c, dt, paused, weather) {
     if (!this.ctx) return
     const p = c.player, night = c.hour === 'night'
+    const e = c.encounter
+    if (!paused && e) {
+      const run = e.type==='chase', actor = run ? e.maria : e.petros
+      const speed = run ? e.runnerSpeed : e.guardSpeed
+      const stride = speed<2.85 ? .69 : 1.27
+      if (this.scene!==e) {
+        this.otherFoot = 0
+        this.otherStride = .26
+        this.scene = e
+        for (const id of ['Knead0','Knead1','OtherStep0','OtherStep1','OtherStep2','OtherStep3'])
+          this.buffer(id)
+      }
+      if (speed>.1 && (this.otherStride+=speed*dt)>=stride) {
+        this.otherStride %= stride
+        const pan = .84*Math.sin(bearing(p,actor)-c.view.a)
+        this.play('OtherStep'+(this.otherFoot++%4), .42/(1+e.gap*.16),pan,run?1.11:.9)
+      }
+    } else if (!e) this.scene = null
     if (!paused && c.speed > .12) {
       this.distance += dt * c.speed
       const stride = c.speed < 2.85 ? .68 : 1.23

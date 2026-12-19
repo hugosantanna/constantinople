@@ -193,13 +193,17 @@ export function pause(app) {
   const c = app.c
   return page(app, t('Paused', 'Em pausa'),
     block('stack', menuItem(t('Resume', 'Continuar'), () => app.play(), 'resume', true),
+      c.encounter ? menuItem(t('Step away', 'Sair de cena'), () => {
+        app.play()
+        c.leaveIntervention()
+      }, 'withdraw') :
       c.fighting ? menuItem(t('Yield the bout', 'Desistir do duelo'), () => app.command({ type: 'yield' }), 'yield') :
         menuItem(t('Journal', 'Diário'), () => app.open('journal'), 'journal'),
       menuItem(t('How to play', 'Como jogar'), () => app.open('help'), 'help'),
       menuItem(t('Settings', 'Opções'), () => app.open('settings'), 'settings'),
       menuItem(t('Developer tools', 'Ferramentas'), () => app.open('dev'), 'dev'),
       menuItem(t('Save and return to title', 'Salvar e voltar ao início'), () => app.leave(), 'leave')),
-    { className: 'narrow-page pause-page', eyebrow: app.l(c.status.title) + '  ·  ' + elapsed(c.time), onBack: () => app.play() })
+    { className: 'narrow-page pause-page', eyebrow: app.l(c.lead?.title ?? c.status.title) + '  ·  ' + elapsed(c.time), onBack: () => app.play() })
 }
 
 export function credits(app) {

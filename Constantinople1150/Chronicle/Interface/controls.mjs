@@ -33,7 +33,7 @@ export class Controls {
       if (app.screen !== 'play' || this.pointer || app.modal()) return
       canvas.focus({ preventScroll: true })
       canvas.setPointerCapture(e.pointerId)
-      const guard = e.button === 2 && app.c.fighting
+      const guard = e.button === 2 && (app.c.fighting || app.c.encounter?.type==='rush')
       this.pointer = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, guard, button: e.button }
       if (guard) app.guard(true)
     }
@@ -51,7 +51,7 @@ export class Controls {
       if (start.guard) app.guard(false)
       if (start.moved < 8 && app.screen === 'play' && e.button === 0) {
         if (app.c.fighting) app.command({ type: 'attack' })
-        else if (app.c.nearby()) app.interact()
+        else if (app.c.encounter?.type==='chase' || app.c.nearby()) app.interact()
       }
       this.pointer = null
     }
@@ -78,12 +78,13 @@ export class Controls {
     this.keys.clear()
     this.pointer = null
     this.joy = {}
+    this.assist = false
     this.app.guard(false)
   }
 
   look(dx, dy) {
     const { c, prefs } = this.app
-    if (!c) return
+    if (!c || c.encounter?.type==='rush') return
     if (!c.fighting) c.view.a = (c.view.a + dx * prefs.sensitivity) % (2 * Math.PI)
     c.view.pitch = clamp(c.view.pitch + dy * prefs.sensitivity * (prefs.invert ? -1 : 1), -1.05, 1.13)
   }
@@ -118,12 +119,17 @@ export class Controls {
     const screen = { KeyI: 'pack', KeyK: 'character', KeyM: 'map', KeyJ: 'journal', KeyH: 'help' }[code]
     if (screen && a.screen === screen) { a.play(); return }
     if (screen && (playing || ['pack', 'map', 'journal', 'character', 'lessons'].includes(a.screen))) {
-      if (!a.c.fighting) a.open(screen)
+      if (!a.c.fighting && !a.c.encounter) a.open(screen)
       else if (screen === 'help') a.open('help')
       return
     }
     if (!playing) return
     if (code === 'KeyV') return a.view()
+    if (a.c.encounter) {
+      if (code==='KeyX') a.guard(true)
+      if (code==='KeyE') a.interact()
+      return
+    }
     if (a.c.fighting) {
       switch (code) {
         case 'KeyZ': a.command({ type: 'attack' }); break
@@ -147,6 +153,7 @@ export class Controls {
     let right = pressed('KeyD') - pressed('KeyA') + (this.joy.right || 0)
     let ahead = pressed('KeyW') - pressed('KeyS') + (this.joy.ahead || 0)
     let sprint = !!(pressed('ShiftLeft') || pressed('ShiftRight') || this.joy.sprint)
+    let help = Boolean(this.assist || pressed('KeyF'))
     let dx = pressed('ArrowRight') - pressed('ArrowLeft')
     let dy = pressed('ArrowUp') - pressed('ArrowDown')
     const pad = navigator.getGamepads?.()?.[0]
@@ -161,7 +168,11 @@ export class Controls {
       sprint ||= !!down(10)
       if (start(9)) app.open('pause')
       else if (start(3)) app.view()
-      else if (app.c.fighting) {
+      else if (app.c.encounter) {
+        if (start(0)) app.interact()
+        if (down(6) !== this.padPrior[6]) app.guard(!!down(6))
+        help ||= !!down(2)
+      } else if (app.c.fighting) {
         if (start(7)) app.command({ type: 'attack' })
         if (start(5)) app.command({ type: 'heavy' })
         if (start(1)) app.command({ type: 'dodge' })
@@ -173,6 +184,6 @@ export class Controls {
       this.padPrior = pad.buttons.map(b => b.pressed)
     }
     if (dx || dy) this.look(dx * 2.25 * dt, dy * 1.62 * dt)
-    return { right, ahead, sprint }
+    return { right, ahead, sprint, help }
   }
 }

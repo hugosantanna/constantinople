@@ -327,6 +327,7 @@ class Game {
         this.stage.cast.onLanding = (speed, weapon) => this.sound.wood(speed > 4.2, weapon === 'sword')
       } else this.stage.resize()
       this.preferencesToStage()
+      if (next.table.link) await this.stage.cast.exchange()
       await this.stage.enter(next, update)
       this.c = next
       this.notes?.dispose()
@@ -377,6 +378,7 @@ class Game {
       if (next.notesDamaged) this.error(t('The city notes could not be restored. Your journey is intact.',
         'Não foi possível recuperar as notas da cidade. Sua jornada está intacta.'))
       if (next.fighting) this.message(t('Bout resumed. Hold X to guard.', 'Duelo retomado. Segure X para defender.'))
+      else if (next.table.interrupted) this.message(this.l(next.lead.noticed),5200)
     } catch (error) {
       console.error(error)
       this.notes?.dispose()
@@ -493,6 +495,11 @@ class Game {
       case 'arrive':
         this.message(this.l(c.target?.place), 1600)
         break
+      case 'table':
+        this.controls.clear()
+        this.persist(true)
+        this.message(this.l(event.text),4100)
+        break
       case 'basket':
       case 'quay':
         this.persist()
@@ -509,12 +516,13 @@ class Game {
   }
 
   guard(held) {
+    if (this.c?.encounter) return this.c.encounter.guard(held)
     if (!this.c?.fighting || this.c.game.duel.guarding === held) return
     this.command({ type: 'guard', held })
   }
 
   study() {
-    if (!this.notes || this.c.fighting || this.modal()) return
+    if (!this.notes || this.c.fighting || this.c.intervening || this.modal()) return
     const mark = this.screen === 'play' && this.notes.nearest(this.c.player)
     if (!mark) return this.notes.openJournal()
     if (mark.found && this.c.observation?.id === mark.id) this.c.observation = null
@@ -522,6 +530,7 @@ class Game {
   }
 
   interact() {
+    if (this.c.encounter) return this.c.encounter.call()
     if (this.c.quay.active) return this.open('journal')
     const site = this.c.nearby()
     if (!site) {
@@ -553,11 +562,15 @@ class Game {
     if (!result.ok) { this.error(this.l(result.reason)); return }
     this.persist(true)
     if (c.fighting) return
-    if (c.status.complete && !result.quay && !result.basket) { this.open('ending'); return }
+    if (result.basket && c.table.link) this.stage.cast.exchange().catch(() => {
+      this.error(this.t('Refresh the cast with Develop.cmd PrepareRPG.', 'Atualize o elenco com Develop.cmd PrepareRPG.'))
+    })
+    if (c.status.complete && !result.quay && !result.basket && !result.table) { this.open('ending'); return }
     if (result.dialogue) { this.dialogue = result.dialogue; this.draw() }
     else this.play()
     if (c.game.level > previous) this.message(this.t('New level · Train with K', 'Novo nível · Treine com K'))
-    else if (result.basket && !result.dialogue && !c.basket.active) this.message(this.l(c.lead.objective), 4100)
+    else if ((result.basket || result.table) && !result.dialogue && !c.basket.active && !c.encounter)
+      this.message(this.l(c.lead.objective), 4100)
     else if (result.quay && !result.dialogue && c.lead?.evidence) this.message(this.l(c.lead.evidence), 5400)
     else if (prior !== c.status.stage && !result.dialogue) this.message(this.l(c.status.objective), 3200)
   }
@@ -607,7 +620,7 @@ class Game {
   }
 
   follow() {
-    if (this.c.fighting) return
+    if (this.c.fighting || this.c.encounter) return
     if (this.c.quay.active) { this.c.faceClerk(); return }
     if (this.c.guide) { this.c.stop(); return }
     if (this.c.nearby() === this.c.target && this.c.target) { this.interact(); return }
@@ -620,6 +633,7 @@ class Game {
   }
 
   drawWeapon() {
+    if (this.c.intervening) return
     this.c.weaponDrawn = !this.c.weaponDrawn
     this.message(this.c.weaponDrawn ? this.l(catalog.items[this.c.game.equipment.weapon].name) :
       this.t('Weapon put away', 'Arma guardada'), 1100)

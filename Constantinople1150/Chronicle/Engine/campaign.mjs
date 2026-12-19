@@ -3,11 +3,13 @@ import { choose, createStory, describe, resolveDuel, restoreStory, storyData, ta
 import { MarginBook } from '../Story/margin-book.mjs'
 import { Quay } from '../Story/quay.mjs'
 import { Basket } from '../Story/basket.mjs'
+import { Table } from '../Story/table.mjs'
 import { marketSites, marketAct, marketView } from '../Systems/market.mjs'
 import { angleGap, approach, bearing, clamp, distance, offset, turn } from './ground.mjs'
 import { Streets } from './streets.mjs'
 import { cloth } from './outfit.mjs'
 import { exchangeSites } from './exchange-sites.mjs'
+import { Intervention } from './intervention.mjs'
 
 const t = (en, pt) => ({ en, pt })
 const commissions = new WeakMap()
@@ -83,6 +85,15 @@ export class Campaign {
       street: this.street, saved: previous?.quay })
     if (this.fighting && this.quay.active) throw Error('A bout cannot overlap the clerk’s walk')
     this.basket = new Basket({ quay:this.quay, sites:this.sites, street:this.street, ground, saved:previous?.basket })
+    this.encounter = null
+    this.table = new Table({ basket:this.basket, sites:this.sites, saved:previous?.table })
+    if (this.fighting && (this.table.interrupted || this.table.blind))
+      throw Error('A bout cannot overlap a dispute at the exchange')
+    if (this.table.state.chase === 'caught' && this.sites.maria) {
+      const where = readPoint(ground, previous?.messenger)
+      if (where && distance(where,this.opponent.home)<30) Object.assign(this.sites.maria,where)
+    }
+    if (this.table.interrupted || this.table.blind) this.observation = this.tracked = null
     this.refresh()
   }
 
@@ -91,6 +102,8 @@ export class Campaign {
   }
 
   get fighting() { return !!this.game.duel }
+  get intervening() { return !!this.encounter || this.table.blind }
+  get mustWalk() { return this.basket.active || this.intervening || this.quay.active }
   get opponent() { return this.sites.leon }
   get notes() { return this.notebook.serialize() }
   set notes(saved) { this.notesDamaged = !this.notebook.restore(saved) }
@@ -101,18 +114,31 @@ export class Campaign {
     this.status = describe(this.story, this.context)
     // The two opening chapters keep their own ending and history. A lead
     // from the quay can offer a new destination without reopening them.
-    this.lead = this.basket.describe() ?? this.quay.describe()
+    const { changer, petros, maria } = this.sites
+    const table = changer && this.table.describe()
+    if (table) {
+      changer.offstage = false
+      petros.offstage = this.fighting
+      petros.bystander = true
+      maria.offstage = this.encounter?.type !== 'chase' && this.table.state.chase !== 'caught'
+      maria.bystander = this.table.target !== 'maria'
+      this.people = Object.values(this.sites).filter(s => s.kind === 'person' && !s.offstage)
+    }
+    this.lead = table ?? this.basket.describe() ?? this.quay.describe()
     this.goals = this.lead?.targets ?? this.status.markers.map(m => m.id)
     this.stats = inspect(this.game)
-    if (!this.sites[this.tracked]) this.tracked = null
+    const tracked = this.sites[this.tracked]
+    if (!tracked || tracked.offstage || tracked.bystander) this.tracked = null
     this.goal = this.sites[this.tracked || this.goals[0]] || null
   }
 
   encode() {
+    const maria = this.sites.maria
     return JSON.stringify({
       version: 1, savedAt: Date.now(), source: this.data.source, script: this.script.id,
       game: JSON.parse(save(this.game)), story: this.story, quay: this.quay.serialize(),
-      basket: this.basket.serialize(),
+      basket: this.basket.serialize(), table: this.table.serialize(),
+      messenger: maria && this.table.state.chase === 'caught' ? { x:maria.x, y:maria.y, a:maria.a } : null,
       player: this.player, opponent: this.fighting ? { x: this.opponent.x, y: this.opponent.y, a: this.opponent.a } : null,
       view: this.view, visited: [...this.visited], hour: this.hour, time: this.time, tracked: this.tracked,
       notes: this.notes, observation: this.observation?.id ?? null, weaponDrawn: this.weaponDrawn, cloth: this.cloth
@@ -166,7 +192,8 @@ export class Campaign {
   // Assistance follows a surveyed path. It never skips a transaction,
   // chooses dialogue or advances a quest. Manual motion cancels it.
   plan(site = this.target) {
-    if (!site || this.fighting || this.quay.active) return null
+    if (!site || site.offstage || site.bystander || this.fighting || this.quay.active || this.encounter ||
+        (this.table.blind && site.id!=='changer')) return null
     const a = { x: this.player.x, y: this.player.y, z: this.player.z }
     return this.ground.path(a, { x: site.x, y: site.y, z: site.z })
   }
@@ -186,7 +213,12 @@ export class Campaign {
   }
 
   travel(site) {
-    if (this.fighting || this.quay.active || this.basket.active || !site) return false
+    if (this.fighting || this.mustWalk || !site || site.offstage || site.bystander) return false
+    return this.placeVisitor(site)
+  }
+
+  // Rehearsal can frame a performer before their part in the story.
+  placeVisitor(site) {
     if (site.kind === 'margin') {
       // The survey position is a viewing spot, already on the walkable grid.
       // Offsetting it as for an actor can put the loom behind a wall.
@@ -216,14 +248,15 @@ export class Campaign {
     this.guide = null
     this.velocity.x = this.velocity.y = this.speed = 0
     if (this.game.duel?.guarding) this.action({ type: 'guard', held: false })
+    this.encounter?.guard(false)
   }
 
   nearby(radius = 2.38) {
-    if (this.fighting || this.quay.active) return null
+    if (this.fighting || this.quay.active || this.encounter) return null
     const p = this.player
     let best = null, score = Infinity
     for (const s of Object.values(this.sites)) {
-      if (s.offstage) continue
+      if (s.offstage || s.bystander || (this.table.blind && s.id!=='changer')) continue
       const d = distance(p, s)
       if (d > radius || this.ground.trace(p, s) < 1) continue
       const bias = 1 - Math.cos(bearing(p, s) - this.view.a)
@@ -234,7 +267,7 @@ export class Campaign {
   }
 
   speak(id) {
-    return this.basket.talk(id, this.player) ?? this.quay.talk(id) ?? talk(this.story, id, this.context)
+    return this.table.talk(id) ?? this.basket.talk(id, this.player) ?? this.quay.talk(id) ?? talk(this.story, id, this.context)
   }
 
   commission(id, lang, packing = 0) {
@@ -257,10 +290,19 @@ export class Campaign {
   choose(node, choice) {
     const sequel = typeof node === 'string' && node.startsWith('quay.')
     const basket = typeof node === 'string' && node.startsWith('basket.')
-    const result = basket ? this.basket.choose(node, choice, this.player) :
+    const table = typeof node === 'string' && node.startsWith('table.')
+    const result = table ? this.table.choose(node,choice) : basket ? this.basket.choose(node, choice, this.player) :
       sequel ? this.quay.choose(node, choice) : choose(this.story, node, choice, this.context)
     if (!result.ok) return result
     this.observation = this.tracked = null
+    if (table && (result.challenge || this.table.blind)) {
+      this.stop()
+      this.weaponDrawn = false
+      if (result.challenge) this.encounter = new Intervention({
+        ground:this.ground, sites:this.sites, player:this.player, game:this.game,
+        view:this.view, routes:this.data.routes, challenge:result.challenge
+      })
+    }
     if (basket && this.basket.active) this.weaponDrawn = false
     if (sequel && this.quay.active) {
       this.stop()
@@ -273,8 +315,28 @@ export class Campaign {
       } else this.emit(effect)
     }
     this.refresh()
+    if (table) {
+      if (this.encounter) this.street?.advance(0,this)
+      return { ...result, table:true }
+    }
     if (basket) return { ...result, basket:true }
     return sequel ? { ...result, quay: true } : result
+  }
+
+  leaveIntervention(outcome = 'withdraw') {
+    const e = this.encounter
+    if (!e || (outcome !== 'withdraw' && outcome !== e.outcome)) return false
+    if (!this.table.resolve(outcome).ok) return false
+    this.stop()
+    this.encounter = null
+    this.observation = this.tracked = null
+    this.refresh()
+    if (this.goal && distance(this.player,this.goal)<3.5) {
+      this.player.a = this.view.a = bearing(this.player,this.goal)
+      this.view.pitch = -.12
+    }
+    this.emit({type:'table',result:outcome,text:this.lead.objective,next:this.lead})
+    return true
   }
 
   faceClerk() {
@@ -296,7 +358,8 @@ export class Campaign {
 
   bout(id) {
     if (id === this.script.duel.id && this.story.duel !== id) return { ok: false, reason: 'invalid' }
-    if (this.fighting || this.quay.active) return { ok: false, reason: 'combat' }
+    if (this.fighting || this.quay.active || this.intervening) return { ok: false, reason: 'combat' }
+    if (this.sites.petros) Object.assign(this.sites.petros,this.sites.petros.home)
     const p = this.player, q = this.opponent
     const spot = this.openSpot(q.home, 2.55, bearing(q, p)) || this.openSpot(q.home, 1.9)
     if (!spot) return { ok: false, reason: 'invalid' }
@@ -316,6 +379,7 @@ export class Campaign {
   }
 
   action(command) {
+    if (this.encounter) return { ok:false,reason:'combat' }
     if (command.type === 'duel') return this.bout(command.id)
     const result = command.type === 'tune' ? retune(this.game, command.patch) : act(this.game, command)
     if (result.ok) {
@@ -430,21 +494,30 @@ export class Campaign {
     if (dt > .04) {
       const n = Math.ceil(Math.min(dt, 1) * 50)
       for (let i = 0; i < n; i++) {
-        const was = this.fighting
+        const was = this.fighting || this.encounter
         this.step(Math.min(dt, 1) / n, input)
-        if (was && !this.fighting) break
+        if (was && !this.fighting && !this.encounter) break
       }
       return
     }
     this.time += dt
     const p = this.player, q = this.opponent
-    const observed = this.quay.advance(dt, p) ?? this.basket.advance(dt, p)
+    const observed = this.quay.advance(dt, p) ?? this.basket.advance(dt, p) ?? this.table.advance(dt,p,this.view)
     if (observed) {
       this.refresh()
       this.emit(observed)
     }
     this.street?.advance(dt, this)
-    const sprinting = this.movePlayer(dt, input)
+    const e = this.encounter
+    let sprinting = false
+    if (e) {
+      e.steer(input,dt)
+      if (e.running) sprinting = this.movePlayer(dt,input)
+      else this.speed = 0
+      e.advance(dt,input,this.stats)
+      if (e.type==='rush') this.speed = e.playerSpeed
+      if (e.events.length) this.handle(e.events.splice(0))
+    } else sprinting = this.movePlayer(dt, input)
     if (this.fighting) this.moveOpponent(dt)
     const facing = bearing(p, q)
     const ctx = this.fighting ? {
@@ -455,10 +528,12 @@ export class Campaign {
     const result = advance(this.game, dt, { ...ctx, sprinting, moving: this.speed > .05 })
     this.handle(result.events)
     this.stats = inspect(this.game)
+    if (e?.outcome && this.table.active) this.leaveIntervention(e.outcome)
     for (const s of Object.values(this.sites)) {
       if (s.offstage) continue
+      if (e && (s === e.petros || s === e.maria || s === e.leon)) continue
       const d = distance(p, s)
-      if (d < 3.75 && !this.visited.has(s.id) && this.ground.trace(p, s) === 1) {
+      if (!s.bystander && d < 3.75 && !this.visited.has(s.id) && this.ground.trace(p, s) === 1) {
         this.visited.add(s.id)
         this.emit({ type: 'discover', id: s.id })
       }

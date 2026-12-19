@@ -1,9 +1,50 @@
-import { angleGap, approach, bearing, clamp, distance, turn } from './ground.mjs'
+import { angleGap, approach, bearing, clamp, distance, turn, offset } from './ground.mjs'
 
 const wrap = n => n - Math.floor(n)
 const step = 1 / 30
 const site = ([x,y,z,wait,radius]) => ({ x,y,z,wait,radius })
 const unobstructed = point => point.role !== 2 && !point.seated
+const ringRadius = 4.85
+
+// Cut from the money changer to the first confrontation. Put any arriving
+// walkers on the last stop on their own surveyed route outside the ring.
+// During the take, leave their route cursor in place until the rush is over.
+function makeRoom(n,ring) {
+  if (!n.way || !unobstructed(n) || distance(n.base,ring)>ringRadius) return
+  for (let i=1;i<=n.stops.length;i++) {
+    const k = (n.target+n.stops.length-i)%n.stops.length
+    const p = n.stops[k]
+    if (distance(p,ring)<=ringRadius) continue
+    n.target = (k+1)%n.stops.length
+    n.wait = 0
+    Object.assign(n.base,p,{a:bearing(p,ring)})
+    n.x = p.x; n.y = p.y; n.z = p.z; n.a = n.base.a
+    n.blend = 0
+    remember(n)
+    break
+  }
+}
+
+// On the cut to the alley, let cross traffic step out of the way. Use
+// the original path as the return point. Never step through a stall or
+// borrow a spot on the other side of a raised kerb.
+function clearRun(n,run,ground) {
+  const b = n.base
+  if (!n.way || !unobstructed(n) || distance(b,run.origin)>29) return null
+  const angle = angleGap(run.axis,bearing(run.origin,b))
+  const radius = distance(run.origin,b)
+  const along = radius*Math.cos(angle)
+  const side = radius*Math.sin(angle)
+  if (along<-.38 || along>25 || Math.abs(side)>3.8) return null
+  const sign = Math.abs(side)>.65 ? Math.sign(side) : along<12.5 ? 1 : -1
+  const dir = run.axis + sign*Math.PI/2
+  for (let d=3.95-sign*side; d>.18; d-=.2) {
+    const p = offset(b,dir,d)
+    const z = ground.height(p.x,p.y)
+    if (z!==null && Math.abs(z-b.z)<.2 && ground.trace(b,p)===1) return {...p,z}
+  }
+  return null
+}
 
 function resident(data, path, index) {
   const stops = path.stops.map(site)
@@ -128,8 +169,14 @@ export class Streets {
     return near
   }
 
-  advance(dt, { player, people, hour, fighting, opponent } = {}) {
+  advance(dt, { player, people, hour, fighting, opponent, encounter } = {}) {
     const night = hour === 'night'
+    if (encounter?.type==='rush') {
+      if (!this.ring || this.ring.origin!==encounter.origin) {
+        this.ring = {...offset(encounter.origin,encounter.axis,2.85), origin:encounter.origin}
+        for (const n of this.people) makeRoom(n,this.ring)
+      }
+    } else this.ring = null
     for (const n of this.people) n.enabled = !(night && n.day)
     this.accumulator += dt
     while (this.accumulator + 1.e-9 >= step) {
@@ -139,10 +186,31 @@ export class Streets {
         remember(n)
         const rest = n.rig.tracks[n.action]
         n.rest = wrap(n.rest + step * n.path.tempo / rest.seconds)
-        routeStep(n, step)
+        const run = encounter?.type==='chase'
+        if (run && !n.aside && n.way) n.aside = clearRun(n,encounter,this.ground)
+        if (n.aside) {
+          const end = run ? n.aside : n.base
+          const gap = distance(n,end)
+          const pace = run ? 1.94 : n.pace
+          const f = Math.min(1,pace*step/Math.max(.0001,gap))
+          const d = f*gap
+          n.x += (end.x-n.x)*f
+          n.y += (end.y-n.y)*f
+          n.z = this.ground.height(n.x,n.y) ?? n.z
+          const face = gap>.12 ? end : run ? encounter.maria : null
+          n.a = turn(n.a,face ? bearing(n,face) : n.base.a,9,step)
+          n.gait = wrap(n.gait+d/(n.rig.gait*n.scale))
+          n.total += d
+          n.blend = approach(n.blend,clamp(d/(.77*n.pace*step),0,1),13,step)
+          if (!run && f>=1) n.aside = null
+          continue
+        }
+        const watching = this.ring && n.way && distance(n.base,this.ring)<=ringRadius
+        if (watching) n.base.a = turn(n.base.a,bearing(n.base,encounter.petros),5,step)
+        else routeStep(n, step)
       }
       for (const n of this.people) {
-        if (!unobstructed(n)) continue
+        if (n.aside || !unobstructed(n)) continue
         const b = n.base
         n.dx = n.dy = 0
         if (player) pass(n, player, fighting ? 1.64 : .84, 1)
