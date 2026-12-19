@@ -1,4 +1,6 @@
 import * as THREE from 'three'
+import { RainCast } from './rain-cast.mjs'
+import { rainPortrait } from './rain-cast-light.mjs'
 
 // All lengths in this module are metres in the original, Y-up rest rig.
 // Skin, character and camera are independent: a glance cannot slide a
@@ -273,6 +275,7 @@ export class PortraitLight {
     this.occlusion = { value: 0 }
     // Isolate the optical changes for paired renders of the same take.
     this.optics = { value: 1 }
+    this.outdoors = new RainCast()
     this.reset()
     this.used = new WeakSet()
   }
@@ -307,8 +310,13 @@ export class PortraitLight {
     params.set('portrait', Object.values(this.settings).map(n=>+n.toFixed(3)).join(','))
   }
 
+  weather(actors, rain, player) {
+    this.outdoors.update(actors, rain, player)
+  }
+
   mount({ scene, descriptor }) {
     if (!['actor','view','fitting'].includes(descriptor.kind)) return
+    this.outdoors.register(scene, descriptor)
     const marker = scene.getObjectByName('eyes')
     const pos = marker?.getWorldPosition(new THREE.Vector3()) || new THREE.Vector3(0, 8, 0)
     const inv = 1.731 / (descriptor.height || 1.731)
@@ -327,8 +335,14 @@ export class PortraitLight {
       if (skylight) this.baked = true
       this.used.add(m)
       const maps = () => kind === 'skin' && !!m.normalMap && !!this.charts
-      m.customProgramCacheKey = () => `portrait-2-${kind}-${maps()}-${skylight}`
-      m.onBeforeCompile = shader => shadePortrait(shader, kind, this, head, spacing, maps(), skylight, stubble)
+      const binding = this.outdoors.bind(m, descriptor)
+      const wet = () => binding && this.outdoors.enabled
+      m.customProgramCacheKey = () => `portrait-2-${kind}-${maps()}-${skylight}` +
+        (wet() ? '-wet-'+binding.kind : '')
+      m.onBeforeCompile = shader => {
+        shadePortrait(shader, kind, this, head, spacing, maps(), skylight, stubble)
+        if (wet()) rainPortrait(shader, binding, skylight)
+      }
       m.needsUpdate = true
     })
   }

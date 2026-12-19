@@ -289,7 +289,7 @@ export class Stage {
     // Keep the street moving without advancing the visitor or the duel.
     this.crowd?.update(c, this.camera, state.playing ? 0 : dt, state.speaker)
     this.rain.update(this.camera, dt)
-    this.portraits.weather?.(this.cast.actors,this.rain,c.player)
+    this.portraits.weather(this.cast.actors,this.rain,c.player)
     this.district.update(this.camera, dt)
     this.finish.render(this.scene, this.camera)
     this.cast.renderArms(this.renderer, this.camera, this.lighting)
