@@ -1,5 +1,6 @@
 #include "DistrictMode.h"
 #include "Passers.h"
+#include "RegiaProps.h"
 #include "Acoustics.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -62,11 +63,12 @@ void AVisitor::CalcCamera(float Dt,FMinimalViewInfo& Out)
     const double Close=FMath::Clamp(double(T.Close),0.,1.);
     using S=FLightStudy;
     const float Response=Mode->LightValue(S::PitchLag);
-    const double Reach=Far?Mode->LightValue(S::Arm)+12.*Running:0.;
-    const double SideGoal=Far?Mode->LightValue(S::Across):0.;
+    const double CarryWeight=Far?FMath::SmoothStep(0.f,1.f,CarryView):0.;
+    const double Reach=Far?FMath::Lerp(double(Mode->LightValue(S::Arm))+12.*Running,109.,CarryWeight):0.;
+    const double SideGoal=Far?FMath::Lerp(double(Mode->LightValue(S::Across)),102.,CarryWeight):0.;
     const double Phase=Gait*UE_DOUBLE_TWO_PI;
     const double Swing=Mode->LightValue(S::Drift)*Walking*(.85+Running*.71);
-    const double Up=Eye.Z+(Far?Mode->LightValue(S::Height)-170.:0.);
+    const double Up=Eye.Z+(Far?Mode->LightValue(S::Height)-170.:0.)+12.*CarryWeight;
     // Smooth out individual stair risers while leaving free look responsive.
     if(bResetCamera||!Far||Close>.01||FMath::Abs(SmoothHeight-Up)>44.)SmoothHeight=float(Up);
     else SmoothHeight=FMath::FInterpTo(SmoothHeight,float(Up),FMath::Min(.08f,Dt),13.f);
@@ -216,6 +218,24 @@ void AVisitor::CalcCamera(float Dt,FMinimalViewInfo& Out)
         Out.FOV=FMath::Lerp(Out.FOV,68.f,Blend);
         if(Blend>.04f)bBody=false;
     }
+    if(CarryView>0.f&&!Mode->bFlying&&Close==0.&&Mode->RelicView<=0.f)
+    {
+        // Sit high enough above the wrists to see the rim of the vessel.
+        // Clamp pitch as the player looks up to throw or down to drop.
+        const double Bias=FMath::SmoothStep(0.f,1.f,CarryView);
+        if(Far&&!Near)
+        {
+            const FVector Target=Feet+FRotator(0.,R.Yaw,0.).Vector()*52.+FVector(0.,0.,147.);
+            const FRotator Framing=(Target-Out.Location).Rotation();
+            Out.Rotation=FQuat::Slerp(Out.Rotation.Quaternion(),Framing.Quaternion(),.765*Bias).Rotator();
+        }
+        else
+        {
+            const double Pitch=FMath::Clamp(double(R.Pitch),-68.,65.);
+            Out.Rotation.Pitch=FMath::Lerp(double(Out.Rotation.Pitch),-30.+Pitch*.423,Bias);
+            bBody=true;
+        }
+    }
     Crowd->ShowTraveller(bBody);
     bResetCamera=false;
 }
@@ -231,9 +251,12 @@ void AVisitor::PoseVisitor(ADistrictMode* Mode,float Dt,float Delta,bool Grounde
     Breath=FMath::Frac(Breath+Dt/5.8f);
     auto Velocity=GetVelocity();
     const float Aim=GetControlRotation().Yaw;
+    const bool HasWare=Mode->Market.IsValid()&&Mode->Market->Holding();
+    CarryView=FMath::FInterpConstantTo(CarryView,HasWare?1.f:0.f,FMath::Min(.065f,Dt),HasWare?2.85f:2.57f);
     float Target=Yaw;
     if(!bShoulder||bFocus||bResetCamera)Target=Aim;
     else if(Velocity.SizeSquared2D()>49.)Target=Velocity.Rotation().Yaw;
+    if(HasWare)Target=Aim;
     if(T.Selling()||T.State==ETrade::Waiting)Target=T.Facing.Yaw;
     if(bResetCamera||!bShoulder||T.State==ETrade::Exchange)Yaw=Target;
     else Yaw+=FMath::Clamp(FMath::FindDeltaAngleDegrees(Yaw,Target),-489.f*Dt,489.f*Dt);
@@ -287,9 +310,13 @@ void APassers::BounceOnWool(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
 void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
 {
     const auto& T=Mode->Trade;
+    const bool Held=Mode->Market.IsValid()&&Mode->Market->Carried(CarryCenter,CarryExtent,CarryFacing);
+    if(Held)CarryKind=Mode->Market->Subject()->Key;
+    CarryBlend=FMath::FInterpConstantTo(CarryBlend,Held?1.f:0.f,FMath::Min(.06f,Dt),Held?4.2f:4.8f);
+    const bool Carry=CarryBlend>0.f&&T.Grip==0.f&&T.Engage==0.f&&!Mode->bFlying;
     const bool Wanted=Mode->RelicView>.05f?false:Mode->bFlying?
         FVector::DistSquared(Mode->FlyEye,Pawn->GetActorLocation()+FVector(0,0,48.))>FMath::Square(78.):
-        (Pawn->bShoulder&&!Pawn->bFocus)||T.Close>.0f;
+        (Pawn->bShoulder&&!Pawn->bFocus)||T.Close>.0f||Carry;
     if(!Wanted){Wool.ready=false;ShowTraveller(false);return;}
     const auto& Rig=Rigs[Traveller.Costume];
     Traveller.Location=Pawn->Feet;
@@ -322,7 +349,7 @@ void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
     }
     auto* Figure=Traveller.Body.Get();
     if(!Figure||Figure->BoneSpaceTransforms.Num()!=Rig.Joints)return;
-    if(Mode->bFlying||Pawn->bBody||T.Grip>.01f)ShowTraveller(true);
+    if(Mode->bFlying||Pawn->bBody||T.Grip>.01f||Carry)ShowTraveller(true);
     BounceOnWool(Pawn,Mode,Dt);
     FVector Base=Pawn->Feet;
     // Follow the actual counter datum through the handoff. Character
@@ -358,8 +385,8 @@ void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
             auto Hold=Rig.Examine.At(Key,Rig.Joints,I);
             if(T.Hold!=0.f&&Rig.SetDown.Keys>1)
             {
-                const float Carry=(1.f-T.Hold)*.5f*(1.f-1.f/float(Rig.SetDown.Keys));
-                const auto Arms=Rig.SetDown.At(Carry,Rig.Joints,I);
+                const float SetDownTime=(1.f-T.Hold)*.5f*(1.f-1.f/float(Rig.SetDown.Keys));
+                const auto Arms=Rig.SetDown.At(SetDownTime,Rig.Joints,I);
                 Hold.BlendWith(Arms,FMath::Clamp(FMath::Abs(T.Hold)*4.f,0.f,1.f));
             }
             Pose.BlendWith(Hold,T.Engage>0.f?T.Grip:FMath::Min(1.f,2.24f*T.Grip));
@@ -388,6 +415,7 @@ void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
         if(I==Rig.Neck&&T.Grip>.79f)Pose.SetScale3D(FVector3f(.0001f));
         Figure->BoneSpaceTransforms[I]=FTransform(Pose);
     }
+    if(Carry)PoseCarry(Figure,Rig,Carrier,Pawn,Held);
     Drape(Figure,Carrier,Rig,Dt,Pawn->Running);
     Figure->RefreshBoneTransforms();
 }

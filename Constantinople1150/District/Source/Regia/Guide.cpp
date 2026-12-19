@@ -332,6 +332,14 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
     const auto* Goods=Mode->Market.Get();
     const auto* Object=Goods?Goods->Subject():nullptr;
     const bool ShowGoods=Object&&!Mode->bFlying&&!Mode->bHelp&&!Mode->Trade.Active()&&Mode->Reading<0;
+    // A faint dot helps line up small cups from the offset shoulder.
+    // Brighten the point only when both sight lines are clear.
+    if(!Object&&Goods&&Goods->InReach()&&!Mode->bSignsHidden&&!Mode->bHelp&&!Mode->bFlying)
+    {
+        const float Radius=FMath::Max(1.f,H/675.f);
+        DrawRect(FLinearColor(.01f,.02f,.02f,.4f),W*.5f-1.5f*Radius,H*.5f-1.5f*Radius,3.f*Radius,3.f*Radius);
+        DrawRect(FLinearColor(.98f,.92f,.8f,.65f),W*.5f-Radius,H*.5f-Radius,2.f*Radius,2.f*Radius);
+    }
     const bool OpenRelic=Mode->Reading==ADistrictMode::Relic;
     const bool OfferRelic=Mode->Nearby==ADistrictMode::Relic&&Mode->Reading<0;
     FString Resident,Reply;

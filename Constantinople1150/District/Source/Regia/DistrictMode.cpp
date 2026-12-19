@@ -110,7 +110,7 @@ void ADistrictMode::BeginPlay()
     Super::BeginPlay();
     bPortuguese=FParse::Param(FCommandLine::Get(),TEXT("PT"));
     bInspect=FParse::Value(FCommandLine::Get(),TEXT("RegiaTest="),Test);
-    bAvatarTest=bInspect&&(Test==TEXT("Shoulder")||Test==TEXT("WellWalk")||Test==TEXT("BreadWalk")||Test==TEXT("Lantern")||Test==TEXT("LightDesk")||Test==TEXT("BreadTrade")||Test==TEXT("WalkFilm")||Test==TEXT("AvatarRun")||Test==TEXT("Flight")||Test==TEXT("CloakLight")||FParse::Param(FCommandLine::Get(),TEXT("Shoulder")));
+    bAvatarTest=bInspect&&(Test==TEXT("Shoulder")||Test==TEXT("MarketShoulder")||Test==TEXT("WellWalk")||Test==TEXT("BreadWalk")||Test==TEXT("Lantern")||Test==TEXT("LightDesk")||Test==TEXT("BreadTrade")||Test==TEXT("WalkFilm")||Test==TEXT("AvatarRun")||Test==TEXT("Flight")||Test==TEXT("CloakLight")||FParse::Param(FCommandLine::Get(),TEXT("Shoulder")));
     bEyeProof=bInspect&&!bAvatarTest&&!FParse::Param(FCommandLine::Get(),TEXT("ProfileWalk"));
     if(FPlatformProperties::RequiresCookedData()&&!GUsingNullRHI&&!UseNanite(GMaxRHIShaderPlatform))
     {
@@ -418,7 +418,7 @@ void ADistrictMode::Tick(float Dt)
         Goods->Update(this,V,PC,Dt);
         if(Goods->Holding()){Nearby=INDEX_NONE;Trade.bInReach=false;}
     }
-    if(bInspect&&(Test==TEXT("Pottery")||Test==TEXT("MarketDay")))TestPottery(V,PC,Dt);
+    if(bInspect&&(Test==TEXT("Pottery")||Test==TEXT("MarketDay")||Test==TEXT("MarketShoulder")))TestPottery(V,PC,Dt);
     else if(bInspect&&Test==TEXT("BreadTrade"))TestTrade(V,PC,Dt);
     else if(bInspect&&Test==TEXT("Flight"))FlightCheck(V,PC,Dt);
     else if(bInspect&&Test==TEXT("WalkFilm"))WalkFilm(V,PC,Dt);
@@ -485,6 +485,8 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
     if(auto* C=Pedestrians.Get())Record+=C->MotionReport();
     if(bBookmarkTest)Record+=FString::Printf(TEXT("bookmarks=%d\npreferences=%d\n"),BookmarksChecked,BookmarksChecked>0);
     if(Market.IsValid())Record+=Market->Summary();
+    if(Pedestrians.IsValid())Record+=FString::Printf(TEXT("carryPoses=%d\ncarryMissCm=%.2f\n"),
+        Pedestrians->GripPoses,Pedestrians->GripMiss);
     FFileHelper::SaveStringToFile(Record,*(CaptureDir/TEXT("result.txt")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
     UE_LOG(LogTemp,Display,TEXT("REGIA ends %s"),*Record);
     RequestEngineExit(TEXT("Inspection finished"));

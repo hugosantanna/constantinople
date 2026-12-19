@@ -55,7 +55,11 @@ public:
     void Update(ADistrictMode* WorldMode,AVisitor* Visitor,APlayerController* PC,float Dt);
     bool Input(AVisitor* Visitor,APlayerController* PC);
     void Drop();
+    // The visual grip follows the simulated component, even when it
+    // presses against a wall and cannot reach the requested transform.
+    bool Carried(FVector& Center,FVector& HalfSize,FRotator& Rotation) const;
     bool Holding() const {return Held!=INDEX_NONE;}
+    bool InReach() const {return bClose;}
     bool HasFocus() const {return Focus!=INDEX_NONE;}
     bool UsingPad() const {return bPad;}
     const FWareType* Subject() const;
@@ -74,7 +78,7 @@ private:
     int32 Held=INDEX_NONE,Focus=INDEX_NONE;
     int32 Grabs=0,Drops=0,Throws=0,Pushes=0,Smashes=0,Restored=0,Taps=0;
     float Reach=0.f,Strain=0.f,HandYaw=0.f,NextScan=0.f;
-    bool bPad=false;
+    bool bPad=false,bClose=false;
     FRotator Grip=FRotator::ZeroRotator;
     FVector StartHold=FVector::ZeroVector;
     double Now=0.,NoSoundUntil=0.;

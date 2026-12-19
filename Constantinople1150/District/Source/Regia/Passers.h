@@ -118,6 +118,8 @@ public:
     bool Ready() const;
     bool HasVisitor() const {return Rigs.IsValidIndex(Traveller.Costume);}
     float WalkingStride() const;
+    double GripMiss=-1.;
+    int32 GripPoses=0;
     double ClearCamera(const FVector& Pivot,const FVector& Target,double MaxReach) const;
     void ShowTraveller(bool Show);
     int32 OvenTrips=0,WindowTrips=0;
@@ -133,6 +135,12 @@ private:
     TArray<FNeighbour> Neighbours;
     TArray<FRegiaRig> Rigs;
     FNeighbour Traveller;
+    FName CarryKind;
+    float CarryBlend=0.f;
+    FVector CarryCenter=FVector::ZeroVector,CarryExtent=FVector::ZeroVector;
+    FRotator CarryFacing=FRotator::ZeroRotator;
+    void PoseCarry(UPoseableMeshComponent* Figure,const FRegiaRig& Rig,
+                   const FTransform& Carrier,AVisitor* Pawn,bool Holding);
     UPROPERTY(Transient) TObjectPtr<UPointLightComponent> TravellerBounce;
     float BouncePower=0.f;
     void BounceOnWool(AVisitor* Pawn,ADistrictMode* Mode,float Dt);

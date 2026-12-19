@@ -23,7 +23,8 @@ def stock(book):
     booth.add('Basket','Basket_Round',1.468,1.321,0.,-14.)
     pitch=degrees(atan2((top+jug)*.5-1.70,1.24))
     customer=stop('Grocer',*frame.pt(0.,0.,0.),pitch,frame.a,2.1)
-    inspection('MarketDay',[customer,stop('_Away',*streetFrame(None).pt(-82.,1.,-.025),3.,frame.a)])
+    for route in ('MarketDay','MarketShoulder'):
+        inspection(route,[customer,stop('_Away',*streetFrame(None).pt(-82.,1.,-.025),3.,frame.a)])
     inspection('Grocer',[
         stop('Pavement',*frame.pt(-1.978,.294,-.027),-12.,frame.a-6.,2.414),
         customer,

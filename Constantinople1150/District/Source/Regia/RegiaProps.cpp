@@ -208,6 +208,23 @@ void ARegiaProps::Aim(AVisitor* Visitor,APlayerController* PC)
     }
 }
 
+bool ARegiaProps::Carried(FVector& Center,FVector& HalfSize,FRotator& Rotation) const
+{
+    if(!Props.IsValidIndex(Held)||!Props[Held])return false;
+    const auto* Body=Props[Held].Get();
+    const auto& Spec=Kind(Held);
+    Center=Body->GetCenterOfMass();
+    // Keep the hands on the vessel and off the projecting handle.
+    // An oblong melon has a stem and an off-centre mass.
+    if(Spec.Key==TEXT("Jug")||Spec.Key==TEXT("Melon"))
+        Center=Body->GetComponentTransform().TransformPosition(FVector(0.,0.,Spec.Centre.Z));
+    Rotation=Body->GetComponentRotation();
+    HalfSize=Spec.HalfSize;
+    if(Spec.Key==TEXT("Jug"))HalfSize.X=HalfSize.Y;
+    if(Spec.Key==TEXT("Melon"))HalfSize.X=13.65;
+    return !Center.ContainsNaN();
+}
+
 bool ARegiaProps::Use(AVisitor* Visitor,const FRotator& View)
 {
     if(!HasFocus()||Holding())return false;
@@ -226,7 +243,9 @@ bool ARegiaProps::Use(AVisitor* Visitor,const FRotator& View)
     Grip=Body->GetComponentRotation();
     HandYaw=View.Yaw;
     Strain=0.f;
-    Reach=FMath::Clamp(68.+Def.HalfSize.GetAbsMax()*.61,72.,131.);
+    // Aim just inside the radius of two bent arms. Leave room between
+    // the tunic and the near edge of larger baskets.
+    Reach=FMath::Clamp(44.+Def.HalfSize.GetMin()*.32,44.,51.);
     Body->SetCollisionResponseToChannel(ECC_Pawn,ECR_Ignore);
     Hand->GrabComponentAtLocationWithRotation(Body,NAME_None,StartHold,Grip);
     if(Hand->GetGrabbedComponent()!=Body)
@@ -248,9 +267,10 @@ void ARegiaProps::Follow(AVisitor* Visitor,const FRotator& View,float Dt)
     FRotator YawOnly(0.,View.Yaw,0.);
     const FVector Ahead=YawOnly.Vector();
     const FVector Eye=Visitor->GetActorLocation()+FVector(0.,0.,80.);
-    const double Pitch=FMath::DegreesToRadians(FMath::Clamp(View.Pitch,-58.,65.));
-    const double Out=FMath::Max(Reach*FMath::Cos(Pitch),54.+FMath::Min(Def.HalfSize.X,34.));
-    FVector Target=Eye+Ahead*Out+FVector(0.,0.,Reach*FMath::Sin(Pitch)-11.);
+    const double Pitch=FMath::DegreesToRadians(FMath::Clamp(FRotator::NormalizeAxis(View.Pitch),-58.,65.));
+    const double Out=Reach+2.*FMath::Sin(Pitch);
+    const double Lift=FMath::Clamp(33.*FMath::Sin(Pitch),-21.,17.);
+    FVector Target=Eye+Ahead*Out+FVector(0.,0.,Lift-32.);
     const FVector Delta=Target-Eye;
     const double Radius=FMath::Clamp(Def.HalfSize.GetMin()*.82,3.,21.);
     FHitResult Barrier;
@@ -398,6 +418,7 @@ void ARegiaProps::Update(ADistrictMode* WorldMode,AVisitor* Visitor,APlayerContr
         !WorldMode->bHelp&&!WorldMode->Study.bOpen&&WorldMode->Reading<0&&!WorldMode->Trade.Active();
     if(!Free&&Holding())Drop();
     Focus=INDEX_NONE;
+    bClose=false;
     if(Holding())Follow(Visitor,PC->GetControlRotation(),Dt);
     else if(Free&&WorldMode->Nearby<0&&!WorldMode->Trade.bInReach)Aim(Visitor,PC);
     for(int32 I=0;I<Props.Num();++I)
@@ -405,6 +426,8 @@ void ARegiaProps::Update(ADistrictMode* WorldMode,AVisitor* Visitor,APlayerContr
         auto& S=State[I];
         if(!S.Active||S.Broken)continue;
         auto* Body=Props[I].Get();
+        if(!bClose&&Free&&Held==INDEX_NONE&&WorldMode->Nearby<0&&!WorldMode->Trade.bInReach&&
+            FVector::DistSquared(Body->Bounds.Origin,Centre)<FMath::Square(227.))bClose=true;
         if(!S.Separated&&I!=Held&&Now>S.Released+.125)
         {
             // Don't restore pawn collisions while the body intersects us.

@@ -1,13 +1,15 @@
 #include "DistrictMode.h"
 #include "RegiaProps.h"
+#include "Passers.h"
 #include "Components/StaticMeshComponent.h"
 #include "GameFramework/PlayerController.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Engine/StaticMesh.h"
 #include "PhysicsEngine/BodySetup.h"
 #include "UnrealClient.h"
 
-// The small contact fixture is built by Tools/bench.py. MarketDay replays
-// the same player path at a real stand, including the line-of-sight query.
+// The isolated Pottery fixture and the MarketDay test exercise
+// the same collision and line-of-sight queries as free play.
 void ADistrictMode::TestPottery(AVisitor* V,APlayerController* PC,float Dt)
 {
     if(Time<1.15f)return;
@@ -37,6 +39,19 @@ void ADistrictMode::TestPottery(AVisitor* V,APlayerController* PC,float Dt)
         const FVector Eye=V->GetActorLocation()+FVector(0.,0.,80.);
         PC->SetControlRotation((G->Props[Id]->GetCenterOfMass()-Eye).Rotation());
     };
+    // Simulate turning until the rendered reticle is over the object.
+    // The shoulder camera has lateral offset, tilt and a variable arm length.
+    auto Track=[V,PC,G](int32 Id)
+    {
+        if(!V->bShoulder||!PC->PlayerCameraManager)return;
+        const FVector Eye=V->GetActorLocation()+FVector(0.,0.,80.);
+        const FVector Lens=PC->PlayerCameraManager->GetCameraLocation();
+        const FVector Point=G->Props[Id]->GetCenterOfMass();
+        const FRotator Error=((Point-Lens).Rotation()-PC->PlayerCameraManager->GetCameraRotation()).GetNormalized();
+        const double Gain=FMath::Clamp(.68*FVector::Dist(Point,Lens)/FMath::Max(60.,FVector::Dist(Eye,Point)),.5,2.25);
+        PC->SetControlRotation((PC->GetControlRotation()+FRotator(
+            FMath::Clamp(Gain*Error.Pitch,-12.,12.),FMath::Clamp(Gain*Error.Yaw,-12.,12.),0.)).GetNormalized());
+    };
     auto Advance=[this,G](const TCHAR* Note)
     {
         UE_LOG(LogTemp,Display,TEXT("REGIA proof %d %s %.2f hold=%d breaks=%d sounds=%d"),Leg,Note,Time,G->Held,G->Smashes,G->Taps);
@@ -54,7 +69,7 @@ void ADistrictMode::TestPottery(AVisitor* V,APlayerController* PC,float Dt)
     {
         case 0:
             Go(V,PC,Stand,W.Rotation);
-            V->bShoulder=false;
+            V->bShoulder=Test==TEXT("MarketShoulder");
             Advance(TEXT("_arrival"));
             break;
         case 1:
@@ -79,6 +94,7 @@ void ADistrictMode::TestPottery(AVisitor* V,APlayerController* PC,float Dt)
             Advance(TEXT("_valid"));
             break;
         case 2:
+            Track(Jug);
             if(Wait<.44f)return;
             if(G->Focus!=Jug){Fail(TEXT("unable to target jug"));return;}
             Advance(TEXT("Reach"));
@@ -120,6 +136,7 @@ void ADistrictMode::TestPottery(AVisitor* V,APlayerController* PC,float Dt)
             Advance(TEXT("_fruit"));
             break;
         case 8:
+            Track(Fruit);
             if(Wait<.43f)return;
             if(!Took(Fruit)){Fail(TEXT("unable to pick up melon"));return;}
             PC->SetControlRotation(FRotator(-26.,Facing.Yaw-95.,0.));
@@ -144,6 +161,7 @@ void ADistrictMode::TestPottery(AVisitor* V,APlayerController* PC,float Dt)
             Advance(TEXT("_heavy"));
             break;
         case 12:
+            Track(Sack);
             if(Wait<.61f)return;
             if(G->Focus!=Sack||G->Kind(Sack).Lift){Fail(TEXT("push target not found"));return;}
             Advance(TEXT("Push"));
@@ -176,9 +194,13 @@ void ADistrictMode::TestPottery(AVisitor* V,APlayerController* PC,float Dt)
             Advance(TEXT("_return"));
             break;
         case 17:
+            Track(Jug);
             if(Wait<.97f)return;
             if(G->Focus!=Jug||G->Props[Jug]->IsAnyRigidBodyAwake()||G->Grabs!=2||G->Throws!=1||G->Drops!=1||G->Pushes!=1)
             {Fail(TEXT("return or action counts"));return;}
+            if(!Lab&&Pedestrians.IsValid()&&Pedestrians->HasVisitor()&&
+                (Pedestrians->GripPoses<2||Pedestrians->GripMiss>1.||V->CarryView!=0.f))
+            {Fail(TEXT("held pose outside reach or still active"));return;}
             Advance(TEXT("Restored"));
             break;
         default:

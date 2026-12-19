@@ -79,6 +79,7 @@ public:
     bool bHadReach=false;
     float ApproachLength=0.f,LastClose=0.f,MaxEngageStep=0.f;
     FVector LastLens=FVector::ZeroVector;
+    float CarryView=0.f;
     int32 Obstructions=0,WallSwitches=0,EyeFrames=0,ChaseFrames=0;
     float CameraSnap=0.f;
     double ShortestArm=9999.;
