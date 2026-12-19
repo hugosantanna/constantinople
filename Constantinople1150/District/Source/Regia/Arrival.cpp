@@ -232,6 +232,13 @@ bool ADistrictMode::StepArrival(AVisitor* V,APlayerController* PC,float Dt)
         return false;
     }
     if(!bFilm&&bInBackground)return true;
+    if(PC->WasInputKeyJustPressed(EKeys::P))
+    {
+        bPortuguese=!bPortuguese;
+        Yard->Portuguese=bPortuguese;
+        if(Journal)Journal->Compose(bPortuguese);
+        if(!bFilm)SavePreferences();
+    }
     const float Delta=bFilm?(Frame<0?0.f:1.f/30.f):FMath::Clamp(Dt,0.f,.08333f);
     const auto Previous=A.Step;
     const bool Land=A.Update(*Yard,*PC,Delta);

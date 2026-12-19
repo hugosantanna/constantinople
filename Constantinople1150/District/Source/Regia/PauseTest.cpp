@@ -28,6 +28,40 @@ void FRegiaPause::Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerControll
     {
         if(F==At)Notes+=FString::Printf(TEXT("%s %d %s\n"),OK?TEXT("PASS"):TEXT("FAILED"),F,What);
     };
+    // Inject two Unreal relative axes, leaving the physical cursor alone.
+    // Compare rotation with what PlayerInput actually delivered to Move.
+    // This also catches a mouse that wrongly uses the 125% stick setting.
+    auto Probe=[&](int32 Frame,double Scale,bool Invert)
+    {
+        const int32 Age=F-Frame;
+        if(Age<0||Age>5)return;
+        const auto R=PC.GetControlRotation().GetNormalized();
+        if(Age==0)
+        {
+            ProbeOrigin={R.Yaw,R.Pitch};
+            ProbeMotion=FVector2D::ZeroVector;
+            PC.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::MouseX,IE_Axis,36.f,1));
+            PC.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::MouseY,IE_Axis,24.f,1));
+        }
+        if(Age<5)
+        {
+            float X=0,Y=0;
+            PC.GetInputMouseDelta(X,Y);
+            ProbeMotion+=FVector2D(X,Y);
+            return;
+        }
+        const double Yaw=FMath::FindDeltaAngleDegrees(ProbeOrigin.X,R.Yaw);
+        const double Pitch=FMath::FindDeltaAngleDegrees(ProbeOrigin.Y,R.Pitch);
+        const double WantX=ProbeMotion.X*.135*Scale;
+        const double WantY=ProbeMotion.Y*.124*Scale*(Invert?-1.:1.);
+        Notes+=FString::Printf(TEXT("mouse input=%.4f,%.4f observed=%.4f,%.4f expected=%.4f,%.4f\n"),
+            ProbeMotion.X,ProbeMotion.Y,Yaw,Pitch,WantX,WantY);
+        Expect(F,!Open&&FMath::Abs(WantX)>.01&&FMath::Abs(WantY)>.01&&
+            FMath::Abs(Yaw-WantX)<.002&&FMath::Abs(Pitch-WantY)<.002,
+            Invert?TEXT("saved sensitivity and inverted mouse move the camera"):TEXT("default mouse moves the camera"));
+    };
+    Probe(113,1.05,true);
+    Probe(445,1.,false);
     Expect(0,Visitor.GetWorld()&&C.State.File.IsEmpty()&&J.File.IsEmpty()&&!Open,TEXT("isolated controls profile"));
     Key(5,EKeys::Escape);
     if(F==12)StartTime=Mode.Time;
@@ -108,5 +142,5 @@ void FRegiaPause::Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerControll
     Expect(433,G&&G->Page=="arena"&&!Open,TEXT("resume the original duel from equipment"));
     Key(436,EKeys::B);
     Expect(444,!G&&!Open&&!Mode.GetWorld()->IsPaused(),TEXT("return from training to the street"));
-    if(F==449&&!Notes.Contains(TEXT("FAILED")))Notes+=TEXT("PASS pause controls\n");
+    if(F==452&&!Notes.Contains(TEXT("FAILED")))Notes+=TEXT("PASS pause controls\n");
 }

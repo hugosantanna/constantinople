@@ -8,6 +8,7 @@
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "InputKeyEventArgs.h"
+#include "Misc/CommandLine.h"
 
 // Rehearse from actual controller edges. The visitor's profile is never
 // opened during a take, even when a local save exists in another folder.
@@ -50,6 +51,13 @@ void ADistrictMode::RecordArrival(AVisitor* V,APlayerController* PC)
     Key(Ask,EKeys::Enter);
     if(Short)
     {
+        const bool Language=FParse::Param(FCommandLine::Get(),TEXT("YardPT"));
+        Key(24,EKeys::P);
+        Check(30,Yard&&Yard->Portuguese!=Language&&bPortuguese!=Language&&A.Step==S::Choose,
+              TEXT("change language in the calling register"));
+        Key(35,EKeys::P);
+        Check(41,Yard&&Yard->Portuguese==Language&&bPortuguese==Language&&A.Step==S::Choose,
+              TEXT("restore passenger language without leaving the register"));
         if(F==72&&!GUsingNullRHI&&Yard&&!Yard->Cinematic)
         {
             int32 X=0,Y=0;

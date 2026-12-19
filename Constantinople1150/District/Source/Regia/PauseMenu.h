@@ -33,6 +33,7 @@ private:
     int32 DragRow=0;
     FVector2D LastMouse=FVector2D(-1.,-1.);
     float StartTime=0.f;
+    FVector2D ProbeOrigin{},ProbeMotion{};
     void Pull(const ADistrictMode& Mode);
     void Commit(ADistrictMode& Mode);
     void Change(ADistrictMode& Mode,AVisitor& Visitor,int32 Delta,float Fraction);
