@@ -111,8 +111,9 @@ def check():
         if j>=102 and j<=133:
             # Measure nearest points of the actual hands in one coordinate
             # frame. Align both actors at the root used by the trade.
-            shift=np.array([0.,1.21,0.]);opp=np.array([-1.,-1.,1.])
-            body=shift+sale[0,0,4:]*.01-offer[0,0,4:]*.01*opp
+            # Pose already includes the skeletal root. Use the same stall
+            # spacing as PlayVisitor and keep the two solutions independent.
+            body=np.array([0.,1.21,0.]);opp=np.array([-1.,-1.,1.])
             near.append(1000.*cKDTree(np.concatenate(a[0])).query(body+np.concatenate(b[0])*opp)[0].min())
             origins.append(1000.*np.linalg.norm(a[1]-body-b[1]*opp))
     offered=band('Seller lifting',giving)

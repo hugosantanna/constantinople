@@ -15,7 +15,7 @@ from functools import lru_cache
 CREW={
 'Kneader':Person('Kneader',32,1.738,2,0x965338,.513,0x422519,0x4e341d,hat=0xe9d8b3,linen=True,mass=.181,muscle=.373,beard=.277,trim=0xecce95,rolled=True),
 'OvenHand':Person('OvenHand',47,1.775,4,0xb49768,.413,0x74533e,0x4a3726,form=(.736,.051,.213),hat=0x864126,linen=True,trim=0x51331e,mass=.24,beard=.783,muscle=.262,rolled=True),
-'BreadSeller':Person('BreadSeller',43,1.663,1,0x426668,.126,0x342416,0x725137,scarf=0xe3bf7a,trim=0xe9b87e,boot=.162,mass=.271,border=True),
+'BreadSeller':Person('BreadSeller',32,1.71,0,0x426668,.374,0x342416,0x493423,trim=0xe9b87e,boot=.196,mass=.182,border=True,beard=.272,rolled=True),
 'BreadBuyer':Person('BreadBuyer',29,1.712,0,0x805133,.317,0x4b2e19,0x413622,form=(.656,.244,.10),trim=0xe5b276,beard=.168,hat=0x65402c,purse=True,boot=.214)
 }
 # Clip duration, samples, start phase. Seller and customer act in concert.

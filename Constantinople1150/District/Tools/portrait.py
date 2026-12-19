@@ -154,8 +154,8 @@ def dress(o,add):
 def finish_skin(o):
     old=o.skin
     assert old.startswith('Portrait')
-    key=old+'_Near'
-    pigment={'BreadSeller':[.487,.406,.358],'OvenHand':[.63,.521,.463],
+    key=old+('_Merchant_Near' if o.name=='BreadSeller' else '_Near')
+    pigment={'BreadSeller':[.947,.824,.783],'OvenHand':[.63,.521,.463],
              'Kneader':[.701,.572,.54],'BreadBuyer':[.741,.633,.6],'Wayfarer':[.828,.746,.708]}[o.name]
     surfaces[key]=dict(surfaces[old],face=True,relief=True,color=pigment,rough=.902)
     for i,(mat,V,W,T,F,C,N) in enumerate(o.buffers):
@@ -213,7 +213,7 @@ def expression(p,t,kind):
 def hairline(o):
     # The fitted veil leaves only the first few swept strands visible.
     # Pull a folded band just beneath it, following the actual forehead.
-    if o.name!='BreadSeller':return
+    if o.name!='BreadSeller' or not o.pieces.get('veil') or not o.pieces.get('pin'):return
     k=o.k
     pole=np.mean(o.a.eye,axis=0)
     i=o.pieces['cap'][0]

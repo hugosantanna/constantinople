@@ -63,9 +63,29 @@ def packed(src,level=0,landmarks=None):
         faces.append(f);mats.append(mat);offset+=len(keep)
     return mats,np.concatenate(verts),np.concatenate(faces)
 
+def sections(o):
+    # Keep the tunic, wrists and trade props on their existing rig. A
+    # local actor can supply just the head. The original face, hair and
+    # eyes remain available at a distance and on a clean checkout.
+    for source in o.data():
+        mat,V,W,T,F,C,N=source
+        if o.name not in ('BreadSeller','Clerk') or mat!=o.skin:
+            yield source
+            continue
+        centre=np.abs(V[:,0])<.18*o.k
+        cap=centre[F]
+        assert np.all(cap.all(axis=1)==cap.any(axis=1)),o.name
+        for label,mask in ((mat,~cap[:,0]),('PortraitHead_'+mat,cap[:,0])):
+            assert mask.any(),label
+            # Simplification works on each section independently so
+            # distant hands cannot collapse into a cheek or a neck.
+            idx,tri=np.unique(F[mask],return_inverse=True)
+            surfaces[label]=dict(surfaces[mat])
+            yield label,V[idx],W[idx],T[idx],tri.reshape(-1,3).astype('i'),C[idx],N[idx]
+
 def rig_mesh(o,levels=4):
     h=o.rig
-    src=list(o.data())
+    src=list(sections(o))
     geo=bytearray(struct.pack('<4i',115071,len(h.names),len(src),levels))
     for i,name in enumerate(h.names):
         assert len(name)<32

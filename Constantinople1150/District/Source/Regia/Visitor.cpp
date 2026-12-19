@@ -323,15 +323,10 @@ void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
     {
         const auto& N=Neighbours[Seller];
         Base.Z=FMath::Lerp(Base.Z,N.Base.Z,double(T.Engage));
-        // The two rigs have a few mm of intentional bind-pose root offset.
+        // Both prop tracks already subtract their own bind root. Meet
+        // at the same positions as the two baskets, in centimetres.
         if(T.State==ETrade::Exchange||T.State==ETrade::Receive)
-        {
-            const auto& Other=Rigs[N.Costume];
-            const FRotator CounterAxis(0.,N.Heading-90.,0.);
-            const FRotator CustomerAxis(0.,Pawn->Yaw-90.,0.);
-            Base=N.Base+N.Facing*121.+CounterAxis.RotateVector(FVector(Other.Idle.Frames[0].GetTranslation()))
-                                      -CustomerAxis.RotateVector(FVector(Rig.Offer.Frames[0].GetTranslation()));
-        }
+            Base=N.Base+N.Facing*121.;
     }
     const FTransform Carrier(FRotator(0.,Pawn->Yaw-90.,0.),Base);
     Figure->SetWorldTransform(Carrier);
