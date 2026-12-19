@@ -72,6 +72,10 @@ bool APassers::Decode()
         Rig.Neck=Models[I]->GetRefSkeleton().FindBoneIndex(TEXT("neck_01"));
         const auto& Bones=Models[I]->GetRefSkeleton();
         Rig.Drive=Bones.FindBoneIndex(TEXT("StationRoot"));
+        if(Bones.FindBoneIndex(TEXT("Mallet"))!=INDEX_NONE)Rig.Occupation=EQuayTrade::Cooper;
+        if(Bones.FindBoneIndex(TEXT("ReedBroom"))!=INDEX_NONE)Rig.Occupation=EQuayTrade::Sweeping;
+        if(Bones.FindBoneIndex(TEXT("WoolBale"))!=INDEX_NONE)Rig.Occupation=EQuayTrade::Wool;
+        if(Bones.FindBoneIndex(TEXT("WaterJar"))!=INDEX_NONE)Rig.Occupation=EQuayTrade::Water;
         Rig.Ripeness=Bones.FindBoneIndex(TEXT("Ripeness"));
         Rig.Proof=Bones.FindBoneIndex(TEXT("ProofRound"));
         Rig.Crust=Bones.FindBoneIndex(TEXT("OvenBread"));
@@ -477,6 +481,7 @@ FString APassers::MotionReport() const
     FString Play;
     for(int32 J=0;J<Games.Num();++J)
         Play+=FString::Printf(TEXT("game.%d=%d,%d\n"),J,Games[J].Handovers,Games[J].Footfalls);
+    Play+=FString::Printf(TEXT("cooperStrikes=%d\nsweepingFrames=%d\nbaleFrames=%d\npitcherFrames=%d\nbaleMetres=%.3f\npitcherMetres=%.3f\n"),Strikes,BroomFrames,PorterFrames,JugFrames,PorterTravel*.01,JugTravel*.01);
     return Play+FString::Printf(TEXT("laneResidents=%d\nhomecomings=%d\nworkStops=%d\ninsideAtHome=%d\n"),Residents,Arrivals,Working,Inside)+
         FString::Printf(TEXT("ovenTrips=%d\novenTravelM=%.2f\nwindowTrips=%d\nvisitorRig=%d\nhandoffGapCm=%.3f\n"),OvenTrips,OvenTravel*.01f,WindowTrips,HasVisitor()?1:0,HandoffGap)+
         FString::Printf(TEXT("handovers=%d\nrunnerFootfalls=%d\n"),Games.IsEmpty()?0:Games[0].Handovers,RunnerSteps)+
@@ -508,7 +513,7 @@ void APassers::Move(FNeighbour& N,const FVector& Eye,bool Evening,float Dt)
     // A passing glance rather than a continuous tracking action. Keep
     // conversation partners attending to one another for most of the cycle.
     float Look=0.f,Pitch=0.f;
-    if(Near&&N.Expression!=2)
+    if(Near&&N.Expression!=2&&Rig.Occupation!=EQuayTrade::Cooper&&Rig.Occupation!=EQuayTrade::Sweeping)
     {
         const float Turn=FMath::FindDeltaAngleDegrees(N.Heading,float(Toward.Rotation().Yaw));
         const float Interest=FMath::Clamp((515.f-Dist)/190.f,0.f,1.f)*FMath::Clamp((101.f-FMath::Abs(Turn))/39.f,0.f,1.f);
@@ -980,6 +985,7 @@ void APassers::Tick(float Dt)
         // the previous foot until all movement for this frame is complete.
         const int32 Heel=N.LastHeel;
         const float BeforeMove=N.Progress;
+        const float PreviousPhase=N.Rest;
         if(Active&&N.Expression==2)Work(N,Mode,Walker,Dt);
         else if(Active&&N.Home.Resident())
         {
@@ -1013,6 +1019,28 @@ void APassers::Tick(float Dt)
         if(Close||N.bSolid)BodySpace(N,Walker,Close);
         if(!Visible){Extinguish(N);continue;}
         if(N.bTorchBearer&&N.bLit!=Evening)N.NextPose=-1.f;
+        if(Range<2600.f)
+        {
+            const auto Job=Rigs[N.Costume].Occupation;
+            if(Job==EQuayTrade::Cooper&&Range<582.f&&Active)
+            {
+                // Match contact and rebound in dockhands.cooper. Play at
+                // most one tap per marker, independent of frame rate.
+                for(float At:{.174f,.339f,.547f,.715f})
+                    if(PreviousPhase<At&&N.Rest>=At)
+                    {
+                        ++Strikes;
+                        if(Mode&&Mode->Acoustics)
+                            Mode->Acoustics->Work(TEXT("Tap_wood"),N.Location+N.Facing*36.+FVector(0.,0.,88.),.284f);
+                    }
+            }
+            if(bAudit)
+            {
+                if(Job==EQuayTrade::Sweeping)++BroomFrames;
+                if(Job==EQuayTrade::Wool){++PorterFrames;PorterTravel+=FMath::Max(0.f,N.Progress-BeforeMove);}
+                if(Job==EQuayTrade::Water){++JugFrames;JugTravel+=FMath::Max(0.f,N.Progress-BeforeMove);}
+            }
+        }
         if(Range<539.f&&N.WalkAlpha>.61f&&Heel!=N.LastHeel&&Mode&&Mode->Acoustics)
         {
             Mode->Acoustics->Other(N.Location,int32(&N-Neighbours.GetData())+Heel);

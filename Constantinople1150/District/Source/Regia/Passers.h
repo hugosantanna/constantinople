@@ -19,8 +19,10 @@ struct FRegiaTrack
     TArray<FTransform3f> Frames;
     FTransform3f At(float Phase,int32 Bones,int32 Index) const;
 };
+enum class EQuayTrade : uint8 { None, Cooper, Sweeping, Wool, Water };
 struct FRegiaRig
 {
+    EQuayTrade Occupation=EQuayTrade::None;
     float Stride=0;
     int32 Joints=0,Head=INDEX_NONE,Neck=INDEX_NONE;
     int32 Drive=INDEX_NONE,Ripeness=INDEX_NONE,Proof=INDEX_NONE,Crust=INDEX_NONE;
@@ -150,6 +152,8 @@ private:
     void CarryTorch(FNeighbour& N,bool Player,float Dt);
     int32 TorchFrames=0,StreetTorches=0,PeakTorches=0;
     double TorchMiss=0.,TorchTravel=0.;
+    int32 Strikes=0,BroomFrames=0,PorterFrames=0,JugFrames=0;
+    double PorterTravel=0.,JugTravel=0.;
     TArray<FNeighbour> Neighbours;
     TArray<FRegiaRig> Rigs;
     FNeighbour Traveller;

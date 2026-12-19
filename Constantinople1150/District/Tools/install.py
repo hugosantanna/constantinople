@@ -375,6 +375,9 @@ def makeparent(label,r):
             motion=add(add(mul(rise,[12.,5.1,9.41]),mul(drift,[4.,2.3,8.5]),5),mul(sway,[3.71,5.9,1.8]),6)
             plug(mul(motion,add(.523,mul(loose,.452),4),7),'WORLD_POSITION_OFFSET')
             plug(mul(mul(v,add(.217,mul(.207,pulse))),[1.93,1.49,1.05],5),'EMISSIVE_COLOR')
+    if r.get('brand'):
+        import tow_fire
+        tow_fire.build(globals(),v)
     if r.get('patina'):
         from water_material import growth
         base,rough,normal=growth(globals(),r,base,rough,normal)
@@ -393,7 +396,7 @@ def makeparent(label,r):
     if r.get('foliage'):plug(mul(base,.45,7),'SUBSURFACE_COLOR')
     if r.get('person'):
         edit.set_base_material_usage(master,u.MaterialUsage.MATUSAGE_SKELETAL_MESH,True)
-    else:
+    elif not r.get('brand'):
         edit.set_base_material_usage(master,u.MaterialUsage.MATUSAGE_NANITE,True)
         edit.set_base_material_usage(master,u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES,True)
     # Recompilation requires a renderer. Material graphs are saved here and
@@ -442,6 +445,11 @@ def use(name,r):
         label+='_Wind02'
         sig+='-wind02'
     if r.get('fire'):label+='_Gas02'
+    if r.get('brand'):
+        import tow_fire
+        revision=hashlib.sha256(tow_fire.VOLUME.encode()).hexdigest()[:9]
+        label+='_Torch'+revision
+        sig+='-torch'+revision
     if r.get('dust'):label+='_Dust01'
     if r.get('roadway'):label+='_SurfaceWater03'
     if label not in parents:parents[label]=makeparent(label,r)

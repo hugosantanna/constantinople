@@ -19,7 +19,7 @@ $sets=[ordered]@{
     Shore=@('ManganaWalk','ManganaDusk','Moorings','Boarding','Landmarks',
            'ShoreViews','ShoreDusk','ShoreShoulder','WetDetails','AreaRun','GalataShow','GalataRoad','GalataChain',
            'LampRange','WatchLight')
-    Quay=@('DockGoods','QuayTrade','QuayShoulder','SeaDrop')
+    Quay=@('DockGoods','QuayTrade','QuayShoulder','SeaDrop','DockShift')
 }
 $markets=@('MarketDay','QuayTrade','QuayShoulder')
 if(Select-String -Path "$PSScriptRoot/palacewalk.py" -Pattern '^SHOW_CARVING\s*=\s*True\b' -Quiet){
@@ -93,6 +93,12 @@ $plan=foreach($name in $sets.Keys){
                     $poses[$i][8] -or $poses[$i+5][8] -or !$poses[$i+10][8]){
                     throw "Check the dates and light for Galata $label"
                 }
+            }
+        }
+        if($route -eq 'DockShift'){
+            $order='AtWork Hoop Mallet Brushing Arrival Bale Cargo YardGame Tag Clean GardenGame GardenSweep Water OrchardWatch NightMarket Rest Quiet Watch Daybreak'
+            if($placements -ne 19 -or (($poses|ForEach-Object {$_[0]}) -join ' ') -ne $order){
+                throw 'Regenerate the landing work and torch watch at the nineteen DockShift stops'
             }
         }
         if($route -in 'LampRange','WatchLight'){
@@ -178,7 +184,8 @@ foreach($entry in $plan){
                         'movingActors','nearestSolidCm','longestStallSec','auditSamples',
                         'waterEntries','sunken','ripples','boat0','boat1','boat2','boat3',
                         'bedGapCm','claySpeedCmSec','wetCells','solidCells','waterSteps','clippedHeights',
-                        'fieldUploads','peakWaveCm','travelMetres','foam','spray','landed','heardEntries','areaTitles'){
+                       'cooperStrikes','sweepingFrames','baleFrames','pitcherFrames','baleMetres','pitcherMetres',
+                       'fieldUploads','peakWaveCm','travelMetres','foam','spray','landed','heardEntries','areaTitles'){
             if($data.ContainsKey($key)){$result[$key]=$data[$key]}
         }
         if($launchError){

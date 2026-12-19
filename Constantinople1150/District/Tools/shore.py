@@ -24,9 +24,11 @@ def build():
     boats()
     work()
     routes()
+    from docklife import views
+    views()
 
 
-def activity(c):
+def activity(c,crew):
     from streetscape import INDEX
     from upper_trade import TAVERN
     shop=Frame(None,*TAVERN)
@@ -61,7 +63,8 @@ def activity(c):
             ('Weighing jars','Potter',-7.934,53.753,-84.,True),
             ('Unloading','Baker',6.857,54.246,-67.,True),
             ('Pilot','Tavern',-3.975,63.278,-51.,False)]:
-        c.fixed(name,INDEX[k],x,y,angle,f,talk=k in ('Clerk','Seller','Spice'),day=day)
+        actor=crew['WaterCarrier'] if name=='Carrying water' else INDEX[k]
+        c.fixed(name,actor,x,y,angle,f,talk=k in ('Clerk','Seller','Spice'),day=day)
     for name,k,path in [
             ('Where the catch lands','Buyer',[(-26.21,20.4,7.),(-12.13,20.61),(-11.92,22.143,5.),(-25.23,22.384)]),
             ('Passing the quay','Reader',[(-22.,26.756,5.),(20.227,26.753),(20.313,24.861,6.),(-21.696,24.916)]),
@@ -70,4 +73,5 @@ def activity(c):
                                         (5.326,23.512),(5.341,6.359)]),
             ('Castle yard','Pilgrim',[(-19.04,-6.291,5.),(-6.92,-5.927),(7.43,-5.916),
                                         (7.854,-9.33,4.14),(-4.172,-9.341),(-7.319,-6.193)])]:
-        c.pathway(name,INDEX[k],path,frame=f,day=True,pace=.977)
+        actor=crew['BalePorter'] if name=='Bringing bales in' else INDEX[k]
+        c.pathway(name,actor,path,frame=f,day=True,pace=.977)
