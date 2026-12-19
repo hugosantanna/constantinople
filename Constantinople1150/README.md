@@ -1,5 +1,25 @@
 # Constantinople 1150 · The first district
 
+## Walking through build 89
+
+| From the southwest vestibule | Above the north gallery |
+| --- | --- |
+| [![A view up past the bronze doors](Preview/Vestibule89.png)](Preview/Offering89.png) | [![Seven bishops between the arcade and windows](Preview/Bishops89.png)](Docs/Tympana.md) |
+
+**Hagia Sophia** · Press **M** then **1**. Turn right in the long entrance hall. Go through the bronze doors at the far end, turn around and look up. The [offering mosaic](Preview/Offering89.png) shows Justinian with the church, Constantine with the city and the Virgin and Child between them. Walk back to the nave. Look above the upper arcades for seven bishops on each side. Hold the right mouse button to see the inscriptions. Fly with **G** for the high views. The upper gallery remains closed on foot.
+
+Three of the fourteen portraits have surviving mosaic evidence. Eleven figures are optional reconstructions. The art, lettering and colours are new interpretations. See the [evidence and sources](Docs/HISTORICAL_SOURCES.md), [gallery measurements](Docs/Galleries.md) and [niche register](Docs/Tympana.md).
+
+**The bakery** · Press **M** then **3**, enter the middle arch and go left. Wait for the customer to move away, face the seller and press **E**. He greets you, takes one coin and passes across a loaf. Press **Esc** before delivery to cancel. The kneader and the oven worker continue their work.
+
+**The well** · In daylight, press **M** then **0**. Look left for the cloth seller Anna and her customer Leontios. Walk up, press **E**, and greet someone a second time. Stand in the children's path to see them change course. The shared game has a complete cast. Local installations may include separately fitted [portraits](Docs/RESIDENT_PORTRAITS.md).
+
+**The market** · Press **R** and follow the shops toward the bakery. Look right for the melons and clay jug. Press **E** to pick one up. Press **E** again to drop it or click the left mouse button to throw it. Try the same sequence over the shoulder and at eye level. Pottery breaks on a hard impact. Push against the sack to move it.
+
+![The traveller holding a melon under the colonnade](Preview/Market89.png)
+
+[Controls in English and Brazilian Portuguese](Controls.txt) · [Checks and limitations](Docs/QUALITY_CONTROL.md)
+
 ## Inside Hagia Sophia in build 88
 
 Press **M** then **1**. Walk through the fountain court and look up as you enter the narthex. In the church, follow the aisle toward the sanctuary. At the front of the Holy Table, press **E** or gamepad **A** to inspect the double-barred relic. Press **Esc**, **E** or **B** to return. **P** changes the language.
@@ -45,7 +65,8 @@ Press **F3** to compare the light. Drag any of the 28 sliders. **R**, **D** and 
 | G, T, C, N | Toggle flight, land, toggle flight collision, freeze residents in flight |
 | F12 | Capture the view and camera settings |
 | V | Switch between shoulder and eye-level views |
-| E | Read a place card, buy or stow a loaf |
+| E | Greet a resident, pick up or drop goods, read a place card, inspect the relic, buy or stow a loaf |
+| Left mouse button | Throw an object you are carrying |
 | I | Examine bread again |
 | F | Eat while inspecting the loaf |
 | Hold right mouse | Look closely |

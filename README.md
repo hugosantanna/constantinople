@@ -6,6 +6,14 @@ We are rebuilding the entire city of Constantinople for a visitor on foot. **Hag
 
 ![The Augustaion and Hagia Sophia in the 1150 district](Constantinople1150/Preview/Augustaion.png)
 
+## Windows 89
+
+Stand below the [bronze doors at Hagia Sophia](Constantinople1150/Preview/Vestibule89.png) and look up. On the left, Justinian carries a model of the church. On the right, Constantine holds a walled city. Press **M**, then **1**, and turn right in the long entrance hall. Go through the bronze doors and turn around.
+
+![The reconstructed offering mosaic above the bronze doors](Constantinople1150/Preview/Offering89.png)
+
+Press **M**, then **3** to buy bread, or **M**, then **0** to meet the neighbours by the well. Along the Mese, you can [pick up goods at a fruit stall](Constantinople1150/Preview/Market89.png). [Visit the district](Constantinople1150/README.md#walking-through-build-89) · [Rebuild on Windows](Constantinople1150/README.md#source-checkout-on-windows)
+
 ## Windows 88
 
 Follow the aisle toward the sanctuary, look up at the curve of the gold mosaic, then press **E** at the Holy Table to inspect the double-barred relic. [See the corrected arcade and the relic](Constantinople1150/README.md#inside-hagia-sophia-in-build-88) or [rebuild the game](Constantinople1150/README.md#source-checkout-on-windows).
