@@ -367,7 +367,11 @@ def sections(o):
         yield role, mat, np.concatenate(v), np.concatenate(w), np.concatenate(uv), faces, np.concatenate(c)*lift, np.concatenate(n)
 
 
-def clothe(o, model, spec):
+def clothe(o, model, spec, hands=None):
     skin_maps(o, model, spec['age'])
+    if hands:
+        hands.model.resource.update(model.resource)
     for part, mat, *data in sections(o):
         model.primitive(part + '_' + mat, mat, *data, view=part)
+        if hands and part == 'arms':
+            hands.mesh(mat, *data)

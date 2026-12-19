@@ -393,16 +393,19 @@ def pose(o, name, t, spec):
     return manner(o, name, t, spec['gesture'])
 
 
-def clips(o, spec, model):
+def clips(o, spec, model, hands=None):
     catalog = dict(COMMON)
     if o.name in FIGHTERS:
         catalog.update(DUEL)
     for name, clip in catalog.items():
         frames = []
+        first_person = []
         miss = 0.
         for i in range(clip.steps+1):
             p = o.drape.fit(pose(o, name, i / clip.steps, spec))
             frames.append(p.local())
+            if hands:
+                first_person.append(hands.sample(name, i/clip.steps, p, frames[-1]))
             miss = max(miss, getattr(p, 'shortfall', 0.))
         options = {'loop': clip.loop}
         seconds = clip.duration
@@ -418,3 +421,5 @@ def clips(o, spec, model):
         if clip.loop and not np.allclose(frames[0], frames[-1], atol=.0001):
             raise ValueError(f'Unclosed loop {o.name}/{name}')
         model.animation(name, seconds, frames, **options)
+        if hands:
+            hands.model.animation(name, seconds, first_person, **options)

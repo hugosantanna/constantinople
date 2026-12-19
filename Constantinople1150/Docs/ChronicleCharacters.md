@@ -42,6 +42,14 @@ The [local server](../Chronicle/serve.py) serves `/assets/characters/manifest.js
 
 The models face +Z with +Y up, in metres. Root motion belongs to the game. Arm, head and body meshes carry `node.userData.view` in Three.js. The `eyes` node tracks the head at the midpoint of the eyes. Attach a weapon to `grip_r` at local identity. Its long axis is +Y. The `tip` and `butt` nodes give endpoints for trails, contact checks and dropped props. A matching `grip_l` socket is available.
 
+### First person
+
+The same player build also writes `player_view.glb`. It contains only the arms, with a camera-relative shoulder mount and the two grip sockets. Mount it at the camera origin with its local forward aligned to the view. In Three.js, parent its root to the camera and set the root’s local Y rotation to π. Keep the camera’s world transform intact. Use a separate render layer when passing close to walls. The camera arms should not cast a second shadow over the street.
+
+[viewmodel.py](../Chronicle/Characters/viewmodel.py) keeps the shared elbow, wrist and finger rotations through a strike, while dampening the weapon swing during locomotion. The camera clips have the same IDs, times and contact cues as the full player. An unarmed, relaxed pose normally leaves the hands below the frame. The `first` and `reach` sheets exercise the view at 67° vertical field of view and a 22 mm near plane. Check a narrower field and the game’s actual window dimensions too. Changing the near plane or FOV can crop the fingers.
+
+### Animation cues
+
 | Motion | Use |
 | --- | --- |
 | `idle`, `talk` | Looping breath, glances and gestures. The speaking motion follows a rhythm without matching recorded dialogue. |

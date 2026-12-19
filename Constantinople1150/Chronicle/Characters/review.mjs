@@ -34,8 +34,11 @@ const plates = {
     ({id, yaw, pitch:14, clip:'ready', time:.2, focus:'grip_r', size:.26, prop:'staff'})))),
   first: plate(3,500,320,['staff','sword','baton'].flatMap(prop =>
     ['ready','guard','attack','heavy','hit','armed_run'].map(clip => ({
-      id:'player', prop, clip, first:true, phase:clip==='heavy' ? .38 : undefined
+      id:'player_view', prop, clip, first:true, phase:clip==='heavy' ? .38 : undefined
     })))),
+  reach: plate(4,410,300,['idle','run','talk','interact','point','inspect','yield','dodge'].map(clip => ({
+    id:'player_view', clip, first:true, phase:clip==='yield' ? .8 : clip==='talk' ? .275 : .53
+  }))),
   tape: plate(1,1240,350,['selvedge','selvedge_a','selvedge_b'].map(id => (
     {id, center:[0,0,0], size:.070, pitch:8}))),
   tools: plate(3,465,440, ['staff','baton','sword'].flatMap(id => [
@@ -107,7 +110,7 @@ export async function review(parent,name,scale) {
     const {id,prop,yaw=0,pitch=0,roll=0,dy=0,focus,first} = view;
     const {scene:actor,animations} = await asset(id);
     const character = meta[id].kind==='actor';
-    const heightM = meta[id].height;
+    const heightM = meta[id].height ?? 1.;
     const clip = view.clip ?? (character?'idle':null);
     const mixer = new T.AnimationMixer(actor);
     const motion = meta[id].clips?.[clip];
@@ -129,12 +132,12 @@ export async function review(parent,name,scale) {
     actor.updateMatrixWorld(true);
     const size = view.size ?? heightM*1.127;
     const center = focus ? actor.getObjectByName(focus).getWorldPosition(new T.Vector3())
-                         : new T.Vector3(...(view.center ?? [0,heightM*.514,0]));
+                         : new T.Vector3(...(view.center ?? (first ? [0,0,.5] : [0,heightM*.514,0])));
     center.y += dy;
     const camera = new T.PerspectiveCamera(first ? 67 : 26, width/height, first ? .022 : .005, 20);
     const dist = .5*size / Math.tan(camera.fov * Math.PI/360);
     if (first) {
-      camera.position.set(0,1.38,-.09);
+      camera.position.set(0,0,0);
       camera.lookAt(camera.position.clone().add(new T.Vector3(0,0,1)));
     } else {
       camera.position.setFromSphericalCoords(dist,T.MathUtils.degToRad(90-pitch),T.MathUtils.degToRad(yaw));

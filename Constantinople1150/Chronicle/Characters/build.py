@@ -12,17 +12,20 @@ from costume import read_cast, make_outfit, clothe
 from gltf import Model
 from performance import clips, sockets
 from props import PROPS, build_prop
+from viewmodel import FirstPerson
 
 
 def build_character(key, spec):
     outfit = make_outfit(key, spec)
     model = Model(key)
     model.skin(outfit.rig, sockets(outfit.rig))
-    clothe(outfit, model, spec)
-    clips(outfit, spec, model)
-    return model.save(kind='actor', height=spec['height'], name=spec['name'], trade=spec['trade'],
-                      sockets=['grip_r', 'grip_l', 'eyes'], appearance=digest(
+    hands = FirstPerson(outfit) if key == 'player' else None
+    clothe(outfit, model, spec, hands)
+    clips(outfit, spec, model, hands)
+    item = model.save(kind='actor', height=spec['height'], name=spec['name'], trade=spec['trade'],
+                      sockets=['grip_r','grip_l','eyes'], appearance=digest(
                           json.dumps(spec, sort_keys=True, ensure_ascii=False).encode('utf8')))
+    return {key:item,'player_view':hands.save()} if hands else {key:item}
 
 
 def main():
@@ -33,7 +36,8 @@ def main():
     opt = parser.parse_args()
     cast = read_cast(opt.cast)
     names = (*cast, *PROPS)
-    subset = list(dict.fromkeys(opt.only or names))
+    order = (*names, 'player_view')
+    subset = list(dict.fromkeys('player' if item=='player_view' else item for item in opt.only or names))
     for name in subset:
         if name not in names:
             parser.error('Expected one of ' + ', '.join(names))
@@ -43,16 +47,17 @@ def main():
     if opt.only and manifest_path.exists():
         old = json.loads(manifest_path.read_text('utf8'))
         if old.get('version') == manifest['version']:
-            manifest['assets'] = {key: old['assets'][key] for key in names
+            manifest['assets'] = {key: old['assets'][key] for key in order
                                   if key in old['assets'] and (OUTPUT / (key+'.glb')).is_file()}
     for name in subset:
         tick = time.perf_counter()
-        item = build_character(name, cast[name]) if name in cast else build_prop(name)
-        manifest['assets'][name] = item
-        print(f"{name:14} {item['triangles']:>7} triangles  {item['bytes']/1e6:>5.2f} MB  "
-              f"{len(item.get('clips', {})):>2} clips  {time.perf_counter()-tick:5.1f} s", flush=True)
+        batch = build_character(name, cast[name]) if name in cast else {name:build_prop(name)}
+        manifest['assets'].update(batch)
+        for asset,item in batch.items():
+            print(f"{asset:14} {item['triangles']:>7} triangles  {item['bytes']/1e6:>5.2f} MB  "
+                  f"{len(item.get('clips', {})):>2} clips  {time.perf_counter()-tick:5.1f} s", flush=True)
         gc.collect()
-    manifest['assets'] = {k: manifest['assets'][k] for k in names if k in manifest['assets']}
+    manifest['assets'] = {k: manifest['assets'][k] for k in order if k in manifest['assets']}
     export_json(manifest_path, manifest)
     print('Ready', manifest_path, flush=True)
 

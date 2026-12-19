@@ -116,6 +116,8 @@ class File:
         expect(close([np.min(bounds,0),np.max(bounds,0)],self.item['bounds']),'Wrong metric bounds')
         if self.item['kind']=='actor':
             expect(roles=={'arms','body','head'},'Missing camera visibility tags')
+        if self.item['kind']=='view':
+            expect(roles=={'arms'}, 'A camera mesh includes non-arm geometry')
 
     def transforms(self, name=None):
         """Decode parent-relative channels with unanimated rest offsets included."""
@@ -227,18 +229,44 @@ class File:
                 expect(close(xyz[0,self.nodes[node]],[0,y,0]), 'Weapon end marker')
         return self.item['kind']
 
+    def camera(self, player):
+        expect(self.meta==player.meta,'World and camera clips are out of step')
+        expect(self.item['anchor']=='camera','Unexpected camera anchor')
+        expect(self.item['sockets']==['grip_r','grip_l'],'Expected two palm sockets')
+        grip = self.nodes['grip_r']
+        for name in self.anim:
+            xyz,basis = self.transforms(name)
+            # A camera-space adjustment may change the shoulder mount. From
+            # elbow to tip the hand and staff must still move as one unit.
+            if name not in ('armed_run','armed_walk'):
+                world,rot = player.transforms(name)
+                a,b = self.nodes['upperarm_r'],player.nodes['upperarm_r']
+                g = player.nodes['grip_r']
+                ours = np.einsum('nji,nj->ni',basis[:,a],xyz[:,grip]-xyz[:,a])
+                theirs = np.einsum('nji,nj->ni',rot[:,b],world[:,g]-world[:,b])
+                expect(close(ours,theirs),'Camera arm length or wrist path changed')
+            if name in ('ready','guard','armed_run','armed_walk'):
+                x,y,z = xyz[:,grip].T
+                expect((z>.20).all(),'Grip behind camera')
+                expect((np.abs(x/z)<1.04).all() and (np.abs(y/z)<.64).all(),
+                       f'{name} has an off-screen grip at 16:9 and 67 degrees')
+        return f"{self.item['joints']} joints, {len(self.meta)} synced camera clips"
+
 
 def check(folder):
     manifest = json.loads((folder/'manifest.json').read_text('utf8'))
     expect((manifest['unit'],manifest['up'],manifest['forward'])==('metre','+Y','+Z'),'Axes')
     assets = manifest['assets']
-    required = {*CAST,*WEAPONS,'loaf','selvedge','selvedge_a','selvedge_b'}
+    required = {*CAST,*WEAPONS,'player_view','loaf','selvedge','selvedge_a','selvedge_b'}
     expect(required.issubset(assets), 'Build the full cast and props before checking')
     tape = {}
     for key,item in assets.items():
         try:
             model = File(folder,key,item)
-            detail = model.actor() if item['kind']=='actor' else model.prop()
+            if item['kind']=='view':
+                detail = model.camera(File(folder,'player',assets['player']))
+            else:
+                detail = model.actor() if item['kind']=='actor' else model.prop()
             if key.startswith('selvedge'):
                 tape[key] = np.concatenate([a['POSITION'] for _,a,_ in model.meshes()])
             print(f"OK  {key:13} {item['triangles']:6} triangles, {detail}")
