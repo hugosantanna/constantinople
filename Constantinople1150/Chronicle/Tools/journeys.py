@@ -89,6 +89,8 @@ def run(args):
             print('Verified', observed, flush=True)
 
         try:
+            if args.steady:
+                page.emulate_media(reduced_motion='reduce')
             page.goto(f'/?inspect=1&profile={args.profile}&lang={args.lang}', wait_until='domcontentloaded')
             for slot, (ending, steps) in enumerate(ENDINGS.items()):
                 click('new')
@@ -103,10 +105,28 @@ def run(args):
                     print(ending, person, choices, flush=True)
                     for choice in choices.split():
                         ready('talk')
-                        if slot == 0 and choice in ('sister', 'silence', 'receive', 'thirteen', 'leave'):
+                        if slot == 0 and choice in ('sister', 'silence', 'read', 'count', 'receive', 'thirteen', 'leave'):
+                            if choice in ('read', 'count'):
+                                page.wait_for_function('window.chronicle.stage.cast.actors.zoe.elapsed >= 1.2')
                             if choice == 'receive':
-                                page.wait_for_timeout(1200)
+                                page.wait_for_function('window.chronicle.stage.cast.actors.zoe.elapsed >= 4.25')
+                                assert page.evaluate('window.chronicle.stage.cast.actors.zoe.cord?.visible')
+                                focus = page.evaluate("""() => {
+                                  const {camera,cast} = window.chronicle.stage
+                                  const tablet = cast.actors.zoe.prop
+                                  const p = camera.position.clone().setFromMatrixPosition(tablet.matrixWorld).project(camera)
+                                  return [(1+p.x)/2, (1-p.y)/2, p.z]
+                                }""")
+                                assert 0 < focus[2] < 1, focus
+                                if args.width <= args.height:
+                                    assert .27 < focus[0] < .73 and .14 < focus[1] < .38, focus
+                                else:
+                                    assert .12 < focus[0] < .45 and .26 < focus[1] < .74, focus
                             capture('choice-' + choice)
+                        if slot == 1 and choice == 'reply':
+                            page.wait_for_function('window.chronicle.stage.cast.actors.stranger.elapsed >= 1.1')
+                            assert page.evaluate("window.chronicle.stage.cast.actors.stranger.current === 'show_tape'")
+                            capture('choice-proof')
                         click(choice)
                     if current() == 'talk':
                         page.keyboard.press('Escape')
@@ -119,6 +139,7 @@ def run(args):
                 capture('end-' + ending)
                 click('explore')
                 ready('play')
+                page.wait_for_function('!window.chronicle.stage.cast.actors.stranger.object.visible')
                 close()
             click('new')
             ready('slots')
@@ -152,4 +173,5 @@ if __name__ == '__main__':
     parser.add_argument('--height', type=int, default=720)
     parser.add_argument('--profile', choices=['light','high','study'], default='high')
     parser.add_argument('--lang', choices=['en','pt'], default='en')
+    parser.add_argument('--steady', action='store_true', help='Verify reduced camera motion')
     run(parser.parse_args())

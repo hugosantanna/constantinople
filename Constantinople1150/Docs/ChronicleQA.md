@@ -15,6 +15,9 @@ python -X utf8 Tools/playtest.py --lang pt --profile light --width 390 --height 
 python -X utf8 Tools/journeys.py
 python -X utf8 Tools/journeys.py --lang pt --profile light --width 1024 --height 640
 python -X utf8 Tools/workshop.py
+python -X utf8 Tools/journeys.py --lang pt --profile light --width 390 --height 844 --steady
+python -X utf8 Tools/people.py --profile high
+python -X utf8 Tools/blocking.py --hour day shutter message board pay rope catch arch proof
 ```
 
 * `playtest.py` starts a journey, follows a route, talks to Anna, examines her loaf, checks the pack, training, journal and map, visits Irene, opens developer tools and the comparison lens, trades, changes perspective in a lesson, yields and reloads. Use `--brief` to stop before trade and combat.
@@ -33,6 +36,10 @@ python -X utf8 Tools/workshop.py
 | Drawing a bright night image concealed broken reduced geometry. | Preserve close paving and work surfaces. Inspect the oven and floors across profiles before changing exposure. Compare shadow edges during motion. |
 | Every shadow cascade redrew whole instance groups. | Accumulate the visible bounds and let each shadow camera cull batches. Allow for cloth and flame displacement. Verify the same street silhouette before comparing draw counts. |
 | A hidden animation could leave a blank first capture. | Wait for fonts and finite CSS transitions. Keep the simulation active when inspecting breathing, fire or shadows. |
+| The camera angled down at the cobbles during the handoff. A fixed wide view put the tablet under the mobile answers. | Slide down outside the gallery. With camera motion off, cut directly to the measured hold. The journey test projects the prop into the open area of the frame and checks it against the full layout. |
+| Two walkers overtaking on the same line both stepped to the same side. | Bias passing sides by relative pace. `Tests/streets.test.mjs` checks three minutes of traffic, day and night visibility, and matching walk states at 24, 30 and 144 Hz. |
+
+`Tools/people.py` uses the campaign renderer at road, workplace and market views. Check `Work/Chronicle/Residents` for hands and feet. Count bodies on the same quality setting and hour. Visible includes nearby shadow casters. On the first district 88 run there were 157 day and 44 night entries, 24 distinct rigs, 96 mesh levels and 72 animation tracks. A 30 Hz street simulation feeds interpolated poses between updates. For the separate Unreal walk, examine the first frame as well as the last on a new editor cache. A passing route can precede the end of shader preparation.
 
 The early browser runs used Windows, Chrome and an RTX 3090. Emulated viewports check layout. Physical touch, other GPUs, gamepads and long sessions need their own evidence. A rendering-only timing does not include game logic, browser layout or asset streaming.
 

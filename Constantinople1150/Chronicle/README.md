@@ -12,6 +12,7 @@ In a prepared checkout, run `Develop.cmd RPG` from the repository root. Choose a
 | Follow the current route and speak | F, then E. A movement key leaves the route. |
 | Inspect evidence or answer | Use the indicated action, click a line or press its number |
 | Open the pack, character, journal or map | I, K, J, M |
+| Record a city observation or read the notebook | R. Open City notes from the map for a detour. |
 | Draw a weapon or change perspective | Q, V |
 | Spar with Leon | Z or left click for a quick attack, C for a heavy strike, X or right click to guard, Space to dodge |
 | Change the hour or interface language | L, P |
@@ -27,7 +28,13 @@ Use the same server for these pages. Append `?lang=pt` to open a page in Brazili
 * [Cast workshop](http://127.0.0.1:11500/workshop.html) uses the game's GLBs, poses and attachment points. Select an action and prop. Pause on the contact or offer marker, then step a frame at a time. **Copy pose link** records the model, action, object, time and camera preset. The recipient needs the same local build. Custom rotations and trial colours stay on the current machine.
 * [Light and lens](http://127.0.0.1:11500/Tools/grade.html?view=walk) follows a repeatable path from the street through the bakery. Compare a fixed mark at several hours and export the look. See the [light study](../Docs/ChronicleLight.md).
 * [Story desk](http://127.0.0.1:11500/Story/editor.html) edits the bilingual script. Validate a draft, rehearse the paths and play it in separate journey slots.
+* [City notes](http://127.0.0.1:11500/Story/editor.html?notes=1) previews six discoveries with illustrations and historical sources.
+* [Gallery performance](http://127.0.0.1:11500/workshop.html?asset=zoe&clip=lower_tablet&time=1.2) shares the tablet, attachment points and 4.25 second catch mark with the game. Switch to [the stranger](http://127.0.0.1:11500/workshop.html?asset=stranger&clip=show_tape&time=1.1&frame=bust) to check his grip.
 * [Sparring lab](http://127.0.0.1:11500/Systems/lab.html) compares [combat and inventory rules](../Docs/ChronicleSystems.md).
+
+### Compare the street
+
+Run `Develop.cmd PrepareRPG -KeepCast` after updating an older district cache to bring its residents into play. Open F3 and use Camera to hide the street population for a visual comparison. The named cast and collision simulation stay active. Use Light to compare the district and coastal atmosphere. Set camera motion to zero in Settings for a fixed close-up at the handoff. The wider story and notebook remain available without fast input.
 
 ### Try a costume change
 

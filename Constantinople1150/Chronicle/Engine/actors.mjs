@@ -223,7 +223,7 @@ export class Actor {
     this.drawCord(this.clips[name]?.line)
   }
 
-  play(dt, { speed = 0, reverse = false, weapon, motion, speak, pose } = {}) {
+  play(dt, { speed = 0, reverse = false, weapon, motion, speak, pose, steady = false } = {}) {
     let next = weapon && this.clips.ready ? 'ready' : 'idle'
     let fade = .16, sec = null
     if (this.line !== speak?.node) {
@@ -275,6 +275,10 @@ export class Actor {
     const clip = this.clips[next] || this.clips.idle
     if (next !== this.current) this.elapsed = 0
     this.elapsed += dt
+    if (steady && clip.line && clip.hold) {
+      this.elapsed = Math.max(clip.hold, this.elapsed)
+      fade = 0
+    }
     this.cross = Math.max(0, this.cross - dt)
     if (sec === null) sec = clip.loop ? this.elapsed % clip.seconds : Math.min(this.elapsed, clip.hold ?? clip.seconds)
     if (clip.hold && !clip.line && this.elapsed > clip.hold) {
@@ -337,7 +341,7 @@ export class Cast {
     return new Cast(scene, library)
   }
 
-  update(c, camera, dt, { conversation, speaker, first, result } = {}) {
+  update(c, camera, dt, { conversation, speaker, first, result, steady } = {}) {
     const weapon = c.fighting || c.weaponDrawn || result ? c.game.equipment.weapon : null
     const inView = first && !speaker && !result
     const player = this.actors.player
@@ -385,7 +389,7 @@ export class Cast {
       if (!actor) continue
       const speaking = speaker?.id === id
       actor.object.visible = speaking || (present(id, c.story) && distance(c.player, site) < 42)
-      if (actor.object.visible) actor.at(site).play(dt, { speak: speaking ? witnessLine(conversation) : null })
+      if (actor.object.visible) actor.at(site).play(dt, { speak: speaking ? witnessLine(conversation) : null, steady })
       else if (actor.line) actor.play(0)
     }
     const loser = result && (result.outcome === 'won' ? this.actors.leon : player)

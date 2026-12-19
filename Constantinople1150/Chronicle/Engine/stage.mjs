@@ -5,6 +5,7 @@ import { Lighting } from './lighting.mjs'
 import { Finish } from './finish.mjs'
 import { Cast } from './actors.mjs'
 import { Crowd } from './crowd.mjs'
+import { witnesses, witnessShot } from './witnesses.mjs'
 import { approach, bearing, clamp, distance, offset } from './ground.mjs'
 
 export const cameraDefaults = { fov: 61, distance: 3.05, shoulder: .39, height: 1.37, bob: .65, shake: .55 }
@@ -91,7 +92,16 @@ export class Stage {
     cam.updateMatrixWorld()
   }
 
-  conversation(c, speaker, narrow) {
+  conversation(c, speaker, narrow, node) {
+    const site = witnesses[speaker.id], actor = this.cast.actors[site?.id]
+    if (site && actor) {
+      const shot = witnessShot(site, actor, node, narrow, this.camera.aspect, this.options.bob === 0)
+      this.camera.position.set(shot.lens.x, shot.lens.z, shot.lens.y)
+      this.face(shot.yaw, shot.tilt, shot.fov)
+      this.finish.tune({ focus: shot.depth, aperture: shot.aperture })
+      this.first = false
+      return
+    }
     const portrait = speaker.kind === 'person'
     const focus = speaker.target || speaker
     let angle = bearing(c.player, speaker)
@@ -139,7 +149,7 @@ export class Stage {
     const { speaker, result } = state
     if (speaker) {
       this.conversation(c, speaker, this.camera.aspect <= 1.15 ||
-        (this.canvas.clientWidth <= 800 && this.camera.aspect <= 1.5))
+        (this.canvas.clientWidth <= 800 && this.camera.aspect <= 1.5), state.conversation?.node)
       return
     }
     if (this.lastSpeaker) this.finish.tune({ aperture: 0 })
@@ -197,10 +207,11 @@ export class Stage {
     if (this.lighting.hour !== c.hour) this.lighting.setHour(c.hour, dt > 0 ? 1.55 : 0)
     this.frame(c, dt, state)
     this.lastSpeaker = !!state.speaker
-    this.cast.update(c, this.camera, dt, { ...state, first: this.first })
+    this.cast.update(c, this.camera, dt, { ...state, first: this.first, steady: this.options.bob === 0 })
+    if (state.conversation?.node === 'rope' && state.speaker) this.frame(c, 0, state)
     // During a conversation and in the lighting tools, game time is paused.
     // Keep the street moving without advancing the visitor or the duel.
-    this.crowd?.update(c, this.camera, state.playing ? 0 : dt)
+    this.crowd?.update(c, this.camera, state.playing ? 0 : dt, state.speaker)
     this.lighting.update(this.camera, dt)
     this.district.update(this.camera, dt)
     this.finish.render(this.scene, this.camera)

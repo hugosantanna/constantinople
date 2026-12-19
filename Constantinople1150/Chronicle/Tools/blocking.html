@@ -58,7 +58,7 @@
       await stop()
     }
     window.blocking = { stage, game, state }
-    const actor = first ? stage.cast.arms : stage.cast.actors[site?.id || 'player']
+    const actor = first ? stage.cast.arms : stage.cast.actors[({well:'zoe',milion:'stranger'})[site?.id] || site?.id || 'player']
     return { ...stage.district.stats, pose: actor?.current }
   }
   window.shot = shot
