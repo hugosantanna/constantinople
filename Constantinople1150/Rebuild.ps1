@@ -20,6 +20,8 @@ try {
     Invoke-SourceStep 'City/Source/relief.py'
     & ./District/Tools/Run.ps1 Bake -RefreshResidents
     Invoke-SourceStep 'District/Tools/groundcheck.py'
+    Invoke-SourceStep 'District/Tools/grove_check.py'
+    Invoke-SourceStep 'District/Tools/grove_crypt_check.py' -Arguments @('--patrols')
     Invoke-SourceStep 'District/Tools/gripcheck.py'
     Invoke-SourceStep 'District/Tools/sherdcheck.py'
     Invoke-SourceStep 'District/Tools/inlaycheck.py'

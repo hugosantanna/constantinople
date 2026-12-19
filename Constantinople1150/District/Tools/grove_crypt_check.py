@@ -3,7 +3,9 @@
 Run after the city's ordinary material library exists. Every generated
 payload is redirected to memory, including the two original PBR sets.
 The terrain fixture models only the local interface to the parent site.
+Pass --patrols after a complete bake to include the six actual vault paths.
 """
+import argparse
 import json
 import struct
 from unittest.mock import patch
@@ -141,12 +143,24 @@ def _routes(probe, routes):
     _capsules(probe, [p[:3] for p in crypt.SPAWNS], 'Spawn anchors', True)
 
 
-def preflight():
+def _patrols(collision, visual):
+    data = json.loads((sw.OUT/'GrovePeople.json').read_text(encoding='utf8'))
+    underground = [p['path'] for p in data['night'] if p['inside']]
+    assert len(underground) == 6
+    samples = np.vstack([_line(a, b) for path in underground
+                         for a, b in zip(path, path[1:])]) - ORIGIN
+    _capsules(collision, samples, 'Vault patrols', True)
+    _capsules(visual, samples, 'Rendered vault patrols', True, True)
+
+
+def preflight(patrols=False):
     world, data, _, routes = collect()
     with patch.object(sight, 'read_mesh', data.__getitem__):
         collision = sight.Probe(False, manifest=world)
         visual = sight.Probe(True, manifest=world)
     _routes(collision, routes)
+    if patrols:
+        _patrols(collision, visual)
     center = 1.75-RADIUS
     flight = [(x, y, crypt.floor(y)) for x in np.linspace(-center, center, 13)
               for y in np.arange(-.9, 15.1, .043)]
@@ -184,4 +198,6 @@ def preflight():
 
 
 if __name__ == '__main__':
-    preflight()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--patrols', action='store_true')
+    preflight(parser.parse_args().patrols)
