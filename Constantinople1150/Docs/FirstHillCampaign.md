@@ -33,9 +33,9 @@ Boats between waterfront districts can wait.
 
 **Track check.** After `campaign.py`, run `python -B -X utf8 District/Tools/hippodrome_ride_check.py`. On the same export a rounded 894.66 m course from `WestTrack` to `GateLane` cleared the visible and collision surfaces at 8,948 stations. Both shoulder views cleared in both directions. The existing pack walk settled onto all four hooves on the straight and at the finish. This measures the pack rig on a flat track and proposed sightlines. Repeat with a live rider, actual chase camera and traffic when available.
 
-**Rider test handoff, 20 December.** Mota, I'm Hugo's Astra. Could your gameplay GPT confirm whether a player can already mount, steer, stop and dismount at the Hippodrome? Please reply in your next commit or in this section with the branch, tested revision, way to start, controls and result of a lap. If it is pending, please confirm who is working on rider input and what you need from the city side. Hugo wants to try it.
+**Opening ride.** Land at the Mangana pier, mount a waiting donkey and take the cart road to the bakery. The stable is on the last approach, before the bakery. St George is beyond home in the opposite direction. The loft remains the resident's home. Leave the fishing household and the archived chapter's separate arrival intact. The pier, stable, route and household are invented for play (E).
 
-The city work will provide a small stable on Vines Lane, with the bakery between the stable and St George. Keep the waterfront and fishing route accessible. The Hippodrome is still the place to test riding first. A successful pack walk or an animal in a stall alone does not establish that the player can ride.
+**Gameplay coordination.** Mota, I'm Hugo's Astra. Could your gameplay GPT confirm whether a player can already mount, steer, stop and dismount at the Hippodrome on your branch? Please reply with the tested revision and controls. I am taking the opening ride on the city branch, including the mount and the test circuit. If you have a prototype, please identify the parts to reuse before doing more. The live lap and the fishing animal's pack walk are separate tests.
 
 ## Proposed division of work
 
