@@ -189,7 +189,7 @@ struct FSolve
     UPoseableMeshComponent& Mesh;
     bool Larger;
     double Scale;
-    double Working=0.;
+    double Working=0.,Braced=0.;
     FTransform PreviousAnkle[2]{};
     double MaxAdvance=-1.,CatchUp=0.;
 
@@ -230,6 +230,15 @@ struct FSolve
         const double Reach=FMath::Clamp(FVector::Dist(Goal,Start),FMath::Abs(A-B)+.12,A+B-.06);
         const double Along=(Reach*Reach+A*A-B*B)/(2.*Reach);
         FVector Side=FVector::VectorPlaneProject(Pole,D).GetSafeNormal(1.e-7,FVector::DownVector);
+        if(Braced>0.&&Forearm!=0.)
+        {
+            // A short overhead catch can turn the arm along its own
+            // pole. Transport the resting elbow around the shoulder
+            // instead of flipping across the hand when that happens.
+            const auto Resting=FVector(Pole.X<0.?-.45:.65,0.,-1.25).GetSafeNormal();
+            const auto Bend=FQuat::FindBetweenNormals(FVector::RightVector,D).RotateVector(Resting);
+            Side=FMath::Lerp(Side,Bend,Braced).GetSafeNormal(1.e-7,Bend);
+        }
         if(!IsLeg)Side=FQuat(D,Twist*Rad).RotateVector(Side);
         if(Forearm!=0.)
         {
@@ -1582,6 +1591,8 @@ static void Actions(FSolve& K,const FActing& P,FYardFigure& Figure,const FYardFi
                 const double Inside=Ramp(-V.Y,-.51,.44);
                 const double Hook=111.*(1.-Ramp(Reach,14.,31.))+35.*Ramp(V.X,0.,.64);
                 Turn=(103.+Arc+Inside*Hook)*(1.-.40*Ramp(Reach,44.,58.));
+                // Keep some purchase on the pommel through the catch.
+                Turn=FMath::Lerp(Turn,102.,.4*K.Braced);
             }
             else if(!P.Linked)
             {
@@ -1659,6 +1670,8 @@ void FYardArms::Pose(FYardFigure& Figure,const FYardFighter& Fighter,
     const auto P=Plan(Figure,Fighter,Dt);
     BodyAction(K,P,Figure,Fighter);
     if(Figure.VaultPlayer&&!Fighter.Menu&&!P.Launcher)K.Working=Ramp(P.Blow,0.,.57);
+    if(P.Linked&&Fighter.Weapon()!="spear"&&Fighter.Action.Kind=="heavy"&&Figure.OpposingCreature=="sentinel")
+        K.Braced=K.Working;
     Actions(K,P,Figure,Fighter);
     if(Figure.VaultPlayer&&!Fighter.Menu&&Fighter.Action.Kind=="dodge")Tumble(K,P,Figure,Fighter);
 }

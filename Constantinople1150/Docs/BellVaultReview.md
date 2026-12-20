@@ -28,6 +28,32 @@ To play the same starting angle yourself, use `BellVault.cmd -Mode Solo -Weapon 
 
 Test the same view through the street entrance with `Tools/Yard.ps1 -Windows $windows -FirstHill -Shot TestVaultDoor -Group DoorClose -VaultCloseView -LogicOnly` from the district folder. Use a new group for a repeat. Check `door camera` at frames 85 and 202. Both entries must start at 22 degrees and 0.975 zoom. Repeat without `-VaultCloseView` for 0 degrees and 0.450 zoom. The street camera should return to its original direction after each exit.
 
+## Stop the longsword on a shield
+
+The offscreen drill uses the same inputs as a player. It rolls toward the waiting Sentinel beside the south column, closes and aims one heavy attack. The rest of the pack keeps moving. Let the swing leave the shield before judging how much of the recovery should be visible.
+
+~~~powershell
+$tools = 'Constantinople1150\District\Tools'
+$group = 'Bind' + (Get-Date -Format yyyyMMddHHmmss)
+& "$tools\Yard.ps1" -Windows $windows -FirstHill -Group $group -Shot VaultPack -VaultWeapon longsword -VaultBind -Frames 720 -Step 1 -Width 1280 -Height 720
+$report = "Constantinople1150\District\Checks\Yard\$group\VaultPack\run.json"
+$review = '.agents\skills\regia-combat-review\scripts'
+python -B "$review\motion.py" $report --frame 69
+python -B "$review\strike.py" $report --serial 6
+python -B "$review\sweep.py" $report
+~~~
+
+In this revision the first blocked hit is frame 69, pulse 6. Look for `heavy met the shield` and the matching `event` row before using those numbers on another build. Use a separate `-LogicOnly` run to check that the Sentinel stopped the attack. Only a rendered take records the poses.
+
+1. Compare the wind-up, stop, rebound and next guard at normal speed. Watch the leading elbow and the hand at the pommel. During the pause the flash stays where the sword first met the shield.
+2. Read `elbow_cm` and `support_elbow_cm` relative to each shoulder. Fast motion at release is expected. A sudden reversal while the blade barely moves deserves inspection. Older takes have no second elbow measurement.
+3. Compare the first `edge_mark_cm` and `flash_edge_cm` and review those images. These distances use the weapon axis and the intended mark. They cannot prove clearance across the entire shield.
+4. Repeat the Keeper drill and inspect an ordinary cleave. Check that giving the arms more space at a shield left the free swing, damage and queued inputs intact.
+
+For a reproduction, keep the camera and controls fixed. The reference take on `22a907c` held 14 damage at frame 69 but the lead elbow jumped 38.56 cm from 80 to 81. The hilt moved only 4.40 cm. A fixed pole loses its direction when the wrist, shoulder and pole line up. Carrying the elbow direction around the shoulder avoids that flip. Pulling the two hands apart to meet the target would also move them off the shaft.
+
+For a late guard change, load the same overhead until the shield actually stops it. Keep the body behind the hilt using distance to the defender’s feet. The shield can travel much farther than a foot in one step. An earlier experiment used the shield point for the hips and visibly snapped the whole torso forward when the guard came down.
+
 ## Inspect a late defence
 
 Use the [balance report](BellVault.md#contributor-checks) to find the loadout that changed. Record an automated fight with the same weapon, mode and delay. A 16:9 take at 30 Hz matches the test viewport. Choose a new group for each attempt.
