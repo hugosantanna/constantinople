@@ -215,7 +215,7 @@ def approach_views(night):
         stop(prefix+'Bend',263.,-327.32,-15.692,3.,165.,1.92,True,night)+[68],
         stop(prefix+'Arch',*deck(6./N),1.,85.,2.24,True,night)+[69],
         stop(prefix+'Walk',*deck(38./N),1.,95.,1.96,True,night)+[63],
-        stop(prefix+'Rest',(a+b)*.5+1.84,UPPER+.31,z-.005,-9.,-142.,2.38,True,night)+[65],
+        stop(prefix+'Rest',(a+b)*.5+2.50,UPPER+.31,z-.005,-8.,-140.,2.38,True,night)+[65],
     ]
 
 

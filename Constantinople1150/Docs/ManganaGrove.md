@@ -33,6 +33,10 @@ These are **game coordinates** in metres with the dome axis at the origin. Unrea
 
 The ward occupies a 120 × 156 m rectangle with the crypt doorway at (224, −123, −12.42). The lower burial floor is 6.48 m below it. The optional walk descends 36 steps, circles the chambers and returns by the same stair. The surrounding 1150 city study remains schematic.
 
+On the stairs the corner map switches from **Mangana Grove** to **The crypt**. The small turquoise arrow at the top points to the exit. [The floor plan](../District/Tools/grove_map.py) uses the collision surface at 41.2 cm above the burial floor, with the two flights added from the stair dimensions. The guide includes a full-size copy. The daytime and night routes check that the marker changes floor inside the crypt and stays on the surface on the other walks.
+
+Look for the watch on the way up from the dyers. Three guards and a torch carrier cover the approach at night. A porter and a water carrier work here during the day. The guard rounds and the new planting are artistic choices.
+
 ## Handoff to Mota
 
 The **city branch** supplies the district, route, local clock response, portraits, patrols, sound and map. **Mota owns the story.** The pier is the handoff point after disembarkation. This build starts there without running the boat sequence.
@@ -70,11 +74,11 @@ foreach ($route in 'GroveLoop','GroveDusk','CryptWalk','CryptNight','GroveHours'
     ./District/Tools/Run.ps1 -Task Review -Route $route -GroundOnly -CheckCrowd -Fps 24
 }
 python -B -X utf8 District/Tools/grove_check.py --review District/Saved/DistrictReview
-./District/Tools/Run.ps1 -Task Review -Route GroveFlight -Width 1440 -Height 810
-./District/Tools/Run.ps1 -Task Review -Route GroveHours -Width 1440 -Height 810
+./District/Tools/Run.ps1 -Task Review -Route GroveFlight -Width 1440 -Height 810 -Fps 24 -Mute -CheckCrowd
+./District/Tools/Run.ps1 -Task Review -Route GroveHours -Width 1440 -Height 810 -Fps 24 -Mute -CheckCrowd
 ```
 
-`GroveLoop` and `GroveDusk` test the pier, a visit and return, then every segment on foot. `CryptWalk` and `CryptNight` cover the interior and exit. `GroveHours` counts actual open and shut door transforms and scheduled residents, lane figures and vault figures, in that order. The sequence at the three checkpoints is `16,0,16,0,0` → `0,16,0,20,6` → `16,0,16,0,0`. These counts include simulated people beyond the camera’s draw distance. Review the images separately for lit surfaces, occlusion and facial detail.
+Use `-CheckCrowd` on both outdoor walks so the audit can verify the watch and the workers along the route. `GroveLoop` and `GroveDusk` test the pier, a visit and return, then every segment on foot. `CryptWalk` and `CryptNight` cover the interior and exit. `GroveHours` counts actual open and shut door transforms and scheduled residents, lane figures and vault figures, in that order. The sequence at the three checkpoints is `16,0,16,0,0` → `0,16,0,20,6` → `16,0,16,0,0`. These counts include simulated people beyond the camera’s draw distance. Review the images separately for lit surfaces, occlusion and facial detail.
 
 ### Windows build and local guide
 

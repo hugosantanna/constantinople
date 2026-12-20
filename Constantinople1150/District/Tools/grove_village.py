@@ -225,7 +225,7 @@ def routes():
         photo('Entrance',0.,-11.,1.71,6,90,67),
         photo('Cemetery',7.,9.,2.52,-4,19),
         photo('Dusk',*street(-21.),2.57,0,94,68,True,9.81),
-        photo('Threshold',0.,-10.11,1.66,5,90,64,True),
+        photo('Threshold',0.,-10.11,1.66,7,90,67,True),
         photo('StreetByNight',*street(-59.),2.11,1,81,73,True),
         photo('Aisle',-.76,20.,-4.88,-2,15,74,True),
         photo('Lanterns',7.,-.31,6.1,-9,-107,76,True),
@@ -233,7 +233,7 @@ def routes():
         photo('Morning',*street(-87.),2.1,3,108,81,False,5.71),
         *approach_views(False)])
     pose=(street(-39.)[0],-39.,1.76,1.,-19.,72.)
-    outside=(.14,-8.8,1.763,3.,90.,71.)
+    outside=(.14,-9.61,1.763,5.5,90.,71.)
     inspection('GroveHours',[photo(tag,*camera,night=dark,wait=delay)
         for tag,camera,dark,delay in (
             ('Open',pose,False,1.5),('GoingHome',pose,True,1.12),

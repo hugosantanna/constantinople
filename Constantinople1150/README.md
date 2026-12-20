@@ -79,7 +79,12 @@ Press **F3** to compare the light. Drag any of the 28 sliders. **R**, **D** and 
 | F | Eat while inspecting the loaf |
 | Hold right mouse | Look closely |
 | M, then a number | Travel to one of ten local landmarks |
-| L | Day or evening |
+| M, then G | Visit Galata. Press C there to raise or lower the harbour chain |
+| Y | Visit Mangana Grove on foot or return to the previous spot |
+| R | Return to the selected start at the current hour |
+| L | Cycle through evening, late night and morning |
+| Shift + L, U | Pause or resume the clock, change its speed |
+| T on foot | Toggle the torch |
 | F5 and F9 | Save and restore one viewpoint |
 | H, P, O | Help, language, settings |
 | Tab | Hide the guide |
@@ -150,7 +155,7 @@ The [aerial sketch](Open%20City.html) runs in a local browser beside City. Use t
 
 ## Inspecting the district
 
-Press **G** from the street. The camera starts at eye height. Look with the mouse, fly with **W A S D**, rise with **Space**, descend with **Ctrl** and change speed with the wheel. Hold **Shift** to cross the district quickly. Hold the right mouse button to study a detail. **N** pauses the residents, **L** changes the light, and **M** moves the camera to a map location. The character stays put.
+Press **G** from the street. The camera starts at eye height. Look with the mouse, fly with **W A S D**, rise with **Space**, descend with **Ctrl** and change speed with the wheel. Hold **Shift** for a 20× flight boost, limited to 50–240 m/s. Hold the right mouse button to study a detail. **N** pauses the residents, **L** changes the light, and **M** moves the camera to a map location. The character stays put.
 
 **C** turns on a 10 cm collision probe against the walking geometry. Decorative geometry, roofs and unfinished interiors may have no collision. Use **T** to land on clear ground below the camera or **G** to return. Use **Tab** for a clean image. **F12** saves a full viewport PNG plus a text file with the camera position in metres, angles and field of view. In a normal Windows installation, paste `%LOCALAPPDATA%\Regia\Saved\Views` in Explorer.
 

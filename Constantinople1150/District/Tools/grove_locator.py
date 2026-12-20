@@ -194,6 +194,12 @@ def play_guide(review):
                     raise ValueError('Expected a 16:9 review view at '+str(file))
                 frame.verify()
             pictures.append(file)
+    import grove_map
+    plan=ui.ART/'Guide'/'CryptPlan.png'
+    with Image.open(plan) as image:
+        if not np.array_equal(np.asarray(image.convert('RGB')),np.asarray(grove_map.chart())):
+            raise ValueError('Rebuild the guide to match the current crypt before publication')
+    pictures.append(plan)
     for file in pictures:
         shutil.copyfile(file,ui.FOLDER/file.name)
     shutil.copyfile(Path(__file__).with_name('ManganaGuide.html'),ui.FOLDER/'index.html')
