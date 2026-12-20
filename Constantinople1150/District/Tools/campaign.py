@@ -131,6 +131,8 @@ def build():
     report['scenery']=scenery(SOURCE,world)
     world['actors'].extend(sw.chunks)
     world['meshes'].update(sw.mesh_records)
+    from house_surfaces import dress
+    report['houseFinishes']=dress(world)
     world['lights'].extend(sw.lights)
     world['campaign']=dict(area=AREA,boundary=RIM,source=stamp)
     report.update(actors=len(world['actors']),meshes=len(world['meshes']),lights=len(world['lights']))
