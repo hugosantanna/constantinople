@@ -11,4 +11,5 @@ namespace InterfaceWalk
     // labelled screen lands on both the 6- and 12-frame capture grids.
     constexpr int32 Frames=924;
     void Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC);
+    void RunSteps(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC);
 }

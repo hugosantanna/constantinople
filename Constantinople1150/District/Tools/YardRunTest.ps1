@@ -45,10 +45,12 @@ function Start-Process {
                     $snapshots=$Matches[1].Split('_')
                 }
                 if($argument -match '^-RegiaStyle=(.+)$'){$lines+="UI style v1 $($Matches[1])"}
+                if($argument -match '^-YardSteps=(.+)$'){$lines+="UI rehearsal v1 $($Matches[1])"}
             }
         }
         if($fixture.shot -eq 'TestInterface'){$lines+='PASS interface controls'}
         if($fixture.shot -eq 'TestLoadout'){$lines+='PASS loadout controls'}
+        if($fixture.shot -eq 'TestSteps'){$lines+='PASS rehearsal controls'}
         $lines | Set-Content -LiteralPath "$out/result.txt" -Encoding UTF8
         if($ArgumentList -notcontains '-nullrhi'){
             foreach($index in $snapshots){
@@ -119,6 +121,19 @@ try{
         $sparse.request.frames -eq 924 -and $sparse.evidence.images_checked -eq 3) 'Sparse city proof.'
     $armour=Invoke-YardFixture TestLoadout @{Samples='0'}
     Assert-YardRun ($armour.request.frames -eq 768 -and $armour.evidence.images_checked -eq 1) 'One sample at zero.'
+    Assert-YardRun ($armour.evidence.image_sha256.'0' -cmatch '^[a-f0-9]{64}$' -and
+        $sparse.evidence.image_sha256.'912' -ceq $armour.evidence.image_sha256.'0') 'Screenshot receipts.'
+    $steps='24@4.F10.1_17.F10.1@12.guide.hidden'
+    $itinerary=Invoke-YardFixture TestSteps @{Samples='12';Steps=$steps;Frames=24;Style=$theme}
+    Assert-YardRun ($itinerary.request.steps -ceq $steps -and $itinerary.evidence.images_checked -eq 1) 'Keyboard itinerary.'
+    [void](Invoke-YardFixture TestSteps @{Samples='12';Steps=$steps;Frames=24} 'interface_request')
+    foreach($bad in @(@{},@{Steps=$steps},@{Steps=$steps;Samples='12';Night=$true},
+                      @{Steps='24@bad flag@a';Samples='12'},@{Steps='20@5.G.1@12.guide.photo';Samples='12'})){
+        $rejected=$false
+        try{& $runner -Windows $package -Shot TestSteps -Frames 24 -Group Invalid @bad}catch{$rejected=$true}
+        Assert-YardRun ($rejected -and !(Test-Path -LiteralPath "$district/Checks/Yard/Invalid")) 'Invalid rehearsal reached Unreal.'
+        $cases++
+    }
     [void](Invoke-YardFixture Arm @{Samples='0'} 'interface_request')
     [void](Invoke-YardFixture Arm @{Style=$theme} 'interface_request')
     foreach($bad in @(@{Samples='2_1'},@{Samples='0_0'},@{Samples='3'},@{Samples='0';Step=1},

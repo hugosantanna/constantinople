@@ -59,7 +59,12 @@ bool FYard::Change(FName Type,FName Id,FName Slot,int32 Index)
             const bool Stow=D->Hands==2&&Type=="equip";
             Notice=D->Name(Portuguese)+(Stow?(Portuguese?TEXT("  ·  duas mãos"):TEXT("  ·  two hands")):TEXT(""));
         }
-        else if(const auto* T=Talents.Find(Id))Notice=T->Name(Portuguese);
+        else if(const auto* T=Talents.Find(Id))
+        {
+            const TCHAR* Result=Type=="learn"?(Portuguese?TEXT("Você aprendeu "):TEXT("Learned ")):
+                (Portuguese?TEXT("Ponto recuperado  ·  "):TEXT("Point refunded  ·  "));
+            Notice=FString(Result)+T->Name(Portuguese);
+        }
         else if(const auto* S=Spells.Find(Id))Notice=S->Name(Portuguese);
         else if(const auto* B=Builds.Find(Id))Notice=B->Name(Portuguese);
         else Notice=Portuguese?TEXT("Pronto"):TEXT("Ready");

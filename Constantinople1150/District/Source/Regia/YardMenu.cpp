@@ -59,8 +59,11 @@ void FYardMenu::InspectCamera(const FYard& Game,float Dt,FVector& Target,float& 
             }
             if(Part=="weapon")
             {
-                Pivot=FMath::Lerp(Point(Bow?"left":"right"),Pivot,.53);
-                if(Bow){Size=173.f;Angle=-21.f;}
+                // The bow marker is 37 cm above the grip. Aim closer to the hand so both tips fit.
+                const bool HandBow=Bow&&Weapon->Id!="crossbow";
+                Pivot=FMath::Lerp(Point(Bow?"left":"right"),Pivot,HandBow?.17:.53);
+                if(HandBow){Size=Weapon->Id=="longbow"?195.f:184.f;Angle=-21.f;}
+                else if(Bow){Size=173.f;Angle=-21.f;}
                 else if(Weapon&&Weapon->Hands==2)Size=181.f;
             }
             if(Part=="shield"&&Armed)
@@ -72,6 +75,8 @@ void FYardMenu::InspectCamera(const FYard& Game,float Dt,FVector& Target,float& 
                 Size=Small?104.f:Kite?178.f:164.f;
                 if(Kite)Pivot.Z-=15.9; // half the extra length below the grip
             }
+            // The head marker sits near the crown. Centre the inspection on the brow.
+            if(Part=="head")Pivot.Z-=7.;
             // Keep the boot toe above the lower camera controls.
             if(Part=="feet")Pivot.Z-=4.;
             if(Part=="hands"&&!Armed)Angle=-28.f;
@@ -733,7 +738,8 @@ void FYardMenu::StageShot(FYard& Game,FName Shot,int32 Frame)
         static const FName Parts[]={"weapon","shield","head","charm","torso","hands","legs","feet"};
         static const FName Pieces[]={"emberblade","roundshield","helm","wave","mail","bracers","chausses","boots"};
         static constexpr int32 Starts[]={0,37,75,112,150,187,225,262,300};
-        static constexpr float Turn[]={15.f,-6.f,3.f,-16.f,-20.f,-17.f,7.f,-11.f,7.f};
+        // Keep the pendant between the sword and the round shield through the neck close-up.
+        static constexpr float Turn[]={15.f,-6.f,3.f,-3.f,-4.f,-17.f,7.f,-11.f,7.f};
         static_assert(UE_ARRAY_COUNT(Starts)==UE_ARRAY_COUNT(Turn)&&
             UE_ARRAY_COUNT(Starts)==UE_ARRAY_COUNT(Parts)+1&&UE_ARRAY_COUNT(Parts)==UE_ARRAY_COUNT(Pieces));
         int32 Section=0;

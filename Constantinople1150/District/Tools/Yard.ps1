@@ -6,13 +6,14 @@ param(
         'Arrival','Nave','Gold','Senate','Chalke','Dusk','Map','Market','Well','Bakery','Pottery','City','Journal','TestKnot',
         'Balance','Knot','Reading','TestBench','Study','Weaver','Triumph','Fitting','Headland','Court','TestGalata',
         'TestHunt','Ferryman','Sentinel','Gryphon','Basilisk','Archer','Hound','Fare','Keeper','Lion',
-        'Landfall','TestArrival','Collection','TestCollection','TheBell','TestChapter','Valley','TestPause','TestCampaign','TestInterface','TestLoadout')]
+        'Landfall','TestArrival','Collection','TestCollection','TheBell','TestChapter','Valley','TestPause','TestCampaign','TestInterface','TestLoadout','TestSteps')]
     [string]$Shot='Check',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group=('Yard'+(Get-Date -Format 'yyyyMMddHHmmss')),
     [ValidateRange(1,5400)][int]$Frames=1,
     [ValidateRange(1,3600)][int]$Step=1,
     [ValidatePattern('^[0-9]{1,4}(_[0-9]{1,4}){0,255}\z')][string]$Samples,
     [ValidatePattern('^[a-fA-F0-9]{90}\z')][string]$Style,
+    [ValidateLength(1,3800)][ValidatePattern('^[1-9][0-9]{0,3}@[A-Za-z0-9._]+@[a-z0-9._-]+\z')][string]$Steps,
     [ValidateRange(640,7680)][int]$Width=1920,
     [ValidateRange(360,4320)][int]$Height=1080,
     [string]$Engine='C:\Program Files\Epic Games\UE_5.9',
@@ -43,6 +44,12 @@ if($Shot -eq 'Valley'){$Frames=870}
 if($Shot -eq 'TestPause' -and $Frames -ne 576){$Frames=456}
 if($Shot -eq 'TestInterface'){$Frames=924}
 if($Shot -eq 'TestLoadout'){$Frames=768}
+if($Shot -eq 'TestSteps'){
+    if(!$Windows -or !$Steps -or !$Samples -or $ThroughLauncher -or $Night -or $Clean -or $Mix -or $LogicOnly){
+        throw 'Use TestSteps with a packaged development build, a control sequence and selected frames.'
+    }
+    if($Steps.Split('@')[0] -cne "$Frames"){throw 'The rehearsal and requested frame counts differ.'}
+}elseif($Steps){throw 'Use -Steps only with TestSteps.'}
 if($Shot -eq 'TestCampaign'){
     $Frames=5400
     if(!$PSBoundParameters.ContainsKey('Step')){$Step=120}
@@ -99,6 +106,7 @@ if($MeetAtWell){$flags+='-MeetAtWell'}
 if($SystemFont){$flags+='-YardSystemFont'}
 if($Style){$flags+="-RegiaStyle=$Style"}
 if($Samples){$flags+="-YardSamples=$Samples"}
+if($Steps){$flags+="-YardSteps=$Steps"}
 if($Windows){
     $cwd=(Resolve-Path -LiteralPath $Windows).Path
     if($ThroughLauncher){
@@ -134,7 +142,7 @@ $run=[ordered]@{
     language=if($Portuguese){'pt-BR'}else{'en'}
     request=[ordered]@{
         frames=$Frames;step=$Step;fps=30;width=$Width;height=$Height;view=$View
-        samples=$Samples;style=$Style
+        samples=$Samples;style=$Style;steps=$Steps
         night=[bool]$Night;clean=[bool]$Clean;mix=[bool]$Mix;system_font=[bool]$SystemFont
         logic_only=[bool]$LogicOnly;meet_at_well=[bool]$MeetAtWell
         arrival=$flags -contains '-Arrival';district_walk=$flags -contains '-DistrictWalk'
@@ -194,6 +202,7 @@ if($Shot -eq 'Check'){
         TestCampaign='campaign continuity'
         TestInterface='interface controls'
         TestLoadout='loadout controls'
+        TestSteps='rehearsal controls'
         TheBell='the bell below'
         Valley='valley cycle'
         Collection='turntable 44'
@@ -271,13 +280,16 @@ if($Shot -eq 'Check'){
         $accepted=Get-Content -LiteralPath "$dest/result.txt"
         if($Style -and $accepted -cnotcontains "UI style v1 $Style"){throw 'The build did not apply the requested style.'}
         if($Samples -and $accepted -cnotcontains "UI samples v1 $Samples"){throw 'The build did not accept sparse captures.'}
+        if($Steps -and $accepted -cnotcontains "UI rehearsal v1 $Steps"){throw 'The build did not confirm the requested rehearsal.'}
     }
     $failure='frame'
+    if($Samples){$run.evidence.image_sha256=[ordered]@{}}
     $wanted=if($Samples){$Samples.Split('_')}elseif(!$LogicOnly){for($i=0;$i -lt $Frames;$i+=$Step){$i}}
     foreach($frame in $wanted){
         $i=[int]$frame
         $image=Join-Path $dest ('{0}_{1:D5}.png' -f $Shot,$i)
         if(!(Test-Path -LiteralPath $image) -or (Get-Item -LiteralPath $image).Length -lt 2048){throw "Check $image"}
+        if($Samples){$run.evidence.image_sha256["$i"]=(Get-FileHash -LiteralPath $image -Algorithm SHA256).Hash.ToLowerInvariant()}
         $run.evidence.images_checked++
     }
 }

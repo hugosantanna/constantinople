@@ -468,7 +468,7 @@ void ADistrictMode::Tick(float Dt)
         PC->SetInputMode(FInputModeGameOnly());
         Intro=Test==TEXT("AreaRun")?0.f:8.f;
         if(!bInspect&&!bFilm)ApplyPreferences(V);
-        const bool StoryTake=bFilm&&(FilmShot=="TestCampaign"||FilmShot=="TheBell"||FilmShot=="TestChapter"||FilmShot=="Valley"||FilmShot=="TestPause"||FilmShot=="TestInterface");
+        const bool StoryTake=bFilm&&(FilmShot=="TestCampaign"||FilmShot=="TheBell"||FilmShot=="TestChapter"||FilmShot=="Valley"||FilmShot=="TestPause"||FilmShot=="TestInterface"||FilmShot=="TestSteps");
         const bool PreviewChapter=!bInspect&&!bFilm&&FParse::Param(FCommandLine::Get(),TEXT("ChapterOne"));
         if(StoryTake)bPortuguese=FParse::Param(FCommandLine::Get(),TEXT("YardPT"));
         if(!bInspect&&(!bFilm||StoryTake||FilmShot=="Landfall"||FilmShot=="TestArrival"||FilmShot=="TestVisit"||FilmShot=="TestGalata"||FilmShot=="TestHunt"||
@@ -574,7 +574,7 @@ void ADistrictMode::Tick(float Dt)
         {
             const bool Handled=Chapter->Tick(*this,*V,*PC,Dt,FreeHands&&!bPhotograph);
             if(bFilm&&FilmShot=="TestCampaign")RegiaCampaign::FilmAudio(*this);
-            else if(bFilm&&FilmShot!="TestPause"&&FilmShot!="TestInterface")Chapter->FilmAudio(*this);
+            else if(bFilm&&FilmShot!="TestPause"&&FilmShot!="TestInterface"&&FilmShot!="TestSteps")Chapter->FilmAudio(*this);
             if(Handled)return;
         }
         if(Journal&&!Yard&&!bInBackground)

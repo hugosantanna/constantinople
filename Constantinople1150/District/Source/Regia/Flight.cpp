@@ -179,7 +179,7 @@ void ADistrictHUD::DrawFlight(ADistrictMode* Mode)
         Rows.Add(FString::Printf(TEXT("C   %s      N   %s"),
             Mode->bFlyCollide?(PT?TEXT("Colisão sim"):TEXT("Collision on")):(PT?TEXT("Colisão não"):TEXT("Collision off")),
             Mode->bFreeze?(PT?TEXT("Retomar"):TEXT("Resume people")):(PT?TEXT("Pausar pessoas"):TEXT("Freeze people"))));
-        Rows.Add(PT?TEXT("G   Voltar     T   Pousar     F12   Foto     Tab   HUD"):TEXT("G   Return     T   Land     F12   Photo     Tab   HUD"));
+        Rows.Add(PT?TEXT("G   Voltar     T   Pousar     F12   Foto     F10   HUD"):TEXT("G   Return     T   Land     F12   Photo     F10   HUD"));
     }
     if(Mode->FlightNotice>0)
     {

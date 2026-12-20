@@ -821,9 +821,9 @@ struct FPanel final : FPaint
             const FString Rule=FString(YARD("Then ","Depois "))+Next->Name(Portuguese)+
                 YARD(". Recover 25% health and all stamina. Keep remaining mana and flasks.",
                      ". Recupere 25% de vida e todo o vigor. Mantenha a mana e os frascos restantes.");
-            Paragraph(Rule,LeftEdge+19,RibbonY+92,Width-38,17.5f,Light,2,true);
+            Paragraph(Rule,Half,RibbonY+92,Width-38,17.5f,Light,2,true);
         }
-        else if(Earned)Paragraph(Q->Clue(Portuguese),LeftEdge+19,RibbonY+92,Width-38,17.5f,Light,2,true);
+        else if(Earned)Paragraph(Q->Clue(Portuguese),Half,RibbonY+92,Width-38,17.5f,Light,2,true);
     }
     void ClassRibbon()
     {
