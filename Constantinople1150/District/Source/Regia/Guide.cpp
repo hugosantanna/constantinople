@@ -28,7 +28,7 @@ namespace RegiaGuide
     };
     constexpr int32 PlaceCount=UE_ARRAY_COUNT(Places);
     static_assert(PlaceCount==11);
-    enum EPage : uint8 { Map,MapPT,Help,HelpPT,Start,StartPT,Here,Options,OptionsPT,Values,Captions,Actions,Overview,PlaceEN,PlacePT,ReadEN,ReadPT,AreaShade,SourcesEN,SourcesPT,GalataEN,GalataPT,PageCount };
+    enum EPage : uint8 { Map,MapPT,Help,HelpPT,Start,StartPT,Here,Options,OptionsPT,Values,Captions,Actions,Overview,PlaceEN,PlacePT,ReadEN,ReadPT,AreaShade,SourcesEN,SourcesPT,GalataEN,GalataPT,CryptPlan,PageCount };
     static_assert(SettingCount==7&&int32(ENotice::Count)==8);
 }
 
@@ -286,7 +286,7 @@ void ADistrictHUD::BeginPlay()
         TEXT("ArrivalEN"),TEXT("ArrivalPT"),TEXT("Visitor"),TEXT("OptionsEN"),TEXT("OptionsPT"),
         TEXT("SettingsValues"),TEXT("Messages"),TEXT("Actions"),TEXT("Neighbourhood"),
         TEXT("PlaceEN"),TEXT("PlacePT"),TEXT("ReadEN"),TEXT("ReadPT"),TEXT("AreaShade"),
-        TEXT("SourcesEN"),TEXT("SourcesPT"),TEXT("GalataEN"),TEXT("GalataPT")})
+        TEXT("SourcesEN"),TEXT("SourcesPT"),TEXT("GalataEN"),TEXT("GalataPT"),TEXT("CryptPlan")})
     {
         const FString Asset=FString::Printf(TEXT("/Game/Guide/%s.%s"),Page,Page);
         Papers.Add(LoadObject<UTexture2D>(nullptr,*Asset));
@@ -587,10 +587,11 @@ namespace RegiaGuide
     static constexpr FSite Sites[]={
         #include "GuideSites.inl"
     };
-    static constexpr int32 SitesCount=UE_ARRAY_COUNT(Sites),Regions=SitesCount+8;
+    static constexpr int32 SitesCount=UE_ARRAY_COUNT(Sites),Regions=SitesCount+10;
     // Keep the titles aligned with AREAS in places.py even when an
     // optional object study or a new plaque changes the size of Sites.
     static constexpr int32 Gardens=SitesCount+5,CoastRoad=SitesCount+6,Landing=SitesCount+7;
+    static constexpr int32 BurialGrove=SitesCount+8,UnderGrove=SitesCount+9;
     static constexpr int32 Columns=3,Rows=(SitesCount+Columns-1)/Columns;
     static_assert(Columns*1024<=4096 && Rows*444<=4096 && Regions*120<=4096);
 }
@@ -604,7 +605,7 @@ void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
 {
     using namespace RegiaGuide;
     const bool CheckTitles=bInspect&&(Test==TEXT("AreaRun")||
-        (bPreviewUI&&(Test==TEXT("ManganaWalk")||Test==TEXT("ManganaDusk"))));
+        (bPreviewUI&&(Test==TEXT("ManganaWalk")||Test==TEXT("ManganaDusk")||IsGroveReview())));
     const bool Hide=GalataIndex>=0||bPhotograph||Study.bOpen||(bInspect&&!bFlying&&Test!=TEXT("Plaques")&&
         Test!=TEXT("PlaqueText")&&Test!=TEXT("RelicStudy")&&Test!=TEXT("Minimap")&&
         Test!=TEXT("Neighbour")&&Test!=TEXT("WellGreetings")&&!CheckTitles);
@@ -627,6 +628,13 @@ void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
     if(P.Y<-102.&&P.X>8.)Zone=Gardens;
     if(P.Y<-197.&&P.X>135.)Zone=CoastRoad;
     if(P.Y<-340.&&P.X>403.)Zone=Landing;
+    // The chambers share their plan coordinates with the burial ground.
+    // A walking pawn's centre is 90 cm above the terrace at -12.42 m.
+    if(P.X>=164.&&P.X<=284.&&P.Y>=-222.&&P.Y<=-66.)
+    {
+        const bool WithinMap=P.X>=CryptX&&P.X<CryptX+CryptSpan&&P.Y>=CryptY&&P.Y<CryptY+CryptSpan;
+        Zone=WithinMap&&P.Z<-13. ? UnderGrove : BurialGrove;
+    }
     double Priority=1.e8;
     for(int32 I=0;I<SitesCount;I++)
     {
@@ -675,9 +683,14 @@ void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
     AreaTime=FMath::Min(AreaTime+Dt,30.f);
     if(bEntryChecked||AreaDwell<1.45f||Zone!=Area)return;
     bEntryChecked=true;
+    if(IsGroveReview())
+    {
+        if(Zone==BurialGrove)bSawGroveArea=true;
+        if(Zone==UnderGrove)bSawCryptArea=true;
+    }
     // Generic connecting streets appear only on the small map. Never
     // queue a blocked announcement to play halfway through a visit.
-    if(Zone>=SitesCount&&Zone!=Gardens&&Zone!=Landing)return;
+    if(Zone>=SitesCount&&Zone!=Gardens&&Zone!=Landing&&Zone!=BurialGrove&&Zone!=UnderGrove)return;
     if(bInspect&&!CheckTitles)return;
     if(Hide||bFlying||bInBackground||bFreeze||V->bFocus||Nearby>=0||Trade.bInReach||
        ArrivalFade>0.f||NoticeSeconds>0.f||Intro>0.f||Time-LastDiscovery<32.f||
@@ -775,8 +788,10 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
     Title(Mid,26*A,.346f*A,1.f);
     DrawRect(Dark,X-6*A,Top-6*A,Side+12*A,Side+12*A);
     DrawRect(Brass,X-1.4f*A,Top-1.4f*A,Side+2.8f*A,Side+2.8f*A);
-    DrawTexture(Papers[Overview],X,Top,Side,Side,Left/2048,Upper/1152,Span/2048,Span/1152,FLinearColor(.863f,.901f,.878f,.96f));
-    for(int32 I=0;I<SitesCount;I++)
+    const bool Below=Mode->Area==UnderGrove;
+    if(Below)DrawTexture(Papers[CryptPlan],X,Top,Side,Side,0,0,1,1);
+    else DrawTexture(Papers[Overview],X,Top,Side,Side,Left/2048,Upper/1152,Span/2048,Span/1152,FLinearColor(.863f,.901f,.878f,.96f));
+    for(int32 I=0;!Below&&I<SitesCount;I++)
     {
         const auto& D=Sites[I];
         const float Dx=MapX+PixelsPerMetre*D.X-Left,Dy=MapY+PixelsPerMetre*D.Y-Upper;
@@ -790,8 +805,12 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
         }
         DrawRect(Dark,Px-2*A,Py-2*A,4*A,4*A);
     }
-    const float CX=X+(U-Left)*R,CY=Top+(V-Upper)*R;
-    if(U>=0&&U<=2048&&V>=0&&V<=1152)DrawTexture(Papers[Here],CX-23*A,CY-23*A,46*A,46*A,0,0,1,1,FLinearColor::White,BLEND_Translucent,1.f,false,float(Mode->bFlying?Mode->FlyFacing.Yaw:PlayerOwner->GetControlRotation().Yaw),FVector2D(.5,.5));
+    const float CX=Below?X+(float(P.X)-CryptX)*Side/CryptSpan:X+(U-Left)*R;
+    const float CY=Below?Top+(float(P.Y)-CryptY)*Side/CryptSpan:Top+(V-Upper)*R;
+    const float Radius=(Below?14.f:23.f)*A;
+    if(CX>=X&&CX<=X+Side&&CY>=Top&&CY<=Top+Side)
+        DrawTexture(Papers[Here],CX-Radius,CY-Radius,2*Radius,2*Radius,0,0,1,1,FLinearColor::White,
+            BLEND_Translucent,1.f,false,float(Mode->bFlying?Mode->FlyFacing.Yaw:PlayerOwner->GetControlRotation().Yaw),FVector2D(.5,.5));
     const float NorthX=X+21*A,NorthY=Top+32*A;
     DrawRect(Dark,X,Top,43*A,53*A);
     for(float S:{-1.f,1.f})DrawLine(NorthX-7*A,NorthY-9*A,NorthX+(8+S*6)*A,NorthY+(10-S*4)*A,Brass,A*2.03f);

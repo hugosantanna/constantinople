@@ -80,7 +80,8 @@ SITES.append(('Galata',(140.408,-276.096,5.63,4.27),'GalataRoad','Road','Across 
 AREAS=[('Courtyards','Pátios'),('Palace district','Bairro do palácio'),('North portico','Pórtico norte'),
        ('Streets of the Mese','Ruas da Mese'),('The stone yard','Pátio dos canteiros'),
        ('Upper gardens','Jardins do alto'),('Road to Mangana','Caminho de Mangana'),
-       ('Mangana landing','Cais de Mangana')]
+       ('Mangana landing','Cais de Mangana'),('Mangana Grove','Bosque de Mangana'),
+       ('The crypt','A cripta')]
 
 
 def placements():

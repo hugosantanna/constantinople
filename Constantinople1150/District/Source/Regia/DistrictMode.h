@@ -264,6 +264,7 @@ private:
     TArray<FStreetMovingPart> StreetParts;
     TArray<TWeakObjectPtr<class ULocalFogVolumeComponent>> GroveMist;
     int32 GroveDoors=0,GroveClosed=0,GroveReopened=0,GrovePeak=0;
+    bool bSawGroveArea=false,bSawCryptArea=false;
     float MistLevel=-1.f;
     bool bGroveReturn=false,bGrovePier=false,bGroveStart=false;
     FVector GroveReturnSpot=FVector::ZeroVector;

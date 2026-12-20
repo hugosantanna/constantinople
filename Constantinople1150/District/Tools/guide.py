@@ -99,7 +99,10 @@ def charts():
         trip.append(stop(label,*pos,pitch,yaw,1.483,True))
     writebytes(ROOT/'Source'/'Regia'/'Destinations.inl',('// Generated from Tools/guide.py\n'+'\n'.join(table)+'\n').encode())
     projection='// Generated from Tools/guide.py\nconstexpr float MapX=%.1ff,MapY=%.1ff,PixelsPerMetre=%.4ff;\n'
-    writebytes(ROOT/'Source'/'Regia'/'MapProjection.inl',(projection%(*ORIGIN,RES)).encode())
+    import grove_map
+    grove_map.bake(FOLDER)
+    writebytes(ROOT/'Source'/'Regia'/'MapProjection.inl',
+               (projection%(*ORIGIN,RES)+grove_map.projection()).encode())
     inspection('Landmarks',trip)
     # Flight starts at the bakery map pin. The remaining positions are
     # optical centres, in metres. The last shot repeats the first vault

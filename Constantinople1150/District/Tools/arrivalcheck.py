@@ -18,12 +18,13 @@ def source():
     rows=len(SITES)+len(AREAS)
     names=[s[0] for s in SITES]
     assert {'Watch','Palace','Galata','Gate','Senate'}.issubset(names)
-    assert len(names)==len(set(names)) and len(AREAS)==8 and rows*120<=4096
+    assert len(names)==len(set(names)) and len(AREAS)==10 and rows*120<=4096
     entries=(art.parent/'Source'/'Regia'/'GuideSites.inl').read_text('utf8').splitlines()
     assert sum(line.startswith('{') for line in entries)==len(SITES)
     assert AREAS[5:8]==[('Upper gardens','Jardins do alto'),
                         ('Road to Mangana','Caminho de Mangana'),
                         ('Mangana landing','Cais de Mangana')]
+    assert AREAS[8:]==[('Mangana Grove','Bosque de Mangana'), ('The crypt','A cripta')]
     for lang in ['EN','PT']:
         with Image.open(art/'Guide'/('Read'+lang+'.png')) as cards:
             assert cards.size==(3072,444*((len(SITES)+2)//3))

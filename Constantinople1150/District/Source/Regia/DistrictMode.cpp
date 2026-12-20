@@ -554,6 +554,8 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
     Record+=FString::Printf(TEXT("areaTitles=%d\n"),AnnouncedAreas.Num())+DiscoveryAudit;
     Record+=FString::Printf(TEXT("groveDoors=%d\ngrovePeakShut=%d\ngroveReopened=%d\ngroveRemainingShut=%d\n"),
         GroveDoors,GrovePeak,GroveReopened,GroveClosed);
+    if(IsGroveReview())
+        Record+=FString::Printf(TEXT("groveArea=%d\ngroveBelow=%d\n"),int32(bSawGroveArea),int32(bSawCryptArea));
     if(Test==TEXT("SeaDrop")||Test==TEXT("SeaFilm")||Test==TEXT("TideWatch")||Test==TEXT("QuayFilm"))Record+=TradeAudit;
     if(Test==TEXT("SeaFilm"))
         Record+=FString::Printf(TEXT("framesPerSecond=30\nframes=%d\nleadIn=%.4f\n"),ProofFrame,FilmStart);

@@ -321,6 +321,8 @@ def check_review(directory, lengths):
         expect('portraitGaps', 0)
         if name in lengths:
             expect('contactFrames', 0)
+            expect('groveArea', 1)
+            expect('groveBelow', int(name in ('CryptWalk', 'CryptNight')))
             require(float(result['maxAirborneSec']) == 0, f'Lost the ground in {name}')
             require(float(result['maxFloorErrorCm']) < 5., f'Step height in {name}')
             stops, length = lengths[name]
