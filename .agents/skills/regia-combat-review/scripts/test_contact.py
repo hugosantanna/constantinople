@@ -58,6 +58,30 @@ class Review(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Only 1"):
             self.read(occurrence=2)
 
+    def test_received_orders_and_delay(self):
+        lines = ["vaultDelay=4", "order 5 None 1 0 0", "order 6 Heavy 0 0 0"]
+        states = [{"action": "idle"}] * 7
+        window = {"first": 5, "end": 7}
+        entries = contact.orders(lines, states, 4, window)
+        self.assertEqual(entries[0]["decided"], 1)
+        self.assertTrue(entries[0]["guard"])
+        self.assertEqual(entries[1]["press"], "heavy")
+        self.assertEqual(entries[1]["action"], "idle")
+        self.assertFalse(entries[1]["guard"])
+        self.assertEqual(contact.orders([], states, 0, window), [])
+        for trace, offset in [(lines, 0), (lines, 8), (lines + lines[-1:], 4), (lines[:1], 4),
+                              (lines + ["order 7 dodge 0 0 0"], 4), ([], 4), (lines[1:], False)]:
+            with self.subTest(lines=trace), self.assertRaises(ValueError):
+                contact.orders(trace, states, offset, window)
+
+    def test_controller_table(self):
+        self.rows.insert(1, "order 1 light 0 1 0")
+        self.result.write_text("\n".join(self.rows), encoding="utf-8")
+        self.run["evidence"]["result_sha256"] = sha256(self.result.read_bytes()).hexdigest()
+        page = "".join(contact.page(*self.read()))
+        self.assertIn("Simulated input", page)
+        self.assertIn("repeat</td><td>light", page)
+
     def test_measured_stroke_and_frozen_joints(self):
         # First target is 20 cm beyond the tip. The blade is parallel to
         # the floor, and the same chest is five cm away on the Z axis.

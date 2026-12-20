@@ -111,6 +111,30 @@ def participants(lines, states):
     return result
 
 
+def orders(lines, states, requested, mix):
+    """Show the decisions delivered to Play, including changes to held buttons."""
+    stamps = [line for line in lines if line.startswith("vaultDelay=")]
+    require(type(requested) is int and requested in (0, 4, 8) and
+            (not requested and not stamps or stamps == [f"vaultDelay={requested}"]),
+            "Input delay disagrees with receipt")
+    last, rows = -1, []
+    for line in lines:
+        if not line.startswith("order "):
+            continue
+        match = re.fullmatch(r"order (\d+) ([A-Za-z][A-Za-z0-9_]{0,63}) ([01]) ([01]) ([01])", line)
+        require(match, "Invalid controller decision")
+        f, press, guard, repeat, go = match.groups()
+        f = int(f)
+        require(last < f < len(states) and f >= requested, "Decision outside controller timeline")
+        last = f
+        if mix["first"] <= f < mix["end"]:
+            rows.append(dict(frame=f, decided=f-requested, press=press.casefold(),
+                             guard=guard == "1", repeat=repeat == "1", use=go == "1",
+                             action=states[f]["action"]))
+    require(not requested or last >= 0, "Missing delayed decisions")
+    return rows
+
+
 def matches(row, focus):
     hits = [e for e in row if e["kind"] in DAMAGE]
     outgoing = [e for e in hits if e["actor"] == 0 and e["target"] > 0]
@@ -211,8 +235,10 @@ def inspect(runfile, focus="multi", occurrence=1, frame=None):
             images[f] = data
         rows.append(dict(**states[f], image=sha256(data).hexdigest() if data else None))
     mix, audio = sound(folder, frame, count)
+    delay = run["request"].get("vault_delay", 0)
     evidence = dict(identity=identity, frame=frame, matches=found, focus=focus, frames=rows,
                     samples="_".join(map(str, selected)), missing=[f for f in selected if f not in images],
+                    delay=delay, orders=orders(lines, states, delay, mix),
                     audio=mix, context=[dict(frame=f, **e) for f in range(mix["first"], mix["end"]) for e in events[f]],
                     voices=voices(folder, mix, count), verified_samples=bool(run["request"].get("samples")),
                     joints=joints.analyse(lines, states, frame), participants=participants(lines, states))
@@ -285,6 +311,21 @@ def page(result, images, audio):
     yield "</section>"
     if result["missing"]:
         yield f'<p>Capture the missing evidence with <code>-Samples {result["samples"]}</code> in a new group.</p>'
+    if result["orders"] or result["delay"]:
+        delay = result["delay"]
+        yield (f'<h2>Simulated input</h2><p>{delay} frames of delay ({1000 * delay / FPS:.0f} ms). '
+               'A request can wait in the queue or fail. Action is the current animation state after this frame.</p>')
+        if result["orders"]:
+            yield ('<div><table><thead><tr><th>Decided</th><th>Received</th><th>Press</th>'
+                   '<th>Held</th><th>Action</th></tr></thead><tbody>')
+            for entry in result["orders"]:
+                press = "use" if entry["use"] else entry["press"]
+                held = " + ".join(k for k in ("guard", "repeat") if entry[k]) or "–"
+                yield (f'<tr{style(entry["frame"])}><td>{entry["decided"]}</td><td>{entry["frame"]}</td>'
+                       f'<td>{esc(press)}</td><td>{held}</td><td>{esc(entry["action"])}</td></tr>')
+            yield "</tbody></table></div>"
+        else:
+            yield "<p>No new presses or changes to held buttons in the audio window.</p>"
     yield f'<h2>Native mix</h2><aside><audio controls preload="none" src="{uri(audio,"audio/wav")}"></audio><span class="meter">'
     maximum = max(max(mix["peak"]), 1 / 32768)
     for f, peak in enumerate(mix["peak"], mix["first"]):

@@ -16,6 +16,24 @@ struct FDelveInput
     int32 Weapon=0,Mode=0,Wheel=0;
 };
 
+// The control experiment and its film use one queue. Empty slots produce
+// neutral frames at the start. Never delay the interactive controller.
+struct FDelveOrders
+{
+    TArray<FDelveInput> Pending;
+    int32 Index=0;
+
+    FDelveInput Submit(FDelveInput Orders)
+    {
+        if(!Pending.IsEmpty())
+        {
+            Swap(Orders,Pending[Index]);
+            Index=(Index+1)%Pending.Num();
+        }
+        return Orders;
+    }
+};
+
 struct FDelveFoe
 {
     FYardFighter Body;
@@ -57,6 +75,7 @@ private:
     TSharedPtr<FDelveStage> Stage;
     int32 JointFrame=INDEX_NONE;
     FString JointRows;
+    FDelveOrders FilmOrders;
     FDelveInput Keys;
     FName Queue;
     int32 Chase=INDEX_NONE,PoseTarget=INDEX_NONE,Serial=0,Camera=0;

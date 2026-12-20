@@ -10,6 +10,20 @@ Regia, Unreal First Hill. Start with the [playtest and control list](BellVault.m
 
 **One recording.** The reader uses the native 30 fps film timeline. The fight runs at 120 Hz and can pause briefly on contact. Consecutive film frames can show the same combat time. Use the displayed action and target IDs to compare takes. Select the same impact in both versions, even if a speed change moves it to a later frame. Check the full-speed scene before trusting a still. A machine check cannot tell whether the move feels good.
 
+## Inspect a late defence
+
+Use the [balance report](BellVault.md#contributor-checks) to find the loadout that changed. Record an automated fight with the same weapon, mode and delay. A 16:9 take at 30 Hz matches the test viewport. Choose a new group for each attempt.
+
+~~~powershell
+$group = 'Late' + (Get-Date -Format yyyyMMddHHmmss)
+$tools = '.\Constantinople1150\District\Tools'
+& "$tools\Yard.ps1" -Windows $windows -FirstHill -Group $group -Shot VaultPack -VaultWeapon spear -VaultDelay 8 -Frames 1380 -Width 1280 -Height 720 -Step 30
+$run = ".\Constantinople1150\District\Checks\Yard\$group\VaultPack\run.json"
+python -B .agents/skills/regia-combat-review/scripts/contact.py $run --focus incoming
+~~~
+
+Delayed films keep the camera fixed at its starting angle. The table shows changes to the automated player's requests, including presses that arrive during another move. Read each row with the action, hit and guard events. An input sent on a frame does not prove the player could defend on that frame. Verify the encounter result against the original trial. Use the reader's `samples` value with `-Samples` in place of `-Step` to capture a specific impact.
+
 ## Inspect the joints
 
 The rendered film test writes local centimetres to the same checked result as the combat events. The [motion reader](../../.agents/skills/regia-combat-review/scripts/joints.py) groups weapon poses by their start on the simulation clock. In the **Weapon path** drawing, the resident’s feet and the victim’s footprint are fixed at the selected frame. Check the photographs to see where they were before and after the blow. Use the table to distinguish a tip that flies over the head from a short stroke that reaches the shield.

@@ -588,15 +588,13 @@ bool FDelve::Verify(FString& Report)
     {
         D.Reset(Mode,Weapon);D.Play(Go,1.f/30);
         bool Bounded=true;
-        TArray<FDelveInput,TInlineAllocator<8>> Pending;
-        Pending.SetNum(Delay);
+        FDelveOrders Controller;
+        Controller.Pending.SetNum(Delay);
         float Loss=0;
         int32 Contacts=0,Last=0,Swings=0,Spells=0,Parries=0;
         for(int32 I=0;I<1350&&V.Phase!=EDelvePhase::Won&&V.Phase!=EDelvePhase::Fallen;++I)
         {
-            auto Orders=D.Pilot(false);
-            if(Delay>0)Swap(Orders,Pending[I%Delay]);
-            D.Play(Orders,1.f/30);
+            D.Play(Controller.Submit(D.Pilot(false)),1.f/30);
             auto Safe=[&](const FYardFighter& Body,float Radius)
             {
                 const auto P=DelveGround::Constrain(V.Centre,Body.Feet,Radius);

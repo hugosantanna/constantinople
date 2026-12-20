@@ -7,6 +7,8 @@ description: Review Bell Vault combat in Regia using recorded Unreal events, ima
 
 When a Bell Vault change affects contact, feedback, timing, multi-target selection or a spell, check the [actual playtest](../../../Constantinople1150/Docs/BellVault.md). Work from the repo root in the intended worktree. Look for a matching local recording first. A development package identifies the tested revision. An editor recording identifies an editor module and a checkout, which may differ.
 
+To examine a loss from the balance report, [film the delayed controller](../../../Constantinople1150/Docs/BellVaultReview.md#inspect-a-late-defence). Check `delay` and `orders` against the action and damage. Report when the defence was requested separately from whether it took effect.
+
 ## Find the moment
 
 In PowerShell, set `$group` and `$shot` to an existing take. Choose TestVault for the longsword passage, VaultPack for a crowd or VaultSolo for one Keeper. Use a different focus for single targets.

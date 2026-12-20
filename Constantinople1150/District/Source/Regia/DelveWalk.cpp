@@ -4,6 +4,8 @@
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "InputKeyEventArgs.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 
 // A live walker for captures and balance checks. It can only submit ordinary
 // input. No damage, health, animation, movement, spawn or camera overrides.
@@ -112,6 +114,13 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
     };
     const bool Controls=Shot=="TestVault";
     const int32 Enter=Controls?64:24;
+    if(!Controls&&Frame==0)
+    {
+        int32 Delay=0;
+        FParse::Value(FCommandLine::Get(),TEXT("VaultDelay="),Delay);
+        if(Delay==4||Delay==8)FilmOrders.Pending.SetNum(Delay);
+        Report+=FString::Printf(TEXT("vaultDelay=%d\n"),FilmOrders.Pending.Num());
+    }
     FDelveInput I;
     if(Controls&&Frame<=Enter+1)
     {
@@ -128,10 +137,16 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
         Input(PC,I);
     }
     else if(Frame==Enter)I.Go=true;
-    else if(Frame>Enter)I=Pilot(false);
-    if(Frame==Enter+182||Frame==Enter+336||Frame==Enter+463)I.Camera=true;
-    if(Frame==Enter+222||Frame==Enter+230)I.Wheel=1;
-    if(Frame==Enter+371||Frame==Enter+379)I.Wheel=-1;
+    else if(Frame>Enter)I=FilmOrders.Submit(Pilot(false));
+    if(FilmOrders.Pending.IsEmpty())
+    {
+        if(Frame==Enter+182||Frame==Enter+336||Frame==Enter+463)I.Camera=true;
+        if(Frame==Enter+222||Frame==Enter+230)I.Wheel=1;
+        if(Frame==Enter+371||Frame==Enter+379)I.Wheel=-1;
+    }
+    if(Frame>Enter&&(!I.Press.IsNone()||I.Block!=Keys.Block||I.Hold!=Keys.Hold||I.Go))
+        Report+=FString::Printf(TEXT("order %d %s %d %d %d\n"),Frame,*I.Press.ToString(),
+            int32(I.Block),int32(I.Hold),int32(I.Go));
     const int32 Before=Serial;
     const auto Old=V.Phase;
     int32 Width=0,Height=0;
