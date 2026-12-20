@@ -12,6 +12,8 @@ The full city and First Hill are two maps in one Unreal project. First Hill uses
 | Campaign | Mota | Keep story, quest order, encounters, menus and choices together. Identify any actors and entrances the city should reserve. |
 | Handoff | Both | Test arrival, well, bakery, practice and the return to the street. Commit changes to shared input, save or travel rules with a reproducible route. |
 
+For a packaged walk, use the [First Hill playtest guide](FirstHillPlaytest.md). It lists the two save modes, temporary tours, equipment gallery and the route to the local verdict.
+
 ### Shared positions
 
 * Coordinates are metres from the axis of the dome of Hagia Sophia. Convert to centimetres once in Unreal. The boat uses `FArrivalVoyage::Landing()`, which returns `Shore(19.84, 41.54, ArrivalWater::Deck)` at Mota’s revision `871b11b`. The [Mangana walk](ManganaGrove.md) projects the same position onto the actual deck.

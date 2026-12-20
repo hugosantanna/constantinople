@@ -262,6 +262,7 @@ $warnings=@(
     'PASS 211 crypt fight started'
     'PASS 234 crypt quit defaults to cancel'
     'PASS 260 return with crypt checkpoint intact'
+    'PASS 268 temporary equipment is identified in the yard'
     'PASS 354 live training bout'
     'PASS 370 training quit defaults to cancel'
     'PASS 378 training quit action focused'
@@ -277,7 +278,7 @@ Test-YardReport TestWarnings ($warnings -notmatch '^PASS arrival ') 'skiff and r
 Test-YardReport TestWarnings ($warnings -notmatch '^fixture preferences refused') 'storage refusal'
 Test-YardReport TestWarnings ($warnings -notmatch '^fixture preferences restored') 'storage refusal'
 Test-YardReport TestWarnings ($warnings -replace '^PASS 234 ', 'FAILED 234 ') 'FAILED 234'
-foreach($frame in 24,108,234,378){
+foreach($frame in 24,108,234,268,378,400){
     Test-YardReport TestWarnings ($warnings -notmatch "^PASS $frame ") "Expected 'PASS $frame "
 }
 

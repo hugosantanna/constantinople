@@ -13,6 +13,7 @@ class UCanvas;
 struct FMinimalViewInfo;
 struct FYardArms;
 struct FYardMenu;
+struct FYardJournal;
 struct FYardAudio;
 struct FYardEffects;
 struct FYardReview;
@@ -50,6 +51,15 @@ struct FYardProfile
     FName Build="warden",Trainer="breaker",Difficulty="regular",Mode="duel";
     FName Quarry="ferryman";
     bool Locked=false,Relay=false;
+};
+// Per-visit state only. A damaged or unwritable profile may still be used
+// for this visit. Do not serialise this copy or read a stale file over it.
+struct FYardVisit : FYardProfile
+{
+    TArray<FName> Seals;
+    FName Origin;
+    int32 Wins=0,Losses=0,Site=0;
+    bool Crossed=false,Sound=true,ReadOnly=false;
 };
 struct FYardStats
 {
@@ -144,6 +154,7 @@ struct FYard
     void ApplyNext();
     FName FromMenu;
     bool HasKept=false,SaveEnabled=true,TestOnly=false,Playback=false,Cinematic=false;
+    bool ProfileReadOnly=false;
     bool ChapterCombat=false,ChapterInsert=false;
     bool ReturnRequested=false,Cursor=false,OldNight=false,OldLate=false,OldPhotograph=false;
     int8 OldTorchChoice=-1;
@@ -212,8 +223,10 @@ struct FYard
     void Pose(APassers& Cast,float Dt);
     bool Camera(FMinimalViewInfo& Out)const;
     void Release();
-    void Save()const;
+    void Save();
     void Load();
+    TSharedPtr<FYardVisit> RememberVisit()const;
+    void LoadVisitor(const FYardVisit* Session,const FYardJournal* Journal);
     void Event(FName Kind,int32 Side=0,float Damage=0,FName Type=NAME_None,bool Critical=false,FName Resource=NAME_None,
         FName Action=NAME_None,FName Spell=NAME_None,const FVector* EventOrigin=nullptr);
     TSharedPtr<FYardArms> Arms;

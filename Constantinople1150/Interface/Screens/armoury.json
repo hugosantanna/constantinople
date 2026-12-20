@@ -16,6 +16,38 @@
     "frame": 0
   },
   {
+    "id": "inventory-read-only",
+    "title": "Equipment for this visit",
+    "pt": "Equipamento temporário",
+    "purpose": "Tell the player when changes in the yard cannot be saved.",
+    "open": "Use TestWarnings on a development package. It simulates the read-only state without touching a real profile.",
+    "check": "The temporary gear warning replaces the small heading. The yard name, tabs and equipped slots stay readable.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardSave.cpp",
+      "Yard.cpp",
+      "PauseTest.cpp"
+    ],
+    "shot": "TestWarnings",
+    "frame": 268
+  },
+  {
+    "id": "inventory-return-warning",
+    "title": "Unsaved equipment on the street",
+    "pt": "Equipamento não salvo ao voltar à rua",
+    "purpose": "Explain when the temporary outfit and training record will be lost.",
+    "open": "In TestWarnings, leave the yard after the final training round.",
+    "check": "The street warning has two complete lines. No prompt should cover the message or the tracked quest.",
+    "sources": [
+      "Guide.cpp",
+      "DistrictMode.cpp",
+      "Yard.cpp",
+      "PauseTest.cpp"
+    ],
+    "shot": "TestWarnings",
+    "frame": 400
+  },
+  {
     "id": "equipment-slots",
     "title": "Body slot focus",
     "pt": "Seleção de partes do corpo",

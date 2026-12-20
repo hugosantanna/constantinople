@@ -49,7 +49,8 @@ namespace RegiaGuide
     constexpr int32 PlaceCount=UE_ARRAY_COUNT(Places);
     static_assert(PlaceCount==11&&PlaceCount==UE_ARRAY_COUNT(HillPins));
     enum EPage : uint8 { Map,MapPT,Help,HelpPT,Start,StartPT,Here,Options,OptionsPT,Values,Captions,Actions,Overview,PlaceEN,PlacePT,ReadEN,ReadPT,AreaShade,SourcesEN,SourcesPT,GalataEN,GalataPT,CryptPlan,PageCount };
-    static_assert(SettingCount==7&&int32(ENotice::Count)==8);
+    // The first eight bilingual notices share the printed message atlas.
+    static_assert(SettingCount==7&&int32(ENotice::GearTemporary)==8&&int32(ENotice::Count)==9);
 }
 
 namespace RegiaGuide::QuestMap
@@ -572,6 +573,21 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
         const int32 Index=int32(Mode->Message)*2+int32(Mode->bPortuguese);
         const float A=FMath::Min(W/800.f,H/1096.f);
         const float Alpha=FMath::Min(1.f,Mode->NoticeSeconds*3.6f);
+        if(Mode->Message==ENotice::GearTemporary)
+        {
+            using namespace RegiaYardUI;
+            FPaint Panel(*this,*Canvas,A,(W-720*A)*.5f,H-97*A);
+            Panel.UseGuideType();
+            Panel.Rect(0,0,720,76,Fade(Ink,.97f*Alpha));
+            Panel.Rect(0,0,4,76,Fade(Down,Alpha));
+            Panel.Mid(Mode->bPortuguese?TEXT("Equipamento salvo só nesta sessão"):TEXT("Gear kept for this visit only"),
+                      360,25,26,Fade(Light,Alpha),671);
+            Panel.Mid(Mode->bPortuguese?TEXT("Alterações no pátio serão perdidas ao sair do jogo."):
+                      TEXT("Changes in the yard will be lost when you quit the game."),
+                      360,53,21,Fade(Ivory,Alpha),671);
+            Panel.Flush();
+            return;
+        }
         DrawTexture(Papers[Captions],(W-720*A)*.5f,H-97*A,720*A,76*A,0,Index/16.f,1,1.f/16,
                     FLinearColor(1,1,1,Alpha));
     };

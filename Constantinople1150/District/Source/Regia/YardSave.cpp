@@ -8,9 +8,14 @@
 
 // A separate practice purse. Neither the street ledger nor the visitor's
 // settings are written by a sparring session, even while reviewing footage.
-void FYard::Save()const
+void FYard::Save()
 {
     if(!SaveEnabled||ProfileFile.IsEmpty())return;
+    auto ReadOnly=[this]()
+    {
+        SaveEnabled=false;ProfileReadOnly=true;
+        UE_LOG(LogTemp,Warning,TEXT("REGIA could not replace yard profile. Keeping the current visit in memory."));
+    };
     const auto& P=HasNext?NextBuild:Profile;
     auto J=MakeShared<FJsonObject>();
     J->SetNumberField(TEXT("version"),1);
@@ -42,14 +47,16 @@ void FYard::Save()const
     List(TEXT("owned"),P.Owned);List(TEXT("spells"),P.Spells);
     List(TEXT("seals"),Seals);
     FString Bytes;
-    if(!FJsonSerializer::Serialize(J,TJsonWriterFactory<>::Create(&Bytes)))return;
+    if(!FJsonSerializer::Serialize(J,TJsonWriterFactory<>::Create(&Bytes))){ReadOnly();return;}
     auto& Files=IFileManager::Get();
-    Files.MakeDirectory(*FPaths::GetPath(ProfileFile),true);
+    const FString Directory=FPaths::GetPath(ProfileFile);
+    if(!Files.DirectoryExists(*Directory)&&!Files.MakeDirectory(*Directory,true)){ReadOnly();return;}
     const FString Temp=ProfileFile+TEXT(".new");
-    if(!FFileHelper::SaveStringToFile(Bytes,*Temp,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)||
+    if(Files.DirectoryExists(*ProfileFile)||Files.DirectoryExists(*Temp)||
+       !FFileHelper::SaveStringToFile(Bytes,*Temp,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)||
        (Files.FileExists(*ProfileFile)&&Files.Copy(*(ProfileFile+TEXT(".bak")),*ProfileFile)!=COPY_OK)||
        !Files.Move(*ProfileFile,*Temp,true))
-        UE_LOG(LogTemp,Warning,TEXT("REGIA could not replace yard profile"));
+        ReadOnly();
 }
 
 void FYard::Load()
@@ -163,6 +170,6 @@ void FYard::Load()
     const bool Backup=!Future&&Read(ProfileFile+TEXT(".bak"));
     // Preserve incompatible or damaged originals and the last backup for
     // recovery. A player can still practise in memory for this visit.
-    SaveEnabled=false;
+    SaveEnabled=false;ProfileReadOnly=true;
     UE_LOG(LogTemp,Warning,TEXT("REGIA yard profile read-only, backup used=%d"),Backup);
 }
