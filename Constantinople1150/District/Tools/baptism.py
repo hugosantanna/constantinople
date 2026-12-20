@@ -86,9 +86,23 @@ def font():
     p=Frame(Piece('WaterInFont',cast=False,df=False,nanite=False))
     hplane(p,'Jet',inside.union(left).union(rectangle(0,-.288,.648,.288)),.617,c=.821)
     p.mesh.save(False)
-def reveal(p,y,z,r,soffit,trim='Verde',stone='Pavonazzetto',phase=0):
+    return outside
+
+
+def room_panels(p,q,width,height,*args,**kwargs):
+    # Lower marble courses project further than the polished wall.
+    revet(p,width,height,*args,**kwargs)
+    q.box('Collision',0,.065,-.05,width,.164,.369)
+    q.box('Collision',0,.054,.26,width,.148,height-.26)
+
+
+def reveal(p,q,y,z,r,soffit,trim='Verde',stone='Pavonazzetto',phase=0):
     # Recess with a semi-cylindrical soffit, set outwards along local Y.
-    a=p.sub(y=y)
+    a,b=inset(p,q,0,y)
+    # The stone bands stand 57 mm in front of the curved backing.
+    # Match their thirty chords, leaving the front of the niche open.
+    edge=disc(r+.074,n=15).difference(disc(r-.061,n=15))
+    pierced(b,'Collision',edge.intersection(rectangle(-r-1,0,r+1,r+1)),-.05,z,1.)
     a.lathe(stone,0,0,0,[(z,r),(1.113,r),(.278,r-.004),(.033,r-.007)],44,c=.834,caps=False,a=0,span=180,phase=phase)
     for z0,width,m in [(.211,.156,'Black'),(.334,.09,'Giallo'),(.43,.264,'Proconnesian'),(z-.321,.117,'Giallo'),(z-.201,.236,trim)]:
         a.lathe(m,0,0,0,[(z0+width,r-.009),(z0+width*.737,r-.057),(z0,r-.057),(z0,r+.053)],30,c=.842,caps=False,a=0,span=180)
@@ -120,6 +134,8 @@ def reveal(p,y,z,r,soffit,trim='Verde',stone='Pavonazzetto',phase=0):
         a.drum('Verde',side*(r+.079),-.078,.057,.176,z-.117,n=14,b=.031)
         a.box('Proconnesian',(r+.081)*side,-.086,z-.236,.423,.453,.289,.016,c=.884)
         a.drum('Chalk',side*(r+.082),-.067,.011,.25,.293,n=14,b=.021)
+        b.drum('Collision',side*(r+.079),-.078,-.05,.18,z,n=14)
+        b.drum('Collision',side*(r+.082),-.067,-.05,.254,.356,n=14)
     for j in range(9):
         v=(j+1)*18
         f=a.sub(a=v-90).sub(0,r-.004,0,180)
@@ -144,7 +160,8 @@ def lower_facing_collision(b,i,D,W,R):
         face(sign*4.411,2.358,.298,2.43)
         if i in (1,2):
             for x,width,reach in ((1.382,.420,.114),(1.347,.350,.194),
-                                  (1.286,.228,.266),(1.249,.154,.314)):
+                                  (1.306,.268,.231),(1.286,.228,.266),
+                                  (1.244,.164,.314)):
                 b.box('Collision',sign*x,(D+R)*.5,-.35,width,D-R+2*reach,3.74)
 
     if i==0:
@@ -163,7 +180,7 @@ def lower_facing_collision(b,i,D,W,R):
 
 
 def baptism_room():
-    font()
+    outline=font()
     x,y=-29.182,50.803
     p,q=point_pair('SouthOctagon',x,y,-.009)
     D=7.602;R=6.322
@@ -185,15 +202,15 @@ def baptism_room():
     # Bridge the corner cavities with upper masonry above the small half domes.
     pierced(p,'PaleBrick',blocks,5.402,9.424,.927)
     for i in range(4):
-        a=p.sub(a=45.+90*i)
-        reveal(a,R-.056,3.542,1.883,1.787,'Giallo','Cipollino' if i%2==0 else 'Proconnesian',.193*i)
+        a,b=inset(p,q,0,0.,0.,45.+90*i)
+        reveal(a,b,R-.056,3.542,1.883,1.787,'Giallo','Cipollino' if i%2==0 else 'Proconnesian',.193*i)
         for s in [-1,1]:
-            f=a.sub(s*2.309,R-.014,0.,180)
-            revet(f,.567,5.431,'Chalk','Giallo',seed=i+3)
+            f,g=inset(a,b,s*2.309,R-.014,0.,180)
+            room_panels(f,g,.567,5.431,'Chalk','Giallo',seed=i+3)
         if i%2==1:
-            standard(a,q.sub(a=45.+90*i),0,R+.613,-.012,i*90,.532)
+            standard(a,b,0,R+.613,-.012,i*90,.532)
         else:
-            sitting(a,q.sub(a=45.+90*i),0,R+1.087,-.016,180)
+            sitting(a,b,0,R+1.087,-.016,180)
         p.mesh.flush()
     # Four rectangular faces, including north and west portals and the
     # connection to a shallow eastern apse. The windows are true openings.
@@ -209,24 +226,31 @@ def baptism_room():
                 dx=(W-2.448)*.5
                 f.box('Ivory',s*(W+2.448)*.25,0,-.389,dx+.114,d,6.618,c=.866)
                 g.box('Collision',s*(W+2.448)*.25,0,-.523,dx+.084,d,6.648)
-                revet(f.sub(s*(W+2.448)*.25,-.5*d,0,180),dx,5.66,'Pavonazzetto','Giallo',seed=i+s)
+                face,back=inset(f,g,s*(W+2.448)*.25,-.5*d,0,180)
+                room_panels(face,back,dx,5.66,'Pavonazzetto','Giallo',seed=i+s)
             f.slab('MarbleCut',0,0,.042,2.488,d+.933,.173,.018,c=.91,chip=.862)
             g.slab('Collision',0,0,.043,2.494,d+.927,.191)
             rosette(f.sub(a=180),0,.5*d+.013,5.143,.606,'Giallo','Verde')
         elif i==0:
             f.box('Ivory',0,0,-.496,W+.128,d,6.725,c=.867)
             g.box('Collision',0,0,-.555,W+.084,d,6.814)
-            revet(f.sub(0,-.5*d,0,180),W,5.836,'Giallo','Verde',seed=21)
+            face,back=inset(f,g,0,-.5*d,0,180)
+            room_panels(face,back,W,5.836,'Giallo','Verde',seed=21)
             a.box('Blocks',0,D,-.367,W+.194,.267,1.432,.018,c=.852)
             blind_arch(a,0,D+.088,1.79,3.137,3.331,'OldBrick','Dark',3,True)
         else:
             # The apse is rectangular on the exterior. The excavation
             # report explicitly distinguishes this from a curved shell.
             d0=2.259
-            reveal(a,R,3.643,d0,2.032,'Verde','Pavonazzetto',.22)
+            reveal(a,b,R,3.643,d0,2.032,'Verde','Pavonazzetto',.22)
             plan=rectangle(-2.736,R+.018,2.736,R+2.979)
             pierced(a,'OldBrick',plan.difference(disc(d0+.018,0,R,31)),-.713,5.96,.911)
             pierced(b,'Collision',plan.difference(disc(d0,0,R,24)),-.543,5.77)
+            # Two low limestone courses exposed at the shoulders of the
+            # apse return toward the nave beyond the brick backing.
+            for sign in (-1,1):
+                for base in (.685,1.851):
+                    b.box('Collision',sign*2.562,R+.003,base-.005,.528,.150,.203)
             for j in range(5):
                 pierced(a,'Limestone',plan.buffer(.085,join_style=2).difference(disc(d0+.045,0,R)),.685+j*1.166,.878+j*1.166,.852)
             blind_arch(a,0,R+3.041,1.811,2.676,2.97,'RedBrick','Battered',2,True)
@@ -298,9 +322,9 @@ def baptism_room():
         p.drum(m,0,0,-.066,r,.071+k*.006,n=58,c=.93)
     p.instance('MarbleFont',0,0,.049,0.,limit=119.)
     p.instance('WaterInFont',0,0,.049,0.,limit=51.)
-    q.drum('Collision',0.,0.,-.066,.933,1.479,n=30)
+    # Keep the solid rim and its rounded ends on the same outline as the font.
+    pierced(q,'Collision',outline.buffer(.004,quad_segs=2).simplify(.0015),-.066,1.413,1.)
     for s in [-1,1]:
-        q.drum('Collision',.59*s,0.,-.066,.646,1.479,n=20)
         hang(p.sub(a=s*75),0.,3.056,13.088,3.633,'Lamp_GlassSingle',1.345,1.07)
     hang(p,0,0,13.461,4.62,'Polykandelon_Cross',.846,1.494)
     lamp(p.pt(0,0,6.721),'SkyFill',176,977,4757)
@@ -385,6 +409,10 @@ def porches():
             f=a.sub(x0*s,.015)
             f.box('OldBrick',0,0,-.41,1.012,1.217,6.509,.027,c=.851)
             b.box('Collision',x0*s,0,-.39,1.061,1.272,6.43)
+            # Keep the marble base and its projecting chalk belt solid
+            # on all four sides. Leave the passage open above the belt.
+            b.box('Collision',x0*s,.026,-.39,1.124,1.370,1.534,.015)
+            b.box('Collision',x0*s,.048,1.105,1.222,1.457,.200,.012)
             f.box('MarbleCut',0,.011,-.136,1.114,1.36,1.273,.018,c=.849,chip=.87)
             for h in [1.11,2.806,4.842]:
                 f.box('Chalk',0,.033,h,1.212,1.447,.19,.012,c=.88)

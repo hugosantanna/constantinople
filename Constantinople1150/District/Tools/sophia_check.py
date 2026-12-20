@@ -465,6 +465,7 @@ def check_facing(house,world):
                            filter=lambda name,desc:name==key)
 
     display=shell(True,'SouthOctagon')
+    gates=shell(True,'MetalworkSideOfFont')
     body=shell(False,'SouthOctagonCollision')
     core=np.array([-29.182,50.803,-.009])
     x,z=np.mgrid[-7.606:7.61:.008,.214:2.151:.009].reshape(2,-1)
@@ -485,12 +486,22 @@ def check_facing(house,world):
         # three samples (24 mm) either side to allow for its bevels. The open
         # door leaves project past the jambs, so check that lane separately.
         height=len(np.arange(.214,2.151,.009))
-        column=facade.reshape(-1,height).min(axis=1)
+        depth=facade
+        if side in ('North','West'):
+            # An open leaf or handle can legitimately project past the
+            # wall plane. Include its silhouette in the stand-off test.
+            metal,_=gates.cast(pts,-n)
+            depth=np.minimum(facade,metal)
+        column=depth.reshape(-1,height).min(axis=1)
         padded=np.pad(column,3,mode='edge')
         envelope=np.minimum.reduce([padded[i:i+len(column)] for i in range(7)])
-        excess=(np.repeat(envelope,height)-wall)>.012
+        # The simplified profile of the raised handle allows a further
+        # 8 mm at its rounded corner. Retain the 12 mm limit on stone.
+        bronze=(depth<facade).reshape(-1,height).any(axis=1)
+        tolerance=np.repeat(np.where(bronze,.020,.012),height)
+        excess=(np.repeat(envelope,height)-wall)>tolerance
         if side in ('North','West'):excess&=np.abs(x)>1.477
-        bad=hit&((wall-facade>.003)|excess)
+        bad=hit&((wall-depth>.003)|excess)
         if bad.any():
             j=np.flatnonzero(bad)[0]
             house.errors.append(('exposed trim or excess collision',side,
@@ -499,6 +510,47 @@ def check_facing(house,world):
             lane=(np.abs(x)<.987)&(z<1.92)
             house.report['Font doorway']+=int(lane.sum())
             if np.any(wall[lane]<4.17):house.errors.append(('door clearance',side))
+
+    # Cast from the clear walking ring toward the walls and back at
+    # the font. Check the bronze separately so the open panels cannot
+    # mask an uncovered jamb. Ignore sky beyond the two portals.
+    angle=np.radians(np.arange(0.,360.,.2))
+    radial=np.column_stack((np.cos(angle),np.sin(angle),np.zeros_like(angle)))
+    for label,scene,radius,base,top,step,minimum in [
+            ('Room lining',display,2.46,.218,1.974,.021,135000),
+            ('Open bronze',gates,2.46,.218,1.974,.021,4400),
+            ('Font rim',shell(True,'MarbleFont'),-1.63,.18,1.391,.016,136000)]:
+        heights=np.arange(base,top,step)
+        start=core+abs(radius)*radial+heights[:,None,None]*[0.,0.,1.]
+        vec=radial*np.sign(radius)
+        d,_=scene.cast(start,vec)
+        h,_=body.cast(start,vec)
+        hit=d<7.4
+        count=int(hit.sum())
+        house.report[label]+=count
+        if count<minimum:house.errors.append((label,'missing samples',count))
+        bad=hit&(h>d+.003)
+        if bad.any():
+            i,j=np.argwhere(bad)[0]
+            house.errors.append((label,'exposed',int(bad.sum()),
+                                 (start[i,j]+d[i,j]*vec[j]).round(4).tolist()))
+
+    # The four north porch piers have a wider base and a projecting
+    # chalk belt. Compare their profiles on every approach.
+    masonry=shell(True,'PorchesOfOctagon')
+    piers=shell(False,'PorchesOfOctagonCollision')
+    # Start just outside each pier so the neighbouring colonnette
+    # cannot intercept the probe in the narrow space between bases.
+    rim=radial/np.maximum(abs(radial[:,0])/.637,abs(radial[:,1])/.760)[:,None]
+    for dx in (-7.076,-3.44,3.44,7.076):
+        for height in (.244,.692,1.206):
+            start=core+[dx,-10.592-.048,height]+rim
+            d,_=masonry.cast(start,-radial)
+            h,_=piers.cast(start,-radial)
+            house.report['Porch bases']+=len(h)
+            bad=(d>.242)|(h>d+.003)|(d-h>.021)
+            if bad.any():
+                house.errors.append(('pier base',dx,height,int(bad.sum())))
 
     # The former RearView position put the capsule centre 2 mm outside
     # the limestone. A forced start can bypass the normal movement sweep.

@@ -56,6 +56,10 @@ The collision now follows the lower mouldings, projecting sills, stepped door fr
 
 The geometry check samples the near wall on an 8 × 9 mm grid at local heights between 0.214 and 2.151 m. It also checks clearance across both door passages. A 3 mm tolerance covers small differences at bevels. The reverse test compares the collision with the most projecting point in a vertical strip, allowing 24 mm to either side for sloped edges. This catches a solid collision wall extending in front of the visible building.
 
+The south baptistery also needs a close pass through each portal. The two leaves on each door have raised rims, bosses, pulls and hinge barrels. In the room, follow the stepped jambs past the marble lining to the four diagonal niches and the apse. Circle the font and walk between the north porch piers. Their low chalk bands project up to 135.5 mm beyond the earlier collision. The repair follows the stepped marble and chalk profiles and uses the actual outline of the basin. It leaves the visible geometry and the open positions of the doors unchanged.
+
+`sophia_check.py` casts rays from the room in 0.2° steps. It tests the bronze and the door surrounds separately, then traces back toward the font. A separate sweep starts between each pier and its neighbouring column at three heights. Against the previous collision in `4293815`, these checks found exposed stone, bronze and font edges, plus failures at all four piers. The same tests on the repaired meshes pass. These are contact checks at walking height. They do not constrain the free-flight camera.
+
 ### Daylight at the four upper vaults
 
 The blue, red and gold of a gallery medallion could turn almost black when framed at 36° from close up. The normal 82° view and the evening torch still showed the mosaic. Four soft lights approximate reflected daylight below the vaults, using the same schedule as the other window fills. Each has a 4.04 m radius centred at 19.4 m. The falloff ends 78 mm below the 23.518 m roof course. These are rendering aids. They add no lamp models or historical fixtures.
