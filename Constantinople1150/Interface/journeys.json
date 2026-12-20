@@ -57,6 +57,10 @@
         "action": "Press F or Y at the bell. Switch to the steep view with C or R3."
       },
       {
+        "screen": "vault-echo",
+        "action": "At half health, let the Keeper finish a slam or cast a storm. Move into the centre before the second toll."
+      },
+      {
         "screen": "vault-outcome",
         "action": "Defeat the Keeper after ringing the bell."
       },

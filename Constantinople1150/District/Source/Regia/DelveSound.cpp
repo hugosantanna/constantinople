@@ -160,16 +160,17 @@ struct FDirector
         {
             if(P.Actor<=0)return;
             E.Kind="wind";
-            E.Action=T=="storm"?"cast":T=="slam"||T=="lunge"?"heavy":"light";
+            const bool Bell=T=="storm"||T=="echo";
+            E.Action=Bell?"cast":T=="slam"||T=="lunge"?"heavy":"light";
             if(T=="arrow"&&!Bow(E.Weapon))E.Weapon="bow";
-            if(T=="storm")E.Spell="storm";
-            const float Span=P.Amount>0.f?P.Amount:T=="slam"?.62f:T=="storm"?.83f:.36f;
+            if(Bell)E.Spell="storm";
+            const float Span=P.Amount>0.f?P.Amount:T=="slam"?.62f:Bell?.83f:.36f;
             if(Span-Age<.075f)return;
             E.Contact=FMath::Min(2.4f,Span-Age);
             E.Duration=E.Contact+.31f;
             E.Damage=0;
             const auto* A=Body(P.Actor);
-            const int32 Rank=(A&&A->Boss?91:72)+(T=="storm"?4:T=="slam"?2:0)-int32(E.Distance*.013f);
+            const int32 Rank=(A&&A->Boss?91:72)+(Bell?4:T=="slam"?2:0)-int32(E.Distance*.013f);
             Queue(Warning,E,Rank,0.f,.055f);
             return;
         }
@@ -210,7 +211,7 @@ struct FDirector
         if(K=="landing")
         {
             E.Kind="impact";E.Material="stone";E.VictimCreature=NAME_None;
-            E.Spell=T=="shock"?FName("storm"):Magic(T);
+            E.Spell=T=="shock"||T=="echo"?FName("storm"):Magic(T);
             E.Action="heavy";E.Distance+=183.f;
             Queue(Floor,E,68,0.f,.081f);
             return;
@@ -489,6 +490,10 @@ bool FDelveSound::Verify(FString& Report)
     Check(Out.Num==1&&Out.Events[0].Kind=="parry"&&Out.Events[0].Shield=="buckler"&&
         Out.Events[0].Material=="mail"&&Dry(Out.Events[0]));
 
+    Next(.33f);Add("tell","echo",28,0,1.01f);
+    Out=Next(.01f);
+    Check(Out.Num==1&&Out.Events[0].Actor==28&&Out.Events[0].Kind=="wind"&&
+          Out.Events[0].Spell=="storm"&&FMath::Abs(Out.Events[0].Contact-1.f)<.0001f&&Dry(Out.Events[0]));
     // A contact can supersede its own pending tell within a single update.
     auto Respond=[&](FName Kind,FName Expected)
     {

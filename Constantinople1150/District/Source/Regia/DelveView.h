@@ -13,8 +13,9 @@ struct FDelveEnemy
     float Radius=40.f,Height=190.f;
     bool Boss=false;
     // Incoming attack. Warning rises from 0 to 1 at contact.
-    FName Threat; // cut, slam, lunge, arrow, storm
+    FName Threat; // cut, slam, lunge, arrow, storm, echo
     float Warning=0.f,Reach=0.f,HalfAngle=0.f; // degrees. storm uses Reach as radius
+    float Inner=0.f; // dry centre of the Keeper's returning bell wave, in cm
     FVector Aim=FVector::ForwardVector,Target=FVector::ZeroVector;
 };
 struct FDelvePulse
@@ -23,7 +24,7 @@ struct FDelvePulse
     // shot, cast, landing, ring, iron, escape. A kill is a separate effect.
     FName Kind,Type; // Type is the resolved damage type or spell
     int32 Actor=0,Target=0,Serial=0;
-    float Time=0,Amount=0,Reach=0,HalfAngle=0;
+    float Time=0,Amount=0,Reach=0,HalfAngle=0,Inner=0;
     FVector At=FVector::ZeroVector,Direction=FVector::ForwardVector;
 };
 struct FDelveView

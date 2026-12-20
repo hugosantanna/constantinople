@@ -154,6 +154,53 @@ bool FDelve::Verify(FString& Report)
     Keeper.Body.HP=Keeper.Body.Stats.HP*.46f;
     D.Brain(Keeper,FixedStep);D.Brain(Keeper,FixedStep);
     Expect(Keeper.Body.AwakenedAt>=0&&Events("ring")==1,TEXT("guardian awakens once"));
+    // The second toll keeps the first impact point. Only the annulus hits,
+    // including a character whose footprint just touches the marked edge.
+    Setup("sword");D.Spawn("keeper",170,0,0,true);
+    auto& Bell=D.Foes[0];
+    Bell.Body.AwakenedAt=0;
+    D.Warn(Bell,"storm");
+    const FVector Locked=Bell.Info.Target;
+    H.Feet=Locked+FVector(-308,0,0);
+    for(int32 I=0;I<170&&Bell.Info.Threat!="echo";++I)D.Brain(Bell,FixedStep);
+    Expect(Bell.Info.Threat=="echo"&&Bell.Info.Target==Locked&&H.HP==H.Stats.HP&&
+        Bell.Info.Inner>HeroSize&&Bell.Info.Reach>Bell.Info.Inner+2*HeroSize,
+        TEXT("a missed awakened storm leaves one delayed echo at the original impact"));
+    auto InRing=[&](double X){return InField(V.Centre,Bell.Info,Locked+FVector(X,0,0));};
+    Expect(!InRing(0)&&!InRing(Bell.Info.Inner-HeroSize-1)&&InRing(Bell.Info.Inner-HeroSize)&&
+        InRing(Bell.Info.Reach+HeroSize)&&!InRing(Bell.Info.Reach+HeroSize+1),
+        TEXT("second toll respects both edges of the resident footprint"));
+    FDelveEnemy Shade=Bell.Info;Shade.Target=Locked+FVector(-160,440,0);
+    Expect(!InField(V.Centre,Shade,Locked+FVector(160,440,0))&&
+        InField(V.Centre,Shade,Locked+FVector(-160,760,0)),TEXT("column casts a shadow in the echo"));
+    H.Guarding=true;H.GuardWindow=.2f;
+    for(int32 I=0;I<155;++I)D.Brain(Bell,FixedStep);
+    Expect(Events("hit")==1&&Events("parry")==0&&Events("landing")==2&&
+        Bell.Info.Threat.IsNone()&&Bell.EchoDelay<=0&&H.HP<H.Stats.HP,
+        TEXT("an echo bypasses a shield and never repeats itself"));
+    auto Second=[&](bool Parry)
+    {
+        Setup("sword");D.Spawn("keeper",149,0,0,true);
+        auto& E=D.Foes[0];E.Body.AwakenedAt=0;
+        D.Warn(E,"slam");
+        H.Guarding=Parry;H.GuardWindow=.17f;H.GuardTime=.045f;
+        if(!Parry)H.Feet=V.Centre+FVector(560,0,0);
+        for(int32 I=0;I<117;++I)D.Brain(E,FixedStep);
+    };
+    Second(true);
+    Expect(Events("parry")==1&&Events("tell")==1&&D.Foes[0].EchoDelay<=0&&
+        D.Foes[0].Body.Action.Kind=="stagger",TEXT("a timed parry silences the second toll"));
+    Second(false);
+    Expect(D.Foes[0].Info.Threat=="echo"&&Events("tell")==2,TEXT("a missed slam still rings twice"));
+    H.Feet=D.Foes[0].Info.Target+FVector(0,-309,0);
+    D.Hit(D.Foes[0],"crush",37,1,220,V.Aim);
+    for(int32 I=0;I<138;++I)D.Brain(D.Foes[0],FixedStep);
+    Expect(Events("break")==1&&Events("landing")==1&&H.HP==H.Stats.HP,
+        TEXT("poise break cancels a pending ring"));
+    Second(false);
+    H.Feet=V.Centre;
+    for(int32 I=0;I<125;++I)D.Brain(D.Foes[0],FixedStep);
+    Expect(Events("landing")==2&&H.HP==H.Stats.HP,TEXT("stepping into the quiet centre avoids the toll"));
     D.Reset(EDelveMode::Passage,"sword");
     FDelveInput Go;Go.Go=true;D.Play(Go,1.f/60);
     const auto Treasure=[&]()

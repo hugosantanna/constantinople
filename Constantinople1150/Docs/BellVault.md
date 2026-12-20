@@ -10,6 +10,10 @@ For the longer route, start **BellVault.cmd -FromHome**. Walk downstairs and out
 
 Practice loads a temporary kit. The reported iron and equipment do not carry into the city. The launcher uses a private profile per invocation. There is no persistent loot, generated floor or mandatory quest in this test.
 
+### When the bell cracks
+
+At half health the Keeper starts ringing twice. The first blow is a slam or a storm on a marked spot. On the return, move into the blue centre, get beyond the red rim or put a column between your feet and the point of impact. Watch the circle around your boots. If it pulses red, part of your body is still in danger. The second toll passes through a raised shield. A timed parry against the original slam or a poise break during the cast can stop it entirely.
+
 ## Controls
 
 | Action | Keyboard and mouse | Gamepad |

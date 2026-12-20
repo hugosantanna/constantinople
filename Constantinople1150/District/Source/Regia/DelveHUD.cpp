@@ -243,11 +243,14 @@ struct FDelvePanel final : FPaint
             Mid(T(TEXT("Foes"),TEXT("Inimigos")),X+151,Y+18,17,Mist,75);
             Mid(FString::FromInt(V.Alive),X+151,Y+41,22,Gold,75);
         }
-        if(!V.Notice.IsEmpty())
+        bool Echo=false;
+        for(const auto& Enemy:V.Enemies)if(Enemy.Threat=="echo"){Echo=true;break;}
+        if(Echo||!V.Notice.IsEmpty())
         {
             const float At=Narrow?209:119;
             Cut(X-305,At,610,38,Back,Ink);
-            Mid(V.Notice,X,At+19,21,Light,578);
+            Mid(Echo?T(TEXT("Second toll  ·  Inside the blue ring or outside the red"),
+                TEXT("Segundo toque  ·  Dentro do azul ou fora do vermelho")):V.Notice,X,At+19,21,Light,578);
         }
     }
 

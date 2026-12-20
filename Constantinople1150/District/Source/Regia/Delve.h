@@ -21,7 +21,7 @@ struct FDelveFoe
     FYardFighter Body;
     FDelveEnemy Info;
     int32 Pattern=0;
-    float Recovery=0,Flinch=0,Enrage=0,Burn=0;
+    float Recovery=0,Flinch=0,EchoDelay=0,Burn=0;
 };
 
 struct FDelveStage;
@@ -46,6 +46,7 @@ struct FDelve
     static constexpr float HeroSize=34.f;
     static bool InArc(const FVector& From,const FVector& Direction,const FVector& At,
         float Radius,float Reach,float HalfAngle);
+    static bool InField(FVector Centre,const FDelveEnemy& Field,FVector Feet);
 
 private:
     FYard& G;
@@ -72,7 +73,7 @@ private:
     void Present();
     void Hint(const TCHAR* EN,const TCHAR* PT,float For=1.15f);
     void Pulse(FName Kind,FName Type,int32 Actor,int32 Target,const FVector& At,
-        float Amount=0,FVector Direction=FVector::ForwardVector,float Reach=0,float HalfAngle=0);
+        float Amount=0,FVector Direction=FVector::ForwardVector,float Reach=0,float HalfAngle=0,float Inner=0);
     void Impact(float Seconds,float Kick);
     void Viewpoint(float Dt,float Aspect);
     void Audio(float Dt);

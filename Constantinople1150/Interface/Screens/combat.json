@@ -208,6 +208,23 @@
     "frame": 425
   },
   {
+    "id": "vault-echo",
+    "title": "The second toll",
+    "pt": "Segundo toque",
+    "purpose": "Identify the safe centre and the far side of the ring while the Keeper prepares a second attack.",
+    "open": "At half health, let the Keeper finish a slam or cast a storm. Move into the centre before the second toll.",
+    "check": "The blue edge encloses clear floor. The red rim and outward arrows show danger. The cue must disappear on an interruption and the footprint must only flash in danger.",
+    "sources": [
+      "DelveHUD.cpp",
+      "DelveMarks.cpp",
+      "DelveFX.cpp",
+      "DelveEnemies.cpp",
+      "DelveSound.cpp"
+    ],
+    "shot": "TestVault",
+    "frame": 482
+  },
+  {
     "id": "vault-outcome",
     "title": "The iron won",
     "pt": "O ferro conquistado",

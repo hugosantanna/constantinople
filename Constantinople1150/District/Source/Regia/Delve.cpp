@@ -165,11 +165,11 @@ void FDelve::Hint(const TCHAR* EN,const TCHAR* PT,float For)
 }
 
 void FDelve::Pulse(FName Kind,FName Type,int32 Actor,int32 Target,const FVector& At,
-    float Amount,FVector Direction,float Reach,float HalfAngle)
+    float Amount,FVector Direction,float Reach,float HalfAngle,float Inner)
 {
     auto& P=V.Pulses.AddDefaulted_GetRef();
     P.Serial=++Serial;P.Time=G.Clock;P.Kind=Kind;P.Type=Type;P.Actor=Actor;P.Target=Target;
-    P.At=At;P.Amount=Amount;P.Direction=Direction;P.Reach=Reach;P.HalfAngle=HalfAngle;
+    P.At=At;P.Amount=Amount;P.Direction=Direction;P.Reach=Reach;P.HalfAngle=HalfAngle;P.Inner=Inner;
 }
 
 void FDelve::Impact(float Seconds,float Kick)

@@ -202,12 +202,68 @@ struct FBrush
         return Hit<=1.f&&Hit<Wall;
     }
 
+    // Both tolls originate in one spot. Draw only the annulus for the echo,
+    // including on release. No wash or expanding shock over the safe core.
+    void Band(FVector Source,double Inner,double Outer,double Progress,double Age=-1.)
+    {
+        const bool Released=Age>=0.;
+        if(Age>.39||Inner<1.||Outer<=Inner)return;
+        const double Fade=Released?Unit(1.-Age/.39):1.;
+        const double W=Unit(Progress),Width=(2.8+2.1*W*W)*Fade;
+        const double Front=Inner+(Outer-Inner)*(.035+.93*W);
+        const FVector P=Source+Up*2.19;
+        constexpr int32 Steps=72;
+        FVector Last(1,0,0);
+        double Limit=0.;
+        for(int32 I=0;I<=Steps;++I)
+        {
+            const FVector D=Radial(Tau*I/Steps);
+            const double Far=Outer*Unit(DelveGround::WallTime(Origin,P,P+D*Outer,2));
+            if(I&&Limit>Inner&&Far>Inner)
+            {
+                const double Clip=ClipSpan(P,P,Last*Limit,D*Far,.12f);
+                const double X=Limit*Clip,Y=Far*Clip;
+                const double Edge=FMath::Min(X,Y);
+                if(Edge>Inner+Width)
+                {
+                    const FVector InA=P+Last*Inner,InB=P+D*Inner;
+                    const FVector OutA=P+Last*X,OutB=P+D*Y;
+                    if(Released)
+                    {
+                        const double M=Inner+(.8-.72*Fade)*(Edge-Inner);
+                        const FVector A=P+Last*M,B=P+D*M;
+                        Quad(Iris,A,A+Last*Width*1.85,B+D*Width*1.85,B);
+                        if(I%3==0)Chip(I%2?Honey:Flint,A,A+Up*(52.*Fade)+Last*(7.*Fade),3.2*Fade);
+                    }
+                    else
+                    {
+                        Quad(Wash,InA,OutA,OutB,InB);
+                        Quad(Tide,InA,InA+Last*Width,InB+D*Width,InB);
+                        Quad(Scarlet,OutA-Last*Width,OutA,OutB,OutB-D*Width);
+                        if(Front<Edge-Width)
+                        {
+                            const FVector A=P+Last*Front+Up*.34,B=P+D*Front+Up*.34;
+                            Quad(W>.81?Honey:Scarlet,A-Last*Width,A,B,B-D*Width);
+                        }
+                        if(I%6==0&&Y>Inner+46.)Tooth(Scarlet,InB+D*37.+Up*.53,D,17.);
+                    }
+                }
+            }
+            Last=D;Limit=Far;
+        }
+    }
+
     // The scarlet edge and its fill stop at exactly the same cover used by
     // Resolve. Advance only the inner tracer, never the outside boundary.
     bool Danger(const FDelveEnemy& E,FVector Feet)
     {
         if(E.Threat.IsNone()||E.Reach<1.f)return false;
         const double W=Unit(E.Warning),Range=E.Reach;
+        if(E.Threat=="echo")
+        {
+            Band(E.Target,E.Inner,E.Reach,W);
+            return FDelve::InField(Origin,E,Feet);
+        }
         const bool Storm=E.Threat=="storm";
         const FVector Source=Storm?E.Target:E.Body->Feet;
         const FVector P=Source+Up*(1.54+.036*(E.Id%9));
@@ -257,8 +313,8 @@ struct FBrush
             const FVector A0=P+Out*(Range*.31)+Up*.53;
             if(DelveGround::Clear(Origin,P,A0,3))Chip(Iris,A0,A0-Out*(.22*Range),1.45+W);
         }
-        const bool Overlap=Storm?FVector::Dist2D(Source,Feet)<=E.Reach+FDelve::HeroSize:
-            FDelve::InArc(Source,E.Aim,Feet,FDelve::HeroSize,E.Reach,E.HalfAngle);
+        if(Storm)return FDelve::InField(Origin,E,Feet);
+        const bool Overlap=FDelve::InArc(Source,E.Aim,Feet,FDelve::HeroSize,E.Reach,E.HalfAngle);
         return Overlap&&DelveGround::Clear(Origin,Source,Feet,Pad);
     }
 
@@ -412,6 +468,7 @@ struct FBrush
 
     void Wave(const FDelvePulse& E,double Age)
     {
+        if(E.Type=="echo"){Band(E.At,E.Inner,E.Reach,1.,Age);return;}
         const bool Bell=E.Kind=="ring";
         const double T=Age/(Bell?.79:.49);
         if(T>=1.||E.Reach<1.f)return;
