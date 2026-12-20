@@ -16,6 +16,11 @@
 #include "Misc/Paths.h"
 #include "UnrealClient.h"
 
+namespace RideStart
+{
+    #include "ManganaSite.inl"
+}
+
 struct FRide::FCheck
 {
     FString Folder;
@@ -110,8 +115,13 @@ bool FRide::Test(ADistrictMode& M,AVisitor& V,APlayerController& PC,float Dt)
         if(P.Stable)
         {
             const FVector Front=FRotator(0.,Yaw,0.).Vector();
-            if(!M.ByBed(V)||!SetDown(M,V,PC,Foot+Front*174.,Yaw+180.))
-                return Finish(false,TEXT("home or stable entry failed"));
+            // The visitor appears in the loft, 2.35 m from the bed.
+            // The sleep prompt is only active within arm's reach.
+            if(!M.bManganaHome||!V.GetCharacterMovement()->IsMovingOnGround()||
+               FVector::Dist(V.Feet,RideStart::Loft)>8.)
+                return Finish(false,TEXT("wrong upstairs spawn"));
+            if(!SetDown(M,V,PC,Foot+Front*174.,Yaw+180.))
+                return Finish(false,TEXT("missing stable ground"));
         }
         Leg(1);
         return false;
