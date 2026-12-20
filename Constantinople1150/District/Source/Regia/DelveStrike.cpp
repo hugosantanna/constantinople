@@ -288,6 +288,6 @@ void FDelve::Hit(FDelveFoe& E,FName Type,float Raw,float Pierce,float Force,cons
         F.Poise=0;E.Flinch=E.Info.Boss?2.15f:1.14f;
         Action(F,"stagger",E.Info.Boss?.48f:.56f,0,F.Facing());
         E.Info.Threat=NAME_None;E.Recovery=.74f;
-        Pulse("break",Type,0,E.Info.Id,Point,0,Direction);
+        Pulse(Brace?"break":"stagger",Type,0,E.Info.Id,Point,0,Direction);
     }
 }

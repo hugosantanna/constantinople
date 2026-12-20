@@ -282,8 +282,17 @@ bool FDelve::Verify(FString& Report)
     H.Feet=D.Foes[0].Info.Target+FVector(0,-309,0);
     D.Hit(D.Foes[0],"crush",37,1,220,V.Aim);
     for(int32 I=0;I<138;++I)D.Brain(D.Foes[0],FixedStep);
-    Expect(Events("break")==1&&Events("landing")==1&&H.HP==H.Stats.HP,
+    Expect(Events("stagger")==1&&Events("break")==0&&Events("landing")==1&&H.HP==H.Stats.HP,
         TEXT("poise break cancels a pending ring"));
+    Setup("axe");D.Spawn("sentinel",146,0,1);
+    D.Foes[0].Body.Guarding=true;
+    D.Hit(D.Foes[0],"cut",30,0,48,V.Aim);
+    Expect(Events("break")==1&&Events("stagger")==0&&D.Foes[0].Body.Action.Kind=="stagger",
+        TEXT("axe breaks a braced shield"));
+    Setup("froststaff");D.Spawn("hound",166,0,1);
+    D.Hit(D.Foes[0],"shock",22,1,65,V.Aim);
+    Expect(Events("stagger")==1&&Events("break")==0&&D.Foes[0].Body.Action.Kind=="stagger",
+        TEXT("an unguarded stagger cannot claim a shield break"));
     Second(false);
     H.Feet=V.Centre;
     for(int32 I=0;I<125;++I)D.Brain(D.Foes[0],FixedStep);

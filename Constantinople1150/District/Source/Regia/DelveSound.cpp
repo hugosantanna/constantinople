@@ -60,6 +60,7 @@ struct FBatch
 {
     static constexpr int32 Limit=3;
     FYardEvent Events[Limit];
+    TArray<int32,TInlineAllocator<8>> Interrupted;
     int32 Num=0;
 };
 
@@ -181,7 +182,8 @@ struct FDirector
         const bool Contact=K=="hit"||K=="crit"||K=="guard"||K=="parry"||K=="break";
         if(K=="swing"||K=="shot"||K=="cast"||K=="landing"||
            ((Contact||K=="evade")&&E.Creature!="archer"))StopTell(P.Actor);
-        if(K=="kill"||K=="break")StopTell(P.Target);
+        if(K=="kill"||K=="break"||K=="stagger")StopTell(P.Target);
+        if(K=="stagger")return; // let the underlying hit play in its own material
         if(K=="kill")
         {
             E.Kind="down";E.Actor=P.Target;E.Target=P.Actor;
@@ -353,7 +355,12 @@ struct FDirector
             Seen=P.Serial;
             if(!Audible||!FMath::IsFinite(P.Amount)||P.At.ContainsNaN())continue;
             const float Age=FMath::Max(0.f,V.Clock-P.Time);
-            if(Age<=.181f)Handle(P,Age);
+            if(Age<=.181f)
+            {
+                if(P.Kind=="kill"||P.Kind=="break"||P.Kind=="stagger")
+                    Result.Interrupted.AddUnique(P.Target);
+                Handle(P,Age);
+            }
         }
         if(!Audible)
         {
@@ -394,6 +401,7 @@ void FDelveSound::Update(UWorld* World,FYard& Game,const FDelveView& V,float Dt)
     if(V.Clock<State->Previous-.001f)Game.Audio->Release();
     const float Delta=FMath::Clamp(Dt,0.f,.25f);
     const auto Batch=State->Step(Game,V,Delta);
+    for(int32 Actor:Batch.Interrupted)Game.Audio->InterruptWind(Actor);
     for(int32 I=0;I<Batch.Num;++I)Game.Audio->Play(World,Batch.Events[I]);
     // The regular yard bus owns the heartbeat, stamina, low mana, device
     // volume, voice limits, warm-up and native recording. Submit each event
@@ -534,6 +542,10 @@ bool FDelveSound::Verify(FString& Report)
     Out=Next(.08f);
     Check(Out.Num==1&&Out.Events[0].Kind=="rill"&&Dry(Out.Events[0])&&Next(.08f).Num==0);
     One("dodge",NAME_None,"dodge");
+    Next(.4f);Add("tell","cut",21,0,.42f);Add("hit","shock",0,21,21);Add("stagger","shock",0,21);
+    Out=Next(.01f);
+    Check(Out.Num==1&&Out.Events[0].Kind=="impact"&&Out.Events[0].Spell=="spark"&&
+        Out.Interrupted.Num()==1&&Out.Interrupted[0]==21);
     Next(.35f);Add("cast","flame",0,21);Add("shot","flame",0,21);
     Out=Next(.01f);
     Check(Out.Num==1&&Out.Events[0].Kind=="cast"&&Out.Events[0].Spell=="flame");

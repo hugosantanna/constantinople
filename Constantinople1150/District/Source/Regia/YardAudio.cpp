@@ -2037,6 +2037,21 @@ void FYardAudio::Release()
     bLowMana=false;
 }
 
+void FYardAudio::InterruptWind(int32 Actor)
+{
+    // The original wind-up can already be playing when a group is
+    // staggered. Stop all interrupted voices even if just one impact
+    // wins the mix, preserving any arrow that has already been fired.
+    for(int32 I=Playing.Num()-1;I>=0;--I)
+    {
+        const auto& S=Playing[I];
+        if(S.Actor!=Actor||S.Kind!="wind")continue;
+        if(auto* A=S.Component.Get())A->FadeOut(.012f,0.f);
+        Playing.RemoveAtSwap(I,1,EAllowShrinking::No);
+    }
+    for(auto& S:Pending)if(S.Actor==Actor&&S.Kind=="wind")S.Fade=Rate*12/1000;
+}
+
 void FYardAudio::Play(UWorld* World,const FYardEvent& Event)
 {
     const auto Kind=Event.Kind;

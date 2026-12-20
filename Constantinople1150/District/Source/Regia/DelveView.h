@@ -22,7 +22,8 @@ struct FDelveEnemy
 struct FDelvePulse
 {
     // hit, crit, parry, guard, evade, heal, break, kill, swing, dodge,
-    // shot, cast, landing, ring, iron, escape. A kill is a separate effect.
+    // shot, cast, landing, ring, stagger, current, arc, iron, escape.
+    // A break means an actual guard failed. Stagger means lost balance.
     FName Kind,Type; // Type is the resolved damage type or spell
     int32 Actor=0,Target=0,Serial=0;
     float Time=0,Amount=0,Reach=0,HalfAngle=0,Inner=0;

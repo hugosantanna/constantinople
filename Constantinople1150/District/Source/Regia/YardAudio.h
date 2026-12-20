@@ -11,6 +11,7 @@ class UWorld;
 struct FYardAudio
 {
     void Play(UWorld* World,const FYardEvent& Event);
+    void InterruptWind(int32 Actor);
     void TryOn(const FYard& Game,FName Item,bool Gallery,float ClickWindow=0.f);
     void Update(UWorld* World,const FYard& Game,float Dt);
     void Capture(int32 Frame,int32 Frames,const FString& Folder);
