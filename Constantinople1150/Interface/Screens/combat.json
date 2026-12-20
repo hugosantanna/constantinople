@@ -4,7 +4,7 @@
     "title": "Vines Lane loft",
     "pt": "Sótão da Rua das Videiras",
     "purpose": "Find the crypt from the resident’s home without opening a journal.",
-    "open": "Start First Hill as a resident. Stand near the bed.",
+    "open": "Start First Hill as a resident. Look toward the stairs from the initial loft position.",
     "check": "The small bell and the Y shortcut leave the landing visible. Move toward the stair rail to drop the hint.",
     "sources": [
       "DelveDoor.cpp",
@@ -17,10 +17,10 @@
   },
   {
     "id": "vault-approach",
-    "title": "The cypresses",
-    "pt": "Os ciprestes",
-    "purpose": "Read the distance to the crypt from the grove.",
-    "open": "Press Y near the bed. Wait for the fade.",
+    "title": "Below St George’s south wing",
+    "pt": "Sob a ala sul de São Jorge",
+    "purpose": "Read the distance to the crypt from the foot of the south stair.",
+    "open": "Press Y from the loft. Wait for the fade.",
     "check": "Metres replace the shortcut. Keep the doorway in view as you approach.",
     "sources": [
       "DelveDoor.cpp",
@@ -35,8 +35,8 @@
     "id": "vault-door",
     "title": "The crypt threshold",
     "pt": "Entrada da cripta",
-    "purpose": "Enter the practice vault from the same street by day or night.",
-    "open": "Walk to the porch. Stop when the distance changes to E / A.",
+    "purpose": "Enter the practice vault from the same underground landing by day or night.",
+    "open": "Walk to the vault door. Stop when the distance changes to E / A.",
     "check": "The distance gives way to one prompt. E or the bottom face button begins practice. Walking away must dismiss the prompt.",
     "sources": [
       "DelveDoor.cpp",
@@ -52,7 +52,7 @@
     "title": "Passage briefing",
     "pt": "Preparação da incursão",
     "purpose": "See the risk, current weapon and three bound spells before committing.",
-    "open": "Press E on the porch or launch the Bell Vault directly.",
+    "open": "Press E at the vault door or launch the Bell Vault directly.",
     "check": "The iron warning, language switch, Begin and City fit on the card. Clicking the arrows changes the item and the three spells together.",
     "sources": [
       "DelveHUD.cpp",
@@ -331,6 +331,22 @@
     "frame": 202
   },
   {
+    "id": "vault-map",
+    "title": "The resident’s First Hill map",
+    "pt": "Mapa da Primeira Colina do morador",
+    "purpose": "Distinguish the home above the shop from the Mese bakery and confirm the shortcut destination.",
+    "open": "Leave the practice room with B and press M on the landing.",
+    "check": "The home bakery and St George are marked. Y is at St George. The door prompt and combat HUD disappear while the map is open.",
+    "sources": [
+      "Guide.cpp",
+      "HillMap.inl",
+      "ManganaSite.inl",
+      "DelveDoor.cpp"
+    ],
+    "shot": "TestVaultDoor",
+    "frame": 213
+  },
+  {
     "id": "vault-return",
     "title": "Back upstairs",
     "pt": "De volta ao sótão",
@@ -351,9 +367,9 @@
     "id": "vault-bed",
     "title": "Rest after the descent",
     "pt": "Descanso após a descida",
-    "purpose": "Use the loft for rest while keeping the porch interaction distinct.",
+    "purpose": "Use the loft for rest while keeping the vault interaction distinct.",
     "open": "From the loft facing the stairs, move back and left to the bed. Read the next weekday, then use E or gamepad A.",
-    "check": "The bed prompt replaces the grove shortcut. A morning passes once, the prompt shows the following day and no combat screen opens.",
+    "check": "The bed prompt replaces the vault shortcut. A morning passes once, the prompt shows the following day and no combat screen opens.",
     "sources": [
       "DelveDoor.cpp",
       "DistrictMode.cpp",

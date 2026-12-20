@@ -65,6 +65,7 @@ class CatalogueTests(unittest.TestCase):
             self.assertEqual(encounters.intersection(system["shots"]), encounters if hill else set())
             self.assertEqual(encounters.intersection(system["fixtures"]), encounters if hill else set())
             self.assertEqual("vault-loft" in books[label], hill)
+            self.assertEqual("vault-map" in books[label], hill)
             self.assertEqual("vault-keeper" in books[label], hill)
             self.assertEqual("vault-echo" in books[label], hill)
             self.assertEqual("vault-current" in books[label], hill)
