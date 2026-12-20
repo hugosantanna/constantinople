@@ -54,7 +54,11 @@
       },
       {
         "screen": "vault-guard",
-        "action": "Face the ferryman and hold Q or LT as the point comes in."
+        "action": "Face the sentinel and hold Q or LT early in the overhead swing."
+      },
+      {
+        "screen": "vault-parry",
+        "action": "Stay in the archer’s line after blocking the sentinel. Wait for Q or LT to appear beside the resident."
       },
       {
         "screen": "vault-extraction",

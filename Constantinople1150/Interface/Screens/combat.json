@@ -195,21 +195,40 @@
   },
   {
     "id": "vault-guard",
-    "title": "Guarding against a thrust",
-    "pt": "Defesa contra uma estocada",
+    "title": "Catching the sentinel’s mace",
+    "pt": "Defesa contra a maça da sentinela",
     "purpose": "Recognise chip damage when a guard holds.",
-    "open": "Face the ferryman and hold Q or LT as the point comes in.",
-    "check": "Check the guard cue, stamina spent and smaller health loss. A successful guard should leave the player standing and ready for the next threat.",
+    "open": "Face the sentinel and hold Q or LT early in the overhead swing.",
+    "check": "Follow the flash at the weapon crossing. Read the small health loss and stamina cost. The resident should remain standing as the arms recoil.",
     "sources": [
       "DelveHUD.cpp",
       "DelveMarks.cpp",
       "DelveFX.cpp",
       "DelveEnemies.cpp",
       "DelvePlayer.cpp",
-      "YardFerryman.cpp"
+      "YardSentinel.cpp",
+      "YardPose.cpp",
+      "DelveStage.cpp"
     ],
     "shot": "TestVault",
-    "frame": 172
+    "frame": 144
+  },
+  {
+    "id": "vault-parry",
+    "title": "A moment to parry",
+    "pt": "O instante de aparar",
+    "purpose": "Time the guard against an incoming arrow in a crowd.",
+    "open": "Stay in the archer’s line after blocking the sentinel. Wait for Q or LT to appear beside the resident.",
+    "check": "The gold shield fills before the green key appears. The lower guard binding should agree. Try a timely press in a separate run, then attack while the green counter is available.",
+    "sources": [
+      "DelveHUD.cpp",
+      "DelveMarks.cpp",
+      "DelveEnemies.cpp",
+      "DelvePlayer.cpp",
+      "DelveView.h"
+    ],
+    "shot": "TestVault",
+    "frame": 160
   },
   {
     "id": "vault-extraction",

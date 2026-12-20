@@ -24,6 +24,24 @@ python -B .agents/skills/regia-combat-review/scripts/contact.py $run --focus inc
 
 Delayed films keep the camera fixed at its starting angle. The table shows changes to the automated player's requests, including presses that arrive during another move. Read each row with the action, hit and guard events. An input sent on a frame does not prove the player could defend on that frame. Verify the encounter result against the original trial. Use the reader's `samples` value with `-Samples` in place of `-Step` to capture a specific impact.
 
+## Exercise the bindings
+
+Use a new group and a development package containing the relevant input test. These are simulated events with scripted aim. Read the actual control edges in the report. To test a shield and a two-handed weapon, repeat the same run with the longsword.
+
+~~~powershell
+$group = 'Counter' + (Get-Date -Format yyyyMMddHHmmss)
+$tools = '.\Constantinople1150\District\Tools'
+& "$tools\Yard.ps1" -Windows $windows -FirstHill -Group $group -Shot VaultPack -VaultWeapon sword -VaultCatch -Width 1280 -Height 720 -Step 1
+$folder = ".\Constantinople1150\District\Checks\Yard\$group\VaultPack"
+python -B .agents/skills/regia-combat-review/scripts/contact.py "$folder/run.json" --focus parry --html "$folder/parry.html"
+~~~
+
+In **Guard timing**, look for a warning and then an open window. An enemy entering the line late can skip the warning. The rehearsal raises Q on the next frame. The remaining window then counts down against arrival. A successful parry costs no health and opens a counter. Read the heavy press and guard release against the actual critical strike. Deflecting an arrow can leave the archer well out of reach.
+
+In **Guard contact**, inspect the first sample. The origin is the simulation point at chest height. For a sword, compare the two distances from the flash to each weapon. For a shield, the boss is the centre of the guard. A stationary flash should have zero drift even when the arms recoil. A distance to the attacking weapon is unavailable for arrows. A guard against two simultaneous strikes may show only the most recent pose.
+
+To compare a release from a gamepad and a mouse, use the same pack shot with `-VaultWeapon longbow -VaultDraw` and repeat in a second group with `-VaultMouse`. Choose frame 50. The **Held sight** table counts trajectories, predicted contacts and trajectories crossing a guard. Check which enemies actually took damage in the subsequent frames. Keep the same resolution and compare the frame of release as well as the final health changes.
+
 ## Inspect the joints
 
 The rendered film test writes local centimetres to the same checked result as the combat events. The [motion reader](../../.agents/skills/regia-combat-review/scripts/joints.py) groups weapon poses by their start on the simulation clock. In the **Weapon path** drawing, the resident’s feet and the victim’s footprint are fixed at the selected frame. Check the photographs to see where they were before and after the blow. Use the table to distinguish a tip that flies over the head from a short stroke that reaches the shield.

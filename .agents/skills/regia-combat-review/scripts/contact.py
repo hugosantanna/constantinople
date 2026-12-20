@@ -12,6 +12,7 @@ import re
 import struct
 import wave
 
+import defence
 import joints
 
 
@@ -242,6 +243,7 @@ def inspect(runfile, focus="multi", occurrence=1, frame=None):
                     audio=mix, context=[dict(frame=f, **e) for f in range(mix["first"], mix["end"]) for e in events[f]],
                     voices=voices(folder, mix, count), verified_samples=bool(run["request"].get("samples")),
                     joints=joints.analyse(lines, states, frame), participants=participants(lines, states))
+    evidence["feedback"] = defence.read(lines, states, events, evidence["participants"], mix["first"], mix["end"])
     return evidence, images, audio
 
 
@@ -342,6 +344,7 @@ Bars show relative peak level across both channels. Listen for the impact agains
                f'<td>{event["amount"]:g}</td></tr>')
     yield """</tbody></table></div><p>Only hit, crit and guard count as damage. A kill repeats the finishing amount.
 Target zero can indicate the resident or an untargeted action. Several contacts can share one sound.</p>"""
+    yield from defence.panel(result["feedback"], fighter, style)
     yield from joints.panel(result["joints"], anchor)
     track = result["voices"]
     yield "<h2>Sound starts</h2>"

@@ -316,7 +316,10 @@ bool FDelve::Verify(FString& Report)
     Setup("sword");
     D.Spawn("ferryman",130,0,1);
     H.Guarding=true;H.GuardTime=.09f;H.GuardWindow=.17f;
+    D.Hint(TEXT("Keeper"),TEXT("Guardiã"),1.f);
     D.Hurt(D.Foes[0],"pierce",42,true);
+    Expect(V.Notice==(Game.Portuguese?TEXT("Guardiã"):TEXT("Keeper")),
+        TEXT("the riposte key leaves boss warnings in place"));
     Expect(Events("parry")==1&&H.HP==H.Stats.HP&&H.CounterTime>0&&
         D.Foes[0].Body.Action.Kind=="stagger",TEXT("timed parry opens a riposte"));
     Expect(V.LastCatch()&&V.LastCatch()->Actor==1&&V.LastCatch()->Kind=="parry"&&

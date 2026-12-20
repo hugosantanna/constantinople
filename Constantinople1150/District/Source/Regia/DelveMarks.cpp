@@ -157,18 +157,31 @@ struct FWorldMarks final : FPaint
     void Shield(float X,float Y)
     {
         const auto& Cue=View.Parry;
-        if(Cue.Source<=0)return;
+        const auto& Hitter=View.Game->Fighters[0];
+        const float Return=Hitter.CounterTime;
+        const bool Reply=Cue.Source<=0&&Return>0&&Hitter.HP>0&&!Hitter.Reload&&
+            (Hitter.Action.Kind=="idle"||Hitter.Guarding);
+        if(Cue.Source<=0&&!Reply)return;
         // The waiting mark closes without showing a key. The key only
         // appears during a valid parry. A raised shield needs no second tap.
         const bool Now=Cue.Open();
-        const FTint Tone=Now?Mint:Flare;
-        const float Progress=Now?1.f:FMath::Clamp((FDelveParry::Lead-Cue.Arrival)/
+        const FTint Tone=Now||Reply?Mint:Flare;
+        const float Progress=Reply?FMath::Clamp(Return/FDelveParry::Counter,0.f,1.f):
+            Now?1.f:FMath::Clamp((FDelveParry::Lead-Cue.Arrival)/
             (FDelveParry::Lead-Cue.Window),0.f,1.f);
         const float U=FMath::Clamp(X+(X>W-128.f?-72.f:72.f),32.f,W-32.f);
         const float V=FMath::Clamp(Y+20.f,Ceiling+25.f,Floor-25.f);
         Taken.Add(FSlot{U,V,30.f,26.f});
         Disk(U,V,21.f,Dark,Fade(Dark,.84f));
         Arc(U,V,18.f,-90,-90+360*Progress,Tone,2.2f);
+        // Keep the reward in the same place as the Q prompt and remove
+        // it on the first frame of the reply. The Keeper's tell keeps
+        // the message strip even when a parry interrupts a strike.
+        if(Reply)
+        {
+            Mid(View.Pad?TEXT("RT"):View.PT?TEXT("Esq."):TEXT("LMB"),U,V,16,Mint,31.f);
+            return;
+        }
         if(Now&&!Cue.Raised)
         {
             Disk(U,V,15.f,Light,Mint);
@@ -357,7 +370,9 @@ struct FWorldMarks final : FPaint
         // This prevents a younger neighbour reclaiming its lane as it fades.
         if(!Place(Slot)||Age>=1.f)return;
 
-        const float A=1.f-FMath::SmoothStep((Crit||Word)?.68f:.51f,1.f,Age);
+        const float A=E.Kind=="parry"?1.f-FMath::SmoothStep(.18f,.36f,Age):
+            1.f-FMath::SmoothStep((Crit||Word)?.68f:.51f,1.f,Age);
+        if(A<=0.f)return;
         const float Kick=1.f-FMath::SmoothStep(.025f,.22f,Age);
         const float Size=Peak-(1.f-Kick)*(Crit?6.f:Word?2.f:Hero?1.f:3.f);
         const float U=Slot.X,V=Slot.At(Age,Ceiling);

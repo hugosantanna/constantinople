@@ -381,7 +381,6 @@ void FDelve::Hurt(FDelveFoe& E,FName Type,float Damage,bool Heavy,bool Circle,FV
         }
         Pulse("parry",Type,Id,0,At,0,Dir);
         Impact(.061f,8.f);
-        Hint(TEXT("Parry  ·  Strike back"),TEXT("Aparo  ·  Contra-ataque"),.91f);
         return;
     }
     const float GuardCost=S.GuardCost*(Heavy?29:16);

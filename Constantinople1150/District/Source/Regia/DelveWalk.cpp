@@ -115,6 +115,7 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
     const bool Controls=Shot=="TestVault";
     const bool DrawTake=Shot=="VaultPack"&&FParse::Param(FCommandLine::Get(),TEXT("VaultDraw"));
     const bool MouseTake=DrawTake&&FParse::Param(FCommandLine::Get(),TEXT("VaultMouse"));
+    const bool CatchTake=(Shot=="VaultPack"||Shot=="VaultSolo")&&FParse::Param(FCommandLine::Get(),TEXT("VaultCatch"));
     const int32 Enter=Controls?64:24;
     if(!Controls&&Frame==0)
     {
@@ -164,6 +165,40 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
             I.Pad=true;I.Pointer=false;
             I.Stick=FVector(1.,FMath::Lerp(.18,-.202,Turn),0).GetSafeNormal2D();
         }
+    }
+    else if(CatchTake&&Frame>Enter&&
+        (FilmOrders.AnswerAt==INDEX_NONE?Frame<=Enter+240:Frame<=FilmOrders.AnswerAt+10))
+    {
+        // Read the previous rendered warning, just as a player can. Give
+        // the controller one tick to deliver Q and another to lower it.
+        auto& O=FilmOrders;
+        if(Frame<Enter+226&&O.GuardAt==INDEX_NONE&&V.Parry.Open()&&!V.Parry.Raised)
+        {
+            O.GuardAt=Frame;O.Threat=V.Parry.Source;
+            PC.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Q,IE_Pressed,1.f));
+        }
+        if(O.AnswerAt==INDEX_NONE&&V.LastCatch()&&V.LastCatch()->Kind=="parry"&&
+            V.LastCatch()->Actor==O.Threat)
+            O.AnswerAt=Frame+3;
+        const int32 Lower=O.AnswerAt==INDEX_NONE?Enter+239:O.AnswerAt+1;
+        if(Frame==Lower&&O.GuardAt!=INDEX_NONE)
+            PC.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Q,IE_Released,0.f));
+        if(O.AnswerAt!=INDEX_NONE&&(Frame==O.AnswerAt||Frame==O.AnswerAt+1))
+            PC.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::RightMouseButton,
+                Frame==O.AnswerAt?IE_Pressed:IE_Released,Frame==O.AnswerAt?1.f:0.f));
+        Input(PC,I);
+        const auto Aim=Pilot(false);
+        I.Pointer=true;I.Pad=I.KeepAim=false;
+        I.Ray=G.View.Vector();
+        I.Cursor=Foes.IsValidIndex(O.Threat-1)?Foes[O.Threat-1].Body.Feet:Aim.Cursor;
+        // The Keeper opens with an unblockable ground strike. Close the
+        // distance once the warning fixes its centre and await the mace.
+        if(Shot=="VaultSolo"&&Foes.Num()==1&&Foes[0].Info.Threat=="storm"&&
+            FVector::Dist2D(Foes[0].Body.Feet,G.Fighters[0].Feet)>130.)
+            I.Move=(Foes[0].Body.Feet-G.Fighters[0].Feet).GetSafeNormal2D();
+        if(Frame==O.GuardAt+1&&O.GuardAt!=INDEX_NONE)Note(I.Block&&I.GuardPressed,TEXT("Q raised"));
+        if(Frame==Lower&&O.AnswerAt!=INDEX_NONE)
+            Note(I.Block&&I.Press=="heavy",TEXT("counter overlap"));
     }
     else if(Frame>Enter)I=FilmOrders.Submit(Pilot(false));
     if(FilmOrders.Pending.IsEmpty())
@@ -223,6 +258,13 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
     if(V.Parry.Source>0)
         Report+=FString::Printf(TEXT("parryCue %d %d %.4f %.4f %d %d\n"),
             Frame,V.Parry.Source,V.Parry.Arrival,V.Parry.Window,int32(V.Parry.Open()),int32(V.Parry.Raised));
+    if(CatchTake&&FilmOrders.AnswerAt!=INDEX_NONE&&Frame==FilmOrders.AnswerAt+5)
+        Note(!I.Block&&Counter&&H.Action.Kind=="heavy",TEXT("riposte out of guard"));
+    if(CatchTake&&FilmOrders.AnswerAt!=INDEX_NONE&&Frame>=FilmOrders.AnswerAt&&
+        Frame<FilmOrders.AnswerAt+24)
+        for(const auto& P:V.Pulses)
+            if(P.Serial>Before&&P.Kind=="crit"&&!P.Actor&&P.Target==FilmOrders.Threat&&Counter)
+                Note(P.Amount>0,TEXT("counter struck the attacker"));
     if(Old!=V.Phase)
         Report+=FString::Printf(TEXT("phase %d %d kills=%d iron=%d\n"),Frame,int32(V.Phase),V.Kills,V.Iron);
     // The equipped item can describe a damage profile. The sound engine

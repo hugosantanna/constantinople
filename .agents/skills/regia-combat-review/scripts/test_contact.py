@@ -58,6 +58,41 @@ class Review(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Only 1"):
             self.read(occurrence=2)
 
+    def test_warning_and_contact_in_native_window(self):
+        points = "0 0 0 0 0 110 0 0 160 8 0 100 60 0 100 30 0 100 30 2 70 30 2 115 0 0 100 30 0 100"
+        self.rows += ["participant 0 2 Sentinel", "parryCue 0 2 .125 .122 0 0",
+                      "parryCue 1 2 .09 .122 1 0", "guardPose 2 4 2 0 kite " + points]
+        self.result.write_text("\n".join(self.rows), encoding="utf-8")
+        self.run["evidence"]["result_sha256"] = sha256(self.result.read_bytes()).hexdigest()
+        record, images, audio = self.read(focus="guard")
+        feedback = record["feedback"]
+        self.assertEqual([s["status"] for s in feedback["parry"]], ["warning", "open"])
+        row = feedback["catches"][0]["samples"][0]
+        self.assertEqual((row["guard_gap"], row["incoming_gap"], row["drift"]), (0, 2, 0))
+        self.assertGreater(row["origin_gap"], 30)
+        page = "".join(contact.page(record, images, audio))
+        self.assertIn("Guard contact", page)
+        self.assertIn("Sentinel 2", page)
+
+    def test_pose_drift_and_archer(self):
+        points = "0 0 0 0 0 110 0 0 160 8 0 100 60 0 100 30 0 100 30 2 70 30 2 115 0 0 100 30 0 "
+        events = {0: [dict(serial=2, actor=2, target=0, kind="parry")]}
+        lines = ["guardPose 0 2 2 0 None " + points + "99", "guardPose 1 2 2 .033 None " + points + "102"]
+        info = contact.defence.read(lines, [dict(weapon="longsword")]*2, events, {2:"archer"}, 0, 2)
+        rows = info["catches"][0]["samples"]
+        self.assertEqual((rows[0]["guard_gap"], rows[1]["drift"], rows[1]["incoming_gap"]), (1, 3, None))
+
+    def test_ranged_prediction_and_raised_window(self):
+        rows = ["sight 0 5 4 2 .67", "parryCue 1 2 .075 .094 1 1"]
+        info = contact.defence.read(rows, [None]*2, {}, {}, 0, 2)
+        self.assertEqual(info["parry"][0]["status"], "raised")
+        self.assertEqual(info["aim"][0]["contacts"], 4)
+        self.assertIn("Held sight", "".join(contact.defence.panel(info, str, str)))
+        for bad in ["sight 0 1 0 2 .59", "sight 0 1 1 0 nan", "parryCue 1 2 .2 .122 1 0",
+                    "parryCue 0 2 .075 .105 1 2", "guardPose 1 22 1 .03 None " + "0 "*30]:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                contact.defence.read([bad], [None]*2, {}, {}, 0, 2)
+
     def test_received_orders_and_delay(self):
         lines = ["vaultDelay=4", "order 5 None 1 0 0", "order 6 Heavy 0 0 0"]
         states = [{"action": "idle"}] * 7

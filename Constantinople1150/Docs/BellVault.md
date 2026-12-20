@@ -52,7 +52,9 @@ The hound and ferryman move into their long attacks before contact. Their direct
 
 Face the attacker. The small gold shield beside you closes as an attack approaches. When the **Q** or **LT** symbol appears, press and hold guard through contact. The raised shield replaces the key. It takes a timed press to parry. An early guard can still reduce damage, at a cost in stamina. Arrows use their actual direction of flight. The Keeper’s floor attacks require movement or a dodge.
 
-After a parry, release guard and attack before the green strip under your weapon runs out. You have 0.96 seconds. Either a light or a heavy can use the bonus. If an enemy has raised its own shield, step around it or break its guard before committing to a long wind-up.
+After a parry, release guard and attack before the green strip under your weapon runs out. You have 0.96 seconds. The green light-attack prompt beside the resident counts down while you are free to answer. A heavy attack also earns the bonus. If an enemy has raised its own shield, step around it or break its guard before committing to a long wind-up.
+
+Try one tap as the longsword hits. A landed melee attack remembers one follow-up through the remaining recovery. A later tap replaces it. A guard, stagger or roll can interrupt it. A miss keeps the ordinary 210 ms buffer. Holding the button still repeats attacks.
 
 ## Controls
 
@@ -71,10 +73,10 @@ After a parry, release guard and attack before the green strip under your weapon
 | View and zoom | C and the mouse wheel | R3 for angle |
 | Controls and tuning | F1 and F2 | View and L3 |
 | Pause | Esc | Menu |
-
-The right stick keeps the exact line through a body even if another enemy is closer. A narrow miss can pull towards a visible target. Set aim assistance to zero in **F2** for manual shots. When you queue a dodge during a swing you can let go of the movement key before the dodge begins. A counter pressed just before you release guard stays queued for up to 210 ms. Holding guard past a break keeps your weapon down until the guard recovers or you release the button.
 | Return to the street | B | Pause menu |
 | Portuguese or English, sound | P and M | Use keyboard |
+
+The right stick keeps the exact line through a body even if another enemy is closer. A narrow miss can pull towards a visible target. Set aim assistance to zero in **F2** for manual shots. When you queue a dodge during a swing you can let go of the movement key before the dodge begins. A counter pressed just before you release guard stays queued for up to 210 ms. Holding guard past a break keeps your weapon down until the guard recovers or you release the button.
 
 ## Compare one change at a time
 
@@ -111,7 +113,8 @@ $yard = '.\Constantinople1150\District\Tools\Yard.ps1'
 $group = 'Vault' + (Get-Date -Format yyyyMMddHHmmss)
 & $yard -Windows $windows -FirstHill -Group $group -Shot Check
 & $yard -Windows $windows -FirstHill -Group $group -Shot TestVaultDoor -LogicOnly
-& $yard -Windows $windows -FirstHill -Group $group -Shot TestVault -Samples 0_20_58_97_142_313_425_680
+& $yard -Windows $windows -FirstHill -Group $group -Shot TestVault -Samples 0_20_58_97_144_160_313_425_680
+& $yard -Windows $windows -FirstHill -Group $group -Shot VaultPack -VaultWeapon sword -VaultCatch -Samples 55_58_61_63_65_68_69_77_79_86
 .\Develop.cmd VaultBalance -Name $group
 .\Develop.cmd VaultBalance -Name $group -VaultDelay 4
 .\Develop.cmd VaultBalance -Name $group -VaultDelay 8 -Json
@@ -123,5 +126,6 @@ $group = 'Vault' + (Get-Date -Format yyyyMMddHHmmss)
 - **Spacing** in the JSON report counts 30 Hz controller frames in combat, including impact pauses. A frame is packed when three or more living enemies have their feet within 1.35 m of the resident. The peak records the most enemies inside that distance. The streak counts the longest uninterrupted stretch of packed frames. Pairs count incoming hits within six frames of the previous hit, including blocked hits that cost health. Use these to choose a passage to watch. Only a rendered take can show whether scenery, bodies or text obscure an attack.
 - To review shoulder input and the sight, use `Tools/Yard.ps1 -FirstHill -Shot VaultPack -Group AimReview -VaultWeapon longbow -VaultDraw` from the District folder. Supply a new group for each run. Try `bow` or `crossbow` as well. The take holds RB, steers across the pack, releases and returns to normal play. A `sight` row records frame, path count, projected body contacts, shields and draw fraction. Look for a charged sight at frame 50 and a single release by 55. Compare actual hits to the changing positions after release.
 - Add `-VaultMouse` for a right-button take with a scripted screen position. It uses Unreal’s live screen-to-world projection. A `parryCue` row gives the frame, attacker ID, seconds until contact, remaining parry window, whether the timing is open and whether guard is already raised. A change of direction, a dodge or an interruption can invalidate the prediction.
+- **VaultCatch** reads the previous frame’s parry cue, sends Q and overlaps a heavy press with guard. The run must register a parry and a critical counter on the same attacker. The [contact review](BellVaultReview.md#exercise-the-bindings) measures the flash against the shield or weapons in a rendered take.
 - **TestVault** selects a loadout and checks the UI using simulated input. After the start, [the automated player](../District/Source/Regia/DelveWalk.cpp) attacks and chooses the bell. VaultSolo and VaultPack are separate runs. See [the interface journey](../Interface/journeys.json) for the review frames and [fixture notes](../Interface/system.json) for the supplied input.
 - [Player](../District/Source/Regia/DelvePlayer.cpp), [targeting](../District/Source/Regia/DelveMotion.cpp), [opponents](../District/Source/Regia/DelveEnemies.cpp) and [contact](../District/Source/Regia/DelveStrike.cpp) use one simulation at 120 Hz. The HUD, effects, audio and recorder consume the same events. Change the gameplay first, then check that the warning, animation, damage and sound agree.

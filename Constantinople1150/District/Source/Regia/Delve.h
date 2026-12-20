@@ -22,6 +22,7 @@ struct FDelveOrders
 {
     TArray<FDelveInput> Pending;
     int32 Index=0;
+    int32 GuardAt=INDEX_NONE,AnswerAt=INDEX_NONE,Threat=INDEX_NONE;
 
     FDelveInput Submit(FDelveInput Orders)
     {
