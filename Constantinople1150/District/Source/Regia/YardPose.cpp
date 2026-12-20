@@ -511,6 +511,7 @@ struct FSolve
 struct FActing
 {
     FStroke Stroke=Free;
+    double ShortGrip=0.;
     FFooting Footing;
     double Guard=0.,Blow=0.,Hit=0.,Down=0.,Duck=0.,Bash=0.,Charge=0.,Send=0.,Drink=0.,Sip=0.,Tip=0.,Step=0.;
     double Tilt=0.,Look=0.,Arrow=0.,Loose=0.,Reload=0.,Aim=0.;
@@ -1573,6 +1574,9 @@ static void Actions(FSolve& K,const FActing& P,FYardFigure& Figure,const FYardFi
         const double Shift=FMath::Max(P.Charge,P.Drink);
         Left.At.Y+=8.9*FMath::Square(FMath::Sin(UE_DOUBLE_PI*Shift));
     }
+    // Solve the palm farther up the same haft and put the butt back
+    // behind the hand once its actual reach is known.
+    Right.At+=Shaft.GetAxisZ()*P.ShortGrip;
     if((P.Linked||P.Launcher)&&P.Charge<.001&&P.Drink<.001&&(P.Cross||P.Reload<.001))
         Adjust(K,Right,Left);
     else
@@ -1657,7 +1661,8 @@ static void Actions(FSolve& K,const FActing& P,FYardFigure& Figure,const FYardFi
         const double Cut=Figure.Turned?1.-Ramp(Figure.BladeImpact,.13,.49):P.Blow;
         const double Angle=F.Menu&&!P.Linked?-79.:P.Linked?18.:36.-(Heavy?22.*Cut:0.);
         // Cancel only the palm roll to keep the authored cutting edge.
-        Figure.Weapon=FTransform(Lead.GetRotation()*Z(-Angle-LeadRoll),Lead.GetLocation())*World;
+        const auto Rotation=Lead.GetRotation()*Z(-Angle-LeadRoll);
+        Figure.Weapon=FTransform(Rotation,Lead.GetLocation()-Rotation.GetAxisZ()*P.ShortGrip)*World;
     }
 }
 #include "DelveTumble.inl"

@@ -223,6 +223,15 @@ static void VaultCuts(FActing& P,FYardFigure& Figure,const FYardFighter& F,doubl
     const double Close=Overhead&&Figure.OpposingCreature=="sentinel"?
         1.-Ramp(Figure.Gap-Foot.Remaining,111.,167.):0.;
     SeatEdge(Bind,Figure,F,Reverse,Drop,Close);
+    if(Drop&&(Axe||Mace)&&Figure.StrikeGuard.IsSet())
+    {
+        // In a clinch a full-length grip would put the fist beyond
+        // the elbow's reach. Measure from the loaded shoulder in the
+        // common rig, then slide along the wood during the lift.
+        const FVector Shoulder(-10.,23.,120.);
+        const double Slide=FMath::Clamp(.98*(Bind.Grip-Shoulder).Size()-34.,0.,28.);
+        P.ShortGrip=Slide*Beat(Phase,.09,.78,1.08,1.71);
+    }
     if(Overhead)
     {
         // Guide both hands to a moving board together. A live guard
@@ -595,6 +604,11 @@ static void Withdraw(FActing& P,FYardFigure& Figure,const FYardFighter& F,double
             CarryBody(P,From,T,U);
         }
     }
+    // A board can drop or an attack can turn into a roll in one tick.
+    // Keep the hand on the haft through that change and during hit pause.
+    const double Travel=Same?Elapsed*165.:0.;
+    const double PreviousGrip=Same?History.ShortGrip:0.;
+    P.ShortGrip=History.ShortGrip=FMath::Clamp(P.ShortGrip,PreviousGrip-Travel,PreviousGrip+Travel);
     History.Last={P.Stroke,P.Tilt,P.Pivot,P.Brace,P.Shoulder,P.Spread,P.Blow};
     History.Facing=Facing;
     History.Clock=Clock;

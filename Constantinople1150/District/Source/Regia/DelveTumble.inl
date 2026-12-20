@@ -225,6 +225,7 @@ static void Tumble(FSolve& K,const FActing& P,FYardFigure& Figure,const FYardFig
     const auto Rear=K.Contact(true)*K.Current(K.Id("hand_l"));
     Figure.Right=Lead*World;Figure.Left=Rear*World;
     Figure.Shield=Covered?FTransform((Spin*ShieldTurn).GetNormalized(),Rear.GetLocation())*World:Figure.Left;
-    Figure.Weapon=FTransform((Spin*Shaft).GetNormalized(),(P.Bow?Rear:Lead).GetLocation())*World;
+    const auto Rotation=(Spin*Shaft).GetNormalized();
+    Figure.Weapon=FTransform(Rotation,(P.Bow?Rear:Lead).GetLocation()-Rotation.GetAxisZ()*P.ShortGrip)*World;
     Figure.Nocked=false;
 }

@@ -54,6 +54,25 @@ For a reproduction, keep the camera and controls fixed. The reference take on `2
 
 For a late guard change, load the same overhead until the shield actually stops it. Keep the body behind the hilt using distance to the defender’s feet. The shield can travel much farther than a foot in one step. An earlier experiment used the shield point for the hips and visibly snapped the whole torso forward when the guard came down.
 
+### Step inside the axe head
+
+Record a second Pack take with the axe. Repeat with the mace. In a free fight, get close to a Sentinel with its shield up and start an overhead strike. Watch where the palm goes as the head comes down.
+
+~~~powershell
+$weapon = 'axe'
+$group = $weapon + (Get-Date -Format yyyyMMddHHmmss)
+& "$tools\Yard.ps1" -Windows $windows -FirstHill -Group $group -Shot VaultPack -VaultWeapon $weapon -Frames 570 -Step 1 -Width 1280 -Height 720
+$report = "Constantinople1150\District\Checks\Yard\$group\VaultPack\run.json"
+$hits = python -B "$review\strike.py" $report | ConvertFrom-Json
+$hits.contacts | Where-Object { $_.target -in 'shield','breach' } | ForEach-Object {
+    python -B "$review\strike.py" $report --serial $_.serial --text
+}
+~~~
+
+- A held block turns the weapon back. A breach can carry it through the board and kill the defender. Check where the spark starts, even if the shield drops on the next frame.
+- Watch the first grip change during the lift. The butt should emerge behind the hand as the head gets closer to the wrist. The hand can travel up to 28 cm along the wood, at most 5.5 cm per 30 Hz combat step. Hit pause stops that travel.
+- Follow the hand through the next action, including a cancelled blow. On the axe, measuring against the straight line to the bit falsely reports a hand off the shaft. Use the recorded side axis. Extending the same slide to quick horizontal cuts caused an abrupt elbow turn in the first test. Keep those cuts as a control.
+
 ## Inspect a late defence
 
 Use the [balance report](BellVault.md#contributor-checks) to find the loadout that changed. Record an automated fight with the same weapon, mode and delay. A 16:9 take at 30 Hz matches the test viewport. Choose a new group for each attempt.

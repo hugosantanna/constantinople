@@ -33,6 +33,28 @@ def measure(rows, serial=None):
 
 
 class Strike(unittest.TestCase):
+    def test_grip_on_shield_uses_wood_instead_of_axe_bit(self):
+        for weapon, tip in [('axe', '67.2 19 10'), ('mace', '62.8 0 10')]:
+            rows = []
+            for row in fixture(weapon, guard=True):
+                if row.startswith('blade '):
+                    fields = row.split()
+                    fields[14:17] = tip.split()
+                    fields[20:23] = ('18 0 10' if fields[1] == '1' else '-2 3 14').split()
+                    row = ' '.join(fields)
+                if row.startswith('edge '):
+                    f = row.split()[1]
+                    rows.append(f'board {f} 6 1 0 0 10 30 0 10 0 30 10 0 0 40 0 30 10')
+                rows.append(row)
+            report = measure(rows, 6)
+            first, second = report['track'][:2]
+            self.assertEqual((first['grip_slide_cm'], first['grip_off_cm']), (18, 0))
+            self.assertEqual((second['grip_slide_cm'], second['grip_off_cm']), (-2, 5))
+            self.assertEqual(report['contacts'][0]['grip_slide_cm'], 18)
+            self.assertNotIn('grip_slide_cm', measure(fixture(weapon, guard=True))['contacts'][0])
+            with self.assertRaises(ValueError):
+                measure([r.replace('0 0 40 0 30 10', '0 0 40 0 0 10') for r in rows])
+
     def test_broken_guard_needs_same_board_pulse_and_keeps_damage_kind(self):
         rows = []
         for row in fixture(guard=True):
