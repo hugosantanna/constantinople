@@ -112,6 +112,25 @@ Report the package revision, weapon, mode, input device, view and one repeatable
 
 ## Measured playtest
 
+### Roll and cleave
+
+On 20 December 2026 the First Hill development package at `0d083c9d7033e26cd0b087107c59fa6d0123c156` included the quay stable from `059990e`. Compare the preceding combat package at `1551dcb3615139e3ac3e2ae446ff2b30bb85195c`. Each recording used the packaged Windows game, normal tuning, a simulated controller, 1280 × 720 and 30 displayed frames per second. Match actions using [the combat review skill](../../.agents/skills/regia-combat-review/SKILL.md). A new position or opponent can change the swing.
+
+| Moment | Earlier take | Roll and cleave |
+| --- | --- | --- |
+| TestVault, third cut across the sentinel and a second target | Frame 125. The weapon turned 137° and the shoulders 58°. | Frame 131. The weapon turned 201° and the shoulders 122°. Both takes dealt 34 and 48 and reached 194 total damage. |
+| VaultSolo with sword and `-VaultCatch`, first heavy counter | Frame 146. The blade turned 145° and its tip covered 308 cm relative to the moving player. | Frame 150. The blade turned 186° and its tip covered 378 cm. Each counter dealt 68. |
+| TestVault, escape from the Keeper's circle | Frames 374–383. The right shoulder stayed above 120 cm. | Frames 377–393. The socket reached 10.73 cm. Both feet came above the pelvis with shoulders below it at 383–385. The first answering cut landed at 402. |
+| TestVault, last blow | Frame 557 | Frame 617. The resident won two iron with 74.1 life remaining. |
+
+These are sampled changes in direction. They include player turns and say little about a spear thrust. Check the [measurement window](../../.agents/skills/regia-combat-review/SKILL.md#measure-a-loaded-swing), toe positions and full-speed images. The first frame of each of 19 primary longsword contacts placed the locked flash within 0.01 cm of the measured weapon axis at the recorded precision. That check does not cover secondary victims or the full blade surface.
+
+For the close view use `VaultSolo -VaultWeapon longsword -VaultForce -VaultAngle Left`. At 50 the resident rolled diagonally and at 60 buffered a cut. It landed at 75 for 40. The heavy struck at 105 for 70. The sword version at default angle landed the second hit at 92. In a separate `VaultPack -VaultWeapon sword -VaultRecover` take, the resident took 25 from a slam at 210, requested the roll at 214, began at 216, evaded the hound at 219 and blocked the ferryman at 239. The earlier recovery escaped a different attack. Do not present these two recoveries as a matched scene.
+
+**Balance.** All 1,417 native Vault checks passed. With the same automated player and all eleven kits, every encounter ended in victory at zero and four frames of added input delay. Median elapsed combat time across matched victories, including hit pauses, rose 13% in Passage, 16% in Pack and 18% in Solo at zero delay. Median damage taken rose by 15 and 19 in Passage and Pack respectively. Solo's median change was zero. Review damage before moving the speed controls.
+
+At eight frames of delay, 30 of 33 trials ended in victory. The Passage spear guard arrived two frames after the fatal Keeper slam. The Pack spear took a finishing slam during a light attack, with guard arriving a frame late. In Pack the longsword was flanked, interrupted while drinking, then hit in the wind-up. Its final guard arrived two frames late. The scripted pilot sees an earlier state of the fight. A player can choose to defend sooner. Test this with people before changing the guard window.
+
 ### Counter and draw
 
 First Hill Windows development build `dd10a1d847f5b4b42ad4a6d0ff85bafdaf9be6c5` includes city work through `4a1c9c9`. The 140 native objects and 250 inputs matched the compiler records in both targets. The packaged game passed 614 vault checks. The following are recorded inputs at 30 frames per second.

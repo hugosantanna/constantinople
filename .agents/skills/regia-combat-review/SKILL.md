@@ -65,6 +65,24 @@ python -B $tool --before $old --after $report --turns 3 --out Work/Turns.png > W
 
 Set `$old` and `$report` to the earlier and later `run.json` files. Replace `--turns 3` with `--frame 270` for a specific baseline transition. The tool pairs attacks by order, weapon and target, checks the PNG hashes and uses one fixed crop per row. The transition, release and damage samples have separate criteria. Read the JSON for missing rows or substitutes. Seconds refer to displayed frames. Signed milliseconds refer to scheduled contact. Inspect the full recovery before declaring a fix. A return can simply move a snap into the next few frames.
 
+## Measure a loaded swing
+
+Run `python -B .agents/skills/regia-combat-review/scripts/sweep.py $report` on each rendered take. For a clean comparison, match the enemy, weapon, move, hit type and camera. Read the frames listed for the same contact in [strike.py](scripts/strike.py) before attributing a longer path to the animation. Skip comparisons where a different target, turn or shield substantially changes the stroke.
+
+The report considers one leading hit per swing. From a quarter of the way into the wind-up through 60% of the recovery, it finds the weapon directions farthest from the impact direction on either side. `blade_deg` sums the angles between consecutive three-dimensional haft-to-tip directions over that interval. It includes changes of direction and player turns. `tip_cm` removes translation. `world_tip_cm` retains the lunge. Check `stance_deg` and `shoulders_deg` alongside them. A short or interrupted stroke may have no complete interval. Sampling at 30 Hz misses motion between frames. These measurements cannot establish damage reach or force.
+
+Run `python -B -m unittest discover -s .agents/skills/regia-combat-review/scripts -p test_sweep.py` for checks on applied turns, moving roots, missed samples and impact pause.
+
+## Check a dodge
+
+Run `python -B .agents/skills/regia-combat-review/scripts/dodge.py $report` on a rendered take. Add `--before other/run.json` for a pair with the same shot, length, view and Vault options. Compare matching weapons, event types, incoming actions and paths. These controls alone cannot guarantee the same fight. For a stagger recovery look for a `recover` dodge event and check `contact.py --focus recovery` too.
+
+- Frame and combat clock bounds cover observed samples. Check `coverage`, `phase_bounds`, the next action and `exit` before interpreting an interruption. An exit estimate uses the observed phase rate on the combat clock. It cannot prove completion.
+- `path.heading_deg` measures net root travel from +X toward +Y. Walls can redirect travel. The requested heading is unavailable. Boot peaks measure the largest consecutive 3D ankle or toe change in world space and with root translation removed. The latter retains turns. Entry and exit need adjacent stride samples.
+- `inverted_frames` lists frames with both ankles and toes above the pelvis and both shoulders below it. Null means evidence is missing. An empty list means no matching sample. Socket heights in centimetres above the room floor cannot establish mesh contact, gear clearance or motion between samples.
+
+Run `python -B -m unittest discover -s .agents/skills/regia-combat-review/scripts -p test_dodge.py` for fixture checks.
+
 ## Inspect player weapon contact
 
 Use `strike.py` beside `contact.py` and `joints.py`. All three use the Python standard library. These commands read a completed rendered Yard run without starting the game.
