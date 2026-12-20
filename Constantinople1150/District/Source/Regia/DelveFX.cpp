@@ -367,26 +367,53 @@ struct FBrush
             else Circle(Full?Flint:Tide,Spot,12.,3.1,12);
         }
     }
-    void Missile(const FYardShot& S)
+    void Missile(const FYardShot& S,const FDelveView& V)
     {
-        const FVector P=S.Position;
+        FVector P=S.Position;
         const FVector D=S.Velocity.GetSafeNormal(1.e-8,FVector::ForwardVector);
         const FVector R=Side(Forward(D)),Z=FVector::CrossProduct(D,R);
         const EInk Team=S.Owner==0?Tide:Scarlet;
-        const double Tail=FMath::Min(86.,S.Velocity.Size()*FMath::Min(.081f,S.Age));
-        if(S.Spell.IsNone())
+        double Tail=FMath::Min(86.,S.Velocity.Size()*FMath::Min(.081f,S.Age));
+        double Exposed=172.;
+        // The simulation sweeps from the resident's centre. Reveal only
+        // what has cleared the string or casting palm. Ease the transverse
+        // offset away without moving the leading point ahead of that sweep.
+        const auto& Motion=V.Game->Fighters[0].Action;
+        const bool Shaft=S.Spell.IsNone();
+        if(!S.Owner&&S.Distance<142.f&&S.Passed.IsEmpty()&&V.Game->Arms&&Motion.Fired&&
+           (Shaft?(Motion.Kind=="light"||Motion.Kind=="heavy"):(Motion.Kind=="cast"&&Motion.Spell==S.Spell)))
+        {
+            const FVector Seat=V.Game->Arms->Socket(0,Shaft?"nock":"hand");
+            const FVector Sideways=FVector::VectorPlaneProject(Seat-P,D);
+            const double Blend=1.-FMath::SmoothStep(36.,142.,double(S.Distance));
+            const FVector Start=P+Sideways*Blend;
+            if(Sideways.SizeSquared()<71.*71.&&DelveGround::Clear(Origin,P,Start,2.)&&
+               DelveGround::Clear(Origin,Seat,Start,2.))
+            {
+                Exposed=FVector::DotProduct(P-Seat,D);
+                if(Exposed<=.5)
+                {
+                    if(!Shaft)Shine(Seat,Element(S.Spell,Team),3.);
+                    return;
+                }
+                P=Start;
+                Tail=FMath::Min(Tail,Exposed);
+            }
+        }
+        if(Shaft)
         {
             const bool Bolt=S.Weapon=="crossbow"||S.Weapon=="bolt";
             const double H=YardForge::Length(Bolt?"bolt":"arrow");
             // The swept position is the leading end. Use the authored
             // half-length twice so the tip cannot pierce a wall early.
-            const FVector Nock=P-D*(2.*H),Tip=P;
-            const double TrailLength=FMath::Min(Tail,FMath::Max(0.,S.Distance-2.*H));
+            const double Length=FMath::Min(2.*H,Exposed);
+            const FVector Nock=P-D*Length,Tip=P;
+            const double TrailLength=FMath::Min(Tail,FMath::Max(0.,FMath::Min(Exposed,double(S.Distance))-2.*H));
 
             const bool Piercing=S.Kind=="piercing",Breach=S.Kind=="breach";
             Chip(Team,Nock,Tip,Breach?3.12:2.12);
-            Chip(Flint,Tip-D*(Breach?18.:13.),Tip,Breach?6.:4.12);
-            if(Piercing)
+            Chip(Flint,Tip-D*FMath::Min(Length,Breach?18.:13.),Tip,Breach?6.:4.12);
+            if(Piercing&&Length>=32.)
             {
                 // The centre line continues through the first two targets.
                 const double Strength=1.-.23*S.Passed.Num();
@@ -394,18 +421,18 @@ struct FBrush
                 for(double A:{-1.,1.})
                     Chip(Team,Tip-D*32.+R*(A*7.*Strength),Tip-D*12.,1.54);
             }
-            if(Breach)
+            if(Breach&&Length>=18.)
                 for(double A:{-1.,1.})
                     Chip(Honey,Tip-D*18.+R*(A*5.),Tip-D*12.,2.41);
-            for(double A:{-1.,1.})
+            if(Length>=16.)for(double A:{-1.,1.})
                 Quad(Team,Nock,Nock+R*(A*5.),Nock+D*10.+R*(A*3.5),Nock+D*16.);
             if(TrailLength>1.)Chip(Team,Nock-D*TrailLength,Nock,1.73);
             return;
         }
         const EInk Ink=Element(S.Spell,Team);
         const double Size=FMath::Clamp(double(S.Radius),6.,14.);
-        Chip(Ink,P-D*(Size+Tail*.74),P+D*Size,Size);
-        Chip(Flint,P-D*(Size*.67),P+D*(Size*1.33),Size*.59);
+        Chip(Ink,P-D*FMath::Min(Exposed,Size+Tail*.74),P+D*Size,Size);
+        Chip(Flint,P-D*FMath::Min(Exposed,Size*.67),P+D*(Size*1.33),Size*.59);
         // Hostile projectiles split into a forked tail. Friendly missiles
         // carry a single winding tracer with a blue-white spear point.
         const int32 Count=S.Owner==0?1:2;
@@ -912,7 +939,7 @@ struct FBrush
         if(Active)for(const auto& Path:V.Sights)Sight(Path,Hero);
         Weapons(V,Hero,Joints);
         if(Active&&V.Moving)Destination(V.Destination,V.Destination-Hero.Feet,V.Clock);
-        for(const auto& S:V.Game->Shots)Missile(S);
+        for(const auto& S:V.Game->Shots)Missile(S,V);
         Rills(V);
         if(Active)for(const auto& E:V.Enemies)
         {

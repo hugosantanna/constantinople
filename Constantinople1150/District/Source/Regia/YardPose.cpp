@@ -334,6 +334,7 @@ struct FActing
     FFooting Footing;
     double Guard=0.,Blow=0.,Hit=0.,Down=0.,Duck=0.,Bash=0.,Charge=0.,Send=0.,Drink=0.,Sip=0.,Tip=0.,Step=0.;
     double Tilt=0.,Look=0.,Arrow=0.,Loose=0.,Reload=0.,Aim=0.;
+    double Delivery=-1.; // Vault wind-up 0..1, release to recovery 1..2
     double Coil=0.,Check=0.,Spread=0.,Outside=0.,Pivot=0.;
     bool Linked=false,Launcher=false,Bow=false,Cross=false;
 };
@@ -843,6 +844,49 @@ static void VaultCuts(FActing& P,const FYardFigure& Figure,const FYardFighter& F
     }
 }
 
+// Transfer pressure between the planted feet. Let the pelvis lead the
+// shoulder, leaving the grip and the line of aim quiet during a held shot.
+static void VaultDelivery(FActing& P,const FYardFighter& F)
+{
+    const double T=P.Delivery;
+    auto& S=P.Stroke;
+    if(F.Action.Kind=="reload")
+    {
+        const double Haul=Beat(T,.23,.64,.67,.97);
+        S.Hips+=FVector(3.,4.,-7.8)*P.Reload+FVector(-4.,-6.,3.)*Haul;
+        S.Yaw+=14.*P.Reload-9.*Haul;
+        S.Lean-=7.*Haul;
+        P.Tilt+=4.*P.Reload-6.*Haul;
+        P.Pivot+=5.*P.Reload-8.*Haul;
+        return;
+    }
+    const double Load=Beat(T,0.,.35,.42,.89);
+    const double Follow=Beat(T,1.,1.24,1.31,1.86);
+    if(F.Action.Kind=="cast")
+    {
+        // The bow occupies the left hand. Mirror the drive through the
+        // opposite shoulder when the spell leaves the right palm.
+        const double Side=P.Bow?-1.:1.;
+        const bool Mend=F.Action.Spell=="mend",Storm=F.Action.Spell=="storm";
+        const double Reach=P.Send*(Mend?.27:Storm?.62:1.);
+        S.Hips+=FVector(Side*(2.8*Load-1.9*Reach),-3.1*Load+4.8*Reach+1.85*Follow,
+                        -5.*Load+(Storm?2.1:-2.7)*Reach-2.4*Follow);
+        S.Yaw+=Side*(-13.*Load+17.*Reach+3.4*Follow);
+        S.Lean+=3.4*Load+(Storm?-8.:6.2)*Reach+3.8*Follow;
+        P.Tilt+=Side*(3.9*Load-4.2*Reach+1.7*Follow);
+        P.Pivot+=Side*(-4.1*Load+4.6*Reach-1.9*Follow);
+        P.Look+=(Mend?13.:Storm?-11.:1.4)*P.Send;
+        return;
+    }
+    const double Press=P.Aim,DrawWeight=P.Cross&&F.Action.Kind=="light"?.38:1.;
+    S.Hips+=FVector(-2.8,-3.4,-4.2)*(Load*DrawWeight)+FVector(1.2,2.1,-1.2)*Press+
+        (P.Cross?FVector(-1.2,-1.9,-1.2):FVector(1.7,2.3,-2.1))*Follow;
+    S.Yaw+=DrawWeight*(6.8*Load+3.1*Press)+(P.Cross?-4.8:5.1)*Follow;
+    S.Lean+=DrawWeight*(4.7*Load+(P.Cross?2.4:-1.8)*Press)+(P.Cross?-2.75:1.4)*Follow;
+    P.Pivot+=DrawWeight*(5.4*Load-2.3*Press)+1.8*Follow;
+    P.Tilt+=DrawWeight*(3.1*Load-1.45*Press)+2.2*Follow;
+}
+
 static FActing Plan(FYardFigure& Figure,const FYardFighter& F,float Dt)
 {
     FActing P;
@@ -980,6 +1024,31 @@ static FActing Plan(FYardFigure& Figure,const FYardFighter& F,float Dt)
         S.Lean=4.+3.*P.Aim+P.Reload*16.;
     }
     else Figure.Nocked=false;
+    if(Figure.VaultPlayer&&!F.Menu)
+    {
+        if(A.Kind=="cast")
+        {
+            P.Delivery=Before+After;
+            P.Charge=Beat(P.Delivery,0.,.67,1.18,2.);
+            P.Send=Beat(P.Delivery,.31,1.,1.23,1.98);
+        }
+        else if(P.Cross&&A.Kind=="reload")
+        {
+            P.Delivery=T;
+            P.Reload=Beat(T,0.,.23,.668,1.);
+            S.Lean=4.+16.*P.Reload;
+        }
+        else if(P.Launcher&&Attack)
+        {
+            // Held shots freeze half a simulation tick before contact.
+            // Use the live draw once, then follow the authoritative release.
+            P.Delivery=FMath::Max(Before,FMath::Clamp(double(F.Draw),0.,1.))+After;
+            P.Aim=Beat(P.Delivery,0.,P.Cross?1.:.84,1.13,1.98);
+            if(P.Bow)P.Arrow=Ramp(P.Delivery,.06,1.)*(1.-P.Loose);
+            S.Yaw=P.Bow?FMath::Lerp(12.,48.,P.Aim):FMath::Lerp(13.,21.,P.Aim);
+            S.Lean=4.+3.*P.Aim;
+        }
+    }
     if(P.Bow&&(P.Charge>.07||P.Drink>.07))Figure.Nocked=false;
     Figure.Draw=P.Arrow;
     const double Gait=Figure.Gait*2.*UE_DOUBLE_PI;
@@ -1024,6 +1093,7 @@ static FActing Plan(FYardFigure& Figure,const FYardFighter& F,float Dt)
         S.Bearing-=Clear*Ready*21.;
         S.Grip.X-=Clear*Ready*2.7;
     }
+    if(P.Delivery>=0.)VaultDelivery(P,F);
     Transfer(P,Figure,F,Before,After);
     VaultCuts(P,Figure,F,Before,After);
     if(F.Menu)
@@ -1131,7 +1201,7 @@ static void Adjust(FSolve& K,FGrip& Right,FGrip& Left)
 }
 
 static void Archery(const FSolve& K,const FActing& P,const FYardFighter& F,
-                    FGrip& Right,FGrip& Left,FQuat& Weapon)
+                    FGrip& Right,FGrip& Left,FQuat& Weapon,bool Vault)
 {
     const double T=P.Aim;
     const double Lift=P.Reload;
@@ -1139,11 +1209,21 @@ static void Archery(const FSolve& K,const FActing& P,const FYardFighter& F,
     // Rest the bow or stock below the seal in the equipment view.
     const double Low=64.*P.Down+17.*P.Duck+6.*P.Hit+(F.Menu?10.:0.);
     const double Bounce=FMath::Sin(2.4*F.Clock+F.Side)*.6*(1.-T);
+    const double Phase=F.Action.Kind=="cast"?-1.:P.Delivery;
     if(P.Cross)
     {
+        const double Kick=Beat(Phase,1.,1.18,1.22,1.67);
+        const double Pad=Phase>=0.?T:0.;
+        const double Haul=F.Action.Kind=="reload"?Beat(Phase,.23,.64,.67,.97):0.;
         Weapon=Z(-14.*(1.-T)-12.*Lift)*X(-17.*(1.-T)+9.*Lift+8.*Guard+Bounce)*Y(-17.*Lift);
+        if(Kick>0.)Weapon=Weapon*X(3.6*Kick)*Y(2.4*Kick);
         Right={FVector(-21.+4.*T,42.+5.*Guard-4.*Lift,115.+20.4*T-Low-7.*Lift+Bounce)*K.Scale,
                Weapon*X(-78.)*Z(-21.),33.,1.};
+        // Keep a bend in the support elbow while winding or freeing
+        // the palm. An overextended stock snaps the shoulder back on return.
+        if(Vault)Right.At+=FVector(4.,-7.8,5.3)*(K.Scale*(1.-T)*(1.-Lift));
+        if(Phase>=0.)Right.At+=FVector(3.*Pad-2.*Haul,-6.*Pad-2.4*Kick-5.*Lift,
+            (F.Action.Kind=="light"?-11.:2.1)*Pad+1.4*Kick+3.*Haul)*K.Scale;
         Left={Right.At+Weapon.RotateVector(FVector(0.,13.6,0.)),
               Weapon*X(-89.)*Z(121.),8.,1.};
         if(Lift>0.)
@@ -1152,7 +1232,8 @@ static void Archery(const FSolve& K,const FActing& P,const FYardFighter& F,
             Left.Towards({At,Weapon*Y(-80.)*Z(31.),-12.,.88},Lift);
             // Bring the free wrist around the stock and under the cocked cord.
             const double Arc=FMath::Square(FMath::Sin(UE_DOUBLE_PI*Lift));
-            Left.At+=Weapon.RotateVector(P.Arrow>.6?FVector(12.,-14.,-1.):FVector(14.,0.,2.3))*Arc;
+            const auto Reach=P.Arrow>.6?FVector(12.,Phase>=0.?-5.:-14.,-1.):FVector(14.,0.,2.3);
+            Left.At+=Weapon.RotateVector(Reach)*Arc;
             Left.Close-=.36*Arc;
         }
         return;
@@ -1162,11 +1243,26 @@ static void Archery(const FSolve& K,const FActing& P,const FYardFighter& F,
     // The right thumb follows the actual centre of the moving bowstring.
     Weapon=F.Menu?Z(-24.)*X(-5.+Bounce)*Y(37.):
         Z(13.*(1.-T)-11.*Lift)*X(6.7*(1.-T)+6.7*Lift+Bounce)*Y(14.-10.*T+5.5*Lift+14.*Guard);
+    const double Rise=Beat(Phase,.04,.47,.56,.98);
+    const double Settle=Beat(Phase,1.09,1.43,1.51,1.98);
+    if(Phase>=0.)Weapon=Weapon*X(4.*Rise-6.5*Settle)*Y(8.*Rise-9.*Settle);
     Left={FVector(F.Menu?14.:-4.6-13.9*T,53.3+18.4*T,117.4+30.9*T-14.*Lift+Bounce-Low-(F.Menu?10.:0.))*K.Scale,
           Weapon*Z(-18.),-37.-18.*T,1.};
+    if(Phase>=0.)Left.At+=FVector(-.73*T-1.1*Rise,-1.2*T+2.6*Rise,5.4*Rise-1.5*T-4.*Settle)*K.Scale;
     const auto Nock=Left.At+Weapon.RotateVector(YardForge::Nock(F.Weapon(),Draw));
     Right={Nock+Weapon.RotateVector(FVector(-1.33,.23,-.73)),Weapon*Y(8.)*Z(21.),
            2.-5.*T,.94};
+    if(Phase>=0.)
+    {
+        // Continue along the cheek as the fingers open. Vault bows have
+        // no reload action. Circle back to the serving before the next draw.
+        const double Slip=Beat(Phase,1.,1.2,1.26,1.82);
+        Right.At+=FVector(-2.9*Slip-6.2*Settle,-4.7*Slip+7.6*Settle,1.6*Slip-2.8*Settle)*K.Scale;
+        Right.Turn=Right.Turn*Y(-12.*Slip)*Z(-6.*Settle);
+        Right.Roll+=5.*Slip;
+        Right.Close-=.74*Beat(Phase,1.,1.12,1.49,1.94);
+        return;
+    }
     const double Fly=P.Loose*T;
     if(Fly>0.)
     {
@@ -1189,7 +1285,7 @@ static void Actions(FSolve& K,const FActing& P,FYardFigure& Figure,const FYardFi
         X(-19.)*Y(-7.)*Z(-23.-11.*Counter),-17.,.67};
     const bool Covered=!F.Shield().IsNone()&&!P.Linked&&!P.Launcher;
     FQuat Object=Right.Turn;
-    if(P.Launcher)Archery(K,P,F,Right,Left,Object);
+    if(P.Launcher)Archery(K,P,F,Right,Left,Object,Figure.VaultPlayer&&!F.Menu);
     else if(P.Linked)
     {
         Left={Right.At-Shaft.GetAxisZ()*(25.5+P.Spread),Shaft*Z(S.RearRoll),S.RearSwivel,1.};
@@ -1239,17 +1335,42 @@ static void Actions(FSolve& K,const FActing& P,FYardFigure& Figure,const FYardFi
         const double T=P.Send;
         const bool Mend=F.Action.Spell=="mend",Storm=F.Action.Spell=="storm";
         const FVector Target=Mend?FVector(4.,30.,132.):Storm?FVector(6.,33.,172.):FVector(4.,66.,130.);
-        const auto Palm=FGrip{FMath::Lerp(FVector(22.,35.,109.),Target,T)*K.Scale,
+        auto Palm=FGrip{FMath::Lerp(FVector(22.,35.,109.),Target,T)*K.Scale,
             X(-14.-32.*T)*Y(-24.+16.*T)*Z(-41.),-17.-9.*T,.18};
+        if(P.Delivery>=0.)
+        {
+            const bool Ward=F.Action.Spell=="ward",Spark=F.Action.Spell=="spark";
+            const double Side=P.Bow?-1.:1.,Reach=Beat(P.Delivery,.18,.64,.68,1.);
+            const double Carry=Beat(P.Delivery,1.,1.31,1.4,1.92);
+            const bool Frost=F.Action.Spell=="frost";
+            const FVector End=Mend?FVector(4.,33.,132.):Storm?FVector(13.,35.,177.):
+                Ward?FVector(12.,48.,148.):Spark?FVector(5.,61.,125.):
+                Frost?FVector(9.,63.,128.):FVector(6.,65.,135.);
+            Palm.At=(FMath::Lerp(FVector(20.,32.,113.),End,T)+
+                FVector(9.*Reach+(Frost?-6.:5.)*Carry,4.*Reach+(Storm?16.:3.)*Carry,
+                        (Frost?13.:6.)*Reach+(Storm?-8.:Mend||Frost?-4.:3.)*Carry))*K.Scale;
+            Palm.At.X*=Side;
+            Palm.Turn=X(-12.-(Ward?49.:Mend?12.:31.)*T+11.*Carry)*
+                Y(Side*(-29.+26.*T+19.*Carry))*Z(Side*(-42.+19.*Reach-8.*T));
+            Palm.Roll=Side*(-15.-7.*T+9.*Carry);
+            Palm.Close=.53-(Mend?.24:.46)*Ramp(P.Delivery,.48,1.);
+        }
         if(P.Bow)
         {
-            Right.Towards({FVector(-Palm.At.X,Palm.At.Y,Palm.At.Z),X(-32.)*Z(23.),21.,.19},P.Charge);
+            if(P.Delivery>=0.)Right.Towards(Palm,P.Charge);
+            else Right.Towards({FVector(-Palm.At.X,Palm.At.Y,Palm.At.Z),X(-32.)*Z(23.),21.,.19},P.Charge);
             Object=Blend(Object,Z(-21.)*X(11.)*Y(-19.),P.Charge);
-            Left.Towards({FVector(32.,46.,112.)*K.Scale,Object*Z(-18.),-26.,1.},P.Charge);
+            Left.Towards({FVector(P.Delivery>=0.?24.:32.,46.,112.)*K.Scale,Object*Z(-18.),-26.,1.},P.Charge);
         }
         else
         {
             Left.Towards(Palm,P.Charge);
+            if(P.Cross&&P.Delivery>=0.)
+            {
+                Object=Blend(Object,Z(14.)*X(-25.),P.Charge);
+                Right.At+=FVector(-7.,-3.,-3.)*(K.Scale*P.Charge);
+                Right.Turn=Object*X(-78.)*Z(-21.);
+            }
             if(!P.Cross)Right.Towards({FVector(-31.,36.,124.)*K.Scale,
                 Z(9.)*X(-18.-21.*T)*Z(-17.),17.,1.},P.Charge);
         }
