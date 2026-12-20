@@ -208,9 +208,13 @@ void FDelve::Play(const FDelveInput& Frame,float Dt,float Aspect)
     if(Tune.Open)
     {
         VisualStep=0;
+        const float Before=Tune.Bearing();
         Tune.Change(Frame.Row,Frame.Nudge,Frame.PickRow,Frame.Default);
         V.Numbers=Tune.Digits;
         V.Compact=Tune.Compact!=0;
+        // Show the chosen side while paused. The next input already
+        // has the right axes and the mouse ray starts in this view.
+        if(Before!=Tune.Bearing())Viewpoint(0.f,Aspect);
         return;
     }
     if(Frame.Help){V.Help=!V.Help;Cancel();}

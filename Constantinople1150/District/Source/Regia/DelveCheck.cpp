@@ -133,13 +133,33 @@ bool FDelve::Verify(FString& Report)
     Expect(!V.Compact&&D.Tune.Focus==8&&At==Game.Clock,TEXT("detailed combat HUD without advancing time"));
     Modify.PickRow=9;D.Play(Modify,1.f/30);
     Expect(D.Tune.TrackAction==0&&D.Tune.Focus==9&&At==Game.Clock,TEXT("choose fixed player framing"));
+    Modify.Nudge=1;
+    for(int32 Look:{1,2,3})
+    {
+        D.Play(Modify,1.f/30);
+        const float Bearing=Look==2?22.f:Look==3?-22.f:0.f;
+        const FRotator Plane(0.,Bearing,0.);
+        FDelveInput Screen;
+        Screen.Move=FVector::ForwardVector;
+        Screen.Stick=.67*FVector::RightVector;
+        const FVector Mouse(123.,-456.,10.);
+        const FVector AimRay=Mouse.GetSafeNormal();
+        Screen.Cursor=Mouse;Screen.Ray=AimRay;
+        Screen.FromView(D.Tune.Bearing());
+        Expect(D.Tune.TrackAction==Look&&Game.View.Yaw==Bearing&&At==Game.Clock&&
+            Screen.Move.Equals(Plane.Vector(),.00001)&&
+            Screen.Stick.Equals(Plane.RotateVector(.67*FVector::RightVector),.00001)&&
+            Screen.Cursor==Mouse&&Screen.Ray==AimRay,TEXT("only live screen axes turn with a paused diagonal"));
+    }
+    Modify.Nudge=-1;
     Modify.PickRow=D.Tune.Pick(810,760,401,567).Row;
     D.Play(Modify,1.f/30);
     Expect(D.Tune.Focus==10&&D.Tune.Outline==70&&At==Game.Clock,TEXT("tune the outline over a paused fight"));
     for(int32 I=0;I<9;++I)D.Play(Modify,1.f/30);
     Expect(!D.Tune.Outline,TEXT("outline can be disabled"));
     Modify.Default=true;D.Play(Modify,1.f/30);
-    Expect(D.Tune.Speed==100&&V.Numbers==2&&V.Compact&&D.Tune.TrackAction&&D.Tune.Outline==80&&D.CloseOverlay(),
+    Expect(D.Tune.Speed==100&&V.Numbers==2&&V.Compact&&D.Tune.TrackAction==1&&
+        Game.View.Yaw==0.&&D.Tune.Outline==80&&D.CloseOverlay(),
         TEXT("restore session defaults"));
     V.Phase=EDelvePhase::Fight;
     Expect(DelveHUD::Pick(V,1160,760,161,707)=="slot1"&&DelveHUD::Pick(V,1160,760,329,707)=="slot3"&&
@@ -1403,12 +1423,13 @@ bool FDelve::Verify(FString& Report)
     }
     // Project the two bodies, including the Keeper's crown. Check how
     // much vertical space is left for interface and floor markings.
+    for(int32 Look:{1,2,3})
     for(float Aspect:{4.f/3,16.f/9,21.f/9})
     for(int32 Angle=0;Angle<3;++Angle)
     for(float AtZoom:{0.f,.45f,1.f})
     for(int32 Side:{-1,1})
     {
-        D.Zoom=AtZoom;
+        D.Zoom=AtZoom;D.Tune.TrackAction=Look;
         D.Reset(EDelveMode::Solo,"bow");D.Start();D.Camera=Angle;
         if(Side<0)Swap(H.Feet,D.Foes[0].Body.Feet);
         for(int32 N=0;N<80;++N)D.Viewpoint(1.f/30,Aspect);
@@ -1420,25 +1441,86 @@ bool FDelve::Verify(FString& Report)
             const double Depth=FVector::DotProduct(To,Ahead);
             const double Tangent=FMath::Tan(FMath::DegreesToRadians(.5*Game.Lens));
             const double Y=.5-.5*Aspect*FVector::DotProduct(To,UpAxis)/(Depth*Tangent);
-            return Depth>0&&Y>Low&&Y<High;
+            const double X=.5+.5*FVector::DotProduct(To,Game.View.RotateVector(FVector::RightVector))/(Depth*Tangent);
+            return Depth>0&&Y>Low&&Y<High&&X>.02&&X<.98;
         };
         const auto& Guardian=D.Foes[0];
         Expect(Fits(H.Feet)&&Fits(H.Feet+FVector(0,0,192))&&Fits(Guardian.Body.Feet)&&
             Fits(Guardian.Body.Feet+FVector(0,0,Guardian.Info.Height+26)),
-            FString::Printf(TEXT("ranged duel clear of HUD pitch=%d aspect=%.2f zoom=%.2f side=%d"),
-                Angle,Aspect,AtZoom,Side));
+            FString::Printf(TEXT("ranged duel clear of HUD pitch=%d aspect=%.2f zoom=%.2f side=%d view=%d"),
+                Angle,Aspect,AtZoom,Side,Look));
         const auto Edge=H.Feet+FVector(-188.*Side,0.,0.);
-        Expect(Fits(Edge,.02,.99),FString::Printf(TEXT("storm escape visible pitch=%d aspect=%.2f zoom=%.2f side=%d"),
-            Angle,Aspect,AtZoom,Side));
+        Expect(Fits(Edge,.02,.99),FString::Printf(TEXT("storm escape visible pitch=%d aspect=%.2f zoom=%.2f side=%d view=%d"),
+            Angle,Aspect,AtZoom,Side,Look));
+    }
+    // With a diagonal at the far corner, the room stops following the
+    // pair before the hero can. Check a close bind at both ends of the
+    // room, including a turn to face away from the Keeper.
+    for(int32 Look:{1,2,3})
+    for(float Aspect:{4.f/3,16.f/9,21.f/9})
+    for(int32 Angle=0;Angle<3;++Angle)
+    for(int32 LongSide:{-1,1})
+    for(int32 Wall:{-1,1})
+    {
+        D.Zoom=1.f;D.Tune.TrackAction=Look;
+        D.Reset(EDelveMode::Solo,"sword");D.Start();D.Camera=Angle;
+        H.Feet=V.Centre+FVector(1136.*LongSide,886.*Wall,0.);
+        auto& Warden=D.Foes[0];
+        Warden.Body.Feet=H.Feet-FVector(98.*LongSide,34.*Wall,0.);
+        V.Aim=FVector(LongSide,Wall,0.).GetSafeNormal2D();
+        for(int32 N=0;N<60;++N)D.Viewpoint(1.f/30,Aspect);
+        const double HalfHeight=FMath::Tan(FMath::DegreesToRadians(.5*Game.Lens))/Aspect;
+        auto BelowBanner=[&](FVector At,double Height)
+        {
+            for(double HeightAt:{0.,Height})
+            {
+                const auto VPos=Game.View.UnrotateVector(At+FVector(0,0,HeightAt)-Game.Eye);
+                if(VPos.X<=0.)return false;
+                const double Y=.5-.5*VPos.Z/(HalfHeight*VPos.X);
+                if(Y<.13||Y>.86)return false;
+            }
+            return true;
+        };
+        // A ray through the chest has a different floor intersection
+        // at each bearing. It must still identify the same defender.
+        const auto Ray=(Warden.Body.Feet+FVector(0,0,118)-Game.Eye).GetSafeNormal();
+        D.Keys.Ray=Ray;V.Pointer=true;
+        D.Keys.Cursor=Game.Eye+Ray*((V.Centre.Z-Game.Eye.Z)/Ray.Z);
+        Expect(BelowBanner(H.Feet,192)&&BelowBanner(Warden.Body.Feet,Warden.Info.Height+26)&&
+            D.Pick()==Warden.Info.Id,
+            FString::Printf(TEXT("corner shield, crown and click pitch=%d aspect=%.2f xy=%d,%d view=%d"),
+                Angle,Aspect,LongSide,Wall,Look));
+    }
+    // The shallow diagonal used to crop a playable escape behind the
+    // resident at this end of the aisle. Check both storm diameters,
+    // including the larger one available to the awakened Keeper.
+    for(int32 Look:{1,2,3})
+    for(float Aspect:{4.f/3,16.f/9,21.f/9})
+    for(int32 Angle=0;Angle<3;++Angle)
+    for(double Side:{-1.,1.})
+    for(double Distance:{188.,224.})
+    {
+        D.Zoom=1.f;D.Tune.TrackAction=Look;
+        D.Reset(EDelveMode::Solo,"sword");D.Start();D.Camera=Angle;
+        H.Feet=V.Centre+FVector(-690.,850.*Side,0.);
+        D.Foes[0].Body.Feet=H.Feet+FVector(Distance>200.?335.:385.,0.,0.);
+        V.Aim=FVector::ForwardVector;
+        for(int32 N=0;N<60;++N)D.Viewpoint(1.f/30,Aspect);
+        const auto FarEdge=Game.View.UnrotateVector(H.Feet+FVector(-Distance,0.,2.)-Game.Eye);
+        const double Width=FarEdge.X*FMath::Tan(FMath::DegreesToRadians(.5*Game.Lens));
+        Expect(Width>0.&&FMath::Abs(FarEdge.Z)*Aspect<.96*Width&&FMath::Abs(FarEdge.Y)<.96*Width,
+            FString::Printf(TEXT("aisle escape pitch=%d aspect=%.2f side=%.0f reach=%.0f view=%d"),
+                Angle,Aspect,Side,Distance,Look));
     }
     // Follow a charged longbow without losing the player or the far
     // contact. Test both ends of the line as the camera eases into place.
+    for(int32 Look:{1,2,3})
     for(float Aspect:{4.f/3,16.f/9,21.f/9})
     for(int32 Angle=0;Angle<3;++Angle)
     for(float AtZoom:{0.f,.45f,1.f})
     for(int32 Side:{-1,1})
     {
-        D.Zoom=AtZoom;D.Camera=Angle;
+        D.Zoom=AtZoom;D.Camera=Angle;D.Tune.TrackAction=Look;
         Setup("longbow");
         const double Range=AtZoom==1.f?810.:1080.;
         const double Half=Side*Range*.5;
@@ -1461,7 +1543,9 @@ bool FDelve::Verify(FString& Report)
                 const double Y=.5-.5*Aspect*Up/(Depth*FMath::Tan(FMath::DegreesToRadians(.5*Game.Lens)));
                 if(Base.Equals(H.Feet)){LowHero=FMath::Min(LowHero,Y);HighHero=FMath::Max(HighHero,Y);}
                 else {LowTarget=FMath::Min(LowTarget,Y);HighTarget=FMath::Max(HighTarget,Y);}
-                if(Depth<=0||Y<.08||Y>.875)return false;
+                const double X=.5+.5*FVector::DotProduct(To,Game.View.RotateVector(FVector::RightVector))/
+                    (Depth*FMath::Tan(FMath::DegreesToRadians(.5*Game.Lens)));
+                if(Depth<=0||Y<.08||Y>.875||X<.04||X>.96)return false;
             }
             return true;
         };
@@ -1481,8 +1565,8 @@ bool FDelve::Verify(FString& Report)
             InFrame&=Visible(H.Feet)&&Visible(FarArcher.Feet);
         }
         Expect(Charged&&InFrame&&V.Combo==1,
-            FString::Printf(TEXT("held longbow %d/%.2f/%.2f/%d hero=%.3f..%.3f target=%.3f..%.3f charge=%d hits=%d phase=%d"),
-                Angle,Aspect,AtZoom,Side,LowHero,HighHero,LowTarget,HighTarget,int32(Charged),V.Combo,int32(V.Phase)));
+            FString::Printf(TEXT("held longbow %d/%.2f/%.2f/%d view=%d hero=%.3f..%.3f target=%.3f..%.3f charge=%d hits=%d phase=%d"),
+                Angle,Aspect,AtZoom,Side,Look,LowHero,HighHero,LowTarget,HighTarget,int32(Charged),V.Combo,int32(V.Phase)));
     }
     D.Camera=0;D.Zoom=.45f;
     Setup("longbow");D.Spawn("archer",608,0,.61f);

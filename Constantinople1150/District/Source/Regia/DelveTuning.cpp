@@ -21,7 +21,7 @@ static const FKnob Options[]={
     {&FDelveTuning::Shake,0,150,10,TEXT("Camera shake"),TEXT("Tremor da câmera")},
     {&FDelveTuning::Digits,0,2,1,TEXT("Damage numbers"),TEXT("Números de dano")},
     {&FDelveTuning::Compact,0,1,1,TEXT("Combat HUD"),TEXT("Interface de combate")},
-    {&FDelveTuning::TrackAction,0,1,1,TEXT("Combat camera"),TEXT("Câmera de combate")},
+    {&FDelveTuning::TrackAction,0,3,1,TEXT("Combat camera"),TEXT("Câmera de combate")},
     {&FDelveTuning::Outline,0,100,10,TEXT("Player outline in crowds"),TEXT("Contorno na multidão")}
 };
 static_assert(UE_ARRAY_COUNT(Options)==FDelveTuning::Count);
@@ -109,7 +109,12 @@ void FDelveTuning::Draw(AHUD& Hud,UCanvas& Canvas,const FDelveView& V)const
         if(Knob.Field==&FDelveTuning::Compact)
             P.Mid(Value?T(TEXT("Compact"),TEXT("Compacta")):T(TEXT("Detailed"),TEXT("Detalhada")),X+538,At,20,Ivory,252);
         else if(Knob.Field==&FDelveTuning::TrackAction)
-            P.Mid(Value?T(TEXT("Adaptive"),TEXT("Adaptável")):T(TEXT("Player"),TEXT("Jogador")),X+538,At,20,Ivory,252);
+        {
+            const auto* Label=Value==3?T(TEXT("Right diagonal"),TEXT("Diagonal direita")):
+                Value==2?T(TEXT("Left diagonal"),TEXT("Diagonal esquerda")):
+                Value==1?T(TEXT("Adaptive"),TEXT("Adaptável")):T(TEXT("Player"),TEXT("Jogador"));
+            P.Mid(Label,X+538,At,20,Ivory,252);
+        }
         else if(Knob.Field==&FDelveTuning::Digits)
         {
             const auto* Label=Value==2?T(TEXT("All"),TEXT("Todos")):Value==1?

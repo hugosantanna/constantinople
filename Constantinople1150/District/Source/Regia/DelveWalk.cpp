@@ -125,6 +125,16 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
         FParse::Value(FCommandLine::Get(),TEXT("VaultDelay="),Delay);
         if(Delay==4||Delay==8)FilmOrders.Pending.SetNum(Delay);
         Report+=FString::Printf(TEXT("vaultDelay=%d\n"),FilmOrders.Pending.Num());
+        FString Oblique;
+        if(FParse::Value(FCommandLine::Get(),TEXT("VaultAngle="),Oblique))
+        {
+            const auto Label=Oblique.ToLower();
+            if(Label=="left"||Label=="right")
+            {
+                Tune.TrackAction=Label=="left"?2:3;
+                Report+=FString::Printf(TEXT("vaultAngle=%s\n"),*Label);
+            }
+        }
         if(FParse::Param(FCommandLine::Get(),TEXT("VaultNoOutline")))
         {
             Tune.Outline=0;

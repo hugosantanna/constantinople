@@ -14,6 +14,8 @@ struct FDelveTuning
     bool Open=false;
     int32 Focus=0,Speed=100,Power=100,Force=100,Wind=100,Aim=100,Stop=100,Shake=100,Digits=2;
     int32 Compact=1,TrackAction=1,Outline=80;
+    // The two diagonals keep adaptive framing on a fixed bearing.
+    float Bearing()const{return TrackAction==2?22.f:TrackAction==3?-22.f:0.f;}
     FCell Hover;
     void Change(int32 Row,int32 Direction,int32 Selected,bool Restore);
     FCell Pick(int32 Width,int32 Height,float X,float Y);

@@ -14,6 +14,16 @@ struct FDelveInput
     bool Adjust=false,Default=false;
     int32 Row=0,Nudge=0,PickRow=INDEX_NONE;
     int32 Weapon=0,Mode=0,Wheel=0;
+
+    // Convert screen-relative controls once. Mouse deprojection and
+    // recorded world-space orders already include the view rotation.
+    void FromView(float Yaw)
+    {
+        if(Yaw==0.f)return;
+        const FRotator Plane(0.,Yaw,0.);
+        Move=Plane.RotateVector(Move);
+        Stick=Plane.RotateVector(Stick);
+    }
 };
 
 // The control experiment and its film use one queue. Empty slots produce

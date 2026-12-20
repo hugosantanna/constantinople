@@ -100,6 +100,7 @@ void FDelve::Input(APlayerController& PC,FDelveInput& Frame)
         if(Press(Key))G.UsingPad=true;
     const FVector Keyboard(int32(Held(EKeys::W))-int32(Held(EKeys::S)),int32(Held(EKeys::D))-int32(Held(EKeys::A)),0);
     if(!Keyboard.IsNearlyZero()){G.UsingPad=false;Frame.Move=Keyboard.GetSafeNormal2D();}
+    Frame.FromView(Tune.Bearing());
     for(const FKey& Key:{EKeys::LeftMouseButton,EKeys::RightMouseButton,EKeys::SpaceBar,EKeys::Q,EKeys::R,
         EKeys::One,EKeys::Two,EKeys::Three,EKeys::F,EKeys::Enter,EKeys::Left,EKeys::Right,EKeys::Tab,
         EKeys::F1,EKeys::P,EKeys::C,EKeys::M,EKeys::MouseScrollUp,EKeys::MouseScrollDown})
@@ -241,6 +242,12 @@ void FDelve::Viewpoint(float Dt,float Aspect)
     Pitch=FMath::Lerp(Pitch,Camera==1?41.f:Camera==2?66.f:54.f,Gain);
     V.Zoom=FMath::Lerp(V.Zoom,Zoom,Gain);
     const bool Adaptive=Tune.TrackAction&&V.Phase==EDelvePhase::Fight;
+    const FRotator Planar(0.,Tune.Bearing(),0.);
+    const FVector Forward=Planar.Vector(),Right=Planar.RotateVector(FVector::RightVector);
+    const auto Back=[&](FVector Pair,double Fraction,double Level)
+    {
+        return FVector(0,0,Level)-Forward*(Fraction*FMath::Abs(FVector::DotProduct(Pair,Forward)));
+    };
     if(Adaptive)
     {
         // A swing can transfer focus from one shoulder to the other. Keep
@@ -272,7 +279,7 @@ void FDelve::Viewpoint(float Dt,float Aspect)
             // Perspective enlarges the body nearest the lens. Shift toward
             // it to leave room for a dodge cue at ground level on either side.
             const FVector Pair=Span.GetClampedToMaxSize(1090.);
-            const FVector Mid=H.Feet+Pair*.5+FVector(-.04*FMath::Abs(Pair.X),0,96);
+            const FVector Mid=H.Feet+Pair*.5+Back(Pair,.04,96.);
             Desired=FMath::Lerp(Desired,Mid,double(Weight));
             break;
         }
@@ -297,7 +304,7 @@ void FDelve::Viewpoint(float Dt,float Aspect)
         Weight=FMath::SmoothStep(.10f,.42f,SightAge);
         const FVector Pair=(SightEnd-H.Feet).GetClampedToMaxSize(1140.);
         LaneEnd=H.Feet+Pair;
-        const auto Mid=H.Feet+Pair*.5+FVector(-.066*FMath::Abs(Pair.X),0,95);
+        const auto Mid=H.Feet+Pair*.5+Back(Pair,.066,95.);
         Desired=FMath::Lerp(Desired,Mid,double(Weight));
     }
     // Respect the cutaway. Limit the centre, not movement or aim.
@@ -307,12 +314,13 @@ void FDelve::Viewpoint(float Dt,float Aspect)
     auto Shift=(Desired-Pivot)*Pan;
     if(Lane)Shift=Shift.GetClampedToMaxSize(1490.*Dt);
     Pivot=G.Eye.IsNearlyZero()?Desired:Pivot+Shift;
-    G.View=FRotator(-Pitch,0.,0.);
+    G.View=FRotator(-Pitch,Tune.Bearing(),0.);
     const double Manual=FMath::Lerp(1930.,1125.,double(V.Zoom));
     const float Widen=FMath::Clamp(Aspect/(16.f/9.f),1.f,1.54f);
     G.Lens=FMath::RadiansToDegrees(2.f*FMath::Atan(FMath::Tan(FMath::DegreesToRadians(28.5f))*Widen));
     double Arm=Manual;
-    if((Boss||Lane)&&Weight>0.f)
+    double Escape=0.;
+    if(Boss||(Lane&&Weight>0.f))
     {
         // Find the arm length that keeps heads and feet clear of the HUD
         // under perspective. Respect the near zoom with a bounded correction.
@@ -324,7 +332,7 @@ void FDelve::Viewpoint(float Dt,float Aspect)
         {
             const FVector Delta=At-Desired;
             const double Vertical=FVector::DotProduct(Delta,Up);
-            const double Side=FMath::Abs(Delta.Y)/(.82*TanX);
+            const double Side=FMath::Abs(FVector::DotProduct(Delta,Right))/(.82*TanX);
             const double Limit=Lane?(Vertical>0?.775:.675):(Vertical>0?.678:.595);
             const double Rise=FMath::Abs(Vertical)/(Limit*TanY);
             Arm=FMath::Max(Arm,FMath::Max(Side,Rise)-FVector::DotProduct(Delta,Axis));
@@ -337,14 +345,50 @@ void FDelve::Viewpoint(float Dt,float Aspect)
         else
         {
             Fit(Boss->Body.Feet);Fit(Boss->Body.Feet+FVector(0,0,Boss->Info.Height+26));
+            // Reserve space for the raised bell and the low sweep.
+            // Keep the reserve independent of the animation so the
+            // camera does not bounce on each blow.
+            const auto Base=Boss->Body.Feet;
+            const double Extent=115.*(1.-FMath::SmoothStep(265.,510.,FVector::Dist2D(H.Feet,Base)));
+            auto Bell=[&](double Reach,double Level,double Limit)
+            {
+                const auto Delta=Base+Forward*Reach+FVector(0,0,Level)-Desired;
+                const double Height=FMath::Abs(FVector::DotProduct(Delta,Up))/(Limit*TanY);
+                Arm=FMath::Max(Arm,Height-FVector::DotProduct(Delta,Axis));
+            };
+            if(Extent>0.)
+            {
+                Bell(Extent,260.,V.Compact?.78:.70);
+                Bell(-Extent*(V.Compact?1.:165./115.),86.,V.Compact?.74:.63);
+            }
+            // Keep a continuous escape margin at the resident's feet.
+            // The first wave reaches 188 cm, the awakened wave reaches 224.
+            // Both vertical extrema lie on the planar forward diameter.
+            const FVector Floor=H.Feet+FVector(0.,0.,2.)-Desired;
+            const double Across=1./(.95*TanX);
+            const double Along=FVector::DotProduct(Forward,Axis);
+            Escape=FMath::Abs(FVector::DotProduct(Floor,Right))*Across-
+                FVector::DotProduct(Floor,Axis)+224.*FMath::Sqrt(Across*Across+Along*Along);
+            for(double EdgeDistance:{-224.,224.})
+            {
+                const auto At=Floor+Forward*EdgeDistance;
+                Escape=FMath::Max(Escape,FMath::Abs(FVector::DotProduct(At,Up))/(.93*TanY)-FVector::DotProduct(At,Axis));
+            }
         }
     }
     // At the nearest zoom a constant additive limit would crop a tall
     // adversary. Constrain the total length instead. The limit opens
     // slightly at wider settings, then gives way to manual zoom up close.
+    // Widen the limit as a duel opens to the reach of a longbow.
+    // Beyond the sight range, leave the camera with the resident.
+    const double Duel=Boss?FMath::SmoothStep(V.Compact?795.:640.,1060.,FVector::Dist2D(H.Feet,Boss->Body.Feet)):0.;
     const double Bound=Lane?FMath::Lerp(2600.,2180.,double(V.Zoom)):
-        FMath::Lerp(2160.,1960.,double(V.Zoom));
-    const float Lift=Weight*float(FMath::Min(Arm,Bound)-Manual);
+        FMath::Lerp(FMath::Lerp(2160.,1960.,double(V.Zoom)),V.Compact?2440.:2600.,Duel);
+    // In a corner the room can stop panning even when two bodies are
+    // touching. Keep the crown below the banner there too. The sight
+    // uses its own gradual blend as the resident raises the bow.
+    const double Framed=FMath::Max(FMath::Min(Arm,Bound),FMath::Min(Escape,2600.));
+    const float Lift=(Boss?1.f:Weight)*float(Framed-Manual);
     FrameLift=FMath::Lerp(FrameLift,Lift,1.f-FMath::Exp(-(Lift>FrameLift?8.5f:4.7f)*Dt));
     Arm=Manual+FrameLift;
     Shake*=FMath::Exp(-19.f*Dt);

@@ -50,6 +50,8 @@ For a reference frame of width `w` and height `h`, start with `min(viewportWidth
 
 ## Bell Vault combat
 
+**F2 · Combat camera** has four positions. Player stays centred on the resident. Adaptive starts square to the hall and frames the action. Left diagonal and Right diagonal keep that framing from either side. Flip between the two while the Keeper is preparing a blow. Both shoulders and the weapon should read with the combat panel closed. Check a sidestep with each view. Movement and stick aim stay aligned with the screen. A floor click stays attached to the selected paving stone as the camera moves.
+
 The Vines Lane prompt uses the same bronze bell as the room and the right branch of the exit choice. The left branch uses a staircase. Preserve the icons and verbs as well as the colour difference. Keep the vault descent optional. Hide the prompt outside the loft and final approach, during a conversation, behind another menu or in photograph mode.
 
 At rest, one card explains the stake, the next shows the actual loadout and a third lists controls. The E or A prompt outside becomes F or Y inside. In a fight the centre of the screen belongs to the player's feet, the next enemy strike and damage at the point of contact.

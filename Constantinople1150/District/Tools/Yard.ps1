@@ -24,6 +24,7 @@ param(
     [ValidateSet('0','4','8')][string]$VaultDelay='0',
     [switch]$VaultDraw,[switch]$VaultMouse,[switch]$VaultCatch,
     [switch]$VaultNoOutline,
+    [ValidateSet('Left','Right')][string]$VaultAngle,
     [switch]$VaultFall,
     [switch]$VaultRecover,
     [ValidateSet('Player','Ringside','Contact')][string]$View='Player',
@@ -52,6 +53,9 @@ if($VaultDraw -and ($Shot -ne 'VaultPack' -or $VaultWeapon -notin 'bow','longbow
 if($VaultMouse -and (!$VaultDraw -or $LogicOnly)){throw 'VaultMouse needs a rendered VaultDraw take.'}
 if($VaultNoOutline -and ($Shot -notin 'Vault','VaultSolo','VaultPack' -or $LogicOnly)){
     throw 'Disable the outline on a rendered Vault, VaultSolo or VaultPack take.'
+}
+if($VaultAngle -and ($Shot -notin 'Vault','VaultSolo','VaultPack' -or $LogicOnly)){
+    throw 'Choose a diagonal on a rendered Vault, VaultSolo or VaultPack take.'
 }
 if(($VaultFall -or $VaultRecover) -and ($Shot -ne 'VaultPack' -or $VaultWeapon -ne 'sword' -or
     $VaultDelay -ne '0' -or $VaultCatch -or ($VaultFall -and $VaultRecover))){
@@ -157,6 +161,7 @@ if($VaultDraw){$flags+='-VaultDraw'}
 if($VaultMouse){$flags+='-VaultMouse'}
 if($VaultCatch){$flags+='-VaultCatch'}
 if($VaultNoOutline){$flags+='-VaultNoOutline'}
+if($VaultAngle){$flags+="-VaultAngle=$VaultAngle"}
 if($VaultFall){$flags+='-VaultFall'}
 if($VaultRecover){$flags+='-VaultRecover'}
 if($Windows){
@@ -198,6 +203,7 @@ $run=[ordered]@{
         samples=$Samples;style=$Style;steps=$Steps;vault_delay=[int]$VaultDelay
         vault_weapon=$VaultWeapon;vault_draw=[bool]$VaultDraw;vault_mouse=[bool]$VaultMouse
         vault_catch=[bool]$VaultCatch;vault_no_outline=[bool]$VaultNoOutline
+        vault_angle=$VaultAngle
         vault_fall=[bool]$VaultFall
         vault_recover=[bool]$VaultRecover
         night=[bool]$Night;clean=[bool]$Clean;mix=[bool]$Mix;system_font=[bool]$SystemFont
@@ -307,6 +313,7 @@ if($Shot -eq 'Check'){
         }
         if($VaultWeapon -and $rows[0].Split(' ')[4] -ne $VaultWeapon){throw 'Wrong starting weapon.'}
         if($VaultNoOutline -and $log -notcontains 'vaultOutline=0'){throw 'Missing outline override.'}
+        if($VaultAngle -and $log -notcontains "vaultAngle=$VaultAngle"){throw 'Missing diagonal camera selection.'}
         if($VaultFall -and (!($log -match '^PASS \d+ vault last blows$') -or @($log -match '^wound ').Count -ne 3)){
             throw 'Missing last blows from the crowd.'
         }
