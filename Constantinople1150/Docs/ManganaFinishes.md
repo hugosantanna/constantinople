@@ -31,11 +31,14 @@ The bronze and marble maps are 2048² for close views. The remaining six sets ar
 
 ## Inspection
 
-Run from the project directory. The first command checks the isolated materials and writes the two offline lighting studies. The optional second command also checks assignments after a campaign bake.
+Run from the project directory. The first command checks the isolated materials and writes two offline lighting studies. The second renders the close-up plate. The optional third command checks assignments after a campaign bake.
 
 ```powershell
 python -X utf8 -B District/Tools/mangana_finish_check.py --proof
+python -X utf8 -B District/Tools/mangana_finish_proof.py --detail
 python -X utf8 -B District/Tools/mangana_finish_check.py --scene District/Checks/Campaign/Scene
 ```
 
 The [surface checks](../District/Tools/mangana_finish_check.py) cover the eight material names, scales, cache, strip continuity, normal lengths, waterline, metallic mask and periodic edges. The [proof renderer](../District/Tools/mangana_finish_proof.py) writes `District/Checks/Campaign/ManganaWalls.png` and `District/Checks/Campaign/ManganaInlay.png` from the original generators. Review actual light, texture streaming, panel fit, entrance hardware and the height of the water stain in the combined Unreal build.
+
+For the closest views, inspect `District/Checks/Campaign/ManganaDetail.png`. The rosette leaves are fluted, the pull mount stands about 22 mm proud in the normal field and narrow blue-grey veins lie under the polish of the marble. These effects depend on lighting. The normal map leaves the silhouette and collision unchanged.
