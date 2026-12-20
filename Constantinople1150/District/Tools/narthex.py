@@ -225,8 +225,10 @@ def wreath(p,r=1.):
         p.drum(m,0,0,-.136-j*.008,r*(1.011-j*.074),.187,n=48)
     for i in range(4):
         a=p.sub(a=90*i,k=r)
-        for m,width,z in [('RedSmalt',.15,-.174),('BlueSmalt',.121,-.188),('GoldVault',.087,-.196)]:
-            xy=[(-width*.67,-.031),(width*.67,-.031),(width,.596),(-width,.596)]
+        # Continue the stepped border across the end of each arm.
+        for m,width,z,tip in [('RedSmalt',.15,-.174,.596),('BlueSmalt',.121,-.188,.584),
+                              ('GoldVault',.087,-.196,.572)]:
+            xy=[(-width*.67,-.031),(width*.67,-.031),(width,tip),(-width,tip)]
             a.floorpoly(m,xy,z+.06,.06)
     p.drum('RedSmalt',0,0,-.235,.144*r,.093,n=20)
     p.drum('GoldVault',0,0,-.236,.099*r,.093,n=20)

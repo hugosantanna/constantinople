@@ -520,6 +520,18 @@ def high_bays(p,sy):
         fabric(a.sub(s*1.975),.926,.561,14.94,23.172,sy*43+s,.39)
     ledge(a,5.012,.558,13.291,.271,.166)
     ledge(a,5.012,.537,22.877,.283,.164)
+def arch_trim(p,m,x,y,z,r,d,t,n,drop,rise=None):
+    # A trim laid over another arch needs a return below the common
+    # spring. Extend only its two ends. All other sections, including
+    # those at the crown, agree with Frame.arch.
+    rise=r if rise is None else rise
+    def pt(i,dr):
+        if i==0:return (x+r+dr,z-drop)
+        if i==n:return (x-r-dr,z-drop)
+        a=radians(180*i/n)
+        return (x+(r+dr)*cos(a),z+(rise+dr)*sin(a))
+    p.profile(m,[pt(i,0.) for i in range(n+1)]+[pt(i,t) for i in range(n,-1,-1)],y,d)
+
 def barrel_crown(p,centre,r,start,y0,y1,z,rise,n=23,depth=.101):
     # Lead back of the transverse half barrel, sheets folded towards the edges.
     d=y1-y0
@@ -537,7 +549,8 @@ def barrel_crown(p,centre,r,start,y0,y1,z,rise,n=23,depth=.101):
         # The masonry over the relieving arch is bounded by the lead roll.
         outline=[(pt(i,j)[0],pt(i,j)[2]) for i in range(n+1)]
         p.profile('OldBrick',outline,y1 if j else y0,depth,.847)
-        p.arch('Lead',centre,y1+.028 if j else y0,z+start*(1.-j),r-.112,.236,.136,n=27,rise=rise-.104)
+        arch_trim(p,'Lead',centre,y1+.028 if j else y0,z+start*(1.-j),
+                  r-.112,.236,.136,27,.008,rise=rise-.104)
 def calotte(p,rx,ry,base,h,n=42,m=10,skirt=1.784):
     """Lead skin on a shallow domical vault. Flatten towards the springing
     and merge into the falling side surfaces, avoiding an applied drum."""

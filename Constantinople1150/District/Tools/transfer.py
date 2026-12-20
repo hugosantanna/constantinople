@@ -144,6 +144,11 @@ def bay():
             if key not in batches:batches[key]=Piece(key,'Proxy' if proxy else 'Art',df=key in ['Aisle_Vault','Aisle_WindowWall','Aisle_Floor'] or 'Column' in key)
             p,n,uv,tri,c=model.geom(prim,T)
             mat='Collision' if proxy else model.material(prim['material'],'Bay_',details,two=True)
+            if name=='Wall_PierReturns' and mat=='Bay_Pier':
+                # Seat the plinth at the junction with the wall. Lower
+                # both bevels together to retain the 2.6 mm bed joint.
+                end=(p[:,1]>34.70)&(np.abs(p[:,2]-.25)<.009)
+                p[end,2]-=.005
             scale=details.get(mat.removeprefix('Bay_'),(1.,1.))
             batches[key].raw(mat,p,n,uv,tri,c,uv*np.asarray(scale))
             audit[name]=[np.round(p.min(0),4).tolist(),np.round(p.max(0),4).tolist(),mat,len(tri)]
