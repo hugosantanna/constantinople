@@ -8,6 +8,10 @@ namespace
     float PlantedReach(bool Dog){return Dog?152.f:185.f;}
 
     constexpr float ShaftSpeed=885.f;
+    bool FacesImpact(FVector Facing,FVector Incoming)
+    {
+        return FVector::DotProduct(Facing,-Incoming)>.18;
+    }
     float ToContact(const FYardFighter& F,FName Kind,int32 Wind)
     {
         const float Base=Kind=="storm"?1.07f:Kind=="arrow"?.82f:Kind=="lunge"?.66f:
@@ -301,6 +305,55 @@ void FDelve::Brain(FDelveFoe& E,float Dt)
     Move(F,Direction*FMath::Min(Travel/Dt,Rate),W.Radius,Dt);
 }
 
+void FDelve::ReadParry()
+{
+    auto& Cue=V.Parry;
+    Cue=FDelveParry{};
+    const auto& H=G.Fighters[0];
+    const auto& A=H.Action;
+    if(V.Phase!=EDelvePhase::Fight||H.HP<=0||H.GuardDelay>FixedStep||
+        (A.Kind!="idle"&&A.Kind!="reload"&&!Drawing&&!Recovering(A,FixedStep)))return;
+    // A promise about the current line only. Keep the earliest threat,
+    // and show the key only if guard started on the NEXT step would parry.
+    auto Offer=[&](int32 Actor,float Left,FVector Direction)
+    {
+        if(Left<=0||Left>FDelveParry::Lead||H.Invulnerable>Left||
+            (Cue.Source>0&&Left>=Cue.Arrival))return;
+        const auto Turn=FMath::FixedTurn(H.Yaw,float(GuardHeading().Rotation().Yaw),1510.f*Left);
+        if(!FacesImpact(FRotator(0,Turn,0).Vector(),Direction))return;
+        const float Window=H.Guarding?H.GuardWindow-H.GuardTime:GuardWindow();
+        if(H.Guarding&&Window<Left)return;
+        Cue.Source=Actor;Cue.Arrival=Left;Cue.Window=Window;Cue.Raised=H.Guarding;
+    };
+    for(const auto& E:Foes)
+    {
+        const auto& F=E.Body;
+        const auto& W=E.Info;
+        if(F.HP<=0||W.Frozen>0||W.Threat.IsNone()||W.Threat=="storm"||W.Threat=="echo")continue;
+        const auto& Swing=F.Action;
+        if(Swing.Fired||Swing.Contact-Swing.Elapsed>FDelveParry::Lead)continue;
+        // Advance on the same fixed grid as the attack clock, including
+        // the last partial wind-up step at non-integral attack speeds.
+        float Wait=0;
+        for(float T=Swing.Elapsed;T<Swing.Contact;T+=FixedStep)Wait+=FixedStep;
+        if(W.Threat=="arrow")
+        {
+            const float Flight=FlightTo(V.Centre,F.Feet,W.Aim,ArcherRange,ShaftSpeed,ArrowSize,H.Feet);
+            if(Flight<=FDelveParry::Lead)Offer(W.Id,Wait+FMath::Max(1,FMath::CeilToInt(Flight/FixedStep))*FixedStep,W.Aim);
+        }
+        else if(InArc(F.Feet,W.Aim,H.Feet,HeroSize,W.Reach,W.HalfAngle)&&
+            DelveGround::Clear(V.Centre,F.Feet,H.Feet,3))
+            Offer(W.Id,Wait,(H.Feet-F.Feet).GetSafeNormal2D());
+    }
+    for(const auto& S:G.Shots)if(S.Owner>0&&S.Kind=="arrow")
+    {
+        const float Flight=FlightTo(V.Centre,S.Position,S.Velocity,ArcherRange-S.Distance,
+            S.Velocity.Size2D(),S.Radius,H.Feet);
+        if(Flight<=FDelveParry::Lead)Offer(S.Owner,FMath::Max(1,FMath::CeilToInt(Flight/FixedStep))*FixedStep,
+            S.Velocity.GetSafeNormal2D());
+    }
+}
+
 void FDelve::Hurt(FDelveFoe& E,FName Type,float Damage,bool Heavy,bool Circle,FVector HitDirection)
 {
     auto& H=G.Fighters[0];auto& F=E.Body;
@@ -315,10 +368,10 @@ void FDelve::Hurt(FDelveFoe& E,FName Type,float Damage,bool Heavy,bool Circle,FV
         return;
     }
     const auto& S=H.Stats;
-    const bool Guard=H.Guarding&&!Circle&&FVector::DotProduct(H.Facing(),-Dir)>.18;
+    const bool Guard=H.Guarding&&!Circle&&FacesImpact(H.Facing(),Dir);
     if(Guard&&H.GuardTime<=H.GuardWindow)
     {
-        H.CounterTime=.96f;H.GuardWindow=0;
+        H.CounterTime=FDelveParry::Counter;H.GuardWindow=0;
         H.Stamina=FMath::Min(S.Stamina,H.Stamina+14);
         if(F.HP>0&&F.Creature!="archer")
         {

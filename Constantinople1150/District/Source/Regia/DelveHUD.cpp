@@ -371,12 +371,15 @@ struct FDelvePanel final : FPaint
     }
     void Armament()
     {
+        const float Riposte=Ratio(Hero.CounterTime,FDelveParry::Counter);
+        const FTint ReturnColor=Pigment(0x88f4ba);
         if(V.Compact)
         {
             const float LineY=H-88;
-            Plate(18,LineY,98,70,Edge,Fade(Ink,.8f),9);
-            Mid(Pad?TEXT("RT"):T(TEXT("LMB"),TEXT("Esq.")),67,LineY+14,17,Gold,82);
+            Plate(18,LineY,98,70,Riposte>0?ReturnColor:Edge,Fade(Ink,.8f),9);
+            Mid(Pad?TEXT("RT"):T(TEXT("LMB"),TEXT("Esq.")),67,LineY+14,17,Riposte>0?ReturnColor:Gold,82);
             if(Weapon)FMark(*this,67,LineY+43,45).Item(Weapon->Id);
+            if(Riposte>0)Bar(28,LineY+62,78,3,Riposte,ReturnColor);
             for(int32 I=0;I<3;++I)
             {
                 const auto& Slot=L.Buttons[FLayout::FirstSpell+I];
@@ -394,7 +397,8 @@ struct FDelvePanel final : FPaint
         }
         const float Y=H-120,First=L.First;
         Plate(18,Y,First-18+3*L.Pitch,102,Edge,Back,12);
-        Label(Pad?TEXT("RT"):T(TEXT("LMB"),TEXT("Esq.")),30,Y+21,18,Gold,44);
+        Label(Pad?TEXT("RT"):T(TEXT("LMB"),TEXT("Esq.")),30,Y+21,18,Riposte>0?ReturnColor:Gold,44);
+        if(Riposte>0)Bar(31,Y+90,First-45,3,Riposte,ReturnColor);
         if(Weapon)
         {
             FMark(*this,18+(First-18)*.59f,Y+36,57).Item(Weapon->Id);
@@ -414,6 +418,9 @@ struct FDelvePanel final : FPaint
         const bool Aiming=!V.Sights.IsEmpty();
         const bool Loose=Aiming&&Hero.Draw>=1.f;
         const bool Primed=Loose||ShatterReady();
+        const bool Parry=V.Parry.Open()&&!V.Parry.Raised;
+        const TCHAR* GuardName=Parry?T(TEXT("Parry"),TEXT("Aparar")):T(TEXT("Guard"),TEXT("Guarda"));
+        const FTint ParryColor=Pigment(0x88f4ba);
         const FTint Ice=Pigment(0x8eeeff);
         const bool Loading=Hero.Reload&&Hero.Action.Kind=="reload";
         const float LoadFraction=Loading?Hero.Action.Progress:0;
@@ -431,8 +438,8 @@ struct FDelvePanel final : FPaint
             Label(T(TEXT("Evade"),TEXT("Esquiva")),PanelX+68,PanelY+50,17,V.Evade>0?Mist:Ivory,76);
             if(V.Evade>0)Bar(PanelX+12,PanelY+61,124,3,1.f-Ratio(V.Evade,V.EvadeMax),Up);
             Line(PanelX+149,PanelY+10,PanelX+149,PanelY+60,Edge);
-            Label(Pad?TEXT("LT"):TEXT("Q"),PanelX+172,PanelY+18,17,Gold,28);
-            Label(T(TEXT("Guard"),TEXT("Guarda")),PanelX+198,PanelY+18,17,Ivory,69);
+            Label(Pad?TEXT("LT"):TEXT("Q"),PanelX+172,PanelY+18,17,Parry?ParryColor:Gold,28);
+            Label(GuardName,PanelX+198,PanelY+18,17,Parry?ParryColor:Ivory,69);
             Button(FLayout::Help,HelpKey(),17);
             return;
         }
@@ -444,8 +451,9 @@ struct FDelvePanel final : FPaint
             if(I==3)Chip(FLayout::Flask,true);
             const float A=Box.X+5,B=Box.CY(),Width=Box.Wide-10;
             const bool Empty=I==3&&V.Flasks<=0;
-            Label(Binding,A,B,18,I==0&&Primed?Ice:Gold,57);
-            Label(Action,A+62,B,19,I==0&&Primed?Ice:Empty||Delay>0?Mist:Ivory,Width-(I==3?105:62));
+            Label(Binding,A,B,18,I==0&&Primed?Ice:I==1&&Parry?ParryColor:Gold,57);
+            Label(Action,A+62,B,19,I==0&&Primed?Ice:I==1&&Parry?ParryColor:
+                Empty||Delay>0?Mist:Ivory,Width-(I==3?105:62));
             if(I==3)
             {
                 FMark(*this,A+Width-30,B,22).Flask("red");
@@ -455,7 +463,7 @@ struct FDelvePanel final : FPaint
             if(I==0&&Aiming)Bar(A+4,B+11,Width-8,3,Hero.Draw,Ice);
         };
         Cell(0,Pad?TEXT("RB"):T(TEXT("RMB"),TEXT("Dir.")),TechniqueName,Hero.Reload?1-LoadFraction:0.f,1.f);
-        Cell(1,Pad?TEXT("LT"):TEXT("Q"),T(TEXT("Guard"),TEXT("Guarda")),0,0);
+        Cell(1,Pad?TEXT("LT"):TEXT("Q"),GuardName,0,0);
         Cell(2,Pad?TEXT("A"):T(TEXT("Space"),TEXT("Espaço")),T(TEXT("Evade"),TEXT("Esquiva")),V.Evade,V.EvadeMax);
         Cell(3,Pad?TEXT("X"):TEXT("R"),T(TEXT("Heal"),TEXT("Cura")),V.Flask,V.FlaskMax);
         Rule(X+12,H-51,Span-24);
@@ -648,7 +656,7 @@ struct FDelvePanel final : FPaint
         Row(4,T(TEXT("Plant feet"),TEXT("Firmar os pés")),TEXT("Shift"),TEXT("—"));
         Row(5,Ranged()?T(TEXT("Hold to aim · release to fire"),TEXT("Segure para mirar e solte")):
             T(TEXT("Heavy strike / weapon skill"),TEXT("Golpe forte / técnica")),T(TEXT("Right mouse"),TEXT("Botão dir.")),TEXT("RB"));
-        Row(6,T(TEXT("Guard · time it to parry"),TEXT("Guarda · apare no impacto")),TEXT("Q"),TEXT("LT"));
+        Row(6,T(TEXT("Guard · parry on green"),TEXT("Guarda · apare no verde")),TEXT("Q"),TEXT("LT"));
         Row(7,T(TEXT("Evade"),TEXT("Esquiva")),T(TEXT("Space"),TEXT("Espaço")),TEXT("A"));
         Row(8,T(TEXT("Cast a spell"),TEXT("Lançar feitiço")),TEXT("1   2   3"),TEXT(""));
         Row(9,T(TEXT("Healing draught"),TEXT("Poção de cura")),TEXT("R"),TEXT("X"));

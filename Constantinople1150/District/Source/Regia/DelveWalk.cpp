@@ -114,6 +114,7 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
     };
     const bool Controls=Shot=="TestVault";
     const bool DrawTake=Shot=="VaultPack"&&FParse::Param(FCommandLine::Get(),TEXT("VaultDraw"));
+    const bool MouseTake=DrawTake&&FParse::Param(FCommandLine::Get(),TEXT("VaultMouse"));
     const int32 Enter=Controls?64:24;
     if(!Controls&&Frame==0)
     {
@@ -140,15 +141,29 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
     else if(Frame==Enter)I.Go=true;
     else if(DrawTake&&Frame>Enter&&Frame<=Enter+31)
     {
-        // Exercise both edges of the actual shoulder binding. Steer the
-        // stick through the first group while the ordinary encounter runs.
+        // Exercise both edges of the actual input binding. Only aim is
+        // scripted. The mouse take holds the cursor at a fixed pixel
+        // after the turn, even as the camera moves underneath it.
         const int32 Tick=Frame-Enter;
         if(Tick==1||Tick==29)
-            PC.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Gamepad_RightShoulder,
+            PC.InputKey(FInputKeyEventArgs::CreateSimulated(MouseTake?EKeys::RightMouseButton:EKeys::Gamepad_RightShoulder,
                 Tick==1?IE_Pressed:IE_Released,Tick==1?1.f:0.f));
         Input(PC,I);
-        I.Pad=true;I.Pointer=false;
-        I.Stick=FVector(1.,FMath::Lerp(.18,-.202,FMath::Clamp((Tick-3.)/15.,0.,1.)),0).GetSafeNormal2D();
+        const double Turn=FMath::Clamp((Tick-3.)/15.,0.,1.);
+        if(MouseTake)
+        {
+            int32 W=0,H=0;
+            PC.GetViewportSize(W,H);
+            FVector StartRay;
+            I.Pad=I.KeepAim=false;
+            I.Pointer=PC.DeprojectScreenPositionToWorld(W*FMath::Lerp(.545,.442,Turn),.212*H,StartRay,I.Ray)&&I.Ray.Z<-.025;
+            if(I.Pointer)I.Cursor=StartRay+I.Ray*((V.Centre.Z-StartRay.Z)/I.Ray.Z);
+        }
+        else
+        {
+            I.Pad=true;I.Pointer=false;
+            I.Stick=FVector(1.,FMath::Lerp(.18,-.202,Turn),0).GetSafeNormal2D();
+        }
     }
     else if(Frame>Enter)I=FilmOrders.Submit(Pilot(false));
     if(FilmOrders.Pending.IsEmpty())
@@ -200,11 +215,14 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
         }
         int32 Released=0;
         for(const auto& P:V.Pulses)if(!P.Actor&&P.Kind=="shot")++Released;
-        if(Frame==Enter+26)Note(I.HeavyHeld&&H.Draw==1&&V.Sights.Num()==Expected&&!Released,
+        if(Frame==Enter+26)Note(I.HeavyHeld&&(MouseTake?I.Pointer:I.Pad)&&H.Draw==1&&V.Sights.Num()==Expected&&!Released,
             TEXT("held sight"));
         if(Frame==Enter+31)Note(!I.HeavyHeld&&V.Sights.IsEmpty()&&Released==Expected,
             TEXT("released shot"));
     }
+    if(V.Parry.Source>0)
+        Report+=FString::Printf(TEXT("parryCue %d %d %.4f %.4f %d %d\n"),
+            Frame,V.Parry.Source,V.Parry.Arrival,V.Parry.Window,int32(V.Parry.Open()),int32(V.Parry.Raised));
     if(Old!=V.Phase)
         Report+=FString::Printf(TEXT("phase %d %d kills=%d iron=%d\n"),Frame,int32(V.Phase),V.Kills,V.Iron);
     // The equipped item can describe a damage profile. The sound engine

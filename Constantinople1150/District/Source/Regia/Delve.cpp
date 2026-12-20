@@ -83,7 +83,7 @@ void FDelve::Reset(EDelveMode Mode,FName Weapon)
         }
     }
     Cancel();
-    Counter=Finisher=Stalled=false;
+    Counter=Finisher=Stalled=WaitLight=WaitHeavy=WaitGuard=false;
     Slow=Shake=Message=StunGate=VisualStep=0;
     Pivot=H.Feet+FVector(130,0,70);
 }
@@ -142,7 +142,9 @@ void FDelve::Start()
 
 void FDelve::End(EDelvePhase Result)
 {
-    Cancel();V.Phase=Result;V.Focus=INDEX_NONE;
+    // The last hit may also end the fight. Give it the same time in
+    // frame as a hit on the first target.
+    Cancel(Result!=EDelvePhase::Fallen&&FlightTime>0);V.Phase=Result;V.Focus=INDEX_NONE;
     V.Currents.Reset();
     V.Notice.Reset();Message=0;
     G.Shots.Reset();
@@ -303,6 +305,7 @@ void FDelve::Step(float Dt)
 void FDelve::Present()
 {
     Sight();
+    ReadParry();
     V.Enemies.Reset(Foes.Num());
     auto& Other=G.Fighters[1];
     const FYardFighter* Nearest=nullptr;

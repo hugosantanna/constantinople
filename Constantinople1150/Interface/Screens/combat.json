@@ -129,7 +129,7 @@
     "pt": "Ajustes de combate",
     "purpose": "Change the timing and impact of an attack, then resume the same run.",
     "open": "Return to Passage with Tab. Press F2 or L3. Increase attack speed once.",
-    "check": "The selected row reads 105%. Switch Combat HUD to Detailed and Duel camera to Player independently. Reset with R, then resume. No enemy should move while this panel is open.",
+    "check": "The selected row reads 105%. Switch Combat HUD to Detailed and Combat camera to Player independently. Reset with R, then resume. No enemy should move while this panel is open.",
     "sources": [
       "DelveTuning.cpp",
       "DelveStage.cpp",
@@ -359,7 +359,7 @@
     "pt": "Arco contra a Guardiã",
     "purpose": "Track a single moving opponent at range.",
     "open": "Choose Solo, select the bow and begin. Move across the Keeper’s line while firing.",
-    "check": "Check the Keeper’s head below the boss bar and both fighters’ feet while strafing. Compare Player and Both fighters in F2, then compare an arrow with the heavy volley.",
+    "check": "Check the Keeper’s head below the boss bar and both fighters’ feet while strafing. Compare Player and Adaptive in F2, then compare an arrow with the heavy volley.",
     "sources": [
       "DelveHUD.cpp",
       "DelveMarks.cpp",

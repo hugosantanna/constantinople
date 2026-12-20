@@ -55,9 +55,9 @@ bool FDelve::Verify(FString& Report)
     Modify.PickRow=8;D.Play(Modify,1.f/30);
     Expect(!V.Compact&&D.Tune.Focus==8&&At==Game.Clock,TEXT("detailed combat HUD without advancing time"));
     Modify.PickRow=9;D.Play(Modify,1.f/30);
-    Expect(D.Tune.TrackBoss==0&&D.Tune.Focus==9&&At==Game.Clock,TEXT("choose fixed player framing"));
+    Expect(D.Tune.TrackAction==0&&D.Tune.Focus==9&&At==Game.Clock,TEXT("choose fixed player framing"));
     Modify.Default=true;D.Play(Modify,1.f/30);
-    Expect(D.Tune.Speed==100&&V.Numbers==2&&V.Compact&&D.Tune.TrackBoss&&D.CloseOverlay(),TEXT("restore session defaults"));
+    Expect(D.Tune.Speed==100&&V.Numbers==2&&V.Compact&&D.Tune.TrackAction&&D.CloseOverlay(),TEXT("restore session defaults"));
     V.Phase=EDelvePhase::Fight;
     Expect(DelveHUD::Pick(V,1160,760,161,707)=="slot1"&&DelveHUD::Pick(V,1160,760,329,707)=="slot3"&&
         DelveHUD::Pick(V,1160,760,410,707)=="red"&&DelveHUD::Pick(V,1160,760,1076,721)=="help"&&
@@ -233,6 +233,41 @@ bool FDelve::Verify(FString& Report)
         for(int32 I=0;I<9;++I)D.Play(FDelveInput{},.1f);
         Expect(Events("shot")==0&&!H.Reload&&Game.Shots.IsEmpty(),TEXT("no delayed shot after cancellation"));
     }
+    for(bool Exhausted:{true,false})
+    {
+        Setup("crossbow");D.Spawn("archer",630,0,4);
+        auto Held=Raise();
+        for(int32 N=0;N<5;++N)D.Play(Held,.1f);
+        if(Exhausted)H.Stamina=0;else V.Evade=.51f;
+        Held.HeavyHeld=false;Held.Press="dodge";
+        D.Play(Held,FixedStep);
+        Expect(!D.Drawing&&H.Reload&&Events("shot")==1&&!Events("dodge"),
+            TEXT("a rejected roll cannot delay a deliberate release"));
+    }
+    Setup("crossbow");D.Spawn("archer",630,0,4);
+    {
+        auto Held=Raise();
+        for(int32 I=0;I<72;++I)D.Play(Held,1.f/144);
+        Held.HeavyHeld=false;D.Play(Held,1.f/144);
+        Held.Press="heavy";Held.HeavyHeld=true;D.Play(Held,1.f/144);
+        Expect(H.Reload&&Events("shot")==1,TEXT("a release between steps survives a rapid second press"));
+    }
+    Setup("longbow");D.Spawn("archer",638,0,4);
+    {
+        auto Held=Raise();D.Play(Held,.125f);D.Suspend();
+        Held.Block=true;D.Play(Held,FixedStep);
+        Expect(H.Guarding&&!D.Keys.HeavyHeld,TEXT("new guard works through a stale held draw on resume"));
+        D.Suspend();Held.Press="dodge";D.Play(Held,FixedStep);
+        Expect(Events("dodge")==1&&!D.Keys.Block,TEXT("resume allows dodge before an old guard is released"));
+    }
+    Setup("sword");D.Spawn("sentinel",170,0,4);
+    {
+        FDelveInput Held;
+        D.Suspend();Held.Block=true;D.Play(Held,FixedStep);
+        Expect(H.Guarding,TEXT("fresh guard on first resumed step"));
+        D.Suspend();Held.GuardPressed=true;D.Play(Held,FixedStep);
+        Expect(H.Guarding,TEXT("guard repressed after release in menu"));
+    }
     Setup("longbow");D.Spawn("archer",615,0,4);
     {
         const auto Assist=D.Tune.Aim;
@@ -294,6 +329,86 @@ bool FDelve::Verify(FString& Report)
     Expect(Events("guard")==1&&H.Stamina<H.Stats.Stamina&&Chip>0,TEXT("guard pays stamina and chip damage"));
     H.Yaw=180.f;D.Hurt(D.Foes[0],"pierce",36,false);
     Expect(Events("hit")==1&&H.Stats.HP-H.HP>2.f*Chip,TEXT("a flanking hit bypasses guard"));
+    // Treat the prompt as a contract. Wait for the first valid frame,
+    // then press the normal guard control and hold through actual contact.
+    for(const FName Weapon:{FName("sword"),FName("longsword"),FName("emberblade")})
+    for(int32 Wind:{70,100,160})
+    for(const FName Kind:{FName("cut"),FName("slam"),FName("lunge")})
+    {
+        Setup(Weapon);D.Tune.Wind=Wind;
+        const bool Jump=Kind=="lunge";
+        D.Spawn(Jump?"hound":"sentinel",Jump?247:114,0,2);
+        D.Warn(D.Foes[0],Kind);
+        FDelveInput Watch;
+        Watch.Pad=true;Watch.Stick=FVector::ForwardVector;
+        bool Early=false,Timely=false,Locked=false;
+        for(int32 Tick=0;Tick<225&&!D.Foes[0].Info.Threat.IsNone();++Tick)
+        {
+            const auto& Cue=V.Parry;
+            if(Cue.Source==1)
+            {
+                if(!Cue.Open())Early=true;
+                else if(Cue.Raised)Locked=true;
+                else
+                {
+                    Timely=Cue.Arrival<=D.GuardWindow()&&Cue.Arrival>D.GuardWindow()-FixedStep-.0001f;
+                    Watch.Block=true;
+                }
+            }
+            D.Play(Watch,FixedStep);
+        }
+        Expect(Early&&Timely&&Locked&&Events("parry")==1&&V.Parry.Source==INDEX_NONE&&H.HP==H.Stats.HP,
+            FString::Printf(TEXT("green parry follows %s against %s at %d percent"),*Weapon.ToString(),*Kind.ToString(),Wind));
+    }
+    D.Tune.Wind=100;
+    Setup("sword");D.Spawn("sentinel",130,0,3);
+    {
+        auto& Source=D.Foes[0];
+        auto& Swing=Source.Body.Action;
+        D.Warn(Source,"slam");Swing.Elapsed=Swing.Contact-.09f;
+        D.Present();
+        Expect(V.Parry.Open()&&!H.Guarding,TEXT("valid parry cue does not guard for the player"));
+        H.GuardDelay=.12f;D.Present();
+        Expect(V.Parry.Source==INDEX_NONE,TEXT("guard lockout cannot claim an open parry"));
+        H.GuardDelay=0;V.Aim=-FVector::ForwardVector;H.Yaw=180;D.Present();
+        Expect(V.Parry.Source==INDEX_NONE,TEXT("no key behind a turned shield"));
+        V.Aim=FVector::ForwardVector;H.Yaw=0;
+        D.Request("light");D.Present();
+        Expect(V.Parry.Source==INDEX_NONE,TEXT("an uninterruptible swing hides the guard key"));
+        H.Action=FYardAction{};
+        H.Feet+=FVector(0,465,0);D.Present();
+        Expect(V.Parry.Source==INDEX_NONE,TEXT("sidestepping the arc hides the guard key"));
+        H.Feet=V.Centre;
+        for(const FName Ring:{FName("storm"),FName("echo")})
+        {
+            D.Warn(Source,Ring);Swing.Elapsed=Swing.Contact-.08f;D.Present();
+            Expect(V.Parry.Source==INDEX_NONE,TEXT("the bell cannot be parried"));
+        }
+    }
+    Setup("sword");D.Spawn("archer",-560,0,3);
+    {
+        // The archer has moved behind us. The shaft still approaches from
+        // the front. A parry on the advertised frame must catch that shaft.
+        D.Launch(1,"bow",NAME_None,H.Feet+FVector(157,0,108),-V.Aim,885,14,ArrowSize);
+        D.Present();
+        Expect(V.Parry.Source==1&&V.Parry.Open(),TEXT("read the shaft direction instead of the archer"));
+        FDelveInput Defend;Defend.Pad=Defend.Block=true;Defend.Stick=FVector::ForwardVector;
+        D.Play(Defend,.12f);D.Play(Defend,.04f);
+        Expect(Events("parry")==1&&V.Parry.Source==INDEX_NONE,TEXT("incoming arrow cue matches swept contact"));
+    }
+    Setup("longbow");
+    D.Spawn("hound",160,140,3);D.Spawn("archer",600,0,3);
+    {
+        const FVector From(.5,-.8660254038,0);
+        D.Launch(2,"bow",NAME_None,H.Feet+From*123,-From,885,14,ArrowSize);
+        FDelveInput Stick;
+        Stick.Pad=true;Stick.Stick=FVector::ForwardVector;
+        D.Play(Stick,FixedStep);
+        Expect(V.Parry.Open()&&V.Focus==2,TEXT("sideways arrow reaches the aimed guard"));
+        Stick.Block=true;D.Play(Stick,.1f);
+        Expect(Events("parry")==1&&V.Aim.X>.999&&H.HP==H.Stats.HP,
+            TEXT("holding guard preserves stick direction beside a flanking hound"));
+    }
     Setup("sword");
     D.Spawn("archer",570,0,1);
     {
@@ -922,7 +1037,69 @@ bool FDelve::Verify(FString& Report)
         Expect(Fits(Edge,.02,.99),FString::Printf(TEXT("storm escape visible pitch=%d aspect=%.2f zoom=%.2f side=%d"),
             Angle,Aspect,AtZoom,Side));
     }
+    // Follow a charged longbow without losing the player or the far
+    // contact. Test both ends of the line as the camera eases into place.
+    for(float Aspect:{4.f/3,16.f/9,21.f/9})
+    for(int32 Angle=0;Angle<3;++Angle)
+    for(float AtZoom:{0.f,.45f,1.f})
+    for(int32 Side:{-1,1})
+    {
+        D.Zoom=AtZoom;D.Camera=Angle;
+        Setup("longbow");
+        const double Range=AtZoom==1.f?810.:1080.;
+        const double Half=Side*Range*.5;
+        H.Feet=V.Centre-FVector(Half,0,0);
+        D.Spawn("archer",Half,0,3);
+        auto& FarArcher=D.Foes[0].Body;
+        Action(FarArcher,"stagger",3.f,0,FarArcher.Facing());
+        FDelveInput Hold;
+        Hold.Pad=true;Hold.Stick=FVector(Side,0,0);
+        V.Aim=Hold.Stick;
+        for(int32 N=0;N<50;++N)D.Viewpoint(1.f/30,Aspect);
+        double LowHero=1,HighHero=0,LowTarget=1,HighTarget=0;
+        auto Visible=[&](FVector Base)
+        {
+            for(double Top:{0.,210.})
+            {
+                const auto To=Base+FVector(0,0,Top)-Game.Eye;
+                const double Depth=FVector::DotProduct(To,Game.View.Vector());
+                const double Up=FVector::DotProduct(To,Game.View.RotateVector(FVector::UpVector));
+                const double Y=.5-.5*Aspect*Up/(Depth*FMath::Tan(FMath::DegreesToRadians(.5*Game.Lens)));
+                if(Base.Equals(H.Feet)){LowHero=FMath::Min(LowHero,Y);HighHero=FMath::Max(HighHero,Y);}
+                else {LowTarget=FMath::Min(LowTarget,Y);HighTarget=FMath::Max(HighTarget,Y);}
+                if(Depth<=0||Y<.08||Y>.875)return false;
+            }
+            return true;
+        };
+        Hold.Press="heavy";Hold.HeavyHeld=true;
+        bool InFrame=true;
+        for(int32 N=0;N<30;++N)
+        {
+            D.Play(Hold,1.f/30,Aspect);
+            Hold.Press=NAME_None;
+            InFrame&=Visible(H.Feet);
+        }
+        const bool Charged=Visible(FarArcher.Feet)&&H.Draw==1.f;
+        Hold.HeavyHeld=false;
+        for(int32 N=0;N<20&&!V.Combo;++N)
+        {
+            D.Play(Hold,1.f/30,Aspect);
+            InFrame&=Visible(H.Feet)&&Visible(FarArcher.Feet);
+        }
+        Expect(Charged&&InFrame&&V.Combo==1,
+            FString::Printf(TEXT("held longbow %d/%.2f/%.2f/%d hero=%.3f..%.3f target=%.3f..%.3f charge=%d hits=%d phase=%d"),
+                Angle,Aspect,AtZoom,Side,LowHero,HighHero,LowTarget,HighTarget,int32(Charged),V.Combo,int32(V.Phase)));
+    }
     D.Camera=0;D.Zoom=.45f;
+    Setup("longbow");D.Spawn("archer",608,0,.61f);
+    D.Tune.TrackAction=0;
+    {
+        auto Hold=Raise();
+        for(int32 I=0;I<30;++I)D.Play(Hold,1.f/30);
+        Expect(!V.Sights.IsEmpty()&&D.SightAge==0&&D.FrameLift==0&&
+            FVector::Dist2D(D.Pivot,H.Feet)<89,TEXT("player camera keeps the sight without tracking the lane"));
+    }
+    D.Tune.TrackAction=1;
     // Play the same simple policy with every kit. Record incomplete or
     // lost runs too. A policy's win rate is a balance diagnostic.
     int32 Runs=0,Won=0;

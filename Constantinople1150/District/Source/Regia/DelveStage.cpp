@@ -122,6 +122,7 @@ void FDelve::Input(APlayerController& PC,FDelveInput& Frame)
     Frame.Hold=Held(EKeys::LeftMouseButton)||Held(EKeys::Gamepad_RightTrigger);
     Frame.HeavyHeld=Held(EKeys::RightMouseButton)||Held(EKeys::Gamepad_RightShoulder);
     Frame.Block=Held(EKeys::Q)||Held(EKeys::Gamepad_LeftTrigger);
+    Frame.GuardPressed=Press(EKeys::Q)||Press(EKeys::Gamepad_LeftTrigger);
     Frame.Plant=Held(EKeys::LeftShift)||Held(EKeys::RightShift);
     const auto& H=G.Fighters[0];
     if(Press(EKeys::SpaceBar)||Press(EKeys::Gamepad_FaceButton_Bottom))Frame.Press="dodge";
@@ -184,11 +185,6 @@ void FDelve::Tick(APlayerController& PC,float Dt,float Aspect)
     if(!G.Pending)Input(PC,Frame);
     else Frame.Pad=G.UsingPad;
     G.Pending=false;
-    if(WaitRelease)
-    {
-        WaitRelease=Frame.Hold||Frame.Block||Frame.HeavyHeld;
-        Frame.Press=NAME_None;Frame.Block=Frame.Hold=Frame.HeavyHeld=false;
-    }
     // Keep GameAndUI active even when the gamepad hides the pointer.
     // A physical mouse movement can then take over without a capture click.
     if(!G.Cursor)
@@ -216,7 +212,8 @@ void FDelve::Viewpoint(float Dt,float Aspect)
     // The selected pitch stays under player control, even during a dash.
     const FDelveFoe* Boss=nullptr;
     float Weight=0;
-    if(Tune.TrackBoss&&V.Phase==EDelvePhase::Fight&&V.Boss)
+    const bool Adaptive=Tune.TrackAction&&V.Phase==EDelvePhase::Fight;
+    if(Adaptive&&V.Boss)
         for(const auto& E:Foes)if(E.Info.Boss&&E.Body.HP>0)
         {
             Boss=&E;
@@ -229,16 +226,43 @@ void FDelve::Viewpoint(float Dt,float Aspect)
             Desired=FMath::Lerp(Desired,Mid,double(Weight));
             break;
         }
+    // Frame a deliberate draw down the line of fire, even while the
+    // first body crosses the reticle. Tracking that body instead would
+    // drag a stationary mouse off the line and oscillate between targets.
+    if(!Tune.TrackAction||(!Adaptive&&FlightTime<=0)||V.Boss||H.Action.Kind=="dodge"||H.Guarding)
+        SightAge=FlightTime=0;
+    else if((Drawing||SightAge>.10f)&&H.Action.Kind=="heavy"&&!H.Action.Fired)
+    {
+        SightAge+=Dt;FlightTime=0;
+        const double Range=H.Weapon()=="longbow"?1080.:H.Weapon()=="crossbow"?950.:835.;
+        const double Span=Range*(1.-.25*FMath::SmoothStep(.57,1.,double(V.Zoom)));
+        SightEnd=H.Feet+H.Action.Heading*Span;
+    }
+    else if(FlightTime>0)FlightTime=FMath::Max(0.f,FlightTime-Dt);
+    else SightAge=0;
+    const bool Lane=SightAge>.10f;
+    FVector LaneEnd=SightEnd;
+    if(Lane)
+    {
+        Weight=FMath::SmoothStep(.10f,.42f,SightAge);
+        const FVector Pair=(SightEnd-H.Feet).GetClampedToMaxSize(1140.);
+        LaneEnd=H.Feet+Pair;
+        const auto Mid=H.Feet+Pair*.5+FVector(-.066*FMath::Abs(Pair.X),0,95);
+        Desired=FMath::Lerp(Desired,Mid,double(Weight));
+    }
     // Respect the cutaway. Limit the centre, not movement or aim.
     const FVector Local=Desired-V.Centre;
     Desired=V.Centre+FVector(FMath::Clamp(Local.X,-956.,886.),FMath::Clamp(Local.Y,-683.,683.),Local.Z);
-    Pivot=G.Eye.IsNearlyZero()?Desired:FMath::Lerp(Pivot,Desired,double(1.f-FMath::Exp(-13.f*Dt)));
+    const float Pan=1.f-FMath::Exp(-(Lane?9.f:13.f)*Dt);
+    auto Shift=(Desired-Pivot)*Pan;
+    if(Lane)Shift=Shift.GetClampedToMaxSize(1490.*Dt);
+    Pivot=G.Eye.IsNearlyZero()?Desired:Pivot+Shift;
     G.View=FRotator(-Pitch,0.,0.);
     const double Manual=FMath::Lerp(1930.,1125.,double(V.Zoom));
     const float Widen=FMath::Clamp(Aspect/(16.f/9.f),1.f,1.54f);
     G.Lens=FMath::RadiansToDegrees(2.f*FMath::Atan(FMath::Tan(FMath::DegreesToRadians(28.5f))*Widen));
     double Arm=Manual;
-    if(Boss&&Weight>0.f)
+    if((Boss||Lane)&&Weight>0.f)
     {
         // Find the arm length that keeps heads and feet clear of the HUD
         // under perspective. Respect the near zoom with a bounded correction.
@@ -251,16 +275,25 @@ void FDelve::Viewpoint(float Dt,float Aspect)
             const FVector Delta=At-Desired;
             const double Vertical=FVector::DotProduct(Delta,Up);
             const double Side=FMath::Abs(Delta.Y)/(.82*TanX);
-            const double Rise=FMath::Abs(Vertical)/((Vertical>0?.678:.595)*TanY);
+            const double Limit=Lane?(Vertical>0?.775:.675):(Vertical>0?.678:.595);
+            const double Rise=FMath::Abs(Vertical)/(Limit*TanY);
             Arm=FMath::Max(Arm,FMath::Max(Side,Rise)-FVector::DotProduct(Delta,Axis));
         };
         for(const auto Offset:{0.,192.})Fit(H.Feet+FVector(0,0,Offset));
-        Fit(Boss->Body.Feet);Fit(Boss->Body.Feet+FVector(0,0,Boss->Info.Height+26));
+        if(Lane)
+        {
+            Fit(LaneEnd);Fit(LaneEnd+FVector(0,0,210));
+        }
+        else
+        {
+            Fit(Boss->Body.Feet);Fit(Boss->Body.Feet+FVector(0,0,Boss->Info.Height+26));
+        }
     }
     // At the nearest zoom a constant additive limit would crop a tall
     // adversary. Constrain the total length instead. The limit opens
     // slightly at wider settings, then gives way to manual zoom up close.
-    const double Bound=FMath::Lerp(2160.,1960.,double(V.Zoom));
+    const double Bound=Lane?FMath::Lerp(2600.,2180.,double(V.Zoom)):
+        FMath::Lerp(2160.,1960.,double(V.Zoom));
     const float Lift=Weight*float(FMath::Min(Arm,Bound)-Manual);
     FrameLift=FMath::Lerp(FrameLift,Lift,1.f-FMath::Exp(-(Lift>FrameLift?8.5f:4.7f)*Dt));
     Arm=Manual+FrameLift;

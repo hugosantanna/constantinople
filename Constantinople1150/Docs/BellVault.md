@@ -46,7 +46,13 @@ Release to fire when the blue meter fills. An earlier release finishes the norma
 
 Quick shots with any bow stop on the first target. Both shots stop at stone. Watch the archer’s red line. When the archer or a flying shaft leaves the view and its path would hit you, a warning at the edge points back towards it. A step sideways or a column can clear the warning. Blocking the line makes the warning disappear even when the archer is still drawing.
 
-The hound and ferryman now move into their long attacks before contact. Their direction is fixed as soon as the warning appears. Sidestep the narrowing sector or step back past its front. To parry, watch for the last approach and tap guard just before the weapon or jaw meets you.
+The hound and ferryman move into their long attacks before contact. Their direction is fixed as soon as the warning appears. Sidestep the narrowing sector or step back past its front.
+
+### Catch a blow and strike back
+
+Face the attacker. The small gold shield beside you closes as an attack approaches. When the **Q** or **LT** symbol appears, press and hold guard through contact. The raised shield replaces the key. It takes a timed press to parry. An early guard can still reduce damage, at a cost in stamina. Arrows use their actual direction of flight. The Keeper’s floor attacks require movement or a dodge.
+
+After a parry, release guard and attack before the green strip under your weapon runs out. You have 0.96 seconds. Either a light or a heavy can use the bonus. If an enemy has raised its own shield, step around it or break its guard before committing to a long wind-up.
 
 ## Controls
 
@@ -77,7 +83,7 @@ The right stick keeps the exact line through a body even if another enemy is clo
 3. **Passage** tests the cost of a second fight. Once with each of the three camera angles, check whether the next threat, targeted body, floating damage and escape route are visible at the same time.
 4. **F2** pauses play. Try zero impact pause, then restore it with R. Change camera shake separately. Adjust warning time, damage or aim assistance for another run. Switch floating numbers between all, critical and incoming, and off. Changes last until you leave. Capture the sliders with your feedback.
 5. **Combat HUD** starts on Compact. Hover over a spell to see its name. Switch to Detailed for persistent names, time and extra control hints. Try both in the same fight.
-6. **Duel camera** starts on Both fighters. As you pull away from the Keeper, the camera eases out to show both of you. Try a dodge, then move back in. Select Player to follow your own movement and aim throughout. C and the wheel still control the viewing angle and zoom.
+6. **Combat camera** starts on Adaptive. The view eases out as you pull away from the Keeper. In a crowd, hold a bow or crossbow to look farther along the line of fire. A quick tap keeps your usual framing. Select Player to stay with the resident during both actions. C and the wheel still control angle and zoom.
 
 Report the package revision, weapon, mode, input device, view and one repeatable moment. A useful observation names what you tried, what happened and which cue you needed earlier. Separate readable feedback from changes to the actual damage.
 
@@ -116,5 +122,6 @@ $group = 'Vault' + (Get-Date -Format yyyyMMddHHmmss)
 - **TestVaultDoor** sends simulated keys through the live resident, combat and pause controllers. Repeat with -Night and -Portuguese in a fresh group. Use HomeWalk and HomeDusk for the full walking route. Physical mouse capture, gamepad hardware and subjective timing still need a person.
 - **Spacing** in the JSON report counts 30 Hz controller frames in combat, including impact pauses. A frame is packed when three or more living enemies have their feet within 1.35 m of the resident. The peak records the most enemies inside that distance. The streak counts the longest uninterrupted stretch of packed frames. Pairs count incoming hits within six frames of the previous hit, including blocked hits that cost health. Use these to choose a passage to watch. Only a rendered take can show whether scenery, bodies or text obscure an attack.
 - To review shoulder input and the sight, use `Tools/Yard.ps1 -FirstHill -Shot VaultPack -Group AimReview -VaultWeapon longbow -VaultDraw` from the District folder. Supply a new group for each run. Try `bow` or `crossbow` as well. The take holds RB, steers across the pack, releases and returns to normal play. A `sight` row records frame, path count, projected body contacts, shields and draw fraction. Look for a charged sight at frame 50 and a single release by 55. Compare actual hits to the changing positions after release.
+- Add `-VaultMouse` for a right-button take with a scripted screen position. It uses Unreal’s live screen-to-world projection. A `parryCue` row gives the frame, attacker ID, seconds until contact, remaining parry window, whether the timing is open and whether guard is already raised. A change of direction, a dodge or an interruption can invalidate the prediction.
 - **TestVault** selects a loadout and checks the UI using simulated input. After the start, [the automated player](../District/Source/Regia/DelveWalk.cpp) attacks and chooses the bell. VaultSolo and VaultPack are separate runs. See [the interface journey](../Interface/journeys.json) for the review frames and [fixture notes](../Interface/system.json) for the supplied input.
 - [Player](../District/Source/Regia/DelvePlayer.cpp), [targeting](../District/Source/Regia/DelveMotion.cpp), [opponents](../District/Source/Regia/DelveEnemies.cpp) and [contact](../District/Source/Regia/DelveStrike.cpp) use one simulation at 120 Hz. The HUD, effects, audio and recorder consume the same events. Change the gameplay first, then check that the warning, animation, damage and sound agree.

@@ -154,6 +154,35 @@ struct FWorldMarks final : FPaint
         }
     }
 
+    void Shield(float X,float Y)
+    {
+        const auto& Cue=View.Parry;
+        if(Cue.Source<=0)return;
+        // The waiting mark closes without showing a key. The key only
+        // appears during a valid parry. A raised shield needs no second tap.
+        const bool Now=Cue.Open();
+        const FTint Tone=Now?Mint:Flare;
+        const float Progress=Now?1.f:FMath::Clamp((FDelveParry::Lead-Cue.Arrival)/
+            (FDelveParry::Lead-Cue.Window),0.f,1.f);
+        const float U=FMath::Clamp(X+(X>W-128.f?-72.f:72.f),32.f,W-32.f);
+        const float V=FMath::Clamp(Y+20.f,Ceiling+25.f,Floor-25.f);
+        Taken.Add(FSlot{U,V,30.f,26.f});
+        Disk(U,V,21.f,Dark,Fade(Dark,.84f));
+        Arc(U,V,18.f,-90,-90+360*Progress,Tone,2.2f);
+        if(Now&&!Cue.Raised)
+        {
+            Disk(U,V,15.f,Light,Mint);
+            Mid(View.Pad?TEXT("LT"):TEXT("Q"),U,V,18,Dark,25.f);
+            return;
+        }
+        for(float Sign:{-1.f,1.f})
+        {
+            Line(U,V-9.f,U+9.f*Sign,V-6.f,Tone,2.f);
+            Line(U+9.f*Sign,V-6.f,U+7.f*Sign,V+4.f,Tone,2.f);
+            Line(U+7.f*Sign,V+4.f,U,V+10.f,Tone,2.f);
+        }
+        if(Cue.Raised)Diamond(U,V,4.f,Tone,1.35f);
+    }
     void Bar(const FDelveEnemy& Enemy)
     {
         const auto* Body=Enemy.Body;
@@ -392,7 +421,10 @@ struct FWorldMarks final : FPaint
             // Leave a gap for the weapon arm, even in a tight group.
             float X,Y;
             if(View.Game&&Project(View.Game->Fighters[0].Feet+FVector(0,0,96),X,Y))
+            {
                 Taken.Add(FSlot{X,Y,34.f,48.f});
+                Shield(X,Y);
+            }
             for(const auto& E:View.Enemies)if(E.Body&&E.Body->HP>0&&E.Threat=="arrow")
                 Bearing(E.Body->Feet+FVector(0,0,E.Height),E.Body->Feet,E.Aim,E.Reach,FDelve::ArrowSize,E.Warning,false);
             if(View.Game)for(const auto& Shot:View.Game->Shots)if(Shot.Owner>0&&Shot.Kind=="arrow")

@@ -42,6 +42,9 @@ void FDelve::Contact()
     {
         const bool Cross=Weapon=="crossbow";
         const float Speed=Cross?2190.f:Weapon=="longbow"?1900.f:1560.f;
+        // Keep the lane in view long enough to read the last contact.
+        if(Heavy&&SightAge>.10f)
+            FlightTime=.25f+FVector::Dist2D(SightEnd,H.Feet)/Speed;
         // The recurve covers a fan. A drawn longbow rewards lining up
         // bodies. Windlass bolts trade that extra reach for guard pressure.
         const int32 Count=Spread(Weapon,Heavy);

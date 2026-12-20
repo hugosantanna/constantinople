@@ -48,6 +48,17 @@ namespace
     constexpr float FollowThrough=.083f;
 }
 
+float FDelve::GuardWindow() const
+{
+    const FName Shield=G.Fighters[0].Shield();
+    return Shield=="buckler"?.215f:Shield.IsNone()?.122f:.174f;
+}
+
+bool FDelve::Recovering(const FYardAction& A,float Later)
+{
+    return A.Fired&&A.Elapsed+Later>=A.Contact+.042f&&A.Kind!="stagger";
+}
+
 bool FDelve::CanShatter(const FDelveFoe& E) const
 {
     if(E.Info.Frozen<=0||E.Body.HP<=0||V.Phase!=EDelvePhase::Fight)return false;
@@ -65,6 +76,11 @@ bool FDelve::CanShatter(const FDelveFoe& E) const
         DelveGround::Clear(V.Centre,H.Feet,E.Body.Feet,3);
 }
 
+float FDelve::EvadeCost() const
+{
+    return G.Fighters[0].Has("slip")?12.f:17.f;
+}
+
 bool FDelve::Request(FName Kind)
 {
     auto& H=G.Fighters[0];
@@ -74,7 +90,7 @@ bool FDelve::Request(FName Kind)
     if(Kind=="dodge")
     {
         if(V.Evade>0)return false;
-        const float Cost=H.Has("slip")?12.f:17.f;
+        const float Cost=EvadeCost();
         if(H.Stamina<Cost)
         {
             Hint(TEXT("Recover stamina"),TEXT("Recupere o vigor"),.63f);
@@ -142,7 +158,7 @@ bool FDelve::Request(FName Kind)
         const float Duration=AttackTime(Heavy,Counter);
         const float ContactTime=Cross?(Heavy?.237f:.092f):Duration*(Heavy?HeavyContact:Shot?.48f:.384f);
         Action(H,Kind,Duration,ContactTime,V.Aim);
-        Drawing=Shot&&Heavy&&Keys.HeavyHeld;
+        Drawing=Shot&&Heavy&&Keys.HeavyHeld;ReleaseDraw=false;
         PoseTarget=Shot?INDEX_NONE:V.Focus;
         V.Footwork.Begin(Shot?INDEX_NONE:Heavy?int32(FDelveStride::Heavy):Finisher?int32(FDelveStride::Finish):H.Chain);
         H.Action.Power=Tune.Power*.01f*(Heavy?1.73f:1.f)*(Counter?H.Has("riposte")?1.86f:1.53f:Finisher?1.51f:1.f);
@@ -176,7 +192,11 @@ void FDelve::Player(float Dt)
     // track and strafe, but cannot bank a free stamina refill. Lowering
     // the bow to defend has priority over releasing on the same frame.
     if(A.Kind!="heavy"||!Shot||A.Fired)Drawing=false;
-    if(Drawing&&!Keys.HeavyHeld&&!Keys.Block&&Queue!="dodge")Drawing=false;
+    if(Drawing&&ReleaseDraw&&!Keys.Block)
+    {
+        // An unaffordable dodge cannot hold the string beyond release.
+        Drawing=Queue=="dodge"&&Buffer>Dt&&V.Evade<=0&&H.Stamina>=EvadeCost();
+    }
     const bool Drawn=Drawing&&A.Elapsed+Dt>=A.Contact;
     if(Drawing)H.LastEffort=G.Clock;
     if(Drawn)
@@ -210,7 +230,7 @@ void FDelve::Player(float Dt)
     }
     // Defend on contact, or roll through most recovery frames. The part of
     // a swing before the hit still commits the player to the direction.
-    const bool Recovery=A.Fired&&A.Elapsed>=A.Contact+.042f&&A.Kind!="stagger";
+    const bool Recovery=Recovering(A);
     const bool Dodge=Queue=="dodge"&&(Recovery||Drawing||A.Kind=="idle"||A.Kind=="reload"||
         (A.Kind=="hit"&&A.Progress>.42f));
     const bool Rolling=Dodge&&Request("dodge");
@@ -234,7 +254,7 @@ void FDelve::Player(float Dt)
                 if(!H.Guarding)
                 {
                     H.GuardTime=0;
-                    H.GuardWindow=H.Shield()=="buckler"?.215f:H.Shield().IsNone()?.122f:.174f;
+                    H.GuardWindow=GuardWindow();
                 }
                 H.Guarding=true;H.GuardTime+=Dt;
             }

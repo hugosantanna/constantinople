@@ -1,7 +1,7 @@
 #include "Delve.h"
 #include "DelveGround.h"
 
-void FDelve::Cancel()
+void FDelve::Cancel(bool KeepLanding)
 {
     // Closing an overlay or returning to the window is never a release.
     auto& Hero=G.Fighters[0];
@@ -10,7 +10,9 @@ void FDelve::Cancel()
         Hero.Action=FYardAction{};
         Hero.Draw=0;
     }
-    Drawing=false;V.Sights.Reset();
+    Drawing=ReleaseDraw=false;V.Sights.Reset();
+    if(!KeepLanding)SightAge=FlightTime=0;
+    else FlightTime=FMath::Max(FlightTime,.28f);
     Keys=FDelveInput{};
     DodgeDirection=FVector::ZeroVector;
     Ground=Repeat=Follow=false;
@@ -21,12 +23,23 @@ void FDelve::Cancel()
 
 void FDelve::Suspend()
 {
-    Cancel();WaitRelease=true;G.Fraction=VisualStep=0;
+    WaitLight|=Keys.Hold;WaitHeavy|=Keys.HeavyHeld;WaitGuard|=Keys.Block;
+    Cancel();G.Fraction=VisualStep=0;
 }
 
-void FDelve::Listen(const FDelveInput& Frame)
+void FDelve::Listen(FDelveInput Frame)
 {
     if(V.Phase!=EDelvePhase::Fight&&V.Phase!=EDelvePhase::Offer)return;
+    // Suppress only stale holds. New controls, including a fresh press
+    // of the same button after a release in the menu, work straight away.
+    if(!Frame.Hold||Frame.Press=="light")WaitLight=false;
+    if(!Frame.HeavyHeld||Frame.Press=="heavy")WaitHeavy=false;
+    if(!Frame.Block||Frame.GuardPressed)WaitGuard=false;
+    if(WaitLight)Frame.Hold=false;
+    if(WaitHeavy)Frame.HeavyHeld=false;
+    if(WaitGuard)Frame.Block=false;
+    // A release can fall between two simulation steps or in hit stop.
+    if(Drawing&&!Frame.HeavyHeld)ReleaseDraw=true;
     Keys=Frame;
     Keys.Move.Z=Keys.Stick.Z=0;
     Keys.Move=Keys.Move.GetClampedToMaxSize(1.);
@@ -155,6 +168,13 @@ int32 FDelve::Pick(bool* DirectShot) const
     return Id;
 }
 
+FVector FDelve::GuardHeading() const
+{
+    // Raising the shield must not widen the target cone and turn
+    // a deliberately placed guard towards another creature.
+    return !V.Pointer&&!Keys.Stick.IsNearlyZero()?Keys.Stick.GetSafeNormal2D():V.Aim;
+}
+
 void FDelve::Aim()
 {
     auto& H=G.Fighters[0];
@@ -209,6 +229,7 @@ void FDelve::Aim()
     }
     V.Aim=(FocusPoint-H.Feet).GetSafeNormal2D();
     if(V.Aim.IsNearlyZero())V.Aim=H.Facing();
+    if(Keys.Block)V.Aim=GuardHeading();
 }
 
 void FDelve::Move(FYardFighter& F,const FVector& Velocity,float Radius,float Dt)

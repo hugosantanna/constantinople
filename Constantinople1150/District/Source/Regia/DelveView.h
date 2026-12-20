@@ -42,6 +42,15 @@ struct FDelveSight
     bool Shield=false;
 };
 
+struct FDelveParry
+{
+    static constexpr float Lead=.375f,Counter=.96f;
+    int32 Source=INDEX_NONE;
+    float Arrival=0,Window=0;
+    bool Raised=false;
+    bool Open()const{return Source>0&&Arrival<=Window;}
+};
+
 struct FDelveView
 {
     EDelveMode Mode=EDelveMode::Passage;
@@ -49,6 +58,7 @@ struct FDelveView
     const FYard* Game=nullptr; // hero = Game->Fighters[0]. Items, Spells, Builds, Shots.
     TArray<FDelveEnemy> Enemies;
     TArray<FDelveSight,TInlineAllocator<5>> Sights;
+    FDelveParry Parry;
     TArray<FDelveCurrent> Currents;
     TArray<FDelvePulse> Pulses; // past 1.25 seconds, oldest first
     FVector Centre=FVector::ZeroVector,Aim=FVector::ForwardVector,Cursor=FVector::ZeroVector;
