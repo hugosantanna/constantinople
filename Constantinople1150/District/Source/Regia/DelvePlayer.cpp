@@ -83,7 +83,8 @@ bool FDelve::Request(FName Kind)
         const FVector Heading=Keys.Move.IsNearlyZero()?V.Aim:Keys.Move.GetSafeNormal2D();
         H.Stamina-=Cost;H.LastEffort=G.Clock;H.Invulnerable=.255f;
         H.Impulse=FVector::ZeroVector;H.GuardDelay=.15f;
-        Action(H,"dodge",.34f,0,Heading);
+        Action(H,"dodge",FDelveStride::EvadeTime,0,Heading);
+        V.Footwork.Begin(FDelveStride::Evade);
         V.Evade=V.EvadeMax;
         Pulse("dodge",NAME_None,0,0,H.Feet,0,Heading,225);
     }
@@ -141,6 +142,7 @@ bool FDelve::Request(FName Kind)
         const float ContactTime=Cross?(Heavy?.237f:.092f):Duration*(Heavy?HeavyContact:Shot?.48f:.384f);
         Action(H,Kind,Duration,ContactTime,V.Aim);
         PoseTarget=Shot?INDEX_NONE:V.Focus;
+        V.Footwork.Begin(Shot?INDEX_NONE:Heavy?int32(FDelveStride::Heavy):Finisher?int32(FDelveStride::Finish):H.Chain);
         H.Action.Power=Tune.Power*.01f*(Heavy?1.73f:1.f)*(Counter?H.Has("riposte")?1.86f:1.53f:Finisher?1.51f:1.f);
         H.Action.Target=FocusPoint;
         H.Draw=0;
@@ -260,12 +262,22 @@ void FDelve::Player(float Dt)
         A.Kind=="idle"?1.f:Shot?.74f:Recovery?.91f:.48f;
     FVector Velocity=Direction*S.Move*1.46f*Speed;
     if(V.Moving)Velocity=Velocity.GetClampedToMaxSize(FVector::Dist2D(H.Feet,V.Destination)/Dt);
+    WalkAdvance=StepAdvance=StepLeft=0;
     if(A.Kind=="dodge")
-        Velocity=A.Heading*(392.f+514.f*FMath::Sin(PI*A.Progress));
+    {
+        const float Push=FDelveStride::EvadeSpeed(A.Progress);
+        Velocity=A.Heading*Push;
+        StepAdvance=Push*Dt;
+        StepLeft=FDelveStride::EvadeLeft(FMath::Min(1.f,A.Progress+Dt/A.Duration));
+    }
     else if(!Shot&&!Keys.Plant&&(A.Kind=="light"||A.Kind=="heavy")&&!A.Fired)
     {
         const float Lunge=A.Kind=="heavy"?49.f:29.f;
-        Velocity+=A.Heading*(Lunge/A.Contact*1.57f*FMath::Sin(PI*A.Elapsed/A.Contact));
+        const float Push=Lunge/A.Contact*1.57f*FMath::Sin(PI*A.Elapsed/A.Contact);
+        WalkAdvance=FVector::DotProduct(Velocity+H.Impulse,A.Heading)*Dt;
+        StepAdvance=Push*Dt;
+        StepLeft=.5f*Lunge*(1.f+FMath::Cos(PI*A.Elapsed/A.Contact));
+        Velocity+=A.Heading*Push;
     }
     Move(H,Velocity,HeroSize,Dt);
 }

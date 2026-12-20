@@ -349,6 +349,14 @@ void FDelve::Pose(APassers& Cast,float Dt)
             Point(E.Body.Feet);Point(J.Chest);Point(J.Head);Point(J.Left);Point(J.Right);
             JointRows+=TEXT("\n");
         }
+        if(V.Footwork.Beat!=INDEX_NONE&&(A.Kind=="light"||A.Kind=="heavy"||A.Kind=="dodge"))
+        {
+            JointRows.Appendf(TEXT("stride %d %d %.4f %.2f %.2f"),JointFrame,V.Footwork.Beat,
+                A.Progress,V.Footwork.Travel,V.Footwork.Remaining);
+            Point(H.Feet);Point(G.Arms->Socket(0,"ankle_l"));Point(G.Arms->Socket(0,"ankle_r"));
+            Point(G.Arms->Socket(0,"toe_l"));Point(G.Arms->Socket(0,"toe_r"));
+            JointRows+=TEXT("\n");
+        }
         JointFrame=INDEX_NONE;
     }
 }

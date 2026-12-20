@@ -43,7 +43,7 @@ class Review(unittest.TestCase):
 
     def test_contacts_and_native_audio(self):
         record, images, audio = self.read()
-        self.assertEqual(record["joints"], dict(swing=[], statuses=[]))
+        self.assertEqual(record["joints"], dict(swing=[], statuses=[], stride=[]))
         self.assertEqual(record["matches"], [1])
         self.assertEqual(record["frames"][1]["hits"], 82)
         self.assertEqual(record["missing"], [0, 1, 2])
@@ -51,7 +51,10 @@ class Review(unittest.TestCase):
         self.assertEqual(images, {})
         self.assertTrue(audio.startswith(b"RIFF"))
         self.assertEqual(self.read(focus="incoming")[0]["frame"], 2)
-        self.assertEqual(self.read(frame=0)[0]["frame"], 0)
+        exact = self.read(frame=0)[0]
+        self.assertEqual((exact["frame"], exact["focus"], exact["matches"]), (0, "frame", [0]))
+        with self.assertRaisesRegex(ValueError, "occurrence"):
+            self.read(frame=0, occurrence=2)
         with self.assertRaisesRegex(ValueError, "Only 1"):
             self.read(occurrence=2)
 
@@ -79,6 +82,24 @@ class Review(unittest.TestCase):
         self.assertIn("Weapon path", page)
         self.assertIn("Elemental effects", page)
         self.assertIn("<svg", page)
+
+    def test_foot_plant_and_repeated_pose(self):
+        states = [dict(action="dodge") for _ in range(5)]
+        line = "stride {} 4 {} 18 182 {} 0 0 1 11 7 2 14 6 6 8 2 {} 4 3"
+        rows = [line.format(0, .9, -13, 10), line.format(1, .1, 1, 0), line.format(2, .2, 7, 10),
+                line.format(3, .2, 7, 10), line.format(4, .4, 9, 12)]
+        steps = contact.joints.footwork(rows, states, 2)
+        self.assertEqual([step["frame"] for step in steps], [1, 2, 3, 4])
+        self.assertEqual(steps[1]["toe_l_xy"], 0)
+        self.assertEqual(steps[1]["toe_r_xy"], 10)
+        self.assertEqual(steps[1]["root_xy"], 6)
+        self.assertEqual(steps[2]["root_xy"], 0)
+        panel = "".join(contact.joints.panel(dict(swing=[], statuses=[], stride=steps), 2))
+        self.assertIn("Footwork · Evade", panel)
+        for bad in (rows + rows, ["stride 2 0"], [line.format(2, .1, "nan", 0)],
+                    [line.format(2, .1, 1, 0).replace("2 4", "2 3")]):
+            with self.assertRaises(ValueError):
+                contact.joints.footwork(bad, states, 2)
 
     def test_impossible_joint_samples(self):
         states, _ = contact.timeline(self.rows, 3)

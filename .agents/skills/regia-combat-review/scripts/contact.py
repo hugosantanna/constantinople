@@ -179,10 +179,13 @@ def inspect(runfile, focus="multi", occurrence=1, frame=None):
     focus = focus.casefold()
     count = run["request"]["frames"]
     states, events = timeline(lines, count)
-    found = [f for f in events if matches(events[f], focus)]
     if frame is None:
+        found = [f for f in events if matches(events[f], focus)]
         require(1 <= occurrence <= len(found), f"Only {len(found)} frames match {focus!r}")
         frame = found[occurrence - 1]
+    else:
+        require(occurrence == 1, "Use an occurrence with an event, or select an exact frame")
+        focus, found = "frame", [frame]
     require(0 <= frame < count, "Frame outside this recording")
     selected = sorted({max(0, min(count - 1, frame + delta)) for delta in (-6, -2, 0, 2, 6, 12)})
     rows, images = [], {}

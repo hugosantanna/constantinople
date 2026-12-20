@@ -2,6 +2,7 @@
 #include "Yard.h"
 #include "YardForge.h"
 #include "YardCreature.h"
+#include "Delve.h"
 #include "Passers.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -299,6 +300,13 @@ void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fig
         Figure.Shield.TransformPosition(FVector(0.,Cover=="buckler"?17.5:20.2,0.)));
     Figure.Sockets.Add("chest",Chest.TransformPosition(FVector(0.,11.,10.)));
     Figure.Sockets.Add("eyes",Joint("head").TransformPosition(FVector(0.,10.,1.8)));
+    if(Figure.Footwork.Beat!=INDEX_NONE)
+    {
+        Figure.Sockets.Add("ankle_l",Joint("foot_l").GetLocation());
+        Figure.Sockets.Add("ankle_r",Joint("foot_r").GetLocation());
+        Figure.Sockets.Add("toe_l",Joint("ball_l").GetLocation());
+        Figure.Sockets.Add("toe_r",Joint("ball_r").GetLocation());
+    }
     if(Fighter.Menu)
     {
         // Callouts follow visible surfaces under the orbit camera. The
@@ -385,7 +393,8 @@ void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt)
         // Match reactions to the authoritative hit, including a successful
         // parry that has already replaced the attacker's action with stagger.
         const auto& Other=Game.Fighters[1-Side];
-        Figure.Seek=Game.TestOnly&&Dt<=0.f;
+        Figure.Footwork=Side==0&&Game.Vault?Game.Vault->Read().Footwork:FDelveStride{};
+        Figure.Seek=Game.TestOnly&&!Game.Vault&&Dt<=0.f;
         if(Figure.Seek)Figure.CheckedGap=0.;
         Figure.Gap=FVector::Dist2D(Fighter.Feet,Other.Feet);
         Figure.HasGuard=Other.Guarding;

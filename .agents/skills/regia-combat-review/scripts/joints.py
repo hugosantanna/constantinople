@@ -16,6 +16,43 @@ def nearest(point, root, tip):
     return math.dist(point, [a + d * t for a, d in zip(root, delta)])
 
 
+def footwork(lines, states, anchor):
+    """Actual toe travel across consecutive poses. Height is relative to the floor."""
+    names = ["Opening", "Return", "Finish", "Heavy", "Evade"]
+    actions = ["light", "light", "light", "heavy", "dodge"]
+    rows = {}
+    for line in lines:
+        if not line.startswith("stride "):
+            continue
+        fields = line.split()
+        if len(fields) != 21:
+            raise ValueError("Incomplete stride record")
+        frame, beat = map(int, fields[1:3])
+        phase, travel, left, *points = map(float, fields[3:])
+        if (frame in rows or not 0 <= frame < len(states) or not 0 <= beat < len(actions) or
+                not 0 <= phase <= 1 or min(travel, left) < 0 or states[frame]["action"] != actions[beat] or
+                not all(math.isfinite(x) for x in (travel, left, *points))):
+            raise ValueError(f"Invalid or duplicate stride at frame {frame}")
+        rows[frame] = dict(frame=frame, beat=names[beat], phase=phase, travel=travel, remaining=left,
+                           root=triple(points, 0), ankle_l=triple(points, 3), ankle_r=triple(points, 6),
+                           toe_l=triple(points, 9), toe_r=triple(points, 12))
+    if anchor not in rows:
+        return []
+    def continuous(a, b):
+        return (a in rows and b in rows and rows[a]["beat"] == rows[b]["beat"]
+                and rows[a]["phase"] <= rows[b]["phase"])
+    first = last = anchor
+    while continuous(first - 1, first):
+        first -= 1
+    while continuous(last, last + 1):
+        last += 1
+    for frame in range(first + 1, last + 1):
+        a, b = rows[frame - 1], rows[frame]
+        for part in ("root", "toe_l", "toe_r"):
+            b[part + "_xy"] = round(math.dist(a[part][:2], b[part][:2]), 2)
+    return [rows[f] for f in range(first, last + 1)]
+
+
 def analyse(lines, states, anchor):
     # Do not infer a pose from an old take, NullRHI or an untracked attack.
     blade, marks = {}, {}
@@ -76,7 +113,7 @@ def analyse(lines, states, anchor):
             drift = max(drift, *(math.dist(triple(values, j), triple(sample, j)) for j in range(2, 17, 3)))
         if frame <= anchor + 12 and end >= anchor - 6:
             spans.append(dict(actor=actor, kind=kind, first=frame, last=end, drift=round(drift, 2)))
-    return dict(swing=swing, statuses=spans)
+    return dict(swing=swing, statuses=spans, stride=footwork(lines, states, anchor))
 
 
 def project(swing, mark):
@@ -142,6 +179,22 @@ def panel(data, anchor):
             yield (f'<tr{flag}><td>{row["frame"]}</td><td>{row["ms"]:+.1f}</td><td>{row["reach"]}</td>'
                    f'<td>{row["tip"][2]-row["feet"][2]:.1f}</td><td>{row["actor"] or "–"}</td>'
                    f'<td>{row.get("gap", "–")}</td></tr>')
+        yield "</tbody></table></div></details>"
+    stride = data["stride"]
+    if stride:
+        yield (f'<h2>Footwork · {stride[0]["beat"]}</h2><p>Travel measures the actual forward push, '
+               'excluding a held walk. The other distances are horizontal changes in world space since '
+               'the previous pose. A toe near the floor should move less than the body while it bears weight. '
+               'Check the film for a pivot or a sidestep before attributing a jump to sliding.</p>')
+        yield ('<details><summary>Inspect both feet (cm)</summary><div><table><thead><tr>'
+               '<th>Frame</th><th>Travel</th><th>Body Δ</th><th>Left toe Δ</th><th>Right toe Δ</th>'
+               '<th>Left height</th><th>Right height</th></tr></thead><tbody>')
+        for row in stride:
+            flag = ' class="hot"' if row["frame"] == anchor else ""
+            yield (f'<tr{flag}><td>{row["frame"]}</td><td>{row["travel"]:.1f}</td>'
+                   f'<td>{row.get("root_xy", "–")}</td><td>{row.get("toe_l_xy", "–")}</td>'
+                   f'<td>{row.get("toe_r_xy", "–")}</td><td>{row["toe_l"][2]:.1f}</td>'
+                   f'<td>{row["toe_r"][2]:.1f}</td></tr>')
         yield "</tbody></table></div></details>"
     if data["statuses"]:
         yield ('<h2>Elemental effects</h2><p>Motion is the largest change from the first pose across the feet, '

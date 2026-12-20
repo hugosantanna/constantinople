@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "Yard.h"
 #include "DelveWater.h"
+#include "DelveStride.h"
 
 // Read-only view of a single fixed step. Distances are Unreal world cm.
 // Actor 0 is the player. Enemies carry positive, stable IDs for this fight.
@@ -41,6 +42,7 @@ struct FDelveView
     TArray<FDelvePulse> Pulses; // past 1.25 seconds, oldest first
     FVector Centre=FVector::ZeroVector,Aim=FVector::ForwardVector,Cursor=FVector::ZeroVector;
     FVector Destination=FVector::ZeroVector;
+    FDelveStride Footwork;
     bool Moving=false,Pointer=false,Pad=false,PT=false,Boss=false,Help=false;
     bool Compact=true;
     float Clock=0,Elapsed=0,Damage=0,BestHit=0,Zoom=0,ComboTime=0;
