@@ -66,6 +66,7 @@ class Survey:
                 j=bad[0]
                 point=pts[j]+hit['tfar'][j]*np.broadcast_to(direction,pts.shape)[j]
                 self.errors.append((label,len(bad),name,point.round(4).tolist()))
+        return hit
 
 
 @lru_cache(maxsize=24)
@@ -458,6 +459,34 @@ def gallery_daylight(test,world):
             test.report['Gallery daylight']+=len(d)
 
 
+def check_seats(house,world):
+    """Probe the actual top slab around the six baptistery benches."""
+    def local(actor):
+        x,y=actor[1:3]
+        return actor[0]=='BenchMarble' and -40.<x<-19. and 39.<y<61.
+
+    seats=[a for a in world['actors'] if local(a)]
+    if len(seats)!=6:house.errors.append(('baptistery benches',len(seats)))
+    stone=sight.Probe(manifest=world,folder=house.folder,
+                      filter=lambda name,desc:name=='BenchMarble')
+    body=sight.Probe(False,manifest=world,folder=house.folder,
+                     filter=lambda name,desc:name in ('SouthOctagonCollision','PorchesOfOctagonCollision'))
+    for _,x,y,z,yaw,*_ in seats:
+        a=np.radians(yaw)
+        u=np.array([np.cos(a),np.sin(a),0.])
+        v=np.array([-np.sin(a),np.cos(a),0.])
+        seat=np.array([x,y,z+.455])
+        for n,t,half,span in ((v,u,.319,1.02),(u,v,1.0775,.26)):
+            for normal in [n,-n]:
+                # Behind the north seats the sill is only 42 mm away.
+                start=seat+(half+.018)*normal+np.linspace(-span,span,101)[:,None]*t
+                d,_=stone.cast(start,-normal)
+                h,_=body.cast(start,-normal)
+                house.report['Seat edges']+=len(d)
+                if np.any((d>.025)|(h>d+.003)|(d-h>.012)):
+                    house.errors.append(('seat edge',x,y,normal.round(2).tolist()))
+
+
 def check_facing(house,world):
     """Walkable height around the square shell and the projecting apse."""
     def shell(visual,key):
@@ -572,6 +601,11 @@ def baptistery(house,world):
     base=np.array([-29.182,50.803,-.009])
     up=np.array([0.,0.,1.])
 
+    @lru_cache(maxsize=2)
+    def face_colours(carrier):
+        v,f=sight.read_mesh(carrier)
+        return v['rgba'][:,:3].copy(),f[:,:3].copy()
+
     def triple(label,axis,offset,start,end,width,sill,rise,carrier,screen):
         normal=np.array([*axis,0.])
         side=np.array([normal[1],-normal[0],0.])
@@ -602,7 +636,9 @@ def baptistery(house,world):
         face=7.602 if carrier=='SouthOctagon' else 11.091
         radius=.5*step
         edge=base+normal*(face+.23)+up*7.718+side*offset
-        probes={'Cream':[],'RedBrick':[]}
+        # The red wedges use the unjointed mineral texture and a
+        # fired-clay vertex tint. A wall tile prints mortar across a block.
+        probes={'Cream':[],'Mortar':[]}
         feet=[]
         for light in (-1,0,1):
             for j in range(15):
@@ -621,13 +657,22 @@ def baptistery(house,world):
                     z=(rise+.033+x/cos(angle)-radius-.026)*sin(angle)
                 centre=edge+side*(light*step+x)+up*z
                 if shared and index<2:feet.append(centre)
-                probes['Cream' if j in (1,7,13) else 'RedBrick'].append(centre)
+                probes['Cream' if j in (1,7,13) else 'Mortar'].append(centre)
         for material,points in probes.items():
             # An isolated hit on the wall used to hide an entire red wedge.
             # Allow at least 4 mm of relief above the local wall plane.
             samples=np.array(points)[:,None,:]+np.array([0.*up,side,-side,up,-up])*.011
-            test.weather('Font arch blocks',samples.reshape(-1,3),-normal,
-                         [material],.226,required=True)
+            hit=test.weather('Font arch blocks',samples.reshape(-1,3),-normal,
+                             [material],.226,required=True)
+            if material=='Mortar':
+                if np.any(test.scene.names[hit['geomID']]!=carrier):
+                    test.errors.append((label,'missing clay face'))
+                    continue
+                colours,triangles=face_colours(carrier)
+                rgb=colours[triangles[hit['primID']]].astype(float)
+                red,green,blue=rgb.reshape(-1,3).T
+                if np.any((red<110)|(red<2*green)|(blue>=green)):
+                    test.errors.append((label,'lost fired clay tint'))
         points=np.array(feet)[:,None,:]+np.outer([-.011,0.,.011],side)
         distance,_=test.scene.cast(points,-normal)
         test.report['Joined springers']+=distance.size
@@ -681,6 +726,7 @@ def main():
     exterior(test)
     baptistery(test,world)
     check_facing(test,world)
+    check_seats(test,world)
     gallery_daylight(test,world)
     for key,count in test.report.items():print(f'{key:22s} {count:8,d} rays')
     assert not test.errors,test.errors
