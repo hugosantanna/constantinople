@@ -45,8 +45,8 @@ class Survey:
             self.errors.append((label,int(bad.sum()),self.scene.names[i[j]],
                                 (pts[j]+np.broadcast_to(direction,pts.shape)[j]*d[j]).round(4).tolist()))
 
-    def weather(self,label,pts,direction,interior,depth):
-        """Check first hits from the sky side, including backs of surfaces."""
+    def weather(self,label,pts,direction,surfaces,depth,*,required=False):
+        """Reject exposed surfaces or require a finish, including back faces."""
         s=self.scene
         hit=s.engine.run(np.ascontiguousarray(pts,'f'),
                          np.broadcast_to(direction,pts.shape).astype('f',order='C'),output=True)
@@ -59,10 +59,12 @@ class Survey:
                 continue
             slots=materials(name,self.folder if name.startswith('FH_') else sw.DATA)[hit['primID'][ids]]
             ink=np.array(s.world['meshes'][name]['materials'])[slots]
-            bad=ids[np.isin(ink,interior)&(hit['tfar'][ids]<depth)]
+            near=hit['tfar'][ids]<depth
+            found=np.isin(ink,surfaces)&near
+            bad=ids[~found if required else found]
             if len(bad):
                 j=bad[0]
-                point=pts[j]+hit['tfar'][j]*direction
+                point=pts[j]+hit['tfar'][j]*np.broadcast_to(direction,pts.shape)[j]
                 self.errors.append((label,len(bad),name,point.round(4).tolist()))
 
 
@@ -328,6 +330,28 @@ def roof_drains(test):
                             test.errors.append((crown,'drain',int((~ok).sum()),pts[~ok][0].round(4).tolist()))
 
 
+def apse_return(test):
+    # The semicircle below the lettering must hide the separate headings
+    # and backing of the five outer wall facets.
+    brick=('OldBrick','PaleBrick','RedBrick','Lead','Bedrock')
+    a,z=np.mgrid[-89.85:89.95:.3,23.116:23.302:.006].reshape(2,-1)
+    a=np.radians(a)
+    d=np.column_stack((np.cos(a),np.sin(a),np.zeros_like(a)))
+    pts=np.column_stack((np.full_like(a,apse.X),np.zeros_like(a),z))
+    test.weather('Apse lining',pts,d,brick+('Proconnesian',),7.5)
+    u,z=np.mgrid[6.433:7.193:.002,23.083:23.864:.012].reshape(2,-1)
+    # Follow the narrow black stone line across each step and the lower
+    # impost, where a sliver of disconnected moulding survived before.
+    line=[(6.075,22.575),(6.585,22.575),(6.585,22.837),(7.1,22.837)]
+    cuts=[np.linspace(a,b,92) for a,b in zip(line,line[1:])]
+    y,h=np.concatenate(cuts+[np.linspace((6.11,22.251),(7.10,22.251),161)]).T
+    for side in (-1,1):
+        pts=np.column_stack((np.full_like(u,35.5),side*u,z))
+        test.weather('Inscription returns',pts,np.array([1.,0.,0.]),brick,4.5)
+        pts=np.column_stack((np.full_like(y,35.5),side*y,h))
+        test.weather('Apse fillets',pts,np.array([1.,0.,0.]),('Black',),1.50,required=True)
+
+
 def exterior(test):
     lining=('GoldVault','End_EndGold','RedSmalt','BlueSmalt','Smalt')
     def face(lo,hi,z0,z1,x,y,dx,dy):
@@ -420,6 +444,7 @@ def main():
     grille_seats(test)
     turret_slits(test)
     roof_drains(test)
+    apse_return(test)
     exterior(test)
     baptistery(test,world)
     for key,count in test.report.items():print(f'{key:22s} {count:8,d} rays')
