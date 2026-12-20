@@ -130,7 +130,7 @@ static void SeatEdge(FStroke& Bind,const FYardFigure& Figure,const FYardFighter&
     const double Limit=FMath::Min(65.,Reach*.5);
     const double X0=FMath::Clamp(Goal.X,-Limit,Limit);
     const double Z0=FMath::Clamp(Goal.Z,74.,158.);
-    const double Face=Spear?0.:Drop?4.:7.;
+    const double Face=Spear?0.:Drop?4.:(Axe||Mace)?2.+5.*Ramp(Reach,65.,95.):7.;
     const double Hand=Long?(Spear?44.:43.):Axe||Mace?62.:47.;
     const double Lateral=Long?FMath::Lerp(-8.,-3.,Tight):FMath::Lerp(-25.,-17.,Tight);
     const double Forward=FMath::Clamp(Reach-Hand,Long?38.:26.,Spear?72.:Long?68.:Axe||Mace?78.:65.);
@@ -158,6 +158,25 @@ static void SeatEdge(FStroke& Bind,const FYardFigure& Figure,const FYardFighter&
     Bind=Mix(Original,Bind,U);
 }
 
+static bool SameCut(const FYardFigure& Figure,const FYardFighter& F)
+{
+    const auto& H=Figure.Withdrawal;
+    const double Dt=F.Clock-H.Clock;
+    return !Figure.Seek&&H.Clock>=0.&&H.Cutting&&H.Kind==F.Action.Kind&&H.Weapon==F.Weapon()&&
+        H.Progress<=F.Action.Progress&&Dt>=0.&&Dt<.16&&FVector::Dist(F.Feet,H.Root)<120.;
+}
+
+static void ReadGuard(const FActing& P,FYardFigure& Figure,const FYardFighter& F)
+{
+    auto& H=Figure.Withdrawal;
+    if(!Figure.VaultPlayer||F.Menu||!P.Linked||F.Weapon()=="spear"||F.Action.Kind!="light"||
+       Figure.Footwork.Beat!=FDelveStride::Reverse||Figure.OpposingCreature!="sentinel")
+        H.WatchGuard=false;
+    // A raised shield already gives us the line to take. Commit to that
+    // wind-up for the whole cut, even if the guard subsequently drops.
+    else if(!SameCut(Figure,F))H.WatchGuard=!Figure.StrikeGuard.IsSet();
+}
+
 // The solver above supplies the target height and reach. Keep that
 // bind and fit the neighbouring poses around it in the contact clock.
 static void VaultCuts(FActing& P,FYardFigure& Figure,const FYardFighter& F,double Before,double After)
@@ -179,11 +198,12 @@ static void VaultCuts(FActing& P,FYardFigure& Figure,const FYardFighter& F,doubl
     const auto& A=F.Action;
     const double Phase=Before+After;
     const double Mass=Heavy?1.:Finish?.95:Mace?.88:Axe?.81:Linked?.74:.62;
-    // Use a common wind-up for a two-handed overhead. Changing the
-    // approach when a shield rises would jump straight to another pose.
+    // Carry the same two-handed wind-up whether or not the Sentinel
+    // has raised the shield yet. The board only decides the bind.
     const double Offset=A.Elapsed-A.Contact;
     const bool Overhead=Linked&&Heavy&&!Spear;
-    const bool WindOver=Overhead&&Offset<0.;
+    const bool ReturnCut=Figure.Withdrawal.WatchGuard;
+    const bool WindOver=(Overhead||ReturnCut)&&Offset<0.;
     const bool OpenCut=!Spear&&!Foot.Deflected&&(WindOver||!Figure.StrikeGuard.IsSet());
     const double Extra=OpenCut?(Offset<0.?1.:Ramp(Offset,.016,.090)):0.;
     const double Gather=(Spear?.458:Heavy?.591:Finish?.469:Mace?.412:Axe?.387:.34)-
@@ -241,17 +261,30 @@ static void VaultCuts(FActing& P,FYardFigure& Figure,const FYardFighter& F,doubl
         P.ShortGrip=20.*Tight*Ramp(Phase,.14,.77);
         Bind.Grip+=FVector(-17.25,-20.25,-15.75)*(Tight*Ramp(-Offset,.002,.048));
     }
-    if(Overhead||HeadFirst)
+    else if(!Drop&&(Axe||Mace)&&!Figure.StrikeGuard.IsSet())
     {
-        // Guide the overhead stroke to a moving board. A live guard
-        // gets the exact bind at contact. If lowered at the last instant,
-        // let the edge continue past it for another 35 ms.
+        // At close range the head can pass behind the body. Run the
+        // handle through the palm, keeping the edge on the same line.
+        const auto& Goal=Figure.StrikeSeat;
+        const auto Rotation=Z(-Bind.Bearing)*X(Bind.Pitch-90.)*Z(Bind.Roll-36.);
+        const auto Axis=Rotation.GetAxisZ();
+        const auto Edge=Bind.Grip+Axis*YardForge::Length(Id)+(Axe?Rotation.GetAxisY()*19.:FVector::ZeroVector);
+        const double Depth=FVector::DotProduct(Edge-Goal,Axis);
+        const double OnLine=Ramp(Goal.Y,17.,45.)*(1.-Ramp(FMath::Abs(Goal.X)-Goal.Y*.5,0.,25.));
+        const double Slide=FMath::Clamp(Depth-4.,0.,24.)*OnLine;
+        P.SlideHaft=true;
+        P.ShortGrip=Slide*Beat(Phase,.04,.74,1.08,1.73);
+    }
+    if(Overhead||HeadFirst||ReturnCut)
+    {
+        // Reach the moving shield at contact. When it drops, an overhead
+        // has 35 ms to follow through. A quick return has to clear the
+        // board and meet the body on the same beat.
         auto& H=Figure.Withdrawal;
         const double Dt=F.Clock-H.Clock;
         const bool Shield=Figure.StrikeGuard.IsSet();
-        const double Left=(Shield?0.:.035)-Offset;
-        const bool Same=!Figure.Seek&&H.Clock>=0.&&H.Cutting&&H.Kind==A.Kind&&H.Weapon==Id&&
-            H.Progress<=A.Progress&&Dt>=0.&&Dt<.16&&FVector::Dist(F.Feet,H.Root)<120.;
+        const double Left=(Shield||ReturnCut?0.:.035)-Offset;
+        const bool Same=SameCut(Figure,F);
         H.TrackingShield=Shield||(Same&&H.TrackingShield&&Left>0.);
         if(Same&&H.TrackingShield&&Left>0.)
         {
@@ -259,6 +292,15 @@ static void VaultCuts(FActing& P,FYardFigure& Figure,const FYardFighter& F,doubl
             Bind=Mix(H.Predicted,Bind,FMath::Min(1.,Dt/Span));
         }
         H.Predicted=Bind;
+    }
+    // In close quarters start turning across the shield side before
+    // it rises. Sweep back onto the chest if the guard stays open.
+    const double Inside=ReturnCut?1.-Ramp(Figure.Gap-Foot.Remaining,88.,125.):0.;
+    if(Inside>0.&&!Figure.StrikeGuard.IsSet()&&Offset<0.)
+    {
+        const double Near=Inside*Ramp(-Offset,0.,.084);
+        Bind.Bearing-=38.*Near;
+        Bind.Grip.X-=7.*Near;
     }
     FStroke Load=Home,Follow=Home;
     if(Spear)
@@ -433,6 +475,13 @@ static void VaultCuts(FActing& P,FYardFigure& Figure,const FYardFighter& F,doubl
     P.Shoulder=FMath::Clamp((Body.Elbow-28.)*.26,-5.,8.)*Weight;
     S.Swivel+=FMath::Clamp((Body.Elbow-29.)*.48,-12.,14.)*Weight*(1.-Drive);
     if(!Spear&&Linked&&Staff)S.Grip.Y+=2.6*(LoadLeg+Carry);
+    if(Inside>0.)
+    {
+        // Leave space for the second hand as the butt crosses the belt.
+        const double Settle=Inside*Beat(Phase,.29,.85,1.34,1.93);
+        S.Hips.Y-=15.*Settle;
+        S.Lean-=7.*Settle;
+    }
     if(Close>0.)
     {
         // Take the weight on the back leg as the arms fold. On a
@@ -619,6 +668,12 @@ static void Withdraw(FActing& P,FYardFigure& Figure,const FYardFighter& F,double
     const double PreviousGrip=Same?History.ShortGrip:0.;
     P.ShortGrip=History.ShortGrip=FMath::Clamp(P.ShortGrip,PreviousGrip-Travel,PreviousGrip+Travel);
     History.Last={P.Stroke,P.Tilt,P.Pivot,P.Brace,P.Shoulder,P.Spread,P.Blow};
+    // Save the palm path before sliding the haft. Otherwise a block or
+    // quick follow-up would apply this offset twice on the next pickup.
+    const double PreviousHaft=Same?History.HaftTravel:0.;
+    History.HaftTravel=FMath::Clamp(P.SlideHaft?P.ShortGrip:0.,PreviousHaft-Travel,PreviousHaft+Travel);
+    if(History.HaftTravel>0.)
+        P.Stroke.Grip-=(Z(-P.Stroke.Bearing)*X(P.Stroke.Pitch-90.)).GetAxisZ()*History.HaftTravel;
     History.Facing=Facing;
     History.Clock=Clock;
     History.Weapon=F.Weapon();

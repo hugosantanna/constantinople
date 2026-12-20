@@ -518,7 +518,7 @@ struct FActing
     double Brace=0.,Shoulder=0.;
     double Delivery=-1.; // Vault wind-up 0..1, release to recovery 1..2
     double Coil=0.,Check=0.,Spread=0.,Outside=0.,Pivot=0.;
-    bool Linked=false,Launcher=false,Bow=false,Cross=false;
+    bool Linked=false,Launcher=false,Bow=false,Cross=false,SlideHaft=false;
 };
 
 // A heavy cut catches the upper rim. A short cut strikes the near edge.
@@ -1241,10 +1241,18 @@ static FActing Plan(FYardFigure& Figure,const FYardFighter& F,float Dt)
     // stroke the time saved. Leave the previous pose on that curve.
     // The offset and its slope are zero at both ends.
     double Wind=Before;
+    ReadGuard(P,Figure,F);
     if(Figure.VaultPlayer&&!P.Linked&&Figure.Footwork.Beat==FDelveStride::Finish&&A.Kind=="light")
     {
         const double Mid=4.*Before*(1.-Before);
         Wind+=.10*(1.-Ramp(Contact,.122,.197))*Mid*Mid;
+    }
+    else if(Figure.Withdrawal.WatchGuard)
+    {
+        // Give a short returning stroke room to turn onto a late block.
+        const double Mid=4.*Before*(1.-Before);
+        const double Near=1.-Ramp(Figure.Gap-Figure.Footwork.Remaining,89.,116.);
+        Wind+=.115*Near*(1.-Ramp(Contact,.155,.26))*Mid*Mid;
     }
     VaultCuts(P,Figure,F,Wind,After);
     Withdraw(P,Figure,F,Wind);
@@ -1606,7 +1614,7 @@ static void Actions(FSolve& K,const FActing& P,FYardFigure& Figure,const FYardFi
                 const double Hook=111.*(1.-Ramp(Reach,14.,31.))+35.*Ramp(V.X,0.,.64);
                 Turn=(103.+Arc+Inside*Hook)*(1.-.40*Ramp(Reach,44.,58.));
                 // Keep some purchase on the pommel through the catch.
-                Turn=FMath::Lerp(Turn,102.,.4*K.Braced);
+                Turn=FMath::Lerp(Turn,102.,(F.Action.Kind=="light"?.9:.4)*K.Braced);
             }
             else if(!P.Linked)
             {
@@ -1685,7 +1693,8 @@ void FYardArms::Pose(FYardFigure& Figure,const FYardFighter& Fighter,
     const auto P=Plan(Figure,Fighter,Dt);
     BodyAction(K,P,Figure,Fighter);
     if(Figure.VaultPlayer&&!Fighter.Menu&&!P.Launcher)K.Working=Ramp(P.Blow,0.,.57);
-    if(P.Linked&&Fighter.Weapon()!="spear"&&Fighter.Action.Kind=="heavy"&&Figure.OpposingCreature=="sentinel")
+    if(Figure.Withdrawal.WatchGuard||
+       (P.Linked&&Fighter.Weapon()!="spear"&&Fighter.Action.Kind=="heavy"&&Figure.OpposingCreature=="sentinel"))
         K.Braced=K.Working;
     Actions(K,P,Figure,Fighter);
     if(Figure.VaultPlayer&&!Fighter.Menu&&Fighter.Action.Kind=="dodge")Tumble(K,P,Figure,Fighter);
