@@ -51,7 +51,9 @@ void FDelve::Listen(const FDelveInput& Frame)
         }
         else if(V.Phase==EDelvePhase::Fight)
         {
-            Chase=Free?INDEX_NONE:Hover;
+            // Pick can still supply a fallback heading when the mouse ray
+            // misses the floor. Only a real click on a body starts pursuit.
+            Chase=Free||!V.Pointer?INDEX_NONE:Hover;
             Repeat=true;Follow=Chase!=INDEX_NONE;
         }
     }

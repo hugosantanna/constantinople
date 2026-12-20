@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "UObject/WeakObjectPtr.h"
+#include "DelveStride.h"
 
 class APassers;
 class UPoseableMeshComponent;
@@ -52,6 +53,7 @@ struct FYardFigure : FYardMotionHistory
     int32 Costume=INDEX_NONE;
     FYardMantle Mantle;
     bool TightCamera=false;
+    FDelveStride Footwork;
     TMap<FName,FYardPiece> Pieces;
     TMap<FName,FVector> Sockets;
     FTransform Weapon=FTransform::Identity,Shield=FTransform::Identity;

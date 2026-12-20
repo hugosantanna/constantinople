@@ -261,6 +261,7 @@ void FDelve::Step(float Dt)
     if(V.Phase==EDelvePhase::Fight||V.Phase==EDelvePhase::Offer)
     {
         Aim();
+        const auto Before=H.Feet;
         Player(Dt);
         if(V.Phase==EDelvePhase::Fight)
         {
@@ -272,6 +273,13 @@ void FDelve::Step(float Dt)
             Space();
             if(H.HP<=0)End(EDelvePhase::Fallen);
             else if(V.Alive<=0)End(V.Mode==EDelveMode::Passage&&!V.Boss?EDelvePhase::Offer:EDelvePhase::Won);
+        }
+        if(V.Footwork.Beat!=INDEX_NONE)
+        {
+            const auto& A=H.Action;
+            if(A.Kind=="light"||A.Kind=="heavy"||A.Kind=="dodge")
+                V.Footwork.Land(FVector::DotProduct(A.Heading,H.Feet-Before)-WalkAdvance,StepAdvance,StepLeft);
+            else V.Footwork.Begin(INDEX_NONE);
         }
         if(V.Phase==EDelvePhase::Offer)
         {

@@ -64,6 +64,7 @@ private:
     bool Follow=false,Counter=false,Finisher=false;
     float Buffer=0,Slow=0,Shake=0,Message=0,StunGate=0;
     float Pitch=54,Zoom=.45f,VisualStep=0,FrameLift=0;
+    float WalkAdvance=0,StepAdvance=0,StepLeft=0;
     FVector Pivot=FVector::ZeroVector,FocusPoint=FVector::ZeroVector;
     FVector2D LastPixel=FVector2D(-1,-1);
     static constexpr float FixedStep=1.f/120.f;

@@ -159,6 +159,37 @@ bool FDelve::Verify(FString& Report)
     Dodge.Press=NAME_None;D.Play(Dodge,.125f);D.Play(Dodge,.05f);
     Expect(Events("swing")==1&&Events("dodge")==1&&H.Action.Kind=="dodge"&&H.Feet.Y>0,
         TEXT("recovery cancel after contact"));
+    Setup("longsword");D.Spawn("archer",670,0,2);
+    {
+        FDelveInput Tap;Tap.Pad=true;Tap.Stick=V.Aim;Tap.Press="light";
+        D.Play(Tap,FixedStep);Tap.Press=NAME_None;
+        for(int32 J=0;J<60&&!H.Action.Fired;++J)D.Play(Tap,FixedStep);
+        const double Distance=FVector::Dist2D(H.Feet,V.Centre);
+        Report+=FString::Printf(TEXT("vault stride beat=%d actual=%.4f rig=%.4f left=%.4f fired=%d kind=%s\n"),
+            V.Footwork.Beat,Distance,V.Footwork.Travel,V.Footwork.Remaining,int32(H.Action.Fired),*H.Action.Kind.ToString());
+        Expect(H.Action.Fired&&V.Footwork.Beat==FDelveStride::Open&&V.Footwork.Travel>28.f&&
+            V.Footwork.Remaining==0&&FMath::Abs(V.Footwork.Travel-Distance)<.03,
+            TEXT("gamepad lunge drives the stride once"));
+        Setup("longsword");D.Spawn("archer",670,0,2);
+        FDelveInput Miss;Miss.Press="light";
+        D.Play(Miss,FixedStep);
+        Expect(H.Action.Kind=="light"&&!D.Follow&&D.Chase==INDEX_NONE,
+            TEXT("a missing pointer ray cannot start a chase"));
+        Setup("longsword");D.Spawn("archer",670,0,2);
+        Tap.Pad=false;Tap.Stick=FVector::ZeroVector;Tap.Plant=true;Tap.Press="heavy";
+        D.Play(Tap,FixedStep);Tap.Press=NAME_None;
+        for(int32 J=0;J<45;++J)D.Play(Tap,FixedStep);
+        Expect(V.Footwork.Beat==FDelveStride::Heavy&&V.Footwork.Travel==0&&V.Footwork.Remaining==0&&
+            H.Feet==V.Centre,TEXT("planted heavy has no imaginary travel"));
+        Setup("longsword");D.Spawn("archer",670,0,2);
+        Tap.Move=V.Aim;Tap.Plant=false;Tap.Press="dodge";D.Play(Tap,FixedStep);Tap.Press=NAME_None;
+        for(int32 J=0;J<40;++J)D.Play(Tap,FixedStep);
+        Expect(V.Footwork.Beat==FDelveStride::Evade&&V.Footwork.Travel>240&&V.Footwork.Remaining==0&&
+            FMath::Abs(V.Footwork.Travel-FVector::Dist2D(H.Feet,V.Centre))<.03,
+            TEXT("both feet land by the end of the short vault evade"));
+        D.Play(Tap,FixedStep);
+        Expect(H.Action.Kind=="idle"&&V.Footwork.Beat==INDEX_NONE,TEXT("stride ends on the same step as the evade"));
+    }
     Setup("sword");
     D.Spawn("hound",319,0,1);D.Spawn("hound",347,111,1);D.Spawn("sentinel",416,-180,1);
     const float Cost=Game.Spells.FindChecked("spark").Cost;
