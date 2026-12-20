@@ -1,4 +1,6 @@
-"""Render two offline material studies from the original Mangana generators."""
+"""Render offline material studies from the original Mangana generators."""
+import argparse
+
 import cv2
 import numpy as np
 from PIL import Image
@@ -111,5 +113,36 @@ def sheets():
     inlay()
 
 
+def detail():
+    """Check the relief and the pull mount without running an Unreal bake."""
+    cv2.setNumThreads(1)
+    page=_heading(1500,1324,'Bronze and marble at close range','SURFACE STUDY    /    03')
+    samples=(
+        ('FG_Portal',.61,1.-art.PULL[0],.14,'Rosette','Raised petals and fine silver-coloured wire'),
+        ('FG_Portal',.61,*art.PULL,'Pull mount','Polished crests on a darkened field'),
+        ('FG_Marble',.96,.46,.215,'Marble','Folds in the blue-grey bedding and calcite seams'),
+        ('FG_Sectile',1.22,.42,.415,'Green stone','Cut inlays and fine joins around the central wheel'),
+    )
+    current=None
+    maps=None
+    for i,(key,span,u,v,title,caption) in enumerate(samples):
+        if key!=current:
+            del maps
+            maps=art.make(key)
+            current=key
+        x,y=54+(i%2)*708,197+(i//2)*549
+        w,h=684,440
+        mu,mv=maps[-1]
+        _plane(page,maps,x,y,w,h,span,u-.5*span/mu,v-.5*span*h/w/mv)
+        page.text(title,x,y+h+35,31,INK,'title',620)
+        page.text(caption,x,y+h+71,21,MUTED,weight=410)
+    _save(page,'ManganaDetail')
+
+
 if __name__=='__main__':
-    sheets()
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--detail',action='store_true',help='Render only the close-up plate')
+    if parser.parse_args().detail:
+        detail()
+    else:
+        sheets()
