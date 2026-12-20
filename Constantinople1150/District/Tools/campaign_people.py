@@ -34,7 +34,14 @@ def residents(source,world,additional,watch):
         struct.pack_into('<i',schedule,pos,index[old])
         pos+=20+size+12*marks
     world['watch']=[index[v] for v in world['watch'] if v in index]
-    world['watch'].extend(len(rows)+i for i in watch)
+    # Validate equipment against the actual file format read by
+    # APassers::EquipTorches. Some jobs bypass the activity report.
+    assert len(watch)==len(set(watch))
+    for i in watch:
+        assert 0<=i<len(additional),i
+        model,expression,flags,stops=struct.unpack_from('<4i',additional[i])
+        assert not flags&3 and expression==0 and stops>=2,(i,model,expression,flags,stops)
+        world['watch'].append(len(rows)+i)
     rows.extend(additional)
     world['population']=len(rows)
     payload=struct.pack('<ii',tag,len(rows))+b''.join(rows)+schedule

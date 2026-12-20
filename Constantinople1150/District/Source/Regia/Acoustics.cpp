@@ -120,6 +120,15 @@ void URegiaAcoustics::Open(ADistrictMode* Owner,bool Test,bool Capture)
     Place(TEXT("LoopGroveVault"),FVector(224.,-99.,-17.54),31.f,.43f,false,true);
     if(Owner->IsFirstHill())
     {
+        // The upper end is recognisable in the dark by the water spout.
+        // Work and conversation follow daylight. Keep a listener in the
+        // gateway out of earshot of the trades on the second incline.
+        Place(TEXT("LoopSpout"),FVector(344.885,-358.308,-24.690),12.f,.203f,false,true,0.f,1.075f);
+        Place(TEXT("LoopVoices1"),FVector(390.2,-367.5,-26.7),16.f,.128f,true,true,0.f,.954f);
+        Place(TEXT("Clink"),FVector(390.2,-367.5,-26.7),11.f,.108f,true,false,2.37f,1.056f);
+        Place(TEXT("LoopVoices0"),FVector(335.82,-377.8,-22.38),15.f,.125f,true,true,0.f,1.044f);
+        Place(TEXT("Shuttle"),FVector(337.6,-374.18,-23.19),13.f,.123f,true,false,5.13f,.914f);
+        Place(TEXT("Clink"),FVector(327.59,-366.92,-21.73),10.f,.09f,true,false,6.031f,.86f);
         // Reuse local recordings with a slower decay. Suppress them in the
         // street mix even where the listener is directly above the water.
         for(auto Basin:{FVector(-132.,85.,-16.),FVector(-160.,78.,-16.),

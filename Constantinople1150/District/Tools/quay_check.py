@@ -31,7 +31,25 @@ def occupied(scene):
     assert len(names)==len(residents)==21
     assert sum(r['day'] for r in residents)==20
     assert sum(len(r['points'])>1 for r in residents)==4
-    assert [r['task'] for r in residents if r['torch']]==['warehouse watch']
+    torch,=[r for r in residents if r['torch']]
+    assert torch['task']=='warehouse watch' and scene['people'][torch['model']]['key']=='Clerk'
+    # Watch indices address the binary stream. Confirm the full patrol route
+    # survives indexing alongside directly authored work at the bakery.
+    import struct
+    visits=(DEST/'Visits.regiapath').read_bytes()
+    version,count=struct.unpack_from('<ii',visits)
+    assert version==115081 and count==scene['population']
+    offset=8
+    found=[]
+    for i in range(count):
+        model,expression,flags,n=struct.unpack_from('<4i',visits,offset)
+        if i in scene['watch'] and model==torch['model'] and n==len(torch['points']):
+            pts=np.frombuffer(visits,'<f4',n*5,offset+44).reshape(-1,5)
+            if np.allclose(pts[:,:3]*.01,np.asarray(torch['points'])[:,:3],rtol=0.,atol=.0001):
+                assert not flags&3 and expression==0
+                found.append(i)
+        offset+=44+20*n
+    assert len(found)==1,found
     work=Counter(row[-1] for row in scene['actors'] if not row[-2] and
         (row[0].startswith(('FH_QuayLeaf','FH_Blind')) or row[-1]=='StreetLatch'))
     assert work==street['parts']==dict(HillShutterL=17,HillShutterR=17,StreetLatch=8,

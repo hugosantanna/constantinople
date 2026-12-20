@@ -74,6 +74,17 @@ def review():
     for name,points in walks().items():
         walk(name,points,night=(name=='WinderWalk'))
     shops=list(views())
+    # Fixed 30 Hz takes for the offscreen camera, with the live crowd and
+    # the engine's local stereo mix. Keep the original quay film separate.
+    tape={row[0]:row[1:] for row in (*OUTLOOK,*shops)}
+    takes=[]
+    for key,duration,evening in (
+            ('LowerClimb',3.9,False),('TheCooper',4.8,False),
+            ('Ledger',4.1,False),('BetweenDoors',4.7,False),
+            ('DyeYard',4.7,False),('Wools',3.6,False),('Lintel',4.1,True)):
+        *camera,lens=tape[key]
+        takes.append(sw.stop(key,*camera,duration,True,evening)+[lens])
+    sw.inspection('StreetFilm',takes)
     for name,rows,night in [('ShoreStreet',OUTLOOK,False),('ShoreDusk',OUTLOOK[1::2],True),
                             ('ShopViews',shops,False),('ShopDusk',shops[1::2],True)]:
         sw.inspection(name,[sw.stop(label,x,y,z,pitch,yaw,2.8,True,night)+[fov]
