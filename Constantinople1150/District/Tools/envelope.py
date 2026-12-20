@@ -770,11 +770,18 @@ def bema_end(p,q,R,skirt,revet,bands):
         revet(a.sub(0,-thick*.5,0,180),inside,4.579,'Pavonazzetto','RedMarble',seed=j+4)
         ashlar(a,w,.737,-.609,4,.478,.233,1)
         fabric(a,w,.693,1.771,4.462,j*47,.913)
-        for level,(lo,spring,ht) in enumerate([(4.771,10.194,13.368),(13.768,18.909,23.147)]):
+        # Seat the last course beneath the circular inner lining at
+        # 23.106 m. The polygonal backing must stop east of the arch.
+        def upper(y,d,width):
+            if abs(angle)!=80.:return a,width
+            radial=rad+.5*thick+y-.5*d
+            cut=max(0.,width*.5+(.025-radial*cos(radians(80)))/sin(radians(80)))
+            return a.sub(copysign(.5*cut,angle)),width-cut
+        for level,(lo,spring,ht) in enumerate([(4.771,10.194,13.368),(13.768,18.909,23.043)]):
             m='PaleBrick' if j!=1 else 'OldBrick'
             if j in (0,4):
-                a.box(m,0,0,lo-.013,w,thick,ht-lo+.121)
-                a.box('GoldVault' if level else 'Giallo',0,-.687,lo-.058,inside,.11,ht-lo+.131)
+                a.box(m,0,0,lo-.013,w,thick,ht-lo+(.051 if level else .121))
+                a.box('GoldVault' if level else 'Giallo',0,-.687,lo-.058,inside,.11,ht-lo+(.094 if level else .131))
                 fabric(a,w,.688,lo+.81,ht-.88,j+level,.792)
             else:
                 sz=(2.914 if angle else 2.981)-.048*level
@@ -801,9 +808,12 @@ def bema_end(p,q,R,skirt,revet,bands):
         if abs(angle)==80.:
             a.box('GoldVault',copysign(1.291,angle),-.759,13.662,.247,.164,9.062,.014,c=.957)
             a.box('Giallo',copysign(1.291,angle),-.762,4.668,.241,.162,8.143,.013,c=.963)
-        ledge(a,w,.673,22.919,.297,.27,'Bedrock')
-        a.box('OldBrick',0,.286,23.034,w+.043,thick-.287,.701)
-        a.box('Lead',0,.364,23.673,w+.141,thick+.18,.166,.027,c=.821)
+        bed,width=upper(.673,.297,w)
+        ledge(bed,width,.673,22.919,.297,.27,'Bedrock')
+        bed,width=upper(.286,thick-.287,w+.043)
+        bed.box('OldBrick',0,.286,23.034,width,thick-.287,.701)
+        bed,width=upper(.364,thick+.18,w+.141)
+        bed.box('Lead',0,.364,23.673,width,thick+.18,.166,.027,c=.821)
         # Lead flashing runs from the polygon to the curved extrados.
         f=b.sub(y=rad-.027)
         # End the two outer flashings east of the bema inscription.
