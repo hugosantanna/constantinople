@@ -9,6 +9,7 @@ from george_mosaic import PATRON
 from monastery_church_body import BAY, CORNERS, EDGE
 from monastery_church_front import EAST_BASE, NARTHEX
 from monastery_church_vaults import GILT
+from monastery_church_stone import BRECCIA, CELADON, WINE
 from monastery_craft import STONE, column, hoop, inlay, pendant, solid, star
 from monastery_site import NAOS, at, finish, frame, lamp, pair
 
@@ -43,24 +44,24 @@ def wheels(p):
             a,b=(pt(r,u,n) for u in (j,j+1))
             inlay(f,'FG_Sectile',[(0,0),a,b],.011,3.112*r)
             c,d=(pt(1.119*r,u,n) for u in (j,j+1))
-            tile(f,'Verde',[a,c,d,b])
+            tile(f,BRECCIA,[a,c,d,b])
             e=pt(1.231*r,j,n)
             g=pt(1.231*r,j+1,n)
-            tile(f,'Porphyry' if j%2 else 'Cipollino',[c,e,d])
+            tile(f,WINE if j%2 else CELADON,[c,e,d])
             tile(f,STONE,[d,e,g])
-        border(f,1.231*r,1.284*r,'Porphyry',n)
+        border(f,1.231*r,1.284*r,WINE,n)
     # Central quincunx and four small, quarter-turned satellite rondels.
-    field(p,0,0,8.1,8.1,'Cipollino',5.4)
+    field(p,0,0,8.1,8.1,CELADON,5.4)
     wheel(p,1.94,80)
     for i in range(4):
         f=p.sub(a=90*i)
-        field(f,0,4.096,8.282,.09,'Verde',2.)
-        field(f,0,4.185,8.46,.088,'Porphyry',1.6)
+        field(f,0,4.096,8.282,.09,BRECCIA,2.)
+        field(f,0,4.185,8.46,.088,WINE,1.6)
         wheel(f.sub(2.703,2.703,0,45),.864)
         # Linked points and dark bands continue the rays to each entrance.
-        tile(f,'Verde',[(-1.864,3.833),(0,2.541),(1.864,3.833),(0,4.02)])
+        tile(f,BRECCIA,[(-1.864,3.833),(0,2.541),(1.864,3.833),(0,4.02)])
         tile(f,STONE,[(-1.442,3.763),(0,2.664),(1.442,3.763),(0,3.936)],.014)
-        tile(f,'Porphyry',[(-.738,3.513),(0,2.813),(.738,3.513),(0,3.819)],.017)
+        tile(f,WINE,[(-.738,3.513),(0,2.813),(.738,3.513),(0,3.819)],.017)
     # Carry the processional line right through the narthex and porch.
     for x,y,w,d,angle,repeat in ((-7.5,0,6.44,2.85,0,2.23),(5.594,0,2.632,2.86,0,2.46),
                                 (0,8.143,7.717,2.247,90,2.32),(0,-7.493,6.41,2.247,90,2.32),
@@ -68,13 +69,13 @@ def wheels(p):
         f=p.sub(x,y,0,angle)
         field(f,0,0,w,d,size=repeat)
         for s in (-1,1):
-            field(f,0,s*(.5*d+.046),w,.087,'Verde')
-            field(f,0,s*(.5*d+.107),w,.032,'RedMarble')
+            field(f,0,s*(.5*d+.046),w,.087,BRECCIA)
+            field(f,0,s*(.5*d+.107),w,.032,WINE)
     for x,y in CORNERS:
         field(p,x,y,4.342,4.342,size=2.165)
         for i in range(4):
             f=p.sub(x,y,0,90*i)
-            field(f,.046,2.221,4.442,.082,'Verde')
+            field(f,.046,2.221,4.442,.082,BRECCIA)
     # Continue the paving in the breaks through the double arcade.
     for s in (-1,1):
         for a in (0,90):
@@ -107,7 +108,7 @@ def shrine(p,b):
     r=.919
     lower=1.06
     upper=lower+2*r
-    f.box('Verde',0,-.009,lower-.126,2.145,.128,2.107,.021)
+    f.box(BRECCIA,0,-.009,lower-.126,2.145,.128,2.107,.021)
     f.face(PATRON,[(-r,.062,lower),(-r,.062,upper),(r,.062,upper),(r,.062,lower)],
            1.,[(0.,1.),(0.,0.),(1.,0.),(1.,1.)])
     for s in (-1,1):
@@ -116,7 +117,7 @@ def shrine(p,b):
         f.rod(GILT,(.932*s,.144,.996),(.932*s,.144,2.991),.013,n=7)
         for j in range(11):
             star(f,x,.144,1.119+j*.172,.033)
-        f.drum('Porphyry',1.106*s,.115,.964,.073,2.013,n=16)
+        f.drum(WINE,1.106*s,.115,.964,.073,2.013,n=16)
         for z in (.891,2.881):
             f.box(STONE,1.106*s,.117,z,.227,.246,.121,.009)
         pendant(f,1.447*s,.434,1.651,3.28,k=.736)
@@ -126,17 +127,17 @@ def shrine(p,b):
         f.rod(GILT,(-.939,.152,z),(.939,.152,z),.014)
     f.box(STONE,0,.083,3.002,2.547,.357,.124,.018)
     f.arch(STONE,0,-.017,3.119,1.094,.267,.113,n=22,rise=.491)
-    f.arch('Verde',0,.143,3.119,1.08,.119,.049,n=22,rise=.483)
+    f.arch(BRECCIA,0,.143,3.119,1.08,.119,.049,n=22,rise=.483)
     f.arch(GILT,0,.199,3.119,1.099,.027,.019,n=22,rise=.498)
     f.profile('BlueSmalt',[(1.091*cos(i*pi/22),3.11+.512*sin(i*pi/22)) for i in range(23)],.018,.112)
     for i in range(-2,3):
         star(f,i*.324,.075,3.336-.16*(i*.324)**2,.179 if not i else .083)
     solid(f,q,STONE,0,.149,0,1.87,.467,.855,.025,c=.83)
-    f.box('Verde',0,.169,.834,2.183,.61,.094,.013)
+    f.box(BRECCIA,0,.169,.834,2.183,.61,.094,.013)
     f.box(STONE,0,.169,.921,2.254,.686,.061,.01)
     for i in (-1,0,1):
         x=.601*i
-        f.box('RedMarble',x,.393,.091,.55,.034,.659,.009)
+        f.box(WINE,x,.393,.091,.55,.034,.659,.009)
         hoop(f,STONE,x,.423,.427,.206,.033,n=22,minor=6)
         cross(f,x,.437,.381,.321,STONE)
     for j,k in enumerate((.864,.633,.704,.713,.557,.796,.894)):
@@ -157,22 +158,22 @@ def chancel(p,b):
     q=b.sub(BEMA,0,SOLEA,90)
     for s in (-1,1):
         for x in (1.087,2.183,3.279):
-            column(f,q,s*x,0,0,2.431,.098,'Verde','Figured')
+            column(f,q,s*x,0,0,2.431,.098,BRECCIA,'Figured')
         for x in (1.635,2.731):
             g=f.sub(x*s)
             h=q.sub(x*s)
             solid(g,h,STONE,0,0,.012,.939,.156,.924,.017)
-            g.box('Cipollino',0,0,.943,.946,.208,.096,.016)
+            g.box(CELADON,0,0,.943,.946,.208,.096,.016)
             for j in (-1,1):
                 t=g.sub(a=0 if j>0 else 180)
-                t.box('Porphyry',0,.077,.114,.778,.039,.688,.022)
+                t.box(BRECCIA,0,.077,.114,.778,.039,.688,.022)
                 hoop(t,STONE,0,.139,.456,.287,.042,n=24,minor=6)
                 hoop(t,GILT,0,.163,.456,.283,.019,n=24,minor=5)
                 cross(t,0,.152,.397,.462,STONE)
                 for z in (.193,.728):
                     for u in (-1,1):
                         star(t,.311*u,.102,z,.064)
-    for w,h,z,m in ((6.774,.138,2.431,STONE),(6.811,.055,2.57,'Verde'),(6.936,.091,2.628,STONE)):
+    for w,h,z,m in ((6.774,.138,2.431,STONE),(6.811,.055,2.57,BRECCIA),(6.936,.091,2.628,STONE)):
         f.box(m,0,0,z,w,.342,h,.01)
     q.box('Collision',0,0,2.431,6.934,.341,.288)
     f.arch(STONE,0,0,2.701,1.089,.237,.136,n=24,rise=.475)
@@ -193,10 +194,10 @@ def ciborium(p,b):
     q=b.sub(ALTAR,0,SOLEA)
     for s in (-1,1):
         for i in (-1,1):
-            column(f,q,s*1.147,i*1.147,0,2.634,.117,'Porphyry','Carved')
+            column(f,q,s*1.147,i*1.147,0,2.634,.117,CELADON,'Carved')
     for i in range(4):
         t=f.sub(a=90*i)
-        t.arch('Verde',0,1.147,2.634,1.147,.187,.249,n=20,rise=.618)
+        t.arch(BRECCIA,0,1.147,2.634,1.147,.187,.249,n=20,rise=.618)
         t.arch(STONE,0,1.239,2.634,1.141,.081,.078,n=20,rise=.606)
         t.arch(GILT,0,1.292,2.634,1.138,.039,.022,n=20,rise=.607)
         edges=[]
@@ -225,7 +226,7 @@ def ciborium(p,b):
     f.round(GILT,0,0,4.341,.122,n=16)
     cross(f.sub(a=90),0,0,4.822,.596)
     # Top of the holy table and the stones beneath its cloth.
-    solid(f,q,'Porphyry',0,0,.001,.838,1.411,.84,.033)
+    solid(f,q,BRECCIA,0,0,.001,.838,1.411,.84,.033)
     f.box(STONE,0,0,.811,1.041,1.685,.134,.016)
     f.box('WhiteSilk',0,0,.943,1.062,1.697,.019,.004)
     for i in (0,180):
@@ -238,7 +239,7 @@ def ciborium(p,b):
         at(f,'FH_GeorgeChurchCandle',.232,.698*s,.962,scale=1.046,limit=41.)
         pendant(f,.889,s*.844,1.379,3.956,.713)
     # Slender gold-edged Gospel book.
-    f.box('Verde',-.216,0,.966,.36,.273,.049,.008)
+    f.box(BRECCIA,-.216,0,.966,.36,.273,.049,.008)
     f.box('Vellum',-.213,0,1.014,.342,.261,.041,.002)
     f.box('Bronze',-.216,0,1.055,.36,.273,.012,.003)
     f.box(GILT,-.199,0,1.068,.259,.026,.006)
@@ -250,11 +251,11 @@ def memorial(p,b):
     """An uninscribed chest in the south-west room. Placement is conjecture."""
     f=p.sub(-BAY,BAY+1.298)
     q=b.sub(-BAY,BAY+1.298)
-    solid(f,q,'Verde',0,0,0,2.71,1.355,.188,.026)
-    solid(f,q,'Porphyry',0,0,.185,2.424,1.139,.774,.044)
+    solid(f,q,BRECCIA,0,0,0,2.71,1.355,.188,.026)
+    solid(f,q,CELADON,0,0,.185,2.424,1.139,.774,.044)
     f.box(STONE,0,0,.938,2.61,1.278,.138,.024)
-    f.box('RedMarble',0,0,1.071,2.572,1.237,.123,.037)
-    f.sub(a=90).profile('Porphyry',[(-.614,1.19),(.614,1.19),(0,1.426)],0,2.494)
+    f.box(CELADON,0,0,1.071,2.572,1.237,.123,.037)
+    f.sub(a=90).profile(BRECCIA,[(-.614,1.19),(.614,1.19),(0,1.426)],0,2.494)
     q.box('Collision',0,0,.945,2.559,1.238,.459)
     for i in (0,180):
         t=f.sub(a=i)

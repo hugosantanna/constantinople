@@ -1,5 +1,6 @@
 """Open west portal, transept ends and the screened upper windows."""
 from math import cos, pi, sin
+from monastery_church_stone import BRECCIA, CELADON, STRATA
 from monastery_craft import (BRICK, STONE, WALL, arch_bay, barrel,
                              hoop, solid, star)
 from monastery_site import at, frame
@@ -69,12 +70,12 @@ def portal(f,q,width,d,head,framed):
         g=f.sub(0,i*d*.5,0,0 if i==1 else 180)
         for s in (-1,1):
             g.box(STONE,(w+.136)*s,.033,0,.272,.246,head+.04,.018,c=.96)
-            g.box('Verde',(w+.122)*s,.172,.116,.097,.051,head-.24,.01,c=.96)
-            g.box('Proconnesian',(w+.136)*s,.084,0,.334,.275,.18,.013)
-            g.box('Proconnesian',(w+.136)*s,.084,head-.166,.365,.285,.177,.018)
+            g.box(BRECCIA,(w+.122)*s,.172,.116,.097,.051,head-.24,.01,c=.96)
+            g.box(STRATA,(w+.136)*s,.084,0,.334,.275,.18,.013)
+            g.box(STRATA,(w+.136)*s,.084,head-.166,.365,.285,.177,.018)
         g.box(STONE,0,.073,head,width+.719,.301,.14,.013,c=.86)
         if framed:
-            g.box('Verde',0,.089,head+.141,width+.805,.321,.084,.013,c=.81)
+            g.box(BRECCIA,0,.089,head+.141,width+.805,.321,.084,.013,c=.81)
             g.box(STONE,0,.117,head+.227,width+.851,.36,.111,.013,c=.92)
             for j in range(9):
                 star(g,(j-4)*.404,.23,head+.068,.054,GILT)
@@ -117,7 +118,7 @@ def pierced(f,q,g,length,d,h,openings=(),external=WALL,cap=True,inner=STONE):
                   outer=external,high=False)
             if inner and sill>.71:
                 f.box(inner,x,-d*.5,.17,w,.132,sill-.233,c=.85)
-                f.box('Verde',x,-d*.5,.168,w,.136,.071,c=.9)
+                f.box(BRECCIA,x,-d*.5,.168,w,.136,.071,c=.9)
         else:
             rise=min(w/2,h-level-.15)
             arch_bay(f.sub(x),q.sub(x),w,d,level,h,rise,m=external,rim=.18)
@@ -182,7 +183,7 @@ def westwork(p,b,g):
         if outer:
             vents=[(-8.19,1.27,1.63,3.96),(-4.67,1.85,0.,2.87,'stone'),
                    (0,PORTAL_HALF*2,0.,3.22,'bronze'),(4.67,1.85,0.,2.87,'stone'),(8.19,1.27,1.63,3.96)]
-            pierced(f,q,z,EDGE*2,WIDTH,5.81,vents,WALL,True,'Cipollino')
+            pierced(f,q,z,EDGE*2,WIDTH,5.81,vents,WALL,True,CELADON)
             for dx in (-10.68,-6.764,-3.036,3.036,6.764,10.68):
                 j=f.sub(dx,WIDTH*.5)
                 j.box(WALL,0,.12,0,.509,.301,5.43,.028,c=.89)
@@ -195,12 +196,12 @@ def westwork(p,b,g):
                 f.sub((i-33)*.344,.577,5.238,45).box(BRICK,0,0,0,.191,.191,.143)
         else:
             lights=[(-BAY,2.46,0.,2.94),(0,3.43,0.,3.295,'stone'),(BAY,2.46,0.,2.94)]
-            pierced(f,q,z,EDGE*2,WIDTH,ARM_BASE,lights,BRICK,False,'Cipollino')
+            pierced(f,q,z,EDGE*2,WIDTH,ARM_BASE,lights,BRICK,False,CELADON)
             for s in (-1,1):
                 x=s*.5*(EDGE+ARM)
                 solid(f,q,BRICK,x,0,ARM_BASE,EDGE-ARM,WIDTH,SHOULDER-ARM_BASE)
                 f.slab(LEAD,x,0,SHOULDER+.027,EDGE-ARM+.062,WIDTH+.099,.142,c=.87)
-                dado(f.sub(s*4.227,WIDTH*.5,0),4.735,h=3.09,m='Pavonazzetto')
+                dado(f.sub(s*4.227,WIDTH*.5,0),4.735,h=3.09,m=STRATA)
             pediment(f,q,z,True)
     for s in (-1,1):
         f=p.sub(NARTHEX,s*HALF,0,0 if s>0 else 180)
@@ -232,7 +233,7 @@ def straight_return(f,q,g,side):
     length=INNER-ARM
     x=side*(INNER+ARM)*.5
     piers=[(side*BAY-x+u,1.007,1.927,4.38)for u in (-.852,.852)]
-    pierced(f.sub(x),q.sub(x),g.sub(x),length,WIDTH,SHOULDER,piers,inner='Pavonazzetto')
+    pierced(f.sub(x),q.sub(x),g.sub(x),length,WIDTH,SHOULDER,piers,inner=STRATA)
     x0=side*(ARM+length*.5)
     f.slab(LEAD,x0,.047,SHOULDER+.043,length+.22,WIDTH+.252,.13,c=.91)
     for s in (-1,1):

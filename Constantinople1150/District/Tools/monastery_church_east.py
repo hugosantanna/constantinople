@@ -1,5 +1,6 @@
 """The three sanctuary projections, the south exedra and the north walk."""
 from math import cos, degrees, pi, sin, tan
+from monastery_church_stone import BRECCIA, CELADON, STRATA
 from monastery_craft import BRICK, PAVING, STONE, WALL, column, floor, solid, stairs
 from monastery_site import NAOS, finish, frame, pair
 from monastery_church_body import ARM, ARM_BASE, BAY, EDGE, HALF, INNER, SHOULDER, WIDTH, dado
@@ -32,7 +33,7 @@ def shell(f,q,g,r,h,rise,depth,facets,light_width,pattern,cladding):
             b.box('Collision',0,r+.5*depth,sill,2*opening,depth,h-sill)
             light(t.sub(0,r+.5*depth,sill),pane.sub(0,r+.5*depth,sill),
                   2*opening,spring-sill,depth,h-sill,WALL,False)
-            t.box('Verde',0,r,.171,2*left,.062,.11)
+            t.box(BRECCIA,0,r,.171,2*left,.062,.11)
             t.box(STONE,0,r,.287,2*left,.062,sill-.32,c=.91)
         else:
             if h>2.71:
@@ -92,14 +93,14 @@ def sanctuary(p,b,g):
         v.spandrel('Collision',0,0,spring,r,length,top,n=16)
         for s in (-1,1):
             solid(u,v,WALL,s*(r+.5*thick),0,0,thick,length,top)
-            dado(u.sub(s*r,0,0,90*s),length,m='Porphyry' if not x else 'Cipollino')
+            dado(u.sub(s*r,0,0,90*s),length,m=CELADON if not x else STRATA)
         u.arch(STONE,0,-length/2,spring,r,.193,.211,n=28)
         # Stone front conceals the narrow shoulder between adjoining apses.
         end=p.sub(EAST_BASE,centre,0,-90)
         bk=b.sub(EAST_BASE,centre,0,-90)
         glass=g.sub(EAST_BASE,centre,0,-90)
         shell(end,bk,glass,r,spring,r,thick,facets,light_width,
-              (facets//2-2,facets//2,facets//2+2),'Verde')
+              (facets//2-2,facets//2,facets//2+2),BRECCIA if not x else CELADON)
         if x:
             u.slab(LEAD,0,0,top+.019,2*outside+.13,length+.214,.164,c=.84)
             u.box(STONE,0,.5*length,top-.342,2*outside,.129,.136)
@@ -133,11 +134,11 @@ def exedra(p,b,g):
     """Rounded southern projection, based on a trace in the proposed plan."""
     r=2.476
     f,q,t=(part.sub(0,EDGE) for part in (p,b,g))
-    shell(f,q,t,r,3.44,r,.704,7,.888,(3,),'Cipollino')
+    shell(f,q,t,r,3.44,r,.704,7,.888,(3,),CELADON)
     f.arch(BRICK,0,.014,3.44,r,.101,.431,n=24)
     f.arch(LEAD,0,.092,3.44,r+.418,.186,.053,n=24)
     # Keep the inside curved rather than dividing it off from the main floor.
-    f.lathe('Verde',0,0,.0,[(0,r-.298),(.372,r-.296),(.372,r-.037),(.0,r-.037)][::-1],48,span=180,caps=False)
+    f.lathe(BRECCIA,0,0,.0,[(0,r-.298),(.372,r-.296),(.372,r-.037),(.0,r-.037)][::-1],48,span=180,caps=False)
     f.lathe(STONE,0,0,.0,[(.373,r-.307),(.46,r-.327),(.483,r-.294),(.483,r),(.37,r)][::-1],48,span=180,caps=False)
     q.lathe('Collision',0,0,.0,[(0,r-.299),(.49,r-.299),(.49,r),(0,r)][::-1],24,span=180,caps=False)
 
