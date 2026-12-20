@@ -41,6 +41,22 @@ class VaultBalance(unittest.TestCase):
         self.assertEqual(parse(result, 8)[KEYS[0]].outcome, 'won')
         self.assertEqual(parse(result)[KEYS[0]].outcome, 'won')
 
+    def test_spacing_counts_include_pauses_and_require_complete_grid(self):
+        result = []
+        for line in delayed().splitlines():
+            if line.startswith('vault '):
+                data = '0 streak=0 peak=1' if 'mode=1' in line else '16 streak=7 peak=4'
+                line += f' combat=91 packed={data} pairs=0'
+            result.append(line)
+        text = '\n'.join(result)
+        self.assertEqual(compare(parse(text, 8))[0]['spacing']['packed'], 16)
+        self.assertEqual(parse(text, 4)['Solo', 'axe'].spacing.peak, 1)
+        for old, new in [('streak=7', 'streak=19'), ('peak=1', 'peak=2'), ('peak=4', 'peak=2'),
+                         ('combat=91', 'combat=15'), ('pairs=0', 'pairs=5'),
+                         (' combat=91 packed=16 streak=7 peak=4 pairs=0', '')]:
+            with self.subTest(field=old), self.assertRaises(ValueError):
+                parse(text.replace(old, new, 1))
+
     def test_reject_missing_or_inconsistent_delay_controls(self):
         lines = delayed().splitlines()
         for altered in (lines[:33] + lines[34:], lines[:33] + lines[-2:],

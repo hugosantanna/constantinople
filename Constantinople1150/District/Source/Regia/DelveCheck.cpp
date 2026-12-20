@@ -703,6 +703,8 @@ bool FDelve::Verify(FString& Report)
         Controller.Pending.SetNum(Delay);
         float Loss=0;
         int32 Contacts=0,Last=0,Swings=0,Spells=0,Parries=0;
+        int32 Frames=0,Pressured=0,MaxClose=0,Consecutive=0,Longest=0,Pairs=0;
+        int32 LastDamage=INDEX_NONE;
         for(int32 I=0;I<1350&&V.Phase!=EDelvePhase::Won&&V.Phase!=EDelvePhase::Fallen;++I)
         {
             D.Play(Controller.Submit(D.Pilot(false)),1.f/30);
@@ -713,7 +715,23 @@ bool FDelve::Verify(FString& Report)
                     Body.Stamina>=0&&Body.Mana>=0&&Body.Stamina<=Body.Stats.Stamina&&Body.Mana<=Body.Stats.Mana;
             };
             Bounded&=Safe(H,HeroSize);
-            for(const auto& E:D.Foes)Bounded&=Safe(E.Body,E.Info.Radius);
+            int32 Nearby=0;
+            for(const auto& E:D.Foes)
+            {
+                Bounded&=Safe(E.Body,E.Info.Radius);
+                if(E.Body.HP>0&&FVector::DistSquared2D(H.Feet,E.Body.Feet)<135.*135.)++Nearby;
+            }
+            // Count actual controller frames including hit pause, excluding
+            // time at the bell. This is crowding, not a pixel visibility test.
+            if(V.Phase==EDelvePhase::Fight)
+            {
+                ++Frames;
+                MaxClose=FMath::Max(MaxClose,Nearby);
+                Consecutive=Nearby>=3?Consecutive+1:0;
+                Pressured+=Nearby>=3;
+                Longest=FMath::Max(Longest,Consecutive);
+            }
+            else Consecutive=0;
             for(const auto& P:V.Pulses)if(P.Serial>Last)
             {
                 Last=P.Serial;
@@ -721,7 +739,12 @@ bool FDelve::Verify(FString& Report)
                 Swings+=!P.Actor&&(P.Kind=="swing"||P.Kind=="shot");
                 Spells+=!P.Actor&&P.Kind=="cast";
                 Parries+=P.Kind=="parry";
-                if(P.Actor&&!P.Target&&(P.Kind=="hit"||P.Kind=="guard"))Loss+=P.Amount;
+                if(P.Actor&&!P.Target&&(P.Kind=="hit"||P.Kind=="guard"))
+                {
+                    Loss+=P.Amount;
+                    Pairs+=LastDamage!=INDEX_NONE&&I-LastDamage<=6;
+                    LastDamage=I;
+                }
             }
         }
         const auto Id=Weapon.ToString();
@@ -729,9 +752,10 @@ bool FDelve::Verify(FString& Report)
         if(!Delay){++Runs;Won+=V.Phase==EDelvePhase::Won;}
         Expect(Bounded&&V.Damage>0&&Contacts&&Swings&&V.Kills+V.Alive==D.Foes.Num(),
             FString::Printf(TEXT("%s delay=%d"),*Trial,Delay));
-        Report+=FString::Printf(TEXT("vault %s %s phase=%d hp=%.0f time=%.2f damage=%.0f hits=%d kills=%d chain=%d parries=%d attacks=%d casts=%d frames=%d taken=%.0f\n"),
+        Report+=FString::Printf(TEXT("vault %s %s phase=%d hp=%.0f time=%.2f damage=%.0f hits=%d kills=%d chain=%d parries=%d attacks=%d casts=%d frames=%d taken=%.0f ")
+            TEXT("combat=%d packed=%d streak=%d peak=%d pairs=%d\n"),
             Delay?TEXT("delayed"):TEXT("run"),*Trial,int32(V.Phase),H.HP,V.Elapsed,V.Damage,
-            Contacts,V.Kills,V.BestCombo,Parries,Swings,Spells,Delay,Loss);
+            Contacts,V.Kills,V.BestCombo,Parries,Swings,Spells,Delay,Loss,Frames,Pressured,Longest,MaxClose,Pairs);
     }
     Report+=FString::Printf(TEXT("Bell Vault checks=%d pass=%d live=%d won=%d\n"),Count,int32(Pass),Runs,Won);
     return Pass;
