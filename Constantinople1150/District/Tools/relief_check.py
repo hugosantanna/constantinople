@@ -96,12 +96,78 @@ def metals(world):
     print(len(keys),'independent metal sets,',len(keys)*3,'checked maps')
 
 
+def precinct(world,source):
+    def at(data,key):
+        return Counter(tuple(row[1:]) for row in data['actors'] if row[0]==key)
+    issues=Counter(tuple(pair) for pair in json.loads((DEST.parent/'CivicFittings.json').read_text('utf8')))
+    for host,label,count,material in (
+            ('GroveCryptEntryCarving','Crypt',1,'FH_Cypress'),
+            ('CourtLeafChalke','Chalke',2,'FH_ChasedChalke'),
+            ('CourtLeafGardenHall','Peacock',2,'FH_ChasedPeacock'),
+            ('ImperialBronze','Augustaion',1,'FH_ChasedLaurel')):
+        key='FH_Fitting'+label
+        assert issues.pop((host,key))==count
+        assert at(source,host)==at(world,host)==at(world,key) and sum(at(world,key).values())==count
+        assert world['meshes'][host]==source['meshes'][host]
+        m=world['meshes'][key]
+        v,f=inspect(key,m)
+        assert material in m['materials'] and host in world['surfaceOverrides']
+        if label=='Augustaion':
+            # Twelve registers of twelve swags, sixteen quads per span.
+            ids=f[f[:,3]==m['materials'].index(material),:3]
+            centres=v['pos'][ids].mean(1)
+            shaft=centres[centres[:,2]>8.]
+            assert len(shaft)==12*12*16*2
+            assert np.all(np.bincount(np.rint((shaft[:,2]-9.6)/2.061).astype(int))==384)
+        if label in ('Chalke','Peacock'):
+            ids=f[f[:,3]==m['materials'].index(material),:3]
+            # Both approach directions have plaques on the applied lozenges.
+            sides=v['pos'][ids,1].mean(1)
+            assert len(sides)>8 and (sides>0).sum()==(sides<0).sum()
+    assert not issues
+    assert world['surfaceOverrides']['GroveCryptEntryCarving']['GroveWrack']=='FH_GraveWood'
+    assert all(world['surfaceOverrides'][key]['Proconnesian']=='FH_Tread'
+               for key in ('Augustaion','ImperialBronze'))
+    for k in ('FH_GuardianNorth','FH_GuardianSouth'):
+        inspect(k,world['meshes'][k])
+        assert len(at(world,k))==1
+    print('Six aligned fittings, 144 swags, two cast lions')
+
+
+def waterworks(world):
+    cellar=json.loads((DEST/'FH_Basilica.json').read_text('utf8'))
+    template={}
+    for data,key in ((world,'FH_BasilicaDoor'),(cellar,'FH_BasilicaGallery')):
+        m=data['meshes'][key]
+        v,f=inspect(key,m)
+        for material in ('FH_WaterOak','FH_ChasedRosette','FH_ChasedWater','FH_ChasedFillet'):
+            ids=f[f[:,3]==m['materials'].index(material),:3]
+            uv=v['uv'][ids]
+            # Ring pulls use the standard world-projected metal finish.
+            # Their triangles must agree after the doorway has rotated.
+            p=v['pos'][ids].astype('d')
+            size=np.linalg.norm(np.roll(p,1,axis=1)-p,axis=2)
+            assert len(ids)>0 and np.allclose(size,template.setdefault(material,size),atol=3e-5)
+            if material!='FH_ChasedFillet':
+                assert np.allclose(uv,template.setdefault(material+'_uv',uv)),(key,material)
+            if material=='FH_WaterOak':
+                # Each plank carries its own twelfth of the carving.
+                assert uv[:,:,0].min()>=0 and uv[:,:,0].max()<=1
+                wide=np.ptp(uv[:,:,1],axis=1)>.95
+                groups=np.floor(uv[wide,:,0].mean(1)*12).astype(int)
+                assert len(np.unique(groups))==12
+                assert np.max(np.ptp(uv[wide,:,0],axis=1))<1/12
+    print('Matching oak relief and bronze fittings on both sides of the cistern transition')
+
+
 def check():
     if not __debug__:raise ValueError('Run with assertions enabled')
     world=json.loads((DEST/'world.json').read_text('utf8'))
     source=json.loads((SOURCE/'world.json').read_text('utf8'))
     metals(world)
     west(world,source)
+    precinct(world,source)
+    waterworks(world)
 
 
 if __name__=='__main__':

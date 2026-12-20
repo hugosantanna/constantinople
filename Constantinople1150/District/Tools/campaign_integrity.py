@@ -43,16 +43,44 @@ def actors(manifest):
     return by_name
 
 
+def verify_audience(scene,old,actual,a,b):
+    from guardians import HOST,SHELL,CENTRES,PAIRS,remaining
+    # Test the whole retained mesh including its marble plinths. Only
+    # the two old lion figures may be absent. No free pass for the hall.
+    assert not (a['collision'] or b['collision'] or a['proxy'] or b['proxy'])
+    assert old[HOST]==actual[SHELL] and HOST not in actual
+    assert old['CourtOfAudienceCollision']==actual['CourtOfAudienceCollision']
+    assert scene['meshes']['CourtOfAudienceCollision']['collision']
+    v0,t0=load(SOURCE/(HOST+'.regia'))
+    v1,t1=load(DEST/(SHELL+'.regia'))
+    wanted=remaining(v0,t0,a['materials'])
+    assert len(t1)==len(wanted)==len(t0)-49928
+    ids,local=np.unique(wanted[:,:3].ravel(),return_inverse=True)
+    assert np.array_equal(v0[ids],v1) and np.array_equal(local.ravel(),t1[:,:3].ravel())
+    names=np.asarray(a['materials'])[wanted[:,3]]
+    assert np.array_equal(names,np.asarray(b['materials'])[t1[:,3]])
+    for key,at in zip(PAIRS,CENTRES):
+        assert len(actual[key])==1 and actual[key][0][:4]==list(at)
+        rec=scene['meshes'][key]
+        assert not rec['collision'] and 'DullGold' not in rec['materials']
+        assert {'FH_ChasedMane','FH_ChasedGilded','FH_ChasedBurnished'}<=set(rec['materials'])
+        low,high=np.array(rec['bbox'])
+        assert min(low)>=-1.19 and max(high)<=1.82 and low[2]>-.051
+        assert low[0]>-.696 and high[0]<.696,(key,low,high)
+
+
 def landmarks(scene):
     base=(SOURCE/'world.json').read_bytes()
     assert hashlib.sha256(base).hexdigest()==scene['campaign']['source']
     original=json.loads(base)
+    from guardians import HOST,SHELL
     actual,old=actors(scene),actors(original)
     summary={}
     for site,components in COMPONENTS.items():
         summary[site]=[]
         for key in components:
             current='FH_'+key if key in SOLID or key=='Landing' else key
+            if key==HOST:current=SHELL
             assert actual[current] and old[key]==actual[current],(site,current,'placement')
             a,b=original['meshes'][key],scene['meshes'][current]
             if key in SOLID:
@@ -62,6 +90,9 @@ def landmarks(scene):
                 v1,t1=load(DEST/(current+'.regia'))
                 assert np.array_equal(v0,v1) and np.array_equal(t0,t1),key
                 assert a['materials']==b['materials'] and b['collision'],key
+            elif key==HOST:
+                verify_audience(scene,old,actual,a,b)
+                assert scene['meshes']['CourtOfAudienceCollision']==original['meshes']['CourtOfAudienceCollision']
             elif key!='Landing':
                 assert a==b,(site,current,'master replaced')
             summary[site].append(current)

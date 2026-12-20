@@ -16,7 +16,7 @@ ORDERS=PREFIX+'Orders'
 LETTERS=PREFIX+'Inlay'
 
 
-def band(f,start,end,width,y,course,*,repeat=.614):
+def band(f,start,end,width,y,course,*,repeat=.614,material=ORDERS,tone=1.):
     """A separate UV strip on the front of a raised casting, local +Y."""
     x,z=start
     u,v=end
@@ -26,8 +26,8 @@ def band(f,start,end,width,y,course,*,repeat=.614):
     count=max(1,round(length/repeat))
     uv=[(0.,(course+.98)/4),(0.,(course+.02)/4),
         (count,(course+.02)/4),(count,(course+.98)/4)]
-    f.face(ORDERS,[(x-px,y,z-pz),(x+px,y,z+pz),
-                   (u+px,y,v+pz),(u-px,y,v-pz)],uv=uv)
+    f.face(material,[(x-px,y,z-pz),(x+px,y,z+pz),
+                   (u+px,y,v+pz),(u-px,y,v-pz)],c=tone,uv=uv)
 
 
 def case(f,half,bottom,top,*,order=None,width=.052,projection=.042):

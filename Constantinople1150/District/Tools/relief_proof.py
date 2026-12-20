@@ -74,8 +74,18 @@ def paint(scene,xyz,view,light,normal,base,r,metal,ao):
 
 
 def render(world,name,focus,eye,span,w,h,sun=(-.79,.36,.51)):
-    meta=world['meshes'][name]
-    v,f=load((DEST if name.startswith('FH_') else SOURCE)/(name+'.regia'))
+    vertices=[]
+    indices=[]
+    slots=[]
+    for model in ([name] if isinstance(name,str) else name):
+        meta=world['meshes'][model]
+        v,f=load((DEST if model.startswith('FH_') else SOURCE)/(model+'.regia'))
+        f[:,:3]+=sum(map(len,vertices))
+        f[:,3]+=len(slots)
+        slots.extend(world.get('surfaceOverrides',{}).get(model,{}).get(m,m) for m in meta['materials'])
+        vertices.append(v)
+        indices.append(f)
+    v,f=np.concatenate(vertices),np.concatenate(indices)
     scene=EmbreeScene()
     mesh=TriangleMesh(scene,v['pos'].copy(),f[:,:3].copy())
     normal=unit(np.array(eye,'f'))
@@ -85,7 +95,6 @@ def render(world,name,focus,eye,span,w,h,sun=(-.79,.36,.51)):
     centre=np.array(focus,'f')+normal*2.
     image=np.empty((h,w,3),'f')
     image[:]=[.019,.026,.034]
-    slots=[world.get('surfaceOverrides',{}).get(name,{}).get(m,m) for m in meta['materials']]
     for first in range(0,h,96):
         block=image[first:first+96]
         y,x=np.indices(block.shape[:2],dtype='f').reshape(2,-1)
@@ -148,6 +157,30 @@ def church(world):
     write('InlayLight',np.hstack(shots))
 
 
+def thresholds(world):
+    write('CisternOak',render(world,'FH_BasilicaDoor',(-129.02,84.42,.79),
+                              (0.,-1.,.01),3.05,956,837))
+    write('CypressDoor',render(world,['GroveCryptEntryCarving','FH_FittingCrypt'],
+                               (3.023,-.624,1.1),(-.105,-1.,0),2.345,731,735))
+    shots=[]
+    for model,plate in [('CourtLeafChalke','Chalke'),('CourtLeafGardenHall','Peacock')]:
+        w,_,h=world['meshes'][model]['bbox'][1]
+        shots.append(render(world,[model,'FH_Fitting'+plate],(w/2.,.082,1.34),
+                            (-.103,1.,.0),w+.14,714,685))
+    write('CourtDoors',np.hstack(shots))
+    write('AugustaionBronze',render(world,['ImperialBronze','FH_FittingAugustaion'],
+                                   (-56.75,108.34,3.64),(0.,1.,0.),6.92,1064,598))
+
+
+def guardians(world):
+    from guardians import PAIRS
+    write('Gilding',render(world,PAIRS[0],(0.,.665,1.037),(.195,1.,.067),1.332,930,840))
+    write('Guardian',render(world,PAIRS[1],(0.,0.,.797),(-.913,.861,.168),2.728,1040,779))
+
+
 if __name__=='__main__':
     cv2.setNumThreads(2)
-    church(json.loads((DEST/'world.json').read_text('utf8')))
+    scene=json.loads((DEST/'world.json').read_text('utf8'))
+    church(scene)
+    thresholds(scene)
+    guardians(scene)

@@ -131,6 +131,10 @@ def build():
     interiors(world)
     report['residents']=residents(SOURCE,world,extra,watch)
     report['scenery']=scenery(SOURCE,world)
+    from guardians import hall
+    report['guardians']=hall(world,SOURCE)
+    from civic_relief import fittings,finishes
+    report['fittings']=fittings(world)
     world['actors'].extend(sw.chunks)
     world['meshes'].update(sw.mesh_records)
     from house_surfaces import dress
@@ -138,6 +142,7 @@ def build():
     from historic_masonry import register as masonry
     overrides=world['surfaceOverrides']=masonry(world)
     report['wallFinishes']=dict(models=len(overrides),slots=sum(map(len,overrides.values())))
+    report['civicFinishes']=finishes(world)
     from western_doors import doors
     changes,report['westLeaves']=doors(world)
     sw.emit(DEST.parent/'WestLeaves.json',changes)

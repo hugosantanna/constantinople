@@ -45,23 +45,26 @@ def archway(p):
     p.slab('TideLimestone',0,-.04,.068,2.295,1.028,.171,.023,c=.829)
     for j in range(12):
         x=(j-5.5)*.161
-        p.box('OldDoor',x,.088,.067,.158,.146,1.792,.009,c=p.rng.uniform(.61,.96),grain=3,offset=True)
+        p.box('FH_WaterOak',x,.088,.067,.158,.146,1.792,.009,c=p.rng.uniform(.77,.99),
+              grain=3,offset=(.5,1.+.067/1.792))
     p.arch('Bronze',0,.024,1.922,1.019,.137,.044,n=18,rise=.824)
     p.box('GroveVerdigris',0,.008,1.857,2.21,.186,.143,.021,c=.904)
     for j in range(15):
         x=(j-7)*.125
         p.box('Iron',x,.021,1.917,.031,.045,.801*(1-(x/1.03)**2)**.5,.006,c=.758)
+    from civic_relief import waterworks
+    waterworks(p)
     # Three courses of bronze wave ornament above a pair of ring pulls.
     for j in range(3):
         for i in range(6):
-            p.arch('DullGold',.266*(i-2.5),-.009,2.092+j*.128,.117,.087,.026,n=8,rise=.078)
+            p.arch('FH_ChasedSalt',.266*(i-2.5),-.009,2.092+j*.128,.117,.087,.026,n=8,rise=.078)
     for x in (-.161,.161):
         p.rod('Bronze',(x,.069,1.186),(x,-.104,1.186),.064,c=.889,n=12)
         for j in range(12):
             def ring(t):return (x+.081*cos(t),-.105,1.109+.091*sin(t))
-            p.rod('BronzeEdge',ring(tau*j/12.),ring(tau*(j+1)/12.),.013,n=7)
+            p.rod('FH_ChasedFillet',ring(tau*j/12.),ring(tau*(j+1)/12.),.013,n=11)
     for z in (.298,1.505):
-        p.box('Iron',0,.009,z,1.966,.051,.137,.009,c=.743)
+        p.box('FH_ChasedGunmetal',0,.009,z,1.966,.051,.137,.009,c=.743)
         for i in range(12):
             p.rod('Bronze',((i-5.5)*.161,.0,z),((i-5.5)*.161,-.033,z),.021,n=8)
 
