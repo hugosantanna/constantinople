@@ -129,7 +129,7 @@ def sheet(d):
     layer('outline','#7ae3cf','#a3f5df',20)
     put('</g></g></g></g>')
     put('<text x="54" y="67" font-size="40" style="font-weight:600">First Hill · Campaign and waterfront</text>')
-    put(f'<text x="1630" y="66" font-size="33" text-anchor="end">{AREA:,} m²  /  94 ha</text>')
+    put(f'<text x="1630" y="66" font-size="33" text-anchor="end">{AREA:,} m²  /  {AREA / 10_000:g} ha</text>')
     put('<path d="M0 113H1690M0 1366H1690" stroke="#678386" stroke-width="1.5"/>')
     for x,c,s in [(53,'#70e2cc','Campaign boundary'),(401,'#529fc2','Original walking ground'),(831,'#f6ad59','Pier to Hagia Sophia'),(1202,'#939079','Existing building footprints')]:
         put(f'<rect x="{x}" y="1403" width="24" height="13" rx="2" fill="{c}"/><text x="{x+36}" y="1417" font-size="22">{s}</text>')

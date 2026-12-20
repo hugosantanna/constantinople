@@ -25,7 +25,7 @@ TERRACE = (-90., -25., 22., 58.)
 # Ordinary dwellings replaced by authored frontages. Keep other quarters.
 LANE = (-152., 42., -68., 116.)
 PRESS = (-55., 52.)
-WING = (-19., 30.)
+WING = (-16., 20.)
 
 
 def point(x, y, z=0.):

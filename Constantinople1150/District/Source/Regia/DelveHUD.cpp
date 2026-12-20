@@ -116,7 +116,7 @@ void Door(AHUD& Hud,UCanvas& C,bool PT,bool Home,int32 Metres,bool Ready)
     P.Plate(X,Y,450,77,Ready?Gold:Brass,Fade(Ink,.93f),12);
     Bell(P,X+41,Y+39,49);
     P.Label(PT?TEXT("A cripta do sino"):TEXT("The Bell Vault"),X+80,Y+24,24,Ivory,230);
-    const TCHAR* Hint=Home?(PT?TEXT("Siga os ciprestes ou use o atalho"):TEXT("Follow the cypresses or take the shortcut")):
+    const TCHAR* Hint=Home?(PT?TEXT("Ala sul de São Jorge ou atalho"):TEXT("St George’s south wing or shortcut")):
         Ready?(PT?TEXT("Entrar para treinar"):TEXT("Enter for practice")):
         (PT?TEXT("Vá até a porta da cripta"):TEXT("Walk up to the crypt door"));
     P.Label(Hint,X+80,Y+53,18,Mist,273);

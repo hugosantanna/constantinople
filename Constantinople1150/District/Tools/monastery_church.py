@@ -1,5 +1,6 @@
 """Walkable St George of Mangana. See Docs/StGeorgeChurch.md for evidence."""
 import george_mosaic
+import monastery_church_stone
 import stonework as sw
 from monastery_site import BEARING, NAOS, point
 from monastery_church_art import ALTAR, MOSAIC_X, MOSAIC_Y, SOLEA, contents
@@ -30,7 +31,7 @@ def build(world):
     """Call once after mangana_finishes.register and monastery_craft.register."""
     start=len(sw.chunks)
     lights=len(sw.lights)
-    art=george_mosaic.register(world)
+    art=george_mosaic.register(world)+monastery_church_stone.register(world)
     structure()
     enclose()
     contents()

@@ -1,6 +1,7 @@
 """Columns, curved supports and arched passages around an open central bay."""
 from math import cos, pi, sin
 from mason import Frame
+from monastery_church_stone import BRECCIA, CELADON, STONES, STRATA, WINE
 from monastery_craft import BRICK, STONE, WALL, barrel, column, hoop, solid, star
 from monastery_site import NAOS, at, finish, pair
 from monastery_church_vaults import GOLD, GILT, LEAD, drum, drum_piece, square_terrace
@@ -22,7 +23,7 @@ WALL_AXES=(0,90,180,-90)
 CORNERS=tuple((i*BAY,j*BAY)for i in (-1,1)for j in (-1,1))
 
 
-def dado(f,width,h=2.65,m='Pavonazzetto',scale=.91,metal=True):
+def dado(f,width,h=2.65,m=STRATA,scale=.91,metal=True):
     """Apply book-matched veneer to a plane whose exposed normal is +Y."""
     if width<.22:
         return
@@ -31,20 +32,26 @@ def dado(f,width,h=2.65,m='Pavonazzetto',scale=.91,metal=True):
     # Thin polished reveals around individual sheets and over the footing.
     n=max(1,round(width/1.28))
     w=(width-.158)/n
+    # Work a new cut for each pair of leaves. Adjacent panels reflect
+    # one cut across their joint, while the next pair gets another vein.
+    pitch=STONES[m][1] if m in STONES else 2.9
     for i in range(n):
+        if i%2==0:
+            u0=f.rng.uniform(0.,1.)
+            v0=f.rng.uniform(0.,1.)
         x1=-r+.081+i*w
         x2=x1+w-.024
-        ud=-1 if i%2 else 1
         h0,h1=.34,h-.31
-        uv0=.5-.37*ud
-        uv1=.5+.37*ud
+        u1=u0+(x2-x1)/pitch
+        v1=v0+(h1-h0)/pitch
+        ua,ub=(u1,u0) if i%2 else (u0,u1)
         f.face(m,[(x1,.092,h0),(x1,.092,h1),(x2,.092,h1),(x2,.092,h0)],scale,
-               [(uv0,.90),(uv0,.12),(uv1,.12),(uv1,.90)])
+               [(ua,v1),(ua,v0),(ub,v0),(ub,v1)])
         if i:
-            f.box('Verde',x1-.012,.082,h0,.023,.036,h1-h0,c=.77)
-    for base,t,d,finish in ((.01,.21,.127,'Verde'),(.224,.055,.143,STONE),
-                             (.287,.036,.092,'Porphyry'),(h-.283,.069,.089,'Verde'),
-                             (h-.211,.06,.115,'Proconnesian'),(h-.145,.107,.145,STONE)):
+            f.box(BRECCIA,x1-.012,.082,h0,.023,.036,h1-h0,c=.77)
+    for base,t,d,finish in ((.01,.21,.127,BRECCIA),(.224,.055,.143,STONE),
+                             (.287,.036,.092,WINE),(h-.283,.069,.089,BRECCIA),
+                             (h-.211,.06,.115,STRATA),(h-.145,.107,.145,STONE)):
         f.box(finish,0,d*.5,base,width,d,t,c=.89)
     if metal:
         f.box(GILT,0,.083,h-.319,width,.014,.021)
@@ -60,11 +67,11 @@ def curved_pier():
     p.floorpoly(BRICK,shape(0),SPRING,SPRING)
     b.floorpoly('Collision',shape(.224),SPRING,SPRING)
     for z0,z1,m,delta in (
-            (0,.18,'Verde',.197),(.19,.33,STONE,.217),
-            (.33,.45,'Porphyry',.118),(.45,2.68,STONE,.098),
-            (2.68,2.75,'Verde',.11),(2.75,2.78,GILT,.15),(2.78,2.91,STONE,.193),
-            (2.91,3.05,'Porphyry',.141),(3.05,5.31,'Cipollino',.085),
-            (5.31,5.39,GILT,.111),(5.39,5.6,STONE,.177),(5.6,5.71,'Verde',.143),
+            (0,.18,BRECCIA,.197),(.19,.33,STONE,.217),
+            (.33,.45,WINE,.118),(.45,2.68,STONE,.098),
+            (2.68,2.75,BRECCIA,.11),(2.75,2.78,GILT,.15),(2.78,2.91,STONE,.193),
+            (2.91,3.05,WINE,.141),(3.05,5.31,CELADON,.085),
+            (5.31,5.39,GILT,.111),(5.39,5.6,STONE,.177),(5.6,5.71,BRECCIA,.143),
             (5.71,6.15,STONE,.07),(6.15,6.39,STONE,.199)):
         p.floorpoly(m,shape(delta),z1,z1-z0,c=.95)
     # The seam of each marble stave is faced with bronze or dark green stone.
@@ -72,10 +79,10 @@ def curved_pier():
         t=pi*i/16
         r=1.534
         x,y=ARM+r*cos(t),ARM+r*sin(t)
-        p.rod('Verde' if i%2 else 'Bronze',(x,y,.443),(x,y,2.68),.019,n=6)
+        p.rod(BRECCIA if i%2 else 'Bronze',(x,y,.443),(x,y,2.68),.019,n=6)
         if i%2:
             f=p.sub(ARM+1.506*cos(t),ARM+1.506*sin(t),0,90.+i*11.25)
-            hoop(f,'Verde',0,0,1.821,.117,.014,n=20,minor=5)
+            hoop(f,BRECCIA,0,0,1.821,.117,.014,n=20,minor=5)
             star(f,0,.014,1.821,.115)
     p.mesh.save(False)
     b.mesh.save(False)
@@ -87,12 +94,12 @@ def arcade(p,b,side):
     dx=2.07 if side in (-90,90) else 1.001
     spring=3.72
     for x in (-dx,dx):
-        column(p,b,x,0,0,spring,r,'Porphyry' if side in (-90,90) else 'Verde','Figured')
+        column(p,b,x,0,0,spring,r,BRECCIA if side in (-90,90) else CELADON,'Figured')
     for x,span,rise in ((0.,2*dx,1.17),(-(ARM+dx)/2,ARM-dx,.93),((ARM+dx)/2,ARM-dx,.93)):
         p.arch(STONE,x,0,spring,.5*span,.49,.279,n=20,rise=rise)
         for s in (-1,1):
             p.arch(GILT,x,.251*s,spring,.5*span+.047,.023,.026,n=20,rise=rise+.047)
-            p.arch('Verde',x,.25*s,spring,.5*span+.135,.028,.077,n=20,rise=rise+.135)
+            p.arch(BRECCIA,x,.25*s,spring,.5*span+.135,.028,.077,n=20,rise=rise+.135)
         b.arch('Collision',x,0,spring,.5*span,.49,.279,n=12,rise=rise)
     for s in (-1.,1.):
         x=s*dx
@@ -118,7 +125,7 @@ def passage():
         solid(p,b,BRICK,x,0,0,2*dx,depth,SHOULDER)
         for s in (-1,1):
             f=p.sub(x,s*depth/2,0,0 if s==1 else 180)
-            dado(f,dx*2,m='Cipollino')
+            dado(f,dx*2,m=CELADON)
             f.box(STONE,0,.045,head-.21,dx*2+.06,.197,.219,.014,c=.95)
             f.box(STONE,0,.012,head+1.75,dx*2+.03,.081,.121,c=.9)
     p.spandrel(BRICK,0,0,head,w,depth,SHOULDER,n=24,rise=rise)
@@ -126,7 +133,7 @@ def passage():
     for s in (-1,1):
         f=p.sub(0,s*depth/2,0,0 if s>0 else 180)
         f.arch(STONE,0,.018,head,w,.139,.28,n=25,rise=rise)
-        f.arch('Verde',0,.096,head,w+.113,.02,.068,n=25,rise=rise+.113)
+        f.arch(BRECCIA,0,.096,head,w+.113,.02,.068,n=25,rise=rise+.113)
         f.arch(GILT,0,.097,head,w+.205,.03,.017,n=25,rise=rise+.205)
         for i in range(11):
             x=2.071*cos((i+1)*pi/12)
@@ -134,7 +141,7 @@ def passage():
             star(f,x,.015,z,.074,GILT)
     for s in (-1,1):
         f=p.sub(s*w,0,0,90*s)
-        dado(f,depth-.05,h=2.97,m='RedMarble')
+        dado(f,depth-.05,h=2.97,m=CELADON)
     p.mesh.save(False)
     b.mesh.save(False)
 
@@ -151,10 +158,10 @@ def backing(p,b):
     f=p.sub(0,5,0,180)
     f.arch(STONE,0,.027,ARM_BASE,ARM,.187,.261,n=32)
     f.arch(GILT,0,.126,ARM_BASE,ARM+.033,.017,.032,n=32)
-    f.arch('Verde',0,.105,ARM_BASE,ARM+.104,.057,.103,n=32)
+    f.arch(BRECCIA,0,.105,ARM_BASE,ARM+.104,.057,.103,n=32)
     f.arch(STONE,0,.019,SPRING,4.664,.067,.322,n=36)
     f.arch(GILT,0,.062,SPRING,4.674,.026,.034,n=36)
-    f.arch('Porphyry',0,.062,SPRING,4.775,.022,.128,n=36)
+    f.arch(WINE,0,.062,SPRING,4.775,.022,.128,n=36)
     # Glazed, deep-blue roundels with golden stars between the two arches.
     for i in range(-3,4):
         x=1.201*i

@@ -49,6 +49,7 @@ def contact(record,clips):
     assert np.max(np.abs(ref[bones.index('fold_7')+1:]))<.00001,name
     xyz=v['corner']['xyz']
     worst=lift=0.
+    belt=np.inf
     for n in (0,2) if name.endswith(('Carrier','Driver')) else (0,):
         r,p=sq.pose(clips[n],parents)
         def pose(joint,offset):
@@ -58,6 +59,20 @@ def contact(record,clips):
             i,j=(bones.index(k) for k in ('BasketLoad','Creel'))
             assert np.array_equal(r[:,i],r[:,j]) and np.array_equal(p[:,i],p[:,j])
             assert (v['bones'][:,0]==i).sum()>800
+        if name.endswith('Carrier'):
+            i=bones.index('Creel')
+            body=[j for j,b in enumerate(bones) if b.startswith(('pelvis','thigh','spine','fold'))]
+            shirt=v[(xyz[:,1]>.035)&(xyz[:,2]>.56)&(xyz[:,2]<1.45)&np.isin(v['bones'][:,0],body)]
+            for step in range(0,len(p),16):
+                span=slice(step,step+16)
+                skin=sq.skin(shirt,ref,r[span],p[span])
+                # Express the garment in the moving basket's coordinates.
+                q=np.einsum('nji,nkj->nki',r[span,i],skin-p[span,i,None,:])
+                height=q[:,:,2]
+                radius=np.interp(height,[0,.024,.152,.198,.211],[.15,.164,.205,.219,.219])
+                gap=np.linalg.norm(q[:,:,:2],axis=-1)-radius
+                belt=min(belt,float(gap[(height>=0.)&(height<=.211)].min()))
+            assert belt>0,(name,belt)
         if name.endswith('Driver'):
             tail=np.array([.293,.045,1.021])
             assert np.max(np.abs(pose('LeadGrip',[0.,-.06,0.])-tail))<.00001
@@ -79,7 +94,9 @@ def contact(record,clips):
             worst=max(worst,float(d.max()-radius))
         lift=max(lift,float(np.abs(np.min(feet,axis=0)).max()))
     assert worst<.004 and lift<.003,(name,worst,lift)
-    return dict(soleMm=round(1000*lift,2),gapMm=round(1000*worst,2))
+    report=dict(soleMm=round(1000*lift,2),gapMm=round(1000*worst,2))
+    if np.isfinite(belt):report['beltMm']=round(1000*belt,2)
+    return report
 
 
 def clearance(trace,positions,margin):

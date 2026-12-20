@@ -1,6 +1,8 @@
 // Original district metres. Generated from campaign_area.RIM.
 {-330,-30},
 {30,-520},
+{175,-645},
+{305,-645},
 {540,-520},
 {580,-135},
 {460,485},

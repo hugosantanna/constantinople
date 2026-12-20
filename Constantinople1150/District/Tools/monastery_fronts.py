@@ -430,10 +430,14 @@ def carcase(p, q, body, k):
         ground = 'WardManganaPlaster'
     top = spec.eave-.171
     head = STOREY if spec.upper else top
-    # Keep the shell and roof climbable. The shaded bay is scenery. Its solid
-    # backstop is at the street face while the residents animate through it.
-    body.box('Collision', 0, 0, -1.38, 9., 7., spec.eave+1.38)
-    body.slab('Collision', 0, 3.714, .03, 1.633, .432, .145)
+    # Keep the roof and the rear of the existing shaded passage solid. Its
+    # opening, floor and lintel follow the masonry when the leaf swings away.
+    body.box('Collision', 0, -1.175, -1.38, 9., 4.65, spec.eave+1.38)
+    for side in (-1, 1):
+        body.box('Collision', side*2.56, 2.325, -1.38, 3.88, 2.35, spec.eave+1.38)
+    body.box('Collision', 0, 2.325, 2.277, 1.24, 2.35, spec.eave-2.277)
+    body.slab('Collision', 0, 2.325, .03, 1.24, 2.35, 1.41)
+    body.slab('Collision', 0, 3.715, .03, 1.633, .43, .145)
     p.box(spec.plinth, 0, -1.205, -1.38, 9., 4.59, base+1.38, c=.72)
     for sign in (-1, 1):
         p.box(spec.plinth, sign*2.6275, 2.295, -1.38, 3.745, 2.41,
