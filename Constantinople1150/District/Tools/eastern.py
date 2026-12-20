@@ -4,10 +4,72 @@ support. The arrangement, terrace and scenic route are artistic choices.
 """
 from college import *
 import envelope as shell
-def chapel(x,y,which):
+
+# Local centres and north/south dimensions, an interpretation. Keep the
+# church grille line and the processional crossing clear. See Sophia.md.
+ANNEXES={'Nicholas':(45.155,-34.463,9.278,6.742),
+         'Well':(45.186,34.407,9.132,6.628)}
+CROSSING=26.384
+
+
+def threshold_walk(p,q,x,y,depth):
+    """A short stone return from each porch to the processional path."""
+    side=1 if y>0. else -1
+    # The paving stops at the existing transverse course of the diabatika.
+    # Both threshold and low band are measured from the same corner.
+    pier=53.331-1.998
+    length=pier-x
+    width=2.614
+    reach=abs(y)-.5*depth-CROSSING-1.593
+    def run(f,b,L):
+        f.slab('Mortar',.5*L,0.,-.012,L,width,.216,c=.713)
+        b.slab('Collision',.5*L,0.,.008,L,width,.229)
+        n=max(1,round(L/1.366))
+        for i in range(n):
+            for j in (-1,0,1):
+                stone='Proconnesian' if (i+j)%2 else 'MarbleCut'
+                f.slab(stone,(i+.5)*L/n,.753*j,.008,L/n-.013,.744,.135,.01,
+                       c=f.rng.uniform(.734,.853),chip=.791,offset=True)
+        for s in (-1,1):
+            f.slab('Verde',.5*L,s*1.189,.007,L,.111,.136,.006,c=.736)
+            f.slab('Chalk',.5*L,s*1.274,.004,L,.058,.134,.004,c=.845)
+    arm=CROSSING*side
+    half=.5*width
+    run(*inset(p,q,x+half,arm),length-half)
+    run(*inset(p,q,x,arm+half*side,0.,90.*side),reach-half)
+    # Turn both stone borders through the square without a transverse
+    # line or a double layer of flags where the two runs meet.
+    a,b=inset(p,q,x,arm)
+    a.slab('Mortar',0,0,-.012,width,width,.216,c=.713)
+    b.slab('Collision',0,0,.008,width,width,.229)
+    for i,j in product((-1,0,1),repeat=2):
+        stone='Proconnesian' if (i+j)%2 else 'MarbleCut'
+        # The edge flags extend under the line where the inside border
+        # turns. Meet each run with the same narrow mortar joint.
+        across=.178 if i==1 else 0.
+        along=.178 if j==side else 0.
+        if across and along:
+            # Notch the inner corner for the mitred green and white rim.
+            notch=[(.381,.381),(1.303,.381),(1.303,1.125),
+                   (1.125,1.125),(1.125,1.303),(.381,1.303)]
+            a.floorpoly(stone,[(u,v*side) for u,v in notch],.008,.135,c=.816)
+        else:
+            a.slab(stone,.753*i+.5*across,.753*j+side*.5*along,.008,
+                   .744+across,.744+along,.135,.01,c=.816)
+    for m,lo,hi,z in [('Verde',1.1335,1.2445,.007),('Chalk',1.245,1.303,.004)]:
+        for s in (-1,1):
+            border=[(s*lo,s*lo),(half,s*lo),(half,s*hi),(s*hi,s*hi)]
+            a.floorpoly(m,[(u,v*side) for u,v in border],z,.134,c=.771)
+            a.floorpoly(m,[(v,u*side) for u,v in border],z,.134,c=.771)
+
+
+def chapel(which):
+    x,y,w,d=ANNEXES[which]
     # A pair of satellite structures flanking the great apse.
     p,q=point_pair('Relic'+which,x,y,-.017)
-    w=10.122 if which=='Well' else 11.361;d=11.347;h=9.934
+    # The earlier envelopes extended through the eastern grilles. Keep
+    # both shrines between the aisle and the independent shelter columns.
+    h=9.934
     p.box('PaleBrick',0,0,-.669,w,d,h+.68,c=.868)
     q.box('Collision',0,0,-.674,w,d,h+.641)
     for i in range(4):
@@ -15,33 +77,54 @@ def chapel(x,y,which):
         dx,dy=(w,d) if i%2==0 else (d,w)
         a,b=inset(a,b,0,dy*.5)
         a.box('Blocks',0,.042,-.448,dx+.091,.289,1.387,.03,c=.789)
+        b.box('Collision',0,.042,-.402,dx+.042,.265,1.337)
         shell.ashlar(a,dx,.04,.933,2,.446,.187)
         shell.fabric(a,dx,.011,1.828,9.644,i*27+round(y),.424)
+        front=0 if y<0 else 2
         for s in [-1,1]:
             u=dx*.5-.321
             a.box('RedBrick',u*s,.124,-.449,.644,.381,h+.57,.018,c=.824)
             a.box('Blocks',u*s,.186,-.313,.822,.471,1.338,.021,c=.79,offset=True)
             a.box('Limestone',u*s,.221,.954,.967,.556,.199,.021,c=.94)
-            blind_arch(a,dx*.319*s,.178,2.211,1.042,3.018,'RedBrick','Dark',1,True)
-            blind_arch(a,dx*.313*s,.174,6.35,1.216,2.049,'RedBrick','WindowLight2',1,True)
-        front=0 if y<0 else 2
+            b.box('Collision',u*s,.124,-.412,.624,.357,h+.502)
+            b.box('Collision',u*s,.186,-.315,.805,.45,1.367)
+            b.box('Collision',u*s,.221,.954,.938,.532,.18)
+            if i==front:
+                # Include the mouldings in the fit between the portal cap
+                # and each corner pier. The outer faces retain wider lights.
+                at=.5*(2.609+dx*.5-.688)
+                blind_arch(a,at*s,.178,2.211,.61,3.018,'RedBrick','Dark',1,True)
+                blind_arch(a,at*s,.174,6.35,.637,2.049,'RedBrick','WindowLight2',1,True)
+            elif i==3:
+                # A pair of long narrow openings toward the passage.
+                blind_arch(a,1.553*s,.178,2.211,1.109,3.018,'RedBrick','Dark',1,True)
+                blind_arch(a,1.535*s,.174,6.35,1.124,2.049,'RedBrick','WindowLight2',1,True)
+            elif i==1:
+                blind_arch(a,1.44*s,.159,5.172,.967,2.812,'PaleBrick','Battered',1)
+            else:
+                blind_arch(a,dx*.319*s,.178,2.211,1.042,3.018,'RedBrick','Dark',1,True)
+                blind_arch(a,dx*.313*s,.174,6.35,1.216,2.049,'RedBrick','WindowLight2',1,True)
         if i==front:
             a.box('OldBrick',0,.211,.016,4.647,.538,7.557,.016,c=.914)
+            # The closed surround projects beyond both jambs. A visitor
+            # can sidestep between its outer return and a candle stand.
+            b.box('Collision',0,.211,.016,4.623,.514,7.531)
             opening(a.sub(y=.386),b.sub(y=.386),2.36,3.662,.351,False,'HolyWell','Giallo',False,external=True)
             a.box('Cream',0,.396,7.23,4.96,.721,.311,.019,c=.916)
             a.box('Lead',0,.501,7.486,5.217,.831,.171,.027,c=.797)
             a.slab('MarbleCut',0,.767,.048,4.419,1.684,.372,.024,c=.884,chip=.927)
             b.slab('Collision',0,.767,.039,4.439,1.722,.382)
             for s in [-1,1]:standard(a,b,1.832*s,1.173,.046,s*90,.632)
+        elif i==3:
+            rosette(a,0,.159,5.894,.617,'Giallo','Verde')
         elif i!=1:
             blind_arch(a,0,.173,1.599,3.314,4.345,'OldBrick','Dark',3,True)
             rosette(a,0,.189,7.647,.82,'Giallo','Verde')
-        else:blind_arch(a,0,.19,2.84,2.669,3.778,'RedBrick','Battered',2)
         bands(a,dx+.433,8.816,.127,.371,1.127)
         decorated_rim(a,dx+.383,9.264)
     p.box('Lead',0,0,9.891,w+.634,d+.637,.191,.029,c=.821)
     # Twelve-sided drum with narrow windows set in deep arched reveals.
-    r=w*.405
+    r=min(.443*d,.408*w)
     p.drum('OldBrick',0,0,h,r,2.637,n=12,a=15.,smooth=False)
     for i in range(12):
         f=p.sub(a=30*i).sub(y=r*cos(pi/12))
@@ -72,8 +155,8 @@ def connecting_path(p,q):
             a.slab('Verde',.5*(x0+x1),1.804*side,.003,x1-x0,.107,.14,.006,c=.718)
             a.slab('MarbleCut',.5*(x0+x1),1.924*side,.004,x1-x0,.147,.16,.009,c=.831)
     for side in (-1,1):
-        origin=26.384*side
-        # Short transverse shelters stop level with the chapel faces.
+        origin=CROSSING*side
+        # Short transverse shelters stand at each turn towards the chapels.
         # Open ends flank the three existing inspection paths.
         t,b=inset(p,q,origin,0.,0,0 if side>0 else 180)
         for u,v in product((-1,1),repeat=2):
@@ -99,9 +182,11 @@ def connecting_path(p,q):
         for dx in (-2.21,2.217):
             t.slab('Verde',dx,0,.023,.198,3.968,.126,.008,c=.892)
         # Seats and water pots by the annexes, beyond the sight line.
-        sitting(t,b,4.983,-2.94,.004,180)
-        pots(t,6.787,-2.801,.005,2,'Bloom',1.176,59+side)
-        b.drum('Collision',6.787,-2.801,-.14,.372,.743,n=8)
+        seat=-2.438 if side<0 else -2.94
+        pot=-2.352 if side<0 else -2.801
+        sitting(t,b,4.983,seat,.004,180)
+        pots(t,6.787,pot,.005,2,'Bloom',1.176,59+side)
+        b.drum('Collision',6.787,pot,-.14,.372,.743,n=8)
     p.mesh.flush()
 
 def chapel_road():
@@ -137,14 +222,18 @@ def chapel_road():
     for s in [-1,1]:
         tree(p,'Pillar',52.531,46.932+s*1.398,.166,184+83*s,1.044)
         sitting(p,q,55.361,49.833+s*1.846,-.019,90.)
-    # Corner buildings block the ends of the return at the church wall.
+    # Close against the masonry beyond the last light. Put a low herb
+    # bed in the narrow strip between buildings instead of a blind alley.
     for sy in [-1,1]:
-        segment(p,q,(38.763,29.214*sy),(41.744,29.177*sy),h=6.656,finish='OldBrick',roots=False)
+        segment(p,q,(39.069,31.87*sy),(40.794,31.87*sy),h=6.656,finish='OldBrick',roots=False)
+        bed(p,q,39.838,34.621*sy,1.037,4.183,-.035,plants=False)
+        roots(p,39.847,34.622*sy,.268,3.897,.187,12)
         # Keep the path along the wall clear between the chapels.
-        roots(p,39.582,17.712*sy,.284,10.629,-.041,28)
+        roots(p,39.582,17.712*sy,.284,10.629,-.041,16)
+    for x,y,_,d in ANNEXES.values():
+        threshold_walk(p,q,x,y,d)
     paired(p,q)
-    chapel(44.337,-30.743,'Nicholas')
-    chapel(44.126,30.659,'Well')
+    for which in ANNEXES:chapel(which)
     p,q=point_pair('Diabatika',53.331,0.,-.012,90.)
     connecting_path(p,q);paired(p,q)
 
@@ -274,6 +363,8 @@ def sea_steps():
             sitting(p,q,67.654,y,-.019,-90)
     paired(p,q)
 def chapel_routes():
+    from sophia_views import inspections
+    inspections()
     inspection('Ambulatory',[
         stop('Garden',42.269,-40.673,-.007,12,51,1.92),
         stop('Way',53.367,-39.231,.004,8,89,1.428),
@@ -283,7 +374,7 @@ def chapel_routes():
         stop('Arch',54.33,2.196,-.007,24,189,1.366),
         stop('Apse',62.046,-.311,.003,28,181,1.469),
         stop('Window',48.311,-13.094,-.005,19,213,1.467),
-        stop('Well',46.551,21.549,-.029,11,106,1.452),
+        stop('Well',46.551,21.549,-.029,11,98,1.452),
         stop('Turn',57.583,39.847,.011,11,-137,1.389),
         stop('Ledge',64.171,16.043,-.021,8,-53,1.371),
         stop('Stair',69.884,26.187,-.016,17,-93,1.41),

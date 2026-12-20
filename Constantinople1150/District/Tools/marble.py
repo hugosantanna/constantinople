@@ -102,7 +102,9 @@ def central_extension():
             shell.ledge(out,w,0,4.581,.353,.248,'Bedrock')
             l=x-fw
             for u in starts:
-                p.spandrel('RedBrick',u,35.316,6.12,.575,1.031,7.838,n=16)
+                # The imported marble lining already forms the soffit at
+                # r=.575. Leave it proud of the brick backing on both sides.
+                p.spandrel('RedBrick',u,35.316,6.12,.587,1.031,7.838,n=16)
                 shell.ringwork(p,u,35.849,6.12,.574,.574,.183,.251,'OldBrick',True)
                 if u-.575>l:p.box('OldBrick',.5*(l+u-.575),35.342,4.861,u-.575-l,.966,2.956)
                 l=u+.575
@@ -193,11 +195,23 @@ def main_piers():
         # Infill in the depth of the wall. Its underside is higher than
         # the barrel and both faces stop behind the mosaic skin.
         a.spandrel('End_EndGold',0.,0.,7.733,3.038,7.776,13.236,n=54,rise=3.049)
-        for z,top,rise in [(17.695,23.241,3.341)]:
-            a.spandrel('GoldVault',0,0,z,3.088,7.95,top,n=28,rise=rise)
-            for s in [-1,1]:
-                a.arch('BlueSmalt',0,s*3.584,z,2.909,.334,.273,n=27,rise=rise-.155)
-                a.arch('RedSmalt',0,s*3.356,z,2.973,.147,.09,n=23,rise=rise-.091)
+        # At the small gallery passage the underside of the transverse
+        # vault springs below the arch in the pier. Stop its inner return
+        # inside the gold facing, just above that opening. Keep the full
+        # barrel profile at both ends of the aisle.
+        z,top,rise,r=17.695,23.241,3.341,3.088
+        half=1.862
+        seat=acos((25.855-22.92)/r)
+        assert z+rise*sin(seat)>pierlight.SPRING+pierlight.R
+        angles=[j*pi/28 for j in range(29)]
+        angles=[seat]+angles[3:] if sy<0 else angles[:-3]+[pi-seat]
+        curve=[(r*cos(t),z+rise*sin(t)) for t in angles]
+        a.profile('GoldVault',curve+[(curve[-1][0],top),(curve[0][0],top)],
+                  0,2*half,ends=False)
+        for s in [-1,1]:
+            a.spandrel('GoldVault',0,s*(3.975+half)*.5,z,r,3.975-half,top,n=28,rise=rise)
+            a.arch('BlueSmalt',0,s*3.584,z,2.909,.334,.273,n=27,rise=rise-.155)
+            a.arch('RedSmalt',0,s*3.356,z,2.973,.147,.09,n=23,rise=rise-.091)
         hang(a,0,0,10.988,3.249,'Lamp_SilverDish',1.1)
         a.slab('MarbleCut',0,0,13.407,6.179,7.945,.301)
         a.box('Lead',0,0,23.152,6.443,8.171,.224,.037)

@@ -1,0 +1,45 @@
+# Hagia Sophia roof, windows and eastern porches
+
+Development study for the church around 1150. Follow the [evidence scale](../../PROJECT_SCOPE.md#evidence-scale) and [historical register](HISTORICAL_SOURCES.md). Coordinates below use the district's local frame in metres. The origin is beneath the dome, +X points to the altar and +Y to the liturgical south.
+
+## What the sources support
+
+| Feature | Evidence | Choices in the model |
+| --- | --- | --- |
+| High windows | **A/B** for the general arrangement. [Lethaby and Swainson, 1894, pp. 168–169](https://www.gutenberg.org/cache/epub/66302/pg66302-images.html#Page_168) describe 40 windows at the dome, 24 in the two tympana and five per conch. The six apse **wall** windows are a separate group. The authors saw the corner lights blocked and thought some aisle reductions might be Byzantine. | **D/E** for the extent of glazing and blocking in 1150. The open study keeps 35 conch lights, including five over the apse and 20 over the four corner bays. Each tympanum has seven lower lights and five upper ones. The marble grilles, sills and a distant roof can interrupt the view. |
+| West vestibule and turrets | **A/B** for five doors into the narthex, lights above the outer roof, lead covering and stairs flanking the west vault. See [Lethaby and Swainson, p. 150](https://www.gutenberg.org/cache/epub/66302/pg66302-images.html#Page_150) and [pp. 159–163](https://www.gutenberg.org/cache/epub/66302/pg66302-images.html#Page_159). [Van Nice, plates 1–8, 19, 27 and 31](https://nrs.lib.harvard.edu/URN-3:DOAK.RESLIB:12737743) record fabric with later alterations. | **C/D** for the fitted profiles. The nine screen sills stand at 9.714 m. The two end heads are slightly lower under the groins. The six narrow stair slits are dark recesses. Two face east to clear the lunette. The lead shoulder cap and precise weathering are interpretations. |
+| Corner roofs and drum | **B** for the basic arrangement of roof and vault. The surviving dome has undergone major repairs. | **D** for the shallower corner vault covers, continuous lead apron below the 24.729 m sills and the profile joining the circular cap to the 40-sided drum. The narrow coloured stone bands around the exterior cornice remain. The gold and glass mosaic linings face inward. |
+| Pier openings | **B** for one offset arch per pier. See the [gallery study](Galleries.md#four-openings-in-the-nave-piers--development) and [Lethaby and Swainson, p. 151](https://www.gutenberg.org/cache/epub/66302/pg66302-images.html#Page_151). | **E** for keeping all four open in 1150. The transverse vault now bears above each arch. The optional blocking in `pierlight.INFILL` remains available. |
+| Eastern chapels and passage | **B/C** for the general relationship. [Pitarakis, 2020, pp. 166–167 and fig. 2](https://dergipark.org.tr/en/download/article-file/1462181#page=3) places St Nicholas at the northeast and the Holy Well at the southeast, connected by an exterior passage. The ceremony described belongs to the earlier Macedonian period. The illustration presents Antoniades' reconstruction. | **D/E** for survival, exact positions, footprints, roofs, doors, planting, shelters and pavement in 1150. Both chapels are closed exteriors. Their doors and blind arches are decorative. |
+
+The geometry uses the project's original materials. The studies inform the shapes and interpretation. No new source photographs or survey plates enter the game.
+
+## Eastern walk
+
+The chapel centres in [eastern.py](../District/Tools/eastern.py) lie beside the outer ends of the aisles. St Nicholas is at (45.155, −34.463), with a 9.278 × 6.742 m shell. The Holy Well is at (45.186, 34.407), with a 9.132 × 6.628 m shell. The doors face the shared court. Each has a short paved return to the existing covered crossing at |Y| = 26.384 m. The main path runs along X = 53.331 m and the through walks near |Y| = 39 m stay open.
+
+These working dimensions allow a view from the ten ground lights to the court. The corner returns close beyond the last grille. The apse, the round treasury, the ceremonial walk and the church floor remain on their existing axes.
+
+## Regression checks
+
+Start in `Constantinople1150` with the project environment active. Regenerate from the beginning for roof and window changes. Reusing the `North` stage skips the church itself.
+
+```powershell
+./Rebuild.ps1 -GeometryOnly
+python -B -X utf8 District/Tools/sophia_check.py
+python -B -X utf8 District/Tools/footcheck.py EastPorches WalkEast Terrace Thresholds
+python -B -X utf8 District/Tools/campaign.py
+python -B -X utf8 District/Tools/sophia_check.py --campaign
+```
+
+[The sightline check](../District/Tools/sophia_check.py) samples the actual joined meshes. It follows the apse's inclined reveals, checks both sides of the principal lights, tests the drum seam with back-face culling, traces the pier arches above their parapets and checks the exposed marble lining of the side windows. It also looks for interior gold and glass mosaic showing through the eaves and west lunette. A passing grid covers the stated samples. It cannot establish the date of an opening or the appearance of glass and shadows in Unreal.
+
+[The review routes](../District/Tools/sophia_views.py) are generated with the eastern walk. After the Unreal import, use the matching editor build with `SophiaRoof` registered in `ArchitecturalView`.
+
+```powershell
+./District/Tools/Run.ps1 Review -FirstHill -Route SophiaRoof
+./District/Tools/Run.ps1 Review -FirstHill -Route EastPorches -GroundOnly
+```
+
+- **SophiaRoof** has 22 fixed optical views. Compare `NaveSpring` with `SealClose` along the same line. `CornerRoof`, `EastArch`, `ArchEaves` and `NorthEaves` show how the roof meets the openings. `PierVault` and `PierReverse` look through the same bore from opposite sides. `AisleRim` should show a stable marble soffit. The last three stops revisit the original west arches, east eaves and eastern cap reports.
+- **EastPorches** walks between closed thresholds through the two shelters and past the apse. **WalkEast** and **Terrace** cover the adjoining routes. **Thresholds** exercises the west approach. Inspect at walking speed for flicker, sudden shifts in detail and contact with trim.

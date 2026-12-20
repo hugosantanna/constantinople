@@ -1,0 +1,285 @@
+"""Measured opening and cladding checks for Hagia Sophia.
+
+Run this after world.py. With --campaign, use the First Hill placements
+and the same uncropped sanctuary assets. This checks the geometry sent
+to the importer, including the automatic removal of coplanar triangles.
+It is not a reconstruction of the state of any light in a given year.
+"""
+import argparse
+import json
+from collections import Counter
+from functools import lru_cache
+from math import cos, pi, radians, sin, tan
+
+import numpy as np
+
+import apse
+import pierlight
+import sight
+import stonework as sw
+
+
+def field(width,straight,rise,margin=.143,pitch=.025):
+    """A rectangle plus a head. Ignore the bearing of the stone frame."""
+    r=width*.5-margin
+    h=rise-margin
+    z,x=np.mgrid[margin:straight+h:pitch,-r:r:pitch]
+    keep=(x/r)**2+(np.maximum(0.,z-straight)/h)**2<1.
+    return x[keep,None],z[keep,None]
+
+
+class Survey:
+    def __init__(self,world,folder):
+        self.folder=folder
+        self.scene=sight.Probe(manifest=world,folder=folder,
+                               bounds=((-57.,-38.,2.),(51.,38.,61.)))
+        self.report=Counter()
+        self.errors=[]
+
+    def clear(self,label,pts,direction,depth):
+        d,i=self.scene.cast(pts,direction)
+        self.report[label]+=len(d)
+        bad=d<depth
+        if bad.any():
+            j=np.argmin(d)
+            self.errors.append((label,int(bad.sum()),self.scene.names[i[j]],
+                                (pts[j]+np.broadcast_to(direction,pts.shape)[j]*d[j]).round(4).tolist()))
+
+    def weather(self,label,pts,direction,interior,depth):
+        """Check first hits from the sky side, including backs of surfaces."""
+        s=self.scene
+        hit=s.engine.run(np.ascontiguousarray(pts,'f'),
+                         np.broadcast_to(direction,pts.shape).astype('f',order='C'),output=True)
+        self.report[label]+=len(pts)
+        groups=s.names[hit['geomID']]
+        for name in np.unique(groups):
+            ids=np.flatnonzero(groups==name)
+            if name=='Sky':
+                self.errors.append((label,len(ids),'gap',pts[ids[0]].round(3).tolist()))
+                continue
+            slots=materials(name,self.folder if name.startswith('FH_') else sw.DATA)[hit['primID'][ids]]
+            ink=np.array(s.world['meshes'][name]['materials'])[slots]
+            bad=ids[np.isin(ink,interior)&(hit['tfar'][ids]<depth)]
+            if len(bad):
+                j=bad[0]
+                point=pts[j]+hit['tfar'][j]*direction
+                self.errors.append((label,len(bad),name,point.round(4).tolist()))
+
+
+@lru_cache(maxsize=24)
+def materials(key,folder=sw.DATA):
+    return sight.read_mesh(key,folder)[1][:,3].copy()
+
+
+def glazing(world,key):
+    # Non-shadowing lights are exported as independent triangle fans.
+    # Derive their width, plane and azimuth from the file, in metres.
+    v,f=sight.read_mesh(key)
+    n=23 if key=='ConchLights' else 27
+    for name,x,y,z,yaw,sx,sy,sz,*_ in world['actors']:
+        if name!=key:continue
+        assert sx==sy==sz==1.,key
+        a=radians(yaw)
+        m=np.array([[cos(a),sin(a),0.],[-sin(a),cos(a),0.],[0.,0.,1.]])
+        for fan in f.reshape(-1,n,4):
+            tri=v[fan[:,:3]]
+            assert np.allclose(tri['pos'][:,0],tri['pos'][0,0]),name
+            pts=tri['pos'][:,1]@m+[x,y,z]
+            out=-tri['normal'][0,1]@m
+            across=np.cross(out,[0.,0.,1.])
+            span=pts@across
+            origin=out*(pts[0]@out)+across*.5*(span.min()+span.max())+[0.,0.,pts[:,2].min()]
+            yield origin,out,across,np.ptp(span),np.ptp(pts[:,2])
+
+
+def high(test):
+    counts=Counter()
+    for key in ('ConchLights','DrumLattices','Lattices'):
+        for base,d,u,w,h in glazing(test.scene.world,key):
+            if key=='Lattices':name='Tympanum'
+            elif key=='DrumLattices':name='Drum'
+            elif base[2]>30.:name='Axial'
+            elif base[0]>38.:name='Apse'
+            else:name='Corner'
+            counts[name]+=1
+            x,z=field(w,h-.5*w,.5*w)
+            pts=base+x*u+z*np.array([0.,0.,1.])
+            # Stand clear of the horizontal bars. For the apse follow
+            # the raking reveal, whose head is lower on the side of the nave.
+            test.clear(name,pts+.24*d,d,2.13 if name=='Tympanum' else 1.87)
+            inward=-d
+            if name=='Apse':
+                # The screen is .422 m above the opening in the mosaic.
+                # Trace each point towards the same height on the curved
+                # mouth, rather than running into the back of the head.
+                radial=(base-[apse.X,0.,apse.BASE])@d
+                mouth=np.sqrt(apse.R**2*(1-((z+apse.REVEAL[0])/apse.H)**2)-x*x)
+                inward=inward-[0.,0.,apse.GRILLE_RISE]/(radial-mouth)
+            test.clear(name,pts+.24*inward,inward,1.48)
+            if name=='Corner':
+                # Look toward the sky over the outer apron. A more distant
+                # gallery roof can legitimately enter a horizontal view.
+                test.clear('Up over the apron',pts+.24*d,d+[0.,0.,tan(pi/18)],4.)
+    assert counts=={'Axial':10,'Apse':5,'Corner':20,'Drum':40,'Tympanum':24},counts
+
+
+def drum_joint(test):
+    """A thin annulus seen from the nave. UE culls back faces, while
+    Embree returns both sides. Skip back-facing sheets of lead before
+    accepting the first opaque surface in front of the sky.
+    """
+    s=test.scene
+    az,elev=np.mgrid[-180.:180.:.05,69.37:69.8:.004].reshape(2,-1)
+    a,h=np.radians(az),np.radians(elev)
+    v=np.column_stack((np.cos(a)*np.cos(h),np.sin(a)*np.cos(h),np.sin(h)))
+    eye=np.broadcast_to([0.,0.,1.62],v.shape)
+    label='Drum crown joint'
+    test.report[label]+=len(v)
+    remaining=np.full(len(v),48.)
+    for _ in range(8):
+        d,_,n=s.cast(eye,v,normal=True)
+        miss=d>remaining
+        if miss.any():
+            j=np.argmax(miss)
+            test.errors.append((label,int(miss.sum()),'gap',v[j].round(6).tolist()))
+            return
+        # The mesh is stored in Unreal winding, opposite to the normal
+        # used by Embree. Follow only the remaining back faces.
+        back=(v*n).sum(axis=1)<0
+        if not back.any():return
+        v=v[back]
+        step=d[back]+.000035
+        eye=eye[back]+v*step[:,None]
+        remaining=remaining[back]-step
+    raise AssertionError((label,'unresolved back faces',len(v)))
+
+
+def drum_lining(test):
+    # Check both shoulders above every light from the inside. Behind the
+    # rib and the marble, bare brick must not show through the gold.
+    a,x,z=np.mgrid[0:40:1,.787:1.125:.023,43.91:44.694:.018].reshape(3,-1)
+    a=(a+.5)*2*pi/40
+    u=np.column_stack((np.cos(a),np.sin(a),np.zeros_like(a)))
+    d=np.column_stack((-np.sin(a),np.cos(a),np.zeros_like(a)))
+    s=test.scene
+    for side in (-1,1):
+        pts=u*x[:,None]*side+13.*d+z[:,None]*[0.,0.,1.]
+        hit=s.engine.run(np.ascontiguousarray(pts,'f'),np.ascontiguousarray(d,'f'),output=True)
+        test.report['Drum shoulders']+=len(pts)
+        names=s.names[hit['geomID']]
+        assert np.all(names=='GreatDome'),Counter(names)
+        slots=materials('GreatDome')[hit['primID']]
+        ink=np.array(s.world['meshes']['GreatDome']['materials'])[slots]
+        assert np.all(ink=='GoldVault'),('shoulders',side,Counter(ink))
+
+
+def soffits(test):
+    # The exposed 575 mm marble soffit in the imported bay and in its
+    # mirror should be the only lining here, with brick set back.
+    x,y,t=np.meshgrid([-8.5,-7.1,-5.7,-.7,.7,5.7,7.1,8.5],
+                      [35.572,35.622,35.670,35.712],np.arange(.157,3.,.031))
+    rays=np.stack((np.cos(t),np.zeros_like(t),np.sin(t)),-1).reshape(-1,3)
+    for side in (-1,1):
+        pts=np.stack((x,side*y,np.full_like(x,6.12)),-1).reshape(-1,3)
+        d,i=test.scene.cast(pts,rays)
+        test.report['Marble soffit']+=len(pts)
+        names=test.scene.names[i]
+        good=np.char.startswith(names,'Aisle_WindowWall')|np.char.startswith(names,'Continuation')
+        assert np.all(good&(d>.568)&(d<.577)),('soffits',side,Counter(test.scene.names[i]))
+
+
+def lower(test):
+    # Independent model coordinates also catch a missing or displaced light.
+    def opening(label,p,dx,dy,w,h,rise):
+        x,z=field(w,h,rise,.25,.032)
+        d=np.array([dx,dy,0.])
+        pts=p+x*np.array([dy,-dx,0.])+z*np.array([0.,0.,1.])
+        for side in (-1,1):
+            # Keep a daylight court beyond the east windows. It is
+            # possible to clear the grille itself yet still face a wall.
+            depth=3.71 if dx==1 and side==1 else .694
+            test.clear(label,pts+.364*d*side,d*side,depth)
+        # Across the frame plane at least some rays meet the grille and
+        # some pass through its cells. Painting a hole over a wall fails.
+        depth,_=test.scene.cast(pts-.364*d,d)
+        fraction=(depth<.728).mean()
+        assert .08<fraction<.89,(label,p,fraction)
+    axes=(-27.18,-20.874,-14.203,-7.166,0.,7.166,14.203,20.874,27.18)
+    edges=[-31.09]+[(x+y)*.5 for x,y in zip(axes,axes[1:])]+[31.09]
+    for a,y,b in zip(edges,axes,edges[1:]):
+        end=abs(y)>27.
+        opening('West screen',[-48.19,y,9.714],-1,0,b-a-1.923-(.37 if end else 0.),
+                10.578-9.714,1.534 if end else 1.678)
+    for side in (-1,1):
+        y0=side*(19.331+32.448)*.5
+        for j in range(-2,3):
+            opening('East aisle',[38.562,y0+j*1.926,2.576],1,0,1.657,3.166,.873)
+        opening('East high',[38.562,y0,8.078],1,0,9.63,9.784-8.078,2.396)
+        opening('East gallery',[38.562,y0,13.978],1,0,13.117*.718,19.225-13.978,3.141)
+        for wing in (-1,1):
+            opening('Side gallery',[wing*6.861,side*35.312,13.978],0,side,
+                    8.722*.718,19.225-13.978,3.141)
+            # Above the balustrade, right through the pier to the gallery.
+            tower=('E' if wing>0 else 'W')+('S' if side>0 else 'N')
+            if tower in pierlight.INFILL:continue
+            x,z=field(2.02,17.67-15.18,1.01,.16,.016)
+            pts=[wing*14.75,side*15.20,15.18]+x*[1.,0.,0.]+z*[0.,0.,1.]
+            test.clear('Pier passage',pts,np.array([0.,side,0.]),8.03)
+
+
+def turret_slits(test):
+    # Six blind recesses, including the two formerly buried in the
+    # lunette shoulders. Check the frame and the dark backing separately.
+    x,z=np.mgrid[-.346:.35:.031,-.15:1.018:.031].reshape(2,-1,1)
+    for side in (-1,1):
+        for j in (-1,0,1):
+            theta=0. if j==side else radians(180+j*77.)
+            d=np.array([cos(theta),sin(theta),0.])
+            base=[-36.705,9.603*side,29.382+.318*((j+1+side)%3)]
+            pts=base+1.91*d+x*[-d[1],d[0],0.]+z*[0.,0.,1.]
+            test.clear('Turret slit',pts,d,1.73)
+            middle=(np.abs(x)<.12)&(z>.091)&(z<.512)
+            dist,i=test.scene.cast(pts[middle[:,0]],-d)
+            assert np.all((dist>.21)&(dist<.31)),('turret',side,j,dist.min(),dist.max())
+            assert np.all(test.scene.names[i]=='UpperWesternWindows')
+
+
+def exterior(test):
+    lining=('GoldVault','End_EndGold','RedSmalt','BlueSmalt','Smalt')
+    def face(lo,hi,z0,z1,x,y,dx,dy):
+        u,z=np.mgrid[lo:hi:.019,z0:z1:.013].reshape(2,-1)
+        return np.column_stack((x+u*dy,y-u*dx,z)),np.array([dx,dy,0.])
+    def check(label,*args,depth=9.):
+        test.weather(label,*face(*args),lining,depth)
+    for side in (-1,1):
+        for wing in (-1,1):
+            check('Gallery eaves',-6.11,6.11,23.071,23.419,wing*27.,side*38.,0.,-side)
+        check('Aisle eaves',-3.31,3.31,22.998,23.439,45.,side*15.997,-1.,0.)
+        check('Bishops field',-10.8,10.8,26.692,26.771,0.,side*21.,0.,-side)
+        check('East corner',-.037,.037,7.63,22.98,37.972,side*39.,0.,-side,depth=3.21)
+    # Crown and two haunches of the western lunette.
+    check('West crown',-1.16,1.16,31.453,31.889,-41.,0.,1.,0.)
+    for side in (-1,1):
+        check('West haunch',-.051,.051,27.162,27.217,-41.,side*6.257,1.,0.,depth=4.)
+
+
+def main():
+    options=argparse.ArgumentParser(description=__doc__)
+    options.add_argument('--campaign',action='store_true')
+    args=options.parse_args()
+    folder=sw.OUT/'Campaign'/'Scene' if args.campaign else sw.DATA
+    world=json.loads((folder/'world.json').read_bytes())
+    test=Survey(world,folder)
+    high(test)
+    drum_joint(test)
+    drum_lining(test)
+    soffits(test)
+    lower(test)
+    turret_slits(test)
+    exterior(test)
+    for key,count in test.report.items():print(f'{key:22s} {count:8,d} rays')
+    assert not test.errors,test.errors
+    print(f'{sum(test.report.values()):,d} clear checks on the exported church.')
+
+
+if __name__=='__main__':main()
