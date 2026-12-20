@@ -267,6 +267,36 @@ def high_lights():
     glass.save(False)
     place(glass.name,(0,17.557,0.),0)
     place(glass.name,(0,-17.557,0.),180)
+def drum_return(p,z,inner,n,face,seat):
+    # The wall below is a forty-sided prism. Fit the lower edge to
+    # those planes and the upper edge to the 160 vertices of the cap.
+    # A circular lip over a flat wall leaves crescent-shaped soffits.
+    pitch=tau/n
+    for j in range(n):
+        mid=(j+.5)*pitch
+        axis=int(abs(cos(mid))>abs(sin(mid)))
+        def sample(k,h):
+            a=(j+k/4)*pitch
+            start=face/cos(a-mid)
+            blend=h*h*(3.-2.*h)
+            r=mix(start,inner,blend)
+            slope=6.*h*(1.-h)*(inner-start)/(z-seat)
+            # Analytic inward normal to the eased transition. It is
+            # horizontal at each end and follows the flat wall below.
+            skew=(1.-blend)*start*tan(a-mid)/r
+            normal=unit((-cos(a)-skew*sin(a),-sin(a)+skew*cos(a),slope))
+            return circle(0,0,r,a,mix(seat,z,h)),normal
+        for i in range(6):
+            for k in range(4):
+                pts,ns=zip(sample(k,(i+1)/6),sample(k+1,(i+1)/6),
+                           sample(k+1,i/6),sample(k,i/6))
+                # Carry the plane of the wall's tile chart up to the cap.
+                p.face('GoldVault',pts,normal=ns,detail=[(q[axis],-q[2]) for q in pts])
+    # A solid backing behind the joint, entirely outside both linings.
+    p.lathe('GoldVault',0,0,z,[(-.344,inner+.007),(-.344,inner+.223),
+            (.182,inner+.223),(.182,inner+.007),(-.344,inner+.007)],
+            4*n,caps=False,smooth=False)
+
 def great_dome():
     p=Frame(Piece('GreatDome'))
     base=CORNICE;z=44.831
@@ -277,6 +307,9 @@ def great_dome():
     mid=inner+.5*depth
     wide=2*(inner+depth+.032)*tan(.5*pitch)
     w=1.43
+    seat=z-.320
+    face=inner-.062
+    half=face*tan(.5*pitch)
     for j in range(n):
         theta=(j+.5)*360/n
         a=p.sub(a=theta).sub(y=mid)
@@ -285,11 +318,14 @@ def great_dome():
         a.box('Proconnesian',0,-depth*.5,base+.223,wide-.201,.317,.182,.016,c=.844)
         for sign in [-1,1]:
             a.box('PaleBrick',sign*(wide+w)*.25,0,base+.401,(wide-w)*.5+.043,depth-.024,z-base-.392)
-        # Carry the tesserae behind the marble transenna and the ribs,
-        # including both triangular shoulders above the opening.
-        for sign in (-1,1):
-            a.box('GoldVault',sign*.89,-.5*depth-.019,base+.385,.367,.086,z-base-.452)
-        a.spandrel('GoldVault',0,-.5*depth-.016,base+2.892,.752,.083,z-.072,n=17)
+        # Cut both shoulders and the head from one planar lining behind
+        # the ribs, preserving the jamb and arch clearances of the transenna.
+        sill=base+.385
+        spring=base+2.892
+        head=[(-.752*cos(i*pi/17),spring+.752*sin(i*pi/17)) for i in range(18)]
+        outline=[(-half,sill),(-.7065,sill),(-.7065,spring)]+head+[
+            (.7065,spring),(.7065,sill),(half,sill),(half,seat),(-half,seat)]
+        a.profile('GoldVault',outline,face-mid+.043,.086)
         a.box('GoldVault',wide*.451,-.5*depth,base+.381,.655,.284,z-base-.216)
         a.box('BlueSmalt',wide*.451,-.5*depth-.123,base+.377,.156,.171,z-base-.242)
         real_window(a,w,depth,base+.389,2.496,w*.5,1,'OldBrick','Proconnesian',z+.071,border='PaleBrick',near=True)
@@ -301,13 +337,11 @@ def great_dome():
         if j%5==0:a.box('MarbleCut',wide*.5,depth*.5+.449,base+2.606,.996,1.894,.227,.018)
         if j%8==0:p.mesh.flush()
     for m,delta,mag,height in [('Limestone',-.618,18.758,.383),('Lead',-.217,18.963,.132),('Lead',3.885,18.572,.187)]:
-        p.lathe(m,0,0,base+delta,[(0,16.061),(0,mag),(height,mag),(height,16.024)],n*2,caps=False)
-    # Return the inside of the cornice over the forty facets. The lead
-    # lip stops outside the spring of the circular cap between each pair
-    # of ribs, which otherwise leaves thin crescents of sky from the nave.
-    p.lathe('GoldVault',0,0,z,[(-.118,inner-.062),(-.118,inner+.223),
-            (.06,inner+.223),(.06,inner+.016),(-.032,inner-.062),
-            (-.118,inner-.062)],4*n,caps=False,smooth=False)
+        # The upper sheet must end outside the crown lining, even at the
+        # shortest chord of this 80-sided curb.
+        lip=inner+.069 if delta>3. else 16.024
+        p.lathe(m,0,0,base+delta,[(0,16.061),(0,mag),(height,mag),(height,lip)],n*2,caps=False)
+    drum_return(p,z,inner,n,face,seat)
     # Main shell loft. At the window heads the inner surface transitions into
     # a low hemispherical cap. Ribs die away into the central image roundel.
     curved_cap(p,z,inner,DOME_Z-z,160,31,vault_lead.SHEET,'GoldVault',a=0,thickness=.979,seams=80,ribs=40,centre_radius=5.631,art='Crown')

@@ -136,11 +136,11 @@ def runoff(p,x,y,z,h,d=.029):
         a=x+p.rng.uniform(-.105,.105)
         w=p.rng.uniform(.016,.056);l=h*p.rng.uniform(.36,1.)
         p.profile('Mortar',[(a-w,z),(a+w,z),(a+.012,z-l*.41),(a+.006,z-l),(a-.016,z-.69*l)],y,d,.463+j*.047)
-def chute(p,x,y,z,k=1.):
+def chute(p,x,y,z,k=1.,heel=.103):
     a=p.sub(x,y,z,0,k)
     a.beam('Bedrock',(0,-.29,.021),(0,.86,-.143),.382,.107,c=.757)
     for s in (-1,1):
-        a.beam('Bedrock',(s*.171,-.29,.103),(s*.171,.872,-.059),.073,.199,c=.823)
+        a.beam('Bedrock',(s*.171,-.29,heel),(s*.171,.872,-.059),.073,.199,c=.823)
     a.beam('Lead',(0,-.19,.076),(0,.881,-.09),.291,.026,c=.688)
     a.box('Bedrock',0,.107,-.347,.379,.553,.244,.021,c=.711,chip=.934)
     a.box('Bedrock',0,.079,-.532,.287,.381,.231,.022,c=.779,chip=.827)
@@ -624,8 +624,10 @@ def end_cover(sx,sy):
     # barrel. Their shallow run leaves a view of the sky over the sill.
     calotte(p.sub(k*26.998,26.56),6.291,3.914,24.148,1.117,48,12,skirt=.413)
     barrel_crown(p,k*26.876,5.414,.484,29.331,36.094,23.732,1.326,n=29)
+    # Rebate the two back corners under the lead on this shallow
+    # apron. Keep the exposed noses, channels and fall unchanged.
     for x,rr in [(19.619,.911),(33.752,1.),(38.244,.829)]:
-        chute(p,k*x,36.19,slope(x,36.164)-.142,rr)
+        chute(p,k*x,36.19,slope(x,36.164)-.142,rr,heel=.024)
     # Entry between the gallery end and the narthex / eastern return.
     if sx>0:
         a=p.sub(k*38.76,26.,0,-90*k)
