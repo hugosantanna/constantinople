@@ -220,20 +220,25 @@ class Frame:
         for i in range(len(loop)):
             j=(i+1)%len(loop)
             self.face(m,[back[i],front[i],front[j],back[j]],c)
-    def arch(self,m,x,y,z,r,d,thick,c=WHITE,n=20,start=0,span=180,rise=None):
+    def arch(self,m,x,y,z,r,d,thick,c=WHITE,n=20,start=0,span=180,rise=None,*,cut=None):
         rise=r if rise is None else rise
         p=[radians(start+span*i/n) for i in range(n+1)]
         outline=[(x+r*cos(a),z+rise*sin(a)) for a in p]+[(x+(r+thick)*cos(a),z+(rise+thick)*sin(a)) for a in p[::-1]]
+        if cut is not None:
+            outline=cut(outline)
+            if not outline:return
         self.profile(m,outline,y,d,c)
     def spandrel(self,m,x,y,z,r,d,top,n=24,c=WHITE,rise=None):
         rise=r if rise is None else rise
         assert top>z+rise
         self.profile(m,[(x+r*cos(i*pi/n),z+rise*sin(i*pi/n)) for i in range(n+1)]+[(x-r,top),(x+r,top)],y,d,c)
-    def voussoirs(self,m,x,y,z,r,d,t,n=19,accent=None,every=4,c=.93,rise=None,gap=.01):
+    def voussoirs(self,m,x,y,z,r,d,t,n=19,accent=None,every=4,c=.93,rise=None,gap=.01,*,cut=None):
         for i in range(n):
             piece=(accent if accent and (i-n//2)%every==0 else m)
             thick=t*(1.14 if i==n//2 else 1.)
-            self.arch(piece,x,y,z,r,d+self.rng.uniform(-.01,.01),thick,c*self.rng.uniform(.79,1.08),3,i*180/n+gap*90/(pi*r),180/n-gap*180/(pi*r),rise)
+            # Draw both variations even when a shared stone replaces this one.
+            self.arch(piece,x,y,z,r,d+self.rng.uniform(-.01,.01),thick,c*self.rng.uniform(.79,1.08),
+                      3,i*180/n+gap*90/(pi*r),180/n-gap*180/(pi*r),rise,cut=cut)
     def floorpoly(self,m,outline,z,depth=.2,c=WHITE):
         outline=list(outline)
         if signedsweep(outline)<0:outline.reverse()

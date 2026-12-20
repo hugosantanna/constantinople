@@ -213,7 +213,7 @@ def baptism_room():
         # The 1.28 m wall can bury the thinnest voussoirs. Bring the
         # brick and cream border forward together, leaving the grille seated.
         real_window(f,3.478,d,sill,FONT_SPRING-sill,.579,3,'PaleBrick','Chalk',9.459,
-                    dense=True,border_offset=.006)
+                    dense=True,border_offset=.006,joined=True)
         # Exterior pilasters, brick bands and white sill relief.
         for s in [-1,1]:
             u=(D+W*.5)*.5*s
@@ -352,7 +352,7 @@ def porches():
         # Align the two central screens on the north axis.
         width,rise=(3.182,.53) if i else (3.478,.579)
         real_window(a.sub(i*4.432,.068),width,.862,FONT_SILLS[2],FONT_SPRING-FONT_SILLS[2],
-                    rise,3,'OldBrick','Proconnesian',9.313,border='RedBrick',dense=True)
+                    rise,3,'OldBrick','Proconnesian',9.313,border='RedBrick',dense=True,joined=True)
     for s in [-1,1]:
         blind_arch(a.sub(s*7.584,-1.102,0,-s*90),0,0,6.079,2.066,2.457,'OldBrick','Dark',2,True)
     bands(a,15.292,5.179,.567,.473,1.321)
