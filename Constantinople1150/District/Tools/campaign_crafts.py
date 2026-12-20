@@ -106,9 +106,9 @@ def chandler(p):
     p.drum('Beeswax',0.,.113,1.117,.222,.011,13)
 
 
-def shutters(p,sign):
+def shutters(p,sign,timber='WardEastTimber'):
     for i in range(4):
-        p.box('WardEastTimber',sign*(.078+i*.151),0.,0.,.147,.047,.955,.005,c=.68+i*.042)
+        p.box(timber,sign*(.078+i*.151),0.,0.,.147,.047,.955,.005,c=.68+i*.042)
     for z in (.168,.778):
         p.box('OldDoor',sign*.299,.03,z,.619,.034,.079,.005,c=.682)
         for x in (.13,.469):

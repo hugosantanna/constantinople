@@ -51,7 +51,7 @@ void ADistrictMode::PrepareGrove()
     if(bFirstHill&&!bManganaHome&&!bInspect&&AllowEntry&&!bGroveStart)bGrovePier=true;
     static const FName PartTags[]={TEXT("GroveLatch"),TEXT("ManganaSling"),TEXT("ManganaCable"),
                               TEXT("BlachernaiSling"),TEXT("BlachernaiCable"),
-                              TEXT("HillShutterL"),TEXT("HillShutterR")};
+                              TEXT("HillShutterL"),TEXT("HillShutterR"),TEXT("QuayBlind"),TEXT("QuayBar")};
     for(TActorIterator<AActor> It(GetWorld());It;++It)
     {
         auto* Part=*It;
@@ -66,7 +66,7 @@ void ADistrictMode::PrepareGrove()
             if(Kind>=5)
             {
                 ++HillShutters;
-                const FVector At=P.Origin.TransformPosition(FVector(Kind==5?59.:-59.,0.,0.));
+                const FVector At=P.Origin.TransformPosition(FVector(Kind==5?59.:Kind==6?-59.:0.,0.,0.));
                 P.Lag=.17f*float(FMath::Abs(FMath::RoundToInt(At.X*.01+At.Y*.03))%17);
             }
             else if(Kind==0)
@@ -195,6 +195,25 @@ void ADistrictMode::StepGrove(float Delta,const FVector& Eye)
                 P.bLatched=true;
             }
             if(Shut==0.f&&P.bLatched){P.bLatched=false;++HillReopened;}
+            if(P.Kind>=7)
+            {
+                // An awning closes over the stock at dusk. Wind the cloth
+                // onto its top spindle and keep the bottom rail rigid.
+                if(P.Kind==7)
+                {
+                    FVector Size=P.Origin.GetScale3D();
+                    Size.Z*=FMath::Max(.013f,Shut);
+                    if(!Part->GetActorScale3D().Equals(Size,.0001))
+                        Part->SetActorScale3D(Size);
+                }
+                else
+                {
+                    const FVector At=P.Origin.TransformPosition(FVector(0.,0.,-151.*Shut));
+                    if(!Part->GetActorLocation().Equals(At,.01))
+                        Part->SetActorLocation(At,false,nullptr,ETeleportType::TeleportPhysics);
+                }
+                continue;
+            }
             FRotator Aim=P.Origin.Rotator();
             Aim.Yaw+=(P.Kind==5?149.:-149.)*(1.-Shut);
             if(!Aim.Equals(Part->GetActorRotation(),.012))

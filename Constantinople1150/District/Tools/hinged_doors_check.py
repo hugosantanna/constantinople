@@ -27,7 +27,7 @@ def mounts():
         span, depth, height, sill, arc, seconds = [float(v.rstrip('f')) for v in values.split(',')]
         assert seconds > 0. and 0. < abs(arc) < 180.
         specs[name] = (span*.01, depth*.01, height*.01, sill*.01, arc, domestic == 'true')
-    assert len(specs) == 6
+    assert len(specs) == 7
     return specs
 
 
@@ -47,6 +47,10 @@ def fixture():
     leaf = cell_leaf()
     for j in SLEEP:
         at(cell(j), leaf, *PIN, static=False, style='CellLatch')
+    from quay_plan import PLOTS
+    for plot in PLOTS:
+        if plot.opening in ('room','home'):
+            at(plot.frame(), homes[plot.finish]['door'], -.62,.076,0.,static=False,style='StreetLatch')
     return dict(actors=sw.chunks, meshes=sw.mesh_records)
 
 
@@ -57,7 +61,7 @@ def axis(degrees):
 def audit(world):
     specs = mounts()
     moving = [r for r in world['actors'] if r[-1] in specs]
-    assert len(moving) == 19, [(r[0], r[-1]) for r in moving]
+    assert len(moving) == 27, [(r[0], r[-1]) for r in moving]
     assert {r[-1] for r in moving} == set(specs)
     homes = [r for r in moving if r[-1] == 'AbbeyLatch']
     assert sorted(Counter(r[0] for r in homes).values()) == [1, 1, 1, 2, 2, 2]
@@ -65,6 +69,8 @@ def audit(world):
     cells = [r for r in moving if r[-1] == 'CellLatch']
     assert len(cells) == 6 and len({r[0] for r in cells}) == 1
     assert len({tuple(r[1:4]) for r in homes+cells}) == 15
+    shops = [r for r in moving if r[-1] == 'StreetLatch']
+    assert len(shops) == 8 and len({tuple(r[1:4]) for r in homes+cells+shops}) == 23
     singles, pairs = [], []
     for name, x, y, z, yaw, sx, sy, sz, limit, static, style in moving:
         rec = world['meshes'][name]
@@ -87,8 +93,8 @@ def audit(world):
             singles.append(clear)
         else:
             pairs.append((style, seam, along, clear))
-    assert len(singles) == 15 and len(pairs) == 4
-    print('Nine domestic doors and six cell doors, minimum opening %.3f m' % min(singles))
+    assert len(singles) == 23 and len(pairs) == 4
+    print('Nine houses, six cells and eight workshops, minimum opening %.3f m' % min(singles))
     for first, second, required in (('GeorgeNorth', 'GeorgeSouth', 3.), ('BakeLeft', 'BakeRight', 1.6)):
         (_, a, u, left), (_, b, v, right) = [r for r in pairs if r[0] in (first, second)]
         assert np.allclose(a, b, atol=.0025, rtol=0.) and u.dot(v) < -.999, (first, second, a, b)

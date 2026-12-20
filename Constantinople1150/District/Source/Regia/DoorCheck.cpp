@@ -26,7 +26,7 @@ namespace RegiaDoorCheck
         FFileHelper::SaveStringToFile(Data,*(Folder/TEXT("result.txt")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
     }
 
-    enum EEntrance {Church,Shop,Home,Cell};
+    enum EEntrance {Church,Shop,Home,Cell,Street};
     enum ECue {Close,ClosePad,Open,OpenPad,Obstruct,Resume,Shelter,WalkOut,Barred,Dawn};
     struct FStep
     {
@@ -53,13 +53,15 @@ namespace RegiaDoorCheck
         {Cell,-117.,Shelter,TEXT("leave an exit for the late reader")},
         {Cell,0.,WalkOut,TEXT("cross the sill before curfew latches")},
         {Cell,47.,Barred,TEXT("barred on the gallery side")},
-        {Cell,193.,Dawn,TEXT("open the cells at dawn")}
+        {Cell,193.,Dawn,TEXT("open the cells at dawn")},
+        {Street,181.,Close,TEXT("close the ground-floor workshop")},
+        {Street,-112.,OpenPad,TEXT("reopen the workshop from behind the door")}
     };
 }
 
 struct FRegiaDoors::FCheck
 {
-    int32 Actors[4]={INDEX_NONE,INDEX_NONE,INDEX_NONE,INDEX_NONE};
+    int32 Actors[5]={INDEX_NONE,INDEX_NONE,INDEX_NONE,INDEX_NONE,INDEX_NONE};
     int32 Step=0,Frames=0,HoldFrames=0,Sent=0,Received=0,Target=INDEX_NONE;
     float Time=0.f,Stopped=-1.f;
     FKey Held;
@@ -105,10 +107,10 @@ void FRegiaDoors::CheckDoors(ADistrictMode& M,AVisitor& V,float Dt)
     if(!P.bStarted)
     {
         if(!V.GetCharacterMovement()->IsMovingOnGround()||M.ArrivalFade>0.f)return;
-        if(Doors.Num()!=17)return Fail(TEXT("expected seventeen entrances"));
+        if(Doors.Num()!=25)return Fail(TEXT("expected 25 First Hill entrances"));
         M.bHoldTime=true;
         M.SetStreetHour(false,false);
-        int32 Homes=0,Cells=0;
+        int32 Homes=0,Cells=0,Shops=0;
         for(int32 I=0;I<Doors.Num();++I)
         {
             const FDoor& D=Doors[I];
@@ -125,6 +127,15 @@ void FRegiaDoors::CheckDoors(ADistrictMode& M,AVisitor& V,float Dt)
                     if(P.Actors[Cell]==INDEX_NONE||D.Centre.X>Doors[P.Actors[Cell]].Centre.X)P.Actors[Cell]=I;
                     continue;
                 }
+                if(D.Leaves[0].Part->ActorHasTag(TEXT("StreetLatch")))
+                {
+                    ++Shops;
+                    // Use the eastmost sill. The occupied workrooms share
+                    // leaves with the abbey lane but use independent actors.
+                    if(P.Actors[Street]==INDEX_NONE||D.Centre.X>Doors[P.Actors[Street]].Centre.X)
+                        P.Actors[Street]=I;
+                    continue;
+                }
                 ++Homes;
                 // The eastern cooper shares a mesh with a second property.
                 // Test that its twin stays put when we work the latch.
@@ -137,7 +148,7 @@ void FRegiaDoors::CheckDoors(ADistrictMode& M,AVisitor& V,float Dt)
                 if(A->ActorHasTag(TEXT("BakeLeft"))||A->ActorHasTag(TEXT("BakeRight")))P.Actors[Shop]=I;
             }
         }
-        if(Homes!=9||Cells!=6||P.Actors[Church]<0||P.Actors[Shop]<0)return Fail(TEXT("wrong actor tags"));
+        if(Homes!=9||Cells!=6||Shops!=8||P.Actors[Church]<0||P.Actors[Shop]<0)return Fail(TEXT("wrong actor tags"));
         P.bStarted=true;
     }
     const int32 Target=P.Actors[Step.Entrance];

@@ -69,6 +69,29 @@ def verify_audience(scene,old,actual,a,b):
         assert low[0]>-.696 and high[0]<.696,(key,low,high)
 
 
+def service_plots(scene,registry,plots):
+    """Separate these attached shops from ordinary generated residential lots.
+
+    Only the designated street and gate districts allow development in
+    their reservations. Neither is a surveyed landmark. Check every other
+    buffer in full and keep a margin for roofs, sills and posts.
+    """
+    shops=scene['harbourStreet']['plots']
+    assert len(set(r['key'] for r in shops))==len(shops)==21
+    shells=[Polygon(row['plan']) for row in shops]
+    occupied=shp.union_all(shells)
+    assert all(poly.is_valid and REGION.covers(poly) for poly in shells)
+    assert abs(sum(poly.area for poly in shells)-occupied.area)<.00001
+    assert not len(plots.query(occupied,predicate='intersects'))
+    corridors={'sea-road','mangana-gate'}
+    assert {r['id'] for r in registry if r['id'] in corridors and r['grade']=='D'}==corridors
+    distances=[(Polygon(r['polygon']).distance(occupied),r['id'])
+               for r in registry if r['id'] not in corridors]
+    gap,name=min(distances)
+    assert gap>.7,(name,gap)
+    return dict(frontages=len(shells),nearest=name,margin=round(gap,4),corridors=sorted(corridors))
+
+
 def landmarks(scene):
     base=(SOURCE/'world.json').read_bytes()
     assert hashlib.sha256(base).hexdigest()==scene['campaign']['source']
@@ -103,7 +126,9 @@ def landmarks(scene):
     plots=read('Campaign/Courts')['plots']
     houses=shp.STRtree([Polygon(h['plan']) for h in plots])
     records=[]
-    for r in read('LandmarkRegister'):
+    registry=read('LandmarkRegister')
+    frontage=service_plots(scene,registry,houses)
+    for r in registry:
         poly=Polygon(r['polygon'])
         if not REGION.intersects(poly):
             continue
@@ -118,7 +143,7 @@ def landmarks(scene):
     assert set(COMPONENTS)<={r['id'] for r in records}
     assert REGION.area==AREA==scene['campaign']['area']
     assert REGION.equals(Polygon(scene['campaign']['boundary']))
-    return dict(plots=len(plots),encroachments=0,protected=len(records),
+    return dict(plots=len(plots),street=frontage,encroachments=0,protected=len(records),
                 inside=sum(r['fullyInside'] for r in records),
                 anchors=sum(r['centreInside'] for r in records),
                 verifiedComponents=sum(len(c)for c in summary.values()),records=records)
@@ -143,15 +168,37 @@ def pedestrians(scene):
     assert error.max()<.095,('grade',error.max(),points[error.argmax()])
     angles=np.arange(18)*np.pi/9.
     rays=np.c_[np.cos(angles),np.sin(angles),np.zeros_like(angles)]
+    # Keep the full travel margin on every route. The working cooper's
+    # mallet reaches a full-size stationary cask. Check only the rays
+    # striking that exact cask against its radius instead of a walking lane.
+    from quay_plan import LOTS
+    from quay_trades import COOPER
+    from dockhands import BARREL_Y
+    station,=[i for i,r in enumerate(activity['residents']) if r['task']=='set barrel hoops']
+    worker=activity['residents'][station]
+    assert scene['people'][worker['model']]['key']=='DockCooper' and len(runs[station])==1
+    hand=sum(map(len,runs[:station]))
+    cooper=LOTS['Cooper']
+    assert np.allclose(points[hand],cooper.at(*COOPER),rtol=0.,atol=.0001)
+    target=np.array(cooper.at(COOPER[0],COOPER[1]+BARREL_Y))
     distances=[]
     for h in (.64,1.47):
         d,k=trace.cast((points+[0.,0.,h])[:,None,:],rays[None,:,:])
+        if h==.64:
+            close=np.flatnonzero(d[hand]<=.52)
+            assert len(close)>0 and d[hand].min()>.4
+            for ray in close:
+                assert trace.names[k[hand,ray]]=='FH_QuayLowerA0Body'
+                touch=points[hand]+d[hand,ray]*rays[ray]
+                assert .269<np.linalg.norm((touch-target)[:2])<.281
+            reach=round(float(d[hand].min()),4)
+            d[hand,close]=np.inf
         i,j=np.unravel_index(d.argmin(),d.shape)
         assert d.min()>.52,(points[i],trace.names[k[i,j]],h,d.min())
         distances.append(round(float(d.min()),4))
     return dict(positions=len(positions),laneSamples=len(points)-len(positions),
                 maxGradeError=round(float(error.max()),5),clearance=distances,
-                shutters=activity['summary']['shutters'])
+                caskClearance=reach,shutters=activity['summary']['shutters'])
 
 
 def check():
