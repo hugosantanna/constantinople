@@ -15,6 +15,7 @@ COLONNADE=-15.
 NORTH_DOOR=-2.80
 EAST_BASE=12.655
 PORTAL_HALF=1.68
+PIVOT=PORTAL_HALF+.03
 
 # Local floor through the central arch. The left and right pilasters never
 # cross these clear limits. The northern step starts below the portico.
@@ -22,20 +23,20 @@ STEPS=((-17.62,0.,-90.,1.30,7.21),(NORTH_DOOR,-16.20,0.,1.20,3.08))
 
 
 def leaves():
-    """Two 1.2 × 3 m chased plates in a structural surround per leaf."""
+    """One 1.2 × 3 m chased plate in a structural surround per leaf."""
     p=frame('WestBronze')
-    p.box('Bronze',.795,0,0,1.59,.129,3.14,.015,c=.83)
+    p.box('Bronze',PIVOT*.5,0,0,PIVOT,.129,3.14,.015,c=.83)
     for side in (-1,1):
-        g=p.sub(0 if side==1 else 1.59,0,0,0 if side==1 else 180)
+        g=p.sub(0 if side==1 else PIVOT,0,0,0 if side==1 else 180)
         # The exposed face of an open leaf faces the crossing. Mirror U at
         # the return. Both pivots stay at X=0 in the leaf's own frame.
-        l=.195
+        l=(PIVOT-1.2)*.5
         uv=[(0.,1.),(0.,0.),(1.,0.),(1.,1.)]
         if side<0:
             uv=[(1.-u,v) for u,v in uv]
         g.face('FG_Portal',[(l,.075,.02),(l,.075,3.02),(l+1.2,.075,3.02),(l+1.2,.075,.02)],1.,uv)
-        for x in (.098,1.492):
-            g.box('Bronze',x,.081,.01,.188,.069,3.107,.011,c=.86)
+        for x in (l*.5,PIVOT-l*.5):
+            g.box('Bronze',x,.081,.01,l-.005,.069,3.107,.011,c=.86)
             for k in range(9):
                 z=.185+.342*k
                 g.round('Bronze',x,.112,z-.029,.029,n=8)
@@ -43,7 +44,7 @@ def leaves():
                     star(g,x,.117,z,.077,GILT)
         for x in (l-.01,l+1.21):
             g.rod(GILT,(x,.113,.014),(x,.113,3.013),.009,n=7)
-        g.box('Bronze',.795,.085,3.019,1.28,.077,.114,.012,c=.78)
+        g.box('Bronze',PIVOT*.5,.085,3.019,1.28,.077,.114,.012,c=.78)
         # Use full UV repeats. The relief's rosette at (.7083, .68) carries
         # a real domed shank, swivel and pendant ring instead of a flat pull.
         x=l+(.85 if side==1 else .35)
@@ -55,7 +56,7 @@ def leaves():
         hoop(g,'Bronze',x,.145,z-.126,.119,.016,n=36,minor=9)
         hoop(g,GILT,x,.154,z-.126,.119,.009,n=36,minor=6)
         for z in (.189,1.249,2.856):
-            g.box('Bronze',.795,.071,z-.027,1.22,.028,.054,c=.74)
+            g.box('Bronze',PIVOT*.5,.071,z-.027,1.22,.028,.054,c=.74)
     for z in (.096,1.474,2.809):
         p.drum('Bronze',0,0,z,.074,.24,n=16,c=.78)
         p.ring(GILT,0,0,z+.085,.071,.008)
@@ -81,9 +82,11 @@ def portal(f,q,width,d,head,framed):
         for i in (-1,1):
             # The leaves are turned inward. An open pair keeps the full
             # approach on axis and allows inspection of both chased panels.
-            g=f.sub(i*w,.112,.008,-90)
+            g=f.sub(i*PIVOT,.112,.008,-90)
             at(g,'FH_GeorgeWestBronze')
-            q.box('Collision',i*w,-.683,.006,.239,1.602,3.14)
+            q.box('Collision',i*PIVOT,.112-PIVOT*.5,.006,.239,PIVOT+.012,3.14)
+            # Hold the visitor just outside the suspended ring and boss.
+            q.box('Collision',i*(PIVOT-.16),.112-PIVOT*.5-.25,.717,.086,.272,.323)
 
 
 def pierced(f,q,g,length,d,h,openings=(),external=WALL,cap=True,inner=STONE):

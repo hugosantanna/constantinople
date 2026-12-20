@@ -544,7 +544,7 @@ for rec in world.get('people',[]):
     obj=lookup('/Game/People/'+name)
     if not obj:
         info('resident '+key)
-        obj=u.CityFabric.import_resident(name,str(data/(key+'.person')),[materials[k] for k in rec['materials']])
+        obj=u.CityFabric.import_resident(name,str((layout if key.startswith('FH_') else data)/(key+'.person')),[materials[k] for k in rec['materials']])
         req(obj,'import skeletal '+key)
         u.CityFabric.finish_construction()
         rig=obj.get_editor_property('skeleton')
@@ -648,7 +648,8 @@ for name,part in rooms.items():
 prepare_level(target)
 if people:
     ensemble=spawn(u.Passers,'Inhabitants')
-    count=ensemble.cast_residents(people,str(data/world.get('motions','Motions.regiaanim')),str(layout/'Visits.regiapath'))
+    motions=world.get('motions','Motions.regiaanim')
+    count=ensemble.cast_residents(people,str((layout if motions.startswith('FH_') else data)/motions),str(layout/'Visits.regiapath'))
     req(count==world['population'],'resident count mismatch')
     if world.get('scenicPopulation'):
         scenic=world['scenicPopulation']

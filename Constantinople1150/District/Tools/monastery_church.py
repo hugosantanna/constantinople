@@ -5,7 +5,7 @@ from monastery_site import BEARING, NAOS, point
 from monastery_church_art import ALTAR, MOSAIC_X, MOSAIC_Y, SOLEA, contents
 from monastery_church_body import EDGE, structure
 from monastery_church_east import enclose
-from monastery_church_front import EXON, NARTHEX, NORTH_DOOR, PORTAL_HALF, WEST
+from monastery_church_front import EXON, NARTHEX, NORTH_DOOR, PIVOT, PORTAL_HALF, WEST
 
 # Public local coordinates from the fountain, through the crossing and out
 # under the sheltered north colonnade. Fall away to the court at either end.
@@ -40,7 +40,7 @@ def build(world):
            'inner':point(-EDGE,0.,NAOS)}
     height=round(sw.mesh_records['FH_GeorgeChurchCrown']['bbox'][1][2],3)
     return dict(doors=doors,entryWidth=round(2*PORTAL_HALF,3),
-                leaves=[point((EXON+WEST)*.5-.112,y,NAOS+.008) for y in (-PORTAL_HALF,PORTAL_HALF)],
+                leaves=[point((EXON+WEST)*.5-.112,y,NAOS+.008) for y in (-PIVOT,PIVOT)],
                 centre=point(0.,0.,NAOS),crown=point(0.,0.,height),
                 saint=point(MOSAIC_X,MOSAIC_Y,NAOS+1.979),altar=point(ALTAR,0.,NAOS+SOLEA),
                 walk=[point(*p) for p in WALK],bearing=BEARING,art=art,
