@@ -783,7 +783,8 @@ static void Animate(FYardCreature& C,const FCritterPose& P)
     const Q Waist=Attitude(FMath::Lerp(17.+8.*A.Aim+4.*Swing+5.6*A.Set-4.1*A.Flinch,4.,Down),
                            3.*A.Duck+46.*Ease(Down,.27,1.));
     const T Belt(Waist,Hips);
-    const Q Body=Attitude(Turn,Lean,1.9*Swing*SwayWeight-6.*A.Flinch+4.1*A.Duck+2.2*A.Throw-4.*Down);
+    const Q Body=P.Reaction.Bend(Attitude(Turn,Lean,1.9*Swing*SwayWeight-6.*A.Flinch+4.1*A.Duck+2.2*A.Throw-4.*Down),
+                                  5.8*(1.-A.Aim));
     const T Spine(Body,Hips);
     C.Part("tunic",Spine,Coat);
     C.Part("belt",Belt,Girdle);

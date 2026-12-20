@@ -43,6 +43,8 @@ struct FDelvePulse
     // Store the orientation at the same instant. A moving defender
     // must not rotate a rebounding blade as the board withdraws.
     TOptional<FQuat> StopBoard;
+    // Only a surviving, unbraced melee contact loads the receiving rig.
+    float MeleeLoad=0.f,FirstShown=-1.f;
     bool Caught()const{return Actor>0&&Target==0&&(Kind=="guard"||Kind=="parry");}
 };
 // A projection of the next shot against the room as it stands now.
@@ -100,6 +102,26 @@ struct FDelveWound
     EOpening Opening=EOpening::Open;
 };
 
+// Record real floor crossings on the fixed clock. The landing can be
+// blocked by a pier, or cancelled by a received hit. Neither should
+// leave a mark ahead of the body. These fade before the next roll.
+struct FDelveRoll
+{
+    static constexpr float Beats[3]={.17f,.35f,.75f};
+    int32 Serial=INDEX_NONE,Count=0;
+    FVector At[3]{};
+    void Track(FVector From,FVector To,float Progress,float Step)
+    {
+        if(Step<=0.f)return;
+        while(Count<3&&Beats[Count]<=Progress+Step)
+        {
+            const float Time=FMath::Clamp((Beats[Count]-Progress)/Step,0.f,1.f);
+            At[Count]=FMath::Lerp(From,To,Time);
+            ++Count;
+        }
+    }
+};
+
 struct FDelveView
 {
     EDelveMode Mode=EDelveMode::Passage;
@@ -125,13 +147,15 @@ struct FDelveView
     FVector Centre=FVector::ZeroVector,Aim=FVector::ForwardVector,Cursor=FVector::ZeroVector;
     FVector Destination=FVector::ZeroVector;
     FDelveStride Footwork;
+    FDelveRoll Roll;
     bool Moving=false,Pointer=false,Pad=false,PT=false,Boss=false,Help=false;
     bool Compact=true;
     float Clock=0,Elapsed=0,Damage=0,BestHit=0,Zoom=0,ComboTime=0;
-    float Evade=0,EvadeMax=.65f,Flask=0,FlaskMax=5.f;
+    float Evade=0,EvadeMax=.76f,Flask=0,FlaskMax=5.f;
     int32 Flasks=2,Focus=INDEX_NONE,Combo=0,BestCombo=0,Kills=0,Iron=0,Alive=0;
     int32 Near=0; // 1 exit, 2 bell, 0 neither
     FName Hover;
     int32 Numbers=2; // 0 off, 1 critical and incoming, 2 all
+    int32 Trails=2; // 0 off, 1 soft, 2 full
     FString Notice;
 };

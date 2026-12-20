@@ -64,6 +64,7 @@ struct FDelveFoe
 };
 
 struct FDelveStage;
+struct FCritterReaction;
 
 // The Bell Vault never mutates street gear, journal, seals or the practice
 // purse. One instance belongs to one FYard. A run owns all rewards until exit.
@@ -130,6 +131,7 @@ private:
         float Amount=0,FVector Direction=FVector::ForwardVector,float Reach=0,float HalfAngle=0,float Inner=0);
     void Impact(float Seconds,float Kick);
     void Viewpoint(float Dt,float Aspect);
+    FCritterReaction Receive(const FDelveFoe& E);
     void Audio(float Dt);
     void Input(APlayerController& PC,FDelveInput& Frame);
     void Listen(FDelveInput Frame);

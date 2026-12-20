@@ -807,8 +807,8 @@ static void Animate(FYardCreature& C,const FCritterPose& P)
         (A.Heavy?11.:24.)*Land+13.*A.Drive+9.*A.Flinch-7.41*A.Follow+3.93*A.Spring);
     const double Lean=FMath::Lerp(3.+2.6*A.Pulse+1.8*A.Walk-9.6*Wind+
         12.*Drive-17.*A.Reel-6.*A.Flinch+14.*A.Dodge+4.*A.Brace+5.38*A.Follow-2.41*A.Spring,19.,A.Kneel);
-    const Q Body=Turn(Twist)*Tilt(FMath::Lerp(Lean,73.-5.*A.Settle,A.Spill))*
-        Roll((3.3*A.Sway+7.7*A.Flinch-11.*A.Reel-7.1*A.Dodge)*Alive+5.*A.Spill);
+    const Q Body=P.Reaction.Bend(Turn(Twist)*Tilt(FMath::Lerp(Lean,73.-5.*A.Settle,A.Spill))*
+        Roll((3.3*A.Sway+7.7*A.Flinch-11.*A.Reel-7.1*A.Dodge)*Alive+5.*A.Spill),6.9);
     const V Spine=Hip+Body.RotateVector(V(0.,0.,15.83+1.45*A.Pulse*Alive));
     C.Part("Waist",T(Waist,Hip),Belt);
     C.Part("Lamellar",T(Body,Spine),Cuirass);

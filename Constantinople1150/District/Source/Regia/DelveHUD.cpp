@@ -469,7 +469,7 @@ struct FDelvePanel final : FPaint
         const TCHAR* TechniqueName=Hero.Reload?T(TEXT("Reload"),TEXT("Recarga")):
             CanAnswer?T(TEXT("Counter"),TEXT("Revidar")):
             Loose?T(TEXT("Release"),TEXT("Soltar")):Aiming?T(TEXT("Aim"),TEXT("Mirar")):Heavy();
-        const TCHAR* RollName=V.CanRecover?T(TEXT("Recover"),TEXT("Reagir")):T(TEXT("Evade"),TEXT("Esquiva"));
+        const TCHAR* RollName=V.CanRecover?T(TEXT("Recover"),TEXT("Reagir")):T(TEXT("Roll"),TEXT("Rolar"));
         if(V.Compact)
         {
             const float PanelX=W-292,PanelY=H-88;
@@ -760,7 +760,7 @@ struct FDelvePanel final : FPaint
         Hint(2,T(TEXT("Strike"),TEXT("Atacar")),Pad?TEXT("RT"):T(TEXT("Left mouse"),TEXT("Botão esq.")));
         Hint(3,Ranged()?T(TEXT("Hold to aim"),TEXT("Segure e mire")):Heavy(),Pad?TEXT("RB"):T(TEXT("Right mouse"),TEXT("Botão dir.")));
         Hint(4,T(TEXT("Guard"),TEXT("Guarda")),Pad?TEXT("LT"):TEXT("Q"));
-        Hint(5,T(TEXT("Evade"),TEXT("Esquiva")),Pad?TEXT("A"):T(TEXT("Space"),TEXT("Espaço")));
+        Hint(5,T(TEXT("Roll"),TEXT("Rolar")),Pad?TEXT("A"):T(TEXT("Space"),TEXT("Espaço")));
         Hint(6,T(TEXT("Heal"),TEXT("Cura")),Pad?TEXT("X"):TEXT("R"));
     }
 
@@ -791,7 +791,7 @@ struct FDelvePanel final : FPaint
         Row(5,Ranged()?T(TEXT("Hold to aim · release to fire"),TEXT("Segure para mirar e solte")):
             T(TEXT("Heavy strike / weapon skill"),TEXT("Golpe forte / técnica")),T(TEXT("Right mouse"),TEXT("Botão dir.")),TEXT("RB"));
         Row(6,T(TEXT("Guard · parry on green"),TEXT("Guarda · apare no verde")),TEXT("Q"),TEXT("LT"));
-        Row(7,T(TEXT("Evade or recover"),TEXT("Esquivar ou reagir")),T(TEXT("Space"),TEXT("Espaço")),TEXT("A"));
+        Row(7,T(TEXT("Roll or recover"),TEXT("Rolar ou reagir")),T(TEXT("Space"),TEXT("Espaço")),TEXT("A"));
         Row(8,T(TEXT("Cast a spell"),TEXT("Lançar feitiço")),TEXT("1   2   3"),TEXT(""));
         Row(9,T(TEXT("Healing draught"),TEXT("Poção de cura")),TEXT("R"),TEXT("X"));
         Row(10,T(TEXT("Weapon before a fight"),TEXT("Arma antes da luta")),T(TEXT("Left / Right arrows"),TEXT("Setas esq. / dir.")),TEXT("LB  /  RB"));

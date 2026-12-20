@@ -1009,8 +1009,8 @@ struct FMotion
             40.08*Contact-10.54*Return+17.2*Bash-8.14*Hit-9.4*Cast+4.73*Brace+8.3*Recoil;
         const double Roll=1.56*List+8.41*Hit+6.91*Recoil+Duck*17.44*TurnSide+
             7.31*Wind*Heavy-3.84*Contact-3.37*Bash+2.27*Stride;
-        Trunk=T(Turn(Twist+5.14*Fold,FMath::Lerp(Lean,72.21,Fold)+4.26*Pulse(DeathTime,.37,.6,.64,.9),
-                     FMath::Lerp(Roll,5.1,Fold)),Hip);
+        Trunk=T(P.Reaction.Bend(Turn(Twist+5.14*Fold,FMath::Lerp(Lean,72.21,Fold)+4.26*Pulse(DeathTime,.37,.6,.64,.9),
+                     FMath::Lerp(Roll,5.1,Fold)),4.2),Hip);
         const V Centre=Trunk.TransformPosition({2.73,0.,84.61});
         const Q Look=Turn(-4.2*Still+1.24*Breath+8.3*Wind-7.1*Contact-8.7*Hit+4.51*Fold,
                      5.81+1.51*List+2.34*Fury+7.41*Brace-18.32*Hit-12.31*Recoil-

@@ -80,6 +80,37 @@ struct FDelveStage
     }
 };
 
+FCritterReaction FDelve::Receive(const FDelveFoe& E)
+{
+    const auto& F=E.Body;
+    const auto& A=F.Action;
+    if(F.HP<=0||F.Guarding||E.Info.Frozen>0||A.Kind=="stagger"||V.Clock-F.LastHurt>.32f)return {};
+    for(int32 I=V.Pulses.Num()-1;I>=0;--I)
+    {
+        auto& P=V.Pulses[I];
+        if(P.Time<F.LastHurt)break;
+        if(P.Target!=E.Info.Id||P.MeleeLoad<=0.f)continue;
+        // Preserve the first displayed contact and every held copy.
+        if(P.FirstShown<0.f)P.FirstShown=V.Clock;
+        const double Age=V.Clock-P.Time,FirstFrame=P.FirstShown-P.Time;
+        if(Age<=FirstFrame||FirstFrame>.12)return {};
+        const double Peak=E.Info.Boss?.119:F.Creature=="hound"?.07:.093;
+        const double Top=FMath::Max(Peak,FirstFrame+.055);
+        const double Settle=FMath::Min(.32,Top+.139+.05*P.MeleeLoad);
+        double Load=P.MeleeLoad*FMath::SmoothStep(FirstFrame,Top,Age)*(1.-FMath::SmoothStep(Top,Settle,Age));
+        // Yield to the enemy's own contact, including a loaded bow.
+        if(A.Contact>0)
+        {
+            const double Until=A.Contact-A.Elapsed;
+            Load*=FMath::SmoothStep(.1,.285,FMath::Abs(Until));
+            if(Until>0.)Load*=1.-.43*FMath::SmoothStep(0.,.088,double(A.Elapsed));
+        }
+        const FVector Local=FRotator(0.,F.Yaw,0.).UnrotateVector(P.Direction);
+        return {float(Local.X*Load),float(Local.Y*Load)};
+    }
+    return {};
+}
+
 void FDelve::Input(APlayerController& PC,FDelveInput& Frame)
 {
     auto Held=[&](FKey K){return PC.IsInputKeyDown(K);};
@@ -128,6 +159,7 @@ void FDelve::Input(APlayerController& PC,FDelveInput& Frame)
     V.Hover=NAME_None;
     if(Tune.Open)
     {
+        if(Press(EKeys::Up)||Press(EKeys::Down))Frame.Pad=G.UsingPad=false;
         Frame.Row=int32(Press(EKeys::Down)||Press(EKeys::Gamepad_DPad_Down))-
             int32(Press(EKeys::Up)||Press(EKeys::Gamepad_DPad_Up));
         Frame.Nudge=int32(Press(EKeys::Right)||Press(EKeys::Gamepad_DPad_Right))-
@@ -314,6 +346,7 @@ void FDelve::Viewpoint(float Dt,float Aspect)
     auto Shift=(Desired-Pivot)*Pan;
     if(Lane)Shift=Shift.GetClampedToMaxSize(1490.*Dt);
     Pivot=G.Eye.IsNearlyZero()?Desired:Pivot+Shift;
+    const FRotator PreviousView=G.View;
     G.View=FRotator(-Pitch,Tune.Bearing(),0.);
     const double Manual=FMath::Lerp(1930.,1125.,double(V.Zoom));
     const float Widen=FMath::Clamp(Aspect/(16.f/9.f),1.f,1.54f);
@@ -391,9 +424,46 @@ void FDelve::Viewpoint(float Dt,float Aspect)
     const float Lift=(Boss?1.f:Weight)*float(Framed-Manual);
     FrameLift=FMath::Lerp(FrameLift,Lift,1.f-FMath::Exp(-(Lift>FrameLift?8.5f:4.7f)*Dt));
     Arm=Manual+FrameLift;
+    G.Eye=Pivot-G.View.Vector()*Arm;
+    if(Tune.Shake<=0||H.Action.Kind=="dodge"){Shake=0.f;return;}
+
+    // One impulse per landed swing, even across a pack. The fixed clock
+    // holds its first pressure during hit stop. Leave the framing state
+    // untouched so the return has no accumulated drift.
+    const auto& Stride=V.Footwork;
+    const auto* Touch=Stride.LeadPulse==INDEX_NONE?nullptr:
+        V.Pulses.FindByPredicate([&](const FDelvePulse& P){return P.Serial==Stride.LeadPulse;});
+    if(Touch)
+    {
+        const double Age=V.Clock-Touch->Time;
+        const double Span=FMath::Clamp(double(H.Action.Duration-H.Action.Contact-FixedStep),.060,.142);
+        if(Age<Span)
+        {
+            Shake=0.f;
+            // Keep Player framing still and leave the outer warning ring untouched.
+            if(!Tune.TrackAction||(Boss&&(Boss->Info.Threat=="storm"||Boss->Info.Threat=="echo")))return;
+            const double Press=(.38+.62*FMath::SmoothStep(0.,.025,Age))*(1.-FMath::SmoothStep(.025,Span,Age));
+            const double Depth=Stride.Beat==FDelveStride::Heavy?6.:Stride.Beat==FDelveStride::Finish?5.:
+                Stride.Beat==FDelveStride::Reverse?3.6:3.;
+            double Stroke=Press*Depth*(Stride.Deflected?.68:1.)*(.01*Tune.Shake)*FMath::Min(1.,Arm/1500.);
+            FVector Line=(G.View.Vector()+Touch->Direction*.14).GetSafeNormal();
+            if(V.Pointer)
+            {
+                // Retreat along this pixel's ray. Even if the pitch changed
+                // since input, the floor point under the pixel stays fixed.
+                const auto Ray=PreviousView.UnrotateVector(Keys.Ray);
+                if(Ray.X<=0.)return;
+                const double Edge=FMath::Max(FMath::Abs(Ray.Y),FMath::Abs(Ray.Z)*Aspect)/
+                    (Ray.X*FMath::Tan(FMath::DegreesToRadians(.5*G.Lens)));
+                Stroke*=1.-FMath::SmoothStep(.40,.80,Edge);
+                Line=G.View.RotateVector(Ray);
+            }
+            G.Eye-=Line*Stroke;
+            return;
+        }
+    }
     Shake*=FMath::Exp(-19.f*Dt);
-    const auto Kick=FVector(FMath::Cos(V.Clock*81.),FMath::Sin(V.Clock*93.),.33*FMath::Sin(V.Clock*53.))*Shake;
-    G.Eye=Pivot-G.View.Vector()*Arm+Kick;
+    G.Eye+=FVector(FMath::Cos(V.Clock*81.),FMath::Sin(V.Clock*93.),.33*FMath::Sin(V.Clock*53.))*Shake;
 }
 
 void FDelve::Audio(float Dt)
@@ -474,7 +544,8 @@ void FDelve::Pose(APassers& Cast,float Dt)
         const bool Frozen=Foes[I].Info.Frozen>0;
         if(Frozen&&J.Held&&C.Count())continue;
         C.Update(Cast,F.Creature,F,FVector::Dist2D(F.Feet,G.Fighters[0].Feet),Motion,Set.Sockets,
-            Ranged(G.Fighters[0].Weapon())?FCritterStop{}:FDelveStage::Meet(G,V,Foes[I]));
+            Ranged(G.Fighters[0].Weapon())?FCritterStop{}:FDelveStage::Meet(G,V,Foes[I]),
+            Receive(Foes[I]));
         C.FrostTint(Frozen);
         J={Set.Sockets.FindChecked("chest"),Set.Sockets.FindChecked("eyes"),
             Set.Sockets.FindChecked("left"),Set.Sockets.FindChecked("right"),

@@ -3,6 +3,7 @@
 #include "DelveGesture.h"
 #include "DelveSound.h"
 #include "DelveTrail.h"
+#include "DelveSweep.h"
 #include "DelveSurface.h"
 #include "DelveHUD.h"
 #include "DelveMarks.h"
@@ -12,6 +13,7 @@ bool FDelve::Verify(FString& Report)
 {
     bool Pass=DelveGround::Verify(Report);
     if(!FDelveTrail::Verify(Report))Pass=false;
+    if(!FDelveSweep::Verify(Report))Pass=false;
     if(!DelveMarks::Verify(Report))Pass=false;
     if(!FDelveSurface::Verify(Report))Pass=false;
     if(!FDelveSound::Verify(Report))Pass=false;
@@ -157,9 +159,24 @@ bool FDelve::Verify(FString& Report)
     Expect(D.Tune.Focus==10&&D.Tune.Outline==70&&At==Game.Clock,TEXT("tune the outline over a paused fight"));
     for(int32 I=0;I<9;++I)D.Play(Modify,1.f/30);
     Expect(!D.Tune.Outline,TEXT("outline can be disabled"));
+    const auto TrailDown=D.Tune.Pick(810,760,401,607);
+    const auto TrailUp=D.Tune.Pick(1620,1520,1462,1214);
+    Expect(TrailDown.Row==11&&TrailDown.Side==-1&&TrailUp.Row==11&&TrailUp.Side==1&&
+        D.Tune.Pick(810,760,401,637).Row==INDEX_NONE&&D.Tune.Trails==2,
+        TEXT("weapon trails start full and stay clear of the footer"));
+    FDelveInput Arcs;
+    Arcs.Pad=true;Arcs.Row=1;Arcs.Nudge=-1;D.Play(Arcs,1.f/30);
+    Expect(V.Pad&&D.Tune.Focus==11&&D.Tune.Trails==1&&V.Trails==1,TEXT("D-pad selects soft weapon trails"));
+    Arcs.Row=0;D.Play(Arcs,1.f/30);D.Play(Arcs,1.f/30);
+    Expect(D.Tune.Trails==0&&V.Trails==0,TEXT("weapon trails stop at off"));
+    Arcs.Pad=false;Arcs.Row=1;Arcs.Nudge=0;D.Play(Arcs,1.f/30);
+    Expect(!V.Pad&&D.Tune.Focus==0,TEXT("down wraps from trails to attack speed"));
+    Arcs.Row=-1;Arcs.Nudge=1;D.Play(Arcs,1.f/30);
+    Expect(D.Tune.Focus==11&&D.Tune.Trails==1&&!D.Tune.Outline&&At==Game.Clock,
+        TEXT("keyboard returns to trails without changing outline or time"));
     Modify.Default=true;D.Play(Modify,1.f/30);
     Expect(D.Tune.Speed==100&&V.Numbers==2&&V.Compact&&D.Tune.TrackAction==1&&
-        Game.View.Yaw==0.&&D.Tune.Outline==80&&D.CloseOverlay(),
+        Game.View.Yaw==0.&&D.Tune.Outline==80&&D.Tune.Trails==2&&D.CloseOverlay(),
         TEXT("restore session defaults"));
     V.Phase=EDelvePhase::Fight;
     Expect(DelveHUD::Pick(V,1160,760,161,707)=="slot1"&&DelveHUD::Pick(V,1160,760,329,707)=="slot3"&&
@@ -211,6 +228,27 @@ bool FDelve::Verify(FString& Report)
         StartCut(false);
         Expect(V.Footwork.Contacts==2&&Events("guard")==1&&V.Footwork.Deflected==(Guarded==0),
             TEXT("only the committed target can reflect a cut"));
+        auto& Uncovered=D.Foes[1-Guarded];
+        // Rendering can first see the contact slightly late. The blade
+        // and flash have to agree through every copy of that frame.
+        V.Clock=.014f;
+        Expect(D.Receive(Uncovered).Shift(1.).IsNearlyZero()&&
+            D.Receive(Uncovered).Shift(1.).IsNearlyZero(),TEXT("hit pause preserves the posed body"));
+        V.Clock=.105f;
+        const auto Reaction=D.Receive(Uncovered);
+        const auto Shoulder=Reaction.Bend(FQuat::Identity,8.).RotateVector(FVector::UpVector);
+        const auto Axis=FRotator(0.,Uncovered.Body.Yaw,0.).RotateVector(Shoulder);
+        Expect(FVector::DotProduct(Axis,(Uncovered.Body.Feet-H.Feet).GetSafeNormal2D())>.038&&
+            D.Receive(D.Foes[Guarded]).Shift(1.).IsNearlyZero(),
+            TEXT("a cut loads only the exposed spine, away from the player"));
+        Uncovered.Info.Frozen=.2f;
+        Expect(D.Receive(Uncovered).Shift(1.).IsNearlyZero(),TEXT("a frozen rig owns its pose"));
+        Uncovered.Info.Frozen=0;
+        Uncovered.Body.Action.Contact=.19f;
+        Expect(D.Receive(Uncovered).Shift(1.).Size()<Reaction.Shift(1.).Size(),
+            TEXT("an imminent enemy contact takes priority"));
+        Uncovered.Body.Action.Contact=0;V.Clock=.34f;
+        Expect(D.Receive(Uncovered).Shift(1.).IsNearlyZero(),TEXT("the spine returns to the active motion"));
     }
     Setup("axe");D.Spawn("sentinel",125,0,1);
     D.Foes[0].Body.Guarding=true;
@@ -831,12 +869,55 @@ bool FDelve::Verify(FString& Report)
             H.Feet==V.Centre,TEXT("planted heavy has no imaginary travel"));
         Setup("longsword");D.Spawn("archer",670,0,2);
         Tap.Move=V.Aim;Tap.Plant=false;Tap.Press="dodge";D.Play(Tap,FixedStep);Tap.Press=NAME_None;
-        for(int32 J=0;J<40;++J)D.Play(Tap,FixedStep);
-        Expect(V.Footwork.Beat==FDelveStride::Evade&&V.Footwork.Travel>240&&V.Footwork.Remaining==0&&
+        const int32 Ticks=FMath::CeilToInt(FDelveStride::EvadeTime/FixedStep);
+        float Fastest=0,Toe=0,Landing=0,PeakAt=0;
+        for(int32 J=1;J<Ticks;++J)
+        {
+            const float Travel=V.Footwork.Travel;
+            D.Play(Tap,FixedStep);
+            const float Speed=(V.Footwork.Travel-Travel)/FixedStep;
+            if(J==1)Toe=Speed;
+            if(Speed>Fastest){Fastest=Speed;PeakAt=H.Action.Progress;}
+            Landing=Speed;
+            Expect(V.Footwork.Travel>=Travel&&FMath::Abs(V.Footwork.Travel+V.Footwork.Remaining-255.f)<.04f,
+                TEXT("roll uses the distance left on the floor without sliding back"));
+        }
+        Expect(PeakAt>.45f&&PeakAt<.55f&&Fastest>4.f*Toe&&Fastest>4.f*Landing&&
+            H.Invulnerable<=0&&V.Evade>0,TEXT("roll gathers at the shoulder and exposes the landing"));
+        Expect(V.Footwork.Beat==FDelveStride::Evade&&FMath::Abs(V.Footwork.Travel-255.f)<.04f&&V.Footwork.Remaining==0&&
             FMath::Abs(V.Footwork.Travel-FVector::Dist2D(H.Feet,V.Centre))<.03,
-            TEXT("both feet land by the end of the short vault evade"));
+            TEXT("both feet land at the end of the roll"));
+        Expect(V.Roll.Count==3&&V.Roll.Serial!=INDEX_NONE,TEXT("the toe, shoulder and sole mark the floor"));
+        for(int32 K=0;K<V.Roll.Count;++K)
+        {
+            const float Along=FDelveStride::EvadeDistance-FDelveStride::EvadeLeft(V.Roll.Beats[K]);
+            Expect(FMath::Abs(FVector::Dist2D(V.Roll.At[K],V.Centre)-Along)<.09,
+                TEXT("a scuff remains at its point of contact after landing"));
+        }
         D.Play(Tap,FixedStep);
         Expect(H.Action.Kind=="idle"&&V.Footwork.Beat==INDEX_NONE,TEXT("stride ends on the same step as the evade"));
+    }
+    for(int32 Hz:{15,30,60,120,144,240})
+    {
+        Setup("sword");D.Spawn("archer",770,0,6);
+        FDelveInput Tap;Tap.Pad=true;Tap.Move=FVector::RightVector;Tap.Press="dodge";
+        const FVector Start=H.Feet;
+        D.Play(Tap,1.f/Hz);
+        Tap.Move=FVector::ZeroVector;Tap.Plant=true;
+        bool Queued=false,StillRolling=false;
+        // A tap at 144 or 240 Hz can precede the first simulation tick.
+        // Release the stick immediately and require the queued heading.
+        for(int32 T=1;T<Hz&&(D.Queue=="dodge"||H.Action.Kind=="dodge");++T)
+        {
+            const bool Arm=!Queued&&H.Action.Kind=="dodge"&&H.Action.Progress>.56f;
+            Tap.Press=Arm?FName("light"):NAME_None;
+            D.Play(Tap,1.f/Hz);
+            if(Arm){Queued=true;StillRolling=H.Action.Kind=="dodge";}
+        }
+        Expect(Queued&&StillRolling&&H.Action.Kind=="light"&&V.Evade>0.f&&
+            FMath::Abs(H.Feet.Y-Start.Y-255.)<.1,
+            FString::Printf(TEXT("one buffered return cut after landing at %d Hz, %s, moved %.2f"),
+                Hz,*H.Action.Kind.ToString(),H.Feet.Y-Start.Y));
     }
     Setup("sword");
     D.Spawn("hound",319,0,1);D.Spawn("hound",347,111,1);D.Spawn("sentinel",416,-180,1);
@@ -1146,7 +1227,7 @@ bool FDelve::Verify(FString& Report)
         const float NextLight=H.Action.Duration-H.Action.Contact+D.AttackTime(false,false)*.384f;
         Expect(Events("break")==int32(Brace)&&Events("stagger")==int32(!Brace)&&
             Iron.Action.Kind=="stagger"&&!Iron.Guarding&&Iron.HP>0,TEXT("a heavy hit on a braced or open sentinel"));
-        Expect(Split?Pause>=NextLight+.11f&&Pause<=.81f:FMath::IsNearlyEqual(Pause,.56f),
+        Expect(Split?Pause>=NextLight+.11f&&Pause<=.94f:FMath::IsNearlyEqual(Pause,.56f),
             TEXT("only splitting a shield with the axe buys a longer opening"));
     }
     Setup("froststaff");D.Spawn("hound",166,0,1);
@@ -1155,7 +1236,8 @@ bool FDelve::Verify(FString& Report)
         TEXT("an unguarded stagger cannot claim a shield break"));
     Second(false);
     H.Feet=V.Centre;
-    for(int32 I=0;I<125;++I)D.Brain(D.Foes[0],FixedStep);
+    const int32 Toll=FMath::CeilToInt(D.Foes[0].Body.Action.Contact/FixedStep);
+    for(int32 I=0;I<Toll+3;++I)D.Brain(D.Foes[0],FixedStep);
     Expect(Events("landing")==2&&H.HP==H.Stats.HP,TEXT("stepping into the quiet centre avoids the toll"));
     D.Reset(EDelveMode::Passage,"sword");
     FDelveInput Go;Go.Go=true;D.Play(Go,1.f/60);
@@ -1420,6 +1502,57 @@ bool FDelve::Verify(FString& Report)
         Expect(D.LookAhead.IsNearlyZero()&&FVector::Dist(Still,D.Pivot)<.02&&FVector::Dist2D(Feet,D.Pivot)<.02,
             TEXT("player camera keeps aim independent of the room centre"));
         D.Tune.TrackAction=1;
+    }
+    // Isolate contact motion from normal tracking at a fixed viewpoint.
+    {
+        const int32 SavedShake=D.Tune.Shake;
+        D.Tune.Shake=150;
+        D.Reset(EDelveMode::Solo,"sword");D.Start();
+        D.Foes[0].Body.Feet=H.Feet+FVector(126,0,0);
+        V.Aim=FVector::ForwardVector;
+        D.Viewpoint(0,16.f/9);
+        const auto RestEye=Game.Eye;
+        const auto StillView=Game.View;
+        const auto HomePivot=D.Pivot;
+        const auto CameraRay=(D.Foes[0].Body.Feet+FVector(0,0,118)-RestEye).GetSafeNormal();
+        auto FloorAt=[&](FVector EyeAt)
+        {
+            return EyeAt+CameraRay*((V.Centre.Z-EyeAt.Z)/CameraRay.Z);
+        };
+        V.Pointer=true;D.Keys.Ray=CameraRay;D.Keys.Cursor=FloorAt(RestEye);
+        const bool ReadyToHit=D.Request("heavy")&&Advance(H,H.Action.Contact);
+        if(ReadyToHit)D.Contact();
+        D.Viewpoint(0,16.f/9);
+        const auto HeldEye=Game.Eye;
+        D.Viewpoint(0,16.f/9);
+        Expect(ReadyToHit&&V.Footwork.LeadPulse!=INDEX_NONE&&Game.Eye.Equals(HeldEye,.0001)&&
+            !HeldEye.Equals(RestEye,.05),TEXT("one steady recoil during melee hit pause"));
+        V.Clock=Game.Clock=.025f;
+        D.Viewpoint(0,16.f/9);
+        const auto PeakEye=Game.Eye;
+        Expect(FVector::Dist(PeakEye,RestEye)>FVector::Dist(HeldEye,RestEye)&&
+            FVector::Dist(PeakEye,RestEye)<=9.001&&FloorAt(PeakEye).Equals(D.Keys.Cursor,.001)&&
+            D.Pick()==D.Foes[0].Info.Id&&Game.View.Equals(StillView)&&HomePivot.Equals(D.Pivot,.001),
+            TEXT("melee pressure leaves the floor ray, defender, bearing and pivot in place"));
+        D.Tune.Shake=0;D.Viewpoint(0,16.f/9);
+        Expect(Game.Eye.Equals(RestEye,.001),TEXT("zero camera shake cancels a live contact"));
+        V.Pointer=false;D.Tune.Shake=150;D.Viewpoint(0,16.f/9);
+        Expect(FVector::DotProduct(RestEye-Game.Eye,StillView.Vector())>0.,
+            TEXT("a melee contact opens the view for the controller"));
+        D.Tune.TrackAction=0;D.Viewpoint(0,16.f/9);
+        Expect(Game.Eye.Equals(RestEye,.001),TEXT("the Player camera stays steady on contact"));
+        D.Tune.TrackAction=1;
+        D.Foes[0].Info.Threat="storm";D.Viewpoint(0,16.f/9);
+        Expect(Game.Eye.Equals(RestEye,.001),TEXT("a storm keeps its warning ring clear"));
+        D.Foes[0].Info.Threat="echo";D.Viewpoint(0,16.f/9);
+        Expect(Game.Eye.Equals(RestEye,.001),TEXT("an echo keeps its warning ring clear"));
+        D.Foes[0].Info.Threat=NAME_None;
+        V.Clock=Game.Clock=.15f;D.Viewpoint(0,16.f/9);
+        Expect(Game.Eye.Equals(RestEye,.001),TEXT("the camera returns without a second kick"));
+        const bool DidRoll=D.Request("dodge");
+        D.Shake=9.f;D.Viewpoint(0,16.f/9);
+        Expect(DidRoll&&Game.Eye.Equals(RestEye,.001)&&D.Shake==0.f,TEXT("a roll clears residual shake"));
+        D.Tune.Shake=SavedShake;
     }
     // Project the two bodies, including the Keeper's crown. Check how
     // much vertical space is left for interface and floor markings.

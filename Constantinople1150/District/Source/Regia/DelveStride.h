@@ -71,17 +71,17 @@ struct FDelveStride
     // When the resident evades out of stagger, the shoulders are still
     // recoiling even as the feet start their next push.
     float Recoil=-1.f;
-    static constexpr float EvadeTime=.34f;
-    static constexpr float EvadeBase=392.f;
-    static constexpr float EvadeBurst=514.f;
-
-    static float EvadeSpeed(float Progress)
-    {
-        return EvadeBase+EvadeBurst*FMath::Sin(PI*Progress);
-    }
+    // The push and landing spend less ground than the shoulder and back.
+    // Integrate the path by endpoints. The last partial tick then spends
+    // just the last centimetre, even on a free roll straight down an aisle.
+    static constexpr float EvadeTime=.58f;
+    static constexpr float EvadeDistance=255.f;
+    static constexpr float Protection=.335f;
     static float EvadeLeft(float Progress)
     {
-        return EvadeTime*(EvadeBase*(1.f-Progress)+EvadeBurst*(1.f+FMath::Cos(PI*Progress))/PI);
+        if(Progress>=1.f)return 0.f;
+        if(Progress<=0.f)return EvadeDistance;
+        return EvadeDistance*(1.f-Progress+.72f*FMath::Sin(2.f*PI*Progress)/(2.f*PI));
     }
     void Begin(int32 Count,float Falling=-1.f)
     {

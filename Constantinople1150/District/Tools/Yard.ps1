@@ -27,6 +27,7 @@ param(
     [ValidateSet('Left','Right')][string]$VaultAngle,
     [switch]$VaultFall,
     [switch]$VaultRecover,
+    [switch]$VaultForce,
     [ValidateSet('Player','Ringside','Contact')][string]$View='Player',
     [switch]$Night,[switch]$Clean,[switch]$Mix,[switch]$Portuguese,[switch]$SystemFont,[switch]$LogicOnly,
     [switch]$ThroughLauncher,[switch]$MeetAtWell,[switch]$FirstHill
@@ -63,6 +64,10 @@ if(($VaultFall -or $VaultRecover) -and ($Shot -ne 'VaultPack' -or $VaultWeapon -
 }
 if($VaultCatch -and ($Shot -notin 'VaultPack','VaultSolo' -or $VaultWeapon -notin 'sword','longsword' -or $VaultDelay -ne '0')){
     throw 'Use VaultCatch with sword or longsword in VaultPack or VaultSolo, with zero delay.'
+}
+if($VaultForce -and ($Shot -ne 'VaultSolo' -or $VaultWeapon -notin 'sword','longsword' -or
+    $VaultDelay -ne '0' -or $VaultCatch)){
+    throw 'Use VaultForce with sword or longsword in VaultSolo without delayed input or VaultCatch.'
 }
 if($Shot -eq 'TestVault'){$Frames=1080}
 if($Shot -eq 'TestVaultDoor'){
@@ -164,6 +169,7 @@ if($VaultNoOutline){$flags+='-VaultNoOutline'}
 if($VaultAngle){$flags+="-VaultAngle=$VaultAngle"}
 if($VaultFall){$flags+='-VaultFall'}
 if($VaultRecover){$flags+='-VaultRecover'}
+if($VaultForce){$flags+='-VaultForce'}
 if($Windows){
     $cwd=(Resolve-Path -LiteralPath $Windows).Path
     if($ThroughLauncher){
@@ -206,6 +212,7 @@ $run=[ordered]@{
         vault_angle=$VaultAngle
         vault_fall=[bool]$VaultFall
         vault_recover=[bool]$VaultRecover
+        vault_force=[bool]$VaultForce
         night=[bool]$Night;clean=[bool]$Clean;mix=[bool]$Mix;system_font=[bool]$SystemFont
         logic_only=[bool]$LogicOnly;meet_at_well=[bool]$MeetAtWell
         arrival=$flags -contains '-Arrival';district_walk=$flags -contains '-DistrictWalk'
@@ -317,9 +324,11 @@ if($Shot -eq 'Check'){
         if($VaultFall -and (!($log -match '^PASS \d+ vault last blows$') -or @($log -match '^wound ').Count -ne 3)){
             throw 'Missing last blows from the crowd.'
         }
-        if($VaultRecover -and (!($log -match '^PASS \d+ vault buffer a sidestep$') -or
-            !($log -match '^PASS \d+ vault dodge clear of the slam$') -or !($log -match '^PASS \d+ vault recovery played$'))){
-            throw 'Missing the recovery dodge or the overhead blow.'
+        if($VaultRecover -and (!($log -match '^PASS \d+ vault buffer a roll$') -or
+            !($log -match '^PASS \d+ vault roll through the follow-up cut$') -or
+            !($log -match '^PASS \d+ vault land clear with the roll recharging$') -or
+            !($log -match '^PASS \d+ vault recovery played$'))){
+            throw 'Missing a queued recovery, evasion or landing after the overhead blow.'
         }
         if($VaultDraw -and ($log -notcontains 'PASS 50 vault held sight' -or
             $log -notcontains 'PASS 55 vault released shot' -or !($log -match '^sight 50 [15] \d+ \d+ 1\.000$'))){
@@ -331,12 +340,20 @@ if($Shot -eq 'Check'){
             (!$LogicOnly -and !($log -match '^guardPose \d+ ')))){
             throw 'Check the parry cue, raised guard and riposte.'
         }
+        if($VaultForce){
+            $beats=@($log | ForEach-Object {if($_ -match '^PASS \d+ vault force (.+)$'){$Matches[1]}})
+            if(($beats -join ',') -ne 'diagonal roll,buffered cut,opener landed,heavy landed,full recovery' -or
+                ($rows -notmatch ' -54\.0$')){
+                throw 'Check the fixed view, roll, buffered opener, heavy contact and recovery.'
+            }
+        }
         if($VaultDelay -ne '0' -and ($log -notcontains "vaultDelay=$VaultDelay" -or !($log -match '^order \d+ '))){
             throw 'The requested delayed controller was not recorded.'
         }
         if($Shot -eq 'TestVault'){
             $milestones=@($log|ForEach-Object {if($_ -match '^PASS (\d+) vault '){$Matches[1]}})
-            if(($milestones -join ',') -ne '0,12,20,39,47,55,58,63,65' -or
+            if(($milestones -join ',') -ne '0,12,20,39,47,55,58,59,63,65' -or
+                $log -notcontains 'PASS 59 vault controller soft trails' -or
                 !($log -match '^phase \d+ 2 kills=5 iron=1$') -or !($log -match '^phase \d+ 3 kills=6 iron=2$')){
                 throw 'Check the vault controls, room reward and Keeper result.'
             }

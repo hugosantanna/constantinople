@@ -10,6 +10,20 @@ Regia, Unreal First Hill. Start with the [playtest and control list](BellVault.m
 
 **One recording.** The reader uses the native 30 fps film timeline. The fight runs at 120 Hz and can pause briefly on contact. Consecutive film frames can show the same combat time. Use the displayed action and target IDs to compare takes. Select the same impact in both versions, even if a speed change moves it to a later frame. Check the full-speed scene before trusting a still. A machine check cannot tell whether the move feels good.
 
+## Roll into a two-hit answer
+
+From the root, point `$windows` at the Windows directory of a current First Hill package. Use a new group for each take.
+
+~~~powershell
+$tools = 'Constantinople1150\District\Tools'
+$group = 'Force' + (Get-Date -Format yyyyMMddHHmmss)
+& "$tools\Yard.ps1" -Windows $windows -FirstHill -Group $group -Shot VaultSolo -VaultWeapon longsword -VaultForce -Frames 840 -Step 1 -Width 1280 -Height 720
+~~~
+
+For a quick control check replace `-Step 1 -Width 1280 -Height 720` with `-LogicOnly`. For an oblique view add `-VaultAngle Left` or `-VaultAngle Right` to a rendered take. Repeat with `-VaultWeapon sword`. Keep the same weapon and bearing when comparing revisions.
+
+The rehearsal zooms in, approaches the Keeper and rolls diagonally after the first warning. It queues a light during the roll and a heavy after contact. Check the five `vault force` lines in order. The first two identify input and queueing. The opener line follows the light contact, when the heavy button is pressed. Read the actual damage from `event` rows. The heavy must land and the resident must return to idle before normal play resumes. Review at full speed first, then step through the hips, grip, heel catch and edge in slow motion.
+
 ## Inspect a late defence
 
 Use the [balance report](BellVault.md#contributor-checks) to find the loadout that changed. Record an automated fight with the same weapon, mode and delay. A 16:9 take at 30 Hz matches the test viewport. Choose a new group for each attempt.

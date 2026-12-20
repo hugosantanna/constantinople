@@ -8,6 +8,9 @@ namespace
     float PlantedReach(bool Dog){return Dog?152.f:185.f;}
 
     constexpr float ShaftSpeed=885.f;
+    // Preview and resolution must price the same wind-up, including
+    // staggered warnings from a second attacker across the room.
+    constexpr float WindScale=.0108f;
     bool FacesImpact(FVector Facing,FVector Incoming)
     {
         return FVector::DotProduct(Facing,-Incoming)>.18;
@@ -16,7 +19,7 @@ namespace
     {
         const float Base=Kind=="storm"?1.07f:Kind=="arrow"?.82f:Kind=="lunge"?.66f:
             Kind=="slam"?.83f:F.Creature=="hound"?.43f:.51f;
-        return Base*(F.AwakenedAt>=0?.87f:1.f)*(F.Effects.FindRef("frost")>0?1.24f:1.f)*Wind*.01f;
+        return Base*(F.AwakenedAt>=0?.87f:1.f)*(F.Effects.FindRef("frost")>0?1.24f:1.f)*Wind*WindScale;
     }
 
     // Time of a possible hit on a stationary resident. The player can
@@ -51,7 +54,7 @@ void FDelve::Warn(FDelveFoe& E,FName Kind)
         // W.Target is the original impact, even if the Keeper is pushed or
         // the resident darts behind her. Keep the attack pattern unchanged.
         W.Inner=208;W.Reach=469;W.HalfAngle=180;
-        const float Contact=1.01f*(F.Effects.FindRef("frost")>0?1.24f:1.f)*Tune.Wind*.01f;
+        const float Contact=1.01f*(F.Effects.FindRef("frost")>0?1.24f:1.f)*Tune.Wind*WindScale;
         Action(F,"cast",Contact+.39f,Contact,W.Aim);
         F.Action.Spell="storm";F.Action.Power=Tune.Force*.01f;F.Action.Target=W.Target;
         Pulse("tell",Kind,W.Id,0,W.Target,Contact,W.Aim,W.Reach,W.HalfAngle,W.Inner);
@@ -258,7 +261,7 @@ void FDelve::Brain(FDelveFoe& E,float Dt)
     // Make room at the front line. A blocked archer always tries to
     // restore sight before retreating. The flanking goal is inside the room.
     FVector Goal=H.Feet;
-    float Rate=F.Stats.Move;
+    float Rate=F.Stats.Move*.93f;
     if(Bow&&Sight&&Gap<856)
     {
         if(Gap<445)Goal=F.Feet-Toward*192+Across*Side*125;

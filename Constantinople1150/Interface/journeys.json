@@ -53,12 +53,8 @@
         "action": "Hold attack for a third cut as the sentinel and ferryman come into reach."
       },
       {
-        "screen": "vault-guard",
-        "action": "Face the sentinel and hold Q or LT early in the overhead swing."
-      },
-      {
         "screen": "vault-parry",
-        "action": "Stay in the archer’s line after blocking the sentinel. Wait for Q or LT to appear beside the resident."
+        "action": "Stay in the archer’s line after the third cut. Wait for Q or LT to appear beside the resident."
       },
       {
         "screen": "vault-extraction",
@@ -66,15 +62,19 @@
       },
       {
         "screen": "vault-evade",
-        "action": "Press F or Y at the bell. Steer out of the Keeper’s marked area and press Space or A to evade."
+        "action": "Press F or Y at the bell. Steer away from the marked ground and press Space or A to roll."
       },
       {
         "screen": "vault-keeper",
         "action": "Switch to the steep view with C or R3 as the Keeper closes in."
       },
       {
+        "screen": "vault-guard",
+        "action": "Face the Keeper and hold Q or LT early as she lifts the bell overhead."
+      },
+      {
         "screen": "vault-echo",
-        "action": "At half health, let the Keeper finish a slam or cast a storm. Move into the centre before the second toll."
+        "action": "At half health, let the Keeper complete the slam. Step into the centre before the second toll."
       },
       {
         "screen": "vault-outcome",

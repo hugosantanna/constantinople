@@ -129,12 +129,13 @@
     "pt": "Ajustes de combate",
     "purpose": "Change the timing and impact of an attack, then resume the same run.",
     "open": "Return to Passage with Tab. Press F2 or L3. Increase attack speed once.",
-    "check": "The selected row reads 105%. Switch Combat HUD to Detailed. In Combat camera try Player, Adaptive and both diagonals. The view should turn with every new bearing while the action stays frozen. Reset with R and resume.",
+    "check": "The selected row reads 105%. Move up to Weapon trails. Try Soft and Off, then restore Full. Switch the HUD to Detailed. Turn the camera through Player, Adaptive and both diagonals while combat stays frozen. Reset with R and resume.",
     "sources": [
       "DelveTuning.cpp",
       "DelveStage.cpp",
       "Delve.cpp",
-      "PauseMenu.cpp"
+      "PauseMenu.cpp",
+      "DelveSweep.cpp"
     ],
     "shot": "TestVault",
     "frame": 58
@@ -145,7 +146,7 @@
     "pt": "Vários alvos em um golpe",
     "purpose": "Read damage over moving bodies and a warning on the floor.",
     "open": "In Passage, press F. Take the longsword into the first two hounds and swing through them.",
-    "check": "Watch the trail follow the weapon tip. Numbers should rise and separate around the resident. Check the next floor warning in Compact and Detailed, then try critical and incoming numbers in F2.",
+    "check": "Follow the bright leading edge through both hounds. The two damage numbers must separate around the resident without covering the next warning. Compare Full, Soft and Off in F2. With trails off, verify the same damage, sparks and floor warnings.",
     "sources": [
       "DelveHUD.cpp",
       "DelveMarks.cpp",
@@ -153,10 +154,12 @@
       "DelveTrail.cpp",
       "YardArms.cpp",
       "DelveStrike.cpp",
-      "DelvePlayer.cpp"
+      "DelvePlayer.cpp",
+      "DelveSweep.cpp",
+      "YardSwing.inl"
     ],
     "shot": "TestVault",
-    "frame": 97
+    "frame": 91
   },
   {
     "id": "vault-return-cut",
@@ -171,10 +174,12 @@
       "DelveFX.cpp",
       "YardHound.cpp",
       "YardPose.cpp",
-      "DelveStrike.cpp"
+      "DelveStrike.cpp",
+      "DelveSweep.cpp",
+      "YardSwing.inl"
     ],
     "shot": "TestVault",
-    "frame": 106
+    "frame": 110
   },
   {
     "id": "vault-finish",
@@ -188,37 +193,20 @@
       "DelveFX.cpp",
       "DelveStrike.cpp",
       "DelveStride.h",
-      "YardPose.cpp"
-    ],
-    "shot": "TestVault",
-    "frame": 127
-  },
-  {
-    "id": "vault-guard",
-    "title": "Catching the sentinel’s mace",
-    "pt": "Defesa contra a maça da sentinela",
-    "purpose": "Recognise chip damage when a guard holds.",
-    "open": "Face the sentinel and hold Q or LT early in the overhead swing.",
-    "check": "Follow the flash at the weapon crossing. Read the small health loss and stamina cost. The resident should remain standing as the arms recoil.",
-    "sources": [
-      "DelveHUD.cpp",
-      "DelveMarks.cpp",
-      "DelveFX.cpp",
-      "DelveEnemies.cpp",
-      "DelvePlayer.cpp",
-      "YardSentinel.cpp",
       "YardPose.cpp",
-      "DelveStage.cpp"
+      "DelveSweep.cpp",
+      "YardSwing.inl",
+      "YardCreature.h"
     ],
     "shot": "TestVault",
-    "frame": 144
+    "frame": 134
   },
   {
     "id": "vault-parry",
     "title": "A moment to parry",
     "pt": "O instante de aparar",
     "purpose": "Time the guard against an incoming arrow in a crowd.",
-    "open": "Stay in the archer’s line after blocking the sentinel. Wait for Q or LT to appear beside the resident.",
+    "open": "Stay in the archer’s line after the third cut. Wait for Q or LT to appear beside the resident.",
     "check": "The gold shield fills before the green key appears. The lower guard binding should agree. Parry in a separate run. Wait for Release before lowering guard. The green ring switches to a strike when you can answer.",
     "sources": [
       "DelveHUD.cpp",
@@ -228,7 +216,7 @@
       "DelveView.h"
     ],
     "shot": "TestVault",
-    "frame": 160
+    "frame": 163
   },
   {
     "id": "vault-extraction",
@@ -244,22 +232,25 @@
       "DelveMarks.cpp"
     ],
     "shot": "TestVault",
-    "frame": 313
+    "frame": 319
   },
   {
     "id": "vault-evade",
-    "title": "Leaving the storm",
-    "pt": "Saindo da tempestade",
-    "purpose": "Follow the landing and the remaining danger at a low camera angle.",
-    "open": "Press F or Y at the bell. Steer out of the Keeper’s marked area and press Space or A to evade.",
-    "check": "Watch the resident clear the ring while the marked area stays fixed. Both feet settle before the next strike. The evade indicator should cool down separately from stamina.",
+    "title": "Rolling out of the storm",
+    "pt": "Rolamento para sair da tempestade",
+    "purpose": "Read the full shoulder roll against an active floor warning at low pitch.",
+    "open": "Press F or Y at the bell. Steer away from the marked ground and press Space or A to roll.",
+    "check": "Watch the resident tuck over one shoulder while the marked area stays fixed. The Roll indicator and stamina recover separately. Tap an attack on the rising half. The first swing should wait for the landing.",
     "sources": [
       "DelvePlayer.cpp",
       "DelveStride.h",
       "DelveMotion.cpp",
       "DelveFX.cpp",
       "DelveHUD.cpp",
-      "YardPose.cpp"
+      "YardPose.cpp",
+      "DelveTumble.inl",
+      "YardArms.cpp",
+      "DelveSound.cpp"
     ],
     "shot": "TestVault",
     "frame": 386
@@ -270,7 +261,7 @@
     "pt": "A Guardiã do Sino",
     "purpose": "Fight the Keeper without losing track of the remaining stake.",
     "open": "Switch to the steep view with C or R3 as the Keeper closes in.",
-    "check": "The boss health bar replaces the foe count. Check for a clear gap between the bar and the combat labels below it.",
+    "check": "The bell and the remaining health should read clearly below the boss bar. Check for a gap between the bar and the floating damage.",
     "sources": [
       "DelveHUD.cpp",
       "DelveMarks.cpp",
@@ -280,14 +271,34 @@
       "DelveEnemies.cpp"
     ],
     "shot": "TestVault",
-    "frame": 425
+    "frame": 428
+  },
+  {
+    "id": "vault-guard",
+    "title": "Bracing for the Keeper’s slam",
+    "pt": "Defesa contra a pancada da Guardiã",
+    "purpose": "Recognise chip damage when a guard holds.",
+    "open": "Face the Keeper and hold Q or LT early as she lifts the bell overhead.",
+    "check": "The guard takes stamina and lets some damage through. Check the crossing weapons, the small health loss and the start of the echo warning after the slam.",
+    "sources": [
+      "DelveHUD.cpp",
+      "DelveMarks.cpp",
+      "DelveFX.cpp",
+      "DelveEnemies.cpp",
+      "DelvePlayer.cpp",
+      "YardKeeper.cpp",
+      "YardPose.cpp",
+      "DelveStage.cpp"
+    ],
+    "shot": "TestVault",
+    "frame": 542
   },
   {
     "id": "vault-echo",
     "title": "The second toll",
     "pt": "Segundo toque",
     "purpose": "Identify the safe centre and the far side of the ring while the Keeper prepares a second attack.",
-    "open": "At half health, let the Keeper finish a slam or cast a storm. Move into the centre before the second toll.",
+    "open": "At half health, let the Keeper complete the slam. Step into the centre before the second toll.",
     "check": "The blue edge encloses clear floor. The red rim and outward arrows show danger. The cue must disappear on an interruption and the footprint must only flash in danger.",
     "sources": [
       "DelveHUD.cpp",
@@ -297,7 +308,7 @@
       "DelveSound.cpp"
     ],
     "shot": "TestVault",
-    "frame": 482
+    "frame": 563
   },
   {
     "id": "vault-outcome",
@@ -352,7 +363,7 @@
       "DelveEnemies.cpp"
     ],
     "shot": "VaultPack",
-    "frame": 96
+    "frame": 208
   },
   {
     "id": "vault-shatter",
@@ -370,7 +381,7 @@
       "DelveFX.cpp"
     ],
     "shot": "VaultPack",
-    "frame": 111
+    "frame": 225
   },
   {
     "id": "vault-bow",

@@ -132,13 +132,24 @@ static bool VaultBeat(FName Key)
 }
 
 constexpr float VaultOverlap=.072f;
+constexpr float RollTail=.121f;
+
+static float VaultRelease(const FYardEvent& E)
+{
+    const float Set=E.Weapon=="spear"?.24f:E.Action=="heavy"?.436f:
+        E.Resource=="vault_finish"?.407f:.373f;
+    return FMath::Clamp(Recovery(E)*Set,.079f,.273f);
+}
 
 static FCue Cue(const FYardEvent& E)
 {
     const auto K=E.Kind;
     const float Contact=E.Contact>0.f?E.Contact:E.Duration;
     if(K=="wind"&&VaultBeat(E.Resource))
-        return {FMath::Clamp(Contact,.04f,.76f)+VaultOverlap,E.Action=="heavy"?.107f:.081f,3};
+        return {FMath::Clamp(Contact,.04f,.86f)+VaultOverlap,E.Action=="heavy"?.119f:.091f,3};
+    if(K=="dodge"&&E.Resource=="vault_roll")
+        return {FMath::Clamp(Contact,.04f,.92f)+RollTail,.151f,3};
+    if(K=="swing"&&VaultBeat(E.Resource))return {VaultRelease(E)+.125f,.113f,3};
     if(K=="wind"||K=="charge"||K=="reload")
     {
         const float Span=K=="charge"&&E.Action=="draw"?(E.Weapon=="longbow"?1.13f:.76f):
@@ -191,6 +202,7 @@ class FTake
     uint32 State;
     float Pan,Side,Far;
     bool Heavy;
+    int32 Skip=0;
     TArray<float> Left,Right;
 
     float Noise()
@@ -412,7 +424,7 @@ class FTake
     void Sole(float At,float P,float Amount)
     {
         const float Pitch=Vary(.095f);
-        const bool Stone=E.Material=="stone";
+        const bool Stone=E.Material=="stone"||E.Resource=="vault_roll";
         Ring(At,115*Pitch,.134f*Amount,.027f,P,.0028f);
         Ring(At+.009f,263*Pitch,-.061f*Amount,.019f,P,.0023f);
         Rub(At,.078f,108,Stone?1480:1000,.47f*Amount,P,.05f);
@@ -1404,58 +1416,144 @@ class FTake
         Weight(.618f*T,Pan+.059f,1.81f,1.12f);
     }
 
-    // Grip, sleeve and moving air. Place the fastest part of the cut
-    // before the contact pose, including on a shortened counterattack.
+    // Load the hilt near the shoulder. Sleeve and forearm move first,
+    // followed by the tip. All landmarks use the accepted draw clock.
     void VaultDraw()
     {
         const bool Point=Stock.Shape==EFamily::Spear,Edge=Stock.Shape==EFamily::Edge;
         const bool Reverse=E.Resource=="vault_reverse",End=E.Resource=="vault_finish";
         const bool Pole=Stock.Shape==EFamily::Shaft,Mace=Stock.Shape==EFamily::Mace;
-        // A short overlap bridges the distance to the actual simulation
-        // tick. The bus releases this voice on contact or cancellation.
+        const bool Drop=Heavy||End;
         const float Span=C.Duration-VaultOverlap,Dir=Reverse?-1.f:1.f;
-        const float Reach=Point?.074f:Heavy?.48f:End?.43f:.33f;
-        const float From=Pan+Dir*Reach,To=Pan-Dir*Reach;
-        const float Air=FMath::Min(Span,(Heavy?.293f:End?.183f:.158f)*Vary());
-        const float At=Span-Air;
-        const float Ahead=FMath::Min(Air*.72f,Heavy?.148f:End?.089f:Reverse?.074f:.079f);
-        const float Crest=(Air-Ahead)/Air;
-        const float Speed=Stock.Speed*Vary(.109f)*(Heavy?.86f:End?1.16f:Reverse?1.08f:1.f);
-        Leather(.001f,FMath::Min(.118f,Span*.63f),From,Point||Pole?1.59f:1.13f);
-        if(At>.034f)Rub(.011f,At+.031f,133,1180,.257f,From,.51f);
-        if(Heavy||End)
+        const float Reach=Point?.087f:Drop?.49f:.58f;
+        const float From=Pan+Dir*Reach,To=Pan-Dir*Reach*.32f;
+        const float At=Span*(Point?.23f:Drop?.278f:.161f);
+        const float Air=Span-At+FMath::Min(.048f,Span*.19f);
+        const float Crest=(Span*(Point?.854f:Heavy?.856f:Reverse?.942f:.808f)-At)/Air;
+        const float Speed=Stock.Speed*Vary(.088f)*(Heavy?.81f:End?1.1f:Reverse?1.06f:1.f);
+        const float Lift=FMath::Min(.194f,Span*.59f);
+        Leather(.001f,Lift,From,Point||Pole?1.83f:1.46f);
+        if(Edge)Ring(.071f*Span,Stock.Pitch*1.86f*Vary(),.036f,.019f,From,.004f);
+        else Ring(.146f*Span,Stock.Pitch*.66f*Vary(),.067f,.014f,From,.0024f);
+        for(int32 I=0;I<5;++I)
         {
-            Rub(.001f,FMath::Min(Span*.48f,.129f),184,1730,.176f,From,.38f);
-            if(Heavy)Rub(At,.051f,99,620,.291f,Pan,.18f);
+            const float T=(.041f+.066f*I+.027f*Noise())*Span;
+            Rub(T,.019f*Vary(.41f),372,1360*Vary(.27f),.22f*Vary(.41f),From,.19f);
         }
-        // The last turbulent band runs into the contact. A shaft slides
-        // lengthwise through the lead hand. A head displaces air in a fan.
-        Arc(At,Air,496*Speed,135*Speed,Point?.29f:.59f,From,To,Crest);
-        Rub(At,Air*1.24f,48,495*Speed,Point?.53f:1.02f,Pan,Crest*.81f);
+        if(Drop)
+        {
+            Rub(.012f,Span*.62f,108,835,.317f,From,.34f);
+            Arc(.01f,Span*.41f,268,637,.324f,Pan,From,.63f);
+        }
+
+        // Pressure crosses the body just ahead of the rising edge. A spear
+        // drives forward while the broad head of a mace pulls a low wake.
+        Arc(At*.52f,Air+At*.48f,298*Speed,108*Speed,Point?.78f:1.45f,From,To,Crest);
+        Rub(At*.64f,Air+At*.36f,52,337*Speed,Point?.92f:1.66f,Pan,Crest*.95f);
+        Arc(At,Air,608*Speed,163*Speed,Point?.39f:.68f,From,To,Crest);
         if(Edge)
         {
-            Arc(At,Air,1620*Speed,743*Speed,.236f,From,To,Crest);
-            Arc(At,Air*1.19f,935*Speed,3390*Speed,End?.179f:.126f,From,To,Crest);
-            Rub(At+Air*.29f,Air*.83f,1305,5690,.061f,To,.39f);
-            if(E.Weapon=="longsword")Arc(At,Air*1.16f,372,71,1.09f,From,To,Crest*.86f);
+            Arc(At,Air,1830*Speed,697*Speed,.229f,From,To,Crest);
+            Arc(At,Air,882*Speed,3681*Speed,End?.186f:.149f,From,To,Crest+.046f);
+            Rub(At+Air*.35f,Air*.65f,1189,6360,.109f,To,.43f);
+            if(E.Weapon=="longsword")Arc(At,Air,357,83,1.23f,From,To,Crest*.85f);
         }
         else if(Point||Pole)
         {
-            const float Grip=At+Air*Crest*.49f;
-            Arc(Grip,Span-Grip,Point?3410:1420,634,Point?.191f:.28f,From,To,.21f);
-            Rub(Grip,.74f*Air,403,1981,.26f,To,.17f);
-            if(Pole)Arc(At+Air*.17f,Air*.83f,841,294,.49f,From,To,.36f);
+            const float Grip=At+Air*Crest*.38f;
+            Arc(Grip,Span-Grip,Point?3270:1400,592,Point?.23f:.29f,From,To,.43f);
+            Rub(Grip,.76f*Air,374,1867,.283f,To,.339f);
+            if(Pole)Arc(At+Air*.17f,Air*.83f,862,266,.535f,From,To,.58f);
         }
         else
         {
-            Arc(At,Air*1.19f,359*Speed,85*Speed,Mace?1.79f:1.31f,From,To,Crest*.84f);
-            Arc(At,Air,1167,284,Mace?.19f:.366f,From,To,Crest);
-            if(!Mace)Rub(At+Air*.17f,Air*.71f,586,2254,.141f,To,.27f);
+            Arc(At,Air,388*Speed,106*Speed,Mace?2.03f:1.63f,From,To,Crest*.88f);
+            Arc(At,Air,1250,346,Mace?.192f:.346f,From,To,Crest);
+            if(!Mace)Rub(At+Air*.25f,Air*.73f,512,2490,.19f,To,.51f);
         }
-        Arc(At+Air*.43f,Air*.57f+.083f,695*Speed,243,.297f,Pan,To,.39f);
-        Rub(At+Air*.61f,Air*.39f+.071f,161,1242,.216f,Pan,.32f);
+        // Carry the low-speed cloth and a little of the wake into the
+        // actual contact tick. The bus releases this sound on interruption.
+        Arc(At+Air*.34f,Air*.66f+.04f,708*Speed,247,.28f,Pan,To,.36f);
+        Leather(At+Air*.32f,Air*.62f,To,.846f);
         if(End)C.Peak*=1.119f;
-        else if(Reverse)C.Peak*=.904f;
+        else if(Reverse)C.Peak*=Point?.94f:.84f;
+    }
+
+    // A diagonal roll across stone. Keep the heel, shoulder, cloth and
+    // receiving sole in the same voice through the change of support.
+    void VaultRoll()
+    {
+        const float T=C.Duration-RollTail;
+        const bool Mail=E.Material=="mail",Plate=E.Material=="plate";
+        const bool Bow=Stock.Shape==EFamily::Bow,Shield=!E.Shield.IsNone();
+        const float Load=(Plate?1.21f:Mail?1.08f:.92f)*FMath::Sqrt(Stock.Weight);
+        const float Pitch=Vary(.085f)/FMath::Sqrt(Load);
+        const float From=-Pan*.76f,Across=.079f-.23f*Pan,To=Pan*.77f;
+        const float Shoulder=.35f*T,Back=.49f*T,Hip=.63f*T,Foot=.75f*T;
+        Leather(.003f,.227f*T,From,1.04f);
+        Rub(.034f*T,.245f*T,99,627,E.Type=="recover"?.31f:.197f,From,.58f);
+        Sole(.153f*T,From,.69f);
+        Rub(.166f*T,T*.139f,323,1910,.225f,From,.49f);
+        Arc(.203f*T,.312f*T,865,216,.341f,From,Across,.369f);
+        Rub(.296f*T,.036f,335,2800,.241f,Across,.197f);
+
+        Ring(Shoulder,81.f*Pitch,.254f,.027f,Across,.004f);
+        Ring(Shoulder+.006f,157.f*Pitch,-.108f,.023f,Across,.004f);
+        Rub(Shoulder,.113f,58,434,1.15f*Load,Across,.079f);
+        Rub(Shoulder,.041f,201,1460,.285f,Across,.132f);
+        Leather(Shoulder-.015f,.34f*T,Across,1.36f);
+        // Coarse folds scrape in succession as the back crosses. A case
+        // or a board knocks softly against the strap on the far hip.
+        Arc(Shoulder+.035f,.241f*T,1374.f,511.f,.148f,Across,To,.43f);
+        Rub(Back-.052f,.16f,62,286,.413f*Load,Pan*.08f,.41f);
+        for(int32 I=0;I<10;++I)
+        {
+            const float U=(I+.82f*Rand())*.1f,At=Shoulder+(Hip-Shoulder)*U;
+            const float P=Across*(1.f-U)+To*U;
+            Rub(At,.027f*Vary(.43f),357,1790*Vary(.237f),.213f*Vary(.38f),P,.158f);
+            if((Mail||Plate)&&I%2==1)
+            {
+                Ring(At,(Mail?2108.f:779.f)*Vary(.21f),.066f,.013f,P,.0011f);
+                Ring(At+.002f,(Mail?3971.f:1521.f)*Vary(.18f),.039f,.011f,P);
+            }
+        }
+        if(Shield||Bow)
+        {
+            Ring(Hip-.022f,(Bow?491.f:244.f)*Vary(),.107f,.014f,To);
+            Ring(Hip-.019f,(Bow?997.f:521.f)*Vary(),-.072f,.009f,To);
+            Rub(Hip-.018f,.039f,175,1330,.427f,To,.19f);
+            if(Bow)Scatter(Hip-.009f,.051f,To,.429f,6,.52f);
+        }
+        Rub(Hip,.087f,71,448,.59f*Load,To,.096f);
+        Sole(Foot,To,1.02f);
+        Ring(.84f*T,161*Pitch,-.091f,.021f,To,.004f);
+        Rub(.817f*T,.103f,63,463,.69f,To,.128f);
+        Leather(.862f*T,.118f,To,1.06f);
+        VaultRoom();
+    }
+
+    // Carry the stopped weapon into the arm. The edge has already struck
+    // before the load reaches the body. Leave room for the target voice.
+    void VaultBrace()
+    {
+        const bool End=E.Resource=="vault_finish",Point=Stock.Shape==EFamily::Spear;
+        const float Lift=VaultRelease(E),Scale=FMath::Sqrt(Stock.Weight);
+        const float Mass=(Heavy?1.29f:End?1.128f:.96f)*(Point?.81f:Scale);
+        const bool Reverse=E.Resource=="vault_reverse";
+        const float At=(Heavy?.014f:.009f)*Scale;
+        const float Sideways=(Point?.065f:.347f)*(Reverse?1.f:-1.f);
+        const float Away=Pan*.67f+Sideways;
+        const float Hz=(Heavy?82.f:103.f)*Vary(.097f)/Scale;
+        Ring(At,Hz,.262f*Mass,.027f*Scale,Pan,.007f);
+        Ring(At+.009f,Hz*1.376f,-.143f*Mass,.021f,Away,.004f);
+        Rub(At,.173f*Scale,47,228,1.296f*Mass,Pan,.229f);
+        Arc(.008f,Lift+.051f,347,113,.668f*Mass,Pan,Away,.229f);
+        if(Reverse&&!Point)
+        {
+            Arc(.005f,Lift,892,266,.53f,Pan,Away,.36f);
+            Rub(.013f,.93f*Lift,153,1480,.273f,Away,.327f);
+        }
+        Leather(.32f*Lift,Lift*.862f,Away,1.13f*Mass);
     }
 
     // A single release after the catch. An unopposed swing carries on
@@ -1465,8 +1563,9 @@ class FTake
         const bool Point=Stock.Shape==EFamily::Spear;
         const float Dir=E.Resource=="vault_reverse"?-1.f:1.f;
         const float Start=Free?0.f:Heavy?.023f:.014f;
-        const float Span=(Heavy?.202f:.151f)*Vary(.119f);
-        const float Pull=(Point?.09f:Free?.42f:.26f)*Dir;
+        const bool Player=E.Actor==0;
+        const float Span=(Player?VaultRelease(E)+.043f:Heavy?.202f:.151f)*Vary(.119f);
+        const float Pull=(Point?.09f:Free?.52f:Player?.346f:.26f)*Dir;
         const float From=Pan*.65f,To=From-Pull;
         Arc(Start,Span,706,172,Free?.721f:.389f,From,To,Free?.19f:.29f);
         Rub(Start,.86f*Span,57,521,Free?.84f:.536f,To,.27f);
@@ -1572,6 +1671,7 @@ class FTake
         float* Path=Storage.GetData();
         const bool Bell=ActorVoice==EVoice::Keeper||TargetVoice==EVoice::Keeper;
         const float Gain=Bell?.182f:.237f;
+        const bool Iron=Heavy&&E.Actor==0&&E.Kind=="impact"&&(E.Material=="plate"||E.Material=="mail");
         float WarmL=0.f,WarmR=0.f,LowL=0.f,LowR=0.f;
         const float RateIn=1.f/Frame((Heavy?.017f:.011f)*Vary(.164f));
         const float RateOut=1.f/Frame(Heavy?.157f:.119f);
@@ -1582,8 +1682,9 @@ class FTake
             // Hard treble reaches the listener first. Pressure builds
             // more slowly as load transfers into the arm and clothing.
             WarmL+=.268f*(Left[I]-WarmL);WarmR+=.268f*(Right[I]-WarmR);
-            const float Pressure=.29f*(1.f-Ease(I*RateIn));
-            const float Lift=.927f+.164f*Ease(I*RateOut);
+            const float Onset=1.f-Ease(I*RateIn);
+            const float Pressure=(Iron?.367f:.29f)*Onset;
+            const float Lift=.927f+.164f*Ease(I*RateOut)+(Iron?.126f*Onset:0.f);
             Left[I]=Lift*(Left[I]-Pressure*WarmL);
             Right[I]=Lift*(Right[I]-Pressure*WarmR);
             // Keep very low movement out of the reflected field.
@@ -1820,6 +1921,7 @@ class FTake
             Rub(At,.027f*Vary(.42f),Hz*.47f,Hz*2.46f,.161f*Dust,Place,.12f);
             Ring(At,Hz,.046f*Dust,Metal?.031f:.007f,Place,.0015f);
         }
+        VaultBrace();
         VaultRoom();
     }
 
@@ -2265,6 +2367,7 @@ class FTake
     void Action()
     {
         const auto K=E.Kind;
+        if(K=="dodge"&&E.Resource=="vault_roll"){VaultRoll();return;}
         if(VaultBeat(E.Resource))
         {
             if(K=="wind"){VaultDraw();return;}
@@ -2534,11 +2637,13 @@ class FTake
         const float Gain=1.f/(1.f+Far*((E.Kind=="wind"||E.Kind=="charge")?.076f:.117f));
         const float Force=E.Kind=="impact"?.86f+FMath::Clamp(E.Damage*.005f,0.f,.21f):Heavy?1.096f:1.f;
         const float Output=32766.f*Gain*Force*C.Peak/FMath::Max(.064f,Peak);
-        PCM.SetNumUninitialized(N*2);
-        for(int32 I=0;I<N;++I)
+        PCM.SetNumUninitialized((N-Skip)*2);
+        for(int32 I=Skip;I<N;++I)
         {
-            PCM[2*I]=int16(FMath::RoundToInt(Left[I]*Output));
-            PCM[2*I+1]=int16(FMath::RoundToInt(Right[I]*Output));
+            const int32 Sample=I-Skip;
+            const float Scale=Skip&&Sample<64?Output*Ease(Sample/64.f):Output;
+            PCM[2*Sample]=int16(FMath::RoundToInt(Left[I]*Scale));
+            PCM[2*Sample+1]=int16(FMath::RoundToInt(Right[I]*Scale));
         }
     }
 
@@ -2555,7 +2660,14 @@ public:
         Side=E.Actor?-1.f:1.f;
         Far=Local?0.f:FMath::Clamp(E.Distance*.01f-1.2f,0.f,70.f);
         Heavy=E.Action=="heavy"&&K!="awaken";
-        Left.SetNumZeroed(Frame(C.Duration));
+        // A solved pose can already be partway through a draw or roll.
+        // Keep the physical gesture at its original speed, then skip its
+        // elapsed samples, including time spent waiting on a busy frame.
+        const bool Follow=(K=="wind"&&VaultBeat(E.Resource))||(K=="dodge"&&E.Resource=="vault_roll");
+        if(Follow&&FMath::IsFinite(E.Duration-E.Contact))
+            Skip=Frame(FMath::Clamp(E.Duration-E.Contact,0.f,.29f));
+        Left.SetNumZeroed(Frame(C.Duration)+Skip);
+        C.Duration+=float(Skip)/Rate;
         Right.SetNumZeroed(Left.Num());
     }
     void Perform(TArray<int16>& Samples) {Action();Mix(Samples);}
@@ -2630,19 +2742,22 @@ void FYardAudio::InterruptWind(int32 Actor)
     // The original wind-up can already be playing when a group is
     // staggered. Stop all interrupted voices even if just one impact
     // wins the mix, preserving any arrow that has already been fired.
+    // A stagger can also interrupt a vault roll before the landing foot.
     for(int32 I=Playing.Num()-1;I>=0;--I)
     {
         const auto& S=Playing[I];
-        if(S.Actor!=Actor||S.Kind!="wind")continue;
+        if(S.Actor!=Actor||(S.Kind!="wind"&&S.Kind!="vault_roll"))continue;
         if(auto* A=S.Component.Get())A->FadeOut(.012f,0.f);
         Playing.RemoveAtSwap(I,1,EAllowShrinking::No);
     }
-    for(auto& S:Pending)if(S.Actor==Actor&&S.Kind=="wind")S.Fade=Rate*12/1000;
+    for(auto& S:Pending)
+        if(S.Actor==Actor&&(S.Kind=="wind"||S.Kind=="vault_roll"))S.Fade=Rate*12/1000;
 }
 
 void FYardAudio::Play(UWorld* World,const FYardEvent& Event)
 {
     const auto Kind=Event.Kind;
+    const auto Voice=Kind=="dodge"&&Event.Resource=="vault_roll"?Event.Resource:Kind;
     if(Kind=="pause"){Release();return;}
     if(Kind=="equip"||Kind=="start")ListenAt=-1.f;
     const bool Live=World&&World->GetAudioDeviceRaw();
@@ -2705,7 +2820,7 @@ void FYardAudio::Play(UWorld* World,const FYardEvent& Event)
         {
             const float Gain=1.f/(1.f+.06f*Pending.Num());
             auto& S=Pending.AddDefaulted_GetRef();
-            S.Gain=Gain;S.Kind=Event.Kind;S.Actor=Event.Actor;S.Priority=Shape.Priority;
+            S.Gain=Gain;S.Kind=Voice;S.Actor=Event.Actor;S.Priority=Shape.Priority;
             if(Live)S.PCM=PCM;else S.PCM=MoveTemp(PCM);
             FilmEvents.Appendf(TEXT("%d\t%s\t%d\t%s\t%s\t%d\n"),FilmFrame,*Kind.ToString(),S.Actor,
                 *Event.Weapon.ToString(),*Event.Spell.ToString(),S.PCM.Num()/2);
@@ -2726,7 +2841,7 @@ void FYardAudio::Play(UWorld* World,const FYardEvent& Event)
         A->StopDelayed(Shape.Duration+.078f);
         auto& Sound=Playing.AddDefaulted_GetRef();
         Sound.Component=A;
-        Sound.Kind=Kind;
+        Sound.Kind=Voice;
         Sound.Actor=Event.Actor;
         Sound.Priority=Shape.Priority;
         Sound.Remaining=Shape.Duration+.16f;

@@ -122,6 +122,10 @@ void FDelve::Contact()
         const int32 Start=V.Pulses.Num();
         const bool Caught=Hit(E,Type,Power+Added,S.Pierce,Stagger,(E.Body.Feet-H.Feet).GetSafeNormal2D(),
             Counter||Finisher||Lit,Lit?EHit::Flare:Heavy?EHit::Heavy:EHit::Ordinary);
+        // The contact already carries its own direction and clock. A
+        // broken stance, ice or a fall owns the full body without this beat.
+        if(!Caught&&E.Body.HP>0&&E.Info.Frozen<=0&&E.Body.Action.Kind!="stagger"&&V.Pulses.IsValidIndex(Start))
+            V.Pulses[Start].MeleeLoad=Edge*(Heavy?1.f:Counter||Finisher?.74f:.5f);
         // A secondary shield cannot reverse an already landed cut.
         if(J==0)
         {
@@ -166,7 +170,8 @@ void FDelve::Contact()
         H.Stamina=FMath::Min(S.Stamina,H.Stamina+9.f);
         H.Mana=FMath::Min(S.Mana,H.Mana+5.f);
     }
-    Impact(Counter?.061f:Heavy?.052f:Finisher?.044f:.016f,Heavy?9.f:Finisher?7.f:2.7f);
+    // One tangible stop on the leading edge, never one pause per victim.
+    Impact(Counter?.081f:Heavy?.072f:Finisher?.056f:.032f,Heavy?9.f:Finisher?7.f:2.7f);
 }
 
 void FDelve::Magic(FName Spell)
@@ -479,8 +484,8 @@ bool FDelve::Hit(FDelveFoe& E,FName Type,float Raw,float Pierce,float Force,cons
         // The axe opens a raised shield long enough to answer with a
         // deliberate light cut. A back hit or ordinary stagger cannot.
         const bool Split=Brace&&Source==EHit::Heavy&&H.Weapon()=="axe"&&!E.Info.Boss;
-        Action(F,"stagger",E.Info.Boss?.48f:Split?.80f:.56f,0,F.Facing());
-        E.Info.Threat=NAME_None;E.Recovery=Split?.97f:.74f;
+        Action(F,"stagger",E.Info.Boss?.48f:Split?.93f:.56f,0,F.Facing());
+        E.Info.Threat=NAME_None;E.Recovery=Split?1.10f:.74f;
         Pulse(Brace?"break":"stagger",Type,0,E.Info.Id,Point,0,Direction);
     }
     return Brace&&!Broken;

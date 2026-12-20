@@ -37,9 +37,15 @@ bool FDelve::Advance(FYardFighter& F,float Dt)
 float FDelve::AttackTime(bool Heavy,bool Fast) const
 {
     const auto& H=G.Fighters[0];
-    const float Base=H.Weapon()=="crossbow"?(Heavy?.50f:.305f):
+    const FName Tool=H.Weapon();
+    const float Base=Tool=="crossbow"?(Heavy?.50f:.305f):
         FMath::Clamp((Heavy?.808f:.535f)/H.Stats.Speed,.29f,.96f);
-    return Base*(100.f/Tune.Speed)*(Fast?.79f:1.f);
+    // Spend more time on the load and the finish than a quick parry answer.
+    // Keep the contact fractions, the ranged release clock and the shared
+    // speed control in step with the pose and the elemental follow-up cues.
+    const bool Weight=Tool=="longsword"||Tool=="axe"||Tool=="mace";
+    const float Span=Ranged(Tool)?1.f:Fast?1.065f:Heavy?1.17f:Weight?1.15f:1.12f;
+    return Base*Span*(100.f/Tune.Speed)*(Fast?.79f:1.f);
 }
 
 namespace
@@ -114,12 +120,14 @@ bool FDelve::Request(FName Kind)
             Keys.Move.IsNearlyZero()?V.Aim:Keys.Move.GetSafeNormal2D();
         const bool Rising=H.Action.Kind=="stagger";
         const float Recoil=Rising?H.Action.Progress:-1.f;
-        H.Stamina-=Cost;H.LastEffort=G.Clock;H.Invulnerable=.255f;
+        H.Stamina-=Cost;H.LastEffort=G.Clock;H.Invulnerable=FDelveStride::Protection;
         H.Impulse=FVector::ZeroVector;H.GuardDelay=.15f;
         Action(H,"dodge",FDelveStride::EvadeTime,0,Heading);
         V.Footwork.Begin(FDelveStride::Evade,Recoil);
         V.Evade=V.EvadeMax;
-        Pulse("dodge",Rising?FName("recover"):NAME_None,0,0,H.Feet,0,Heading,225);
+        Pulse("dodge",Rising?FName("recover"):NAME_None,0,0,H.Feet,0,Heading,FDelveStride::EvadeDistance);
+        V.Roll.Serial=Serial;
+        V.Roll.Count=0;
     }
     else if(Kind=="red")
     {
@@ -322,15 +330,16 @@ void FDelve::Player(float Dt)
     const float Speed=H.Guarding?.57f:A.Kind=="reload"?.78f:A.Kind=="drink"?.51f:
         A.Kind=="stagger"?.07f:A.Kind=="hit"?.44f:A.Kind=="cast"?.64f:
         A.Kind=="idle"?1.f:Shot?.74f:Recovery?.91f:.48f;
-    FVector Velocity=Direction*S.Move*1.46f*Speed;
+    // Ease combat foot speed without slowing aim, cameras or city travel.
+    const float Pace=V.Phase==EDelvePhase::Fight?1.37f:1.46f;
+    FVector Velocity=Direction*S.Move*Pace*Speed;
     if(V.Moving)Velocity=Velocity.GetClampedToMaxSize(FVector::Dist2D(H.Feet,V.Destination)/Dt);
     WalkAdvance=StepAdvance=StepLeft=0;
     if(A.Kind=="dodge")
     {
-        const float Push=FDelveStride::EvadeSpeed(A.Progress);
-        Velocity=A.Heading*Push;
-        StepAdvance=Push*Dt;
-        StepLeft=FDelveStride::EvadeLeft(FMath::Min(1.f,A.Progress+Dt/A.Duration));
+        StepLeft=FDelveStride::EvadeLeft(A.Progress+Dt/A.Duration);
+        StepAdvance=FDelveStride::EvadeLeft(A.Progress)-StepLeft;
+        Velocity=A.Heading*(StepAdvance/Dt);
     }
     else if(!Shot&&!Keys.Plant&&(A.Kind=="light"||A.Kind=="heavy")&&!A.Fired)
     {
@@ -341,5 +350,7 @@ void FDelve::Player(float Dt)
         StepLeft=.5f*Lunge*(1.f+FMath::Cos(PI*A.Elapsed/A.Contact));
         Velocity+=A.Heading*Push;
     }
+    const FVector StepFrom=H.Feet;
     Move(H,Velocity,HeroSize,Dt);
+    if(A.Kind=="dodge"&&A.Duration>0.f)V.Roll.Track(StepFrom,H.Feet,A.Progress,Dt/A.Duration);
 }

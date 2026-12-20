@@ -184,12 +184,14 @@ struct FDirector
         FYardEvent E;
         E.Kind="wind";E.Actor=0;E.Target=0;E.Weapon=Hero.Weapon;E.Action=A.Kind;
         E.Resource=Rhythm(Heavy);
-        E.Seed=Seen;E.Clock=V.Clock;E.Contact=A.Contact-A.Elapsed;E.Duration=A.Duration;
+        // For a preparation, Duration is the whole draw and Contact is
+        // what remains. The mixer can enter midway through that gesture.
+        E.Seed=Seen;E.Clock=V.Clock;E.Contact=A.Contact-A.Elapsed;E.Duration=A.Contact;
         if(!A.Heading.ContainsNaN())E.Pan=.24f*float(FVector::DotProduct(A.Heading,Right));
         Queue(Preparation,E,62,0.f,.049f);
     }
 
-    void Handle(const FDelvePulse& P,float Age)
+    void Handle(const FDelvePulse& P,float Age,const FYardAction& Pose)
     {
         const auto K=P.Kind,T=P.Type;
         auto E=Describe(P);
@@ -248,6 +250,7 @@ struct FDirector
             {
                 E.Resource=Stroke;
                 E.Action=Stroke=="vault_heavy"?"heavy":"light";
+                E.Duration=Pose.Duration;E.Contact=Pose.Contact;
             }
             else if(Defence&&P.Actor>0&&P.Target==0&&!Bow(E.Weapon)&&!Bow(Hero.Weapon)&&
                     (T=="cut"||T=="crush"||T=="pierce"))
@@ -293,6 +296,7 @@ struct FDirector
                 StrokeAt=P.Time;
                 Stroke=Rhythm(P.Amount>=2.f);
                 E.Resource=Stroke;E.Action=P.Amount>=2.f?"heavy":"light";
+                E.Duration=Pose.Duration;E.Contact=Pose.Contact;
             }
             Queue(Motion,E,P.Actor==0?64:49,0.f,.059f);
             return;
@@ -301,7 +305,16 @@ struct FDirector
         {
             E.Kind=K=="dodge"?"dodge":"miss";
             E.Spell=Magic(T);
-            if(K=="dodge")E.Material="stone";
+            if(K=="dodge"&&P.Actor==0)
+            {
+                E.Resource="vault_roll";E.Action="dodge";
+                const bool Rolling=Pose.Kind=="dodge"&&Pose.Duration>0.f;
+                E.Duration=Rolling?Pose.Duration:FDelveStride::EvadeTime;
+                E.Contact=E.Duration-(Rolling?Pose.Elapsed:Age);
+                if(!P.Direction.ContainsNaN())
+                    E.Pan=.61f*float(FVector::DotProduct(P.Direction.GetSafeNormal2D(),Right));
+            }
+            else if(K=="dodge")E.Material="stone";
             Queue(Evasion,E,K=="dodge"?82:75,0.f,.075f);
             return;
         }
@@ -402,7 +415,7 @@ struct FDirector
             if(Best==INDEX_NONE)break;
             auto& S=Slots[Best];
             S.Priority=0;
-            if(Best==Warning||Best==Preparation)
+            if(Best==Warning||Best==Preparation||S.Event.Resource=="vault_roll")
             {
                 S.Event.Contact-=Time-S.Due;
                 if(S.Event.Contact<(Best==Warning?.075f:.04f))continue;
@@ -449,7 +462,7 @@ struct FDirector
                 if(P.Kind=="flare"||P.Kind=="arc"||P.Kind=="landing")Stroke=NAME_None;
                 if(P.Kind=="kill"||P.Kind=="break"||P.Kind=="stagger"||P.Kind=="ice")
                     Result.Interrupted.AddUnique(P.Target);
-                Handle(P,Age);
+                Handle(P,Age,Game.Fighters[0].Action);
             }
         }
         if(!Audible)
@@ -658,7 +671,15 @@ bool FDelveSound::Verify(FString& Report)
     Check(Next(.012f).Num==0);
     Out=Next(.08f);
     Check(Out.Num==1&&Out.Events[0].Kind=="rill"&&Dry(Out.Events[0])&&Next(.08f).Num==0);
-    One("dodge",NAME_None,"dodge");
+    Next(.4f);
+    Hero.Action.Kind="dodge";Hero.Action.Duration=FDelveStride::EvadeTime;Hero.Action.Elapsed=.026f;
+    Add("dodge","recover",0,0);
+    Out=Next(.01f);
+    Check(Out.Num==1&&Out.Events[0].Kind=="dodge"&&Out.Events[0].Resource=="vault_roll"&&
+          Out.Events[0].Material=="mail"&&Out.Events[0].Shield=="buckler"&&
+          FMath::Abs(Out.Events[0].Contact-(Hero.Action.Duration-.026f))<.0001f&&
+          Dry(Out.Events[0])&&Next(0.f).Num==0);
+    Hero.Action=FYardAction{};
     Next(.4f);Add("tell","cut",21,0,.42f);Add("hit","shock",0,21,21);Add("stagger","shock",0,21);
     Out=Next(.01f);
     Check(Out.Num==1&&Out.Events[0].Kind=="impact"&&Out.Events[0].Spell=="spark"&&

@@ -479,7 +479,7 @@ struct FSolve
                 Ankle.Z+=Redirect.Lift[Side]*(1.-Weight);
                 Turn+=Offset;
             }
-            if(Fighter.Action.Kind=="dodge")FSlip(Fighter,Mesh.GetComponentTransform(),Figure.Footwork).Foot(G,Ankle,Pitch);
+            if(!Figure.VaultPlayer&&Fighter.Action.Kind=="dodge")FSlip(Fighter,Mesh.GetComponentTransform(),Figure.Footwork).Foot(G,Ankle,Pitch);
             if(MaxAdvance>=0.)
             {
                 const auto& Last=PreviousAnkle[Left?0:1];
@@ -1064,7 +1064,7 @@ static FActing Plan(FYardFigure& Figure,const FYardFighter& F,float Dt)
     const double RecoilPhase=Rising?FMath::Min(1.,Figure.Footwork.Recoil+Time/.28):T;
     P.Hit=A.Kind=="hit"||A.Kind=="stagger"||Rising?Beat(RecoilPhase,0.,.19,.44,1.):0.;
     P.Down=A.Kind=="down"||(F.HP<=0.f&&!F.Menu)?Ramp(Time,0.,.64):0.;
-    P.Duck=A.Kind=="dodge"?Beat(T,.01,.28,.56,1.):0.;
+    P.Duck=!Figure.VaultPlayer&&A.Kind=="dodge"?Beat(T,.01,.28,.56,1.):0.;
     if(A.Kind=="drink")
     {
         P.Drink=Beat(T,.0,.161,.865,1.);
@@ -1202,7 +1202,7 @@ static FActing Plan(FYardFigure& Figure,const FYardFighter& F,float Dt)
     S.Grip+=FVector(-11.*P.Duck-8.*P.Hit,-9.*P.Duck-10.*P.Hit,-19.*P.Duck-2.*P.Hit);
     S.Grip+=FVector(-12.,-6.,-64.)*P.Down;
     S.Pitch+=13.*P.Hit-41.*P.Down;
-    if(A.Kind=="dodge")
+    if(!Figure.VaultPlayer&&A.Kind=="dodge")
     {
         const FSlip Slip(F,Figure.Body.Get()->GetComponentTransform(),Figure.Footwork);
         // The pelvis dips under load before both feet leave the ground.
@@ -1316,7 +1316,7 @@ static void BodyAction(FSolve& K,const FActing& P,FYardFigure& Figure,const FYar
         const auto Joint=FName(*FString::Printf(TEXT("fold_%d"),I));
         K.Rotate(Joint,X(FoldPitch)*Y(-W*Side));
         double Gather=0.;
-        if(Fighter.Action.Kind=="dodge"&&I>=4&&I<=6)
+        if(!Figure.VaultPlayer&&Fighter.Action.Kind=="dodge"&&I>=4&&I<=6)
         {
             const FSlip Slip(Fighter,K.Mesh.GetComponentTransform(),Figure.Footwork);
             Gather=Beat(Slip.Time,.226,.307,.367,.433)*FMath::Max(Slip.Axis.Y,0.);
@@ -1639,6 +1639,7 @@ static void Actions(FSolve& K,const FActing& P,FYardFigure& Figure,const FYardFi
         Figure.Weapon=FTransform(Lead.GetRotation()*Z(-Angle-LeadRoll),Lead.GetLocation())*World;
     }
 }
+#include "DelveTumble.inl"
 }
 
 void FYardArms::Pose(FYardFigure& Figure,const FYardFighter& Fighter,
@@ -1659,4 +1660,5 @@ void FYardArms::Pose(FYardFigure& Figure,const FYardFighter& Fighter,
     BodyAction(K,P,Figure,Fighter);
     if(Figure.VaultPlayer&&!Fighter.Menu&&!P.Launcher)K.Working=Ramp(P.Blow,0.,.57);
     Actions(K,P,Figure,Fighter);
+    if(Figure.VaultPlayer&&!Fighter.Menu&&Fighter.Action.Kind=="dodge")Tumble(K,P,Figure,Fighter);
 }

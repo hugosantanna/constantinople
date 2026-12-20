@@ -206,7 +206,21 @@ void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fig
             const FName Pack=Cross?FName("boltpack"):Weapon=="longbow"?FName("longpack"):FName("bowpack");
             Gear("quiver",Pack,Mount*Chest,!Figure.TightCamera);
         }
-        else Gear("quiver",Cross?FName("boltcase"):FName("bowcase"),Mount*Joint("pelvis"));
+        else
+        {
+            if(Figure.VaultPlayer&&!Fighter.Menu&&Act.Kind=="dodge")
+            {
+                // The belt loop pivots. Let the case trail out along the
+                // roll axis instead of pinning its fletching under the hip.
+                const double U=FMath::SmoothStep(.11,.39,double(Act.Progress))-
+                    FMath::SmoothStep(.73,.967,double(Act.Progress));
+                const FVector Pivot(-20.,-4.,0.);
+                const auto Swing=FQuat(FVector::UpVector,-60.*U*UE_DOUBLE_PI/180.)*
+                    FQuat(FVector::ForwardVector,-34.*U*UE_DOUBLE_PI/180.);
+                Mount=Mount*FTransform(Swing,Pivot-Swing.RotateVector(Pivot));
+            }
+            Gear("quiver",Cross?FName("boltcase"):FName("bowcase"),Mount*Joint("pelvis"));
+        }
     }
     else Gear("quiver",NAME_None,FTransform::Identity);
     auto Frame=[&](FName Start,FName End)
@@ -438,7 +452,8 @@ void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt,const FVector& 
         if(Figure.BladeImpact<0.)Figure.CheckedGap=0.;
         else if(Figure.CheckedGap<=0.)Figure.CheckedGap=Figure.Gap;
         Pose(Figure,Fighter,*Cast.Models[Figure.Costume],Rig,Dt);
-        if(Side==0)Cast.Drape(Body,Carrier,Rig,Dt,Figure.Run);
+        if(Figure.VaultPlayer&&!Fighter.Menu&&Fighter.Action.Kind=="dodge")Cast.Wool.ready=false;
+        else if(Side==0)Cast.Drape(Body,Carrier,Rig,Dt,Figure.Run);
         Body->RefreshBoneTransforms();
         Dress(Cast,Figure,Fighter);
     }

@@ -35,7 +35,7 @@ static FStroke ReadyFor(int32 Number,bool Linked,bool Spear)
 // the target. Avoid easing to a dead stop on both sides of the hit.
 // A defender can reflect the blade only once the guard has resolved.
 static FStroke StrikeArc(const FStroke& Load,const FStroke& Contact,const FStroke& Follow,
-                         double Phase,double In,double Out,bool Blocked)
+                         double Phase,double In,double Out,bool Blocked,double Force)
 {
     const bool Depart=Phase>0.;
     const double U=FMath::Clamp(Depart?Phase:1.+Phase,0.,1.);
@@ -43,8 +43,11 @@ static FStroke StrikeArc(const FStroke& Load,const FStroke& Contact,const FStrok
     const double Tangent=(Depart?U*(1.-U)*(1.-U)*Out:U*U*(U-1.)*In)/(In+Out);
     const double Carry=(Blocked&&Depart?.11:1.)*Tangent;
     S.Grip+=(Follow.Grip-Load.Grip)*Carry;
-    S.Bearing+=(Follow.Bearing-Load.Bearing)*Carry;
-    S.Pitch+=(Follow.Pitch-Load.Pitch)*Carry;
+    // Accelerate the free edge through the shared tangent without
+    // pulling the hand off its authored path or altering a catch.
+    const double Edge=Carry*(1.+.35*Force);
+    S.Bearing+=(Follow.Bearing-Load.Bearing)*Edge;
+    S.Pitch+=(Follow.Pitch-Load.Pitch)*Edge;
     S.Swivel+=(Follow.Swivel-Load.Swivel)*Carry;
     return S;
 }
@@ -173,9 +176,14 @@ static void VaultCuts(FActing& P,const FYardFigure& Figure,const FYardFighter& F
     const auto& A=F.Action;
     const double Phase=Before+After;
     const double Mass=Heavy?1.:Finish?.95:Mace?.88:Axe?.81:Linked?.74:.62;
-    // The mace needs time to load. The point leaves the rear hip late.
-    const double Gather=Spear?.458:Heavy?.591:Finish?.469:Mace?.412:Axe?.387:.34;
-    const double Set=Heavy?.436:Finish?.407:Mace?.33:Spear?.24:.373;
+    // Borrow from the wind-up and recovery for a longer cut. Keep the
+    // first visible hit, every guarded stroke and the point thrust intact.
+    const double Offset=A.Elapsed-A.Contact;
+    const bool OpenCut=!Spear&&!Foot.Deflected&&!Figure.StrikeGuard.IsSet();
+    const double Extra=OpenCut?(Offset<0.?1.:Ramp(Offset,.016,.090)):0.;
+    const double Gather=(Spear?.458:Heavy?.591:Finish?.469:Mace?.412:Axe?.387:.34)-
+        Extra*(Heavy?.066:Finish?.047:.015);
+    const double Set=(Heavy?.436:Finish?.407:Mace?.33:Spear?.24:.373)+.052*Extra;
     const double Cut=FMath::Clamp((Before-Gather)/(1.-Gather),0.,1.);
     // Give the first drawn guard its actual bind at common frame rates.
     // Compress just the outgoing curve. The next queued stroke keeps
@@ -261,6 +269,62 @@ static void VaultCuts(FActing& P,const FYardFigure& Figure,const FYardFighter& F
         Load.Grip.Y=FMath::Max(Load.Grip.Y,Drop?25.:36.);
         Follow.Grip.Y=FMath::Max(Follow.Grip.Y,40.);
     }
+    // A linked shaft caught flat against a board needs the confined
+    // approach. A resolved block always owns its complete rebound.
+    // The first visible sample arrives just past the hit. Preserve the
+    // live edge and spark there, then open the rest of the arc smoothly.
+    const double Force=Foot.Deflected||(Linked&&Figure.StrikeGuard.IsSet())?0.:
+        OpenCut?(Offset<0.?1.:Ramp(Offset,.016,.075)):
+        Offset<0.?Ramp(-Offset,0.,.039):Ramp(Offset,.016,.064);
+    const double Floor=Low?1.:Figure.StrikeSeat.Y>17.?1.-Ramp(Figure.StrikeSeat.Z,75.,116.):0.;
+    if(Force>0.)
+    {
+        const auto Drawn=Load,Released=Follow;
+        // Stay on line for a thrust. Take a heavy edge back over
+        // the shoulder and turn it across the leading knee.
+        if(Spear)
+        {
+            Load.Grip+=FVector(-5.,-11.,-3.);
+            Load.Pitch-=5.;
+            Follow.Grip+=FVector(3.,13.,0.);
+        }
+        else if(Drop)
+        {
+            Load.Grip+=FVector(Linked?-12.:-8.,Linked?-4.:-12.,6.);
+            Load.Bearing=Linked?8.:14.;
+            Load.Pitch=(Mace?138.:Axe?129.:Linked?134.:132.)-(Finish?7.:0.);
+            Follow.Grip+=FVector(Linked?7.:9.,4.,0.);
+            Follow.Bearing=Linked?49.:Axe?67.:57.;
+            Follow.Pitch=Linked?-43.:Axe?-49.:Mace?-55.:-50.;
+            Follow.Pitch+=(Linked?15.:6.)*Floor;
+        }
+        else if(Reverse)
+        {
+            Load.Grip+=FVector(8.,6.,4.);
+            Load.Bearing=Linked?102.:Axe?96.:100.;
+            Follow.Grip+=FVector(-8.,-10.,1.);
+            Follow.Bearing=Staff?-96.:Mace?-98.:-105.;
+            Follow.Pitch-=9.;
+        }
+        else
+        {
+            Load.Grip+=FVector(Linked?-8.:-15.,Linked?-5.:-18.,3.);
+            Load.Bearing=Staff?-106.:Linked?-116.:Axe?-112.:Mace?-104.:-117.;
+            Load.Pitch-=Axe?16.:Mace?12.:9.;
+            Follow.Grip+=FVector(6.,5.,-3.);
+            Follow.Bearing=Staff?101.:Linked?105.:Axe?105.:Mace?100.:106.;
+            Follow.Pitch-=7.;
+        }
+        // The faster pickup spends more of the wind-up blending out
+        // of guard. Reach back to keep the same sweep at full load.
+        if(OpenCut)
+        {
+            if(Drop)Load.Pitch+=Finish||Linked?10.:4.;
+            else Load.Bearing+=Reverse?6.:-8.;
+        }
+        Load=Mix(Drawn,Load,Force);
+        Follow=Mix(Released,Follow,Force);
+    }
     if(Foot.Contacts>0&&!Spear)
     {
         const double Drag=Foot.Contacts>1?.05:Mace?.27:Axe?.22:.10;
@@ -274,7 +338,7 @@ static void VaultCuts(FActing& P,const FYardFigure& Figure,const FYardFighter& F
         Follow.Bearing+=Spear?-5.:Reverse?17.:-19.;
     }
     const auto Travel=StrikeArc(Load,Bind,Follow,After>0.?Tail:Cut-1.,
-        A.Contact*(1.-Gather),(A.Duration-A.Contact)*Set,Foot.Deflected);
+        A.Contact*(1.-Gather),(A.Duration-A.Contact)*Set,Foot.Deflected,Force);
     auto From=Home,To=Home;
     if(!A.Fired&&Foot.Blend>0.f)From=Mix(From,ReadyFor(Number,Linked,Spear),Foot.Blend);
     if(Foot.Prepare>=0&&A.Fired)
@@ -323,6 +387,31 @@ static void VaultCuts(FActing& P,const FYardFigure& Figure,const FYardFighter& F
     P.Shoulder=FMath::Clamp((Body.Elbow-28.)*.26,-5.,8.)*Weight;
     S.Swivel+=FMath::Clamp((Body.Elbow-29.)*.48,-12.,14.)*Weight*(1.-Drive);
     if(!Spear&&Linked&&Staff)S.Grip.Y+=2.6*(LoadLeg+Carry);
+    if(Force<=0.)return;
+    // Sink onto the trailing leg, let the belt unwind first and carry
+    // the ribs over the leading knee. Keep the live contact pose intact.
+    const double Lead=Drop||Spear?1.:Side;
+    const double WindUp=EaseIn*(1.-Ramp(Cut,.05,.93))*Force;
+    const double Plant=Ramp(Before,0.,Gather*.86)*(1.-Ramp(Cut,0.,.72))*Force;
+    const double LeadOut=Reverse&&!Drop&&!Spear?.37:.12;
+    const double SweepOut=Beat(After,Set*LeadOut,Set*.96,Set*1.03,1.)*Force;
+    const double Push=Beat(After,Set*LeadOut*.83,Set*.83,Set*.91,.88)*Force;
+    const double Turn=Lead*((Spear?23.:Drop?43.:32.)*WindUp-(Spear?12.:Drop?23.:19.)*SweepOut);
+    S.Yaw+=Turn;
+    P.Pivot+=Lead*((Drop?21.:Spear?11.:13.)*Plant-(Drop?15.:Spear?6.:10.)*Push)-.34*Turn;
+    S.Hips+=FVector(Lead*((Drop?-4.8:-2.2)*Plant+(Drop?3.8:2.6)*Push),
+        -(Drop?10.:6.)*Plant+(Drop?7.:4.4)*Push,-3.7*Plant-3.1*Push);
+    S.Lean+=-(Drop?9.:3.)*WindUp+(Drop?5.:4.)*SweepOut;
+    P.Tilt+=Lead*(4.9*WindUp-4.4*SweepOut);
+    P.Shoulder+=3.8*WindUp-3.2*SweepOut;
+    if(!Linked&&!Drop)
+        S.Grip.Y+=(Reverse?5.:8.)*Beat(After,0.,Set*.47,Set*.61,Set*1.3)*Force;
+    if(!Linked&&!F.Shield().IsNone())
+    {
+        const double Clear=Reverse&&!Drop?Beat(Before,.12,.51,.72,1.):Beat(After,.03,.36,.82,1.);
+        P.Brace-=5.8*Clear*Force;
+        S.Grip.Z+=(3.+Floor*3.)*Clear*Force;
+    }
 }
 
 static FStroke CounterTurn(FStroke Held,double Counter,double Limit)

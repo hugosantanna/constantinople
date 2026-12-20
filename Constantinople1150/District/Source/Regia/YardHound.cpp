@@ -716,7 +716,7 @@ struct FMotion
         const double Heave=78.+.94*Breath+3.11*Pace-14.2*Load+6.4*Reach+14.1*Lift-
             10.3*Land+3.7*Gather-6.1*Guard-4.7*Hurt-4.31*Flinch-1.9*Blow-45.3*Sink-2.1*Rest+1.44*Arc(Down,.81,.89,.9,1.);
         Body=FTransform(Tilt(Nod,Yaw,Rock),
-            V(Shift+3.33*Blow-6.4*Sink,2.08*Walk*Cs(Step)+10.6*Evade-4.2*Hurt-6.4*Roll,Heave));
+            V(Shift+3.33*Blow-6.4*Sink,2.08*Walk*Cs(Step)+10.6*Evade-4.2*Hurt-6.4*Roll,Heave)+P.Reaction.Shift(3.1));
 
         const V Pivot(-21.,0.,1.6);
         const FQuat Fold=Tilt(9.6*Load-9.8*Drive+9.4*Reach-7.8*Land+4.2*Gather-3.1*Pace,
@@ -741,7 +741,7 @@ struct FMotion
                     103.1+1.73*Breath+3.4*Pace-23.1*Load+10.31*Lift-24.31*Land-23.1*Guard+
                     7.43*Hurt-12.51*Flinch+5.21*Blow-72.51*Sink-10.34*Rest+3.6*Arc(Down,.81,.88,.89,1.));
         const V Pull=V(7.3,0.,23.1)*(Reach*Land);
-        HeadPose=FTransform(Q,FMath::Lerp(Free,Aim,Reach)-Pull);
+        HeadPose=FTransform(Q,FMath::Lerp(Free+P.Reaction.Shift(6.7),Aim,Reach)-Pull);
     }
 };
 

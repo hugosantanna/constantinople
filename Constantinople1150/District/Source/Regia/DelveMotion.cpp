@@ -96,6 +96,10 @@ void FDelve::Listen(FDelveInput Frame)
         // can have more than 210 ms of recovery left. Keep the latest tap
         // until the first free step without advancing the attack clock.
         const auto& A=H.Action;
+        // Catch one attack request as the shoulder leaves the ground.
+        // Spend it at the end of the roll. Do not cancel the landing.
+        if((Tap||Queue=="heavy")&&A.Kind=="dodge"&&A.Progress>=.55f)
+            Buffer=FMath::Max(Buffer,A.Duration-A.Elapsed+2*FixedStep);
         if((Tap||Queue=="heavy")&&!Ranged(H.Weapon())&&A.Fired&&
             (A.Kind=="light"||A.Kind=="heavy")&&PoseTarget!=INDEX_NONE)
             Buffer=FMath::Max(Buffer,A.Duration-A.Elapsed+2*FixedStep);

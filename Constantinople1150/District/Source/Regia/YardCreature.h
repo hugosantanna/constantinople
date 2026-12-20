@@ -24,6 +24,20 @@ struct FCritterStop
     }
 };
 
+// Local horizontal load. Bend the spine about the hips in the line of
+// the blow. Foot placement, attack clocks and world motion stay separate.
+struct FCritterReaction
+{
+    float X=0.f,Y=0.f;
+    FQuat Bend(const FQuat& Pose,double Degrees)const
+    {
+        const double Weight=FMath::Sqrt(double(X)*X+double(Y)*Y);
+        if(Weight<1.e-6||Degrees==0.)return Pose;
+        return FQuat(FVector(-Y/Weight,X/Weight,0.),FMath::DegreesToRadians(Degrees*Weight))*Pose;
+    }
+    FVector Shift(double Cm)const{return FVector(Cm*X,Cm*Y,0.);}
+};
+
 // All authoring in local centimetres. X forward, Y to the fighter's right,
 // Z up. Feet at the origin. All rotations use Unreal coordinates.
 struct FCritterPose
@@ -38,6 +52,7 @@ struct FCritterPose
     double Before=0.,After=0.; // Before reaches 1 at contact and stays. After 0 until contact, 1 at finish.
     double Guard=0.,Hit=0.,Down=0.; // smoothed guard 0..1, recent hit decays 1..0, death 0..1
     FCritterStop Stop;
+    FCritterReaction Reaction;
     FName Leaving;
     double Carry=0.;
     bool Returning()const{return Stop.Parried&&Action=="stagger";}
@@ -62,7 +77,7 @@ struct FYardCreature
     void Socket(FName Name,FVector Local);
     void FrostTint(bool Active);
     void Update(APassers& Cast,FName Which,const FYardFighter& Fighter,double Range,float Dt,TMap<FName,FVector>& Output,
-        const FCritterStop& Stop=FCritterStop{});
+        const FCritterStop& Stop=FCritterStop{},FCritterReaction Reaction={});
     void Release();
     int32 Count() const {return Pieces.Num();}
     const FCritterPose& Outgoing()const{return Transition.From;}

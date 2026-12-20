@@ -8,12 +8,30 @@ At default speed without frost, contact and withdrawal take the following times 
 
 | Tell and rig | Contact | Withdrawal | Answer |
 | --- | --- | --- | --- |
-| Cut. The right hand sweeps wide. The side of the lip crosses at height 121. | 510 / 444. Crush in a 198 sector, ±58°. | 340. The elbow gathers the chain outside the knee. | Face the blow and guard or parry. Slip off the advertised line. |
-| Slam. The wrist rises to 196 and the lip crests above the halo. The front boot plants before the drop. | 830 / 722. Crush in a 235 sector, ±116°. Lip height 132. | 495. An awakened slam may start the echo after 160. | Parry to cancel the follow-up. A held guard takes chip. A clean hit silences spells for 1.38 s. |
-| Storm. Lamp pane rises from 136 to 203. The bell tips forward over the final 31% of the tell. | 1070 / 931. Disc centred on the resident’s feet at commitment, radius 188 / 224. | 340. Awakening allows the echo after 160. | Move the centre of the resident beyond 222 / 258, or evade. |
-| Echo. The arm lifts out of the outgoing pose over 178. The floor retains the earlier target. | 1010. Ring from 208 to 469. A slam anchors it about 148 ahead of the Keeper on clear ground. | 390. | Step inside 174 or beyond 503, evade, or interrupt. Neither floor attack can be blocked. |
+| Cut. The right hand sweeps wide. The side of the lip crosses at height 121. | 551 / 479. Crush in a 198 sector, ±58°. | 340. The elbow gathers the chain outside the knee. | Face the blow and guard or parry. Slip off the advertised line. |
+| Slam. The wrist rises to 196 and the lip crests above the halo. The front boot plants before the drop. | 896 / 780. Crush in a 235 sector, ±116°. Lip height 132. | 495. An awakened slam may start the echo after 160. | Parry to cancel the follow-up. A held guard takes chip. A clean hit silences spells for 1.38 s. |
+| Storm. Lamp pane rises from 136 to 203. The bell tips forward over the final 31% of the tell. | 1156 / 1005. Disc centred on the resident’s feet at commitment, radius 188 / 224. | 340. Awakening allows the echo after 160. | Move the centre of the resident beyond 222 / 258, or evade. |
+| Echo. The arm lifts out of the outgoing pose over 178. The floor retains the earlier target. | 1091. Ring from 208 to 469. A slam anchors it about 148 ahead of the Keeper on clear ground. | 390. | Step inside 174 or beyond 503, evade, or interrupt. Neither floor attack can be blocked. |
 
 During the slam the left boot rises 5.6 at 61% of the wind-up and lands by 84%. Both heels stay planted through the guarded impact. A parry releases the loaded shoulder into a 670 ms stagger and grants a 960 ms counter window. Guard windows are 174 ms with a kite, 215 with a buckler, 122 without a shield. The hero’s radius is 34. The simulation fixes the threat sector independently of the lip. An unguarded hit and miss share the attack curve. Contact pause distinguishes a clean hit.
+
+## Read a resident’s swing
+
+At default speed, apply these multipliers to the original weapon duration after the weapon speed and duration limits in `DelvePlayer.cpp`. Attack speed in F2 remains a separate percentage. Each new strike takes its own snapshot.
+
+| Action | Duration factor | First contact | Pause on a landed blow |
+| --- | --- | --- | --- |
+| Light with a sword, ember blade, staff or spear | 1.12 | 38.4% | 32 ms |
+| Light with an axe, mace or longsword | 1.15 | 38.4% | 32 ms |
+| Third light | As above | 38.4% | 56 ms |
+| Heavy melee | 1.17 | 51% | 72 ms |
+| Melee counter | 1.065 on the quick answer | 38.4% or 51% | 81 ms |
+
+Judge the gather, accelerating edge and recovery separately. A spear drives down its line. A broad cut winds from the rear leg, turns through the belt and ribs, then lets the point travel past the lead knee. A raised guard can turn it back early. A cleave spends one contact pause across all victims. The geometric trail has no effect on reach, target selection or damage. A miss still displaces air.
+
+Keep the last hit in view as the reward appears. Verify that the steel, the wake and the spark stop together, then separate on recovery. The adaptive camera yields briefly along the cursor ray. The fixed Player view, active storm and echo warnings suppress this accent. Use the Off setting for trails to check the weapon itself.
+
+For a roll, inspect the pushing toe at 17%, the near shoulder around 35%, the back near 49%, then the receiving boot by 75%. Record a clear aisle, a pier, a turn away from an attacker and a stagger recovery. Contact marks should stay put if the landing is cut short. Use a bow to check the case and free wrist, then a shield to check the covered arm.
 
 ## Watch the shield
 

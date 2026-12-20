@@ -34,7 +34,9 @@ Compare **Events** to **Sound starts** in the page. The second table comes from 
 
 For a defeat, use `--focus defeat`. A new `VaultPack` take with `-VaultWeapon sword -VaultFall` releases input after the first kill so the remaining enemies can attack. The reader checks the three last damage rows against the recorded times, creatures, guard outcomes and lethal event. Compare them to the **Last blows** panel. Use the actual attack and animation for context. The reason in the report is the game's classification at impact.
 
-To inspect a recovery dodge, repeat that sword take in a new group, replacing `-VaultFall` with `-VaultRecover`. Use `--focus recovery` to find the resident's push-off. Compare both takes through `recoverCue` in the trace and follow the same attacker's next landing. Check the recoil, key prompt, stamina cost and surviving HP. An `evade` event alone only means an attack missed during immunity. A regular dodge can produce one too.
+Compare `-VaultFall` and `-VaultRecover` in separate groups with the same sword. Use `--focus recovery` to find the push-off. Check that both takes agree up to the incoming overhead hit and `recoverCue`. Require a paid `dodge recover` after the stagger, then check the next cut, shoulder contact, landing, remaining health and roll cooldown. A plain `evade` cannot establish a recovery.
+
+For an uninterrupted look at the resident’s attacks, use `-Shot VaultSolo -VaultWeapon longsword -VaultForce -Frames 840`. Compare the contact and outgoing frames of the light and the heavy. Keep both hands on the grip and the roll clear of the ground. Repeat with the sword to check the shield. The [drill](../../../Constantinople1150/Docs/BellVaultReview.md#roll-into-a-two-hit-answer) also works without rendering.
 
 ## Capture only the gap
 

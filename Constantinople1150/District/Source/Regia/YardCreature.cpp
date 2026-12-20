@@ -110,7 +110,7 @@ void FCritterTransition::Step(FCritterPose& P,bool WholeBody,bool Cut)
 }
 
 void FYardCreature::Update(APassers& Cast,FName Which,const FYardFighter& F,double Range,float Dt,
-    TMap<FName,FVector>& Output,const FCritterStop& Stop)
+    TMap<FName,FVector>& Output,const FCritterStop& Stop,FCritterReaction Reaction)
 {
     // This is a visual override only. Cache by the individual skin so a
     // chapter transition cannot reuse pieces of the ferryman or another dead.
@@ -173,6 +173,8 @@ void FYardCreature::Update(APassers& Cast,FName Which,const FYardFighter& F,doub
     if(Plants||Which=="hound"||Which=="gryphon"||Which=="lion")
         Transition.Step(P,Coiled||Which=="keeper"||Which=="archer",Cut);
 
+    // Never cache a transient bend in the outgoing pose or a weapon bind.
+    if(P.Stop.Stroke.IsNone())P.Reaction=Reaction;
     Root=FTransform(FRotator(0.,F.Yaw,0.),F.Feet);
     Output.Reset();Markers=&Output;
     if(Crypt)

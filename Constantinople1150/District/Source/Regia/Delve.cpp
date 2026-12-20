@@ -52,6 +52,7 @@ void FDelve::Reset(EDelveMode Mode,FName Weapon)
     V=FDelveView{};
     V.Game=&G;V.Centre=G.Centre;V.Mode=Mode;V.Zoom=Zoom;
     V.Numbers=Tune.Digits;
+    V.Trails=Tune.Trails;
     V.Compact=Tune.Compact!=0;FrameLift=0;
     V.PT=G.Portuguese;V.Pad=G.UsingPad;
     V.Pulses.Reserve(80);
@@ -211,6 +212,7 @@ void FDelve::Play(const FDelveInput& Frame,float Dt,float Aspect)
         const float Before=Tune.Bearing();
         Tune.Change(Frame.Row,Frame.Nudge,Frame.PickRow,Frame.Default);
         V.Numbers=Tune.Digits;
+        V.Trails=Tune.Trails;
         V.Compact=Tune.Compact!=0;
         // Show the chosen side while paused. The next input already
         // has the right axes and the mouse ray starts in this view.

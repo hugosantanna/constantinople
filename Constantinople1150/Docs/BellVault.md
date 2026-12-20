@@ -73,7 +73,7 @@ Try one tap as the longsword hits. A landed melee attack remembers one follow-up
 | Aim and strike | Click a foe to pursue and hit. Hold to repeat. Shift plants your feet. | Right stick and RT |
 | Heavy strike or ranged technique | Right mouse. Hold to aim a bow or crossbow. | RB. Hold to aim. |
 | Guard or time a parry | Q | LT |
-| Evade | Space | A |
+| Roll in the direction held | Space | A |
 | Three spells | 1, 2, 3 | D-pad left, up, right |
 | Drink a healing draught | R | X |
 | View and zoom | C and the mouse wheel | R3 for angle |
@@ -84,9 +84,15 @@ Try one tap as the longsword hits. A landed melee attack remembers one follow-up
 
 The right stick keeps the exact line through a body even if another enemy is closer. A narrow miss can pull towards a visible target. Set aim assistance to zero in **F2** for manual shots. When you queue a dodge during a swing you can let go of the movement key before the dodge begins. A counter pressed just before you release guard stays queued for up to 210 ms. Holding guard past a break keeps your weapon down until the guard recovers or you release the button.
 
+### Roll through a swing
+
+Hold a direction and tap **Space** or **A**. With no direction held, roll along your aim. On open ground the roll covers 2.55 metres in 0.58 seconds. The first 0.335 seconds are protected. Time the shoulder to cross the incoming weapon, then land somewhere clear. A pier can shorten the roll. You can pass through a crowd.
+
+Once the shoulder has passed under you, tap a light or heavy attack. The input waits for your feet to land. Try rolling across the Keeper’s mace and cutting back toward the exposed flank. A roll costs 17 stamina, or 12 with Slip, and needs 0.76 seconds to recharge from the push.
+
 ### Escape a stagger
 
-When a hit knocks you off balance, look for **Space** or **A** beside your character. Choose an open side with WASD or the left stick and tap once. You can queue the step during the first 150 ms of recoil. The prompt turns green if a tap is waiting. Your feet push off as the shoulders recover. The step has the same stamina cost, cooldown and brief protection as a normal dodge. Without enough stamina or with a dodge on cooldown, you have to ride out the stagger.
+When a hit knocks you off balance, look for **Space** or **A** beside your character. Choose an open side with WASD or the left stick and tap once. You can queue the roll during the first 150 ms of recoil. The prompt turns green if a tap is waiting. Your feet push off as the shoulders recover. The recovery roll has the same stamina cost, cooldown and brief protection as a normal dodge. Without enough stamina or with a dodge on cooldown, you have to ride out the stagger.
 
 ## Compare one change at a time
 
@@ -98,6 +104,7 @@ When a hit knocks you off balance, look for **Space** or **A** beside your chara
 6. **Combat camera** starts on Adaptive. A fighter at arm’s length shortens the lead in melee. Turning to the other shoulder leaves the room steadier. The view eases out as you pull away from the Keeper. In a crowd, hold a bow or crossbow to look farther along the line of fire. A quick tap keeps your usual framing. Select Player to keep the view centred on the resident as you aim.
    For a clearer view of the weapon hand, try **Left diagonal** or **Right diagonal**. These two views keep adaptive framing and turn the view by 22 degrees. The room turns while the action is paused. W and forward on the left stick still move up the screen. Aim with the right stick or point at the body you want. C and the wheel control pitch and zoom in all four views. R in the panel resets all combat settings.
 7. **Player outline in crowds** changes the strength of the silhouette when something blocks the camera. Test the lowest angle with the Keeper between you and the lens. Blue traces the covered parts of the body and gear. A warm edge points forward. Try 0 and 100 on the same swing. The default is 80.
+8. **Weapon trails** starts on Full. The bright line follows the moving edge. A landed blow lights the leading edge briefly. Soft keeps a shorter, finer stroke. Off leaves impact sparks and incoming warnings visible. The Player camera stays steady on outgoing contact. Set camera shake to zero to turn off camera kicks.
 
 On defeat, **Last blows** lists the last three attacks that cost health in order, with the fatal one highlighted. It shows the loss after armour and blocking, capped at the remaining life. The advice comes from the actual state at impact. A flank, a late block, a break from low stamina and a strike during wind-up call for different responses. Press F1 or View to check the bindings. A retry clears this history.
 
@@ -186,7 +193,8 @@ $group = 'Vault' + (Get-Date -Format yyyyMMddHHmmss)
 - For an alternate view run `Tools/Yard.ps1 -FirstHill -Shot VaultSolo -Group KeeperLeft -VaultWeapon sword -VaultCatch -VaultAngle Left`. Repeat with `-Group KeeperRight -VaultAngle Right`. Compare the overhead at 133, escape at 243 and return at 333. Check both the weapon and the resident’s boots. The `vaultAngle` line records the chosen side. Scripted world orders keep their original heading. A scripted mouse pixel points at a different part of the floor after a camera turn.
 - **VaultCatch** reads the previous frame’s parry cue, sends Q and overlaps a heavy press with guard. The run must register a parry and a critical counter on the same attacker. The [contact review](BellVaultReview.md#exercise-the-bindings) measures the flash against the shield or weapons in a rendered take.
 - Run `Tools/Yard.ps1 -Shot VaultPack -FirstHill -VaultWeapon sword -VaultFall` with your usual engine or Windows arguments. After the first kill it stops attacking. Check the report with `contact.py --focus defeat`. The panel should agree with the last three incoming contacts. A kill event repeats the final damage and never gets its own row.
-- In a different group, replace `-VaultFall` with `-VaultRecover`. The same attackers close in. At low health the rehearsal taps D and Space during recoil and resumes fighting after the heavy blow. Check `contact.py --focus recovery` and compare the same frames in both takes. Look for the brief key prompt, a continuous shoulder movement through push-off and the incoming slam. The paid dodge must precede the slam and the resident must survive it.
+- In a different group, replace `-VaultFall` with `-VaultRecover`. Compare the runs through the overhead hit with `contact.py --focus recovery`. At low health D and Space queue a lateral roll during the stagger. The new take should escape the next cut, spend stamina, land outside protection and survive the following attack. Watch the foot plant at the end of the roll.
+- Use [the shoulder roll and counter drill](BellVaultReview.md#roll-into-a-two-hit-answer) for a close look at the resident’s movement. It uses the same controller and game clock as a free fight.
 - Add `-VaultNoOutline` on a second rendered `VaultSolo` sword take with `-VaultCatch`. Compare frames 155, 333 and 410. Check visible armour, the overlap during the second toll and the top view. Compare event and input rows before judging appearance. The `M_VaultOutline` post-process material comes from `Tools/vault_outline.py` during the standard First Hill import. It uses custom depth on the posed resident and worn meshes. Without a fresh import the game logs a warning and combat can still run.
 - **TestVault** selects a loadout and checks the UI using simulated input. After the start, [the automated player](../District/Source/Regia/DelveWalk.cpp) attacks and chooses the bell. VaultSolo and VaultPack are separate runs. See [the interface journey](../Interface/journeys.json) for the review frames and [fixture notes](../Interface/system.json) for the supplied input.
 - [Player](../District/Source/Regia/DelvePlayer.cpp), [targeting](../District/Source/Regia/DelveMotion.cpp), [opponents](../District/Source/Regia/DelveEnemies.cpp) and [contact](../District/Source/Regia/DelveStrike.cpp) use one simulation at 120 Hz. The HUD, effects, audio and recorder consume the same events. Change the gameplay first, then check that the warning, animation, damage and sound agree.

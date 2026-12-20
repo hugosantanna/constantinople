@@ -671,7 +671,7 @@ static void Pose(FYardCreature& C,const FCritterPose& P)
     const double Yaw=Life*(19.+1.89*Tide)+Move*Step*6.45-(Heavy?32.:17.)*Wind+
         (Bash?-8.:16.)*Lunge+13.71*Return+8.11*Hit+5.9*Guard-5.2*Fall;
     const double Cant=-2.89*Life+4.18*Move*Pace+8.81*Hit+21.34*Turn*Slip-7.2*Wind+7.*Return+1.4*Fall;
-    const Joint Spine(Bend(Lean,Yaw,Cant),Hip);
+    const Joint Spine(P.Reaction.Bend(Bend(Lean,Yaw,Cant),8.3),Hip);
     C.Part("ferryBody",Spine,Thorax);
     C.Part("ferryBelt",Pelvis,Waist);
     C.Socket("chest",Spine.TransformPosition({4.1,0.,41.}));

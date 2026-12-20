@@ -118,7 +118,9 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
     const bool CatchTake=(Shot=="VaultPack"||Shot=="VaultSolo")&&FParse::Param(FCommandLine::Get(),TEXT("VaultCatch"));
     const bool FallTake=Shot=="VaultPack"&&FParse::Param(FCommandLine::Get(),TEXT("VaultFall"));
     const bool RollTake=Shot=="VaultPack"&&FParse::Param(FCommandLine::Get(),TEXT("VaultRecover"));
+    const bool ForceTake=Shot=="VaultSolo"&&FParse::Param(FCommandLine::Get(),TEXT("VaultForce"));
     const int32 Enter=Controls?64:24;
+    const int32 Finish=Enter+104;
     if(!Controls&&Frame==0)
     {
         int32 Delay=0;
@@ -152,11 +154,29 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
         Tap(6,EKeys::Right);Tap(10,EKeys::Right);
         Tap(16,EKeys::F1);Tap(32,EKeys::F1);
         Tap(35,EKeys::Gamepad_DPad_Down);Tap(43,EKeys::Tab);Tap(51,EKeys::Tab);
-        Tap(55,EKeys::F2);Tap(57,EKeys::Right);Tap(59,EKeys::R);Tap(61,EKeys::F2);
+        Tap(55,EKeys::F2);Tap(57,EKeys::Right);
+        Tap(58,EKeys::Gamepad_DPad_Up);Tap(58,EKeys::Gamepad_DPad_Left);
+        Tap(59,EKeys::R);Tap(61,EKeys::F2);
         Tap(Enter,EKeys::F);
         Input(PC,I);
     }
     else if(Frame==Enter)I.Go=true;
+    else if(ForceTake&&Frame>Enter&&Frame<=Finish)
+    {
+        // Approach on the stick. Once the first circle is fixed, roll
+        // across it and let normal pad aim pick the body on landing.
+        const auto& A=G.Fighters[0].Action;
+        if(FilmOrders.RollAt==INDEX_NONE)
+        {
+            if(V.Enemies.Num()==1&&V.Enemies[0].Threat=="storm"&&G.Range<=284.f)
+            {
+                I.Move=FVector(.8,.6,0);I.Press="dodge";FilmOrders.RollAt=Frame;
+            }
+            else if(Frame>=Enter+3)I.Move=FVector::ForwardVector;
+        }
+        else if(A.Kind=="dodge"&&A.Progress>=.56f&&Queue.IsNone())I.Press="light";
+        else if(A.Kind=="light"&&A.Fired&&Queue.IsNone())I.Press="heavy";
+    }
     else if(DrawTake&&Frame>Enter&&Frame<=Enter+31)
     {
         // Exercise both edges of the actual input binding. Only aim is
@@ -217,8 +237,8 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
         if(Frame==Lower&&O.AnswerAt!=INDEX_NONE)
             Note(I.Block&&I.Press=="heavy",TEXT("counter overlap"));
     }
-    // Use precisely the same opening as the defeat take. The only new
-    // decision before the lethal slam is a lateral dodge on the last red sliver.
+    // Use the defeat take until the last stagger. Recover from the
+    // overhead strike, evade the cut and let the pilot face the next blow.
     else if(RollTake&&V.Kills>0&&(FilmOrders.RollAt==INDEX_NONE||Frame<=FilmOrders.RollAt+9))
     {
         auto& At=FilmOrders.RollAt;
@@ -234,13 +254,20 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
                 PC.InputKey(FInputKeyEventArgs::CreateSimulated(Key,
                     Frame==At?IE_Pressed:IE_Released,Frame==At?1.f:0.f));
             Input(PC,I);
-            if(Frame==At+1)Note(I.Move.Y>.99f&&I.Press=="dodge"&&V.CanRecover,TEXT("buffer a sidestep"));
+            if(Frame==At+1)Note(I.Move.Y>.99f&&I.Press=="dodge"&&V.CanRecover,TEXT("buffer a roll"));
         }
     }
     // Drop all input after the opening exchange. The same live attackers
     // must deal the last blow that the defeat panel will describe.
     else if(Frame>Enter&&!(FallTake&&V.Kills>0))I=FilmOrders.Submit(Pilot(false));
-    if(FilmOrders.Pending.IsEmpty())
+    if(ForceTake)
+    {
+        // Five ordinary wheel ticks on the ready screen. Keep this view
+        // through the exchange and the rest of the pilot's fight.
+        if(Frame<=Finish)I.Pad=true;
+        if(Frame>=3&&Frame<=15&&Frame%3==0)I.Wheel=1;
+    }
+    else if(FilmOrders.Pending.IsEmpty())
     {
         if(Frame==Enter+182||Frame==Enter+336||Frame==Enter+463)I.Camera=true;
         if(Frame==Enter+222||Frame==Enter+230)I.Wheel=1;
@@ -269,17 +296,40 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
         if(Frame==47)Note(!V.Pad&&V.Mode==EDelveMode::Pack&&V.Alive==8,TEXT("keyboard crowd"));
         if(Frame==55)Note(V.Mode==EDelveMode::Passage&&V.Alive==5,TEXT("return to expedition"));
         if(Frame==58)Note(Tune.Open&&Tune.Speed==105,TEXT("pause to adjust attack speed"));
-        if(Frame==63)Note(!Tune.Open&&Tune.Speed==100,TEXT("restore tuning and return"));
+        if(Frame==59)Note(Tune.Open&&V.Pad&&Tune.Focus==11&&Tune.Trails==1,TEXT("controller soft trails"));
+        if(Frame==63)Note(!Tune.Open&&Tune.Speed==100&&Tune.Trails==2,TEXT("restore tuning and return"));
     }
     // Simulated key events reach the player controller on its next input tick.
     if(Frame==Enter+1)Note(V.Phase==EDelvePhase::Fight&&V.Elapsed>0,TEXT("live fight"));
-    if(RollTake&&FilmOrders.RollAt!=INDEX_NONE&&Frame==FilmOrders.RollAt+8)
+    if(ForceTake&&Frame>Enter&&Frame<=Finish)
+    {
+        const auto& A=H.Action;
+        if(I.Press=="dodge")Note(A.Kind=="dodge"&&A.Heading.X>.75&&A.Heading.Y>.55,
+            TEXT("force diagonal roll"));
+        if(I.Press=="light")Note(A.Kind=="dodge"&&Queue=="light"&&A.Progress>.55f,
+            TEXT("force buffered cut"));
+        if(I.Press=="heavy")Note(A.Kind=="light"&&Queue=="heavy"&&V.Roll.Count==3&&
+            V.Footwork.LeadPulse!=INDEX_NONE&&V.Damage>0,TEXT("force opener landed"));
+        if(A.Kind=="heavy"&&V.Footwork.LeadPulse>Before)
+            Note(V.Combo==2&&H.HP==H.Stats.HP,TEXT("force heavy landed"));
+        if(Frame==Finish)Note(A.Kind=="idle"&&V.BestCombo==2&&V.Zoom>.95f&&Camera==0,
+            TEXT("force full recovery"));
+    }
+    if(RollTake&&FilmOrders.RollAt!=INDEX_NONE&&
+        (Frame==FilmOrders.RollAt+8||Frame==FilmOrders.RollAt+22))
     {
         const auto* Escape=V.Pulses.FindByPredicate([](const auto& P)
             {return P.Kind=="dodge"&&P.Type=="recover"&&P.Direction.Y>.99;});
         const bool Slam=Escape&&V.Pulses.ContainsByPredicate([Escape](const auto& P)
-            {return P.Serial>Escape->Serial&&P.Kind=="landing"&&P.Type=="crush";});
-        Note(H.HP>0&&Slam&&V.Phase==EDelvePhase::Fight,TEXT("dodge clear of the slam"));
+            {return P.Serial<Escape->Serial&&P.Kind=="stagger"&&P.Target==0&&P.Type=="crush";});
+        const bool Evaded=Escape&&V.Pulses.ContainsByPredicate([Escape](const auto& P)
+            {return P.Serial>Escape->Serial&&P.Target==0&&P.Kind=="evade"&&P.Type=="cut";});
+        const bool Clear=H.HP>0&&V.Phase==EDelvePhase::Fight&&Slam&&Evaded;
+        if(Frame==FilmOrders.RollAt+8)
+            Note(Clear&&H.Action.Kind=="dodge"&&H.Invulnerable>0,TEXT("roll through the follow-up cut"));
+        else
+            Note(Clear&&V.Roll.Count==3&&V.Roll.Serial==Escape->Serial&&H.Action.Kind!="dodge"&&
+                H.Invulnerable<=0&&V.Evade>0&&H.Feet.Y-Escape->At.Y>250.,TEXT("land clear with the roll recharging"));
     }
     if(DrawTake&&Frame>Enter&&Frame<=Enter+31)
     {
@@ -331,7 +381,7 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
             for(const auto& Injury:V.Wounds)
                 Report+=FString::Printf(TEXT("wound %.3f %s %s %.2f %d\n"),Injury.Time,
                     *Injury.Creature.ToString(),*Injury.Stroke.ToString(),Injury.Loss,int32(Injury.Opening));
-        if(RollTake)Note(FilmOrders.RollAt>0&&Frame>=FilmOrders.RollAt+8,TEXT("recovery played"));
+        if(RollTake)Note(FilmOrders.RollAt>0&&Frame>=FilmOrders.RollAt+22,TEXT("recovery played"));
         if(FallTake)
         {
             Note(V.Phase==EDelvePhase::Fallen&&V.Wounds.Num()==3&&!V.Wounds.Last().Creature.IsNone()&&
