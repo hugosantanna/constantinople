@@ -1,5 +1,6 @@
 """Exercise First Hill door mounts without starting the editor or baking a city."""
 import argparse
+from collections import Counter
 import json
 from math import cos, radians, sin
 from pathlib import Path
@@ -35,9 +36,12 @@ def fixture():
     f = Frame(sw.Piece('DoorTestChurch'), (EXON+WEST)*.5, 0., NAOS, 90.)
     portal(f, PORTAL_HALF*2, WIDTH, 3.193, True)
     bakehouse(Frame(sw.Piece('DoorTestHouse'), 42., 18., -.72, -153.), 2.34)
-    for i, row in enumerate(fronts.register()):
-        front = Frame(None, 13.*i, 52., 1., 37.)
-        at(front, row['door'], *fronts.HINGE, static=False, style='AbbeyLatch')
+    homes = fronts.register()
+    # Nine placements share six sets of art. Exercise copies on opposite
+    # sides of the street without importing the campaign scene generator.
+    for i, k in enumerate((0, 1, 3, 4, 2, 5, 0, 5, 4)):
+        front = Frame(None, 13.*i, 52., 1., 37. if i<6 else 217.)
+        at(front, homes[k]['door'], *fronts.HINGE, static=False, style='AbbeyLatch')
     return dict(actors=sw.chunks, meshes=sw.mesh_records)
 
 
@@ -48,8 +52,11 @@ def axis(degrees):
 def audit(world):
     specs = mounts()
     moving = [r for r in world['actors'] if r[-1] in specs]
-    assert len(moving) == 10, [(r[0], r[-1]) for r in moving]
+    assert len(moving) == 13, [(r[0], r[-1]) for r in moving]
     assert {r[-1] for r in moving} == set(specs)
+    homes = [r for r in moving if r[-1] == 'AbbeyLatch']
+    assert sorted(Counter(r[0] for r in homes).values()) == [1, 1, 1, 2, 2, 2]
+    assert len({tuple(r[1:4]) for r in homes}) == 9, 'Overlapping hinge pins'
     singles, pairs = [], []
     for name, x, y, z, yaw, sx, sy, sz, limit, static, style in moving:
         rec = world['meshes'][name]
@@ -72,8 +79,8 @@ def audit(world):
             singles.append(clear)
         else:
             pairs.append((style, seam, along, clear))
-    assert len(singles) == 6 and len(pairs) == 4
-    print('Six free domestic openings, minimum %.3f m' % min(singles))
+    assert len(singles) == 9 and len(pairs) == 4
+    print('Nine domestic doors using six meshes, minimum opening %.3f m' % min(singles))
     for first, second, required in (('GeorgeNorth', 'GeorgeSouth', 3.), ('BakeLeft', 'BakeRight', 1.6)):
         (_, a, u, left), (_, b, v, right) = [r for r in pairs if r[0] in (first, second)]
         assert np.allclose(a, b, atol=.0025, rtol=0.) and u.dot(v) < -.999, (first, second, a, b)
@@ -87,7 +94,9 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if args.scene:
         sw.DATA = args.scene.parent
-        audit(json.loads(args.scene.read_bytes()))
+        world = json.loads(args.scene.read_bytes())
+        sw.mesh_records.update(world['meshes'])
+        audit(world)
     else:
         with tempfile.TemporaryDirectory(prefix='RegiaDoorCheck_') as folder:
             sw.DATA = Path(folder)

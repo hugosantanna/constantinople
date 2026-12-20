@@ -34,7 +34,7 @@ Call `monastery_fronts.register()` once after the campaign has selected `stonewo
 
 ## Moving the doors
 
-The First Hill [door controller](../District/Source/Regia/HingedDoors.cpp) uses one action per entrance. Approach on foot with empty hands, face the opening and press **E** or the **bottom face button** on a controller. Press again to reverse. The leaves wait for a visitor or resident to clear their path. At dusk the six household doors close in succession. A visitor in the recess can leave. The doors open again at dawn. These routines are a gameplay choice.
+The First Hill [door controller](../District/Source/Regia/HingedDoors.cpp) uses one action per entrance. Approach on foot with empty hands, face the opening and press **E** or the **bottom face button** on a controller. Press again to reverse. The leaves wait for a visitor or resident to clear their path. The nine households share six sets of art. Each door moves independently. At dusk the household doors close in succession. A visitor in the recess can leave. The doors open again at dawn. These routines are a gameplay choice.
 
 The west bronze pair at St George and the [bakery pair](../District/Tools/hinged_doors.py) stay under player control at night. Both pairs are placed open. The runtime finds each pair by its meeting point in the closed pose. Keep each leaf on its own movable actor at unit scale, with a vertical pin at the mesh origin. Its query volume rotates with it. Leave the fixed masonry proxy clear through the opening and along the full arc.
 
