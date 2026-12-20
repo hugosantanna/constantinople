@@ -241,6 +241,43 @@ bool FDelve::Verify(FString& Report)
         Expect(FVector::Dist2D(F.Feet,Land)<.01&&Events("hit")==1,TEXT("no second dash after contact"));
     }
     D.Tune.Wind=100;
+    // A back rank must not change sides because the resident turned to
+    // guard. The two shield bearers should settle on separate approaches.
+    {
+        FVector FacingRight[2]{};
+        for(int32 TrialYaw:{0,180})
+        {
+            Setup("sword");
+            H.Yaw=TrialYaw;
+            D.Spawn("sentinel",163,49,2);D.Spawn("sentinel",163,-49,2);
+            for(int32 J=0;J<100;++J)
+            {
+                for(auto& E:D.Foes)D.Brain(E,FixedStep);
+                D.Space();
+            }
+            for(int32 I=0;I<2;++I)
+            {
+                const auto Where=D.Foes[I].Body.Feet;
+                if(!TrialYaw)FacingRight[I]=Where;
+                const float Gap=FVector::Dist2D(H.Feet,Where);
+                Expect(Where.Equals(FacingRight[I],.02)&&Where.X>H.Feet.X&&
+                    Gap>=121.f&&Gap<=148.f&&D.Foes[I].Body.Guarding,
+                    TEXT("shield holds a useful distance when the resident turns"));
+            }
+            Expect(FacingRight[0].Y-FacingRight[1].Y>134.,
+                TEXT("two waiting sentinels do not stand shoulder to shoulder"));
+        }
+    }
+    Setup("sword");
+    D.Spawn("hound",103,0,1);
+    {
+        auto& E=D.Foes[0];E.Pattern=1;
+        for(int32 I=0;I<52;++I)D.Brain(E,FixedStep);
+        Expect(E.Body.Feet.X-H.Feet.X>198&&E.Info.Threat.IsNone(),
+            TEXT("hound makes room after a bite"));
+        for(int32 I=0;I<83&&E.Info.Threat.IsNone();++I)D.Brain(E,FixedStep);
+        Expect(!E.Info.Threat.IsNone(),TEXT("hound returns to the fight"));
+    }
     for(int32 I=0;I<4;++I)
     {
         Setup("sword");
@@ -259,6 +296,38 @@ bool FDelve::Verify(FString& Report)
             (I!=2||Events("parry")==1)&&(!Pier||E.Body.Feet.X>=V.Centre.X+121.9),
             I==0?TEXT("sidestep clears the announced thrust"):I==1?TEXT("withdrawal cannot extend a thrust"):
             I==2?TEXT("parry still meets the moving ferryman"):TEXT("stone arrests the rush and blocks the tip"));
+    }
+    Setup("sword");
+    {
+        // The sentinel starts first. Halfway through the pose a bite
+        // would land on the same frame. Keep the second tell in reserve.
+        D.Spawn("sentinel",125,0,0);D.Spawn("hound",0,111,0);
+        auto& Front=D.Foes[0];auto& Rear=D.Foes[1];
+        D.Warn(Front,"slam");
+        Front.Body.Action.Elapsed=.4f;
+        D.Brain(Rear,FixedStep);
+        Expect(Rear.Info.Threat.IsNone(),TEXT("a bite cannot overtake a slower swing"));
+        Front.Body.Action.Elapsed=.68f;
+        D.Brain(Rear,FixedStep);
+        Expect(Rear.Info.Threat=="cut",TEXT("a second warning can overlap once hits are distinct"));
+    }
+    for(bool Blocked:{false,true})
+    {
+        Setup("sword");
+        if(Blocked)H.Feet=V.Centre+FVector(-215,440,0);
+        D.Spawn("hound",Blocked?-215:0,Blocked?553:113,0);
+        D.Spawn("archer",600,0,4);
+        auto& E=D.Foes[0];
+        D.Launch(2,"bow",NAME_None,H.Feet+FVector(428,0,108),-V.Aim,885,14,ArrowSize);
+        D.Brain(E,FixedStep);
+        Expect(E.Info.Threat.IsNone()!=Blocked,
+            TEXT("a shaft heading for stone does not reserve the next contact"));
+        if(!Blocked)
+        {
+            H.Feet+=FVector(0,48,0);
+            D.Brain(E,FixedStep);
+            Expect(E.Info.Threat=="cut",TEXT("stepping out of a shot opens a new attack"));
+        }
     }
     Setup("sword");
     D.Spawn("hound",139,0,3);
