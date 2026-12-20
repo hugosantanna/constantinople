@@ -107,10 +107,11 @@ bool FDelve::Request(FName Kind)
         // weapons draw while strafing. A light attack never costs stamina.
         const bool Cross=Id=="crossbow";
         float Duration=Cross?(Heavy?.50f:.305f):FMath::Clamp((Heavy?.808f:.535f)/S.Speed,.29f,.96f);
+        Duration*=100.f/Tune.Speed;
         if(Counter)Duration*=.79f;
         const float ContactTime=Cross?(Heavy?.237f:.092f):Duration*(Heavy?.51f:Shot?.48f:.384f);
         Action(H,Kind,Duration,ContactTime,V.Aim);
-        H.Action.Power=(Heavy?1.73f:1.f)*(Counter?H.Has("riposte")?1.86f:1.53f:Finisher?1.51f:1.f);
+        H.Action.Power=Tune.Power*.01f*(Heavy?1.73f:1.f)*(Counter?H.Has("riposte")?1.86f:1.53f:Finisher?1.51f:1.f);
         H.Action.Target=FocusPoint;
         H.Draw=0;
     }
@@ -144,28 +145,34 @@ void FDelve::Player(float Dt)
     {
         V.Destination=Target->Body.Feet;
         const float Gap=FVector::Dist2D(H.Feet,V.Destination);
-        Chasing=Gap>(Shot?FMath::Min(940.f,S.Reach):S.Reach*.85f+Target->Info.Radius*.5f)
+        const float Tip=H.Weapon()=="spear"&&Queue=="heavy"?94.f:0.f;
+        Chasing=Gap>(Shot?FMath::Min(940.f,S.Reach):S.Reach*.85f+Target->Info.Radius*.5f+Tip)
             ||!DelveGround::Clear(V.Centre,H.Feet,V.Destination,Shot?10.f:2.f);
     }
     if(!Queue.IsNone()&&!Chasing)
     {
         Cool(Buffer);
-        if(Buffer<=0)Queue=NAME_None;
+        if(Buffer<=0)
+        {
+            Queue=NAME_None;
+            if(!Repeat){Follow=false;Chase=INDEX_NONE;}
+        }
     }
     // Defend on contact, or roll through most recovery frames. The part of
     // a swing before the hit still commits the player to the direction.
     const bool Recovery=A.Fired&&A.Elapsed>=A.Contact+.042f&&A.Kind!="stagger";
     const bool Dodge=Queue=="dodge"&&(Recovery||A.Kind=="idle"||A.Kind=="reload"||
         (A.Kind=="hit"&&A.Progress>.42f));
-    if(Dodge&&Request("dodge")){Queue=NAME_None;Follow=false;}
-    if(Keys.Block&&Recovery&&!Dodge)A=FYardAction{};
+    const bool Rolling=Dodge&&Request("dodge");
+    if(Rolling){Queue=NAME_None;Follow=false;Chase=INDEX_NONE;}
+    if(Keys.Block&&Recovery&&!Rolling)A=FYardAction{};
     if(A.Kind=="idle")
     {
         if(H.Reload&&!Keys.Block&&Queue!="red"&&!G.Spells.Contains(Queue))
         {
-            Action(H,"reload",.635f,0,H.Facing());
+            Action(H,"reload",63.5f/Tune.Speed,0,H.Facing());
         }
-        else if(Keys.Block&&H.GuardDelay<=0&&Queue!="dodge")
+        else if(Keys.Block&&H.GuardDelay<=0)
         {
             if(!H.Guarding)
             {
@@ -182,7 +189,7 @@ void FDelve::Player(float Dt)
             if(!Wanted.IsNone()&&!Chasing&&Request(Wanted))
             {
                 Queue=NAME_None;
-                if(!Keys.Hold){Repeat=Follow=false;Chase=INDEX_NONE;}
+                if(!Keys.Hold||!Repeat){Repeat=Follow=false;Chase=INDEX_NONE;}
             }
         }
     }

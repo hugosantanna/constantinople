@@ -1,0 +1,153 @@
+#include "Delve.h"
+#include "DelveGround.h"
+#include "YardArms.h"
+#include "GameFramework/PlayerController.h"
+#include "InputCoreTypes.h"
+#include "InputKeyEventArgs.h"
+
+// A live walker for captures and balance checks. It can only submit ordinary
+// input. No damage, health, animation, movement, spawn or camera overrides.
+FDelveInput FDelve::Pilot(bool ReturnHome) const
+{
+    FDelveInput I;
+    const auto& H=G.Fighters[0];
+    const bool Shot=Ranged(H.Weapon());
+    const auto& A=H.Action;
+    if(V.Phase==EDelvePhase::Offer)
+    {
+        const FVector Exit=V.Centre+FVector(945,ReturnHome?-320:320,0);
+        I.Pointer=true;I.Cursor=Exit;
+        if(FVector::Dist2D(H.Feet,Exit)>72)I.Press="light";
+        else if(V.Near==(ReturnHome?1:2))I.Go=true;
+        return I;
+    }
+    if(V.Phase!=EDelvePhase::Fight)return I;
+    const FDelveEnemy* Selected=nullptr;
+    float Best=MAX_flt;
+    for(const auto& E:V.Enemies)
+    {
+        if(!E.Body||E.Body->HP<=0)continue;
+        const auto& F=*E.Body;
+        const float Gap=FVector::Dist2D(H.Feet,F.Feet);
+        const float Rank=Gap+(DelveGround::Clear(V.Centre,H.Feet,F.Feet,10)?0:390)-
+            (E.Id==V.Focus?58.f:0.f);
+        if(Rank<Best){Best=Rank;Selected=&E;}
+    }
+    if(!Selected)return I;
+    const auto& Mark=*Selected->Body;
+    I.Pointer=true;I.Cursor=Mark.Feet;
+    I.Ray=G.View.Vector();
+    const float Gap=FVector::Dist2D(H.Feet,Mark.Feet);
+    const auto Direction=(Mark.Feet-H.Feet).GetSafeNormal2D();
+    const bool Free=A.Kind=="idle"||A.Kind=="reload"||A.Fired;
+    for(const auto& E:V.Enemies)
+    {
+        if(E.Threat.IsNone()||!E.Body||E.Body->HP<=0)continue;
+        if(E.Threat=="storm")
+        {
+            if(E.Warning>.37f&&FVector::Dist2D(H.Feet,E.Target)<E.Reach+64)
+            {
+                I.Move=(H.Feet-E.Target).GetSafeNormal2D();
+                if(I.Move.IsNearlyZero())I.Move=FVector(0,1,0);
+                if(V.Evade<=.05f&&Free&&H.Stamina>=17)I.Press="dodge";
+                return I;
+            }
+        }
+        else if(E.Threat!="arrow"&&E.Warning>.72f&&InArc(E.Body->Feet,E.Aim,H.Feet,HeroSize,E.Reach,E.HalfAngle))
+        {
+            I.Cursor=E.Body->Feet;
+            I.Block=true;
+            return I;
+        }
+    }
+    if(H.HP<H.Stats.HP*.55f&&V.Flasks>0&&V.Flask<=0&&Free)
+    {I.Press="red";return I;}
+    if(Shot&&Gap<306)I.Move=-Direction;
+    if(!Shot&&Gap>H.Stats.Reach+38&&Gap<407&&Free)I.Move=Direction;
+    if(A.Kind=="idle"&&!H.Guarding)
+    {
+        auto Ready=[&](FName Spell)
+        {
+            return H.Spells.Contains(Spell)&&H.Cooldowns.FindRef(Spell)<=0&&
+                H.Effects.FindRef("silence")<=0&&H.Mana>=G.Spells.FindChecked(Spell).Cost;
+        };
+        if(Ready("storm")&&Gap<630&&V.Alive>1)I.Press="storm";
+        else if(Ready("frost")&&Gap>325&&Gap<743)I.Press="frost";
+        else if(Ready("flame")&&Gap>244&&Gap<768)I.Press="flame";
+        else if(Ready("spark")&&Gap>252&&Gap<793)I.Press="spark";
+        else if(Ready("ward")&&H.HP<H.Stats.HP*.8f&&Gap>193)I.Press="ward";
+        else if(Free&&H.Stamina>=H.Stats.Cost*1.23f&&(Shot||Gap<H.Stats.Reach+22)&&
+            (V.Alive>1||H.CounterTime>0||H.Chain==0))I.Press="heavy";
+    }
+    if(I.Press.IsNone())
+    {
+        I.Hold=true;
+        if(!Repeat||(!Follow&&!Shot&&Gap>H.Stats.Reach+40))I.Press="light";
+    }
+    return I;
+}
+
+void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,FString& Report)
+{
+    auto Note=[&](bool OK,const TCHAR* Text)
+    {
+        Report+=FString::Printf(TEXT("%s %d vault %s\n"),OK?TEXT("PASS"):TEXT("FAILED"),Frame,Text);
+    };
+    const bool Controls=Shot=="TestVault";
+    const int32 Enter=Controls?64:24;
+    FDelveInput I;
+    if(Controls&&Frame<=Enter+1)
+    {
+        auto Tap=[&](int32 At,FKey Key)
+        {
+            if(Frame==At||Frame==At+1)
+                PC.InputKey(FInputKeyEventArgs::CreateSimulated(Key,Frame==At?IE_Pressed:IE_Released,Frame==At?1.f:0.f));
+        };
+        Tap(6,EKeys::Right);Tap(10,EKeys::Right);
+        Tap(16,EKeys::F1);Tap(32,EKeys::F1);
+        Tap(35,EKeys::Gamepad_DPad_Down);Tap(43,EKeys::Tab);Tap(51,EKeys::Tab);
+        Tap(55,EKeys::F2);Tap(57,EKeys::Right);Tap(59,EKeys::R);Tap(61,EKeys::F2);
+        Tap(Enter,EKeys::F);
+        Input(PC,I);
+    }
+    else if(Frame==Enter)I.Go=true;
+    else if(Frame>Enter)I=Pilot(false);
+    if(Frame==Enter+182||Frame==Enter+336||Frame==Enter+463)I.Camera=true;
+    if(Frame==Enter+222||Frame==Enter+230)I.Wheel=1;
+    if(Frame==Enter+371||Frame==Enter+379)I.Wheel=-1;
+    const int32 Before=Serial;
+    const auto Old=V.Phase;
+    int32 Width=0,Height=0;
+    PC.GetViewportSize(Width,Height);
+    Play(I,1.f/30,Height?float(Width)/Height:16.f/9.f);
+    const auto& H=G.Fighters[0];
+    if(Frame<0)return;
+    if(Frame==0)Note(!G.SaveEnabled&&G.ProfileFile.IsEmpty()&&V.Phase==EDelvePhase::Ready&&
+        (GUsingNullRHI||(G.Arms&&G.Arms->Socket(0,"eyes").Z>V.Centre.Z+70)),TEXT("isolated loadout and rig"));
+    if(Controls)
+    {
+        if(Frame==12)Note(H.Weapon()=="longsword"&&H.Shield().IsNone(),TEXT("two handed selection"));
+        if(Frame==20)Note(V.Help,TEXT("help open"));
+        if(Frame==39)Note(!V.Help&&V.Pad&&V.Mode==EDelveMode::Solo&&V.Alive==1,TEXT("gamepad keeper"));
+        if(Frame==47)Note(!V.Pad&&V.Mode==EDelveMode::Pack&&V.Alive==8,TEXT("keyboard crowd"));
+        if(Frame==55)Note(V.Mode==EDelveMode::Passage&&V.Alive==5,TEXT("return to expedition"));
+        if(Frame==58)Note(Tune.Open&&Tune.Speed==105,TEXT("pause to adjust attack speed"));
+        if(Frame==63)Note(!Tune.Open&&Tune.Speed==100,TEXT("restore tuning and return"));
+    }
+    // Simulated key events reach the player controller on its next input tick.
+    if(Frame==Enter+1)Note(V.Phase==EDelvePhase::Fight&&V.Elapsed>0,TEXT("live fight"));
+    if(Old!=V.Phase)
+        Report+=FString::Printf(TEXT("phase %d %d kills=%d iron=%d\n"),Frame,int32(V.Phase),V.Kills,V.Iron);
+    for(const auto& P:V.Pulses)if(P.Serial>Before)
+        Report+=FString::Printf(TEXT("event %d %d %s %s %d %d %.1f\n"),Frame,P.Serial,*P.Kind.ToString(),
+            *P.Type.ToString(),P.Actor,P.Target,P.Amount);
+    Report+=FString::Printf(TEXT("vault %d %d %.3f %s %s %.1f %.1f %.1f %.1f %d %d %d %.1f %.1f %.1f\n"),
+        Frame,int32(V.Phase),V.Clock,*H.Weapon().ToString(),*H.Action.Kind.ToString(),H.HP,H.Stamina,H.Mana,
+        V.Damage,V.Alive,V.Combo,V.Iron,H.Feet.X,H.Feet.Y,G.View.Pitch);
+    if(Frame==Length-1)
+    {
+        const bool Live=V.Damage>0&&V.Kills>0&&V.BestCombo>=2;
+        const bool Won=V.Phase==EDelvePhase::Won&&V.Kills==6&&V.Iron==2;
+        Report+=FString::Printf(TEXT("%s vault encounter\n"),Live&&(!Controls||Won)?TEXT("PASS"):TEXT("FAILED"));
+    }
+}

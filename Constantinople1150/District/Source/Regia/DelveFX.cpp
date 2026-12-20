@@ -1,5 +1,6 @@
 #include "DelveFX.h"
-#include "DelveView.h"
+#include "Delve.h"
+#include "DelveGround.h"
 #include "Passers.h"
 #include "YardForge.h"
 #include "Components/PointLightComponent.h"
@@ -148,45 +149,98 @@ struct FBrush
         }
         Tooth(Flint,C+D*5.,D,11.);
     }
-    // The outside scarlet edge is the actual reach throughout the windup.
-    // Only the inner tracer and its teeth move towards that boundary.
-    void Danger(const FDelveEnemy& E)
+    // A sector or corridor traces its outside edge in short chords. Where a
+    // chord would cut across the curved face of a pier, trim just that span.
+    double ClipSpan(FVector A,FVector B,FVector U,FVector V,float Pad)const
     {
-        if(E.Threat.IsNone()||E.Reach<1.f)return;
+        if(DelveGround::Clear(Origin,A+U,B+V,Pad))return 1.;
+        double Lo=0.,Hi=1.;
+        for(int32 I=0;I<5;++I)
+        {
+            const double Mid=.5*(Lo+Hi);
+            if(DelveGround::Clear(Origin,A+U*Mid,B+V*Mid,Pad))Lo=Mid;
+            else Hi=Mid;
+        }
+        return Lo;
+    }
+    bool Corridor(FVector P,FVector D,double Range,double W,double Width,FVector Feet)
+    {
+        constexpr float Shaft=10.f,Margin=Shaft+FDelve::HeroSize;
+        const FVector End=P+D*Range,R=Side(D);
+        const float Wall=DelveGround::WallTime(Origin,P,End,Shaft);
+        const float Hit=DelveGround::BodyTime(P,End,Feet,Margin);
+        const double Travel=Range*Unit(Wall);
+        // Measure sideways from the actual flight line, including in narrow
+        // gaps where the arrow clears a pier but the hero cannot follow it.
+        const int32 N=1+int32(Travel/52.);
+        FVector Last=P,L=P,H=P;
+        for(int32 I=0;I<=N;++I)
+        {
+            const FVector C=P+D*(Travel*I/N);
+            const FVector X=R*Margin;
+            const FVector A=-X*Unit(DelveGround::WallTime(Origin,C,C-X,3));
+            const FVector B=X*Unit(DelveGround::WallTime(Origin,C,C+X,3));
+            if(I>0)
+            {
+                const double U=ClipSpan(Last,C,L,A,2.6f),V=ClipSpan(Last,C,H,B,2.6f);
+                Quad(Wash,Last+L*U,C+A*U,C+B*V,Last+H*V);
+                Line(Scarlet,Last+L*U,C+A*U,Width);
+                Line(Scarlet,Last+H*V,C+B*V,Width);
+            }
+            Last=C;L=A;H=B;
+        }
+        for(double S:{-1.,1.})
+        {
+            const FVector A=P+R*(9.*S);
+            Line(Scarlet,A,A+D*Travel,1.95);
+        }
+        for(int32 I=0;I<4;++I)
+        {
+            const double T=FMath::Frac(W+I*.25);
+            if(T*Travel>25.)Tooth(Honey,P+D*(Travel*T)+Up*.11,D,20.);
+        }
+        return Hit<=1.f&&Hit<Wall;
+    }
+
+    // The scarlet edge and its fill stop at exactly the same cover used by
+    // Resolve. Advance only the inner tracer, never the outside boundary.
+    bool Danger(const FDelveEnemy& E,FVector Feet)
+    {
+        if(E.Threat.IsNone()||E.Reach<1.f)return false;
         const double W=Unit(E.Warning),Range=E.Reach;
         const bool Storm=E.Threat=="storm";
-        const FVector P=(Storm?E.Target:E.Body->Feet)+Up*(1.54+.036*(E.Id%9));
+        const FVector Source=Storm?E.Target:E.Body->Feet;
+        const FVector P=Source+Up*(1.54+.036*(E.Id%9));
         const FVector D=Forward(E.Aim),R=Side(D);
         const double Width=2.75+2.25*W*W;
-        if(E.Threat=="arrow")
-        {
-            const FVector End=P+D*Range;
-            // A 10 cm shaft radius and ~34 cm of clearance for the hero.
-            Quad(Wash,P-R*44.,End-R*44.,End+R*44.,P+R*44.);
-            for(double S:{-1.,1.})
-            {
-                const FVector A=P+R*(44.*S);
-                Line(Scarlet,A,A+D*Range,Width);
-                Line(Scarlet,P+R*(10.*S),End+R*(10.*S),1.95);
-            }
-            for(int32 I=0;I<4;++I)
-            {
-                const double T=FMath::Frac(W+I*.25);
-                if(T*Range>25.)Tooth(Honey,P+D*(Range*T)+Up*.11,D,20.);
-            }
-            return;
-        }
+        if(E.Threat=="arrow")return Corridor(P,D,Range,W,Width,Feet);
+        const float Pad=Storm?2.f:3.f;
         const double A=Storm?UE_DOUBLE_PI:FMath::Clamp(double(E.HalfAngle),.5,180.)*Tau/360.;
         const bool Disc=A>UE_DOUBLE_PI-.001;
         const int32 N=Disc?34:8+int32(A*8.);
-        Arc(Wash,P,D,R,Range,Range,-A,A,N);
-        Arc(Scarlet,P+Up*.13,D,R,Range,Width,-A,A,N);
         const double Front=(Range-Width-1.)*(.17+.81*W);
-        Arc(W>.82?Honey:Scarlet,P+Up*.29,D,R,Front,1.75+1.52*W,-A,A,N);
-        if(!Disc)for(double S:{-1.,1.})
+        const FVector Edge=P+Up*.13,Sweep=P+Up*.29;
+        FVector Last=D;
+        double Limit=Range;
+        for(int32 I=0;I<=N;++I)
         {
-            const FVector Ray=D*FMath::Cos(A)+R*(S*FMath::Sin(A));
-            Line(Scarlet,P,P+Ray*Range,Width*.75);
+            const double T=A*(2.*I/N-1.);
+            const FVector Dir=D*FMath::Cos(T)+R*FMath::Sin(T);
+            const double Far=Range*Unit(DelveGround::WallTime(Origin,P,P+Dir*Range,Pad));
+            if(I>0)
+            {
+                const double K=ClipSpan(P,P,Last*Limit,Dir*Far,.1f);
+                const double X=Limit*K,Y=Far*K;
+                Quad(Wash,P+Last*.025,P+Last*X,P+Dir*Y,P+Dir*.025);
+                Quad(Scarlet,Edge+Last*(X-Width),Edge+Last*X,Edge+Dir*Y,Edge+Dir*(Y-Width));
+                if(Front<FMath::Min(X,Y)-Width)
+                {
+                    const double Back=Front-1.75-1.52*W;
+                    Quad(W>.82?Honey:Scarlet,Sweep+Last*Back,Sweep+Last*Front,Sweep+Dir*Front,Sweep+Dir*Back);
+                }
+            }
+            if(!Disc&&(I==0||I==N))Line(Scarlet,P,P+Dir*Far,Width*.75);
+            Last=Dir;Limit=Far;
         }
         const int32 Teeth=Disc?8:E.Threat=="lunge"?1:3;
         for(int32 I=0;I<Teeth;++I)
@@ -194,13 +248,33 @@ struct FBrush
             const double T=A*(2.*(I+.5)/Teeth-1.);
             const FVector Dir=D*FMath::Cos(T)+R*FMath::Sin(T);
             const FVector End=P+Up*.44+Dir*(Range-Width-2.);
-            Tooth(W>.82?Honey:Scarlet,End,Dir,FMath::Min(Range*.17,11.+W*9.));
+            if(DelveGround::Clear(Origin,P,End,10))
+                Tooth(W>.82?Honey:Scarlet,End,Dir,FMath::Min(Range*.17,11.+W*9.));
         }
         if(Storm)for(int32 I=0;I<4;++I)
         {
             const FVector Out=Radial(Tau*.25*I+.56*W);
             const FVector A0=P+Out*(Range*.31)+Up*.53;
-            Chip(Iris,A0,A0-Out*(.22*Range),1.45+W);
+            if(DelveGround::Clear(Origin,P,A0,3))Chip(Iris,A0,A0-Out*(.22*Range),1.45+W);
+        }
+        const bool Overlap=Storm?FVector::Dist2D(Source,Feet)<=E.Reach+FDelve::HeroSize:
+            FDelve::InArc(Source,E.Aim,Feet,FDelve::HeroSize,E.Reach,E.HalfAngle);
+        return Overlap&&DelveGround::Clear(Origin,Source,Feet,Pad);
+    }
+
+    // The outer edge stays on the hero's collider. Bright inward beats show
+    // overlap even if the hero's centre has already stepped outside a sector.
+    void Footprint(FVector Feet,bool Overlap,double Warning,double Clock)
+    {
+        const double Pulse=.5+.5*FMath::Cos(Clock*14.);
+        const FVector C=Feet+Up*3.33;
+        Circle(Overlap?Flint:Tide,C,FDelve::HeroSize,Overlap?2.65+1.84*Pulse+Warning:1.85,28);
+        if(!Overlap)return;
+        for(int32 I=0;I<4;++I)
+        {
+            const double A=I*Tau/4.;
+            Arc(Scarlet,C+Up*.19,FVector::ForwardVector,FVector::RightVector,
+                FDelve::HeroSize-5.,1.5+2.32*Pulse,A-.36,A+.36,5);
         }
     }
 
@@ -479,13 +553,15 @@ struct FBrush
         Begin(V.Centre);
         const auto& Hero=V.Game->Fighters[0];
         const bool Active=V.Phase==EDelvePhase::Fight;
+        double Warning=-1.;
         Ground(Hero.Feet,38.,Hero.Facing(),false);
         for(const auto& E:V.Enemies)
         {
             if(!E.Body||E.Body->HP<=0.f)continue;
             Ground(E.Body->Feet,E.Radius,E.Body->Facing(),Active&&E.Id==V.Focus);
-            if(Active)Danger(E);
+            if(Active&&Danger(E,Hero.Feet))Warning=FMath::Max(Warning,Unit(E.Warning));
         }
+        if(Active)Footprint(Hero.Feet,Warning>=0.,Warning,V.Clock);
         if(Active&&V.Moving)Destination(V.Destination,V.Destination-Hero.Feet,V.Clock);
         for(const auto& S:V.Game->Shots)Missile(S);
         // Reserve the beginning of each section for live hazards and weapons

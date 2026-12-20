@@ -8,6 +8,10 @@
 #include "YardArms.h"
 #include "YardAudio.h"
 #include "Passers.h"
+#include "DistrictMode.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Engine/DirectionalLight.h"
+#include "EngineUtils.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/App.h"
@@ -20,6 +24,22 @@ struct FDelveStage
     TArray<FYardCreature> Creatures;
     TMap<FName,FVector> Sockets;
     bool Failed=false;
+    TArray<TWeakObjectPtr<UDirectionalLightComponent>> Outside;
+
+    void Shelter(UWorld* World)
+    {
+        // The camera looks through the missing ceiling. Sun and moon
+        // otherwise project roofs and street furniture onto the floor.
+        auto Cover=[&](UDirectionalLightComponent* Source)
+        {
+            if(!Source||!Source->IsVisible())return;
+            Outside.Emplace(Source);
+            Source->SetVisibility(false);
+        };
+        for(TActorIterator<ADirectionalLight> It(World);It;++It)
+            Cover(::Cast<UDirectionalLightComponent>(It->GetLightComponent()));
+        if(auto* Mode=World->GetAuthGameMode<ADistrictMode>())Cover(Mode->Celestial.Lunar.Get());
+    }
 };
 
 void FDelve::Input(APlayerController& PC,FDelveInput& Frame)
@@ -47,7 +67,8 @@ void FDelve::Input(APlayerController& PC,FDelveInput& Frame)
         EKeys::F1,EKeys::P,EKeys::C,EKeys::M,EKeys::MouseScrollUp,EKeys::MouseScrollDown})
         if(Press(Key))G.UsingPad=false;
     float X=0,Y=0;
-    if(PC.GetMousePosition(X,Y))
+    const bool HasMouse=PC.GetMousePosition(X,Y);
+    if(HasMouse)
     {
         const FVector2D Pixel(X,Y);
         if(LastPixel.X>=0&&FVector2D::DistSquared(LastPixel,Pixel)>9)G.UsingPad=false;
@@ -61,6 +82,36 @@ void FDelve::Input(APlayerController& PC,FDelveInput& Frame)
     }
     Frame.Pad=G.UsingPad;
     Frame.Wheel=int32(Press(EKeys::MouseScrollUp))-int32(Press(EKeys::MouseScrollDown));
+    Frame.Adjust=Press(EKeys::F2)||Press(EKeys::Gamepad_LeftThumbstick);
+    if(Frame.Adjust){Frame.Pad=G.UsingPad=Press(EKeys::Gamepad_LeftThumbstick);return;}
+    int32 Width=0,Height=0;
+    PC.GetViewportSize(Width,Height);
+    V.Hover=NAME_None;
+    if(Tune.Open)
+    {
+        Frame.Row=int32(Press(EKeys::Down)||Press(EKeys::Gamepad_DPad_Down))-
+            int32(Press(EKeys::Up)||Press(EKeys::Gamepad_DPad_Up));
+        Frame.Nudge=int32(Press(EKeys::Right)||Press(EKeys::Gamepad_DPad_Right))-
+            int32(Press(EKeys::Left)||Press(EKeys::Gamepad_DPad_Left))+Frame.Wheel;
+        Frame.Default=Press(EKeys::R)||Press(EKeys::Gamepad_FaceButton_Left);
+        Frame.Adjust=Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Right);
+        if(HasMouse&&!Frame.Pad)
+        {
+            const bool Click=Press(EKeys::LeftMouseButton);
+            const auto Point=Tune.Pick(Width,Height,X,Y);
+            if(Click||Frame.Wheel)
+            {
+                if(Click)MouseCaptured=true;
+                if(Point.Row==FDelveTuning::Done)Frame.Adjust=true;
+                else if(Point.Row==FDelveTuning::Reset)Frame.Default=true;
+                else if(Point.Row>=0){Frame.PickRow=Point.Row;if(Click)Frame.Nudge=Point.Side;}
+            }
+        }
+        if(Press(EKeys::P))G.Portuguese=!G.Portuguese;
+        return;
+    }
+    if(!Held(EKeys::LeftMouseButton))MouseCaptured=false;
+    if(HasMouse&&!Frame.Pad)V.Hover=DelveHUD::Pick(V,Width,Height,X,Y);
     Frame.Camera=Press(EKeys::C)||Press(EKeys::Gamepad_RightThumbstick);
     Frame.Help=Press(EKeys::F1)||Press(EKeys::Gamepad_Special_Left);
     Frame.Go=Press(EKeys::F)||Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Top);
@@ -78,6 +129,30 @@ void FDelve::Input(APlayerController& PC,FDelveInput& Frame)
     else if(Press(EKeys::Three)||Press(EKeys::Gamepad_DPad_Right))Frame.Press=H.Spells[2];
     else if(Press(EKeys::RightMouseButton)||Press(EKeys::Gamepad_RightShoulder))Frame.Press="heavy";
     else if(Press(EKeys::LeftMouseButton)||Press(EKeys::Gamepad_RightTrigger))Frame.Press="light";
+    if(Press(EKeys::LeftMouseButton)&&!V.Hover.IsNone())
+    {
+        MouseCaptured=true;
+        const auto Key=V.Hover;
+        Frame.Press=NAME_None;
+        if(Key=="previous")Frame.Weapon=-1;
+        else if(Key=="next")Frame.Weapon=1;
+        else if(Key=="mode")Frame.Mode=1;
+        else if(Key=="go")Frame.Go=true;
+        else if(Key=="help")Frame.Help=true;
+        else if(Key=="lang")G.Portuguese=!G.Portuguese;
+        else if(Key=="city")G.Leave();
+        else if(Key=="red")Frame.Press="red";
+        else if(Key=="slot1"||Key=="slot2"||Key=="slot3")
+            Frame.Press=H.Spells[Key=="slot1"?0:Key=="slot2"?1:2];
+    }
+    if(MouseCaptured)
+    {
+        // A spell clicked on the bar should aim at the last target, not
+        // the ground under the icon. Never turn a button into a move order.
+        Frame.Hold=false;
+        Frame.Pointer=false;
+        if(auto* Target=Find(V.Focus))Frame.Stick=(Target->Body.Feet-H.Feet).GetSafeNormal2D();
+    }
     if(Press(EKeys::P))G.Portuguese=!G.Portuguese;
     if(Press(EKeys::M))
     {
@@ -160,12 +235,16 @@ void FDelve::Pose(APassers& Cast,float Dt)
     if(!Stage)Stage=MakeShared<FDelveStage>();
     auto& Set=*Stage;
     if(Set.Failed)return;
-    if(!Set.Hall.Ready()&&!Set.Hall.Begin(Cast,V.Centre))
+    if(!Set.Hall.Ready())
     {
-        Set.Failed=true;
-        UE_LOG(LogTemp,Error,TEXT("REGIA Bell Vault could not build the cutaway hall"));
-        G.Leave();
-        return;
+        if(!Set.Hall.Begin(Cast,V.Centre))
+        {
+            Set.Failed=true;
+            UE_LOG(LogTemp,Error,TEXT("REGIA Bell Vault could not build the cutaway hall"));
+            G.Leave();
+            return;
+        }
+        Set.Shelter(Cast.GetWorld());
     }
     const float Motion=FMath::Min(VisualStep,Dt);
     Set.Hall.Update(G.Clock,V.Phase==EDelvePhase::Offer,V.Boss,V.Phase==EDelvePhase::Won);
@@ -188,6 +267,7 @@ void FDelve::Pose(APassers& Cast,float Dt)
 
 void FDelve::Draw(AHUD& Hud,UCanvas& Canvas) const
 {
+    if(Tune.Open){Tune.Draw(Hud,Canvas,V);return;}
     DelveMarks::Draw(Hud,Canvas,V);
     DelveHUD::Draw(Hud,Canvas,V);
 }
@@ -197,6 +277,7 @@ void FDelve::Release()
     if(Stage)
     {
         for(auto& C:Stage->Creatures)C.Release();
+        for(auto& Source:Stage->Outside)if(Source.IsValid())Source->SetVisibility(true);
         Stage->FX.Release();Stage->Hall.Release();Stage->Sound.Release();Stage.Reset();
     }
 }

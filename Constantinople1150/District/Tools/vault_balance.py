@@ -1,0 +1,129 @@
+"""Compare two complete Bell Vault walks, independent of locale and rendering."""
+from __future__ import annotations
+
+import argparse
+from dataclasses import asdict, dataclass
+import json
+import re
+import statistics
+
+from yard_balance import find_report
+
+MODES = ('Passage', 'Solo', 'Pack')
+TARGETS = (6, 1, 8)
+WEAPONS = ('sword', 'axe', 'longsword', 'mace', 'staff', 'spear', 'bow', 'longbow',
+           'crossbow', 'emberblade', 'froststaff')
+RUN = re.compile(r'vault run mode=([012]) weapon=(\w+) phase=([1234]) hp=(\d+) '
+                 r'time=(\d{1,2}\.\d{2}) damage=(\d+) hits=(\d+) kills=(\d+) '
+                 r'chain=(\d+) parries=(\d+) attacks=(\d+) casts=(\d+)')
+TOTAL = re.compile(r'Bell Vault checks=([1-9]\d*) pass=1 live=(\d+) won=(\d+)')
+KEYS = tuple((mode, weapon) for weapon in WEAPONS for mode in MODES)
+
+
+@dataclass(frozen=True)
+class Trial:
+    outcome: str
+    seconds: float
+    hp: int
+    damage: int
+    contacts: int
+    kills: int
+    chain: int
+    parries: int
+    attacks: int
+    casts: int
+
+
+def parse(text: str) -> dict[tuple[str, str], Trial]:
+    lines = text.strip().splitlines()
+    if not lines or lines[-1] != 'success=1' or sum(x.startswith('success=') for x in lines) != 1:
+        raise ValueError('Expected a single completed Unreal Check.')
+    rows = {}
+    total = None
+    for line in lines:
+        if line.startswith('FAILED'):
+            raise ValueError(line)
+        if line.startswith('Bell Vault checks='):
+            match = TOTAL.fullmatch(line)
+            if not match or total is not None:
+                raise ValueError('Missing or duplicate Bell Vault totals.')
+            _, live, won = map(int, match.groups())
+            total = live, won
+        if not line.startswith('vault run '):
+            continue
+        match = RUN.fullmatch(line.casefold())
+        if not match:
+            raise ValueError(f'Malformed trial {line!r}.')
+        mode, weapon, phase, hp, seconds, *rest = match.groups()
+        key = MODES[int(mode)], weapon
+        trial = Trial({'1': 'timed out', '2': 'at bell', '3': 'won', '4': 'fell'}[phase],
+                      float(seconds), int(hp), *map(int, rest))
+        if (key in rows or key not in KEYS or not 0 < trial.seconds <= 45.01
+                or not 0 < trial.chain <= trial.contacts or not trial.attacks or not trial.damage
+                or trial.kills > TARGETS[int(mode)] or trial.kills > trial.contacts
+                or (trial.outcome == 'won' and trial.kills != TARGETS[int(mode)])
+                or (phase == '2' and (mode != '0' or trial.kills != 5))
+                or (phase == '4') != (trial.hp == 0)):
+            raise ValueError(f'Unknown, duplicate or inconsistent trial {line!r}.')
+        rows[key] = trial
+    if rows.keys() != set(KEYS) or total != (len(KEYS), sum(t.outcome == 'won' for t in rows.values())):
+        raise ValueError('Expected all 33 distinct trials and matching native victory totals.')
+    return rows
+
+
+def compare(rows, before=None):
+    table = []
+    for mode, weapon in KEYS:
+        now = rows[mode, weapon]
+        data = {'mode': mode, 'weapon': weapon, **asdict(now)}
+        if before is not None:
+            prior = before[mode, weapon]
+            data['before_outcome'] = prior.outcome
+            data['change_seconds'] = (round(now.seconds - prior.seconds, 2)
+                                      if now.outcome == prior.outcome == 'won' else None)
+        table.append(data)
+    return table
+
+
+def describe(rows, before=None):
+    print('Bell Vault    One automated control policy, fixed encounters')
+    print('Weapon            Passage          Solo           Pack')
+    values = compare(rows, before)
+    for weapon in WEAPONS:
+        cells = []
+        for row in values:
+            if row['weapon'] != weapon:
+                continue
+            cell = f"{row['seconds']:.2f}s" if row['outcome'] == 'won' else row['outcome']
+            if row.get('change_seconds') is not None:
+                cell += f" {row['change_seconds']:+.2f}"
+            cells.append(f'{cell:>15}')
+        print(f'{weapon:<11}', *cells)
+    for mode in MODES:
+        wins = [rows[mode, weapon].seconds for weapon in WEAPONS if rows[mode, weapon].outcome == 'won']
+        typical = f'{statistics.median(wins):.2f}s median' if wins else 'no successful times'
+        print(f'{mode:<10} {len(wins):>2}/{len(WEAPONS)} won    {typical}')
+    print('Time counts combat steps and excludes impact pauses and the walk to the bell.')
+    if before is not None:
+        print('Signed changes in seconds compare wins only. Negative means faster.')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--group', help='Yard Check group. Defaults to the latest result.')
+    parser.add_argument('--before', help='Earlier Check group using the same player policy.')
+    parser.add_argument('--json', action='store_true', help='Return every trial including hit and cast counts.')
+    args = parser.parse_args()
+    try:
+        rows = parse(find_report(args.group).read_text(encoding='utf-8-sig'))
+        before = parse(find_report(args.before).read_text(encoding='utf-8-sig')) if args.before else None
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
+    if args.json:
+        print(json.dumps(compare(rows, before), indent=2))
+    else:
+        describe(rows, before)
+
+
+if __name__ == '__main__':
+    main()

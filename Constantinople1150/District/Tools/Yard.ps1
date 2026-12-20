@@ -6,6 +6,7 @@ param(
         'Arrival','Nave','Gold','Senate','Chalke','Dusk','Map','Market','Well','Bakery','Pottery','City','Journal','TestKnot',
         'Balance','Knot','Reading','TestBench','Study','Weaver','Triumph','Fitting','Headland','Court','TestGalata',
         'TestHunt','Ferryman','Sentinel','Gryphon','Basilisk','Archer','Hound','Fare','Keeper','Lion',
+        'TestVault','Vault','VaultSolo','VaultPack',
         'Landfall','TestArrival','TestReturning','Collection','TestCollection','TheBell','TestChapter','Valley','TestPause','TestWarnings','TestCampaign','TestInterface','TestLoadout','TestSteps','TestArchive','TestShowroom')]
     [string]$Shot='Check',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group=('Yard'+(Get-Date -Format 'yyyyMMddHHmmss')),
@@ -18,6 +19,8 @@ param(
     [ValidateRange(360,4320)][int]$Height=1080,
     [string]$Engine='C:\Program Files\Epic Games\UE_5.9',
     [string]$Windows,
+    [ValidateSet('sword','axe','longsword','mace','staff','spear','bow','longbow','crossbow','emberblade','froststaff')]
+    [string]$VaultWeapon,
     [ValidateSet('Player','Ringside','Contact')][string]$View='Player',
     [switch]$Night,[switch]$Clean,[switch]$Mix,[switch]$Portuguese,[switch]$SystemFont,[switch]$LogicOnly,
     [switch]$ThroughLauncher,[switch]$MeetAtWell,[switch]$FirstHill
@@ -35,6 +38,11 @@ if($Shot -eq 'Fare' -and $Frames -lt 60){$Frames=60}
 if($Shot -eq 'TestBench' -and $Frames -lt 420){$Frames=420}
 if($Shot -eq 'TestGalata' -and $Frames -lt 180){$Frames=180}
 if($Shot -eq 'TestHunt' -and $Frames -lt 666){$Frames=666}
+$vault=$Shot -in 'Vault','VaultSolo','VaultPack','TestVault'
+if($VaultWeapon -and $Shot -notin 'Vault','VaultSolo','VaultPack'){throw 'Select a Vault film to change the weapon.'}
+if($Shot -eq 'TestVault'){$Frames=1080}
+if($vault -and $Frames -eq 1){$Frames=840}
+if($vault -and ($Frames -lt 120 -or $Frames -gt 3600)){throw 'Vault films require 120 to 3600 frames.'}
 if($Shot -eq 'Landfall'){$Frames=1140}
 if($Shot -in 'TestArrival','TestReturning'){$Frames=300}
 if($Shot -eq 'Collection'){$Frames=1056}
@@ -64,8 +72,8 @@ if($Shot -eq 'TestCampaign'){
     if($Clean -or $Mix){throw 'The campaign test observes the normal HUD and uses separate scene clocks. Omit -Clean and -Mix.'}
 }
 if($Frames -gt 3600 -and $Shot -ne 'TestCampaign'){throw 'Only the continuous campaign test can exceed 3600 frames.'}
-if($LogicOnly -and ($Shot -notin 'TestChapter','Valley','TestPause','TestCampaign' -or !$Windows -or $Mix)){
-    throw 'Use -LogicOnly with a packaged -Windows build, TestCampaign, TestChapter, TestPause or Valley, and no audio mix.'
+if($LogicOnly -and ((!$vault -and ($Shot -notin 'TestChapter','Valley','TestPause','TestCampaign' -or !$Windows)) -or $Mix)){
+    throw 'Use -LogicOnly with a Vault take or packaged TestCampaign, TestChapter, TestPause or Valley, and no audio mix.'
 }
 if($Shot -in $quarries -and $Frames -lt 150){$Frames=150}
 if($Shot -eq 'Fitting' -and $Frames -lt 150){$Frames=150}
@@ -116,6 +124,8 @@ if($Style){$flags+="-RegiaStyle=$Style"}
 if($Samples){$flags+="-YardSamples=$Samples"}
 if($Steps){$flags+="-YardSteps=$Steps"}
 if($Shot -eq 'TestWarnings'){$flags+='-NoYardSave'}
+if($vault){$flags+='-NoYardSave'}
+if($VaultWeapon){$flags+="-VaultWeapon=$VaultWeapon"}
 if($Windows){
     $cwd=(Resolve-Path -LiteralPath $Windows).Path
     if($ThroughLauncher){
@@ -240,6 +250,26 @@ if($Shot -eq 'Check'){
         Knot='3D evidence Knot'
     }
     if($Shot -in $quarries){$lastAction[$Shot]="hunt $Shot"}
+    if($vault){
+        $lastAction[$Shot]='vault encounter'
+        $log=Get-Content -LiteralPath "$dest/result.txt" -Encoding UTF8
+        $rows=@($log -match '^vault \d+ ')
+        if($rows.Count -ne $Frames -or $rows[-1] -notmatch ('^vault '+($Frames-1)+' ') -or
+            !($log -match '^event \d+ \d+ (hit|crit) ') -or !($log -match '^event \d+ \d+ kill ')){
+            throw 'Incomplete vault input and contact evidence.'
+        }
+        if($VaultWeapon -and $rows[0].Split(' ')[4] -ne $VaultWeapon){throw 'Wrong starting weapon.'}
+        if($Shot -eq 'TestVault'){
+            $milestones=@($log|ForEach-Object {if($_ -match '^PASS (\d+) vault '){$Matches[1]}})
+            if(($milestones -join ',') -ne '0,12,20,39,47,55,58,63,65' -or
+                !($log -match '^phase \d+ 2 kills=5 iron=1$') -or !($log -match '^phase \d+ 3 kills=6 iron=2$')){
+                throw 'Check the vault controls, room reward and Keeper result.'
+            }
+        }
+        if(!(Test-Path -LiteralPath "$dest/Yard.wav") -or (Get-Item -LiteralPath "$dest/Yard.wav").Length -le 44){
+            throw 'Vault combat audio missing.'
+        }
+    }
     if($Shot -eq 'TestCampaign'){
         if($FirstHill){$lastAction[$Shot]='First Hill local case'}
         $failure='guidance'

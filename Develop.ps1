@@ -4,7 +4,7 @@
 param(
     [Parameter(Position=0)]
     [ValidateSet('Menu','Shell','Doctor','Access','Sync','AgentCheck','CheckStoryText','CheckChapter','Interface','Verify','City','Study','Geometry','Master',
-                 'Import','Editor','Play','Yard','Hunt','Crossing','Arrival','Chapter','Gallery','CheckYard','Balance','HuntBalance','Strikes','Film','Compile','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG',
+                 'Import','Editor','Play','Yard','Hunt','Crossing','Vault','VaultBalance','Arrival','Chapter','Gallery','CheckYard','Balance','HuntBalance','Strikes','Film','Compile','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG',
                   'RPG','Workshop','Story','Grade','Rehearse','Street','Basket','Playtest','Courier','Letters','Loom','Staff','WalkData','Faces','Water')]
     [string]$Action='Menu',
     [string]$Engine=$env:UE_5_9,
@@ -24,6 +24,9 @@ param(
     [ValidateSet('Player','Ringside','Contact')][string]$View='Player',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$FromTake,
     [string]$Windows,
+    [ValidateSet('Passage','Solo','Pack')][string]$VaultMode='Passage',
+    [ValidateSet('sword','axe','longsword','mace','staff','spear','bow','longbow','crossbow','emberblade','froststaff')]
+    [string]$VaultWeapon='sword',
     [switch]$Portuguese,
     [switch]$Record,
     [switch]$KeepCast,
@@ -199,10 +202,11 @@ if ($Action -eq 'Menu') {
     Write-Host 'F  Record a duel     W  Weapon timings from TestGear'
     Write-Host 'H  Hunt              B in town opens the yard. Use J for the journal or F7 in the yard to study combat.'
     Write-Host 'G  The Last Crossing   Spar with both guardians or switch to a single fight with C.'
+    Write-Host 'K  The Bell Vault      First Hill combat prototype. F2 adjusts combat for this visit.'
     Write-Host 'L  Land at Mangana and choose a character    V  Study all 44 equipment models'
     Write-Host 'T  Preview The Bell Below in the Upper Lykos Valley without changing your save.'
     Write-Host '   See DEVELOPMENT.md for the separate Chronicle prototype.'
-    $menu=@{ '1'='City'; '2'='Verify'; '3'='Code'; '4'='Geometry'; '5'='Import'; 'L'='Arrival'; 'T'='Chapter'; 'V'='Gallery';
+    $menu=@{ '1'='City'; '2'='Verify'; '3'='Code'; '4'='Geometry'; '5'='Import'; 'L'='Arrival'; 'T'='Chapter'; 'V'='Gallery'; 'K'='Vault';
              '6'='Play'; '7'='Editor'; '8'='Master'; '9'='Doctor';
              'P'='Compile'; 'C'='CheckYard'; 'R'='Yard'; 'H'='Hunt'; 'G'='Crossing'; 'S'='Sync'; 'A'='Access'; 'D'='Balance'; 'F'='Film'; 'W'='Strikes' }
     $selected=Read-Host 'Choose an option, or press Enter to close'
@@ -214,7 +218,8 @@ $packagedCheck=$Action -eq 'CheckYard' -and $Windows
 if (!$packagedCheck -and $Action -in 'Import','Editor','Play','Yard','Hunt','Crossing','Arrival','Chapter','Gallery','CheckYard','Compile','Review','Build','Package' -and !$editorRoot) {
     throw 'Install UE 5.9 in Epic Games Launcher or pass -Engine with a complete UE 5.9 directory.'
 }
-if (!$packagedCheck -and $Action -in 'Play','Yard','Hunt','Crossing','Arrival','Chapter','Gallery','CheckYard','Editor','Review' -and !(Test-Path -LiteralPath "$district\Content\OldCity\HagiaSophia.umap")) {
+$requiredMap=if($Action -eq 'CheckYard' -and $Map -eq 'first-hill'){'FirstHill'}else{'HagiaSophia'}
+if (!$packagedCheck -and $Action -in 'Play','Yard','Hunt','Crossing','Arrival','Chapter','Gallery','CheckYard','Editor','Review' -and !(Test-Path -LiteralPath "$district\Content\OldCity\$requiredMap.umap")) {
     throw 'The map has not been imported. Run Develop.cmd Geometry, then Develop.cmd Import.'
 }
 switch ($Action) {
@@ -321,12 +326,35 @@ switch ($Action) {
     'Review' { & "$district\Tools\Run.ps1" Review -Engine $editorRoot -Route $Route -GroundOnly:$GroundOnly -CheckCrowd }
     'Compile' { & "$district\Tools\Run.ps1" Build -Engine $editorRoot }
     'CheckYard' {
-        $review=@{Shot='Check'}
+        $review=@{Shot='Check';FirstHill=($Map -eq 'first-hill')}
         if($Windows){$review.Windows=$Windows}else{$review.Engine=$editorRoot}
         if ($Name) { $review.Group=$Name }
         & "$district\Tools\Yard.ps1" @review
     }
-    { $_ -in 'Balance','HuntBalance','Strikes' } {
+    'Vault' {
+        $language=if($Portuguese){'PT'}else{'EN'}
+        $privateProfiles=Join-Path $work 'VaultProfiles'
+        if($Windows){
+            & "$district\Tools\BellVault.ps1" -Windows $Windows -Mode $VaultMode -Weapon $VaultWeapon -Language $language -Profiles $privateProfiles -DryRun:$NoOpen
+        }else{
+            if(!$editorRoot){throw 'Supply -Windows for a First Hill development package or -Engine for UE 5.9.'}
+            if(!(Test-Path -LiteralPath "$district\Content\OldCity\FirstHill.umap")){
+                throw 'Import First Hill with District\Tools\Run.ps1 Import -FirstHill, or use -Windows with a Bell Vault package.'
+            }
+            $userDir=Join-Path $privateProfiles ('Run-'+[guid]::NewGuid().ToString('N'))
+            $flags=@(('"{0}\Regia.uproject"' -f $district),'/Game/OldCity/FirstHill','-game','-NoP4','-NoSplash','-NoLiveCoding',
+                '-DisablePlugins=AndroidFileServer','-NoZenAutoLaunch','-DDC=(InstalledEnginePak,Local)',
+                ('"-LocalDataCachePath={0}\DerivedDataCache"' -f $district),('-UserDir="'+$userDir+'"'),
+                '-BellVault',"-VaultMode=$VaultMode","-VaultWeapon=$VaultWeapon",'-NoYardSave','-DistrictWalk',
+                "-$language",'-windowed','-ResX=1600','-ResY=900')
+            if($NoOpen){Write-Output ($flags -join ' ')}
+            else{
+                New-Item -ItemType Directory -Path $userDir -ErrorAction Stop|Out-Null
+                Start-Process -FilePath "$editorRoot\Engine\Binaries\Win64\UnrealEditor.exe" -ArgumentList $flags
+            }
+        }
+    }
+    { $_ -in 'Balance','HuntBalance','VaultBalance','Strikes' } {
         if ($Action -eq 'Strikes' -and $Record) {
             if (!$Name) { $Name='Strikes'+(Get-Date -Format yyyyMMddHHmmss) }
             $capture=@{Group=$Name;Shot='TestGear';Frames=660;Step=10}
@@ -337,8 +365,9 @@ switch ($Action) {
         } elseif ($Windows) {
             throw 'Use Strikes -Record -Windows for a fresh exercise or -Name to read one.'
         }
-        $report=@{Balance='yard_balance.py'; HuntBalance='yard_hunt_balance.py'; Strikes='yard_strikes.py'}[$Action]
+        $report=@{Balance='yard_balance.py'; HuntBalance='yard_hunt_balance.py'; VaultBalance='vault_balance.py'; Strikes='yard_strikes.py'}[$Action]
         $params=@("$district\Tools\$report")
+        if($Json -and $Action -eq 'VaultBalance'){$params+='--json'}
         if ($Name) { $params+="--group=$Name" }
         if ($Before) { $params+="--before=$Before" }
         Invoke-RegiaPython $params
@@ -428,4 +457,4 @@ switch ($Action) {
     }
     'Code' { Invoke-RegiaCommand 'code.cmd' @('--new-window',$repo) }
 }
-if ($interactive -and $Action -notin 'City','Editor','Play','Yard','Hunt','Crossing','Arrival','Chapter','Gallery','Code') { Read-Host 'Press Enter to close' | Out-Null }
+if ($interactive -and $Action -notin 'City','Editor','Play','Yard','Hunt','Crossing','Vault','Arrival','Chapter','Gallery','Code') { Read-Host 'Press Enter to close' | Out-Null }

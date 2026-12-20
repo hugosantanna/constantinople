@@ -16,9 +16,10 @@ void FDelve::Warn(FDelveFoe& E,FName Kind)
         F.Stats.Reach+(Slam?37.f:0.f);
     W.HalfAngle=Storm?180:Bow?0:Lunge?17:Slam?(W.Boss?116:80):Dog?46:58;
     const float Base=Storm?1.07f:Bow?.82f:Lunge?.66f:Slam?.83f:Dog?.43f:.51f;
-    const float Contact=Base*(Awake?.87f:1.f)*(F.Effects.FindRef("frost")>0?1.24f:1.f);
+    const float Contact=Base*(Awake?.87f:1.f)*(F.Effects.FindRef("frost")>0?1.24f:1.f)*Tune.Wind*.01f;
     Action(F,Storm?"cast":Slam||Lunge?"heavy":"light",Contact+(Slam?.495f:.34f),Contact,W.Aim);
     if(Storm)F.Action.Spell="storm";
+    F.Action.Power=Tune.Force*.01f;
     F.Action.Target=W.Target;
     F.GuardTime=F.Draw=0;
     Pulse("tell",Kind,W.Id,0,F.Feet,Contact,W.Aim,W.Reach,W.HalfAngle);
@@ -37,7 +38,7 @@ void FDelve::Resolve(FDelveFoe& E)
         F.Creature=="hound"?1.17f:1.41f)+.062f*((E.Pattern+W.Id)%4);
     if(Kind=="arrow")
     {
-        Launch(W.Id,"bow",NAME_None,F.Feet+FVector(0,0,108),W.Aim,885,F.Stats.Damage,10);
+        Launch(W.Id,"bow",NAME_None,F.Feet+FVector(0,0,108),W.Aim,885,F.Stats.Damage*F.Action.Power,10);
         return;
     }
     if(Storm)
@@ -45,7 +46,7 @@ void FDelve::Resolve(FDelveFoe& E)
         Pulse("landing","shock",W.Id,0,W.Target,0,W.Aim,W.Reach);
         if(FVector::Dist2D(W.Target,H.Feet)<=W.Reach+HeroSize&&
             DelveGround::Clear(V.Centre,W.Target,H.Feet,2))
-            Hurt(E,"shock",F.Stats.Damage*1.13f,true,true);
+            Hurt(E,"shock",F.Stats.Damage*F.Action.Power*1.13f,true,true);
         return;
     }
     const FName Type=F.Creature=="ferryman"?FName("pierce"):
@@ -61,7 +62,7 @@ void FDelve::Resolve(FDelveFoe& E)
         Pulse("landing",Type,W.Id,0,At,0,W.Aim,97);
     }
     if(Lunge)F.Impulse+=W.Aim*(F.Creature=="hound"?1640:1080);
-    if(Land)Hurt(E,Type,F.Stats.Damage*(Slam?1.45f:Lunge?1.22f:1.f),Slam||Lunge);
+    if(Land)Hurt(E,Type,F.Stats.Damage*F.Action.Power*(Slam?1.45f:Lunge?1.22f:1.f),Slam||Lunge);
 }
 
 void FDelve::Brain(FDelveFoe& E,float Dt)
@@ -156,11 +157,13 @@ void FDelve::Brain(FDelveFoe& E,float Dt)
     Move(F,Direction*FMath::Min(Travel/Dt,Rate),W.Radius,Dt);
 }
 
-void FDelve::Hurt(FDelveFoe& E,FName Type,float Damage,bool Heavy,bool Circle)
+void FDelve::Hurt(FDelveFoe& E,FName Type,float Damage,bool Heavy,bool Circle,FVector HitDirection)
 {
     auto& H=G.Fighters[0];auto& F=E.Body;
     const int32 Id=E.Info.Id;
-    const FVector Dir=(H.Feet-F.Feet).GetSafeNormal2D();
+    // An arrow can outlive its shooter or arrive after the archer has
+    // circled the shield. Its line of travel determines the impact.
+    const FVector Dir=HitDirection.IsNearlyZero()?(H.Feet-F.Feet).GetSafeNormal2D():HitDirection;
     const FVector At=H.Feet+FVector(0,0,101);
     if(H.Invulnerable>0)
     {

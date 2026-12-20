@@ -133,6 +133,11 @@ bool FRegiaPause::Handle(ADistrictMode& Mode,AVisitor& Visitor,APlayerController
     if(!Open)
     {
         if((!Esc&&!Menu)||Mode.bInBackground)return false;
+        if(Esc&&Mode.Yard&&Mode.Yard->Vault&&Mode.Yard->Vault->CloseOverlay())
+        {
+            AwaitRelease=true;PC.FlushPressedKeys();
+            return true;
+        }
         // Give an open subview one Back press before opening the pause screen.
         const bool InChapter=Mode.Chapter&&Mode.Chapter->Active;
         if(InChapter&&Mode.bMap)return false;

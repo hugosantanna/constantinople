@@ -1,5 +1,6 @@
 #pragma once
 #include "DelveView.h"
+#include "DelveTuning.h"
 
 // One frame of player intent. Native input, film and headless walks share
 // the same movement, aim, latency and action queue. All positions are world cm.
@@ -10,6 +11,8 @@ struct FDelveInput
     FName Press;
     bool Pointer=false,Pad=false,Hold=false,Block=false,Plant=false;
     bool Go=false,Help=false,Camera=false;
+    bool Adjust=false,Default=false;
+    int32 Row=0,Nudge=0,PickRow=INDEX_NONE;
     int32 Weapon=0,Mode=0,Wheel=0;
 };
 
@@ -31,29 +34,34 @@ struct FDelve
     void Begin(EDelveMode Mode,FName Weapon);
     void Tick(APlayerController& PC,float Dt,float Aspect);
     void Play(const FDelveInput& Frame,float Dt,float Aspect=16.f/9.f);
+    void Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,FString& Report);
     void Suspend();
+    bool CloseOverlay();
     void Pose(APassers& Cast,float Dt);
     void Draw(AHUD& Hud,UCanvas& Canvas) const;
     void Release();
     static bool Verify(FString& Report);
     const FDelveView& Read() const {return V;}
     static EDelveMode Option(const FString& Text);
+    static constexpr float HeroSize=34.f;
+    static bool InArc(const FVector& From,const FVector& Direction,const FVector& At,
+        float Radius,float Reach,float HalfAngle);
 
 private:
     FYard& G;
     FDelveView V;
+    FDelveTuning Tune;
     TArray<FDelveFoe> Foes;
     TSharedPtr<FDelveStage> Stage;
     FDelveInput Keys;
     FName Queue;
     int32 Chase=INDEX_NONE,Serial=0,Camera=0;
-    bool Repeat=false,Ground=false,Stalled=false,WaitRelease=false;
+    bool Repeat=false,Ground=false,Stalled=false,WaitRelease=false,MouseCaptured=false;
     bool Follow=false,Counter=false,Finisher=false;
     float Buffer=0,Slow=0,Shake=0,Message=0,StunGate=0;
     float Pitch=54,Zoom=.45f,VisualStep=0;
     FVector Pivot=FVector::ZeroVector,FocusPoint=FVector::ZeroVector;
     FVector2D LastPixel=FVector2D(-1,-1);
-    static constexpr float HeroSize=34.f;
     static constexpr float FixedStep=1.f/120.f;
 
     void Reset(EDelveMode Mode,FName Weapon);
@@ -70,6 +78,7 @@ private:
     void Audio(float Dt);
     void Input(APlayerController& PC,FDelveInput& Frame);
     void Listen(const FDelveInput& Frame);
+    FDelveInput Pilot(bool ReturnHome) const;
     void Cancel();
     FDelveFoe* Find(int32 Id);
     int32 Pick() const;
@@ -83,7 +92,8 @@ private:
     void Arrows(float Dt);
     void Hit(FDelveFoe& Enemy,FName Type,float Raw,float Pierce,float Force,const FVector& Direction,
         bool Critical=false,bool Dot=false);
-    void Hurt(FDelveFoe& Source,FName Type,float Damage,bool Heavy,bool Circle=false);
+    void Hurt(FDelveFoe& Source,FName Type,float Damage,bool Heavy,bool Circle=false,
+        FVector HitDirection=FVector::ZeroVector);
     void Brain(FDelveFoe& Enemy,float Dt);
     void Warn(FDelveFoe& Enemy,FName Kind);
     void Resolve(FDelveFoe& Enemy);
@@ -91,7 +101,5 @@ private:
     void Move(FYardFighter& F,const FVector& Velocity,float Radius,float Dt);
     static void Action(FYardFighter& F,FName Kind,float Duration,float Contact,FVector Heading);
     static bool Advance(FYardFighter& F,float Dt);
-    static bool InArc(const FVector& From,const FVector& Direction,const FVector& At,
-        float Radius,float Reach,float HalfAngle);
     static bool Ranged(FName Weapon);
 };

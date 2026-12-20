@@ -40,5 +40,7 @@ struct FDelveView
     float Evade=0,EvadeMax=.65f,Flask=0,FlaskMax=5.f;
     int32 Flasks=2,Focus=INDEX_NONE,Combo=0,BestCombo=0,Kills=0,Iron=0,Alive=0;
     int32 Near=0; // 1 exit, 2 bell, 0 neither
+    FName Hover;
+    int32 Numbers=2; // 0 off, 1 critical and incoming, 2 all
     FString Notice;
 };
