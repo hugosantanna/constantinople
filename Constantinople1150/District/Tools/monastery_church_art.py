@@ -174,6 +174,7 @@ def chancel(p,b):
                         star(t,.311*u,.102,z,.064)
     for w,h,z,m in ((6.774,.138,2.431,STONE),(6.811,.055,2.57,'Verde'),(6.936,.091,2.628,STONE)):
         f.box(m,0,0,z,w,.342,h,.01)
+    q.box('Collision',0,0,2.431,6.934,.341,.288)
     f.arch(STONE,0,0,2.701,1.089,.237,.136,n=24,rise=.475)
     f.arch(GILT,0,.112,2.701,1.119,.049,.048,n=24,rise=.5)
     cross(f,0,0,3.605,.655)
@@ -220,6 +221,7 @@ def ciborium(p,b):
             if j<4:
                 star(t,v[0][0],1.303,v[0][2]-.126,.081)
         t.beam('Bronze',(-1.147,1.147,2.669),(1.147,1.147,2.669),.064,.081)
+    q.box('Collision',0,0,2.625,2.559,2.559,1.057)
     f.round(GILT,0,0,4.341,.122,n=16)
     cross(f.sub(a=90),0,0,4.822,.596)
     # Top of the holy table and the stones beneath its cloth.
@@ -328,7 +330,7 @@ def contents():
     finish(p,b)
     p=frame('ChurchLightwork',df=False,cast=False).sub(z=NAOS)
     lighting(p)
-    finish(p,limit=88.)
+    finish(p,limit=65.)
     p=frame('ChurchPavement',df=False,cast=False).sub(z=NAOS)
     wheels(p)
     finish(p)
