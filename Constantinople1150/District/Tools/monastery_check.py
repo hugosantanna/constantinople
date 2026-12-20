@@ -1,0 +1,100 @@
+"""Check the three-dimensional Mangana walk in the First Hill overlay."""
+from argparse import ArgumentParser
+import json
+
+import numpy as np
+from campaign_life import sample
+from monastery_site import ORIGIN, point, COURT, UPPER
+from monastery_vaults import DESCENT, LOWER, WATER_WALK, CRYPT, CISTERN, SOUTH
+from sight import Probe
+import stonework as sw
+
+
+def paths():
+    return {
+        'ClosedWing':DESCENT+LOWER[1:], 'Reservoir':WATER_WALK,
+        'WestStair':((-44.4,0.,0.),(-50.,0.,UPPER),(-53.,0.,UPPER)),
+        'WineStair':((-75.,19.60,0.),(-75.,14.,UPPER),(-75.,12.25,UPPER))
+    }
+
+
+def walk(view,name,route,visual):
+    pos=sample(np.asarray(route),.065)
+    pts=np.stack(point(*pos.T),axis=-1)
+    down,hit=view.cast(pts+[0,0,.371],(0.,0.,-1.))
+    err=np.abs(down-.371)
+    j=err.argmax()
+    # Treads sit above the walkable incline by at most a riser.
+    if err[j]>(.184 if visual else .119):
+        raise ValueError(('floor',name,pos[j],err[j],view.names[hit[j]]))
+    up,hit=view.cast(pts+[0.,0.,.248],[0.,0.,1.])
+    i=up.argmin()
+    if up[i]<1.8:
+        raise ValueError(('lintel',name,pos[i],up[i],view.names[hit[i]]))
+    t=np.arange(32)*np.pi/16.
+    dirs=np.c_[np.cos(t),np.sin(t),np.zeros_like(t)]
+    gap=999.
+    for h in (.431,1.08,1.714):
+        radius,hit=view.cast((pts+[0.,0.,h])[:,None,:],dirs)
+        j,k=np.unravel_index(radius.argmin(),radius.shape)
+        gap=min(gap,float(radius[j,k]))
+        if gap<.35:
+            raise ValueError(('width',name,pos[j],h,gap,view.names[hit[j,k]]))
+    return dict(samples=len(pts),step=round(float(err.max()),4),
+                overhead=None if up[i]>1e6 else round(float(up[i])+.248,3),radius=round(gap,3))
+
+
+def vaults(probe):
+    a,t=np.mgrid[1.:90.:.8,-180.:180.:.69]
+    elev,az=np.deg2rad(a),np.deg2rad(t)
+    dx,dy,dz=np.cos(az)*np.cos(elev),np.sin(az)*np.cos(elev),np.sin(elev)
+    rays=np.stack((ORIGIN.c*dx-ORIGIN.s*dy,ORIGIN.s*dx+ORIGIN.c*dy,dz),axis=-1)
+    total=0
+    for x,y,z in ((COURT-7.,-2.,CISTERN),(COURT,0.,CISTERN),(COURT+8.,0.,CISTERN),
+                  (-2.6,0,CRYPT),(-2.55,8.,CRYPT),(-2.55,25.,SOUTH),(-5.,40.,SOUTH),(6.,34.,SOUTH)):
+        _,j=probe.cast(point(x,y,z+1.6),rays)
+        miss=(j<0)|np.isin(probe.names[j],['FH_GeorgePlateaux','FH_GeorgeButtressedWalls'])
+        if miss.any():
+            raise ValueError(('gap above vault',x,y,int(miss.sum())))
+        total+=int(j.size)
+    return total
+
+
+def isolated():
+    from campaign import SOURCE
+    import mangana_finishes
+    import monastery_craft
+    import monastery_terraces
+    import monastery_vaults
+    sw.DATA=sw.OUT/'Campaign'/'Supports'/'Scene'
+    sw.DATA.mkdir(parents=True,exist_ok=True)
+    world=json.loads((SOURCE/'world.json').read_bytes())
+    sw.surfaces.update(world['materials'])
+    mangana_finishes.register(world)
+    monastery_craft.register()
+    monastery_terraces.build()
+    monastery_vaults.build()
+    sw.emit(sw.DATA/'world.json',dict(actors=sw.chunks,lights=sw.lights,
+            meshes={**world['meshes'],**sw.mesh_records},materials=sw.surfaces))
+    return sw.DATA
+
+
+def audit(folder):
+    world=json.loads((folder/'world.json').read_bytes())
+    assert sum(a[0]=='FH_GeorgeSail' for a in world['actors'])==21
+    bounds=np.array([point(x,y,z) for x in (-116.,26.) for y in (-27.,62.) for z in (-11.,5.)])
+    report={}
+    for visual in (False,True):
+        probe=Probe(visual=visual,manifest=world,folder=folder,bounds=(bounds.min(axis=0),bounds.max(axis=0)))
+        kind='visible' if visual else 'walkable'
+        report[kind]={k:walk(probe,k,line,visual) for k,line in paths().items()}
+        if visual:report['vaultRays']=vaults(probe)
+    print(json.dumps(report,ensure_ascii=False))
+    sw.emit(folder.parent/'FoundationCheck.json',report)
+
+
+if __name__=='__main__':
+    cli=ArgumentParser(description=__doc__)
+    cli.add_argument('--isolated',action='store_true',help='Rebuild and inspect the supporting terraces alone')
+    args=cli.parse_args()
+    audit(isolated() if args.isolated else sw.OUT/'Campaign'/'Scene')
