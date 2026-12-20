@@ -10,15 +10,15 @@
       },
       {
         "screen": "vault-approach",
-        "action": "Press Y near the bed. Wait for the fade."
+        "action": "Press Y from the loft. Wait for the fade."
       },
       {
         "screen": "vault-door",
-        "action": "Walk to the porch. Stop when the distance changes to E / A."
+        "action": "Walk to the vault door. Stop when the distance changes to E / A."
       },
       {
         "screen": "vault-brief",
-        "action": "Press E on the porch or launch the Bell Vault directly."
+        "action": "Press E at the vault door or launch the Bell Vault directly."
       },
       {
         "screen": "vault-longsword",
@@ -83,6 +83,10 @@
       {
         "screen": "vault-pad",
         "action": "Leave with B on the keyboard. Press gamepad A outside the door."
+      },
+      {
+        "screen": "vault-map",
+        "action": "Leave the practice room with B and press M on the landing. Check the resident map, then close it with M."
       },
       {
         "screen": "vault-return",

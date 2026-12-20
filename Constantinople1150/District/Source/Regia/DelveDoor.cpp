@@ -71,9 +71,9 @@ void FDelveDoor::Rehearse(ADistrictMode& M,AVisitor& V,APlayerController& PC)
     Check(0,M.bManganaHome&&Alone&&!M.ByBed(V)&&M.bNight==Dusk&&FVector::Dist(Feet(V),Loft)<15.&&
         PC.GetControlRotation().Equals(FRotator(-7.,Look,0.),.2)&&!Here(M,V),TEXT("resident loft"));
     Key(4,EKeys::Y);
-    Check(19,M.bGroveReturn&&!Here(M,V)&&FVector::Dist2D(Feet(V),VaultStep)<1050.,TEXT("grove approach"));
+    Check(19,M.bGroveReturn&&!Here(M,V)&&FVector::Dist2D(Feet(V),VaultStep)<1050.,TEXT("undercroft approach"));
     Key(21,EKeys::LeftShift,50);Key(21,EKeys::W,50);
-    Check(78,Here(M,V)&&!M.ByBed(V)&&!G,TEXT("porch on foot"));
+    Check(78,Here(M,V)&&!M.ByBed(V)&&!G,TEXT("vault landing on foot"));
     Key(80,EKeys::E);
     Check(85,View&&View->Phase==EDelvePhase::Ready&&View->Alive==5&&!G->Playback&&!G->SaveEnabled&&
         G->ProfileFile.IsEmpty()&&G->Seals.IsEmpty()&&Alone,TEXT("isolated practice"));
@@ -103,17 +103,20 @@ void FDelveDoor::Rehearse(ADistrictMode& M,AVisitor& V,APlayerController& PC)
     Check(202,View&&View->Pad&&!PC.bShowMouseCursor&&View->Phase==EDelvePhase::Ready&&View->Damage==0,
         TEXT("gamepad descent and fresh run"));
     Key(207,EKeys::B);
+    Key(210,EKeys::M);
+    Check(213,!G&&M.bMap&&!Here(M,V)&&M.bManganaHome&&Alone,TEXT("resident map at the vault landing"));
+    Key(214,EKeys::M);
     Key(218,EKeys::Y);
     Check(235,!G&&Alone&&!M.bGroveReturn&&!PC.bShowMouseCursor&&M.Celestial.Week.Day==Expected.Day&&
         FVector::Dist(Feet(V),Loft)<16.&&
         M.bNight==Dusk&&PC.GetControlRotation().Equals(FRotator(-7.,Look,0.),.2),TEXT("return home"));
     // Follow the loft wall to the bed. These are the same keys as at the
-    // porch. A test take has a fixed sky but uses the actual street week.
+    // vault. A test take has a fixed sky but uses the actual street week.
     if(M.FilmLength>=360)
     {
         Key(241,EKeys::S,22);Key(241,EKeys::A,22);
         Check(270,Alone&&!G&&M.ByBed(V)&&!Here(M,V)&&M.Celestial.Week.Day==Expected.Day,
-            TEXT("bed takes priority over the grove shortcut"));
+            TEXT("bed takes priority over the vault shortcut"));
         Key(275,EKeys::E);
         Expected.Advance();
         Check(280,!G&&Alone&&!M.bNight&&!M.ByBed(V)&&M.ArrivalFade>0&&M.Celestial.Week.Day==Expected.Day,

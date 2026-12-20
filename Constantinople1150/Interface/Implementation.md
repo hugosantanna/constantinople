@@ -82,7 +82,7 @@ Keep English and Brazilian Portuguese beside each other in the owning generator 
 
 ## First Hill
 
-**[Bell Vault](../Docs/BellVault.md)** has its own journey, `first-hill-vault`. [DelveDoor](../District/Source/Regia/DelveDoor.cpp) gates the resident shortcut, distance and porch input. [DistrictMode](../District/Source/Regia/DistrictMode.cpp) creates the isolated practice instance before the normal equipment loader. [DelveStage](../District/Source/Regia/DelveStage.cpp) owns the input device, pointer ray and camera. [DelveHUD](../District/Source/Regia/DelveHUD.cpp) maps each painted button to its action. [DelveMarks](../District/Source/Regia/DelveMarks.cpp) projects combat feedback from the same simulation pulses that drive sound and weapon effects.
+**[Bell Vault](../Docs/BellVault.md)** has its own journey, `first-hill-vault`. [DelveDoor](../District/Source/Regia/DelveDoor.cpp) gates the resident shortcut, distance and vault input. [DistrictMode](../District/Source/Regia/DistrictMode.cpp) creates the isolated practice instance before the normal equipment loader. [DelveStage](../District/Source/Regia/DelveStage.cpp) owns the input device, pointer ray and camera. [DelveHUD](../District/Source/Regia/DelveHUD.cpp) maps each painted button to its action. [DelveMarks](../District/Source/Regia/DelveMarks.cpp) projects combat feedback from the same simulation pulses that drive sound and weapon effects.
 
 Use TestVaultDoor for actual transitions and pause behaviour. TestVault selects the longsword, exercises both overlay panels and runs the bell encounter. VaultPack and VaultSolo compare different starting kits. Direct launches and returns from the street are separate runs. Live timing edits apply to the next action and reset on leaving.
 

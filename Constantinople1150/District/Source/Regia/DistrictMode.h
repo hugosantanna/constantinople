@@ -238,6 +238,7 @@ public:
     TWeakObjectPtr<ARegiaProps> Market;
     static constexpr int32 ReviewBuild=89;
     bool IsFirstHill() const{return bFirstHill;}
+    bool IsManganaHome() const{return bManganaHome;}
     FString LocalFile(const TCHAR* Name) const;
     bool bFlying=false,bFlyCollide=false,bFreeze=false,bFast=false;
     FVector FlyVelocity=FVector::ZeroVector;

@@ -239,6 +239,8 @@ def campaign(folder,regenerate=False):
         with TemporaryDirectory() as tmp,patch.dict(sw.surfaces,scene['materials']):
             copy,track=pack.library(Path(tmp))
             assert copy==rec and track in (folder/scene['motions']).read_bytes()
+            for key in rec['materials']:
+                assert scene['materials'][key]==json.loads(json.dumps(sw.surfaces[key])),key
     visit_bytes=(folder/'Visits.regiapath').read_bytes()
     assert sha256(visit_bytes).hexdigest()==scene['fishing']['visitsSha256']
     residents=laneaudit.decode(visit_bytes)

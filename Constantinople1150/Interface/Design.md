@@ -50,7 +50,7 @@ For a reference frame of width `w` and height `h`, start with `min(viewportWidth
 
 ## Bell Vault combat
 
-The Vines Lane prompt uses the same bronze bell as the room and the right branch of the exit choice. The left branch uses a staircase. Preserve the icons and verbs as well as the colour difference. Keep the porch optional. Hide the prompt outside the loft and final approach, during a conversation, behind another menu or in photograph mode.
+The Vines Lane prompt uses the same bronze bell as the room and the right branch of the exit choice. The left branch uses a staircase. Preserve the icons and verbs as well as the colour difference. Keep the vault descent optional. Hide the prompt outside the loft and final approach, during a conversation, behind another menu or in photograph mode.
 
 At rest, one card explains the stake, the next shows the actual loadout and a third lists controls. The E or A prompt outside becomes F or Y inside. In a fight the centre of the screen belongs to the player's feet, the next enemy strike and damage at the point of contact.
 

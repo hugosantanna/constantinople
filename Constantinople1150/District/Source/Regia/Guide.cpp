@@ -685,7 +685,7 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
     if(Mode->bMap)
     {
         DrawRect(Styled?RegiaYardUI::Ink:FLinearColor(.006f,.016f,.018f),0,0,W,H);
-        const bool ResidentMap=Mode->bManganaHome&&AbbeyPlans.Num()==3&&!AbbeyPlans.Contains(nullptr);
+        const bool ResidentMap=Mode->IsManganaHome()&&AbbeyPlans.Num()==3&&!AbbeyPlans.Contains(nullptr);
         auto* Sheet=ResidentMap?AbbeyPlans[Mode->bPortuguese?1:0].Get():Papers[Mode->bPortuguese?MapPT:Map].Get();
         DrawTexture(Sheet,X,Y,2048*K,1152*K,0,0,1,1);
         const bool Hill=Mode->IsFirstHill();

@@ -260,7 +260,7 @@ if($Shot -eq 'Check'){
     if($Shot -eq 'TestVaultDoor'){
         $proof=Get-Content -LiteralPath "$dest/result.txt" -Encoding UTF8
         $milestones=@($proof|ForEach-Object {if($_ -match '^PASS (\d+) door '){$Matches[1]}})
-        $expected='0,19,78,85,101,110,124,158,168,180,191,202,235'
+        $expected='0,19,78,85,101,110,124,158,168,180,191,202,213,235'
         if($Frames -eq 360){$expected+=',270,280,310,350'}
         if(($milestones -join ',') -ne $expected){
             throw 'Check the live descent, controller, spell, pause and return in result.txt.'
