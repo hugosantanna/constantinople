@@ -34,6 +34,8 @@ Compare **Events** to **Sound starts** in the page. The second table comes from 
 
 For a defeat, use `--focus defeat`. A new `VaultPack` take with `-VaultWeapon sword -VaultFall` releases input after the first kill so the remaining enemies can attack. The reader checks the three last damage rows against the recorded times, creatures, guard outcomes and lethal event. Compare them to the **Last blows** panel. Use the actual attack and animation for context. The reason in the report is the game's classification at impact.
 
+To inspect a recovery dodge, repeat that sword take in a new group, replacing `-VaultFall` with `-VaultRecover`. Use `--focus recovery` to find the resident's push-off. Compare both takes through `recoverCue` in the trace and follow the same attacker's next landing. Check the recoil, key prompt, stamina cost and surviving HP. An `evade` event alone only means an attack missed during immunity. A regular dodge can produce one too.
+
 ## Capture only the gap
 
 If needed, use the [native recorder](../../../Constantinople1150/District/Tools/Yard.ps1) with an idle editor and game. Pass the Windows directory of a First Hill development build. For a new moment, run the same shot with `-LogicOnly` first, then read its result. Keep the same package, weapon override, language, resolution and duration across the pair.

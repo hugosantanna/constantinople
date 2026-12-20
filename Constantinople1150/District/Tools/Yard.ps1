@@ -25,6 +25,7 @@ param(
     [switch]$VaultDraw,[switch]$VaultMouse,[switch]$VaultCatch,
     [switch]$VaultNoOutline,
     [switch]$VaultFall,
+    [switch]$VaultRecover,
     [ValidateSet('Player','Ringside','Contact')][string]$View='Player',
     [switch]$Night,[switch]$Clean,[switch]$Mix,[switch]$Portuguese,[switch]$SystemFont,[switch]$LogicOnly,
     [switch]$ThroughLauncher,[switch]$MeetAtWell,[switch]$FirstHill
@@ -52,8 +53,9 @@ if($VaultMouse -and (!$VaultDraw -or $LogicOnly)){throw 'VaultMouse needs a rend
 if($VaultNoOutline -and ($Shot -notin 'Vault','VaultSolo','VaultPack' -or $LogicOnly)){
     throw 'Disable the outline on a rendered Vault, VaultSolo or VaultPack take.'
 }
-if($VaultFall -and ($Shot -ne 'VaultPack' -or $VaultWeapon -ne 'sword' -or $VaultDelay -ne '0' -or $VaultCatch)){
-    throw 'Use VaultFall for a sword in VaultPack without delayed input or VaultCatch.'
+if(($VaultFall -or $VaultRecover) -and ($Shot -ne 'VaultPack' -or $VaultWeapon -ne 'sword' -or
+    $VaultDelay -ne '0' -or $VaultCatch -or ($VaultFall -and $VaultRecover))){
+    throw 'Choose either VaultFall or VaultRecover for a sword in VaultPack without delayed input or VaultCatch.'
 }
 if($VaultCatch -and ($Shot -notin 'VaultPack','VaultSolo' -or $VaultWeapon -notin 'sword','longsword' -or $VaultDelay -ne '0')){
     throw 'Use VaultCatch with sword or longsword in VaultPack or VaultSolo, with zero delay.'
@@ -156,6 +158,7 @@ if($VaultMouse){$flags+='-VaultMouse'}
 if($VaultCatch){$flags+='-VaultCatch'}
 if($VaultNoOutline){$flags+='-VaultNoOutline'}
 if($VaultFall){$flags+='-VaultFall'}
+if($VaultRecover){$flags+='-VaultRecover'}
 if($Windows){
     $cwd=(Resolve-Path -LiteralPath $Windows).Path
     if($ThroughLauncher){
@@ -196,6 +199,7 @@ $run=[ordered]@{
         vault_weapon=$VaultWeapon;vault_draw=[bool]$VaultDraw;vault_mouse=[bool]$VaultMouse
         vault_catch=[bool]$VaultCatch;vault_no_outline=[bool]$VaultNoOutline
         vault_fall=[bool]$VaultFall
+        vault_recover=[bool]$VaultRecover
         night=[bool]$Night;clean=[bool]$Clean;mix=[bool]$Mix;system_font=[bool]$SystemFont
         logic_only=[bool]$LogicOnly;meet_at_well=[bool]$MeetAtWell
         arrival=$flags -contains '-Arrival';district_walk=$flags -contains '-DistrictWalk'
@@ -305,6 +309,10 @@ if($Shot -eq 'Check'){
         if($VaultNoOutline -and $log -notcontains 'vaultOutline=0'){throw 'Missing outline override.'}
         if($VaultFall -and (!($log -match '^PASS \d+ vault last blows$') -or @($log -match '^wound ').Count -ne 3)){
             throw 'Missing last blows from the crowd.'
+        }
+        if($VaultRecover -and (!($log -match '^PASS \d+ vault buffer a sidestep$') -or
+            !($log -match '^PASS \d+ vault dodge clear of the slam$') -or !($log -match '^PASS \d+ vault recovery played$'))){
+            throw 'Missing the recovery dodge or the overhead blow.'
         }
         if($VaultDraw -and ($log -notcontains 'PASS 50 vault held sight' -or
             $log -notcontains 'PASS 55 vault released shot' -or !($log -match '^sight 50 [15] \d+ \d+ 1\.000$'))){

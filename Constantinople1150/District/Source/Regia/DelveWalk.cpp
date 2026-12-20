@@ -117,6 +117,7 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
     const bool MouseTake=DrawTake&&FParse::Param(FCommandLine::Get(),TEXT("VaultMouse"));
     const bool CatchTake=(Shot=="VaultPack"||Shot=="VaultSolo")&&FParse::Param(FCommandLine::Get(),TEXT("VaultCatch"));
     const bool FallTake=Shot=="VaultPack"&&FParse::Param(FCommandLine::Get(),TEXT("VaultFall"));
+    const bool RollTake=Shot=="VaultPack"&&FParse::Param(FCommandLine::Get(),TEXT("VaultRecover"));
     const int32 Enter=Controls?64:24;
     if(!Controls&&Frame==0)
     {
@@ -206,6 +207,26 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
         if(Frame==Lower&&O.AnswerAt!=INDEX_NONE)
             Note(I.Block&&I.Press=="heavy",TEXT("counter overlap"));
     }
+    // Use precisely the same opening as the defeat take. The only new
+    // decision before the lethal slam is a lateral dodge on the last red sliver.
+    else if(RollTake&&V.Kills>0&&(FilmOrders.RollAt==INDEX_NONE||Frame<=FilmOrders.RollAt+9))
+    {
+        auto& At=FilmOrders.RollAt;
+        const auto& Hero=G.Fighters[0];
+        if(At==INDEX_NONE&&V.CanRecover&&Hero.HP<Hero.Stats.HP*.12f)
+        {
+            At=Frame+2;
+            Report+=FString::Printf(TEXT("recoverCue %d %.1f\n"),Frame-1,Hero.HP);
+        }
+        if(At!=INDEX_NONE&&(Frame==At||Frame==At+1))
+        {
+            for(const auto& Key:{EKeys::D,EKeys::SpaceBar})
+                PC.InputKey(FInputKeyEventArgs::CreateSimulated(Key,
+                    Frame==At?IE_Pressed:IE_Released,Frame==At?1.f:0.f));
+            Input(PC,I);
+            if(Frame==At+1)Note(I.Move.Y>.99f&&I.Press=="dodge"&&V.CanRecover,TEXT("buffer a sidestep"));
+        }
+    }
     // Drop all input after the opening exchange. The same live attackers
     // must deal the last blow that the defeat panel will describe.
     else if(Frame>Enter&&!(FallTake&&V.Kills>0))I=FilmOrders.Submit(Pilot(false));
@@ -242,6 +263,14 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
     }
     // Simulated key events reach the player controller on its next input tick.
     if(Frame==Enter+1)Note(V.Phase==EDelvePhase::Fight&&V.Elapsed>0,TEXT("live fight"));
+    if(RollTake&&FilmOrders.RollAt!=INDEX_NONE&&Frame==FilmOrders.RollAt+8)
+    {
+        const auto* Escape=V.Pulses.FindByPredicate([](const auto& P)
+            {return P.Kind=="dodge"&&P.Type=="recover"&&P.Direction.Y>.99;});
+        const bool Slam=Escape&&V.Pulses.ContainsByPredicate([Escape](const auto& P)
+            {return P.Serial>Escape->Serial&&P.Kind=="landing"&&P.Type=="crush";});
+        Note(H.HP>0&&Slam&&V.Phase==EDelvePhase::Fight,TEXT("dodge clear of the slam"));
+    }
     if(DrawTake&&Frame>Enter&&Frame<=Enter+31)
     {
         const int32 Expected=H.Weapon()=="bow"?5:1;
@@ -288,11 +317,13 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
         V.Damage,V.Alive,V.Combo,V.Iron,H.Feet.X,H.Feet.Y,G.View.Pitch);
     if(Frame==Length-1)
     {
-        if(FallTake)
-        {
+        if(V.Phase==EDelvePhase::Fallen)
             for(const auto& Injury:V.Wounds)
                 Report+=FString::Printf(TEXT("wound %.3f %s %s %.2f %d\n"),Injury.Time,
                     *Injury.Creature.ToString(),*Injury.Stroke.ToString(),Injury.Loss,int32(Injury.Opening));
+        if(RollTake)Note(FilmOrders.RollAt>0&&Frame>=FilmOrders.RollAt+8,TEXT("recovery played"));
+        if(FallTake)
+        {
             Note(V.Phase==EDelvePhase::Fallen&&V.Wounds.Num()==3&&!V.Wounds.Last().Creature.IsNone()&&
                 !V.Wounds.Last().Stroke.IsNone()&&V.Wounds.Last().Loss>0&&H.HP==0,TEXT("last blows"));
         }

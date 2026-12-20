@@ -469,6 +469,7 @@ struct FDelvePanel final : FPaint
         const TCHAR* TechniqueName=Hero.Reload?T(TEXT("Reload"),TEXT("Recarga")):
             CanAnswer?T(TEXT("Counter"),TEXT("Revidar")):
             Loose?T(TEXT("Release"),TEXT("Soltar")):Aiming?T(TEXT("Aim"),TEXT("Mirar")):Heavy();
+        const TCHAR* RollName=V.CanRecover?T(TEXT("Recover"),TEXT("Reagir")):T(TEXT("Evade"),TEXT("Esquiva"));
         if(V.Compact)
         {
             const float PanelX=W-292,PanelY=H-88;
@@ -478,7 +479,7 @@ struct FDelvePanel final : FPaint
             if(Hero.Reload)Bar(PanelX+12,PanelY+29,124,3,LoadFraction,Up);
             if(Aiming)Bar(PanelX+12,PanelY+29,124,3,Hero.Draw,PrimeColor);
             Label(Pad?TEXT("A"):T(TEXT("Space"),TEXT("Espaço")),PanelX+12,PanelY+50,17,Gold,53);
-            Label(T(TEXT("Evade"),TEXT("Esquiva")),PanelX+68,PanelY+50,17,V.Evade>0?Mist:Ivory,76);
+            Label(RollName,PanelX+68,PanelY+50,17,V.CanRecover?Gold:V.Evade>0?Mist:Ivory,76);
             if(V.Evade>0)Bar(PanelX+12,PanelY+61,124,3,1.f-Ratio(V.Evade,V.EvadeMax),Up);
             Line(PanelX+149,PanelY+10,PanelX+149,PanelY+60,Edge);
             Label(Pad?TEXT("LT"):TEXT("Q"),PanelX+172,PanelY+18,17,Parry?ParryColor:Gold,28);
@@ -507,7 +508,7 @@ struct FDelvePanel final : FPaint
         };
         Cell(0,Pad?TEXT("RB"):T(TEXT("RMB"),TEXT("Dir.")),TechniqueName,Hero.Reload?1-LoadFraction:0.f,1.f);
         Cell(1,Pad?TEXT("LT"):TEXT("Q"),GuardName,0,0);
-        Cell(2,Pad?TEXT("A"):T(TEXT("Space"),TEXT("Espaço")),T(TEXT("Evade"),TEXT("Esquiva")),V.Evade,V.EvadeMax);
+        Cell(2,Pad?TEXT("A"):T(TEXT("Space"),TEXT("Espaço")),RollName,V.Evade,V.EvadeMax);
         Cell(3,Pad?TEXT("X"):TEXT("R"),T(TEXT("Heal"),TEXT("Cura")),V.Flask,V.FlaskMax);
         Rule(X+12,H-51,Span-24);
         Button(FLayout::Help,HelpKey());
@@ -694,6 +695,11 @@ struct FDelvePanel final : FPaint
         case EOpening::Stagger:
             return T(TEXT("You were off balance. Leave the group before the next blow can stagger you."),
                 TEXT("Você perdeu o equilíbrio. Afaste-se do grupo antes que outro golpe o desequilibre."));
+        case EOpening::Escape:
+            return Pad?T(TEXT("You were off balance. Aim the left stick and tap A while staggered to dodge clear."),
+                TEXT("Você perdeu o equilíbrio. Aponte o analógico esquerdo e aperte A para se esquivar.")):
+                T(TEXT("You were off balance. Hold a direction and tap Space while staggered to dodge clear."),
+                    TEXT("Você perdeu o equilíbrio. Segure uma direção e aperte Espaço para se esquivar."));
         default:
             if(Final.Stroke=="arrow")return T(TEXT("Watch for a line across the floor. Sidestep or get behind a column."),
                 TEXT("Observe a linha no chão. Dê um passo de lado ou fique atrás de uma coluna."));
@@ -785,7 +791,7 @@ struct FDelvePanel final : FPaint
         Row(5,Ranged()?T(TEXT("Hold to aim · release to fire"),TEXT("Segure para mirar e solte")):
             T(TEXT("Heavy strike / weapon skill"),TEXT("Golpe forte / técnica")),T(TEXT("Right mouse"),TEXT("Botão dir.")),TEXT("RB"));
         Row(6,T(TEXT("Guard · parry on green"),TEXT("Guarda · apare no verde")),TEXT("Q"),TEXT("LT"));
-        Row(7,T(TEXT("Evade"),TEXT("Esquiva")),T(TEXT("Space"),TEXT("Espaço")),TEXT("A"));
+        Row(7,T(TEXT("Evade or recover"),TEXT("Esquivar ou reagir")),T(TEXT("Space"),TEXT("Espaço")),TEXT("A"));
         Row(8,T(TEXT("Cast a spell"),TEXT("Lançar feitiço")),TEXT("1   2   3"),TEXT(""));
         Row(9,T(TEXT("Healing draught"),TEXT("Poção de cura")),TEXT("R"),TEXT("X"));
         Row(10,T(TEXT("Weapon before a fight"),TEXT("Arma antes da luta")),T(TEXT("Left / Right arrows"),TEXT("Setas esq. / dir.")),TEXT("LB  /  RB"));

@@ -8,6 +8,9 @@ struct FDelveStride
     enum : int32 { Open, Reverse, Finish, Heavy, Evade };
     int32 Beat=INDEX_NONE;
     float Travel=0,Remaining=0;
+    // When the resident evades out of stagger, the shoulders are still
+    // recoiling even as the feet start their next push.
+    float Recoil=-1.f;
     static constexpr float EvadeTime=.34f;
     static constexpr float EvadeBase=392.f;
     static constexpr float EvadeBurst=514.f;
@@ -20,10 +23,11 @@ struct FDelveStride
     {
         return EvadeTime*(EvadeBase*(1.f-Progress)+EvadeBurst*(1.f+FMath::Cos(PI*Progress))/PI);
     }
-    void Begin(int32 Count)
+    void Begin(int32 Count,float Falling=-1.f)
     {
         Beat=Count;
         Travel=Remaining=0;
+        Recoil=Count==Evade?Falling:-1.f;
     }
     // Measure only the stroke's forward contribution. A held move is still
     // a walk. The pier, a plant command or an iced foe can stop the lunge.

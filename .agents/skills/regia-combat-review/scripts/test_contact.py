@@ -10,6 +10,12 @@ import contact
 
 
 class Review(unittest.TestCase):
+    def test_recovery_is_the_residents_escape_from_stagger(self):
+        step = dict(kind="dodge", actor=0, type="recover")
+        self.assertTrue(contact.matches([step], "recovery"))
+        for other in (dict(step, type="none"), dict(step, actor=2), dict(step, kind="evade")):
+            self.assertFalse(contact.matches([other], "recovery"))
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

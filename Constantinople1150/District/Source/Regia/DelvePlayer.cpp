@@ -112,12 +112,14 @@ bool FDelve::Request(FName Kind)
         }
         const FVector Heading=Queue=="dodge"&&!DodgeDirection.IsNearlyZero()?DodgeDirection:
             Keys.Move.IsNearlyZero()?V.Aim:Keys.Move.GetSafeNormal2D();
+        const bool Rising=H.Action.Kind=="stagger";
+        const float Recoil=Rising?H.Action.Progress:-1.f;
         H.Stamina-=Cost;H.LastEffort=G.Clock;H.Invulnerable=.255f;
         H.Impulse=FVector::ZeroVector;H.GuardDelay=.15f;
         Action(H,"dodge",FDelveStride::EvadeTime,0,Heading);
-        V.Footwork.Begin(FDelveStride::Evade);
+        V.Footwork.Begin(FDelveStride::Evade,Recoil);
         V.Evade=V.EvadeMax;
-        Pulse("dodge",NAME_None,0,0,H.Feet,0,Heading,225);
+        Pulse("dodge",Rising?FName("recover"):NAME_None,0,0,H.Feet,0,Heading,225);
     }
     else if(Kind=="red")
     {
@@ -245,7 +247,11 @@ void FDelve::Player(float Dt)
     // Defend on contact, or roll through most recovery frames. The part of
     // a swing before the hit still commits the player to the direction.
     const bool Recovery=Recovering(A);
-    const bool Dodge=Queue=="dodge"&&(Recovery||Drawing||A.Kind=="idle"||A.Kind=="reload"||
+    // The first part of a recoil always plays. One directional dodge
+    // can then carry the resident out of the next swing. Keep the same
+    // stamina price, cooldown and invulnerability as a standing roll.
+    const bool Rise=A.Kind=="stagger"&&A.Elapsed+1.e-6f>=RecoveryStart;
+    const bool Dodge=Queue=="dodge"&&(Rise||Recovery||Drawing||A.Kind=="idle"||A.Kind=="reload"||
         (A.Kind=="hit"&&A.Progress>.42f));
     const bool Rolling=Dodge&&Request("dodge");
     if(Rolling){Queue=NAME_None;DodgeDirection=FVector::ZeroVector;Follow=false;Chase=INDEX_NONE;}

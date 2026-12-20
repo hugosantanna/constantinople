@@ -553,6 +553,44 @@ bool FDelve::Verify(FString& Report)
     Expect(D.Request("dodge"),TEXT("fresh evade"));
     D.Hurt(D.Foes[0],"pierce",20,false);
     Expect(Events("evade")==1&&H.HP==H.Stats.HP&&!D.Request("dodge"),TEXT("roll avoids damage and cannot repeat immediately"));
+    // Reproduce an arrow buckling the knees a quarter second before
+    // an overhead blow. Compare a choice, a missed window and a cost.
+    for(int32 Case=0;Case<6;++Case)
+    {
+        Setup("sword");
+        D.Spawn("archer",625,0,8);D.Spawn("sentinel",123,0,8);
+        H.Poise=H.Stats.Poise;
+        H.LastEffort=Game.Clock;
+        if(Case==2)H.Stamina=D.EvadeCost()-1.f;
+        if(Case==3)V.Evade=.51f;
+        D.Hurt(D.Foes[0],"pierce",10,false,false,-FVector::ForwardVector,"arrow");
+        D.Present();
+        const float Life=H.HP,Reserve=H.Stamina;
+        Expect(H.Action.Kind=="stagger"&&V.CanRecover==(Case!=2&&Case!=3)&&V.Parry.Source==INDEX_NONE,
+            TEXT("offer recovery only during a payable recoil"));
+        FDelveInput Escape;
+        Escape.Move=FVector::RightVector;
+        Escape.Press="dodge";Escape.Pad=Case==1;
+        if(Case!=4)
+        {
+            D.Play(Escape,FixedStep);
+            if(Case==5)D.Suspend();
+        }
+        for(int32 J=0;J<15;++J)D.Play({},FixedStep);
+        Expect(H.Action.Kind=="stagger"&&!H.Invulnerable&&!Events("dodge")&&V.RollQueued==(Case<2),
+            TEXT("hit stop and the first recoil frames cannot be skipped"));
+        for(int32 J=0;J<10;++J)D.Play({},FixedStep);
+        const bool Early=Case<2;
+        Expect((H.Action.Kind=="dodge")==Early&&Events("dodge")==int32(Early)&&!V.RollQueued&&
+            (!Early||(H.Action.Heading.Y>.99f&&V.Evade>0&&V.Footwork.Recoil>=.44f&&V.Footwork.Recoil<.5f&&
+                H.Stamina==Reserve-D.EvadeCost()&&
+                V.Pulses.ContainsByPredicate([](const auto& P){return P.Kind=="dodge"&&P.Type=="recover";}))),
+            TEXT("one buffered direction carries through an affordable recovery roll"));
+        D.Hurt(D.Foes[1],"crush",500,true,false,FVector::ZeroVector,"slam");
+        Expect((Early&&H.HP==Life&&Events("evade")==1)||(!Early&&H.HP==0&&
+            V.Wounds.Last().Opening==(Case>=4?EOpening::Escape:EOpening::Stagger)),
+            TEXT("the next blow is escapable without changing its damage or automating a roll"));
+    }
     // A long bite or thrust must pay the distance with the body before
     // damage. Repeat at both ends of the warning slider, including misses.
     for(bool Dog:{true,false})for(int32 Wind:{70,100,160})

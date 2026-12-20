@@ -883,7 +883,11 @@ static FActing Plan(FYardFigure& Figure,const FYardFighter& F,float Dt)
     if(Figure.GuardImpact>=0.&&(F.Guarding||A.Kind=="idle"||A.Kind=="move"))
         P.Guard=FMath::Max(P.Guard,1.-Ramp(Figure.GuardImpact,.05,.171));
     P.Bash=A.Kind=="bash"?Ease(Before)*(1.-Ramp(After,.02,.78)):0.;
-    P.Hit=A.Kind=="hit"||A.Kind=="stagger"?Beat(T,0.,.19,.44,1.):0.;
+    const bool Rising=A.Kind=="dodge"&&Figure.Footwork.Recoil>=0.f;
+    // Start from the struck pose. Let the hips lead into the step and
+    // unwind the shoulders during the first planted foot's push.
+    const double RecoilPhase=Rising?FMath::Min(1.,Figure.Footwork.Recoil+Time/.28):T;
+    P.Hit=A.Kind=="hit"||A.Kind=="stagger"||Rising?Beat(RecoilPhase,0.,.19,.44,1.):0.;
     P.Down=A.Kind=="down"||(F.HP<=0.f&&!F.Menu)?Ramp(Time,0.,.64):0.;
     P.Duck=A.Kind=="dodge"?Beat(T,.01,.28,.56,1.):0.;
     if(A.Kind=="drink")
@@ -989,7 +993,7 @@ static FActing Plan(FYardFigure& Figure,const FYardFighter& F,float Dt)
     S.Yaw+=Calm*(1.3*Pulse-6.*Sway);
     S.Lean+=Calm*(1.26*Pulse+4.26*Figure.Run);
     P.Tilt=-11.*P.Duck+7.8*P.Hit+Figure.Run*1.65*Sway;
-    const double Stagger=A.Kind=="stagger"?1.4:1.;
+    const double Stagger=A.Kind=="stagger"||Rising?1.4:1.;
     S.Lean+=18.*P.Duck-17.*P.Hit*Stagger+24.*P.Down+5.*P.Bash-6.*P.Sip;
     S.Yaw+=24.*P.Hit*Stagger+10.*P.Duck;
     S.Hips+=FVector(-8.9*P.Duck-4.4*P.Hit,-9.*P.Duck-6.*P.Hit+3.6*P.Bash,-16.7*P.Duck-4.9*P.Hit);

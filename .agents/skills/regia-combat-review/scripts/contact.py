@@ -145,6 +145,8 @@ def matches(row, focus):
         return bool(outgoing)
     if focus == "incoming":
         return any(e["actor"] > 0 and e["target"] == 0 for e in hits)
+    if focus == "recovery":
+        return any(e["actor"] == 0 and e["kind"] == "dodge" and e["type"] == "recover" for e in row)
     if focus == "defeat":
         return any(e["actor"] > 0 and e["target"] == 0 and e["kind"] == "kill" for e in row)
     return any(e["kind"] == focus for e in row)
@@ -155,7 +157,7 @@ def wounds(lines, states, events, names, requested=False):
     rows = [line.split() for line in lines if line.startswith("wound ")]
     if not rows and not requested:
         return []
-    reasons = ("open", "storm", "echo", "flank", "drained", "chip", "windup", "flask", "stagger")
+    reasons = ("open", "storm", "echo", "flank", "drained", "chip", "windup", "flask", "stagger", "escape")
     incoming = [(f, e) for f, contacts in events.items() for e in contacts if
                 e["target"] == 0 and e["actor"] > 0 and e["kind"] in DAMAGE and e["amount"] > 0][-3:]
     require(len(rows) == len(incoming) and rows and (not requested or len(rows) == 3),
@@ -417,7 +419,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run", type=Path, help="Yard run.json captured with TestVault, Vault, VaultPack or VaultSolo")
     select = parser.add_mutually_exclusive_group()
-    select.add_argument("--focus", default="multi", help="multi, incoming, outgoing, defeat or an event name such as parry")
+    select.add_argument("--focus", default="multi", help="multi, incoming, outgoing, defeat, recovery or an event name such as parry")
     select.add_argument("--frame", type=int)
     parser.add_argument("--occurrence", type=int, default=1, help="One-based match number (by frame)")
     parser.add_argument("--html", type=Path, help="New offline comparison file")

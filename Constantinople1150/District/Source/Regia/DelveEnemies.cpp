@@ -406,7 +406,8 @@ void FDelve::Hurt(FDelveFoe& E,FName Type,float Damage,bool Heavy,bool Circle,FV
         const bool Committed=!H.Action.Fired&&!Drawing&&(State=="light"||State=="heavy"||State=="cast");
         const EOpening Gap=Circle?(Stroke=="echo"?EOpening::Echo:EOpening::Storm):
             Defended?EOpening::Chip:Guard?EOpening::Drained:H.Guarding?EOpening::Flank:
-            State=="drink"?EOpening::Flask:State=="stagger"?EOpening::Stagger:
+            State=="drink"?EOpening::Flask:State=="stagger"?
+                (V.CanRecover&&H.Action.Elapsed>=RecoveryStart?EOpening::Escape:EOpening::Stagger):
             Committed?EOpening::Windup:EOpening::Open;
         if(V.Wounds.Num()==3)V.Wounds.RemoveAt(0,1,EAllowShrinking::No);
         V.Wounds.Add(FDelveWound{F.Creature,Stroke,G.Clock,Loss,Gap});

@@ -307,6 +307,10 @@ void FDelve::Present()
 {
     Sight();
     ReadParry();
+    const auto& PlayerBody=G.Fighters[0];
+    V.CanRecover=V.Phase==EDelvePhase::Fight&&PlayerBody.HP>0&&PlayerBody.Action.Kind=="stagger"&&
+        V.Evade<=0&&PlayerBody.Stamina>=EvadeCost();
+    V.RollQueued=V.CanRecover&&Queue=="dodge"&&Buffer>0;
     V.Enemies.Reset(Foes.Num());
     auto& Other=G.Fighters[1];
     const FYardFighter* Nearest=nullptr;

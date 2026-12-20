@@ -240,11 +240,21 @@ struct FWorldMarks final : FPaint,FLanes
         const float V=FMath::Clamp(Y+20.f,Ceiling+25.f,Floor-25.f);
         // Give the guard signal a permanent place by the shoulder.
         // A warning can begin while several hits are still rising.
-        const bool Waiting=Cue.Source<=0&&!Reply;
+        const bool Waiting=Cue.Source<=0&&!Reply&&!View.CanRecover;
         // Only long-lived damage marks must plan for an incoming guard.
         // Until the cue appears, bars can stay close to the moving head.
         Taken.Add(FSlot{U,V,30.f,26.f,nullptr,false,Waiting,false,Waiting});
         if(Waiting)return;
+        if(View.CanRecover)
+        {
+            const FTint Tone=View.RollQueued?Mint:Flare;
+            Plate(U-29,V-16,58,32,Fade(Tone,.95f),Fade(Dark,.94f),7,1.5f);
+            Mid(View.Pad?TEXT("A"):View.PT?TEXT("Espaço"):TEXT("Space"),U,V-1,
+                View.Pad?21.f:16.f,Tone,52.f);
+            const float Beat=FMath::Clamp(Hitter.Action.Progress,0.f,1.f);
+            Rect(U-22,V+10,44*(1.f-Beat),2,Tone);
+            return;
+        }
         // The waiting mark closes without showing a key. The key only
         // appears during a valid parry. A raised shield needs no second tap.
         const bool Now=Cue.Open();
@@ -388,6 +398,9 @@ struct FWorldMarks final : FPaint,FLanes
         if(Age<0.f||Age>=1.f)return;
         const bool Crit=E.Kind=="crit",Heal=E.Kind=="heal",Guard=E.Kind=="guard";
         const bool Hero=E.Target==0;
+        // Damage remains legible, but the old status no longer applies.
+        if(Hero&&(E.Kind=="stagger"||E.Kind=="break")&&View.Pulses.ContainsByPredicate([&](const auto& P)
+            {return P.Serial>E.Serial&&P.Kind=="dodge"&&P.Type=="recover";}))return;
         const bool Impact=Crit||E.Kind=="hit";
         if((Impact||Heal)&&(View.Numbers==0||(View.Numbers==1&&!Hero&&!Crit)))return;
         const bool LossTaken=Hero&&(Impact||Guard)&&E.Amount>0.f;

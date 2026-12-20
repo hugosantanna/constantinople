@@ -23,6 +23,7 @@ struct FDelveOrders
     TArray<FDelveInput> Pending;
     int32 Index=0;
     int32 GuardAt=INDEX_NONE,AnswerAt=INDEX_NONE,Threat=INDEX_NONE;
+    int32 RollAt=INDEX_NONE;
 
     FDelveInput Submit(FDelveInput Orders)
     {
@@ -75,6 +76,7 @@ struct FDelve
     static EDelveMode Option(const FString& Text);
     static constexpr float HeroSize=34.f;
     static constexpr float FixedStep=1.f/120.f;
+    static constexpr float RecoveryStart=.15f;
     static constexpr float ArcherRange=1630.f,ArrowSize=10.f;
     // Does the line of flight intersect the resident before reaching cover?
     static bool Incoming(FVector Centre,FVector From,FVector Heading,float Reach,float Radius,FVector Feet);
