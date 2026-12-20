@@ -20,6 +20,22 @@ The chapel centres in [eastern.py](../District/Tools/eastern.py) lie beside the 
 
 These working dimensions allow a view from the ten ground lights to the court. The corner returns close beyond the last grille. The apse, the round treasury, the ceremonial walk and the church floor remain on their existing axes.
 
+## Repairs visible at close range
+
+After the main openings were clear, matching Unreal views and closer geometry checks exposed three more defects.
+
+* The drum wall has 40 faces. A circular ledge directly above the window heads cast alternating dark wedges even with the roof watertight. The gold return now meets all forty flat shoulders below and the curved dome above. Look up between two ribs in `NaveSpring` and compare with `SealClose`.
+* On 49 of 131 arched grilles, the end of a marble bar met the surround along its centre while leaving one corner short. The inspection counted 270 exposed ends. Two further cuts sat behind a capital. The bars now extend to the far edge of the arch at their full width. The outer edge of each marble surround seats in the brickwork. The clear arch profiles, grid spacing and pane positions are unchanged.
+* On the shallow lead aprons, the two stone rails of each of twelve outlets broke through the roof behind the eave. The repair recesses the backs of the rails and leaves the outboard lip and lead channel visible. On the west return, the adjoining vestibule roof covers part of two outlets.
+
+The repeatable check casts 111,348 rays through seven large grilles from both sides, including the joint with the arch. It also checks 6,480 samples at the twelve outlets, first on the corner meshes, then with the adjoining roofs in place. The outlet check covers materials and placement. Water flow through the outlets is untested.
+
+## Shadow check
+
+On the first approach above the northeast aisle in Unreal 5.9, dark polygons could persist on the lead domes and the barrel roof between them. It disappeared after moving the camera far away. With the same map and fixed sun, enabling Nanite detail-change invalidation cleared the patches at all four sampled points on the first capture. The project refreshes up to 128 flagged virtual shadow pages per frame as finer geometry arrives.
+
+To repeat the check, start a new session looking at **EastEaves**. Hold the camera, visit **CornerRoof** and **EasternCap**, then return to the same view. Compare the light on the round lead caps and the barrel roof. Running without the refresh setting reproduced the patches in the same places.
+
 ## Regression checks
 
 Start in `Constantinople1150` with the project environment active. Regenerate from the beginning for roof and window changes. Reusing the `North` stage skips the church itself.

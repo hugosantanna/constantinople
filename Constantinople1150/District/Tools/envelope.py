@@ -136,11 +136,11 @@ def runoff(p,x,y,z,h,d=.029):
         a=x+p.rng.uniform(-.105,.105)
         w=p.rng.uniform(.016,.056);l=h*p.rng.uniform(.36,1.)
         p.profile('Mortar',[(a-w,z),(a+w,z),(a+.012,z-l*.41),(a+.006,z-l),(a-.016,z-.69*l)],y,d,.463+j*.047)
-def chute(p,x,y,z,k=1.):
+def chute(p,x,y,z,k=1.,heel=.103):
     a=p.sub(x,y,z,0,k)
     a.beam('Bedrock',(0,-.29,.021),(0,.86,-.143),.382,.107,c=.757)
     for s in (-1,1):
-        a.beam('Bedrock',(s*.171,-.29,.103),(s*.171,.872,-.059),.073,.199,c=.823)
+        a.beam('Bedrock',(s*.171,-.29,heel),(s*.171,.872,-.059),.073,.199,c=.823)
     a.beam('Lead',(0,-.19,.076),(0,.881,-.09),.291,.026,c=.688)
     a.box('Bedrock',0,.107,-.347,.379,.553,.244,.021,c=.711,chip=.934)
     a.box('Bedrock',0,.079,-.532,.287,.381,.231,.022,c=.779,chip=.827)
@@ -192,13 +192,18 @@ def lattice_head(p,r,hr,n,colour,odds):
     for j in range(1,col):
         x=(j-.5*col)*dx
         jnt=j%(col//n)==0
-        h=height(x)
-        if jnt:p.box(colour,x,.008,.0,.135,.198,h+.031,c=.83)
-        else:pierced_bar(p,colour,x,0,h+.019,.084)
+        # Measure to the highest corner of the cut. Stopping at
+        # the centreline leaves the hollow bar open on the steep
+        # part of the arch. The arch hides the surplus at the other edge.
+        width=.135 if jnt else .084
+        h=height(max(0.,abs(x)-width*.5))
+        if jnt:p.box(colour,x,.008,.0,width,.198,h+.031,c=.83)
+        else:pierced_bar(p,colour,x,0,h+.019,width)
     for i in range(1,rows):
         z=hr*i/rows
-        length=r*sqrt(max(0,1-(z/hr)**2))+.016
-        pierced_bar(p,colour,-length,z,2*length,.082,False,.044)
+        width=.082
+        length=r*sqrt(max(0,1-((z-width*.5)/hr)**2))+.016
+        pierced_bar(p,colour,-length,z,2*length,width,False,.044)
     for j in range(col):
         x=(j-col*.5)*dx
         h=min(height(x),height(x+dx))
@@ -211,7 +216,9 @@ def transenna(p,w,h,rise,lights=3,crown=True,colour='MarbleCut'):
     if crown:
         for s in [-1,1]:
             p.box(colour,s*(r-.104),0,.002,.245,.479,h+.108,.019,c=.899)
-        p.arch(colour,0,0,h,r-.137,.41,.155,n=32,rise=rise-.119,c=.91)
+        # Carry the hidden outer edge into the brick reveal. The old
+        # 155 mm ring left a slit near the springing of the ellipse.
+        p.arch(colour,0,0,h,r-.137,.41,.218,n=32,rise=rise-.119,c=.91)
     pitch=(2*r-.26)/lights
     base=-pitch*.5*lights
     low=p.z<2.12
@@ -624,8 +631,10 @@ def end_cover(sx,sy):
     # barrel. Their shallow run leaves a view of the sky over the sill.
     calotte(p.sub(k*26.998,26.56),6.291,3.914,24.148,1.117,48,12,skirt=.413)
     barrel_crown(p,k*26.876,5.414,.484,29.331,36.094,23.732,1.326,n=29)
+    # Rebate the two back corners under the lead on this shallow
+    # apron. Keep the exposed noses, channels and fall unchanged.
     for x,rr in [(19.619,.911),(33.752,1.),(38.244,.829)]:
-        chute(p,k*x,36.19,slope(x,36.164)-.142,rr)
+        chute(p,k*x,36.19,slope(x,36.164)-.142,rr,heel=.024)
     # Entry between the gallery end and the narthex / eastern return.
     if sx>0:
         a=p.sub(k*38.76,26.,0,-90*k)

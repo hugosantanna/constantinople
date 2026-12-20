@@ -147,6 +147,17 @@ def drum_joint(test):
         # The mesh is stored in Unreal winding, opposite to the normal
         # used by Embree. Follow only the remaining back faces.
         back=(v*n).sum(axis=1)<0
+        # The collar between the top of the grilles and the curved cap
+        # must roll into the wall. A downward-facing shelf at this height
+        # casts a dark wedge even when the shell passes the sky check.
+        height=eye[:,2]+v[:,2]*d
+        shelf=(~back)&(height>44.5)&(height<44.831)&(
+            np.hypot(n[:,0],n[:,1])<.001*np.abs(n[:,2]))
+        if shelf.any():
+            j=np.argmax(shelf)
+            point=eye[j]+v[j]*d[j]
+            test.errors.append((label,int(shelf.sum()),'shelf',point.round(5).tolist()))
+            return
         if not back.any():return
         v=v[back]
         step=d[back]+.000035
@@ -228,6 +239,45 @@ def lower(test):
             test.clear('Pier passage',pts,np.array([0.,side,0.]),8.03)
 
 
+def grille_seats(test):
+    """The open ends of the marble bars must lie inside the arch."""
+    def check(centre,normal,r,h,cols,rows):
+        # Sample both corners at the outer face. The horizontal bars
+        # taper from 82 to 54 mm and the uprights from 84 to 56 mm.
+        grid=[]
+        for x in np.linspace(-r,r,cols+1)[1:-1]:
+            z=h*np.sqrt(1-(x/r)**2)
+            for edge in (-.039,.039):
+                grid.extend((x+edge,z+dz) for dz in np.arange(-.01,.141,.003))
+        for z in np.linspace(0,h,rows+1)[1:-1]:
+            x=r*np.sqrt(1-(z/h)**2)
+            for edge in (-.038,.038):
+                for side in (-1,1):
+                    grid.extend((side*(x+dx),z+edge) for dx in np.arange(-.01,.141,.003))
+        # Follow the stone all the way around the opening. The line
+        # near its outer edge also tests the seat against the brick.
+        theta,offset=np.mgrid[.008:pi-.008:256j,.002:.147:12j]
+        grid.extend(zip(((r+offset)*np.cos(theta)).ravel(),
+                        ((h+offset)*np.sin(theta)).ravel()))
+        d=np.asarray(normal,float)
+        x,z=np.array(grid).T
+        pts=centre+np.outer(x,[d[1],-d[0],0.])+np.outer(z,[0.,0.,1.])
+        for side in (-1,1):
+            dist,_=test.scene.cast(pts+side*.31*d,-side*d)
+            test.report['Grille ends']+=len(pts)
+            misses=dist>.62
+            if np.any(misses):
+                test.errors.append(('Grille ends',int(misses.sum()),pts[misses][0].round(4).tolist()))
+
+    # The great west lunette and all six high triplets of the east
+    # and side galleries. These are exported centres in district metres.
+    check([-38.142,0.,24.303],[-1,0,0],7.126,6.387,48,22)
+    for side in (-1,1):
+        check([38.601,side*25.8895,19.225],[1,0,0],4.517503,2.97,30,10)
+        for wing in (-1,1):
+            check([wing*6.861,side*35.351,19.225],[0,side,0],2.939698,2.97,21,10)
+
+
 def turret_slits(test):
     # Six blind recesses, including the two formerly buried in the
     # lunette shoulders. Check the frame and the dark backing separately.
@@ -243,6 +293,40 @@ def turret_slits(test):
             dist,i=test.scene.cast(pts[middle[:,0]],-d)
             assert np.all((dist>.21)&(dist<.31)),('turret',side,j,dist.min(),dist.max())
             assert np.all(test.scene.names[i]=='UpperWesternWindows')
+
+
+def roof_drains(test):
+    """Cover the stone tails but leave the lined spout open past the eave."""
+    # The western roof laps over two outlets. Check the four corner
+    # assemblies independently as well as the visible face of the full roof.
+    corners={'CrownEN','CrownES','CrownWN','CrownWS'}
+    roof=sight.Probe(manifest=test.scene.world,filter=lambda name,meta:name in corners)
+    # Avoid the folded edge between the buried heel and the free outlet.
+    u,y=np.meshgrid(np.linspace(-.018,.018,5),
+                    np.r_[np.linspace(-.24,-.03,9),np.linspace(.22,.77,9)])
+    u,y=u.ravel(),y.ravel()
+    down=np.tile(np.array([0.,0.,-1.],'f'),(len(y),1))
+    for sx,ew in ((1,'E'),(-1,'W')):
+        for sy,ns in ((1,'S'),(-1,'N')):
+            crown='Crown'+ew+ns
+            for x,k in ((19.619,.911),(33.752,1.),(38.244,.829)):
+                for offset in (-.171,0.,.171):
+                    pts=np.column_stack((sx*x+k*(offset+u),sy*(36.19+k*y),np.full_like(u,26.)))
+                    stone=(y>0)&(offset!=0.)
+                    for scene in (roof,test.scene):
+                        hit=scene.engine.run(pts.astype('f'),down,output=True)
+                        test.report['Drain rails']+=len(y)
+                        names=scene.names[hit['geomID']]
+                        ok=names==crown
+                        if ew=='W' and x>38.:
+                            ok|=(names=='UpperWesternWindows')&(y<0)
+                        for name in np.unique(names[ok]):
+                            ids=np.flatnonzero(ok&(names==name))
+                            slots=scene.world['meshes'][name]['materials']
+                            seen=np.asarray(slots)[materials(name)[hit['primID'][ids]]]
+                            ok[ids]=seen==np.where(stone[ids],'Bedrock','Lead')
+                        if not np.all(ok):
+                            test.errors.append((crown,'drain',int((~ok).sum()),pts[~ok][0].round(4).tolist()))
 
 
 def exterior(test):
@@ -278,7 +362,9 @@ def main():
     drum_lining(test)
     soffits(test)
     lower(test)
+    grille_seats(test)
     turret_slits(test)
+    roof_drains(test)
     exterior(test)
     for key,count in test.report.items():print(f'{key:22s} {count:8,d} rays')
     assert not test.errors,test.errors
