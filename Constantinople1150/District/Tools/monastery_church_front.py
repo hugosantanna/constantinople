@@ -54,7 +54,7 @@ def leaves():
         g.round('Bronze',x,.163,z-.036,.038,n=13)
         hoop(g,'Bronze',x,.145,z-.126,.119,.016,n=36,minor=9)
         hoop(g,GILT,x,.154,z-.126,.119,.009,n=36,minor=6)
-        for z in (.211,1.566,2.92):
+        for z in (.189,1.249,2.856):
             g.box('Bronze',.795,.071,z-.027,1.22,.028,.054,c=.74)
     for z in (.096,1.474,2.809):
         p.drum('Bronze',0,0,z,.074,.24,n=16,c=.78)

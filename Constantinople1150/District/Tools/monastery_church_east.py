@@ -138,7 +138,7 @@ def exedra(p,b,g):
     # Keep the inside curved rather than dividing it off from the main floor.
     f.lathe('Verde',0,0,.0,[(0,r-.298),(.372,r-.296),(.372,r-.037),(.0,r-.037)][::-1],48,span=180,caps=False)
     f.lathe(STONE,0,0,.0,[(.373,r-.307),(.46,r-.327),(.483,r-.294),(.483,r),(.37,r)][::-1],48,span=180,caps=False)
-    b.lathe('Collision',0,0,.0,[(0,r-.299),(.49,r-.299),(.49,r),(0,r)][::-1],24,span=180,caps=False)
+    q.lathe('Collision',0,0,.0,[(0,r-.299),(.49,r-.299),(.49,r),(0,r)][::-1],24,span=180,caps=False)
 
 
 def porch(p,b,g):
