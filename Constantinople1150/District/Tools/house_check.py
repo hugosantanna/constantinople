@@ -11,13 +11,17 @@ from campaign_mesh import load
 from house_surfaces import (GROVE, LOCAL, PREFIX, RECIPES, SHOP, SHUTTER, SLOPE,
                             craft)
 from mesh_record import matches_piece
+from quarters_palette import SHOP_WASH
 import stonework as sw
 
 
 def check(scene,source,textures):
     w=json.loads((scene/'world.json').read_text('utf8'))
     report=json.loads((scene.parent/'HouseSurfaces.json').read_text('utf8'))
-    assert sw.digest((source/'world.json').read_bytes())==w['campaign']['source']
+    raw=(source/'world.json').read_bytes()
+    assert sw.digest(raw)==w['campaign']['source']
+    master=json.loads(raw)
+    del raw
     models=report['sources']
     assert len(models)==report['models']
     count=Counter(row[0] for row in w['actors'])
@@ -47,6 +51,14 @@ def check(scene,source,textures):
         for key in ('pos','normal','detail'):
             assert np.array_equal(v0[key],v[key]),(name,key)
         assert np.isfinite(v['uv']).all()
+        if shop and not shop[2]:
+            old_paint=SHOP_WASH[int(shop[1])]
+            base_slot=master['meshes'][old]['materials'].index(old_paint)
+            ids=np.unique(f0[f0[:,3]==base_slot,:3])
+            dye=master['materials'][old_paint]['color']
+            expected=np.clip(v0['rgba'][ids,:3]*dye+.5,0,255).astype('u1')
+            assert len(ids) and np.array_equal(v['rgba'][ids,:3],expected),name
+            activity['shop washes']+=1
         slots=fields['materials']
         assert len(set(slots))==len(slots)
         use=Counter()
