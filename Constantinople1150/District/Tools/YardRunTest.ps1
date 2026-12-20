@@ -54,6 +54,14 @@ function Start-Process {
         if($fixture.shot -eq 'TestArchive'){$lines+='PASS archive controls'}
         if($fixture.shot -eq 'TestReturning'){$lines+='PASS returning controls'}
         if($fixture.shot -eq 'TestSteps'){$lines+='PASS rehearsal controls'}
+        if($fixture.shot -eq 'Duel'){
+            $lines+='PASS trainer duel'
+            Set-Content -LiteralPath "$out/stamps.tsv" -Value "Duel`t120`t515" -Encoding UTF8
+            $end=if($fixture.fault -eq 'shot_checks'){447}else{446}
+            $lines+=@(for($i=0;$i -lt 515;$i++){
+                if($i -ge $end){"$i result trainer"}else{"$i arena sword"}
+            })
+        }
         $lines | Set-Content -LiteralPath "$out/result.txt" -Encoding UTF8
         if($ArgumentList -notcontains '-nullrhi'){
             foreach($index in $snapshots){
@@ -135,6 +143,9 @@ try{
     $steps='24@4.F10.1_17.F10.1@12.guide.hidden'
     $itinerary=Invoke-YardFixture TestSteps @{Samples='12';Steps=$steps;Frames=24;Style=$theme}
     Assert-YardRun ($itinerary.request.steps -ceq $steps -and $itinerary.evidence.images_checked -eq 1) 'Keyboard itinerary.'
+    $duel=Invoke-YardFixture Duel @{Samples='30_336_464';Frames=515;Style=$theme}
+    Assert-YardRun (!$duel.request.steps -and $duel.evidence.images_checked -eq 3) 'Duel ticks must not replace -Steps.'
+    [void](Invoke-YardFixture Duel @{Samples='30_336_464';Frames=515;Style=$theme} 'shot_checks')
     [void](Invoke-YardFixture TestSteps @{Samples='12';Steps=$steps;Frames=24} 'interface_request')
     foreach($bad in @(@{},@{Steps=$steps},@{Steps=$steps;Samples='12';Night=$true},
                       @{Steps='24@bad flag@a';Samples='12'},@{Steps='20@5.G.1@12.guide.photo';Samples='12'})){
