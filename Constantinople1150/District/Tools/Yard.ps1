@@ -6,7 +6,7 @@ param(
         'Arrival','Nave','Gold','Senate','Chalke','Dusk','Map','Market','Well','Bakery','Pottery','City','Journal','TestKnot',
         'Balance','Knot','Reading','TestBench','Study','Weaver','Triumph','Fitting','Headland','Court','TestGalata',
         'TestHunt','Ferryman','Sentinel','Gryphon','Basilisk','Archer','Hound','Fare','Keeper','Lion',
-        'Landfall','TestArrival','Collection','TestCollection','TheBell','TestChapter','Valley','TestPause','TestCampaign','TestInterface','TestLoadout','TestSteps')]
+        'Landfall','TestArrival','TestReturning','Collection','TestCollection','TheBell','TestChapter','Valley','TestPause','TestCampaign','TestInterface','TestLoadout','TestSteps')]
     [string]$Shot='Check',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group=('Yard'+(Get-Date -Format 'yyyyMMddHHmmss')),
     [ValidateRange(1,5400)][int]$Frames=1,
@@ -36,7 +36,7 @@ if($Shot -eq 'TestBench' -and $Frames -lt 420){$Frames=420}
 if($Shot -eq 'TestGalata' -and $Frames -lt 180){$Frames=180}
 if($Shot -eq 'TestHunt' -and $Frames -lt 666){$Frames=666}
 if($Shot -eq 'Landfall'){$Frames=1140}
-if($Shot -eq 'TestArrival'){$Frames=300}
+if($Shot -in 'TestArrival','TestReturning'){$Frames=300}
 if($Shot -eq 'Collection'){$Frames=1056}
 if($Shot -eq 'TestCollection'){$Frames=240}
 if($Shot -in 'TheBell','TestChapter'){$Frames=3600}
@@ -113,7 +113,7 @@ if($Windows){
         # Exercise the same packaged bootstrap as ChapterMenu.cmd. Preserve
         # the scratch profile, fixed clock and all native result checks.
         $game=Join-Path $cwd 'Regia.exe'
-        if($Shot -in 'Landfall','TestArrival','TestCampaign'){$flags+='-Arrival'}
+        if($Shot -in 'Landfall','TestArrival','TestReturning','TestCampaign'){$flags+='-Arrival'}
         if($Shot -eq 'TestPause'){$flags+='-DistrictWalk'}
     }else{
         $game=Join-Path $cwd 'Regia/Binaries/Win64/Regia-Win64-Shipping.exe'
@@ -197,6 +197,7 @@ if($Shot -eq 'Check'){
         TestHunt='663 leave hunt on foot'
         Landfall='landfall'
         TestArrival='arrival controls'
+        TestReturning='returning controls'
         TestChapter='the bell below'
         TestPause='pause controls'
         TestCampaign='campaign continuity'

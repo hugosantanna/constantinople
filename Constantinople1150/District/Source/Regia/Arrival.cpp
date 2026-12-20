@@ -17,7 +17,8 @@
 void ADistrictMode::PrepareArrival()
 {
     if(bInspect||bOpenYard)return;
-    const bool Rehearsal=bFilm&&(FilmShot=="TestCampaign"||FilmShot=="Landfall"||FilmShot=="TestArrival");
+    const bool Replay=bFilm&&FilmShot=="TestReturning";
+    const bool Rehearsal=bFilm&&(FilmShot=="TestCampaign"||FilmShot=="Landfall"||FilmShot=="TestArrival"||Replay);
     if(bFilm&&!Rehearsal)return;
     const TCHAR* Args=FCommandLine::Get();
     const bool Requested=FParse::Param(Args,TEXT("Arrival"));
@@ -39,7 +40,9 @@ void ADistrictMode::PrepareArrival()
     }
     if(!Rehearsal&&!Requested&&(!Local||FApp::IsUnattended()||FParse::Param(Args,TEXT("DistrictWalk"))))return;
     Arrival=MakeShared<FArrival>();
-    Arrival->Existing=Existing;
+    // The replay fixture uses the original starter kit in memory. Local is
+    // false during a film so no real visitor profile is consulted.
+    Arrival->Existing=Existing||Replay;
     Arrival->Film=Rehearsal;
     if(bFilm)bPortuguese=FParse::Param(Args,TEXT("YardPT"));
     Intro=0;

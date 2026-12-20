@@ -292,11 +292,11 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         return true;
     }
     const bool Campaign=FilmShot=="TestCampaign";
-    if(Campaign&&FilmNotes.Contains(TEXT("FAILED")))
+    if((Campaign||(FilmShot=="TestSteps"&&FilmFrame==1))&&FilmNotes.Contains(TEXT("FAILED")))
     {
         if(FScreenshotRequest::IsScreenshotRequested())return true;
         Write(TEXT("result.txt"),FilmNotes+TEXT("complete=0\n"));
-        RequestEngineExit(TEXT("Campaign regression failed"));
+        RequestEngineExit(TEXT("Live control rehearsal failed"));
         return true;
     }
     if(FilmFrame>=FilmLength)
@@ -342,7 +342,7 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
     }
     // Feed the same player controller used by the walk. Keep all input
     // local to this offscreen world, including the return to city controls.
-    const bool ArrivalTake=FilmShot=="Landfall"||FilmShot=="TestArrival";
+    const bool ArrivalTake=FilmShot=="Landfall"||FilmShot=="TestArrival"||FilmShot=="TestReturning";
     const bool StoryTake=FilmShot=="TestChapter"||FilmShot=="TheBell"||FilmShot=="Valley";
     const bool Visit=Campaign||StoryTake||ArrivalTake||FilmShot=="TestInterface"||FilmShot=="TestLoadout"||FilmShot=="TestSteps"||
         FilmShot=="TestPause"||FilmShot=="TestCollection"||FilmShot=="TestVisit"||FilmShot=="TestBench"||FilmShot=="TestPad"||

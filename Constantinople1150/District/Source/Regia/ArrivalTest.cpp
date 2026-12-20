@@ -16,7 +16,8 @@ void ADistrictMode::RecordArrival(AVisitor* V,APlayerController* PC)
 {
     const int32 F=FilmFrame;
     if(F<0)return;
-    const bool Short=FilmShot=="TestArrival"||FilmShot=="TestCampaign";
+    const bool Returning=FilmShot=="TestReturning";
+    const bool Short=FilmShot=="TestArrival"||FilmShot=="TestCampaign"||Returning;
     auto Check=[&](int32 At,bool OK,const TCHAR* Description)
     {
         if(F==At)FilmNotes+=FString::Printf(TEXT("%s %d %s\n"),OK?TEXT("PASS"):TEXT("FAILED"),At,Description);
@@ -78,6 +79,9 @@ void ADistrictMode::RecordArrival(AVisitor* V,APlayerController* PC)
         if(F==122||F==136)
             PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Right,F==122?IE_Pressed:IE_Released,F==122?1.f:0.f));
         Check(135,A.Yaw>35.f,TEXT("turn the lancer for a side view"));
+        if(Returning)
+            Check(138,A.Existing&&A.Step==S::Choose&&Yard&&!Yard->SaveEnabled&&!Yard->UsingPad&&!A.Committed&&
+                A.Original.Build!=Yard->Profile.Build,TEXT("offered to keep original equipment while inspecting a different kit"));
     }
     for(int32 I=0;I<6;++I)
     {
@@ -156,5 +160,6 @@ void ADistrictMode::RecordArrival(AVisitor* V,APlayerController* PC)
         Key(270,EKeys::B);
         Check(287,!Yard&&A.Complete&&!StreetGear.IsEmpty(),TEXT("resume the pier"));
         if(F==287&&!FilmNotes.Contains(TEXT("FAILED")))FilmNotes+=TEXT("PASS arrival controls\n");
+        if(Returning&&F==287&&!FilmNotes.Contains(TEXT("FAILED")))FilmNotes+=TEXT("PASS returning controls\n");
     }
 }

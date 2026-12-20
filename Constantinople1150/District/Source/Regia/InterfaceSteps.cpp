@@ -83,18 +83,29 @@ struct FSequence
     TArray<FPress> Keys;
     TArray<FObservation> Checks;
     bool Valid=false;
+    FString Problem=TEXT("expected unattended offscreen run");
 
     explicit FSequence(const ADistrictMode& M)
     {
         FString Profile;
         const auto* Command=FCommandLine::Get();
         if(!M.bFilm||M.bInspect||M.FilmShot!="TestSteps"||!FApp::IsUnattended()||
-            !FParse::Param(Command,TEXT("RenderOffscreen"))||!FParse::Value(Command,TEXT("UserDir="),Profile)||
-            FPaths::GetCleanFilename(Profile)!=TEXT("TestSteps")||
-            !FPaths::IsSamePath(Profile/TEXT("Saved"),FPaths::ProjectSavedDir())||
-            !FParse::Value(Command,TEXT("YardSteps="),Code)||Code.Len()>3800||M.FilmSamples.IsEmpty()||
-            !M.Journal||!M.Chapter||M.Arrival||M.Yard||!M.Journal->File.IsEmpty()||!M.Chapter->State.File.IsEmpty()||
+            !FParse::Param(Command,TEXT("RenderOffscreen")))return;
+        Problem=TEXT("isolated profile required");
+        if(!FParse::Value(Command,TEXT("UserDir="),Profile))return;
+        // ProjectSavedDir includes a trailing slash. IsSamePath compares it
+        // literally, even when both refer to the same Windows directory.
+        FString Saved=FPaths::ProjectSavedDir();
+        FPaths::NormalizeDirectoryName(Profile);
+        FPaths::NormalizeDirectoryName(Saved);
+        if(FPaths::GetCleanFilename(Profile)!=TEXT("TestSteps")||
+           !FPaths::IsSamePath(Profile/TEXT("Saved"),Saved))return;
+        Problem=TEXT("missing or oversized input");
+        if(!FParse::Value(Command,TEXT("YardSteps="),Code)||Code.Len()>3800||M.FilmSamples.IsEmpty())return;
+        Problem=TEXT("expected a fresh street profile");
+        if(!M.Journal||!M.Chapter||M.Arrival||M.Yard||!M.Journal->File.IsEmpty()||!M.Chapter->State.File.IsEmpty()||
             M.Journal->Stage!=0||M.Chapter->State.Step!=0||M.Trade.Orders!=0)return;
+        Problem=TEXT("invalid frame count or format");
         // frames@start.Key.hold_...@frame.state.name_...
         TArray<FString> Fields,Rows,Values;
         if(Code.ParseIntoArray(Fields,TEXT("@"),false)!=3||Fields[0]!=FString::FromInt(M.FilmLength))return;
@@ -106,14 +117,16 @@ struct FSequence
             EKeys::SpaceBar,EKeys::Enter,EKeys::Escape,EKeys::Tab,EKeys::LeftShift,EKeys::LeftControl,EKeys::F12,
             EKeys::Up,EKeys::Down,EKeys::Left,EKeys::Right,EKeys::LeftBracket,EKeys::RightBracket
         };
+        Problem=TEXT("too many keys");
         if(Fields[1].ParseIntoArray(Rows,TEXT("_"),false)>192)return;
         for(const auto& Row:Rows)
         {
-            int32 Start,Hold;
+            Problem=FString::Printf(TEXT("invalid key or timing at input %d"),Keys.Num()+1);
+            int32 Start=0,Hold=0;
             if(Row.ParseIntoArray(Values,TEXT("."),false)!=3||!Number(Values[0],Start)||!Number(Values[2],Hold)||
                 Hold<1||Start+Hold>=M.FilmLength||(!Keys.IsEmpty()&&Start<Keys.Last().Start))return;
             FKey Button;
-            for(const auto& Key:Allowed)if(Key.GetFName().ToString()==Values[1]){Button=Key;break;}
+            for(const auto& Key:Allowed)if(Key.GetFName().ToString().Equals(Values[1],ESearchCase::IgnoreCase)){Button=Key;break;}
             if(!Button.IsValid())return;
             // A single native photo under the isolated Saved/Views per run.
             if(Button==EKeys::F12&&(Hold!=1||Keys.ContainsByPredicate(
@@ -122,10 +135,12 @@ struct FSequence
             Keys.Add(FPress{Start,Start+Hold,Button});
         }
         const auto States=Observe(M);
+        Problem=TEXT("too many observations");
         if(Fields[2].ParseIntoArray(Rows,TEXT("_"),false)>64)return;
         for(const auto& Row:Rows)
         {
-            int32 Frame;
+            Problem=FString::Printf(TEXT("invalid observation %d"),Checks.Num()+1);
+            int32 Frame=0;
             FString At,State;
             if(!Row.Split(TEXT("."),&At,&State)||!Number(At,Frame)||Frame>=M.FilmLength||
                 !States.Contains(State)||(!Checks.IsEmpty()&&Frame<Checks.Last().Frame))return;
@@ -133,6 +148,7 @@ struct FSequence
             for(const auto& Check:Checks)if(Frame==Check.Frame&&State==Check.Name)return;
             Checks.Add(FObservation{Frame,State});
         }
+        Problem=TEXT("every requested frame needs a matching observation");
         for(const int32 Frame:M.FilmSamples)
             if(!Checks.ContainsByPredicate([Frame](const FObservation& C){return C.Frame==Frame;}))return;
         Valid=!Checks.IsEmpty()&&!Keys.IsEmpty();
@@ -149,7 +165,7 @@ void RunSteps(ADistrictMode& M,AVisitor& V,APlayerController& PC)
     static const Steps::FSequence Plan(M);
     if(!Plan.Valid)
     {
-        if(F==0)Notes+=TEXT("FAILED rehearsal profile, controls or expected observations\n");
+        if(F==0)Notes+=TEXT("FAILED rehearsal ")+Plan.Problem+TEXT("\n");
         return;
     }
     if(F==0)Notes+=TEXT("UI rehearsal v1 ")+Plan.Code+TEXT("\n");
