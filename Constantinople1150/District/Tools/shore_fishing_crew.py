@@ -184,16 +184,16 @@ def worker(name):
     return o,struct.pack('<if',len(o.rig.H),100.*o.rig.stride)+idle+quiet+(walk or quiet)
 
 
-def library(folder,names=MODELS):
+def library(folder,names=MODELS,*,make=worker,group='FishingCrew',sources=()):
     """Cache costly tailoring in the cut. Preserve all full-city finishes."""
     folder=Path(folder)
     if folder.resolve()==(sw.ART/'Scene').resolve():
         raise ValueError('Fishing costumes belong to the First Hill overlay')
     folder.mkdir(parents=True,exist_ok=True)
-    cache=folder.parent/'FishingCrew'
+    cache=folder.parent/group
     cache.mkdir(parents=True,exist_ok=True)
     key=ensemble.street_recipe('bakers.py','mason.py','stonework.py','monastery_craft.py',
-                               'shore_fishing_gear.py','shore_fishing_crew.py')
+                               'shore_fishing_gear.py','shore_fishing_crew.py',*sources)
     saved,nap=ensemble.DATA,tailor.nap
     ensemble.DATA=folder
     tailor.nap=lambda:None
@@ -208,7 +208,7 @@ def library(folder,names=MODELS):
             track_path=cache/(name+'.anim')
             rec=json.loads(path.read_bytes()) if path.is_file() else {}
             if rec.get('source')!=key or not file.is_file() or not track_path.is_file():
-                o,raw=worker(name)
+                o,raw=make(name)
                 model=ensemble.rig_mesh(o)
                 sw.writebytes(track_path,raw)
                 rec=dict(source=key,model=model,motion=sw.digest(raw),

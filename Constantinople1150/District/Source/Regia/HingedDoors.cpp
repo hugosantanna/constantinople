@@ -38,6 +38,7 @@ void FRegiaDoors::Init(ADistrictMode& Mode)
     // exhibited open in the scene, domestic leaves are supplied closed.
     static const RegiaHinge::FMount Mounts[]={
         {TEXT("AbbeyLatch"),124.,10.7,223.,3.,110.,.92f,true},
+        {TEXT("CellLatch"),124.,10.7,223.,3.,110.,1.06f,true},
         {TEXT("GeorgeNorth"),171.,20.1,314.,0.,-90.,1.58f,false},
         {TEXT("GeorgeSouth"),171.,20.1,314.,0.,90.,1.58f,false},
         {TEXT("BakeLeft"),93.7,11.1,237.1,0.,101.,.93f,false},

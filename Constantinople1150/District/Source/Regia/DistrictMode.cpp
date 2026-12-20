@@ -84,6 +84,7 @@ static bool ArchitecturalView(const FString& Route)
         Route==TEXT("GeorgeViews")||Route==TEXT("GeorgeDusk")||Route==TEXT("HarvestViews")||
         Route==TEXT("VigilViews")||Route==TEXT("PackViews")||
         Route==TEXT("WingViews")||Route==TEXT("WingDusk")||
+        Route==TEXT("LifeOutside")||Route==TEXT("LifeNight")||Route==TEXT("LifeInside")||Route==TEXT("LifeDusk")||
         Route==TEXT("AbbeyViews")||Route==TEXT("VaultViews")||Route==TEXT("GardenViews")||
         Route==TEXT("LandmarkFlight")||Route==TEXT("QuarterFlight")||
         Route==TEXT("QuarterArt")||Route==TEXT("ForumFlight")||Route==TEXT("LedgerFlight")||
