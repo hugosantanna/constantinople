@@ -88,6 +88,20 @@ def metal_leaf(key,w,h,ornament=True):
             if previous:q.rod('BronzeEdge',previous,v,.014,n=8)
             previous=v
     p.mesh.save(False)
+def _font_leaf_collision(p,w,h):
+    # Keep the panel thin at the hinged and free edges. The raised
+    # borders project farther out on both sides of the open leaf.
+    p.floorpoly('Collision',[(0.,-.079),(.028,-.180),(w-.028,-.180),(w,-.079),
+                            (w,.079),(w-.028,.180),(.028,.180),(0.,.079)],h,h)
+    # Match the two raised bosses and the sockets and rings in metal_leaf.
+    for low,high in ((.168,h*.554-.056),(h*.554+.056,h-.156)):
+        z=low+(high-low)*.627
+        p.box('Collision',w*.5,0,z-.079,.158,.426,.158)
+    grip=w-.227
+    p.profile('Collision',[(grip+x,z) for x,z in [
+        (-.121,1.173),(-.064,1.101),(.064,1.101),(.121,1.173),
+        (.121,1.337),(.064,1.443),(-.064,1.443),(-.121,1.337)]],0.,.532)
+
 def opening(p,q,w,h,thick,opened,kind,mat='Pavonazzetto',royal=False,front=True,external=False):
     # Clear opening at the origin. Jamb and casement surround both sides.
     r=w*.5; t=thick*.5
@@ -140,9 +154,14 @@ def opening(p,q,w,h,thick,opened,kind,mat='Pavonazzetto',royal=False,front=True,
         pos=.096 if not opened else t-.176
         theta=(0. if sign==-1 else 180.)+turn
         a.instance(key,x,pos,.073,theta)
-        q.sub(x,pos,.073,theta).box('Collision',.5*(r-.046),0,-.082,r-.036,.213,h-.064)
+        leaf=q.sub(x,pos,.073,theta)
+        font=opened and kind=='SideOfFont'
+        if font:_font_leaf_collision(leaf,r-.031,h-.197)
+        else:leaf.box('Collision',.5*(r-.046),0,-.082,r-.036,.213,h-.064)
         if opened:
-            for z in (.457,h*.409,h*.811):a.drum('Bronze',x,pos,z,.096,.289,12)
+            for z in (.457,h*.409,h*.811):
+                a.drum('Bronze',x,pos,z,.096,.289,12)
+                if font:q.drum('Collision',x,pos,z,.096,.289,12)
 
 def _head_joint(i,n,r,spring,border=False,center=0.):
     # Adjacent arches share a capital. Dress the edges back to its axis
