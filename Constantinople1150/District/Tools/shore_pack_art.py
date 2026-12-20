@@ -176,7 +176,7 @@ class Animal:
                 wgt=np.exp(-(dist/.071)**2)
                 wgt*=np.maximum(0,np.einsum('ijk,ik->ij',normal[near],normal[ids]))**.6
                 normal[ids]=norm(np.einsum('ij,ijk->ik',wgt,normal[near]))
-                # The existing neutral fibre tile tints an already coloured
+                # The existing neutral hide tile tints an already coloured
                 # vertex layer. Compensate for its mean reflectance.
                 v['rgba'][:,:3]=np.clip(v['rgba'][:,:3]*1.57,0,255)
             yield m,v['pos'],w,v['uv'],f,v['rgba'],v['normal']
@@ -614,8 +614,10 @@ def lead(a):
 
 
 def model():
+    # Use the short grain for pigmentation and the fibre relief for hair
+    # direction. The long locks' stripes overwhelm the coat at street range.
     sw.finish(PELT,0xffffff,.99,0.,person=True,both=True,
-              colorMap='Tresses_C',normalMap='Tresses_N',armMap='Tresses_M')
+              colorMap='SkinHide_C',normalMap='Tresses_N',armMap='Tresses_M')
     for m,r,t in ((COAT,.9,0.),(TACK,.66,0.),(BRASS,.37,.73),(EYE,.19,.09),(LINE,.89,0.)):
         sw.finish(m,0xffffff,r,t,person=True,both=True)
     a=Animal()
