@@ -30,6 +30,12 @@ After the main openings were clear, matching Unreal views and closer geometry ch
 
 The repeatable check casts 111,348 rays through seven large grilles from both sides, including the joint with the arch. It also checks 6,480 samples at the twelve outlets, first on the corner meshes, then with the adjoining roofs in place. The outlet check covers materials and placement. Water flow through the outlets is untested.
 
+## Shadow check
+
+On the first approach above the northeast aisle in Unreal 5.9, dark polygons could persist on the lead domes and the barrel roof between them. It disappeared after moving the camera far away. With the same map and fixed sun, enabling Nanite detail-change invalidation cleared the patches at all four sampled points on the first capture. The project refreshes up to 128 flagged virtual shadow pages per frame as finer geometry arrives.
+
+To repeat the check, start a new session looking at **EastEaves**. Hold the camera, visit **CornerRoof** and **EasternCap**, then return to the same view. Compare the light on the round lead caps and the barrel roof. Running without the refresh setting reproduced the patches in the same places.
+
 ## Regression checks
 
 Start in `Constantinople1150` with the project environment active. Regenerate from the beginning for roof and window changes. Reusing the `North` stage skips the church itself.
