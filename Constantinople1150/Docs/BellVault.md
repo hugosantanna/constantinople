@@ -93,6 +93,25 @@ Report the package revision, weapon, mode, input device, view and one repeatable
 
 ## Measured playtest
 
+### Counter and draw
+
+First Hill Windows development build `dd10a1d847f5b4b42ad4a6d0ff85bafdaf9be6c5` includes city work through `4a1c9c9`. The 140 native objects and 250 inputs matched the compiler records in both targets. The packaged game passed 614 vault checks. The following are recorded inputs at 30 frames per second.
+
+| Test | What the recording shows |
+|---|---|
+| Passage, longsword | Frame 125 dealt 34 and 48, raising total damage from 112 to 194. The sentinel inflicted 12 through guard at 144. At 160 there were 92 ms left to catch an arrow. The stairs opened at 282, the bell rang at 315 and the Keeper fell at 557. The resident finished with two iron. |
+| Pack, shield | At 63 the shield caught one hound. At 72 a second hound dealt 11. The counter hit three for 56 each at 77. The longsword caught the same attack and killed the same three at 81. |
+| Solo, Keeper | After a parry at 133 the sword answered at 146 for 68. The longsword answered at 150 for 106. Repeat with the same inputs before comparing a change in recovery, reach or damage. |
+| Pack, longbow | The shot at 54 struck three bodies at 56, 61 and 72 for 56, 37 and 47. Values include defence, weaknesses, critical hits and remaining health. Each body counts once. |
+
+With immediate decisions the automated player won 33 out of 33 combinations. Median fight time was 15.03 s in Passage, 9.15 s in Solo and 11.30 s in Pack. With decisions delayed four frames the same player won all 33 again. At eight frames it lost Pack with axe, mace and ember blade. Delaying every decision simulates one specific handicap. These trials cannot measure human response time or controller latency.
+
+The loft, practice door, return, map and sleep passed 18 steps. The pause and archived case passed in both languages. The [interface journey](../Interface/README.md#share-a-bilingual-bell-vault-run) covers 28 stops in each language at 1600 × 900.
+
+The door rehearsal passed all 11 steps with seven routed actions. Two passes agreed. Four steps use movement, waiting or time of day. Seventeen additional routes passed without rendering, totalling 464 stops and 3,296 m. They included both church starts, the home and burial chambers by day and night, the cistern approach and two return visits. The largest reported floor deviation was 14.37 cm on the home and abbey routes. Camera clearance and frame rate need separate rendered walks.
+
+### Earlier comparison
+
 The First Hill Windows development package at `cbc7c444ec56590de98769e7b4dcd4c4571e0507` includes the St George south wing, the second toll, the resident's three blows, ice and conducting water. This is a baseline for comparison. Later work on the quay, church entry points and enemy movement has its own checks.
 
 - The packaged **Check** passed 275 vault checks. One automated player completed all 33 weapon and encounter combinations. Median combat time was 15.20 s in Passage, 9.15 s in Solo and 10.87 s in Pack. The simulation excludes impact pauses and the walk to the bell. Different targeting or timing by a person can change the result.
