@@ -24,6 +24,8 @@ $result.context | Where-Object frame -eq $result.frame
 - The tool checks the recorded report digest, ordered events and per-frame change in total damage. Hit, crit and guard record actual loss. Kill repeats the final amount. A simultaneous kill and hit should produce one damage value for that enemy. The native mix may intentionally group a sweep into one sound.
 - To inspect images and sound, repeat the command with `--html "$dir/$group/$shot/contact.html"` and a new output name. The page is self-contained. Inspect the two poses leading to contact, the frame itself and recovery. A missing frame stays missing. Peak level includes ambience and other voices. Listen rather than inferring sync from the tallest bar.
 
+Compare **Events** to **Sound starts** in the page. The second table comes from `Yard.tsv`, written when a cue enters the native recording. A single swing can have two damage events, one impact sound and a later fall. A cancelled wind-up may play for less than its listed duration. Neither table measures speaker latency. If there is no timing file, the reader leaves this section empty. Use `--focus current` to inspect a channel lighting up and `--focus arc` to inspect a later conducted hit.
+
 ## Capture only the gap
 
 If needed, use the [native recorder](../../../Constantinople1150/District/Tools/Yard.ps1) with an idle editor and game. Pass the Windows directory of a First Hill development build. For a new moment, run the same shot with `-LogicOnly` first, then read its result. Keep the same package, weapon override, language, resolution and duration across the pair.

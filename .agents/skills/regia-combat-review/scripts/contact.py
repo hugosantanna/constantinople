@@ -128,6 +128,30 @@ def sound(folder, frame, count):
     return dict(first=first, end=end, peak=levels, sha256=sha256(result.getvalue()).hexdigest()), result.getvalue()
 
 
+def voices(folder, mix, count):
+    """Starts admitted to the recorded mix. A wind-up may be cut short later."""
+    track = local(folder, "Yard.tsv")
+    if not track.exists():
+        return None
+    data = track.read_bytes()
+    lines = data.decode("utf-8-sig").splitlines()
+    require(lines and lines[0] == "frame\tkind\tactor\tweapon\tspell\tframes", "Unexpected Yard.tsv header")
+    starts = []
+    prior = -1
+    for line in lines[1:]:
+        fields = line.split("\t")
+        require(len(fields) == 6, "Malformed Yard.tsv row")
+        at, kind, actor, weapon, spell, length = fields
+        at, actor, length = int(at), int(actor), int(length)
+        require(prior <= at < count and at >= 0, "Audio starts outside the take or out of order")
+        require(actor >= 0 and length > 0 and kind and weapon and spell, "Invalid audio cue")
+        prior = at
+        if mix["first"] <= at < mix["end"]:
+            starts.append(dict(frame=at, actor=actor, kind=kind.casefold(), weapon=weapon.casefold(),
+                               spell=spell.casefold(), samples=length))
+    return dict(starts=starts, sha256=sha256(data).hexdigest())
+
+
 def image_at(run, folder, frame):
     request = run["request"]
     requested = request.get("samples")
@@ -150,6 +174,7 @@ def image_at(run, folder, frame):
 
 def inspect(runfile, focus="multi", occurrence=1, frame=None):
     run, identity, folder, lines = receipt(runfile)
+    focus = focus.casefold()
     count = run["request"]["frames"]
     states, events = timeline(lines, count)
     found = [f for f in events if matches(events[f], focus)]
@@ -168,7 +193,7 @@ def inspect(runfile, focus="multi", occurrence=1, frame=None):
     evidence = dict(identity=identity, frame=frame, matches=found, focus=focus, frames=rows,
                     samples="_".join(map(str, selected)), missing=[f for f in selected if f not in images],
                     audio=mix, context=[dict(frame=f, **e) for f in range(mix["first"], mix["end"]) for e in events[f]],
-                    verified_samples=bool(run["request"].get("samples")))
+                    voices=voices(folder, mix, count), verified_samples=bool(run["request"].get("samples")))
     return evidence, images, audio
 
 
@@ -253,7 +278,27 @@ Bars show relative peak level across both channels. Listen for the impact agains
                f'<td>{event["amount"]:g}</td></tr>')
     yield """</tbody></table></div><p>Only hit, crit and guard count as damage. A kill repeats the finishing amount.
 Target zero can indicate the resident or an untargeted action. Several contacts can share one sound.</p>"""
+    track = result["voices"]
+    yield "<h2>Sound starts</h2>"
+    if track is None:
+        yield "<p>No timing track was recorded. The mix can still be auditioned.</p>"
+    elif not track["starts"]:
+        yield "<p>No new cues began in this excerpt. Voices from an earlier frame can still be heard.</p>"
+    else:
+        yield """<p>These cues entered the recorded mix. The offset is measured from the selected frame.
+Clip lengths are original lengths. Interruptions and the end of the recording can shorten playback.</p>
+<div><table><thead><tr><th>Frame</th><th>Offset</th><th>Source</th><th>Sound</th>
+<th>Weapon</th><th>Spell</th><th>Length</th></tr></thead><tbody>"""
+        for cue in track["starts"]:
+            f = cue["frame"]
+            yield (f'<tr{style(f)}><td>{f}</td><td>{(f-anchor)*1000/FPS:+.0f} ms</td>'
+                   f'<td>{fighter(cue["actor"])}</td><td>{esc(cue["kind"])}</td>'
+                   f'<td>{esc(cue["weapon"])}</td><td>{esc(cue["spell"])}</td>'
+                   f'<td>{cue["samples"]/RATE:.3f} s</td></tr>')
+        yield "</tbody></table></div>"
     yield f'<details><summary>Source details</summary><p>{note} The mix digest covers this excerpt.</p>'
+    if track is not None:
+        yield f'<p>Full timing track at review {track["sha256"]}</p>'
     yield f'<p>Binary {origin["binary"]}</p><p>Report {origin["result"]}</p><p>Mix {mix["sha256"]}</p></details></html>'
 
 

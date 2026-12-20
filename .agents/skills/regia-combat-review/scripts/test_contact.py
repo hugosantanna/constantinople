@@ -54,6 +54,34 @@ class Review(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Only 1"):
             self.read(occurrence=2)
 
+    def test_cues_are_grouped_separately_from_impacts(self):
+        track = self.result.with_name("Yard.tsv")
+        track.write_text("frame\tkind\tactor\tweapon\tspell\tframes\n"
+                         "1\tImpact\t0\tSword\tNone\t14720\n"
+                         "1\tSwing\t0\tSword\tNone\t5760\n"
+                         "2\tDown\t1\tAxe\tNone\t49280\n", encoding="utf-8")
+        record, images, audio = self.read(focus="MulTi")
+        starts = record["voices"]["starts"]
+        self.assertEqual([s["kind"] for s in starts], ["impact", "swing", "down"])
+        self.assertEqual(record["voices"]["sha256"], sha256(track.read_bytes()).hexdigest())
+        page = "".join(contact.page(record, images, audio))
+        self.assertIn("0.460 s", page)
+        self.assertIn("+33 ms", page)
+        mix = {"first": 2, "end": 3}
+        self.assertEqual(contact.voices(track.parent, mix, 3)["starts"], starts[-1:])
+
+    def test_missing_or_bad_cue_list(self):
+        self.assertIsNone(self.read()[0]["voices"])
+        track = self.result.with_name("Yard.tsv")
+        header = "frame\tkind\tactor\tweapon\tspell\tframes\n"
+        row = "1\tImpact\t0\tSword\tNone\t14720\n"
+        for data in ("other", header+"bad", header+row.replace("14720", "-1"),
+                     header+"3"+row[1:], header+row+"0"+row[1:]):
+            with self.subTest(data=data):
+                track.write_text(data, encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    self.read()
+
     def test_different_bolts_on_one_target_are_not_a_sweep(self):
         _, events = contact.timeline([line.replace("crit cut 0 2", "crit cut 0 1")
                                       for line in self.rows], 3)
