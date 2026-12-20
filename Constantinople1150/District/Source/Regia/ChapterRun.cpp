@@ -246,16 +246,19 @@ bool FChapterRun::Tick(ADistrictMode& Mode,AVisitor& V,APlayerController& PC,flo
     const bool ControllerJournal=Down(EKeys::Gamepad_RightShoulder)&&Press(EKeys::Gamepad_LeftThumbstick);
     const bool ControllerBook=Down(EKeys::Gamepad_RightShoulder)&&Press(EKeys::Gamepad_Special_Left);
     if(Accept||Decline||Press(EKeys::Gamepad_DPad_Left)||Press(EKeys::Gamepad_DPad_Right)||
+       Press(EKeys::Gamepad_Special_Left)||Press(EKeys::Gamepad_LeftThumbstick)||
+       Press(EKeys::Gamepad_DPad_Up)||Press(EKeys::Gamepad_DPad_Down)||Press(EKeys::Gamepad_FaceButton_Top)||
        Down(EKeys::Gamepad_RightTrigger)||FMath::Abs(PC.GetInputAnalogKeyState(EKeys::Gamepad_LeftY))>.23f)Pad=true;
     if(Press(EKeys::Enter)||Press(EKeys::E)||Press(EKeys::LeftMouseButton)||Press(EKeys::Left)||
-       Press(EKeys::Right)||Press(EKeys::W)||Press(EKeys::Tab))Pad=false;
+       Press(EKeys::Right)||Press(EKeys::W)||Press(EKeys::Tab)||Press(EKeys::Up)||Press(EKeys::Down)||
+       Press(EKeys::M)||Press(EKeys::J)||(!Active&&Press(EKeys::L))||(Outside&&Press(EKeys::T))||
+       (Talk&&State.Step==7&&(Press(EKeys::One)||Press(EKeys::Two))))Pad=false;
     if(Fighting)
     {
         // A guard, spell or potion can be the first input after switching
         // devices. Change the on-screen bindings on that same frame.
         if(Press(EKeys::Gamepad_LeftTrigger)||Press(EKeys::Gamepad_LeftShoulder)||
            Press(EKeys::Gamepad_RightShoulder)||Press(EKeys::Gamepad_RightThumbstick)||
-           Press(EKeys::Gamepad_DPad_Up)||Press(EKeys::Gamepad_DPad_Down)||
            Press(EKeys::Gamepad_FaceButton_Left))Pad=true;
         if(Press(EKeys::Z)||Press(EKeys::X)||Press(EKeys::C)||Press(EKeys::Q)||Press(EKeys::SpaceBar)||
            Press(EKeys::RightMouseButton)||Press(EKeys::One)||Press(EKeys::Two)||Press(EKeys::Three)||
@@ -375,22 +378,27 @@ bool FChapterRun::Tick(ADistrictMode& Mode,AVisitor& V,APlayerController& PC,flo
     if(Nave)Nave->Advance(Seconds,State.Step);
     if(Crypt)Crypt->Advance(Seconds,State.Step);
     if(Evidence)Evidence->Advance(Seconds,State.Step,State.Rescued);
+    // The first click after using a controller only reveals the pointer.
+    // Never confirm a verdict or retry from a hidden cursor position.
+    const bool Reveal=(Talk||Failed)&&!Film&&!PC.bShowMouseCursor&&Press(EKeys::LeftMouseButton);
+    if((Talk||Failed)&&!Film)ChapterStreet::Pointer(PC,!Pad);
     if(Talk)
     {
         float X=0,Y=0;
-        const int32 Hit=Press(EKeys::LeftMouseButton)&&PC.GetMousePosition(X,Y)?HUD.Hit(X,Y):INDEX_NONE;
+        const int32 Hit=!Reveal&&Press(EKeys::LeftMouseButton)&&PC.GetMousePosition(X,Y)?HUD.Hit(X,Y):INDEX_NONE;
         if(State.Step==7&&(Hit>0||Press(EKeys::One)||Press(EKeys::Two)||Press(EKeys::Left)||Press(EKeys::Right)||
             Press(EKeys::Gamepad_DPad_Left)||Press(EKeys::Gamepad_DPad_Right)))
         {
             Focus=Hit>0?Hit:Press(EKeys::One)||Press(EKeys::Left)||Press(EKeys::Gamepad_DPad_Left)?1:2;
         }
-        else if(Hit==0||Accept||Press(EKeys::Enter))Speak(Mode,PC);
+        else if(!Reveal&&(Hit==0||Accept||Press(EKeys::Enter)))Speak(Mode,PC);
         if(Active&&Talk){G.Fighters[0].Clock=Seconds;Aim(G,Dt,false);}
     }
     else if(Failed)
     {
         float HitX=0,HitY=0;
-        if(Press(EKeys::Enter)||Accept||(Press(EKeys::LeftMouseButton)&&PC.GetMousePosition(HitX,HitY)&&HUD.Hit(HitX,HitY)==0))
+        if(!Reveal&&(Press(EKeys::Enter)||Accept||
+            (Press(EKeys::LeftMouseButton)&&PC.GetMousePosition(HitX,HitY)&&HUD.Hit(HitX,HitY)==0)))
         {
             ChapterStreet::Pointer(PC,false);
             Failed=false;Battle(G,true);Aim(G,0,true);ChapterStreet::Cut(PC);

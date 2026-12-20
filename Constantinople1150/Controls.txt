@@ -80,7 +80,7 @@ unfinished. Walk to interact or to use F5 and F9.
 
 F12 saves a PNG and camera coordinates, on foot or in flight.
 Paste %LOCALAPPDATA%\Regia\Saved\Views in the File Explorer address bar.
-Tab hides the guides. F4 shows the mosaic credits.
+F10 hides the guides. F4 shows the mosaic credits.
 
 To try the cloak, stay in third person. Hold Left Shift and run
 down the street, change direction and stop. The hem swings and settles.
@@ -111,7 +111,7 @@ a game rule. Saving a viewpoint only saves the place and lighting.
 
 Look for the small bronze book stands. Walk up and press E or gamepad A
 to read. E, Esc or B closes the panel. The corner map shows the nearby
-streets. Tab hides the map, prompts and markers. P changes language.
+streets. F10 hides the map, prompts and markers. P changes language.
 
 Press F3 to study the light from where you stand. Drag a slider or change
 tabs with Tab. R sets the morning, D midday and G the late afternoon.
@@ -144,8 +144,9 @@ O                       Settings. Adjust with the arrows or click. R resets sett
 F5 / F9                 Save one view / return to it, including the light and direction
 L                       Day or evening
 R                       Return to the shops
-Tab                     Hide guides
-Esc                     Close menu or quit
+Tab                     Campaign book or the local journal on First Hill
+F10                     Hide guides
+Esc                     Close a menu or pause
 
 Map places
 1   Hagia Sophia        2   Fountain court     3   Mese bakery
@@ -155,7 +156,7 @@ Map places
 
 The controls also support a gamepad. Use the sticks to move
 and look. Left shoulder runs, right shoulder focuses. View opens the map,
-Menu opens help, X opens settings, Y changes the light. Use the D-pad and
+Menu pauses, X opens settings, Y changes the time of day. Use the D-pad and
 A to select, B to return. On the street use D-pad left to save a view
 and right to return to it. Press the right stick to switch cameras. Press
 A at the counter to buy, rotate with the right stick, A or B to stow,
@@ -257,7 +258,7 @@ distantes estão incompletos. Volte a pé para interagir e usar F5 e F9.
 
 F12 salva uma imagem PNG e as coordenadas da câmera, a pé ou em voo.
 Cole %LOCALAPPDATA%\Regia\Saved\Views no Explorador de Arquivos.
-Tab oculta os guias. F4 mostra os créditos dos mosaicos.
+F10 oculta os guias. F4 mostra os créditos dos mosaicos.
 
 Para testar a capa, fique em terceira pessoa. Segure Shift esquerdo,
 corra pela rua, mude de direção e pare. Observe a barra balançar e voltar
@@ -288,7 +289,7 @@ regra do jogo. Salvar uma vista só registra o lugar e a iluminação.
 
 Procure os pequenos suportes de bronze em forma de livro. Aproxime-se
 e use E ou o botão A do controle para ler. Feche com E, Esc ou B. O mapa
-no canto mostra as ruas próximas. Tab oculta o mapa, os avisos e os
+no canto mostra as ruas próximas. F10 oculta o mapa, os avisos e os
 marcadores. P alterna o idioma.
 
 Aperte F3 para ajustar a luz enquanto observa a cena. Arraste os controles
@@ -322,8 +323,9 @@ O                       Opções. Ajuste com as setas ou clique. R restaura o pa
 F5 / F9                 Salvar uma vista / voltar a ela, com luz e direção
 L                       Alternar entre dia e noite
 R                       Voltar às lojas
-Tab                     Ocultar os guias
-Esc                     Fechar menu ou sair
+Tab                     Campanha ou diário local na Primeira Colina
+F10                     Ocultar os guias
+Esc                     Fechar um menu ou pausar
 
 Locais no mapa
 1   Santa Sofia         2   Átrio da fonte     3   Padaria da Mese
@@ -332,8 +334,8 @@ Locais no mapa
 0   Rua do poço
 
 Com controle, use os analógicos para andar e olhar. LB para correr, RB
-para ver de perto, View para o mapa, Menu para a ajuda, X para as opções
-e Y para mudar a luz. Use o direcional e A para escolher, B para voltar.
+para ver de perto, View para o mapa, Menu para pausar, X para as opções
+e Y para mudar a hora. Use o direcional e A para escolher, B para voltar.
 Na rua, aperte o direcional à esquerda para salvar ou à direita para voltar.
 Pressione o analógico direito para trocar de câmera. No balcão, compre com A.
 Gire o pão com o analógico direito, guarde com A ou B e use o direcional

@@ -23,7 +23,8 @@
     "check": "Both columns align each key with its action and the F4 shortcut fits in the footer.",
     "sources": [
       "Guide.cpp",
-      "DistrictMode.cpp"
+      "DistrictMode.cpp",
+      "HillHelp.h"
     ],
     "shot": "TestInterface",
     "frame": 36
@@ -685,6 +686,66 @@
       "HillInterior.cpp",
       "HillInteriorHUD.cpp",
       "DistrictMode.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-hill-flight-help",
+    "title": "Above First Hill",
+    "pt": "Vista aérea",
+    "purpose": "Find the way to land from the air.",
+    "open": "On First Hill close the map, press G on foot and open H.",
+    "check": "The flight controls show T to land and G to return. The mouse wheel adjusts speed.",
+    "sources": [
+      "HillHelp.h",
+      "Guide.cpp",
+      "Flight.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-help",
+    "title": "Help below the street",
+    "pt": "Ajuda no subsolo",
+    "purpose": "Find the controls that work inside the reservoir.",
+    "open": "Enter the cistern and open H. With help open, press View on the controller.",
+    "check": "The street map stays closed. The help explains the two diamonds and shows R or View to reach the stairs.",
+    "sources": [
+      "Guide.cpp",
+      "HillHelp.h",
+      "HillInterior.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-settings",
+    "title": "Adjust the view below ground",
+    "pt": "Ajustar a vista no subsolo",
+    "purpose": "Use the D-pad to change settings without triggering a street bookmark.",
+    "open": "Inside, close help, press X on the controller and press D-pad right once on the first setting.",
+    "check": "The lens reads 86° on a fresh profile. D-pad left restores 82°. The street map stays closed.",
+    "sources": [
+      "Guide.cpp",
+      "HillInterior.cpp",
+      "Preferences.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-return-view",
+    "title": "A shortcut to the landing",
+    "pt": "Atalho para a entrada",
+    "purpose": "Return to the stairs with the controller after walking away from the entrance.",
+    "open": "Close settings with B. Walk down the stair until the exit prompt clears. Press View.",
+    "check": "The street exit prompt reappears. The map stays closed and the bridge progress remains unchanged.",
+    "sources": [
+      "Guide.cpp",
+      "HillInterior.cpp",
+      "HillInteriorHUD.cpp"
     ],
     "shot": null,
     "frame": null

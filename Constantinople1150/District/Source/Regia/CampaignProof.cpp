@@ -217,8 +217,12 @@ void Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC)
         if(Trade.State==ETrade::Examine&&Trade.Clock>.4f&&F%3==0)Press(EKeys::F);
     }
     if(F==1030)
-        Check(J.Stage==3&&!Trade.Active()&&Trade.Orders==1&&Trade.Meals==1&&Trade.Coins==2,
+    {
+        const TCHAR* Modes=Mode.bPortuguese?TEXT("Duelo ou Exercício"):TEXT("Duel or Drill");
+        Check(J.Stage==3&&!Trade.Active()&&Trade.Orders==1&&Trade.Meals==1&&Trade.Coins==2&&
+            Objective.Hint.Contains(Modes)&&J.Hint.Contains(Modes),
             TEXT("paid once for the loaf, ate it and received the receipt"));
+    }
     At(1034,EKeys::B);
     At(1044,EKeys::Four);
     At(1054,EKeys::Gamepad_DPad_Right);

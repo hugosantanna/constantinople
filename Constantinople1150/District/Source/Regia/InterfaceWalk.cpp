@@ -84,7 +84,7 @@ void Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC)
 
     // The first map stop is also the SignSophia position in Plaques.json.
     Tap(149,EKeys::M);
-    Check(168,Tracked&&Day,TEXT("city map highlights the well"));
+    Check(168,!Chapter.Pad&&Tracked&&Day,TEXT("city map highlights the well"));
     Tap(174,EKeys::One);
     if(F>=178&&F<202&&Street)Aim(-33.,-23.3);
     Check(204,Street&&Mode.MapIndex==0&&Mode.Nearby==0&&Mode.ArrivalFade<=0.f,
@@ -93,9 +93,9 @@ void Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC)
     Check(228,Mode.Reading==0&&!Mode.bSignsHidden,TEXT("reading the Hagia Sophia plaque"));
     Tap(235,EKeys::Escape);
     Tap(246,EKeys::Gamepad_Special_Left);
-    Check(264,Tracked&&Day&&Mode.Reading<0,TEXT("View reselects the quest after a different visit"));
+    Check(264,Chapter.Pad&&Tracked&&Day&&Mode.Reading<0,TEXT("View reselects the quest after a different visit"));
     Tap(274,EKeys::Enter);
-    Check(300,Street&&Day&&Mode.MapIndex==9&&Mode.ArrivalFade<=0.f&&
+    Check(300,!Chapter.Pad&&Street&&Day&&Mode.MapIndex==9&&Mode.ArrivalFade<=0.f&&
           FVector::Dist2D(Here,FVector(-17301.,15356.,0.))<110.,TEXT("Enter lands at the lane by the well"));
     Tap(303,EKeys::V);
 
@@ -162,7 +162,7 @@ void Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC)
     Tap(804,EKeys::L);
     Check(828,Street&&Night&&!Mode.bLateNight&&Mode.HourNotice>0.f&&Reply.IsEmpty(),TEXT("evening hint and empty bench"));
     Tap(834,EKeys::M);
-    Check(852,Tracked&&Night,TEXT("map explains when the witnesses return"));
+    Check(852,!Chapter.Pad&&Tracked&&Night,TEXT("map explains when the witnesses return"));
     Tap(858,EKeys::Escape);
     Tap(864,EKeys::L);
     Check(876,Street&&Night&&Mode.bLateNight&&Mode.HourNotice>0.f,TEXT("late night"));

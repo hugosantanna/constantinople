@@ -60,7 +60,7 @@ Face the seller at the middle of the counter. Press **E** and let the previous c
 
 ![The traveller at the bakery door](Preview/DawnArch.png)
 
-The default view follows the traveller on foot. The corner plan shows your location after each title fades. Approach the bronze book stands to read about 18 sites and their historical uncertainties. Use Tab to hide them and the map together.
+The default view follows the traveller on foot. The corner plan shows your location after each title fades. Approach the bronze book stands to read about 18 sites and their historical uncertainties. Press F10 to hide the guides and the map together.
 
 Press **F3** to compare the light. Drag any of the 28 sliders. **R**, **D** and **G** set morning, midday and late afternoon. **L** changes day and night. **A** remembers the current version and **Space** toggles the comparison. Select a slot with **1**, **2** or **3**, then **K** to save or **J** to load. Press **F3** or **Esc** to return to the street.
 
@@ -87,8 +87,9 @@ Press **F3** to compare the light. Drag any of the 28 sliders. **R**, **D** and 
 | T on foot | Toggle the torch |
 | F5 and F9 | Save and restore one viewpoint |
 | H, P, O | Help, language, settings |
-| Tab | Hide the guide |
-| Esc | Cancel an order, stow an item, close a menu or leave the district |
+| Tab | Open the campaign book or the local journal on First Hill |
+| F10 | Hide the guide |
+| Esc | Cancel an order, stow an item, close a menu or pause |
 
 ## Source checkout on Windows
 

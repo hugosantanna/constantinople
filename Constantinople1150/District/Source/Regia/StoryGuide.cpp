@@ -37,8 +37,8 @@ FStoryGoal StoryGuide::Resolve(const ADistrictMode& Mode)
         {
             G.Action=L(TEXT("Beat Leon in a duel or parry or dodge five blows in his drill."),
                        TEXT("Vença Leão em duelo ou faça cinco aparadas ou esquivas no treino."));
-            G.Hint=Pad?L(TEXT("L3   Bronze Yard   ·   LB   Training"),TEXT("L3   Pátio de Bronze   ·   LB   Treino")):
-                       L(TEXT("B   Bronze Yard   ·   4   Training   ·   F   Start"),TEXT("B   Pátio de Bronze   ·   4   Treino   ·   F   Iniciar"));
+            G.Hint=Pad?L(TEXT("L3   Yard   ·   LB   Training   ·   Duel or Drill   ·   Y   Start"),TEXT("L3   Pátio   ·   LB   Treino   ·   Duelo ou Exercício   ·   Y   Iniciar")):
+                       L(TEXT("B   Yard   ·   4   Training   ·   Duel or Drill   ·   F   Start"),TEXT("B   Pátio   ·   4   Treino   ·   Duelo ou Exercício   ·   F   Iniciar"));
             return G;
         }
         if(J.Stage==5)
@@ -77,8 +77,13 @@ FStoryGoal StoryGuide::Resolve(const ADistrictMode& Mode)
             G.Action=L(TEXT("Bring Leon’s seal to Anna or Leontios at the well."),
                        TEXT("Leve o selo de Leão a Anna ou Leontios no poço."));
         if(DayOff)
-            G.Hint=L(TEXT("They return by day. Press L until morning."),
-                     TEXT("Eles voltam de dia. Aperte L até amanhecer."));
+        {
+            // On the map, gamepad Y visits a landmark. On foot it advances time.
+            G.Hint=Mode.bMap?L(TEXT("Close the map. "),TEXT("Feche o mapa. ")):
+                             L(TEXT("They return by day. "),TEXT("Eles voltam de dia. "));
+            G.Hint+=Pad?L(TEXT("Press Y on the gamepad until morning."),TEXT("Use Y no controle até amanhecer.")):
+                        L(TEXT("Press L until morning."),TEXT("Aperte L até amanhecer."));
+        }
         else if(Mode.bMap)
             G.Hint=L(TEXT("Look left on arrival. Talk to the marked witness."),TEXT("Ao chegar, olhe à esquerda e fale com a testemunha."));
         else if(Pad)

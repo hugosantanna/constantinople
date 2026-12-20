@@ -4,6 +4,7 @@
 #include "StoryGuide.h"
 #include "StoryHUD.h"
 #include "YardMenuPaint.h"
+#include "HillHelp.h"
 #include "RegiaProps.h"
 #include "Acoustics.h"
 #include "Passers.h"
@@ -296,10 +297,10 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
     // deliberately has no permanent destination in the street save.
     const bool ByPad=Press(EKeys::Gamepad_Special_Left);
     const bool TogglePlan=Press(EKeys::M)||ByPad;
-    // The room handles View as a return to its own landing. Help and
-    // options can intercept it first, but must never expose street travel.
+    // Keep street travel blocked below. The settings panel owns the D-pad
+    // and consumes it before the street bookmark handlers below.
     if(BelowHill()&&(TogglePlan||Press(EKeys::F5)||Press(EKeys::F9)||
-        Press(EKeys::Gamepad_DPad_Left)||Press(EKeys::Gamepad_DPad_Right)))return true;
+        (!bOptions&&(Press(EKeys::Gamepad_DPad_Left)||Press(EKeys::Gamepad_DPad_Right)))))return true;
     if(TogglePlan)
     {
         bMap=!bMap;bMapPad=ByPad;bOptions=bHelp=bPhotograph=false;Intro=NoticeSeconds=0;
@@ -765,6 +766,11 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
     if(Mode->bHelp)
     {
         DrawRect(Styled?RegiaYardUI::Fade(RegiaYardUI::Ink,.57f):FLinearColor(.002f,.009f,.012f,.51f),0,0,W,H);
+        if(Mode->IsFirstHill()&&!Mode->bSources)
+        {
+            RegiaHillHelp::Draw(*this,*Canvas,Mode->bPortuguese,Mode->BelowHill(),Mode->bFlying);
+            return true;
+        }
         const float A=FMath::Min(W/1046.f,H/1040.f);
         const int32 Page=Mode->bSources?(Mode->bPortuguese?SourcesPT:SourcesEN):(Mode->bPortuguese?HelpPT:Help);
         DrawTexture(Papers[Page],(W-986*A)*.5f,(H-956*A)*.5f,986*A,956*A,0,0,1,1);

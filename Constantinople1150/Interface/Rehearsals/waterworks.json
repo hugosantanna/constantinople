@@ -1,0 +1,42 @@
+{
+  "id": "waterworks",
+  "title": "Check flight help, then operate the cistern controls with a gamepad",
+  "frames": 540,
+  "keys": [
+    [18, "G", 1],
+    [42, "H", 1],
+    [67, "H", 1],
+    [80, "G", 1],
+    [115, "GamepadSpecialLeft", 1],
+    [137, "GamepadLeftShoulder", 1],
+    [169, "GamepadFaceButtonBottom", 1],
+    [200, "H", 1],
+    [216, "GamepadSpecialLeft", 1],
+    [244, "H", 1],
+    [265, "GamepadFaceButtonLeft", 1],
+    [281, "GamepadDPadRight", 1],
+    [307, "GamepadDPadLeft", 1],
+    [326, "GamepadFaceButtonRight", 1],
+    [343, "W", 53],
+    [428, "GamepadSpecialLeft", 1],
+    [475, "GamepadFaceButtonBottom", 1]
+  ],
+  "checks": [
+    [55, "hill.air-help"],
+    [127, "hill.plan"],
+    [155, "hill.cistern"],
+    [191, "room.stairs"],
+    [230, "room.help"],
+    [295, "room.lens"],
+    [318, "room.reset"],
+    [413, "room.walk"],
+    [459, "room.stairs"],
+    [515, "hill.cistern"]
+  ],
+  "screens": {
+    "city-hill-flight-help": 55,
+    "city-cistern-help": 230,
+    "city-cistern-settings": 295,
+    "city-cistern-return-view": 459
+  }
+}

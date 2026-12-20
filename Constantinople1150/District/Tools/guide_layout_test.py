@@ -39,8 +39,16 @@ class MapGeometry(unittest.TestCase):
         self.assertIn("constboolByPad=Press(EKeys::Gamepad_Special_Left);", guide)
         self.assertIn("constboolTogglePlan=Press(EKeys::M)||ByPad;", guide)
         guard = ("if(BelowHill()&&(TogglePlan||Press(EKeys::F5)||Press(EKeys::F9)||"
-                 "Press(EKeys::Gamepad_DPad_Left)||Press(EKeys::Gamepad_DPad_Right)))returntrue;")
+                 "(!bOptions&&(Press(EKeys::Gamepad_DPad_Left)||Press(EKeys::Gamepad_DPad_Right)))))returntrue;")
         self.assertIn(guard + "if(TogglePlan){bMap=!bMap;", guide)
+        # Settings consumes D-pad changes before the surface save handler.
+        panel = guide.index("if(bOptions){usingnamespaceRegiaGuide;")
+        self.assertLess(guide.index(guard), panel)
+        self.assertLess(panel, guide.index("SaveSpot(V,PC)"))
+        controls = guide[panel:guide.index("if(bMap){", panel)]
+        for arrow in ("Left", "Right"):
+            self.assertIn("Gamepad_DPad_" + arrow, controls)
+        self.assertIn("Preferences.Change(Direction)", controls)
         room = (SOURCE / "HillInterior.cpp").read_text("utf-8-sig")
         self.assertIn("Key(EKeys::R)||Key(EKeys::Gamepad_Special_Left)", re.sub(r"\s+", "", room))
 

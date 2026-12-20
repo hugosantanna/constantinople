@@ -630,6 +630,18 @@
         "action": "Press E or A. Check the turn back hint while the room loads and continue downstairs."
       },
       {
+        "screen": "city-cistern-help",
+        "action": "Open H on the landing. Look for the two diamonds and the controls that work here. Close help with H."
+      },
+      {
+        "screen": "city-cistern-settings",
+        "action": "On a controller open settings with X. Tap right then left on the D-pad. Check the lens returns to its old value and close with B."
+      },
+      {
+        "screen": "city-cistern-return-view",
+        "action": "Walk a few steps down until the exit prompt clears. Use View to bring it back without opening the map."
+      },
+      {
         "screen": "city-cistern-first-wheel",
         "action": "On the first visit take the right branch from the fork and follow the planks to the north winch."
       },
