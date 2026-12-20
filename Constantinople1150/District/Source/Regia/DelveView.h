@@ -87,6 +87,16 @@ struct FDelveSequence
     }
 };
 
+// Capture what actually went through, before a lethal hit changes the
+// resident's stance. Only the last three wounds of this descent are kept.
+struct FDelveWound
+{
+    enum class EOpening : uint8 { Open, Storm, Echo, Flank, Drained, Chip, Windup, Flask, Stagger };
+    FName Creature,Stroke;
+    float Time=0,Loss=0;
+    EOpening Opening=EOpening::Open;
+};
+
 struct FDelveView
 {
     EDelveMode Mode=EDelveMode::Passage;
@@ -95,6 +105,7 @@ struct FDelveView
     TArray<FDelveEnemy> Enemies;
     TArray<FDelveSight,TInlineAllocator<5>> Sights;
     FDelveParry Parry;
+    TArray<FDelveWound,TInlineAllocator<3>> Wounds;
     TArray<FDelveCurrent> Currents;
     TArray<FDelvePulse> Pulses; // past 1.25 seconds, oldest first
     const FDelvePulse* LastCatch() const

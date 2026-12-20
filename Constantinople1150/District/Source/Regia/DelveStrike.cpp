@@ -294,7 +294,7 @@ bool FDelve::InFlight(FYardShot& S,const FVector& Next)
         if(S.Distance<=Reach&&Victim==0)
         {
             // An arrow already in flight survives the archer, until room clear.
-            if(Foes.IsValidIndex(S.Owner-1)&&H.HP>0)Hurt(Foes[S.Owner-1],"pierce",S.Power,false,false,Heading);
+            if(Foes.IsValidIndex(S.Owner-1)&&H.HP>0)Hurt(Foes[S.Owner-1],"pierce",S.Power,false,false,Heading,"arrow");
         }
         else if(S.Distance<=Reach&&Victim>0)
         {

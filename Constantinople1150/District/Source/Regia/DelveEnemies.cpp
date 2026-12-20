@@ -129,7 +129,7 @@ void FDelve::Resolve(FDelveFoe& E)
         Pulse("landing",Storm?"shock":"echo",W.Id,0,W.Target,0,W.Aim,W.Reach,W.HalfAngle,W.Inner);
         if(InField(V.Centre,W,H.Feet))
             Hurt(E,"shock",F.Stats.Damage*F.Action.Power*(Storm?1.13f:.92f),true,true,
-                (H.Feet-W.Target).GetSafeNormal2D());
+                (H.Feet-W.Target).GetSafeNormal2D(),Kind);
         if(Storm&&Boss&&F.AwakenedAt>=0&&H.HP>0)E.EchoDelay=.16f;
         return;
     }
@@ -146,7 +146,8 @@ void FDelve::Resolve(FDelveFoe& E)
         W.Target=At;
         Pulse("landing",Type,W.Id,0,At,0,W.Aim,97);
     }
-    if(Land)Hurt(E,Type,F.Stats.Damage*F.Action.Power*(Slam?1.45f:Lunge?1.22f:1.f),Slam||Lunge);
+    if(Land)Hurt(E,Type,F.Stats.Damage*F.Action.Power*(Slam?1.45f:Lunge?1.22f:1.f),Slam||Lunge,
+        false,FVector::ZeroVector,Kind);
     if(Slam&&Boss&&F.AwakenedAt>=0&&F.Action.Kind!="stagger"&&H.HP>0)
     {
         E.EchoDelay=.16f;
@@ -354,7 +355,7 @@ void FDelve::ReadParry()
     }
 }
 
-void FDelve::Hurt(FDelveFoe& E,FName Type,float Damage,bool Heavy,bool Circle,FVector HitDirection)
+void FDelve::Hurt(FDelveFoe& E,FName Type,float Damage,bool Heavy,bool Circle,FVector HitDirection,FName Stroke)
 {
     auto& H=G.Fighters[0];auto& F=E.Body;
     const int32 Id=E.Info.Id;
@@ -371,7 +372,7 @@ void FDelve::Hurt(FDelveFoe& E,FName Type,float Damage,bool Heavy,bool Circle,FV
     const bool Guard=H.Guarding&&!Circle&&FacesImpact(H.Facing(),Dir);
     if(Guard&&H.GuardTime<=H.GuardWindow)
     {
-        const FName Stroke=F.Action.Kind;
+        const FName Interrupted=F.Action.Kind;
         H.CounterTime=FDelveParry::Counter;H.GuardWindow=0;
         H.Stamina=FMath::Min(S.Stamina,H.Stamina+14);
         if(F.HP>0&&F.Creature!="archer")
@@ -381,7 +382,7 @@ void FDelve::Hurt(FDelveFoe& E,FName Type,float Damage,bool Heavy,bool Circle,FV
             Action(F,"stagger",.67f,0,F.Facing());E.Recovery=.94f;F.Poise=0;
         }
         Pulse("parry",Type,Id,0,At,0,Dir);
-        V.Pulses.Last().InterruptedStroke=Stroke;
+        V.Pulses.Last().InterruptedStroke=Interrupted;
         Impact(.061f,8.f);
         return;
     }
@@ -398,6 +399,18 @@ void FDelve::Hurt(FDelveFoe& E,FName Type,float Damage,bool Heavy,bool Circle,FV
     Damage*=Circle?1.f-S.Resist:100.f/(100.f+Armour);
     const float Loss=FMath::Min(H.HP,FMath::Max(1.f,FMath::RoundToFloat(Damage)));
     H.HP-=Loss;H.LastHurt=G.Clock;
+    if(Loss>0)
+    {
+        using EOpening=FDelveWound::EOpening;
+        const FName State=H.Action.Kind;
+        const bool Committed=!H.Action.Fired&&!Drawing&&(State=="light"||State=="heavy"||State=="cast");
+        const EOpening Gap=Circle?(Stroke=="echo"?EOpening::Echo:EOpening::Storm):
+            Defended?EOpening::Chip:Guard?EOpening::Drained:H.Guarding?EOpening::Flank:
+            State=="drink"?EOpening::Flask:State=="stagger"?EOpening::Stagger:
+            Committed?EOpening::Windup:EOpening::Open;
+        if(V.Wounds.Num()==3)V.Wounds.RemoveAt(0,1,EAllowShrinking::No);
+        V.Wounds.Add(FDelveWound{F.Creature,Stroke,G.Clock,Loss,Gap});
+    }
     Pulse(Defended?"guard":"hit",Type,Id,0,At,Loss,Dir);
     if(Defended)V.Pulses.Last().InterruptedStroke=F.Action.Kind;
     Impact(Defended?.016f:Heavy?.039f:.018f,Defended?2.f:Heavy?8.f:4.f);

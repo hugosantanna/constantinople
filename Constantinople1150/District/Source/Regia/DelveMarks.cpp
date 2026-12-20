@@ -13,6 +13,7 @@ struct FSlot
     bool EnemyBar=false;
     bool Body=false;
     bool Edge=false;
+    bool GuardReserve=false;
     float At(float Age,float Ceiling)const
     {
         return Event?FMath::Max(Ceiling+HalfH,Y-Age*(104.f-24.f*Age)):Y;
@@ -49,6 +50,7 @@ struct FLanes
         for(const auto& Other:Taken)
         {
             if(IgnoreBody&&Other.Body)continue;
+            if(!Slot.Event&&Other.GuardReserve)continue;
             // At birth, leave room for this bar to acquire focus or
             // extend an attack warning. Do not spread the bars themselves.
             const bool Warn=Birth&&Other.EnemyBar;
@@ -239,7 +241,9 @@ struct FWorldMarks final : FPaint,FLanes
         // Give the guard signal a permanent place by the shoulder.
         // A warning can begin while several hits are still rising.
         const bool Waiting=Cue.Source<=0&&!Reply;
-        Taken.Add(FSlot{U,V,30.f,26.f,nullptr,false,Waiting});
+        // Only long-lived damage marks must plan for an incoming guard.
+        // Until the cue appears, bars can stay close to the moving head.
+        Taken.Add(FSlot{U,V,30.f,26.f,nullptr,false,Waiting,false,Waiting});
         if(Waiting)return;
         // The waiting mark closes without showing a key. The key only
         // appears during a valid parry. A raised shield needs no second tap.
@@ -654,6 +658,10 @@ bool Verify(FString& Report)
     Warn.Taken.Add(FSlot{540.f,245.f,34.f,48.f,nullptr,false,true});
     Check(Warn.Free(FSlot{622.f,245.f,64.f,14.f,nullptr,true},false));
     Check(!Warn.Free(FSlot{458.f,245.f,64.f,14.f,nullptr,true},false));
+    Warn.Taken.Reset();
+    Warn.Taken.Add(FSlot{700.f,352.f,30.f,26.f,nullptr,false,true,false,true});
+    Check(Warn.Free(FSlot{734.f,342.f,64.f,14.f,nullptr,true},false));
+    Check(!Warn.Free(FSlot{734.f,342.f,24.f,18.f,&V.Pulses[0]},true));
     FHistory Chase;
     V.Clock=0.f;
     FLanes Still(V,1351.f,760.f,false,Chase);

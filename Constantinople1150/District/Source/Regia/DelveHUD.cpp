@@ -1,5 +1,6 @@
 #include "DelveHUD.h"
 #include "DelveView.h"
+#include "YardHunt.h"
 #include "YardMenuArt.h"
 
 // Screen furniture only. Projected bars, targets and impacts live in DelveMarks.
@@ -651,12 +652,94 @@ struct FDelvePanel final : FPaint
         Button(FLayout::Language,PT?TEXT("P  English"):TEXT("P  Português"));
         Button(FLayout::City,Pad?T(TEXT("City via menu"),TEXT("Cidade no menu")):T(TEXT("B  City"),TEXT("B  Cidade")));
     }
+    const TCHAR* WoundName(const FDelveWound& Injury)const
+    {
+        const FName Stroke=Injury.Stroke;
+        if(Stroke=="echo")return T(TEXT("Second toll"),TEXT("Segundo toque"));
+        if(Stroke=="storm")return T(TEXT("Storm"),TEXT("Tormenta"));
+        if(Stroke=="arrow")return T(TEXT("Arrow"),TEXT("Flecha"));
+        if(Stroke=="slam")return T(TEXT("Slam"),TEXT("Pancada"));
+        if(Injury.Creature=="hound")return T(TEXT("Bite"),TEXT("Mordida"));
+        if(Injury.Creature=="ferryman")return T(TEXT("Hook"),TEXT("Gancho"));
+        if(Stroke=="lunge")return T(TEXT("Lunge"),TEXT("Investida"));
+        return T(TEXT("Strike"),TEXT("Ataque"));
+    }
+
+    const TCHAR* Advice(const FDelveWound& Final)const
+    {
+        using EOpening=FDelveWound::EOpening;
+        switch(Final.Opening)
+        {
+        case EOpening::Echo:
+            return T(TEXT("The second toll passes through a guard. Stand inside the blue centre or behind a column."),
+                TEXT("O segundo toque atravessa a guarda. Fique no centro azul ou atrás de uma coluna."));
+        case EOpening::Storm:
+            return T(TEXT("A shield cannot stop the storm. Step outside the circle before the lines meet."),
+                TEXT("O escudo não detém a tormenta. Saia do círculo antes que as linhas se encontrem."));
+        case EOpening::Flank:
+            return T(TEXT("The blow came around your guard. Turn to face the attack or dodge sideways."),
+                TEXT("O golpe veio por fora da guarda. Vire-se para a ameaça ou esquive-se de lado."));
+        case EOpening::Drained:
+            return T(TEXT("You ran out of stamina to block. Back away and lower your guard between attacks."),
+                TEXT("Faltou vigor para bloquear. Recue e baixe a guarda entre ataques."));
+        case EOpening::Chip:
+            return T(TEXT("You blocked, but some damage got through. At low health, dodge or time a parry."),
+                TEXT("O bloqueio só reduziu o dano. Com pouca vida, esquive-se ou apare no último instante."));
+        case EOpening::Windup:
+            return T(TEXT("You were winding up. Guard first, then take the opening after the enemy strikes."),
+                TEXT("Você preparava um ataque. Defenda primeiro e aproveite a abertura após o golpe."));
+        case EOpening::Flask:
+            return T(TEXT("You were drinking. Put a column between you and the threat before using a flask."),
+                TEXT("Você bebia uma poção. Abrigue-se atrás de uma coluna antes de usar o frasco."));
+        case EOpening::Stagger:
+            return T(TEXT("You were off balance. Leave the group before the next blow can stagger you."),
+                TEXT("Você perdeu o equilíbrio. Afaste-se do grupo antes que outro golpe o desequilibre."));
+        default:
+            if(Final.Stroke=="arrow")return T(TEXT("Watch for a line across the floor. Sidestep or get behind a column."),
+                TEXT("Observe a linha no chão. Dê um passo de lado ou fique atrás de uma coluna."));
+            return T(TEXT("Step out of the marked arc or raise your guard when the shield turns green."),
+                TEXT("Saia do arco marcado ou levante a guarda quando o escudo ficar verde."));
+        }
+    }
+
+    void LastBlows()
+    {
+        // Replace the control key only after a defeat. The short layout
+        // between panels also leaves every retry and help button live.
+        const float Width=Narrow?L.PageW:420.f,X=Narrow?L.PageX:W-Width-32;
+        const float Y=Narrow?L.SummaryY+292.f:H-310.f;
+        const auto& Final=V.Wounds.Last();
+        const int32 Count=V.Wounds.Num();
+        Plate(X,Y,Width,272,Edge,Back,12);
+        const float InsetX=X+22,OuterX=X+Width-22;
+        Label(T(TEXT("Last blows"),TEXT("Últimos golpes")),InsetX,Y+28,27,Ivory,Width-161);
+        End(T(TEXT("Health lost"),TEXT("Vida perdida")),OuterX,Y+28,18,Mist,120);
+        Rule(InsetX,Y+52,Width-44);
+        for(int32 I=0;I<Count;++I)
+        {
+            const auto& Injury=V.Wounds[I];
+            const auto* Source=YardHunt::Find(Injury.Creature);
+            const bool Lethal=I==Count-1;
+            const float Row=Y+99+(I-.5f*(Count-1))*31;
+            if(Lethal)Cut(X+12,Row-15,Width-24,30,Fade(Down,.28f),Fade(Down,.12f),4.f);
+            const float Title=(Width-94)*.6f;
+            Label(Source?Source->Name(PT):FString(TEXT("?")),InsetX,Row,19,Lethal?Ivory:Mist,Title-6);
+            Label(WoundName(Injury),InsetX+Title,Row,18,Lethal?Gold:Mist,Width-Title-98);
+            End(Injury.Loss<.5f?TEXT("<1"):FString::FromInt(FMath::RoundToInt(Injury.Loss)),
+                OuterX,Row,21,Lethal?Down:Ivory,47);
+        }
+        Rule(InsetX,Y+151,Width-44);
+        Label(T(TEXT("NEXT ATTEMPT"),TEXT("PRÓXIMA TENTATIVA")),InsetX,Y+172,16,Gold,Width-44);
+        Paragraph(Advice(Final),InsetX,Y+199,Width-44,19,Ivory,3);
+    }
+
     void Briefing()
     {
         // Wide screens keep a single folio on the left. Stack the two leaves
         // above and below the preview on a narrow screen, clear of the hero.
         Summary(L.PageX,L.SummaryY,L.PageW);
         Loadout(L.PageX,L.LoadoutY,L.PageW);
+        if(V.Phase==EDelvePhase::Fallen&&!V.Wounds.IsEmpty()){LastBlows();return;}
         if(Narrow)return;
         const float A=W-362,B=H-292;
         Plate(A,B,330,254,Edge,Back,12);

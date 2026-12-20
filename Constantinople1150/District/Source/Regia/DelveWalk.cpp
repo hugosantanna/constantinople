@@ -116,6 +116,7 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
     const bool DrawTake=Shot=="VaultPack"&&FParse::Param(FCommandLine::Get(),TEXT("VaultDraw"));
     const bool MouseTake=DrawTake&&FParse::Param(FCommandLine::Get(),TEXT("VaultMouse"));
     const bool CatchTake=(Shot=="VaultPack"||Shot=="VaultSolo")&&FParse::Param(FCommandLine::Get(),TEXT("VaultCatch"));
+    const bool FallTake=Shot=="VaultPack"&&FParse::Param(FCommandLine::Get(),TEXT("VaultFall"));
     const int32 Enter=Controls?64:24;
     if(!Controls&&Frame==0)
     {
@@ -205,7 +206,9 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
         if(Frame==Lower&&O.AnswerAt!=INDEX_NONE)
             Note(I.Block&&I.Press=="heavy",TEXT("counter overlap"));
     }
-    else if(Frame>Enter)I=FilmOrders.Submit(Pilot(false));
+    // Drop all input after the opening exchange. The same live attackers
+    // must deal the last blow that the defeat panel will describe.
+    else if(Frame>Enter&&!(FallTake&&V.Kills>0))I=FilmOrders.Submit(Pilot(false));
     if(FilmOrders.Pending.IsEmpty())
     {
         if(Frame==Enter+182||Frame==Enter+336||Frame==Enter+463)I.Camera=true;
@@ -285,6 +288,14 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
         V.Damage,V.Alive,V.Combo,V.Iron,H.Feet.X,H.Feet.Y,G.View.Pitch);
     if(Frame==Length-1)
     {
+        if(FallTake)
+        {
+            for(const auto& Injury:V.Wounds)
+                Report+=FString::Printf(TEXT("wound %.3f %s %s %.2f %d\n"),Injury.Time,
+                    *Injury.Creature.ToString(),*Injury.Stroke.ToString(),Injury.Loss,int32(Injury.Opening));
+            Note(V.Phase==EDelvePhase::Fallen&&V.Wounds.Num()==3&&!V.Wounds.Last().Creature.IsNone()&&
+                !V.Wounds.Last().Stroke.IsNone()&&V.Wounds.Last().Loss>0&&H.HP==0,TEXT("last blows"));
+        }
         const bool Live=V.Damage>0&&V.Kills>0&&V.BestCombo>=2;
         const bool Won=V.Phase==EDelvePhase::Won&&V.Kills==6&&V.Iron==2;
         Report+=FString::Printf(TEXT("%s vault encounter\n"),Live&&(!Controls||Won)?TEXT("PASS"):TEXT("FAILED"));

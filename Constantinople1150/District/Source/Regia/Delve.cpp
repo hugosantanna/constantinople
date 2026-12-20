@@ -86,6 +86,7 @@ void FDelve::Reset(EDelveMode Mode,FName Weapon)
     Counter=Finisher=Stalled=WaitLight=WaitHeavy=WaitGuard=false;
     Slow=Shake=Message=StunGate=VisualStep=0;
     Pivot=H.Feet+FVector(130,0,70);
+    LookAhead=FVector::ZeroVector;
 }
 
 void FDelve::Spawn(FName Kind,double X,double Y,float Grace,bool Boss)

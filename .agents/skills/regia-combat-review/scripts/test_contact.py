@@ -41,6 +41,29 @@ class Review(unittest.TestCase):
         self.name.write_text(json.dumps(self.run), encoding="utf-8-sig")
         return contact.inspect(self.name, **kwargs)
 
+    def test_lethal_blow_and_last_three(self):
+        def hit(n, kind, loss):
+            return dict(actor=2, target=0, serial=n, kind=kind, amount=loss)
+
+        names = {2: "keeper"}
+        phases = [dict(clock=1.02, hp=20), dict(clock=2.02, hp=14), dict(clock=3., hp=0, phase=4)]
+        events = {0: [hit(1, "hit", 20)], 1: [hit(2, "guard", 6)],
+                  2: [hit(3, "hit", 14), hit(4, "kill", 14)]}
+        rows = ["wound 1 Keeper cut 20 0", "wound 2 keeper slam 6 5", "wound 3 keeper Echo 14 2"]
+        self.assertTrue(contact.matches(events[2], "defeat"))
+        self.assertFalse(contact.matches(events[1], "defeat"))
+        report = contact.wounds(rows, phases, events, names, True)
+        self.assertEqual([w["loss"] for w in report], [20, 6, 14])
+        self.assertEqual(report[-1]["opening"], "echo")
+        for altered in (rows[:-1], rows+[rows[-1]], rows[::-1],
+                        rows[:2]+["wound 3 archer echo 14 2"], rows[:2]+["wound 3 keeper echo 20 2"],
+                        rows[:2]+["wound 3 keeper echo 14 5"], rows[:2]+["wound 1 keeper echo 14 2"]):
+            with self.assertRaises(ValueError):
+                contact.wounds(altered, phases, events, names, True)
+        events[2].pop()
+        with self.assertRaises(ValueError):
+            contact.wounds(rows, phases, events, names, True)
+
     def test_contacts_and_native_audio(self):
         record, images, audio = self.read()
         self.assertEqual(record["joints"], dict(swing=[], statuses=[], stride=[]))

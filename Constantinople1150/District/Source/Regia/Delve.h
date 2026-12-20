@@ -104,6 +104,7 @@ private:
     FVector SightEnd=FVector::ZeroVector;
     float WalkAdvance=0,StepAdvance=0,StepLeft=0;
     FVector Pivot=FVector::ZeroVector,FocusPoint=FVector::ZeroVector;
+    FVector LookAhead=FVector::ZeroVector;
     FVector2D LastPixel=FVector2D(-1,-1);
 
     void Reset(EDelveMode Mode,FName Weapon);
@@ -152,7 +153,7 @@ private:
         bool Critical=false,EHit Source=EHit::Ordinary);
     void Thaw(FDelveFoe& Enemy,bool Cracked);
     void Hurt(FDelveFoe& Source,FName Type,float Damage,bool Heavy,bool Circle=false,
-        FVector HitDirection=FVector::ZeroVector);
+        FVector HitDirection=FVector::ZeroVector,FName Stroke=NAME_None);
     void Brain(FDelveFoe& Enemy,float Dt);
     void Warn(FDelveFoe& Enemy,FName Kind);
     void LungeStep(FDelveFoe& Enemy,float Dt);

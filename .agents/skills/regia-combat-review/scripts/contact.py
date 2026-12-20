@@ -145,7 +145,41 @@ def matches(row, focus):
         return bool(outgoing)
     if focus == "incoming":
         return any(e["actor"] > 0 and e["target"] == 0 for e in hits)
+    if focus == "defeat":
+        return any(e["actor"] > 0 and e["target"] == 0 and e["kind"] == "kill" for e in row)
     return any(e["kind"] == focus for e in row)
+
+
+def wounds(lines, states, events, names, requested=False):
+    """Reconcile the defeat panel with the damage events, excluding duplicate kill amounts."""
+    rows = [line.split() for line in lines if line.startswith("wound ")]
+    if not rows and not requested:
+        return []
+    reasons = ("open", "storm", "echo", "flank", "drained", "chip", "windup", "flask", "stagger")
+    incoming = [(f, e) for f, contacts in events.items() for e in contacts if
+                e["target"] == 0 and e["actor"] > 0 and e["kind"] in DAMAGE and e["amount"] > 0][-3:]
+    require(len(rows) == len(incoming) and rows and (not requested or len(rows) == 3),
+            "Missing or extra wounds in defeat report")
+    result = []
+    for entry, (f, hit) in zip(rows, incoming):
+        _, stamp, creature, action, lost, index = entry
+        reason = int(index)
+        require(0 <= reason < len(reasons) and (reasons[reason] == "chip") == (hit["kind"] == "guard"),
+                "Guard result disagrees with last blows")
+        require(names.get(hit["actor"]) == creature.casefold() and
+                action.casefold() in {"cut", "lunge", "slam", "storm", "echo", "arrow"},
+                "Unknown blow or incorrect attacker")
+        require(abs(hit["amount"] - float(lost)) <= .056 and
+                -.0011 <= states[f]["clock"] - float(stamp) <= 1/FPS + .0011,
+                "Time or health lost disagrees with impact")
+        result.append(dict(frame=f, attacker=creature.casefold(), stroke=action.casefold(),
+                           loss=float(lost), opening=reasons[reason]))
+    frame, last = incoming[-1]
+    require(states[frame]["hp"] == 0 and states[-1]["phase"] == 4 and
+            any(e["kind"] == "kill" and e["target"] == 0 and e["actor"] == last["actor"]
+                and e["serial"] > last["serial"] and e["amount"] == last["amount"] for e in events[frame]),
+            "The last wound was not the lethal hit")
+    return result
 
 
 def sound(folder, frame, count):
@@ -244,6 +278,7 @@ def inspect(runfile, focus="multi", occurrence=1, frame=None):
                     voices=voices(folder, mix, count), verified_samples=bool(run["request"].get("samples")),
                     joints=joints.analyse(lines, states, frame), participants=participants(lines, states))
     evidence["feedback"] = defence.read(lines, states, events, evidence["participants"], mix["first"], mix["end"])
+    evidence["wounds"] = wounds(lines, states, events, evidence["participants"], run["request"].get("vault_fall"))
     return evidence, images, audio
 
 
@@ -313,6 +348,12 @@ def page(result, images, audio):
     yield "</section>"
     if result["missing"]:
         yield f'<p>Capture the missing evidence with <code>-Samples {result["samples"]}</code> in a new group.</p>'
+    if result.get("wounds"):
+        yield '<h2>Last blows</h2><div><table><thead><tr><th>Frame</th><th>Attacker</th><th>Attack</th><th>Health lost</th><th>Opening</th></tr></thead><tbody>'
+        for entry in result["wounds"]:
+            yield (f'<tr><td>{entry["frame"]}</td><td>{esc(entry["attacker"])}</td><td>{esc(entry["stroke"])}</td>'
+                   f'<td>{entry["loss"]:g}</td><td>{esc(entry["opening"])}</td></tr>')
+        yield '</tbody></table></div>'
     if result["orders"] or result["delay"]:
         delay = result["delay"]
         yield (f'<h2>Simulated input</h2><p>{delay} frames of delay ({1000 * delay / FPS:.0f} ms). '
@@ -376,7 +417,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run", type=Path, help="Yard run.json captured with TestVault, Vault, VaultPack or VaultSolo")
     select = parser.add_mutually_exclusive_group()
-    select.add_argument("--focus", default="multi", help="multi, incoming, outgoing, or an event name such as parry")
+    select.add_argument("--focus", default="multi", help="multi, incoming, outgoing, defeat or an event name such as parry")
     select.add_argument("--frame", type=int)
     parser.add_argument("--occurrence", type=int, default=1, help="One-based match number (by frame)")
     parser.add_argument("--html", type=Path, help="New offline comparison file")

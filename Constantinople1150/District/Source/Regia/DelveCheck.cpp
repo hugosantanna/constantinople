@@ -408,6 +408,7 @@ bool FDelve::Verify(FString& Report)
         TEXT("the riposte key leaves boss warnings in place"));
     Expect(Events("parry")==1&&H.HP==H.Stats.HP&&H.CounterTime>0&&
         D.Foes[0].Body.Action.Kind=="stagger",TEXT("timed parry opens a riposte"));
+    Expect(V.Wounds.IsEmpty(),TEXT("a parried blow leaves no wound"));
     Expect(V.LastCatch()&&V.LastCatch()->Actor==1&&V.LastCatch()->Kind=="parry"&&
         !V.LastCatch()->CatchPoint.IsSet(),TEXT("headless parry feeds the grip without inventing a joint"));
     StartCut(false);
@@ -418,12 +419,42 @@ bool FDelve::Verify(FString& Report)
     D.Hurt(D.Foes[0],"pierce",36,false);
     const float Chip=H.Stats.HP-H.HP;
     Expect(Events("guard")==1&&H.Stamina<H.Stats.Stamina&&Chip>0,TEXT("guard pays stamina and chip damage"));
+    using EOpening=FDelveWound::EOpening;
+    Expect(V.Wounds.Num()==1&&V.Wounds[0].Opening==EOpening::Chip&&V.Wounds[0].Loss==Chip,
+        TEXT("a partly blocked hit records only the health lost"));
     Expect(V.LastCatch()&&V.LastCatch()->Kind=="guard",TEXT("a block drives guard recoil"));
     V.Clock+=.245f;
     Expect(!V.LastCatch(),TEXT("guard displacement settles after the strike"));
     V.Clock=Game.Clock;
     H.Yaw=180.f;D.Hurt(D.Foes[0],"pierce",36,false);
     Expect(Events("hit")==1&&H.Stats.HP-H.HP>2.f*Chip,TEXT("a flanking hit bypasses guard"));
+    Expect(V.Wounds.Num()==2&&V.Wounds.Last().Opening==EOpening::Flank,TEXT("the final blow knows guard direction"));
+    {
+        Setup("sword");D.Spawn("keeper",122,0,8,true);
+        auto& Bell=D.Foes[0];
+        H.Yaw=0;H.Guarding=true;H.GuardWindow=.15f;H.GuardTime=.4f;H.Stamina=1;
+        D.Hurt(Bell,"crush",6,true,false,FVector::ZeroVector,"slam");
+        Expect(V.Wounds.Num()==1&&V.Wounds.Last().Opening==EOpening::Drained,
+            TEXT("a broken guard records the stamina shortfall"));
+        H.Invulnerable=.1f;
+        D.Hurt(Bell,"shock",6,true,true,FVector::ZeroVector,"echo");
+        Expect(V.Wounds.Num()==1,TEXT("an evaded return leaves no wound"));
+        H.Invulnerable=0;
+        D.Hurt(Bell,"shock",6,true,true,FVector::ZeroVector,"storm");
+        H.Guarding=true;
+        D.Hurt(Bell,"shock",6,true,true,FVector::ZeroVector,"echo");
+        Expect(V.Wounds.Num()==3&&V.Wounds[1].Opening==EOpening::Storm&&V.Wounds[2].Opening==EOpening::Echo,
+            TEXT("the storm and its return call for different footwork"));
+        H.Guarding=false;H.HP=3.f;
+        H.Action=FYardAction{};H.Action.Kind="heavy";
+        D.Hurt(Bell,"crush",500,true,false,FVector::ZeroVector,"slam");
+        Expect(H.HP==0&&H.Action.Kind=="down"&&V.Wounds.Num()==3&&V.Wounds[0].Opening==EOpening::Storm&&
+            V.Wounds.Last().Opening==EOpening::Windup&&V.Wounds.Last().Loss==3.f&&
+            V.Wounds.Last().Stroke=="slam"&&V.Wounds.Last().Creature=="keeper",
+            TEXT("the third row keeps the committed swing and actual health before death"));
+        D.End(EDelvePhase::Fallen);D.Start();
+        Expect(V.Wounds.IsEmpty(),TEXT("a retry starts without the last attempt's blows"));
+    }
     // Treat the prompt as a contract. Wait for the first valid frame,
     // then press the normal guard control and hold through actual contact.
     for(const FName Weapon:{FName("sword"),FName("longsword"),FName("emberblade")})
@@ -1238,6 +1269,30 @@ bool FDelve::Verify(FString& Report)
         const FVector Axis=Game.View.Vector();
         Expect(!Game.Eye.ContainsNaN()&&FVector::Dist(Initial,Game.Eye)>50&&Axis.Z<-.5&&Axis.X>0&&
             Game.Lens>57&&Game.Lens<104&&Game.Eye.Z>V.Centre.Z+490,TEXT("camera inclination and zoom"));
+    }
+    // Abrupt retargeting at close range must not pan the whole room.
+    for(int32 Rate:{30,60,144})
+    {
+        Setup("sword");D.Spawn("hound",123,0,3);D.Spawn("hound",-123,0,3);
+        D.Camera=0;D.Pitch=54;D.Zoom=V.Zoom=.45f;
+        const auto Feet=H.Feet;
+        const float Dt=1.f/Rate;
+        for(int32 I=0;I<Rate;++I)D.Viewpoint(Dt,16.f/9);
+        const FVector Lead=D.Pivot;
+        V.Aim=-FVector::ForwardVector;
+        D.Viewpoint(Dt,16.f/9);
+        Expect(FVector::Dist(Lead,D.Pivot)<6.&&D.LookAhead.Size2D()<27.&&H.Feet==Feet,
+            TEXT("a turn in a pack starts smoothly without moving the resident"));
+        for(int32 I=0;I<Rate;++I)D.Viewpoint(Dt,16.f/9);
+        Expect(D.Pivot.X<Feet.X-24.&&D.Pivot.X>Feet.X-27.,TEXT("close framing settles behind a reversed aim"));
+        D.Tune.TrackAction=0;
+        for(int32 I=0;I<Rate;++I)D.Viewpoint(Dt,16.f/9);
+        const auto Still=D.Pivot;
+        V.Aim=FVector::ForwardVector;
+        for(int32 I=0;I<Rate;++I)D.Viewpoint(Dt,16.f/9);
+        Expect(D.LookAhead.IsNearlyZero()&&FVector::Dist(Still,D.Pivot)<.02&&FVector::Dist2D(Feet,D.Pivot)<.02,
+            TEXT("player camera keeps aim independent of the room centre"));
+        D.Tune.TrackAction=1;
     }
     // Project the two bodies, including the Keeper's crown. Check how
     // much vertical space is left for interface and floor markings.

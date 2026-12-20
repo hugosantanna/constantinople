@@ -239,16 +239,29 @@ void FDelve::Viewpoint(float Dt,float Aspect)
     const float Gain=1.f-FMath::Exp(-9.f*Dt);
     Pitch=FMath::Lerp(Pitch,Camera==1?41.f:Camera==2?66.f:54.f,Gain);
     V.Zoom=FMath::Lerp(V.Zoom,Zoom,Gain);
-    const auto Look=(V.Aim*85.+H.Velocity.GetClampedToMaxSize(510.)*.133).GetClampedToMaxSize(130.);
+    const bool Adaptive=Tune.TrackAction&&V.Phase==EDelvePhase::Fight;
+    if(Adaptive)
+    {
+        // A swing can transfer focus from one shoulder to the other. Keep
+        // the room steady at arm's length. Steer the eye further ahead
+        // again when the way opens up. Body movement stays independent.
+        double Free=1.;
+        if(!Ranged(H.Weapon()))
+            for(const auto& E:Foes)if(E.Body.HP>0)
+                Free=FMath::Min(Free,FMath::SmoothStep(155.,385.,FVector::Dist2D(E.Body.Feet,H.Feet)));
+        const auto Lead=V.Aim*FMath::Lerp(26.,85.,Free)+
+            H.Velocity.GetClampedToMaxSize(510.)*FMath::Lerp(.046,.133,Free);
+        LookAhead=FMath::Lerp(LookAhead,Lead.GetClampedToMaxSize(130.),1.-FMath::Exp(-9.*Dt));
+    }
+    else LookAhead=FVector::ZeroVector;
     FVector Desired=H.Feet+FVector(0,0,75);
     if(V.Phase==EDelvePhase::Ready)Desired+=FVector(135,0,0);
     else if(V.Phase==EDelvePhase::Offer)Desired+=FVector(122,0,0);
-    else Desired+=Look;
+    else Desired+=LookAhead;
     // Ease toward the space between the fighters as the duel opens up.
     // The selected pitch stays under player control, even during a dash.
     const FDelveFoe* Boss=nullptr;
     float Weight=0;
-    const bool Adaptive=Tune.TrackAction&&V.Phase==EDelvePhase::Fight;
     if(Adaptive&&V.Boss)
         for(const auto& E:Foes)if(E.Info.Boss&&E.Body.HP>0)
         {
