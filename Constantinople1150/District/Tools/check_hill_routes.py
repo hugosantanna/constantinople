@@ -70,6 +70,7 @@ def main():
     tag, count = take('2i')
     assert tag == 115081 and count == world['population']
     rows, voices, stations, roles = [], {}, [], Counter()
+    harvest = []
     for i in range(count):
         costume, expression, flags, n, *_ = take('4i7f')
         voice, part = (flags >> 2) & 63, flags >> 8
@@ -80,6 +81,11 @@ def main():
         x, y = points[0][:2]
         inside = min(margin(x0 * .01, y0 * .01) for x0, y0, *_ in points)
         rows.append((costume, inside))
+        if args.hill and part == 12:
+            assert people[costume] == 'FH_VineCarrier' and flags & 1
+            pauses = [p for p in points if p[3] > 0.]
+            assert len(pauses) == 2 and pauses[0] == points[0]
+            harvest.append(tuple(value * .01 for p in pauses for value in p[:2]))
         if voice:
             assert n == 1 and voice not in voices
             voices[voice] = (x, y, flags & 1, inside)
@@ -113,7 +119,14 @@ def main():
     if args.hill:
         assert all(m > 0 for _, m in rows)
         assert set(roles) == set(range(16))
-        assert tuple(roles[i] for i in range(10,16)) == (1,4,1,1,2,3)
+        # The same rig has two jobs. Keep the vineyard round and verify
+        # that the fruit court has its own loading and unloading stops.
+        expected = [(285.64, -492.69, 305.32, -477.98)]
+        if 'figCourt' in world:
+            expected.append((249.12, -381.89, 257.39, -379.69))
+        assert tuple(roles[i] for i in range(10,16)) == (1,4,len(expected),1,2,3)
+        assert all(dist(a, b) < .04 for a, b in zip(sorted(harvest), sorted(expected)))
+        print('Verified independent fruit deliveries', len(harvest))
         assert (roles[1], roles[4], roles[6], roles[7], roles[8]) == (16, 4, 1, 1, 10)
 
     for label, path in (('well', [(-17301, 15356), (-16920, 15195)]),
