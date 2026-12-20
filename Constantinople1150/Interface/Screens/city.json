@@ -249,6 +249,254 @@
     "frame": 900
   },
   {
+    "id": "city-first-hill-plan",
+    "title": "First Hill route map",
+    "pt": "Mapa da Primeira Colina",
+    "purpose": "Choose a numbered walk stop or either First Hill shortcut.",
+    "open": "Start First Hill before accepting the first quest and press M.",
+    "check": "The quest card clears north and the upper market label. The well seal, Y and G stay visible.",
+    "sources": [
+      "Guide.cpp",
+      "StoryGuide.cpp",
+      "StoryHUD.cpp",
+      "HillMap.inl",
+      "InterfaceSteps.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-west-track",
+    "title": "West track of the Hippodrome",
+    "pt": "Pista oeste do Hipódromo",
+    "purpose": "Orient the player after travel to the racecourse.",
+    "open": "On foot in First Hill press M and then G.",
+    "check": "The Hippodrome title enters cleanly above the track. The visitor faces along the west side.",
+    "sources": [
+      "Guide.cpp",
+      "Grove.cpp",
+      "HillMap.inl",
+      "InterfaceSteps.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-hill-bookmark",
+    "title": "Save a First Hill view",
+    "pt": "Salvar vista da Primeira Colina",
+    "purpose": "Confirm that the current view has been stored for this map.",
+    "open": "Use an isolated First Hill profile. Press M then G, wait for the arrival fade and press F5.",
+    "check": "The save strip offers F9 without hiding the track or quest marker.",
+    "sources": [
+      "Guide.cpp",
+      "Grove.cpp",
+      "Preferences.cpp",
+      "InterfaceSteps.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-mangana-grove",
+    "title": "Mangana Grove",
+    "pt": "Bosque de Mangana",
+    "purpose": "Verify the grove shortcut and the title on arrival.",
+    "open": "In First Hill press M then G. Open M again and press Y while on foot.",
+    "check": "The grove title clears the quest card. Repeat M then Y to return to the west track.",
+    "sources": [
+      "Guide.cpp",
+      "Grove.cpp",
+      "HillMap.inl",
+      "InterfaceSteps.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-hill-minimap",
+    "title": "First Hill neighbourhood",
+    "pt": "Bairro da Primeira Colina",
+    "purpose": "Check local north and the well bearing after changing destinations.",
+    "open": "In First Hill open M and press 3 before accepting the quest.",
+    "check": "The well marker points west on the north-up crop and clears the player arrow and north plaque.",
+    "sources": [
+      "Guide.cpp",
+      "HillMap.inl",
+      "StoryGuide.cpp",
+      "StoryHUD.cpp",
+      "InterfaceSteps.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-hill-restore",
+    "title": "Resume at the west track",
+    "pt": "Retorno à pista oeste",
+    "purpose": "Verify the saved west track position after another visit.",
+    "open": "In an isolated First Hill profile save on the west track with F5, visit M then 3 and press F9.",
+    "check": "The street view returns to the same track and facing with a restore notice.",
+    "sources": [
+      "Guide.cpp",
+      "Grove.cpp",
+      "Preferences.cpp",
+      "InterfaceSteps.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-track-bend-plan",
+    "title": "Hippodrome south bend on the map",
+    "pt": "Curva sul do Hipódromo no mapa",
+    "purpose": "Locate the southern turn and both travel shortcuts on the First Hill plan.",
+    "open": "In First Hill press M then G, walk along the west track to the south bend, face back up the track and press M.",
+    "check": "The arrow stays on the southern bend, away from the G pin. Both Y and G labels fit beside the grove and Hippodrome shortcuts.",
+    "sources": [
+      "Guide.cpp",
+      "DistrictMode.cpp",
+      "HillMap.inl",
+      "Grove.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-grove-homes",
+    "title": "The lane reopens",
+    "pt": "A rua volta a se abrir",
+    "purpose": "Find the grove houses on the local map as residents return to work.",
+    "open": "Press Y on the street, turn toward the houses and follow the lane. Cycle L to morning and wait for the doors to open.",
+    "check": "The grove name fits above the corner map. The arrow follows the lane and the open doorways remain visible.",
+    "sources": [
+      "Guide.cpp",
+      "Grove.cpp",
+      "DistrictMode.cpp",
+      "MapProjection.inl",
+      "HillMap.inl"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-grove-patrol",
+    "title": "The grove after nightfall",
+    "pt": "O bosque após o anoitecer",
+    "purpose": "Use the corner map to stay oriented as figures move through the dark lane.",
+    "open": "Press Y in daylight, turn back along the lane, then press L and wait in the street after the doors close.",
+    "check": "The grove name, north mark and visitor arrow stay legible above the dark lane. Passing figures leave the map unobstructed.",
+    "sources": [
+      "Guide.cpp",
+      "Grove.cpp",
+      "DistrictMode.cpp",
+      "MapProjection.inl",
+      "HillMap.inl"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-grove-threshold",
+    "title": "The crypt entrance at night",
+    "pt": "Entrada da cripta à noite",
+    "purpose": "Locate the stair entrance from the surface before descending.",
+    "open": "During the day press Y on foot, face the crypt entrance from the lane, then press L and let the grove title fade.",
+    "check": "The entrance stays in view beneath the surface map. The grove name remains visible until the descent.",
+    "sources": [
+      "Guide.cpp",
+      "Grove.cpp",
+      "DistrictMode.cpp",
+      "MapProjection.inl",
+      "HillMap.inl"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-crypt-east-aisle",
+    "title": "Mangana crypt floor plan",
+    "pt": "Planta da cripta de Mangana",
+    "purpose": "Read the underground floor plan from the first side aisle.",
+    "open": "In daylight press Y, approach the entrance and descend both flights. Take the left aisle and face its outer wall.",
+    "check": "The crypt title sits above the floor plan. The arrow points right in the right aisle, clear of street pins and quest markers.",
+    "sources": [
+      "Guide.cpp",
+      "Grove.cpp",
+      "DistrictMode.cpp",
+      "MapProjection.inl"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-crypt-west-aisle",
+    "title": "Opposite aisle at night",
+    "pt": "Corredor oposto à noite",
+    "purpose": "Check the opposite side of the crypt while the lamps are lit.",
+    "open": "Press Y, switch to evening with L and descend both flights. Take the right aisle and face its outer wall.",
+    "check": "The arrow points left in the left aisle. The fixed plan keeps the same orientation and the crypt title fits in both languages.",
+    "sources": [
+      "Guide.cpp",
+      "Grove.cpp",
+      "DistrictMode.cpp",
+      "MapProjection.inl"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-crypt-resurface",
+    "title": "Back above the crypt",
+    "pt": "De volta à superfície",
+    "purpose": "Confirm the map returns to the street as the visitor climbs out.",
+    "open": "From the Mangana crypt, climb both flights and walk through the exit into daylight.",
+    "check": "The street map and grove name return at the exit. The arrow faces back along the lane and the underground plan has cleared.",
+    "sources": [
+      "Guide.cpp",
+      "Grove.cpp",
+      "DistrictMode.cpp",
+      "MapProjection.inl",
+      "HillMap.inl"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-sky-speed",
+    "title": "The pace of the sky",
+    "pt": "Ritmo do céu",
+    "purpose": "Read the time of day and the active speed together.",
+    "open": "With the living sky running at normal speed in the morning, press U once on foot.",
+    "check": "The morning caption, cycle status and U 6x fit on one line above the street.",
+    "sources": [
+      "Guide.cpp",
+      "LivingSky.cpp",
+      "SkyOrbit.h",
+      "DistrictMode.cpp",
+      "StreetHours.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-forum-debate",
+    "title": "The debate in the Augustaion",
+    "pt": "O debate no Augustaion",
+    "purpose": "Follow the exchange between a monk and a teacher without interrupting them.",
+    "open": "In daylight press M then 6. Approach the speakers by the listeners and wait for the teacher to reply.",
+    "check": "The speaker label reads Teacher or Mestre. The reply fits beneath it and the listeners stay visible above the caption.",
+    "sources": [
+      "Guide.cpp",
+      "Passers.cpp",
+      "StreetScenes.inl",
+      "AgoraLines.inl",
+      "DistrictMode.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
     "id": "city-cistern-map",
     "title": "Basilica Cistern on First Hill",
     "pt": "Cisterna da Basílica na Primeira Colina",

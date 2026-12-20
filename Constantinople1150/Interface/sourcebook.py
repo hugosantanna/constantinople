@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+import map_scope
 
 ROOT = Path(__file__).resolve().parents[2]
 UI = Path("Constantinople1150/Interface")
@@ -31,7 +32,7 @@ OWNERS = {
     "HillMap.inl": "campaign_guide.py", "HillBounds.inl": "campaign_guide.py",
     "GuideSites.inl": "places.py", "TideModel.inl": "tide_model.py",
     "ChainRig.inl": "galata_barrier.py", "GalataViews.inl": "galata_site.py",
-    "Spouts.inl": "wells.py",
+    "Spouts.inl": "wells.py", "AgoraLines.inl": "agora_voice.py",
 }
 # Only these two standard installation examples are replaced. Reject other
 # machine-local paths, including any in a raw screen or native source file.
@@ -164,8 +165,19 @@ def optional_inputs(root, rows, scoped):
     if not scoped:
         yield UI / "journeys.json"
     if not scoped or any("Guide.cpp" in row["sources"] for row in rows):
-        for recipe in ("guide.py", "places.py", "galata_guide.py", "grove_map.py", "campaign_guide.py"):
+        for recipe in ("guide.py", "places.py", "galata_guide.py", "grove_map.py", "grove_site.py",
+                       "campaign_guide.py", "campaign_area.py", "campaign_lanes.py"):
             yield TOOLS / recipe
+    routes = {row.get("stop", {}).get("route") for row in rows}
+    for group, recipes in (
+            ({"GroveHours", "GroveFlight"}, ("grove_village.py", "grove_paths.py", "grove_houses.py", "grove_access.py")),
+            ({"CryptWalk", "CryptNight"}, ("grove_crypt.py",)),
+            ({"GroveLoop", "GroveDusk"}, ("grove_access.py", "coastwalk.py")),
+            ({"TrackViews", "Racecourse", "RaceDusk"}, ("campaign_walk.py",)),
+            ({"CityLife", "CivicFaces"}, ("city_cast.py",))):
+        if not scoped or routes & group:
+            for recipe in recipes:
+                yield TOOLS / recipe
     areas = {row["area"] for row in rows}
     for area, units in (
             ("armoury", ["YardSave", "YardPose", "YardForge", "YardForgeTools", "YardCreature"]),
@@ -176,11 +188,12 @@ def optional_inputs(root, rows, scoped):
                 yield REGIA / (unit + ".cpp")
     for name in ("Design.md", "Implementation.md", "Rehearsals/README.md", "system.json", "stops.json",
                  "atlas.py", "catalogue.py", "steps.py", "rehearsal.py", "publish.py", "artwork.py", "pieces.py",
+                 "maps.json", "map_scope.py",
                  "Viewer/index.html", "Viewer/review.js", "Viewer/review.css",
                  "Viewer/region.js", "Viewer/region.css",
                  "Viewer/palette.js", "Viewer/palette.css", "feedback.py", "illustrate.py"):
         yield UI / name
-    for name in ("ChapterMenu.cmd", "Package.ps1", "Run.ps1", "BuildStamp.ps1",
+    for name in ("ChapterMenu.cmd", "Package.ps1", "HillPackage.ps1", "Run.ps1", "BuildStamp.ps1",
                  "Activity.ps1", "Yard.ps1", "YardRun.ps1", "InterfaceWalk.ps1"):
         yield TOOLS / name
     for shot, unit in (("TestInterface", "InterfaceWalk"), ("TestLoadout", "LoadoutWalk"),
@@ -327,7 +340,7 @@ def context(files):
 
 def markdown(book):
     rows, files = book["screens"], book["files"]
-    index = ["# Constantinople 1150 · Unreal interface", "",
+    index = ["# Constantinople 1150 · Unreal interface · " + map_scope.NAMES[map_scope.level(book)], "",
              f"Revision `{book['revision']}` · {len(rows)} screens · {len(files)} source snapshots", "",
              "[Contributor notes, palettes, rehearsal routes and verification](CONTEXT.md)", "",
              "Open a screen below for the controls, visual checks and owning code. "
@@ -507,25 +520,39 @@ def export(dest, payload, zipped, root, book):
     return path, hashlib.sha256(data).hexdigest()
 
 
-def prepare(root, area=None, screen=None, journey=None):
+def prepare(root, area=None, screen=None, journey=None, *, level="HagiaSophia"):
     head = revision(root)
-    rows, catalogues = catalogue(root, area, screen)
+    rows, catalogues = catalogue(root, None, None)
+    tours = json.loads(read(root, UI / "journeys.json")[1]) if journey else []
+    if safe(root, UI / "maps.json").is_file():
+        raw, text = read(root, UI / "maps.json")
+        stops = json.loads(read(root, UI / "stops.json")[1])
+        rows, tours = map_scope.select(json.loads(text), level, rows, tours, stops)
+        policy_hash = hashlib.sha256(raw).hexdigest()
+    elif level != "HagiaSophia":
+        raise ValueError("This checkout predates the First Hill interface.")
+    else:
+        policy_hash = None
+    rows = [r for r in rows if (not area or r["area"] == area) and (not screen or r["id"] == screen)]
+    if not rows:
+        raise ValueError("No matching screens. Check the map, area and screen ID.")
     tour = None
     if journey:
         if area or screen:
             raise ValueError("Choose a journey on its own.")
         from catalogue import check_journeys
-        tours = json.loads(read(root, UI / "journeys.json")[1])
         by_id = {row["id"]: row for row in rows}
         check_journeys(tours, by_id)
         tour = next((j for j in tours if j["id"] == journey), None)
         if not tour:
             raise ValueError("Unknown journey ID. Check journeys.json.")
         rows = [by_id[step["screen"]] for step in tour["steps"]]
-        names = {(UI / "Screens" / (row["area"] + ".json")).as_posix() for row in rows}
-        catalogues = {k: v for k, v in catalogues.items() if k in names}
+    names = {(UI / "Screens" / (row["area"] + ".json")).as_posix() for row in rows}
+    catalogues = {k: v for k, v in catalogues.items() if k in names}
     files, payload = snapshot(root, rows, bool(area or screen or tour), catalogues, tour)
-    book = dict(schema=2, revision=head, catalogues=catalogues, screens=rows, files=files)
+    if policy_hash != files.get((UI / "maps.json").as_posix(), {}).get("original_sha256"):
+        raise ValueError("Map rules changed during export. Please retry.")
+    book = dict(schema=2, level=level, revision=head, catalogues=catalogues, screens=rows, files=files)
     if tour:
         book["journey"] = tour
     payload.update(markdown(book))
@@ -535,6 +562,7 @@ def prepare(root, area=None, screen=None, journey=None):
 
 def main(argv=None, repo=ROOT):
     cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--map", choices=map_scope.LEVELS, default="district")
     cli.add_argument("--area", help="Catalogue stem, for example story")
     cli.add_argument("--screen", help="Exact screen ID")
     cli.add_argument("--journey", help="One complete player journey across multiple screen families")
@@ -549,7 +577,7 @@ def main(argv=None, repo=ROOT):
     try:
         root = args.root.resolve(strict=True)
         dest = destination(repo, args.out)
-        book, payload = prepare(root, args.area, args.screen, args.journey)
+        book, payload = prepare(root, args.area, args.screen, args.journey, level=map_scope.choose(args.map))
         if args.review:
             import illustrate
             illustrate.attach(book, payload, args.review, args.variant or ["regia"], args.lang or ["en"])

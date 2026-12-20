@@ -12,6 +12,8 @@ Follow [the checkout rules](../../AGENTS.md), [Unreal guidance](../AGENTS.md) an
 
 ## Demonstrate the change
 
+- Name the map in each assignment. Check both `python -B atlas.py check --map district --json` and `python -B atlas.py check --map first-hill --json`. Pass the same map to `plan`, `build` and `sourcebook.py`. The recorder can infer it from the package. A shared screen needs one ID, with any local instructions in [maps.json](maps.json). Give a genuinely different state a new ID and constrain it to its actual map. Never copy a screen capture to stand in for the other map.
+
 - For a gallery task, check [the native collection reader](pieces.py) and [the named pieces](Screens/collection.json). Capture `--shot Collection` once per style and language. Inspect the four angles of the changed item and its fitting in the inventory. Report the piece ID and angle.
 - For a visual handoff, add `--review ..\..\Work\Interface\Review\review.json --variant regia --lang en pt-BR` to a scoped [source book](sourcebook.py) command. Use the edition and styles you actually verified. Include the resulting `ILLUSTRATIONS.md` and `SHA256SUMS` with the book.
 

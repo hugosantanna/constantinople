@@ -28,6 +28,8 @@ def inspections():
                                  2.16 if name=='CisternViews' else pause,warp,night)+[78])
         def landing(label):
             visit(label,*INSIDE[:2],180.,-9.,INSIDE[2])
+        if name=='CisternViews':
+            stops.append(sw.stop('Rings',STREET[0],STREET[1]-.81,STREET[2],-4.,90.,2.16,True,False)+[84])
         street('UseDoor',True)
         if name=='CisternReturn':
             landing('Drop')
@@ -47,6 +49,7 @@ def inspections():
                 visit('Turn'+side,4.8,19.2*s,180.,7.)
                 if s>0:
                     visit('Knot',-1.,19.2,-121.,13.)
+                if short and s>0:visit('SecondWheel',-4.8,18.47,90.,-14.)
                 visit('Use'+side,-4.8,19.2*s,90.*s,-16.)
                 visit('Basin'+side,-9.6,19.2*s,-90.*s,3.)
                 visit('Junction'+side,-9.6,0.,180. if i else 0.,4.)

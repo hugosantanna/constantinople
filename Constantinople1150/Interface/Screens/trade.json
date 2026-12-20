@@ -318,7 +318,7 @@
     "pt": "Selecionar a padaria no mapa",
     "purpose": "Show which destination Enter will open while browsing the map.",
     "open": "Ask Anna about the thread. Press M once the journal identifies the bakery.",
-    "check": "The marker lines up with row 3. The gold seal beside the bakery pin stays clear of the player arrow and the card identifies Enter and A.",
+    "check": "The marker lines up with row 3. The quest seal beside the bakery pin stays clear of the player arrow and the card identifies Enter and A.",
     "sources": [
       "Guide.cpp",
       "StoryGuide.cpp",

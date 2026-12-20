@@ -234,6 +234,61 @@
     ]
   },
   {
+    "id": "first-hill-trial",
+    "title": "A verdict for the bakers",
+    "purpose": "Earn Leon’s testimony in the drill and settle the local case on First Hill.",
+    "steps": [
+      {
+        "screen": "combat-drill-setup",
+        "action": "After buying the loaf, press B and 4 on the street. Choose Drill and read Leon’s condition."
+      },
+      {
+        "screen": "combat-drill",
+        "action": "Press F to start. Tap X just before each blow or dodge with Space. Watch the count climb to five."
+      },
+      {
+        "screen": "combat-drill-result",
+        "action": "Finish the fifth defence. Read what Leon tells you beside the drill results."
+      },
+      {
+        "screen": "knot-return",
+        "action": "Press B to leave the yard. Find the question mark pointing you back to the well."
+      },
+      {
+        "screen": "knot-return-marker",
+        "action": "Press M and 0, then approach the witness under the question mark. Check the name before speaking."
+      },
+      {
+        "screen": "knot-seal-witness",
+        "action": "Press E and choose reply 1 to show Leon’s seal. Read the witness’s account of the missing bread."
+      },
+      {
+        "screen": "knot-verdict",
+        "action": "Leave the conversation with Esc and open J. Read the consequences beside both seals."
+      },
+      {
+        "screen": "knot-confirm",
+        "action": "Use Left or Right to choose a verdict and press Enter once. Review it before making it final."
+      },
+      {
+        "screen": "knot-outcome",
+        "action": "When you are ready, press Enter again to commit the verdict. Find the reward on the journal cover."
+      },
+      {
+        "screen": "equipment-city-seal",
+        "action": "Close the journal with J. Press B then 1, select the awarded seal in Owned, press E to equip it and B to leave."
+      },
+      {
+        "screen": "knot-first-hill-ledger",
+        "action": "Press Tab to reopen the settled case. Check the verdict and the seal you earned."
+      },
+      {
+        "screen": "knot-first-hill-street",
+        "action": "Close the book again. Walk back into the street and check that no old objective draws you back to the witness."
+      }
+    ]
+  },
+  {
     "id": "valley-bells",
     "title": "Up the valley at dusk",
     "purpose": "Find Saint Thekla’s, watch the doors close and prepare for the first defence.",
@@ -554,6 +609,91 @@
       {
         "screen": "combat-victory",
         "action": "Win the duel to review your hit rate and reward. The example shows the Breaker beating a Scout."
+      }
+    ]
+  },
+  {
+    "id": "first-hill-reservoir",
+    "title": "From the Milion to the two carved stones",
+    "purpose": "Find the door, operate both winches and leave through the same doorway.",
+    "steps": [
+      {
+        "screen": "city-cistern-map",
+        "action": "Open M on First Hill. Locate C just west of Hagia Sophia. Use C to step into the street outside the door."
+      },
+      {
+        "screen": "city-cistern-door",
+        "action": "Approach the double doors. Press E at the ring pulls and let the stair appear."
+      },
+      {
+        "screen": "city-cistern-wheel",
+        "action": "Reach each side platform. Turn the two winches in either order and wait for the bridge to settle."
+      },
+      {
+        "screen": "city-cistern-stone",
+        "action": "Examine both heads. Dismiss the inscription, press R to return to the landing and E to leave. Check your street, time and torch."
+      }
+    ]
+  },
+  {
+    "id": "first-hill-walk",
+    "title": "Across First Hill by landmark",
+    "purpose": "Navigate the printed plan and check that a saved street view can be recovered.",
+    "steps": [
+      {
+        "screen": "city-first-hill-plan",
+        "action": "Open M on foot. Locate the Hippodrome, Mangana and the bakery while the first lead is still open."
+      },
+      {
+        "screen": "city-west-track",
+        "action": "Press G. Let the fade clear before turning to look along the west track."
+      },
+      {
+        "screen": "city-hill-bookmark",
+        "action": "In a test profile, press F5 at the track. Check the saved-view notice."
+      },
+      {
+        "screen": "city-mangana-grove",
+        "action": "Open M and press Y for Mangana. Find the lane that leads to the grove."
+      },
+      {
+        "screen": "city-hill-minimap",
+        "action": "Use M then Y to return to the track, then M and 3 for the bakery. Read the small plan."
+      },
+      {
+        "screen": "city-hill-restore",
+        "action": "Press F9 and confirm that you are back at the track with a restored-view notice."
+      }
+    ]
+  },
+  {
+    "id": "mangana-crypt",
+    "title": "Under the grove at Mangana",
+    "purpose": "Compare the passage from a lived-in street to the lower aisles by day and at dusk.",
+    "steps": [
+      {
+        "screen": "city-grove-homes",
+        "action": "Press Y on the street, turn toward the houses and follow the lane. Cycle L to morning and wait for the doors to open."
+      },
+      {
+        "screen": "city-grove-patrol",
+        "action": "Press Y in daylight, turn back along the lane, then press L and wait in the street after the doors close."
+      },
+      {
+        "screen": "city-grove-threshold",
+        "action": "During the day press Y on foot, face the crypt entrance from the lane, then press L and let the grove title fade."
+      },
+      {
+        "screen": "city-crypt-east-aisle",
+        "action": "In daylight press Y, approach the entrance and descend both flights. Take the left aisle and face its outer wall."
+      },
+      {
+        "screen": "city-crypt-west-aisle",
+        "action": "Press Y, switch to evening with L and descend both flights. Take the right aisle and face its outer wall."
+      },
+      {
+        "screen": "city-crypt-resurface",
+        "action": "From the Mangana crypt, climb both flights and walk through the exit into daylight."
       }
     ]
   }

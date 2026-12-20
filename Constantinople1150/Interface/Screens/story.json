@@ -320,7 +320,7 @@
     "pt": "Qual nome fica no livro?",
     "purpose": "Compare Leon’s personal cost with Anna’s collection and the two seal rewards.",
     "open": "After showing Leon’s seal, leave with Esc and open J.",
-    "check": "Each seal sits beside its own effect and only the selected verdict has a gold border.",
+    "check": "Each seal sits beside its own effect and only the selected verdict has a lit border.",
     "sources": [
       "YardJournalDraw.cpp",
       "YardJournalText.cpp",
@@ -373,6 +373,38 @@
     ],
     "shot": "TestCampaign",
     "frame": 1708
+  },
+  {
+    "id": "knot-first-hill-ledger",
+    "title": "The settled bakery case",
+    "pt": "O caso da padaria resolvido",
+    "purpose": "Review the local verdict and its reward after returning from the Yard.",
+    "open": "Finish the bakery case in First Hill, return to the street and press Tab or RB and View.",
+    "check": "The journal shows the chosen verdict and earned seal. Every visible action works in First Hill.",
+    "sources": [
+      "YardJournal.cpp",
+      "YardJournalText.cpp",
+      "YardJournalDraw.cpp",
+      "CampaignProof.cpp"
+    ],
+    "shot": "TestCampaign",
+    "frame": 1836
+  },
+  {
+    "id": "knot-first-hill-street",
+    "title": "After the First Hill verdict",
+    "pt": "Após o veredito da Primeira Colina",
+    "purpose": "Check the street after completing the final local objective.",
+    "open": "In First Hill close the completed case with Tab and look back at the witness.",
+    "check": "The street is clear of stale quest markers and the awarded seal stays equipped.",
+    "sources": [
+      "Guide.cpp",
+      "StoryGuide.cpp",
+      "DistrictMode.cpp",
+      "CampaignProof.cpp"
+    ],
+    "shot": "TestCampaign",
+    "frame": 1888
   },
   {
     "id": "campaign-chapter",

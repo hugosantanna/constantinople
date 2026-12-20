@@ -29,6 +29,15 @@ class FeedbackTest(unittest.TestCase):
     def run_notes(self, *notes):
         return feedback.consolidate(self.review, [export(*notes)], {"kit": LOCAL})["worklist"]
 
+    def test_same_image_on_another_map_is_a_different_review(self):
+        report = dict(export(BASE), level="FirstHill")
+        with self.assertRaisesRegex(feedback.Invalid, "Map mismatch"):
+            feedback.consolidate(self.review, [report], {"kit": LOCAL})
+        self.review["system"]["level"] = "FirstHill"
+        with self.assertRaisesRegex(feedback.Invalid, "Map mismatch"):
+            self.run_notes(BASE)
+        self.assertEqual(feedback.consolidate(self.review, [report], {"kit": LOCAL})["level"], "FirstHill")
+
     def test_areas_belong_to_individual_reports(self):
         left = dict(BASE, region=dict(x=0, y=.25, w=.5, h=.75))
         right = dict(BASE, region=dict(x=.5, y=.25, w=.5, h=.75))
@@ -158,7 +167,10 @@ class FeedbackTest(unittest.TestCase):
             self.run_notes(BASE)
 
     def test_cli_no_files_or_renderer(self):
-        memory = {"kit.json": json.dumps([LOCAL]), "review.json": json.dumps(self.review),
+        memory = {"kit.json": json.dumps([dict(LOCAL, shot="TestKit", frame=0)]), "review.json": json.dumps(self.review),
+                  "maps.json":json.dumps(dict(hill_overrides={}, **{a+"_only_"+b: []
+                    for a in ("hill", "district") for b in ("shots", "ids", "routes", "journeys")})),
+                  "stops.json":"{}",
                   "Alice.json": json.dumps(export(BASE)), "Bob.json": json.dumps(export(dict(BASE, vote="good")))}
 
         def opened(path, mode):

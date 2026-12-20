@@ -1,0 +1,95 @@
+{
+  "id": "first-hill",
+  "title": "Visit the west track, return from the grove and recover a saved view",
+  "frames": 408,
+  "keys": [
+    [
+      40,
+      "M",
+      1
+    ],
+    [
+      72,
+      "G",
+      1
+    ],
+    [
+      120,
+      "F5",
+      1
+    ],
+    [
+      157,
+      "M",
+      1
+    ],
+    [
+      165,
+      "Y",
+      1
+    ],
+    [
+      222,
+      "M",
+      1
+    ],
+    [
+      230,
+      "Y",
+      1
+    ],
+    [
+      285,
+      "M",
+      1
+    ],
+    [
+      294,
+      "Three",
+      1
+    ],
+    [
+      355,
+      "F9",
+      1
+    ]
+  ],
+  "checks": [
+    [
+      60,
+      "hill.plan"
+    ],
+    [
+      108,
+      "hill.west"
+    ],
+    [
+      138,
+      "hill.saved"
+    ],
+    [
+      204,
+      "hill.grove"
+    ],
+    [
+      268,
+      "hill.west"
+    ],
+    [
+      338,
+      "hill.bakery"
+    ],
+    [
+      391,
+      "hill.restored"
+    ]
+  ],
+  "screens": {
+    "city-first-hill-plan": 60,
+    "city-west-track": 108,
+    "city-hill-bookmark": 138,
+    "city-mangana-grove": 204,
+    "city-hill-minimap": 338,
+    "city-hill-restore": 391
+  }
+}

@@ -13,6 +13,7 @@ import uuid
 
 from catalogue import DISTRICT, TOOLS, WORK, LANGS, digest, read, require, save
 import steps
+import map_scope
 
 YARD = DISTRICT / "Checks" / "Yard"
 TAKES = WORK / "Takes"
@@ -50,13 +51,15 @@ def pack(windows):
     return shipping
 
 
-def command(job, windows, group, style, lang, size):
+def command(job, windows, group, style, lang, size, *, level="HagiaSophia"):
     shot = "TestSteps" if job.get("steps") else safe_name(job["shot"])
     args = [shell(), "-NoProfile", "-NonInteractive", "-File", str(TOOLS / "Yard.ps1"),
             "-Windows", str(windows.resolve()), "-Group", safe_name(group), "-Shot", shot,
             "-Frames", str(job["frames"]), "-Samples", "_".join(map(str, job["samples"])),
             "-Style", style["wire"], "-Width", str(size[0]), "-Height", str(size[1])]
     require(lang in LANGS, "Use en or pt-BR")
+    if level == "FirstHill":
+        args.append("-FirstHill")
     if lang == "pt-BR":
         args.append("-Portuguese")
     if job.get("steps"):
@@ -74,7 +77,7 @@ def png_size(file):
     return struct.unpack(">II", header[16:24])
 
 
-def inspect(group, shot, style, lang, yard=YARD, *, expected=None, recipe=None):
+def inspect(group, shot, style, lang, yard=YARD, *, expected=None, recipe=None, level=None):
     """Trust only the freshly verified packaged take, never a matching filename."""
     virtual = safe_name(shot)
     require(bool(recipe) == virtual.startswith(steps.PREFIX), "Identify the exact rehearsal for this take")
@@ -94,6 +97,7 @@ def inspect(group, shot, style, lang, yard=YARD, *, expected=None, recipe=None):
     require(digest(result) == evidence["result_sha256"] and not evidence["failed_lines"],
             f"Changed or failed {shot} result")
     lines = result.read_text("utf-8-sig").splitlines()
+    actual = map_scope.match(stamp, lines, level)
     samples = req["samples"]
     require([x for x in lines if x.startswith("complete=")] == ["complete=1"]
             and [x for x in lines if x.startswith("UI style ")] == ["UI style v1 " + req["style"]]
@@ -127,7 +131,7 @@ def inspect(group, shot, style, lang, yard=YARD, *, expected=None, recipe=None):
         if hashes is not None:
             require(hashes[str(frame)] == digest(image), f"Changed screenshot {image.name}")
         files[frame] = image
-    info = dict(schema=1, variant=style["id"], style=req["style"], lang=lang, group=group, shot=virtual,
+    info = dict(schema=1, level=actual, variant=style["id"], style=req["style"], lang=lang, group=group, shot=virtual,
                 size=list(size), commit=stamp["git_commit"], binary=stamp["shipping_sha256"],
                 proof=evidence["result_sha256"], captured=run["finished_utc"], images={})
     if recipe:
@@ -151,8 +155,8 @@ def collection_ids(lines, frames):
     return order
 
 
-def record(group, shot, style, lang, *, yard=YARD, library=TAKES, expected=None, recipe=None):
-    info, files = inspect(group, shot, style, lang, yard, expected=expected, recipe=recipe)
+def record(group, shot, style, lang, *, yard=YARD, library=TAKES, expected=None, recipe=None, level=None):
+    info, files = inspect(group, shot, style, lang, yard, expected=expected, recipe=recipe, level=level)
     return store_take(info, files, library)
 
 
@@ -175,7 +179,7 @@ def store_take(info, files, library=TAKES):
     return len(files)
 
 
-def inspect_walk(base, group, job, style, lang):
+def inspect_walk(base, group, job, style, lang, *, expected=None):
     route = safe_name(job["route"])
     run = read(safe_path(base, "run.json"))
     stamp, evidence = run["build"], run["evidence"]
@@ -192,6 +196,10 @@ def inspect_walk(base, group, job, style, lang):
             and digest(safe_path(root, route + ".json")) == evidence["route_sha256"],
             f"District evidence changed for {route}")
     lines = result.read_text("utf-8-sig").splitlines()
+    actual = map_scope.match(stamp, lines, map_scope.level(expected) if expected is not None else None)
+    if expected is not None:
+        require(all(stamp[k] == expected[k] for k in ("git_commit", "shipping_sha256")),
+                f"Requested package changed during {route}")
     values = {"passed": 1, "width": size[0], "height": size[1], "stops": evidence["stops"]}
     require(all([x for x in lines if x.startswith(k + "=")] == [f"{k}={v}"] for k, v in values.items())
             and not any(re.match(r"^(FAILED|portraitGaps=(?!0$))", x) for x in lines)
@@ -205,7 +213,7 @@ def inspect_walk(base, group, job, style, lang):
         require(shot["language"] == lang and png_size(file) == size and shot["sha256"] == digest(file),
                 f"Check {route} {name} image or language")
         files[name] = file
-    info = dict(schema=1, variant=style["id"], style=style["wire"], lang=lang, group=group, shot=route,
+    info = dict(schema=1, level=actual, variant=style["id"], style=style["wire"], lang=lang, group=group, shot=route,
                 size=list(size), commit=stamp["git_commit"], binary=stamp["shipping_sha256"],
                 proof=evidence["result_sha256"], captured=run["finished_utc"], images={})
     return info, files
@@ -216,6 +224,7 @@ def walk(jobs, args, lang, styles):
     exe = pack(args.windows)
     stamp = read(args.windows / "RegiaBuild.json")
     require(stamp["schema"] == 1 and digest(exe) == stamp["shipping_sha256"], "Check the packaged executable")
+    require(map_scope.level(stamp) == args.level, "The map changed before inspection")
     failed = []
     for variant in args.variant:
         style = styles[variant]
@@ -235,7 +244,7 @@ def walk(jobs, args, lang, styles):
             result = subprocess.run(argv, stdin=subprocess.DEVNULL)
             try:
                 require(result.returncode == 0, f"District walk failed for {route}")
-                store_take(*inspect_walk(profile, group, job, style, lang))
+                store_take(*inspect_walk(profile, group, job, style, lang, expected=stamp))
             except (ValueError, OSError, KeyError) as error:
                 print(error, file=sys.stderr)
                 if not args.keep_going or not (profile / "run.json").is_file():
@@ -251,6 +260,8 @@ def collect(system, styles, folders, size, *, revision=None, binary=None):
         for manifest in sorted(root.glob("*/*/take.json")):
             require(manifest.resolve().is_relative_to(root.resolve()), "External manifest link")
             meta = read(manifest)
+            if map_scope.level(meta) != map_scope.level(system):
+                continue
             key, lang, shot = meta["variant"], meta["lang"], meta["shot"]
             if key not in styles or meta["style"] != styles[key]["wire"] or meta["size"] != list(size):
                 continue
@@ -288,6 +299,7 @@ def completed(system, styles, windows, size):
     """Only skip proven images from this checkout's takes of this exact binary."""
     stamp = read(windows / "RegiaBuild.json")
     sha = digest(pack(windows))
+    require(map_scope.level(stamp) == map_scope.level(system), "Check the map before resuming")
     require(stamp["schema"] == 1 and re.fullmatch("[0-9a-f]{40}", stamp["git_commit"])
             and sha == stamp["shipping_sha256"], "Check the package before resuming")
     images = collect(system, styles, [TAKES], size, revision=stamp["git_commit"], binary=sha)
@@ -311,6 +323,7 @@ def capture(jobs, args, styles):
     sha = digest(shipping)
     stamp = read(args.windows / "RegiaBuild.json")
     require(stamp["schema"] == 1 and stamp["shipping_sha256"] == sha, "Build stamp and executable differ")
+    require(map_scope.level(stamp) == args.level, "The map changed before capture")
     failures = []
     for variant in args.variant:
         style = styles[variant]
@@ -323,7 +336,7 @@ def capture(jobs, args, styles):
                 code = job.get("steps")
                 folder = label(variant, lang) if code else group
                 print(f"{folder}  {shot}  {len(job['samples'])} frames", flush=True)
-                result = subprocess.run(command(job, args.windows, folder, style, lang, args.size),
+                result = subprocess.run(command(job, args.windows, folder, style, lang, args.size, level=args.level),
                                         stdin=subprocess.DEVNULL)
                 try:
                     require(result.returncode == 0, f"Unreal check failed for {shot}")
@@ -332,7 +345,7 @@ def capture(jobs, args, styles):
                     if code:
                         checks = [entry.split(".", 1) for entry in code.split("@")[2].split("_")]
                         recipe = dict(steps=code, checks=checks)
-                    count = record(folder, shot, style, lang, expected=expected, recipe=recipe)
+                    count = record(folder, shot, style, lang, expected=expected, recipe=recipe, level=args.level)
                     require(count == len(job["samples"]), "Incomplete capture")
                 except (ValueError, OSError, KeyError) as error:
                     print(error, file=sys.stderr)

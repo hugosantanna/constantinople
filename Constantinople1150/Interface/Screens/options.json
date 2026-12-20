@@ -97,6 +97,23 @@
     "frame": 492
   },
   {
+    "id": "pause-key-guide-pad",
+    "title": "Key guide on gamepad",
+    "pt": "Guia de comandos no controle",
+    "purpose": "Find the controls for the local bakery case and the city map after taking the first lead.",
+    "open": "On First Hill, press Tab → Enter → Esc to accept the case. Press Menu → D-pad Down twice → A.",
+    "check": "The gamepad column is gold. View opens the city map and the local journal shortcut fits beside its label.",
+    "sources": [
+      "PauseDraw.cpp",
+      "PauseMenu.cpp",
+      "YardJournal.cpp",
+      "YardMenuArt.h",
+      "PauseTest.cpp"
+    ],
+    "shot": "TestPause",
+    "frame": 492
+  },
+  {
     "id": "pause-quit",
     "title": "Quit the game?",
     "pt": "Sair do jogo?",
@@ -128,6 +145,23 @@
     "frame": 216
   },
   {
+    "id": "pause-yard-pad",
+    "title": "Pause training on gamepad",
+    "pt": "Pausar o treino pelo controle",
+    "purpose": "Freeze an active bout and see which actions are available on the controller.",
+    "open": "From the street, press B → F. Wait for the countdown to finish, then press Menu on the gamepad.",
+    "check": "The Bronze Yard heading appears above Resume. Return to the street is available and the footer shows the D-pad, A and B.",
+    "sources": [
+      "PauseMenu.cpp",
+      "PauseDraw.cpp",
+      "Yard.cpp",
+      "YardMenuArt.h",
+      "PauseTest.cpp"
+    ],
+    "shot": "TestPause",
+    "frame": 216
+  },
+  {
     "id": "pause-return-chapter",
     "title": "Return to the street?",
     "pt": "Voltar à rua?",
@@ -138,6 +172,22 @@
       "PauseDraw.cpp",
       "PauseMenu.cpp",
       "ChapterRun.cpp",
+      "PauseTest.cpp"
+    ],
+    "shot": "TestPause",
+    "frame": 282
+  },
+  {
+    "id": "pause-return-yard-confirm",
+    "title": "Confirm the return to the street",
+    "pt": "Confirmar a volta à rua",
+    "purpose": "Review the consequences of leaving a bout before committing to the return.",
+    "open": "During a bout, press Esc → Down three times → Enter → Right. Stop before pressing Enter again.",
+    "check": "Leave has focus. The warning explains that an unfinished bout restarts and equipment previews are temporary.",
+    "sources": [
+      "PauseDraw.cpp",
+      "PauseMenu.cpp",
+      "Yard.cpp",
       "PauseTest.cpp"
     ],
     "shot": "TestPause",
@@ -218,6 +268,22 @@
       "PauseMenu.cpp",
       "PauseDraw.cpp",
       "ChapterRun.cpp",
+      "PauseTest.cpp"
+    ],
+    "shot": "TestWarnings",
+    "frame": 234
+  },
+  {
+    "id": "pause-quit-yard-cancel",
+    "title": "Cancel quitting during the countdown",
+    "pt": "Cancelar a saída durante a contagem",
+    "purpose": "Check the safe default when a player opens Quit before the first blow.",
+    "open": "Press B → F. During the countdown, press Esc → Up → Enter. Press Esc to cancel.",
+    "check": "Cancel has focus. The Bronze Yard name and the warning about restarting the fight fit above both buttons.",
+    "sources": [
+      "PauseMenu.cpp",
+      "PauseDraw.cpp",
+      "Yard.cpp",
       "PauseTest.cpp"
     ],
     "shot": "TestWarnings",

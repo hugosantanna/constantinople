@@ -9,6 +9,7 @@ import sys
 
 from catalogue import HERE, DISTRICT, ID, LANGS, catalogue, plan, route_plan, require, save, read, wire
 import rehearsal
+import map_scope
 
 
 def selection(cmd):
@@ -77,6 +78,9 @@ def parser():
     c.add_argument("--open", action="store_true", help="Open index.html when complete")
     c.add_argument("--zip", action="store_true", help="Also package the offline gallery")
     c.add_argument("--png", action="store_true", help="Keep original lossless media even with FFmpeg present")
+    for name in ("check", "plan", "play", "capture", "walk", "register", "build"):
+        commands.choices[name].add_argument("--map", choices=map_scope.LEVELS,
+                                          help="Default to the package level or, without a package, the full district")
     return p
 
 
@@ -115,6 +119,12 @@ def main(argv=None):
     args = parser().parse_args(argv)
     try:
         system, rows, styles = catalogue()
+        if hasattr(args, "map"):
+            stamp = read(args.windows / "RegiaBuild.json") if hasattr(args, "windows") else None
+            args.level = map_scope.choose(args.map, stamp)
+            rows = map_scope.apply(system, rows, read(HERE / "maps.json"), args.level)
+            if args.action == "play" and args.level == "FirstHill":
+                require(args.entry != "valley", "The valley is part of the full district package")
         if getattr(args, "journey", None):
             tour = next((j for j in system["journeys"] if j["id"] == args.journey), None)
             require(tour, "Choose a journey ID in journeys.json")
@@ -129,7 +139,7 @@ def main(argv=None):
                                                args.windows, tuple(getattr(args, "size", (1600, 900))))
         if args.action == "check":
             manual = [r["id"] for r in rows if not r["shot"] and not r.get("stop")]
-            report = dict(schema=1, ok=True, screens=len(rows), scripted=len(rows) - len(manual),
+            report = dict(schema=1, ok=True, level=args.level, screens=len(rows), scripted=len(rows) - len(manual),
                           manual=manual, families=len(system["families"]), variants=list(styles),
                           routes=len(plan(system, rows)), walks=len(system["walks"]),
                           journeys=[j["id"] for j in system.get("journeys", [])],
@@ -179,7 +189,7 @@ def main(argv=None):
             for shot in args.shot:
                 require(shot in system["shots"], f"Unknown shot {shot}")
                 count = rehearsal.record(args.group, shot, styles[args.variant], args.lang,
-                                         recipe=system.get("rehearsals", {}).get(shot))
+                                         recipe=system.get("rehearsals", {}).get(shot), level=args.level)
                 print(f"Verified {count} images from {shot}")
         elif args.action == "play":
             require(args.variant in styles, "Unknown style")

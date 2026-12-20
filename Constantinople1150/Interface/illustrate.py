@@ -91,6 +91,8 @@ def attach(book, payload, review: Path, variants: list[str], languages: list[str
     try:
         data = json.loads(local(review, 16 << 20), object_pairs_hook=unique)
         system = data["system"]
+        import map_scope
+        require(map_scope.level(system) == map_scope.level(book), "The review and sourcebook use different maps")
         require(system["project"] == "Regia" and type(system["version"]) is int
                 and system["version"] == 1, "Expected Regia v1")
         size = data["size"]
