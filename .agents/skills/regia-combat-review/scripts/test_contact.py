@@ -10,6 +10,21 @@ import contact
 
 
 class Review(unittest.TestCase):
+    def test_opening_view_can_be_reproduced_in_play(self):
+        cue = "vaultStartCamera yaw=22.0 zoom=0.975"
+        self.assertFalse(contact.close_view({}, "VaultPack", []))
+        for shot in ("Vault", "VaultSolo", "VaultPack"):
+            self.assertTrue(contact.close_view({"vault_close_view": True}, shot, [cue, "vaultAngle=right"]))
+
+    def test_reject_wrong_or_unverified_opening_view(self):
+        cue = "vaultStartCamera yaw=22.0 zoom=0.975"
+        for flag, lines in ((True, []), (True, [cue, cue]), (True, [cue[:-1]+"6"]),
+                            (True, [cue.replace("22.0", "-22.0")]), (False, [cue]), ("false", [])):
+            with self.assertRaises(ValueError):
+                contact.close_view({"vault_close_view": flag}, "VaultSolo", lines)
+        with self.assertRaises(ValueError):
+            contact.close_view({"vault_close_view": True}, "TestVault", [cue])
+
     def test_recovery_is_the_residents_escape_from_stagger(self):
         step = dict(kind="dodge", actor=0, type="recover")
         self.assertTrue(contact.matches([step], "recovery"))

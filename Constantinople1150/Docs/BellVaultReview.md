@@ -28,6 +28,21 @@ To play the same starting angle yourself, use `BellVault.cmd -Mode Solo -Weapon 
 
 Test the same view through the street entrance with `Tools/Yard.ps1 -Windows $windows -FirstHill -Shot TestVaultDoor -Group DoorClose -VaultCloseView -LogicOnly` from the district folder. Use a new group for a repeat. Check `door camera` at frames 85 and 202. Both entries must start at 22 degrees and 0.975 zoom. Repeat without `-VaultCloseView` for 0 degrees and 0.450 zoom. The street camera should return to its original direction after each exit.
 
+## Compare a pack fight from the playtest camera
+
+Use `BellVault.cmd -Mode Pack -Weapon axe -CloseView` to play. From the repo root, record the same starting view with the automated player.
+
+~~~powershell
+$group = 'AxeClose' + (Get-Date -Format yyyyMMddHHmmss)
+& 'Constantinople1150\District\Tools\Yard.ps1' -Windows $windows -FirstHill -Group $group -Shot VaultPack -VaultWeapon axe -VaultCloseView -Frames 570 -Width 1280 -Height 720
+~~~
+
+Check `vaultStartCamera yaw=22.0 zoom=0.975` in the report and `identity.close_view` in the contact reader. The same flag works on `Vault` and `VaultSolo`. `TestVault` always uses standard controls. Leave out `-VaultAngle` when matching the shortcut. An explicit angle overrides the initial bearing on the first frame. The rehearsal can still turn or zoom during the fight. The force drill already zooms in on the ready screen, so keep its original command for comparisons.
+
+Make a second take without `-VaultCloseView`. Compare the actual damage events, then look at the hands, weapon head, trail and next warning from both angles. Check that you can locate the attacker even when the camera is close.
+
+The pilot points at a creature’s feet. The ray can hit a different silhouette when two archers overlap. In an Emberblade test, both cameras showed a fire hit on archer 8 at frame 283. By 294 the close take had switched to archer 5. Use the same starting view, weapon and input settings for timing comparisons. Match the target and event before comparing poses.
+
 ## Stop the longsword on a shield
 
 The offscreen drill uses the same inputs as a player. It rolls toward the waiting Sentinel beside the south column, closes and aims one heavy attack. The rest of the pack keeps moving. Let the swing leave the shield before judging how much of the recovery should be visible.

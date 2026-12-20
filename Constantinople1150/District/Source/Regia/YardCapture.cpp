@@ -344,7 +344,12 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
                 const FName Selected=FilmShot=="TestVault"?FName("sword"):!WeaponChoice.IsEmpty()?FName(*WeaponChoice):
                     Solo?FName("bow"):Pack?FName("froststaff"):FName("longsword");
                 Yard->Vault=MakeShared<FDelve>(*Yard);
-                Yard->Vault->Begin(Solo?EDelveMode::Solo:Pack?EDelveMode::Pack:EDelveMode::Passage,Selected);
+                // Start through the same camera preset as the playable
+                // shortcut. Later wheel and pitch inputs stay live.
+                const bool StartNear=FilmShot!="TestVault"&&FParse::Param(FCommandLine::Get(),TEXT("VaultCloseView"));
+                Yard->Vault->Begin(Solo?EDelveMode::Solo:Pack?EDelveMode::Pack:EDelveMode::Passage,Selected,StartNear);
+                if(StartNear)FilmNotes+=FString::Printf(TEXT("vaultStartCamera yaw=%.1f zoom=%.3f\n"),
+                    Yard->View.Yaw,Yard->Vault->Read().Zoom);
             }
             FString Angle;
             if(Duel&&FParse::Value(FCommandLine::Get(),TEXT("YardView="),Angle)&&

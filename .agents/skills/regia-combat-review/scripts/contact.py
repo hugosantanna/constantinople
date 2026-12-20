@@ -33,6 +33,17 @@ def local(root, relative):
     return path
 
 
+def close_view(request, shot, lines):
+    """Check the launch position before any pilot input or angle override."""
+    close = request.get("vault_close_view", False)
+    require(type(close) is bool and (not close or shot in ("Vault", "VaultSolo", "VaultPack")),
+            "Invalid close view request")
+    found = [line for line in lines if line.startswith("vaultStartCamera")]
+    require(found == (["vaultStartCamera yaw=22.0 zoom=0.975"] if close else []),
+            "Starting camera disagrees with receipt")
+    return close
+
+
 def receipt(path):
     root = path.resolve().parent
     run = json.loads(path.read_text(encoding="utf-8-sig"))
@@ -63,7 +74,9 @@ def receipt(path):
     identity = dict(group=group, shot=shot, target=run["target"], renderer=run["renderer"],
                     revision=revision, binary=binary, origin=origin, language=run["language"],
                     size=[request["width"], request["height"]], result=sha256(data).hexdigest())
-    return run, identity, report.parent, data.decode("utf-8-sig").splitlines()
+    lines = data.decode("utf-8-sig").splitlines()
+    identity["close_view"] = close_view(request, shot, lines)
+    return run, identity, report.parent, lines
 
 
 def timeline(lines, count):

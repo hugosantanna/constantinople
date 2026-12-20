@@ -75,7 +75,9 @@ if($VaultBind -and ($Shot -ne 'VaultPack' -or $VaultWeapon -ne 'longsword' -or $
     throw 'Use VaultBind in VaultPack with a longsword and no VaultCatch or input delay.'
 }
 if($Shot -eq 'TestVault'){$Frames=1080}
-if($VaultCloseView -and $Shot -ne 'TestVaultDoor'){throw 'Use VaultCloseView on the First Hill doorway rehearsal.'}
+if($VaultCloseView -and $Shot -notin 'TestVaultDoor','Vault','VaultPack','VaultSolo'){
+    throw 'Use VaultCloseView for the doorway rehearsal or a Vault, VaultPack or VaultSolo take.'
+}
 if($Shot -eq 'TestVaultDoor'){
     if(!$FirstHill -or $Clean){throw 'Use TestVaultDoor on First Hill with the HUD visible.'}
     # Preserve short doorway takes when explicitly requested. The normal
@@ -334,6 +336,12 @@ if($Shot -eq 'Check'){
         }
         if($VaultWeapon -and $rows[0].Split(' ')[4] -ne $VaultWeapon){throw 'Wrong starting weapon.'}
         if($VaultNoOutline -and $log -notcontains 'vaultOutline=0'){throw 'Missing outline override.'}
+        $opening=@($log -cmatch '^vaultStartCamera')
+        if($VaultCloseView){
+            if($opening.Count -ne 1 -or $opening[0] -cne 'vaultStartCamera yaw=22.0 zoom=0.975'){
+                throw 'Check the starting view against the close combat shortcut.'
+            }
+        }elseif($opening.Count){throw 'Unexpected close camera on a standard recording.'}
         if($VaultAngle -and $log -notcontains "vaultAngle=$VaultAngle"){throw 'Missing diagonal camera selection.'}
         if($VaultFall -and (!($log -match '^PASS \d+ vault last blows$') -or @($log -match '^wound ').Count -ne 3)){
             throw 'Missing last blows from the crowd.'
