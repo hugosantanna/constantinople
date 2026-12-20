@@ -16,7 +16,12 @@ constexpr float HillVisits[][2]={
     {1543.0f,462.0f},
     {995.0f,641.0f},
     {1146.0f,474.0f},
+    {1865.0f,227.0f},
 };
+constexpr double AbbeyX=316.915669439,AbbeyY=-547.577938256,AbbeyZ=-18.40000;
+constexpr double AbbeyBearing=-35.081894170;
+constexpr double AbbeySheetX=-4550.998195,AbbeySheetY=3435.391342;
+constexpr float AbbeySheetScale=10.0f,AbbeySheetSide=1536.0f;
 constexpr float HillButtons[][4]={
     {1620.0f,733.0f,344.0f,105.0f},
     {1620.0f,859.0f,344.0f,105.0f},
@@ -25,4 +30,4 @@ constexpr float HillButtons[][4]={
 constexpr float HillMapX=1346.0f,HillMapY=476.0f,HillMapScale=0.7850f;
 constexpr float HillLocalX=931.0f,HillLocalY=790.0f,HillLocalScale=1.4100f;
 constexpr double HillCos=0.833885822067,HillSin=0.551936985312;
-constexpr int32 HillTitles=6;
+constexpr int32 HillTitles=12;

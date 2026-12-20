@@ -23,6 +23,7 @@ OUTDIR=OUT/'Campaign'
 PINS=((1347,403),(1272,383),(1198,588),(1147,378),(1068,457),(1344,575),
       (1286,503),(1256,654),(1430,532),(1000,530),(1869,358))
 GROVE=(1543,462)
+ABBEY=(1865,227)
 COURSE=(995,641)
 BASILICA=(1146,474)
 MAP=(1346.,476.,.785)
@@ -30,7 +31,10 @@ LOCAL=(931.,790.,1.41)
 SHORTCUTS=((1620,733,344,105),(1620,859,344,105),(1620,985,344,105))
 ADDITIONS=[TITLES[k] for k in (PORT,DYES,CLOSE)]+[
     ('Hippodrome','Hipódromo'),('Southern shore','Costa sul'),
-    ('First Hill','Primeira Colina')]
+    ('First Hill','Primeira Colina'),
+    ('St George of Mangana','São Jorge de Mangana'),('Vines Lane','Rua das Vinhas'),
+    ('South wing','Ala sul'),('Garden cistern','Cisterna do jardim'),
+    ('The undercroft','Abóbadas inferiores'),('Wine house','Adega')]
 HUES={PORT:'#bd9361',DYES:'#73ada9',CLOSE:'#819f6a'}
 
 
@@ -47,7 +51,9 @@ def headers(write=False):
         lines.extend('    {'+','.join(f'{n:.1f}f' for n in row)+'},' for row in rows)
         lines.append('};')
     table('HillPins',PINS,2)
-    table('HillVisits',(GROVE,COURSE,BASILICA),2)
+    table('HillVisits',(GROVE,COURSE,BASILICA,ABBEY),2)
+    from monastery_plan import header
+    header(lines)
     table('HillButtons',SHORTCUTS,4)
     for tag,values in (('HillMap',MAP),('HillLocal',LOCAL)):
         lines.append('constexpr float '+tag+'X=%.1ff,'%(values[0],)+tag+'Y=%.1ff,'%(values[1],)+tag+'Scale=%.4ff;'%values[2])
@@ -120,6 +126,8 @@ def base(world,info,local=False):
         poly(h['plan'],HUES[h['ward']] if h['street'] else '#8e866b','#434f47')
     for i in range(0,len(info['grove']),4):
         poly(info['grove'][i:i+4],'#ddc393',INK)
+    from monastery_plan import above
+    above(world['monastery'],poly,line)
     for k,x,y,z,ang,size,*_ in world['actors']:
         if k.startswith(('GroveCypress','GroveOak','DistantTree')) or k.endswith('Bark'):
             g.disk(*at(x,y),max(.89,2.31*scale*size),'#597351','#324c3f',.65)
@@ -153,9 +161,13 @@ def base(world,info,local=False):
     return g
 
 
-def pins(g,pt):
+def pins(g,pt,resident=False):
+    from monastery_site import point
+    from monastery_vaults import STEP
+    from mangana_home import CENTRE
     marks=[(guide.digit(i),place[-1],PINS[i]) for i,place in enumerate(guide.stops())]
-    marks.extend([('Y',(224.,-124.),GROVE),('G',(-209.,242.),COURSE),('C',STREET,BASILICA)])
+    y=('Y',point(*STEP)[:2],ABBEY) if resident else ('Y',(224.,-124.),GROVE)
+    marks.extend([y,('G',(-209.,242.),COURSE),('C',STREET,BASILICA)])
     for key,spot,p in marks:
         q=project(*spot)
         g.line([q,p],INK,4.)
@@ -173,6 +185,8 @@ def pins(g,pt):
             g.text(title[pt],u+dx,v+dy,size,INK,weight=645,anchor=anchor)
         width=g.text(title[pt],u,v,size,IVORY,weight=620,anchor=anchor)
         assert (u+width<=2010 if anchor=='lm' else u-width>=660),(title,width)
+    callout(point(0.,0.)[:2],(1747,179),('St George','São Jorge'),'rm')
+    callout(CENTRE,(1633,312),('Home bakery','Padaria de casa') if resident else ('Bakery','Padaria'),'rm')
     callout((410.,-263.),(1729,554),TITLES[PORT])
     callout((337.,-173.),(1701,618),TITLES[DYES])
     callout((224.,-23.),(1511,688),TITLES[CLOSE])
@@ -184,6 +198,8 @@ def pins(g,pt):
         g.key(('Y','G','C')[i],x+19,y+51,43)
         name,sub=(('Bosque de Mangana','Ir ou voltar') if pt else ('Mangana Grove','Visit or return')) if not i else (
                  ('Hipódromo','Pista oeste') if pt else ('Hippodrome','West track'))
+        if i==0 and resident:
+            name,sub=('São Jorge','Abóbadas ou volta') if pt else ('St George','Vaults or return')
         if i==2:
             name,sub=('Cisterna','Porta da Basílica') if pt else ('Basilica Cistern','Street entrance')
         width=g.text(name,x+82,y+36,28,IVORY,weight=606)
@@ -250,11 +266,14 @@ def build(world):
         guide.FOLDER=folder
         data=survey(world)
         base(world,data,True).save('FHNeighbourhood')
+        from monastery_plan import below
+        below(world,OUTDIR)
         for pt in (False,True):
-            g=base(world,data)
-            pins(g,pt)
-            legend(g,pt)
-            g.save('FHPlanPT' if pt else 'FHPlanEN')
+            for resident in (False,True):
+                g=base(world,data)
+                pins(g,pt,resident)
+                legend(g,pt)
+                g.save(('FHResident' if resident else 'FHPlan')+('PT' if pt else 'EN'))
             titles(pt)
     finally:
         guide.FOLDER=previous

@@ -75,7 +75,7 @@ savecache()
 guide_files=sorted((root/'Art'/'Guide').glob('*.png'))
 if first_hill:
     pages=[layout.parent/'Guide'/('FH'+key+'.png') for key in
-           ('PlanEN','PlanPT','Neighbourhood','PlaceEN','PlacePT')]
+           ('PlanEN','PlanPT','ResidentEN','ResidentPT','ManganaBelow','Neighbourhood','PlaceEN','PlacePT')]
     req(all(f.is_file() for f in pages),'Missing First Hill guide plates')
     guide_files.extend(pages)
 for f in guide_files:

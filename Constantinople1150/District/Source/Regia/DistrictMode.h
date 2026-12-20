@@ -133,6 +133,7 @@ public:
     friend struct FHillInterior;
     friend struct FHillCampaign;
     friend struct FDelveDoor;
+    friend struct FRegiaDoors;
     bool BelowHill() const;
     friend struct FChapterRun;
     TSharedPtr<FRegiaPause> PauseMenu;
@@ -236,6 +237,7 @@ public:
     TWeakObjectPtr<ARegiaProps> Market;
     static constexpr int32 ReviewBuild=89;
     bool IsFirstHill() const{return bFirstHill;}
+    bool IsManganaHome() const{return bManganaHome;}
     FString LocalFile(const TCHAR* Name) const;
     bool bFlying=false,bFlyCollide=false,bFreeze=false,bFast=false;
     FVector FlyVelocity=FVector::ZeroVector;
@@ -379,6 +381,7 @@ public:
     virtual void DrawHUD() override;
 private:
     UPROPERTY() TArray<TObjectPtr<UTexture2D>> Papers;
+    UPROPERTY() TArray<TObjectPtr<UTexture2D>> AbbeyPlans;
     bool DrawGuide(ADistrictMode* Mode);
     void DayName(const FLivingSky& Clock,float X,float MidY,float Height,float Width,float Alpha);
     void WeekStrip(const FLivingSky& Clock,float X,float MidY,float Height,float Width,float Alpha);
