@@ -2,12 +2,14 @@
 #include "DelveGround.h"
 #include "DelveSound.h"
 #include "DelveTrail.h"
+#include "DelveSurface.h"
 #include "DelveHUD.h"
 
 bool FDelve::Verify(FString& Report)
 {
     bool Pass=DelveGround::Verify(Report);
     if(!FDelveTrail::Verify(Report))Pass=false;
+    if(!FDelveSurface::Verify(Report))Pass=false;
     if(!FDelveSound::Verify(Report))Pass=false;
     int32 Count=0;
     auto Expect=[&](bool Good,FString What)

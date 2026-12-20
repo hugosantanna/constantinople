@@ -254,11 +254,13 @@
       "DelveStrike.cpp",
       "DelveView.h",
       "DelveWater.h",
+      "DelveSurface.cpp",
+      "DelveMarks.cpp",
       "DelveSound.cpp",
       "YardAudio.cpp"
     ],
     "shot": "VaultPack",
-    "frame": 43
+    "frame": 44
   },
   {
     "id": "vault-frost",

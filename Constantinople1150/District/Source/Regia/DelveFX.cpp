@@ -2,6 +2,7 @@
 #include "Delve.h"
 #include "DelveGround.h"
 #include "DelveTrail.h"
+#include "DelveSurface.h"
 #include "Passers.h"
 #include "YardArms.h"
 #include "YardForge.h"
@@ -32,7 +33,7 @@ static const FPaint Paint[Inks]={
     {448,{1.f,.397f,.048f},1.f,6.4f},
     {464,{.035f,.69f,1.f},1.f,3.35f},
     {352,{.86f,.93f,1.f},1.f,9.1f},
-    {384,{.44f,.23f,1.f},1.f,5.1f},
+    {464,{.44f,.23f,1.f},1.f,5.1f},
     {112,{.08f,1.f,.43f},1.f,3.85f},
     {312,{.22f,.63f,.69f},1.f,.65f}};
 
@@ -671,10 +672,12 @@ struct FBrush
                 const double T=FMath::Frac(.54*Clock+J*.389+I*.32);
                 const double X=From+24.+J*48.-(T-.5)*28.;
                 const double A=J*2.4+I*3.32;
-                const FVector Mid=Origin+FVector(X,Y+27.*FMath::Sin(A),.94);
+                const FVector Mid=Origin+FVector(X,Y+32.*FMath::Sin(A+T*.52),.94);
                 const double Length=(9.+5.*FMath::Sin(Clock+A))*FMath::Sin(T*UE_DOUBLE_PI);
-                Line(Ripple,Mid-FVector(1.4,Length,0),Mid+FVector(1.1,Length,0),.66+.52*Length/14.);
-                Line(Ripple,Mid-FVector(3.,.4*Length,0),Mid-FVector(2.8,-.71*Length,0),.59);
+                const double Spin=FMath::Cos(A+T);
+                const FVector Wing(Length*Spin*.84,Length,0.);
+                Line(Ripple,Mid-Wing,Mid+Wing,.5+Length*.067);
+                Line(Ripple,Mid-Wing*.58-FVector(4.,0.,0.),Mid+Wing*.39-FVector(4.,0.,0.),.8);
             }
             for(const auto& C:V.Currents)if(C.Live[I])
             {
@@ -685,37 +688,55 @@ struct FBrush
                 const double Low=FMath::Max(From-Radius,Start-Span);
                 const double High=FMath::Min(To+Radius,Start+Span);
                 if(High<=Low)continue;
-                const int32 N=FMath::Clamp(FMath::CeilToInt((High-Low)/26.),1,55);
-                FVector A=Origin,B=Origin;
-                for(int32 J=0;J<=N;++J)
+                // Fixed world knots. Only the ends extend when the front advances.
+                // Prior segments flicker in place instead of stretching and popping.
+                if(Decay<.02)continue;
+                constexpr double Pitch=21.;
+                const int32 First=FMath::FloorToInt(Low/Pitch)+1;
+                const int32 End=FMath::CeilToInt(High/Pitch);
+                FVector Last=Origin;
+                for(int32 J=First-1;J<=End;++J)
                 {
-                    const double X=FMath::Lerp(Low,High,double(J)/N);
-                    const double R=Width(X)*.94;
-                    const double Twist=FMath::Sin(.023*X+14.*Age)+.7*FMath::Cos(.194*X-32.*Age);
-                    const FVector Mid=Origin+FVector(X,Y,2.04);
-                    const FVector P=Mid+FVector(0,R*.43*Twist,.83*FMath::Abs(Twist));
-                    const FVector Q=Mid+FVector(0,-R*.79,.2);
-                    if(J)
+                    const double X=J<First?Low:J==End?High:J*Pitch;
+                    const double R=Width(X)*.95;
+                    const double Wave=.32*FMath::Sin(.024*X+11.*Age)+
+                        .29*FMath::Cos(.194*X-24.*Age)+.18*FMath::Sin(.341*X+6.*Age);
+                    const FVector P=Origin+FVector(X,Y+R*Wave,2.15+3.*FMath::Abs(Wave));
+                    if(J>=First)
                     {
-                        Line(Iris,A,P,2.88*Decay);
-                        if(J%4==2||J%4==3)Line(Flint,A,P,1.15*Decay);
-                        if(J%7<4)Line(Iris,B,Q,1.15*Decay);
-                        if(J%6==2)Line(Iris,P,Q,1.38*Decay);
-                        if(J%5==1)
+                        const double Charge=.5+.5*FMath::Sin(.063*X+18.*Age);
+                        const double Size=Decay*(.66+.34*Charge);
+                        Line(Iris,Last,P,4.46*Size);
+                        if(Charge>.24)Line(Flint,Last+Up*.8,P+Up*.8,1.78*Size);
+                        if(FMath::Abs(J)%4==2)
                         {
-                            const double Jump=FMath::Abs(FMath::Sin(Age*18.+J*19.));
-                            Chip(Flint,P,P+FVector(-7.,3.,Jump*28.),1.86*Decay);
+                            const double Sign=Wave>0.?-1.:1.;
+                            const double BX=FMath::Clamp(X+(X<Start?35.:-35.),Low,High);
+                            const FVector Fork=Origin+FVector(BX,Y+Sign*.94*Width(BX),2.09);
+                            const auto Knot=FMath::Lerp(P,Fork,.41)+FVector(0.,Sign*9.,3.*Charge);
+                            Line(Iris,P,Knot,3.3*Size);
+                            Line(Iris,Knot,Fork,2.4*Size);
+                            Chip(Flint,Knot,Knot+FVector(-6.,3.*Sign,6.+28.*Charge),2.02*Size);
                         }
                     }
-                    A=P;B=Q;
+                    Last=P;
                 }
                 for(const double Tip:{Low,High})
                 {
                     const double Half=Width(Tip);
                     if(Half<2.)continue;
+                    const double Dir=Tip<Start?1.:-1.;
                     const FVector Point=Origin+FVector(Tip,Y,3.1);
-                    Line(Flint,Point-FVector(0,Half,0),Point+FVector(0,Half,0),3.1*Decay);
-                    Shine(Point+Up*25.,Iris,4.*Decay);
+                    for(double S:{-1.,1.})
+                    {
+                        const double Back=FMath::Clamp(Tip+Dir*(29.+S*12.),Low,High);
+                        const FVector Fringe=Origin+FVector(Back,Y+.86*S*Width(Back),4.08);
+                        const auto Crook=FMath::Lerp(Point,Fringe,.36)+FVector(0,S*8.,3.);
+                        Line(Flint,Point,Crook,3.9*Decay);
+                        Line(Iris,Crook,Fringe,3.6*Decay);
+                        Chip(Flint,Crook,Crook+Up*(19.+S*9.),2.6*Decay);
+                    }
+                    Shine(Point+Up*25.,Iris,9.*Decay);
                 }
             }
         }
@@ -787,6 +808,7 @@ struct FDelveBatch
     TWeakObjectPtr<UProceduralMeshComponent> Mesh;
     TWeakObjectPtr<UPointLightComponent> Lights[2];
     RegiaDelveFX::FBrush Brush;
+    FDelveSurface Surface;
 
     void Create(APassers& Cast,FVector Centre)
     {
@@ -826,6 +848,7 @@ struct FDelveBatch
                 M->SetMaterial(I,Mat);
             }
         }
+        Surface.Create(*M,Inks,Glass);
         M->RegisterComponent();
         for(auto& Light:Lights)
         {
@@ -884,7 +907,11 @@ void FDelveFX::Update(APassers& Cast,const FDelveView& V,float /*Dt*/)
         Batch->Create(Cast,V.Centre);
     }
     Batch->Brush.Draw(V);
-    if(auto* M=Batch->Mesh.Get())Batch->Upload(*M);
+    if(auto* M=Batch->Mesh.Get())
+    {
+        Batch->Surface.Draw(*M,RegiaDelveFX::Inks,V);
+        Batch->Upload(*M);
+    }
 }
 
 void FDelveFX::Release()
