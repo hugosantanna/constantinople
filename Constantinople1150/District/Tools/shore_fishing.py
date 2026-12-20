@@ -149,6 +149,8 @@ def build(street):
     markers.update(load=point(*CIRCUIT[0][:3]),deliver=point(*CIRCUIT[7][:3]))
     result=dict(workers=4,area='Mangana east timber pier and sorting board',
                 markers=markers,cameras=views)
+    import shore_fishing_hut
+    result['household']=shore_fishing_hut.build(street)
     street.world['fishing']=result
     return result
 
