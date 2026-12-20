@@ -94,7 +94,8 @@ class Animal:
                 tint=np.array(sw.surfaces['Held'+mat]['color'])
                 verts['rgba'][:,:3]=np.rint(verts['rgba'][:,:3]*tint).astype('u1')
                 mat=EYE
-            self.add(mat,verts,tri.reshape(-1,3).astype('i'),key)
+            skin=key(verts['pos']*100) if callable(key) else key
+            self.add(mat,verts,tri.reshape(-1,3).astype('i'),skin)
 
     def loft(self,key,rows,q=(0,1,0),n=24,mat=PELT,paint=None,deform=None,closed=True):
         """A row has centre, two half axes and coat colour. Local +X is
@@ -175,7 +176,7 @@ class Animal:
                 wgt=np.exp(-(dist/.071)**2)
                 wgt*=np.maximum(0,np.einsum('ijk,ik->ij',normal[near],normal[ids]))**.6
                 normal[ids]=norm(np.einsum('ij,ijk->ik',wgt,normal[near]))
-                # The existing neutral fibre tile tints an already coloured
+                # The existing neutral hide tile tints an already coloured
                 # vertex layer. Compensate for its mean reflectance.
                 v['rgba'][:,:3]=np.clip(v['rgba'][:,:3]*1.57,0,255)
             yield m,v['pos'],w,v['uv'],f,v['rgba'],v['normal']
@@ -399,9 +400,10 @@ def limbs(a):
         colours=[0x7d6c5b,0x806e5c,0x84725e,0x806e59,0x7f6c56,0x7c6b57,0x82725e,
                  0x897760,0x8f7e65,0x97856c,0x887962,0x786752,0x715d49,0x675542,
                  0x60503c,0x594736,0x52402e,0x493729,0x493a2d,0x514435,0x5e503f,0x6b5b49]
-        keys=['PackWithers',between('PackWithers',root,.21),between('PackWithers',root,.45),
-              between('PackWithers',root,.72),root,between(root,bend,.27),between(root,bend,.54),
-              between(root,bend,.78),bend,bend,bend,between(bend,knee,.26),between(bend,knee,.65),
+        keys=['PackWithers','PackWithers',between('PackWithers',root,.04),
+              between('PackWithers',root,.095),between('PackWithers',root,.23),
+              between('PackWithers',root,.53),[('PackWithers',.21),(root,.52),(bend,.27)],
+              between(root,bend,.72),bend,bend,bend,between(bend,knee,.26),between(bend,knee,.65),
               between(bend,knee,.87),knee,knee,knee,between(knee,ankle,.26),between(knee,ankle,.6),
               ankle,between(ankle,sole,.28),between(ankle,sole,.68)]
         def shading(c,p,t):
@@ -416,7 +418,89 @@ def limbs(a):
             (.13,.19,4.73,5.63,0x5d5348),(.04,0,4.44,5.24,0x352f2b)]],mat=TACK)
 
 
+def breast_and_breeching(a):
+    """Bind both leather bands to the actual fitted coat. In motion the
+    skin across a shoulder or a haunch can travel outside the fixed saddle.
+    Each section inherits the weights of the surface under its centre.
+    """
+    from scipy.spatial import cKDTree
+    from scipy.ndimage import gaussian_filter1d
+    chunks=[]
+    for v,w,f in a.groups[PELT]:
+        if w[:,a.index['TailBase']].any():
+            continue
+        p=v['pos'][f]*100
+        mask=(p[:,:,2].max(1)>75)&(p[:,:,2].min(1)<105)
+        if np.any(mask):
+            chunks.append((p[mask],w[f[mask]]))
+    triangles,skin=(np.concatenate(x) for x in zip(*chunks))
+    base=triangles[:,0]
+    edge=triangles[:,1]-base
+    side=triangles[:,2]-base
+    names=list(a.bind)
+    def pick(y,probe):
+        start=np.array([0.,y,probe[2]])
+        direction=norm(probe-start)
+        h=np.cross(direction,side)
+        denominator=np.einsum('ij,ij->i',edge,h)
+        inv=np.divide(1.,denominator,out=np.zeros_like(denominator),where=np.abs(denominator)>1.e-9)
+        delta=start-base
+        k=np.cross(delta,edge)
+        u=inv*np.einsum('ij,ij->i',delta,h)
+        v=inv*np.einsum('ij,j->i',k,direction)
+        dist=inv*np.einsum('ij,ij->i',k,side)
+        hit=np.where((u>=-.00001)&(v>=-.00001)&(u+v<=1.00001)&(dist>0),dist,0.)
+        index=np.argmax(hit)
+        assert hit[index]>10
+        row=np.maximum([1-u[index]-v[index],u[index],v[index]],0.)@skin[index]
+        return start+direction*hit[index],row
+    def band(y,half):
+        # Interpolated probes express only the intended path on the coat.
+        # Project outwards to the most exposed surface, including shoulder.
+        points=np.array(half+[(-x,v,z) for x,v,z in half[-2::-1]])
+        dist=np.r_[0,np.cumsum(np.linalg.norm(np.diff(points,axis=0),axis=1))]
+        t=np.linspace(0,dist[-1],85)
+        nominal=np.column_stack([np.interp(t,dist,col) for col in points.T])
+        found=[pick(y,p) for p in nominal]
+        centres,w=(np.stack(x) for x in zip(*found))
+        w=gaussian_filter1d(w,1.4,axis=0)
+        centres=gaussian_filter1d(centres,.9,axis=0)
+        tangent=norm(np.gradient(centres,axis=0))
+        outward=norm(np.cross(tangent,[0,0,1]))*(1 if y>0 else -1)
+        centres+=outward*.89
+        weights=[]
+        for row in w:
+            weights.append([(names[j],row[j]) for j in np.flatnonzero(row>.000001)])
+        tree=cKDTree(centres)
+        def fit(p):
+            return [weights[k] for k in tree.query(p)[1]]
+        def leather(f):
+            for dz,col,width in ((-1.17,0x54301f,.75),(0.,0x805030,.93),(1.17,0x633822,.75)):
+                tube(f,TACK,centres+[0,0,dz],width,8,ink(col),guide=(0,0,1))
+            for j in range(2,len(centres)-2,2):
+                for dz in (-1.35,1.35):
+                    start=centres[j]+outward[j]*.74+[0,0,dz]
+                    end=centres[j+1]+outward[j+1]*.74+[0,0,dz]
+                    f.rod(TACK,start,end,.097,n=5,c=ink(0xd6ac72))
+            for j in (15,len(centres)-16):
+                # Leather tabs come up to a brass ring with a short tongue.
+                c=centres[j]+outward[j]*1.14
+                ring=[c+2.38*tangent[j]*cos(t)+[0,0,2.38*sin(t)] for t in np.arange(20)*tau/20]
+                tube(f,BRASS,ring,.43,7,ink(0xc4934d),True,outward[j])
+                tube(f,BRASS,[c-[0,0,2.26],c+outward[j]*.51,c+[0,0,1.6]],
+                     [.28,.29,.15],6,ink(0xa96e37))
+                for k in (-3,3):
+                    x,y,z=centres[j+k]+outward[j+k]*1.04
+                    f.round(BRASS,x,y,z-.46,.46,n=8,c=ink(0xad7543))
+        a.craft(fit,leather)
+    band(14,[(22,14,101),(23,24,95),(23.3,34,89),(22,40,85),
+             (17,48,82),(11,52,81),(0,55,80.6)])
+    band(-23,[(22,-25,96),(22,-36,89),(23.2,-44,85),(21,-51,82),
+              (18.3,-56,81),(11,-61,81),(0,-63,81)])
+
+
 def cargo(a):
+    breast_and_breeching(a)
     def saddle(f):
         # Padded blanket follows the ribs. Sewn ochre borders and a second
         # folded layer sit below the two wooden crosspieces of the pack tree.
@@ -430,28 +514,28 @@ def cargo(a):
                              for x,z in [curve[u]]],ink(col))
             for end in (-dy-5,dy-5):
                 tube(f,COAT,[(x,end,z) for x,z in curve],.55,6,ink(col))
+        # Two narrow zigzag selvedges across the coloured wool.
+        for end in (-1,1):
+            curve=np.array([(x*1.038,z+3.78) for x,z in rib])
+            steps=np.r_[0,np.cumsum(np.linalg.norm(np.diff(curve,axis=0),axis=1))]
+            coords=np.column_stack([np.interp(np.linspace(0,steps[-1],48),steps,x)
+                                    for x in curve.T])
+            tube(f,COAT,[(x,-5+end*(21.4+1.55*(k%2)),z) for k,(x,z) in enumerate(coords)],
+                 .26,5,ink(0xc89d55))
         for y in (-21,11):
             for s in (-1,1):
                 f.rod('HeldCedar',(-4*s,y,120),(22.7*s,y,100),2.56,n=8)
                 f.rod('HeldCedar',(20*s,y,102),(29*s,y,102),1.98,n=8)
             for i in (-1,0,1):
-                tube(f,TACK,[(4.2*cos(t),y+i*.92,116+3.4*sin(t)) for t in np.arange(16)*tau/16],
-                     .56,6,ink(0x63402a),True,(0,1,0))
-        # Belly girth, breast strap and breeching.
+                tube(f,TACK,[(6.2*cos(t),y+3.1*sin(t),117.7+i*.86+1.1*cos(t))
+                             for t in np.arange(20)*tau/20],.53,6,ink(0x6c442a),True,(0,0,1))
+        # Belly girth.
         for y,r,z in ((10,24,83),):
             for j in (-1.3,0,1.3):
                 tube(f,TACK,[(r*cos(t),y+j,z+27.38*sin(t)) for t in np.arange(48)*tau/48],
                      .87,7,ink(0x663a26),True,(0,1,0))
         for s in (-1,1):
             f.rod('HeldCedar',(21.6*s,-28,102),(21.6*s,18,102),2.1,n=9)
-            for line in ([(17,10,106),(22,24,98),(23.3,34,89),(22,40,85),(17,48,82),
-                          (11,52,81),(0,55,80.6)],[(19,-23,99),(22,-36,89),(23.2,-44,85),
-                          (21,-51,82),(18.3,-56,81),(11,-61,81),(0,-63,81)]):
-                for dz,col in ((-1.11,0x5e3622),(0,0x784b2c),(1.11,0x613825)):
-                    tube(f,TACK,[(s*x,y,z+dz) for x,y,z in line],.81,7,ink(col))
-            for y,z in ((38,86),(-46,84)):
-                tube(f,BRASS,[(s*23.92,y+2.36*cos(t),z+2.32*sin(t)) for t in np.arange(18)*tau/18],
-                     .39,6,ink(0xbb8540),True,(1,0,0))
     a.craft('Saddle',saddle)
     for s in (-1,1):
         x=41*s
@@ -481,9 +565,21 @@ def cargo(a):
             for end in (-1,1):
                 for i in (-.49,.49):
                     tube(f,TACK,[(u*s,y+end*v+i,z) for u,v,z in (
-                        (51,15.6,94),(51,17.2,103),(47,19,108),(39,19,110.1),
-                        (30,18,108),(23,16,105),(20,16,102),(22,16,96),(29,14.6,91))],
+                        (49,15.5,93.5),(51,16,96),(51.6,16.7,101),(50.9,17.5,104.5),
+                        (48.3,18.4,107.2),(44,18.8,109.4),(39,19,110.1),
+                        (34,18.5,109.4),(30,18,108),(23,16,105),(20,16,103),(19,16,101),
+                        (21,15.6,99),(25,15,96),(29.5,14,92.5),(32,12,91))],
                          .67,7,ink(0xc29658 if i<0 else 0xa47b47))
+                for off in (-1,0,1):
+                    tube(f,TACK,[(s*(22+3.27*cos(t)),y+end*(16+off*.97),102+3.25*sin(t))
+                                 for t in np.arange(16)*tau/16],
+                         .56,6,ink(0xb5864d),True,(0,1,0))
+                f.round(TACK,s*50.5,y+end*16.1,94.62,1.48,n=9,c=ink(0x9f713d))
+                # Short toggles lock the splices through the willow.
+                f.rod('HeldCedar',(s*46,y+end*16.78,94.4),
+                      (s*51.67,y+end*12.68,93.3),.68,n=7)
+                f.rod('HeldCedar',(s*30,y+end*8.8,91.7),
+                      (s*34,y+end*14.3,90.7),.63,n=7)
             for i in (-.7,.7):
                 tube(f,TACK,[(u*s,y+i,z) for u,z in ((22,104),(28,91),(32,70),
                              (42,69.6),(53,70.7),(55,83),(56.7,97),(55.8,102))],
@@ -492,9 +588,18 @@ def cargo(a):
             f.round(BRASS,58.4*s,y,92,.85,c=ink(0xbd8445),n=9)
         a.craft('Saddle',hamper)
         def catch(f):
+            # The lower layers lie against the base. Keep the most detailed
+            # gills, ray fins and eyes on the visible surface of the catch.
+            for row in range(5):
+                for slot in (-1,0,1):
+                    u=slot*(5.35+row*.17)
+                    v=.47*sin(slot+row*3.)
+                    f0=f.sub((x+s*u)*.01,(y+s*v)*.01,(75.5+4.39*row)*.01,
+                             90+180*((row+slot)%2)+3.8*sin(slot*1.7+row))
+                    gear.fish(f0,.229+row*.008-.03*abs(slot),85+6*slot,detail=False)
             for i,(u,v,z,l,w,ang) in enumerate((
                 (-5,-1,97,.30,85,84),(3,2,97,.305,85,99),(0,-6,99,.215,88,5),
-                (-7,1,102.1,.281,83,91),(6,1,102,.279,97,-91),(-.7,0,103.4,.346,78,-78),
+                (-6.1,0,102.1,.269,83,91),(6,1,102,.279,97,-91),(-.7,0,103.4,.346,78,-78),
                 (1,4,107,.27,73,45))):
                 gear.fish(f.sub((x+s*u)*.01,(y+s*v)*.01,z*.01,ang+(180 if s<0 else 0)),
                           l,w,detail=i>2)
@@ -509,8 +614,10 @@ def lead(a):
 
 
 def model():
+    # Use the short grain for pigmentation and the fibre relief for hair
+    # direction. The long locks' stripes overwhelm the coat at street range.
     sw.finish(PELT,0xffffff,.99,0.,person=True,both=True,
-              colorMap='Tresses_C',normalMap='Tresses_N',armMap='Tresses_M')
+              colorMap='SkinHide_C',normalMap='Tresses_N',armMap='Tresses_M')
     for m,r,t in ((COAT,.9,0.),(TACK,.66,0.),(BRASS,.37,.73),(EYE,.19,.09),(LINE,.89,0.)):
         sw.finish(m,0xffffff,r,t,person=True,both=True)
     a=Animal()
