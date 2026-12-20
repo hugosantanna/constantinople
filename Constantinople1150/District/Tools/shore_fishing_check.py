@@ -55,7 +55,7 @@ def contact(record,clips):
         def pose(joint,offset):
             i=bones.index(joint)
             return p[:,i]+r[:,i]@np.array(offset)
-        if name=='FH_FishCarrier':
+        if name.endswith('Carrier'):
             i,j=(bones.index(k) for k in ('BasketLoad','Creel'))
             assert np.array_equal(r[:,i],r[:,j]) and np.array_equal(p[:,i],p[:,j])
             assert (v['bones'][:,0]==i).sum()>800

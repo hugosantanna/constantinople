@@ -73,7 +73,7 @@ def main():
     for i in range(count):
         costume, expression, flags, n, *_ = take('4i7f')
         voice, part = (flags >> 2) & 63, flags >> 8
-        assert 0 <= part <= 9 and 0 <= voice <= 12 and 0 < n <= 8096
+        assert 0 <= part <= 15 and 0 <= voice <= 12 and 0 < n <= 8096
         assert not part or (not voice and not flags & 2 and expression <= 1)
         roles[part] += 1
         points = [take('5f') for j in range(n)]
@@ -112,7 +112,8 @@ def main():
           'homes', homes, 'floors', floors, 'roles', dict(sorted(roles.items())))
     if args.hill:
         assert all(m > 0 for _, m in rows)
-        assert set(roles) == set(range(10))
+        assert set(roles) == set(range(16))
+        assert tuple(roles[i] for i in range(10,16)) == (1,4,1,1,2,3)
         assert (roles[1], roles[4], roles[6], roles[7], roles[8]) == (16, 4, 1, 1, 10)
 
     for label, path in (('well', [(-17301, 15356), (-16920, 15195)]),

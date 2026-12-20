@@ -1,4 +1,4 @@
-// The only supernatural street in this build is the fictional Mangana grove.
+// The archived grove and the optional resident night study have separate clocks.
 #include "DistrictMode.h"
 #include "Acoustics.h"
 #include "Components/CapsuleComponent.h"
@@ -130,6 +130,12 @@ void ADistrictMode::StepGrove(float Delta,const FVector& Eye)
     // Keep sunset, latches and working shutters. No spectral actors or
     // their footstep sounds during an ordinary evening walk.
     const bool Haunt=bNight&&!bManganaHome&&!bHillTour;
+    // A separate, optional night walk on the monastery rim. The ordinary
+    // resident mode, recorded chapter and historical tours remain peaceful.
+    const bool AfterLatch=bAbbeyVigil&&bNight&&GroveCurfew>=7.05f;
+    VigilVeil=FMath::Clamp(VigilVeil+(AfterLatch?Delta:-Delta)*1.2f,0.f,1.f);
+    if(AfterLatch)VigilDark+=Delta;
+    else if(VigilVeil<=0.f)VigilDark=0.f;
     GroveVeil=FMath::Clamp(GroveVeil+(Haunt?Delta:-Delta)*1.2f,0.f,1.f);
     if(Haunt)
     {

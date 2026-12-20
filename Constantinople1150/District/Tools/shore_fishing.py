@@ -7,7 +7,7 @@ from math import sin,cos,pi,tau
 import json
 import struct
 
-from city_cast import WORK,role
+from city_cast import NET,CATCH,role
 from mason import Frame
 from monastery_craft import tube
 from shore_plan import GATE,YAW,WHARF,shore
@@ -132,8 +132,9 @@ def build(street):
         route=street.visits.visits[-1]
         struct.pack_into('<ff',route,20,1.,phase)
         struct.pack_into('<ff',route,32,1.,0.)
-        role(street.visits,WORK)
+        role(street.visits,NET)
     street.add('Porters','catch','FH_FishCarrier',[point(*p) for p in CIRCUIT],sun=True,clearance=.323)
+    role(street.visits,CATCH)
     struct.pack_into('<f',street.visits.visits[-1],36,CIRCUIT[0][3])
     for name,make in (('Net',sea_net),('Board',None)):
         p=Frame(sw.Piece('FH_Fishing'+name,df=False))

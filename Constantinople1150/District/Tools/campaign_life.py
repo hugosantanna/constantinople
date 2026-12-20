@@ -275,8 +275,12 @@ def build(world,homes,areas):
     import shore_fishing
     import monastery
     import mangana_home
+    import shore_journey
+    import monastery_supply
     shore_fishing.build(street)
+    world['quayJourney']=shore_journey.build(street)
     world['monastery']=monastery.build(world,street)
+    world['monastery']['service']=monastery_supply.build(street)
     mangana_home.build(mangana_home.site(),street)
     street.shell.mesh.save()
     street.solid.mesh.save()

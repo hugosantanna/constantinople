@@ -15,6 +15,29 @@ namespace RegiaStreet
         const int32 J=FMath::Min(I+1,Count-1);
         return FMath::Lerp(float(Take.Envelope[I]-'A'),float(Take.Envelope[J]-'A'),Sample-I)/25.f;
     }
+
+    // Closed route for the fisherman. The animal is sampled at its own
+    // position on the path so it rounds the same turns and height breaks.
+    static FVector OnRoute(const FNeighbour& N,float At)
+    {
+        const float Length=N.Lengths.Last();
+        if(At<0.f)At+=Length;
+        if(At>Length)At-=Length;
+        int32 A=0,B=N.Course.Num()-1;
+        while(B>A+1)
+        {
+            const int32 Mid=(A+B)/2;
+            if(N.Lengths[Mid]<At)A=Mid;
+            else B=Mid;
+        }
+        const double T=FMath::Clamp((At-N.Lengths[A])/(N.Lengths[B]-N.Lengths[A]),0.f,1.f);
+        return FMath::Lerp(N.Course[A],N.Course[B],T);
+    }
+    static float Tangent(const FNeighbour& N,float At,float Gap)
+    {
+        return (OnRoute(N,At+Gap)-OnRoute(N,At-Gap)).Rotation().Yaw;
+    }
+
     static void Follow(FNeighbour& N,float Along,bool Reverse,float Dt)
     {
         int32 B=FMath::Clamp(N.Next,1,N.Course.Num()-1);
@@ -92,6 +115,45 @@ void APassers::StreetPose(FNeighbour& N,ADistrictMode* Mode,const FVector& Walke
     using namespace RegiaStreet;
     const auto& Rig=Rigs[N.Costume];
     const auto Performance=N.Part;
+    if(Performance>=EStreetRole::Driver&&Performance!=EStreetRole::Vigil)
+    {
+        N.bAway=Mode->bNight||!RegiaShifts::OnDuty(Performance,Mode->Celestial.Week);
+        if(N.bAway)return;
+        if(Performance==EStreetRole::Fruit||Performance==EStreetRole::Catch)
+        {
+            if(Dt>0.f)Move(N,Walker,false,FMath::Min(.098f,Dt));
+            const bool Picking=N.Next==1&&N.Pause>N.Wait[0]*.5f;
+            const bool SettingDown=N.Next==N.Drop+1&&N.Pause>N.Wait[N.Drop]*.57f;
+            N.bLoaded=SettingDown||(!Picking&&N.Next>0&&N.Next<=N.Drop);
+            return;
+        }
+        if(Performance==EStreetRole::Wine||Performance==EStreetRole::Driver)
+        {
+            const bool Lead=Performance==EStreetRole::Driver;
+            const double Seconds=Mode->HourSeconds+(Mode->Celestial.bActive?Mode->Celestial.Pending:0.);
+            const auto Job=RegiaShifts::Delivery(Seconds,N.Lengths[N.Drop],N.Lengths.Last(),N.Wait[0],N.Wait[N.Drop]);
+            const float At=float(Job.Along);
+            N.bLoaded=Job.Loaded;
+            if(Lead)
+            {
+                N.Last=N.Location;
+                N.Location=N.Base=OnRoute(N,At);
+                N.Heading=Tangent(N,At,25.f);
+                N.Facing=FRotator(0.,N.Heading,0.).Vector();
+                PackFeet=OnRoute(N,At-220.f);
+                PackYaw=Tangent(N,At-220.f,46.f);
+            }
+            else
+            {
+                const bool Jump=FMath::Abs(N.Progress-At)>180.f;
+                Follow(N,At,false,Jump?1.f:Dt);
+            }
+            N.Walk=FMath::Frac(.21f+At/(Rig.Stride*N.Scale));
+            N.WalkAlpha=FMath::FInterpConstantTo(N.WalkAlpha,Job.Moving?1.f:0.f,Dt,4.5f);
+            N.Progress=At;
+        }
+    }
+
     N.Rest=FMath::Frac(N.Rest+Dt*N.Motion/Rig.Idle.Duration);
     if(Performance==EStreetRole::Home)
     {
@@ -159,9 +221,11 @@ void APassers::StreetPose(FNeighbour& N,ADistrictMode* Mode,const FVector& Walke
     }
     if(N.Spectral())
     {
-        const float Age=Mode->GroveDark-N.Pause;
-        N.bAway=Age<=0.f||Mode->GroveVeil<=0.f;
-        N.Fade=1.f-Mode->GroveVeil*FMath::SmoothStep(0.f,.81f,Age);
+        const bool Vigil=Performance==EStreetRole::Vigil;
+        const float Age=(Vigil?Mode->VigilDark:Mode->GroveDark)-N.Pause;
+        const float Veil=Vigil?Mode->VigilVeil:Mode->GroveVeil;
+        N.bAway=Age<=0.f||Veil<=0.f;
+        N.Fade=1.f-Veil*FMath::SmoothStep(0.f,.81f,Age);
         if(N.bAway)return;
         const float Start=N.Lengths[int32(N.Wait[0])];
         const float Length=N.Lengths.Last()-Start;

@@ -26,7 +26,11 @@ DESIGNS={
  'FH_VineCarrier':Person('FH_VineCarrier',34,1.659,5,0x6b442e,.143,0x35261b,0x635030,
         trim=0xd0a165,scarf=0x65836b,rolled=True,mass=.167,boot=.176),
  'FH_FishDriver':Person('FH_FishDriver',47,1.728,2,0x415663,.427,0x453427,0x564125,
-        trim=0x9d673f,hat=0xbf945c,linen=True,rolled=True,beard=.76,mass=.18,muscle=.298)
+        trim=0x9d673f,hat=0xbf945c,linen=True,rolled=True,beard=.76,mass=.18,muscle=.298),
+ 'FH_WineCarrier':Person('FH_WineCarrier',41,1.747,3,0x5d3931,.42,0x4d3621,0x67452e,
+        trim=0x9e925c,scarf=0xa59679,rolled=True,mass=.145,muscle=.32,beard=.82),
+ 'FH_StoreCarrier':Person('FH_StoreCarrier',29,1.721,5,0x667668,.416,0x4c2e1b,0x61452b,
+        trim=0xc0a85a,hat=0x603126,linen=True,rolled=True,beard=.32,mass=.098,muscle=.26)
 }
 MODELS=tuple(DESIGNS)
 LEAD=(.293,.105,1.021)
@@ -35,17 +39,11 @@ LEAD=(.293,.105,1.021)
 def equip(o):
     body=len(o.rig.H)
     if o.name.endswith('Carrier'):
-        moving=o.name=='FH_FishCarrier'
-        extra(o,['Creel','BasketLoad'] if moving else ['Creel'])
-        first=len(o.buffers)
-        load='grapes' if o.name=='FH_VineCarrier' else 'fish'
-        tool(o,'Creel',lambda f:gear.basket(f,load))
-        if moving:
-            # The load is independently hidden on the return leg in
-            # APassers::Pose. It has the creel's transform in all clips.
-            for m,_,w,*_ in o.buffers[first:]:
-                if m in ('HeldMackerel','HeldSilverFish','HeldFishEye','HeldFH_Gill'):
-                    w[:,-2:]=[0.,1.]
+        extra(o,['Creel','BasketLoad'])
+        load={'FH_VineCarrier':'grapes','FH_WineCarrier':'wine',
+              'FH_StoreCarrier':'goods','FH_FishCarrier':'fish'}[o.name]
+        tool(o,'Creel',lambda f:gear.basket(f,False))
+        tool(o,'BasketLoad',lambda f:gear.cargo(f,load))
     elif o.name=='FH_FishDriver':
         extra(o,['LeadGrip'])
         tool(o,'LeadGrip',gear.lead)
@@ -92,8 +90,7 @@ def bearer(o,t,walking):
         b+=V([.033*rest,.011*sin(a),-.039*rest+.01*cos(a)])
     r=angle(3.4*sin(a))@angle(2.7*cos(a),'Y')
     place(p,'Creel',r,b)
-    if o.name=='FH_FishCarrier':
-        place(p,'BasketLoad',r,b)
+    place(p,'BasketLoad',r,b)
     for s,g in LR:
         # Close the fingers across the handle, with the thumb beneath it.
         grip=b+r@V([g*.255,-.011,.269])

@@ -149,7 +149,7 @@ def hull(f,length,beam,deck,open_boat=False,trim='OakRed',boarding=False):
     return pt
 
 
-def planking(f,length,beam,deck,open_boat):
+def planking(f,length,beam,deck,open_boat,oars=True):
     # Planks run fore and aft. Shorter boards meet the rising floor at
     # either end. Cross-thwarts and end platforms close an open working boat.
     count=round(beam/(.238 if not open_boat else .176))
@@ -177,6 +177,7 @@ def planking(f,length,beam,deck,open_boat):
         for x in (-.46,0.,.46):
             f.slab('OldDoor',x*length*.5,0,deck+.254,.23,breadth(x)*beam*.94,
                    .067,.009,c=.794,grain=2)
+        if not oars:return
         for s in (-1,1):
             oar(f,(length*.36,s*.31,deck+.41),(-length*.26,s*.514,deck+.28),.53)
 

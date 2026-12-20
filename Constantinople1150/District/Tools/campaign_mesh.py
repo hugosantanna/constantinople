@@ -11,7 +11,7 @@ SOLID = {'Landmark_Hippodrome','Landmark_Sphendone','Landmark_Carceres',
          'Landmark_Spina','Landmark_Eirene','ShoreStructures'}
 WATER = {'Propontis','GoldenHorn','SouthSea'}
 OPENINGS = {'StreetEnd', 'StreetEndCollision', 'Landing', 'LandingCollision',
-            'SeaGrade07', 'SeaGrade07Collision'}
+            'SeaGrade07', 'SeaGrade07Collision','LowerWharf','LowerWharfCollision'}
 BATCHES = GROUND | WATER | OPENINGS | {'PebbleBed','TideStones'}
 
 def planes(rim=RIM):
@@ -100,6 +100,10 @@ def open_bay(v,f,name):
     if name.startswith('SeaGrade07'):
         from monastery_site import quay_bay
         return opening(v,f,quay_bay(),2.87,.56,.52,.82,3.02)
+    if name.startswith('LowerWharf'):
+        from shore_journey import Z,BAY
+        base=Frame(None,*shore(*BAY),Z,YAW+90.)
+        return opening(v,f,base,1.718,.636,.636,.007,1.945)
     if name.startswith('StreetEnd'):
         base=streetFrame(None).sub(MARKET_X,MARKET_Y)
         return opening(v,f,base,1.57,1.02,.91,.28,3.04)

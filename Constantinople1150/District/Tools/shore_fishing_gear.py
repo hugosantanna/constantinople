@@ -18,7 +18,8 @@ def materials():
     sw.finish('FH_Gill',0x8e4031,.51,both=True)
     sw.finish('FH_Brine',0xe2dcd0,.64)
     for k in ('Basket','Rope','Cedar','Mackerel','SilverFish','FishEye','Lead',
-              'Ware_Wicker','FH_Bloom','FH_VineLeaf','FH_Twine','FH_Gill'):
+              'Ware_Wicker','FH_Bloom','FH_VineLeaf','FH_Twine','FH_Gill',
+              'Earthenware','GroveLinenLight','RedCord','OakRed','FH_Brine'):
         sw.surfaces['Held'+k]=dict(sw.surfaces[k],person=True)
 
 
@@ -102,6 +103,10 @@ def basket(f,loaded='fish',light=False):
         for j in range(-3,4):
             f.rod('Basket',(.233*side,.012*j-.004,.254),
                   (.233*side,.012*j+.004,.254),.0132,n=7,c=.72)
+    if loaded:cargo(f,loaded,light)
+
+
+def cargo(f,loaded,light=False):
     if loaded=='fish':
         f.drum('Mackerel',0.,0.,.139,.19,.025,20,c=.57)
         for i,(x,y,z,a,l) in enumerate(((0.,-.123,.172,177,.281),
@@ -111,6 +116,28 @@ def basket(f,loaded='fish',light=False):
             fish(f.sub(x,y,z,a),l,(-86 if i%2 else 77)+3*(i%3),detail=i>=4 and not light)
     elif loaded=='grapes':
         grapes(f)
+    elif loaded=='wine':
+        # A small travelling jar secured with packing fibre in the creel.
+        f.drum('FH_Twine',0.,0.,.101,.191,.066,19,c=.768)
+        f.lathe('Earthenware',0,0,.048,[(0.,.068),(.124,.174),(.223,.179),(.344,.139),
+               (.396,.076),(.459,.077),(.463,.094),(.488,.093)],26,c=.871)
+        for z,r in ((.249,.183),(.262,.181),(.394,.13),(.469,.087)):
+            f.ring('OakRed',0,0,z,r,.006,n=26,sides=5)
+        for s in (-1,1):
+            tube(f,'Earthenware',[(x*s,0,z) for x,z in
+                ((.081,.494),(.156,.459),(.183,.398),(.156,.372))],.012,7,.778)
+        f.lathe('GroveLinenLight',0,0,.468,[(0.,.116),(.036,.094),(.068,.105),(.083,.014)],21)
+        f.ring('RedCord',0,0,.503,.097,.006,n=21)
+        f.rod('RedCord',(0,.094,.503),(.032,.143,.378),.005,n=6)
+        f.round('OakRed',.032,.151,.373,.028,n=8)
+    elif loaded=='goods':
+        # Wrapped dry goods and twisted cords on the return from the skiff.
+        f.drum('FH_Twine',0.,0.,.06,.187,.104,n=20,c=.662)
+        for i in range(3):
+            k=f.sub(a=120*i)
+            k.lathe('GroveLinenLight',.0,.092,.128,[(0.,.056),(.072,.091),(.173,.073),
+                    (.199,.032),(.221,.047),(.232,.018)],16,c=.764+.066*i)
+            k.ring('FH_Twine',0.,.092,.32,.049,.009,n=15,sides=5)
 
 
 def grapes(f):

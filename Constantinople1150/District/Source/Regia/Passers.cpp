@@ -95,6 +95,7 @@ bool APassers::Decode()
         Rig.Neck=Models[I]->GetRefSkeleton().FindBoneIndex(TEXT("neck_01"));
         const auto& Bones=Models[I]->GetRefSkeleton();
         Rig.Job=FRegiaRig::JobFor(Models[I]->GetName());
+        Rig.BasketLoad=Bones.FindBoneIndex(TEXT("BasketLoad"));
         Rig.Drive=Bones.FindBoneIndex(TEXT("StationRoot"));
         Rig.AgoraJaw=Bones.FindBoneIndex(TEXT("AgoraJaw"));
         if(Bones.FindBoneIndex(TEXT("Mallet"))!=INDEX_NONE)Rig.Occupation=EQuayTrade::Cooper;
@@ -143,6 +144,8 @@ bool APassers::Decode()
         }
     }
     if(!Reader.AtEnd()||Reader.IsError()||(Token>=115076&&!HasVisitor()))return false;
+    const bool HasPack=Donkey.Bind(Models);
+    bool HasDriver=false;
     FMemoryReader Map(Visits);
     Map<<Token<<Count;
     if((Token!=115074 && Token!=115075 && Token!=115079 && Token!=115080 && Token!=115081) || Count<1 || Count>4096)return false;
@@ -156,11 +159,19 @@ bool APassers::Decode()
         N.bSeated=(Flags&2)!=0;
         if(N.bSeated&&(Stops!=1||N.Expression!=0))return false;
         // Daylight, seat, conversation (six bits), local performance.
-        if(Flags<0||(Flags>>8)>int32(EStreetRole::Worker))return false;
+        if(Flags<0||(Flags>>8)>int32(EStreetRole::Net))return false;
         N.Voice=uint8((Flags>>2)&63);
         if(N.Voice>UE_ARRAY_COUNT(SquareVoices))return false;
         N.Part=EStreetRole(Flags>>8);
         N.bAway=N.Spectral();
+        if(N.Part==EStreetRole::Driver)
+        {
+            if(!HasPack||HasDriver||!N.bDay)return false;
+            HasDriver=true;
+        }
+        if(N.Part==EStreetRole::Vigil&&N.bDay)return false;
+        if((N.Part==EStreetRole::Fruit||N.Part==EStreetRole::Catch||N.Part==EStreetRole::Wine)&&
+           (Rigs[N.Costume].BasketLoad==INDEX_NONE||!N.bDay))return false;
         if(N.Part!=EStreetRole::Standard&&(N.bSeated||N.Voice||N.Expression>1))return false;
         if(N.Debater()&&Rigs[N.Costume].AgoraJaw==INDEX_NONE)return false;
         if(N.Voice&&(Stops!=1||N.Expression<0||N.Expression>1))return false;
@@ -177,9 +188,21 @@ bool APassers::Decode()
             N.Wait.Add(Dwell);
             N.Margins.Add(Margin);
         }
-        if(N.Spectral()||N.Part==EStreetRole::Home)
+        const bool Delivery=N.Part==EStreetRole::Driver||N.Part==EStreetRole::Wine;
+        if(Delivery||N.Spectral()||N.Part==EStreetRole::Home)
         {
-            if(Stops<2||N.Wait[0]<0.f||N.Wait[0]>=Stops-1||!FMath::IsFinite(N.Wait[0]))return false;
+            if(Stops<2||N.Wait[0]<0.f||!FMath::IsFinite(N.Wait[0]))return false;
+            if(Delivery)
+            {
+                if(!N.bDay||N.Wait[0]<=0.f||N.Wait[0]>60.f||!N.Course[0].Equals(N.Course.Last(),.5f))return false;
+                for(int32 J=1;J<Stops-1;++J)if(N.Wait[J]>0.f)
+                {
+                    if(N.Drop!=INDEX_NONE||N.Wait[J]>60.f)return false;
+                    N.Drop=J;
+                }
+                if(N.Drop==INDEX_NONE)return false;
+            }
+            else if(N.Wait[0]>=Stops-1)return false;
             N.Lengths.Reserve(Stops);
             N.Lengths.Add(0.f);
             for(int32 K=1;K<Stops;++K)
@@ -188,6 +211,16 @@ bool APassers::Decode()
                 if(!FMath::IsFinite(Step)||Step<=.001f)return false;
                 N.Lengths.Add(N.Lengths.Last()+Step);
             }
+        }
+        if(N.Part==EStreetRole::Fruit||N.Part==EStreetRole::Catch)
+        {
+            for(int32 J=1;J<Stops;++J)if(N.Wait[J]>0.f)
+            {
+                if(N.Drop!=INDEX_NONE)return false;
+                N.Drop=J;
+            }
+            if(N.Drop==INDEX_NONE)return false;
+            N.Pause=N.Wait[0];
         }
         N.Base=N.Location=N.Last=N.Course[0];
         if(N.Expression==2)
@@ -393,6 +426,7 @@ void APassers::Pose(FNeighbour& N,float Distance)
             auto* District=GetWorld()->GetAuthGameMode<ADistrictMode>();
             if(District&&District->Trade.HideStock())Local.SetScale3D(FVector3f(.0001f));
         }
+        if(I==Rig.BasketLoad&&!N.bLoaded)Local.SetScale3D(FVector3f(.0001f));
         Body->BoneSpaceTransforms[I]=FTransform(Local);
     }
     if(N.bTorchBearer)
@@ -502,6 +536,39 @@ FIntVector APassers::GroveCensus() const
         if(N.Part==EStreetRole::Vault)++Counts.Z;
     }
     return Counts;
+}
+
+
+// Called by the fixed-hour camera passes after people have taken their
+// positions. Check the live actors, including those beyond drawing range.
+bool APassers::CheckShifts(const ADistrictMode& Mode,bool NightWalk) const
+{
+    int32 Driver=0,Fruit=0,Fish=0,Wine=0,Night=0;
+    for(const auto& N:Neighbours)
+    {
+        if(N.Part<EStreetRole::Driver)continue;
+        const bool Vigil=N.Part==EStreetRole::Vigil;
+        const bool Due=Vigil?(NightWalk&&Mode.bNight&&Mode.VigilDark>N.Pause):
+            !Mode.bNight&&RegiaShifts::OnDuty(N.Part,Mode.Celestial.Week);
+        if(N.bAway==Due)return false;
+        if(!Due)continue;
+        if(N.Part==EStreetRole::Driver)
+        {
+            ++Driver;
+            const double D=FVector::Dist(PackFeet,N.Location);
+            if(D<198.||D>221.)return false;
+            if(Mode.HourSeconds>7.f&&Mode.HourSeconds<351.f&&!N.bLoaded)return false;
+            if(Mode.HourSeconds>371.f&&N.bLoaded)return false;
+        }
+        if(N.Part==EStreetRole::Wine)++Wine;
+        if(N.Part==EStreetRole::Fruit)++Fruit;
+        if(N.Part==EStreetRole::Net||N.Part==EStreetRole::Catch)++Fish;
+        if(Vigil)++Night;
+    }
+    if(NightWalk)return Night==4&&Driver+Wine+Fruit+Fish==0;
+    const auto& W=Mode.Celestial.Week;
+    return Night==0&&Driver==int(W.FreshCatch())&&Wine==2*int(W.WineBoat())&&
+           Fruit==int(W.Gathering())&&Fish==4*int(W.ShoreCrew());
 }
 
 FString APassers::MotionReport() const
@@ -1135,7 +1202,7 @@ void APassers::Tick(float Dt)
                 if(N.Part==EStreetRole::Home)++LocalHomes;
                 if(N.Part==EStreetRole::Lane)++LocalLane;
                 if(N.Part==EStreetRole::Vault)++LocalVault;
-                if((N.Spectral()&&!Evening&&Mode->GroveVeil<=0.f)||
+                if((N.Spectral()&&!Evening&&Mode->GroveVeil<=0.f&&Mode->VigilVeil<=0.f)||
                    (N.Part==EStreetRole::Home&&Mode->GroveCurfew>6.95f))++GroveMistakes;
             }
         }
@@ -1159,6 +1226,8 @@ void APassers::Tick(float Dt)
         const float Range=FVector::Dist(Eye,N.Location);
         if(!Aerial)N.bExtended=false;
         const bool Visible=!N.bAway&&(!Evening||!N.bDay)&&(N.bExtended||Range<(N.bVisible?7530.f:6930.f));
+        if(N.Part==EStreetRole::Driver)
+            Donkey.Tick(*this,N.Location,N.Heading,N.Scale,PackFeet,PackYaw,N.bLoaded,Visible,Active?Dt:0.f,Range);
         const bool Enter=Visible&&!N.bVisible;
         if(Enter&&!N.Body.IsValid())SpawnFigure(N);
         auto* Body=N.Body.Get();

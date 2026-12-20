@@ -27,6 +27,11 @@ def review():
     views('GeorgeViews',church.VIEWS)
     views('WingViews',wing.VIEWS)
     views('WingDusk',wing.VIEWS[1:7],True)
+    views('VigilViews',(
+        ('Latch',-100.65,71.6,0.,-52.,-3.,84.),
+        ('Wall',-88.32,59.84,0.,0.,1.,78.),
+        ('Gate',-43.93,59.71,0.,2.,1.,88.),
+        ('Upper',10.477,40.53,0.,185.,-2.,81.)),True)
     views('GeorgeDusk',church.VIEWS[2:6],True)
     views('AbbeyViews',(
         ('Overlook',-103.,-48.,40.,29.,-22.,77.),
@@ -85,5 +90,9 @@ def build(world,street):
     record['southWing']=wing.build()
     path=[(*point(x,y,z),wait) for x,y,z,wait in vineyard.PICK]
     street.add('Mangana','harvest','FH_VineCarrier',path+path[-2:0:-1],sun=True,clearance=.41)
+    from city_cast import role,FRUIT
+    role(street.visits,FRUIT)
+    import monastery_people
+    record['community']=monastery_people.build(street)
     review()
     return record

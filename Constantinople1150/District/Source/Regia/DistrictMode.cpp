@@ -81,6 +81,7 @@ static bool ArchitecturalView(const FString& Route)
     return Route==TEXT("SkyCycle")||Route==TEXT("SkyFilm")||Route==TEXT("Plates")||Route==TEXT("LimeFlight")||
         Route==TEXT("RepairFlight")||Route==TEXT("RoofFlight")||Route==TEXT("SophiaRoof")||Route==TEXT("FaceFlight")||Route==TEXT("PalaceFlight")||
         Route==TEXT("GeorgeViews")||Route==TEXT("GeorgeDusk")||Route==TEXT("HarvestViews")||
+        Route==TEXT("VigilViews")||Route==TEXT("PackViews")||
         Route==TEXT("WingViews")||Route==TEXT("WingDusk")||
         Route==TEXT("AbbeyViews")||Route==TEXT("VaultViews")||Route==TEXT("GardenViews")||
         Route==TEXT("LandmarkFlight")||Route==TEXT("QuarterFlight")||
@@ -187,7 +188,7 @@ void ADistrictMode::BeginPlay()
             FParse::Param(Args,TEXT("ManganaGrove"))||FParse::Param(Args,TEXT("Basilica"));
         const bool NightStudy=FParse::Param(Args,TEXT("GroveNight"));
         if(bInspect)bManganaHome=Test==TEXT("HomeWalk")||Test==TEXT("HomeDusk")||
-            Test==TEXT("HomeViews")||Test==TEXT("HomeShoulder");
+            Test==TEXT("HomeViews")||Test==TEXT("HomeShoulder")||Test==TEXT("VigilViews");
         else if(!OldCase&&!NightStudy)
         {
             bManganaHome=!Landmark&&(!Walk||FParse::Param(Args,TEXT("ManganaHome")));
@@ -302,6 +303,8 @@ void ADistrictMode::BeginPlay()
         else if(It->ActorHasTag(TEXT("ChainDrum"))) ChainDrum=*It;
         else if(It->ActorHasTag(TEXT("Interpretation"))){Guides.Add(*It);It->SetActorHiddenInGame(bInspect);}
     PrepareBarrier();
+    bAbbeyVigil=bManganaHome&&!bFilm&&(bInspect?Test==TEXT("VigilViews"):
+        FParse::Param(FCommandLine::Get(),TEXT("HauntedLane")));
     PrepareGrove();
     bSignsHidden=bInspect;
     for(TActorIterator<AActor> It(GetWorld());It;++It)
@@ -336,6 +339,13 @@ void ADistrictMode::BeginPlay()
     Study.bOpen=bPreviewUI&&Test==TEXT("LightDesk");
     StartSky();
     if(!Celestial.bActive)SetLight(false);
+    if(bAbbeyVigil)
+    {
+        SetStreetHour(true,false);
+        GroveCurfew=8.f;
+        VigilVeil=1.f;
+        VigilDark=7.f;
+    }
     if(bGroveStart&&FParse::Param(FCommandLine::Get(),TEXT("GroveNight")))
     {
         SetStreetHour(true,true);
@@ -1106,6 +1116,16 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
             {
                 if(!CaptureSky(W)){Finish(false,TEXT("Sky mismatch at ")+W.Label);return;}
             }
+            else if(Test==TEXT("PackViews"))
+            {
+                // The same day clock as play, sampled once per photograph.
+                static constexpr int32 Days[]={1,1,2,3,3,3,3,4,5,6,0};
+                static constexpr float Clock[]={7.f,72.f,78.f,349.f,357.f,366.f,361.f,183.f,719.5f,357.f,357.f};
+                static_assert(UE_ARRAY_COUNT(Days)==UE_ARRAY_COUNT(Clock));
+                if(Route.Num()!=UE_ARRAY_COUNT(Days)||!Celestial.Week.Restore(Days[Leg]))
+                {Finish(false,TEXT("Landing schedule mismatch"));return;}
+                HourSeconds=Clock[Leg];
+            }
             else if(bNight!=W.Dusk)SetLight(W.Dusk);
             if(Test==TEXT("GroveFlight")||Test==TEXT("GroveHours"))TorchChoice=0;
             bApproach=true;
@@ -1128,6 +1148,12 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
             return;
         }
         if((Wait+=Dt)<W.Pause+(Leg==0?2.25f:0.f))return;
+        if(Test==TEXT("PackViews")||Test==TEXT("VigilViews"))
+        {
+            if(!Pedestrians.IsValid()||!Pedestrians->CheckShifts(*this,Test==TEXT("VigilViews")))
+            {Finish(false,TEXT("Street shift mismatch at ")+W.Label);return;}
+            DiscoveryAudit+=FString::Printf(TEXT("schedule.%s=%d,%.2f\n"),*W.Label,Celestial.Week.Day,HourSeconds);
+        }
         if(bPreviewUI&&Test==TEXT("GroveFlight")&&W.Label==TEXT("DayRest"))
         {
             if(!Celestial.bActive){Finish(false,TEXT("Missing live sky"));return;}

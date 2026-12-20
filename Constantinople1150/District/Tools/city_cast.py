@@ -12,6 +12,7 @@ from grove_site import X, Y, Z
 from stonework import emit, OUT, inspection, stop
 
 HOME, STREET, VAULT, DRILL, HOIST, ELDER, TUTOR, LISTENER, WORK = range(1,10)
+DRIVER, VIGIL, FRUIT, CATCH, WINE, NET = range(10,16)
 
 
 def role(c,kind):

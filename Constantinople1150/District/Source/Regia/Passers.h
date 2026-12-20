@@ -2,6 +2,8 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Wool.h"
+#include "QuayDay.h"
+#include "FishPack.h"
 #include "Passers.generated.h"
 
 class UPoseableMeshComponent;
@@ -34,7 +36,7 @@ struct FRegiaRig
     float Stride=0;
     int32 Joints=0,Head=INDEX_NONE,Neck=INDEX_NONE;
     int32 Drive=INDEX_NONE,Ripeness=INDEX_NONE,Proof=INDEX_NONE,Crust=INDEX_NONE;
-    int32 Loaf=INDEX_NONE,Held=INDEX_NONE,AgoraJaw=INDEX_NONE;
+    int32 Loaf=INDEX_NONE,Held=INDEX_NONE,AgoraJaw=INDEX_NONE,BasketLoad=INDEX_NONE;
     int32 WoolStart=INDEX_NONE,WoolAnchors[RegiaCloth::Anchors]{};
     FRegiaTrack Idle,Talk,Walk,Offer,Examine,SetDown,Work,Fetch;
 };
@@ -67,7 +69,6 @@ struct FRegiaPortrait
     bool Ready() const;
 };
 // Values match the upper byte of city_cast.py's packed routes.
-enum class EStreetRole : uint8 { Standard, Home, Lane, Vault, Drill, Hoist, Elder, Tutor, Listener, Worker };
 struct FNeighbour
 {
     TWeakObjectPtr<UPoseableMeshComponent> Body;
@@ -112,8 +113,9 @@ struct FNeighbour
     bool bVisible=false,bDay=false,bSolid=false,bSeated=false;
     bool bExtended=false,bNoShadow=false;
     EStreetRole Part=EStreetRole::Standard;
-    bool bAway=false;
-    bool Spectral() const {return Part==EStreetRole::Lane||Part==EStreetRole::Vault;}
+    bool bAway=false,bLoaded=false;
+    int32 Drop=INDEX_NONE;
+    bool Spectral() const {return Part==EStreetRole::Lane||Part==EStreetRole::Vault||Part==EStreetRole::Vigil;}
     bool Debater() const {return Part==EStreetRole::Elder||Part==EStreetRole::Tutor;}
     bool CanAnswer(bool Night,float Curfew) const
     {
@@ -152,6 +154,7 @@ public:
     bool LandingClear(const FVector& Location,bool Evening) const;
     FString MotionReport() const;
     FIntVector GroveCensus() const;
+    bool CheckShifts(const ADistrictMode& Mode,bool NightWalk) const;
     bool CheckBakehouses(const FVector& Home) const;
     void MarkCrowdStop(const FString& Label){if(bAudit)TraceStop=Label;}
     bool FlushCrowdTrace(const FString& Directory);
@@ -204,6 +207,9 @@ private:
     TWeakObjectPtr<class UAudioComponent> AgoraAudio;
     int32 GroveMaxHome=0,GroveMaxStreet=0,GroveMaxVault=0,GroveMistakes=0;
     TArray<FRegiaRig> Rigs;
+    FFishPack Donkey;
+    FVector PackFeet=FVector::ZeroVector;
+    float PackYaw=0.f;
     FNeighbour Traveller;
     TSharedPtr<struct FStreetKit> StreetKit;
     FName CarryKind;

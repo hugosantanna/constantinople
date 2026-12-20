@@ -177,6 +177,8 @@ public:
     bool bLateNight=false,bHoldTime=false;
     // Real seconds, independent of the sky playback rate.
     float GroveCurfew=0.f,GroveDark=0.f,GroveVeil=0.f;
+    float VigilDark=0.f,VigilVeil=0.f;
+    bool bAbbeyVigil=false;
     float CrewClock=0.f,PracticeClock=0.f;
     // -1 follows dusk and dawn. A manual choice lasts to the next change
     // of daylight, including the intervening late part of the night.
