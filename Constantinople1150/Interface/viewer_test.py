@@ -103,11 +103,33 @@ def main():
         proof("pair")
         page.keyboard.press("Escape")
         check(page.locator("#inspector").is_visible(), "Escape did not leave zoom")
+        check(page.locator("#region").is_hidden(), "Marking interferes with comparison")
+        marked = "regia/en" in active["views"]
+        page.click("#compare [data-compare=single]")
+        check(page.locator("#region").is_visible() == marked, "Area availability differs from first PNG")
+        if marked:
+            page.click(".region-mark")
+            page.keyboard.press("Escape")
+            check(page.locator("#viewer").is_visible() and page.locator(".region-layer").is_hidden(), "Cancel lost the viewer")
+            page.click(".region-mark")
+            rect = page.locator(".region-layer").bounding_box()
+            page.mouse.move(rect["x"]+.75*rect["width"], rect["y"]+.75*rect["height"])
+            page.mouse.down()
+            page.mouse.move(rect["x"]+.25*rect["width"], rect["y"]+.25*rect["height"])
+            page.mouse.up()
+            page.click(".region-mark")
+            page.keyboard.press("ArrowRight")
+            page.keyboard.press("Shift+ArrowDown")
+            page.keyboard.press("Enter")
+            check(page.locator(".region-toggle").is_visible(), "Keyboard did not save the marked area")
+            page.click("#compare [data-compare=wipe]")
+            check(not page.locator(".region-layer").count(), "Wipe has a marking layer")
         page.click("#vote button[data-vote=issue]")
         page.fill("#memo", "Check wrapping <b>again</b>.")
         page.click("#copy")
         handoff = page.evaluate("window.copied")
         check(args.screen in handoff and "Check wrapping <b>again</b>." in handoff, "Missing handoff context")
+        check(("Area in source pixels" in handoff)==marked, "Handoff area missing or invented")
         if active.get("shot") or active.get("stop"):
             check("python -B atlas.py" in handoff and "--variant regia --lang en" in handoff, "Missing replay command")
         if "Guide.cpp" in active["sources"]:
@@ -126,12 +148,29 @@ def main():
         pending.value.save_as(saved)
         doc = json.loads(saved.read_text("utf-8"))
         check(doc["notes"][0]["vote"]=="issue" and doc["notes"][0]["id"]==args.screen,"Invalid export")
+        if marked:
+            box = doc["notes"][0]["region"]
+            check(set(box)==set("xywh") and all(abs(box[k]-v)<.02 for k,v in zip("xywh",(.25,.25,.5,.5))),
+                  "The region moved or is relative to the viewer")
         page.once("dialog", lambda dialog:dialog.accept())
         page.click("[data-delete]")
+        if marked:
+            bad = dict(doc, notes=[dict(doc["notes"][0], region=dict(box, x=1))])
+            page.set_input_files("#import", {"name":"bad.json", "mimeType":"application/json",
+                                              "buffer":json.dumps(bad).encode()})
+            page.wait_for_function("()=>document.getElementById('notice').textContent.includes('Choose a Regia review')")
+            check(not page.locator(".note").count(), "Invalid region accepted")
         page.set_input_files("#import", saved)
         page.wait_for_selector(".note")
         page.reload()
         page.wait_for_selector(".note")
+        if marked:
+            page.click("[data-review]")
+            page.wait_for_selector(".region-frame")
+            page.click(".region-clear")
+            check(page.locator(".region-layer").is_hidden() and "again" in page.input_value("#memo"),
+                  "Clearing a region changed the note")
+            page.click("#close")
         page.click("[data-page=journeys]")
         page.wait_for_selector(".tour")
         trips = data["system"]["journeys"]

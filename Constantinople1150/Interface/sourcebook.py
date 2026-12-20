@@ -177,6 +177,7 @@ def optional_inputs(root, rows, scoped):
     for name in ("Design.md", "Implementation.md", "Rehearsals/README.md", "system.json", "stops.json",
                  "atlas.py", "catalogue.py", "steps.py", "rehearsal.py", "publish.py", "artwork.py", "pieces.py",
                  "Viewer/index.html", "Viewer/review.js", "Viewer/review.css",
+                 "Viewer/region.js", "Viewer/region.css",
                  "Viewer/palette.js", "Viewer/palette.css", "feedback.py", "illustrate.py"):
         yield UI / name
     for name in ("ChapterMenu.cmd", "Package.ps1", "Run.ps1", "BuildStamp.ps1",

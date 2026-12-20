@@ -121,6 +121,10 @@ A useful first assignment is to give one contributor `Variants/lapis` and one st
 
 ## Combine independent reviews
 
+In **Single**, select **Mark area** and drag on the first design to save one rectangle. For keyboard marking, use the arrows to move, Shift with arrows to resize and Ctrl for ten-pixel steps. Enter saves and Esc cancels. **Clear area** keeps the text and vote.
+
+Each note can include a `region` with `x`, `y`, `w` and `h` as fractions of its own image width and height, measured from the top left. **Copy handoff** gives source pixels when the original PNG matches and fractions for older frames. The annotation leaves the capture and its digest unchanged.
+
 Export one notes file per reviewer. The browser keeps an existing decision when importing another file. To preserve separate opinions on the same image, use the command below with the matching `review.json` from the review folder. Remove `--json` for a plain-text worklist.
 
 ```powershell

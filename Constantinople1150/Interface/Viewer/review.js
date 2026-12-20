@@ -46,6 +46,7 @@ const local = {ok:true};
 const validNote = n => n && byId.has(n.id) && variantNames.includes(n.variant) && langs.includes(n.lang)
     && ["","good","issue"].includes(n.vote) && typeof n.note === "string" && n.note.length <= 5000
     && typeof n.image === "string" && /^(?:[a-f0-9]{64}|manual|missing)$/.test(n.image)
+    && ReviewRegion.valid(n)
     && (n.commit==null || (typeof n.commit==="string" && /^[a-f0-9]{40}$/.test(n.commit)))
     && (n.angle==null || angles(byId.get(n.id)).includes(n.angle))
     && typeof n.when === "string" && !isNaN(Date.parse(n.when));
@@ -226,12 +227,13 @@ $("main").addEventListener("click",e=>{
     }
 });
 
-function store(){
+function store(region=review(current())?.region){
     const r=current();
     const vote=$("vote").dataset.value || "";
     const note=$("memo").value;
     const n=identity(r);
-    if(note.trim() || vote)notes.set(noteKey(n),{...n, vote,note,when:new Date().toISOString(),commit:img(r)?.commit || null});
+    if(note.trim() || vote || region)notes.set(noteKey(n),{...n,vote,note,...(region?{region}:{}),
+        when:new Date().toISOString(),commit:img(r)?.commit || null});
     else notes.delete(noteKey(n));
     persist();
 }
@@ -240,7 +242,7 @@ choose("vote","vote",value=>{
     $("vote").dataset.value=next;
     picked("vote","vote",next);store();
 });
-$("memo").oninput=store;
+$("memo").oninput=()=>store();
 const livePath=(r,variant=v.a)=>img(r,variant)?.commit;
 const guideRecipes = ["guide.py","places.py","galata_guide.py"];
 for(const file of ["grove_map.py","campaign_guide.py"])
@@ -262,6 +264,7 @@ function handoff(n,r){
     const generated=recipes(r);
     return [`${r.title} · ${r.id} · ${variants[n.variant].title} (${n.variant}) · ${n.lang}`,
         build, capture, [location,exact ? size.join(" × ") : ""].filter(Boolean).join(" · "),
+        n.region ? ReviewRegion.describe(n.region,exact?size:null) : "",
         r.piece ? `${r.piece.slot_title} · ${angle}° from the item's starting angle` : "",
         `Open with ${r.open}`,`Check ${r.check}`,setup(r),
         reason, n.note.trim() ? n.note.trim().split(/\r?\n/).map(line=>"> "+line).join("\n") : "",
@@ -304,6 +307,7 @@ function sizeCanvas(){
     }
 }
 new ResizeObserver(sizeCanvas).observe($("canvas"));
+let cancelRegion;
 function paint(){
     const r=current(), one=img(r),two=img(r,v.b);
     const split=v.compare!=="single";
@@ -323,6 +327,8 @@ function paint(){
         };
     }else $("canvas").innerHTML=frame(one,"a",split)+(split?frame(two,"b",true):"");
     sizeCanvas();
+    const firstFrame=one&&!split ? $("canvas").querySelector("figure") : null;
+    cancelRegion=ReviewRegion.mount($("region"),firstFrame,size,review(r)?.region,store);
     const builds=[...new Set([one?.commit,split?two?.commit:null].filter(Boolean))];
     const badge=builds.length>1?"Different builds · ":"";
     const text=builds.length?builds.map(s=>s.slice(0,8)).join(" / "):"";
@@ -404,6 +410,7 @@ function openScreen(id,angle){
     detail();
 }
 function zoom(value){
+    cancelRegion?.();
     v.zoom=value;
     $("viewer").classList.toggle("zoom",value);
     $("zoom").innerHTML=icon("expand")+(value?"Restore":"Enlarge");
@@ -435,7 +442,11 @@ $("start").onclick=()=>{if(v.visible.length)openScreen((v.visible.find(r=>!revie
 $("prev").onclick=()=>move(-1);$("next").onclick=()=>move(1);
 $("close").onclick=leave;
 $("zoom").onclick=()=>zoom(!v.zoom);
-$("viewer").addEventListener("cancel",e=>{ e.preventDefault(); if(v.zoom)zoom(false);else leave(); });
+$("viewer").addEventListener("cancel",e=>{
+    e.preventDefault();
+    if(cancelRegion?.())return;
+    if(v.zoom)zoom(false);else leave();
+});
 choose("compare","compare",layout=>{v.compare=layout;paint();});
 $("canvas").ondblclick=e=>{if(!e.target.closest("input"))zoom(!v.zoom);};
 function renderSystem(){
@@ -582,6 +593,7 @@ function renderNotes(){
           <strong>${esc(n.lang==="en"?r.title:r.pt)}${r.piece?" · "+(n.angle||0)+"°":""}</strong>
           <p>${esc(r.id)} · ${new Date(n.when).toLocaleString()}${old?" · Previous capture":""}</p></div>
           <button class="outline" data-review="${esc(noteKey(n))}">${old?"View current screen":"Open screen"}</button>
+          ${n.region ? `<p class="region-size">${esc(ReviewRegion.describe(n.region,old?null:size))}</p>`:""}
           ${n.note ? `<p class="note">${esc(n.note)}</p>`:""}
           <div class="reportline"><button class="link" data-copy="${esc(noteKey(n))}">Copy handoff</button>
           <button class="link" data-delete="${esc(noteKey(n))}">Remove</button></div></div>`;
@@ -598,6 +610,7 @@ function renderNotes(){
 }
 choose("notes","review",key=>{
     const n=notes.get(key); v.lang=n.lang; v.a=n.variant; v.b=other(v.a);
+    if(n.region)v.compare="single";
     v.visible=rows;openScreen(n.id,n.angle||0);
 });
 choose("notes","copy",key=>{const n=notes.get(key);copy(handoff(n,byId.get(n.id)));});
