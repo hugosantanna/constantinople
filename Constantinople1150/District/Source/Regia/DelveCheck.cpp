@@ -319,6 +319,8 @@ bool FDelve::Verify(FString& Report)
     D.Hurt(D.Foes[0],"pierce",42,true);
     Expect(Events("parry")==1&&H.HP==H.Stats.HP&&H.CounterTime>0&&
         D.Foes[0].Body.Action.Kind=="stagger",TEXT("timed parry opens a riposte"));
+    Expect(V.LastCatch()&&V.LastCatch()->Actor==1&&V.LastCatch()->Kind=="parry"&&
+        !V.LastCatch()->CatchPoint.IsSet(),TEXT("headless parry feeds the grip without inventing a joint"));
     StartCut(false);
     Expect(Events("crit")==1&&H.CounterTime==0,TEXT("counter is consumed once"));
     Setup("sword");
@@ -327,6 +329,10 @@ bool FDelve::Verify(FString& Report)
     D.Hurt(D.Foes[0],"pierce",36,false);
     const float Chip=H.Stats.HP-H.HP;
     Expect(Events("guard")==1&&H.Stamina<H.Stats.Stamina&&Chip>0,TEXT("guard pays stamina and chip damage"));
+    Expect(V.LastCatch()&&V.LastCatch()->Kind=="guard",TEXT("a block drives guard recoil"));
+    V.Clock+=.245f;
+    Expect(!V.LastCatch(),TEXT("guard displacement settles after the strike"));
+    V.Clock=Game.Clock;
     H.Yaw=180.f;D.Hurt(D.Foes[0],"pierce",36,false);
     Expect(Events("hit")==1&&H.Stats.HP-H.HP>2.f*Chip,TEXT("a flanking hit bypasses guard"));
     // Treat the prompt as a contract. Wait for the first valid frame,
@@ -896,6 +902,52 @@ bool FDelve::Verify(FString& Report)
         D.Play(Trigger,1.f/30);
     }
     Expect(Events("swing")>=2,TEXT("trigger held across block resumes striking"));
+    // A landed light hit offers one intentional follow-up. Measure it on
+    // the simulation clock so impact pauses cannot disguise a faster combo.
+    for(int32 Rate:{30,60,144})
+    for(int32 FollowUp=0;FollowUp<7;++FollowUp)
+    {
+        Setup("longsword");
+        const bool Miss=FollowUp==2,Replace=FollowUp==6;
+        D.Spawn("keeper",Miss?699:141,0,4,true);
+        auto& Enemy=D.Foes[0];
+        Action(Enemy.Body,"stagger",3.f,0,Enemy.Body.Facing());
+        FDelveInput Tap;
+        Tap.Pad=Tap.Plant=true;
+        Tap.Stick=FVector::ForwardVector;
+        Tap.Press="light";
+        const float Cycle=D.AttackTime(false,false);
+        const float Extra=(D.AttackTime(true,false)*.51f-Cycle*.384f);
+        int32 Swings=0,After=INDEX_NONE;
+        float FirstAt=-1,Interval=0;
+        bool SecondHeavy=false;
+        for(int32 Tick=0;Tick<Rate*2;++Tick)
+        {
+            if(Tick==After)Tap.Press="light";
+            if(After>=0&&Tick==After+1)
+            {
+                if(FollowUp==1)Tap.Block=true;
+                if(FollowUp==3)Tap.Press="dodge";
+                if(FollowUp==4)D.Suspend();
+                if(FollowUp==5){H.Poise=999;D.Hurt(Enemy,"crush",3,true);}
+                if(Replace)Tap.Press="heavy";
+            }
+            const int32 Before=D.Serial;
+            D.Play(Tap,1.f/Rate);
+            Tap.Press=NAME_None;
+            for(const auto& BeatEvent:V.Pulses)if(BeatEvent.Serial>Before&&!BeatEvent.Actor&&BeatEvent.Kind=="swing")
+            {
+                ++Swings;
+                if(Swings==1){FirstAt=BeatEvent.Time;After=Tick+1;}
+                else {Interval=BeatEvent.Time-FirstAt;SecondHeavy=BeatEvent.Amount>=2;}
+            }
+        }
+        const bool Link=FollowUp==0||Replace;
+        Expect(Link?Swings==2&&SecondHeavy==Replace&&
+            FMath::Abs(Interval-Cycle-(Replace?Extra:0.f))<2*FixedStep:Swings==1,
+            FString::Printf(TEXT("one contact tap or its cancel at %d Hz case %d swings %d interval %.3f"),
+                Rate,FollowUp,Swings,Interval));
+    }
     Setup("sword");
     D.Spawn("sentinel",125,0,3);
     {

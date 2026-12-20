@@ -418,6 +418,11 @@ void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt)
             Figure.BindKind=Event.Action;
             Figure.OpposingShield=Event.Shield;
         }
+        // The Vault keeps a separate event history. Feed the native shield
+        // give and two-handed deflection without replaying a Yard event.
+        if(Side==0&&Game.Vault)
+            if(const auto* Stop=Game.Vault->Read().LastCatch())
+                Figure.GuardImpact=Game.Clock-Stop->Time;
         if(Figure.BladeImpact<0.)Figure.CheckedGap=0.;
         else if(Figure.CheckedGap<=0.)Figure.CheckedGap=Figure.Gap;
         Pose(Figure,Fighter,*Cast.Models[Figure.Costume],Rig,Dt);

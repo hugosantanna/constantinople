@@ -92,6 +92,13 @@ void FDelve::Listen(FDelveInput Frame)
         Queue=Frame.Press;
         DodgeDirection=Queue=="dodge"?Keys.Move.GetSafeNormal2D():FVector::ZeroVector;
         Buffer=.21f;
+        // One deliberate beat after a landed melee strike. A slow weapon
+        // can have more than 210 ms of recovery left. Keep the latest tap
+        // until the first free step without advancing the attack clock.
+        const auto& A=H.Action;
+        if((Tap||Queue=="heavy")&&!Ranged(H.Weapon())&&A.Fired&&
+            (A.Kind=="light"||A.Kind=="heavy")&&PoseTarget!=INDEX_NONE)
+            Buffer=FMath::Max(Buffer,A.Duration-A.Elapsed+2*FixedStep);
         if(!Tap)
         {
             Follow=Ground=false;Chase=INDEX_NONE;

@@ -350,6 +350,39 @@ void FDelve::Pose(APassers& Cast,float Dt)
             Set.Sockets.FindChecked(F.Creature=="hound"?"eyes":F.Creature=="keeper"?"weapon":"hand"),
             Set.Sockets.FindChecked("tip"),Frozen};
     }
+    // Pin the flash where the two posed weapons meet. Re-evaluating it
+    // through recovery would drag the spark into the next attack.
+    if(G.Arms)for(auto& P:V.Pulses)
+    {
+        if(!P.Caught()||P.CatchPoint.IsSet()||!Set.Joints.IsValidIndex(P.Actor-1))continue;
+        const auto& H=G.Fighters[0];
+        const auto Near=[&](const FVector& Point)
+        {
+            return !Point.ContainsNaN()&&FVector::DistSquared(Point,P.At)<220.*220.;
+        };
+        FVector Catch=P.At;
+        if(!H.Shield().IsNone())
+        {
+            const auto Boss=G.Arms->Socket(0,"shield");
+            if(Near(Boss))Catch=Boss;
+        }
+        else if(!Ranged(H.Weapon()))
+        {
+            const auto Haft=G.Arms->Socket(0,"haft"),Tip=G.Arms->Socket(0,"tip");
+            const auto& J=Set.Joints[P.Actor-1];
+            const bool Arrow=Foes[P.Actor-1].Body.Creature=="archer";
+            const auto From=Arrow?P.At-P.Direction*130.:J.Handle;
+            const auto To=Arrow?P.At:J.Tip;
+            if(Near(Haft)&&Near(Tip)&&Near(To))
+            {
+                FVector Guard,IncomingPoint;
+                FMath::SegmentDistToSegmentSafe(FMath::Lerp(Haft,Tip,.12),Tip,From,To,Guard,IncomingPoint);
+                // Keep even a distant pole or a recoiling jaw close to the blade.
+                Catch=Guard+((IncomingPoint-Guard)*.5).GetClampedToMaxSize(11.);
+            }
+        }
+        P.CatchPoint=Catch;
+    }
     Set.FX.Update(Cast,V,Set.Joints);
     if(JointFrame>=0&&G.Arms)
     {
@@ -360,6 +393,16 @@ void FDelve::Pose(APassers& Cast,float Dt)
             const auto Delta=At-V.Centre;
             JointRows.Appendf(TEXT(" %.2f %.2f %.2f"),Delta.X,Delta.Y,Delta.Z);
         };
+        if(const auto* Stop=V.LastCatch();Stop&&Stop->CatchPoint.IsSet()&&Set.Joints.IsValidIndex(Stop->Actor-1))
+        {
+            const auto& J=Set.Joints[Stop->Actor-1];
+            JointRows.Appendf(TEXT("guardPose %d %d %d %.4f %s"),JointFrame,Stop->Serial,Stop->Actor,
+                V.Clock-Stop->Time,*H.Shield().ToString());
+            Point(H.Feet);Point(G.Arms->Socket(0,"chest"));Point(G.Arms->Socket(0,"eyes"));
+            Point(G.Arms->Socket(0,"haft"));Point(G.Arms->Socket(0,"tip"));Point(G.Arms->Socket(0,"shield"));
+            Point(J.Handle);Point(J.Tip);Point(Stop->At);Point(Stop->CatchPoint.GetValue());
+            JointRows+=TEXT("\n");
+        }
         if((A.Kind=="light"||A.Kind=="heavy")&&!Ranged(H.Weapon()))
         {
             const bool Tracked=Foes.IsValidIndex(PoseTarget-1);

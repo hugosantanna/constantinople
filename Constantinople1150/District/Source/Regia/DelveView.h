@@ -32,6 +32,10 @@ struct FDelvePulse
     int32 Actor=0,Target=0,Serial=0;
     float Time=0,Amount=0,Reach=0,HalfAngle=0,Inner=0;
     FVector At=FVector::ZeroVector,Direction=FVector::ForwardVector;
+    // Set once by the articulated pose. The original combat point remains
+    // unchanged for damage, audio, replays and the headless simulation.
+    TOptional<FVector> CatchPoint;
+    bool Caught()const{return Actor>0&&Target==0&&(Kind=="guard"||Kind=="parry");}
 };
 // A projection of the next shot against the room as it stands now.
 // A moving target can still step out of the way during flight.
@@ -61,6 +65,16 @@ struct FDelveView
     FDelveParry Parry;
     TArray<FDelveCurrent> Currents;
     TArray<FDelvePulse> Pulses; // past 1.25 seconds, oldest first
+    const FDelvePulse* LastCatch() const
+    {
+        for(int32 I=Pulses.Num()-1;I>=0;--I)
+        {
+            const auto& P=Pulses[I];
+            if(Clock-P.Time>.24f)break;
+            if(P.Caught())return &P;
+        }
+        return nullptr;
+    }
     FVector Centre=FVector::ZeroVector,Aim=FVector::ForwardVector,Cursor=FVector::ZeroVector;
     FVector Destination=FVector::ZeroVector;
     FDelveStride Footwork;

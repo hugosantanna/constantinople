@@ -418,6 +418,10 @@ void FDelve::Hurt(FDelveFoe& E,FName Type,float Damage,bool Heavy,bool Circle,FV
     const bool Break=Guard||H.Poise>=S.Poise;
     if(Break&&StunGate<=0)
     {
+        if(H.Action.Fired&&(Queue=="light"||Queue=="heavy"))
+        {
+            Queue=NAME_None;Buffer=0;Chase=INDEX_NONE;Follow=false;
+        }
         H.Poise=0;H.GuardDelay=.38f;
         Action(H,"stagger",.325f,0,H.Facing());StunGate=1.48f;
         Pulse(Guard?"break":"stagger",Type,Id,0,At,0,Dir);

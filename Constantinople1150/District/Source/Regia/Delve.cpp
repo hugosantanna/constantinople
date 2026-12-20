@@ -337,6 +337,12 @@ void FDelve::Present()
                 Nearest=&Intended;
         }
     }
+    else if(const auto* Stop=V.LastCatch())
+    {
+        // Give the arm solver the attacker who actually met the guard.
+        // An arrow may have travelled from the far end of the chamber.
+        if(auto* Enemy=Find(Stop->Actor);Enemy&&Enemy->Body.Creature!="archer")Nearest=&Enemy->Body;
+    }
     // This root belongs to the arm solver only. It has no second model.
     if(Nearest)
     {

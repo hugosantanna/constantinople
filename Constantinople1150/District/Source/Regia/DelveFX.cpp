@@ -574,7 +574,8 @@ struct FBrush
         const double T=Age/(Strong?.44:Kill?.53:Iron?.37:.32);
         if(T>=1.)return;
         const double F=Unit((1.-T)*1.49),Burst=Unit(1.-T*2.2);
-        const FVector P=E.At,D=Forward(E.Direction),R=Side(D);
+        const FVector P=E.CatchPoint.IsSet()?E.CatchPoint.GetValue():E.At;
+        const FVector D=Forward(E.Direction),R=Side(D);
         const EInk Ink=Parry?Tide:Stop?Flint:Break?Scarlet:Crit||Iron?Honey:
             Element(E.Type,E.Actor==0?Honey:Scarlet);
         if(E.Kind=="evade")
