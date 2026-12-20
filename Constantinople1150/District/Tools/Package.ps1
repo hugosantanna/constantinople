@@ -97,6 +97,11 @@ try {
     }
     if($exe.LastWriteTime -lt $start.AddDays(-30)){Write-Warning "Check launcher date $($exe.LastWriteTime)"}
     Write-RegiaBuildStamp $stampSource "$dst/Windows" $initialRevision -Level ($map.Split('+')[0].Split('/')[-1])
+    if($FirstHill -and ($Label.StartsWith('DistrictBuildDev',[StringComparison]::OrdinalIgnoreCase) -or
+        $Label -eq 'FirstHillDevelopment') -and (Test-Path -LiteralPath "$dst/Windows/RegiaBuild.json")){
+        Copy-Item -LiteralPath "$PSScriptRoot/FirstHillMenu.cmd" -Destination "$dst/Play-Development.cmd"
+        Copy-Item -LiteralPath "$PSScriptRoot/FirstHillMenu.ps1" -Destination "$dst/FirstHillMenu.ps1"
+    }
     $files=Get-ChildItem -LiteralPath "$dst/Windows" -Recurse -File
     Write-Output "$($files.Count) files, $(($files|Measure-Object -Property Length -Sum).Sum) bytes. $((Get-Date)-$start)."
 } finally {
