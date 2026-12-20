@@ -12,7 +12,7 @@ the cut edges of both shells to an upright stone grille. No floating
 decals or backlit patches on the inside.
 """
 from mason import *
-import mosaic,apse
+import mosaic,apse,vault_lead
 
 # (sill above springing, clear jamb, radius, pier screen thickness,
 # projected rows, columns). A fifth opening is centred above the altar.
@@ -119,6 +119,7 @@ def glasses(p,g,key,r,h,base,thick):
         upper=numbers(top,pi/2,103 if isapse else 35 if large else 21)
         centre=numbers(foot_t,mid_t,14 if isapse else 10)
         return [[(vertex(phi,w,False),vertex(phi,w,True)) for w in part] for part in (lower,centre,upper)]
+    roof=vault_lead.chart(base,r+thick,h+thick)
     def slab(a,b,strip):
         for k in range(len(a)-1):
             pole=strip==2 and k==len(a)-2
@@ -132,7 +133,7 @@ def glasses(p,g,key,r,h,base,thick):
                 mosaic.quad(p,'BlueSmalt',[q[0] for q in row])
             else:mosaic.quad(p,mat,[q[0] for q in row])
             geom,norm=zip(*(q[1] for q in reversed(row)))
-            p.face('Lead',geom,.857,normal=norm)
+            p.face(vault_lead.SHEET,geom,.857,uv=[roof(*pt) for pt in geom],normal=norm)
     prev=None
     gaps=[[] for _ in anchors]
     for m,(phi,index,f) in enumerate(coordinates):
@@ -151,7 +152,7 @@ def glasses(p,g,key,r,h,base,thick):
         if any(l-.012<phi<b+.012 for l,b in anchors):continue
         theta=numbers(r_step(phi),pi*.5-.081,25 if large else 15)
         line=[vertex(phi,t,True)[0] for t in theta]
-        for a0,b0 in zip(line,line[1:]):p.rod('Lead',a0,b0,.029,n=5,c=.856)
+        for a0,b0 in zip(line,line[1:]):p.rod(vault_lead.SHEET,a0,b0,.029,n=5,c=.856)
     for m,row in enumerate(gaps):
         phi=(m-2)*step
         assert len(row)==N+1

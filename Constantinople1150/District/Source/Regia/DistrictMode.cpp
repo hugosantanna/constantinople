@@ -71,7 +71,7 @@ namespace RegiaSky
 static bool ArchitecturalView(const FString& Route)
 {
     return Route==TEXT("SkyCycle")||Route==TEXT("SkyFilm")||Route==TEXT("Plates")||Route==TEXT("LimeFlight")||
-        Route==TEXT("RepairFlight")||Route==TEXT("FaceFlight")||Route==TEXT("PalaceFlight")||
+        Route==TEXT("RepairFlight")||Route==TEXT("RoofFlight")||Route==TEXT("FaceFlight")||Route==TEXT("PalaceFlight")||
         Route==TEXT("LandmarkFlight")||Route==TEXT("QuarterFlight")||
         Route==TEXT("QuarterArt")||Route==TEXT("ForumFlight")||Route==TEXT("LedgerFlight")||
         Route==TEXT("WallFlight")||Route==TEXT("GroveFlight")||
