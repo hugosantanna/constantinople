@@ -311,6 +311,24 @@ void FYardMenu::Navigate(FYard& Game,int32 DX,int32 DY)
     // Keyboard, pointer and controller share a selection. Direction changes
     // never accept a pending sale, leave request or skill reset.
     Confirm={};
+    if(Tab=="train"&&DX&&!Game.Profile.Locked)
+    {
+        const auto Modes=RegiaYardUI::TrainingModes();
+        if(Focus.Op=="pick"&&DX>0&&Modes.Contains(Game.Profile.Mode))
+        {
+            Focus={"mode",Game.Profile.Mode};
+            return;
+        }
+        if(Focus.Op=="mode")
+        {
+            const int32 At=Modes.IndexOfByKey(Focus.Id);
+            if(At!=INDEX_NONE&&Modes.IsValidIndex(At+DX))
+            {
+                Focus={"mode",Modes[At+DX]};
+                return;
+            }
+        }
+    }
     auto Aim=[this,&Game](FTarget T)
     {
         if(!Hits.ContainsByPredicate([T](const FHit& H){return H.Target==T;}))return false;
@@ -328,7 +346,6 @@ void FYardMenu::Navigate(FYard& Game,int32 DX,int32 DY)
             if(DX>0&&Piece&&Aim({"socket",Piece->Slot}))return;
             if(DX<0&&Aim({"filter",Filter}))return;
         }
-        if(Tab=="train"&&DX>0&&Aim({"mode",Game.Profile.Mode}))return;
         if(Tab=="spells")
         {
             // Move the destination only. E/X still applies or swaps the spell.

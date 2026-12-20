@@ -894,8 +894,8 @@ struct FPanel final : FPaint
         else if(Cue==FYard::ELeonCue::Well)
             Label(YARD("Well by day   ·   Anna or Leontios","Poço de dia   ·   Anna ou Leontios"),R,190,18,Gold,Inside);
         else Title(190,YARD("Practice","Prática"));
-        const FName Modes[]={"duel","drill","dummy"};
-        for(int32 I=0;I<3;++I)Button(R+I*Span,211,Span-6,43,Mode(Modes[I]),{"mode",Modes[I]},Profile.Mode==Modes[I],false,Disabled);
+        const auto Modes=TrainingModes();
+        for(int32 I=0;I<Modes.Num();++I)Button(R+I*Span,211,Span-6,43,Mode(Modes[I]),{"mode",Modes[I]},Profile.Mode==Modes[I],false,Disabled);
         const auto Trainer=Drill?FName("warden"):Profile.Trainer;
         if(Q)
         {

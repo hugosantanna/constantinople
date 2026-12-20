@@ -7,7 +7,17 @@ class APlayerController;
 class UCanvas;
 struct FYard;
 struct FYardProfile;
-namespace RegiaYardUI { struct FPanel; }
+namespace RegiaYardUI
+{
+    struct FPanel;
+    // The adjacent mode controls have a stable logical order even before
+    // the canvas has painted its first set of pointer hit regions.
+    inline TConstArrayView<FName> TrainingModes()
+    {
+        static const FName Items[]={"duel","drill","dummy"};
+        return MakeArrayView(Items);
+    }
+}
 
 // Menu state belongs to the visitor, never to an inventory item. Only FYard::Change
 // commits a selection. The actor and the figures share the same trial profile.
