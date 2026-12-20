@@ -173,6 +173,12 @@ B for the single arched bay per pier and marble parapets in the original scheme.
 
 The oyster follows the textual evidence recorded above. Its placement near a screened opening lets a visitor see the edge of the shell in raking light. All new forms are original procedural models. No publication figure, museum image, scan or translation is embedded in the game.
 
+## The Bosporus descent and Mangana · 19 December 2026
+
+[The upper district](Headland.md) records the chronology and analogies for the garden, chapel, lodging house, wine shop and ordinary streets. The paths, ownership, vacancies and hours of occupation are artistic choices **D**. The street survey is a game measurement.
+
+[The Mangana landing](Mangana.md#what-is-known) separates the **B** gate location, the **C** possibility of a landing serving St George and the **E** decision to place a pier at this postern. The comparison vessels are the Serçe Limanı freighter and Yenikapı 12. No vessel represented here is identified with this location. The references, dimensions, alternatives and asset rights are in the same entry. The approximate surface current uses modern observation by analogy **C**. The strength of that flow, the seabed, weathering and wave conditions are **D**. The water simulation is an interpretive model for exploration.
+
 ## Galata on the opposite bank · 19 December 2026
 
 See the [evidence, dates, placement and rights for each component](Galata.md#what-the-evidence-supports). The two sites are distinct. The Kastellion under and around the present Yeraltı Mosque secured the harbour chain. The visible Genoese tower dates to the fourteenth century with extensive later interventions. Its silhouette is a switchable comparison in the 1150 setting. The bilingual note travels with the camera.
@@ -180,12 +186,6 @@ See the [evidence, dates, placement and rights for each component](Galata.md#wha
 [Sağlam, 2024, figs. 1–2 and 9–14](https://masrop.org/wp-content/uploads/2024/12/1_Kastellion%E2%80%99un-Yeralt%C4%B1-Camii-I%CC%87stanbul-Mimari-Tarihine-Dair-Yeni-Bulgular_Dizgi.pdf#page=8) provides the approximate 40 × 50 m rectangle, northeast foundation fill, single stone courses and deeper brick bands. A for the observed fabric, B for continuation of the fort in 1150, C for extrapolating masonry around the rectangle, D for the model shoreline and E for the high defensive works and chain mechanism. [Eyice](https://islamansiklopedisi.org.tr/galata-kulesi) and the [Galata Tower Museum](https://muze.gov.tr/s3/MysFileLibrary/566f7fe8-c812-421d-9baa-86e7bb228337.pdf#page=2) support the later tower’s chronology. A for the current site, D for its inclusion and rebuilt details here.
 
 The [estimated centres](Galata.md#how-the-locations-were-chosen) combine the published plan and contemporary map measurements from [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. Independently recorded Wikidata points fall inside both footprints. The resulting centre-to-centre distance in the model is 404.5 m. The port frontage and the outline of the later building provide a better constraint on the fort's centre than a single point of interest. The exact twelfth-century foreshore remains uncertain.
-
-## The Bosporus descent and Mangana · 19 December 2026
-
-[The upper district](Headland.md) records the chronology and analogies for the garden, chapel, lodging house, wine shop and ordinary streets. The paths, ownership, vacancies and hours of occupation are artistic choices **D**. The street survey is a game measurement.
-
-[The Mangana landing](Mangana.md#what-is-known) separates the **B** gate location, the **C** possibility of a landing serving St George and the **E** decision to place a pier at this postern. The comparison vessels are the Serçe Limanı freighter and Yenikapı 12. No vessel represented here is identified with this location. The references, dimensions, alternatives and asset rights are in the same entry. The approximate surface current uses modern observation by analogy **C**. The strength of that flow, the seabed, weathering and wave conditions are **D**. The water simulation is an interpretive model for exploration.
 
 ### Floors of the council, gate and audience hall
 

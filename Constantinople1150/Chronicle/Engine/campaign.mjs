@@ -6,6 +6,7 @@ import { Basket } from '../Story/basket.mjs'
 import { Table } from '../Story/table.mjs'
 import { Knock } from '../Story/knock.mjs'
 import { Households } from '../Story/households.mjs'
+import { Water,waterSites } from '../Story/water.mjs'
 import { marketSites, marketAct, marketView } from '../Systems/market.mjs'
 import { angleGap, approach, bearing, clamp, distance, offset, turn } from './ground.mjs'
 import { Streets } from './streets.mjs'
@@ -84,6 +85,14 @@ export class Campaign {
     this.notebook = new MarginBook({ ground, routes: data.routes })
     const loom = loomSite(data,this.notebook.markers)
     if (loom) this.sites.loom=loom
+    const stops=Object.values(waterSites)
+    if (stops.every(s=>data.routes[s.route]?.[s.stop])) for (const s of stops) {
+      const home=ground.stop(data.routes,s.route,s.stop)
+      // The stand sits beside the carrier's lane. Keep the surveyed
+      // foot position and turn towards the work at the end of the path.
+      if (s.id!=='water_arch') Object.assign(home,{a:s.id==='water_pan'?.14:.04,pitch:-.32})
+      this.sites[s.id]={...s,...home,home,offstage:true}
+    }
     this.observation = null
     const previous = saved ? this.restore(saved) : null
     if (data.residents) {
@@ -99,6 +108,8 @@ export class Campaign {
     this.knock = new Knock({ table:this.table,sites:this.sites,saved:previous?.knock })
     this.band = new Band(this.knock,loom,previous?.band)
     this.household=new Households(this.band,previous?.household)
+    this.water=new Water({knock:this.knock,saved:previous?.water,
+      can:tx=>apply(this.game,tx,{dryRun:true}),apply:tx=>apply(this.game,tx)})
     this.staff=staffRecord(previous?.staff)
     if (this.fighting && (this.table.interrupted || this.table.blind))
       throw Error('A bout cannot overlap a dispute at the exchange')
@@ -116,7 +127,13 @@ export class Campaign {
 
   get fighting() { return !!this.game.duel }
   get intervening() { return !!this.encounter || this.table.blind }
-  get mustWalk() { return this.basket.active || this.intervening || this.quay.active }
+  get carryingCup() {
+    // A save may pass through a smaller stand-alone district without this
+    // route. Keep its receipt without locking the visitor on another job.
+    return !!this.sites.water_pan && this.water?.phase==='delivery' &&
+      this.water.state.choice==='carry' && this.knock.complete && !this.fighting
+  }
+  get mustWalk() { return this.basket.active || this.intervening || this.quay.active || this.carryingCup }
   get opponent() { return this.sites.leon }
   get lamp() { return this.household.describe(this.hour) }
   get lesson() { return this.encounter?.type==='lesson' ? this.encounter : null }
@@ -143,9 +160,18 @@ export class Campaign {
     this.lead = this.knock.describe() ?? table ?? this.basket.describe() ?? this.quay.describe()
     this.band.refresh()
     const lamp=this.lamp
+    const water=this.waterLead=this.sites.water_pan ? this.water.describe() : null
+    for (const id of Object.keys(waterSites)) {
+      const s=this.sites[id]
+      if (!s) continue
+      s.offstage=water?.target!==id
+      if (!s.offstage) s.action=water.action
+    }
     this.goals = this.lead?.targets ?? this.status.markers.map(m => m.id)
-    if (this.band.offered) this.goals=['loom']
+    if (water?.target && water.phase!=='offer') this.goals=[water.target]
+    else if (this.band.offered) this.goals=['loom']
     else if (lamp?.target) this.goals=[lamp.target]
+    else if (water?.target) this.goals=[water.target]
     this.stats = inspect(this.game)
     const tracked = this.sites[this.tracked]
     if (!tracked || tracked.offstage || tracked.bystander) this.tracked = null
@@ -161,6 +187,7 @@ export class Campaign {
       basket: this.basket.serialize(), table: this.table.serialize(), knock:this.knock.serialize(),
       band:this.band.serialize(),
       household:this.household.serialize(),
+      water:this.water.serialize(),
       messenger: maria && this.table.state.chase === 'caught' ? { x:maria.x, y:maria.y, a:maria.a } : null,
       staff:this.staff,
       player: visit.player, opponent: this.fighting ? { x: this.opponent.x, y: this.opponent.y, a: this.opponent.a } : null,
@@ -243,8 +270,9 @@ export class Campaign {
 
   // Rehearsal can frame a performer before their part in the story.
   placeVisitor(site) {
-    if (site.kind==='loom') {
-      if (site!==this.sites.loom || !this.band.ready) return false
+    if (site.kind==='loom' || site.kind==='water') {
+      if (site.kind==='loom' ? site!==this.sites.loom || !this.band.ready :
+          site!==this.sites[site.id] || site.id!==this.water.target) return false
       this.stop()
       Object.assign(this.player,site.home)
       Object.assign(this.view,{a:site.a,pitch:site.pitch})
@@ -293,7 +321,7 @@ export class Campaign {
     for (const s of Object.values(this.sites)) {
       if (s.offstage || s.bystander || (this.table.blind && s.id!=='changer')) continue
       const d = distance(p, s)
-      if (s.kind==='loom' && d>1.4) continue
+      if ((s.kind==='loom' || s.kind==='water') && d>1.4) continue
       if (d > radius || this.ground.trace(p, s) < 1) continue
       const bias = 1 - Math.cos(bearing(p, s) - this.view.a)
       const rank = d + bias * .6 - (this.goal === s ? .57 : 0)
@@ -303,6 +331,8 @@ export class Campaign {
   }
 
   speak(id) {
+    if (this.sites[id]?.kind==='water') return this.askWater(this.sites[id])
+    if (id==='irene' && this.carryingCup) return null
     return this.knock.talk(id) ?? this.table.talk(id) ?? this.basket.talk(id, this.player) ??
       this.quay.talk(id) ?? talk(this.story, id, this.context)
   }
@@ -310,6 +340,11 @@ export class Campaign {
   askHousehold(site) {
     if (!site || this.nearby()!==site) return null
     return this.household.talk(site.id,this.hour)
+  }
+
+  askWater(site) {
+    if (!site || this.nearby()!==site || this.waterLead?.target!==site.id) return null
+    return this.water.talk(site.id)
   }
 
   weave(snapshot,display) {
@@ -344,9 +379,13 @@ export class Campaign {
     const table = typeof node === 'string' && node.startsWith('table.')
     const knock = typeof node === 'string' && node.startsWith('knock.')
     const visit=typeof node==='string' && node.startsWith('household.')
-    if (visit && this.askHousehold(this.nearby())?.node!==node)
+    const water=typeof node==='string' && node.startsWith('water.')
+    if (knock && this.carryingCup)
+      return {ok:false,reason:t('Bring the cup to Zoe first.','Entregue a caneca a Zoé primeiro.')}
+    if ((visit && this.askHousehold(this.nearby())?.node!==node) ||
+        (water && this.askWater(this.nearby())?.node!==node))
       return {ok:false,reason:t('Find the speaker again.','Procure a pessoa de novo.')}
-    const result = visit ? this.household.choose(node,choice,this.hour) :
+    const result = water ? this.water.choose(node,choice) : visit ? this.household.choose(node,choice,this.hour) :
       knock ? this.knock.choose(node,choice) :
       table ? this.table.choose(node,choice) : basket ? this.basket.choose(node, choice, this.player) :
       sequel ? this.quay.choose(node, choice) : choose(this.story, node, choice, this.context)
@@ -366,7 +405,7 @@ export class Campaign {
         view:this.view, routes:this.data.routes, challenge:result.challenge
       })
     }
-    if (basket && this.basket.active) this.weaponDrawn = false
+    if ((basket && this.basket.active) || this.carryingCup) this.weaponDrawn = false
     if (sequel && this.quay.active) {
       this.stop()
       this.faceClerk()
@@ -440,7 +479,7 @@ export class Campaign {
 
   bout(id) {
     if (id === this.script.duel.id && this.story.duel !== id) return { ok: false, reason: 'invalid' }
-    if (this.fighting || this.quay.active || this.intervening) return { ok: false, reason: 'combat' }
+    if (this.fighting || this.quay.active || this.intervening || this.carryingCup) return { ok: false, reason: 'combat' }
     if (this.sites.petros) Object.assign(this.sites.petros,this.sites.petros.home)
     const p = this.player, q = this.opponent
     const spot = this.openSpot(q.home, 2.55, bearing(q, p)) || this.openSpot(q.home, 1.9)
@@ -507,7 +546,7 @@ export class Campaign {
   moveGuide(dt) {
     const path = this.guide, p = this.player
     const { site, points } = path
-    const detail = site.kind === 'margin' || site.kind === 'loom'
+    const detail = site.kind === 'margin' || site.kind === 'loom' || site.kind==='water'
     if (distance(p, site) < (detail ? .075 : 1.65) && this.ground.trace(p, site) === 1) {
       this.stop()
       p.a = this.view.a = detail ? site.a : bearing(p, site)
@@ -540,7 +579,7 @@ export class Campaign {
     const da = Math.atan2(right, ahead)
     const a = (input.direction ?? this.view.a) + da
     const magnitude = Math.min(1, Math.hypot(ahead, right))
-    const sprint = !!(magnitude && input.sprint && now.canSprint)
+    const sprint = !!(magnitude && input.sprint && now.canSprint && !this.carryingCup)
     const speed = (sprint ? now.sprintSpeed : now.speed) * now.player.moveScale
     if (now.player.action === 'dodge') {
       this.dodge ??= magnitude ? a : p.a + Math.PI

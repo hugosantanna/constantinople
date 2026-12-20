@@ -1,0 +1,27 @@
+{
+  "id": "porphyry",
+  "title": "Porphyry",
+  "subtitle": "Imperial purple and chased copper",
+  "description": "Test stronger silhouettes and warmer parchment over dark plum. Check the borders of selected items, gold text on light surfaces and the red danger cue.",
+  "shape": {
+    "corners": 140,
+    "stroke": 118,
+    "flower": true
+  },
+  "palette": {
+    "Ivory": "fff3e6",
+    "Gold": "ffd29a",
+    "Honey": "f4a268",
+    "Brass": "bf855f",
+    "Ink": "1d101c",
+    "Slate": "41233e",
+    "Mist": "e0c9d9",
+    "Smoke": "bfa0b7",
+    "Edge": "bc805e",
+    "Light": "ffeaaf",
+    "Up": "9be9bf",
+    "Down": "f69a93",
+    "Azure": "97dbf0",
+    "Rose": "ff736e"
+  }
+}

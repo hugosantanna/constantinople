@@ -1,4 +1,15 @@
 #include "DistrictMode.h"
+#include "Yard.h"
+#include "YardJournal.h"
+#include "Arrival.h"
+#include "ChapterRun.h"
+#include "CampaignProof.h"
+#include "InterfaceStyle.h"
+#include "StreetTalk.h"
+#include "StoryGuide.h"
+#include "StoryHUD.h"
+#include "PauseMenu.h"
+#include "ProceduralMeshComponent.h"
 #include "RegiaProps.h"
 #include "Passers.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -116,6 +127,7 @@ AVisitor::AVisitor()
 ADistrictMode::ADistrictMode()
 {
     PrimaryActorTick.bCanEverTick=true;
+    PrimaryActorTick.bTickEvenWhenPaused=true;
     DefaultPawnClass=AVisitor::StaticClass();
     HUDClass=ADistrictHUD::StaticClass();
 }
@@ -134,6 +146,71 @@ void ADistrictMode::BeginPlay()
     bFirstHill=GetWorld()->GetMapName().EndsWith(TEXT("FirstHill"));
     bPortuguese=FParse::Param(FCommandLine::Get(),TEXT("PT"));
     bInspect=FParse::Value(FCommandLine::Get(),TEXT("RegiaTest="),Test);
+    FString Take;
+    bFilm=!bInspect&&FParse::Value(FCommandLine::Get(),TEXT("YardFilm="),Take);
+    // A style is local to this process. Never bake it into player preferences.
+    FString UIStyle;
+    if(FParse::Value(FCommandLine::Get(),TEXT("RegiaStyle="),UIStyle))
+    {
+        if(!RegiaInterface::ApplyStyle(UIStyle))
+        {
+            RequestEngineExit(TEXT("Invalid Regia interface style"));
+            return;
+        }
+        if(bFilm)FilmNotes+=TEXT("UI style v1 ")+UIStyle+TEXT("\n");
+    }
+    bOpenYard=!bInspect&&FParse::Param(FCommandLine::Get(),TEXT("BronzeYard"));
+    if(bFilm)
+    {
+        if(!ValidTestName(Take))
+        {
+            RequestEngineExit(TEXT("Expected an alphanumeric take name"));
+            return;
+        }
+        FilmShot=FName(*Take);
+        FParse::Value(FCommandLine::Get(),TEXT("YardFrames="),FilmLength);
+        if(FilmShot=="TestCampaign")FilmStep=120;
+        FParse::Value(FCommandLine::Get(),TEXT("YardStep="),FilmStep);
+        FilmLength=FilmShot=="TestCampaign"?(bFirstHill?RegiaCampaign::HillFrames:RegiaCampaign::Frames):FMath::Clamp(FilmLength,1,3600);
+        FilmStep=FMath::Clamp(FilmStep,1,3600);
+        FString Samples;
+        if(FParse::Value(FCommandLine::Get(),TEXT("YardSamples="),Samples))
+        {
+            if(!RegiaInterface::ReadSamples(Samples,FilmLength,FilmSamples))
+            {
+                RequestEngineExit(TEXT("Invalid Yard sample frames"));
+                return;
+            }
+            FilmNotes+=TEXT("UI samples v1 ")+Samples+TEXT("\n");
+        }
+        FString Group;
+        if(FParse::Value(FCommandLine::Get(),TEXT("YardGroup="),Group)&&!ValidTestName(Group))
+        {
+            RequestEngineExit(TEXT("Expected an alphanumeric group name"));
+            return;
+        }
+        if(FilmShot=="TestWarnings")
+        {
+            const TCHAR* Cmd=FCommandLine::Get();
+            FString Profile;
+            const bool HasProfile=FParse::Value(Cmd,TEXT("UserDir="),Profile);
+            FPaths::NormalizeDirectoryName(Profile);
+            FString Saved=FPaths::ProjectSavedDir();
+            FPaths::NormalizeDirectoryName(Saved);
+            if(!FPlatformProperties::RequiresCookedData()||GUsingNullRHI||!FApp::IsUnattended()||bOpenYard||
+               !FParse::Param(Cmd,TEXT("RenderOffscreen"))||!FParse::Param(Cmd,TEXT("NoYardSave"))||
+               FilmLength!=402||FilmSamples.IsEmpty()||Group.IsEmpty()||
+               !HasProfile||FPaths::GetCleanFilename(Profile)!=TEXT("TestWarnings")||
+               FPaths::GetCleanFilename(FPaths::GetPath(Profile))!=Group||
+               !FPaths::IsSamePath(Profile/TEXT("Saved"),Saved))
+            {
+                RequestEngineExit(TEXT("TestWarnings needs an isolated offscreen Yard profile"));
+                return;
+            }
+        }
+        FilmFolder=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("DistrictReview/Yard")/Group/Take);
+        IFileManager::Get().MakeDirectory(*FilmFolder,true);
+    }
     bAvatarTest=bInspect&&(Test==TEXT("Shoulder")||Test==TEXT("HeadlandShoulder")||Test==TEXT("ShoreShoulder")||Test==TEXT("MarketShoulder")||Test==TEXT("QuayShoulder")||Test==TEXT("WellWalk")||Test==TEXT("BreadWalk")||Test==TEXT("Lantern")||Test==TEXT("LightDesk")||Test==TEXT("BreadTrade")||Test==TEXT("WalkFilm")||Test==TEXT("AvatarRun")||Test==TEXT("Flight")||Test==TEXT("CloakLight")||FParse::Param(FCommandLine::Get(),TEXT("Shoulder")));
     bEyeProof=bInspect&&!bAvatarTest&&!FParse::Param(FCommandLine::Get(),TEXT("ProfileWalk"));
     if(FPlatformProperties::RequiresCookedData()&&!GUsingNullRHI&&!UseNanite(GMaxRHIShaderPlatform))
@@ -150,7 +227,7 @@ void ADistrictMode::BeginPlay()
     }
     if(!bInspect)
     {
-        LoadPreferences();
+        if(!bFilm||FilmShot!="TestWarnings")LoadPreferences();
         if(FParse::Param(FCommandLine::Get(),TEXT("PT")))bPortuguese=true;
         if(FParse::Param(FCommandLine::Get(),TEXT("EN")))bPortuguese=false;
     }
@@ -164,7 +241,7 @@ void ADistrictMode::BeginPlay()
     bBenchmark=bInspect && FParse::Param(FCommandLine::Get(),TEXT("ProfileWalk"));
     for(TActorIterator<ARegiaProps> It(GetWorld());It;++It){Market=*It;break;}
     Acoustics=NewObject<URegiaAcoustics>(this);
-    Acoustics->Open(this,bInspect&&!bBenchmark,bInspect&&FParse::Param(FCommandLine::Get(),TEXT("ReviewMix")));
+    Acoustics->Open(this,bInspect&&!bBenchmark,(bInspect||bFilm)&&FParse::Param(FCommandLine::Get(),TEXT("ReviewMix")));
     for(TActorIterator<APointLight> It(GetWorld());It;++It)
         if(It->ActorHasTag(TEXT("Oil"))||It->ActorHasTag(TEXT("Vesper"))||
            It->ActorHasTag(TEXT("HouseLamp"))||It->ActorHasTag(TEXT("DoorLamp")))
@@ -250,6 +327,26 @@ void ADistrictMode::BeginPlay()
         }
         CaptureDir=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("DistrictReview")/Test);
         IFileManager::Get().MakeDirectory(*CaptureDir,true);
+        // An inspection may replay a lighting desk save. Only open the
+        // staged copy in this route's scratch directory. The visitor's
+        // three interactive banks and the shipping presets are untouched.
+        const bool ReplayLight=FParse::Param(FCommandLine::Get(),TEXT("ReplayLight"));
+        if(ReplayLight)
+        {
+            if(!Study.Restore(CaptureDir/TEXT("InputLight.json")))
+            {
+                Finish(false,TEXT("Invalid lighting profile"));
+                return;
+            }
+            Study.Snapshot=Study.Work;
+            SetLight(false);
+        }
+        if((ReplayLight||FParse::Param(FCommandLine::Get(),TEXT("RecordLight")))&&
+            !Study.Store(CaptureDir/TEXT("AppliedLight.json")))
+        {
+            Finish(false,TEXT("Could not record lighting profile"));
+            return;
+        }
         FString Text;
         FFileHelper::LoadFileToString(Text,*(FPaths::ProjectSavedDir()/TEXT("DistrictReview")/(Test+TEXT(".json"))));
         TSharedPtr<FJsonObject> Obj;
@@ -350,8 +447,16 @@ void ADistrictMode::Move(AVisitor* V,APlayerController* PC,float Dt)
     }
     const bool Carrying=Market.IsValid()&&Market->Holding();
     if(!Carrying&&Nearby<0&&Reading<0&&(!Market.IsValid()||!Market->HasFocus())&&
-       (Press(EKeys::E)||Press(EKeys::Gamepad_FaceButton_Bottom))&&Pedestrians.IsValid()&&
-       Pedestrians->Greet(Press(EKeys::Gamepad_FaceButton_Bottom)))return;
+       (Press(EKeys::E)||Press(EKeys::Gamepad_FaceButton_Bottom))&&Pedestrians.IsValid())
+    {
+        FName Who;
+        const bool Pad=Press(EKeys::Gamepad_FaceButton_Bottom);
+        if(Pedestrians->Greet(Pad,&Who))
+        {
+            SpeakTo(Who,*V,*PC,Pad);
+            return;
+        }
+    }
     if(!Carrying&&PlaqueInput(V,PC))return;
     if(UseStudy(V,PC,Dt)){UpdateCursor(PC);return;}
     if(!Carrying&&CounterInput(V,PC,Dt))return;
@@ -378,9 +483,11 @@ void ADistrictMode::Move(AVisitor* V,APlayerController* PC,float Dt)
     // Keep the length of a mouse movement on screen predictable at high magnification.
     const float Ratio=FMath::Tan(FMath::DegreesToRadians(V->Sight->FieldOfView*.5f))
                      /FMath::Tan(FMath::DegreesToRadians(Lens*.5f));
-    const float Look=Preferences.Get(RegiaGuide::Speed)*FMath::Clamp(Ratio,.089f,1.f);
-    View.Yaw+=Look*(X*.135f+(Held(EKeys::Right)-Held(EKeys::Left)+PC->GetInputAnalogKeyState(EKeys::Gamepad_RightX))*Dt*94.f);
-    View.Pitch=FMath::Clamp(View.Pitch+Look*(Y*.124f+(Held(EKeys::Up)-Held(EKeys::Down)+PC->GetInputAnalogKeyState(EKeys::Gamepad_RightY))*Dt*71.f),-82.,86.);
+    const float Zoom=FMath::Clamp(Ratio,.089f,1.f);
+    const float Look=Preferences.Get(RegiaGuide::Speed)*Zoom;
+    View.Yaw+=Zoom*X*.135f*Preferences.MouseScale()+Look*(Held(EKeys::Right)-Held(EKeys::Left)+PC->GetInputAnalogKeyState(EKeys::Gamepad_RightX))*Dt*94.f;
+    View.Pitch=FMath::Clamp(View.Pitch+Zoom*Y*.124f*Preferences.VerticalMouseScale()+
+        Look*(Held(EKeys::Up)-Held(EKeys::Down)+PC->GetInputAnalogKeyState(EKeys::Gamepad_RightY))*Dt*71.f,-82.,86.);
     View.Roll=0;
     PC->SetControlRotation(View);
     const float Forward=Held(EKeys::W)-Held(EKeys::S)+PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftY);
@@ -416,6 +523,7 @@ void ADistrictMode::Tick(float Dt)
             }
         }
     }
+    const bool PauseTake=bFilm&&(FilmShot=="TestPause"||FilmShot=="TestWarnings");
     if(bInitial)
     {
         Last=V->GetActorLocation();bInitial=false;
@@ -423,7 +531,23 @@ void ADistrictMode::Tick(float Dt)
         V->Yaw=PC->GetControlRotation().Yaw;
         PC->SetInputMode(FInputModeGameOnly());
         Intro=Test==TEXT("AreaRun")?0.f:8.f;
-        if(!bInspect)ApplyPreferences(V);
+        if(!bInspect&&!bFilm)ApplyPreferences(V);
+        const bool StoryTake=bFilm&&(FilmShot=="TestCampaign"||FilmShot=="TheBell"||FilmShot=="TestChapter"||FilmShot=="Valley"||
+            PauseTake||FilmShot=="TestInterface"||FilmShot=="TestSteps"||FilmShot=="TestArchive");
+        const bool PreviewChapter=!bFirstHill&&!bInspect&&!bFilm&&FParse::Param(FCommandLine::Get(),TEXT("ChapterOne"));
+        if(StoryTake)bPortuguese=FParse::Param(FCommandLine::Get(),TEXT("YardPT"));
+        if(!bInspect&&(!bFilm||StoryTake||FilmShot=="Landfall"||FilmShot=="TestArrival"||FilmShot=="TestReturning"||FilmShot=="TestVisit"||FilmShot=="TestGalata"||FilmShot=="TestHunt"||
+           FilmShot=="Journal"||FilmShot=="TestKnot"||FilmShot=="Balance"||FilmShot=="Knot"))
+        {
+            Journal=MakeShared<FYardJournal>();
+            const bool Local=!bFilm&&!PreviewChapter&&!FParse::Param(FCommandLine::Get(),TEXT("NoYardSave"));
+            Journal->Init(Local?LocalFile(TEXT("BlueKnot.json")):FString(),bPortuguese);
+            if(!bFilm||StoryTake)
+            {
+                Chapter=MakeShared<FChapterRun>();
+                Chapter->Init(*this);
+            }
+        }
         if(bHippodromeStart)
         {
             if(!VisitHippodrome(V,PC))
@@ -444,17 +568,29 @@ void ADistrictMode::Tick(float Dt)
         if((Test==TEXT("SkyCycle")||Test==TEXT("SkyFilm"))&&!CheckSky()){Finish(false,TEXT("Sky cycle validation failed"));return;}
         if(Test==TEXT("LightDesk")&&!TestStudy()){Finish(false,TEXT("Study validation failed"));return;}
         if(bBookmarkTest&&!TestPreferences(V)){Finish(false,TEXT("Settings validation failed"));return;}
+        if(!bInspect&&(!bFilm||PauseTake))PauseMenu=MakeShared<FRegiaPause>();
+        if(!PreviewChapter)PrepareArrival();
         UE_LOG(LogTemp,Display,TEXT("REGIA visitor at %s"),*Last.ToString());
     }
-    if(!bInspect&&bInBackground==FApp::HasFocus())
+    if(!bInspect&&!bFilm&&bInBackground==FApp::HasFocus())
     {
         bInBackground=!bInBackground;
         GEngine->SetMaxFPS(bInBackground?15.f:Preferences.Get(RegiaGuide::Limit));
         bSkipMouse=true;
     }
+    if(PauseMenu&&!Conversation)
+    {
+        if(PauseTake)
+        {
+            if(RecordYard(V,PC,Dt))return;
+            PauseMenu->Rehearse(*this,*V,*PC);
+        }
+        if(PauseMenu->Handle(*this,*V,*PC))return;
+    }
     Time+=Dt;
     HourNotice=FMath::Max(0.f,HourNotice-Dt);
-    if(!bInspect&&!bHoldTime&&!bInBackground&&!bFreeze&&!bPhotograph&&!Study.bOpen&&!bMap&&!bOptions&&!bHelp)
+    if(!bInspect&&!bFilm&&!Conversation&&!Yard&&(!Journal||!Journal->Open)&&(!Chapter||!Chapter->Book.Open)&&!bHoldTime&&!bInBackground&&
+       !bFreeze&&!bPhotograph&&!Study.bOpen&&!bMap&&!bOptions&&!bHelp)
         AdvanceHour(Dt);
     NoticeSeconds=FMath::Max(0.f,NoticeSeconds-Dt);
     ArrivalFade=FMath::Max(0.f,ArrivalFade-Dt);
@@ -481,7 +617,7 @@ void ADistrictMode::Tick(float Dt)
             IStreamingManager::Get().AddViewInformation(FlyEye+FlyVelocity*.36,float(W),ViewSize,.85f,false,0.f,nullptr,GetWorld());
         FlyVelocity=FVector::ZeroVector;
     }
-    const auto VisitorPosition=ReviewPosition(V);
+    const auto VisitorPosition=Yard&&Yard->Active()?Yard->Eye:ReviewPosition(V);
     Acoustics->Listen(VisitorPosition,Dt,bNight);
     StepBarrier(Dt);
     if(!bFreeze)StepGrove(Dt,VisitorPosition);
@@ -504,6 +640,90 @@ void ADistrictMode::Tick(float Dt)
     if(Grounded&&Delta<64.f)Travelled+=Delta;
     V->PoseVisitor(this,Dt,Delta,Grounded);
     Last=Here;
+    if(Journal&&Journal->Stage==6&&!Journal->Trace.IsValid()&&Pedestrians.IsValid())
+        Journal->Place(*Pedestrians.Get());
+    if(bFilm&&!PauseTake&&RecordYard(V,PC,Dt))return;
+    if(Conversation)
+    {
+        if(!bInBackground)Converse(*V,*PC,Dt);
+        return;
+    }
+    if(Arrival&&StepArrival(V,PC,Dt))return;
+    if(!bInspect)
+    {
+        const bool FreeHands=GalataIndex<0&&!bFlying&&!bHelp&&!bMap&&!bOptions&&!Study.bOpen&&!Trade.Active()&&
+            Reading==INDEX_NONE&&(!Market.IsValid()||!Market->Holding());
+        if(Chapter)
+        {
+            const bool Handled=Chapter->Tick(*this,*V,*PC,Dt,FreeHands&&!bPhotograph);
+            if(bFilm&&FilmShot=="TestCampaign")RegiaCampaign::FilmAudio(*this);
+            else if(bFilm&&!PauseTake&&FilmShot!="TestInterface"&&FilmShot!="TestSteps"&&FilmShot!="TestArchive")Chapter->FilmAudio(*this);
+            if(Handled)return;
+        }
+        if(Journal&&!Yard&&!bInBackground)
+        {
+            if(!Trade.Active())Journal->Receipt(Trade.Orders,bPortuguese);
+            const bool Before=bPortuguese;
+            if(Journal->Handle(*PC,bPortuguese,FreeHands&&!bPhotograph,bFirstHill))
+            {
+                if(!bFilm&&Before!=bPortuguese)SavePreferences();
+                Intro=0;V->GetCharacterMovement()->StopMovementImmediately();bSkipMouse=true;
+                return;
+            }
+            if(FreeHands&&!bPhotograph)Journal->Flash=FMath::Max(0.f,Journal->Flash-Dt);
+        }
+        // B is the pier shortcut on the map. Give M priority when
+        // opening the map and selecting the pier in the same frame.
+        const bool YardKey=PC->WasInputKeyJustPressed(EKeys::B)&&!PC->WasInputKeyJustPressed(EKeys::M);
+        if((!Yard||!Yard->Active())&&!bInBackground&&(bOpenYard||YardKey||
+           PC->WasInputKeyJustPressed(EKeys::F6)||(PC->WasInputKeyJustPressed(EKeys::Gamepad_LeftThumbstick)&&
+           !PC->IsInputKeyDown(EKeys::Gamepad_RightShoulder)))
+           &&FreeHands&&Pedestrians.IsValid()&&Pedestrians->HasVisitor())
+        {
+            const bool OpenCrossing=bOpenYard&&FParse::Param(FCommandLine::Get(),TEXT("YardCrossing"));
+            const bool OpenGallery=bOpenYard&&FParse::Param(FCommandLine::Get(),TEXT("YardGallery"));
+            const bool OpenHunt=OpenCrossing||(bOpenYard&&FParse::Param(FCommandLine::Get(),TEXT("YardHunt")));
+            bOpenYard=false;
+            Yard=MakeShared<FYard>();
+            Yard->Start(this,V,PC);
+            if(!OpenHunt&&OpenGallery)
+                Yard->GalleryRequest=Yard->Profile.Gear.FindRef("weapon");
+            if(OpenHunt)
+            {
+                // Opening the bestiary alone must not edit the visitor's save.
+                Yard->Profile.Mode="hunt";
+                if(OpenCrossing)
+                {
+                    Yard->Profile.Quarry="keeper";
+                    Yard->Profile.Relay=true;
+                }
+                Yard->OpenMenu("train");
+                Yard->UpdateCamera(0,16.f/9.f);
+            }
+            Yard->Pending=true;
+        }
+        if(Yard&&Yard->Active())
+        {
+            const bool Before=bPortuguese;
+            Yard->Tick(this,V,PC,Dt);
+            if(!bFilm&&Before!=bPortuguese)SavePreferences();
+            if(Journal)Journal->Practice(*Yard);
+            if(!Yard->Active())
+            {
+                if(!Yard->Origin.IsNone()||!StreetGear.IsEmpty())
+                {
+                    StreetGear=(Yard->HasNext?Yard->NextBuild:Yard->Profile).Gear;
+                    if(!Yard->SaveEnabled)
+                    {
+                        SessionOutfit=MakeShared<FYardProfile>(Yard->HasNext?Yard->NextBuild:Yard->Profile);
+                        SessionOutfit->Locked=false;
+                    }
+                }
+                Yard.Reset();bSkipMouse=true;bCursorVisible=false;
+            }
+            return;
+        }
+    }
     FindSite(V,PC,Dt);
     if(auto* People=Pedestrians.Get())People->LookForNeighbour(V,PC,this);
     if(auto* Goods=Market.Get())
@@ -565,6 +785,9 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
     if(auto* PC=GetWorld()->GetFirstPlayerController())
         if(auto* V=Cast<AVisitor>(PC->GetPawn()))
             Record+=FString::Printf(TEXT("thirdPerson=%d\ncameraHits=%d\nshortestArmCm=%.2f\nchaseFrames=%d\ncloseFrames=%d\ncentreFrames=%d\nmaxRetractCm=%.1f\nmaxEngageStepCm=%.1f\n"),V->bShoulder?1:0,V->Obstructions,V->ShortestArm,V->ChaseFrames,V->EyeFrames,V->WallSwitches,V->CameraSnap,V->MaxEngageStep);
+    FString UIStyle;
+    if(FParse::Value(FCommandLine::Get(),TEXT("RegiaStyle="),UIStyle))
+        Record+=TEXT("UI style v1 ")+UIStyle+TEXT("\n");
     Record+=FString::Printf(TEXT("areaTitles=%d\n"),AnnouncedAreas.Num())+DiscoveryAudit;
     Record+=FString::Printf(TEXT("groveDoors=%d\ngrovePeakShut=%d\ngroveReopened=%d\ngroveRemainingShut=%d\n"),
         GroveDoors,GrovePeak,GroveReopened,GroveClosed);
@@ -931,11 +1154,51 @@ void ADistrictHUD::DrawHUD()
 {
     Super::DrawHUD();
     auto* Mode=Cast<ADistrictMode>(GetWorld()->GetAuthGameMode());
+    if(Mode&&Mode->PauseMenu&&Mode->PauseMenu->Open&&Canvas&&GEngine)
+    {
+        Mode->PauseMenu->View.Draw(*this,*Canvas);
+        return;
+    }
+    if(Mode&&Mode->Conversation&&Canvas&&GEngine)
+    {
+        Mode->Conversation->View.Draw(*this,*Canvas);
+        return;
+    }
+    if(Mode&&Mode->Chapter&&Canvas&&GEngine&&Mode->Chapter->Draw(*Mode,*this,*Canvas))return;
+    if(Mode&&Mode->Journal&&Mode->Journal->Open&&Canvas&&GEngine)
+    {
+        Mode->Journal->Draw(*this,*Canvas,Mode->bPortuguese);
+        return;
+    }
+    if(Mode&&Mode->Yard&&Mode->Yard->Active()&&Canvas&&GEngine)
+    {
+        if(Mode->Arrival&&!Mode->Arrival->Complete)
+        {
+            Mode->Arrival->Draw(*this,*Canvas,*Mode->Yard);
+            return;
+        }
+        Mode->Yard->Draw(*this,*Canvas);
+        return;
+    }
     if(Mode)Mode->DescribeView(PlayerOwner);
     if(!Mode||(Mode->bInspect&&!Mode->bPreviewUI)||Mode->bPhotograph||!Canvas||!GEngine)return;
     if(Mode->Study.bOpen){DrawStudy(Mode);return;}
     if(Mode->GalataIndex<0&&!Mode->bMap&&!Mode->bHelp&&!Mode->bOptions&&(Mode->bFlying||Mode->FlightNotice>0))DrawFlight(Mode);
-    if(DrawGuide(Mode))return;
+    if(DrawGuide(Mode))
+    {
+        if(Mode->GalataIndex<0&&Mode->Journal&&!Mode->bMap&&!Mode->bHelp&&!Mode->bOptions&&!Mode->bFlying&&
+           Mode->Reading<0&&!Mode->Trade.Active()&&!Mode->bSignsHidden)
+        {
+            if(Mode->Chapter)
+            {
+                if(Mode->ArrivalFade<.34f&&Mode->FlightNotice<=0.f)
+                    StoryHUD::Draw(*this,*Canvas,StoryGuide::Resolve(*Mode),Mode->bPortuguese);
+            }
+            else if(Mode->Journal->Flash>0)Mode->Journal->Toast(*this,*Canvas,Mode->bPortuguese);
+            else if(Mode->Intro>0)Mode->Journal->Welcome(*this,*Canvas,Mode->bPortuguese,Mode->Intro);
+        }
+        return;
+    }
     const bool PT=Mode->bPortuguese;
     const float W=Canvas->SizeX,H=Canvas->SizeY,K=FMath::Clamp(H/960.f,.66f,1.9f);
     auto* Font=GEngine->GetMediumFont();
@@ -952,8 +1215,8 @@ void ADistrictHUD::DrawHUD()
         DrawRect(Gold,X+24*K,Y+69*K,448*K,1.4f*K);
         Line(PT?TEXT("Constantinopla   1150"):TEXT("Constantinople   1150"),X+27*K,Y+23*K,1.68f,Gold);
         const TArray<FString> Rows=PT?
-            TArray<FString>{TEXT("W A S D   Andar       Mouse ou setas   Olhar"),TEXT("Shift   Correr       Ctrl   Passos curtos"),TEXT("Mouse direito   Observar     L   Luzes"),TEXT("R   Voltar ao início     Tab   Ocultar texto"),TEXT("P   English      H   Fechar ajuda     Esc   Sair")}:
-            TArray<FString>{TEXT("W A S D   Walk       Mouse or arrows   Look"),TEXT("Shift   Run        Ctrl   Walk slowly"),TEXT("Right mouse + wheel   Zoom       L   Lighting"),TEXT("R   Return to start      Tab   Hide text"),TEXT("P   Português      H   Close help     Esc   Exit")};
+            TArray<FString>{TEXT("W A S D   Andar       Mouse ou setas   Olhar"),TEXT("Shift   Correr       Ctrl   Passos curtos"),TEXT("Mouse direito   Observar     L   Luzes"),TEXT("R   Voltar ao início     F10   Ocultar texto"),TEXT("P   English      H / Esc   Fechar ajuda")}:
+            TArray<FString>{TEXT("W A S D   Walk       Mouse or arrows   Look"),TEXT("Shift   Run        Ctrl   Walk slowly"),TEXT("Right mouse + wheel   Zoom       L   Lighting"),TEXT("R   Return to start      F10   Hide text"),TEXT("P   Português      H / Esc   Close help")};
         for(int32 I=0;I<Rows.Num();I++)Line(Rows[I],X+27*K,Y+(93+I*40)*K,1.12f,Ivory);
     }
     else if(Mode->Intro>0.f)

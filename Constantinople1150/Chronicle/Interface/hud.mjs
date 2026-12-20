@@ -110,7 +110,7 @@ export class HUD {
       this.exchange.indicator, this.exchange.commands, this.letter.node, this.lesson.node, this.feedback, this.save)
     this.save.hidden = this.feedback.hidden = this.hit.hidden = true
     if (this.practice) {
-      if (app.loomTrial) this.practice.classList.add('loom-flag')
+      if (app.loomTrial || app.waterTrial) this.practice.classList.add('loom-flag')
       this.root.append(this.practice)
     }
   }
@@ -147,7 +147,7 @@ export class HUD {
     const minimal = !a.prefs.guidance
     const busy = fighting || !!c.encounter
     const passing=!!c.encounter?.pass
-    if (this.practice) this.practice.hidden=a.loomTrial ? !c.band.ready || busy : passing || !c.encounter
+    if (this.practice) this.practice.hidden=a.waterTrial ? busy : a.loomTrial ? !c.band.ready || busy : passing || !c.encounter
     this.resource.hidden=passing || !!c.lesson
     this.lesson.update()
     this.root.classList.toggle('in-combat', busy)
@@ -195,10 +195,11 @@ export class HUD {
     const lead = c.lead && (chase || c.goals.includes(goal?.id))
     const loom=goal?.kind==='loom'
     const visit=c.lamp
-    const lamp=visit?.target && visit.target===goal?.id ? visit : null
-    set(this.chapter, lamp ? l(lamp.title) : loom ? l(goal.title) : lead ? l(c.lead.title) : c.observation ? l(goal.title) :
+    const water=c.waterLead?.target && c.waterLead.target===goal?.id ? c.waterLead : null
+    const side=water && water.phase!=='offer' ? water : visit?.target && visit.target===goal?.id ? visit : water
+    set(this.chapter, side ? l(side.title) : loom ? l(goal.title) : lead ? l(c.lead.title) : c.observation ? l(goal.title) :
       job ? job.title : chapterId(c.status.chapter) + '  ·  ' + l(c.status.title))
-    set(this.current, lamp ? l(lamp.objective) : loom ? l(goal.objective) : chase ? t('Keep 8–14 m behind.', 'Fique de 8 a 14 m atrás.') : lead ? l(c.lead.objective) :
+    set(this.current, side ? l(side.objective) : loom ? l(goal.objective) : chase ? t('Keep 8–14 m behind.', 'Fique de 8 a 14 m atrás.') : lead ? l(c.lead.objective) :
       c.observation ? l(goal.place) : job ? job.objective : c.tracked && goal ? l(goal.place || goal.name) : l(c.status.objective))
     this.action.hidden = !nearest
     if (nearest) set(this.action.querySelector('.action-label'), l(nearest.action) + (nearest.kind === 'errand' ? ' · ' + l(nearest.name) : ''))

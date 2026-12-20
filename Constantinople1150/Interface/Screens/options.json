@@ -1,0 +1,242 @@
+[
+  {
+    "id": "pause-street",
+    "title": "Paused on the street",
+    "pt": "Pausa nas ruas da cidade",
+    "purpose": "Stop the walk and offer settings, help or a safe exit.",
+    "open": "On the street with panels closed, press Esc.",
+    "check": "Resume has the focus diamond. The street return row shows a lock and arrows skip it.",
+    "sources": [
+      "PauseMenu.h",
+      "PauseMenu.cpp",
+      "PauseDraw.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": "TestPause",
+    "frame": 12
+  },
+  {
+    "id": "pause-controls",
+    "title": "Controls & settings",
+    "pt": "Controles e ajustes",
+    "purpose": "Adjust mouse sensitivity, vertical inversion, keyboard and stick speed, volume and field of view.",
+    "open": "Esc → Down → Enter. Press Right, Down, Right to raise sensitivity and invert mouse Y.",
+    "check": "Mouse reads 105% with inversion on. On narrow screens the four tracks sit below their labels and clear the units.",
+    "sources": [
+      "PauseDraw.cpp",
+      "PauseMenu.cpp",
+      "DistrictMode.h",
+      "Preferences.cpp"
+    ],
+    "shot": "TestPause",
+    "frame": 42
+  },
+  {
+    "id": "pause-restore-defaults",
+    "title": "Restore defaults",
+    "pt": "Restaurar padrões",
+    "purpose": "Restore the five pause controls while preserving the separate display preferences.",
+    "open": "During a fight, press Menu → D-pad Down → A → D-pad Up → D-pad Left → A.",
+    "check": "Restore defaults stays focused. Mouse, stick and volume show 100%, inversion is off and the lens reads 82°.",
+    "sources": [
+      "PauseDraw.cpp",
+      "PauseMenu.cpp",
+      "DistrictMode.h",
+      "Preferences.cpp",
+      "PauseTest.cpp"
+    ],
+    "shot": "TestPause",
+    "frame": 234
+  },
+  {
+    "id": "pause-settings-save-error",
+    "title": "Settings could not be saved",
+    "pt": "Não foi possível salvar",
+    "purpose": "Explain that the new controls apply only to this session after a failed write.",
+    "open": "In a read-only test profile, press Esc → Down → Enter → Right.",
+    "check": "The full warning fits the garnet strip above navigation hints and replaces the slider tip.",
+    "sources": [
+      "PauseMenu.cpp",
+      "PauseDraw.cpp",
+      "Preferences.cpp",
+      "PauseTest.cpp"
+    ],
+    "shot": "TestWarnings",
+    "frame": 108
+  },
+  {
+    "id": "pause-key-guide",
+    "title": "Key guide",
+    "pt": "Guia de comandos",
+    "purpose": "Compare keyboard, mouse and gamepad bindings for exploration and combat.",
+    "open": "On the street, press Esc → Down twice → Enter.",
+    "check": "Campaign and bakery shortcuts align with their pad chords. On narrow screens the stacked tables leave room for Back and the L3 / R3 explanation.",
+    "sources": [
+      "PauseDraw.cpp",
+      "PauseMenu.cpp",
+      "YardMenuArt.h",
+      "PauseTest.cpp"
+    ],
+    "shot": "TestPause",
+    "frame": 72
+  },
+  {
+    "id": "pause-chapter-key-guide",
+    "title": "Chapter key guide",
+    "pt": "Guia de comandos do capítulo",
+    "purpose": "Explain local map tracking, sound and dialogue choices while the chapter is active.",
+    "open": "In Saint Thekla’s nave, press Menu → D-pad Down twice → A.",
+    "check": "The highlighted pad column pairs View with the local map and X with tracking. Shift + M has a dash in the pad column.",
+    "sources": [
+      "PauseDraw.cpp",
+      "PauseMenu.cpp",
+      "ChapterRun.cpp",
+      "YardMenuArt.h"
+    ],
+    "shot": "TestPause",
+    "frame": 492
+  },
+  {
+    "id": "pause-quit",
+    "title": "Quit the game?",
+    "pt": "Sair do jogo?",
+    "purpose": "Warn that quitting closes the game and discards temporary previews.",
+    "open": "On the street, press Esc → Up → Enter. Press Esc to cancel.",
+    "check": "Cancel starts highlighted beside the garnet quit action. The preview warning clears both buttons.",
+    "sources": [
+      "PauseMenu.cpp",
+      "PauseDraw.cpp",
+      "PauseTest.cpp"
+    ],
+    "shot": "TestPause",
+    "frame": 96
+  },
+  {
+    "id": "pause-chapter",
+    "title": "Paused at Saint Thekla’s",
+    "pt": "Pausa em Santa Tecla",
+    "purpose": "Freeze a chapter encounter and make the return to the street available.",
+    "open": "During the nave defence, press Menu on the gamepad.",
+    "check": "The scene names Saint Thekla’s. The return row is enabled and the footer shows a directional pad, A and B.",
+    "sources": [
+      "PauseMenu.cpp",
+      "PauseDraw.cpp",
+      "YardMenuArt.h",
+      "PauseTest.cpp"
+    ],
+    "shot": "TestPause",
+    "frame": 216
+  },
+  {
+    "id": "pause-return-chapter",
+    "title": "Return to the street?",
+    "pt": "Voltar à rua?",
+    "purpose": "Explain that completed objectives carry over and an unfinished fight restarts.",
+    "open": "During the nave defence, press Esc → Down three times → Enter.",
+    "check": "Cancel starts focused. Both checkpoint and restart consequences fit above the paired actions.",
+    "sources": [
+      "PauseDraw.cpp",
+      "PauseMenu.cpp",
+      "ChapterRun.cpp",
+      "PauseTest.cpp"
+    ],
+    "shot": "TestPause",
+    "frame": 282
+  },
+  {
+    "id": "pause-yard",
+    "title": "Paused in the Bronze Yard",
+    "pt": "Pausa no Pátio de Bronze",
+    "purpose": "Pause a live training bout and clear any held guard input.",
+    "open": "From the street, press B → F. Hold X during the bout and press Esc.",
+    "check": "The Bronze Yard heading sits above five active rows. Keyboard hints replace combat bindings.",
+    "sources": [
+      "PauseMenu.cpp",
+      "PauseDraw.cpp",
+      "Yard.cpp",
+      "PauseTest.cpp"
+    ],
+    "shot": "TestPause",
+    "frame": 372
+  },
+  {
+    "id": "pause-return-yard",
+    "title": "Leave the Bronze Yard?",
+    "pt": "Sair do Pátio de Bronze?",
+    "purpose": "Warn that leaving restarts the bout and equipment previews are temporary.",
+    "open": "From the street, press B → F. During the bout press Esc → Down three times → Enter.",
+    "check": "The street return question names the Yard and explains temporary equipment previews above the focused Cancel button.",
+    "sources": [
+      "PauseMenu.cpp",
+      "PauseDraw.cpp",
+      "Yard.cpp"
+    ],
+    "shot": "TestPause",
+    "frame": 558
+  },
+  {
+    "id": "pause-retained-bout",
+    "title": "Paused bout after equipment",
+    "pt": "Combate em pausa após trocar equipamento",
+    "purpose": "Offer to resume the existing duel or start another with the staged equipment.",
+    "open": "During a standard sword duel press I → Down → E → Esc or View → D-pad Down → X → B.",
+    "check": "The compact score panel names the original sword and separates resume, new bout and equipment hints.",
+    "sources": [
+      "Yard.cpp",
+      "YardMenu.cpp",
+      "YardHUD.cpp",
+      "PauseTest.cpp"
+    ],
+    "shot": "TestPause",
+    "frame": 420
+  },
+  {
+    "id": "pause-arrival",
+    "title": "Pause at Mangana Harbour",
+    "pt": "Pausa no Porto de Mangana",
+    "purpose": "Pause the voyage or character selection before the player reaches the street.",
+    "open": "On the opening skiff, press Esc before docking.",
+    "check": "The harbour name fits under the heading and the locked street action stays out of keyboard navigation.",
+    "sources": [
+      "PauseMenu.cpp",
+      "PauseDraw.cpp",
+      "DistrictMode.cpp",
+      "Arrival.cpp",
+      "PauseTest.cpp"
+    ],
+    "shot": "TestWarnings",
+    "frame": 24
+  },
+  {
+    "id": "pause-quit-chapter",
+    "title": "Quit during Chapter I",
+    "pt": "Sair durante o Capítulo I",
+    "purpose": "Explain the progress that survives quitting in the middle of a chapter encounter.",
+    "open": "In the crypt during a fight, press Esc → Up → Enter. Press Esc to cancel.",
+    "check": "The quit title and crypt name fit above the checkpoint and fight restart warning. Cancel has focus.",
+    "sources": [
+      "PauseMenu.cpp",
+      "PauseDraw.cpp",
+      "ChapterRun.cpp",
+      "PauseTest.cpp"
+    ],
+    "shot": "TestWarnings",
+    "frame": 234
+  },
+  {
+    "id": "pause-quit-yard",
+    "title": "Quit during a training bout",
+    "pt": "Sair durante um treino",
+    "purpose": "Show the effect of quitting with a fight and equipment previews in progress.",
+    "open": "Press B → F. During the bout press Esc → Up → Enter → Right. Cancel with Esc.",
+    "check": "The temporary equipment warning clears both buttons and the quit action has the focus mark.",
+    "sources": [
+      "PauseMenu.cpp",
+      "PauseDraw.cpp",
+      "Yard.cpp",
+      "PauseTest.cpp"
+    ],
+    "shot": "TestWarnings",
+    "frame": 378
+  }
+]

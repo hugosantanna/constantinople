@@ -1,0 +1,598 @@
+#include "ChapterLedger.h"
+#include "ChapterState.h"
+#include "ChapterStory.h"
+#include "YardJournal.h"
+#include "YardMenuArt.h"
+#include "GameFramework/PlayerController.h"
+#include "InputCoreTypes.h"
+
+namespace RegiaLedger
+{
+using namespace RegiaYardUI;
+
+enum ETarget : int32 { Main, Side, Knot, Back, Act, Track };
+static constexpr int32 LastStep=8;
+static constexpr int32 NumQuests=3;
+
+struct FArea
+{
+    float X,Y,W,H;
+    bool Has(float U,float V)const{return U>=X&&U<X+W&&V>=Y&&V<Y+H;}
+};
+
+// The register becomes a row of tabs above the leaf on narrow windows.
+// Recreate the same boxes at input time so resizing cannot leave a stale
+// button over a different action.
+struct FLayout
+{
+    const bool Narrow;
+    const float Height,K,Width,OX,OY,Seam,Nav,Span,PageX,PageY,PageW;
+
+    FLayout(int32 W,int32 H):
+        Narrow(W<H*1.13f),Height(Narrow?1176.f:900.f),
+        K(FMath::Min(W/(Narrow?774.f:1120.f),H/Height)),
+        Width(FMath::Min(W/K,Narrow?1090.f:1460.f)),
+        OX(.5f*(W-Width*K)),OY(.5f*(H-Height*K)),
+        Seam(Width*.398f),Nav(53.f),Span(Narrow?Width-2*Nav:Seam-Nav-29.f),
+        PageX(Narrow?31.f:Seam+7.f),PageY(Narrow?312.f:36.f),PageW(Width-PageX-31.f){}
+
+    FArea Box(int32 Id,bool Toggle)const
+    {
+        if(Id==Back)return Narrow?FArea{Width-Nav-154,40,154,49}:FArea{Nav,766,Span,60};
+        if(Id<NumQuests)
+        {
+            const float Pitch=(Span+10.f)/NumQuests;
+            if(Narrow)return {Nav+Pitch*Id,103,Pitch-10,104};
+            return {Nav,176.f+118*Id,Span,106};
+        }
+        const float X=PageX+39,Y=PageY+730,W=PageW-78;
+        const float Tab=Toggle?W*.44f:0;
+        if(Id==Track)return {X,Y,Tab,60};
+        return {X+Tab+(Toggle?12:0),Y,W-Tab-(Toggle?12:0),60};
+    }
+
+    int32 Hit(float X,float Y,bool Toggle)const
+    {
+        for(int32 I=Main;I<=(Toggle?Track:Act);++I)
+            if(Box(I,Toggle).Has((X-OX)/K,(Y-OY)/K))return I;
+        return INDEX_NONE;
+    }
+};
+
+static bool CanTrack(const FChapterState& State,int32 Quest)
+{
+    return Quest==Side&&State.Step>0&&!State.SideDone;
+}
+
+static int32 Action(const FChapterState& State,int32 Quest)
+{
+    if(Quest==Knot||State.Step<=0)return 2;
+    if(Quest==Side)return State.SideDone?1:5;
+    // Revisiting the quiet valley remains possible after the final tag.
+    return 3;
+}
+
+static int32 Tracked(const FChapterState& State)
+{
+    if(State.Step<=0)return Knot;
+    if(State.TracksSide&&!State.SideDone)return Side;
+    return State.Step<LastStep?Main:INDEX_NONE;
+}
+
+static const FTint Night=Pigment(0x08151c);
+static const FTint Teal=Pigment(0x15373b);
+static const FTint Jasper=Pigment(0x275158);
+static const FTint Linen=Pigment(0xf5e7c8);
+static const FTint Ochre=Pigment(0xc89e62);
+static const FTint Russet=Pigment(0x784120);
+static const FTint Wine=Pigment(0x782e2c);
+static const FTint Sepia=Pigment(0x4f3829);
+static const FTint Pen=Pigment(0x22272b);
+static const FTint Laurel=Pigment(0x17574a);
+
+#define LEDGER(En,Pt) (PT?TEXT(Pt):TEXT(En))
+
+struct FBook final : FPaint
+{
+    const FLayout& Layout;
+    const FChapterState& State;
+    const FYardJournal& Journal;
+    const bool PT,Pad;
+    const int32 Quest,Over,Current;
+    const float X,Y,W;
+
+    FBook(AHUD& Owner,UCanvas& Canvas,const FLayout& L,const FChapterState& Chapter,
+          const FYardJournal& Prologue,bool Language,bool UsingPad,int32 Selected,int32 Hot):
+        FPaint(Owner,Canvas,L.K,L.OX,L.OY),Layout(L),State(Chapter),Journal(Prologue),
+        PT(Language),Pad(UsingPad),Quest(Selected),Over(Hot),Current(Tracked(Chapter)),
+        X(L.PageX+39),Y(L.PageY),W(L.PageW-78)
+    {
+        UseGuideType();
+        FineLines=true;
+    }
+
+    int32 Total(int32 Id)const{return Id==Main?LastStep-1:Id==Side?3:5;}
+    int32 Done(int32 Id)const
+    {
+        if(Id==Side)
+        {
+            const int32 Tags=State.Rescued;
+            return (Tags&1)+((Tags>>1)&1)+((Tags>>2)&1);
+        }
+        return FMath::Clamp((Id==Main?State.Step:Journal.Stage)-1,0,Total(Id));
+    }
+    bool Locked(int32 Id)const{return Id!=Knot&&State.Step<=0;}
+    FString Title(int32 Id)const
+    {
+        if(Id==Main)return ChapterStory::Heading(PT);
+        if(Id==Side)return ChapterStory::SideTitle(PT);
+        return Journal.Title.IsEmpty()?FString(LEDGER("The Blue Knot","O nó azul")):Journal.Title;
+    }
+    FString Objective(int32 Id)const
+    {
+        if(Locked(Id))
+            return LEDGER("Finish The Blue Knot and choose whose name goes in the book.",
+                          "Conclua O nó azul e escolha qual nome fica no livro.");
+        if(Id==Knot)return Journal.Goal;
+        if(Id==Side)
+        {
+            if(State.Step<3)
+                return LEDGER("Defend the nave to reach the crypt. Then restore the three names.",
+                              "Defenda a nave para chegar à cripta. Depois, devolva os três nomes.");
+            if(State.SideDone)return ChapterStory::SideGoal(State.Rescued,PT);
+            return LEDGER("Return the name tags to the shrouds in the crypt.",
+                          "Devolva as placas com os nomes às mortalhas na cripta.");
+        }
+        if(State.Step>=LastStep)return ChapterStory::Line(LastStep,State.Path,State.Choice,PT);
+        return ChapterStory::Objective(State.Step,PT);
+    }
+
+    // A fixed-height block preserves the whole clue in both typefaces.
+    // Let a long paragraph use a smaller body size before fitting the last row.
+    void Block(const FString& Text,float U,float V,float Wide,float High,float Size,FTint Color)
+    {
+        TArray<FString> Words,Rows;
+        Text.ParseIntoArrayWS(Words);
+        if(Words.IsEmpty())return;
+        for(int32 Try=0;Try<=4;++Try)
+        {
+            Rows.Reset();
+            FString Row;
+            const int32 Limit=FMath::Max(1,FMath::FloorToInt(High/(Size*1.1f)));
+            for(const FString& Word:Words)
+            {
+                FString Next=Row.IsEmpty()?Word:Row+TEXT(" ")+Word;
+                if(!Row.IsEmpty()&&Measure(Next,Size)>Wide&&(Try<4||Rows.Num()+1<Limit))
+                {
+                    Rows.Add(MoveTemp(Row));
+                    Row=Word;
+                }
+                else Row=MoveTemp(Next);
+            }
+            Rows.Add(MoveTemp(Row));
+            if(Rows.Num()<=Limit||Try==4)break;
+            Size-=1;
+        }
+        const float Pitch=FMath::Min(Size*1.17f,High/Rows.Num());
+        float Base=V+.5f*(High-Pitch*(Rows.Num()-1));
+        for(const FString& Row:Rows)
+        {
+            Label(Row,U,Base,Size,Color,Wide);
+            Base+=Pitch;
+        }
+    }
+
+    // Bell with a suspended clapper, three punched burial tags and the
+    // linked cords of the original journal. Each has a different silhouette.
+    void Badge(int32 Id,float U,float V,float Size)
+    {
+        FMark M(*this,U,V,Size);
+        if(Id==Knot)
+        {
+            const FName Seal=Journal.Reward();
+            M.Seal(Seal.IsNone()?FName("knot"):Seal);
+            return;
+        }
+        if(Id==Side)
+        {
+            for(int32 I:{-1,1,0})
+            {
+                const float A=50+I*26,B=I?33.f:42.f;
+                const auto Face=I?Pigment(0x94bdc0):Light;
+                const auto Shade=I?Pigment(0x437981):Honey;
+                M.L(50,9,A,B+7,Gold,2.6f);
+                M.Q(A-10,B+8,A+10,B+8,A+10,B+48,A-10,B+48,Face,Shade);
+                M.T(A-10,B+8,A+10,B+8,A,B-2,Face);
+                M.Dot(A,B+7,3,Teal,Night);
+                M.Jewel(A,B+25,4,Teal);
+                M.L(A-5,B+36,A+5,B+36,Teal,2);
+            }
+            M.Dot(50,9,4,Light,Brass);
+            return;
+        }
+        M.Arc(50,17,8,0,360,Gold,4,14);
+        M.Dot(50,79,9,Light,Brass,16);
+        M.Dot(50,46,23,Light,Brass,24);
+        M.Q(27,44,73,44,77,65,23,65,Honey,Brass);
+        M.Q(23,65,77,65,87,76,13,76,Gold,Brass);
+        M.Q(38,40,45,30,42,65,31,65,Light,Honey);
+        M.L(27,49,73,49,Gold,3);
+        M.L(22,66,78,66,Light,2);
+        M.L(14,77,86,77,Light,4);
+        M.Jewel(51,56,4,Wine);
+        for(int32 I:{-1,1})
+        {
+            M.L(50+I*32,29,50+I*38,23,Gold,3);
+            M.L(50+I*34,43,50+I*44,42,Gold,3);
+        }
+    }
+
+    void Binding()
+    {
+        const auto& L=Layout;
+        const float A=L.PageX,B=L.PageY,C=L.PageW;
+        const float Wide=L.Width-36,Tall=L.Height-48;
+        Rect(-Left/Scale,-Top/Scale,L.Width+2*Left/Scale,L.Height+2*Top/Scale,Fade(Night,.65f));
+        Cut(11,26,Wide+14,Tall+12,Fade(Night,.4f),Fade(Night,.82f),24);
+        Cut(18,24,Wide,Tall,Gold,Brass,17);
+        Cut(20,26,Wide-4,Tall-4,Teal,Night,16);
+        Gradient(22,47,33,Tall-46,Fade(Jasper,.64f),Fade(Jasper,0),true);
+        for(int32 I=0;I<29;++I)
+        {
+            const float V=55+(Tall-62)*I/28;
+            if(I%4)Line(30,V-4,34,V+4,Fade(Gold,.47f),1.2f);
+            else
+            {
+                Diamond(32,V,5,Brass,1.6f);
+                Diamond(32,V,3,Teal,1.6f);
+                Diamond(32,V,1.3f,Light);
+            }
+        }
+        // A pair of visible leaf edges under the ruled page.
+        Cut(A-3,B+6,C+8,828,Ochre,Brass,10);
+        Cut(A-1,B+3,C+4,828,Linen,Ochre,9);
+        Cut(A,B,C,828,Linen,Pigment(0xeed8b2),8);
+        Gradient(A,B+9,38,810,Fade(Russet,.21f),Fade(Russet,0),true);
+        Gradient(A+C-23,B+9,23,810,Fade(Russet,0),Fade(Russet,.13f),true);
+        for(float U:{A+17,A+C-17})
+        {
+            Line(U,B+19,U,B+809,Fade(Russet,.54f));
+            for(float V:{B+17,B+811})Diamond(U,V,4.3f,Russet);
+        }
+        for(float V:{B+17,B+811})Line(A+19,V,A+C-19,V,Fade(Russet,.54f));
+        if(!L.Narrow)
+        {
+            Gradient(A-26,B,25,828,Fade(Night,0),Night,true);
+            for(float V:{B+60,B+85,B+403,B+425,B+743,B+768})
+            {
+                for(float U:{A-14,A+9})Disk(U,V,4,Pen,Brass,10);
+                Line(A-14,V,A+9,V,Brass,4);
+                Line(A-14,V-1,A+9,V-1,Light,1.3f);
+            }
+        }
+    }
+
+    void Tab(int32 Id)
+    {
+        const FArea B=Layout.Box(Id,false);
+        const int32 Count=Total(Id),Made=Done(Id);
+        const bool Selected=Quest==Id,Hot=Over==Id,Small=Layout.Narrow;
+        const bool Complete=Count==Made;
+        const auto Accent=Selected?Light:Hot?Gold:Fade(Mist,.72f);
+        const auto Fill=Selected?Jasper:Hot?Teal:Night;
+        Cut(B.X,B.Y,B.W,B.H,Selected?Gold:Hot?Mist:Edge,Selected?Brass:Edge,8);
+        Cut(B.X+1.5f,B.Y+1.5f,B.W-3,B.H-3,Fill,Mix(Fill,Night,.56f),7);
+        if(Selected)
+        {
+            Line(B.X,B.Y+13,B.X,B.Y+B.H-13,Gold,3);
+            Diamond(B.X,B.Y+B.H*.5f,6,Light,1.55f);
+        }
+        if(!Small)Badge(Id,B.X+44,B.Y+52,64);
+        const float U=B.X+(Small?14:87),R=B.X+B.W-15,Room=R-U;
+        const TCHAR* Kind=Id==Main?LEDGER("MAIN QUEST","MISSÃO PRINCIPAL"):
+            Id==Side?LEDGER("OPTIONAL","OPCIONAL"):LEDGER("PROLOGUE","PRÓLOGO");
+        Label(Kind,U,B.Y+20,17,Selected?Gold:Mist,Room-48);
+        End(FString::Printf(TEXT("%d / %d"),Made,Count),R,B.Y+20,17.5f,Complete?Up:Ivory,44);
+        Label(Title(Id),U,B.Y+47,Small?25.f:30.f,Ivory,Room);
+        const bool Following=Current==Id;
+        const TCHAR* Status=Locked(Id)?LEDGER("Locked","Bloqueada"):Complete?
+            (Id==Knot?LEDGER("Complete","Concluído"):LEDGER("Complete","Concluída")):
+            Following?LEDGER("Tracked","Em foco"):Made>0?LEDGER("In progress","Em andamento"):
+            LEDGER("Available","Disponível");
+        if(Following)Star(U+7,B.Y+76,7,Gold);
+        Label(Status,U+(Following?20:0),B.Y+76,18,Following?Gold:Complete?Up:Mist,Room-22);
+        const float Pitch=(Room+4)/Count;
+        for(int32 I=0;I<Count;++I)
+        {
+            const bool Recorded=Id==Side?(State.Rescued&(1<<I))!=0:I<Made;
+            Rect(U+I*Pitch,B.Y+92,Pitch-4,3,Recorded?Complete?Up:Gold:Fade(Accent,.32f));
+        }
+    }
+
+    void Register()
+    {
+        const auto& L=Layout;
+        const float U=L.Nav,Room=L.Span;
+        if(L.Narrow)
+        {
+            Label(LEDGER("Campaign","Campanha"),U,65,39,Ivory,Room*.39f);
+            Mid(Pad?LEDGER("D-pad to browse","Direcional para navegar"):
+                LEDGER("Arrows to browse","Setas para navegar"),U+Room*.54f,66,19,Mist,Room*.3f);
+        }
+        else
+        {
+            Label(LEDGER("CONSTANTINOPLE   ·   1150","CONSTANTINOPLA   ·   1150"),U,70,18,Gold,Room-76);
+            Label(LEDGER("Campaign","Campanha"),U,116,49,Ivory,Room-79);
+            FMark(*this,U+Room-38,98,78).Signet();
+            FlowerRule(U,155,Room);
+        }
+        for(int32 I=0;I<NumQuests;++I)Tab(I);
+        const bool Temporary=!State.Writable||!Journal.Writable;
+        const float V=L.Narrow?232.f:565.f;
+        const bool All=State.Step>=LastStep&&State.SideDone;
+        const auto Heading=All?LEDGER("COMPLETE","CONCLUÍDA"):
+            Current==INDEX_NONE?LEDGER("NO QUEST TRACKED","NENHUMA MISSÃO EM FOCO"):
+            LEDGER("TRACKED OBJECTIVE","OBJETIVO EM FOCO");
+        Star(U+11,V,11,Gold);
+        Label(Heading,U+33,V,18,Gold,Room-33);
+        const FString Text=All?FString(LEDGER("Chapter closed. All three names restored.",
+                                            "Capítulo concluído e três nomes recuperados.")):
+            Current==INDEX_NONE?FString(LEDGER("Select the optional quest to return for the missing names.",
+                                            "Escolha a missão opcional para buscar os nomes que faltam.")):
+            Objective(Current);
+        Block(Text,U,V+13,Room,L.Narrow?54.f:94.f,L.Narrow?20.f:22.f,Ivory);
+        if(Temporary)
+        {
+            const FString Notice=State.Recovered?
+                LEDGER("Backup restored. Progress is temporary.","Cópia restaurada. Progresso temporário."):
+                LEDGER("Saving unavailable. Progress is temporary.",
+                       "Não foi possível salvar. O progresso é temporário.");
+            if(L.Narrow)End(Notice,U+Room,V,17,Down,Room*.5f);
+            else Label(Notice,U,687,18,Down,Room);
+        }
+        if(!L.Narrow)
+        {
+            Rule(U,708,Room,Brass);
+            if(Pad)
+            {
+                DPad(*this,1,U+17,736,Gold);
+                DPad(*this,3,U+48,736,Gold);
+                Label(LEDGER("Browse quests","Navegar pelas missões"),U+75,736,19,Mist,Room-75);
+            }
+            else
+            {
+                Label(LEDGER("Up / Down    Browse","Cima / Baixo    Navegar"),U,736,19,Mist,Room-102);
+                End(PT?TEXT("P    English"):TEXT("P    Português"),U+Room,736,19,Gold,97);
+            }
+        }
+    }
+
+    void Heading()
+    {
+        const bool Finish=Done(Quest)==Total(Quest);
+        FString Kind=Locked(Quest)?LEDGER("REQUIRES THE PROLOGUE","REQUER O PRÓLOGO"):
+            Finish?LEDGER("OUTCOME","DESFECHO"):Quest==Main?LEDGER("CHAPTER I","CAPÍTULO I"):
+            Quest==Side?LEDGER("OPTIONAL QUEST","MISSÃO OPCIONAL"):LEDGER("PROLOGUE","PRÓLOGO");
+        if(Quest!=Knot)Kind+=LEDGER("    ·    UPPER LYKOS VALLEY","    ·    ALTO VALE DO LICO");
+        const FString Caption=Locked(Quest)?Title(Quest):Quest==Knot?Journal.Chapter:
+            Quest==Main?ChapterStory::Title(State.Step,PT):Title(Quest);
+        Label(Kind,X,Y+52,18.5f,Wine,W-110);
+        Label(Caption,X-1,Y+96,44,Pen,W-106);
+        const float M=X+W-46;
+        Cut(M-38,Y+17,76,90,Wine,Pigment(0x542025),2);
+        Tri({M-38,Y+106},{M,Y+106},{M-38,Y+128},Pigment(0x542025));
+        Tri({M+38,Y+106},{M,Y+106},{M+38,Y+128},Pigment(0x542025));
+        for(int32 Sign:{-1,1})Line(M+Sign*32,Y+18,M+Sign*32,Y+116,Ochre,1.1f);
+        Badge(Quest,M,Y+67,68);
+        const float Depth=110;
+        Rect(X,Y+135,3,Depth,Fade(Wine,.74f));
+        // The register always carries the tracked instruction. Use its own
+        // leaf for context, and show the next instruction on other leaves.
+        FString Passage=Objective(Quest);
+        if(Quest==Current)
+        {
+            if(Quest==Knot&&!Journal.Line.IsEmpty())Passage=Journal.Line;
+            if(Quest==Main&&State.Step>=7)
+                Passage=LEDGER("The bell is silent. The wheat claim bears a dead man’s name.",
+                               "O sino se calou. A ordem de retirada traz o nome de um morto.");
+            else if(Quest==Main&&State.Step>0)
+                Passage=LEDGER("At dusk the dead leave the church. People in the upper valley bolt their doors until dawn.",
+                               "Ao anoitecer, os mortos saem da igreja. No alto do vale, os moradores trancam as portas até o amanhecer.");
+            if(Quest==Side)
+                Passage=LEDGER("Three shrouds, three cut cords. Each tag belongs to someone buried beneath the church.",
+                               "Três mortalhas, três cordões cortados. Cada placa pertence a alguém sepultado sob a igreja.");
+        }
+        Block(Passage,X+18,Y+133,W-22,Depth+4,24,Pen);
+    }
+
+    void Progress()
+    {
+        const int32 Count=Total(Quest),Made=Done(Quest);
+        const float TopY=Y+274;
+        Label(Quest==Side?LEDGER("BURIAL TAGS","PLACAS FUNERÁRIAS"):LEDGER("STEPS","ETAPAS"),
+              X,TopY,18,Wine,W-99);
+        End(FString::Printf(TEXT("%d / %d"),Made,Count),X+W,TopY,19,Sepia,76);
+        Line(X,TopY+18,X+W,TopY+18,Fade(Russet,.55f));
+        const float Pitch=267.f/Count,V0=Y+297+Pitch*.5f;
+        if(Quest!=Side)Line(X+20,V0,X+20,V0+(Count-1)*Pitch,Fade(Russet,.62f),1.5f);
+        for(int32 I=0;I<Count;++I)
+        {
+            const float V=V0+I*Pitch,U=X+20;
+            const bool Recorded=Quest==Side?(State.Rescued&(1<<I))!=0:I<Made;
+            const bool Active=Quest!=Side&&I==Made&&!Locked(Quest);
+            if(Active)Cut(X,V-Pitch*.44f,W,Pitch*.88f,Fade(Ochre,.48f),Fade(Ochre,.21f),5);
+            else if(Quest==Side&&I)Rule(X,V-Pitch*.5f,W,Fade(Russet,.65f));
+            if(Recorded)
+            {
+                Disk(U,V,11,Laurel,Teal,18);
+                Line(U-5,V,U-1,V+4,Ivory,2.1f);
+                Line(U-1,V+4,U+6,V-4,Ivory,2.1f);
+            }
+            else if(Active)
+            {
+                Diamond(U,V,14,Wine);
+                Diamond(U,V,8,Gold);
+                Diamond(U,V,4,Wine);
+            }
+            else
+            {
+                Diamond(U,V,8,Russet);
+                Diamond(U,V,5,Linen);
+            }
+            if(Quest==Side)
+            {
+                Label(ChapterStory::NameTag(I,PT),X+51,V,31,Pen,W*.45f);
+                End(Recorded?LEDGER("Name restored","Nome devolvido"):LEDGER("Missing tag","Sem placa"),
+                    X+W-10,V,21,Recorded?Laurel:Sepia,W*.41f);
+            }
+            else
+            {
+                const FString Name=Quest==Main?ChapterStory::Title(I+1,PT):
+                    Journal.Marks.IsValidIndex(I)?Journal.Marks[I]:FString::FromInt(I+1);
+                Label(Name,X+47,V,Quest==Main?21.5f:24.f,Active?Wine:Recorded?Laurel:Sepia,W-166);
+                if(Active)End(LEDGER("Current","Atual"),X+W-13,V,18.5f,Wine,98);
+            }
+        }
+    }
+
+    void Payoff()
+    {
+        const bool Complete=Done(Quest)==Total(Quest);
+        const float V=Y+580;
+        const auto Frame=Fade(Russet,.76f);
+        Cut(X,V,W,126,Frame,Frame,8);
+        Cut(X+1.3f,V+1.3f,W-2.6f,123.4f,Linen,Pigment(0xebd4ac),7);
+        FString Detail;
+        if(Quest==Knot)
+        {
+            if(Complete)Detail=Journal.Path==1?
+                LEDGER("Balance seal. Greater poise and lower guard cost.",
+                       "Selo da balança. Mais firmeza e menor custo de guarda."):
+                LEDGER("Knot seal. Recover mana and stamina more quickly.",
+                       "Selo do nó. Recupere mana e vigor mais rápido.");
+            else Detail=LEDGER("Choose a seal for the Bronze Yard and open Chapter I.",
+                               "Escolha um selo para o Pátio de Bronze e abra o capítulo I.");
+        }
+        else if(Quest==Side)
+            Detail=Complete?LEDGER("All three shrouds bear a name again.",
+                                   "As três mortalhas voltaram a ter nome."):
+                LEDGER("Give each soul a name. You can return to the crypt after the chapter ends.",
+                       "Devolva o nome a cada alma. Você pode voltar à cripta após o fim do capítulo.");
+        else if(Complete)Detail=ChapterStory::Consequence(State.Choice,PT);
+        else if(Locked(Quest))Detail=LEDGER("Your decision at the well follows you to the church.",
+                                         "Sua decisão no poço terá consequências na igreja.");
+        else Detail=LEDGER("Decide the fate of the wheat and uncover a lead for the next chapter.",
+                           "Decida o destino do trigo e descubra uma pista para o próximo capítulo.");
+        Label(Complete?LEDGER("RESULT","RESULTADO"):LEDGER("WHAT’S AT STAKE","O QUE ESTÁ EM JOGO"),
+              X+20,V+25,18,Wine,W-40);
+        Block(Detail,X+20,V+39,W-40,76,21,Pen);
+    }
+
+    void Button(int32 Id,const FString& Key,const FString& Caption)
+    {
+        const FArea B=Layout.Box(Id,CanTrack(State,Quest));
+        const bool Hot=Over==Id,Primary=Id==Act;
+        const auto Outline=Hot?Light:Id==Back?Brass:Sepia;
+        const auto Fill=Primary?Wine:Id==Back?Teal:Sepia;
+        const auto Body=Hot?Mix(Fill,Gold,.13f):Fill;
+        Cut(B.X,B.Y,B.W,B.H,Outline,Hot?Gold:Outline,8);
+        Cut(B.X+1.7f,B.Y+1.7f,B.W-3.4f,B.H-3.4f,Body,Mix(Body,Night,.26f),7);
+        const float Chip=FMath::Max(30.f,Measure(Key,17.5f)+16.f);
+        const float Size=Primary?23.f:21.f;
+        const float Words=FMath::Min(Measure(Caption,Size),B.W-Chip-37);
+        const float U=B.X+.5f*(B.W-Chip-11-Words),V=B.Y+.5f*B.H;
+        Plate(U,V-14,Chip,28,Gold,Body,4);
+        Mid(Key,U+.5f*Chip,V,17.5f,Light,Chip-7);
+        Label(Caption,U+Chip+11,V,Size,Ivory,Words);
+    }
+    void Read()
+    {
+        Binding();
+        Register();
+        Heading();
+        Progress();
+        Payoff();
+        Button(Back,Pad?TEXT("B"):TEXT("Esc"),LEDGER("Return","Voltar"));
+        if(CanTrack(State,Quest))
+            Button(Track,Pad?TEXT("X"):TEXT("T"),State.TracksSide?LEDGER("Stop tracking","Tirar do foco"):
+                LEDGER("Track quest","Pôr em foco"));
+        const int32 Result=Action(State,Quest);
+        const TCHAR* LabelText=Result==2?LEDGER("Read The Blue Knot","Ler O nó azul"):
+            Result==1?LEDGER("Close book","Fechar livro"):
+            Result==5&&State.Step==1?LEDGER("Travel to the valley","Ir ao vale"):
+            Result==5&&State.Step==2?LEDGER("Defend the nave","Defender a nave"):
+            Result==5?LEDGER("Return to the crypt","Voltar à cripta"):
+            State.Step>=LastStep?LEDGER("Revisit the valley","Voltar ao vale"):
+            State.Step==1?LEDGER("Begin chapter","Iniciar capítulo"):LEDGER("Resume chapter","Retomar capítulo");
+        Button(Act,Pad?TEXT("A"):TEXT("Enter"),LabelText);
+        Flush();
+    }
+};
+#undef LEDGER
+}
+
+void FChapterLedger::Show(bool UsingPad,const FChapterState& Chapter)
+{
+    Open=true;
+    Pad=UsingPad;
+    Hover=INDEX_NONE;
+    const int32 Page=RegiaLedger::Tracked(Chapter);
+    Focus=Page==INDEX_NONE?RegiaLedger::Main:Page;
+}
+
+void FChapterLedger::Draw(AHUD& Hud,UCanvas& Canvas,bool PT,const FChapterState& Chapter,const FYardJournal& Journal)
+{
+    if(!Open||!GEngine||!GEngine->GetMediumFont()||!GWhiteTexture||Canvas.SizeX<=0||Canvas.SizeY<=0)return;
+    const RegiaLedger::FLayout L(Canvas.SizeX,Canvas.SizeY);
+    RegiaLedger::FBook(Hud,Canvas,L,Chapter,Journal,PT,Pad,FMath::Clamp(Focus,0,RegiaLedger::NumQuests-1),
+                       Pad?INDEX_NONE:Hover).Read();
+}
+
+int32 FChapterLedger::Handle(APlayerController& PC,const FChapterState& Chapter,const FYardJournal&)
+{
+    using namespace RegiaLedger;
+    if(!Open)return 0;
+    Focus=FMath::Clamp(Focus,0,NumQuests-1);
+    auto Press=[&PC](FKey Key){return PC.WasInputKeyJustPressed(Key);};
+    if(Press(EKeys::Escape)||Press(EKeys::RightMouseButton)||Press(EKeys::Gamepad_FaceButton_Right)||
+       Press(EKeys::J)||Press(EKeys::Tab)||Press(EKeys::Gamepad_Special_Left))return 1;
+    const bool Toggle=CanTrack(Chapter,Focus);
+    const bool Click=Press(EKeys::LeftMouseButton);
+    float MX=0,MY=0;
+    int32 Width=0,Height=0;
+    PC.GetViewportSize(Width,Height);
+    Hover=Width>0&&Height>0&&PC.GetMousePosition(MX,MY)?
+        FLayout(Width,Height).Hit(MX,MY,Toggle):INDEX_NONE;
+    if(Click)
+    {
+        Pad=false;
+        if(Hover>=Main&&Hover<=Knot)Focus=Hover;
+        else if(Hover==Back)return 1;
+        else if(Hover==Track&&Toggle)return 4;
+        else if(Hover==Act)return Action(Chapter,Focus);
+        return 0;
+    }
+    const bool Prev=Press(EKeys::Gamepad_DPad_Up)||Press(EKeys::Gamepad_DPad_Left);
+    const bool Next=Press(EKeys::Gamepad_DPad_Down)||Press(EKeys::Gamepad_DPad_Right);
+    const bool Before=Prev||Press(EKeys::Up)||Press(EKeys::Left)||Press(EKeys::MouseScrollUp);
+    const bool After=Next||Press(EKeys::Down)||Press(EKeys::Right)||Press(EKeys::MouseScrollDown);
+    if(Before||After)
+    {
+        Pad=Prev||Next;
+        Focus=(Focus+NumQuests+(After?1:-1))%NumQuests;
+        return 0;
+    }
+    const bool ControllerTrack=Press(EKeys::Gamepad_FaceButton_Left);
+    if(ControllerTrack||Press(EKeys::T))
+    {
+        Pad=ControllerTrack;
+        return Toggle?4:0;
+    }
+    const bool Accept=Press(EKeys::Gamepad_FaceButton_Bottom);
+    if(Accept||Press(EKeys::Enter)||Press(EKeys::E))
+    {
+        Pad=Accept;
+        return Action(Chapter,Focus);
+    }
+    return 0;
+}

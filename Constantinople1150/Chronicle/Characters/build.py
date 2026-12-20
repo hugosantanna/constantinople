@@ -14,6 +14,7 @@ from performance import clips, fit_handles, sockets
 import presentation
 import forearm
 import face_shape
+import gaze
 import fittings
 import staff
 import drill
@@ -71,7 +72,7 @@ def build_character(key, spec, recipe=None, folder=OUTPUT, courier=False, face=N
         watch_motion.clips(outfit,model)
     swatches = {label:spec[label] for label in SWATCHES}
     item = model.save(kind='actor', height=spec['height'], name=spec['name'], trade=spec['trade'],
-                      swatches=swatches, face=profile,
+                      swatches=swatches, face=profile, gaze={'version':gaze.VERSION},
                       sockets=list(slots), appearance=digest(
                           json.dumps(spec, sort_keys=True, ensure_ascii=False).encode('utf8')))
     result = {key:item}

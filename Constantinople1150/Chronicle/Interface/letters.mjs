@@ -54,6 +54,16 @@ export function letterCard(app, target) {
       copy(l(lead.noticed)), block('row', marker('irene')))
     const job=c.band
     const lamp=c.lamp
+    const water=c.waterLead
+    if (water) {
+      const clue=water.clues.length && el('ul','water-evidence',water.clues.map(item=>el('li','',l(item))))
+      const log=water.done ? water.log.slice(0,-1) : water.log
+      const card=block('stack letter-band',label(l(water.title)),
+        water.done && badge('check',l(water.outcome.title)),copy(l(water.objective)),
+        water.target && block('row',target(app,{id:water.target},l(water.action))),
+        log.map(item=>line('letter-clue',l(item))),clue || null)
+      body.append(card)
+    }
     if (lamp) {
       const who=lamp.target && c.sites[lamp.target]
       const next=lamp.available || !who ? null : lamp.phase==='invite' ? 'dusk' : 'dawn'

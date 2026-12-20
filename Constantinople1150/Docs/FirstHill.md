@@ -1,24 +1,21 @@
-# Primeira Colina · coordenação do mapa com o Capítulo I
+# First Hill · city and campaign handoff
 
-**20 de dezembro de 2026 · Proposta de divisão para o Mota**
+**20 December 2026** · [Hugo’s outline for the bakery on the Mese](FirstHillCampaign.md)
 
-O jogo usa um recorte da cidade em escala real. A visita à cidade inteira continua disponível em outro mapa do mesmo projeto. As duas versões partem da mesma geometria. O recorte inclui o cais de Mangana, o bairro da cripta, a praça, Santa Sofia, o palácio e o Hipódromo inteiro. O limite de 94 hectares inclui água e telhados.
+The full city and First Hill are two maps in one Unreal project. First Hill uses the city’s original scale, orientation and coordinates. Its 94 hectares include roofs and sea. It keeps the landing, burial grove, Augustaion, Hagia Sophia, palace and entire Hippodrome. Treat the landmark register as the first constraint on any new plot.
 
-| Frente | Responsável proposto | Trabalho |
+| Work | Proposed owner | Integration check |
 | --- | --- | --- |
-| Cidade | Hugo | Manter o terreno, as ruas, as fachadas, a circulação, os moradores, o ciclo do dia e os dois mapas. Abrir as bordas do jardim da cripta para as ruas vizinhas. |
-| Capítulo I | Mota | Conduzir a chegada de barco, o roteiro, as missões, o combate, os menus, os controles e os salvamentos. Definir se e quando a história usa a cripta de Mangana. |
-| Integração | Em conjunto | Testar o desembarque, o poço, a padaria, os treinos, a ida à cripta e a volta ao cais. Combinar em um commit os pontos e os atores que cada missão precisa reservar. |
+| Streets and monuments | Hugo | Keep streets connected to Mangana, replace the continuous grove wall with a garden edge, and retain the original monuments. |
+| Campaign | Mota | Keep story, quest order, encounters, menus and choices together. Identify any actors and entrances the city should reserve. |
+| Handoff | Both | Test arrival, well, bakery, practice and the return to the street. Commit changes to shared input, save or travel rules with a reproducible route. |
 
-### Pontos de encontro
+### Shared positions
 
-* A cidade mantém a origem no eixo da cúpula de Santa Sofia. Os dados estão em metros. O Unreal usa centímetros. O recorte preserva a escala, a orientação e a posição dos pontos de interação.
-* O primeiro controle do jogador em terra pode usar `FArrivalVoyage::Landing()`. No código do Capítulo I em `130fae8`, o ponto é `Shore(19.84, 41.54, ArrivalWater::Deck)`. O [passeio de Mangana](ManganaGrove.md) testa o mesmo cais e projeta os pés sobre o piso.
-* A entrada da cripta fica em `(224, -123, -12.42)`. Duas escadas descem 6,48 m. O bairro continua acessível de dia e de noite. Os moradores e as figuras noturnas são ambientação. Antes de iniciar um encontro ali, combinar como suspender e restaurar a patrulha para evitar personagens duplicados.
-* O capítulo existente no Alto Lico, as cenas e os salvamentos permanecem sob controle do capítulo. A equipe da cidade não migrou essas missões. Para preparar o próximo teste, seria útil o Mota indicar quais objetivos do capítulo precisam continuar acessíveis fora do recorte e quais podem usar pontos novos em Mangana.
+* Coordinates are metres from the axis of the dome of Hagia Sophia. Convert to centimetres once in Unreal. The boat uses `FArrivalVoyage::Landing()`, which returns `Shore(19.84, 41.54, ArrivalWater::Deck)` at Mota’s revision `871b11b`. The [Mangana walk](ManganaGrove.md) projects the same position onto the actual deck.
+* The burial lane reaches the crypt at `(224, -123, -12.42)`. Two flights descend 6.48 m. The sixteen households and night patrol use the city clock. A quest that places its own actors here must coordinate with these ambient actors.
+* The arrival and Blue Knot investigation already exercise the pier, well, bakery and training. First Hill limits this compatibility route to the bakery verdict, inventory and return to free exploration. The full map retains the Upper Lykos chapter. Save the two levels in separate directories.
 
-### Combinação dos trabalhos
+### Integration baseline
 
-A referência de campanha consultada foi `codex/chapter-one-guidance` em `130fae8`. O último ancestral comum com a cidade era `e31f383`. Há trabalho dos dois lados em `DistrictMode.cpp`, `DistrictMode.h`, `Flight.cpp`, `Guide.cpp`, `Preferences.cpp`, `Run.ps1` e `Package.ps1`. Ao integrar, conferir cada mudança nessas áreas com os testes dos dois projetos. Preservar o bloqueio de viagem durante cenas, as teclas do capítulo, o foco dos menus, os dois perfis de jogo e a verificação dos arquivos de compilação.
-
-Este primeiro registro alinha a divisão antes da entrega técnica. O passeio de Mangana em `734ec7c` ainda roda na cidade completa. O novo mapa de desenvolvimento será entregue nesta mesma linha de trabalho como `/Game/OldCity/FirstHill`. A campanha do Mota continua em sua linha de desenvolvimento até o teste conjunto.
+The first map cut was published in `537c03b` as `/Game/OldCity/FirstHill`. It integrates the chapter work from `codex/chapter-one-guidance` through `871b11b`. Both lines share `e31f383`. Preserve the chapter’s menu focus and travel locks, the city clock, F10 for the clean view and F12 for annotated photographs. On the street **B** opens training. On the open map **B** visits the pier, **Y** visits the grove and **G** visits the Hippodrome in First Hill or Galata in the full study.

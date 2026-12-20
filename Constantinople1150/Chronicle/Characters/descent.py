@@ -11,6 +11,7 @@ import numpy as np
 import forearm
 from kit import LR, Pose, angle, atelier, ease, motion, unit
 from performance import beat, expression, socket, torso
+from gaze import directed
 from presentation import finger, reach
 
 SECONDS = 4.8
@@ -104,9 +105,7 @@ def pose(o,sample):
             grip = guide+brake*down
             grip[0] += (.224-.224*change) + .029*active*(.5+.5*cos(cycle))**2
             feed(p,s,g,grip,down,1.-change+.69*active*(.5+.5*cos(cycle)))
-    expression(p,o.name,phase,'lower_tablet')
-    for s,g in LR:
-        p.bone('globe'+s,angle(.98*g+.43*draw) @ angle(-6.13-2.45*lean,'X'))
+    expression(p,o.name,phase,'lower_tablet',directed(.43*draw,-6.13-2.45*lean,.98))
     return atelier.garment(p,phase,idle=True).solve()
 
 

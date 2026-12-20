@@ -20,6 +20,7 @@ from gltf import xyz
 from kit import LR, Pose, angle, atelier, ease, motion, unit
 import packet
 from performance import beat, descendants, expression, torso
+from gaze import directed
 import post
 
 
@@ -161,13 +162,12 @@ def settle(o,t):
           mix(shift,np.array([.011,.013,-.025]),final),
           mix(np.asarray(glance),np.array([0.,-17.55]),final))
     charge.support(o,p,[.051,-.051,0.,0.,0.,0.],[.112,-.112])
-    expression(p,o.name,part,'lift_letter')
+    eye = (-16.2+4.36*advance(3.72,4.56,t))*(1.-final)
+    expression(p,o.name,part,'lift_letter',directed(.53*draw,eye))
     for s,g in LR:
         sweep = mix(10.6+g*draw,6.,final)
         rise = mix(6.2,1.91,final)
         p.bone('clavicle'+s,angle(g*sweep)@angle(-g*rise,'Y'))
-        eye = (-16.2+4.36*advance(3.72,4.56,t))*(1.-final)
-        p.bone('globe'+s,angle(1.21*g+.53*draw)@angle(eye,'X'))
     return p
 
 

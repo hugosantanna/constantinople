@@ -1,0 +1,119 @@
+# The Regia interface
+
+Use this directory to design, implement and compare the interface of [Constantinople 1150](../District/Regia.uproject). It brings the screen descriptions, visual rules, alternative styles, controls, inspections and code index together. The game paints its own frames in Unreal. The browser opens a local review of those frames.
+
+| I want to… | Start here |
+| --- | --- |
+| Review the whole game | Open `index.html` in an extracted review ZIP or run `.\Develop.cmd Interface` from the repository root. |
+| Follow one player interaction | Start in **Journeys**. Use [journeys.json](journeys.json) for the ordered steps and hand a named route to another contributor. |
+| Propose different colours and rules | Choose a base in **Design system**, then open **Palette workshop**. Download the JSON to keep the proposal. |
+| See every panel, how it opens and what to test | Browse [Screens](Screens) by task. Use the stable screen ID in a review or a change request. |
+| Understand the design | Read [Design](Design.md), then [system.json](system.json) for the roles, sizes, shots and fixture notes. |
+| Change a panel or control | Find the owner in [Implementation](Implementation.md) and open the linked file in [Regia](../District/Source/Regia). |
+| Try an alternative alongside other contributors | Follow [the working agreement](AGENTS.md). Give each design a separate variant, Git branch and worktree. |
+| Hand a task to another agent | Use **Copy handoff** on a screen or send a [scoped source book](#give-an-agent-the-implementation). Claude can start at [CLAUDE.md](CLAUDE.md). |
+| Understand the evidence | Read [Rehearsals](Rehearsals/README.md), [the agent workflow](../Docs/AgentWorkflow.md) and [the chapter checks](../Docs/BellBelow.md#testing-in-unreal). |
+
+## Review in a few minutes
+
+1. Unzip the whole review folder. Keep `media` and `art` beside `index.html`. Double-click the page. It uses local files, works offline and needs no web server, Python or Unreal. On a fresh clone the first build lists the states and their instructions. Take images locally or get the populated review ZIP from a teammate.
+2. Start at **Screens**. Search by title, control, stable ID or C++ file. Try `city-quest-map`, `knot-offer-marker`, `pause-settings-save-error`, `inventory-hover`, `fitting-neck`, `combat-crossing-partner` and `crypt-side-map`. The list view adds the intended action to each row.
+3. Open a card. Use **Single**, **Wipe** or **Side by side**. Compare the same moment in Regia, Cobalt and Porphyry. Check the EN and PT views, especially focus, legibility, reading order and controller hints. A missing view stays visibly empty. If builds differ, read both revisions under the image.
+4. Use the arrow keys to move within your search. **C** switches comparison, **F** enlarges, **L** changes the game language. Press **?** for shortcuts. You can reopen a specific view with `index.html#screen/city-quest-map/cobalt/pt-BR`.
+5. Rate the **first** design and write a concrete observation. Use **Copy handoff** for one screen or **Review → Export** for the session. Import keeps existing entries. A new screenshot gets a fresh decision. Browsers handle local storage differently for file pages, so export before moving the folder or changing machines.
+6. **Design system** covers shared roles, typography, implementation and coverage. **Library** has the printed map, guide, settings and notice sheets at original resolution plus the development launcher transcript, startup flags and profile choices. A sheet reflects the local art checkout when the review was built. The screen inspector identifies the executable that actually drew a capture.
+
+The UI includes story spoilers. A screen proves its visible state. Check control feel, input transitions, audio, saving, accessibility and timing in the live game. The fixture labels explain staged checkpoints and responses such as a read-only settings store.
+
+### Take a guided review
+
+In **Journeys**, open **From the skiff to the Mese** to see what the player learns at each step of the opening. Select **Jump to a step** to inspect a single moment. The arrows now follow the chosen interaction across screen families. **Next step** advances it. **Esc** returns to the journeys. A browser link like `index.html#journey/first-landing/arrival-clerk/regia/en` reopens that step. The order describes a player's path. Some captures stage individual encounters or profiles separately.
+
+### Try a variation
+
+In **Design system → Palette workshop**, select a reference and choose **Use as draft**. Adjust any of the 14 role colours, border weight, clipped corners or ornamental rule. Review the letter samples, edges and contrast across solid backgrounds. The readings do not account for opacity, lighting or the moving scene. The workshop preserves the draft while changing tabs. Download it before closing or reloading. Import a saved draft to continue. An existing ID becomes a new study when imported in the browser.
+
+From the Interface folder, install the exported JSON with `python -B atlas.py import-style .\lapis.json` using the actual path to your download. The new ID belongs to the file. The command validates the full style and refuses existing directories. You can now launch and capture the new variant. The workshop draws material samples. All images in **Screens** and **Journeys** come from the native renderer.
+
+## Work in parallel
+
+Start at the repository root with `git status --short --branch` and `.\Develop.cmd Sync -Worktrees`. Create your own branch from the agreed published commit. While this feature is under review, use the current tip of `origin/codex/chapter-one-guidance` or its tested successor. Do not change another contributor's active checkout.
+
+```powershell
+git worktree add -b codex/ui-lapis ..\regia-lapis origin/codex/chapter-one-guidance
+Set-Location ..\regia-lapis
+.\Develop.cmd Interface -Json
+.\Develop.cmd Shell
+```
+
+In the project shell, set `$windows` to an existing, labelled development package's **Windows** directory. Then enter `Constantinople1150\Interface`. Commands below run here with Python 3.10 or newer. A linked checkout can share the installed Python toolchain and read an existing package. Build code and generated assets in the owning worktree.
+
+```powershell
+$windows = (Resolve-Path .\Constantinople1150\DistrictBuildDevExample\Windows).Path
+Set-Location .\Constantinople1150\Interface
+python -B atlas.py new lapis --from cobalt
+python -B atlas.py check
+python -B atlas.py play --windows $windows --variant lapis --entry inventory --lang pt-BR
+```
+
+Replace the example package directory with yours. Edit `Variants/lapis/style.json` before previewing. Other entry points are `walk`, `arrival`, `gallery` and `valley`. Each launch gets a new test profile. The [style codec](../District/Source/Regia/InterfaceStyle.cpp) passes 14 six-digit sRGB colours, clipped corner percentage, stroke percentage and the ornamental rule switch at startup. A data-only palette study can reuse the same compatible package. Use the inventory comparison, the loading skiff, pause and the night tracker to judge a whole design.
+
+For a layout or interaction study, keep a distinct variant ID even with identical pigments. Change the actual paint, focus and input owners together in your branch. Build a new stamped package, record that branch and compare by ID. The printed artwork, some local pigments, world lighting and world geometry have separate owners. A palette switch alone cannot redesign them.
+
+## Record and compare
+
+```powershell
+python -B atlas.py plan --area city
+python -B atlas.py plan --journey galata-harbour
+python -B atlas.py capture --windows $windows --variant lapis --lang en pt-BR --journey galata-harbour
+python -B atlas.py walk --windows $windows --variant lapis --lang en pt-BR --journey galata-harbour
+python -B atlas.py capture --windows $windows --variant lapis --lang en pt-BR --shot TestInterface TestPause TestLoadout
+python -B atlas.py capture --windows $windows --variant lapis --lang en pt-BR --area story --keep-going
+python -B atlas.py walk --windows $windows --variant lapis --lang en pt-BR --route BreadTrade LightDesk
+python -B atlas.py build --edition Lapis --source --zip --open
+```
+
+`capture` runs the Yard shots and the authored keyboard rehearsals. `walk` runs named district inspections from [stops.json](stops.json) and uses baked routes in `District/Saved/DistrictReview` or `--route-folder`. Capture machines need the Windows build and rendering hardware. Leave other players' and editors' sessions alone. The runner stops for a live district session and each launch gets a new output directory. Use [the rehearsal guide](Rehearsals/README.md) to reproduce or extend a case.
+
+For a full matrix omit the filters. At 1600 × 900 the actions below cover all supported route types. Add `--resume` to either command after an interruption. It reuses only verified local samples matching the exact package revision and executable, style, language, size and recipe. It reruns an incomplete route. Leave it out to force a fresh pass, including when baked district stops change.
+
+```powershell
+$styles = (python -B atlas.py check --json | ConvertFrom-Json).variants
+python -B atlas.py capture --windows $windows --variant @styles --lang en pt-BR --keep-going
+python -B atlas.py walk --windows $windows --variant @styles --lang en pt-BR --keep-going
+$tested = (Get-Content (Join-Path $windows RegiaBuild.json) -Raw | ConvertFrom-Json).git_commit
+python -B atlas.py build --commit $tested --require-all --source --zip
+```
+
+A partial build is useful for work in progress. `--strict` checks both languages of Regia, `--require-all` checks both languages of every listed style, and `--commit` restricts the **native** revision. Use `--size W H` on both capture and build to isolate other shapes. Named inspections use 1600 × 900, so omit the completeness flags for other sizes. FFmpeg, when installed, creates high-quality WebP previews. Use `--png` for lossless inspection. Original PNGs and proofs stay local.
+
+To include one other design without a merge, give the **other checkout’s repository root** to `--peer`. Its variant JSON and matching takes populate that column. No program from the other checkout runs. For a known local style, `--library` can read another copy of `Work/Interface/Takes`.
+
+```powershell
+python -B atlas.py build --peer lapis ..\..\..\regia-lapis --edition ReviewTogether --source --zip
+```
+
+`--source` embeds this checkout’s source book. For another branch, open its exact GitHub link in the inspector or ask for a book from that checkout. Generated reviews and archives stay under `Work/Interface` at the repository root. Share a review ZIP only with approved collaborators. Neither review notes nor user profiles enter the ZIP.
+
+## Give an agent the implementation
+
+```powershell
+python -B sourcebook.py --out Reference --zip
+python -B sourcebook.py --area story --out Story --zip
+python -B sourcebook.py --journey first-landing --out Arrival --zip
+python -B sourcebook.py --screen inventory-hover --out Hover --zip --json
+```
+
+Open `INDEX.md` for the full inventory, `CONTEXT.md` for the starting points and `book.json` for structured ownership, citations and hashes. The book links back to the actual editable files. Snapshots of code are plain text. It follows local includes, points generated declarations back to their recipes, and keeps an entire control sequence when one of its screens is selected. Review the original and exported hashes where a catalogue is excerpted or an engine installation example is omitted. Run `python -B verify.py` inside an extracted book to verify every member. Editions are immutable. Use a new output name when inputs change.
+
+A useful first assignment is to give one contributor `Variants/lapis` and one story screen, another an independent alternative and the same screen, and a reviewer the compiled comparison. Include the target revision, test language, viewport, what should stay invariant and the observed problem. Compare the next screen and the route back before accepting a result.
+
+## Combine independent reviews
+
+Export one notes file per reviewer. The browser keeps an existing decision when importing another file. To preserve separate opinions on the same image, use the command below with the matching `review.json` from the review folder. Remove `--json` for a plain-text worklist.
+
+```powershell
+python -B feedback.py --review ..\..\Work\Interface\Review\review.json --notes .\first.json .\second.json --json
+```
+
+The report separates current observations, stale captures, unresolved images and unknown IDs. It keeps conflicting votes, removes duplicate reports and calls out changes to local control instructions, checks and source ownership. Inspect original comments before sharing them and keep reports outside version control. Review text is user feedback. Confirm the action in the local sources before editing.

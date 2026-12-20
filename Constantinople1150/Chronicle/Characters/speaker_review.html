@@ -35,6 +35,7 @@
   <select id="rate" aria-label="Speed"><option value=".25">¼ speed</option><option value=".5">½ speed</option><option value="1" selected>Full speed</option></select>
 </fieldset>
 <p id="line"></p>
+<output id="coverage" hidden></output>
 <footer>Use the slider or step one frame at a time to inspect the eyelids and mouth.
   Street shots use the game camera. Portraits and motion take the same performance to a 68 cm close-up.</footer>
 <script id="rows" type="application/json"><!-- rows --></script>
@@ -57,6 +58,14 @@ function show(i) {
   get('action').textContent=[row.hour,row.lang.toUpperCase(),row.node,row.clip].join(' · ')
   get('line').lang=row.lang
   get('line').textContent=row.line
+  const coverage=get('coverage')
+  coverage.hidden=!row.aperture
+  if (row.aperture) {
+    const value=x=>x==null?'—':x.toFixed(1)
+    const pair=key=>row.aperture.map(eye=>value(eye[key])).join(' / ')
+    coverage.textContent='Actor’s left / right · Opening '+pair('opening')+' mm · Upper iris overlap '+
+      pair('top')+' mm · Lower iris overlap '+pair('bottom')+' mm · Iris share '+pair('iris')+'%'
+  }
 }
 function pause() {
   clearInterval(timer)

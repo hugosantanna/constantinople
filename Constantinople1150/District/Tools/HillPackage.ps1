@@ -9,7 +9,7 @@ function New-FirstHillPackageSource {
     $ErrorActionPreference='Stop'
     # A private cook must stay outside all folders robocopy traverses.
     $target=[IO.Path]::GetFullPath($Destination).TrimEnd('\')+'\'
-    foreach($dir in 'Build','Config','Source','Binaries','Content'){
+    foreach($dir in 'Build','Config','Source','Binaries','Content','Art/Reference/Fonts'){
         $tree=[IO.Path]::GetFullPath((Join-Path $Source $dir)).TrimEnd('\')+'\'
         if($target.StartsWith($tree,[StringComparison]::OrdinalIgnoreCase)){
             throw "Choose a CampaignRoot outside $tree"
@@ -43,6 +43,8 @@ function New-FirstHillPackageSource {
     }
     Copy-Item -LiteralPath (Join-Path $Source 'Regia.uproject') -Destination $dest
     foreach($dir in 'Build','Config','Source'){Copy-HillDirectory $dir}
+    # Regia.Build.cs stages both variable faces and their SIL notices as UFS.
+    Copy-HillDirectory 'Art/Reference/Fonts'
     Copy-HillDirectory 'Binaries' @('Regia-Win64-Shipping.*')
     # The full map and the full-size plan pages have their own distribution.
     # Exclude local, unregistered sounds from DirectoriesToAlwaysCook.

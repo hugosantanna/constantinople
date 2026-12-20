@@ -6,8 +6,15 @@ from sight import *
 import cv2
 cv2.setNumThreads(2)
 from street import MILION,ANGLE
-from palacewalk import raised_floors
 from headland_plan import datum
+from palacewalk import raised_floors
+
+
+def survey_level(x,y):
+    # The headland rises north of the church and descends toward the sea.
+    # Senate steps and the palace dais sit on separate, southern ground.
+    return datum(x,y)+raised_floors(x,y)
+
 def topology(road=False,unit=.1275,manifest=None):
     probe=Probe(visual=False,manifest=manifest)
     x0,x1,y0,y1=(-189.,37.,-93.,77.) if road else (-325.,515.,-480.,268.)
@@ -25,7 +32,7 @@ def topology(road=False,unit=.1275,manifest=None):
     for j in range(0,h,96):
         t,u=np.mgrid[j:min(j+96,h),:w]
         x,y=world(u,t)
-        level=datum(x,y)+raised_floors(x,y)
+        level=survey_level(x,y)
         o=np.stack([x,y,level+1.367],axis=2)
         dep,index,N=probe.cast(o,[0.,0.,-1.],True)
         z=1.367-dep  # relative to the local street datum
@@ -45,7 +52,7 @@ def topology(road=False,unit=.1275,manifest=None):
     for j in range(0,h,101):
         t,u=np.mgrid[j:min(j+101,h),:w]
         x,y=world(u,t)
-        level=datum(x,y)+raised_floors(x,y)
+        level=survey_level(x,y)
         field[j:j+len(t)]+=level
         o=np.stack([x,y,level+.466],axis=2)
         for d in ([c,s,0.],[-s,c,0.]):

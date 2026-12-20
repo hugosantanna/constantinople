@@ -1,4 +1,5 @@
 #include "HarbourWater.h"
+#include "ArrivalVoyage.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/StaticMesh.h"
@@ -330,12 +331,26 @@ void FHarbourWater::AdvanceBoat(int32 Index,bool InRange,float Dt)
     B.PeakSpeed=FMath::Max(B.PeakSpeed,Hull->GetPhysicsLinearVelocity().Size());
 }
 
+void FHarbourWater::Moor(FArrivalVoyage&& Skiff)
+{
+    if(Moored)Moored->Release();
+    Moored=MakeShared<FArrivalVoyage>(MoveTemp(Skiff));
+    Moored->SetTime(FArrivalVoyage::Duration,this);
+    Moored->TieUp();
+}
+
+bool FHarbourWater::HasPassengerSkiff() const
+{
+    return Moored&&Moored->AtBerth();
+}
+
 void FHarbourWater::Advance(UWorld* World,const FVector& Listener,float Dt)
 {
     Seconds=World->GetTimeSeconds();
     const FVector2D L=Strait::Coordinates(Listener);
     InBasin=FMath::Abs(L.X)<111.&&L.Y>-17.&&L.Y<148.;
     Basin.Advance(InBasin,Dt,[this](const FVector& Where){return Level(Where);});
+    if(InBasin&&Moored)Moored->SetTime(FArrivalVoyage::Duration,this);
     for(int32 I=0;I<UE_ARRAY_COUNT(Boats);++I)
     {
         auto& B=Boats[I];

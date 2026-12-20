@@ -121,6 +121,9 @@ UCLASS()
 class APassers : public AActor
 {
     GENERATED_BODY()
+    friend struct FYardArms;
+    friend struct FArrivalScribe;
+    friend struct FValleyHomes;
 public:
     APassers();
     UFUNCTION(BlueprintCallable, Category="Residents")
@@ -138,7 +141,9 @@ public:
     void MarkCrowdStop(const FString& Label){if(bAudit)TraceStop=Label;}
     bool FlushCrowdTrace(const FString& Directory);
     void LookForNeighbour(AVisitor* Pawn,APlayerController* PC,ADistrictMode* Mode);
-    bool Greet(bool Pad);
+    bool Greet(bool Pad,FName* Identity=nullptr);
+    void EndGreeting();
+    bool StoryTarget(bool AtCounter,bool Evening,FVector& Above,bool& Person)const;
     bool Greeting(FString& Label,FString& Answer,bool PT,bool& Pad) const;
     bool Counter(FVector& Site,FVector& Forward) const;
     bool Ready() const;
@@ -147,7 +152,8 @@ public:
     double GripMiss=-1.;
     int32 GripPoses=0;
     double ClearCamera(const FVector& Pivot,const FVector& Target,double MaxReach) const;
-    void ShowTraveller(bool Show);
+    void ShowTraveller(bool Show,bool OutfitView=true);
+    int32 StreetPieces()const;
     bool TorchInHand()const {return Traveller.bLit;}
     int32 OvenTrips=0,WindowTrips=0;
     float OvenTravel=0.f;
@@ -184,6 +190,7 @@ private:
     int32 GroveMaxHome=0,GroveMaxStreet=0,GroveMaxVault=0,GroveMistakes=0;
     TArray<FRegiaRig> Rigs;
     FNeighbour Traveller;
+    TSharedPtr<struct FStreetKit> StreetKit;
     FName CarryKind;
     float CarryBlend=0.f;
     FVector CarryCenter=FVector::ZeroVector,CarryExtent=FVector::ZeroVector;
@@ -237,10 +244,12 @@ private:
     float TraceClock=0.f,NextTrace=0.f;
     bool bTraceStarted=false,bTraceFailed=false;
     int32 Focus=INDEX_NONE,Speaker=INDEX_NONE;
+    TMap<int32,int32> Greetings;
+    FString ReplyEN,ReplyPT;
+    float ReplyTime=0.f;
     bool bUsedPad=false;
     void Routine(FNeighbour& N,const FVector& Walker,bool Evening,float Dt);
     void Arrive(FNeighbour& N);
-    void Describe(const FNeighbour& N,FString& Reply,bool PT)const;
     // One turn and cooldown per courtyard. Only the well track crosses
     // the raised repairs along the old shop fronts.
     struct FTagGame

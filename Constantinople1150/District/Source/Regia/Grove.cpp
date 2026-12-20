@@ -45,7 +45,7 @@ void ADistrictMode::PrepareGrove()
     bGrovePier=AllowEntry&&FParse::Param(FCommandLine::Get(),TEXT("ManganaPier"));
     bGroveStart=AllowEntry&&!bGrovePier&&(FParse::Param(FCommandLine::Get(),TEXT("ManganaGrove"))||
                  FParse::Param(FCommandLine::Get(),TEXT("GroveNight")));
-    if(bFirstHill&&!bInspect&&!bHippodromeStart&&!bGroveStart)bGrovePier=true;
+    if(bFirstHill&&!bInspect&&!bFilm&&!bHippodromeStart&&!bGroveStart)bGrovePier=true;
     static const FName PartTags[]={TEXT("GroveLatch"),TEXT("ManganaSling"),TEXT("ManganaCable"),
                               TEXT("BlachernaiSling"),TEXT("BlachernaiCable"),
                               TEXT("HillShutterL"),TEXT("HillShutterR")};

@@ -363,18 +363,27 @@ def help_card(pt):
     g=Canvas(986,956)
     g.rect(12,12,962,932,'#102326f5')
     g.rect(24,24,938,908,None,'#846844',1)
-    g.text('CONSTANTINOPLA   /   1150' if pt else 'CONSTANTINOPLE   /   1150',74,84,22,GOLD,weight=620,tracking=3.5)
-    g.text('Explorar Santa Sofia' if pt else 'Explore Hagia Sophia',72,143,57,IVORY,'title',610)
-    g.key('T',461,84,32)
-    g.text('Tocha' if pt else 'Torch',506,84,23,MUTED,weight=510)
-    g.key('Shift + L',598,84,32)
-    g.text('Pausar o tempo' if pt else 'Pause time',733,84,23,MUTED,weight=510)
-    g.key('U',684,145,32)
-    g.text('Ritmo do céu' if pt else 'Cycle speed',729,145,23,MUTED,weight=510)
+    heading=g.text('CONSTANTINOPLA   /   1150' if pt else 'CONSTANTINOPLE   /   1150',
+                   74,84,20,GOLD,weight=620,tracking=2.1)
+    assert 74+heading<389
+    title=g.text('Explorar a cidade' if pt else 'Explore the city',72,143,54,IVORY,'title',610)
+    assert 72+title<505
+    g.key('T',403,84,30)
+    g.text('Tocha' if pt else 'Torch',445,84,21,MUTED,weight=510)
+    g.key('Shift + L',514,84,30)
+    g.text('Pausar' if pt else 'Pause time',637,84,21,MUTED,weight=510)
+    g.key('U',751,84,30)
+    g.text('Ritmo do céu' if pt else 'Sky speed',790,84,21,MUTED,weight=510)
+    g.key('B',535,143,32)
+    yard=g.text('Pátio de Bronze' if pt else 'Bronze Yard',581,142,23,LIGHT,weight=560)
+    assert 581+yard<749
+    g.key('J',764,143,32)
+    journal=g.text('Diário' if pt else 'Journal',810,142,23,LIGHT,weight=560)
+    assert 810+journal<927
     g.rule(201,74,837)
     entries=[
         [('W A S D','Walk','Andar'),('Mouse','Look around','Olhar ao redor'),('Shift','Run','Correr'),('Ctrl','Walk slowly','Andar devagar'),('RMB','Hold + wheel to zoom','Segure e role p/ zoom'),('R','Return to start','Voltar ao início')],
-        [('M','District map','Mapa do bairro'),('0 – 9','Travel on the map','Viajar pelo mapa'),('L','Change time of day','Mudar a hora'),('Tab','Hide guides','Ocultar texto'),('P','Português','English'),('Esc','Back or quit','Voltar ou sair')]]
+        [('M','District map','Mapa do bairro'),('0–9, B','Travel on the map','Viajar pelo mapa'),('L','Change time of day','Mudar a hora'),('Tab','Campaign book','Campanha'),('P','Português','English'),('Esc','Back or pause','Voltar ou pausar')]]
     for i,group in enumerate(entries):
         for j,(key,en,br) in enumerate(group):
             x=74+i*438;y=253+j*60
@@ -393,12 +402,11 @@ def help_card(pt):
                           (74,824,'I','Examine bread','Examinar pão'),(512,824,'F','Eat while holding','Comer o pão na mão')]:
         w=g.key(key,x,y,35)
         g.text(br if pt else en,x+w+18,y,26,IVORY)
-    g.key('H',74,879,33)
-    g.text('Voltar à rua' if pt else 'Resume walk',122,878,24,MUTED)
-    g.key('F3',386,879,33)
-    g.text('Estudo de luz' if pt else 'Light study',443,878,24,MUTED)
-    g.key('F4',675,879,33)
-    g.text('Mosaicos' if pt else 'Mosaic credits',732,878,24,MUTED)
+    for x,end,key,en,br in [(74,238,'H','Resume','Voltar'),(238,479,'F10','Hide guides','Ocultar texto'),
+                            (479,702,'F3','Light study','Estudo de luz'),(702,940,'F4','Mosaic credits','Mosaicos')]:
+        w=g.key(key,x,879,33)
+        label=g.text(br if pt else en,x+w+12,878,23,MUTED)
+        assert x+w+12+label<end-8,(key,x+w+12+label)
     g.save('KeysPT' if pt else 'KeysEN')
 def credits(pt):
     g=Canvas(986,956)
@@ -442,7 +450,7 @@ def options(pt):
     g.text('CONSTANTINOPLA   /   1150' if pt else 'CONSTANTINOPLE   /   1150',64,76,21,GOLD,weight=620,tracking=3.4)
     g.text('Opções' if pt else 'Settings',62,137,58,IVORY,'title',615)
     g.rule(192,64,652)
-    labels=[('Field of view','Campo de visão'),('Look sensitivity','Sensibilidade'),('Brightness','Brilho'),
+    labels=[('Field of view','Campo de visão'),('Key and stick look speed','Giro por tecla e analógico'),('Brightness','Brilho'),
             ('Sound volume','Volume'),('Render scale','Resolução interna'),('Sharpness','Nitidez'),('Frame limit','Limite de quadros')]
     for i,pair in enumerate(labels):
         y=238+i*64
@@ -456,8 +464,9 @@ def options(pt):
           (64,775,'R','Reset settings','Restaurar padrão'),(397,775,'O','Resume walk','Voltar à rua')]
     for x,y,key,en,br in keys:
         g.key(key,x,y,35);g.text(br if pt else en,x+79,y,25,IVORY)
-    g.text('A imagem muda ao ajustar. As opções são salvas.' if pt else
-           'Changes appear as you adjust them and are saved.',64,844,24,MUTED)
+    tip=g.text('Ajuste o mouse no menu de pausa (Esc).' if pt else
+               'Adjust the mouse in the pause menu (Esc).',64,844,24,MUTED)
+    assert tip<652
     g.save('OptionsPT' if pt else 'OptionsEN')
 def value_labels():
     values=[['65°','72°','78°','82°','86°','90°','96°','103°'],

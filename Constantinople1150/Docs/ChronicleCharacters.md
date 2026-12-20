@@ -87,6 +87,10 @@ The [shape check](../Chronicle/Characters/check_faces.py) reverses the displacem
 
 [conversation.py](../Chronicle/Characters/conversation.py) sets each adult's resting aperture, glances, stronger side and two blinks per listening and speaking loop. Read `clips.talk.blinks` in seconds before the delivery tempo is applied. Both eyes meet on the same beat. The upper lids start and reopen a few milliseconds apart. The dialogue player can retarget the eyes to the listener and articulate the mouth in either language over the baked brow, cheek and lip corners.
 
+Actors with `gaze.version` 1 use [gaze.py](../Chronicle/Characters/gaze.py). The default listening distance is 2.20 m. Each eye turns in by the angle determined by half the actual spacing between the globes. When reading a letter or weighing a purse, use `aim_at` with the real position of the held object. A shared yaw offset on both eyes made a near object look distant. Reversing the signed offsets sent the pupils apart. As the sightline dips, the upper lid rolls down over the eye. It rises more slowly on an upward glance and stops following the gaze once the lids meet.
+
+[complexion.py](../Chronicle/Characters/complexion.py) estimates the centre of the visible opening from each fitted pair of eyelids. The iris and two unequal catchlights rotate together on the existing globe. The limbus blends into the whites over the next rings of the mesh. Keep both reflection details subtle enough for the moving light in the scene to be visible. The same module samples the district's wrinkle chart over each vertex's projected area. A single sample on a broad cheek triangle had turned tiny freckles into long, red marks.
+
 Capture a reference before changing the recipe. After the rebuild, compare identical story times in a local viewer. Each capture needs the complete character library, the district and a local Chrome installation.
 
 ```powershell
@@ -94,11 +98,14 @@ $cast = "Constantinople1150/Chronicle/Characters"
 $qa = "Work/Characters/QA"
 .\.venv\Scripts\python.exe "$cast/speaker_review.py" --output "$qa/first" --motion 2.16 anna leon
 # Rebuild the trial library in a separate folder, then compare.
-.\.venv\Scripts\python.exe "$cast/speaker_review.py" --library Work/Characters/Versions/trial --output "$qa/second" --reference "$qa/first" --motion 2.16 anna leon
+.\.venv\Scripts\python.exe "$cast/speaker_review.py" --library Work/Characters/Versions/trial --output "$qa/second" --reference "$qa/first" --motion 2.16 --gaze anna leon
+.\.venv\Scripts\python.exe "$cast/check_gaze.py" --folder Work/Characters/Versions/trial
 Invoke-Item "$qa/second/index.html"
 ```
 
 Use **street** to check the framing that players see. **Portrait** brings the same performance to 68 cm. **Motion** captures the opening English line at 25 fps by default. Step through the eyelid closing, contact and return. The two lines use the dawn bakery and evening exchange. The Portuguese object scenes check facial delivery while the hands hold the loaf and the torn tape. Each report saves the lines, clip IDs, facial samples, actor hashes and timestamps locally. Compare only runs with matching lines, resolution, profile and timing.
+
+`--gaze` samples the final skinned face from the game camera, including the live listener or object tracking. Read the actor’s left eye first. **Opening** measures the tallest visible part of the eye. The two **overlap** values show how far the upper and lower lids cover the iris near the pupil centre. A negative number means a strip of white is visible there. **Iris share** gives the fraction of the opening covered by iris and pupil. The mesh is sampled in pattern millimetres at 0.2 mm intervals. Missing readings during closure are expected. The separate [gaze check](../Chronicle/Characters/check_gaze.py) tests the exported poses. Supply `--baseline` with an otherwise identical library to compare the motion of every other bone and socket.
 
 Anna, Irene and Leon turn through the chest and raise a shoulder before presenting an open palm. A narrow stance looked relaxed in a headshot but put fingertips inside the hip bag and through Leon's sash. Bringing the forearm forward as the hand settles keeps the lower arm close. For a point, curl each finger relative to its preceding joint. Interpolating the total bend as a single wrist rotation can reverse the little finger midway through the movement.
 

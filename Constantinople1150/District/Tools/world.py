@@ -64,6 +64,7 @@ def mangana_grove():
 def world():
     from dwellings import build_streets
     from headland import headland
+    from porter_court import court_walks
     from shore import build as coast
     from galata import galata
     from district_land import build as peninsula
@@ -128,6 +129,7 @@ def world():
             continue
         zone(*tasks)
         savepoint(key)
+    court_walks()
     from square import furniture
     furniture()
     from wearing import street_finish

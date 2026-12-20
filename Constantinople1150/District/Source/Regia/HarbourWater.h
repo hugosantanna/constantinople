@@ -5,6 +5,7 @@
 class UWorld;
 class UMaterialInstanceDynamic;
 class UStaticMeshComponent;
+struct FArrivalVoyage;
 
 // Per-prop immersion survives contact changes until the shop is reset.
 struct FImmersion
@@ -26,6 +27,9 @@ class FHarbourWater
 public:
     void Discover(UWorld* World,UInstancedStaticMeshComponent* Spray,const TArray<FVector>& Breakers);
     void Advance(UWorld* World,const FVector& Listener,float Dt);
+    void ArrivalWake(float Elapsed,float Dt);
+    void Moor(FArrivalVoyage&& Skiff);
+    bool HasPassengerSkiff() const;
     bool Immerse(UStaticMeshComponent* Body,FName Surface,FName Kind,float Mass,float Dt,FImmersion& State);
     bool NearWater(const FVector& At) const;
     double Level(const FVector& P) const;
@@ -35,6 +39,7 @@ public:
     bool HasSurface() const {return Sea.IsValid();}
     int32 Entries=0,Sunken=0,WakeSignals=0;
 private:
+    TSharedPtr<FArrivalVoyage> Moored;
     struct FBoat
     {
         TWeakObjectPtr<UStaticMeshComponent> Hull;

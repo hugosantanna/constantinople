@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import time
 
 for variable in ('OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS', 'OMP_NUM_THREADS'):
     os.environ.setdefault(variable, '1')
@@ -77,7 +78,16 @@ def export_bytes(path: Path, payload: bytes):
         return
     dest = path.with_suffix(path.suffix + f'.{os.getpid()}.part')
     dest.write_bytes(payload)
-    dest.replace(path)
+    # A browser preview on Windows can briefly hold the old model open.
+    # Retry the atomic swap, never truncate the file the browser is reading.
+    for attempt in range(10):
+        try:
+            dest.replace(path)
+            return
+        except PermissionError as error:
+            if getattr(error, 'winerror', None) not in (5, 32) or attempt == 9:
+                raise
+            time.sleep(min(.04 * 2**attempt, .5))
 
 def export_json(path: Path, value):
     export_bytes(path, (json.dumps(value, ensure_ascii=False, allow_nan=False, indent=2) + '\n').encode('utf8'))

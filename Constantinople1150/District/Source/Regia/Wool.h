@@ -38,7 +38,7 @@ struct Body
             balls[n++]={Mix(a,b,w),r0+w*(r1-r0)};
         }
     }
-    explicit Body(const Point* a)
+    explicit Body(const Point* a,const Point* hem=nullptr)
     {
         Tube(a[Pelvis],a[Chest],19.4f,15.4f,5);
         Tube(a[Chest],a[Neck],15.7f,11.6f,7);
@@ -50,6 +50,15 @@ struct Body
             Tube(b[WristL],Mix(b[WristL],b[KnucklesL],1.34f),7.8f,7.6f,4);
             Tube(b[HipL],b[KneeL],14.6f,11.5f,9);
             Tube(b[KneeL],b[AnkleL],10.7f,7.2f,8);
+        }
+        if(hem)
+        {
+            // Cover the flared skirt between waist and hem, including
+            // the span between the legs. Adds 38 balls to the usual 98.
+            for(int i=0;i<3;++i)
+                Tube(Mix(a[Pelvis],hem[i],.4f),hem[i],10.f,10.f,7);
+            for(int i=0;i<2;++i)
+                Tube(hem[i],hem[i+1],10.f,10.f,6);
         }
     }
     float Back(Point p)const
@@ -94,12 +103,15 @@ struct Mantle
     // The incoming displacement and yaw carry the previous frame into
     // the current body basis. Abrupt warps reset both the grid and velocity.
     void Step(const Point* target,const Point* body,Point shift,float yaw,
-              float dt,float run,Point breeze)
+              float dt,float run,Point breeze,const Point* hem=nullptr)
     {
         const bool reset=!ready||dt>.12f||dt<=0.f||shift.Size2()>75.f*75.f||std::abs(yaw)>1.33f;
         const int steps=reset?1:int(std::ceil(dt*100.f));
         const float h=reset?.01f:dt/steps;
-        const Body proxy(body);
+        const Body proxy(body,hem);
+        // Allow the surrounding knots to follow a lifted hem backwards.
+        // The forward limit still keeps the lining close to the body.
+        const float trail=hem?24.f:8.7f;
         const float s=std::sin(yaw),c=std::cos(yaw);
         auto turn=[&](Point a)->Point{return {c*a.x-s*a.y,s*a.x+c*a.y,a.z};};
         for(int i=0;i<Count;++i)
@@ -127,7 +139,10 @@ struct Mantle
                 vel[i]=(vel[i]+(spring+(g+breeze)*free)*h)*(1.f/(1.f+10.7f*h));
                 pos[i]=pos[i]+vel[i]*h;
             }
-            for(int pass=0;pass<4;++pass)
+            // A warp can put a raised skirt inside the rest grid. Settle
+            // its neighbours on that frame before carrying velocity.
+            const int passes=reset&&hem?16:4;
+            for(int pass=0;pass<passes;++pass)
             {
                 for(int id=0;id<Count;++id)
                 {
@@ -147,12 +162,12 @@ struct Mantle
                     const float w=Mobility(i);
                     Point d=pos[i]-rest[i];
                     d.x=Limit(d.x,1.25f*w+8.1f*w*w);
-                    d.y=Limit(d.y,2.f+8.7f*w);
+                    d.y=Min(2.f+8.7f*w,Max(d.y,-2.f-trail*w));
                     d.z=Limit(d.z,.77f*w+4.9f*w*w);
                     pos[i]=rest[i]+d;
                     // Do not let the fabric overtake its own upper edge.
                     pos[i].z=Min(pos[i].z,pos[i-Width].z-.75f);
-                    if(pass==1||pass==3)pos[i].y=Min(pos[i].y,proxy.Back(pos[i]));
+                    if(pass%2)pos[i].y=Min(pos[i].y,proxy.Back(pos[i]));
                 }
             }
             for(int i=Width;i<Count;++i)

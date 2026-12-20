@@ -126,6 +126,11 @@ def check_scene():
           all({m,'PortraitHead_'+m}<=cast.get(actor,set()) and
               relief[m]==heads['PortraitHead_'+m] for actor,m in slots.items()),
           'Fitted seller and clerk head materials')
+    check(street<=set().union(*cast.values()),'Street portrait coverage')
+    check(all(k.endswith('_Street_Near') for k,q in materials.items() if q.get('streetRelief')),
+          'Street expression atlas on a dedicated task')
+    for suffix in ('M','N'):
+        check((art/'Textures'/('StreetExpression01_'+suffix+'.png')).is_file(),'Street expression '+suffix)
     for surface in ('Visage_N','Visage_M','Expression_N','Expression_M','MeseDrainage03','Fine_Marble_N','Fine_Grain_N','Fine_Mask','Mottling'):
         check((art/'Textures'/(surface+'.png')).is_file(),surface)
     for page in ('Actions','KeysEN','KeysPT','SourcesEN','SourcesPT','GalataEN','GalataPT','PlanEN','PlanPT','Neighbourhood','AreaShade','ReadEN','ReadPT','PlaceEN','PlacePT'):

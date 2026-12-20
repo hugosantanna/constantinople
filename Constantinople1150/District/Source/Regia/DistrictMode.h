@@ -15,6 +15,13 @@ class ARegiaProps;
 class APointLight;
 class APassers;
 class UTexture2D;
+struct FYard;
+struct FYardJournal;
+struct FArrival;
+struct FChapterRun;
+struct FRegiaPause;
+struct FStreetTalk;
+struct FYardProfile;
 
 enum class ETrade : uint8 { Free,Waiting,Approach,Exchange,Receive,Examine,Raise,Stow,Eat,Withdraw };
 struct FRegiaTrade
@@ -61,6 +68,10 @@ namespace RegiaGuide
     {
         int32 Values[SettingCount]={3,3,5,10,6,4,4};
         int32 Row=0;
+        int32 MousePercent=100;
+        bool InvertMouse=false;
+        float MouseScale()const{return MousePercent*.01f;}
+        float VerticalMouseScale()const{return InvertMouse?-MouseScale():MouseScale();}
         int32 Count(int32 Index) const;
         float Get(int32 Index) const;
         void Change(int32 Direction);
@@ -110,6 +121,26 @@ class ADistrictMode : public AGameModeBase
     GENERATED_BODY()
 public:
     ADistrictMode();
+    TSharedPtr<FYard> Yard;
+    TSharedPtr<FYardJournal> Journal;
+    TSharedPtr<FArrival> Arrival;
+    TSharedPtr<FChapterRun> Chapter;
+    friend struct FChapterRun;
+    TSharedPtr<FRegiaPause> PauseMenu;
+    TSharedPtr<FStreetTalk> Conversation;
+    friend struct FRegiaPause;
+    TMap<FName,FName> StreetGear;
+    TSharedPtr<FYardProfile> SessionOutfit;
+    void PrepareArrival();
+    bool StepArrival(AVisitor* V,APlayerController* PC,float Dt);
+    void RecordArrival(AVisitor* V,APlayerController* PC);
+    void YardFilm(FName Shot,int32 Frame,AVisitor* V,APlayerController* PC);
+    bool RecordYard(AVisitor* V,APlayerController* PC,float Dt);
+    FName FilmShot;
+    int32 FilmFrame=-120,FilmLength=0,FilmStep=1;
+    TSet<int32> FilmSamples;
+    FString FilmFolder,FilmNotes;
+    bool bFilm=false,bOpenYard=false;
     virtual void BeginPlay() override;
     virtual void Tick(float Dt) override;
     void SetLight(bool Evening);
@@ -194,6 +225,7 @@ public:
     TWeakObjectPtr<ARegiaProps> Market;
     static constexpr int32 ReviewBuild=89;
     bool IsFirstHill() const{return bFirstHill;}
+    FString LocalFile(const TCHAR* Name) const;
     bool bFlying=false,bFlyCollide=false,bFreeze=false,bFast=false;
     FVector FlyVelocity=FVector::ZeroVector;
     FVector FlyEye=FVector::ZeroVector,Parked=FVector::ZeroVector;
@@ -294,7 +326,9 @@ private:
     void TestPottery(AVisitor* V,APlayerController* PC,float Dt);
     void TestSea(AVisitor* V,APlayerController* PC,float Dt);
     void TestTrade(AVisitor* V,APlayerController* PC,float Dt);
-    bool Deal(AVisitor* V,APlayerController* PC,float Dt,const FRegiaInput& Input);
+    bool Deal(AVisitor* V,APlayerController* PC,float Dt,const FRegiaInput& Input,bool OfferConversation=false);
+    bool SpeakTo(FName Who,AVisitor& Visitor,APlayerController& PC,bool Pad);
+    void Converse(AVisitor& Visitor,APlayerController& PC,float Dt);
     bool CounterInput(AVisitor* V,APlayerController* PC,float Dt);
     int32 ProofFrame=0;
     float Time=0,Wait=0,Distance=0,Stall=0;
@@ -310,7 +344,6 @@ private:
     void ApplyPreferences(AVisitor* V);
     bool SavePreferences();
     bool LoadPreferences();
-    FString LocalFile(const TCHAR* Name) const;
     bool TestPreferences(AVisitor* V);
     bool SaveSpot(AVisitor* V,APlayerController* PC);
     bool RestoreSpot(AVisitor* V,APlayerController* PC);

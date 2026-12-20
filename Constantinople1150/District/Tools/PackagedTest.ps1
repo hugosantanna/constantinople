@@ -9,12 +9,20 @@ param(
     [int]$Width=1920,[int]$Height=1080,[int]$Fps=30,
     [switch]$LiveTiming,[switch]$Mute,[switch]$Direct,[switch]$Portuguese,
     [switch]$ShowUI,[switch]$Cap,[switch]$ShowMap,[switch]$ShowHelp,[switch]$ShowSources,
-    [switch]$GroundOnly,[switch]$CaptureMix,[switch]$CheckCrowd,[switch]$ShowOptions,[switch]$Shoulder,
-    [switch]$SimpleCrowd,[switch]$StreamPortraits,
+    [switch]$GroundOnly,[switch]$CaptureMix,[switch]$CheckCrowd,[switch]$ShowOptions,
+    [switch]$SimpleCrowd,[switch]$StreamPortraits,[switch]$Shoulder,
     [ValidateRange(0,600)][int]$PortraitDelayFrames=0,
-    [switch]$QuietView,[switch]$BackgroundFilm,[switch]$FilmProof
+    [switch]$QuietView,[switch]$BackgroundFilm,[switch]$FilmProof,
+    [switch]$RecordLight,[string]$LightProfile
 )
 $ErrorActionPreference='Stop'
+if($LightProfile){
+    $profileFile=Get-Item -LiteralPath $LightProfile
+    if($profileFile -isnot [System.IO.FileInfo] -or $profileFile.Extension -ne '.json' -or
+        $profileFile.Length -lt 30 -or $profileFile.Length -gt 8192){
+        throw 'Expected an F3 lighting bank saved as a JSON file of 30 to 8192 bytes.'
+    }
+}
 . "$PSScriptRoot/Activity.ps1"
 $activity=Get-DistrictEditorState
 Push-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
@@ -54,6 +62,11 @@ try {
     New-Item -ItemType Directory -Path $target -Force|Out-Null
     Copy-Item -LiteralPath (Join-Path $RouteFolder "$Route.json") -Destination $target
     $flags=@('-unattended','-RenderOffscreen','-windowed',"-ResX=$Width","-ResY=$Height",'-NoSplash','-NoPause',"-RegiaTest=$Route",('-UserDir="'+$test+'"'))
+    if($LightProfile){
+        New-Item -ItemType Directory -Path "$target\$Route" -Force|Out-Null
+        Copy-Item -LiteralPath $profileFile.FullName -Destination "$target\$Route\InputLight.json"
+        $flags+='-ReplayLight'
+    }elseif($RecordLight){$flags+='-RecordLight'}
     if($LiveTiming){ $flags+=@('-novsync','-ProfileWalk') }elseif($QuietView){$flags+='-corelimit=4'}else{ $flags+=@('-UseFixedTimeStep',"-fps=$Fps") }
     if($BackgroundFilm){$flags+=@('-BackgroundFilm','-corelimit=4')}
     if($FilmProof){$flags+='-FilmProof'}
@@ -86,6 +99,24 @@ try {
     Write-Output $data
     Write-Output "Wall time $time. Exit $($p.ExitCode)."
     if($p.ExitCode -ne 0 -or $data -notmatch '(?m)^passed=1'){throw 'Walk did not complete'}
+    if($RecordLight -or $LightProfile){
+        $applied=Get-Item -LiteralPath "$target\$Route\AppliedLight.json" -ErrorAction SilentlyContinue
+        if(!$applied -or $applied.LastWriteTime -lt $start){throw 'The game did not confirm the lighting. Check the package version.'}
+        $used=Get-Content -LiteralPath $applied.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
+        if($used.schema -ne 1 -or !$used.day -or !$used.night){throw 'Invalid lighting receipt.'}
+        if($LightProfile){
+            $requested=Get-Content -LiteralPath "$target\$Route\InputLight.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+            foreach($hour in 'day','night'){
+                foreach($control in $used.$hour.PSObject.Properties){
+                    $value=$requested.$hour.PSObject.Properties[$control.Name]
+                    if(!$value -or [Math]::Abs([double]$control.Value-[double]$value.Value) -gt .000001*[Math]::Max(1.,[Math]::Abs([double]$control.Value))){
+                        throw "Lighting mismatch at $hour $($control.Name)"
+                    }
+                }
+            }
+        }
+        Write-Output "Lighting profile confirmed at $($applied.FullName)"
+    }
     if($data -match '(?m)^portraitGaps=[1-9]'){throw 'Fitted face lost its render proxy.'}
     if($LiveTiming){
         python -X utf8 Tools/measure.py $Route "$target\$Route\frames.csv"

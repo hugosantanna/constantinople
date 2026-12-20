@@ -62,4 +62,5 @@ def main(routes):
     results=[examine(probe,name) for name in routes]
     if not all(results):raise SystemExit('Review the listed spans in the walk.')
 
-if __name__=='__main__':main(sys.argv[1:] or ['Senate','Council','Chalke'])
+if __name__=='__main__':
+    main(sys.argv[1:] or ['Senate','Council','Chalke','GateCrossing','GateLamps'])

@@ -1,7 +1,12 @@
 #include "Passers.h"
+#include "Yard.h"
+#include "Arrival.h"
+#include "ChapterRun.h"
+#include "YardJournal.h"
 #include "Components/ChildActorComponent.h"
 #include "Components/AudioComponent.h"
 #include "SquareVoices.inl"
+#include "StreetLife.h"
 #include "Acoustics.h"
 #include "DistrictMode.h"
 #include "Components/PoseableMeshComponent.h"
@@ -478,6 +483,24 @@ FString APassers::MotionReport() const
 {
     int32 Count=0;
     float Longest=0.f,Shortest=FLT_MAX;
+    FString Nearby;
+    // Keep a failed packaged walk diagnosable with shipping logging off.
+    // Only include solid neighbours in reach of the audited visitor.
+    if(bAudit)
+    {
+        const auto* PC=GetWorld()?GetWorld()->GetFirstPlayerController():nullptr;
+        if(const APawn* Pawn=PC?PC->GetPawn():nullptr)
+        {
+            const FVector Walker=Pawn->GetActorLocation();
+            for(const auto& N:Neighbours)
+            {
+                const FVector Delta=N.Footprint()-Walker;
+                if(!N.bSolid||FMath::Abs(Delta.Z)>151.||Delta.Size2D()>160.)continue;
+                Nearby+=FString::Printf(TEXT("nearby%d=%s relativeCm %.1f %.1f distanceCm %.1f next %d wait %.2f stall %.2f bypass %d yielding %d\n"),
+                    int32(&N-Neighbours.GetData()),*N.Home.Name,Delta.X,Delta.Y,Delta.Size2D(),N.Next,N.Pause,N.Stuck,N.Bypass.Num(),int32(N.Yielding));
+            }
+        }
+    }
     for(const auto& N:Neighbours)
     {
         if(N.Course.Num()<2||N.Part!=EStreetRole::Standard)continue;
@@ -515,7 +538,7 @@ FString APassers::MotionReport() const
         FString::Printf(TEXT("torchFrames=%d\ntorchGripErrorCm=%.4f\nwatchFrames=%d\npeakTorches=%d\nwatchMetres=%.3f\n"),TorchFrames,TorchMiss,StreetTorches,PeakTorches,TorchTravel*.01)+
         FString::Printf(TEXT("counterShows=%d\nlaneShows=%d\nportraitWaits=%d\nportraitGaps=%d\n"),CounterShows,LaneShows,WaitingPoses,MissingPoses)+
         FString::Printf(TEXT("movingActors=%d\nsmallestWalkM=%.2f\nlongestStallSec=%.3f\n"),Count,Shortest,Longest)+
-        FString::Printf(TEXT("woolFrames=%d\nwoolMaxCm=%.2f\n"),WoolFrames,WoolExcursion);
+        FString::Printf(TEXT("woolFrames=%d\nwoolMaxCm=%.2f\n"),WoolFrames,WoolExcursion)+Nearby;
 }
 
 #include "SquarePlay.inl"
@@ -865,7 +888,31 @@ void APassers::Routine(FNeighbour& N,const FVector& Walker,bool Evening,float Dt
         N.Stuck=N.Halt=N.BlockedTime=0.f;
         N.Speed=0.f;
         N.Rest=FMath::Frac(N.Rest+Dt*N.Motion/Rig.Idle.Duration);
-        N.WalkAlpha=FMath::Max(0.f,N.WalkAlpha-Dt*4.7f);
+        // A caller can arrive with a passing offset across the doorway.
+        // Ease back toward the surveyed stop only when each step takes
+        // the caller farther from the visitor. Keep the visit and its clock.
+        bool StepAside=false;
+        const FVector Gap=N.Location-Walker;
+        if(H.Task==5&&!Evening&&!GreetingNow&&FMath::Abs(Gap.Z)<173.&&
+            Gap.SizeSquared2D()<FMath::Square(119.)&&Gap.Dot(N.Offset)<0.)
+        {
+            const FVector P=FMath::VInterpConstantTo(N.Location,N.Base,Dt,80.f);
+            const bool Occupied=Neighbours.ContainsByPredicate([&](const FNeighbour& Other)
+            {
+                return &Other!=&N&&FMath::Abs(Other.Location.Z-P.Z)<139.&&
+                    FVector::DistSquared2D(P,Other.Footprint())<FMath::Square(48.+Other.ExtraRadius());
+            });
+            if(!Occupied)
+            {
+                const float Travel=FVector::Dist2D(P,N.Location);
+                N.Walk=FMath::Frac(N.Walk+Travel/(Rig.Stride*N.Scale));
+                N.Location=N.Last=P;
+                N.Offset=P-N.Base;
+                StepAside=true;
+            }
+        }
+        N.WalkAlpha=StepAside?FMath::FInterpConstantTo(N.WalkAlpha,.68f,Dt,5.47f):
+            FMath::Max(0.f,N.WalkAlpha-Dt*4.7f);
         N.LookPitch=FMath::FInterpTo(N.LookPitch,0.f,Dt,4.f);
         N.LookYaw=FMath::FInterpTo(N.LookYaw,0.f,Dt,4.f);
         if(!AtHome&&!GreetingNow)N.Pause=FMath::Max(0.f,N.Pause-Dt);
@@ -887,12 +934,14 @@ void APassers::LookForNeighbour(AVisitor* Pawn,APlayerController* PC,ADistrictMo
     for(int32 I=0;I<Neighbours.Num();++I)
     {
         auto& N=Neighbours[I];
-        if((!N.Home.Resident()&&!N.Voice)||!N.bVisible||(N.bDay&&Mode->bNight))continue;
+        // A seller has a marked counter and its own queue. A passer-by,
+        // child or working neighbour can answer without leaving a route.
+        if(!N.bVisible||(N.bDay&&Mode->bNight)||I==Seller)continue;
         const FVector Delta=N.Location-Origin;
         if(FMath::Abs(Delta.Z)>162.||Delta.SizeSquared2D()>FMath::Square(240.))continue;
         const float Cosine=Delta.GetSafeNormal2D().Dot(View);
         if(Cosine<.779f)continue;
-        const float Cost=Delta.Size2D()+215.f*(1.f-Cosine);
+        const float Cost=Delta.Size2D()+215.f*(1.f-Cosine)-(N.Voice?22.f:0.f);
         if(Cost>=Score)continue;
         FCollisionQueryParams Q(SCENE_QUERY_STAT(NeighbourSight),false,Pawn);
         Q.AddIgnoredActor(this);
@@ -901,91 +950,109 @@ void APassers::LookForNeighbour(AVisitor* Pawn,APlayerController* PC,ADistrictMo
         Score=Cost;
         Focus=I;
     }
-    if(Neighbours.IsValidIndex(Speaker)&&
-       (Neighbours[Speaker].Home.Speaking<=0.f||(Mode->bNight&&Neighbours[Speaker].bDay)||
-        FVector::DistSquared2D(Origin,Neighbours[Speaker].Location)>FMath::Square(325.)))
+    if(Neighbours.IsValidIndex(Speaker))
     {
-        Neighbours[Speaker].Home.Speaking=0.f;
-        Speaker=INDEX_NONE;
+        const auto& N=Neighbours[Speaker];
+        if(ReplyTime<=0.f||!N.bVisible||(Mode->bNight&&N.bDay)||
+            FVector::DistSquared2D(Origin,N.Location)>FMath::Square(650.))EndGreeting();
     }
 }
 
-bool APassers::Greet(bool Pad)
+void APassers::EndGreeting()
+{
+    if(Neighbours.IsValidIndex(Speaker))
+    {
+        auto& N=Neighbours[Speaker];
+        if(N.Voice||N.Home.Resident())N.Home.Speaking=0.f;
+    }
+    Speaker=INDEX_NONE;
+    ReplyTime=0.f;
+}
+
+bool APassers::Greet(bool Pad,FName* Identity)
 {
     if(!Neighbours.IsValidIndex(Focus))return false;
-    if(Neighbours.IsValidIndex(Speaker))Neighbours[Speaker].Home.Speaking=0.f;
+    EndGreeting();
     auto& N=Neighbours[Focus];
     Speaker=Focus;
+    const int32 Visit=Greetings.FindOrAdd(Focus)++;
+    bUsedPad=Pad;
+    ReplyTime=4.6f;
     if(N.Voice)
     {
         N.bSecondLine=N.bNextLine;
         N.bNextLine=!N.bNextLine;
+        if(Identity)*Identity=FName(SquareVoices[N.Voice-1].Name);
     }
-    bUsedPad=Pad;
-    N.Home.Speaking=4.6f;
-    N.Home.Clock=0.f;
-    N.NextPose=-1.f;
+    else
+    {
+        // Cache both languages now. Crossing a schedule stop or repainting
+        // after P must not spend another line or change the subject.
+        const auto* Mode=GetWorld()->GetAuthGameMode<ADistrictMode>();
+        const auto* J=Mode?Mode->Journal.Get():nullptr;
+        for(bool PT:{false,true})
+            (PT?ReplyPT:ReplyEN)=StreetLife::Reply(N,Rigs[N.Costume],Focus,Visit,PT,Mode&&Mode->bNight,
+                J?J->Stage:0,J?J->Path:0,Mode&&Mode->Chapter?Mode->Chapter->State.Choice:0);
+    }
+    // Only these rigs use household talk animation. A porter, runner or
+    // moving bread customer answers in motion on their own clock.
+    if(N.Voice||N.Home.Resident())
+    {
+        N.Home.Speaking=ReplyTime;
+        N.Home.Clock=0.f;
+        N.NextPose=-1.f;
+    }
     return true;
 }
 
 bool APassers::Greeting(FString& Label,FString& Answer,bool PT,bool& Pad) const
 {
-    if(Neighbours.IsValidIndex(Speaker)&&Neighbours[Speaker].Home.Speaking>0.f)
-    {
-        const auto& N=Neighbours[Speaker];
-        if(N.Voice)
-        {
-            const auto& Line=SquareVoices[N.Voice-1];
-            Label=Line.Name;
-            Answer=N.bSecondLine?(PT?Line.Outra:Line.Again):(PT?Line.Primeira:Line.First);
-        }
-        else
-        {
-            Label=N.Home.Name;
-            Describe(N,Answer,PT);
-        }
-        Pad=bUsedPad;
-        return true;
-    }
-    if(!Neighbours.IsValidIndex(Focus))return AgoraCaption(Label,Answer,PT,Pad);
-    const auto& N=Neighbours[Focus];
-    Label=N.Voice?FString(SquareVoices[N.Voice-1].Name):N.Home.Name;
+    const bool Talking=ReplyTime>0.f&&Neighbours.IsValidIndex(Speaker);
+    const int32 Index=Talking?Speaker:Focus;
+    if(!Neighbours.IsValidIndex(Index))return AgoraCaption(Label,Answer,PT,Pad);
+    const auto& N=Neighbours[Index];
+    if(!N.bVisible||!Rigs.IsValidIndex(N.Costume))return false;
     Answer.Reset();
+    if(Talking)Pad=bUsedPad;
+    if(N.Voice)
+    {
+        const auto& Line=SquareVoices[N.Voice-1];
+        Label=Line.Name;
+        if(Talking)Answer=N.bSecondLine?(PT?Line.Outra:Line.Again):(PT?Line.Primeira:Line.First);
+    }
+    else
+    {
+        const auto& Rig=Rigs[N.Costume];
+        Label=StreetLife::Name(N,Rig,PT);
+        if(Talking)Answer=PT?ReplyPT:ReplyEN;
+    }
     return true;
 }
 
-void APassers::Describe(const FNeighbour& N,FString& Reply,bool PT) const
+bool APassers::StoryTarget(bool AtCounter,bool Evening,FVector& Above,bool& Person)const
 {
-    const auto& H=N.Home;
-    auto Say=[&](const TCHAR* EN,const TCHAR* BR){Reply=PT?BR:EN;};
-    if(H.bEvening)
+    // Queries never spawn a figure. The baked route remains usable well
+    // beyond the display radius. Prefer the person in the player's sights.
+    int32 Best=AtCounter?Seller:INDEX_NONE;
+    if(!AtCounter)
     {
-        if(H.bIndoors)Say(TEXT("Come in. There's room by the lamp."),TEXT("Entre. Tem lugar perto da candeia."));
-        else Say(TEXT("Time to get home. It's dark past the well."),TEXT("Hora de voltar. Já escureceu lá depois do poço."));
-        return;
-    }
-    int32 Place=N.Pause>.1f?H.Task:0;
-    if(!Place)
-    {
-        for(int32 J=0;J<N.Course.Num();++J)
+        for(int32 I=0;I<Neighbours.Num();++I)
         {
-            if(const auto* End=H.Stops.Find((N.Next+J)%N.Course.Num())){Place=End->Activity;break;}
+            const auto& N=Neighbours[I];
+            if(!N.Voice)continue;
+            const FName Id(SquareVoices[N.Voice-1].Name);
+            if(Id!="Anna"&&Id!="Leontios")continue;
+            if(Best==INDEX_NONE||I==Focus||Id=="Anna")Best=I;
+            if(I==Focus)break;
         }
     }
-    if(Place==4){Say(TEXT("I'm fetching water. Mind the wet stones."),TEXT("Vou buscar água. Cuidado com as pedras molhadas."));return;}
-    if(Place==5){Say(TEXT("I promised to call on a neighbour today."),TEXT("Prometi visitar um vizinho hoje."));return;}
-    if(Place==6){Say(TEXT("To the market, before the good olives go."),TEXT("Vou ao mercado antes que acabem as azeitonas boas."));return;}
-    if(Place==1&&N.Pause<.1f){Say(TEXT("Just on my way home. Walk with me."),TEXT("Estou voltando para casa. Venha comigo."));return;}
-    switch(H.Duty)
-    {
-    case 0: Say(TEXT("The greens need water twice in this heat."),TEXT("Neste calor, rego a horta duas vezes por dia."));break;
-    case 1: Say(TEXT("That brown hen lays her eggs under the straw."),TEXT("Aquela galinha marrom põe os ovos debaixo da palha."));break;
-    case 2: Say(TEXT("Hold the thread to the light. See the two colours?"),TEXT("Olhe o fio contra a luz. Vê as duas cores?"));break;
-    case 3: Say(TEXT("Tap the rim. A good jug sings."),TEXT("Bata de leve na borda. Um bom jarro canta."));break;
-    case 4: Say(TEXT("The scale is honest. Check the weights yourself."),TEXT("A balança é justa. Pode conferir os pesos."));break;
-    case 5: Say(TEXT("Three errands today, all at opposite ends of the lane."),TEXT("Três entregas hoje, cada uma numa ponta da rua."));break;
-    default: Say(TEXT("I still have the sheets to hang before dusk."),TEXT("Ainda tenho que estender os lençóis antes do anoitecer."));break;
-    }
+    if(!Neighbours.IsValidIndex(Best))return false;
+    const auto& Target=Neighbours[Best];
+    // Keep the seal just above the crown in a close first-person view.
+    // Projecting a fixed extra half metre pushed it into the quest card.
+    Above=Target.Location+FVector(0.,0.,(Target.bSeated?149.:179.)*Target.Scale+6.);
+    Person=Target.bVisible&&!(Evening&&Target.bDay);
+    return !Above.ContainsNaN();
 }
 
 void APassers::Tick(float Dt)
@@ -997,8 +1064,19 @@ void APassers::Tick(float Dt)
     auto* Mode=GetWorld()->GetAuthGameMode<ADistrictMode>();
     const bool Evening=Mode&&Mode->bNight;
     const FVector Walker=Visitor->GetActorLocation();
-    const FVector Eye=Mode?Mode->ReviewPosition(Visitor):Walker;
+    const bool Training=Mode&&Mode->Yard&&Mode->Yard->Active();
+    const FVector Eye=Training?Mode->Yard->Eye:Mode?Mode->ReviewPosition(Visitor):Walker;
     const bool Frozen=Mode&&Mode->bFreeze;
+    if(Neighbours.IsValidIndex(Speaker)&&!Frozen)
+    {
+        if(Mode&&Mode->Conversation)
+            Neighbours[Speaker].Home.Speaking=ReplyTime=4.6f;
+        else
+        {
+            ReplyTime=FMath::Max(0.f,ReplyTime-Dt);
+            if(ReplyTime<=0.f)EndGreeting();
+        }
+    }
     const bool Active=!bStudy&&!Frozen;
     const float Fov=PC->PlayerCameraManager?PC->PlayerCameraManager->GetFOVAngle():82.f;
     const float Angle=FMath::Clamp(FMath::Tan(FMath::DegreesToRadians(.5f*Fov))/.869f,.29f,1.27f);
@@ -1154,7 +1232,21 @@ void APassers::Tick(float Dt)
     GroveMaxHome=FMath::Max(GroveMaxHome,LocalHomes);
     GroveMaxStreet=FMath::Max(GroveMaxStreet,LocalLane);
     GroveMaxVault=FMath::Max(GroveMaxVault,LocalVault);
-    if(Mode&&HasVisitor())PlayVisitor(Visitor,Mode,Dt);
+    if(Training&&HasVisitor())
+    {
+        // A street torch uses a separate mesh and light. The visitor's body
+        // can move to the yard while the torch stays behind in the street.
+        // Restore it on return via PlayVisitor and the saved hour choice.
+        Extinguish(Traveller);
+        if(Mode->Arrival&&!Mode->Arrival->Complete)
+            Mode->Arrival->Pose(*this,*Mode->Yard,Dt);
+        else
+        {
+            Mode->Yard->Pose(*this,Dt);
+            if(Mode->Chapter&&Mode->Chapter->Active)Mode->Chapter->Pose(*this,*Mode->Yard,Dt);
+        }
+    }
+    else if(Mode&&HasVisitor())PlayVisitor(Visitor,Mode,Dt);
     MaxVisible=FMath::Max(MaxVisible,VisibleCount);
     if(Scenic)TickScenic(Mode,PC,Eye,Fov,VisibleCount,Active?Dt:0.f,Aerial,Evening);
     if(bAudit)SampleCrowd(Mode,PC,Walker,Dt);

@@ -5,12 +5,15 @@ param(
     [string]$Engine='C:\Program Files\Epic Games\UE_5.9',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Label='DistrictBuild',
     [switch]$SkipEditor,
+    [switch]$CheckLayouts,
     [switch]$Offline,
+    [switch]$CheckSources,
     [switch]$FirstHill,
     [string]$CampaignRoot
 )
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/Activity.ps1"
+. "$PSScriptRoot/BuildStamp.ps1"
 $activity=Get-DistrictEditorState
 $project=(Split-Path -Parent $PSScriptRoot)
 function Get-DistrictBuildRoot([string]$ProjectDirectory) {
@@ -40,7 +43,14 @@ if($activity.Editing -or (Get-Process -Name blender -ErrorAction SilentlyContinu
 if(!$Offline -and $activity.Playing){throw 'A game is active. Use the CPU-only option to leave it running.'}
 $oldDDC=[Environment]::GetEnvironmentVariable('UE-LocalDataCachePath','Process')
 $oldCache=$env:UE_LocalDataCachePath
+$stampSource=$project
+$initialRevision=Get-RegiaPackageRevision $stampSource
 if(!$SkipEditor){ & "$PSScriptRoot/Run.ps1" Build -Engine $Engine }
+if($CheckSources){
+    # A skipped editor build still supplies the module used by the cook.
+    & python -B -X utf8 "$PSScriptRoot/check_regia_sources.py" --project $project --target development
+    if($LASTEXITCODE){throw 'Check the Regia editor objects before cooking.'}
+}
 $map='/Game/OldCity/HagiaSophia'
 if($FirstHill){
     $map='/Game/OldCity/FirstHill'
@@ -62,7 +72,24 @@ try {
     Get-Content $log -Tail 12
     if($code){throw "Packaging failed. See $log"}
     $exe=Get-Item -LiteralPath "$dst/Windows/Regia.exe"
+    $verifyTarget=if($FirstHill){'shipping'}else{'both'}
+    if($CheckLayouts){
+        if($FirstHill){
+            & python -B -X utf8 "$PSScriptRoot/check_regia_layout.py" --project $stampSource --target development
+            if($LASTEXITCODE){throw 'Verify the Regia editor layout.'}
+        }
+        & python -B -X utf8 "$PSScriptRoot/check_regia_layout.py" --project $project --target $verifyTarget
+        if($LASTEXITCODE){throw 'Check the linked Regia object layouts before using this archive.'}
+    }
+    if($CheckSources){
+        & python -B -X utf8 "$PSScriptRoot/check_regia_sources.py" --project $project --target $verifyTarget
+        if($LASTEXITCODE){throw 'Regia source checks failed. This archive remains unstamped.'}
+    }
+    if(!$FirstHill -and $Label.StartsWith('DistrictBuildDev',[System.StringComparison]::OrdinalIgnoreCase)){
+        Copy-Item -LiteralPath "$PSScriptRoot/ChapterMenu.cmd" -Destination "$dst/Play-Development.cmd"
+    }
     if($exe.LastWriteTime -lt $start.AddDays(-30)){Write-Warning "Check launcher date $($exe.LastWriteTime)"}
+    Write-RegiaBuildStamp $stampSource "$dst/Windows" $initialRevision
     $files=Get-ChildItem -LiteralPath "$dst/Windows" -Recurse -File
     Write-Output "$($files.Count) files, $(($files|Measure-Object -Property Length -Sum).Sum) bytes. $((Get-Date)-$start)."
 } finally {

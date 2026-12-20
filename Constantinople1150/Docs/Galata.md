@@ -2,6 +2,8 @@
 
 **Development walk, 19 December 2026**
 
+Use `Yard.ps1 -Shot TestGalata` to exercise the transition from the map. During the comparison, `B`, `F6` and `J` must leave the camera alone. The exercise toggles the later tower, checks that the player returns to the same spot and then opens the yard and journal on foot. `JointWalk.ps1 -Suite Shore` also checks all five cameras with and without the later tower and revisits them at dusk.
+
 Open the map with **M** and choose **G** or the drawing of Galata. The five viewpoints cover the inlet, the fort, its windlass, the hill and the shipping passage. Press **T** to hide or show the later tower. Use the arrows or mouse wheel to change views, **L** to change the light and **P** for Portuguese or English. **Esc** returns to the same place on foot. On the controller use the top face button on the map, left and right on the pad, the top button to toggle the tower, the left button to change the light and the right button to return.
 
 The **Kastellion** stood by the water. Its surviving lower works lie beneath and around Yeraltı Mosque. A chain secured there protected the harbour. The **round tower** is the Genoese monument on the hill. It came almost two centuries after 1150. Its familiar upper storeys and roof are later still. The tower appears by default for the comparison and has its own switch. Hiding it leaves the Byzantine fort in place. The notes explain both dates in the view and on the Mangana road.
