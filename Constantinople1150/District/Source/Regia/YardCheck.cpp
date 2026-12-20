@@ -1,4 +1,5 @@
 #include "Yard.h"
+#include "Delve.h"
 #include "YardMenu.h"
 #include "YardAudio.h"
 #include "YardJournal.h"
@@ -18,6 +19,7 @@ bool FYard::Verify(FString& Report)
         if(!OK){Pass=false;Report+=TEXT("FAILED ")+Hint+TEXT("\n");}
     };
     Require(FYardAudio::Verify(Report),TEXT("yard audio"));
+    Require(FDelve::Verify(Report),TEXT("Bell Vault"));
     Require(FYardReview::Verify(Report),TEXT("combat study"));
     if(!ProfileFile.IsEmpty())Require(FYardJournal::Verify(Report,FPaths::GetPath(ProfileFile)),TEXT("blue knot"));
     FYard G;

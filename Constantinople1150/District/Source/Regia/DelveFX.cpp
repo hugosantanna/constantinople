@@ -1,0 +1,631 @@
+#include "DelveFX.h"
+#include "DelveView.h"
+#include "Passers.h"
+#include "YardForge.h"
+#include "Components/PointLightComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
+#include "ProceduralMeshComponent.h"
+#include "RHI.h"
+
+namespace RegiaDelveFX
+{
+constexpr double Tau=2.*UE_DOUBLE_PI;
+const FVector Up(0.,0.,1.);
+enum EInk : uint8 { Foot,Wash,Veil,Scarlet,Honey,Tide,Flint,Iris,Mint,Inks };
+struct FPaint
+{
+    int32 Quads;
+    FLinearColor Dye;
+    float Opacity,Power;
+};
+// Two-sided district glass for the three translucent layers. The remaining
+// sections share the yard's emissive shell, with a separate hue per section.
+static const FPaint Paint[Inks]={
+    {248,{.004f,.003f,.005f},.24f,0.f},
+    {288,{.82f,.046f,.009f},.21f,0.f},
+    {104,{.15f,.73f,.9f},.24f,0.f},
+    {688,{1.f,.048f,.014f},1.f,4.f},
+    {448,{1.f,.397f,.048f},1.f,6.4f},
+    {464,{.035f,.69f,1.f},1.f,3.35f},
+    {352,{.86f,.93f,1.f},1.f,9.1f},
+    {192,{.44f,.23f,1.f},1.f,5.1f},
+    {112,{.08f,1.f,.43f},1.f,3.85f}};
+
+static double Unit(double X){return FMath::Clamp(X,0.,1.);}
+static FVector Forward(FVector D)
+{
+    D.Z=0.;
+    return D.GetSafeNormal(1.e-8,FVector::ForwardVector);
+}
+static FVector Side(FVector D){return FVector::CrossProduct(Up,D);}
+static FVector Radial(double A){return {FMath::Cos(A),FMath::Sin(A),0.};}
+static EInk Element(FName Type,EInk Plain)
+{
+    if(Type=="shock"||Type=="spark"||Type=="storm")return Iris;
+    if(Type=="fire"||Type=="flame")return Honey;
+    if(Type=="frost"||Type=="ward")return Tide;
+    if(Type=="heal"||Type=="mend")return Mint;
+    return Plain;
+}
+
+struct FFlash
+{
+    FVector At=FVector::ZeroVector;
+    EInk Ink=Honey;
+    float Power=0.f;
+};
+
+struct FBrush
+{
+    TArray<FVector> Vertices[Inks];
+    FVector Origin=FVector::ZeroVector;
+    FFlash Flash[2];
+
+    void Begin(FVector Centre)
+    {
+        Origin=Centre;
+        for(auto& V:Vertices)V.Reset();
+        for(auto& F:Flash)F.Power=0.f;
+    }
+    void Shine(FVector P,EInk Ink,double Energy)
+    {
+        if(Energy<.07)return;
+        int32 K=Flash[0].Power<Flash[1].Power?0:1;
+        for(int32 I=0;I<2;++I)
+            if(Flash[I].Power>0.f&&(Flash[I].At-P).SizeSquared()<4900.)K=I;
+        if(Energy>Flash[K].Power)Flash[K]={P,Ink,float(Energy)};
+    }
+    void Quad(EInk Ink,FVector A,FVector B,FVector C,FVector D)
+    {
+        auto& V=Vertices[Ink];
+        if(V.Num()>=4*Paint[Ink].Quads)return;
+        V.Add(A-Origin);V.Add(B-Origin);V.Add(C-Origin);V.Add(D-Origin);
+    }
+    // A narrow lozenge seen from two planes. Unlike a flat sprite it keeps
+    // its point when the sword or projectile travels towards the camera.
+    void Chip(EInk Ink,FVector A,FVector B,double R)
+    {
+        if(R<.045||(B-A).SizeSquared()<.03)return;
+        const FVector D=(B-A).GetSafeNormal();
+        const FVector U=FVector::CrossProduct(D,FMath::Abs(D.Z)>.94?FVector::RightVector:Up).GetSafeNormal();
+        const FVector W=FVector::CrossProduct(U,D);
+        const FVector C=FMath::Lerp(A,B,.64);
+        Quad(Ink,A,C+U*R,B,C-U*R);
+        Quad(Ink,A,C+W*R,B,C-W*R);
+    }
+    void Line(EInk Ink,FVector A,FVector B,double Width)
+    {
+        const FVector R=Side(Forward(B-A))*(.5*Width);
+        Quad(Ink,A-R,B-R,B+R,A+R);
+    }
+    void Tooth(EInk Ink,FVector P,FVector D,double Size)
+    {
+        const FVector W=Side(D)*(.47*Size);
+        Quad(Ink,P,P-D*Size+W,P-D*(.63*Size),P-D*Size-W);
+    }
+    void Arc(EInk Ink,FVector C,FVector X,FVector Y,double R,double Width,double A,double B,int32 N)
+    {
+        if(R<.1||Width<.055||B-A<.001)return;
+        const double Inside=FMath::Max(.025,R-Width);
+        auto Ray=[&](double T){return X*FMath::Cos(T)+Y*FMath::Sin(T);};
+        FVector D=Ray(A);
+        for(int32 J=1;J<=N;++J)
+        {
+            const FVector E=Ray(A+(B-A)*J/N);
+            Quad(Ink,C+D*Inside,C+D*R,C+E*R,C+E*Inside);
+            D=E;
+        }
+    }
+    void Circle(EInk Ink,FVector C,double R,double Width,int32 N=32)
+    {
+        Arc(Ink,C,FVector::ForwardVector,FVector::RightVector,R,Width,0.,Tau,N);
+    }
+    void Ground(FVector P,double Radius,FVector Aim,bool Selected)
+    {
+        const FVector D=Forward(Aim),R=Side(D);
+        for(double S:{1.,.62})
+            Arc(Foot,P+Up*(1.08-S*.42),D*.84,R,Radius*S,Radius,0.,Tau,12);
+        if(!Selected)return;
+        const FVector C=P+Up*2.75;
+        for(int32 I=0;I<4;++I)
+        {
+            const double A=I*Tau/4.;
+            Arc(Honey,C,D,R,Radius+12.,3.15,A+.19,A+Tau/4.-.19,9);
+            const FVector Out=D*FMath::Cos(A)+R*FMath::Sin(A);
+            Tooth(Honey,C+Out*(Radius+5.),-Out,13.);
+        }
+    }
+    void Destination(FVector P,FVector Delta,double Clock)
+    {
+        if(Delta.Size2D()<32.)return;
+        const FVector C=P+Up*2.55,D=Forward(Delta),R=Side(D);
+        const double Size=17.5+1.75*FMath::Cos(6.*Clock);
+        for(double S:{-1.,1.})
+        {
+            Line(Tide,C+D*Size,C+R*(S*Size*.77),2.8);
+            Line(Tide,C-D*Size,C+R*(S*Size*.77),2.8);
+        }
+        Tooth(Flint,C+D*5.,D,11.);
+    }
+    // The outside scarlet edge is the actual reach throughout the windup.
+    // Only the inner tracer and its teeth move towards that boundary.
+    void Danger(const FDelveEnemy& E)
+    {
+        if(E.Threat.IsNone()||E.Reach<1.f)return;
+        const double W=Unit(E.Warning),Range=E.Reach;
+        const bool Storm=E.Threat=="storm";
+        const FVector P=(Storm?E.Target:E.Body->Feet)+Up*(1.54+.036*(E.Id%9));
+        const FVector D=Forward(E.Aim),R=Side(D);
+        const double Width=2.75+2.25*W*W;
+        if(E.Threat=="arrow")
+        {
+            const FVector End=P+D*Range;
+            // A 10 cm shaft radius and ~34 cm of clearance for the hero.
+            Quad(Wash,P-R*44.,End-R*44.,End+R*44.,P+R*44.);
+            for(double S:{-1.,1.})
+            {
+                const FVector A=P+R*(44.*S);
+                Line(Scarlet,A,A+D*Range,Width);
+                Line(Scarlet,P+R*(10.*S),End+R*(10.*S),1.95);
+            }
+            for(int32 I=0;I<4;++I)
+            {
+                const double T=FMath::Frac(W+I*.25);
+                if(T*Range>25.)Tooth(Honey,P+D*(Range*T)+Up*.11,D,20.);
+            }
+            return;
+        }
+        const double A=Storm?UE_DOUBLE_PI:FMath::Clamp(double(E.HalfAngle),.5,180.)*Tau/360.;
+        const bool Disc=A>UE_DOUBLE_PI-.001;
+        const int32 N=Disc?34:8+int32(A*8.);
+        Arc(Wash,P,D,R,Range,Range,-A,A,N);
+        Arc(Scarlet,P+Up*.13,D,R,Range,Width,-A,A,N);
+        const double Front=(Range-Width-1.)*(.17+.81*W);
+        Arc(W>.82?Honey:Scarlet,P+Up*.29,D,R,Front,1.75+1.52*W,-A,A,N);
+        if(!Disc)for(double S:{-1.,1.})
+        {
+            const FVector Ray=D*FMath::Cos(A)+R*(S*FMath::Sin(A));
+            Line(Scarlet,P,P+Ray*Range,Width*.75);
+        }
+        const int32 Teeth=Disc?8:E.Threat=="lunge"?1:3;
+        for(int32 I=0;I<Teeth;++I)
+        {
+            const double T=A*(2.*(I+.5)/Teeth-1.);
+            const FVector Dir=D*FMath::Cos(T)+R*FMath::Sin(T);
+            const FVector End=P+Up*.44+Dir*(Range-Width-2.);
+            Tooth(W>.82?Honey:Scarlet,End,Dir,FMath::Min(Range*.17,11.+W*9.));
+        }
+        if(Storm)for(int32 I=0;I<4;++I)
+        {
+            const FVector Out=Radial(Tau*.25*I+.56*W);
+            const FVector A0=P+Out*(Range*.31)+Up*.53;
+            Chip(Iris,A0,A0-Out*(.22*Range),1.45+W);
+        }
+    }
+
+    void Missile(const FYardShot& S)
+    {
+        const FVector P=S.Position;
+        const FVector D=S.Velocity.GetSafeNormal(1.e-8,FVector::ForwardVector);
+        const FVector R=Side(Forward(D)),Z=FVector::CrossProduct(D,R);
+        const EInk Team=S.Owner==0?Tide:Scarlet;
+        const double Tail=FMath::Min(86.,S.Velocity.Size()*FMath::Min(.081f,S.Age));
+        if(S.Spell.IsNone())
+        {
+            const bool Bolt=S.Weapon=="crossbow"||S.Weapon=="bolt";
+            const double H=YardForge::Length(Bolt?"bolt":"arrow");
+            const FVector Nock=P-D*H,Tip=P+D*H;
+            Chip(Team,Nock,Tip,2.12);
+            Chip(Flint,Tip-D*13.,Tip,4.12);
+            for(double A:{-1.,1.})
+                Quad(Team,Nock,Nock+R*(A*5.),Nock+D*10.+R*(A*3.5),Nock+D*16.);
+            if(Tail>1.)Chip(Team,Nock-D*Tail,Nock,1.73);
+            return;
+        }
+        const EInk Ink=Element(S.Spell,Team);
+        const double Size=FMath::Clamp(double(S.Radius),6.,14.);
+        Chip(Ink,P-D*(Size+Tail*.74),P+D*Size,Size);
+        Chip(Flint,P-D*(Size*.67),P+D*(Size*1.33),Size*.59);
+        // Hostile projectiles split into a forked tail. Friendly missiles
+        // carry a single winding tracer with a blue-white spear point.
+        const int32 Count=S.Owner==0?1:2;
+        for(int32 I=0;I<Count;++I)
+        {
+            const double A=S.Owner==0?S.Age*14.:I*UE_DOUBLE_PI;
+            const FVector Out=R*FMath::Cos(A)+Z*FMath::Sin(A);
+            const FVector A0=P-D*(.38*Tail)+Out*(Size*1.41);
+            Chip(Team,A0-D*(.59*Tail)+Out*Size,A0,2.21);
+            Chip(Team,A0,P+Out*(Size*.71),2.79);
+        }
+        Shine(P,Ink,3.4);
+    }
+
+    // Sweep in the attack plane. The leading edge is narrow and hot, the
+    // receding inner edge rolls out of the cut. All time comes from the sim.
+    void Swing(const FDelvePulse& E,double Age)
+    {
+        const bool Heavy=E.Type=="crush",Point=E.Type=="pierce";
+        const double T=Age/(Heavy?.32:.255);
+        if(T>=1.||E.Reach<1.f)return;
+        const FVector D=Forward(E.Direction),R=Side(D);
+        const double S=(E.Serial&1)?1.:-1.,L=E.Reach;
+        const EInk Team=E.Actor==0?Tide:Scarlet,Ink=Element(E.Type,Team);
+        const double Fade=Unit((1.-T)*2.65);
+        if(Point)
+        {
+            const FVector Tip=E.At+Up*98.+D*(L*(.59+.41*Unit(T*2.66)));
+            const FVector Tail=Tip-D*(L*.66*Fade);
+            Chip(Ink,Tail,Tip,4.25*Fade);
+            for(double Sign:{-1.,1.})
+                Chip(Team,Tail+R*(Sign*15.*Fade),Tip-D*7.,2.05*Fade);
+            Chip(Flint,Tip-D*(36.*Fade),Tip+D*3.,2.04*Fade);
+            return;
+        }
+        const double A=FMath::Clamp(double(E.HalfAngle),5.,180.)*Tau/360.;
+        const double Head=.47+.53*Unit(T*1.82),Tail=Unit(T*T*1.04);
+        if(Tail>=Head)return;
+        FVector LastOuter=E.At,LastInner=E.At,LastCore=E.At;
+        for(int32 J=0;J<=16;++J)
+        {
+            const double U=J/16.,F=Tail+U*(Head-Tail),Turn=S*(2.*F-1.)*A;
+            const FVector Ray=D*FMath::Cos(Turn)+R*FMath::Sin(Turn);
+            const double Rise=1.42-1.69*F;
+            const double Span=FMath::Sin(UE_DOUBLE_PI*(.01+.918*U))*Fade;
+            const FVector Outer=Heavy?
+                E.At+Up*82.+(D*FMath::Cos(Rise)+Up*FMath::Sin(Rise))*(.88*L)+R*(8.*S*(1.-F)):
+                E.At+Ray*(L*(.91+.07*FMath::Sin(F*UE_DOUBLE_PI)))+Up*(126.-58.*F);
+            const FVector Edge=(Heavy?D*FMath::Cos(Rise)+Up*FMath::Sin(Rise):Ray);
+            const FVector Core=Outer-Edge*(Span*4.8+.06);
+            const FVector Inner=Core-Edge*(Span*(Heavy?21.:14.)+.06)+Up*(Span*2.);
+            if(J>0)
+            {
+                Quad(J>11?Flint:Team,LastOuter,Outer,Core,LastCore);
+                Quad(Ink,LastCore,Core,Inner,LastInner);
+                if(J>4&&J<15)
+                    Chip(Team,LastInner-Edge*7.,Inner-Edge*8.,Span*2.15);
+            }
+            LastOuter=Outer;LastCore=Core;LastInner=Inner;
+        }
+    }
+
+    void Dodge(const FDelvePulse& E,double Age,FVector Feet)
+    {
+        if(Age>=.355)return;
+        const FVector D=Forward(E.Direction),R=Side(D);
+        const double T=Age/.355,Fade=Unit((1.-T)*1.7);
+        const EInk Ink=E.Actor==0?Tide:Scarlet;
+        const double Travel=FMath::Clamp((Feet-E.At).Size2D(),0.,255.);
+        // A shoulder, hood and trailing folds at two points of the actual
+        // displacement. Do not draw through a wall if a roll is stopped.
+        for(int32 I=0;I<2;++I)
+        {
+            const double U=.16+.29*I+.35*T;
+            const FVector Base=FMath::Lerp(E.At,Feet,U);
+            const double F=Fade*(I==0?.72:1.);
+            const FVector Neck=Base+Up*(101.+10.*I)+D*13.;
+            const FVector Head=Neck+Up*14.+D*8.;
+            Arc(Veil,Head,R,Up+D*.46,12.*F,13.,0.,Tau,9);
+            Arc(Ink,Head+D*.42,R,Up+D*.46,12.45*F,2.4*F,.16,2.99,8);
+            for(double S:{-1.,1.})
+            {
+                const FVector Shoulder=Neck+R*(25.*S*F)-Up*9.;
+                const FVector Waist=Base+R*(14.*S*F)+Up*55.;
+                const FVector End=Base+R*(20.*S*F)-D*(U*Travel*.7)+Up*29.;
+                Quad(Veil,Neck,Shoulder,Waist,Base+Up*55.);
+                Quad(Veil,Waist,Base+Up*55.,End-R*(12.*S*F),End);
+                Chip(Ink,Shoulder,Neck,2.15*F);
+                Chip(Ink,End,Shoulder,1.73*F);
+                Chip(Ink,Base+R*(22.*S)+Up*9.,Feet+R*(24.*S)+Up*12.,1.8*F);
+            }
+        }
+    }
+    void Cast(const FDelvePulse& E,double Age)
+    {
+        if(Age>.38)return;
+        const double T=Age/.38,F=1.-T;
+        const EInk Ink=Element(E.Type,E.Actor==0?Tide:Scarlet);
+        const FVector C=E.At+Up*(36.+T*92.)+Forward(E.Direction)*(26.*T);
+        for(int32 I=0;I<3;++I)
+        {
+            const double A=Tau*I/3.+T*3.4;
+            Arc(Ink,C,FVector::ForwardVector,FVector::RightVector,12.+44.*F,3.*F,A,A+1.21,7);
+            const FVector P=C+Radial(A+1.21)*(12.+44.*F);
+            Chip(Flint,P,P+Up*(17.*F),1.6*F);
+        }
+        Shine(C,Ink,F*4.);
+    }
+
+    void Wave(const FDelvePulse& E,double Age)
+    {
+        const bool Bell=E.Kind=="ring";
+        const double T=Age/(Bell?.79:.49);
+        if(T>=1.||E.Reach<1.f)return;
+        const double Fade=Unit((1.-T)*1.65),R=E.Reach*(1.-(1.-T)*(1.-T));
+        const FVector P=E.At+Up*3.8;
+        const EInk Ink=Bell?Honey:Element(E.Type,E.Actor==0?Tide:Scarlet);
+        Circle(Ink,P,R,(Bell?4.:6.)*Fade,40);
+        if(Bell)
+        {
+            Circle(Honey,P+Up*(4.+T*21.),R*.82,1.43*Fade);
+            Circle(Flint,P+Up*(7.+T*37.),R*.66,1.06*Fade);
+        }
+        for(int32 J=0;J<(Bell?12:17);++J)
+        {
+            const double A=Tau*J/(Bell?12.:17.)+E.Serial*.15;
+            const FVector D=Radial(A);
+            const double H=(Bell?17.:53.)*(.73+.28*FMath::Sin(31.7*J))*Fade;
+            const FVector Start=P+D*R;
+            Chip(J%3?Ink:Flint,Start,Start+Up*H-D*(H*.35),Fade*(Bell?1.75:3.44));
+        }
+        Shine(P+Up*35.,Ink,6.34*Fade*Fade);
+    }
+
+
+    void Vital(const FDelvePulse& E,double Age)
+    {
+        if(Age>=.66)return;
+        const double T=Age/.66,F=Unit((1.-T)*2.8);
+        const FVector C=E.At+Up*(169.*T-75.);
+        const double R=62.-T*13.;
+        for(int32 I=0;I<3;++I)
+        {
+            const double A=I*Tau/3.+T*2.72;
+            Arc(Mint,C,FVector::ForwardVector,FVector::RightVector,R,3.57*F,A,A+1.56,9);
+            const FVector P=C+Radial(A+1.56)*R;
+            Chip(Mint,P-Up*17.,P+Up*17.,3.1*F);
+            Chip(Flint,P-Radial(A)*11.,P+Radial(A)*11.,2.2*F);
+        }
+        Shine(C,Mint,3.2*F);
+    }
+    void Clash(const FDelvePulse& E,double Age)
+    {
+        const bool Parry=E.Kind=="parry",Stop=E.Kind=="guard",Break=E.Kind=="break";
+        const bool Crit=E.Kind=="crit",Kill=E.Kind=="kill",Iron=E.Kind=="iron";
+        const bool Strong=Parry||Crit||Break;
+        const double T=Age/(Strong?.44:Kill?.53:Iron?.37:.32);
+        if(T>=1.)return;
+        const double F=Unit((1.-T)*1.49),Burst=Unit(1.-T*2.2);
+        const FVector P=E.At,D=Forward(E.Direction),R=Side(D);
+        const EInk Ink=Parry?Tide:Stop?Flint:Break?Scarlet:Crit||Iron?Honey:
+            Element(E.Type,E.Actor==0?Honey:Scarlet);
+        if(E.Kind=="evade")
+        {
+            for(int32 I=0;I<3;++I)
+            {
+                const FVector C=P+R*((I-1)*24.)+Up*(I*12.-16.);
+                Chip(Tide,C-D*(62.-T*48.),C+D*(T*53.),F*1.44);
+            }
+            return;
+        }
+        if(Stop||Parry||Break)
+        {
+            const double Radius=(Parry?36.:29.)+T*(Break?48.:12.);
+            const FVector X=D*.51+Up*.86;
+            // The shield turns up into the down-looking camera. Broken
+            // guards separate along the same eight seams as the intact ring.
+            for(int32 J=0;J<8;++J)
+            {
+                const double A=Tau*J/8.+T*.38;
+                const FVector Drift=Break?(X*FMath::Cos(A)+R*FMath::Sin(A))*(J%2?22.*T:4.*T):FVector::ZeroVector;
+                Arc(Ink,P+Drift,R,X,Radius,4.*F,A,A+(Break?.44:.716),4);
+            }
+            if(Parry)Arc(Flint,P,R,X,Radius+8.,1.9*F,0.,Tau,32);
+        }
+        if(Crit||Parry||Break)
+        {
+            const FVector Wing=(R+Up*.71).GetSafeNormal(),Cut=(D-Up*.39).GetSafeNormal();
+            const FVector C=P+Up*(Crit?34.:0.);
+            const double Span=Crit?110.*F:70.*Burst;
+            Chip(Flint,C-Wing*Span,C+Wing*Span,F*5.45);
+            Chip(Ink,C-Cut*(.85*Span),C+Cut*(.85*Span),F*4.12);
+            if(Crit)for(double S:{-1.,1.})
+            {
+                const FVector Ray=(R*S+Up*.26).GetSafeNormal();
+                Chip(Honey,C+Ray*28.,C+Ray*(28.+Span*.61),F*4.94);
+            }
+        }
+        // Deterministic ballistic flecks. The same time is visible on a
+        // paused game or scrub. Gravity also turns their tapered tails.
+        const int32 N=Strong?17:Kill?13:Iron?5:8;
+        for(int32 I=0;I<N;++I)
+        {
+            const double A=2.39996*I+E.Serial*1.41;
+            const double H=.5+.5*FMath::Sin(9.27*I+.11*E.Serial);
+            const double Speed=(Strong?367.:251.)*(.52+H*.63);
+            const FVector Velocity=(Radial(A)+Up*(.32+H*.67)+D*(Stop||Parry?-.54:.21))*Speed;
+            const FVector Tip=P+Radial(A)*17.+Velocity*Age-Up*(490.*Age*Age);
+            if(Tip.Z<Origin.Z+2.)continue;
+            const FVector Tail=Tip-(Velocity-Up*(980.*Age))*(F*(Strong?.076:.052));
+            Chip(I%3?Ink:Flint,Tail,Tip,F*(Strong?2.71:2.03));
+        }
+        if(!Iron&&!Stop&&!Parry&&!Break)
+        {
+            const EInk Magic=Element(E.Type,Foot);
+            if(Magic==Iris)
+            {
+                FVector Last=P+Up*217.;
+                for(int32 I=1;I<=7;++I)
+                {
+                    const double S=I==7?0.:FMath::Sin(E.Serial+I*4.11)*22.;
+                    const FVector Next=P+Up*((7-I)*31.)+R*S+D*(S*.43);
+                    Chip(Iris,Last,Next,4.68*F);
+                    Chip(Flint,Last+D*2.,Next+D*2.,1.64*Burst);
+                    Last=Next;
+                }
+            }
+            else if(Magic==Tide||Magic==Honey)
+            {
+                for(int32 I=0;I<7;++I)
+                {
+                    const FVector Dir=Radial(Tau*I/7.+E.Serial);
+                    const FVector A=P+Dir*(17.+T*44.)+Up*(T*24.-17.);
+                    if(Magic==Tide)
+                        Chip(Tide,A,A+Dir*(36.*F)+Up*(F*(I%2?25.:52.)),4.33*F);
+                    else
+                    {
+                        const FVector B=A+Up*25.+Side(Dir)*(8.*F);
+                        Chip(Scarlet,A,B,4.1*F);
+                        Chip(Honey,B,B+Up*(29.*F)-Side(Dir)*(11.*F),2.78*F);
+                    }
+                }
+            }
+        }
+        Shine(P,Ink,(Strong?8.3:Iron?1.4:4.5)*F*F);
+    }
+
+    void Draw(const FDelveView& V)
+    {
+        Begin(V.Centre);
+        const auto& Hero=V.Game->Fighters[0];
+        const bool Active=V.Phase==EDelvePhase::Fight;
+        Ground(Hero.Feet,38.,Hero.Facing(),false);
+        for(const auto& E:V.Enemies)
+        {
+            if(!E.Body||E.Body->HP<=0.f)continue;
+            Ground(E.Body->Feet,E.Radius,E.Body->Facing(),Active&&E.Id==V.Focus);
+            if(Active)Danger(E);
+        }
+        if(Active&&V.Moving)Destination(V.Destination,V.Destination-Hero.Feet,V.Clock);
+        for(const auto& S:V.Game->Shots)Missile(S);
+        // Reserve the beginning of each section for live hazards and weapons
+        // before adding ornamental sparks from the most recent contacts.
+        for(int32 Pass=0;Pass<2;++Pass)for(int32 I=V.Pulses.Num()-1;I>=0;--I)
+        {
+            const auto& E=V.Pulses[I];
+            const double Age=double(V.Clock)-E.Time;
+            if(Age<0.||Age>.8)continue;
+            const FName K=E.Kind;
+            if(Pass==0)
+            {
+                if(K=="swing")Swing(E,Age);
+                else if(K=="dodge")
+                {
+                    FVector Feet=E.Actor==0?Hero.Feet:E.At;
+                    if(E.Actor!=0)for(const auto& Enemy:V.Enemies)
+                        if(Enemy.Id==E.Actor&&Enemy.Body)Feet=Enemy.Body->Feet;
+                    Dodge(E,Age,Feet);
+                }
+                else if(K=="landing"||K=="ring")Wave(E,Age);
+                else if(K=="cast")Cast(E,Age);
+            }
+            else if(K=="heal")Vital(E,Age);
+            else if(K=="hit"||K=="crit"||K=="parry"||K=="guard"||K=="break"||
+                    K=="kill"||K=="evade"||K=="iron")Clash(E,Age);
+        }
+    }
+};
+}
+
+struct FDelveBatch
+{
+    TWeakObjectPtr<UProceduralMeshComponent> Mesh;
+    TWeakObjectPtr<UPointLightComponent> Lights[2];
+    RegiaDelveFX::FBrush Brush;
+
+    void Create(APassers& Cast,FVector Centre)
+    {
+        using namespace RegiaDelveFX;
+        auto* M=NewObject<UProceduralMeshComponent>(&Cast,NAME_None,RF_Transient);
+        Mesh=M;
+        M->SetMobility(EComponentMobility::Movable);
+        M->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        M->SetCanEverAffectNavigation(false);
+        M->SetGenerateOverlapEvents(false);
+        M->SetCastShadow(false);
+        M->SetWorldLocation(Centre);
+        auto* Shell=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Minerals/M_Stone_Glow_Shell.M_Stone_Glow_Shell"));
+        auto* Glass=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Minerals/M_Stone_Shell_Glass.M_Stone_Shell_Glass"));
+        const TArray<FVector> Normals;
+        const TArray<FVector2D> UV;
+        const TArray<FColor> Colours;
+        const TArray<FProcMeshTangent> Tangents;
+        TArray<int32> Faces;
+        for(int32 I=0;I<Inks;++I)
+        {
+            const auto& Ink=Paint[I];
+            Faces.Reset();
+            Faces.Reserve(Ink.Quads*6);
+            for(int32 J=0;J<Ink.Quads*4;J+=4)Faces.Append({J,J+1,J+2,J+2,J+3,J});
+            auto& Points=Brush.Vertices[I];
+            Points.SetNumZeroed(Ink.Quads*4);
+            M->CreateMeshSection(I,Points,Faces,Normals,UV,Colours,Tangents,false);
+            M->SetMeshSectionVisible(I,false);
+            if(auto* Source=Ink.Power>0.f?Shell:Glass)
+            {
+                auto* Mat=UMaterialInstanceDynamic::Create(Source,M);
+                Mat->SetVectorParameterValue(TEXT("Pigment"),Ink.Dye);
+                Mat->SetScalarParameterValue(TEXT("Roughness"),.89f);
+                if(Ink.Power>0.f)Mat->SetVectorParameterValue(TEXT("Glow"),Ink.Dye*Ink.Power);
+                else Mat->SetScalarParameterValue(TEXT("Clarity"),Ink.Opacity);
+                M->SetMaterial(I,Mat);
+            }
+        }
+        M->RegisterComponent();
+        for(auto& Light:Lights)
+        {
+            auto* L=NewObject<UPointLightComponent>(&Cast,NAME_None,RF_Transient);
+            Light=L;
+            L->SetMobility(EComponentMobility::Movable);
+            L->SetIntensityUnits(ELightUnits::Candelas);
+            L->SetCastShadows(false);
+            L->SetAttenuationRadius(206.f);
+            L->SetSourceRadius(18.f);
+            L->SetIndirectLightingIntensity(0.f);
+            L->SetVolumetricScatteringIntensity(0.f);
+            L->SetVisibility(false);
+            L->RegisterComponent();
+        }
+    }
+
+    void Upload(UProceduralMeshComponent& M)
+    {
+        using namespace RegiaDelveFX;
+        const TArray<FVector> Normals;
+        const TArray<FVector2D> UV;
+        const TArray<FColor> Colours;
+        const TArray<FProcMeshTangent> Tangents;
+        if(!M.GetComponentLocation().Equals(Brush.Origin,.01))M.SetWorldLocation(Brush.Origin);
+        for(int32 I=0;I<Inks;++I)
+        {
+            auto& Points=Brush.Vertices[I];
+            const bool Show=!Points.IsEmpty()&&M.GetMaterial(I)!=nullptr;
+            if(M.IsMeshSectionVisible(I)!=Show)M.SetMeshSectionVisible(I,Show);
+            if(!Show)continue;
+            Points.SetNumZeroed(Paint[I].Quads*4,EAllowShrinking::No);
+            M.UpdateMeshSection(I,Points,Normals,UV,Colours,Tangents);
+        }
+        for(int32 I=0;I<2;++I)if(auto* L=Lights[I].Get())
+        {
+            const auto& F=Brush.Flash[I];
+            if(F.Power>0.f)
+            {
+                L->SetWorldLocation(F.At);
+                L->SetLightColor(Paint[F.Ink].Dye,false);
+                L->SetIntensity(F.Power);
+            }
+            if(L->IsVisible()!=(F.Power>0.f))L->SetVisibility(F.Power>0.f);
+        }
+    }
+};
+
+void FDelveFX::Update(APassers& Cast,const FDelveView& V,float /*Dt*/)
+{
+    if(!V.Game||GUsingNullRHI){Release();return;}
+    if(!Batch||!Batch->Mesh.IsValid()||Batch->Mesh->GetOwner()!=&Cast)
+    {
+        Release();
+        Batch=MakeShared<FDelveBatch>();
+        Batch->Create(Cast,V.Centre);
+    }
+    Batch->Brush.Draw(V);
+    if(auto* M=Batch->Mesh.Get())Batch->Upload(*M);
+}
+
+void FDelveFX::Release()
+{
+    if(!Batch)return;
+    if(auto* M=Batch->Mesh.Get())M->DestroyComponent();
+    for(auto& Weak:Batch->Lights)if(auto* L=Weak.Get())L->DestroyComponent();
+    Batch.Reset();
+}

@@ -353,7 +353,7 @@ void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt)
     {
         auto& Figure=Figures[Side];
         const auto& Fighter=Game.Fighters[Side];
-        const bool Hide=Game.ChapterInsert||(Side==1&&(Game.Fighters[0].Menu||Game.Page=="chapter"));
+        const bool Hide=Game.ChapterInsert||(Side==1&&(Game.Vault||Game.Fighters[0].Menu||Game.Page=="chapter"));
         const bool Monster=(Side==0&&Preview)||(Side==1&&Live);
         if(Hide||Monster)
         {

@@ -1,0 +1,237 @@
+#include "Delve.h"
+#include "DelveGround.h"
+#include "YardHunt.h"
+
+void FDelve::Contact()
+{
+    auto& H=G.Fighters[0];
+    const auto& A=H.Action;
+    if(A.Kind=="cast"){Magic(A.Spell);return;}
+    if(A.Kind=="drink")
+    {
+        const float Gain=FMath::Min(58.f,H.Stats.HP-H.HP);
+        if(Gain<=0||V.Flasks<=0)return;
+        --V.Flasks;V.Flask=V.FlaskMax;H.HP+=Gain;
+        Pulse("heal","red",0,0,H.Feet+FVector(0,0,103),Gain);
+        return;
+    }
+    const bool Heavy=A.Kind=="heavy";
+    if(!Heavy&&A.Kind!="light")return;
+    const auto& S=H.Stats;
+    const FName Weapon=H.Weapon();
+    const auto& Item=G.Items.FindChecked(Weapon);
+    if(Ranged(Weapon))
+    {
+        const bool Cross=Weapon=="crossbow";
+        const float Speed=Cross?2190.f:Weapon=="longbow"?1900.f:1560.f;
+        // A narrow three-bolt fan for the windlass, five for the recurve.
+        // Each arrow collides independently. A close enemy can catch several.
+        const int32 Count=Heavy?(Weapon=="bow"?2:1):0;
+        const float Power=S.Damage*A.Power*(Heavy?(Count==2?.345f:.48f):1.08f);
+        for(int32 I=-Count;I<=Count;++I)
+        {
+            const float Spread=Weapon=="longbow"?8.f:12.f;
+            const FVector Aim=A.Heading.RotateAngleAxis(Spread*I,FVector::UpVector);
+            Launch(0,Weapon,NAME_None,H.Feet+FVector(0,0,109),Aim,Speed,Power);
+        }
+        H.Reload=Cross;
+        H.Chain=Heavy||Finisher?0:H.Chain+1;H.Combo=1.85f;
+        return;
+    }
+    const bool Pole=Weapon=="staff"||Weapon=="froststaff";
+    const bool Point=Weapon=="spear",Maul=Weapon=="mace",Long=Weapon=="longsword";
+    const float Half=Point?(Heavy?18:11):Maul?(Heavy?88:38):
+        Pole?(Heavy?147:74):Long?(Heavy?126:75):Heavy?103:Finisher?85:57;
+    const float Reach=S.Reach+(Heavy?19.f:0.f);
+    Pulse("swing",Item.Type,0,0,H.Feet,Heavy?2.f:1.f,A.Heading,Reach,Half);
+    struct FCandidate {int32 Index;double Rank;};
+    TArray<FCandidate,TInlineAllocator<8>> Targets;
+    for(int32 I=0;I<Foes.Num();++I)
+    {
+        const auto& E=Foes[I];
+        if(E.Body.HP<=0||!InArc(H.Feet,A.Heading,E.Body.Feet,E.Info.Radius,Reach,Half)||
+            !DelveGround::Clear(V.Centre,H.Feet,E.Body.Feet,3))continue;
+        const FVector D=E.Body.Feet-H.Feet;
+        Targets.Add(FCandidate{I,E.Info.Id==V.Focus?-1.:
+            D.Size2D()+140.*(1.-FVector::DotProduct(D.GetSafeNormal2D(),A.Heading))});
+    }
+    Targets.Sort([](const FCandidate& L,const FCandidate& R){return L.Rank<R.Rank;});
+    if(!Targets.Num()){H.Chain=0;return;}
+    const bool MagicHit=Item.Magic>0&&H.Mana>=(Weapon=="emberblade"?8:9);
+    if(MagicHit){H.Mana-=Weapon=="emberblade"?8.f:9.f;H.LastSpell=G.Clock;}
+    const int32 Limit=Heavy?8:Point||Maul?1:Long||Pole?4:2;
+    for(int32 J=0;J<FMath::Min(Limit,Targets.Num());++J)
+    {
+        auto& E=Foes[Targets[J].Index];
+        const float Distance=FVector::Dist2D(H.Feet,E.Body.Feet);
+        const float Edge=J==0?1.f:Heavy?.86f:.73f;
+        const float Inside=Point&&Distance<115?.72f:1.f;
+        const float Power=S.Damage*A.Power*Inside*Edge;
+        const float Stagger=(Maul?35:Long?30:Point?19:16)*(Heavy?2.66f:Finisher?2.14f:1.f);
+        const FName Type=MagicHit?Item.Element:Item.Type;
+        Hit(E,Type,Power+(MagicHit?Item.Magic:0.f),S.Pierce,Stagger,
+            (E.Body.Feet-H.Feet).GetSafeNormal2D(),Counter||Finisher);
+    }
+    H.Chain=Heavy||Finisher?0:H.Chain+1;H.Combo=1.21f;
+    if(Finisher)
+    {
+        H.Stamina=FMath::Min(S.Stamina,H.Stamina+9.f);
+        H.Mana=FMath::Min(S.Mana,H.Mana+5.f);
+    }
+    Impact(Counter?.061f:Heavy?.052f:Finisher?.044f:.016f,Heavy?9.f:Finisher?7.f:2.7f);
+}
+
+void FDelve::Magic(FName Spell)
+{
+    auto& H=G.Fighters[0];
+    const auto& Art=G.Spells.FindChecked(Spell);
+    if(H.Mana<Art.Cost)return;
+    H.Mana-=Art.Cost;H.LastSpell=G.Clock;
+    H.Cooldowns.Add(Spell,Art.Cooldown*(H.Has("echo")?.88f:1.f));
+    const auto& A=H.Action;
+    Pulse("cast",Spell,0,0,H.Feet,0,A.Heading);
+    if(Spell=="mend")
+    {
+        const float Gain=FMath::Min(Art.Heal*H.Stats.SpellPower,H.Stats.HP-H.HP);
+        H.HP+=Gain;Pulse("heal","mend",0,0,H.Feet+FVector(0,0,108),Gain);
+        return;
+    }
+    if(Spell=="ward"){H.Effects.Add("ward",Art.Ward);return;}
+    const float Power=Art.Damage*H.Stats.SpellPower;
+    if(Spell=="storm")
+    {
+        const float T=DelveGround::WallTime(V.Centre,H.Feet,A.Target,4);
+        const FVector At=FMath::Lerp(H.Feet,A.Target,double(FMath::Clamp(T-.008f,0.f,1.f)));
+        Pulse("landing","shock",0,0,At,0,FVector::ForwardVector,268);
+        for(auto& E:Foes)
+        {
+            if(E.Body.HP<=0||FVector::Dist2D(At,E.Body.Feet)>268+E.Info.Radius||
+                !DelveGround::Clear(V.Centre,At,E.Body.Feet,1))continue;
+            auto Heading=(E.Body.Feet-At).GetSafeNormal2D();
+            Hit(E,"shock",Power,1.f,69.f,Heading.IsNearlyZero()?A.Heading:Heading);
+        }
+        Impact(.032f,7.f);
+        return;
+    }
+    Launch(0,H.Weapon(),Spell,H.Feet+FVector(0,0,99),A.Heading,Spell=="spark"?1650:1200,Power,16);
+}
+
+void FDelve::Launch(int32 Owner,FName Weapon,FName Spell,const FVector& At,FVector Heading,
+    float Speed,float Power,float Size)
+{
+    auto& S=G.Shots.AddDefaulted_GetRef();
+    S.Owner=Owner;S.Spell=Spell;S.Weapon=Weapon;S.Kind=Spell.IsNone()?FName("arrow"):FName("cast");
+    S.Radius=Size;S.Position=At;S.Velocity=Heading*Speed;S.Power=Power;
+    Pulse("shot",Spell.IsNone()?Weapon:Spell,Owner,Owner?0:V.Focus,At,Power,Heading);
+}
+
+void FDelve::Arrows(float Dt)
+{
+    const auto& H=G.Fighters[0];
+    for(int32 I=G.Shots.Num()-1;I>=0;--I)
+    {
+        auto& S=G.Shots[I];
+        S.Age+=Dt;
+        const FVector Next=S.Position+S.Velocity*Dt;
+        const FVector Heading=S.Velocity.GetSafeNormal2D();
+        const float Reach=S.Owner?1630.f:S.Spell.IsNone()?H.Stats.Reach:1350.f;
+        float First=DelveGround::WallTime(V.Centre,S.Position,Next,S.Radius);
+        int32 Victim=INDEX_NONE;
+        if(!S.Owner)
+        {
+            for(const auto& E:Foes)if(E.Body.HP>0)
+            {
+                const float T=DelveGround::BodyTime(S.Position,Next,E.Body.Feet,E.Info.Radius+S.Radius);
+                if(T<First){First=T;Victim=E.Info.Id;}
+            }
+        }
+        else
+        {
+            const float T=DelveGround::BodyTime(S.Position,Next,H.Feet,HeroSize+S.Radius);
+            if(T<First){First=T;Victim=0;}
+        }
+        const auto Previous=S.Position;
+        S.Position=FMath::Lerp(Previous,Next,double(FMath::Min(1.f,First)));
+        S.Distance+=FVector::Dist2D(Previous,S.Position);
+        if(S.Distance<Reach&&First>1)continue;
+        if(S.Distance<=Reach&&Victim==0)
+        {
+            // An arrow already in flight survives the archer, until room clear.
+            if(Foes.IsValidIndex(S.Owner-1)&&H.HP>0)Hurt(Foes[S.Owner-1],"pierce",S.Power,false);
+        }
+        else if(S.Distance<=Reach&&Victim>0)
+        {
+            auto& E=Foes[Victim-1];
+            const bool Physical=S.Spell.IsNone();
+            const FName Type=Physical?FName("pierce"):G.Spells.FindChecked(S.Spell).Type;
+            const bool Long=Physical&&S.Distance>510&&H.Has("needle");
+            Hit(E,Type,S.Power*(Long?1.34f:1.f),Physical?H.Stats.Pierce:1.f,
+                Physical?(S.Weapon=="crossbow"?42:18):28,Heading,Long);
+            if(S.Spell=="spark"||S.Spell=="frost")
+            {
+                // The first target conducts lightning, or bursts into frost.
+                // Keep a second victim across a column safe.
+                const bool Arc=S.Spell=="spark";
+                int32 Left=Arc?2:5;
+                for(auto& NextFoe:Foes)
+                {
+                    if(&NextFoe==&E||NextFoe.Body.HP<=0||
+                        FVector::Dist2D(E.Body.Feet,NextFoe.Body.Feet)>(Arc?282:175)||
+                        !DelveGround::Clear(V.Centre,E.Body.Feet,NextFoe.Body.Feet,4))continue;
+                    Hit(NextFoe,Type,S.Power*(Arc?.80f:.52f),1.f,14,
+                        (NextFoe.Body.Feet-E.Body.Feet).GetSafeNormal2D());
+                    if(!--Left)break;
+                }
+            }
+            Impact(.013f,2.5f);
+        }
+        G.Shots.RemoveAt(I);
+    }
+}
+
+void FDelve::Hit(FDelveFoe& E,FName Type,float Raw,float Pierce,float Force,const FVector& Direction,
+    bool Critical,bool Dot)
+{
+    auto& F=E.Body;
+    if(F.HP<=0)return;
+    auto& H=G.Fighters[0];
+    const bool Element=Type=="fire"||Type=="frost"||Type=="shock";
+    const float Armour=F.Stats.Armor*(1.f-Pierce);
+    const float Reduction=Element?1.f-F.Stats.Resist:104.f/(104.f+Armour);
+    const bool Brace=F.Guarding&&!Element&&FVector::DotProduct(Direction,F.Facing())<-.28;
+    if(Brace&&H.Weapon()=="axe")Force*=2.2f;
+    if(!Dot)F.Poise+=Force;
+    const bool Broken=F.Poise>=F.Stats.Poise&&E.Flinch<=0;
+    const float Guard=Brace&&!Broken?.36f:1.f;
+    const float Multiplier=YardHunt::Scale(F.Creature,Type);
+    const float Damage=FMath::Min(F.HP,FMath::Max(1.f,FMath::RoundToFloat(Raw*Guard*Reduction*Multiplier)));
+    F.HP-=Damage;
+    const auto Point=F.Feet+FVector(0,0,E.Info.Height*.59f);
+    Pulse(Brace&&!Broken?"guard":Critical?"crit":"hit",Type,0,E.Info.Id,Point,Damage,Direction);
+    V.Damage+=Damage;V.BestHit=FMath::Max(V.BestHit,Damage);
+    if(!Dot)
+    {
+        V.ComboTime=2.4f;V.BestCombo=FMath::Max(V.BestCombo,++V.Combo);
+        F.LastHurt=G.Clock;
+        F.Impulse+=Direction*FMath::Min(410.f,Force*(E.Info.Boss?1.7f:Brace?2.5f:5.7f));
+        if(Type=="fire"){F.Effects.Add("burn",4.01f);E.Burn=.68f;}
+        if(Type=="frost")F.Effects.Add("frost",3.f);
+        if(Type=="shock")E.Recovery+=.155f;
+    }
+    if(F.HP<=0)
+    {
+        F.Velocity=FVector::ZeroVector;F.Speed=0;F.Impulse=FVector::ZeroVector;
+        Action(F,"down",.8f,0,F.Facing());
+        E.Info.Threat=NAME_None;
+        ++V.Kills;--V.Alive;
+        Pulse("kill",Type,0,E.Info.Id,Point,Damage,Direction);
+        Impact(E.Info.Boss?.078f:.033f,E.Info.Boss?12.f:5.f);
+    }
+    else if(Broken&&!Dot)
+    {
+        F.Poise=0;E.Flinch=E.Info.Boss?2.15f:1.14f;
+        Action(F,"stagger",E.Info.Boss?.48f:.56f,0,F.Facing());
+        E.Info.Threat=NAME_None;E.Recovery=.74f;
+        Pulse("break",Type,0,E.Info.Id,Point,0,Direction);
+    }
+}

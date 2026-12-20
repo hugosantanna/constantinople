@@ -1,0 +1,111 @@
+# Inert staging copy. Never points to a game, a save or the installed launcher.
+[CmdletBinding()]
+param()
+$ErrorActionPreference='Stop'
+$base=(Resolve-Path -LiteralPath ([IO.Path]::GetTempPath())).ProviderPath
+$leaf='Regia vault '+[guid]::NewGuid().ToString('N')
+$root=Join-Path $base $leaf
+New-Item -ItemType Directory -Path $root -ErrorAction Stop | Out-Null
+try {
+    $windows=Join-Path $root 'Windows'
+    $profiles=Join-Path $root 'Private sessions'
+    $play=Join-Path $root 'BellVault.ps1'
+    $cmd=Join-Path $root 'BellVault.cmd'
+    $mark=Join-Path $root 'BellVault.json'
+    $stamp=Join-Path $windows 'RegiaBuild.json'
+    $bin=Join-Path $windows 'Regia/Binaries/Win64'
+    $exe=Join-Path $bin 'Regia-Win64-Shipping.exe'
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'BellVault.ps1') -Destination $play
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'BellVault.cmd') -Destination $cmd
+    New-Item -ItemType Directory -Path $bin | Out-Null
+    [IO.File]::WriteAllText($exe,'Inert text sample. No executable code.')
+    $hash=(Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+    $build=[ordered]@{schema=1; level='FirstHill'; git_commit=('a'*40); shipping_sha256=$hash}
+    $feature=[ordered]@{schema=1; git_commit=$build.git_commit; shipping_sha256=$hash}
+    $script:count=0
+    function Assert-VaultFixture([bool]$OK,[string]$What){
+        if(!$OK){throw "FAILED $What"}
+        $script:count++
+    }
+    function Test-VaultRefusal([string]$What){
+        $value=& $play -Profiles $profiles -DryRun -Language EN
+        Assert-VaultFixture ($LASTEXITCODE -eq 1 -and !$value) $What
+    }
+    function Write-VaultFixture {
+        [IO.File]::WriteAllText($stamp,($build | ConvertTo-Json))
+        [IO.File]::WriteAllText($mark,($feature | ConvertTo-Json))
+    }
+
+    [IO.File]::WriteAllText($stamp,($build | ConvertTo-Json))
+    Test-VaultRefusal 'old First Hill package without vault marker'
+    Write-VaultFixture
+    $first=& $play -Profiles $profiles -DryRun
+    Assert-VaultFixture ($first.Level -ceq 'FirstHill' -and $first.Executable -eq $exe -and
+        $first.Commit -eq $build.git_commit -and $first.ShippingSHA256 -eq $hash) 'verified shipping target'
+    Assert-VaultFixture ($first.Mode -ceq 'Passage' -and $first.Weapon -ceq 'sword' -and
+        $first.Language -cin 'EN','PT') 'default entry'
+    Assert-VaultFixture ((Split-Path -Parent $first.UserDir) -eq $profiles -and
+        $first.Arguments.Contains('-UserDir="'+$first.UserDir+'"')) 'private path with spaces'
+    foreach($mode in 'Passage','Solo','Pack'){
+        foreach($weapon in 'sword','axe','longsword','mace','staff','spear','bow','longbow','crossbow','emberblade','froststaff'){
+            $plan=& $play -Mode $mode -Weapon $weapon -Language PT -Profiles $profiles -DryRun
+            $expected="-BellVault -VaultMode=$mode -VaultWeapon=$weapon -NoYardSave -DistrictWalk -PT " +
+                ('-UserDir="'+$plan.UserDir+'" -windowed -ResX=1600 -ResY=900')
+            Assert-VaultFixture ($plan.Arguments -ceq $expected -and $plan.UserDir -ne $first.UserDir) "$mode $weapon"
+        }
+    }
+    $lower=& $play -Windows $windows -Profiles $profiles -VaultMode solo -VaultWeapon BOW -Language en -DryRun
+    Assert-VaultFixture ($lower.Arguments.StartsWith('-BellVault -VaultMode=Solo -VaultWeapon=bow -NoYardSave -DistrictWalk -EN ')) 'command spelling'
+    foreach($bad in @(@{Mode='old'},@{Weapon='long sword'},@{Language='unknown'})){
+        $refused=$false
+        try{& $play @bad -Profiles $profiles -DryRun | Out-Null}catch [System.Management.Automation.ParameterBindingException]{$refused=$true}
+        Assert-VaultFixture $refused 'invalid option'
+    }
+    if($env:OS -eq 'Windows_NT'){
+        # Exercise this host directly, even when the cmd shim prefers a different one.
+        $shellName=if($PSVersionTable.PSEdition -eq 'Core'){'pwsh.exe'}else{'powershell.exe'}
+        $entry=& (Join-Path $PSHOME $shellName) -NoLogo -NoProfile -NonInteractive -File $play -DryRun -Profiles $profiles -Language EN
+        Assert-VaultFixture ($LASTEXITCODE -eq 0 -and ($entry -join ' ') -match '-VaultMode=Passage -VaultWeapon=sword') 'host -File defaults'
+        $entry=& $cmd -DryRun -Profiles $profiles -Mode Pack -Language PT -Weapon axe
+        Assert-VaultFixture ($LASTEXITCODE -eq 0 -and ($entry -join ' ') -match '-VaultMode=Pack -VaultWeapon=axe' -and
+            ($entry -join ' ') -match '-DistrictWalk -PT') 'cmd handoff'
+    }
+    foreach($wrong in 'HagiaSophia','firsthill',''){
+        $build.level=$wrong
+        Write-VaultFixture
+        Test-VaultRefusal 'wrong level'
+    }
+    $build.level='FirstHill'
+    foreach($item in $build,$feature){
+        $item.schema='1'
+        Write-VaultFixture
+        Test-VaultRefusal 'schema type'
+        $item.schema=1
+    }
+    $feature.git_commit='b'*40
+    Write-VaultFixture
+    Test-VaultRefusal 'other revision'
+    $feature.git_commit=$build.git_commit
+    $feature.shipping_sha256='f'*64
+    Write-VaultFixture
+    Test-VaultRefusal 'other executable'
+    $feature.shipping_sha256=$hash
+    foreach($file in $mark,$stamp){
+        Write-VaultFixture
+        [IO.File]::WriteAllText($file,('['+[IO.File]::ReadAllText($file)+']'))
+        Test-VaultRefusal 'array stamp'
+        [IO.File]::WriteAllText($file,'{bad')
+        Test-VaultRefusal 'invalid json'
+    }
+    Write-VaultFixture
+    [IO.File]::AppendAllText($exe,'Changed bytes')
+    Test-VaultRefusal 'changed binary'
+    Assert-VaultFixture (!(Test-Path -LiteralPath $profiles)) 'dry run created no session files'
+    Write-Output "PASS $script:count Bell Vault launcher checks on PowerShell $($PSVersionTable.PSVersion)."
+}finally{
+    $actual=(Resolve-Path -LiteralPath $root).ProviderPath
+    if((Split-Path -Parent $actual) -eq $base.TrimEnd('\','/') -and (Split-Path -Leaf $actual) -ceq $leaf -and
+        $leaf -match '^Regia vault [0-9a-f]{32}$' -and !((Get-Item -LiteralPath $actual -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)){
+        Remove-Item -LiteralPath $actual -Force -Recurse
+    }
+}

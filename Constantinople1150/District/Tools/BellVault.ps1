@@ -1,0 +1,82 @@
+﻿# BellVault.cmd starts a sword run. Try -Mode Pack -Weapon axe -Language PT.
+[CmdletBinding(PositionalBinding=$false)]
+param(
+    [Alias('VaultMode')][ValidateSet('Passage','Solo','Pack')][string]$Mode='Passage',
+    [Alias('VaultWeapon')][ValidateSet('sword','axe','longsword','mace','staff','spear','bow',
+        'longbow','crossbow','emberblade','froststaff')][string]$Weapon='sword',
+    [ValidateSet('Auto','EN','PT')][string]$Language='Auto',
+    [string]$Windows,
+    [string]$Profiles,
+    [switch]$DryRun
+)
+$ErrorActionPreference='Stop'
+$pt=$Language -eq 'PT' -or ($Language -eq 'Auto' -and [Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName -eq 'pt')
+
+function Get-BellVaultText([string]$English,[string]$Portuguese) {
+    if($pt){return $Portuguese}
+    return $English
+}
+
+function Read-BellVaultStamp([string]$File) {
+    $name=Split-Path -Leaf $File
+    $invalid=Get-BellVaultText "Missing or invalid $name. Use the complete Bell Vault package." "Arquivo ausente ou inválido ($name). Use o pacote completo de Bell Vault."
+    if(!(Test-Path -LiteralPath $File -PathType Leaf) -or (Get-Item -LiteralPath $File).Length -gt 65536){throw $invalid}
+    $json=Get-Content -LiteralPath $File -Raw -Encoding UTF8
+    if($json -notmatch '^\s*\{'){throw $invalid}
+    try{$data=ConvertFrom-Json -InputObject $json -ErrorAction Stop}catch{throw $invalid}
+    if(($data.schema -isnot [int] -and $data.schema -isnot [long]) -or $data.schema -ne 1 -or
+        $data.git_commit -isnot [string] -or $data.git_commit -notmatch '^[a-f0-9]{40}\z' -or
+        $data.shipping_sha256 -isnot [string] -or $data.shipping_sha256 -notmatch '^[a-f0-9]{64}\z'){
+        throw $invalid
+    }
+    return $data
+}
+
+try {
+    # Windows PowerShell 5.1 can leave PSScriptRoot empty in parameter defaults.
+    if(!$Windows){$Windows=Join-Path $PSScriptRoot 'Windows'}
+    if(!(Test-Path -LiteralPath $Windows -PathType Container)){
+        throw (Get-BellVaultText 'Missing Windows package folder.' 'Falta a pasta Windows do pacote.')
+    }
+    $folder=Get-Item -LiteralPath $Windows
+    $game=Join-Path $folder.FullName 'Regia/Binaries/Win64/Regia-Win64-Shipping.exe'
+    $build=Read-BellVaultStamp (Join-Path $folder.FullName 'RegiaBuild.json')
+    if($build.level -isnot [string] -or $build.level -cne 'FirstHill'){
+        throw (Get-BellVaultText 'Bell Vault requires the First Hill map.' 'Bell Vault requer o mapa da Primeira Colina.')
+    }
+    $feature=Read-BellVaultStamp (Join-Path $folder.Parent.FullName 'BellVault.json')
+    if($feature.git_commit -ne $build.git_commit -or $feature.shipping_sha256 -ne $build.shipping_sha256){
+        throw (Get-BellVaultText 'BellVault.json belongs to a different build.' 'BellVault.json pertence a outra versão.')
+    }
+    if(!(Test-Path -LiteralPath $game -PathType Leaf) -or
+       (Get-FileHash -LiteralPath $game -Algorithm SHA256).Hash -ne $build.shipping_sha256){
+        throw (Get-BellVaultText 'The game file is missing or has changed.' 'O executável está ausente ou foi alterado.')
+    }
+
+    if(!$Profiles){
+        $Profiles=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Constantinople1150/Development/BellVault'
+    }
+    $base=$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Profiles)
+    if($base -match '["\r\n]'){throw (Get-BellVaultText 'Invalid profile folder.' 'Pasta de perfil inválida.')}
+    # Always isolate preferences and logs, including simultaneous sessions.
+    $userDir=Join-Path $base ('Run-'+[guid]::NewGuid().ToString('N'))
+    $locale=if($pt){'PT'}else{'EN'}
+    $Mode=switch($Mode){'Solo'{'Solo'} 'Pack'{'Pack'} 'Passage'{'Passage'}}
+    $Weapon=$Weapon.ToLowerInvariant()
+    $flags=@('-BellVault',"-VaultMode=$Mode","-VaultWeapon=$Weapon",'-NoYardSave','-DistrictWalk',
+             "-$locale",('-UserDir="'+$userDir+'"'),'-windowed','-ResX=1600','-ResY=900')
+    if($DryRun){
+        [pscustomobject]@{
+            Level=$build.level;Mode=$Mode;Weapon=$Weapon;Language=$locale
+            Commit=$build.git_commit;ShippingSHA256=$build.shipping_sha256.ToLowerInvariant()
+            Executable=$game;UserDir=$userDir;Arguments=($flags -join ' ')
+        }
+        return
+    }
+    New-Item -ItemType Directory -Path $userDir -ErrorAction Stop | Out-Null
+    Write-Host (Get-BellVaultText 'Opening Bell Vault  |  Development build' 'Abrindo Bell Vault  |  Versão de desenvolvimento')
+    Start-Process -FilePath $game -WorkingDirectory $folder.FullName -ArgumentList $flags
+}catch{
+    $Host.UI.WriteErrorLine($_.Exception.Message)
+    exit 1
+}

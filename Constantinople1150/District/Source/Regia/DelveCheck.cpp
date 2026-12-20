@@ -1,0 +1,225 @@
+#include "Delve.h"
+#include "DelveGround.h"
+#include "DelveSound.h"
+
+bool FDelve::Verify(FString& Report)
+{
+    bool Pass=DelveGround::Verify(Report);
+    if(!FDelveSound::Verify(Report))Pass=false;
+    int32 Count=0;
+    auto Expect=[&](bool Good,FString What)
+    {
+        ++Count;
+        if(!Good){Pass=false;Report+=TEXT("FAILED vault ")+What+TEXT("\n");}
+    };
+    FYard Game;
+    Game.TestOnly=true;
+    FDelve D(Game);
+    D.Begin(EDelveMode::Passage,"sword");
+    auto& H=Game.Fighters[0];auto& V=D.V;
+    Expect(!Game.SaveEnabled&&Game.ProfileFile.IsEmpty()&&H.Weapon()=="sword"&&H.Shield()=="kite"
+        &&V.Alive==5&&V.Phase==EDelvePhase::Ready,TEXT("isolated starter"));
+    FDelveInput Input;
+    const FName Weapons[]={"sword","axe","longsword","mace","staff","spear","bow","longbow",
+        "crossbow","emberblade","froststaff"};
+    Input.Weapon=1;
+    for(int32 I=0;I<UE_ARRAY_COUNT(Weapons);++I)
+    {
+        Expect(H.Weapon()==Weapons[I]&&H.HP==H.Stats.HP&&H.Spells.Num()==3&&H.Mana>0&&H.Stamina>0&&
+            (Game.Items.FindChecked(H.Weapon()).Hands==1||H.Shield().IsNone()),
+            FString::Printf(TEXT("loadout %s"),*Weapons[I].ToString()));
+        D.Play(Input,1.f/60);
+    }
+    Expect(H.Weapon()=="sword",TEXT("weapon rack wraps"));
+    // Each fixture manipulates placement and timing only. Outcomes go
+    // through the live resolver, including cover and stamina.
+    auto Setup=[&](FName Weapon)
+    {
+        D.Reset(EDelveMode::Solo,Weapon);
+        D.Start();D.Foes.Reset();V.Alive=0;V.Boss=false;
+        H.Feet=V.Centre;V.Aim=FVector::ForwardVector;
+    };
+    auto StartCut=[&](bool Heavy)
+    {
+        const bool Started=D.Request(Heavy?"heavy":"light");
+        Expect(Started,TEXT("attack admitted"));
+        if(Started)D.Contact();
+    };
+    auto Events=[&](FName Kind)
+    {
+        int32 Number=0;
+        for(auto& P:V.Pulses)Number+=P.Kind==Kind;
+        return Number;
+    };
+    Setup("longsword");
+    for(double Side:{-120.,0.,120.})D.Spawn("hound",109,Side,1);
+    D.Spawn("hound",-115,0,1);D.Spawn("ferryman",317,0,1);
+    StartCut(true);
+    Expect(V.Combo==3&&Events("swing")==1&&D.Foes[3].Body.HP==D.Foes[3].Body.Stats.HP&&
+        D.Foes[4].Body.HP==D.Foes[4].Body.Stats.HP,TEXT("cleave sector, range and one event per body"));
+    Setup("spear");
+    D.Spawn("ferryman",116,0,1);D.Spawn("sentinel",208,0,1);
+    V.Focus=2;StartCut(false);
+    Expect(V.Combo==1&&D.Foes[0].Body.HP==D.Foes[0].Body.Stats.HP&&
+        D.Foes[1].Body.HP<D.Foes[1].Body.Stats.HP,TEXT("single thrust on selected target"));
+    Setup("spear");
+    H.Feet+=FVector(-126,440,0);D.Spawn("hound",129,440,1);
+    StartCut(true);
+    Expect(!V.Combo&&Events("swing")==1,TEXT("pillar blocks spear"));
+    D.Launch(0,"crossbow",NAME_None,H.Feet+FVector(0,0,106),V.Aim,3000,78);
+    D.Arrows(.105f);
+    Expect(!V.Combo&&Game.Shots.IsEmpty(),TEXT("pillar intercepts swept bolt"));
+    Setup("bow");
+    D.Spawn("hound",347,0,1);D.Spawn("archer",191,0,1);
+    D.Launch(0,"bow",NAME_None,H.Feet+FVector(0,0,106),V.Aim,3750,42);
+    D.Arrows(.125f);
+    Expect(V.Combo==1&&D.Foes[0].Body.HP==D.Foes[0].Body.Stats.HP&&
+        D.Foes[1].Body.HP<D.Foes[1].Body.Stats.HP&&Game.Shots.IsEmpty(),TEXT("nearest impact in a long step"));
+    Setup("bow");
+    D.Spawn("hound",215,0,1);StartCut(true);
+    Expect(Game.Shots.Num()==5&&Game.Shots[0].Velocity.Y<0&&Game.Shots[4].Velocity.Y>0,TEXT("recurve volley"));
+    Setup("sword");
+    D.Spawn("ferryman",130,0,1);
+    H.Guarding=true;H.GuardTime=.09f;H.GuardWindow=.17f;
+    D.Hurt(D.Foes[0],"pierce",42,true);
+    Expect(Events("parry")==1&&H.HP==H.Stats.HP&&H.CounterTime>0&&
+        D.Foes[0].Body.Action.Kind=="stagger",TEXT("timed parry opens a riposte"));
+    StartCut(false);
+    Expect(Events("crit")==1&&H.CounterTime==0,TEXT("counter is consumed once"));
+    Setup("sword");
+    D.Spawn("ferryman",130,0,1);
+    H.Guarding=true;H.GuardTime=.9f;H.GuardWindow=.17f;
+    D.Hurt(D.Foes[0],"pierce",36,false);
+    const float Chip=H.Stats.HP-H.HP;
+    Expect(Events("guard")==1&&H.Stamina<H.Stats.Stamina&&Chip>0,TEXT("guard pays stamina and chip damage"));
+    H.Yaw=180.f;D.Hurt(D.Foes[0],"pierce",36,false);
+    Expect(Events("hit")==1&&H.Stats.HP-H.HP>2.f*Chip,TEXT("a flanking hit bypasses guard"));
+    Setup("sword");
+    D.Spawn("archer",570,0,1);
+    Expect(D.Request("dodge"),TEXT("fresh evade"));
+    D.Hurt(D.Foes[0],"pierce",20,false);
+    Expect(Events("evade")==1&&H.HP==H.Stats.HP&&!D.Request("dodge"),TEXT("roll avoids damage and cannot repeat immediately"));
+    Setup("sword");
+    D.Spawn("hound",139,0,3);
+    FDelveInput Light;Light.Press="light";Light.Plant=true;Light.Stick=V.Aim;
+    D.Play(Light,.075f);
+    FDelveInput Dodge;Dodge.Press="dodge";Dodge.Move=FVector::RightVector;
+    D.Play(Dodge,.025f);
+    Expect(H.Action.Kind=="light"&&D.Queue=="dodge",TEXT("dodge retained before contact"));
+    Dodge.Press=NAME_None;D.Play(Dodge,.125f);D.Play(Dodge,.05f);
+    Expect(Events("swing")==1&&Events("dodge")==1&&H.Action.Kind=="dodge"&&H.Feet.Y>0,
+        TEXT("recovery cancel after contact"));
+    Setup("sword");
+    D.Spawn("hound",319,0,1);D.Spawn("hound",347,111,1);D.Spawn("sentinel",416,-180,1);
+    const float Cost=Game.Spells.FindChecked("spark").Cost;
+    D.FocusPoint=V.Centre+FVector(319,0,0);
+    Expect(D.Request("spark"),TEXT("start spell"));
+    D.Contact();
+    Expect(H.Mana==H.Stats.Mana-Cost&&!D.Request("spark"),TEXT("charge on release and respect spell cooldown"));
+    D.Arrows(.22f);
+    Expect(V.Combo==3&&V.Damage>0&&Game.Shots.IsEmpty(),TEXT("conducted spark"));
+    H.HP-=88;D.Request("red");D.Contact();
+    Expect(V.Flasks==1&&H.HP==H.Stats.HP-30&&!D.Request("red"),TEXT("flask pool and cooldown"));
+    Setup("froststaff");
+    D.Spawn("keeper",191,0,0,true);D.Spawn("hound",327,-40,1);
+    D.FocusPoint=V.Centre+FVector(187,0,0);
+    Expect(D.Request("storm"),TEXT("aimed storm"));
+    D.Contact();
+    Expect(V.Combo==2&&Events("landing")==1,TEXT("area spell"));
+    Setup("emberblade");
+    D.Spawn("ferryman",147,0,3);StartCut(false);
+    Expect(D.Foes[0].Body.Effects.FindRef("burn")>0&&H.Mana==H.Stats.Mana-8,TEXT("fire on contact"));
+    Setup("sword");
+    D.Spawn("keeper",170,0,0,true);
+    auto& Keeper=D.Foes[0];
+    D.Warn(Keeper,"storm");
+    auto Mark=Keeper.Info.Target;
+    H.Feet+=FVector(0,310,0);
+    D.Resolve(Keeper);
+    Expect(H.HP==H.Stats.HP&&Keeper.Info.Target==Mark&&Events("landing")==1,TEXT("step out of a locked storm"));
+    Keeper.Body.HP=Keeper.Body.Stats.HP*.46f;
+    D.Brain(Keeper,FixedStep);D.Brain(Keeper,FixedStep);
+    Expect(Keeper.Body.AwakenedAt>=0&&Events("ring")==1,TEXT("guardian awakens once"));
+    D.Reset(EDelveMode::Passage,"sword");
+    FDelveInput Go;Go.Go=true;D.Play(Go,1.f/60);
+    const auto Treasure=[&]()
+    {
+        for(auto& E:D.Foes)if(E.Body.HP>0)D.Hit(E,"fire",2200.f,1,0,V.Aim);
+        for(int32 I=0;I<7;++I)D.Play({},1.f/60);
+    };
+    const auto Walk=[&](double Y)
+    {
+        FDelveInput Click;
+        Click.Pointer=true;Click.Cursor=V.Centre+FVector(945,Y,0);Click.Press="light";
+        D.Play(Click,1.f/60);
+        Click.Press=NAME_None;
+        for(int32 I=0;I<420&&!V.Near;++I)D.Play(Click,1.f/60);
+    };
+    Treasure();
+    Expect(V.Iron==1&&V.Phase==EDelvePhase::Offer&&Game.Shots.IsEmpty(),TEXT("first group offers a choice"));
+    D.Play(Go,1.f/60);
+    Expect(V.Phase==EDelvePhase::Offer&&V.Near==0,TEXT("no remote exit"));
+    Walk(-320);
+    Expect(V.Near==1,TEXT("walk to stairs"));
+    D.Play(Go,1.f/60);
+    Expect(V.Phase==EDelvePhase::Won&&V.Iron==1&&!V.Boss,TEXT("secure one iron"));
+    D.Play(Go,1.f/60);
+    Expect(V.Kills==0&&V.Iron==0&&V.Damage==0&&V.Flasks==2&&V.Alive==5,TEXT("retry cleanly"));
+    Treasure();Walk(320);
+    Expect(V.Near==2,TEXT("walk to bell"));
+    H.HP=67;V.Flasks=1;
+    // Inspect the transition itself, then advance the normal regeneration
+    // clock. This fixture walked to the bell without taking a recent hit.
+    D.Play(Go,0);
+    Expect(V.Boss&&V.Alive==1&&V.Phase==EDelvePhase::Fight&&V.Iron==1&&H.HP==67&&V.Flasks==1,
+        TEXT("risk iron without refreshing supplies"));
+    D.Play({},1.f/60);
+    Expect(H.HP>67.f&&H.HP<67.05f&&V.Flasks==1,TEXT("only passive regeneration after the bell"));
+    Treasure();
+    Expect(V.Iron==2&&V.Kills==6&&V.Phase==EDelvePhase::Won,TEXT("double the haul"));
+    D.Play(Go,1.f/60);Treasure();Walk(320);D.Play(Go,1.f/60);
+    D.Hurt(D.Foes.Last(),"crush",2000,true);
+    for(int32 I=0;I<5;++I)D.Play({},1.f/60);
+    Expect(V.Iron==0&&H.HP==0&&V.Phase==EDelvePhase::Fallen,TEXT("stake is lost on defeat"));
+
+    D.Reset(EDelveMode::Pack,"longsword");D.Play(Go,1.f/60);
+    FDelveInput Assist;Assist.Help=true;D.Play(Assist,1.f/60);
+    const float PauseTime=V.Clock;
+    D.Play(Light,.09f);
+    Expect(V.Help&&V.Clock==PauseTime&&H.Action.Kind=="idle",TEXT("help freezes the fight"));
+    D.Play(Assist,1.f/60);
+    D.Play(Light,.04f);D.Suspend();
+    Expect(D.Queue.IsNone()&&!D.Repeat&&!D.Follow&&!D.Ground,TEXT("pause clears queued and held input"));
+    for(int32 I=0;I<1600&&V.Phase==EDelvePhase::Fight;++I)D.Play({},1.f/30);
+    Expect(V.Phase==EDelvePhase::Fallen&&V.Alive>0,TEXT("active opponents defeat an idle fighter"));
+
+    // Identical held input must land the same attacks regardless of render rate.
+    auto RateTest=[&](int32 Rate)
+    {
+        D.Reset(EDelveMode::Solo,"sword");
+        D.Start();
+        auto& Boss=D.Foes[0];Boss.Body.Feet=H.Feet+FVector(134,0,0);
+        FDelveInput Held;Held.Pad=Held.Plant=Held.Hold=true;
+        for(int32 I=0;I<Rate*4;++I)
+        {
+            Held.Press=I==0?FName("light"):NAME_None;
+            D.Play(Held,1.f/Rate);
+        }
+        return FVector(V.Damage,H.HP,V.BestCombo);
+    };
+    const auto Reference=RateTest(30);
+    Expect(Reference.X>0&&Reference.Z>1&&Reference.Equals(RateTest(60),.01)&&Reference.Equals(RateTest(144),.01),
+        TEXT("fixed step 30, 60 and 144 Hz"));
+    for(int32 I=0;I<3;++I)
+    {
+        const FVector Initial=Game.Eye;
+        FDelveInput Switch;Switch.Camera=true;Switch.Wheel=1;
+        D.Play(Switch,1.f/60);
+        for(int32 J=0;J<28;++J)D.Play({},1.f/60,21.f/9.f);
+        const FVector Axis=Game.View.Vector();
+        Expect(!Game.Eye.ContainsNaN()&&FVector::Dist(Initial,Game.Eye)>50&&Axis.Z<-.5&&Axis.X>0&&
+            Game.Lens>57&&Game.Lens<104&&Game.Eye.Z>V.Centre.Z+490,TEXT("camera inclination and zoom"));
+    }
+    Report+=FString::Printf(TEXT("Bell Vault checks=%d pass=%d\n"),Count,int32(Pass));
+    return Pass;
+}

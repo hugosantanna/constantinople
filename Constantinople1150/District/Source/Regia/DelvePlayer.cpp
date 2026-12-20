@@ -1,0 +1,229 @@
+#include "Delve.h"
+#include "DelveGround.h"
+
+bool FDelve::Ranged(FName Weapon)
+{
+    return Weapon=="bow"||Weapon=="longbow"||Weapon=="crossbow";
+}
+
+void FDelve::Action(FYardFighter& F,FName Kind,float Duration,float Contact,FVector Heading)
+{
+    F.Action=FYardAction{};
+    auto& A=F.Action;
+    A.Kind=Kind;A.Duration=Duration;A.Contact=Contact;A.Heading=Heading;
+    F.Guarding=false;F.GuardTime=0;
+    F.Yaw=Heading.Rotation().Yaw;
+}
+
+bool FDelve::Advance(FYardFighter& F,float Dt)
+{
+    auto& A=F.Action;
+    if(A.Duration<=0)return false;
+    A.Elapsed=FMath::Min(A.Duration,A.Elapsed+Dt);
+    A.Progress=A.Elapsed/A.Duration;
+    if(!A.Fired&&A.Contact>0&&A.Elapsed>=A.Contact)
+    {
+        A.Fired=true;
+        return true;
+    }
+    if(A.Progress>=1&&A.Kind!="down")
+    {
+        if(A.Kind=="reload")F.Reload=false;
+        A=FYardAction{};
+    }
+    return false;
+}
+
+bool FDelve::Request(FName Kind)
+{
+    auto& H=G.Fighters[0];
+    const FName Id=H.Weapon();
+    const bool Shot=Ranged(Id),Heavy=Kind=="heavy";
+    const auto& S=H.Stats;
+    if(Kind=="dodge")
+    {
+        if(V.Evade>0)return false;
+        const float Cost=H.Has("slip")?12.f:17.f;
+        if(H.Stamina<Cost)
+        {
+            Hint(TEXT("Recover stamina"),TEXT("Recupere o vigor"),.63f);
+            return false;
+        }
+        const FVector Heading=Keys.Move.IsNearlyZero()?V.Aim:Keys.Move.GetSafeNormal2D();
+        H.Stamina-=Cost;H.LastEffort=G.Clock;H.Invulnerable=.255f;
+        H.Impulse=FVector::ZeroVector;H.GuardDelay=.15f;
+        Action(H,"dodge",.34f,0,Heading);
+        V.Evade=V.EvadeMax;
+        Pulse("dodge",NAME_None,0,0,H.Feet,0,Heading,225);
+    }
+    else if(Kind=="red")
+    {
+        if(V.Flask>0||V.Flasks<=0||H.HP>=S.HP)
+        {
+            if(V.Flasks<=0)Hint(TEXT("No draughts left"),TEXT("Sem poções"));
+            else if(H.HP>=S.HP)Hint(TEXT("At full health"),TEXT("Vida cheia"),.68f);
+            return false;
+        }
+        Action(H,"drink",.47f,.245f,H.Facing());
+    }
+    else if(const auto* Art=G.Spells.Find(Kind))
+    {
+        if(H.Effects.FindRef("silence")>0)
+        {
+            Hint(TEXT("Silenced by the bell"),TEXT("O sino silenciou você"),.7f);
+            return false;
+        }
+        if(H.Cooldowns.FindRef(Kind)>0)return false;
+        if(Kind=="mend"&&H.HP>=S.HP)
+        {
+            Hint(TEXT("At full health"),TEXT("Vida cheia"),.68f);
+            return false;
+        }
+        if(H.Mana<Art->Cost)
+        {
+            Hint(TEXT("Recover mana"),TEXT("Recupere a mana"),.7f);
+            return false;
+        }
+        const bool Fast=Kind=="spark"||Kind=="ward";
+        const bool Long=Kind=="storm"||Kind=="mend";
+        Action(H,"cast",Fast?.31f:Long?.62f:.435f,Fast?.138f:Long?.365f:.228f,V.Aim);
+        H.Action.Spell=Kind;
+        H.Action.Target=DelveGround::Constrain(V.Centre,H.Feet+(FocusPoint-H.Feet).GetClampedToMaxSize(930),5);
+    }
+    else if(Kind=="light"||Heavy)
+    {
+        if(H.Reload)return false;
+        const float Cost=Heavy?S.Cost*1.2f:0.f;
+        if(H.Stamina<Cost)
+        {
+            Hint(TEXT("Recover stamina"),TEXT("Recupere o vigor"),.68f);
+            return false;
+        }
+        if(Heavy){H.Stamina-=Cost;H.LastEffort=G.Clock;}
+        Counter=H.CounterTime>0;
+        Finisher=!Heavy&&H.Chain==2&&H.Combo>0;
+        H.CounterTime=0;
+        // The crossbow pays most of its cycle after release. Other ranged
+        // weapons draw while strafing. A light attack never costs stamina.
+        const bool Cross=Id=="crossbow";
+        float Duration=Cross?(Heavy?.50f:.305f):FMath::Clamp((Heavy?.808f:.535f)/S.Speed,.29f,.96f);
+        if(Counter)Duration*=.79f;
+        const float ContactTime=Cross?(Heavy?.237f:.092f):Duration*(Heavy?.51f:Shot?.48f:.384f);
+        Action(H,Kind,Duration,ContactTime,V.Aim);
+        H.Action.Power=(Heavy?1.73f:1.f)*(Counter?H.Has("riposte")?1.86f:1.53f:Finisher?1.51f:1.f);
+        H.Action.Target=FocusPoint;
+        H.Draw=0;
+    }
+    else return false;
+    return true;
+}
+
+void FDelve::Player(float Dt)
+{
+    auto& H=G.Fighters[0];
+    const auto& S=H.Stats;
+    auto& A=H.Action;
+    auto Cool=[Dt](float& X){X=FMath::Max(0.f,X-Dt);};
+    Cool(H.Invulnerable);Cool(H.Combo);Cool(H.CounterTime);Cool(H.GuardDelay);
+    Cool(V.Flask);Cool(V.Evade);Cool(StunGate);
+    for(auto& Pair:H.Cooldowns)Cool(Pair.Value);
+    for(auto& Pair:H.Effects)Cool(Pair.Value);
+    if(H.Combo<=0)H.Chain=0;
+    H.Poise=FMath::Max(0.f,H.Poise-16.f*Dt);
+    if(G.Clock-H.LastEffort>.38f)
+        H.Stamina=FMath::Min(S.Stamina,H.Stamina+Dt*S.StaminaRegen*(H.Guarding?.46f:1.26f));
+    if(G.Clock-H.LastSpell>.85f)H.Mana=FMath::Min(S.Mana,H.Mana+Dt*S.ManaRegen);
+    if(G.Clock-H.LastHurt>5.5f&&V.Phase==EDelvePhase::Fight)
+        H.HP=FMath::Min(S.HP,H.HP+Dt*S.HPRegen*.57f);
+
+    if(Advance(H,Dt))Contact();
+    const bool Shot=Ranged(H.Weapon());
+    auto* Target=Find(Chase);
+    bool Chasing=false;
+    if(Follow&&Target)
+    {
+        V.Destination=Target->Body.Feet;
+        const float Gap=FVector::Dist2D(H.Feet,V.Destination);
+        Chasing=Gap>(Shot?FMath::Min(940.f,S.Reach):S.Reach*.85f+Target->Info.Radius*.5f)
+            ||!DelveGround::Clear(V.Centre,H.Feet,V.Destination,Shot?10.f:2.f);
+    }
+    if(!Queue.IsNone()&&!Chasing)
+    {
+        Cool(Buffer);
+        if(Buffer<=0)Queue=NAME_None;
+    }
+    // Defend on contact, or roll through most recovery frames. The part of
+    // a swing before the hit still commits the player to the direction.
+    const bool Recovery=A.Fired&&A.Elapsed>=A.Contact+.042f&&A.Kind!="stagger";
+    const bool Dodge=Queue=="dodge"&&(Recovery||A.Kind=="idle"||A.Kind=="reload"||
+        (A.Kind=="hit"&&A.Progress>.42f));
+    if(Dodge&&Request("dodge")){Queue=NAME_None;Follow=false;}
+    if(Keys.Block&&Recovery&&!Dodge)A=FYardAction{};
+    if(A.Kind=="idle")
+    {
+        if(H.Reload&&!Keys.Block&&Queue!="red"&&!G.Spells.Contains(Queue))
+        {
+            Action(H,"reload",.635f,0,H.Facing());
+        }
+        else if(Keys.Block&&H.GuardDelay<=0&&Queue!="dodge")
+        {
+            if(!H.Guarding)
+            {
+                H.GuardTime=0;
+                H.GuardWindow=H.Shield()=="buckler"?.215f:H.Shield().IsNone()?.122f:.174f;
+            }
+            H.Guarding=true;H.GuardTime+=Dt;
+        }
+        else
+        {
+            if(H.Guarding)H.GuardDelay=.155f;
+            H.Guarding=false;H.GuardTime=0;
+            const FName Wanted=!Queue.IsNone()?Queue:Repeat&&Keys.Hold?FName("light"):NAME_None;
+            if(!Wanted.IsNone()&&!Chasing&&Request(Wanted))
+            {
+                Queue=NAME_None;
+                if(!Keys.Hold){Repeat=Follow=false;Chase=INDEX_NONE;}
+            }
+        }
+    }
+    if(A.Kind=="idle"||A.Kind=="reload")
+    {
+        const FVector Face=V.Phase==EDelvePhase::Offer&&!Keys.Move.IsNearlyZero()?Keys.Move:
+            Ground&&!Keys.Block?V.Destination-H.Feet:V.Aim;
+        if(!Face.IsNearlyZero())
+            H.Yaw=FMath::FixedTurn(H.Yaw,float(Face.Rotation().Yaw),Dt*(Keys.Block?1510.f:1120.f));
+    }
+    else if(!A.Fired&&(A.Kind=="light"||A.Kind=="heavy"||A.Kind=="cast"))
+    {
+        // A narrow early correction makes moving bodies hittable without
+        // letting an attack teleport to a target behind the player.
+        if(A.Elapsed<A.Contact*.84f&&FVector::DotProduct(V.Aim,A.Heading)>.84)
+        {
+            H.Yaw=FMath::FixedTurn(H.Yaw,float(V.Aim.Rotation().Yaw),Dt*284.f);
+            A.Heading=H.Facing();
+        }
+        if(Shot&&A.Kind!="cast")H.Draw=FMath::Clamp(A.Elapsed/A.Contact,0.f,1.f);
+    }
+
+    FVector Direction=Keys.Move;
+    V.Moving=Ground||Chasing;
+    if(V.Moving)
+    {
+        const double Distance=FVector::Dist2D(H.Feet,V.Destination);
+        if(Distance<4)Ground=V.Moving=false;
+        else Direction=DelveGround::Steer(V.Centre,H.Feet,V.Destination,HeroSize);
+    }
+    const float Speed=H.Guarding?.57f:A.Kind=="reload"?.78f:A.Kind=="drink"?.51f:
+        A.Kind=="stagger"?.07f:A.Kind=="hit"?.44f:A.Kind=="cast"?.64f:
+        A.Kind=="idle"?1.f:Shot?.74f:Recovery?.91f:.48f;
+    FVector Velocity=Direction*S.Move*1.46f*Speed;
+    if(V.Moving)Velocity=Velocity.GetClampedToMaxSize(FVector::Dist2D(H.Feet,V.Destination)/Dt);
+    if(A.Kind=="dodge")
+        Velocity=A.Heading*(392.f+514.f*FMath::Sin(PI*A.Progress));
+    else if(!Shot&&!Keys.Plant&&(A.Kind=="light"||A.Kind=="heavy")&&!A.Fired)
+    {
+        const float Lunge=A.Kind=="heavy"?49.f:29.f;
+        Velocity+=A.Heading*(Lunge/A.Contact*1.57f*FMath::Sin(PI*A.Elapsed/A.Contact));
+    }
+    Move(H,Velocity,HeroSize,Dt);
+}

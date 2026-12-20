@@ -1,6 +1,7 @@
 #include "DistrictMode.h"
 #include "HillInterior.h"
 #include "Yard.h"
+#include "Delve.h"
 #include "YardJournal.h"
 #include "Arrival.h"
 #include "ChapterRun.h"
@@ -162,7 +163,8 @@ void ADistrictMode::BeginPlay()
         }
         if(bFilm)FilmNotes+=TEXT("UI style v1 ")+UIStyle+TEXT("\n");
     }
-    bOpenYard=!bInspect&&FParse::Param(FCommandLine::Get(),TEXT("BronzeYard"));
+    bOpenYard=!bInspect&&(FParse::Param(FCommandLine::Get(),TEXT("BronzeYard"))||
+        (!bFilm&&FParse::Param(FCommandLine::Get(),TEXT("BellVault"))));
     if(bFilm)
     {
         if(!ValidTestName(Take))
@@ -546,7 +548,8 @@ void ADistrictMode::Tick(float Dt)
            FilmShot=="Journal"||FilmShot=="TestKnot"||FilmShot=="Balance"||FilmShot=="Knot"))
         {
             Journal=MakeShared<FYardJournal>();
-            const bool Local=!bFilm&&!PreviewChapter&&!FParse::Param(FCommandLine::Get(),TEXT("NoYardSave"));
+            const bool Local=!bFilm&&!PreviewChapter&&!FParse::Param(FCommandLine::Get(),TEXT("NoYardSave"))
+                &&!FParse::Param(FCommandLine::Get(),TEXT("BellVault"));
             Journal->Init(Local?LocalFile(TEXT("BlueKnot.json")):FString(),bPortuguese);
             if(!bFilm||StoryTake)
             {
@@ -695,15 +698,26 @@ void ADistrictMode::Tick(float Dt)
            !PC->IsInputKeyDown(EKeys::Gamepad_RightShoulder)))
            &&FreeHands&&Pedestrians.IsValid()&&Pedestrians->HasVisitor())
         {
+            const bool OpenVault=bOpenYard&&FParse::Param(FCommandLine::Get(),TEXT("BellVault"));
             const bool OpenCrossing=bOpenYard&&FParse::Param(FCommandLine::Get(),TEXT("YardCrossing"));
             const bool OpenGallery=bOpenYard&&FParse::Param(FCommandLine::Get(),TEXT("YardGallery"));
             const bool OpenHunt=OpenCrossing||(bOpenYard&&FParse::Param(FCommandLine::Get(),TEXT("YardHunt")));
             bOpenYard=false;
             Yard=MakeShared<FYard>();
             Yard->Start(this,V,PC);
-            if(!OpenHunt&&OpenGallery)
+            if(OpenVault)
+            {
+                FString VaultMode,VaultWeapon;
+                FParse::Value(FCommandLine::Get(),TEXT("VaultMode="),VaultMode);
+                FParse::Value(FCommandLine::Get(),TEXT("VaultWeapon="),VaultWeapon);
+                Yard->Vault=MakeShared<FDelve>(*Yard);
+                Yard->Vault->Begin(FDelve::Option(VaultMode),FName(*VaultWeapon));
+                UE_LOG(LogTemp,Display,TEXT("REGIA Bell Vault open mode=%d weapon=%s"),
+                    int32(Yard->Vault->Read().Mode),*Yard->Fighters[0].Weapon().ToString());
+            }
+            else if(!OpenHunt&&OpenGallery)
                 Yard->GalleryRequest=Yard->Profile.Gear.FindRef("weapon");
-            if(OpenHunt)
+            else if(OpenHunt)
             {
                 // Opening the bestiary alone must not edit the visitor's save.
                 Yard->Profile.Mode="hunt";
@@ -720,14 +734,15 @@ void ADistrictMode::Tick(float Dt)
         if(Yard&&Yard->Active())
         {
             const bool Before=bPortuguese;
+            const bool Temporary=Yard->Vault.IsValid();
             Yard->Tick(this,V,PC,Dt);
             if(!bFilm&&Before!=bPortuguese)SavePreferences();
-            if(Journal)Journal->Practice(*Yard);
+            if(Journal&&!Temporary)Journal->Practice(*Yard);
             if(!Yard->Active())
             {
-                if(!Yard->Origin.IsNone()||!StreetGear.IsEmpty())
+                if(!Temporary&&(!Yard->Origin.IsNone()||!StreetGear.IsEmpty()))
                     StreetGear=(Yard->HasNext?Yard->NextBuild:Yard->Profile).Gear;
-                if(!Yard->SaveEnabled&&(Yard->ProfileReadOnly||!Yard->Origin.IsNone()||!StreetGear.IsEmpty()))
+                if(!Temporary&&!Yard->SaveEnabled&&(Yard->ProfileReadOnly||!Yard->Origin.IsNone()||!StreetGear.IsEmpty()))
                     SessionOutfit=Yard->RememberVisit();
                 if(Yard->ProfileReadOnly)Notify(RegiaGuide::ENotice::GearTemporary);
                 Yard.Reset();bSkipMouse=true;bCursorVisible=false;

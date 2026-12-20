@@ -1,4 +1,5 @@
 #include "PauseMenu.h"
+#include "Delve.h"
 #include "Arrival.h"
 #include "ChapterRun.h"
 #include "DistrictMode.h"
@@ -144,6 +145,7 @@ bool FRegiaPause::Handle(ADistrictMode& Mode,AVisitor& Visitor,APlayerController
         View=FRegiaPauseView{};
         View.Pad=Menu;View.PT=Mode.Yard?Mode.Yard->Portuguese:Mode.bPortuguese;
         if(Mode.Yard&&!Landing)Mode.Yard->Input[0]=FYardIntent{};
+        if(Mode.Yard&&Mode.Yard->Vault)Mode.Yard->Vault->Suspend();
         View.Chapter=InChapter;
         View.FirstHill=Mode.IsFirstHill();View.Cistern=Mode.BelowHill();
         View.CanLeave=InChapter||(!Landing&&Mode.Yard.IsValid());
@@ -151,6 +153,7 @@ bool FRegiaPause::Handle(ADistrictMode& Mode,AVisitor& Visitor,APlayerController
         else if(InChapter&&Mode.Chapter->Outside)View.Scene=View.PT?TEXT("Alto vale do Lico"):TEXT("Upper Lykos Valley");
         else if(InChapter&&Mode.Chapter->Under)View.Scene=View.PT?TEXT("Cripta de Santa Tecla"):TEXT("Saint Thekla’s crypt");
         else if(InChapter)View.Scene=View.PT?TEXT("Santa Tecla"):TEXT("Saint Thekla’s");
+        else if(Mode.Yard&&Mode.Yard->Vault)View.Scene=View.PT?TEXT("A cripta do sino"):TEXT("The Bell Vault");
         else if(Mode.Yard)View.Scene=View.PT?TEXT("Pátio de Bronze"):TEXT("The Bronze Yard");
         else if(View.Cistern)View.Scene=View.PT?TEXT("Cisterna da Basílica"):TEXT("Basilica Cistern");
         else View.Scene=View.PT?TEXT("Ruas da cidade"):TEXT("City streets");

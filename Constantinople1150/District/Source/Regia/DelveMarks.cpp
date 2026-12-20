@@ -1,0 +1,297 @@
+#include "DelveMarks.h"
+#include "DelveView.h"
+#include "YardMenuPaint.h"
+
+namespace DelveMarks
+{
+using namespace RegiaYardUI;
+
+// Rebuild the lanes from the fixed-step history. Nothing is kept across
+// worlds, pauses, retries, camera changes or a second local player's draw.
+struct FSlot
+{
+    float X,Y,HalfW,HalfH;
+    const FDelvePulse* Event=nullptr; // null for a stationary bar
+    float At(float Age,float Ceiling)const
+    {
+        return Event?FMath::Max(Ceiling+HalfH,Y-Age*(104.f-24.f*Age)):Y;
+    }
+};
+
+struct FWorldMarks final : FPaint
+{
+    const FDelveView& View;
+    const float W,H,Ceiling,Floor;
+    const FTint Blood=Pigment(0xd74636),Hurt=Pigment(0xff9e8c),Mint=Pigment(0x88f4ba);
+    const FTint Dark=Pigment(0x060b10),Flare=Pigment(0xffcb55);
+    TArray<FSlot,TInlineAllocator<32>> Taken;
+
+    FWorldMarks(AHUD& Owner,UCanvas& Canvas,const FDelveView& State,float K,bool Narrow):
+        FPaint(Owner,Canvas,K,0,0),View(State),W(Canvas.SizeX/K),H(Canvas.SizeY/K),
+        Ceiling((Narrow?208.f:118.f)+(State.Notice.IsEmpty()?0.f:44.f)),Floor(H-(Narrow?210.f:146.f))
+    {
+        UseGuideType();
+        FineLines=true;
+    }
+
+    bool Project(const FVector& World,float& X,float& Y)const
+    {
+        const FVector P=Surface.Project(World,true);
+        X=float(P.X)/Scale;
+        Y=float(P.Y)/Scale;
+        return P.Z>0.&&X>=0&&X<W&&Y>=0&&Y<H;
+    }
+
+    // Oldest first. Test the whole shared lifetime, not just the current
+    // frame. Equal quadratic rises make relative travel linear until the
+    // leading mark hits the ceiling, after which the gap only shrinks.
+    bool Free(const FSlot& Slot)const
+    {
+        for(const auto& Other:Taken)
+        {
+            if(FMath::Abs(Slot.X-Other.X)>=Slot.HalfW+Other.HalfW)continue;
+            const float Lag=Other.Event&&Slot.Event?Slot.Event->Time-Other.Event->Time:0.f;
+            if(Lag>=1.f)continue;
+            const float Gap=Slot.HalfH+Other.HalfH;
+            const float Start=Slot.Y-Other.At(Lag,Ceiling);
+            const float End=Slot.At(1.f-Lag,Ceiling)-Other.At(1.f,Ceiling);
+            if((Start<Gap||End<Gap)&&(Start>-Gap||End>-Gap))return false;
+        }
+        return true;
+    }
+
+    bool Place(FSlot& Slot)
+    {
+        const float X=Slot.X,Y=Slot.Y;
+        const auto* E=Slot.Event;
+        const float Hand=E&&(E->Target==0||(E->Serial&1))?-1.f:1.f;
+        float Best=TNumericLimits<float>::Max();
+        FSlot Choice=Slot;
+        // Keep bars over their own heads. A caption can spread sideways,
+        // with the serial breaking ties between equally near lanes.
+        for(int32 I=0;I<(E?21:13);++I)
+        {
+            const float Row=(I%2?-1.f:1.f)*float((I+1)/2);
+            Slot.Y=FMath::Clamp(Y+Row*(E?28.f:Slot.HalfH*2.f),Ceiling+Slot.HalfH,Floor-Slot.HalfH);
+            const float Cost=FMath::Square(Slot.Y-Y)*(Slot.Y>Y?1.6f:1.f);
+            if(Cost>=Best)continue;
+            for(int32 J=0;J<(E?21:1);++J)
+            {
+                const float Lane=(J%2?1.f:-1.f)*float((J+1)/2);
+                Slot.X=FMath::Clamp(X+Lane*30.f*Hand,Slot.HalfW+6.f,W-Slot.HalfW-6.f);
+                const float Score=Cost+FMath::Square(Slot.X-X);
+                if(Score+.1f>=Best||!Free(Slot))continue;
+                Choice=Slot;
+                Best=Score;
+                break;
+            }
+            if(Best==0.f)break;
+        }
+        if(Best==TNumericLimits<float>::Max())return false;
+        Slot=Choice;
+        Taken.Add(Slot);
+        return true;
+    }
+
+    float Loss(int32 Id)const
+    {
+        float Value=0.f;
+        for(const auto& E:View.Pulses)
+        {
+            const float Age=View.Clock-E.Time;
+            if(E.Target!=Id||Age<0.f||Age>.52f)continue;
+            if(E.Kind=="hit"||E.Kind=="crit"||E.Kind=="guard")
+                Value+=FMath::Max(0.f,E.Amount)*(1.f-FMath::SmoothStep(.1f,.52f,Age));
+        }
+        return Value;
+    }
+
+    void Bar(const FDelveEnemy& Enemy)
+    {
+        const auto* Body=Enemy.Body;
+        if(!Body||Body->HP<=0.f)return;
+        const bool Focus=Enemy.Id==View.Focus;
+        const bool Danger=!Enemy.Threat.IsNone();
+        if(Enemy.Boss&&!Focus&&!Danger)return; // boss life is in the main HUD
+        float X,Y;
+        if(!Project(Body->Feet+FVector(0.,0.,Enemy.Height),X,Y))return;
+        if(Y<Ceiling-38.f||Y>Floor+34.f)return;
+        const float Half=Enemy.Boss?12.f:Focus?36.f:27.f;
+        FSlot Slot{X,Y-13.f,Half+(Danger&&!Enemy.Boss?28.f:10.f),Danger?14.f:Focus?10.f:7.f};
+        if(!Place(Slot))return;
+        const float U=Slot.X,V=Slot.Y;
+        const float Warning=FMath::Clamp(Enemy.Warning,0.f,1.f);
+        const FTint DangerColor=Mix(Pigment(0xff6843),Light,FMath::SmoothStep(.55f,1.f,Warning));
+        if(Y>V+19.f&&Y<Floor)
+        {
+            Line(U,V+4.f,X,Y-3.f,Fade(Dark,.8f),2.4f);
+            Line(U,V+4.f,X,Y-3.f,Fade(Focus?Light:Ivory,.55f),1.f);
+        }
+        if(!Enemy.Boss)
+        {
+            const float Cap=FMath::Max(Body->Stats.HP,1.f);
+            const float Span=2.f*Half,L=U-Half;
+            const float HP=Span*FMath::Clamp(Body->HP/Cap,0.f,1.f);
+            const float LossW=FMath::Min(Span-HP,Span*Loss(Enemy.Id)/Cap);
+            const float R=Focus?3.f:2.2f;
+            Cut(L-2.5f,V-R-2.5f,Span+5.f,2*R+5.f,Dark,Dark,2.5f);
+            Rect(L,V-R,Span,2*R,Pigment(0x41242a));
+            Rect(L+HP,V-R,LossW,2*R,Gold);
+            Gradient(L,V-R,HP,2*R,Focus?Hurt:Rose,Blood);
+            Rect(L+HP-1.f,V-R,1.f,2*R,Light);
+            if(Danger)
+            {
+                // Both ends meet at contact. A separate exclamation survives
+                // at every zoom and while this same foe is targeted.
+                for(float S:{-1.f,1.f})
+                    Rect(S<0?L:U+Half*(1.f-Warning),V+R+1.f,Half*Warning,2.f,DangerColor);
+            }
+        }
+        if(Focus)
+        {
+            for(float S:{-1.f,1.f})
+            {
+                const float A=U+S*(Half+7.f);
+                for(float T:{-1.f,1.f})
+                {
+                    Line(A,V,A-S*5.f,V+T*6.f,Dark,4.4f);
+                    Line(A,V,A-S*5.f,V+T*6.f,Light,2.1f);
+                }
+            }
+        }
+        if(Danger)
+        {
+            const float A=Enemy.Boss?U:U+Half+15.f;
+            const float R=8.f+2.f*Warning;
+            Diamond(A,V,R+1.7f,Dark,1.12f);
+            Diamond(A,V,R,DangerColor,1.12f);
+            Rect(A-1.15f,V-5.f,2.3f,6.4f,Dark);
+            Diamond(A,V+4.2f,1.6f,Dark);
+        }
+    }
+
+    void Pulse(const FDelvePulse& E)
+    {
+        const float Age=View.Clock-E.Time;
+        if(Age<0.f)return;
+        const bool Crit=E.Kind=="crit",Heal=E.Kind=="heal",Guard=E.Kind=="guard";
+        const bool Hero=E.Target==0;
+        const bool Impact=Crit||E.Kind=="hit";
+        const bool LossTaken=Hero&&(Impact||Guard)&&E.Amount>0.f;
+        FString Text;
+        FTint Color=Ivory;
+        if(Guard)
+        {
+            Text=View.PT?TEXT("Guarda"):TEXT("Guard");
+            Color=Azure;
+        }
+        else if(E.Kind=="evade")
+        {
+            Text=View.PT?TEXT("Esquiva"):TEXT("Dodge");
+            Color=Hero?Azure:Mist;
+        }
+        else if(E.Kind=="parry")
+        {
+            Text=View.PT?TEXT("Aparou"):TEXT("Parry");
+            Color=Hero?Mint:Hurt;
+        }
+        else if(E.Kind=="break")
+        {
+            Text=View.PT?TEXT("Guarda rompida"):TEXT("Guard broken");
+            Color=Hero?Hurt:Flare;
+        }
+        else if(Impact||Heal)
+        {
+            if(E.Amount<=0.f)return;
+            if(Heal)Color=Mint;
+            else if(Hero)Color=Hurt;
+            else if(Crit)Color=Flare;
+            else if(E.Type=="frost")Color=Pigment(0xacedef);
+            else if(E.Type=="storm")Color=Pigment(0xdcc5ff);
+            else if(E.Type=="flame")Color=Pigment(0xffc08b);
+        }
+        else return; // never label an unopposed roll or double-count a killing blow
+
+        float X,Y;
+        if(!Project(E.At,X,Y)||Y<Ceiling-28.f||Y>Floor+46.f)return;
+        if((Heal||Impact||Guard)&&E.Amount>0.f)
+        {
+            if(Guard)Text+=TEXT(" ");
+            if(Heal)Text+=TEXT("+");
+            else if(Hero)Text+=TEXT("-");
+            Text+=E.Amount<.5f?FString(TEXT("<1")):FString::FromInt(FMath::RoundToInt(E.Amount));
+        }
+
+        const bool Word=!Impact&&!Heal;
+        const float Peak=Crit?41.f:Word?24.f:28.f;
+        const float Wide=FMath::Min(176.f,Measure(Text,Peak));
+        FSlot Slot{X,Y-10.f,Wide*.5f+(Crit?17.f:10.f),Crit?28.f:Word?16.f:17.f,&E};
+        // Keep the spent event in the layout for the tail of the history.
+        // This prevents a younger neighbour reclaiming its lane as it fades.
+        if(!Place(Slot)||Age>=1.f)return;
+
+        const float A=1.f-FMath::SmoothStep((Crit||Word)?.68f:.51f,1.f,Age);
+        const float Kick=1.f-FMath::SmoothStep(.025f,.22f,Age);
+        const float Size=Peak-(1.f-Kick)*(Crit?6.f:Word?2.f:Hero?1.f:3.f);
+        const float U=Slot.X,V=Slot.At(Age,Ceiling);
+        const float R=.5f*Wide+7.f;
+        const FTint Shade=Fade(Dark,A*.96f);
+        if(Kick>.01f&&Y>Ceiling&&Y<Floor&&FMath::Abs(U-X)>R)
+        {
+            const float L=U+(U<X?R:-R);
+            Triangle({X,Y},{L,V-1.4f},{L,V+1.4f},Fade(Color,A*Kick),Fade(Color,0),Fade(Color,0));
+        }
+        Disk(U,V,R+3.f,Shade,Fade(Dark,0),18,(Slot.HalfH-1.f)/(R+3.f));
+        if(Word||LossTaken)
+        {
+            const float T=Crit?21.f:13.f;
+            const FTint Base=LossTaken?Pigment(0x4d131b):Dark;
+            Cut(U-R,V-T,2*R,2*T,Fade(Base,.84f*A),Fade(Dark,.79f*A),5.f);
+            if(LossTaken)
+            {
+                const FTint Rim=Fade(Hurt,A);
+                Line(U-R+5.f,V+T-1.f,U+R-5.f,V+T-1.f,Rim,1.6f);
+                Tri({U-5.f,V+T-1.f},{U,V+T+3.f},{U+5.f,V+T-1.f},Rim);
+            }
+        }
+        if(Crit)
+        {
+            const FTint Spark=Fade(Hero?Hurt:Flare,A);
+            for(float S:{-1.f,1.f})
+            {
+                const float Mark=U+S*(R+1.f);
+                Diamond(Mark,V,2.f+Kick,Spark,3.f);
+                Diamond(Mark,V,6.f+2.f*Kick,Spark,.28f);
+            }
+        }
+        // Leave coloured geometry in the canvas batch, then outline the
+        // moving text against both bright spell effects and dark stone.
+        Mid(Text,U-1.f,V-1.f,Size,Shade,Wide);
+        Mid(Text,U+1.f,V+1.6f,Size,Shade,Wide);
+        Mid(Text,U,V,Size,Fade(Color,A),Wide);
+    }
+
+    void Paint()
+    {
+        if(View.Phase==EDelvePhase::Fight)
+        {
+            for(const auto& E:View.Enemies)if(E.Id==View.Focus)Bar(E);
+            for(const auto& E:View.Enemies)if(E.Id!=View.Focus&&!E.Threat.IsNone())Bar(E);
+            for(const auto& E:View.Enemies)if(E.Id!=View.Focus&&E.Threat.IsNone())Bar(E);
+        }
+        for(const auto& E:View.Pulses)Pulse(E);
+        Flush();
+    }
+};
+
+void Draw(AHUD& Hud,UCanvas& C,const FDelveView& V)
+{
+    if(V.Help||V.Phase==EDelvePhase::Ready||!GEngine||!GEngine->GetMediumFont())return;
+    if(V.Phase!=EDelvePhase::Fight&&V.Pulses.IsEmpty())return;
+    if(C.SizeX<2||C.SizeY<2)return;
+    // Keep in step with DelveHUD. Projected positions are physical pixels.
+    const bool Narrow=C.SizeX<C.SizeY*1.28f;
+    const float K=FMath::Min(C.SizeX/(Narrow?756.f:1160.f),C.SizeY/(Narrow?1000.f:760.f));
+    FWorldMarks(Hud,C,V,K,Narrow).Paint();
+}
+}
