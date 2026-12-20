@@ -259,8 +259,9 @@ if($Shot -eq 'Check'){
         if($clock.Trim() -notmatch '^Duel\t120\t(\d+)$'){throw "Check duel stamps in $dest"}
         $Frames=[int]$Matches[1]
         if($Frames -lt 145 -or $Frames -gt 2168){throw "Check rehearsal length $Frames"}
-        $steps=@(Get-Content -LiteralPath "$dest/result.txt"|Where-Object {$_ -match '^\d+ '})
-        if($steps.Count -ne $Frames -or $steps[-69] -notmatch '^\d+ result ' -or $steps[-70] -notmatch '^\d+ arena '){
+        # PowerShell names ignore case. Keep this report separate from the validated -Steps input.
+        $duelTicks=@(Get-Content -LiteralPath "$dest/result.txt"|Where-Object {$_ -match '^\d+ '})
+        if($duelTicks.Count -ne $Frames -or $duelTicks[-69] -notmatch '^\d+ result ' -or $duelTicks[-70] -notmatch '^\d+ arena '){
             throw "Duel score duration disagrees with capture in $dest"
         }
     }
