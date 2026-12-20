@@ -37,6 +37,14 @@ def pier_passages():
                 # Move both skins clear of the structural infill at X=11.20
                 # and 18.988. Preserve the opposite end where the barrel meets.
                 p[:,0]+=np.where(p[:,0]<15.,-.023,.023)
+            if name.startswith('Passage_ArchBands'):
+                # The spandrel and band follow the same circle with
+                # different chord lengths. Ease the outer lip over the
+                # lining, doubling its projection at the long chords
+                # near the spring. Preserve the entire 5.97 m reveal.
+                outer=np.hypot(p[:,1]-sy*25.855,p[:,2]-7.72)>3.12
+                lip=.004*(1.+np.clip((9.4-p[outer,2])/.52,0.,1.))
+                p[outer,0]+=np.where(p[outer,0]<15.,-lip,lip)
             if slot=='End_EndArchBand':uv=np.clip(uv,.0006,.9994)
             obj.raw(slot,p,n,uv,tri,c,uv)
             count+=len(tri)

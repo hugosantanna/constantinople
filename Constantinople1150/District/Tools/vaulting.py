@@ -357,9 +357,11 @@ def semidome(angle):
         for s in [-1,1]:
             if not k and s==1:continue
             edge=cy+s*(depth*.5-.099)
-            a.arch('BlueSmalt',0,edge,Z,rise-.156,.593,.36,n=39)
-            a.arch('RedSmalt',0,edge+.316,Z,rise-.144,.14,.294,n=39)
-            a.arch('Smalt',0,edge-.316,Z,rise-.138,.124,.289,n=39)
+            # Return the central stripe below the edging and the edging
+            # below the barrel so no two colours share a cut face.
+            shell.arch_trim(a,'BlueSmalt',0,edge,Z,rise-.156,.593,.36,39,.010)
+            shell.arch_trim(a,'RedSmalt',0,edge+.316,Z,rise-.144,.14,.294,39,.005)
+            shell.arch_trim(a,'Smalt',0,edge-.316,Z,rise-.138,.124,.289,39,.005)
         if k:
             # Upper circular conch of the porphyry exedra. Open through
             # to the great half-dome and visible above the lower roof.
