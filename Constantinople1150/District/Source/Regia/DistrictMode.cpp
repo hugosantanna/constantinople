@@ -165,6 +165,24 @@ void ADistrictMode::BeginPlay()
     }
     bOpenYard=!bInspect&&(FParse::Param(FCommandLine::Get(),TEXT("BronzeYard"))||
         (!bFilm&&FParse::Param(FCommandLine::Get(),TEXT("BellVault"))));
+    if(bFirstHill&&!bFilm&&!bOpenYard)
+    {
+        const TCHAR* Args=FCommandLine::Get();
+        // The old menu resumes saved cases with DistrictWalk alone. Its
+        // temporary tours add NoYardSave. Neither may reopen a resident save.
+        const bool Walk=FParse::Param(Args,TEXT("DistrictWalk"));
+        const bool OldCase=FParse::Param(Args,TEXT("Arrival"))||FParse::Param(Args,TEXT("ChapterOne"));
+        const bool Landmark=FParse::Param(Args,TEXT("Hippodrome"))||FParse::Param(Args,TEXT("ManganaPier"))||
+            FParse::Param(Args,TEXT("ManganaGrove"))||FParse::Param(Args,TEXT("Basilica"));
+        const bool NightStudy=FParse::Param(Args,TEXT("GroveNight"));
+        if(bInspect)bManganaHome=Test==TEXT("HomeWalk")||Test==TEXT("HomeDusk")||
+            Test==TEXT("HomeViews")||Test==TEXT("HomeShoulder");
+        else if(!OldCase&&!NightStudy)
+        {
+            bManganaHome=!Landmark&&(!Walk||FParse::Param(Args,TEXT("ManganaHome")));
+            bHillTour=!bManganaHome&&(Landmark||FParse::Param(Args,TEXT("NoYardSave")));
+        }
+    }
     if(bFilm)
     {
         if(!ValidTestName(Take))
@@ -216,7 +234,7 @@ void ADistrictMode::BeginPlay()
         FilmFolder=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("DistrictReview/Yard")/Group/Take);
         IFileManager::Get().MakeDirectory(*FilmFolder,true);
     }
-    bAvatarTest=bInspect&&(Test==TEXT("Shoulder")||Test==TEXT("HeadlandShoulder")||Test==TEXT("ShoreShoulder")||Test==TEXT("MarketShoulder")||Test==TEXT("QuayShoulder")||Test==TEXT("WellWalk")||Test==TEXT("BreadWalk")||Test==TEXT("Lantern")||Test==TEXT("LightDesk")||Test==TEXT("BreadTrade")||Test==TEXT("WalkFilm")||Test==TEXT("AvatarRun")||Test==TEXT("Flight")||Test==TEXT("CloakLight")||FParse::Param(FCommandLine::Get(),TEXT("Shoulder")));
+    bAvatarTest=bInspect&&(Test==TEXT("HomeShoulder")||Test==TEXT("Shoulder")||Test==TEXT("HeadlandShoulder")||Test==TEXT("ShoreShoulder")||Test==TEXT("MarketShoulder")||Test==TEXT("QuayShoulder")||Test==TEXT("WellWalk")||Test==TEXT("BreadWalk")||Test==TEXT("Lantern")||Test==TEXT("LightDesk")||Test==TEXT("BreadTrade")||Test==TEXT("WalkFilm")||Test==TEXT("AvatarRun")||Test==TEXT("Flight")||Test==TEXT("CloakLight")||FParse::Param(FCommandLine::Get(),TEXT("Shoulder")));
     bEyeProof=bInspect&&!bAvatarTest&&!FParse::Param(FCommandLine::Get(),TEXT("ProfileWalk"));
     if(FPlatformProperties::RequiresCookedData()&&!GUsingNullRHI&&!UseNanite(GMaxRHIShaderPlatform))
     {
@@ -399,8 +417,27 @@ void ADistrictMode::Go(AVisitor* V,APlayerController* PC,FVector Location,FRotat
     Last=Location;
     Distance=0.f;
 }
+bool ADistrictMode::StartAtHome(AVisitor* V,APlayerController* PC)
+{
+    // ManganaHome.json uses metres at the upper floor. FindLanding queries
+    // the actual proxy and keeps the visitor clear of the stair opening.
+    const FVector Loft(23754.378,-5354.671,-956.721);
+    FVector Floor;
+    if(!FindLanding(V,Loft,bNight,Floor,46.))return false;
+    const double Height=V->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+    Go(V,PC,Floor+FVector(0.,0.,Height+3.),FRotator(-7.,9.386,0.));
+    Intro=0.f;
+    bSkipMouse=true;
+    return true;
+}
+
 void ADistrictMode::ResetVisitor(AVisitor* V,APlayerController* PC)
 {
+    if(bManganaHome)
+    {
+        if(!StartAtHome(V,PC))Notify(RegiaGuide::ENotice::Blocked);
+        return;
+    }
     if(bHippodromeStart)
     {
         if(!VisitHippodrome(V,PC))Notify(RegiaGuide::ENotice::Blocked);
@@ -544,7 +581,7 @@ void ADistrictMode::Tick(float Dt)
             PauseTake||FilmShot=="TestInterface"||FilmShot=="TestSteps"||FilmShot=="TestArchive");
         const bool PreviewChapter=!bFirstHill&&!bInspect&&!bFilm&&FParse::Param(FCommandLine::Get(),TEXT("ChapterOne"));
         if(StoryTake)bPortuguese=FParse::Param(FCommandLine::Get(),TEXT("YardPT"));
-        if(!bInspect&&(!bFilm||StoryTake||FilmShot=="Landfall"||FilmShot=="TestArrival"||FilmShot=="TestReturning"||FilmShot=="TestVisit"||FilmShot=="TestGalata"||FilmShot=="TestHunt"||
+        if(!bManganaHome&&!bHillTour&&!bInspect&&(!bFilm||StoryTake||FilmShot=="Landfall"||FilmShot=="TestArrival"||FilmShot=="TestReturning"||FilmShot=="TestVisit"||FilmShot=="TestGalata"||FilmShot=="TestHunt"||
            FilmShot=="Journal"||FilmShot=="TestKnot"||FilmShot=="Balance"||FilmShot=="Knot"))
         {
             Journal=MakeShared<FYardJournal>();
@@ -558,7 +595,17 @@ void ADistrictMode::Tick(float Dt)
             }
         }
         const bool AtCistern=RoomVisit&&!bFilm&&!bInspect&&FParse::Param(FCommandLine::Get(),TEXT("Basilica"));
-        if(AtCistern)
+        if(bManganaHome)
+        {
+            if(!StartAtHome(V,PC))
+            {
+                if(bInspect){Finish(false,TEXT("Mangana home start blocked"));return;}
+                Notify(RegiaGuide::ENotice::Blocked);
+                UE_LOG(LogTemp,Warning,TEXT("REGIA Mangana home floor unavailable"));
+            }
+            else UE_LOG(LogTemp,Display,TEXT("REGIA ManganaHome resident upstairs"));
+        }
+        else if(AtCistern)
         {
             if(!RoomVisit->Approach(*this,*V,*PC))Notify(RegiaGuide::ENotice::Blocked);
         }
@@ -583,7 +630,7 @@ void ADistrictMode::Tick(float Dt)
         if(Test==TEXT("LightDesk")&&!TestStudy()){Finish(false,TEXT("Study validation failed"));return;}
         if(bBookmarkTest&&!TestPreferences(V)){Finish(false,TEXT("Settings validation failed"));return;}
         if(!bInspect&&(!bFilm||PauseTake))PauseMenu=MakeShared<FRegiaPause>();
-        if(!PreviewChapter&&!AtCistern)PrepareArrival();
+        if(!PreviewChapter&&!AtCistern&&!bManganaHome&&!bHillTour)PrepareArrival();
         UE_LOG(LogTemp,Display,TEXT("REGIA visitor at %s"),*Last.ToString());
     }
     if(!bInspect&&!bFilm&&bInBackground==FApp::HasFocus())
@@ -866,6 +913,17 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
     if(Time<1.15f)return;
     if(!Route.IsValidIndex(Leg))
     {
+        if(bManganaHome&&(Test==TEXT("HomeWalk")||Test==TEXT("HomeDusk")))
+        {
+            const bool Dusk=Test==TEXT("HomeDusk");
+            const auto Count=Pedestrians.IsValid()?Pedestrians->GroveCensus():FIntVector(-1,-1,-1);
+            if(Route.IsEmpty()||Journal||Arrival||Chapter||Count.Y!=0||Count.Z!=0||Count.X!=(Dusk?0:16)||
+               GroveDark!=0.f||GroveVeil!=0.f||HillClosed!=(Dusk?HillShutters:0)||
+               !Pedestrians.IsValid()||!Pedestrians->CheckBakehouses(Route[0].Point)||
+               FVector::Dist2D(V->GetActorLocation(),Route[0].Point)>36.)
+            {Finish(false,TEXT("Resident return, counter, or curfew mismatch"));return;}
+            DiscoveryAudit+=TEXT("homeReturn=1\nhomeWorkers=3\nresidentSpectres=0\n");
+        }
         if(Test.StartsWith(TEXT("Cistern"))&&(!RoomVisit||!RoomVisit->Passed(Test)))
         {Finish(false,TEXT("Cistern streaming or mechanism checks incomplete"));return;}
         if(Test==TEXT("AreaRun")&&!CheckedAreaRun())
@@ -1044,7 +1102,13 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
         }
         if(W.Teleport)
         {
-            if(Loading)
+            if(bManganaHome&&(Test==TEXT("HomeWalk")||Test==TEXT("HomeDusk")))
+            {
+                if(Leg!=0||FVector::Dist2D(Here,W.Point)>2.||FMath::Abs(V->Feet.Z-W.Point.Z)>7.)
+                {Finish(false,TEXT("Resident walk must begin upstairs without a warp"));return;}
+                DiscoveryAudit+=TEXT("homeSpawn=1\n");
+            }
+            else if(Loading)
             {
                 if(!RestoreSpot(V,PC)||bNight!=W.Dusk||bLateNight!=W.Late||!PC->GetControlRotation().Equals(W.Rotation,.05))
                 {

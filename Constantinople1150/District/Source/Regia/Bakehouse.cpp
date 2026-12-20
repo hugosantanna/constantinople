@@ -15,6 +15,28 @@ bool APassers::Counter(FVector& Site,FVector& Forward) const
     Forward=Neighbours[Seller].Facing;
     return true;
 }
+bool APassers::CheckBakehouses(const FVector& Home) const
+{
+    FVector Shop,Forward;
+    if(!Counter(Shop,Forward)||FVector::DistSquared2D(Shop,Home)<FMath::Square(10000.))return false;
+    if(FMath::Abs(FVector::Dist2D(Shop,Neighbours[Buyer].Base)-117.8)>.2)return false;
+    const FNeighbour* Pair[2]={nullptr,nullptr};
+    int32 Kneaders=0;
+    for(const auto& N:Neighbours)
+    {
+        if(FVector::DistSquared2D(N.Base,Home)>FMath::Square(620.))continue;
+        if(N.WorkStation==1)++Kneaders;
+        if(N.WorkStation<3||N.WorkStation>4)continue;
+        const int32 Slot=N.WorkStation-3;
+        if(Pair[Slot]||N.bAway||N.bDay||N.Expression!=2)return false;
+        Pair[Slot]=&N;
+    }
+    return Kneaders==1&&Pair[0]&&Pair[1]&&
+        FMath::Abs(FVector::Dist2D(Pair[0]->Base,Pair[1]->Base)-117.8)<.2&&
+        FMath::Abs(Pair[0]->Rest-Pair[1]->Rest)<.0001f&&
+        FVector::DotProduct(Pair[0]->Facing,Pair[1]->Facing)<-.999;
+}
+
 bool APassers::Ready() const
 {
     // A buyer can approach while the previous customer finishes the
@@ -94,14 +116,19 @@ void APassers::Work(FNeighbour& N,ADistrictMode* Mode,const FVector& Eye,float D
     const float Span=Rig.Idle.Duration;
     const bool Fixed=Mode&&Mode->ProofTime>=0.f;
     float Next=Fixed?FMath::Frac(N.WorkStart+Mode->ProofTime/Span):FMath::Frac(N.Rest+FMath::Min(.15f,Dt)/Span);
+    const bool Trading=Neighbours.IsValidIndex(Seller)&&(&Neighbours[Seller]==&N);
+    const bool Ordering=Neighbours.IsValidIndex(Buyer)&&(&Neighbours[Buyer]==&N);
     if(N.WorkStation==2)
     {
         if(!PlaceWorker(N,Eye,Next,false,!Fixed))Next=Previous;
         if(Previous<6.08f/Span&&Next>=6.08f/Span)++OvenTrips;
     }
-    else if(Neighbours.IsValidIndex(Buyer)&&(N.WorkStation==3||N.WorkStation==4))Next=Sale;
+    else if(Trading||Ordering)Next=Sale;
+    // The second pair stay at their bench. Their idle clips share a clock
+    // without borrowing the window walk or the original buyer's reservation.
+    else if((N.WorkStation==3||N.WorkStation==4)&&!Fixed)Next=FMath::Frac(Time/Span);
     N.Rest=Next;
-    if(N.WorkStation==3&&Mode&&!Fixed)
+    if(Trading&&Mode&&!Fixed)
     {
         const auto& T=Mode->Trade;
         const bool Rest=bLeaving&&(!T.Selling()||T.State==ETrade::Withdraw)&&

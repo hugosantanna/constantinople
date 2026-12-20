@@ -27,7 +27,7 @@ Hugo will concentrate on the historical city, monuments, streets, civilian life,
 
 Leave the cousin, mandatory bakery jobs, smuggling, prison escape, imperial intervention, elaborate classes and branching storyline out of this route. Preserve [The Blue Knot](TheBlueKnot.md) and [The Bell Below](BellBelow.md) separately with their saves and reuse the mechanics that fit.
 
-The environmental pass will test Cypress plot 308 first. The current survey gives it two floors, a 9.48 × 6.46 m footprint and a street door around (238.45, −56.58, −12.89) m. The earlier candidate 309 has one floor. Use the stable home identifier `ManganaHome` when coordinating the spawn, chest and bed. The exact gameplay positions will follow the walk test. Keep resident saves independent of the two archived campaigns.
+[The Vines Lane house](ManganaHome.md) occupies the 9.48 × 6.46 m footprint on Cypress plot 308. Use the stable identifier `ManganaHome` for interactions. Keep resident saves independent of the two archived campaigns.
 
 ---
 
