@@ -506,7 +506,7 @@ static void CarryBody(FActing& P,const FUpperBody& From,double Torso,double Arm)
 // A shield, hit or dodge can cancel a cut after it has already landed.
 // Start that response immediately. Let the sword hand finish its path
 // from the last visible grip instead of teleporting to a waiting guard.
-static void Withdraw(FActing& P,FYardFigure& Figure,const FYardFighter& F)
+static void Withdraw(FActing& P,FYardFigure& Figure,const FYardFighter& F,double Before)
 {
     auto& History=Figure.Withdrawal;
     if(!Figure.VaultPlayer||F.Menu||P.Launcher||Figure.Seek)
@@ -550,7 +550,7 @@ static void Withdraw(FActing& P,FYardFigure& Figure,const FYardFighter& F)
             float(Facing),float(History.Original))),-63.,63.);
         const double Twist=Ramp(FMath::Abs(Turn),8.,57.);
         const double Span=F.Weapon()=="spear"?.86:P.Linked?.69+.16*Twist:.55+.19*Twist;
-        const double T=Cutting&&!A.Fired&&A.Contact>0.?FMath::Clamp(double(A.Elapsed/A.Contact)/Span,0.,1.):1.;
+        const double T=Cutting&&!A.Fired&&A.Contact>0.?FMath::Clamp(Before/Span,0.,1.):1.;
         if(T>=1.)History.Pickup=false;
         else
         {

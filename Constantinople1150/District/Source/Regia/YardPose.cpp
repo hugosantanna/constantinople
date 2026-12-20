@@ -1235,8 +1235,18 @@ static FActing Plan(FYardFigure& Figure,const FYardFighter& F,float Dt)
     }
     if(P.Delivery>=0.)VaultDelivery(P,F);
     Transfer(P,Figure,F,Before,After);
-    VaultCuts(P,Figure,F,Before,After);
-    Withdraw(P,Figure,F);
+    // A fast one-handed finisher can have just four frames before
+    // contact. Lift from the parry sooner and give the descending
+    // stroke the time saved. Leave the previous pose on that curve.
+    // The offset and its slope are zero at both ends.
+    double Wind=Before;
+    if(Figure.VaultPlayer&&!P.Linked&&Figure.Footwork.Beat==FDelveStride::Finish&&A.Kind=="light")
+    {
+        const double Mid=4.*Before*(1.-Before);
+        Wind+=.10*(1.-Ramp(Contact,.122,.197))*Mid*Mid;
+    }
+    VaultCuts(P,Figure,F,Wind,After);
+    Withdraw(P,Figure,F,Wind);
     if(Figure.VaultPlayer)P.Pivot+=Figure.Footwork.Turn.Waist*(1.-P.Down);
     if(F.Menu)
     {
