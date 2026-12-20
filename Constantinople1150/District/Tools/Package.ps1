@@ -10,6 +10,7 @@ param(
 )
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/Activity.ps1"
+. "$PSScriptRoot/BuildStamp.ps1"
 $activity=Get-DistrictEditorState
 $project=(Split-Path -Parent $PSScriptRoot)
 function Get-DistrictBuildRoot([string]$ProjectDirectory) {
@@ -34,6 +35,7 @@ $oldCache=$env:UE_LocalDataCachePath
 Push-Location -LiteralPath $project
 try {
     $log="Checks/Package-$Label.log"
+    $initialRevision=Get-RegiaPackageRevision $project
     if(!$SkipEditor){ & "$PSScriptRoot/Run.ps1" Build -Engine $Engine }
     $env:UE_LocalDataCachePath="$project\DerivedDataCache"
     [Environment]::SetEnvironmentVariable('UE-LocalDataCachePath',$env:UE_LocalDataCachePath,'Process')
@@ -54,6 +56,7 @@ try {
         Copy-Item -LiteralPath "$PSScriptRoot/ChapterMenu.cmd" -Destination "$dst/Play-Development.cmd"
     }
     if($exe.LastWriteTime -lt $start.AddDays(-30)){Write-Warning "Check launcher date $($exe.LastWriteTime)"}
+    Write-RegiaBuildStamp $project "$dst/Windows" $initialRevision
     $files=Get-ChildItem -LiteralPath "$dst/Windows" -Recurse -File
     Write-Output "$($files.Count) files, $(($files|Measure-Object -Property Length -Sum).Sum) bytes. $((Get-Date)-$start)."
 } finally {

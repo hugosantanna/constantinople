@@ -56,7 +56,7 @@ void Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC)
     if(F==-120)
     {
         Notes+=TEXT("Guidance v1\n");
-        if(GUsingNullRHI)Notes+=TEXT("LOGIC ONLY   SKIP rendered HUD, material, portrait and physical seal checks\n");
+        if(GUsingNullRHI)Notes+=TEXT("LOGIC ONLY   SKIP rendered HUD, material, portrait, visible wardrobe and physical seal checks\n");
         Notes+=TEXT("TestCampaign at 30 Hz. Live controls for three map visits, the approaches and every interaction.\n");
         Check(Mode.Arrival&&J.File.IsEmpty()&&Chapter.State.File.IsEmpty()&&J.Stage==0&&J.Path==0&&
               Chapter.State.Step==0&&!Mode.SessionOutfit&&Trade.Orders==0,TEXT("start with an empty passenger record"));

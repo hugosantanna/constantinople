@@ -1,0 +1,77 @@
+# A small, repeatable change to Regia
+
+Work on the Unreal project in [District](../District/Regia.uproject). Start with [the owner's rules](../../AGENTS.md), [the city milestone](../../PROJECT_SCOPE.md#current-phase-and-stopping-point) and [local contributor notes](../AGENTS.md). Chapter I has a [playable route](BellBelow.md) and a [case ledger](TheBlueKnot.md). Chronicle is a separate Three.js experiment.
+
+## One writer per checkout
+
+Run these commands from the repository root. Choose your own short branch name and a new directory. If you are extending a feature still outside main, agree on its published starting commit with the other person.
+
+```powershell
+git status --short --branch
+.\Develop.cmd Sync -Worktrees
+git worktree add -b codex/my-change ..\regia-my-change origin/main
+```
+
+Use the new directory from now on. A linked checkout can use the main checkout’s installed Python and command-line tools. Each checkout owns its source, generated content, cache, builds and temporary profiles. A fresh worktree still needs the [local Unreal preparation](../README.md) before an editor build. A tested package can be inspected directly.
+
+Give each contributor a small assignment. Record the branch, starting revision, files and scene under edit, accepted interaction, review frame and known uncertainty. Agree on a single editor for each shared file. In particular coordinate shared C++ headers, menu dispatch, controls, the district generator, source manifest and layout data. Keep personal correspondence out of the repository.
+
+```powershell
+.\Develop.cmd Sync -Worktrees -Offline -Json
+.\Develop.cmd AgentCheck -Json
+.\Develop.cmd CheckStoryText
+```
+
+The offline comparison uses the last fetched remote heads. It includes local tracked, staged and untracked edits and compares shared files on disk. An index-only version may differ. A matching path and identical bytes still warrant a conversation before editing. The same street can be changed from two different files. Fetch again at handoff and before pushes, recordings, packaging or integration.
+
+## Pick the least expensive useful proof
+
+| Change | First check | What remains |
+| --- | --- | --- |
+| Dialogue and quest text | `Develop.cmd CheckStoryText` and `python -B -X utf8 Constantinople1150/District/Tools/street_textcheck.py --transcript` | Play both conversations, leave without accepting, switch language and return. |
+| Build and tooling | `Develop.cmd AgentCheck` | Read the list of suites and skips. These are offline fixtures and source checks. |
+| World placement | Look up the row and generating recipe, then run the relevant geometry check | Revisit the approach and the obstruction in Unreal. |
+| Combat, pause and progress | Run the package suite below | Inspect HUD, cursor interaction, animations, inventory focus, audio and the two endings on rendered runs. |
+| Shared C++ types | Compile Editor and Shipping after the final header edit | Run `python -B -X utf8 Constantinople1150/District/Tools/check_regia_layout.py --target both`. Verify the actual archived executable too. |
+
+From a source-only checkout with Python 3.11 or later use `python -B -X utf8 Constantinople1150/District/Tools/agent_check.py --json`. It requires no Unreal installation or site packages. Missing PowerShell is an explicit skip. A failed suite includes a relative command and a next step. Rerun it alone for the full diagnostic. Keep text in the actual game sources and source data. The dialogue transcript, built guide images, world index and review outputs are derived views.
+
+## Rehearse a development package
+
+Point `$windows` at the folder with the package's Regia.exe. Change the review name on each invocation.
+
+```powershell
+$windows = (Resolve-Path '.\Constantinople1150\DistrictBuildDevExample\Windows').Path
+.\Develop.cmd CheckYard -Windows $windows -Name Quick01
+.\Develop.cmd CheckChapter -Windows $windows -Name Story01 -Json
+```
+
+CheckChapter runs the native evaluation, pause, valley clock, chapter and two continuous campaigns serially. English opens the journal. Portuguese follows the marked witness without opening the journal. Each run has its own temporary profile. These checks use a null renderer. For hands-on and offscreen tests follow [Testing in Unreal](BellBelow.md#testing-in-unreal). Avoid taking the renderer while another person is playing.
+
+[Yard.ps1](../District/Tools/Yard.ps1) records `District/Checks/Yard/<group>/<shot>/run.json` after preflight. It records the renderer, input choices, duration, binary and result digests, checked image count and the first failing step. A crash or interruption can leave a pending record. A rejected preflight can leave no record. A passed receipt covers only its listed tests. Inspect result.txt and the images themselves. The adjacent Regia.log and arguments.txt can contain local paths. Keep them local.
+
+Package.ps1 emits Windows/RegiaBuild.json only when the same Git revision has a clean District tree and source manifest before and after packaging. A verified stamp matches the inner shipping executable to its recorded SHA-256. It does not certify ignored art, the cook, or the provenance of a copied stamp. The runner's own checkout is recorded separately. Never infer the source revision of a copied build from the branch you happen to be on.
+
+## Inspect the scene without changing it
+
+Run in `Constantinople1150/District` after a world bake. Supply `--world` for another bake. The tool reports its digest, so comparisons can use the same input.
+
+```powershell
+python -B -X utf8 Tools/scene_lookup.py --near-cm -17301 15356 --radius-m 3 --limit 4 --json
+python -B -X utf8 Tools/scene_lookup.py --mesh TimberPier --limit 4
+```
+
+[Scene lookup](../District/Tools/scene_lookup.py) follows the installer's actor grouping. Distances use mesh bounds. Treat a source reference as a lead. Change the generating recipe, then regenerate and verify the installed result.
+
+For an already running, trusted Regia editor with its experimental [Unreal MCP server](https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor) available, select actors and run the following from District.
+
+```powershell
+python -B -X utf8 Tools/editor_selection.py
+python -B -X utf8 Tools/editor_selection.py | python -B -X utf8 Tools/scene_lookup.py --selection - --json
+```
+
+The [client](../District/Tools/editor_selection.py) targets loopback, verifies the project and optionally pins `--pid`. It only reads the selected actors resource. An internal path may not identify the label, mesh or exact instance. Fall back to a known actor label, mesh key or position. Epic's experimental server can expose additional tools without authentication. Keep it local to a trusted editor session. This project does not start the server or run arbitrary tool calls. Offline tests use fixtures and do not attest to a live connection.
+
+## Hand off a checkpoint
+
+Use the same short record in a branch summary or test note. Include the exact tested commit, package and binary digest, main and collaborator tips, control path, locale, viewport, evidence location, observed failures and any remaining manual checks. Review the staged files, refresh the source manifest for changed external inputs and push the coherent checkpoint to your own branch. Compare again before merging. Keep development output and saves out of version control.

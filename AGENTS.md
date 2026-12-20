@@ -22,6 +22,10 @@ On Windows, use `Develop.cmd Sync` to fetch and compare all the team's branch ti
 
 The project is one walkable Constantinople, built district by district. Hagia Sophia and its precinct have a strict historical target around 1150. Distinguish the evidence from interpretation. The surrounding streets and daily life allow a looser interpretation of the period. Use original, licensed or owner-supplied assets. Keep source credits and uncertainty notes with the work.
 
+## Agent workflow
+
+Read [the agent workflow](Constantinople1150/Docs/AgentWorkflow.md) for a source-only check, isolated worktrees, scene lookup, package rehearsals and evidence. Start with `Develop.cmd Sync -Worktrees` and `Develop.cmd AgentCheck`. Use `-Json` for machine-readable results. Keep shared source, installed content and the tested executable distinct in reports.
+
 ## Chapter I handoff
 
 Read the [playthrough and story notes](Constantinople1150/Docs/BellBelow.md) when changing the arrival, bakery, campaign or equipment. Keep the supernatural dusk cycle local to the Upper Lykos Valley. Preserve the difference between the bakery verdict and the final choice. Use temporary profiles for tests. Separate English and Portuguese runs exercise different outcomes.

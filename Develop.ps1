@@ -3,7 +3,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Position=0)]
-    [ValidateSet('Menu','Shell','Doctor','Access','Sync','Verify','City','Study','Geometry','Master',
+    [ValidateSet('Menu','Shell','Doctor','Access','Sync','AgentCheck','CheckStoryText','CheckChapter','Interface','Verify','City','Study','Geometry','Master',
                  'Import','Editor','Play','Yard','Hunt','Crossing','Arrival','Chapter','Gallery','CheckYard','Balance','HuntBalance','Strikes','Film','Compile','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG',
                   'RPG','Workshop','Story','Grade','Rehearse','Street','Basket','Playtest','Courier','Letters','Loom','Staff','WalkData','Faces','Water')]
     [string]$Action='Menu',
@@ -16,6 +16,9 @@ param(
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Route='BreadTrade',
     [ValidateRange(1024,65535)][int]$Port=11500,
     [switch]$NoOpen,
+    [switch]$Json,
+    [switch]$Worktrees,
+    [switch]$Offline,
     [ValidateSet('Duel','Combat','Review','Armory','Hunt','HuntFour','Crossing','Landfall')][string]$Cut='Duel',
     [ValidateSet('Player','Ringside','Contact')][string]$View='Player',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$FromTake,
@@ -46,6 +49,23 @@ ${env:UE-LocalDataCachePath}="$district\DerivedDataCache"
 if (Test-Path -LiteralPath "$work\Tools\dotnet\dotnet.exe") { $env:DOTNET_ROOT="$work\Tools\dotnet" }
 $localPaths=@("$repo\.venv\Scripts","$work\Tools\Git\cmd","$work\Tools\LLVM\bin",
               "$work\Tools\FFmpeg\bin","$work\Tools\dotnet","$work\Tools\pwsh")
+# Linked worktrees share installed tools only. Caches, captures, source, profiles
+# and project files stay local to the worktree that requested the command.
+$toolRoot=$repo
+if((Test-Path -LiteralPath "$repo\.git" -PathType Leaf) -and (Get-Command git -ErrorAction SilentlyContinue)){
+    $common=git -C $repo rev-parse --git-common-dir
+    if(!$LASTEXITCODE -and $common -and (Split-Path -Leaf $common) -eq '.git'){
+        if(![IO.Path]::IsPathRooted($common)){$common=Join-Path $repo $common}
+        $primary=Split-Path -Parent ([IO.Path]::GetFullPath($common))
+        if(Test-Path -LiteralPath "$primary\Constantinople1150\District\Regia.uproject"){
+            $toolRoot=$primary
+            $localPaths+=@("$primary\.venv\Scripts","$primary\Work\Tools\Git\cmd","$primary\Work\Tools\LLVM\bin",
+                "$primary\Work\Tools\FFmpeg\bin","$primary\Work\Tools\dotnet","$primary\Work\Tools\pwsh")
+        }
+    }
+}
+$venvPython=Join-Path $repo '.venv\Scripts\python.exe'
+if(!(Test-Path -LiteralPath $venvPython)){$venvPython=Join-Path $toolRoot '.venv\Scripts\python.exe'}
 $env:Path=(@($localPaths | Where-Object { (Test-Path -LiteralPath $_) -and $_ -notin ($env:Path -split ';') }) + @($env:Path)) -join ';'
 $env:UE_LocalDataCachePath="$district\DerivedDataCache"
 [Environment]::SetEnvironmentVariable('UE-LocalDataCachePath',$env:UE_LocalDataCachePath,'Process')
@@ -91,9 +111,19 @@ function Invoke-RegiaCommand {
 }
 function Invoke-RegiaPython {
     param([string[]]$Arguments)
-    $exe=Join-Path $repo '.venv\Scripts\python.exe'
+    $exe=$venvPython
     if (!(Test-Path -LiteralPath $exe)) { throw 'Create the .venv at the repository root. See Constantinople1150/README.md.' }
     Invoke-RegiaCommand $exe (@('-X','utf8')+$Arguments)
+}
+function Invoke-RegiaUtility {
+    param([string[]]$Arguments)
+    if(Test-Path -LiteralPath $venvPython){$exe=$venvPython}
+    else{
+        $exe=Get-Command python.exe -CommandType Application -ErrorAction SilentlyContinue |
+            Where-Object {$_.Source -notlike '*\Microsoft\WindowsApps\*'} | Select-Object -First 1 -ExpandProperty Source
+        if(!$exe){throw 'Use Python 3.11+ on PATH or in the project .venv for the offline tools.'}
+    }
+    Invoke-RegiaCommand $exe (@('-B','-X','utf8')+$Arguments)
 }
 function Invoke-ChronicleNode {
     param([string[]]$Arguments)
@@ -129,7 +159,7 @@ function Show-RegiaTools {
         git lfs version
         git status --short --branch --untracked-files=no
     }
-    if (Test-Path -LiteralPath "$repo\.venv\Scripts\python.exe") {
+    if (Test-Path -LiteralPath $venvPython) {
         Invoke-RegiaPython @('-c',"import sys; print('Environment',sys.version.split()[0],sys.prefix)")
     } else { Write-Warning 'Missing .venv at the repository root.' }
     $vs=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Microsoft Visual Studio\Installer\vswhere.exe'
@@ -179,16 +209,39 @@ if ($Action -eq 'Menu') {
     $Action=$menu[$selected]
     $interactive=$true
 }
-if ($Action -in 'Import','Editor','Play','Yard','Hunt','Crossing','Arrival','Chapter','Gallery','CheckYard','Compile','Review','Build','Package' -and !$editorRoot) {
+$packagedCheck=$Action -eq 'CheckYard' -and $Windows
+if (!$packagedCheck -and $Action -in 'Import','Editor','Play','Yard','Hunt','Crossing','Arrival','Chapter','Gallery','CheckYard','Compile','Review','Build','Package' -and !$editorRoot) {
     throw 'Install UE 5.9 in Epic Games Launcher or pass -Engine with a complete UE 5.9 directory.'
 }
-if ($Action -in 'Play','Yard','Hunt','Crossing','Arrival','Chapter','Gallery','CheckYard','Editor','Review' -and !(Test-Path -LiteralPath "$district\Content\OldCity\HagiaSophia.umap")) {
+if (!$packagedCheck -and $Action -in 'Play','Yard','Hunt','Crossing','Arrival','Chapter','Gallery','CheckYard','Editor','Review' -and !(Test-Path -LiteralPath "$district\Content\OldCity\HagiaSophia.umap")) {
     throw 'The map has not been imported. Run Develop.cmd Geometry, then Develop.cmd Import.'
 }
 switch ($Action) {
     'Shell' { Write-Host 'Project environment loaded. Run .\Develop.ps1 Doctor for paths.' }
     'Doctor' { Show-RegiaTools }
-    'Sync' { Invoke-RegiaPython @("$district\Tools\team_sync.py") }
+    { $_ -in 'Sync','AgentCheck','CheckStoryText' } {
+        $scriptNames=@{Sync='team_sync';AgentCheck='agent_check';CheckStoryText='street_textcheck'}
+        $options=@("$district\Tools\$($scriptNames[$Action]).py")
+        if($Json){$options+='--json'}
+        if($Action -eq 'Sync' -and $Worktrees){$options+='--worktrees'}
+        if($Action -eq 'Sync' -and $Offline){$options+='--offline'}
+        Invoke-RegiaUtility $options
+    }
+    'CheckChapter' {
+        if(!$Windows){throw 'Pass -Windows pointing to a development package.'}
+        $suite=@{Windows=$Windows;Json=$Json}
+        if($Name){$suite.Group=$Name}
+        & "$district\Tools\CheckChapter.ps1" @suite
+    }
+    'Interface' {
+        $options=@("$project\Interface\atlas.py")
+        if($Json){$options+=@('check','--json')}
+        else{
+            $options+='build'
+            if(!$NoOpen){$options+='--open'}
+        }
+        Invoke-RegiaUtility $options
+    }
     'Access' {
         Invoke-RegiaCommand 'gh' @('api','user','--jq','.login')
         Invoke-RegiaCommand 'gh' @('repo','view','--json','nameWithOwner,viewerPermission,defaultBranchRef')
@@ -265,7 +318,8 @@ switch ($Action) {
     'Review' { & "$district\Tools\Run.ps1" Review -Engine $editorRoot -Route $Route -GroundOnly:$GroundOnly -CheckCrowd }
     'Compile' { & "$district\Tools\Run.ps1" Build -Engine $editorRoot }
     'CheckYard' {
-        $review=@{Shot='Check';Engine=$editorRoot}
+        $review=@{Shot='Check'}
+        if($Windows){$review.Windows=$Windows}else{$review.Engine=$editorRoot}
         if ($Name) { $review.Group=$Name }
         & "$district\Tools\Yard.ps1" @review
     }

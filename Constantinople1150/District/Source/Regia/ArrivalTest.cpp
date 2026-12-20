@@ -136,10 +136,12 @@ void ADistrictMode::RecordArrival(AVisitor* V,APlayerController* PC)
         const FVector P=V->GetActorLocation(),Target=FArrivalVoyage::Landing();
         const bool Landed=A.Complete&&!Yard&&V->bShoulder&&V->GetCharacterMovement()->IsMovingOnGround()&&
             FVector::Dist2D(P,Target)<340.&&FMath::Abs(P.Z-Target.Z-90.)<20.&&
-            !StreetGear.FindRef("weapon").IsNone()&&Pedestrians.IsValid()&&Pedestrians->StreetPieces()>=5;
+            !StreetGear.FindRef("weapon").IsNone()&&Pedestrians.IsValid()&&
+            (GUsingNullRHI?StreetGear.Num()>=5:Pedestrians->StreetPieces()>=5);
         FilmNotes+=FString::Printf(TEXT("landing %s wardrobe=%d\n"),*P.ToString(),
             Pedestrians.IsValid()?Pedestrians->StreetPieces():0);
-        Check(F,Landed,TEXT("on foot at the pier wearing the chosen kit"));
+        Check(F,Landed,GUsingNullRHI?TEXT("on foot at the pier with the chosen inventory"):
+            TEXT("on foot at the pier wearing the chosen kit"));
         Check(F,Market.IsValid()&&Market->Harbour.HasPassengerSkiff(),
             TEXT("skiff still afloat with both lines fast after landing"));
         Check(F,Journal&&Journal->Calling=="duelist"&&!Journal->FirstThought(bPortuguese).IsEmpty(),

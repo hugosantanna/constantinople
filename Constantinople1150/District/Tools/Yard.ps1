@@ -54,6 +54,7 @@ if($Shot -eq 'Headland' -and $Frames -lt 180){$Frames=180}
 if($Shot -eq 'Court' -and $Frames -lt 120){$Frames=120}
 if($Shot -eq 'Result' -and $Frames -lt 140){$Frames=140}
 . "$PSScriptRoot/Activity.ps1"
+. "$PSScriptRoot/YardRun.ps1"
 $root=Split-Path -Parent $PSScriptRoot
 $activity=Get-DistrictEditorState
 # A packaged null renderer reads its own cooked content. It has its own
@@ -98,12 +99,36 @@ if($Windows){
         '-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False')+$flags
     $dest=Join-Path $root "Saved/DistrictReview/Yard/$Group/$Shot"
 }
-if(!(Test-Path -LiteralPath $game)){throw "Missing Unreal executable at $game"}
 if(Test-Path -LiteralPath $dest){throw "Existing output at $dest"}
 New-Item -ItemType Directory -Path $homeDir | Out-Null
+$timer=[Diagnostics.Stopwatch]::StartNew()
+$target=if(!$Windows){'editor'}elseif($ThroughLauncher){'launcher'}else{'packaged'}
+$run=[ordered]@{
+    schema=1;status='pending';group=$Group;shot=$Shot;target=$target
+    started_utc=[datetime]::UtcNow.ToString('o');finished_utc=$null;duration_ms=$null;exit_code=$null;error=$null
+    renderer=if($flags -contains '-nullrhi'){'nullrhi'}else{'offscreen'}
+    language=if($Portuguese){'pt-BR'}else{'en'}
+    request=[ordered]@{
+        frames=$Frames;step=$Step;fps=30;width=$Width;height=$Height;view=$View
+        night=[bool]$Night;clean=[bool]$Clean;mix=[bool]$Mix;system_font=[bool]$SystemFont
+        logic_only=[bool]$LogicOnly;meet_at_well=[bool]$MeetAtWell
+        arrival=$flags -contains '-Arrival';district_walk=$flags -contains '-DistrictWalk'
+    }
+    build=Get-YardBuild $target $cwd $game
+    checkout=Get-YardCheckout $root
+    evidence=[ordered]@{result=$null;images_checked=0}
+}
+Write-YardRun $homeDir $run
+$failure='missing_executable'
+try{
+if(!(Test-Path -LiteralPath $game -PathType Leaf)){throw "Missing Unreal executable at $game"}
+$failure='arguments'
 $flags|Set-Content -LiteralPath "$homeDir/arguments.txt"
+$failure='launch'
 $p=Start-Process -FilePath $game -ArgumentList $flags -WorkingDirectory $cwd -PassThru -Wait -WindowStyle Hidden
 $p.Refresh()
+$run.exit_code=$p.ExitCode
+$failure=if($p.ExitCode){'engine_exit'}else{'missing_result'}
 $profileOutput=Join-Path $homeDir "Saved/DistrictReview/Yard/$Group/$Shot"
 if(Test-Path -LiteralPath $profileOutput){$dest=$profileOutput}
 if($p.ExitCode -or !(Test-Path -LiteralPath "$dest/result.txt")){
@@ -111,16 +136,20 @@ if($p.ExitCode -or !(Test-Path -LiteralPath "$dest/result.txt")){
     throw "Unreal exited with $($p.ExitCode). Inspect $homeDir"
 }
 if($Shot -eq 'Check'){
+    $failure='evaluation'
     Get-Content -LiteralPath "$dest/result.txt"|Select-String 'checks=|success=|fail|weapon |^court '
     if(!(Select-String -LiteralPath "$dest/result.txt" -Pattern '^success=1' -Quiet)){throw 'Yard evaluation failed.'}
 }else{
+    $failure='incomplete'
     if(!(Select-String -LiteralPath "$dest/result.txt" -Pattern '^complete=1' -Quiet)){
         Get-Content -LiteralPath "$dest/result.txt" | Select-String -Pattern '^(FAILED|PASS campaign|campaign frame=)' | Select-Object -Last 5
         throw "Take incomplete. Inspect $dest/result.txt."
     }
+    $failure='camera'
     if($View -ne 'Player' -and !(Select-String -LiteralPath "$dest/result.txt" -Pattern "^camera=$View$" -Quiet)){
         throw "The game did not confirm the $View camera. Check the executable version."
     }
+    $failure='native_checks'
     if(Select-String -LiteralPath "$dest/result.txt" -Pattern '^FAILED' -Quiet){
         Get-Content -LiteralPath "$dest/result.txt"|Select-String '^FAILED'
         throw 'Unreal player control checks failed.'
@@ -156,6 +185,7 @@ if($Shot -eq 'Check'){
     }
     if($Shot -in $quarries){$lastAction[$Shot]="hunt $Shot"}
     if($Shot -eq 'TestCampaign'){
+        $failure='guidance'
         $proof=Get-Content -LiteralPath "$dest/result.txt"
         $skipped=@($proof | Where-Object {$_ -like 'LOGIC ONLY *'})
         if([bool]$LogicOnly -ne [bool]$skipped.Count){throw "Check the TestCampaign renderer evidence at $dest."}
@@ -163,15 +193,18 @@ if($Shot -eq 'Check'){
         if($proof -notcontains 'Guidance v1' -or ($milestones -join ',') -ne '301,330,393,405,448,558,570,1594,1650,1660'){
             throw "Expected the ten live quest and dialogue checks. Inspect $dest."
         }
+        $failure='campaign_route'
         $start=if($MeetAtWell){'followed the marker without opening the journal'}else{'accepted the Blue Knot in the journal'}
         if($proof -notcontains "PASS campaign frame=328 $start"){throw "Check which route started the bakery case in $dest."}
     }
+    $failure='last_action'
     if($lastAction.ContainsKey($Shot)){
         $marker='PASS '+$lastAction[$Shot]
         if((Get-Content -LiteralPath "$dest/result.txt") -notcontains $marker){
             throw "Missing '$marker'. Check this executable supports $Shot and inspect $dest."
         }
     }
+    $failure='shot_checks'
     if($Shot -eq 'Duel'){
         $clock=Get-Content -LiteralPath "$dest/stamps.tsv" -Raw
         if($clock.Trim() -notmatch '^Duel\t120\t(\d+)$'){throw "Check duel stamps in $dest"}
@@ -206,14 +239,23 @@ if($Shot -eq 'Check'){
             throw 'Missing arrival audio or incomplete sample clock.'
         }
     }
+    $failure='frame'
     for($i=0;!$LogicOnly -and $i -lt $Frames;$i+=$Step){
         $image=Join-Path $dest ('{0}_{1:D5}.png' -f $Shot,$i)
         if(!(Test-Path -LiteralPath $image) -or (Get-Item -LiteralPath $image).Length -lt 2048){throw "Check $image"}
+        $run.evidence.images_checked++
     }
 }
 if($Shot -in 'Check','TestPad','TestVisit','TestKnot','TestBench','TestGalata','TestHunt','TestPause'){
     # Compare all ordered events with the source, including actions
     # before the final assertion that an older recording could still pass.
+    $failure='ordered_evidence'
     & "$PSScriptRoot/YardEvidence.ps1" -Shot $Shot -Group $Group
+}
+$failure=$null
+}finally{
+    # Preserve the original native or audit error even if the disk fills up.
+    try{Complete-YardRun $homeDir $dest $run $timer $failure}
+    catch{Write-Warning 'Unable to finalize the Yard run receipt.' -WarningAction Continue}
 }
 Write-Output "Verified $dest"
