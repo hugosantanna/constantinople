@@ -31,6 +31,8 @@ Boats between waterfront districts can wait.
 
 **Baseline, 20 December 2026.** On First Hill `62367e1`, the packaged `Racecourse` and `RaceDusk` walks each passed 19 stops over 926.76 m including the gate approach. The current animal serves the fisherman. Rider input, mounting and dismounting remain open for Mota’s gameplay work.
 
+**Track check.** After `campaign.py`, run `python -B -X utf8 District/Tools/hippodrome_ride_check.py`. On the same export a rounded 894.66 m course from `WestTrack` to `GateLane` cleared the visible and collision surfaces at 8,948 stations. Both shoulder views cleared in both directions. The existing pack walk settled onto all four hooves on the straight and at the finish. This measures the pack rig on a flat track and proposed sightlines. Repeat with a live rider, actual chase camera and traffic when available.
+
 ## Proposed division of work
 
 Hugo will concentrate on the historical city, monuments, streets, civilian life, house environment and crypt architecture. Mota and his Codex would handle dungeon assembly, enemies, combat, loot, equipment, progression, house interactions and travel mechanics.
