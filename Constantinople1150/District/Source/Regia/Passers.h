@@ -20,9 +20,17 @@ struct FRegiaTrack
     FTransform3f At(float Phase,int32 Bones,int32 Index) const;
 };
 enum class EQuayTrade : uint8 { None, Cooper, Sweeping, Wool, Water };
+// A costume may serve several routes. The task on a particular route
+// (drill, hoist, household) takes precedence over the costume's trade.
+enum class EStreetJob : uint8
+{
+    None, Mason, Surveyor, Foreman, Hauler, Rammer, Setter, Guard, Captain, Courier, SealKeeper, Silk
+};
 struct FRegiaRig
 {
     EQuayTrade Occupation=EQuayTrade::None;
+    EStreetJob Job=EStreetJob::None;
+    static EStreetJob JobFor(const FString& Asset);
     float Stride=0;
     int32 Joints=0,Head=INDEX_NONE,Neck=INDEX_NONE;
     int32 Drive=INDEX_NONE,Ripeness=INDEX_NONE,Proof=INDEX_NONE,Crust=INDEX_NONE;
@@ -107,6 +115,12 @@ struct FNeighbour
     bool bAway=false;
     bool Spectral() const {return Part==EStreetRole::Lane||Part==EStreetRole::Vault;}
     bool Debater() const {return Part==EStreetRole::Elder||Part==EStreetRole::Tutor;}
+    bool CanAnswer(bool Night,float Curfew) const
+    {
+        if(!bVisible||bAway||(Night&&bDay)||Spectral())return false;
+        if(Debater()||Part==EStreetRole::Listener)return false;
+        return Part!=EStreetRole::Home||(!Night&&Curfew<=0.f);
+    }
     float Jaw=0.f,Fade=0.f,LastFade=-1.f;
     TArray<float> Lengths;
     // The origin of the seated rig is over the bench. Include the knees

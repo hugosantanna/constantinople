@@ -56,6 +56,17 @@ if(@($lines -match '^(success|complete)=').Count -ne 1 -or $lines[-1] -ne $end){
     Stop-YardReview "Expected one final '$end'."
 }
 
+# The native map chooses the pause route. Old full-district reviews have
+# no map line. Never infer a route from whichever actions happen to pass.
+$hillPause=$false
+if($Shot -in 'TestPause','TestWarnings'){
+    $maps=@($lines -match '^UI map\b')
+    if($maps.Count -gt 1 -or ($maps.Count -eq 1 -and $maps[0] -cnotin 'UI map v1 FirstHill','UI map v1 HagiaSophia')){
+        Stop-YardReview 'Expected one supported map stamp or an unmarked legacy district.'
+    }
+    $hillPause=$maps -ccontains 'UI map v1 FirstHill'
+}
+
 if($Shot -eq 'Check'){
     # Several native suites run outside the aggregate counter. An older
     # package can report 292 checks and omit the uncut rehearsal.
@@ -172,6 +183,9 @@ if($Shot -eq 'TestPause'){
         Assert-YardLine '^menu f=490 open=1 paused=1 row=0 page=2 trigger=0 mouse=100 time=\d+\.\d+$'
         Assert-YardLine '^menu f=560 open=1 paused=1 row=0 page=4 trigger=0 mouse=100 time=\d+\.\d+$'
     }
+    if($hillPause){
+        Assert-YardLine '^menu f=290 open=1 paused=1 row=1 page=4 trigger=0 mouse=100 time=\d+\.\d+$'
+    }
     $probes=@($lines -match '^mouse ')
     if($probes.Count -ne 2){Stop-YardReview 'Expected two mouse observations.'}
     for($i=0;$i -lt 2;$i++){
@@ -226,7 +240,11 @@ $code=Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $District "Source/
 $block=[regex]::Match($code,'(?ms)^([ \t]*)'+$entry[$Shot]+'\s*\{.*?^\1\}').Value
 $block=$block -replace '(?m)//[^\r\n]*',''
 $pattern=if($Shot -eq 'TestKnot'){'\bCheck\s*\(\s*(\d+)\s*,\s*(\d+)\s*\)\s*;'}
-         elseif($Shot -eq 'TestPause'){'\bExpect\s*\(\s*(\d+)\s*,[^;]*?TEXT\s*\(\s*"([^"]+)"\s*\)\s*\)\s*;'}
+         elseif($Shot -in 'TestPause','TestWarnings'){
+             # An optional second label describes the local action at the same frame.
+             $call=if($Shot -eq 'TestPause'){'Expect'}else{'Check'}
+             '\b'+$call+'\s*\(\s*(\d+)\s*,[^;]*?TEXT\s*\(\s*"([^"]+)"\s*\)\s*(?:,\s*TEXT\s*\(\s*"([^"]+)"\s*\)\s*)?\)\s*;'
+         }
          else{'\bCheck\s*\(\s*(\d+)\s*,[^;]*?TEXT\s*\(\s*"([^"]+)"\s*\)\s*\)\s*;'}
 $actions=[regex]::Matches($block,$pattern)
 $calls=if($Shot -eq 'TestPause'){'\bExpect\s*\(\s*(?!F\b)\d+'}else{'\bCheck\s*\('}
@@ -241,6 +259,7 @@ $expected=@(
         if($Shot -eq 'TestPause' -and [int]$frame -ge 456){continue}
         if($Shot -eq 'TestPause' -and $frame -eq '412' -and $LogicOnly){continue}
         if($Shot -eq 'TestKnot'){"PASS frame=$frame expected=$label stage=$label"}
+        elseif($hillPause -and $action.Groups[3].Success){"PASS $frame $($action.Groups[3].Value)"}
         else{"PASS $frame $label"}
         if($Shot -eq 'TestPause' -and $label -eq 'prepare isolated defence'){
             'PASS 118 saved sensitivity and inverted mouse move the camera'
@@ -252,7 +271,8 @@ $expected=@(
         if($extendedPause){
             foreach($action in $actions){
                 if([int]$action.Groups[1].Value -ge 456){
-                    "PASS $($action.Groups[1].Value) $($action.Groups[2].Value)"
+                    $label=if($hillPause -and $action.Groups[3].Success){$action.Groups[3].Value}else{$action.Groups[2].Value}
+                    "PASS $($action.Groups[1].Value) $label"
                 }
             }
         }

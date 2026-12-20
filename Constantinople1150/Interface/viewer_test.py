@@ -47,9 +47,9 @@ def main():
                 page.screenshot(path=str(args.shots / (name + ".png")))
             check(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Horizontal overflow on " + name)
 
+        page.add_init_script("""Object.defineProperty(navigator,'clipboard',{
+            value:{writeText:async text=>{window.copied=text}},configurable:true});""")
         page.goto(url)
-        page.evaluate("""() => Object.defineProperty(navigator,'clipboard',{
-            value:{writeText:async text=>{window.copied=text}},configurable:true})""")
         data = json.loads(page.locator("#data").text_content())
         count = len(data["rows"])
         if args.media:
@@ -82,7 +82,9 @@ def main():
             for name in names:
                 check((source / "Source/Regia" / (name + ".txt")).is_file(), "Missing offline owner " + name)
             files = page.locator('#owners a:not([href^="https:"])').evaluate_all("els=>els.map(el=>el.getAttribute('href'))")
-            count_files = len(active["sources"]) + (3 if "Guide.cpp" in active["sources"] else 0)
+            extra = {"Tools/grove_map.py", "Tools/campaign_guide.py"}
+            recipes = 3 + len(extra & {p["owner"] for p in data["art"]["pages"]})
+            count_files = len(active["sources"]) + (recipes if "Guide.cpp" in active["sources"] else 0)
             check(len(files) == count_files, "Not all owner links appear")
             for name in files:
                 path = (location / name).resolve(strict=True)
@@ -189,18 +191,61 @@ def main():
         page.click("[data-page=library]")
         page.wait_for_selector("#library h1")
         check(page.locator("#library .startup").count()==len(data["art"]["launcher"]["entries"]), "Launcher inventory mismatch")
-        if len(data["art"]["pages"]) == 22:
+        sheets = {p["id"]: p for p in data["art"]["pages"]}
+        if {"PlanEN", "PlanPT"} <= sheets.keys():
             page.click("#langs [data-lang=en]")
             check(page.locator('.print[aria-current]').get_attribute("href")=="#library/PlanEN", "Wrong print")
             proof("library")
             page.click("#langs [data-lang=pt-BR]")
             check(page.locator('.print[aria-current]').get_attribute("href")=="#library/PlanPT", "Translation not selected")
-            page.click("a[href='#library/Messages']")
+            if {"FHPlanEN", "FHPlanPT"} <= sheets.keys():
+                page.click("[data-map-pair]")
+                page.wait_for_selector('.print[aria-current][href="#library/FHPlanPT"]')
+                page.click("#langs [data-lang=en]")
+                check("Checks/Campaign/Guide/FHPlanEN.png" in page.locator(".proof").inner_text(), "Wrong Hill map source")
+                check(page.locator("[data-map-pair]").get_attribute("href")=="#library/PlanEN", "Lost map pair")
+        if "CryptPlan" in sheets:
+            page.click(".print[href='#library/CryptPlan']")
+            page.wait_for_selector('.print[aria-current][href="#library/CryptPlan"]')
+            check("Tools/grove_map.py" in page.locator(".proof").inner_text(), "Missing crypt recipe")
+        page.click("#langs [data-lang=en]")
+        if "Messages" in sheets and (not data["art"]["missing"] or sheets["Messages"].get("slices")):
+            page.click(".print[href='#library/Messages']")
             page.wait_for_selector(".savedlines")
             check(page.locator(".savedlines li").count()==8, "Notice labels missing")
-            page.click("#langs [data-lang=en]")
             proof("notices")
         page.click("[data-page=screens]")
+        if data["system"].get("pieces"):
+            page.click("#areas [data-area=collection]")
+            check(page.locator(".tile").count()==44, "Missing equipment")
+            page.click("#slots [data-slot=shield]")
+            check(page.locator(".tile").count()==3, "Shield slot is incomplete")
+            proof("collection")
+            page.click(".tile[data-id=piece-kite]")
+            page.click("[data-turn='180']")
+            check("324" in page.locator("#sourceid").inner_text(), "Wrong reverse view")
+            proof("shield")
+            page.fill("#memo", "Reverse grip")
+            page.click("#vote button[data-vote=issue]")
+            page.keyboard.press("]")
+            check(not page.input_value("#memo"), "Note leaked to another angle")
+            page.keyboard.press("[")
+            check(page.input_value("#memo")=="Reverse grip", "Quarter-turn keys lost a decision")
+            page.click("#copy")
+            copied = page.evaluate("window.copied")
+            check("180°" in copied and "324" in copied and "piece-kite" in copied, "Missing turntable evidence")
+            page.reload()
+            page.wait_for_selector("#viewer[open]")
+            check(page.input_value("#memo")=="Reverse grip", "Angle did not survive reload")
+            page.click("#close")
+            page.click("#areas [data-area=collection]")
+            page.click("#filters [data-filter=issue]")
+            check(page.locator(".tile").count()==1, "Missing issue on a reverse view")
+            page.click(".tile")
+            check(page.input_value("#memo")=="Reverse grip", "Issue opened the wrong angle")
+            page.click("#close")
+            page.click("#filters [data-filter=issue]")
+            print("PASS slot filtering, four gallery angles, separate reviews, handoffs and links")
         page.click("#areas [data-area=armoury]")
         page.click("#mode [data-mode=grid]")
         manual = [r for r in data["rows"] if r["area"]=="armoury" and not r.get("stop") and not r["shot"]]

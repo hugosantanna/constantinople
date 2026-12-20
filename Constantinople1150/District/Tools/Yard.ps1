@@ -166,6 +166,10 @@ $failure='missing_executable'
 try{
 if(!(Test-Path -LiteralPath $game -PathType Leaf)){throw "Missing Unreal executable at $game"}
 $failure='arguments'
+if($Shot -eq 'TestCampaign' -and $run.build['level'] -and
+    ($FirstHill.IsPresent -ne ($run.build['level'] -ceq 'FirstHill'))){
+    throw 'Select the campaign for this package. Use -FirstHill only for the local First Hill case.'
+}
 $flags|Set-Content -LiteralPath "$homeDir/arguments.txt"
 $failure='launch'
 $p=Start-Process -FilePath $game -ArgumentList $flags -WorkingDirectory $cwd -PassThru -Wait -WindowStyle Hidden
@@ -178,6 +182,8 @@ if($p.ExitCode -or !(Test-Path -LiteralPath "$dest/result.txt")){
     if(Test-Path -LiteralPath "$homeDir/Regia.log"){Get-Content -LiteralPath "$homeDir/Regia.log" -Tail 16}
     throw "Unreal exited with $($p.ExitCode). Inspect $homeDir"
 }
+$failure='map'
+Assert-YardMap $run.build @(Get-Content -LiteralPath "$dest/result.txt" -Encoding UTF8)
 if($Shot -eq 'Check'){
     $failure='evaluation'
     Get-Content -LiteralPath "$dest/result.txt"|Select-String 'checks=|success=|fail|weapon |^court '

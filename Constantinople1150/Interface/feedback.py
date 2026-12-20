@@ -101,6 +101,7 @@ def reports(exports):
         for i, n in enumerate(data["notes"], 1):
             error = f"Invalid {label}, entry {i}"
             require(isinstance(n, dict) and matches(ID, n.get("id")) and matches(ID, n.get("variant"))
+                    and type(n.get("angle", 0)) is int and n.get("angle", 0) in (0, 90, 180, 270)
                     and n.get("lang") in LANGS and n.get("vote") in ("", "good", "issue")
                     and matches(f"({PNG}|manual|missing)", n.get("image"))
                     and (n.get("commit") is None or matches(SHA, n["commit"]))
@@ -110,17 +111,17 @@ def reports(exports):
                 datetime.fromisoformat(n["when"].removesuffix("Z"))
             except ValueError as exc:
                 raise Invalid(error) from exc
-            yield ((n["id"], n["variant"], n["lang"], n["image"], n.get("commit")),
+            yield ((n["id"], n["variant"], n["lang"], n.get("angle", 0), n["image"], n.get("commit")),
                    (n["when"], n["vote"], n["note"]))
 
 
 def classify(key, rows, variants, local):
-    screen, variant, lang, image, commit = key
+    screen, variant, lang, angle, image, commit = key
     row = rows.get(screen, {})
     context = local.get(screen, {})
     views = row.get("views", {})
     require(isinstance(views, dict), "Invalid review views")
-    view = views.get(f"{variant}/{lang}")
+    view = views.get(f"{variant}/{lang}" + (f"/{angle}" if angle else ""))
     expected = "missing" if row.get("shot") or row.get("stop") else "manual"
     revision = None
     if view is not None:
@@ -128,7 +129,8 @@ def classify(key, rows, variants, local):
                 "Invalid review capture")
         expected, revision = view["png"], view["commit"]
     unknown = [k for k, missing in (("local-screen", not context), ("review-screen", not row),
-                                    ("variant", variant not in variants)) if missing]
+                                    ("variant", variant not in variants),
+                                    ("angle", angle and not row.get("piece"))) if missing]
     changed = [k for k in CONTEXT if k in row and context and row[k] != context[k]]
     reasons = list(unknown)
     if not unknown:
@@ -146,7 +148,7 @@ def classify(key, rows, variants, local):
         status = "stale"
     else:
         status = "current"
-    return dict(id=screen, variant=variant, lang=lang, image=image, commit=commit,
+    return dict(id=screen, variant=variant, lang=lang, angle=angle, image=image, commit=commit,
                 status=status, reasons=reasons, changed=changed,
                 currentImage=None if unknown else expected, currentCommit=revision,
                 sources=context.get("sources", []), check=clean(context.get("check", "")),
@@ -182,7 +184,7 @@ def consolidate(review, exports, local):
         worklist.append(item)
     order = ("resolve", "fix", "review", "recheck", "identify", "playtest", "capture", "approved")
     worklist.sort(key=lambda x: (order.index(x["action"]), x["id"], x["variant"], x["lang"],
-                                 x["image"], x["commit"] or ""))
+                                 x["angle"], x["image"], x["commit"] or ""))
     counts = Counter(x["status"] for x in worklist)
     unique_count = sum(map(len, groups.values()))
     summary = dict(reports=total, unique=unique_count, duplicates=total-unique_count, conflicts=len(conflicts),
@@ -195,6 +197,8 @@ def show(data):
     for x in data["worklist"]:
         tags = (["CONFLICT"] if x["conflict"] else []) + x["reasons"] + ["changed-" + k for k in x["changed"]]
         print(f"\n{x['action'].upper()} {x['id']} {x['variant']}/{x['lang']} {x['status']}", *tags)
+        if x["angle"]:
+            print(f"  Turntable {x['angle']}°")
         print(" ", x["image"], x["commit"] or "-")
         if x["status"] in ("missing", "stale"):
             print("  Review", x["currentImage"], x["currentCommit"] or "-")

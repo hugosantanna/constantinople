@@ -280,4 +280,50 @@ Test-YardReport TestWarnings ($warnings -replace '^PASS 234 ', 'FAILED 234 ') 'F
 foreach($frame in 24,108,234,378){
     Test-YardReport TestWarnings ($warnings -notmatch "^PASS $frame ") "Expected 'PASS $frame "
 }
+
+# Same frame counts and clocks, different native actions. A First Hill
+# result must prove the local journal path even if the last line matches.
+function Get-FirstHillPauseReport([string[]]$Rows){
+    'UI map v1 FirstHill'
+    switch -CaseSensitive ($Rows){
+        'PASS 0 isolated controls profile'{'PASS 0 isolated First Hill controls profile'}
+        'PASS 112 prepare isolated defence'{'PASS 112 fresh local case before practice'}
+        'PASS 137 enter nave'{'PASS 137 enter private practice from the street'}
+        'PASS 202 defence started'{'PASS 202 practice clock advanced'}
+        'PASS 283 leave requires confirmation'{
+            'PASS 283 focus return to street during practice'
+            'menu f=290 open=1 paused=1 row=1 page=4 trigger=0 mouse=100 time=8.07'
+        }
+        'PASS 308 leave preserves checkpoint'{'PASS 308 practice leaves local case untouched'}
+        'PASS 471 revisit nave from the ledger'{'PASS 471 accept local case and close journal'}
+        'PASS 492 read chapter controls on gamepad'{'PASS 492 read street controls on gamepad'}
+        'PASS 518 leave nave at the same checkpoint'{'PASS 518 cancel quit and keep the local case'}
+        'PASS 0 isolated morning voyage'{'PASS 0 isolated First Hill morning voyage'}
+        'PASS 134 isolated crypt checkpoint'{'PASS 134 fresh local case on foot'}
+        'PASS 151 enter crypt from ledger'{'PASS 151 accept the local case from Tab'}
+        'PASS 211 crypt fight started'{'PASS 211 private bout countdown'}
+        'PASS 234 crypt quit defaults to cancel'{'PASS 234 countdown quit defaults to cancel'}
+        'PASS 260 return with crypt checkpoint intact'{'PASS 260 return with local case intact'}
+        default{$_}
+    }
+}
+$hillPause=Get-FirstHillPauseReport $pause
+$hillExtended=Get-FirstHillPauseReport $extendedPause
+$hillWarnings=Get-FirstHillPauseReport $warnings
+Test-YardReport TestPause (@('UI map v1 HagiaSophia')+$extendedPause)
+Test-YardReport TestWarnings (@('UI map v1 HagiaSophia')+$warnings)
+Test-YardReport TestPause $hillPause
+Test-YardReport TestPause $hillExtended -Portuguese
+Test-YardReport TestPause ($hillExtended -notmatch '^PASS 412 ') -LogicOnly
+Test-YardReport TestWarnings $hillWarnings
+Test-YardReport TestWarnings $hillWarnings -Portuguese
+Test-YardReport TestPause ($hillPause -notmatch '^UI map ') 'isolated controls profile'
+Test-YardReport TestPause ($hillExtended -replace '^UI map v1 FirstHill','UI map v1 firsthill') 'map stamp'
+Test-YardReport TestWarnings (@('UI map v1 HagiaSophia')+$hillWarnings) 'map stamp'
+Test-YardReport TestWarnings (@('UI map v1 FirstHill')+$warnings) 'First Hill morning voyage'
+Test-YardReport TestWarnings ($hillWarnings -notmatch '^fixture preferences restored') 'storage refusal'
+Test-YardReport TestWarnings ($hillWarnings -replace 'countdown quit','crypt quit') 'countdown quit'
+Test-YardReport TestPause ($hillExtended -notmatch '^PASS 471 ') 'accept local case'
+Test-YardReport TestPause ($hillExtended -replace 'read street controls','read chapter controls') 'street controls'
+Test-YardReport TestPause ($hillPause -replace 'f=290 open=1 paused=1 row=1','f=290 open=1 paused=1 row=0') 'f=290'
 Write-Output "PASS $script:Cases synthetic Yard evidence tests"

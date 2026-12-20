@@ -76,7 +76,9 @@ def measure(world,step):
             'return':(-190.,654.),'pier':(460.98,-427.45),'grove':(224.,-146.),
             'orchard':(166.,-223.),'hillside':(143.,-124.),'basin':(205.,-58.),
             'vines':(256.,-53.),'lowRoad':(291.,-133.),
-            'church':(0.,0.),'bakery':(-141.62,128.72),'well':(-173.,153.56)}
+            'church':(0.,0.),'bakery':(-141.62,128.72),'well':(-173.,153.56),
+            # CampaignProof approaches the people after map travel.
+            'witness approach':(-169.20,151.95),'seller approach':(-138.71,131.24)}
     points={}
     for name,pt in labels.items():
         j,i=key(*pt)[::-1]

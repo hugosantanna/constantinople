@@ -95,6 +95,7 @@ void FLightStudy::Preset(int32 Index)
 
 bool FLightStudy::Store(const FString& File) const
 {
+    if(File.IsEmpty())return false;
     using namespace RegiaLight;
     const auto Root=MakeShared<FJsonObject>();
     Root->SetNumberField(TEXT("schema"),1);
@@ -113,6 +114,7 @@ bool FLightStudy::Store(const FString& File) const
 }
 bool FLightStudy::Restore(const FString& File)
 {
+    if(File.IsEmpty())return false;
     using namespace RegiaLight;
     const int64 Bytes=IFileManager::Get().FileSize(*File);
     if(Bytes<30||Bytes>8192)return false;

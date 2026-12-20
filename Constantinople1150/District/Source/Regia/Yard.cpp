@@ -17,7 +17,6 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Camera/CameraTypes.h"
-#include "Misc/Paths.h"
 #include "Misc/CommandLine.h"
 #include "Misc/App.h"
 
@@ -135,13 +134,15 @@ void FYard::Start(ADistrictMode* Mode,AVisitor* V,APlayerController* PC)
     Stage=Mode->GetWorld();
     OldNight=Mode->bNight;OldPhotograph=Mode->bPhotograph;
     OldLate=Mode->bLateNight;OldHourSeconds=Mode->HourSeconds;OldSkyDusk=Mode->SkyDusk;
+    OldSkySeconds=Mode->Celestial.bActive?Mode->Celestial.Frame.Seconds:-1.;
     OldTorchChoice=Mode->TorchChoice;
     Park=V->GetActorLocation();ParkLook=PC->GetControlRotation();
     V->GetCharacterMovement()->StopMovementImmediately();
     Mode->Intro=0;Mode->bPhotograph=false;
     Portuguese=Mode->bPortuguese;
     SaveEnabled=!Mode->bInspect&&!Mode->bFilm&&!TestOnly&&!FParse::Param(FCommandLine::Get(),TEXT("NoYardSave"));
-    ProfileFile=Mode->LocalFile(TEXT("BronzeYard.json"));
+    ProfileFile=SaveEnabled?Mode->LocalFile(TEXT("BronzeYard.json")):FString();
+    if(ProfileFile.IsEmpty())SaveEnabled=false;
     if(!SaveEnabled&&Mode->SessionOutfit)Profile=*Mode->SessionOutfit;
     if(Mode->Journal&&!Mode->Journal->Reward().IsNone())
         Profile.Owned.AddUnique(Mode->Journal->Reward());
@@ -239,7 +240,7 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
     if(!Playback&&!Pending&&Press(EKeys::F7)&&!Review)
     {
         Review=MakeShared<FYardReview>();
-        if(Mode->bFilm)Review->FolderOverride=Mode->FilmFolder;
+        Review->StudyFile=Mode->LocalFile(TEXT("YardStudy.json"));
         Review->Start(*this);Review->Aim(Aspect);
         if(Audio)Audio->Release();
         PC->SetShowMouseCursor(false);
@@ -323,14 +324,18 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
         Release();Page="off";Mode->bPhotograph=OldPhotograph;
         // A training light change must not reset the walk to the start of
         // the evening, relight a sleeping house or lose a partial sunset.
-        Mode->SetStreetHour(OldNight,OldLate);
-        Mode->TorchChoice=OldTorchChoice;
-        Mode->HourSeconds=OldHourSeconds;
-        if(Mode->SkyDusk!=OldSkyDusk)
+        if(Mode->Celestial.bActive&&OldSkySeconds>=0.)Mode->SeekSky(OldSkySeconds);
+        else
         {
-            Mode->SkyDusk=OldSkyDusk;
-            Mode->RefreshStreetLighting();
+            Mode->SetStreetHour(OldNight,OldLate);
+            Mode->HourSeconds=OldHourSeconds;
+            if(Mode->SkyDusk!=OldSkyDusk)
+            {
+                Mode->SkyDusk=OldSkyDusk;
+                Mode->RefreshStreetLighting();
+            }
         }
+        Mode->TorchChoice=OldTorchChoice;
         Mode->bPortuguese=Portuguese;
         PC->SetShowMouseCursor(false);PC->SetInputMode(FInputModeGameOnly());PC->SetControlRotation(ParkLook);
         V->bResetCamera=true;

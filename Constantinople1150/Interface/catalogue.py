@@ -17,6 +17,14 @@ ID = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
 ROLES = "Ivory Gold Honey Brass Ink Slate Mist Smoke Edge Light Up Down Azure Rose".split()
 FIELDS = {"id", "title", "pt", "purpose", "open", "check", "sources", "shot", "frame"}
 LANGS = ("en", "pt-BR")
+ANGLES = (0, 90, 180, 270)
+
+
+def exposures(row):
+    """Offsets are relative to the item's authored display angle, not the world."""
+    if "piece" in row:
+        return [(angle, row["frame"] + angle // 15) for angle in ANGLES]
+    return [(0, row["frame"])]
 
 
 def require(value, reason):
@@ -177,6 +185,19 @@ def catalogue():
                     and stop["route"] not in system["shots"], f"Check the named inspection stop for {row['id']}")
             row["stop"] = stop
     system["walks"] = sorted({s["route"] for s in stops.values()})
+    if "collection" in families:
+        import pieces
+        objects = pieces.load(SOURCE)
+        panels = [r for r in rows if r["area"] == "collection"]
+        require(len(objects) == len(panels) and system["shots"]["Collection"] == 24 * len(objects),
+                "Match the gallery panels and frame count to the native collection")
+        for row, piece in zip(panels, objects):
+            key = piece["id"]
+            require(row["id"] == "piece-" + key and row["shot"] == "Collection"
+                    and all(row[k] == piece[k] for k in ("title", "pt", "frame")),
+                    f"Check the gallery card and native order for {key}")
+            row["piece"] = piece
+        system["pieces"] = [item["id"] for item in objects]
     from steps import attach
     attach(HERE / "Rehearsals", SOURCE, system, rows)
     system["journeys"] = read(HERE / "journeys.json")
@@ -214,7 +235,7 @@ def plan(system, rows, *, area=None, shots=None, ids=None):
             continue
         shot = row["shot"]
         if shot and (not shots or shot in shots):
-            groups[shot].add(row["frame"])
+            groups[shot].update(frame for _, frame in exposures(row))
     require(groups, "This selection contains no scripted screens. Follow the manual instructions.")
     for shot, selected in groups.items():
         require(len(selected) <= 256, f"Split {shot} into smaller selections")

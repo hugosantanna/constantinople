@@ -29,6 +29,17 @@ class FeedbackTest(unittest.TestCase):
     def run_notes(self, *notes):
         return feedback.consolidate(self.review, [export(*notes)], {"kit": LOCAL})["worklist"]
 
+    def test_separate_angle_reviews_even_if_two_views_look_identical(self):
+        self.row["piece"] = dict(id="kite")
+        self.row["views"]["regia/en/180"] = self.row["views"]["regia/en"]
+        front, reverse = self.run_notes(BASE, dict(BASE, angle=180, vote="good"))
+        self.assertEqual((front["angle"], front["action"], front["conflict"]), (0, "fix", False))
+        self.assertEqual((reverse["angle"], reverse["action"], reverse["conflict"]), (180, "approved", False))
+        with self.assertRaises(feedback.Invalid):
+            self.run_notes(dict(BASE, angle=45))
+        del self.row["piece"]
+        self.assertEqual(self.run_notes(dict(BASE, angle=180))[0]["status"], "unknown")
+
     def test_conflicts_duplicates_and_stable_order(self):
         a = export(BASE, dict(BASE, vote="good"))
         b = export(dict(BASE, when="2026-12-20T01:16:00.000Z"), dict(BASE, vote="", note="Observe."))

@@ -1,7 +1,7 @@
 [
   {
     "id": "first-landing",
-    "title": "From the skiff to the Mese",
+    "title": "From the skiff to Mangana Quay",
     "purpose": "Choose a calling and find the first lead on the street.",
     "steps": [
       {
@@ -119,7 +119,7 @@
     "steps": [
       {
         "screen": "knot-note",
-        "action": "On the Mese after landing, press J before speaking to anyone at the well. Read the linen note."
+        "action": "On the quay after landing, press J before speaking to anyone at the well. Read the linen note."
       },
       {
         "screen": "knot-evidence",

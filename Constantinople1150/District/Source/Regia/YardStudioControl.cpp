@@ -55,19 +55,18 @@ bool FYardReview::Read(const FString& Json)
 void FYardReview::File(bool Saving)
 {
     auto& IO=IFileManager::Get();
-    const FString Folder=FolderOverride.IsEmpty()?FPaths::ProjectSavedDir()/TEXT("HagiaSophia"):FolderOverride;
-    const FString Path=Folder/TEXT("YardStudy.json");
+    const FString& Path=StudyFile;
     FString Data;
     bool OK=false;
-    if(Saving)
+    if(Saving&&!Path.IsEmpty())
     {
         const FString Temp=Path+TEXT(".new");
-        OK=IO.MakeDirectory(*Folder,true)&&
+        OK=IO.MakeDirectory(*FPaths::GetPath(Path),true)&&
            FFileHelper::SaveStringToFile(Export(),*Temp,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM)&&
            (!IO.FileExists(*Path)||IO.Copy(*(Path+TEXT(".bak")),*Path)==COPY_OK)&&
            IO.Move(*Path,*Temp,true);
     }
-    else OK=IO.FileSize(*Path)>0&&IO.FileSize(*Path)<=8192&&FFileHelper::LoadFileToString(Data,*Path)&&Read(Data);
+    else if(!Path.IsEmpty())OK=IO.FileSize(*Path)>0&&IO.FileSize(*Path)<=8192&&FFileHelper::LoadFileToString(Data,*Path)&&Read(Data);
     if(OK)Message=Saving?(Test.Portuguese?TEXT("Estudo salvo"):TEXT("Study saved")):
         (Test.Portuguese?TEXT("Estudo aplicado"):TEXT("Study loaded"));
     else Message=Test.Portuguese?TEXT("Confira YardStudy.json"):TEXT("Check YardStudy.json");

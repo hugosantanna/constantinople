@@ -46,6 +46,7 @@ SUITES = (
     Suite("scene-lookup", "scene_lookup_test.py", "Check actor grouping, bounds and recipe references.",
           ("LookupTest", "ReferenceTest")),
     Suite("arrival-text", "arrival_textcheck.py", "Compare the bilingual arrival register, input hints and headings."),
+    Suite("map-guidance", "guide_layout_test.py", "Check city and First Hill map pins, callouts and controls."),
     Suite("street-text", "street_textcheck.py", "Check dialogue pairs, role assignments and subtitle lengths."),
     Suite("street-reader", "street_textcheck_test.py", "Compare the dialogue reader with its fixtures."),
     Suite("chapter-balance", "chapter_balance_test.py", "Check encounter totals and their report format."),
@@ -59,6 +60,8 @@ SUITES = (
     Suite("interface-art", "artwork_test.py", "Check guide artwork and the development launcher inventory."),
     Suite("interface-book", "sourcebook_test.py", "Check code links, source snapshots and export safety."),
     Suite("interface-feedback", "feedback_test.py", "Check merged reviews, conflicting decisions and stale images."),
+    Suite("interface-pieces", "pieces_test.py", "Check gallery order, item labels, equipment slots and rotation frames."),
+    Suite("interface-illustrations", "illustrate_test.py", "Check exported previews against the native screen, frame, size and hashes."),
 )
 
 

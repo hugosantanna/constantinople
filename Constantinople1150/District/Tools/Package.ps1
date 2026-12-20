@@ -61,7 +61,9 @@ if($FirstHill){
 Push-Location -LiteralPath $project
 try {
     $log="Checks/Package-$Label.log"
-    $env:UE_LocalDataCachePath="$project\DerivedDataCache"
+    # Both cooks reuse the source project's shader cache. The staging project
+    # has its own Content and Saved folders and can be recreated at any time.
+    $env:UE_LocalDataCachePath="$stampSource\DerivedDataCache"
     [Environment]::SetEnvironmentVariable('UE-LocalDataCachePath',$env:UE_LocalDataCachePath,'Process')
     $jobs=if($Offline){2}else{4}
     $cookFlags=if($Offline){'-nullrhi -corelimit=4 -ini:Engine:[DevOptions.Shaders]:NumUnusedShaderCompilingThreads=10'}else{'-corelimit=5 -ini:Engine:[DevOptions.Shaders]:NumUnusedShaderCompilingThreads=8'}
@@ -89,7 +91,7 @@ try {
         Copy-Item -LiteralPath "$PSScriptRoot/ChapterMenu.cmd" -Destination "$dst/Play-Development.cmd"
     }
     if($exe.LastWriteTime -lt $start.AddDays(-30)){Write-Warning "Check launcher date $($exe.LastWriteTime)"}
-    Write-RegiaBuildStamp $stampSource "$dst/Windows" $initialRevision
+    Write-RegiaBuildStamp $stampSource "$dst/Windows" $initialRevision -Level ($map.Split('/')[-1])
     $files=Get-ChildItem -LiteralPath "$dst/Windows" -Recurse -File
     Write-Output "$($files.Count) files, $(($files|Measure-Object -Property Length -Sum).Sum) bytes. $((Get-Date)-$start)."
 } finally {

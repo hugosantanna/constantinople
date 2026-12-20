@@ -61,14 +61,30 @@ function Get-YardBuild([string]$Target,[string]$Directory,[string]$Game){
         if($stamp.schema -isnot [int] -and $stamp.schema -isnot [long]){return $build}
         if($stamp.schema -ne 1 -or $stamp.git_commit -isnot [string] -or $stamp.git_commit -notmatch '^[a-f0-9]{40}\z' -or
            $stamp.shipping_sha256 -isnot [string] -or $stamp.shipping_sha256 -notmatch '^[a-f0-9]{64}\z'){return $build}
+        $marked=$null -ne $stamp.PSObject.Properties['level']
+        if($marked -and ($stamp.level -isnot [string] -or $stamp.level -cnotin 'FirstHill','HagiaSophia')){return $build}
         if(!$build.shipping_sha256){$build.stamp='unavailable'}
         elseif($build.shipping_sha256 -ne $stamp.shipping_sha256){$build.stamp='mismatch'}
         else{
             $build.stamp='verified'
             $build.git_commit=$stamp.git_commit.ToLowerInvariant()
+            if($marked){$build['level']=$stamp.level}
         }
     }catch{$build.stamp='invalid'}
     return $build
+}
+
+function Assert-YardMap($Build,[string[]]$Lines){
+    # Only the original unstamped city predates map echoes. A marked package
+    # must demonstrate that the level was really loaded, even on a silent walk.
+    $echo=@($Lines -match '^UI map\b')
+    if(!$echo.Count -and !$Build['level']){return}
+    if($echo.Count -ne 1 -or $echo[0] -cnotmatch '^UI map v1 (FirstHill|HagiaSophia)\z'){
+        throw 'Unreal must report the map exactly once.'
+    }
+    if($Build['level'] -and $Matches[1] -cne $Build['level']){
+        throw 'Unreal loaded a different level from the package stamp.'
+    }
 }
 
 function Write-YardRun([string]$HomeDir,$Run){

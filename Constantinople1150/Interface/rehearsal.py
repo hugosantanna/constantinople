@@ -132,7 +132,23 @@ def inspect(group, shot, style, lang, yard=YARD, *, expected=None, recipe=None):
                 proof=evidence["result_sha256"], captured=run["finished_utc"], images={})
     if recipe:
         info["steps_sha256"] = steps.identity(recipe["steps"])
+    if shot == "Collection":
+        info["pieces"] = collection_ids(lines, req["frames"])
     return info, files
+
+
+def collection_ids(lines, frames):
+    """A piece can only be identified by the native mesh log of this recording."""
+    order = []
+    for line in lines:
+        if line.startswith("piece "):
+            # Unreal FNames can retain the casing of an earlier use of the same name.
+            match = re.fullmatch(r"piece (\d+) ([A-Za-z][A-Za-z0-9]*) triangles=[1-9][0-9]* extent=.+", line)
+            require(match and int(match[1]) == len(order), "Missing or misplaced turntable mesh")
+            order.append(match[2].lower())
+    require(order and len(set(order)) == len(order) and frames == len(order) * 24
+            and f"PASS turntable {len(order)}" in lines, "Check the native collection sequence")
+    return order
 
 
 def record(group, shot, style, lang, *, yard=YARD, library=TAKES, expected=None, recipe=None):
@@ -241,6 +257,8 @@ def collect(system, styles, folders, size, *, revision=None, binary=None):
             if revision and not meta["commit"].startswith(revision):
                 continue
             if binary and meta["binary"] != binary:
+                continue
+            if shot == "Collection" and system.get("pieces") and meta.get("pieces") != system["pieces"]:
                 continue
             if shot.startswith(steps.PREFIX):
                 recipe = system.get("rehearsals", {}).get(shot)

@@ -42,7 +42,10 @@ function New-FirstHillPackageSource {
         if($LASTEXITCODE -ge 8){throw "First Hill staging failed for $Name, robocopy status $LASTEXITCODE"}
     }
     Copy-Item -LiteralPath (Join-Path $Source 'Regia.uproject') -Destination $dest
-    foreach($dir in 'Build','Config','Source'){Copy-HillDirectory $dir}
+    # Unreal creates Build on demand. A fresh checkout can stage a private
+    # cook before its first in-place package, without a source Build folder.
+    if(Test-Path -LiteralPath (Join-Path $Source 'Build') -PathType Container){Copy-HillDirectory 'Build'}
+    foreach($dir in 'Config','Source'){Copy-HillDirectory $dir}
     # Regia.Build.cs stages both variable faces and their SIL notices as UFS.
     Copy-HillDirectory 'Art/Reference/Fonts'
     Copy-HillDirectory 'Binaries' @('Regia-Win64-Shipping.*')

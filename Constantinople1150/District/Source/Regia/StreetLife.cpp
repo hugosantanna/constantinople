@@ -378,6 +378,99 @@ constexpr FLine StewardNews[]={
     {TEXT("A long wait for a meal that never came that night."),TEXT("Foi uma espera comprida por uma refeição que não veio naquela noite.")}
 };
 
+// The same crew may inspect a quay, a paving job or the walls. Only the
+// synchronized windlass pair speak about the suspended stone.
+constexpr FRole Mason={{TEXT("Stonecutter"),TEXT("Canteiro")},{
+    {TEXT("Stand on my left. The chips fly the other way."),TEXT("Fique à minha esquerda. As lascas voam pro outro lado.")},
+    {TEXT("Hear that dull note? There’s a crack hiding in there."),TEXT("Ouviu o som abafado? Tem uma rachadura escondida aí.")},
+    {TEXT("My boy knows the sound of my hammer from two streets away."),TEXT("Meu filho reconhece meu martelo a duas ruas de distância.")},
+    {TEXT("The edge is the last bit I dress. One slip and it’s gone."),TEXT("Deixo a quina pro fim. Um golpe em falso e lá se vai ela.")}
+}};
+
+constexpr FRole Surveyor={{TEXT("Surveyor"),TEXT("Medidor")},{
+    {TEXT("Wait for the weight to settle. Even a breath will move it."),TEXT("Espere o prumo parar. Até um sopro faz o peso balançar.")},
+    {TEXT("They all swear it’s straight until I bring out the line."),TEXT("Todo mundo jura que está reto até eu esticar a linha.")},
+    {TEXT("Hold your hand there a moment. I need a little shade."),TEXT("Segure a mão aí um instante. Preciso de um pouco de sombra.")},
+    {TEXT("My father used this very weight. I’ve changed the cord twice."),TEXT("Este prumo era do meu pai. Já troquei o cordão duas vezes.")}
+}};
+
+constexpr FRole Foreman={{TEXT("Overseer"),TEXT("Encarregado")},{
+    {TEXT("One stroke in the wax for every load. Count them if you like."),TEXT("Um risco na cera por carga. Pode contar, se quiser.")},
+    {TEXT("I wrote down their names. Now they want their nicknames too."),TEXT("Anotei os nomes. Agora querem que eu ponha os apelidos também.")},
+    {TEXT("My thumb wiped out half the morning’s work on this tablet."),TEXT("Passei o polegar na cera e apaguei o trabalho da manhã.")},
+    {TEXT("I count twice. I was a labourer once and they missed my pay."),TEXT("Conto duas vezes. Já fui servente e esqueceram de me pagar.")}
+}};
+
+constexpr FRole Hauler={{TEXT("Hauler"),TEXT("Carregador")},{
+    {TEXT("Leave the rope loose till the next man gets a grip."),TEXT("Deixe a corda frouxa até o outro conseguir pegar.")},
+    {TEXT("We lift on the third call. Just listen for my brother."),TEXT("A gente ergue no terceiro grito. Escute a voz do meu irmão.")},
+    {TEXT("Mind your toes. This load likes to swing."),TEXT("Cuidado com os pés. Essa carga balança que é uma beleza.")},
+    {TEXT("See the scars on my palm? That was before I learnt the rhythm."),TEXT("Vê as marcas na palma? São de antes de eu pegar o ritmo.")}
+}};
+
+constexpr FRole Hoist={{TEXT("Windlass hand"),TEXT("Operador do guincho")},{
+    {TEXT("Keep clear below. There’s a stone on the sling."),TEXT("Saia de baixo. Tem uma pedra na alça do guincho.")},
+    {TEXT("I watch for the signal. An open palm means stop."),TEXT("Fico de olho no sinal. Palma aberta é pra parar.")},
+    {TEXT("One turn at a time or the rope rides over itself."),TEXT("Uma volta de cada vez, senão a corda se embola.")},
+    {TEXT("We had to grease the axle. You could hear it across the water."),TEXT("Passamos graxa no eixo. Dava pra ouvir do outro lado do mar.")}
+}};
+
+constexpr FRole Rammer={{TEXT("Sand tamper"),TEXT("Calceteiro")},{
+    {TEXT("Just round the edge, please. I’ve tamped that patch twice."),TEXT("Passe pela beirada, por favor. Já soquei essa areia duas vezes.")},
+    {TEXT("Feel the ground shake? My sister says she can feel it in bed."),TEXT("Sentiu o chão tremer? Minha irmã diz que sente lá da cama.")},
+    {TEXT("One soft spot and a cart will sink the stone."),TEXT("Basta um ponto fofo e a primeira carroça afunda a laje.")},
+    {TEXT("I used to count the blows. Now I sing the same verse all day."),TEXT("Eu contava as pancadas. Agora canto o mesmo verso o dia todo.")}
+}};
+
+constexpr FRole Setter={{TEXT("Paver"),TEXT("Assentador de lajes")},{
+    {TEXT("Listen to that little click. One corner is still loose."),TEXT("Ouviu o estalo? Ainda tem uma ponta solta.")},
+    {TEXT("One more tap here and the rain will run off to the side."),TEXT("Mais uma batida aqui e a chuva vai escoar pela lateral.")},
+    {TEXT("My wife tried that row barefoot. She found two sharp edges."),TEXT("Minha mulher passou descalça naquela fileira. Achou duas quinas.")},
+    {TEXT("That little ridge there could trip a man carrying a jar."),TEXT("Aquela quina pode derrubar um homem com um jarro nas mãos.")}
+}};
+
+constexpr FRole Trainee={{TEXT("Trainee"),TEXT("Aprendiz")},{
+    {TEXT("Give us another pace. His reach is longer than it looks."),TEXT("Mais um passo pra trás. Ele alcança mais longe do que parece.")},
+    {TEXT("Watch his feet. I keep falling for that little turn."),TEXT("Olhe os pés dele. Sempre caio nessa viradinha.")},
+    {TEXT("Hear that knock? He caught the wood instead of my knuckles."),TEXT("Ouviu a batida? Dessa vez ele acertou a madeira e poupou meus dedos.")},
+    {TEXT("He’s my cousin. We’ve been at this since we could walk."),TEXT("É meu primo. A gente treina assim desde que aprendeu a andar.")}
+}};
+
+constexpr FRole Sentry={{TEXT("Guard"),TEXT("Guarda")},{
+    {TEXT("Mind the point when you pass. I’ll turn it aside."),TEXT("Cuidado com a ponta ao passar. Vou virar a lança pro lado.")},
+    {TEXT("If you lose a child in the crowd, ask a guard to call out."),TEXT("Se perder uma criança na multidão, peça a um guarda pra chamar.")},
+    {TEXT("My relief has a limp. I can hear him coming from a long way."),TEXT("Quem me rende manca. Reconheço os passos dele de longe.")},
+    {TEXT("By the end of my watch I know every dog on this street."),TEXT("Até o fim do turno eu já conheço cada cachorro desta rua.")}
+}};
+
+constexpr FRole Captain={{TEXT("Watch captain"),TEXT("Capitão da guarda")},{
+    {TEXT("I put the young ones in pairs. A second pair of eyes helps."),TEXT("Ponho os novatos em duplas. Quatro olhos enxergam melhor.")},
+    {TEXT("A loud voice carries. A quiet word gets a crowd to listen."),TEXT("Um grito vai longe. Falando baixo é que a gente ganha ouvidos.")},
+    {TEXT("When the watch changes I count faces before I count spears."),TEXT("Na troca da guarda conto os rostos antes de contar as lanças.")},
+    {TEXT("On my first watch I wore borrowed boots two sizes too big."),TEXT("Na primeira ronda usei botas emprestadas, dois números maiores.")}
+}};
+
+constexpr FRole SealKeeper={{TEXT("Keeper of seals"),TEXT("Guardião dos selos")},{
+    {TEXT("I turn each seal to the light before I put it away."),TEXT("Viro cada selo contra a luz antes de guardar.")},
+    {TEXT("A good impression shows even the folds of a sleeve."),TEXT("Num selo bem batido dá pra ver até as dobras de uma manga.")},
+    {TEXT("My apprentice reads the letters backwards as easily as forwards."),TEXT("Meu aprendiz lê de trás pra frente com a mesma facilidade.")},
+    {TEXT("A whole room goes quiet when I reach for the seal tongs."),TEXT("A sala inteira se cala quando pego a tenaz de selar.")}
+}};
+
+constexpr FRole Silk={{TEXT("Silk merchant"),TEXT("Mercadora de seda")},{
+    {TEXT("Turn the silk a little. See how the blue becomes green?"),TEXT("Vire a seda um pouquinho. Viu o azul virar verde?")},
+    {TEXT("My best buyer judges cloth with her eyes shut."),TEXT("Minha melhor freguesa avalia o tecido de olhos fechados.")},
+    {TEXT("A wet bale costs me a season’s work. Keep it off the boards."),TEXT("Um fardo molhado me custa meses de trabalho. Tire das tábuas.")},
+    {TEXT("Take a thread out into the sun before you agree on a price."),TEXT("Leve um fio ao sol antes de acertar o preço.")}
+}};
+
+constexpr FRole Grove={{TEXT("Neighbour"),TEXT("Pessoa do bairro")},{
+    {TEXT("We leave the pots out till the last patch of sun is gone."),TEXT("Deixamos os vasos lá fora até sumir o último raio de sol.")},
+    {TEXT("My mother can tell who’s at the door by the sound on the steps."),TEXT("Minha mãe sabe quem está na porta só pelo som dos passos.")},
+    {TEXT("When the shadows reach these doors we carry everything inside."),TEXT("Quando a sombra chega às portas, levamos tudo pra dentro.")},
+    {TEXT("Our neighbours take turns sweeping these steps. Today it’s me."),TEXT("A vizinhança se reveza pra varrer os degraus. Hoje é a minha vez.")}
+}};
+
 // The first twenty models are the ordered TAILORS in Tools/wardrobe.py.
 // Only ordinary adults reach this table. The same models can patrol at
 // night, and a household member's actual duty supersedes their costume.
@@ -398,6 +491,8 @@ const FRole& Role(const FNeighbour& N,const FRegiaRig& Rig)
     }
     if(N.WorkStation>=1&&N.WorkStation<=4)return Bakery[N.WorkStation-1];
     if(N.Expression>=3&&N.Expression<=5)return Children[N.Expression-3];
+    if(N.Part==EStreetRole::Drill)return Trainee;
+    if(N.Part==EStreetRole::Hoist)return Hoist;
     switch(Rig.Occupation)
     {
     case EQuayTrade::Cooper:return Cooper;
@@ -408,6 +503,21 @@ const FRole& Role(const FNeighbour& N,const FRegiaRig& Rig)
     }
     if(N.bTorchBearer)return Watch;
     if(N.bSeated)return Seated;
+    switch(Rig.Job)
+    {
+    case EStreetJob::Mason:return Mason;
+    case EStreetJob::Surveyor:return Surveyor;
+    case EStreetJob::Foreman:return Foreman;
+    case EStreetJob::Hauler:return Hauler;
+    case EStreetJob::Rammer:return Rammer;
+    case EStreetJob::Setter:return Setter;
+    case EStreetJob::Guard:return Sentry;
+    case EStreetJob::Captain:return Captain;
+    case EStreetJob::Courier:return Messenger;
+    case EStreetJob::SealKeeper:return SealKeeper;
+    case EStreetJob::Silk:return Silk;
+    default:break;
+    }
     if(N.Costume>=0&&N.Costume<int32(UE_ARRAY_COUNT(StreetRoles)))return *StreetRoles[N.Costume];
     return N.Expression==1?Speaker:Bystander;
 }
@@ -467,7 +577,9 @@ const FLine* News(const FNeighbour& N,const FRegiaRig& Rig,int32 Stage,int32 Pat
 FString Name(const FNeighbour& N,const FRegiaRig& Rig,bool PT)
 {
     if(N.Home.Resident())return N.Home.Name;
-    return Role(N,Rig).Label.Read(PT);
+    const auto& Job=Role(N,Rig);
+    if(N.Part==EStreetRole::Home && &Job==&Bystander)return Grove.Label.Read(PT);
+    return Job.Label.Read(PT);
 }
 
 FString Reply(const FNeighbour& N,const FRegiaRig& Rig,int32 Index,int32 Visit,
@@ -478,6 +590,11 @@ FString Reply(const FNeighbour& N,const FRegiaRig& Rig,int32 Index,int32 Visit,
     const uint32 Turn=Visit>0?uint32(Visit):0u;
     const uint32 Seed=N.Home.Resident()?uint32(N.Home.Seed):uint32(Index);
     const auto& Job=Role(N,Rig);
+    if(N.Part==EStreetRole::Home)
+    {
+        const uint32 Slot=(Seed+Turn/2)%4;
+        return (Turn%2?Job.Lines[Slot]:Grove.Lines[Slot]).Read(PT);
+    }
     if(Turn%4==0)
     {
         if(const auto* Gossip=News(N,Rig,Stage,Path,Ending))

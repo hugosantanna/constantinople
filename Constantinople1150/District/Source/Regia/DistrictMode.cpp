@@ -148,6 +148,7 @@ void ADistrictMode::BeginPlay()
     bInspect=FParse::Value(FCommandLine::Get(),TEXT("RegiaTest="),Test);
     FString Take;
     bFilm=!bInspect&&FParse::Value(FCommandLine::Get(),TEXT("YardFilm="),Take);
+    if(bFilm)FilmNotes+=bFirstHill?TEXT("UI map v1 FirstHill\n"):TEXT("UI map v1 HagiaSophia\n");
     // A style is local to this process. Never bake it into player preferences.
     FString UIStyle;
     if(FParse::Value(FCommandLine::Get(),TEXT("RegiaStyle="),UIStyle))
@@ -788,6 +789,7 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
     FString UIStyle;
     if(FParse::Value(FCommandLine::Get(),TEXT("RegiaStyle="),UIStyle))
         Record+=TEXT("UI style v1 ")+UIStyle+TEXT("\n");
+    Record+=bFirstHill?TEXT("UI map v1 FirstHill\n"):TEXT("UI map v1 HagiaSophia\n");
     Record+=FString::Printf(TEXT("areaTitles=%d\n"),AnnouncedAreas.Num())+DiscoveryAudit;
     Record+=FString::Printf(TEXT("groveDoors=%d\ngrovePeakShut=%d\ngroveReopened=%d\ngroveRemainingShut=%d\n"),
         GroveDoors,GrovePeak,GroveReopened,GroveClosed);
@@ -955,6 +957,11 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
             return;
         }
         if((Wait+=Dt)<W.Pause+(Leg==0?2.25f:0.f))return;
+        if(bPreviewUI&&Test==TEXT("GroveFlight")&&W.Label==TEXT("DayRest"))
+        {
+            if(!Celestial.bActive){Finish(false,TEXT("Missing live sky"));return;}
+            ChangeSkySpeed();
+        }
         if(!GUsingNullRHI)FScreenshotRequest::RequestScreenshot(CaptureDir/(W.Label+TEXT(".png")),false,false,false);
         if(auto* C=Pedestrians.Get())C->MarkCrowdStop(W.Label);
         if(Test==TEXT("GroveHours"))

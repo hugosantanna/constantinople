@@ -63,8 +63,10 @@ def check_inputs(controller, art, files):
 
     journal = compact(files['YardJournal.cpp'])
     district = compact(files['DistrictMode.cpp'])
-    check('Press(EKeys::J)&&!Chord' in journal and
-          'Chord=PC.IsInputKeyDown(EKeys::Gamepad_RightShoulder)&&Press(EKeys::Gamepad_LeftThumbstick)' in journal,
+    check('Book=Press(EKeys::J)||(LocalCase&&Press(EKeys::Tab));' in journal and
+          'if(!Available||(!Book&&!Chord))returnfalse;' in journal and
+          ('Chord=PC.IsInputKeyDown(EKeys::Gamepad_RightShoulder)&&'
+           '(Press(EKeys::Gamepad_LeftThumbstick)||(LocalCase&&Press(EKeys::Gamepad_Special_Left)));') in journal,
           'Review Blue Knot shortcuts after landing')
     check('YardKey=PC->WasInputKeyJustPressed(EKeys::B)' in district and
           'WasInputKeyJustPressed(EKeys::Gamepad_LeftThumbstick)&&!PC->IsInputKeyDown(EKeys::Gamepad_RightShoulder)' in district,

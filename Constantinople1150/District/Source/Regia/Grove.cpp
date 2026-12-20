@@ -39,13 +39,15 @@ bool ADistrictMode::IsGroveReview() const
 
 void ADistrictMode::PrepareGrove()
 {
-    bHippodromeStart=bFirstHill&&(!bInspect||Test==TEXT("Racecourse"))&&
+    // Story films stage their own camera and arrival. Walking shortcuts and
+    // the new map's default pier must never move those actors at startup.
+    bHippodromeStart=!bFilm&&bFirstHill&&(!bInspect||Test==TEXT("Racecourse"))&&
                       FParse::Param(FCommandLine::Get(),TEXT("Hippodrome"));
-    const bool AllowEntry=!bHippodromeStart&&(!bInspect||IsGroveReview());
+    const bool AllowEntry=!bFilm&&!bHippodromeStart&&(!bInspect||IsGroveReview());
     bGrovePier=AllowEntry&&FParse::Param(FCommandLine::Get(),TEXT("ManganaPier"));
     bGroveStart=AllowEntry&&!bGrovePier&&(FParse::Param(FCommandLine::Get(),TEXT("ManganaGrove"))||
                  FParse::Param(FCommandLine::Get(),TEXT("GroveNight")));
-    if(bFirstHill&&!bInspect&&!bFilm&&!bHippodromeStart&&!bGroveStart)bGrovePier=true;
+    if(bFirstHill&&!bInspect&&AllowEntry&&!bGroveStart)bGrovePier=true;
     static const FName PartTags[]={TEXT("GroveLatch"),TEXT("ManganaSling"),TEXT("ManganaCable"),
                               TEXT("BlachernaiSling"),TEXT("BlachernaiCable"),
                               TEXT("HillShutterL"),TEXT("HillShutterR")};

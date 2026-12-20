@@ -25,7 +25,7 @@ struct FYardReview
     int32 Selected=Move,Frame=0;
     bool Playing=true,Second=false,Rewind=false;
     float Fraction=0,PoseDt=0,FlashTime=0;
-    FString Message,FolderOverride;
+    FString Message,StudyFile;
 
     void Start(const FYard& Live);
     void Defaults();

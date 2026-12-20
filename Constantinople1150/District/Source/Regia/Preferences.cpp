@@ -39,6 +39,7 @@ namespace RegiaGuide
 
     static TSharedPtr<FJsonObject> ReadLocal(const FString& Path)
     {
+        if(Path.IsEmpty())return {};
         const int64 Length=IFileManager::Get().FileSize(*Path);
         if(Length<=0||Length>4096)return {};
         FString Text;
@@ -52,6 +53,7 @@ namespace RegiaGuide
 
     static bool Store(const FString& Path,const TSharedRef<FJsonObject>& Page)
     {
+        if(Path.IsEmpty()||!IFileManager::Get().MakeDirectory(*FPaths::GetPath(Path),true))return false;
         FString Text;
         Page->SetNumberField(TEXT("schema"),115001);
         if(!FJsonSerializer::Serialize(Page,TJsonWriterFactory<>::Create(&Text)))return false;
@@ -63,9 +65,14 @@ namespace RegiaGuide
 
 FString ADistrictMode::LocalFile(const TCHAR* Name) const
 {
-    // An inspection must never change a visitor's preferences or saved view.
-    const FString Directory=bInspect?CaptureDir:FPaths::ProjectSavedDir()/(bFirstHill?TEXT("FirstHill"):TEXT("HagiaSophia"));
-    return Directory/Name;
+    // Never fall back to a player's files from a capture or a worldless test.
+    if(!GetWorld()||!Name||!*Name)return {};
+    if(bInspect||bFilm)
+    {
+        const FString& Directory=bInspect?CaptureDir:FilmFolder;
+        return Directory.IsEmpty()?FString():Directory/Name;
+    }
+    return FPaths::ProjectSavedDir()/(bFirstHill?TEXT("FirstHill"):TEXT("HagiaSophia"))/Name;
 }
 
 void ADistrictMode::Notify(RegiaGuide::ENotice Which)
@@ -77,8 +84,10 @@ void ADistrictMode::Notify(RegiaGuide::ENotice Which)
 void ADistrictMode::ApplyPreferences(AVisitor* V)
 {
     using namespace RegiaGuide;
+    UWorld* World=GetWorld();
+    if(!V||!World)return;
     V->Sight->SetFieldOfView(Preferences.Get(Lens));
-    if(auto* Device=GetWorld()->GetAudioDeviceRaw())Device->SetTransientPrimaryVolume(Preferences.Get(Volume));
+    if(auto* Device=World->GetAudioDeviceRaw())Device->SetTransientPrimaryVolume(Preferences.Get(Volume));
     if(!bInspect)
     {
         GEngine->SetMaxFPS(bInBackground?15.f:Preferences.Get(Limit));
@@ -142,6 +151,7 @@ bool ADistrictMode::LoadPreferences()
 bool ADistrictMode::SaveSpot(AVisitor* V,APlayerController* PC)
 {
     using namespace RegiaGuide;
+    if(!GetWorld()||!V||!PC)return false;
     const auto Base=V->GetActorLocation()-FVector(0,0,V->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+2.);
     FVector Foot;
     if(!V->GetCharacterMovement()->IsMovingOnGround()||!FindLanding(V,Base,bNight,Foot,0.))
@@ -168,8 +178,9 @@ bool ADistrictMode::SaveSpot(AVisitor* V,APlayerController* PC)
 bool ADistrictMode::RestoreSpot(AVisitor* V,APlayerController* PC)
 {
     using namespace RegiaGuide;
+    if(!GetWorld()||!V||!PC)return false;
     const FString Path=LocalFile(TEXT("View.json"));
-    if(!IFileManager::Get().FileExists(*Path)){Notify(ENotice::Empty);return false;}
+    if(Path.IsEmpty()||!IFileManager::Get().FileExists(*Path)){Notify(ENotice::Empty);return false;}
     const auto Page=ReadLocal(Path);
     FVector P=FVector::ZeroVector,Foot;
     FRotator R=FRotator::ZeroRotator;

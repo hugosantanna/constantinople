@@ -12,6 +12,9 @@ Follow [the checkout rules](../../AGENTS.md), [Unreal guidance](../AGENTS.md) an
 
 ## Demonstrate the change
 
+- For a gallery task, check [the native collection reader](pieces.py) and [the named pieces](Screens/collection.json). Capture `--shot Collection` once per style and language. Inspect the four angles of the changed item and its fitting in the inventory. Report the piece ID and angle.
+- For a visual handoff, add `--review ..\..\Work\Interface\Review\review.json --variant regia --lang en pt-BR` to a scoped [source book](sourcebook.py) command. Use the edition and styles you actually verified. Include the resulting `ILLUSTRATIONS.md` and `SHA256SUMS` with the book.
+
 - Trace the interaction across [journeys](journeys.json). Use `python -B atlas.py plan --journey first-landing` with the appropriate ID, then `capture` and `walk` for the two types of shots. A scoped `sourcebook.py --journey first-landing` follows the player's order. Use the original linked files for edits.
 - When two reviewers work on the same frame, combine their original exports with [feedback.py](feedback.py) before assigning the fix. Check stale images, changed instructions and conflicting votes with a human.
 - Run `.\Develop.cmd AgentCheck -Json` at the root. In this folder use `python -B atlas.py plan --area story` with your area. Record the affected screens and adjacent states in both languages. Include a narrow view when text or focus changes, and a wide view for anchoring.
