@@ -1,13 +1,13 @@
 """Keep the actual harbour grade. Add doorsteps and a second route to the rear."""
-from math import ceil, sin
-from grove import tree, herbs
+from math import ceil, sin, cos
+from grove import tree, herbs, pots
 from neighbours import clothesline
 from monastery_craft import solid, floor, stairs
 from monastery_front_work import WOOD, hanging, vessel, cask, bench
 from shore_fishing_gear import basket
+from quay_trades import oil_dish
 from quay_houses import balcony, LEVEL
 from quay_plan import HIGH, LOW, STAIR, COURT, MARKET, HALL, REAR, YARD_END
-import stonework as sw
 
 STAIR_LIP=4.971
 COURT_RISE=4.53
@@ -127,6 +127,8 @@ def water(p,q,b):
     for j,rad in enumerate((.047,.112,.191,.264)):
         r.ring('Water',-.586,.05,.384,rad,.005-.0005*j,21,5)
     vessel(r.sub(.515,-.419,.489,k=1.27),handles=2)
+    for j,y0 in enumerate((5.882,6.678,8.84)):
+        pots(q,19.29,y0,HIGH.top(19.29,y0)+.961,0,'Herb' if j==0 else 'Bloom',.673+.05*j,j+12)
     # A small bed below the view corridor, not a tree in front of the dome.
     x,y=29.574,7.91
     z=HIGH.top(x,y)
@@ -177,7 +179,7 @@ def gallery(p,q,b):
     bench(p,q,b,14.025,3.94,.813,.818,-16.411,trestle=True)
     from quay_trades import bolt,BOLTS
     for j in range(6):bolt(q.sub(12.501+.602*j,-16.417,.818),BOLTS[j],.521)
-    sw.lamp(p.pt(13.57,-15.964,2.023),'DoorLamp',51,366,2290)
+    oil_dish(q.sub(13.678,-15.573,2.205,180.))
 
 
 def courtyard(p,q,b):
@@ -225,9 +227,13 @@ def courtyard(p,q,b):
     p.instance('FH_Baths',16.911,-11.693,0.,180.,1.,98.)
     b.box('Collision',16.911,-11.693,-.003,3.55,1.016,.973)
     bench(p.sub(0,-11.37),q.sub(0,-11.37),b.sub(0,-11.37),20.20,2.26,.872,.733,0.)
+    from monastery_front_work import bowl
     for j in range(5):
-        g=q.sub(19.388+.387*j,-11.312,.871,73*j)
-        vessel(g,handles=j%2+1)
+        g=q.sub(19.39+.394*j,-11.361+.109*sin(j*11.7),.872,73*j,k=.829+.149*sin(j*3.79))
+        if j in (0,3):
+            bowl(g)
+        else:
+            vessel(g,handles=j%2+1)
     basket(q.sub(14.22,-11.739,k=1.4),None)
     b.drum('Collision',14.22,-11.739,-.011,.307,.369,10)
     cask(p,q,b,11.376,-13.785,.97,True)
@@ -284,11 +290,31 @@ def side_courts(p,q,b):
     for i in range(2):
         solid(r,t,'Cedar',5.303+10.747*i,11.076,-.133,.153,.161,4.411,.008,.813,grain=3)
     clothesline(s,(5.303,11.076,4.109),(16.05,11.076,4.109),s.rng,8)
-    for x0 in (4.312,17.023):
-        sw.lamp(r.pt(x0,12.357,2.412),'DoorLamp',57,438,2210)
+    for x0 in (5.303,16.05):
+        oil_dish(s.sub(x0,11.156,2.744))
+
+
+def planted_verges(p,q,b):
+    """A few fruit trees on the original slopes beyond the last returns."""
+    from district_land import ground_z
+    for r,u,v,kind,size,yaw in (
+            (LOW,27.94,8.39,'Orchard',.866,-31.),
+            (LOW,26.193,11.636,'Shade',.742,36.),
+            (HIGH,37.971,17.992,'Orchard',1.071,12.),
+            (HIGH,30.777,14.413,'Fig',.788,-88.)):
+        x,y,_=r.pt(u,v)
+        z=float(ground_z(x,y))
+        tree(p,kind,x,y,z-.027,yaw,size,b)
+        for i in range(11):
+            dx,dy=cos(i*2.36),sin(i*2.36)
+            radius=q.rng.uniform(.327,1.353)
+            tx,ty=x+radius*dx,y+radius*dy
+            herbs(q,q.rng,tx,ty,float(ground_z(tx,ty))-.014,
+                  ('Sorrel','Bloom','Nettle','Herb')[i%4],q.rng.uniform(.78,1.228))
 
 
 def overhangs(p,q,b):
+    planted_verges(p,q,b)
     # Heights are over the existing pavement, not the centre of the block.
     # Keep space for the mounted head and for the shoulder camera.
     for r,x1,x2 in ((HIGH,5.89,8.31),(HIGH,17.681,12.636),(LOW,24.664,18.656)):

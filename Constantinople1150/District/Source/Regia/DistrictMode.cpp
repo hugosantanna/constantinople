@@ -765,7 +765,7 @@ void ADistrictMode::Tick(float Dt)
                 UE_LOG(LogTemp,Warning,TEXT("REGIA Mangana starting point blocked"));
             }
         }
-        if(Test==TEXT("HouseHours")&&!CheckStreetClock()){Finish(false,TEXT("House clock validation failed"));return;}
+        if((Test==TEXT("HouseHours")||Test==TEXT("ShoreHours"))&&!CheckStreetClock()){Finish(false,TEXT("House clock validation failed"));return;}
         if((Test==TEXT("SkyCycle")||Test==TEXT("SkyFilm"))&&!CheckSky()){Finish(false,TEXT("Sky cycle validation failed"));return;}
         if(Test==TEXT("VintageCycle")&&(!Vintage||!Vintage->CheckCycle()))
         {Finish(false,TEXT("Wine press joint or bowl validation failed"));return;}
@@ -1358,6 +1358,35 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
     }
     if((Wait+=Dt)<W.Pause+(Leg==0?2.25f:0.f))return;
     if(!bGrounded)return;
+    if(Test==TEXT("ShoreHours"))
+    {
+        // Test the visible transforms as well as the schedule counters.
+        int32 Blinds=0,Bars=0;
+        if(W.Dusk!=bNight||HillClosed!=(W.Dusk?HillShutters:0)||(Leg==2&&HillReopened<HillShutters))
+        {Finish(false,TEXT("Harbour shutters did not follow the clock"));return;}
+        for(const auto& P:StreetParts)
+        {
+            if(P.Kind!=7&&P.Kind!=8)continue;
+            const auto* A=P.Owner.Get();
+            if(!A){Finish(false,TEXT("Missing counter actor"));return;}
+            auto Expected=P.Origin;
+            if(P.Kind==7)
+            {
+                ++Blinds;
+                if(!W.Dusk)Expected.SetScale3D(P.Origin.GetScale3D()*FVector(1.,1.,.013));
+            }
+            else
+            {
+                ++Bars;
+                if(W.Dusk)Expected.SetTranslation(P.Origin.TransformPosition(FVector(0.,0.,-151.)));
+            }
+            if(!A->GetActorTransform().Equals(Expected,.001))
+            {Finish(false,TEXT("Canvas or weight out of register"));return;}
+        }
+        if(Blinds!=8||Bars!=8){Finish(false,TEXT("Incomplete harbour counters"));return;}
+        UE_LOG(LogTemp,Display,TEXT("REGIA counter check %s blinds=%d bars=%d closed=%d reopened=%d"),
+               *W.Label,Blinds,Bars,HillClosed,HillReopened);
+    }
     if(Greetings)
     {
         FString Who,Answer,Other,Translation;

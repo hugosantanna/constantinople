@@ -28,11 +28,12 @@ def occupied(scene):
     assert len(set(p['work'] for p in plots))==len(plots)
     names=set(street['visits'])
     residents=[r for r in read('Campaign/Activity')['residents'] if r['task'] in names]
-    assert len(names)==len(residents)==21
-    assert sum(r['day'] for r in residents)==20
-    assert sum(len(r['points'])>1 for r in residents)==4
-    torch,=[r for r in residents if r['torch']]
-    assert torch['task']=='warehouse watch' and scene['people'][torch['model']]['key']=='Clerk'
+    assert len(names)==len(residents)==25
+    assert sum(r['day'] for r in residents)==23
+    assert sum(len(r['points'])>1 for r in residents)==8
+    bearers=[r for r in residents if r['torch']]
+    assert {r['task']:scene['people'][r['model']]['key'] for r in bearers}=={
+        'warehouse watch':'Clerk','rounds on the slope':'Wayfarer'}
     # Watch indices address the binary stream. Confirm the full patrol route
     # survives indexing alongside directly authored work at the bakery.
     import struct
@@ -43,13 +44,14 @@ def occupied(scene):
     found=[]
     for i in range(count):
         model,expression,flags,n=struct.unpack_from('<4i',visits,offset)
-        if i in scene['watch'] and model==torch['model'] and n==len(torch['points']):
+        for torch in bearers:
+            if i not in scene['watch'] or model!=torch['model'] or n!=len(torch['points']):continue
             pts=np.frombuffer(visits,'<f4',n*5,offset+44).reshape(-1,5)
             if np.allclose(pts[:,:3]*.01,np.asarray(torch['points'])[:,:3],rtol=0.,atol=.0001):
                 assert not flags&3 and expression==0
-                found.append(i)
+                found.append(torch['task'])
         offset+=44+20*n
-    assert len(found)==1,found
+    assert sorted(found)==sorted(r['task'] for r in bearers),found
     work=Counter(row[-1] for row in scene['actors'] if not row[-2] and
         (row[0].startswith(('FH_QuayLeaf','FH_Blind')) or row[-1]=='StreetLatch'))
     assert work==street['parts']==dict(HillShutterL=17,HillShutterR=17,StreetLatch=8,
@@ -57,6 +59,7 @@ def occupied(scene):
     for row in scene['actors']:
         if row[-1]=='QuayBlind':
             assert row[7]==1. and any(r[1:8]==row[1:8] and r[-1]=='QuayBar' for r in scene['actors'])
+    assert sum(a[-1]=='DoorWick' for a in scene['actors'])==sum(l[3]=='DoorLamp' for l in scene['lights'])
     print('Harbour road',len(plots),'addresses,',len(residents),'occupations,',dict(work))
 
 

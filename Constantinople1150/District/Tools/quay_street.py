@@ -4,7 +4,7 @@ import stonework as sw
 from mason import Frame
 from quay_plan import HIGH, LOW, PLOTS, remove_rail_lamps
 from quay_ground import courtyard, shoulders, overhangs, side_courts
-from quay_houses import build as house
+from quay_houses import build as house, ridge
 from quay_life import casting
 from quay_views import review
 
@@ -44,13 +44,14 @@ def keep(p,q,b):
     b.mesh.save()
 
 
-def open_sides(plot):
-    result={-1,1}
+def next_roofs(plot):
+    """In local metres, from each floor to the neighbouring roof crest."""
+    result={-1:0.,1:0.}
     for other in PLOTS:
         if other.street!=plot.street or other.side!=plot.side or (plot.datum is None)!=(other.datum is None):
             continue
-        if abs(other.start-plot.end)<.001:result.discard(1)
-        if abs(other.end-plot.start)<.001:result.discard(-1)
+        if abs(other.start-plot.end)<.001:result[1]=ridge(other)-plot.z
+        if abs(other.end-plot.start)<.001:result[-1]=ridge(other)-plot.z
     return result
 
 
@@ -69,7 +70,7 @@ def build(world,street):
                 key='FH_Quay'+label+('A' if side==-1 else 'B')+str(i//3)
                 parts=kit(key)
                 for plot in plots[i:i+3]:
-                    height=house(*parts,plot,open_sides(plot))
+                    height=house(*parts,plot,next_roofs(plot))
                     rows.append(dict(key=plot.key,work=plot.work,address=key,
                                      plan=plot.boundary(),floor=plot.z,levels=plot.levels,
                                      door=plot.opening,eave=height))

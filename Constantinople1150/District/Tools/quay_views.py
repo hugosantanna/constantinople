@@ -23,8 +23,8 @@ def walks():
     down=stairs_out()
     return {
         'YardWalk':route(HIGH,[
-            ('Pots',8.8,-1.67),('Door',PORTAL,-3.68),
-            ('Arch',PORTAL,-4.97,LOTS['Arch'].z-.031),('Pass',PORTAL,-REAR,COURT),
+            ('Pots',8.8,-1.67),('Door',PORTAL+.451,-3.68),
+            ('Arch',PORTAL+.246,-4.97,LOTS['Arch'].z-.031),('Pass',PORTAL+.451,-REAR,COURT),
             ('Basket',12.49,-13.31,COURT),('Blue',16.12,-13.51,COURT),
             ('Dye',19.08,-13.86,COURT),('Jars',STAIR,-13.66,COURT),
             ('Foot',*down[3]),('Ledge',*down[2]),('Steps',*down[1]),
@@ -57,13 +57,13 @@ def views():
             ('SaltStair',LOW,10.417,-.46,None,6.,82.,82.),
             ('Ledger',LOW,6.36,12.342,MARKET,5.,25.,80.),
             ('Market',LOW,17.347,13.761,MARKET,5.,173.,83.),
-            ('TheCatch',LOW,3.67,-.652,None,6.,104.,75.),
-            ('SpiceShop',HIGH,27.146,.939,None,5.,-83.,76.),
-            ('CrossingWater',HIGH,25.69,6.651,None,1.,177.,85.),
+            ('TheCatch',LOW,3.01,.148,None,3.,107.,76.),
+            ('SpiceShop',HIGH,28.885,.122,None,3.,-106.,72.),
+            ('CrossingWater',HIGH,25.69,6.214,None,3.,173.,86.),
             ('Lintel',HIGH,10.384,2.774,None,7.,-69.,78.),
             ('Gateway',HIGH,PORTAL,-6.438,LOTS['Arch'].z+.089,3.,-68.,78.),
-            ('DyeYard',HIGH,24.451,-13.013,COURT,4.,-170.,87.),
-            ('Above',HIGH,15.872,-16.106,COURT+2.754,-24.,64.,89.),
+            ('DyeYard',HIGH,12.568,-12.606,COURT,7.,-10.,84.),
+            ('Above',HIGH,15.54,-16.138,COURT+2.754,-31.,41.,81.),
             ('Wools',HIGH,21.843,11.273,HALL,5.,155.,78.),
             ('Loom',HIGH,18.089,-6.178,LOTS['Loom'].z,0.,-91.,83.)):
         yield (label,*road.pt(u,v,z),pitch,road.yaw+yaw,fov)
@@ -77,6 +77,9 @@ def review():
     # Fixed 30 Hz takes for the offscreen camera, with the live crowd and
     # the engine's local stereo mix. Keep the original quay film separate.
     tape={row[0]:row[1:] for row in (*OUTLOOK,*shops)}
+    *shop,lens=tape['SpiceShop']
+    sw.inspection('ShoreHours',[sw.stop(key,*shop,6.1,True,night)+[lens]
+                  for key,night in [('Open',False),('Closed',True),('Reopened',False)]])
     takes=[]
     for key,duration,evening in (
             ('LowerClimb',3.9,False),('TheCooper',4.8,False),

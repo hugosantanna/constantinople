@@ -249,8 +249,11 @@ void FRegiaDoors::CheckDoors(ADistrictMode& M,AVisitor& V,float Dt)
     UE_LOG(LogTemp,Display,TEXT("REGIA CheckDoors step %d %s"),P.Step+1,Step.Name);
     if(++P.Step==UE_ARRAY_COUNT(Steps))
     {
-        UE_LOG(LogTemp,Display,TEXT("REGIA PASS CheckDoors 17 entrances, 19 leaves, %d routed actions"),P.Received);
-        SaveDoorResult(true,P.Step,P.Received,P.Sent,TEXT("17 entrances and 19 leaves"));
+        int32 Leaves=0;
+        for(const FDoor& Entry:Doors)Leaves+=Entry.Count;
+        const FString Summary=FString::Printf(TEXT("%d entrances and %d leaves"),Doors.Num(),Leaves);
+        UE_LOG(LogTemp,Display,TEXT("REGIA PASS CheckDoors %s, %d routed actions"),*Summary,P.Received);
+        SaveDoorResult(true,P.Step,P.Received,P.Sent,*Summary);
         Check.Reset();
         RequestEngineExit(TEXT("CheckDoors passed"));
         return;

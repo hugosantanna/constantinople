@@ -6,7 +6,7 @@ The hanging objects, goods and activities belong to the same workplace.
 from math import pi, sin, cos
 import stonework as sw
 from monastery_front_work import (WOOD,CLOTH,bench,vessel,bowl,scales,lamp,
-                                  hanging,herb,cask,sheet)
+                                  hanging,herb,cask,sheet,loop)
 from shore_fishing_gear import basket,net,fish,cork
 from wharf import coil
 from shorework import bale
@@ -115,6 +115,145 @@ def bolt(p,material,width=.823):
         p.rod('Rope',(x*.62-.012,0.,.098),(x*.62+.012,0.,.098),.105,.814,12)
 
 
+def tablet(g):
+    for z in (-.039,-.001):
+        g.box('Cedar',0.,0.,z,.321,.246,.019,.004,c=.841,grain=1)
+        g.box('UmberBronze',0.,0.,z+.015,.287,.219,.005,c=.587)
+    for x in (-.089,.091):
+        g.box('LeatherUmber',x,-.123,-.039,.041,.012,.076,c=.779)
+    g.box('Cedar',0.,0.,.037,.327,.246,.011,.002,c=.838,grain=1)
+    g.box('RedCord',0.,0.,-.043,.015,.251,.094,.004,c=.761)
+
+
+def writing_table(p,q):
+    """Bound tablets beside a half-open roll and a set of weights."""
+    for i in range(2):
+        tablet(q.sub(.978,-.062,.048+i*.088,14.-17.*i))
+    g=q.sub(.21,.061,.018,-6.)
+    g.box('Flax',0.,0.,.0,.54,.307,.015,.004,c=.827)
+    for sign in (-1.,1.):
+        g.rod('Flax',(sign*.262,-.177,.035),(sign*.262,.176,.035),.041,.773,12)
+        g.rod('Cedar',(sign*.262,-.207,.035),(sign*.262,.207,.035),.015,.729,9)
+    for col in (-1.,1.):
+        for j in range(8):
+            g.box('Char',.104*col,.109-j*.028,.016,.149+.037*cos(j*14.91),.004,.002,c=.783)
+    g.rod(WOOD,(-.178,-.139,.018),(.101,.052,.02),.006,.731,6)
+    g.drum('UmberBronze',.398,.041,-.018,.056,.093,n=9,top=.036)
+    for i in range(3):
+        q.drum('Bronze',-.547+.127*i,.098,.003,.034+.008*i,.032+.013*i,n=9,b=.004)
+    q.box('Cedar',-.424,.101,0.,.436,.167,.014,.002,c=.867,grain=1)
+    q.drum('RedCord',1.362,.13,0.,.043,.079,11,c=.721)
+    p.rod('Cedar',(1.362,.13,.077),(1.362,.13,.19),.014,n=8)
+
+
+def balance(p,q,x):
+    r=p.sub(x,.096)
+    r.box(WOOD,-.613,0.,.01,.064,.076,1.01,.007,c=.813,grain=3)
+    r.box(WOOD,-.27,0.,1.011,.836,.088,.066,.012,c=.857,grain=1)
+    r.beam(WOOD,(-.61,0.,.779),(-.352,0.,1.031),.049,.072,.733)
+    scales(q.sub(x,.096,1.029))
+
+
+def stave_rack(p,q):
+    # Spares belong to the barrel maker. Iron hoops hang from pegs.
+    # The low boards stand against two horizontal rails behind the worker.
+    for z in (.424,1.019,2.24):
+        p.box(WOOD,0.,-1.846,z,3.89,.146,.109,.01,c=.707,grain=1)
+        for x in (-1.73,1.73):
+            q.rod('Iron',(x,-1.77,z+.044),(x,-1.748,z+.044),.016,n=6)
+    for j in range(6):
+        x=-1.511+.587*j
+        size=.218+.023*(j%3)
+        q.rod('Iron',(x,-1.794,2.301),(x,-1.591,2.336),.014,n=7)
+        for i in range(1+j%3):
+            loop(q,'Iron' if j%3 else WOOD,(x,-1.716+i*.037,2.318-size+.009*i),
+                 size,size,.014,22,6)
+    for side in (-1,1):
+        for j in range(7):
+            x=side*(.863+.127*j)
+            top=1.354+.162*cos(j*7.64+side)
+            q.beam('Cedar' if j%3 else 'Pine',(x,-1.529,.011),
+                   (x+side*.14,-1.732,top),.11,.054,.69+.135*sin(j+4*side))
+        q.rod('Rope',(side*.808,-1.568,.663),(side*1.727,-1.56,.672),.022,n=6)
+        p.box(WOOD,side*1.31,-1.576,.036,1.054,.112,.108,.012,c=.76)
+    # Pegged drawknife between the two bundles of staves.
+    q.box('Iron',-.066,-1.726,1.106,.638,.033,.051,.006,c=.63)
+    for x in (-.387,.255):
+        q.rod('Cedar',(x,-1.698,1.06),(x,-1.723,1.281),.026,.77,9)
+        q.rod('Iron',(x,-1.81,1.031),(x,-1.664,1.045),.015,n=7)
+
+
+def shop_back(p,q,trade,half):
+    span=2*half+.19
+    # Use short boards and stone returns. The stall front and lintel frame
+    # the light on the merchant rather than an oversized smooth back plane.
+    board='Cedar' if trade in ('tally','net','sails','rope') else WOOD
+    if trade in ('clay','spices','bread'):
+        p.box('PaleBrick' if trade=='bread' else 'Battered',0.,-1.94,0.,span+.88,.121,3.05,c=.627)
+    else:
+        for i in range(21):
+            x=(i-10)*(span+.846)/21.
+            p.box(board,x,-1.96,0.,(span+.846)/21.-.003,.092,3.07,.004,
+                  c=.528+.114*cos(i*17.44),grain=3)
+    if trade=='cooper':
+        stave_rack(p,q)
+        return
+    for s in (-1.,1.):
+        p.box(WOOD,s*(half-.101),-1.83,0.,.114,.163,2.942,.007,c=.764,grain=3)
+    if trade=='net':
+        # A net drying from a batten. The basket and weights are at counter
+        # height. All the hanging fish clear the seller and the closing blind.
+        p.box(WOOD,0.,-1.705,2.353,span,.085,.089,.009,c=.773,grain=1)
+        hanging_net(q.sub(-.878,-1.708,2.357),1.357,1.117)
+        for j in range(5):
+            x=.271+.254*j
+            y=-1.622-.018*(j%2)
+            q.rod('Rope',(x,y,2.366),(x,y,2.263),.009,n=5)
+            fish(q.sub(x,y,2.265,21.*j),.463+.047*sin(j),hang=True,dry=True)
+        p.box('Pine',0.,-1.687,.899,span,.439,.073,.009,c=.77,grain=1)
+        basket(q.sub(1.112,-1.703,.973,k=.867),'fish',True)
+        for j in range(3):coil(q,-1.137,-1.648,.99+.046*j,.157,4,38.*j)
+        return
+    from bread import loaf
+    levels=(.913,1.627,2.27) if trade not in ('rope','tally') else (.886,1.218,2.216)
+    for j,h in enumerate(levels):
+        p.box(WOOD,0.,-1.728,h-.067,span,.429,.067,.009,c=.734+.039*(j%2),grain=1)
+        for side in (-1,1):
+            x=side*(half-.358)
+            p.beam('Cedar',(x,-1.861,h-.284),(x,-1.564,h-.082),.048,.052,c=.705)
+        for n in range(6):
+            if n in ((j+1)%6,(j+2)%6) and j==1:continue
+            x=(n-2.5)*.532+.046*sin(n+3*j)
+            g=q.sub(x,-1.684,h,5.*sin(j+2*n))
+            number=j*6+n
+            if trade in ('sails','dye'):
+                bolt(g,BOLTS[(j+n)%6],.417)
+                if number%3==0:bolt(g.sub(z=.193),BOLTS[(number+1)%6],.431)
+            elif trade=='rope':
+                for a in range(1+number%3):
+                    coil(q,x,-1.682,h+.023+.041*a,.147,4,26.*(a+j))
+            elif trade=='tally':
+                if number%4==1:continue
+                if number%3==0:tablet(g.sub(z=.047,a=2*n))
+                else:
+                    for a in range(3):
+                        yy=0. if a==2 else (.061-.122*a)
+                        zz=.154 if a==2 else .051
+                        g.rod('Flax',(-.192,yy,zz),(.192,yy,zz),.05,.721,10)
+                        g.rod('RedCord',(-.013,yy,zz),(.011,yy,zz),.056,.71,10)
+            elif trade=='bread':
+                if j==1 or n in (1,3):loaf(g.sub(k=.841,a=number*17.),number%4)
+                elif number%3==0:basket(g.sub(k=.507),None)
+            elif trade=='spices' and j==2:
+                if n%2==0:vessel(g.sub(k=1.077),'CreamSlip',handles=2)
+            elif (number%3==2 and trade=='clay') or (j==0 and trade=='spices'):
+                for level in range(2+n%4):
+                    bowl(g.sub(z=.045*level),'CreamSlip' if n%2 else 'Ware_Clay')
+            else:
+                vessel(g.sub(a=n*16.,k=.839+.229*cos(n+2*j)),
+                       'Ware_Clay' if n%3 else 'CreamSlip',handles=1+j%2)
+
+
 def display(p,q,trade,w):
     from bread import loaf
     if trade=='net':
@@ -143,16 +282,18 @@ def display(p,q,trade,w):
                 bolt(q.sub((i-1)*.953,(j-.5)*.232),BOLTS[2*i+j],.853)
             bolt(q.sub((i-1)*.953,0.,.19),BOLTS[2*i+1],.803)
         hanging(q.sub(.795,.389,.014),.978,.676,'Indigo','Flax',1.35,pattern='check')
-    elif trade in ('tally','spices'):
+    elif trade=='tally':
+        writing_table(p,q)
+        balance(p,q,-.921)
+    elif trade=='spices':
         for j in range(7):
-            x=-1.31+.398*j
-            g=q.sub(x,-.051,k=1.29)
+            x=-1.383+.384*j
+            y=.176 if j<4 else -.164
+            g=q.sub(x,y,k=1.17+.084*cos(4*j))
             bowl(g,'Ware_Clay' if j%2 else 'CreamSlip')
             g.drum(('Saffron','Mulberry','Wheaten','Ivy')[j%4],0,0,.086,.103,.066,n=16,top=.013)
-        p.box(WOOD,-.634,.117,.01,.065,.074,1.163,.008,c=.784,grain=3)
-        p.box(WOOD,-.27,.117,1.162,.916,.084,.076,.011,c=.855,grain=1)
-        scales(q.sub(.037,.129,1.165))
-        vessel(q.sub(1.28,.037,k=1.32))
+        balance(p,q,.934)
+        vessel(q.sub(1.441,-.037,k=1.233))
     else:
         for j in range(7):
             x=-1.362+.435*j
@@ -185,6 +326,17 @@ def loom(p,q,b):
     q.profile('Cedar',[(-.328,0.),(-.243,.061),(.187,.061),(.306,0.),(.197,-.047),
                        (-.242,-.047)],.318,.047,.81)
     b.box('Collision',0.,0.,-.026,2.17,.811,2.317)
+
+
+def oil_dish(p,dayroom=False):
+    """Single mounting point for the cup, its visible wick and the light."""
+    lamp(p)
+    p.instance('EveningWick',0.,.439,-.62,k=.938,limit=48.,
+               style='HouseGlow' if dayroom else 'DoorWick')
+    if dayroom:
+        sw.lamp(p.pt(0.,.521,-.371),'HouseLamp',52,412,2250)
+    else:
+        sw.lamp(p.pt(0.,.557,-.388),'DoorLamp',48,409,2260)
 
 
 def domestic(p,q,b,lot):
@@ -233,8 +385,7 @@ def domestic(p,q,b,lot):
                 vessel(q.sub(x,y+.35,.786,a=31.))
             if cloth:
                 hanging(q.sub(x+.116,y-.614,2.559,-90.),.923,1.87,'Ivy','Flax',.63)
-    lamp(q.sub(w*.5-.305,-d*.58,2.681,90.))
-    sw.lamp(p.pt(w*.5-.77,-d*.58,2.282),'HouseLamp',56,440,2260)
+    oil_dish(q.sub(w*.5-.305,-d*.58,2.681,90.),True)
     # A cool, limited bounce in the partly open ground-floor workplace.
     sw.lamp(p.pt(-.161,-2.277,2.291),'ShopDay',57,484,4220)
 
@@ -257,22 +408,7 @@ def workshop(p,q,b,lot):
     else:
         bench(p,q,b,0.,2*half+.213,.932,.814,.044,trestle=False)
         display(p.sub(y=.037,z=.932),q.sub(y=.037,z=.932),lot.work,w)
-    # Where the timbers are visible through the counter, make a deep
-    # shadow and leave space for the person working inside it.
-    p.box('Panel',0.,-1.983,.006,w-.25,.147,2.988,c=.548,grain=1)
-    for j,h in enumerate((.96,1.702,2.297)):
-        p.box(WOOD,0.,-1.716,h-.067,2*half+.19,.44,.067,.011,c=.749,grain=1)
-        for n in range(6):
-            if n in (j+1,j+2) and j>0:continue
-            x=(n-2.5)*.498
-            if lot.work in ('sails','rope','dye'):
-                bolt(q.sub(x,-1.704,h),BOLTS[(j+n)%6],.401)
-            elif lot.work=='net' and j==2:
-                coil(q,x,-1.672,h+.016,.15,3,17.*n)
-            elif j==1:
-                bowl(q.sub(x,-1.624,h,k=1.22))
-            else:
-                vessel(q.sub(x,-1.684,h,n*23.,k=.87+.161*cos(n+2*j)),handles=1+j%2)
+    shop_back(p,q,lot.work,half)
     if lot.work!='cooper':
         # Cover the display on the street side. At night nothing is for
         # sale and the stock stays behind the weights, within the opening.
@@ -290,7 +426,7 @@ def workshop(p,q,b,lot):
         hanging_net(q.sub(-w*.5+.872,.362,2.347),1.204,1.721)
     if lot.work=='rope':
         for i in range(3):
-            g=q.sub(.946+.211*i,.27,2.461)
+            g=q.sub(.85+.287*i,.27,2.461)
             for j in range(4):
                 for n in range(24):
                     def loop(t):
@@ -303,7 +439,7 @@ def workshop(p,q,b,lot):
     if lot.work in ('spices','bread','clay'):
         for n in range(3):
             herb(q.sub(-1.44+n*.29,.147,2.496,a=39*n,k=.826),hanging=True)
-    sw.lamp(p.pt(.27,-.59,1.979),'ShopDay',29,341,4060)
+    sw.lamp(p.pt(-.196,-.47,2.223),'ShopDay',23,323,4070)
 
 
 def furnish(p,q,b,lot):
@@ -316,5 +452,4 @@ def furnish(p,q,b,lot):
         pennant(q,lot.width*.5-.483,lot.work)
     if lot.work not in ('jars','reed','copper','sails','spices'):
         x=-lot.width*.5+.569
-        lamp(q.sub(x,.041,2.705))
-        sw.lamp(p.pt(x,.595,2.287),'DoorLamp',63,465,2240)
+        oil_dish(q.sub(x,.041,2.705))

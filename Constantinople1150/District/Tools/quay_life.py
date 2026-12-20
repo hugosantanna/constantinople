@@ -16,7 +16,7 @@ STALLS=(
     ('Pottery','Ceramist',.554,'sell pottery'),
     ('Hearth','BreadSeller',-.339,'serve bread'),
     ('Drying','Dyer',.26,'count dyed bolts'),
-    ('Tally','Clerk',-.53,'record freight'),
+    ('Tally','Clerk',.423,'record freight'),
 )
 
 
@@ -44,8 +44,11 @@ def water_run():
 
 def wool_run():
     arch=LOTS['Arch']
-    return [HIGH.pt(PORTAL,-3.827),HIGH.pt(PORTAL,-4.968,arch.z-.031),
-            HIGH.pt(PORTAL,-REAR,COURT),HIGH.pt(12.782,-12.641,COURT),
+    # Wait beside the pottery shop, out of the pedestrian line through
+    # the gateway. Occupy only the left half of the arch on the incline.
+    return [HIGH.pt(10.093,-3.315),HIGH.pt(11.611,-3.789),
+            HIGH.pt(11.973,-4.968,arch.z-.031),HIGH.pt(11.95,-REAR,COURT),
+            HIGH.pt(12.652,-12.641,COURT),
             HIGH.pt(13.771,-13.498,COURT),HIGH.pt(14.252,-14.59,COURT)]
 
 
@@ -91,4 +94,27 @@ def casting(street):
                ((24.529,15.279),(24.442,14.63),(24.123,13.761),(23.098,13.595),(22.427,12.391),
                 (21.628,11.467),(19.644,11.472),(15.42,11.654))],
                (3.427,7.812),.807,False,True)
+    # These customers use the edges of the slopes instead of standing
+    # in the through lane. Each pause faces the counter on approach.
+    round_trip('bread and pots','GardenMatron',[HIGH.pt(x,y) for x,y in
+               ((3.32,2.979),(4.164,1.837),(5.58,.116),(7.186,-1.655),
+                (7.626,-2.898))],(10.42,8.92),.834)
+    round_trip('rope for the quay','Traveller',[LOW.pt(x,y) for x,y in
+               ((22.889,3.169),(22.6,2.105),(20.11,1.976),(15.176,1.948),
+                (9.632,2.099),(5.373,2.228),(2.337,2.377),(1.386,3.194))],
+               (4.391,7.018),1.031)
+    round_trip('collect the weights','Courier',[LOW.pt(x,y) for x,y in
+               ((18.198,-3.081),(18.961,-2.128),(19.271,-.996),(19.824,.217),
+                (19.136,1.441),(18.584,2.408),(17.861,3.159))],
+               (8.14,6.439),.917)
+    # The patrol can share the full climb with the rider. Interpolate the
+    # crossfall all the way to x=356 and x=371 on the two break lines.
+    ledge=-27.232
+    patrol=[LOW.pt(x,y) for x,y in ((27.176,-1.687),(24.67,-1.921),
+            (19.513,-1.719),(12.57,-1.723),(4.775,-1.947))]
+    patrol.extend([(371.,-372.111,ledge),(365.9,-372.019,ledge),
+                   (361.777,-371.825,ledge),(356.,-371.918,ledge)])
+    patrol.extend(HIGH.pt(x,y) for x,y in ((29.763,-1.982),(21.872,-2.164),
+                  (13.758,-2.07),(7.91,-1.569),(5.313,-1.92)))
+    round_trip('rounds on the slope','Wayfarer',patrol,(4.019,6.248),.93,False,True)
     return [row['task'] for row in street.records[base:]]
