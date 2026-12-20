@@ -65,3 +65,89 @@ def inspections():
     ]
     inspection('SophiaTrim',[stop(label,x,y,z,pitch,yaw,1.35)+[fov]
                              for label,x,y,z,pitch,yaw,fov in details])
+
+
+def close_reviews():
+    """Optional route folders for PackagedTest. Leave the standard routes alone."""
+    from stonework import OUT,emit
+
+    def write(group,key,points):
+        dest=OUT/'Sophia'/group
+        dest.mkdir(exist_ok=True,parents=True)
+        emit(dest/(key+'.json'),dict(stops=points))
+
+    # Same camera convention as SophiaTrim, in route order. The two first
+    # positions are optical reflections across the apse centre line.
+    details=[
+        ('SouthCornice',34.3322,3.9952,21.6222,-6.8575,41.1195,2.1,82.0),
+        ('NorthCornice',34.3322,-3.9952,21.6222,-6.8575,-41.1195,2.1,82.0),
+        ('CloseApse',35.75,5.72,21.493,-4.60955,35.97992,1.87,58),
+        ('RimHigh',33.94,2.44,22.215,-9.15854,53.37342,1.87,48),
+        ('RimLow',33.94,-2.44,19.585,15.20086,-53.37342,1.87,48),
+        ('CrownApse',32,0,20.234,12.83267,0.0,1.87,85),
+        ('ApseWall',30.3676,-3.3231,19.8316,16.5347,56.5816,2.1,82.0),
+        ('GoldNorth',10.0,-12.0,30.301,7.04744,-76.53641,1.87,24),
+        ('GoldSouth',10.0,12.0,30.301,7.04744,76.53641,1.87,24),
+        ('NaveNorth',5.5402,-7.4977,31.4263,1.6446,-36.1216,2.1,82.0),
+        ('Baptistery',-14.6302,53.4787,10.0767,-31.119,-135.5333,2.1,82.0),
+        ('ApseFlashing',-18.32,50.803,5.251,4.44357,180.0,1.87,75),
+        ('FontInsideEast',-27.88,50.803,4.051,16.22483,0.00921,1.86,61),
+        ('WestFromCourt',-43.19,52.75,7.471,-17.75956,-16.68304,1.87,74),
+        ('FontInsideWest',-31.75,50.903,4.781,9.64156,-179.83409,1.86,63),
+        ('WestTwin',-41.12,54.6,5.511,1.15504,8.03571,1.87,56),
+        ('FontInsideNorth',-29.18,49.6,4.795,5.91774,-90.01308,1.86,55),
+        ('DoubleScreen',-29.182,46.73,5.501,0.47027,-90.0,1.87,47),
+        ('NorthOblique',-34.6,37.887,7.131,-15.40781,19.7717,1.87,81),
+        ('CourtRoof',-31,37.941,8.351,-40.92202,47.82583,1.87,84),
+        ('NorthFromFloor',-29.182,53.47,0.0,28.81511,-90.0,1.87,67),
+        ('PorchBarrel',-29.22,41.831,0.0,87.94346,-71.70722,1.87,87),
+    ]
+    write('Details','SophiaRoof',[stop(label,x,y,z,pitch,yaw,wait)+[fov]
+                                  for label,x,y,z,pitch,yaw,wait,fov in details])
+
+    # A second approach from the narrow court between the two buildings.
+    # The first twelve views inspect the screen and the barrel vault.
+    # The last four turn to the shared capitals on the south elevation.
+    court=[
+        ('ScreenFar',-29.182,36.068,1.578,-3.354253,90.0,1.94,False,110),
+        ('ScreenCourt',-29.182,36.423,0.405,18.16011,90.0,1.94,False,94),
+        ('ScreenWestArch',-34.371,36.284,2.053,6.669031,91.027283,1.94,False,65),
+        ('ScreenEastArch',-23.924,36.185,2.214,4.505257,90.0,1.94,False,58),
+        ('ScreenReturn',-23.898,41.335,0.431,63.287085,-92.320198,1.94,False,89),
+        ('ScreenVault',-29.424,42.459,0.0,57.62178,-68.715058,1.94,False,110),
+        ('ScreenHigh',-28.372,42.393,0.572,47.255198,-106.293207,1.94,False,104),
+        ('ScreenStreet',-31.672,36.256,0.0,17.825642,53.530397,1.94,False,95),
+        ('ScreenReveal',-34.262,41.704,0.0,62.248479,5.380507,1.94,False,94),
+        ('ScreenLantern',-31.927,41.787,1.52,26.91822,-1.464385,1.94,False,77),
+        ('ScreenEvening',-29.182,36.423,0.405,18.16011,90.0,1.94,True,94),
+        ('ScreenNight',-29.424,42.459,0.0,57.62178,-68.715058,1.94,True,110),
+        ('ArchSouth',-29.182,61.853,6.443,-12.304839,-90.0,1.94,False,76),
+        ('ArchLight',-27.903,60.592,6.468,-6.132278,-93.984836,1.94,False,55),
+        ('ArchStone',-27.855,59.312,6.752,-1.894241,-90.0,1.94,False,48),
+        ('ArchGrazing',-26.135,59.028,6.907,-5.774519,-160.086492,1.94,False,41),
+    ]
+    write('Court','SophiaRoof',[stop(label,x,y,z,pitch,yaw,wait,night=night)+[fov]
+                                for label,x,y,z,pitch,yaw,wait,night,fov in court])
+
+    # Walk up to each lower east window from inside. Only the initial
+    # placement warps. Each subsequent stop uses normal walking collision.
+    for sign,side in [(-1,'North'),(1,'South')]:
+        points=[]
+        def add(tag,x,offset,pitch,yaw=0,fov=75):
+            y=round(sign*(25.8895+offset),5)
+            points.append(stop(side+tag,x,y,-.006,pitch,sign*yaw,1.42,not points)+[fov])
+        add('IntoLight',21.,0,11.)
+        add('Gallery',30.,0,47.)
+        add('AisleWall',32.65,0,24.,fov=88)
+        add('NearSill',36.7,0,47.,fov=86)
+        add('SideView',36.7,-3.852,33.,51.,87)
+        for j in range(-2,3):
+            add('Light'+str(3+j),36.7,1.926*j,56.,0,82)
+        add('Returns',36.7,3.852,34.,-51.,87)
+        add('Back',36.7,0,5.,180.,84)
+        add('HighLight',29.,0,37.)
+        write(side,'EastPorches',points)
+
+
+if __name__=='__main__':
+    close_reviews()

@@ -40,11 +40,59 @@ The two sets of three lights looking over the apse and western narthex have rais
 
 The check traces both directions through the four inner triples and the nine front lights, checks 42 marble uprights and tests the roof edges at the west wall and the loft. A projected view through a deep reveal can still show the side of a stone frame.
 
+The original arch border let one red wedge disappear into the south wall. The 12 shell lights retain their grilles with the outer rings brought forward by 6 mm. In the shell and on the upper porch, each neighbouring pair now shares two springing stones over its central column. The frames meet along the same axis. Each group of three has 41 facing stones. The survey checks all 287 faces, probing the centre and four nearby points for the expected red or cream material at least 4 mm proud of the wall. It also checks that each shared base has a single level face. These clearances are rendering allowances.
+
+### Marble screen on the courtyard
+
+[Dark and Kostenec, pp. 65–66](https://www.byzantium.ac.uk/wp-content/uploads/2018/06/BBBS-2011.pdf#page=65) describe the barrel vault, the two stone arches beneath it and two tiers of marble columns framing the entrance. [Lethaby and Swainson, p. 154](https://www.gutenberg.org/cache/epub/66302/pg66302-images.html#Page_154) report that the marble lattice was lost. The present model keeps the column centres, the lintels and the entrance route (**B/C** for the general arrangement). The four rectangular lattice panels, their 144 open cells, the segmental curve, side arches, lamp socket and patterned borders are proposed details (**D/E**).
+
+The previous vault covered the capitals and cut across the screen. The new barrel springs behind the top lintel and rests on two ribs. The side arches fit the 2.624 m gaps between the piers in the model. The checks look both ways through each cell and test the bars, the two openings, the fronts of all 42 facing stones, the four masonry bearings and the underside of the vault. The clearance above the barrel is for the closed loft.
+
 ## Shadow check
 
 On the first approach above the northeast aisle in Unreal 5.9, dark polygons could persist on the lead domes and the barrel roof between them. It disappeared after moving the camera far away. With the same map and fixed sun, enabling Nanite detail-change invalidation cleared the patches at all four sampled points on the first capture. The project refreshes up to 128 flagged virtual shadow pages per frame as finer geometry arrives.
 
 To repeat the check, start a new session looking at **EastEaves**. Hold the camera, visit **CornerRoof** and **EasternCap**, then return to the same view. Compare the light on the round lead caps and the barrel roof. Running without the refresh setting reproduced the patches in the same places.
+
+## Replaying the close views
+
+In the apse, the lead covering and brick backing of the end facets stopped beyond the inside face. The facing now wraps the ends, and a stepped marble return connects the curved cornice to each bema pier. The mitres and supports are inferred details. The floor, apse panels, lettering and vine ornament keep their original positions. Above the nave, the gold facing turns into each high wall, closing four narrow strips of exposed brick without changing the window profiles.
+
+The optional routes use the normal packaged review runner. They have separate folders so that the standard views remain available. Set `$windows` to the folder containing a tested `Regia.exe`, using an absolute path. From `Constantinople1150` run the following.
+
+~~~powershell
+python -B -X utf8 District/Tools/sophia_views.py
+$review = @{
+    Folder = $windows
+    Width = 1920
+    Height = 1080
+    Fps = 24
+    Mute = $true
+}
+./District/Tools/PackagedTest.ps1 @review -Label ApseReview -Route SophiaRoof -RouteFolder Checks/Sophia/Details
+./District/Tools/PackagedTest.ps1 @review -Label CourtReview -Route SophiaRoof -RouteFolder Checks/Sophia/Court
+foreach ($side in 'North','South') {
+    ./District/Tools/PackagedTest.ps1 @review -Label "Aisle$side" -Route EastPorches -RouteFolder "Checks/Sophia/$side"
+}
+~~~
+
+The 22 stills in **Details** include matching corners below the apse inscription, the lining of both high walls, the projecting sills over both low baptistery roofs and the twin screens of the northern porch. The 16 views in **Court** show the marble screen, the two side arches, the vault and the shared arch stones. Compare **ScreenCourt** with **ScreenEvening** and **ScreenVault** with **ScreenNight**. Follow the stone ring past the keystone in **ArchStone** and around the narrow joint in **ArchLight**.
+
+The two 13-stop walks start inside the eastern aisles. Look along each sill, up through the five grilles and back towards the nave. Only the starting position in each walk uses a forced placement. The gallery openings and the upper porch are inspected by camera. These routes do not imply that those spaces are open for walking.
+
+### Shoulder camera
+
+With the same First Hill package, run these walks after the initial reviews. To check the full city, point `$windows` at its distribution, use a fresh label and omit `--campaign` from the Python command.
+
+~~~powershell
+$label = 'ChurchShoulder'
+foreach ($walk in 'Through','EastPorches','Thresholds') {
+    ./District/Tools/PackagedTest.ps1 -Folder $windows -Label $label -Route $walk -Shoulder -Mute -Fps 24 -CheckCrowd -Width 1440 -Height 810
+}
+python -B -X utf8 District/Tools/sophia_camera_check.py "District/Checks/$label/Saved/DistrictReview" --campaign
+~~~
+
+The game records the lens and visitor every half second and at each stop. The [camera check](../District/Tools/sophia_camera_check.py) uses matching exported geometry from the first stop onwards. It tests 63 points on the near plane, from the eye and from a point inside the visitor's upper torso. The `cameraHits` counter in the game counts occasions when obstacles shorten the camera arm. Pulling in to clear a wall is expected. The sample test cannot rule out clipping in intervening frames or from moving characters and does not apply to free flight.
 
 ## Regression checks
 
