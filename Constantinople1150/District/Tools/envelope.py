@@ -295,6 +295,15 @@ def folded(p,x0,x1,y0,y1,height,bed,*,pitch=.841,step=1.013,wall='OldBrick',dept
         rim(pts[i][0],pts[i+1][0]);rim(pts[i+1][-1],pts[i][-1])
     for j in range(ny):
         rim(pts[0][j+1],pts[0][j]);rim(pts[-1][j],pts[-1][j+1])
+WEST_PIERS=(-10.71,-3.581,3.588,10.697)
+
+def west_bays(limit,half):
+    left=-limit
+    for x in WEST_PIERS:
+        yield left,x-half
+        left=x+half
+    yield left,limit
+
 def west_lead(p):
     # Outer porch. Local Y points west. A low common ridge above the groins
     # falls to a lower eave over the foreground openings.
@@ -302,13 +311,23 @@ def west_lead(p):
     def surface(x,y):
         saddle=.233*sin(pi*(x+3.48)/6.977)**2
         return 9.057-.112*y+saddle*min(1.,max(0.,-y)*.233)+.021*sin(1.36*x)*cos(.653*y)
-    folded(p,-35.786,35.786,-6.93,.923,surface,8.697,step=.792)
-    ledge(p,71.586,.772,8.572,.508,.242)
-    for x in (-31.091,-17.745,-10.53,10.79,17.55,31.201):chute(p,x,.966,8.919,.837)
+    # End the fascia at the outer piers. The shorter sheets between
+    # each pair of supports have turned-up edges instead of free eaves.
+    for lo,hi in west_bays(35.786,.975):
+        folded(p,lo,hi,-6.93,.923,surface,8.697,step=.792)
+        ledge(p.sub((lo+hi)/2,0),hi-lo,.772,8.572,.508,.242)
+    for x in WEST_PIERS:
+        folded(p,x-.975,x+.975,-5.61,-.003,surface,8.697,step=.792,returns=False)
+        for y,z,w in ((.047,9.184,2.074),(-5.66,10.133,1.93)):
+            p.box('Lead',x,y,z-.432,w,.158,.44,.012,c=.735)
+        for side in (-1,1):
+            p.box('Lead',x+side*.986,.543,8.856,.112,1.122,.336,.012,c=.78)
+            p.box('Lead',x+side*.935,-6.195,9.709,.158,1.245,.434,.012,c=.78)
+    for x in (-31.091,-17.745,-12.33,12.33,17.55,31.201):chute(p,x,.966,8.919,.837)
 def west_fliers(p,q):
     # Four arches reach between the close central abutments and the
     # western gallery. Their dating is disputed. Retain the type conjecturally.
-    for index,x in enumerate((-10.71,-3.581,3.588,10.697)):
+    for index,x in enumerate(WEST_PIERS):
         a=p.sub(x,1.031)
         q.box('Collision',x,1.107,-.317,2.143,2.491,10.023)
         a.box('LeadStone',0,.112,-.35,2.039,2.229,9.827,.023,c=.844)
@@ -325,22 +344,25 @@ def west_fliers(p,q):
         a.box('Limestone',0,.098,13.691,2.012,2.34,.286,.029,c=.83)
         a.box('PaleBrick',0,.071,13.911,1.691,1.974,1.814,.024,c=.96)
         fabric(a,1.636,1.197,9.524,13.347,index,.61)
-        along=a.sub(0,-4.321,0,90)
-        along.spandrel('PaleBrick',0,0,9.514,3.424,1.656,15.676,n=37,rise=4.641)
-        # Carry each springer through the lead roof and into the gallery
-        # pier. Step back above the sill to clear the adjoining grilles.
-        a.box('OldBrick',0,-7.579,8.72,1.721,1.128,4.986,c=.862)
-        a.box('Limestone',0,-7.571,9.866,1.849,1.207,.263,.019,c=.83)
-        a.box('Limestone',0,-7.595,13.667,1.807,1.177,.303,.021,c=.83)
-        a.box('PaleBrick',0,-7.702,13.928,1.247,.977,1.804,c=.96)
+        # The spring line clears the high side of the porch. Leave a
+        # straight length of brick between the curve and the gallery sill.
+        along=a.sub(0,-3.8,0,90)
+        along.spandrel('PaleBrick',0,0,10.324,2.86,1.656,15.676,n=37,rise=3.831)
+        a.box('OldBrick',0,-7.297,8.72,1.862,1.338,1.435,c=.862)
+        a.box('Limestone',0,-7.294,10.133,1.992,1.433,.191,.018,c=.83)
+        a.box('Limestone',0,.107,10.133,2.012,2.34,.191,.018,c=.83)
+        a.box('OldBrick',0,-7.289,10.31,1.694,1.285,3.143,c=.862)
+        a.box('Proconnesian',0,-7.396,13.437,1.934,1.094,.269,.018,c=.83)
+        a.box('PaleBrick',0,-7.193,13.704,1.653,1.094,2.027,c=.96)
+        a.box('PaleBrick',0,-7.691,13.704,1.219,.602,2.561,c=.96)
         for side in (-1,1):
             strip=along.sub(0,.835*side,0,0 if side>0 else 180)
-            ringwork(strip,0,0,9.501,3.422,4.624,.132,.615,'OldBrick')
+            ringwork(strip,0,0,10.324,2.859,3.819,.132,.564,'OldBrick')
         # Seat the coping in the gallery masonry and turn the lead up
         # against the pier. The outward fall drains towards the court.
-        a.box('Bedrock',0,-3.424,15.603,1.766,9.07,.294,.026,c=.874)
-        folded(a,-.944,.944,-7.972,1.171,lambda u,v:16.216-.29*abs(u)-.012*v,15.874,pitch=.472,step=1.39)
-        a.box('Lead',0,-7.719,15.948,1.241,.156,.462,.014,c=.836)
+        a.box('Bedrock',0,-3.223,15.603,1.766,8.668,.294,.026,c=.874)
+        folded(a,-.944,.944,-7.492,1.171,lambda u,v:16.216-.29*abs(u)-.012*v,15.874,pitch=.472,step=1.39)
+        a.box('Lead',0,-7.438,15.948,1.954,.156,.454,.014,c=.836)
         for j in range(3):
             a.box('Iron',0,1.384,5.75+1.394*j,.14,.072,.128,.014,c=.855)
             if j==1:runoff(a,.024,1.395,7.123,1.91)
@@ -377,7 +399,8 @@ def west_lights(p,centres):
     p.box('PaleBrick',0,-4.945,12.373,71.688,11.287,1.059)
     p.box('Proconnesian',0,-4.942,13.391,71.597,11.213,.163)
     p.box('OldBrick',0,0,13.409,71.704,1.625,.677)
-    ledge(p,71.73,.787,13.437,.308,.269,'Proconnesian')
+    for lo,hi in west_bays(35.865,.966):
+        ledge(p.sub((lo+hi)/2,0),hi-lo,.787,13.437,.308,.269,'Proconnesian')
     p.box('LimePatch',0,-4.803,22.971,71.735,11.407,.296)
     gaps=[-35.847]
     for i,x in enumerate(centres):
