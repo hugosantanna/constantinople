@@ -4,7 +4,7 @@ The compact opening walk begins on the **Mangana pier**, passes through the sea 
 
 ## Play the district
 
-Open the **Mangana Grove** folder shortcut in Explorer. Choose **1** for the pier, **2** for the houses in daylight or **3** for the crypt at night. The local guide in `Guide/index.html` includes maps, a draggable view of the same house before and after dusk, and an English or Brazilian Portuguese version. A direct launch of `Regia.exe` without options keeps the Mese walk. The new entry points all use the same city map.
+Open the **Mangana Grove** folder shortcut in Explorer. Choose **1** for the pier, **2** for the houses in daylight or **3** for the crypt at night. **Map and guide** opens `Guide/index.html` with maps, a draggable view of the same house before and after dusk, and an English or Brazilian Portuguese version. A direct launch of `Regia.exe` without options keeps the Mese walk. The new entry points all use the same city map.
 
 | Start | Launch option | What to look for |
 | --- | --- | --- |

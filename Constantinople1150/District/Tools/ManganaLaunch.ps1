@@ -45,6 +45,11 @@ foreach ($item in $links) {
     $path = Join-Path $windows ($item.Name+'.lnk')
     Write-ManganaShortcut $path $exe $item.Option $item.Hint
 }
+$guide = Join-Path $windows 'Guide\index.html'
+if (Test-Path -LiteralPath $guide -PathType Leaf) {
+    $path = Join-Path $windows 'Map and guide.lnk'
+    Write-ManganaShortcut $path $guide '' 'Open the walking map and compare day and dusk in English or Portuguese.'
+}
 if ($DesktopFolder) {
     $desktop = [Environment]::GetFolderPath('DesktopDirectory')
     $path = Join-Path $desktop 'Constantinople - Mangana Grove folder.lnk'
