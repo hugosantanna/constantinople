@@ -54,6 +54,15 @@ Use `python -B .agents/skills/regia-combat-review/scripts/motion.py $report --fr
 
 The newer `motion` rows measure pelvis, shoulders, right elbow, grip and tip during the whole take. Older takes only supply `blade` and `stride` during attacks. If the shot, switches, targets or sequence differ, withhold a direct improvement claim and record a new pair.
 
+For a paired visual review use `motion_strip.py` with Pillow 10.1 or newer. Use a new output path in an existing scratch directory outside both takes. Capture the frame before and after every point you want to compare.
+
+~~~powershell
+$tool = '.agents/skills/regia-combat-review/scripts/motion_strip.py'
+python -B $tool --before $old --after $report --turns 3 --out Work/Turns.png > Work/Turns.json
+~~~
+
+Set `$old` and `$report` to the earlier and later `run.json` files. Replace `--turns 3` with `--frame 270` for a specific baseline transition. The tool pairs attacks by order, weapon and target, checks the PNG hashes and uses one fixed crop per row. The transition, release and damage samples have separate criteria. Read the JSON for missing rows or substitutes. Seconds refer to displayed frames. Signed milliseconds refer to scheduled contact. Inspect the full recovery before declaring a fix. A return can simply move a snap into the next few frames.
+
 ## Check floating damage
 
 Use a recent rendered take with numbers on. Select a serial from the result and inspect its centre in physical pixels.

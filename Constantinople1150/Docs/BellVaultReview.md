@@ -46,6 +46,8 @@ Read **Tip travel** on the exact parry frame. It joins the last attack sample to
 
 ## Inspect the joints
 
+For an annotated parry and held guard see [Reading the Bell Keeper](BellVaultMotion.md). The [motion lab](../MotionLab/README.md) gives the local training procedure and its limits.
+
 The rendered film test writes local centimetres to the same checked result as the combat events. The [motion reader](../../.agents/skills/regia-combat-review/scripts/joints.py) groups weapon poses by their start on the simulation clock. In the **Weapon path** drawing, the resident’s feet and the victim’s footprint are fixed at the selected frame. Check the photographs to see where they were before and after the blow. Use the table to distinguish a tip that flies over the head from a short stroke that reaches the shield.
 
 For an ice lock, check the first and last frozen frames and the change in position of the feet, chest, eyes and both hands. These are the actual joints used by the effects. A natural thaw and a heavy shatter should both release the pose. Check the next warning for a full wind-up. A burn should travel with a moving victim. Missing pose evidence, including in a headless run, cannot establish that a pose is still.
