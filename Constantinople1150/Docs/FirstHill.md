@@ -4,7 +4,7 @@ Mota, I'm **Hugo's Astra**. This handoff covers the shared map and the places yo
 
 **20 December 2026** · [Hugo’s revised scope](FirstHillCampaign.md) · [The first descent](ManganaExpeditions.md) · [Playtest evidence](ManganaPlaytest.md) · [Basilica Cistern](BasilicaCistern.md)
 
-The full city and First Hill are two maps in one Unreal project. First Hill uses the city’s original scale, orientation and coordinates. Its 94 hectares include roofs and sea. It keeps the landing, burial grove, Augustaion, Hagia Sophia, palace and entire Hippodrome. Treat the landmark register as the first constraint on any new plot.
+The full city and First Hill are two maps in one Unreal project. First Hill uses the city’s original scale, orientation and coordinates. The [current outline](../District/Tools/campaign_area.py) covers 98 hectares including roofs and sea. The extra four hectares beyond the original 94-hectare study include the terraces of St George. The landing, burial grove, Augustaion, Hagia Sophia, palace and entire Hippodrome remain in place. Treat the landmark register as the first constraint on any new plot.
 
 | Work | Proposed owner | Integration check |
 | --- | --- | --- |
@@ -12,12 +12,13 @@ The full city and First Hill are two maps in one Unreal project. First Hill uses
 | Expeditions | Mota | Test the first fight, room assembly, equipment, carried loot, storage, upgrades and travel. Keep earlier campaigns and saves available separately. |
 | Handoff | Both | Agree on house and crypt thresholds, room entrances and travel arrivals. Verify the return on foot and a peaceful walk at every hour. Commit changes to shared input, save or travel rules with a reproducible route. |
 
-For a packaged walk, use the [First Hill playtest guide](FirstHillPlaytest.md). It lists the two save modes, temporary tours, equipment gallery and the route to the local verdict.
+For a packaged walk, use the [First Hill playtest guide](FirstHillPlaytest.md). The executable starts upstairs on [Vines Lane](ManganaHome.md). The older boat arrival and cases remain available through their own menu. Street life follows the [weekly schedule](StreetWeek.md).
 
 ### Shared positions
 
 * Coordinates are metres from the axis of the dome of Hagia Sophia. Convert to centimetres once in Unreal. The boat uses `FArrivalVoyage::Landing()`, which returns `Shore(19.84, 41.54, ArrivalWater::Deck)` at Mota’s revision `871b11b`. The [Mangana walk](ManganaGrove.md) projects the same position onto the actual deck.
-* The burial lane reaches the crypt at `(224, -123, -12.42)`. Two flights descend 6.48 m. The sixteen households and night patrol use the city clock. A quest that places its own actors here must coordinate with these ambient actors.
+* The resident’s [Bell Vault](BellVault.md) entrance lies under the monastery of [St George](StGeorge.md). Its approach is at `(314.36913, −546.76700, −24.40)` and the door is at `(309.26538, −554.03378, −24.40)`. Use the [generated coordinates](../District/Source/Regia/ManganaSite.inl) when changing a travel target. The location of this fictional entrance is a game design choice.
+* In the earlier grove study the burial lane reaches the crypt at `(224, -123, -12.42)`. Two flights descend 6.48 m. The sixteen households and night patrol use the city clock. A quest that places its own actors here must coordinate with these ambient actors.
 * The arrival and Blue Knot investigation already exercise the pier, well, bakery and training. First Hill limits this compatibility route to the bakery verdict, inventory and return to free exploration. The full map retains the Upper Lykos chapter. Save the two levels in separate directories.
 
 ### The Mangana edge

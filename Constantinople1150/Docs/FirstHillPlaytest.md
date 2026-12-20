@@ -1,5 +1,22 @@
 # Playtest First Hill on Windows
 
+## Start on foot
+
+Double-click **Windows/Regia.exe** in a First Hill package. The resident starts above a bakery on [Vines Lane](ManganaHome.md). Walk down to the shop, leave through the front doors and turn left. Two homes face the lane before the bend to [St George](StGeorge.md#getting-there). Try **E** or gamepad **A** at the doors. **R** brings you home during free exploration.
+
+For a shorter visit, use one of these command-line options with the same executable.
+
+| Option | Where you start |
+| --- | --- |
+| `-HagiaSophia` | Inside the west entrance hall of [Hagia Sophia](Sophia.md). Walk straight ahead to enter the nave. |
+| `-StGeorge` | In the monastery forecourt, facing the west doors. |
+| `-ManganaHome -HauntedLane` | At home at dusk, with the optional haunting near the monastery. |
+| `-Basilica` | At the entrance to the [Basilica Cistern](BasilicaCistern.md). |
+
+With menus closed, press **G** for flight. Use **Space** and **Ctrl** to change height. **Shift** speeds up flight and the wheel adjusts the base speed. **C** toggles a probe against the walking geometry. **G** returns to the spot where you took off. **F12** records the view and camera. See the [roof and window checks](Sophia.md#regression-checks) for the fixed review angles.
+
+## Archived boat case and tours
+
 Open **Play-Development.cmd** next to the packaged **Windows** folder. Keep **FirstHillMenu.ps1** there too. The menu checks the package level and the shipping executable against `Windows/RegiaBuild.json`. It shows the short Git revision so the two developers can compare builds before a walk. A development package can contain changes that are still under test.
 
 Choose **1** to approach Mangana by boat on a fresh save. **2** lists previous cases if you have any. Enter accepts the default, which continues the highest numbered saved case when one exists. A new case always gets a new number. **P** changes language. In the game, **Esc** opens the pause menu once you have closed any active panel.
