@@ -20,6 +20,14 @@ The reference scene remains the full-city study. These additions belong to First
 
 The large mouldings, garland edges, ring pulls, bosses and sculpture have real profiles. Fine chasing uses original height fields converted to tangent-space normals. Colour, cavity shading, roughness and metallic response vary across the tool marks. Fittings inherit the transforms of their hosts and add no collision. The audience hall retains all 501,024 triangles outside the earlier lion figures and the separate collision body.
 
+## Lead over the vaults
+
+**B for lead roofing, D for the finish and seam layout.** [Lethaby and Swainson, pp. 162–163](https://www.gutenberg.org/cache/epub/66302/pg66302-images.html) record lead over wooden battens on the exterior vaults. Their description reflects a building with many phases of repair. The grey film, tool marks, rolls of solder and surviving joints in this model are interpretations. The source does not establish a precise sheet size or layout for 1150.
+
+The weather face now has one continuous texture per curved cap. The radial distance in the texture follows the length of the elliptical profile from the crown to the eaves. Real joint profiles give the seams their silhouette. This avoids the earlier horizontal restarts at each strip and the shifts in projection at diagonal faces around windows. No part of the new finish is applied to gold or glazing. Both maps share the upper church generator. The reference Unreal level changes only if it is explicitly regenerated.
+
+The first four stops in `RoofFlight` reproduce recorded views over the west arches, Milion, eastern eaves and east half-dome. The camera orientation and elevation come from the location records. The route uses a common 82-degree lens and daylight, so it will differ from an evening photograph.
+
 ## Review
 
 After a campaign bake, run `python -B -X utf8 District/Tools/relief_check.py`. The check compares all retained and refitted hinges, reads material data, checks normal lengths and counts separately oriented silver panels. `python -B -X utf8 District/Tools/relief_proof.py` ray-traces the actual mesh files on the CPU under a neutral sky. `Vestibule.png` presents the two aisle-facing sides side by side, as separate objects. `InlayLight.png` reverses the key light on the same plate. Both are diagnostic images in `District/Checks/Campaign/`. The other plates are `CourtDoors.png`, `CisternOak.png`, `CypressDoor.png`, `AugustaionBronze.png`, `Gilding.png` and `Guardian.png`. The integrity check compares the retained hall with the original model. The relief check also compares the door geometry across the stream boundary and verifies each fitting against its host. Use `District/Tools/Run.ps1 Review -FirstHill -Route ReliefViews` to see the in-game lighting, materials and camera distances.

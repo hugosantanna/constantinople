@@ -5,10 +5,11 @@ Dome height above floor ~55.5 m. The exact 1150 profile is uncertain.
 from transept import *
 import mosaic
 from vaultlights import glasses
+import vault_lead
 import apse
 def dome_point(r,a,z):
     return circle(0,0,r,a,z)
-def strip(p,mat,low,high,n,a=0,span=360,inward=False,c=.952,ripple=.0,mode='sphere',dx=0.,tilt=0.):
+def strip(p,mat,low,high,n,a=0,span=360,inward=False,c=.952,ripple=.0,mode='sphere',dx=0.,tilt=0.,chart=None):
     """Loft two rings given by height and radius. Decimal angles in degrees,
     order and normals automatically changed for linings. U runs round the drum,
     V follows section length. Rib displacement gives a fine ribbed lead cap.
@@ -27,7 +28,9 @@ def strip(p,mat,low,high,n,a=0,span=360,inward=False,c=.952,ripple=.0,mode='sphe
             x,y,z1=circle(0,0,r+wave,t,z)
             pos.append((x+dx,y,z1+tilt*wave))
             ns.append(times(unit(((zh-zl)*cos(t),(zh-zl)*sin(t),rl-rh)),-1 if inward else 1))
-            if mode=='gold':
+            if chart is not None:
+                uv.append(chart(x,y,z1))
+            elif mode=='gold':
                 # A polar projection equalises tile spacing at the crown.
                 fall=1.+.173*(r/14.)**2
                 uv.append((x*fall/u,y*fall/v))
@@ -39,17 +42,19 @@ def curved_cap(p,z,r,h,n,rows,outer='Lead',lining='GoldVault',a=0.,span=360.,thi
         f=j*pi/(2*rows)
         inner.append((z+h*sin(f),max(.013,r*cos(f))))
         outside.append((z+(h+thickness)*sin(f),max(.017,(r+thickness)*cos(f))))
+    sheet=outer==vault_lead.SHEET
+    chart=vault_lead.chart(z,r+thickness,h+thickness) if sheet else None
     for j in range(rows):
-        strip(p,outer,outside[j],outside[j+1],n,a,span,c=.837+.043*(j%3))
+        strip(p,outer,outside[j],outside[j+1],n,a,span,c=.877 if sheet else .837+.043*(j%3),chart=chart)
         if not art:strip(p,lining,inner[j],inner[j+1],n,a,span,True,c=.953-.023*(j%2),dx=0,mode='gold')
         if j%3==1:
             height,rr=outside[j]
-            p.ring('Lead',0,0,height,rr+.006,.027,n,5,a=a,span=span,c=.731)
+            p.ring(outer if sheet else 'Lead',0,0,height,rr+.006,.027,n,5,a=a,span=span,c=.731)
     for k in range(seams+(1 if span<359 and seams else 0)):
         t=radians(a+span*k/seams)
         for j in range(rows):
             (h1,r1),(h2,r2)=outside[j:j+2]
-            p.rod('Lead',dome_point(r1+.017,t,h1+.023),dome_point(r2+.017,t,h2+.023),.044,n=6,c=.839)
+            p.rod(outer if sheet else 'Lead',dome_point(r1+.017,t,h1+.023),dome_point(r2+.017,t,h2+.023),.044,n=6,c=.839)
     for k in range(ribs+(1 if span<359 and ribs else 0)):
         t=radians(a+span*k/ribs)
         for j in range(rows):
@@ -281,7 +286,7 @@ def great_dome():
         p.lathe(m,0,0,base+delta,[(0,16.061),(0,mag),(height,mag),(height,16.024)],n*2,caps=False)
     # Main shell loft. At the window heads the inner surface transitions into
     # a low hemispherical cap. Ribs die away into the central image roundel.
-    curved_cap(p,z,inner,DOME_Z-z,160,31,'Lead','GoldVault',a=0,thickness=.979,seams=80,ribs=40,centre_radius=5.631,art='Crown')
+    curved_cap(p,z,inner,DOME_Z-z,160,31,vault_lead.SHEET,'GoldVault',a=0,thickness=.979,seams=80,ribs=40,centre_radius=5.631,art='Crown')
     for j in range(40):
         theta=j*pi/20
         for k in range(18):
@@ -451,6 +456,8 @@ def east_apse():
 
 def upper_church():
     global glass
+    vault_lead.register()
+    vault_lead.review()
     finish('HighGlass',0x758996,.579,glow=[.104,.144,.207],sunGlass=True)
     glass=Piece('Lattices',cast=False,df=False,nanite=False)
     pendentives();high_lights()
