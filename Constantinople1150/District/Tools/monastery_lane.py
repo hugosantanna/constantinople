@@ -103,7 +103,20 @@ def terrace(p,q):
     low_wall(p,q,-109.79,-108.28,113.68)
     low_wall(p,q,-94.11,-87.94,113.68)
     low_wall(p,q,-127.36,-116.47,113.68)
-    low_wall(p.sub(-127.,0,0,90),q.sub(-127.,0,0,90),86.,113.62,0.)
+    # Between the linen house and the cooper a second lane now meets
+    # the hill. Keep both ends of the parapet and protect the descent.
+    from fig_plan import LAND,FOOT,DROP,SIDE
+    from monastery_craft import stairs
+    for start,end in ((86.,SIDE-1.64),(SIDE+1.64,113.62)):
+        low_wall(p.sub(-127.,0.,0.,90.),q.sub(-127.,0.,0.,90.),start,end,0.)
+    stairs(p.sub(FOOT,SIDE,-DROP,-90.),q.sub(FOOT,SIDE,-DROP,-90.),
+           3.08,DROP,LAND-FOOT,7,'TideLimestone')
+    for sign in (-1,1):
+        y=SIDE+sign*1.532
+        profile=[(FOOT,-DROP-.343),(LAND,-DROP-.343),(LAND,.665),(FOOT,.665-DROP)]
+        p.profile('TideRubble',profile,y,.261,.816)
+        q.profile('Collision',profile,y,.262)
+        p.beam('TideLimestone',(FOOT,y,.657-DROP),(LAND,y,.657),.361,.117,.878)
     low_wall(p,q,-127.33,-115.4,85.74)
     low_wall(p,q,-115.64,-101.85,63.86)
     # Protect the lip of the short outer bend without blocking the alley.

@@ -661,8 +661,9 @@ bool APassers::CheckShifts(const ADistrictMode& Mode,bool NightWalk) const
     }
     if(NightWalk)return Night==4&&Driver+Wine+Fruit+Fish==0;
     const auto& W=Mode.Celestial.Week;
+    // Separate runs supply the monastery and the fruit court on gathering days.
     return Night==0&&Driver==int(W.FreshCatch())&&Wine==2*int(W.WineBoat())&&
-           Fruit==int(W.Gathering())&&Fish==4*int(W.ShoreCrew());
+           Fruit==2*int(W.Gathering())&&Fish==4*int(W.ShoreCrew());
 }
 
 FString APassers::MotionReport() const
