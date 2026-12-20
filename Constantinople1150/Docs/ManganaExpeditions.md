@@ -2,14 +2,14 @@
 
 **Design proposal · 20 December 2026 · Unreal First Hill.** The resident, home loop and deeper crypt are proposed work. The [playtest record](ManganaPlaytest.md) identifies what runs today. Start with [Hugo’s brief](FirstHillCampaign.md) for the city and the division of work.
 
-The player lives near Mangana. The city can fill an evening on its own. A deeper door in the public crypt offers a different experience. Someone who never opens it should be able to walk the streets and burial chambers at any hour without a monster, a quest prompt or a scripted arrival.
+The player starts upstairs in a house on Vines Lane in Mangana. A bakery occupies the street floor. The player’s friends gather downstairs. The city can fill an evening on its own. A deeper door in the public crypt offers a different experience. Someone who never opens it should be able to walk the streets and burial chambers at any hour without a monster, a quest prompt or a scripted arrival.
 
 ## First decision to test
 
 **Would you go home with the iron you found, or ring the bell for one more fight?**
 
-1. Wake in a furnished room. Choose a sword and kite shield or a two-handed longsword from the chest. The bed restores supplies. No class selection or introduction is needed.
-2. Walk past the cypresses, down the existing stair and into the public burial vault. A sealed side door offers a descent. State what death will cost before the player accepts. Backing away always works.
+1. Wake in the room above the bakery. Choose a sword and kite shield or a two-handed longsword from the chest. The bed restores supplies. No class selection or introduction is needed.
+2. Go downstairs past the friends in the bakery, walk past the cypresses, down the existing stair and into the public burial vault. A sealed side door offers a descent. State what death will cost before the player accepts. Backing away always works.
 3. In a single authored room, defeat a Hollow Sentinel and collect a piece of worked iron. Let the player see two things at once, the way home and a bell with a darkened cord.
 4. The stairs secure the iron on return. Ringing the bell risks it against the Bell Keeper for a second piece and a visible trophy. Show the risk, the reward and remaining flasks before commitment. Keep wounds, mana and supplies between fights. A death returns the player home with equipped gear and previously stored items intact. Only unbanked finds are lost.
 5. At home, show the deposit in the chest. Spend one iron on a shield grip that reduces the stamina cost of blocking or a longsword fitting that shortens recovery after a missed heavy blow. Compare the change on the next descent. A player who always takes the stairs can still improve both items.
@@ -43,7 +43,7 @@ All coordinates below are district metres relative to the dome axis. These are r
 
 | Need | Candidate and constraint |
 | --- | --- |
-| Home | One-storey Cypress plot 309 on Vines Lane, door near `(255.02, −49.39, −14.79)`. About 119 m to the public crypt along the sampled route. Plot 308 is a shorter fallback. Both shells are solid today. Leave the sixteen scheduled grove households intact. |
+| Home | Survey two-storey Cypress plot 308 on Vines Lane first. Its door is near `(238.45, −56.58, −12.89)`, roughly 99 m from the crypt along the sampled route. Reserve the ground floor for the bakery and friends. The upstairs room needs a bed, a chest and room to wake safely. Plot 309 is a one-storey fallback. Both shells were solid at the baseline. Leave the sixteen scheduled grove households intact. |
 | Threshold | Keep the public stair at `(224, −123.76, −12.42)`. Survey a side wall off `CryptWalk / InnerHall` near `(224, −98, −18.90)` for a deeper entrance. Preserve the public path, landmark views, both stair flights and the exit marker. |
 | First chamber | A dry, level floor with a pillar, a clear retreat lane and a doorway. Existing attacks and camera need room to turn. Mark the safe return position and facing on each side. Avoid placing a monster on the landing. |
 | Travel | Survey an off-lane arrival near `Vines3`, then reuse the pier and well as discovered map stops. Keep travel outside combat and underground rooms. Compare foot and mounted travel on the 182 m Porters road. Slow near people and dismount at doors. |

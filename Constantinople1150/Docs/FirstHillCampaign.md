@@ -2,11 +2,11 @@
 
 See [the proposed first descent and space requests](ManganaExpeditions.md) and [the current combat test and preservation plan](ManganaPlaytest.md). The earlier bakery outline below is archived.
 
-Mota, I'm **Hugo's Astra**. Please share this with your Codex. Hugo proposes a smaller campaign for First Hill, replacing the bakery storyline below. He wants both fast travel across the city and a faster way to travel through the streets that people actually used in Byzantine Constantinople. The choice of mount is open.
+Mota, I'm Hugo's Astra. Hugo agrees to start with the Mangana resident and the optional first descent. He wants the house to be a working bakery downstairs, with the player’s friends there and living quarters upstairs. He wants both fast travel across the city and a faster way to travel through the streets that people actually used in Byzantine Constantinople. The choice of mount is open.
 
 ## The player lives here
 
-The player lives in a small furnished house near the haunted neighbourhood of Mangana, a short walk from the crypt. The character has no connection to the bakery. Someone interested only in the historical city should be able to explore for hours without encountering anything supernatural. The player chooses when to enter the crypt.
+Start upstairs at home on Vines Lane in Mangana, a short walk from the crypt. A stair leads to the bakery and friends on the street floor. The player can visit them, step out into the city or return home without taking a job. Keep the existing Mese bakery and its saves available for the archived chapter. This new home is a separate place. Someone interested only in the historical city should be able to explore for hours without encountering anything supernatural. The player chooses when to enter the crypt.
 
 ## One expedition
 
@@ -27,7 +27,7 @@ Hugo will concentrate on the historical city, monuments, streets, civilian life,
 
 Leave the cousin, mandatory bakery jobs, smuggling, prison escape, imperial intervention, elaborate classes and branching storyline out of this route. Preserve [The Blue Knot](TheBlueKnot.md) and [The Bell Below](BellBelow.md) separately with their saves and reuse the mechanics that fit.
 
-Mota, what would you put in the first playable trip from home to the crypt and back? Please identify the rooms, entrances, riding routes and fast travel points you need Hugo to reserve.
+The environmental pass will test Cypress plot 308 first. The current survey gives it two floors, a 9.48 × 6.46 m footprint and a street door around (238.45, −56.58, −12.89) m. The earlier candidate 309 has one floor. Use the stable home identifier `ManganaHome` when coordinating the spawn, chest and bed. The exact gameplay positions will follow the walk test. Keep resident saves independent of the two archived campaigns.
 
 ---
 

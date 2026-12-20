@@ -8,7 +8,7 @@ The full city and First Hill are two maps in one Unreal project. First Hill uses
 
 | Work | Proposed owner | Integration check |
 | --- | --- | --- |
-| Streets and monuments | Hugo | Keep streets connected to Mangana, keep the five garden approaches open, and retain the original monuments. |
+| Streets and monuments | Hugo | Build the home over a Mangana bakery, keep streets connected to Mangana, keep the five garden approaches open, and retain the original monuments. |
 | Expeditions | Mota | Test the first fight, room assembly, equipment, carried loot, storage, upgrades and travel. Keep earlier campaigns and saves available separately. |
 | Handoff | Both | Agree on house and crypt thresholds, room entrances and travel arrivals. Verify the return on foot and a peaceful walk at every hour. Commit changes to shared input, save or travel rules with a reproducible route. |
 
