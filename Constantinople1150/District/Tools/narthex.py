@@ -215,8 +215,22 @@ def grille(p,w,h,rise,n=2,frame='Proconnesian',glass=None,border='RedBrick',dens
         b.arch(frame,0,.007,h,r-.091,.261,.141,n=17,rise=rise-.079,
                cut=_head_joint(i,n,r,h) if joined else None)
         if border:
-            b.voussoirs(border,0,.041+border_offset,h,r+.026,.253,.242,15,'Cream',6,
-                        rise=rise+.033,gap=.017,cut=_head_joint(i,n,r,h,True) if joined else None)
+            fired=joined and border=='RedBrick'
+            if fired:
+                # Reserve the original wall slot in the same order. A single
+                # wedge needs the granular, unjointed map at its 62 cm scale.
+                b.mesh.slot(border)
+                start=len(b.mesh.I)
+            b.voussoirs('Mortar' if fired else border,0,.041+border_offset,h,r+.026,.253,.242,15,
+                        'Cream',6,rise=rise+.033,gap=.017,cut=_head_joint(i,n,r,h,True) if joined else None)
+            if fired:
+                # Apply the linear clay tint once per vertex, preserving
+                # the pale accents and the per-stone shade variation.
+                slot=b.mesh.slot('Mortar')
+                vertices={v for a0,a1,a2,m in b.mesh.I[start:] if m==slot for v in (a0,a1,a2)}
+                for v in vertices:
+                    red,green,blue,alpha=b.mesh.C[v]
+                    b.mesh.C[v]=(round(.805*red),round(.264*green),round(.205*blue),alpha)
         dx=.229 if dense else .348
         cols=max(3,round(step/dx))
         for j in range(1,cols):
