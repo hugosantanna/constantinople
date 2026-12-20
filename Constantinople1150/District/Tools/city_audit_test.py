@@ -136,6 +136,16 @@ class LifeAuditTest(TestCase):
         self.assertEqual(result['extension_only_samples'], 1)
         self.assertEqual(result['clear_and_recent_samples'], 0)
         self.assertEqual(result['clear_displaced_visits'], 0)
+        self.assertEqual(result['within24_samples'], 0)
+        self.assertEqual(result['max_outside24_s'], .5)
+        # Behind the camera at exactly 24 m, then just outside the sphere.
+        for x, count in [(-24, 1), (-24.01, 0)]:
+            trace.read_bytes.return_value = payload.replace(',84,0,0,1,', f',{x},0,1.7,1,').encode()
+            life.trace_summary(scene, audit, cast, trace, 16/9)
+            result = audit.data['runtime']['day_flight']
+            self.assertEqual(result['within24_samples'], count)
+            self.assertEqual(result['max_outside24_s'], 0. if count else .5)
+            self.assertEqual(result['clear_samples'], 0)
         trace.with_name.return_value.read_text.return_value = 'passed=1\nvisitCount=1\nvisitCrc32=12345679'
         with self.assertRaisesRegex(ValueError, 'visit CRC differs'):
             life.trace_summary(scene, audit, cast, trace, 16/9)

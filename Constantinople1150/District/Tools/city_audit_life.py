@@ -275,6 +275,10 @@ def trace_summary(scene, audit, cast, trace, aspect):
         return np.bincount(i[mask], minlength=len(frames))
 
     totals = np.bincount(i, minlength=len(frames))
+    # A close passer behind the camera and a distant sightline across a
+    # square answer different questions about a quiet stretch of street.
+    eyes = np.asarray([frame.eye for frame in frames])
+    nearby = count(np.linalg.norm(pos - eyes[i], axis=1) <= 24.)
     seen, submitted, extra = count(clear), count(in_frame), count(extension == 1)
     recent_clear, new = count(clear & (recent == 1)), count(clear & (extension == 1))
     displaced = count(clear & moved)
@@ -298,8 +302,11 @@ def trace_summary(scene, audit, cast, trace, aspect):
             n = int(sum(take))
             phase = ('night' if night else 'day') + ('_flight' if aerial else '_ground')
             span, start = no_candidates(frames, take, seen)
+            quiet, since = no_candidates(frames, take, nearby)
             results[phase] = dict(
                 samples=n, submitted_samples=int(np.count_nonzero(totals[take])),
+                within24_samples=int(np.count_nonzero(nearby[take])),
+                max_outside24_s=quiet, outside24_start_s=since,
                 framed_samples=int(np.count_nonzero(submitted[take])),
                 clear_samples=int(np.count_nonzero(seen[take])),
                 clear_and_recent_samples=int(np.count_nonzero(recent_clear[take])),
@@ -318,10 +325,13 @@ def trace_summary(scene, audit, cast, trace, aspect):
     audit.data['samples'] = [
         dict(t=frame.t, stop=frame.name, night=frame.night, flight=frame.flight,
              eye=frame.eye.tolist(), yaw_pitch_hfov=frame.angles, submitted=int(totals[k]),
-             in_frame=int(submitted[k]), clear=int(seen[k]), clear_recent=int(recent_clear[k]),
+             within24=int(nearby[k]), in_frame=int(submitted[k]), clear=int(seen[k]),
+             clear_recent=int(recent_clear[k]),
              clear_displaced=int(displaced[k]), extension=int(extra[k]), clear_extended=int(new[k]))
         for k, frame in enumerate(frames)]
     audit.note('Submitted components are range candidates. Clear samples test points against fixed geometry.')
+    audit.note('Within 24 m uses the 3D distance from the camera to the submitted position in any direction. '
+               'It includes actors behind walls.')
     audit.note('Displaced means over 2 cm in plan at successive recorded poses 0.05–0.8 s apart. '
                'Recent means WasRecentlyRendered(0.21), which can include other views.')
 
@@ -346,7 +356,9 @@ def show(data):
         print(f'{phase} · {row["clear_samples"]}/{row["samples"]} clear, '
               f'{row["displaced_clear_samples"]} with displacement, '
               f'{row["extension_clear_samples"]} with an extended actor, '
-              f'longest sampled empty span {row["max_empty_span_s"]} s')
+              f'longest sampled empty span {row["max_empty_span_s"]} s, '
+              f'{row["within24_samples"]}/{row["samples"]} within 24 m, '
+              f'longest gap beyond 24 m {row["max_outside24_s"]} s')
     for row in data.get('samples', []):
         if row['stop']:
             print(f'{row["t"]:.3f} s  {row["stop"]}  submitted {row["submitted"]}, '
