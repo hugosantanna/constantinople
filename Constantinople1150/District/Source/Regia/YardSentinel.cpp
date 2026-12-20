@@ -602,6 +602,7 @@ struct FAct
         Chamber=Strike?Ramp(P.Before,0.,Wind)*(1.-Ramp(P.Before,Wind,1.)):0.;
         Deliver=Strike?Ramp(P.Before,Wind,1.)*(1.-Ramp(P.After,.09,.96)):0.;
         Follow=Strike?Ramp(P.After,0.,.18)*(1.-Ramp(P.After,.18,.69)):0.;
+        Chamber*=P.StrokeWeight();Deliver*=P.StrokeWeight();Follow*=P.StrokeWeight();
         Drive=P.Action=="bash"?Ramp(P.Before,.08,1.)*(1.-Ramp(P.After,.05,.86)):0.;
         Cast=P.Action=="cast"?Ramp(P.Before,0.,.82)*(1.-Ramp(P.After,.08,.94)):0.;
         Reel=P.Action=="stagger"?Ramp(P.Progress,0.,.19)*(1.-Ramp(P.Progress,.27,.92)):0.;

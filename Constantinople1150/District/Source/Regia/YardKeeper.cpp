@@ -1315,9 +1315,39 @@ static double Knell(const FCritterPose& P,const FMotion& A)
     return 1.71*Sn(P.Time*3.87)+3.1*A.Shift+7.91*A.Recoil;
 }
 
+static FToll LiftFrom(const FToll& Start,const FToll& End,double Remaining)
+{
+    // The authored slam uses unwrapped angles. On the way back take the
+    // short rotation instead of sending the links round another revolution.
+    auto Close=[](double From,double To){return To+FMath::UnwindDegrees(From-To);};
+    FToll First=Start;
+    First.HandleYaw=Close(Start.HandleYaw,End.HandleYaw);
+    First.HandleLift=Close(Start.HandleLift,End.HandleLift);
+    First.ChainYaw=Close(Start.ChainYaw,End.ChainYaw);
+    First.ChainLift=Close(Start.ChainLift,End.ChainLift);
+    First.BellYaw=Close(Start.BellYaw,End.BellYaw);
+    First.BellLift=Close(Start.BellLift,End.BellLift);
+    return FToll::Mix(End,First,Remaining);
+}
+
+static double LipSide(const FCritterPose& P)
+{
+    return P.Action=="light"?Ease(P.Before,.33,1.)*(1.-Ease(P.After,.32,1.)):
+        P.Stop.Parried&&P.Stop.Stroke=="light"?1.-Ease(P.Stop.Age,.02,.18):0.;
+}
+
 static void Weapon(FYardCreature& C,const FCritterPose& P,const FMotion& A)
 {
-    const FToll At=Swing(P,A);
+    auto At=Swing(P,A);
+    double Tilt=Knell(P,A),Side=LipSide(P);
+    if(P.Carry>0.)
+    {
+        const auto& Prior=C.Outgoing();
+        const FMotion Start(Prior);
+        At=LiftFrom(Swing(Prior,Start),At,P.Carry);
+        Tilt=FMath::Lerp(Tilt,Knell(Prior,Start),P.Carry);
+        Side=FMath::Lerp(Side,LipSide(Prior),P.Carry);
+    }
     const T GripAt=At.Grip();
     Arm(C,A,1.,GripAt);
     Part(C,"KeeperHaft",GripAt,Haft);
@@ -1333,9 +1363,6 @@ static void Weapon(FYardCreature& C,const FCritterPose& P,const FMotion& A)
     }
     const T BronzeAt(At.Swing(),Pin+At.LinkAxis(6)*Pitch);
     Part(C,"KeeperBell",BronzeAt,Bell);
-    const double Tilt=Knell(P,A);
-    const double Side=P.Action=="light"?Ease(P.Before,.33,1.)*(1.-Ease(P.After,.32,1.)):
-        P.Stop.Parried&&P.Stop.Stroke=="light"?1.-Ease(P.Stop.Age,.02,.18):0.;
     const T TongueAt=T(Turn(-Side*90.,Tilt),{.0,.0,9.43})*BronzeAt;
     Part(C,"KeeperClapper",TongueAt,Clapper);
     C.Socket("weapon",BronzeAt.TransformPosition({.0,.0,29.31}));
@@ -1416,7 +1443,24 @@ bool YardCreatures::CheckKeeperGuard(FString& Report)
         Recovery=FMath::Max(Recovery,V::Dist(Settle.Hand,Rest.Hand)+V::Dist(Settle.Head(),Rest.Head()));
         ++Cases;
     }
-    const bool OK=Error<.01&&Change<.01&&Recovery<.01;
+    // Reproduce the interrupted slam. The old chain finishes past a
+    // full turn. Comparing its two endpoints cannot detect a long spin.
+    FCritterPose Slam;
+    Slam.Action="heavy";Slam.Gap=138.;Slam.Before=1.;Slam.After=.32;
+    const auto Low=Swing(Slam,FMotion(Slam));
+    FCritterPose Echo;
+    Echo.Action="cast";Echo.Gap=Slam.Gap;
+    const auto Rising=Swing(Echo,FMotion(Echo));
+    double Travel=0.;
+    auto Prior=Low.Head();
+    for(int32 I=0;I<=32;++I)
+    {
+        const auto Next=LiftFrom(Low,Rising,1.-Ease(I/32.)).Head();
+        Travel+=V::Dist(Prior,Next);
+        Prior=Next;
+    }
+    const bool OK=Error<.01&&Change<.01&&Recovery<.01&&Travel<1.5*V::Dist(Low.Head(),Rising.Head());
+    Report+=FString::Printf(TEXT("Keeper return %.2f cm over %.2f cm\n"),Travel,V::Dist(Low.Head(),Rising.Head()));
     Report+=FString::Printf(TEXT("%s Keeper contact poses=%d lip=%.2f change=%.2f rest=%.2f cm\n"),
         OK?TEXT("PASS"):TEXT("FAILED"),Cases,Error,Change,Recovery);
     return OK;

@@ -37,8 +37,20 @@ struct FCritterPose
     double Before=0.,After=0.; // Before reaches 1 at contact and stays. After 0 until contact, 1 at finish.
     double Guard=0.,Hit=0.,Down=0.; // smoothed guard 0..1, recent hit decays 1..0, death 0..1
     FCritterStop Stop;
+    FName Leaving;
+    double Carry=0.;
     bool Returning()const{return Stop.Parried&&Action=="stagger";}
-    FName SwingKind()const{return Returning()?Stop.Stroke:Action;}
+    FName SwingKind()const{return Returning()?Stop.Stroke:Leaving.IsNone()?Action:Leaving;}
+    double StrokeWeight()const{return Leaving.IsNone()?1.:Carry;}
+};
+
+// An outgoing pose survives a change of action for a fraction of a second.
+// Only the rig reads it. Hit pause freezes the transition on the same clock.
+struct FCritterTransition
+{
+    FCritterPose Last,From;
+    bool Active=false;
+    void Step(FCritterPose& P,bool Bell,bool Cut);
 };
 
 struct FYardCreature
@@ -52,7 +64,9 @@ struct FYardCreature
         const FCritterStop& Stop=FCritterStop{});
     void Release();
     int32 Count() const {return Pieces.Num();}
+    const FCritterPose& Outgoing()const{return Transition.From;}
 private:
+    FCritterTransition Transition;
     TMap<FName,TWeakObjectPtr<UProceduralMeshComponent>> Pieces;
     TWeakObjectPtr<APassers> Owner;
     TWeakObjectPtr<UPointLightComponent> Fill;

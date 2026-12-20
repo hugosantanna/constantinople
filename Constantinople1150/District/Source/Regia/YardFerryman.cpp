@@ -632,7 +632,7 @@ static void Pose(FYardCreature& C,const FCritterPose& P)
     const double Move=P.Move*Life;
     const bool Heavy=P.SwingKind()=="heavy",Bash=P.Action=="bash",Cast=P.Action=="cast";
     const bool Attacking=Heavy||Bash||Cast||P.SwingKind()=="light";
-    const double Tension=Attacking?Life:0.;
+    const double Tension=Attacking?Life*P.StrokeWeight():0.;
     const double Wind=Tension*Ramp(P.Before,.0,.47)*(1.-Ramp(P.Before,.5,.92));
     const double Lunge=Tension*Ramp(P.Before,.48,.974)*(1.-Ramp(P.After,.036,.62));
     const double Return=Tension*Ramp(P.After,.07,.4)*(1.-Ramp(P.After,.43,1.));

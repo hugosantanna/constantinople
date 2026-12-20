@@ -19,6 +19,34 @@ bool FDelve::Verify(FString& Report)
         if(!Good){Pass=false;Report+=TEXT("FAILED vault ")+What+TEXT("\n");}
     };
     Expect(YardCreatures::CheckKeeperGuard(Report),TEXT("the Keeper's bell meets and leaves a raised guard"));
+    {
+        FCritterTransition Arm;
+        FCritterPose Swing;
+        Swing.Action="heavy";Swing.Progress=.78;Swing.Before=1.;Swing.After=.32;Swing.Time=4.;
+        Arm.Step(Swing,false,true);
+        FCritterPose Reel;
+        Reel.Action="stagger";Reel.Time=4.+1./30.;
+        Arm.Step(Reel,false,false);
+        Expect(Reel.Action=="stagger"&&Reel.SwingKind()=="heavy"&&Reel.Carry>.8&&Reel.After==.32,
+            TEXT("stagger still holds the departing mace"));
+        const double Weight=Reel.Carry;
+        Reel=FCritterPose{};Reel.Action="stagger";Reel.Time=4.+1./30.;
+        Arm.Step(Reel,false,false);
+        Expect(Reel.Carry==Weight,TEXT("hit pause holds the returning arm"));
+        Reel=FCritterPose{};Reel.Action="stagger";Reel.Time=4.16;
+        Arm.Step(Reel,false,false);
+        Expect(!Arm.Active&&Reel.Carry==0&&Reel.SwingKind()=="stagger",TEXT("ordinary recovery returns to the reel"));
+        Swing.Action="cast";
+        Arm.Step(Swing,true,true);
+        FCritterPose Again;
+        Again.Action="cast";Again.Time=4.02;
+        Arm.Step(Again,true,false);
+        Expect(Again.Carry>.9&&Arm.From.Progress==.78&&Again.Before==0.,
+            TEXT("a second toll lifts out of the first even on a recast"));
+        Again=FCritterPose{};Again.Action="down";Again.Time=.02;
+        Arm.Step(Again,true,true);
+        Expect(!Arm.Active&&Again.Carry==0.,TEXT("a new run has no old motion"));
+    }
     FYard Game;
     Game.TestOnly=true;
     FDelve D(Game);

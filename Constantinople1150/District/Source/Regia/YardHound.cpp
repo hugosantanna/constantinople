@@ -656,6 +656,7 @@ struct FMotion
         Look=Sn(.98*Time+.51*Sn(Time*2.04))*Live;
         Heavy=P.SwingKind()=="heavy"?Live:0.;
         Bite=P.SwingKind()=="light"||P.Action=="bash"?Live:Heavy;
+        Heavy*=P.StrokeWeight();Bite*=P.StrokeWeight();
         Fire=P.Action=="cast"?Live:0.;
         const double Before=P.Before,After=P.After,Beat=Before+After;
         const double Stop=P.Stop.Weight();
@@ -667,6 +668,7 @@ struct FMotion
         Guard=P.Guard*Live;
         Hurt=FMath::Max(P.Hit,P.Action=="stagger"?1.-Ease(P.Progress,.09,.92):0.)*Live;
         if(P.Returning())Hurt*=Ease(P.Stop.Age,.024,.159);
+        if(!P.Leaving.IsNone())Hurt*=1.-P.Carry;
         Flinch=(P.Action=="stagger"?Arc(P.Progress,.13,.4,.43,.93):0.)*Live;
         Evade=(P.Action=="dodge"?Arc(P.Progress,0.,.32,.53,1.):0.)*Live;
         Load=(Bite+Fire)*Arc(Before,.0,.37,.41,.78);

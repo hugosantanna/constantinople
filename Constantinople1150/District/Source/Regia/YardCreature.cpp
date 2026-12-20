@@ -77,6 +77,34 @@ void FYardCreature::Release()
     Species=NAME_None;LastTime=-1.;Walk=Gait=Brace=0.;
 }
 
+void FCritterTransition::Step(FCritterPose& P,bool Bell,bool Cut)
+{
+    // The second toll can follow another cast or a slam before the
+    // Keeper's chain has settled. The action name alone misses a recast.
+    const bool Changed=Last.Action!=P.Action||P.Progress+.0001<Last.Progress;
+    if(Cut||Changed)
+    {
+        const bool Striking=Last.Action=="heavy"||Last.Action=="light"||(Bell&&Last.Action=="cast");
+        const bool Interrupt=P.Action=="stagger"||P.Action=="down"||(Bell&&P.Action=="cast");
+        Active=!Cut&&Striking&&Interrupt&&!P.Returning();
+        if(Active)From=Last;
+    }
+    Last=P;
+    if(!Active)return;
+    const double Age=P.Time-From.Time;
+    const double Span=Bell?.178:.145;
+    if(Age<0.||Age>=Span){Active=false;return;}
+    P.Carry=1.-FMath::SmoothStep(0.,Span,Age);
+    if(!Bell)
+    {
+        P.Leaving=From.Action;
+        P.Before=From.Before;P.After=From.After;
+        P.Stop=From.Stop;
+        P.Gap=FMath::Lerp(P.Gap,From.Gap,P.Carry);
+        P.Hit*=1.-P.Carry;
+    }
+}
+
 void FYardCreature::Update(APassers& Cast,FName Which,const FYardFighter& F,double Range,float Dt,
     TMap<FName,FVector>& Output,const FCritterStop& Stop)
 {
@@ -128,6 +156,8 @@ void FYardCreature::Update(APassers& Cast,FName Which,const FYardFighter& F,doub
     P.Stride=Gait;P.Move=Walk;P.Guard=Brace;
     P.Forward=FMath::Clamp(F.Forward/FMath::Max(P.Speed,1.),-1.,1.);
     P.Strafe=FMath::Clamp(F.Strafe/FMath::Max(P.Speed,1.),-1.,1.);
+    if(Which=="keeper"||Which=="sentinel"||Which=="ferryman"||Which=="hound")
+        Transition.Step(P,Which=="keeper",Cut);
 
     Root=FTransform(FRotator(0.,F.Yaw,0.),F.Feet);
     Output.Reset();Markers=&Output;
