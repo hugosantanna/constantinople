@@ -167,6 +167,8 @@ class CatalogueTests(unittest.TestCase):
                 cat.plan(SYSTEM, rows, **filters)
         with self.assertRaises(ValueError):
             cat.plan(SYSTEM, [dict(rows[0], frame=i) for i in range(257)])
+        with self.assertRaisesRegex(ValueError, "sampled frames"):
+            cat.plan(SYSTEM, [dict(rows[0], frame=575, piece={})])
         stops = [dict(stop=STOP), dict(stop=STOP), dict(stop=dict(STOP, route="Other"))]
         for lang in cat.LANGS:
             self.assertEqual(cat.route_plan(stops, lang, ["Flight"]), [dict(route="Flight", samples=[STOP[lang]])])
@@ -192,6 +194,7 @@ class CatalogueTests(unittest.TestCase):
                 for path, bad in [(system, dict(SYSTEM, families=SYSTEM["families"] * 2)),
                                   (system, dict(SYSTEM, families=[dict(id="other")])),
                                   (system, dict(SYSTEM, shots={"Check": 576})),
+                                  (system, dict(SYSTEM, shots={**SYSTEM["shots"], "TestSteps": 12})),
                                   (screens, []), (screens, [SCREEN, SCREEN]),
                                   (journeys, [tour, tour]), (journeys, [dict(tour, steps=pair * 2)]),
                                   (journeys, [dict(tour, steps=[pair[0], dict(pair[1], screen="old")])]),
@@ -362,6 +365,70 @@ class CommandTests(AtlasFixture):
                     self.assertEqual(args[args.index(key) + 1], value)
                 self.assertEqual("-Portuguese" in args, lang == "pt-BR")
 
+    def bake(self, route, labels):
+        marks = [[label, 1, 2, 3, 0., 0., .8, True, False] for label in labels]
+        cat.save(self.root / (route + ".json"), {"stops": marks})
+        return marks
+
+    def test_baked_walk_preflight_before_either_language(self):
+        args = ["--baked", str(self.root), "--json"]
+        self.assertFalse(json.loads(self.cli("check", *args, ok=False))["ok"])
+        labels = ["Bakery", "Vault", "Dusk", "Clear"]
+        self.bake("Flight", labels)
+        self.assertEqual(json.loads(self.cli("check", *args))["baked"], dict(routes=1, samples=2))
+        self.bake("Flight", ["Bakery", "Dusk", "Vault", "Clear"])
+        self.assertIn("pt-BR", json.loads(self.cli("check", *args, ok=False))["error"])
+        cat.save(self.root / "RegiaBuild.json", self.stamp)
+        with patch.object(rec, "walk") as walk:
+            self.cli("walk", "--windows", str(self.root), "--route-folder", str(self.root),
+                     "--lang", "en", "pt-BR", ok=False)
+            walk.assert_not_called()
+        self.bake("Flight", labels)
+        self.cli("check", *args)
+
+    def test_baked_names_and_action_stops(self):
+        def check(route, sample):
+            return cat.check_baked(self.root, {"en": [dict(route=route, samples=[sample])]})
+
+        self.bake("BreadTrade", ["Street", "Counter", "Inspect", "Relight", "Return"])
+        check("BreadTrade", "Carrying")
+        with self.assertRaisesRegex(ValueError, "Counter"):
+            check("BreadTrade", "Counter")
+        actions = ["Rings", "UseDoor", "UseNorth", "UseSouth", "UseStone", "Stones", "UseExit", "Street"]
+        self.bake("CisternViews", actions)
+        check("CisternViews", "Stones")
+        self.bake("CisternViews", [a for a in actions if a != "UseStone"])
+        with self.assertRaisesRegex(ValueError, "UseStone"):
+            check("CisternViews", "Stones")
+        marks = self.bake("TrackViews", ["Approach", "_Away", "Return"])
+        check("TrackViews", "Return")
+        for key in ("_Away", "return", "missing"):
+            with self.subTest(sample=key), self.assertRaises(ValueError):
+                check("TrackViews", key)
+        a = marks[0]
+        for bad in ([], [a, ["approach", *a[1:]]], [a[:6]], [["CON", *a[1:]]],
+                    [[a[0], float("nan"), *a[2:]]], [[*a[:7], 1, False]], [[*a, 77., True]]):
+            cat.save(self.root / "TrackViews.json", {"stops": bad})
+            with self.subTest(stops=bad), self.assertRaises(ValueError):
+                check("TrackViews", "Approach")
+        for route in ("../TrackViews", "trackviews"):
+            with self.assertRaises(ValueError):
+                check(route, "Approach")
+
+    def test_walk_resume_and_fixed_views(self):
+        job = {"en": [dict(route="GroveHours", samples=["Patrol"])]}
+        resume = (None, {("regia", "en", "GroveHours", "Patrol")})
+        result = cat.check_baked(self.root, job, resume=resume, variants=["regia"])
+        self.assertEqual(result["routes"], 0)
+        with self.assertRaisesRegex(ValueError, "GroveHours"):
+            cat.check_baked(self.root, job, resume=resume, variants=["regia", "lapis"])
+        mark = self.bake("GroveHours", ["Patrol"])[0]
+        cat.check_baked(self.root, job)
+        mark[7] = False
+        cat.save(self.root / "GroveHours.json", dict(stops=[mark]))
+        with self.assertRaisesRegex(ValueError, "fixed camera"):
+            cat.check_baked(self.root, job)
+
     def test_select_only_requested_scenes_before_dispatch(self):
         (self.root / "dummy").mkdir()
         cat.save(self.root / "dummy/RegiaBuild.json", self.stamp)
@@ -375,7 +442,8 @@ class CommandTests(AtlasFixture):
             jobs, args, _ = capture.call_args.args
             self.assertEqual(jobs, [dict(shot="TestPause", frames=576, samples=[12])])
             self.assertEqual(args.lang, ["pt-BR"])
-            self.cli("walk", *windows, "--route", "Flight", "--lang", "en", "pt-BR")
+            self.bake("Flight", ["Bakery", "Vault", "Dusk", "Clear"])
+            self.cli("walk", *windows, "--route-folder", str(self.root), "--route", "Flight", "--lang", "en", "pt-BR")
             self.assertEqual([(call.args[2], call.args[0]) for call in walk.call_args_list],
                              [(lang, [dict(route="Flight", samples=[STOP[lang]])]) for lang in cat.LANGS])
             cat.save(self.root / "dummy/RegiaBuild.json", dict(self.stamp, level="FirstHill"))

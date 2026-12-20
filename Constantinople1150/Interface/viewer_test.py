@@ -143,6 +143,12 @@ def main():
             check("python -B atlas.py" in handoff and "--variant regia --lang en" in handoff, "Missing replay command")
         if "Guide.cpp" in active["sources"]:
             check("galata_guide.py" in handoff and "Guide.cpp" in handoff, "Missing print owner")
+        if active.get("map_fields"):
+            check("hill_overrides." + args.screen in handoff, "Missing First Hill edit location")
+        for name in active["sources"]:
+            generator = data.get("generators", {}).get(name)
+            if generator:
+                check("Tools/" + generator in handoff and name not in handoff.splitlines(), "Missing generator owner")
         page.click("#detailLang [data-lang='pt-BR']")
         check(not page.input_value("#memo"), "Note leaked between languages")
         page.click("#detailLang [data-lang='en']")

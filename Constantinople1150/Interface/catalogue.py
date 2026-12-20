@@ -164,7 +164,7 @@ def catalogue():
     require(dirs == set(families), f"Check screen families {sorted(dirs ^ set(families))}")
     runner = (TOOLS / "Yard.ps1").read_text("utf-8-sig").split("[string]$Shot=", 1)[0]
     for shot, frames in system["shots"].items():
-        require(re.fullmatch("[A-Za-z0-9]+", shot) and f"'{shot}'" in runner and shot != "Check"
+        require(re.fullmatch("[A-Za-z0-9]+", shot) and f"'{shot}'" in runner and shot not in ("Check", "TestSteps")
                 and type(frames) is int and 1 <= frames <= 5400, f"Invalid Yard route {shot}")
     seen = set()
     rows = []
@@ -200,6 +200,7 @@ def catalogue():
         system["pieces"] = [item["id"] for item in objects]
     from steps import attach
     attach(HERE / "Rehearsals", SOURCE, system, rows)
+    require(not system["rehearsals"] or "'TestSteps'" in runner, "Register TestSteps in Yard.ps1")
     system["journeys"] = read(HERE / "journeys.json")
     check_journeys(system["journeys"], seen)
     variants = {}
@@ -211,6 +212,83 @@ def catalogue():
     require("regia" in variants, "Missing Regia reference variant")
     check_native(variants["regia"])
     return system, rows, {"regia": variants.pop("regia"), **variants}
+
+
+def baked_labels(route, path, fixed):
+    """Check the same input contract as InterfaceWalk.ps1 before the first launch."""
+    def valid(key):
+        return (isinstance(key, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,80}", key)
+                and not re.fullmatch(r"CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]", key, re.I))
+
+    require(valid(route) and path and path.is_file() and not path.is_symlink()
+            and path.stat().st_size <= 1048576, f"Missing or unsafe baked route {route}.json")
+    data = read(path)
+    marks = data.get("stops") if isinstance(data, dict) else None
+    require(isinstance(marks, list) and marks, f"Expected camera stops in {route}.json")
+    labels, seen = [], set()
+    for i, mark in enumerate(marks):
+        require(isinstance(mark, list) and len(mark) in (9, 10, 11)
+                and valid(mark[0]) and mark[0].lower() not in seen
+                and all(type(n) in (int, float) and -float("inf") < n < float("inf")
+                        for n in mark[1:7] + mark[9:10])
+                and all(type(flag) is bool for flag in mark[7:9] + mark[10:])
+                and (len(mark) < 11 or not mark[10] or mark[8]),
+                f"Invalid or repeated stop {i + 1} in {route}.json")
+        require(not fixed or mark[7], f"Expected a fixed camera for {route}/{mark[0]}")
+        labels.append(mark[0])
+        seen.add(mark[0].lower())
+    return labels
+
+
+def check_baked(folder, plans, *, resume=False, variants=()):
+    """Preflight each distinct pending walk once, including locale-specific stops."""
+    wanted = defaultdict(dict)
+    for lang, jobs in plans.items():
+        for job in jobs:
+            route, samples = job["route"], job["samples"]
+            if resume and variants and all((v, lang, route, s) in resume[1] for v in variants for s in samples):
+                continue
+            wanted[route][lang] = samples
+    files = {p.name: p for p in folder.iterdir() if p.suffix == ".json"} if wanted else {}
+    runner = (TOOLS / "InterfaceWalk.ps1").read_text("utf-8-sig")
+    mode = (SOURCE / "DistrictMode.cpp").read_text("utf-8-sig")
+    fixed = re.search(r"bool\s+ArchitecturalView\([^{]+\{([^}]*)\}", mode)
+    require(fixed, "Check the native architectural camera routes in DistrictMode.cpp")
+    cameras = set(re.findall(r'Route\s*==\s*TEXT\("(\w+)"\)', fixed[1]))
+    # Event shots have their own names between camera stops. Read the literal
+    # allow lists from the launcher and verify the native emitters still agree.
+    emitters = {"BreadTrade": "TradeReview", "MarketDay": "PotteryReview",
+                "QuayTrade": "PotteryReview", "SeaDrop": "WaterReview"}
+    total = 0
+    for route, requests in wanted.items():
+        labels = baked_labels(route, files.get(route + ".json"), route in cameras)
+        available = {key for key in labels if not key.startswith("_")}
+        if route in emitters:
+            if route == "BreadTrade":
+                require(len(labels) == 5, "TradeReview requires five camera stops in BreadTrade.json")
+            branch = re.search(r"(?m)^\s*'" + route + r"'\s*\{([^}]+)\}", runner)
+            require(branch, f"Check the {route} shot list in InterfaceWalk.ps1")
+            available = set(re.findall(r"'([\w-]+)'", branch[1]))
+            code = (SOURCE / (emitters[route] + ".cpp")).read_text("utf-8-sig")
+            code = re.sub(r"//[^\n]*|/\*.*?\*/", "", code, flags=re.S)
+            calls = " ".join(re.findall(r"\b(?:Advance|Next)\(([^;]+)\);", code))
+            native = set(re.findall(r'TEXT\("([A-Za-z0-9][\w-]*)"\)', calls))
+            native.update(re.findall(r'TEXT\("([\w-]+)\.png"\)', code))
+            require(available == native, f"Check {route} event shots {sorted(available ^ native)}")
+        if route == "CisternViews":
+            # UseStone opens the Stones text and is required even without a card.
+            actions = iter(labels)
+            for key in ("UseDoor", "UseNorth", "UseSouth", "UseStone", "Stones", "UseExit", "Street"):
+                require(key in actions, f"Missing or out of order {key} in CisternViews.json")
+        for lang, samples in requests.items():
+            if route == "Flight":
+                # Flight.cpp fixes language by leg and sends 1 and 3 to Saved/Views.
+                require(len(labels) == 4, "Expected four camera stops in Flight.json")
+                available = {labels[2 if lang == "pt-BR" else 0]}
+            missing = sorted(set(samples) - available)
+            require(not missing, f"Unknown {lang} shots {missing} for {route}.json")
+            total += len(samples)
+    return dict(routes=len(wanted), samples=total)
 
 
 def route_plan(rows, lang, routes=None):
@@ -242,6 +320,7 @@ def plan(system, rows, *, area=None, shots=None, ids=None):
     jobs = []
     for shot, selected in groups.items():
         job = {"shot": shot, "frames": system["shots"][shot], "samples": sorted(selected)}
+        require(0 <= min(selected) and max(selected) < job["frames"], f"Check sampled frames in {shot}")
         if shot in system.get("rehearsals", {}):
             job["steps"] = system["rehearsals"][shot]["steps"]
         jobs.append(job)

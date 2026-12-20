@@ -76,6 +76,9 @@ def select(policy, current, rows, tours, stops, *, verify=False):
     visible_rows = [dict(r, **(overrides.get(r["id"], {}) if hill else {})) for r in rows if visible(r)]
     ids = {r["id"] for r in visible_rows}
     if hill:
+        for row in visible_rows:
+            if row["id"] in overrides:
+                row["map_fields"] = sorted(overrides[row["id"]])
         if verify:
             require(set(overrides) <= ids, "Override references a hidden district screen")
         require(all(row["shot"] != "TestCampaign" or row["frame"] < 1890 for row in visible_rows),

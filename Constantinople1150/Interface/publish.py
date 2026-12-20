@@ -13,6 +13,7 @@ import zipfile
 from catalogue import HERE, ROOT, DISTRICT, WORK, LANGS, require, save, digest, read, exposures
 from rehearsal import safe_name, safe_path, TAKES, collect
 import artwork
+import sourcebook
 
 
 def embed(data):
@@ -105,7 +106,6 @@ def build(args, system, rows, variants):
     context = None
     if getattr(args, "source", False):
         import hashlib
-        import sourcebook
         book, payload = sourcebook.prepare(ROOT, level=system.get("level", "HagiaSophia"))
         sourcebook.finish(payload)
         sourcebook.check_sources(ROOT, book)
@@ -137,7 +137,7 @@ def build(args, system, rows, variants):
             embedded.append(use)
     data = {"system": system, "rows": rows, "variants": variants, "size": list(args.size),
             "coverage": coverage, "expected": expected, "fonts": embedded, "art": references,
-            "sourcebook": context, "peers": sorted(peers),
+            "sourcebook": context, "peers": sorted(peers), "generators": sourcebook.OWNERS,
             "format": "WebP preview" if encoder else "Original PNG"}
     template = HERE / "Viewer"
     html = (template / "index.html").read_text("utf-8")

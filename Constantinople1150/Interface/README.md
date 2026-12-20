@@ -30,6 +30,8 @@ python -B atlas.py build --map first-hill --edition HillReview --source --zip
 python -B sourcebook.py --map first-hill --journey first-hill-walk --out HillWalk --zip
 ```
 
+Before recording, run `python -B atlas.py check --map first-hill --baked --json` or substitute `district`. The optional `--baked` check matches both languages against `District/Saved/DistrictReview/*.json`. Use `--baked <folder>` to check a different route bake. The `walk` command checks pending routes and languages before its first launch. These checks cover camera stops and action names. A native run still verifies timing and appearance.
+
 Building a review without captures gives you the design, implementation links and open checks. Use `--strict` on a populated review to require Regia captures in both languages, or `--require-all` for all alternatives too. The [map rules](maps.json) select shared screens, map-specific recordings, journeys and changes to their instructions.
 
 ## Review in a few minutes
