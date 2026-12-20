@@ -18,6 +18,10 @@
     "pause-quit-chapter"
   ],
   "hill_only_shots": [
+    "TestVaultDoor",
+    "TestVault",
+    "VaultPack",
+    "VaultSolo",
     "Steps-first-hill",
     "Steps-waterworks"
   ],
@@ -55,6 +59,7 @@
     "galata-harbour"
   ],
   "hill_only_journeys": [
+    "first-hill-vault",
     "first-hill-trial",
     "first-hill-walk",
     "first-hill-reservoir"
@@ -63,7 +68,7 @@
     "city-first-steps": {
       "title": "The first street controls",
       "pt": "Primeiros controles na rua",
-      "open": "Run TestInterface on First Hill for the opening street controls. Returning visitors normally start at the Mangana pier."
+      "open": "Run TestInterface on First Hill for the archived visitor controls. Residents begin upstairs in Vines Lane."
     },
     "city-quest-map": {
       "title": "The well on First Hill",

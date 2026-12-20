@@ -109,6 +109,9 @@ void FRegiaPause::Close(ADistrictMode& Mode,AVisitor& Visitor,APlayerController&
     PausedWorld=Open=Dragging=false;
     AwaitRelease=true;
     RegiaPause::Cursor(PC,PreviousCursor);
+    // The city pause layer may have installed GameOnly for a controller.
+    // Reinstall the vault's shared mouse and stick mode on the next tick.
+    if(Mode.Yard&&Mode.Yard->Vault)Mode.Yard->Cursor=false;
     Mode.bSkipMouse=true;
     // Consume the click or face button that dismissed the overlay. The
     // underlying conversation or fighter must never see it as an action.

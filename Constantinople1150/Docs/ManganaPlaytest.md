@@ -1,5 +1,7 @@
 # Mangana combat and exploration baseline
 
+For the new combat prototype use the [Bell Vault playtest](BellVault.md). The older comparisons below preserve the duel controls and the city survey at their original revision.
+
 Companion to [The first descent](ManganaExpeditions.md). The tested executable is **Unreal First Hill development `ae0f1855ffad6b2174c51743ba82f4931674ebbc`**, built 20 December 2026. It predates the new brief, the later torch adjustment and the latest development menu. It contains training, hunts, the old quest prompts and the public crypt. The proposed house loop, generated floors and mounted travel are unbuilt.
 
 ## Fight test card

@@ -1,5 +1,313 @@
 [
   {
+    "id": "vault-loft",
+    "title": "Vines Lane loft",
+    "pt": "Sótão da Rua das Videiras",
+    "purpose": "Find the crypt from the resident’s home without opening a journal.",
+    "open": "Start First Hill as a resident. Stand near the bed.",
+    "check": "The small bell and the Y shortcut leave the landing visible. Move toward the stair rail to drop the hint.",
+    "sources": [
+      "DelveDoor.cpp",
+      "DelveHUD.cpp",
+      "DistrictMode.cpp",
+      "Grove.cpp"
+    ],
+    "shot": "TestVaultDoor",
+    "frame": 2
+  },
+  {
+    "id": "vault-approach",
+    "title": "The cypresses",
+    "pt": "Os ciprestes",
+    "purpose": "Read the distance to the crypt from the grove.",
+    "open": "Press Y near the bed. Wait for the fade.",
+    "check": "Metres replace the shortcut. Keep the doorway in view as you approach.",
+    "sources": [
+      "DelveDoor.cpp",
+      "DelveHUD.cpp",
+      "DistrictMode.cpp",
+      "Grove.cpp"
+    ],
+    "shot": "TestVaultDoor",
+    "frame": 20
+  },
+  {
+    "id": "vault-door",
+    "title": "The crypt threshold",
+    "pt": "Entrada da cripta",
+    "purpose": "Enter the practice vault from the same street by day or night.",
+    "open": "Walk to the porch. Stop when the distance changes to E / A.",
+    "check": "The distance gives way to one prompt. E or the bottom face button begins practice. Walking away must dismiss the prompt.",
+    "sources": [
+      "DelveDoor.cpp",
+      "DelveHUD.cpp",
+      "DistrictMode.cpp",
+      "Grove.cpp"
+    ],
+    "shot": "TestVaultDoor",
+    "frame": 78
+  },
+  {
+    "id": "vault-brief",
+    "title": "Passage briefing",
+    "pt": "Preparação da incursão",
+    "purpose": "See the risk, current weapon and three bound spells before committing.",
+    "open": "Press E on the porch or launch the Bell Vault directly.",
+    "check": "The iron warning, language switch, Begin and City fit on the card. Clicking the arrows changes the item and the three spells together.",
+    "sources": [
+      "DelveHUD.cpp",
+      "DelveStage.cpp",
+      "Delve.cpp"
+    ],
+    "shot": "TestVault",
+    "frame": 0
+  },
+  {
+    "id": "vault-longsword",
+    "title": "Two-handed loadout",
+    "pt": "Espada de duas mãos",
+    "purpose": "Recognise a two-handed melee build and its skills.",
+    "open": "From the sword, press Right twice.",
+    "check": "The shield is gone. The weapon icon, name, three spell costs and held model match.",
+    "sources": [
+      "DelveHUD.cpp",
+      "DelveStage.cpp",
+      "Delve.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "TestVault",
+    "frame": 12
+  },
+  {
+    "id": "vault-keys",
+    "title": "Combat controls",
+    "pt": "Controles de combate",
+    "purpose": "Find movement, attack, defence, zoom and tuning without a fight running.",
+    "open": "Use F1 or View. Press again to resume.",
+    "check": "The D-pad shows three distinct spell directions. Check controller and keyboard instructions down to the last row.",
+    "sources": [
+      "DelveHUD.cpp",
+      "DelveStage.cpp",
+      "Delve.cpp"
+    ],
+    "shot": "TestVault",
+    "frame": 20
+  },
+  {
+    "id": "vault-solo",
+    "title": "Keeper practice",
+    "pt": "Treino com a Guardiã",
+    "purpose": "Study one opponent with the controller.",
+    "open": "Close controls. Switch once with D-pad down.",
+    "check": "The card uses gamepad bindings and describes a single opponent. The right shoulder should select the next weapon before starting.",
+    "sources": [
+      "DelveHUD.cpp",
+      "DelveStage.cpp",
+      "Delve.cpp"
+    ],
+    "shot": "TestVault",
+    "frame": 39
+  },
+  {
+    "id": "vault-pack",
+    "title": "Crowd practice",
+    "pt": "Treino contra um grupo",
+    "purpose": "Try the same weapon against eight enemies.",
+    "open": "From the Keeper, press Tab.",
+    "check": "The controller hints give way to keys. Changing mode leaves the chosen weapon alone.",
+    "sources": [
+      "DelveHUD.cpp",
+      "DelveStage.cpp",
+      "Delve.cpp"
+    ],
+    "shot": "TestVault",
+    "frame": 47
+  },
+  {
+    "id": "vault-tune",
+    "title": "Live combat tuning",
+    "pt": "Ajustes de combate",
+    "purpose": "Change the timing and impact of an attack, then resume the same run.",
+    "open": "Return to Passage with Tab. Press F2 or L3. Increase attack speed once.",
+    "check": "The selected row reads 105%. Change a few values, reset with R, then resume. No enemy should move while this panel is open.",
+    "sources": [
+      "DelveTuning.cpp",
+      "DelveStage.cpp",
+      "Delve.cpp",
+      "PauseMenu.cpp"
+    ],
+    "shot": "TestVault",
+    "frame": 58
+  },
+  {
+    "id": "vault-cleave",
+    "title": "Several hits in one sweep",
+    "pt": "Vários alvos em um golpe",
+    "purpose": "Read damage over moving bodies and a warning on the floor.",
+    "open": "In Passage, press F. Take the longsword into the first two hounds and swing through them.",
+    "check": "Numbers should rise from the impact, separate cleanly and leave the next attack warning legible. Compare with critical-only numbers in F2.",
+    "sources": [
+      "DelveHUD.cpp",
+      "DelveMarks.cpp",
+      "DelveFX.cpp",
+      "DelveStrike.cpp",
+      "DelvePlayer.cpp"
+    ],
+    "shot": "TestVault",
+    "frame": 97
+  },
+  {
+    "id": "vault-guard",
+    "title": "Breaking guard",
+    "pt": "Quebra de guarda",
+    "purpose": "Separate a critical hit from an opening in the enemy’s defence.",
+    "open": "Use the last strike of a chain or a heavy swing against the sentinel.",
+    "check": "Read the break callout separately from the gold critical damage. Check the combo and cooldowns near the edges.",
+    "sources": [
+      "DelveHUD.cpp",
+      "DelveMarks.cpp",
+      "DelveFX.cpp",
+      "DelveStrike.cpp",
+      "DelvePlayer.cpp"
+    ],
+    "shot": "TestVault",
+    "frame": 142
+  },
+  {
+    "id": "vault-extraction",
+    "title": "A choice at the bell",
+    "pt": "Escolha junto ao sino",
+    "purpose": "Decide between extracting one iron and risking it for a second.",
+    "open": "Clear the five enemies. Walk up to the bell on the right.",
+    "check": "The lit floor signs match the two cards. The bell action becomes available only in reach. Verify the other side in a second run.",
+    "sources": [
+      "DelveHUD.cpp",
+      "DelveStage.cpp",
+      "Delve.cpp",
+      "DelveMarks.cpp"
+    ],
+    "shot": "TestVault",
+    "frame": 313
+  },
+  {
+    "id": "vault-keeper",
+    "title": "The Bell Keeper",
+    "pt": "A Guardiã do Sino",
+    "purpose": "Fight the Keeper without losing track of the remaining stake.",
+    "open": "Press F or Y at the bell. Switch to the steep view with C or R3.",
+    "check": "The boss health bar replaces the foe count. Check for a clear gap between the bar and the combat labels below it.",
+    "sources": [
+      "DelveHUD.cpp",
+      "DelveMarks.cpp",
+      "DelveFX.cpp",
+      "DelveStrike.cpp",
+      "DelvePlayer.cpp",
+      "DelveEnemies.cpp"
+    ],
+    "shot": "TestVault",
+    "frame": 425
+  },
+  {
+    "id": "vault-outcome",
+    "title": "The iron won",
+    "pt": "O ferro conquistado",
+    "purpose": "Read the outcome and start again with another build.",
+    "open": "Defeat the Keeper after ringing the bell.",
+    "check": "The result includes both pieces of iron and explains practice rewards. Retry starts a fresh fight and B returns to the street.",
+    "sources": [
+      "DelveHUD.cpp",
+      "DelveStage.cpp",
+      "Delve.cpp"
+    ],
+    "shot": "TestVault",
+    "frame": 680
+  },
+  {
+    "id": "vault-frost",
+    "title": "Frost staff in a crowd",
+    "pt": "Cajado de gelo contra um grupo",
+    "purpose": "Check spell legibility against a large group.",
+    "open": "Choose Pack, select the frost staff and begin. Use an area spell as the hounds close.",
+    "check": "Check the impact colour, cooldown, mana cost and number placement. Watch enemies outside the area for incorrect hit feedback.",
+    "sources": [
+      "DelveHUD.cpp",
+      "DelveMarks.cpp",
+      "DelveFX.cpp",
+      "DelveStrike.cpp",
+      "DelvePlayer.cpp",
+      "DelveEnemies.cpp"
+    ],
+    "shot": "VaultPack",
+    "frame": 98
+  },
+  {
+    "id": "vault-bow",
+    "title": "Kiting the Keeper",
+    "pt": "Arco contra a Guardiã",
+    "purpose": "Track a single moving opponent at range.",
+    "open": "Choose Solo, select the bow and begin. Move across the Keeper’s line while firing.",
+    "check": "The focused target and projectile trace stay visible while strafing. Compare a normal arrow with the heavy volley.",
+    "sources": [
+      "DelveHUD.cpp",
+      "DelveMarks.cpp",
+      "DelveFX.cpp",
+      "DelveStrike.cpp",
+      "DelvePlayer.cpp",
+      "DelveStage.cpp"
+    ],
+    "shot": "VaultSolo",
+    "frame": 84
+  },
+  {
+    "id": "vault-pause",
+    "title": "Pause in the vault",
+    "pt": "Pausa na cripta",
+    "purpose": "Reach the city’s controls and mouse settings during a fight.",
+    "open": "Press Esc or Menu while fighting. Use Resume to return.",
+    "check": "The scene identifies the Bell Vault. Restoring play should recover the pointer after gamepad navigation.",
+    "sources": [
+      "PauseMenu.cpp",
+      "PauseDraw.cpp",
+      "DelveDoor.cpp",
+      "DelveStage.cpp"
+    ],
+    "shot": "TestVaultDoor",
+    "frame": 168
+  },
+  {
+    "id": "vault-pad",
+    "title": "Gamepad re-entry",
+    "pt": "Retorno com controle",
+    "purpose": "Enter a fresh practice room from the same doorstep.",
+    "open": "Leave with B on the keyboard. Press gamepad A outside the door.",
+    "check": "No retained damage, stale combo or visible mouse pointer. The initial prompts use the gamepad immediately.",
+    "sources": [
+      "DelveHUD.cpp",
+      "DelveStage.cpp",
+      "Delve.cpp",
+      "DelveDoor.cpp"
+    ],
+    "shot": "TestVaultDoor",
+    "frame": 202
+  },
+  {
+    "id": "vault-return",
+    "title": "Back upstairs",
+    "pt": "De volta ao sótão",
+    "purpose": "Return to the original loft after the practice run.",
+    "open": "Leave the vault with B. Use Y again to return to the previous spot, or press R for home.",
+    "check": "The camera returns to the loft without a combat overlay, campaign journal or forced dialogue.",
+    "sources": [
+      "DelveDoor.cpp",
+      "DelveHUD.cpp",
+      "DistrictMode.cpp",
+      "Grove.cpp",
+      "Yard.cpp"
+    ],
+    "shot": "TestVaultDoor",
+    "frame": 235
+  },
+  {
     "id": "combat-training",
     "title": "Duel setup",
     "pt": "Configuração do duelo",

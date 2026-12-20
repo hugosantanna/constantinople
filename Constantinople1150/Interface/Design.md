@@ -48,6 +48,14 @@ For a reference frame of width `w` and height `h`, start with `min(viewportWidth
 | [Fight](../District/Source/Regia/YardHUD.cpp) and [church](../District/Source/Regia/CryptHUD.cpp) | Fit combat at 1410 × 855. Keep vitals, spell slots and potions clear of the opponent and attack cues. A result curtain adds the score, review and next action. Church dialogue, retry and exploration use 1240 × 900. The objective contracts during combat so it can share the fight layout. |
 | [Pause](../District/Source/Regia/PauseDraw.cpp) | Five pages cover home, controls, key guide, quit and return to street. The harbour illustration shares the wide home and confirmation spread. Fit 1224 × 832 or 1350 × 886 for the key guide. Below 1.19 these become 760 × 1060 and 760 × 1340. The home rows grow from 68 to 85 high. The guide changes exploration bindings inside the chapter. |
 
+## Bell Vault combat
+
+The Vines Lane prompt uses the same bronze bell as the room and the right branch of the exit choice. The left branch uses a staircase. Preserve the icons and verbs as well as the colour difference. Keep the porch optional. Hide the prompt outside the loft and final approach, during a conversation, behind another menu or in photograph mode.
+
+At rest, one card explains the stake, the next shows the actual loadout and a third lists controls. In a fight the centre of the screen belongs to the player's feet, the next enemy strike and damage at the point of contact. Health, mana and stamina sit at upper left. The enemy count gives way to a boss bar. The E or A prompt outside becomes F or Y inside. Changing the camera must leave both HUD and world cues legible.
+
+Match the rectangles in [the combat HUD](../District/Source/Regia/DelveHUD.cpp) to the pointer targets. At an aspect ratio below 1.28 the briefing stacks. The tuning panel uses its own [layout and hit tests](../District/Source/Regia/DelveTuning.cpp). Compare both languages, the narrow window and a wide view on one build. Check critical numbers, incoming hits and shield breaks on the same crowded frame.
+
 ## One objective at three distances
 
 **Across the district.** M or View opens the illustrated 2048 × 1152 plan. Eleven rows sit in a 645-unit western column. Keys 1 through 9, 0 and B select destinations. Arrows or the D-pad move focus and Enter or A travels. At the well use 0, at the bakery use 3. A matching seal links a row to the printed pin. The 458 × 232 objective card moves between two patches of sea to leave the visitor arrow visible.

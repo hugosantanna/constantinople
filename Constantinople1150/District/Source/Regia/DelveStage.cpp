@@ -163,7 +163,7 @@ void FDelve::Input(APlayerController& PC,FDelveInput& Frame)
 
 void FDelve::Tick(APlayerController& PC,float Dt,float Aspect)
 {
-    if(!FApp::HasFocus())
+    if(!G.TestOnly&&!FApp::HasFocus())
     {
         if(!Stalled)
         {
@@ -181,6 +181,7 @@ void FDelve::Tick(APlayerController& PC,float Dt,float Aspect)
     }
     FDelveInput Frame;
     if(!G.Pending)Input(PC,Frame);
+    else Frame.Pad=G.UsingPad;
     G.Pending=false;
     if(WaitRelease)
     {

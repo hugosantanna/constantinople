@@ -104,7 +104,7 @@ try {
         $stamp=Get-Content -LiteralPath "$dst/Windows/RegiaBuild.json" -Raw -Encoding UTF8 | ConvertFrom-Json
         if($stamp.schema -ne 1 -or $stamp.level -cne 'FirstHill' -or !$initialRevision -or
             $stamp.git_commit -cne $initialRevision){throw 'Expected the current First Hill shipping stamp.'}
-        $marker=[ordered]@{schema=1;git_commit=$stamp.git_commit;shipping_sha256=$stamp.shipping_sha256}
+        $marker=[ordered]@{schema=1;git_commit=$stamp.git_commit;shipping_sha256=$stamp.shipping_sha256;resident_door=$true}
         Copy-Item -LiteralPath "$PSScriptRoot/BellVault.cmd","$PSScriptRoot/BellVault.ps1" -Destination $dst
         [IO.File]::WriteAllText((Join-Path $dst 'BellVault.json'),($marker | ConvertTo-Json),[Text.UTF8Encoding]::new($false))
     }

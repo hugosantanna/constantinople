@@ -182,6 +182,16 @@ def optional_inputs(root, rows, scoped):
             yield REGIA / name
     if not scoped or "YardMenu.cpp" in sources:
         yield REGIA / "Yard.cpp"
+    if not scoped or any(source.startswith("Delve") for source in sources):
+        for unit in ("Delve", "DelveWalk", "DelveStage", "DelveDoor", "DelveMotion", "DelvePlayer",
+                     "DelveStrike", "DelveEnemies", "DelveSound", "DelveFX", "DelveMarks", "DelveHUD",
+                     "DelveTuning", "DelveGround", "DelveCheck", "DelveHall", "Yard", "YardCapture"):
+            yield REGIA / (unit + ".cpp")
+        yield UI.parent / "Docs/ManganaHome.md"
+        yield UI.parent / "Docs/BellVault.md"
+        yield TOOLS / "home_walk.py"
+        yield TOOLS / "BellVault.ps1"
+        yield TOOLS / "vault_balance.py"
     if not scoped or any("HillInteriorHUD.cpp" in row["sources"] or "HillMap.inl" in row["sources"] for row in rows):
         for name in ("FirstHill.md", "FirstHillCampaign.md", "BasilicaCistern.md"):
             yield UI.parent / "Docs" / name

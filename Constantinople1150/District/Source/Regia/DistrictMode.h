@@ -131,6 +131,7 @@ public:
     TSharedPtr<FHillCampaign> HillCampaign;
     friend struct FHillInterior;
     friend struct FHillCampaign;
+    friend struct FDelveDoor;
     bool BelowHill() const;
     friend struct FChapterRun;
     TSharedPtr<FRegiaPause> PauseMenu;
