@@ -33,6 +33,18 @@ Keep the last hit in view as the reward appears. Verify that the steel, the wake
 
 For a roll, inspect the pushing toe at 17%, the near shoulder around 35%, the back near 49%, then the receiving boot by 75%. Record a clear aisle, a pier, a turn away from an attacker and a stagger recovery. Contact marks should stay put if the landing is cut short. Use a bow to check the case and free wrist, then a shield to check the covered arm.
 
+### Keep the blade visible between impacts
+
+Scrub the [counter and shield rehearsals](BellVaultReview.md#exercise-the-bindings) at 30 fps. Read the `event`, `blade`, `edge` and `motion` rows in the same take. Inspect both hands before changing the trail.
+
+| Situation | What to look for | How to preserve it |
+| --- | --- | --- |
+| A parry leads straight into the third light strike. | See the blade rise out of the blue ring and descend through the centre of the next flash. | Move the lift earlier for a quick one-handed finish. Apply the same timing to the hand leaving guard. Keep the value and slope at both ends of the original attack. Moving only the middle of the attack shortened the visible wind-up. |
+| A shield holds, breaks or drops. | A block turns the weapon back. A break still meets the board and carries on. A lowered shield leaves the body exposed. | Read the first target’s resolved contact. Looking for a separate `break` event misses a lethal blow. A shield caught later in the sweep cannot change the first contact. |
+| A spell replaces a held follow-up. | Follow the hilt from the last frame of the loaded cut until the free hand opens for the spell. | Inspect the six `exits` samples in [motion.py](../../.agents/skills/regia-combat-review/scripts/motion.py). A smooth first tick can hide a jump on the next one. Keep ordinary releases from drifting toward an unused follow-up. |
+
+At **Full** trails, watch the bright metal fragments. Their initial direction comes from the weapon's measured velocity at the spark. A quick critical cut throws a shorter fan than a heavy blow. A stationary edge or a gap in the pose history should produce no additional spray. The blue parry flash stays bright through hit pause, then gives way to the rim and flying sparks. Read this in motion and check the next red floor warning. One bright still can hide a buried hand.
+
 ## Watch the shield
 
 Run the [guard rehearsal](BellVaultReview.md#exercise-the-bindings) with `-Shot VaultSolo -VaultWeapon sword -VaultCatch`. Inspect the Keeper’s striking lip, the shield boss and the first links of the chain at normal speed and in single frames. These observations use First Hill in Unreal with the standard automated inputs at 30 fps. The editor runs used work in progress on `f7f6430` and `332c43e`. The module SHA-256 prefixes were `ab948934dca9` and `b9609a944c68`. The correction is in `66115f9`. Frame numbers can move with control or tuning changes.

@@ -299,6 +299,9 @@ bool FDelve::Verify(FString& Report)
     Expect(V.Combo==3&&Events("swing")==1&&D.Foes[3].Body.HP==D.Foes[3].Body.Stats.HP&&
         D.Foes[4].Body.HP==D.Foes[4].Body.Stats.HP,TEXT("cleave sector, range and one event per body"));
     Expect(FDelveSequence::Steps(H)==0,TEXT("a heavy cleave scores hits without building a light sequence"));
+    int32 Others=0;
+    for(const auto& P:V.Pulses)if(P.SecondaryMelee&&P.Serial!=V.Footwork.LeadPulse)++Others;
+    Expect(Others==2,TEXT("three bodies get one leading cut and two smaller contacts"));
     Setup("longsword");
     for(double Side:{-67.,67.})D.Spawn("sentinel",152,Side,1);
     StartCut(false);
@@ -307,6 +310,11 @@ bool FDelve::Verify(FString& Report)
     Expect(FDelveSequence::Steps(H)==2&&!D.Finisher,TEXT("two lights prepare the next swing"));
     StartCut(false);
     Expect(D.Finisher&&!FDelveSequence::Steps(H),TEXT("the third light spends both diamonds"));
+    Expect(V.Pulses.ContainsByPredicate([&](const FDelvePulse& P){
+        return P.Kind=="crit"&&P.Serial==V.Footwork.LeadPulse&&!P.SecondaryMelee;})&&
+        V.Pulses.ContainsByPredicate([&](const FDelvePulse& P){
+        return P.Kind=="crit"&&P.Serial>V.Footwork.LeadPulse&&P.SecondaryMelee;}),
+        TEXT("the second critical spark leaves the leading weapon visible"));
     H.Chain=2;H.Combo=0;
     Expect(!FDelveSequence::Steps(H),TEXT("a timed out chain cannot offer a finisher"));
     for(FName Tool:{FName("sword"),FName("emberblade"),FName("froststaff")})

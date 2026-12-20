@@ -122,6 +122,7 @@ void FDelve::Contact()
         const int32 Start=V.Pulses.Num();
         const bool Caught=Hit(E,Type,Power+Added,S.Pierce,Stagger,(E.Body.Feet-H.Feet).GetSafeNormal2D(),
             Counter||Finisher||Lit,Lit?EHit::Flare:Heavy?EHit::Heavy:EHit::Ordinary);
+        if(V.Pulses.IsValidIndex(Start))V.Pulses[Start].SecondaryMelee=J>0;
         // The contact already carries its own direction and clock. A
         // broken stance, ice or a fall owns the full body without this beat.
         if(!Caught&&E.Body.HP>0&&E.Info.Frozen<=0&&E.Body.Action.Kind!="stagger"&&V.Pulses.IsValidIndex(Start))

@@ -605,7 +605,8 @@ struct FBrush
     void Shavings(const FDelveView& V,const FYardFighter& Hero)
     {
         const int32 Lead=V.Footwork.LeadPulse;
-        if(V.Trails<2||Lead==INDEX_NONE||Hero.Action.Kind!="heavy"||!Hero.Action.Fired)
+        const bool Heavy=Hero.Action.Kind=="heavy";
+        if(V.Trails<2||Lead==INDEX_NONE||(!Heavy&&Hero.Action.Kind!="light")||!Hero.Action.Fired)
         {
             ShardSerial=INDEX_NONE;
             return;
@@ -613,6 +614,9 @@ struct FBrush
         const auto* E=V.Pulses.FindByPredicate([Lead](const FDelvePulse& P){return P.Serial==Lead;});
         if(!E||E->Actor||E->Target<=0||!E->CatchPoint.IsSet()||
            (E->Kind!="hit"&&E->Kind!="crit"&&E->Kind!="guard"))return;
+        // The edge of a quick counter has a shorter fan than a cleave.
+        // Use its measured velocity without adding light to normal jabs.
+        if(!Heavy&&E->Kind!="crit")return;
         const double Age=double(V.Clock)-E->Time;
         if(Age<0.||Age>=.168)return;
         const auto P=E->CatchPoint.GetValue();
@@ -630,11 +634,11 @@ struct FBrush
         const bool Stop=E->Kind=="guard";
         const auto Push=Forward(E->Direction)*(Stop?-.51:.32);
         const auto Ink=Stop?Tide:Element(E->Type,Honey);
-        for(int32 I=0;I<7;++I)
+        for(int32 I=0;I<(Heavy?7:5);++I)
         {
             const double A=I*2.39996+Lead*1.17;
             const double H=.5+.5*FMath::Sin(I*8.13+Lead*.45);
-            const double Life=.094+.074*H;
+            const double Life=(Heavy?1.:.81)*(.094+.074*H);
             if(Age>=Life)continue;
             const double Fade=Force*(1.-FMath::Square(Age/Life));
             const auto Spray=Tangent*FMath::Cos(A)+Away*FMath::Sin(A);
@@ -642,7 +646,7 @@ struct FBrush
             // hotter fragments clear the silhouette before they cool.
             const double Lift=.24+FMath::Max(0.,-Axis.Z)*(I%2?.91:.28);
             const auto D=(Axis*.84+Spray*(.56+.67*H)+Push+Up*Lift).GetSafeNormal();
-            const auto Speed=D*((802.+H*322.)*(.55+.45*Force));
+            const auto Speed=D*((802.+H*322.)*(.55+.45*Force)*(Heavy?1.:.89));
             // A bright sliver at first contact separates into individual
             // sparks. Let the initial glint travel with the head of each chip.
             const double T=Age+.043;
@@ -659,6 +663,12 @@ struct FBrush
         const bool Parry=E.Kind=="parry",Stop=E.Kind=="guard",Break=E.Kind=="break";
         const bool Crit=E.Kind=="crit",Kill=E.Kind=="kill",Iron=E.Kind=="iron";
         const bool Strong=Parry||Crit||Break;
+        // The first flash holds through hit pause. Leave the rim and
+        // the travelling sparks visible as the point comes back out.
+        const bool Fleck=Crit&&E.SecondaryMelee;
+        const bool Blade=Crit&&E.Actor==0&&(E.CatchPoint.IsSet()||Fleck);
+        const double Glare=Parry?1.-FMath::SmoothStep(.019,.114,Age):
+            Blade?1.-FMath::SmoothStep(.023,.149,Age):1.;
         const double T=Age/(Strong?.44:Kill?.53:Iron?.37:.32);
         if(T>=1.)return;
         const double F=Unit((1.-T)*1.49),Burst=Unit(1.-T*2.2);
@@ -687,24 +697,24 @@ struct FBrush
                 const FVector Drift=Break?(X*FMath::Cos(A)+R*FMath::Sin(A))*(J%2?22.*T:4.*T):FVector::ZeroVector;
                 Arc(Ink,P+Drift,R,X,Radius,4.*F,A,A+(Break?.44:.716),4);
             }
-            if(Parry)Arc(Flint,P,R,X,Radius+8.,1.9*F,0.,Tau,32);
+            if(Parry&&Glare>.02)Arc(Flint,P,R,X,Radius+8.,1.9*F*Glare,0.,Tau,32);
         }
-        if(Crit||Parry||Break)
+        if((Crit||Parry||Break)&&Glare>.02)
         {
             const FVector Wing=(R+Up*.71).GetSafeNormal(),Cut=(D-Up*.39).GetSafeNormal();
-            const FVector C=P+Up*(Crit?34.:0.);
-            const double Span=Crit?110.*F:70.*Burst;
-            Chip(Flint,C-Wing*Span,C+Wing*Span,F*5.45);
-            Chip(Ink,C-Cut*(.85*Span),C+Cut*(.85*Span),F*4.12);
-            if(Crit)for(double S:{-1.,1.})
+            const FVector C=P+Up*(Crit&&!Blade?34.:0.);
+            const double Span=Glare*(Fleck?48.*F:Blade?65.*F:Crit?110.*F:70.*Burst);
+            Chip(Flint,C-Wing*Span,C+Wing*Span,F*Glare*5.45);
+            Chip(Ink,C-Cut*(.85*Span),C+Cut*(.85*Span),F*Glare*4.12);
+            if(Crit&&!Fleck)for(double S:{-1.,1.})
             {
                 const FVector Ray=(R*S+Up*.26).GetSafeNormal();
-                Chip(Honey,C+Ray*28.,C+Ray*(28.+Span*.61),F*4.94);
+                Chip(Honey,C+Ray*28.,C+Ray*(28.+Span*.61),F*Glare*4.94);
             }
         }
         // Deterministic ballistic flecks. The same time is visible on a
         // paused game or scrub. Gravity also turns their tapered tails.
-        const int32 N=Strong?17:Kill?13:Iron?5:8;
+        const int32 N=Fleck?9:Strong?17:Kill?13:Iron?5:8;
         for(int32 I=0;I<N;++I)
         {
             const double A=2.39996*I+E.Serial*1.41;
@@ -714,7 +724,7 @@ struct FBrush
             const FVector Tip=P+Radial(A)*17.+Velocity*Age-Up*(490.*Age*Age);
             if(Tip.Z<Origin.Z+2.)continue;
             const FVector Tail=Tip-(Velocity-Up*(980.*Age))*(F*(Strong?.076:.052));
-            Chip(I%3?Ink:Flint,Tail,Tip,F*(Strong?2.71:2.03));
+            Chip(I%3?Ink:Flint,Tail,Tip,F*(Strong?2.71:2.03)*(Parry?.52+.48*Glare:1.));
         }
         if(!Iron&&!Stop&&!Parry&&!Break)
         {
