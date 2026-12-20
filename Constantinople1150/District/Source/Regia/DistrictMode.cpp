@@ -1380,8 +1380,15 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
                 ++Bars;
                 if(W.Dusk)Expected.SetTranslation(P.Origin.TransformPosition(FVector(0.,0.,-151.)));
             }
-            if(!A->GetActorTransform().Equals(Expected,.001))
-            {Finish(false,TEXT("Canvas or weight out of register"));return;}
+            const FTransform& Actual=A->GetActorTransform();
+            if(!Actual.Equals(Expected,.001))
+            {
+                UE_LOG(LogTemp,Error,TEXT("REGIA %s %s height difference %.7f cm scale difference %.7f"),
+                       *W.Label,*A->GetName(),Actual.GetLocation().Z-Expected.GetLocation().Z,
+                       Actual.GetScale3D().Z-Expected.GetScale3D().Z);
+                Finish(false,TEXT("Canvas or weight out of register"));
+                return;
+            }
         }
         if(Blinds!=8||Bars!=8){Finish(false,TEXT("Incomplete harbour counters"));return;}
         UE_LOG(LogTemp,Display,TEXT("REGIA counter check %s blinds=%d bars=%d closed=%d reopened=%d"),
