@@ -166,7 +166,12 @@ def pendentives():
             prev=outer
     # Circular seat and lighting walkway.
     for j,(z,r0,t,r1,m) in enumerate([(39.118,15.706,.132,15.472,'BlueSmalt'),(39.233,15.502,.201,15.41,'Smalt'),(39.411,15.441,.229,15.271,'Chalk'),(39.635,15.269,.341,15.202,'Giallo'),(39.949,15.257,.174,15.16,'Black'),(40.107,15.174,.197,15.067,'Chalk'),(40.281,15.081,.557,15.537,'Proconnesian')]):
-        p.lathe(m,0,0,z,[(0,18.338),(t,18.338),(t,r1),(0,r0),(0,18.338)],128,caps=False)
+        # The mosaic stops in the mass of the drum. Carry the marble
+        # courses through above the limestone in the exterior saddle.
+        back=17.602 if j<2 else 18.338
+        p.lathe(m,0,0,z,[(0,back),(t,back),(t,r1),(0,r0),(0,back)],128,caps=False)
+    p.lathe('Limestone',0,0,39.116,[(0,17.541),(0,18.312),(.025,18.338),
+             (.309,18.338),(.309,17.541),(0,17.541)],128,caps=False,smooth=False)
     for j in range(104):
         a=p.sub(a=360*j/104)
         a.box('Proconnesian',0,15.233,39.641,.234,.244,.291,.034,c=.89)
@@ -204,16 +209,21 @@ def high_lights():
                 a.box('GoldVault',x0,-.639,base,(step-w)*.5+.07,.072,top-base+.026,c=.953)
                 if j in (0,n-1,3):shell.fabric(a.sub(x0),(step-w)*.5,.643,base+.292,top-.517,round(x0*5)+j,.451)
             a.spandrel('GoldVault',0,-.642,base+height,w*.5,.109,top-.013)
-            a.arch('BlueSmalt',0,-.68,base+height,w*.5-.099,.169,.23,n=23)
+            # Project the smalt below the chalk impost at the spring.
+            a.arch('BlueSmalt',0,-.68,base+height-.011,w*.5-.099,.169,.23,n=23,rise=w*.5-.088)
             a.arch('Smalt',0,-.669,base+height,w*.5+.143,.147,.123,n=21)
             a.box('Proconnesian',0,-.596,base-.159,step+.012,.58,.183,.015)
         return n*step*.5
     # A full band of niches below the main register.
     mosaic.tympana()
-    p.box('OldBrick',0,.624,23.036,23.123,.398,3.665,c=.812)
+    # Cover the external cut edge of the bishops' gold field (26.747 m)
+    # all the way up to the stone sill of the lower bank of windows.
+    p.box('OldBrick',0,.624,23.036,23.123,.398,3.728,c=.812)
     bands(p.sub(0,-.671,0,180),23.016,26.411,.126,.33,.943)
-    r1=row(7,3.207,2.122,26.704,2.946,False,31.491)
-    r2=row(5,3.977,2.423,31.443,4.821,True,38.844)
+    # Keep the seven axes above the bishops. Bring the shoulders of
+    # the shorter upper rank inside the curve of the exterior load arch.
+    row(7,3.207,2.122,26.786,2.864,False,31.491)
+    r2=row(5,3.534,2.423,31.443,4.821,True,38.844)
     for side in [-1,1]:
         p.box('OldBrick',side*(r2+11.299)*.5,0,31.461,11.299-r2+.029,1.27,7.501)
         p.box('GoldVault',side*(r2+11.299)*.5,-.641,31.461,11.299-r2+.033,.073,7.483)
@@ -235,15 +245,17 @@ def high_lights():
                   for x in (4.5+.25*i for i in range(35))]
         p.profile('PaleBrick',shoulder+[(side*13.,40.641),(side*4.5,40.641)],-.734,.202)
     p.box('PaleBrick',0,.735,38.731,28.994,.21,1.796)
-    p.arch('RedBrick',0,1.17,25.431,11.124,1.838,1.984,n=52,rise=12.576)
-    shell.ringwork(p,0,2.163,25.431,11.118,12.588,.431,.619,'OldBrick')
-    shell.ringwork(p,0,2.121,25.431,11.87,13.327,.324,.717,'RedBrick')
+    # Keep the extrados and lead coping. The intrados clears the outer
+    # jambs and the springing of every window, on both sides of the nave.
+    p.arch('RedBrick',0,1.17,25.431,11.654,1.838,1.454,n=52,rise=13.021)
+    shell.ringwork(p,0,2.163,25.431,11.648,13.033,.431,.476,'OldBrick')
+    shell.ringwork(p,0,2.121,25.431,12.217,13.597,.324,.512,'RedBrick')
     p.arch('Limestone',0,2.219,25.431,12.796,.471,.139,n=51,rise=14.271)
     p.arch('Lead',0,1.608,25.431,12.882,2.018,.197,n=52,rise=14.36)
     # The exterior molding does not set the height of the ledge below
     # the bishops. Recess only the lower nave projection to y=16.750.
-    for z in (31.21,23.286):bands(p,22.663,z,.51,.57,1.073)
-    bands(p.sub(a=180),22.651,31.21,.539,.871,.876)
+    for z in (30.979,23.286):bands(p,22.663,z,.51,.57,1.073)
+    bands(p.sub(a=180),22.651,30.979,.539,.871,.876)
     bands(p.sub(a=180),22.651,23.075,.514,.389,.876)
     # The structural arch sits outside the gold-lined load arch.
     # Close the shoulders right up to the circular cornice.
@@ -268,10 +280,16 @@ def great_dome():
     for j in range(n):
         theta=(j+.5)*360/n
         a=p.sub(a=theta).sub(y=mid)
-        a.box('PaleBrick',0,0,base-.027,wide+.018,depth,.446)
+        # Rebate the drum infill behind the brick arch return.
+        a.box('PaleBrick',0,0,base-.027,wide+.018,depth-.024,.446)
         a.box('Proconnesian',0,-depth*.5,base+.223,wide-.201,.317,.182,.016,c=.844)
         for sign in [-1,1]:
-            a.box('PaleBrick',sign*(wide+w)*.25,0,base+.401,(wide-w)*.5+.043,depth,z-base-.392)
+            a.box('PaleBrick',sign*(wide+w)*.25,0,base+.401,(wide-w)*.5+.043,depth-.024,z-base-.392)
+        # Carry the tesserae behind the marble transenna and the ribs,
+        # including both triangular shoulders above the opening.
+        for sign in (-1,1):
+            a.box('GoldVault',sign*.89,-.5*depth-.019,base+.385,.367,.086,z-base-.452)
+        a.spandrel('GoldVault',0,-.5*depth-.016,base+2.892,.752,.083,z-.072,n=17)
         a.box('GoldVault',wide*.451,-.5*depth,base+.381,.655,.284,z-base-.216)
         a.box('BlueSmalt',wide*.451,-.5*depth-.123,base+.377,.156,.171,z-base-.242)
         real_window(a,w,depth,base+.389,2.496,w*.5,1,'OldBrick','Proconnesian',z+.071,border='PaleBrick',near=True)
@@ -284,6 +302,12 @@ def great_dome():
         if j%8==0:p.mesh.flush()
     for m,delta,mag,height in [('Limestone',-.618,18.758,.383),('Lead',-.217,18.963,.132),('Lead',3.885,18.572,.187)]:
         p.lathe(m,0,0,base+delta,[(0,16.061),(0,mag),(height,mag),(height,16.024)],n*2,caps=False)
+    # Return the inside of the cornice over the forty facets. The lead
+    # lip stops outside the spring of the circular cap between each pair
+    # of ribs, which otherwise leaves thin crescents of sky from the nave.
+    p.lathe('GoldVault',0,0,z,[(-.118,inner-.062),(-.118,inner+.223),
+            (.06,inner+.223),(.06,inner+.016),(-.032,inner-.062),
+            (-.118,inner-.062)],4*n,caps=False,smooth=False)
     # Main shell loft. At the window heads the inner surface transitions into
     # a low hemispherical cap. Ribs die away into the central image roundel.
     curved_cap(p,z,inner,DOME_Z-z,160,31,vault_lead.SHEET,'GoldVault',a=0,thickness=.979,seams=80,ribs=40,centre_radius=5.631,art='Crown')
@@ -320,11 +344,18 @@ def semidome(angle):
         depth=3.046 if k else apse.X-16.672-d+.178 if east else 8.429
         cy=d+depth*.5-.178
         if east:mosaic.angel(a,cy,Z,rise-.074,depth,1.224)
+        elif not k:
+            # Close the west barrel behind the lunette. Turn the last
+            # course to brick before its cut end reaches the weather face.
+            # Carry the return through the full thickness of the grille.
+            turn=.985
+            a.arch('GoldVault',0,cy-.5*turn,Z,rise-.074,depth-turn,1.224,n=41)
+            a.arch('OldBrick',0,cy+.5*(depth-turn),Z,rise-.074,turn,1.224,n=41)
         else:a.arch('GoldVault',0,cy,Z,rise-.074,depth,1.224,n=41)
         a.arch('PaleBrick',0,cy,Z,rise+1.028,depth+.071,.263,n=41)
         a.arch('Lead',0,cy,Z,rise+1.242,depth+.154,.196,n=41)
         for s in [-1,1]:
-            if east and s==1:continue
+            if not k and s==1:continue
             edge=cy+s*(depth*.5-.099)
             a.arch('BlueSmalt',0,edge,Z,rise-.156,.593,.36,n=39)
             a.arch('RedSmalt',0,edge+.316,Z,rise-.144,.14,.294,n=39)
@@ -409,6 +440,9 @@ def west_lunette():
         x=(j-4)*1.591
         p.box('Proconnesian',x,0,z-.416,1.58,.269,1.27,.023,c=.942,offset=True)
         shell.carved_cross(p.sub(x,-.139,z+.312,180),0,0,0,.403)
+    # Cover the broad shoulders behind the arch. The sheet tucks
+    # beneath the raised lead caps on both of the jambs.
+    p.box('Lead',0,0,31.323,14.391,1.827,.152,.019,c=.831)
     for j in [-1,1]:
         a=p.sub(j*7.6,0)
         a.box('RedBrick',0,0,23.207,.942,1.696,8.358,.017,c=.924)

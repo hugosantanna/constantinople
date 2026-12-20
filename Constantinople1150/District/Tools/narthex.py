@@ -330,7 +330,8 @@ def western_screen():
         h=5.771 if k==0 else 4.473 if door_here else -1
         r=p.sub(x,0);s=q.sub(x,0)
         mid=8.583
-        opening_width=w-1.923
+        # The end bays meet a steeper groin at the inside shoulder.
+        opening_width=w-1.923-(.37 if k==4 else 0.)
         if door_here:
             opening(r,s,pw,h,WALL_MID,True,'CentreScreen' if k==0 else 'PanelledScreen','Verde')
             r.box('MarbleCut',0,0,h,pw+.044,WALL_MID,mid-h+.037)
@@ -342,8 +343,12 @@ def western_screen():
             c=r.sub(side*(w-opening_width)*.25+side*opening_width*.5,0)
             c.box('PaleBrick',0,0,mid-.019,(w-opening_width)*.5+.231,WALL_MID,ROOF-mid+.392)
             c.box('GoldVault',0,-.5*WALL_MID-.033,mid-.027,(w-opening_width)*.5+.222,.155,ROOF-mid+.263)
-        # High west lights admit the low afternoon sun across the gold vault.
-        shell.large_light(r,opening_width,WALL_MID,mid,10.578,1.678,ROOF+.33,3,'PaleBrick')
+        # Lift only the sill and breast. The arches still fit under the
+        # groins, the door lintels and marble band stay on their old levels.
+        sill=9.714
+        r.box('PaleBrick',0,0,mid,opening_width+.033,WALL_MID,sill-mid)
+        r.box('GoldVault',0,-.5*WALL_MID-.028,mid-.027,opening_width+.012,.139,sill-mid-.121)
+        shell.large_light(r,opening_width,WALL_MID,sill,10.578,1.534 if k==4 else 1.678,ROOF+.33,3,'PaleBrick')
         for side in [-1,1]:
             f=r.sub(0,.5*WALL_MID*side,0,0 if side>0 else 180)
             bands(f,w+.143,8.195,0,.389,.93)

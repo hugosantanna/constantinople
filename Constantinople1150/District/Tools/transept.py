@@ -293,9 +293,12 @@ def outer_wings():
                     shell.small_strip(t,width,sy)
                 else:
                     t.box('PaleBrick',0,0,-.61,width+.011,1.121,23.796)
-                    masonry=t.sub(0,-.556,0,180)
-                    revet(masonry,width,7.611,'Proconnesian','Verde',seed=i)
-                    masonry.box('End_EndGold',0,.017,7.574,width,.09,15.599)
+                    # Terminate the inner gold and marble inside the
+                    # sidewall masonry, clear of both weather faces.
+                    cut=.112 if i==3 else 0.
+                    masonry=t.sub(0,-.556,0,180).sub(-sy*cut*.5)
+                    revet(masonry,width-cut,7.611,'Proconnesian','Verde',seed=i)
+                    masonry.box('End_EndGold',0,.017,7.574,width-cut,.09,15.599)
                     shell.ashlar(t,width,.538,-.634,5,.489,.176)
                     shell.fabric(t,width,.566,1.923,22.311,sy*41+i,.763)
                     if i==3:
@@ -360,7 +363,9 @@ def outer_wings():
             xy+=[(30.67*sx,10.831*sy),(38.504*sx,10.697*sy),(38.504*sx,35.783*sy),(18.923*sx,35.783*sy)]
             ht=13.396 if layer==0 else 23.518
             p.floorpoly('End_EndGold' if not layer else 'GoldVault',xy,ht,ht-top+.134)
-            p.floorpoly('Proconnesian' if layer==0 else 'GoldVault',xy,ht+.049,.127,c=.92)
+            # End the upper stone at the lower course. The curved edge
+            # is visible from the nave and needs a single finish per course.
+            p.floorpoly('Proconnesian' if layer==0 else 'GoldVault',xy,ht+.049,.049,c=.92)
         shell.end_cover(sx,sy)
         hang(p,27.028*sx,25.841*sy,12.809,3.81,'Polykandelon_Cross',1.)
         lamp(p.pt(27.13*sx,25.92*sy,8.64),'SkyFill',253.,1114,4820)

@@ -258,8 +258,10 @@ def large_light(p,w,depth,lo,spring,rise,top,lights=3,m='OldBrick',inner='GoldVa
     for s in (-1,1):p.box('Proconnesian',s*(r-.043),-.083,lo-.01,.141,depth-.032,h+.024,.013,c=.917)
     p.box('Proconnesian',0,0,lo-.199,w+.349,depth+.319,.221,.019,c=.909)
     p.box('Bedrock',0,d+.061,lo-.287,w+.372,.424,.106,.011,c=.861)
-    p.arch('FiredPatch',0,-.061,spring,r-.011,depth-.059,.169,n=30,rise=rise-.029)
-    p.arch(inner,0,-d,spring,r-.046,.188,.168,n=30,rise=rise-.047)
+    # Lap the inner lining, brick bed and outer mortar at the impost.
+    # Keep the same heads without three finishes sharing a bottom face.
+    p.arch('FiredPatch',0,-.061,spring+.009,r-.011,depth-.059,.169,n=30,rise=rise-.038)
+    p.arch(inner,0,-d,spring-.006,r-.046,.188,.168,n=30,rise=rise-.041)
     ringwork(p,0,d-.014,spring,r-.007,rise,.17,min(.456,.184+.081*r),m)
     transenna(p.sub(0,.039,lo),w-.137,h,rise-.063,lights)
 def register_glass():
@@ -268,7 +270,7 @@ def register_glass():
     finish('CloudPane',0x687166,.53,.108,both=True)
     finish('OldPane',0x878770,.59,.063,both=True)
 
-def folded(p,x0,x1,y0,y1,height,bed,*,pitch=.841,step=1.013,wall='OldBrick',depth=.072,returns=True,curve=None):
+def folded(p,x0,x1,y0,y1,height,bed,*,pitch=.841,step=1.013,wall='OldBrick',depth=.072,returns=True,curve=None,joint=None):
     """Rolled sheet panels over a bedding. The standing seams follow the fall.
     Sample a height function in metres, with a closed fascia at the boundary.
     """
@@ -288,8 +290,15 @@ def folded(p,x0,x1,y0,y1,height,bed,*,pitch=.841,step=1.013,wall='OldBrick',dept
             if i==nx-1:p.beam('Lead',b,e,.061,.094,c=.74)
     if not returns:return
     def rim(a,b):
+        if joint and joint(a,b):return
         x,y,z=a;u,v,h=b
         p.face(wall,[(x,y,bed),(u,v,bed),(u,v,h-.011),(x,y,z-.011)],c=.872)
+        if curve:
+            # Return the edge to the wall core. The apron projects over
+            # the gallery and the space under the lip is visible from below.
+            k=.448/hypot(u-x,v-y)
+            dx,dy=k*(y-v),k*(u-x)
+            p.face(wall,[(x,y,bed),(x+dx,y+dy,bed),(u+dx,v+dy,bed),(u,v,bed)],c=.741)
         p.beam('Lead',a,b,.189,depth*2.,c=.797)
     for i in range(nx):
         rim(pts[i][0],pts[i+1][0]);rim(pts[i+1][-1],pts[i][-1])
@@ -309,8 +318,10 @@ def west_lead(p):
     # falls to a lower eave over the foreground openings.
     p.box('PaleBrick',0,-3.234,8.373,71.49,8.027,.441)
     def surface(x,y):
-        saddle=.233*sin(pi*(x+3.48)/6.977)**2
-        return 9.057-.112*y+saddle*min(1.,max(0.,-y)*.233)+.021*sin(1.36*x)*cos(.653*y)
+        # Seat the high return below the narthex sills, including its
+        # standing seams. The low eaves still fall to the court scuppers.
+        saddle=.061*sin(pi*(x+3.48)/6.977)**2
+        return 9.057-.048*y+saddle*min(1.,max(0.,-y)*.233)+.021*sin(1.36*x)*cos(.653*y)
     # End the fascia at the outer piers. The shorter sheets between
     # each pair of supports have turned-up edges instead of free eaves.
     for lo,hi in west_bays(35.786,.975):
@@ -318,11 +329,11 @@ def west_lead(p):
         ledge(p.sub((lo+hi)/2,0),hi-lo,.772,8.572,.508,.242)
     for x in WEST_PIERS:
         folded(p,x-.975,x+.975,-5.61,-.003,surface,8.697,step=.792,returns=False)
-        for y,z,w in ((.047,9.184,2.074),(-5.66,10.133,1.93)):
+        for y,z,w in ((.047,9.184,2.074),(-5.66,9.619,1.93)):
             p.box('Lead',x,y,z-.432,w,.158,.44,.012,c=.735)
         for side in (-1,1):
             p.box('Lead',x+side*.986,.543,8.856,.112,1.122,.336,.012,c=.78)
-            p.box('Lead',x+side*.935,-6.195,9.709,.158,1.245,.434,.012,c=.78)
+            p.box('Lead',x+side*.935,-6.195,9.178,.158,1.245,.444,.012,c=.78)
     for x in (-31.091,-17.745,-12.33,12.33,17.55,31.201):chute(p,x,.966,8.919,.837)
 def west_fliers(p,q):
     # Four arches reach between the close central abutments and the
@@ -384,9 +395,16 @@ def west_crown(p):
         b.drum('PaleBrick',0,0,27.187,1.64,5.521,36,c=.845)
         b.drum('Limestone',0,0,32.577,1.737,.26,36,c=.835)
         for j in range(3):
-            c=b.sub(a=(j-1)*77.).sub(y=1.608)
+            # The inward sector is occupied by the west lunette. Place
+            # that stair slit on the free face toward the main dome.
+            azimuth=180. if j-1==side else (j-1)*77.
+            c=b.sub(a=azimuth).sub(y=1.608)
             z=29.382+.318*((j+side)%3)
-            c.box('Dark',0,0,z,.388,.077,.789,.018)
+            # Cut the backing to the curve so its corners cannot show
+            # through the round head above either jamb.
+            edge=[(-.173,z),(.173,z)]+[(.173*cos(pi*i/16),z+.66+.156*sin(pi*i/16))
+                                      for i in range(17)]
+            c.profile('Dark',edge,0,.077)
             c.box('Cream',0,.037,z-.159,.506,.187,.181,.012,c=.871)
             ringwork(c,0,.054,z+.66,.188,.169,.096,.166,'OldBrick',True)
         profile=[(.955*sin(pi*t/20),1.786*cos(pi*t/20)+.037) for t in range(11)]
@@ -451,7 +469,9 @@ def light_strip(p,w,style=0,centre=False):
     if centre:
         span=w*.718;lights=3
         z=13.978
-        rise=3.141;spring=20.062;top=23.661
+        # Spring just over the gallery order. The outer band of brick
+        # above the arch must fit below the eave as well as the vault.
+        rise=3.141;spring=19.225;top=23.661
     else:
         span=w*.741
         z=14.111
@@ -518,7 +538,7 @@ def barrel_crown(p,centre,r,start,y0,y1,z,rise,n=23,depth=.101):
         outline=[(pt(i,j)[0],pt(i,j)[2]) for i in range(n+1)]
         p.profile('OldBrick',outline,y1 if j else y0,depth,.847)
         p.arch('Lead',centre,y1+.028 if j else y0,z+start*(1.-j),r-.112,.236,.136,n=27,rise=rise-.104)
-def calotte(p,rx,ry,base,h,n=42,m=10):
+def calotte(p,rx,ry,base,h,n=42,m=10,skirt=1.784):
     """Lead skin on a shallow domical vault. Flatten towards the springing
     and merge into the falling side surfaces, avoiding an applied drum."""
     def pt(i,j):
@@ -535,7 +555,7 @@ def calotte(p,rx,ry,base,h,n=42,m=10):
             if i%2==0 or j>=5:p.rod('Lead',pt(i,j),pt(i,j+1),.038,n=5,c=.694)
             if j in (4,8):p.rod('Lead',pt(i,j),pt(i+1,j),.026,n=5,c=.741)
         a=pt(i,m);b=pt(i+1,m)
-        p.face('Lead',[(a[0],a[1],base-1.784),(b[0],b[1],base-1.784),b,a],.864)
+        p.face('Lead',[(a[0],a[1],base-skirt),(b[0],b[1],base-skirt),b,a],.864)
     p.drum('Lead',0,0,base+h-.083,.312,.134,n=25,b=.015,c=.811)
 def middle_cover(p):
     body=Frame(Piece('CrownHall'+str(round(p.a))),a=p.a)
@@ -558,45 +578,46 @@ def end_cover(sx,sy):
     name='Crown'+('E' if sx>0 else 'W')+('S' if sy>0 else 'N')
     p=Frame(Piece(name),a=0 if sy>0 else 180)
     k=sx*sy
-    # The four corner bay roofs peak at the vault centres. From the ridge
-    # the lead falls towards two exterior faces. The apron closes the end
-    # of the axial barrel up to the exedra.
+    # A common apron below the 24.729 m sills. Previously the buried
+    # return rose above the heads of the five adjoining conch lights.
+    # Keep even the underside of the shallow caps above the gallery's
+    # 23.567 m ceiling. The outer eave and gargoyles stay on their axes.
     def span(lo,hi):return (lo,hi) if k>0 else (-hi,-lo)
     def slope(x,y):
-        x=abs(x)
-        fall=max(0.,x-31.643)*.104+max(0.,20.441-x)*.156
-        crown=1.188*max(0.,1.-((x-26.72)/6.633)**2)
-        surface=24.029+.079*(36.14-y)+crown*(.935+.061*cos(y))-.043*abs(y-25.84)-fall+.034*sin(1.717*x-.516*y)
-        # The gold ceiling ends at 23.567 m. Carry the apron over the
-        # corner masonry with a shallow outward fall right to the eaves.
-        return max(surface,23.781+.046*(36.223-y)+.038*(39.251-x))
-    # Scribe the two roof aprons to the outside of the conch. The
-    # overlap with the exterior lead is intentional, behind its lining.
+        return (24.49-.032*max(0.,y-18.42)-.019*max(0.,abs(x)-31.43)
+                -.011*max(0.,18.42-y)+.012*sin(1.717*abs(x)-.516*y))
+    # Scribe both wings of the apron into the shell between the gold and
+    # the lead. Share an actual row of vertices across the dog-leg, with
+    # no flashing or vertical curtain crossing the other roof.
     cx,cy=25.1245,14.64015
+    x0,x1,y0=18.788,39.251,19.047
+    corner=mix(x0,x1,15/26)
+    radius=hypot(corner-cx,y0-cy)
     def cut(axis):
-        return sqrt(max(0.,6.904**2-axis*axis))
+        return sqrt(max(0.,radius**2-axis*axis))
     def shoulder(x,y):
-        inset=max(0.,cy+cut(abs(x)-cx)-19.047)
-        return x,y+inset*(36.223-y)/(36.223-19.047)
+        inset=max(0.,cy+cut(abs(x)-cx)-y0)
+        return x,y+inset*(36.223-y)/(36.223-y0)
     def cheek(x,y):
-        inset=max(0.,cx+cut(y-cy)-30.627)
-        return x+k*inset*(39.235-abs(x))/(39.235-30.627),y
-    folded(p,*span(18.788,39.251),19.047,36.223,slope,22.774,pitch=.766,step=.829,curve=shoulder)
-    def base(x,y):
-        return slope(x,19.047)+.031+.045*(19.047-y)-max(0.,abs(x)-31.196)*.079
-    folded(p,*span(30.627,39.235),8.341,19.147,base,22.933,pitch=.763,step=.741,curve=cheek)
-    calotte(p.sub(k*26.998,26.202),6.591,4.658,25.787,2.173,48,12)
-    barrel_crown(p,k*26.876,5.414,1.071,29.331,36.094,23.531,2.238,n=29)
-    # Lead hips and flashing over the masonry of the exedra. Kept outside
-    # the gold lining, at the base of the shell.
+        inset=max(0.,cx+cut(y-cy)-corner)
+        return x+k*inset*(x1-abs(x))/(x1-corner),y
+    def joint(a,b):
+        return (abs(a[1]-y0)<1.e-6 and abs(b[1]-y0)<1.e-6
+                and min(abs(a[0]),abs(b[0]))>corner-1.e-6)
+    pitch=(x1-x0)/26
+    folded(p,*span(x0,x1),y0,36.223,slope,22.962,pitch=pitch,step=.829,curve=shoulder,joint=joint)
+    folded(p,*span(corner,x1),8.041,y0,slope,22.962,pitch=pitch,step=.741,curve=cheek,joint=joint)
+    # The upper aisle vaults retain a separate domical rise and transverse
+    # barrel. Their shallow run leaves a view of the sky over the sill.
+    calotte(p.sub(k*26.998,26.56),6.291,3.914,24.148,1.117,48,12,skirt=.413)
+    barrel_crown(p,k*26.876,5.414,.484,29.331,36.094,23.732,1.326,n=29)
     for x,rr in [(19.619,.911),(33.752,1.),(38.244,.829)]:
         chute(p,k*x,36.19,slope(x,36.164)-.142,rr)
     # Entry between the gallery end and the narthex / eastern return.
-    a=p.sub(k*38.76,26.,0,-90*k)
     if sx>0:
-        barrel_crown(a,0.,5.012,1.311,-6.688,.612,23.267,2.005)
+        a=p.sub(k*38.76,26.,0,-90*k)
+        barrel_crown(a,0.,5.012,.461,-6.688,.612,23.721,1.358)
         for u in (-7.167,7.441):chute(a,u,.628,23.088,.831)
-    # Interior of the haunch at the inner corner is hidden by the conch.
     p.mesh.save()
 
 
@@ -604,7 +625,7 @@ def recessed(p,x,z,w,h,close,face='Dark',d=.462):
     """Small openings in the thickness of the staircase pier."""
     a=p.sub(x,0,z);r=.5*w;spring=h-r
     a.profile(face,[(-r,0.),(r,0.)]+[(r*cos(i*pi/18),spring+r*sin(i*pi/18)) for i in range(19)],.011,.068,.741)
-    a.arch('FiredPatch',0,.5*d,spring,r,d,.184,n=19,c=.717)
+    a.arch('FiredPatch',0,.5*d,spring+.009,r,d,.184,n=19,c=.717,rise=r-.009)
     ringwork(a,0,d-.065,spring,r,r,.15,.283,'OldBrick',True)
     for s in [-1,1]:
         a.box('OldBrick',s*(r+.128),d*.5-.011,-.133,.293,d,spring+.17,.021,c=.873,chip=.921)
