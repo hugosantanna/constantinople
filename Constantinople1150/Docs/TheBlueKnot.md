@@ -7,10 +7,12 @@ A playable side story in [Regia](../District/Regia.uproject), set on the same wa
 The city walk can stand alone. In the [Chapter I campaign](BellBelow.md) either bakery verdict unlocks the trip to Saint Thekla’s. Open **Tab** after the verdict to continue. The **J** shortcut now opens the campaign book once the case is resolved. Choose the bakery entry to review its outcome.
 
 1. On foot, with empty hands, press **J** to read the linen note. Press **Enter** to accept. Close with **J** or **Esc**. A controller uses **right shoulder + left stick click** and **A**.
-2. In daylight, use **M** then **0** for the well. Look to the left, approach Anna or Leontios and press **E** to greet the person. Either witness can help. Open the journal to read their account.
-3. **M** then **3** takes you near the bakery. Walk under the middle arch, turn to the seller on the left and buy a loaf. Finish the interaction. A loaf bought earlier during this walk also counts, even if you have spent your last coin. The training purse cannot pay for food.
+2. In daylight, use **M** then **0** for the well. Look to the left, approach Anna or Leontios and press **E** to greet the person. Choose the question about the thread. You can also accept the note directly from the witness and then ask about the thread. The **!** above the speaker marks an opening lead and **?** marks a return. Closing a conversation without asking leaves the lead open.
+3. **M** then **3** takes you near the bakery. Walk under the middle arch, turn to the seller on the left, press **E** and choose the one-coin loaf. Finish the interaction. A loaf bought earlier during this walk also counts, even if you have spent your last coin. The training purse cannot pay for food.
 4. Choose **B**, **4**, then a duel or a defensive drill. **F** starts. Win the match at any difficulty or complete five successful defences in the drill. Target practice has no opponent and cannot settle this question. Press **B** to return to the street.
-5. Greet either witness at the well again. In **J**, choose **1** or **2**, use the arrows or click a branch. Clicking only highlights the branch. Press **Enter** to examine the choice and **Enter** again to commit. **Esc** backs out of the confirmation. You can wear the resulting seal in the **Neck** slot in the yard.
+5. Return to either witness at the well and ask about Leon’s seal. In **J**, choose **1** or **2**, use the arrows or click a branch. Clicking only highlights the branch. Press **Enter** to examine the choice and **Enter** again to commit. **Esc** backs out of the confirmation. You can wear the resulting seal in the **Neck** slot in the yard.
+
+When a destination is tracked, **M** opens the map on it. **Enter** travels there. In a conversation, use the arrow keys and **Enter**, a number **1–4**, or click the reply. **Esc** leaves and **P** changes language. Other people on the street have short greetings. Thekla and Kosmas also have their own stories.
 
 ## Playing with a controller
 
@@ -18,10 +20,10 @@ Hold **RB** and click the left stick (**L3**) to open the journal with controlle
 
 | Step | What to do |
 | --- | --- |
-| Witnesses | Choose **Lane by the well** (**Rua do poço**) in daylight. Look left and use **A** to greet a witness. |
-| Receipt | Choose **Mese bakery** (**Padaria da Mese**). Go under the central arch and use **A** at the seller on the left. |
+| Witnesses | Choose **Lane by the well** (**Rua do poço**) in daylight. Look left and use **A** to speak. Choose the thread question with the D-pad and **A**. |
+| Receipt | Choose **Mese bakery** (**Padaria da Mese**). Go under the central arch and use **A** at the seller on the left. Choose the loaf. |
 | Trial | Click **L3** with empty hands. From Equipment, press **LB** for Training and **Y** to begin the chosen bout. Click **L3** to go back to the street. |
-| Verdict | Return to the witnesses. Open the journal, highlight a branch with the D-pad and press **A** to review it. Press **B** to reconsider, or **A** again to seal the decision. |
+| Verdict | Ask either witness about Leon’s seal. Open the journal, highlight a branch with the D-pad and press **A** to review it. Press **B** to reconsider, or **A** again to seal the decision. |
 | Reward | Click **L3** and select **Neck** (**Pescoço**) in Equipment. Highlight the seal, click **R3** to inspect it and press **X** to equip it. |
 
 ## Writing and evidence

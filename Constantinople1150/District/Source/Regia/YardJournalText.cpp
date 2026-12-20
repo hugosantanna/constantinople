@@ -44,8 +44,8 @@ void FYardJournal::Compose(bool PT)
         Body=L(TEXT("A blue thread holds the linen shut. Someone has tied it twice, so tightly that a sliver of pale crust is caught under the second knot."),
                TEXT("Um fio azul fecha o retalho. Alguém deu dois nós tão apertados que uma lasca de pão ficou presa sob o segundo."));
         Goal=L(TEXT("Find out who tied the thread."),TEXT("Descubra quem amarrou o fio."));
-        Hint=L(TEXT("An optional work of fiction set in the district around 1150."),
-               TEXT("Uma história de ficção opcional no bairro por volta de 1150."));
+        Hint=L(TEXT("Chapter I begins at the well. You can return to this note at any time."),
+               TEXT("O capítulo I começa no poço. Você pode voltar a este bilhete quando quiser."));
         Choices={L(TEXT("Follow the thread"),TEXT("Seguir o fio"))};
         Details={L(TEXT("Start at the well. Your place in the city stays the same."),
                    TEXT("Comece no poço. Você fica onde está na cidade."))};
@@ -84,8 +84,8 @@ void FYardJournal::Compose(bool PT)
                TEXT("Olhe o polegar. Quem amarra um escudo dobra o cordão sobre ele mesmo."));
         Body=L(TEXT("The twist under your loaf is loose. The double knot on the note is a shield knot. Leon has agreed to show you how his watch binds a strap, if you can hold your ground."),
                TEXT("O laço do seu pão está frouxo. O nó duplo do bilhete é de escudo. Leão vai mostrar como a guarda prende a correia se você aguentar o treino."));
-        Goal=L(TEXT("Win a duel against Leon or finish his five defensive drills."),
-               TEXT("Vença Leão em duelo ou complete cinco defesas no treino."));
+        Goal=L(TEXT("Beat Leon in a duel or parry or dodge five blows in his drill."),
+               TEXT("Vença Leão em duelo ou faça cinco aparadas ou esquivas no treino."));
         Hint=Pad?L(TEXT("L3 opens the yard. Use LB for Training and Y to start. Any difficulty counts."),
                TEXT("L3 abre o pátio. Use LB para Treino e Y para iniciar. Vale qualquer nível.")):
              L(TEXT("B opens the yard. Press 4 for training, then F to start. Any difficulty counts."),

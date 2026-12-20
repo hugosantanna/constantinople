@@ -1,4 +1,5 @@
 #include "ChapterRun.h"
+#include "ChapterMap.h"
 #include "DistrictMode.h"
 #include "YardJournal.h"
 #include "ChapelNave.h"
@@ -59,6 +60,13 @@ void FChapterRun::Rehearse(ADistrictMode& Mode,APlayerController& PC)
     if(Active&&Outside)
     {
         const int32 K=F-Start;
+        if(!Movie&&!Valley)
+        {
+            if(K==7)Push(EKeys::M);
+            if(K==12)Expect(Mode.bMap&&HasTarget&&AtGate==false,TEXT("map shows Saint Thekla’s gate"));
+            if(K==20)Push(EKeys::Escape);
+            if(K==24)Expect(!Mode.bMap&&Outside,TEXT("map closes before leaving the valley"));
+        }
         if(K==15)Expect(Homes->Outside()>0&&ValleyHorde->ActiveCount()==0,TEXT("daylight street"));
         if(K==27)Push(EKeys::T);
         if(K>=34&&K<520&&!AtGate)Push(EKeys::W);
@@ -119,13 +127,34 @@ void FChapterRun::Rehearse(ADistrictMode& Mode,APlayerController& PC)
                 }
             }
         }
+        else if(!Movie&&State.Step==3&&!State.Rescued&&(MapCheckFrame==INDEX_NONE||F-MapCheckFrame<35))
+        {
+            if(MapCheckFrame==INDEX_NONE)MapCheckFrame=F;
+            const int32 Age=F-MapCheckFrame;
+            if(Age==2)Push(EKeys::Gamepad_Special_Left);
+            if(Age==6)
+            {
+                Expect(Mode.bMap&&!State.TracksSide,TEXT("crypt map starts with main objective"));
+                Push(EKeys::Gamepad_FaceButton_Left);
+            }
+            if(Age==12)
+            {
+                FVector Goal;
+                int32 Name=INDEX_NONE;
+                Expect(Mode.bMap&&State.TracksSide&&ChapterMap::Target(*this,Hero.Feet-Centre,Goal,Name)&&
+                    Name==0&&Goal.Equals(ChapterMap::Tags[0]),TEXT("crypt map tracks the nearest lost name"));
+            }
+            if(Age==25)Push(EKeys::M);
+            if(Age==32)Expect(!Mode.bMap&&HasTarget&&OptionalTarget&&TargetTag==0,
+                TEXT("map and live marker agree after closing"));
+        }
         else if(State.Step==3||State.Step==5)
         {
-            const FVector Spots[]={FVector(-540,-416,0),FVector(0,420,0),FVector(525,-412,0)};
+            const auto& Spots=ChapterMap::Tags;
             int32 Name=0;
             while(Name<3&&(State.Rescued&(1<<Name)))++Name;
             const bool Search=State.Step==3&&Name<3;
-            const auto Target=Search?Spots[Name]:State.Step==3?FVector(-350,0,0):FVector(630,120,0);
+            const auto Target=Search?Spots[Name]:State.Step==3?ChapterMap::Seal:ChapterMap::Bell;
             const auto D=Centre+Target-Hero.Feet;
             if((Search&&NearTag==Name)||(!Search&&AtGoal))
             {
@@ -151,7 +180,8 @@ void FChapterRun::Rehearse(ADistrictMode& Mode,APlayerController& PC)
         if(!Notes.Contains(TEXT("FAILED")))Notes+=TEXT("PASS the bell below\n");
     }
     for(const auto K:{EKeys::J,EKeys::Tab,EKeys::Enter,EKeys::Left,EKeys::Right,EKeys::Gamepad_DPad_Down,EKeys::Gamepad_DPad_Up,
-        EKeys::W,EKeys::A,EKeys::S,EKeys::D,EKeys::E,EKeys::Z,EKeys::C,EKeys::Four,EKeys::T})
+        EKeys::W,EKeys::A,EKeys::S,EKeys::D,EKeys::E,EKeys::Z,EKeys::C,EKeys::Four,EKeys::T,EKeys::M,EKeys::Escape,
+        EKeys::Gamepad_Special_Left,EKeys::Gamepad_FaceButton_Left})
     {
         const bool Down=Held.Contains(K);
         if(PC.IsInputKeyDown(K)!=Down)

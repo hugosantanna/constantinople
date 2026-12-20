@@ -441,17 +441,21 @@ struct FMenu final : FPaint
         {
             Entry(PAUSE_TX("Move","Mover"),TEXT("W A S D"),TEXT("LS"));
             Entry(PAUSE_TX("Look","Olhar"),TEXT("Mouse"),TEXT("RS"));
-            Entry(PAUSE_TX("City map","Mapa da cidade"),TEXT("M"),TEXT("View"));
-            Entry(PAUSE_TX("Campaign book","Campanha"),TEXT("Tab"),TEXT("RB + View"));
-            Entry(PAUSE_TX("Bakery journal","Diário da padaria"),TEXT("J"),TEXT("RB + L3"));
-            Entry(PAUSE_TX("Bronze Yard","Pátio de Bronze"),TEXT("B"),TEXT("L3"));
             if(View.Chapter)
             {
+                Entry(PAUSE_TX("Local map","Mapa local"),TEXT("M"),TEXT("View"));
+                Entry(PAUSE_TX("Map · track quest","Mapa · seguir missão"),TEXT("T"),TEXT("X"));
+                Entry(PAUSE_TX("Return to street","Voltar à rua"),TEXT("B"),TEXT("L3"));
+                Entry(PAUSE_TX("Sound","Som"),TEXT("Shift + M"),TEXT("—"));
                 Entry(PAUSE_TX("Choose a reply","Escolher resposta"),TEXT("1  /  2"),PAUSE_TX("Left / right","Esq. / dir."));
                 Entry(PAUSE_TX("Confirm choice","Confirmar escolha"),TEXT("Enter"),TEXT("A"));
             }
             else
             {
+                Entry(PAUSE_TX("City map","Mapa da cidade"),TEXT("M"),TEXT("View"));
+                Entry(PAUSE_TX("Campaign book","Campanha"),TEXT("Tab"),TEXT("RB + View"));
+                Entry(PAUSE_TX("Bakery journal","Diário da padaria"),TEXT("J"),TEXT("RB + L3"));
+                Entry(PAUSE_TX("Bronze Yard","Pátio de Bronze"),TEXT("B"),TEXT("L3"));
                 Entry(PAUSE_TX("Street · run","Rua · correr"),TEXT("Shift"),TEXT("LB"));
                 Entry(PAUSE_TX("Street · talk","Rua · conversar"),TEXT("E"),TEXT("A"));
             }

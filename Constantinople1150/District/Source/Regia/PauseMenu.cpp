@@ -134,6 +134,7 @@ bool FRegiaPause::Handle(ADistrictMode& Mode,AVisitor& Visitor,APlayerController
         if((!Esc&&!Menu)||Mode.bInBackground)return false;
         // Give an open subview one Back press before opening the pause screen.
         const bool InChapter=Mode.Chapter&&Mode.Chapter->Active;
+        if(InChapter&&Mode.bMap)return false;
         const bool Landing=Mode.Arrival&&!Mode.Arrival->Complete;
         if(!InChapter&&!Landing&&(Mode.bOptions||Mode.bMap||Mode.bHelp||Mode.Study.bOpen||Mode.Trade.Active()||
            Mode.GalataIndex>=0||Mode.Reading!=INDEX_NONE||(Mode.Journal&&Mode.Journal->Open)||

@@ -3,6 +3,9 @@
 #include "ChapterRun.h"
 #include "DistrictMode.h"
 #include "YardJournal.h"
+#include "StreetTalk.h"
+#include "StoryGuide.h"
+#include "Misc/CommandLine.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "InputKeyEventArgs.h"
@@ -34,9 +37,9 @@ void Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC)
 {
     const int32 F=Mode.FilmFrame;
     auto& Notes=Mode.FilmNotes;
-    if(!Mode.bFilm||!Mode.Journal||!Mode.Chapter||GUsingNullRHI||Mode.FilmLength!=Frames)
+    if(!Mode.bFilm||!Mode.Journal||!Mode.Chapter||Mode.FilmLength!=Frames)
     {
-        Notes+=TEXT("FAILED TestCampaign needs a rendered, isolated film with the journal and campaign active\n");
+        Notes+=TEXT("FAILED TestCampaign needs an isolated film with the journal and campaign active\n");
         return;
     }
     const auto& J=*Mode.Journal;
@@ -52,7 +55,9 @@ void Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC)
     };
     if(F==-120)
     {
-        Notes+=TEXT("TestCampaign at 30 Hz. Live player controls for M 0, M 3, M 0, the three approaches and every interaction.\n");
+        Notes+=TEXT("Guidance v1\n");
+        if(GUsingNullRHI)Notes+=TEXT("LOGIC ONLY   SKIP rendered HUD, material, portrait and physical seal checks\n");
+        Notes+=TEXT("TestCampaign at 30 Hz. Live controls for three map visits, the approaches and every interaction.\n");
         Check(Mode.Arrival&&J.File.IsEmpty()&&Chapter.State.File.IsEmpty()&&J.Stage==0&&J.Path==0&&
               Chapter.State.Step==0&&!Mode.SessionOutfit&&Trade.Orders==0,TEXT("start with an empty passenger record"));
     }
@@ -78,7 +83,7 @@ void Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC)
                 G->Profile.Gear.FindRef("charm")==J.Reward(),TEXT("valley entered with the passenger's fitted seal"));
         if(F==Frames-2)
         {
-            Check(J.Stage==6&&J.Path==Chapter.State.Path&&J.Trace.IsValid()&&Dressed()&&
+            Check(J.Stage==6&&J.Path==Chapter.State.Path&&(GUsingNullRHI||J.Trace.IsValid())&&Dressed()&&
                 Mode.StreetGear.FindRef("charm")==J.Reward()&&!Chapter.Active&&!G&&
                 Notes.Contains(TEXT("PASS the bell below")),TEXT("chapter returned control with the verdict and outfit intact"));
             if(!Notes.Contains(TEXT("FAILED")))Notes+=TEXT("PASS campaign continuity\n");
@@ -96,6 +101,14 @@ void Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC)
     TArray<FKey,TInlineAllocator<4>> Keys;
     auto Press=[&](FKey Key){Keys.AddUnique(Key);};
     auto At=[&](int32 Frame,FKey Key){if(F==Frame)Press(Key);};
+    const bool Meet=FParse::Param(FCommandLine::Get(),TEXT("MeetAtWell"));
+    const auto Objective=StoryGuide::Resolve(Mode);
+    auto Guidance=[&](bool Good,const TCHAR* What)
+    {
+        Notes+=FString::Printf(TEXT("%s guidance frame=%d %s\n"),Good?TEXT("PASS"):TEXT("FAILED"),F,What);
+    };
+    if(F==301)Guidance(Objective.Available&&Objective.Spatial&&Objective.Stop==9&&
+        !Objective.Title.IsEmpty()&&!Objective.Action.IsEmpty(),TEXT("the well is visible before any journal input"));
     // Use the same map, crowd steering, capsule and interaction tests as
     // a player. FindLanding may shift an occupied landing by up to 108 cm.
     const FVector Here=Visitor.GetActorLocation();
@@ -111,7 +124,9 @@ void Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC)
         if(F==Start+2)
         {
             Check(Mode.bMap,TEXT("opened the district map"));
-            Press(Bakery?EKeys::Three:EKeys::Zero);
+            Guidance(Mode.bMapPad&&Mode.MapIndex==(Bakery?2:9)&&Objective.Stop==Mode.MapIndex&&Objective.Spatial,
+                TEXT("the tracked stop is selected on opening the map"));
+            Press(Meet?(Bakery?EKeys::Gamepad_FaceButton_Bottom:EKeys::Enter):(Bakery?EKeys::Three:EKeys::Zero));
         }
         if(F==Start+4)
         {
@@ -150,16 +165,55 @@ void Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC)
     Travel(328,false);
     Travel(446,true);
     Travel(1592,false);
-    At(304,EKeys::J);
-    At(311,EKeys::Enter);
-    At(318,EKeys::J);
+    if(!Meet)
+    {
+        At(304,EKeys::J);
+        At(311,EKeys::Enter);
+        At(318,EKeys::J);
+    }
     At(322,EKeys::V);
-    if(F==328)Check(!J.Open&&J.Stage==1&&!Visitor.bShoulder,TEXT("accepted the Blue Knot in the journal"));
-    if(F>=332&&F<440&&J.Stage==1)Approach(false);
-    if(F==446)Check(J.Stage==2&&!J.Witness.IsNone(),TEXT("heard the first witness"));
+    if(F==328)Check(!J.Open&&J.Stage==(Meet?0:1)&&!Visitor.bShoulder,Meet?
+        TEXT("followed the marker without opening the journal"):TEXT("accepted the Blue Knot in the journal"));
+    const auto* Talk=Mode.Conversation.Get();
+    if(F>=332&&F<440&&J.Stage<=1&&!Talk)Approach(false);
+    if(F==446)Check(!Talk&&J.Stage==2&&!J.Witness.IsNone(),TEXT("heard the first witness"));
+    if(!Talk&&(F==393||F==405||F==558||F==570||F==1650||F==1660))
+        Guidance(false,TEXT("expected an active conversation"));
+    if(Talk)
+    {
+        using EReply=FStreetTalk::EReply;
+        // Talk to the witness once, then make choices through normal input.
+        // No test fixture writes the witness, stage, case outcome or sale.
+        if(F<446)
+        {
+            if(F==393)Guidance(Talk->View.Quest&&Objective.Person&&J.Stage==(Meet?0:1),
+                TEXT("a greeting alone did not advance the case"));
+            At(395,EKeys::P);
+            At(398,EKeys::P);
+            At(401,EKeys::Two);
+            if(F==405)Guidance(Talk->Topic==EReply::Stranger&&J.Stage==(Meet?0:1),
+                TEXT("personal question and language change preserved the stage"));
+            if(F>=408&&F%6==0)Press(Meet?EKeys::Gamepad_FaceButton_Bottom:EKeys::Enter);
+        }
+        else if(F<1030)
+        {
+            if(F==558)Guidance(Talk->Who=="seller"&&Trade.Coins==3&&J.Stage==2,TEXT("seller waits for a purchase decision"));
+            At(560,EKeys::Two);
+            if(F==570)Guidance(Talk->Topic==EReply::Sacks&&Trade.Orders==0&&Trade.Coins==3,
+                TEXT("asking about price cannot spend a coin"));
+            At(578,EKeys::One);
+        }
+        else
+        {
+            if(F==1650)Guidance(Objective.Return&&Objective.Person&&J.Stage==4,TEXT("return marker on the witness"));
+            At(1653,EKeys::One);
+            if(F==1660)Guidance(Talk->Topic==EReply::Seal&&J.Stage==5&&J.Path==0,TEXT("evidence leaves both verdicts open"));
+            At(1663,EKeys::Escape);
+        }
+    }
     if(F>=450&&F<1020)
     {
-        if(!Trade.Active()&&Trade.Orders==0)Approach(true);
+        if(!Talk&&!Trade.Active()&&Trade.Orders==0)Approach(true);
         if(Trade.State==ETrade::Examine&&Trade.Clock>.4f&&F%3==0)Press(EKeys::F);
     }
     if(F==1030)
@@ -189,17 +243,18 @@ void Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC)
         TEXT("earned the drill result with five live parries"));
     At(1582,EKeys::B);
     if(F==1592)Check(!G&&Dressed(),TEXT("left the drill with the same equipment"));
-    if(F>=1596&&F<1670&&J.Stage==4)Approach(false);
+    if(F>=1596&&F<1670&&J.Stage==4&&!Talk)Approach(false);
     At(1672,EKeys::V);
     if(F==1677)
     {
         Notes+=FString::Printf(TEXT("evidence first=%s return=%s method=%s\n"),
             *J.Witness.ToString(),*J.Meeting.ToString(),*J.Method.ToString());
-        Check(!J.Open&&J.Stage==5&&!J.Meeting.IsNone()&&J.Path==0&&Chapter.State.Step==0&&Visitor.bShoulder,
+        Check(!Talk&&!J.Open&&J.Stage==5&&!J.Meeting.IsNone()&&J.Path==0&&Chapter.State.Step==0&&Visitor.bShoulder,
             TEXT("returned to the witness before any verdict"));
     }
-    if(F==Verdict+26)Check(!J.Open&&J.Stage==6&&J.Trace.IsValid()&&!J.Reward().IsNone()&&
-        Chapter.State.Step==1&&Chapter.State.Path==J.Path,TEXT("confirmed a verdict and placed its street sign"));
+    if(F==Verdict+26)Check(!J.Open&&J.Stage==6&&(GUsingNullRHI||J.Trace.IsValid())&&!J.Reward().IsNone()&&
+        Chapter.State.Step==1&&Chapter.State.Path==J.Path,GUsingNullRHI?TEXT("confirmed a verdict and earned the seal"):
+        TEXT("confirmed a verdict and placed its street sign"));
     At(1712,EKeys::B);
     if(F>=1720&&F<1814&&G&&G->Page=="menu"&&G->Tab=="gear"&&F%4==0)
     {
@@ -216,6 +271,7 @@ void Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerController& PC)
         TEXT("street gear retained the seal"));
 
     for(const auto K:{EKeys::J,EKeys::Enter,EKeys::V,EKeys::E,EKeys::F,EKeys::B,EKeys::Four,EKeys::X,
+        EKeys::Escape,EKeys::P,EKeys::One,EKeys::Two,
         EKeys::M,EKeys::Zero,EKeys::Three,EKeys::W,EKeys::A,EKeys::S,EKeys::D,EKeys::LeftShift,EKeys::Left,EKeys::Right,
         EKeys::Gamepad_DPad_Right,EKeys::Gamepad_DPad_Down,EKeys::Gamepad_FaceButton_Bottom,
         EKeys::Gamepad_FaceButton_Top,EKeys::Gamepad_FaceButton_Left})

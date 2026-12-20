@@ -1,4 +1,7 @@
 #include "ChapterRun.h"
+#include "ChapterMap.h"
+#include "StoryGuide.h"
+#include "StoryHUD.h"
 #include "ChapterStory.h"
 #include "ChapelNave.h"
 #include "CryptHall.h"
@@ -127,6 +130,7 @@ void FChapterRun::Return(ADistrictMode& Mode,AVisitor& V,APlayerController& PC)
         Mode.Yard.Reset();
     }
     Active=Talk=Failed=Fighting=false;Book.Open=false;
+    Mode.bMap=false;
     ChapterStreet::Pointer(PC,false);ChapterStreet::Cut(PC);
     Mode.bSkipMouse=true;Mode.bCursorVisible=false;
     V.bResetCamera=true;
@@ -185,7 +189,10 @@ void FChapterRun::Scene(ADistrictMode& Mode,APlayerController& PC)
     G.Fighters[1].Menu=true;
     G.Fighters[1].Side=1;
     Beat=0;Focus=1;NearTag=-1;AtGoal=false;Prompt.Reset();
+    CanGreet=HasTarget=OptionalTarget=false;
+    TargetTag=INDEX_NONE;
     Failed=Fighting=false;Total=0;
+    NoticeTime=0.f;
     Talk=!SideVisit;
     G.ChapterInsert=Talk&&(State.Step==4||State.Step==6||State.Step==7);
     if(SideVisit)State.TrackSide(true);
@@ -312,18 +319,43 @@ bool FChapterRun::Tick(ADistrictMode& Mode,AVisitor& V,APlayerController& PC,flo
         }
         else if((Command==3||Command==5)&&State.Step>=1)
         {
-            if(Command==5&&!State.SideDone)State.TrackSide(true);
+            if(!State.SideDone)State.TrackSide(Command==5);
             if(!Enter(Mode,V,PC,Command==5&&State.Step>=3))
                 Announce(PT?TEXT("Aguarde e tente de novo."):TEXT("Wait a moment and try again."));
         }
         return true;
     }
 
-    Seconds+=Dt;Beat+=Dt;
     if(!Mode.Yard){Return(Mode,V,PC);return true;}
     auto& G=*Mode.Yard;
+    const bool Quiet=Down(EKeys::LeftShift)||Down(EKeys::RightShift);
+    const bool MapKey=(!Quiet&&Press(EKeys::M))||Press(EKeys::Gamepad_Special_Left);
+    if(Mode.bMap)
+    {
+        if(MapKey||Decline||Press(EKeys::Escape)||Press(EKeys::Gamepad_Special_Right))
+        {
+            Mode.bMap=false;
+            Mode.bSkipMouse=true;
+        }
+        else if(!Fighting&&Under&&!State.SideDone&&(State.Step==3||State.Step==5)&&
+                (Press(EKeys::T)||Press(EKeys::Gamepad_FaceButton_Left)))
+        {
+            Pad=Press(EKeys::Gamepad_FaceButton_Left);
+            State.TrackSide(!State.TracksSide);
+            if(!State.TracksSide)SideVisit=false;
+        }
+        return true;
+    }
+    if(!Talk&&!Failed&&MapKey)
+    {
+        Pad=Press(EKeys::Gamepad_Special_Left);
+        Mode.bMap=true;
+        Mode.bSkipMouse=true;
+        return true;
+    }
+    Seconds+=Dt;Beat+=Dt;
     G.Sequence+=Dt;G.UsingPad=Pad;
-    if(Press(EKeys::M))G.Sound=!G.Sound;
+    if(Quiet&&Press(EKeys::M))G.Sound=!G.Sound;
     if(Press(EKeys::Q)||Press(EKeys::Gamepad_RightThumbstick))G.LookSide*=-1;
     if((!Fighting&&Decline)||
         (Press(EKeys::B)&&!Talk)||(!Talk&&Press(EKeys::Gamepad_LeftThumbstick)))
@@ -434,10 +466,11 @@ void FChapterRun::WalkTick(ADistrictMode& Mode,APlayerController& PC,float Dt)
     A.Velocity=FMath::VInterpTo(A.Velocity,Speed*Move,Dt,16.f);
     const FVector Was=A.Feet;
     FVector At=A.Feet-Centre+A.Velocity*Dt;
-    At.X=FMath::Clamp(At.X,-745.,775.);
-    At.Y=FMath::Clamp(At.Y,-490.,490.);
-    const FVector Tags[3]={FVector(-540,-416,0),FVector(0,420,0),FVector(525,-412,0)};
-    const FVector Seal(-350,0,0),Bell(630,120,0);
+    At.X=FMath::Clamp(At.X,ChapterMap::West,ChapterMap::East);
+    At.Y=FMath::Clamp(At.Y,-ChapterMap::Half,ChapterMap::Half);
+    const auto& Tags=ChapterMap::Tags;
+    const auto& Seal=ChapterMap::Seal;
+    const auto& Bell=ChapterMap::Bell;
     // Keep the capsule on the path when an object can be examined up close.
     auto Avoid=[&](const FVector& Spot,double Clearance)
     {
@@ -465,8 +498,9 @@ void FChapterRun::WalkTick(ADistrictMode& Mode,APlayerController& PC,float Dt)
     NearTag=-1;
     const bool SealReady=State.Step==3&&!SideVisit;
     const bool BellReady=State.Step==5&&!SideVisit;
-    const bool SeekName=(SideVisit||State.TracksSide)&&!State.SideDone;
-    FVector Destination=SealReady?Seal:Bell;
+    FVector Destination=FVector::ZeroVector;
+    HasTarget=ChapterMap::Target(*this,At,Destination,TargetTag);
+    const bool SeekName=TargetTag!=INDEX_NONE;
     double Nearest=1.e8;
     for(int32 I=0;I<3;++I)
     {
@@ -475,10 +509,11 @@ void FChapterRun::WalkTick(ADistrictMode& Mode,APlayerController& PC,float Dt)
         if(Dist<Nearest)
         {
             Nearest=Dist;
-            if(SeekName)Destination=Tags[I];
             if(Dist<158.)NearTag=I;
         }
     }
+    OptionalTarget=SeekName;
+    WalkTarget=Centre+Destination+FVector(0.,0.,SeekName?114.:SealReady?90.:176.);
     AtGoal=(SealReady&&FVector::Dist2D(At,Seal)<146.)||
         (BellReady&&FVector::Dist2D(At,Bell)<165.);
     if(NearTag>=0)
@@ -814,6 +849,8 @@ void FChapterRun::Approach(ADistrictMode& Mode,APlayerController& PC)
     using namespace ChapterStreet;
     auto& G=*Mode.Yard;
     Outside=true;AtGate=Talk=Fighting=Failed=Under=false;
+    CanGreet=HasTarget=OptionalTarget=false;
+    TargetTag=INDEX_NONE;
     FreeYaw=FreePitch=Shift=0;
     Centre=FUpperLykos::Anchor();
     G.Centre=Centre;
@@ -847,6 +884,7 @@ void FChapterRun::ValleyTick(ADistrictMode& Mode,APlayerController& PC,float Dt)
     auto& A=G.Fighters[0];
     if(PC.WasInputKeyJustPressed(EKeys::T)||PC.WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Top))
     {
+        NoticeTime=0.f;
         // Wait locally at the approach. Use the district's own sunset and
         // sunrise curves, without touching NPC schedules in another quarter.
         const bool Dusk=Mode.SkyDusk<.5f;
@@ -870,8 +908,8 @@ void FChapterRun::ValleyTick(ADistrictMode& Mode,APlayerController& PC,float Dt)
     const auto Was=A.Feet;
     A.Velocity=FMath::VInterpTo(A.Velocity,Move*(Held(EKeys::LeftShift)>0.f?436.f:268.f),Dt,14.f);
     auto Local=A.Feet-Centre+Dt*A.Velocity;
-    Local.X=FMath::Clamp(Local.X,-2150.,1590.);
-    Local.Y=FMath::Clamp(Local.Y,-335.,335.);
+    Local.X=FMath::Clamp(Local.X,ChapterMap::RoadStart,ChapterMap::RoadEnd);
+    Local.Y=FMath::Clamp(Local.Y,-ChapterMap::RoadHalf,ChapterMap::RoadHalf);
     A.Feet=Centre+Local;
     A.Feet.Z=FUpperLykos::Floor(A.Feet.X,A.Feet.Y);
     A.Clock=Seconds;
@@ -893,12 +931,23 @@ void FChapterRun::ValleyTick(ADistrictMode& Mode,APlayerController& PC,float Dt)
     G.View.Pitch+=FreePitch;
     G.Lens=FMath::Clamp(Mode.Preferences.Get(RegiaGuide::Lens)-3.f,62.f,100.f);
     ValleyHorde->Tick(*Mode.Pedestrians.Get(),G.Eye,Dt,Mode.SkyDusk,Mode.bLateNight,State.Step);
-    const double Gap=FVector::Dist2D(A.Feet,Centre+FVector(1700.,0.,0.));
+    const double Gap=FVector::Dist2D(A.Feet,Centre+ChapterMap::Gate);
     AtGate=Gap<250.;
     const bool PT=Mode.bPortuguese;
+    HasTarget=State.Step<8;
+    WalkTarget=Centre+ChapterMap::Gate+FVector(0.,0.,205.);
+    const bool Use=PC.WasInputKeyJustPressed(EKeys::E)||PC.WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom);
+    FString Resident,Line;
+    CanGreet=!AtGate&&Homes->Neighbour(A.Feet,Front,PT,Use,State.Choice,Resident,Line);
+    if(CanGreet)
+    {
+        Prompt=(PT?FString(TEXT("Falar com ")):FString(TEXT("Talk to ")))+Resident;
+        if(Use&&!Line.IsEmpty())Announce(Resident+TEXT("   ·   ")+Line);
+        return;
+    }
     if(AtGate)Prompt=PT?TEXT("Entrar em Santa Tecla"):TEXT("Enter Saint Thekla’s");
     else Prompt=FString::Printf(TEXT("%s   ·   %.0f m"),PT?TEXT("Santa Tecla"):TEXT("Saint Thekla’s"),Gap*.01);
-    if(AtGate&&(PC.WasInputKeyJustPressed(EKeys::E)||PC.WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom)))
+    if(AtGate&&Use)
     {
         Scene(Mode,PC);
     }
@@ -923,13 +972,20 @@ bool FChapterRun::Draw(ADistrictMode& Mode,AHUD& H,UCanvas& C)
     if(Active&&Mode.Yard)
     {
         if(Mode.Yard->Cinematic)return true;
+        if(Mode.bMap)
+        {
+            ChapterMap::Draw(H,C,Mode);
+            return true;
+        }
         if(Fighting)Mode.Yard->Draw(H,C);
         HUD.Outside=Outside;HUD.Retry=Failed;
-        HUD.CanUse=Outside?AtGate:AtGoal||NearTag>=0||(SideVisit&&State.SideDone);
+        HUD.CanUse=Outside?(AtGate||CanGreet):AtGoal||NearTag>=0||(SideVisit&&State.SideDone);
         // Count a won encounter while the enemy falls. FightTick records the
         // kill after the animation, when the final objective leaves the HUD.
         const bool Won=Fighting&&Mode.Yard->Phase=="finish"&&Mode.Yard->Winner==0;
         const int32 Shown=Won?FMath::Min(Kills+1,Total):Kills;
+        if(!Talk&&!Fighting&&!Failed&&HasTarget)
+            StoryHUD::Draw(H,C,StoryGuide::Resolve(Mode),Mode.bPortuguese,true);
         HUD.Draw(H,C,State,Mode.bPortuguese,Pad,Talk,Focus,Shown,Fighting?Total:0,
             Fighting?FString():Prompt);
     }
@@ -940,9 +996,11 @@ bool FChapterRun::Draw(ADistrictMode& Mode,AHUD& H,UCanvas& C)
         float W=0,Ht=0;
         auto* Font=GEngine->GetMediumFont();
         H.GetTextSize(Notice,W,Ht,Font,Scale);
+        const float Fit=FMath::Min(1.f,(C.SizeX-60.f*Scale)/FMath::Max(W,1.f));
+        W*=Fit;Ht*=Fit;
         const float X=(C.SizeX-W)*.5f,Y=C.SizeY*.20f;
         H.DrawRect(FLinearColor(.009f,.019f,.027f,.9f),X-18*Scale,Y-10*Scale,W+36*Scale,Ht+20*Scale);
-        H.DrawText(Notice,FLinearColor(1.f,.79f,.43f),X,Y,Font,Scale);
+        H.DrawText(Notice,FLinearColor(1.f,.79f,.43f),X,Y,Font,Scale*Fit);
     }
     return Active;
 }

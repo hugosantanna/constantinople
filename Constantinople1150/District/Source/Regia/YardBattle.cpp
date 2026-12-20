@@ -1,6 +1,8 @@
 #include "Yard.h"
 #include "YardHunt.h"
 #include "YardAudio.h"
+#include "YardJournal.h"
+#include "DistrictMode.h"
 #include "Engine/World.h"
 
 void FYard::Event(FName Kind,int32 Side,float Damage,FName Type,bool Critical,FName Resource,FName Action,FName Spell,const FVector* EventOrigin)
@@ -64,11 +66,27 @@ int32 FYard::ContestLength()const
     return Profile.Rounds;
 }
 
+FYard::ELeonCue FYard::LeonCue()const
+{
+    if(ChapterCombat)return ELeonCue::None;
+    auto* World=Stage.Get();
+    const auto* Mode=World?World->GetAuthGameMode<ADistrictMode>():nullptr;
+    if(!Mode||Mode->Yard.Get()!=this||!Mode->Journal)return ELeonCue::None;
+    const auto& Journal=*Mode->Journal;
+    if(Journal.Stage==3)return ELeonCue::Trial;
+    if(Journal.Stage!=4)return ELeonCue::None;
+    // Practice has to accept this result before Leon speaks. Rematches keep their coaching.
+    if(LeonTrial&&Page=="result"&&Winner==0&&Journal.Method==Profile.Mode)
+        return ELeonCue::Admission;
+    return ELeonCue::Well;
+}
+
 void FYard::Fight()
 {
     ApplyNext();
     Profile.Locked=false;HasKept=false;
     Page="arena";Round=1;Score[0]=Score[1]=0;WonCoins=0;
+    LeonTrial=(Profile.Mode=="duel"||Profile.Mode=="drill")&&LeonCue()==ELeonCue::Trial;
     FilmAwaken=-1;
     Dice.Initialize(115011+Wins*103+Losses*251);
     Clock=0;Fraction=0;Serial=0;Drill=0;Passes=0;CameraHit=0;

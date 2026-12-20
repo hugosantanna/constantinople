@@ -1,6 +1,7 @@
 """Audit a native Unreal TestCampaign from Yard.ps1.
 
 Run "python campaign_board.py GROUP --route map" after a normal rehearsal.
+Use "--opening well" for a TestCampaign recorded with -MeetAtWell.
 Add "--output DIRECTORY" for the annotated JPEG sheets and timing ledger.
 By default, also accept older survey takes and identify them explicitly.
 """
@@ -48,6 +49,19 @@ LEGS=[(328,440,'m 0'),(446,1020,'m 3'),(1592,1670,'m 0')]
 MAP_CHECKS=sorted(CHECKS+[
     (start+delta,text) for start,_,_ in LEGS
     for delta,text in [(2,'opened the district map'),(4,'landed at the selected district stop')]])
+WELL_OPENING='followed the marker without opening the journal'
+SELECTED='the tracked stop is selected on opening the map'
+GUIDANCE=[
+    (301,'the well is visible before any journal input'),
+    (330,SELECTED),
+    (393,'a greeting alone did not advance the case'),
+    (405,'personal question and language change preserved the stage'),
+    (448,SELECTED),
+    (558,'seller waits for a purchase decision'),
+    (570,'asking about price cannot spend a coin'),
+    (1594,SELECTED),
+    (1650,'return marker on the witness'),
+    (1660,'evidence leaves both verdicts open')]
 SAMPLE=re.compile(
     r'travel frame=(\d+) (m [03]|well|door|counter|greet|order) '
     r'xy=(-?\d+\.\d),(-?\d+\.\d) yaw=(-?\d+\.\d) speed=(\d+\.\d) reach=([01])')
@@ -75,7 +89,10 @@ def launch(raw,group):
         raise ValueError('Capture size or interval outside the Yard.ps1 range')
     if flags.count('-yardpt')>1 or ('-pt' in flags and '-yardpt' not in flags):
         raise ValueError('Ambiguous language flags')
-    return dict(size=[width,height],sample_interval=step,language='pt' if '-yardpt' in flags else 'en')
+    meet=[f for f in flags if f.partition('=')[0]=='-meetatwell']
+    if meet and meet!=['-meetatwell']:raise ValueError('Ambiguous -MeetAtWell flag')
+    return dict(size=[width,height],sample_interval=step,language='pt' if '-yardpt' in flags else 'en',
+                opening='well' if meet else 'journal')
 
 
 def approaches(lines):
@@ -136,9 +153,10 @@ def approaches(lines):
     return routes
 
 
-def sequence(log,stamps,language,required_route=None):
+def sequence(log,stamps,language,required_route=None,opening='journal'):
     if stamps.split()!=[SHOT,'120',str(COUNT)]:raise ValueError('Wrong campaign clock')
     if language not in ('en','pt'):raise ValueError('Unknown language')
+    if opening not in ('journal','well'):raise ValueError('Unknown campaign opening')
     lines=[s.strip().lower() for s in log.splitlines() if s.strip()]
     gates=['pass arrival controls','pass the bell below','pass campaign continuity','complete=1']
     if any(lines.count(item)!=1 for item in gates) or lines[-1]!=gates[-1] or any(s.startswith('failed') for s in lines):
@@ -151,12 +169,23 @@ def sequence(log,stamps,language,required_route=None):
     if required_route and required_route!=route:
         raise ValueError(f'Expected {required_route} travel, found {route}')
     checks=CHECKS if fast else MAP_CHECKS
+    if opening=='well':
+        checks=[(frame,WELL_OPENING if frame==328 else text) for frame,text in checks]
     if tests!=[(i,s.lower()) for i,s in checks]:raise ValueError('Controller checks changed')
+    # Old map and survey takes have neither a version nor a single guidance
+    # marker. A partial new result must never pass via that legacy path.
+    versions=[s for s in lines if s.startswith('guidance')]
+    markers=[s for s in lines if s.startswith('pass guidance')]
+    if versions or markers or opening=='well':
+        if fast or versions!=['guidance v1'] or lines.index('guidance v1')>lines.index('pass arrival controls'):
+            raise ValueError('Expected one Guidance v1 map preamble')
+        if markers!=[f'pass guidance frame={frame} {text}' for frame,text in GUIDANCE]:
+            raise ValueError('Missing, altered or unordered guidance checks')
     if fast and fast!=[f'survey fast travel frame={f} stop={place}' for f,place in SURVEY]:
         raise ValueError('Check survey travel')
     legs=approaches(travel) if travel else []
     events=[int(m[1]) for line in lines
-            if (m:=re.match(r'(?:pass campaign|survey fast travel|travel) frame=(-?\d+)',line))]
+            if (m:=re.match(r'(?:pass campaign|pass guidance|survey fast travel|travel) frame=(-?\d+)',line))]
     if travel and events!=sorted(events):raise ValueError('Campaign and travel clocks disagree')
     evidence=re.findall(r'^evidence first=(\w+) return=(\w+) method=drill$','\n'.join(lines),re.M)
     if len(evidence)!=1 or not set(evidence[0])<={'anna','leontios'}:raise ValueError('Missing witness or return')
@@ -180,7 +209,12 @@ def sequence(log,stamps,language,required_route=None):
         raise ValueError('Scene clock must be absolute')
     if not re.search(r'^bell frame=3510 step=8 active=0 word=\d+ talk=0 .*tags=7$','\n'.join(lines),re.M):
         raise ValueError('Did not return from the crypt')
-    report.update(controller_checks=tests,route=route,survey=SURVEY if fast else [],
+    for leg in legs:
+        # M 0 and M 3 in the position log identify the stop even when the
+        # driver confirms the highlighted row with Enter or gamepad A.
+        leg['input']=('M A' if leg['key']=='M 3' else 'M Enter') if opening=='well' else leg['key']
+    report.update(controller_checks=tests,route=route,opening=opening,survey=SURVEY if fast else [],
+                  guidance_version=1 if versions else None,guidance_checks=GUIDANCE if versions else [],
                   approaches=legs,witness=evidence[0],journal_checks=synced)
     return report
 
@@ -327,8 +361,9 @@ def sheet(data,images,journey):
     draw.text((width-left,36),f'{brand}    /    REGIA    /    {data["language"].upper()}',
               font=name,anchor='rm',fill=brass)
     if data['route']=='map':
-        route=('Player map and walking controls','Mapa e caminhada com os controles do jogador')[pt]
-        keys='   ·   M 0  /  M 3  /  M 0'
+        route=(('First meeting at the well','Primeiro encontro no poço') if data['opening']=='well' else
+               ('Start in the journal','Início pelo diário'))[pt]
+        keys='   ·   '+'  /  '.join('M A (gamepad)' if leg['input']=='M A' else leg['input'] for leg in data['approaches'])
     else:
         route=('Survey jumps between the pier, well and bakery',
                'Saltos de teste entre o cais, o poço e a padaria')[pt]
@@ -361,14 +396,17 @@ def sheet(data,images,journey):
     return page
 
 
-def make(group,output=None,required_route=None):
+def make(group,output=None,required_route=None,required_opening=None):
     root,log=reel.find_group([group],SHOT)
     folder=root/SHOT
     source=log.with_name('arguments.txt')
     data=launch(source.read_bytes(),group)
+    if required_opening and required_opening!=data['opening']:
+        raise ValueError(f'Expected {required_opening} opening, found {data["opening"]}')
     manifest=(folder/'result.txt').read_text(encoding='utf-8-sig')
     stamps=(folder/'stamps.tsv').read_text(encoding='utf-8-sig')
-    data.update(group=group,shot=SHOT,**sequence(manifest,stamps,data['language'],required_route))
+    report=sequence(manifest,stamps,data['language'],required_route,data['opening'])
+    data.update(group=group,shot=SHOT,**report)
     sound(folder,data)
     sources=[source]+[folder/n for n in ['result.txt','stamps.tsv','Crypt.tsv','Crypt.wav','Arrival.tsv','Arrival.wav']]
     data['files']={p.name:reel.digest(p) for p in sources}
@@ -395,13 +433,15 @@ def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('group',help='Yard.ps1 capture group')
     ap.add_argument('--route',choices=['map','survey'],help='Reject captures made with the other route')
+    ap.add_argument('--opening',choices=['journal','well'],help='Check the journal or -MeetAtWell opening')
     ap.add_argument('--output',type=Path,help='Directory for journey, contact sheet and JSON evidence')
     args=ap.parse_args()
     try:
-        data=make(args.group,args.output,args.route)
+        data=make(args.group,args.output,args.route,args.opening)
     except (OSError,EOFError,ValueError,wave.Error) as exc:
         ap.error(str(exc))
-    print(f'{args.group}  {data["language"].upper()}  {data["route"]}  '
+    print(f'{args.group}  {data["language"].upper()}  {data["route"]}  {data["opening"]}  '
+          f'{len(data["guidance_checks"])} guidance checks  '
           f'{len(data["controller_checks"])} controller checks  {len(data["frames"])} review frames  '
           f'verdict {data["verdict"]}  return frame {data["returned"]}')
     if args.output:print(args.output)

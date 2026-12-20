@@ -1,4 +1,5 @@
 #include "DistrictMode.h"
+#include "YardJournal.h"
 #include "Passers.h"
 #include "RegiaProps.h"
 #include "Camera/CameraComponent.h"
@@ -225,8 +226,12 @@ void ADistrictMode::YardFilm(FName Shot,int32 Frame,AVisitor* V,APlayerControlle
         if(Crowd)
         {
             Crowd->LookForNeighbour(V,PC,this);
-            if(Frame>=12&&!ReadChecks&&Crowd->Greet(false))
+            FName Who;
+            if(Frame>=12&&!ReadChecks&&Crowd->Greet(false,&Who))
             {
+                // This legacy staged proof handles just the spoken line.
+                // TestCampaign exercises the real menu and player reply.
+                if(Journal)Journal->Hear(Who.ToString(),bPortuguese);
                 ++ReadChecks;
                 UE_LOG(LogTemp,Display,TEXT("REGIA film well greeting frame=%d"),Frame);
             }

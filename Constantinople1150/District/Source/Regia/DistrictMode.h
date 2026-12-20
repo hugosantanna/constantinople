@@ -19,6 +19,7 @@ struct FYardJournal;
 struct FArrival;
 struct FChapterRun;
 struct FRegiaPause;
+struct FStreetTalk;
 struct FYardProfile;
 
 enum class ETrade : uint8 { Free,Waiting,Approach,Exchange,Receive,Examine,Raise,Stow,Eat,Withdraw };
@@ -125,6 +126,7 @@ public:
     TSharedPtr<FChapterRun> Chapter;
     friend struct FChapterRun;
     TSharedPtr<FRegiaPause> PauseMenu;
+    TSharedPtr<FStreetTalk> Conversation;
     friend struct FRegiaPause;
     TMap<FName,FName> StreetGear;
     TSharedPtr<FYardProfile> SessionOutfit;
@@ -282,7 +284,9 @@ private:
     void TestPottery(AVisitor* V,APlayerController* PC,float Dt);
     void TestSea(AVisitor* V,APlayerController* PC,float Dt);
     void TestTrade(AVisitor* V,APlayerController* PC,float Dt);
-    bool Deal(AVisitor* V,APlayerController* PC,float Dt,const FRegiaInput& Input);
+    bool Deal(AVisitor* V,APlayerController* PC,float Dt,const FRegiaInput& Input,bool OfferConversation=false);
+    bool SpeakTo(FName Who,AVisitor& Visitor,APlayerController& PC,bool Pad);
+    void Converse(AVisitor& Visitor,APlayerController& PC,float Dt);
     bool CounterInput(AVisitor* V,APlayerController* PC,float Dt);
     int32 ProofFrame=0;
     float Time=0,Wait=0,Distance=0,Stall=0;

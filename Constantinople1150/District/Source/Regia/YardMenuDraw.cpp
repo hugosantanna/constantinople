@@ -883,7 +883,17 @@ struct FPanel final : FPaint
             Label(S.ToUpper(),R,Y,17.5f,Gold,Inside);
         };
         const float X=R+Inside*.5f,Span=(Inside+6)/3;
-        Title(190,YARD("Practice","Prática"));
+        const auto Cue=Game.LeonCue();
+        if(Cue==FYard::ELeonCue::Trial)
+        {
+            const TCHAR* Goal=Drill?YARD("Blue Knot   ·   5 parries or dodges","Nó azul   ·   5 aparadas ou esquivas"):
+                Profile.Mode=="duel"?YARD("Blue Knot   ·   Defeat Leon","Nó azul   ·   Vença Leão"):
+                YARD("Blue Knot   ·   Pick Duel or Drill","Nó azul   ·   Escolha Duelo ou Exercício");
+            Label(Goal,R,190,18,Gold,Inside);
+        }
+        else if(Cue==FYard::ELeonCue::Well)
+            Label(YARD("Well by day   ·   Anna or Leontios","Poço de dia   ·   Anna ou Leontios"),R,190,18,Gold,Inside);
+        else Title(190,YARD("Practice","Prática"));
         const FName Modes[]={"duel","drill","dummy"};
         for(int32 I=0;I<3;++I)Button(R+I*Span,211,Span-6,43,Mode(Modes[I]),{"mode",Modes[I]},Profile.Mode==Modes[I],false,Disabled);
         const auto Trainer=Drill?FName("warden"):Profile.Trainer;

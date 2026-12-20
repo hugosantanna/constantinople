@@ -114,7 +114,7 @@ struct FScene final : FPaint
                 for(const auto& Row:Rows)Span=FMath::Max(Span,Measure(Row,Size));
                 Span=FMath::Clamp(Span,240.f,MaxWidth);
             }
-            const float Height=48+Rows.Num()*(Size+3);
+            const float Height=48+Rows.Num()*(Size+3)+(InYard?0.f:26.f);
             const float U=X+69;
             Cut(X,Y,Span+87,Height,Fade(Night,.89f),Fade(Night,.78f),7);
             Line(X,Y+9,X,Y+Height-9,Side?Thread:Gold,2);
@@ -123,6 +123,8 @@ struct FScene final : FPaint
             if(InYard)
                 End(FString::Printf(TEXT("%d / %d"),FMath::Min(Kills,Total),Total),U+Span,Y+20,20,Light,69);
             for(int32 I=0;I<Rows.Num();++I)Label(Rows[I],U,Y+47+I*(Size+3),Size,Ivory,Span);
+            if(!InYard)Label(FString(Pad?TEXT("View"):TEXT("M"))+(PT?TEXT("   Mapa local"):TEXT("   Local map")),
+                U,Y+Height-18,17,Thread,Span);
         }
         if(Prompt.IsEmpty()&&(CanUse||InYard))return;
         const FString Binding=CanUse?(Pad?TEXT("A"):TEXT("E")):

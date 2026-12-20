@@ -538,6 +538,14 @@ struct FPanel : FPaint
                     TEXT("A coroa se encaixa. A menina volta para casa. Equipe o selo da passagem."));
             return Q->Clue(PT);
         }
+        if(Game.LeonCue()==FYard::ELeonCue::Admission)
+        {
+            if(Game.Profile.Mode=="drill")
+                return T(TEXT("Leon   “Five clean. I took the last sack to the well.”"),
+                    TEXT("Leão   “Cinco defesas. Levei o último saco até o poço.”"));
+            return T(TEXT("Leon   “I yield. I took the twelfth sack. The families had no bread.”"),
+                TEXT("Leão   “Eu me rendo. Peguei o 12º saco. Faltava pão às famílias.”"));
+        }
         const auto& R=Game.Record[0];
         if(Game.Profile.Mode=="drill"&&Game.Passes>=5)
             return T(TEXT("Five clean defences. Try the same timing in a duel."),
@@ -598,8 +606,11 @@ struct FPanel : FPaint
         UseGuideType();
         const bool Pause=Game.Page=="pause";
         const bool Won=Game.Winner==0;
-        const bool Review=!Pause||Game.FightSeconds>0;
-        const float Extra=Review?(Pause?85.f:123.f):0.f;
+        const bool WrongMode=Pause&&(Game.Profile.Mode=="dummy"||Game.Hunting())&&
+            !(Game.HasNext&&(Game.NextBuild.Mode=="duel"||Game.NextBuild.Mode=="drill"))&&
+            Game.LeonCue()==FYard::ELeonCue::Trial;
+        const bool Review=!Pause||Game.FightSeconds>0||WrongMode;
+        const float Extra=Review?(Pause&&!WrongMode?85.f:123.f):0.f;
         const float X=MidX-331,Y=(H-370-Extra)*.5f;
         const auto Tint=Pause?Gold:Won?Up:Down;
         Rect(0,0,W,H,Fade(Ink,.45f));
@@ -630,6 +641,11 @@ struct FPanel : FPaint
         {
             ReviewLine(Y+278);
             if(!Pause)Mid(Coaching(),MidX,Y+328,18.5f,Ivory,606);
+            else if(WrongMode)
+                Mid(Game.UsingPad?T(TEXT("Blue Knot   ·   View then LB for Training. Pick Duel or Drill."),
+                    TEXT("Nó azul   ·   View e LB para Treino. Escolha Duelo ou Exercício.")):
+                    T(TEXT("Blue Knot   ·   I then 4 for Training. Pick Duel or Drill."),
+                    TEXT("Nó azul   ·   I e 4 para Treino. Escolha Duelo ou Exercício.")),MidX,Y+328,18.5f,Gold,606);
             Rule(X+35,Y+235+Extra,592);
         }
         const float Footer=Y+Extra;

@@ -148,6 +148,10 @@ struct FYard
     int8 OldTorchChoice=-1;
     float OldHourSeconds=0,OldSkyDusk=0;
     bool WasDrawing=false,Pending=false,UsingPad=false;
+    // Remember the question for this bout only. The journal owns the answer.
+    bool LeonTrial=false;
+    enum class ELeonCue : uint8 { None, Trial, Admission, Well };
+    ELeonCue LeonCue()const;
     float AIThink=0,AICommit=0,AIReact=0,AIShift=1,NextStrike=0,LastSeen=0,LookSide=1;
     int32 AICycle=0,Serial=0,Drill=0,Passes=0,Wins=0,Losses=0,WonCoins=0;
     float Fraction=0,CameraHit=0,Sequence=0,Watchdog=0;

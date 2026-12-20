@@ -1,4 +1,7 @@
 #include "DistrictMode.h"
+#include "StoryGuide.h"
+#include "StoryHUD.h"
+#include "YardMenuPaint.h"
 #include "RegiaProps.h"
 #include "Acoustics.h"
 #include "Passers.h"
@@ -30,6 +33,127 @@ namespace RegiaGuide
     static_assert(PlaceCount==11);
     enum EPage : uint8 { Map,MapPT,Help,HelpPT,Start,StartPT,Here,Options,OptionsPT,Values,Captions,Actions,Overview,PlaceEN,PlacePT,ReadEN,ReadPT,AreaShade,SourcesEN,SourcesPT,GalataEN,GalataPT,PageCount };
     static_assert(SettingCount==7&&int32(ENotice::Count)==8);
+}
+
+namespace RegiaGuide::QuestMap
+{
+    using namespace RegiaYardUI;
+
+    static bool HasStop(const FStoryGoal& Goal)
+    {
+        return !Goal.Title.IsEmpty()&&Goal.Stop>=0&&Goal.Stop<PlaceCount;
+    }
+
+    static FPoint Project(const FVector& Cm)
+    {
+        return {MapX+Cm.X*PixelsPerMetre*.01,MapY+Cm.Y*PixelsPerMetre*.01};
+    }
+
+    // Two offsets per printed pin, keyed like Destinations.inl. Both clear
+    // the other digits, place labels and scale in PlanEN and PlanPT. The
+    // two options are at least 128 units apart so one clears the visitor.
+    static FPoint Anchor(const FPoint& Player,int32 Stop)
+    {
+        static constexpr int8 Offsets[][4]={
+            {38,57,-52,-47},{0,68,0,-68},{56,42,-6,-74},{68,0,-90,44},
+            {0,68,-36,-60},{56,42,-52,-47},{38,57,-90,44},{38,57,-52,-47},
+            {38,57,-52,-47},{38,57,-90,44},{56,42,-68,0}};
+        static_assert(UE_ARRAY_COUNT(Offsets)==PlaceCount);
+        const auto& A=Offsets[Stop];
+        const FPoint Pin(Places[Stop].PinX,Places[Stop].PinY);
+        const FPoint First=Pin+FPoint(A[0],A[1]);
+        if((Player-First).SizeSquared()>=64.*64.)return First;
+        return Pin+FPoint(A[2],A[3]);
+    }
+
+    static FTint Accent(const FStoryGoal& Goal)
+    {
+        return Goal.Side?Pigment(0x96d3fd):Gold;
+    }
+
+    static void Draw(AHUD& Hud,UCanvas& Canvas,const ADistrictMode& Mode,const FStoryGoal& Goal,
+                     const FPoint& Player,float K,float X,float Y)
+    {
+        if(Goal.Title.IsEmpty()||K<=0)return;
+        FPaint P(Hud,Canvas,K,X,Y);
+        P.UseGuideType();
+        P.FineLines=true;
+        const bool PT=Mode.bPortuguese,Travel=HasStop(Goal);
+        const FTint Rim=Accent(Goal);
+        FString Prompt=PT?TEXT("M / View    Fechar mapa"):TEXT("M / View    Close map");
+        if(Travel)
+        {
+            const float Row=329.f+49.f*Goal.Stop;
+            P.Line(556,Row-14,556,Row+14,Brass,1.4f);
+            StoryHUD::Seal(P,Goal,578,Row,34);
+            const auto& D=Places[Goal.Stop];
+            const FPoint Pin(D.PinX,D.PinY),Mark=Anchor(Player,Goal.Stop);
+            const FPoint Unit=(Mark-Pin).GetSafeNormal();
+            const FPoint Start=Pin+Unit*21.,End=Mark-Unit*17.;
+            P.Line(float(Start.X),float(Start.Y),float(End.X),float(End.Y),Ink,5);
+            P.Line(float(Start.X),float(Start.Y),float(End.X),float(End.Y),Rim,2.2f);
+            StoryHUD::Seal(P,Goal,float(Mark.X),float(Mark.Y),42);
+            const FString Key=Goal.Stop==10?FString(TEXT("B")):FString::FromInt((Goal.Stop+1)%10);
+            Prompt=FString(PT?TEXT("Ir   "):TEXT("Visit   "))+Key;
+            if(Mode.bMapPad&&Mode.MapIndex==Goal.Stop)Prompt+=TEXT("  /  Enter  /  A");
+        }
+        else if(Goal.Spatial)
+        {
+            const FPoint Pin=Project(Goal.Target);
+            if(Pin.X>680&&Pin.X<1460&&Pin.Y>64&&Pin.Y<1085&&(Pin-Player).SizeSquared()>64.*64.)
+                StoryHUD::Seal(P,Goal,float(Pin.X),float(Pin.Y),38);
+        }
+
+        // These two open patches of sea clear the Portuguese labels as
+        // well as the Galata button. Keep an unobstructed visitor arrow.
+        constexpr float L=1518,W=458;
+        const float Top=Player.X>L-48&&Player.Y>357&&Player.Y<685?880.f:405.f;
+        P.Cut(L-3,Top-2,W+6,239,Fade(Ink,.42f),Fade(Ink,.83f),14);
+        P.Plate(L,Top,W,232,Brass,Pigment(0x102326),12,1.6f);
+        P.Gradient(L+12,Top+2,W-24,40,Fade(Rim,.09f),Fade(Rim,0));
+        StoryHUD::Seal(P,Goal,L+29,Top+27,34);
+        const TCHAR* Label=Goal.Available?(PT?TEXT("NOVA MISSÃO"):TEXT("NEW QUEST")):
+            Goal.Return?(PT?TEXT("RETORNO"):TEXT("RETURN")):
+            Goal.Side?(PT?TEXT("MISSÃO SECUNDÁRIA"):TEXT("SIDE QUEST")):
+            (PT?TEXT("MISSÃO ATUAL"):TEXT("CURRENT QUEST"));
+        P.Label(Label,L+56,Top+27,19,Rim,171);
+        P.End(Prompt,L+W-20,Top+27,20,Mist,205);
+        P.Label(Goal.Title,L+20,Top+65,33,Ivory,W-40);
+        P.FlowerRule(L+16,Top+92,W-32);
+        P.Paragraph(Goal.Action,L+21,Top+116,W-42,26,Ivory,2);
+        P.Paragraph(Goal.Hint,L+21,Top+177,W-42,22,Mist,2);
+        P.Flush();
+    }
+
+    static void Bearing(AHUD& Hud,UCanvas& Canvas,const FStoryGoal& Goal,const FPoint& Player,
+                        const FPoint& Delta,float X,float Y,float Scale)
+    {
+        if(Scale<=0||Delta.IsNearlyZero())return;
+        const FPoint D=Delta.GetSafeNormal();
+        // Clip one ray, rather than each coordinate independently. The
+        // direction stays true when the objective lies outside the crop.
+        auto Bound=[](double Start,double Direction)
+        {
+            if(FMath::Abs(Direction)<.00001)return 1.e8;
+            return ((Direction<0?20.:182.)-Start)/Direction;
+        };
+        double Limit=FMath::Min(Bound(Player.X,D.X),Bound(Player.Y,D.Y));
+        // The opaque north plaque occupies the first 43 x 53 units.
+        if(D.X<0&&D.Y<0)
+            Limit=FMath::Min(Limit,FMath::Max((63.-Player.X)/D.X,(73.-Player.Y)/D.Y));
+        if(Limit<40.)return;
+        const double Distance=Delta.Size();
+        const FPoint Mark=Player+D*FMath::Clamp(Distance,40.,Limit);
+        FPaint P(Hud,Canvas,Scale,X,Y);
+        if(Distance>Limit)
+        {
+            const FPoint N(-D.Y,D.X);
+            P.Tri(Mark+D*20.,Mark+D*9.+N*9.,Mark+D*9.-N*9.,Ink);
+            P.Tri(Mark+D*18.,Mark+D*10.+N*6.,Mark+D*10.-N*6.,Accent(Goal));
+        }
+        StoryHUD::Seal(P,Goal,float(Mark.X),float(Mark.Y),26);
+        P.Flush();
+    }
 }
 
 bool ADistrictMode::FindLanding(AVisitor* V,const FVector& Base,bool Evening,FVector& Foot,double MaxRadius) const
@@ -141,7 +265,20 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
     if(Press(EKeys::M)||ByPad)
     {
         bMap=!bMap;bMapPad=ByPad;bOptions=bHelp=bPhotograph=false;Intro=NoticeSeconds=0;
-        if(bMap)V->GetCharacterMovement()->StopMovementImmediately();
+        if(bMap)
+        {
+            V->GetCharacterMovement()->StopMovementImmediately();
+            if(Chapter&&!bFlying)
+            {
+                const auto Goal=StoryGuide::Resolve(*this);
+                if(RegiaGuide::QuestMap::HasStop(Goal))
+                {
+                    MapIndex=Goal.Stop;
+                    bMapPad=true;
+                    PreviousCursor=FVector2D(-1.,-1.);
+                }
+            }
+        }
         return true;
     }
     if(Press(EKeys::F4)||(bHelp&&Press(EKeys::Gamepad_RightShoulder)))
@@ -210,7 +347,10 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
         static const FKey Num[]={EKeys::NumPadOne,EKeys::NumPadTwo,EKeys::NumPadThree,EKeys::NumPadFour,EKeys::NumPadFive,EKeys::NumPadSix,EKeys::NumPadSeven,EKeys::NumPadEight,EKeys::NumPadNine,EKeys::NumPadZero,EKeys::B};
         constexpr int32 N=RegiaGuide::PlaceCount;
         static_assert(UE_ARRAY_COUNT(Main)==N&&UE_ARRAY_COUNT(Num)==N);
-        if(Hover&&W>0&&H>0)
+        const bool Next=Press(EKeys::Down)||Press(EKeys::Gamepad_DPad_Down);
+        const bool Prev=Press(EKeys::Up)||Press(EKeys::Gamepad_DPad_Up);
+        const bool Select=Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Bottom);
+        if(Hover&&W>0&&H>0&&(Click||(!Next&&!Prev&&!Select)))
         {
             const float A=FMath::Min(W/2048.f,H/1152.f);
             const float U=(MouseX-W*.5f)/A+1024,VV=(MouseY-H*.5f)/A+576;
@@ -226,6 +366,16 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
                 const auto& D=RegiaGuide::Places[I];
                 if(FMath::Square(D.PinX-U)+FMath::Square(D.PinY-VV)<1024.)Candidate=I;
             }
+            if(Candidate==INDEX_NONE&&Chapter&&!bFlying)
+            {
+                const auto Goal=StoryGuide::Resolve(*this);
+                if(RegiaGuide::QuestMap::HasStop(Goal))
+                {
+                    const auto Player=RegiaGuide::QuestMap::Project(ReviewPosition(V));
+                    const auto Mark=RegiaGuide::QuestMap::Anchor(Player,Goal.Stop);
+                    if((Mark-FVector2D(U,VV)).SizeSquared()<23.*23.)Candidate=Goal.Stop;
+                }
+            }
             if(Candidate!=INDEX_NONE){bMapPad=true;MapIndex=Candidate;if(Click)To=Candidate;}
             if(Click&&VV>1034&&VV<1091)
             {
@@ -234,9 +384,9 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
             }
         }
         for(int32 I=0;I<N;++I)if(Press(Main[I])||Press(Num[I]))To=I;
-        if(Press(EKeys::Down)||Press(EKeys::Gamepad_DPad_Down)){bMapPad=true;MapIndex=(MapIndex+1)%N;}
-        if(Press(EKeys::Up)||Press(EKeys::Gamepad_DPad_Up)){bMapPad=true;MapIndex=(MapIndex-1+N)%N;}
-        if(Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Bottom))To=MapIndex;
+        if(Next){bMapPad=true;MapIndex=(MapIndex+1)%N;}
+        if(Prev){bMapPad=true;MapIndex=(MapIndex-1+N)%N;}
+        if(Select)To=MapIndex;
         if(To!=INDEX_NONE&&Visit(V,PC,To))bMap=false;
         return true;
     }
@@ -361,8 +511,10 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
         }
         if(PlayerOwner&&PlayerOwner->GetPawn())
         {
-            const auto P=Mode->ReviewPosition(PlayerOwner->GetPawn());
-            const float U=MapX+float(P.X)*PixelsPerMetre*.01f,V=MapY+float(P.Y)*PixelsPerMetre*.01f;
+            const auto Player=QuestMap::Project(Mode->ReviewPosition(PlayerOwner->GetPawn()));
+            if(Mode->Chapter&&!Mode->bFlying)
+                QuestMap::Draw(*this,*Canvas,*Mode,StoryGuide::Resolve(*Mode),Player,K,X,Y);
+            const float U=float(Player.X),V=float(Player.Y);
             const float Angle=float(Mode->bFlying?Mode->FlyFacing.Yaw:PlayerOwner->GetControlRotation().Yaw);
             if(U>=0&&U<=2048&&V>=0&&V<=1152)DrawTexture(Papers[Here],X+(U-40)*K,Y+(V-40)*K,80*K,80*K,0,0,1,1,
                         FLinearColor::White,BLEND_Translucent,1.f,false,Angle,FVector2D(.5,.5));
@@ -385,8 +537,10 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
     const bool OfferRelic=Mode->Nearby==ADistrictMode::Relic&&Mode->Reading<0;
     FString Resident,Reply;
     bool GreetPad=Mode->Trade.bPad;
-    const bool Meeting=Mode->Nearby<0&&Mode->Reading<0&&!Mode->Study.bOpen&&!Mode->bSignsHidden&&
-        Mode->Pedestrians.IsValid()&&Mode->Pedestrians->Greeting(Resident,Reply,Mode->bPortuguese,GreetPad);
+    const bool Seller=Mode->Chapter&&Mode->Trade.bInReach&&!Mode->Trade.Active()&&Mode->Reading<0;
+    if(Seller)Resident=Mode->bPortuguese?TEXT("vendedor de pão"):TEXT("bread seller");
+    const bool Meeting=Seller||(Mode->Nearby<0&&Mode->Reading<0&&!Mode->Study.bOpen&&!Mode->bSignsHidden&&
+        Mode->Pedestrians.IsValid()&&Mode->Pedestrians->Greeting(Resident,Reply,Mode->bPortuguese,GreetPad));
     if((Meeting||ShowGoods||OpenRelic||OfferRelic)&&!Mode->bHelp&&!Mode->bFlying&&!Mode->Trade.Active())
     {
         const bool PT=Mode->bPortuguese,Pad=Mode->Trade.bPad;
@@ -467,7 +621,7 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
                 DrawRect(Ink,Left,Top,336*A,53*A);
                 DrawRect(Gold,Left,Top,2*A,53*A);
                 Line(GreetPad?TEXT("A"):TEXT("E"),Left+22*A,Top+26*A,32,24,Gold);
-                Line((PT?TEXT("Saudar "):TEXT("Greet "))+Resident,Left+59*A,Top+26*A,263,24,Ivory);
+                Line((PT?TEXT("Falar com "):TEXT("Talk to "))+Resident,Left+59*A,Top+26*A,263,24,Ivory);
             }
             else
             {
@@ -737,7 +891,9 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
             for(float Y:{-1.f,1.f})DrawLine(Centre,Top+(108+7*Y)*K,Centre+Side*7*K,Top+108*K,FLinearColor(.973f,.681f,.289f,Fade),1.8f*A);
         }
     }
-    if(!Mode->bFlying&&T<2.96f&&Mode->Nearby<0)return;
+    const auto Goal=Mode->Chapter&&!Mode->bFlying?StoryGuide::Resolve(*Mode):FStoryGoal{};
+    const bool Track=Goal.Spatial&&!Goal.Title.IsEmpty();
+    if(!Mode->bFlying&&T<2.96f&&Mode->Nearby<0&&!Track)return;
     const auto P=Mode->ReviewPosition(Pawn)*.01;
     const float U=MapX+float(P.X)*PixelsPerMetre,V=MapY+float(P.Y)*PixelsPerMetre;
     const float Span=58.43f*PixelsPerMetre,Side=202*A,Mid=W-173*A,Top=84*A;
@@ -764,6 +920,12 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
         DrawRect(Dark,Px-2*A,Py-2*A,4*A,4*A);
     }
     const float CX=X+(U-Left)*R,CY=Top+(V-Upper)*R;
+    if(Track&&A>0)
+    {
+        const FVector2D Player((CX-X)/A,(CY-Top)/A);
+        const FVector2D Delta=(QuestMap::Project(Goal.Target)-FVector2D(U,V))*(R/A);
+        QuestMap::Bearing(*this,*Canvas,Goal,Player,Delta,X,Top,A);
+    }
     if(U>=0&&U<=2048&&V>=0&&V<=1152)DrawTexture(Papers[Here],CX-23*A,CY-23*A,46*A,46*A,0,0,1,1,FLinearColor::White,BLEND_Translucent,1.f,false,float(Mode->bFlying?Mode->FlyFacing.Yaw:PlayerOwner->GetControlRotation().Yaw),FVector2D(.5,.5));
     const float NorthX=X+21*A,NorthY=Top+32*A;
     DrawRect(Dark,X,Top,43*A,53*A);

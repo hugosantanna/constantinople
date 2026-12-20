@@ -1,4 +1,5 @@
 #include "DistrictMode.h"
+#include "StreetTalk.h"
 #include "Passers.h"
 #include "Yard.h"
 #include "YardHunt.h"
@@ -280,7 +281,7 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         const bool Story=FChapterRun::VerifyCombat(FilmNotes);
         const bool Valley=FUpperLykos::Verify(FilmNotes)&&FValleyHomes::Verify(FilmNotes);
         const bool Church=FCryptEvidence::Verify(FilmNotes)&&FCryptSound::Verify(FilmNotes);
-        const bool Controls=FRegiaPause::Verify(FilmNotes);
+        const bool Controls=FRegiaPause::Verify(FilmNotes)&&FStreetTalk::Verify(FilmNotes);
         const bool OK=RegiaYardFilm::Courts(*GetWorld(),V,FilmNotes)&&Tests&&Timed&&Beasts&&Passage&&ChapterBook&&Story&&Valley&&Church&&Controls;
         FilmNotes+=FString::Printf(TEXT("success=%d\n"),int32(OK));
         Write(TEXT("result.txt"),FilmNotes);

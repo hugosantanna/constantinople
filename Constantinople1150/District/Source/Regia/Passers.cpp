@@ -5,6 +5,7 @@
 #include "YardJournal.h"
 #include "Components/ChildActorComponent.h"
 #include "SquareVoices.inl"
+#include "StreetLife.h"
 #include "Acoustics.h"
 #include "DistrictMode.h"
 #include "Components/PoseableMeshComponent.h"
@@ -884,12 +885,14 @@ void APassers::LookForNeighbour(AVisitor* Pawn,APlayerController* PC,ADistrictMo
     for(int32 I=0;I<Neighbours.Num();++I)
     {
         auto& N=Neighbours[I];
-        if((!N.Home.Resident()&&!N.Voice)||!N.bVisible||(N.bDay&&Mode->bNight))continue;
+        // A seller has a marked counter and its own queue. A passer-by,
+        // child or working neighbour can answer without leaving a route.
+        if(!N.bVisible||(N.bDay&&Mode->bNight)||I==Seller)continue;
         const FVector Delta=N.Location-Origin;
         if(FMath::Abs(Delta.Z)>162.||Delta.SizeSquared2D()>FMath::Square(240.))continue;
         const float Cosine=Delta.GetSafeNormal2D().Dot(View);
         if(Cosine<.779f)continue;
-        const float Cost=Delta.Size2D()+215.f*(1.f-Cosine);
+        const float Cost=Delta.Size2D()+215.f*(1.f-Cosine)-(N.Voice?22.f:0.f);
         if(Cost>=Score)continue;
         FCollisionQueryParams Q(SCENE_QUERY_STAT(NeighbourSight),false,Pawn);
         Q.AddIgnoredActor(this);
@@ -898,93 +901,107 @@ void APassers::LookForNeighbour(AVisitor* Pawn,APlayerController* PC,ADistrictMo
         Score=Cost;
         Focus=I;
     }
-    if(Neighbours.IsValidIndex(Speaker)&&
-       (Neighbours[Speaker].Home.Speaking<=0.f||(Mode->bNight&&Neighbours[Speaker].bDay)||
-        FVector::DistSquared2D(Origin,Neighbours[Speaker].Location)>FMath::Square(325.)))
+    if(Neighbours.IsValidIndex(Speaker))
     {
-        Neighbours[Speaker].Home.Speaking=0.f;
-        Speaker=INDEX_NONE;
+        const auto& N=Neighbours[Speaker];
+        if(ReplyTime<=0.f||!N.bVisible||(Mode->bNight&&N.bDay)||
+            FVector::DistSquared2D(Origin,N.Location)>FMath::Square(650.))EndGreeting();
     }
 }
 
-bool APassers::Greet(bool Pad)
+void APassers::EndGreeting()
+{
+    if(Neighbours.IsValidIndex(Speaker))
+    {
+        auto& N=Neighbours[Speaker];
+        if(N.Voice||N.Home.Resident())N.Home.Speaking=0.f;
+    }
+    Speaker=INDEX_NONE;
+    ReplyTime=0.f;
+}
+
+bool APassers::Greet(bool Pad,FName* Identity)
 {
     if(!Neighbours.IsValidIndex(Focus))return false;
-    if(Neighbours.IsValidIndex(Speaker))Neighbours[Speaker].Home.Speaking=0.f;
+    EndGreeting();
     auto& N=Neighbours[Focus];
     Speaker=Focus;
+    const int32 Visit=Greetings.FindOrAdd(Focus)++;
+    bUsedPad=Pad;
+    ReplyTime=4.6f;
     if(N.Voice)
     {
         N.bSecondLine=N.bNextLine;
         N.bNextLine=!N.bNextLine;
+        if(Identity)*Identity=FName(SquareVoices[N.Voice-1].Name);
     }
-    bUsedPad=Pad;
-    N.Home.Speaking=4.6f;
-    if(auto* Mode=GetWorld()->GetAuthGameMode<ADistrictMode>();Mode&&Mode->Journal&&N.Voice)
-        Mode->Journal->Hear(SquareVoices[N.Voice-1].Name,Mode->bPortuguese);
-    N.Home.Clock=0.f;
-    N.NextPose=-1.f;
+    else
+    {
+        // Cache both languages now. Crossing a schedule stop or repainting
+        // after P must not spend another line or change the subject.
+        const auto* Mode=GetWorld()->GetAuthGameMode<ADistrictMode>();
+        const auto* J=Mode?Mode->Journal.Get():nullptr;
+        for(bool PT:{false,true})
+            (PT?ReplyPT:ReplyEN)=StreetLife::Reply(N,Rigs[N.Costume],Focus,Visit,PT,Mode&&Mode->bNight,
+                J?J->Stage:0,J?J->Path:0,Mode&&Mode->Chapter?Mode->Chapter->State.Choice:0);
+    }
+    // Only these rigs use household talk animation. A porter, runner or
+    // moving bread customer answers in motion on their own clock.
+    if(N.Voice||N.Home.Resident())
+    {
+        N.Home.Speaking=ReplyTime;
+        N.Home.Clock=0.f;
+        N.NextPose=-1.f;
+    }
     return true;
 }
 
 bool APassers::Greeting(FString& Label,FString& Answer,bool PT,bool& Pad) const
 {
-    if(Neighbours.IsValidIndex(Speaker)&&Neighbours[Speaker].Home.Speaking>0.f)
-    {
-        const auto& N=Neighbours[Speaker];
-        if(N.Voice)
-        {
-            const auto& Line=SquareVoices[N.Voice-1];
-            Label=Line.Name;
-            Answer=N.bSecondLine?(PT?Line.Outra:Line.Again):(PT?Line.Primeira:Line.First);
-        }
-        else
-        {
-            Label=N.Home.Name;
-            Describe(N,Answer,PT);
-        }
-        Pad=bUsedPad;
-        return true;
-    }
-    if(!Neighbours.IsValidIndex(Focus))return false;
-    const auto& N=Neighbours[Focus];
-    Label=N.Voice?FString(SquareVoices[N.Voice-1].Name):N.Home.Name;
+    const bool Talking=ReplyTime>0.f&&Neighbours.IsValidIndex(Speaker);
+    const int32 Index=Talking?Speaker:Focus;
+    if(!Neighbours.IsValidIndex(Index))return false;
+    const auto& N=Neighbours[Index];
+    if(!N.bVisible||!Rigs.IsValidIndex(N.Costume))return false;
     Answer.Reset();
+    if(Talking)Pad=bUsedPad;
+    if(N.Voice)
+    {
+        const auto& Line=SquareVoices[N.Voice-1];
+        Label=Line.Name;
+        if(Talking)Answer=N.bSecondLine?(PT?Line.Outra:Line.Again):(PT?Line.Primeira:Line.First);
+    }
+    else
+    {
+        const auto& Rig=Rigs[N.Costume];
+        Label=StreetLife::Name(N,Rig,PT);
+        if(Talking)Answer=PT?ReplyPT:ReplyEN;
+    }
     return true;
 }
 
-void APassers::Describe(const FNeighbour& N,FString& Reply,bool PT) const
+bool APassers::StoryTarget(bool AtCounter,bool Evening,FVector& Above,bool& Person)const
 {
-    const auto& H=N.Home;
-    auto Say=[&](const TCHAR* EN,const TCHAR* BR){Reply=PT?BR:EN;};
-    if(H.bEvening)
+    // Queries never spawn a figure. The baked route remains usable well
+    // beyond the display radius. Prefer the person in the player's sights.
+    int32 Best=AtCounter?Seller:INDEX_NONE;
+    if(!AtCounter)
     {
-        if(H.bIndoors)Say(TEXT("Come in. There's room by the lamp."),TEXT("Entre. Tem lugar perto da candeia."));
-        else Say(TEXT("Time to get home. It's dark past the well."),TEXT("Hora de voltar. Já escureceu lá depois do poço."));
-        return;
-    }
-    int32 Place=N.Pause>.1f?H.Task:0;
-    if(!Place)
-    {
-        for(int32 J=0;J<N.Course.Num();++J)
+        for(int32 I=0;I<Neighbours.Num();++I)
         {
-            if(const auto* End=H.Stops.Find((N.Next+J)%N.Course.Num())){Place=End->Activity;break;}
+            const auto& N=Neighbours[I];
+            if(!N.Voice)continue;
+            const FName Id(SquareVoices[N.Voice-1].Name);
+            if(Id!="Anna"&&Id!="Leontios")continue;
+            if(Best==INDEX_NONE||I==Focus||Id=="Anna")Best=I;
+            if(I==Focus)break;
         }
     }
-    if(Place==4){Say(TEXT("I'm fetching water. Mind the wet stones."),TEXT("Vou buscar água. Cuidado com as pedras molhadas."));return;}
-    if(Place==5){Say(TEXT("I promised to call on a neighbour today."),TEXT("Prometi visitar um vizinho hoje."));return;}
-    if(Place==6){Say(TEXT("To the market, before the good olives go."),TEXT("Vou ao mercado antes que acabem as azeitonas boas."));return;}
-    if(Place==1&&N.Pause<.1f){Say(TEXT("Just on my way home. Walk with me."),TEXT("Estou voltando para casa. Venha comigo."));return;}
-    switch(H.Duty)
-    {
-    case 0: Say(TEXT("The greens need water twice in this heat."),TEXT("Neste calor, rego a horta duas vezes por dia."));break;
-    case 1: Say(TEXT("That brown hen lays her eggs under the straw."),TEXT("Aquela galinha marrom põe os ovos debaixo da palha."));break;
-    case 2: Say(TEXT("Hold the thread to the light. See the two colours?"),TEXT("Olhe o fio contra a luz. Vê as duas cores?"));break;
-    case 3: Say(TEXT("Tap the rim. A good jug sings."),TEXT("Bata de leve na borda. Um bom jarro canta."));break;
-    case 4: Say(TEXT("The scale is honest. Check the weights yourself."),TEXT("A balança é justa. Pode conferir os pesos."));break;
-    case 5: Say(TEXT("Three errands today, all at opposite ends of the lane."),TEXT("Três entregas hoje, cada uma numa ponta da rua."));break;
-    default: Say(TEXT("I still have the sheets to hang before dusk."),TEXT("Ainda tenho que estender os lençóis antes do anoitecer."));break;
-    }
+    if(!Neighbours.IsValidIndex(Best))return false;
+    const auto& Target=Neighbours[Best];
+    Above=Target.Location+FVector(0.,0.,192.*Target.Scale+15.);
+    Person=Target.bVisible&&!(Evening&&Target.bDay);
+    return !Above.ContainsNaN();
 }
 
 void APassers::Tick(float Dt)
@@ -999,6 +1016,16 @@ void APassers::Tick(float Dt)
     const bool Training=Mode&&Mode->Yard&&Mode->Yard->Active();
     const FVector Eye=Training?Mode->Yard->Eye:Mode?Mode->ReviewPosition(Visitor):Walker;
     const bool Frozen=Mode&&Mode->bFreeze;
+    if(Neighbours.IsValidIndex(Speaker)&&!Frozen)
+    {
+        if(Mode&&Mode->Conversation)
+            Neighbours[Speaker].Home.Speaking=ReplyTime=4.6f;
+        else
+        {
+            ReplyTime=FMath::Max(0.f,ReplyTime-Dt);
+            if(ReplyTime<=0.f)EndGreeting();
+        }
+    }
     const bool Active=!bStudy&&!Frozen;
     const float Fov=PC->PlayerCameraManager?PC->PlayerCameraManager->GetFOVAngle():82.f;
     const float Angle=FMath::Clamp(FMath::Tan(FMath::DegreesToRadians(.5f*Fov))/.869f,.29f,1.27f);

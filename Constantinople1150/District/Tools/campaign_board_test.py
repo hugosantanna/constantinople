@@ -18,11 +18,16 @@ SCENES=[2273,2290,2618,2981,3747,3818,4138,4155]
 WINS={2:[2474,2618],4:[3164,3308,3455,3608,3747],6:[4138]}
 
 
-def markers(route='map',language='en'):
+def markers(route='map',language='en',opening=None):
     """Model the order produced by CampaignProof, including positions sampled before E."""
     rows=[]
     for frame,text in (board.MAP_CHECKS if route=='map' else board.CHECKS):
+        if frame==328 and opening=='well':text='followed the marker without opening the journal'
         rows.append((frame,f'PASS campaign frame={frame} {text}'))
+    if opening:
+        rows.append((-121,'Guidance v1'))
+        for frame,text in board.GUIDANCE:
+            rows.append((frame,f'PASS guidance frame={frame} {text}'))
     if route=='survey':
         for frame,place in board.SURVEY:
             rows.append((frame,f'survey fast travel frame={frame} stop={place}'))
@@ -77,7 +82,10 @@ class CampaignTests(unittest.TestCase):
     def test_flags(self):
         self.assertEqual(board.launch(FLAGS.encode('utf-16'),'Journey')['sample_interval'],120)
         self.assertEqual(board.launch((FLAGS+'\n-PT\n-YardPT').encode(),'Journey')['language'],'pt')
-        for flag in ('-ReviewMix','-nullrhi','-YardClean','-YardStep=50','-YardView=Contact','-PT'):
+        self.assertEqual(board.launch(FLAGS.encode(),'Journey')['opening'],'journal')
+        self.assertEqual(board.launch((FLAGS+'\n-MeetAtWell').encode('utf-16'),'Journey')['opening'],'well')
+        for flag in ('-ReviewMix','-nullrhi','-YardClean','-YardStep=50','-YardView=Contact','-PT',
+                     '-MeetAtWell=false','-MeetAtWell\n-meetatwell'):
             with self.subTest(flag=flag),self.assertRaises(ValueError):
                 board.launch((FLAGS+'\n'+flag).encode(),'Journey')
 
@@ -88,6 +96,8 @@ class CampaignTests(unittest.TestCase):
                 data=board.sequence(source,STAMPS,lang)
                 self.assertEqual((data['route'],data['verdict']),(route,verdict))
                 self.assertEqual(len(data['controller_checks']),count)
+                self.assertIsNone(data['guidance_version'])
+                self.assertEqual(data['guidance_checks'],[])
                 self.assertEqual(data['scenes'][0]['frame'],2273)
                 self.assertEqual(data['journal_checks'][1][0],1695)
                 self.assertEqual(data['journal_checks'][3][0],1834)
@@ -99,6 +109,38 @@ class CampaignTests(unittest.TestCase):
         map_data=board.sequence(markers(),STAMPS,'en')
         self.assertEqual([a['interaction'] for a in map_data['approaches']],[384,534,1641])
         self.assertEqual([a['key'] for a in map_data['approaches']],['M 0','M 3','M 0'])
+
+    def test_both_guided_openings(self):
+        for opening,keys in [('journal',['M 0','M 3','M 0']),('well',['M Enter','M A','M Enter'])]:
+            for lang in ('en','pt'):
+                source=markers(language=lang,opening=opening)
+                data=board.sequence(source,STAMPS,lang,'map',opening)
+                self.assertEqual((data['opening'],data['guidance_version']),(opening,1))
+                self.assertEqual([f for f,_ in data['guidance_checks']],
+                                 [301,330,393,405,448,558,570,1594,1650,1660])
+                self.assertEqual([a['input'] for a in data['approaches']],keys)
+                self.assertEqual([a['key'] for a in data['approaches']],['M 0','M 3','M 0'])
+                other='well' if opening=='journal' else 'journal'
+                with self.assertRaises(ValueError):board.sequence(source,STAMPS,lang,'map',other)
+
+    def test_reject_partial_or_unordered_guidance(self):
+        source=markers(opening='journal')
+        lines=source.splitlines()
+        checks=[s for s in lines if s.startswith('PASS guidance ')]
+        for check in checks:
+            for replacement in ('',check+'\n'+check):
+                with self.subTest(check=check,replacement=replacement),self.assertRaises(ValueError):
+                    board.sequence(source.replace(check,replacement),STAMPS,'en')
+        for bad in [source.replace('Guidance v1',''),source.replace('Guidance v1','Guidance v2'),
+                    'Guidance v1\n'+source,'Guidance v1\n'+markers(),markers('survey',opening='journal'),
+                    source.replace('PASS guidance frame=393','PASS guidance frame=394'),
+                    source.replace('seller waits for a purchase decision','seller traded'),
+                    source.replace(checks[2],'').replace(checks[3],checks[3]+'\n'+checks[2]),
+                    source.replace(checks[0],'').replace(checks[1],checks[0]+'\n'+checks[1])]:
+            with self.assertRaises(ValueError):board.sequence(bad,STAMPS,'en')
+        # The Well route never existed on a pre-guidance build.
+        well=markers().replace('accepted the Blue Knot in the journal','followed the marker without opening the journal')
+        with self.assertRaises(ValueError):board.sequence(well,STAMPS,'en',opening='well')
 
     def test_reject_gaps_changed_clocks_and_invalid_evidence(self):
         source=markers()
@@ -144,20 +186,24 @@ class CampaignTests(unittest.TestCase):
             root=Path(temp)/'Checks/Yard/Journey/TestCampaign'
             folder=root/'Saved/DistrictReview/Yard/Journey/TestCampaign'
             folder.mkdir(parents=True)
-            (root/'arguments.txt').write_text(FLAGS,encoding='utf-16')
-            (folder/'result.txt').write_text(markers(),encoding='utf-8')
+            (root/'arguments.txt').write_text(FLAGS+'\n-MeetAtWell',encoding='utf-16')
+            (folder/'result.txt').write_text(markers(opening='well'),encoding='utf-8')
             (folder/'stamps.tsv').write_text(STAMPS,encoding='utf-8')
             write_audio(folder)
             for frame in range(0,5400,120):
                 Image.new('RGB',(640,360),(45,frame%256,60)).save(folder/f'TestCampaign_{frame:05d}.png')
             output=Path(temp)/'boards'
-            data=board.make('Journey',output,'map')
+            with self.assertRaises(ValueError):board.make('Journey',required_opening='journal')
+            data=board.make('Journey',output,'map','well')
             self.assertEqual(data['returned'],4203)
             self.assertEqual(data['recovered'],[2677,2777,2875])
             self.assertEqual(data['stems']['Arrival']['frames'],300)
             self.assertEqual(data['stems']['Crypt']['peak'],32768)
             ledger=json.loads((output/'Journey-Continuity.json').read_text(encoding='utf-8'))
             self.assertNotIn(temp,json.dumps(ledger))
+            self.assertEqual((ledger['opening'],ledger['guidance_version']),('well',1))
+            self.assertEqual(len(ledger['guidance_checks']),10)
+            self.assertEqual([a['input'] for a in ledger['approaches']],['M Enter','M A','M Enter'])
             for key,stem in [('sheet_sha256','Continuity'),('journey_sha256','Journey')]:
                 self.assertEqual(ledger[key],board.reel.digest(output/f'Journey-{stem}.jpg'))
             with self.assertRaises(ValueError):board.make('Journey',output)

@@ -4,6 +4,9 @@
 #include "Arrival.h"
 #include "ChapterRun.h"
 #include "CampaignProof.h"
+#include "StreetTalk.h"
+#include "StoryGuide.h"
+#include "StoryHUD.h"
 #include "PauseMenu.h"
 #include "ProceduralMeshComponent.h"
 #include "RegiaProps.h"
@@ -360,8 +363,16 @@ void ADistrictMode::Move(AVisitor* V,APlayerController* PC,float Dt)
     }
     const bool Carrying=Market.IsValid()&&Market->Holding();
     if(!Carrying&&Nearby<0&&Reading<0&&(!Market.IsValid()||!Market->HasFocus())&&
-       (Press(EKeys::E)||Press(EKeys::Gamepad_FaceButton_Bottom))&&Pedestrians.IsValid()&&
-       Pedestrians->Greet(Press(EKeys::Gamepad_FaceButton_Bottom)))return;
+       (Press(EKeys::E)||Press(EKeys::Gamepad_FaceButton_Bottom))&&Pedestrians.IsValid())
+    {
+        FName Who;
+        const bool Pad=Press(EKeys::Gamepad_FaceButton_Bottom);
+        if(Pedestrians->Greet(Pad,&Who))
+        {
+            SpeakTo(Who,*V,*PC,Pad);
+            return;
+        }
+    }
     if(!Carrying&&PlaqueInput(V,PC))return;
     if(UseStudy(V,PC,Dt)){UpdateCursor(PC);return;}
     if(!Carrying&&CounterInput(V,PC,Dt))return;
@@ -463,7 +474,7 @@ void ADistrictMode::Tick(float Dt)
         GEngine->SetMaxFPS(bInBackground?15.f:Preferences.Get(RegiaGuide::Limit));
         bSkipMouse=true;
     }
-    if(PauseMenu)
+    if(PauseMenu&&!Conversation)
     {
         if(bFilm&&FilmShot=="TestPause")
         {
@@ -474,7 +485,7 @@ void ADistrictMode::Tick(float Dt)
     }
     Time+=Dt;
     HourNotice=FMath::Max(0.f,HourNotice-Dt);
-    if(!bInspect&&!bFilm&&!Yard&&(!Journal||!Journal->Open)&&(!Chapter||!Chapter->Book.Open)&&!bHoldTime&&!bInBackground&&
+    if(!bInspect&&!bFilm&&!Conversation&&!Yard&&(!Journal||!Journal->Open)&&(!Chapter||!Chapter->Book.Open)&&!bHoldTime&&!bInBackground&&
        !bFreeze&&!bPhotograph&&!Study.bOpen&&!bMap&&!bOptions&&!bHelp)
         AdvanceHour(Dt);
     NoticeSeconds=FMath::Max(0.f,NoticeSeconds-Dt);
@@ -527,6 +538,11 @@ void ADistrictMode::Tick(float Dt)
     if(Journal&&Journal->Stage==6&&!Journal->Trace.IsValid()&&Pedestrians.IsValid())
         Journal->Place(*Pedestrians.Get());
     if(bFilm&&FilmShot!="TestPause"&&RecordYard(V,PC,Dt))return;
+    if(Conversation)
+    {
+        if(!bInBackground)Converse(*V,*PC,Dt);
+        return;
+    }
     if(Arrival&&StepArrival(V,PC,Dt))return;
     if(!bInspect)
     {
@@ -966,6 +982,11 @@ void ADistrictHUD::DrawHUD()
         Mode->PauseMenu->View.Draw(*this,*Canvas);
         return;
     }
+    if(Mode&&Mode->Conversation&&Canvas&&GEngine)
+    {
+        Mode->Conversation->View.Draw(*this,*Canvas);
+        return;
+    }
     if(Mode&&Mode->Chapter&&Canvas&&GEngine&&Mode->Chapter->Draw(*Mode,*this,*Canvas))return;
     if(Mode&&Mode->Journal&&Mode->Journal->Open&&Canvas&&GEngine)
     {
@@ -991,7 +1012,12 @@ void ADistrictHUD::DrawHUD()
         if(Mode->GalataIndex<0&&Mode->Journal&&!Mode->bMap&&!Mode->bHelp&&!Mode->bOptions&&!Mode->bFlying&&
            Mode->Reading<0&&!Mode->Trade.Active()&&!Mode->bSignsHidden)
         {
-            if(Mode->Journal->Flash>0)Mode->Journal->Toast(*this,*Canvas,Mode->bPortuguese);
+            if(Mode->Chapter)
+            {
+                if(Mode->ArrivalFade<.34f&&Mode->FlightNotice<=0.f)
+                    StoryHUD::Draw(*this,*Canvas,StoryGuide::Resolve(*Mode),Mode->bPortuguese);
+            }
+            else if(Mode->Journal->Flash>0)Mode->Journal->Toast(*this,*Canvas,Mode->bPortuguese);
             else if(Mode->Intro>0)Mode->Journal->Welcome(*this,*Canvas,Mode->bPortuguese,Mode->Intro);
         }
         return;

@@ -47,8 +47,12 @@ struct FChapterRun
     bool Fighting=false,Failed=false,Under=false;
     bool SideVisit=false;
     FString Prompt,Notice;
+    FVector WalkTarget=FVector::ZeroVector;
+    bool HasTarget=false,OptionalTarget=false,CanGreet=false;
+    int32 TargetTag=INDEX_NONE;
     FName Cue;
     int32 Tested=0,Turns=0,ReplayStep=0;
+    int32 MapCheckFrame=INDEX_NONE;
 
     void Init(ADistrictMode& Mode);
     bool Tick(ADistrictMode& Mode,AVisitor& V,APlayerController& PC,float Dt,bool Available);

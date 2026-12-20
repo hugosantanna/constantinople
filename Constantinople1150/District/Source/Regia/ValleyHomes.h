@@ -17,6 +17,9 @@ struct FValleyHomes
     int32 Outside()const;
     int32 Doors()const;
     float DoorAngle(int32 Index)const; // Absolute degrees from closed, -1 if absent.
+    // Pass the final token choice as Ending. Only speaking advances a reply.
+    bool Neighbour(const FVector& Feet,const FVector& Heading,bool PT,bool Speak,int32 Ending,
+                   FString& Label,FString& Reply);
     static bool Verify(FString& Report);
 
 private:

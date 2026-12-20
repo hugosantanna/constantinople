@@ -33,6 +33,98 @@ static constexpr double Inside=202.;
 static constexpr double DoorOpen=97.;
 static constexpr double ShutterOpen=151.;
 
+// Grade E fiction. The first greeting responds to the bell, the redeemed
+// token or the arrest. The other two can be heard on either side of the case.
+struct FParishText
+{
+    const TCHAR* EN;
+    const TCHAR* BR;
+    const TCHAR* Read(bool PT)const{return PT?BR:EN;}
+};
+struct FHouseholdLines
+{
+    FParishText Name,News[3],Trade[2];
+};
+static constexpr FHouseholdLines Voices[]={
+    {
+        {TEXT("Theano, dyer"),TEXT("Theano, tintureira")},
+        {
+            {TEXT("I bring the wool in wet. I won’t wait for that bell."),
+             TEXT("Recolho a lã ainda molhada. Não vou esperar aquele sino.")},
+            {TEXT("Even the last woman in the queue got a loaf. My sister."),
+             TEXT("Até a última da fila ganhou um pão. Era minha irmã.")},
+            {TEXT("They took the steward away. My sister came home without bread."),
+             TEXT("Levaram o feitor. Minha irmã voltou sem pão.")}
+        },{
+            {TEXT("Can you see my fingers from there? They stay red till Sunday."),
+             TEXT("Dá pra ver meus dedos daí? Ficam vermelhos até domingo.")},
+            {TEXT("Kyrillos swears this jar won’t leak. I’ll try it with water first."),
+             TEXT("Kyrillos jura que esse jarro não vaza. Vou testar com água primeiro.")}
+        }
+    },{
+        {TEXT("Kyrillos, potter"),TEXT("Kyrillos, oleiro")},
+        {
+            {TEXT("The jars knock together just before the bell. That’s my warning."),
+             TEXT("Os jarros batem um no outro antes do sino. É o meu aviso.")},
+            {TEXT("That wheat made a fine loaf. I burnt my tongue on the crust."),
+             TEXT("Aquele trigo deu um belo pão. Queimei a língua na casca.")},
+            {TEXT("The watch has the steward. I’ve got four bowls and no supper."),
+             TEXT("A guarda levou o feitor. Tenho quatro tigelas e nada pra jantar.")}
+        },{
+            {TEXT("Tap the rim. A cracked pot answers with a cough."),
+             TEXT("Dê um toque na borda. Pote rachado responde com uma tosse.")},
+            {TEXT("Theano wants a jar that won’t leak. Ask who dropped the last one."),
+             TEXT("Theano quer um jarro que não vaze. Pergunte quem derrubou o outro.")}
+        }
+    },{
+        {TEXT("Marina, seamstress"),TEXT("Marina, costureira")},
+        {
+            {TEXT("I count the bolts sliding shut. Four means everyone’s home."),
+             TEXT("Conto o barulho dos ferrolhos. Quatro. Todo mundo em casa.")},
+            {TEXT("I wrapped half my loaf in linen. That’s tomorrow’s breakfast."),
+             TEXT("Guardei metade do pão num pano de linho. É pra amanhã.")},
+            {TEXT("They marched the steward past my door. The queue went home hungry."),
+             TEXT("Passaram com o feitor pela minha porta. A fila voltou com fome.")}
+        },{
+            {TEXT("Saint Thekla’s? End of the lane. The door between the two lamps."),
+             TEXT("Santa Tecla? No fim da rua. A porta entre as duas lamparinas.")},
+            {TEXT("I can spot a crooked hem from here. Even yours."),
+             TEXT("Daqui eu vejo qualquer barra torta. Até a sua.")}
+        }
+    },{
+        {TEXT("Markos, water carrier"),TEXT("Markos, aguadeiro")},
+        {
+            {TEXT("At dawn I wait for the last pair of feet to go back down."),
+             TEXT("Ao amanhecer, espero o último par de pés descer.")},
+            {TEXT("The queue got bread. I made three trips with water for them."),
+             TEXT("Saiu pão pra todo mundo na fila. Levei água pra eles três vezes.")},
+            {TEXT("I carried water down the whole queue. It was all they had."),
+             TEXT("Levei água pra fila toda. Era só o que tinham.")}
+        },{
+            {TEXT("A word of advice! Carry two jars. One pulls you sideways uphill."),
+             TEXT("Um conselho! Leve dois jarros. Com um só, você sobe de lado.")},
+            {TEXT("Marina sewed a pad for my shoulder. I owe her a jar of water."),
+             TEXT("Marina costurou uma almofada pro meu ombro. Devo um jarro a ela.")}
+        }
+    }
+};
+static_assert(UE_ARRAY_COUNT(Voices)==Count);
+
+struct FConversation
+{
+    int32 Next=0,LastEnding=0;
+
+    const TCHAR* Say(int32 I,bool PT,int32 Ending)
+    {
+        const int32 Outcome=Ending==1||Ending==2?Ending:0;
+        if(Outcome!=LastEnding){LastEnding=Outcome;Next=0;}
+        const auto& V=Voices[I];
+        const auto& Line=Next==0?V.News[Outcome]:V.Trade[Next-1];
+        Next=(Next+1)%3;
+        return Line.Read(PT);
+    }
+};
+
 // The turn into the opening is sampled once when the bell sounds. Use arc
 // length on the way home and out again, including a reversed dusk transition.
 struct FErrand
@@ -41,6 +133,17 @@ struct FErrand
     FVector Path[Bend+2]{},Place=FVector::ZeroVector;
     double Arc[Bend+2]{},Along=0.,Clock=0.,Delay=0.,Latch=0.;
     bool Flee=false,First=true;
+
+    // The player can only walk within 335 cm of the lane centre. Allow a
+    // call across the verge, including from the middle of the road.
+    double CallScore(const FVector& Delta,const FVector& View)const
+    {
+        if(First||Flee||Latch>0.||Place.Y>-110.)return -1.;
+        if(FMath::Abs(Delta.Z)>150.||Delta.SizeSquared2D()>FMath::Square(875.))return -1.;
+        const double Facing=Delta.GetSafeNormal2D().Dot(View);
+        if(Facing<.70)return -1.;
+        return Delta.Size2D()+450.*(1.-Facing);
+    }
 
     static FVector Day(int32 I,double T)
     {
@@ -550,6 +653,7 @@ struct FHome
     TWeakObjectPtr<UProceduralMeshComponent> House,Leaves[3];
     TWeakObjectPtr<UPointLightComponent> Lamp;
     FErrand Resident;
+    FConversation Conversation;
     FNeighbour Person;
     FRegiaTrack Run;
     float RunStride=0.f,Running=0.f;
@@ -797,6 +901,31 @@ void FValleyHomes::Tick(float Dt,float Dusk)
     }
 }
 
+bool FValleyHomes::Neighbour(const FVector& Feet,const FVector& Heading,bool PT,bool Speak,int32 Ending,
+                             FString& Label,FString& Reply)
+{
+    using namespace RegiaValley;
+    Label.Reset();
+    Reply.Reset();
+    if(!Ready()||Feet.ContainsNaN()||Heading.ContainsNaN())return false;
+    const FVector View=Heading.GetSafeNormal2D();
+    int32 Best=INDEX_NONE;
+    double Score=0.;
+    for(int32 I=0;I<Count;++I)
+    {
+        const auto& H=Street->Homes[I];
+        if(!H.Person.bVisible||!H.Person.Body->IsVisible())continue;
+        const double Cost=H.Resident.CallScore(H.Person.Location-Feet,View);
+        if(Cost<0.||(Best!=INDEX_NONE&&Cost>=Score))continue;
+        Best=I;
+        Score=Cost;
+    }
+    if(Best==INDEX_NONE)return false;
+    Label=Voices[Best].Name.Read(PT);
+    if(Speak)Reply=Street->Homes[Best].Conversation.Say(Best,PT,Ending);
+    return true;
+}
+
 int32 FValleyHomes::Doors()const
 {
     int32 Result=0;
@@ -846,15 +975,37 @@ bool FValleyHomes::Verify(FString& Report)
     for(int32 I=0;I<Count;++I)
     {
         const auto& P=Plots[I];
+        const double Side=P.Bank>0.?1.:-1.;
+        const FVector View(0.,Side,0.);
+        for(bool PT:{false,true})
+        {
+            FConversation Chat;
+            for(int32 Ending=0;Ending<=2;++Ending)
+            {
+                FString Lines[3];
+                for(auto& Line:Lines)
+                {
+                    Line=Chat.Say(I,PT,Ending);
+                    if(Line.IsEmpty()||Line.Len()>74)return false;
+                }
+                if(Lines[0]!=Voices[I].News[Ending].Read(PT)||Lines[0]==Lines[1]||
+                   Lines[0]==Lines[2]||Lines[1]==Lines[2]||Lines[0]!=Chat.Say(I,PT,Ending))return false;
+            }
+        }
         FErrand Cold;
         Cold.Move(I,0.,1.);
-        if(Cold.Latch!=1.||Cold.Place.Y<Inside||Cold.Angle(0)!=0.)return false;
+        if(Cold.Latch!=1.||Cold.Place.Y<Inside||Cold.Angle(0)!=0.||Cold.CallScore(View*500.,View)>=0.)return false;
         for(int32 Start=0;Start<16;++Start)
         {
             FErrand E;
             E.Move(I,0.,0.);
             E.Move(I,double(Start),0.);
             if(FMath::Abs(P.Bank)+E.Place.Y<530.||FMath::Abs(E.Place.X)>395.)return false;
+            const FVector Across=E.Place*Side+FVector(0.,P.Bank,0.);
+            if(E.CallScore(Across,View)<0.||E.CallScore(Across-View*335.,View)<0.||
+               E.CallScore(Across,-View)>=0.||E.CallScore(View*900.,View)>=0.)return false;
+            for(double Shoulder:{-73.,73.})
+                if(E.CallScore(Across-View*335.,FVector(Shoulder,496.*Side,0.).GetSafeNormal2D())<0.)return false;
             auto Advance=[&](int32 Frames,double Dusk)
             {
                 for(int32 J=0;J<Frames;++J)
@@ -865,6 +1016,7 @@ bool FValleyHomes::Verify(FString& Report)
                     if(E.Place.Y>=-72.&&FMath::Abs(E.Place.X-P.Entry)>.01)return false;
                     if(E.Latch>0.&&E.Place.Y<Inside-1.)return false;
                     if(E.Angle(0)<0.||E.Angle(0)>DoorOpen)return false;
+                    if((E.Flee||E.Place.Y>=-80.)&&E.CallScore(View*500.,View)>=0.)return false;
                 }
                 return true;
             };
@@ -873,5 +1025,6 @@ bool FValleyHomes::Verify(FString& Report)
         }
     }
     Report+=TEXT("Upper Lykos households passed 64 dusk and dawn paths, reversals and cold night entry.\n");
+    Report+=TEXT("Upper Lykos call ranges and bilingual replies passed for four households and both endings.\n");
     return true;
 }

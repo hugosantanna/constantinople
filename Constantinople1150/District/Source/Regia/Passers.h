@@ -130,7 +130,9 @@ public:
     void MarkCrowdStop(const FString& Label){if(bAudit)TraceStop=Label;}
     bool FlushCrowdTrace(const FString& Directory);
     void LookForNeighbour(AVisitor* Pawn,APlayerController* PC,ADistrictMode* Mode);
-    bool Greet(bool Pad);
+    bool Greet(bool Pad,FName* Identity=nullptr);
+    void EndGreeting();
+    bool StoryTarget(bool AtCounter,bool Evening,FVector& Above,bool& Person)const;
     bool Greeting(FString& Label,FString& Answer,bool PT,bool& Pad) const;
     bool Counter(FVector& Site,FVector& Forward) const;
     bool Ready() const;
@@ -217,10 +219,12 @@ private:
     float TraceClock=0.f,NextTrace=0.f;
     bool bTraceStarted=false,bTraceFailed=false;
     int32 Focus=INDEX_NONE,Speaker=INDEX_NONE;
+    TMap<int32,int32> Greetings;
+    FString ReplyEN,ReplyPT;
+    float ReplyTime=0.f;
     bool bUsedPad=false;
     void Routine(FNeighbour& N,const FVector& Walker,bool Evening,float Dt);
     void Arrive(FNeighbour& N);
-    void Describe(const FNeighbour& N,FString& Reply,bool PT)const;
     // One turn and cooldown per courtyard. Only the well track crosses
     // the raised repairs along the old shop fronts.
     struct FTagGame

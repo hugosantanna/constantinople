@@ -17,10 +17,11 @@ param(
     [string]$Windows,
     [ValidateSet('Player','Ringside','Contact')][string]$View='Player',
     [switch]$Night,[switch]$Clean,[switch]$Mix,[switch]$Portuguese,[switch]$SystemFont,[switch]$LogicOnly,
-    [switch]$ThroughLauncher
+    [switch]$ThroughLauncher,[switch]$MeetAtWell
 )
 $ErrorActionPreference='Stop'
 if($ThroughLauncher -and !$Windows){throw 'Use -ThroughLauncher with the packaged Windows directory.'}
+if($MeetAtWell -and $Shot -ne 'TestCampaign'){throw 'Use -MeetAtWell with TestCampaign.'}
 $quarries='Ferryman','Sentinel','Gryphon','Basilisk','Archer','Hound','Keeper','Lion'
 if($View -ne 'Player' -and $Shot -notin 'TestGear','Guard','Bow','Spell','Result','TestAI','Duel' -and $Shot -notin $quarries){
     throw 'Select a fight or weapon trial for an alternate combat camera.'
@@ -44,8 +45,8 @@ if($Shot -eq 'TestCampaign'){
     if($Clean -or $Mix){throw 'The campaign test observes the normal HUD and uses separate scene clocks. Omit -Clean and -Mix.'}
 }
 if($Frames -gt 3600 -and $Shot -ne 'TestCampaign'){throw 'Only the continuous campaign test can exceed 3600 frames.'}
-if($LogicOnly -and ($Shot -notin 'TestChapter','Valley','TestPause' -or !$Windows -or $Mix)){
-    throw 'Use -LogicOnly with a packaged -Windows build, TestChapter, TestPause or Valley, and no audio mix.'
+if($LogicOnly -and ($Shot -notin 'TestChapter','Valley','TestPause','TestCampaign' -or !$Windows -or $Mix)){
+    throw 'Use -LogicOnly with a packaged -Windows build, TestCampaign, TestChapter, TestPause or Valley, and no audio mix.'
 }
 if($Shot -in $quarries -and $Frames -lt 150){$Frames=150}
 if($Shot -eq 'Fitting' -and $Frames -lt 150){$Frames=150}
@@ -71,6 +72,7 @@ else{$flags+='-NoSound'}
 if($Night){$flags+='-YardNight'}
 if($Clean){$flags+='-YardClean'}
 if($Portuguese){$flags+=@('-PT','-YardPT')}
+if($MeetAtWell){$flags+='-MeetAtWell'}
 if($SystemFont){$flags+='-YardSystemFont'}
 if($Windows){
     $cwd=(Resolve-Path -LiteralPath $Windows).Path
@@ -153,6 +155,17 @@ if($Shot -eq 'Check'){
         Knot='3D evidence Knot'
     }
     if($Shot -in $quarries){$lastAction[$Shot]="hunt $Shot"}
+    if($Shot -eq 'TestCampaign'){
+        $proof=Get-Content -LiteralPath "$dest/result.txt"
+        $skipped=@($proof | Where-Object {$_ -like 'LOGIC ONLY *'})
+        if([bool]$LogicOnly -ne [bool]$skipped.Count){throw "Check the TestCampaign renderer evidence at $dest."}
+        $milestones=@($proof | ForEach-Object { if($_ -match '^PASS guidance frame=(\d+) '){$Matches[1]} })
+        if($proof -notcontains 'Guidance v1' -or ($milestones -join ',') -ne '301,330,393,405,448,558,570,1594,1650,1660'){
+            throw "Expected the ten live quest and dialogue checks. Inspect $dest."
+        }
+        $start=if($MeetAtWell){'followed the marker without opening the journal'}else{'accepted the Blue Knot in the journal'}
+        if($proof -notcontains "PASS campaign frame=328 $start"){throw "Check which route started the bakery case in $dest."}
+    }
     if($lastAction.ContainsKey($Shot)){
         $marker='PASS '+$lastAction[$Shot]
         if((Get-Content -LiteralPath "$dest/result.txt") -notcontains $marker){
