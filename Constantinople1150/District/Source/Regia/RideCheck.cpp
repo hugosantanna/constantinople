@@ -277,8 +277,11 @@ bool FRide::Test(ADistrictMode& M,AVisitor& V,APlayerController& PC,float Dt)
         FVector Aim=P.Along>=Data.Home.Length()?Door:Data.Home.At(Target);
         if(Target<970.)
         {
-            Aim+=FRotator(0.,Data.Home.Heading(Target)-90.,0.).Vector()*
-                 (127.*(1.-FMath::SmoothStep(675.,970.,Target)));
+            // Take the extra width only once the pier widens. Cutting
+            // left immediately runs into the guard rope at the berth.
+            const double Across=114.*FMath::SmoothStep(110.,408.,Target)*
+                                (1.-FMath::SmoothStep(740.,970.,Target));
+            Aim+=FRotator(0.,Data.Home.Heading(Target)-90.,0.).Vector()*Across;
         }
         PC.SetControlRotation(FRotator(-8.,(Aim-V.Feet).Rotation().Yaw,0.));
         P.Block=V.GetVelocity().Size2D()<4.?P.Block+Dt:0.f;
