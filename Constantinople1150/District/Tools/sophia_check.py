@@ -458,6 +458,34 @@ def gallery_daylight(test,world):
             test.report['Gallery daylight']+=len(d)
 
 
+def check_seats(house,world):
+    """Probe the actual top slab around the six baptistery benches."""
+    def local(actor):
+        x,y=actor[1:3]
+        return actor[0]=='BenchMarble' and -40.<x<-19. and 39.<y<61.
+
+    seats=[a for a in world['actors'] if local(a)]
+    if len(seats)!=6:house.errors.append(('baptistery benches',len(seats)))
+    stone=sight.Probe(manifest=world,folder=house.folder,
+                      filter=lambda name,desc:name=='BenchMarble')
+    body=sight.Probe(False,manifest=world,folder=house.folder,
+                     filter=lambda name,desc:name in ('SouthOctagonCollision','PorchesOfOctagonCollision'))
+    for _,x,y,z,yaw,*_ in seats:
+        a=np.radians(yaw)
+        u=np.array([np.cos(a),np.sin(a),0.])
+        v=np.array([-np.sin(a),np.cos(a),0.])
+        seat=np.array([x,y,z+.455])
+        for n,t,half,span in ((v,u,.319,1.02),(u,v,1.0775,.26)):
+            for normal in [n,-n]:
+                # Behind the north seats the sill is only 42 mm away.
+                start=seat+(half+.018)*normal+np.linspace(-span,span,101)[:,None]*t
+                d,_=stone.cast(start,-normal)
+                h,_=body.cast(start,-normal)
+                house.report['Seat edges']+=len(d)
+                if np.any((d>.025)|(h>d+.003)|(d-h>.012)):
+                    house.errors.append(('seat edge',x,y,normal.round(2).tolist()))
+
+
 def check_facing(house,world):
     """Walkable height around the square shell and the projecting apse."""
     def shell(visual,key):
@@ -681,6 +709,7 @@ def main():
     exterior(test)
     baptistery(test,world)
     check_facing(test,world)
+    check_seats(test,world)
     gallery_daylight(test,world)
     for key,count in test.report.items():print(f'{key:22s} {count:8,d} rays')
     assert not test.errors,test.errors

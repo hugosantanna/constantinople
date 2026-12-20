@@ -89,6 +89,13 @@ def font():
     return outside
 
 
+def font_seat(p,q,x,y,z,yaw=0):
+    # The shared bench base stops short of the bevelled seat. Cover the
+    # overhang only at knee height, following the cut of the marble slab.
+    sitting(p,q,x,y,z,yaw)
+    q.sub(x,y,z,yaw).box('Collision',0,0,.385,2.163,.646,.139,.018)
+
+
 def room_panels(p,q,width,height,*args,**kwargs):
     # Lower marble courses project further than the polished wall.
     revet(p,width,height,*args,**kwargs)
@@ -210,7 +217,7 @@ def baptism_room():
         if i%2==1:
             standard(a,b,0,R+.613,-.012,i*90,.532)
         else:
-            sitting(a,b,0,R+1.087,-.016,180)
+            font_seat(a,b,0,R+1.087,-.016,180)
         p.mesh.flush()
     # Four rectangular faces, including north and west portals and the
     # connection to a shallow eastern apse. The windows are true openings.
@@ -388,7 +395,7 @@ def porches():
         dx=4.784*i
         vault(a.sub(dx,-1.49),4.803,3.092,3.612,2.174,'Milk','Giallo',16)
         if i:
-            sitting(a,b,dx,-2.256,-.01)
+            font_seat(a,b,dx,-2.256,-.01)
             pots(a,dx-1.504*i,-1.919,.006,2,'Fern',.927,i)
     for s in [-1,1]:
         a.box('OldBrick',s*7.652,-1.455,3.588,.529,3.164,2.722,.013,c=.894)
@@ -417,7 +424,7 @@ def porches():
             for h in [1.11,2.806,4.842]:
                 f.box('Chalk',0,.033,h,1.212,1.447,.19,.012,c=.88)
             for t in [-1,1]:rosette(f.sub(a=90-90*t),0,.63,2.134,.363,'RedMarble','Giallo')
-        sitting(a,b,s*5.049,-2.331,.006)
+        font_seat(a,b,s*5.049,-2.331,.006)
         pots(a,s*6.607,-1.844,.004,1,'Nettle',1.016,int(s*24))
     court_vault(a)
     # Two pairs of white marble colonettes. The lintel over the principal
