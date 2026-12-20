@@ -30,6 +30,12 @@ def library(folder):
         mats.append(art.LINE)
         triangles=np.concatenate((f,strip+np.array([len(v)]*3+[0],dtype='i')))
         verts=np.concatenate((v,line))
+        if not level:
+            # Reuse identical corners of adjacent stitches, cord and links.
+            # UV seams, skin weights and tangent discontinuities stay split.
+            _,take,remap=np.unique(verts.view('V60'),return_index=True,return_inverse=True)
+            verts=verts[take]
+            triangles[:,:3]=remap[triangles[:,:3]]
         counts.append([len(verts),len(triangles)])
         data+=struct.pack('<2i',*counts[-1])+verts.tobytes()+triangles.tobytes()
     code=sw.digest(bytes(data)+json.dumps(mats).encode())
