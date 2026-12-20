@@ -14,7 +14,7 @@ import joints
 # Never divide a pose difference by the combat clock. It stops during hit pause.
 POINTS = 'feet root tip pelvis shoulder_l shoulder_r elbow_r'.split()  # root = haft in joints
 METRICS = ('tip_cm', 'haft_cm', 'blade_deg', 'stance_deg', 'after_turn_cm',
-           'both_low_cm', 'shoulders_deg', 'pelvis_cm', 'elbow_cm')
+           'both_low_cm', 'shoulders_deg', 'pelvis_cm', 'elbow_cm', 'support_elbow_cm')
 
 
 def subtract(a, b):
@@ -55,6 +55,8 @@ def step(a, b):
     if 'pelvis' in a and 'pelvis' in b:
         result['pelvis_cm'] = move('pelvis')
         result['elbow_cm'] = move('elbow_r', 'shoulder_r')
+        if 'elbow_l' in a and 'elbow_l' in b:
+            result['support_elbow_cm'] = move('elbow_l', 'shoulder_l')
         shoulders = yaw(a, b, 'shoulder')
         if shoulders is not None:
             result['shoulders_deg'] = abs(math.degrees(shoulders))
@@ -63,14 +65,15 @@ def step(a, b):
 
 def samples(lines, states):
     """Reuse joints for the posed weapon and feet. The optional body rows span idle too."""
-    body, blades, strides = {}, {}, {}
+    body, blades, strides, support = {}, {}, {}, {}
+    tables = {'motion': body, 'blade': blades, 'stride': strides, 'support': support}
     for line in lines:
-        if not line.startswith(('motion ', 'blade ', 'stride ')):
+        if not line.startswith(('motion ', 'blade ', 'stride ', 'support ')):
             continue
         parts = line.split()
         require(len(parts) >= 3, 'Incomplete pose row')
         frame = int(parts[1])
-        table = {'motion': body, 'blade': blades, 'stride': strides}[parts[0]]
+        table = tables[parts[0]]
         require(0 <= frame < len(states) and frame not in table,
                 f'Invalid or repeated {parts[0]} frame {frame}')
         if table is body:
@@ -81,6 +84,11 @@ def samples(lines, states):
             require(math.dist(pose['shoulder_l'], pose['shoulder_r']) > 1,
                     f'Collapsed shoulder sockets at {frame}')
             body[frame] = pose
+        elif table is support:
+            values = tuple(map(float, parts[2:]))
+            require(len(values) == 3 and all(map(math.isfinite, values)),
+                    f'Invalid support elbow coordinates at {frame}')
+            support[frame] = values
         else:
             table[frame] = line
 
@@ -91,6 +99,12 @@ def samples(lines, states):
         require(expected == blades.keys(), 'Missing or unexpected melee blade frame')
     if strides and blades:
         require(blades.keys() <= strides.keys(), 'Partial melee stride trace')
+    if support:
+        paired = {'longsword', 'staff', 'spear', 'froststaff'}
+        require(body and support.keys() == {f for f in blades if states[f]['weapon'] in paired},
+                'Partial or unexpected support elbow trace')
+        for f, elbow in support.items():
+            body[f]['elbow_l'] = elbow
     poses = dict(body)
     signature = []
     # Gather one stroke at a time so joints.analyse remains linear over a long film.
@@ -123,7 +137,7 @@ def samples(lines, states):
         targets = tuple(k for k, _ in groupby(row['actor'] for row in swing))
         signature.append((swing[0]['weapon'], swing[0]['action'], poses[frames[0]].get('beat'), targets))
     return poses, signature, dict(motion=len(body), blade=len(blades), stride=len(strides.keys() & expected),
-                                  attacks=len(signature), melee_frames=len(expected))
+                                  attacks=len(signature), melee_frames=len(expected), support=len(support))
 
 
 def category(a, b, held):

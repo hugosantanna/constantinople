@@ -321,6 +321,7 @@ void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fig
         Figure.Sockets.Add("shoulder_l",Joint("upperarm_l").GetLocation());
         Figure.Sockets.Add("shoulder_r",Joint("upperarm_r").GetLocation());
         Figure.Sockets.Add("elbow_r",Joint("lowerarm_r").GetLocation());
+        Figure.Sockets.Add("elbow_l",Joint("lowerarm_l").GetLocation());
     }
     if(Figure.Footwork.Beat!=INDEX_NONE)
     {

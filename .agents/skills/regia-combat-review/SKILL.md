@@ -38,6 +38,8 @@ Compare `-VaultFall` and `-VaultRecover` in separate groups with the same sword.
 
 For an uninterrupted look at the resident’s attacks, use `-Shot VaultSolo -VaultWeapon longsword -VaultForce -Frames 840`. Compare the contact and outgoing frames of the light and the heavy. Keep both hands on the grip and the roll clear of the ground. Repeat with the sword to check the shield. The [drill](../../../Constantinople1150/Docs/BellVaultReview.md#roll-into-a-two-hit-answer) also works without rendering.
 
+Use `-Shot VaultPack -VaultWeapon longsword -VaultBind -Frames 720` for a heavy cut into the Sentinel’s raised shield. The pilot rolls past the column and swings with ordinary inputs. Find `heavy met the shield` in the report, then use that frame with `motion.py --frame` on the rendered take. Inspect `elbow_cm` and `support_elbow_cm` relative to the two shoulders. Check the preceding approach, the pause and the rebound in the images. A logic pass can confirm that the Sentinel stopped the hit. It cannot measure either arm. Older recordings omit the supporting elbow.
+
 ## Capture only the gap
 
 If needed, use the [native recorder](../../../Constantinople1150/District/Tools/Yard.ps1) with an idle editor and game. Pass the Windows directory of a First Hill development build. For a new moment, run the same shot with `-LogicOnly` first, then read its result. Keep the same package, weapon override, language, resolution and duration across the pair.

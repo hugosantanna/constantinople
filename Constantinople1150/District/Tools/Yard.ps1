@@ -28,6 +28,7 @@ param(
     [switch]$VaultFall,
     [switch]$VaultRecover,
     [switch]$VaultForce,
+    [switch]$VaultBind,
     [switch]$VaultCloseView,
     [ValidateSet('Player','Ringside','Contact')][string]$View='Player',
     [switch]$Night,[switch]$Clean,[switch]$Mix,[switch]$Portuguese,[switch]$SystemFont,[switch]$LogicOnly,
@@ -69,6 +70,9 @@ if($VaultCatch -and ($Shot -notin 'VaultPack','VaultSolo' -or $VaultWeapon -noti
 if($VaultForce -and ($Shot -ne 'VaultSolo' -or $VaultWeapon -notin 'sword','longsword' -or
     $VaultDelay -ne '0' -or $VaultCatch)){
     throw 'Use VaultForce with sword or longsword in VaultSolo without delayed input or VaultCatch.'
+}
+if($VaultBind -and ($Shot -ne 'VaultPack' -or $VaultWeapon -ne 'longsword' -or $VaultDelay -ne '0' -or $VaultCatch)){
+    throw 'Use VaultBind in VaultPack with a longsword and no VaultCatch or input delay.'
 }
 if($Shot -eq 'TestVault'){$Frames=1080}
 if($VaultCloseView -and $Shot -ne 'TestVaultDoor'){throw 'Use VaultCloseView on the First Hill doorway rehearsal.'}
@@ -172,6 +176,7 @@ if($VaultAngle){$flags+="-VaultAngle=$VaultAngle"}
 if($VaultFall){$flags+='-VaultFall'}
 if($VaultRecover){$flags+='-VaultRecover'}
 if($VaultForce){$flags+='-VaultForce'}
+if($VaultBind){$flags+='-VaultBind'}
 if($VaultCloseView){$flags+='-VaultCloseView'}
 if($Windows){
     $cwd=(Resolve-Path -LiteralPath $Windows).Path
@@ -216,6 +221,7 @@ $run=[ordered]@{
         vault_fall=[bool]$VaultFall
         vault_recover=[bool]$VaultRecover
         vault_force=[bool]$VaultForce
+        vault_bind=[bool]$VaultBind
         vault_close_view=[bool]$VaultCloseView
         night=[bool]$Night;clean=[bool]$Clean;mix=[bool]$Mix;system_font=[bool]$SystemFont
         logic_only=[bool]$LogicOnly;meet_at_well=[bool]$MeetAtWell
@@ -347,6 +353,11 @@ if($Shot -eq 'Check'){
             !($log -match '^event \d+ \d+ parry \w+ \d+ 0 ') -or !($log -match '^PASS \d+ vault counter struck the attacker$') -or
             (!$LogicOnly -and !($log -match '^guardPose \d+ ')))){
             throw 'Check the parry cue, raised guard and riposte.'
+        }
+        if($VaultBind -and (!($log -match '^PASS \d+ vault commit to the Sentinel$') -or
+            !($log -match '^PASS \d+ vault heavy met the shield$') -or
+            (!$LogicOnly -and (!($log -match '^board \d+ [1-9]\d* ') -or !($log -match '^support \d+ '))))){
+            throw 'Check the longsword overhead and the shield that caught it.'
         }
         if($VaultForce){
             $beats=@($log | ForEach-Object {if($_ -match '^PASS \d+ vault force (.+)$'){$Matches[1]}})

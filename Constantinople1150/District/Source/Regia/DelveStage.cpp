@@ -672,6 +672,12 @@ void FDelve::Pose(APassers& Cast,float Dt)
         if((A.Kind=="light"||A.Kind=="heavy")&&!Ranged(H.Weapon()))
         {
             const bool Tracked=Foes.IsValidIndex(PoseTarget-1);
+            if(YardForge::TwoHands(H.Weapon()))
+            {
+                JointRows.Appendf(TEXT("support %d"),JointFrame);
+                Point(G.Arms->Socket(0,"elbow_l"));
+                JointRows+=TEXT("\n");
+            }
             JointRows.Appendf(TEXT("blade %d %s %s %.4f %.4f %.4f %d"),
                 JointFrame,*H.Weapon().ToString(),*A.Kind.ToString(),A.Elapsed,A.Contact,A.Duration,
                 Tracked?PoseTarget:0);

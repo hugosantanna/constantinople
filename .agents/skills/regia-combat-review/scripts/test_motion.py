@@ -62,6 +62,21 @@ def receipt(root, rows, *, weapon='sword'):
 
 
 class Motion(unittest.TestCase):
+    def test_two_handed_elbows_are_separate_and_optional(self):
+        rows = [r.replace('sword', 'longsword') for r in fixture()]
+        self.assertNotIn('support_elbow_cm', report(rows)['largest_links'][0])
+        extra = [f'support {f} {18 if f < 4 else -18} {-20 if f < 4 else 20} 100' for f in range(1, 7)]
+        data = report(rows + extra)
+        row, = data['largest_links']
+        self.assertEqual((row['elbow_cm'], row['support_elbow_cm']), (24, 36))
+        self.assertEqual(data['counts']['support'], 6)
+        for malformed in (extra[1:], extra + extra[:1], extra[1:] + ['support 1 0 nan 0'],
+                          extra[1:] + ['support 1 2 3']):
+            with self.assertRaises(ValueError):
+                report(rows + malformed)
+        with self.assertRaises(ValueError):
+            report(fixture() + extra)
+
     def test_retarget_turn_has_no_intrinsic_swing(self):
         data = report(fixture(), 4)
         self.assertEqual([r['frame'] for r in data['near']], list(range(1, 8)))

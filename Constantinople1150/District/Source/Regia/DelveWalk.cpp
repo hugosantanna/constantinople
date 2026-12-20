@@ -119,6 +119,7 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
     const bool FallTake=Shot=="VaultPack"&&FParse::Param(FCommandLine::Get(),TEXT("VaultFall"));
     const bool RollTake=Shot=="VaultPack"&&FParse::Param(FCommandLine::Get(),TEXT("VaultRecover"));
     const bool ForceTake=Shot=="VaultSolo"&&FParse::Param(FCommandLine::Get(),TEXT("VaultForce"));
+    const bool BindTake=Shot=="VaultPack"&&FParse::Param(FCommandLine::Get(),TEXT("VaultBind"));
     const int32 Enter=Controls?64:24;
     const int32 Finish=Enter+104;
     if(!Controls&&Frame==0)
@@ -161,6 +162,34 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
         Input(PC,I);
     }
     else if(Frame==Enter)I.Go=true;
+    else if(BindTake&&Frame>Enter&&Frame<=Finish&&
+        (FilmOrders.AnswerAt==INDEX_NONE||Frame<=FilmOrders.AnswerAt+34))
+    {
+        // Take the nearer side of the south column and challenge the
+        // waiting shield before the rest of the pack closes in.
+        if(FilmOrders.Threat==INDEX_NONE)
+            for(const auto& E:Foes)
+                if(E.Body.Creature=="sentinel"&&E.Body.Feet.Y<V.Centre.Y-400.)
+                    FilmOrders.Threat=E.Info.Id;
+        if(Foes.IsValidIndex(FilmOrders.Threat-1))
+        {
+            const auto& Hero=G.Fighters[0];
+            const auto& Enemy=Foes[FilmOrders.Threat-1].Body;
+            I.Pointer=true;I.Cursor=Enemy.Feet;I.Ray=G.View.Vector();
+            if(FilmOrders.AnswerAt==INDEX_NONE)
+            {
+                const auto Delta=Enemy.Feet-Hero.Feet;
+                I.Move=Delta.GetSafeNormal2D();
+                if(Frame==Enter+3)I.Press="dodge";
+                else if(Delta.Size2D()<181.&&Hero.Action.Kind=="idle")
+                {
+                    I.Move=FVector::ZeroVector;
+                    I.Press="heavy";
+                    FilmOrders.AnswerAt=Frame;
+                }
+            }
+        }
+    }
     else if(ForceTake&&Frame>Enter&&Frame<=Finish)
     {
         // Approach on the stick. Once the first circle is fixed, roll
@@ -301,6 +330,14 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
     }
     // Simulated key events reach the player controller on its next input tick.
     if(Frame==Enter+1)Note(V.Phase==EDelvePhase::Fight&&V.Elapsed>0,TEXT("live fight"));
+    if(BindTake&&Frame>Enter&&Frame<=Finish)
+    {
+        if(Frame==FilmOrders.AnswerAt)
+            Note(H.Action.Kind=="heavy"&&PoseTarget==FilmOrders.Threat,TEXT("commit to the Sentinel"));
+        if(H.Action.Kind=="heavy"&&V.Footwork.LeadPulse>Before&&FilmOrders.AnswerAt!=INDEX_NONE&&
+            Frame<=FilmOrders.AnswerAt+34)
+            Note(V.Footwork.Deflected&&PoseTarget==FilmOrders.Threat,TEXT("heavy met the shield"));
+    }
     if(ForceTake&&Frame>Enter&&Frame<=Finish)
     {
         const auto& A=H.Action;
