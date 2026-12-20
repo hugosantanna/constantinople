@@ -424,6 +424,21 @@ static void VaultCuts(FActing& P,FYardFigure& Figure,const FYardFighter& F,doubl
         S.Lean-=10.*Brake;
         if(Foot.Deflected)S.Grip.Y+=12.*Beat(After,.058,.23,.45,.81)*Close;
     }
+    // Give the trailing hand room beside the ribs as the blade comes
+    // round. On a short descending cut let the leading hand pass outside
+    // the shoulder. Return to the solved bind before the first hit.
+    const bool OpenPair=Linked&&!Spear&&Number==FDelveStride::Open;
+    const bool CloseFinish=!Linked&&Finish;
+    if((OpenPair||CloseFinish)&&!Low&&Figure.OpposingCreature!="sentinel"&&!Figure.StrikeGuard.IsSet()&&Phase<1.)
+    {
+        const double Gap=Figure.Gap-Foot.Remaining;
+        const double Room=Ramp(Gap,59.,88.)*(1.-Ramp(Gap,100.,131.))*(Staff?.66:1.);
+        const double Belt=Beat(Phase,.12,.63,.777,1.)*Room;
+        const double Pull=Beat(Phase,.21,.63,.763,1.)*Room;
+        S.Hips.X+=(OpenPair?7.:5.)*Belt;
+        S.Grip+=(OpenPair?FVector(-12.,-7.,-6.):FVector(-11.,-10.,-9.))*Pull;
+        if(CloseFinish)S.Roll+=22.*Belt;
+    }
     if(Force<=0.)return;
     // Sink onto the trailing leg, let the belt unwind first and carry
     // the ribs over the leading knee. Keep the live contact pose intact.
@@ -514,7 +529,10 @@ static void Withdraw(FActing& P,FYardFigure& Figure,const FYardFighter& F)
         History.Pickup=true;
         History.Length=0.;
     }
-    else if(History.Cutting&&History.Progress<.97&&
+    // A held cut finishes at the next wind-up. If the player changes
+    // orders on that last tick, carry the loaded hands through the
+    // transition just as we would on an earlier interruption.
+    else if(History.Cutting&&(History.Progress<.97||History.Prepared)&&
         (!Cutting||(A.Kind!=History.Kind&&History.Progress<.85)))
     {
         History.From=History.Last;
@@ -584,5 +602,6 @@ static void Withdraw(FActing& P,FYardFigure& Figure,const FYardFighter& F)
     History.Root=F.Feet;
     History.Kind=A.Kind;
     History.Progress=A.Progress;
+    History.Prepared=Cutting&&A.Fired&&Figure.Footwork.Prepare>=0&&Figure.Footwork.Blend>0.;
     History.Cutting=Cutting;
 }

@@ -62,6 +62,48 @@ def receipt(root, rows, *, weapon='sword'):
 
 
 class Motion(unittest.TestCase):
+    def test_exit_tracks_a_late_redirection_without_counting_it_as_a_swing(self):
+        lines = fixture(angle=0)
+        # The blade is still on the first idle tick. Move it through a
+        # right angle on the next tick, just as casting begins.
+        for f in range(8, 15):
+            lines.append(f'vault {f} 1 {f/30:.3f} sword cast 100 100 100 0 2 0 0 0 0 -54')
+            lines.append(f'motion {f} 0 0 0 20 0 90 20 80 90 0 0 80 0 -20 120 0 20 120 12 20 100')
+        states, _ = contact.timeline(lines, 15)
+        data, _ = motion.measure(lines, states)
+        path, = data['exits']
+        self.assertEqual((path['frame'], path['beat'], path['target'], path['stop']), (7, 'Return', 2, 'window'))
+        self.assertEqual([r['frame'] for r in path['steps']], list(range(7, 13)))
+        self.assertEqual([r['action'] for r in path['steps']], ['idle'] + ['cast']*5)
+        self.assertEqual([r['blade_deg'] for r in path['steps']], [0, 90, 0, 0, 0, 0])
+        self.assertEqual(data['phases']['exit']['peak']['blade_deg']['value'], 0)
+        for key, value in [('weapon', 'mace'), ('phase', 2), ('clock', 0.)]:
+            changed = [dict(s) for s in states]
+            changed[8][key] = value
+            short, = motion.measure(lines, changed)[0]['exits']
+            self.assertEqual((short['stop'], len(short['steps'])), ('reset', 1))
+
+    def test_exit_never_invents_samples_or_crosses_an_attack(self):
+        self.assertNotIn('exits', report(fixture(body=False)))
+        single, = report(fixture())['exits']
+        self.assertEqual((single['stop'], len(single['steps'])), ('end', 1))
+        # Insert one idle frame between the two fixture strokes.
+        lines = []
+        for row in fixture():
+            cells = row.split()
+            if cells[0] in ('motion', 'blade', 'stride', 'vault'):
+                f = int(cells[1])
+                if f == 4 and cells[0] == 'vault':
+                    lines.extend(['vault 4 1 .132 sword idle 100 100 100 0 2 0 0 0 0 -54',
+                                  'motion 4 0 0 0 20 0 90 100 0 90 0 0 80 0 -20 120 0 20 120 12 20 100'])
+                if f >= 4:
+                    cells[1] = str(f+1)
+            lines.append(' '.join(cells))
+        states, _ = contact.timeline(lines, 9)
+        first, last = motion.measure(lines, states)[0]['exits']
+        self.assertEqual((first['stop'], len(first['steps'])), ('next_cut', 1))
+        self.assertEqual((last['stop'], last['frame']), ('end', 8))
+
     def test_two_handed_elbows_are_separate_and_optional(self):
         rows = [r.replace('sword', 'longsword') for r in fixture()]
         self.assertNotIn('support_elbow_cm', report(rows)['largest_links'][0])

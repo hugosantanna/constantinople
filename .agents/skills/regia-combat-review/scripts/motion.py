@@ -177,6 +177,33 @@ def switch_window(steps):
     return [by_frame[f] for f in sorted(keep)]
 
 
+def exit_paths(steps, states, poses):
+    """Follow an interrupted cut for 200 ms of display time, including its exit step."""
+    paths = []
+    for row in steps:
+        if row['phase'] != 'exit':
+            continue
+        start = row['frame']
+        window = []
+        stop = 'window'
+        for f in range(start, start + 6):
+            if f >= len(states):
+                stop = 'end'
+                break
+            prev, cur = states[f-1], states[f]
+            if (prev['weapon'] != cur['weapon'] or prev['phase'] != cur['phase']
+                    or cur['clock'] < prev['clock']):
+                stop = 'reset'
+                break
+            if 'stroke' in poses[f]:
+                stop = 'next_cut'
+                break
+            window.append(dict(frame=f, action=cur['action'], **step(poses[f-1], poses[f])))
+        paths.append(dict(frame=start, weapon=row['weapon'], beat=row['beats'][0],
+                          target=row['targets'][0], stop=stop, steps=window))
+    return paths
+
+
 def measure(lines, states, frame=None):
     require(frame is None or 0 <= frame < len(states), 'Frame outside take')
     require(all(math.isfinite(s['clock']) for s in states), 'Invalid combat clock')
@@ -210,6 +237,10 @@ def measure(lines, states, frame=None):
         peaks[phase] = dict(steps=len(group), peak=maxima)
     links = [s for s in steps if s['phase'].startswith('link_')]
     result = dict(counts=counts, phases=peaks, largest_links=sorted(links, key=lambda r: -r['tip_cm'])[:5])
+    # Keep these later actions out of the strike peaks and pairwise deltas.
+    # A return to idle and a roll after the same cut are different decisions.
+    if counts['motion']:
+        result['exits'] = exit_paths(steps, states, poses)
     if not steps:
         result['unavailable'] = ('No melee in this take' if not counts['melee_frames']
                                  else 'No consecutive melee poses. Use a rendered take with joint samples.')

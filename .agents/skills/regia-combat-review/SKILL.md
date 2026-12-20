@@ -58,6 +58,8 @@ Use `python -B .agents/skills/regia-combat-review/scripts/motion.py $report --fr
 
 The newer `motion` rows measure pelvis, shoulders, right elbow, grip and tip during the whole take. Older takes only supply `blade` and `stride` during attacks. If the shot, switches, targets or sequence differ, withhold a direct improvement claim and record a new pair.
 
+When a player changes their mind at the end of a combo, inspect `exits` in each report. It follows the first frame out of a cut and up to five later 30 Hz steps. The window ends at another melee attack, a change of room phase or weapon, a clock reset or the end of the take. Read `action` alongside `blade_deg`, `tip_cm` and the elbows. Match the opponent, final beat and subsequent actions before comparing. A smaller jump at the exit can conceal a larger one as the hands begin casting. Older recordings without continuous `motion` rows omit this section.
+
 For a paired visual review use `motion_strip.py` with Pillow 10.1 or newer. Use a new output path in an existing scratch directory outside both takes. Capture the frame before and after every point you want to compare.
 
 ~~~powershell
