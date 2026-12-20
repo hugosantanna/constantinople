@@ -120,7 +120,7 @@ def build(args, system, rows, variants):
         name = page_info["file"]
         output = safe_path(destination, name)
         output.parent.mkdir(exist_ok=True)
-        source = safe_path(DISTRICT, "Art", "Guide", page_info["id"] + ".png")
+        source = safe_path(DISTRICT, page_info["source"])
         require(transcode(source, output, None) == page_info["sha256"], "Artwork changed while exporting")
         files.add(name)
     base = DISTRICT / "Art/Reference/Fonts"

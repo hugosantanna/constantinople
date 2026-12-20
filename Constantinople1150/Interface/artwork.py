@@ -1,7 +1,7 @@
 """Read the original district guide sheets and the development menu offline.
 
 No Unreal import, generator execution, batch evaluation or asset copying.
-The viewer maps each returned art/<id>.png to District/Art/Guide/<id>.png.
+Each portable art/<id>.png points back to its District-relative source sheet.
 """
 from __future__ import annotations
 
@@ -14,6 +14,8 @@ import zlib
 
 
 GUIDE = "Tools/guide.py"
+CRYPT = "Tools/grove_map.py"
+HILL = "Tools/campaign_guide.py"
 MENU = "Tools/ChapterMenu.cmd"
 
 # guide.py also calls galata_guide.sheets and places.pages. install.py imports
@@ -23,8 +25,8 @@ PAIRS = {
     "Galata": ("Galata views", "Compares the two skylines and shows how to operate the harbour chain."),
     "Keys": ("Explore the city", "Lists movement, travel, interaction and camera controls."),
     "Options": ("Walk settings", "Labels the seven settings and the controls for changing them."),
-    "Place": ("Place names", "Shows the title of each area as the visitor enters it."),
-    "Plan": ("District map", "Pairs the numbered destinations with the walking routes."),
+    "Place": ("Full city · place names", "Shows the title of each area as the visitor enters it."),
+    "Plan": ("Full city · district map", "Pairs the numbered destinations with the walking routes."),
     "Read": ("Reading panels", "Presents the guide text for points of interest in the district."),
     "Sources": ("Sources and reconstruction", "Explains the evidence and interpretation behind the mosaics."),
 }
@@ -32,16 +34,23 @@ SHARED = {
     "Actions": ("Interaction prompts", "Groups 14 bakery and reading prompts by input device and language."),
     "AreaShade": ("Area title backdrop", "Shades the view behind a place name."),
     "Messages": ("Save and settings notices", "Pairs English and Portuguese notices for saved views and settings."),
-    "Neighbourhood": ("Unlabelled map", "Shows the street plan and buildings beneath the map labels."),
+    "Neighbourhood": ("Full city · local map", "Supplies the street plan around the visitor for the corner map."),
     "SettingsValues": ("Setting values", "Supplies the numbers for each position in the settings menu."),
     "Visitor": ("Map marker", "Marks the visitor’s location and facing direction."),
 }
+HILL_PAIRS = {
+    "FHPlace": ("First Hill · place names", "Lists the place titles available inside the First Hill boundary."),
+    "FHPlan": ("First Hill · district map", "Marks the routes to Mangana Grove and the Hippodrome in the smaller district."),
+}
 
 
-def _read(path: Path) -> bytes:
+def _read(district: Path, relative: str) -> bytes:
+    path = district / relative
     try:
+        if not path.resolve().is_relative_to(district.resolve()):
+            return b""
         data = path.read_bytes()
-    except OSError:
+    except (OSError, RuntimeError):
         return b""
     if data.startswith(b"version https://git-lfs.github.com/spec/v1"):
         return b""
@@ -84,12 +93,26 @@ def _message_slices(source: bytes, width: int, height: int) -> list[dict]:
     return slices
 
 
-def _sheets():
-    for name, (title, purpose) in SHARED.items():
-        yield name, title, purpose, "both"
-    for name, (title, purpose) in PAIRS.items():
+def _paired(pairs, owner):
+    for name, (title, purpose) in pairs.items():
         for suffix, lang in (("EN", "en"), ("PT", "pt-BR")):
-            yield name + suffix, title, purpose, lang
+            yield name + suffix, title, purpose, lang, owner
+
+
+def _sheets(district: Path):
+    for name, (title, purpose) in SHARED.items():
+        yield name, title, purpose, "both", GUIDE
+    yield from _paired(PAIRS, GUIDE)
+    # A source checkout can lack generated PNGs. Use the recipes to distinguish
+    # a pending bake from stale outputs left over after switching branches.
+    hill = bool(_read(district, HILL))
+    if hill or _read(district, CRYPT):
+        yield ("CryptPlan", "Mangana crypt · floor plan",
+               "Traces the lower floor and stairs. The turquoise arrow points back to the street.", "both", CRYPT)
+    if hill:
+        yield ("FHNeighbourhood", "First Hill · local map",
+               "Supplies the corner map inside the First Hill boundary.", "both", HILL)
+        yield from _paired(HILL_PAIRS, HILL)
 
 
 def _menu_lines(lines: list[str]) -> tuple[list[str], str, list[str]]:
@@ -156,17 +179,18 @@ def _launcher(data: bytes) -> dict:
 def load(district: Path) -> dict:
     """Return portable page records and the external launcher's visible menu."""
     pages, missing = [], []
-    for name, title, purpose, lang in sorted(_sheets()):
-        source = f"Art/Guide/{name}.png"
-        data = _read(district / source)
+    for name, title, purpose, lang, owner in sorted(_sheets(district)):
+        folder = "Checks/Campaign/Guide" if owner == HILL else "Art/Guide"
+        source = f"{folder}/{name}.png"
+        data = _read(district, source)
         size = _dimensions(data)
         if not size:
             missing.append(source)
             continue
-        page = dict(id=name, title=title, purpose=purpose, owner=GUIDE, lang=lang,
+        page = dict(id=name, title=title, purpose=purpose, owner=owner, lang=lang, source=source,
                     width=size[0], height=size[1], sha256=hashlib.sha256(data).hexdigest(),
                     file=f"art/{name}.png")
         if name == "Messages":
-            page["slices"] = _message_slices(_read(district / GUIDE), *size)
+            page["slices"] = _message_slices(_read(district, GUIDE), *size)
         pages.append(page)
-    return dict(schema=1, pages=pages, missing=missing, launcher=_launcher(_read(district / MENU)))
+    return dict(schema=1, pages=pages, missing=missing, launcher=_launcher(_read(district, MENU)))

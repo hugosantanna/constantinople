@@ -28,6 +28,7 @@ PRIVATE = re.compile(r"(?i)\b[a-z]:[\\/]|\\\\[\w.-]+\\|"
                      r"(?<![^\s'\"=:(<\[])/(?!Game/|Script/|Engine/|Regia/)[\w.-]+/[\w.-]+")
 OWNERS = {
     "Destinations.inl": "guide.py", "MapProjection.inl": "guide.py",
+    "HillMap.inl": "campaign_guide.py", "HillBounds.inl": "campaign_guide.py",
     "GuideSites.inl": "places.py", "TideModel.inl": "tide_model.py",
     "ChainRig.inl": "galata_barrier.py", "GalataViews.inl": "galata_site.py",
     "Spouts.inl": "wells.py",
@@ -163,7 +164,7 @@ def optional_inputs(root, rows, scoped):
     if not scoped:
         yield UI / "journeys.json"
     if not scoped or any("Guide.cpp" in row["sources"] for row in rows):
-        for recipe in ("guide.py", "places.py", "galata_guide.py"):
+        for recipe in ("guide.py", "places.py", "galata_guide.py", "grove_map.py", "campaign_guide.py"):
             yield TOOLS / recipe
     areas = {row["area"] for row in rows}
     for area, units in (

@@ -149,7 +149,7 @@
     "pt": "Besta",
     "purpose": "Main hand · Crossbow. Compare four native views of the same model.",
     "open": "Open the full equipment gallery. Use Left or Right to reach 9 of 44. A and D turn the model. R resets it.",
-    "check": "Check the transverse bow, stock, trigger area and string from both sides. The silhouette reads clearly in profile.",
+    "check": "Check the string against the stock in all four angled views. The stirrup should stay clear of both bow limbs.",
     "sources": [
       "YardCollectionDraw.cpp",
       "YardShowcase.cpp",
@@ -317,7 +317,7 @@
     "pt": "Linho acolchoado",
     "purpose": "Chest · Padded linen. Compare four native views of the same model.",
     "open": "Open the full equipment gallery. Use Left or Right to reach 18 of 44. A and D turn the model. R resets it.",
-    "check": "Inspect the quilting from the side and back. Check that the neck and arm openings remain clear.",
+    "check": "The quilting stays visible between the front buckles. On the back, both shoulder straps meet the belt in a V.",
     "sources": [
       "YardCollectionDraw.cpp",
       "YardShowcase.cpp",
@@ -336,7 +336,7 @@
     "pt": "Casaco de couro",
     "purpose": "Chest · Leather coat. Compare four native views of the same model.",
     "open": "Open the full equipment gallery. Use Left or Right to reach 19 of 44. A and D turn the model. R resets it.",
-    "check": "The leather trim follows the collar, sleeves and hem. Check where the front fastening ends.",
+    "check": "Check the two stitched seams on the front panel and the three riveted tabs on each side.",
     "sources": [
       "YardCollectionDraw.cpp",
       "YardShowcase.cpp",
@@ -355,7 +355,7 @@
     "pt": "Cota de malha",
     "purpose": "Chest · Mail shirt. Compare four native views of the same model.",
     "open": "Open the full equipment gallery. Use Left or Right to reach 20 of 44. A and D turn the model. R resets it.",
-    "check": "The mail texture follows the chest and shoulder curves. Inspect the collar and hem for broken edges.",
+    "check": "The rings follow the curve of the chest panel and end cleanly at the leather trim above and below.",
     "sources": [
       "YardCollectionDraw.cpp",
       "YardShowcase.cpp",
@@ -393,7 +393,7 @@
     "pt": "Manto índigo",
     "purpose": "Chest · Indigo robe. Compare four native views of the same model.",
     "open": "Open the full equipment gallery. Use Left or Right to reach 22 of 44. A and D turn the model. R resets it.",
-    "check": "Look for a continuous hem, a clean collar and a readable indigo silhouette in both the lit and shaded folds.",
+    "check": "Two gold diamond bands stand out against the indigo panel. Follow the contrasting trim along both edges.",
     "sources": [
       "YardCollectionDraw.cpp",
       "YardShowcase.cpp",
@@ -412,7 +412,7 @@
     "pt": "Faixas de linho",
     "purpose": "Hands · Linen wraps. Compare four native views of the same model.",
     "open": "Open the full equipment gallery. Use Left or Right to reach 23 of 44. A and D turn the model. R resets it.",
-    "check": "Follow each turn of the cloth around the hand. The thumb and wrist openings should remain distinct.",
+    "check": "The cloth bands overlap around the cuff. The side views show the thumb opening and the layers over the hand.",
     "sources": [
       "YardCollectionDraw.cpp",
       "YardShowcase.cpp",
@@ -431,7 +431,7 @@
     "pt": "Braçadeiras",
     "purpose": "Hands · Bow bracers. Compare four native views of the same model.",
     "open": "Open the full equipment gallery. Use Left or Right to reach 24 of 44. A and D turn the model. R resets it.",
-    "check": "The protective surface stays separate from the straps. Inspect the inner arm and each buckle from the reverse.",
+    "check": "Check the diagonal lacing between the leather panels and the rows of brass studs around both rims.",
     "sources": [
       "YardCollectionDraw.cpp",
       "YardShowcase.cpp",
@@ -469,7 +469,7 @@
     "pt": "Calças de lã",
     "purpose": "Legs · Wool hose. Compare four native views of the same model.",
     "open": "Open the full equipment gallery. Use Left or Right to reach 26 of 44. A and D turn the model. R resets it.",
-    "check": "Inspect the leg silhouette, seam and waist opening. Look for gaps where the fabric turns away from the light.",
+    "check": "Vertical seams run between the bound edges of the wool guard. The crossed straps and buckle stay distinct.",
     "sources": [
       "YardCollectionDraw.cpp",
       "YardShowcase.cpp",
@@ -488,7 +488,7 @@
     "pt": "Calças de malha",
     "purpose": "Legs · Mail leggings. Compare four native views of the same model.",
     "open": "Open the full equipment gallery. Use Left or Right to reach 27 of 44. A and D turn the model. R resets it.",
-    "check": "The ring pattern stays aligned over the leg and knee. Inspect the cuffs and compare the weight with wool hose.",
+    "check": "The mail rings stay aligned between the leather bands. The caption compares the weight with wool hose.",
     "sources": [
       "YardCollectionDraw.cpp",
       "YardShowcase.cpp",
@@ -507,7 +507,7 @@
     "pt": "Saia de escamas",
     "purpose": "Legs · Scale skirt. Compare four native views of the same model.",
     "open": "Open the full equipment gallery. Use Left or Right to reach 28 of 44. A and D turn the model. R resets it.",
-    "check": "The rows overlap cleanly from waist to lower edge. Individual scales remain readable in side light.",
+    "check": "The rows of scales overlap around the guard. Check the rivets and curved edges in the side views.",
     "sources": [
       "YardCollectionDraw.cpp",
       "YardShowcase.cpp",
@@ -526,7 +526,7 @@
     "pt": "Sandálias",
     "purpose": "Feet · Strapped sandals. Compare four native views of the same model.",
     "open": "Open the full equipment gallery. Use Left or Right to reach 29 of 44. A and D turn the model. R resets it.",
-    "check": "The straps meet the sole on both edges. Check the outline of the footbed, heel and underside.",
+    "check": "Follow the crossed calf straps to the upper buckle. Check the toe straps and the edge of the sole from both sides.",
     "sources": [
       "YardCollectionDraw.cpp",
       "YardShowcase.cpp",
@@ -602,7 +602,7 @@
     "pt": "Selo da maré",
     "purpose": "Neck · Tide seal. Compare four native views of the same model.",
     "open": "Open the full equipment gallery. Use Left or Right to reach 33 of 44. A and D turn the model. R resets it.",
-    "check": "The wave motif, circular rim and suspension loop stay legible. Compare its silhouette with the sun seal.",
+    "check": "Three gold waves stand out against the blue face. Check the suspension loop and the raised rim in the side views.",
     "sources": [
       "YardCollectionDraw.cpp",
       "YardShowcase.cpp",
@@ -640,7 +640,7 @@
     "pt": "Selo da balança",
     "purpose": "Neck · Balance seal. Compare four native views of the same model.",
     "open": "Open the full equipment gallery. Use Left or Right to reach 35 of 44. A and D turn the model. R resets it.",
-    "check": "Both pans of the balance stay visible. Inspect the fine suspension lines and the rim in side light.",
+    "check": "The front view shows both pans and their fine suspension lines. The side views show the depth of the rim.",
     "sources": [
       "YardCollectionDraw.cpp",
       "YardShowcase.cpp",
@@ -659,7 +659,7 @@
     "pt": "Selo do nó",
     "purpose": "Neck · Knot seal. Compare four native views of the same model.",
     "open": "Open the full equipment gallery. Use Left or Right to reach 36 of 44. A and D turn the model. R resets it.",
-    "check": "The thread detail remains distinguishable from the rim. Compare the seal with the reward shown in the journal.",
+    "check": "Two loops interlock on the purple face. The caption identifies Anna’s thread and its mana and stamina bonuses.",
     "sources": [
       "YardCollectionDraw.cpp",
       "YardShowcase.cpp",
@@ -678,7 +678,7 @@
     "pt": "Selo da passagem",
     "purpose": "Neck · Fare seal. Compare four native views of the same model.",
     "open": "Open the full equipment gallery. Use Left or Right to reach 37 of 44. A and D turn the model. R resets it.",
-    "check": "Inspect the ferryman’s mark and reverse. Verify that the label distinguishes this reward from the bakery seal.",
+    "check": "The crown, boat and waves stand out on the front. The caption links this reward to six hunts.",
     "sources": [
       "YardCollectionDraw.cpp",
       "YardShowcase.cpp",
@@ -697,7 +697,7 @@
     "pt": "Frasco de cura",
     "purpose": "Supplies · Healing flask. Compare four native views of the same model.",
     "open": "Open the full equipment gallery. Use Left or Right to reach 38 of 44. A and D turn the model. R resets it.",
-    "check": "The healing flask has a recognisable red body and stopper. Check the shared cooldown hint below the model.",
+    "check": "A single gold band circles the red flask. Check the flared lip and the shared cooldown hint below the model.",
     "sources": [
       "YardCollectionDraw.cpp",
       "YardShowcase.cpp",
@@ -714,7 +714,7 @@
     "pt": "Frasco de mana",
     "purpose": "Supplies · Mana flask. Compare four native views of the same model.",
     "open": "Open the full equipment gallery. Use Left or Right to reach 39 of 44. A and D turn the model. R resets it.",
-    "check": "The mana flask is distinct from the blue stage. Verify the resource label and the lip beneath the stopper.",
+    "check": "The blue flask has broad shoulders and two gold bands. The header names mana and shows 55 restored.",
     "sources": [
       "YardCollectionDraw.cpp",
       "YardShowcase.cpp",
@@ -748,7 +748,7 @@
     "pt": "Flecha",
     "purpose": "Ammunition · Arrow. Compare four native views of the same model.",
     "open": "Open the full equipment gallery. Use Left or Right to reach 41 of 44. A and D turn the model. R resets it.",
-    "check": "The arrowhead, shaft, fletching and nock remain in the frame. Compare the length with a crossbow bolt.",
+    "check": "The arrowhead and nock stay in view. Compare the height readings of 76 cm for the arrow and 44 cm for the bolt.",
     "sources": [
       "YardCollectionDraw.cpp",
       "YardShowcase.cpp",
@@ -799,7 +799,7 @@
     "pt": "Estojo de virotes",
     "purpose": "Belt · Bolt case. Compare four native views of the same model.",
     "open": "Open the full equipment gallery. Use Left or Right to reach 44 of 44. A and D turn the model. R resets it.",
-    "check": "The shorter bolts sit in the case with distinct ends. Inspect the mount and check the reload-side advice.",
+    "check": "Short bolts project above the rim. Check the two rear straps and the caption about the hand holding the tiller.",
     "sources": [
       "YardCollectionDraw.cpp",
       "YardShowcase.cpp",

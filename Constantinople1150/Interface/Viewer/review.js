@@ -242,7 +242,10 @@ choose("vote","vote",value=>{
 });
 $("memo").oninput=store;
 const livePath=(r,variant=v.a)=>img(r,variant)?.commit;
-const recipes = r => r.sources.includes("Guide.cpp") ? ["guide.py","places.py","galata_guide.py"] : [];
+const guideRecipes = ["guide.py","places.py","galata_guide.py"];
+for(const file of ["grove_map.py","campaign_guide.py"])
+    if(art.pages.some(p=>p.owner==="Tools/"+file))guideRecipes.push(file);
+const recipes = r => r.sources.includes("Guide.cpp") ? guideRecipes : [];
 function replay(n,r){
     const shape=size[0]===1600 && size[1]===900 ? "" : " --size "+size.join(" ");
     const options=`--windows $windows --variant ${n.variant} --lang ${n.lang}`;
@@ -327,7 +330,7 @@ function paint(){
     $("proof").innerHTML=evidence(r,v.a)+(split?evidence(r,v.b):"");
 }
 function setup(r){
-    if(r.piece)return "The turntable presents the full collection, including rewards. These views use the gallery mesh. Check its fit, movement and occlusion on the character in the game.";
+    if(r.piece)return "Use atlas.py play with --entry gallery or run Develop.cmd Gallery in the full district to see all 44 pieces. In normal play F8 skips unearned rewards. Check fit and movement on the character in the game.";
     if(r.stop)return "The district inspection stages the camera at a named route stop. Repeat the interaction on foot.";
     if(r.rehearsal)return "Player input replay · "+r.shot+" at 30 Hz. The game checks every captured state before publication.";
     return system.fixtures?.[r.shot]||"";
@@ -481,8 +484,10 @@ choose("system","go",area=>{v.area=area;v.query=$("search").value="";v.filter="a
 function renderLibrary(){
     const list=art.pages.filter(p=>p.lang==="both"||p.lang===v.lang);
     const requested=location.hash.split("/")[1]||"PlanEN";
-    const sibling=art.pages.find(p=>p.id===requested)?.title;
-    const page=list.find(p=>p.id===requested)||list.find(p=>p.title===sibling)||list[0];
+    const local=requested.replace(/(EN|PT)$/,v.lang==="pt-BR"?"PT":"EN");
+    const page=list.find(p=>p.id===local)||list[0];
+    const match=page&&list.find(p=>p.id===(page.id.startsWith("FH")?page.id.slice(2):"FH"+page.id));
+    const switchMap=match?`<a class="link" data-map-pair href="#library/${esc(match.id)}">View ${esc(match.title)} →</a>`:"";
     const gallery=list.map(p=>`<a class="print" href="#library/${p.id}" ${p===page?'aria-current="true"':""}>
       <img loading="lazy" src="${esc(p.file)}" alt=""><span>${esc(p.title)}<small>${p.id} · ${p.width} × ${p.height}</small></span></a>`).join("");
     const slice=page?.slices?.filter(x=>x.lang===v.lang)||[];
@@ -493,10 +498,11 @@ function renderLibrary(){
       <div class="proof">
         <div class="detailrow"><h2>${esc(page.title)}</h2>
           <a href="${esc(page.file)}" target="_blank" rel="noopener" class="link">Open original ↗</a></div>
-        <p class="systemnote">${esc(page.purpose)}</p>
+        <p class="systemnote">${esc(page.purpose)} ${switchMap}</p>
         <a class="printview" href="${esc(page.file)}" target="_blank" rel="noopener">
           <img src="${esc(page.file)}" alt="${esc(page.title)}" width="${page.width}" height="${page.height}"></a>
-        <p class="systemnote"><code>Art/Guide/${page.id}.png</code> · ${page.width} × ${page.height} · ${page.lang==="both"?"Shared":esc(page.lang)} · SHA-256 ${page.sha256.slice(0,12)}</p>
+        <p class="systemnote"><code>${esc(page.source)}</code> · ${page.width} × ${page.height} · ${page.lang==="both"?"Shared":esc(page.lang)} · SHA-256 ${page.sha256.slice(0,12)}</p>
+        <p class="systemnote">Guide recipe · <code>${esc(page.owner)}</code></p>
         ${notices}
       </div>
     </div>`:"";
@@ -512,7 +518,7 @@ function renderLibrary(){
       <p class="lead">Check the original lettering, map and prompts. Change EN or PT to compare translations. The shared style selector affects live panels in the game.</p>
       ${artboard}${missing}
       <details><summary>How these pages reach the game</summary>
-       <p class="systemnote">Edit <code>District/Tools/guide.py</code> and its drawing sources. <code>Tools/install.py</code> imports the sheets as UI textures. <code>Source/Regia/Guide.cpp</code> selects regions, adds interactive markings and maps pointer input. Review a fresh package after imports.</p>
+       <p class="systemnote">Edit the listed drawing recipe in District. <code>Tools/install.py</code> imports the sheets as UI textures. <code>Source/Regia/Guide.cpp</code> selects regions, adds interactive markings and maps pointer input. Review a fresh package after imports.</p>
        <p class="systemnote">The sheets show the art checkout at export time. Use Screens for dated captures from the executable.</p></details>
       <h2 class="sectionhead">Development launcher</h2>
       <p class="systemnote">The Windows menu comes from <code>District/Tools/ChapterMenu.cmd</code>. These lines are a read-only transcript. The launch choices below show which options share progress.</p>
