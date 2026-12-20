@@ -432,6 +432,16 @@ void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt)
     }
 }
 
+void FYardArms::TraceResident(bool Visible)
+{
+    // These are the same components driven by Pose and Dress. Nothing in
+    // the street, the monster rigs or the luminous trails writes this mask.
+    auto& Figure=Figures[0];
+    if(auto* Body=Figure.Body.Get())Body->SetRenderCustomDepth(Visible);
+    for(auto& Pair:Figure.Pieces)
+        if(auto* Mesh=Pair.Value.Mesh.Get())Mesh->SetRenderCustomDepth(Visible&&Mesh->IsVisible());
+}
+
 FVector FYardArms::Socket(int32 Side,FName Slot) const
 {
     return Side>=0&&Side<2?Figures[Side].Sockets.FindRef(Slot):FVector::ZeroVector;

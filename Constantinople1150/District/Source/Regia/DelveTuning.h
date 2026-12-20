@@ -9,11 +9,11 @@ struct FDelveView;
 // preserving timing and already telegraphed danger on screen.
 struct FDelveTuning
 {
-    enum : int32 { Count=10,Reset=Count,Done };
+    enum : int32 { Count=11,Reset=Count,Done };
     struct FCell {int32 Row=INDEX_NONE,Side=0;};
     bool Open=false;
     int32 Focus=0,Speed=100,Power=100,Force=100,Wind=100,Aim=100,Stop=100,Shake=100,Digits=2;
-    int32 Compact=1,TrackAction=1;
+    int32 Compact=1,TrackAction=1,Outline=80;
     FCell Hover;
     void Change(int32 Row,int32 Direction,int32 Selected,bool Restore);
     FCell Pick(int32 Width,int32 Height,float X,float Y);

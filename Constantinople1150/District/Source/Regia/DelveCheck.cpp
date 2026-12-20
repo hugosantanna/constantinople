@@ -79,8 +79,8 @@ bool FDelve::Verify(FString& Report)
     Expect(D.Tune.Open&&D.Tune.Speed==105&&At==Game.Clock,TEXT("adjust while frozen"));
     Modify.PickRow=7;Modify.Nudge=-1;D.Play(Modify,1.f/30);
     Expect(V.Numbers==1&&D.Tune.Focus==7,TEXT("critical number preference"));
-    const auto Less=D.Tune.Pick(810,760,401,530);
-    const auto More=D.Tune.Pick(1620,1520,1462,1150);
+    const auto Less=D.Tune.Pick(810,760,401,487);
+    const auto More=D.Tune.Pick(1620,1520,1462,1054);
     Expect(Less.Row==8&&Less.Side==-1&&More.Row==9&&More.Side==1&&
         D.Tune.Pick(810,760,109,673).Row==FDelveTuning::Reset&&
         D.Tune.Pick(810,760,660,673).Row==FDelveTuning::Done,TEXT("new rows and footer scale with the panel"));
@@ -88,8 +88,14 @@ bool FDelve::Verify(FString& Report)
     Expect(!V.Compact&&D.Tune.Focus==8&&At==Game.Clock,TEXT("detailed combat HUD without advancing time"));
     Modify.PickRow=9;D.Play(Modify,1.f/30);
     Expect(D.Tune.TrackAction==0&&D.Tune.Focus==9&&At==Game.Clock,TEXT("choose fixed player framing"));
+    Modify.PickRow=D.Tune.Pick(810,760,401,567).Row;
+    D.Play(Modify,1.f/30);
+    Expect(D.Tune.Focus==10&&D.Tune.Outline==70&&At==Game.Clock,TEXT("tune the outline over a paused fight"));
+    for(int32 I=0;I<9;++I)D.Play(Modify,1.f/30);
+    Expect(!D.Tune.Outline,TEXT("outline can be disabled"));
     Modify.Default=true;D.Play(Modify,1.f/30);
-    Expect(D.Tune.Speed==100&&V.Numbers==2&&V.Compact&&D.Tune.TrackAction&&D.CloseOverlay(),TEXT("restore session defaults"));
+    Expect(D.Tune.Speed==100&&V.Numbers==2&&V.Compact&&D.Tune.TrackAction&&D.Tune.Outline==80&&D.CloseOverlay(),
+        TEXT("restore session defaults"));
     V.Phase=EDelvePhase::Fight;
     Expect(DelveHUD::Pick(V,1160,760,161,707)=="slot1"&&DelveHUD::Pick(V,1160,760,329,707)=="slot3"&&
         DelveHUD::Pick(V,1160,760,410,707)=="red"&&DelveHUD::Pick(V,1160,760,1076,721)=="help"&&

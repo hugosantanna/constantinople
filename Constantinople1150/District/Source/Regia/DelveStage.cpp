@@ -15,6 +15,9 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/App.h"
+#include "Camera/CameraTypes.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "UObject/StrongObjectPtr.h"
 
 struct FDelveStage
 {
@@ -27,6 +30,7 @@ struct FDelveStage
     TMap<FName,FVector> Sockets;
     bool Failed=false;
     TArray<TWeakObjectPtr<UDirectionalLightComponent>> Outside;
+    TStrongObjectPtr<UMaterialInstanceDynamic> Silhouette;
 
     static FCritterStop Meet(FYard& Game,FDelveView& View,const FDelveFoe& Enemy)
     {
@@ -341,6 +345,19 @@ void FDelve::Audio(float Dt)
     Stage->Sound.Update(G.Stage.Get(),G,V,Dt);
 }
 
+void FDelve::Outline(FMinimalViewInfo& Out)const
+{
+    if(!Stage||!Stage->Silhouette||!Tune.Outline||V.Phase!=EDelvePhase::Fight)return;
+    const auto& Resident=G.Fighters[0];
+    const FVector Facing=Out.Rotation.UnrotateVector(Resident.Facing());
+    const FVector2D Screen=FVector2D(Facing.Y,-Facing.Z).GetSafeNormal();
+    const double Depth=FVector::DotProduct(Resident.Feet+FVector(0,0,94)-Out.Location,Out.Rotation.Vector());
+    auto* Post=Stage->Silhouette.Get();
+    Post->SetVectorParameterValue(TEXT("VaultHeading"),FLinearColor(Screen.X,Screen.Y,Depth,1.f));
+    Post->SetScalarParameterValue(TEXT("VaultOpacity"),Tune.Outline*.01f);
+    Out.PostProcessSettings.AddBlendable(Post,1.f);
+}
+
 void FDelve::Pose(APassers& Cast,float Dt)
 {
     if(!Stage)Stage=MakeShared<FDelveStage>();
@@ -356,10 +373,22 @@ void FDelve::Pose(APassers& Cast,float Dt)
             return;
         }
         Set.Shelter(Cast.GetWorld());
+        if(FApp::CanEverRender())
+        {
+            auto* Parent=LoadObject<UMaterialInterface>(nullptr,
+                TEXT("/Game/Guide/M_VaultOutline.M_VaultOutline"),nullptr,LOAD_NoWarn);
+            if(Parent)Set.Silhouette.Reset(UMaterialInstanceDynamic::Create(Parent,&Cast));
+            if(!Set.Silhouette)
+                UE_LOG(LogTemp,Warning,TEXT("REGIA vault outline missing. Reimport the city to refresh the guide materials."));
+        }
     }
     const float Motion=FMath::Min(VisualStep,Dt);
     Set.Hall.Update(G.Clock,V.Phase==EDelvePhase::Offer,V.Boss,V.Phase==EDelvePhase::Won);
-    if(G.Arms)G.Arms->Update(Cast,G,Motion);
+    if(G.Arms)
+    {
+        G.Arms->Update(Cast,G,Motion);
+        G.Arms->TraceResident(Set.Silhouette&&Tune.Outline&&V.Phase==EDelvePhase::Fight);
+    }
     while(Set.Creatures.Num()>Foes.Num())
     {
         Set.Creatures.Last().Release();
@@ -503,6 +532,7 @@ void FDelve::Release()
 {
     if(Stage)
     {
+        if(G.Arms)G.Arms->TraceResident(false);
         for(auto& C:Stage->Creatures)C.Release();
         for(auto& Source:Stage->Outside)if(Source.IsValid())Source->SetVisibility(true);
         Stage->FX.Release();Stage->Hall.Release();Stage->Sound.Release();Stage.Reset();

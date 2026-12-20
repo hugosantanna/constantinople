@@ -67,6 +67,7 @@ struct FDelve
     void Suspend();
     bool CloseOverlay();
     void Pose(APassers& Cast,float Dt);
+    void Outline(FMinimalViewInfo& Out)const;
     void Draw(AHUD& Hud,UCanvas& Canvas) const;
     void Release();
     static bool Verify(FString& Report);

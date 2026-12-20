@@ -21,7 +21,8 @@ static const FKnob Options[]={
     {&FDelveTuning::Shake,0,150,10,TEXT("Camera shake"),TEXT("Tremor da câmera")},
     {&FDelveTuning::Digits,0,2,1,TEXT("Damage numbers"),TEXT("Números de dano")},
     {&FDelveTuning::Compact,0,1,1,TEXT("Combat HUD"),TEXT("Interface de combate")},
-    {&FDelveTuning::TrackAction,0,1,1,TEXT("Combat camera"),TEXT("Câmera de combate")}
+    {&FDelveTuning::TrackAction,0,1,1,TEXT("Combat camera"),TEXT("Câmera de combate")},
+    {&FDelveTuning::Outline,0,100,10,TEXT("Player outline in crowds"),TEXT("Contorno na multidão")}
 };
 static_assert(UE_ARRAY_COUNT(Options)==FDelveTuning::Count);
 
@@ -33,13 +34,13 @@ struct FLayout
         Size=FMath::Min(Width/810.f,Height/760.f);
         W=Width/Size;H=Height/Size;L=(W-754)*.5f;T=(H-704)*.5f;
     }
-    float Y(int32 I) const{return T+142+I*45.f;}
+    float Y(int32 I) const{return T+139+I*40.f;}
     FDelveTuning::FCell At(float X,float V)const
     {
         X=X/Size-L;V/=Size;
         if(X<22||X>732)return {};
         for(int32 I=0;I<FDelveTuning::Count;++I)
-            if(FMath::Abs(V-Y(I))<22.f)return {I,X<344?0:X<402?-1:X>=674?1:0};
+            if(FMath::Abs(V-Y(I))<20.f)return {I,X<344?0:X<402?-1:X>=674?1:0};
         if(V<T+618||V>T+673)return {};
         if(X<=346)return {FDelveTuning::Reset,0};
         if(X>=365)return {FDelveTuning::Done,0};
@@ -92,7 +93,7 @@ void FDelveTuning::Draw(AHUD& Hud,UCanvas& Canvas,const FDelveView& V)const
         const int32 Value=this->*Knob.Field;
         const float At=L.Y(I);
         const bool Active=Focus==I;
-        if(Active)P.Cut(X+20,At-22,714,44,Fade(Brass,.31f),Fade(Brass,.23f),7);
+        if(Active)P.Cut(X+20,At-20,714,40,Fade(Brass,.31f),Fade(Brass,.23f),7);
         if(Active)P.Diamond(X+36,At,4,Light);
         P.Label(T(Knob.EN,Knob.PT),X+54,At,22,Active?Ivory:Mist,282);
         for(int32 D:{-1,1})
@@ -101,7 +102,7 @@ void FDelveTuning::Draw(AHUD& Hud,UCanvas& Canvas,const FDelveView& V)const
             const bool Hot=!V.Pad&&Hover.Row==I&&Hover.Side==D;
             const bool Disabled=D<0?Value<=Knob.Min:Value>=Knob.Max;
             const auto Tint=Disabled?Edge:Hot?Ink:Gold;
-            P.Plate(Mid-23,At-20,46,40,Disabled?Edge:Brass,Hot&&!Disabled?Light:Slate,5);
+            P.Plate(Mid-23,At-18,46,36,Disabled?Edge:Brass,Hot&&!Disabled?Light:Slate,5);
             P.Line(Mid-8,At,Mid+8,At,Tint,2);
             if(D>0)P.Line(Mid,At-8,Mid,At+8,Tint,2);
         }

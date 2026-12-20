@@ -513,6 +513,8 @@ def use(name,r):
 for name,r in world['materials'].items():materials[name]=use(name,r)
 savecache()
 info('ready '+str(len(materials))+' materials in '+str(len(parents))+' families')
+from vault_outline import install as install_vault_outline
+install_vault_outline(globals())
 meshes={}
 pending=[]
 def commit():

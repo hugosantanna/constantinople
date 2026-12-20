@@ -23,6 +23,7 @@ param(
     [string]$VaultWeapon,
     [ValidateSet('0','4','8')][string]$VaultDelay='0',
     [switch]$VaultDraw,[switch]$VaultMouse,[switch]$VaultCatch,
+    [switch]$VaultNoOutline,
     [ValidateSet('Player','Ringside','Contact')][string]$View='Player',
     [switch]$Night,[switch]$Clean,[switch]$Mix,[switch]$Portuguese,[switch]$SystemFont,[switch]$LogicOnly,
     [switch]$ThroughLauncher,[switch]$MeetAtWell,[switch]$FirstHill
@@ -47,6 +48,9 @@ if($VaultDraw -and ($Shot -ne 'VaultPack' -or $VaultWeapon -notin 'bow','longbow
     throw 'Use VaultDraw on VaultPack with a bow, longbow or crossbow and zero delay.'
 }
 if($VaultMouse -and (!$VaultDraw -or $LogicOnly)){throw 'VaultMouse needs a rendered VaultDraw take.'}
+if($VaultNoOutline -and ($Shot -notin 'Vault','VaultSolo','VaultPack' -or $LogicOnly)){
+    throw 'Disable the outline on a rendered Vault, VaultSolo or VaultPack take.'
+}
 if($VaultCatch -and ($Shot -notin 'VaultPack','VaultSolo' -or $VaultWeapon -notin 'sword','longsword' -or $VaultDelay -ne '0')){
     throw 'Use VaultCatch with sword or longsword in VaultPack or VaultSolo, with zero delay.'
 }
@@ -146,6 +150,7 @@ if($VaultDelay -ne '0'){$flags+="-VaultDelay=$VaultDelay"}
 if($VaultDraw){$flags+='-VaultDraw'}
 if($VaultMouse){$flags+='-VaultMouse'}
 if($VaultCatch){$flags+='-VaultCatch'}
+if($VaultNoOutline){$flags+='-VaultNoOutline'}
 if($Windows){
     $cwd=(Resolve-Path -LiteralPath $Windows).Path
     if($ThroughLauncher){
@@ -184,7 +189,7 @@ $run=[ordered]@{
         frames=$Frames;step=$Step;fps=30;width=$Width;height=$Height;view=$View
         samples=$Samples;style=$Style;steps=$Steps;vault_delay=[int]$VaultDelay
         vault_weapon=$VaultWeapon;vault_draw=[bool]$VaultDraw;vault_mouse=[bool]$VaultMouse
-        vault_catch=[bool]$VaultCatch
+        vault_catch=[bool]$VaultCatch;vault_no_outline=[bool]$VaultNoOutline
         night=[bool]$Night;clean=[bool]$Clean;mix=[bool]$Mix;system_font=[bool]$SystemFont
         logic_only=[bool]$LogicOnly;meet_at_well=[bool]$MeetAtWell
         arrival=$flags -contains '-Arrival';district_walk=$flags -contains '-DistrictWalk'
@@ -291,6 +296,7 @@ if($Shot -eq 'Check'){
             throw 'Incomplete vault input and contact evidence.'
         }
         if($VaultWeapon -and $rows[0].Split(' ')[4] -ne $VaultWeapon){throw 'Wrong starting weapon.'}
+        if($VaultNoOutline -and $log -notcontains 'vaultOutline=0'){throw 'Missing outline override.'}
         if($VaultDraw -and ($log -notcontains 'PASS 50 vault held sight' -or
             $log -notcontains 'PASS 55 vault released shot' -or !($log -match '^sight 50 [15] \d+ \d+ 1\.000$'))){
             throw 'Check the held shoulder, live sight projection and release.'

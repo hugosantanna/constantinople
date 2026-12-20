@@ -123,6 +123,11 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
         FParse::Value(FCommandLine::Get(),TEXT("VaultDelay="),Delay);
         if(Delay==4||Delay==8)FilmOrders.Pending.SetNum(Delay);
         Report+=FString::Printf(TEXT("vaultDelay=%d\n"),FilmOrders.Pending.Num());
+        if(FParse::Param(FCommandLine::Get(),TEXT("VaultNoOutline")))
+        {
+            Tune.Outline=0;
+            Report+=TEXT("vaultOutline=0\n");
+        }
     }
     FDelveInput I;
     if(Controls&&Frame<=Enter+1)

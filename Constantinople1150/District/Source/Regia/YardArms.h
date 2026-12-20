@@ -69,6 +69,7 @@ struct FYardFigure : FYardMotionHistory
 struct FYardArms
 {
     void Update(APassers& Cast,const FYard& Game,float Dt);
+    void TraceResident(bool Visible);
     void Release();
     FVector Socket(int32 Side,FName Slot) const;
     int32 CreatureParts() const;
