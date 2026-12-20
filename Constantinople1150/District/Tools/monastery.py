@@ -9,6 +9,7 @@ import monastery_court as court
 import monastery_vine as vineyard
 import monastery_wine as wine
 import monastery_garden as garden
+import monastery_wing as wing
 import monastery_terraces as terraces
 import monastery_vaults as vaults
 
@@ -24,6 +25,8 @@ def tour(name,path,night=False):
 
 def review():
     views('GeorgeViews',church.VIEWS)
+    views('WingViews',wing.VIEWS)
+    views('WingDusk',wing.VIEWS[1:7],True)
     views('GeorgeDusk',church.VIEWS[2:6],True)
     views('AbbeyViews',(
         ('Overlook',-103.,-48.,40.,29.,-22.,77.),
@@ -64,6 +67,8 @@ def review():
     tour('CourtEvening',court.COURT_WALK,True)
     tour('GardenTank',vaults.WATER_WALK)
     tour('GardenWalk',garden.GARDEN_WALK)
+    tour('SouthRange',wing.WALK)
+    tour('AbbeyDescent',wing.ENTRY+vaults.DESCENT[1:]+vaults.LOWER[1:])
     tour('AbbeyLane',[tuple((a+b)*.5 for a,b in zip(u,v)) for u,v in lane.sections()]
          +[(-113.125,112.12,0.),(-102.,112.12,0.)]+[(x,y,0.) for _,x,y in lane.LANE])
 
@@ -77,6 +82,7 @@ def build(world,street):
     record['vines']=vineyard.rows(world)
     record['press']=wine.build()
     record['garden']=garden.build(street)
+    record['southWing']=wing.build()
     path=[(*point(x,y,z),wait) for x,y,z,wait in vineyard.PICK]
     street.add('Mangana','harvest','FH_VineCarrier',path+path[-2:0:-1],sun=True,clearance=.41)
     review()
