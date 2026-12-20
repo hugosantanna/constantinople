@@ -11,6 +11,7 @@ struct FDelveJoints
 {
     FVector Chest=FVector::ZeroVector,Head=FVector::ZeroVector;
     FVector Left=FVector::ZeroVector,Right=FVector::ZeroVector;
+    FVector Handle=FVector::ZeroVector,Tip=FVector::ZeroVector;
     bool Held=false;
 };
 

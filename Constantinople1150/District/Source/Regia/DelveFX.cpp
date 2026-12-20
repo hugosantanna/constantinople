@@ -67,6 +67,7 @@ struct FBrush
     FVector Origin=FVector::ZeroVector;
     FFlash Flash[2];
     FDelveTrail Stroke;
+    TArray<FDelveTrail> Opponents;
 
     void Begin(FVector Centre)
     {
@@ -376,24 +377,22 @@ struct FBrush
         Shine(P,Ink,3.4);
     }
 
-    // Keep the near edge on the rendered blade. The flare follows the
-    // weapon before contact and the short tail fades through recovery.
-    void Weapon(const FDelveView& V,const FYardFighter& Hero)
+    // The ground sectors describe danger. The trail is only the recent
+    // travel of a posed edge. Both enemies and the resident use this path.
+    void Ribbon(const FDelveView& V,const FDelveTrail& Path,bool Hostile)
     {
-        if(!V.Game->Arms){Stroke.Points.Reset();return;}
-        const auto& Arms=*V.Game->Arms;
-        Stroke.Sample(Hero,V.Clock,V.Centre,Arms.Socket(0,"haft"),Arms.Socket(0,"tip"));
-        if(Stroke.Points.Num()<2)return;
-        const bool Point=Stroke.Weapon=="spear";
-        const EInk Dye=Stroke.Weapon=="emberblade"?Honey:Stroke.Weapon=="froststaff"?Iris:Tide;
-        const double Blade=Point?6.:Stroke.Heavy?20.:13.;
-        const double FlashWidth=Stroke.Heavy?3.7:2.42;
-        for(int32 I=1;I<Stroke.Points.Num();++I)
+        if(Path.Points.Num()<2)return;
+        const bool Fang=Path.Weapon=="hound";
+        const bool Point=Path.Weapon=="spear"||Path.Weapon=="ferryman";
+        const EInk Dye=Hostile?Scarlet:Path.Weapon=="emberblade"?Honey:Path.Weapon=="froststaff"?Iris:Tide;
+        const double Blade=Fang?3.8:Point?6.:Path.Heavy?20.:13.;
+        const double FlashWidth=Fang?1.5:Path.Heavy?3.7:2.42;
+        for(int32 I=1;I<Path.Points.Num();++I)
         {
-            const auto& A=Stroke.Points[I-1];
-            const auto& B=Stroke.Points[I];
-            const double Prev=Unit(1.-(V.Clock-A.At)/Stroke.Life);
-            const double Now=Unit(1.-(V.Clock-B.At)/Stroke.Life);
+            const auto& A=Path.Points[I-1];
+            const auto& B=Path.Points[I];
+            const double Prev=Unit(1.-(V.Clock-A.At)/Path.Life);
+            const double Now=Unit(1.-(V.Clock-B.At)/Path.Life);
             const double Travel=FVector::Distance(A.Tip,B.Tip);
             const double Power=Unit(Travel/(FMath::Max(.001f,B.At-A.At)*545.));
             if(Power<.08||Travel<.14)continue;
@@ -404,54 +403,33 @@ struct FBrush
             if(!DelveGround::Clear(Origin,Start,End,1))continue;
             Quad(Veil,A.Tip,B.Tip,End,Start);
             Quad(Dye,A.Tip,B.Tip,W,U);
-            Chip(Now>.82?Flint:Dye,A.Tip,B.Tip,Power*Now*(Point?2.1:1.41));
+            Chip(Now>.82&&!Fang?Flint:Dye,A.Tip,B.Tip,Power*Now*(Fang?1.12:Point?2.1:1.41));
         }
     }
 
-    // Enemy motions use their committed attack sector.
-    void Swing(const FDelvePulse& E,double Age)
+    void Weapons(const FDelveView& V,const FYardFighter& Hero,TConstArrayView<FDelveJoints> Joints)
     {
-        const bool Heavy=E.Type=="crush",Point=E.Type=="pierce";
-        const double T=Age/(Heavy?.32:.255);
-        if(T>=1.||E.Reach<1.f)return;
-        const FVector D=Forward(E.Direction),R=Side(D);
-        const double S=1.,L=E.Reach;
-        const EInk Team=E.Actor==0?Tide:Scarlet,Ink=Element(E.Type,Team);
-        const double Fade=Unit((1.-T)*2.65);
-        if(Point)
+        if(V.Game->Arms)
         {
-            const FVector Tip=E.At+Up*98.+D*(L*(.59+.41*Unit(T*2.66)));
-            const FVector Tail=Tip-D*(L*.66*Fade);
-            Chip(Ink,Tail,Tip,4.25*Fade);
-            for(double Sign:{-1.,1.})
-                Chip(Team,Tail+R*(Sign*15.*Fade),Tip-D*7.,2.05*Fade);
-            Chip(Flint,Tip-D*(36.*Fade),Tip+D*3.,2.04*Fade);
-            return;
+            const auto& Arms=*V.Game->Arms;
+            Stroke.Sample(Hero,V.Clock,V.Centre,Arms.Socket(0,"haft"),Arms.Socket(0,"tip"));
+            Ribbon(V,Stroke,false);
         }
-        const double A=FMath::Clamp(double(E.HalfAngle),5.,180.)*Tau/360.;
-        const double Head=.47+.53*Unit(T*1.82),Tail=Unit(T*T*1.04);
-        if(Tail>=Head)return;
-        FVector LastOuter=E.At,LastInner=E.At,LastCore=E.At;
-        for(int32 J=0;J<=16;++J)
+        else Stroke.Points.Reset();
+        if(V.Phase!=EDelvePhase::Fight){Opponents.Reset();return;}
+        Opponents.SetNum(Joints.Num());
+        for(const auto& E:V.Enemies)
         {
-            const double U=J/16.,F=Tail+U*(Head-Tail),Turn=S*(2.*F-1.)*A;
-            const FVector Ray=D*FMath::Cos(Turn)+R*FMath::Sin(Turn);
-            const double Rise=1.42-1.69*F;
-            const double Span=FMath::Sin(UE_DOUBLE_PI*(.01+.918*U))*Fade;
-            const FVector Outer=Heavy?
-                E.At+Up*82.+(D*FMath::Cos(Rise)+Up*FMath::Sin(Rise))*(.88*L)+R*(8.*S*(1.-F)):
-                E.At+Ray*(L*(.91+.07*FMath::Sin(F*UE_DOUBLE_PI)))+Up*(126.-58.*F);
-            const FVector Edge=(Heavy?D*FMath::Cos(Rise)+Up*FMath::Sin(Rise):Ray);
-            const FVector Core=Outer-Edge*(Span*4.8+.06);
-            const FVector Inner=Core-Edge*(Span*(Heavy?21.:14.)+.06)+Up*(Span*2.);
-            if(J>0)
+            if(!Joints.IsValidIndex(E.Id-1))continue;
+            auto& Path=Opponents[E.Id-1];
+            const auto& J=Joints[E.Id-1];
+            if(!E.Body||E.Body->HP<=0||J.Held||E.Body->Creature=="archer")
             {
-                Quad(J>11?Flint:Team,LastOuter,Outer,Core,LastCore);
-                Quad(Ink,LastCore,Core,Inner,LastInner);
-                if(J>4&&J<15)
-                    Chip(Team,LastInner-Edge*7.,Inner-Edge*8.,Span*2.15);
+                Path.Points.Reset();
+                continue;
             }
-            LastOuter=Outer;LastCore=Core;LastInner=Inner;
+            Path.Sample(*E.Body,V.Clock,V.Centre,J.Handle,J.Tip);
+            Ribbon(V,Path,true);
         }
     }
 
@@ -835,7 +813,7 @@ struct FBrush
             if(Active&&Danger(E,Hero.Feet))Warning=FMath::Max(Warning,Unit(E.Warning));
         }
         if(Active)Footprint(Hero.Feet,Warning>=0.,Warning,V.Clock);
-        Weapon(V,Hero);
+        Weapons(V,Hero,Joints);
         if(Active&&V.Moving)Destination(V.Destination,V.Destination-Hero.Feet,V.Clock);
         for(const auto& S:V.Game->Shots)Missile(S);
         Rills(V);
@@ -857,8 +835,7 @@ struct FBrush
             const FName K=E.Kind;
             if(Pass==0)
             {
-                if(K=="swing"&&E.Actor>0)Swing(E,Age);
-                else if(K=="dodge")
+                if(K=="dodge")
                 {
                     FVector Feet=E.Actor==0?Hero.Feet:E.At;
                     if(E.Actor!=0)for(const auto& Enemy:V.Enemies)
