@@ -29,17 +29,21 @@ def views():
     yield ('FromTheBakery',*point(-103.15,99.94),1.5,145.,76.)
     yield ('ShortCut',*point(-119.67,97.79),-2.,145.,81.)
     yield ('TheHill',*point(-126.42,97.8),-1.,151.,71.)
-    for key,x,y,z,pitch,yaw,fov in (
-            ('TheVines',261.71,-387.14,0.,6.,131.,74.),
-            ('AtTheTable',257.87,-384.53,0.,-1.6,103.,83.),
-            ('TheWell',252.51,-377.46,0.,6.,168.,82.),
-            ('TheBay',246.98,-375.92,0.,9.,-98.,75.),
-            ('Uphill',239.61,-390.81,0.,8.,104.,84.),
-            ('Water',244.08,-377.68,0.,5.,124.,83.),
-            ('TheStair',261.31,-389.64,0.,8.,-31.,72.),
-            ('TheTurn',293.45,-355.15,5.63,5.,-145.,79.),
-            ('Above',263.71,-384.86,39.,-64.,-159.,64.)):
-        yield (key,x,y,ground(x,y)+z,pitch,yaw,fov)
+    for key,x,y,pitch,yaw,fov in (
+            ('TheVines',261.71,-387.14,6.,131.,74.),
+            ('AtTheTable',257.87,-384.53,-1.6,103.,83.),
+            ('TheWell',252.51,-377.46,6.,168.,82.),
+            ('TheBay',246.98,-375.92,9.,-98.,75.),
+            ('Uphill',239.61,-390.81,8.,104.,84.),
+            ('Water',244.08,-377.68,5.,124.,83.),
+            ('TheStair',261.31,-389.64,8.,-31.,72.),
+            ('CrossLane',220.19,-382.43,3.,-2.,76.)):
+        yield (key,x,y,ground(x,y),pitch,yaw,fov)
+    # These stops drive a walking pawn. Use the actual flagstone level
+    # of the turn, not the terrain or a camera suspended above it.
+    from monastery_lane import sections
+    a,b=sections()[2]
+    yield ('TheTurn',*point(*[(u+v)*.5 for u,v in zip(a,b)]),6.,-150.,77.)
 
 
 def review():
