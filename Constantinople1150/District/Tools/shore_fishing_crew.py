@@ -68,6 +68,12 @@ def equip(o):
     return o
 
 
+def place(p,joint,r,where):
+    # Added tool joints have zero parent-relative bind offsets. The body
+    # root is a few millimetres off the floor, varying by costume.
+    p.bone(joint,r,where-p.J[0],True)
+
+
 def bearer(o,t,walking):
     a=t*tau
     p=motion(o.rig,t,'Walk' if walking else 'Idle',o.name)
@@ -80,14 +86,14 @@ def bearer(o,t,walking):
         rest=ease((t-.19)/.19)*(1.-ease((t-.68)/.239))
         b+=V([.033*rest,.011*sin(a),-.039*rest+.01*cos(a)])
     r=angle(3.4*sin(a))@angle(2.7*cos(a),'Y')
-    p.bone('Creel',r,b,True)
+    place(p,'Creel',r,b)
     if o.name=='FH_FishCarrier':
-        p.bone('BasketLoad',r,b,True)
+        place(p,'BasketLoad',r,b)
     for s,g in LR:
         # Close the fingers across the handle, with the thumb beneath it.
-        grip=b+r@V([g*.255,-.007,.272])
-        reach(p,s,g,grip,r@V([-.91*g,.31,-.2]),r@V([.21*g,.07,1.]),
-              curl=84.,thumb=68.,elbow=.2)
+        grip=b+r@V([g*.255,-.011,.269])
+        reach(p,s,g,grip,r@V([-.79*g,.48,-.22]),r@V([.21*g,.08,1.]),
+              curl=85.,thumb=41.,elbow=2.1)
     return p.solve()
 
 
@@ -95,9 +101,9 @@ def driver(o,t,walking):
     p=motion(o.rig,t,'Walk' if walking else 'Idle',o.name)
     p.errors=[]
     p.targets={}
-    p.bone('LeadGrip',np.eye(3),V(LEAD),True)
-    reach(p,'_l',1,V(LEAD)+[.02,-.006,.015],[-.91,.31,-.2],[.21,.07,1.],
-          curl=87.,thumb=65.,elbow=.082)
+    place(p,'LeadGrip',np.eye(3),V(LEAD))
+    reach(p,'_l',1,V(LEAD)+[.021,-.015,.015],[-.6,.69,-.38],[.26,.13,1.],
+          curl=91.,thumb=39.,elbow=2.39)
     return p.solve()
 
 
@@ -110,9 +116,10 @@ def haul(o,t):
     settle(p,t,19.-11.*lift,[.023*cos(a),.054-.06*lift,-.081+.048*lift],
            twist=6.7*cos(a),roll=2.6*sin(2*a),gaze=(-12.*sin(a),-43.+13.*lift),
            stance=.144,fore=.124)
+    place(p,'Spar',np.eye(3),np.zeros(3))
     for s,g in LR:
         delta=V([g*.024*lift,.106-.202*lift+.028*g*cos(a),-.094+.193*lift+.028*g*sin(2*a)])
-        p.bone('LeftLine' if g>0 else 'RightLine',np.eye(3),delta,True)
+        place(p,'LeftLine' if g>0 else 'RightLine',np.eye(3),delta)
         grip=delta+V([.279*g,.504,1.243])
         reach(p,s,g,grip,[-.101*g,.99,.11],[g*.21,0.,1.],curl=64.,thumb=46.,elbow=.11)
     return p.solve()
@@ -129,12 +136,13 @@ def mend(o,t):
            twist=-3.+6.3*sweep,gaze=(9.-14.*sweep,-35.+4.*slack),stance=.11)
     left=V([.008*cos(2*a),.018*sin(a)-.072*slack,-.06+.036*sweep+.028*slack])
     right=V([-.009*sin(a),.021*cos(a),-.082+.04*sweep])
-    p.bone('LeftLine',np.eye(3),left,True)
-    p.bone('RightLine',np.eye(3),right,True)
+    place(p,'Spar',np.eye(3),np.zeros(3))
+    place(p,'LeftLine',np.eye(3),left)
+    place(p,'RightLine',np.eye(3),right)
     reach(p,'_l',1,left+V([.275,.504,1.243]),[-.08,.98,.13],[.38,0.,1.],59.,thumb=43.)
     mid=V([-.217+.246*sweep-.112*slack,.414+.131*sweep-.06*slack,1.108+.042*cos(2*a)])
     r=angle(17.+31.*sin(a))@angle(23.*sin(a+.44),'Y')
-    p.bone('Shuttle',r,mid,True)
+    place(p,'Shuttle',r,mid)
     reach(p,'_r',-1,mid+r@V([-.06,0.,.004]),[.36,.84,.026],[-.8,.27,.57],57.,thumb=37.)
     return p.solve()
 
@@ -150,7 +158,7 @@ def sort(o,t):
            stance=.121)
     mid=V([-.196+.398*transfer,.485-.092*lift+.028*sin(2*a),.934+.211*lift+.071*transfer])
     rot=angle(-7.+13.*transfer)@angle(21.*sin(a),'X')@angle(16.*sin(2*a),'Y')
-    p.bone('Bonito',rot,mid,True)
+    place(p,'Bonito',rot,mid)
     for s,g in LR:
         grip=mid+rot@V([g*.09,-.011,.016])
         reach(p,s,g,grip,[-.27*g,.94,-.18],[.36*g,.36,.95],42.,thumb=23.,elbow=.23)
