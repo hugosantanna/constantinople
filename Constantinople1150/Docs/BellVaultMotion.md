@@ -30,6 +30,25 @@ Run the [guard rehearsal](BellVaultReview.md#exercise-the-bindings) with `-Shot 
 
 These checks use posed sockets. They do not measure the entire swept surface of the bell. Also try a moving shield, a fast turn by the pier and a bare blade. Keep the full-speed clip and the unmodified images. Matching the two sockets is only useful if the shoulders, grip and follow-through still read from the play camera.
 
+## Test which part of a weapon landed
+
+A successful roll can end facing away from the next attacker. Carry the outgoing grip through that turn, let the planted heel turn last, then steer the blade through the posed defender. Rotate the palms around the shaft after solving reach. Rotating the entire weapon with the wrist moves a good hit off its target.
+
+For a close guard the sentinel draws the board back and the resident folds the striking arm. A blade binds on the near engraving, a two-handed grip on the other side, an axe or mace on the outer field. A blow that bypasses guard still tracks the body. Anchor the spark once on the damage frame. Following the joint afterwards makes a parry look like a stream of fire sliding down the shield.
+
+Read [strike.py](../../.agents/skills/regia-combat-review/SKILL.md#inspect-player-weapon-contact) alongside the original frames. In the sword rehearsal, group `VaultWeightD` used editor module `71bbdc12543d`. Group `VaultWeightE2` used `fd1bf5f40cba`. These are SHA-256 prefixes of development builds. Compare the same player orders, events and counters before looking at the images.
+
+| Take at `ec80dbe` | Primary hits | Median blade to mark | Largest gap | Largest spark to blade gap |
+| --- | ---: | ---: | ---: | ---: |
+| VaultSolo, Keeper chest | 24 | 3.54 cm | 6.85 cm | 0.01 cm |
+| VaultPack, enemy chest | 24 | 5.14 cm | 13.99 cm | 0.01 cm |
+| VaultPack, close guard | 1 | 2.72 cm | 2.72 cm | 0.00 cm |
+| TestVault, longsword to chest | 19 | 4.99 cm | 9.29 cm | 0.01 cm |
+
+In VaultPack, inspect serial 86 at frames 305–307. On frame 306 the earlier sword was 40.93 cm from the projecting boss and the flash was 22.92 cm off the blade. The revised target is a point on the dished face, so the two distances measure different landmarks. The flash-to-blade comparison uses the same method throughout. The followed sparks stayed in place through the sampled rebound. A socket gap alone cannot establish a mesh miss. Frame 480 is a useful counterexample where the chest centre lies beyond the tip.
+
+For the warning mix, listen to frames 80–98. A finishing stroke can trigger both a vocal impact and a death cry from one hound. Keep the first cue, the fall and the following archer's draw. The same hound still cries out if the killing hit carried no voice. The single-opponent control should sound identical.
+
 ## Rebuild a motion around a hit
 
 1. Start with the current [fight trace](BellVaultReview.md#inspect-the-joints). Read the commitment, last steerable tick, scheduled contact and recovery from the game. Pin the first actual defender. A new cursor target during recovery must leave the struck body alone.

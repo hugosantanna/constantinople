@@ -63,6 +63,33 @@ python -B $tool --before $old --after $report --turns 3 --out Work/Turns.png > W
 
 Set `$old` and `$report` to the earlier and later `run.json` files. Replace `--turns 3` with `--frame 270` for a specific baseline transition. The tool pairs attacks by order, weapon and target, checks the PNG hashes and uses one fixed crop per row. The transition, release and damage samples have separate criteria. Read the JSON for missing rows or substitutes. Seconds refer to displayed frames. Signed milliseconds refer to scheduled contact. Inspect the full recovery before declaring a fix. A return can simply move a snap into the next few frames.
 
+## Inspect player weapon contact
+
+Use `strike.py` beside `contact.py` and `joints.py`. All three use the Python standard library. These commands read a completed rendered Yard run without starting the game.
+
+~~~powershell
+$scripts = '.agents/skills/regia-combat-review/scripts'
+# Use the same $report as for motion_strip.py.
+python -B "$scripts/strike.py" $report --text
+$result = python -B "$scripts/strike.py" $report | ConvertFrom-Json
+$result.groups | Format-List
+$lead = $result.contacts | Where-Object at_contact | Sort-Object edge_mark_cm -Descending | Select-Object -First 1
+if ($lead) {
+    python -B "$scripts/strike.py" $report --serial $lead.serial --text
+    python -B "$scripts/contact.py" $report --frame $lead.frame
+}
+~~~
+
+The measured instant is the actual damage event frame. Signed `contact_ms` refers to scheduled contact within the stroke. The lead is the first outgoing hit, critical or guard after the player’s melee swing. Secondary victims, elemental ticks, spells and projectiles have no lead measurement here. An incoming parry belongs in `defence.py`.
+
+- `edge_mark_cm` measures the 3D gap to the current shield or chest point. Axes and maces use the tip. Other melee weapons use the closest point on the finite segment from haft to tip. These are socket distances. A rim or outstretched limb can be closer.
+- `flash_edge_cm` and `flash_mark_cm` measure the resolved spark against that weapon and mark. Separate the strike from the next few poses. A withdrawing weapon and recoiling opponent can increase both distances while the spark remains fixed.
+- `axis_cm` is the signed position of the target point projected along the weapon. A negative value places it behind the haft. A value above `length_cm` places it beyond the tip. Use this to distinguish a crowded guard from a short reach.
+- `drift_cm` is the greatest world displacement of the spark from the contact-frame spark over subsequent observed samples. One sample cannot establish a lock. A dash or JSON null indicates missing evidence.
+- `groups` keeps separate statistics by weapon and target role, with the serial of each largest gap. Use `--serial` to follow the recorded coordinates and distances. `gaps` counts missing samples through the final recorded one.
+
+The reader checks the Yard result hash, timeline, pulse owner, target role and corresponding blade. A chest mark must match the same posed chest point. Missing or older rows leave `missing_contact_serials` and unmeasured values. No spark or shield position is reconstructed. The optional checks use `python -B -m unittest discover -s $scripts -p test_strike.py`.
+
 ## Check floating damage
 
 Use a recent rendered take with numbers on. Select a serial from the result and inspect its centre in physical pixels.
