@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image
 
 import guide
-from house_surfaces import craft, LACQUER, PAN_COLOUR, RECIPES
+from house_surfaces import craft, LACQUER, PAN_COLOUR, RECIPES, STONE_TINT
 from stonework import OUT
 
 
@@ -50,7 +50,7 @@ def sheet():
            'Cypress':('Cypress Close','Pairs of leaves on a stem'),
            'Market':('Upper market','Roundels and rosettes'),
            'Mese':('The Mese','A stepped two-tone braid')}
-    W,H=1760,1304
+    W,H=1760,1720
     page=guide.Canvas(W,H,'#10262e')
     edge=60
     ink='#f4eedf'
@@ -84,7 +84,8 @@ def sheet():
     label('The same light on each sample',W-edge,758,1)
     samples=(('Door',248,1.36,(.0,.0),(.78,.52,.32),'Incised timber','Worn grip and nail heads'),
              ('Screen',304,1.98,(.0,.0),(.89,.84,.74),'Recessed screens','Lattice, linen and slats'),
-             ('Bond',510,2.74,(.038,.135),(1.,1.,1.),'Lime and stone','Brick courses and raked joints'),
+             ('Shutters',510,1.69,(.038,.135),LACQUER['Porters'][0],
+              'Painted shutters','Knots, split boards and worn paint'),
              ('Kiln',518,2.41,(.011,.023),PAN_COLOUR['RosePans'],
               'Fired clay','Raised covers over water channels'))
     x=edge
@@ -95,6 +96,18 @@ def sheet():
         page.text(caption,x,1242,20,stone,weight=420)
         x+=width+20
     assert x==W-edge+20
+    page.line([(edge,1284),(W-edge,1284)],'#607376',1)
+    label('Stone at street level',edge,1326)
+    label('Each sample spans 2.40 metres',W-edge,1326,1)
+    bases=(('Bond','Dyers','Brick and stone','Paired levelling courses over lime mortar'),
+           ('Rake','Porters','Reused stone','Patches of old lime and damp joints'),
+           ('Ashlar','Mese','Dressed limestone','Chisel marks and lime repairs'))
+    for j,(key,ward,name,caption) in enumerate(bases):
+        x=edge+553*j
+        sample=craft.make(key,RECIPES[key])
+        tile(x,1364,534,215,sample,2.40,(.072,.32),STONE_TINT[ward])
+        page.text(name,x,1616,30,ink,'title',615)
+        page.text(caption,x,1653,20,stone,weight=420)
     folder=OUT/'Campaign'
     folder.mkdir(parents=True,exist_ok=True)
     page.img.convert('RGB').resize((W,H),Image.Resampling.LANCZOS).save(folder/'HouseProof.png')

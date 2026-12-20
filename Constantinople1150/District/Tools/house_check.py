@@ -63,6 +63,17 @@ def check(scene,source,textures):
         assert len(set(slots))==len(slots)
         use=Counter()
         for i,k in enumerate(slots):
+            if (local or slope) and 'Joinery' not in old and (k=='Wood' or k.endswith('Timber')):
+                tri=f[f[:,3]==i,:3]
+                span=np.ptp(v['pos'][tri],axis=1)
+                long=span[:,:2].max(1)
+                beam=(long>7.)&(span[:,2]>.12)&(span[:,2]<.23)
+                if beam.any():
+                    uv=np.ptp(v['uv'][tri[beam]],axis=1)
+                    metres=w['materials'][k]['metres']
+                    assert np.allclose(uv*metres,np.stack((span[beam,2],long[beam]),axis=1),
+                                       atol=1e-5),(name,'cross-grain beam')
+                    activity['beam faces']+=count[name]*int(beam.sum())//2
             if not k.startswith(PREFIX):
                 continue
             assert k in w['materials']
@@ -87,6 +98,7 @@ def check(scene,source,textures):
     assert areas==report['areas'] and areas.keys()==craft.WASH.keys()
     assert sum(count[k] for k in models)==report['instances']
     assert 0<activity['carved doors']<activity['framed doors']//2
+    assert activity['beam faces']>0
     assert set(faces)==set(RECIPES)
     for name,rec in w['meshes'].items():
         if name not in models:
