@@ -469,6 +469,13 @@ void FDelve::Pose(APassers& Cast,float Dt)
             const auto Delta=At-V.Centre;
             JointRows.Appendf(TEXT(" %.2f %.2f %.2f"),Delta.X,Delta.Y,Delta.Z);
         };
+        // Record intervening poses too. A hit-only trace misses abrupt
+        // changes on the first sample of a turn or a recovery.
+        JointRows.Appendf(TEXT("motion %d"),JointFrame);
+        Point(H.Feet);Point(G.Arms->Socket(0,"haft"));Point(G.Arms->Socket(0,"tip"));
+        Point(G.Arms->Socket(0,"pelvis"));Point(G.Arms->Socket(0,"shoulder_l"));
+        Point(G.Arms->Socket(0,"shoulder_r"));Point(G.Arms->Socket(0,"elbow_r"));
+        JointRows+=TEXT("\n");
         if(const auto* Stop=V.LastCatch();Stop&&Stop->CatchPoint.IsSet()&&Set.Joints.IsValidIndex(Stop->Actor-1))
         {
             const auto& J=Set.Joints[Stop->Actor-1];

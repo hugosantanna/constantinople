@@ -1,0 +1,148 @@
+"""Motion regression controls using synthetic poses and verified Yard receipts."""
+from hashlib import sha256
+import json
+import math
+from pathlib import Path
+import tempfile
+import unittest
+
+import contact
+import motion
+
+
+def fixture(angle=180, actor=2, body=True, stride=True, run=0., lift=2.):
+    """Two attacks separated by a single abrupt yaw step, with idle at both ends."""
+    rows = []
+    for f in range(8):
+        y = math.radians(angle if f >= 4 else 0)
+        c, s = math.cos(y), math.sin(y)
+
+        def xyz(a, b, z):
+            return f'{f*run+c*a-s*b:.2f} {s*a+c*b:.2f} {z:.2f}'
+
+        feet, haft, tip = xyz(0, 0, 0), xyz(20, 0, 90), xyz(100, 0, 90)
+        weapon = f'{feet} {haft} {tip}'
+        idle = f in (0, 7)
+        act = 'idle' if idle else 'light'
+        rows.append(f'vault {f} 1 {f/30:.3f} sword {act} 100 100 100 0 2 0 0 0 0 -54')
+        if body:
+            rows.append(f'motion {f} {weapon} {xyz(0,0,80)} {xyz(0,-20,120)} '
+                        f'{xyz(0,20,120)} {xyz(12,20,100)}')
+        if idle:
+            continue
+        t = (f-1) % 3
+        target = actor if f >= 4 else 1
+        dims = ' 30 120 100 0 0 100 0 90 100 0 110' if target else ''
+        rows.append(f'blade {f} sword Light {t/30:.4f} .0333 .1 {target} {weapon} '
+                    f'{xyz(10,-15,90)} {haft}{dims}')
+        if stride:
+            rows.append(f'stride {f} {int(f>=4)} {t/3:.4f} 0 0 {feet} '
+                        f'{xyz(0,-10,9)} {xyz(0,10,9)} {xyz(0,-10,lift)} {xyz(0,10,2)}')
+    return rows + ['PASS vault encounter', 'complete=1']
+
+
+def report(rows, frame=None):
+    states, _ = contact.timeline(rows, 8)
+    return motion.measure(rows, states, frame)[0]
+
+
+def receipt(root, rows, *, weapon='sword'):
+    relative = contact.RECEIPT.format('Study', 'VaultPack')
+    txt = root / relative
+    txt.parent.mkdir(parents=True)
+    txt.write_text('\n'.join(rows), encoding='utf-8')
+    run = dict(schema=1, status='passed', exit_code=0, group='Study', shot='VaultPack',
+               language='en', target='packaged', renderer='offscreen',
+               request=dict(fps=30, frames=8, width=1280, height=720, vault_weapon=weapon),
+               build=dict(stamp='verified', git_commit='a'*40, shipping_sha256='b'*64),
+               evidence=dict(result=relative, result_sha256=sha256(txt.read_bytes()).hexdigest()))
+    path = root / 'run.json'
+    path.write_text(json.dumps(run), encoding='utf-8')
+    return path
+
+
+class Motion(unittest.TestCase):
+    def test_retarget_turn_has_no_intrinsic_swing(self):
+        data = report(fixture(), 4)
+        self.assertEqual([r['frame'] for r in data['near']], list(range(1, 8)))
+        row, = data['largest_links']
+        self.assertEqual((row['frame'], row['phase'], row['targets']), (4, 'link_switch', [1, 2]))
+        self.assertEqual((row['stance_deg'], row['blade_deg'], row['shoulders_deg']), (180, 180, 180))
+        self.assertEqual((row['tip_cm'], row['haft_cm'], row['after_turn_cm']), (200, 40, 0))
+        self.assertEqual((row['elbow_cm'], row['pelvis_cm'], row['both_low_cm']), (24, 0, 20))
+        self.assertEqual(data['phases']['entry']['steps'], 1)
+        self.assertEqual(data['phases']['exit']['steps'], 1)
+
+    def test_translation_is_only_visible_on_floor(self):
+        row, = report(fixture(angle=0, actor=1, run=10))['largest_links']
+        self.assertEqual((row['phase'], row['tip_cm'], row['haft_cm'], row['both_low_cm']),
+                         ('link_same', 0, 0, 10))
+        row, = report(fixture(actor=0, lift=6))['largest_links']
+        self.assertEqual(row['phase'], 'link_unknown')
+        self.assertNotIn('both_low_cm', row)
+
+    def test_legacy_and_absent_data(self):
+        for stride in (False, True):
+            data = report(fixture(body=False, stride=stride))
+            row, = data['largest_links']
+            self.assertNotIn('entry', data['phases'])
+            self.assertNotIn('shoulders_deg', row)
+            self.assertEqual('stance_deg' in row, stride)
+        lines = [r for r in fixture() if not r.startswith(('blade ', 'motion ', 'stride '))]
+        self.assertIn('rendered', report(lines)['unavailable'])
+        self.assertIn('No melee', report([r.replace('sword', 'bow') for r in lines])['unavailable'])
+
+    def test_load_impact_hold_and_recovery(self):
+        a = dict(stroke=1, ms=-120)
+        b = dict(stroke=1, ms=-90)
+        self.assertEqual(motion.category(a, b, False), 'load')
+        self.assertEqual(motion.category(a, b, True), 'pause')
+        self.assertEqual(motion.category(b, dict(stroke=1, ms=-29), False), 'release')
+        self.assertEqual(motion.category(dict(stroke=1, ms=40), dict(stroke=1, ms=69), False), 'recovery')
+
+    def test_delayed_turn_remains_in_window_without_contact_or_gaps(self):
+        phases = ['release', 'recovery', 'link_switch', 'load', 'release', 'load', 'load', 'link_same']
+        rows = [dict(frame=i, phase=phase) for i, phase in enumerate(phases)]
+        self.assertEqual(motion.switch_window(rows), rows[1:4])
+        self.assertEqual(motion.switch_window(rows[:3] + rows[5:]), rows[1:3])
+
+    def test_shortest_angle_and_degenerate_axis(self):
+        data = report(fixture(angle=355))
+        self.assertAlmostEqual(data['largest_links'][0]['stance_deg'], 5., delta=.02)
+        with self.assertRaisesRegex(ValueError, 'Degenerate'):
+            report([r.replace('100.00 0.00 90.00', '20.00 0.00 90.00') for r in fixture(angle=0)])
+
+    def test_incomplete_invalid_or_inconsistent_sockets(self):
+        lines = fixture()
+        for prefix in ('motion 4 ', 'blade 6 ', 'stride 1 '):
+            row = next(r for r in lines if r.startswith(prefix))
+            for bad in (lines + [row], [r for r in lines if r != row],
+                        [' '.join(row.split()[:-1]) if r == row else r for r in lines]):
+                with self.subTest(prefix=prefix), self.assertRaises(ValueError):
+                    report(bad)
+        for value in ('inf', '10.00'):
+            with self.assertRaises(ValueError):
+                report([r.replace('motion 4 0.00', 'motion 4 ' + value)
+                        .replace('motion 4 -0.00', 'motion 4 ' + value) for r in lines])
+        with self.assertRaisesRegex(ValueError, 'outside'):
+            report(lines, 8)
+
+    def test_pairing_controls_and_hash(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            first = receipt(root / 'first', fixture(body=False))
+            next_run = receipt(root / 'second', fixture(angle=90))
+            data = motion.inspect(next_run, first)
+            self.assertAlmostEqual(data['delta']['link_switch']['tip_cm'], -58.58)
+            self.assertNotIn('shoulders_deg', data['delta']['link_switch'])
+            other = receipt(root / 'third', fixture(actor=3))
+            self.assertNotIn('delta', motion.inspect(other, first))
+            with self.assertRaisesRegex(ValueError, 'options'):
+                motion.inspect(receipt(root / 'fourth', fixture(), weapon='axe'), first)
+            (next_run.parent / contact.RECEIPT.format('Study', 'VaultPack')).write_text('altered')
+            with self.assertRaisesRegex(ValueError, 'Changed result'):
+                motion.inspect(next_run)
+
+
+if __name__ == '__main__':
+    unittest.main()

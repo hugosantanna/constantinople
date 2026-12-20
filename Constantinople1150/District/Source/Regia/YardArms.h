@@ -53,6 +53,7 @@ struct FYardFigure : FYardMotionHistory
     int32 Costume=INDEX_NONE;
     FYardMantle Mantle;
     bool TightCamera=false;
+    bool VaultPlayer=false;
     FDelveStride Footwork;
     TMap<FName,FYardPiece> Pieces;
     TMap<FName,FVector> Sockets;

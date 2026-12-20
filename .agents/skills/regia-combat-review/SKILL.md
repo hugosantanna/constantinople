@@ -48,6 +48,12 @@ python -B $tool "$dir/$next/$shot/run.json" --frame $result.frame --html "$dir/$
 
 Confirm the trace still matches. `TestVault` sends simulated controls before switching to the pilot. It cannot demonstrate physical input latency. For a handoff, name the build, weapon, camera, actual control source and frame range, link the local evidence and state what remains unobserved. Keep reports and clips out of Git.
 
+## Check body motion
+
+Use `python -B .agents/skills/regia-combat-review/scripts/motion.py $report --frame 270` on a rendered swing. Add `--before other/run.json` for the same recording controls. Read the `largest_links`, `switch_window` and `release` sections. A large tip displacement at contact can be intentional. A big stance rotation when changing victims, with both toes still on the floor, is a different problem. Compare the same opening and return on a single target. Include the surrounding frames and check foot lift, mantle motion and where the blade actually stops. Trace distances are centimetres per displayed 30 Hz frame. The combat clock can stand still during impact.
+
+The newer `motion` rows measure pelvis, shoulders, right elbow, grip and tip during the whole take. Older takes only supply `blade` and `stride` during attacks. If the shot, switches, targets or sequence differ, withhold a direct improvement claim and record a new pair.
+
 ## Check floating damage
 
 Use a recent rendered take with numbers on. Select a serial from the result and inspect its centre in physical pixels.
