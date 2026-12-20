@@ -327,13 +327,20 @@ def west_fliers(p,q):
         fabric(a,1.636,1.197,9.524,13.347,index,.61)
         along=a.sub(0,-4.321,0,90)
         along.spandrel('PaleBrick',0,0,9.514,3.424,1.656,15.676,n=37,rise=4.641)
-        along.box('OldBrick',-3.457,0,9.499,.442,1.715,6.194)
+        # Carry each springer through the lead roof and into the gallery
+        # pier. Step back above the sill to clear the adjoining grilles.
+        a.box('OldBrick',0,-7.579,8.72,1.721,1.128,4.986,c=.862)
+        a.box('Limestone',0,-7.571,9.866,1.849,1.207,.263,.019,c=.83)
+        a.box('Limestone',0,-7.595,13.667,1.807,1.177,.303,.021,c=.83)
+        a.box('PaleBrick',0,-7.702,13.928,1.247,.977,1.804,c=.96)
         for side in (-1,1):
             strip=along.sub(0,.835*side,0,0 if side>0 else 180)
             ringwork(strip,0,0,9.501,3.422,4.624,.132,.615,'OldBrick')
-        # A hipped lead capping. No floating rear abutment or level parapet.
-        a.box('Bedrock',0,-3.303,15.603,1.766,8.828,.294,.026,c=.874)
-        folded(a,-.944,.944,-7.766,1.171,lambda u,v:16.216-.29*abs(u)-.012*v,15.874,pitch=.472,step=1.39)
+        # Seat the coping in the gallery masonry and turn the lead up
+        # against the pier. The outward fall drains towards the court.
+        a.box('Bedrock',0,-3.424,15.603,1.766,9.07,.294,.026,c=.874)
+        folded(a,-.944,.944,-7.972,1.171,lambda u,v:16.216-.29*abs(u)-.012*v,15.874,pitch=.472,step=1.39)
+        a.box('Lead',0,-7.719,15.948,1.241,.156,.462,.014,c=.836)
         for j in range(3):
             a.box('Iron',0,1.384,5.75+1.394*j,.14,.072,.128,.014,c=.855)
             if j==1:runoff(a,.024,1.395,7.123,1.91)
@@ -536,7 +543,10 @@ def end_cover(sx,sy):
         x=abs(x)
         fall=max(0.,x-31.643)*.104+max(0.,20.441-x)*.156
         crown=1.188*max(0.,1.-((x-26.72)/6.633)**2)
-        return 24.029+.079*(36.14-y)+crown*(.935+.061*cos(y))-.043*abs(y-25.84)-fall+.034*sin(1.717*x-.516*y)
+        surface=24.029+.079*(36.14-y)+crown*(.935+.061*cos(y))-.043*abs(y-25.84)-fall+.034*sin(1.717*x-.516*y)
+        # The gold ceiling ends at 23.567 m. Carry the apron over the
+        # corner masonry with a shallow outward fall right to the eaves.
+        return max(surface,23.781+.046*(36.223-y)+.038*(39.251-x))
     # Scribe the two roof aprons to the outside of the conch. The
     # overlap with the exterior lead is intentional, behind its lining.
     cx,cy=25.1245,14.64015
@@ -652,9 +662,10 @@ def abutment(a,w,d,sx,sy,outer):
         b.box('Limestone',0,0,40.451,w+.156,d+.213,.286,.026,c=.819)
         folded(b,-w*.53,w*.53,-d*.519,d*.519,lambda x,y:41.189-.058*y-.043*abs(x),40.578)
         for side in (-1,1):
-            face=b.sub(side*(w*.5-.047),0,0,-side*90)
-            fabric(face.sub(.842*side),d-1.86,.013,35.828,40.241,round(a.x*71+a.y*3.),.88)
-            recessed(face,.046,36.833,1.146,1.961,True,'Dark',.244)
+            # Centre the plaster on the recessed upper block itself.
+            face=b.sub(side*(w-.119)*.5,.816,0,-side*90)
+            fabric(face,d-2.08,.003,35.828,40.241,round(a.x*71+a.y*3.),.88)
+            recessed(face,.046+.816*side,36.833,1.146,1.961,True,'Dark',.244)
 def ridge_walk(a):
     # Solid transverse load path above the passage roughly follows the side
     # section. Upper service route has two breast-high screened flanks.

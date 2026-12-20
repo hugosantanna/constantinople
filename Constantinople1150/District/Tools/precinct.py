@@ -350,11 +350,17 @@ def court_gate(p,q,big=True):
     bands(p,10.728,7.958,.435,1.661,1.2)
     if big:
         p.profile('RedBrick',[(-5.286,8.414),(5.286,8.414),(0,11.187)],.396,2.411)
-        for s in (-1,1):
-            p.beam('Chalk',(0,.801,11.177),(s*5.558,.801,8.323),.239,2.621)
-            p.beam('Lead',(0,.801,11.314),(s*5.8,.801,8.356),.168,2.906)
+        # One continuous XZ section through the ridge. The depth runs
+        # back over the brick gable, independent of the fascia thickness.
+        def rake(material,run,base,thickness,depth):
+            eave=base-run*(11.187-8.414)/5.286
+            p.profile(material,[(-run,eave),(0,base),(run,eave),
+                (run,eave+thickness),(0,base+thickness),(-run,eave+thickness)],.396,depth)
+        rake('Chalk',5.558,11.169,.247,2.621)
+        rake('Lead',5.713,11.404,.113,2.906)
         rosette(p,0,1.637,9.273,.771,'Chalk','RedMarble')
-        cross_finial(p,0,.869,11.254,1.54)
+        p.box('Bronze',0,.869,11.374,.481,.464,.223,.018)
+        cross_finial(p,0,.869,11.584,1.54)
     p.instance('SpindleLamp',0,.415,4.067,k=2.19,limit=79.)
     p.rod('Bronze',(0,.415,4.916),(0,.415,6.633),.014,n=8)
     lamp(p.pt(0,.424,4.422),'Oil',139.,595,2370)
