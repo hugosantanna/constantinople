@@ -30,10 +30,17 @@ void FDelve::Listen(const FDelveInput& Frame)
     const int32 Hover=Pick();
     if(Free)
     {
+        if(Manual&&Follow&&!Frame.Hold&&(Queue=="light"||Queue=="heavy"))Queue=NAME_None;
         Ground=Follow=false;
         Chase=INDEX_NONE;
     }
-    if(!Frame.Hold)Repeat=false;
+    if(!Frame.Hold)
+    {
+        Repeat=false;
+        // A single tap may still need to close the distance. Releasing
+        // after contact must not pursue a retreating target indefinitely.
+        if(Queue!="light"&&Queue!="heavy"){Follow=false;Chase=INDEX_NONE;}
+    }
     if(Tap)
     {
         Ground=Follow=Repeat=false;Chase=INDEX_NONE;
@@ -51,14 +58,18 @@ void FDelve::Listen(const FDelveInput& Frame)
     if(Ground&&(Frame.Hold||Tap)&&V.Pointer)
         V.Destination=DelveGround::Constrain(V.Centre,V.Cursor,HeroSize);
     if(V.Phase!=EDelvePhase::Fight)return;
-    if(Follow&&Repeat&&V.Pointer&&Hover!=INDEX_NONE)Chase=Hover;
+    if(Repeat&&Frame.Hold&&V.Pointer&&Hover!=INDEX_NONE&&!Free&&!Frame.Block&&
+        (Queue.IsNone()||Queue=="light"))
+    {
+        Chase=Hover;Follow=true;
+    }
     if(!Frame.Press.IsNone()&&!(Tap&&Ground))
     {
         Queue=Frame.Press;
         Buffer=.21f;
         if(!Tap)
         {
-            Follow=Ground=Repeat=false;Chase=INDEX_NONE;
+            Follow=Ground=false;Chase=INDEX_NONE;
             if(Frame.Press=="heavy"&&!Free&&V.Pointer&&!Ranged(H.Weapon())&&Hover!=INDEX_NONE)
             {
                 Chase=Hover;Follow=true;
@@ -67,7 +78,7 @@ void FDelve::Listen(const FDelveInput& Frame)
     }
     if(Frame.Block)
     {
-        Repeat=Follow=Ground=false;Chase=INDEX_NONE;
+        Follow=Ground=false;Chase=INDEX_NONE;
         if(Queue=="light"||Queue=="heavy")Queue=NAME_None;
     }
 }
@@ -97,13 +108,13 @@ int32 FDelve::Pick() const
             const double Height=FMath::Clamp(-FVector::DotProduct(Offset,Slope.GetSafeNormal2D())/
                 FMath::Max(.001,Slope.Size2D()),0.,double(E.Info.Height));
             const float Miss=(Offset+Slope*Height).Size2D();
-            if(Miss>E.Info.Radius+17)continue;
+            if(Miss>E.Info.Radius+.17f*Tune.Aim)continue;
             Score=Miss+.053f*FMath::Abs(float(Height)-E.Info.Height*.48f)+Range*.009f;
         }
         else
         {
             const float Alignment=FVector::DotProduct(Delta.GetSafeNormal2D(),Stick);
-            if(Directed&&Alignment<.71f)continue;
+            if(Directed&&Alignment<1.f-.0029f*Tune.Aim)continue;
             if(!DelveGround::Clear(V.Centre,H.Feet,F.Feet,3.f))continue;
             Score=Range-(Directed?775.f:110.f)*Alignment;
         }
@@ -144,11 +155,11 @@ void FDelve::Aim()
     }
     // Bias a near miss in the direction of the player's attack. Keep
     // movement clicks literal, including clicks beyond an enemy.
-    if(!Target&&V.Pointer&&!Ground&&(!Queue.IsNone()||Repeat||Keys.Block))
+    if(Tune.Aim>0&&!Target&&V.Pointer&&!Ground&&(!Queue.IsNone()||Repeat||Keys.Block))
     {
         const FVector Direction=(FocusPoint-H.Feet).GetSafeNormal2D();
         const bool Shot=Ranged(H.Weapon())||G.Spells.Contains(Queue);
-        float Best=Shot?.970f:.86f;
+        float Best=1.f-(Shot?.0003f:.0014f)*Tune.Aim;
         for(auto& E:Foes)if(E.Body.HP>0)
         {
             const auto Relative=E.Body.Feet-H.Feet;

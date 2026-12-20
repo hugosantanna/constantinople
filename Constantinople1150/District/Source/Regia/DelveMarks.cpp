@@ -177,6 +177,7 @@ struct FWorldMarks final : FPaint
         const bool Crit=E.Kind=="crit",Heal=E.Kind=="heal",Guard=E.Kind=="guard";
         const bool Hero=E.Target==0;
         const bool Impact=Crit||E.Kind=="hit";
+        if((Impact||Heal)&&(View.Numbers==0||(View.Numbers==1&&!Hero&&!Crit)))return;
         const bool LossTaken=Hero&&(Impact||Guard)&&E.Amount>0.f;
         FString Text;
         FTint Color=Ivory;
@@ -207,14 +208,14 @@ struct FWorldMarks final : FPaint
             else if(Hero)Color=Hurt;
             else if(Crit)Color=Flare;
             else if(E.Type=="frost")Color=Pigment(0xacedef);
-            else if(E.Type=="storm")Color=Pigment(0xdcc5ff);
-            else if(E.Type=="flame")Color=Pigment(0xffc08b);
+            else if(E.Type=="shock")Color=Pigment(0xdcc5ff);
+            else if(E.Type=="fire")Color=Pigment(0xffc08b);
         }
         else return; // never label an unopposed roll or double-count a killing blow
 
         float X,Y;
         if(!Project(E.At,X,Y)||Y<Ceiling-28.f||Y>Floor+46.f)return;
-        if((Heal||Impact||Guard)&&E.Amount>0.f)
+        if(View.Numbers&&(Heal||Impact||Guard)&&E.Amount>0.f)
         {
             if(Guard)Text+=TEXT(" ");
             if(Heal)Text+=TEXT("+");

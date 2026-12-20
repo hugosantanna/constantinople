@@ -51,6 +51,7 @@ void FDelve::Reset(EDelveMode Mode,FName Weapon)
     G.Events.Reset();G.Shots.Reset();
     V=FDelveView{};
     V.Game=&G;V.Centre=G.Centre;V.Mode=Mode;V.Zoom=Zoom;
+    V.Numbers=Tune.Digits;
     V.PT=G.Portuguese;V.Pad=G.UsingPad;
     V.Pulses.Reserve(80);
     Foes.Reset(8);
@@ -98,9 +99,9 @@ void FDelve::Spawn(FName Kind,double X,double Y,float Grace,bool Boss)
     F.LastHurt=-5;
     auto& S=F.Stats;
     const bool Dog=Kind=="hound",Bow=Kind=="archer",Iron=Kind=="sentinel";
-    S.HP=Boss?(V.Mode==EDelveMode::Solo?418.f:328.f):Dog?56.f:Bow?69.f:Iron?115.f:94.f;
+    S.HP=Boss?(V.Mode==EDelveMode::Solo?638.f:522.f):Dog?56.f:Bow?69.f:Iron?115.f:94.f;
     S.Damage*=Boss?1.24f:Dog?.46f:Bow?.52f:.72f;
-    S.Poise=Boss?140.f:Iron?85.f:Dog?32.f:52.f;
+    S.Poise=Boss?178.f:Iron?85.f:Dog?32.f:52.f;
     S.Move*=Boss?1.14f:Dog?1.08f:1.05f;
     F.HP=S.HP;F.Mana=S.Mana;F.Stamina=S.Stamina;
     E.Info.Id=Foes.Num();E.Info.Boss=Boss;
@@ -174,8 +175,8 @@ void FDelve::Pulse(FName Kind,FName Type,int32 Actor,int32 Target,const FVector&
 void FDelve::Impact(float Seconds,float Kick)
 {
     // Simultaneous victims of a sweep share a single brief pause.
-    Slow=FMath::Max(Slow,Seconds);
-    Shake=FMath::Max(Shake,Kick);
+    Slow=FMath::Max(Slow,Seconds*Tune.Stop*.01f);
+    Shake=FMath::Max(Shake,Kick*Tune.Shake*.01f);
 }
 
 FDelveFoe* FDelve::Find(int32 Id)
@@ -187,6 +188,18 @@ void FDelve::Play(const FDelveInput& Frame,float Dt,float Aspect)
 {
     using namespace DelveKits;
     V.Pad=G.UsingPad=Frame.Pad;V.PT=G.Portuguese;
+    if(Frame.Adjust)
+    {
+        Cancel();VisualStep=0;Tune.Open=!Tune.Open;V.Help=false;
+        return;
+    }
+    if(Tune.Open)
+    {
+        VisualStep=0;
+        Tune.Change(Frame.Row,Frame.Nudge,Frame.PickRow,Frame.Default);
+        V.Numbers=Tune.Digits;
+        return;
+    }
     if(Frame.Help){V.Help=!V.Help;Cancel();}
     VisualStep=0;
     if(!V.Help)
@@ -215,6 +228,14 @@ void FDelve::Play(const FDelveInput& Frame,float Dt,float Aspect)
     }
     Present();
     Audio(Dt);
+}
+
+bool FDelve::CloseOverlay()
+{
+    if(!V.Help&&!Tune.Open)return false;
+    V.Help=Tune.Open=false;
+    Suspend();
+    return true;
 }
 
 void FDelve::Step(float Dt)

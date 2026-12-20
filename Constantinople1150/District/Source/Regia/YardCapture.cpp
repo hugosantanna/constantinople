@@ -2,6 +2,7 @@
 #include "StreetTalk.h"
 #include "Passers.h"
 #include "Yard.h"
+#include "Delve.h"
 #include "YardHunt.h"
 #include "YardArms.h"
 #include "YardJournal.h"
@@ -315,11 +316,12 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         FilmShot=="TestMenu"||FilmShot=="Fitting"||FilmShot=="Fare";
     const bool Duel=FilmShot=="Guard"||FilmShot=="Bow"||FilmShot=="Spell"||FilmShot=="Result"||
         FilmShot=="TestGear"||FilmShot=="TestAI"||FilmShot=="Duel"||YardHunt::Find(FilmShot);
+    const bool VaultTake=FilmShot=="TestVault"||FilmShot=="Vault"||FilmShot=="VaultPack"||FilmShot=="VaultSolo";
     if(FilmFrame==-120)
     {
         FApp::SetUseFixedTimeStep(true);FApp::SetFixedDeltaTime(1./30.);
         if(FilmShot=="Duel")FilmLength=FMath::Max(1,RegiaYardFilm::DuelLength(FilmNotes));
-        if(MenuTake||Duel||FilmShot=="Study"||FilmShot=="Collection"||FilmShot=="TestShowroom")
+        if(MenuTake||Duel||VaultTake||FilmShot=="Study"||FilmShot=="Collection"||FilmShot=="TestShowroom")
         {
             Yard=MakeShared<FYard>();Yard->Playback=true;
             Yard->Start(this,V,PC);
@@ -332,6 +334,16 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
             }
             Yard->Portuguese=FParse::Param(FCommandLine::Get(),TEXT("YardPT"));
             Yard->Cinematic=FParse::Param(FCommandLine::Get(),TEXT("YardClean"));
+            if(VaultTake)
+            {
+                FString WeaponChoice;
+                FParse::Value(FCommandLine::Get(),TEXT("VaultWeapon="),WeaponChoice);
+                const bool Solo=FilmShot=="VaultSolo",Pack=FilmShot=="VaultPack";
+                const FName Selected=FilmShot=="TestVault"?FName("sword"):!WeaponChoice.IsEmpty()?FName(*WeaponChoice):
+                    Solo?FName("bow"):Pack?FName("froststaff"):FName("longsword");
+                Yard->Vault=MakeShared<FDelve>(*Yard);
+                Yard->Vault->Begin(Solo?EDelveMode::Solo:Pack?EDelveMode::Pack:EDelveMode::Passage,Selected);
+            }
             FString Angle;
             if(Duel&&FParse::Value(FCommandLine::Get(),TEXT("YardView="),Angle)&&
                 (Angle==TEXT("Ringside")||Angle==TEXT("Contact")))
@@ -350,7 +362,12 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
     const bool Visit=Campaign||StoryTake||ArrivalTake||FilmShot=="TestInterface"||FilmShot=="TestLoadout"||FilmShot=="TestSteps"||FilmShot=="TestArchive"||
         PauseTake||FilmShot=="TestCollection"||FilmShot=="TestVisit"||FilmShot=="TestBench"||FilmShot=="TestPad"||
         FilmShot=="TestGalata"||FilmShot=="TestHunt";
-    if(FilmShot=="Collection"&&Yard)
+    if(VaultTake&&Yard&&Yard->Vault)
+    {
+        Yard->Vault->Rehearse(*PC,FilmShot,FilmFrame,FilmLength,FilmNotes);
+        if(Yard->Audio)Yard->Audio->Capture(FilmFrame,FilmLength,FilmFolder);
+    }
+    else if(FilmShot=="Collection"&&Yard)
     {
         if(!Yard->Gallery)Yard->Gallery=MakeShared<FYardShowcase>();
         Yard->Gallery->Record(*Yard,*PC,FilmFrame,FilmNotes);

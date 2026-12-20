@@ -501,6 +501,12 @@ bool FYard::Camera(FMinimalViewInfo& Out)const
     if(Gallery&&Gallery->Collection.Camera(Out))return true;
     if(Review)return Review->Test.Camera(Out);
     Out.Location=Eye;Out.Rotation=View;Out.FOV=Lens;
+    if(Vault)
+    {
+        auto& P=Out.PostProcessSettings;
+        P.bOverride_MotionBlurAmount=true;P.MotionBlurAmount=0;
+        P.bOverride_VignetteIntensity=true;P.VignetteIntensity=.47f;
+    }
     return true;
 }
 

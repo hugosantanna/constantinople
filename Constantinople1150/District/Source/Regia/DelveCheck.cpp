@@ -1,6 +1,7 @@
 #include "Delve.h"
 #include "DelveGround.h"
 #include "DelveSound.h"
+#include "DelveHUD.h"
 
 bool FDelve::Verify(FString& Report)
 {
@@ -31,6 +32,19 @@ bool FDelve::Verify(FString& Report)
         D.Play(Input,1.f/60);
     }
     Expect(H.Weapon()=="sword",TEXT("weapon rack wraps"));
+    Expect(DelveHUD::Pick(V,1160,760,244,614)=="go"&&DelveHUD::Pick(V,1160,760,414,377)=="next"
+        &&DelveHUD::Pick(V,1160,760,-1,100).IsNone(),TEXT("desktop controls share the painted regions"));
+    V.Help=true;
+    Expect(DelveHUD::Pick(V,1160,760,244,614).IsNone(),TEXT("help consumes clicks"));
+    V.Help=false;
+    FDelveInput Panel;Panel.Adjust=true;D.Play(Panel,1.f/30);
+    const float At=Game.Clock;
+    FDelveInput Modify;Modify.Nudge=1;D.Play(Modify,1.f/30);
+    Expect(D.Tune.Open&&D.Tune.Speed==105&&At==Game.Clock,TEXT("adjust while frozen"));
+    Modify.PickRow=7;Modify.Nudge=-1;D.Play(Modify,1.f/30);
+    Expect(V.Numbers==1&&D.Tune.Focus==7,TEXT("critical number preference"));
+    Modify.Default=true;D.Play(Modify,1.f/30);
+    Expect(D.Tune.Speed==100&&V.Numbers==2&&D.CloseOverlay(),TEXT("restore session defaults"));
     // Each fixture manipulates placement and timing only. Outcomes go
     // through the live resolver, including cover and stamina.
     auto Setup=[&](FName Weapon)
@@ -182,6 +196,47 @@ bool FDelve::Verify(FString& Report)
     for(int32 I=0;I<5;++I)D.Play({},1.f/60);
     Expect(V.Iron==0&&H.HP==0&&V.Phase==EDelvePhase::Fallen,TEXT("stake is lost on defeat"));
 
+    Setup("sword");
+    D.Spawn("archer",-385,0,2);
+    FDelveInput Guard;Guard.Block=true;Guard.Pad=true;Guard.Stick=FVector::ForwardVector;
+    D.Play(Guard,.066f);
+    V.Evade=.38f;Guard.Press="dodge";
+    D.Play(Guard,.034f);
+    Expect(H.Guarding&&H.Action.Kind=="idle"&&D.Queue=="dodge",TEXT("failed roll keeps guard"));
+    D.Launch(1,"bow",NAME_None,H.Feet+FVector(122,0,106),-FVector::ForwardVector,1250,48,10);
+    D.Arrows(.12f);
+    Expect(Events("parry")==1&&H.HP==H.Stats.HP,TEXT("arrow parry uses flight direction after archer moves"));
+    Setup("sword");
+    D.Spawn("sentinel",112,0,2);
+    FDelveInput Mouse;Mouse.Pointer=true;Mouse.Cursor=D.Foes[0].Body.Feet;
+    Mouse.Press="light";Mouse.Hold=true;
+    D.Play(Mouse,1.f/30);
+    Mouse.Press=NAME_None;Mouse.Hold=false;
+    D.Play(Mouse,1.f/30);
+    Expect(!D.Repeat&&!D.Follow&&D.Chase==INDEX_NONE,TEXT("release stops pursuit after swing starts"));
+    Setup("sword");
+    D.Spawn("sentinel",421,0,2);
+    Mouse.Press="light";Mouse.Cursor=D.Foes[0].Body.Feet;
+    D.Play(Mouse,1.f/30);Mouse.Press=NAME_None;D.Play(Mouse,1.f/30);
+    Expect(D.Follow&&D.Queue=="light"&&H.Feet.X>V.Centre.X,TEXT("released tap still approaches foe"));
+    Mouse.Move=FVector::RightVector;D.Play(Mouse,1.f/30);
+    Expect(!D.Follow&&D.Queue.IsNone()&&H.Velocity.Y>0,TEXT("manual move cancels pending pursuit"));
+    Setup("sword");
+    D.Spawn("sentinel",130,0,4);
+    FDelveInput Trigger;Trigger.Pad=Trigger.Plant=Trigger.Hold=true;Trigger.Press="light";
+    D.Play(Trigger,1.f/30);Trigger.Press=NAME_None;
+    for(int32 I=1;I<=24;++I)
+    {
+        Trigger.Block=I>=6&&I<=14;
+        D.Play(Trigger,1.f/30);
+    }
+    Expect(Events("swing")>=2,TEXT("trigger held across block resumes striking"));
+    Setup("emberblade");
+    D.Spawn("hound",142,0,4);Game.Clock=5;
+    D.Hit(D.Foes[0],"fire",170,1,0,V.Aim,false,true);
+    Expect(D.Foes[0].Body.LastHurt==Game.Clock&&D.Foes[0].Body.Action.Kind=="down",
+        TEXT("fatal burn keeps defeat pose"));
+
     D.Reset(EDelveMode::Pack,"longsword");D.Play(Go,1.f/60);
     FDelveInput Assist;Assist.Help=true;D.Play(Assist,1.f/60);
     const float PauseTime=V.Clock;
@@ -220,6 +275,42 @@ bool FDelve::Verify(FString& Report)
         Expect(!Game.Eye.ContainsNaN()&&FVector::Dist(Initial,Game.Eye)>50&&Axis.Z<-.5&&Axis.X>0&&
             Game.Lens>57&&Game.Lens<104&&Game.Eye.Z>V.Centre.Z+490,TEXT("camera inclination and zoom"));
     }
-    Report+=FString::Printf(TEXT("Bell Vault checks=%d pass=%d\n"),Count,int32(Pass));
+    // Play the same simple policy with every kit. Record incomplete or
+    // lost runs too. A policy's win rate is a balance diagnostic.
+    int32 Runs=0,Won=0;
+    for(auto Mode:{EDelveMode::Passage,EDelveMode::Pack,EDelveMode::Solo})
+    for(auto Weapon:Weapons)
+    {
+        D.Reset(Mode,Weapon);D.Play(Go,1.f/30);
+        bool Bounded=true;
+        int32 Contacts=0,Last=0,Swings=0,Spells=0,Parries=0;
+        for(int32 I=0;I<1350&&V.Phase!=EDelvePhase::Won&&V.Phase!=EDelvePhase::Fallen;++I)
+        {
+            D.Play(D.Pilot(false),1.f/30);
+            auto Safe=[&](const FYardFighter& Body,float Radius)
+            {
+                const auto P=DelveGround::Constrain(V.Centre,Body.Feet,Radius);
+                return Body.Feet.Equals(P,.02)&&Body.HP>=0&&Body.HP<=Body.Stats.HP&&
+                    Body.Stamina>=0&&Body.Mana>=0&&Body.Stamina<=Body.Stats.Stamina&&Body.Mana<=Body.Stats.Mana;
+            };
+            Bounded&=Safe(H,HeroSize);
+            for(const auto& E:D.Foes)Bounded&=Safe(E.Body,E.Info.Radius);
+            for(const auto& P:V.Pulses)if(P.Serial>Last)
+            {
+                Last=P.Serial;
+                Contacts+=!P.Actor&&(P.Kind=="hit"||P.Kind=="crit"||P.Kind=="guard");
+                Swings+=!P.Actor&&(P.Kind=="swing"||P.Kind=="shot");
+                Spells+=!P.Actor&&P.Kind=="cast";
+                Parries+=P.Kind=="parry";
+            }
+        }
+        ++Runs;Won+=V.Phase==EDelvePhase::Won;
+        const auto Id=Weapon.ToString();
+        const auto Trial=FString::Printf(TEXT("mode=%d weapon=%s"),int32(Mode),*Id);
+        Expect(Bounded&&V.Damage>0&&Contacts&&Swings&&V.Kills+V.Alive==D.Foes.Num(),Trial);
+        Report+=FString::Printf(TEXT("vault run %s phase=%d hp=%.0f time=%.2f damage=%.0f hits=%d kills=%d chain=%d parries=%d attacks=%d casts=%d\n"),
+            *Trial,int32(V.Phase),H.HP,V.Elapsed,V.Damage,Contacts,V.Kills,V.BestCombo,Parries,Swings,Spells);
+    }
+    Report+=FString::Printf(TEXT("Bell Vault checks=%d pass=%d live=%d won=%d\n"),Count,int32(Pass),Runs,Won);
     return Pass;
 }
