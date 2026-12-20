@@ -4,6 +4,7 @@
 #include "Wool.h"
 #include "QuayDay.h"
 #include "FishPack.h"
+#include "StreetMotion.h"
 #include "Passers.generated.h"
 
 class UPoseableMeshComponent;
@@ -93,6 +94,7 @@ struct FNeighbour
     FVector Offset=FVector::ZeroVector;
     FVector Detour=FVector::ZeroVector;
     FHousehold Home;
+    FStreetMotion StreetMotion;
     TArray<FVector> Course;
     TArray<float> Wait;
     TArray<float> Margins;

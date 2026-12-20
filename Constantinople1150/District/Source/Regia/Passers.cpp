@@ -144,6 +144,11 @@ bool APassers::Decode()
         }
     }
     if(!Reader.AtEnd()||Reader.IsError()||(Token>=115076&&!HasVisitor()))return false;
+    if(HasVisitor())
+    {
+        const int32 I=Traveller.Costume;
+        Traveller.StreetMotion.Bind(Models[I]->GetRefSkeleton(),Rigs[I].Idle.Frames,.375f);
+    }
     const bool HasPack=Donkey.Bind(Models);
     bool HasDriver=false;
     FMemoryReader Map(Visits);
@@ -239,6 +244,12 @@ bool APassers::Decode()
             if(Buyer==INDEX_NONE)Buyer=I;
             N.WorkStation=4;
         }
+        const auto& Rig=Rigs[N.Costume];
+        // Standard walking adults only. Keep seats, hand props, the market,
+        // performances and authored worker cycles exactly as packed.
+        if(N.Part==EStreetRole::Standard&&!N.bSeated&&!N.Voice&&N.Expression==0&&
+           Rig.Joints==65&&Rig.Job==EStreetJob::None&&Rig.Occupation==EQuayTrade::None)
+            N.StreetMotion.Bind(Models[N.Costume]->GetRefSkeleton(),Rig.Idle.Frames,N.Rest+.173f*N.Walk);
         N.InitialHeading=N.Heading;
         N.Facing=FRotator(0.,N.Heading,0.).Vector();
         N.Next=1%Stops;
@@ -429,6 +440,14 @@ void APassers::Pose(FNeighbour& N,float Distance)
         if(I==Rig.BasketLoad&&!N.bLoaded)Local.SetScale3D(FVector3f(.0001f));
         Body->BoneSpaceTransforms[I]=FTransform(Local);
     }
+    if(!bStudy&&N.StreetMotion.Ready()&&!N.bTorchBearer&&!N.bExtended&&Distance<1190.f)
+    {
+        const float Weight=(1.f-FMath::SmoothStep(620.f,1190.f,Distance))*
+            (1.f-FMath::SmoothStep(.01f,.61f,H.Blend));
+        N.StreetMotion.Pose(Body->BoneSpaceTransforms,Body->GetComponentTransform(),Time,N.Heading,
+                            N.Walk,Alpha,0.f,Weight);
+    }
+    else N.StreetMotion.Reset();
     if(N.bTorchBearer)
     {
         const auto* Mode=GetWorld()->GetAuthGameMode<ADistrictMode>();
