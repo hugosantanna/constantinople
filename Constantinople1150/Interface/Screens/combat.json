@@ -346,6 +346,23 @@
     "frame": 235
   },
   {
+    "id": "vault-bed",
+    "title": "Rest after the descent",
+    "pt": "Descanso após a descida",
+    "purpose": "Use the loft for rest while keeping the porch interaction distinct.",
+    "open": "From the loft facing the stairs, move back and left to the bed. Read the next weekday, then use E or gamepad A.",
+    "check": "The bed prompt replaces the grove shortcut. A morning passes once, the prompt shows the following day and no combat screen opens.",
+    "sources": [
+      "DelveDoor.cpp",
+      "DistrictMode.cpp",
+      "LivingSky.cpp",
+      "CityWeek.h",
+      "ManganaSite.inl"
+    ],
+    "shot": "TestVaultDoor",
+    "frame": 270
+  },
+  {
     "id": "combat-training",
     "title": "Duel setup",
     "pt": "Configuração do duelo",

@@ -523,7 +523,7 @@ void ADistrictHUD::DayName(const FLivingSky& Clock,float X,float MidY,float Heig
 void ADistrictHUD::WeekStrip(const FLivingSky& Clock,float X,float MidY,float Height,float Width,float Alpha)
 {
     auto* Face=GEngine->GetMediumFont();
-    const float Step=Width/RegiaWeek::Count;
+    const float Step=Width/float(RegiaWeek::Count);
     const int32 Today=(Clock.Week.Day+RegiaWeek::Count-RegiaWeek::Monday)%RegiaWeek::Count;
     for(int32 I=0;I<RegiaWeek::Count;++I)
     {

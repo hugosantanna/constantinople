@@ -43,7 +43,9 @@ if($VaultWeapon -and $Shot -notin 'Vault','VaultSolo','VaultPack'){throw 'Select
 if($Shot -eq 'TestVault'){$Frames=1080}
 if($Shot -eq 'TestVaultDoor'){
     if(!$FirstHill -or $Clean){throw 'Use TestVaultDoor on First Hill with the HUD visible.'}
-    $Frames=240
+    # Preserve short doorway takes when explicitly requested. The normal
+    # journey also walks to bed and tests both bindings after returning.
+    if($Frames -ne 240){$Frames=360}
 }
 if($vault -and $Frames -eq 1){$Frames=840}
 if($vault -and ($Frames -lt 120 -or $Frames -gt 3600)){throw 'Vault films require 120 to 3600 frames.'}
@@ -258,7 +260,9 @@ if($Shot -eq 'Check'){
     if($Shot -eq 'TestVaultDoor'){
         $proof=Get-Content -LiteralPath "$dest/result.txt" -Encoding UTF8
         $milestones=@($proof|ForEach-Object {if($_ -match '^PASS (\d+) door '){$Matches[1]}})
-        if(($milestones -join ',') -ne '0,19,78,85,101,110,124,158,168,180,191,202,235'){
+        $expected='0,19,78,85,101,110,124,158,168,180,191,202,235'
+        if($Frames -eq 360){$expected+=',270,280,310,350'}
+        if(($milestones -join ',') -ne $expected){
             throw 'Check the live descent, controller, spell, pause and return in result.txt.'
         }
     }

@@ -87,6 +87,10 @@
       {
         "screen": "vault-return",
         "action": "Leave the vault with B. Use Y again to return to the previous spot, or press R for home."
+      },
+      {
+        "screen": "vault-bed",
+        "action": "From the loft facing the stairs, move back and left to the bed. Read the next weekday, then use E or gamepad A."
       }
     ]
   },
