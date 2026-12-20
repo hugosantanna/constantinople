@@ -226,11 +226,11 @@ def grille(p,g,foot,h,r,y,d,rows,cols):
     for i in range(1,cols):
         x=inner*(2*i/cols-1)
         hi=h+sqrt(max(0.,inner**2-x*x))+.012
-        # Only the two outer posts of the apse fall short at their
-        # inboard edge. Bed the full chamfer of each end into the arch.
+        # At the inboard edge the arch rises fastest over the outer
+        # posts. Seat the entire 5 mm bevel with 1 mm of bearing.
         edge=max(0.,abs(x)-bar*.5)
         crown=h+sqrt((r-.075)**2-edge**2)
-        if hi<crown:hi=crown+.006
+        hi=max(hi,crown+.006)
         a.box('MarbleCut',x,0.,.025,bar,d*.78,hi-.025,.005,c=.952)
     # Return the bevel into the splayed reveal at each end.
     a.box('MarbleCut',0.,0.,0.,2*(r+.009),d,sill,.008,c=.874)
