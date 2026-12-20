@@ -30,6 +30,16 @@ After the main openings were clear, matching Unreal views and closer geometry ch
 
 The repeatable check casts 111,348 rays through seven large grilles from both sides, including the joint with the arch. It also checks 6,480 samples at the twelve outlets, first on the corner meshes, then with the adjoining roofs in place. The outlet check covers materials and placement. Water flow through the outlets is untested.
 
+### Marble frames in the high windows
+
+The 35 conch lights use two different marble finishes. At the bottom corners, the upright used to occupy the same plane as the sill. Moving a camera by 3.7 mm could change the length of a bright streak on the sill. The uprights now bear on the bevel. The sill extends 9 mm into each side of the reveal.
+
+The upper two rows used the width of the arch at the middle of each bar. That left the bottom corners of 140 bar ends unsupported. Each new end reaches into the curve at its widest edge. The crossbars sit behind the posts by about 3 mm on both faces. The posts reach into the arch across the full width of their bevels. These are construction choices for the model (**D/E**). The openings and the planes of the glass remain fixed.
+
+[The grille check](../District/Tools/sophia_trim.py) projects the actual triangles into each window plane. It compares parallel marble faces for a depth difference under 1 mm over more than 0.05 mm². It also looks for holes larger than 0.05 mm² across 810 contacts, allowing 25 microns along the boundary for export rounding. The previous 1 mm inset missed 60 triangular notches at post tips.
+
+For a visual repeat, use the **Grilles** route below. Compare **HighFoot0** and **HighFoot1** for the sill, **CornerRightEnd** and **CornerInnerEnd** from opposite sides of a bar and **ApseFace0** through **ApseFace4** for shimmer at a crossing. These are close inspection views from flight.
+
 ## Southwest baptistery
 
 The square shell, octagonal interior, rectangular east apse, two-storey north porch and the adjoining return draw on [Dark and Kostenec, fig. 4 and their porch survey](https://www.byzantium.ac.uk/wp-content/uploads/2018/06/BBBS-2011.pdf#page=64) (**A/B** for the surviving plan). The authors distinguish this building from the Great Baptistery north of the church. They describe the upper porch as inaccessible. Its exact appearance and use in 1150 are uncertain.
@@ -91,6 +101,7 @@ $review = @{
 }
 ./District/Tools/PackagedTest.ps1 @review -Label ApseReview -Route SophiaRoof -RouteFolder Checks/Sophia/Details
 ./District/Tools/PackagedTest.ps1 @review -Label CourtReview -Route SophiaRoof -RouteFolder Checks/Sophia/Court
+./District/Tools/PackagedTest.ps1 @review -Label GrillesReview -Route SophiaRoof -RouteFolder Checks/Sophia/Grilles
 foreach ($side in 'North','South') {
     ./District/Tools/PackagedTest.ps1 @review -Label "Aisle$side" -Route EastPorches -RouteFolder "Checks/Sophia/$side"
 }

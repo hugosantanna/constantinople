@@ -129,6 +129,31 @@ def close_reviews():
     write('Court','SophiaRoof',[stop(label,x,y,z,pitch,yaw,wait,night=night)+[fov]
                                 for label,x,y,z,pitch,yaw,wait,night,fov in court])
 
+    # Inspect the two faces of the high marble grilles. The first
+    # two sill close-ups differ by 3.7 mm along the frame.
+    grilles=[
+        ('HighContext',32.603179,0.0,31.946999,-4.953269,180.0,2.0,54),
+        ('HighLower',31.244179,-0.1,31.182999,-5.395195,175.735278,1.65,59),
+        ('HighFoot0',30.475179,-0.375,31.024999,-14.322967,-163.909183,1.2,23),
+        ('HighFoot1',30.475179,-0.3787,31.024999,-14.346417,-164.251918,1.2,23),
+        ('HighFoot4',30.475179,-0.3898,31.024999,-14.414218,-165.28701,1.2,23),
+        ('HighCrown',30.765179,0.179,32.300998,6.865439,-168.268876,1.5,59),
+        ('HighRightEnd',30.345179,-0.244895,32.165998,19.670468,-163.253198,1.65,29),
+        ('CornerHead',29.117475,-21.556196,24.292001,12.21118,120.0,2.0,60),
+        ('CornerRightEnd',28.49327,-20.991665,24.423,19.670468,136.746803,1.65,29),
+        ('CornerInnerEnd',27.968492,-20.048724,24.372,18.26609,-73.250546,1.55,21),
+        ('CornerFoot0',28.457215,-21.162593,23.218,-14.203119,137.741075,1.2,23),
+        ('CornerInside',27.844478,-19.881301,23.369,-18.734326,-79.144796,1.5,29),
+        ('ApsePillar',44.7495,-0.203667,25.012722,17.076833,-160.8293,1.55,27),
+        ('ApseOtherPillar',43.5595,-0.126667,24.925722,20.283442,-21.952069,1.55,19),
+        ('ApseFace0',44.5995,0.091,25.033666,14.999601,-166.70143,1.16,25),
+        ('ApseFace2',44.5995,0.08,25.033666,15.086425,-168.261429,1.16,25),
+        ('ApseFace4',44.5995,0.069,25.033666,15.163322,-169.839277,1.16,25),
+        ('ApseCrown',45.0765,0.179,25.121999,6.865439,-168.268876,1.5,59),
+    ]
+    write('Grilles','SophiaRoof',[stop(label,x,y,z,pitch,yaw,wait)+[fov]
+                                  for label,x,y,z,pitch,yaw,wait,fov in grilles])
+
     # Walk up to each lower east window from inside. Only the initial
     # placement warps. Each subsequent stop uses normal walking collision.
     for sign,side in [(-1,'North'),(1,'South')]:

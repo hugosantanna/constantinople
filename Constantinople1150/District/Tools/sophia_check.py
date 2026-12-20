@@ -712,6 +712,7 @@ def main():
     world=json.loads((folder/'world.json').read_bytes())
     # Both maps resolve existing church meshes from Art/Scene.
     sophia_trim.check(world)
+    sophia_trim.conch_bearings(world,glazing(world,'ConchLights'))
     test=Survey(world,folder)
     high(test)
     drum_joint(test)
