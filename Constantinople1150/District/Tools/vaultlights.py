@@ -214,21 +214,34 @@ def grille(p,g,foot,h,r,y,d,rows,cols):
     # Each light is shaped to its own chord and has a reveal on both sides.
     # The screen is a separate non-shadowing mesh, inset behind the bars.
     a=p.sub(0,y,foot)
+    # Let the jambs bear into the sill by the depth of its chamfer.
+    # Their bevels meet above the flat stone faces on both sides.
+    sill=.071
+    seat=sill-.008
     for s in (-1,1):
-        a.box('Proconnesian',s*(r-.038),0,0,.078,d,h+.006,.007,c=.908)
+        a.box('Proconnesian',s*(r-.038),0,seat,.078,d,h+.006-seat,.007,c=.908)
     a.arch('Proconnesian',0,0,h,r-.075,d,.077,n=20,c=.951)
     bar=.048 if cols>3 else .061
     inner=r-.071
     for i in range(1,cols):
         x=inner*(2*i/cols-1)
-        hi=h+sqrt(max(0.,inner**2-x*x))
-        a.box('MarbleCut',x,0.,.025,bar,d*.78,hi-.013,.005,c=.952)
-    a.box('MarbleCut',0.,0.,0.,2*r,d,.071,.008,c=.874)
+        hi=h+sqrt(max(0.,inner**2-x*x))+.012
+        # Only the two outer posts of the apse fall short at their
+        # inboard edge. Bed the full chamfer of each end into the arch.
+        edge=max(0.,abs(x)-bar*.5)
+        crown=h+sqrt((r-.075)**2-edge**2)
+        if hi<crown:hi=crown+.006
+        a.box('MarbleCut',x,0.,.025,bar,d*.78,hi-.025,.005,c=.952)
+    # Return the bevel into the splayed reveal at each end.
+    a.box('MarbleCut',0.,0.,0.,2*(r+.009),d,sill,.008,c=.874)
     for i in range(1,rows+1):
         a.box('MarbleCut',0.,.001,h*i/rows-bar*.5,inner*2.,d*.83,bar,.004,c=.942)
     for i in (1,2):
         rise=inner*i/3.
-        a.box('Proconnesian',0.,.003,h+rise-bar*.5,2*sqrt(inner**2-rise**2),d*.74,bar,.004,c=.927)
+        # Size the chord at the widest edge and centre its lesser
+        # thickness so the posts stand proud on both sides.
+        low=rise-bar*.5
+        a.box('Proconnesian',0.,0.,h+low,2*sqrt(inner**2-low**2),d*.74,bar,.004,c=.927)
     diffuser=a.sub(0,d*.5+.004,mesh=g)
     anchor=(0.,0.,h*.53)
     outline=[(-r,0.,0.),(r,0.,0.)]+[(r*cos(j*pi/20),0.,h+r*sin(j*pi/20)) for j in range(21)]
