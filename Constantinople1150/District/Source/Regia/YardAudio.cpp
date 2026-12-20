@@ -1289,7 +1289,7 @@ class FTake
         }
     }
 
-    void Wound(float At,float Span,float P,float Gain)
+    void Wound(float At,float Span,float P,float Gain,bool DampShell=false)
     {
         if(TargetVoice==EVoice::Keeper)
         {
@@ -1301,7 +1301,8 @@ class FTake
             Mane(At,.61f*Span,P,.151f,.64f*Gain);
             Roar(At,Span,P,.81f*Gain,true);
         }
-        else if(TargetVoice==EVoice::Sentinel)Shell(At,P,1.54f*Gain,.164f);
+        else if(TargetVoice==EVoice::Sentinel)
+            Shell(At,P,1.54f*Gain,DampShell?(Heavy?.069f:.086f):.164f);
         else if(TargetVoice==EVoice::Ferryman)Drown(At,Span,P,Gain,true);
         else if(TargetVoice==EVoice::Gryphon)Cry(At,Span,P,.78f*Gain,true);
         else if(TargetVoice==EVoice::Archer)
@@ -1391,14 +1392,123 @@ class FTake
         Weight(.618f*T,Pan+.059f,1.81f,1.12f);
     }
 
+    // Player melee contacts. A single voice carries the first edge,
+    // resistance and short wall returns. Strike still owns the victim.
+    void HandStrike(bool Plate,bool Hard)
+    {
+        const bool Edge=Stock.Shape==EFamily::Edge,Point=Stock.Shape==EFamily::Spear;
+        const bool Chop=Stock.Shape==EFamily::Axe,Blunt=Stock.Shape==EFamily::Mace;
+        const float Load=FMath::Sqrt(Stock.Weight)*(Heavy?1.23f:1.f);
+        const float Stop=(Heavy?.0132f:.0048f)*Vary(.18f);
+        const float Back=Pan+(Chop?-.123f:.102f);
+        const float Body=(Blunt?98.f:Point?194.f:Chop?142.f:170.f)*Vary(.092f)/Load;
+        const bool Hide=E.Material=="leather";
+        C.Peak*=.872f;
+        // Pressure against padding. The heavier weapon stays in contact
+        // longer while the first iron tick remains at the hit marker.
+        Rub(.0012f,.007f,853,Hard?8730:4410,Hard?.442f:.185f,Pan,.095f);
+        Rub(.002f,.024f,255,Blunt?1100:2450,.396f,Pan,.069f);
+        Ring(Stop,Body,.184f,.018f*Load,Pan,.0026f);
+        Ring(Stop+.001f,Body*1.83f,-.117f,.009f*Load,Back);
+        Rub(Stop,.051f*Load,64,731/Load,.797f,Pan,.065f);
+        Rub(Stop+.002f,.095f*Load,36,284,.889f,Back,.12f);
+
+        if(Edge)
+        {
+            // A glancing edge scrapes sideways and lifts off the surface.
+            const float Hz=Stock.Pitch*Vary(.062f);
+            const float Span=(Heavy?.136f:.073f)*Vary(.13f);
+            const float Lift=Pan-(Heavy?.33f:.21f);
+            Arc(.001f,Span,Hard?3230:2050,781,.178f,Pan,Lift,.112f);
+            Rub(.003f,Span,769,Hard?5890:3910,.159f,Back,.24f);
+            for(int32 I=0;I<5;++I)
+            {
+                constexpr float Mode[]={1.22f,1.286f,2.76f,4.91f,7.12f};
+                const float Amp=(Hard?.106f:.052f)*Vary(.23f)/(1.f+.15f*I);
+                Ring(.0025f,Hz*Mode[I],I%2?-Amp:Amp,(Hard?.052f:.019f)/(1.f+.18f*I),Pan);
+            }
+            if(Hard)Arc(.021f,Span,1289,3990,.137f,Pan,Lift,.57f);
+        }
+        else if(Point)
+        {
+            // A pin of iron, the shaft flex and cloth sliding back.
+            Rub(.001f,.017f,1810,7310,.439f,Pan,.092f);
+            Ring(.002f,1633*Vary(),Hard?.123f:.061f,.015f,Pan);
+            Ring(.008f,389*Vary(),-.112f,.023f,Back);
+            const float Pull=(Heavy?.124f:.073f)*Vary(.14f);
+            Arc(Pull,.072f,841,2470,.138f,Back,Pan-.11f,.34f);
+            Leather(Pull,.081f,Back,1.29f);
+        }
+        else if(Chop)
+        {
+            // A wedge bites, arrests and pulls the haft after it.
+            Rub(.002f,.032f,1130,4690,.323f,Pan,.11f);
+            Ring(.003f,768*Vary(),.137f,Hard?.03f:.013f,Pan);
+            const float Halt=Stop+(Heavy?.038f:.017f)*Vary();
+            Ring(Halt,323*Vary(),.134f,.014f,Back);
+            Rub(Halt,.042f,117,2950,.531f,Back,.036f);
+            Scatter(Halt,.051f,Back,.777f,Heavy?7:4,.51f);
+        }
+        else
+        {
+            // The mace first compresses the coat and then seats the head.
+            Ring(.004f,361*Vary(),.163f,.024f,Pan);
+            Ring(.004f,1284*Vary(),-.103f,.017f,Pan);
+            Rub(.002f,.047f,73,1981,.486f,Pan,.05f);
+            Rub(Stop+.016f,.098f*Load,38,475,.894f,Back,.113f);
+            Ring(Stop+.012f,117*Vary(),.127f,.018f,Back);
+            if(Heavy)Ring(.027f,678*Vary(),Hard?.123f:.048f,.022f,Back);
+        }
+
+        if(Hard)
+        {
+            // Stiff plates answer together. Loose links take up the slack.
+            Ring(.003f,(Plate?483:1131)*Vary(.114f),.141f,Plate?.039f:.012f,Pan);
+            Ring(.005f,(Plate?1395:2120)*Vary(.131f),-.112f,.015f,Back);
+        }
+        else
+        {
+            Ring(Stop+.004f,486*Vary(.16f),.103f,.006f,Back);
+            Leather(Stop,Hide?.11f:.089f,Back,Hide?.93f:.64f);
+        }
+        // The teeth of an edge catch rings or seams in quick succession.
+        // On a softer target, hear a duller fracture beneath the cloth.
+        const int32 N=(Hard?(Plate?6:10):4)+(Heavy?2:0);
+        const float Span=(Hard?(Plate?.063f:.139f):Hide?.086f:.048f)*Load;
+        for(int32 I=0;I<N;++I)
+        {
+            const float T=(I+.42f*Rand())/N;
+            const float At=Stop+Span*T*T,P=Back-.243f*T;
+            const float Hz=(Hard?(Plate?1760.f:2670.f):Hide?804.f:593.f)*Vary(.38f);
+            const float Gain=Vary(.29f)*(1.f-.62f*T)*(Hard?.92f:Hide?.77f:.66f);
+            Ring(At,Hz,.094f*Gain,Hard?.021f:.0038f,P,.00024f);
+            Rub(At,.009f*Vary(.33f),Hz*.38f,Hz*2.93f,.25f*Gain,P,.069f);
+        }
+        if(Heavy)Rub(.028f,.125f,81,723,.418f,Pan,.126f);
+
+        const int32 A=Frame(.0263f),B=Frame(.0377f),End=FMath::Min(Frame(.31f),Left.Num());
+        float L=0.f,R=0.f;
+        for(int32 I=A;I<End;++I)
+        {
+            L+=.38f*(Right[I-A]+(I>=B?.46f*Left[I-B]:0.f)-L);
+            R+=.41f*((I>=B?Left[I-B]:0.f)-.41f*Right[I-A]-R);
+            Left[I]+=.191f*L;
+            Right[I]+=.196f*R;
+        }
+    }
+
     void Strike()
     {
         const bool Arrow=IsArrow();
         const bool Plate=E.Material=="plate",Hard=Plate||E.Material=="mail";
         const bool Ground=E.Material=="stone"||E.Material=="wood";
         const float Mass=(Heavy||E.Critical)?Stock.Weight*1.28f:Stock.Weight;
-        Weight(.002f,Pan,Mass,Arrow?.7f:1.f);
-        if(Hard)
+        const bool Hand=E.Actor==0&&E.Creature.IsNone()&&E.Spell.IsNone()&&!Ground&&
+            (E.Action=="light"||E.Action=="heavy")&&
+            (E.Weapon=="sword"||E.Weapon=="longsword"||E.Weapon=="axe"||E.Weapon=="spear"||E.Weapon=="mace");
+        if(Hand)HandStrike(Plate,Hard);
+        else Weight(.002f,Pan,Mass,Arrow?.7f:1.f);
+        if(Hard&&!Hand)
         {
             const float Note=Vary(.037f)*(Plate?412.f:792.f);
             constexpr float Ratios[]={1.f,1.39f,2.71f,3.89f,5.46f,8.4f};
@@ -1413,7 +1523,7 @@ class FTake
             Ring(.002f,E.Material=="stone"?1068.f:346.f,.196f,.03f,Pan);
         }
         else if(TargetVoice!=EVoice::Person)
-            Wound(.017f,Heavy||E.Critical?.38f:.241f,Pan,Heavy?.98f:.76f);
+            Wound(.017f,Heavy||E.Critical?.38f:.241f,Pan,Heavy?.98f:.76f,Hand);
         else
         {
             Breath(.026f,E.Critical||Heavy?.34f:.22f,Pan,E.Target,Hard?.33f:.53f,true);
@@ -1428,7 +1538,7 @@ class FTake
             Arc(.006f,.194f,239,170,.087f,Pan,Pan+.05f,.061f,false);
             Rub(.005f,.034f,1260,6100,.278f,Pan);
         }
-        else
+        else if(!Hand)
         {
             Resonance(.003f,Pan,Hard||Ground?.137f:.076f,Hard||Ground?.84f:.28f);
             if(Stock.Shape==EFamily::Edge||Stock.Shape==EFamily::Spear||Stock.Shape==EFamily::Axe)
