@@ -27,7 +27,7 @@ Hugo will concentrate on the historical city, monuments, streets, civilian life,
 
 Leave the cousin, mandatory bakery jobs, smuggling, prison escape, imperial intervention, elaborate classes and branching storyline out of this route. Preserve [The Blue Knot](TheBlueKnot.md) and [The Bell Below](BellBelow.md) separately with their saves and reuse the mechanics that fit.
 
-[The Vines Lane house](ManganaHome.md) occupies the 9.48 × 6.46 m footprint on Cypress plot 308. Use the stable identifier `ManganaHome` for interactions. Keep resident saves independent of the two archived campaigns.
+[The Vines Lane house](ManganaHome.md) faces Vines Lane on a refitted 9.48 × 6.46 m court plot. Plots 309 and 308 are now occupied houses between the shop and the cypresses. Use the stable identifier `ManganaHome` for interactions. Keep resident saves independent of the two archived campaigns.
 
 ---
 

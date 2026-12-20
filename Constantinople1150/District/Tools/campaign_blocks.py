@@ -168,6 +168,9 @@ def plan(world,areas,old):
         for x in (308.,315.,321.):
             if try_plot(DYES,x,y+rng.uniform(-1.6,1.6),90.):
                 break
+    # Refit only the surveyed court plot after the seeded street layout is complete.
+    from mangana_home import reserve
+    reserve(lots,restricted)
     for home in lots:
         assert not occupied.intersects(home.envelope)
         assert not streets.intersects(home.envelope)

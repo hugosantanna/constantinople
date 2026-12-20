@@ -1,12 +1,19 @@
 """A fictional Vines Lane household in the First Hill overlay. All units are metres."""
-from math import dist
+from math import atan2, degrees, dist
+
+from shapely.geometry import Polygon
 
 import stonework as sw
+from campaign_lanes import VINES
+from district_land import ground_z
 from house import hardware, hipped_roof
 from mason import Frame
 
-CENTRE = (238.6864566, -52.5850988)
-FLOOR = .16
+CENTRE = (264., -42.7)
+PREVIOUS = (263.09, -36.31)
+NEIGHBOURS = ((251.9185883, -46.9399386), (238.6864566, -52.5850988))
+FLOOR = .324
+STEPS = ((3.91, -.112), (4.451, -.235))
 UP = 3.2
 EAVES = 6.32
 DOOR = 2.34
@@ -19,12 +26,32 @@ BED = (3.44, 1.49, UP)
 CHEST = (1.05, 2.42, UP)
 
 
+def surveyed(lots,centre):
+    homes=[h for h in lots if dist((h.x,h.y),centre)<.01]
+    if len(homes)!=1 or homes[0].ward!='Cypress' or not homes[0].front:
+        raise ValueError(f'Re-survey Vines Lane at {centre}')
+    return homes[0]
+
+
+def reserve(lots,restricted):
+    # Turn one court frontage toward Vines. Preserve both adjacent homes and
+    # prevent a later street revision from quietly shifting the player's house.
+    h=surveyed(lots,PREVIOUS)
+    assert (h.kind,h.levels)==(3,1)
+    (ax,ay),(bx,by)=VINES[3:5]
+    h.angle=180.+degrees(atan2(by-ay,bx-ax))
+    h.x,h.y=CENTRE
+    h.kind,h.levels,h.w,h.d=5,2,9.48/9.,6.46/7.
+    f=h.frame()
+    h.z=float(ground_z(*f.pt(DOOR,3.95,0.)[:2]))+.009
+    h.envelope=Polygon([f.pt(x,y,0.)[:2] for x,y in
+                        ((-5.64,-3.9),(5.64,-3.9),(5.64,4.93),(-5.64,4.93))])
+    assert not restricted.intersects(h.envelope)
+    assert all(o is h or not h.envelope.intersects(o.envelope) for o in lots)
+
+
 def site(lots):
-    # Fail on a moved or renumbered street. Never take the next free plot.
-    homes=[h for h in lots if dist((h.x,h.y),CENTRE)<.01]
-    if len(homes)!=1:
-        raise ValueError('Re-survey the Vines Lane house')
-    h=homes[0]
+    h=surveyed(lots,CENTRE)
     if not (h.ward=='Cypress' and h.front and h.kind==5 and h.levels==2
             and abs(h.w*9.-9.48)<.02 and abs(h.d*7.-6.46)<.02):
         raise ValueError('Unexpected house frontage')
@@ -118,8 +145,13 @@ def shell(p,q):
         q.sub(x,3.349,0.,90.-s*11.).box('Collision',.424,0,0,.86,.122,2.45)
     p.slab('Bedrock',DOOR,3.241,.014,2.19,.824,.217,.012,c=.97)
     q.slab('Collision',DOOR,3.241,.014,2.19,.824,.217)
-    p.slab('Limestone',DOOR,3.908,-.067,2.327,.589,.205,.019,c=.85)
-    q.slab('Collision',DOOR,3.908,-.067,2.327,.589,.205)
+    for y,z in STEPS:
+        p.slab('Limestone',DOOR,y,z,2.327,.568,.382,.014,c=.85)
+        q.slab('Collision',DOOR,y,z,2.327,.568,.382)
+    # The bread trestle stands over the downhill end of the terrace.
+    block(p,q,'Rubble',-1.442,3.688,-1.345,3.907,.934,1.079)
+    p.slab('Limestone',-1.442,3.69,-.119,3.99,.98,.153,.013,c=.79)
+    q.slab('Collision',-1.442,3.69,-.119,3.99,.98,.153)
 
 
 def stair(p,q):
@@ -165,6 +197,25 @@ def stair(p,q):
     p.profile('Cedar',[(FOOT,0.),(LANDING,UP),(LANDING,0.)],-1.294,.124,c=.704)
 
 
+def neighbours(street):
+    from quarters_plan import DOORS
+    doors=[]
+    for centre,model,side in zip(NEIGHBOURS,('Gardener','Widow'),(1.,-1.),strict=True):
+        h=surveyed(street.lots,centre)
+        f=h.frame(street.shell.mesh)
+        u=DOORS[h.kind]*h.w
+        x,y,_=f.pt(u+.82*side,4.56*h.d+1.08,0.)
+        pt=(x,y,float(ground_z(x,y))+.016)
+        street.add(h.ward,'neighbour',model,[pt],h.angle+90.+side*27.,sun=True)
+        # A warm oil dish on a small shelf marks each occupied house at dusk.
+        lamp=f.sub(u+1.36*side,3.5*h.d,1.82)
+        lamp.slab('Wood',0.,.135,0.,.354,.373,.063,.005,c=.76)
+        lamp.instance('LampDish',0.,.176,.002,0.,.814,33.)
+        sw.lamp(lamp.pt(0.,.407,.247),'Oil',48,321,2210)
+        doors.append(dict(door=h.record()['door'],at=pt,model=model))
+    return doors
+
+
 def build(home,street):
     p=home.frame(sw.Piece('FH_ManganaHome')).sub(z=FLOOR)
     q=home.frame(sw.Piece('FH_ManganaHomeBody','Proxy')).sub(z=FLOOR)
@@ -173,10 +224,11 @@ def build(home,street):
     p.mesh.save()
     from home_shop import fit
     r=home.frame(sw.Piece('FH_ManganaFittings',df=False)).sub(z=FLOOR)
+    doors=neighbours(street)
     friends=fit(r,q,street)
     r.mesh.save()
     q.mesh.save()
-    data=dict(id='ManganaHome',floor=p.pt(0,0,0),yaw=p.a,spawn=p.pt(*START),look=p.a+157,
+    data=dict(id='ManganaHome',floor=p.pt(0,0,0),yaw=p.a,spawn=p.pt(*START),look=p.a-203.,neighbours=doors,
               chest=p.pt(*CHEST),bed=p.pt(*BED),exit=p.pt(DOOR,3.24,.014),friends=friends)
     sw.emit(sw.OUT/'Campaign'/'ManganaHome.json',data)
     from home_walk import checks
