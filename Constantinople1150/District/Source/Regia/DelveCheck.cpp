@@ -250,6 +250,9 @@ bool FDelve::Verify(FString& Report)
         Expect(V.Focus==2&&D.PoseTarget==(Early?2:1),TEXT("the wrist accepts only an early change of target"));
         for(int32 I=0;I<90&&!H.Action.Fired;++I)PointAt(1,false);
         const int32 HitIndex=Early||Fled?1:0;
+        const auto* Lead=V.Pulses.FindByPredicate([&](const FDelvePulse& P){return P.Serial==V.Footwork.LeadPulse;});
+        Expect(Lead&&Lead->Actor==0&&Lead->Target==HitIndex+1&&(Lead->Kind=="hit"||Lead->Kind=="crit")&&
+            !Lead->CatchPoint.IsSet()&&!Lead->StopLocal.IsSet(),TEXT("the leading strike identifies one event without inventing a pose"));
         Expect(D.PoseTarget==HitIndex+1&&V.Combo==1&&
             D.Foes[HitIndex].Body.HP<D.Foes[HitIndex].Body.Stats.HP&&
             D.Foes[1-HitIndex].Body.HP==D.Foes[1-HitIndex].Body.Stats.HP,

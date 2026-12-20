@@ -49,6 +49,51 @@ static FStroke StrikeArc(const FStroke& Load,const FStroke& Contact,const FStrok
     return S;
 }
 
+// Use the pose the opponent is showing now. A sword crosses the near
+// surface of the chest on the way through. A mace or axe needs the head
+// of the weapon there. Pull the hand back in a clinch, never grow the
+// weapon to account for reach allowed by the damage sector.
+static void SeatEdge(FStroke& Bind,const FYardFigure& Figure,const FYardFighter& F,bool Reverse,bool Drop)
+{
+    const auto& Goal=Figure.StrikeSeat;
+    if(Goal.Y<17.||Goal.Z<34.||Goal.Z>231.)return;
+    const auto Id=F.Weapon();
+    const bool Axe=Id=="axe",Mace=Id=="mace",Spear=Id=="spear",Long=YardForge::TwoHands(Id);
+    const double Low=1.-Ramp(Goal.Z,88.,119.);
+    const double Reach=FMath::Clamp(Goal.Y,43.,205.);
+    const double Tight=1.-Ramp(Reach,73.,121.);
+    const double Side=Reverse&&!Drop?1.:-1.;
+    const double Limit=FMath::Min(65.,Reach*.5);
+    const double X0=FMath::Clamp(Goal.X,-Limit,Limit);
+    const double Z0=FMath::Clamp(Goal.Z,74.,158.);
+    const double Face=Spear?0.:Drop?4.:7.;
+    const double Hand=Long?(Spear?44.:43.):Axe||Mace?62.:47.;
+    const double Lateral=Long?FMath::Lerp(-8.,-3.,Tight):FMath::Lerp(-25.,-17.,Tight);
+    const double Forward=FMath::Clamp(Reach-Hand,Long?38.:26.,Spear?72.:Long?68.:Axe||Mace?78.:65.);
+    const double Z0Grip=FMath::Clamp(Z0+(Drop?10.:Spear?0.:-5.)+18.*Low,99.,Drop?147.:136.);
+    FVector Grip(Lateral+.19*X0,Forward,Z0Grip);
+    // An axe has an offset edge. Its beard and the hand rotate together.
+    const FVector Target(X0+Side*Face,Reach-4.,Z0+(Drop?2.:-1.));
+    const double U=Ramp(Goal.Y,17.,51.)*(1.-Ramp(FMath::Abs(Goal.X)-Limit,0.,40.));
+    const auto SetAxis=[&](FVector Aim)
+    {
+        Aim.Y=FMath::Max(14.,Aim.Y);
+        Bind.Bearing=FMath::Clamp(FMath::Atan2(Aim.X,Aim.Y)/Rad,-62.,62.);
+        Bind.Pitch=FMath::Clamp(FMath::Atan2(Aim.Z,Aim.Size2D())/Rad,-49.,34.);
+    };
+    const auto Original=Bind;
+    SetAxis(Target-Grip);
+    if(Axe)
+    {
+        const auto Pose=Z(-Bind.Bearing)*X(Bind.Pitch-90.)*Z(Bind.Roll-(F.Action.Kind=="heavy"?14.:36.));
+        const auto FaceOffset=Pose.GetAxisY()*19.;
+        Grip=Grip-FaceOffset*.32;
+        SetAxis(Target-Grip-FaceOffset);
+    }
+    Bind.Grip=Grip;
+    Bind=Mix(Original,Bind,U);
+}
+
 // The solver above supplies the target height and reach. Keep that
 // bind and fit the neighbouring poses around it in the contact clock.
 static void VaultCuts(FActing& P,const FYardFigure& Figure,const FYardFighter& F,double Before,double After)
@@ -97,6 +142,7 @@ static void VaultCuts(FActing& P,const FYardFigure& Figure,const FYardFighter& F
         Bind.Bearing+=Linked?8.:4.;
         Bind.Grip.X+=1.9;
     }
+    SeatEdge(Bind,Figure,F,Reverse,Drop);
     FStroke Load=Home,Follow=Home;
     if(Spear)
     {
@@ -187,6 +233,8 @@ static void VaultCuts(FActing& P,const FYardFigure& Figure,const FYardFighter& F
     FVector WeightShift=Body.Hips;
     WeightShift.X=Cross*(WeightShift.X+.31*Body.Shift)+Side*(-2.1*LoadLeg+3.6*Carry);
     WeightShift.Y+=-(2.4+2.9*Mass)*LoadLeg+(4.4+1.5*Mass+2.1*Point)*Drive+2.1*Carry-4.6*Check;
+    const double Lunge=(Axe||Mace)?Drive*Ramp(Figure.StrikeSeat.Y,108.,146.):0.;
+    WeightShift.Y+=Lunge*5.;
     WeightShift.Z-=Mass*(4.1*LoadLeg+2.2*Drive+5.8*Carry)+Depth*Drive-1.4*Spring;
     S.Hips+=(WeightShift-S.Hips)*Weight;
     // The pelvis leads, the ribs continue across the bind and the wrist
@@ -195,7 +243,7 @@ static void VaultCuts(FActing& P,const FYardFigure& Figure,const FYardFighter& F
         Spear?Body.Twist*.48+19.*LoadLeg-19.*Drive-7.*Carry:
         Body.Twist*.98+Side*(5.*LoadLeg-6.*Carry);
     const double Lean=FMath::Clamp(Body.Lean*(Drop?.68:.32)+4.-5.*LoadLeg+
-        (Low?10.:5.)*Drive+4.4*Carry+5.*Point*Drive-8.*Check,-6.,29.);
+        (Low?10.:5.)*Drive+4.4*Carry+5.*Point*Drive+3.*Lunge-8.*Check,-6.,29.);
     S.Yaw+=(Twist+Side*9.*Check-S.Yaw)*Weight;
     S.Lean+=(Lean-S.Lean)*Weight;
     const double Hip=Body.Pivot*.86+Side*(4.*LoadLeg-9.*Drive-3.*Carry);

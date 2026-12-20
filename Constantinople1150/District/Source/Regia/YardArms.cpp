@@ -335,7 +335,7 @@ void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fig
     }
 }
 
-void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt)
+void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt,const FVector& StrikeSeat)
 {
     if(!Game.Active()){Release();return;}
     if(Home.Get()!=&Cast)
@@ -387,6 +387,7 @@ void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt)
         if(!Start(Cast,Figure,Fighter))continue;
         auto* Body=Figure.Body.Get();
         Figure.VaultPlayer=Side==0&&Game.Vault.IsValid();
+        Figure.StrikeSeat=Figure.VaultPlayer?StrikeSeat:FVector::ZeroVector;
         Figure.Footwork=Figure.VaultPlayer?Game.Vault->Read().Footwork:FDelveStride{};
         const double Facing=Figure.VaultPlayer?Figure.Footwork.Turn.Facing:Fighter.Yaw;
         const FTransform Carrier(FRotator(0.,Facing-90.,0.),Fighter.Feet);

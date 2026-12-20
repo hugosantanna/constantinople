@@ -188,6 +188,9 @@ struct FSolve
     UPoseableMeshComponent& Mesh;
     bool Larger;
     double Scale;
+    double Working=0.;
+    FTransform PreviousAnkle[2]{};
+    double MaxAdvance=-1.,CatchUp=0.;
 
     int32 Id(FName Name)const{return Bones.FindBoneIndex(Name);}
     FTransform& Local(int32 J){return Mesh.BoneSpaceTransforms[J];}
@@ -267,7 +270,16 @@ struct FSolve
         const FTransform Hand=Contact(Left).Inverse()*FTransform(Grip.Turn,Grip.At);
         const double Span=Rest(Wrist).GetTranslation().Size()+Rest(Lower).GetTranslation().Size()-.092;
         const FVector Delta=Hand.GetLocation()-Start;
-        return Delta.GetClampedToMaxSize(Span)-Delta;
+        if(Working<=0.)return Delta.GetClampedToMaxSize(Span)-Delta;
+        // A weapon in motion needs room to bend in both directions.
+        // Convert elbow flexion to a shoulder-to-wrist interval before
+        // seating either hand, keeping the shared shaft rigid.
+        const double A=Rest(Lower).GetTranslation().Size(),B=Rest(Wrist).GetTranslation().Size();
+        const double Far=FMath::Sqrt(A*A+B*B+2.*A*B*FMath::Cos(21.*Rad));
+        const double Near=FMath::Sqrt(A*A+B*B+2.*A*B*FMath::Cos(144.*Rad));
+        const double Reach=FMath::Clamp(Delta.Size(),FMath::Lerp(FMath::Abs(A-B)+.12,Near,Working),
+            FMath::Lerp(Span,Far,Working));
+        return Delta.GetSafeNormal(1.e-9,FVector::RightVector)*Reach-Delta;
     }
     FTransform Arm(FGrip Grip,bool Left,bool LooseString,double Pull=0.)
     {
@@ -338,6 +350,30 @@ struct FSolve
             Ankle.Z+=4.2*Ramp(Drift.Size2D(),8.,21.)*Fix;
             Ankle.X=G*FMath::Max(5.,Ankle.X*G);
         }
+    }
+    // Walking and striking use different step lengths. Take the last
+    // displayed feet as a starting point when these phases meet, and
+    // finish the change well before a hit or projectile release.
+    void ContinueStep(const FYardFigure& Figure,const FYardFighter& F,float Dt)
+    {
+        if(!Figure.VaultPlayer||F.Menu||Figure.Seek||Figure.Turned||F.HP<=0.f||
+           Figure.Walk<=0.f||Figure.PreviousTime<0.||Figure.GuardImpact>=0.||Figure.BladeImpact>=0.||
+           (F.Feet-Figure.PreviousFooting).SizeSquared2D()>100.*100.)return;
+        const auto& A=F.Action;
+        const bool Walking=A.Kind=="idle"&&Figure.Footwork.Beat==INDEX_NONE;
+        const double Time=FMath::Clamp(double(Dt),0.,.08);
+        if(!Walking)
+        {
+            if((A.Kind!="light"&&A.Kind!="heavy"&&A.Kind!="cast")||A.Fired||
+                (Figure.PreviousStrike!="idle"&&
+                 (Figure.PreviousStrike!=A.Kind||Figure.PreviousTime>A.Elapsed)))return;
+            const double Left=FMath::Min(.142,.75*A.Contact)-A.Elapsed;
+            if(Left<=0.)return;
+            CatchUp=FMath::Min(1.,Time/Left);
+        }
+        MaxAdvance=Time*(Walking?840.:FMath::Lerp(370.,830.,Ramp(A.Elapsed,0.,.052)));
+        PreviousAnkle[0]=Current(Id("foot_l"));
+        PreviousAnkle[1]=Current(Id("foot_r"));
     }
     void Legs(FYardFigure& Figure,const FYardFighter& Fighter,double Down,const FFooting& Step)
     {
@@ -415,6 +451,19 @@ struct FSolve
                 Turn+=Offset;
             }
             if(Fighter.Action.Kind=="dodge")FSlip(Fighter,Mesh.GetComponentTransform(),Figure.Footwork).Foot(G,Ankle,Pitch);
+            if(MaxAdvance>=0.)
+            {
+                const auto& Last=PreviousAnkle[Left?0:1];
+                const double Gap=FVector::Dist(Ankle,Last.GetLocation());
+                if(Gap>MaxAdvance)
+                {
+                    const double U=FMath::Max(CatchUp,MaxAdvance/Gap);
+                    const auto Axis=Last.GetRotation().GetAxisY();
+                    Ankle=FMath::Lerp(Last.GetLocation(),Ankle,U);
+                    Pitch=FMath::Lerp(FMath::Atan2(Axis.Z,Axis.Size2D())/Rad,Pitch,U);
+                    Turn=FMath::Lerp(FMath::Atan2(-Axis.X,Axis.Y)/Rad,Turn,U);
+                }
+            }
             Chain(Thigh,Calf,Foot,Ankle,FVector(.15*G,1.,0.),Z(Turn)*X(Pitch),Turn,true);
             Rotate(Left?TEXT("ball_l"):TEXT("ball_r"),X(FMath::Max(0.,-Pitch)*(.8+.2*Step.Firm)));
         }
@@ -1527,11 +1576,13 @@ void FYardArms::Pose(FYardFigure& Figure,const FYardFighter& Fighter,
     const auto& Bones=Model.GetRefSkeleton();
     const bool Larger=Model.GetName().StartsWith(TEXT("P_Tavern_"));
     FSolve K{Bones,*Mesh,Larger,(Larger?177.:171.2)/173.1};
+    K.ContinueStep(Figure,Fighter,Dt);
     // Every frame starts from the reference offsets. No accumulated changes
     // or baked station motion can migrate to the next take.
     for(int32 I=0;I<Rig.Joints;++I)K.Local(I)=K.Rest(I);
     if(Rig.Held!=INDEX_NONE)K.Local(Rig.Held).SetScale3D(FVector(.0001));
     const auto P=Plan(Figure,Fighter,Dt);
     BodyAction(K,P,Figure,Fighter);
+    if(Figure.VaultPlayer&&!Fighter.Menu&&!P.Launcher)K.Working=Ramp(P.Blow,0.,.57);
     Actions(K,P,Figure,Fighter);
 }

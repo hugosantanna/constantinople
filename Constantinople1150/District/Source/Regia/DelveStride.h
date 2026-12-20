@@ -65,6 +65,7 @@ struct FDelveStride
     int32 Prepare=INDEX_NONE;
     float Blend=0.f;
     int32 Contacts=0;
+    int32 LeadPulse=INDEX_NONE;
     bool Deflected=false;
     float Travel=0,Remaining=0;
     // When the resident evades out of stagger, the shoulders are still
@@ -87,6 +88,7 @@ struct FDelveStride
         if(Count!=Prepare||Count==INDEX_NONE)Blend=0.f;
         Prepare=INDEX_NONE;
         Contacts=0;
+        LeadPulse=INDEX_NONE;
         Deflected=false;
         Beat=Count;
         Travel=Remaining=0;

@@ -119,10 +119,17 @@ void FDelve::Contact()
         const bool Lit=Ticks&&J==0;
         const FName Type=Lit||MagicHit?Item.Element:Item.Type;
         const float Added=Lit?Heat:MagicHit?Item.Magic*Tune.Power*.01f:0.f;
+        const int32 Start=V.Pulses.Num();
         const bool Caught=Hit(E,Type,Power+Added,S.Pierce,Stagger,(E.Body.Feet-H.Feet).GetSafeNormal2D(),
             Counter||Finisher||Lit,Lit?EHit::Flare:Heavy?EHit::Heavy:EHit::Ordinary);
         // A secondary shield cannot reverse an already landed cut.
-        if(J==0)V.Footwork.Deflected=Caught;
+        if(J==0)
+        {
+            V.Footwork.Deflected=Caught;
+            // Record the specific contact before a stagger, kill or flare
+            // adds more events for the same target at the same time.
+            if(V.Pulses.IsValidIndex(Start))V.Footwork.LeadPulse=V.Pulses[Start].Serial;
+        }
     }
     if(Ticks)
     {

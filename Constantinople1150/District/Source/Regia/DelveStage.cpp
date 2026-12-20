@@ -397,11 +397,19 @@ void FDelve::Pose(APassers& Cast,float Dt)
     }
     const float Motion=FMath::Min(VisualStep,Dt);
     Set.Hall.Update(G.Clock,V.Phase==EDelvePhase::Offer,V.Boss,V.Phase==EDelvePhase::Won);
-    if(G.Arms)
+    const auto& Resident=G.Fighters[0];
+    const auto& Stroke=Resident.Action;
+    const bool Striking=G.Arms&&(Stroke.Kind=="light"||Stroke.Kind=="heavy")&&
+        !Ranged(Resident.Weapon())&&Foes.IsValidIndex(PoseTarget-1)&&!G.Fighters[1].Creature.IsNone();
+    const auto PoseResident=[&](const FVector& Seat)
     {
-        G.Arms->Update(Cast,G,Motion);
+        G.Arms->Update(Cast,G,Motion,Seat);
         G.Arms->TraceResident(Set.Silhouette&&Tune.Outline&&V.Phase==EDelvePhase::Fight);
-    }
+    };
+    // A defender supplies the guard. An attacker needs the victim's
+    // pose first. Neither uses a socket left over from the previous tick.
+    if(G.Arms&&!Striking)PoseResident(FVector::ZeroVector);
+    TOptional<FVector> GuardPoint;
     while(Set.Creatures.Num()>Foes.Num())
     {
         Set.Creatures.Last().Release();
@@ -424,6 +432,37 @@ void FDelve::Pose(APassers& Cast,float Dt)
             Set.Sockets.FindChecked("left"),Set.Sockets.FindChecked("right"),
             Set.Sockets.FindChecked(F.Creature=="hound"?"eyes":F.Creature=="keeper"?"weapon":"hand"),
             Set.Sockets.FindChecked("tip"),Frozen};
+        if(Striking&&I==PoseTarget-1&&(Stroke.Fired?V.Footwork.Deflected:F.Guarding))
+            GuardPoint=Set.Sockets.FindChecked("shield");
+    }
+    if(Striking)
+    {
+        // Work in the heading the stroke will reach. Subtract just the
+        // unspent lunge, then keep the bind fixed as the victim recoils.
+        const FVector Mark=GuardPoint.IsSet()?GuardPoint.GetValue():Set.Joints[PoseTarget-1].Chest;
+        auto* Landed=Stroke.Fired?V.Pulses.FindByPredicate([&](const FDelvePulse& P){
+            return P.Serial==V.Footwork.LeadPulse&&P.Actor==0&&P.Target==PoseTarget;}):nullptr;
+        FVector Seat=FRotator(0.,Resident.Yaw-90.,0.).UnrotateVector(Mark-Resident.Feet);
+        Seat.Y-=V.Footwork.Remaining;
+        if(Seat.ContainsNaN())Seat=FVector::ZeroVector;
+        if(Landed)
+        {
+            if(!Landed->StopLocal.IsSet())Landed->StopLocal=Seat;
+            Seat=Landed->StopLocal.GetValue();
+        }
+        PoseResident(Seat);
+        if(Landed&&!Landed->CatchPoint.IsSet())
+        {
+            const auto Haft=G.Arms->Socket(0,"haft"),Tip=G.Arms->Socket(0,"tip");
+            const auto Id=Resident.Weapon();
+            const auto Point=(Id=="mace"||Id=="axe")?Tip:FMath::ClosestPointOnSegment(Mark,Haft,Tip);
+            // Keep the burst on the body on a glancing hit. The real
+            // combat point remains authoritative for audio and damage.
+            if(!Point.ContainsNaN()&&FVector::DistSquared(Point,Mark)<44.*44.&&
+                FVector::DistSquared(Mark,Landed->At)<135.*135.)
+                Landed->CatchPoint=Mark+(Point-Mark).GetClampedToMaxSize(18.);
+            else Landed->CatchPoint=Landed->At;
+        }
     }
     // Pin the flash where the two posed weapons meet. Re-evaluating it
     // through recovery would drag the spark into the next attack.
