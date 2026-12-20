@@ -286,6 +286,8 @@ def build(world,homes,areas):
     mangana_home.build(mangana_home.site(),street)
     import quay_street
     world['harbourStreet']=quay_street.build(world,street)
+    import fig_lane
+    world['figCourt']=fig_lane.build(street)
     street.shell.mesh.save()
     street.solid.mesh.save()
     counts=dict(day=len(street.records),night=sum(not r['day'] for r in street.records),
