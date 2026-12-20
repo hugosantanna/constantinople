@@ -10,11 +10,11 @@ from math import ceil, cos, dist, radians, sin
 from pathlib import Path
 
 import numpy as np
-from shapely.geometry import box, LineString
+from shapely.geometry import box, LineString, MultiLineString, Point
 
 from laneaudit import decode as visits
 from scenic_check import decode as scenery
-from stonework import DATA, OUT
+from stonework import DATA, OUT, VERTEX
 from streetscape import Streets
 
 
@@ -30,6 +30,23 @@ def read(file):
 def require(condition, message):
     if not np.all(condition):
         raise ValueError(message)
+
+
+def check_undergrowth(actors, residents):
+    # Use the full horizontal extent of each exported mesh, independently
+    # of its rotation. Leave space for the resident's arms and clothing.
+    routes = MultiLineString([r['route'][:, :2] for r in residents])
+    extents = {}
+    for name in ('GroveBramble','GroveFern','GroveGrass','GroveRush'):
+        file = DATA/(name+'.regia')
+        version, count, _, _ = np.fromfile(file, dtype='<i4', count=4)
+        require(version == 115023 and count > 0, f'Unreadable planting {name}')
+        vertices = np.fromfile(file, dtype=VERTEX, count=count, offset=16)
+        extents[name] = np.linalg.norm(vertices['pos'][:, :2], axis=1).max()
+    gaps = [routes.distance(Point(x,y))-extents[name]*max(abs(sx),abs(sy))
+            for name,x,y,_,yaw,sx,sy,*rest in actors if name in extents]
+    require(gaps and min(gaps) > .42, 'Undergrowth reaches a porch route')
+    print('Smallest planting clearance along the household paths:', round(min(gaps),3), 'm')
 
 
 def check_population(porch_test=None):
@@ -90,6 +107,7 @@ def check_population(porch_test=None):
         courses.append(f"{resident['pause']} {spans[0]*100} {length*100}")
         require(length/3.56 < 1.76 and resident['pause']+.47+3.56 < 5.03,
                 f'Resident {i} too fast or misses curfew')
+    check_undergrowth(world['actors'], residents)
     if porch_test:
         import subprocess
         subprocess.run([porch_test.resolve()], input='\n'.join(courses)+'\n', text=True, check=True)
@@ -195,6 +213,7 @@ def check_review(directory, lengths):
         expect('groveMistakes', 0)
         expect('portraitGaps', 0)
         if name in lengths:
+            expect('contactFrames', 0)
             require(float(result['maxAirborneSec']) == 0, f'Lost the ground in {name}')
             require(float(result['maxFloorErrorCm']) < 5., f'Step height in {name}')
             stops, length = lengths[name]

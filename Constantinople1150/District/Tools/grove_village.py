@@ -167,6 +167,9 @@ def garden(paths):
               rng.choice((0,0,1,1,2,2,2,3,4)),rng.uniform(.692,1.253))
     # Understorey clusters, not a billboard carpet. Share four plants with
     # individual cull radii kept shorter than the roof and tree distances.
+    from grove_households import door_course
+    errands=shp.MultiLineString([[h.local(u,v) for u,v in door_course(i)]
+                                 for i,h in enumerate(HOMES)])
     spread=Counter()
     trunks=shp.STRtree([shp.Point(x,y) for x,y,_ in slots])
     for i in range(965):
@@ -189,7 +192,12 @@ def garden(paths):
                     or q.distance(road)<2.387+extent*.627
                     or trunks.query(q,predicate='dwithin',distance=.31).size):
                 continue
-            place(model,at(u,v,-.017),rng.uniform(0.,360.),scale,limit=61. if k<2 else 44.)
+            # Consume the angle before pruning. Clearing one porch should
+            # leave every unaffected plant in the same place and orientation.
+            yaw=rng.uniform(0.,360.)
+            if q.distance(errands)<extent+.425:
+                continue
+            place(model,at(u,v,-.017),yaw,scale,limit=61. if k<2 else 44.)
             spread[model]+=1
     for f in (shell,solid):
         f.mesh.save(at=at(0.,0.))
