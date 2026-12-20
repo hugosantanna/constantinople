@@ -1,5 +1,6 @@
 #include "Arrival.h"
 #include "CampaignProof.h"
+#include "ChapterRun.h"
 #include "DistrictMode.h"
 #include "Passers.h"
 #include "YardArms.h"
@@ -288,6 +289,7 @@ bool ADistrictMode::StepArrival(AVisitor* V,APlayerController* PC,float Dt)
     PC->SetInputMode(FInputModeGameOnly());
     bSkipMouse=true;bCursorVisible=false;Intro=0;
     StreetGear=Yard->Profile.Gear;
+    if(Chapter)Chapter->Pad=Yard->UsingPad;
     if(Journal)Journal->Calling=Yard->Origin;
     if(!Yard->SaveEnabled)SessionOutfit=MakeShared<FYardProfile>(Yard->Profile);
     A.Complete=true;

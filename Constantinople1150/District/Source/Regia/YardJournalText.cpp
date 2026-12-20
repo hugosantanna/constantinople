@@ -86,10 +86,10 @@ void FYardJournal::Compose(bool PT)
                TEXT("O laço do seu pão está frouxo. O nó duplo do bilhete é de escudo. Leão vai mostrar como a guarda prende a correia se você aguentar o treino."));
         Goal=L(TEXT("Beat Leon in a duel or parry or dodge five blows in his drill."),
                TEXT("Vença Leão em duelo ou faça cinco aparadas ou esquivas no treino."));
-        Hint=Pad?L(TEXT("L3 opens the yard. Use LB for Training and Y to start. Any difficulty counts."),
-               TEXT("L3 abre o pátio. Use LB para Treino e Y para iniciar. Vale qualquer nível.")):
-             L(TEXT("B opens the yard. Press 4 for training, then F to start. Any difficulty counts."),
-               TEXT("B abre o pátio. Use 4 para treino e F para iniciar. Vale qualquer nível."));
+        Hint=Pad?L(TEXT("L3 opens the yard. Press LB, pick Duel or Drill, then press Y. Any difficulty counts."),
+               TEXT("L3 abre o pátio. Use LB, escolha Duelo ou Exercício e aperte Y. Vale qualquer nível.")):
+             L(TEXT("B opens the yard. Press 4, pick Duel or Drill, then press F. Any difficulty counts."),
+               TEXT("B abre o pátio. Use 4, escolha Duelo ou Exercício e aperte F. Vale qualquer nível."));
     }
     else if(Stage==4)
     {

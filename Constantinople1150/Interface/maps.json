@@ -18,7 +18,8 @@
     "pause-quit-chapter"
   ],
   "hill_only_shots": [
-    "Steps-first-hill"
+    "Steps-first-hill",
+    "Steps-waterworks"
   ],
   "hill_only_routes": [
     "TrackViews",
@@ -41,7 +42,11 @@
     "city-cistern-map",
     "city-cistern-door",
     "city-cistern-wheel",
-    "city-cistern-stone"
+    "city-cistern-stone",
+    "city-hill-flight-help",
+    "city-cistern-help",
+    "city-cistern-settings",
+    "city-cistern-return-view"
   ],
   "district_only_journeys": [
     "leons-trial",
@@ -146,6 +151,11 @@
     },
     "pause-key-guide": {
       "check": "The keyboard column highlights the city map and local journal shortcuts. On narrow screens the two tables leave room for Back and the stick labels."
+    },
+    "city-help": {
+      "title": "On foot on First Hill",
+      "pt": "A pé na Primeira Colina",
+      "check": "J and Tab share the bakery case. C, G and Y follow M. H closes help and F4 opens the mosaic credits."
     }
   }
 }

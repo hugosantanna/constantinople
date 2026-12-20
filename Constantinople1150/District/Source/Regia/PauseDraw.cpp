@@ -1,7 +1,6 @@
 #include "PauseMenu.h"
 #include "InterfaceStyle.h"
 #include "YardMenuArt.h"
-#include "Engine/World.h"
 
 namespace RegiaPauseArt
 {
@@ -460,7 +459,18 @@ struct FMenu final : FPaint
         {
             Entry(PAUSE_TX("Move","Mover"),TEXT("W A S D"),TEXT("LS"));
             Entry(PAUSE_TX("Look","Olhar"),TEXT("Mouse"),TEXT("RS"));
-            const bool Hill=Hud.GetWorld()&&Hud.GetWorld()->GetMapName().EndsWith(TEXT("FirstHill"));
+            if(View.Cistern)
+            {
+                Entry(PAUSE_TX("Back to the stairs","Voltar à escada"),TEXT("R"),TEXT("View"));
+                Entry(PAUSE_TX("Exit at the stairs","Sair pela escada"),TEXT("E"),TEXT("A"));
+                Entry(PAUSE_TX("Winch / carving","Guincho / pedra"),TEXT("E"),TEXT("A"));
+                Entry(PAUSE_TX("Run","Correr"),TEXT("Shift"),TEXT("LB"));
+                Entry(PAUSE_TX("Torch","Tocha"),TEXT("T"),TEXT("L3"));
+                Entry(PAUSE_TX("Change camera","Mudar câmera"),TEXT("V"),TEXT("R3"));
+                Entry(PAUSE_TX("Hold to zoom","Segure para ampliar"),PAUSE_TX("Right click","Clique dir."),TEXT("RB"));
+                Entry(PAUSE_TX("City settings","Opções da cidade"),TEXT("O"),TEXT("X"));
+                return;
+            }
             if(View.Chapter)
             {
                 Entry(PAUSE_TX("Local map","Mapa local"),TEXT("M"),TEXT("View"));
@@ -473,14 +483,14 @@ struct FMenu final : FPaint
             else
             {
                 Entry(PAUSE_TX("City map","Mapa da cidade"),TEXT("M"),TEXT("View"));
-                Entry(Hill?PAUSE_TX("Local case","Caso local"):PAUSE_TX("Campaign book","Campanha"),
+                Entry(View.FirstHill?PAUSE_TX("Local case","Caso local"):PAUSE_TX("Campaign book","Campanha"),
                       TEXT("Tab"),TEXT("RB + View"));
                 Entry(PAUSE_TX("Bakery journal","Diário da padaria"),TEXT("J"),TEXT("RB + L3"));
                 Entry(PAUSE_TX("Bronze Yard","Pátio de Bronze"),TEXT("B"),TEXT("L3"));
                 Entry(PAUSE_TX("Street · run","Rua · correr"),TEXT("Shift"),TEXT("LB"));
                 Entry(PAUSE_TX("Street · talk","Rua · conversar"),TEXT("E"),TEXT("A"));
             }
-            if(Hill&&!View.Chapter)
+            if(View.FirstHill&&!View.Chapter)
             {
                 Entry(PAUSE_TX("Map · grove","Mapa · bosque"),TEXT("Y"),TEXT("RB"));
                 Entry(PAUSE_TX("Map · Hippodrome","Mapa · Hipódromo"),TEXT("G"),TEXT("Y"));
@@ -521,8 +531,12 @@ struct FMenu final : FPaint
         const float Y=L.H-67;
         if(L.Guide)
         {
+            const bool ShowCistern=View.FirstHill&&!View.Cistern&&!View.Chapter;
+            if(ShowCistern)
+                Mid(PAUSE_TX("On the map    C / LB    Basilica Cistern entrance",
+                             "No mapa    C / LB    Entrada da Cisterna da Basílica"),Centre,Y-6,22,Gold,L.Span-20);
             Mid(PAUSE_TX("L3 / R3   ·   Press the left / right stick",
-                         "L3 / R3   ·   Pressione o analógico esquerdo / direito"),Centre,Y,22,Mist,L.Span-20);
+                         "L3 / R3   ·   Pressione o analógico esquerdo / direito"),Centre,Y+(ShowCistern?22:0),22,Mist,L.Span-20);
             return;
         }
         const float Cell=FMath::Min(247.f,L.Span/3);

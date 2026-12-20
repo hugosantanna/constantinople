@@ -30,6 +30,13 @@ class SequenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             steps.vocabulary("")
 
+    def test_pad_names_do_not_split_key_rows(self):
+        keys = [[1, "GamepadSpecialLeft", 1], [7, "GamepadDPadRight", 1]]
+        wire = steps.encode(dict(DEMO, keys=keys), *self.vocab)
+        self.assertEqual(wire.split("@")[1], "1.GamepadSpecialLeft.1_7.GamepadDPadRight.1")
+        with self.assertRaises(ValueError):
+            steps.encode(dict(DEMO, keys=[[1, "Gamepad_DPad_Right", 1]]), *self.vocab)
+
     def test_rejected_rows(self):
         for change in [dict(id="../another"), dict(frames=True), dict(keys=[]), dict(keys=[[0, "G", 0]]),
                        dict(keys=[[0, "quit", 2]]), dict(keys=[[0, "G", 60]]), dict(keys=[[0,"F12", 2]]),

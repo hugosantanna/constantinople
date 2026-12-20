@@ -13,7 +13,8 @@ def vocabulary(text):
     keys = re.search(r"const FKey Allowed\[\]\s*=\s*\{([^}]+)\}", text)
     states = re.findall(r'States\.Add\(TEXT\("([a-z][-a-z.0-9]+)"\)', text)
     require(keys and states and len(states) == len(set(states)), "Check the native rehearsal vocabulary")
-    return set(re.findall(r"EKeys::(\w+)", keys[1])), set(states)
+    # Underscores delimit events, including in the native TestSteps parser.
+    return {key.replace("_", "") for key in re.findall(r"EKeys::(\w+)", keys[1])}, set(states)
 
 
 def encode(recipe, allowed, predicates):

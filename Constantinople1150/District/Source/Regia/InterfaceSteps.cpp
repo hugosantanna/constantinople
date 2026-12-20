@@ -61,6 +61,14 @@ static TMap<FString,bool> Observe(const ADistrictMode& M)
     const auto* Visitor=Cast<AVisitor>(Walker);
     States.Add(TEXT("hill.cistern"),Hill&&!M.bMap&&M.ArrivalFade<=0.f&&Visitor&&
                M.RoomVisit&&M.RoomVisit->AtDoor(*Visitor));
+    const bool Inside=Hill&&M.BelowHill()&&!M.bMap&&Visitor;
+    const bool Landing=Inside&&M.RoomVisit->AtExit(*Visitor);
+    States.Add(TEXT("hill.air-help"),M.IsFirstHill()&&M.bFlying&&M.bHelp&&!M.bSources);
+    States.Add(TEXT("room.help"),Inside&&M.bHelp&&!M.bSources);
+    States.Add(TEXT("room.lens"),Inside&&M.bOptions&&M.Preferences.Get(RegiaGuide::Lens)==86.f);
+    States.Add(TEXT("room.reset"),Inside&&M.bOptions&&M.Preferences.Get(RegiaGuide::Lens)==82.f);
+    States.Add(TEXT("room.stairs"),Landing&&!M.bOptions&&!M.bHelp);
+    States.Add(TEXT("room.walk"),Inside&&!Landing&&!M.bOptions&&!M.bHelp);
     States.Add(TEXT("guide.lens"),M.bOptions&&M.Preferences.Get(RegiaGuide::Lens)==86.f);
     States.Add(TEXT("guide.reset"),M.bOptions&&M.NoticeSeconds>0&&M.Message==RegiaGuide::ENotice::Reset);
     States.Add(TEXT("guide.mosaics"),M.GlassNotice>0&&!M.bShowInferred);
@@ -138,7 +146,10 @@ struct FSequence
             EKeys::Zero,EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,
             EKeys::Eight,EKeys::Nine,EKeys::F3,EKeys::F4,EKeys::F5,EKeys::F6,EKeys::F7,EKeys::F8,EKeys::F9,EKeys::F10,
             EKeys::SpaceBar,EKeys::Enter,EKeys::Escape,EKeys::Tab,EKeys::LeftShift,EKeys::LeftControl,EKeys::F12,
-            EKeys::Up,EKeys::Down,EKeys::Left,EKeys::Right,EKeys::LeftBracket,EKeys::RightBracket
+            EKeys::Up,EKeys::Down,EKeys::Left,EKeys::Right,EKeys::LeftBracket,EKeys::RightBracket,
+            EKeys::Gamepad_LeftShoulder,EKeys::Gamepad_Special_Left,EKeys::Gamepad_FaceButton_Bottom,
+            EKeys::Gamepad_FaceButton_Left,EKeys::Gamepad_FaceButton_Right,
+            EKeys::Gamepad_DPad_Left,EKeys::Gamepad_DPad_Right
         };
         Problem=TEXT("too many keys");
         if(Fields[1].ParseIntoArray(Rows,TEXT("_"),false)>192)return;
@@ -149,7 +160,10 @@ struct FSequence
             if(Row.ParseIntoArray(Values,TEXT("."),false)!=3||!Number(Values[0],Start)||!Number(Values[2],Hold)||
                 Hold<1||Start+Hold>=M.FilmLength||(!Keys.IsEmpty()&&Start<Keys.Last().Start))return;
             FKey Button;
-            for(const auto& Key:Allowed)if(Key.GetFName().ToString().Equals(Values[1],ESearchCase::IgnoreCase)){Button=Key;break;}
+            // Underscores separate rows. A pad name travels without them.
+            for(const auto& Key:Allowed)
+                if(Key.GetFName().ToString().Replace(TEXT("_"),TEXT("")).Equals(Values[1],ESearchCase::IgnoreCase))
+                {Button=Key;break;}
             if(!Button.IsValid())return;
             // A single native photo under the isolated Saved/Views per run.
             if(Button==EKeys::F12&&(Hold!=1||Keys.ContainsByPredicate(

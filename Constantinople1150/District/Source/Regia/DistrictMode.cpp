@@ -653,6 +653,9 @@ void ADistrictMode::Tick(float Dt)
     Last=Here;
     if(Journal&&Journal->Stage==6&&!Journal->Trace.IsValid()&&Pedestrians.IsValid())
         Journal->Place(*Pedestrians.Get());
+    // Rehearsal ticks count playable frames. A streamed room can take
+    // different numbers of real frames to load on warm and cold machines.
+    if(bFilm&&FilmShot=="TestSteps"&&RoomVisit&&RoomVisit->Busy()&&RoomVisit->Tick(*this,*V,*PC,Dt))return;
     if(bFilm&&!PauseTake&&RecordYard(V,PC,Dt))return;
     if(Conversation)
     {
