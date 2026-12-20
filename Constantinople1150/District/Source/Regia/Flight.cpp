@@ -168,6 +168,7 @@ void ADistrictMode::DescribeView(APlayerController* PC)
         ReviewBuild,Eye.X,Eye.Y,Eye.Z,Facing.Pitch,Facing.Yaw,Facing.Roll,double(Camera.FOV),Width,Height,Area,int32(bNight),int32(bLateNight),
         int32(bFlying),int32(bFlyCollide),int32(bFreeze),int32(bPhotograph));
     if(bFirstHill)Note+=TEXT("level=FirstHill\n");
+    Note+=FString::Printf(TEXT("weekday=%d\n"),Celestial.Week.Day);
     if(Celestial.bActive)
         Note+=FString::Printf(TEXT("skySeconds=%.6f\nskySpeed=%d\nskyHeld=%d\n"),
             Celestial.Frame.Seconds,Celestial.Speed(),int32(bHoldTime||bFreeze||bPhotograph));
@@ -182,6 +183,7 @@ void ADistrictHUD::DrawFlight(ADistrictMode* Mode)
     const float S=FMath::Clamp(FMath::Min(Canvas->SizeX/1350.f,Canvas->SizeY/810.f),.63f,2.5f);
     const FLinearColor Gold(1.f,.685f,.289f),Ivory(.98f,.95f,.883f),Shade(.003f,.012f,.016f,.84f);
     TArray<FString,TInlineAllocator<8>> Rows;
+    int32 CalendarRow=INDEX_NONE;
     if(Mode->bFlying)
     {
         const auto Eye=Mode->FlyEye*.01;
@@ -194,6 +196,7 @@ void ADistrictHUD::DrawFlight(ADistrictMode* Mode)
         Rows.Add(FString::Printf(TEXT("C   %s      N   %s"),
             Mode->bFlyCollide?(PT?TEXT("Colisão sim"):TEXT("Collision on")):(PT?TEXT("Colisão não"):TEXT("Collision off")),
             Mode->bFreeze?(PT?TEXT("Retomar"):TEXT("Resume people")):(PT?TEXT("Pausar pessoas"):TEXT("Freeze people"))));
+        CalendarRow=Rows.Add(FString());
         if(Mode->Celestial.bActive)Rows.Add(Mode->Celestial.Caption(PT,Mode->bHoldTime||Mode->bFreeze));
         Rows.Add(PT?TEXT("G   Voltar     T   Pousar     F12   Foto     F10   HUD"):TEXT("G   Return     T   Land     F12   Photo     F10   HUD"));
     }
@@ -213,6 +216,12 @@ void ADistrictHUD::DrawFlight(ADistrictMode* Mode)
         Height=FMath::Max(Height,H+4.f*S);
     }
     DrawRect(Shade,X,Y,Width+34*S,Height*Rows.Num()+19*S);
+    if(CalendarRow!=INDEX_NONE)
+    {
+        const float Mid=Y+8*S+(CalendarRow+.5f)*Height;
+        DayName(Mode->Celestial,X+17*S,Mid,Height*.96f,Width*.48f,1.f);
+        WeekStrip(Mode->Celestial,X+17*S+Width*.51f,Mid,Height*.71f,Width*.49f,1.f);
+    }
     DrawRect(Gold,X,Y,2.25f*S,Height*Rows.Num()+19*S);
     for(int32 I=0;I<Rows.Num();++I)
         DrawText(Rows[I],I==0||(Mode->FlightNotice>0&&I==Rows.Num()-1)?Gold:Ivory,X+17*S,Y+10*S+I*Height,Font,K);

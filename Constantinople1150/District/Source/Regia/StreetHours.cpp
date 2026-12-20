@@ -87,15 +87,19 @@ void ADistrictMode::SetLight(bool Evening)
 void ADistrictMode::ChangeHour(bool Hold)
 {
     if(Hold)bHoldTime=!bHoldTime;
-    else SetStreetHour(!bLateNight,bNight&&!bLateNight);
+    else
+    {
+        if(bLateNight)Celestial.Week.Advance();
+        SetStreetHour(!bLateNight,bNight&&!bLateNight);
+    }
     HourNotice=2.f;
 }
 
 void ADistrictMode::AdvanceHour(float Delta)
 {
+    if(bHoldTime)return;
     if(Celestial.bActive)
     {
-        if(bHoldTime)return;
         // A fraction of a pixel of solar motion at a normal walking lens.
         // Avoid dirtying distant shadow pages on every rendered frame.
         Celestial.Pending+=double(Delta)*Celestial.Speed();
@@ -103,15 +107,15 @@ void ADistrictMode::AdvanceHour(float Delta)
             SeekSky(Celestial.Frame.Seconds+Celestial.Pending,false);
         return;
     }
-    HourSeconds+=Delta;
+    // Fixed lighting and headless runs advance the same calendar.
+    const double Elapsed=double(HourSeconds)+double(Delta)+(bLateNight?DaySeconds+EveningSeconds:bNight?DaySeconds:0.f);
+    const bool Dawn=Celestial.Week.CrossDawn(Elapsed);
+    if(Dawn&&!bInspect)HourNotice=4.f;
+    const auto Phase=RegiaSky::Sample(Elapsed);
+    if(Dawn||Phase.Dark!=bNight||Phase.Quiet!=bLateNight)
+        SetStreetHour(Phase.Dark,Phase.Quiet);
+    HourSeconds=float(Phase.Seconds-(bLateNight?DaySeconds+EveningSeconds:bNight?DaySeconds:0.f));
     const float Duration=bLateNight?LateSeconds:bNight?EveningSeconds:DaySeconds;
-    if(HourSeconds>=Duration)
-    {
-        const float Carry=HourSeconds-Duration;
-        SetStreetHour(!bLateNight,bNight&&!bLateNight);
-        HourSeconds=Carry;
-        return;
-    }
     if(bNight&&!bLateNight)return;
     const float Remaining=Duration-HourSeconds;
     if(Remaining>=TwilightSeconds)return;
@@ -146,6 +150,7 @@ bool ADistrictMode::CheckStreetClock()
         for(const auto& T:DoorWicks)if(!T.IsValid()||T->IsHidden()!=(Door==0.f))return false;
         return true;
     };
+    const int32 Initial=Celestial.Week.Day;
     SetStreetHour(false,false);
     if(!Check(false,false,0.f,0.f))return false;
     AdvanceHour(DaySeconds-TwilightSeconds*.5f);
@@ -156,6 +161,14 @@ bool ADistrictMode::CheckStreetClock()
     if(!Check(true,true,0.f,LowWick))return false;
     AdvanceHour(LateSeconds);
     if(!Check(false,false,0.f,0.f))return false;
+    if(Celestial.Week.Day!=(Initial+1)%RegiaWeek::Count)return false;
+    for(int32 I=1;I<RegiaWeek::Count;++I)
+    {
+        ChangeHour(false);ChangeHour(false);ChangeHour(false);
+        if(Celestial.Week.Day!=(Initial+I+1)%RegiaWeek::Count||bNight||bLateNight)return false;
+    }
+    HourNotice=0.f;
+    UE_LOG(LogTemp,Display,TEXT("REGIA seven mornings, weekday %s"),Celestial.Weekday());
     UE_LOG(LogTemp,Display,TEXT("REGIA clock day, dusk, late night and dawn passed. Homes=%d thresholds=%d glow actors=%d"),
            Homes,Doors,HouseGlows.Num());
     return true;

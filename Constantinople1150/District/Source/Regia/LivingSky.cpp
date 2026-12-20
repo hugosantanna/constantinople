@@ -68,6 +68,39 @@ void FLivingSky::Show(bool Visible)
     if(!bActive&&Lunar.IsValid())Lunar->SetVisibility(false);
 }
 
+const TCHAR* FLivingSky::Weekday(int Ahead)const
+{
+    static const TCHAR* const Names[]={TEXT("Kyriakí"),TEXT("Deftéra"),TEXT("Tríti"),TEXT("Tetárti"),
+                                       TEXT("Pémpti"),TEXT("Paraskeví"),TEXT("Sávvaton")};
+    static_assert(UE_ARRAY_COUNT(Names)==RegiaWeek::Count);
+    auto Date=Week;
+    Date.Advance(Ahead);
+    return Names[Date.Day];
+}
+
+const TCHAR* FLivingSky::DayMark(int MondayFirst)const
+{
+    static const TCHAR* const Marks[]={TEXT("De"),TEXT("Tr"),TEXT("Te"),TEXT("Pe"),TEXT("Pa"),TEXT("Sa"),TEXT("Ky")};
+    static_assert(UE_ARRAY_COUNT(Marks)==RegiaWeek::Count);
+    return Marks[MondayFirst];
+}
+
+const TCHAR* FLivingSky::GreekDay()const
+{
+    static const TCHAR* const Names[]={TEXT("Κυριακή"),TEXT("Δευτέρα"),TEXT("Τρίτη"),TEXT("Τετάρτη"),
+                                       TEXT("Πέμπτη"),TEXT("Παρασκευή"),TEXT("Σάββατον")};
+    static_assert(UE_ARRAY_COUNT(Names)==RegiaWeek::Count);
+    return Names[Week.Day];
+}
+
+const TCHAR* FLivingSky::WorkToday(bool PT)const
+{
+    if(!Week.ShoreCrew())return PT?TEXT("Descanso no cais"):TEXT("Rest day on the quay");
+    if(Week.WineBoat())return PT?TEXT("Peixe e vinho no cais"):TEXT("Catch and wine at the quay");
+    if(Week.FreshCatch())return PT?TEXT("Pesca e vindima"):TEXT("Fish and grape harvest");
+    return PT?TEXT("Vindima em São Jorge"):TEXT("Harvest at St George");
+}
+
 FString FLivingSky::Caption(bool PT,bool Hold)const
 {
     const double T=Frame.Seconds;
@@ -87,6 +120,8 @@ FString FLivingSky::Caption(bool PT,bool Hold)const
 
 void ADistrictMode::StartSky()
 {
+    int32 Day;
+    if(FParse::Value(FCommandLine::Get(),TEXT("Weekday="),Day))Celestial.Week.Restore(Day);
     if(bFilm)return; // The chapter's frame-locked lighting has its own clock.
     // Historical comparison routes retain their fixed lighting. Test the
     // grove under the same sun and moon as the playable district.
@@ -131,6 +166,7 @@ void ADistrictMode::SkyDesk()
 void ADistrictMode::SeekSky(double Seconds,bool Jump)
 {
     if(!Celestial.bActive)return;
+    if(!Jump&&Celestial.Week.CrossDawn(Seconds)&&!bInspect)HourNotice=4.f;
     Celestial.Frame=RegiaSky::Sample(Seconds);
     Celestial.Pending=0.;
     const auto& F=Celestial.Frame;

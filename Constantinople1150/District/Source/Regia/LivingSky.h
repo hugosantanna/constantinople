@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "SkyOrbit.h"
+#include "CityWeek.h"
 
 class UDirectionalLightComponent;
 class UExponentialHeightFogComponent;
@@ -19,6 +20,11 @@ struct FLivingSky
     TWeakObjectPtr<USkyLightComponent> Fill;
     TWeakObjectPtr<UExponentialHeightFogComponent> Mist;
     RegiaSky::FFrame Frame;
+    RegiaWeek::FWeek Week;
+    const TCHAR* Weekday(int Ahead=0)const;
+    const TCHAR* GreekDay()const;
+    const TCHAR* DayMark(int MondayFirst)const;
+    const TCHAR* WorkToday(bool Portuguese)const;
     double Pending=0.,LastWickUpdate=-1.;
     int32 SpeedIndex=0,Checks=0,Shots=0;
     bool bActive=false;

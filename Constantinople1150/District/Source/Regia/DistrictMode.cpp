@@ -437,6 +437,44 @@ bool ADistrictMode::StartAtHome(AVisitor* V,APlayerController* PC)
     return true;
 }
 
+
+bool ADistrictMode::ByBed(const AVisitor& V)const
+{
+    if(!bManganaHome||bInspect||bFlying||BelowHill()||Yard||Conversation||bMap||bHelp||bOptions||
+       bPhotograph||Study.bOpen||GalataIndex>=0||Reading>=0||Trade.Active()||ArrivalFade>0||
+       (Market.IsValid()&&Market->Holding())||!V.GetCharacterMovement()->IsMovingOnGround())return false;
+    const auto Feet=V.GetActorLocation()-FVector(0.,0.,V.GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+    const FVector ToBed=ManganaSite::Bed-Feet;
+    return FMath::Abs(ToBed.Z)<33.&&ToBed.Size2D()<171.;
+}
+
+void ADistrictMode::SleepAtHome(AVisitor& V)
+{
+    V.GetCharacterMovement()->StopMovementImmediately();
+    Celestial.Week.Advance();
+    SetStreetHour(false,false);
+    ArrivalFade=.85f;
+    HourNotice=5.f;
+    bSkipMouse=true;
+    Intro=0.f;
+    UE_LOG(LogTemp,Display,TEXT("REGIA slept until %s"),Celestial.Weekday());
+}
+
+void ADistrictHUD::ActionHint(const FString& Text)
+{
+    auto* Face=GEngine->GetMediumFont();
+    if(!Face)return;
+    float W=0.f,H=0.f;
+    GetTextSize(Text,W,H,Face,1.f);
+    const float K=FMath::Min(Canvas->SizeX/1200.f,Canvas->SizeY/870.f);
+    const float S=K*FMath::Min(1.48f,570.f/FMath::Max(1.f,W));
+    const float X=(Canvas->SizeX-S*W)*.5f,Y=Canvas->SizeY-136.f*K;
+    DrawRect(FLinearColor(.009f,.023f,.026f,.93f),X-116*K,Y-13*K,140*K+W*S,H*S+26*K);
+    DrawRect(FLinearColor(.92f,.615f,.265f,1.f),X-116*K,Y-13*K,3*K,H*S+26*K);
+    DrawText(TEXT("E / A"),FLinearColor(1.f,.755f,.388f),X-89*K,Y,Face,S);
+    DrawText(Text,FLinearColor(.95f,.913f,.83f),X,Y,Face,S);
+}
+
 void ADistrictMode::ResetVisitor(AVisitor* V,APlayerController* PC)
 {
     if(bManganaHome)
@@ -497,6 +535,11 @@ void ADistrictMode::Move(AVisitor* V,APlayerController* PC,float Dt)
         return;
     }
     const bool Carrying=Market.IsValid()&&Market->Holding();
+    if((Press(EKeys::E)||Press(EKeys::Gamepad_FaceButton_Bottom))&&ByBed(*V))
+    {
+        SleepAtHome(*V);
+        return;
+    }
     if(!BelowHill()&&!Carrying&&Nearby<0&&Reading<0&&(!Market.IsValid()||!Market->HasFocus())&&
        (Press(EKeys::E)||Press(EKeys::Gamepad_FaceButton_Bottom))&&Pedestrians.IsValid())
     {
@@ -610,7 +653,11 @@ void ADistrictMode::Tick(float Dt)
                 Notify(RegiaGuide::ENotice::Blocked);
                 UE_LOG(LogTemp,Warning,TEXT("REGIA Mangana home floor unavailable"));
             }
-            else UE_LOG(LogTemp,Display,TEXT("REGIA ManganaHome resident upstairs"));
+            else
+            {
+                if(!bInspect&&!bFilm)HourNotice=5.f;
+                UE_LOG(LogTemp,Display,TEXT("REGIA ManganaHome resident upstairs"));
+            }
         }
         else if(AtCistern)
         {
@@ -1121,7 +1168,9 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
             }
             else if(Loading)
             {
-                if(!RestoreSpot(V,PC)||bNight!=W.Dusk||bLateNight!=W.Late||!PC->GetControlRotation().Equals(W.Rotation,.05))
+                const int32 SavedDay=Celestial.Week.Day;
+                Celestial.Week.Advance(2);
+                if(!RestoreSpot(V,PC)||Celestial.Week.Day!=SavedDay||bNight!=W.Dusk||bLateNight!=W.Late||!PC->GetControlRotation().Equals(W.Rotation,.05))
                 {
                     Finish(false,FString::Printf(TEXT("Restore failed at %s message %d"),*W.Label,int32(Message)));return;
                 }
@@ -1305,7 +1354,12 @@ void ADistrictHUD::DrawHUD()
        Mode->Reading<0&&!Mode->Trade.Active()&&Mode->RoomVisit->Draw(*Mode,*this,*Canvas))return;
     if(PlayerOwner)
         if(const auto* V=Cast<AVisitor>(PlayerOwner->GetPawn()))
-            FDelveDoor::Guide(*Mode,*V,*this,*Canvas);
+        {
+            if(Mode->ByBed(*V)&&!Mode->bSignsHidden)
+                ActionHint(FString(Mode->bPortuguese?TEXT("Dormir até amanhã  ·  "):TEXT("Sleep until tomorrow  ·  "))+
+                           Mode->Celestial.Weekday(1));
+            else FDelveDoor::Guide(*Mode,*V,*this,*Canvas);
+        }
     if(DrawGuide(Mode))
     {
         if(Mode->GalataIndex<0&&Mode->Journal&&!Mode->bMap&&!Mode->bHelp&&!Mode->bOptions&&!Mode->bFlying&&

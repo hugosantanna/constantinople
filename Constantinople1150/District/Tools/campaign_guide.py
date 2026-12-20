@@ -7,7 +7,7 @@ import json
 import cv2
 import numpy as np
 from shapely.geometry import box
-from campaign_area import north, RIM, arena
+from campaign_area import north, RIM, arena, AREA
 from campaign_lanes import TITLES,PORT,DYES,CLOSE,COURTS,paths
 from campaign_plan import read,shoreline
 from campaign_walk import market_link,ward_walk
@@ -196,8 +196,8 @@ def legend(g,pt):
     g.rect(639,0,2,1152,'#745833')
     g.text('CONSTANTINOPLA   /   1150' if pt else 'CONSTANTINOPLE   /   1150',67,94,23,GOLD,weight=610,tracking=4.)
     g.text('Primeira Colina' if pt else 'First Hill',64,161,65,IVORY,'title',610)
-    g.text('94 ha',565,166,31,LIGHT,anchor='rm')
-    g.rule(224,67,503)
+    g.text(f'{AREA / 10_000:g} ha',565,166,31,LIGHT,anchor='rm')
+    g.rule(206,67,503)
     g.text('LUGARES PARA VISITAR' if pt else 'PLACES TO VISIT',68,277,22,MUTED,weight=640,tracking=2.61)
     for i,place in enumerate(guide.stops()):
         y=329+49*i

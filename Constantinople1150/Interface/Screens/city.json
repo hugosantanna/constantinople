@@ -255,7 +255,7 @@
     "pt": "Mapa da Primeira Colina",
     "purpose": "Choose a numbered walk stop or a First Hill landmark.",
     "open": "Start First Hill before accepting the first quest and press M.",
-    "check": "The quest card clears north and the upper market label. The well seal and the Y, G and C landmarks stay visible.",
+    "check": "Read the day in Latin letters with smaller Greek in parentheses and the work schedule below the title. The quest card clears north and the upper market label. The well seal and the Y, G and C landmarks stay visible.",
     "sources": [
       "Guide.cpp",
       "StoryGuide.cpp",
@@ -469,10 +469,11 @@
     "pt": "Ritmo do céu",
     "purpose": "Read the time of day and the active speed together.",
     "open": "With the living sky running at normal speed in the morning, press U once on foot.",
-    "check": "The morning caption, cycle status and U 6x fit on one line above the street.",
+    "check": "The day in Latin letters and smaller Greek sits beside seven marks. Saturday and Sunday are gold. Today is filled. The morning caption, cycle status and U 6x fit on one line underneath.",
     "sources": [
       "Guide.cpp",
       "LivingSky.cpp",
+      "CityWeek.h",
       "SkyOrbit.h",
       "DistrictMode.cpp",
       "StreetHours.cpp"
