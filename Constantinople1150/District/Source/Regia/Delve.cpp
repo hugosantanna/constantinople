@@ -315,6 +315,7 @@ void FDelve::Present()
         const auto& B=E.Body;
         E.Info.Body=&B;
         E.Info.Primed=CanShatter(E);
+        E.Info.Lit=CanFlare(E);
         V.Enemies.Add(E.Info);
         if(B.HP<=0)continue;
         const float Gap=FVector::Dist2D(B.Feet,G.Fighters[0].Feet);

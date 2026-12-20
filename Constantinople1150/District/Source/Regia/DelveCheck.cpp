@@ -760,6 +760,72 @@ bool FDelve::Verify(FString& Report)
         Expect(After>0&&Burning.Body.HP==After&&Burning.Body.Effects.FindRef("burn")==0,
             TEXT("no smouldering after the last tick"));
     }
+    // Spend the burn, including when the light used up the last mana.
+    // One primary and one other body are already inside the sword arc.
+    Setup("emberblade");
+    D.Spawn("sentinel",144,0,2);
+    D.Spawn("sentinel",136,-108,2);
+    D.Spawn("archer",244,39,2);
+    D.Spawn("archer",253,-79,2);
+    D.Spawn("archer",332,55,2);
+    H.Mana=8;V.Focus=1;StartCut(false);
+    {
+        auto& Lead=D.Foes[0];
+        Expect(Lead.Heat()==5&&H.Mana==0&&Events("flare")==0,TEXT("five burn ticks from one enchantment"));
+        H.Action=FYardAction{};
+        D.Present();
+        Expect(V.Enemies[0].Lit&&D.CanFlare(Lead),TEXT("a hot target offers a link at zero mana"));
+        const float Reserve=H.Stamina;
+        H.Stamina=0;
+        Expect(!D.CanFlare(Lead),TEXT("flare still needs heavy stamina"));
+        H.Stamina=Reserve;
+        Lead.Body.HP=1;
+        const int32 Score=V.Combo;
+        const float SecondaryBurn=D.Foes[1].Body.Effects.FindRef("burn");
+        StartCut(true);
+        Expect(!Lead.Heat()&&Lead.Body.HP==0&&Events("flare")==1&&Events("cinder")==2&&
+            V.Combo==Score+4&&H.Mana==0&&H.Stamina<Reserve,TEXT("one lethal release plus two cinders"));
+        auto HurtAt=[&](int32 I){return D.Foes[I].Body.HP<D.Foes[I].Body.Stats.HP;};
+        Expect(HurtAt(2)&&HurtAt(3)&&!HurtAt(4)&&D.Foes[2].Heat()==0&&D.Foes[3].Heat()==0&&
+            D.Foes[1].Body.Effects.FindRef("burn")==SecondaryBurn,TEXT("closest two beyond the blade, no repeated fire"));
+        int32 HeatGiven=0;
+        for(const auto& Mark:V.Pulses)if(Mark.Kind=="flare")HeatGiven=FMath::RoundToInt(Mark.Amount);
+        Expect(HeatGiven==20,TEXT("a fresh release spends only the stored heat"));
+        // Renew seven steps before the next tick. A continuous estimate
+        // would count a sixth tick on the same step that ends the burn.
+        auto& Burnt=D.Foes[1];
+        Burnt.Burn=.054f;
+        Burnt.Body.Effects.Add("burn",4.01f);
+        Expect(Burnt.Heat()==5,TEXT("the expiry step cannot pay out a sixth tick"));
+        Burnt.Burn=.048f;
+        Expect(Burnt.Heat()==6,TEXT("a real tick just before expiry still pays out"));
+    }
+    Setup("emberblade");
+    H.Feet+=FVector(-249,520,0);
+    D.Spawn("archer",-96,520,2);
+    D.Spawn("archer",96,520,2); // 192 cm, but across a pillar
+    D.Spawn("archer",-96,820,2); // last centimetre of reach
+    D.Spawn("archer",-96,894,2);
+    Expect(FDelveFoe::Cinder(195.f)==.8f&&FDelveFoe::Cinder(250.f)<.8f&&
+        FDelveFoe::Cinder(250.f)>.5f&&FDelveFoe::Cinder(300.f)==.5f&&FDelveFoe::Cinder(301.f)==0.f,
+        TEXT("cinders fade across the outer metre and end at three"));
+    V.Focus=1;
+    StartCut(false);H.Action=FYardAction{};
+    {
+        auto& Lead=D.Foes[0];
+        const float Mana=H.Mana;
+        const float Life=Lead.Body.Effects.FindRef("burn");
+        Lead.Body.Effects.Add("burn",Lead.Burn-.001f);
+        Expect(!Lead.Heat()&&!D.CanFlare(Lead),TEXT("no prompt after the last ember"));
+        Lead.Body.Effects.Add("burn",Life);
+        Lead.Info.Frozen=.75f;
+        Expect(!D.CanFlare(Lead)&&D.CanShatter(Lead),TEXT("shatter wins on a frozen body"));
+        Lead.Info.Frozen=0;
+        StartCut(true);
+        Expect(Events("flare")==1&&Events("cinder")==1&&H.Mana==Mana&&
+            D.Foes[1].Body.HP==D.Foes[1].Body.Stats.HP&&D.Foes[2].Body.HP<D.Foes[2].Body.Stats.HP&&
+            D.Foes[3].Body.HP==D.Foes[3].Body.Stats.HP,TEXT("cinders respect solid stone, range and mana"));
+    }
     Setup("froststaff");
     D.Spawn("sentinel",174,0,1);D.Spawn("archer",195,115,3);
     {
@@ -1308,6 +1374,32 @@ bool FDelve::Verify(FString& Report)
             for(const auto& P:V.Pulses)if(P.Serial>Last)
             {
                 Last=P.Serial;
+                if(P.Kind=="flare")
+                {
+                    // Sample the first two additional lines of fire after
+                    // the step. Exclude direct victims, including the ones
+                    // the sweep killed, and keep each cinder victim once.
+                    TArray<float,TInlineAllocator<8>> Clear;
+                    int32 Spread=0;
+                    for(const auto& E:D.Foes)
+                    {
+                        bool Blade=false,Spark=false;
+                        for(const auto& Q:V.Pulses)
+                        {
+                            if(Q.Time!=P.Time||Q.Target!=E.Info.Id||Q.Actor)continue;
+                            if(Q.Serial<P.Serial&&(Q.Kind=="hit"||Q.Kind=="crit"||Q.Kind=="guard"))Blade=true;
+                            if(Q.Serial>P.Serial&&Q.Kind=="cinder")Spark=true;
+                        }
+                        Spread+=Spark;
+                        Bounded&=!(Blade&&Spark);
+                        if(!Blade&&(E.Body.HP>0||Spark)&&DelveGround::Clear(V.Centre,P.At,E.Body.Feet,6))
+                            Clear.Add(float(FVector::Dist2D(P.At,E.Body.Feet)));
+                    }
+                    Clear.Sort();
+                    Bounded&=Spread<=2;
+                    Report+=FString::Printf(TEXT("flare mode=%d delay=%d step=%d fuel=%.0f spread=%d near=%.0f next=%.0f\n"),
+                        int32(Mode),Delay,I,P.Amount,Spread,Clear.Num()?Clear[0]:-1.f,Clear.Num()>1?Clear[1]:-1.f);
+                }
                 Contacts+=!P.Actor&&(P.Kind=="hit"||P.Kind=="crit"||P.Kind=="guard");
                 Swings+=!P.Actor&&(P.Kind=="swing"||P.Kind=="shot");
                 Spells+=!P.Actor&&P.Kind=="cast";

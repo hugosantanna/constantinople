@@ -11,6 +11,8 @@ struct FSlot
     float X,Y,HalfW,HalfH;
     const FDelvePulse* Event=nullptr; // null for a stationary bar
     bool EnemyBar=false;
+    bool Body=false;
+    bool Edge=false;
     float At(float Age,float Ceiling)const
     {
         return Event?FMath::Max(Ceiling+HalfH,Y-Age*(104.f-24.f*Age)):Y;
@@ -41,19 +43,21 @@ struct FLanes
 
     // Check only the remaining rise. A moving bar may now occupy the
     // place a number was born after the number has cleared it completely.
-    bool Free(const FSlot& Slot,bool Birth)const
+    bool Free(const FSlot& Slot,bool Birth,bool IgnoreBody=false)const
     {
         const float Age=Slot.Event?History.Clock-Slot.Event->Time:0.f;
         for(const auto& Other:Taken)
         {
+            if(IgnoreBody&&Other.Body)continue;
             // At birth, leave room for this bar to acquire focus or
             // extend an attack warning. Do not spread the bars themselves.
             const bool Warn=Birth&&Other.EnemyBar;
             // The alert, break and frozen markers sit to the right.
             // The left edge only has room for the focus brackets.
             const float Full=Warn?FMath::Max(Other.HalfW,64.f):Other.HalfW;
-            const float Half=Slot.Event&&Other.EnemyBar&&Slot.X<Other.X?FMath::Min(46.f,Full):Full;
-            if(FMath::Abs(Slot.X-Other.X)>=Slot.HalfW+Half)continue;
+            const float Half=Other.EnemyBar&&Slot.X<Other.X?FMath::Min(46.f,Full):Full;
+            const float ThisHalf=Slot.EnemyBar&&Other.X<Slot.X?FMath::Min(46.f,Slot.HalfW):Slot.HalfW;
+            if(FMath::Abs(Slot.X-Other.X)>=ThisHalf+Half)continue;
             const float Last=Other.Event?History.Clock-Other.Event->Time:0.f;
             // Once placed the mark need only steer around the current
             // silhouette. A distant obstruction may never approach it.
@@ -67,13 +71,23 @@ struct FLanes
         return true;
     }
 
+    FHistory::FLane* Previous(const FDelvePulse& E)
+    {
+        return History.Lanes.FindByPredicate([&](const auto& Mark)
+            {return Mark.Serial==E.Serial&&Mark.Born==E.Time;});
+    }
+
     bool Place(FSlot& Slot)
     {
         const auto* E=Slot.Event;
-        auto* Saved=E?History.Lanes.FindByPredicate([&](const auto& Mark)
-            {return Mark.Serial==E->Serial&&Mark.Born==E->Time;}):nullptr;
-        const float X=Slot.X+(Saved?Saved->X:0.f),Y=Slot.Y+(Saved?Saved->Y:0.f);
+        const auto Saved=E?Previous(*E):nullptr;
         const float FromX=Slot.X,FromY=Slot.Y;
+        // The camera can move a body an entire screen in half a second
+        // when it picks up the next group. Follow small pans exactly but
+        // never let a downward whip overwhelm the rise of a running mark.
+        const float Dt=Saved?FMath::Clamp(History.Clock-Saved->Last,0.f,.075f):0.f;
+        const float X=Saved?Saved->X+FMath::Clamp(FromX-Saved->AnchorX,-245.f*Dt,245.f*Dt):FromX;
+        const float Y=Saved?Saved->Y+FMath::Clamp(FromY-Saved->AnchorY,-180.f*Dt,54.f*Dt):FromY;
         const float Hand=E&&(E->Target==0||(E->Serial&1))?-1.f:1.f;
         float Best=TNumericLimits<float>::Max();
         FSlot Choice=Slot;
@@ -104,11 +118,27 @@ struct FLanes
             if(Best==0.f)break;
         }
         if(Best==TNumericLimits<float>::Max())return false;
+        // A running character can cross the projected point of contact.
+        // Ease around their silhouette, preserving hard clearance around
+        // health bars, attack prompts, other numbers and panel edges.
+        if(Saved&&Best>0.f)
+        {
+            const float Limit=FMath::Clamp(224.f*(History.Clock-Saved->Last),1.f,14.f);
+            const FVector2f Delta(Choice.X-X,Choice.Y-Y);
+            if(Delta.SizeSquared()>Limit*Limit)
+            {
+                const FVector2f Step=Delta.GetSafeNormal()*Limit;
+                FSlot Near=Choice;
+                Near.X=FMath::Clamp(X+Step.X,Near.HalfW+6.f,W-Near.HalfW-6.f);
+                Near.Y=FMath::Clamp(Y+Step.Y,Ceiling+Near.HalfH,Floor-Near.HalfH);
+                if(Free(Near,false,true))Choice=Near;
+            }
+        }
         Slot=Choice;
         Taken.Add(Slot);
         if(E)
         {
-            FHistory::FLane Lane{E->Serial,E->Time,Slot.X-FromX,Slot.Y-FromY};
+            FHistory::FLane Lane{E->Serial,E->Time,Slot.X,Slot.Y,History.Clock,FromX,FromY,Slot.Edge};
             if(Saved)*Saved=Lane;
             else History.Lanes.Add(Lane);
         }
@@ -203,7 +233,14 @@ struct FWorldMarks final : FPaint,FLanes
         const auto Step=Cue.Reply(Hitter);
         const bool Reply=Step!=FDelveParry::EReply::None;
         const bool Lower=Step==FDelveParry::EReply::Lower;
-        if(Cue.Source<=0&&!Reply)return;
+        const bool Flip=X>W-166.f;
+        const float U=FMath::Clamp(X+(Flip?-72.f:72.f),32.f,W-32.f);
+        const float V=FMath::Clamp(Y+20.f,Ceiling+25.f,Floor-25.f);
+        // Give the guard signal a permanent place by the shoulder.
+        // A warning can begin while several hits are still rising.
+        const bool Waiting=Cue.Source<=0&&!Reply;
+        Taken.Add(FSlot{U,V,30.f,26.f,nullptr,false,Waiting});
+        if(Waiting)return;
         // The waiting mark closes without showing a key. The key only
         // appears during a valid parry. A raised shield needs no second tap.
         const bool Now=Cue.Open();
@@ -211,10 +248,6 @@ struct FWorldMarks final : FPaint,FLanes
         const float Progress=Reply?FMath::Clamp(Return/FDelveParry::Counter,0.f,1.f):
             Now?1.f:FMath::Clamp((FDelveParry::Lead-Cue.Arrival)/
             (FDelveParry::Lead-Cue.Window),0.f,1.f);
-        const bool Flip=X>W-166.f;
-        const float U=FMath::Clamp(X+(Flip?-72.f:72.f),32.f,W-32.f);
-        const float V=FMath::Clamp(Y+20.f,Ceiling+25.f,Floor-25.f);
-        Taken.Add(FSlot{U,V,30.f,26.f});
         if(Lower)
         {
             const float Centre=U+(Flip?-46.f:46.f);
@@ -255,13 +288,15 @@ struct FWorldMarks final : FPaint,FLanes
         const bool Danger=!Enemy.Threat.IsNone();
         const bool Shatter=Focus&&Enemy.Primed;
         const bool Stagger=Body->Action.Kind=="stagger"&&!Danger&&Enemy.Frozen<=0;
+        const bool Kindle=Focus&&Enemy.Lit&&!Danger&&!Stagger;
+        const bool Link=Kindle||Shatter;
         if(Enemy.Boss&&!Focus&&!Danger)return; // boss life is in the main HUD
         float X,Y;
         if(!Project(Body->Feet+FVector(0.,0.,Enemy.Height),X,Y))return;
         if(Y<Ceiling-38.f||Y>Floor+34.f)return;
         const float Half=Enemy.Boss?12.f:Focus?36.f:27.f;
-        FSlot Slot{X,Y-13.f,Half+(Shatter?52.f:(Danger||Stagger)&&!Enemy.Boss?28.f:10.f),
-            Danger||Stagger||Shatter?14.f:Focus?10.f:7.f,nullptr,!Enemy.Boss};
+        FSlot Slot{X,Y-13.f,Half+(Link?52.f:(Danger||Stagger)&&!Enemy.Boss?28.f:10.f),
+            Danger||Stagger||Link?14.f:Focus?10.f:7.f,nullptr,!Enemy.Boss};
         if(!Place(Slot))return;
         const float U=Slot.X,V=Slot.Y;
         const float Warning=FMath::Clamp(Enemy.Warning,0.f,1.f);
@@ -311,13 +346,13 @@ struct FWorldMarks final : FPaint,FLanes
                 }
             }
         }
-        if(Shatter)
+        if(Link)
         {
-            // The strip is the time to thaw. The button is only present
-            // while a new heavy strike can still finish before that point.
+            // Allow enough time for a new heavy to reach contact.
+            // Keep the warning and stagger glyphs clear on burning foes.
             const float A=U+Half+31.f;
-            const FTint Ice=Pigment(0x8eeeff);
-            Plate(A-18.f,V-10.f,36.f,20.f,Ice,Pigment(0x0a273a),4.f);
+            const FTint Tone=Pigment(Kindle?0xffab61:0x8eeeff);
+            Plate(A-18.f,V-10.f,36.f,20.f,Tone,Pigment(Kindle?0x391708:0x0a273a),4.f);
             Mid(View.Pad?TEXT("RB"):View.PT?TEXT("Dir."):TEXT("RMB"),A,V,14.5f,Ivory,31.f);
         }
         if(Stagger&&!Enemy.Boss)
@@ -396,7 +431,8 @@ struct FWorldMarks final : FPaint,FLanes
         const auto Screen=Surface.Project(E.At,true);
         if(Screen.Z<=0.)return;
         const float X=float(Screen.X)/Scale,Y=float(Screen.Y)/Scale;
-        const bool Beyond=X<0||X>W||Y<Ceiling-28.f||Y>Floor+46.f;
+        const auto* Existing=Previous(E);
+        const bool Beyond=Existing?Existing->Edge:X<0||X>W||Y<Ceiling-28.f||Y>Floor+46.f;
         // Missiles and conducted shocks can hit beyond the camera. Keep a
         // small directional number inside the free strip at the screen edge.
         if(Beyond&&(!Impact||Hero))return;
@@ -425,6 +461,7 @@ struct FWorldMarks final : FPaint,FLanes
         }
         if(Beyond)
         {
+            Slot.Edge=true;
             Slot.X=FMath::Clamp(X,Slot.HalfW+13.f,W-Slot.HalfW-13.f);
             Slot.Y=FMath::Clamp(Y,Ceiling+Slot.HalfH+6.f,Floor-Slot.HalfH-6.f);
         }
@@ -501,7 +538,7 @@ struct FWorldMarks final : FPaint,FLanes
             float X,Y;
             if(View.Game&&Project(View.Game->Fighters[0].Feet+FVector(0,0,96),X,Y))
             {
-                Taken.Add(FSlot{X,Y,34.f,48.f});
+                Taken.Add(FSlot{X,Y,34.f,48.f,nullptr,false,true});
                 Shield(X,Y);
             }
             for(const auto& E:View.Enemies)if(E.Body&&E.Body->HP>0&&E.Threat=="arrow")
@@ -518,7 +555,7 @@ struct FWorldMarks final : FPaint,FLanes
                 float BottomX,BottomY;
                 if(Project(E.Body->Feet+FVector(0,0,E.Height),X,Y)&&Project(E.Body->Feet,BottomX,BottomY))
                     Taken.Add(FSlot{(X+BottomX)*.5f,(Y+BottomY)*.5f,
-                        39.f+.5f*FMath::Abs(X-BottomX),.5f*FMath::Abs(Y-BottomY)});
+                        39.f+.5f*FMath::Abs(X-BottomX),.5f*FMath::Abs(Y-BottomY),nullptr,false,true});
             }
         }
         for(const auto& E:View.Pulses)Pulse(E);
@@ -573,6 +610,18 @@ bool Verify(FString& Report)
         V.Clock=1.f;
         FLanes End(V,1351.f,760.f,false,Group);
         Check(End.History.Lanes.IsEmpty());
+        FHistory Move;
+        bool Rising=true;
+        float Height=760.f;
+        for(int32 I=0;I<Rate;++I)
+        {
+            V.Clock=float(I)/Rate;
+            FLanes L(V,1351.f,760.f,false,Move);
+            FSlot S{610.f+1240.f*V.Clock,370.f+996.f*V.Clock,37.f,28.f,&V.Pulses[0]};
+            Rising&=L.Place(S)&&S.At(V.Clock,L.Ceiling)<Height&&S.X<=610.01f+245.f*V.Clock;
+            Height=S.At(V.Clock,L.Ceiling);
+        }
+        Check(Rising&&Height<347.f);
     }
     // Another head can walk into the original impact point after the
     // number has passed above it. No need to jump to another lane.
@@ -599,6 +648,21 @@ bool Verify(FString& Report)
     // The empty left side of the exclamation mark isn't an obstacle.
     Check(Warn.Free(FSlot{546.f,245.f,25.f,17.f,&V.Pulses[1]},true));
     Check(!Warn.Free(FSlot{559.f,245.f,25.f,17.f,&V.Pulses[1]},true));
+    // A prompt on the right cannot make the whole bar jump over a
+    // shoulder on its left. The mirrored case does need clearance.
+    Warn.Taken.Reset();
+    Warn.Taken.Add(FSlot{540.f,245.f,34.f,48.f,nullptr,false,true});
+    Check(Warn.Free(FSlot{622.f,245.f,64.f,14.f,nullptr,true},false));
+    Check(!Warn.Free(FSlot{458.f,245.f,64.f,14.f,nullptr,true},false));
+    FHistory Chase;
+    V.Clock=0.f;
+    FLanes Still(V,1351.f,760.f,false,Chase);
+    FSlot Fast{633.f,298.f,31.f,27.f,&V.Pulses[0]};
+    Check(Still.Place(Fast));
+    V.Clock=1.f/30;
+    FLanes Running(V,1351.f,760.f,false,Chase);
+    Running.Taken.Add(FSlot{585.f,344.f,34.f,48.f,nullptr,false,true});
+    Check(Running.Place(Fast)&&FVector2f(Fast.X-633.f,Fast.Y-298.f).Size()<=7.5f);
     Report+=FString::Printf(TEXT("%s vault floating damage checks=%d\n"),OK?TEXT("PASS"):TEXT("FAILED"),Checks);
     return OK;
 }

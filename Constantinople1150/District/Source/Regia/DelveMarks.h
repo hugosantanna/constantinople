@@ -7,11 +7,11 @@ struct FDelveView;
 
 namespace DelveMarks
 {
-    // View-local displacements in Canvas design units. A mark belongs
-    // to a single impact and moves with its projected point of contact.
+    // Screen-space base and previous projected position in Canvas design
+    // units. A mark can follow a hit without racing after a fast camera.
     struct FHistory
     {
-        struct FLane {int32 Serial;float Born,X,Y;};
+        struct FLane {int32 Serial;float Born,X,Y,Last,AnchorX,AnchorY;bool Edge;};
         TArray<FLane,TInlineAllocator<16>> Lanes;
         FIntPoint Size=FIntPoint::ZeroValue;
         float Clock=-1.f;

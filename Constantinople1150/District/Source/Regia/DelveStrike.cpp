@@ -20,6 +20,18 @@ namespace
     }
 }
 
+int32 FDelveFoe::Heat()const
+{
+    // Think in whole remaining ticks. A fire that would go out before
+    // its next tick is spent, even if its last visual sparks are alive.
+    // Brain removes expired fire before ticking, then resets the timer
+    // without carrying a fractional frame. Count those steps exactly.
+    const int32 End=FMath::CeilToInt(Body.Effects.FindRef("burn")/FDelve::FixedStep);
+    const int32 Next=FMath::Max(1,FMath::CeilToInt(Burn/FDelve::FixedStep));
+    const int32 Span=FMath::CeilToInt(TickSpan/FDelve::FixedStep);
+    return Next<End?1+(End-1-Next)/Span:0;
+}
+
 void FDelve::Contact()
 {
     auto& H=G.Fighters[0];
@@ -83,8 +95,16 @@ void FDelve::Contact()
     Targets.Sort([](const FCandidate& L,const FCandidate& R){return L.Rank<R.Rank;});
     PoseTarget=Targets.IsEmpty()?INDEX_NONE:Foes[Targets[0].Index].Info.Id;
     if(!Targets.Num()){H.Chain=0;return;}
+    auto& Lead=Foes[Targets[0].Index];
+    const int32 Ticks=Heavy&&Weapon=="emberblade"&&Lead.Info.Frozen<=0?Lead.Heat():0;
+    const float Heat=Ticks*FDelveFoe::TickHeat;
+    if(Ticks)
+    {
+        Lead.Body.Effects.Remove("burn");
+        Lead.Burn=0.f;
+    }
     const float Price=FDelveSequence::EnchantCost(Item);
-    const bool MagicHit=Price>0&&H.Mana>=Price;
+    const bool MagicHit=!Ticks&&Price>0&&H.Mana>=Price;
     if(MagicHit){H.Mana-=Price;H.LastSpell=G.Clock;}
     const int32 Limit=Heavy?8:Point?(Finisher?3:1):Maul?1:Long||Pole?4:2;
     for(int32 J=0;J<FMath::Min(Limit,Targets.Num());++J)
@@ -95,9 +115,40 @@ void FDelve::Contact()
         const float Inside=Point?(Distance<115?.89f:Distance>=158?1.18f:1.f):1.f;
         const float Power=S.Damage*A.Power*Inside*Edge;
         const float Stagger=(Maul?35:Long?30:Point?19:16)*(Heavy?2.66f:Finisher?2.14f:1.f);
-        const FName Type=MagicHit?Item.Element:Item.Type;
-        Hit(E,Type,Power+(MagicHit?Item.Magic*Tune.Power*.01f:0.f),S.Pierce,Stagger,
-            (E.Body.Feet-H.Feet).GetSafeNormal2D(),Counter||Finisher,Heavy?EHit::Heavy:EHit::Ordinary);
+        const bool Lit=Ticks&&J==0;
+        const FName Type=Lit||MagicHit?Item.Element:Item.Type;
+        const float Added=Lit?Heat:MagicHit?Item.Magic*Tune.Power*.01f:0.f;
+        Hit(E,Type,Power+Added,S.Pierce,Stagger,(E.Body.Feet-H.Feet).GetSafeNormal2D(),
+            Counter||Finisher||Lit,Lit?EHit::Flare:Heavy?EHit::Heavy:EHit::Ordinary);
+    }
+    if(Ticks)
+    {
+        // Pay once at ignition. A heavy on the marked body spends its
+        // remaining burn instead of igniting the pack a second time.
+        // Count each sword victim once, even if the leading hit kills.
+        constexpr float Radius=FDelveFoe::FlareReach;
+        const FVector From=Lead.Body.Feet;
+        const FVector Core=From+FVector(0,0,Lead.Info.Height*.53f);
+        Pulse("flare","fire",0,Lead.Info.Id,Core,Heat,A.Heading,Radius);
+        TArray<FCandidate,TInlineAllocator<8>> Nearby;
+        for(int32 I=0;I<Foes.Num();++I)
+        {
+            const auto& F=Foes[I].Body;
+            if(F.HP<=0||Targets.ContainsByPredicate([I](const auto& T){return T.Index==I;}))continue;
+            const double Gap=FVector::DistSquared2D(From,F.Feet);
+            if(Gap<=FMath::Square(Radius)&&DelveGround::Clear(V.Centre,From,F.Feet,6))
+                Nearby.Add(FCandidate{I,Gap});
+        }
+        Nearby.Sort([](const FCandidate& L,const FCandidate& R)
+            {return L.Rank==R.Rank?L.Index<R.Index:L.Rank<R.Rank;});
+        for(int32 I=0;I<FMath::Min(2,Nearby.Num());++I)
+        {
+            auto& E=Foes[Nearby[I].Index];
+            const FVector Path=E.Body.Feet+FVector(0,0,E.Info.Height*.53f)-Core;
+            Pulse("cinder","fire",0,E.Info.Id,Core,Heat,Path.GetSafeNormal(),float(Path.Size()));
+            const float Strength=FDelveFoe::Cinder(float(Path.Size2D()));
+            Hit(E,"fire",Heat*Strength,1.f,12.f,Path.GetSafeNormal2D(),false,EHit::Flare);
+        }
     }
     H.Chain=Heavy||Finisher?0:H.Chain+1;H.Combo=FDelveSequence::Melee;
     if(Finisher)
@@ -380,9 +431,9 @@ void FDelve::Hit(FDelveFoe& E,FName Type,float Raw,float Pierce,float Force,cons
         F.LastHurt=G.Clock;
         if(!Held||Smash)
             F.Impulse+=Direction*FMath::Min(410.f,Force*(E.Info.Boss?1.7f:Brace?2.5f:5.7f));
-        if(Type=="fire")
+        if(Type=="fire"&&Source!=EHit::Flare)
         {
-            if(F.Effects.FindRef("burn")<=0)E.Burn=.68f;
+            if(F.Effects.FindRef("burn")<=0)E.Burn=FDelveFoe::FirstTick;
             F.Effects.Add("burn",4.01f);
         }
         if(Type=="frost")F.Effects.Add("frost",3.f);

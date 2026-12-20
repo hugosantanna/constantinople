@@ -61,7 +61,21 @@ bool FDelve::Recovering(const FYardAction& A,float Later)
 
 bool FDelve::CanShatter(const FDelveFoe& E) const
 {
-    if(E.Info.Frozen<=0||E.Body.HP<=0||V.Phase!=EDelvePhase::Fight)return false;
+    return E.Info.Frozen>0&&CanLink(E,E.Info.Frozen);
+}
+
+bool FDelve::CanFlare(const FDelveFoe& E) const
+{
+    if(E.Info.Frozen>0||G.Fighters[0].Weapon()!="emberblade")return false;
+    // One last ember can burn out before the blade arrives. Price
+    // the cue against the last actual tick, not the invisible tail.
+    const int32 Ticks=E.Heat();
+    return Ticks>0&&CanLink(E,E.Burn+(Ticks-1)*FDelveFoe::TickSpan);
+}
+
+bool FDelve::CanLink(const FDelveFoe& E,float Left) const
+{
+    if(E.Body.HP<=0||V.Phase!=EDelvePhase::Fight)return false;
     const auto& H=G.Fighters[0];
     const auto& A=H.Action;
     if(H.HP<=0||Keys.Block||Ranged(H.Weapon())||H.Stamina<H.Stats.Cost*1.2f)return false;
@@ -71,7 +85,7 @@ bool FDelve::CanShatter(const FDelveFoe& E) const
     const float Wait=A.Kind=="idle"?0.f:FMath::Max(0.f,A.Contact+FollowThrough-A.Elapsed);
     const float Wind=AttackTime(true,H.CounterTime>Wait+2*FixedStep)*HeavyContact;
     const float Reach=H.Stats.Reach+(H.Weapon()=="spear"?102.f:19.f);
-    return E.Info.Frozen>Wait+Wind+2*FixedStep&&
+    return Left>Wait+Wind+2*FixedStep&&
         FVector::Dist2D(H.Feet,E.Body.Feet)<=Reach+E.Info.Radius&&
         DelveGround::Clear(V.Centre,H.Feet,E.Body.Feet,3);
 }
@@ -208,8 +222,8 @@ void FDelve::Player(float Dt)
     auto* Target=Find(Chase);
     // Only a deliberate heavy can link out of a light or a cast. Use the
     // same line of sight, contact clock and range as the highlighted prompt.
-    const auto* Frozen=Queue=="heavy"?Find(V.Focus):nullptr;
-    const bool Link=Frozen&&CanShatter(*Frozen);
+    const auto* Marked=Queue=="heavy"?Find(V.Focus):nullptr;
+    const bool Link=Marked&&(CanShatter(*Marked)||CanFlare(*Marked));
     bool Chasing=false;
     if(Follow&&Target&&!Link)
     {

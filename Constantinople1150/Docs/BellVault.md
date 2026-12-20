@@ -30,6 +30,10 @@ Watch for **Shatter** on the heavy control. Press **right mouse** or **RB** once
 
 Try **Firebrand** or the **Ember blade** on a target that will survive the first hit. Small flames and an orange strip show the remaining burn. A fresh hit renews the burn without postponing the next tick. Burn ticks leave the combo unchanged.
 
+With the **Ember blade**, aim at that burning enemy and press **right mouse** or **RB** when the heavy control says **Flare**. A fresh cut costs eight mana. The follow-up costs heavy stamina and works even with an empty mana bar. The earlier you strike, the more of the remaining burn you can spend at once. If the enemy is also frozen, Shatter takes priority. Wait for a safe opening. Once the heavy swing commits, you cannot raise the shield until after contact.
+
+Try this in **Pack**. Catch a hound near the front of the group. The heavy can hit others in its arc, then leap to the two nearest enemies beyond the blade. The cinders weaken over the last metre of their three-metre reach. They stop at stone, never hit a sword victim twice and cannot spread another burn. Watch for the two curved sparks, even if the hound dies on the first impact.
+
 ### Choose a line of fire
 
 Start in **Pack**. Move sideways until the hounds come between you and a slower enemy. Hold **Shift** to plant your feet, aim at the farthest body and use **right mouse** or **RB**. The weapon card previews its technique.
@@ -140,6 +144,8 @@ Develop.cmd VaultBalance -Name GuardB -Before GuardA -VaultDelay 8 -Json
 ~~~
 
 The command builds and verifies the editor module and runs the native `FDelve::Verify` suite in a commandlet. It includes 11 weapons in three encounters with decision delays of 0, 4 and 8 frames. The report and module digest live under `District/Checks/Yard/GuardA/VaultOnly`. The balance tool requires a matching name and report digest for this shorter run. Without a name it still reads the latest full Yard check.
+
+Search the native report for `flare mode=` to audit crowd spacing. Modes 0, 1 and 2 are Passage, Solo and Pack. `fuel` is the stored raw fire damage and `spread` counts additional victims. `near` and `next` are approximate distances in centimetres to the first two bodies with a clear path beyond the swing, sampled at the end of that input step. A missing body reads -1. A moving enemy may have changed position slightly since contact.
 
 The first comparison reproduced all 99 trial rows and the totals of a First Hill development editor run. The commandlet does not load a district. Use **CheckYard**, a rendered combat take and the packaged walks for work on inputs, sound playback, rigging, map integration and presentation. A failed commandlet leaves its log for inspection. Do not reuse the same run name.
 

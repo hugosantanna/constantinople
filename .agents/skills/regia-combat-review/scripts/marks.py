@@ -62,12 +62,28 @@ def measure(lines, events, width, height):
                 continue
             a, b = offset(p), offset(q)
             event = sources[key][1]
+            # Older takes allowed the projection to drag labels off the HUD.
+            # Keep that comparison and separately report displacement beyond
+            # the current cap on camera following in DelveMarks::Place.
+            dt = min(q['age'] - p['age'], .075) * scale
+            dx, dy = (v-u for u, v in zip(p['anchor'], q['anchor']))
+            follow_x = min(max(dx, -245*dt), 245*dt)
+            follow_y = min(max(dy, -180*dt), 54*dt)
             jumps.append(dict(frame=q['frame'], serial=key, kind=event['kind'], value=event['amount'],
                               screen=round(math.dist(p['centre'], q['centre']), 2),
+                              anchor=round(math.hypot(dx, dy), 2),
+                              adjustment=round(math.hypot(b[0]-a[0]+dx-follow_x, b[1]-a[1]+dy-follow_y), 2),
                               residual=round(math.dist(a, b), 2)))
+    def worst(field):
+        return sorted(jumps, key=lambda step: -step[field])[:10]
+
+    def p95(field):
+        return sorted(step[field] for step in jumps)[math.ceil(.95*len(jumps))-1] if jumps else None
+
     return dict(total_marks=len(tracks), visible_steps=len(jumps), frames=len(frames),
                 overlap_count=len(overlaps), overlaps=overlaps[:10], gap_count=len(gaps), gaps=gaps[:10],
-                largest=sorted(jumps, key=lambda s: -s['residual'])[:10]), tracks
+                largest=worst('residual'), fastest=worst('screen'), adjusted=worst('adjustment'),
+                p95_screen=p95('screen'), p95_adjustment=p95('adjustment')), tracks
 
 
 def inspect(path, serial=None):

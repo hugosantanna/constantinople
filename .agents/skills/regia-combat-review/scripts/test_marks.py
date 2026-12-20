@@ -21,6 +21,18 @@ class Motion(unittest.TestCase):
         result = self.run_marks(self.first, self.next_mark.replace('512 271', '522 299'))
         self.assertEqual(result['largest'][0]['residual'], 29.73)
 
+    def test_fast_pan_and_motion_beyond_follow_limit(self):
+        # During a 50 ms step the camera jumps by 60 and 40 px. A number
+        # follows by 12.25 and 2.7 px and climbs 5.14 px over that time.
+        quick = 'mark 1 1 Crit 3 34 .05 460 340 424.25 287.56 34 21 1'
+        result = self.run_marks(self.first, quick)
+        self.assertGreater(result['largest'][0]['residual'], 60)
+        self.assertEqual(result['p95_adjustment'], 0.)
+        self.assertEqual(result['p95_screen'], 12.49)
+        result = self.run_marks(self.first, quick.replace('424.25', '400.25'))
+        self.assertEqual(result['adjusted'][0]['adjustment'], 24.)
+        self.assertIsNone(self.run_marks(self.first)['p95_screen'])
+
     def test_overlap_and_gap(self):
         result = self.run_marks(self.first, self.first.replace('1 crit 3 34', '2 crit 4 48'),
                                 self.next_mark.replace('mark 1', 'mark 2'))

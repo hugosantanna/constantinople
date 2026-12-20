@@ -41,6 +41,13 @@ struct FDelveFoe
     FDelveEnemy Info;
     int32 Pattern=0;
     float Recovery=0,Flinch=0,EchoDelay=0,Burn=0,FrostGate=0;
+    static constexpr float FirstTick=.68f,TickSpan=.79f,TickHeat=4.f;
+    static constexpr float FlareReach=300.f;
+    static float Cinder(float Distance)
+    {
+        return Distance>FlareReach?0.f:FMath::Lerp(.80f,.50f,FMath::SmoothStep(195.f,FlareReach,Distance));
+    }
+    int32 Heat()const;
     FVector LungeEnd=FVector::ZeroVector;
     float RunUp=0;
 };
@@ -66,6 +73,7 @@ struct FDelve
     const FDelveView& Read() const {return V;}
     static EDelveMode Option(const FString& Text);
     static constexpr float HeroSize=34.f;
+    static constexpr float FixedStep=1.f/120.f;
     static constexpr float ArcherRange=1630.f,ArrowSize=10.f;
     // Does the line of flight intersect the resident before reaching cover?
     static bool Incoming(FVector Centre,FVector From,FVector Heading,float Reach,float Radius,FVector Feet);
@@ -96,7 +104,6 @@ private:
     float WalkAdvance=0,StepAdvance=0,StepLeft=0;
     FVector Pivot=FVector::ZeroVector,FocusPoint=FVector::ZeroVector;
     FVector2D LastPixel=FVector2D(-1,-1);
-    static constexpr float FixedStep=1.f/120.f;
 
     void Reset(EDelveMode Mode,FName Weapon);
     void Spawn(FName Kind,double X,double Y,float Grace,bool Boss=false);
@@ -125,6 +132,8 @@ private:
     static bool Recovering(const FYardAction& Action,float Later=0);
     void ReadParry();
     bool CanShatter(const FDelveFoe& Enemy) const;
+    bool CanFlare(const FDelveFoe& Enemy) const;
+    bool CanLink(const FDelveFoe& Enemy,float Left) const;
     bool Request(FName Kind);
     void Contact();
     void Magic(FName Spell);
@@ -137,7 +146,7 @@ private:
     void Sight();
     void Arrows(float Dt);
     bool InFlight(FYardShot& Shot,const FVector& Next);
-    enum class EHit : uint8 { Ordinary, Heavy, Shard, Splash, Burn };
+    enum class EHit : uint8 { Ordinary, Heavy, Shard, Splash, Burn, Flare };
     void Hit(FDelveFoe& Enemy,FName Type,float Raw,float Pierce,float Force,const FVector& Direction,
         bool Critical=false,EHit Source=EHit::Ordinary);
     void Thaw(FDelveFoe& Enemy,bool Cracked);

@@ -58,7 +58,9 @@ if ($trace.largest.Count) {
 }
 ~~~
 
-`screen` is travel in a frame. `residual` subtracts the movement of the projected hit and the intended rise. Check the highest values against saved pictures with `contact.py --frame`. A HUD boundary can stop a number early. A large sideways jump when a bar disappears suggests a placement problem. A gap can mean a pause, a label leaving view or a busy part of the screen. Overlaps use the reserved boxes. Inspect the actual glyphs too. Missing pictures need a rendered replay with the surrounding frames selected.
+`fastest` ranks what the eye sees. `screen` is the number’s travel and `anchor` is the movement of its original hit projected into the same frame. Both are in pixels. Compare captures of the same resolution and frame rate. `largest` keeps the original `residual`, which subtracts the full camera motion and expected rise. In a fast pan the number may intentionally move more slowly.
+
+Start with `adjusted` for a new capture. It subtracts the rise and only as much camera movement as the current code allows. The 95th percentiles summarize the rest of the take. Keep the three follow limits in `marks.py` in sync with `DelveMarks::Place`. Check the highest values against saved pictures with `contact.py --frame`. A HUD boundary can stop a number early. A large sideways jump when a bar disappears suggests a placement problem. A gap can mean a pause, a label leaving view or a busy part of the screen. Overlaps use the reserved boxes. Inspect the actual glyphs too. Missing pictures need a rendered replay with the surrounding frames selected.
 
 ## Decide what to change
 

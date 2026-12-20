@@ -15,6 +15,7 @@ struct FDelveEnemy
     float Radius=40.f,Height=190.f;
     float Frozen=0.f; // remaining time before the locked pose releases
     bool Primed=false; // a heavy requested now can connect while frozen
+    bool Lit=false; // enough burn remains for the ember blade to release it
     bool Boss=false;
     // Incoming attack. Warning rises from 0 to 1 at contact.
     FName Threat; // cut, slam, lunge, arrow, storm, echo
@@ -25,7 +26,8 @@ struct FDelveEnemy
 struct FDelvePulse
 {
     // hit, crit, parry, guard, evade, heal, break, kill, swing, dodge,
-    // shot, cast, landing, ring, stagger, current, arc, ice, thaw, shatter, iron, escape.
+    // shot, cast, landing, ring, stagger, current, arc, ice, thaw, shatter,
+    // flare, cinder, iron, escape.
     // A break means an actual guard failed. Stagger means lost balance.
     FName Kind,Type; // Type is the resolved damage type or spell
     FName ShotKind; // volley, piercing, breach at release. Empty for ordinary shots.

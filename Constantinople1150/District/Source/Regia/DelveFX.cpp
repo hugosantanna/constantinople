@@ -789,6 +789,58 @@ struct FBrush
         Shine(J.Chest+Up*21.,Honey,Heat*(2.1+.71*FMath::Sin(Clock*24.+E.Id)));
     }
 
+    void Flare(const FDelvePulse& E,double Age)
+    {
+        // The bright core stays at the consumed brand. Cinders travel
+        // only down the two clear paths used by the combat simulation.
+        const bool Path=E.Kind=="cinder";
+        const double Life=Path?.32:.36;
+        if(Age>=Life)return;
+        const double T=Unit(Age/Life),Fade=1.-T;
+        const double Fuel=.41+.59*Unit(E.Amount/20.);
+        if(Path)
+        {
+            const FVector Delta=E.Direction*E.Reach;
+            const auto Across=Side(E.Direction.GetSafeNormal2D());
+            // Lift the filament over an intervening hound. Both ends stay
+            // on the bodies that received the blow, even during hit stop.
+            const double Height=FMath::Clamp(Delta.Size2D()*.43,68.,105.);
+            const double Curl=E.Serial%2?23.:-23.;
+            auto At=[&](double U)
+            {
+                const double Bend=4.*U*(1.-U);
+                return E.At+Delta*U+Up*(Bend*Height)+
+                    Across*(Bend*(Curl+3.*FMath::Sin(E.Serial+T*6.+U*7.)));
+            };
+            for(int32 I=0;I<9;++I)
+            {
+                const double Tail=T*T*.92;
+                const double U=Tail+(1.-Tail)*I/9.;
+                const double V=Tail+(1.-Tail)*(I+1)/9.;
+                Chip(Scarlet,At(U),At(V),5.2*Fade*Fuel);
+                Chip(Honey,At(U),At(V),3.2*Fade*Fuel);
+                if(!(I%2))
+                {
+                    const auto Root=At(U)+Up*(28.*T)+Across*(T*21.*FMath::Cos(I*2.));
+                    Chip(Honey,Root,Root+Up*6.,1.63*Fade);
+                }
+            }
+            return;
+        }
+        Shine(E.At,Honey,5.4*Fade*Fade*Fuel);
+        for(int32 I=0;I<16;++I)
+        {
+            const double Seed=I*2.39996+E.Serial*.351;
+            const FVector Along=Radial(Seed);
+            const double Range=39.+23.*FMath::Cos(Seed*7.);
+            const FVector Velocity=Along*Range+Up*(42.+40.*FMath::Sin(Seed*4.));
+            const FVector Tip=E.At+Velocity*(1.-Fade*Fade)-Up*(31.*T*T);
+            const FVector Root=Tip-Velocity*(.34*Fade);
+            Chip(Scarlet,Root,Tip,5.2*Fade*Fuel);
+            Chip(Honey,Root,Tip,3.6*Fade*Fuel);
+        }
+    }
+
     void Rime(const FDelveEnemy& E,const FDelveJoints& J,double Clock)
     {
         const auto F=E.Body->Facing();
@@ -889,6 +941,7 @@ struct FBrush
                 }
                 else if(K=="landing"||K=="ring")Wave(E,Age);
                 else if(K=="thaw"||K=="shatter")Splinters(E,Age);
+                else if(K=="flare"||K=="cinder")Flare(E,Age);
                 else if(K=="arc"&&Age<.26)
                 {
                     const double F=1.-Age/.26;

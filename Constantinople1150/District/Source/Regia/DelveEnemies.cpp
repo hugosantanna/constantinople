@@ -161,8 +161,8 @@ void FDelve::Brain(FDelveFoe& E,float Dt)
     for(auto& Pair:F.Effects)Pair.Value=FMath::Max(0.f,Pair.Value-Dt);
     if(F.Effects.FindRef("burn")>0&&(E.Burn-=Dt)<=0)
     {
-        E.Burn=.79f;
-        Hit(E,"fire",4,1,0,F.Facing(),false,EHit::Burn);
+        E.Burn=FDelveFoe::TickSpan;
+        Hit(E,"fire",FDelveFoe::TickHeat,1,0,F.Facing(),false,EHit::Burn);
         if(F.HP<=0)return;
     }
     E.Recovery=FMath::Max(0.f,E.Recovery-Dt);

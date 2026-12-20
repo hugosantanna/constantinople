@@ -265,6 +265,14 @@ struct FDirector
             Queue(BowShot,E,P.Actor==0?79:73,0.f,.076f);
             return;
         }
+        if(K=="flare")
+        {
+            // One bloom just behind the sword impact. Secondary bodies
+            // contribute their ordinary quieter contacts to the same mix.
+            E.Kind="cast";E.Spell="flame";E.Action="cast";E.Damage=0.f;
+            Queue(Spell,E,71,.047f,.16f);
+            return;
+        }
         if(K=="cast"||K=="shot"||K=="heal")
         {
             E.Spell=Magic(T);
@@ -600,6 +608,10 @@ bool FDelveSound::Verify(FString& Report)
     Next(.35f);Add("cast","flame",0,21);Add("shot","flame",0,21);
     Out=Next(.01f);
     Check(Out.Num==1&&Out.Events[0].Kind=="cast"&&Out.Events[0].Spell=="flame");
+    Next(.35f);Add("flare","fire",0,21);Add("cinder","fire",0,22);Add("cinder","fire",0,23);
+    Out=Next(.01f);Check(Out.Num==0);
+    Out=Next(.05f);
+    Check(Out.Num==1&&Out.Events[0].Kind=="cast"&&Out.Events[0].Spell=="flame"&&Dry(Out.Events[0]));
     Next(.35f);Add("cast","mend",0,0);Add("heal","mend",0,0);
     Out=Next(.01f);
     Check(Out.Num==1&&Out.Events[0].Kind=="heal");

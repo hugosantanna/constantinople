@@ -167,6 +167,10 @@ struct FDelvePanel final : FPaint
         return T(TEXT("The Bell Vault"),TEXT("A cripta do sino"));
     }
     const FString& Name(const FYardItem& Item)const{return PT?Item.PT:Item.EN;}
+    bool FlareReady()const
+    {
+        return V.Enemies.ContainsByPredicate([&](const FDelveEnemy& E){return E.Id==V.Focus&&E.Lit;});
+    }
     bool ShatterReady()const
     {
         return V.Enemies.ContainsByPredicate([&](const FDelveEnemy& E){return E.Id==V.Focus&&E.Primed;});
@@ -180,6 +184,7 @@ struct FDelvePanel final : FPaint
     {
         if(ShatterReady())
             return T(TEXT("Shatter"),TEXT("Quebrar"));
+        if(FlareReady())return T(TEXT("Flare"),TEXT("Explodir"));
         const FName Id=Hero.Weapon();
         if(Id=="bow")return T(TEXT("Volley"),TEXT("Rajada"));
         if(Id=="longbow")return T(TEXT("Pierce"),TEXT("Perfurar"));
@@ -202,7 +207,7 @@ struct FDelvePanel final : FPaint
         if(Id=="bow")return T(TEXT("Loose a fan of five arrows."),TEXT("Dispare cinco flechas em leque."));
         if(Id=="longbow")return T(TEXT("Pierce up to three foes in a line."),TEXT("Perfure até três alvos em linha."));
         if(Id=="crossbow")return T(TEXT("Breach a guard, then reload."),TEXT("Rompa a guarda e recarregue."));
-        if(Id=="emberblade")return T(TEXT("Ignite on contact for 8 mana."),TEXT("Gaste 8 de mana para incendiar o alvo."));
+        if(Id=="emberblade")return T(TEXT("Ignite for 8 mana. Strike heavy to flare."),TEXT("Ateie fogo por 8 de mana. Golpe forte para explodir."));
         if(Id=="froststaff")return T(TEXT("Two hits freeze. A heavy hit shatters."),TEXT("Dois golpes congelam. Um forte quebra."));
         return T(TEXT("Time a parry, then strike back."),TEXT("Apare o golpe e contra-ataque."));
     }
@@ -448,15 +453,16 @@ struct FDelvePanel final : FPaint
         const bool Aiming=!V.Sights.IsEmpty();
         const bool Loose=Aiming&&Hero.Draw>=1.f;
         const auto Reply=V.Parry.Reply(Hero);
-        const bool CanAnswer=Reply==FDelveParry::EReply::Strike&&!Ranged()&&!ShatterReady()&&
+        const bool Flare=FlareReady();
+        const bool CanAnswer=Reply==FDelveParry::EReply::Strike&&!Ranged()&&!ShatterReady()&&!Flare&&
             Hero.Stamina>=Hero.Stats.Cost*1.2f;
-        const bool Primed=Loose||ShatterReady()||CanAnswer;
+        const bool Primed=Loose||ShatterReady()||CanAnswer||Flare;
         const bool Lower=Reply==FDelveParry::EReply::Lower;
         const bool Parry=Lower||(V.Parry.Open()&&!V.Parry.Raised);
         const TCHAR* GuardName=Lower?T(TEXT("Release"),TEXT("Soltar")):
             Parry?T(TEXT("Parry"),TEXT("Aparar")):T(TEXT("Guard"),TEXT("Guarda"));
         const FTint ParryColor=Pigment(0x88f4ba);
-        const FTint PrimeColor=CanAnswer?ParryColor:Pigment(0x8eeeff);
+        const FTint PrimeColor=CanAnswer?ParryColor:Flare?Pigment(0xffab61):Pigment(0x8eeeff);
         const bool Loading=Hero.Reload&&Hero.Action.Kind=="reload";
         const float LoadFraction=Loading?Hero.Action.Progress:0;
         const TCHAR* TechniqueName=Hero.Reload?T(TEXT("Reload"),TEXT("Recarga")):
@@ -555,7 +561,10 @@ struct FDelvePanel final : FPaint
         FlowerRule(X+21,Y+104,Span-42);
         if(Ready)
         {
-            const TCHAR* Brief=V.Mode==EDelveMode::Passage&&Hero.Weapon()=="froststaff"?
+            const TCHAR* Brief=V.Mode==EDelveMode::Pack&&Hero.Weapon()=="emberblade"?
+                T(TEXT("Light a foe with one cut. Use Flare on the same foe to spend the fire and hit up to two more beyond your blade."),
+                  TEXT("Incendeie com um corte. Use Explodir no mesmo alvo para consumir o fogo e atingir até mais dois além da lâmina.")):
+                V.Mode==EDelveMode::Passage&&Hero.Weapon()=="froststaff"?
                 T(TEXT("Freeze a foe with Hoarfrost or two icy staff hits. Land a heavy strike before the blue bar runs out to shatter the ice."),
                   TEXT("Congele com Geada ou dois golpes de gelo do bastão. Use um golpe forte antes que a barra azul acabe para quebrar o gelo.")):
                 V.Mode==EDelveMode::Passage?
