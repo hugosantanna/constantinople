@@ -125,6 +125,22 @@ python -B -X utf8 District/Tools/sophia_camera_check.py "District/Checks/$label/
 
 The game records the lens and visitor every half second and at each stop. The [camera check](../District/Tools/sophia_camera_check.py) uses matching exported geometry from the first stop onwards. It tests 63 points on the near plane, from the eye and from a point inside the visitor's upper torso. The `cameraHits` counter in the game counts occasions when obstacles shorten the camera arm. Pulling in to clear a wall is expected. The sample test cannot rule out clipping in intervening frames or from moving characters and does not apply to free flight.
 
+### Repeating the font circuit and window movements
+
+Run `sophia_views.py` as above. Use the two route folders separately so they do not replace the usual church walk. These tests use the same executable as the other packaged reviews.
+
+~~~powershell
+$label = 'FontCircuit'
+foreach ($walk in 'Through','EastPorches') {
+    ./District/Tools/PackagedTest.ps1 -Folder $windows -Label $label -Route $walk -RouteFolder Checks/Sophia/FontCircuit -Shoulder -Mute -Fps 30 -CheckCrowd -Width 1440 -Height 810
+}
+python -B -X utf8 District/Tools/sophia_camera_check.py "District/Checks/$label/Saved/DistrictReview" --campaign --routes Through EastPorches
+./District/Tools/PackagedTest.ps1 -Folder $windows -Label GrilleMotion -Route SophiaRoof -RouteFolder Checks/Sophia/GrilleMotion -Mute -Fps 24 -Width 1440 -Height 810
+~~~
+
+* **FontCircuit** uses two continuous walks of 41 and 18 stops. Enter from the north court, turn at the eastern seat, circle the font and leave by the west doors. Return through the other leaves. The four bronze pulls, projecting seats and narrow porch aisles should stay outside the visitor and the camera. The north arc widens to pass behind the resident. The first trial aimed a stop only 0.23 m from him. The player stopped as intended. Changing that path left the person, crowd avoidance and the stone collision in place.
+* **GrilleMotion** revisits a sill and a crossing in each of three high windows. Each set of twelve images begins with three settling views over 6.3 seconds. Follow positions 0 to 4, then compare positions 3 to 0 in reverse. Compare `ApseFoot0` with `ApseFoot0Back` for the same view after the movement. Check the edges where the white upright meets the darker sill. The views use small position and angle changes. A change in brightness across the whole picture can be exposure.
+
 ## Regression checks
 
 Start in `Constantinople1150` with the project environment active. Regenerate from the beginning for roof and window changes. Reusing the `North` stage skips the church itself.

@@ -67,6 +67,134 @@ def inspections():
                              for label,x,y,z,pitch,yaw,fov in details])
 
 
+def grille_motion():
+    """Repeat the same framing in reverse after allowing time for exposure."""
+    poses=[
+        ('HighFoot',31.024999,1.2,23,[
+            (30.475179,-0.375,-14.322967,-163.909183),
+            (30.475179,-0.3787,-14.346417,-164.251918),
+            (30.475179,-0.3824,-14.369447,-164.595814),
+            (30.475179,-0.3861,-14.392049,-164.940851),
+            (30.475179,-0.3898,-14.414218,-165.28701),
+        ]),
+        ('ApseFoot',23.522001,1.2,23,[
+            (44.7865,-0.375,-13.633824,-155.888978),
+            (44.7865,-0.3787,-13.66536,-156.198493),
+            (44.7865,-0.3824,-13.696653,-156.50949),
+            (44.7865,-0.3861,-13.727694,-156.821962),
+            (44.7865,-0.3898,-13.758477,-157.135899),
+        ]),
+        ('CornerFoot',23.218,1.2,23,[
+            (28.457215,-21.162593,-14.203119,137.741075),
+            (28.454011,-21.164443,-14.228513,137.404239),
+            (28.450807,-21.166293,-14.253521,137.066158),
+            (28.447602,-21.168143,-14.278136,136.726847),
+            (28.444398,-21.169993,-14.302351,136.386325),
+        ]),
+        ('HighFace',32.242998,1.16,25,[
+            (30.288179,0.091,14.999601,-166.70143),
+            (30.288179,0.0855,15.044222,-167.479071),
+            (30.288179,0.08,15.086425,-168.261429),
+            (30.288179,0.0745,15.126146,-169.048251),
+            (30.288179,0.069,15.163322,-169.839277),
+        ]),
+        ('ApseFace',25.033666,1.16,25,[
+            (44.5995,0.091,14.999601,-166.70143),
+            (44.5995,0.0855,15.044222,-167.479071),
+            (44.5995,0.08,15.086425,-168.261429),
+            (44.5995,0.0745,15.126146,-169.048251),
+            (44.5995,0.069,15.163322,-169.839277),
+        ]),
+        ('CornerFace',24.5,1.16,25,[
+            (28.767283,-20.767646,14.999602,133.298571),
+            (28.76252,-20.770396,15.044222,132.520929),
+            (28.757757,-20.773146,15.086426,131.738572),
+            (28.752994,-20.775896,15.126147,130.951749),
+            (28.74823,-20.778646,15.163322,130.160723),
+        ]),
+    ]
+    views=[]
+    for name,z,wait,fov,angles in poses:
+        x,y,pitch,yaw=angles[0]
+        for tag,pause in [('Cold',1.2),('Wait',3.3),('Hold',1.8)]:
+            views.append(stop(name+tag,x,y,z,pitch,yaw,pause)+[fov])
+        for suffix,indices in [('',range(5)),('Back',range(3,-1,-1))]:
+            for i in indices:
+                x,y,pitch,yaw=angles[i]
+                views.append(stop(name+str(i)+suffix,x,y,z,pitch,yaw,wait)+[fov])
+    return views
+
+
+def font_circuit():
+    """Two continuous shoulder walks. Only the first stop of each is a warp."""
+    from math import atan2,cos,degrees,radians,sin
+
+    def visit(label,x,y,pitch,yaw,z=.015):
+        points.append(stop(label,round(x,4),round(y,4),z,pitch,round(yaw,2),
+                           1.07,warp=not points)+[78])
+
+    # Enter between the screen columns and follow the east bench to the apse.
+    points=[]
+    visit('PortalWing',-24.133,38.41,12,90)
+    visit('PorchSeat',-24.133,41.871,-11,-91)
+    visit('PorchRib',-24.133,38.854,24,160)
+    visit('AtBase',-25.74,38.963,5,140)
+    visit('NorthLintel',-28.636,38.777,18,90)
+    visit('NorthShaft',-28.636,41.102,13,90)
+    visit('NorthPull',-28.636,42.396,8,84)
+    visit('NorthDoor',-28.636,44.954,7,87,.035)
+    visit('EastNiche',-26.573,47.875,11,-51)
+    visit('EastSeat',-24.435,46.06,-5,136)
+    visit('Revetment',-25.789,48.067,3,49)
+    visit('ApseIn',-24.529,50.693,12,5)
+    visit('ApseEnd',-21.147,50.801,14,179)
+    visit('ApseOut',-24.315,50.806,24,180)
+    # Keep the north arc outside the resident at (-29.399,49.292).
+    # A tight ellipse here aimed the walk between the resident and the rim.
+    for angle in range(0,361,30):
+        wide=180<angle<360
+        x=(2.052 if wide else 1.782)*cos(radians(angle))
+        y=(2.73 if wide else 1.437)*sin(radians(angle))
+        visit(f'Rim{angle:03}',-29.182+x,50.803+y,-9,degrees(atan2(-y,-x)),.019)
+    visit('GoSouth',-26.244,53.768,16,142)
+    visit('SouthWall',-29.012,56.522,8,-89)
+    visit('WestNiche',-31.566,53.87,9,136)
+    visit('WestSeat',-33.931,55.548,-6,-44)
+    visit('FrontSlabs',-32.661,53.085,9,-75)
+    visit('Axis',-33.293,50.28,12,176)
+    visit('WestDoor',-35.782,50.283,9,-177,.034)
+    visit('WestPull',-37.798,50.285,12,4,.027)
+    visit('WestArcade',-38.754,50.537,4,-90)
+    visit('WestBase',-38.731,46.025,12,0)
+    visit('WestBench',-38.186,46.025,-9,179)
+    visit('WestShaft',-38.76,46.045,14,87)
+    visit('ArcadeExit',-38.79,50.756,26,179)
+    visit('LookingBack',-42.569,50.826,17,0)
+    yield 'Through',points
+
+    # Return through the opposite leaves and stop at both projecting seats.
+    points=[]
+    visit('AlongAisle',-38.778,50.806,6,88)
+    visit('SouthernPost',-38.662,55.551,9,11)
+    visit('SouthernBench',-38.18,55.581,-7,-179)
+    visit('Leaving',-38.806,54.721,14,-96)
+    visit('DoorHeads',-38.776,50.791,8,0)
+    visit('LeftHandle',-37.85,51.36,-11,0)
+    visit('LeftJamb',-35.294,51.36,17,2,.032)
+    visit('IntoTheLight',-32.81,51.27,9,-44)
+    visit('Marble',-31.082,49.498,-6,-44)
+    visit('FacingNorth',-29.723,47.434,16,-92)
+    visit('RightJamb',-29.73,44.618,14,-100,.032)
+    visit('RightHandle',-29.733,42.242,7,108)
+    visit('Colonnettes',-29.733,40.449,13,-93)
+    visit('TowardsCourt',-29.733,38.636,9,180)
+    visit('BesideShaft',-32.571,38.987,6,87)
+    visit('LastPier',-34.23,38.668,6,89)
+    visit('LastSeat',-34.23,41.884,-8,-89)
+    visit('LeaveCourt',-34.23,37.875,24,61)
+    yield 'EastPorches',points
+
+
 def close_reviews():
     """Optional route folders for PackagedTest. Leave the standard routes alone."""
     from stonework import OUT,emit
@@ -153,6 +281,10 @@ def close_reviews():
     ]
     write('Grilles','SophiaRoof',[stop(label,x,y,z,pitch,yaw,wait)+[fov]
                                   for label,x,y,z,pitch,yaw,wait,fov in grilles])
+
+    write('GrilleMotion','SophiaRoof',grille_motion())
+    for route,points in font_circuit():
+        write('FontCircuit',route,points)
 
     # Walk up to each lower east window from inside. Only the initial
     # placement warps. Each subsequent stop uses normal walking collision.
