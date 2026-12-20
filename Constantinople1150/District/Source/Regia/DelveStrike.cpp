@@ -33,6 +33,7 @@ void FDelve::Contact()
             const FVector Aim=A.Heading.RotateAngleAxis(12.f*I,FVector::UpVector);
             Launch(0,Weapon,NAME_None,H.Feet+FVector(0,0,109),Aim,Speed,Power);
             if(Heavy&&Count==0)G.Shots.Last().Kind=Cross?"breach":"piercing";
+            if(Heavy)V.Pulses.Last().ShotKind=Count?FName("volley"):G.Shots.Last().Kind;
         }
         H.Reload=Cross;
         H.Chain=Heavy||Finisher?0:H.Chain+1;H.Combo=1.85f;
@@ -147,6 +148,27 @@ void FDelve::Arrows(float Dt)
     }
 }
 
+float FDelve::FirstImpact(const FYardShot& S,const FVector& Next,int32& Victim) const
+{
+    float First=DelveGround::WallTime(V.Centre,S.Position,Next,S.Radius);
+    Victim=INDEX_NONE;
+    if(!S.Owner)
+    {
+        for(const auto& E:Foes)if(E.Body.HP>0)
+        {
+            if(S.Passed.Contains(E.Info.Id))continue;
+            const float T=DelveGround::BodyTime(S.Position,Next,E.Body.Feet,E.Info.Radius+S.Radius);
+            if(T<First){First=T;Victim=E.Info.Id;}
+        }
+    }
+    else
+    {
+        const float T=DelveGround::BodyTime(S.Position,Next,G.Fighters[0].Feet,HeroSize+S.Radius);
+        if(T<First){First=T;Victim=0;}
+    }
+    return First;
+}
+
 bool FDelve::InFlight(FYardShot& S,const FVector& Next)
 {
     const auto& H=G.Fighters[0];
@@ -157,22 +179,8 @@ bool FDelve::InFlight(FYardShot& S,const FVector& Next)
     // Re-test stone and closest body every time, including overlapping foes.
     for(;;)
     {
-        float First=DelveGround::WallTime(V.Centre,S.Position,Next,S.Radius);
-        int32 Victim=INDEX_NONE;
-        if(!S.Owner)
-        {
-            for(const auto& E:Foes)if(E.Body.HP>0)
-            {
-                if(Through&&S.Passed.Contains(E.Info.Id))continue;
-                const float T=DelveGround::BodyTime(S.Position,Next,E.Body.Feet,E.Info.Radius+S.Radius);
-                if(T<First){First=T;Victim=E.Info.Id;}
-            }
-        }
-        else
-        {
-            const float T=DelveGround::BodyTime(S.Position,Next,H.Feet,HeroSize+S.Radius);
-            if(T<First){First=T;Victim=0;}
-        }
+        int32 Victim;
+        const float First=FirstImpact(S,Next,Victim);
         const auto Previous=S.Position;
         S.Position=FMath::Lerp(Previous,Next,double(FMath::Min(1.f,First)));
         S.Distance+=FVector::Dist2D(Previous,S.Position);

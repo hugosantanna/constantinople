@@ -534,20 +534,59 @@ class FTake
             }
             return;
         }
-        Click(.002f,Pan,Cross?1.f:.65f);
+        // Only a tagged release changes the string load or projectile wake.
+        const bool Fan=E.Resource=="volley",Through=E.Resource=="piercing";
+        Click(.002f,Pan,Cross?1.f:Through?.52f:.65f);
         if(Cross)
         {
             Ring(.004f,1347,.114f,.028f,Pan);
             Rub(.007f,.092f,581,4527,.327f,Pan,.037f);
         }
         Weight(.002f,Pan,Stock.Weight,Cross?.71f:.43f);
-        const float Hz=Stock.Pitch*Vary(.035f);
+        const float Hz=Stock.Pitch*Vary(.035f)*(Fan?.91f:Through?.84f:1.f);
         for(int32 I=1;I<=8;++I)
         {
             const float Note=Hz*I*(1.f+.0017f*I*I);
             Ring(.003f,Note,(I%2?.167f:-.079f)/FMath::Sqrt(float(I)),Stock.Ring/(.8f+I*.16f),Pan,.00043f);
         }
         Arc(.003f,.129f,Hz*1.76f,Hz*.89f,.093f,Pan,Pan-.09f,.033f,false);
+        if(Fan)
+        {
+            // Five soft feather passes opening out from the same release.
+            Arc(.005f,.074f,3640,1220,.187f,Pan,Pan,.17f);
+            for(int32 I=0;I<4;++I)
+            {
+                const float Flank=(I%2?1.f:-1.f)*(I<2?.52f:.91f);
+                const float At=(I<2?.032f:.101f)+(I%2)*.024f+.004f*Noise();
+                Arc(At,.086f*Vary(),(3280-I*246)*Vary(),781,
+                    .23f,Pan+.77f*Flank,Pan+Flank,.19f);
+                Rub(At+.003f,.057f,1730,6400,.134f,Pan+Flank,.126f);
+            }
+            return;
+        }
+        if(Through)
+        {
+            // The long stave flexes under the hand. One sustained shaft
+            // sound leaves all intervening contacts to actual hits.
+            Ring(.012f,Hz*.82f,.174f,.134f,Pan,.016f);
+            Ring(.013f,Hz*2.31f,-.084f,.082f,Pan+.093f,.012f);
+            Arc(.005f,.274f,2810,415,.233f,Pan,Pan+.08f,.27f);
+            Arc(.019f,.284f,1390,285,.218f,Pan,Pan-.09f,.27f);
+            return;
+        }
+        if(E.Resource=="breach")
+        {
+            // Short bolt rush, the rolling nut taking up slack, then
+            // the small metal return. No advance claim of a shield break.
+            Arc(.003f,.081f,3790,964,.219f,Pan,Pan+.11f,.1f);
+            const float Lock=.052f*Vary();
+            Click(Lock,Pan-.08f,.93f);
+            Weight(Lock,Pan,1.19f,.72f);
+            Ring(Lock+.002f,457*Vary(),.159f,.019f,Pan);
+            Click(Lock+.051f,Pan+.066f,.73f);
+            Ring(Lock+.052f,1137*Vary(),.076f,.022f,Pan+.066f);
+            return;
+        }
         Arc(.006f,.161f,3470,1240,.208f,Pan,Pan+.13f,.14f);
         Rub(.019f,.146f,852,3340,.099f,Pan,.21f);
     }

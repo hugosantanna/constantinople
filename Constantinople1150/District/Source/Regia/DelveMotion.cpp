@@ -4,6 +4,7 @@
 void FDelve::Cancel()
 {
     Keys=FDelveInput{};
+    DodgeDirection=FVector::ZeroVector;
     Ground=Repeat=Follow=false;
     V.Moving=V.Pointer=false;V.Focus=Chase=INDEX_NONE;
     Queue=NAME_None;Buffer=0;
@@ -68,6 +69,7 @@ void FDelve::Listen(const FDelveInput& Frame)
     if(!Frame.Press.IsNone()&&!(Tap&&Ground))
     {
         Queue=Frame.Press;
+        DodgeDirection=Queue=="dodge"?Keys.Move.GetSafeNormal2D():FVector::ZeroVector;
         Buffer=.21f;
         if(!Tap)
         {
@@ -81,12 +83,14 @@ void FDelve::Listen(const FDelveInput& Frame)
     if(Frame.Block)
     {
         Follow=Ground=false;Chase=INDEX_NONE;
-        if(Queue=="light"||Queue=="heavy")Queue=NAME_None;
+        // A parry opens a brief overlap between the counter and guard buttons.
+        if(H.CounterTime<=0&&(Queue=="light"||Queue=="heavy"))Queue=NAME_None;
     }
 }
 
-int32 FDelve::Pick() const
+int32 FDelve::Pick(bool* DirectShot) const
 {
+    if(DirectShot)*DirectShot=false;
     // A click can land anywhere from a creature's feet to its head.
     // Intersect the vertical silhouette, then favour the closest projected
     // centre. The camera ray works unchanged at all three inclinations.
@@ -94,6 +98,23 @@ int32 FDelve::Pick() const
     const bool Mouse=V.Pointer&&Keys.Ray.Z<-.01;
     const bool Directed=!Keys.Stick.IsNearlyZero();
     const FVector Stick=(Directed?Keys.Stick:Keys.Move).GetSafeNormal2D();
+    const bool Shaft=!Mouse&&Directed&&Ranged(H.Weapon())&&!Keys.Block&&
+        !G.Spells.Contains(Keys.Press)&&!G.Spells.Contains(Queue);
+    if(Shaft)
+    {
+        // A precise stick line takes precedence over proximity. Use the
+        // actual missile width, range and ordering against stone and bodies.
+        FYardShot Shot;
+        Shot.Owner=0;Shot.Position=H.Feet;Shot.Radius=HeroArrowSize;
+        int32 First;
+        FirstImpact(Shot,H.Feet+Stick*H.Stats.Reach,First);
+        if(First>0)
+        {
+            if(DirectShot)*DirectShot=true;
+            return First;
+        }
+        if(Tune.Aim<=0)return INDEX_NONE;
+    }
     float Best=MAX_flt;
     int32 Id=INDEX_NONE;
     for(const auto& E:Foes)
@@ -116,8 +137,9 @@ int32 FDelve::Pick() const
         else
         {
             const float Alignment=FVector::DotProduct(Delta.GetSafeNormal2D(),Stick);
-            if(Directed&&Alignment<1.f-.0029f*Tune.Aim)continue;
-            if(!DelveGround::Clear(V.Centre,H.Feet,F.Feet,3.f))continue;
+            if(Shaft&&Range>H.Stats.Reach+E.Info.Radius+HeroArrowSize)continue;
+            if(Directed&&Alignment<1.f-(Shaft?.00025f:.0029f)*Tune.Aim)continue;
+            if(!DelveGround::Clear(V.Centre,H.Feet,F.Feet,Shaft?HeroArrowSize:3.f))continue;
             Score=Range-(Directed?775.f:110.f)*Alignment;
         }
         if(Score<Best){Best=Score;Id=E.Info.Id;}
@@ -148,9 +170,11 @@ void FDelve::Aim()
     }
     const auto* Prior=Keys.KeepAim?Find(V.Focus):nullptr;
     const bool Visible=Prior&&DelveGround::Clear(V.Centre,H.Feet,Prior->Body.Feet,3);
-    V.Focus=Follow?Chase:Visible?V.Focus:Pick();
+    bool DirectShot=false;
+    V.Focus=Follow?Chase:Visible?V.Focus:Pick(&DirectShot);
     auto* Target=Find(V.Focus);
-    if(Target)FocusPoint=Target->Body.Feet;
+    if(DirectShot)FocusPoint=H.Feet+Keys.Stick.GetSafeNormal2D()*H.Stats.Reach;
+    else if(Target)FocusPoint=Target->Body.Feet;
     else if(V.Pointer)FocusPoint=V.Cursor;
     else
     {

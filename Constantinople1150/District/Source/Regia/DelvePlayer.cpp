@@ -80,7 +80,8 @@ bool FDelve::Request(FName Kind)
             Hint(TEXT("Recover stamina"),TEXT("Recupere o vigor"),.63f);
             return false;
         }
-        const FVector Heading=Keys.Move.IsNearlyZero()?V.Aim:Keys.Move.GetSafeNormal2D();
+        const FVector Heading=Queue=="dodge"&&!DodgeDirection.IsNearlyZero()?DodgeDirection:
+            Keys.Move.IsNearlyZero()?V.Aim:Keys.Move.GetSafeNormal2D();
         H.Stamina-=Cost;H.LastEffort=G.Clock;H.Invulnerable=.255f;
         H.Impulse=FVector::ZeroVector;H.GuardDelay=.15f;
         Action(H,"dodge",FDelveStride::EvadeTime,0,Heading);
@@ -200,8 +201,8 @@ void FDelve::Player(float Dt)
     const bool Dodge=Queue=="dodge"&&(Recovery||A.Kind=="idle"||A.Kind=="reload"||
         (A.Kind=="hit"&&A.Progress>.42f));
     const bool Rolling=Dodge&&Request("dodge");
-    if(Rolling){Queue=NAME_None;Follow=false;Chase=INDEX_NONE;}
-    if(Keys.Block&&Recovery&&!Rolling)A=FYardAction{};
+    if(Rolling){Queue=NAME_None;DodgeDirection=FVector::ZeroVector;Follow=false;Chase=INDEX_NONE;}
+    if(Keys.Block&&(Recovery||A.Kind=="reload")&&!Rolling)A=FYardAction{};
     if(Link&&A.Fired&&A.Elapsed>=A.Contact+FollowThrough)A=FYardAction{};
     if(A.Kind=="idle")
     {
@@ -209,14 +210,20 @@ void FDelve::Player(float Dt)
         {
             Action(H,"reload",63.5f/Tune.Speed,0,H.Facing());
         }
-        else if(Keys.Block&&H.GuardDelay<=0)
+        else if(Keys.Block)
         {
-            if(!H.Guarding)
+            // Guard still owns this input during its lockout. A held
+            // attack may resume only after the player lowers the guard.
+            if(H.GuardDelay>0){H.Guarding=false;H.GuardTime=0;}
+            else
             {
-                H.GuardTime=0;
-                H.GuardWindow=H.Shield()=="buckler"?.215f:H.Shield().IsNone()?.122f:.174f;
+                if(!H.Guarding)
+                {
+                    H.GuardTime=0;
+                    H.GuardWindow=H.Shield()=="buckler"?.215f:H.Shield().IsNone()?.122f:.174f;
+                }
+                H.Guarding=true;H.GuardTime+=Dt;
             }
-            H.Guarding=true;H.GuardTime+=Dt;
         }
         else
         {

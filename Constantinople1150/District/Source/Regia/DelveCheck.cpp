@@ -336,9 +336,12 @@ bool FDelve::Verify(FString& Report)
     FDelveInput Dodge;Dodge.Press="dodge";Dodge.Move=FVector::RightVector;
     D.Play(Dodge,.025f);
     Expect(H.Action.Kind=="light"&&D.Queue=="dodge",TEXT("dodge retained before contact"));
-    Dodge.Press=NAME_None;D.Play(Dodge,.125f);D.Play(Dodge,.05f);
+    Dodge.Press=NAME_None;Dodge.Move=FVector::ZeroVector;Dodge.Stick=FVector::ForwardVector;
+    D.Play(Dodge,.125f);D.Play(Dodge,.05f);
     Expect(Events("swing")==1&&Events("dodge")==1&&H.Action.Kind=="dodge"&&H.Feet.Y>0,
         TEXT("recovery cancel after contact"));
+    Expect(FVector::DotProduct(H.Action.Heading,FVector::RightVector)>.99,
+        TEXT("sideways dodge retains direction after the movement key is released"));
     Setup("longsword");D.Spawn("archer",670,0,2);
     {
         FDelveInput Tap;Tap.Pad=true;Tap.Stick=V.Aim;Tap.Press="light";
@@ -681,6 +684,73 @@ bool FDelve::Verify(FString& Report)
         D.Play(Trigger,1.f/30);
     }
     Expect(Events("swing")>=2,TEXT("trigger held across block resumes striking"));
+    Setup("sword");
+    D.Spawn("sentinel",125,0,3);
+    {
+        FDelveInput Both;Both.Plant=Both.Hold=Both.Block=Both.Pad=true;
+        Both.Stick=FVector::ForwardVector;Both.Press="light";
+        D.Play(Both,FixedStep);Both.Press=NAME_None;
+        for(int32 I=0;I<9;++I)D.Play(Both,1.f/30);
+        H.Stamina=1;
+        D.Hurt(D.Foes[0],"crush",27,true);
+        Expect(Events("break")==1&&D.Repeat,TEXT("guard breaks during a held strike"));
+        for(int32 I=0;I<16;++I)D.Play(Both,1.f/30);
+        Expect(H.Guarding&&H.Action.Kind=="idle"&&Events("swing")==0,
+            TEXT("holding guard through a break suppresses trigger repeat"));
+        Both.Block=false;
+        D.Play(Both,1.f/30);
+        Expect(!H.Guarding&&H.Action.Kind=="light",TEXT("release guard after a break resumes held trigger"));
+    }
+    for(bool Remain:{false,true})
+    {
+        Setup("sword");
+        D.Spawn("sentinel",140,0,3);
+        FDelveInput Riposte;Riposte.Pad=Riposte.Block=true;Riposte.Stick=FVector::ForwardVector;
+        D.Play(Riposte,1.f/30);
+        D.Hurt(D.Foes[0],"crush",27,true);
+        Riposte.Press="heavy";D.Play(Riposte,FixedStep);Riposte.Press=NAME_None;
+        if(Remain)for(int32 I=0;I<11;++I)D.Play(Riposte,1.f/30);
+        Riposte.Block=false;D.Play(Riposte,.125f);
+        Expect(Events("parry")==1&&(Remain?H.Action.Kind=="idle":
+            H.Action.Kind=="heavy"&&D.Counter&&H.CounterTime==0),
+            Remain?TEXT("a counter expires while the guard stays up"):TEXT("guard release spends one buffered counter"));
+    }
+    Setup("longbow");
+    D.Spawn("hound",160,140,3);D.Spawn("archer",600,0,3);
+    {
+        FDelveInput StickAim;StickAim.Pad=true;StickAim.Stick=FVector::ForwardVector;StickAim.Press="heavy";
+        D.Play(StickAim,FixedStep);
+        Expect(V.Focus==2&&H.Action.Kind=="heavy"&&H.Action.Heading.X>.999,
+            TEXT("a body under the aimed shaft outranks a nearby hound to one side"));
+        StickAim.Press=NAME_None;
+        D.Foes[1].Body.Feet=H.Feet+FVector(600,22,0);
+        D.Listen(StickAim);D.Aim();
+        Expect(V.Focus==2&&V.Aim.X>.99999,TEXT("an off-centre intersection preserves stick direction"));
+        const auto Assist=D.Tune.Aim;
+        D.Tune.Aim=100;
+        D.Foes[1].Body.Feet=H.Feet+FVector(600,103,0);
+        D.Aim();
+        Expect(V.Focus==2&&V.Aim.Y>.15,TEXT("ranged assistance covers a narrow miss"));
+        D.Tune.Aim=0;D.Aim();
+        Expect(V.Focus==INDEX_NONE&&V.Aim.X>.99999,TEXT("zero assistance leaves a missed shot alone"));
+        D.Tune.Aim=Assist;
+        D.Foes[0].Body.HP=0;H.Feet=V.Centre+FVector(-260,440,0);
+        D.Foes[1].Body.Feet=V.Centre+FVector(260,440,0);
+        D.Aim();
+        Expect(V.Focus==INDEX_NONE,TEXT("no stick target behind a pillar"));
+    }
+    Setup("crossbow");
+    D.Spawn("archer",711,0,3);
+    {
+        FDelveInput Reload;
+        H.Reload=true;
+        D.Play(Reload,.125f);
+        Expect(H.Action.Kind=="reload",TEXT("empty crossbow starts to wind"));
+        Reload.Block=true;D.Play(Reload,FixedStep);
+        Expect(H.Action.Kind=="idle"&&H.Guarding&&H.Reload,TEXT("guard interrupts winding without loading a bolt"));
+        Reload.Block=false;D.Play(Reload,FixedStep);
+        Expect(H.Action.Kind=="reload"&&H.Action.Elapsed==0&&H.Reload,TEXT("winding restarts on guard release"));
+    }
     Setup("emberblade");
     D.Spawn("hound",142,0,4);Game.Clock=5;
     D.Hit(D.Foes[0],"fire",170,1,0,V.Aim,false,EHit::Burn);

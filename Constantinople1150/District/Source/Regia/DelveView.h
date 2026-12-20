@@ -28,6 +28,7 @@ struct FDelvePulse
     // shot, cast, landing, ring, stagger, current, arc, ice, thaw, shatter, iron, escape.
     // A break means an actual guard failed. Stagger means lost balance.
     FName Kind,Type; // Type is the resolved damage type or spell
+    FName ShotKind; // volley, piercing, breach at release. Empty for ordinary shots.
     int32 Actor=0,Target=0,Serial=0;
     float Time=0,Amount=0,Reach=0,HalfAngle=0,Inner=0;
     FVector At=FVector::ZeroVector,Direction=FVector::ForwardVector;

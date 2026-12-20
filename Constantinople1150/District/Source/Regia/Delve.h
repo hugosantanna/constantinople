@@ -82,6 +82,7 @@ private:
     FString JointRows;
     FDelveOrders FilmOrders;
     FDelveInput Keys;
+    FVector DodgeDirection=FVector::ZeroVector;
     FName Queue;
     int32 Chase=INDEX_NONE,PoseTarget=INDEX_NONE,Serial=0,Camera=0;
     bool Repeat=false,Ground=false,Stalled=false,WaitRelease=false,MouseCaptured=false;
@@ -110,7 +111,7 @@ private:
     FDelveInput Pilot(bool ReturnHome) const;
     void Cancel();
     FDelveFoe* Find(int32 Id);
-    int32 Pick() const;
+    int32 Pick(bool* DirectShot=nullptr) const;
     void Aim();
     void Player(float Dt);
     float AttackTime(bool Heavy,bool Fast) const;
@@ -120,8 +121,10 @@ private:
     void Magic(FName Spell);
     void Conduct(FDelveCurrent&& Charge,FVector At,float Radius,float Power);
     void Water();
+    static constexpr float HeroArrowSize=9.f;
     void Launch(int32 Owner,FName Weapon,FName Spell,const FVector& At,FVector Heading,
-        float Speed,float Power,float Size=9.f);
+        float Speed,float Power,float Size=HeroArrowSize);
+    float FirstImpact(const FYardShot& Shot,const FVector& Next,int32& Victim) const;
     void Arrows(float Dt);
     bool InFlight(FYardShot& Shot,const FVector& Next);
     enum class EHit : uint8 { Ordinary, Heavy, Shard, Splash, Burn };

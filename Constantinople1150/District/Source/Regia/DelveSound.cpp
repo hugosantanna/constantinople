@@ -255,6 +255,13 @@ struct FDirector
         if(K=="shot"&&Bow(T))
         {
             E.Kind="fire";E.Weapon=T;
+            if(P.Actor==0)
+            {
+                // A hit or reload can replace the firing pose before this tick.
+                // All five fan pulses share one string and one BowShot slot.
+                E.Resource=P.ShotKind;
+                E.Action=P.ShotKind.IsNone()?"light":"heavy";
+            }
             Queue(BowShot,E,P.Actor==0?79:73,0.f,.076f);
             return;
         }
@@ -539,6 +546,33 @@ bool FDelveSound::Verify(FString& Report)
         Check(Batch.Num==1&&Batch.Events[0].Kind==Expected&&Dry(Batch.Events[0]));
     };
     One("shot","crossbow","fire");
+    auto Loose=[&](FName Weapon,FName Kind,int32 Arrows)
+    {
+        Next(.45f);
+        Hero.Action.Kind=Kind.IsNone()?"heavy":"stagger";
+        for(int32 I=0;I<Arrows;++I)
+        {
+            Add("shot",Weapon,0,21,31.f);
+            V.Pulses.Last().ShotKind=Kind;
+        }
+        const auto Batch=Next(.01f);
+        const auto& Shot=Batch.Events[0];
+        Check(Batch.Num==1&&Shot.Kind=="fire"&&Shot.Weapon==Weapon&&Shot.Resource==Kind&&
+              Shot.Action==(Kind.IsNone()?"light":"heavy")&&Dry(Shot)&&Next(.11f).Num==0);
+        if(!Kind.IsNone())
+        {
+            // Identical seed, pose and gain. The technique must change the sound.
+            auto Plain=Shot;Plain.Resource=NAME_None;
+            TArray<int16> A,B;
+            Check(FYardAudio::Render(Shot,3,A)&&FYardAudio::Render(Plain,3,B)&&
+                  A.Num()==B.Num()&&A!=B);
+        }
+    };
+    Loose("bow","volley",5);
+    Loose("longbow","piercing",1);
+    Loose("crossbow","breach",1);
+    Loose("bow",NAME_None,1);
+    Hero.Action.Kind=NAME_None;
     One("heal","red","drink");
     One("cast","ward","cast");
     One("ring",NAME_None,"cast");
