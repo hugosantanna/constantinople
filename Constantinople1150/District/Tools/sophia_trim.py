@@ -224,7 +224,7 @@ def conch_bearings(world,lights,folder=sight.DATA):
     total=Counter()
     for base,d,u,width,height in lights:
         kind='Axial' if base[2]>30. else 'Apse' if base[0]>38. else 'Corner'
-        _,_,_,depth,_,cols=vaultlights.FORM[kind]
+        _,_,_,depth,rows,cols=vaultlights.FORM[kind]
         r=width*.5
         h=height-r
         # Work in grille coordinates. The single-sided glass is 4 mm
@@ -254,30 +254,37 @@ def conch_bearings(world,lights,folder=sight.DATA):
         if bad.any():
             tie=round(float(gap[bad].min()*1000),3)
             errors.append(('depth tie',base.round(3).tolist(),tie,int(bad.sum())))
-        # Require continuous bearing across each joint, staying 1 mm
-        # inside each 48 mm bar. Project all the bevels onto the same
-        # plane to find tips that only touch at the centre of the bar.
-        solid=shapely.union_all(polys[shapely.area(polys)>1.e-10],grid_size=.000005)
+        # The very last millimetre of a bevel can leave a short tip.
+        # Allow 25 microns for rounding the exported coordinates. Each
+        # patch crosses the meeting line, including both sides of the bar.
+        # Keep full precision here. Snapping to a grid can open false
+        # gaps between adjacent triangles at the springing of the arch.
+        solid=shapely.union_all(polys[shapely.area(polys)>5.e-12])
         inner=r-.071
 
         def bearing(label,x0,z0,x1,z1):
-            patch=shapely.box(x0,z0,x1,z1)
-            gap=shapely.area(shapely.difference(patch,solid,grid_size=.000005))
+            a,b=sorted((x0,x1))
+            pad=.000025
+            patch=shapely.box(a+pad,z0+pad,b-pad,z1-pad)
+            gap=shapely.area(shapely.difference(patch,solid))
             total[label]+=1
             if gap>.05e-6:errors.append((label,base.round(3).tolist(),round(x0,3),round(gap*1.e6,3)))
 
         for sign in (-1,1):
-            bearing('foot',sign*(r-.075),.001,sign*(r-.0008),.087)
-            bearing('spring',sign*(r-.067),h-.012,sign*(r-.003),h+.012)
+            bearing('foot',sign*(r-.077),0.,sign*r,.134)
+            bearing('spring',sign*(r-.074),h-.053,sign*(r-.002),h+.042)
+            for z in np.linspace(h/rows,h,rows):
+                bearing('row',sign*(inner-.024),z-.024,sign*(inner+.017),z+.024)
             for rise in (inner/3,inner*2/3):
                 x=sign*np.sqrt(inner**2-rise**2)
-                bearing('crossbar',x-.028,h+rise-.023,x+.028,h+rise+.023)
+                bearing('crossbar',x-.028,h+rise-.024,x+.028,h+rise+.024)
         for x in np.linspace(-inner,inner,cols+1)[1:-1]:
             z=h+np.sqrt(inner**2-x*x)
-            bearing('post',x-.023,z-.004,x+.023,z+.038)
-    assert total==Counter(screens=35,foot=70,spring=70,crossbar=140,post=115),total
+            bearing('post',x-.024,z-.009,x+.024,z+.038)
+            bearing('base',x-.024,.031,x+.024,.098)
+    assert total==Counter(screens=35,foot=70,spring=70,row=300,crossbar=140,post=115,base=115),total
     assert not errors,('Conch frame contacts',Counter(e[0] for e in errors),errors[:4])
-    print('35 conch grilles checked on both faces and at 395 bearings.')
+    print('35 conch grilles checked on both faces and at 810 bearings.')
 
 
 def check(world,folder=sight.DATA):
