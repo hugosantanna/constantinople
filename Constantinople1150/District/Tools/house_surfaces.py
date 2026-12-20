@@ -115,7 +115,7 @@ def addresses(world,checks):
 
 class Surface:
     """Change only colour, UV0 and material slots on pre-existing corners."""
-    def __init__(self,src,name,meta,ward):
+    def __init__(self,src,name,meta,ward,materials):
         self.name,self.ward=name,ward
         self.meta=meta
         self.source=src/(name+'.regia')
@@ -131,6 +131,12 @@ class Surface:
         self.wash=WALL[ward][(self.seed//7)%4]
         self.base=GROVE.fullmatch(name)
         self.shop=SHOP.fullmatch(name)
+        if self.shop:
+            # The merchant row stores the pigment in the material instance,
+            # not in the old grey corner colours. Transfer it to this mesh
+            # before replacing the instance with the common Mese substrate.
+            old=SHOP_WASH[int(self.shop[1])]
+            self.wash=materials[old]['color']
         self.joinery='Joinery' in name
         self.generic=bool((SLOPE.fullmatch(name) or LOCAL.fullmatch(name)) and not self.joinery)
         self.kind=int(name[-1]) if self.generic else -1
@@ -152,7 +158,7 @@ class Surface:
         # gables, low walls and short trims. Plainer limewash cuts through
         # the field without crossing the border even below street grade.
         name=self.ward
-        ids=self.set(faces,name,None if self.shop else self.wash)
+        ids=self.set(faces,name,self.wash)
         z=self.p[ids,2]
         if self.generic:
             edge=3.37+(self.stories-1)*2.92+.14*((self.kind*5)%4)-.088
@@ -341,7 +347,7 @@ def dress(world, *, source=None, scene=None, checks=None):
         if meta['collision'] or meta['proxy']:
             raise ValueError('Unexpected collision on '+original)
         src=scene if original.startswith('FH_') else source
-        painter=Surface(src,original,meta,ward).dress()
+        painter=Surface(src,original,meta,ward,world['materials']).dress()
         if not painter.modified:
             continue
         key='FH_'+original.removeprefix('FH_')+'_'+ward
