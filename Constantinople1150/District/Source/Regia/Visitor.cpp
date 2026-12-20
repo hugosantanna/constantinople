@@ -1,4 +1,5 @@
 #include "DistrictMode.h"
+#include "HillInterior.h"
 #include "Yard.h"
 #include "Passers.h"
 #include "StreetKit.h"
@@ -329,6 +330,8 @@ void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
     const bool Carry=CarryBlend>0.f&&T.Grip==0.f&&T.Engage==0.f&&!Mode->bFlying;
     const bool Lit=TorchMesh&&Mode->WantsTorch()&&!Mode->bFlying&&!Held&&!Carry&&
         Mode->RelicView<=.05f&&!T.Active()&&T.Grip<=0.f&&T.Engage<=0.f;
+    const bool ViewingStones=Lit&&Mode->RoomVisit&&Mode->RoomVisit->AtCarving(*Pawn);
+    TorchAside=Lit?FMath::FInterpConstantTo(TorchAside,ViewingStones?1.f:0.f,Dt,2.95f):0.f;
     if(!Lit)Extinguish(Traveller);
     const bool Wanted=Mode->RelicView>.05f?false:Mode->bFlying?
         FVector::DistSquared(Mode->FlyEye,Pawn->GetActorLocation()+FVector(0,0,48.))>FMath::Square(78.):

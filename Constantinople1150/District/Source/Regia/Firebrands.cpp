@@ -105,9 +105,13 @@ void APassers::CarryTorch(FNeighbour& N,bool Player,float Dt)
     const double Swing=N.WalkAlpha*FMath::Sin(Phase);
     const double Lift=N.WalkAlpha*FMath::Sin(2.*Phase-.63);
     const double Breath=FMath::Sin(Time*1.947+N.Rest*4.);
-    const FVector Pole=FVector(.036+.026*Swing,.132+.027*Breath,1.).GetSafeNormal();
+    // At the viewing platform the upright flame otherwise covers a whole
+    // carved face. Ease the left arm out, retaining its grip and light.
+    const double Aside=Player?FMath::SmoothStep(0.f,1.f,TorchAside):0.;
+    const FVector Pole=FVector(.036+.026*Swing+.143*Aside,.132+.027*Breath,1.).GetSafeNormal();
     FVector Grip=Root+Scale*FVector((Player?8.9:15.)+1.4*Swing,
         (Player?47.5:36.)-2.2*Swing,(Player?-17.6:-9.)+1.66*Lift+.9*Breath);
+    Grip+=FVector(19.2,-21.,-11.5)*(Aside*Scale);
     // Draw the hand in before a wall or a door. The first-person light
     // must stay on this side of masonry, even with the camera pressed in.
     if(Player)

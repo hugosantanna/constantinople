@@ -20,6 +20,7 @@ struct FHillInterior
     bool Busy()const{return Phase==EPhase::Loading||Phase==EPhase::Leaving;}
     bool AtDoor(const AVisitor& V)const{return Near(V)==EUse::Door;}
     bool AtExit(const AVisitor& V)const{return Near(V)==EUse::Exit;}
+    bool AtCarving(const AVisitor& V)const{return Below()&&Near(V)==EUse::Carving;}
     bool Approach(ADistrictMode& M,AVisitor& V,APlayerController& PC);
     bool Tick(ADistrictMode& M,AVisitor& V,APlayerController& PC,float Dt);
     bool Use(ADistrictMode& M,AVisitor& V,APlayerController& PC);

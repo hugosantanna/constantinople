@@ -206,7 +206,7 @@ private:
     FNeighbour Traveller;
     TSharedPtr<struct FStreetKit> StreetKit;
     FName CarryKind;
-    float CarryBlend=0.f;
+    float CarryBlend=0.f,TorchAside=0.f;
     FVector CarryCenter=FVector::ZeroVector,CarryExtent=FVector::ZeroVector;
     FRotator CarryFacing=FRotator::ZeroRotator;
     void PoseCarry(UPoseableMeshComponent* Figure,const FRegiaRig& Rig,
