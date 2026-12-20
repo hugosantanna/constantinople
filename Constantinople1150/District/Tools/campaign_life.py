@@ -282,6 +282,8 @@ def build(world,homes,areas):
     world['monastery']=monastery.build(world,street)
     world['monastery']['service']=monastery_supply.build(street)
     mangana_home.build(mangana_home.site(),street)
+    import quay_street
+    world['harbourStreet']=quay_street.build(world,street)
     street.shell.mesh.save()
     street.solid.mesh.save()
     counts=dict(day=len(street.records),night=sum(not r['day'] for r in street.records),

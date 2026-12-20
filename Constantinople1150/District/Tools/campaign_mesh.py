@@ -5,6 +5,7 @@ import struct
 import numpy as np
 import stonework as sw
 from campaign_area import RIM
+from quay_plan import GRADES,street_floor
 
 GROUND = {'Slopes','Peninsula','Sykai','QuarterLanes','QuarterSteps'}
 SOLID = {'Landmark_Hippodrome','Landmark_Sphendone','Landmark_Carceres',
@@ -12,6 +13,7 @@ SOLID = {'Landmark_Hippodrome','Landmark_Sphendone','Landmark_Carceres',
 WATER = {'Propontis','GoldenHorn','SouthSea'}
 OPENINGS = {'StreetEnd', 'StreetEndCollision', 'Landing', 'LandingCollision',
             'SeaGrade07', 'SeaGrade07Collision','LowerWharf','LowerWharfCollision'}
+OPENINGS.update(name+suffix for name in GRADES for suffix in ('','Collision'))
 BATCHES = GROUND | WATER | OPENINGS | {'PebbleBed','TideStones'}
 
 def planes(rim=RIM):
@@ -97,6 +99,8 @@ def open_bay(v,f,name):
     from mason import Frame
     from shore_plan import shore,HIGH,YAW
     from lanes import streetFrame
+    if name.startswith(GRADES):
+        return street_floor(v,f,name)
     if name.startswith('SeaGrade07'):
         from monastery_site import quay_bay
         return opening(v,f,quay_bay(),2.87,.56,.52,.82,3.02)
