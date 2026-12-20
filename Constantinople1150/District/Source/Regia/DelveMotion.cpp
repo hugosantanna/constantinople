@@ -199,19 +199,24 @@ void FDelve::Space()
         {
             auto& A=Foes[I];
             if(A.Body.HP<=0)continue;
-            auto Separate=[&](FYardFighter& Body,float Radius,float Ratio)
+            auto Separate=[&](FYardFighter& Body,float Radius,float Ratio,bool Locked)
             {
+                // Keep the held pose rooted where it was hit. Other bodies
+                // continue to slide around it until the ice breaks.
+                if(A.Info.Frozen>0&&Locked)return;
+                if(A.Info.Frozen>0)Ratio=0.f;
+                if(Locked)Ratio=1.f;
                 const auto Between=A.Body.Feet-Body.Feet;
                 const double Distance=Between.Size2D();
                 const double Overlap=A.Info.Radius+Radius+6.-Distance;
                 if(Overlap<=0)return;
                 const FVector Axis=Distance>.01?Between/Distance:FVector(0.,I%2?1.:-1.,0.);
-                A.Body.Feet=DelveGround::Move(V.Centre,A.Body.Feet,Axis*(Ratio*Overlap),A.Info.Radius);
-                Body.Feet=DelveGround::Move(V.Centre,Body.Feet,-Axis*((1.f-Ratio)*Overlap),Radius);
+                if(Ratio>0)A.Body.Feet=DelveGround::Move(V.Centre,A.Body.Feet,Axis*(Ratio*Overlap),A.Info.Radius);
+                if(Ratio<1)Body.Feet=DelveGround::Move(V.Centre,Body.Feet,-Axis*((1.f-Ratio)*Overlap),Radius);
             };
-            if(H.HP>0&&H.Action.Kind!="dodge")Separate(H,HeroSize,A.Info.Boss?.43f:.77f);
+            if(H.HP>0&&H.Action.Kind!="dodge")Separate(H,HeroSize,A.Info.Boss?.43f:.77f,false);
             for(int32 J=0;J<I;++J)if(Foes[J].Body.HP>0)
-                Separate(Foes[J].Body,Foes[J].Info.Radius,.5f);
+                Separate(Foes[J].Body,Foes[J].Info.Radius,.5f,Foes[J].Info.Frozen>0);
         }
     }
 }

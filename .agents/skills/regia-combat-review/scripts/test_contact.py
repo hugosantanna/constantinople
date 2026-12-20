@@ -43,6 +43,7 @@ class Review(unittest.TestCase):
 
     def test_contacts_and_native_audio(self):
         record, images, audio = self.read()
+        self.assertEqual(record["joints"], dict(swing=[], statuses=[]))
         self.assertEqual(record["matches"], [1])
         self.assertEqual(record["frames"][1]["hits"], 82)
         self.assertEqual(record["missing"], [0, 1, 2])
@@ -53,6 +54,39 @@ class Review(unittest.TestCase):
         self.assertEqual(self.read(frame=0)[0]["frame"], 0)
         with self.assertRaisesRegex(ValueError, "Only 1"):
             self.read(occurrence=2)
+
+    def test_measured_stroke_and_frozen_joints(self):
+        # First target is 20 cm beyond the tip. The blade is parallel to
+        # the floor, and the same chest is five cm away on the Z axis.
+        pose = ("blade 1 sword light .1500 .1333 .4600 1 0 0 0 20 0 80 120 0 80 "
+                "22 0 79 26 2 80 37 180 140 0 0 140 0 85 140 0 165")
+        status = "status {} 2 {} 0 10 2 0 10 4 81 11 7 160 8 2 1 11 3 1"
+        self.rows.extend([pose, status.format(1, .9), status.format(2, .87)])
+        self.result.write_text("\n".join(self.rows), encoding="utf-8")
+        self.run["evidence"]["result_sha256"] = sha256(self.result.read_bytes()).hexdigest()
+        self.run["renderer"] = "offscreen"
+        self.run["request"]["samples"] = "1"
+        header = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\5\0\0\0\2\xd0"
+        self.result.with_name("TestVault_00001.png").write_bytes(header)
+        self.run["evidence"]["image_sha256"] = {"1": sha256(header).hexdigest()}
+        record, images, audio = self.read()
+        data = record["joints"]
+        self.assertEqual(len(data["swing"]), 1)
+        self.assertAlmostEqual(data["swing"][0]["gap"], 20.6)
+        self.assertEqual(data["swing"][0]["ms"], 16.7)
+        self.assertEqual(data["statuses"], [dict(actor=2, first=1, last=2, drift=0., kind="ice")])
+        page = "".join(contact.page(record, images, audio))
+        self.assertIn("Weapon path", page)
+        self.assertIn("Elemental effects", page)
+        self.assertIn("<svg", page)
+
+    def test_impossible_joint_samples(self):
+        states, _ = contact.timeline(self.rows, 3)
+        for bad in ("blade 0 sword light .16 .15 .46 0 " + "0 " * 15,
+                    "blade 1 sword light .16 nan .46 0 " + "0 " * 15,
+                    "status 1 4 .25 0 nan " + "0 " * 14, "status 4 1 0 .69 " + "0 " * 15):
+            with self.assertRaises(ValueError):
+                contact.joints.analyse([bad], states, 1)
 
     def test_cues_are_grouped_separately_from_impacts(self):
         track = self.result.with_name("Yard.tsv")

@@ -148,6 +148,9 @@ static FCue Cue(const FYardEvent& E)
     if(K=="step") return {.21f,.092f,1};
     if(K=="cast") return {E.Spell=="storm"?1.41f:1.06f,.213f,4};
     if(K=="rill") return {1.12f,.128f,2};
+    if(K=="ice") return {.49f,.139f,3};
+    if(K=="shatter") return {.65f,.192f,4};
+    if(K=="thaw") return {.38f,.109f,2};
     if(K=="heal") return {1.07f,.156f,4};
     if(K=="drink") return {.61f,.157f,3};
     if(K=="out") return {.41f,.126f,4};
@@ -1720,6 +1723,29 @@ class FTake
     void Action()
     {
         const auto K=E.Kind;
+        if(K=="ice")
+        {
+            // A rapid cold intake, then a cluster of fine cracks. Give
+            // the initial staff or projectile contact its own transient.
+            Rub(.002f,.29f,720.f,4260.f,.54f,Pan,.54f);
+            Arc(.008f,.176f,712.f,1680.f,.38f,Pan,Pan,.04f);
+            Crystals(.081f,Pan,.334f,.53f,5);
+            return;
+        }
+        if(K=="shatter"||K=="thaw")
+        {
+            const bool Blow=K=="shatter";
+            if(Blow)Arc(.002f,.166f,528.f,108.f,.85f,Pan,Pan,.19f);
+            Scatter(.004f,Blow?.136f:.08f,Pan,Blow?1.13f:.63f,Blow?33:14,1.13f);
+            Crystals(.018f,Pan,Blow?.48f:.229f,Blow?.94f:.54f,Blow?8:5);
+            for(int32 J=0;J<(Blow?6:3);++J)
+            {
+                const float At=.102f+.062f*J+.019f*Rand();
+                const float P=Pan*.72f+Noise()*.26f;
+                Arc(At,.086f,2210.f+620.f*Noise(),802.f,.21f/(1.f+.34f*J),P,P,.14f);
+            }
+            return;
+        }
         if(K=="rill")
         {
             // Water travelling over the stone bed, interrupted by short

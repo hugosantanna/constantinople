@@ -744,7 +744,84 @@ struct FBrush
         for(const auto& E:V.Enemies)if(E.Body&&E.Body->HP>0.f)Wake(*E.Body,Clock);
     }
 
-    void Draw(const FDelveView& V)
+    void Smoulder(const FDelveEnemy& E,const FDelveJoints& J,double Clock,float Time)
+    {
+        const double Heat=Unit(Time*4.2);
+        const FVector Drag=-E.Body->Velocity*.135;
+        for(int32 I=0;I<9;++I)
+        {
+            // A handful of small tongues continually detach and rise.
+            // Track the actual joints as they turn, recoil and stride.
+            const double Seed=I*2.418+E.Id*1.977;
+            const double Age=FMath::Frac(Clock*(1.84+.23*FMath::Cos(Seed))+Seed*.37);
+            const double Life=Heat*FMath::Sin(Age*UE_DOUBLE_PI);
+            const FVector Joint=I==0?J.Left:I==1?J.Right:I==2?J.Head:J.Chest;
+            const auto Sideways=Side(E.Body->Facing());
+            const auto Root=Joint+Radial(Seed)*(I<=2?12.:22.)+Drag*Age+
+                Up*(2.+28.*Age)+Sideways*(FMath::Sin(17.*Clock+Seed)*3.4);
+            const auto Flick=Root+Up*(28.*Life)+Drag*(Age*.28)+Sideways*(6.*FMath::Cos(21.*Clock+I));
+            Chip(Scarlet,Root-Up*3.,Flick,6.35*Life);
+            Chip(Honey,Root-Up*3.4,FMath::Lerp(Root,Flick,.66),4.13*Life);
+            if(I%2==0)Chip(Honey,Flick+Up*(22.*Age),Flick+Up*(22.*Age+7.),1.67*Life);
+        }
+        Shine(J.Chest+Up*21.,Honey,Heat*(2.1+.71*FMath::Sin(Clock*24.+E.Id)));
+    }
+
+    void Rime(const FDelveEnemy& E,const FDelveJoints& J,double Clock)
+    {
+        const auto F=E.Body->Facing();
+        const auto R=Side(F);
+        const double T=Unit((.9-E.Frozen)*8.);
+        const double Strength=(.51+.49*T)*(.75+.25*Unit(E.Frozen*7.));
+        // Angled facets grow out of the held joints. The camera can see
+        // the glazed face, fingers and weapon through the translucent planes.
+        for(int32 I=0;I<14;++I)
+        {
+            const double Seed=2.40*I+1.62*E.Id;
+            const double Radius=I<6?22.:13.;
+            const FVector Anchor=I<6?J.Chest:I<10?J.Head:I<12?J.Left:J.Right;
+            const auto Angle=Radial(Seed);
+            const auto Base=Anchor+Angle*Radius*.68;
+            const auto Crest=Base+Angle*(Radius*Strength)+Up*(18.+11.*FMath::Sin(Seed))*Strength;
+            const auto Edge=Side(Angle)*(.53*Radius);
+            Quad(Veil,Base-Edge,Crest,Base+Edge,Base-Up*17.);
+            Chip(Tide,Base,Crest,1.9*Strength);
+            if(FMath::Sin(Clock*19.+Seed)>.56)Chip(Flint,Crest-Edge*.51,Crest+Edge*.34,1.37);
+        }
+        const auto Floor=E.Body->Feet+Up*2.56;
+        for(int32 I=0;I<10;++I)
+        {
+            const auto Out=F*FMath::Cos(Tau*I/10.)+R*FMath::Sin(Tau*I/10.);
+            const auto Root=Floor+Out*(.68*E.Radius);
+            const auto Tip=Root+(Up*(22.+9.*FMath::Cos(3.*I))+Out*13.)*Strength;
+            Chip(Veil,Root,Tip,12.*Strength);
+            Chip(Tide,Root+Out*3.,Tip,2.22*Strength);
+        }
+        Shine(J.Chest+Up*34.,Tide,5.5+5.4*(1.-T));
+    }
+
+    void Splinters(const FDelvePulse& E,double Age)
+    {
+        const bool Blow=E.Kind=="shatter";
+        const double Life=Blow?.475:.34;
+        if(Age>=Life)return;
+        const double F=1.-Age/Life;
+        const double Force=Blow?1.:.49;
+        for(int32 I=0;I<(Blow?22:12);++I)
+        {
+            const double A=I*2.388+E.Serial;
+            const FVector D=Radial(A);
+            const double Lift=Force*(103.+151.*FMath::Cos(A*3.31));
+            const auto P=E.At+D*(13.+Force*Age*(215.+82.*FMath::Sin(I*5.2)))+
+                Up*((Lift-490.*Age)*Age+30.*FMath::Sin(A*2.91));
+            if(P.Z<Origin.Z+8.)continue;
+            const auto Spike=(D*FMath::Cos(23.*Age+A)+Up*FMath::Sin(23.*Age+A))*12.*F;
+            Chip(I%3==2?Flint:Tide,P-Spike,P+Spike,F*(I%3==2?1.61:3.01));
+        }
+        Shine(E.At,Tide,Force*F*F*13.);
+    }
+
+    void Draw(const FDelveView& V,TConstArrayView<FDelveJoints> Joints)
     {
         Begin(V.Centre);
         const auto& Hero=V.Game->Fighters[0];
@@ -762,6 +839,14 @@ struct FBrush
         if(Active&&V.Moving)Destination(V.Destination,V.Destination-Hero.Feet,V.Clock);
         for(const auto& S:V.Game->Shots)Missile(S);
         Rills(V);
+        if(Active)for(const auto& E:V.Enemies)
+        {
+            if(!E.Body||E.Body->HP<=0||!Joints.IsValidIndex(E.Id-1))continue;
+            const auto& J=Joints[E.Id-1];
+            if(E.Frozen>0)Rime(E,J,V.Clock);
+            else if(const float Burn=E.Body->Effects.FindRef("burn");Burn>0)
+                Smoulder(E,J,V.Clock,Burn);
+        }
         // Reserve the beginning of each section for live hazards and weapons
         // before adding ornamental sparks from the most recent contacts.
         for(int32 Pass=0;Pass<2;++Pass)for(int32 I=V.Pulses.Num()-1;I>=0;--I)
@@ -781,6 +866,7 @@ struct FBrush
                     Dodge(E,Age,Feet);
                 }
                 else if(K=="landing"||K=="ring")Wave(E,Age);
+                else if(K=="thaw"||K=="shatter")Splinters(E,Age);
                 else if(K=="arc"&&Age<.26)
                 {
                     const double F=1.-Age/.26;
@@ -897,7 +983,7 @@ struct FDelveBatch
     }
 };
 
-void FDelveFX::Update(APassers& Cast,const FDelveView& V,float /*Dt*/)
+void FDelveFX::Update(APassers& Cast,const FDelveView& V,TConstArrayView<FDelveJoints> Joints)
 {
     if(!V.Game||GUsingNullRHI){Release();return;}
     if(!Batch||!Batch->Mesh.IsValid()||Batch->Mesh->GetOwner()!=&Cast)
@@ -906,7 +992,7 @@ void FDelveFX::Update(APassers& Cast,const FDelveView& V,float /*Dt*/)
         Batch=MakeShared<FDelveBatch>();
         Batch->Create(Cast,V.Centre);
     }
-    Batch->Brush.Draw(V);
+    Batch->Brush.Draw(V,Joints);
     if(auto* M=Batch->Mesh.Get())
     {
         Batch->Surface.Draw(*M,RegiaDelveFX::Inks,V);

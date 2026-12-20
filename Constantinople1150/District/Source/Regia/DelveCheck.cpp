@@ -232,6 +232,100 @@ bool FDelve::Verify(FString& Report)
     Setup("emberblade");
     D.Spawn("ferryman",147,0,3);StartCut(false);
     Expect(D.Foes[0].Body.Effects.FindRef("burn")>0&&H.Mana==H.Stats.Mana-8,TEXT("fire on contact"));
+    {
+        auto& Burning=D.Foes[0];
+        const float Health=Burning.Body.HP;
+        for(int32 J=0;J<80;++J)D.Brain(Burning,FixedStep);
+        Expect(Burning.Body.HP==Health,TEXT("fire leaves time before the first tick"));
+        for(int32 J=0;J<4;++J)D.Brain(Burning,FixedStep);
+        Expect(Burning.Body.HP<Health&&V.Combo==1,TEXT("fire tick does not inflate a combo"));
+        for(int32 J=0;J<406;++J)D.Brain(Burning,FixedStep);
+        const float After=Burning.Body.HP;
+        for(int32 J=0;J<110;++J)D.Brain(Burning,FixedStep);
+        Expect(After>0&&Burning.Body.HP==After&&Burning.Body.Effects.FindRef("burn")==0,
+            TEXT("no smouldering after the last tick"));
+    }
+    Setup("froststaff");
+    D.Spawn("sentinel",174,0,1);D.Spawn("archer",195,115,3);
+    {
+        auto& Front=D.Foes[0];
+        auto& Near=D.Foes[1];
+        D.Warn(Front,"cut");
+        D.Brain(Front,.21f);
+        const float Held=Front.Body.Action.Progress;
+        const auto Foot=Front.Body.Feet;
+        Expect(D.Request("frost"),TEXT("hoarfrost available"));
+        D.Contact();D.Arrows(.21f);
+        Expect(Front.Info.Frozen>.89f&&Front.Info.Threat.IsNone()&&Events("ice")==1,
+            TEXT("a direct shard stops the wind-up"));
+        Expect(Near.Body.Effects.FindRef("frost")>0&&Near.Info.Frozen==0&&V.Combo==2,
+            TEXT("splash chills but never locks"));
+        H.Feet=Foot-FVector(30,0,0);Near.Body.Feet=Foot+FVector(36,0,0);
+        D.Space();
+        Expect(Front.Body.Feet==Foot&&FVector::Dist2D(H.Feet,Foot)>70&&
+            FVector::Dist2D(Near.Body.Feet,Foot)>70,TEXT("frozen target stays planted through contact"));
+        for(int32 J=0;J<98;++J)D.Brain(Front,FixedStep);
+        Expect(Front.Body.Action.Progress==Held&&Events("swing")==0&&Front.Info.Frozen>0,
+            TEXT("frozen pose never completes the pending swing"));
+        for(int32 J=0;J<10;++J)D.Brain(Front,FixedStep);
+        Expect(Front.Info.Frozen==0&&Events("thaw")==1&&Front.Body.Action.Kind=="idle"&&
+            H.HP==H.Stats.HP&&Front.Recovery>.3f,TEXT("thaw discards a spent attack and grants a reprieve"));
+        D.Hit(Front,"frost",2,1,0,V.Aim,false,EHit::Shard);
+        Expect(Front.Info.Frozen==0&&Events("ice")==1,TEXT("no immediate re-freeze"));
+        for(int32 J=0;J<281;++J)D.Brain(Front,FixedStep);
+        D.Hit(Front,"frost",2,1,0,V.Aim,false,EHit::Shard);
+        Expect(Front.Info.Frozen>0&&Events("ice")==2,TEXT("frost immunity expires"));
+    }
+    Setup("froststaff");D.Spawn("sentinel",149,0,1);
+    {
+        auto& Iron=D.Foes[0];
+        D.Hit(Iron,"frost",2,1,0,V.Aim);
+        Expect(Iron.Info.Frozen==0,TEXT("first staff tap chills"));
+        D.Hit(Iron,"frost",2,1,0,V.Aim);
+        Expect(Iron.Info.Frozen>0&&Events("ice")==1,TEXT("second staff tap locks a chilled enemy"));
+        D.Hit(Iron,"frost",3,1,2,V.Aim);
+        Expect(Iron.Info.Frozen>0&&Events("shatter")==0,TEXT("a tap leaves the follow-up window open"));
+        H.Mana=35;
+        StartCut(true);
+        Expect(Iron.Info.Frozen==0&&Events("shatter")==1&&Events("crit")==1&&H.Mana==32,
+            TEXT("a heavy shatters once and returns six mana after the staff cost"));
+    }
+    Setup("froststaff");D.Spawn("keeper",163,0,0,true);
+    D.Hit(D.Foes[0],"frost",10,1,0,V.Aim,false,EHit::Shard);
+    Expect(D.Foes[0].Info.Frozen==0&&D.Foes[0].Body.Effects.FindRef("frost")>0,
+        TEXT("the Keeper can be slowed but never frozen"));
+    Setup("froststaff");D.Spawn("hound",155,0,0);
+    D.Hit(D.Foes[0],"frost",1,1,0,V.Aim,false,EHit::Shard);
+    D.Hit(D.Foes[0],"cut",300,1,0,V.Aim);
+    Expect(D.Foes[0].Info.Frozen==0&&D.Foes[0].Body.Action.Kind=="down"&&
+        Events("shatter")==0&&Events("thaw")==1&&Events("kill")==1,
+        TEXT("ordinary defeat releases the held pose without a shatter reward"));
+    Setup("froststaff");D.Spawn("sentinel",161,0,1);
+    {
+        auto& Front=D.Foes[0];
+        Front.Body.Effects.Add("frost",3.f);
+        FDelveInput Tap;Tap.Pointer=true;Tap.Cursor=Front.Body.Feet;
+        Tap.Ray=-FVector::UpVector;Tap.Press="light";
+        D.Play(Tap,FixedStep);
+        Tap.Press=NAME_None;
+        for(int32 J=0;J<65&&!H.Action.Fired;++J)D.Play(Tap,FixedStep);
+        Expect(Front.Info.Frozen>0&&V.Enemies[0].Primed&&D.Pilot(false).Press=="heavy",
+            TEXT("light contact opens the heavy prompt before recovery"));
+        const float Full=Front.Info.Frozen,Reserve=H.Stamina;
+        H.Stamina=1;
+        Expect(!D.CanShatter(Front),TEXT("no shatter prompt without stamina"));
+        H.Stamina=Reserve;Front.Info.Frozen=.29f;
+        Expect(!D.CanShatter(Front),TEXT("hide shatter before a late wind-up"));
+        Front.Info.Frozen=Full;
+        Tap.Press="heavy";D.Play(Tap,FixedStep);Tap.Press=NAME_None;
+        Expect(H.Action.Kind=="light"&&H.Action.Fired,TEXT("keep visible contact through hit stop"));
+        for(int32 J=0;J<17;++J)D.Play(Tap,FixedStep);
+        Expect(H.Action.Kind=="heavy"&&!H.Action.Fired&&!V.Enemies[0].Primed,
+            TEXT("one buffered heavy cancels the light recovery"));
+        for(int32 J=0;J<56;++J)D.Play(Tap,FixedStep);
+        Expect(Events("shatter")==1&&Front.Info.Frozen==0&&Events("thaw")==0,
+            TEXT("single press during hit stop lands a real shatter"));
+    }
     Setup("sword");
     D.Spawn("keeper",170,0,0,true);
     auto& Keeper=D.Foes[0];
@@ -378,7 +472,7 @@ bool FDelve::Verify(FString& Report)
     Expect(Events("swing")>=2,TEXT("trigger held across block resumes striking"));
     Setup("emberblade");
     D.Spawn("hound",142,0,4);Game.Clock=5;
-    D.Hit(D.Foes[0],"fire",170,1,0,V.Aim,false,true);
+    D.Hit(D.Foes[0],"fire",170,1,0,V.Aim,false,EHit::Burn);
     Expect(D.Foes[0].Body.LastHurt==Game.Clock&&D.Foes[0].Body.Action.Kind=="down",
         TEXT("fatal burn keeps defeat pose"));
 

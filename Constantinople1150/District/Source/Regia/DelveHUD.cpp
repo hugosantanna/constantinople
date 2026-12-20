@@ -169,6 +169,8 @@ struct FDelvePanel final : FPaint
     const FString& Name(const FYardItem& Item)const{return PT?Item.PT:Item.EN;}
     const TCHAR* Heavy()const
     {
+        if(V.Enemies.ContainsByPredicate([&](const FDelveEnemy& E){return E.Id==V.Focus&&E.Primed;}))
+            return T(TEXT("Shatter"),TEXT("Quebrar"));
         return Weapon&&Weapon->Family=="bow"?T(TEXT("Volley"),TEXT("Rajada")):T(TEXT("Heavy"),TEXT("Forte"));
     }
     FString Time()const
@@ -470,7 +472,10 @@ struct FDelvePanel final : FPaint
         FlowerRule(X+21,Y+104,Span-42);
         if(Ready)
         {
-            const TCHAR* Brief=V.Mode==EDelveMode::Passage?
+            const TCHAR* Brief=V.Mode==EDelveMode::Passage&&Hero.Weapon()=="froststaff"?
+                T(TEXT("Freeze a foe with Hoarfrost or two icy staff hits. Land a heavy strike before the blue bar runs out to shatter the ice."),
+                  TEXT("Congele com Geada ou dois golpes de gelo do bastão. Use um golpe forte antes que a barra azul acabe para quebrar o gelo.")):
+                V.Mode==EDelveMode::Passage?
                 T(TEXT("Defeat the crowd. Take your iron up the stairs or ring the bell and risk it against the Bell Keeper."),
                   TEXT("Vença a multidão. Suba a escada com o ferro ou toque o sino e arrisque tudo contra a Guardiã do Sino.")):
                 V.Mode==EDelveMode::Solo?
