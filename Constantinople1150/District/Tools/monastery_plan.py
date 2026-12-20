@@ -42,6 +42,9 @@ def above(record,poly,line):
         path(((x,18.),(x,43.)),'#3e543f',1.34)
     for plot in record['lane']['plots']:
         poly(plot['plan'],'#bd946a','#454b3d')
+    if 'stable' in record:
+        rect((-108.98,113.95,-93.42,125.94),'#817b65','#47483b')
+        poly(record['stable']['plan'],'#c99c74','#494234')
     x,y,_=BAKERY
     rect((x-3.3,y-4.7,x+3.3,y+4.7),'#f2b85f','#473b31')
     for r in ((-17.,-12.,12.,12.),(-2.,-15.,1.,-12.),(12.,-3.4,15.8,3.4),

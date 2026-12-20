@@ -13,6 +13,7 @@ import monastery_wing as wing
 import monastery_terraces as terraces
 import monastery_vaults as vaults
 import monastery_rooms as life
+import stable_yard as stable
 
 
 def views(name,rows,night=False):
@@ -25,6 +26,9 @@ def tour(name,path,night=False):
 
 
 def review():
+    views('StableViews',stable.VIEWS)
+    views('StableDusk',stable.VIEWS[1:6],True)
+    tour('StableWalk',stable.WALK)
     views('LifeOutside',life.OVERVIEW)
     views('LifeNight',life.OVERVIEW[1::2],True)
     views('LifeInside',life.INSIDE)
@@ -115,5 +119,6 @@ def build(world,street):
     cells.build()
     record['table'].update(meal.build())
     record['brothers']=brothers.add(street)
+    record['stable']=stable.build(world)
     review()
     return record
