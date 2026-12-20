@@ -46,6 +46,7 @@ SUITES = (
     Suite("scene-lookup", "scene_lookup_test.py", "Check actor grouping, bounds and recipe references.",
           ("LookupTest", "ReferenceTest")),
     Suite("arrival-text", "arrival_textcheck.py", "Compare the bilingual arrival register, input hints and headings."),
+    Suite("map-guidance", "guide_layout_test.py", "Check city and First Hill map pins, callouts and controls."),
     Suite("street-text", "street_textcheck.py", "Check dialogue pairs, role assignments and subtitle lengths."),
     Suite("street-reader", "street_textcheck_test.py", "Compare the dialogue reader with its fixtures."),
     Suite("chapter-balance", "chapter_balance_test.py", "Check encounter totals and their report format."),

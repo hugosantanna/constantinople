@@ -44,8 +44,8 @@ void FYardJournal::Compose(bool PT)
         Body=L(TEXT("A blue thread holds the linen shut. Someone has tied it twice, so tightly that a sliver of pale crust is caught under the second knot."),
                TEXT("Um fio azul fecha o retalho. Alguém deu dois nós tão apertados que uma lasca de pão ficou presa sob o segundo."));
         Goal=L(TEXT("Find out who tied the thread."),TEXT("Descubra quem amarrou o fio."));
-        Hint=L(TEXT("Chapter I begins at the well. You can return to this note at any time."),
-               TEXT("O capítulo I começa no poço. Você pode voltar a este bilhete quando quiser."));
+        Hint=L(TEXT("The trail begins at the well. You can return to this note at any time."),
+               TEXT("A pista começa no poço. Você pode voltar a este bilhete quando quiser."));
         Choices={L(TEXT("Follow the thread"),TEXT("Seguir o fio"))};
         Details={L(TEXT("Start at the well. Your place in the city stays the same."),
                    TEXT("Comece no poço. Você fica onde está na cidade."))};

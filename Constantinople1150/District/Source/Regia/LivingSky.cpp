@@ -87,6 +87,7 @@ FString FLivingSky::Caption(bool PT,bool Hold)const
 
 void ADistrictMode::StartSky()
 {
+    if(bFilm)return; // The chapter's frame-locked lighting has its own clock.
     // Historical comparison routes retain their fixed lighting. Test the
     // grove under the same sun and moon as the playable district.
     const bool DynamicReview=Test==TEXT("SkyCycle")||Test==TEXT("SkyFilm")||IsGroveReview();

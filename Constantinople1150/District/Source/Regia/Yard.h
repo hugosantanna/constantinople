@@ -147,6 +147,7 @@ struct FYard
     bool ReturnRequested=false,Cursor=false,OldNight=false,OldLate=false,OldPhotograph=false;
     int8 OldTorchChoice=-1;
     float OldHourSeconds=0,OldSkyDusk=0;
+    double OldSkySeconds=-1.;
     bool WasDrawing=false,Pending=false,UsingPad=false;
     // Remember the question for this bout only. The journal owns the answer.
     bool LeonTrial=false;

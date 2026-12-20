@@ -71,7 +71,20 @@ function Test-RegiaStamp {
     $hash=(Get-FileHash -LiteralPath $binary -Algorithm SHA256).Hash
     Assert-RegiaFixture ($doc.schema -eq 1 -and $doc.git_commit -eq $id -and $doc.shipping_sha256 -eq $hash -and $doc.created_utc) 'Wrong clean stamp.'
     $build=Get-YardBuild packaged $package $binary
-    Assert-RegiaFixture ($build.stamp -eq 'verified' -and $build.git_commit -eq $id) 'Yard rejected a valid stamp.'
+    Assert-RegiaFixture ($build.stamp -eq 'verified' -and $build.git_commit -eq $id -and
+        $build.level -ceq 'HagiaSophia') 'Yard rejected a valid city stamp.'
+    Assert-YardMap $build @('success=1','UI map v1 HagiaSophia')
+    Write-RegiaBuildStamp $district $package $before -Level FirstHill | Out-Null
+    $hill=Get-YardBuild packaged $package $binary
+    Assert-RegiaFixture ($hill.stamp -eq 'verified' -and $hill.level -ceq 'FirstHill') 'Lost the First Hill level.'
+    Assert-YardMap $hill @('UI map v1 FirstHill','success=1')
+    foreach($bad in 'firsthill','Unlisted',@('FirstHill'),$null){
+        $doc.level=$bad
+        $doc | ConvertTo-Json | Set-Content -LiteralPath $stamp -Encoding UTF8
+        $unknown=Get-YardBuild packaged $package $binary
+        Assert-RegiaFixture ($unknown.stamp -eq 'invalid' -and !$unknown.git_commit) 'Accepted an unknown map.'
+    }
+    Write-RegiaBuildStamp $district $package $before | Out-Null
     [IO.File]::WriteAllText($binary,'changed after stamping')
     $changed=Get-YardBuild packaged $package $binary
     Assert-RegiaFixture ($changed.stamp -eq 'mismatch' -and !$changed.git_commit) 'Yard attributed a swapped binary.'

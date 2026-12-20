@@ -1,5 +1,6 @@
 #include "PauseMenu.h"
 #include "YardMenuArt.h"
+#include "Engine/World.h"
 
 namespace RegiaPauseArt
 {
@@ -441,6 +442,7 @@ struct FMenu final : FPaint
         {
             Entry(PAUSE_TX("Move","Mover"),TEXT("W A S D"),TEXT("LS"));
             Entry(PAUSE_TX("Look","Olhar"),TEXT("Mouse"),TEXT("RS"));
+            const bool Hill=Hud.GetWorld()&&Hud.GetWorld()->GetMapName().EndsWith(TEXT("FirstHill"));
             if(View.Chapter)
             {
                 Entry(PAUSE_TX("Local map","Mapa local"),TEXT("M"),TEXT("View"));
@@ -453,14 +455,23 @@ struct FMenu final : FPaint
             else
             {
                 Entry(PAUSE_TX("City map","Mapa da cidade"),TEXT("M"),TEXT("View"));
-                Entry(PAUSE_TX("Campaign book","Campanha"),TEXT("Tab"),TEXT("RB + View"));
+                Entry(Hill?PAUSE_TX("Local case","Caso local"):PAUSE_TX("Campaign book","Campanha"),
+                      TEXT("Tab"),TEXT("RB + View"));
                 Entry(PAUSE_TX("Bakery journal","Diário da padaria"),TEXT("J"),TEXT("RB + L3"));
                 Entry(PAUSE_TX("Bronze Yard","Pátio de Bronze"),TEXT("B"),TEXT("L3"));
                 Entry(PAUSE_TX("Street · run","Rua · correr"),TEXT("Shift"),TEXT("LB"));
                 Entry(PAUSE_TX("Street · talk","Rua · conversar"),TEXT("E"),TEXT("A"));
             }
-            Entry(PAUSE_TX("Valley · dusk / dawn","Vale · noite / dia"),TEXT("T"),TEXT("Y"));
-            Entry(PAUSE_TX("Valley · open gate","Vale · abrir portão"),TEXT("E"),TEXT("A"));
+            if(Hill&&!View.Chapter)
+            {
+                Entry(PAUSE_TX("Map · grove","Mapa · bosque"),TEXT("Y"),TEXT("RB"));
+                Entry(PAUSE_TX("Map · Hippodrome","Mapa · Hipódromo"),TEXT("G"),TEXT("Y"));
+            }
+            else
+            {
+                Entry(PAUSE_TX("Valley · dusk / dawn","Vale · noite / dia"),TEXT("T"),TEXT("Y"));
+                Entry(PAUSE_TX("Valley · open gate","Vale · abrir portão"),TEXT("E"),TEXT("A"));
+            }
         }
     }
 

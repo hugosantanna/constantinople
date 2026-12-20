@@ -6,6 +6,8 @@
 #include "Yard.h"
 #include "YardJournal.h"
 #include "YardStudio.h"
+#include "Engine/World.h"
+#include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "InputKeyEventArgs.h"
@@ -38,6 +40,23 @@ static TMap<FString,bool> Observe(const ADistrictMode& M)
     const auto* Talk=M.Conversation.Get();
     const auto Goal=StoryGuide::Resolve(M);
     const bool Seller=Talk&&Talk->Who=="seller"&&!T.Active();
+    // First Hill uses a separate cook. A district capture must never be
+    // accepted for this itinerary. Test both the location and the notice.
+    const auto* Controller=M.GetWorld()?M.GetWorld()->GetFirstPlayerController():nullptr;
+    const APawn* Walker=Controller?Controller->GetPawn():nullptr;
+    const bool Hill=M.IsFirstHill()&&Walker&&!M.bFlying&&M.GalataIndex==INDEX_NONE;
+    auto At=[&](double X,double Y)
+    {
+        return Hill&&!M.bMap&&M.ArrivalFade<=0.f&&
+            FVector::Dist2D(Walker->GetActorLocation(),FVector(X,Y,0.))<=115.;
+    };
+    const bool Course=At(-20900.,24200.);
+    States.Add(TEXT("hill.plan"),Hill&&M.bMap&&M.bMapPad&&M.MapIndex==9&&Goal.Stop==9);
+    States.Add(TEXT("hill.west"),Course);
+    States.Add(TEXT("hill.grove"),At(22360.,-13227.));
+    States.Add(TEXT("hill.bakery"),At(-14162.,12872.)&&M.MapIndex==2);
+    States.Add(TEXT("hill.saved"),Course&&M.NoticeSeconds>0&&M.Message==RegiaGuide::ENotice::Saved);
+    States.Add(TEXT("hill.restored"),Course&&M.NoticeSeconds>0&&M.Message==RegiaGuide::ENotice::Restored);
     States.Add(TEXT("guide.lens"),M.bOptions&&M.Preferences.Get(RegiaGuide::Lens)==86.f);
     States.Add(TEXT("guide.reset"),M.bOptions&&M.NoticeSeconds>0&&M.Message==RegiaGuide::ENotice::Reset);
     States.Add(TEXT("guide.mosaics"),M.GlassNotice>0&&!M.bShowInferred);
@@ -111,9 +130,9 @@ struct FSequence
         if(Code.ParseIntoArray(Fields,TEXT("@"),false)!=3||Fields[0]!=FString::FromInt(M.FilmLength))return;
         const FKey Allowed[]={
             EKeys::A,EKeys::B,EKeys::C,EKeys::D,EKeys::E,EKeys::F,EKeys::G,EKeys::H,EKeys::I,EKeys::J,
-            EKeys::K,EKeys::L,EKeys::M,EKeys::O,EKeys::P,EKeys::R,EKeys::S,EKeys::T,EKeys::V,EKeys::W,
+            EKeys::K,EKeys::L,EKeys::M,EKeys::O,EKeys::P,EKeys::R,EKeys::S,EKeys::T,EKeys::V,EKeys::W,EKeys::Y,
             EKeys::Zero,EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,
-            EKeys::Eight,EKeys::Nine,EKeys::F3,EKeys::F4,EKeys::F6,EKeys::F7,EKeys::F8,EKeys::F9,EKeys::F10,
+            EKeys::Eight,EKeys::Nine,EKeys::F3,EKeys::F4,EKeys::F5,EKeys::F6,EKeys::F7,EKeys::F8,EKeys::F9,EKeys::F10,
             EKeys::SpaceBar,EKeys::Enter,EKeys::Escape,EKeys::Tab,EKeys::LeftShift,EKeys::LeftControl,EKeys::F12,
             EKeys::Up,EKeys::Down,EKeys::Left,EKeys::Right,EKeys::LeftBracket,EKeys::RightBracket
         };

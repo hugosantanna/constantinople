@@ -96,6 +96,8 @@ try{
     # UserDir also contains the bookmark test settings and Flight photographs.
     $flags=@('-unattended','-RenderOffscreen','-windowed','-ResX=1600','-ResY=900','-NoSplash','-NoPause',
         "-RegiaTest=$Route",('-UserDir="'+$profileDir+'"'),'-UseFixedTimeStep','-fps=30','-NoSound','-PreviewUI')
+    $flags+=@(Get-DistrictEntryOptions -Route $Route)
+    if($Route -eq 'TrackViews'){$flags+='-PreviewMap'}
     if($Portuguese){$flags+='-PT'}
     if($Style){$flags+="-RegiaStyle=$Style"}
     $failure='busy'
@@ -108,13 +110,14 @@ try{
     if($process.ExitCode -ne 0){throw "Unreal exited with $($process.ExitCode)."}
     $failure='identity'
     $after=Get-YardBuild launcher $root $game
-    foreach($key in 'executable_sha256','shipping_sha256','stamp','git_commit'){
+    foreach($key in 'executable_sha256','shipping_sha256','stamp','git_commit','level'){
         if($after[$key] -ne $build[$key]){throw 'The package changed during the inspection.'}
     }
     if((Get-YardDigest $staged) -ne $digest){throw 'Staged route changed.'}
     $failure='result'
     $result=Join-Path $profileDir "$relative/result.txt"
     $lines=@(Get-Content -LiteralPath $result -Encoding UTF8)
+    Assert-YardMap $build $lines
     $run.evidence.result="$relative/result.txt"
     $run.evidence.result_sha256=Get-YardDigest $result
     if(!$run.evidence.result_sha256 -or ($lines -match '^passed=') -join ',' -cne 'passed=1' -or

@@ -66,6 +66,14 @@ namespace RegiaGuide::QuestMap
         return {MapX+Cm.X*PixelsPerMetre*.01,MapY+Cm.Y*PixelsPerMetre*.01};
     }
 
+    // The printed digits have leader lines on First Hill. Their centres
+    // are authored independently of the walkable landing coordinates.
+    static FPoint PinAt(int32 Stop,bool Hill)
+    {
+        if(Hill)return FPoint(HillPins[Stop][0],HillPins[Stop][1]);
+        return FPoint(Places[Stop].PinX,Places[Stop].PinY);
+    }
+
     // Two offsets per printed pin, keyed like Destinations.inl. Both clear
     // the other digits, place labels and scale in PlanEN and PlanPT. The
     // two options are at least 128 units apart so one clears the visitor.
@@ -75,16 +83,13 @@ namespace RegiaGuide::QuestMap
             {38,57,-52,-47},{0,68,0,-68},{56,42,-6,-74},{68,0,-90,44},
             {0,68,-36,-60},{56,42,-52,-47},{38,57,-90,44},{38,57,-52,-47},
             {38,57,-52,-47},{38,57,-90,44},{56,42,-68,0}};
-        static_assert(UE_ARRAY_COUNT(Offsets)==PlaceCount);
-        if(Hill)
-        {
-            // The well and bakery seals share the same coordinates with mouse picking.
-            const FPoint Centre(HillPins[Stop][0],HillPins[Stop][1]);
-            const FPoint Shift=Stop==2?FPoint(-64.,-12.):FPoint(-66.,-25.);
-            return (Player-Centre-Shift).SizeSquared()>=55.*55.?Centre+Shift:Centre-Shift;
-        }
-        const auto& A=Offsets[Stop];
-        const FPoint Pin(Places[Stop].PinX,Places[Stop].PinY);
+        static constexpr int8 HillOffsets[][4]={
+            {42,58,-15,-70},{-42,58,48,-54},{-72,0,72,-8},{-72,0,58,-42},
+            {-68,-22,38,62},{0,72,15,-70},{72,0,-58,-42},{72,0,-68,22},
+            {0,72,0,-72},{-54,48,-8,-72},{72,0,-72,0}};
+        static_assert(UE_ARRAY_COUNT(Offsets)==PlaceCount&&UE_ARRAY_COUNT(HillOffsets)==PlaceCount);
+        const auto& A=Hill?HillOffsets[Stop]:Offsets[Stop];
+        const FPoint Pin=PinAt(Stop,Hill);
         const FPoint First=Pin+FPoint(A[0],A[1]);
         if((Player-First).SizeSquared()>=64.*64.)return First;
         return Pin+FPoint(A[2],A[3]);
@@ -110,11 +115,9 @@ namespace RegiaGuide::QuestMap
             const float Row=329.f+49.f*Goal.Stop;
             P.Line(556,Row-14,556,Row+14,Brass,1.4f);
             StoryHUD::Seal(P,Goal,578,Row,34);
-            const auto& D=Places[Goal.Stop];
-            const FPoint Pin=Hill?FPoint(HillPins[Goal.Stop][0],HillPins[Goal.Stop][1]):FPoint(D.PinX,D.PinY);
-            const FPoint Mark=Anchor(Player,Goal.Stop,Hill);
+            const FPoint Pin=PinAt(Goal.Stop,Hill),Mark=Anchor(Player,Goal.Stop,Hill);
             const FPoint Unit=(Mark-Pin).GetSafeNormal();
-            const FPoint Start=Pin+Unit*21.,End=Mark-Unit*17.;
+            const FPoint Start=Pin+Unit*(Hill?24.:21.),End=Mark-Unit*17.;
             P.Line(float(Start.X),float(Start.Y),float(End.X),float(End.Y),Ink,5);
             P.Line(float(Start.X),float(Start.Y),float(End.X),float(End.Y),Rim,2.2f);
             StoryHUD::Seal(P,Goal,float(Mark.X),float(Mark.Y),42);
@@ -125,28 +128,30 @@ namespace RegiaGuide::QuestMap
         else if(Goal.Spatial)
         {
             const FPoint Pin=Project(Goal.Target,Hill);
-            if(Pin.X>680&&Pin.X<1460&&Pin.Y>64&&Pin.Y<1085&&(Pin-Player).SizeSquared()>64.*64.)
+            if(Pin.X>680&&Pin.X<1460&&Pin.Y>(Hill?260.:64.)&&Pin.Y<1085&&(Pin-Player).SizeSquared()>64.*64.)
                 StoryHUD::Seal(P,Goal,float(Pin.X),float(Pin.Y),38);
         }
 
-        // These two open patches of sea clear the Portuguese labels as
-        // well as the Galata button. Keep an unobstructed visitor arrow.
-        constexpr float L=1518,W=458;
-        const float Top=Hill?61.f:(Player.X>L-48&&Player.Y>357&&Player.Y<685?880.f:405.f);
-        P.Cut(L-3,Top-2,W+6,239,Fade(Ink,.42f),Fade(Ink,.83f),14);
-        P.Plate(L,Top,W,232,Brass,Pigment(0x102326),12,1.6f);
+        // Keep every shortcut visible. The old plan has water below the
+        // Galata panel. First Hill has room beside the compass, above the
+        // upper market label and west of the northern edge of the route.
+        const float L=Hill?834.f:1518.f,Top=Hill?37.f:880.f;
+        const float W=Hill?432.f:458.f,Height=Hill?188.f:232.f;
+        P.Cut(L-3,Top-2,W+6,Height+7,Fade(Ink,.42f),Fade(Ink,.83f),14);
+        P.Plate(L,Top,W,Height,Brass,Pigment(0x102326),12,1.6f);
         P.Gradient(L+12,Top+2,W-24,40,Fade(Rim,.09f),Fade(Rim,0));
-        StoryHUD::Seal(P,Goal,L+29,Top+27,34);
+        const float Heading=Top+(Hill?22.f:27.f);
+        StoryHUD::Seal(P,Goal,L+29,Heading,34);
         const TCHAR* Label=Goal.Available?(PT?TEXT("NOVA MISSÃO"):TEXT("NEW QUEST")):
             Goal.Return?(PT?TEXT("RETORNO"):TEXT("RETURN")):
             Goal.Side?(PT?TEXT("MISSÃO SECUNDÁRIA"):TEXT("SIDE QUEST")):
             (PT?TEXT("MISSÃO ATUAL"):TEXT("CURRENT QUEST"));
-        P.Label(Label,L+56,Top+27,19,Rim,171);
-        P.End(Prompt,L+W-20,Top+27,20,Mist,205);
-        P.Label(Goal.Title,L+20,Top+65,33,Ivory,W-40);
-        P.FlowerRule(L+16,Top+92,W-32);
-        P.Paragraph(Goal.Action,L+21,Top+116,W-42,26,Ivory,2);
-        P.Paragraph(Goal.Hint,L+21,Top+177,W-42,22,Mist,2);
+        P.Label(Label,L+56,Heading,19,Rim,Hill?155.f:171.f);
+        P.End(Prompt,L+W-20,Heading,20,Mist,Hill?189.f:205.f);
+        P.Label(Goal.Title,L+20,Top+(Hill?52.f:65.f),Hill?31.f:33.f,Ivory,W-40);
+        P.FlowerRule(L+16,Top+(Hill?75.f:92.f),W-32);
+        P.Paragraph(Goal.Action,L+21,Top+(Hill?95.f:116.f),W-42,Hill?23.f:26.f,Ivory,2);
+        P.Paragraph(Goal.Hint,L+21,Top+(Hill?146.f:177.f),W-42,Hill?20.f:22.f,Mist,2);
         P.Flush();
     }
 
@@ -434,10 +439,8 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
             if(U>=50&&U<602&&VV>=304&&VV<304+49*N)Candidate=FMath::FloorToInt((VV-304)/49);
             for(int32 I=0;I<N;I++)
             {
-                const auto& D=RegiaGuide::Places[I];
-                const double PinX=bFirstHill?RegiaGuide::HillPins[I][0]:D.PinX;
-                const double PinY=bFirstHill?RegiaGuide::HillPins[I][1]:D.PinY;
-                if(FMath::Square(PinX-U)+FMath::Square(PinY-VV)<(bFirstHill?729.:1024.))Candidate=I;
+                const auto Pin=RegiaGuide::QuestMap::PinAt(I,bFirstHill);
+                if((Pin-FVector2D(U,VV)).SizeSquared()<(bFirstHill?729.:1024.))Candidate=I;
             }
             if(Candidate==INDEX_NONE&&Chapter&&!bFlying)
             {
@@ -587,20 +590,16 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
         if(Mode->bMapPad)
         {
             DrawRect(FLinearColor(1.f,.82f,.37f),X+43*K,Y+(312+49*Mode->MapIndex)*K,6*K,34*K);
-            const auto& Place=Places[Mode->MapIndex];
-            const double PinX=Hill?HillPins[Mode->MapIndex][0]:Place.PinX;
-            const double PinY=Hill?HillPins[Mode->MapIndex][1]:Place.PinY;
+            const auto Pin=QuestMap::PinAt(Mode->MapIndex,Hill);
             DrawRect(Hill?FLinearColor(1.f,.82f,.37f):FLinearColor(.095f,.23f,.215f),
-                     X+(PinX-17)*K,Y+(PinY+24)*K,34*K,5*K);
+                     X+(Pin.X-17)*K,Y+(Pin.Y+24)*K,34*K,5*K);
         }
         if(PlayerOwner&&PlayerOwner->GetPawn())
         {
-            const auto P=Mode->ReviewPosition(PlayerOwner->GetPawn());
-            const auto Mark=Hill?ProjectHill(P.X*.01,P.Y*.01,false):
-                FVector2D(MapX+P.X*PixelsPerMetre*.01,MapY+P.Y*PixelsPerMetre*.01);
+            const auto Player=QuestMap::Project(Mode->ReviewPosition(PlayerOwner->GetPawn()),Hill);
             if(Mode->Chapter&&!Mode->bFlying)
-                QuestMap::Draw(*this,*Canvas,*Mode,StoryGuide::Resolve(*Mode),Mark,K,X,Y);
-            const float U=float(Mark.X),V=float(Mark.Y),R=Hill?28.f:40.f;
+                QuestMap::Draw(*this,*Canvas,*Mode,StoryGuide::Resolve(*Mode),Player,K,X,Y);
+            const float U=float(Player.X),V=float(Player.Y),R=Hill?28.f:40.f;
             const float Angle=float(Mode->bFlying?Mode->FlyFacing.Yaw:PlayerOwner->GetControlRotation().Yaw)+(Hill?33.5f:0.f);
             if(U>=0&&U<=2048&&V>=0&&V<=1152)DrawTexture(Papers[Here],X+(U-R)*K,Y+(V-R)*K,2*R*K,2*R*K,0,0,1,1,
                         FLinearColor::White,BLEND_Translucent,1.f,false,Angle,FVector2D(.5,.5));
@@ -818,7 +817,8 @@ void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
 {
     using namespace RegiaGuide;
     const bool CheckTitles=bInspect&&(Test==TEXT("AreaRun")||
-        (bPreviewUI&&(Test==TEXT("ManganaWalk")||Test==TEXT("ManganaDusk")||IsGroveReview())));
+        (bPreviewUI&&(Test==TEXT("ManganaWalk")||Test==TEXT("ManganaDusk")||
+                     Test==TEXT("CivicFaces")||IsGroveReview())));
     const bool Hide=GalataIndex>=0||bPhotograph||Study.bOpen||(bInspect&&!bFlying&&Test!=TEXT("Plaques")&&
         Test!=TEXT("PlaqueText")&&Test!=TEXT("RelicStudy")&&Test!=TEXT("Minimap")&&
         Test!=TEXT("Neighbour")&&Test!=TEXT("WellGreetings")&&!CheckTitles);
@@ -1005,7 +1005,10 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
             for(float Y:{-1.f,1.f})DrawLine(Centre,Top+(108+7*Y)*K,Centre+Side*7*K,Top+108*K,FLinearColor(.973f,.681f,.289f,Fade),1.8f*A);
         }
     }
-    const auto Goal=Mode->Chapter&&!Mode->bFlying?StoryGuide::Resolve(*Mode):FStoryGoal{};
+    // The grove crypt uses a separate plan. Surface routes would point
+    // through its walls. The chapter crypt has its own map in ChapterMap.
+    const bool Below=Mode->Area==UnderGrove;
+    const auto Goal=Mode->Chapter&&!Mode->bFlying&&!Below?StoryGuide::Resolve(*Mode):FStoryGoal{};
     const bool Track=Goal.Spatial&&!Goal.Title.IsEmpty();
     if(!Mode->bFlying&&T<2.96f&&Mode->Nearby<0&&!Track)return;
     const auto P=Mode->ReviewPosition(Pawn)*.01;
@@ -1024,7 +1027,6 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
     Title(Mid,26*A,.346f*A,1.f);
     DrawRect(Dark,X-6*A,Top-6*A,Side+12*A,Side+12*A);
     DrawRect(Brass,X-1.4f*A,Top-1.4f*A,Side+2.8f*A,Side+2.8f*A);
-    const bool Below=Mode->Area==UnderGrove;
     if(Below)DrawTexture(Papers[CryptPlan],X,Top,Side,Side,0,0,1,1);
     else DrawTexture(Papers[Overview],X,Top,Side,Side,Left/2048,Upper/ChartHeight,Span/2048,Span/ChartHeight,FLinearColor(.863f,.901f,.878f,.96f));
     for(int32 I=0;!Below&&I<SitesCount;I++)
@@ -1044,11 +1046,12 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
     }
     const float CX=Below?X+(float(P.X)-CryptX)*Side/CryptSpan:X+(U-Left)*R;
     const float CY=Below?Top+(float(P.Y)-CryptY)*Side/CryptSpan:Top+(V-Upper)*R;
-    if(Track&&!Below&&A>0)
+    if(Track&&A>0)
     {
         const FVector2D Player((CX-X)/A,(CY-Top)/A);
-        const FVector2D Delta=(Local(Goal.Target.X*.01,Goal.Target.Y*.01)-FVector2D(U,V))*(R/A);
-        QuestMap::Bearing(*this,*Canvas,Goal,Player,Delta,X,Top,A);
+        // Both endpoints need the local chart's scale and north rotation.
+        const auto Target=Local(Goal.Target.X*.01,Goal.Target.Y*.01);
+        QuestMap::Bearing(*this,*Canvas,Goal,Player,(Target-MapPoint)*(R/A),X,Top,A);
     }
     const float Radius=(Below?14.f:23.f)*A;
     if(CX>=X&&CX<=X+Side&&CY>=Top&&CY<=Top+Side)

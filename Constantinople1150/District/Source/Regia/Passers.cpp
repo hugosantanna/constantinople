@@ -21,6 +21,24 @@
 #include "Misc/Crc.h"
 #include "Serialization/MemoryReader.h"
 
+EStreetJob FRegiaRig::JobFor(const FString& Asset)
+{
+    // install.py writes P_<resident key>_<content hash>_01. Resolve the key
+    // once per rig so a new bake or a reordered cast keeps the same voices.
+    if(Asset.StartsWith(TEXT("P_CrewMason_")))return EStreetJob::Mason;
+    if(Asset.StartsWith(TEXT("P_CrewSurveyor_")))return EStreetJob::Surveyor;
+    if(Asset.StartsWith(TEXT("P_CrewForeman_")))return EStreetJob::Foreman;
+    if(Asset.StartsWith(TEXT("P_CrewHauler_")))return EStreetJob::Hauler;
+    if(Asset.StartsWith(TEXT("P_CrewRammer_")))return EStreetJob::Rammer;
+    if(Asset.StartsWith(TEXT("P_CrewSetter_")))return EStreetJob::Setter;
+    if(Asset.StartsWith(TEXT("P_PalaceGuard_"))||Asset.StartsWith(TEXT("P_GardenGuard_")))return EStreetJob::Guard;
+    if(Asset.StartsWith(TEXT("P_WatchCaptain_")))return EStreetJob::Captain;
+    if(Asset.StartsWith(TEXT("P_CourierClerk_")))return EStreetJob::Courier;
+    if(Asset.StartsWith(TEXT("P_SealKeeper_")))return EStreetJob::SealKeeper;
+    if(Asset.StartsWith(TEXT("P_SilkPetitioner_")))return EStreetJob::Silk;
+    return EStreetJob::None;
+}
+
 FTransform3f FRegiaTrack::At(float Phase,int32 Bones,int32 Index) const
 {
     const float Frame=FMath::Frac(Phase)*Keys;
@@ -76,6 +94,7 @@ bool APassers::Decode()
         Rig.Head=Models[I]->GetRefSkeleton().FindBoneIndex(TEXT("head"));
         Rig.Neck=Models[I]->GetRefSkeleton().FindBoneIndex(TEXT("neck_01"));
         const auto& Bones=Models[I]->GetRefSkeleton();
+        Rig.Job=FRegiaRig::JobFor(Models[I]->GetName());
         Rig.Drive=Bones.FindBoneIndex(TEXT("StationRoot"));
         Rig.AgoraJaw=Bones.FindBoneIndex(TEXT("AgoraJaw"));
         if(Bones.FindBoneIndex(TEXT("Mallet"))!=INDEX_NONE)Rig.Occupation=EQuayTrade::Cooper;
@@ -936,7 +955,7 @@ void APassers::LookForNeighbour(AVisitor* Pawn,APlayerController* PC,ADistrictMo
         auto& N=Neighbours[I];
         // A seller has a marked counter and its own queue. A passer-by,
         // child or working neighbour can answer without leaving a route.
-        if(!N.bVisible||(N.bDay&&Mode->bNight)||I==Seller)continue;
+        if(I==Seller||!N.CanAnswer(Mode->bNight,Mode->GroveCurfew))continue;
         const FVector Delta=N.Location-Origin;
         if(FMath::Abs(Delta.Z)>162.||Delta.SizeSquared2D()>FMath::Square(240.))continue;
         const float Cosine=Delta.GetSafeNormal2D().Dot(View);
@@ -953,7 +972,7 @@ void APassers::LookForNeighbour(AVisitor* Pawn,APlayerController* PC,ADistrictMo
     if(Neighbours.IsValidIndex(Speaker))
     {
         const auto& N=Neighbours[Speaker];
-        if(ReplyTime<=0.f||!N.bVisible||(Mode->bNight&&N.bDay)||
+        if(ReplyTime<=0.f||!N.CanAnswer(Mode->bNight,Mode->GroveCurfew)||
             FVector::DistSquared2D(Origin,N.Location)>FMath::Square(650.))EndGreeting();
     }
 }
@@ -971,9 +990,12 @@ void APassers::EndGreeting()
 
 bool APassers::Greet(bool Pad,FName* Identity)
 {
+    if(Identity)*Identity=NAME_None;
     if(!Neighbours.IsValidIndex(Focus))return false;
-    EndGreeting();
     auto& N=Neighbours[Focus];
+    const auto* Mode=GetWorld()->GetAuthGameMode<ADistrictMode>();
+    if(!Mode||!N.CanAnswer(Mode->bNight,Mode->GroveCurfew)||!Rigs.IsValidIndex(N.Costume))return false;
+    EndGreeting();
     Speaker=Focus;
     const int32 Visit=Greetings.FindOrAdd(Focus)++;
     bUsedPad=Pad;
@@ -988,11 +1010,10 @@ bool APassers::Greet(bool Pad,FName* Identity)
     {
         // Cache both languages now. Crossing a schedule stop or repainting
         // after P must not spend another line or change the subject.
-        const auto* Mode=GetWorld()->GetAuthGameMode<ADistrictMode>();
-        const auto* J=Mode?Mode->Journal.Get():nullptr;
+        const auto* J=Mode->Journal.Get();
         for(bool PT:{false,true})
-            (PT?ReplyPT:ReplyEN)=StreetLife::Reply(N,Rigs[N.Costume],Focus,Visit,PT,Mode&&Mode->bNight,
-                J?J->Stage:0,J?J->Path:0,Mode&&Mode->Chapter?Mode->Chapter->State.Choice:0);
+            (PT?ReplyPT:ReplyEN)=StreetLife::Reply(N,Rigs[N.Costume],Focus,Visit,PT,Mode->bNight,
+                J?J->Stage:0,J?J->Path:0,Mode->Chapter?Mode->Chapter->State.Choice:0);
     }
     // Only these rigs use household talk animation. A porter, runner or
     // moving bread customer answers in motion on their own clock.
@@ -1011,7 +1032,9 @@ bool APassers::Greeting(FString& Label,FString& Answer,bool PT,bool& Pad) const
     const int32 Index=Talking?Speaker:Focus;
     if(!Neighbours.IsValidIndex(Index))return AgoraCaption(Label,Answer,PT,Pad);
     const auto& N=Neighbours[Index];
-    if(!N.bVisible||!Rigs.IsValidIndex(N.Costume))return false;
+    const auto* Mode=GetWorld()->GetAuthGameMode<ADistrictMode>();
+    if(!Mode||!N.CanAnswer(Mode->bNight,Mode->GroveCurfew)||!Rigs.IsValidIndex(N.Costume))
+        return AgoraCaption(Label,Answer,PT,Pad);
     Answer.Reset();
     if(Talking)Pad=bUsedPad;
     if(N.Voice)

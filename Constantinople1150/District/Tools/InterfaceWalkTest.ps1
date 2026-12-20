@@ -70,6 +70,13 @@ function Start-Process {
     $folder="$user/Saved/DistrictReview/$routeName"
     New-Item -ItemType Directory -Path $folder | Out-Null
     $lines=@('passed=1','width=1600','height=900','portraitGaps=0','stops=5')
+    if($routeName -eq 'TrackViews' -and $ArgumentList -cnotcontains '-PreviewMap'){throw 'Missing map preview flag.'}
+    if($routeName -eq 'CryptWalk' -and $ArgumentList -cnotcontains '-ManganaGrove'){throw 'Missing grove start.'}
+    if($fixture.hill -and $fault -ne 'nomap'){
+        $lines+=if($fault -eq 'wrongmap'){'UI map v1 HagiaSophia'}else{'UI map v1 FirstHill'}
+        if($fault -eq 'repeatmap'){$lines+='UI map v1 FirstHill'}
+        if($fault -eq 'badmap'){$lines+='UI map v2 Test'}
+    }
     if($fault -notin 'style','default'){$lines+="UI style v1 $($fixture.style)"}
     switch($fault){
         'echo'        {$lines+='UI style v1 conflicting'}
@@ -129,6 +136,7 @@ function Test-InterfaceRun([string]$Name,[string]$Samples,[string]$Fault='',[swi
             exit='engine_exit';launch='launch';identity='identity';style='style';echo='style'
             native='result';zero='result';missingstop='result';conflict='result';portrait='result';resolution='result';missing='result'
             corrupt='image';size='image';absent='image'
+            wrongmap='result';nomap='result';repeatmap='result';badmap='result'
         }[$Fault]
         if(!$problem -or $run.status -ne 'failed' -or $run.error -ne $expected){throw "Wrong $Fault result $($run.error). $problem"}
         if($Fault -eq 'exit' -and $run.exit_code -ne 17){throw 'Lost the native exit code.'}
@@ -197,6 +205,14 @@ try{
     Test-InterfaceRun Synthetic 'bad' 'malformed'
     '{"stops":[["Stop_A",0,1,2,3,4,5,true,false]]}' | Set-Content -LiteralPath "$scratch/Synthetic.json"
     Test-InterfaceRun Synthetic 'Stop_A'
+    $fixture.hill=$true
+    @{schema=1;git_commit=('a'*40);shipping_sha256=$fixture.hash;level='FirstHill'} |
+        ConvertTo-Json | Set-Content -LiteralPath "$package/RegiaBuild.json" -Encoding UTF8
+    foreach($name in 'TrackViews','CryptWalk'){
+        Copy-Item -LiteralPath "$scratch/Synthetic.json" -Destination "$scratch/$name.json"
+        Test-InterfaceRun $name 'Stop_A'
+    }
+    foreach($fault in 'nomap','wrongmap','repeatmap','badmap'){Test-InterfaceRun Synthetic 'Stop_A' $fault}
     [IO.File]::AppendAllText($shipping,'changed')
     Test-InterfaceRun Synthetic 'Stop_A' 'stamp'
     Write-Output "PASS $($fixture.cases) offline InterfaceWalk cases, $($fixture.calls) simulated launches, 11 $mode routes."

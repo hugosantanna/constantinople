@@ -21,7 +21,8 @@ function Get-RegiaPackageRevision([string]$District) {
     }
 }
 
-function Write-RegiaBuildStamp([string]$District,[string]$Windows,[string]$Before) {
+function Write-RegiaBuildStamp([string]$District,[string]$Windows,[string]$Before,
+                               [ValidateSet('FirstHill','HagiaSophia')][string]$Level='HagiaSophia') {
     if(!$Before -or $Before -ne (Get-RegiaPackageRevision $District)){
         Write-Warning 'Skipping the build stamp. The source revision was unavailable, changed or had local edits.'
         return
@@ -29,6 +30,7 @@ function Write-RegiaBuildStamp([string]$District,[string]$Windows,[string]$Befor
     $file=Join-Path $Windows 'Regia/Binaries/Win64/Regia-Win64-Shipping.exe'
     $stamp=[ordered]@{
         schema=1
+        level=$Level
         git_commit=$Before
         shipping_sha256=(Get-FileHash -LiteralPath $file -Algorithm SHA256 -ErrorAction Stop).Hash.ToLowerInvariant()
         created_utc=[datetime]::UtcNow.ToString('o')

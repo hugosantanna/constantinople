@@ -12,7 +12,6 @@
 #include "HAL/FileManager.h"
 #include "Misc/App.h"
 #include "Misc/CommandLine.h"
-#include "Misc/Paths.h"
 
 void ADistrictMode::PrepareArrival()
 {
@@ -23,11 +22,10 @@ void ADistrictMode::PrepareArrival()
     const TCHAR* Args=FCommandLine::Get();
     const bool Requested=FParse::Param(Args,TEXT("Arrival"));
     const bool Local=!bFilm&&!FParse::Param(Args,TEXT("NoYardSave"));
-    const bool Shortcut=bGroveStart||bHippodromeStart||FParse::Param(Args,TEXT("ManganaPier"));
     // Returning players go straight to the district. A replay only
     // replaces a loadout if its owner deliberately confirms a new one.
-    const FString File=LocalFile(TEXT("BronzeYard.json"));
-    const bool Existing=Local&&(IFileManager::Get().FileExists(*File)||
+    const FString File=Local?LocalFile(TEXT("BronzeYard.json")):FString();
+    const bool Existing=!File.IsEmpty()&&(IFileManager::Get().FileExists(*File)||
         IFileManager::Get().FileExists(*(File+TEXT(".bak"))));
     if(Existing&&!Requested)
     {
@@ -39,7 +37,11 @@ void ADistrictMode::PrepareArrival()
         if(!Saved.Origin.IsNone())StreetGear=Saved.Profile.Gear;
         return;
     }
-    if(!Rehearsal&&!Requested&&(!Local||Shortcut||FApp::IsUnattended()||FParse::Param(Args,TEXT("DistrictWalk"))))return;
+    // A named sightseeing entry skips the prologue. A first visit to the
+    // default First Hill pier still opens with the crossing.
+    const bool Visit=bHippodromeStart||bGroveStart||FParse::Param(Args,TEXT("ManganaPier"))||
+        FParse::Param(Args,TEXT("DistrictWalk"));
+    if(!Rehearsal&&!Requested&&(!Local||FApp::IsUnattended()||Visit))return;
     Arrival=MakeShared<FArrival>();
     // The replay fixture uses the original starter kit in memory. Local is
     // false during a film so no real visitor profile is consulted.

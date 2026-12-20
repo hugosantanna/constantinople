@@ -25,7 +25,6 @@
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "Misc/CommandLine.h"
-#include "Misc/Paths.h"
 
 namespace ChapterStreet
 {
@@ -67,7 +66,7 @@ void FChapterRun::Init(ADistrictMode& Mode)
         }
     }
     const bool Local=!Preview&&!FParse::Param(Args,TEXT("NoYardSave"));
-    State.Init(Local?FPaths::ProjectSavedDir()/TEXT("HagiaSophia/ChapterOne.json"):FString(),J);
+    State.Init(Local?Mode.LocalFile(TEXT("ChapterOne.json")):FString(),J);
 }
 
 void FChapterRun::Announce(const FString& Text)
@@ -872,8 +871,8 @@ void FChapterRun::Approach(ADistrictMode& Mode,APlayerController& PC)
     }
     if(Preview&&State.Step<7)
     {
-        Mode.SetStreetHour(false,false);
-        Mode.HourSeconds=701.f;
+        if(Mode.Celestial.bActive)Mode.SeekSky(RegiaSky::Day-19.);
+        else {Mode.SetStreetHour(false,false);Mode.HourSeconds=701.f;}
     }
     Homes->Tick(0.f,State.Step>=7?0.f:Mode.SkyDusk);
     Pointer(PC,false);Cut(PC);
@@ -892,12 +891,24 @@ void FChapterRun::ValleyTick(ADistrictMode& Mode,APlayerController& PC,float Dt)
         // Wait locally at the approach. Use the district's own sunset and
         // sunrise curves, without touching NPC schedules in another quarter.
         const bool Dusk=Mode.SkyDusk<.5f;
-        Mode.SetStreetHour(!Dusk,!Dusk);
-        Mode.HourSeconds=Dusk?702.f:162.f;
-        Shift=18.f;
+        if(Mode.Celestial.bActive)
+        {
+            // The moving sun takes longer than the fixed lighting crossfade.
+            // Waiting must still work while the city clock is held or sped up.
+            Mode.SeekSky((Dusk?RegiaSky::Day:RegiaSky::Period)-38.);
+            Shift=76.f;
+        }
+        else
+        {
+            Mode.SetStreetHour(!Dusk,!Dusk);
+            Mode.HourSeconds=Dusk?702.f:162.f;
+            Shift=18.f;
+        }
     }
-    const float Rate=Shift>0.f?1.8f:1.f;
-    if(Shift>0.f||!Mode.bHoldTime)Mode.AdvanceHour(Dt*Rate);
+    const float Rate=Shift>0.f?(Mode.Celestial.bActive?7.6f:1.8f):1.f;
+    if(Shift>0.f&&Mode.Celestial.bActive)
+        Mode.SeekSky(Mode.Celestial.Frame.Seconds+FMath::Min(Shift,Dt*Rate),false);
+    else if(Shift>0.f||!Mode.bHoldTime)Mode.AdvanceHour(Dt*Rate);
     Shift=FMath::Max(0.f,Shift-Dt*Rate);
     const bool Cured=State.Step>=7;
     Gate->Tick(Dt,Mode.SkyDusk,Cured);

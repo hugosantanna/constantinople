@@ -102,18 +102,65 @@ bool FStreetTalk::Verify(FString& Report)
         if(Mask!=(1<<Sample.Replies.Num())-1)return Fail(TEXT("missing clickable response"));
     }
 
-    FRegiaRig Rig;
-    for(int32 Job=0;Job<43;++Job)
+    // Debate participants keep their authored captions. A visible shade
+    // or a neighbour crossing a closing threshold never offers a prompt.
+    FNeighbour Probe;
+    if(Probe.CanAnswer(false,0.f))return Fail(TEXT("hidden neighbour"));
+    Probe.bVisible=true;
+    for(auto Part:{EStreetRole::Lane,EStreetRole::Vault,EStreetRole::Elder,
+        EStreetRole::Tutor,EStreetRole::Listener})
     {
+        Probe.Part=Part;
+        if(Probe.CanAnswer(false,0.f)||Probe.CanAnswer(true,0.f))return Fail(TEXT("scripted speaker"));
+    }
+    Probe.Part=EStreetRole::Home;
+    if(!Probe.CanAnswer(false,0.f)||Probe.CanAnswer(true,0.f)||Probe.CanAnswer(false,.5f))
+        return Fail(TEXT("porch curfew"));
+    Probe.bAway=true;
+    if(Probe.CanAnswer(false,0.f))return Fail(TEXT("empty porch"));
+    Probe.bAway=false;
+    Probe.Part=EStreetRole::Worker;
+    Probe.bDay=true;
+    if(!Probe.CanAnswer(false,0.f)||Probe.CanAnswer(true,0.f))return Fail(TEXT("day worker"));
+
+    struct FExample {const TCHAR* Key; EStreetRole Part; const TCHAR* Label;};
+    constexpr FExample Hill[]={
+        {TEXT("CrewMason"),EStreetRole::Worker,TEXT("Stonecutter")},
+        {TEXT("CrewSurveyor"),EStreetRole::Worker,TEXT("Surveyor")},
+        {TEXT("CrewForeman"),EStreetRole::Worker,TEXT("Overseer")},
+        {TEXT("CrewHauler"),EStreetRole::Worker,TEXT("Hauler")},
+        {TEXT("CrewHauler"),EStreetRole::Hoist,TEXT("Windlass hand")},
+        {TEXT("CrewRammer"),EStreetRole::Worker,TEXT("Sand tamper")},
+        {TEXT("CrewSetter"),EStreetRole::Worker,TEXT("Paver")},
+        {TEXT("GardenGuard"),EStreetRole::Standard,TEXT("Guard")},
+        {TEXT("PalaceGuard"),EStreetRole::Standard,TEXT("Guard")},
+        {TEXT("WatchCaptain"),EStreetRole::Standard,TEXT("Watch captain")},
+        {TEXT("CourierClerk"),EStreetRole::Standard,TEXT("Courier")},
+        {TEXT("SealKeeper"),EStreetRole::Standard,TEXT("Keeper of seals")},
+        {TEXT("SilkPetitioner"),EStreetRole::Worker,TEXT("Silk merchant")},
+        {TEXT("DrillEast"),EStreetRole::Drill,TEXT("Trainee")},
+        {TEXT("DrillWest"),EStreetRole::Drill,TEXT("Trainee")},
+        {TEXT("Guest"),EStreetRole::Home,TEXT("Neighbour")}
+    };
+    constexpr int32 BaseCount=43;
+    for(int32 Job=0;Job<BaseCount+int32(UE_ARRAY_COUNT(Hill));++Job)
+    {
+        FRegiaRig Rig;
         FNeighbour N;
         N.Costume=Job;
-        Rig.Occupation=EQuayTrade::None;
         if(Job>=20&&Job<29){N.Home.Name=TEXT("Irene");N.Home.Duty=Job-20;N.Home.Seed=Job;}
         if(Job>=29&&Job<33)N.WorkStation=uint8(Job-28);
         if(Job>=33&&Job<36)N.Expression=Job-30;
         if(Job>=36&&Job<40)Rig.Occupation=EQuayTrade(Job-35);
         if(Job==40)N.bTorchBearer=true;
         if(Job==41)N.bSeated=true;
+        if(Job>=BaseCount)
+        {
+            const auto& Example=Hill[Job-BaseCount];
+            N.Part=Example.Part;
+            Rig.Job=FRegiaRig::JobFor(FString::Printf(TEXT("P_%s_105aca731b01_01"),Example.Key));
+            if(StreetLife::Name(N,Rig,false)!=Example.Label)return Fail(TEXT("incorrect First Hill trade"));
+        }
         for(bool PT:{true,false})
         for(bool Night:{false,true})
         for(int32 Stage=0;Stage<=6;++Stage)
@@ -127,6 +174,7 @@ bool FStreetTalk::Verify(FString& Report)
                 if(Stage<6&&StreetLife::Reply(N,Rig,Job,Turn,PT,Night,Stage,2,1)!=Text)
                     return Fail(TEXT("premature reference to an ending"));
                 if(Text.IsEmpty()||Heard.Contains(Text))return Fail(TEXT("repeated quick reply"));
+                if(Job>=BaseCount&&Text.Len()>74)return Fail(TEXT("long First Hill reply"));
                 Heard.Add(Text);
                 ++Lines;
             }
