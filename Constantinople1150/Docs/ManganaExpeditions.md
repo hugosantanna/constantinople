@@ -50,4 +50,4 @@ All coordinates below are district metres relative to the dome axis. These are r
 
 Hugo owns the city, house environment and room architecture. Mota owns the interactions, combat, rewards, dungeon assembly and travel rules. A shared threshold needs a stable identifier and a safe landing before either side depends on it.
 
-Start travel with discovered map stops. Compare a riding mule, as proposed in the [travel brief](FirstHillCampaign.md#two-ways-to-cross-the-city), with the horse idea on the same route before choosing a mount. Boats can follow once a second waterfront destination is useful.
+Start travel with discovered map stops. Start mounted trials with the [Hippodrome donkey test](FirstHillCampaign.md#hippodrome-donkey-riding-test). Use the same route for any later comparison with a mule or horse. Boats can follow once a second waterfront destination is useful.

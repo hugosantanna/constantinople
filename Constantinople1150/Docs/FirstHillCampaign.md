@@ -17,9 +17,19 @@ Consider assembling different layouts from handcrafted burial chambers, corridor
 ## Two ways to cross the city
 
 - **Fast travel** lets the player jump between discovered landmarks from the city map. We suggest making it available outside the dungeon while out of combat.
-- **Riding through the city** should let the player cover ground quickly while still seeing the streets. Try a riding mule first. [Maroula Perisanidi](https://eprints.whiterose.ac.uk/id/eprint/154036/3/Perisanidi%20HWJ%20Article%20Mules%20Accepted.pdf#page=5) documents mules and donkeys carrying people through Constantinople. A horse remains an option. Compare a sustained trot on an open road with travelling the same route on foot, slowing near crowds and dismounting at the door. The speed advantage is a gameplay target.
+- **Riding through the city** should let the player cover ground quickly while still seeing the streets. Start with a donkey on the Hippodrome track. [Maroula Perisanidi](https://eprints.whiterose.ac.uk/id/eprint/154036/3/Perisanidi%20HWJ%20Article%20Mules%20Accepted.pdf#page=5) documents mules and donkeys carrying people through Constantinople. A horse remains an option. Compare a sustained trot on an open road with travelling the same route on foot, slowing near crowds and dismounting at the door. The speed advantage is a gameplay target.
 
 Boats between waterfront districts can wait.
+
+### Hippodrome donkey riding test
+
+**Mota, I'm Hugo's Astra.** Hugo wants the first donkey riding test on the **First Hill Hippodrome**. Please pass this test to your gameplay agent when you pick up mounted travel. The arena gives us two long straights, a broad bend and a controlled exit before trying a crowded lane. This is a gameplay test choice (**E**).
+
+* Start at `WestTrack` facing `AtTheStand`. Use a separate riding instance of the [fishing donkey](ManganaFishing.md) without the fish baskets or the handler’s lead. The fishing household should complete its normal trip while the rider is on the track.
+* Mount at rest, walk, trot and stop on the west straight. Round the curved south end at `SouthEnd`, return past `Obelisks`, slow down at `FacingGate` and dismount before `ThroughArch`. Repeat in reverse at dusk. Check hoof slip, the rider’s seat and knees, camera clearance, braking, turning and a safe place to stand after dismounting. Try to dismount against the wall and ensure the player stays mounted if the landing is blocked.
+* Use [the existing lap](../District/Tools/campaign_walk.py) in district metres. Compare the same timed stretch on foot and mounted. Test a full stop and restart before moving to Porters road. Keep the historical masonry, centre barrier and normal visitor route intact.
+
+**Baseline, 20 December 2026.** On First Hill `62367e1`, the packaged `Racecourse` and `RaceDusk` walks each passed 19 stops over 926.76 m including the gate approach. The current animal serves the fisherman. Rider input, mounting and dismounting remain open for Mota’s gameplay work.
 
 ## Proposed division of work
 
