@@ -5,6 +5,7 @@
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Guid.h"
 #include "Misc/Paths.h"
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonSerializer.h"
@@ -186,6 +187,65 @@ bool FYardJournal::Handle(APlayerController& PC,bool& PT,bool Available,bool Loc
     return true;
 }
 
+// Create a fresh pair in the verifier's scratch directory. Never damage a
+// working save or reuse the successful reload fixtures below.
+static bool VerifyReadOnlyOutfit(const FString& Directory,const FYardJournal& Journal)
+{
+    const FString File=Directory/(FGuid::NewGuid().ToString()+TEXT(".json"));
+    const FString Backup=File+TEXT(".bak");
+    auto& Files=IFileManager::Get();
+    if(Files.FileExists(*File)||Files.FileExists(*Backup))return false;
+    FYard Earlier;
+    Earlier.Init();Earlier.Origin="warden";Earlier.Wins=3;Earlier.ProfileFile=Backup;
+    if(!Earlier.Trial(Earlier.Profile,"build",Earlier.Origin))return false;
+    Earlier.Save();
+    TArray<uint8> Source,Previous,Check;
+    if(!FFileHelper::LoadFileToArray(Previous,*Backup)||
+       !FFileHelper::SaveStringToFile(TEXT("{"),*File,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM,
+           &Files,FILEWRITE_NoReplaceExisting)||!FFileHelper::LoadFileToArray(Source,*File))return false;
+
+    const FName Seal=Journal.Reward();
+    FYard First;
+    First.Init();First.ProfileFile=File;First.LoadVisitor(nullptr,&Journal);
+    if(First.SaveEnabled||!First.ProfileReadOnly||First.Wins!=3||First.Profile.Gear.FindRef("charm")==Seal||
+       !First.Trial(First.Profile,"equip",Seal))return false;
+    First.Wins++;
+    First.Profile.Coins+=7;
+    First.Sound=!Earlier.Sound;
+    const auto Retained=First.RememberVisit();
+    FYard Again;
+    Again.Init();Again.ProfileFile=File;Again.LoadVisitor(Retained.Get(),&Journal);
+    Again.Save();
+    if(Again.SaveEnabled||!Again.ProfileReadOnly||Again.Wins!=4||Again.Sound!=First.Sound||
+       Again.Profile.Coins!=First.Profile.Coins||Again.Origin!=First.Origin||
+       Again.Profile.Gear.FindRef("charm")!=Seal||
+       !Again.Profile.Gear.OrderIndependentCompareEqual(First.Profile.Gear)||
+       !FFileHelper::LoadFileToArray(Check,*File)||Check!=Source||
+       !FFileHelper::LoadFileToArray(Check,*Backup)||Check!=Previous)return false;
+
+    // A directory in place of a private staging file gives a deterministic
+    // failed write even under an administrator. The valid primary survives.
+    const FString Blocked=Directory/(FGuid::NewGuid().ToString()+TEXT(".json"));
+    if(Files.FileExists(*Blocked)||Files.Copy(*Blocked,*Backup,false)!=COPY_OK||
+       !Files.MakeDirectory(*(Blocked+TEXT(".new")),false))return false;
+    FYard Denied;
+    Denied.Init();Denied.ProfileFile=Blocked;Denied.LoadVisitor(nullptr,&Journal);
+    if(!Denied.SaveEnabled||Denied.ProfileReadOnly||Denied.Wins!=3)return false;
+    Denied.Wins=8;
+    Denied.HasNext=true;
+    Denied.NextBuild=Denied.Profile;
+    Denied.NextSite=1;
+    if(!Denied.Trial(Denied.NextBuild,"equip",Seal))return false;
+    Denied.Save();
+    const auto Pending=Denied.RememberVisit();
+    FYard Reopen;
+    Reopen.Init();Reopen.ProfileFile=Blocked;Reopen.LoadVisitor(Pending.Get(),&Journal);
+    Reopen.Save();
+    return !Denied.SaveEnabled&&Denied.ProfileReadOnly&&!Reopen.SaveEnabled&&Reopen.ProfileReadOnly&&
+        Reopen.Wins==8&&Reopen.Site==1&&Reopen.Profile.Gear.FindRef("charm")==Seal&&
+        FFileHelper::LoadFileToArray(Check,*Blocked)&&Check==Previous&&!Files.FileExists(*(Blocked+TEXT(".bak")));
+}
+
 bool FYardJournal::Verify(FString& Report,const FString& Directory)
 {
     if(!VerifyTrace(Report))return false;
@@ -256,6 +316,12 @@ bool FYardJournal::Verify(FString& Report,const FString& Directory)
            Loaded.Witness!=J.Witness||Loaded.Reward()!=(PT?FName("knot"):FName("balance"))||
            Loaded.Path!=1+PathIndex||Loaded.Stage!=6)return false;
         const FName Seal=Loaded.Reward();
+        if(!VerifyReadOnlyOutfit(Directory,Loaded))
+        {
+            Report+=TEXT("FAILED temporary yard visit lost progress or altered a saved profile\n");
+            return false;
+        }
+        Report+=TEXT("PASS read-only profile and blocked save kept this visit and preserved original bytes\n");
         if(G.Trial(G.Profile,"buy",Seal)||G.Trial(G.Profile,"equip",Seal))return false;
         G.Profile.Owned.AddUnique(Seal);
         if(!G.Trial(G.Profile,"equip",Seal)||G.Profile.Gear.FindRef("charm")!=Seal||

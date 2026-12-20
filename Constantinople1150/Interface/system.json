@@ -96,13 +96,13 @@
   ],
   "first_hill": {
     "story": {"title": "The bakery case", "detail": "From the harbour register to the local verdict and the seal you earned."},
-    "warnings": "The skiff exercise simulates read-only settings, then starts the First Hill case and a practice bout. The warnings use real menu controls. No disk error is induced."
+    "warnings": "The skiff exercise simulates read-only settings, then starts the First Hill case and a practice bout with temporary equipment. The warnings use real menu controls. No disk error is induced."
   },
   "fixtures": {
     "TestReturning": "The returning visitor carries a starter kit in memory. No player save is loaded.",
     "TestArchive": "The test supplies a chapter checkpoint, recovery flags and a low-health fighter. It checks the displayed states and real controls. File recovery and normal encounter balance need separate tests.",
     "TestShowroom": "A test pointer operates the painted menu. Two seals and the first guardian’s defeat are supplied in memory. The game handles the transition and scoreboard.",
-    "TestWarnings": "The game starts on the skiff, simulates read-only settings and supplies a crypt checkpoint. The warnings use real menu controls. No disk error is induced.",
+    "TestWarnings": "The game starts on the skiff and simulates read-only settings and equipment. A private crypt checkpoint is used in the full city. The warnings use real controls and no actual disk error.",
     "TestChapter": "The chapter exercise starts near the bakery verdict. Use TestCampaign to check continuity from the skiff.",
     "TheBell": "A staged chapter replay supplies its opening checkpoint.",
     "Fare": "The fitting room stages the completed collection. The hunt tests verify the reward.",

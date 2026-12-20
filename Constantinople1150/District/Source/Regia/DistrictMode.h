@@ -23,7 +23,7 @@ struct FHillCampaign;
 struct FChapterRun;
 struct FRegiaPause;
 struct FStreetTalk;
-struct FYardProfile;
+struct FYardVisit;
 
 enum class ETrade : uint8 { Free,Waiting,Approach,Exchange,Receive,Examine,Raise,Stow,Eat,Withdraw };
 struct FRegiaTrade
@@ -64,7 +64,7 @@ namespace RegiaGuide
     // District centimetres. Sea level is -3420. Keep landing traces and
     // fall recovery below the lowest walking surface at the timber pier.
     inline constexpr double BelowShore=-3820.;
-    enum class ENotice : uint8 { Saved,Restored,Empty,Stand,Blocked,WriteFailed,Reset,Obsolete,Count };
+    enum class ENotice : uint8 { Saved,Restored,Empty,Stand,Blocked,WriteFailed,Reset,Obsolete,GearTemporary,Count };
     enum ESetting : uint8 { Lens,Speed,Brightness,Volume,Scale,Sharpen,Limit,SettingCount };
     struct FPreferences
     {
@@ -137,7 +137,7 @@ public:
     TSharedPtr<FStreetTalk> Conversation;
     friend struct FRegiaPause;
     TMap<FName,FName> StreetGear;
-    TSharedPtr<FYardProfile> SessionOutfit;
+    TSharedPtr<FYardVisit> SessionOutfit;
     void PrepareArrival();
     bool StepArrival(AVisitor* V,APlayerController* PC,float Dt);
     void RecordArrival(AVisitor* V,APlayerController* PC);

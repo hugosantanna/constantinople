@@ -34,6 +34,11 @@ void ADistrictMode::PrepareArrival()
         Saved.Init();Saved.ProfileFile=File;
         if(Journal&&!Journal->Reward().IsNone())Saved.Profile.Owned.AddUnique(Journal->Reward());
         Saved.Load();
+        if(Saved.ProfileReadOnly)
+        {
+            SessionOutfit=Saved.RememberVisit();
+            Notify(RegiaGuide::ENotice::GearTemporary);
+        }
         if(Journal)Journal->Calling=Saved.Origin;
         if(!Saved.Origin.IsNone())StreetGear=Saved.Profile.Gear;
         return;
@@ -291,7 +296,8 @@ bool ADistrictMode::StepArrival(AVisitor* V,APlayerController* PC,float Dt)
     StreetGear=Yard->Profile.Gear;
     if(Chapter)Chapter->Pad=Yard->UsingPad;
     if(Journal)Journal->Calling=Yard->Origin;
-    if(!Yard->SaveEnabled)SessionOutfit=MakeShared<FYardProfile>(Yard->Profile);
+    if(!Yard->SaveEnabled)SessionOutfit=Yard->RememberVisit();
+    if(Yard->ProfileReadOnly)Notify(RegiaGuide::ENotice::GearTemporary);
     A.Complete=true;
     if(Clear&&Water)Water->Moor(MoveTemp(A.Voyage));
     else A.Voyage.Release();

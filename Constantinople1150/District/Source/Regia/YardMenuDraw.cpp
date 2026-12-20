@@ -166,7 +166,9 @@ struct FPanel final : FPaint
         Gradient(0,0,W,83,Pigment(0x091518),Pigment(0x0c1a1c,.96f));
         Rect(0,82,W,1,Edge);
         FMark(*this,Margin+28,41,62).Signet();
-        Label(YARD("CONSTANTINOPLE  /  1150","CONSTANTINOPLA  /  1150"),Margin+71,23,15,Honey,Side-98);
+        if(Game.ProfileReadOnly)
+            Label(YARD("GEAR FOR THIS VISIT ONLY","EQUIPAMENTO TEMPORÁRIO"),Margin+71,23,17,Down,Side-98);
+        else Label(YARD("CONSTANTINOPLE  /  1150","CONSTANTINOPLA  /  1150"),Margin+71,23,15,Honey,Side-98);
         Label(YARD("The Bronze Yard","Pátio de Bronze"),Margin+70,52,33,Ivory,Side-100);
         const FName Tabs[]={"gear","spells","talents","train"};
         const TCHAR* Names[]={YARD("Equipment","Equipamento"),YARD("Spells","Feitiços"),YARD("Talents","Talentos"),YARD("Training","Treino")};

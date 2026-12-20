@@ -128,6 +128,40 @@ void FYard::Leave()
     ReturnRequested=true;
 }
 
+TSharedPtr<FYardVisit> FYard::RememberVisit()const
+{
+    auto Visit=MakeShared<FYardVisit>();
+    static_cast<FYardProfile&>(*Visit)=HasNext?NextBuild:Profile;
+    Visit->Locked=false;
+    Visit->Seals=Seals;Visit->Crossed=Crossed;
+    Visit->Wins=Wins;Visit->Losses=Losses;
+    Visit->Site=HasNext?NextSite:Site;
+    Visit->Sound=Sound;Visit->Origin=Origin;
+    Visit->ReadOnly=ProfileReadOnly;
+    return Visit;
+}
+
+void FYard::LoadVisitor(const FYardVisit* Session,const FYardJournal* Journal)
+{
+    const FName Seal=Journal?Journal->Reward():NAME_None;
+    if(Session&&(!SaveEnabled||Session->ReadOnly))
+    {
+        Profile=*Session;
+        if(Session->ReadOnly)
+        {
+            // The primary and backup stay untouched for the rest of this
+            // visit. A fresh game process can check the files again.
+            SaveEnabled=false;ProfileReadOnly=true;
+            Wins=Session->Wins;Losses=Session->Losses;
+            Seals=Session->Seals;Crossed=Session->Crossed;
+            Origin=Session->Origin;Site=Session->Site;Sound=Session->Sound;
+        }
+    }
+    // Load needs the journal's permission to restore an equipped seal.
+    if(!Seal.IsNone())Profile.Owned.AddUnique(Seal);
+    if(SaveEnabled)Load();
+}
+
 void FYard::Start(ADistrictMode* Mode,AVisitor* V,APlayerController* PC)
 {
     Init();
@@ -143,10 +177,7 @@ void FYard::Start(ADistrictMode* Mode,AVisitor* V,APlayerController* PC)
     SaveEnabled=!Mode->bInspect&&!Mode->bFilm&&!TestOnly&&!FParse::Param(FCommandLine::Get(),TEXT("NoYardSave"));
     ProfileFile=SaveEnabled?Mode->LocalFile(TEXT("BronzeYard.json")):FString();
     if(ProfileFile.IsEmpty())SaveEnabled=false;
-    if(!SaveEnabled&&Mode->SessionOutfit)Profile=*Mode->SessionOutfit;
-    if(Mode->Journal&&!Mode->Journal->Reward().IsNone())
-        Profile.Owned.AddUnique(Mode->Journal->Reward());
-    if(SaveEnabled)Load();
+    LoadVisitor(Mode->SessionOutfit.Get(),Mode->Journal.Get());
     // A direct trip to training bypasses the district's normal profile read.
     if(Mode->Journal&&!Origin.IsNone())Mode->Journal->Calling=Origin;
     ReturnRequested=false;Cursor=false;

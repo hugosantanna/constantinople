@@ -99,7 +99,13 @@ static void RehearseWarnings(ADistrictMode& Mode,APlayerController& PC,float& Cl
     Check(260,Street&&(Hill?(!J.Open&&J.Stage==1&&!PC.bShowMouseCursor):C.State.Step==4),
         TEXT("return with crypt checkpoint intact"),TEXT("return with local case intact"));
 
-    Key(262,EKeys::B);Key(270,EKeys::F);
+    Key(262,EKeys::B);
+    // The storage test uses real scratch files in FYardJournal::Verify.
+    // This capture is strictly in memory and shows the two player warnings.
+    if(F==266&&G&&!G->SaveEnabled&&G->ProfileFile.IsEmpty())G->ProfileReadOnly=true;
+    Check(268,G&&G->ProfileReadOnly&&G->Page=="menu"&&!G->SaveEnabled,
+        TEXT("temporary equipment is identified in the yard"));
+    Key(270,EKeys::F);
     Check(354,G&&G->Page=="arena"&&G->Phase=="fight"&&!C.Active&&!Open,TEXT("live training bout"));
     Key(356,EKeys::Escape);Key(361,EKeys::Up);Key(366,EKeys::Enter);
     if(F==360&&G)Clock=G->Clock;
@@ -111,7 +117,8 @@ static void RehearseWarnings(ADistrictMode& Mode,APlayerController& PC,float& Cl
     Key(381,EKeys::Escape);Key(387,EKeys::Escape);
     Check(394,!Open&&G&&G->Page=="arena"&&G->Clock>Clock,TEXT("cancel and resume training"));
     Key(395,EKeys::B);
-    Check(400,Street&&(Hill?(!J.Open&&J.Stage==1):C.State.Step==4)&&!Dirty&&Mode.bPortuguese==PT&&!PC.bShowMouseCursor,
+    Check(400,Street&&(Hill?(!J.Open&&J.Stage==1):C.State.Step==4)&&!Dirty&&Mode.bPortuguese==PT&&!PC.bShowMouseCursor&&
+        Mode.SessionOutfit&&Mode.SessionOutfit->ReadOnly&&Mode.Message==RegiaGuide::ENotice::GearTemporary&&Mode.NoticeSeconds>0,
         TEXT("finish on foot without saving"));
     if(F==401&&!Notes.Contains(TEXT("FAILED")))Notes+=TEXT("PASS warning controls\n");
 }

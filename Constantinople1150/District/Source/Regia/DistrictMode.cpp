@@ -726,14 +726,10 @@ void ADistrictMode::Tick(float Dt)
             if(!Yard->Active())
             {
                 if(!Yard->Origin.IsNone()||!StreetGear.IsEmpty())
-                {
                     StreetGear=(Yard->HasNext?Yard->NextBuild:Yard->Profile).Gear;
-                    if(!Yard->SaveEnabled)
-                    {
-                        SessionOutfit=MakeShared<FYardProfile>(Yard->HasNext?Yard->NextBuild:Yard->Profile);
-                        SessionOutfit->Locked=false;
-                    }
-                }
+                if(!Yard->SaveEnabled&&(Yard->ProfileReadOnly||!Yard->Origin.IsNone()||!StreetGear.IsEmpty()))
+                    SessionOutfit=Yard->RememberVisit();
+                if(Yard->ProfileReadOnly)Notify(RegiaGuide::ENotice::GearTemporary);
                 Yard.Reset();bSkipMouse=true;bCursorVisible=false;
             }
             return;
