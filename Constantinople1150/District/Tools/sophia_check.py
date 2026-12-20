@@ -16,6 +16,7 @@ import numpy as np
 import apse
 import pierlight
 import sight
+import sophia_trim
 import stonework as sw
 
 
@@ -269,6 +270,8 @@ def main():
     args=options.parse_args()
     folder=sw.OUT/'Campaign'/'Scene' if args.campaign else sw.DATA
     world=json.loads((folder/'world.json').read_bytes())
+    # Both maps resolve existing church meshes from Art/Scene.
+    sophia_trim.check(world)
     test=Survey(world,folder)
     high(test)
     drum_joint(test)
