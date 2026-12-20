@@ -369,6 +369,10 @@ def outer_wings():
         shell.end_cover(sx,sy)
         hang(p,27.028*sx,25.841*sy,12.809,3.81,'Polykandelon_Cross',1.)
         lamp(p.pt(27.13*sx,25.92*sy,8.64),'SkyFill',253.,1114,4820)
+        # Close inspection can put every window outside the frame and
+        # lose the reflected daylight on the medallion. Use the existing
+        # window schedule. The falloff ends below the roof at 23.44 m.
+        lamp(p.pt(27.028*sx,25.841*sy,19.4),'SkyFill',48.,404,5020)
         lamp(p.pt(34.41*sx,15.474*sy,7.622),'SkyFill',137.,814,4620)
         paired(p,q)
 def closing_gates():
@@ -407,7 +411,7 @@ def aisle_west_east():
         stop('ToPier',-21.01,25.88,0,13,5,1.69),
         stop('Above',-25.871,23.27,0,74,69,1.446),
         stop('Court',-87.41,10.64,0,18,-9,1.655),
-        stop('RearView',-32.568,42.811,0,25,-52,1.516)])
+        stop('RearView',-32.568,42.345,0,27,-48,1.516)])
     # Match the upper order from the playable floor and from fixed
     # architectural cameras. GalleryFlight uses the eye-height convention
     # of RenewalFlight. No gallery floor navigation is assumed here.

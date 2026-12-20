@@ -434,6 +434,85 @@ def porch_screen(test,base):
         test.errors.append(('Porch vault',int(bad.sum()),test.scene.names[ids[j]],pts[j].round(3).tolist()))
 
 
+def gallery_daylight(test,world):
+    """Check that daylight reaches the medallion and stops below the lead."""
+    x,y=np.mgrid[-1.:1.:.03,-1.:1.:.03]
+    disk=x*x+y*y<.85**2
+    aim=np.column_stack((x[disk],y[disk],np.full(disk.sum(),3.549)))
+    aim/=np.linalg.norm(aim,axis=1)[:,None]
+    for sx in (-1,1):
+        for sy in (-1,1):
+            name='OuterBay'+('East' if sx>0 else 'West')+('South' if sy>0 else 'North')
+            centre=np.array([sx*27.028,sy*25.841,19.4])
+            fills=[p for p in world['lights'] if p[3]=='SkyFill' and np.linalg.norm(centre-p[:3])<.01]
+            if len(fills)!=1:
+                test.errors.append((name,'daylight count',len(fills)))
+                continue
+            x0,y0,z0,_,power,radius,temp=fills[0]
+            reach=radius/100.
+            if z0+reach>=23.518 or not (0<power<=60):
+                test.errors.append((name,'daylight exceeds the vault allowance'))
+            d,ids=test.scene.cast([x0,y0,z0],aim)
+            bad=(test.scene.names[ids]!=name)|(d<3.48)|(d>=reach)
+            if bad.any():test.errors.append((name,'vault occlusion',int(bad.sum())))
+            test.report['Gallery daylight']+=len(d)
+
+
+def check_facing(house,world):
+    """Walkable height around the square shell and the projecting apse."""
+    def shell(visual,key):
+        return sight.Probe(visual,manifest=world,folder=house.folder,
+                           filter=lambda name,desc:name==key)
+
+    display=shell(True,'SouthOctagon')
+    body=shell(False,'SouthOctagonCollision')
+    core=np.array([-29.182,50.803,-.009])
+    x,z=np.mgrid[-7.606:7.61:.008,.214:2.151:.009].reshape(2,-1)
+    for side,(nx,ny) in [('North',(0,-1)),('South',(0,1)),('East',(1,0)),('West',(-1,0))]:
+        n=np.array([nx,ny,0.])
+        across=np.array([ny,-nx,0.])
+        pts=core+10.07*n+x[:,None]*across+z[:,None]*[0.,0.,1.]
+        facade,_=display.cast(pts,-n)
+        wall,_=body.cast(pts,-n)
+        # Compare only the near wall. Each open door is a separate mesh.
+        hit=facade<2.704
+        if side in ('North','West'):hit&=np.abs(x)>1.165
+        count=int(hit.sum())
+        if count<340000:house.errors.append(('missing facade',side,count))
+        house.report['Font wall contact']+=count
+        # A ledge protects the entire height under it. Compare a vertical
+        # column with the most projecting trim in that column, including
+        # three samples (24 mm) either side to allow for its bevels. The open
+        # door leaves project past the jambs, so check that lane separately.
+        height=len(np.arange(.214,2.151,.009))
+        column=facade.reshape(-1,height).min(axis=1)
+        padded=np.pad(column,3,mode='edge')
+        envelope=np.minimum.reduce([padded[i:i+len(column)] for i in range(7)])
+        excess=(np.repeat(envelope,height)-wall)>.012
+        if side in ('North','West'):excess&=np.abs(x)>1.477
+        bad=hit&((wall-facade>.003)|excess)
+        if bad.any():
+            j=np.flatnonzero(bad)[0]
+            house.errors.append(('exposed trim or excess collision',side,
+                                 int(bad.sum()),(pts[j]-facade[j]*n).round(4).tolist()))
+        if side in ('North','West'):
+            lane=(np.abs(x)<.987)&(z<1.92)
+            house.report['Font doorway']+=int(lane.sum())
+            if np.any(wall[lane]<4.17):house.errors.append(('door clearance',side))
+
+    # The former RearView position put the capsule centre 2 mm outside
+    # the limestone. A forced start can bypass the normal movement sweep.
+    stops=json.loads((sw.TESTS/'Returns.json').read_bytes())['stops']
+    rear,=[s for s in stops if s[0]=='RearView']
+    eye=np.array(rear[1:4])+[0.,0.,1.44]
+    angle=np.radians(np.arange(360))
+    v=np.column_stack((np.cos(angle),np.sin(angle),np.zeros_like(angle)))
+    for scene in (display,body):
+        d,_=scene.cast(eye,v)
+        house.report['RearView clearance']+=len(d)
+        if not .32<d.min()<.60:house.errors.append(('rear test position',float(d.min())))
+
+
 def baptistery(house,world):
     """Trace the southwest octagon and the upper porch as one assembly."""
     # This outbuilding is beyond the church probe's southern limit.
@@ -549,6 +628,8 @@ def main():
     tympanum_return(test)
     exterior(test)
     baptistery(test,world)
+    check_facing(test,world)
+    gallery_daylight(test,world)
     for key,count in test.report.items():print(f'{key:22s} {count:8,d} rays')
     assert not test.errors,test.errors
     print(f'{sum(test.report.values()):,d} clear checks on the exported church.')

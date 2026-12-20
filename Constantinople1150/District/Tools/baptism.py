@@ -129,6 +129,39 @@ def reveal(p,y,z,r,soffit,trim='Verde',stone='Pavonazzetto',phase=0):
 FONT_SILLS=(6.274,6.866,6.274,6.866)
 FONT_SPRING=7.718
 
+def lower_facing_collision(b,i,D,W,R):
+    # The visitor touches the projecting limestone at shoulder height.
+    # Follow each change in depth with a solid return to the wall. Carry
+    # the sills down to the pavement so the camera boom cannot get behind
+    # them. Keep the north and west openings clear between the jambs.
+    def face(x,width,depth,top,wall=D):
+        b.box('Collision',x,wall+depth*.5-.005,-.35,width,depth+.01,top+.35)
+
+    for sign in (-1,1):
+        face(sign*(D+W*.5)*.5,D-W*.5+.036,.133,2.43)
+        face(sign*(D-.286),.614,.194,2.42)
+        face(sign*4.411,2.505,.393,1.566)
+        face(sign*4.411,2.358,.298,2.43)
+        if i in (1,2):
+            for x,width,reach in ((1.382,.420,.114),(1.347,.350,.194),
+                                  (1.286,.228,.266),(1.249,.154,.314)):
+                b.box('Collision',sign*x,(D+R)*.5,-.35,width,D-R+2*reach,3.74)
+
+    if i==0:
+        face(0,W+.21,.14,1.16)
+        face(0,3.731,.335,2.43)
+        for sign in (-1,1):
+            b.drum('Collision',sign*3.137/6.,D+.31,-.35,.116,2.78,n=12)
+    elif i==3:
+        # The three outer faces of the projecting apse have stone courses
+        # and a twin recess on the end face, beyond the corner collision.
+        for sign in (-1,1):
+            b.box('Collision',sign*2.778,R+1.54,-.35,.098,3.067,2.46)
+        face(0,5.654,.09,2.11,R+2.979)
+        face(0,3.272,.309,2.43,R+2.979)
+        b.drum('Collision',0,R+3.263,-.35,.116,2.78,n=12)
+
+
 def baptism_room():
     font()
     x,y=-29.182,50.803
@@ -214,6 +247,7 @@ def baptism_room():
         # brick and cream border forward together, leaving the grille seated.
         real_window(f,3.478,d,sill,FONT_SPRING-sill,.579,3,'PaleBrick','Chalk',9.459,
                     dense=True,border_offset=.006,joined=True)
+        lower_facing_collision(b,i,D,W,R)
         # Exterior pilasters, brick bands and white sill relief.
         for s in [-1,1]:
             u=(D+W*.5)*.5*s
