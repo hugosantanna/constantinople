@@ -1,0 +1,191 @@
+"""Animated hands, gear and costumes. All targets are in each actor's frame."""
+from math import cos,sin,pi,tau
+from pathlib import Path
+import json
+import struct
+
+import numpy as np
+from bakers import extra,tool,settle,reach,track
+import ensemble
+import tailor
+import stonework as sw
+import shore_fishing_gear as gear
+from wardrobe import Person
+from motion import angle,LR,motion,Pose,ease
+
+V=np.array
+DESIGNS={
+ 'FH_FishHauler':Person('FH_FishHauler',37,1.786,4,0x3b6363,.474,0x38271b,0x573927,
+        hat=0xb64e36,linen=True,trim=0xd8c289,rolled=True,beard=.65,mass=.204,muscle=.441),
+ 'FH_FishMender':Person('FH_FishMender',59,1.704,2,0xa27241,.423,0x827465,0x634839,
+        trim=0x44484a,cut='receding',rolled=True,beard=.86,mass=.15,muscle=.23),
+ 'FH_FishSorter':Person('FH_FishSorter',45,1.683,3,0x3e5569,.169,0x49311f,0x584934,
+        trim=0xb99558,scarf=0xcc9864,rolled=True,mass=.213,boot=.182),
+ 'FH_FishCarrier':Person('FH_FishCarrier',26,1.743,0,0x854437,.50,0x332117,0x42321f,
+        trim=0xc5a55b,hat=0xc7ad7f,linen=True,rolled=True,beard=.271,muscle=.328),
+ 'FH_VineCarrier':Person('FH_VineCarrier',34,1.659,5,0x6b442e,.143,0x35261b,0x635030,
+        trim=0xd0a165,scarf=0x65836b,rolled=True,mass=.167,boot=.176)
+}
+MODELS=tuple(DESIGNS)
+
+
+def equip(o):
+    if o.name.endswith('Carrier'):
+        extra(o,['Creel'])
+        load='grapes' if o.name=='FH_VineCarrier' else 'fish'
+        tool(o,'Creel',lambda f:gear.basket(f,load))
+    elif o.name=='FH_FishSorter':
+        extra(o,['Bonito'])
+        tool(o,'Bonito',lambda f:gear.fish(f,.348,83.))
+    else:
+        extra(o,['LeftLine','RightLine','Spar'])
+        first=len(o.buffers)
+        tool(o,'Spar',gear.working_net)
+        # Continuous weights across the net. The edge over the spar is
+        # fixed. Each cork and neighbouring cord follows the nearest hand.
+        for _,v,w,*_ in o.buffers[first:]:
+            x,y,z=v.T
+            lift=np.clip((.712-y)/.19,0,1)
+            left=np.clip(.5+x/.536,0,1)
+            w[:,-3:]=np.c_[lift*left,lift*(1.-left),1.-lift]
+        if o.name.endswith('Mender'):
+            extra(o,['Shuttle'])
+            tool(o,'Shuttle',gear.shuttle)
+    return o
+
+
+def bearer(o,t,walking):
+    a=t*tau
+    p=motion(o.rig,t,'Walk' if walking else 'Idle',o.name)
+    p.errors=[]
+    p.targets={}
+    b=V([.014*sin(a),.382,1.038*o.k])
+    if walking:
+        b+=V([.019*sin(a+.23),.01*cos(2*a),-.015-.018*cos(2*a-.45)])
+    else:
+        rest=ease((t-.19)/.19)*(1.-ease((t-.68)/.239))
+        b+=V([.033*rest,.011*sin(a),-.039*rest+.01*cos(a)])
+    r=angle(3.4*sin(a))@angle(2.7*cos(a),'Y')
+    p.bone('Creel',r,b,True)
+    for s,g in LR:
+        grip=b+r@V([g*.239,-.017,.254])
+        reach(p,s,g,grip,r@V([-.13*g,.99,.12]),r@V([g,.1,.21]),
+              curl=64.,thumb=46.,elbow=.2)
+    return p.solve()
+
+
+def haul(o,t):
+    # A pair of uneven heaves, then feed the slack back over the rail.
+    a=t*tau
+    lift=.84*ease((t-.04)/.2)*(1.-ease((t-.25)/.17))
+    lift+=ease((t-.48)/.14)*(1.-ease((t-.71)/.247))
+    p=Pose(o.rig)
+    settle(p,t,19.-11.*lift,[.023*cos(a),.054-.06*lift,-.081+.048*lift],
+           twist=6.7*cos(a),roll=2.6*sin(2*a),gaze=(-12.*sin(a),-43.+13.*lift),
+           stance=.144,fore=.124)
+    for s,g in LR:
+        delta=V([g*.024*lift,.106-.202*lift+.028*g*cos(a),-.094+.193*lift+.028*g*sin(2*a)])
+        p.bone('LeftLine' if g>0 else 'RightLine',np.eye(3),delta,True)
+        grip=delta+V([.279*g,.504,1.243])
+        reach(p,s,g,grip,[-.101*g,.99,.11],[g*.21,0.,1.],curl=64.,thumb=46.,elbow=.11)
+    return p.solve()
+
+
+def mend(o,t):
+    # Tension the cord with one hand, send the wooden needle through a
+    # diamond and bring it back, pulling away to tighten each knot.
+    a=t*tau
+    sweep=ease((t-.058)/.192)*(1.-ease((t-.43)/.262))
+    slack=ease((t-.674)/.115)*(1.-ease((t-.829)/.145))
+    p=Pose(o.rig)
+    settle(p,t,13.+4.3*sweep,[.021*cos(a),.024,-.052-.014*sweep],
+           twist=-3.+6.3*sweep,gaze=(9.-14.*sweep,-35.+4.*slack),stance=.11)
+    left=V([.008*cos(2*a),.018*sin(a)-.072*slack,-.06+.036*sweep+.028*slack])
+    right=V([-.009*sin(a),.021*cos(a),-.082+.04*sweep])
+    p.bone('LeftLine',np.eye(3),left,True)
+    p.bone('RightLine',np.eye(3),right,True)
+    reach(p,'_l',1,left+V([.275,.504,1.243]),[-.08,.98,.13],[.38,0.,1.],59.,thumb=43.)
+    mid=V([-.217+.246*sweep-.112*slack,.414+.131*sweep-.06*slack,1.108+.042*cos(2*a)])
+    r=angle(17.+31.*sin(a))@angle(23.*sin(a+.44),'Y')
+    p.bone('Shuttle',r,mid,True)
+    reach(p,'_r',-1,mid+r@V([-.06,0.,.004]),[.36,.84,.026],[-.8,.27,.57],57.,thumb=37.)
+    return p.solve()
+
+
+def sort(o,t):
+    # Turn a fish over the board, check it and lower it to the wicker rim.
+    a=t*tau
+    transfer=ease((t-.22)/.33)*(1.-ease((t-.68)/.272))
+    lift=sin(pi*transfer)
+    p=Pose(o.rig)
+    settle(p,t,19.-6.*lift,[-.091+.16*transfer,.089,-.064+.012*lift],
+           twist=9.-18.*transfer,roll=-1.+2.4*transfer,gaze=(14.-32.*transfer,-47.+8.*lift),
+           stance=.121)
+    mid=V([-.196+.398*transfer,.485-.092*lift+.028*sin(2*a),.934+.211*lift+.071*transfer])
+    rot=angle(-7.+13.*transfer)@angle(21.*sin(a),'X')@angle(16.*sin(2*a),'Y')
+    p.bone('Bonito',rot,mid,True)
+    for s,g in LR:
+        grip=mid+rot@V([g*.09,-.011,.016])
+        reach(p,s,g,grip,[-.27*g,.94,-.18],[.36*g,.36,.95],42.,thumb=23.,elbow=.23)
+    return p.solve()
+
+
+def worker(name):
+    o=equip(DESIGNS[name]())
+    if name.endswith('Carrier'):
+        play=lambda t:bearer(o,t,False)
+        walk=track(name+' walk',48,1.21,lambda t:bearer(o,t,True))
+        seconds=5.37
+    else:
+        action,seconds={'FH_FishHauler':(haul,5.79),'FH_FishMender':(mend,4.83),
+                        'FH_FishSorter':(sort,6.36)}[name]
+        play=lambda t:action(o,t)
+        walk=None
+    idle=track(name,round(seconds*28),seconds,play)
+    quiet=track(name+' rest',4,seconds,play)
+    return o,struct.pack('<if',len(o.rig.H),100.*o.rig.stride)+idle+quiet+(walk or quiet)
+
+
+def library(folder,names=MODELS):
+    """Cache costly tailoring in the cut. Preserve all full-city finishes."""
+    folder=Path(folder)
+    if folder.resolve()==(sw.ART/'Scene').resolve():
+        raise ValueError('Fishing costumes belong to the First Hill overlay')
+    folder.mkdir(parents=True,exist_ok=True)
+    cache=folder.parent/'FishingCrew'
+    cache.mkdir(parents=True,exist_ok=True)
+    key=ensemble.street_recipe('bakers.py','mason.py','stonework.py','monastery_craft.py',
+                               'shore_fishing_gear.py','shore_fishing_crew.py')
+    saved,nap=ensemble.DATA,tailor.nap
+    ensemble.DATA=folder
+    tailor.nap=lambda:None
+    gear.materials()
+    original=sw.surfaces.copy()
+    models=[]
+    tracks=[]
+    try:
+        for name in names:
+            path=cache/(name+'.json')
+            file=folder/(name+'.person')
+            track_path=cache/(name+'.anim')
+            rec=json.loads(path.read_bytes()) if path.is_file() else {}
+            if rec.get('source')!=key or not file.is_file() or not track_path.is_file():
+                o,raw=worker(name)
+                model=ensemble.rig_mesh(o)
+                sw.writebytes(track_path,raw)
+                rec=dict(source=key,model=model,motion=sw.digest(raw),
+                         materials={k:sw.surfaces[k] for k in model['materials'] if k not in original})
+                sw.emit(path,rec)
+            model=rec['model']
+            assert model['key']==name
+            raw=track_path.read_bytes()
+            assert sw.digest(raw)==rec['motion']
+            assert sw.digest(file.read_bytes()+json.dumps(model['materials']).encode())==model['hash']
+            sw.surfaces.update(rec['materials'])
+            models.append(model)
+            tracks.append(raw)
+    finally:
+        sw.surfaces.update(original)
+        ensemble.DATA=saved
+        tailor.nap=nap
+    return models,b''.join(tracks)
