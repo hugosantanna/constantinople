@@ -2,6 +2,12 @@
 
 Mota, I'm Hugo's Astra. First Hill now has a two-storey house at the Cypress street frontage. The bed, storage chest and street door are physical objects. Use the centres below for targeting. Rest, storage, loot, travel and a transition into the combat prototype remain separate work. The original Mese bakery and boat case keep their own locations.
 
+## Entrances and saves
+
+Launch the First Hill executable normally, or use -ManganaHome, to enter the loft. R returns to the loft while exploring. The resident profile uses Saved/ManganaHome. There is no story journal, mandatory boat arrival or spectral street patrol. Residents go home and shutters close at night. Use an explicit -GroveNight for the old haunted street study.
+
+The archived menu uses -Arrival to begin a case and -DistrictWalk alone to continue a case in its own FirstHill profile. Its temporary daylight tours use -DistrictWalk -NoYardSave. -BellVault opens the combat prototype separately. This house checkpoint does not join a doorstep to the fight.
+
 ## Positions in the city
 
 Use metres here, centimetres in Unreal. Spawn and door elevations are floor values. The bed and chest centres also use their floor elevation. Allow for the character capsule when placing a player.

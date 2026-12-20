@@ -198,8 +198,14 @@ bool APassers::Decode()
             if(Bones.FindBoneIndex(TEXT("OvenPeel"))!=INDEX_NONE)N.WorkStation=2;
             if(Bones.FindBoneIndex(TEXT("SaleBread"))!=INDEX_NONE)N.WorkStation=3;
         }
-        if(N.WorkStation==3)Seller=I;
-        if(Rigs[N.Costume].Drive!=INDEX_NONE&&N.WorkStation==0){Buyer=I;N.WorkStation=4;}
+        // The district's trading pair precedes any appended household jobs.
+        // Only the Mese counter has a customer path and an order queue.
+        if(N.WorkStation==3&&Seller==INDEX_NONE)Seller=I;
+        if(Rigs[N.Costume].Drive!=INDEX_NONE&&N.WorkStation==0)
+        {
+            if(Buyer==INDEX_NONE)Buyer=I;
+            N.WorkStation=4;
+        }
         N.InitialHeading=N.Heading;
         N.Facing=FRotator(0.,N.Heading,0.).Vector();
         N.Next=1%Stops;

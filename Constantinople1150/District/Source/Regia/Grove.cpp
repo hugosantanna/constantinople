@@ -39,15 +39,15 @@ bool ADistrictMode::IsGroveReview() const
 
 void ADistrictMode::PrepareGrove()
 {
-    // Story films stage their own camera and arrival. Walking shortcuts and
-    // the new map's default pier must never move those actors at startup.
+    // Story films, the resident loft and each explicit walking shortcut
+    // stage their own arrival. Only the archived case defaults to the pier.
     bHippodromeStart=!bFilm&&bFirstHill&&(!bInspect||Test==TEXT("Racecourse"))&&
                       FParse::Param(FCommandLine::Get(),TEXT("Hippodrome"));
     const bool AllowEntry=!bFilm&&!bHippodromeStart&&(!bInspect||IsGroveReview());
     bGrovePier=AllowEntry&&FParse::Param(FCommandLine::Get(),TEXT("ManganaPier"));
     bGroveStart=AllowEntry&&!bGrovePier&&(FParse::Param(FCommandLine::Get(),TEXT("ManganaGrove"))||
                  FParse::Param(FCommandLine::Get(),TEXT("GroveNight")));
-    if(bFirstHill&&!bInspect&&AllowEntry&&!bGroveStart)bGrovePier=true;
+    if(bFirstHill&&!bManganaHome&&!bInspect&&AllowEntry&&!bGroveStart)bGrovePier=true;
     static const FName PartTags[]={TEXT("GroveLatch"),TEXT("ManganaSling"),TEXT("ManganaCable"),
                               TEXT("BlachernaiSling"),TEXT("BlachernaiCable"),
                               TEXT("HillShutterL"),TEXT("HillShutterR")};
@@ -126,8 +126,11 @@ void ADistrictMode::StepGrove(float Delta,const FVector& Eye)
     // Close the last door just before the first stair climber is visible.
     // Reversing L midway reverses the same motion and never jumps a leaf.
     GroveCurfew=FMath::Clamp(GroveCurfew+(bNight?Delta:-Delta),0.f,8.f);
-    GroveVeil=FMath::Clamp(GroveVeil+(bNight?Delta:-Delta)*1.2f,0.f,1.f);
-    if(bNight)
+    // Keep sunset, latches and working shutters. No spectral actors or
+    // their footstep sounds during an ordinary evening walk.
+    const bool Haunt=bNight&&!bManganaHome&&!bHillTour;
+    GroveVeil=FMath::Clamp(GroveVeil+(Haunt?Delta:-Delta)*1.2f,0.f,1.f);
+    if(Haunt)
     {
         const bool Fast=Celestial.bActive&&!bInspect&&Celestial.Speed()>10.;
         GroveDark+=Delta*((Fast&&GroveDark>6.)?2.8f:1.f);

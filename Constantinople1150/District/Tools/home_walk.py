@@ -46,3 +46,4 @@ def checks(p):
             c=float(ground_z(a,b))
         views.append(sw.stop(name,a,b,c,pitch,p.a+yaw,2.7,True,night)+[fov])
     sw.inspection('HomeViews',views)
+    sw.inspection('HomeShoulder',[v for v in views if v[0] in ('Start','Flight','Bakery','Street','Rest')])

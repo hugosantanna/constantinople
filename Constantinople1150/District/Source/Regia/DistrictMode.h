@@ -308,6 +308,8 @@ private:
     bool bSawGroveArea=false,bSawCryptArea=false;
     float MistLevel=-1.f;
     bool bFirstHill=false,bHippodromeStart=false;
+    bool bManganaHome=false,bHillTour=false;
+    bool StartAtHome(AVisitor* V,APlayerController* PC);
     void ClampHillFlight();
     bool VisitHippodrome(AVisitor* V,APlayerController* PC);
     bool bGroveReturn=false,bGrovePier=false,bGroveStart=false;

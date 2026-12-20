@@ -72,6 +72,7 @@ FString ADistrictMode::LocalFile(const TCHAR* Name) const
         const FString& Directory=bInspect?CaptureDir:FilmFolder;
         return Directory.IsEmpty()?FString():Directory/Name;
     }
+    if(bManganaHome)return FPaths::ProjectSavedDir()/TEXT("ManganaHome")/Name;
     return FPaths::ProjectSavedDir()/(bFirstHill?TEXT("FirstHill"):TEXT("HagiaSophia"))/Name;
 }
 
