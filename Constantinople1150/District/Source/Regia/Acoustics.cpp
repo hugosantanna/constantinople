@@ -118,6 +118,19 @@ void URegiaAcoustics::Open(ADistrictMode* Owner,bool Test,bool Capture)
     for(const auto& Basin:Water)
         Place(TEXT("LoopSpout"),Basin*.01,13,.304f,false,true,0.f,Dice.FRandRange(.912f,1.079f));
     Place(TEXT("LoopGroveVault"),FVector(224.,-99.,-17.54),31.f,.43f,false,true);
+    if(Owner->IsFirstHill())
+    {
+        // Reuse local recordings with a slower decay. Suppress them in the
+        // street mix even where the listener is directly above the water.
+        for(auto Basin:{FVector(-132.,85.,-16.),FVector(-160.,78.,-16.),
+                        FVector(-150.,106.,-16.),FVector(-189.,99.,-16.),FVector(-216.,84.,-16.)})
+        {
+            Place(TEXT("LoopGroveVault"),Basin,32.f,.31f,false,true,0.f,.788f);
+            Sources.Last().bBasin=true;
+            Place(TEXT("LoopSpout"),Basin,16.f,.143f,false,true,0.f,.71f);
+            Sources.Last().bBasin=true;
+        }
+    }
     for(auto Location:{FVector(212.,-198.,-8.),FVector(238.,-157.,-8.),FVector(220.,-127.,-8.)})
         Place(TEXT("LoopGroveWind"),Location,35.f,.27f,false,true,0.f,.93f+.002f*float(Location.X-200.));
     Place(TEXT("LoopIslands"),FVector(82.31,-9.1,9.2),52,.167f,true,true);
@@ -190,7 +203,9 @@ void URegiaAcoustics::Listen(const FVector& Listener,float Dt,bool Night)
     if(Y>7.7&&Y<20.)
         Interior=FMath::Max(Interior,FMath::Max(InBox(R,-88.,-57.6,-20.,20.,1.34f),InBox(R,-52.,-22.,-20.,20.,1.34f))*FMath::SmoothStep(7.9f,10.88f,Y));
     Interior=FMath::Max(Interior,InBox(R,-21.97,-11.06,9.47,18.1,1.17f));
-    Kind=Classify(P);
+    const bool Reservoir=Mode->BelowHill();
+    if(Reservoir)Interior=1.f;
+    Kind=Reservoir?(P.Z< -15.45?3:1):Classify(P);
     const float Open=1.f-Interior;
     const float Outlook=FMath::SmoothStep(54.f,79.f,float(P.X))*FMath::SmoothStep(1.5f,6.1f,float(P.Z));
     const FVector Shore=ShoreFrame(P);
@@ -208,12 +223,12 @@ void URegiaAcoustics::Listen(const FVector& Listener,float Dt,bool Night)
     {
         const float D=FVector::Dist(Listener,Site.Location);
         const bool Voices=Site.Name==TEXT("LoopVoices0")||Site.Name==TEXT("LoopVoices1");
-        const bool Daylight=!Site.bDay||Day>.036f;
+        const bool Daylight=Site.bBasin==Reservoir&&(!Site.bDay||Day>.036f);
         const bool Fire=Site.Name==TEXT("LoopOven");
         const float Enclosure=(Fire||Site.Name==TEXT("Shuttle")||Site.Name==TEXT("Clink"))?1.f:1.f-Interior*(Voices?.87f:.76f);
         const float Shelter=Site.Name==TEXT("LoopGroveVault")?Underground:
             Site.Name==TEXT("LoopGroveWind")?(.5f+.5f*(1.f-Day))*(1.f-Underground):Enclosure;
-        const float Volume=Site.BaseGain*Shelter*(Site.bDay?Day:1.f);
+        const float Volume=Site.BaseGain*(Site.bBasin?1.f:Shelter)*(Site.bDay?Day:1.f);
         // Register a source only within earshot. The outer margin allows
         // distance attenuation to run out before a source is released.
         auto* Curve=Fire?Near.Get():Site.Range>3000.f?Skyline.Get():Site.Range>1700.f?Court.Get():Lane.Get();

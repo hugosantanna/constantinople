@@ -15,10 +15,12 @@ constexpr float HillPins[][2]={
 constexpr float HillVisits[][2]={
     {1543.0f,462.0f},
     {995.0f,641.0f},
+    {1146.0f,474.0f},
 };
 constexpr float HillButtons[][4]={
     {1620.0f,733.0f,344.0f,105.0f},
     {1620.0f,859.0f,344.0f,105.0f},
+    {1620.0f,985.0f,344.0f,105.0f},
 };
 constexpr float HillMapX=1346.0f,HillMapY=476.0f,HillMapScale=0.7850f;
 constexpr float HillLocalX=931.0f,HillLocalY=790.0f,HillLocalScale=1.4100f;

@@ -13,6 +13,7 @@ from campaign_plan import read,shoreline
 from campaign_walk import market_link,ward_walk
 from grove_site import X,Y
 from campaign_garden import canopy,SPRING
+from basilica_site import STREET
 from grove_houses import HOMES
 import guide
 from guide import Canvas,GOLD,LIGHT,INK,IVORY,MUTED
@@ -23,9 +24,10 @@ PINS=((1347,403),(1272,383),(1198,588),(1147,378),(1068,457),(1344,575),
       (1286,503),(1256,654),(1430,532),(1000,530),(1869,358))
 GROVE=(1543,462)
 COURSE=(995,641)
+BASILICA=(1146,474)
 MAP=(1346.,476.,.785)
 LOCAL=(931.,790.,1.41)
-SHORTCUTS=((1620,733,344,105),(1620,859,344,105))
+SHORTCUTS=((1620,733,344,105),(1620,859,344,105),(1620,985,344,105))
 ADDITIONS=[TITLES[k] for k in (PORT,DYES,CLOSE)]+[
     ('Hippodrome','Hipódromo'),('Southern shore','Costa sul'),
     ('First Hill','Primeira Colina')]
@@ -45,7 +47,7 @@ def headers(write=False):
         lines.extend('    {'+','.join(f'{n:.1f}f' for n in row)+'},' for row in rows)
         lines.append('};')
     table('HillPins',PINS,2)
-    table('HillVisits',(GROVE,COURSE),2)
+    table('HillVisits',(GROVE,COURSE,BASILICA),2)
     table('HillButtons',SHORTCUTS,4)
     for tag,values in (('HillMap',MAP),('HillLocal',LOCAL)):
         lines.append('constexpr float '+tag+'X=%.1ff,'%(values[0],)+tag+'Y=%.1ff,'%(values[1],)+tag+'Scale=%.4ff;'%values[2])
@@ -153,7 +155,7 @@ def base(world,info,local=False):
 
 def pins(g,pt):
     marks=[(guide.digit(i),place[-1],PINS[i]) for i,place in enumerate(guide.stops())]
-    marks.extend([('Y',(224.,-124.),GROVE),('G',(-209.,242.),COURSE)])
+    marks.extend([('Y',(224.,-124.),GROVE),('G',(-209.,242.),COURSE),('C',STREET,BASILICA)])
     for key,spot,p in marks:
         q=project(*spot)
         g.line([q,p],INK,4.)
@@ -161,7 +163,7 @@ def pins(g,pt):
         g.disk(*q,4.27,IVORY,INK,1.3)
     for key,spot,(x,y) in marks:
         g.disk(x+1,y+3,21.5,INK)
-        g.disk(x,y,21.5,'#923f32' if key not in ('Y','G') else '#135052',LIGHT,2.1)
+        g.disk(x,y,21.5,'#923f32' if key not in ('Y','G','C') else '#135052',LIGHT,2.1)
         g.text(key,x,y-.77,29,IVORY,weight=690,anchor='mm')
     def callout(at,point,title,anchor='lm'):
         u,v=point
@@ -179,9 +181,11 @@ def pins(g,pt):
     callout((70.,201.),(1301,743),('Palace courts','Pátios do palácio'))
     for i,(x,y,w,h) in enumerate(SHORTCUTS):
         g.rect(x,y,w,h,'#14282a',GOLD,1.42,6.)
-        g.key(('Y','G')[i],x+19,y+51,43)
+        g.key(('Y','G','C')[i],x+19,y+51,43)
         name,sub=(('Bosque de Mangana','Ir ou voltar') if pt else ('Mangana Grove','Visit or return')) if not i else (
                  ('Hipódromo','Pista oeste') if pt else ('Hippodrome','West track'))
+        if i==2:
+            name,sub=('Cisterna','Porta da Basílica') if pt else ('Basilica Cistern','Street entrance')
         width=g.text(name,x+82,y+36,28,IVORY,weight=606)
         assert width<w-90,(name,width)
         g.text(sub,x+82,y+70,24,MUTED)

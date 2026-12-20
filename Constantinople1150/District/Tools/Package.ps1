@@ -56,6 +56,11 @@ if($FirstHill){
     $map='/Game/OldCity/FirstHill'
     $privateSource=Join-Path $buildRoot ($Label+'-Cook/District')
     New-FirstHillPackageSource -Source $project -Destination $privateSource
+    $rooms=(Get-Content -LiteralPath (Join-Path $project 'Checks/Campaign/Imported.json') -Raw | ConvertFrom-Json).interiors
+    foreach($name in ($rooms.PSObject.Properties.Name | Sort-Object)){
+        if($name -notmatch '^FH_[A-Za-z0-9_]+$'){throw "Invalid interior $name"}
+        $map+="+/Game/OldCity/$name"
+    }
     $project=(Resolve-Path -LiteralPath $privateSource).Path
 }
 Push-Location -LiteralPath $project

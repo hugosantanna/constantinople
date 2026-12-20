@@ -1,5 +1,6 @@
 #include "DistrictMode.h"
 #include "HillBoundary.h"
+#include "HillInterior.h"
 #include "StoryGuide.h"
 #include "StoryHUD.h"
 #include "YardMenuPaint.h"
@@ -286,6 +287,10 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
         if(bOptions)V->GetCharacterMovement()->StopMovementImmediately();
         return true;
     }
+    // A First Hill bookmark stores a street position. The temporary room
+    // deliberately has no permanent destination in the street save.
+    if(BelowHill()&&(Press(EKeys::M)||Press(EKeys::F5)||Press(EKeys::F9)||
+        Press(EKeys::Gamepad_DPad_Left)||Press(EKeys::Gamepad_DPad_Right)))return true;
     const bool ByPad=Press(EKeys::Gamepad_Special_Left);
     if(Press(EKeys::M)||ByPad)
     {
@@ -362,6 +367,11 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
     }
     if(bMap)
     {
+        if(RoomVisit&&(Press(EKeys::C)||Press(EKeys::Gamepad_LeftShoulder)))
+        {
+            if(!RoomVisit->Approach(*this,*V,*PC))Notify(RegiaGuide::ENotice::Blocked);
+            return true;
+        }
         auto ToLandmark=[&]()
         {
             if(!bFirstHill)GalataView(V,PC,0);
@@ -405,6 +415,11 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
             const bool Grove=bFirstHill?RegiaGuide::HitVisit(0,U,VV):
                 ((U>=1572&&U<1976&&VV>=463&&VV<641)||
                  FMath::Square(U-1452.f)+FMath::Square(VV-543.f)<576.f);
+            if(Click&&RoomVisit&&RegiaGuide::HitVisit(2,U,VV))
+            {
+                if(!RoomVisit->Approach(*this,*V,*PC))Notify(RegiaGuide::ENotice::Blocked);
+                return true;
+            }
             if(Click&&Grove)
             {
                 ToGrove();

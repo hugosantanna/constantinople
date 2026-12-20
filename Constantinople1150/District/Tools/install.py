@@ -21,7 +21,19 @@ layout=root/'Checks'/'Campaign'/'Scene' if first_hill else data
 world=json.loads((layout/'world.json').read_text(encoding='utf8'))
 if first_hill and world['campaign']['source']!=hashlib.sha256((data/'world.json').read_bytes()).hexdigest():
     raise RuntimeError('The full city has changed. Bake First Hill again before importing.')
-for name,mesh in world['meshes'].items():
+rooms={}
+models=world['meshes'].copy()
+for name,digest in world.get('interiors',{}).items():
+    if not first_hill or not name.startswith('FH_') or not name.replace('_','').isalnum():
+        raise ValueError('Invalid First Hill level '+name)
+    payload=(layout/(name+'.json')).read_bytes()
+    if hashlib.sha256(payload).hexdigest()!=digest:
+        raise ValueError('Stale First Hill level '+name)
+    part=json.loads(payload)
+    assert not set(models).intersection(part['meshes']),name
+    models.update(part['meshes'])
+    rooms[name]=part
+for name,mesh in models.items():
     bad=[mat for mat in mesh['materials'] if world['materials'][mat].get('person')]
     assert not bad,(name,'uses skeletal-only materials on architecture',bad)
 memo=root/'Saved'/'MaterialCache.json'
@@ -52,7 +64,7 @@ def asset(source,dest):
     return result[0]
 def stamp(source):
     return str(source.stat().st_mtime_ns)+'_'+str(source.stat().st_size)
-info('building '+str(len(world['meshes']))+' models')
+info('building '+str(len(models))+' models')
 for f in sorted((root/'Art'/'Sound').glob('*.wav')):
     key='/Game/Soundscapes/'+f.stem
     if cache.get(key)==stamp(f) and lib.does_asset_exist(key):continue
@@ -515,7 +527,7 @@ def commit():
         save(mesh)
         cache[path]=sig
     pending.clear();savecache()
-for name,r in world['meshes'].items():
+for name,r in models.items():
     path=meshfolder+name
     obj=lookup(path)
     # Version 04 supplies the tangent basis and keeps an undamaged fallback mesh.
@@ -547,12 +559,13 @@ for rec in world.get('people',[]):
     people.append(obj)
 if people:info('resident assets ready '+str(len(people)))
 
-if lib.does_asset_exist(target):
-    req(level.load_level(target),'load study')
-    prior=[a for a in actors.get_all_level_actors() if a.actor_has_tag('Regia')]
-    if prior:req(actors.destroy_actors(prior),'remove previous generated actors')
-else:
-    req(level.new_level(target),'new level')
+def prepare_level(target):
+    if lib.does_asset_exist(target):
+        req(level.load_level(target),'load study')
+        prior=[a for a in actors.get_all_level_actors() if a.actor_has_tag('Regia')]
+        if prior:req(actors.destroy_actors(prior),'remove previous generated actors')
+    else:
+        req(level.new_level(target),'new level')
 def tag(a,name,extra=''):
     req(a,'spawn '+name)
     setprops(a,tags=['Regia']+([extra] if extra else []))
@@ -560,6 +573,65 @@ def tag(a,name,extra=''):
     return a
 def spawn(cls,name,pos=(0.,0.,0.),rot=R(),extra=''):
     return tag(actors.spawn_actor_from_class(cls,V(*pos),rot),name,extra)
+def place_scene(world):
+    arrays=defaultdict(list)
+    singles=[]
+    for row in world['actors']:
+        if row[-2] and not row[-1]:arrays[(row[0],row[-3])].append(row)
+        else:singles.append(row)
+    for (name,limit),rows in arrays.items():
+        if len(rows)==1:
+            singles.extend(rows)
+            continue
+        r=world['meshes'][name]
+        obj=spawn(u.RegiaRow,name+' × '+str(len(rows)),extra='ChainPairs' if name=='KastellionPair' else '')
+        transforms=[]
+        for _,x,y,z,a,sx,sy,sz,*_ in rows:
+            transforms.append(u.Transform(location=V(x*100,y*100,z*100),rotation=R(pitch=0,yaw=a,roll=0),scale=V(sx,sy,sz)))
+        total=obj.arrange(meshes[name],transforms,limit*100,r['collision'],r['cast'],r['proxy'])
+        req(total==len(rows),name+' instance count mismatch')
+    for row in singles:
+        name,x,y,z,a,sx,sy,sz,limit,static,style=row
+        r=world['meshes'][name]
+        if name in ('Propontis','FH_Propontis'):style='StraitWater'
+        obj=tag(actors.spawn_actor_from_object(meshes[name],V(x*100,y*100,z*100),R(pitch=0,yaw=a,roll=0)),name,style)
+        if any(k.startswith('Panel_') for k in r['materials']):
+            setprops(obj,tags=['Regia','ChurchGlass']+([style] if style else []))
+        obj.set_actor_scale3d(V(sx,sy,sz))
+        comp=obj.static_mesh_component
+        comp.set_collision_profile_name('BlockAll' if r['collision'] else 'NoCollision')
+        obj.set_actor_enable_collision(r['collision'])
+        comp.set_cast_shadow(r['cast'])
+        if style in ('Wick','DoorWick','HouseGlow') and limit:limit=max(112.,limit)
+        if limit:comp.set_cull_distance(float(limit)*100)
+        if style in ('Dust','LiveHearth','ShadeCloth'):setprops(comp,bounds_scale=1.34)
+        if r['proxy']:
+            obj.set_actor_hidden_in_game(True)
+            comp.set_visibility(False)
+        if not static:comp.set_mobility(u.ComponentMobility.MOVABLE)
+    info('placed '+str(len(world['actors']))+' elements in '+str(len(singles)+sum(1 for a in arrays.values() if len(a)>1))+' components')
+def light(cls,name,pos,lumens,rot=R(),extra=''):
+    a=spawn(cls,name,pos,rot,extra)
+    c=a.get_component_by_class(u.LightComponentBase)
+    c.set_mobility(u.ComponentMobility.MOVABLE)
+    setprops(c,intensity=float(lumens))
+    return a,c
+# A separate UWorld for each streamed room. Never add a hard reference
+# from the street to its contents, including the local work lights.
+for name,part in rooms.items():
+    prepare_level('/Game/OldCity/'+name)
+    place_scene(part)
+    for x,y,z,tagname,lumens,radius,temp in part['lights']:
+        a,c=light(u.PointLight,tagname,(100*x,100*y,100*z),lumens,extra=tagname)
+        key=tagname in ('BasinLamp','BasinRelief')
+        setprops(c,attenuation_radius=float(radius),use_temperature=True,temperature=float(temp),
+                 cast_shadows=tagname=='BasinRelief',source_radius=16. if key else 114.,
+                 specular_scale=.73 if key else .17,volumetric_scattering_intensity=.1 if key else .28,
+                 max_draw_distance=5800. if key else 9100.,max_distance_fade_range=1660.)
+    u.CityFabric.finish_construction()
+    req(level.save_current_level(),'save interior '+name)
+    info('interior saved '+name)
+prepare_level(target)
 if people:
     ensemble=spawn(u.Passers,'Inhabitants')
     count=ensemble.cast_residents(people,str(data/world.get('motions','Motions.regiaanim')),str(layout/'Visits.regiapath'))
@@ -585,48 +657,7 @@ if world.get('wares'):
         req(store.equip_shore(meshes['JetDrop'],[V(*point) for point in barriers]),'invalid shore solids')
     info(str(len(book['types']))+' ware types at '+str(len(book['places']))+' places, '+
          str(len(library)-len(book['types']))+' fracture meshes')
-arrays=defaultdict(list)
-singles=[]
-for row in world['actors']:
-    if row[-2] and not row[-1]:arrays[(row[0],row[-3])].append(row)
-    else:singles.append(row)
-for (name,limit),rows in arrays.items():
-    if len(rows)==1:
-        singles.extend(rows)
-        continue
-    r=world['meshes'][name]
-    obj=spawn(u.RegiaRow,name+' × '+str(len(rows)),extra='ChainPairs' if name=='KastellionPair' else '')
-    transforms=[]
-    for _,x,y,z,a,sx,sy,sz,*_ in rows:
-        transforms.append(u.Transform(location=V(x*100,y*100,z*100),rotation=R(pitch=0,yaw=a,roll=0),scale=V(sx,sy,sz)))
-    total=obj.arrange(meshes[name],transforms,limit*100,r['collision'],r['cast'],r['proxy'])
-    req(total==len(rows),name+' instance count mismatch')
-for row in singles:
-    name,x,y,z,a,sx,sy,sz,limit,static,style=row
-    r=world['meshes'][name]
-    if name in ('Propontis','FH_Propontis'):style='StraitWater'
-    obj=tag(actors.spawn_actor_from_object(meshes[name],V(x*100,y*100,z*100),R(pitch=0,yaw=a,roll=0)),name,style)
-    if any(k.startswith('Panel_') for k in r['materials']):
-        setprops(obj,tags=['Regia','ChurchGlass']+([style] if style else []))
-    obj.set_actor_scale3d(V(sx,sy,sz))
-    comp=obj.static_mesh_component
-    comp.set_collision_profile_name('BlockAll' if r['collision'] else 'NoCollision')
-    obj.set_actor_enable_collision(r['collision'])
-    comp.set_cast_shadow(r['cast'])
-    if style in ('Wick','DoorWick','HouseGlow') and limit:limit=max(112.,limit)
-    if limit:comp.set_cull_distance(float(limit)*100)
-    if style in ('Dust','LiveHearth','ShadeCloth'):setprops(comp,bounds_scale=1.34)
-    if r['proxy']:
-        obj.set_actor_hidden_in_game(True)
-        comp.set_visibility(False)
-    if not static:comp.set_mobility(u.ComponentMobility.MOVABLE)
-info('placed '+str(len(world['actors']))+' elements in '+str(len(singles)+sum(1 for a in arrays.values() if len(a)>1))+' components')
-def light(cls,name,pos,lumens,rot=R(),extra=''):
-    a=spawn(cls,name,pos,rot,extra)
-    c=a.get_component_by_class(u.LightComponentBase)
-    c.set_mobility(u.ComponentMobility.MOVABLE)
-    setprops(c,intensity=float(lumens))
-    return a,c
+place_scene(world)
 from living_sky import install as install_sky
 install_sky(globals())
 spawn(u.SkyAtmosphere,'Above the Bosporus')
@@ -674,6 +705,8 @@ if first_hill:
         return hashlib.sha256(path.read_bytes()).hexdigest()
     metadata=dict(map=checksum(root/'Content'/'OldCity'/'FirstHill.umap'),
                   scene=checksum(layout/'world.json'),base=world['campaign']['source'],
+                  interiors={k:dict(map=checksum(root/'Content'/'OldCity'/(k+'.umap')),
+                                    scene=checksum(layout/(k+'.json'))) for k in rooms},
                   guide={f.stem:checksum(f) for f in pages})
     (layout.parent/'Imported.json').write_text(json.dumps(metadata,indent=1),encoding='utf8')
 info('level saved '+target)

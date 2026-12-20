@@ -17,6 +17,8 @@ The player’s cousin promises a share in the profits of a thriving bakery. Afte
 
 The Mese is safe. The well, market, bakery, room and training remain available here. Streets lead to physical thresholds. A dungeon or crypt can load its own interior when the player enters. Leaving it should restore the player at that doorway. Track the street return point, time of day, equipment and progress across that transition. Hostile encounters stay off the Mese.
 
+The [Basilica Cistern](BasilicaCistern.md) is available as a separate optional dungeon. The Milion courtyard and the door stay on the street. The hall only streams in after interaction. Its two winches and returning bridge provide an exploration route for Mota to use independently of the second shipment. Reserve the well and Mese as peaceful space. No chapter step, arrest or delivery is attached to this landmark.
+
 **Mota** owns the script, dialogue, choices and encounters. The exact moment of capture, the second delivery’s destination, the emperor’s terms and the ending remain open. Please identify any needed actors, entrances and objective locations in a commit so that the city can reserve the space.
 
 **Hugo** owns the map, the room, entrances, landmarks and circulation. Protect historical sites before laying out mission spaces. Where only a site is known, mark the uncertainty. Keep the existing [Blue Knot](TheBlueKnot.md) and [Bell Below](BellBelow.md) playthroughs and saves available independently while testing the new route.

@@ -13,7 +13,7 @@ struct FRegiaEmitter
     FName Name;
     FVector Location;
     float Range=0,BaseGain=0,Pitch=1,Next=0;
-    bool bRepeat=false,bDay=false;
+    bool bRepeat=false,bDay=false,bBasin=false;
     TWeakObjectPtr<UAudioComponent> Voice;
 };
 
