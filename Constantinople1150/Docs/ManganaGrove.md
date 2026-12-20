@@ -41,7 +41,7 @@ Look for the watch on the way up from the dyers. Three guards and a torch carrie
 
 The **city branch** supplies the district, route, local clock response, portraits, patrols, sound and map. **Mota owns the story.** The pier is the handoff point after disembarkation. This build starts there without running the boat sequence.
 
-At `9c1c8f9` on `maulmota/unreal-bronze-yard`, `FArrivalVoyage::Landing()` uses `Shore(19.84, 41.54, −32.92)`. The city uses the same world position and snaps the visitor to collision. The survey samples 12 mm below the nominal deck. The story branch also contains its own Upper Lykos chapter, chapel, underground scene, combat and saves. Those remain separate. Its earlier location and its chapter progression are unchanged on that branch.
+At `9f6a32d` on `maulmota/unreal-bronze-yard`, `FArrivalVoyage::Landing()` uses `Shore(19.84, 41.54, −32.92)`. The city uses the same world position and snaps the visitor to collision. The survey samples 12 mm below the nominal deck. The story branch also contains its own Upper Lykos chapter, chapel, underground scene, combat and saves. Those remain separate. The existing campaign uses the well, the bakery and two training centres near the square. Preserve them when choosing the first district boundary. Moving the Upper Lykos chapter needs a separate decision from Mota.
 
 | Integration point | City source | Boundary |
 | --- | --- | --- |
@@ -100,6 +100,18 @@ foreach ($route in 'GroveHours','GroveFlight') {
 python -B -X utf8 District/Tools/grove_locator.py --review $records --output "$game/Guide"
 python -B -X utf8 District/Tools/credits.py "$output/Mosaics"
 ./District/Tools/ManganaLaunch.ps1 -Folder $game -DesktopFolder
+```
+
+For the illustrated visits around the square and an optional silent time-lapse, run the following additional checks. Use a fresh film path. The original guide also works without these extras.
+
+```powershell
+foreach ($route in 'CityLife','PalaceFlight','GalataChain','SkyCycle') {
+    ./District/Tools/PackagedTest.ps1 -Folder $game -Label Mangana -Route $route -Width 1440 -Height 810 -Fps 24 -Mute -CheckCrowd
+}
+python -B -X utf8 District/Tools/sky_check.py --capture "$records/SkyCycle" --images
+./District/Tools/PackagedTest.ps1 -Folder $game -Label Mangana -Route SkyFilm -Width 1920 -Height 1080 -Fps 30 -Mute -CheckCrowd
+python -B -X utf8 District/Tools/sky_film.py --capture "$records/SkyFilm" --images --movie "$output/Milion.mp4"
+python -B -X utf8 District/Tools/grove_locator.py --review $records --output "$game/Guide" --visits --sky "$output/Milion.mp4"
 ```
 
 For a standalone map after the bake, run `python -B -X utf8 District/Tools/grove_locator.py`. It draws the walking survey and the wider city outline at separate scales. The two languages use the same route coordinates. The full guide copies the corresponding Unreal renders without retouching. Launchers, generated maps, logs, screenshots and Unreal assets stay outside version control.

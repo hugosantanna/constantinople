@@ -39,12 +39,18 @@ figcaption{display:flex;justify-content:space-between;gap:12px;margin-top:12px;f
 .tag{position:absolute;top:12px;padding:6px 11px;background:#0d1e21dc;font-size:11px;color:var(--paper)}
 .left{left:12px}.right{right:12px}
 #hour{grid-template-columns:3fr 2fr}
+#visits{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 4%;align-items:start}
+#visits .intro{grid-column:1/-1}
+#visits h3{font:normal clamp(26px,2.25vw,34px)/1.12 Georgia,serif;margin:.7em 0 .33em;letter-spacing:-.02em}
+#visits p{margin:0}
+#visits article p{color:var(--quiet);font-size:.95em}
+video{display:block;width:100%;height:auto;aspect-ratio:16/9}
 kbd{display:inline-block;border:1px solid var(--line);min-width:1.69em;line-height:1.45;font-family:inherit;font-weight:600;border-radius:3px;text-align:center;padding:0 .25em;color:var(--gold)}
 dl{display:grid;grid-template-columns:auto 1fr;gap:.55em 1em;margin:1.5em 0 0;align-items:baseline}
 dd{margin:0}
 footer{padding:28px 0 55px}
 @media(max-width:900px){
- section,#hour{grid-template-columns:1fr;gap:24px}
+ section,#hour,#visits{grid-template-columns:1fr;gap:24px}
  #hour figure{order:2}
  section p{max-width:46em}
 }
@@ -120,6 +126,8 @@ footer{padding:28px 0 55px}
 <figcaption><span data-pt="Clique no mapa para ampliá-lo.">Click the map for full size.</span><a href="CryptPlan.png" data-pt="Mapa da cripta">Crypt plan</a><a href="Aisle.png" data-pt="Ver as câmaras subterrâneas">See the burial chambers</a></figcaption>
 </figure>
 </section>
+<!-- nearby visits -->
+<!-- cinema -->
 </main>
 <footer data-pt="Versão de desenvolvimento. O bosque, a cripta e os mortos-vivos são criações para o jogo. O passeio começa após o desembarque. Mota desenvolve a viagem de barco, o combate e a campanha em uma versão separada.">Development build. The grove, crypt and undead are fictional. This walk begins after disembarkation. Mota is developing the boat voyage, combat and campaign separately.</footer>
 <script>

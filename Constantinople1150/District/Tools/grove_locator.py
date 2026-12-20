@@ -179,13 +179,19 @@ def map_plate(pt):
     for xx in (25,W-25):
         for yy in (24,H-24):g.motif(xx,yy,10.)
     g.save('Percurso de Mangana' if pt else 'Mangana pier walk')
-def play_guide(review):
+def play_guide(review,visits=False,sky=None):
     """Bundle unmodified, matching views from a successful rendered review."""
     pictures=[]
-    for name,labels in [('GroveHours',('Open','Shut')),('GroveFlight',('Threshold','Aisle'))]:
+    routes={'GroveHours':('Open','Shut'),'GroveFlight':('Threshold','Aisle')}
+    page=Path(__file__).with_name('ManganaGuide.html').read_text('utf8')
+    if visits:
+        routes.update(CityLife=('Debate','Drill'),PalaceFlight=('Gallery',),GalataChain=('ClosedWide',))
+        visits_page=Path(__file__).with_name('ManganaVisits.html').read_text('utf8')
+        page=page.replace('<!-- nearby visits -->',visits_page)
+    for name,labels in routes.items():
         folder=review/name
         log=(folder/'result.txt').read_text(encoding='utf-8-sig').splitlines()
-        if 'passed=1' not in log or 'groveMistakes=0' not in log:
+        if 'passed=1' not in log or (name.startswith('Grove') and 'groveMistakes=0' not in log):
             raise ValueError('Check the outcome of '+name)
         for label in labels:
             file=folder/(label+'.png')
@@ -202,17 +208,29 @@ def play_guide(review):
     pictures.append(plan)
     for file in pictures:
         shutil.copyfile(file,ui.FOLDER/file.name)
-    shutil.copyfile(Path(__file__).with_name('ManganaGuide.html'),ui.FOLDER/'index.html')
+    if sky:
+        if sky.suffix.lower()!='.mp4' or not sky.is_file():
+            raise ValueError('Expected the MP4 from sky_film.py')
+        dest=ui.FOLDER/'Milion.mp4'
+        if dest.resolve()!=sky.resolve():
+            shutil.copyfile(sky,dest)
+        cinema=Path(__file__).with_name('ManganaSky.html').read_text('utf8')
+        page=page.replace('<!-- cinema -->',cinema)
+    (ui.FOLDER/'index.html').write_text(page,encoding='utf8')
 
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',type=Path,default=ui.OUT/'Mangana')
     parser.add_argument('--review',type=Path,help='Add the guide and the rendered GroveFlight and GroveHours stills')
+    parser.add_argument('--visits',action='store_true',help='Include CityLife, PalaceFlight and GalataChain')
+    parser.add_argument('--sky',type=Path,help='Include an MP4 from sky_film.py')
     args=parser.parse_args()
+    if (args.visits or args.sky) and not args.review:
+        parser.error('--visits and --sky require --review')
     ui.FOLDER=args.output
     ui.FOLDER.mkdir(parents=True,exist_ok=True)
     for pt in (False,True):map_plate(pt)
     if args.review:
-        play_guide(args.review)
+        play_guide(args.review,args.visits,args.sky)
     print('Mangana maps',ui.FOLDER.resolve())
