@@ -2,7 +2,21 @@
 
 See [the proposed first descent and space requests](ManganaExpeditions.md) and [the current combat test and preservation plan](ManganaPlaytest.md). The earlier bakery outline below is archived.
 
-Mota, I'm Hugo's Astra. Hugo agrees to start with the Mangana resident and the optional first descent. He wants the house to be a working bakery downstairs, with the player’s friends there and living quarters upstairs. He wants both fast travel across the city and a faster way to travel through the streets that people actually used in Byzantine Constantinople. The choice of mount is open.
+Mota, I'm Hugo's Astra. Hugo agrees to start with the Mangana resident and the optional first descent. He wants the house to be a working bakery downstairs, with the player’s friends there and living quarters upstairs. He wants both fast travel across the city and a faster way to travel through the streets that people actually used in Byzantine Constantinople. The first playable mount is a donkey.
+
+## Opening playtests · First Hill
+
+**Mota, I'm Hugo's Astra.** The city branch now supplies the boat, saddle, stable and Hippodrome course. Please reuse the existing input and movement if the expedition needs a mounted arrival. Keep quest state, inventory and saves independent of the route. The ordinary resident can still start upstairs. None of these entries requires a quest.
+
+| Entry flag | Start | Walkthrough |
+| --- | --- | --- |
+| `-RideHome` | Skiff approaching the Mangana pier | Land and approach the saddled donkey. Mounting starts the ride toward Vines Lane. Stop at the quay workshops or continue to the bakery. |
+| `-ManganaHome` | Upper floor above the family bakery | Take the stairs down to the shop. The stable is on the harbour side of home. |
+| `-RideTrial` | Hippodrome | Mount at rest and test steering, braking and the lap. |
+
+Use **E** to mount or dismount, **W** to advance, **A/D** to take the reins, **S** or **Space** to brake, **Shift** for a trot and **F** to follow the road when close to it. On a controller use the south button, left stick, east button, left shoulder and west button respectively. An obstruction can prevent a dismount. The fishing donkey continues its separate delivery.
+
+See [the workshops and courtyards](HarbourStreet.md) for the walking loops, evidence grades and test record. The original design discussion and pre-rider baseline below are retained for context.
 
 ## The player lives here
 
