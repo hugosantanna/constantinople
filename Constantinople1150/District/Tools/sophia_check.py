@@ -414,16 +414,42 @@ def baptistery(house,world):
         test.report['Font uprights']+=len(distance)
         if bad.any():test.errors.append((label,'missing or buried uprights',int(bad.sum())))
 
-        # One sample per arch block, half-way between its radial joints.
-        # Count the outside surface only. A wall or a nearly flush trim
-        # must fail even if the grille below still admits daylight.
-        block,light=np.meshgrid(np.arange(15),np.arange(-1,2))
-        angle=(block.reshape(-1,1)+.5)*pi/15
-        x=offset+light.reshape(-1,1)*step+(.5*step+.148)*np.cos(angle)
-        z=7.718+(rise+.155)*np.sin(angle)
+        # Each pair of adjacent lights shares the two springing stones
+        # above the capital. Probe either side of the joint and its axis.
         face=7.602 if carrier=='SouthOctagon' else 11.091
-        pts=base+side*x+up*z+normal*(face+.23)
-        test.weather('Font arch blocks',pts,-normal,['RedBrick','Cream'],.23-.004,required=True)
+        radius=.5*step
+        edge=base+normal*(face+.23)+up*7.718+side*offset
+        probes={'Cream':[],'RedBrick':[]}
+        feet=[]
+        for light in (-1,0,1):
+            for j in range(15):
+                angle=(j+.5)*pi/15
+                sign=1 if j<7 else -1
+                index=min(j,14-j)
+                shared=sign*light<1
+                x=(radius+.148)*cos(angle)
+                z=(rise+.155)*sin(angle)
+                if shared and index<2:
+                    if sign<0:continue
+                    x,z=radius,(.086,.195)[index]
+                elif shared and index==2:
+                    # The first separate blocks taper to a mortar joint.
+                    x=sign*(radius-.033)
+                    z=(rise+.033+x/cos(angle)-radius-.026)*sin(angle)
+                centre=edge+side*(light*step+x)+up*z
+                if shared and index<2:feet.append(centre)
+                probes['Cream' if j in (1,7,13) else 'RedBrick'].append(centre)
+        for material,points in probes.items():
+            # An isolated hit on the wall used to hide an entire red wedge.
+            # Allow at least 4 mm of relief above the local wall plane.
+            samples=np.array(points)[:,None,:]+np.array([0.*up,side,-side,up,-up])*.011
+            test.weather('Font arch blocks',samples.reshape(-1,3),-normal,
+                         [material],.226,required=True)
+        points=np.array(feet)[:,None,:]+np.outer([-.011,0.,.011],side)
+        distance,_=test.scene.cast(points,-normal)
+        test.report['Joined springers']+=distance.size
+        if np.ptp(distance,axis=1).max()>.0001:
+            test.errors.append((label,'split springer above shared capital'))
 
     for label,axis,sill in (('South',(0,1),6.274),('West',(-1,0),6.866),
                             ('North',(0,-1),6.274),('East',(1,0),6.866)):

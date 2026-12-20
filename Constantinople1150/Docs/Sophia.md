@@ -40,7 +40,7 @@ The two sets of three lights looking over the apse and western narthex have rais
 
 The check traces both directions through the four inner triples and the nine front lights, checks 42 marble uprights and tests the roof edges at the west wall and the loft. A projected view through a deep reveal can still show the side of a stone frame.
 
-The original arch border let one red wedge disappear into the south wall. Only the outer rings of the 12 shell lights moved 6 mm outwards. The grilles kept their old seats. A ray through the middle of each of the 180 shell wedges and 135 porch wedges must now hit red or cream facing at least 4 mm proud of the local wall plane. This clearance is a rendering allowance.
+The original arch border let one red wedge disappear into the south wall. The 12 shell lights retain their grilles with the outer rings brought forward by 6 mm. In the shell and on the upper porch, each neighbouring pair now shares two springing stones over its central column. The frames meet along the same axis. Each group of three has 41 facing stones. The survey checks all 287 faces, probing the centre and four nearby points for the expected red or cream material at least 4 mm proud of the wall. It also checks that each shared base has a single level face. These clearances are rendering allowances.
 
 ## Shadow check
 

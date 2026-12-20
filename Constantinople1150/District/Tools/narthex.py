@@ -143,7 +143,48 @@ def opening(p,q,w,h,thick,opened,kind,mat='Pavonazzetto',royal=False,front=True,
         q.sub(x,pos,.073,theta).box('Collision',.5*(r-.046),0,-.082,r-.036,.213,h-.064)
         if opened:
             for z in (.457,h*.409,h*.811):a.drum('Bronze',x,pos,z,.096,.289,12)
-def grille(p,w,h,rise,n=2,frame='Proconnesian',glass=None,border='RedBrick',dense=False,*,border_offset=0.):
+
+def _head_joint(i,n,r,spring,border=False,center=0.):
+    # Adjacent arches share a capital. Dress the edges back to its axis
+    # and leave a narrow mortar joint between the exterior stones.
+    sides=([1] if i<n-1 else [])+([-1] if i else [])
+    def cut(path):
+        # In these three-light screens the first red and cream stones
+        # lie within 350 mm of the spring. Each spans both halves once.
+        common=border and max(z for x,z in path)<spring+.350
+        limit=r-(.004 if border and not common else 0.)
+        for side in sides:
+            if all((x-center)*side<limit for x,z in path):continue
+            if common and side<0:return []
+            if border:
+                # The inner curve starts outside the upright. Ease it
+                # onto the marble so the first stone retains a bearing.
+                for j in range(len(path)//2):
+                    x,z=path[j]
+                    if side*(x-center)>0:
+                        t=max(0.,1.-(z-spring)/.410)
+                        path[j]=x-side*.082*t*t*(3.-2.*t),z
+            # Intersect each crossing edge with the upright axis.
+            plane=center+side*limit
+            result=[]
+            a,b=path[-1]
+            for x,z in path:
+                if ((x-center)*side<limit)!=((a-center)*side<limit):
+                    result.append((plane,b+(z-b)*(plane-a)/(x-a)))
+                if (x-center)*side<limit:result.append((x,z))
+                a,b=x,z
+            if len(result)<3:return []
+            path=result
+            if common:
+                # Mirror the dressed edge into a single closed springer.
+                j=next(j for j,(x,z) in enumerate(path) if x==plane and path[j-1][0]==plane)
+                path=path[j:]+path[:j]
+                path.extend([(2*plane-x,z) for x,z in path[-2:0:-1]])
+        return path
+    return cut
+
+def grille(p,w,h,rise,n=2,frame='Proconnesian',glass=None,border='RedBrick',dense=False,*,
+           border_offset=0.,joined=False):
     # Each light has its own arched head. Opening at zero. The glazing bars
     # are marble transennae with daylight through the open squares.
     step=w/n;r=step*.5
@@ -152,8 +193,11 @@ def grille(p,w,h,rise,n=2,frame='Proconnesian',glass=None,border='RedBrick',dens
         b=p.sub(u,0)
         if glass:
             b.profile(glass,[(-r,0),(r,0)]+[(r*cos(a*pi/18),h+rise*sin(a*pi/18)) for a in range(19)],-.043,.035)
-        b.arch(frame,0,.007,h,r-.091,.261,.141,n=17,rise=rise-.079)
-        if border:b.voussoirs(border,0,.041+border_offset,h,r+.026,.253,.242,15,'Cream',6,rise=rise+.033,gap=.017)
+        b.arch(frame,0,.007,h,r-.091,.261,.141,n=17,rise=rise-.079,
+               cut=_head_joint(i,n,r,h) if joined else None)
+        if border:
+            b.voussoirs(border,0,.041+border_offset,h,r+.026,.253,.242,15,'Cream',6,
+                        rise=rise+.033,gap=.017,cut=_head_joint(i,n,r,h,True) if joined else None)
         dx=.229 if dense else .348
         cols=max(3,round(step/dx))
         for j in range(1,cols):
@@ -173,7 +217,7 @@ def grille(p,w,h,rise,n=2,frame='Proconnesian',glass=None,border='RedBrick',dens
             b.box('Cream',-r,.163,h-.216,.354,.36,.259,.018,c=.91)
     p.box('Proconnesian',0,.061,-.19,w+.425,.631,.211,.016,chip=.73)
 def real_window(p,w,depth,base,h,rise,n=2,wall='PaleBrick',frame='Chalk',top=10.1,
-                glass=None,border='RedBrick',dense=False,near=False,*,border_offset=0.):
+                glass=None,border='RedBrick',dense=False,near=False,*,border_offset=0.,joined=False):
     """The opening interrupts a straight wall segment with the same width.
     Caller closes the left/right sides and area below the sill.
     """
@@ -184,11 +228,12 @@ def real_window(p,w,depth,base,h,rise,n=2,wall='PaleBrick',frame='Chalk',top=10.
             p.box(wall,u+sign*(w/(2*n)-.039),0,base,.117,depth,h+.047)
         if i:p.drum(frame,u-.5*w/n,0,base,.153,h,n=16)
     grille(p.sub(0,.221-depth*.5 if near else depth*.373,base),w,h,rise,n,frame,glass,border,dense,
-           border_offset=border_offset)
+           border_offset=border_offset,joined=joined)
     p.box(frame,0,0,base-.174,w+.168,depth+.161,.198,.015)
     for j in range(n):
         x=w*((j+.5)/n-.5)
-        p.arch(frame,x,-.5*depth,base+h,w/(2*n)-.041,.248,.156,n=17,rise=rise-.041)
+        p.arch(frame,x,-.5*depth,base+h,w/(2*n)-.041,.248,.156,n=17,rise=rise-.041,
+               cut=_head_joint(j,n,w/(2*n),base+h,center=x) if joined else None)
 def revet(p,w,height,mat='Proconnesian',secondary='Verde',base=0,seed=0):
     """Wall treatment based on mid-height marble cuts, small bands and frieze."""
     if w<.117 or height<.18:return
