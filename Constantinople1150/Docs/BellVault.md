@@ -124,6 +124,19 @@ Report the package revision, weapon, mode, input device, view and one repeatable
 
 ## Measured playtest
 
+### Carry the blade or stop on the shield
+
+On 20 December 2026 the First Hill Windows development build at `10158e4c2ed35c515a43d0146bcc4a669780a7d6` included harbour and stable work through `d52faca`. The game executable has SHA-256 prefix `49289ea5c4d7`. For both [close exchanges](BellVaultReview.md#exercise-the-bindings), run at 30 fps with normal tuning. Frame numbers here start at zero.
+
+| Moment | Earlier take | Packaged take |
+| --- | --- | --- |
+| Longsword after the diagonal roll, `VaultSolo -VaultWeapon longsword -VaultForce -VaultAngle Left` | At `0d083c9`, 187° of blade travel including 56° beyond impact. The shoulders turned 100°. | At frame 105 the heavy landed for 70. The blade travelled 219° including 87° past contact. The shoulders turned 113°. The incoming swing matched. The first changed sample was 108. |
+| Longsword against the Sentinel, `VaultPack -VaultWeapon longsword -VaultBind` | Editor at `22a907c`, module `0c06f66b2e40`. The blade travelled 115° and the shoulders turned 43°. The right elbow jumped 38.56 cm on the rebound. | At 69 the guard took 14 and held for two more frames. The blade travelled 138° and the shoulders turned 79°. The largest recoil step of the right elbow was 5.65 cm. |
+
+Use the [swing window](../../.agents/skills/regia-combat-review/SKILL.md#measure-a-loaded-swing) for angular travel. The recoil measurement is relative to the shoulder through frame 86. The two fists remained 25.5 cm apart within 0.01 cm. The flash sat on the weapon axis at contact. The measured shield landmark was 1.19 cm away from that line. Check the actual surface in the image as well.
+
+All 1,422 native combat checks passed. The 99 scripted encounter results matched `0d083c9` at all three input delays. The close duel retained all 17 orders, 46 events and 840 combat states. The shield test matched 57 orders, 107 events and 720 states after ignoring capitalisation of Unreal names. These checks do not measure how easy the timing is to learn.
+
 ### Roll and cleave
 
 On 20 December 2026 the First Hill development package at `0d083c9d7033e26cd0b087107c59fa6d0123c156` included the quay stable from `059990e`. Compare the preceding combat package at `1551dcb3615139e3ac3e2ae446ff2b30bb85195c`. Each recording used the packaged Windows game, normal tuning, a simulated controller, 1280 × 720 and 30 displayed frames per second. Match actions using [the combat review skill](../../.agents/skills/regia-combat-review/SKILL.md). A new position or opponent can change the swing.
