@@ -1,0 +1,28 @@
+# Reviewing a hit in the Bell Vault
+
+Regia, Unreal First Hill. Start with the [playtest and control list](BellVault.md). For agents, the [combat review skill](../../.agents/skills/regia-combat-review/SKILL.md) contains the commands. The same [local reader](../../.agents/skills/regia-combat-review/scripts/contact.py) works from a terminal without an agent. It uses only the Python standard library. Keep each recording and generated page in its ignored checks folder.
+
+## What to look for
+
+**One input.** Look at the first pair of hounds in TestVault. Observe the turn before release, both reactions, the time of the sound and the next opportunity to dodge. Read the two floating values separately. Compare their sum against the change in the damage total. A critical hit should draw the eye without hiding the next warning. Try a spear against the same two positions. Check that only the selected body takes the first thrust.
+
+**One decision.** Watch the Keeper with the sound off. Find the point where running past the attack, dodging or parrying is still possible. Try without reading the prompt. Repeat with sound on. Listen for the wind-up through a crowd and for the difference between a blocked strike and a hit. A printed event alone cannot show whether those cues reach the player.
+
+**One recording.** The reader uses the native 30 fps film timeline. The fight runs at 120 Hz and can pause briefly on contact. Consecutive film frames can show the same combat time. Use the displayed action and target IDs to compare takes. Select the same impact in both versions, even if a speed change moves it to a later frame. Check the full-speed scene before trusting a still. A machine check cannot tell whether the move feels good.
+
+## Visual study
+
+The linked [gameplay excerpt](https://x.com/Phavorism/status/2134289311159992364) shows [Meng To's Alderford](https://x.com/MengTo/status/2134258391199690925). Times are approximate within the 90-second clip. These are observations and experiments for our own chamber. No footage, models or runtime code from the reference are needed.
+
+| Moment | Observation | Experiment in Regia | Failure to look for |
+|---|---|---|---|
+| Opening bridge | A small warm figure moves against cooler water and irregular silhouettes. | Compare the hero at three pitches with a quieter frame edge and less permanent text. | The resident disappears behind scenery or overlays near the edge. |
+| 0:19 | A bolt makes the water legible for longer than the flash. | Give the vault two shallow, visibly separate channels. Check the landing, the wet area, its neighbour and the dry gap. | A dry target takes a secondary hit or the same target is paid twice. |
+| 0:28 | The initial fire burst leaves a much smaller flame while the next swing plays. | Let the largest flash decay quickly, then keep small embers on the burning victim. | Embers look dangerous after the last tick or hide an approaching tell. |
+| 1:08 | The icy outline preserves the monster's pose after the flash. | Compare a slow against a short frost lock, including the return to motion. | The character resumes attacking while it still looks locked. |
+
+The [VFX contact notes](https://github.com/MengTo/Skills/blob/main/agent-skills/game-development/game-vfx/references/contact.md) and [surface notes](https://github.com/MengTo/Skills/blob/main/agent-skills/game-development/game-vfx/references/surfaces.md) informed the choice of controls. The [rigging notes](https://github.com/MengTo/Skills/blob/main/agent-skills/game-development/character-rig/references/motion.md) suggest watching planted feet and equipment under motion. Use the [realism review](https://github.com/MengTo/Skills/blob/main/agent-skills/game-development/aaa-realism-persistence/SKILL.md) as a reminder to repeat the comparison under ordinary play conditions.
+
+## Record a decision
+
+Name the package revision, input source, weapon, encounter, language, camera, tuning and the first frame where the result differs. Include what you could actually see or hear, the proposed change and the observation that would make you undo it. Record which neighbouring case still works. Keep the previous recording so another contributor can disagree using the same evidence.

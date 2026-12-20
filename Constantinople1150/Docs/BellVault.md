@@ -41,6 +41,8 @@ Report the package revision, weapon, mode, input device, view and one repeatable
 
 ## Contributor checks
 
+For a frame-by-frame review with the recorded audio, see [Reviewing a hit](BellVaultReview.md) and the [Regia combat review skill](../../.agents/skills/regia-combat-review/SKILL.md).
+
 From a checkout with a First Hill development package, pass its Windows directory to the launcher or rehearsal. Add -NoOpen for the command preview. The checks use fresh output groups.
 
 ~~~powershell
