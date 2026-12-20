@@ -15,6 +15,8 @@
 #include "CampaignProof.h"
 #include "InterfaceWalk.h"
 #include "LoadoutWalk.h"
+#include "ArchiveWalk.h"
+#include "ShowroomWalk.h"
 #include "PauseMenu.h"
 #include "UpperLykos.h"
 #include "ValleyHomes.h"
@@ -317,7 +319,7 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
     {
         FApp::SetUseFixedTimeStep(true);FApp::SetFixedDeltaTime(1./30.);
         if(FilmShot=="Duel")FilmLength=FMath::Max(1,RegiaYardFilm::DuelLength(FilmNotes));
-        if(MenuTake||Duel||FilmShot=="Study"||FilmShot=="Collection")
+        if(MenuTake||Duel||FilmShot=="Study"||FilmShot=="Collection"||FilmShot=="TestShowroom")
         {
             Yard=MakeShared<FYard>();Yard->Playback=true;
             Yard->Start(this,V,PC);
@@ -344,16 +346,18 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
     // local to this offscreen world, including the return to city controls.
     const bool ArrivalTake=FilmShot=="Landfall"||FilmShot=="TestArrival"||FilmShot=="TestReturning";
     const bool StoryTake=FilmShot=="TestChapter"||FilmShot=="TheBell"||FilmShot=="Valley";
-    const bool Visit=Campaign||StoryTake||ArrivalTake||FilmShot=="TestInterface"||FilmShot=="TestLoadout"||FilmShot=="TestSteps"||
-        FilmShot=="TestPause"||FilmShot=="TestCollection"||FilmShot=="TestVisit"||FilmShot=="TestBench"||FilmShot=="TestPad"||
+    const bool PauseTake=FilmShot=="TestPause"||FilmShot=="TestWarnings";
+    const bool Visit=Campaign||StoryTake||ArrivalTake||FilmShot=="TestInterface"||FilmShot=="TestLoadout"||FilmShot=="TestSteps"||FilmShot=="TestArchive"||
+        PauseTake||FilmShot=="TestCollection"||FilmShot=="TestVisit"||FilmShot=="TestBench"||FilmShot=="TestPad"||
         FilmShot=="TestGalata"||FilmShot=="TestHunt";
     if(FilmShot=="Collection"&&Yard)
     {
         if(!Yard->Gallery)Yard->Gallery=MakeShared<FYardShowcase>();
         Yard->Gallery->Record(*Yard,*PC,FilmFrame,FilmNotes);
     }
-    else if(FilmShot=="TestPause"){} // Input is injected before the simulation gate.
+    else if(PauseTake){} // Input is injected before the simulation gate.
     else if(FilmShot=="TestInterface")InterfaceWalk::Rehearse(*this,*V,*PC);
+    else if(FilmShot=="TestArchive")ArchiveWalk::Rehearse(*this,*V,*PC);
     else if(FilmShot=="TestSteps")InterfaceWalk::RunSteps(*this,*V,*PC);
     else if(FilmShot=="TestLoadout")LoadoutWalk::Rehearse(*this,*V,*PC);
     else if(Campaign)RegiaCampaign::Rehearse(*this,*V,*PC);
@@ -680,6 +684,7 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
             G.Menu->StageShot(G,Tabs[(FMath::Max(0,FilmFrame)/150)%4],FilmFrame%150);
         }
         else if(MenuTake)G.Menu->StageShot(G,FilmShot,FilmFrame);
+        else if(FilmShot=="TestShowroom")ShowroomWalk::Rehearse(*this);
         else RegiaYardFilm::Play(G,FilmShot,FilmFrame);
         G.Tick(this,V,PC,1.f/30.f);
         if(YardHunt::Guardian(FilmShot)&&G.Fighters[1].AwakenedAt>=0.f&&G.FilmAwaken<0)

@@ -6,7 +6,7 @@ param(
         'Arrival','Nave','Gold','Senate','Chalke','Dusk','Map','Market','Well','Bakery','Pottery','City','Journal','TestKnot',
         'Balance','Knot','Reading','TestBench','Study','Weaver','Triumph','Fitting','Headland','Court','TestGalata',
         'TestHunt','Ferryman','Sentinel','Gryphon','Basilisk','Archer','Hound','Fare','Keeper','Lion',
-        'Landfall','TestArrival','TestReturning','Collection','TestCollection','TheBell','TestChapter','Valley','TestPause','TestCampaign','TestInterface','TestLoadout','TestSteps')]
+        'Landfall','TestArrival','TestReturning','Collection','TestCollection','TheBell','TestChapter','Valley','TestPause','TestWarnings','TestCampaign','TestInterface','TestLoadout','TestSteps','TestArchive','TestShowroom')]
     [string]$Shot='Check',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group=('Yard'+(Get-Date -Format 'yyyyMMddHHmmss')),
     [ValidateRange(1,5400)][int]$Frames=1,
@@ -42,8 +42,16 @@ if($Shot -eq 'TestCollection'){$Frames=240}
 if($Shot -in 'TheBell','TestChapter'){$Frames=3600}
 if($Shot -eq 'Valley'){$Frames=870}
 if($Shot -eq 'TestPause' -and $Frames -ne 576){$Frames=456}
+if($Shot -eq 'TestWarnings'){
+    if(!$Windows -or !$Samples -or $ThroughLauncher -or $Night -or $Clean -or $Mix -or $LogicOnly -or $SystemFont){
+        throw 'Use TestWarnings with a packaged build and selected frames of the regular HUD.'
+    }
+    $Frames=402
+}
 if($Shot -eq 'TestInterface'){$Frames=924}
 if($Shot -eq 'TestLoadout'){$Frames=768}
+if($Shot -eq 'TestShowroom'){$Frames=420}
+if($Shot -eq 'TestArchive'){$Frames=1200}
 if($Shot -eq 'TestSteps'){
     if(!$Windows -or !$Steps -or !$Samples -or $ThroughLauncher -or $Night -or $Clean -or $Mix -or $LogicOnly){
         throw 'Use TestSteps with a packaged development build, a control sequence and selected frames.'
@@ -64,7 +72,7 @@ if($Shot -eq 'Fitting' -and $Frames -lt 150){$Frames=150}
 if($Shot -eq 'Headland' -and $Frames -lt 180){$Frames=180}
 if($Shot -eq 'Court' -and $Frames -lt 120){$Frames=120}
 if($Shot -eq 'Result' -and $Frames -lt 140){$Frames=140}
-if($Shot -in 'TestInterface','TestLoadout' -and $Clean){throw 'The interface checks need the visible HUD.'}
+if($Shot -in 'TestInterface','TestLoadout','TestArchive','TestShowroom' -and $Clean){throw 'The interface checks need the visible HUD.'}
 if($Style){
     $stroke=[Convert]::ToInt32($Style.Substring(86,2),16)
     if([Convert]::ToInt32($Style.Substring(84,2),16) -gt 175 -or $stroke -lt 65 -or $stroke -gt 180 -or
@@ -107,6 +115,7 @@ if($SystemFont){$flags+='-YardSystemFont'}
 if($Style){$flags+="-RegiaStyle=$Style"}
 if($Samples){$flags+="-YardSamples=$Samples"}
 if($Steps){$flags+="-YardSteps=$Steps"}
+if($Shot -eq 'TestWarnings'){$flags+='-NoYardSave'}
 if($Windows){
     $cwd=(Resolve-Path -LiteralPath $Windows).Path
     if($ThroughLauncher){
@@ -200,9 +209,12 @@ if($Shot -eq 'Check'){
         TestReturning='returning controls'
         TestChapter='the bell below'
         TestPause='pause controls'
+        TestWarnings='warning controls'
         TestCampaign='campaign continuity'
         TestInterface='interface controls'
         TestLoadout='loadout controls'
+        TestShowroom='showroom controls'
+        TestArchive='archive controls'
         TestSteps='rehearsal controls'
         TheBell='the bell below'
         Valley='valley cycle'
@@ -294,7 +306,7 @@ if($Shot -eq 'Check'){
         $run.evidence.images_checked++
     }
 }
-if($Shot -in 'Check','TestPad','TestVisit','TestKnot','TestBench','TestGalata','TestHunt','TestPause'){
+if($Shot -in 'Check','TestPad','TestVisit','TestKnot','TestBench','TestGalata','TestHunt','TestPause','TestWarnings'){
     # Compare all ordered events with the source, including actions
     # before the final assertion that an older recording could still pass.
     $failure='ordered_evidence'

@@ -5,7 +5,7 @@
 # .\YardEvidence.ps1 -Shot TestVisit -Group Archive -AllowPreMangana
 [CmdletBinding(DefaultParameterSetName='Review')]
 param(
-    [Parameter(Mandatory)][ValidateSet('Check','TestPad','TestVisit','TestBench','TestKnot','TestGalata','TestHunt','TestPause')][string]$Shot,
+    [Parameter(Mandatory)][ValidateSet('Check','TestPad','TestVisit','TestBench','TestKnot','TestGalata','TestHunt','TestPause','TestWarnings')][string]$Shot,
     [Parameter(Mandatory,ParameterSetName='Review')][ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group,
     [Parameter(Mandatory,ParameterSetName='File')][string]$ResultFile,
     [Parameter(Mandatory,ParameterSetName='Report')][AllowEmptyCollection()][string[]]$Report,
@@ -145,6 +145,19 @@ if($Shot -eq 'Check'){
     return
 }
 
+if($Shot -eq 'TestWarnings'){
+    if($LogicOnly){Stop-YardReview 'Expected rendered warning frames.'}
+    if($PSCmdlet.ParameterSetName -eq 'Review'){
+        foreach($flag in '-YardFrames=402','-NoYardSave','-RenderOffscreen','-unattended','-NoSound'){
+            if($flags -notcontains $flag){Stop-YardReview "Missing warning rehearsal flag $flag."}
+        }
+    }
+    $storage=@($lines -match '^fixture preferences ')
+    if(($storage -join ',') -cne 'fixture preferences refused,fixture preferences restored'){
+        Stop-YardReview 'Expected an isolated storage refusal and recovery.'
+    }
+}
+
 # Check the two raw camera observations independently of the game's
 # expected column. A 125% stick setting must not scale the mouse.
 if($Shot -eq 'TestPause'){
@@ -200,6 +213,7 @@ if($Shot -eq 'TestPause'){
 # change in source layout from a bad report so a reviewer can update the tool.
 $entry=@{
     TestPause='void\s+FRegiaPause::Rehearse\s*\([^)]*\)'
+    TestWarnings='static\s+void\s+RehearseWarnings\s*\([^)]*\)'
     TestPad='void\s+FYardMenu::TestPad\s*\([^)]*\)'
     TestVisit='else\s+if\s*\(\s*Visit\s*\)'
     TestGalata='else\s+if\s*\(\s*FilmShot\s*==\s*"TestGalata"\s*\)'
@@ -207,7 +221,7 @@ $entry=@{
     TestBench='else\s+if\s*\(\s*FilmShot\s*==\s*"TestBench"\s*\)'
     TestKnot='else\s+if\s*\(\s*FilmShot\s*==\s*"TestKnot"\s*&&\s*Journal\s*\)'
 }
-$file=if($Shot -eq 'TestPad'){'YardMenu.cpp'}elseif($Shot -eq 'TestPause'){'PauseTest.cpp'}else{'YardCapture.cpp'}
+$file=if($Shot -eq 'TestPad'){'YardMenu.cpp'}elseif($Shot -in 'TestPause','TestWarnings'){'PauseTest.cpp'}else{'YardCapture.cpp'}
 $code=Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $District "Source/Regia/$file")
 $block=[regex]::Match($code,'(?ms)^([ \t]*)'+$entry[$Shot]+'\s*\{.*?^\1\}').Value
 $block=$block -replace '(?m)//[^\r\n]*',''
@@ -220,6 +234,7 @@ if(!$actions.Count -or $actions.Count -ne [regex]::Matches($block,$calls).Count)
     throw "Cannot identify the $Shot actions in $file. Review the source layout before auditing this report."
 }
 $expected=@(
+    if($Shot -eq 'TestWarnings'){'PASS arrival skiff and reader'}
     foreach($action in $actions){
         $frame=$action.Groups[1].Value
         $label=$action.Groups[2].Value
@@ -242,6 +257,7 @@ $expected=@(
             }
         }
     }
+    if($Shot -eq 'TestWarnings'){'PASS warning controls'}
     if($Shot -eq 'TestKnot'){
         if($Portuguese){'PASS equipped=Knot'}else{'PASS equipped=Balance'}
     }

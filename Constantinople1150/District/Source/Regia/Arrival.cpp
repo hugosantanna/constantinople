@@ -18,7 +18,7 @@ void ADistrictMode::PrepareArrival()
 {
     if(bInspect||bOpenYard)return;
     const bool Replay=bFilm&&FilmShot=="TestReturning";
-    const bool Rehearsal=bFilm&&(FilmShot=="TestCampaign"||FilmShot=="Landfall"||FilmShot=="TestArrival"||Replay);
+    const bool Rehearsal=bFilm&&(FilmShot=="TestCampaign"||FilmShot=="Landfall"||FilmShot=="TestArrival"||Replay||FilmShot=="TestWarnings");
     if(bFilm&&!Rehearsal)return;
     const TCHAR* Args=FCommandLine::Get();
     const bool Requested=FParse::Param(Args,TEXT("Arrival"));
@@ -204,7 +204,8 @@ bool ADistrictMode::StepArrival(AVisitor* V,APlayerController* PC,float Dt)
     // The capture driver has already issued the screenshot request and
     // advanced its counter. Tick the same stage once per played frame.
     const int32 Frame=bFilm?FilmFrame-1:INDEX_NONE;
-    const int32 PortLength=FilmShot=="TestCampaign"?RegiaCampaign::PortFrames:FilmLength;
+    // The pause rehearsal stops the simulation between captures. It has no continuous audio clock.
+    const int32 PortLength=FilmShot=="TestCampaign"?RegiaCampaign::PortFrames:FilmShot=="TestWarnings"?0:FilmLength;
     if(!A.Started)
     {
         if(!Pedestrians.IsValid()||!Pedestrians->HasVisitor())
@@ -291,6 +292,6 @@ bool ADistrictMode::StepArrival(AVisitor* V,APlayerController* PC,float Dt)
     else A.Voyage.Release();
     A.Scribe.Release();
     Yard->Release();Yard.Reset();
-    if(!bFilm){A.Sound.Release();Arrival.Reset();}
+    if(!bFilm||FilmShot=="TestWarnings"){A.Sound.Release();Arrival.Reset();}
     return true;
 }

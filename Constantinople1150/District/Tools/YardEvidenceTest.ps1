@@ -245,4 +245,39 @@ Test-YardReport TestPause ($extendedPause -notmatch '^PASS 558 ') 'training exit
 Test-YardReport TestPause ($extendedPause -notmatch '^PASS 573 ') 'confirm training exit'
 Test-YardReport TestPause ($extendedPause -replace 'f=490 open=1 paused=1 row=0 page=2','f=490 open=1 paused=1 row=0 page=1') 'f=490'
 Test-YardReport TestPause ($extendedPause -replace 'f=560 open=1 paused=1 row=0','f=560 open=1 paused=1 row=1') 'f=560'
+$warnings=@(
+    'PASS arrival skiff and reader'
+    'PASS 0 isolated morning voyage'
+    'PASS 24 harbour pause locks street return'
+    'PASS 34 navigation skips locked row'
+    'PASS 48 resume skiff and skip voyage'
+    'PASS 80 land with temporary equipment'
+    'PASS 99 normal controls before edit'
+    'fixture preferences refused'
+    'PASS 108 read only fixture shows unsaved controls'
+    'fixture preferences restored'
+    'PASS 120 reverting the edit clears the warning'
+    'PASS 134 isolated crypt checkpoint'
+    'PASS 151 enter crypt from ledger'
+    'PASS 211 crypt fight started'
+    'PASS 234 crypt quit defaults to cancel'
+    'PASS 260 return with crypt checkpoint intact'
+    'PASS 354 live training bout'
+    'PASS 370 training quit defaults to cancel'
+    'PASS 378 training quit action focused'
+    'PASS 394 cancel and resume training'
+    'PASS 400 finish on foot without saving'
+    'PASS warning controls'
+    'complete=1'
+)
+Test-YardReport TestWarnings $warnings
+Test-YardReport TestWarnings $warnings -Portuguese
+Test-YardReport TestWarnings $warnings 'rendered warning' -LogicOnly
+Test-YardReport TestWarnings ($warnings -notmatch '^PASS arrival ') 'skiff and reader'
+Test-YardReport TestWarnings ($warnings -notmatch '^fixture preferences refused') 'storage refusal'
+Test-YardReport TestWarnings ($warnings -notmatch '^fixture preferences restored') 'storage refusal'
+Test-YardReport TestWarnings ($warnings -replace '^PASS 234 ', 'FAILED 234 ') 'FAILED 234'
+foreach($frame in 24,108,234,378){
+    Test-YardReport TestWarnings ($warnings -notmatch "^PASS $frame ") "Expected 'PASS $frame "
+}
 Write-Output "PASS $script:Cases synthetic Yard evidence tests"

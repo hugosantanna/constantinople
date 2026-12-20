@@ -1,4 +1,5 @@
 #include "PauseMenu.h"
+#include "Arrival.h"
 #include "ChapterRun.h"
 #include "DistrictMode.h"
 #include "YardJournal.h"
@@ -6,6 +7,105 @@
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "InputKeyEventArgs.h"
+#include "Misc/CommandLine.h"
+
+// Separate silent route. The skiff, pause menu, ledger, crypt and training
+// bout run their usual controls. The chapter checkpoint and storage response
+// are isolated fixtures. Neither fixture opens a visitor's saved game.
+static void RehearseWarnings(ADistrictMode& Mode,APlayerController& PC,float& Clock,bool Dirty)
+{
+    const int32 F=Mode.FilmFrame-1;
+    auto& Notes=Mode.FilmNotes;
+    auto& C=*Mode.Chapter;
+    auto& J=*Mode.Journal;
+    auto* G=Mode.Yard.Get();
+    auto* A=Mode.Arrival.Get();
+    if(!Mode.bFilm||Mode.bInspect||Mode.FilmLength!=402||!Mode.PauseMenu||
+       !C.Preview||!C.State.File.IsEmpty()||!J.File.IsEmpty()||(G&&G->SaveEnabled))
+    {
+        if(!Notes.Contains(TEXT("FAILED")))Notes+=TEXT("FAILED warning profile isolation\n");
+        return;
+    }
+    const bool PT=FParse::Param(FCommandLine::Get(),TEXT("YardPT"));
+    const auto& V=Mode.PauseMenu->View;
+    const bool Open=Mode.PauseMenu->Open;
+    const bool Paused=Open&&Mode.GetWorld()->IsPaused()&&!V.Pad&&V.PT==PT;
+    const bool Street=!Open&&!G&&!A&&!C.Active&&!Mode.GetWorld()->IsPaused();
+    auto Key=[&](int32 At,FKey Button)
+    {
+        if(F==At||F==At+1)
+            PC.InputKey(FInputKeyEventArgs::CreateSimulated(Button,F==At?IE_Pressed:IE_Released,F==At?1.f:0.f));
+    };
+    auto Check=[&](int32 At,bool OK,const TCHAR* What)
+    {
+        if(F==At)Notes+=FString::Printf(TEXT("%s %d %s\n"),OK?TEXT("PASS"):TEXT("FAILED"),F,What);
+    };
+
+    using S=EArrivalStep;
+    Check(0,G&&A&&A->Started&&A->BoatReady&&A->Film&&!A->Existing&&A->Step==S::Voyage&&
+        J.Stage==0&&C.State.Step==0&&!Open&&Mode.bPortuguese==PT,TEXT("isolated morning voyage"));
+    Key(14,EKeys::Escape);
+    if(F==19&&A)Clock=A->Age;
+    Check(24,Paused&&A&&A->Step==S::Voyage&&A->Age==Clock&&V.Page==0&&V.Row==0&&
+        !V.CanLeave&&!V.Chapter&&V.Scene==(PT?TEXT("Porto de Mangana"):TEXT("Mangana Harbour")),
+        TEXT("harbour pause locks street return"));
+    Key(26,EKeys::Up);Key(30,EKeys::Up);
+    Check(34,Paused&&A&&A->Age==Clock&&V.Page==0&&V.Row==2,TEXT("navigation skips locked row"));
+    Key(35,EKeys::Escape);Key(41,EKeys::SpaceBar);
+    Check(48,!Open&&A&&A->ArrivedBySkip&&A->Step==S::Question,TEXT("resume skiff and skip voyage"));
+    Key(50,EKeys::Enter);Key(59,EKeys::Enter);Key(67,EKeys::Enter);
+    Check(80,Street&&Mode.SessionOutfit&&Mode.ArrivalFade<=0.f,TEXT("land with temporary equipment"));
+
+    Key(85,EKeys::Escape);Key(90,EKeys::Down);Key(95,EKeys::Enter);
+    Check(99,Paused&&V.Page==1&&V.Row==0&&V.Mouse==100&&!V.SaveError&&!Dirty,TEXT("normal controls before edit"));
+    Key(100,EKeys::Right);
+    Check(108,Paused&&V.Page==1&&V.Row==0&&V.Mouse==105&&Mode.Preferences.MousePercent==105&&Dirty&&
+        V.SaveError&&Mode.Message==RegiaGuide::ENotice::WriteFailed&&Mode.NoticeSeconds>0,
+        TEXT("read only fixture shows unsaved controls"));
+    Key(113,EKeys::Left);
+    Check(120,Paused&&V.Page==1&&V.Mouse==100&&Mode.Preferences.MousePercent==100&&!V.SaveError&&!Dirty,
+        TEXT("reverting the edit clears the warning"));
+    Key(122,EKeys::Escape);Key(127,EKeys::Escape);
+    if(F==134)
+    {
+        if(Street&&C.State.Step==0&&J.Stage==0)
+        {
+            J.Stage=6;J.Path=1;J.Witness="Anna";J.Meeting="Leontios";J.Method="drill";
+            J.Compose(PT);
+            C.State.Sync(J);
+            C.State.Advance(1);C.State.Advance(2);C.State.Advance(3);
+        }
+        Check(134,Street&&C.State.Step==4&&C.State.Path==1,TEXT("isolated crypt checkpoint"));
+    }
+    Key(138,EKeys::Tab);Key(145,EKeys::Enter);
+    Check(151,C.Active&&C.Under&&C.Talk&&G&&G->ChapterCombat,TEXT("enter crypt from ledger"));
+    Key(153,EKeys::Enter);
+    Check(211,C.Fighting&&G&&G->Phase=="fight",TEXT("crypt fight started"));
+    Key(213,EKeys::Escape);Key(220,EKeys::Up);Key(226,EKeys::Enter);
+    if(F==218&&G)Clock=G->Clock;
+    Check(234,Paused&&V.Page==3&&V.Row==0&&V.CanLeave&&V.Chapter&&C.Under&&C.Fighting&&G&&G->Clock==Clock&&
+        V.Scene==(PT?TEXT("Cripta de Santa Tecla"):TEXT("Saint Thekla’s crypt")),
+        TEXT("crypt quit defaults to cancel"));
+    Key(238,EKeys::Escape);Key(242,EKeys::Up);Key(246,EKeys::Enter);
+    Key(250,EKeys::Right);Key(254,EKeys::Enter);
+    Check(260,Street&&C.State.Step==4,TEXT("return with crypt checkpoint intact"));
+
+    Key(262,EKeys::B);Key(270,EKeys::F);
+    Check(354,G&&G->Page=="arena"&&G->Phase=="fight"&&!C.Active&&!Open,TEXT("live training bout"));
+    Key(356,EKeys::Escape);Key(361,EKeys::Up);Key(366,EKeys::Enter);
+    if(F==360&&G)Clock=G->Clock;
+    Check(370,Paused&&V.Page==3&&V.Row==0&&!V.Chapter&&V.CanLeave,TEXT("training quit defaults to cancel"));
+    Key(371,EKeys::Right);
+    Check(378,Paused&&V.Page==3&&V.Row==1&&!V.Chapter&&V.CanLeave&&G&&G->Clock==Clock&&
+        V.Scene==(PT?TEXT("Pátio de Bronze"):TEXT("The Bronze Yard")),
+        TEXT("training quit action focused"));
+    Key(381,EKeys::Escape);Key(387,EKeys::Escape);
+    Check(394,!Open&&G&&G->Page=="arena"&&G->Clock>Clock,TEXT("cancel and resume training"));
+    Key(395,EKeys::B);
+    Check(400,Street&&C.State.Step==4&&!Dirty&&Mode.bPortuguese==PT&&!PC.bShowMouseCursor,
+        TEXT("finish on foot without saving"));
+    if(F==401&&!Notes.Contains(TEXT("FAILED")))Notes+=TEXT("PASS warning controls\n");
+}
 
 // Runs before the gameplay gate. A stalled paused world must fail, even if
 // the action that opened the first menu was drawn correctly.
@@ -13,6 +113,11 @@ void FRegiaPause::Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerControll
 {
     const int32 F=Mode.FilmFrame-1;
     if(F<0||!Mode.Chapter||!Mode.Journal)return;
+    if(Mode.FilmShot=="TestWarnings")
+    {
+        RehearseWarnings(Mode,PC,StartTime,Dirty);
+        return;
+    }
     auto& Notes=Mode.FilmNotes;
     auto& C=*Mode.Chapter;
     auto& J=*Mode.Journal;

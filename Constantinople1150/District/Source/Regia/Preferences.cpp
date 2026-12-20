@@ -94,7 +94,15 @@ bool ADistrictMode::SavePreferences()
     Page->SetNumberField(TEXT("mousePercent"),Preferences.MousePercent);
     Page->SetBoolField(TEXT("invertMouseY"),Preferences.InvertMouse);
     Page->SetBoolField(TEXT("portuguese"),bPortuguese);
-    if(Store(LocalFile(TEXT("Settings.json")),Page))return true;
+    if(bFilm&&FilmShot=="TestWarnings")
+    {
+        // Read-only in-memory fixture. Reject the changed value. Returning to the
+        // original sensitivity needs no write. Exercise the normal failure notice.
+        const bool Restored=Preferences.MousePercent==FPreferences{}.MousePercent;
+        FilmNotes+=Restored?TEXT("fixture preferences restored\n"):TEXT("fixture preferences refused\n");
+        if(Restored)return true;
+    }
+    else if(Store(LocalFile(TEXT("Settings.json")),Page))return true;
     Notify(ENotice::WriteFailed);
     return false;
 }

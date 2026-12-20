@@ -50,6 +50,9 @@ function Start-Process {
         }
         if($fixture.shot -eq 'TestInterface'){$lines+='PASS interface controls'}
         if($fixture.shot -eq 'TestLoadout'){$lines+='PASS loadout controls'}
+        if($fixture.shot -eq 'TestShowroom'){$lines+='PASS showroom controls'}
+        if($fixture.shot -eq 'TestArchive'){$lines+='PASS archive controls'}
+        if($fixture.shot -eq 'TestReturning'){$lines+='PASS returning controls'}
         if($fixture.shot -eq 'TestSteps'){$lines+='PASS rehearsal controls'}
         $lines | Set-Content -LiteralPath "$out/result.txt" -Encoding UTF8
         if($ArgumentList -notcontains '-nullrhi'){
@@ -121,6 +124,12 @@ try{
         $sparse.request.frames -eq 924 -and $sparse.evidence.images_checked -eq 3) 'Sparse city proof.'
     $armour=Invoke-YardFixture TestLoadout @{Samples='0'}
     Assert-YardRun ($armour.request.frames -eq 768 -and $armour.evidence.images_checked -eq 1) 'One sample at zero.'
+    $showroom=Invoke-YardFixture TestShowroom @{Samples='24_48_96_132_168_216_348_396';Style=$theme}
+    Assert-YardRun ($showroom.request.frames -eq 420 -and $showroom.evidence.images_checked -eq 8) 'Equipment and hunt fixtures.'
+    $archive=Invoke-YardFixture TestArchive @{Samples='24_60_108_144_276_672_708_792_864_1140';Style=$theme}
+    Assert-YardRun ($archive.request.frames -eq 1200 -and $archive.evidence.images_checked -eq 10) 'Archive and retry fixtures.'
+    $returning=Invoke-YardFixture TestReturning @{Samples='14_96_138';Style=$theme}
+    Assert-YardRun ($returning.request.frames -eq 300 -and $returning.evidence.images_checked -eq 3) 'Returning visitor.'
     Assert-YardRun ($armour.evidence.image_sha256.'0' -cmatch '^[a-f0-9]{64}$' -and
         $sparse.evidence.image_sha256.'912' -ceq $armour.evidence.image_sha256.'0') 'Screenshot receipts.'
     $steps='24@4.F10.1_17.F10.1@12.guide.hidden'

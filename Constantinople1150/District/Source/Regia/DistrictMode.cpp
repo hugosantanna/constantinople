@@ -172,6 +172,25 @@ void ADistrictMode::BeginPlay()
             RequestEngineExit(TEXT("Expected an alphanumeric group name"));
             return;
         }
+        if(FilmShot=="TestWarnings")
+        {
+            const TCHAR* Cmd=FCommandLine::Get();
+            FString Profile;
+            const bool HasProfile=FParse::Value(Cmd,TEXT("UserDir="),Profile);
+            FPaths::NormalizeDirectoryName(Profile);
+            FString Saved=FPaths::ProjectSavedDir();
+            FPaths::NormalizeDirectoryName(Saved);
+            if(!FPlatformProperties::RequiresCookedData()||GUsingNullRHI||!FApp::IsUnattended()||bOpenYard||
+               !FParse::Param(Cmd,TEXT("RenderOffscreen"))||!FParse::Param(Cmd,TEXT("NoYardSave"))||
+               FilmLength!=402||FilmSamples.IsEmpty()||Group.IsEmpty()||
+               !HasProfile||FPaths::GetCleanFilename(Profile)!=TEXT("TestWarnings")||
+               FPaths::GetCleanFilename(FPaths::GetPath(Profile))!=Group||
+               !FPaths::IsSamePath(Profile/TEXT("Saved"),Saved))
+            {
+                RequestEngineExit(TEXT("TestWarnings needs an isolated offscreen Yard profile"));
+                return;
+            }
+        }
         FilmFolder=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("DistrictReview/Yard")/Group/Take);
         IFileManager::Get().MakeDirectory(*FilmFolder,true);
     }
@@ -191,7 +210,7 @@ void ADistrictMode::BeginPlay()
     }
     if(!bInspect)
     {
-        LoadPreferences();
+        if(!bFilm||FilmShot!="TestWarnings")LoadPreferences();
         if(FParse::Param(FCommandLine::Get(),TEXT("PT")))bPortuguese=true;
         if(FParse::Param(FCommandLine::Get(),TEXT("EN")))bPortuguese=false;
     }
@@ -460,6 +479,7 @@ void ADistrictMode::Tick(float Dt)
             }
         }
     }
+    const bool PauseTake=bFilm&&(FilmShot=="TestPause"||FilmShot=="TestWarnings");
     if(bInitial)
     {
         Last=V->GetActorLocation();bInitial=false;
@@ -468,7 +488,8 @@ void ADistrictMode::Tick(float Dt)
         PC->SetInputMode(FInputModeGameOnly());
         Intro=Test==TEXT("AreaRun")?0.f:8.f;
         if(!bInspect&&!bFilm)ApplyPreferences(V);
-        const bool StoryTake=bFilm&&(FilmShot=="TestCampaign"||FilmShot=="TheBell"||FilmShot=="TestChapter"||FilmShot=="Valley"||FilmShot=="TestPause"||FilmShot=="TestInterface"||FilmShot=="TestSteps");
+        const bool StoryTake=bFilm&&(FilmShot=="TestCampaign"||FilmShot=="TheBell"||FilmShot=="TestChapter"||FilmShot=="Valley"||
+            PauseTake||FilmShot=="TestInterface"||FilmShot=="TestSteps"||FilmShot=="TestArchive");
         const bool PreviewChapter=!bInspect&&!bFilm&&FParse::Param(FCommandLine::Get(),TEXT("ChapterOne"));
         if(StoryTake)bPortuguese=FParse::Param(FCommandLine::Get(),TEXT("YardPT"));
         if(!bInspect&&(!bFilm||StoryTake||FilmShot=="Landfall"||FilmShot=="TestArrival"||FilmShot=="TestReturning"||FilmShot=="TestVisit"||FilmShot=="TestGalata"||FilmShot=="TestHunt"||
@@ -486,7 +507,7 @@ void ADistrictMode::Tick(float Dt)
         if(Test==TEXT("HouseHours")&&!CheckStreetClock()){Finish(false,TEXT("House clock validation failed"));return;}
         if(Test==TEXT("LightDesk")&&!TestStudy()){Finish(false,TEXT("Study validation failed"));return;}
         if(bBookmarkTest&&!TestPreferences(V)){Finish(false,TEXT("Settings validation failed"));return;}
-        if(!bInspect&&(!bFilm||FilmShot=="TestPause"))PauseMenu=MakeShared<FRegiaPause>();
+        if(!bInspect&&(!bFilm||PauseTake))PauseMenu=MakeShared<FRegiaPause>();
         if(!PreviewChapter)PrepareArrival();
         UE_LOG(LogTemp,Display,TEXT("REGIA visitor at %s"),*Last.ToString());
     }
@@ -498,7 +519,7 @@ void ADistrictMode::Tick(float Dt)
     }
     if(PauseMenu&&!Conversation)
     {
-        if(bFilm&&FilmShot=="TestPause")
+        if(PauseTake)
         {
             if(RecordYard(V,PC,Dt))return;
             PauseMenu->Rehearse(*this,*V,*PC);
@@ -559,7 +580,7 @@ void ADistrictMode::Tick(float Dt)
     Last=Here;
     if(Journal&&Journal->Stage==6&&!Journal->Trace.IsValid()&&Pedestrians.IsValid())
         Journal->Place(*Pedestrians.Get());
-    if(bFilm&&FilmShot!="TestPause"&&RecordYard(V,PC,Dt))return;
+    if(bFilm&&!PauseTake&&RecordYard(V,PC,Dt))return;
     if(Conversation)
     {
         if(!bInBackground)Converse(*V,*PC,Dt);
@@ -574,7 +595,7 @@ void ADistrictMode::Tick(float Dt)
         {
             const bool Handled=Chapter->Tick(*this,*V,*PC,Dt,FreeHands&&!bPhotograph);
             if(bFilm&&FilmShot=="TestCampaign")RegiaCampaign::FilmAudio(*this);
-            else if(bFilm&&FilmShot!="TestPause"&&FilmShot!="TestInterface"&&FilmShot!="TestSteps")Chapter->FilmAudio(*this);
+            else if(bFilm&&!PauseTake&&FilmShot!="TestInterface"&&FilmShot!="TestSteps"&&FilmShot!="TestArchive")Chapter->FilmAudio(*this);
             if(Handled)return;
         }
         if(Journal&&!Yard&&!bInBackground)

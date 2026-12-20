@@ -35,6 +35,7 @@ struct FYardMenu
 private:
     friend struct RegiaYardUI::FPanel;
     friend struct FLoadoutProbe;
+    friend struct FShowroomProbe;
     struct FTarget
     {
         FName Op,Id;
