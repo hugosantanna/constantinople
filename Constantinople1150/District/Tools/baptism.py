@@ -124,6 +124,11 @@ def reveal(p,y,z,r,soffit,trim='Verde',stone='Pavonazzetto',phase=0):
         v=(j+1)*18
         f=a.sub(a=v-90).sub(0,r-.004,0,180)
         f.box('Black',0,.001,.675,.017,.027,z-1.011,.002,c=.747)
+# All four triple lights keep the same spring line. Only the two faces
+# over the sloping roofs need higher sills. Order follows the local frames.
+FONT_SILLS=(6.274,6.866,6.274,6.866)
+FONT_SPRING=7.718
+
 def baptism_room():
     font()
     x,y=-29.182,50.803
@@ -194,11 +199,18 @@ def baptism_room():
             blind_arch(a,0,R+3.041,1.811,2.676,2.97,'RedBrick','Battered',2,True)
             a.box('OldBrick',0,R+1.513,5.754,5.482,2.989,.403,.009,c=.833)
             a.box('Cream',0,R+1.553,6.063,5.827,3.168,.213,.019,c=.949)
-            tiled_slope(a,'Lead',0,R+1.736,6.092,3.378,6.252,.577)
-            f.box('Ivory',0,.0,5.622,W+.108,d,.724,.009,c=.872)
+            # The lead over the rectangular apse dies into masonry below
+            # the sill. Its old high edge ran more than a metre into the bay.
+            rear,lip=D-.052,R+3.425
+            tiled_slope(a,'Lead',0,(rear+lip)*.5,6.092,lip-rear,6.295,.242)
+            a.box('Cream',0,D+.159,6.204,5.803,.456,.211,.009,c=.887)
+            f.box('Ivory',0,0,5.622,W+.108,d,.618,.009,c=.872)
         for s in [-1,1]:
-            f.box('PaleBrick',s*(W*.25+.871),0,6.187,W*.5-1.662,d,3.218,.01,c=.914)
-        real_window(f,3.478,d,6.19,1.528,.579,3,'PaleBrick','Chalk',9.459,dense=True)
+            f.box('PaleBrick',s*(W*.25+.863),0,6.213,W*.5-1.726,d-.014,3.192,.01,c=.914)
+        sill=FONT_SILLS[i]
+        if i in (1,3):
+            f.box('PaleBrick',0,0,6.217,3.482,d-.006,sill-6.244,c=.906)
+        real_window(f,3.478,d,sill,FONT_SPRING-sill,.579,3,'PaleBrick','Chalk',9.459,dense=True)
         # Exterior pilasters, brick bands and white sill relief.
         for s in [-1,1]:
             u=(D+W*.5)*.5*s
@@ -208,9 +220,12 @@ def baptism_room():
             a.box('OldBrick',s*(D-.286),D+.063,.132,.604,.251,9.112,.017,c=.856)
             blind_arch(a,4.411*s,D+.147,1.512,1.911,3.391,'RedBrick','Battered')
             rosette(a,4.411*s,D+.198,3.392,.426,'Verde','Chalk')
-            # The inferred NE porch roof meets this solid corner. Leave
-            # the concealed area in brick. Preserve all true apertures.
-            if (i,s)!=(3,1):
+            # Keep decorative arches out of the north loft and the NE
+            # corner where the return roof meets the brick. Shorter twins
+            # stand on the exposed wall above the western lead.
+            if i==1:
+                blind_arch(a,4.421*s,D+.126,6.946,1.507,1.301,'RedBrick','Dark',2,True)
+            elif i==0 or (i==3 and s==-1):
                 blind_arch(a,4.421*s,D+.126,6.113,1.507,1.952,'RedBrick','Dark',2,True)
         decorated_rim(a.sub(y=D),2*D+.176,8.769,1.112)
         p.mesh.flush()
@@ -259,7 +274,8 @@ def porches():
     p,q=point_pair('PorchesOfOctagon',x,y,-.009)
     # Western narthex. Three bays lead off the long walk from the square.
     a,b=inset(p,q,-10.565,0,.013,90)
-    long_arcade(a,b,3,4.784,3.556,.248,3.086,'OldArcade','Lodge',None,None,arches=True,m=2)
+    long_arcade(a,b,3,4.784,3.556,.248,3.086,'OldArcade','Lodge',None,None,
+                arches=True,m=2,lamp_top=5.357)
     for i in [-1,0,1]:
         dx=4.784*i
         vault(a.sub(dx,-1.49),4.803,3.092,3.612,2.174,'Milk','Giallo',16)
@@ -271,11 +287,13 @@ def porches():
         a.box('PaleBrick',s*7.708,-.078,-.351,.411,.791,4.362,.024,c=.857)
         b.box('Collision',s*7.708,-.078,-.351,.411,.791,3.972)
         blind_arch(a.sub(s*7.521,-1.417,0,-90*s),0,0,4.173,1.78,1.412,'RedBrick','Dark',2,True)
-    a.box('Cedar',0,-1.32,6.084,15.309,4.006,.249,.014,c=.864,grain=1)
-    tiled_slope(a,'TileShade',0,-1.348,15.711,4.286,6.319,.982)
+    # A low lead roof clears the arcade springers and the projecting
+    # marble shelf of the western lights. The hanger ends inside the vault.
+    a.box('Cedar',0,-1.176,6.084,15.309,3.577,.299,.014,c=.864,grain=1)
+    tiled_slope(a,'Lead',0,-1.117,15.711,3.824,6.491,.129)
     a.slab('MarbleCut',0,-1.352,.004,15.436,3.708,.166,.014,c=.842)
     b.slab('Collision',0,-1.349,.004,15.436,3.712,.177)
-    # North porch with a vaulted lower room, open screen and a closed upper
+    # North porch with a vaulted lower room and an inaccessible upper
     # storey. Hold the screen short of the two door swings.
     a,b=inset(p,q,0,-10.592,.0,180.)
     for s in [-1,1]:
@@ -314,9 +332,24 @@ def porches():
         a.voussoirs('MarbleCut',s*5.241,.311,3.693,1.743,.277,.319,21,'Giallo',4)
     a.slab('Proconnesian',0,-1.268,.004,15.206,4.051,.216,.017,c=.857)
     b.slab('Collision',0,-1.268,.004,15.206,4.051,.29)
-    a.box('OldBrick',0,-1.182,5.126,15.181,3.326,4.068,.013,c=.872)
-    for i in [-1,0,1]:
-        blind_arch(a,i*4.432,.579,6.061,3.182,2.431,'RedBrick','WindowLight2',3,True)
+    # Retain the upper facade and three triples. A single solid block
+    # previously buried the back of the north windows and cut the soffit.
+    # Provide a floor above the barrel vault, end walls and a pierced front.
+    a.box('OldBrick',0,-1.293,5.394,15.181,3.536,.752,.013,c=.872)
+    a.box('OldBrick',0,.128,5.126,15.173,.706,1.006,.011,c=.899)
+    for side in (-1,1):
+        # In this rotated frame the east wall is on the negative side.
+        # House the hip of the adjoining porch without shifting the facade.
+        thickness=.714 if side<0 else .624
+        a.box('OldBrick',side*(7.59-thickness*.5),-1.589,6.112,
+              thickness,2.951,3.201,.01,c=.872)
+        for offset,width in ((2.29,1.132),(6.803,1.591)):
+            a.box('OldBrick',side*offset,.068,6.119,width,.85,3.194,.011,c=.89)
+    for i in (-1,0,1):
+        # Align the two central screens on the north axis.
+        width,rise=(3.182,.53) if i else (3.478,.579)
+        real_window(a.sub(i*4.432,.068),width,.862,FONT_SILLS[2],FONT_SPRING-FONT_SILLS[2],
+                    rise,3,'OldBrick','Proconnesian',9.313,border='RedBrick',dense=True)
     for s in [-1,1]:
         blind_arch(a.sub(s*7.584,-1.102,0,-s*90),0,0,6.079,2.066,2.457,'OldBrick','Dark',2,True)
     bands(a,15.292,5.179,.567,.473,1.321)

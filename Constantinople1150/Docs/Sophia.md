@@ -30,6 +30,16 @@ After the main openings were clear, matching Unreal views and closer geometry ch
 
 The repeatable check casts 111,348 rays through seven large grilles from both sides, including the joint with the arch. It also checks 6,480 samples at the twelve outlets, first on the corner meshes, then with the adjoining roofs in place. The outlet check covers materials and placement. Water flow through the outlets is untested.
 
+## Southwest baptistery
+
+The square shell, octagonal interior, rectangular east apse, two-storey north porch and the adjoining return draw on [Dark and Kostenec, fig. 4 and their porch survey](https://www.byzantium.ac.uk/wp-content/uploads/2018/06/BBBS-2011.pdf#page=64) (**A/B** for the surviving plan). The authors distinguish this building from the Great Baptistery north of the church. They describe the upper porch as inaccessible. Its exact appearance and use in 1150 are uncertain.
+
+The arrangement of the openings and the low lead roofs are a reconstruction (**D/E**). The model keeps the northern storey closed to visitors. Its shell admits light from nine openings across the court frontage, with the central three aligned to the inner grilles. Two earlier decorative recesses now lie inside the loft and have been omitted.
+
+The two sets of three lights looking over the apse and western narthex have raised sills with the original arch heads. The north and south triples retain taller openings. This leaves room for the lead and the marble shelves without moving the font, porch columns or either doorway. The west lamp hangs from the vault. The return roof seats inside the east wall of the loft.
+
+The check traces both directions through the four inner triples and the nine front lights, checks 42 marble uprights and tests the roof edges at the west wall and the loft. A projected view through a deep reveal can still show the side of a stone frame.
+
 ## Shadow check
 
 On the first approach above the northeast aisle in Unreal 5.9, dark polygons could persist on the lead domes and the barrel roof between them. It disappeared after moving the camera far away. With the same map and fixed sun, enabling Nanite detail-change invalidation cleared the patches at all four sampled points on the first capture. The project refreshes up to 128 flagged virtual shadow pages per frame as finer geometry arrives.

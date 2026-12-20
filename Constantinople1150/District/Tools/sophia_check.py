@@ -30,10 +30,9 @@ def field(width,straight,rise,margin=.143,pitch=.025):
 
 
 class Survey:
-    def __init__(self,world,folder):
+    def __init__(self,world,folder,bounds=((-57.,-38.,2.),(51.,38.,61.))):
         self.folder=folder
-        self.scene=sight.Probe(manifest=world,folder=folder,
-                               bounds=((-57.,-38.,2.),(51.,38.,61.)))
+        self.scene=sight.Probe(manifest=world,folder=folder,bounds=bounds)
         self.report=Counter()
         self.errors=[]
 
@@ -348,6 +347,62 @@ def exterior(test):
         check('West haunch',-.051,.051,27.162,27.217,-41.,side*6.257,1.,0.,depth=4.)
 
 
+def baptistery(house,world):
+    """Trace the southwest octagon and the upper porch as one assembly."""
+    # This outbuilding is beyond the church probe's southern limit.
+    test=Survey(world,house.folder,bounds=((-41.,39.,5.),(-17.,62.,10.)))
+    base=np.array([-29.182,50.803,-.009])
+    up=np.array([0.,0.,1.])
+
+    def triple(label,axis,offset,start,end,width,sill,rise,carrier,screen):
+        normal=np.array([*axis,0.])
+        side=np.array([normal[1],-normal[0],0.])
+        point=base+side*offset+start*normal
+        step=width/3
+        # Three middle cells of each light. Leave space beside the capitals.
+        straight=7.718-sill
+        rows=round((straight+rise)/.229)
+        spacing=(straight+rise)/rows
+        x,z,i,j,b=np.meshgrid(np.linspace(-.036,.036,5),np.linspace(-.033,.033,5),
+                              np.arange(-1,2),np.arange(-1,2),np.arange(rows))
+        u=i*step+j*step/5+x
+        v=(b+.5)*spacing+z
+        inside=((j*step/5)/(.5*step-.133))**2+(np.maximum(0.,v-straight)/(rise-.15))**2<1.
+        pts=point+u[inside,None]*side+(sill+v[inside,None])*up
+        test.clear(label,pts,normal,end-start)
+        test.clear(label,pts+(end-start)*normal,-normal,end-start)
+        # Missing windows must also fail. Check two uprights in every light.
+        offsets=step*(np.arange(-1.,2.)[:,None]+np.array([-.1,.1])).reshape(-1,1)
+        bars=point+offsets*side+(sill+.5*spacing)*up
+        distance,ids=test.scene.cast(bars,normal)
+        bad=(np.abs(distance+start-screen)>.06)|(test.scene.names[ids]!=carrier)
+        test.report['Font uprights']+=len(distance)
+        if bad.any():test.errors.append((label,'missing or buried uprights',int(bad.sum())))
+
+    for label,axis,sill in (('South',(0,1),6.274),('West',(-1,0),6.866),
+                            ('North',(0,-1),6.274),('East',(1,0),6.866)):
+        # On the north, continue through the second screen to the courtyard.
+        triple('Font '+label,axis,0.,5.98,11.37 if label=='North' else 10.98,
+               3.478,sill,.579,'SouthOctagon',7.387)
+    for j in (-1,0,1):
+        triple('Porch screen',(0,-1),j*4.432,8.23,11.37,
+               3.182 if j else 3.478,6.274,.53 if j else .579,'PorchesOfOctagon',10.916)
+    # The hip of the attached porch must terminate inside the east wall.
+    y,z=np.mgrid[42.535:43.055:.005,7.31:7.695:.005].reshape(2,-1)
+    pts=np.column_stack((np.full_like(y,-23.182),y,z))
+    d,ids=test.scene.cast(pts,(1.,0.,0.))
+    bad=(d<.79)|(d>.99)|(test.scene.names[ids]!='PorchesOfOctagon')
+    test.report['Porch end wall']+=len(pts)
+    if bad.any():test.errors.append(('Porch end wall',int(bad.sum()),'exposed roof or missing brick'))
+    # Both ornamental pairs on the west return sit clear of the lead.
+    for sign in (-1,1):
+        y,z=np.mgrid[3.432:5.41:.016,6.642:6.69:.006].reshape(2,-1)
+        test.clear('West flashing',base+np.column_stack((-np.full_like(y,8.55),sign*y,z)),
+                   (1.,0.,0.),.875)
+    house.report.update(test.report)
+    house.errors.extend(test.errors)
+
+
 def main():
     options=argparse.ArgumentParser(description=__doc__)
     options.add_argument('--campaign',action='store_true')
@@ -366,6 +421,7 @@ def main():
     turret_slits(test)
     roof_drains(test)
     exterior(test)
+    baptistery(test,world)
     for key,count in test.report.items():print(f'{key:22s} {count:8,d} rays')
     assert not test.errors,test.errors
     print(f'{sum(test.report.values()):,d} clear checks on the exported church.')
