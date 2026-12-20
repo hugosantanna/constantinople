@@ -99,7 +99,9 @@ def terrace(p,q):
     low_wall(p,q,-88.,-30.92,61.302,h=.94)
     low_wall(p.sub(-31.19,0,0,90),q.sub(-31.19,0,0,90),57.98,61.3,0.)
     low_wall(p.sub(-88.17,0,0,90),q.sub(-88.17,0,0,90),61.31,113.9,0.)
-    low_wall(p,q,-109.79,-87.94,113.68)
+    # Keep the approach at grade with the open stable court.
+    low_wall(p,q,-109.79,-108.28,113.68)
+    low_wall(p,q,-94.11,-87.94,113.68)
     low_wall(p,q,-127.36,-116.47,113.68)
     low_wall(p.sub(-127.,0,0,90),q.sub(-127.,0,0,90),86.,113.62,0.)
     low_wall(p,q,-127.33,-115.4,85.74)
