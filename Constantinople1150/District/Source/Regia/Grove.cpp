@@ -209,7 +209,9 @@ void ADistrictMode::StepGrove(float Delta,const FVector& Eye)
                 else
                 {
                     const FVector At=P.Origin.TransformPosition(FVector(0.,0.,-151.*Shut));
-                    if(!Part->GetActorLocation().Equals(At,.01))
+                    // The eased final step can be less than .01 cm. Let the
+                    // weight settle against the spindle and the bottom stop.
+                    if(!Part->GetActorLocation().Equals(At,.0001))
                         Part->SetActorLocation(At,false,nullptr,ETeleportType::TeleportPhysics);
                 }
                 continue;

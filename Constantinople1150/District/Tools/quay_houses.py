@@ -81,6 +81,27 @@ def balcony(p,q,b,w,finish,gallery=False,landing=False):
                 herb(h.sub(.503*j,-.232,-.995,63.*j,k=.67))
 
 
+def finishes(lot):
+    lower,upper,foot,roof,paint=FACES[lot.finish]
+    if lot.key=='Scales':
+        upper='ShellWash'
+    if lot.key=='Fleece':
+        upper='PaleBrick'
+    return lower,upper,foot,roof,paint
+
+
+def eaves(lot):
+    return LEVEL*lot.levels+(.148,.045,.27,.17,.26,.36)[lot.finish]
+
+
+def rise_of(lot):
+    return (lot.width if lot.shape=='end' else lot.depth)*(.201+.011*lot.finish)
+
+
+def ridge(lot):
+    return lot.z+eaves(lot)+rise_of(lot)
+
+
 def roof(p,q,b,lot,h):
     """Tiled planes share gutter spacing with the existing domestic roofs."""
     k=lot.finish
@@ -96,7 +117,7 @@ def roof(p,q,b,lot,h):
     a,b0,c,d=(-w,back,h),(w,back,h),(w,front,h),(-w,front,h)
     gable=lot.shape=='end'
     hip=lot.shape in ('gallery','bay')
-    rise=(width if gable else depth)*(.201+.011*k)
+    rise=rise_of(lot)
     z=h+rise
     if gable:
         l,r=(0.,back,z),(0.,front,z)
@@ -124,6 +145,18 @@ def roof(p,q,b,lot,h):
                 p.sub(s*(w-.11),mid,0.,90.).profile(FACES[k][1],[
                     (back-mid,h-.14),(front-mid,h-.14),(front-mid,h),
                     (0.,z),(back-mid,h)],0.,.219,.78)
+                # A shadow along the verge, an attic vent with dark backing,
+                # and the pair of short braces under the tie beam.
+                face=p.sub(s*(w+.007),mid,h,-90.*s)
+                limb=(front-back)*.5
+                face.box(WOOD,0.,0.,-.097,2*limb+.10,.142,.182,.01,c=.797,grain=1)
+                for j in (-1.,1.):
+                    face.beam('Cedar',(j*(limb+.024),0.,-.028),
+                              (0.,0.,rise-.033),.117,.145,c=.77)
+                    face.beam(WOOD,(j*limb*.65,0.,.038),(j*.283,.01,rise*.811),.072,.072,c=.68)
+                face.box('Char',0.,.02,rise*.208,.583,.054,rise*.474,c=.492)
+                for j in range(4):
+                    face.box(WOOD,0.,.073,rise*(.208+.141*j),.661,.089,.053,c=.781,grain=1)
     for pts in planes:
         slope(p,q,b,tile,pts)
     p.slab('Panel',0,mid,h-.073,2*w,front-back,.10,c=.55)
@@ -170,7 +203,7 @@ def sash(p,q,b,k,x,sill,w,h,key,number=0):
 
 def frontage(p,q,b,lot,i,base,top):
     k=lot.finish
-    wall,upper,foot,_,paint=FACES[k]
+    wall,upper,foot,_,paint=finishes(lot)
     w=lot.width
     h=top-base
     tint=(.828 if i==0 else .962)
@@ -203,6 +236,11 @@ def frontage(p,q,b,lot,i,base,top):
             sill=base+(.895 if lot.shape=='gallery' else .981)
             span(start,x-.5*ww,base,top)
             opening(x-.5*ww,x+.5*ww,sill,ht,kind,j)
+            # Small amber pools in occupied upper rooms. The house
+            # lighting channel goes dark after the evening interval.
+            if (lot.key,i,j) in (('Fleece',1,0),('Scales',2,1),('Loom',1,2),
+                                 ('Lantern',1,1),('Canvas',1,1),('Lodging',1,0)):
+                sw.lamp(p.pt(x+.103,-.111,sill+.313),'HouseLamp',17,192,2100)
             span(x+.5*ww,end,base,top)
         if lot.shape=='gallery' and i==1:
             balcony(p.sub(z=base),q.sub(z=base),b.sub(z=base),w,k,True)
@@ -271,7 +309,7 @@ def frontage(p,q,b,lot,i,base,top):
         opening(x-.61,x+.61,1.05,.972,'moving',j)
         span(x+.61,end,base,top)
 
-def return_wall(p,q,b,x,y,turn,length,h,coat,plinth,trim,levels,show):
+def return_wall(p,q,b,x,y,turn,length,h,coat,plinth,trim,levels,obstruction):
     f=p.sub(x,y,0.,turn)
     r=q.sub(x,y,0.,turn)
     s=b.sub(x,y,0.,turn)
@@ -280,13 +318,22 @@ def return_wall(p,q,b,x,y,turn,length,h,coat,plinth,trim,levels,show):
     s.box('Collision',0.,-.147,-2.65,length,.295,h+2.65)
     for i in range(1,levels):
         f.box(WOOD,0,-.045,i*LEVEL-.111,length,.131,.144,c=.791,grain=1)
-    # The high returns are visible down the hill. Use a projecting timber
-    # cage above the cellar vents rather than blind end walls.
-    if not show:return
+    # Keep an attached party wall blind up to the smaller house's ridge.
+    # Above it the higher house can get light from the side.
+    if obstruction>=h:return
+    if levels>1:
+        base=max(.46,obstruction+.077)
+        if h-base>.75:
+            for sign in (-1.,1.):
+                x=(length*.5-.061)*sign
+                f.box(WOOD,x,.039,base,.118,.104,h-base,.008,c=.813,grain=3)
+                f.beam(WOOD,(x,.037,h-.703),(x-sign*.657,.037,h-.088),.102,.104,.76)
+            f.box(WOOD,0.,.027,h-.133,length,.17,.144,.009,c=.707,grain=1)
     for sign in (-1,1):
         xx=sign*length*.269
         for j in range(levels):
             height=j*LEVEL+(1.439 if j==0 else .97)
+            if height-.22<obstruction:continue
             ww,hh=(.687,.606) if not j else (.947,1.137)
             f.box('Char',xx,.017,height,ww,.072,hh,c=(52,47,42))
             r.box('Limestone' if not j else WOOD,xx,.064,height-.14,ww+.264,.323,.141,.011,c=.766)
@@ -303,14 +350,14 @@ def return_wall(p,q,b,x,y,turn,length,h,coat,plinth,trim,levels,show):
                     g.box('Iron',.213,.047,hz,.432,.022,.036,c=.721)
 
 
-def build(p,q,b,lot,exposed):
+def build(p,q,b,lot,roofs):
     k=lot.finish
-    low,upper,foot,tile,paint=FACES[k]
+    low,upper,foot,tile,paint=finishes(lot)
     p,q,b=(lot.frame(f.mesh) for f in (p,q,b))
     w,d=lot.width,lot.depth
     special=lot.opening=='passage'
     store=lot.opening in ('room','home')
-    h=LEVEL*lot.levels+(.148,.045,.27,.17,.26,.36)[k]
+    h=eaves(lot)
     # Brick piers and stone cellar. Keep the opening above a solid sill
     # independent of this subgrade foundation. No invisible rear exits.
     if special:
@@ -343,11 +390,11 @@ def build(p,q,b,lot,exposed):
                 b.box('Collision',x,-.161,-.754,swidth,.322,1.294)
         # The back and party walls sit inside their respective parcel,
         # including at the stair. Their inner faces line a real room.
-        return_wall(p,q,b,0.,-d,180.,w-.006,h,upper,foot,paint,lot.levels,True)
+        return_wall(p,q,b,0.,-d,180.,w-.006,h,upper,foot,paint,lot.levels,0.)
         for s in (-1,1):
             active=-lot.side*s
             return_wall(p,q,b,s*(w*.5-.009),-.5*d,-90.*s,d-.043,h,
-                        upper if lot.levels>1 else low,foot,paint,lot.levels,active in exposed)
+                        upper if lot.levels>1 else low,foot,paint,lot.levels,roofs[active])
         if lot.opening in ('counter','court','house'):
             b.box('Collision',0.,-1.854,-.113,w-.18,.24,3.368)
     # The lower storey carries a different use and frame to the rooms above.
