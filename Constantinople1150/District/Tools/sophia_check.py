@@ -352,6 +352,17 @@ def apse_return(test):
         test.weather('Apse fillets',pts,np.array([1.,0.,0.]),('Black',),1.50,required=True)
 
 
+def tympanum_return(test):
+    # Across both ends of both window banks, from the gold arch to the
+    # face of the tympanum. The two projecting stone sills cross the trim.
+    y,z=np.mgrid[16.638:16.913:.007,23.464:34.732:.026].reshape(2,-1)
+    for side in (-1,1):
+        for end in (-1,1):
+            pts=np.column_stack((np.full_like(y,end*10.98),side*y,z))
+            test.weather('Tympanum returns',pts,np.array([end,0.,0.]),
+                         ('PaleBrick','OldBrick','RedBrick'),.21)
+
+
 def exterior(test):
     lining=('GoldVault','End_EndGold','RedSmalt','BlueSmalt','Smalt')
     def face(lo,hi,z0,z1,x,y,dx,dy):
@@ -445,6 +456,7 @@ def main():
     turret_slits(test)
     roof_drains(test)
     apse_return(test)
+    tympanum_return(test)
     exterior(test)
     baptistery(test,world)
     for key,count in test.report.items():print(f'{key:22s} {count:8,d} rays')
