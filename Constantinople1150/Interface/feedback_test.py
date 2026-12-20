@@ -29,6 +29,52 @@ class FeedbackTest(unittest.TestCase):
     def run_notes(self, *notes):
         return feedback.consolidate(self.review, [export(*notes)], {"kit": LOCAL})["worklist"]
 
+    def test_areas_belong_to_individual_reports(self):
+        left = dict(BASE, region=dict(x=0, y=.25, w=.5, h=.75))
+        right = dict(BASE, region=dict(x=.5, y=.25, w=.5, h=.75))
+        item, = self.run_notes(right, left, BASE, right)
+        self.assertEqual(item["reports"], [dict(when=BASE["when"], vote=BASE["vote"], note=BASE["note"], **extra)
+                                           for extra in ({}, {"region": left["region"]}, {"region": right["region"]})])
+        self.assertEqual(item["action"], "fix")
+        conflict, = self.run_notes(left, dict(right, vote="good"))
+        self.assertTrue(conflict["conflict"])
+        self.assertEqual(conflict["action"], "resolve")
+        stale, = self.run_notes(dict(right, image="3" * 64, vote="", note=""))
+        self.assertEqual(stale["status"], "stale")
+        self.assertEqual(stale["reports"][0]["region"], right["region"])
+
+    def test_reject_invalid_areas(self):
+        full = dict(x=0, y=0, w=1, h=1)
+        self.assertEqual(self.run_notes(dict(BASE, region=full))[0]["reports"][0]["region"], full)
+        for bad in [None, {}, [], "x", dict(full, x=True), dict(full, y="0"), dict(full, w=0),
+                    dict(full, h=0), dict(full, w=-.01), dict(full, y=-.01), dict(full, h=float("nan")),
+                    dict(full, x=.001), dict(full, y=.01), dict(full, w=float("inf")), dict(full, image="secret")]:
+            with self.subTest(bad=bad), self.assertRaises(feedback.Invalid):
+                self.run_notes(dict(BASE, region=bad))
+        for marker in ("manual", "missing"):
+            with self.assertRaises(feedback.Invalid):
+                self.run_notes(dict(BASE, image=marker, region=full))
+
+    def test_area_only_review_and_plain_text(self):
+        area = dict(x=.25, y=.125, w=.125, h=.5)
+        item, = self.run_notes(dict(BASE, region=area, note="", vote=""))
+        self.assertEqual(item["action"], "review")
+        out = StringIO()
+        with redirect_stdout(out):
+            feedback.show(dict(summary={}, worklist=[item]))
+        self.assertIn("x=0.25 y=0.125 w=0.125 h=0.5", out.getvalue())
+
+    def test_separate_angle_reviews_even_if_two_views_look_identical(self):
+        self.row["piece"] = dict(id="kite")
+        self.row["views"]["regia/en/180"] = self.row["views"]["regia/en"]
+        front, reverse = self.run_notes(BASE, dict(BASE, angle=180, vote="good"))
+        self.assertEqual((front["angle"], front["action"], front["conflict"]), (0, "fix", False))
+        self.assertEqual((reverse["angle"], reverse["action"], reverse["conflict"]), (180, "approved", False))
+        with self.assertRaises(feedback.Invalid):
+            self.run_notes(dict(BASE, angle=45))
+        del self.row["piece"]
+        self.assertEqual(self.run_notes(dict(BASE, angle=180))[0]["status"], "unknown")
+
     def test_conflicts_duplicates_and_stable_order(self):
         a = export(BASE, dict(BASE, vote="good"))
         b = export(dict(BASE, when="2026-12-20T01:16:00.000Z"), dict(BASE, vote="", note="Observe."))

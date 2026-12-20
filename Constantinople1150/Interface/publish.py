@@ -10,7 +10,7 @@ import subprocess
 import webbrowser
 import zipfile
 
-from catalogue import HERE, ROOT, DISTRICT, WORK, LANGS, require, save, digest, read
+from catalogue import HERE, ROOT, DISTRICT, WORK, LANGS, require, save, digest, read, exposures
 from rehearsal import safe_name, safe_path, TAKES, collect
 import artwork
 
@@ -65,16 +65,20 @@ def build(args, system, rows, variants):
                 view = variant + "/" + locale
                 coverage.setdefault(view, 0)
                 stop = row.get("stop")
-                location = (stop["route"], stop[locale]) if stop else (row["shot"], row["frame"])
-                item = images.get((variant, locale, *location))
-                if not item:
-                    continue
-                _, original, key, receipt = item
-                asset = "media/" + key + suffix
-                row["views"][view] = {k: receipt[k] for k in ("commit", "binary", "proof", "captured", "group")}
-                row["views"][view].update(file=asset, png=key)
-                selected[asset] = original
-                coverage[view] += 1
+                complete = True
+                for angle, frame in exposures(row):
+                    location = (stop["route"], stop[locale]) if stop else (row["shot"], frame)
+                    item = images.get((variant, locale, *location))
+                    if not item:
+                        complete = False
+                        continue
+                    name = view + ("/" + str(angle) if angle else "")
+                    _, original, key, receipt = item
+                    asset = "media/" + key + suffix
+                    row["views"][name] = {k: receipt[k] for k in ("commit", "binary", "proof", "captured", "group")}
+                    row["views"][name].update(file=asset, png=key)
+                    selected[asset] = original
+                coverage[view] += int(complete)
     expected = sum(1 for r in rows if r["shot"] or r.get("stop"))
     if args.strict or getattr(args, "require_all", False):
         required = variants if getattr(args, "require_all", False) else ["regia"]
@@ -93,6 +97,10 @@ def build(args, system, rows, variants):
                    for name, orig in selected.items()}
         verified = {name: future.result() for name, future in futures.items()}
     save(cache, verified)
+    for row in rows:
+        for view in row["views"].values():
+            # Native PNG and portable WebP are separate evidence. Keep both digests.
+            view["media_sha256"] = verified[view["file"]]
     files = set(selected)
     context = None
     if getattr(args, "source", False):
@@ -112,7 +120,7 @@ def build(args, system, rows, variants):
         name = page_info["file"]
         output = safe_path(destination, name)
         output.parent.mkdir(exist_ok=True)
-        source = safe_path(DISTRICT, "Art", "Guide", page_info["id"] + ".png")
+        source = safe_path(DISTRICT, page_info["source"])
         require(transcode(source, output, None) == page_info["sha256"], "Artwork changed while exporting")
         files.add(name)
     base = DISTRICT / "Art/Reference/Fonts"
@@ -133,8 +141,8 @@ def build(args, system, rows, variants):
             "format": "WebP preview" if encoder else "Original PNG"}
     template = HERE / "Viewer"
     html = (template / "index.html").read_text("utf-8")
-    css = "\n".join((template / file).read_text("utf-8") for file in ("review.css", "palette.css"))
-    js = "\n".join((template / file).read_text("utf-8") for file in ("palette.js", "review.js"))
+    css = "\n".join((template / file).read_text("utf-8") for file in ("review.css", "palette.css", "region.css"))
+    js = "\n".join((template / file).read_text("utf-8") for file in ("palette.js", "region.js", "review.js"))
     html = (html.replace("/* REVIEW_CSS */", css)
             .replace("/* REVIEW_JS */", js)
             .replace("<!-- REVIEW_DATA -->", embed(data)))

@@ -213,6 +213,18 @@ summary{cursor:pointer;color:var(--paper);font-size:16px;font-weight:550}
 @media(max-width:580px){#tabs{gap:0;justify-content:space-between}#tabs a{font-size:14px;gap:4px}#count{min-width:18px}}
 .systemhead .primary{padding:10px 18px;min-height:48px;display:inline-flex;align-items:center;gap:10px}
 .systemhead .primary svg{height:18px}.return-system{display:inline-block;margin-bottom:23px}
+/* Equipment slots and the native gallery's quarter turns. */
+#slots{display:flex;gap:6px;flex-wrap:wrap;margin:22px 0 8px}
+#slots button{padding:6px 12px;font-size:15px;border:1px solid var(--border);color:var(--dull);background:var(--deep);border-radius:5px}
+#slots button[aria-pressed=true],#slots button:hover{color:var(--gold);border-color:var(--gilt);background:var(--hover)}
+.viewcount{position:absolute;bottom:9px;left:9px;background:#081517ed;color:var(--paper);font-size:13px;line-height:1;padding:6px 8px;border-radius:3px}
+#angles{margin-top:20px}#angles small{display:block;color:var(--dull);margin-top:6px}
+.turns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:9px}
+.turns button{padding:2px;overflow:hidden;border:1px solid var(--stroke);border-radius:5px;color:var(--dull);background:var(--panel);font-size:14px}
+.turns img,.turns .absent{width:100%;display:grid;place-items:center;aspect-ratio:16/10;object-fit:cover}
+.turns button[aria-pressed=true],.turns button:hover{color:var(--gold);border-color:var(--gold);background:var(--hover)}
+.turns i{font-size:11px;margin-left:3px;vertical-align:1px;font-style:normal}
+@media(min-width:901px) and (max-height:780px){#side{padding-block:14px}#side h2{margin-top:16px}.sidebase{padding-top:12px}#areas button,#filters button{min-height:32px;padding-block:4px}}
 /* Related captures can also be inspected in player order. */
 #journeys>.lead{margin:12px 0 28px;color:var(--dull);font-size:17px;max-width:77ch;text-wrap:pretty}
 .tours{display:grid;gap:23px;grid-template-columns:repeat(auto-fit,minmax(min(335px,100%),1fr));align-items:start}

@@ -1,0 +1,813 @@
+[
+  {
+    "id": "piece-sword",
+    "title": "Double-edged sword",
+    "pt": "Espada de dois gumes",
+    "purpose": "Main hand · Double-edged sword. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 1 of 44. A and D turn the model. R resets it.",
+    "check": "Both edges meet in a single sharp point. The guard clears the grip, and the blade stays inside the stage as it turns.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 0
+  },
+  {
+    "id": "piece-axe",
+    "title": "Bearded axe",
+    "pt": "Machado barbado",
+    "purpose": "Main hand · Bearded axe. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 2 of 44. A and D turn the model. R resets it.",
+    "check": "The hooked beard has a clean gap beside the haft. The head stays seated in the wood when viewed from behind.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 24
+  },
+  {
+    "id": "piece-longsword",
+    "title": "Longsword",
+    "pt": "Espada longa",
+    "purpose": "Main hand · Longsword. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 3 of 44. A and D turn the model. R resets it.",
+    "check": "The long grip leaves room for a second hand. The pommel and tip stay clear of the controls at every angle.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 48
+  },
+  {
+    "id": "piece-mace",
+    "title": "Flanged mace",
+    "pt": "Maça de aletas",
+    "purpose": "Main hand · Flanged mace. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 4 of 44. A and D turn the model. R resets it.",
+    "check": "Distinct flanges cast separate shadows. Check the edge of the head, the socket and the wrap on the haft.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 72
+  },
+  {
+    "id": "piece-staff",
+    "title": "Ash staff",
+    "pt": "Bastão de freixo",
+    "purpose": "Main hand · Ash staff. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 5 of 44. A and D turn the model. R resets it.",
+    "check": "The grain follows the shaft. Inspect the end caps at both ends and the change of material at the grip.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 96
+  },
+  {
+    "id": "piece-spear",
+    "title": "Leaf spear",
+    "pt": "Lança de folha",
+    "purpose": "Main hand · Leaf spear. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 6 of 44. A and D turn the model. R resets it.",
+    "check": "The leaf, central ridge and socket read as a joined head. Both ends stay clear of the caption.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 120
+  },
+  {
+    "id": "piece-bow",
+    "title": "Recurve bow",
+    "pt": "Arco recurvo",
+    "purpose": "Main hand · Recurve bow. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 7 of 44. A and D turn the model. R resets it.",
+    "check": "The short recurved limbs mirror each other around the grip. The string runs cleanly to both tips.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 144
+  },
+  {
+    "id": "piece-longbow",
+    "title": "Longbow",
+    "pt": "Arco longo",
+    "purpose": "Main hand · Longbow. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 8 of 44. A and D turn the model. R resets it.",
+    "check": "The tips stay within the lit field. Compare the longer arc with the recurve bow and inspect the string at each end.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 168
+  },
+  {
+    "id": "piece-crossbow",
+    "title": "Crossbow",
+    "pt": "Besta",
+    "purpose": "Main hand · Crossbow. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 9 of 44. A and D turn the model. R resets it.",
+    "check": "Check the string against the stock in all four angled views. The stirrup should stay clear of both bow limbs.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 192
+  },
+  {
+    "id": "piece-emberblade",
+    "title": "Ember blade",
+    "pt": "Lâmina de brasa",
+    "purpose": "Main hand · Ember blade. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 10 of 44. A and D turn the model. R resets it.",
+    "check": "The blade’s warm detail remains distinct from a plain sword, including where bright metal catches the light.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 216
+  },
+  {
+    "id": "piece-froststaff",
+    "title": "Staff of rime",
+    "pt": "Bastão de geada",
+    "purpose": "Main hand · Staff of rime. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 11 of 44. A and D turn the model. R resets it.",
+    "check": "The cold head stays legible against the blue backdrop. Check its joint with the staff from all sides.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 240
+  },
+  {
+    "id": "piece-buckler",
+    "title": "Buckler",
+    "pt": "Broquel",
+    "purpose": "Off hand · Buckler. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 12 of 44. A and D turn the model. R resets it.",
+    "check": "The central boss projects beyond the rim. Inspect the thickness and the hand grip on the reverse.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardPlate.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 264
+  },
+  {
+    "id": "piece-roundshield",
+    "title": "Round shield",
+    "pt": "Escudo redondo",
+    "purpose": "Off hand · Round shield. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 13 of 44. A and D turn the model. R resets it.",
+    "check": "Follow the rim around the full circle. Check how the bands and grip meet the rear boards.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardPlate.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 288
+  },
+  {
+    "id": "piece-kite",
+    "title": "Kite shield",
+    "pt": "Escudo em gota",
+    "purpose": "Off hand · Kite shield. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 14 of 44. A and D turn the model. R resets it.",
+    "check": "The top arch and lower point fit the frame. Inspect the sun emblem, border and rear fittings independently.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardPlate.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 312
+  },
+  {
+    "id": "piece-hood",
+    "title": "Wool hood",
+    "pt": "Capuz de lã",
+    "purpose": "Head · Wool hood. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 15 of 44. A and D turn the model. R resets it.",
+    "check": "The face opening reads clearly. Check the inner edge, rear fold and lower drape against the dark stage.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardPlate.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 336
+  },
+  {
+    "id": "piece-helm",
+    "title": "Iron cap",
+    "pt": "Elmo de ferro",
+    "purpose": "Head · Iron cap. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 16 of 44. A and D turn the model. R resets it.",
+    "check": "Check the seam at the brow, rounded crown and inner edge. The dark opening should stay distinct from the background.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardPlate.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 360
+  },
+  {
+    "id": "piece-ridge",
+    "title": "Ridge helm",
+    "pt": "Elmo de crista",
+    "purpose": "Head · Ridge helm. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 17 of 44. A and D turn the model. R resets it.",
+    "check": "The raised ridge follows the crown. Check how it meets the brow and the back edge as the helm turns.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardPlate.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 384
+  },
+  {
+    "id": "piece-linen",
+    "title": "Padded linen",
+    "pt": "Linho acolchoado",
+    "purpose": "Chest · Padded linen. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 18 of 44. A and D turn the model. R resets it.",
+    "check": "The quilting stays visible between the front buckles. On the back, both shoulder straps meet the belt in a V.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardPlate.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 408
+  },
+  {
+    "id": "piece-leather",
+    "title": "Leather coat",
+    "pt": "Casaco de couro",
+    "purpose": "Chest · Leather coat. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 19 of 44. A and D turn the model. R resets it.",
+    "check": "Check the two stitched seams on the front panel and the three riveted tabs on each side.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardPlate.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 432
+  },
+  {
+    "id": "piece-mail",
+    "title": "Mail shirt",
+    "pt": "Cota de malha",
+    "purpose": "Chest · Mail shirt. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 20 of 44. A and D turn the model. R resets it.",
+    "check": "The rings follow the curve of the chest panel and end cleanly at the leather trim above and below.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardPlate.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 456
+  },
+  {
+    "id": "piece-lamellar",
+    "title": "Lamellar coat",
+    "pt": "Armadura lamelar",
+    "purpose": "Chest · Lamellar coat. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 21 of 44. A and D turn the model. R resets it.",
+    "check": "The lamellae overlap in consistent rows, with enough separation to read the lacing along the sides.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardPlate.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 480
+  },
+  {
+    "id": "piece-robe",
+    "title": "Indigo robe",
+    "pt": "Manto índigo",
+    "purpose": "Chest · Indigo robe. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 22 of 44. A and D turn the model. R resets it.",
+    "check": "Two gold diamond bands stand out against the indigo panel. Follow the contrasting trim along both edges.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardPlate.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 504
+  },
+  {
+    "id": "piece-wraps",
+    "title": "Linen wraps",
+    "pt": "Faixas de linho",
+    "purpose": "Hands · Linen wraps. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 23 of 44. A and D turn the model. R resets it.",
+    "check": "The cloth bands overlap around the cuff. The side views show the thumb opening and the layers over the hand.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardPlate.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 528
+  },
+  {
+    "id": "piece-bracers",
+    "title": "Bow bracers",
+    "pt": "Braçadeiras",
+    "purpose": "Hands · Bow bracers. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 24 of 44. A and D turn the model. R resets it.",
+    "check": "Check the diagonal lacing between the leather panels and the rows of brass studs around both rims.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardPlate.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 552
+  },
+  {
+    "id": "piece-gloves",
+    "title": "Mail gloves",
+    "pt": "Luvas de malha",
+    "purpose": "Hands · Mail gloves. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 25 of 44. A and D turn the model. R resets it.",
+    "check": "The mail surface follows the knuckles. Check both sides of the hand and the transition to the cuff.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardPlate.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 576
+  },
+  {
+    "id": "piece-hose",
+    "title": "Wool hose",
+    "pt": "Calças de lã",
+    "purpose": "Legs · Wool hose. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 26 of 44. A and D turn the model. R resets it.",
+    "check": "Vertical seams run between the bound edges of the wool guard. The crossed straps and buckle stay distinct.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardPlate.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 600
+  },
+  {
+    "id": "piece-chausses",
+    "title": "Mail leggings",
+    "pt": "Calças de malha",
+    "purpose": "Legs · Mail leggings. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 27 of 44. A and D turn the model. R resets it.",
+    "check": "The mail rings stay aligned between the leather bands. The caption compares the weight with wool hose.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardPlate.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 624
+  },
+  {
+    "id": "piece-scales",
+    "title": "Scale skirt",
+    "pt": "Saia de escamas",
+    "purpose": "Legs · Scale skirt. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 28 of 44. A and D turn the model. R resets it.",
+    "check": "The rows of scales overlap around the guard. Check the rivets and curved edges in the side views.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardPlate.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 648
+  },
+  {
+    "id": "piece-sandals",
+    "title": "Strapped sandals",
+    "pt": "Sandálias",
+    "purpose": "Feet · Strapped sandals. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 29 of 44. A and D turn the model. R resets it.",
+    "check": "Follow the crossed calf straps to the upper buckle. Check the toe straps and the edge of the sole from both sides.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardPlate.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 672
+  },
+  {
+    "id": "piece-boots",
+    "title": "Road boots",
+    "pt": "Botas de viagem",
+    "purpose": "Feet · Road boots. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 30 of 44. A and D turn the model. R resets it.",
+    "check": "The shaft, ankle and sole remain easy to distinguish. Inspect the toe and heel from the sides.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardPlate.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 696
+  },
+  {
+    "id": "piece-greaves",
+    "title": "Bronze greaves",
+    "pt": "Grevas de bronze",
+    "purpose": "Feet · Bronze greaves. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 31 of 44. A and D turn the model. R resets it.",
+    "check": "The shin plate curves away at the calf. Check the rear fastenings and the clearance above the foot.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardPlate.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 720
+  },
+  {
+    "id": "piece-sun",
+    "title": "Sun seal",
+    "pt": "Selo do sol",
+    "purpose": "Neck · Sun seal. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 32 of 44. A and D turn the model. R resets it.",
+    "check": "The rays remain distinct around the centre. Check the relief, loop and reverse of the seal.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardPlate.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 744
+  },
+  {
+    "id": "piece-wave",
+    "title": "Tide seal",
+    "pt": "Selo da maré",
+    "purpose": "Neck · Tide seal. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 33 of 44. A and D turn the model. R resets it.",
+    "check": "Three gold waves stand out against the blue face. Check the suspension loop and the raised rim in the side views.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardPlate.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 768
+  },
+  {
+    "id": "piece-owl",
+    "title": "Owl seal",
+    "pt": "Selo da coruja",
+    "purpose": "Neck · Owl seal. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 34 of 44. A and D turn the model. R resets it.",
+    "check": "The owl’s eyes and head remain distinct at normal size. Check the relief and the attachment on the reverse.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardPlate.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 792
+  },
+  {
+    "id": "piece-balance",
+    "title": "Balance seal",
+    "pt": "Selo da balança",
+    "purpose": "Neck · Balance seal. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 35 of 44. A and D turn the model. R resets it.",
+    "check": "The front view shows both pans and their fine suspension lines. The side views show the depth of the rim.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardPlate.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 816
+  },
+  {
+    "id": "piece-knot",
+    "title": "Knot seal",
+    "pt": "Selo do nó",
+    "purpose": "Neck · Knot seal. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 36 of 44. A and D turn the model. R resets it.",
+    "check": "Two loops interlock on the purple face. The caption identifies Anna’s thread and its mana and stamina bonuses.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardPlate.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 840
+  },
+  {
+    "id": "piece-fare",
+    "title": "Fare seal",
+    "pt": "Selo da passagem",
+    "purpose": "Neck · Fare seal. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 37 of 44. A and D turn the model. R resets it.",
+    "check": "The crown, boat and waves stand out on the front. The caption links this reward to six hunts.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardPlate.cpp",
+      "YardKit.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 864
+  },
+  {
+    "id": "piece-red",
+    "title": "Healing flask",
+    "pt": "Frasco de cura",
+    "purpose": "Supplies · Healing flask. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 38 of 44. A and D turn the model. R resets it.",
+    "check": "A single gold band circles the red flask. Check the flared lip and the shared cooldown hint below the model.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 888
+  },
+  {
+    "id": "piece-blue",
+    "title": "Mana flask",
+    "pt": "Frasco de mana",
+    "purpose": "Supplies · Mana flask. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 39 of 44. A and D turn the model. R resets it.",
+    "check": "The blue flask has broad shoulders and two gold bands. The header names mana and shows 55 restored.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 912
+  },
+  {
+    "id": "piece-green",
+    "title": "Stamina flask",
+    "pt": "Frasco de vigor",
+    "purpose": "Supplies · Stamina flask. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 40 of 44. A and D turn the model. R resets it.",
+    "check": "The green flask reads separately from the other draughts. Verify the stamina label and the shared cooldown hint.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 936
+  },
+  {
+    "id": "piece-arrow",
+    "title": "Arrow",
+    "pt": "Flecha",
+    "purpose": "Ammunition · Arrow. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 41 of 44. A and D turn the model. R resets it.",
+    "check": "The arrowhead and nock stay in view. Compare the height readings of 76 cm for the arrow and 44 cm for the bolt.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 960
+  },
+  {
+    "id": "piece-bolt",
+    "title": "Bolt",
+    "pt": "Virote",
+    "purpose": "Ammunition · Bolt. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 42 of 44. A and D turn the model. R resets it.",
+    "check": "The short shaft and head stay clear of the controls. Verify the reload advice against the crossbow.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 984
+  },
+  {
+    "id": "piece-bowcase",
+    "title": "Quiver",
+    "pt": "Aljava",
+    "purpose": "Belt · Quiver. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 43 of 44. A and D turn the model. R resets it.",
+    "check": "The projecting nocks stay clear of the rim. Check how the straps meet the case on its reverse.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 1008
+  },
+  {
+    "id": "piece-boltcase",
+    "title": "Bolt case",
+    "pt": "Estojo de virotes",
+    "purpose": "Belt · Bolt case. Compare four native views of the same model.",
+    "open": "Open the full equipment gallery. Use Left or Right to reach 44 of 44. A and D turn the model. R resets it.",
+    "check": "Short bolts project above the rim. Check the two rear straps and the caption about the hand holding the tiller.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardForge.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 1032
+  }
+]
