@@ -30,6 +30,20 @@ Watch for **Shatter** on the heavy control. Press **right mouse** or **RB** once
 
 Try **Firebrand** or the **Ember blade** on a target that will survive the first hit. Small flames and an orange strip show the remaining burn. A fresh hit renews the burn without postponing the next tick. Burn ticks leave the combo unchanged.
 
+### Choose a line of fire
+
+Start in **Pack**. Move sideways until the hounds come between you and a slower enemy. Hold **Shift** to plant your feet, aim at the farthest body and use **right mouse** or **RB**. The weapon card previews its technique.
+
+| Weapon | Technique | Try it against |
+| --- | --- | --- |
+| Recurve bow | **Volley** spreads five arrows. Each can hit a different target or catch the same foe up close. | Hounds approaching abreast |
+| Longbow | **Pierce** follows one line through up to three bodies. Each pass retains 72% of the previous power. A front-facing raised shield stops the shaft. | Three enemies in single file |
+| Crossbow | **Breach** sends one heavy bolt. A square hit can break a sentinel’s raised shield. Leave room to reload. | The first sentinel facing you |
+
+Quick shots with any bow stop on the first target. Both shots stop at stone. Watch the archer’s red line. When the archer or a flying shaft leaves the view and its path would hit you, a warning at the edge points back towards it. A step sideways or a column can clear the warning. Blocking the line makes the warning disappear even when the archer is still drawing.
+
+The hound and ferryman now move into their long attacks before contact. Their direction is fixed as soon as the warning appears. Sidestep the narrowing sector or step back past its front. To parry, watch for the last approach and tap guard just before the weapon or jaw meets you.
+
 ## Controls
 
 | Action | Keyboard and mouse | Gamepad |
@@ -39,7 +53,7 @@ Try **Firebrand** or the **Ember blade** on a target that will survive the first
 | Start, retry or use the bell or stairs | F or Enter | Y |
 | Move | WASD, click or hold on the ground | Left stick |
 | Aim and strike | Click a foe to pursue and hit. Hold to repeat. Shift plants your feet. | Right stick and RT |
-| Heavy sweep, thrust or volley | Right mouse | RB |
+| Heavy strike or ranged technique | Right mouse | RB |
 | Guard or time a parry | Q | LT |
 | Evade | Space | A |
 | Three spells | 1, 2, 3 | D-pad left, up, right |

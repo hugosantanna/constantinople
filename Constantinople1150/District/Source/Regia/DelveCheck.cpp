@@ -128,6 +128,59 @@ bool FDelve::Verify(FString& Report)
     Setup("bow");
     D.Spawn("hound",215,0,1);StartCut(true);
     Expect(Game.Shots.Num()==5&&Game.Shots[0].Velocity.Y<0&&Game.Shots[4].Velocity.Y>0,TEXT("recurve volley"));
+    // Ranged weapon skills. Use unsorted spawn order and both a whole
+    // flight and small steps. Even a living target can be crossed only once.
+    TArray<float> LongDamage;
+    for(bool Whole:{true,false})
+    {
+        Setup("longbow");
+        for(double X:{395.,135.,491.,265.})D.Spawn("sentinel",X,0,2);
+        StartCut(true);
+        Expect(Game.Shots.Num()==1&&Game.Shots[0].Kind=="piercing",TEXT("one piercing longbow arrow"));
+        if(Whole)D.Arrows(.32f);
+        else for(int32 N=0;N<40;++N)D.Arrows(FixedStep);
+        const auto Loss=[&](int32 Index){const auto& F=D.Foes[Index].Body;return F.Stats.HP-F.HP;};
+        Expect(Game.Shots.IsEmpty()&&V.Combo==3&&Loss(1)>Loss(3)&&Loss(3)>Loss(0)&&Loss(0)>0&&Loss(2)==0,
+            TEXT("three in distance order, declining power and no fourth impact"));
+        for(int32 N=0;N<4;++N)
+            if(Whole)LongDamage.Add(Loss(N));
+            else Expect(LongDamage[N]==Loss(N),TEXT("piercing flight agrees across subdivisions"));
+    }
+    Setup("longbow");
+    D.Spawn("sentinel",162,0,2);D.Spawn("sentinel",162,0,2);
+    StartCut(true);D.Arrows(.086f);
+    Expect(V.Combo==2&&Game.Shots.Num()==1&&Game.Shots[0].Passed.Num()==2,
+        TEXT("overlapping targets are each struck once"));
+    D.Arrows(.012f);
+    Expect(V.Combo==2,TEXT("a passing shaft does not hit a body again on the next step"));
+    Setup("longbow");
+    H.Feet+=FVector(-390,440,0);
+    D.Spawn("sentinel",-220,440,2);D.Spawn("sentinel",203,440,2);
+    StartCut(true);D.Arrows(.4f);
+    Expect(V.Combo==1&&Game.Shots.IsEmpty()&&D.Foes[1].Body.HP==D.Foes[1].Body.Stats.HP,
+        TEXT("stone stops a piercing arrow after a hit in the same step"));
+    for(bool Cross:{false,true})
+    {
+        Setup(Cross?"crossbow":"longbow");
+        D.Spawn("sentinel",210,0,1);D.Spawn("hound",356,0,1);
+        auto& Shield=D.Foes[0].Body;
+        Shield.Guarding=true;
+        StartCut(true);
+        Expect(Game.Shots.Num()==1&&H.Reload==Cross,TEXT("only the windlass must reload"));
+        D.Arrows(.3f);
+        Expect(Game.Shots.IsEmpty()&&V.Combo==1&&D.Foes[1].Body.HP==D.Foes[1].Body.Stats.HP,
+            TEXT("a raised shield protects the second target"));
+        if(Cross)
+        {
+            Expect(Events("break")==1&&Shield.Action.Kind=="stagger"&&!D.Request("light"),
+                TEXT("windlass breaks a guard and cannot fire again while unloaded"));
+        }
+        else Expect(Events("guard")==1&&Shield.Guarding,TEXT("the longbow cannot pierce a braced shield"));
+    }
+    Setup("longbow");
+    D.Spawn("sentinel",150,0,2);D.Spawn("sentinel",300,0,2);
+    StartCut(false);D.Arrows(.25f);
+    Expect(Game.Shots.IsEmpty()&&V.Combo==1,TEXT("a quick longbow shot still stops on the first target"));
     Setup("sword");
     D.Spawn("ferryman",130,0,1);
     H.Guarding=true;H.GuardTime=.09f;H.GuardWindow=.17f;
@@ -146,9 +199,67 @@ bool FDelve::Verify(FString& Report)
     Expect(Events("hit")==1&&H.Stats.HP-H.HP>2.f*Chip,TEXT("a flanking hit bypasses guard"));
     Setup("sword");
     D.Spawn("archer",570,0,1);
+    {
+        const FVector Source=V.Centre+FVector(605,0,108);
+        const FVector Heading=-FVector::ForwardVector;
+        auto Danger=[&](float Offset,float Range)
+        {
+            return Incoming(V.Centre,Source,Heading,Range,ArrowSize,V.Centre+FVector(0,Offset,0));
+        };
+        Expect(Danger(43,ArcherRange)&&!Danger(45,ArcherRange)&&!Danger(0,560)&&Danger(0,562),
+            TEXT("archer cue uses the arrow radius and remaining flight"));
+        Expect(!Incoming(V.Centre,Source,-Heading,ArcherRange,ArrowSize,H.Feet)&&
+            !Incoming(V.Centre,Source+FVector(0,440,0),Heading,ArcherRange,ArrowSize,V.Centre+FVector(-180,440,0)),
+            TEXT("arrows moving away or stopping at a pillar do not signal danger"));
+    }
     Expect(D.Request("dodge"),TEXT("fresh evade"));
     D.Hurt(D.Foes[0],"pierce",20,false);
     Expect(Events("evade")==1&&H.HP==H.Stats.HP&&!D.Request("dodge"),TEXT("roll avoids damage and cannot repeat immediately"));
+    // A long bite or thrust must pay the distance with the body before
+    // damage. Repeat at both ends of the warning slider, including misses.
+    for(bool Dog:{true,false})for(int32 Wind:{70,100,160})
+    {
+        Setup("sword");D.Tune.Wind=Wind;
+        D.Spawn(Dog?"hound":"ferryman",Dog?259:311,0,0);
+        auto& E=D.Foes[0];auto& F=E.Body;
+        const auto From=F.Feet;
+        D.Warn(E,"lunge");
+        const float Limit=E.Info.Reach;
+        bool Early=false,Extended=false;
+        for(int32 I=0;I<150&&!E.Info.Threat.IsNone();++I)
+        {
+            D.Brain(E,FixedStep);
+            const float Travel=FVector::DotProduct(F.Feet-From,E.Info.Aim);
+            if(Travel+E.Info.Reach>Limit+.01f)Extended=true;
+            if(F.Action.Elapsed<F.Action.Contact*.47f&&Travel>.01f)Early=true;
+        }
+        const auto Land=F.Feet;
+        Expect(!Early&&!Extended&&FVector::Dist2D(Land,From)>112&&
+            FVector::Dist2D(Land,H.Feet)<(Dog?143:172)&&Events("hit")==1,
+            FString::Printf(TEXT("%s closes before contact with fixed front at %d"),*F.Creature.ToString(),Wind));
+        for(int32 I=0;I<18;++I)D.Brain(E,FixedStep);
+        Expect(FVector::Dist2D(F.Feet,Land)<.01&&Events("hit")==1,TEXT("no second dash after contact"));
+    }
+    D.Tune.Wind=100;
+    for(int32 I=0;I<4;++I)
+    {
+        Setup("sword");
+        const bool Pier=I==3;
+        if(Pier)H.Feet=V.Centre+FVector(-149,440,0);
+        D.Spawn("ferryman",Pier?149:277,Pier?440:0,0);
+        auto& E=D.Foes[0];
+        D.Warn(E,"lunge");
+        const auto Commit=E.Info.Aim;
+        for(int32 J=0;J<37;++J)D.Brain(E,FixedStep);
+        if(I==0)H.Feet+=FVector(0,140,0);
+        if(I==1)H.Feet+=FVector(-90,0,0);
+        if(I==2){H.Guarding=true;H.GuardTime=.08f;H.GuardWindow=.17f;}
+        for(int32 J=0;J<56;++J)D.Brain(E,FixedStep);
+        Expect(E.Info.Aim==Commit&&Events("swing")==1&&H.HP==H.Stats.HP&&
+            (I!=2||Events("parry")==1)&&(!Pier||E.Body.Feet.X>=V.Centre.X+121.9),
+            I==0?TEXT("sidestep clears the announced thrust"):I==1?TEXT("withdrawal cannot extend a thrust"):
+            I==2?TEXT("parry still meets the moving ferryman"):TEXT("stone arrests the rush and blocks the tip"));
+    }
     Setup("sword");
     D.Spawn("hound",139,0,3);
     FDelveInput Light;Light.Press="light";Light.Plant=true;Light.Stick=V.Aim;

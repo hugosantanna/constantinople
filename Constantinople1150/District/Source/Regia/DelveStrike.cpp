@@ -24,15 +24,15 @@ void FDelve::Contact()
     {
         const bool Cross=Weapon=="crossbow";
         const float Speed=Cross?2190.f:Weapon=="longbow"?1900.f:1560.f;
-        // A narrow three-bolt fan for the windlass, five for the recurve.
-        // Each arrow collides independently. A close enemy can catch several.
-        const int32 Count=Heavy?(Weapon=="bow"?2:1):0;
-        const float Power=S.Damage*A.Power*(Heavy?(Count==2?.345f:.48f):1.08f);
+        // The recurve covers a fan. A drawn longbow rewards lining up
+        // bodies. Windlass bolts trade that extra reach for guard pressure.
+        const int32 Count=Heavy&&Weapon=="bow"?2:0;
+        const float Power=S.Damage*A.Power*(!Heavy?1.08f:Count?.345f:Cross?1.11f:1.02f);
         for(int32 I=-Count;I<=Count;++I)
         {
-            const float Spread=Weapon=="longbow"?8.f:12.f;
-            const FVector Aim=A.Heading.RotateAngleAxis(Spread*I,FVector::UpVector);
+            const FVector Aim=A.Heading.RotateAngleAxis(12.f*I,FVector::UpVector);
             Launch(0,Weapon,NAME_None,H.Feet+FVector(0,0,109),Aim,Speed,Power);
+            if(Heavy&&Count==0)G.Shots.Last().Kind=Cross?"breach":"piercing";
         }
         H.Reload=Cross;
         H.Chain=Heavy||Finisher?0:H.Chain+1;H.Combo=1.85f;
@@ -129,22 +129,41 @@ void FDelve::Launch(int32 Owner,FName Weapon,FName Spell,const FVector& At,FVect
     Pulse("shot",Spell.IsNone()?Weapon:Spell,Owner,Owner?0:V.Focus,At,Power,Heading);
 }
 
+bool FDelve::Incoming(FVector Centre,FVector From,FVector Heading,float Reach,float Radius,FVector Feet)
+{
+    if(Reach<=0||Heading.IsNearlyZero())return false;
+    const FVector To=From+Heading.GetSafeNormal2D()*Reach;
+    const float Enter=DelveGround::BodyTime(From,To,Feet,HeroSize+Radius);
+    return Enter<=1.f&&Enter<DelveGround::WallTime(Centre,From,To,Radius);
+}
+
 void FDelve::Arrows(float Dt)
 {
-    const auto& H=G.Fighters[0];
     for(int32 I=G.Shots.Num()-1;I>=0;--I)
     {
         auto& S=G.Shots[I];
         S.Age+=Dt;
-        const FVector Next=S.Position+S.Velocity*Dt;
-        const FVector Heading=S.Velocity.GetSafeNormal2D();
-        const float Reach=S.Owner?1630.f:S.Spell.IsNone()?H.Stats.Reach:1350.f;
+        if(!InFlight(S,S.Position+S.Velocity*Dt))G.Shots.RemoveAt(I);
+    }
+}
+
+bool FDelve::InFlight(FYardShot& S,const FVector& Next)
+{
+    const auto& H=G.Fighters[0];
+    const FVector Heading=S.Velocity.GetSafeNormal2D();
+    const float Reach=S.Owner?ArcherRange:S.Spell.IsNone()?H.Stats.Reach:1350.f;
+    const bool Through=S.Kind=="piercing",Breach=S.Kind=="breach";
+    // Sweep the remainder of this same step after each penetration.
+    // Re-test stone and closest body every time, including overlapping foes.
+    for(;;)
+    {
         float First=DelveGround::WallTime(V.Centre,S.Position,Next,S.Radius);
         int32 Victim=INDEX_NONE;
         if(!S.Owner)
         {
             for(const auto& E:Foes)if(E.Body.HP>0)
             {
+                if(Through&&S.Passed.Contains(E.Info.Id))continue;
                 const float T=DelveGround::BodyTime(S.Position,Next,E.Body.Feet,E.Info.Radius+S.Radius);
                 if(T<First){First=T;Victim=E.Info.Id;}
             }
@@ -157,7 +176,7 @@ void FDelve::Arrows(float Dt)
         const auto Previous=S.Position;
         S.Position=FMath::Lerp(Previous,Next,double(FMath::Min(1.f,First)));
         S.Distance+=FVector::Dist2D(Previous,S.Position);
-        if(S.Distance<Reach&&First>1)continue;
+        if(S.Distance<Reach&&First>1)return true;
         if(S.Distance<=Reach&&Victim==0)
         {
             // An arrow already in flight survives the archer, until room clear.
@@ -169,8 +188,11 @@ void FDelve::Arrows(float Dt)
             const bool Physical=S.Spell.IsNone();
             const FName Type=Physical?FName("pierce"):G.Spells.FindChecked(S.Spell).Type;
             const bool Long=Physical&&S.Distance>510&&H.Has("needle");
-            Hit(E,Type,S.Power*(Long?1.34f:1.f),Physical?H.Stats.Pierce:1.f,
-                Physical?(S.Weapon=="crossbow"?42:18):28,Heading,Long,
+            const bool Shield=E.Body.Guarding&&FVector::DotProduct(Heading,E.Body.Facing())<-.28;
+            const float Pierce=Breach?FMath::Max(H.Stats.Pierce,.71f):Physical?H.Stats.Pierce:1.f;
+            const float Force=Breach?(Shield?108.f:71.f):Through?29.f:
+                Physical?(S.Weapon=="crossbow"?42.f:18.f):28.f;
+            Hit(E,Type,S.Power*(Long?1.34f:1.f),Pierce,Force,Heading,Long,
                 S.Spell=="frost"?EHit::Shard:EHit::Ordinary);
             if(S.Spell=="spark"||S.Spell=="frost")
             {
@@ -194,9 +216,15 @@ void FDelve::Arrows(float Dt)
                 // can feed the channel, even if a later jump lands there.
                 if(Arc)Conduct(MoveTemp(Charge),E.Body.Feet,0.f,S.Power*.56f);
             }
-            Impact(.013f,2.5f);
+            Impact(Breach?.039f:Through?.021f:.013f,Breach?6.f:Through?3.8f:2.5f);
+            if(Through&&!Shield&&S.Passed.Num()<2&&S.Distance<Reach)
+            {
+                S.Passed.Add(Victim);
+                S.Power*=.72f;
+                continue;
+            }
         }
-        G.Shots.RemoveAt(I);
+        return false;
     }
 }
 

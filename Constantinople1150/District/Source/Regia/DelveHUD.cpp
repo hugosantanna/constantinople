@@ -167,11 +167,34 @@ struct FDelvePanel final : FPaint
         return T(TEXT("The Bell Vault"),TEXT("A cripta do sino"));
     }
     const FString& Name(const FYardItem& Item)const{return PT?Item.PT:Item.EN;}
+    bool ShatterReady()const
+    {
+        return V.Enemies.ContainsByPredicate([&](const FDelveEnemy& E){return E.Id==V.Focus&&E.Primed;});
+    }
     const TCHAR* Heavy()const
     {
-        if(V.Enemies.ContainsByPredicate([&](const FDelveEnemy& E){return E.Id==V.Focus&&E.Primed;}))
+        if(ShatterReady())
             return T(TEXT("Shatter"),TEXT("Quebrar"));
-        return Weapon&&Weapon->Family=="bow"?T(TEXT("Volley"),TEXT("Rajada")):T(TEXT("Heavy"),TEXT("Forte"));
+        const FName Id=Hero.Weapon();
+        if(Id=="bow")return T(TEXT("Volley"),TEXT("Rajada"));
+        if(Id=="longbow")return T(TEXT("Pierce"),TEXT("Perfurar"));
+        if(Id=="crossbow")return T(TEXT("Breach"),TEXT("Romper"));
+        return T(TEXT("Heavy"),TEXT("Forte"));
+    }
+    const TCHAR* Technique()const
+    {
+        const FName Id=Hero.Weapon();
+        if(Id=="axe")return T(TEXT("Break a guard with a heavy cut."),TEXT("Um corte forte rompe a guarda."));
+        if(Id=="longsword")return T(TEXT("One light cut can hit four foes."),TEXT("O corte leve atinge até quatro."));
+        if(Id=="mace")return T(TEXT("Stagger a single foe with light hits."),TEXT("Golpes leves desequilibram um alvo."));
+        if(Id=="staff")return T(TEXT("A heavy sweep covers both flanks."),TEXT("O golpe forte cobre os dois lados."));
+        if(Id=="spear")return T(TEXT("Keep your distance for more damage."),TEXT("Mantenha distância para ferir mais."));
+        if(Id=="bow")return T(TEXT("Loose a fan of five arrows."),TEXT("Dispare cinco flechas em leque."));
+        if(Id=="longbow")return T(TEXT("Pierce up to three foes in a line."),TEXT("Perfure até três alvos em linha."));
+        if(Id=="crossbow")return T(TEXT("Breach a guard, then reload."),TEXT("Rompa a guarda e recarregue."));
+        if(Id=="emberblade")return T(TEXT("Ignite on contact for 8 mana."),TEXT("Gaste 8 de mana para incendiar o alvo."));
+        if(Id=="froststaff")return T(TEXT("Two hits freeze. A heavy hit shatters."),TEXT("Dois golpes congelam. Um forte quebra."));
+        return T(TEXT("Time a parry, then strike back."),TEXT("Apare o golpe e contra-ataque."));
     }
     FString Time()const
     {
@@ -383,12 +406,18 @@ struct FDelvePanel final : FPaint
     }
     void Actions()
     {
+        const bool Primed=ShatterReady();
+        const FTint Ice=Pigment(0x8eeeff);
+        const bool Loading=Hero.Reload&&Hero.Action.Kind=="reload";
+        const float LoadFraction=Loading?Hero.Action.Progress:0;
+        const TCHAR* TechniqueName=Hero.Reload?T(TEXT("Reload"),TEXT("Recarga")):Heavy();
         if(V.Compact)
         {
             const float PanelX=W-292,PanelY=H-88;
             Plate(PanelX,PanelY,274,70,Edge,Fade(Ink,.8f),10);
-            Label(Pad?TEXT("RB"):T(TEXT("RMB"),TEXT("Dir.")),PanelX+12,PanelY+18,17,Gold,53);
-            Label(Heavy(),PanelX+68,PanelY+18,17,Ivory,76);
+            Label(Pad?TEXT("RB"):T(TEXT("RMB"),TEXT("Dir.")),PanelX+12,PanelY+18,17,Primed?Ice:Gold,53);
+            Label(TechniqueName,PanelX+68,PanelY+18,17,Primed?Ice:Hero.Reload?Mist:Ivory,76);
+            if(Hero.Reload)Bar(PanelX+12,PanelY+29,124,3,LoadFraction,Up);
             Label(Pad?TEXT("A"):T(TEXT("Space"),TEXT("Espaço")),PanelX+12,PanelY+50,17,Gold,53);
             Label(T(TEXT("Evade"),TEXT("Esquiva")),PanelX+68,PanelY+50,17,V.Evade>0?Mist:Ivory,76);
             if(V.Evade>0)Bar(PanelX+12,PanelY+61,124,3,1.f-Ratio(V.Evade,V.EvadeMax),Up);
@@ -406,8 +435,8 @@ struct FDelvePanel final : FPaint
             if(I==3)Chip(FLayout::Flask,true);
             const float A=Box.X+5,B=Box.CY(),Width=Box.Wide-10;
             const bool Empty=I==3&&V.Flasks<=0;
-            Label(Binding,A,B,18,Gold,57);
-            Label(Action,A+62,B,19,Empty||Delay>0?Mist:Ivory,Width-(I==3?105:62));
+            Label(Binding,A,B,18,I==0&&Primed?Ice:Gold,57);
+            Label(Action,A+62,B,19,I==0&&Primed?Ice:Empty||Delay>0?Mist:Ivory,Width-(I==3?105:62));
             if(I==3)
             {
                 FMark(*this,A+Width-30,B,22).Flask("red");
@@ -415,7 +444,7 @@ struct FDelvePanel final : FPaint
             }
             if(Delay>0&&!Empty)Bar(A+4,B+11,Width-8,3,1.f-Ratio(Delay,Total),I==3?Rose:Up);
         };
-        Cell(0,Pad?TEXT("RB"):T(TEXT("RMB"),TEXT("Dir.")),Heavy(),0,0);
+        Cell(0,Pad?TEXT("RB"):T(TEXT("RMB"),TEXT("Dir.")),TechniqueName,Hero.Reload?1-LoadFraction:0.f,1.f);
         Cell(1,Pad?TEXT("LT"):TEXT("Q"),T(TEXT("Guard"),TEXT("Guarda")),0,0);
         Cell(2,Pad?TEXT("A"):T(TEXT("Space"),TEXT("Espaço")),T(TEXT("Evade"),TEXT("Esquiva")),V.Evade,V.EvadeMax);
         Cell(3,Pad?TEXT("X"):TEXT("R"),T(TEXT("Heal"),TEXT("Cura")),V.Flask,V.FlaskMax);
@@ -535,7 +564,8 @@ struct FDelvePanel final : FPaint
         if(Weapon)
         {
             FMark(*this,X+60,Y+81,76).Item(Weapon->Id);
-            Label(Name(*Weapon),X+116,Y+80,27,Ivory,Span-142);
+            Label(Name(*Weapon),X+116,Y+69,26,Ivory,Span-141);
+            Label(Technique(),X+116,Y+101,17.5f,Mist,Span-137);
         }
         Rule(X+18,Y+124,Span-36);
         const float Cell=(Span-46)/3;
@@ -606,7 +636,7 @@ struct FDelvePanel final : FPaint
         Row(2,T(TEXT("Aim"),TEXT("Mirar")),TEXT("Mouse"),T(TEXT("Right stick"),TEXT("Analógico dir.")));
         Row(3,T(TEXT("Strike · hold to repeat"),TEXT("Atacar · segure para repetir")),T(TEXT("Left mouse"),TEXT("Botão esq.")),TEXT("RT"));
         Row(4,T(TEXT("Plant feet"),TEXT("Firmar os pés")),TEXT("Shift"),TEXT("—"));
-        Row(5,T(TEXT("Heavy strike / volley"),TEXT("Golpe forte / rajada")),T(TEXT("Right mouse"),TEXT("Botão dir.")),TEXT("RB"));
+        Row(5,T(TEXT("Heavy strike / weapon skill"),TEXT("Golpe forte / técnica")),T(TEXT("Right mouse"),TEXT("Botão dir.")),TEXT("RB"));
         Row(6,T(TEXT("Guard · time it to parry"),TEXT("Guarda · apare no impacto")),TEXT("Q"),TEXT("LT"));
         Row(7,T(TEXT("Evade"),TEXT("Esquiva")),T(TEXT("Space"),TEXT("Espaço")),TEXT("A"));
         Row(8,T(TEXT("Cast a spell"),TEXT("Lançar feitiço")),TEXT("1   2   3"),TEXT(""));

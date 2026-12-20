@@ -1,5 +1,5 @@
 #include "DelveMarks.h"
-#include "DelveView.h"
+#include "Delve.h"
 #include "YardMenuPaint.h"
 
 namespace DelveMarks
@@ -110,19 +110,65 @@ struct FWorldMarks final : FPaint
         return Value;
     }
 
+    // An archer can be above the visible playfield at close zoom. Keep the
+    // camera steady. Show a bearing at the HUD edge while a hidden arrow
+    // would intercept the resident, even if the archer dies after release.
+    void Bearing(FVector World,FVector From,FVector Direction,float Range,float Radius,float Progress,bool Flying)
+    {
+        if(!View.Game)return;
+        const auto& G=*View.Game;
+        const FVector Feet=G.Fighters[0].Feet;
+        if(!FDelve::Incoming(View.Centre,From,Direction,Range,Radius,Feet))return;
+        const FVector P=Surface.Project(World,true);
+        const double X=P.X/Scale,Y=P.Y/Scale;
+        if(P.Z>0&&X>=0&&X<W&&Y>=FMath::Max(0.f,Ceiling-(Flying?0.f:38.f))&&
+            Y<FMath::Min(H,Floor+(Flying?0.f:34.f)))return;
+        const FVector Local=G.View.UnrotateVector(World-G.Eye);
+        const FVector2D Dir=FVector2D(Local.Y,-Local.Z).GetSafeNormal();
+        if(Dir.IsNearlyZero())return;
+        const double HalfW=W*.5-25.,HalfH=(Dir.Y<0?H*.5-Ceiling:Floor-H*.5)-23.;
+        if(HalfW<=0||HalfH<=0)return;
+        const double T=FMath::Min(HalfW/FMath::Max(FMath::Abs(Dir.X),1.e-5),
+            HalfH/FMath::Max(FMath::Abs(Dir.Y),1.e-5));
+        FSlot Slot{float(W*.5+T*Dir.X),float(H*.5+T*Dir.Y),22.f,22.f};
+        if(!Place(Slot))return;
+        const FTint Tone=Mix(Pigment(0xff6843),Light,FMath::SmoothStep(.55f,1.f,Progress));
+        const FVector2D C(Slot.X,Slot.Y),R(-Dir.Y,Dir.X);
+        const FVector2D Tip=C+Dir*18.;
+        for(double S:{-1.,1.})
+        {
+            const auto Tail=C+Dir*5.+R*(12.*S);
+            Line(Tail.X,Tail.Y,Tip.X,Tip.Y,Dark,6.f);
+            Line(Tail.X,Tail.Y,Tip.X,Tip.Y,Tone,3.f);
+        }
+        Diamond(Slot.X,Slot.Y,11.f,Dark,1.06f);
+        Diamond(Slot.X,Slot.Y,9.f,Tone,1.06f);
+        Rect(Slot.X-1.15f,Slot.Y-5.f,2.3f,6.4f,Dark);
+        Diamond(Slot.X,Slot.Y+4.2f,1.6f,Dark);
+        if(!Flying)
+        {
+            const FVector2D Rear=C-Dir*14.;
+            const FVector2D A=Rear-R*11.,B=Rear+R*11.,Now=A+(B-A)*Progress;
+            Line(A.X,A.Y,B.X,B.Y,Dark,4.f);
+            Line(A.X,A.Y,Now.X,Now.Y,Tone,2.f);
+        }
+    }
+
     void Bar(const FDelveEnemy& Enemy)
     {
         const auto* Body=Enemy.Body;
         if(!Body||Body->HP<=0.f)return;
         const bool Focus=Enemy.Id==View.Focus;
         const bool Danger=!Enemy.Threat.IsNone();
+        const bool Shatter=Focus&&Enemy.Primed;
         const bool Stagger=Body->Action.Kind=="stagger"&&!Danger&&Enemy.Frozen<=0;
         if(Enemy.Boss&&!Focus&&!Danger)return; // boss life is in the main HUD
         float X,Y;
         if(!Project(Body->Feet+FVector(0.,0.,Enemy.Height),X,Y))return;
         if(Y<Ceiling-38.f||Y>Floor+34.f)return;
         const float Half=Enemy.Boss?12.f:Focus?36.f:27.f;
-        FSlot Slot{X,Y-13.f,Half+((Danger||Stagger)&&!Enemy.Boss?28.f:10.f),Danger||Stagger?14.f:Focus?10.f:7.f};
+        FSlot Slot{X,Y-13.f,Half+(Shatter?52.f:(Danger||Stagger)&&!Enemy.Boss?28.f:10.f),
+            Danger||Stagger||Shatter?14.f:Focus?10.f:7.f};
         if(!Place(Slot))return;
         const float U=Slot.X,V=Slot.Y;
         const float Warning=FMath::Clamp(Enemy.Warning,0.f,1.f);
@@ -171,6 +217,15 @@ struct FWorldMarks final : FPaint
                     Line(A,V,A-S*5.f,V+T*6.f,Light,2.1f);
                 }
             }
+        }
+        if(Shatter)
+        {
+            // The strip is the time to thaw. The button is only present
+            // while a new heavy strike can still finish before that point.
+            const float A=U+Half+31.f;
+            const FTint Ice=Pigment(0x8eeeff);
+            Plate(A-18.f,V-10.f,36.f,20.f,Ice,Pigment(0x0a273a),4.f);
+            Mid(View.Pad?TEXT("RB"):View.PT?TEXT("Dir."):TEXT("RMB"),A,V,14.5f,Ivory,31.f);
         }
         if(Stagger&&!Enemy.Boss)
         {
@@ -338,6 +393,10 @@ struct FWorldMarks final : FPaint
             float X,Y;
             if(View.Game&&Project(View.Game->Fighters[0].Feet+FVector(0,0,96),X,Y))
                 Taken.Add(FSlot{X,Y,34.f,48.f});
+            for(const auto& E:View.Enemies)if(E.Body&&E.Body->HP>0&&E.Threat=="arrow")
+                Bearing(E.Body->Feet+FVector(0,0,E.Height),E.Body->Feet,E.Aim,E.Reach,FDelve::ArrowSize,E.Warning,false);
+            if(View.Game)for(const auto& Shot:View.Game->Shots)if(Shot.Owner>0&&Shot.Kind=="arrow")
+                Bearing(Shot.Position,Shot.Position,Shot.Velocity,FDelve::ArcherRange-Shot.Distance,Shot.Radius,1.f,true);
             for(const auto& E:View.Enemies)if(E.Id==View.Focus)Bar(E);
             for(const auto& E:View.Enemies)if(E.Id!=View.Focus&&!E.Threat.IsNone())Bar(E);
             for(const auto& E:View.Enemies)if(E.Id!=View.Focus&&E.Threat.IsNone())Bar(E);

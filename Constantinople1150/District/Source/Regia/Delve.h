@@ -40,6 +40,8 @@ struct FDelveFoe
     FDelveEnemy Info;
     int32 Pattern=0;
     float Recovery=0,Flinch=0,EchoDelay=0,Burn=0,FrostGate=0;
+    FVector LungeEnd=FVector::ZeroVector;
+    float RunUp=0;
 };
 
 struct FDelveStage;
@@ -63,6 +65,9 @@ struct FDelve
     const FDelveView& Read() const {return V;}
     static EDelveMode Option(const FString& Text);
     static constexpr float HeroSize=34.f;
+    static constexpr float ArcherRange=1630.f,ArrowSize=10.f;
+    // Does the line of flight intersect the resident before reaching cover?
+    static bool Incoming(FVector Centre,FVector From,FVector Heading,float Reach,float Radius,FVector Feet);
     static bool InArc(const FVector& From,const FVector& Direction,const FVector& At,
         float Radius,float Reach,float HalfAngle);
     static bool InField(FVector Centre,const FDelveEnemy& Field,FVector Feet);
@@ -118,6 +123,7 @@ private:
     void Launch(int32 Owner,FName Weapon,FName Spell,const FVector& At,FVector Heading,
         float Speed,float Power,float Size=9.f);
     void Arrows(float Dt);
+    bool InFlight(FYardShot& Shot,const FVector& Next);
     enum class EHit : uint8 { Ordinary, Heavy, Shard, Splash, Burn };
     void Hit(FDelveFoe& Enemy,FName Type,float Raw,float Pierce,float Force,const FVector& Direction,
         bool Critical=false,EHit Source=EHit::Ordinary);
@@ -126,6 +132,7 @@ private:
         FVector HitDirection=FVector::ZeroVector);
     void Brain(FDelveFoe& Enemy,float Dt);
     void Warn(FDelveFoe& Enemy,FName Kind);
+    void LungeStep(FDelveFoe& Enemy,float Dt);
     void Resolve(FDelveFoe& Enemy);
     void Space();
     void Move(FYardFighter& F,const FVector& Velocity,float Radius,float Dt);

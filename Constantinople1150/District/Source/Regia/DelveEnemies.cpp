@@ -1,6 +1,13 @@
 #include "Delve.h"
 #include "DelveGround.h"
 
+namespace
+{
+    // Furthest contact from planted feet, measured at the canine and pole
+    // tip respectively. A longer attack has to cover the rest on the floor.
+    float PlantedReach(bool Dog){return Dog?152.f:185.f;}
+}
+
 // Test the same footprint at warning and at release. A column can shield a
 // body even when the whole character falls within the radial danger band.
 bool FDelve::InField(FVector Centre,const FDelveEnemy& Field,FVector Feet)
@@ -32,8 +39,20 @@ void FDelve::Warn(FDelveFoe& E,FName Kind)
     W.Target=H.Feet;
     W.Aim=(H.Feet-F.Feet).GetSafeNormal2D();
     if(W.Aim.IsNearlyZero())W.Aim=F.Facing();
-    W.Reach=Storm?(Awake?224:188):Bow?1630:Lunge?(Dog?278:335):
+    W.Reach=Storm?(Awake?224:188):Bow?ArcherRange:Lunge?(Dog?278:335):
         F.Stats.Reach+(Slam?37.f:0.f);
+    if(Lunge)
+    {
+        const float Planted=PlantedReach(Dog);
+        const float Gap=FVector::Dist2D(F.Feet,H.Feet);
+        // Leave room for the forepaws or forward grip. Commit to the line
+        // now. A retreat after this point cannot increase the run-up.
+        const float Travel=FMath::Clamp(Gap-(Dog?141.f:170.f),0.f,W.Reach-Planted);
+        const float Limit=DelveGround::WallTime(V.Centre,F.Feet,F.Feet+W.Aim*Travel,W.Radius);
+        E.RunUp=Travel*FMath::Clamp(Limit,0.f,1.f);
+        W.Reach=Planted+E.RunUp;
+        E.LungeEnd=F.Feet+W.Aim*W.Reach;
+    }
     W.HalfAngle=Storm?180:Bow?0:Lunge?17:Slam?(W.Boss?116:80):Dog?46:58;
     const float Base=Storm?1.07f:Bow?.82f:Lunge?.66f:Slam?.83f:Dog?.43f:.51f;
     const float Contact=Base*(Awake?.87f:1.f)*(F.Effects.FindRef("frost")>0?1.24f:1.f)*Tune.Wind*.01f;
@@ -44,6 +63,30 @@ void FDelve::Warn(FDelveFoe& E,FName Kind)
     F.GuardTime=F.Draw=0;
     Pulse("tell",Kind,W.Id,0,F.Feet,Contact,W.Aim,W.Reach,W.HalfAngle);
     ++E.Pattern;
+}
+
+void FDelve::LungeStep(FDelveFoe& E,float Dt)
+{
+    auto& F=E.Body;
+    auto& W=E.Info;
+    const bool Dog=F.Creature=="hound";
+    const auto& A=F.Action;
+    // Transfer weight after the crouch, then settle before the jaw closes.
+    // Integrate by endpoints so the distance is independent of warning time.
+    auto Travel=[&](float Elapsed)
+    {
+        const float T=FMath::Clamp((Elapsed/A.Contact-.48f)/.48f,0.f,1.f);
+        return E.RunUp*T*T*(3.f-2.f*T);
+    };
+    const float Covered=Travel(A.Elapsed+Dt);
+    const float Ahead=FVector::DotProduct(G.Fighters[0].Feet-F.Feet,W.Aim);
+    const float Allow=FMath::Max(0.f,Ahead-(Dog?115.f:103.f));
+    const float AdvanceCm=FMath::Clamp(Covered-Travel(A.Elapsed),0.f,Allow);
+    Move(F,W.Aim*(AdvanceCm/Dt),W.Radius,Dt);
+    // Stop the tip at the advertised front. If stone or a body prevented
+    // the wind-up, do not stretch the weapon to make up the lost distance.
+    const float Front=FVector::DotProduct(E.LungeEnd-F.Feet,W.Aim);
+    W.Reach=FMath::Clamp(Front,0.f,PlantedReach(Dog)+(E.RunUp-Covered));
 }
 
 void FDelve::Resolve(FDelveFoe& E)
@@ -58,7 +101,7 @@ void FDelve::Resolve(FDelveFoe& E)
         F.Creature=="hound"?1.17f:1.41f)+.062f*((E.Pattern+W.Id)%4);
     if(Kind=="arrow")
     {
-        Launch(W.Id,"bow",NAME_None,F.Feet+FVector(0,0,108),W.Aim,885,F.Stats.Damage*F.Action.Power,10);
+        Launch(W.Id,"bow",NAME_None,F.Feet+FVector(0,0,108),W.Aim,885,F.Stats.Damage*F.Action.Power,ArrowSize);
         return;
     }
     if(Storm||Kind=="echo")
@@ -72,7 +115,7 @@ void FDelve::Resolve(FDelveFoe& E)
     }
     const FName Type=F.Creature=="ferryman"?FName("pierce"):
         F.Creature=="hound"?FName("cut"):FName("crush");
-    // Test the very same sector as the warning, before the forward follow-through.
+    // Test the very same sector as the warning, from the feet at contact.
     const FVector From=F.Feet;
     const bool Land=InArc(From,W.Aim,H.Feet,HeroSize,W.Reach,W.HalfAngle)&&
         DelveGround::Clear(V.Centre,From,H.Feet,3);
@@ -83,7 +126,6 @@ void FDelve::Resolve(FDelveFoe& E)
         W.Target=At;
         Pulse("landing",Type,W.Id,0,At,0,W.Aim,97);
     }
-    if(Lunge)F.Impulse+=W.Aim*(F.Creature=="hound"?1640:1080);
     if(Land)Hurt(E,Type,F.Stats.Damage*F.Action.Power*(Slam?1.45f:Lunge?1.22f:1.f),Slam||Lunge);
     if(Slam&&Boss&&F.AwakenedAt>=0&&F.Action.Kind!="stagger"&&H.HP>0)
     {
@@ -129,6 +171,13 @@ void FDelve::Brain(FDelveFoe& E,float Dt)
         // cancels the second toll just like a break during the visible cast.
         if(F.Action.Kind=="stagger")E.EchoDelay=0;
         else if((E.EchoDelay-=Dt)<=0)Warn(E,"echo");
+    }
+    if(W.Threat=="lunge")
+    {
+        LungeStep(E,Dt);
+        if(Advance(F,Dt))Resolve(E);
+        else W.Warning=FMath::Clamp(F.Action.Elapsed/F.Action.Contact,0.f,1.f);
+        return;
     }
     if(Advance(F,Dt))Resolve(E);
     if(F.Action.Kind!="idle")

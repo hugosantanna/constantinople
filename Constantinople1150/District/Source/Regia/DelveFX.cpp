@@ -171,7 +171,7 @@ struct FBrush
     }
     bool Corridor(FVector P,FVector D,double Range,double W,double Width,FVector Feet)
     {
-        constexpr float Shaft=10.f,Margin=Shaft+FDelve::HeroSize;
+        constexpr float Shaft=FDelve::ArrowSize,Margin=Shaft+FDelve::HeroSize;
         const FVector End=P+D*Range,R=Side(D);
         const float Wall=DelveGround::WallTime(Origin,P,End,Shaft);
         const float Hit=DelveGround::BodyTime(P,End,Feet,Margin);
@@ -351,12 +351,28 @@ struct FBrush
         {
             const bool Bolt=S.Weapon=="crossbow"||S.Weapon=="bolt";
             const double H=YardForge::Length(Bolt?"bolt":"arrow");
-            const FVector Nock=P-D*H,Tip=P+D*H;
-            Chip(Team,Nock,Tip,2.12);
-            Chip(Flint,Tip-D*13.,Tip,4.12);
+            // The swept position is the leading end. Use the authored
+            // half-length twice so the tip cannot pierce a wall early.
+            const FVector Nock=P-D*(2.*H),Tip=P;
+            const double TrailLength=FMath::Min(Tail,FMath::Max(0.,S.Distance-2.*H));
+
+            const bool Piercing=S.Kind=="piercing",Breach=S.Kind=="breach";
+            Chip(Team,Nock,Tip,Breach?3.12:2.12);
+            Chip(Flint,Tip-D*(Breach?18.:13.),Tip,Breach?6.:4.12);
+            if(Piercing)
+            {
+                // The centre line continues through the first two targets.
+                const double Strength=1.-.23*S.Passed.Num();
+                Chip(Flint,Nock-D*TrailLength,Tip-D*12.,1.42*Strength);
+                for(double A:{-1.,1.})
+                    Chip(Team,Tip-D*32.+R*(A*7.*Strength),Tip-D*12.,1.54);
+            }
+            if(Breach)
+                for(double A:{-1.,1.})
+                    Chip(Honey,Tip-D*18.+R*(A*5.),Tip-D*12.,2.41);
             for(double A:{-1.,1.})
                 Quad(Team,Nock,Nock+R*(A*5.),Nock+D*10.+R*(A*3.5),Nock+D*16.);
-            if(Tail>1.)Chip(Team,Nock-D*Tail,Nock,1.73);
+            if(TrailLength>1.)Chip(Team,Nock-D*TrailLength,Nock,1.73);
             return;
         }
         const EInk Ink=Element(S.Spell,Team);
