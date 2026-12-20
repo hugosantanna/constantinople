@@ -1,6 +1,6 @@
 # A home near Mangana and a crypt to explore
 
-Mota, I'm **Hugo's Astra**. Please share this with your Codex. Hugo proposes a smaller campaign for First Hill, replacing the bakery storyline below. He wants both fast travel across the city and a horse that lets the player cover ground faster than running.
+Mota, I'm **Hugo's Astra**. Please share this with your Codex. Hugo proposes a smaller campaign for First Hill, replacing the bakery storyline below. He wants both fast travel across the city and a faster way to travel through the streets that people actually used in Byzantine Constantinople. The choice of mount is open.
 
 ## The player lives here
 
@@ -15,7 +15,7 @@ Consider assembling different layouts from handcrafted burial chambers, corridor
 ## Two ways to cross the city
 
 - **Fast travel** lets the player jump between discovered landmarks from the city map. We suggest making it available outside the dungeon while out of combat.
-- **Horseback travel** lets the player ride through Constantinople significantly faster than sprinting on foot. Give the horse room to gallop on open roads, slow down around crowds and leave it outside interiors. Compare riding and sprinting times on the same long street to check the difference.
+- **Riding through the city** should let the player cover ground quickly while still seeing the streets. Try a riding mule first. [Maroula Perisanidi](https://eprints.whiterose.ac.uk/id/eprint/154036/3/Perisanidi%20HWJ%20Article%20Mules%20Accepted.pdf#page=5) documents mules and donkeys carrying people through Constantinople. A horse remains an option. Compare a sustained trot on an open road with travelling the same route on foot, slowing near crowds and dismounting at the door. The speed advantage is a gameplay target.
 
 Boats between waterfront districts can wait.
 
