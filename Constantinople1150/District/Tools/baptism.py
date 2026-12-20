@@ -272,6 +272,53 @@ def baptism_room():
     lamp(p.pt(0,0,6.721),'SkyFill',176,977,4757)
     paired(p,q)
 
+def court_screen(t):
+    """A reconstructed marble lattice behind the second row of columns."""
+    # Fixed lintels and column bases bound the screen. Give each panel
+    # a rectangular head, with room for the capitals on the court face.
+    rear=-.327
+    t.box('Cream',0,rear,.037,6.112,.206,.364,.012,c=.887)
+    t.box('Proconnesian',0,rear,.357,6.226,.284,.128,.011,c=.958)
+    t.box('Verde',0,rear,.381,6.239,.293,.026,.004,c=.847)
+    t.box('Proconnesian',0,rear,2.306,6.171,.239,.166,.011,c=.952)
+    t.box('Giallo',0,rear,2.341,6.178,.253,.041,.005)
+    t.box('MarbleCut',0,rear,.447,.156,.182,1.893,.009)
+    for sign in (-1,1):
+        for left,right in ((1.152,1.602),(2.296,3.041)):
+            x=sign*(left+right)*.5
+            t.box('Proconnesian',x,rear,.452,right-left,.168,1.897,.009,c=.941)
+            t.box('Verde',x,rear-.084,.509,right-left-.142,.019,1.769,.006,c=.894)
+            t.box('Cream',x,rear-.095,.557,right-left-.194,.016,1.672,.005,c=.968)
+        for left,right,n in ((.078,1.152,5),(1.602,2.296,4)):
+            for i in range(1,n):
+                x=sign*(left+(right-left)*i/n)
+                t.box('MarbleCut',x,rear,.453,.051,.123,1.886,.005,c=.956)
+            for i in range(1,8):
+                z=.481+(2.312-.481)*i/8
+                t.box('MarbleCut',sign*(left+right)*.5,rear,z-.026,
+                      right-left+.042,.106,.052,.005,c=.966)
+
+
+def court_vault(a):
+    """Segmental barrel on two transverse stone ribs."""
+    # The former circular profile cut through the capitals and the
+    # screen. Spring from the back of the upper lintel, below the loft.
+    soffit=a.sub(0,-1.668,0,90.)
+    soffit.spandrel('Cream',0,0,5.035,1.364,15.173,6.045,n=40,rise=.732)
+    soffit.arch('Giallo',0,0,5.019,1.347,15.091,.068,n=40,rise=.709)
+    for side in (-1,1):
+        rib=a.sub(side*3.44,-1.668,0,90.)
+        rib.arch('Proconnesian',0,0,4.897,1.348,.747,.229,n=32,rise=.675)
+        rib.arch('Verde',0,0,4.891,1.331,.231,.043,n=32,rise=.661)
+    # Retain the suspended lamp and its chain. Carry the anchor down
+    # from the crown on a turned marble and bronze fitting.
+    for m,z,r,h,top in [('Proconnesian',5.651,.244,.137,.306),
+                         ('Verde',5.608,.235,.057,.239),
+                         ('Giallo',5.563,.166,.058,.207),
+                         ('Bronze',5.451,.071,.137,.141),
+                         ('Bronze',5.358,.049,.115,.081)]:
+        a.drum(m,0,-1.493,z,r,h,24,top=top,b=.005)
+
 def porches():
     x,y=-29.182,50.803
     p,q=point_pair('PorchesOfOctagon',x,y,-.009)
@@ -310,11 +357,7 @@ def porches():
             for t in [-1,1]:rosette(f.sub(a=90-90*t),0,.63,2.134,.363,'RedMarble','Giallo')
         sitting(a,b,s*5.049,-2.331,.006)
         pots(a,s*6.607,-1.844,.004,1,'Nettle',1.016,int(s*24))
-        s0=a.sub(3.44*s,-1.446,0,90)
-        s0.arch('Proconnesian',0,0,3.816,1.51,.717,.321,n=22)
-    soffit=a.sub(0,-1.916,0,90.)
-    soffit.arch('Cream',0,0,3.805,1.529,15.173,.784,n=39)
-    soffit.arch('Giallo',0,0,3.805,1.501,15.091,.048,n=41)
+    court_vault(a)
     # Two pairs of white marble colonettes. The lintel over the principal
     # opening carries the second row. Distances from the survey are estimates.
     for j in range(2):
@@ -326,19 +369,24 @@ def porches():
         t.box('Proconnesian',0,.024,2.409,6.842,.648,.199,.019,c=.911)
         t.box('Verde',0,.006,2.415,6.869,.696,.047,.007,c=.808)
         t.box('Chalk',0,.01,2.511,6.912,.761,.09,.014,c=.939)
-        if j:
-            t.box('Cream',0,-.354,.045,6.792,.269,.432,.016,c=.849)
-            for dx in (-1.949,1.949,0.):
-                grille(t.sub(dx,-.442,.378),.994 if dx else 2.262,1.438,.515,1 if dx else 2,'MarbleCut',None,'Giallo',True)
+        if j:court_screen(t)
     for s in (-1,1):
-        a.spandrel('OldBrick',s*5.241,.021,3.693,1.827,.783,6.126)
-        a.voussoirs('MarbleCut',s*5.241,.311,3.693,1.743,.277,.319,21,'Giallo',4)
+        # The two flank openings occupy the clear 2.624 m between the
+        # brick piers. Keep the arch heads below the facade course.
+        x=s*5.258
+        a.spandrel('OldBrick',x,.021,3.693,1.325,.783,6.126,n=28,rise=1.207)
+        a.arch('Proconnesian',x,.047,3.693,1.247,.852,.127,n=28,rise=1.141)
+        a.voussoirs('MarbleCut',x,.51,3.693,1.279,.32,.243,21,
+                    'Giallo',4,rise=1.166)
+        for dx in (-1.419,1.419):
+            a.box('MarbleCut',x+dx,.464,3.549,.336,.457,.157,.012)
+            a.box('Giallo',x+dx,.462,3.634,.345,.472,.029,.005)
     a.slab('Proconnesian',0,-1.268,.004,15.206,4.051,.216,.017,c=.857)
     b.slab('Collision',0,-1.268,.004,15.206,4.051,.29)
     # Retain the upper facade and three triples. A single solid block
     # previously buried the back of the north windows and cut the soffit.
     # Provide a floor above the barrel vault, end walls and a pierced front.
-    a.box('OldBrick',0,-1.293,5.394,15.181,3.536,.752,.013,c=.872)
+    a.box('OldBrick',0,-1.293,5.857,15.181,3.536,.289,.013,c=.872)
     a.box('OldBrick',0,.128,5.126,15.173,.706,1.006,.011,c=.899)
     for side in (-1,1):
         # In this rotated frame the east wall is on the negative side.

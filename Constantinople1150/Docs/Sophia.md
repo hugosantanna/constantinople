@@ -42,6 +42,12 @@ The check traces both directions through the four inner triples and the nine fro
 
 The original arch border let one red wedge disappear into the south wall. The 12 shell lights retain their grilles with the outer rings brought forward by 6 mm. In the shell and on the upper porch, each neighbouring pair now shares two springing stones over its central column. The frames meet along the same axis. Each group of three has 41 facing stones. The survey checks all 287 faces, probing the centre and four nearby points for the expected red or cream material at least 4 mm proud of the wall. It also checks that each shared base has a single level face. These clearances are rendering allowances.
 
+### Marble screen on the courtyard
+
+[Dark and Kostenec, pp. 65–66](https://www.byzantium.ac.uk/wp-content/uploads/2018/06/BBBS-2011.pdf#page=65) describe the barrel vault, the two stone arches beneath it and two tiers of marble columns framing the entrance. [Lethaby and Swainson, p. 154](https://www.gutenberg.org/cache/epub/66302/pg66302-images.html#Page_154) report that the marble lattice was lost. The present model keeps the column centres, the lintels and the entrance route (**B/C** for the general arrangement). The four rectangular lattice panels, their 144 open cells, the segmental curve, side arches, lamp socket and patterned borders are proposed details (**D/E**).
+
+The previous vault covered the capitals and cut across the screen. The new barrel springs behind the top lintel and rests on two ribs. The side arches fit the 2.624 m gaps between the piers in the model. The checks look both ways through each cell and test the bars, the two openings, the fronts of all 42 facing stones, the four masonry bearings and the underside of the vault. The clearance above the barrel is for the closed loft.
+
 ## Shadow check
 
 On the first approach above the northeast aisle in Unreal 5.9, dark polygons could persist on the lead domes and the barrel roof between them. It disappeared after moving the camera far away. With the same map and fixed sun, enabling Nanite detail-change invalidation cleared the patches at all four sampled points on the first capture. The project refreshes up to 128 flagged virtual shadow pages per frame as finer geometry arrives.

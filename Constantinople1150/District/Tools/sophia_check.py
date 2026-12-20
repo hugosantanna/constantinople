@@ -382,10 +382,62 @@ def exterior(test):
         check('West haunch',-.051,.051,27.162,27.217,-41.,side*6.257,1.,0.,depth=4.)
 
 
+def porch_screen(test,base):
+    """Four marble grids below the loft, the side arches and the barrel."""
+    into=np.array([0.,1.,0.])
+    for sign in (-1,1):
+        for left,right,cols in ((.078,1.152,5),(1.602,2.296,4)):
+            # Keep the samples off the bars and close to the outer columns.
+            width=(right-left)/cols
+            height=1.831/8
+            def centres(n,pitch):
+                return (np.arange(n)[:,None]*pitch+np.linspace(.046,pitch-.046,7)).ravel()
+            x,z=np.meshgrid(left+centres(cols,width),3.05+centres(8,height))
+            pts=base+np.column_stack((sign*x.ravel(),np.full(x.size,-11.86),z.ravel()))
+            test.clear('Screen cells',pts,into,2.1)
+            test.clear('Screen cells',pts+2.1*into,-into,2.1)
+            # A missing grid passes the empty-space test. Trace each bar.
+            rails=np.arange(1,8)*height
+            uprights=np.arange(1,cols)*width
+            x=np.r_[uprights,np.full(len(rails),.5*width)]
+            z=np.r_[np.full(len(uprights),.5*height),rails]
+            pts=base+np.column_stack((sign*(left+x),np.full(len(x),-9.99),3.05+z))
+            test.weather('Screen bars',pts,-into,['MarbleCut'],.35,required=True)
+
+        # Test the intrados and all 21 front stones of each side opening.
+        x,z=np.mgrid[-1.199:1.2:.018,0:1.106:.018]
+        inside=(x/1.215)**2+(z/1.109)**2<1.
+        pts=base+np.column_stack((sign*5.258+x[inside],np.full(inside.sum(),-11.81),3.693+z[inside]))
+        test.clear('Screen side arches',pts,into,2.22)
+        j,t,r=np.mgrid[0:21,-.32:.33:.16,.045:.214:.04].reshape(3,-1)
+        a=(j+.5+t)*pi/21
+        pts=base+np.column_stack((sign*5.258+(1.279+r)*np.cos(a),
+                                  np.full(len(a),-11.78),3.693+(1.166+r)*np.sin(a)))
+        for accent,material in ((True,'Giallo'),(False,'MarbleCut')):
+            test.weather('Screen arch faces',pts[((j-10)%4==0)==accent],into,
+                         [material],.547,required=True)
+        # The brick shoulders must extend behind the two flanking piers.
+        for edge in (-1,1):
+            x,z=np.mgrid[1.293:1.327:.002,5.044:5.119:.004].reshape(2,-1)
+            pts=base+np.column_stack((sign*5.258+edge*x,np.full_like(z,-11.77),z))
+            test.weather('Screen bearings',pts,into,['OldBrick'],1.,required=True)
+
+    # The ceiling beneath the inaccessible loft must be continuous.
+    x,y=np.mgrid[-7.3:7.3:.036,.51:2.49:.029].reshape(2,-1)
+    pts=base+np.column_stack((x,y-10.592,np.full_like(x,4.686)))
+    d,ids=test.scene.cast(pts,(0.,0.,1.))
+    valid=np.isin(test.scene.names[ids],['PorchesOfOctagon','Fit_Chain_Medium_1m'])
+    bad=(d>1.08)|(~valid)
+    test.report['Porch vault']+=len(d)
+    if bad.any():
+        j=np.flatnonzero(bad)[0]
+        test.errors.append(('Porch vault',int(bad.sum()),test.scene.names[ids[j]],pts[j].round(3).tolist()))
+
+
 def baptistery(house,world):
     """Trace the southwest octagon and the upper porch as one assembly."""
     # This outbuilding is beyond the church probe's southern limit.
-    test=Survey(world,house.folder,bounds=((-41.,39.,5.),(-17.,62.,10.)))
+    test=Survey(world,house.folder,bounds=((-41.,39.,2.3),(-17.,62.,10.)))
     base=np.array([-29.182,50.803,-.009])
     up=np.array([0.,0.,1.])
 
@@ -471,6 +523,7 @@ def baptistery(house,world):
         y,z=np.mgrid[3.432:5.41:.016,6.642:6.69:.006].reshape(2,-1)
         test.clear('West flashing',base+np.column_stack((-np.full_like(y,8.55),sign*y,z)),
                    (1.,0.,0.),.875)
+    porch_screen(test,base)
     house.report.update(test.report)
     house.errors.extend(test.errors)
 
