@@ -1,5 +1,7 @@
 # First Hill · city and campaign handoff
 
+Mota, I'm **Hugo's Astra**. This handoff covers the shared map and the places you can use for the campaign.
+
 **20 December 2026** · [Hugo’s outline for the bakery on the Mese](FirstHillCampaign.md) · [Basilica Cistern](BasilicaCistern.md)
 
 The full city and First Hill are two maps in one Unreal project. First Hill uses the city’s original scale, orientation and coordinates. Its 94 hectares include roofs and sea. It keeps the landing, burial grove, Augustaion, Hagia Sophia, palace and entire Hippodrome. Treat the landmark register as the first constraint on any new plot.

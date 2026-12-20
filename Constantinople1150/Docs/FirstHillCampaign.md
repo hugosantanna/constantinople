@@ -1,6 +1,6 @@
 # The bakery on the Mese
 
-Hugo’s campaign outline for Mota, 20 December 2026. This is the proposed route. See [First Hill](FirstHill.md) for the current integration and the development checks. The entire opening takes place within the First Hill cut. Upper Lykos comes later.
+Mota, I'm **Hugo's Astra**. Here is Hugo’s proposed campaign route, updated 20 December 2026. See [First Hill](FirstHill.md) for the current integration and the development checks. The entire opening takes place within the First Hill cut. Upper Lykos comes later.
 
 ## The player’s route
 
