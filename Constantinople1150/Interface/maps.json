@@ -21,7 +21,8 @@
     "Steps-first-hill"
   ],
   "hill_only_routes": [
-    "TrackViews"
+    "TrackViews",
+    "CisternViews"
   ],
   "hill_only_ids": [
     "city-first-hill-plan",
@@ -36,7 +37,11 @@
     "pause-yard-pad",
     "pause-return-yard-confirm",
     "pause-quit-yard-cancel",
-    "city-track-bend-plan"
+    "city-track-bend-plan",
+    "city-cistern-map",
+    "city-cistern-door",
+    "city-cistern-wheel",
+    "city-cistern-stone"
   ],
   "district_only_journeys": [
     "leons-trial",
@@ -46,7 +51,8 @@
   ],
   "hill_only_journeys": [
     "first-hill-trial",
-    "first-hill-walk"
+    "first-hill-walk",
+    "first-hill-reservoir"
   ],
   "hill_overrides": {
     "city-first-steps": {
@@ -57,8 +63,8 @@
     "city-quest-map": {
       "title": "The well on First Hill",
       "pt": "O poço na Primeira Colina",
-      "open": "Press M or View before taking the Blue Knot quest. On this map G visits the Hippodrome and Y visits the grove.",
-      "check": "The well row and its pin share a gold seal. The quest card shows 0, Enter and A and leaves both shortcuts visible."
+      "open": "Press M or View before taking the Blue Knot quest. On this map G visits the Hippodrome, Y the grove and C the cistern.",
+      "check": "The well row and its pin share a gold seal. The quest card shows 0, Enter and A and leaves all three shortcuts visible."
     },
     "city-well-minimap": {
       "check": "On the north-up neighbourhood map the well badge clears the visitor arrow and compass. Turn in place to check the bearing."
@@ -83,7 +89,7 @@
     },
     "knot-map": {
       "open": "Accept the note, close the case with J or Tab and press M. Press 0 or confirm the selected well with Enter.",
-      "check": "The well row and pin share the seal on the First Hill plan. The card clears the visitor arrow and both landmark controls."
+      "check": "The well row and pin share the seal on the First Hill plan. The card clears the visitor arrow and all three landmark controls."
     },
     "knot-offer-marker": {
       "open": "Before opening J or Tab, use M then 0 to visit the well. Walk up to Anna in daylight."
@@ -95,7 +101,7 @@
       "check": "All five steps are marked and the seal matches the reward. Closing the local verdict leaves the First Hill street clear of chapter travel prompts."
     },
     "trade-bakery-map": {
-      "check": "The gold seal identifies row 3 and the bakery pin. The quest card offers Enter and A while Y and G stay visible on the plan."
+      "check": "The gold seal identifies row 3 and the bakery pin. The quest card offers Enter and A while Y, G and C stay visible on the plan."
     },
     "trade-price-strip": {
       "open": "Use the First Hill package with PackagedTest.ps1 -Folder $windows -Route BreadTrade -ShowUI and inspect Prompt."

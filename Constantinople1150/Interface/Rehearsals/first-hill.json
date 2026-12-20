@@ -1,7 +1,7 @@
 {
   "id": "first-hill",
-  "title": "Visit the west track, return from the grove and recover a saved view",
-  "frames": 408,
+  "title": "Visit the track and grove, recover a saved view and find the cistern door",
+  "frames": 492,
   "keys": [
     [
       40,
@@ -52,6 +52,16 @@
       355,
       "F9",
       1
+    ],
+    [
+      409,
+      "M",
+      1
+    ],
+    [
+      422,
+      "C",
+      1
     ]
   ],
   "checks": [
@@ -82,6 +92,10 @@
     [
       391,
       "hill.restored"
+    ],
+    [
+      471,
+      "hill.cistern"
     ]
   ],
   "screens": {

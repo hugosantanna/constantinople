@@ -25,6 +25,17 @@ function New-FirstHillPackageSource {
         $hash=(Get-FileHash -LiteralPath $item[0] -Algorithm SHA256).Hash
         if($hash -ne $item[1]){throw "Campaign input changed. Import -FirstHill before cooking. $($item[0])"}
     }
+    $expected=@{FirstHill=$stamps.map}
+    foreach($entry in $stamps.interiors.PSObject.Properties){
+        $key=$entry.Name
+        if($key -notmatch '^FH_[A-Za-z0-9_]+$'){throw "Invalid interior $key"}
+        $expected[$key]=$entry.Value.map
+        $scene=Join-Path $campaign "Scene/$key.json"
+        if((Get-FileHash -LiteralPath $scene -Algorithm SHA256).Hash -ne $entry.Value.scene){
+            throw "Reimport the $key interior before staging."
+        }
+    }
+    if(!$expected.ContainsKey('FH_Basilica')){throw 'A current First Hill import must include the Basilica Cistern.'}
     foreach($page in 'FHPlanEN','FHPlanPT','FHNeighbourhood','FHPlaceEN','FHPlacePT'){
         $guide=Join-Path $Source ("Content/Guide/$page.uasset")
         $hash=(Get-FileHash -LiteralPath (Join-Path $campaign "Guide/$page.png") -Algorithm SHA256).Hash
@@ -75,9 +86,12 @@ function New-FirstHillPackageSource {
         [IO.File]::WriteAllText($path,$text)
     }
     $levels=@(Get-ChildItem -LiteralPath (Join-Path $dest 'Content') -Recurse -Filter '*.umap' -File)
-    if($levels.Count -ne 1 -or $levels[0].Name -ne 'FirstHill.umap' -or
-        (Get-FileHash -LiteralPath $levels[0].FullName).Hash -ne $stamps.map){
-        throw 'Staged project must contain exactly the checked campaign map.'
+    if($levels.Count -ne $expected.Count){throw 'Staged maps differ from the checked campaign.'}
+    foreach($key in $expected.Keys){
+        $asset=Join-Path $dest "Content/OldCity/$key.umap"
+        if((Get-FileHash -LiteralPath $asset -Algorithm SHA256).Hash -ne $expected[$key]){
+            throw "Incorrect or missing staged level $key"
+        }
     }
     $saved=Get-ChildItem -LiteralPath (Join-Path $dest 'Content/Soundscapes') -Filter '*.uasset' -File
     if(@($saved).Count -ne $sounds.Count){throw 'Check the sound inventory before packaging.'}

@@ -28,5 +28,18 @@
   "city-crypt-resurface": {"route": "CryptWalk", "en": "Exit", "pt-BR": "Exit"},
   "city-sky-speed": {"route": "GroveFlight", "en": "DayRest", "pt-BR": "DayRest"},
   "city-forum-debate": {"route": "CivicFaces", "en": "Tutor", "pt-BR": "Tutor"},
+  "city-cistern-map": {"route": "TrackViews", "en": "Approach", "pt-BR": "Approach"},
+  "city-cistern-door": {"route": "CisternViews", "en": "Rings", "pt-BR": "Rings"},
+  "city-cistern-wheel": {"route": "CisternViews", "en": "SecondWheel", "pt-BR": "SecondWheel"},
+  "city-cistern-stone": {"route": "CisternViews", "en": "Stones", "pt-BR": "Stones"},
+  "city-cistern-loading": {"route": "CisternViews", "en": "UseDoor", "pt-BR": "UseDoor"},
+  "city-cistern-first-wheel": {"route": "CisternViews", "en": "AtWheel", "pt-BR": "AtWheel"},
+  "city-cistern-one-leaf": {"route": "CisternViews", "en": "UseNorth", "pt-BR": "UseNorth"},
+  "city-cistern-lowering": {"route": "CisternViews", "en": "UseSouth", "pt-BR": "UseSouth"},
+  "city-cistern-crossing": {"route": "CisternViews", "en": "Span", "pt-BR": "Span"},
+  "city-cistern-heads": {"route": "CisternViews", "en": "AtHeads", "pt-BR": "AtHeads"},
+  "city-cistern-stairs": {"route": "CisternViews", "en": "Upper", "pt-BR": "Upper"},
+  "city-cistern-departure": {"route": "CisternViews", "en": "UseExit", "pt-BR": "UseExit"},
+  "city-cistern-return": {"route": "CisternViews", "en": "Street", "pt-BR": "Street"},
   "city-track-bend-plan": {"route": "TrackViews", "en": "Return", "pt-BR": "Return"}
 }

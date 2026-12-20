@@ -56,6 +56,11 @@ if($FirstHill){
     $map='/Game/OldCity/FirstHill'
     $privateSource=Join-Path $buildRoot ($Label+'-Cook/District')
     New-FirstHillPackageSource -Source $project -Destination $privateSource
+    $rooms=(Get-Content -LiteralPath (Join-Path $project 'Checks/Campaign/Imported.json') -Raw | ConvertFrom-Json).interiors
+    foreach($name in ($rooms.PSObject.Properties.Name | Sort-Object)){
+        if($name -notmatch '^FH_[A-Za-z0-9_]+$'){throw "Invalid interior $name"}
+        $map+="+/Game/OldCity/$name"
+    }
     $project=(Resolve-Path -LiteralPath $privateSource).Path
 }
 Push-Location -LiteralPath $project
@@ -91,7 +96,7 @@ try {
         Copy-Item -LiteralPath "$PSScriptRoot/ChapterMenu.cmd" -Destination "$dst/Play-Development.cmd"
     }
     if($exe.LastWriteTime -lt $start.AddDays(-30)){Write-Warning "Check launcher date $($exe.LastWriteTime)"}
-    Write-RegiaBuildStamp $stampSource "$dst/Windows" $initialRevision -Level ($map.Split('/')[-1])
+    Write-RegiaBuildStamp $stampSource "$dst/Windows" $initialRevision -Level ($map.Split('+')[0].Split('/')[-1])
     $files=Get-ChildItem -LiteralPath "$dst/Windows" -Recurse -File
     Write-Output "$($files.Count) files, $(($files|Measure-Object -Property Length -Sum).Sum) bytes. $((Get-Date)-$start)."
 } finally {

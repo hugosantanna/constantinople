@@ -1,5 +1,6 @@
 #include "DistrictMode.h"
 #include "HillBoundary.h"
+#include "HillInterior.h"
 #include "StoryGuide.h"
 #include "StoryHUD.h"
 #include "YardMenuPaint.h"
@@ -84,7 +85,7 @@ namespace RegiaGuide::QuestMap
             {38,57,-52,-47},{38,57,-90,44},{56,42,-68,0}};
         static constexpr int8 HillOffsets[][4]={
             {42,58,-15,-70},{-42,58,48,-54},{-72,0,72,-8},{-72,0,58,-42},
-            {-68,-22,72,-8},{0,72,15,-70},{72,0,-58,-42},{72,0,-68,22},
+            {-68,-22,38,62},{0,72,15,-70},{72,0,-58,-42},{72,0,-68,22},
             {0,72,0,-72},{-54,48,-8,-72},{72,0,-72,0}};
         static_assert(UE_ARRAY_COUNT(Offsets)==PlaceCount&&UE_ARRAY_COUNT(HillOffsets)==PlaceCount);
         const auto& A=Hill?HillOffsets[Stop]:Offsets[Stop];
@@ -291,8 +292,15 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
         if(bOptions)V->GetCharacterMovement()->StopMovementImmediately();
         return true;
     }
+    // A First Hill bookmark stores a street position. The temporary room
+    // deliberately has no permanent destination in the street save.
     const bool ByPad=Press(EKeys::Gamepad_Special_Left);
-    if(Press(EKeys::M)||ByPad)
+    const bool TogglePlan=Press(EKeys::M)||ByPad;
+    // The room handles View as a return to its own landing. Help and
+    // options can intercept it first, but must never expose street travel.
+    if(BelowHill()&&(TogglePlan||Press(EKeys::F5)||Press(EKeys::F9)||
+        Press(EKeys::Gamepad_DPad_Left)||Press(EKeys::Gamepad_DPad_Right)))return true;
+    if(TogglePlan)
     {
         bMap=!bMap;bMapPad=ByPad;bOptions=bHelp=bPhotograph=false;Intro=NoticeSeconds=0;
         if(bMap)
@@ -367,6 +375,11 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
     }
     if(bMap)
     {
+        if(RoomVisit&&(Press(EKeys::C)||Press(EKeys::Gamepad_LeftShoulder)))
+        {
+            if(!RoomVisit->Approach(*this,*V,*PC))Notify(RegiaGuide::ENotice::Blocked);
+            return true;
+        }
         auto ToLandmark=[&]()
         {
             if(!bFirstHill)GalataView(V,PC,0);
@@ -410,6 +423,11 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
             const bool Grove=bFirstHill?RegiaGuide::HitVisit(0,U,VV):
                 ((U>=1572&&U<1976&&VV>=463&&VV<641)||
                  FMath::Square(U-1452.f)+FMath::Square(VV-543.f)<576.f);
+            if(Click&&RoomVisit&&RegiaGuide::HitVisit(2,U,VV))
+            {
+                if(!RoomVisit->Approach(*this,*V,*PC))Notify(RegiaGuide::ENotice::Blocked);
+                return true;
+            }
             if(Click&&Grove)
             {
                 ToGrove();

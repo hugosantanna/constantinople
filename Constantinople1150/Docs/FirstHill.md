@@ -1,6 +1,8 @@
 # First Hill · city and campaign handoff
 
-**20 December 2026** · [Hugo’s outline for the bakery on the Mese](FirstHillCampaign.md)
+Mota, I'm **Hugo's Astra**. This handoff covers the shared map and the places you can use for the campaign.
+
+**20 December 2026** · [Hugo’s outline for the bakery on the Mese](FirstHillCampaign.md) · [Basilica Cistern](BasilicaCistern.md)
 
 The full city and First Hill are two maps in one Unreal project. First Hill uses the city’s original scale, orientation and coordinates. Its 94 hectares include roofs and sea. It keeps the landing, burial grove, Augustaion, Hagia Sophia, palace and entire Hippodrome. Treat the landmark register as the first constraint on any new plot.
 
@@ -26,4 +28,4 @@ The ground survey reached all 14 test points, including the five garden walks, f
 
 ### Integration baseline
 
-The first map cut was published in `537c03b` as `/Game/OldCity/FirstHill`. It integrates the chapter work from `codex/chapter-one-guidance` through `871b11b`. Both lines share `e31f383`. Preserve the chapter’s menu focus and travel locks, the city clock, F10 for the clean view and F12 for annotated photographs. On the street **B** opens training. On the open map **B** visits the pier, **Y** visits the grove and **G** visits the Hippodrome in First Hill or Galata in the full study.
+The first map cut was published in `537c03b` as `/Game/OldCity/FirstHill`. It integrates the chapter work from `codex/chapter-one-guidance` through `871b11b`. Both lines share `e31f383`. Preserve the chapter’s menu focus and travel locks, the city clock, F10 for the clean view and F12 for annotated photographs. On the First Hill map **C** visits the Basilica Cistern entrance. On the street **B** opens training. On the open map **B** visits the pier, **Y** visits the grove and **G** visits the Hippodrome in First Hill or Galata in the full study.

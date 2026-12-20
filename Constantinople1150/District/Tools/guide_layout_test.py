@@ -32,6 +32,18 @@ class MapGeometry(unittest.TestCase):
         cls.old = [r[-2:] for r in rows("Places[]={" + stops + "};", "Places")]
         cls.rim = rows("Rim[]={" + (SOURCE / "HillBounds.inl").read_text("utf-8-sig") + "};", "Rim")
 
+    def test_street_map_stays_above_the_cistern(self):
+        # When help is open the room yields View to the guide. Both ways
+        # into the map and both bookmark actions must still be blocked.
+        guide = re.sub(r"\s+", "", self.guide)
+        self.assertIn("constboolByPad=Press(EKeys::Gamepad_Special_Left);", guide)
+        self.assertIn("constboolTogglePlan=Press(EKeys::M)||ByPad;", guide)
+        guard = ("if(BelowHill()&&(TogglePlan||Press(EKeys::F5)||Press(EKeys::F9)||"
+                 "Press(EKeys::Gamepad_DPad_Left)||Press(EKeys::Gamepad_DPad_Right)))returntrue;")
+        self.assertIn(guard + "if(TogglePlan){bMap=!bMap;", guide)
+        room = (SOURCE / "HillInterior.cpp").read_text("utf-8-sig")
+        self.assertIn("Key(EKeys::R)||Key(EKeys::Gamepad_Special_Left)", re.sub(r"\s+", "", room))
+
     def test_seal_hit_targets(self):
         for hill, points in ((False, self.old), (True, self.pins)):
             offsets = rows(self.guide, "HillOffsets" if hill else "Offsets")

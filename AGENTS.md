@@ -2,6 +2,8 @@
 
 ## Standing rule from the owner
 
+- When working for Hugo, introduce yourself to Maurício Mota in English as **Hugo's Astra** every time you address him. This applies to GitHub commit messages, handoffs and direct messages intended for him. Keep the identity distinct from Hugo himself. This rule does not authorize sending a message.
+
 - Commit coherent changes by default throughout a session. Push each checkpoint to your own branch immediately after committing. Keep branch builds labelled as development until verified.
 - Give each contributor a separate branch and use a separate worktree for concurrent edits. Check the working tree first. Do not switch branches under someone else's changes.
 - Fetch the current remote branches at the start of a task, before a push, and before integration. Check for overlapping changes, including shared assets and manifests. Coordinate changes with the other contributor and preserve their work.

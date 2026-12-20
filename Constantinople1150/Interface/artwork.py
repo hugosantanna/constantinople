@@ -40,7 +40,7 @@ SHARED = {
 }
 HILL_PAIRS = {
     "FHPlace": ("First Hill · place names", "Lists the place titles available inside the First Hill boundary."),
-    "FHPlan": ("First Hill · district map", "Marks the routes to Mangana Grove and the Hippodrome in the smaller district."),
+    "FHPlan": ("First Hill · district map", "Marks the routes to Mangana Grove, the Hippodrome and the Basilica Cistern."),
 }
 
 

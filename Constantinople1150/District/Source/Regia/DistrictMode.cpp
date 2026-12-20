@@ -1,4 +1,5 @@
 #include "DistrictMode.h"
+#include "HillInterior.h"
 #include "Yard.h"
 #include "YardJournal.h"
 #include "Arrival.h"
@@ -144,6 +145,7 @@ void ADistrictMode::BeginPlay()
 {
     Super::BeginPlay();
     bFirstHill=GetWorld()->GetMapName().EndsWith(TEXT("FirstHill"));
+    if(bFirstHill)RoomVisit=MakeShared<FHillInterior>();
     bPortuguese=FParse::Param(FCommandLine::Get(),TEXT("PT"));
     bInspect=FParse::Value(FCommandLine::Get(),TEXT("RegiaTest="),Test);
     FString Take;
@@ -430,24 +432,27 @@ void ADistrictMode::Move(AVisitor* V,APlayerController* PC,float Dt)
     if(Press(EKeys::F12))Photograph();
     if(GalataIndex>=0){GalataInput(V,PC);return;}
     if(bFlying){FlyInput(V,PC,Dt);return;}
-    if(auto* Goods=Market.Get())
+    if(RoomVisit&&!Study.bOpen&&!bOptions&&!bMap&&!bHelp&&Reading<0&&!Trade.Active()&&
+       (!Market.IsValid()||!Market->Holding())&&(Press(EKeys::E)||Press(EKeys::Gamepad_FaceButton_Bottom))&&
+       RoomVisit->Use(*this,*V,*PC))return;
+    if(!BelowHill())if(auto* Goods=Market.Get())
     {
         if(Goods->Holding()&&(Press(EKeys::G)||Press(EKeys::Y)||Press(EKeys::R)||Press(EKeys::F9)||
             Press(EKeys::F3)||Press(EKeys::M)||Press(EKeys::O)||Press(EKeys::H)))Goods->Drop();
         if((Goods->Holding()||Goods->HasFocus())&&Goods->Input(V,PC))return;
     }
-    if(Press(EKeys::Y)&&!Study.bOpen&&!bOptions&&!bMap&&!bHelp&&Reading<0&&!Trade.Active())
+    if(!BelowHill()&&Press(EKeys::Y)&&!Study.bOpen&&!bOptions&&!bMap&&!bHelp&&Reading<0&&!Trade.Active())
     {
         if(!VisitGrove(V,PC,false,bGroveReturn))Notify(RegiaGuide::ENotice::Blocked);
         return;
     }
-    if(Press(EKeys::G)&&!Study.bOpen&&!bOptions&&!bMap&&!bHelp&&Reading<0&&!Trade.Active())
+    if(!BelowHill()&&Press(EKeys::G)&&!Study.bOpen&&!bOptions&&!bMap&&!bHelp&&Reading<0&&!Trade.Active())
     {
         Depart(V,PC);
         return;
     }
     const bool Carrying=Market.IsValid()&&Market->Holding();
-    if(!Carrying&&Nearby<0&&Reading<0&&(!Market.IsValid()||!Market->HasFocus())&&
+    if(!BelowHill()&&!Carrying&&Nearby<0&&Reading<0&&(!Market.IsValid()||!Market->HasFocus())&&
        (Press(EKeys::E)||Press(EKeys::Gamepad_FaceButton_Bottom))&&Pedestrians.IsValid())
     {
         FName Who;
@@ -458,9 +463,9 @@ void ADistrictMode::Move(AVisitor* V,APlayerController* PC,float Dt)
             return;
         }
     }
-    if(!Carrying&&PlaqueInput(V,PC))return;
+    if(!BelowHill()&&!Carrying&&PlaqueInput(V,PC))return;
     if(UseStudy(V,PC,Dt)){UpdateCursor(PC);return;}
-    if(!Carrying&&CounterInput(V,PC,Dt))return;
+    if(!BelowHill()&&!Carrying&&CounterInput(V,PC,Dt))return;
     const bool Guided=UseGuide(V,PC);
     UpdateCursor(PC);
     if(Guided)return;
@@ -495,7 +500,7 @@ void ADistrictMode::Move(AVisitor* V,APlayerController* PC,float Dt)
     const float Right=Held(EKeys::D)-Held(EKeys::A)+PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftX);
     const auto Basis=FRotationMatrix(FRotator(0.,View.Yaw,0.));
     FVector Direction=Basis.GetUnitAxis(EAxis::X)*Forward+Basis.GetUnitAxis(EAxis::Y)*Right;
-    if(auto* Crowd=Pedestrians.Get())Direction=Crowd->Guide(V->GetActorLocation(),Direction);
+    if(!BelowHill())if(auto* Crowd=Pedestrians.Get())Direction=Crowd->Guide(V->GetActorLocation(),Direction);
     V->AddMovementInput(Direction.GetSafeNormal2D(),FMath::Min(1.,Direction.Size2D()));
     V->GetCharacterMovement()->MaxWalkSpeed=Held(EKeys::LeftShift)+Held(EKeys::Gamepad_LeftShoulder)>0?467:Held(EKeys::LeftControl)>0?81:176;
 }
@@ -549,7 +554,12 @@ void ADistrictMode::Tick(float Dt)
                 Chapter->Init(*this);
             }
         }
-        if(bHippodromeStart)
+        const bool AtCistern=RoomVisit&&!bFilm&&!bInspect&&FParse::Param(FCommandLine::Get(),TEXT("Basilica"));
+        if(AtCistern)
+        {
+            if(!RoomVisit->Approach(*this,*V,*PC))Notify(RegiaGuide::ENotice::Blocked);
+        }
+        else if(bHippodromeStart)
         {
             if(!VisitHippodrome(V,PC))
             {
@@ -570,7 +580,7 @@ void ADistrictMode::Tick(float Dt)
         if(Test==TEXT("LightDesk")&&!TestStudy()){Finish(false,TEXT("Study validation failed"));return;}
         if(bBookmarkTest&&!TestPreferences(V)){Finish(false,TEXT("Settings validation failed"));return;}
         if(!bInspect&&(!bFilm||PauseTake))PauseMenu=MakeShared<FRegiaPause>();
-        if(!PreviewChapter)PrepareArrival();
+        if(!PreviewChapter&&!AtCistern)PrepareArrival();
         UE_LOG(LogTemp,Display,TEXT("REGIA visitor at %s"),*Last.ToString());
     }
     if(!bInspect&&!bFilm&&bInBackground==FApp::HasFocus())
@@ -650,6 +660,7 @@ void ADistrictMode::Tick(float Dt)
         return;
     }
     if(Arrival&&StepArrival(V,PC,Dt))return;
+    if(RoomVisit&&RoomVisit->Tick(*this,*V,*PC,Dt))return;
     if(!bInspect)
     {
         const bool FreeHands=GalataIndex<0&&!bFlying&&!bHelp&&!bMap&&!bOptions&&!Study.bOpen&&!Trade.Active()&&
@@ -661,7 +672,7 @@ void ADistrictMode::Tick(float Dt)
             else if(bFilm&&!PauseTake&&FilmShot!="TestInterface"&&FilmShot!="TestSteps"&&FilmShot!="TestArchive")Chapter->FilmAudio(*this);
             if(Handled)return;
         }
-        if(Journal&&!Yard&&!bInBackground)
+        if(!BelowHill()&&Journal&&!Yard&&!bInBackground)
         {
             if(!Trade.Active())Journal->Receipt(Trade.Orders,bPortuguese);
             const bool Before=bPortuguese;
@@ -676,7 +687,7 @@ void ADistrictMode::Tick(float Dt)
         // B is the pier shortcut on the map. Give M priority when
         // opening the map and selecting the pier in the same frame.
         const bool YardKey=PC->WasInputKeyJustPressed(EKeys::B)&&!PC->WasInputKeyJustPressed(EKeys::M);
-        if((!Yard||!Yard->Active())&&!bInBackground&&(bOpenYard||YardKey||
+        if(!BelowHill()&&(!Yard||!Yard->Active())&&!bInBackground&&(bOpenYard||YardKey||
            PC->WasInputKeyJustPressed(EKeys::F6)||(PC->WasInputKeyJustPressed(EKeys::Gamepad_LeftThumbstick)&&
            !PC->IsInputKeyDown(EKeys::Gamepad_RightShoulder)))
            &&FreeHands&&Pedestrians.IsValid()&&Pedestrians->HasVisitor())
@@ -725,12 +736,15 @@ void ADistrictMode::Tick(float Dt)
             return;
         }
     }
-    FindSite(V,PC,Dt);
-    if(auto* People=Pedestrians.Get())People->LookForNeighbour(V,PC,this);
-    if(auto* Goods=Market.Get())
+    if(!BelowHill())
     {
-        Goods->Update(this,V,PC,Dt);
-        if(Goods->Holding()){Nearby=INDEX_NONE;Trade.bInReach=false;}
+        FindSite(V,PC,Dt);
+        if(auto* People=Pedestrians.Get())People->LookForNeighbour(V,PC,this);
+        if(auto* Goods=Market.Get())
+        {
+            Goods->Update(this,V,PC,Dt);
+            if(Goods->Holding()){Nearby=INDEX_NONE;Trade.bInReach=false;}
+        }
     }
     if(bInspect&&(Test==TEXT("Pottery")||Test==TEXT("MarketDay")||Test==TEXT("MarketShoulder")||Test==TEXT("QuayTrade")||Test==TEXT("QuayShoulder")))TestPottery(V,PC,Dt);
     else if(bInspect&&(Test==TEXT("SeaDrop")||Test==TEXT("SeaFilm")))TestSea(V,PC,Dt);
@@ -796,6 +810,7 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
     if(bFirstHill)
         Record+=FString::Printf(TEXT("firstHill=1\nhillShutters=%d\nhillPeakShut=%d\nhillReopened=%d\nhillRemainingShut=%d\n"),
             HillShutters,HillPeak,HillReopened,HillClosed);
+    if(RoomVisit&&Test.StartsWith(TEXT("Cistern")))Record+=RoomVisit->Report();
     if(IsGroveReview())
         Record+=FString::Printf(TEXT("groveArea=%d\ngroveBelow=%d\n"),int32(bSawGroveArea),int32(bSawCryptArea));
     if(Test==TEXT("SeaDrop")||Test==TEXT("SeaFilm")||Test==TEXT("TideWatch")||Test==TEXT("QuayFilm"))Record+=TradeAudit;
@@ -837,6 +852,8 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
     if(Time<1.15f)return;
     if(!Route.IsValidIndex(Leg))
     {
+        if(Test.StartsWith(TEXT("Cistern"))&&(!RoomVisit||!RoomVisit->Passed(Test)))
+        {Finish(false,TEXT("Cistern streaming or mechanism checks incomplete"));return;}
         if(Test==TEXT("AreaRun")&&!CheckedAreaRun())
         {Finish(false,TEXT("Area notices or chimes out of sequence"));return;}
         if((Wait+=Dt)>.45f)Finish(true,TEXT("Complete"));
@@ -1057,7 +1074,7 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
     {
         V->GetCharacterMovement()->MaxWalkSpeed=FMath::Clamp(float(To.Size())*2.f,110.f,Test==TEXT("AvatarRun")?467.f:381.f);
         FVector Aim=To.GetSafeNormal2D();
-        if(auto* C=Pedestrians.Get())Aim=C->Guide(Here,Aim);
+        if(!BelowHill())if(auto* C=Pedestrians.Get())Aim=C->Guide(Here,Aim);
         V->AddMovementInput(Aim,1,true);
         PC->SetControlRotation(FMath::RInterpTo(PC->GetControlRotation(),FRotator(3.,To.Rotation().Yaw,0.),Dt,6));
         if(To.Size()<BestDistance-3.) { BestDistance=To.Size(); Stall=0; }
@@ -1149,6 +1166,10 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
     {
         Finish(false,FString::Printf(TEXT("Save failed at %s message %d"),*W.Label,int32(Message)));return;
     }
+    if(RoomVisit&&Test.StartsWith(TEXT("Cistern"))&&!RoomVisit->Review(*this,*V,*PC,W))
+    {
+        Finish(false,TEXT("Cistern interaction failed at ")+W.Label);return;
+    }
     if(!bBenchmark&&!GUsingNullRHI&&!W.Label.StartsWith(TEXT("_")))
     {
         FScreenshotRequest::RequestScreenshot(CaptureDir/(W.Label+TEXT(".png")),false,false,false);
@@ -1191,6 +1212,8 @@ void ADistrictHUD::DrawHUD()
     if(!Mode||(Mode->bInspect&&!Mode->bPreviewUI)||Mode->bPhotograph||!Canvas||!GEngine)return;
     if(Mode->Study.bOpen){DrawStudy(Mode);return;}
     if(Mode->GalataIndex<0&&!Mode->bMap&&!Mode->bHelp&&!Mode->bOptions&&(Mode->bFlying||Mode->FlightNotice>0))DrawFlight(Mode);
+    if(Mode->RoomVisit&&!Mode->bMap&&!Mode->bOptions&&!Mode->bHelp&&!Mode->bFlying&&
+       Mode->Reading<0&&!Mode->Trade.Active()&&Mode->RoomVisit->Draw(*Mode,*this,*Canvas))return;
     if(DrawGuide(Mode))
     {
         if(Mode->GalataIndex<0&&Mode->Journal&&!Mode->bMap&&!Mode->bHelp&&!Mode->bOptions&&!Mode->bFlying&&

@@ -152,6 +152,7 @@ bool ADistrictMode::SaveSpot(AVisitor* V,APlayerController* PC)
 {
     using namespace RegiaGuide;
     if(!GetWorld()||!V||!PC)return false;
+    if(BelowHill()){Notify(ENotice::Blocked);return false;}
     const auto Base=V->GetActorLocation()-FVector(0,0,V->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+2.);
     FVector Foot;
     if(!V->GetCharacterMovement()->IsMovingOnGround()||!FindLanding(V,Base,bNight,Foot,0.))
@@ -177,6 +178,7 @@ bool ADistrictMode::SaveSpot(AVisitor* V,APlayerController* PC)
 
 bool ADistrictMode::RestoreSpot(AVisitor* V,APlayerController* PC)
 {
+    if(BelowHill())return false;
     using namespace RegiaGuide;
     if(!GetWorld()||!V||!PC)return false;
     const FString Path=LocalFile(TEXT("View.json"));

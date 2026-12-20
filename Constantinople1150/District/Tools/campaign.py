@@ -123,6 +123,8 @@ def build():
     extra,watch=streets(world)
     from campaign_walk import build as routes
     routes()
+    from campaign_rooms import interiors
+    interiors(world)
     report['residents']=residents(SOURCE,world,extra,watch)
     report['scenery']=scenery(SOURCE,world)
     world['actors'].extend(sw.chunks)

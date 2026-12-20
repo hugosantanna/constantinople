@@ -252,9 +252,9 @@
     "id": "city-first-hill-plan",
     "title": "First Hill route map",
     "pt": "Mapa da Primeira Colina",
-    "purpose": "Choose a numbered walk stop or either First Hill shortcut.",
+    "purpose": "Choose a numbered walk stop or a First Hill landmark.",
     "open": "Start First Hill before accepting the first quest and press M.",
-    "check": "The quest card clears north and the upper market label. The well seal, Y and G stay visible.",
+    "check": "The quest card clears north and the upper market label. The well seal and the Y, G and C landmarks stay visible.",
     "sources": [
       "Guide.cpp",
       "StoryGuide.cpp",
@@ -350,9 +350,9 @@
     "id": "city-track-bend-plan",
     "title": "Hippodrome south bend on the map",
     "pt": "Curva sul do Hipódromo no mapa",
-    "purpose": "Locate the southern turn and both travel shortcuts on the First Hill plan.",
+    "purpose": "Locate the southern turn and the three travel shortcuts on the First Hill plan.",
     "open": "In First Hill press M then G, walk along the west track to the south bend, face back up the track and press M.",
-    "check": "The arrow stays on the southern bend, away from the G pin. Both Y and G labels fit beside the grove and Hippodrome shortcuts.",
+    "check": "The arrow stays on the southern bend, clear of the G pin. The grove, Hippodrome and cistern shortcuts remain readable.",
     "sources": [
       "Guide.cpp",
       "DistrictMode.cpp",
@@ -491,6 +491,199 @@
       "Passers.cpp",
       "StreetScenes.inl",
       "AgoraLines.inl",
+      "DistrictMode.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-map",
+    "title": "Basilica Cistern on First Hill",
+    "pt": "Cisterna da Basílica na Primeira Colina",
+    "purpose": "Show the two ways to select the street door.",
+    "open": "Open the First Hill map with M or View.",
+    "check": "The C pin and lower button lead to the same court. C and the left shoulder land outside the door.",
+    "sources": [
+      "Guide.cpp",
+      "HillMap.inl",
+      "HillInterior.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-door",
+    "title": "At the waterworks",
+    "pt": "Entrada da cisterna",
+    "purpose": "Make the street threshold visible before committing to entry.",
+    "open": "Use M then C. Approach the ring pulls in the court.",
+    "check": "E or A starts the load. Backspace or B turns back. Walk away to clear the prompt.",
+    "sources": [
+      "HillInterior.cpp",
+      "HillInteriorHUD.cpp",
+      "BasilicaSite.inl"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-loading",
+    "title": "A chance to turn back",
+    "pt": "Antes da descida",
+    "purpose": "See how to cancel the descent while the room loads.",
+    "open": "Press E or A at the cistern doors and watch the transition.",
+    "check": "The title sits below the ornament. Backspace / B and its translated hint fit beneath it.",
+    "sources": [
+      "HillInterior.cpp",
+      "HillInteriorHUD.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-first-wheel",
+    "title": "The first winch",
+    "pt": "O primeiro guincho",
+    "purpose": "Recognise a wheel that still turns.",
+    "open": "On a fresh visit, descend the stairs and take the right branch to the north winch.",
+    "check": "Two dark diamond centres sit above the objective. The turn prompt and R / View hint stay separate.",
+    "sources": [
+      "HillInteriorHUD.cpp",
+      "HillInterior.cpp",
+      "BasilicaSite.inl"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-one-leaf",
+    "title": "One half of the bridge",
+    "pt": "Metade da ponte",
+    "purpose": "Track the remaining winch after turning the first.",
+    "open": "Press E or A at the north winch before touching the south one.",
+    "check": "Only the left diamond turns gold. The turn prompt clears and the distance updates.",
+    "sources": [
+      "HillInteriorHUD.cpp",
+      "HillInterior.cpp",
+      "BasilicaSite.inl"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-wheel",
+    "title": "The two winches",
+    "pt": "Os dois guinchos",
+    "purpose": "Explain the remaining crossing and give a direction to the nearer winch.",
+    "open": "Turn the north winch, retrace the planks and take the south branch to the other wheel.",
+    "check": "Only the north diamond is gold. The prompt to turn the south winch sits clear of the shortcut back to the stairs.",
+    "sources": [
+      "HillInterior.cpp",
+      "HillInteriorHUD.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-lowering",
+    "title": "The bridge descends",
+    "pt": "A ponte está baixando",
+    "purpose": "Know when to wait for the second half to settle.",
+    "open": "At the south winch press E or A and read the objective as the second half moves.",
+    "check": "Both diamonds turn gold. The lowering message fits beside the distance and arrow.",
+    "sources": [
+      "HillInteriorHUD.cpp",
+      "HillInterior.cpp",
+      "BasilicaSite.inl"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-crossing",
+    "title": "Across the water",
+    "pt": "Travessia sobre a água",
+    "purpose": "Follow the new objective once both bridge leaves are down.",
+    "open": "Wait for both winches to finish and return to the near edge of the bridge.",
+    "check": "The instruction to examine the Medusa heads fits beside the distance in both languages.",
+    "sources": [
+      "HillInteriorHUD.cpp",
+      "HillInterior.cpp",
+      "BasilicaSite.inl"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-heads",
+    "title": "Beside the Medusa heads",
+    "pt": "Junto às cabeças de Medusa",
+    "purpose": "Find where to examine the reused stones.",
+    "open": "Cross the bridge and follow the arrow to the two carved heads.",
+    "check": "The examine prompt clears the R / View shortcut and leaves both heads in view.",
+    "sources": [
+      "HillInteriorHUD.cpp",
+      "HillInterior.cpp",
+      "BasilicaSite.inl"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-stone",
+    "title": "Medusa heads",
+    "pt": "Cabeças de Medusa",
+    "purpose": "Identify the reused stones without asserting their original purpose.",
+    "open": "Turn both wheels, cross the bridge and examine the two bases.",
+    "check": "The translated captions fit above the close prompt. Dismiss the panel or wait for it to fade.",
+    "sources": [
+      "HillInterior.cpp",
+      "HillInteriorHUD.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-stairs",
+    "title": "Return to the Mese",
+    "pt": "Sair para a Mese",
+    "purpose": "Locate the street exit after reading about the stones.",
+    "open": "Press R or View after examining the stones, or walk back to the top of the stairs.",
+    "check": "The stair objective and both gold diamonds remain. The exit prompt replaces the return shortcut.",
+    "sources": [
+      "HillInteriorHUD.cpp",
+      "HillInterior.cpp",
+      "BasilicaSite.inl"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-departure",
+    "title": "Leaving the reservoir",
+    "pt": "Saída da cisterna",
+    "purpose": "Signal the return to the street as the room unloads.",
+    "open": "Use E or A at the top landing and watch the transition.",
+    "check": "The return message sits below the ornament. The turn back prompt disappears.",
+    "sources": [
+      "HillInterior.cpp",
+      "HillInteriorHUD.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-return",
+    "title": "Back on the Mese",
+    "pt": "De volta à Mese",
+    "purpose": "Resume the same street after leaving the reservoir.",
+    "open": "After the transition look along the street and walk away from the court.",
+    "check": "The bridge objective has gone. Check the street time and torch against their settings before entry.",
+    "sources": [
+      "HillInterior.cpp",
+      "HillInteriorHUD.cpp",
       "DistrictMode.cpp"
     ],
     "shot": null,
