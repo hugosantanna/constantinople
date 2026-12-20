@@ -25,7 +25,7 @@ STEPS=((-17.62,0.,-90.,1.30,7.21),(NORTH_DOOR,-16.20,0.,1.20,3.08))
 
 def leaves():
     """One 1.2 × 3 m chased plate in a structural surround per leaf."""
-    p=frame('WestBronze')
+    p=frame('WestBronze',df=False,nanite=False)
     p.box('Bronze',PIVOT*.5,0,0,PIVOT,.129,3.14,.015,c=.83)
     for side in (-1,1):
         g=p.sub(0 if side==1 else PIVOT,0,0,0 if side==1 else 180)
@@ -64,7 +64,7 @@ def leaves():
     p.mesh.save(False)
 
 
-def portal(f,q,width,d,head,framed):
+def portal(f,width,d,head,framed):
     w=.5*width
     for i in (-1,1):
         g=f.sub(0,i*d*.5,0,0 if i==1 else 180)
@@ -84,10 +84,10 @@ def portal(f,q,width,d,head,framed):
             # The leaves are turned inward. An open pair keeps the full
             # approach on axis and allows inspection of both chased panels.
             g=f.sub(i*PIVOT,.112,.008,-90)
-            at(g,'FH_GeorgeWestBronze')
-            q.box('Collision',i*PIVOT,.112-PIVOT*.5,.006,.239,PIVOT+.012,3.14)
-            # Hold the visitor just outside the suspended ring and boss.
-            q.box('Collision',i*(PIVOT-.16),.112-PIVOT*.5-.25,.717,.086,.272,.323)
+            # The moving slab and pull guards belong to the leaf at runtime.
+            # A fixed proxy here would leave an invisible wall after rotation.
+            at(g,'FH_GeorgeWestBronze',static=False,
+               style='GeorgeNorth' if i<0 else 'GeorgeSouth')
 
 
 def pierced(f,q,g,length,d,h,openings=(),external=WALL,cap=True,inner=STONE):
@@ -123,7 +123,7 @@ def pierced(f,q,g,length,d,h,openings=(),external=WALL,cap=True,inner=STONE):
             rise=min(w/2,h-level-.15)
             arch_bay(f.sub(x),q.sub(x),w,d,level,h,rise,m=external,rim=.18)
             if extra:
-                portal(f.sub(x),q.sub(x),w,d,level-.027,extra[0]=='bronze')
+                portal(f.sub(x),w,d,level-.027,extra[0]=='bronze')
                 # Marble transom under a glass fanlight.
                 f.box(STONE,x,0,level-.01,w,d,.154,c=.87)
                 q.box('Collision',x,0,level-.01,w,d,.154)

@@ -27,10 +27,16 @@ Call `monastery_fronts.register()` once after the campaign has selected `stonewo
 | 5 | `FH_AbbeyLinen` | Faded rose upper wall, projecting laundry gallery, trough, pitchers and broom |
 
 - Place `shell`, `details` and `body` at the same terrace centre and yaw. The street faces local positive Y. The core is 9 × 7 m, with its front at Y = 3.5 m and its foot at Z = 0. The buried skirt reaches Z = −1.38 m. Leave room for eaves and stock within X = ±5.02 m and Y = −4.10 to +4.40 m.
-- `body` is one collision proxy per type. It covers the solid house, sloping roof planes, low stands and a 3 cm doorstep. The shaded recess gives animated residents depth to step into. The visitor stops at the frontage. No furnished interior or separate room is loaded.
-- Place `door` as a movable actor at the transformed local `HINGE` of (−0.62, 3.56, 0) m. The closed leaf extends 1.24 m along local X, from Z = 0.03 to 2.26 m. Positive local yaw swings it out. Allow for the opening leaf beyond the furniture envelope. Its free edge reaches approximately Y = 4.8 m at 90 degrees.
+- `body` is one collision proxy per type. It covers the solid house, sloping roof planes, low stands and a 3 cm doorstep. The visitor can step into the existing shaded recess as far as the solid back wall at Y = 1.15 m. No furnished interior or separate room is loaded.
+- Place `door` as a movable actor with `style='AbbeyLatch'` at the transformed local `HINGE` of (−0.62, 3.56, 0) m. The closed leaf extends 1.24 m along local X, from Z = 0.03 to 2.26 m. Positive local yaw swings it out through 110 degrees. Allow for the opening leaf beyond the furniture envelope. Its free edge reaches approximately Y = 4.8 m at 90 degrees.
 - The caller sets the view limit on `details`. The suggested `DETAIL_LIMIT` is 80 m. The shell retains the main roof, wall openings, shutters, work surfaces and structural supports. The caller also owns animation, residents and time of day. The loose wares, curtains, shutters and unlit lamp are static.
 - Register `FG_Wash` at its 3.60 × 3.60 m repeat before the fronts. Otherwise the lodging and woodpile house fall back to `WardManganaPlaster` so an older checkout can run a geometry check. The campaign should use the dedicated wash.
+
+## Moving the doors
+
+The First Hill [door controller](../District/Source/Regia/HingedDoors.cpp) uses one action per entrance. Approach on foot with empty hands, face the opening and press **E** or the **bottom face button** on a controller. Press again to reverse. The leaves wait for a visitor or resident to clear their path. At dusk the six household doors close in succession. A visitor in the recess can leave. The doors open again at dawn. These routines are a gameplay choice.
+
+The west bronze pair at St George and the [bakery pair](../District/Tools/hinged_doors.py) stay under player control at night. Both pairs are placed open. The runtime finds each pair by its meeting point in the closed pose. Keep each leaf on its own movable actor at unit scale, with a vertical pin at the mesh origin. Its query volume rotates with it. Leave the fixed masonry proxy clear through the opening and along the full arc.
 
 ## Checks
 
@@ -39,7 +45,12 @@ From the repository root with the district Python environment active, run the is
 ```powershell
 python -B -X utf8 Constantinople1150/District/Tools/monastery_front_check.py
 python -B -X utf8 Constantinople1150/District/Tools/monastery_front_check.py --scene Constantinople1150/District/Art/Scene/world.json
+python -B -X utf8 Constantinople1150/District/Tools/hinged_doors_check.py
+g++ -std=c++17 -O2 Constantinople1150/District/Tools/testhinges.cpp -o "$env:TEMP/RegiaHingeTest.exe"
+& "$env:TEMP/RegiaHingeTest.exe"
 ```
+
+The [mount check](../District/Tools/hinged_doors_check.py) compares the moving geometry with the native settings. Pass `--scene` and the path to a generated First Hill `world.json` to check actual placements. The [motion test](../District/Tools/testhinges.cpp) exercises the same curfew and visitor sweep used in the game. In a development build, try each side of each pair, stand in the path and back away, reverse halfway through, and wait inside a domestic entrance at sunset. Check both languages after pausing and resuming.
 
 [The check](../District/Tools/monastery_front_check.py) writes to a temporary directory. It checks the 24 payloads, winding, dimensions, clear approach and passage, proxy footprint, doorstep, door swing samples from 0 to 110 degrees, absence of placements and repeatability. The scene option verifies material names and flags. For an older scene it supplies the limewash repeat only.
 

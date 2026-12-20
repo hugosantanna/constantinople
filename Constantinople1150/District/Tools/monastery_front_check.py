@@ -66,16 +66,19 @@ def check_fixed(name, key, pos, triangles):
     waist = (lo[:, 2] < 2.26) & (hi[:, 2] > .03001)
     approach = ((lo[:, 0] < 1.) & (hi[:, 0] > -1.) & (hi[:, 1] > 3.50001))
     assert not np.any(waist & approach), (name, 'street clearance')
-    if key != 'body':
-        recess = ((lo[:, 0] < .61) & (hi[:, 0] > -.61) &
-                  (hi[:, 1] > 1.17) & (lo[:, 1] < 3.5))
-        assert not np.any(waist & recess), (name, 'shaded passage')
+    recess = ((lo[:, 0] < .61) & (hi[:, 0] > -.61) &
+              (hi[:, 1] > 1.17) & (lo[:, 1] < 3.5))
+    assert not np.any(waist & recess), (name, 'shaded passage')
     if key in ('shell', 'body'):
         step = (abs(x) < 1.) & (y > 3.8) & (z < .1)
         assert step.any() and np.isclose(z[step].max(), .03), (name, 'doorstep')
     if key == 'body':
         corners = (np.isclose(abs(x), 4.5) & np.isclose(abs(y), 3.5) & (z < 0))
         assert len(np.unique(pos[corners], axis=0)) == 4, (name, 'footprint')
+        back = np.isclose(y, 1.15) & (z > 2.3)
+        assert x[back].min() == -4.5 and x[back].max() == 4.5, (name, 'back wall')
+        floor = np.isclose(z, .03) & np.isclose(abs(x), .62)
+        assert np.allclose([y[floor].min(), y[floor].max()], [1.15, 3.5]), (name, 'floor')
 
 
 def check_all(check_materials):
