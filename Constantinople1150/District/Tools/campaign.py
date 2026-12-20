@@ -125,6 +125,8 @@ def build():
     extra,watch=streets(world)
     from campaign_walk import build as routes
     routes()
+    from metal_stock import register as metals
+    report['metalFinishes']=metals(world)
     from campaign_rooms import interiors
     interiors(world)
     report['residents']=residents(SOURCE,world,extra,watch)
@@ -136,6 +138,9 @@ def build():
     from historic_masonry import register as masonry
     overrides=world['surfaceOverrides']=masonry(world)
     report['wallFinishes']=dict(models=len(overrides),slots=sum(map(len,overrides.values())))
+    from western_doors import doors
+    changes,report['westLeaves']=doors(world)
+    sw.emit(DEST.parent/'WestLeaves.json',changes)
     from relief_walk import views
     views()
     world['lights'].extend(sw.lights)

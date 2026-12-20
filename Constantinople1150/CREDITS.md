@@ -4,6 +4,8 @@ The walking district uses original procedural architecture, animation, clothing,
 
 ## Architecture and surfaces
 
+- The [First Hill metalwork](Docs/FirstHillRelief.md) includes eight engraved channels redrawn from W. R. Lethaby and Harold Swainson, [The Church of Sancta Sophia, Constantinople (1894), fig. 69](https://www.gutenberg.org/files/66302/66302-h/images/p271.png), public domain. The bronze castings, silver fill, wear and surface maps are built by the project.
+
 - [South aisle](SouthAisleBay/Source/), [aisle end vaults](AisleVaults/Source/), [nave arcade](NaveArcade/Source/), [suspended lights](Furnishings/Lighting/Source/) and the [stone library](Library/) contain editable construction scripts. The district uses the pinned [exports](District/Art/Shared/) so these studies can develop independently. The central aisle export is from an earlier pass of the bay. The four end compartments share one original vault by reflection and rotation. The transverse returns and decorative scheme use analogy. [Additional stones](Library/marbles2.py) generate the cool grey marble, purple-veined marble and porphyry surfaces.
 - [Poly Haven](https://polyhaven.com/license) provided CC0 texture scans and vegetation models. Read the source.json files under [PublicDomain](District/Art/PublicDomain/) for the individual artist, asset, scale and license records. The four mosaic references in Apse, Imperial, RoyalLunette and Vestibule have their own photographer and rights records.
 - The [Chalkites](District/Art/Original/Chalkites.png?raw=true) above the Chalke gate is an interpretation of a possible subject and setting.
