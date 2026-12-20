@@ -52,7 +52,13 @@ g++ -std=c++17 -O2 Constantinople1150/District/Tools/testhinges.cpp -o "$env:TEM
 
 The [mount check](../District/Tools/hinged_doors_check.py) compares the moving geometry with the native settings. Pass `--scene` and the path to a generated First Hill `world.json` to check actual placements. The [motion test](../District/Tools/testhinges.cpp) exercises the same curfew and visitor sweep used in the game. In a development build, try each side of each pair, stand in the path and back away, reverse halfway through, and wait inside a domestic entrance at sunset. Check both languages after pausing and resuming.
 
-For an automated walk, launch the First Hill development package with `-FirstHill -ManganaHome -CheckDoors -NoYardSave -unattended`. The [native test](../District/Source/Regia/DoorCheck.cpp) uses the placed actors, the real visitor capsule and simulated E, gamepad and W events. It tests the paired entrances, holds the bronze doors against an obstruction, closes one of the two cooper houses and walks out of the occupied recess at dusk. The game exits after the dawn check or on a failed step. Look for `REGIA PASS CheckDoors` in the log. A missing completion line or `REGIA FAILED CheckDoors` needs investigation.
+Use the stamped First Hill package to test the inputs in an isolated profile. The normal player controller handles the test. A successful run writes `passed=1` to `District/Checks/DoorQA/Saved/DistrictReview/CheckDoors/result.txt`, with the step and the sent and received action counts.
+
+```powershell
+./Constantinople1150/District/Tools/PackagedTest.ps1 -Folder $windows -Label DoorQA -Route CheckDoors -GroundOnly -Fps 30
+```
+
+For a direct walk, launch the First Hill development package with `-FirstHill -ManganaHome -CheckDoors -NoYardSave -unattended`. The [native test](../District/Source/Regia/DoorCheck.cpp) uses the placed actors, the real visitor capsule and simulated E, gamepad and W events. It tests the paired entrances, holds the bronze doors against an obstruction, closes one of the two cooper houses and walks out of the occupied recess at dusk. The game exits after the dawn check or on a failed step. Look for `REGIA PASS CheckDoors` in the log. A missing completion line or `REGIA FAILED CheckDoors` needs investigation.
 
 [The check](../District/Tools/monastery_front_check.py) writes to a temporary directory. It checks the 24 payloads, winding, dimensions, clear approach and passage, proxy footprint, doorstep, door swing samples from 0 to 110 degrees, absence of placements and repeatability. The scene option verifies material names and flags. For an older scene it supplies the limewash repeat only.
 

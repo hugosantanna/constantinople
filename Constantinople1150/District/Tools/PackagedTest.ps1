@@ -45,6 +45,11 @@ try {
         foreach($pose in $poses.stops){if(!$pose[7]){throw 'Use QuietView for stationary camera positions only.'}}
     }
     $root=(Resolve-Path -LiteralPath $Folder).Path
+    if($Route -eq 'CheckDoors'){
+        if(!$GroundOnly -or $LightProfile -or $RecordLight){throw 'Use -Route CheckDoors -GroundOnly for the First Hill entrance test.'}
+        $stamp=Get-Content -LiteralPath "$root\RegiaBuild.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+        if($stamp.level -cne 'FirstHill'){throw 'CheckDoors needs a First Hill package.'}
+    }
     if(Get-Process -Name Regia-Win64-Shipping -ErrorAction SilentlyContinue|Where-Object {$_.Path -and $_.Path.StartsWith($root+'\',[StringComparison]::OrdinalIgnoreCase)}){throw 'This distribution is in use.'}
     $game=Join-Path $root $(if($Direct){'Regia\Binaries\Win64\Regia-Win64-Shipping.exe'}else{'Regia.exe'})
     if(!(Test-Path -LiteralPath $game -PathType Leaf)){throw "Missing $game"}
@@ -60,8 +65,14 @@ try {
     $target=Join-Path $test 'Saved\DistrictReview'
     $output=Join-Path $target "$Route\result.txt"
     New-Item -ItemType Directory -Path $target -Force|Out-Null
-    Copy-Item -LiteralPath (Join-Path $RouteFolder "$Route.json") -Destination $target
-    $flags=@('-unattended','-RenderOffscreen','-windowed',"-ResX=$Width","-ResY=$Height",'-NoSplash','-NoPause',"-RegiaTest=$Route",('-UserDir="'+$test+'"'))
+    $flags=@('-unattended','-RenderOffscreen','-windowed',"-ResX=$Width","-ResY=$Height",'-NoSplash','-NoPause',('-UserDir="'+$test+'"'))
+    if($Route -eq 'CheckDoors'){
+        # Drive the real player. RegiaTest would bypass the interaction keys.
+        $flags+=@('-FirstHill','-ManganaHome','-CheckDoors','-NoYardSave')
+    }else{
+        Copy-Item -LiteralPath (Join-Path $RouteFolder "$Route.json") -Destination $target
+        $flags+="-RegiaTest=$Route"
+    }
     if($LightProfile){
         New-Item -ItemType Directory -Path "$target\$Route" -Force|Out-Null
         Copy-Item -LiteralPath $profileFile.FullName -Destination "$target\$Route\InputLight.json"

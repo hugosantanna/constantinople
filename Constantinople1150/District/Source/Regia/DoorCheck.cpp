@@ -9,9 +9,23 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "HAL/FileManager.h"
 
 namespace RegiaDoorCheck
 {
+    // Shipping may omit UE_LOG. Keep the same result convention as the
+    // inspection routes, even though this test drives normal player input.
+    static void SaveDoorResult(bool Passed,int32 Number,int32 Received,int32 Sent,const TCHAR* Description)
+    {
+        const FString Folder=FPaths::ProjectSavedDir()/TEXT("DistrictReview/CheckDoors");
+        IFileManager::Get().MakeDirectory(*Folder,true);
+        const FString Data=FString::Printf(TEXT("passed=%d\nstep=%d\nreceived=%d\nsent=%d\nmessage=%s\n"),
+            int32(Passed),Number,Received,Sent,Description);
+        FFileHelper::SaveStringToFile(Data,*(Folder/TEXT("result.txt")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+    }
+
     enum EEntrance {Church,Shop,Home};
     enum ECue {Close,ClosePad,Open,OpenPad,Obstruct,Resume,Shelter,WalkOut,Barred,Dawn};
     struct FStep
@@ -75,6 +89,7 @@ void FRegiaDoors::CheckDoors(ADistrictMode& M,AVisitor& V,float Dt)
         if(PC&&P.Held.IsValid())Key(P.Held,false);
         UE_LOG(LogTemp,Error,TEXT("REGIA FAILED CheckDoors step %d (%s), %s, inputs %d/%d, visitor %s"),
             P.Step+1,Step.Name,Why,P.Received,P.Sent,*V.GetActorLocation().ToString());
+        SaveDoorResult(false,P.Step+1,P.Received,P.Sent,Why);
         Check.Reset();
         RequestEngineExit(TEXT("CheckDoors failed"));
     };
@@ -210,6 +225,7 @@ void FRegiaDoors::CheckDoors(ADistrictMode& M,AVisitor& V,float Dt)
     if(++P.Step==UE_ARRAY_COUNT(Steps))
     {
         UE_LOG(LogTemp,Display,TEXT("REGIA PASS CheckDoors 11 entrances, 13 leaves, %d routed actions"),P.Received);
+        SaveDoorResult(true,P.Step,P.Received,P.Sent,TEXT("11 entrances and 13 leaves"));
         Check.Reset();
         RequestEngineExit(TEXT("CheckDoors passed"));
         return;
