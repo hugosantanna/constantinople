@@ -344,7 +344,7 @@ def face(a):
         a.craft('Poll',muzzle)
 
 
-def tack(a):
+def tack(a,hook=True):
     def harness(f):
         for z,y,wide,depth in ((108.8,89.4,5.85,6.95),(130.6,68.5,8.79,9.34)):
             loop=[(wide*cos(t),y+.69*depth*sin(t),z+.724*depth*sin(t))
@@ -364,6 +364,8 @@ def tack(a):
                 f.round(BRASS,x+1.09*s,y,z-.44,.44,n=8,c=ink(0xba8843))
             loop=[(6.9*s,89+1.7*cos(t),107.8+1.7*sin(t)) for t in np.arange(18)*tau/18]
             tube(f,BRASS,loop,.35,7,ink(0xb68946),True,(1,0,0))
+        if not hook:
+            return
         tube(f,TACK,[(7,89.8,106.7),(8.3,92.7,104.4),(10.2,94.7,100.7),(11.1,96,99.65)],
              .74,8,ink(0x74462c))
         loop=[(11.44,96.55+1.8*cos(t),99.19+1.83*sin(t)) for t in np.arange(20)*tau/20]
@@ -613,7 +615,7 @@ def lead(a):
     a.loft(keys,[(*a.bind[k],.81,.81,0xb39366) for k in keys],q=(0,0,1),n=8,mat=LINE)
 
 
-def model():
+def model(equipment=(cargo,lead),hook=True):
     # Use the short grain for pigmentation and the fibre relief for hair
     # direction. The long locks' stripes overwhelm the coat at street range.
     sw.finish(PELT,0xffffff,.99,0.,person=True,both=True,
@@ -621,6 +623,10 @@ def model():
     for m,r,t in ((COAT,.9,0.),(TACK,.66,0.),(BRASS,.37,.73),(EYE,.19,.09),(LINE,.89,0.)):
         sw.finish(m,0xffffff,r,t,person=True,both=True)
     a=Animal()
-    for fn in (trunk,face,tack,limbs,cargo,lead):
+    trunk(a)
+    face(a)
+    tack(a,hook)
+    limbs(a)
+    for fn in equipment:
         fn(a)
     return a

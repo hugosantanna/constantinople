@@ -87,6 +87,12 @@ struct Motion
     Frame Last{};
     double Clock=0., Phase=0., Walking=0., Curve=0.;
     double Stopped=1.,Departure=0.;
+    // Zero for the laden walk. The visitor's lighter mount can lengthen
+    // into a diagonal two-beat trot without resetting any planted foot.
+    double Trot=0.;
+    double StrideCm() const { return Stride+74.*Trot; }
+    double ContactFraction() const { return Stance-.233*Trot; }
+    double Offset(int I) const { return I*.25+((I&1)?.25*Trot:0.); }
     bool bReady=false,bMoving=false;
 
     V Map(int Bone,V P) const { return Pose[Bone].P+Pose[Bone].Rotation.Apply(P-Bind[Bone]); }
@@ -213,7 +219,7 @@ struct Motion
                 }
                 // Ease from short steps to a full walk. Shorten the arc on
                 // bends so the trailing toe clears the leading heel.
-                const double Step=Travel*(1.+12.*std::abs(Curve))/Stride;
+                const double Step=Travel*(1.+12.*std::abs(Curve))/StrideCm();
                 const double First=std::exp(-3.*Departure);
                 Departure+=Step;
                 Phase=Cycle(Phase+Step+.1875*(First-std::exp(-3.*Departure)));
@@ -227,7 +233,7 @@ struct Motion
                     for(int I=0;I<4;++I)
                     {
                         Hoof& H=Feet[I];
-                        H.Delay=H.bLocked?.21+.132*Cycle(Phase-I*.25)*4.:0.;
+                        H.Delay=H.bLocked?.21+.132*Cycle(Phase-Offset(I))*4.:0.;
                         H.Start=H.Local;
                         H.Raised=H.Lift;
                     }
@@ -259,12 +265,13 @@ struct Motion
         {
             // LH, LF, RH, RF touch down in succession. A 64 percent stance
             // keeps at least two feet down throughout the walk.
-            const double Step=Cycle(Phase-I*.25+1.e-10);
-            const bool bStance=Step<Stance;
+            const double Step=Cycle(Phase-Offset(I)+1.e-10);
+            const double Hold=ContactFraction();
+            const bool bStance=Step<Hold;
             const double Gain=1./(1.+.5625*std::exp(-3.*Departure));
             const double Lead=Limit(.42+Departure*1.8,.42,1.);
-            const double Length=Stride/(1.+12.*std::abs(Curve));
-            Target.Y+=Length*(Lead*Stance*.5+Gain*(bStance?-Step:1.-Step));
+            const double Length=StrideCm()/(1.+12.*std::abs(Curve));
+            Target.Y+=Length*(Lead*Hold*.5+Gain*(bStance?-Step:1.-Step));
             // Mid-arc placement keeps the forefeet out of the hindfeet's
             // tracks during tight turns.
             Target.X-=Curve*Rest.Y*(Target.Y-Rest.Y);
@@ -279,7 +286,7 @@ struct Motion
             }
             else
             {
-                const double Span=I==1&&Departure<.09375?.125:1.-Stance;
+                const double Span=I==1&&Departure<.09375?.125:1.-Hold;
                 const double U=Unit(1.-(1.-Step)/Span);
                 const double Blend=U*U*(3.-2.*U);
                 Target=Now.Local(H.Plant)*(1.-Blend)+Target*Blend;
@@ -315,11 +322,11 @@ struct Motion
         const V Centre=(P[0]+P[1]+P[2]+P[3])*.25;
         const double Base=Limit(Centre.Dot(Normal)/Normal.Z,-16.,16.);
         const double Beat=Phase*Turn;
-        const double Bob=Walking*(1.08*std::cos(2.*Beat-.27)-.77)+.27*std::sin(2.1*Clock);
+        const double Bob=Walking*((1.08+1.64*Trot)*std::cos(2.*Beat-.27)-.77)+.27*std::sin(2.1*Clock);
         const Q Body=Q::Arc(Up,Normal)*Q::TurnAbout(Front,.017*std::sin(Beat)*Walking);
         Pose[Withers]={Bind[Withers]+V{.91*Walking*std::sin(Beat),0.,Base+Bob-(bLoaded?.68:0.)},Body};
         for(int I=0;I<4;++I)
-            Limb(I,P[I]+Up*(Swing[I]*((I&1)?11.:9.4)),N[I],Swing[I]);
+            Limb(I,P[I]+Up*(Swing[I]*(((I&1)?11.:9.4)+2.25*Trot)),N[I],Swing[I]);
         Harness(Now.Local(Hand),bLoaded);
     }
 };

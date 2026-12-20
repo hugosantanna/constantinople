@@ -651,6 +651,12 @@ if people:
     motions=world.get('motions','Motions.regiaanim')
     count=ensemble.cast_residents(people,str((layout if motions.startswith('FH_') else data)/motions),str(layout/'Visits.regiapath'))
     req(count==world['population'],'resident count mismatch')
+    if world.get('riding',{}).get('enabled'):
+        riding=world['riding']
+        path=layout/riding['file']
+        req(hashlib.sha256(path.read_bytes()).hexdigest()==riding['sha256'],'stale riding data')
+        req(ensemble.cast_riding(str(path)),'riding data mismatch')
+        info('fitted riding donkey, bakery and arena routes')
     if world.get('scenicPopulation'):
         scenic=world['scenicPopulation']
         courses=layout/scenic['file']

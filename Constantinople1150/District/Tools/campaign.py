@@ -136,6 +136,8 @@ def build():
     report['scenery']=scenery(SOURCE,world)
     import shore_fishing
     report['fishing']=shore_fishing.install(world,SOURCE)
+    import riding
+    report['riding']=riding.install(world,SOURCE)
     import shore_pack
     report['pack']=shore_pack.install(world)
     report['residents']['sha256']=report['fishing']['visitsSha256']

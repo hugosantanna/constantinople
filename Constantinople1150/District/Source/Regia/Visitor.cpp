@@ -1,6 +1,7 @@
 #include "DistrictMode.h"
 #include "HillInterior.h"
 #include "Yard.h"
+#include "Riding.h"
 #include "Passers.h"
 #include "StreetKit.h"
 #include "RegiaProps.h"
@@ -44,6 +45,7 @@ void AVisitor::CalcCamera(float Dt,FMinimalViewInfo& Out)
     Sight->GetCameraView(Dt,Out);
     const auto* Mode=GetWorld()->GetAuthGameMode<ADistrictMode>();
     if(!Mode)return;
+    if(Mode->Ride&&Mode->Ride->Camera(Out))return;
     if(Mode->Yard&&Mode->Yard->Camera(Out))return;
     if(Mode->GalataIndex>=0)
     {
@@ -328,7 +330,15 @@ void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
     if(Held)CarryKind=Mode->Market->Subject()->Key;
     CarryBlend=FMath::FInterpConstantTo(CarryBlend,Held?1.f:0.f,FMath::Min(.06f,Dt),Held?4.2f:4.8f);
     const bool Carry=CarryBlend>0.f&&T.Grip==0.f&&T.Engage==0.f&&!Mode->bFlying;
-    const bool Lit=TorchMesh&&Mode->WantsTorch()&&!Mode->bFlying&&!Held&&!Carry&&
+    if(Mode->Ride&&Mode->Ride->OnBoat())
+    {
+        Wool.ready=false;
+        Extinguish(Traveller);
+        ShowTraveller(false);
+        return;
+    }
+    const bool Seated=Mode->Ride&&Mode->Ride->InSaddle();
+    const bool Lit=!Seated&&TorchMesh&&Mode->WantsTorch()&&!Mode->bFlying&&!Held&&!Carry&&
         Mode->RelicView<=.05f&&!T.Active()&&T.Grip<=0.f&&T.Engage<=0.f;
     const bool ViewingStones=Lit&&Mode->RoomVisit&&Mode->RoomVisit->AtCarving(*Pawn);
     TorchAside=Lit?FMath::FInterpConstantTo(TorchAside,ViewingStones?1.f:0.f,Dt,2.95f):0.f;
@@ -447,6 +457,7 @@ void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
         if(!Pawn->bShoulder||Pawn->bFocus||Pawn->Arm<82.f)
             Figure->BoneSpaceTransforms[Rig.Neck].SetScale3D(FVector(.0001));
     }
+    if(Seated)Mode->Ride->Seat(*Figure);
     Drape(Figure,Carrier,Rig,Dt,Pawn->Running);
     Figure->RefreshBoneTransforms();
     // Read the final pose, including the visitor's carry and torch adjustments.
@@ -513,12 +524,16 @@ void APassers::Drape(UPoseableMeshComponent* Figure,const FTransform& Carrier,
     Wool.Step(Target,BodyParts,Shift,Angle,Dt,Run,Gust,HasHem?Hem:nullptr);
     WoolLast=Carrier;
     ++WoolFrames;
+    const auto* District=HasHem?nullptr:GetWorld()->GetAuthGameMode<ADistrictMode>();
+    const FRide* Trip=District&&District->Ride&&District->Ride->InSaddle()?District->Ride.Get():nullptr;
     for(int32 I=0;I<Count;++I)
     {
         const Point P=Wool.pos[I];
         const int32 B=Rig.WoolStart+I;
         const FTransform& Parent=Joints[Skeleton.GetParentIndex(B)];
-        Figure->BoneSpaceTransforms[B].SetTranslation(Parent.InverseTransformPosition(FVector(P.x,P.y,P.z)));
+        const FVector Position(P.x,P.y,P.z);
+        Figure->BoneSpaceTransforms[B].SetTranslation(Parent.InverseTransformPosition(
+            Trip?Trip->Fold(Position,I):Position));
         WoolExcursion=FMath::Max(WoolExcursion,std::sqrt((P-Target[I]).Size2()));
     }
 }

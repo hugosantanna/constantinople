@@ -57,6 +57,7 @@ class ARegiaProps : public AActor
 {
     GENERATED_BODY()
     friend class ADistrictMode;
+    friend struct FRide;
 public:
     ARegiaProps();
     UFUNCTION(BlueprintCallable,Category="Market")

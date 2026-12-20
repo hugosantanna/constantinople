@@ -5,15 +5,17 @@
 class AActor;
 class UPoseableMeshComponent;
 class USkeletalMesh;
+namespace RegiaPack { struct Riding; }
 
 // Owned by APassers. Models and the owner's registered components keep
 // the UObject references alive. On a city without the route this is inert.
 struct FFishPack
 {
-    bool Bind(const TArray<TObjectPtr<USkeletalMesh>>& Models);
+    bool Bind(const TArray<TObjectPtr<USkeletalMesh>>& Models,bool bRiding=false);
     void Tick(AActor& Owner,const FVector& DriverFeet,float DriverYaw,float DriverScale,
               const FVector& PackFeet,float PackYaw,bool bLoaded,bool bVisible,
-              float Dt,float RangeCm=0.f);
+              float Dt,float RangeCm=0.f,const RegiaPack::Riding* Tack=nullptr);
+    const RegiaPack::Motion& Pose() const { return Motion; }
 
 private:
     TWeakObjectPtr<USkeletalMesh> Asset;

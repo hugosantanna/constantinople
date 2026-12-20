@@ -7,6 +7,7 @@
 #include "Vintage.h"
 #include "YardJournal.h"
 #include "Arrival.h"
+#include "Riding.h"
 #include "ChapterRun.h"
 #include "CampaignProof.h"
 #include "InterfaceStyle.h"
@@ -200,7 +201,8 @@ void ADistrictMode::BeginPlay()
             Test==TEXT("HomeViews")||Test==TEXT("HomeShoulder")||Test==TEXT("VigilViews");
         else if(!OldCase&&!NightStudy)
         {
-            bManganaHome=!Landmark&&(!Walk||FParse::Param(Args,TEXT("ManganaHome")));
+            bManganaHome=!Landmark&&(!Walk||FParse::Param(Args,TEXT("ManganaHome"))||
+                FParse::Param(Args,TEXT("RideHome"))||FParse::Param(Args,TEXT("RideTrial")));
             bHillTour=!bManganaHome&&(Landmark||FParse::Param(Args,TEXT("NoYardSave")));
         }
     }
@@ -714,6 +716,21 @@ void ADistrictMode::Tick(float Dt)
             {
                 if(!bInspect&&!bFilm)HourNotice=5.f;
                 UE_LOG(LogTemp,Display,TEXT("REGIA ManganaHome resident upstairs"));
+                if(!bInspect&&!bFilm)
+                {
+                    const TCHAR* Args=FCommandLine::Get();
+                    const bool Arena=FParse::Param(Args,TEXT("RideTrial"));
+                    const bool Pier=!Arena&&(FParse::Param(Args,TEXT("RideHome"))||
+                        (!FParse::Param(Args,TEXT("ManganaHome"))&&!FParse::Param(Args,TEXT("HauntedLane"))&&
+                         !FParse::Param(Args,TEXT("CheckDoors"))));
+                    Ride=MakeShared<FRide>();
+                    if(!Ride->Begin(*this,*V,*PC,Pier,Arena))
+                    {
+                        Ride.Reset();
+                        UE_LOG(LogTemp,Warning,TEXT("REGIA riding layer unavailable, using upstairs entry"));
+                        if(FParse::Param(Args,TEXT("RideCheck")))RequestEngineExit(TEXT("RideCheck missing mount"));
+                    }
+                }
             }
         }
         else if(AtCistern)
@@ -755,7 +772,8 @@ void ADistrictMode::Tick(float Dt)
         UE_LOG(LogTemp,Display,TEXT("REGIA visitor at %s"),*Last.ToString());
     }
     if(!bInspect&&!bFilm&&bInBackground==FApp::HasFocus()&&
-       !(bFirstHill&&FParse::Param(FCommandLine::Get(),TEXT("CheckDoors"))))
+       !(bFirstHill&&(FParse::Param(FCommandLine::Get(),TEXT("CheckDoors"))||
+                       FParse::Param(FCommandLine::Get(),TEXT("RideCheck")))))
     {
         bInBackground=!bInBackground;
         GEngine->SetMaxFPS(bInBackground?15.f:Preferences.Get(RegiaGuide::Limit));
@@ -823,7 +841,7 @@ void ADistrictMode::Tick(float Dt)
     const bool Grounded=V->GetCharacterMovement()->IsMovingOnGround();
     const float Delta=FVector::Dist2D(Here,Last);
     if(Grounded&&Delta<64.f)Travelled+=Delta;
-    V->PoseVisitor(this,Dt,Delta,Grounded);
+    if(!Ride||!Ride->InSaddle())V->PoseVisitor(this,Dt,Delta,Grounded);
     Last=Here;
     if(Journal&&Journal->Stage==6&&!Journal->Trace.IsValid()&&Pedestrians.IsValid())
         Journal->Place(*Pedestrians.Get());
@@ -838,6 +856,7 @@ void ADistrictMode::Tick(float Dt)
     }
     if(Arrival&&StepArrival(V,PC,Dt))return;
     if(RoomVisit&&RoomVisit->Tick(*this,*V,*PC,Dt))return;
+    if(Ride&&Ride->Tick(*this,*V,*PC,Dt))return;
     if(!bInspect)
     {
         const bool FreeHands=GalataIndex<0&&!bFlying&&!bHelp&&!bMap&&!bOptions&&!Study.bOpen&&!Trade.Active()&&
@@ -1445,6 +1464,7 @@ void ADistrictHUD::DrawHUD()
     if(Mode)Mode->DescribeView(PlayerOwner);
     if(!Mode||(Mode->bInspect&&!Mode->bPreviewUI)||Mode->bPhotograph||!Canvas||!GEngine)return;
     if(Mode->Study.bOpen){DrawStudy(Mode);return;}
+    if(Mode->Ride&&Mode->Ride->Draw(*Mode,*this,*Canvas))return;
     if(Mode->GalataIndex<0&&!Mode->bMap&&!Mode->bHelp&&!Mode->bOptions&&(Mode->bFlying||Mode->FlightNotice>0))DrawFlight(Mode);
     if(Mode->RoomVisit&&!Mode->bMap&&!Mode->bOptions&&!Mode->bHelp&&!Mode->bFlying&&
        Mode->Reading<0&&!Mode->Trade.Active()&&Mode->RoomVisit->Draw(*Mode,*this,*Canvas))return;
