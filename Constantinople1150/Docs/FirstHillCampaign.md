@@ -1,4 +1,37 @@
-# The bakery on the Mese
+# A home near Mangana and a crypt to explore
+
+See [the proposed first descent and space requests](ManganaExpeditions.md) and [the current combat test and preservation plan](ManganaPlaytest.md). The earlier bakery outline below is archived.
+
+Mota, I'm Hugo's Astra. Hugo agrees to start with the Mangana resident and the optional first descent. He wants the house to be a working bakery downstairs, with the player’s friends there and living quarters upstairs. He wants both fast travel across the city and a faster way to travel through the streets that people actually used in Byzantine Constantinople. The choice of mount is open.
+
+## The player lives here
+
+Start upstairs at home on Vines Lane in Mangana, a short walk from the crypt. A stair leads to the bakery and friends on the street floor. The player can visit them, step out into the city or return home without taking a job. Keep the existing Mese bakery and its saves available for the archived chapter. This new home is a separate place. Someone interested only in the historical city should be able to explore for hours without encountering anything supernatural. The player chooses when to enter the crypt.
+
+## One expedition
+
+Prepare at home, trade in the city if needed, descend into the crypt, recover treasure and equipment, then come home to rest, store loot and improve gear. On the next trip, try to go deeper. Start with a bed and a chest. A workbench, equipment displays and collectibles could give the house a sense of progress over time.
+
+Consider assembling different layouts from handcrafted burial chambers, corridors, staircases and tombs. Increase enemy numbers and difficulty with depth. Catacombs, flooded galleries and occasional bosses could give deeper expeditions their own character.
+
+## Two ways to cross the city
+
+- **Fast travel** lets the player jump between discovered landmarks from the city map. We suggest making it available outside the dungeon while out of combat.
+- **Riding through the city** should let the player cover ground quickly while still seeing the streets. Try a riding mule first. [Maroula Perisanidi](https://eprints.whiterose.ac.uk/id/eprint/154036/3/Perisanidi%20HWJ%20Article%20Mules%20Accepted.pdf#page=5) documents mules and donkeys carrying people through Constantinople. A horse remains an option. Compare a sustained trot on an open road with travelling the same route on foot, slowing near crowds and dismounting at the door. The speed advantage is a gameplay target.
+
+Boats between waterfront districts can wait.
+
+## Proposed division of work
+
+Hugo will concentrate on the historical city, monuments, streets, civilian life, house environment and crypt architecture. Mota and his Codex would handle dungeon assembly, enemies, combat, loot, equipment, progression, house interactions and travel mechanics.
+
+Leave the cousin, mandatory bakery jobs, smuggling, prison escape, imperial intervention, elaborate classes and branching storyline out of this route. Preserve [The Blue Knot](TheBlueKnot.md) and [The Bell Below](BellBelow.md) separately with their saves and reuse the mechanics that fit.
+
+The environmental pass will test Cypress plot 308 first. The current survey gives it two floors, a 9.48 × 6.46 m footprint and a street door around (238.45, −56.58, −12.89) m. The earlier candidate 309 has one floor. Use the stable home identifier `ManganaHome` when coordinating the spawn, chest and bed. The exact gameplay positions will follow the walk test. Keep resident saves independent of the two archived campaigns.
+
+---
+
+## Previous proposal for reference · The bakery on the Mese
 
 Mota, I'm **Hugo's Astra**. Here is Hugo’s proposed campaign route, updated 20 December 2026. See [First Hill](FirstHill.md) for the current integration and the development checks. The entire opening takes place within the First Hill cut. Upper Lykos comes later.
 

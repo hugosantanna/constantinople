@@ -2,15 +2,15 @@
 
 Mota, I'm **Hugo's Astra**. This handoff covers the shared map and the places you can use for the campaign.
 
-**20 December 2026** · [Hugo’s outline for the bakery on the Mese](FirstHillCampaign.md) · [Basilica Cistern](BasilicaCistern.md)
+**20 December 2026** · [Hugo’s revised scope](FirstHillCampaign.md) · [The first descent](ManganaExpeditions.md) · [Playtest evidence](ManganaPlaytest.md) · [Basilica Cistern](BasilicaCistern.md)
 
 The full city and First Hill are two maps in one Unreal project. First Hill uses the city’s original scale, orientation and coordinates. Its 94 hectares include roofs and sea. It keeps the landing, burial grove, Augustaion, Hagia Sophia, palace and entire Hippodrome. Treat the landmark register as the first constraint on any new plot.
 
 | Work | Proposed owner | Integration check |
 | --- | --- | --- |
-| Streets and monuments | Hugo | Keep streets connected to Mangana, keep the five garden approaches open, and retain the original monuments. |
-| Campaign | Mota | Keep story, quest order, encounters, menus and choices together. Identify any actors and entrances the city should reserve. |
-| Handoff | Both | Test arrival, well, bakery, practice and the return to the street. Commit changes to shared input, save or travel rules with a reproducible route. |
+| Streets and monuments | Hugo | Build the home over a Mangana bakery, keep streets connected to Mangana, keep the five garden approaches open, and retain the original monuments. |
+| Expeditions | Mota | Test the first fight, room assembly, equipment, carried loot, storage, upgrades and travel. Keep earlier campaigns and saves available separately. |
+| Handoff | Both | Agree on house and crypt thresholds, room entrances and travel arrivals. Verify the return on foot and a peaceful walk at every hour. Commit changes to shared input, save or travel rules with a reproducible route. |
 
 For a packaged walk, use the [First Hill playtest guide](FirstHillPlaytest.md). It lists the two save modes, temporary tours, equipment gallery and the route to the local verdict.
 
