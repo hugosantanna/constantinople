@@ -133,6 +133,11 @@ def build():
     world['meshes'].update(sw.mesh_records)
     from house_surfaces import dress
     report['houseFinishes']=dress(world)
+    from historic_masonry import register as masonry
+    overrides=world['surfaceOverrides']=masonry(world)
+    report['wallFinishes']=dict(models=len(overrides),slots=sum(map(len,overrides.values())))
+    from relief_walk import views
+    views()
     world['lights'].extend(sw.lights)
     world['campaign']=dict(area=AREA,boundary=RIM,source=stamp)
     report.update(actors=len(world['actors']),meshes=len(world['meshes']),lights=len(world['lights']))

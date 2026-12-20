@@ -571,6 +571,20 @@ def tag(a,name,extra=''):
 def spawn(cls,name,pos=(0.,0.,0.),rot=R(),extra=''):
     return tag(actors.spawn_actor_from_class(cls,V(*pos),rot),name,extra)
 def place_scene(world):
+    # Keep landmark materials local to this level. A mesh can appear in both
+    # city maps, so altering its default slots would also recolour the master.
+    finishes=world.get('surfaceOverrides',{})
+    applied=set()
+    def dress(name,component):
+        if name not in finishes:return
+        req(first_hill and component,'First Hill component '+name)
+        slots=world['meshes'][name]['materials']
+        for slot,new in finishes[name].items():
+            i=slots.index(slot)
+            req(component.get_material(i)==materials[slot],name+' unexpected slot '+slot)
+            component.set_material(i,materials[new])
+            req(component.get_material(i)==materials[new],name+' failed finish '+new)
+            applied.add((name,slot))
     arrays=defaultdict(list)
     singles=[]
     for row in world['actors']:
@@ -587,6 +601,7 @@ def place_scene(world):
             transforms.append(u.Transform(location=V(x*100,y*100,z*100),rotation=R(pitch=0,yaw=a,roll=0),scale=V(sx,sy,sz)))
         total=obj.arrange(meshes[name],transforms,limit*100,r['collision'],r['cast'],r['proxy'])
         req(total==len(rows),name+' instance count mismatch')
+        if name in finishes:dress(name,obj.get_component_by_class(u.InstancedStaticMeshComponent))
     for row in singles:
         name,x,y,z,a,sx,sy,sz,limit,static,style=row
         r=world['meshes'][name]
@@ -596,6 +611,7 @@ def place_scene(world):
             setprops(obj,tags=['Regia','ChurchGlass']+([style] if style else []))
         obj.set_actor_scale3d(V(sx,sy,sz))
         comp=obj.static_mesh_component
+        dress(name,comp)
         comp.set_collision_profile_name('BlockAll' if r['collision'] else 'NoCollision')
         obj.set_actor_enable_collision(r['collision'])
         comp.set_cast_shadow(r['cast'])
@@ -606,6 +622,9 @@ def place_scene(world):
             obj.set_actor_hidden_in_game(True)
             comp.set_visibility(False)
         if not static:comp.set_mobility(u.ComponentMobility.MOVABLE)
+    if finishes:
+        req(len(applied)==sum(map(len,finishes.values())),'Unplaced First Hill finishes')
+        info('verified '+str(len(applied))+' First Hill finishes on '+str(len(finishes))+' models')
     info('placed '+str(len(world['actors']))+' elements in '+str(len(singles)+sum(1 for a in arrays.values() if len(a)>1))+' components')
 def light(cls,name,pos,lumens,rot=R(),extra=''):
     a=spawn(cls,name,pos,rot,extra)

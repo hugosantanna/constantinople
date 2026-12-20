@@ -72,6 +72,11 @@ def check(scene):
                if not k.startswith(walls.PREFIX))
     assert all(k.startswith(walls.PREFIX) for k in additions)
     assert assignments==walls.register(world)
+    if 'surfaceOverrides' in original:
+        for model,slots in assignments.items():
+            for slot,dest in slots.items():
+                assert original['surfaceOverrides'][model][slot]==dest,(model,slot)
+                assert original['materials'][dest]==recipes[dest]
     assert walls.sw.surfaces==before
     assert set(assignments['Weather_Bakehouse'])=={'OldBrick'}
     assert set(assignments['GreatDome'])=={'OldBrick','PaleBrick','RedBrick'}
