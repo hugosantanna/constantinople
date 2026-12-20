@@ -27,7 +27,7 @@ def unique(pairs):
     return fields
 
 
-def local(path, limit):
+def local(path, limit, *, remaining=None):
     """Read a bounded, regular local file without traversing symlinks or junctions."""
     require(not str(path).startswith(("\\\\", "//")), "Choose a local review")
     path = Path(os.path.abspath(path))
@@ -39,6 +39,10 @@ def local(path, limit):
                     "Review links and junctions are unsupported")
         require(stat.S_ISREG(meta.st_mode) and meta.st_nlink == 1 and 0 < meta.st_size <= limit,
                 "Missing, linked or oversized review file")
+        if remaining is not None:
+            require(meta.st_size <= remaining,
+                    f"The illustrated book is oversized (limit {LIMIT >> 20} MiB). "
+                    "Build a WebP gallery with FFmpeg on PATH and omit --png, or select fewer screens or languages.")
         with path.open("rb") as stream:
             data = stream.read(meta.st_size + 1)
         require(len(data) == meta.st_size, "Review changed while reading")
@@ -144,7 +148,7 @@ def attach(book, payload, review: Path, variants: list[str], languages: list[str
                             "Unsafe or occupied review media path")
                     original = path.endswith(".png")
                     if path not in images:
-                        media = local(review.parent / path, min(16 << 20, budget))
+                        media = local(review.parent / path, 16 << 20, remaining=budget)
                         require(dimensions(media, original) == size, "Preview does not match review viewport")
                         images[path] = media
                         digests[path] = hashlib.sha256(media).hexdigest()

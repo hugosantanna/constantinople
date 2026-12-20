@@ -140,6 +140,20 @@ Open `INDEX.md` for the full inventory, `CONTEXT.md` for the starting points and
 
 A useful first assignment is to give one contributor `Variants/lapis` and one story screen, another an independent alternative and the same screen, and a reviewer the compiled comparison. Include the target revision, test language, viewport, what should stay invariant and the observed problem. Compare the next screen and the route back before accepting a result.
 
+### Share a bilingual Bell Vault run
+
+In this directory, set `$windows` to the Windows folder of a First Hill development package. Choose a new edition for each comparison. Use a matching source checkout to review the implementation. The gallery can filter the captures to the exact revision in the package stamp.
+
+```powershell
+$build = Get-Content -Raw -LiteralPath (Join-Path $windows RegiaBuild.json) | ConvertFrom-Json
+python -B atlas.py capture --windows $windows --map first-hill --variant regia --lang en pt-BR --shot TestVaultDoor TestVault VaultSolo VaultPack --resume
+python -B atlas.py build --map first-hill --commit $build.git_commit --edition VaultGallery
+python -B sourcebook.py --map first-hill --journey first-hill-vault --review ..\..\Work\Interface\VaultGallery\review.json --variant regia --lang en pt-BR --out VaultReview --zip
+python -B ..\..\Work\Interface\VaultReview\verify.py
+```
+
+Keep FFmpeg on PATH for the portable edition. The 54 images at 1600 × 900 fit in a single bilingual book as WebP previews. The lossless PNG edition of this route exceeded the book limit. To inspect fine edges, build a separate gallery with `--png` and a fresh edition name. The original captures remain available in both cases.
+
 ## Combine independent reviews
 
 In **Single**, select **Mark area** and drag on the first design to save one rectangle. For keyboard marking, use the arrows to move, Shift with arrows to resize and Ctrl for ten-pixel steps. Enter saves and Esc cancels. **Clear area** keeps the text and vote.
