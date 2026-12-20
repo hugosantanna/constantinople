@@ -228,6 +228,45 @@ def lower(test):
             test.clear('Pier passage',pts,np.array([0.,side,0.]),8.03)
 
 
+def grille_seats(test):
+    """The open ends of the marble bars must lie inside the arch."""
+    def check(centre,normal,r,h,cols,rows):
+        # Sample both corners at the outer face. The horizontal bars
+        # taper from 82 to 54 mm and the uprights from 84 to 56 mm.
+        grid=[]
+        for x in np.linspace(-r,r,cols+1)[1:-1]:
+            z=h*np.sqrt(1-(x/r)**2)
+            for edge in (-.039,.039):
+                grid.extend((x+edge,z+dz) for dz in np.arange(-.01,.141,.003))
+        for z in np.linspace(0,h,rows+1)[1:-1]:
+            x=r*np.sqrt(1-(z/h)**2)
+            for edge in (-.038,.038):
+                for side in (-1,1):
+                    grid.extend((side*(x+dx),z+edge) for dx in np.arange(-.01,.141,.003))
+        # Follow the stone all the way around the opening. The line
+        # near its outer edge also tests the seat against the brick.
+        theta,offset=np.mgrid[.008:pi-.008:256j,.002:.147:12j]
+        grid.extend(zip(((r+offset)*np.cos(theta)).ravel(),
+                        ((h+offset)*np.sin(theta)).ravel()))
+        d=np.asarray(normal,float)
+        x,z=np.array(grid).T
+        pts=centre+np.outer(x,[d[1],-d[0],0.])+np.outer(z,[0.,0.,1.])
+        for side in (-1,1):
+            dist,_=test.scene.cast(pts+side*.31*d,-side*d)
+            test.report['Grille ends']+=len(pts)
+            misses=dist>.62
+            if np.any(misses):
+                test.errors.append(('Grille ends',int(misses.sum()),pts[misses][0].round(4).tolist()))
+
+    # The great west lunette and all six high triplets of the east
+    # and side galleries. These are exported centres in district metres.
+    check([-38.142,0.,24.303],[-1,0,0],7.126,6.387,48,22)
+    for side in (-1,1):
+        check([38.601,side*25.8895,19.225],[1,0,0],4.517503,2.97,30,10)
+        for wing in (-1,1):
+            check([wing*6.861,side*35.351,19.225],[0,side,0],2.939698,2.97,21,10)
+
+
 def turret_slits(test):
     # Six blind recesses, including the two formerly buried in the
     # lunette shoulders. Check the frame and the dark backing separately.
@@ -278,6 +317,7 @@ def main():
     drum_lining(test)
     soffits(test)
     lower(test)
+    grille_seats(test)
     turret_slits(test)
     exterior(test)
     for key,count in test.report.items():print(f'{key:22s} {count:8,d} rays')

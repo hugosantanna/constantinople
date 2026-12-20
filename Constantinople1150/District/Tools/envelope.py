@@ -192,13 +192,18 @@ def lattice_head(p,r,hr,n,colour,odds):
     for j in range(1,col):
         x=(j-.5*col)*dx
         jnt=j%(col//n)==0
-        h=height(x)
-        if jnt:p.box(colour,x,.008,.0,.135,.198,h+.031,c=.83)
-        else:pierced_bar(p,colour,x,0,h+.019,.084)
+        # Measure to the highest corner of the cut. Stopping at
+        # the centreline leaves the hollow bar open on the steep
+        # part of the arch. The arch hides the surplus at the other edge.
+        width=.135 if jnt else .084
+        h=height(max(0.,abs(x)-width*.5))
+        if jnt:p.box(colour,x,.008,.0,width,.198,h+.031,c=.83)
+        else:pierced_bar(p,colour,x,0,h+.019,width)
     for i in range(1,rows):
         z=hr*i/rows
-        length=r*sqrt(max(0,1-(z/hr)**2))+.016
-        pierced_bar(p,colour,-length,z,2*length,.082,False,.044)
+        width=.082
+        length=r*sqrt(max(0,1-((z-width*.5)/hr)**2))+.016
+        pierced_bar(p,colour,-length,z,2*length,width,False,.044)
     for j in range(col):
         x=(j-col*.5)*dx
         h=min(height(x),height(x+dx))
@@ -211,7 +216,9 @@ def transenna(p,w,h,rise,lights=3,crown=True,colour='MarbleCut'):
     if crown:
         for s in [-1,1]:
             p.box(colour,s*(r-.104),0,.002,.245,.479,h+.108,.019,c=.899)
-        p.arch(colour,0,0,h,r-.137,.41,.155,n=32,rise=rise-.119,c=.91)
+        # Carry the hidden outer edge into the brick reveal. The old
+        # 155 mm ring left a slit near the springing of the ellipse.
+        p.arch(colour,0,0,h,r-.137,.41,.218,n=32,rise=rise-.119,c=.91)
     pitch=(2*r-.26)/lights
     base=-pitch*.5*lights
     low=p.z<2.12
