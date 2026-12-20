@@ -46,6 +46,29 @@ On the first approach above the northeast aisle in Unreal 5.9, dark polygons cou
 
 To repeat the check, start a new session looking at **EastEaves**. Hold the camera, visit **CornerRoof** and **EasternCap**, then return to the same view. Compare the light on the round lead caps and the barrel roof. Running without the refresh setting reproduced the patches in the same places.
 
+## Replaying the close views
+
+In the apse, the lead covering and brick backing of the end facets stopped beyond the inside face. The facing now wraps the ends, and a stepped marble return connects the curved cornice to each bema pier. The mitres and supports are inferred details. The floor, apse panels, lettering and vine ornament keep their original positions. Above the nave, the gold facing turns into each high wall, closing four narrow strips of exposed brick without changing the window profiles.
+
+The optional routes use the normal packaged review runner. They have separate folders so that the standard views remain available. Set `$windows` to the folder containing a tested `Regia.exe`, using an absolute path. From `Constantinople1150` run the following.
+
+~~~powershell
+python -B -X utf8 District/Tools/sophia_views.py
+$review = @{
+    Folder = $windows
+    Width = 1920
+    Height = 1080
+    Fps = 24
+    Mute = $true
+}
+./District/Tools/PackagedTest.ps1 @review -Label ApseReview -Route SophiaRoof -RouteFolder Checks/Sophia/Details
+foreach ($side in 'North','South') {
+    ./District/Tools/PackagedTest.ps1 @review -Label "Aisle$side" -Route EastPorches -RouteFolder "Checks/Sophia/$side"
+}
+~~~
+
+The 22 stills include matching corners below the apse inscription, the lining of both high walls, the projecting sills over both low baptistery roofs and the twin screens of the northern porch. The two 13-stop walks start inside the eastern aisles. Look along each sill, up through the five grilles and back towards the nave. Only the starting position in each walk uses a forced placement. The gallery openings and the upper porch are inspected by camera. These routes do not imply that those spaces are open for walking.
+
 ## Regression checks
 
 Start in `Constantinople1150` with the project environment active. Regenerate from the beginning for roof and window changes. Reusing the `North` stage skips the church itself.
