@@ -199,7 +199,7 @@ def arm_cover(p,b):
         f.arch('LeadStone',0,y,ARM_BASE,r,.036,.018,n=29,c=.87)
     for j in (-1,1):
         dx=.5*(END+ARM)
-        f.slab(LEAD,j*dx,0,SHOULDER,END-ARM+.035,length+.158,.16,c=.94)
+        f.slab(LEAD,j*dx,0,SHOULDER+.033,END-ARM+.035,length+.158,.16,c=.94)
         g.slab('Collision',j*dx,0,SHOULDER,END-ARM,length,.16)
 
 

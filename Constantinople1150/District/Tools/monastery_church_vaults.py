@@ -103,7 +103,7 @@ def roof_coving(f,r,spring,steps=32,rows=10,finish=GOLD):
             f.face(finish,pts,.96,[(x/1.66,y/1.66) for x,y,z in pts],[normal(p) for p in pts])
 
 
-def cap(p,r,z,h,m,inward=False,steps=64,rows=14,c=.96):
+def cap(p,r,z,h,m,inward=False,steps=64,rows=14,c=.96,span=tau):
     """Oblate half ellipsoid with independent inner and outer shells."""
     def vertex(theta,a):
         return r*cos(theta)*cos(a),r*cos(theta)*sin(a),z+h*sin(theta)
@@ -115,7 +115,7 @@ def cap(p,r,z,h,m,inward=False,steps=64,rows=14,c=.96):
         l=j*.5*pi/rows
         u=(j+1)*.5*pi/rows
         for i in range(steps):
-            a,b=tau*i/steps,tau*(i+1)/steps
+            a,b=span*i/steps,span*(i+1)/steps
             uv=[(l,a),(l,b),(u,b),(u,a)]
             if j==rows-1:
                 uv.pop()
