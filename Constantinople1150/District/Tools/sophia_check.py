@@ -147,6 +147,17 @@ def drum_joint(test):
         # The mesh is stored in Unreal winding, opposite to the normal
         # used by Embree. Follow only the remaining back faces.
         back=(v*n).sum(axis=1)<0
+        # The collar between the top of the grilles and the curved cap
+        # must roll into the wall. A downward-facing shelf at this height
+        # casts a dark wedge even when the shell passes the sky check.
+        height=eye[:,2]+v[:,2]*d
+        shelf=(~back)&(height>44.5)&(height<44.831)&(
+            np.hypot(n[:,0],n[:,1])<.001*np.abs(n[:,2]))
+        if shelf.any():
+            j=np.argmax(shelf)
+            point=eye[j]+v[j]*d[j]
+            test.errors.append((label,int(shelf.sum()),'shelf',point.round(5).tolist()))
+            return
         if not back.any():return
         v=v[back]
         step=d[back]+.000035
