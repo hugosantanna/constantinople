@@ -1,4 +1,5 @@
 #include "DistrictMode.h"
+#include "HillBoundary.h"
 #include "Engine/World.h"
 #include "Engine/Engine.h"
 #include "AudioDevice.h"
@@ -63,7 +64,7 @@ namespace RegiaGuide
 FString ADistrictMode::LocalFile(const TCHAR* Name) const
 {
     // An inspection must never change a visitor's preferences or saved view.
-    const FString Directory=bInspect?CaptureDir:FPaths::ProjectSavedDir()/TEXT("HagiaSophia");
+    const FString Directory=bInspect?CaptureDir:FPaths::ProjectSavedDir()/(bFirstHill?TEXT("FirstHill"):TEXT("HagiaSophia"));
     return Directory/Name;
 }
 
@@ -155,7 +156,8 @@ bool ADistrictMode::RestoreSpot(AVisitor* V,APlayerController* PC)
        ||!Page->TryGetNumberField(TEXT("y"),P.Y)||!Page->TryGetNumberField(TEXT("floor"),P.Z)
        ||!Page->TryGetNumberField(TEXT("pitch"),R.Pitch)||!Page->TryGetNumberField(TEXT("yaw"),R.Yaw)
        ||!Page->TryGetBoolField(TEXT("night"),Dusk)||P.ContainsNaN()||R.ContainsNaN()
-       ||P.X< -30500.||P.X>52500.||P.Y< -48960.||P.Y>26800.||P.Z< -3420.||P.Z>2750.
+       ||(bFirstHill?!RegiaHill::WalkableExtent(P):
+          (P.X< -30500.||P.X>52500.||P.Y< -48960.||P.Y>26800.||P.Z< -3420.||P.Z>2750.))
        ||R.Pitch< -82.1||R.Pitch>86.1||FMath::Abs(R.Yaw)>180.1)
     {
         Notify(ENotice::Obsolete);

@@ -16,7 +16,11 @@ edit=u.MaterialEditingLibrary
 factory=u.AssetToolsHelpers.get_asset_tools()
 V,R,C=u.Vector,u.Rotator,u.LinearColor
 data=root/'Art'/'Scene'
-world=json.loads((data/'world.json').read_text(encoding='utf8'))
+first_hill=os.environ.get('REGIA_FIRST_HILL')=='1'
+layout=root/'Checks'/'Campaign'/'Scene' if first_hill else data
+world=json.loads((layout/'world.json').read_text(encoding='utf8'))
+if first_hill and world['campaign']['source']!=hashlib.sha256((data/'world.json').read_bytes()).hexdigest():
+    raise RuntimeError('The full city has changed. Bake First Hill again before importing.')
 for name,mesh in world['meshes'].items():
     bad=[mat for mat in mesh['materials'] if world['materials'][mat].get('person')]
     assert not bad,(name,'uses skeletal-only materials on architecture',bad)
@@ -24,7 +28,7 @@ memo=root/'Saved'/'MaterialCache.json'
 cache=json.loads(memo.read_text(encoding='utf8')) if memo.exists() else {}
 MESHES=os.environ.get('REGIA_REIMPORT_MESHES')=='1'
 SURFACES=os.environ.get('REGIA_REIMPORT_SURFACES')=='1'
-target='/Game/OldCity/HagiaSophia'
+target='/Game/OldCity/FirstHill' if first_hill else '/Game/OldCity/HagiaSophia'
 matfolder='/Game/Minerals/'
 texfolder='/Game/Surfaces/'
 meshfolder='/Game/Architecture/'
@@ -57,7 +61,13 @@ for f in sorted((root/'Art'/'Sound').glob('*.wav')):
     save(wave)
     cache[key]=stamp(f)
 savecache()
-for f in sorted((root/'Art'/'Guide').glob('*.png')):
+guide_files=sorted((root/'Art'/'Guide').glob('*.png'))
+if first_hill:
+    pages=[layout.parent/'Guide'/('FH'+key+'.png') for key in
+           ('PlanEN','PlanPT','Neighbourhood','PlaceEN','PlacePT')]
+    req(all(f.is_file() for f in pages),'Missing First Hill guide plates')
+    guide_files.extend(pages)
+for f in guide_files:
     key='/Game/Guide/'+f.stem
     sig='GUI1_'+stamp(f)
     if cache.get(key)==sig and lib.does_asset_exist(key):continue
@@ -513,7 +523,7 @@ for name,r in world['meshes'].items():
     if not obj or MESHES or cache.get(path)!=sig:
         hulls=r.get('convex',[])
         points=[V(*point) for hull in hulls for point in hull]
-        obj=u.CityFabric.import_piece(name,str(data/(name+'.regia')),[materials[k] for k in r['materials']],r['nanite'],r['collision'],r['df'],points,[len(h) for h in hulls])
+        obj=u.CityFabric.import_piece(name,str((layout if name.startswith('FH_') else data)/(name+'.regia')),[materials[k] for k in r['materials']],r['nanite'],r['collision'],r['df'],points,[len(h) for h in hulls])
         req(obj,'import '+name)
         pending.append((path,obj,sig))
         if len(pending)>=8:commit()
@@ -552,11 +562,11 @@ def spawn(cls,name,pos=(0.,0.,0.),rot=R(),extra=''):
     return tag(actors.spawn_actor_from_class(cls,V(*pos),rot),name,extra)
 if people:
     ensemble=spawn(u.Passers,'Inhabitants')
-    count=ensemble.cast_residents(people,str(data/world.get('motions','Motions.regiaanim')),str(data/'Visits.regiapath'))
+    count=ensemble.cast_residents(people,str(data/world.get('motions','Motions.regiaanim')),str(layout/'Visits.regiapath'))
     req(count==world['population'],'resident count mismatch')
     if world.get('scenicPopulation'):
         scenic=world['scenicPopulation']
-        courses=data/scenic['file']
+        courses=layout/scenic['file']
         req(hashlib.sha256(courses.read_bytes()).hexdigest()==scenic['sha256'],'stale scenic courses')
         req(ensemble.cast_scenic(str(courses))==scenic['count'],'scenic resident count mismatch')
         info('scenic residents '+str(scenic['count'])+' day, '+str(scenic['night'])+' night')
@@ -594,7 +604,7 @@ for (name,limit),rows in arrays.items():
 for row in singles:
     name,x,y,z,a,sx,sy,sz,limit,static,style=row
     r=world['meshes'][name]
-    if name=='Propontis':style='StraitWater'
+    if name in ('Propontis','FH_Propontis'):style='StraitWater'
     obj=tag(actors.spawn_actor_from_object(meshes[name],V(x*100,y*100,z*100),R(pitch=0,yaw=a,roll=0)),name,style)
     if any(k.startswith('Panel_') for k in r['materials']):
         setprops(obj,tags=['Regia','ChurchGlass']+([style] if style else []))
@@ -659,4 +669,11 @@ spawn(u.PlayerStart,'Arrival',position,R(pitch=0.,yaw=world['aim'][1],roll=0))
 u.get_editor_subsystem(u.UnrealEditorSubsystem).set_level_viewport_camera_info(V(*position)+V(0,0,75),pose)
 u.CityFabric.finish_construction()
 req(level.save_current_level(),'save map')
+if first_hill:
+    def checksum(path):
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+    metadata=dict(map=checksum(root/'Content'/'OldCity'/'FirstHill.umap'),
+                  scene=checksum(layout/'world.json'),base=world['campaign']['source'],
+                  guide={f.stem:checksum(f) for f in pages})
+    (layout.parent/'Imported.json').write_text(json.dumps(metadata,indent=1),encoding='utf8')
 info('level saved '+target)

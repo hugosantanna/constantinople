@@ -193,6 +193,7 @@ public:
     UPROPERTY() TObjectPtr<URegiaAcoustics> Acoustics;
     TWeakObjectPtr<ARegiaProps> Market;
     static constexpr int32 ReviewBuild=89;
+    bool IsFirstHill() const{return bFirstHill;}
     bool bFlying=false,bFlyCollide=false,bFreeze=false,bFast=false;
     FVector FlyVelocity=FVector::ZeroVector;
     FVector FlyEye=FVector::ZeroVector,Parked=FVector::ZeroVector;
@@ -264,8 +265,12 @@ private:
     TArray<FStreetMovingPart> StreetParts;
     TArray<TWeakObjectPtr<class ULocalFogVolumeComponent>> GroveMist;
     int32 GroveDoors=0,GroveClosed=0,GroveReopened=0,GrovePeak=0;
+    int32 HillShutters=0,HillPeak=0,HillReopened=0,HillClosed=0;
     bool bSawGroveArea=false,bSawCryptArea=false;
     float MistLevel=-1.f;
+    bool bFirstHill=false,bHippodromeStart=false;
+    void ClampHillFlight();
+    bool VisitHippodrome(AVisitor* V,APlayerController* PC);
     bool bGroveReturn=false,bGrovePier=false,bGroveStart=false;
     FVector GroveReturnSpot=FVector::ZeroVector;
     FRotator GroveReturnAim=FRotator::ZeroRotator;

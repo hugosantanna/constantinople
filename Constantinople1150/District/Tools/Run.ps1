@@ -7,6 +7,7 @@ param(
     [int]$Height=810,
     [int]$Fps=24,
     [string]$Reuse='',
+    [switch]$FirstHill,
     [switch]$ForceMeshes,
     [switch]$ForceSurfaces,
     [switch]$LiveTiming,
@@ -33,6 +34,9 @@ $editor=Join-Path $Engine 'Engine\Binaries\Win64\UnrealEditor-Cmd.exe'
 $env:UE_LocalDataCachePath="$root\DerivedDataCache"
 $env:REGIA_REIMPORT_MESHES=if($ForceMeshes){'1'}else{'0'}
 $env:REGIA_REIMPORT_SURFACES=if($ForceSurfaces){'1'}else{'0'}
+$priorHill=$env:REGIA_FIRST_HILL
+$env:REGIA_FIRST_HILL=if($FirstHill){'1'}else{'0'}
+$level=if($FirstHill){'/Game/OldCity/FirstHill'}else{'/Game/OldCity/HagiaSophia'}
 $env:REGIA_REUSE=$Reuse
 $env:REGIA_RESIDENTS=if($RefreshResidents){'1'}else{'0'}
 $env:OPENBLAS_NUM_THREADS='1'
@@ -70,6 +74,10 @@ try {
         if($LASTEXITCODE -ne 0){throw 'Geometry generation failed.'}
         python -X utf8 Tools/guide.py
         if($LASTEXITCODE -ne 0){throw 'Guide generation failed.'}
+    }
+    if($FirstHill -and $Task -in 'Bake','Import','All'){
+        python -B -X utf8 Tools/campaign.py
+        if($LASTEXITCODE -ne 0){throw 'First Hill export failed.'}
     }
     if($Task -in 'Import','All'){
         Assert-DistrictSourcesFree
@@ -116,7 +124,7 @@ try {
         if($CaptureMix){$timing+=@('-ForceSound','-DeterministicAudio','-ReviewMix','-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0')}
         else {$timing+='-NoSound'}
         $ts=Get-Date
-        & $editor $project '/Game/OldCity/HagiaSophia' -game "-RegiaTest=$Route" -windowed "-ResX=$Width" "-ResY=$Height" @timing -RenderOffscreen -NoAsyncShaderCompile "-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False" @flags *> "Checks/$Route.log"
+        & $editor $project $level -game "-RegiaTest=$Route" -windowed "-ResX=$Width" "-ResY=$Height" @timing -RenderOffscreen -NoAsyncShaderCompile "-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False" @flags *> "Checks/$Route.log"
         Confirm-DistrictExit "Checks/$Route.log"
         $result=Get-Item -LiteralPath "$dest\$Route\result.txt"
         if($result.LastWriteTime -lt $ts){throw 'No result written in this run.'}
@@ -125,5 +133,6 @@ try {
         if(Select-String -LiteralPath $result -Pattern '^portraitGaps=[1-9]' -Quiet){throw 'Fitted face lost its render proxy.'}
     }
 } finally {
+    $env:REGIA_FIRST_HILL=$priorHill
     Pop-Location
 }

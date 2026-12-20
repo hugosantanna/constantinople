@@ -2,6 +2,7 @@
 function Get-DistrictEntryOptions {
     param([string]$Route)
     switch ($Route) {
+        'Racecourse' { '-Hippodrome' }
         'GroveLoop' { '-ManganaPier' }
         'GroveDusk' { '-GroveNight' }
         'CryptWalk' { '-ManganaGrove' }

@@ -1,4 +1,5 @@
 #include "DistrictMode.h"
+#include "HillBoundary.h"
 #include "RegiaProps.h"
 #include "Acoustics.h"
 #include "Passers.h"
@@ -19,6 +20,20 @@
 namespace RegiaGuide
 {
     #include "MapProjection.inl"
+    #include "HillMap.inl"
+    static FVector2D ProjectHill(double X,double Y,bool Local)
+    {
+        const double K=Local?HillLocalScale:HillMapScale;
+        return FVector2D((Local?HillLocalX:HillMapX)+(HillCos*X-HillSin*Y)*K,
+                         (Local?HillLocalY:HillMapY)+(HillSin*X+HillCos*Y)*K);
+    }
+    static bool HitVisit(int32 Index,float X,float Y)
+    {
+        const auto& B=HillButtons[Index];
+        const auto& P=HillVisits[Index];
+        return (X>=B[0]&&X<B[0]+B[2]&&Y>=B[1]&&Y<B[1]+B[3])||
+               FMath::Square(X-P[0])+FMath::Square(Y-P[1])<27.f*27.f;
+    }
     struct FDestination
     {
         double X,Y,Floor,Pitch,Yaw,PinX,PinY;
@@ -27,7 +42,7 @@ namespace RegiaGuide
         #include "Destinations.inl"
     };
     constexpr int32 PlaceCount=UE_ARRAY_COUNT(Places);
-    static_assert(PlaceCount==11);
+    static_assert(PlaceCount==11&&PlaceCount==UE_ARRAY_COUNT(HillPins));
     enum EPage : uint8 { Map,MapPT,Help,HelpPT,Start,StartPT,Here,Options,OptionsPT,Values,Captions,Actions,Overview,PlaceEN,PlacePT,ReadEN,ReadPT,AreaShade,SourcesEN,SourcesPT,GalataEN,GalataPT,CryptPlan,PageCount };
     static_assert(SettingCount==7&&int32(ENotice::Count)==8);
 }
@@ -50,6 +65,7 @@ bool ADistrictMode::FindLanding(AVisitor* V,const FVector& Base,bool Evening,FVe
         if(!GetWorld()->LineTraceSingleByChannel(Ground,P+FVector(0,0,37),P-FVector(0,0,33),ECC_Visibility,Params))continue;
         if(FMath::Abs(Ground.ImpactPoint.Z-Base.Z)>14.||Ground.ImpactNormal.Z<.74)continue;
         P.Z=Ground.ImpactPoint.Z;
+        if(bFirstHill&&!RegiaHill::WalkableExtent(P))continue;
         if(Pedestrians.IsValid()&&!Pedestrians->LandingClear(P,Evening))continue;
         if(GetWorld()->OverlapBlockingTestByChannel(P+FVector(0,0,Half+3.),FQuat::Identity,ECC_Pawn,
             FCollisionShape::MakeCapsule(Radius+.5f,Half),Params))continue;
@@ -201,9 +217,14 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
     }
     if(bMap)
     {
+        auto ToLandmark=[&]()
+        {
+            if(!bFirstHill)GalataView(V,PC,0);
+            else if(!VisitHippodrome(V,PC))Notify(RegiaGuide::ENotice::Blocked);
+        };
         if(Press(EKeys::G)||Press(EKeys::Gamepad_FaceButton_Top))
         {
-            GalataView(V,PC,0);
+            ToLandmark();
             return true;
         }
         auto ToGrove=[&]()
@@ -233,15 +254,17 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
         {
             const float A=FMath::Min(W/2048.f,H/1152.f);
             const float U=(MouseX-W*.5f)/A+1024,VV=(MouseY-H*.5f)/A+576;
-            if(Click&&((U>=1572&&U<1976&&VV>=463&&VV<641)||
-                      FMath::Square(U-1452.f)+FMath::Square(VV-543.f)<576.f))
+            const bool Grove=bFirstHill?RegiaGuide::HitVisit(0,U,VV):
+                ((U>=1572&&U<1976&&VV>=463&&VV<641)||
+                 FMath::Square(U-1452.f)+FMath::Square(VV-543.f)<576.f);
+            if(Click&&Grove)
             {
                 ToGrove();
                 return true;
             }
-            if(Click&&U>=1496&&U<1976&&VV>=666&&VV<864)
+            if(Click&&(bFirstHill?RegiaGuide::HitVisit(1,U,VV):(U>=1496&&U<1976&&VV>=666&&VV<864)))
             {
-                GalataView(V,PC,0);
+                ToLandmark();
                 return true;
             }
             int32 Candidate=INDEX_NONE;
@@ -249,7 +272,9 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
             for(int32 I=0;I<N;I++)
             {
                 const auto& D=RegiaGuide::Places[I];
-                if(FMath::Square(D.PinX-U)+FMath::Square(D.PinY-VV)<1024.)Candidate=I;
+                const double PinX=bFirstHill?RegiaGuide::HillPins[I][0]:D.PinX;
+                const double PinY=bFirstHill?RegiaGuide::HillPins[I][1]:D.PinY;
+                if(FMath::Square(PinX-U)+FMath::Square(PinY-VV)<(bFirstHill?729.:1024.))Candidate=I;
             }
             if(Candidate!=INDEX_NONE){bMapPad=true;MapIndex=Candidate;if(Click)To=Candidate;}
             if(Click&&VV>1034&&VV<1091)
@@ -282,13 +307,18 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
 void ADistrictHUD::BeginPlay()
 {
     Super::BeginPlay();
+    const bool Campaign=GetWorld()->GetMapName().EndsWith(TEXT("FirstHill"));
     for(const TCHAR* Page:{TEXT("PlanEN"),TEXT("PlanPT"),TEXT("KeysEN"),TEXT("KeysPT"),
         TEXT("ArrivalEN"),TEXT("ArrivalPT"),TEXT("Visitor"),TEXT("OptionsEN"),TEXT("OptionsPT"),
         TEXT("SettingsValues"),TEXT("Messages"),TEXT("Actions"),TEXT("Neighbourhood"),
         TEXT("PlaceEN"),TEXT("PlacePT"),TEXT("ReadEN"),TEXT("ReadPT"),TEXT("AreaShade"),
         TEXT("SourcesEN"),TEXT("SourcesPT"),TEXT("GalataEN"),TEXT("GalataPT"),TEXT("CryptPlan")})
     {
-        const FString Asset=FString::Printf(TEXT("/Game/Guide/%s.%s"),Page,Page);
+        const int32 I=Papers.Num();
+        const bool HillPage=Campaign&&(I==RegiaGuide::Map||I==RegiaGuide::MapPT||
+            I==RegiaGuide::Overview||I==RegiaGuide::PlaceEN||I==RegiaGuide::PlacePT);
+        const FString Key=HillPage?FString(TEXT("FH"))+Page:FString(Page);
+        const FString Asset=FString::Printf(TEXT("/Game/Guide/%s.%s"),*Key,*Key);
         Papers.Add(LoadObject<UTexture2D>(nullptr,*Asset));
     }
     int32 Loaded=0;
@@ -380,18 +410,24 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
     {
         DrawRect(FLinearColor(.006f,.016f,.018f),0,0,W,H);
         DrawTexture(Papers[Mode->bPortuguese?MapPT:Map],X,Y,2048*K,1152*K,0,0,1,1);
+        const bool Hill=Mode->IsFirstHill();
         if(Mode->bMapPad)
         {
             DrawRect(FLinearColor(1.f,.82f,.37f),X+43*K,Y+(312+49*Mode->MapIndex)*K,6*K,34*K);
             const auto& Place=Places[Mode->MapIndex];
-            DrawRect(FLinearColor(.095f,.23f,.215f),X+(Place.PinX-17)*K,Y+(Place.PinY+24)*K,34*K,5*K);
+            const double PinX=Hill?HillPins[Mode->MapIndex][0]:Place.PinX;
+            const double PinY=Hill?HillPins[Mode->MapIndex][1]:Place.PinY;
+            DrawRect(Hill?FLinearColor(1.f,.82f,.37f):FLinearColor(.095f,.23f,.215f),
+                     X+(PinX-17)*K,Y+(PinY+24)*K,34*K,5*K);
         }
         if(PlayerOwner&&PlayerOwner->GetPawn())
         {
             const auto P=Mode->ReviewPosition(PlayerOwner->GetPawn());
-            const float U=MapX+float(P.X)*PixelsPerMetre*.01f,V=MapY+float(P.Y)*PixelsPerMetre*.01f;
-            const float Angle=float(Mode->bFlying?Mode->FlyFacing.Yaw:PlayerOwner->GetControlRotation().Yaw);
-            if(U>=0&&U<=2048&&V>=0&&V<=1152)DrawTexture(Papers[Here],X+(U-40)*K,Y+(V-40)*K,80*K,80*K,0,0,1,1,
+            const auto Mark=Hill?ProjectHill(P.X*.01,P.Y*.01,false):
+                FVector2D(MapX+P.X*PixelsPerMetre*.01,MapY+P.Y*PixelsPerMetre*.01);
+            const float U=float(Mark.X),V=float(Mark.Y),R=Hill?28.f:40.f;
+            const float Angle=float(Mode->bFlying?Mode->FlyFacing.Yaw:PlayerOwner->GetControlRotation().Yaw)+(Hill?33.5f:0.f);
+            if(U>=0&&U<=2048&&V>=0&&V<=1152)DrawTexture(Papers[Here],X+(U-R)*K,Y+(V-R)*K,2*R*K,2*R*K,0,0,1,1,
                         FLinearColor::White,BLEND_Translucent,1.f,false,Angle,FVector2D(.5,.5));
         }
         Notice();
@@ -628,6 +664,17 @@ void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
     if(P.Y<-102.&&P.X>8.)Zone=Gardens;
     if(P.Y<-197.&&P.X>135.)Zone=CoastRoad;
     if(P.Y<-340.&&P.X>403.)Zone=Landing;
+    if(bFirstHill)
+    {
+        // Indices follow campaign_guide.ADDITIONS. The original upper
+        // road, detailed grove and individual landmarks retain priority.
+        if(P.Y>=198.&&P.Y<=693.&&P.X>=-266.&&P.X<=-109.)Zone=Regions+3;
+        else if(P.Y>384.&&P.X>-100.)Zone=Regions+4;
+        else if(P.X>368.&&P.Y>=-339.&&P.Y<64.)Zone=Regions;
+        else if(P.X>=286.&&P.Y>=-249.&&P.Y<36.)Zone=Regions+1;
+        else if(P.X>=146.&&P.X<286.&&P.Y>=-66.&&P.Y<69.)Zone=Regions+2;
+        else if(P.X>114.&&P.Y>32.&&P.Y<136.)Zone=Regions+5;
+    }
     // The chambers share their plan coordinates with the burial ground.
     // A walking pawn's centre is 90 cm above the terrace at -12.42 m.
     if(P.X>=164.&&P.X<=284.&&P.Y>=-222.&&P.Y<=-66.)
@@ -690,7 +737,8 @@ void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
     }
     // Generic connecting streets appear only on the small map. Never
     // queue a blocked announcement to play halfway through a visit.
-    if(Zone>=SitesCount&&Zone!=Gardens&&Zone!=Landing&&Zone!=BurialGrove&&Zone!=UnderGrove)return;
+    if(Zone>=SitesCount&&Zone!=Gardens&&Zone!=Landing&&Zone!=BurialGrove&&Zone!=UnderGrove&&
+       !(bFirstHill&&Zone>=Regions&&Zone<Regions+5))return;
     if(bInspect&&!CheckTitles)return;
     if(Hide||bFlying||bInBackground||bFreeze||V->bFocus||Nearby>=0||Trade.bInReach||
        ArrivalFade>0.f||NoticeSeconds>0.f||Intro>0.f||Time-LastDiscovery<32.f||
@@ -749,19 +797,22 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
         return;
     }
     if(Mode->bInspect&&Mode->bSignsHidden)return;
-    if(Mode->Area<0||Mode->Area>=Regions)return;
+    const bool Hill=Mode->IsFirstHill();
+    if(Mode->Area<0||Mode->Area>=Regions+(Hill?HillTitles:0))return;
     const float T=Mode->AreaTime;
     const float Fade=FMath::SmoothStep(0.f,.53f,T)*(1.f-FMath::SmoothStep(2.11f,2.96f,T));
     auto Title=[&](float Mid,float Top,float K,float Alpha)
     {
         const int32 Key=PT?PlacePT:PlaceEN;
         const int32 TitleRows=Papers[Key]->GetSizeY()/120;
-        if(Mode->Area>=TitleRows)return;
-        const float V=Mode->Area/float(TitleRows);
+        const int32 TitleColumns=Hill?2:1;
+        if(TitleRows<=0||Mode->Area>=TitleRows*TitleColumns)return;
+        const float TitleU=(Mode->Area/TitleRows)/float(TitleColumns);
+        const float V=(Mode->Area%TitleRows)/float(TitleRows);
         for(int32 I=2;I>=0;--I)
         {
             const FLinearColor Tint=I==0?FLinearColor(1,1,1,Alpha):FLinearColor(.002f,.006f,.009f,.84f*Alpha);
-            DrawTexture(Papers[Key],Mid-512*K+I*A,Top+I*2*A,1024*K,120*K,0,V,1,1.f/TitleRows,Tint);
+            DrawTexture(Papers[Key],Mid-512*K+I*A,Top+I*2*A,1024*K,120*K,TitleU,V,1.f/TitleColumns,1.f/TitleRows,Tint);
         }
     };
     if(!Mode->bFlying&&Fade>.001f&&Mode->Nearby<0&&!Mode->Trade.bInReach)
@@ -779,22 +830,29 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
     }
     if(!Mode->bFlying&&T<2.96f&&Mode->Nearby<0)return;
     const auto P=Mode->ReviewPosition(Pawn)*.01;
-    const float U=MapX+float(P.X)*PixelsPerMetre,V=MapY+float(P.Y)*PixelsPerMetre;
-    const float Span=58.43f*PixelsPerMetre,Side=202*A,Mid=W-173*A,Top=84*A;
+    auto Local=[Hill](double Px,double Py)
+    {
+        return Hill?ProjectHill(Px,Py,true):FVector2D(MapX+PixelsPerMetre*Px,MapY+PixelsPerMetre*Py);
+    };
+    const auto MapPoint=Local(P.X,P.Y);
+    const float U=float(MapPoint.X),V=float(MapPoint.Y);
+    const float ChartHeight=Hill?2048.f:1152.f;
+    const float Span=58.43f*(Hill?HillLocalScale:PixelsPerMetre),Side=202*A,Mid=W-173*A,Top=84*A;
     const float X=Mid-Side*.5f,R=Side/Span;
     const float Left=FMath::Clamp(U-.5f*Span,0.f,2048.f-Span);
-    const float Upper=FMath::Clamp(V-.5f*Span,0.f,1152.f-Span);
+    const float Upper=FMath::Clamp(V-.5f*Span,0.f,ChartHeight-Span);
     DrawRect(Dark,Mid-154*A,26*A,308*A,51*A);
     Title(Mid,26*A,.346f*A,1.f);
     DrawRect(Dark,X-6*A,Top-6*A,Side+12*A,Side+12*A);
     DrawRect(Brass,X-1.4f*A,Top-1.4f*A,Side+2.8f*A,Side+2.8f*A);
     const bool Below=Mode->Area==UnderGrove;
     if(Below)DrawTexture(Papers[CryptPlan],X,Top,Side,Side,0,0,1,1);
-    else DrawTexture(Papers[Overview],X,Top,Side,Side,Left/2048,Upper/1152,Span/2048,Span/1152,FLinearColor(.863f,.901f,.878f,.96f));
+    else DrawTexture(Papers[Overview],X,Top,Side,Side,Left/2048,Upper/ChartHeight,Span/2048,Span/ChartHeight,FLinearColor(.863f,.901f,.878f,.96f));
     for(int32 I=0;!Below&&I<SitesCount;I++)
     {
         const auto& D=Sites[I];
-        const float Dx=MapX+PixelsPerMetre*D.X-Left,Dy=MapY+PixelsPerMetre*D.Y-Upper;
+        const auto Pin=Local(D.X,D.Y);
+        const float Dx=float(Pin.X)-Left,Dy=float(Pin.Y)-Upper;
         if(Dx<8||Dy<8||Dx>Span-8||Dy>Span-8)continue;
         const float Px=X+Dx*R,Py=Top+Dy*R;
         const float Q=I==Mode->Area?7.6f:6.f;
@@ -810,9 +868,14 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
     const float Radius=(Below?14.f:23.f)*A;
     if(CX>=X&&CX<=X+Side&&CY>=Top&&CY<=Top+Side)
         DrawTexture(Papers[Here],CX-Radius,CY-Radius,2*Radius,2*Radius,0,0,1,1,FLinearColor::White,
-            BLEND_Translucent,1.f,false,float(Mode->bFlying?Mode->FlyFacing.Yaw:PlayerOwner->GetControlRotation().Yaw),FVector2D(.5,.5));
+            BLEND_Translucent,1.f,false,float(Mode->bFlying?Mode->FlyFacing.Yaw:PlayerOwner->GetControlRotation().Yaw)
+                +(Hill&&!Below?33.5f:0.f),FVector2D(.5,.5));
     const float NorthX=X+21*A,NorthY=Top+32*A;
     DrawRect(Dark,X,Top,43*A,53*A);
-    for(float S:{-1.f,1.f})DrawLine(NorthX-7*A,NorthY-9*A,NorthX+(8+S*6)*A,NorthY+(10-S*4)*A,Brass,A*2.03f);
+    for(float S:{-1.f,1.f})
+    {
+        if(Hill&&!Below)DrawLine(NorthX,NorthY-9*A,NorthX+S*7*A,NorthY+11*A,Brass,A*2.03f);
+        else DrawLine(NorthX-7*A,NorthY-9*A,NorthX+(8+S*6)*A,NorthY+(10-S*4)*A,Brass,A*2.03f);
+    }
     if(auto* Font=GEngine->GetMediumFont())DrawText(TEXT("N"),Brass,X+9*A,Top+3*A,Font,1.46f*A);
 }

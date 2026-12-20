@@ -131,6 +131,7 @@ bool ADistrictMode::GlassSetting(bool Show)
 void ADistrictMode::BeginPlay()
 {
     Super::BeginPlay();
+    bFirstHill=GetWorld()->GetMapName().EndsWith(TEXT("FirstHill"));
     bPortuguese=FParse::Param(FCommandLine::Get(),TEXT("PT"));
     bInspect=FParse::Value(FCommandLine::Get(),TEXT("RegiaTest="),Test);
     bAvatarTest=bInspect&&(Test==TEXT("Shoulder")||Test==TEXT("HeadlandShoulder")||Test==TEXT("ShoreShoulder")||Test==TEXT("MarketShoulder")||Test==TEXT("QuayShoulder")||Test==TEXT("WellWalk")||Test==TEXT("BreadWalk")||Test==TEXT("Lantern")||Test==TEXT("LightDesk")||Test==TEXT("BreadTrade")||Test==TEXT("WalkFilm")||Test==TEXT("AvatarRun")||Test==TEXT("Flight")||Test==TEXT("CloakLight")||FParse::Param(FCommandLine::Get(),TEXT("Shoulder")));
@@ -155,7 +156,7 @@ void ADistrictMode::BeginPlay()
     }
     bPreviewUI=bInspect&&FParse::Param(FCommandLine::Get(),TEXT("PreviewUI"));
     bTestTravel=bInspect&&Test==TEXT("Landmarks");
-    bBookmarkTest=bInspect&&Test==TEXT("Bookmarks");
+    bBookmarkTest=bInspect&&(Test==TEXT("Bookmarks")||(bFirstHill&&Test==TEXT("HillBookmarks")));
     bOptions=bPreviewUI&&FParse::Param(FCommandLine::Get(),TEXT("PreviewOptions"));
     bMap=bPreviewUI&&FParse::Param(FCommandLine::Get(),TEXT("PreviewMap"));
     bSources=bPreviewUI&&FParse::Param(FCommandLine::Get(),TEXT("PreviewSources"));
@@ -298,6 +299,11 @@ void ADistrictMode::Go(AVisitor* V,APlayerController* PC,FVector Location,FRotat
 }
 void ADistrictMode::ResetVisitor(AVisitor* V,APlayerController* PC)
 {
+    if(bHippodromeStart)
+    {
+        if(!VisitHippodrome(V,PC))Notify(RegiaGuide::ENotice::Blocked);
+        return;
+    }
     if(bGrovePier||bGroveStart)
     {
         if(!StartGroveVisit(V,PC))Notify(RegiaGuide::ENotice::Blocked);
@@ -418,7 +424,15 @@ void ADistrictMode::Tick(float Dt)
         PC->SetInputMode(FInputModeGameOnly());
         Intro=Test==TEXT("AreaRun")?0.f:8.f;
         if(!bInspect)ApplyPreferences(V);
-        if(bGrovePier||bGroveStart)
+        if(bHippodromeStart)
+        {
+            if(!VisitHippodrome(V,PC))
+            {
+                if(bInspect){Finish(false,TEXT("Hippodrome entry failed"));return;}
+                Notify(RegiaGuide::ENotice::Blocked);
+            }
+        }
+        else if(bGrovePier||bGroveStart)
         {
             if(!StartGroveVisit(V,PC))
             {
@@ -554,6 +568,9 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
     Record+=FString::Printf(TEXT("areaTitles=%d\n"),AnnouncedAreas.Num())+DiscoveryAudit;
     Record+=FString::Printf(TEXT("groveDoors=%d\ngrovePeakShut=%d\ngroveReopened=%d\ngroveRemainingShut=%d\n"),
         GroveDoors,GrovePeak,GroveReopened,GroveClosed);
+    if(bFirstHill)
+        Record+=FString::Printf(TEXT("firstHill=1\nhillShutters=%d\nhillPeakShut=%d\nhillReopened=%d\nhillRemainingShut=%d\n"),
+            HillShutters,HillPeak,HillReopened,HillClosed);
     if(IsGroveReview())
         Record+=FString::Printf(TEXT("groveArea=%d\ngroveBelow=%d\n"),int32(bSawGroveArea),int32(bSawCryptArea));
     if(Test==TEXT("SeaDrop")||Test==TEXT("SeaFilm")||Test==TEXT("TideWatch")||Test==TEXT("QuayFilm"))Record+=TradeAudit;

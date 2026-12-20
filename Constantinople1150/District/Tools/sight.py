@@ -6,15 +6,15 @@ from stonework import *
 sys.path.insert(0,str(OUT/'libraries'))
 from embreex import rtcore_scene
 from embreex.mesh_construction import TriangleMesh
-def read_mesh(name):
-    with (DATA/(name+'.regia')).open('rb') as f:
+def read_mesh(name,folder=DATA):
+    with (folder/(name+'.regia')).open('rb') as f:
         magic,nv,nf,nm=struct.unpack('<4i',f.read(16))
         assert magic==115023
         v=np.fromfile(f,VERTEX,nv)
         f=np.fromfile(f,'<i4',nf*4).reshape(-1,4)
     return v,f
 class Probe:
-    def __init__(self,visual=True,bounds=None,filter=None,manifest=None):
+    def __init__(self,visual=True,bounds=None,filter=None,manifest=None,folder=DATA):
         self.world=manifest or json.loads((DATA/'world.json').read_text('utf8'))
         self.engine=rtcore_scene.EmbreeScene()
         self.names=[]
@@ -34,7 +34,7 @@ class Probe:
                 d=(H-L)*.5@np.abs(M)
                 if np.any(center+d<bounds[0]) or np.any(center-d>bounds[1]):continue
             if name not in self.cache:
-                v,f=read_mesh(name)
+                v,f=read_mesh(name,folder if name.startswith('FH_') else DATA)
                 self.cache[name]=v['pos'].copy(),f[:,:3].copy()
             p,i=self.cache[name]
             q=p@M+T

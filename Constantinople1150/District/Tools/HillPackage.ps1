@@ -1,0 +1,80 @@
+# Package the campaign in a private project. Never change live .ini files or
+# rename either editor map, even briefly, when another person can be playing.
+function New-FirstHillPackageSource {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$Source,
+        [Parameter(Mandatory)][string]$Destination
+    )
+    $ErrorActionPreference='Stop'
+    # A private cook must stay outside all folders robocopy traverses.
+    $target=[IO.Path]::GetFullPath($Destination).TrimEnd('\')+'\'
+    foreach($dir in 'Build','Config','Source','Binaries','Content'){
+        $tree=[IO.Path]::GetFullPath((Join-Path $Source $dir)).TrimEnd('\')+'\'
+        if($target.StartsWith($tree,[StringComparison]::OrdinalIgnoreCase)){
+            throw "Choose a CampaignRoot outside $tree"
+        }
+    }
+    $campaign=Join-Path $Source 'Checks/Campaign'
+    $map=Join-Path $Source 'Content/OldCity/FirstHill.umap'
+    $stamps=Get-Content -LiteralPath (Join-Path $campaign 'Imported.json') -Raw | ConvertFrom-Json
+    foreach($item in @(
+        @($map,$stamps.map),
+        @((Join-Path $Source 'Art/Scene/world.json'),$stamps.base),
+        @((Join-Path $campaign 'Scene/world.json'),$stamps.scene))){
+        $hash=(Get-FileHash -LiteralPath $item[0] -Algorithm SHA256).Hash
+        if($hash -ne $item[1]){throw "Campaign input changed. Import -FirstHill before cooking. $($item[0])"}
+    }
+    foreach($page in 'FHPlanEN','FHPlanPT','FHNeighbourhood','FHPlaceEN','FHPlacePT'){
+        $guide=Join-Path $Source ("Content/Guide/$page.uasset")
+        $hash=(Get-FileHash -LiteralPath (Join-Path $campaign "Guide/$page.png") -Algorithm SHA256).Hash
+        if(!(Test-Path -LiteralPath $guide -PathType Leaf) -or $hash -ne $stamps.guide.$page){
+            throw "Guide $page needs a new First Hill import."
+        }
+    }
+    if(Test-Path -LiteralPath $Destination){throw "Cook source already exists. Choose a new label. $Destination"}
+    New-Item -ItemType Directory -Path $Destination | Out-Null
+    $dest=(Resolve-Path -LiteralPath $Destination).Path
+    function Copy-HillDirectory([string]$Name,[string[]]$Omit=@()){
+        $inputFolder=Join-Path $Source $Name
+        $outputFolder=Join-Path $dest $Name
+        & robocopy $inputFolder $outputFolder /E /R:1 /W:1 /XJ /MT:2 /NFL /NDL /NJH /NJS /NP /XF *.pdb *.exp *.lib *.ilk @Omit
+        if($LASTEXITCODE -ge 8){throw "First Hill staging failed for $Name, robocopy status $LASTEXITCODE"}
+    }
+    Copy-Item -LiteralPath (Join-Path $Source 'Regia.uproject') -Destination $dest
+    foreach($dir in 'Build','Config','Source'){Copy-HillDirectory $dir}
+    Copy-HillDirectory 'Binaries' @('Regia-Win64-Shipping.*')
+    # The full map and the full-size plan pages have their own distribution.
+    # Exclude local, unregistered sounds from DirectoriesToAlwaysCook.
+    $omit=@('HagiaSophia.umap','PlanEN.uasset','PlanPT.uasset','PlaceEN.uasset','PlacePT.uasset','Neighbourhood.uasset')
+    $registry=Join-Path (Split-Path -Parent $Source) 'SourceFiles.json'
+    $sounds=@{}
+    foreach($entry in (Get-Content -LiteralPath $registry -Raw | ConvertFrom-Json)){
+        if($entry.file -like 'District/Art/Sound/*.wav'){$sounds[[IO.Path]::GetFileNameWithoutExtension($entry.file)]=$true}
+    }
+    if(!$sounds.Count){throw "No registered sound inputs in $registry"}
+    # market_sounds.py synthesizes these nine cues during the geometry bake.
+    foreach($cue in 'ClayBreak','Discovery','WaterEntry','Tap_clay','Tap_cloth','Tap_food','Tap_metal','Tap_wicker','Tap_wood'){
+        $sounds[$cue]=$true
+    }
+    foreach($file in Get-ChildItem -LiteralPath (Join-Path $Source 'Content/Soundscapes') -Filter '*.uasset' -File){
+        if(!$sounds.ContainsKey($file.BaseName)){$omit+=$file.Name}
+    }
+    Copy-HillDirectory 'Content' $omit
+    New-Item -ItemType Directory -Path (Join-Path $dest 'Checks') |Out-Null
+    foreach($file in 'DefaultEngine.ini','DefaultGame.ini'){
+        $path=Join-Path $dest "Config/$file"
+        $text=[IO.File]::ReadAllText($path).Replace('/Game/OldCity/HagiaSophia','/Game/OldCity/FirstHill')
+        $text=$text.Replace('Constantinople 1150 | Hagia Sophia','Constantinople 1150 | First Hill')
+        if(!$text.Contains('/Game/OldCity/FirstHill')){throw "Missing default map in $file"}
+        [IO.File]::WriteAllText($path,$text)
+    }
+    $levels=@(Get-ChildItem -LiteralPath (Join-Path $dest 'Content') -Recurse -Filter '*.umap' -File)
+    if($levels.Count -ne 1 -or $levels[0].Name -ne 'FirstHill.umap' -or
+        (Get-FileHash -LiteralPath $levels[0].FullName).Hash -ne $stamps.map){
+        throw 'Staged project must contain exactly the checked campaign map.'
+    }
+    $saved=Get-ChildItem -LiteralPath (Join-Path $dest 'Content/Soundscapes') -Filter '*.uasset' -File
+    if(@($saved).Count -ne $sounds.Count){throw 'Check the sound inventory before packaging.'}
+    Write-Host "Staged First Hill with $($sounds.Count) sound assets in $dest"
+}

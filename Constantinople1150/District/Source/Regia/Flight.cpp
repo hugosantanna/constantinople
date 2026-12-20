@@ -1,5 +1,6 @@
 #include "DistrictMode.h"
 #include "Passers.h"
+#include "HillBoundary.h"
 #include "Engine/Canvas.h"
 #include "Engine/World.h"
 #include "Engine/Engine.h"
@@ -97,6 +98,14 @@ void ADistrictMode::FlyStep(AVisitor* V,const FVector& Axes,float Dt)
         Step=FVector::VectorPlaneProject(Step*(1.-Hit.Time),Hit.Normal);
     }
 }
+void ADistrictMode::ClampHillFlight()
+{
+    if(!bFirstHill)return;
+    const FVector2D P=RegiaHill::OnMap({FlyEye.X*.01,FlyEye.Y*.01});
+    FlyEye.X=P.X*100.;
+    FlyEye.Y=P.Y*100.;
+}
+
 void ADistrictMode::FlyInput(AVisitor* V,APlayerController* PC,float Dt)
 {
     auto Held=[PC](FKey K){return PC->IsInputKeyDown(K)?1.f:0.f;};
@@ -127,6 +136,7 @@ void ADistrictMode::FlyInput(AVisitor* V,APlayerController* PC,float Dt)
     FlyFacing.Pitch=FMath::Clamp(FlyFacing.Pitch+Look*(Y*.124f+(Held(EKeys::Up)-Held(EKeys::Down))*Dt*71.f),-89.85,89.85);
     const float Down=FMath::Max(Held(EKeys::LeftControl),Held(EKeys::RightControl));
     FlyStep(V,FVector(Held(EKeys::W)-Held(EKeys::S),Held(EKeys::D)-Held(EKeys::A),Held(EKeys::SpaceBar)-Down),Dt);
+    ClampHillFlight();
 }
 
 void ADistrictMode::Photograph()
@@ -156,6 +166,7 @@ void ADistrictMode::DescribeView(APlayerController* PC)
     FString Note=FString::Printf(TEXT("Regia v%d\nmetres=%.4f,%.4f,%.4f\npitch=%.4f\nyaw=%.4f\nroll=%.4f\nfov=%.4f\nviewport=%d x %d\narea=%d\ndusk=%d\nlate=%d\nflight=%d\ncollision=%d\nfrozen=%d\nhideHud=%d\n"),
         ReviewBuild,Eye.X,Eye.Y,Eye.Z,Facing.Pitch,Facing.Yaw,Facing.Roll,double(Camera.FOV),Width,Height,Area,int32(bNight),int32(bLateNight),
         int32(bFlying),int32(bFlyCollide),int32(bFreeze),int32(bPhotograph));
+    if(bFirstHill)Note+=TEXT("level=FirstHill\n");
     if(Celestial.bActive)
         Note+=FString::Printf(TEXT("skySeconds=%.6f\nskySpeed=%d\nskyHeld=%d\n"),
             Celestial.Frame.Seconds,Celestial.Speed(),int32(bHoldTime||bFreeze||bPhotograph));

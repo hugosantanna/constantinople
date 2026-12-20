@@ -39,12 +39,16 @@ bool ADistrictMode::IsGroveReview() const
 
 void ADistrictMode::PrepareGrove()
 {
-    const bool AllowEntry=!bInspect||IsGroveReview();
+    bHippodromeStart=bFirstHill&&(!bInspect||Test==TEXT("Racecourse"))&&
+                      FParse::Param(FCommandLine::Get(),TEXT("Hippodrome"));
+    const bool AllowEntry=!bHippodromeStart&&(!bInspect||IsGroveReview());
     bGrovePier=AllowEntry&&FParse::Param(FCommandLine::Get(),TEXT("ManganaPier"));
     bGroveStart=AllowEntry&&!bGrovePier&&(FParse::Param(FCommandLine::Get(),TEXT("ManganaGrove"))||
                  FParse::Param(FCommandLine::Get(),TEXT("GroveNight")));
+    if(bFirstHill&&!bInspect&&!bHippodromeStart&&!bGroveStart)bGrovePier=true;
     static const FName PartTags[]={TEXT("GroveLatch"),TEXT("ManganaSling"),TEXT("ManganaCable"),
-                              TEXT("BlachernaiSling"),TEXT("BlachernaiCable")};
+                              TEXT("BlachernaiSling"),TEXT("BlachernaiCable"),
+                              TEXT("HillShutterL"),TEXT("HillShutterR")};
     for(TActorIterator<AActor> It(GetWorld());It;++It)
     {
         auto* Part=*It;
@@ -56,7 +60,13 @@ void ADistrictMode::PrepareGrove()
             P.Kind=Kind;
             P.Owner=Part;
             P.Origin=Part->GetActorTransform();
-            if(Kind==0)
+            if(Kind>=5)
+            {
+                ++HillShutters;
+                const FVector At=P.Origin.TransformPosition(FVector(Kind==5?59.:-59.,0.,0.));
+                P.Lag=.17f*float(FMath::Abs(FMath::RoundToInt(At.X*.01+At.Y*.03))%17);
+            }
+            else if(Kind==0)
             {
                 ++GroveDoors;
                 const FVector At=P.Origin.GetLocation();
@@ -78,11 +88,18 @@ void ADistrictMode::PrepareGrove()
             break;
         }
     }
-    UE_LOG(LogTemp,Display,TEXT("REGIA Mangana %d door leaves and %d hoist parts"),GroveDoors,StreetParts.Num()-GroveDoors);
+    UE_LOG(LogTemp,Display,TEXT("REGIA Mangana %d door leaves and %d hoist parts"),GroveDoors,StreetParts.Num()-GroveDoors-HillShutters);
+    if(bFirstHill)UE_LOG(LogTemp,Display,TEXT("REGIA Cypress shutters %d"),HillShutters);
     if(!GroveDoors||GUsingNullRHI)return;
     // The volumes stop short of both main streets. Offset below the trunks
     // to keep close faces legible. Do not tint the global sky or skylight.
-    for(const auto& Offset:{FVector(0.,1670.,3980.),FVector(-760.,-2700.,3510.),FVector(420.,-7040.,3210.)})
+    TArray<FVector,TInlineAllocator<5>> Banks{FVector(0.,1670.,3980.),FVector(-760.,-2700.,3510.),FVector(420.,-7040.,3210.)};
+    if(bFirstHill)
+    {
+        Banks.Emplace(95.,5390.,1740.);
+        Banks.Emplace(45.,8100.,2290.);
+    }
+    for(const auto& Offset:Banks)
     {
         // GameMode is hidden (AInfo). A local fog actor owns a visible
         // component, so the renderer can actually register its scene proxy.
@@ -133,7 +150,7 @@ void ADistrictMode::StepGrove(float Delta,const FVector& Eye)
         }
         MistLevel=Mist;
     }
-    GroveClosed=0;
+    GroveClosed=HillClosed=0;
     const float Lift=Pulley(CrewClock);
     for(auto& P:StreetParts)
     {
@@ -155,6 +172,22 @@ void ADistrictMode::StepGrove(float Delta,const FVector& Eye)
             if(!Aim.Equals(Part->GetActorRotation(),.012))
                 Part->SetActorRotation(Aim,ETeleportType::TeleportPhysics);
         }
+        else if(P.Kind>=5)
+        {
+            // Paired shutters close first. Reversal during curfew follows
+            // the same arc, even when the sky clock is accelerated.
+            const float Shut=Smooth((GroveCurfew-.49f-P.Lag)/1.29f);
+            if(Shut==1.f)
+            {
+                ++HillClosed;
+                P.bLatched=true;
+            }
+            if(Shut==0.f&&P.bLatched){P.bLatched=false;++HillReopened;}
+            FRotator Aim=P.Origin.Rotator();
+            Aim.Yaw+=(P.Kind==5?149.:-149.)*(1.-Shut);
+            if(!Aim.Equals(Part->GetActorRotation(),.012))
+                Part->SetActorRotation(Aim,ETeleportType::TeleportPhysics);
+        }
         else if(!bNight)
         {
             const double Height=(P.Kind<=2?5.36:7.31)*Lift;
@@ -163,6 +196,31 @@ void ADistrictMode::StepGrove(float Delta,const FVector& Eye)
         }
     }
     GrovePeak=FMath::Max(GrovePeak,GroveClosed);
+    HillPeak=FMath::Max(HillPeak,HillClosed);
+}
+
+bool ADistrictMode::VisitHippodrome(AVisitor* V,APlayerController* PC)
+{
+    if(!bFirstHill)return false;
+    // West track, beyond the open bay. Share the normal landing check.
+    const FVector Base(-20900.,24200.,-33.);
+    const FRotator Facing(1.5,83.,0.);
+    if(bFlying)
+    {
+        FlyEye=Base+FVector(0.,0.,235.);
+        FlyFacing=Facing;
+        bSkipMouse=true;
+    }
+    else
+    {
+        FVector Foot;
+        if(!FindLanding(V,Base,bNight,Foot,165.))return false;
+        Go(V,PC,Foot+FVector(0.,0.,V->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+3.),Facing);
+    }
+    bMap=false;
+    Intro=0.f;
+    ArrivalFade=.65f;
+    return true;
 }
 
 bool ADistrictMode::StartGroveVisit(AVisitor* V,APlayerController* PC)
