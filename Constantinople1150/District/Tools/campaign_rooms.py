@@ -49,6 +49,8 @@ def inspections():
                 visit('Turn'+side,4.8,19.2*s,180.,7.)
                 if s>0:
                     visit('Knot',-1.,19.2,-121.,13.)
+                # Hold the north prompt before Review turns the first wheel.
+                if short and not i:visit('AtWheel',-4.8,19.2*s,90.*s,-16.)
                 if short and s>0:visit('SecondWheel',-4.8,18.47,90.,-14.)
                 visit('Use'+side,-4.8,19.2*s,90.*s,-16.)
                 visit('Basin'+side,-9.6,19.2*s,-90.*s,3.)
@@ -61,6 +63,7 @@ def inspections():
             visit('FarArch',-52.8,-14.4,-90.,7.)
             visit('Medusa',-52.8,-19.2,180.,-6.)
             visit('ViewHeads',-62.4,-19.2,-90.,-15.)
+            if short:visit('AtHeads',-62.4,-21.57,-90.,-23.)
             visit('UseStone',-62.4,-21.57,-90.,-23.)
             visit('Stones',-62.4,-21.86,-90.,-25.)
             if short:

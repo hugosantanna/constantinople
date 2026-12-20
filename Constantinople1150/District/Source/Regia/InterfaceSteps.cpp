@@ -1,6 +1,7 @@
 #include "InterfaceWalk.h"
 #include "ChapterRun.h"
 #include "DistrictMode.h"
+#include "HillInterior.h"
 #include "StreetTalk.h"
 #include "StoryGuide.h"
 #include "Yard.h"
@@ -57,6 +58,9 @@ static TMap<FString,bool> Observe(const ADistrictMode& M)
     States.Add(TEXT("hill.bakery"),At(-14162.,12872.)&&M.MapIndex==2);
     States.Add(TEXT("hill.saved"),Course&&M.NoticeSeconds>0&&M.Message==RegiaGuide::ENotice::Saved);
     States.Add(TEXT("hill.restored"),Course&&M.NoticeSeconds>0&&M.Message==RegiaGuide::ENotice::Restored);
+    const auto* Visitor=Cast<AVisitor>(Walker);
+    States.Add(TEXT("hill.cistern"),Hill&&!M.bMap&&M.ArrivalFade<=0.f&&Visitor&&
+               M.RoomVisit&&M.RoomVisit->AtDoor(*Visitor));
     States.Add(TEXT("guide.lens"),M.bOptions&&M.Preferences.Get(RegiaGuide::Lens)==86.f);
     States.Add(TEXT("guide.reset"),M.bOptions&&M.NoticeSeconds>0&&M.Message==RegiaGuide::ENotice::Reset);
     States.Add(TEXT("guide.mosaics"),M.GlassNotice>0&&!M.bShowInferred);

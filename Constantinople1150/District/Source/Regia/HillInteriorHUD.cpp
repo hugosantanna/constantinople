@@ -118,6 +118,11 @@ bool FHillInterior::Review(ADistrictMode& M,AVisitor& V,APlayerController& PC,co
         return !Room.IsValid()&&Near(V)==EUse::Door&&Use(M,V,PC)&&Phase==EPhase::Loading;
     if(W.Label.StartsWith(TEXT("UseExit")))
         return Below()&&CheckClock==M.bNight&&Near(V)==EUse::Exit&&Use(M,V,PC)&&Phase==EPhase::Leaving;
+    if(W.Label==TEXT("Rings"))return Phase==EPhase::Street&&Near(V)==EUse::Door;
+    if(W.Label==TEXT("AtWheel"))return Below()&&Mask==0&&Near(V)==EUse::North;
+    if(W.Label==TEXT("SecondWheel"))return Below()&&Mask==1&&Near(V)==EUse::South;
+    if(W.Label==TEXT("AtHeads"))
+        return Below()&&Mask==3&&Lift[0]>=1.f&&Lift[1]>=1.f&&!Read&&Near(V)==EUse::Carving;
     if(W.Label.StartsWith(TEXT("UseNorth"))||W.Label.StartsWith(TEXT("UseSouth")))
     {
         const bool North=W.Label.StartsWith(TEXT("UseNorth"));

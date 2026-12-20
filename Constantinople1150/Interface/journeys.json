@@ -33,7 +33,7 @@
     "steps": [
       {
         "screen": "city-first-steps",
-        "action": "Begin on the Mese before accepting the first quest. Give the street view a moment to settle."
+        "action": "Begin on the street before accepting the first quest. The full city starts this walk on the Mese and First Hill starts at the pier."
       },
       {
         "screen": "city-help",
@@ -619,19 +619,55 @@
     "steps": [
       {
         "screen": "city-cistern-map",
-        "action": "Open M on First Hill. Locate C just west of Hagia Sophia. Use C to step into the street outside the door."
+        "action": "Open M on First Hill, find C west of Hagia Sophia and press C to reach the court."
       },
       {
         "screen": "city-cistern-door",
-        "action": "Approach the double doors. Press E at the ring pulls and let the stair appear."
+        "action": "Walk up to the ring pulls and find the entrance prompt."
+      },
+      {
+        "screen": "city-cistern-loading",
+        "action": "Press E or A. Check the turn back hint while the room loads and continue downstairs."
+      },
+      {
+        "screen": "city-cistern-first-wheel",
+        "action": "On the first visit take the right branch from the fork and follow the planks to the north winch."
+      },
+      {
+        "screen": "city-cistern-one-leaf",
+        "action": "Press E or A. Check that only the left diamond turns gold."
       },
       {
         "screen": "city-cistern-wheel",
-        "action": "Reach each side platform. Turn the two winches in either order and wait for the bridge to settle."
+        "action": "Retrace the planks to the fork. Take the other branch and check the prompt at the south winch."
+      },
+      {
+        "screen": "city-cistern-lowering",
+        "action": "Turn the south winch. Both diamonds light up as the bridge lowers."
+      },
+      {
+        "screen": "city-cistern-crossing",
+        "action": "Wait for the objective to change. Follow the central walkway across the lowered span."
+      },
+      {
+        "screen": "city-cistern-heads",
+        "action": "Follow the arrow between the columns until the examine prompt appears."
       },
       {
         "screen": "city-cistern-stone",
-        "action": "Examine both heads. Dismiss the inscription, press R to return to the landing and E to leave. Check your street, time and torch."
+        "action": "Press E or A. Compare the sideways head with the inverted one, read the caption and close it."
+      },
+      {
+        "screen": "city-cistern-stairs",
+        "action": "Press R or View to return to the top of the stairs. Look for the street exit."
+      },
+      {
+        "screen": "city-cistern-departure",
+        "action": "Use E or A to leave. Read the transition back to the Mese."
+      },
+      {
+        "screen": "city-cistern-return",
+        "action": "Look along the street. Check the time and torch setting. Walk away and confirm the entrance prompt clears."
       }
     ]
   },
@@ -673,27 +709,27 @@
     "steps": [
       {
         "screen": "city-grove-homes",
-        "action": "Press Y on the street, turn toward the houses and follow the lane. Cycle L to morning and wait for the doors to open."
+        "action": "On the street, press Y once to visit the grove. Cycle L to morning, turn toward the houses and wait for the doors to open."
       },
       {
         "screen": "city-grove-patrol",
-        "action": "Press Y in daylight, turn back along the lane, then press L and wait in the street after the doors close."
+        "action": "Stay in the lane. Press L for evening and watch the doors close as the patrol comes out."
       },
       {
         "screen": "city-grove-threshold",
-        "action": "During the day press Y on foot, face the crypt entrance from the lane, then press L and let the grove title fade."
+        "action": "Follow the lane back to the crypt entrance. Face the stairs and check the grove name above the surface map."
       },
       {
         "screen": "city-crypt-east-aisle",
-        "action": "In daylight press Y, approach the entrance and descend both flights. Take the left aisle and face its outer wall."
+        "action": "Cycle L to morning and descend both flights. At the crossing turn left. Face the outer wall and check that the arrow points right on the fixed plan."
       },
       {
         "screen": "city-crypt-west-aisle",
-        "action": "Press Y, switch to evening with L and descend both flights. Take the right aisle and face its outer wall."
+        "action": "Press L for evening. Walk back across the crossing to the opposite aisle. Face its outer wall and check that the arrow points left."
       },
       {
         "screen": "city-crypt-resurface",
-        "action": "From the Mangana crypt, climb both flights and walk through the exit into daylight."
+        "action": "Cycle L back to morning. Return to the crossing and climb both flights. Walk out until the surface map and grove name return."
       }
     ]
   }

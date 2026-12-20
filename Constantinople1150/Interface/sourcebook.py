@@ -30,6 +30,7 @@ PRIVATE = re.compile(r"(?i)\b[a-z]:[\\/]|\\\\[\w.-]+\\|"
 OWNERS = {
     "Destinations.inl": "guide.py", "MapProjection.inl": "guide.py",
     "HillMap.inl": "campaign_guide.py", "HillBounds.inl": "campaign_guide.py",
+    "BasilicaSite.inl": "basilica_site.py",
     "GuideSites.inl": "places.py", "TideModel.inl": "tide_model.py",
     "ChainRig.inl": "galata_barrier.py", "GalataViews.inl": "galata_site.py",
     "Spouts.inl": "wells.py", "AgoraLines.inl": "agora_voice.py",
@@ -168,8 +169,13 @@ def optional_inputs(root, rows, scoped):
         for recipe in ("guide.py", "places.py", "galata_guide.py", "grove_map.py", "grove_site.py",
                        "campaign_guide.py", "campaign_area.py", "campaign_lanes.py"):
             yield TOOLS / recipe
+    if not scoped or any("HillInteriorHUD.cpp" in row["sources"] or "HillMap.inl" in row["sources"] for row in rows):
+        for name in ("FirstHill.md", "FirstHillCampaign.md", "BasilicaCistern.md"):
+            yield UI.parent / "Docs" / name
     routes = {row.get("stop", {}).get("route") for row in rows}
     for group, recipes in (
+            ({"CisternViews"}, ("campaign_rooms.py", "basilica_site.py", "basilica_hall.py",
+                                "basilica_works.py", "basilica_check.py", "surface_policy.py")),
             ({"GroveHours", "GroveFlight"}, ("grove_village.py", "grove_paths.py", "grove_houses.py", "grove_access.py")),
             ({"CryptWalk", "CryptNight"}, ("grove_crypt.py",)),
             ({"GroveLoop", "GroveDusk"}, ("grove_access.py", "coastwalk.py")),

@@ -294,10 +294,13 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
     }
     // A First Hill bookmark stores a street position. The temporary room
     // deliberately has no permanent destination in the street save.
-    if(BelowHill()&&(Press(EKeys::M)||Press(EKeys::F5)||Press(EKeys::F9)||
-        Press(EKeys::Gamepad_DPad_Left)||Press(EKeys::Gamepad_DPad_Right)))return true;
     const bool ByPad=Press(EKeys::Gamepad_Special_Left);
-    if(Press(EKeys::M)||ByPad)
+    const bool TogglePlan=Press(EKeys::M)||ByPad;
+    // The room handles View as a return to its own landing. Help and
+    // options can intercept it first, but must never expose street travel.
+    if(BelowHill()&&(TogglePlan||Press(EKeys::F5)||Press(EKeys::F9)||
+        Press(EKeys::Gamepad_DPad_Left)||Press(EKeys::Gamepad_DPad_Right)))return true;
+    if(TogglePlan)
     {
         bMap=!bMap;bMapPad=ByPad;bOptions=bHelp=bPhotograph=false;Intro=NoticeSeconds=0;
         if(bMap)
