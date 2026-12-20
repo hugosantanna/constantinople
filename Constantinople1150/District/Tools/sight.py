@@ -34,7 +34,7 @@ class Probe:
                 d=(H-L)*.5@np.abs(M)
                 if np.any(center+d<bounds[0]) or np.any(center-d>bounds[1]):continue
             if name not in self.cache:
-                v,f=read_mesh(name,folder if name.startswith('FH_') else DATA)
+                v,f=read_mesh(name,folder) if name.startswith('FH_') else read_mesh(name)
                 self.cache[name]=v['pos'].copy(),f[:,:3].copy()
             p,i=self.cache[name]
             q=p@M+T
