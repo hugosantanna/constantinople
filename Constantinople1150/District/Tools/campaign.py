@@ -117,6 +117,8 @@ def build():
     DEST.mkdir(parents=True,exist_ok=True)
     sw.surfaces.update(world['materials'])
     report=dict(area=AREA,outline=RIM,base=stamp,original=len(world['actors']))
+    from hill_finish import register as surfaces
+    report['pathSurfaces']=surfaces(world)
     report['remap']=instances(world)
     report['houseBlocks']=blockers(world)
     from campaign_streets import streets
@@ -129,6 +131,8 @@ def build():
     report['scenery']=scenery(SOURCE,world)
     world['actors'].extend(sw.chunks)
     world['meshes'].update(sw.mesh_records)
+    from house_surfaces import dress
+    report['houseFinishes']=dress(world)
     world['lights'].extend(sw.lights)
     world['campaign']=dict(area=AREA,boundary=RIM,source=stamp)
     report.update(actors=len(world['actors']),meshes=len(world['meshes']),lights=len(world['lights']))

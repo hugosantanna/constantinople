@@ -52,7 +52,7 @@ def atlas():
     from campaign_area import RIM
     records=read('Campaign/Courts')
     scene=json.loads((DEST/'world.json').read_text('utf8'))
-    keyholes={tuple(a[1:3]) for a in scene['actors'] if a[0].startswith(('QuarterHome','QuarterHill'))}
+    keyholes={tuple(a[1:3]) for a in scene['actors'] if a[0].removeprefix('FH_').startswith(('QuarterHome','QuarterHill'))}
     houses=[a['footprint'] for a in read('Quarters')['lots'] if tuple(a['pose'][:2]) in keyholes]
     grove=read('Grove')
     trees=[(*north(x,y),2.41*size) for k,x,y,z,a,size,*_ in scene['actors'] if k.startswith(('GroveCypress','GroveOak','YardSetCypress','FigBark','OrchardBark'))]

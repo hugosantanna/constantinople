@@ -65,7 +65,7 @@ def headers(write=False):
 
 
 def survey(world):
-    visible={tuple(row[1:3]) for row in world['actors'] if row[0].startswith(('QuarterHome','QuarterHill'))}
+    visible={tuple(row[1:3]) for row in world['actors'] if row[0].removeprefix('FH_').startswith(('QuarterHome','QuarterHill'))}
     lots=read('Quarters')
     houses=[q['footprint'] for q in lots['lots'] if tuple(q['pose'][:2]) in visible]
     houses.extend(parcel['plan'] for parcel in world['parcels'])

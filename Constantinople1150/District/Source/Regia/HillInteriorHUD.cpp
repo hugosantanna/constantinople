@@ -25,7 +25,7 @@ bool FHillInterior::Draw(ADistrictMode& M,AHUD& H,UCanvas& Canvas)const
     P.FineLines=true;
     const float W=Canvas.SizeX/K,T=Canvas.SizeY/K,C=W*.5f;
     const bool PT=M.bPortuguese;
-    const FTint Water=PanelTint(0x8bd2c6,Azure),DeepBlue=Fade(PanelTint(0x071b20,Ink),.925f);
+    const FTint Water=PanelTint(0x8bd2c6,Azure),DeepBlue=Fade(PanelTint(0x071b20,Slate),.925f);
     const FString Title=PT?TEXT("Cisterna da Basílica"):TEXT("Basilica Cistern");
     if(Busy())
     {

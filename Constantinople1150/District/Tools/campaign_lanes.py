@@ -142,13 +142,18 @@ def paving(mesh, mat, region, tint):
     order=faces.ravel()
     uv=xy[order]/np.asarray(sw.matfactors(mat))[:2]
     colours=np.full((len(order),4),255,dtype=np.uint8)
-    colours[:,:3]=round(255*tint)
+    # Let whole patches weather together, across repeat boundaries.
+    x,y=xy[order].T
+    wear=.911+.069*np.sin(.269*x+.572*y)+.051*np.cos(1.12*x-.365*y)
+    colours[:,:3]=np.clip(255*tint*wear[:,None],0,255).astype('u1')
     mesh.raw(mat,pos[order],np.repeat(ns,3,axis=0),uv,
              np.arange(len(order),dtype=np.int32).reshape(-1,3),colours)
 
 
 def streets(areas):
     # Inset once around the union so a kerb never cuts across a junction.
+    from hill_finish import PAVING,VERGE
+    from hill_verges import edge as dress_edge
     plan=shp.union_all(list(areas.values()))
     edge=plan.difference(plan.buffer(-.153,quad_segs=2))
     inner=plan.difference(edge)
@@ -156,7 +161,8 @@ def streets(areas):
     for key,area in areas.items():
         p=sw.Piece('FH_'+key+'Paving',df=False,cast=False)
         cover=area.difference(near)
-        paving(p,'Ward'+WASH[key]+'Paving',cover.intersection(inner),.897)
-        paving(p,'Limestone' if key!=CLOSE else 'Bedrock',cover.intersection(edge),.746)
+        paving(p,PAVING[key],cover.intersection(inner),.962)
+        paving(p,VERGE,cover.intersection(edge),.936)
         p.save()
         near=near.union(area)
+    return dress_edge(plan)

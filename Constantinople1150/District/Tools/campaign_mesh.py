@@ -151,8 +151,9 @@ def rebuild(source,name,rec):
     part=sw.Piece('FH_'+name,'Proxy' if rec['proxy'] else 'Solid' if solid else 'Art',
                   cast=rec['cast'],df=rec['df'],nanite=rec['nanite'])
     slots,indices=np.unique(f[:,3],return_inverse=True)
+    from hill_finish import hillside
     for slot in slots:
-        part.slot(rec['materials'][int(slot)])
+        part.slot(hillside(name,rec['materials'][int(slot)]))
     f[:,3]=indices.ravel()
     part.batches=[(v,f)]
     part.vertices=len(v)
