@@ -159,21 +159,57 @@
     "frame": 97
   },
   {
+    "id": "vault-return-cut",
+    "title": "Return cut and incoming damage",
+    "pt": "Golpe de volta e dano sofrido",
+    "purpose": "Keep a received blow readable through the player’s own strike.",
+    "open": "Keep attacking as the second hound bites.",
+    "check": "The incoming value carries a minus sign. Follow the tooth and the blade separately. Both attacks can land in quick succession.",
+    "sources": [
+      "DelveMarks.cpp",
+      "DelveTrail.cpp",
+      "DelveFX.cpp",
+      "YardHound.cpp",
+      "YardPose.cpp",
+      "DelveStrike.cpp"
+    ],
+    "shot": "TestVault",
+    "frame": 106
+  },
+  {
+    "id": "vault-finish",
+    "title": "The third stroke",
+    "pt": "O terceiro golpe",
+    "purpose": "Distinguish a finishing strike and a stagger from a guard break.",
+    "open": "Hold attack for a third cut as the sentinel and ferryman come into reach.",
+    "check": "The blade drops from above. Both targets have their own critical number. Only the one that loses balance should show the stagger cue.",
+    "sources": [
+      "DelveMarks.cpp",
+      "DelveFX.cpp",
+      "DelveStrike.cpp",
+      "DelveStride.h",
+      "YardPose.cpp"
+    ],
+    "shot": "TestVault",
+    "frame": 127
+  },
+  {
     "id": "vault-guard",
-    "title": "Breaking guard",
-    "pt": "Quebra de guarda",
-    "purpose": "Separate a critical hit from an opening in the enemy’s defence.",
-    "open": "Use the last strike of a chain or a heavy swing against the sentinel.",
-    "check": "Read the break callout separately from the gold critical damage. Check the combo and cooldowns near the edges.",
+    "title": "Guarding against a thrust",
+    "pt": "Defesa contra uma estocada",
+    "purpose": "Recognise chip damage when a guard holds.",
+    "open": "Face the ferryman and hold Q or LT as the point comes in.",
+    "check": "Check the guard cue, stamina spent and smaller health loss. A successful guard should leave the player standing and ready for the next threat.",
     "sources": [
       "DelveHUD.cpp",
       "DelveMarks.cpp",
       "DelveFX.cpp",
-      "DelveStrike.cpp",
-      "DelvePlayer.cpp"
+      "DelveEnemies.cpp",
+      "DelvePlayer.cpp",
+      "YardFerryman.cpp"
     ],
     "shot": "TestVault",
-    "frame": 142
+    "frame": 172
   },
   {
     "id": "vault-extraction",
@@ -192,11 +228,29 @@
     "frame": 313
   },
   {
+    "id": "vault-evade",
+    "title": "Leaving the storm",
+    "pt": "Saindo da tempestade",
+    "purpose": "Follow the landing and the remaining danger at a low camera angle.",
+    "open": "Press F or Y at the bell. Steer out of the Keeper’s marked area and press Space or A to evade.",
+    "check": "Watch the resident clear the ring while the marked area stays fixed. Both feet settle before the next strike. The evade indicator should cool down separately from stamina.",
+    "sources": [
+      "DelvePlayer.cpp",
+      "DelveStride.h",
+      "DelveMotion.cpp",
+      "DelveFX.cpp",
+      "DelveHUD.cpp",
+      "YardPose.cpp"
+    ],
+    "shot": "TestVault",
+    "frame": 386
+  },
+  {
     "id": "vault-keeper",
     "title": "The Bell Keeper",
     "pt": "A Guardiã do Sino",
     "purpose": "Fight the Keeper without losing track of the remaining stake.",
-    "open": "Press F or Y at the bell. Switch to the steep view with C or R3.",
+    "open": "Switch to the steep view with C or R3 as the Keeper closes in.",
     "check": "The boss health bar replaces the foe count. Check for a clear gap between the bar and the combat labels below it.",
     "sources": [
       "DelveHUD.cpp",
@@ -264,21 +318,40 @@
   },
   {
     "id": "vault-frost",
-    "title": "Frost staff in a crowd",
-    "pt": "Cajado de gelo contra um grupo",
-    "purpose": "Check spell legibility against a large group.",
-    "open": "Choose Pack, select the frost staff and begin. Use an area spell as the hounds close.",
-    "check": "Check the impact colour, cooldown, mana cost and number placement. Watch enemies outside the area for incorrect hit feedback.",
+    "title": "A frozen target",
+    "pt": "Um alvo congelado",
+    "purpose": "Spot the opening for a heavy blow while the other enemies keep moving.",
+    "open": "With the frost staff, strike the same foe twice while the weapon has mana.",
+    "check": "The ice holds the body in place. Look for a blue timer, a Shatter prompt and the next warning on the floor. The prompt needs a clear melee hit before the ice melts.",
     "sources": [
       "DelveHUD.cpp",
       "DelveMarks.cpp",
       "DelveFX.cpp",
+      "DelveStage.cpp",
       "DelveStrike.cpp",
       "DelvePlayer.cpp",
       "DelveEnemies.cpp"
     ],
     "shot": "VaultPack",
-    "frame": 98
+    "frame": 96
+  },
+  {
+    "id": "vault-shatter",
+    "title": "Breaking the ice",
+    "pt": "Quebrando o gelo",
+    "purpose": "Read the reward for a successful heavy follow-up.",
+    "open": "Press right mouse or RB once while the focused enemy is frozen and within reach.",
+    "check": "The blue timer ends. The bonus critical number separates from other damage and the control returns to Heavy. Check the six mana refund against the enchanted swing cost.",
+    "sources": [
+      "DelveHUD.cpp",
+      "DelveMarks.cpp",
+      "DelveStrike.cpp",
+      "DelvePlayer.cpp",
+      "DelveSound.cpp",
+      "DelveFX.cpp"
+    ],
+    "shot": "VaultPack",
+    "frame": 111
   },
   {
     "id": "vault-bow",

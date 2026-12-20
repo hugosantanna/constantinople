@@ -312,7 +312,9 @@ void FDelve::Pose(APassers& Cast,float Dt)
         C.Update(Cast,F.Creature,F,FVector::Dist2D(F.Feet,G.Fighters[0].Feet),Motion,Set.Sockets);
         C.FrostTint(Frozen);
         J={Set.Sockets.FindChecked("chest"),Set.Sockets.FindChecked("eyes"),
-            Set.Sockets.FindChecked("left"),Set.Sockets.FindChecked("right"),Frozen};
+            Set.Sockets.FindChecked("left"),Set.Sockets.FindChecked("right"),
+            Set.Sockets.FindChecked(F.Creature=="hound"?"eyes":F.Creature=="keeper"?"weapon":"hand"),
+            Set.Sockets.FindChecked("tip"),Frozen};
     }
     Set.FX.Update(Cast,V,Set.Joints);
     if(JointFrame>=0&&G.Arms)

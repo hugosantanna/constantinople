@@ -45,16 +45,28 @@
         "action": "In Passage, press F. Take the longsword into the first two hounds and swing through them."
       },
       {
+        "screen": "vault-return-cut",
+        "action": "Keep attacking as the second hound bites."
+      },
+      {
+        "screen": "vault-finish",
+        "action": "Hold attack for a third cut as the sentinel and ferryman come into reach."
+      },
+      {
         "screen": "vault-guard",
-        "action": "Use the last strike of a chain or a heavy swing against the sentinel."
+        "action": "Face the ferryman and hold Q or LT as the point comes in."
       },
       {
         "screen": "vault-extraction",
         "action": "Clear the five enemies. Walk up to the bell on the right."
       },
       {
+        "screen": "vault-evade",
+        "action": "Press F or Y at the bell. Steer out of the Keeper’s marked area and press Space or A to evade."
+      },
+      {
         "screen": "vault-keeper",
-        "action": "Press F or Y at the bell. Switch to the steep view with C or R3."
+        "action": "Switch to the steep view with C or R3 as the Keeper closes in."
       },
       {
         "screen": "vault-echo",
@@ -70,7 +82,11 @@
       },
       {
         "screen": "vault-frost",
-        "action": "Choose Pack, select the frost staff and begin. Use an area spell as the hounds close."
+        "action": "With the frost staff, strike the same foe twice while the weapon has mana."
+      },
+      {
+        "screen": "vault-shatter",
+        "action": "Press right mouse or RB once while the focused enemy is frozen and within reach."
       },
       {
         "screen": "vault-bow",

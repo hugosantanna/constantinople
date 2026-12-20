@@ -6,21 +6,21 @@
 void FDelveTrail::Sample(const FYardFighter& H,float Clock,FVector Centre,FVector Root,FVector Tip)
 {
     const auto& A=H.Action;
-    const FName Id=H.Weapon();
+    const FName Id=H.Creature.IsNone()?H.Weapon():H.Creature;
     const bool Attacking=(A.Kind=="light"||A.Kind=="heavy")&&A.Contact>0.f;
     const bool Next=Attacking&&FMath::Abs(Clock-A.Elapsed-Start)>.002f;
     if(Id!=Weapon||Next||H.HP<=0||(!Points.IsEmpty()&&Clock<Points.Last().At))
     {
         Points.Reset();
         Weapon=Id;Start=Clock-A.Elapsed;
-        Heavy=A.Kind=="heavy";Life=Heavy?.146f:.109f;
+        Heavy=A.Kind=="heavy";Life=Id=="hound"?.074f:Heavy?.146f:.109f;
     }
     // Preserve the stroke on an impact pause. The advancing combat clock
     // erases the ribbon smoothly through a recovery cancel or interruption.
     int32 Gone=0;
     while(Gone<Points.Num()&&Clock-Points[Gone].At>=Life)++Gone;
     if(Gone)Points.RemoveAt(0,Gone,EAllowShrinking::No);
-    if(!Attacking||H.HP<=0||YardForge::Launcher(Id)||Root.ContainsNaN()||Tip.ContainsNaN()||
+    if(!Attacking||H.HP<=0||Id=="archer"||YardForge::Launcher(Id)||Root.ContainsNaN()||Tip.ContainsNaN()||
         (!Points.IsEmpty()&&Clock<=Points.Last().At))return;
     const float Before=FMath::Min(.14f,A.Contact*.55f);
     const float After=FMath::Min(.135f,(A.Duration-A.Contact)*.39f);
@@ -31,7 +31,7 @@ void FDelveTrail::Sample(const FYardFighter& H,float Clock,FVector Centre,FVecto
     const FVector Axis=(Tip-Root).GetSafeNormal();
     const double T=FMath::Clamp(double(DelveGround::WallTime(Centre,Root,Tip,3)),0.,1.);
     Tip=FMath::Lerp(Root,Tip,T);
-    if(FVector::DistSquared(Root,Tip)<FMath::Square(18.))return;
+    if(FVector::DistSquared(Root,Tip)<FMath::Square(Id=="hound"?7.:18.))return;
     if(!Points.IsEmpty()&&!DelveGround::Clear(Centre,Points.Last().Tip,Tip,1))
         Points.Reset();
     Points.Add(FSample{Tip,Axis,Clock});
@@ -69,6 +69,15 @@ bool FDelveTrail::Verify(FString& Report)
     H.Gear.Add("weapon","spear");H.Feet=FVector::ZeroVector;
     Add(1.f,.17f,Front);Add(1.6f,.17f,Right);
     Check(Trail.Points.Num()==1&&Trail.Points[0].Tip.Equals(Right));
+    H.Creature="hound";H.Action.Kind="light";
+    Add(2.0f,.17f,FVector(13,0,110));Add(2.03f,.20f,FVector(21,0,109));
+    Check(Trail.Points.Num()==2&&Trail.Weapon=="hound"&&Trail.Life<.08f);
+    H.Creature="archer";Add(2.04f,.21f,Front);
+    Check(Trail.Points.IsEmpty());
+    H.Creature="keeper";Add(2.05f,.22f,Right);
+    Check(Trail.Points.Num()==1&&Trail.Weapon=="keeper");
+    H.HP=0;Add(2.06f,.23f,Left);
+    Check(Trail.Points.IsEmpty());
     Report+=FString::Printf(TEXT("%s vault weapon trail checks=%d\n"),OK?TEXT("PASS"):TEXT("FAILED"),Checks);
     return OK;
 }
