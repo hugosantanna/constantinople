@@ -210,7 +210,10 @@ def baptism_room():
         sill=FONT_SILLS[i]
         if i in (1,3):
             f.box('PaleBrick',0,0,6.217,3.482,d-.006,sill-6.244,c=.906)
-        real_window(f,3.478,d,sill,FONT_SPRING-sill,.579,3,'PaleBrick','Chalk',9.459,dense=True)
+        # The 1.28 m wall can bury the thinnest voussoirs. Bring the
+        # brick and cream border forward together, leaving the grille seated.
+        real_window(f,3.478,d,sill,FONT_SPRING-sill,.579,3,'PaleBrick','Chalk',9.459,
+                    dense=True,border_offset=.006)
         # Exterior pilasters, brick bands and white sill relief.
         for s in [-1,1]:
             u=(D+W*.5)*.5*s

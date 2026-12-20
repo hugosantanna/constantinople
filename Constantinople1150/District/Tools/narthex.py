@@ -143,7 +143,7 @@ def opening(p,q,w,h,thick,opened,kind,mat='Pavonazzetto',royal=False,front=True,
         q.sub(x,pos,.073,theta).box('Collision',.5*(r-.046),0,-.082,r-.036,.213,h-.064)
         if opened:
             for z in (.457,h*.409,h*.811):a.drum('Bronze',x,pos,z,.096,.289,12)
-def grille(p,w,h,rise,n=2,frame='Proconnesian',glass=None,border='RedBrick',dense=False):
+def grille(p,w,h,rise,n=2,frame='Proconnesian',glass=None,border='RedBrick',dense=False,*,border_offset=0.):
     # Each light has its own arched head. Opening at zero. The glazing bars
     # are marble transennae with daylight through the open squares.
     step=w/n;r=step*.5
@@ -153,7 +153,7 @@ def grille(p,w,h,rise,n=2,frame='Proconnesian',glass=None,border='RedBrick',dens
         if glass:
             b.profile(glass,[(-r,0),(r,0)]+[(r*cos(a*pi/18),h+rise*sin(a*pi/18)) for a in range(19)],-.043,.035)
         b.arch(frame,0,.007,h,r-.091,.261,.141,n=17,rise=rise-.079)
-        if border:b.voussoirs(border,0,.041,h,r+.026,.253,.242,15,'Cream',6,rise=rise+.033,gap=.017)
+        if border:b.voussoirs(border,0,.041+border_offset,h,r+.026,.253,.242,15,'Cream',6,rise=rise+.033,gap=.017)
         dx=.229 if dense else .348
         cols=max(3,round(step/dx))
         for j in range(1,cols):
@@ -172,7 +172,8 @@ def grille(p,w,h,rise,n=2,frame='Proconnesian',glass=None,border='RedBrick',dens
             b.drum('MarbleCut',-r,.171,.018,.123,h-.103,n=12,top=.104)
             b.box('Cream',-r,.163,h-.216,.354,.36,.259,.018,c=.91)
     p.box('Proconnesian',0,.061,-.19,w+.425,.631,.211,.016,chip=.73)
-def real_window(p,w,depth,base,h,rise,n=2,wall='PaleBrick',frame='Chalk',top=10.1,glass=None,border='RedBrick',dense=False,near=False):
+def real_window(p,w,depth,base,h,rise,n=2,wall='PaleBrick',frame='Chalk',top=10.1,
+                glass=None,border='RedBrick',dense=False,near=False,*,border_offset=0.):
     """The opening interrupts a straight wall segment with the same width.
     Caller closes the left/right sides and area below the sill.
     """
@@ -182,7 +183,8 @@ def real_window(p,w,depth,base,h,rise,n=2,wall='PaleBrick',frame='Chalk',top=10.
         for sign in [-1,1]:
             p.box(wall,u+sign*(w/(2*n)-.039),0,base,.117,depth,h+.047)
         if i:p.drum(frame,u-.5*w/n,0,base,.153,h,n=16)
-    grille(p.sub(0,.221-depth*.5 if near else depth*.373,base),w,h,rise,n,frame,glass,border,dense)
+    grille(p.sub(0,.221-depth*.5 if near else depth*.373,base),w,h,rise,n,frame,glass,border,dense,
+           border_offset=border_offset)
     p.box(frame,0,0,base-.174,w+.168,depth+.161,.198,.015)
     for j in range(n):
         x=w*((j+.5)/n-.5)
