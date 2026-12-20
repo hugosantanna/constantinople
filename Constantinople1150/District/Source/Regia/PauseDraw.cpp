@@ -1,4 +1,5 @@
 #include "PauseMenu.h"
+#include "InterfaceStyle.h"
 #include "YardMenuArt.h"
 #include "Engine/World.h"
 
@@ -54,19 +55,15 @@ struct FLayout
     }
 };
 
-static const FTint Deep=Pigment(0x081419);
-static const FTint Pool=Pigment(0x122c32);
-static const FTint Silk=Pigment(0x21464a);
-static const FTint Bronze=Pigment(0xb38b56);
-static const FTint Reed=Pigment(0xe0b676);
-static const FTint Paper=Pigment(0xffedc6);
-static const FTint Garnet=Pigment(0x722e2b);
-static const FTint Ash=Pigment(0xa4b8b6);
-
 // A small city illumination. The arch, sea, lateen sail and church are
 // drawn in the same canvas batch as the rest of the menu.
 struct FHarbour : FMark
 {
+    static inline const FTint Deep=Pigment(0x081419);
+    static inline const FTint Bronze=Pigment(0xb38b56);
+    static inline const FTint Reed=Pigment(0xe0b676);
+    static inline const FTint Paper=Pigment(0xffedc6);
+
     FHarbour(FPaint& Paint,float X,float Y,float Width):FMark(Paint,X,Y,Width){}
     void Wash(float X,float Y,float W,float H,FTint A,FTint B)
     {
@@ -201,6 +198,19 @@ struct FMenu final : FPaint
     const FLayout& L;
     const float Centre;
 
+    // Resolve after startup. The original menu shares the miniature's pigments.
+    // Keep dark ink under warning text and on the light selected row.
+    const bool Styled=RegiaInterface::Styled();
+    const FTint Deep=Styled?Ink:FHarbour::Deep;
+    const FTint Pool=Styled?Slate:Pigment(0x122c32);
+    const FTint Silk=Styled?Mix(Slate,Gold,.05f):Pigment(0x21464a);
+    const FTint Bronze=Styled?Brass:FHarbour::Bronze;
+    const FTint Reed=Styled?Honey:FHarbour::Reed;
+    const FTint Paper=Styled?Ivory:FHarbour::Paper;
+    const FTint Garnet=Styled?Mix(Ink,Rose,.15f):Pigment(0x722e2b);
+    const FTint Ash=Styled?Mix(Smoke,Mist,.33f):Pigment(0xa4b8b6);
+    const FTint Rail=Styled?Mix(Slate,Ivory,.2f):Pigment(0x648385);
+
     FMenu(AHUD& Owner,UCanvas& Canvas,const FRegiaPauseView& State,const FLayout& Sizes):
         FPaint(Owner,Canvas,Sizes.K,Sizes.OX,Sizes.OY),View(State),L(Sizes),Centre(L.X+L.Span*.5f)
     {
@@ -208,14 +218,20 @@ struct FMenu final : FPaint
         FineLines=true;
     }
 
+    void Rim(float X,float Y,float W,float H,FTint TopEdge,FTint BaseEdge,
+             FTint TopFill,FTint BaseFill,float Radius,float Weight=2.f)
+    {
+        const float S=Weight*StrokeScale;
+        Cut(X,Y,W,H,TopEdge,BaseEdge,Radius);
+        Cut(X+S,Y+S,W-2*S,H-2*S,TopFill,BaseFill,Radius-StrokeScale);
+    }
+
     void Frame()
     {
         Rect(-Left/Scale,-Top/Scale,Surface.SizeX/Scale,Surface.SizeY/Scale,Fade(Deep,.68f));
         Cut(14,21,L.W-28,L.H-32,Fade(Deep,.6f),Fade(Deep,.75f),25);
-        Cut(23,23,L.W-46,L.H-46,Reed,Bronze,19);
-        Cut(25,25,L.W-50,L.H-50,Pool,Deep,18);
-        Cut(32,32,L.W-64,L.H-64,Fade(Bronze,.54f),Fade(Bronze,.54f),14);
-        Cut(33,33,L.W-66,L.H-66,Pool,Deep,13);
+        Rim(23,23,L.W-46,L.H-46,Reed,Bronze,Pool,Deep,19);
+        Rim(32,32,L.W-64,L.H-64,Fade(Bronze,.54f),Fade(Bronze,.54f),Pool,Deep,14,1);
         for(float A:{43.f,L.W-43})for(float B:{43.f,L.H-43})
         {
             Diamond(A,B,10,Deep);
@@ -295,8 +311,8 @@ struct FMenu final : FPaint
         const FTint Body=Locked?Deep:Alert?Garnet:Pool;
         const FTint TextColor=Locked?Ash:Hot?Deep:Ivory;
         const FTint Mark=Locked?Ash:Hot?Garnet:Gold;
-        Cut(B.X,B.Y,B.W,B.H,Hot?Light:Locked?Fade(Smoke,.36f):Bronze,Hot?Gold:Edge,10);
-        Cut(B.X+2,B.Y+2,B.W-4,B.H-4,Hot?Paper:Body,Hot?Reed:Mix(Body,Deep,.33f),9);
+        Rim(B.X,B.Y,B.W,B.H,Hot?Light:Locked?Fade(Smoke,.36f):Bronze,Hot?Gold:Edge,
+            Hot?Paper:Body,Hot?Reed:Mix(Body,Deep,.33f),10);
         if(Main)
         {
             Icon(Id,B.X+46,B.CY(),Mark,Locked);
@@ -356,8 +372,7 @@ struct FMenu final : FPaint
         const float Y=L.Narrow&&!Toggle?B.Y+32:B.CY();
         const float EndX=B.X+B.W-33;
         const FTint Accent=Hot?Light:Gold;
-        Cut(B.X,B.Y,B.W,B.H,Hot?Gold:Edge,Hot?Reed:Fade(Bronze,.32f),8);
-        Cut(B.X+2,B.Y+2,B.W-4,B.H-4,Hot?Silk:Pool,Hot?Pool:Deep,7);
+        Rim(B.X,B.Y,B.W,B.H,Hot?Gold:Edge,Hot?Reed:Fade(Bronze,.32f),Hot?Silk:Pool,Hot?Pool:Deep,8);
         if(Hot)Diamond(B.X+16,B.CY(),5,Gold,1.75f);
         Label(Name,B.X+34,Y,27,Ivory,L.Narrow?B.W-200:T.X-B.X-63);
         if(Toggle)
@@ -371,7 +386,7 @@ struct FMenu final : FPaint
         End(FString::FromInt(Value)+(Id==4?TEXT("°"):TEXT("%")),EndX,Y,27,Accent,109);
         const float Ratio=FMath::Clamp((Value-Min)/float(Max-Min),0.f,1.f);
         const float A=T.X+T.W*Ratio;
-        Rect(T.X,T.CY()-3,T.W,6,Pigment(0x648385));
+        Rect(T.X,T.CY()-3,T.W,6,Rail);
         Gradient(T.X,T.CY()-3,A-T.X,6,Reed,Light,true);
         for(int32 I=0;I<=4;++I)
         {
@@ -407,6 +422,9 @@ struct FMenu final : FPaint
         Mid(PAUSE_TX("Keys / mouse","Teclas / mouse"),Keys,Y,21,View.Pad?Ash:Gold,W*.295f);
         Mid(PAUSE_TX("Gamepad","Controle"),Pad,Y,21,View.Pad?Gold:Ash,W*.214f);
         Line(X,Y+25,X+W,Y+25,Bronze);
+        // Mark the active input independently of the palette.
+        const float Device=View.Pad?Pad:Keys;
+        Rect(Device-W*.058f,Y+22,W*.116f,4,Gold);
         int32 Index=0;
         auto Entry=[&](const TCHAR* Action,const TCHAR* Key,const TCHAR* ButtonName,int32 Arrows=0)
         {

@@ -71,11 +71,8 @@ void FYard::Init()
             D.DetailPT=Id=="buckler"?TEXT("Mais tempo para aparar. Muito leve."):
                Id=="kite"?TEXT("Protege de projéteis. Passos mais lentos."):TEXT("Equilíbrio entre proteção e custo de defesa.");
         }
-        else
-        {
-            D.DetailEN=FString::Printf(TEXT("%s  /  %.1f kg  /  %s"),*Slots[Part].EN,Weight,Price?TEXT("Merchant stock"):TEXT("On loan"));
-            D.DetailPT=FString::Printf(TEXT("%s  /  %.1f kg  /  %s"),*Slots[Part].PT,Weight,Price?TEXT("À venda"):TEXT("Empréstimo"));
-        }
+        // Ordinary armour uses live material, ownership and comparison text.
+        // A Note below replaces that summary with an authored effect.
     };
     Armor("buckler","shield","plate",2,1.3f,0,TEXT("Buckler"),TEXT("Broquel"),.70f);
     Armor("roundshield","shield","wood",4,3.1f,0,TEXT("Round shield"),TEXT("Escudo redondo"),.82f);

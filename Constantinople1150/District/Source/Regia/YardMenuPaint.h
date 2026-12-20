@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "InterfaceStyle.h"
 #include "CanvasItem.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
@@ -32,7 +33,7 @@ static inline FTint Fade(FTint C,float Alpha){C.A*=Alpha;return C;}
 static inline FTint Mix(FTint A,FTint B,float T){return A*(1-T)+B*T;}
 
 // Native defaults. A complete, validated preview style may be applied at
-// startup. Local pigments and the pre-rendered guide retain their own colours.
+// startup. Pre-rendered guide sheets and the harbour miniature keep their pigments.
 inline FTint Ivory=Pigment(0xfff4dd);
 inline FTint Gold=Pigment(0xf2cd8e);
 inline FTint Honey=Pigment(0xe6b064);
@@ -49,6 +50,13 @@ inline FTint Azure=Pigment(0x88ceff);
 inline FTint Rose=Pigment(0xe67458);
 inline float CornerScale=1.f,StrokeScale=1.f;
 inline bool Ornament=true;
+
+// Resolve per painter, after the game has validated any launch-time style.
+// The original illustrations and the fixed combat resource cues stay local.
+static inline FTint PanelTint(uint32 Native,FTint Variant)
+{
+    return RegiaInterface::Styled()?Variant:Pigment(Native);
+}
 
 struct FPaint
 {

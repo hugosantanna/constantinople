@@ -86,15 +86,15 @@ struct FLayout
     }
 };
 
-static const FTint Night=Pigment(0x071519);
-static const FTint Sea=Pigment(0x12353b);
-static const FTint Teal=Pigment(0x194248);
-static const FTint Linen=Pigment(0xffefce);
-static const FTint Saffron=Pigment(0xdfb476);
-static const FTint Lacquer=Pigment(0x762f26);
-
 struct FConversation final : FPaint
 {
+    const FTint Night=PanelTint(0x071519,Ink);
+    const FTint Sea=PanelTint(0x12353b,Slate);
+    const FTint Teal=PanelTint(0x194248,Mix(Slate,Gold,.05f));
+    const FTint Linen=PanelTint(0xffefce,Ivory);
+    const FTint Saffron=PanelTint(0xdfb476,Honey);
+    const FTint Lacquer=PanelTint(0x762f26,Mix(Ink,Rose,.12f));
+
     const FStreetTalkView& View;
     const FLayout& L;
 

@@ -14,18 +14,23 @@ using namespace RegiaYardUI;
 
 namespace
 {
-const FTint Ground=Pigment(0x071418);
-const FTint Enamel=Pigment(0x10282b);
-const FTint Silk=Pigment(0xc4d7d5);
-const FTint Thread=Pigment(0x96d3fd);
-const FTint Gilt=Pigment(0xffd267);
+struct FStoryTints
+{
+    const FTint Ground=PanelTint(0x071418,Ink);
+    const FTint Enamel=PanelTint(0x10282b,Slate);
+    const FTint Silk=PanelTint(0xc4d7d5,Mist);
+    const FTint Thread=PanelTint(0x96d3fd,Azure);
+    const FTint Gilt=PanelTint(0xffd267,Honey);
+};
 }
 
 // A round seal identifies a person. A lozenge identifies a place or object.
 // Draw the strokes directly so their shape survives the fallback font.
 void Seal(FPaint& P,const FStoryGoal& Goal,float X,float Y,float Size)
 {
-    const FTint Accent=Goal.Side?Thread:Gold;
+    const FStoryTints Tints;
+    const FTint Accent=Goal.Side?Tints.Thread:Gold;
+    const FTint Ground=Tints.Ground,Enamel=Tints.Enamel,Gilt=Tints.Gilt;
     FMark M(P,X,Y,Size);
     M.Dot(50,52,60,Ground,Fade(Ground,0),20);
     if(Goal.Person)
@@ -63,7 +68,7 @@ void Seal(FPaint& P,const FStoryGoal& Goal,float X,float Y,float Size)
 
 namespace
 {
-struct FTracker final : FPaint
+struct FTracker final : FPaint,FStoryTints
 {
     const FStoryGoal& Goal;
     const bool PT,Chapter;

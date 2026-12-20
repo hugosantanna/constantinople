@@ -29,6 +29,7 @@ struct FYardItem
     float Cooldown=0,Heal=0,Ward=0;
     FString Name(bool Portuguese)const{return Portuguese?PT:EN;}
     FString Description(bool Portuguese)const{return Portuguese?DetailPT:DetailEN;}
+    bool PlainArmour()const{return Family=="armor"&&DetailEN.IsEmpty()&&DetailPT.IsEmpty();}
 };
 struct FYardTalent : FYardItem
 {

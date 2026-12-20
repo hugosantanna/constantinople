@@ -100,4 +100,11 @@ def apply(system, rows, policy, current):
     system["journeys"] = tours
     system["walks"] = sorted({r["stop"]["route"] for r in cards if "stop" in r})
     system["families"] = [f for f in system["families"] if any(c["area"] == f["id"] for c in cards)]
+    local = system.pop("first_hill", None)
+    if current == "FirstHill" and local:
+        system["families"] = [dict(f, **local["story"]) if f["id"] == "story" else f
+                              for f in system["families"]]
+        system["fixtures"]["TestWarnings"] = local["warnings"]
+    if "fixtures" in system:
+        system["fixtures"] = {k: v for k, v in system["fixtures"].items() if k in used}
     return cards

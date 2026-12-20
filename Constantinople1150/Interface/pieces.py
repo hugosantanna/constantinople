@@ -91,8 +91,9 @@ def _equipment(kit, draw):
             tips.setdefault(key, []).append(line)
 
     # Advice compares ordinary armour with the lightest or strongest option for that slot.
-    special = set(re.findall(r'Id=="([a-z]+)"', draw.partition('if(Piece->Family!="armor"')[2].partition(")")[0]))
-    _require(special == armour.keys() & tips.keys() and "Other=Lightest==Piece?Strongest:Lightest;" in draw,
+    _require({"robe", "bracers"} <= armour.keys() & tips.keys()
+             and 'if(!Piece->PlainArmour())returnPiece->Description(PT);' in draw
+             and "Other=Lightest==Piece?Strongest:Lightest;" in draw,
              "Review YardCollectionDraw.cpp armour comparisons and YardKit.cpp Note calls")
     heavy, light, prefix, unit = _pairs(draw.partition("constTCHAR*Relative=")[2].partition("voidMedallion")[0],
                                        4, "Advice")
@@ -124,7 +125,7 @@ def _extras(draw, slots, items, tips):
              "Check YardCollectionDraw.cpp Title IDs")
     _require([k for k, _, _ in re.findall(plain, advice)] == ["arrow", "bolt"],
              "Check YardCollectionDraw.cpp ammunition advice")
-    drink, arrow, bolt, boltcase, bowcase = _pairs(advice.partition("if(Piece->Family")[0], 5, "Advice")
+    drink, arrow, bolt, boltcase, bowcase = _pairs(advice.partition("if(!Piece->PlainArmour()")[0], 5, "Advice")
     tips.update(arrow=arrow, bolt=bolt, boltcase=boltcase, bowcase=bowcase)
     for key, en, pt in found:
         if key not in tips:
@@ -137,6 +138,8 @@ def _extras(draw, slots, items, tips):
 def load(source: Path) -> list[dict]:
     """Read District/Source/Regia. Frame is the zero-based first frame of each 24-frame turn."""
     order = _order(source)
+    _require('boolPlainArmour()const{returnFamily=="armor"&&DetailEN.IsEmpty()&&DetailPT.IsEmpty();}'
+             in _read(source, "Yard.h"), "Check the armour effect predicate in Yard.h")
     draw = _read(source, "YardCollectionDraw.cpp")
     slots, items, tips = _equipment(_read(source, "YardKit.cpp"), draw)
     _extras(draw, slots, items, tips)

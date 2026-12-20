@@ -102,7 +102,7 @@
     "pt": "Guia de comandos no controle",
     "purpose": "Find the controls for the local bakery case and the city map after taking the first lead.",
     "open": "On First Hill, press Tab → Enter → Esc to accept the case. Press Menu → D-pad Down twice → A.",
-    "check": "The gamepad column is gold. View opens the city map and the local journal shortcut fits beside its label.",
+    "check": "A short line marks the gamepad column. View opens the city map and the local journal shortcut fits beside its label.",
     "sources": [
       "PauseDraw.cpp",
       "PauseMenu.cpp",

@@ -79,21 +79,21 @@ static int32 Tracked(const FChapterState& State)
     return State.Step<LastStep?Main:INDEX_NONE;
 }
 
-static const FTint Night=Pigment(0x08151c);
-static const FTint Teal=Pigment(0x15373b);
-static const FTint Jasper=Pigment(0x275158);
-static const FTint Linen=Pigment(0xf5e7c8);
-static const FTint Ochre=Pigment(0xc89e62);
-static const FTint Russet=Pigment(0x784120);
-static const FTint Wine=Pigment(0x782e2c);
-static const FTint Sepia=Pigment(0x4f3829);
-static const FTint Pen=Pigment(0x22272b);
-static const FTint Laurel=Pigment(0x17574a);
-
 #define LEDGER(En,Pt) (PT?TEXT(Pt):TEXT(En))
 
 struct FBook final : FPaint
 {
+    const FTint Night=PanelTint(0x08151c,Ink);
+    const FTint Teal=PanelTint(0x15373b,Slate);
+    const FTint Jasper=PanelTint(0x275158,Mix(Slate,Mist,.14f));
+    const FTint Linen=PanelTint(0xf5e7c8,Ivory);
+    const FTint Ochre=PanelTint(0xc89e62,Honey);
+    const FTint Russet=PanelTint(0x784120,Mix(Ink,Brass,.34f));
+    const FTint Wine=PanelTint(0x782e2c,Mix(Ink,Rose,.13f));
+    const FTint Sepia=PanelTint(0x4f3829,Mix(Ink,Brass,.20f));
+    const FTint Pen=PanelTint(0x22272b,Ink);
+    const FTint Laurel=PanelTint(0x17574a,Mix(Ink,Up,.13f));
+
     const FLayout& Layout;
     const FChapterState& State;
     const FYardJournal& Journal;

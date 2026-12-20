@@ -7,13 +7,13 @@ namespace RegiaCryptUI
 {
 using namespace RegiaYardUI;
 
-static const FTint Night=Pigment(0x070e18);
-static const FTint Enamel=Pigment(0x172a40);
-static const FTint Thread=Pigment(0x82c9ee);
-static const FTint Silk=Pigment(0xc9d9e6);
-
 struct FScene final : FPaint
 {
+    const FTint Night=PanelTint(0x070e18,Ink);
+    const FTint Enamel=PanelTint(0x172a40,Slate);
+    const FTint Thread=PanelTint(0x82c9ee,Azure);
+    const FTint Silk=PanelTint(0xc9d9e6,Mist);
+
     using FRegion=TFunctionRef<void(int32,float,float,float,float)>;
     const FChapterState& State;
     const bool PT,Pad,InYard;

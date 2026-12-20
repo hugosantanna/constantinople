@@ -669,7 +669,13 @@ struct FPanel final : FPaint
         Mid(Place+TEXT("    /    ")+Number(D->Weight,2)+TEXT(" kg"),X,135,18.5f,Gold,Inside);
         Insignia(D->Id,217,Honey);
         Mid(D->Name(Portuguese),X,305,30,Ivory,Inside);
-        Paragraph(D->Description(Portuguese),X,342,Inside,19.5f,Mist,2,true);
+        FString Detail=D->Description(Portuguese);
+        if(D->PlainArmour())
+        {
+            const TCHAR* Status=Worn?YARD("Equipped","Em uso"):Owned?YARD("In inventory","No inventário"):YARD("For sale","À venda");
+            Detail=Element(D->Type)+TEXT("   /   ")+Status;
+        }
+        Paragraph(Detail,X,342,Inside,19.5f,Mist,2,true);
         FlowerRule(R,386,Inside);
         Label(Owned?Worn?YARD("EQUIPPED","EM USO"):YARD("CURRENT","EM USO"):YARD("TRY ON","EXPERIMENTAR"),R,406,16,Gold,Inside*.39f);
         End(Name(Game.Items,Current),R+Inside,406,17.5f,Ivory,Inside*.6f);
@@ -693,13 +699,16 @@ struct FPanel final : FPaint
             Action.Op=="remove"?YARD("Unequip","Retirar"):YARD("Equipped","Em uso");
         if(Action.Op=="buy")Verb+=TEXT("  ·  ")+Number(D->Price);
         if(!Disabled)Verb=Prompt(Verb);
-        Button(R,687,Sale?Inside*.55f:Inside,54,Verb,{"action",NAME_None},false,!Worn,Disabled);
+        const FTarget Sell{"sell",D->Id};
+        const bool ConfirmingSale=Sale&&Menu.Confirm==Sell;
+        Button(R,687,Sale?Inside*.55f:Inside,54,Verb,{"action",NAME_None},false,!Worn&&!ConfirmingSale,Disabled);
         if(Sale)
         {
-            const FTarget Sell{"sell",D->Id};
-            const auto Text=Menu.Confirm==Sell?FString(YARD("Confirm sale","Confirmar venda")):
-                YARD("Sell  ","Vender  ")+Number(D->Price*3/5);
-            Button(R+Inside*.55f+6,687,Inside*.45f-6,54,Text,Sell,false,false,Profile.Locked);
+            const FString Price=Number(D->Price*3/5);
+            const FString Text=ConfirmingSale?YARD("Sell for ","Vender por ")+Price+TEXT("?"):
+                YARD("Sell  ","Vender  ")+Price;
+            Button(R+Inside*.55f+6,687,Inside*.45f-6,54,Text,Sell,ConfirmingSale,false,Profile.Locked);
+            if(ConfirmingSale)Rect(R+Inside*.70f,738,Inside*.15f,3,Gold);
         }
         const auto Note=D->Id=="fare"?YARD("Earned on the hunt","Conquistado na caçada"):
             D->Price<0?YARD("Earned in the city","Conquistado na cidade"):
@@ -1089,11 +1098,13 @@ struct FPanel final : FPaint
         else if(!Known&&!Profile.Points)Hint=YARD("No points available","Sem pontos disponíveis");
         if(Profile.Locked)Hint=YARD("Talents locked during the bout","Talentos bloqueados na luta");
         Mid(Hint,X,571,19,Trying?Gold:Mist,Inside);
-        Button(R,606,Inside,54,Prompt(Known?YARD("Refund point","Recuperar ponto"):YARD("Learn talent","Aprender talento")),
-            {"action",NAME_None},false,true,!Trying||Profile.Locked);
         const FTarget Reset{"reset",NAME_None};
-        Button(R,689,Inside,48,Menu.Confirm==Reset?YARD("Refund all points?","Devolver todos os pontos?"):YARD("Reset talents","Zerar talentos"),
-            Reset,false,false,Profile.Talents.IsEmpty()||Profile.Locked);
+        const bool ConfirmingReset=Menu.Confirm==Reset;
+        Button(R,606,Inside,54,Prompt(Known?YARD("Refund point","Recuperar ponto"):YARD("Learn talent","Aprender talento")),
+            {"action",NAME_None},false,!ConfirmingReset,!Trying||Profile.Locked);
+        Button(R,689,Inside,48,ConfirmingReset?YARD("Refund all points?","Devolver todos os pontos?"):YARD("Reset talents","Zerar talentos"),
+            Reset,ConfirmingReset,false,Profile.Talents.IsEmpty()||Profile.Locked);
+        if(ConfirmingReset)Rect(R+Inside*.42f,734,Inside*.16f,3,Gold);
         Mid(YARD("Refunds are free","Devolução sem custo"),X,760,17,Smoke,Inside);
     }
     void Paint()

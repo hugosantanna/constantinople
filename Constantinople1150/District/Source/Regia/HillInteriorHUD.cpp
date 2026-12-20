@@ -25,11 +25,11 @@ bool FHillInterior::Draw(ADistrictMode& M,AHUD& H,UCanvas& Canvas)const
     P.FineLines=true;
     const float W=Canvas.SizeX/K,T=Canvas.SizeY/K,C=W*.5f;
     const bool PT=M.bPortuguese;
-    const FTint Water=Pigment(0x8bd2c6),DeepBlue=Pigment(0x071b20,.925f);
+    const FTint Water=PanelTint(0x8bd2c6,Azure),DeepBlue=Fade(PanelTint(0x071b20,Slate),.925f);
     const FString Title=PT?TEXT("Cisterna da Basílica"):TEXT("Basilica Cistern");
     if(Busy())
     {
-        P.Rect(0,0,W,T,Pigment(0x031014,.986f));
+        P.Rect(0,0,W,T,Fade(PanelTint(0x031014,Ink),.986f));
         P.FlowerRule(C-180,T*.5f-46,360);
         P.Mid(Phase==EPhase::Loading?Title:(PT?TEXT("De volta à Mese"):TEXT("Returning to the Mese")),
               C,T*.5f-21,37,Gold,780);
