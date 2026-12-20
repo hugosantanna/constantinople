@@ -10,7 +10,7 @@ namespace RegiaDelveSound
 {
 enum EVoice : uint8
 {
-    Incoming,Outgoing,Warning,BowShot,Spell,Motion,Evasion,Floor,Fall,Drink,Iron,Bell,End,Count
+    Incoming,Outgoing,Warning,BowShot,Spell,Motion,Evasion,Floor,Fall,Drink,Iron,Bell,End,Current,Count
 };
 
 struct FSlot
@@ -208,6 +208,14 @@ struct FDirector
             Queue(P.Target==0?Incoming:Outgoing,E,Rank+(P.Target==0?8:0));
             return;
         }
+        if(K=="current")
+        {
+            // One receding crackle after the main transient, even when
+            // both banks conduct. Keep the incoming warning above it.
+            E.Kind="rill";E.Spell="spark";E.Damage=0;
+            Queue(Current,E,37,.064f,.29f);
+            return;
+        }
         if(K=="landing")
         {
             E.Kind="impact";E.Material="stone";E.VictimCreature=NAME_None;
@@ -284,7 +292,7 @@ struct FDirector
         // Independent cooldowns let a perfect parry cut through ordinary
         // hits. Share one transient window across the two sides so even
         // simultaneous blows resolve as two impacts, never a clipped pair.
-        constexpr float Interval[]={.079f,.071f,.122f,.083f,.138f,.107f,.119f,.152f,.21f,.39f,.264f,.86f,1.22f};
+        constexpr float Interval[]={.079f,.071f,.122f,.083f,.138f,.107f,.119f,.152f,.21f,.39f,.264f,.86f,1.22f,.36f};
         static_assert(UE_ARRAY_COUNT(Interval)==Count);
         for(int32 I=0;I<Count;++I)
             if(Slots[I].Until<Time)Slots[I].Priority=0;
@@ -521,6 +529,10 @@ bool FDelveSound::Verify(FString& Report)
     One("cast","ward","cast");
     One("ring",NAME_None,"cast");
     One("landing","shock","impact");
+    Next(.4f);Add("current","shock",0,0,1.3f);Add("current","shock",0,0,1.3f);
+    Check(Next(.012f).Num==0);
+    Out=Next(.08f);
+    Check(Out.Num==1&&Out.Events[0].Kind=="rill"&&Dry(Out.Events[0])&&Next(.08f).Num==0);
     One("dodge",NAME_None,"dodge");
     Next(.35f);Add("cast","flame",0,21);Add("shot","flame",0,21);
     Out=Next(.01f);

@@ -174,6 +174,59 @@ bool FDelve::Verify(FString& Report)
     Expect(D.Request("storm"),TEXT("aimed storm"));
     D.Contact();
     Expect(V.Combo==2&&Events("landing")==1,TEXT("area spell"));
+    Expect(V.Currents.Num()==1&&Events("current")==2,TEXT("a centred storm touches both separate channels"));
+    {
+        using namespace DelveWater;
+        Expect(Wet(FVector(To+Radius,Lane(1),0),1)&&!Wet(FVector(To+Radius+.1,Lane(1),0),1)&&
+            Width(To)==Radius&&Width(To+Radius)==0&&
+            !Wet(FVector(From-Radius,Lane(0)+Radius,0),0),TEXT("wet capsule ends match the drawn drains"));
+        Expect(Wet(FVector(0,Lane(0)+Radius,0),0)&&!Wet(FVector(0,Lane(0)+Radius+.1,0),0)&&
+            !Wet(FVector::ZeroVector,0)&&!Wet(FVector::ZeroVector,1),TEXT("dry middle and exact waterline"));
+        Setup("froststaff");
+        D.Spawn("sentinel",224,Lane(0),4);
+        D.Spawn("ferryman",-440,Lane(0),4);
+        D.Spawn("ferryman",-440,Lane(1),4);
+        D.Spawn("ferryman",-231,-67,4);
+        D.FocusPoint=V.Centre+FVector(224,Lane(0),0);
+        Expect(D.Request("storm"),TEXT("cast on the left watercourse"));
+        D.Contact();
+        const float ManaAfter=H.Mana,DirectHP=D.Foes[0].Body.HP;
+        auto Flow=[&](float Age){V.Clock=Game.Clock=Age;D.Water();};
+        Flow(.15f);
+        Expect(V.Combo==1&&V.Currents.Num()==1&&Events("current")==1&&Events("arc")==0&&DirectHP>0,
+            TEXT("water does not hit ahead of the advancing spark"));
+        Flow(.41f);
+        Expect(V.Combo==2&&D.Foes[0].Body.HP==DirectHP&&Events("arc")==1&&
+            D.Foes[1].Body.HP<D.Foes[1].Body.Stats.HP&&D.Foes[2].Body.HP==D.Foes[2].Body.Stats.HP&&
+            D.Foes[3].Body.HP==D.Foes[3].Body.Stats.HP,TEXT("dry gap, other side and direct victim are protected"));
+        D.Foes[3].Body.Feet.Y=V.Centre.Y+Lane(0);
+        Flow(.64f);Flow(.65f);
+        D.Foes[3].Body.Feet.Y=V.Centre.Y;Flow(.67f);
+        D.Foes[3].Body.Feet.Y=V.Centre.Y+Lane(0);Flow(.72f);
+        Expect(V.Combo==3&&Events("arc")==2&&H.Mana==ManaAfter&&
+            ManaAfter==H.Stats.Mana-Game.Spells.FindChecked("storm").Cost,
+            TEXT("a late arrival takes one jolt even on re-entry, with one mana debit"));
+        D.Foes[2].Body.Feet.Y=V.Centre.Y+Lane(0);
+        Flow(Lifetime);
+        Expect(V.Currents.IsEmpty()&&V.Combo==3,TEXT("electricity expires on the boundary"));
+        D.Conduct(FDelveCurrent{},V.Centre+FVector(0,-568,0),268,23);
+        Expect(V.Currents.IsEmpty(),TEXT("a pier blocks the connection from outside the channel"));
+        Setup("bow");
+        H.Feet=V.Centre+FVector(-510,Lane(1),0);
+        D.Spawn("sentinel",0,Lane(1),4);D.Spawn("sentinel",201,Lane(1),4);
+        D.Spawn("sentinel",584,Lane(1),4);
+        Expect(D.Request("spark"),TEXT("aim a bolt down a channel"));
+        D.Contact();D.Arrows(.36f);
+        Expect(V.Combo==2&&V.Currents.Num()==1&&Events("arc")==0,TEXT("wet direct and chained victims"));
+        Flow(.42f);
+        Expect(V.Combo==3&&Events("arc")==1&&D.Foes[2].Body.HP<D.Foes[2].Body.Stats.HP,
+            TEXT("current extends past the chain without repeating its hits"));
+        D.End(EDelvePhase::Offer);
+        Expect(V.Currents.IsEmpty(),TEXT("carry no charged ground into the next fight"));
+        Setup("bow");D.Spawn("sentinel",200,0,4);D.Spawn("hound",200,Lane(1),4);
+        D.Request("spark");D.Contact();D.Arrows(.21f);
+        Expect(V.Combo==2&&V.Currents.IsEmpty(),TEXT("only a wet primary impact charges the water"));
+    }
     Setup("emberblade");
     D.Spawn("ferryman",147,0,3);StartCut(false);
     Expect(D.Foes[0].Body.Effects.FindRef("burn")>0&&H.Mana==H.Stats.Mana-8,TEXT("fire on contact"));

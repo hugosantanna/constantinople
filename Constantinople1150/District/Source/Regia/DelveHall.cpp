@@ -1,4 +1,5 @@
 #include "DelveHall.h"
+#include "DelveWater.h"
 
 #include "Components/PointLightComponent.h"
 #include "GameFramework/Actor.h"
@@ -17,13 +18,14 @@ constexpr uint32 Pearl=0xf5e5c7,Ash=0xa1a6a8,Teal=0x668985,Wine=0x9c6156,
     Slate=0x59616c,Shadow=0x30333b,Ochre=0xeabb73,White=0xffffff;
 
 // UV0 follows the physical repeats in Tools/finishes.py.
-enum EFinish : uint8 { Stone,Marble,Brick,Clay,Oak,Bronze,Gilt,Ember,Sky,Count };
+enum EFinish : uint8 { Stone,Marble,Brick,Clay,Oak,Bronze,Gilt,Ember,Sky,Water,Count };
 struct FSwatch {const TCHAR* Name;double Width,Height;};
 constexpr FSwatch Swatches[]={
     {TEXT("MI_Limestone"),153,153},{TEXT("MI_MarbleCut"),120,120},
     {TEXT("MI_OldBrick"),452,452},{TEXT("MI_ArchBrick"),62,62},
     {TEXT("MI_OldDoor"),180,230},{TEXT("MI_Bronze"),73,73},{TEXT("MI_Gilt"),70,70},
-    {TEXT("M_Stone_Glow_Shell"),90,90},{TEXT("M_Stone_Glow_Shell"),90,90}
+    {TEXT("M_Stone_Glow_Shell"),90,90},{TEXT("M_Stone_Glow_Shell"),90,90},
+    {TEXT("M_Stone_Shell_Glass"),90,90}
 };
 static_assert(UE_ARRAY_COUNT(Swatches)==Count);
 
@@ -141,6 +143,7 @@ struct FStonework
     void Garland();
     void Landing(const FPanel& F,bool Exit);
     void Pavement();
+    void Channel(int32 Index);
     void Column(double Side);
     void Portal(const FPanel& F,double Radius,double Spring);
     void Burial(const FPanel& F,bool Intact,int32 Candles);
@@ -328,6 +331,65 @@ void FStonework::Landing(const FPanel& F,bool Exit)
     }
 }
 
+void FStonework::Channel(int32 Index)
+{
+    // A film of water between inlaid bronze lips. The regular gutter ends
+    // in two round drains. Keep the broken stone and glass below foot cues.
+    using namespace DelveWater;
+    constexpr double Mid=(To+From)*.5,Extent=(To-From)*.5;
+    const FVector Bank(0,Lane(Index),0);
+    const FVector C=Bank+X*Mid;
+    // Independent gravel pattern. Adding a ripple never reshuffles a tomb.
+    FRandomStream Stream(4811+Index);
+    Plane(Marble,0x354c50,C+Z*.055,X*Extent,Y*Radius,Z);
+    for(int32 J=0;J<26;++J)
+    {
+        const double A=From+24.+48.*J;
+        for(int32 K=-1;K<=1;++K)
+        {
+            const uint32 Colours[]={0x4f736b,0x5b7773,0x4c6c67,0x66847a,0x567273};
+            Plane(Marble,Colours[Stream.RandRange(0,4)],Bank+X*A+Y*(36.*K)+Z*.11,X*23.43,Y*17.57,Z);
+        }
+        for(double Sign:{-1.,1.})
+        {
+            const auto Rim=Bank+X*A+Y*(Sign*(Radius+5.3));
+            Plane(Stone,J%3?0x747272:0x646b6c,Rim+Z*.18,X*23.71,Y*3.8,Z);
+            if(J%4==1)Plane(Bronze,Ochre,Rim+Z*.28,(X+Y)*1.73,(X-Y)*1.73,Z);
+        }
+    }
+    // A low oblique relief breaks the long reflection. The surface is
+    // translucent so the mortar bed remains visible all the way across.
+    auto Eddy=[&](int32 J,int32 K)
+    {
+        return Bank+X*(From+J*16.)+Y*(K*18.)+
+            Z*(.245+.074*FMath::Sin(.71*J+K)*FMath::Cos(K-.38*J));
+    };
+    for(int32 J=0;J<78;++J)for(int32 K=-3;K<3;++K)
+    {
+        const auto A=Eddy(J,K),B=Eddy(J+1,K),D=Eddy(J,K+1),E=Eddy(J+1,K+1);
+        Face(Water,White,Z,A,B,E);Face(Water,White,Z,A,E,D);
+    }
+    for(double Sign:{-1.,1.})
+    {
+        Plane(Bronze,Ochre,C+Y*(Sign*(Radius+.86))+Z*.54,X*Extent,Y*1.18,Z);
+        Plane(Bronze,Ash,C+Y*(Sign*(Radius+8.88))+Z*.34,X*Extent,Y*.55,Z);
+        const FPanel End(Bank+X*(Sign<0?From:To),Y,X);
+        const double Start=Sign<0?Pi:0.;
+        Arc(End.Move(0.,0.,.09),Marble,0x536f68,0.,Radius,Start,Pi,22);
+        Arc(End.Move(0.,0.,.26),Water,White,0.,Radius,Start,Pi,22);
+        Arc(End.Move(0.,0.,.18),Stone,0x707174,Radius,Radius+9.41,Start,Pi,22);
+        Arc(End.Move(0.,0.,.54),Bronze,Ochre,Radius-.32,Radius+2.04,Start,Pi,22);
+        Arc(End.Move(0.,0.,.34),Bronze,Ash,Radius+8.33,Radius+9.41,Start,Pi,22);
+        const auto Drain=End.Move(0.,Sign*6.,.33);
+        Arc(Drain,Stone,0x191e23,0.,29.,0.,Tau,26);
+        Arc(Drain.Move(0.,0.,.13),Bronze,Teal,26.,32.,0.,Tau,26);
+        Arc(Drain.Move(0.,0.,.25),Bronze,Pearl,29.,30.5,0.,Tau,26);
+        for(int32 Rib=-3;Rib<=3;++Rib)
+            Tile(Drain.Move(Rib*7.,0.,.32),Bronze,Ash,3.,2.*FMath::Sqrt(729.-49.*Rib*Rib));
+        Tile(Drain.Move(0.,0.,.44),Bronze,Ash,53.,4.);
+    }
+}
+
 void FStonework::Pavement()
 {
     // An opaque cutaway beneath the raised room also hides the map below.
@@ -341,6 +403,7 @@ void FStonework::Pavement()
     Paving(810.,1080.,-185.,185.,5);
     Paving(810.,1080.,455.,816.,5);
     Garland();
+    Channel(0);Channel(1);
     for(double Side:{-1.,1.})
     {
         Plait({{0.,Side*867.,0.},X,-Y},27);
@@ -675,7 +738,7 @@ bool FDelveHall::Begin(AActor& Owner,const FVector& Centre)
             Release();
             return false;
         }
-        if(I==Sky||I==Ember||I==Bronze||I==Gilt)
+        if(I==Sky||I==Ember||I==Bronze||I==Gilt||I==Water)
         {
             auto* Finish=UMaterialInstanceDynamic::Create(Surface,Mesh);
             if(I==Sky||I==Ember)
@@ -684,6 +747,13 @@ bool FDelveHall::Begin(AActor& Owner,const FVector& Centre)
                 Finish->SetVectorParameterValue(TEXT("Glow"),I==Ember?
                     FLinearColor(6.2f,1.91f,.24f):FLinearColor(.23f,.62f,.74f));
                 if(I==Sky)Daylight=Finish;
+            }
+            else if(I==Water)
+            {
+                Finish->SetScalarParameterValue(TEXT("Clarity"),.49f);
+                Finish->SetVectorParameterValue(TEXT("Pigment"),FLinearColor(.032f,.158f,.177f));
+                Finish->SetScalarParameterValue(TEXT("Roughness"),.13f);
+                Finish->SetScalarParameterValue(TEXT("Metallic"),.19f);
             }
             else
             {

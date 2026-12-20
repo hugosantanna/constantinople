@@ -104,13 +104,16 @@ void FDelve::Magic(FName Spell)
         const float T=DelveGround::WallTime(V.Centre,H.Feet,A.Target,4);
         const FVector At=FMath::Lerp(H.Feet,A.Target,double(FMath::Clamp(T-.008f,0.f,1.f)));
         Pulse("landing","shock",0,0,At,0,FVector::ForwardVector,268);
+        FDelveCurrent Charge;
         for(auto& E:Foes)
         {
             if(E.Body.HP<=0||FVector::Dist2D(At,E.Body.Feet)>268+E.Info.Radius||
                 !DelveGround::Clear(V.Centre,At,E.Body.Feet,1))continue;
             auto Heading=(E.Body.Feet-At).GetSafeNormal2D();
             Hit(E,"shock",Power,1.f,69.f,Heading.IsNearlyZero()?A.Heading:Heading);
+            Charge.Struck.Add(E.Info.Id);
         }
+        Conduct(MoveTemp(Charge),At,268.f,Power*.37f);
         Impact(.032f,7.f);
         return;
     }
@@ -173,6 +176,8 @@ void FDelve::Arrows(float Dt)
                 // The first target conducts lightning, or bursts into frost.
                 // Keep a second victim across a column safe.
                 const bool Arc=S.Spell=="spark";
+                FDelveCurrent Charge;
+                if(Arc)Charge.Struck.Add(Victim);
                 int32 Left=Arc?2:5;
                 for(auto& NextFoe:Foes)
                 {
@@ -181,12 +186,57 @@ void FDelve::Arrows(float Dt)
                         !DelveGround::Clear(V.Centre,E.Body.Feet,NextFoe.Body.Feet,4))continue;
                     Hit(NextFoe,Type,S.Power*(Arc?.80f:.52f),1.f,14,
                         (NextFoe.Body.Feet-E.Body.Feet).GetSafeNormal2D());
+                    if(Arc)Charge.Struck.Add(NextFoe.Info.Id);
                     if(!--Left)break;
                 }
+                // A flying bolt clears the water. Only a wet first strike
+                // can feed the channel, even if a later jump lands there.
+                if(Arc)Conduct(MoveTemp(Charge),E.Body.Feet,0.f,S.Power*.56f);
             }
             Impact(.013f,2.5f);
         }
         G.Shots.RemoveAt(I);
+    }
+}
+
+void FDelve::Conduct(FDelveCurrent&& Charge,FVector At,float Radius,float Power)
+{
+    if(V.Phase!=EDelvePhase::Fight||V.Alive<=0||Power<=0)return;
+    const auto Local=At-V.Centre;
+    for(int32 I=0;I<2;++I)
+    {
+        const auto Point=DelveWater::Closest(Local,I);
+        const bool Touch=Radius>0?FVector::DistSquared2D(Local,Point)<=FMath::Square(double(Radius)):
+            DelveWater::Wet(Local,I);
+        if(!Touch||
+            !DelveGround::Clear(V.Centre,At,V.Centre+Point,2))continue;
+        Charge.Entry[I]=Point;Charge.Live[I]=true;
+        Pulse("current","shock",0,0,V.Centre+Point,DelveWater::Lifetime);
+    }
+    if(!Charge.Live[0]&&!Charge.Live[1])return;
+    Charge.Start=V.Clock;Charge.Power=Power;
+    V.Currents.Add(MoveTemp(Charge));
+}
+
+void FDelve::Water()
+{
+    V.Currents.RemoveAll([this](const FDelveCurrent& C){return V.Clock-C.Start>=DelveWater::Lifetime;});
+    for(auto& C:V.Currents)
+    {
+        for(auto& E:Foes)
+        {
+            if(E.Body.HP<=0||C.Struck.Contains(E.Info.Id))continue;
+            const FVector Foot=E.Body.Feet-V.Centre;
+            const int32 I=Foot.Y<0?0:1;
+            if(!C.Reaches(Foot,I,V.Clock))continue;
+            // Both lanes are convex and entirely clear of the two shafts.
+            // Keep this check if a future room adds cover inside the water.
+            const FVector Entry=V.Centre+C.Entry[I];
+            if(!DelveGround::Clear(V.Centre,Entry,E.Body.Feet,2))continue;
+            C.Struck.Add(E.Info.Id);
+            Pulse("arc","shock",0,E.Info.Id,E.Body.Feet);
+            Hit(E,"shock",C.Power,1.f,14.f,(Foot-C.Entry[I]).GetSafeNormal2D());
+        }
     }
 }
 

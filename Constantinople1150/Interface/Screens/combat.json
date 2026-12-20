@@ -242,6 +242,25 @@
     "frame": 680
   },
   {
+    "id": "vault-current",
+    "title": "Lightning in the channel",
+    "pt": "Raio no canal",
+    "purpose": "Read an active watercourse and its limits during a fight.",
+    "open": "Choose Pack with the frost staff. Aim Thunderhead at the hounds by the left channel.",
+    "check": "Follow the current towards the archer. Look for a delay before the second hit. Check that the dry paving and the other channel stay clear of electricity.",
+    "sources": [
+      "DelveHall.cpp",
+      "DelveFX.cpp",
+      "DelveStrike.cpp",
+      "DelveView.h",
+      "DelveWater.h",
+      "DelveSound.cpp",
+      "YardAudio.cpp"
+    ],
+    "shot": "VaultPack",
+    "frame": 43
+  },
+  {
     "id": "vault-frost",
     "title": "Frost staff in a crowd",
     "pt": "Cajado de gelo contra um grupo",

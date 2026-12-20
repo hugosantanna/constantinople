@@ -88,6 +88,8 @@ private:
     bool Request(FName Kind);
     void Contact();
     void Magic(FName Spell);
+    void Conduct(FDelveCurrent&& Charge,FVector At,float Radius,float Power);
+    void Water();
     void Launch(int32 Owner,FName Weapon,FName Spell,const FVector& At,FVector Heading,
         float Speed,float Power,float Size=9.f);
     void Arrows(float Dt);

@@ -14,6 +14,12 @@ Practice loads a temporary kit. The reported iron and equipment do not carry int
 
 At half health the Keeper starts ringing twice. The first blow is a slam or a storm on a marked spot. On the return, move into the blue centre, get beyond the red rim or put a column between your feet and the point of impact. Watch the circle around your boots. If it pulses red, part of your body is still in danger. The second toll passes through a raised shield. A timed parry against the original slam or a poise break during the cast can stop it entirely.
 
+### Use the water
+
+In **Pack**, choose the frost staff. Aim **Thunderhead** (2 on this kit) at the edge of the left channel as the hounds close. Watch the current run towards the archer. The other side stays quiet unless the blast reaches it too. Try **Spark** with a bow, this time striking an enemy whose feet are in the water. Shooting across the channel has no effect on it.
+
+The channels carry the resident's lightning for 1.3 seconds. An enemy crossing the lit section during that time takes a reduced shock. Each spell can hit a given enemy once, including the first impact and any chain. A pillar can interrupt the connection. Dry paving is safe from the travelling current. A direct spell can still hit there. In this prototype the Keeper's storm only threatens its marked area.
+
 ## Controls
 
 | Action | Keyboard and mouse | Gamepad |

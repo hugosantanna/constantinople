@@ -186,7 +186,7 @@ def optional_inputs(root, rows, scoped):
         for unit in ("Delve", "DelveWalk", "DelveStage", "DelveDoor", "DelveMotion", "DelvePlayer",
                      "DelveStrike", "DelveEnemies", "DelveSound", "DelveFX", "DelveMarks", "DelveHUD",
                      "DelveTuning", "DelveGround", "DelveCheck", "DelveHall", "DelveTrail",
-                     "Yard", "YardArms", "YardPose", "YardCapture"):
+                     "Yard", "YardArms", "YardPose", "YardCapture", "YardAudio"):
             yield REGIA / (unit + ".cpp")
         yield UI.parent / "Docs/ManganaHome.md"
         yield UI.parent / "Docs/BellVault.md"

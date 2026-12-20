@@ -143,6 +143,7 @@ void FDelve::Start()
 void FDelve::End(EDelvePhase Result)
 {
     Cancel();V.Phase=Result;V.Focus=INDEX_NONE;
+    V.Currents.Reset();
     V.Notice.Reset();Message=0;
     G.Shots.Reset();
     auto& H=G.Fighters[0];
@@ -261,6 +262,7 @@ void FDelve::Step(float Dt)
             V.Elapsed+=Dt;
             G.FightSeconds=V.Elapsed;
             Arrows(Dt);
+            if(H.HP>0&&!V.Currents.IsEmpty())Water();
             for(auto& E:Foes)if(E.Body.HP>0&&H.HP>0)Brain(E,Dt);
             Space();
             if(H.HP<=0)End(EDelvePhase::Fallen);

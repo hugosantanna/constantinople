@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "Yard.h"
+#include "DelveWater.h"
 
 // Read-only view of a single fixed step. Distances are Unreal world cm.
 // Actor 0 is the player. Enemies carry positive, stable IDs for this fight.
@@ -33,6 +34,7 @@ struct FDelveView
     EDelvePhase Phase=EDelvePhase::Ready;
     const FYard* Game=nullptr; // hero = Game->Fighters[0]. Items, Spells, Builds, Shots.
     TArray<FDelveEnemy> Enemies;
+    TArray<FDelveCurrent> Currents;
     TArray<FDelvePulse> Pulses; // past 1.25 seconds, oldest first
     FVector Centre=FVector::ZeroVector,Aim=FVector::ForwardVector,Cursor=FVector::ZeroVector;
     FVector Destination=FVector::ZeroVector;

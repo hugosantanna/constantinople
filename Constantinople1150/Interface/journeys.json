@@ -65,6 +65,10 @@
         "action": "Defeat the Keeper after ringing the bell."
       },
       {
+        "screen": "vault-current",
+        "action": "Choose Pack with the frost staff. Aim Thunderhead at the hounds by the left channel."
+      },
+      {
         "screen": "vault-frost",
         "action": "Choose Pack, select the frost staff and begin. Use an area spell as the hounds close."
       },

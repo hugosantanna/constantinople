@@ -476,6 +476,12 @@ struct FDelvePanel final : FPaint
                 V.Mode==EDelveMode::Solo?
                 T(TEXT("Face the Bell Keeper alone. Watch the ground for warning signs and evade before the blow lands."),
                   TEXT("Enfrente a Guardiã do Sino a sós. Observe os avisos no chão e esquive-se antes do golpe.")):
+                Hero.Spells.Contains("storm")?
+                T(TEXT("Lure the pack into a channel. Cast Thunderhead on the water to catch enemies as they cross."),
+                  TEXT("Atraia o bando para um canal. Lance Trovoada na água para atingir quem atravessar.")):
+                Hero.Spells.Contains("spark")?
+                T(TEXT("Strike a foe standing in water with Spark. The current runs down the same channel."),
+                  TEXT("Use Faísca num inimigo dentro da água. A corrente percorre o mesmo canal.")):
                 T(TEXT("Defeat the crowd. Keep moving and land another hit before your combo runs out."),
                   TEXT("Vença a multidão. Continue em movimento e acerte outro golpe antes de perder o combo."));
             Paragraph(Brief,X+28,Y+137,Span-56,23,Ivory,4);
