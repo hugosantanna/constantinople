@@ -11,7 +11,7 @@ from monastery_church_front import EXON, NARTHEX, NORTH_DOOR, PIVOT, PORTAL_HALF
 # Public local coordinates from the fountain, through the crossing and out
 # under the sheltered north colonnade. Fall away to the court at either end.
 PORCH_PATH=NORTH_DOOR+.16
-WALK=((-21.,0.,0.),(-16.27,0.,NAOS),(NARTHEX,0.,NAOS),(-7.98,0.,NAOS),
+WALK=((-21.,0.,0.),(-17.62,0.,0.),(-16.32,0.,NAOS),(NARTHEX,0.,NAOS),(-7.98,0.,NAOS),
       (0.,0.,NAOS),(0.,-8.73,NAOS),(PORCH_PATH,-8.73,NAOS),
       (PORCH_PATH,-13.28,NAOS),(PORCH_PATH,-14.94,NAOS),(PORCH_PATH,-16.32,0.))
 # Positions are feet. Add BEARING to each local yaw for the campaign camera.

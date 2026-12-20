@@ -5,6 +5,9 @@ from monastery_site import point, BEARING, facts
 import monastery_craft as craft
 import monastery_church as church
 import monastery_lane as lane
+import monastery_court as court
+import monastery_vine as vineyard
+import monastery_wine as wine
 import monastery_terraces as terraces
 import monastery_vaults as vaults
 
@@ -38,7 +41,20 @@ def review():
         ('Pier',-2.55,4.,-6.,-65.,12.,89.),
         ('Door',-2.55,-6.91,-6.,-90.,1.,81.),
         ('Tank',-75.34,8.21,-3.35,-51.,6.,78.)))
-    tour('GeorgeWalk',church.WALK)
+    views('HarvestViews',(
+        ('Chancel',-23.,3.,0.,196.,15.,69.),
+        ('Marble',-34.06,-.26,0.,6.,-13.,74.),
+        ('Vines',-57.2,26.19,0.,125.,-9.,75.),
+        ('Harvest',-55.,43.55,0.,90.,11.,78.),
+        ('Grading',-48.96,49.6,0.,13.,-19.,83.),
+        ('Tread',-51.37,50.7,0.,37.,-12.,79.),
+        ('Mill',-55.,48.66,0.,105.,8.,89.),
+        ('Grip',-58.68,51.26,0.,90.,-5.,78.),
+        ('Casks',-63.39,52.02,0.,-124.,-4.,89.)))
+    tour('GeorgeWalk',court.COURT_WALK+church.WALK[1:])
+    tour('VintageCycle',vineyard.AISLE+wine.PICK_UP[1:])
+    tour('PressWalk',wine.PROCESS)
+    tour('CourtEvening',court.COURT_WALK,True)
     tour('GardenTank',vaults.WATER_WALK)
     tour('AbbeyLane',[tuple((a+b)*.5 for a,b in zip(u,v)) for u,v in lane.sections()]
          +[(-113.125,112.12,0.),(-102.,112.12,0.)]+[(x,y,0.) for _,x,y in lane.LANE])
@@ -49,5 +65,10 @@ def build(world,street):
     record=facts()
     record.update(terraces=terraces.build(),vaults=vaults.build(),
                   church=church.build(world),lane=lane.build())
+    record['court']=court.build()
+    record['vines']=vineyard.rows(world)
+    record['press']=wine.build()
+    path=[(*point(x,y,z),wait) for x,y,z,wait in vineyard.PICK]
+    street.add('Mangana','harvest','FH_VineCarrier',path+path[-2:0:-1],sun=True,clearance=.41)
     review()
     return record

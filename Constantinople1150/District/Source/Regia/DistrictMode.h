@@ -129,6 +129,7 @@ public:
     TSharedPtr<FChapterRun> Chapter;
     TSharedPtr<FHillInterior> RoomVisit;
     TSharedPtr<struct FRegiaDoors> Hinges;
+    TSharedPtr<struct FVintner> Vintage;
     TSharedPtr<FHillCampaign> HillCampaign;
     friend struct FHillInterior;
     friend struct FHillCampaign;

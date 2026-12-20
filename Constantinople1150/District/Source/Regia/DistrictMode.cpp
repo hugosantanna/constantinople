@@ -4,6 +4,7 @@
 #include "Delve.h"
 #include "DelveDoor.h"
 #include "HingedDoors.h"
+#include "Vintage.h"
 #include "YardJournal.h"
 #include "Arrival.h"
 #include "ChapterRun.h"
@@ -344,6 +345,12 @@ void ADistrictMode::BeginPlay()
     {
         Hinges=MakeShared<FRegiaDoors>();
         Hinges->Init(*this);
+        Vintage=MakeShared<FVintner>();
+        if(!Vintage->Init(*this))
+        {
+            Vintage.Reset();
+            UE_LOG(LogTemp,Warning,TEXT("REGIA Mangana press absent or incomplete"));
+        }
     }
     if(bInspect)
     {
@@ -548,6 +555,7 @@ void ADistrictMode::Move(AVisitor* V,APlayerController* PC,float Dt)
         return;
     }
     if(Use&&!Carrying&&Hinges&&Hinges->Action(*this,*V))return;
+    if(Use&&!Carrying&&Vintage&&Vintage->Action(*this,*V))return;
     if(!BelowHill()&&!Carrying&&Nearby<0&&Reading<0&&(!Market.IsValid()||!Market->HasFocus())&&
        (Press(EKeys::E)||Press(EKeys::Gamepad_FaceButton_Bottom))&&Pedestrians.IsValid())
     {
@@ -689,13 +697,16 @@ void ADistrictMode::Tick(float Dt)
         }
         if(Test==TEXT("HouseHours")&&!CheckStreetClock()){Finish(false,TEXT("House clock validation failed"));return;}
         if((Test==TEXT("SkyCycle")||Test==TEXT("SkyFilm"))&&!CheckSky()){Finish(false,TEXT("Sky cycle validation failed"));return;}
+        if(Test==TEXT("VintageCycle")&&(!Vintage||!Vintage->CheckCycle()))
+        {Finish(false,TEXT("Wine press joint or bowl validation failed"));return;}
         if(Test==TEXT("LightDesk")&&!TestStudy()){Finish(false,TEXT("Study validation failed"));return;}
         if(bBookmarkTest&&!TestPreferences(V)){Finish(false,TEXT("Settings validation failed"));return;}
         if(!bInspect&&(!bFilm||PauseTake))PauseMenu=MakeShared<FRegiaPause>();
         if(!PreviewChapter&&!AtCistern&&!bManganaHome&&!bHillTour)PrepareArrival();
         UE_LOG(LogTemp,Display,TEXT("REGIA visitor at %s"),*Last.ToString());
     }
-    if(!bInspect&&!bFilm&&bInBackground==FApp::HasFocus())
+    if(!bInspect&&!bFilm&&bInBackground==FApp::HasFocus()&&
+       !(bFirstHill&&FParse::Param(FCommandLine::Get(),TEXT("CheckDoors"))))
     {
         bInBackground=!bInBackground;
         GEngine->SetMaxFPS(bInBackground?15.f:Preferences.Get(RegiaGuide::Limit));
@@ -716,6 +727,7 @@ void ADistrictMode::Tick(float Dt)
        !bFreeze&&!bPhotograph&&!Study.bOpen&&!bMap&&!bOptions&&!bHelp)
         AdvanceHour(Dt);
     if(Hinges&&!bInBackground)Hinges->Tick(*this,*V,Dt);
+    if(Vintage&&!bInBackground)Vintage->Tick(*this,*V,Dt);
     NoticeSeconds=FMath::Max(0.f,NoticeSeconds-Dt);
     ArrivalFade=FMath::Max(0.f,ArrivalFade-Dt);
     RelicView=FMath::FInterpConstantTo(RelicView,Reading==Relic?1.f:0.f,FMath::Min(Dt,.083f),2.f);
@@ -1369,7 +1381,8 @@ void ADistrictHUD::DrawHUD()
                            Mode->Celestial.Weekday(1));
             else if(!Mode->bSignsHidden)
             {
-                const FString DoorHint=Mode->Hinges?Mode->Hinges->GetHint(*Mode,*V):FString();
+                FString DoorHint=Mode->Hinges?Mode->Hinges->GetHint(*Mode,*V):FString();
+                if(DoorHint.IsEmpty()&&Mode->Vintage)DoorHint=Mode->Vintage->Hint(*Mode,*V);
                 if(!DoorHint.IsEmpty())ActionHint(DoorHint);
                 else FDelveDoor::Guide(*Mode,*V,*this,*Canvas);
             }

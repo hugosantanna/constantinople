@@ -79,15 +79,43 @@ def isolated():
     return sw.DATA
 
 
+def public_walks(world):
+    from monastery_court import COURT_WALK
+    from monastery_church import WALK
+    from monastery_vine import PICK,AISLE
+    from monastery_wine import PICK_UP,PROCESS
+    from monastery_lane import LANE,sections
+    from monastery_press import JACK,AXLE,FOLLOWER,OUTLET,JUG,LIFT,PITCH
+    from monastery_site import PRESS
+    origins=dict(Screw=JACK,Beam=AXLE,Platen=FOLLOWER,Flow=OUTLET,Bowl=JUG)
+    for key,offset in origins.items():
+        row,=[a for a in world['actors'] if a[-1]=='Vintage'+key]
+        assert not row[-2] and not world['meshes'][row[0]]['collision']
+        x,y,z=offset
+        assert np.allclose(row[1:4],point(x+PRESS[0],y+PRESS[1],z),atol=.00002,rtol=0)
+    travel=np.tan(np.radians(LIFT))
+    assert .149<(AXLE[0]-FOLLOWER[0])*travel<.153
+    assert 3.3<(AXLE[0]-JACK[0])*travel/PITCH<3.4
+    assert .34<OUTLET[2]-JUG[2]-.233<.36
+    return dict(Font=COURT_WALK,Church=WALK,Vines=AISLE,Press=PROCESS,Cellar=PICK_UP,
+                Grapes=[p[:3] for p in PICK],
+                Ramp=[tuple((a+b)*.5 for a,b in zip(u,v)) for u,v in sections()]+
+                     [(-113.125,112.12,0.),(-102.,112.12,0.)]+[(x,y,0.) for _,x,y in LANE],
+                Treading=[(-50.01,54.95,0.),(-48.196,54.95,.866),(-46.34,54.95,.866)])
+
+
 def audit(folder):
     world=json.loads((folder/'world.json').read_bytes())
     assert sum(a[0]=='FH_GeorgeSail' for a in world['actors'])==21
-    bounds=np.array([point(x,y,z) for x in (-116.,26.) for y in (-27.,62.) for z in (-11.,5.)])
+    routes=paths()
+    if 'monastery' in world:
+        routes.update(public_walks(world))
+    bounds=np.array([point(x,y,z) for x in (-137.,26.) for y in (-27.,146.) for z in (-11.,5.)])
     report={}
     for visual in (False,True):
         probe=Probe(visual=visual,manifest=world,folder=folder,bounds=(bounds.min(axis=0),bounds.max(axis=0)))
         kind='visible' if visual else 'walkable'
-        report[kind]={k:walk(probe,k,line,visual) for k,line in paths().items()}
+        report[kind]={k:walk(probe,k,line,visual) for k,line in routes.items()}
         if visual:report['vaultRays']=vaults(probe)
     print(json.dumps(report,ensure_ascii=False))
     sw.emit(folder.parent/'FoundationCheck.json',report)
