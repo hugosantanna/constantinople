@@ -170,6 +170,7 @@ bool ADistrictMode::SaveSpot(AVisitor* V,APlayerController* PC)
     Page->SetNumberField(TEXT("yaw"),Turn.Yaw);
     Page->SetBoolField(TEXT("night"),bNight);
     Page->SetBoolField(TEXT("late"),bLateNight);
+    Page->SetNumberField(TEXT("weekday"),Celestial.Week.Day);
     if(Celestial.bActive)Page->SetNumberField(TEXT("skySeconds"),Celestial.Frame.Seconds);
     const bool OK=Store(LocalFile(TEXT("View.json")),Page);
     Notify(OK?ENotice::Saved:ENotice::WriteFailed);
@@ -204,6 +205,9 @@ bool ADistrictMode::RestoreSpot(AVisitor* V,APlayerController* PC)
     if(!FindLanding(V,P,Dusk,Foot,48.)){Notify(ENotice::Blocked);return false;}
     bool Late=false;
     Page->TryGetBoolField(TEXT("late"),Late);
+    double SavedDay=0.;
+    if(Page->TryGetNumberField(TEXT("weekday"),SavedDay)&&SavedDay>=0.&&SavedDay<double(RegiaWeek::Count)&&
+       SavedDay==int32(SavedDay))Celestial.Week.Restore(int32(SavedDay));
     double Mark=0.;
     if(Celestial.bActive&&Page->TryGetNumberField(TEXT("skySeconds"),Mark)&&
         Mark>=0.&&Mark<RegiaSky::Period&&RegiaSky::Sample(Mark).Dark==Dusk&&RegiaSky::Sample(Mark).Quiet==(Dusk&&Late))

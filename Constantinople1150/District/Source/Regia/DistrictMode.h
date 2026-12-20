@@ -154,6 +154,8 @@ public:
     void SetLight(bool Evening);
     void SetStreetHour(bool Evening,bool Late);
     void ChangeHour(bool Hold);
+    bool ByBed(const AVisitor& Visitor)const;
+    void SleepAtHome(AVisitor& Visitor);
     void AdvanceHour(float Delta);
     void RefreshStreetLighting();
     bool CheckStreetClock();
@@ -377,7 +379,10 @@ public:
 private:
     UPROPERTY() TArray<TObjectPtr<UTexture2D>> Papers;
     bool DrawGuide(ADistrictMode* Mode);
+    void DayName(const FLivingSky& Clock,float X,float MidY,float Height,float Width,float Alpha);
+    void WeekStrip(const FLivingSky& Clock,float X,float MidY,float Height,float Width,float Alpha);
     void DrawStudy(ADistrictMode* Mode);
+    void ActionHint(const FString& Text);
     void DrawFlight(ADistrictMode* Mode);
     void DrawLocation(ADistrictMode* Mode);
 };

@@ -507,6 +507,40 @@ void ADistrictHUD::BeginPlay()
     UE_LOG(LogTemp,Display,TEXT("REGIA illustrated guide pages=%d"),Loaded);
 }
 
+
+void ADistrictHUD::DayName(const FLivingSky& Clock,float X,float MidY,float Height,float Width,float Alpha)
+{
+    auto* Face=GEngine->GetMediumFont();
+    const FString Latin=Clock.Weekday(),Greek=FString::Printf(TEXT(" (%s)"),Clock.GreekDay());
+    float L=0.f,H=0.f,G=0.f,B=0.f;
+    GetTextSize(Latin,L,H,Face,1.f);
+    GetTextSize(Greek,G,B,Face,.76f);
+    const float S=FMath::Min(Height/FMath::Max(1.f,H),Width/FMath::Max(1.f,L+G));
+    DrawText(Latin,FLinearColor(1.f,.796f,.425f,Alpha),X,MidY-.5f*H*S,Face,S);
+    DrawText(Greek,FLinearColor(.768f,.862f,.834f,Alpha),X+L*S,MidY-.44f*B*S,Face,.76f*S);
+}
+
+void ADistrictHUD::WeekStrip(const FLivingSky& Clock,float X,float MidY,float Height,float Width,float Alpha)
+{
+    auto* Face=GEngine->GetMediumFont();
+    const float Step=Width/RegiaWeek::Count;
+    const int32 Today=(Clock.Week.Day+RegiaWeek::Count-RegiaWeek::Monday)%RegiaWeek::Count;
+    for(int32 I=0;I<RegiaWeek::Count;++I)
+    {
+        const FString Name=Clock.DayMark(I);
+        const bool RestPair=I>=RegiaWeek::Saturday-RegiaWeek::Monday;
+        const float Mid=X+(float(I)+.5f)*Step;
+        const FLinearColor Ink(.012f,.031f,.036f,Alpha);
+        const FLinearColor Tint=RestPair?FLinearColor(1.f,.695f,.24f,Alpha):FLinearColor(.72f,.862f,.843f,Alpha);
+        float TW=0.f,TH=0.f;
+        GetTextSize(Name,TW,TH,Face,1.f);
+        const float S=FMath::Min(Height/FMath::Max(1.f,TH),Step*.72f/FMath::Max(1.f,TW));
+        if(I==Today)DrawRect(Tint,Mid-.44f*Step,MidY-.58f*Height,.88f*Step,1.16f*Height);
+        DrawText(Name,I==Today?Ink:Tint,Mid-TW*S*.5f,MidY-TH*S*.5f,Face,S);
+        if(RestPair)DrawRect(Tint,Mid-.42f*Step,MidY+.67f*Height,.84f*Step,FMath::Max(1.f,.07f*Height));
+    }
+}
+
 bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
 {
     using namespace RegiaGuide;
@@ -558,15 +592,35 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
                 Caption+=Mode->bHoldTime?(PT?TEXT("    ·    Tempo pausado"):TEXT("    ·    Time paused")):
                                          (PT?TEXT("    ·    Ciclo ativo"):TEXT("    ·    Day and night cycle"));
             }
+            if(Mode->HourNotice>0.f&&Mode->Celestial.Week.Weekend())
+            {
+                const bool PT=Mode->bPortuguese;
+                const bool Sunday=!Mode->Celestial.Week.ShoreCrew();
+                Caption=(Sunday?(PT?TEXT("Domingo de descanso"):TEXT("Weekend · Rest day")):
+                    (PT?TEXT("Fim de semana"):TEXT("Weekend")))+FString(TEXT("   ·   "))+Caption;
+            }
             if(auto* Type=GEngine->GetMediumFont())
             {
-                float Wide=0,High=0;
-                GetTextSize(Caption,Wide,High,Type,1.62f*K);
-                const float Top=H*.094f;
+                const bool ClockNotice=Mode->HourNotice>0.f;
+                const float Base=ClockNotice?1.42f:1.62f;
+                float Wide=0.f,High=0.f;
+                GetTextSize(Caption,Wide,High,Type,Base);
+                const float Unit=FMath::Min(K,(W*.95f)/FMath::Max(1.f,Wide+48.f));
+                const float Panel=FMath::Max(Wide,ClockNotice?652.f:0.f);
+                const float Left=(W-Panel*Unit)*.5f,Top=H*.086f;
+                const float Extra=ClockNotice?57.f:0.f;
                 DrawRect(Styled?RegiaYardUI::Fade(RegiaYardUI::Ink,.96f*Fade):FLinearColor(.008f,.018f,.021f,.96f*Fade),
-                         (W-Wide)*.5f-24.f*K,Top-13*K,Wide+48.f*K,High+26.f*K);
+                         Left-24.f*Unit,Top-13.f*Unit,(Panel+48.f)*Unit,(High+Extra+26.f)*Unit);
+                if(ClockNotice)
+                {
+                    const auto& Clock=Mode->Celestial;
+                    const float Centre=Top+19.f*Unit;
+                    DayName(Clock,Left,Centre,38.f*Unit,Panel*.48f*Unit,Fade);
+                    WeekStrip(Clock,Left+Panel*.52f*Unit,Centre,26.f*Unit,Panel*.48f*Unit,Fade);
+                    DrawRect(FLinearColor(.51f,.56f,.45f,.35f*Fade),Left,Top+46.f*Unit,Panel*Unit,FMath::Max(1.f,Unit));
+                }
                 DrawText(Caption,Styled?RegiaYardUI::Fade(Focus,Fade):FLinearColor(1.f,.897f,.672f,Fade),
-                         (W-Wide)*.5f,Top,Type,1.62f*K);
+                         (W-Wide*Unit)*.5f,Top+Extra*Unit,Type,Base*Unit);
             }
         }
         if(Mode->NoticeSeconds<=0.f)return;
@@ -614,6 +668,21 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
         DrawRect(Styled?RegiaYardUI::Ink:FLinearColor(.006f,.016f,.018f),0,0,W,H);
         DrawTexture(Papers[Mode->bPortuguese?MapPT:Map],X,Y,2048*K,1152*K,0,0,1,1);
         const bool Hill=Mode->IsFirstHill();
+        if(Hill&&GEngine&&GEngine->GetMediumFont())
+        {
+            // The First Hill legend reserves the band below its title.
+            auto* Type=GEngine->GetMediumFont();
+            const auto& Clock=Mode->Celestial;
+            auto Legend=[&](const FString& Text,float Left,float Width,float Height,const FLinearColor& Tint)
+            {
+                float TW=0.f,TH=0.f;
+                GetTextSize(Text,TW,TH,Type,1.f);
+                const float S=FMath::Min(Width/FMath::Max(1.f,TW),Height/FMath::Max(1.f,TH));
+                DrawText(Text,Tint,X+Left*K,Y+(238.f-.5f*TH*S)*K,Type,K*S);
+            };
+            DayName(Clock,X+68*K,Y+237*K,32*K,237*K,1.f);
+            Legend(Clock.WorkToday(Mode->bPortuguese),323,251,26,Focus);
+        }
         if(Mode->bMapPad)
         {
             DrawRect(Focus,X+43*K,Y+(312+49*Mode->MapIndex)*K,6*K,34*K);

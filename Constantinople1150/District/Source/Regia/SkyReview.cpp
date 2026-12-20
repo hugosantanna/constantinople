@@ -15,6 +15,7 @@ bool ADistrictMode::CheckSky()
         else UE_LOG(LogTemp,Error,TEXT("REGIA sky check failed at %s"),Where);
         return OK;
     };
+    const int32 Initial=Sky.Week.Day;
     const auto Start=RegiaSky::Sample(RegiaSky::Morning);
     if(!Check(FMath::Abs(Start.Sun.Altitude-23.)<.03&&FMath::Abs(Start.Sun.Yaw+25.)<.03,TEXT("morning match")))return false;
     auto LastFrame=RegiaSky::Sample(0.);
@@ -48,6 +49,7 @@ bool ADistrictMode::CheckSky()
     if(!Check(bNight&&bLateNight&&WantsTorch(),TEXT("late key")))return false;
     ChangeHour(false);
     if(!Check(!bNight&&!bLateNight&&!WantsTorch(),TEXT("morning key")))return false;
+    if(!Check(Sky.Week.Day==(Initial+1)%RegiaWeek::Count,TEXT("morning key changes day once")))return false;
     for(double Boundary:{RegiaSky::Day,RegiaSky::Day+RegiaSky::Evening,RegiaSky::Period})
     {
         SeekSky(Boundary-.04);
@@ -58,6 +60,15 @@ bool ADistrictMode::CheckSky()
             FMath::Abs(SkyDusk-Before.Dusk)<.005f&&FMath::Abs(Sky.Solar->Intensity-PreviousEnergy)<.09f&&
             FMath::Abs(Sky.Lunar->Intensity-PreviousMoon)<.01f,TEXT("street boundary")))return false;
     }
+    if(!Check(Sky.Week.Day==(Initial+2)%RegiaWeek::Count,TEXT("real dawn and camera seeks")))return false;
+    SeekSky(RegiaSky::Period-.1);
+    ChangeHour(true);AdvanceHour(12.f);
+    if(!Check(Sky.Week.Day==(Initial+2)%RegiaWeek::Count,TEXT("held dawn")))return false;
+    ChangeHour(true);
+    ChangeSkySpeed();ChangeSkySpeed();
+    AdvanceHour(200.f); // five full days at 30x
+    if(!Check(Sky.Week.Day==Initial&&Sky.Frame.Quiet,TEXT("time lapse week rollover")))return false;
+    ChangeSkySpeed();
     SeekSky(692.);
     Study.bOpen=true;
     SkyDesk();
