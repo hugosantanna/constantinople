@@ -8,6 +8,7 @@ import monastery_lane as lane
 import monastery_court as court
 import monastery_vine as vineyard
 import monastery_wine as wine
+import monastery_garden as garden
 import monastery_terraces as terraces
 import monastery_vaults as vaults
 
@@ -34,6 +35,12 @@ def review():
         ('Porters',-34.,59.88,0.,-90.,10.,85.),
         ('South',-34.,26.,0.,-41.,12.,83.),
         ('Court',-27.,-5.,0.,12.,25.,77.)))
+    views('GardenViews',(
+        ('AlongRill',-58.,-10.71,2.10,177.,-9.,88.),
+        ('Orchard',-81.9,-15.12,2.10,19.,3.,81.),
+        ('Figs',-78.,.04,2.10,-31.,-7.,91.),
+        ('Conduit',-45.61,7.351,0.,174.,-4.,69.),
+        ('Walk',-34.,54.67,0.,-90.,4.,83.)))
     views('VaultViews',(
         ('Stair',-16.,21.2,0.,90.,-23.,83.),
         ('Lower',-10.,40.31,-7.5,-16.,7.,88.),
@@ -56,6 +63,7 @@ def review():
     tour('PressWalk',wine.PROCESS)
     tour('CourtEvening',court.COURT_WALK,True)
     tour('GardenTank',vaults.WATER_WALK)
+    tour('GardenWalk',garden.GARDEN_WALK)
     tour('AbbeyLane',[tuple((a+b)*.5 for a,b in zip(u,v)) for u,v in lane.sections()]
          +[(-113.125,112.12,0.),(-102.,112.12,0.)]+[(x,y,0.) for _,x,y in lane.LANE])
 
@@ -68,6 +76,7 @@ def build(world,street):
     record['court']=court.build()
     record['vines']=vineyard.rows(world)
     record['press']=wine.build()
+    record['garden']=garden.build(street)
     path=[(*point(x,y,z),wait) for x,y,z,wait in vineyard.PICK]
     street.add('Mangana','harvest','FH_VineCarrier',path+path[-2:0:-1],sun=True,clearance=.41)
     review()

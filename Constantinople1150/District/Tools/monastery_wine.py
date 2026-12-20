@@ -78,8 +78,7 @@ def cover(a,b):
             a.beam(TIMBER,(x,3.914*s,3.93),(x,3.14*s,4.377),.123,.152,c=.85)
     for s in (-1,1):
         a.box(TIMBER,0.,s*2.356,4.121,22.516,.159,.244,.022,c=.94,grain=1)
-    hipped_roof(a,22.763,9.01,4.652,.398,.376,tiles='UmberPans',detail=2)
-    b.slab('Collision',0.,0.,4.807,23.501,9.755,.227)
+    hipped_roof(a,22.763,9.01,4.652,.398,.376,tiles='UmberPans',detail=2,proxy=b)
     for x,y in ((-9.,-1.7),(-4.05,-2.356),(1.48,-2.356),(7.49,-2.356)):
         pendant(a,x,y,2.777,4.641,1.142,209,529)
         lamp(a,x,y+.28,3.178,'ShopDay',82,578,5110)
