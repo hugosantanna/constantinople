@@ -174,3 +174,35 @@ python -B -X utf8 District/Tools/sophia_check.py --campaign
 - **SophiaTrim** revisits eight close views of the mosaic ends, lead, marble plinth, pier rim and cross. Compare each pair of near views to catch a colour that disappears at a small change of angle.
 - In a First Hill package use `Regia.exe -HagiaSophia` to visit the narthex or `Regia.exe -StGeorge` for the monastery forecourt. Both start a walk without the archived arrival. **SophiaEntry** and **GeorgeEntry** check the initial position, floor and direction before walking to the next stop. They reject a fallback at the pier.
 - **EastPorches** walks between closed thresholds through the two shelters and past the apse. **WalkEast** and **Terrace** cover the adjoining routes. **Thresholds** exercises the west approach. Inspect at walking speed for flicker, sudden shifts in detail and contact with trim.
+
+## Review of the two packaged walks
+
+On 20 December 2026 the game and generated scenes came from `62367e1`. The two later Hippodrome notes and the offline donkey test are separate. The First Hill and full city builds use distinct maps. The following distances include repeated paths.
+
+| Package | Ground routes | Stops | Distance | Additional shoulder passes | Other runs | Total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| First Hill | 59 | 1,199 | 9,280.64 m | 16 | 49 | 124 |
+| Full city | 31 | 652 | 4,892.51 m | 16 | 16 | 63 |
+
+The First Hill count includes five English and three Brazilian Portuguese checks of the archived chapter, with 233 assertions. Each shoulder set covers 864.52 m and 240 stops, with 222 images, 1,482 samples and 186,732 camera rays. Two samples on each map brush fern foliage in **Through** and **EastPorches**. Neither reached stone or a fitting. The ferns remain. Assertions and stills cover selected movements and sightlines. They cannot exclude defects at other camera positions.
+
+**Joined**, 1920 × 1080, 60 fps cap, one pass per package on the review PC. First Hill averaged 59.86 fps with 16.75 ms at the 95th percentile and a 45.93 ms worst frame. Full city averaged 59.94 fps with 16.75 ms and 29.95 ms respectively. Neither capped pass exceeded 50 ms. A separate uncapped First Hill pass at 1600 × 900 averaged 155.38 fps with 13 frames over 50 ms and a 121.98 ms peak. The cause of those stalls remains open.
+
+### Visual review of the repaired precinct
+
+These scores reflect this inspection in Blender, the Unreal editor and the two packages. They apply to the precinct around the church. The separate monastery and the rest of the town have different evidence.
+
+| Category | /10 | Basis and remaining limits |
+| --- | ---: | --- |
+| Historical fidelity | 8 | The building, adjoining baptistery and porches follow the evidence above. The glazing, repairs and appearance in 1150 are uncertain. |
+| Architecture | 9 | The roof and apse profiles read together in the raised and street views. The side arches have clear bearings. |
+| Geometry | 9 | The grille checks cover 810 joints. The same 2,321 joint rays reach marble or mortar around the courtyard openings. |
+| Materials | 8 | Pale marble, bronze and brick remain separate near the font. The high wall courses still repeat in oblique light. |
+| Close detail | 9 | The bevel ends, lattice, arch beds and cross hold up to paired near views. |
+| Lighting | 8 | The gallery mosaic keeps its colour from two sides. The four local fills represent an artistic lighting decision. |
+| Wear | 7 | The roofs still have fairly even colour over long runs. No new patina survey supports a more specific distribution. |
+| Storytelling | 8 | The passage from precinct to font is legible. Daily use of the small courtyard is only lightly represented. |
+| Consistency | 9 | Both maps use the same repaired openings. The daylight and silhouette tests ran on each. |
+| Immersion | 8 | Shoulder turns clear the hard surfaces checked. Two fern contacts remain. |
+| Stability | 9 | All 187 recorded package runs completed. This covers fixed routes and the stated logic checks. |
+| Runtime performance | 8 | Both capped passes held close to 60 fps. The uncapped run still showed occasional stalls. |
