@@ -63,6 +63,7 @@ void FDelve::Reset(EDelveMode Mode,FName Weapon)
     static_cast<FYardProfile&>(H)=G.Profile;
     H.Stats=G.Attributes(H);
     H.Feet=V.Centre+FVector(-425,0,0);
+    V.Footwork.Turn.Facing=H.Yaw;
     H.HP=H.Stats.HP;H.Mana=H.Stats.Mana;H.Stamina=H.Stats.Stamina;
     H.LastHurt=H.LastEffort=H.LastSpell=-10.f;
     if(Mode==EDelveMode::Solo)Spawn("keeper",335,0,.72f,true);
@@ -283,6 +284,34 @@ void FDelve::Step(float Dt)
             if(A.Kind=="light"||A.Kind=="heavy"||A.Kind=="dodge")
                 V.Footwork.Land(FVector::DotProduct(A.Heading,H.Feet-Before)-WalkAdvance,StepAdvance,StepLeft);
             else V.Footwork.Begin(INDEX_NONE);
+        }
+        {
+            const auto& A=H.Action;
+            auto& Stepper=V.Footwork;
+            const bool Strike=A.Kind=="light"||A.Kind=="heavy";
+            const bool Melee=Strike&&!Ranged(H.Weapon());
+            const bool Chain=Melee&&A.Fired&&A.Kind=="light"&&
+                (Queue=="light"||(Repeat&&Keys.Hold&&Queue.IsNone()))&&!Keys.Block;
+            const float Return=A.Elapsed-A.Contact;
+            float Goal=H.Yaw;
+            if(Melee&&A.Fired&&Return>.048f&&V.Focus!=INDEX_NONE&&V.Focus!=PoseTarget&&
+                (Chain||Queue=="heavy"||Keys.Hold))
+            {
+                // Only turn after the edge has left the victim. Keep the
+                // last part for the next step in case the order changes.
+                const float Next=float(V.Aim.Rotation().Yaw);
+                const float Lead=FMath::SmoothStep(.048f,.194f,Return);
+                Goal+=FMath::Clamp(FMath::FindDeltaAngleDegrees(Goal,Next),-104.f,104.f)*Lead;
+            }
+            if(Melee&&A.Fired)
+            {
+                if(Chain)Stepper.Prepare=FDelveSequence::Steps(H);
+                Stepper.Blend=FMath::FInterpConstantTo(Stepper.Blend,Chain?1.f:0.f,Dt,13.f);
+                if(Stepper.Blend<=0.f)Stepper.Prepare=INDEX_NONE;
+            }
+            const bool Plant=A.Kind!="dodge"&&H.HP>0;
+            const float Deadline=(Strike||A.Kind=="cast")&&!A.Fired?A.Contact-A.Elapsed:0.f;
+            Stepper.Turn.Track(Goal,Deadline,Dt,Plant);
         }
         if(V.Phase==EDelvePhase::Offer)
         {

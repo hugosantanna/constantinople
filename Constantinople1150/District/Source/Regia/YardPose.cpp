@@ -2,6 +2,7 @@
 #include "Yard.h"
 #include "YardForge.h"
 #include "YardStrokes.h"
+#include "DelveGesture.h"
 #include "Passers.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -284,7 +285,7 @@ struct FSolve
                 FMath::Sin(UE_DOUBLE_PI*FMath::Clamp((Phase-Support)/(1.-Support),0.,1.)))+
                 12.1*FMath::Sin(Rad*Toe)+5.9*FMath::Sin(Rad*Heel));
             double Pitch=Weight*(Heel-Toe)-(Left?0.:43.)*Down;
-            const double Turn=-G*(8.-Weight*4.)+Weight*FMath::Clamp(-Move.X*21.,-21.,21.);
+            double Turn=-G*(8.-Weight*4.)+Weight*FMath::Clamp(-Move.X*21.,-21.,21.);
             const double Spread=(16.48-Weight*6.9)*G;
             FVector Ankle(Spread*Scale,15.8*(1.-Weight)*Scale*G,
                           (8.22*Scale)+Lift);
@@ -321,6 +322,18 @@ struct FSolve
                     Ankle.Z+=.579*FMath::Sin(Roll*Rad);
                 }
             }
+            if(Figure.VaultPlayer&&Fighter.Action.Kind!="dodge")
+            {
+                const auto& Redirect=Figure.Footwork.Turn;
+                const int32 Side=Left?0:1;
+                const double Offset=Redirect.Heel[Side]*(1.-Weight);
+                // Swing the lifted foot around the supporting hip. The
+                // accepted advance stays on the actual movement axis.
+                const FVector RestStep(Spread*Scale,15.8*Scale*G,0.);
+                Ankle+=Z(Offset).RotateVector(RestStep)-RestStep;
+                Ankle.Z+=Redirect.Lift[Side]*(1.-Weight);
+                Turn+=Offset;
+            }
             if(Fighter.Action.Kind=="dodge")FSlip(Fighter,Mesh.GetComponentTransform(),Figure.Footwork).Foot(G,Ankle,Pitch);
             Chain(Thigh,Calf,Foot,Ankle,FVector(.15*G,1.,0.),Z(Turn)*X(Pitch),Turn,true);
             Rotate(Left?TEXT("ball_l"):TEXT("ball_r"),X(FMath::Max(0.,-Pitch)*(.8+.2*Step.Firm)));
@@ -334,6 +347,7 @@ struct FActing
     FFooting Footing;
     double Guard=0.,Blow=0.,Hit=0.,Down=0.,Duck=0.,Bash=0.,Charge=0.,Send=0.,Drink=0.,Sip=0.,Tip=0.,Step=0.;
     double Tilt=0.,Look=0.,Arrow=0.,Loose=0.,Reload=0.,Aim=0.;
+    double Brace=0.,Shoulder=0.;
     double Delivery=-1.; // Vault wind-up 0..1, release to recovery 1..2
     double Coil=0.,Check=0.,Spread=0.,Outside=0.,Pivot=0.;
     bool Linked=false,Launcher=false,Bow=false,Cross=false;
@@ -769,80 +783,7 @@ static void Transfer(FActing& P,const FYardFigure& Figure,const FYardFighter& F,
     S.Pitch+=5.37*Brace-2.21*Return;
 }
 
-// The resident's three consecutive cuts are an opening, a return and
-// a descending finish. Keep the solved hand contact for a low hound or
-// a taller body, then carry the same shaft across the leading shoulder.
-static void VaultCuts(FActing& P,const FYardFigure& Figure,const FYardFighter& F,double Before,double After)
-{
-    if(Figure.Footwork.Beat==INDEX_NONE||P.Launcher||F.Action.Kind!="light")return;
-    const auto Id=F.Weapon();
-    const int32 Count=Figure.Footwork.Beat;
-    const bool Reverse=Count==FDelveStride::Reverse,Finish=Count==FDelveStride::Finish;
-    auto& S=P.Stroke;
-    const double Load=Beat(Before,0.,.43,.56,.976);
-    const double Carry=Beat(After,.012,.252,.347,.908);
-    if(Id=="spear")
-    {
-        // A point stays on line. Recover low, retract high and commit the
-        // rear hip on the last thrust without widening its actual hit cone.
-        const double Height=Finish?17.:Reverse?-13.:0.;
-        S.Grip.Z+=Height*Load;
-        S.Pitch-=Height*.25*Load;
-        S.Grip.Y-=(Finish?11.:Reverse?8.:3.)*Load;
-        S.Yaw+=(Reverse?-8.:5.)*Load-4.*Carry;
-        if(Finish)
-        {
-            S.Hips.Y+=4.1*P.Step;
-            S.Lean+=4.5*P.Step;
-        }
-        return;
-    }
-    const bool Blunt=Id=="mace"||Id=="axe";
-    const double Size=P.Linked?1.:Blunt?.47:.69;
-    const double Bias=Ramp(Before,.68,.99)*(1.-Ramp(After,.01,.23));
-    S.Bearing+=(P.Linked?8.:4.)*Bias;
-    S.Grip.X+=1.9*Bias;
-    if(Finish)
-    {
-        // Load over the crown, drop the centre of mass, then take the
-        // weight back onto the planted front foot. Do not extend reach.
-        const auto Raised=P.Linked?Sample(Hammer,.419):Sample(Hard,.404);
-        S=Mix(S,Raised,.93*Load);
-        S.Grip.Z-=15.*Carry;
-        S.Pitch-=21.*Carry;
-        S.Lean+=6.*Carry;
-        S.Hips.Z-=5.*Carry;
-        P.Pivot+=5.*Load-4.*Carry;
-        return;
-    }
-    if(Reverse)
-    {
-        // Start the return on the far shoulder. The rear hand remains on
-        // the same side of the grip. Leave room for a shield on the left.
-        FStroke Back=P.Linked?Pair:Free;
-        Back.Grip=P.Linked?FVector(8.,51.,125.):FVector(-15.,50.,136.);
-        Back.Bearing=P.Linked?54.:Blunt?21.:32.;
-        Back.Pitch=P.Linked?14.:39.;
-        Back.Roll=P.Linked?-8.:-6.;
-        Back.Swivel=65.;Back.RearSwivel=-29.;Back.RearRoll=44.;
-        Back.Yaw=-33.;Back.Lean=9.;
-        Back.Hips=FVector(3.7,2.8,-9.2);
-        S=Mix(S,Back,Beat(Before,0.,.42,.566,.99));
-        S.Bearing-=17.*Size*Carry;
-        S.Yaw+=13.*Carry;
-        S.Grip.X-=6.3*Carry;
-        P.Pivot-=7.*Load-6.*Carry;
-    }
-    else
-    {
-        S.Bearing+=65.*Size*Carry;
-        S.Pitch-=17.*Size*Carry;
-        S.Yaw-=12.*Carry;
-        S.Grip.X+=12.*Size*Carry;
-        S.Grip.Z-=5.4*Carry;
-        P.Pivot-=4.*Carry;
-    }
-}
+#include "YardSwing.inl"
 
 // Transfer pressure between the planted feet. Let the pelvis lead the
 // shoulder, leaving the grip and the line of aim quiet during a held shot.
@@ -1096,6 +1037,7 @@ static FActing Plan(FYardFigure& Figure,const FYardFighter& F,float Dt)
     if(P.Delivery>=0.)VaultDelivery(P,F);
     Transfer(P,Figure,F,Before,After);
     VaultCuts(P,Figure,F,Before,After);
+    if(Figure.VaultPlayer)P.Pivot+=Figure.Footwork.Turn.Waist*(1.-P.Down);
     if(F.Menu)
     {
         S.Bearing=P.Linked?(Id=="spear"?-15.6:-26.2):-5.;
@@ -1132,6 +1074,11 @@ static void BodyAction(FSolve& K,const FActing& P,const FYardFigure& Figure,cons
     {
         K.Rotate("clavicle_r",Z(3.*P.Blow-8.2*Reach)*Y(9.2*Reach+12.1*Upper+4.7*P.Aim));
         K.Rotate("clavicle_l",Z(4.+7.*P.Aim+5.*P.Guard+6.2*P.Send)*Y(-4.-4.*P.Bash-7.8*P.Send));
+    }
+    if(FMath::Abs(P.Shoulder)>.001)
+    {
+        K.Rotate("clavicle_r",Y(P.Shoulder));
+        K.Rotate("clavicle_l",Y(-.47*P.Shoulder));
     }
     // Turn the chin into the crook of the raised arm. Keep the hand
     // on the lip while the vessel tips above the horizontal.
@@ -1314,6 +1261,11 @@ static void Actions(FSolve& K,const FActing& P,FYardFigure& Figure,const FYardFi
             Left.At+=FVector(2.54,0.,-2.04)*(Turn*K.Scale);
             Left.Turn=Z(-4.85*Turn)*Left.Turn*Y(3.61*Turn);
             Left.Roll+=5.1*Turn;
+        }
+        if(FMath::Abs(P.Brace)>.001)
+        {
+            Left.At+=FVector(-.32*P.Brace,P.Brace,.27*P.Brace)*K.Scale;
+            Left.Turn=Z(.68*P.Brace)*Left.Turn;
         }
         if(P.Coil>0.)
         {

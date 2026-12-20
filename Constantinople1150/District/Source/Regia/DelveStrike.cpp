@@ -107,6 +107,7 @@ void FDelve::Contact()
     const bool MagicHit=!Ticks&&Price>0&&H.Mana>=Price;
     if(MagicHit){H.Mana-=Price;H.LastSpell=G.Clock;}
     const int32 Limit=Heavy?8:Point?(Finisher?3:1):Maul?1:Long||Pole?4:2;
+    V.Footwork.Contacts=FMath::Min(Limit,Targets.Num());
     for(int32 J=0;J<FMath::Min(Limit,Targets.Num());++J)
     {
         auto& E=Foes[Targets[J].Index];
@@ -118,8 +119,10 @@ void FDelve::Contact()
         const bool Lit=Ticks&&J==0;
         const FName Type=Lit||MagicHit?Item.Element:Item.Type;
         const float Added=Lit?Heat:MagicHit?Item.Magic*Tune.Power*.01f:0.f;
-        Hit(E,Type,Power+Added,S.Pierce,Stagger,(E.Body.Feet-H.Feet).GetSafeNormal2D(),
+        const bool Caught=Hit(E,Type,Power+Added,S.Pierce,Stagger,(E.Body.Feet-H.Feet).GetSafeNormal2D(),
             Counter||Finisher||Lit,Lit?EHit::Flare:Heavy?EHit::Heavy:EHit::Ordinary);
+        // A secondary shield cannot reverse an already landed cut.
+        if(J==0)V.Footwork.Deflected=Caught;
     }
     if(Ticks)
     {
@@ -396,11 +399,11 @@ void FDelve::Thaw(FDelveFoe& E,bool Cracked)
         F.Feet+FVector(0,0,E.Info.Height*.57f),0,F.Facing());
 }
 
-void FDelve::Hit(FDelveFoe& E,FName Type,float Raw,float Pierce,float Force,const FVector& Direction,
+bool FDelve::Hit(FDelveFoe& E,FName Type,float Raw,float Pierce,float Force,const FVector& Direction,
     bool Critical,EHit Source)
 {
     auto& F=E.Body;
-    if(F.HP<=0)return;
+    if(F.HP<=0)return false;
     auto& H=G.Fighters[0];
     const bool Dot=Source==EHit::Burn;
     const bool Held=E.Info.Frozen>0;
@@ -473,4 +476,5 @@ void FDelve::Hit(FDelveFoe& E,FName Type,float Raw,float Pierce,float Force,cons
         E.Info.Threat=NAME_None;E.Recovery=Split?.97f:.74f;
         Pulse(Brace?"break":"stagger",Type,0,E.Info.Id,Point,0,Direction);
     }
+    return Brace&&!Broken;
 }

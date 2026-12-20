@@ -27,6 +27,8 @@ The walking district uses original procedural architecture, animation, clothing,
 
 ## Residents, audio and type
 
+- The Bell Vault's [movement studies](MotionLab/README.md) use [CMU Graphics Lab Motion Capture Database](https://mocap.cs.cmu.edu/) data. NSF EIA-0196217 funded the database. We used the [BVH conversion mirrored by una-dinosauria](https://github.com/una-dinosauria/cmu-mocap/tree/09a07f54f3bbb58797325f009282d0b2048a2871) for reference poses in offline training. Regia ships six sets of fitted controls alongside the original character rig, weapons and choreography. The source trials are separate.
+
 - The [Mangana grove and public square](Docs/ManganaGrove.md) use original meshes, costumes, motions and procedural materials. [Grove effects](District/Tools/grove_sound.py) synthesize the door latch, footsteps, practice swords, breeze and vault ambience.
 - The two fictional speakers have [original English and Brazilian Portuguese dialogue](District/Tools/agora_voice.py). The 52 development clips were synthesized locally with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) and [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx), using bm_george, bm_fable, pm_santa and pm_alex. The recipe verifies the model and voice file digests. The build carries the mixed speech and animation timings. Voice models, inference software and comparison imagery stay outside the package.
 - [MakeHuman / MPFB](District/Art/PublicDomain/Body/source.json) core geometry, rig, weights and targets, and [skin texture sources](District/Art/PublicDomain/Body/Portraits.json) are CC0 assets. The accompanying [license text](District/Art/PublicDomain/Body/LICENSE.md) distinguishes the data from the upstream software. The walkers use new garments and poses.

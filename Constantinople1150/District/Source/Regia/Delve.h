@@ -151,7 +151,8 @@ private:
     void Arrows(float Dt);
     bool InFlight(FYardShot& Shot,const FVector& Next);
     enum class EHit : uint8 { Ordinary, Heavy, Shard, Splash, Burn, Flare };
-    void Hit(FDelveFoe& Enemy,FName Type,float Raw,float Pierce,float Force,const FVector& Direction,
+    // True only if a braced guard caught this blow and stayed intact.
+    bool Hit(FDelveFoe& Enemy,FName Type,float Raw,float Pierce,float Force,const FVector& Direction,
         bool Critical=false,EHit Source=EHit::Ordinary);
     void Thaw(FDelveFoe& Enemy,bool Cracked);
     void Hurt(FDelveFoe& Source,FName Type,float Damage,bool Heavy,bool Circle=false,

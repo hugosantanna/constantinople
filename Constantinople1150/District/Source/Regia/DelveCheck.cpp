@@ -1,5 +1,6 @@
 #include "Delve.h"
 #include "DelveGround.h"
+#include "DelveGesture.h"
 #include "DelveSound.h"
 #include "DelveTrail.h"
 #include "DelveSurface.h"
@@ -21,6 +22,50 @@ bool FDelve::Verify(FString& Report)
         if(!Good){Pass=false;Report+=TEXT("FAILED vault ")+What+TEXT("\n");}
     };
     Expect(YardCreatures::CheckKeeperGuard(Report),TEXT("the Keeper's bell meets and leaves a raised guard"));
+    // Run through every interval, including both duplicated end tangents.
+    // Use anatomical limits in resident units, independent of the trainer.
+    for(int32 Shape=0;Shape<DelveGesture::Count;++Shape)
+    {
+        const auto Move=static_cast<DelveGesture::EMove>(Shape);
+        bool Valid=true;
+        auto Prior=DelveGesture::Read(Move,-1.);
+        for(int32 I=0;I<=201;++I)
+        {
+            const auto S=DelveGesture::Read(Move,.01*I);
+            Valid&=FVector::Dist(Prior.Wrist,S.Wrist)<5.&&FVector::Dist(Prior.Hips,S.Hips)<2.&&
+                S.Wrist.Z>65.&&S.Wrist.Z<184.&&S.Wrist.Y>0.&&
+                FMath::Abs(S.Twist)<65.&&FMath::Abs(S.Pivot)<41.&&FMath::Abs(S.Lean)<40.&&
+                FMath::Abs(S.Tilt)<30.&&FMath::Abs(S.Shift)<14.&&FMath::Abs(S.Brace)<18.&&
+                S.Elbow>0.&&S.Elbow<83.;
+            Prior=S;
+        }
+        Expect(Valid,FString::Printf(TEXT("bound motion curve %d on every segment"),Shape));
+    }
+    for(float Heading:{-179.f,-154.f,154.f,179.f})
+    for(float Deadline:{.092f,.145f,.381f})
+    {
+        FDelveTurn Redirect;
+        bool Support=true,Up=false;
+        for(float Left=Deadline;Left>0.f;Left-=FixedStep)
+        {
+            const auto Previous=Redirect.Facing;
+            Redirect.Track(Heading,Left,FixedStep,true);
+            Support&=FMath::Abs(FMath::FindDeltaAngleDegrees(Redirect.Facing,Previous))<19.f&&
+                Redirect.Lift[0]*Redirect.Lift[1]==0.f;
+            Up|=Redirect.Lift[0]+Redirect.Lift[1]>2.f;
+        }
+        Expect(Support&&Up&&FMath::Abs(FMath::FindDeltaAngleDegrees(Redirect.Facing,Heading))<.01f,
+            TEXT("heel steps under the turn and the edge meets its deadline"));
+        const auto Held=Redirect;
+        Redirect.Track(0.f,0.f,0.f,false);
+        Expect(Held.Facing==Redirect.Facing&&Held.Step==Redirect.Step&&Held.Air==Redirect.Air&&
+            Held.Lift[0]==Redirect.Lift[0]&&Held.Lift[1]==Redirect.Lift[1],
+            TEXT("hit pause holds the entire pivot"));
+        Redirect.Track(-Heading,0.f,FixedStep,false);
+        Expect(Redirect.Air==INDEX_NONE&&Redirect.Lift[0]+Redirect.Lift[1]==0.f&&
+            Redirect.Waist==0.f&&FMath::Abs(FMath::FindDeltaAngleDegrees(Held.Facing,Redirect.Facing))<6.1f,
+            TEXT("crossing the angle seam in a dodge releases the planted heel"));
+    }
     {
         FCritterTransition Arm;
         FCritterPose Swing;
@@ -131,6 +176,27 @@ bool FDelve::Verify(FString& Report)
     Expect(V.Focus==1&&D.FocusPoint==D.Foes[0].Body.Feet,TEXT("hover keeps a distant spell target"));
     D.Foes[0].Body.HP=0;D.Aim();
     Expect(V.Focus==2,TEXT("hover releases a fallen target"));
+    Setup("sword");
+    D.Spawn("sentinel",-116,0,2);
+    StartCut(false);
+    Expect(!V.Footwork.Contacts&&!V.Footwork.Deflected&&Events("swing")==1,
+        TEXT("a missed swing carries through"));
+    for(int32 Guarded:{0,1})
+    {
+        Setup("sword");
+        D.Spawn("sentinel",122,14,2);
+        D.Spawn("sentinel",124,-14,2);
+        V.Focus=1;
+        D.Foes[Guarded].Body.Guarding=true;
+        StartCut(false);
+        Expect(V.Footwork.Contacts==2&&Events("guard")==1&&V.Footwork.Deflected==(Guarded==0),
+            TEXT("only the committed target can reflect a cut"));
+    }
+    Setup("axe");D.Spawn("sentinel",125,0,1);
+    D.Foes[0].Body.Guarding=true;
+    StartCut(true);
+    Expect(V.Footwork.Contacts==1&&!V.Footwork.Deflected&&Events("break")==1,
+        TEXT("the axe follows the shaft through a broken guard"));
     Setup("longsword");
     for(double Side:{-120.,0.,120.})D.Spawn("hound",109,Side,1);
     D.Spawn("hound",-115,0,1);D.Spawn("ferryman",317,0,1);

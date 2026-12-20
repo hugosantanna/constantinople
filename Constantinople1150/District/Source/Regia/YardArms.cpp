@@ -386,7 +386,10 @@ void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt)
         }
         if(!Start(Cast,Figure,Fighter))continue;
         auto* Body=Figure.Body.Get();
-        const FTransform Carrier(FRotator(0.,Fighter.Yaw-90.,0.),Fighter.Feet);
+        Figure.VaultPlayer=Side==0&&Game.Vault.IsValid();
+        Figure.Footwork=Figure.VaultPlayer?Game.Vault->Read().Footwork:FDelveStride{};
+        const double Facing=Figure.VaultPlayer?Figure.Footwork.Turn.Facing:Fighter.Yaw;
+        const FTransform Carrier(FRotator(0.,Facing-90.,0.),Fighter.Feet);
         Body->SetVisibility(true);
         Body->SetWorldTransform(Carrier);
         if(auto* Key=Figure.Fill.Get())
@@ -400,8 +403,6 @@ void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt)
         // Match reactions to the authoritative hit, including a successful
         // parry that has already replaced the attacker's action with stagger.
         const auto& Other=Game.Fighters[1-Side];
-        Figure.VaultPlayer=Side==0&&Game.Vault.IsValid();
-        Figure.Footwork=Figure.VaultPlayer?Game.Vault->Read().Footwork:FDelveStride{};
         Figure.Seek=Game.TestOnly&&!Game.Vault&&Dt<=0.f;
         if(Figure.Seek)Figure.CheckedGap=0.;
         Figure.Gap=FVector::Dist2D(Fighter.Feet,Other.Feet);

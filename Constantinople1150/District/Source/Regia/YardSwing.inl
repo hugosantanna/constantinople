@@ -1,0 +1,208 @@
+// End the first cut across the body. If another attack is actually held,
+// that is the next wind-up. Use the same release pose on either side of
+// the seam instead of snapping through the idle guard every 380 ms.
+static FStroke ReadyFor(int32 Number,bool Linked,bool Spear)
+{
+    FStroke S=Linked?Pair:Free;
+    if(Spear)
+    {
+        S.Grip=FVector(-19.,43.,Number==FDelveStride::Finish?138.:116.);
+        S.Bearing=-15.;S.Pitch=17.;S.Yaw=8.;S.Lean=7.;
+    }
+    else if(Number==FDelveStride::Reverse)
+    {
+        S.Grip=Linked?FVector(12.,48.,118.):FVector(4.,49.,115.);
+        S.Pitch=Linked?10.:17.;S.Bearing=Linked?52.:68.;
+        S.Yaw=-26.;S.Lean=12.;S.Swivel=54.;
+        S.Roll=Linked?-27.:-2.;S.RearSwivel=-31.;S.RearRoll=18.;
+        S.Hips=FVector(2.6,3.4,-8.5);
+    }
+    else if(Number==FDelveStride::Finish)
+    {
+        S.Grip=Linked?FVector(-22.,33.,136.):FVector(-35.,21.,143.);
+        S.Pitch=76.;S.Bearing=-32.;S.Yaw=15.;S.Lean=3.;S.Swivel=12.;
+        S.Hips=FVector(-2.8,-1.1,-7.2);
+    }
+    else
+    {
+        S.Grip=Linked?FVector(-19.,46.,125.):FVector(-32.,37.,119.);
+        S.Bearing=Linked?-54.:-23.;S.Pitch=42.;S.Yaw=6.;S.Lean=7.;
+    }
+    return S;
+}
+
+// Hermite arc with one shared tangent at the instant the edge meets
+// the target. Avoid easing to a dead stop on both sides of the hit.
+// A defender can reflect the blade only once the guard has resolved.
+static FStroke StrikeArc(const FStroke& Load,const FStroke& Contact,const FStroke& Follow,
+                         double Phase,double In,double Out,bool Blocked)
+{
+    const bool Depart=Phase>0.;
+    const double U=FMath::Clamp(Depart?Phase:1.+Phase,0.,1.);
+    FStroke S=Depart?Mix(Contact,Follow,Ease(U)):Mix(Load,Contact,Ease(U));
+    const double Tangent=(Depart?U*(1.-U)*(1.-U)*Out:U*U*(U-1.)*In)/(In+Out);
+    const double Carry=(Blocked&&Depart?.11:1.)*Tangent;
+    S.Grip+=(Follow.Grip-Load.Grip)*Carry;
+    S.Bearing+=(Follow.Bearing-Load.Bearing)*Carry;
+    S.Pitch+=(Follow.Pitch-Load.Pitch)*Carry;
+    S.Swivel+=(Follow.Swivel-Load.Swivel)*Carry;
+    return S;
+}
+
+// The solver above supplies the target height and reach. Keep that
+// bind and fit the neighbouring poses around it in the contact clock.
+static void VaultCuts(FActing& P,const FYardFigure& Figure,const FYardFighter& F,double Before,double After)
+{
+    const auto& Foot=Figure.Footwork;
+    if(!Figure.VaultPlayer||F.Menu||P.Launcher)return;
+    const bool Heavy=F.Action.Kind=="heavy";
+    const int32 Number=Foot.Beat;
+    if(Number<0||Number>FDelveStride::Heavy||(!Heavy&&F.Action.Kind!="light"))return;
+    const auto Id=F.Weapon();
+    const bool Linked=P.Linked,Spear=Id=="spear",Axe=Id=="axe",Mace=Id=="mace";
+    const bool Staff=Id=="staff"||Id=="froststaff";
+    const bool Finish=Number==FDelveStride::Finish,Reverse=Number==FDelveStride::Reverse;
+    const bool Drop=!Spear&&(Heavy||Finish);
+    const auto Shape=Spear?DelveGesture::Drive:Drop?DelveGesture::Drop:
+        Reverse?(Linked?DelveGesture::Across:DelveGesture::Back):
+        (Linked?DelveGesture::Sweep:DelveGesture::Cut);
+    const bool Low=Figure.OpposingCreature=="hound";
+    const auto& A=F.Action;
+    const double Phase=Before+After;
+    const double Mass=Heavy?1.:Finish?.95:Mace?.88:Axe?.81:Linked?.74:.62;
+    // The mace needs time to load. The point leaves the rear hip late.
+    const double Gather=Spear?.458:Heavy?.591:Finish?.469:Mace?.412:Axe?.387:.34;
+    const double Set=Heavy?.436:Finish?.407:Mace?.33:Spear?.24:.373;
+    const double Cut=FMath::Clamp((Before-Gather)/(1.-Gather),0.,1.);
+    const double Tail=FMath::Clamp(After/Set,0.,1.);
+    const double EaseIn=Ramp(Before,0.,Gather);
+    const double EaseOut=Ramp(After,Set,1.);
+    const double Weight=EaseIn*(1.-EaseOut);
+    const double Aligned=Before<Gather?.45*Before/Gather:After<=0.?.45+.55*Cut:
+        After<Set?1.+.32*Tail:1.32+.68*(After-Set)/(1.-Set);
+    const auto Body=DelveGesture::Read(Shape,Aligned);
+    const auto Wind=DelveGesture::Read(Shape,.45);
+    const auto Exit=DelveGesture::Read(Shape,1.32);
+    const auto Home=Linked?Pair:Free;
+    auto& S=P.Stroke;
+    FActing At=P;
+    At.Stroke=Spear?Sample(Thrust,.32):Linked?(Heavy?Sample(Hammer,.6):Sample(Sweep,.32)):
+        (Heavy?Sample(Hard,.6):Sample(Quick,.32));
+    if(Low&&Figure.Gap>0.&&!Figure.HasGuard)
+        LowCut(At,Figure,F,Heavy,1.,0.);
+    else Brush(At,Figure,F,Heavy,1.,0.);
+    auto Bind=At.Stroke;
+    if(!Spear&&!Drop)
+    {
+        Bind.Bearing+=Linked?8.:4.;
+        Bind.Grip.X+=1.9;
+    }
+    FStroke Load=Home,Follow=Home;
+    if(Spear)
+    {
+        const double Height=Finish?20.:Reverse?-11.:0.;
+        Load=Sample(Thrust,.192);
+        Load.Grip=FVector(-26.,Heavy?34.:41.,114.+Height);
+        Load.Pitch=Heavy?2.:7.-Height*.29;Load.Bearing=Reverse?-4.:-10.;
+        Follow=Bind;
+        Follow.Grip+=FVector(-4.,-8.,Low?-5.:Reverse?6.:-3.);
+        Follow.Bearing+=Reverse?-6.:4.;
+    }
+    else if(Drop)
+    {
+        Load=Linked?Sample(Hammer,.435):Sample(Hard,.404);
+        Load.Grip+=FVector(Linked?-2.:Axe?4.:-5.,-5.,-1.);
+        Load.Pitch=Mace?118.:Linked?105.:110.;
+        Load.Bearing=Finish?-19.:Axe?-32.:Linked?-42.:-12.;
+        Follow=Linked?Sample(Hammer,.766):Sample(Hard,.745);
+        Follow.Grip=FVector(Linked?16.:Axe?-4.:-14.,Linked?56.:53.,Low?82.:88.);
+        Follow.Pitch=Linked?-29.:Axe?-34.:Mace?-42.:-38.;
+        Follow.Bearing=Linked?15.:Axe?43.:22.;
+        Follow.Roll=Linked?-29.:Mace?1.:-6.;
+    }
+    else
+    {
+        const double Width=Staff?83.:Linked?89.:Axe?76.:Mace?66.:91.;
+        Load=Linked?Sample(Sweep,.146):Sample(Quick,.142);
+        Load.Grip=Linked?FVector(-31.,37.,133.):FVector(-46.,17.,Mace?147.:137.);
+        Load.Bearing=-Width;Load.Pitch=Staff?23.:Axe?53.:Mace?66.:29.;
+        Follow=Linked?Sample(Sweep,.423):Sample(Quick,.417);
+        Follow.Grip=Linked?FVector(21.,51.,104.):FVector(13.,48.,Low?96.:106.);
+        Follow.Pitch=Staff?-7.:Axe?-23.:Mace?-18.:-9.;
+        Follow.Bearing=Width-4.;
+        if(Reverse)
+        {
+            const FStroke Right=Load;
+            Load=ReadyFor(Number,Linked,false);
+            Load.Grip=Linked?FVector(15.,48.,125.):FVector(8.,46.,122.);
+            Load.Bearing=Width-7.;Load.Pitch=Linked?9.:13.;
+            Follow=Right;
+            Follow.Grip=Linked?FVector(-30.,40.,138.):FVector(-43.,26.,143.);
+            Follow.Bearing=-Width+8.;Follow.Pitch=Linked?34.:47.;
+            Follow.Swivel=19.;
+        }
+    }
+    // Preserve recorded hand travel without forcing a second hand off a
+    // rigid shaft. The arm IK below enforces the actual reach interval.
+    const double GripWeight=Spear?.14:Drop?.22:Linked?.31:.36;
+    Load.Grip+=(Wind.Wrist-Load.Grip)*GripWeight;
+    Follow.Grip+=(Exit.Wrist-Follow.Grip)*GripWeight;
+    if(!Spear&&Linked)
+    {
+        Load.Grip.Y=FMath::Max(Load.Grip.Y,Drop?25.:36.);
+        Follow.Grip.Y=FMath::Max(Follow.Grip.Y,40.);
+    }
+    if(Foot.Contacts>0&&!Spear)
+    {
+        const double Drag=Foot.Contacts>1?.05:Mace?.27:Axe?.22:.10;
+        Follow=Mix(Follow,Bind,Drag);
+    }
+    if(Foot.Deflected)
+    {
+        Follow=Bind;
+        Follow.Grip+=FVector(Reverse?4.:-5.,-18.,10.);
+        Follow.Pitch+=Spear?10.:32.;
+        Follow.Bearing+=Spear?-5.:Reverse?17.:-19.;
+    }
+    const auto Travel=StrikeArc(Load,Bind,Follow,After>0.?Tail:Cut-1.,
+        A.Contact*(1.-Gather),(A.Duration-A.Contact)*Set,Foot.Deflected);
+    auto From=Home,To=Home;
+    if(!A.Fired&&Foot.Blend>0.f)From=Mix(From,ReadyFor(Number,Linked,Spear),Foot.Blend);
+    if(Foot.Prepare>=0&&A.Fired)
+        To=Mix(To,ReadyFor(Foot.Prepare,Linked,Spear),Foot.Blend);
+    // Match the relaxed hand (including breath) on the unlinked ends.
+    const double Link=Foot.Blend;
+    if(Before<Gather)From=Mix(From,S,(1.-Link)*(1.-Ramp(Before,0.,.18)));
+    if(After>Set)To=Mix(To,S,(1.-Link)*Ramp(After,.81,1.));
+    S=Mix(Mix(From,Travel,EaseIn),To,EaseOut);
+    const double LoadLeg=Beat(Phase,.0,.29,.47,.86);
+    const double Drive=Beat(Phase,.38,.93,1.1,1.78);
+    const double Carry=Beat(Phase,.88,1.21,1.34,1.87);
+    const double Spring=Beat(Phase,1.26,1.70,1.75,2.);
+    const double Check=Foot.Deflected?Beat(After,.0,.19,.24,.76):0.;
+    const double Point=Spear?1.:0.;
+    const double Side=Reverse?-1.:1.;
+    const double Cross=Drop?.56:Spear?.29:1.;
+    const double Depth=(Low?2.4:0.)+1.6*Mass;
+    FVector WeightShift=Body.Hips;
+    WeightShift.X=Cross*(WeightShift.X+.31*Body.Shift)+Side*(-2.1*LoadLeg+3.6*Carry);
+    WeightShift.Y+=-(2.4+2.9*Mass)*LoadLeg+(4.4+1.5*Mass+2.1*Point)*Drive+2.1*Carry-4.6*Check;
+    WeightShift.Z-=Mass*(4.1*LoadLeg+2.2*Drive+5.8*Carry)+Depth*Drive-1.4*Spring;
+    S.Hips+=(WeightShift-S.Hips)*Weight;
+    // The pelvis leads, the ribs continue across the bind and the wrist
+    // recoils on a shield. Keep the head looking at the chosen enemy.
+    const double Twist=Drop?Body.Twist*.65+22.*LoadLeg-16.*Drive-24.*Carry:
+        Spear?Body.Twist*.48+19.*LoadLeg-19.*Drive-7.*Carry:
+        Body.Twist*.98+Side*(5.*LoadLeg-6.*Carry);
+    const double Lean=FMath::Clamp(Body.Lean*(Drop?.68:.32)+4.-5.*LoadLeg+
+        (Low?10.:5.)*Drive+4.4*Carry+5.*Point*Drive-8.*Check,-6.,29.);
+    S.Yaw+=(Twist+Side*9.*Check-S.Yaw)*Weight;
+    S.Lean+=(Lean-S.Lean)*Weight;
+    const double Hip=Body.Pivot*.86+Side*(4.*LoadLeg-9.*Drive-3.*Carry);
+    P.Pivot=FMath::Lerp(P.Pivot,Hip-.34*S.Yaw,Weight);
+    P.Tilt=FMath::Lerp(P.Tilt,.48*Body.Tilt+Side*(4.8*LoadLeg-5.6*Carry+3.2*Check),Weight);
+    P.Brace=FMath::Clamp((Body.Brace*.64+6.*LoadLeg-4.*Carry)*Weight,-12.,11.);
+    P.Shoulder=FMath::Clamp((Body.Elbow-28.)*.26,-5.,8.)*Weight;
+    S.Swivel+=FMath::Clamp((Body.Elbow-29.)*.48,-12.,14.)*Weight*(1.-Drive);
+    if(!Spear&&Linked&&Staff)S.Grip.Y+=2.6*(LoadLeg+Carry);
+}
