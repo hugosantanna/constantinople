@@ -153,9 +153,17 @@ class IllustrateTest(unittest.TestCase):
         with patch.object(Path, "lstat", lstat):
             self.fails("links")
         with patch.object(api, "LIMIT", 30):
-            self.fails("oversized")
+            self.fails("oversized.*omit --png")
         self.data["size"] = [512, 512]
         self.fails("viewport")
+
+    def test_book_budget_is_distinct_from_file_limit(self):
+        size = self.file.stat().st_size
+        with self.assertRaisesRegex(ValueError, "oversized review file"):
+            api.local(self.file, size - 1, remaining=0)
+        with self.assertRaisesRegex(ValueError, "64 MiB.*WebP"):
+            api.local(self.file, size, remaining=size - 1)
+        self.assertEqual(api.local(self.file, size, remaining=size), WEBP)
 
     def test_manual_and_invalid_styles(self):
         self.route()
