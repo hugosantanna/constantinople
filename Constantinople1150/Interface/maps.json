@@ -1,0 +1,145 @@
+{
+  "district_only_shots": [
+    "TestArchive",
+    "TestChapter",
+    "TestGalata",
+    "TheBell",
+    "Valley"
+  ],
+  "district_only_routes": [
+    "GalataChain",
+    "GalataShow"
+  ],
+  "district_only_ids": [
+    "campaign-unlocked",
+    "pause-chapter-key-guide",
+    "pause-chapter",
+    "pause-return-chapter",
+    "pause-quit-chapter"
+  ],
+  "hill_only_shots": [
+    "Steps-first-hill"
+  ],
+  "hill_only_routes": [
+    "TrackViews"
+  ],
+  "hill_only_ids": [
+    "city-first-hill-plan",
+    "city-west-track",
+    "city-hill-bookmark",
+    "city-mangana-grove",
+    "city-hill-minimap",
+    "city-hill-restore",
+    "knot-first-hill-ledger",
+    "knot-first-hill-street",
+    "pause-key-guide-pad",
+    "pause-yard-pad",
+    "pause-return-yard-confirm",
+    "pause-quit-yard-cancel",
+    "city-track-bend-plan"
+  ],
+  "district_only_journeys": [
+    "leons-trial",
+    "valley-bells",
+    "names-below",
+    "galata-harbour"
+  ],
+  "hill_only_journeys": [
+    "first-hill-trial",
+    "first-hill-walk"
+  ],
+  "hill_overrides": {
+    "city-first-steps": {
+      "title": "The first street controls",
+      "pt": "Primeiros controles na rua",
+      "open": "Run TestInterface on First Hill for the opening street controls. Returning visitors normally start at the Mangana pier."
+    },
+    "city-quest-map": {
+      "title": "The well on First Hill",
+      "pt": "O poço na Primeira Colina",
+      "open": "Press M or View before taking the Blue Knot quest. On this map G visits the Hippodrome and Y visits the grove.",
+      "check": "The well row and its pin share a gold seal. The quest card shows 0, Enter and A and leaves both shortcuts visible."
+    },
+    "city-well-minimap": {
+      "check": "On the north-up neighbourhood map the well badge clears the visitor arrow and compass. Turn in place to check the bearing."
+    },
+    "city-evening-map": {
+      "check": "The well remains selected after dark. Its guidance fits beside the compass and explains when the witnesses return."
+    },
+    "arrival-remembered": {
+      "open": "Use -Arrival with a saved First Hill character and press Space aboard the skiff."
+    },
+    "arrival-returning": {
+      "open": "Replay with -Arrival on a saved First Hill profile, then press Space and Enter."
+    },
+    "arrival-keep-pad": {
+      "open": "Replay a saved First Hill character with -Arrival. Advance to the register and browse a different calling with the D-pad."
+    },
+    "knot-note": {
+      "open": "Press J or Tab after landing in First Hill and before talking at the well. A controller can use RB with View or L3."
+    },
+    "knot-evidence": {
+      "open": "On First Hill open the local case with Tab or J, then press Enter to follow the thread."
+    },
+    "knot-map": {
+      "open": "Accept the note, close the case with J or Tab and press M. Press 0 or confirm the selected well with Enter.",
+      "check": "The well row and pin share the seal on the First Hill plan. The card clears the visitor arrow and both landmark controls."
+    },
+    "knot-offer-marker": {
+      "open": "Before opening J or Tab, use M then 0 to visit the well. Walk up to Anna in daylight."
+    },
+    "knot-verdict": {
+      "open": "After showing Leon’s seal, leave the conversation with Esc and open the case with J or Tab."
+    },
+    "knot-outcome": {
+      "check": "All five steps are marked and the seal matches the reward. Closing the local verdict leaves the First Hill street clear of chapter travel prompts."
+    },
+    "trade-bakery-map": {
+      "check": "The gold seal identifies row 3 and the bakery pin. The quest card offers Enter and A while Y and G stay visible on the plan."
+    },
+    "trade-price-strip": {
+      "open": "Use the First Hill package with PackagedTest.ps1 -Folder $windows -Route BreadTrade -ShowUI and inspect Prompt."
+    },
+    "trade-no-coins-strip": {
+      "open": "Use the First Hill package with PackagedTest.ps1 -Folder $windows -Route BreadTrade -ShowUI through NoCoins."
+    },
+    "trade-push": {
+      "open": "Face a sack beside the stall. For the Push stop use the First Hill package with PackagedTest.ps1 -Folder $windows -Route QuayTrade -ShowUI."
+    },
+    "trade-neighbour": {
+      "open": "Run Yard.ps1 -Windows $windows -FirstHill -Shot Well -Frames 150 with the First Hill package. The walk greets Anna beside the tree."
+    },
+    "trade-reliquary": {
+      "open": "Face the cross from the front of the sanctuary. For Approach use the First Hill package with PackagedTest.ps1 -Folder $windows -Route RelicStudy -ShowUI."
+    },
+    "trade-discovery": {
+      "check": "The correct First Hill title fades into the neighbourhood strip. Revisiting the same area skips its introduction."
+    },
+    "trade-view-save": {
+      "open": "Press F5 on clear ground in First Hill, or inspect Save0 on the Bookmarks route.",
+      "check": "The notice offers F9. The First Hill save stays separate from the Hagia Sophia view."
+    },
+    "trade-view-return": {
+      "open": "In First Hill save with F5, move away and press F9. The Bookmarks route shows Restore0.",
+      "check": "The view returns to the First Hill position, heading and time of day. The other district’s bookmark stays unchanged."
+    },
+    "trade-flight": {
+      "open": "Close the map before pressing G to fly. With the map open G visits the Hippodrome. Space and Ctrl change height, C toggles collision and N pauses people."
+    },
+    "trade-flight-land": {
+      "open": "Press M then B for the landing. Once the map closes press G, fly over open water within the First Hill perimeter and press T."
+    },
+    "trade-photo": {
+      "check": "The notice identifies the Views folder. For a saved shot the paired text file includes level=FirstHill."
+    },
+    "trade-settings-reset": {
+      "open": "On a disposable First Hill profile, press O then R to reset this map’s settings."
+    },
+    "trade-light-save": {
+      "open": "In First Hill’s F3 panel select a spare slot with 1, 2 or 3. Press K, change a slider and press J to reload this map’s preset."
+    },
+    "pause-key-guide": {
+      "check": "The keyboard column highlights the city map and local journal shortcuts. On narrow screens the two tables leave room for Back and the stick labels."
+    }
+  }
+}

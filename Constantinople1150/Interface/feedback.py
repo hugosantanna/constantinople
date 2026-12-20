@@ -75,13 +75,22 @@ def index(rows):
     return result
 
 
-def catalogue(root):
+def catalogue(root, level="HagiaSophia"):
     rows = []
     for path in sorted((root / "Screens").glob("*.json")):
         records = read(path, "local screen catalogue")
         require(isinstance(records, list), "Invalid local catalogue")
         rows.extend(records)
     require(rows, "Place feedback.py beside the local Screens directory")
+    if (root / "maps.json").is_file():
+        from map_scope import select
+        try:
+            rows, _ = select(read(root / "maps.json", "map rules"), level, rows, [],
+                             read(root / "stops.json", "route stops"))
+        except (ValueError, TypeError, KeyError, AttributeError):
+            raise Invalid("Check local map rules and route stops") from None
+    else:
+        require(level == "HagiaSophia", "Choose a checkout that supports First Hill")
     result = index(rows)
     for row in result.values():
         files = row.get("sources")
@@ -103,13 +112,14 @@ def region(note, error):
     return x, y, w, h
 
 
-def reports(exports):
+def reports(exports, level="HagiaSophia"):
     for number, data in enumerate(exports, 1):
         label = f"notes input {number}"
         require(isinstance(data, dict) and data.get("project") == "Regia"
                 and type(data.get("schema")) is int and data["schema"] == 1
                 and isinstance(data.get("notes"), list) and len(data["notes"]) <= 5000,
                 f"Invalid Regia v1 export in {label}")
+        require(data.get("level", "HagiaSophia") == level, f"Map mismatch in {label}")
         for i, n in enumerate(data["notes"], 1):
             error = f"Invalid {label}, entry {i}"
             require(isinstance(n, dict) and matches(ID, n.get("id")) and matches(ID, n.get("variant"))
@@ -177,7 +187,9 @@ def consolidate(review, exports, local):
     require(isinstance(variants, dict) and all(matches(ID, v) for v in variants), "Invalid review variants")
     groups, votes = defaultdict(set), defaultdict(set)
     total = 0
-    for key, report in reports(exports):
+    level = review["system"].get("level", "HagiaSophia")
+    require(level in ("HagiaSophia", "FirstHill"), "Invalid map in review")
+    for key, report in reports(exports, level):
         total += 1
         groups[key].add(report)
         votes[key[:-1]].add(report[1])  # Viewer identity includes PNG, excludes commit.
@@ -206,7 +218,7 @@ def consolidate(review, exports, local):
     unique_count = sum(map(len, groups.values()))
     summary = dict(reports=total, unique=unique_count, duplicates=total-unique_count, conflicts=len(conflicts),
                    **{k: counts[k] for k in ("current", "stale", "missing", "unknown")})
-    return dict(schema=1, project="Regia", summary=summary, worklist=worklist)
+    return dict(schema=1, project="Regia", level=level, summary=summary, worklist=worklist)
 
 
 def show(data):
@@ -236,7 +248,9 @@ def main(argv=None, *, root=Path(__file__).resolve().parent):
     args = parser.parse_args(argv)
     try:
         exports = (read(p, f"notes input {i}", 12) for i, p in enumerate(args.notes, 1))
-        result = consolidate(read(args.review, "review"), exports, catalogue(root))
+        review = read(args.review, "review")
+        require(isinstance(review, dict) and isinstance(review.get("system"), dict), "Expected a Regia review")
+        result = consolidate(review, exports, catalogue(root, review["system"].get("level", "HagiaSophia")))
     except (Invalid, OSError) as exc:
         print(str(exc) if isinstance(exc, Invalid) else "Cannot access local catalogue", file=sys.stderr)
         return 2

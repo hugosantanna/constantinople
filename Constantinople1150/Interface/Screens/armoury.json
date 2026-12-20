@@ -36,7 +36,7 @@
     "pt": "Filtros e páginas do inventário",
     "purpose": "Narrow the list by category and browse the available pages.",
     "open": "B, 1, click Armour, then the next page arrow.",
-    "check": "The active category is gold and the visible item range agrees with the paging arrows.",
+    "check": "A diamond underlines the active category. The visible item range agrees with the paging arrows.",
     "sources": [
       "YardMenuDraw.cpp",
       "YardMenu.cpp",

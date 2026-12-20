@@ -41,7 +41,13 @@ const repo = "https://github.com/hugosantanna/constantinople";
 const v = {page:"screens", area:"all", filter:"all", a:"regia", b:other("regia"), lang:"en", mode:"grid", compare:"single", cut:50,
     query:"", id:null, visible:rows, zoom:false, slot:"all", angle:0};
 const angles=r=>r.piece?[0,90,180,270]:[0];
-const key = "regia.interface.review.v1";
+const hill=system.level==="FirstHill";
+const level=hill ? "FirstHill" : "HagiaSophia";
+const place=hill ? "First Hill" : "Full city";
+const mapOption=hill ? "first-hill" : "district";
+const key = "regia.interface.review.v1"+(hill?".first-hill":"");
+$("mapName").textContent="Regia · "+place;
+document.title=place+" · "+document.title;
 const local = {ok:true};
 const validNote = n => n && byId.has(n.id) && variantNames.includes(n.variant) && langs.includes(n.lang)
     && ["","good","issue"].includes(n.vote) && typeof n.note === "string" && n.note.length <= 5000
@@ -161,7 +167,7 @@ function renderCards(){
             `<button data-slot="${esc(id)}">${esc(name)}</button>`).join("");
         picked("slots","slot",v.slot);
     }
-    $("eyebrow").textContent=`${variants[v.a].title}  ·  ${v.lang==="en"?"English":"Português"}  ·  ${captured} of ${group.length} captured`;
+    $("eyebrow").textContent=`${place}  ·  ${variants[v.a].title}  ·  ${v.lang==="en"?"English":"Português"}  ·  ${captured} of ${group.length} captured`;
     $("title").textContent=v.query ? "Search results" : v.area==="all" ? "Interface atlas" : family(v.area);
     $("description").textContent=v.query ? `${items.length} matching screens` : v.area==="all" ?
         "Explore the Unreal interface, compare designs and leave notes on individual screens." : byArea[v.area].detail;
@@ -250,7 +256,7 @@ for(const file of ["grove_map.py","campaign_guide.py"])
 const recipes = r => r.sources.includes("Guide.cpp") ? guideRecipes : [];
 function replay(n,r){
     const shape=size[0]===1600 && size[1]===900 ? "" : " --size "+size.join(" ");
-    const options=`--windows $windows --variant ${n.variant} --lang ${n.lang}`;
+    const options=`--windows $windows --map ${mapOption} --variant ${n.variant} --lang ${n.lang}`;
     return r.stop ? `python -B atlas.py walk ${options} --route ${r.stop.route}` :
         r.shot ? `python -B atlas.py capture ${options} --screen ${r.id}${shape}` : "";
 }
@@ -263,7 +269,7 @@ function handoff(n,r){
     const location = r.stop ? r.stop.route+" · "+r.stop[n.lang] : r.shot ? r.shot+" · "+(r.frame+angle/15) : "";
     const generated=recipes(r);
     return [`${r.title} · ${r.id} · ${variants[n.variant].title} (${n.variant}) · ${n.lang}`,
-        build, capture, [location,exact ? size.join(" × ") : ""].filter(Boolean).join(" · "),
+        place+" · "+build, capture, [location,exact ? size.join(" × ") : ""].filter(Boolean).join(" · "),
         n.region ? ReviewRegion.describe(n.region,exact?size:null) : "",
         r.piece ? `${r.piece.slot_title} · ${angle}° from the item's starting angle` : "",
         `Open with ${r.open}`,`Check ${r.check}`,setup(r),
@@ -601,10 +607,10 @@ function renderNotes(){
     if($("backToScreens"))$("backToScreens").onclick=()=>location.hash="screens";
     $("upload").onclick=()=>$("import").click();
     $("export").onclick=()=>{
-        const payload={schema:1,project:"Regia",exported:new Date().toISOString(),notes:entries};
+        const payload={schema:1,project:"Regia",level,exported:new Date().toISOString(),notes:entries};
         const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}));
         const a=document.createElement("a");a.href=url;
-        a.download="Regia-Review-"+new Date().toISOString().slice(0,10)+".json";
+        a.download="Regia-"+level+"-Review-"+new Date().toISOString().slice(0,10)+".json";
         a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
     };
 }
@@ -622,6 +628,7 @@ $("import").onchange=async e=>{
     try{
         if(file.size>12*1024*1024)throw new Error("Review file is too large.");
         const data=JSON.parse(await file.text());
+        if((data.level===undefined?"HagiaSophia":data.level)!==level)throw new Error("Choose review notes for "+place+".");
         if(data.schema!==1 || data.project!=="Regia" || !Array.isArray(data.notes) ||
            data.notes.length>5000 || !data.notes.every(validNote))throw new Error("Choose a Regia review made with these screen and variant IDs.");
         let added=0;

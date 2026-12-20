@@ -16,6 +16,7 @@ import zlib
 
 import atlas
 import catalogue as cat
+import map_scope
 import publish
 import rehearsal as rec
 
@@ -47,6 +48,52 @@ def png(value, width=1600, height=900):
 
 
 class CatalogueTests(unittest.TestCase):
+    def test_two_maps_have_complete_and_disjoint_story_routes(self):
+        template, rows, _ = cat.catalogue()
+        policy = cat.read(cat.HERE / "maps.json")
+        books = {}
+        for label in ("district", "first-hill"):
+            system = deepcopy(template)
+            cards = map_scope.apply(system, rows, policy, map_scope.choose(label))
+            books[label] = {r["id"]: r for r in cards}
+            hill = label == "first-hill"
+            self.assertEqual(system["shots"]["TestCampaign"], 1890 if hill else 5400)
+            self.assertEqual("GalataShow" in system["walks"], not hill)
+            self.assertEqual("TrackViews" in system["walks"], hill)
+            self.assertEqual("Steps-first-hill" in system["shots"], hill)
+            self.assertEqual("campaign-unlocked" in books[label], not hill)
+            self.assertEqual("knot-first-hill-ledger" in books[label], hill)
+            self.assertEqual(sum(r["area"] == "options" for r in cards), 15)
+            self.assertEqual({r["shot"] for r in cards if r["shot"]}, set(system["shots"]))
+            for job in cat.plan(system, cards):
+                self.assertLess(max(job["samples"]), job["frames"])
+        self.assertEqual(set().union(*books.values()), {r["id"] for r in rows})
+        self.assertNotEqual(books["district"]["city-quest-map"]["check"],
+                            books["first-hill"]["city-quest-map"]["check"])
+
+    def test_invalid_map_directives(self):
+        system, rows, _ = cat.catalogue()
+        policy = cat.read(cat.HERE / "maps.json")
+        for key, bad in (("hill_only_ids", ["missing-card"]), ("hill_only_routes", ["GalataShow"]),
+                         ("hill_only_journeys", []), ("hill_only_shots", ["TestPause"]),
+                         ("hill_overrides", {"city-quest-map": {"sources": ["Test.cpp"]}})):
+            with self.subTest(field=key), self.assertRaises(ValueError):
+                for level in map_scope.NAMES:
+                    map_scope.apply(deepcopy(system), rows, dict(policy, **{key: bad}), level)
+
+    def test_native_map_confirmation_is_exact(self):
+        echo = "UI map v1 FirstHill"
+        self.assertEqual(map_scope.match({}, []), "HagiaSophia")
+        stamp = dict(level="FirstHill")
+        self.assertEqual(map_scope.match(stamp, ["PASS", echo]), "FirstHill")
+        for lines in ([], [echo, echo], [echo, "UI map"], ["UI map v1 HagiaSophia"],
+                      [echo.lower()], [echo + " "], ["UI map v2 FirstHill"]):
+            with self.subTest(lines=lines), self.assertRaises(ValueError):
+                map_scope.match(stamp, lines)
+        for level in (None, "hill", [], 1):
+            with self.assertRaises(ValueError):
+                map_scope.choose(None, dict(level=level))
+
     def test_checkout_catalogue_and_native_defaults(self):
         system, rows, variants = cat.catalogue()
         self.assertEqual(list(variants)[0], "regia")
@@ -173,10 +220,14 @@ class AtlasFixture(unittest.TestCase):
                      dict(SCREEN, id="city-flight", area="city", shot=None, frame=None, stop=STOP),
                      dict(SCREEN, id="city-manual", area="city", shot=None, frame=None)]
         self.stamp = dict(stamp="verified", git_commit=REV, shipping_sha256=BINARY, executable_sha256=BINARY)
+        empty = {name + "_only_" + field: [] for field in ("ids", "shots", "routes", "journeys")
+                 for name in ("district", "hill")}
+        cat.save(self.root / "maps.json", dict(empty, hill_overrides={}))
 
     def cli(self, *args, ok=True):
         out, err = StringIO(), StringIO()
-        with patch.object(atlas, "catalogue", return_value=(SYSTEM, deepcopy(self.rows), self.styles)), \
+        system = dict(deepcopy(SYSTEM), journeys=[])
+        with patch.object(atlas, "catalogue", return_value=(system, deepcopy(self.rows), self.styles)), \
              patch.object(atlas, "HERE", self.root), \
              patch.multiple(publish, WORK=self.work, TAKES=self.library, DISTRICT=self.root / "District"), \
              redirect_stdout(out), redirect_stderr(err):
@@ -312,6 +363,8 @@ class CommandTests(AtlasFixture):
                 self.assertEqual("-Portuguese" in args, lang == "pt-BR")
 
     def test_select_only_requested_scenes_before_dispatch(self):
+        (self.root / "dummy").mkdir()
+        cat.save(self.root / "dummy/RegiaBuild.json", self.stamp)
         windows = ["--windows", str(self.root / "dummy")]
         with patch.object(rec, "capture") as capture, patch.object(rec, "walk") as walk:
             self.cli("capture", *windows, "--variant", "unknown", ok=False)
@@ -325,6 +378,11 @@ class CommandTests(AtlasFixture):
             self.cli("walk", *windows, "--route", "Flight", "--lang", "en", "pt-BR")
             self.assertEqual([(call.args[2], call.args[0]) for call in walk.call_args_list],
                              [(lang, [dict(route="Flight", samples=[STOP[lang]])]) for lang in cat.LANGS])
+            cat.save(self.root / "dummy/RegiaBuild.json", dict(self.stamp, level="FirstHill"))
+            self.cli("capture", *windows, "--screen", "city-pause", "--map", "district", ok=False)
+            self.assertEqual(capture.call_count, 1)
+            self.cli("capture", *windows, "--screen", "city-pause")
+            self.assertEqual(capture.call_args.args[1].level, "FirstHill")
 
     def test_duplicate_json_and_path_escapes(self):
         path = self.root / "note.json"
@@ -340,6 +398,28 @@ class CommandTests(AtlasFixture):
 
 
 class EvidenceTests(AtlasFixture):
+    def test_package_map_excludes_a_matching_frame_from_the_other_city(self):
+        path, result, run = self.yard_run()
+        run["build"]["level"] = "FirstHill"
+        cat.save(path, run)
+        with self.assertRaisesRegex(ValueError, "native map"):
+            self.record()
+        with result.open("a", encoding="utf-8") as stream:
+            stream.write("UI map v1 FirstHill\n")
+        run["evidence"]["result_sha256"] = cat.digest(result)
+        cat.save(path, run)
+        with self.assertRaisesRegex(ValueError, "captured map"):
+            self.record(level="HagiaSophia")
+        self.assertEqual(self.record(level="FirstHill"), 2)
+        self.assertFalse(rec.collect(SYSTEM, self.styles, [self.library], SIZE))
+        self.assertEqual(len(rec.collect(dict(SYSTEM, level="FirstHill"), self.styles, [self.library], SIZE)), 2)
+
+    def test_inspection_cannot_swap_package_between_walks(self):
+        base, result, run = self.walk_run()
+        with self.assertRaises(ValueError):
+            rec.inspect_walk(base, "walk-en", dict(route="Flight", samples=[STOP["en"]]),
+                             self.style, "en", expected=dict(self.stamp, level="FirstHill"))
+
     def test_resume_skips_only_complete_verified_samples(self):
         self.yard_run()
         self.record()

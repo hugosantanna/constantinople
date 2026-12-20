@@ -55,8 +55,17 @@ def main():
         if args.media:
             assets = {item["file"]: data["size"] for row in data["rows"] for item in row["views"].values()}
             assets.update({item["file"]: [item["width"], item["height"]] for item in data["art"]["pages"]})
-            for i in range(0, len(assets), 6):
-                group = list(assets.items())[i:i+6]
+            # The 3072 x 3552 reading sheets expand to 42 MiB each. Limit
+            # concurrent decoded pixels when the editor is also importing.
+            pending = list(assets.items())
+            while pending:
+                group, pixels = [], 0
+                while pending and len(group) < 6:
+                    w, h = pending[-1][1]
+                    if group and pixels + w*h > 12_000_000:
+                        break
+                    pixels += w*h
+                    group.append(pending.pop())
                 broken = page.evaluate("""async files=>Promise.all(files.map(async ([file,[w,h]])=>{
                     const image=new Image();
                     image.src=file;
@@ -148,12 +157,19 @@ def main():
         pending.value.save_as(saved)
         doc = json.loads(saved.read_text("utf-8"))
         check(doc["notes"][0]["vote"]=="issue" and doc["notes"][0]["id"]==args.screen,"Invalid export")
+        level = data["system"].get("level", "HagiaSophia")
+        check(doc.get("level") == level, "Lost the map on export")
         if marked:
             box = doc["notes"][0]["region"]
             check(set(box)==set("xywh") and all(abs(box[k]-v)<.02 for k,v in zip("xywh",(.25,.25,.5,.5))),
                   "The region moved or is relative to the viewer")
         page.once("dialog", lambda dialog:dialog.accept())
         page.click("[data-delete]")
+        other_map = "FirstHill" if level == "HagiaSophia" else "HagiaSophia"
+        page.set_input_files("#import", {"name":"wrong.json", "mimeType":"application/json",
+                                           "buffer":json.dumps(dict(doc, level=other_map)).encode()})
+        page.wait_for_function("()=>document.getElementById('notice').textContent.includes('Choose review notes for')")
+        check(not page.locator(".note").count(), "Imported a review from another map")
         if marked:
             bad = dict(doc, notes=[dict(doc["notes"][0], region=dict(box, x=1))])
             page.set_input_files("#import", {"name":"bad.json", "mimeType":"application/json",

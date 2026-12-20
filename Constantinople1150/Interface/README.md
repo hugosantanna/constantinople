@@ -4,7 +4,7 @@ Use this directory to design, implement and compare the interface of [Constantin
 
 | I want to… | Start here |
 | --- | --- |
-| Review the whole game | Open `index.html` in an extracted review ZIP or run `.\Develop.cmd Interface` from the repository root. |
+| Review the whole game | Open `index.html` in an extracted review ZIP. From the repository root use `.\Develop.cmd Interface` for the full city or `.\Develop.cmd Interface -Map first-hill` for First Hill. |
 | Follow one player interaction | Start in **Journeys**. Use [journeys.json](journeys.json) for the ordered steps and hand a named route to another contributor. |
 | Inspect a weapon or garment | Open **Equipment gallery**, choose a slot and select a model. Turn it with **[** and **]**. |
 | Propose different colours and rules | Choose a base in **Design system**, then open **Palette workshop**. Download the JSON to keep the proposal. |
@@ -14,6 +14,23 @@ Use this directory to design, implement and compare the interface of [Constantin
 | Try an alternative alongside other contributors | Follow [the working agreement](AGENTS.md). Give each design a separate variant, Git branch and worktree. |
 | Hand a task to another agent | Use **Copy handoff** on a screen or send a [scoped source book](#give-an-agent-the-implementation). Claude can start at [CLAUDE.md](CLAUDE.md). |
 | Understand the evidence | Read [Rehearsals](Rehearsals/README.md), [the agent workflow](../Docs/AgentWorkflow.md) and [the chapter checks](../Docs/BellBelow.md#testing-in-unreal). |
+
+## Choose the world the player sees
+
+**Full city** covers the voyage, bakery case and Upper Lykos campaign. **First Hill** covers the shared arrival and local case through the verdict, reward and return to the street. Its street plan, landmarks, journal shortcuts, pause warnings and end of the case have separate checks. The historic Mangana crypt walk is distinct from the campaign in the Upper Lykos Valley.
+
+Look for the map beside the style and language on the screen index. Notes and illustrated handoffs belong to that map. Select the correct edition before importing a reviewer’s file. In each edition the artwork library preserves reference sheets for both maps.
+
+From this directory use these commands for the smaller world. For the full city use `--map district`. With a Windows package the recorder reads the level in `RegiaBuild.json` and verifies it against Unreal’s own report. Without a package, tools default to the full city. Older unmarked recordings belong to the full city.
+
+```powershell
+python -B atlas.py check --map first-hill --json
+python -B atlas.py plan --map first-hill --journey first-hill-trial
+python -B atlas.py build --map first-hill --edition HillReview --source --zip
+python -B sourcebook.py --map first-hill --journey first-hill-walk --out HillWalk --zip
+```
+
+Building a review without captures gives you the design, implementation links and open checks. Use `--strict` on a populated review to require Regia captures in both languages, or `--require-all` for all alternatives too. The [map rules](maps.json) select shared screens, map-specific recordings, journeys and changes to their instructions.
 
 ## Review in a few minutes
 
@@ -44,10 +61,10 @@ From the Interface folder, install the exported JSON with `python -B atlas.py im
 
 ## Work in parallel
 
-Start at the repository root with `git status --short --branch` and `.\Develop.cmd Sync -Worktrees`. Create your own branch from the agreed published commit. While this feature is under review, use the current tip of `origin/codex/chapter-one-guidance` or its tested successor. Do not change another contributor's active checkout.
+Start at the repository root with `git status --short --branch` and `.\Develop.cmd Sync -Worktrees`. Create your own branch from the agreed published commit. While both map editions are under review, use the current tip of `origin/codex/first-hill-chapter` or its tested successor. Do not change another contributor's active checkout.
 
 ```powershell
-git worktree add -b codex/ui-lapis ..\regia-lapis origin/codex/chapter-one-guidance
+git worktree add -b codex/ui-lapis ..\regia-lapis origin/codex/first-hill-chapter
 Set-Location ..\regia-lapis
 .\Develop.cmd Interface -Json
 .\Develop.cmd Shell

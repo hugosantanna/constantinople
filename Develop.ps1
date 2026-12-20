@@ -16,6 +16,7 @@ param(
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Route='BreadTrade',
     [ValidateRange(1024,65535)][int]$Port=11500,
     [switch]$NoOpen,
+    [ValidateSet('district','first-hill')][string]$Map='district',
     [switch]$Json,
     [switch]$Worktrees,
     [switch]$Offline,
@@ -237,9 +238,11 @@ switch ($Action) {
         $options=@("$project\Interface\atlas.py")
         if($Json){$options+=@('check','--json')}
         else{
-            $options+='build'
+            $options+=@('build','--source')
+            if($Map -eq 'first-hill'){$options+=@('--edition','HillReview')}
             if(!$NoOpen){$options+='--open'}
         }
+        $options+=@('--map',$Map.ToLowerInvariant())
         Invoke-RegiaUtility $options
     }
     'Access' {
