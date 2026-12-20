@@ -40,6 +40,9 @@ struct FDelvePulse
     // A parry can replace the attack with a stagger before the first pose.
     FName InterruptedStroke;
     TOptional<FVector> StopLocal;
+    // Store the orientation at the same instant. A moving defender
+    // must not rotate a rebounding blade as the board withdraws.
+    TOptional<FQuat> StopBoard;
     bool Caught()const{return Actor>0&&Target==0&&(Kind=="guard"||Kind=="parry");}
 };
 // A projection of the next shot against the room as it stands now.

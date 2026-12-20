@@ -778,9 +778,15 @@ static void ShieldArm(FYardCreature& C,const FAct& A,V Shoulder)
         const double Rise=16.3-7.*(Across*Across+High*High)/(43.*43.)+.88;
         return Hand+Face.RotateVector(V(Rise,Across,High));
     };
-    C.Socket("block_edge",OnBoard(17.,9.));
+    // Keep the gilded boss between the two diagonals. Bind the
+    // resident's short blade on a raised petal above the centre.
+    C.Socket("block_edge",Hand+Face.RotateVector(V(14.585,10.206,24.639)));
     C.Socket("block_pair",OnBoard(-18.,9.));
     C.Socket("block_head",OnBoard(32.,-4.));
+    C.Socket("board",Hand);
+    C.Socket("board_x",Hand+Face.GetAxisX()*30.);
+    C.Socket("board_y",Hand+Face.GetAxisY()*30.);
+    C.Socket("board_z",Hand+Face.GetAxisZ()*30.);
 }
 
 static void Animate(FYardCreature& C,const FCritterPose& P)

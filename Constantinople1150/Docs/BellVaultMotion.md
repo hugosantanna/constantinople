@@ -49,6 +49,14 @@ In VaultPack, inspect serial 86 at frames 305–307. On frame 306 the earlier sw
 
 For the warning mix, listen to frames 80–98. A finishing stroke can trigger both a vocal impact and a death cry from one hound. Keep the first cue, the fall and the following archer's draw. The same hound still cries out if the killing hit carried no voice. The single-opponent control should sound identical.
 
+### Follow the blade over the dish
+
+The point check missed a defect. The blade nearly reached the engraving at frame 306 but crossed the enamel and rear plank. The two older recordings give a paired estimate of about 5.7 cm of sword inside the dish along the blade. The tip had already cleared the shield by 307.
+
+The revised close cut aims along a tangent to the raised decoration, clear of the projecting centre. The grip comes back while the sentinel raises the board. The rebound keeps the orientation from impact. In a rendered fight, `board` rows give the frame, leading serial (−1 before damage), defender, shield origin and three points 30 cm along its local axes. The final point lies 30 cm along the weapon’s local Y axis. Combine it with the same frame’s `blade` row to recover roll. Group by stroke as well as target. The approach starting at 313 belongs to a new swing.
+
+In `VaultWeightF` (`fe8ce25c4184`) the recorded transforms and reconstructed sword and board triangles gave minimum separations of 3.20, 1.24, 0.26 and 15.65 cm at frames 304–307. Allow 0.15 cm for pose rounding. The closest point at 306 is on the upper ornament 32.46 cm along the blade. The spark-to-axis gap reads zero. The 1,066 event, control, cue and combat rows matched `VaultWeightE2`. This is evidence for one sword bind at 30 Hz. Check other angles, weapon heads and longer reaches separately.
+
 ## Rebuild a motion around a hit
 
 1. Start with the current [fight trace](BellVaultReview.md#inspect-the-joints). Read the commitment, last steerable tick, scheduled contact and recovery from the game. Pin the first actual defender. A new cursor target during recovery must leave the struck body alone.

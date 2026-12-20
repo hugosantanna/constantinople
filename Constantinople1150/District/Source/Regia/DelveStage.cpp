@@ -446,15 +446,17 @@ void FDelve::Pose(APassers& Cast,float Dt)
     const auto& Stroke=Resident.Action;
     const bool Striking=G.Arms&&(Stroke.Kind=="light"||Stroke.Kind=="heavy")&&
         !Ranged(Resident.Weapon())&&Foes.IsValidIndex(PoseTarget-1)&&!G.Fighters[1].Creature.IsNone();
-    const auto PoseResident=[&](const FVector& Seat,bool Braced)
+    const auto PoseResident=[&](const FVector& Seat,TOptional<FQuat> Braced)
     {
         G.Arms->Update(Cast,G,Motion,Seat,Braced);
         G.Arms->TraceResident(Set.Silhouette&&Tune.Outline&&V.Phase==EDelvePhase::Fight);
     };
     // A defender supplies the guard. An attacker needs the victim's
     // pose first. Neither uses a socket left over from the previous tick.
-    if(G.Arms&&!Striking)PoseResident(FVector::ZeroVector,false);
+    if(G.Arms&&!Striking)PoseResident(FVector::ZeroVector,{});
     TOptional<FVector> GuardPoint;
+    TOptional<FQuat> Board;
+    FVector GuardAxes[4]{};
     FDelvePulse* Landed=nullptr;
     while(Set.Creatures.Num()>Foes.Num())
     {
@@ -489,7 +491,16 @@ void FDelve::Pose(APassers& Cast,float Dt)
             const bool Bypass=(Cost>0&&Resident.Mana>=Cost)||
                 (Id=="emberblade"&&Stroke.Kind=="heavy"&&Foes[I].Heat()>0)||
                 FVector::DotProduct((F.Feet-Resident.Feet).GetSafeNormal2D(),F.Facing())>=-.28;
-            if(Stroke.Fired||!Bypass)GuardPoint=Block?*Block:Set.Sockets.FindChecked("shield");
+            if((Stroke.Fired||!Bypass)&&Block)
+            {
+                GuardPoint=*Block;
+                GuardAxes[0]=Set.Sockets.FindChecked("board");
+                GuardAxes[1]=Set.Sockets.FindChecked("board_x");
+                GuardAxes[2]=Set.Sockets.FindChecked("board_y");
+                GuardAxes[3]=Set.Sockets.FindChecked("board_z");
+                const auto Face=FRotationMatrix::MakeFromXY(GuardAxes[1]-GuardAxes[0],GuardAxes[2]-GuardAxes[0]);
+                Board=FRotator(0.,Resident.Yaw-90.,0.).Quaternion().Inverse()*Face.ToQuat();
+            }
         }
     }
     if(Striking)
@@ -504,10 +515,15 @@ void FDelve::Pose(APassers& Cast,float Dt)
         if(Seat.ContainsNaN())Seat=FVector::ZeroVector;
         if(Landed)
         {
-            if(!Landed->StopLocal.IsSet())Landed->StopLocal=Seat;
+            if(!Landed->StopLocal.IsSet())
+            {
+                Landed->StopLocal=Seat;
+                Landed->StopBoard=Board;
+            }
             Seat=Landed->StopLocal.GetValue();
+            Board=Landed->StopBoard;
         }
-        PoseResident(Seat,GuardPoint.IsSet());
+        PoseResident(Seat,Board);
         if(Landed&&!Landed->CatchPoint.IsSet())
         {
             const auto Haft=G.Arms->Socket(0,"haft"),Tip=G.Arms->Socket(0,"tip");
@@ -597,6 +613,15 @@ void FDelve::Pose(APassers& Cast,float Dt)
                 Point(E.Body.Feet);Point(Set.Joints[PoseTarget-1].Chest);Point(Set.Joints[PoseTarget-1].Head);
             }
             JointRows+=TEXT("\n");
+            if(GuardPoint.IsSet())
+            {
+                // Pose proof only. Axes end 30 cm from the grip. A
+                // separate weapon Y records roll around the blade.
+                JointRows.Appendf(TEXT("board %d %d %d"),JointFrame,Landed?Landed->Serial:INDEX_NONE,PoseTarget);
+                for(const auto& Axis:GuardAxes)Point(Axis);
+                Point(G.Arms->Socket(0,"blade_y"));
+                JointRows+=TEXT("\n");
+            }
             if(Landed&&Landed->CatchPoint.IsSet())
             {
                 // The moving joint and the fixed spark have different

@@ -302,6 +302,7 @@ void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fig
     Figure.Sockets.Add("eyes",Joint("head").TransformPosition(FVector(0.,10.,1.8)));
     if(Figure.VaultPlayer)
     {
+        Figure.Sockets.Add("blade_y",Figure.Weapon.TransformPosition(FVector(0.,30.,0.)));
         Figure.Sockets.Add("pelvis",Joint("pelvis").GetLocation());
         Figure.Sockets.Add("shoulder_l",Joint("upperarm_l").GetLocation());
         Figure.Sockets.Add("shoulder_r",Joint("upperarm_r").GetLocation());
@@ -335,7 +336,7 @@ void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fig
     }
 }
 
-void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt,const FVector& StrikeSeat,bool StrikeGuard)
+void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt,const FVector& StrikeSeat,TOptional<FQuat> StrikeGuard)
 {
     if(!Game.Active()){Release();return;}
     if(Home.Get()!=&Cast)
@@ -388,7 +389,7 @@ void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt,const FVector& 
         auto* Body=Figure.Body.Get();
         Figure.VaultPlayer=Side==0&&Game.Vault.IsValid();
         Figure.StrikeSeat=Figure.VaultPlayer?StrikeSeat:FVector::ZeroVector;
-        Figure.StrikeGuard=Figure.VaultPlayer&&StrikeGuard;
+        Figure.StrikeGuard=Figure.VaultPlayer?StrikeGuard:TOptional<FQuat>{};
         Figure.Footwork=Figure.VaultPlayer?Game.Vault->Read().Footwork:FDelveStride{};
         const double Facing=Figure.VaultPlayer?Figure.Footwork.Turn.Facing:Fighter.Yaw;
         const FTransform Carrier(FRotator(0.,Facing-90.,0.),Fighter.Feet);

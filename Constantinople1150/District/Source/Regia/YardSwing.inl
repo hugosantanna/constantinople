@@ -52,9 +52,24 @@ static FStroke StrikeArc(const FStroke& Load,const FStroke& Contact,const FStrok
 // At a point-blank block, the shield can be nearer than an extended
 // arm. Fold the grip and catch it across the blade. For a weapon with
 // a striking head, put the head on the board and work back to the fist.
-static void CatchShield(FStroke& Bind,const FVector& Goal,FName Id,bool Heavy)
+static void CatchShield(FStroke& Bind,const FVector& Goal,const FQuat& FaceToPlayer,FName Id,bool Heavy)
 {
     const bool Long=YardForge::TwoHands(Id);
+    const auto Raised=[&](FStroke Touch)
+    {
+        // A point alone allows the tip to pierce the timber. Lay the
+        // edge across the upper relief, beyond the projecting boss.
+        // In board space +X faces the attacker. The margin allows for
+        // the metal either side of the sword's centre line.
+        const auto Normal=FaceToPlayer.RotateVector(FVector(.9778,.1174,.1737).GetSafeNormal());
+        const auto Edge=FaceToPlayer.RotateVector(FVector(-.17715,.90595,.38455).GetSafeNormal());
+        const FVector Strike=Goal+Normal*1.70;
+        const double Catch=FMath::Clamp(33.-.34*(Goal.Y-35.),22.,37.);
+        Touch.Grip=Strike-Edge*Catch;
+        Touch.Bearing=FMath::Atan2(Edge.X,Edge.Y)/Rad;
+        Touch.Pitch=FMath::Atan2(Edge.Z,Edge.Size2D())/Rad;
+        return Touch;
+    };
     const double Distance=FMath::Max(Goal.Y,18.);
     const FVector Aim(FMath::Clamp(Goal.X,-53.,41.),Distance,FMath::Clamp(Goal.Z,86.,159.));
     const bool Head=Id=="mace"||Id=="axe";
@@ -83,6 +98,8 @@ static void CatchShield(FStroke& Bind,const FVector& Goal,FName Id,bool Heavy)
         Grip=Aim-Axis.GetAxisZ()*YardForge::Length(Id)-Face;
     }
     Bind.Grip=Grip;
+    if(Id=="sword"||Id=="emberblade")
+        Bind=Mix(Bind,Raised(Bind),1.-Ramp(Distance,40.,70.));
 }
 
 // Use the pose the opponent is showing now. A sword crosses the near
@@ -92,9 +109,9 @@ static void CatchShield(FStroke& Bind,const FVector& Goal,FName Id,bool Heavy)
 static void SeatEdge(FStroke& Bind,const FYardFigure& Figure,const FYardFighter& F,bool Reverse,bool Drop)
 {
     const auto& Goal=Figure.StrikeSeat;
-    if(Figure.StrikeGuard&&Goal.Y>8.&&Goal.Z>80.)
+    if(Figure.StrikeGuard.IsSet()&&Goal.Y>8.&&Goal.Z>80.)
     {
-        CatchShield(Bind,Goal,F.Weapon(),F.Action.Kind=="heavy");
+        CatchShield(Bind,Goal,Figure.StrikeGuard.GetValue(),F.Weapon(),F.Action.Kind=="heavy");
         return;
     }
     if(Goal.Y<17.||Goal.Z<34.||Goal.Z>231.)return;
@@ -160,7 +177,12 @@ static void VaultCuts(FActing& P,const FYardFigure& Figure,const FYardFighter& F
     const double Gather=Spear?.458:Heavy?.591:Finish?.469:Mace?.412:Axe?.387:.34;
     const double Set=Heavy?.436:Finish?.407:Mace?.33:Spear?.24:.373;
     const double Cut=FMath::Clamp((Before-Gather)/(1.-Gather),0.,1.);
-    const double Tail=FMath::Clamp(After/Set,0.,1.);
+    // Give the first drawn guard its actual bind at common frame rates.
+    // Compress just the outgoing curve. The next queued stroke keeps
+    // the same entrance time and recovery.
+    const double Brace=Foot.Deflected&&Figure.StrikeGuard.IsSet()?
+        FMath::Min(.28,.016/FMath::Max(.001,(A.Duration-A.Contact)*Set)):0.;
+    const double Tail=FMath::Clamp((After/Set-Brace)/(1.-Brace),0.,1.);
     const double EaseIn=Ramp(Before,0.,Gather);
     const double EaseOut=Ramp(After,Set,1.);
     const double Weight=EaseIn*(1.-EaseOut);
@@ -262,6 +284,13 @@ static void VaultCuts(FActing& P,const FYardFigure& Figure,const FYardFighter& F
     if(Before<Gather)From=Mix(From,S,(1.-Link)*(1.-Ramp(Before,0.,.18)));
     if(After>Set)To=Mix(To,S,(1.-Link)*Ramp(After,.81,1.));
     S=Mix(Mix(From,Travel,EaseIn),To,EaseOut);
+    if(Figure.StrikeGuard.IsSet()&&(Id=="sword"||Id=="emberblade")&&Before<1.)
+    {
+        // Keep the hand out of the rising shield in a crowded return.
+        const double Tight=1.-Ramp(Figure.StrikeSeat.Y,40.,70.);
+        S.Grip+=Figure.StrikeGuard.GetValue().RotateVector(FVector::ForwardVector)*
+            (Tight*Beat(Before,.04,.42,.63,1.)*22.);
+    }
     const double LoadLeg=Beat(Phase,.0,.29,.47,.86);
     const double Drive=Beat(Phase,.38,.93,1.1,1.78);
     const double Carry=Beat(Phase,.88,1.21,1.34,1.87);
