@@ -133,6 +133,7 @@ public:
     friend struct FHillInterior;
     friend struct FHillCampaign;
     friend struct FDelveDoor;
+    friend struct FRegiaDoors;
     bool BelowHill() const;
     friend struct FChapterRun;
     TSharedPtr<FRegiaPause> PauseMenu;
@@ -379,6 +380,7 @@ public:
     virtual void DrawHUD() override;
 private:
     UPROPERTY() TArray<TObjectPtr<UTexture2D>> Papers;
+    UPROPERTY() TArray<TObjectPtr<UTexture2D>> AbbeyPlans;
     bool DrawGuide(ADistrictMode* Mode);
     void DayName(const FLivingSky& Clock,float X,float MidY,float Height,float Width,float Alpha);
     void WeekStrip(const FLivingSky& Clock,float X,float MidY,float Height,float Width,float Alpha);

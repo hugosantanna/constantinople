@@ -36,7 +36,7 @@ function New-FirstHillPackageSource {
         }
     }
     if(!$expected.ContainsKey('FH_Basilica')){throw 'A current First Hill import must include the Basilica Cistern.'}
-    foreach($page in 'FHPlanEN','FHPlanPT','FHNeighbourhood','FHPlaceEN','FHPlacePT'){
+    foreach($page in 'FHPlanEN','FHPlanPT','FHResidentEN','FHResidentPT','FHManganaBelow','FHNeighbourhood','FHPlaceEN','FHPlacePT'){
         $guide=Join-Path $Source ("Content/Guide/$page.uasset")
         $hash=(Get-FileHash -LiteralPath (Join-Path $campaign "Guide/$page.png") -Algorithm SHA256).Hash
         if(!(Test-Path -LiteralPath $guide -PathType Leaf) -or $hash -ne $stamps.guide.$page){

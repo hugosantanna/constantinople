@@ -26,16 +26,25 @@ namespace RegiaGuide
 {
     #include "MapProjection.inl"
     #include "HillMap.inl"
+    namespace Resident
+    {
+        #include "ManganaSite.inl"
+    }
+    static FVector2D AbbeySheet(double X,double Y)
+    {
+        return FVector2D(AbbeySheetX+AbbeySheetScale*(HillCos*X-HillSin*Y),
+                         AbbeySheetY+AbbeySheetScale*(HillSin*X+HillCos*Y));
+    }
     static FVector2D ProjectHill(double X,double Y,bool Local)
     {
         const double K=Local?HillLocalScale:HillMapScale;
         return FVector2D((Local?HillLocalX:HillMapX)+(HillCos*X-HillSin*Y)*K,
                          (Local?HillLocalY:HillMapY)+(HillSin*X+HillCos*Y)*K);
     }
-    static bool HitVisit(int32 Index,float X,float Y)
+    static bool HitVisit(int32 Index,float X,float Y,bool Home=false)
     {
         const auto& B=HillButtons[Index];
-        const auto& P=HillVisits[Index];
+        const auto& P=HillVisits[Home&&Index==0?3:Index];
         return (X>=B[0]&&X<B[0]+B[2]&&Y>=B[1]&&Y<B[1]+B[3])||
                FMath::Square(X-P[0])+FMath::Square(Y-P[1])<27.f*27.f;
     }
@@ -396,8 +405,9 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
         {
             if(bFlying)
             {
-                FlyEye=FVector(22360.,-13227.,-1070.);
-                FlyFacing=FRotator(-1.,88.,0.);
+                FlyEye=bManganaHome?RegiaGuide::Resident::VaultApproach+FVector(0.,0.,172.):
+                    FVector(22360.,-13227.,-1070.);
+                FlyFacing=FRotator(-1.,bManganaHome?RegiaGuide::Resident::VaultLook:88.,0.);
                 bSkipMouse=true;
                 bMap=false;
                 return;
@@ -422,7 +432,7 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
         {
             const float A=FMath::Min(W/2048.f,H/1152.f);
             const float U=(MouseX-W*.5f)/A+1024,VV=(MouseY-H*.5f)/A+576;
-            const bool Grove=bFirstHill?RegiaGuide::HitVisit(0,U,VV):
+            const bool Grove=bFirstHill?RegiaGuide::HitVisit(0,U,VV,bManganaHome):
                 ((U>=1572&&U<1976&&VV>=463&&VV<641)||
                  FMath::Square(U-1452.f)+FMath::Square(VV-543.f)<576.f);
             if(Click&&RoomVisit&&RegiaGuide::HitVisit(2,U,VV))
@@ -501,6 +511,15 @@ void ADistrictHUD::BeginPlay()
         const FString Key=HillPage?FString(TEXT("FH"))+Page:FString(Page);
         const FString Asset=FString::Printf(TEXT("/Game/Guide/%s.%s"),*Key,*Key);
         Papers.Add(LoadObject<UTexture2D>(nullptr,*Asset));
+    }
+    if(Campaign)
+    {
+        for(const TCHAR* Sheet:{TEXT("FHResidentEN"),TEXT("FHResidentPT"),TEXT("FHManganaBelow")})
+        {
+            const FString Path=FString::Printf(TEXT("/Game/Guide/%s.%s"),Sheet,Sheet);
+            AbbeyPlans.Add(LoadObject<UTexture2D>(nullptr,*Path));
+        }
+        ensureMsgf(!AbbeyPlans.Contains(nullptr),TEXT("Regenerate and import the First Hill plans"));
     }
     int32 Loaded=0;
     for(const auto& Page:Papers)Loaded+=IsValid(Page.Get())?1:0;
@@ -666,7 +685,9 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
     if(Mode->bMap)
     {
         DrawRect(Styled?RegiaYardUI::Ink:FLinearColor(.006f,.016f,.018f),0,0,W,H);
-        DrawTexture(Papers[Mode->bPortuguese?MapPT:Map],X,Y,2048*K,1152*K,0,0,1,1);
+        const bool ResidentMap=Mode->bManganaHome&&AbbeyPlans.Num()==3&&!AbbeyPlans.Contains(nullptr);
+        auto* Sheet=ResidentMap?AbbeyPlans[Mode->bPortuguese?1:0].Get():Papers[Mode->bPortuguese?MapPT:Map].Get();
+        DrawTexture(Sheet,X,Y,2048*K,1152*K,0,0,1,1);
         const bool Hill=Mode->IsFirstHill();
         if(Hill&&GEngine&&GEngine->GetMediumFont())
         {
@@ -910,6 +931,24 @@ namespace RegiaGuide
     // optional object study or a new plaque changes the size of Sites.
     static constexpr int32 Gardens=SitesCount+5,CoastRoad=SitesCount+6,Landing=SitesCount+7;
     static constexpr int32 BurialGrove=SitesCount+8,UnderGrove=SitesCount+9;
+    static constexpr int32 George=Regions+6,VinesLane=Regions+7,SouthWing=Regions+8;
+    static constexpr int32 GardenCistern=Regions+9,Undercroft=Regions+10,WineHouse=Regions+11;
+    static_assert(HillTitles==12);
+    static int32 AbbeyZone(const FVector& World,int32 Default)
+    {
+        const auto P=FRotator(0.,AbbeyBearing,0.).UnrotateVector(World-FVector(AbbeyX,AbbeyY,AbbeyZ));
+        if(P.X>=-90.&&P.X<=22.&&P.Y>=-25.&&P.Y<=58.)
+        {
+            if(P.X< -54.&&P.Y> -6.3&&P.Y<11.3&&P.Z<1.66)return GardenCistern;
+            if(P.X> -19.&&P.X<14.&&P.Y> -13.&&P.Y<44.&&P.Z<-.43)return Undercroft;
+            if(P.X> -19.&&P.X<14.&&P.Y>20.&&P.Y<44.5)return SouthWing;
+            if(P.X> -67.&&P.X< -43.&&P.Y>46.5&&P.Y<57.)return WineHouse;
+            return George;
+        }
+        if((P.X>=-128.&&P.X< -87.&&P.Y>=58.&&P.Y<=115.)||
+           (P.X>=-90.&&P.X< -30.&&P.Y>=58.&&P.Y<62.))return VinesLane;
+        return Default;
+    }
     static constexpr int32 Columns=3,Rows=(SitesCount+Columns-1)/Columns;
     static_assert(Columns*1024<=4096 && Rows*444<=4096 && Regions*120<=4096);
 }
@@ -957,6 +996,7 @@ void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
         else if(P.X>=286.&&P.Y>=-249.&&P.Y<36.)Zone=Regions+1;
         else if(P.X>=146.&&P.X<286.&&P.Y>=-66.&&P.Y<69.)Zone=Regions+2;
         else if(P.X>114.&&P.Y>32.&&P.Y<136.)Zone=Regions+5;
+        Zone=AbbeyZone(P,Zone);
     }
     // The chambers share their plan coordinates with the burial ground.
     // A walking pawn's centre is 90 cm above the terrace at -12.42 m.
@@ -1021,7 +1061,7 @@ void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
     // Generic connecting streets appear only on the small map. Never
     // queue a blocked announcement to play halfway through a visit.
     if(Zone>=SitesCount&&Zone!=Gardens&&Zone!=Landing&&Zone!=BurialGrove&&Zone!=UnderGrove&&
-       !(bFirstHill&&Zone>=Regions&&Zone<Regions+5))return;
+       !(bFirstHill&&Zone>=Regions&&Zone<Regions+HillTitles&&Zone!=Regions+5))return;
     if(bInspect&&!CheckTitles)return;
     if(Hide||bFlying||bInBackground||bFreeze||V->bFocus||Nearby>=0||Trade.bInReach||
        ArrivalFade>0.f||NoticeSeconds>0.f||Intro>0.f||Time-LastDiscovery<32.f||
@@ -1114,7 +1154,9 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
     // The grove crypt uses a separate plan. Surface routes would point
     // through its walls. The chapter crypt has its own map in ChapterMap.
     const bool Below=Mode->Area==UnderGrove;
-    const auto Goal=Mode->Chapter&&!Mode->bFlying&&!Below?StoryGuide::Resolve(*Mode):FStoryGoal{};
+    const bool UnderAbbey=Hill&&(Mode->Area==GardenCistern||Mode->Area==Undercroft)&&
+        AbbeyPlans.Num()==3&&AbbeyPlans[2];
+    const auto Goal=Mode->Chapter&&!Mode->bFlying&&!Below&&!UnderAbbey?StoryGuide::Resolve(*Mode):FStoryGoal{};
     const bool Track=Goal.Spatial&&!Goal.Title.IsEmpty();
     if(!Mode->bFlying&&T<2.96f&&Mode->Nearby<0&&!Track)return;
     const auto P=Mode->ReviewPosition(Pawn)*.01;
@@ -1122,20 +1164,22 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
     {
         return Hill?ProjectHill(Px,Py,true):FVector2D(MapX+PixelsPerMetre*Px,MapY+PixelsPerMetre*Py);
     };
-    const auto MapPoint=Local(P.X,P.Y);
+    const auto MapPoint=UnderAbbey?AbbeySheet(P.X,P.Y):Local(P.X,P.Y);
     const float U=float(MapPoint.X),V=float(MapPoint.Y);
-    const float ChartHeight=Hill?2048.f:1152.f;
-    const float Span=58.43f*(Hill?HillLocalScale:PixelsPerMetre),Side=202*A,Mid=W-173*A,Top=84*A;
+    const float ChartWidth=UnderAbbey?AbbeySheetSide:2048.f;
+    const float ChartHeight=Hill?ChartWidth:1152.f;
+    const float Span=UnderAbbey?42.f*AbbeySheetScale:58.43f*(Hill?HillLocalScale:PixelsPerMetre),Side=202*A,Mid=W-173*A,Top=84*A;
     const float X=Mid-Side*.5f,R=Side/Span;
-    const float Left=FMath::Clamp(U-.5f*Span,0.f,2048.f-Span);
+    const float Left=FMath::Clamp(U-.5f*Span,0.f,ChartWidth-Span);
     const float Upper=FMath::Clamp(V-.5f*Span,0.f,ChartHeight-Span);
     DrawRect(Dark,Mid-154*A,26*A,308*A,51*A);
     Title(Mid,26*A,.346f*A,1.f);
     DrawRect(Dark,X-6*A,Top-6*A,Side+12*A,Side+12*A);
     DrawRect(Brass,X-1.4f*A,Top-1.4f*A,Side+2.8f*A,Side+2.8f*A);
     if(Below)DrawTexture(Papers[CryptPlan],X,Top,Side,Side,0,0,1,1);
-    else DrawTexture(Papers[Overview],X,Top,Side,Side,Left/2048,Upper/ChartHeight,Span/2048,Span/ChartHeight,FLinearColor(.863f,.901f,.878f,.96f));
-    for(int32 I=0;!Below&&I<SitesCount;I++)
+    else DrawTexture(UnderAbbey?AbbeyPlans[2].Get():Papers[Overview].Get(),X,Top,Side,Side,
+                     Left/ChartWidth,Upper/ChartHeight,Span/ChartWidth,Span/ChartHeight,FLinearColor(.863f,.901f,.878f,.96f));
+    for(int32 I=0;!Below&&!UnderAbbey&&I<SitesCount;I++)
     {
         const auto& D=Sites[I];
         const auto Pin=Local(D.X,D.Y);
@@ -1159,7 +1203,7 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
         const auto Target=Local(Goal.Target.X*.01,Goal.Target.Y*.01);
         QuestMap::Bearing(*this,*Canvas,Goal,Player,(Target-MapPoint)*(R/A),X,Top,A);
     }
-    const float Radius=(Below?14.f:23.f)*A;
+    const float Radius=(Below||UnderAbbey?14.f:23.f)*A;
     if(CX>=X&&CX<=X+Side&&CY>=Top&&CY<=Top+Side)
         DrawTexture(Papers[Here],CX-Radius,CY-Radius,2*Radius,2*Radius,0,0,1,1,FLinearColor::White,
             BLEND_Translucent,1.f,false,float(Mode->bFlying?Mode->FlyFacing.Yaw:PlayerOwner->GetControlRotation().Yaw)
