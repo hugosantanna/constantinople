@@ -5,10 +5,15 @@ param(
     [string]$Engine='C:\Program Files\Epic Games\UE_5.9',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Label='DistrictBuild',
     [switch]$SkipEditor,
-    [switch]$Offline
+    [switch]$CheckLayouts,
+    [switch]$Offline,
+    [switch]$CheckSources,
+    [switch]$FirstHill,
+    [string]$CampaignRoot
 )
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/Activity.ps1"
+. "$PSScriptRoot/BuildStamp.ps1"
 $activity=Get-DistrictEditorState
 $project=(Split-Path -Parent $PSScriptRoot)
 function Get-DistrictBuildRoot([string]$ProjectDirectory) {
@@ -19,9 +24,17 @@ function Get-DistrictBuildRoot([string]$ProjectDirectory) {
     if(!$path -or ![IO.Path]::IsPathRooted($path) -or !(Test-Path -LiteralPath $path -PathType Container)){throw "Check the local build folder in $layout"}
     return (Resolve-Path -LiteralPath $path).Path
 }
-$buildRoot=Get-DistrictBuildRoot $project
+if($FirstHill){
+    . "$PSScriptRoot/HillPackage.ps1"
+    if(!$CampaignRoot){$CampaignRoot=Join-Path $project 'Checks/Campaign/Packages'}
+    if(!$PSBoundParameters.ContainsKey('Label')){$Label='FirstHillDevelopment'}
+    $buildRoot=$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($CampaignRoot)
+}else{
+    if($CampaignRoot){throw 'CampaignRoot applies to -FirstHill packages only.'}
+    $buildRoot=Get-DistrictBuildRoot $project
+}
 $dst=Join-Path $buildRoot $Label
-if($buildRoot -ne (Split-Path -Parent $project)){
+if(!$FirstHill -and $buildRoot -ne (Split-Path -Parent $project)){
     $retained=@(Get-ChildItem -LiteralPath $buildRoot -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'Windows/Regia.exe') })
     if($retained.Count -ge 2){throw 'Two releases are installed. Check the current and fallback versions before retiring the oldest one.'}
 }
@@ -30,22 +43,65 @@ if($activity.Editing -or (Get-Process -Name blender -ErrorAction SilentlyContinu
 if(!$Offline -and $activity.Playing){throw 'A game is active. Use the CPU-only option to leave it running.'}
 $oldDDC=[Environment]::GetEnvironmentVariable('UE-LocalDataCachePath','Process')
 $oldCache=$env:UE_LocalDataCachePath
+$stampSource=$project
+$initialRevision=Get-RegiaPackageRevision $stampSource
+if(!$SkipEditor){ & "$PSScriptRoot/Run.ps1" Build -Engine $Engine }
+if($CheckSources){
+    # A skipped editor build still supplies the module used by the cook.
+    & python -B -X utf8 "$PSScriptRoot/check_regia_sources.py" --project $project --target development
+    if($LASTEXITCODE){throw 'Check the Regia editor objects before cooking.'}
+}
+$map='/Game/OldCity/HagiaSophia'
+if($FirstHill){
+    $map='/Game/OldCity/FirstHill'
+    $privateSource=Join-Path $buildRoot ($Label+'-Cook/District')
+    New-FirstHillPackageSource -Source $project -Destination $privateSource
+    $rooms=(Get-Content -LiteralPath (Join-Path $project 'Checks/Campaign/Imported.json') -Raw | ConvertFrom-Json).interiors
+    foreach($name in ($rooms.PSObject.Properties.Name | Sort-Object)){
+        if($name -notmatch '^FH_[A-Za-z0-9_]+$'){throw "Invalid interior $name"}
+        $map+="+/Game/OldCity/$name"
+    }
+    $project=(Resolve-Path -LiteralPath $privateSource).Path
+}
 Push-Location -LiteralPath $project
 try {
     $log="Checks/Package-$Label.log"
-    if(!$SkipEditor){ & "$PSScriptRoot/Run.ps1" Build -Engine $Engine }
-    $env:UE_LocalDataCachePath="$project\DerivedDataCache"
+    # Both cooks reuse the source project's shader cache. The staging project
+    # has its own Content and Saved folders and can be recreated at any time.
+    $env:UE_LocalDataCachePath="$stampSource\DerivedDataCache"
     [Environment]::SetEnvironmentVariable('UE-LocalDataCachePath',$env:UE_LocalDataCachePath,'Process')
     $jobs=if($Offline){2}else{4}
     $cookFlags=if($Offline){'-nullrhi -corelimit=4 -ini:Engine:[DevOptions.Shaders]:NumUnusedShaderCompilingThreads=10'}else{'-corelimit=5 -ini:Engine:[DevOptions.Shaders]:NumUnusedShaderCompilingThreads=8'}
     $cookFlags+=' -DisablePlugins=AndroidFileServer'
     $start=Get-Date
-    & "$Engine/Engine/Build/BatchFiles/RunUAT.bat" BuildCookRun "-project=$project\Regia.uproject" -noP4 -utf8output -unattended -installed -nocompileeditor -skipbuildeditor -platform=Win64 -clientconfig=Shipping -build -cook -map=/Game/OldCity/HagiaSophia -stage -pak -iostore -compressed -archive "-archivedirectory=$dst" -NoZenStore -prereqs -nodebuginfo "-UbtArgs=-MaxParallelActions=$jobs" "-AdditionalCookerOptions=-DDC=(InstalledEnginePak,Local) -NoSound $cookFlags" *> $log
+    & "$Engine/Engine/Build/BatchFiles/RunUAT.bat" BuildCookRun "-project=$project\Regia.uproject" -noP4 -utf8output -unattended -installed -nocompileeditor -skipbuildeditor -platform=Win64 -clientconfig=Shipping -build -cook "-map=$map" -stage -pak -iostore -compressed -archive "-archivedirectory=$dst" -NoZenStore -prereqs -nodebuginfo "-UbtArgs=-MaxParallelActions=$jobs" "-AdditionalCookerOptions=-DDC=(InstalledEnginePak,Local) -NoSound $cookFlags" *> $log
     $code=$LASTEXITCODE
     Get-Content $log -Tail 12
     if($code){throw "Packaging failed. See $log"}
     $exe=Get-Item -LiteralPath "$dst/Windows/Regia.exe"
+    $verifyTarget=if($FirstHill){'shipping'}else{'both'}
+    if($CheckLayouts){
+        if($FirstHill){
+            & python -B -X utf8 "$PSScriptRoot/check_regia_layout.py" --project $stampSource --target development
+            if($LASTEXITCODE){throw 'Verify the Regia editor layout.'}
+        }
+        & python -B -X utf8 "$PSScriptRoot/check_regia_layout.py" --project $project --target $verifyTarget
+        if($LASTEXITCODE){throw 'Check the linked Regia object layouts before using this archive.'}
+    }
+    if($CheckSources){
+        & python -B -X utf8 "$PSScriptRoot/check_regia_sources.py" --project $project --target $verifyTarget
+        if($LASTEXITCODE){throw 'Regia source checks failed. This archive remains unstamped.'}
+    }
+    if(!$FirstHill -and $Label.StartsWith('DistrictBuildDev',[System.StringComparison]::OrdinalIgnoreCase)){
+        Copy-Item -LiteralPath "$PSScriptRoot/ChapterMenu.cmd" -Destination "$dst/Play-Development.cmd"
+    }
     if($exe.LastWriteTime -lt $start.AddDays(-30)){Write-Warning "Check launcher date $($exe.LastWriteTime)"}
+    Write-RegiaBuildStamp $stampSource "$dst/Windows" $initialRevision -Level ($map.Split('+')[0].Split('/')[-1])
+    if($FirstHill -and ($Label.StartsWith('DistrictBuildDev',[StringComparison]::OrdinalIgnoreCase) -or
+        $Label -eq 'FirstHillDevelopment') -and (Test-Path -LiteralPath "$dst/Windows/RegiaBuild.json")){
+        Copy-Item -LiteralPath "$PSScriptRoot/FirstHillMenu.cmd" -Destination "$dst/Play-Development.cmd"
+        Copy-Item -LiteralPath "$PSScriptRoot/FirstHillMenu.ps1" -Destination "$dst/FirstHillMenu.ps1"
+    }
     $files=Get-ChildItem -LiteralPath "$dst/Windows" -Recurse -File
     Write-Output "$($files.Count) files, $(($files|Measure-Object -Property Length -Sum).Sum) bytes. $((Get-Date)-$start)."
 } finally {

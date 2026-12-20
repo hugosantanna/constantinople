@@ -6,6 +6,8 @@
 
 class UPoseableMeshComponent;
 class UPointLightComponent;
+class UStaticMeshComponent;
+class UStaticMesh;
 class UCapsuleComponent;
 class USkeletalMesh;
 class AVisitor;
@@ -17,12 +19,22 @@ struct FRegiaTrack
     TArray<FTransform3f> Frames;
     FTransform3f At(float Phase,int32 Bones,int32 Index) const;
 };
+enum class EQuayTrade : uint8 { None, Cooper, Sweeping, Wool, Water };
+// A costume may serve several routes. The task on a particular route
+// (drill, hoist, household) takes precedence over the costume's trade.
+enum class EStreetJob : uint8
+{
+    None, Mason, Surveyor, Foreman, Hauler, Rammer, Setter, Guard, Captain, Courier, SealKeeper, Silk
+};
 struct FRegiaRig
 {
+    EQuayTrade Occupation=EQuayTrade::None;
+    EStreetJob Job=EStreetJob::None;
+    static EStreetJob JobFor(const FString& Asset);
     float Stride=0;
     int32 Joints=0,Head=INDEX_NONE,Neck=INDEX_NONE;
     int32 Drive=INDEX_NONE,Ripeness=INDEX_NONE,Proof=INDEX_NONE,Crust=INDEX_NONE;
-    int32 Loaf=INDEX_NONE,Held=INDEX_NONE;
+    int32 Loaf=INDEX_NONE,Held=INDEX_NONE,AgoraJaw=INDEX_NONE;
     int32 WoolStart=INDEX_NONE,WoolAnchors[RegiaCloth::Anchors]{};
     FRegiaTrack Idle,Talk,Walk,Offer,Examine,SetDown,Work,Fetch;
 };
@@ -54,6 +66,8 @@ struct FRegiaPortrait
     void Request();
     bool Ready() const;
 };
+// Values match the upper byte of city_cast.py's packed routes.
+enum class EStreetRole : uint8 { Standard, Home, Lane, Vault, Drill, Hoist, Elder, Tutor, Listener, Worker };
 struct FNeighbour
 {
     TWeakObjectPtr<UPoseableMeshComponent> Body;
@@ -67,6 +81,10 @@ struct FNeighbour
     float WelcomeTime=7.2f,Incline=0.f;
     FTransform PortraitOffset=FTransform::Identity;
     TWeakObjectPtr<UCapsuleComponent> Space;
+    TWeakObjectPtr<UStaticMeshComponent> Brand;
+    TWeakObjectPtr<UPointLightComponent> Firelight;
+    bool bTorchBearer=false,bLit=false;
+    float WallClearance=1.f;
     FVector Base=FVector::ZeroVector;
     FVector Facing=FVector::ForwardVector;
     FVector Location=FVector::ZeroVector;
@@ -92,6 +110,19 @@ struct FNeighbour
     float Until=0,Stuck=0,MaxStuck=0,Progress=0;
     int32 Level=-1,Requested=-1,LastHeel=0;
     bool bVisible=false,bDay=false,bSolid=false,bSeated=false;
+    bool bExtended=false,bNoShadow=false;
+    EStreetRole Part=EStreetRole::Standard;
+    bool bAway=false;
+    bool Spectral() const {return Part==EStreetRole::Lane||Part==EStreetRole::Vault;}
+    bool Debater() const {return Part==EStreetRole::Elder||Part==EStreetRole::Tutor;}
+    bool CanAnswer(bool Night,float Curfew) const
+    {
+        if(!bVisible||bAway||(Night&&bDay)||Spectral())return false;
+        if(Debater()||Part==EStreetRole::Listener)return false;
+        return Part!=EStreetRole::Home||(!Night&&Curfew<=0.f);
+    }
+    float Jaw=0.f,Fade=0.f,LastFade=-1.f;
+    TArray<float> Lengths;
     // The origin of the seated rig is over the bench. Include the knees
     // when steering, leaving space for a visitor to pass behind the seat.
     FVector Footprint()const {return bSeated?Location+Facing*25.:Location;}
@@ -104,17 +135,29 @@ UCLASS()
 class APassers : public AActor
 {
     GENERATED_BODY()
+    friend struct FYardArms;
+    friend struct FArrivalScribe;
+    friend struct FValleyHomes;
 public:
     APassers();
     UFUNCTION(BlueprintCallable, Category="Residents")
     int32 CastResidents(const TArray<USkeletalMesh*>& People,const FString& Motions,const FString& Routes);
+    UFUNCTION(BlueprintCallable, Category="Residents")
+    int32 CastScenic(const FString& Courses);
+    UFUNCTION(BlueprintCallable, Category="Residents")
+    bool EquipTorches(UStaticMesh* Model,const TArray<int32>& Walkers);
     virtual void BeginPlay() override;
     virtual void Tick(float Dt) override;
     FVector Guide(const FVector& Visitor,const FVector& Input) const;
     bool LandingClear(const FVector& Location,bool Evening) const;
     FString MotionReport() const;
+    FIntVector GroveCensus() const;
+    void MarkCrowdStop(const FString& Label){if(bAudit)TraceStop=Label;}
+    bool FlushCrowdTrace(const FString& Directory);
     void LookForNeighbour(AVisitor* Pawn,APlayerController* PC,ADistrictMode* Mode);
-    bool Greet(bool Pad);
+    bool Greet(bool Pad,FName* Identity=nullptr);
+    void EndGreeting();
+    bool StoryTarget(bool AtCounter,bool Evening,FVector& Above,bool& Person)const;
     bool Greeting(FString& Label,FString& Answer,bool PT,bool& Pad) const;
     bool Counter(FVector& Site,FVector& Forward) const;
     bool Ready() const;
@@ -123,7 +166,9 @@ public:
     double GripMiss=-1.;
     int32 GripPoses=0;
     double ClearCamera(const FVector& Pivot,const FVector& Target,double MaxReach) const;
-    void ShowTraveller(bool Show);
+    void ShowTraveller(bool Show,bool OutfitView=true);
+    int32 StreetPieces()const;
+    bool TorchInHand()const {return Traveller.bLit;}
     int32 OvenTrips=0,WindowTrips=0;
     float OvenTravel=0.f;
     bool bVisitorVisible=false;
@@ -134,11 +179,34 @@ private:
     UPROPERTY() TArray<TObjectPtr<USkeletalMesh>> Models;
     UPROPERTY() TArray<uint8> Animation;
     UPROPERTY() TArray<uint8> Visits;
+    UPROPERTY() TArray<uint8> ScenicCourses;
+    TSharedPtr<struct FRegiaScenic> Scenic;
+    void StartScenic();
+    void TickScenic(ADistrictMode* Mode,APlayerController* PC,const FVector& Eye,float Fov,
+                    int32 Regular,float Dt,bool Aerial,bool Evening);
+    FString ScenicReport() const;
+    UPROPERTY() TObjectPtr<UStaticMesh> TorchMesh;
+    UPROPERTY() TArray<int32> Watch;
+    void Extinguish(FNeighbour& N);
+    void CarryTorch(FNeighbour& N,bool Player,float Dt);
+    int32 TorchFrames=0,StreetTorches=0,PeakTorches=0;
+    double TorchMiss=0.,TorchTravel=0.;
+    int32 Strikes=0,BroomFrames=0,PorterFrames=0,JugFrames=0;
+    double PorterTravel=0.,JugTravel=0.;
     TArray<FNeighbour> Neighbours;
+    void StreetScene(ADistrictMode* Mode,const FVector& Eye,float Dt);
+    void StreetPose(FNeighbour& N,ADistrictMode* Mode,const FVector& Walker,float Dt);
+    bool AgoraCaption(FString& Label,FString& Answer,bool PT,bool& Pad) const;
+    int32 AgoraLine=0,AgoraCount=0,PracticeHits=0;
+    float AgoraTime=-.38f,LastParry=0.f;
+    bool bListening=false,bAgoraPT=false;
+    TWeakObjectPtr<class UAudioComponent> AgoraAudio;
+    int32 GroveMaxHome=0,GroveMaxStreet=0,GroveMaxVault=0,GroveMistakes=0;
     TArray<FRegiaRig> Rigs;
     FNeighbour Traveller;
+    TSharedPtr<struct FStreetKit> StreetKit;
     FName CarryKind;
-    float CarryBlend=0.f;
+    float CarryBlend=0.f,TorchAside=0.f;
     FVector CarryCenter=FVector::ZeroVector,CarryExtent=FVector::ZeroVector;
     FRotator CarryFacing=FRotator::ZeroRotator;
     void PoseCarry(UPoseableMeshComponent* Figure,const FRegiaRig& Rig,
@@ -175,19 +243,36 @@ private:
     void Move(FNeighbour& Person,const FVector& Eye,bool Evening,float Delta);
     // A local diversion never drops a task from the timetable. Offsets in
     // the baked footpath are centimetres, like the regular route samples.
-    int32 FloorWidth=0,FloorHeight=0,FloorOffset=0;
-    float FloorX=0.f,FloorY=0.f,FloorStep=0.f;
+    struct FStreetFloor
+    {
+        int32 Width=0,Height=0,Offset=0;
+        float X=0.f,Y=0.f,Step=0.f,Datum=0.f;
+    };
+    TArray<FStreetFloor> Floors;
     bool FindPassingRoute(FNeighbour& N,const FVector& Walker,bool Evening);
     void FollowPassingRoute(FNeighbour& N,const FVector& Walker,bool Evening,float Dt);
     bool bStudy=false,bAudit=false;
+    void ExtendFlight(const FVector& Eye,const FVector& Aim,float Fov,bool Evening);
+    void SampleCrowd(ADistrictMode* Mode,APlayerController* PC,const FVector& Walker,float Dt);
+    FString TraceStop,TraceBuffer;
+    float TraceClock=0.f,NextTrace=0.f;
+    bool bTraceStarted=false,bTraceFailed=false;
     int32 Focus=INDEX_NONE,Speaker=INDEX_NONE;
+    TMap<int32,int32> Greetings;
+    FString ReplyEN,ReplyPT;
+    float ReplyTime=0.f;
     bool bUsedPad=false;
     void Routine(FNeighbour& N,const FVector& Walker,bool Evening,float Dt);
     void Arrive(FNeighbour& N);
-    void Describe(const FNeighbour& N,FString& Reply,bool PT)const;
-    // A single tag game beside the well. No movement is baked into a
-    // skeleton root, so every child can slow for a passerby.
-    int32 Pursuer=0,Handovers=0,RunnerSteps=0;
-    float NextChase=0.f;
+    // One turn and cooldown per courtyard. Only the well track crosses
+    // the raised repairs along the old shop fronts.
+    struct FTagGame
+    {
+        int32 First=0,Pursuer=0,Handovers=0,Footfalls=0;
+        float NextChase=0.f;
+    };
+    TArray<FTagGame> Games;
+    int32 RunnerSteps=0;
+    void Chase(FTagGame& Game,const FVector& Walker,float Dt);
     void SquarePlay(const FVector& Walker,bool Evening,float Dt);
 };

@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; object-src 'none'; form-action 'none'; connect-src 'none'">
+<title>Saint Thekla · Chapter I art studies</title>
+<style>
+:root{color-scheme:light;--paper:#f3efe6;--ink:#172b30;--muted:#56605f;--rule:#c9c4b9;--copper:#88491f;--teal:#105852;--panel:#fffcf6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.42 "Segoe UI",Arial,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button,a,select,label{touch-action:manipulation}
+button,select{cursor:pointer;background:transparent;border:1px solid var(--rule);padding:7px 12px;border-radius:5px;font-size:14px}
+button:not(:disabled):hover,select:hover,label:has(input):hover{background:#e6e1d6}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #cf7a29;outline-offset:3px}
+a{color:var(--teal);text-underline-offset:3px}
+[hidden]{display:none!important}
+.wrap{max-width:1690px;padding-inline:clamp(16px,4vw,72px);margin-inline:auto}
+header{background:#142b30;color:#f2e5ce;border-bottom:2px solid #b18750}
+.brand,.row,nav,.toolbar,.footer,.mast,.actions,.media,.settings{display:flex;align-items:center;gap:12px}
+.mast{min-height:69px;justify-content:space-between}
+.brand{gap:16px}
+.word{font-family:Georgia,serif;letter-spacing:.2em;font-size:22px}
+.over,.pill,.letter{font-size:11px;letter-spacing:.13em;font-weight:650;text-transform:uppercase}
+header .over{color:#c9d6d3;border-left:1px solid #486164;padding-left:17px}
+#help{color:#f2e5ce;border-color:#597073;display:flex;gap:10px;align-items:center}
+#help:hover{background:#254149}
+#tips{margin:0;padding-block:13px;border-bottom:1px solid var(--rule);font-size:14px}
+nav{gap:clamp(16px,4vw,76px);border-bottom:1px solid var(--rule)}
+nav button{border:0;border-bottom:3px solid transparent;display:flex;align-items:center;gap:10px;padding:15px 2px 13px;border-radius:0;white-space:nowrap;font-weight:500;font-size:15px;line-height:1.1}
+nav button[aria-pressed=true]{border-bottom-color:var(--copper);color:var(--copper);font-weight:650}
+nav .letter{opacity:.77;font-variant-numeric:tabular-nums}
+.navthumb{display:block;width:42px;height:42px;overflow:hidden;border-radius:50%;position:relative;background:#d6d1c6;box-shadow:0 0 0 1px #c9c3b8}
+.navthumb img{position:absolute;max-width:none;pointer-events:none}
+.title{padding-block:22px 19px;display:grid;grid-template-columns:auto minmax(220px,550px);align-items:end;gap:24px}
+#subtitle{color:var(--copper)}
+h1{font:normal clamp(30px,3vw,48px)/1.1 Georgia,serif;margin:5px 0 0;letter-spacing:-.029em}
+p{margin:0}
+#story{max-width:58ch;color:var(--muted);font-size:16px;padding-bottom:1px}
+.toolbar,.footer,.media{justify-content:space-between}
+.toolbar{flex-wrap:wrap;padding-bottom:14px}
+.actions{gap:4px;flex-wrap:wrap}
+.actions button{border-color:transparent;padding-inline:12px}
+.actions button[aria-pressed=true]{color:white;background:var(--ink)}
+.settings{gap:9px;font-size:14px;flex-wrap:wrap}
+.settings label{padding:6px 4px;display:inline-flex;align-items:center;border-radius:4px;cursor:pointer}
+.settings button{background:var(--panel)}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--teal);margin:0 7px 0 0}
+#desk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+#desk.single{grid-template-columns:1fr}
+article{min-width:0;border:1px solid var(--rule);background:var(--panel);border-radius:8px;overflow:hidden;box-shadow:0 2px 4px #33271d08}
+.media{padding:11px 14px;min-height:57px}
+.media .row{gap:7px;min-width:0}
+.pill{display:inline-flex;align-items:center;gap:8px;color:var(--copper);font-size:12px;letter-spacing:.087em}
+.pill:before{content:"";background:currentColor;display:inline-block;width:8px;height:8px;transform:rotate(45deg)}
+.pill.mesh,.pill.unreal{color:var(--teal)}
+.pill.peer,.pill.local{color:#5d4a75}
+.media button,.media a{font-size:13px;padding:5px 8px;white-space:nowrap}
+.media a{text-decoration:none;border-bottom:1px solid #abc1bb;padding:4px 1px;margin-right:6px}
+.media button{background:#f9f6ef}
+.plane{overflow:hidden;position:relative;height:clamp(320px,49vh,670px);background:#d9d5cc;isolation:isolate;touch-action:none;cursor:grab;user-select:none;box-shadow:inset 0 0 30px #544b3b0e}
+.plane:active{cursor:grabbing}
+.plane:focus-visible{outline-offset:-3px}
+.plane img{position:absolute;inset:0 auto auto 0;pointer-events:none;display:block;max-width:none;transform-origin:0 0;user-select:none}
+.plane:has(.empty:not([hidden])){cursor:default}
+.single .plane{height:clamp(460px,71vh,950px)}
+.empty{height:100%;display:grid;place-content:center;justify-items:center;text-align:center;gap:10px;padding:25px;background:#e2e0d9;color:#48595a}
+.empty strong{font:normal 28px Georgia,serif;color:var(--ink)}
+.empty p{max-width:36ch}
+.empty button,#add{background:var(--teal);color:white;border-color:var(--teal)}
+.empty button:hover,#add:hover{background:#163f40}
+article.drag{outline:3px dashed var(--teal);outline-offset:3px}
+.meta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:11px;padding:12px 14px 14px;color:var(--muted);font-size:13px;min-height:58px}
+.meta span{min-width:0;overflow-wrap:anywhere}
+.meta .row{gap:8px}
+.meta button,.meta select{padding:5px 9px;min-width:33px;background:#faf7f0;font-size:13px}
+.meta select{max-width:clamp(120px,20vw,365px);text-overflow:ellipsis}
+.zoom{font-variant-numeric:tabular-nums;min-width:44px;text-align:center}
+.notes{margin-block:19px 12px;padding:16px 0 10px;border-top:1px solid var(--rule);display:grid;grid-template-columns:1fr 1fr;gap:30px;color:var(--muted)}
+.notes .over{display:block;margin-bottom:6px;color:var(--ink)}
+.notes p{font-size:14px;max-width:76ch}
+.footer{font-size:13px;color:var(--muted);padding-bottom:24px;flex-wrap:wrap}
+.footer a{font-weight:600}
+#status{padding:7px 0;color:#78390b}
+#digest{font-family:Consolas,monospace;font-size:12px;overflow-wrap:anywhere}
+@media(max-width:1050px){
+.title{grid-template-columns:1fr;gap:8px;padding-block:14px}
+#story{max-width:none;font-size:15px}
+.plane{height:clamp(260px,43vh,490px)}
+.media{padding:10px}
+.pill{font-size:11px;letter-spacing:.055em}
+.actions button{padding-inline:10px}
+}
+@media(max-width:790px){
+.mast{min-height:57px}.word{font-size:19px}.brand{gap:10px}header .over{font-size:10px;padding-left:10px}
+nav{justify-content:space-between;gap:8px}nav button{gap:7px;padding-block:11px;font-size:14px}.navthumb{width:34px;height:34px}
+nav .letter{display:none}
+#desk,.notes{grid-template-columns:1fr;gap:13px}
+.plane{height:clamp(260px,66vw,520px)}.single .plane{height:clamp(330px,63vh,760px)}
+.toolbar{gap:8px}.meta select{max-width:60vw}.title{gap:6px}
+}
+@media(max-width:560px){
+nav button{flex-direction:column;text-align:center;flex:1;font-size:13px;white-space:normal;align-self:stretch}
+.brand svg{display:none}.brand{gap:8px}.word{font-size:17px}.mast{gap:6px}
+#help{padding:5px 8px;font-size:12px}.brand .over{max-width:130px;line-height:1.28}
+.actions{gap:1px}.actions button{font-size:13px;padding:7px 8px}.settings{gap:7px}.settings button,.settings label{font-size:13px;padding-inline:7px}
+.media{padding:8px;gap:5px}.media a,.media button{font-size:12px}.media .row{gap:4px}
+.meta{padding:10px;min-height:52px}.notes{margin-top:14px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header>
+<div class="wrap mast">
+ <div class="brand">
+  <svg viewBox="0 0 42 42" width="38" height="38" fill="none" stroke="#e4c28a" stroke-width="1.6" aria-hidden="true">
+   <circle cx="21" cy="21" r="19"/><ellipse cx="21" cy="21" rx="8.8" ry="14.2"/>
+   <path stroke-width="2.2" stroke-linecap="round" d="M17 16.6l8-2.2M17 22.1l8-2.2M17 27.6l8-2.2"/>
+  </svg>
+  <span class="word">REGIA</span><span class="over">Chapter I &nbsp;·&nbsp; Saint Thekla</span>
+ </div>
+ <button id="help" aria-expanded="false" aria-controls="tips">Controls</button>
+</div>
+</header>
+<main class="wrap">
+<noscript>Enable local JavaScript to compare the studies. All images stay on your computer.</noscript>
+<p id="tips" hidden>Choose an asset with 1–3. Use the arrow keys to step through details. Drag an image to pan and scroll to zoom. Double-click an image or press R to fit. Press Escape to return to both panels. Drop a local PNG, JPEG or WebP on the right to compare it for this session.</p>
+<nav id="tabs" aria-label="Chapter studies"></nav>
+<div class="title">
+ <div><div id="subtitle" class="over"></div><h1 id="heading"></h1></div>
+ <p id="story"></p>
+</div>
+<div class="toolbar">
+ <div class="actions" id="regions" role="group" aria-label="Reference details"></div>
+ <div class="settings">
+  <label><input type="checkbox" id="linked">Link views</label>
+  <button id="fit">Fit both</button>
+  <button id="add">Add image</button>
+  <input type="file" id="files" multiple hidden accept="image/png,image/jpeg,image/webp">
+ </div>
+</div>
+<p id="status" role="status" hidden></p>
+<div id="desk"></div>
+<div class="notes">
+ <div><span class="over">Modeling notes</span><p id="details"></p></div>
+ <div><span class="over">Image sources</span><p id="source"></p></div>
+</div>
+<div class="footer">
+ <a id="prompt" target="_blank" rel="noopener noreferrer">Original prompt and notes ↗</a>
+ <a id="guide" hidden target="_blank" rel="noopener noreferrer">Model dimensions and construction ↗</a>
+ <span id="digest"></span>
+</div>
+</main>
+<script>
+"use strict";
+const records=/*CHAPTER_DATA*/[];
+const $=id=>document.getElementById(id);
+const words={mesh:"CPU mesh preview",unreal:"Unreal capture",peer:"Peer study",local:"Local comparison"};
+const notes={
+ mesh:"The model uses game geometry rendered offline with approximate lighting.",
+ unreal:"The comparison is labeled as an Unreal frame by the contributor.",
+ peer:"The comparison is a separate study supplied for review.",
+ local:"The comparison is a local image. Its origin is unverified."
+};
+let active,region=0,expanded=-1;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const pressed=(button,flag)=>button.setAttribute("aria-pressed",String(flag));
+function report(text=""){$("status").textContent=text;$("status").hidden=!text}
+function button(text,fn){
+ const b=document.createElement("button");b.textContent=text;b.onclick=fn;return b;
+}
+function fullscreen(side){
+ expanded=expanded===side?-1:side;
+ $("desk").classList.toggle("single",expanded>=0);
+ for(const panel of panes){
+  panel.root.hidden=expanded>=0&&expanded!==panel.side;
+  panel.enlarge.textContent=expanded===panel.side?"Both panels":"Expand";
+  panel.enlarge.setAttribute("aria-expanded",String(expanded===panel.side));
+  panel.draw();
+ }
+}
+class Panel{
+ constructor(side){
+  this.side=side;
+  const name=side?"comparison":"original";
+  const box=this.root=document.createElement("article");
+  box.setAttribute("aria-label",side?"Comparison image":"Generated study");
+  box.innerHTML='<div class="media"><span class="pill"></span><div class="row"><a target="_blank" rel="noopener noreferrer">Open ↗</a><button>Expand</button></div></div>'+
+   '<div class="plane" tabindex="0"><img draggable="false" alt=""><div class="empty" hidden><strong>Compare a model</strong><p>Drop a local image here to check the study against a render or game capture.</p><button>Choose an image</button></div></div>'+
+   '<div class="meta"><span class="size"></span><select aria-label="Comparison image" hidden></select><div class="row"><button class="minus">−</button><output class="zoom">100%</output><button class="plus">+</button></div></div>';
+  const find=s=>box.querySelector(s);
+  this.img=find("img");this.plane=find(".plane");this.empty=find(".empty");
+  this.pill=find(".pill");this.open=find("a");this.enlarge=find(".media button");
+  this.select=find("select");this.size=find(".size");this.readout=find("output");
+  this.plus=find(".plus");this.minus=find(".minus");
+  this.plane.setAttribute("aria-label",name+" view. Use plus and minus for zoom.");
+  this.plus.setAttribute("aria-label","Zoom in on "+name);
+  this.minus.setAttribute("aria-label","Zoom out of "+name);
+  this.select.onchange=()=>{active.selected=Number(this.select.value);selectProof()};
+  this.enlarge.onclick=()=>fullscreen(side);
+  this.plus.onclick=()=>this.zoom(1.4);this.minus.onclick=()=>this.zoom(1/1.4);
+  find(".empty button").onclick=()=>$("files").click();
+  this.img.onload=()=>{
+   if(!this.file)return;
+   const size=[this.img.naturalWidth,this.img.naturalHeight];
+   if(!this.file.size)this.file.size=size;
+   this.size.textContent=size.join(" × ")+" px";
+   this.draw();
+  };
+  this.img.onerror=()=>{
+   if(!this.file)return;
+   this.img.hidden=true;this.empty.hidden=false;
+   this.empty.querySelector("strong").textContent="Image unavailable";
+   this.empty.querySelector("p").textContent="Check this image and reopen the review from its original folder.";
+   this.empty.querySelector("button").hidden=!side;
+   report("Unable to display "+this.file.label+".");
+  };
+  this.plane.ondblclick=()=>this.move(.5,.5,1);
+  this.plane.onwheel=e=>{
+   if(!this.file||e.ctrlKey)return;
+   e.preventDefault();
+   const p=this.plane.getBoundingClientRect();
+   this.zoom(Math.exp(clamp(-e.deltaY*.0018,-.55,.55)),e.clientX-p.x,e.clientY-p.y);
+  };
+  let previous;
+  this.plane.onpointerdown=e=>{
+   if(e.button!==0||!this.file||!this.empty.hidden)return;
+   previous=e;this.plane.setPointerCapture(e.pointerId);
+  };
+  this.plane.onpointermove=e=>{
+   if(!previous||e.pointerId!==previous.pointerId||!this.metrics)return;
+   this.move(this.x-(e.clientX-previous.clientX)/this.metrics.w,
+             this.y-(e.clientY-previous.clientY)/this.metrics.h,this.z);
+   previous=e;
+  };
+  this.plane.onlostpointercapture=()=>{previous=null};
+  this.plane.onkeydown=e=>{
+   if(e.key==="+"||e.key==="=")this.zoom(1.4);
+   if(e.key==="-")this.zoom(1/1.4);
+  };
+  $("desk").appendChild(box);
+ }
+ show(file){
+  this.file=file;this.img.hidden=!file;this.empty.hidden=!!file;this.open.hidden=!file;
+  this.pill.className="pill "+(file?.kind||"");
+  this.pill.textContent=this.side?(file?words[file.kind]:"Model comparison"):"AI-generated study";
+  this.size.hidden=!file;this.size.textContent="";
+  this.select.hidden=!this.side||!file;
+  this.readout.parentElement.hidden=!file;
+  if(!file){
+   this.empty.querySelector("strong").textContent="Compare a model";
+   this.empty.querySelector("p").textContent="Drop a local image here to check the study against a render or game capture.";
+   this.empty.querySelector("button").hidden=false;
+   this.img.removeAttribute("src");this.open.removeAttribute("href");return;
+  }
+  this.img.alt=active.title+" · "+file.label;
+  this.open.href=file.src;this.img.src=file.src;
+  this.open.title="Open "+file.label+" at full resolution";
+  if(file.size)this.size.textContent=file.size.join(" × ")+" px";
+  this.fit();
+ }
+ fit(area=[0,0,1,1]){
+  this.area=area;this.x=.5;this.y=.5;this.z=1;this.metrics=null;
+  const [x,y,w,h]=area;
+  this.img.style.clipPath="inset("+[y,1-x-w,1-y-h,x].map(n=>Math.max(0,n*100)+"%").join(" ")+")";
+  this.draw();
+ }
+ draw(){
+  if(!this.file?.size||!this.area||this.root.hidden)return;
+  const [iw,ih]=this.file.size,[left,top,rw,rh]=this.area;
+  const W=this.plane.clientWidth,H=this.plane.clientHeight;
+  if(!W||!H)return;
+  const scale=this.z*Math.min(W/(iw*rw),H/(ih*rh));
+  const w=iw*rw*scale,h=ih*rh*scale;
+  const dx=Math.min(.5,W/(w*2)),dy=Math.min(.5,H/(h*2));
+  this.x=clamp(this.x,dx,1-dx);this.y=clamp(this.y,dy,1-dy);
+  this.metrics={w,h,W,H};
+  Object.assign(this.img.style,{width:iw*scale+"px",height:ih*scale+"px",
+    left:W/2-(left+this.x*rw)*iw*scale+"px",top:H/2-(top+this.y*rh)*ih*scale+"px"});
+  this.readout.textContent=Math.round(100*this.z)+"%";
+  this.minus.disabled=this.z<=1;this.plus.disabled=this.z>=10;
+ }
+ move(x,y,z){
+  if(!this.file)return;
+  const group=$("linked").checked?panes:[this];
+  for(const panel of group)if(panel.file){
+   panel.x=x;panel.y=y;panel.z=z;panel.draw();
+  }
+ }
+ zoom(ratio,px,py){
+  if(!this.metrics||!this.file)return;
+  const {w,h,W,H}=this.metrics,z=clamp(this.z*ratio,1,10);
+  this.move(this.x+((px??W/2)-W/2)*(1-this.z/z)/w,
+            this.y+((py??H/2)-H/2)*(1-this.z/z)/h,z);
+ }
+}
+const panes=[new Panel(0),new Panel(1)];
+const [left,right]=panes;
+function detailArea(){return Object.values(active.regions)[region-1]||[0,0,1,1]}
+function selectRegion(index){
+ region=index;
+ Array.from($("regions").children).forEach((b,k)=>pressed(b,index===k));
+ left.fit(detailArea());
+ if($("linked").checked||index===0)right.fit($("linked").checked?detailArea():undefined);
+}
+function selectProof(){
+ const selected=active.proofs[active.selected];
+ right.select.replaceChildren(...active.proofs.map((p,k)=>new Option(p.label,k)));
+ right.select.value=String(active.selected);
+ right.select.title=selected?.label||"Choose a comparison";
+ right.show(selected);
+ const canLink=selected?.kind==="mesh"&&active.key!=="Attendant"&&
+               active.original.size.join(",")===selected.size.join(",");
+ $("linked").disabled=!selected;
+ $("linked").checked=!!canLink;
+ if(canLink)right.fit(detailArea());
+ $("source").textContent="The photographic reference is an AI-generated interpretation for this fictional chapter. "+
+     (selected?notes[selected.kind]:"Choose an image to inspect a model alongside it.");
+ report();
+}
+function activate(i){
+ active=records[i];
+ if(expanded>=0)fullscreen(expanded);
+ Array.from($("tabs").children).forEach((b,k)=>pressed(b,i===k));
+ $("heading").textContent=active.title;
+ $("subtitle").textContent=active.kind+"   /   "+active.material;
+ $("story").textContent=active.note;$("details").textContent=active.details;
+ $("prompt").href=active.doc;
+ $("guide").hidden=!active.guide;
+ if(active.guide)$("guide").href=active.guide;
+ $("digest").textContent="Original SHA-256   "+active.original.digest.slice(0,16)+"…";
+ $("digest").title=active.original.digest;
+ $("regions").replaceChildren(...["Full sheet",...Object.keys(active.regions)].map(
+   (name,k)=>button(name,()=>selectRegion(k))));
+ document.title=active.title+" · Saint Thekla · Regia";
+ left.show({...active.original,label:"Original reference"});
+ region=0;selectProof();selectRegion(0);
+}
+function go(i){
+ if(location.hash==="#"+records[i].key)activate(i);
+ else location.hash=records[i].key;
+}
+function locationChanged(){
+ const i=records.findIndex(r=>r.key===location.hash.slice(1));
+ activate(i<0?0:i);
+}
+records.forEach((asset,i)=>{
+ asset.selected=0;
+ const b=button("",()=>go(i));
+ const num=document.createElement("span");num.className="letter";num.textContent="0"+(i+1);
+ const crop=document.createElement("span");crop.className="navthumb";
+ const icon=new Image();icon.alt="";icon.src=asset.original.src;
+ const [width,x,y]=[[270,.247,.27],[336,.17,.24],[503,.846,.185]][i];
+ icon.style.cssText="width:"+width+"%;left:"+(50-width*x)+"%;top:"+
+  (50-y*width*asset.original.size[1]/asset.original.size[0])+"%";
+ crop.append(icon);b.append(num,crop,asset.title);$("tabs").appendChild(b);
+});
+$("fit").onclick=()=>selectRegion(0);
+$("linked").onchange=()=>{
+ if($("linked").checked){right.fit(detailArea());left.move(left.x,left.y,left.z)}
+ else right.fit();
+};
+$("help").onclick=()=>{
+ $("tips").hidden=!$("tips").hidden;
+ $("help").setAttribute("aria-expanded",String(!$("tips").hidden));
+};
+$("add").onclick=()=>$("files").click();
+function addFiles(files){
+ const accepted=[...files].filter(f=>["image/png","image/jpeg","image/webp"].includes(f.type));
+ if(!accepted.length){report("Choose a PNG, JPEG or WebP image.");return}
+ if(expanded===0)fullscreen(0);
+ active.selected=active.proofs.length;
+ for(const f of accepted)active.proofs.push({label:f.name,kind:"local",src:URL.createObjectURL(f)});
+ selectProof();
+}
+$("files").onchange=e=>{addFiles(e.target.files);e.target.value=""};
+window.ondragover=e=>{e.preventDefault();right.root.classList.add("drag")};
+window.ondragleave=e=>{if(!e.relatedTarget)right.root.classList.remove("drag")};
+window.ondrop=e=>{e.preventDefault();right.root.classList.remove("drag");addFiles(e.dataTransfer.files)};
+window.onhashchange=locationChanged;
+window.onresize=()=>panes.forEach(p=>p.draw());
+window.onkeydown=e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey||e.target.matches("select,input,textarea"))return;
+ if(["1","2","3"].includes(e.key))go(Number(e.key)-1);
+ if(e.key==="Escape"&&expanded>=0)fullscreen(expanded);
+ if(e.key.toLowerCase()==="r")selectRegion(0);
+ if(e.key==="ArrowRight"||e.key==="ArrowLeft"){
+  e.preventDefault();
+  const n=$("regions").children.length;
+  selectRegion((region+(e.key==="ArrowRight"?1:-1)+n)%n);
+ }
+};
+locationChanged();
+</script>
+</body>
+</html>

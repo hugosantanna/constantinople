@@ -92,7 +92,9 @@ def central_extension():
             # Original wall planes are the front-facing lining and reveal. A
             # masonry back completes their thickness and the outer elevation.
             fw=w*.5
-            p.box('OldBrick',x,35.347,-.529,w+.006,.982,5.384,c=.932)
+            # Bed the first window course (z=4.861) 3 mm into the backing.
+            # A gap here exposes the tower linings at each end of the aisle.
+            p.box('OldBrick',x,35.347,-.529,w+.006,.982,5.393,c=.932)
             p.box('Blocks',x,35.79,-.676,w+.011,.234,1.368,.02,c=.86)
             out=p.sub(x,35.841)
             shell.ashlar(out,w,0,-.474,5,.476,.194)
@@ -125,6 +127,7 @@ def central_extension():
 def main_piers():
     """Four nave-side towers and the four outer stair masses. Clear passages
     across the flanks. The additional western mass is kept free of the bay."""
+    import pierlight
     for sx,sy in product((-1,1),repeat=2):
         key='Tower_'+('E' if sx==1 else 'W')+('S' if sy==1 else 'N')
         p,q=point_pair(key)
@@ -133,7 +136,8 @@ def main_piers():
             w=x1-x0;d=y1-y0
             a=p.sub(cx,cy);b=q.sub(cx,cy)
             height=23.628 if j==0 else 23.602
-            a.box('PaleBrick',0,0,-.721,w,d,height+.721)
+            if j==0:pierlight.body(a,w,d,height,sx)
+            else:a.box('PaleBrick',0,0,-.721,w,d,height+.721)
             if j==0:
                 # Above springing recess the tower behind the gold tympanum.
                 # Continuing the rectangular footing cuts the pendentive.
@@ -148,6 +152,12 @@ def main_piers():
                 if outer:
                     shell.stair_front(face,w,sx,sy)
                     continue
+                if j==1 and i%2:
+                    # Stop the side linings inside the outer masonry. Shift
+                    # half the cut towards the aisle to keep its end fixed.
+                    cut=.12
+                    face=face.sub(-sy*face.s*cut*.5)
+                    length-=cut
                 revet(face,length,8.34,'Pavonazzetto','Giallo',seed=i+sx)
                 bands(face,length,7.759,0,.469,.931)
                 if inside:
@@ -159,10 +169,8 @@ def main_piers():
                     turn=sx*sy
                     edge=face.sub(turn*(length*.5+.005),-.552,0,-90*turn)
                     skirt(edge,1.131)
-                    revet(face,length,8.773,'MarbleCut','Verde',base=13.4,seed=3+i)
+                    pierlight.mouth(face,length,d,sx,sy,True)
                     bands(face,length,22.011,.03,.461,1.48)
-                    for side in [-1,1]:
-                        blind_arch(face,side*1.853,.061,15.28,2.209,5.383,'Giallo','Glass',1,False)
                 else:
                     # The shaped face of the new passage takes over at the
                     # cornice. Keep an opaque backing and hide it behind
@@ -172,7 +180,8 @@ def main_piers():
                     else:
                         face.box('End_EndGold',0,.017,7.995,length+.024,.094,4.712)
                     face.box('MarbleCut',0,.012,12.649,length+.036,.128,.748,.008)
-                    face.box('GoldVault',0,.022,13.319,length+.022,.098,9.916)
+                    if not j and not i%2:pierlight.mouth(face,length,d,sx,sy,False)
+                    else:face.box('GoldVault',0,.022,13.319,length+.022,.098,9.916)
                     bands(face,length,13.323,0,.279,.977)
                 if j==0 and not inside:
                     g=face.sub(.872*sy*(1 if i==1 else -1)) if i%2 else face

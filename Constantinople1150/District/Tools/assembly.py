@@ -163,9 +163,13 @@ def newviews(c):
     inspection('Against',visits)
 def survey_before_guides():
     import bounds
-    # Key the ground survey by *collision* only, including all transforms.
+    # Key the survey by the collision transforms, extent and probe heights.
+    # A datum or map change alone must invalidate an older coverage mask.
+    from pathlib import Path
+    survey_code=[digest(Path(__file__).with_name(k+'.py').read_bytes())
+                 for k in ('bounds','headland_plan','shore_plan','palacewalk')]
     manifest=dict(meshes=mesh_records,actors=chunks)
-    signature=digest(json.dumps([.096,[(mesh_records[r[0]]['hash'],r) for r in chunks if mesh_records[r[0]]['collision']]]).encode())
+    signature=digest(json.dumps([.096,survey_code,[(mesh_records[r[0]]['hash'],r) for r in chunks if mesh_records[r[0]]['collision']]]).encode())
     file=OUT/'Survey.txt'
     if not file.exists() or file.read_text()!=signature or not (OUT/'MapAll.npz').exists() or np.load(OUT/'MapAll.npz')['unit']!=.096:
         bounds.render(unit=.096,manifest=manifest)
@@ -191,13 +195,30 @@ def population(fresh=False):
     import square
     gathering=square.populate(c,first)
     first+=len(gathering)
+    from dockhands import costumes,combine
+    from docklife import streets
+    crews=costumes()
+    models={name:first+i for i,name in enumerate(crews)}
+    first+=len(crews)
     if extra:
         assert populate(c,PARCELS,first)==len(extra)
         views(PARCELS)
+    from headland import passers
+    passers(c)
+    from shore import activity
+    activity(c,models)
+    streets(c,models)
+    from city_cast import populate as city_cast
+    city_cast(c,models)
     count=c.save()
     people=library(list(TAILORS.values())) if fresh or not (OUT/'Residents.json').exists() else prior_library()
     if fresh:bakers.pack_crew(bakers.library_folder())
     cast=bakers.join_crew(people)
     cast=square.join(cast,gathering)
+    cast=combine(cast,crews)
     assert len(cast['people'])==first
-    return dict(append_library(cast,extra),population=count)
+    from firebrands import watch
+    from field_portraits import cameras
+    full=append_library(cast,extra)
+    cameras(c.records,c.visits,full['people'])
+    return dict(full,population=count,watch=watch(c.records))

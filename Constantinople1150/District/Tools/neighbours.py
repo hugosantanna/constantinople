@@ -164,7 +164,7 @@ def house_line(frame,floor,y,start,finish,indices,seed,disturbance=.613,lights=F
             common=[s for s in (-1,1) if (0<=j+s<len(indices) and j+s not in omit) or s in ends]
             house(frame,i,x+w*.5,front,floor,0.,width=w,light=lights and j%3==1,stage=outline,party=common,row=row)
         x+=w
-def support_wall(p,q,x,y,length,a=0,h=2.337,finish='Battered',doors=(),top=True,roots=True):
+def support_wall(p,q,x,y,length,a=0,h=2.337,finish='Battered',doors=(),top=True,roots=True,wear=True):
     r=p.sub(x,y,0,a);b=q.sub(x,y,0,a)
     r.box(finish,0,0,-.747,length,.53,h+.747,.026,c=.845,chip=.911)
     b.box('Collision',0,0,-.653,length+.04,.568,h+.694)
@@ -173,7 +173,11 @@ def support_wall(p,q,x,y,length,a=0,h=2.337,finish='Battered',doors=(),top=True,
         f=r.sub(((j+.5)/n-.5)*length,.266)
         f.box('Rubble',0,.018,-.146,length/n+.014,.111,.571,.017,c=.643,offset=True)
         f.box('Limestone',0,.043,.358,length/n+.012,.103,.109,.013,c=.78,offset=True)
-        lime_wear(f.sub(0,.031,.442),length/n,.831,j*.814,False)
+        if wear:
+            lime_wear(f.sub(0,-.002,.442),length/n,.831,j*.814,False)
+        else:
+            # Keep the later plant and joinery draws in sequence.
+            for _ in range(round((length/n)/.326)+1):r.rng.random()
         if j in doors:
             door(f,0,.107,.017,1.309,2.024,False,'OldDoor',False)
             b.slab('Collision',((j+.5)/n-.5)*length,.511,.059,1.524,.663,.287)

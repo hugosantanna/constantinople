@@ -141,8 +141,9 @@ def relief_road():
     house_line(a,0.,86.977,-144.411,-132.019,[9,1],433,.216,True)
     house(a,13,-107.557,85.461,0.,180,7.717,7.41,light=True)
     house(a,0,-105.121,95.291,0.,90,10.526,6.271,light=True)
-    segment(a,b,(-146.188,82.326),(-143.919,86.725),h=3.919,finish='Blocks')
-    segment(a,b,(-144.321,86.31),(-132.021,86.532),h=3.614,finish='OldBrick',roots=False)
+    # Lower both coping runs where the later domestic eaves cover the corner.
+    segment(a,b,(-146.188,82.326),(-143.919,86.725),h=3.455,finish='Blocks')
+    segment(a,b,(-144.321,86.31),(-132.021,86.532),h=3.455,finish='OldBrick',roots=False)
     segment(a,b,(-109.557,88.277),(-98.182,88.821),h=4.053,finish='Rubble')
     # Public space for water and a pack animal. The shaded edge holds
     # traders instead of placing stands directly in the gateway.
@@ -303,7 +304,9 @@ def cistern_road():
     a,b=inset(p,q,-135.271,64.361,-.33,-90)
     house_line(a,0.,-.151,-16.677,3.783,[0,12],608,.28,True)
     support_wall(a,b,-6.273,-5.844,21.77,0.,3.486,'Battered')
-    segment(p,q,(-144.301,79.463),(-149.781,91.146),h=4.516,finish='Blocks',roots=False)
+    # End at the actual street wall of Plot_042. The earlier screen crossed
+    # the upper loggia and continued another 2.7 m inside the house.
+    segment(p,q,(-144.301,79.463),(-148.103,87.567),h=2.348,finish='Blocks',roots=False)
     segment(p,q,(-138.621,76.217),(-145.427,82.836),h=4.663,finish='Rubble',roots=False)
     # Background density beyond the workshops.
     for j in range(2):

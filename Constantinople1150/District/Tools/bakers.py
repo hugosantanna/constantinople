@@ -454,9 +454,7 @@ def outfit(name):
 
 
 def source_id():
-    here=Path(__file__).parent
-    return digest(b''.join((here/name).read_bytes() for name in
-                           ('bakers.py','bread.py','footwork.py','visitor.py','motion.py','wardrobe.py','ensemble.py','tailor.py','atelier.py','portrait.py')))
+    return street_recipe('bakers.py','bread.py','footwork.py','visitor.py')
 def track(label,count,seconds,fn):
     frames=[];reach_error=[]
     for i in range(count):

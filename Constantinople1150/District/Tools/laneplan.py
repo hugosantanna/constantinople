@@ -16,6 +16,7 @@ def payload():
         houses.append(dict(no=int(p['name'][-3:]),shape=[flatten(q) for q in p['plan']],entry=[flatten(q) for q in p['entry']],plan=h['plan'],floors=h['floors'],trade=h['trade'],roof=h['roof'],style=h['front']))
     folk=[]
     for row in people:
+        if row['house'] not in keys:continue
         route=row['course'];marks=[];idx=0
         for j,pt in enumerate(route):
             task=row['schedule'].get(str(idx),[0])[0]

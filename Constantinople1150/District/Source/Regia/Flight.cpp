@@ -1,5 +1,6 @@
 #include "DistrictMode.h"
 #include "Passers.h"
+#include "HillBoundary.h"
 #include "Engine/Canvas.h"
 #include "Engine/World.h"
 #include "Engine/Engine.h"
@@ -49,7 +50,7 @@ bool ADistrictMode::Land(AVisitor* V,APlayerController* PC)
     FCollisionQueryParams Query(SCENE_QUERY_STAT(FlightLanding),false,V);
     Query.AddIgnoredActor(Pedestrians.Get());
     FVector Top=FlyEye;
-    const FVector Bottom(FlyEye.X,FlyEye.Y,-2100.);
+    const FVector Bottom(FlyEye.X,FlyEye.Y,RegiaGuide::BelowShore);
     const float Half=V->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
     for(int32 Try=0;Try<24&&Top.Z>Bottom.Z;++Try)
     {
@@ -97,6 +98,14 @@ void ADistrictMode::FlyStep(AVisitor* V,const FVector& Axes,float Dt)
         Step=FVector::VectorPlaneProject(Step*(1.-Hit.Time),Hit.Normal);
     }
 }
+void ADistrictMode::ClampHillFlight()
+{
+    if(!bFirstHill)return;
+    const FVector2D P=RegiaHill::OnMap({FlyEye.X*.01,FlyEye.Y*.01});
+    FlyEye.X=P.X*100.;
+    FlyEye.Y=P.Y*100.;
+}
+
 void ADistrictMode::FlyInput(AVisitor* V,APlayerController* PC,float Dt)
 {
     auto Held=[PC](FKey K){return PC->IsInputKeyDown(K)?1.f:0.f;};
@@ -113,7 +122,8 @@ void ADistrictMode::FlyInput(AVisitor* V,APlayerController* PC,float Dt)
     if(Press(EKeys::T)){Land(V,PC);return;}
     if(Press(EKeys::C))bFlyCollide=!bFlyCollide;
     if(Press(EKeys::N))bFreeze=!bFreeze;
-    if(Press(EKeys::L))SetLight(!bNight);
+    if(Press(EKeys::L))ChangeHour(Held(EKeys::LeftShift)||Held(EKeys::RightShift));
+    if(Press(EKeys::U))ChangeSkySpeed();
     bFast=Held(EKeys::LeftShift)||Held(EKeys::RightShift);
     FlyAdjust(int32(Press(EKeys::MouseScrollUp))-int32(Press(EKeys::MouseScrollDown)));
     float X=0.f,Y=0.f;
@@ -121,11 +131,13 @@ void ADistrictMode::FlyInput(AVisitor* V,APlayerController* PC,float Dt)
     if(bSkipMouse){X=Y=0.f;bSkipMouse=false;}
     const float Lens=Preferences.Get(RegiaGuide::Lens);
     FlyFov=FMath::FInterpTo(FlyFov,Held(EKeys::RightMouseButton)?24.f:Lens,Dt,14.f);
-    const float Look=Preferences.Get(RegiaGuide::Speed)*FlyFov/Lens;
-    FlyFacing.Yaw=FRotator::NormalizeAxis(FlyFacing.Yaw+Look*(X*.135f+(Held(EKeys::Right)-Held(EKeys::Left))*Dt*94.f));
-    FlyFacing.Pitch=FMath::Clamp(FlyFacing.Pitch+Look*(Y*.124f+(Held(EKeys::Up)-Held(EKeys::Down))*Dt*71.f),-89.85,89.85);
+    const float Zoom=FlyFov/Lens;
+    const float Look=Preferences.Get(RegiaGuide::Speed)*Zoom;
+    FlyFacing.Yaw=FRotator::NormalizeAxis(FlyFacing.Yaw+Zoom*X*.135f*Preferences.MouseScale()+Look*(Held(EKeys::Right)-Held(EKeys::Left))*Dt*94.f);
+    FlyFacing.Pitch=FMath::Clamp(FlyFacing.Pitch+Zoom*Y*.124f*Preferences.VerticalMouseScale()+Look*(Held(EKeys::Up)-Held(EKeys::Down))*Dt*71.f,-89.85,89.85);
     const float Down=FMath::Max(Held(EKeys::LeftControl),Held(EKeys::RightControl));
     FlyStep(V,FVector(Held(EKeys::W)-Held(EKeys::S),Held(EKeys::D)-Held(EKeys::A),Held(EKeys::SpaceBar)-Down),Dt);
+    ClampHillFlight();
 }
 
 void ADistrictMode::Photograph()
@@ -152,9 +164,13 @@ void ADistrictMode::DescribeView(APlayerController* PC)
     const auto Facing=Camera.Rotation.GetNormalized();
     int32 Width=0,Height=0;
     PC->GetViewportSize(Width,Height);
-    const FString Note=FString::Printf(TEXT("Regia v%d\nmetres=%.4f,%.4f,%.4f\npitch=%.4f\nyaw=%.4f\nroll=%.4f\nfov=%.4f\nviewport=%d x %d\narea=%d\ndusk=%d\nflight=%d\ncollision=%d\nfrozen=%d\nhideHud=%d\n"),
-        ReviewBuild,Eye.X,Eye.Y,Eye.Z,Facing.Pitch,Facing.Yaw,Facing.Roll,double(Camera.FOV),Width,Height,Area,int32(bNight),
+    FString Note=FString::Printf(TEXT("Regia v%d\nmetres=%.4f,%.4f,%.4f\npitch=%.4f\nyaw=%.4f\nroll=%.4f\nfov=%.4f\nviewport=%d x %d\narea=%d\ndusk=%d\nlate=%d\nflight=%d\ncollision=%d\nfrozen=%d\nhideHud=%d\n"),
+        ReviewBuild,Eye.X,Eye.Y,Eye.Z,Facing.Pitch,Facing.Yaw,Facing.Roll,double(Camera.FOV),Width,Height,Area,int32(bNight),int32(bLateNight),
         int32(bFlying),int32(bFlyCollide),int32(bFreeze),int32(bPhotograph));
+    if(bFirstHill)Note+=TEXT("level=FirstHill\n");
+    if(Celestial.bActive)
+        Note+=FString::Printf(TEXT("skySeconds=%.6f\nskySpeed=%d\nskyHeld=%d\n"),
+            Celestial.Frame.Seconds,Celestial.Speed(),int32(bHoldTime||bFreeze||bPhotograph));
     if(!FFileHelper::SaveStringToFile(Note,*(ViewFile+TEXT(".txt")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
         UE_LOG(LogTemp,Warning,TEXT("Failed to save review coordinates."));
 }
@@ -170,15 +186,16 @@ void ADistrictHUD::DrawFlight(ADistrictMode* Mode)
     {
         const auto Eye=Mode->FlyEye*.01;
         Rows.Add(FString::Printf(TEXT("%s   /   v%d      %4.1f m/s      %s"),PT?TEXT("VOO"):TEXT("FLIGHT"),ADistrictMode::ReviewBuild,
-            Mode->ReviewSpeed(),Mode->bNight?(PT?TEXT("ANOITECER"):TEXT("DUSK")):(PT?TEXT("DIA"):TEXT("DAY"))));
+            Mode->ReviewSpeed(),Mode->bLateNight?(PT?TEXT("MADRUGADA"):TEXT("LATE NIGHT")):Mode->bNight?(PT?TEXT("ANOITECER"):TEXT("DUSK")):(PT?TEXT("DIA"):TEXT("DAY"))));
         Rows.Add(FString::Printf(TEXT("X  %.2f     Y  %.2f     Z  %.2f  m"),Eye.X,Eye.Y,Eye.Z));
         Rows.Add(FString::Printf(TEXT("%s  %.1f     %s  %.1f     FOV  %.0f"),
             PT?TEXT("Rumo"):TEXT("Yaw"),Mode->FlyFacing.Yaw,PT?TEXT("Inclin."):TEXT("Pitch"),Mode->FlyFacing.Pitch,Mode->FlyFov));
-        Rows.Add(PT?TEXT("Espaço / Ctrl   Altura     Roda   Velocidade"):TEXT("Space / Ctrl   Height     Wheel   Speed"));
+        Rows.Add(PT?TEXT("Espaço / Ctrl   Altura    Roda   Vel.    Shift   Turbo"):TEXT("Space / Ctrl   Height    Wheel   Speed    Shift   Boost"));
         Rows.Add(FString::Printf(TEXT("C   %s      N   %s"),
             Mode->bFlyCollide?(PT?TEXT("Colisão sim"):TEXT("Collision on")):(PT?TEXT("Colisão não"):TEXT("Collision off")),
             Mode->bFreeze?(PT?TEXT("Retomar"):TEXT("Resume people")):(PT?TEXT("Pausar pessoas"):TEXT("Freeze people"))));
-        Rows.Add(PT?TEXT("G   Voltar     T   Pousar     F12   Foto     Tab   HUD"):TEXT("G   Return     T   Land     F12   Photo     Tab   HUD"));
+        if(Mode->Celestial.bActive)Rows.Add(Mode->Celestial.Caption(PT,Mode->bHoldTime||Mode->bFreeze));
+        Rows.Add(PT?TEXT("G   Voltar     T   Pousar     F12   Foto     F10   HUD"):TEXT("G   Return     T   Land     F12   Photo     F10   HUD"));
     }
     if(Mode->FlightNotice>0)
     {
@@ -217,14 +234,25 @@ void ADistrictMode::FlightCheck(AVisitor* V,APlayerController* PC,float Dt)
         FlyAdjust(-20);
         if(!Check(FlySpeed==.5f,TEXT("slow speed")))return;
         bFast=true;
-        if(!Check(ReviewSpeed()==25.f,TEXT("fast speed")))return;
+        if(!Check(ReviewSpeed()==50.f,TEXT("slow wheel boost")))return;
+        FlySpeed=5.f;
+        const FVector Start=FlyEye;
+        FlyStep(V,FVector::UpVector,.05f);
+        if(!Check(ReviewSpeed()==100.f&&FMath::Abs(FlyEye.Z-Start.Z-500.)<.01,TEXT("default boosted distance")))return;
         bFast=false;
+        if(!Check(ReviewSpeed()==5.f,TEXT("wheel restored")))return;
         FlyAdjust(30);
         if(!Check(FlySpeed==60.f,TEXT("top speed")))return;
+        bFast=true;
+        if(!Check(ReviewSpeed()==240.f,TEXT("maximum boost")))return;
+        FlyEye=Start;
+        bFast=false;
         if(!Check(Visit(V,PC,0),TEXT("map")))return;
         const FVector Above=FlyEye;
         bFlyCollide=true;
+        bFast=true;
         FlyStep(V,-FVector::UpVector,.1f);
+        bFast=false;
         if(!Check(FlyEye.Z<Above.Z-35.&&FlyEye.Z>Above.Z-174.,TEXT("floor sweep")))return;
         bFlyCollide=false;
         FlyStep(V,-FVector::UpVector,.1f);
@@ -254,6 +282,7 @@ void ADistrictMode::FlightCheck(AVisitor* V,APlayerController* PC,float Dt)
             if(Leg==1||Leg==3)Photograph();
             else FScreenshotRequest::RequestScreenshot(CaptureDir/(Here.Label+TEXT(".png")),false,false,false);
         }
+        if(auto* Crowd=Pedestrians.Get())Crowd->MarkCrowdStop(Here.Label);
         Wait=0.f;++Leg;
         return;
     }

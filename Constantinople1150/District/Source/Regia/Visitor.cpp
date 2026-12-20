@@ -1,5 +1,8 @@
 #include "DistrictMode.h"
+#include "HillInterior.h"
+#include "Yard.h"
 #include "Passers.h"
+#include "StreetKit.h"
 #include "RegiaProps.h"
 #include "Acoustics.h"
 #include "Camera/CameraComponent.h"
@@ -41,6 +44,14 @@ void AVisitor::CalcCamera(float Dt,FMinimalViewInfo& Out)
     Sight->GetCameraView(Dt,Out);
     const auto* Mode=GetWorld()->GetAuthGameMode<ADistrictMode>();
     if(!Mode)return;
+    if(Mode->Yard&&Mode->Yard->Camera(Out))return;
+    if(Mode->GalataIndex>=0)
+    {
+        Out.Location=Mode->GalataEye;
+        Out.Rotation=Mode->GalataFacing;
+        Out.FOV=Mode->GalataFov;
+        return;
+    }
     if(Mode->bFlying)
     {
         Out.Location=Mode->FlyEye;
@@ -236,7 +247,9 @@ void AVisitor::CalcCamera(float Dt,FMinimalViewInfo& Out)
             bBody=true;
         }
     }
-    Crowd->ShowTraveller(bBody);
+    // The torch and the bread can keep the arms visible in eye view.
+    // Cull the loose pieces on the same frame that the lens comes close.
+    Crowd->ShowTraveller(bBody||Crowd->TorchInHand(),Far&&!Near&&T.Grip<=.01f);
     bResetCamera=false;
 }
 void AVisitor::PoseVisitor(ADistrictMode* Mode,float Dt,float Delta,bool Grounded)
@@ -279,8 +292,9 @@ float APassers::WalkingStride() const
 {
     return HasVisitor()?Rigs[Traveller.Costume].Stride:136.5f;
 }
-void APassers::ShowTraveller(bool Show)
+void APassers::ShowTraveller(bool Show,bool OutfitView)
 {
+    if(StreetKit&&(!Show||!OutfitView))StreetKit->Hide();
     if(auto* Body=Traveller.Body.Get())
     {
         if(bVisitorVisible!=Show)
@@ -314,9 +328,14 @@ void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
     if(Held)CarryKind=Mode->Market->Subject()->Key;
     CarryBlend=FMath::FInterpConstantTo(CarryBlend,Held?1.f:0.f,FMath::Min(.06f,Dt),Held?4.2f:4.8f);
     const bool Carry=CarryBlend>0.f&&T.Grip==0.f&&T.Engage==0.f&&!Mode->bFlying;
+    const bool Lit=TorchMesh&&Mode->WantsTorch()&&!Mode->bFlying&&!Held&&!Carry&&
+        Mode->RelicView<=.05f&&!T.Active()&&T.Grip<=0.f&&T.Engage<=0.f;
+    const bool ViewingStones=Lit&&Mode->RoomVisit&&Mode->RoomVisit->AtCarving(*Pawn);
+    TorchAside=Lit?FMath::FInterpConstantTo(TorchAside,ViewingStones?1.f:0.f,Dt,2.95f):0.f;
+    if(!Lit)Extinguish(Traveller);
     const bool Wanted=Mode->RelicView>.05f?false:Mode->bFlying?
         FVector::DistSquared(Mode->FlyEye,Pawn->GetActorLocation()+FVector(0,0,48.))>FMath::Square(78.):
-        (Pawn->bShoulder&&!Pawn->bFocus)||T.Close>.0f||Carry;
+        (Pawn->bShoulder&&!Pawn->bFocus)||T.Close>.0f||Carry||Lit;
     if(!Wanted){Wool.ready=false;ShowTraveller(false);return;}
     const auto& Rig=Rigs[Traveller.Costume];
     Traveller.Location=Pawn->Feet;
@@ -348,8 +367,12 @@ void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
         }
     }
     auto* Figure=Traveller.Body.Get();
-    if(!Figure||Figure->BoneSpaceTransforms.Num()!=Rig.Joints)return;
-    if(Mode->bFlying||Pawn->bBody||T.Grip>.01f||Carry)ShowTraveller(true);
+    if(!Figure||Figure->BoneSpaceTransforms.Num()!=Rig.Joints)
+    {
+        if(StreetKit)StreetKit->Hide();
+        return;
+    }
+    if(Mode->bFlying||Pawn->bBody||T.Grip>.01f||Carry||Lit)ShowTraveller(true);
     BounceOnWool(Pawn,Mode,Dt);
     FVector Base=Pawn->Feet;
     // Follow the actual counter datum through the handoff. Character
@@ -416,8 +439,29 @@ void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
         Figure->BoneSpaceTransforms[I]=FTransform(Pose);
     }
     if(Carry)PoseCarry(Figure,Rig,Carrier,Pawn,Held);
+    if(Lit)
+    {
+        Traveller.Walk=Pawn->Gait;
+        Traveller.WalkAlpha=Pawn->Walking;
+        CarryTorch(Traveller,true,Dt);
+        if(!Pawn->bShoulder||Pawn->bFocus||Pawn->Arm<82.f)
+            Figure->BoneSpaceTransforms[Rig.Neck].SetScale3D(FVector(.0001));
+    }
     Drape(Figure,Carrier,Rig,Dt,Pawn->Running);
     Figure->RefreshBoneTransforms();
+    // Read the final pose, including the visitor's carry and torch adjustments.
+    // A normal walk with no selected identity keeps the original silhouette.
+    if(Mode->StreetGear.IsEmpty())
+    {
+        if(StreetKit){StreetKit->Release();StreetKit.Reset();}
+    }
+    else if(!GUsingNullRHI&&bVisitorVisible&&!Mode->bFlying&&Pawn->bShoulder&&!Pawn->bFocus&&
+        Pawn->Arm>=(Lit?82.f:67.f)&&T.Grip<=.01f)
+    {
+        if(!StreetKit)StreetKit=MakeShared<FStreetKit>();
+        StreetKit->Fit(*this,*Figure,Mode->StreetGear,Pawn->Arm);
+    }
+    else if(StreetKit)StreetKit->Hide();
 }
 
 // Carry the actor's previous motion through a local metric cloth grid.
@@ -449,7 +493,24 @@ void APassers::Drape(UPoseableMeshComponent* Figure,const FTransform& Carrier,
     }
     const float Wind=FMath::Clamp(.52f+.31f*FMath::Sin(Time*1.51f)+.22f*FMath::Sin(Time*2.37f),0.f,1.f);
     const Point Gust=bWoolOutside?Vector(Carrier.InverseTransformVectorNoScale(FVector(84.,-59.,12.)*Wind)):Point{};
-    Wool.Step(Target,BodyParts,Shift,Angle,Dt,Run,Gust);
+    // The yard rig pitches the rear folds independently of the legs.
+    // Leave the street traveller's authored drape and other rigs alone.
+    Point Hem[3];
+    bool HasHem=Figure!=Traveller.Body.Get();
+    if(HasHem)
+    {
+        static const FName Folds[]={TEXT("fold_3"),TEXT("fold_4"),TEXT("fold_5")};
+        // Wayfarer hem centres in fold space, in centimetres. Set the
+        // contact points just inside the lining in the carrier basis.
+        const FVector Ends[]={{17.,-13.,-47.},{0.,-20.,-47.},{-17.,-13.,-47.}};
+        for(int32 I=0;I<3;++I)
+        {
+            const int32 B=Skeleton.FindBoneIndex(Folds[I]);
+            if(!Joints.IsValidIndex(B)){HasHem=false;break;}
+            Hem[I]=Vector(Joints[B].TransformPosition(Ends[I])+FVector(0.,2.5,0.));
+        }
+    }
+    Wool.Step(Target,BodyParts,Shift,Angle,Dt,Run,Gust,HasHem?Hem:nullptr);
     WoolLast=Carrier;
     ++WoolFrames;
     for(int32 I=0;I<Count;++I)

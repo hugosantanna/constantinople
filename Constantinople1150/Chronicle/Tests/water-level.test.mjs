@@ -9,16 +9,21 @@ test('the three sections have real walls with continuous rear seams and outward 
   for(const name of Object.keys(forms)) {
     const body=vessel(name)
     for(const g of [body,...name==='pan'?[]:[ribbon(name),ribbon(name,-1)]]) {
-      const {position,normal,uv}=g.attributes
+      const {position,normal,uv,tangent}=g.attributes
       assert.equal(position.count,normal.count)
       assert.equal(position.count,uv.count)
       assert.ok(position.array.every(Number.isFinite))
       assert.ok(uv.array.every(u=>u>=0 && u<=1))
-      const n=new Vector3()
-      for(let i=0;i<normal.count;i++) assert.ok(Math.abs(n.fromBufferAttribute(normal,i).length()-1)<1e-5)
+      const n=new Vector3(),dir=new Vector3()
+      for(let i=0;i<normal.count;i++) {
+        assert.ok(Math.abs(n.fromBufferAttribute(normal,i).length()-1)<1e-5)
+        assert.ok(Math.abs(dir.fromBufferAttribute(tangent,i).length()-1)<1e-5)
+        assert.ok(Math.abs(dir.dot(n))<1e-5)
+        assert.equal(tangent.getW(i),-1)
+      }
       const segments=g===body?forms[name].segments:32
       const v=new Vector3()
-      for(let row=0;row<position.count;row+=segments+1) for(const attr of [position,normal]) {
+      for(let row=0;row<position.count;row+=segments+1) for(const attr of [position,normal,tangent]) {
         assert.ok(n.fromBufferAttribute(attr,row).distanceTo(v.fromBufferAttribute(attr,row+segments))<1e-6)
       }
     }

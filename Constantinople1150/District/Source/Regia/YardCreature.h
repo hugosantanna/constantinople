@@ -1,0 +1,54 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "UObject/WeakObjectPtr.h"
+#include "YardForgeTools.h"
+
+class APassers;
+struct FYardFighter;
+class UPointLightComponent;
+
+// All authoring in local centimetres. X forward, Y to the fighter's right,
+// Z up. Feet at the origin. All rotations use Unreal coordinates.
+struct FCritterPose
+{
+    FName Action="idle",Spell;  // idle, light, heavy, bash, cast, stagger, dodge
+    double Time=0.,Dt=0.,Gap=0.,HP=1.; // seconds, target distance cm, health fraction
+    double Speed=0.,Move=0.,Stride=0.,Forward=0.,Strafe=0.; // cm/s, 0..1, radians, signed -1..1
+    double Progress=0.,Impact=.5; // 0..1 progress, contact fraction of full action
+    float Duration=0.f; // live seconds, including speed modifiers
+    double Draw=0.; // carry the last pull fraction through a bow release
+    float Awaken=0.f; // seconds from a guardian's one nonlethal half-health transition, capped at one
+    double Before=0.,After=0.; // Before reaches 1 at contact and stays. After 0 until contact, 1 at finish.
+    double Guard=0.,Hit=0.,Down=0.; // smoothed guard 0..1, recent hit decays 1..0, death 0..1
+};
+
+struct FYardCreature
+{
+    // Local transforms relative to feet, never world space. Stable unique names.
+    // Build executes only the first time. The pose updates on every call.
+    void Part(FName Name,const FTransform& Local,TFunctionRef<void(YardForge::FBench&)> Build);
+    void Socket(FName Name,FVector Local);
+    void Update(APassers& Cast,FName Which,const FYardFighter& Fighter,double Range,float Dt,TMap<FName,FVector>& Output);
+    void Release();
+    int32 Count() const {return Pieces.Num();}
+private:
+    TMap<FName,TWeakObjectPtr<UProceduralMeshComponent>> Pieces;
+    TWeakObjectPtr<APassers> Owner;
+    TWeakObjectPtr<UPointLightComponent> Fill;
+    FName Species;
+    FTransform Root=FTransform::Identity;
+    TMap<FName,FVector>* Markers=nullptr;
+    double Walk=0.,Gait=0.,Brace=0.,LastTime=-1.;
+};
+
+namespace YardCreatures
+{
+    void Ferryman(FYardCreature& C,const FCritterPose& P);
+    void Sentinel(FYardCreature& C,const FCritterPose& P);
+    void Gryphon(FYardCreature& C,const FCritterPose& P);
+    void Basilisk(FYardCreature& C,const FCritterPose& P);
+    void Archer(FYardCreature& C,const FCritterPose& P);
+    void Hound(FYardCreature& C,const FCritterPose& P);
+    void Keeper(FYardCreature& C,const FCritterPose& P);
+    void Lion(FYardCreature& C,const FCritterPose& P);
+}

@@ -18,6 +18,8 @@ Read [the scope](../PROJECT_SCOPE.md) and the [build notes](README.md). Find the
 
 ## Source boundaries
 
+* For any interface change, including C++ in the district, read [the interface contract](Interface/AGENTS.md). Use [the review guide](Interface/README.md) to compare designs with the same inputs. Locate the drawing code, commands, save owners and generator together in [Implementation](Interface/Implementation.md).
+
 * City terrain and fabric live in `Constantinople1150/City/Source`. District assembly starts in `District/Tools/world.py`. Units are metres, +Z up, with the dome axis at the origin. In Unreal, convert distances to centimetres once. Read `stonework.py` before changing winding, UVs or coordinate conversions.
 * The Unreal game is `District/Regia.uproject`. Code is under `District/Source/Regia`. `District/Tools/install.py` imports the generated world. A fresh checkout needs a bake, editor module build and import before the map exists.
 * Keep the original visitor walk usable when testing action RPG changes. Separate story data, game rules, art generation, rendering and editor state. Use the same rules in tests and play. Test loading old saves and interactions after closing a menu mid-action.

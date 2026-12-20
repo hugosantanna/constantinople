@@ -188,10 +188,10 @@ bool ADistrictMode::CounterInput(AVisitor* V,APlayerController* PC,float Dt)
     Input.Y+=(Y+float(PC->IsInputKeyDown(EKeys::Up))-float(PC->IsInputKeyDown(EKeys::Down)))*Dt*218.f;
     if(Trade.Active()&&Press(EKeys::Tab))bPhotograph=!bPhotograph;
     if(Trade.Active()&&Press(EKeys::P)){bPortuguese=!bPortuguese;SavePreferences();}
-    return Deal(V,PC,Dt,Input);
+    return Deal(V,PC,Dt,Input,true);
 }
 
-bool ADistrictMode::Deal(AVisitor* V,APlayerController* PC,float Dt,const FRegiaInput& In)
+bool ADistrictMode::Deal(AVisitor* V,APlayerController* PC,float Dt,const FRegiaInput& In,bool OfferConversation)
 {
     auto* Crowd=Pedestrians.Get();
     FVector Site,Away;
@@ -224,6 +224,9 @@ bool ADistrictMode::Deal(AVisitor* V,APlayerController* PC,float Dt,const FRegia
     };
     if(!T.Active())
     {
+        // Only the initial request opens a conversation. A chosen order
+        // returns here through the same reach, payment and queue checks.
+        if(OfferConversation&&In.Use&&T.bInReach&&SpeakTo("seller",*V,*PC,In.Pad))return true;
         if(T.Reminder<=0.f)T.Miss=0.f;
         const bool Buy=In.Use&&T.bInReach&&!T.bBread&&T.Coins>0;
         const bool Show=(In.Bag||(In.Use&&T.bInReach))&&T.bBread&&V->GetCharacterMovement()->IsMovingOnGround();

@@ -4,6 +4,7 @@ church axis, Y south. The approach shot and heading fix the reading side.
 """
 from stonework import *
 from mason import Frame
+from palacewalk import SHOW_CARVING
 
 # Key, centre of the area, half-widths, approach in an existing ground test,
 # name, evidence and reconstructed detail. Narrower zones have priority.
@@ -48,23 +49,39 @@ SITES=[
  'Surveyors found traces of piers and a green and white pavement north of the church. One proposal links this area with a large baptistery. The identification remains open. The vaulted hall seen here tests one possible reconstruction.',
  'Ao norte da igreja, pesquisadores encontraram vestígios de pilares e de um piso verde e branco. Uma hipótese liga a área a um grande batistério. A identificação é incerta. O salão abobadado mostra uma reconstrução possível.'),
 ('Gate',(47,135,16,19),'Chalke','Icon','Chalke Gate','Porta de Calce',
- 'The Chalke was a ceremonial entrance to the Great Palace. Procopius described arches, a dome and mosaics in the sixth century. The gate changed over time. Its appearance and the image over the door here are interpretations.',
- 'A Calce era uma entrada cerimonial do Grande Palácio. No século VI, Procópio descreveu arcos, uma cúpula e mosaicos. A porta mudou ao longo do tempo. A aparência e a imagem sobre a entrada são interpretações.'),
-('Senate',(42,94,17,16),'Senate','Steps','Senate House','Casa do Senado',
+ 'Walk under the dome to enter the Great Palace. In the sixth century Procopius described a ceiling mosaic showing Justinian and Theodora. We imagined its position, the figures and the gate in 1150.',
+ 'Passe sob a cúpula para entrar no Grande Palácio. No século VI, Procópio descreveu um mosaico no teto com Justiniano e Teodora. Imaginamos sua posição, as figuras e a aparência da porta em 1150.'),
+('Senate',(53,94,25.5,16),'Senate','Steps','Senate House','Casa do Senado',
  'Procopius described a Senate House east of the square. Its porch had six white columns and statues above the roof. We used his sixth-century account to imagine the portico. How much remained in 1150 is uncertain.',
  'Procópio descreveu uma sede do Senado a leste da praça. O pórtico tinha seis colunas brancas e estátuas sobre o telhado. Usamos o relato do século VI para imaginar a fachada. Quanto restava em 1150 é incerto.'),
 ('Books',(-52,48,8,10),'Letters','Pen','Hall of letters','Sala dos escribas',
- 'A vaulted hall belonged to the complex southwest of Hagia Sophia. Surviving books show pens, cases and seats like the ones here. The arrangement of the desks and the work of scribes in this particular room are imagined.',
- 'Um salão abobadado fazia parte do conjunto a sudoeste de Santa Sofia. Livros preservados mostram penas, estojos e assentos como estes. A posição das mesas e a presença de escribas nesta sala são imaginadas.'),
+ 'The patriarch lived and received visitors beside Hagia Sophia. This lower hall may have hosted meetings. Other rooms stood above the southwest vestibule. We imagined the scribes at work here.',
+ 'O patriarca morava e recebia visitas junto a Santa Sofia. Este salão térreo talvez servisse para reuniões. Havia outras salas sobre o vestíbulo sudoeste. A presença dos escribas aqui é uma hipótese.'),
 ('Ambo',(8.2,0,8.5,4.5),'Ambo','Riser','Ambo','Ambão',
  'The ambo was the raised place for reading aloud. A sixth-century description evokes two stairs and carved marble. Here you can climb the steps. The exact dimensions and fittings for 1150 are uncertain.',
  'O ambão era o lugar elevado de onde se fazia a leitura em voz alta. Um relato do século VI descreve duas escadas e mármore esculpido. Aqui você pode subir os degraus. As medidas e a decoração de 1150 são incertas.'),
 ('Mese',(-184,125,66,26),'Headway','Start','The Mese','A Mese',
  'The main avenue began at the Milion. Shops and porticoes bordered stretches of this processional route. We have imagined the frontages, street width and daily traffic in this part of the city.',
  'A avenida principal começava no Milion. Lojas e pórticos ladeavam trechos dessa rota de procissões. Imaginamos as fachadas, a largura da rua e o movimento cotidiano nesta parte da cidade.'),
+('Watch',(47,169.5,26.5,16.9),'Porters','InCourt','Guard court','Pátio da guarda',
+ 'Step under the portico and look for the red shields. Guards served near the Chalke. We imagined their room here, with a place to write and racks for their equipment. The arched passage leads to the palace garden.',
+ 'Passe sob o pórtico e procure os escudos vermelhos. Havia guardas perto da Porta de Calce. Imaginamos aqui uma sala com uma mesa para escrever e suportes para as armas. A passagem em arco leva ao jardim do palácio.'),
+('Palace',(60,215.6,39.6,29.5),'Enclosure','AudienceHall','Great Palace','Grande Palácio',
+ 'We imagined these courts and hall. A tenth-century envoy saw gilded lions and a tree of singing birds in the Magnaura. The peacock and four eagles on our floor come from a description of a palace bedchamber.',
+ 'Imaginamos estes pátios e este salão. No século X, um embaixador viu na Magnaura leões dourados e uma árvore com pássaros que cantavam. O pavão e as quatro águias do piso vêm da descrição de um quarto do palácio.'),
 ]
+if SHOW_CARVING:
+    SITES.append(('Oyster',(80.24,207.98,4.97,4.51),'Lapidary','Stand','The stone oyster','A ostra de pedra',
+        'A Byzantine poet marvelled at an oyster that grew from stone without water. The heading places the carving in the Great Palace. We imagined the two valves, the pedestal and this spot by a window.',
+        'Um poeta bizantino se admirou com uma ostra que brotou da pedra sem água. O título do poema situa a escultura no Grande Palácio. Imaginamos as duas conchas, o pedestal e este lugar junto à janela.'))
+SITES.append(('Galata',(140.408,-276.096,5.63,4.27),'GalataRoad','Road','Across the Golden Horn','Do outro lado do Corno de Ouro',
+    'Look northwest across the Golden Horn. The Genoese built Galata Tower in the 14th century. Its familiar roof is a later restoration. Press M, then G to compare the skyline and see the Byzantine chain fort at the water’s edge.',
+    'Olhe a noroeste, do outro lado do Corno de Ouro. Os genoveses ergueram a Torre de Gálata no século XIV. O telhado atual é de uma restauração posterior. Pressione M e depois G para comparar as vistas e ver a fortaleza bizantina da corrente à beira da água.'))
 AREAS=[('Courtyards','Pátios'),('Palace district','Bairro do palácio'),('North portico','Pórtico norte'),
-       ('Streets of the Mese','Ruas da Mese'),('The stone yard','Pátio dos canteiros')]
+       ('Streets of the Mese','Ruas da Mese'),('The stone yard','Pátio dos canteiros'),
+       ('Upper gardens','Jardins do alto'),('Road to Mangana','Caminho de Mangana'),
+       ('Mangana landing','Cais de Mangana'),('Mangana Grove','Bosque de Mangana'),
+       ('The crypt','A cripta')]
 
 
 def placements():
@@ -179,13 +196,15 @@ def pages():
     Image.fromarray(shade).save(FOLDER/'AreaShade.png')
     for lang in (0,1):
         title=Canvas(1024,120*(len(SITES)+len(AREAS)))
-        card=Canvas(2048,444*9)
+        # Keep both dimensions below 4096. The matching UV grid is read
+        # from GuideSites.inl and the three columns in RegiaGuide.
+        card=Canvas(1024*3,444*((len(SITES)+2)//3))
         for i,name in enumerate([s[4+lang] for s in SITES]+[s[lang] for s in AREAS]):
             y=i*120
             w=title.text(name,512,y+58,69,IVORY,'title',625,anchor='mm')
             assert w<1014,(name,w)
             if i>=len(SITES):continue
-            x=1024*(i%2);y=444*(i//2)
+            x=1024*(i%3);y=444*(i//3)
             card.rect(x+6,y+7,1012,430,'#0c2225f7',r=5)
             card.rect(x+18,y+19,988,406,None,'#9d7e52',1)
             card.motif(x+66,y+61,15)

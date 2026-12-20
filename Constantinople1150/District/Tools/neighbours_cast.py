@@ -1,7 +1,6 @@
 """Inhabitants of the lane. Clothes, builds, poses and faces keyed by address."""
 from dataclasses import replace,asdict
 import json, random,struct
-from pathlib import Path
 import ensemble
 from households import seed
 from wardrobe import TAILORS
@@ -85,9 +84,7 @@ def record(rows):
     # clothes do not require rebaking every face in the city.
     folder=OUT/'Households'
     folder.mkdir(exist_ok=True,parents=True)
-    here=Path(__file__).parent
-    code=digest(b''.join((here/f).read_bytes() for f in (
-        'neighbours_cast.py','wardrobe.py','ensemble.py','motion.py','tailor.py','figure.py')))
+    code=ensemble.street_recipe('neighbours_cast.py')
     people=[];keys=set()
     for r,h,i,m in inhabitants(rows):
         design=cut(m,h)

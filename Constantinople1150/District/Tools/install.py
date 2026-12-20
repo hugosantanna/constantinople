@@ -8,6 +8,7 @@ import os,sys,json,hashlib,time
 from collections import defaultdict
 root=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 sys.path.insert(0,str(root/'Tools'))
+from surface_policy import addressing
 from glass_pigment import field_join,lettering,INK,TINT
 lib=u.EditorAssetLibrary
 level=u.get_editor_subsystem(u.LevelEditorSubsystem)
@@ -16,15 +17,31 @@ edit=u.MaterialEditingLibrary
 factory=u.AssetToolsHelpers.get_asset_tools()
 V,R,C=u.Vector,u.Rotator,u.LinearColor
 data=root/'Art'/'Scene'
-world=json.loads((data/'world.json').read_text(encoding='utf8'))
-for name,mesh in world['meshes'].items():
+first_hill=os.environ.get('REGIA_FIRST_HILL')=='1'
+layout=root/'Checks'/'Campaign'/'Scene' if first_hill else data
+world=json.loads((layout/'world.json').read_text(encoding='utf8'))
+if first_hill and world['campaign']['source']!=hashlib.sha256((data/'world.json').read_bytes()).hexdigest():
+    raise RuntimeError('The full city has changed. Bake First Hill again before importing.')
+rooms={}
+models=world['meshes'].copy()
+for name,digest in world.get('interiors',{}).items():
+    if not first_hill or not name.startswith('FH_') or not name.replace('_','').isalnum():
+        raise ValueError('Invalid First Hill level '+name)
+    payload=(layout/(name+'.json')).read_bytes()
+    if hashlib.sha256(payload).hexdigest()!=digest:
+        raise ValueError('Stale First Hill level '+name)
+    part=json.loads(payload)
+    assert not set(models).intersection(part['meshes']),name
+    models.update(part['meshes'])
+    rooms[name]=part
+for name,mesh in models.items():
     bad=[mat for mat in mesh['materials'] if world['materials'][mat].get('person')]
     assert not bad,(name,'uses skeletal-only materials on architecture',bad)
 memo=root/'Saved'/'MaterialCache.json'
 cache=json.loads(memo.read_text(encoding='utf8')) if memo.exists() else {}
 MESHES=os.environ.get('REGIA_REIMPORT_MESHES')=='1'
 SURFACES=os.environ.get('REGIA_REIMPORT_SURFACES')=='1'
-target='/Game/OldCity/HagiaSophia'
+target='/Game/OldCity/FirstHill' if first_hill else '/Game/OldCity/HagiaSophia'
 matfolder='/Game/Minerals/'
 texfolder='/Game/Surfaces/'
 meshfolder='/Game/Architecture/'
@@ -48,7 +65,7 @@ def asset(source,dest):
     return result[0]
 def stamp(source):
     return str(source.stat().st_mtime_ns)+'_'+str(source.stat().st_size)
-info('building '+str(len(world['meshes']))+' models')
+info('building '+str(len(models))+' models')
 for f in sorted((root/'Art'/'Sound').glob('*.wav')):
     key='/Game/Soundscapes/'+f.stem
     if cache.get(key)==stamp(f) and lib.does_asset_exist(key):continue
@@ -57,7 +74,13 @@ for f in sorted((root/'Art'/'Sound').glob('*.wav')):
     save(wave)
     cache[key]=stamp(f)
 savecache()
-for f in sorted((root/'Art'/'Guide').glob('*.png')):
+guide_files=sorted((root/'Art'/'Guide').glob('*.png'))
+if first_hill:
+    pages=[layout.parent/'Guide'/('FH'+key+'.png') for key in
+           ('PlanEN','PlanPT','Neighbourhood','PlaceEN','PlacePT')]
+    req(all(f.is_file() for f in pages),'Missing First Hill guide plates')
+    guide_files.extend(pages)
+for f in guide_files:
     key='/Game/Guide/'+f.stem
     sig='GUI1_'+stamp(f)
     if cache.get(key)==sig and lib.does_asset_exist(key):continue
@@ -74,12 +97,8 @@ def texture(name,kind):
     if name in textures:return textures[name]
     ident=texfolder+name
     path=root/'Art'/'Textures'/(name+'.png')
-    panel=name.startswith('Panel_')
-    trim=name.startswith(('End_VaultEnd_','End_EndArchBand_','End_NarthexVault_','Bay_VaultLight_'))
-    # Budget about 34 MiB for the BC1 colour mip chains of the four
-    # close vaults. Keep normal and packed maps distance streamed.
-    painted=trim and kind=='Color'
-    sig=stamp(path)+'_'+kind+('06' if painted or panel else '05' if trim else '03')
+    x,y,pinned,version=addressing(name,kind)
+    sig=stamp(path)+'_'+kind+version
     if not SURFACES and cache.get(ident)==sig and lib.does_asset_exist(ident):
         textures[name]=lib.load_asset(ident)
         return textures[name]
@@ -92,12 +111,12 @@ def texture(name,kind):
         setprops(obj,compression_settings=u.TextureCompressionSettings.TC_MASKS,srgb=False)
     else:
         setprops(obj,compression_settings=u.TextureCompressionSettings.TC_DEFAULT,srgb=True)
-    # Keep the small figure set resident. Fast travel from the market
-    # must not put an upsampled low mip on the entire sanctuary.
-    if panel or painted:setprops(obj,never_stream=True)
-    if trim or panel:
-        address=u.TextureAddress.TA_WRAP if name=='Panel_SilverVine_C' else u.TextureAddress.TA_CLAMP
-        setprops(obj,address_x=address,address_y=u.TextureAddress.TA_CLAMP)
+    # Reimport preserves previous address modes unless explicitly reset.
+    # Only the painted plates and the close vault colours stay resident.
+    addr={'wrap':u.TextureAddress.TA_WRAP,'clamp':u.TextureAddress.TA_CLAMP}
+    setprops(obj,address_x=addr[x],address_y=addr[y],never_stream=pinned)
+    req(obj.get_editor_property('address_x')==addr[x] and
+        obj.get_editor_property('address_y')==addr[y],'Texture addressing '+name)
     save(obj)
     textures[name]=obj
     cache[ident]=sig;savecache()
@@ -108,13 +127,21 @@ for recipe in world['materials'].values():
     if recipe.get('fine'):
         for key,kind in [('Fine_Grain_N','Normal'),('Fine_Marble_N','Normal'),('Fine_Mask','Masks')]:texture(key,kind)
     if recipe.get('weathered'):texture('Mottling','Masks')
+    if recipe.get('patina'):
+        texture(recipe['growth'],'Masks')
+        texture('MossFace_N','Normal')
+    if recipe.get('marine'):
+        texture(recipe['marine']['foam'],'Masks')
+        texture(recipe['marine']['distance'],'Masks')
+        if recipe['marine'].get('outer'):texture(recipe['marine']['outer'],'Masks')
     if recipe.get('mosaic'):texture(recipe['mosaic'],'Color')
     if recipe.get('face'):
         texture('Visage_N','Normal')
         texture('Visage_M','Masks')
     if recipe.get('relief'):
-        texture('Expression_M','Masks')
-        texture('Expression_N','Normal')
+        atlas=recipe.get('streetRelief','Expression')
+        texture(atlas+'_M','Masks')
+        texture(atlas+'_N','Normal')
     if recipe.get('roadway'):
         texture('MeseDrainage03','Masks')
         texture('Fine_Grain_N','Normal')
@@ -174,6 +201,22 @@ def makeparent(label,r):
         setprops(master,blend_mode=u.BlendMode.BLEND_TRANSLUCENT,translucency_lighting_mode=u.TranslucencyLightingMode.TLM_SURFACE)
         plug(scalar('Clarity',.34),'OPACITY')
     if r.get('cutout'):setprops(master,blend_mode=u.BlendMode.BLEND_MASKED,opacity_mask_clip_value=.39)
+    if r.get('groveMask'):
+        # Only the four grove night costumes use this transition. A plain
+        # actor without custom data is solid, including those in the crypt.
+        setprops(master,blend_mode=u.BlendMode.BLEND_MASKED,opacity_mask_clip_value=.5)
+        dissolve=expr('ScalarParameter',1,parameter_name='GroveDissolve',default_value=0.,
+                      use_custom_primitive_data=True,primitive_data_index=0)
+        pixel=expr('ScreenPosition',0)
+        x=expr('ComponentMask',1,r=True,g=False,b=False,a=False)
+        y=expr('ComponentMask',1,r=False,g=True,b=False,a=False)
+        wire((pixel,'PixelPosition'),x,'')
+        wire((pixel,'PixelPosition'),y,'')
+        # Stationary interleaved gradient noise in screen pixels. No new
+        # textures or per-figure dynamic material instances are required.
+        seed=add(mul(x,.06711056,2),mul(y,.00583715,2),3)
+        noise=op('Frac',mul(52.982,op('Frac',seed,col=4),5),col=6)
+        plug(add(add(noise,.5,7),mul(dissolve,-1.,6),8),'OPACITY_MASK')
     if r.get('foliage'):setprops(master,shading_model=u.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
     v=expr('VertexColor',2)
     pigment=vector('Pigment',[1.,1.,1.])
@@ -201,16 +244,9 @@ def makeparent(label,r):
         if r.get('cutout'):plug((color,'A'),'OPACITY_MASK')
     if r.get('normalMap'):
         normal=sample('Normal','Relief',r['normalMap'],texUV)
-        if r.get('waves'):
-            # Two close slopes in the vertex tangent basis. A short drift
-            # of the fine normal keeps a stable reflection at distance.
-            first=expr('Panner',1,speed_x=.0047,speed_y=.0082)
-            wire(first,normal,'UVs')
-            second=expr('Panner',1,speed_x=-.0164,speed_y=.0061)
-            scaled=expr('TextureCoordinate',0,u_tiling=1.963,v_tiling=1.474)
-            wire(scaled,second,'Coordinate')
-            ripple=sample('Normal','','WaveRelief_N',second)
-            normal=op('Normalize',add(normal,mul(ripple,[.497,.497,0.],4),5),col=6)
+        if r.get('marine'):
+            from water_material import build as make_water
+            base,rough,normal=make_water(globals(),r,base,rough,normal,v)
     if r.get('armMap'):
         mask=sample('Masks','Properties',r['armMap'],texUV)
         plug((mask,'R'),'AMBIENT_OCCLUSION')
@@ -295,15 +331,17 @@ def makeparent(label,r):
         base=mul(base,add(.918,mul((pores,'B'),.17),4),5)
         if r.get('relief'):
             face=expr('TextureCoordinate',0,coordinate_index=1)
-            tone=sample('Masks','','Expression_M',face)
-            slope=sample('Normal','','Expression_N',face)
+            atlas=r.get('streetRelief','Expression')
+            tone=sample('Masks','',atlas+'_M',face)
+            slope=sample('Normal','',atlas+'_N',face)
             # The upper neck and both hands use the original pore chart.
             # Local marks follow the expression on the rig's second UV.
             k=(v,'A')
             dy=mul(add((tone,'G'),-.19),[-.082,-.619,-.718],4)
             dx=mul(add((tone,'R'),-.14),[-.946,-1.,-1.],4)
             base=mul(base,op('Saturate',add(1.,mul(add(dx,dy,5),k,6),6),col=7),8)
-            weight=mul(k,[.488,.488,0.],4)
+            depth=.674 if r.get('streetRelief') else .488
+            weight=mul(k,[depth,depth,0.],4)
             normal=op('Normalize',add(normal,mul(slope,weight,5),6),col=7)
             rough=op('Saturate',add(rough,mul(mul(k,-.636),add((tone,'B'),-.42),5),6),col=7)
         plug(mul(base,[.59,.189,.102],7),'SUBSURFACE_COLOR')
@@ -375,6 +413,12 @@ def makeparent(label,r):
             motion=add(add(mul(rise,[12.,5.1,9.41]),mul(drift,[4.,2.3,8.5]),5),mul(sway,[3.71,5.9,1.8]),6)
             plug(mul(motion,add(.523,mul(loose,.452),4),7),'WORLD_POSITION_OFFSET')
             plug(mul(mul(v,add(.217,mul(.207,pulse))),[1.93,1.49,1.05],5),'EMISSIVE_COLOR')
+    if r.get('brand'):
+        import tow_fire
+        tow_fire.build(globals(),v)
+    if r.get('patina'):
+        from water_material import growth
+        base,rough,normal=growth(globals(),r,base,rough,normal)
     if normal:plug(normal,'NORMAL')
     plug(rough,'ROUGHNESS')
     plug(metal,'METALLIC')
@@ -390,7 +434,7 @@ def makeparent(label,r):
     if r.get('foliage'):plug(mul(base,.45,7),'SUBSURFACE_COLOR')
     if r.get('person'):
         edit.set_base_material_usage(master,u.MaterialUsage.MATUSAGE_SKELETAL_MESH,True)
-    else:
+    elif not r.get('brand'):
         edit.set_base_material_usage(master,u.MaterialUsage.MATUSAGE_NANITE,True)
         edit.set_base_material_usage(master,u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES,True)
     # Recompilation requires a renderer. Material graphs are saved here and
@@ -405,6 +449,8 @@ materials={}
 version='Finish_v01'
 def use(name,r):
     key=matfolder+'MI_'+name
+    if r.get('person') and name in ('GroveMarrow','GroveSackcloth','GroveScale','GroveCold','GroveEmber'):
+        r=dict(r,groveMask=True)
     label='M_Stone'+''.join('_'+tag for field,tag in [('colorMap','C'),('normalMap','N'),('armMap','M'),('fine','Detail'),('glow','Glow'),('both','Shell'),('cutout','Mask'),('foliage','Leaf'),('thin','Glass'),('sunGlass','SunGlass')] if r.get(field))
     sig=hashlib.sha256((version+json.dumps(r,sort_keys=True)).encode()).hexdigest()
     if r.get('colorMap')=='Smalt_C':
@@ -416,12 +462,21 @@ def use(name,r):
         if lettering(r):
             label+='_Bishop01'
             sig+='-bishop01'
-    if r.get('waves'):label+='_Ripples'
+    if r.get('marine'):
+        label+='_Strait03'
+        sig+='-strait03'
+    if r.get('patina'):
+        label+='_Littoral01'+r['patina']
+        sig+='-littoral01'
     if r.get('litWeave'):label+='_Veil'
     if r.get('weathered'):label+='_Weather01'
     if r.get('person'):label+='_Portrayal'
+    if r.get('groveMask'):label+='_GroveMask01'
     if r.get('face'):label+='_Visage'
-    if r.get('relief'):label+='_Expression01'
+    if r.get('streetRelief'):
+        label+='_'+r['streetRelief']
+        sig+='-'+r['streetRelief']
+    elif r.get('relief'):label+='_Expression01'
     if r.get('nap'):label+='_Wool'
     if r.get('flour'):label+='_Dusting01'
     if r.get('mosaic'):
@@ -434,6 +489,11 @@ def use(name,r):
         label+='_Wind02'
         sig+='-wind02'
     if r.get('fire'):label+='_Gas02'
+    if r.get('brand'):
+        import tow_fire
+        revision=hashlib.sha256(tow_fire.VOLUME.encode()).hexdigest()[:9]
+        label+='_Torch'+revision
+        sig+='-torch'+revision
     if r.get('dust'):label+='_Dust01'
     if r.get('roadway'):label+='_SurfaceWater03'
     if label not in parents:parents[label]=makeparent(label,r)
@@ -464,7 +524,7 @@ def commit():
         save(mesh)
         cache[path]=sig
     pending.clear();savecache()
-for name,r in world['meshes'].items():
+for name,r in models.items():
     path=meshfolder+name
     obj=lookup(path)
     # Version 04 supplies the tangent basis and keeps an undamaged fallback mesh.
@@ -472,7 +532,7 @@ for name,r in world['meshes'].items():
     if not obj or MESHES or cache.get(path)!=sig:
         hulls=r.get('convex',[])
         points=[V(*point) for hull in hulls for point in hull]
-        obj=u.CityFabric.import_piece(name,str(data/(name+'.regia')),[materials[k] for k in r['materials']],r['nanite'],r['collision'],r['df'],points,[len(h) for h in hulls])
+        obj=u.CityFabric.import_piece(name,str((layout if name.startswith('FH_') else data)/(name+'.regia')),[materials[k] for k in r['materials']],r['nanite'],r['collision'],r['df'],points,[len(h) for h in hulls])
         req(obj,'import '+name)
         pending.append((path,obj,sig))
         if len(pending)>=8:commit()
@@ -496,12 +556,13 @@ for rec in world.get('people',[]):
     people.append(obj)
 if people:info('resident assets ready '+str(len(people)))
 
-if lib.does_asset_exist(target):
-    req(level.load_level(target),'load study')
-    prior=[a for a in actors.get_all_level_actors() if a.actor_has_tag('Regia')]
-    if prior:req(actors.destroy_actors(prior),'remove previous generated actors')
-else:
-    req(level.new_level(target),'new level')
+def prepare_level(target):
+    if lib.does_asset_exist(target):
+        req(level.load_level(target),'load study')
+        prior=[a for a in actors.get_all_level_actors() if a.actor_has_tag('Regia')]
+        if prior:req(actors.destroy_actors(prior),'remove previous generated actors')
+    else:
+        req(level.new_level(target),'new level')
 def tag(a,name,extra=''):
     req(a,'spawn '+name)
     setprops(a,tags=['Regia']+([extra] if extra else []))
@@ -509,10 +570,97 @@ def tag(a,name,extra=''):
     return a
 def spawn(cls,name,pos=(0.,0.,0.),rot=R(),extra=''):
     return tag(actors.spawn_actor_from_class(cls,V(*pos),rot),name,extra)
+def place_scene(world):
+    # Keep landmark materials local to this level. A mesh can appear in both
+    # city maps, so altering its default slots would also recolour the master.
+    finishes=world.get('surfaceOverrides',{})
+    applied=set()
+    def dress(name,component):
+        if name not in finishes:return
+        req(first_hill and component,'First Hill component '+name)
+        slots=world['meshes'][name]['materials']
+        for slot,new in finishes[name].items():
+            i=slots.index(slot)
+            req(component.get_material(i)==materials[slot],name+' unexpected slot '+slot)
+            component.set_material(i,materials[new])
+            req(component.get_material(i)==materials[new],name+' failed finish '+new)
+            applied.add((name,slot))
+    arrays=defaultdict(list)
+    singles=[]
+    for row in world['actors']:
+        if row[-2] and not row[-1]:arrays[(row[0],row[-3])].append(row)
+        else:singles.append(row)
+    for (name,limit),rows in arrays.items():
+        if len(rows)==1:
+            singles.extend(rows)
+            continue
+        r=world['meshes'][name]
+        obj=spawn(u.RegiaRow,name+' × '+str(len(rows)),extra='ChainPairs' if name=='KastellionPair' else '')
+        transforms=[]
+        for _,x,y,z,a,sx,sy,sz,*_ in rows:
+            transforms.append(u.Transform(location=V(x*100,y*100,z*100),rotation=R(pitch=0,yaw=a,roll=0),scale=V(sx,sy,sz)))
+        total=obj.arrange(meshes[name],transforms,limit*100,r['collision'],r['cast'],r['proxy'])
+        req(total==len(rows),name+' instance count mismatch')
+        if name in finishes:dress(name,obj.get_component_by_class(u.InstancedStaticMeshComponent))
+    for row in singles:
+        name,x,y,z,a,sx,sy,sz,limit,static,style=row
+        r=world['meshes'][name]
+        if name in ('Propontis','FH_Propontis'):style='StraitWater'
+        obj=tag(actors.spawn_actor_from_object(meshes[name],V(x*100,y*100,z*100),R(pitch=0,yaw=a,roll=0)),name,style)
+        if any(k.startswith('Panel_') for k in r['materials']):
+            setprops(obj,tags=['Regia','ChurchGlass']+([style] if style else []))
+        obj.set_actor_scale3d(V(sx,sy,sz))
+        comp=obj.static_mesh_component
+        dress(name,comp)
+        comp.set_collision_profile_name('BlockAll' if r['collision'] else 'NoCollision')
+        obj.set_actor_enable_collision(r['collision'])
+        comp.set_cast_shadow(r['cast'])
+        if style in ('Wick','DoorWick','HouseGlow') and limit:limit=max(112.,limit)
+        if limit:comp.set_cull_distance(float(limit)*100)
+        if style in ('Dust','LiveHearth','ShadeCloth'):setprops(comp,bounds_scale=1.34)
+        if r['proxy']:
+            obj.set_actor_hidden_in_game(True)
+            comp.set_visibility(False)
+        if not static:comp.set_mobility(u.ComponentMobility.MOVABLE)
+    if finishes:
+        req(len(applied)==sum(map(len,finishes.values())),'Unplaced First Hill finishes')
+        info('verified '+str(len(applied))+' First Hill finishes on '+str(len(finishes))+' models')
+    info('placed '+str(len(world['actors']))+' elements in '+str(len(singles)+sum(1 for a in arrays.values() if len(a)>1))+' components')
+def light(cls,name,pos,lumens,rot=R(),extra=''):
+    a=spawn(cls,name,pos,rot,extra)
+    c=a.get_component_by_class(u.LightComponentBase)
+    c.set_mobility(u.ComponentMobility.MOVABLE)
+    setprops(c,intensity=float(lumens))
+    return a,c
+# A separate UWorld for each streamed room. Never add a hard reference
+# from the street to its contents, including the local work lights.
+for name,part in rooms.items():
+    prepare_level('/Game/OldCity/'+name)
+    place_scene(part)
+    for x,y,z,tagname,lumens,radius,temp in part['lights']:
+        a,c=light(u.PointLight,tagname,(100*x,100*y,100*z),lumens,extra=tagname)
+        key=tagname in ('BasinLamp','BasinRelief')
+        setprops(c,attenuation_radius=float(radius),use_temperature=True,temperature=float(temp),
+                 cast_shadows=tagname=='BasinRelief',source_radius=16. if key else 114.,
+                 specular_scale=.73 if key else .17,volumetric_scattering_intensity=.1 if key else .28,
+                 max_draw_distance=5800. if key else 9100.,max_distance_fade_range=1660.)
+    u.CityFabric.finish_construction()
+    req(level.save_current_level(),'save interior '+name)
+    info('interior saved '+name)
+prepare_level(target)
 if people:
     ensemble=spawn(u.Passers,'Inhabitants')
-    count=ensemble.cast_residents(people,str(data/world.get('motions','Motions.regiaanim')),str(data/'Visits.regiapath'))
+    count=ensemble.cast_residents(people,str(data/world.get('motions','Motions.regiaanim')),str(layout/'Visits.regiapath'))
     req(count==world['population'],'resident count mismatch')
+    if world.get('scenicPopulation'):
+        scenic=world['scenicPopulation']
+        courses=layout/scenic['file']
+        req(hashlib.sha256(courses.read_bytes()).hexdigest()==scenic['sha256'],'stale scenic courses')
+        req(ensemble.cast_scenic(str(courses))==scenic['count'],'scenic resident count mismatch')
+        info('scenic residents '+str(scenic['count'])+' day, '+str(scenic['night'])+' night')
+    if world.get('watch'):
+        req(ensemble.equip_torches(meshes['PineBrand'],world['watch']),'torch bearer route mismatch')
+        info(str(len(world['watch']))+' torch bearers at dusk')
     info('resident population '+str(count))
 if world.get('wares'):
     book=world['wares']
@@ -520,48 +668,14 @@ if world.get('wares'):
     library=[meshes[v['mesh']] for v in book['types'].values()]
     library.extend(meshes[p['mesh']] for v in book['types'].values() for p in v.get('pieces',[]))
     req(store.stock(library,json.dumps(book,separators=(',',':'))),'invalid prop catalogue')
+    if 'JetDrop' in meshes:
+        barriers=world['meshes']['TimberPier']['wetSupports']
+        req(store.equip_shore(meshes['JetDrop'],[V(*point) for point in barriers]),'invalid shore solids')
     info(str(len(book['types']))+' ware types at '+str(len(book['places']))+' places, '+
          str(len(library)-len(book['types']))+' fracture meshes')
-arrays=defaultdict(list)
-singles=[]
-for row in world['actors']:
-    if row[-2] and not row[-1]:arrays[(row[0],row[-3])].append(row)
-    else:singles.append(row)
-for (name,limit),rows in arrays.items():
-    if len(rows)==1:
-        singles.extend(rows)
-        continue
-    r=world['meshes'][name]
-    obj=spawn(u.RegiaRow,name+' × '+str(len(rows)))
-    transforms=[]
-    for _,x,y,z,a,sx,sy,sz,*_ in rows:
-        transforms.append(u.Transform(location=V(x*100,y*100,z*100),rotation=R(pitch=0,yaw=a,roll=0),scale=V(sx,sy,sz)))
-    total=obj.arrange(meshes[name],transforms,limit*100,r['collision'],r['cast'],r['proxy'])
-    req(total==len(rows),name+' instance count mismatch')
-for row in singles:
-    name,x,y,z,a,sx,sy,sz,limit,static,style=row
-    r=world['meshes'][name]
-    obj=tag(actors.spawn_actor_from_object(meshes[name],V(x*100,y*100,z*100),R(pitch=0,yaw=a,roll=0)),name,style)
-    if any(k.startswith('Panel_') for k in r['materials']):
-        setprops(obj,tags=['Regia','ChurchGlass']+([style] if style else []))
-    obj.set_actor_scale3d(V(sx,sy,sz))
-    comp=obj.static_mesh_component
-    comp.set_collision_profile_name('BlockAll' if r['collision'] else 'NoCollision')
-    obj.set_actor_enable_collision(r['collision'])
-    comp.set_cast_shadow(r['cast'])
-    if limit:comp.set_cull_distance(float(limit)*100)
-    if style in ('Dust','LiveHearth','ShadeCloth'):setprops(comp,bounds_scale=1.34)
-    if r['proxy']:
-        obj.set_actor_hidden_in_game(True)
-        comp.set_visibility(False)
-    if not static:comp.set_mobility(u.ComponentMobility.MOVABLE)
-info('placed '+str(len(world['actors']))+' elements in '+str(len(singles)+sum(1 for a in arrays.values() if len(a)>1))+' components')
-def light(cls,name,pos,lumens,rot=R(),extra=''):
-    a=spawn(cls,name,pos,rot,extra)
-    c=a.get_component_by_class(u.LightComponentBase)
-    c.set_mobility(u.ComponentMobility.MOVABLE)
-    setprops(c,intensity=float(lumens))
-    return a,c
+place_scene(world)
+from living_sky import install as install_sky
+install_sky(globals())
 spawn(u.SkyAtmosphere,'Above the Bosporus')
 if os.environ.get('REGIA_CLEAR_SKY','0')!='1':
     cumulus=spawn(u.VolumetricCloud,'Clouds crossing the strait')
@@ -576,10 +690,25 @@ a=spawn(u.ExponentialHeightFog,'Air',(0.,0.,-300.))
 fog=a.get_component_by_class(u.ExponentialHeightFogComponent)
 setprops(fog,fog_density=.0061,fog_height_falloff=.073,fog_max_opacity=.77,fog_inscattering_luminance=C(.277,.397,.513,1.),enable_volumetric_fog=True,volumetric_fog_scattering_distribution=.32,volumetric_fog_extinction_scale=1.61,volumetric_fog_distance=9910.)
 for x,y,z,tagname,lumens,radius,temp in world['lights']:
+    # Keep the eight oil cages on the evening schedule. Limit each shadow
+    # to the nearby road and porches while retaining the distant flame mesh.
+    grove_post=tagname=='GrovePost'
+    if grove_post:tagname='Vesper'
     a,c=light(u.PointLight,tagname,(100*x,100*y,100*z),lumens,extra=tagname)
-    islamp=tagname in ('Oil','Vesper')
-    setprops(c,attenuation_radius=float(radius),use_temperature=True,temperature=float(temp),cast_shadows=tagname=='ShopDay' and lumens>17.,source_radius=23. if islamp else (43. if tagname=='ShopDay' else 102.),specular_scale=.135 if islamp else (.36 if tagname=='ShopDay' else .004),volumetric_scattering_intensity=.107)
-    setprops(c,max_draw_distance=max(2440.,radius*5.5) if islamp else max(5250.,radius*6.),max_distance_fade_range=1090. if islamp else 1760.)
+    islamp=tagname in ('Oil','Vesper','HouseLamp','DoorLamp')
+    isroom=tagname in ('ShopDay','HouseSky')
+    # A lamp must keep its pool of light when viewed along a pier or an
+    # arcade. Keep the radius local. The old 24.4 m viewing cutoff began
+    # fading most lamps at 13.5 m, in full sight of the luminous wick.
+    reach={'DoorLamp':1.34,'Vesper':1.32}.get(tagname,1.)
+    setprops(c,attenuation_radius=float(radius*reach),use_temperature=True,temperature=float(temp),cast_shadows=isroom and lumens>17.,source_radius=23. if islamp else (43. if isroom else 102.),specular_scale=.135 if islamp else (.36 if isroom else .004),volumetric_scattering_intensity=.107)
+    distance={'Vesper':14200.,'DoorLamp':11100.,'HouseLamp':9700.,'Oil':11600.}
+    setprops(c,max_draw_distance=distance[tagname] if islamp else max(5250.,radius*6.),
+             max_distance_fade_range=2640. if islamp else 1760.)
+    if grove_post:
+        setprops(c,cast_shadows=True,source_radius=13.,max_draw_distance=6100.,
+                 max_distance_fade_range=1560.,volumetric_scattering_intensity=.26,
+                 contact_shadow_length=18.,contact_shadow_length_in_ws=True)
 start=world['start']
 position=[start[0]*100,start[1]*100,start[2]*100+94]
 pose=R(pitch=world['aim'][0],yaw=world['aim'][1],roll=0)
@@ -587,4 +716,13 @@ spawn(u.PlayerStart,'Arrival',position,R(pitch=0.,yaw=world['aim'][1],roll=0))
 u.get_editor_subsystem(u.UnrealEditorSubsystem).set_level_viewport_camera_info(V(*position)+V(0,0,75),pose)
 u.CityFabric.finish_construction()
 req(level.save_current_level(),'save map')
+if first_hill:
+    def checksum(path):
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+    metadata=dict(map=checksum(root/'Content'/'OldCity'/'FirstHill.umap'),
+                  scene=checksum(layout/'world.json'),base=world['campaign']['source'],
+                  interiors={k:dict(map=checksum(root/'Content'/'OldCity'/(k+'.umap')),
+                                    scene=checksum(layout/(k+'.json'))) for k in rooms},
+                  guide={f.stem:checksum(f) for f in pages})
+    (layout.parent/'Imported.json').write_text(json.dumps(metadata,indent=1),encoding='utf8')
 info('level saved '+target)

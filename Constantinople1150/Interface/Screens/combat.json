@@ -1,0 +1,673 @@
+[
+  {
+    "id": "combat-training",
+    "title": "Duel setup",
+    "pt": "Configuração do duelo",
+    "purpose": "Choose a trainer, difficulty, match length and training ground.",
+    "open": "B → 4 → Duel → trainer arrows → difficulty → rounds → keyboard Y to switch courts",
+    "check": "The selected trainer, three difficulty choices and 1, 3 and 5 round buttons fit in both languages.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardTrees.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "TestHunt",
+    "frame": 42
+  },
+  {
+    "id": "combat-class-preview",
+    "title": "Class preview",
+    "pt": "Prévia da classe",
+    "purpose": "Compare a potential fighting style with the equipped class before applying it.",
+    "open": "B → 4 → select a different class → E to apply",
+    "check": "The selected card and equipped check stay distinct, with all three spell names and the apply prompt legible.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardTrees.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "Train",
+    "frame": 90
+  },
+  {
+    "id": "combat-target-setup",
+    "title": "Target setup",
+    "pt": "Configuração do alvo",
+    "purpose": "Set up an untimed session against a stationary practice target.",
+    "open": "B → 4 → Target",
+    "check": "The target description fits between the disabled difficulty and round controls in both languages.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardBattle.cpp"
+    ],
+    "shot": "TestPad",
+    "frame": 120
+  },
+  {
+    "id": "combat-drill-setup",
+    "title": "Defence drill setup",
+    "pt": "Configuração do exercício de defesa",
+    "purpose": "Prepare to practise parries and dodges against the Warden during the Blue Knot trial.",
+    "open": "During Leon’s trial, B → 4 → Drill",
+    "check": "The five-defence objective fits above the mode buttons. The Warden is the trainer and the visitor remains a Duelist.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "CampaignProof.cpp",
+      "YardBattle.cpp"
+    ],
+    "shot": "TestCampaign",
+    "frame": 1070
+  },
+  {
+    "id": "combat-next-bout",
+    "title": "Changes for the next bout",
+    "pt": "Mudanças para o próximo combate",
+    "purpose": "Review how changing the rules during a bout affects the next start.",
+    "open": "During a duel, I → 4 → change difficulty",
+    "check": "The next-bout notice and restart control remain readable alongside the pending difficulty.",
+    "sources": [
+      "Yard.cpp",
+      "YardMenu.cpp",
+      "YardMenuDraw.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "combat-hunt-selection",
+    "title": "Choose a quarry",
+    "pt": "Escolha da presa",
+    "purpose": "Compare creature traits, combat statistics and first-win rewards.",
+    "open": "B → 4 → H → [ or ] to cycle creatures",
+    "check": "The creature name and trait fit between the arrows while health, armour and reach stay aligned.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardHunt.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "TestHunt",
+    "frame": 70
+  },
+  {
+    "id": "combat-guardian-selection",
+    "title": "Single guardian",
+    "pt": "Um guardião",
+    "purpose": "Set up a solo fight against either guardian of the Last Crossing.",
+    "open": "B → 4 → H → ] to a guardian → Solo",
+    "check": "The guardian count and both crossing choices fit above the training ground control.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardHunt.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "TestHunt",
+    "frame": 322
+  },
+  {
+    "id": "combat-paired-hunt",
+    "title": "The Last Crossing",
+    "pt": "A Última Travessia",
+    "purpose": "Choose the order of two consecutive guardian fights and review what carries over.",
+    "open": "B → 4 → H → ] to a guardian → C",
+    "check": "The partner, recovery rules and bonus remain visible with the paired launch button in both languages.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardHunt.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "TestHunt",
+    "frame": 350
+  },
+  {
+    "id": "combat-earned-seal",
+    "title": "Earned seal and clue",
+    "pt": "Selo conquistado e pista",
+    "purpose": "Revisit a defeated quarry to read the clue revealed by its seal.",
+    "open": "Win a solo hunt → Esc → select the defeated quarry",
+    "check": "The expanded ribbon fits the earned seal and clue above the launch controls.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardHunt.cpp",
+      "ShowroomWalk.cpp"
+    ],
+    "shot": "TestShowroom",
+    "frame": 216
+  },
+  {
+    "id": "combat-duel-ready",
+    "title": "Duel countdown",
+    "pt": "Contagem para o duelo",
+    "purpose": "Show the opening countdown and round score before the trainer advances.",
+    "open": "B → 4 → Duel → F",
+    "check": "The countdown is centred between the fighters and the two score diamonds flank the trainer bar.",
+    "sources": [
+      "YardHUD.cpp",
+      "YardBattle.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "Duel",
+    "frame": 30
+  },
+  {
+    "id": "combat-sparring",
+    "title": "Sparring with Leon",
+    "pt": "Treino com Leão",
+    "purpose": "Track distance, resources and the trainer’s attacks during a live exchange.",
+    "open": "B → 4 → Duel → F → W to close → Z to strike",
+    "check": "The trainer bar, range, player gauges and quick slots stay legible through the damage flash.",
+    "sources": [
+      "YardHUD.cpp",
+      "Yard.cpp",
+      "YardTrainer.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "TestAI",
+    "frame": 115
+  },
+  {
+    "id": "combat-target-practice",
+    "title": "Target practice",
+    "pt": "Prática com alvo",
+    "purpose": "Test attacks and defensive controls against a renewable practice target.",
+    "open": "B → 4 → Target → F → hold LT on a gamepad",
+    "check": "The target health bar and controller prompts remain clear of the spell and flask slots.",
+    "sources": [
+      "YardHUD.cpp",
+      "YardBattle.cpp",
+      "YardMenu.cpp"
+    ],
+    "shot": "TestPad",
+    "frame": 210
+  },
+  {
+    "id": "combat-drill",
+    "title": "Clean defence counter",
+    "pt": "Contador de defesas precisas",
+    "purpose": "Count successful parries and dodges towards five clean defences.",
+    "open": "B → 4 → Drill → F → time X or Space against a strike",
+    "check": "The counter reads three of five. Parry and off-balance feedback stay clear of both sets of gauges.",
+    "sources": [
+      "YardHUD.cpp",
+      "YardBattle.cpp",
+      "YardTrainer.cpp",
+      "CampaignProof.cpp"
+    ],
+    "shot": "TestCampaign",
+    "frame": 1320
+  },
+  {
+    "id": "combat-parry-window",
+    "title": "Parry timing",
+    "pt": "Momento de aparar",
+    "purpose": "Read the incoming blow and time the start of a guard.",
+    "open": "As the Warden, B → 4 → Duel → set Trainer to Breaker with the arrows → F → tap X just before contact",
+    "check": "The two timing marks converge under the heavy strike cue while the parry label clears the spell row.",
+    "sources": [
+      "YardHUD.cpp",
+      "YardStrike.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "Guard",
+    "frame": 30
+  },
+  {
+    "id": "combat-counter",
+    "title": "Counterattack opening",
+    "pt": "Abertura para contra-atacar",
+    "purpose": "Recognise the brief chance to punish a successful parry.",
+    "open": "Parry with X → press C as Leon reels",
+    "check": "The green counter cue stays above the fighters and the sparks leave the text readable.",
+    "sources": [
+      "YardHUD.cpp",
+      "YardStrike.cpp",
+      "YardEffects.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "Guard",
+    "frame": 36
+  },
+  {
+    "id": "combat-guard-break",
+    "title": "Broken guard",
+    "pt": "Guarda rompida",
+    "purpose": "Show when a heavy blow overwhelms the player’s guard.",
+    "open": "As the Warden, B → 4 → Duel → set Trainer to Breaker with the arrows → F → hold X through repeated blows",
+    "check": "The broken guard notice clears the quick slots and the depleted stamina bar remains visible.",
+    "sources": [
+      "YardHUD.cpp",
+      "YardStrike.cpp",
+      "YardTrainer.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "Duel",
+    "frame": 336
+  },
+  {
+    "id": "combat-enchanted-hit",
+    "title": "Ember blade strike",
+    "pt": "Golpe da lâmina de brasa",
+    "purpose": "Read the immediate damage and lingering fire from a magical melee hit.",
+    "open": "B → 4 → Duelist → E → F → W into reach → Z",
+    "check": "The hit value floats near the target and the burn badge fits beneath the enemy gauges.",
+    "sources": [
+      "YardHUD.cpp",
+      "YardKit.cpp",
+      "YardStrike.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "TestGear",
+    "frame": 570
+  },
+  {
+    "id": "combat-bow",
+    "title": "Bow draw and aim",
+    "pt": "Mira e tensão do arco",
+    "purpose": "Gauge draw strength while tracking a moving opponent.",
+    "open": "B → 4 → Scout → E → 1 → equip Longbow with E → 4 → Duel → set Trainer to Lancer → F → hold Z, then release",
+    "check": "The gold draw meter sits above the spells and the tightening sight stays on the opponent’s chest.",
+    "sources": [
+      "YardHUD.cpp",
+      "YardBattle.cpp",
+      "YardRange.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "Bow",
+    "frame": 32
+  },
+  {
+    "id": "combat-crossbow",
+    "title": "Crossbow reload",
+    "pt": "Recarga da besta",
+    "purpose": "Show when the next bolt will be ready to fire.",
+    "open": "Equip the crossbow → 4 → Duel → F → Z",
+    "check": "The reload label fits over its progress bar and the sight remains clear of damage numbers.",
+    "sources": [
+      "YardHUD.cpp",
+      "YardBattle.cpp",
+      "YardRange.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "TestGear",
+    "frame": 510
+  },
+  {
+    "id": "combat-spellcast",
+    "title": "Spellcasting and cooldowns",
+    "pt": "Conjuração e recarga",
+    "purpose": "Time a spell while tracking enemy effects and mana use.",
+    "open": "B → 4 → Sage → E → Duel → set Trainer to Duelist → F → cast 3, 1 and 2 in sequence",
+    "check": "The spell name fits the casting meter and the cooldown digits stay distinct from the spell costs.",
+    "sources": [
+      "YardHUD.cpp",
+      "YardTrees.cpp",
+      "YardBattle.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "Spell",
+    "frame": 86
+  },
+  {
+    "id": "combat-flask",
+    "title": "Shared flask timer",
+    "pt": "Recarga das poções",
+    "purpose": "Show the wait shared by all three flasks after drinking.",
+    "open": "During a bout, cast a spell → press 5 to restore mana",
+    "check": "One countdown sits above the three flasks and the remaining stocks stay readable.",
+    "sources": [
+      "YardHUD.cpp",
+      "YardStrike.cpp",
+      "YardBattle.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "Spell",
+    "frame": 210
+  },
+  {
+    "id": "combat-resource-warning",
+    "title": "Unavailable action",
+    "pt": "Ação indisponível",
+    "purpose": "Explain why an attempted drink would waste a flask.",
+    "open": "B → 4 → Target → F → press 4 at full health",
+    "check": "The full health warning fits above the action strip and the red flask count stays unchanged.",
+    "sources": [
+      "YardHUD.cpp",
+      "YardBattle.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "combat-hunt",
+    "title": "Creature hunt",
+    "pt": "Caçada a uma criatura",
+    "purpose": "Read a creature’s attacks and the effects they inflict on the player.",
+    "open": "B → 4 → H → ] to the Basilisk → F → move into range",
+    "check": "The Basilisk’s name and the damage number remain legible while a burn badge sits above the player gauges.",
+    "sources": [
+      "YardHUD.cpp",
+      "YardHunt.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "TestHunt",
+    "frame": 630
+  },
+  {
+    "id": "combat-guardian-phase",
+    "title": "Guardian awakening",
+    "pt": "Despertar do guardião",
+    "purpose": "Make the guardian’s change of behaviour visible at half health.",
+    "open": "B → 4 → H → ] to the Bell Keeper → Solo → F → reduce her health by half",
+    "check": "The central gold diamond fills and flares over the health bar while the health total remains clear.",
+    "sources": [
+      "YardHUD.cpp",
+      "YardHunt.cpp",
+      "YardHuntFX.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "Keeper",
+    "frame": 186
+  },
+  {
+    "id": "combat-guardian-rime",
+    "title": "Porphyry Lion frost",
+    "pt": "Geada do Leão de Pórfiro",
+    "purpose": "Warn that the Lion’s heavy blow temporarily prevents drinking.",
+    "open": "B → 4 → H → ] to the Porphyry Lion → Solo → F → take a heavy hit",
+    "check": "The ice badge clears the player gauges and the shared flask timer fits above all three bottles.",
+    "sources": [
+      "YardHUD.cpp",
+      "YardHunt.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "Lion",
+    "frame": 49
+  },
+  {
+    "id": "combat-crossing-change",
+    "title": "Between guardians",
+    "pt": "Entre os guardiões",
+    "purpose": "Show the first victory and the handover to the second guardian.",
+    "open": "B → 4 → H → ] to a guardian → C → F → defeat the first guardian",
+    "check": "The one-remaining banner is visible and the scoreboard shows the first win.",
+    "sources": [
+      "YardHUD.cpp",
+      "YardBattle.cpp",
+      "YardHunt.cpp",
+      "ShowroomWalk.cpp"
+    ],
+    "shot": "TestShowroom",
+    "frame": 348
+  },
+  {
+    "id": "combat-crossing-partner",
+    "title": "The second guardian arrives",
+    "pt": "Chega o segundo guardião",
+    "purpose": "Carry the first win into the second half of the crossing.",
+    "open": "After winning the first round of The Last Crossing, wait for the new countdown.",
+    "check": "The Porphyry Lion replaces the Bell Keeper and the visitor keeps the first win on the scoreboard.",
+    "sources": [
+      "YardHUD.cpp",
+      "YardBattle.cpp",
+      "YardHunt.cpp",
+      "ShowroomWalk.cpp"
+    ],
+    "shot": "TestShowroom",
+    "frame": 396
+  },
+  {
+    "id": "combat-round-finish",
+    "title": "Round score",
+    "pt": "Placar da rodada",
+    "purpose": "Announce a round outcome before the next countdown or final review.",
+    "open": "B → 4 → Duel → F → take the opponent’s health to zero",
+    "check": "The round banner and its score match the corner diamonds above the fighters.",
+    "sources": [
+      "YardHUD.cpp",
+      "YardBattle.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "Result",
+    "frame": 52
+  },
+  {
+    "id": "combat-victory",
+    "title": "Duel victory",
+    "pt": "Vitória no duelo",
+    "purpose": "Review the purse, hit rate and coaching after winning a match.",
+    "open": "B → 4 → Duel → best of 1 → F → defeat Leon",
+    "check": "The coin reward, five statistics and coaching line fit above the new bout action.",
+    "sources": [
+      "YardHUD.cpp",
+      "YardBattle.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "Result",
+    "frame": 114
+  },
+  {
+    "id": "combat-defeat",
+    "title": "Duel defeat",
+    "pt": "Derrota no duelo",
+    "purpose": "Explain the loss and offer a rematch or a return to the city.",
+    "open": "B → 4 → Duel → best of 1 → F → let Leon win",
+    "check": "The losing score, difficulty and coaching fit beside the weapon and trainer names in both languages.",
+    "sources": [
+      "YardHUD.cpp",
+      "YardBattle.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "Duel",
+    "frame": 464
+  },
+  {
+    "id": "combat-drill-result",
+    "title": "Drill complete",
+    "pt": "Treino concluído",
+    "purpose": "Confirm five clean defences and reveal Leon’s information during his trial.",
+    "open": "During the Blue Knot trial, B → 4 → Drill → F → parry five attacks with X",
+    "check": "The completion line, parry count and Leon’s testimony fit above the rematch prompt.",
+    "sources": [
+      "YardHUD.cpp",
+      "YardBattle.cpp",
+      "CampaignProof.cpp"
+    ],
+    "shot": "TestCampaign",
+    "frame": 1560
+  },
+  {
+    "id": "combat-hunt-result",
+    "title": "Hunt victory",
+    "pt": "Vitória na caçada",
+    "purpose": "Confirm a successful hunt and reveal the quarry’s clue.",
+    "open": "B → 4 → H → Drowned Ferryman → F → win the hunt",
+    "check": "The purse and seal total share one line and the clue clears the new bout button.",
+    "sources": [
+      "YardHUD.cpp",
+      "YardHunt.cpp",
+      "YardBattle.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "Ferryman",
+    "frame": 230
+  },
+  {
+    "id": "combat-countdown-pause",
+    "title": "Pause before the first blow",
+    "pt": "Pausa antes do primeiro golpe",
+    "purpose": "Offer a compact restart or resume choice before combat begins.",
+    "open": "B → 4 → Duel → F → during the countdown press F7 twice",
+    "check": "The score and resume hint fit the compact panel with the new bout action directly below the divider.",
+    "sources": [
+      "Yard.cpp",
+      "YardHUD.cpp",
+      "YardBattle.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "combat-paused",
+    "title": "Bout review while paused",
+    "pt": "Resumo do combate em pausa",
+    "purpose": "Inspect the current score and combat statistics before resuming.",
+    "open": "After a duel starts, press F7 to study → F7 to return",
+    "check": "The five live statistics stay between the dividers and the resume and restart keys are distinct.",
+    "sources": [
+      "Yard.cpp",
+      "YardHUD.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "TestBench",
+    "frame": 375
+  },
+  {
+    "id": "combat-trial-guidance",
+    "title": "Blue Knot trial guidance",
+    "pt": "Orientação para a prova do Nó azul",
+    "purpose": "Explain which training modes advance Leon’s trial.",
+    "open": "During Leon’s trial, B → 4 → Target → F → I → Esc",
+    "check": "The gold guidance line names Duel and Drill and fits between the statistics and footer.",
+    "sources": [
+      "Yard.cpp",
+      "YardHUD.cpp",
+      "YardBattle.cpp",
+      "YardMenu.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "combat-chapter-ready",
+    "title": "Nave countdown",
+    "pt": "Contagem na nave",
+    "purpose": "Time the arrival of the first risen attendant at Saint Thekla’s.",
+    "open": "At Saint Thekla’s, E to enter → Enter through the boy’s dialogue",
+    "check": "The timer sits below the enemy bar with a decimal point in English and a comma in Portuguese.",
+    "sources": [
+      "ChapterRun.cpp",
+      "ChapterTest.cpp",
+      "YardHUD.cpp",
+      "CryptHUD.cpp"
+    ],
+    "shot": "TestChapter",
+    "frame": 552
+  },
+  {
+    "id": "combat-chapter-encounter",
+    "title": "Crypt encounter counter",
+    "pt": "Contador do combate na cripta",
+    "purpose": "Track the five risen attendants while fighting between the graves.",
+    "open": "In the crypt, E at the broken seal → Enter → defeat two attendants with Z and C",
+    "check": "The bell panel shows two of five beside the objective and the attack cue stays clear of its text.",
+    "sources": [
+      "ChapterRun.cpp",
+      "ChapterTest.cpp",
+      "YardHUD.cpp",
+      "CryptHUD.cpp"
+    ],
+    "shot": "TestChapter",
+    "frame": 1634
+  },
+  {
+    "id": "combat-chapter-keeper",
+    "title": "The bell keeper’s silence",
+    "pt": "Silêncio do sineiro",
+    "purpose": "Show when the bell keeper temporarily silences the player’s spells.",
+    "open": "After clearing the aisle, E at the bell → Enter → take a heavy blow",
+    "check": "The silence badge and spell timers stay visible alongside the single target count and chapter heading.",
+    "sources": [
+      "ChapterRun.cpp",
+      "YardHUD.cpp",
+      "CryptHUD.cpp",
+      "YardHunt.cpp"
+    ],
+    "shot": "TestChapter",
+    "frame": 2309
+  },
+  {
+    "id": "combat-chapter-retry",
+    "title": "Fallen in the church",
+    "pt": "Queda na igreja",
+    "purpose": "Offer another attempt at the encounter or a return to the street.",
+    "open": "At Saint Thekla’s, enter with E → advance with Enter → let the attendants defeat you",
+    "check": "The bell emblem, fall message, highlighted retry button and street shortcut fit inside the gold frame.",
+    "sources": [
+      "ChapterRun.cpp",
+      "CryptHUD.cpp",
+      "ArchiveWalk.cpp"
+    ],
+    "shot": "TestArchive",
+    "frame": 1140
+  },
+  {
+    "id": "combat-study",
+    "title": "Combat study",
+    "pt": "Estudo de combate",
+    "purpose": "Inspect a simulated exchange frame by frame and tune the actions, camera and lighting.",
+    "open": "B → F7 → Space to pause → comma or period to step",
+    "check": "The setting labels, weapon name and timeline remain readable around the fighters in both languages.",
+    "sources": [
+      "YardStudioDraw.cpp",
+      "YardStudio.cpp",
+      "YardStudioControl.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "TestBench",
+    "frame": 48
+  },
+  {
+    "id": "combat-study-comparison",
+    "title": "Compare combat settings",
+    "pt": "Comparação de ajustes de combate",
+    "purpose": "Check how changing armour penetration affects the same exchange.",
+    "open": "B → F7 → Space → Down to Pierce bonus → Right → Tab",
+    "check": "The blue B badge, active setting, comparison mark and impact on the timeline remain distinct.",
+    "sources": [
+      "YardStudioDraw.cpp",
+      "YardStudio.cpp",
+      "YardStudioControl.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "Study",
+    "frame": 96
+  },
+  {
+    "id": "combat-hunt-study",
+    "title": "Creature combat study",
+    "pt": "Estudo de combate com criaturas",
+    "purpose": "Replay a quarry’s light attack, heavy attack or spell in a controlled exchange.",
+    "open": "B → 4 → H → ] to a creature → F7 → Down to Response → Left",
+    "check": "The creature name fits the study badge and the selected spell stays inside the response row.",
+    "sources": [
+      "YardStudioDraw.cpp",
+      "YardStudio.cpp",
+      "YardStudioControl.cpp",
+      "YardHunt.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "combat-studio-block",
+    "title": "Pause the combat study",
+    "pt": "Pausa no estudo de combate",
+    "purpose": "See the effect of a defensive response on the stopped timeline.",
+    "open": "B → 4 → F7 → Space. Select Response and change Still to Block.",
+    "check": "Check the new response beside the action, the frozen timer and the key to resume.",
+    "sources": [
+      "YardStudioDraw.cpp",
+      "YardStudioControl.cpp",
+      "LoadoutWalk.cpp"
+    ],
+    "shot": "TestLoadout",
+    "frame": 684
+  }
+]

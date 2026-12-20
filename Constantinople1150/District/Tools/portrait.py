@@ -1,6 +1,6 @@
 """Close-range complexion and subtle facial movement for the bakery.
 The wrinkle and pigment charts are drawn in millimetres on the rest mesh.
-The cost at runtime is one additional UV pair on the five detailed meshes.
+The five bakery meshes and dressed adult faces use one additional UV pair.
 """
 from tailor import *
 from finishes import writeimage,noise

@@ -1,5 +1,6 @@
 import { catalog } from '../Systems/index.mjs'
 import { storyData } from '../Story/index.mjs'
+import { waterBeat } from '../Story/water-motion.mjs'
 import { mountMargins } from '../Story/margins.mjs'
 import { validateStory } from '../Story/validate.mjs'
 import { Archive, draftKey, preferencesKey, read, write } from '../Engine/store.mjs'
@@ -70,7 +71,8 @@ class Game {
     this.script = storyData
     this.loomTrial = query.get('practice')==='loom'
     this.staffTrial = query.get('practice')==='staff'
-    this.practice = this.staffTrial || this.loomTrial || query.get('practice')==='letter'
+    this.waterTrial = query.get('practice')==='water'
+    this.practice = this.staffTrial || this.loomTrial || this.waterTrial || query.get('practice')==='letter'
     this.draft = !this.practice && query.get('draft') === '1'
     this.archive = this.practice ? new Archive(false,null) : new Archive(this.draft)
     this.controls = new Controls(this, this.canvas)
@@ -213,6 +215,7 @@ class Game {
   }
 
   open(screen) {
+    if (screen!=='talk') this.stopWater()
     this.controls.clear()
     if (this.c && this.screen === 'play' && screen !== 'play') {
       this.c.stop()
@@ -323,7 +326,11 @@ class Game {
       let next
       try {
         const emit = event => this.event(event)
-        if (this.staffTrial) {
+        if (this.waterTrial) {
+          const {waterTrial}=await import('../Engine/water-practice.mjs')
+          this.fieldDesk=(await import('./water-lab.mjs')).fieldDesk
+          next=waterTrial(this.world,query,emit)
+        } else if (this.staffTrial) {
           next=new Campaign({...this.world,emit})
           next.travel(next.opponent)
           next.view.first=query.get('first')==='1'
@@ -422,7 +429,9 @@ class Game {
       if (this.stage.rain.error) this.error(t('Weather unavailable. Run Develop.cmd PrepareRPG.',
         'Clima indisponível. Execute Develop.cmd PrepareRPG.'))
       this.persist(false, recovered)
-      if (next.band.damaged) this.error(t('The loom draft could not be read. Your journey is intact.',
+      if (next.water.damaged) this.error(t('The water enquiry could not be read. Ask Zoe again.',
+        'Não foi possível ler a investigação da água. Pergunte de novo a Zoé.'))
+      else if (next.band.damaged) this.error(t('The loom draft could not be read. Your journey is intact.',
         'Não foi possível recuperar o desenho do tear. Sua jornada está intacta.'))
       else if (next.household.damaged) this.error(t('The evening visit could not be read. The repair is intact.',
         'Não foi possível recuperar a visita. O conserto foi preservado.'))
@@ -469,8 +478,9 @@ class Game {
 
   stageState() {
     const scene = this.screen === 'specimen' ? this.previous : this.screen
+    const water=scene==='talk' && this.dialogue?.node?.startsWith('water.') ? this.waterState() : null
     return { playing: scene === 'play', lang: this.lang, direction, speaker: conversations.has(scene) ? this.speaker : null, conversation: this.dialogue,
-      roller:scene==='roller' ? this.roller : null, result: scene === 'result' ? this.c.lastDuel : null }
+      water,roller:scene==='roller' ? this.roller : null, result: scene === 'result' ? this.c.lastDuel : null }
   }
 
   frame(now) {
@@ -568,7 +578,8 @@ class Game {
         this.message(t('The path narrows. Move around the obstacle.', 'O caminho estreitou. Contorne o obstáculo.'))
         break
       case 'levelUp': this.message(t('New level · Spend a point with K', 'Novo nível · Melhore uma habilidade com K')); break
-      case 'coins': this.message((event.delta > 0 ? '+' : '') + event.delta + t(' coins', ' moedas'), 1200); break
+      case 'coins': this.message((event.delta > 0 ? '+' : '') + event.delta +
+        (Math.abs(event.delta)===1 ? t(' coin',' moeda') : t(' coins',' moedas')), 1200); break
       case 'inventory': this.message((event.delta > 0 ? '+ ' : '− ') + this.l(catalog.items[event.id]?.name), 1400); break
       case 'journal': this.hud.saved(); break
     }
@@ -617,7 +628,32 @@ class Game {
       this.dialogue = this.c.basket.talk(site.id,this.c.player)
       if (!this.dialogue) return this.pottery()
     } else this.dialogue = this.c.speak(site.id)
+    if (this.dialogue?.cue) this.replayWater()
     this.open('talk')
+  }
+
+  stopWater() {
+    this.sound.water.silence()
+    this.waterStart=null
+    this.bottom=false
+  }
+
+  replayWater() {
+    this.stopWater()
+    const cue=this.dialogue?.cue
+    if (!cue) return
+    this.waterStart=performance.now()
+    this.sound.water.play(cue)
+  }
+
+  waterState() {
+    const {cue,phase,choice}=this.dialogue
+    const time=this.waterStart==null ? 0 : (performance.now()-this.waterStart)/1000
+    const beat=waterBeat(cue,time)
+    const caption=get('water-caption')
+    const words=this.l(beat.caption)
+    if (caption && caption.textContent!==words) caption.textContent=words
+    return {cue,time,beat,phase,choice,bottom:this.bottom}
   }
 
   pottery() {
@@ -640,11 +676,15 @@ class Game {
     if (result.basket && c.table.link) this.stage.cast.exchange().catch(() => {
       this.error(this.t('Refresh the cast with Develop.cmd PrepareRPG.', 'Atualize o elenco com Develop.cmd PrepareRPG.'))
     })
-    if (c.status.complete && !result.quay && !result.basket && !result.table && !result.knock && !result.household) {
+    if (c.status.complete && !result.quay && !result.basket && !result.table && !result.knock && !result.household && !result.water) {
       this.open('ending')
       return
     }
-    if (result.dialogue) { this.dialogue = result.dialogue; this.draw() }
+    if (result.dialogue) {
+      this.dialogue=result.dialogue
+      if (result.water) this.replayWater()
+      this.draw()
+    }
     else this.play()
     if (c.game.level > previous) this.message(this.t('New level · Train with K', 'Novo nível · Treine com K'))
     else if ((result.basket || result.table) && !result.dialogue && !c.basket.active && !c.encounter)

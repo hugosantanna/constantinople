@@ -1,5 +1,12 @@
 #include "DistrictMode.h"
+#include "HillBoundary.h"
+#include "HillInterior.h"
+#include "StoryGuide.h"
+#include "StoryHUD.h"
+#include "YardMenuPaint.h"
+#include "HillHelp.h"
 #include "RegiaProps.h"
+#include "Acoustics.h"
 #include "Passers.h"
 #include "Engine/Canvas.h"
 #include "Engine/World.h"
@@ -17,6 +24,21 @@
 
 namespace RegiaGuide
 {
+    #include "MapProjection.inl"
+    #include "HillMap.inl"
+    static FVector2D ProjectHill(double X,double Y,bool Local)
+    {
+        const double K=Local?HillLocalScale:HillMapScale;
+        return FVector2D((Local?HillLocalX:HillMapX)+(HillCos*X-HillSin*Y)*K,
+                         (Local?HillLocalY:HillMapY)+(HillSin*X+HillCos*Y)*K);
+    }
+    static bool HitVisit(int32 Index,float X,float Y)
+    {
+        const auto& B=HillButtons[Index];
+        const auto& P=HillVisits[Index];
+        return (X>=B[0]&&X<B[0]+B[2]&&Y>=B[1]&&Y<B[1]+B[3])||
+               FMath::Square(X-P[0])+FMath::Square(Y-P[1])<27.f*27.f;
+    }
     struct FDestination
     {
         double X,Y,Floor,Pitch,Yaw,PinX,PinY;
@@ -25,9 +47,145 @@ namespace RegiaGuide
         #include "Destinations.inl"
     };
     constexpr int32 PlaceCount=UE_ARRAY_COUNT(Places);
-    static_assert(PlaceCount==10);
-    enum EPage : uint8 { Map,MapPT,Help,HelpPT,Start,StartPT,Here,Options,OptionsPT,Values,Captions,Actions,Overview,PlaceEN,PlacePT,ReadEN,ReadPT,AreaShade,SourcesEN,SourcesPT,PageCount };
-    static_assert(SettingCount==7&&int32(ENotice::Count)==8);
+    static_assert(PlaceCount==11&&PlaceCount==UE_ARRAY_COUNT(HillPins));
+    enum EPage : uint8 { Map,MapPT,Help,HelpPT,Start,StartPT,Here,Options,OptionsPT,Values,Captions,Actions,Overview,PlaceEN,PlacePT,ReadEN,ReadPT,AreaShade,SourcesEN,SourcesPT,GalataEN,GalataPT,CryptPlan,PageCount };
+    // The first eight bilingual notices share the printed message atlas.
+    static_assert(SettingCount==7&&int32(ENotice::GearTemporary)==8&&int32(ENotice::Count)==9);
+}
+
+namespace RegiaGuide::QuestMap
+{
+    using namespace RegiaYardUI;
+
+    static bool HasStop(const FStoryGoal& Goal)
+    {
+        return !Goal.Title.IsEmpty()&&Goal.Stop>=0&&Goal.Stop<PlaceCount;
+    }
+
+    static FPoint Project(const FVector& Cm,bool Hill)
+    {
+        if(Hill)return ProjectHill(Cm.X*.01,Cm.Y*.01,false);
+        return {MapX+Cm.X*PixelsPerMetre*.01,MapY+Cm.Y*PixelsPerMetre*.01};
+    }
+
+    // The printed digits have leader lines on First Hill. Their centres
+    // are authored independently of the walkable landing coordinates.
+    static FPoint PinAt(int32 Stop,bool Hill)
+    {
+        if(Hill)return FPoint(HillPins[Stop][0],HillPins[Stop][1]);
+        return FPoint(Places[Stop].PinX,Places[Stop].PinY);
+    }
+
+    // Two offsets per printed pin, keyed like Destinations.inl. Both clear
+    // the other digits, place labels and scale in PlanEN and PlanPT. The
+    // two options are at least 128 units apart so one clears the visitor.
+    static FPoint Anchor(const FPoint& Player,int32 Stop,bool Hill)
+    {
+        static constexpr int8 Offsets[][4]={
+            {38,57,-52,-47},{0,68,0,-68},{56,42,-6,-74},{68,0,-90,44},
+            {0,68,-36,-60},{56,42,-52,-47},{38,57,-90,44},{38,57,-52,-47},
+            {38,57,-52,-47},{38,57,-90,44},{56,42,-68,0}};
+        static constexpr int8 HillOffsets[][4]={
+            {42,58,-15,-70},{-42,58,48,-54},{-72,0,72,-8},{-72,0,58,-42},
+            {-68,-22,38,62},{0,72,15,-70},{72,0,-58,-42},{72,0,-68,22},
+            {0,72,0,-72},{-54,48,-8,-72},{72,0,-72,0}};
+        static_assert(UE_ARRAY_COUNT(Offsets)==PlaceCount&&UE_ARRAY_COUNT(HillOffsets)==PlaceCount);
+        const auto& A=Hill?HillOffsets[Stop]:Offsets[Stop];
+        const FPoint Pin=PinAt(Stop,Hill);
+        const FPoint First=Pin+FPoint(A[0],A[1]);
+        if((Player-First).SizeSquared()>=64.*64.)return First;
+        return Pin+FPoint(A[2],A[3]);
+    }
+
+    static FTint Accent(const FStoryGoal& Goal)
+    {
+        return Goal.Side?PanelTint(0x96d3fd,Azure):Gold;
+    }
+
+    static void Draw(AHUD& Hud,UCanvas& Canvas,const ADistrictMode& Mode,const FStoryGoal& Goal,
+                     const FPoint& Player,float K,float X,float Y)
+    {
+        if(Goal.Title.IsEmpty()||K<=0)return;
+        FPaint P(Hud,Canvas,K,X,Y);
+        P.UseGuideType();
+        P.FineLines=true;
+        const bool PT=Mode.bPortuguese,Travel=HasStop(Goal),Hill=Mode.IsFirstHill();
+        const FTint Rim=Accent(Goal);
+        FString Prompt=PT?TEXT("M / View    Fechar mapa"):TEXT("M / View    Close map");
+        if(Travel)
+        {
+            const float Row=329.f+49.f*Goal.Stop;
+            P.Line(556,Row-14,556,Row+14,Brass,1.4f);
+            StoryHUD::Seal(P,Goal,578,Row,34);
+            const FPoint Pin=PinAt(Goal.Stop,Hill),Mark=Anchor(Player,Goal.Stop,Hill);
+            const FPoint Unit=(Mark-Pin).GetSafeNormal();
+            const FPoint Start=Pin+Unit*(Hill?24.:21.),End=Mark-Unit*17.;
+            P.Line(float(Start.X),float(Start.Y),float(End.X),float(End.Y),Ink,5);
+            P.Line(float(Start.X),float(Start.Y),float(End.X),float(End.Y),Rim,2.2f);
+            StoryHUD::Seal(P,Goal,float(Mark.X),float(Mark.Y),42);
+            const FString Key=Goal.Stop==10?FString(TEXT("B")):FString::FromInt((Goal.Stop+1)%10);
+            Prompt=FString(PT?TEXT("Ir   "):TEXT("Visit   "))+Key;
+            if(Mode.bMapPad&&Mode.MapIndex==Goal.Stop)Prompt+=TEXT("  /  Enter  /  A");
+        }
+        else if(Goal.Spatial)
+        {
+            const FPoint Pin=Project(Goal.Target,Hill);
+            if(Pin.X>680&&Pin.X<1460&&Pin.Y>(Hill?260.:64.)&&Pin.Y<1085&&(Pin-Player).SizeSquared()>64.*64.)
+                StoryHUD::Seal(P,Goal,float(Pin.X),float(Pin.Y),38);
+        }
+
+        // Keep every shortcut visible. The old plan has water below the
+        // Galata panel. First Hill has room beside the compass, above the
+        // upper market label and west of the northern edge of the route.
+        const float L=Hill?834.f:1518.f,Top=Hill?37.f:880.f;
+        const float W=Hill?432.f:458.f,Height=Hill?188.f:232.f;
+        P.Cut(L-3,Top-2,W+6,Height+7,Fade(Ink,.42f),Fade(Ink,.83f),14);
+        P.Plate(L,Top,W,Height,Brass,PanelTint(0x102326,Slate),12,1.6f);
+        P.Gradient(L+12,Top+2,W-24,40,Fade(Rim,.09f),Fade(Rim,0));
+        const float Heading=Top+(Hill?22.f:27.f);
+        StoryHUD::Seal(P,Goal,L+29,Heading,34);
+        const TCHAR* Label=Goal.Available?(PT?TEXT("NOVA MISSÃO"):TEXT("NEW QUEST")):
+            Goal.Return?(PT?TEXT("RETORNO"):TEXT("RETURN")):
+            Goal.Side?(PT?TEXT("MISSÃO SECUNDÁRIA"):TEXT("SIDE QUEST")):
+            (PT?TEXT("MISSÃO ATUAL"):TEXT("CURRENT QUEST"));
+        P.Label(Label,L+56,Heading,19,Rim,Hill?155.f:171.f);
+        P.End(Prompt,L+W-20,Heading,20,Mist,Hill?189.f:205.f);
+        P.Label(Goal.Title,L+20,Top+(Hill?52.f:65.f),Hill?31.f:33.f,Ivory,W-40);
+        P.FlowerRule(L+16,Top+(Hill?75.f:92.f),W-32);
+        P.Paragraph(Goal.Action,L+21,Top+(Hill?95.f:116.f),W-42,Hill?23.f:26.f,Ivory,2);
+        P.Paragraph(Goal.Hint,L+21,Top+(Hill?146.f:177.f),W-42,Hill?20.f:22.f,Mist,2);
+        P.Flush();
+    }
+
+    static void Bearing(AHUD& Hud,UCanvas& Canvas,const FStoryGoal& Goal,const FPoint& Player,
+                        const FPoint& Delta,float X,float Y,float Scale)
+    {
+        if(Scale<=0||Delta.IsNearlyZero())return;
+        const FPoint D=Delta.GetSafeNormal();
+        // Clip one ray, rather than each coordinate independently. The
+        // direction stays true when the objective lies outside the crop.
+        auto Bound=[](double Start,double Direction)
+        {
+            if(FMath::Abs(Direction)<.00001)return 1.e8;
+            return ((Direction<0?20.:182.)-Start)/Direction;
+        };
+        double Limit=FMath::Min(Bound(Player.X,D.X),Bound(Player.Y,D.Y));
+        // The opaque north plaque occupies the first 43 x 53 units.
+        if(D.X<0&&D.Y<0)
+            Limit=FMath::Min(Limit,FMath::Max((63.-Player.X)/D.X,(73.-Player.Y)/D.Y));
+        if(Limit<40.)return;
+        const double Distance=Delta.Size();
+        const FPoint Mark=Player+D*FMath::Clamp(Distance,40.,Limit);
+        FPaint P(Hud,Canvas,Scale,X,Y);
+        if(Distance>Limit)
+        {
+            const FPoint N(-D.Y,D.X);
+            P.Tri(Mark+D*20.,Mark+D*9.+N*9.,Mark+D*9.-N*9.,Ink);
+            P.Tri(Mark+D*18.,Mark+D*10.+N*6.,Mark+D*10.-N*6.,Accent(Goal));
+        }
+        StoryHUD::Seal(P,Goal,float(Mark.X),float(Mark.Y),26);
+        P.Flush();
+    }
 }
 
 bool ADistrictMode::FindLanding(AVisitor* V,const FVector& Base,bool Evening,FVector& Foot,double MaxRadius) const
@@ -48,6 +206,7 @@ bool ADistrictMode::FindLanding(AVisitor* V,const FVector& Base,bool Evening,FVe
         if(!GetWorld()->LineTraceSingleByChannel(Ground,P+FVector(0,0,37),P-FVector(0,0,33),ECC_Visibility,Params))continue;
         if(FMath::Abs(Ground.ImpactPoint.Z-Base.Z)>14.||Ground.ImpactNormal.Z<.74)continue;
         P.Z=Ground.ImpactPoint.Z;
+        if(bFirstHill&&!RegiaHill::WalkableExtent(P))continue;
         if(Pedestrians.IsValid()&&!Pedestrians->LandingClear(P,Evening))continue;
         if(GetWorld()->OverlapBlockingTestByChannel(P+FVector(0,0,Half+3.),FQuat::Identity,ECC_Pawn,
             FCollisionShape::MakeCapsule(Radius+.5f,Half),Params))continue;
@@ -96,7 +255,7 @@ bool ADistrictMode::Visit(AVisitor* V,APlayerController* PC,int32 Index)
 
 void ADistrictMode::UpdateCursor(APlayerController* PC)
 {
-    const bool Show=bMap||bOptions||Study.bOpen;
+    const bool Show=bMap||bOptions||Study.bOpen||GalataIndex>=0;
     if(bCursorVisible==Show)return;
     bCursorVisible=Show;
     PC->SetShowMouseCursor(Show);
@@ -116,7 +275,6 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
     if(Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right))
     {
         if(bMap||bHelp||bOptions){bMap=bHelp=bOptions=false;Intro=0;}
-        else if(Press(EKeys::Escape))RequestEngineExit(TEXT("End of visit"));
         return true;
     }
     if(Press(EKeys::P)){bPortuguese=!bPortuguese;SavePreferences();}
@@ -129,18 +287,38 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
         }
         return true;
     }
-    if(Press(EKeys::Tab)){bPhotograph=!bPhotograph;bMap=bHelp=bOptions=false;return true;}
+    if(Press(EKeys::F10)||(!Chapter&&Press(EKeys::Tab))){bPhotograph=!bPhotograph;bMap=bHelp=bOptions=false;return true;}
     if(Press(EKeys::O)||Press(EKeys::F2)||Press(EKeys::Gamepad_FaceButton_Left))
     {
         bOptions=!bOptions;bMap=bHelp=bPhotograph=false;Intro=NoticeSeconds=0;
         if(bOptions)V->GetCharacterMovement()->StopMovementImmediately();
         return true;
     }
+    // A First Hill bookmark stores a street position. The temporary room
+    // deliberately has no permanent destination in the street save.
     const bool ByPad=Press(EKeys::Gamepad_Special_Left);
-    if(Press(EKeys::M)||ByPad)
+    const bool TogglePlan=Press(EKeys::M)||ByPad;
+    // Keep street travel blocked below. The settings panel owns the D-pad
+    // and consumes it before the street bookmark handlers below.
+    if(BelowHill()&&(TogglePlan||Press(EKeys::F5)||Press(EKeys::F9)||
+        (!bOptions&&(Press(EKeys::Gamepad_DPad_Left)||Press(EKeys::Gamepad_DPad_Right)))))return true;
+    if(TogglePlan)
     {
         bMap=!bMap;bMapPad=ByPad;bOptions=bHelp=bPhotograph=false;Intro=NoticeSeconds=0;
-        if(bMap)V->GetCharacterMovement()->StopMovementImmediately();
+        if(bMap)
+        {
+            V->GetCharacterMovement()->StopMovementImmediately();
+            if(Chapter&&!bFlying)
+            {
+                const auto Goal=StoryGuide::Resolve(*this);
+                if(RegiaGuide::QuestMap::HasStop(Goal))
+                {
+                    MapIndex=Goal.Stop;
+                    bMapPad=true;
+                    PreviousCursor=FVector2D(-1.,-1.);
+                }
+            }
+        }
         return true;
     }
     if(Press(EKeys::F4)||(bHelp&&Press(EKeys::Gamepad_RightShoulder)))
@@ -199,20 +377,85 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
     }
     if(bMap)
     {
+        if(RoomVisit&&(Press(EKeys::C)||Press(EKeys::Gamepad_LeftShoulder)))
+        {
+            if(!RoomVisit->Approach(*this,*V,*PC))Notify(RegiaGuide::ENotice::Blocked);
+            return true;
+        }
+        auto ToLandmark=[&]()
+        {
+            if(!bFirstHill)GalataView(V,PC,0);
+            else if(!VisitHippodrome(V,PC))Notify(RegiaGuide::ENotice::Blocked);
+        };
+        if(Press(EKeys::G)||Press(EKeys::Gamepad_FaceButton_Top))
+        {
+            ToLandmark();
+            return true;
+        }
+        auto ToGrove=[&]()
+        {
+            if(bFlying)
+            {
+                FlyEye=FVector(22360.,-13227.,-1070.);
+                FlyFacing=FRotator(-1.,88.,0.);
+                bSkipMouse=true;
+                bMap=false;
+                return;
+            }
+            if(VisitGrove(V,PC,false,bGroveReturn))bMap=false;
+            else Notify(RegiaGuide::ENotice::Blocked);
+        };
+        if(Press(EKeys::Y)||Press(EKeys::Gamepad_RightShoulder))
+        {
+            ToGrove();
+            return true;
+        }
         int32 To=INDEX_NONE;
-        static const FKey Main[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero};
-        static const FKey Num[]={EKeys::NumPadOne,EKeys::NumPadTwo,EKeys::NumPadThree,EKeys::NumPadFour,EKeys::NumPadFive,EKeys::NumPadSix,EKeys::NumPadSeven,EKeys::NumPadEight,EKeys::NumPadNine,EKeys::NumPadZero};
+        static const FKey Main[]={EKeys::One,EKeys::Two,EKeys::Three,EKeys::Four,EKeys::Five,EKeys::Six,EKeys::Seven,EKeys::Eight,EKeys::Nine,EKeys::Zero,EKeys::B};
+        static const FKey Num[]={EKeys::NumPadOne,EKeys::NumPadTwo,EKeys::NumPadThree,EKeys::NumPadFour,EKeys::NumPadFive,EKeys::NumPadSix,EKeys::NumPadSeven,EKeys::NumPadEight,EKeys::NumPadNine,EKeys::NumPadZero,EKeys::B};
         constexpr int32 N=RegiaGuide::PlaceCount;
-        if(Hover&&W>0&&H>0)
+        static_assert(UE_ARRAY_COUNT(Main)==N&&UE_ARRAY_COUNT(Num)==N);
+        const bool Next=Press(EKeys::Down)||Press(EKeys::Gamepad_DPad_Down);
+        const bool Prev=Press(EKeys::Up)||Press(EKeys::Gamepad_DPad_Up);
+        const bool Select=Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Bottom);
+        if(Hover&&W>0&&H>0&&(Click||(!Next&&!Prev&&!Select)))
         {
             const float A=FMath::Min(W/2048.f,H/1152.f);
             const float U=(MouseX-W*.5f)/A+1024,VV=(MouseY-H*.5f)/A+576;
+            const bool Grove=bFirstHill?RegiaGuide::HitVisit(0,U,VV):
+                ((U>=1572&&U<1976&&VV>=463&&VV<641)||
+                 FMath::Square(U-1452.f)+FMath::Square(VV-543.f)<576.f);
+            if(Click&&RoomVisit&&RegiaGuide::HitVisit(2,U,VV))
+            {
+                if(!RoomVisit->Approach(*this,*V,*PC))Notify(RegiaGuide::ENotice::Blocked);
+                return true;
+            }
+            if(Click&&Grove)
+            {
+                ToGrove();
+                return true;
+            }
+            if(Click&&(bFirstHill?RegiaGuide::HitVisit(1,U,VV):(U>=1496&&U<1976&&VV>=666&&VV<864)))
+            {
+                ToLandmark();
+                return true;
+            }
             int32 Candidate=INDEX_NONE;
-            if(U>=50&&U<602&&VV>=304&&VV<844)Candidate=FMath::FloorToInt((VV-304)/54);
+            if(U>=50&&U<602&&VV>=304&&VV<304+49*N)Candidate=FMath::FloorToInt((VV-304)/49);
             for(int32 I=0;I<N;I++)
             {
-                const auto& D=RegiaGuide::Places[I];
-                if(FMath::Square(D.PinX-U)+FMath::Square(D.PinY-VV)<1024.)Candidate=I;
+                const auto Pin=RegiaGuide::QuestMap::PinAt(I,bFirstHill);
+                if((Pin-FVector2D(U,VV)).SizeSquared()<(bFirstHill?729.:1024.))Candidate=I;
+            }
+            if(Candidate==INDEX_NONE&&Chapter&&!bFlying)
+            {
+                const auto Goal=StoryGuide::Resolve(*this);
+                if(RegiaGuide::QuestMap::HasStop(Goal))
+                {
+                    const auto Player=RegiaGuide::QuestMap::Project(ReviewPosition(V),bFirstHill);
+                    const auto Mark=RegiaGuide::QuestMap::Anchor(Player,Goal.Stop,bFirstHill);
+                    if((Mark-FVector2D(U,VV)).SizeSquared()<23.*23.)Candidate=Goal.Stop;
+                }
             }
             if(Candidate!=INDEX_NONE){bMapPad=true;MapIndex=Candidate;if(Click)To=Candidate;}
             if(Click&&VV>1034&&VV<1091)
@@ -222,9 +465,9 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
             }
         }
         for(int32 I=0;I<N;++I)if(Press(Main[I])||Press(Num[I]))To=I;
-        if(Press(EKeys::Down)||Press(EKeys::Gamepad_DPad_Down)){bMapPad=true;MapIndex=(MapIndex+1)%N;}
-        if(Press(EKeys::Up)||Press(EKeys::Gamepad_DPad_Up)){bMapPad=true;MapIndex=(MapIndex-1+N)%N;}
-        if(Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Bottom))To=MapIndex;
+        if(Next){bMapPad=true;MapIndex=(MapIndex+1)%N;}
+        if(Prev){bMapPad=true;MapIndex=(MapIndex-1+N)%N;}
+        if(Select)To=MapIndex;
         if(To!=INDEX_NONE&&Visit(V,PC,To))bMap=false;
         return true;
     }
@@ -238,20 +481,25 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
         bPhotograph=bHelp=false;RestoreSpot(V,PC);return true;
     }
     if(bHelp)return true;
-    if(Press(EKeys::Gamepad_FaceButton_Top))SetLight(!bNight);
+    if(Press(EKeys::Gamepad_FaceButton_Top))ChangeHour(PC->IsInputKeyDown(EKeys::Gamepad_LeftShoulder));
     return false;
 }
 
 void ADistrictHUD::BeginPlay()
 {
     Super::BeginPlay();
+    const bool Campaign=GetWorld()->GetMapName().EndsWith(TEXT("FirstHill"));
     for(const TCHAR* Page:{TEXT("PlanEN"),TEXT("PlanPT"),TEXT("KeysEN"),TEXT("KeysPT"),
         TEXT("ArrivalEN"),TEXT("ArrivalPT"),TEXT("Visitor"),TEXT("OptionsEN"),TEXT("OptionsPT"),
         TEXT("SettingsValues"),TEXT("Messages"),TEXT("Actions"),TEXT("Neighbourhood"),
         TEXT("PlaceEN"),TEXT("PlacePT"),TEXT("ReadEN"),TEXT("ReadPT"),TEXT("AreaShade"),
-        TEXT("SourcesEN"),TEXT("SourcesPT")})
+        TEXT("SourcesEN"),TEXT("SourcesPT"),TEXT("GalataEN"),TEXT("GalataPT"),TEXT("CryptPlan")})
     {
-        const FString Asset=FString::Printf(TEXT("/Game/Guide/%s.%s"),Page,Page);
+        const int32 I=Papers.Num();
+        const bool HillPage=Campaign&&(I==RegiaGuide::Map||I==RegiaGuide::MapPT||
+            I==RegiaGuide::Overview||I==RegiaGuide::PlaceEN||I==RegiaGuide::PlacePT);
+        const FString Key=HillPage?FString(TEXT("FH"))+Page:FString(Page);
+        const FString Asset=FString::Printf(TEXT("/Game/Guide/%s.%s"),*Key,*Key);
         Papers.Add(LoadObject<UTexture2D>(nullptr,*Asset));
     }
     int32 Loaded=0;
@@ -263,30 +511,83 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
 {
     using namespace RegiaGuide;
     if(Papers.Num()!=PageCount||Papers.Contains(nullptr))return false;
+    // Keep the printed maps intact. Only live focus, captions and backdrops
+    // take the alternative colours chosen in the interface workshop.
+    const bool Styled=RegiaInterface::Styled();
+    const auto Accent=Styled?RegiaYardUI::Gold:FLinearColor(1.f,.71f,.3f);
+    const auto Focus=Styled?RegiaYardUI::Light:FLinearColor(1.f,.82f,.37f);
     const float W=Canvas->SizeX,H=Canvas->SizeY;
     const float K=FMath::Min(W/2048.f,H/1152.f);
     const float X=(W-2048.f*K)*.5f,Y=(H-1152.f*K)*.5f;
+    if(Mode->GalataIndex>=0)
+    {
+        // Two sets of notes, two control strips and the site attribution.
+        const int32 I=Mode->bPortuguese?GalataPT:GalataEN;
+        const int32 Early=Mode->bLaterTower?0:1;
+        DrawTexture(Papers[I],W-750*K,37*K,704*K,252*K,
+                    Early*.5f,Mode->GalataIndex*252.f/1564.f,.5f,252.f/1564.f);
+        DrawTexture(Papers[I],W-750*K,292*K,704*K,46*K,0.f,1416.f/1564.f,.5f,46.f/1564.f);
+        DrawTexture(Papers[I],W*.5f-704*K,H-110*K,1408*K,78*K,
+                    0.f,(1260+Early*78)/1564.f,1.f,78.f/1564.f);
+        if(Mode->bBarrierReady)
+        {
+            const float BX=W*.5f-352*K,BY=H-226*K;
+            DrawTexture(Papers[I],BX,BY,704*K,102*K,Mode->bBarrierUp?.5f:0.f,
+                        1462.f/1564.f,.5f,102.f/1564.f);
+            DrawRect(FLinearColor(.056f,.076f,.075f,.94f),BX+18*K,BY+88*K,668*K,5*K);
+            DrawRect(Styled?RegiaYardUI::Honey:FLinearColor(.94f,.56f,.18f,1.f),BX+18*K,BY+88*K,
+                     668*K*float(Mode->BarrierPhase),5*K);
+        }
+        return true;
+    }
     auto Notice=[&]()
     {
-        if(Mode->GlassNotice>0.f&&!Mode->bHelp&&!Mode->bMap&&!Mode->bOptions)
+        if((Mode->GlassNotice>0.f||Mode->HourNotice>0.f)&&!Mode->bHelp&&!Mode->bMap&&!Mode->bOptions)
         {
-            const float Fade=FMath::Min(1.f,Mode->GlassNotice*4.f);
-            const FString Caption=Mode->bShowInferred?
+            const float Fade=FMath::Min(1.f,FMath::Max(Mode->HourNotice,Mode->GlassNotice)*4.f);
+            FString Caption=Mode->bShowInferred?
                 (Mode->bPortuguese?TEXT("K    Mosaicos hipotéticos visíveis"):TEXT("K    Conjectural mosaics shown")):
                 (Mode->bPortuguese?TEXT("K    Mosaicos hipotéticos ocultos"):TEXT("K    Conjectural mosaics hidden"));
+            if(Mode->HourNotice>0.f&&Mode->Celestial.bActive)
+                Caption=Mode->Celestial.Caption(Mode->bPortuguese,Mode->bHoldTime);
+            else if(Mode->HourNotice>0.f)
+            {
+                const bool PT=Mode->bPortuguese;
+                Caption=Mode->bLateNight?(PT?TEXT("Madrugada"):TEXT("Late night")):
+                        Mode->bNight?(PT?TEXT("Anoitecer"):TEXT("Evening")):(PT?TEXT("Manhã"):TEXT("Morning"));
+                Caption+=Mode->bHoldTime?(PT?TEXT("    ·    Tempo pausado"):TEXT("    ·    Time paused")):
+                                         (PT?TEXT("    ·    Ciclo ativo"):TEXT("    ·    Day and night cycle"));
+            }
             if(auto* Type=GEngine->GetMediumFont())
             {
                 float Wide=0,High=0;
                 GetTextSize(Caption,Wide,High,Type,1.62f*K);
                 const float Top=H*.094f;
-                DrawRect(FLinearColor(.008f,.018f,.021f,.96f*Fade),(W-Wide)*.5f-24.f*K,Top-13*K,Wide+48.f*K,High+26.f*K);
-                DrawText(Caption,FLinearColor(1.f,.897f,.672f,Fade),(W-Wide)*.5f,Top,Type,1.62f*K);
+                DrawRect(Styled?RegiaYardUI::Fade(RegiaYardUI::Ink,.96f*Fade):FLinearColor(.008f,.018f,.021f,.96f*Fade),
+                         (W-Wide)*.5f-24.f*K,Top-13*K,Wide+48.f*K,High+26.f*K);
+                DrawText(Caption,Styled?RegiaYardUI::Fade(Focus,Fade):FLinearColor(1.f,.897f,.672f,Fade),
+                         (W-Wide)*.5f,Top,Type,1.62f*K);
             }
         }
         if(Mode->NoticeSeconds<=0.f)return;
         const int32 Index=int32(Mode->Message)*2+int32(Mode->bPortuguese);
         const float A=FMath::Min(W/800.f,H/1096.f);
         const float Alpha=FMath::Min(1.f,Mode->NoticeSeconds*3.6f);
+        if(Mode->Message==ENotice::GearTemporary)
+        {
+            using namespace RegiaYardUI;
+            FPaint Panel(*this,*Canvas,A,(W-720*A)*.5f,H-97*A);
+            Panel.UseGuideType();
+            Panel.Rect(0,0,720,76,Fade(Ink,.97f*Alpha));
+            Panel.Rect(0,0,4,76,Fade(Down,Alpha));
+            Panel.Mid(Mode->bPortuguese?TEXT("Equipamento salvo só nesta sessão"):TEXT("Gear kept for this visit only"),
+                      360,25,26,Fade(Light,Alpha),671);
+            Panel.Mid(Mode->bPortuguese?TEXT("Alterações no pátio serão perdidas ao sair do jogo."):
+                      TEXT("Changes in the yard will be lost when you quit the game."),
+                      360,53,21,Fade(Ivory,Alpha),671);
+            Panel.Flush();
+            return;
+        }
         DrawTexture(Papers[Captions],(W-720*A)*.5f,H-97*A,720*A,76*A,0,Index/16.f,1,1.f/16,
                     FLinearColor(1,1,1,Alpha));
     };
@@ -297,8 +598,8 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
         const float Left=W*.05f,Top=(H-910*A)*.5f;
         DrawTexture(Papers[Mode->bPortuguese?OptionsPT:Options],Left,Top,780*A,910*A,0,0,1,1);
         const int32 Row=Mode->Preferences.Row;
-        DrawRect(FLinearColor(1.f,.71f,.3f,.13f),Left+50*A,Top+(210+64*Row)*A,677*A,56*A);
-        DrawRect(FLinearColor(1.f,.71f,.3f),Left+51*A,Top+(217+64*Row)*A,4*A,42*A);
+        DrawRect(RegiaYardUI::Fade(Accent,.13f),Left+50*A,Top+(210+64*Row)*A,677*A,56*A);
+        DrawRect(Accent,Left+51*A,Top+(217+64*Row)*A,4*A,42*A);
         for(int32 I=0;I<SettingCount;I++)
         {
             const auto Index=Mode->Preferences.Values[I];
@@ -310,20 +611,24 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
     }
     if(Mode->bMap)
     {
-        DrawRect(FLinearColor(.006f,.016f,.018f),0,0,W,H);
+        DrawRect(Styled?RegiaYardUI::Ink:FLinearColor(.006f,.016f,.018f),0,0,W,H);
         DrawTexture(Papers[Mode->bPortuguese?MapPT:Map],X,Y,2048*K,1152*K,0,0,1,1);
+        const bool Hill=Mode->IsFirstHill();
         if(Mode->bMapPad)
         {
-            DrawRect(FLinearColor(1.f,.82f,.37f),X+43*K,Y+(314+54*Mode->MapIndex)*K,6*K,34*K);
-            const auto& Place=Places[Mode->MapIndex];
-            DrawRect(FLinearColor(.095f,.23f,.215f),X+(Place.PinX-17)*K,Y+(Place.PinY+24)*K,34*K,5*K);
+            DrawRect(Focus,X+43*K,Y+(312+49*Mode->MapIndex)*K,6*K,34*K);
+            const auto Pin=QuestMap::PinAt(Mode->MapIndex,Hill);
+            DrawRect(Hill?Focus:(Styled?RegiaYardUI::Slate:FLinearColor(.095f,.23f,.215f)),
+                     X+(Pin.X-17)*K,Y+(Pin.Y+24)*K,34*K,5*K);
         }
         if(PlayerOwner&&PlayerOwner->GetPawn())
         {
-            const auto P=Mode->ReviewPosition(PlayerOwner->GetPawn());
-            const float U=1623.f+float(P.X)*.0356f,V=380.f+float(P.Y)*.0356f;
-            const float Angle=float(Mode->bFlying?Mode->FlyFacing.Yaw:PlayerOwner->GetControlRotation().Yaw);
-            if(U>=0&&U<=2048&&V>=0&&V<=1152)DrawTexture(Papers[Here],X+(U-40)*K,Y+(V-40)*K,80*K,80*K,0,0,1,1,
+            const auto Player=QuestMap::Project(Mode->ReviewPosition(PlayerOwner->GetPawn()),Hill);
+            if(Mode->Chapter&&!Mode->bFlying)
+                QuestMap::Draw(*this,*Canvas,*Mode,StoryGuide::Resolve(*Mode),Player,K,X,Y);
+            const float U=float(Player.X),V=float(Player.Y),R=Hill?28.f:40.f;
+            const float Angle=float(Mode->bFlying?Mode->FlyFacing.Yaw:PlayerOwner->GetControlRotation().Yaw)+(Hill?33.5f:0.f);
+            if(U>=0&&U<=2048&&V>=0&&V<=1152)DrawTexture(Papers[Here],X+(U-R)*K,Y+(V-R)*K,2*R*K,2*R*K,0,0,1,1,
                         FLinearColor::White,BLEND_Translucent,1.f,false,Angle,FVector2D(.5,.5));
         }
         Notice();
@@ -344,13 +649,17 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
     const bool OfferRelic=Mode->Nearby==ADistrictMode::Relic&&Mode->Reading<0;
     FString Resident,Reply;
     bool GreetPad=Mode->Trade.bPad;
-    const bool Meeting=Mode->Nearby<0&&Mode->Reading<0&&!Mode->Study.bOpen&&!Mode->bSignsHidden&&
-        Mode->Pedestrians.IsValid()&&Mode->Pedestrians->Greeting(Resident,Reply,Mode->bPortuguese,GreetPad);
+    const bool Seller=Mode->Chapter&&Mode->Trade.bInReach&&!Mode->Trade.Active()&&Mode->Reading<0;
+    if(Seller)Resident=Mode->bPortuguese?TEXT("vendedor de pão"):TEXT("bread seller");
+    const bool Meeting=Seller||(Mode->Nearby<0&&Mode->Reading<0&&!Mode->Study.bOpen&&!Mode->bSignsHidden&&
+        Mode->Pedestrians.IsValid()&&Mode->Pedestrians->Greeting(Resident,Reply,Mode->bPortuguese,GreetPad));
     if((Meeting||ShowGoods||OpenRelic||OfferRelic)&&!Mode->bHelp&&!Mode->bFlying&&!Mode->Trade.Active())
     {
         const bool PT=Mode->bPortuguese,Pad=Mode->Trade.bPad;
         const float A=FMath::Min(H/960.f,W/1450.f);
-        const FLinearColor Ink(.005f,.015f,.017f,.91f),Gold(.94f,.64f,.277f),Ivory(.98f,.919f,.79f);
+        const auto Ink=Styled?RegiaYardUI::Fade(RegiaYardUI::Ink,.91f):FLinearColor(.005f,.015f,.017f,.91f);
+        const auto Gold=Styled?RegiaYardUI::Gold:FLinearColor(.94f,.64f,.277f);
+        const auto Ivory=Styled?RegiaYardUI::Ivory:FLinearColor(.98f,.919f,.79f);
         auto* Font=GEngine->GetMediumFont();
         if(!Font)return true;
         auto Line=[&](const FString& Text,float X0,float Y0,float Width,float Size,FLinearColor Tint)
@@ -419,6 +728,9 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
         }
         else if(Meeting)
         {
+            // The greeting owns the lower strip. Time and mosaic changes
+            // still need their upper caption while the neighbour is in reach.
+            if(Mode->NoticeSeconds<=0.f)Notice();
             const float Centre=W*.5f;
             if(Reply.IsEmpty())
             {
@@ -426,7 +738,7 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
                 DrawRect(Ink,Left,Top,336*A,53*A);
                 DrawRect(Gold,Left,Top,2*A,53*A);
                 Line(GreetPad?TEXT("A"):TEXT("E"),Left+22*A,Top+26*A,32,24,Gold);
-                Line((PT?TEXT("Saudar "):TEXT("Greet "))+Resident,Left+59*A,Top+26*A,263,24,Ivory);
+                Line((PT?TEXT("Falar com "):TEXT("Talk to "))+Resident,Left+59*A,Top+26*A,263,24,Ivory);
             }
             else
             {
@@ -469,7 +781,12 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
     DrawLocation(Mode);
     if(Mode->bHelp)
     {
-        DrawRect(FLinearColor(.002f,.009f,.012f,.51f),0,0,W,H);
+        DrawRect(Styled?RegiaYardUI::Fade(RegiaYardUI::Ink,.57f):FLinearColor(.002f,.009f,.012f,.51f),0,0,W,H);
+        if(Mode->IsFirstHill()&&!Mode->bSources)
+        {
+            RegiaHillHelp::Draw(*this,*Canvas,Mode->bPortuguese,Mode->BelowHill(),Mode->bFlying);
+            return true;
+        }
         const float A=FMath::Min(W/1046.f,H/1040.f);
         const int32 Page=Mode->bSources?(Mode->bPortuguese?SourcesPT:SourcesEN):(Mode->bPortuguese?HelpPT:Help);
         DrawTexture(Papers[Page],(W-986*A)*.5f,(H-956*A)*.5f,986*A,956*A,0,0,1,1);
@@ -519,24 +836,66 @@ namespace RegiaGuide
     static constexpr FSite Sites[]={
         #include "GuideSites.inl"
     };
-    static constexpr int32 SitesCount=UE_ARRAY_COUNT(Sites),Regions=SitesCount+5;
-    static_assert(SitesCount==18);
+    static constexpr int32 SitesCount=UE_ARRAY_COUNT(Sites),Regions=SitesCount+10;
+    // Keep the titles aligned with AREAS in places.py even when an
+    // optional object study or a new plaque changes the size of Sites.
+    static constexpr int32 Gardens=SitesCount+5,CoastRoad=SitesCount+6,Landing=SitesCount+7;
+    static constexpr int32 BurialGrove=SitesCount+8,UnderGrove=SitesCount+9;
+    static constexpr int32 Columns=3,Rows=(SitesCount+Columns-1)/Columns;
+    static_assert(Columns*1024<=4096 && Rows*444<=4096 && Regions*120<=4096);
+}
+bool ADistrictMode::CheckedAreaRun() const
+{
+    using namespace RegiaGuide;
+    return AnnouncedAreas.Num()==2&&AnnouncedAreas.Contains(Gardens)&&
+        AnnouncedAreas.Contains(Landing)&&(!Acoustics->IsEnabled()||Acoustics->Discoveries()==2);
 }
 void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
 {
     using namespace RegiaGuide;
-    const bool Hide=bPhotograph||Study.bOpen||(bInspect&&!bFlying&&Test!=TEXT("Plaques")&&Test!=TEXT("PlaqueText")&&Test!=TEXT("RelicStudy")&&Test!=TEXT("Minimap")&&Test!=TEXT("Neighbour")&&Test!=TEXT("WellGreetings"));
+    const bool CheckTitles=bInspect&&(Test==TEXT("AreaRun")||
+        (bPreviewUI&&(Test==TEXT("ManganaWalk")||Test==TEXT("ManganaDusk")||
+                     Test==TEXT("CivicFaces")||IsGroveReview())));
+    const bool Hide=GalataIndex>=0||bPhotograph||Study.bOpen||(bInspect&&!bFlying&&Test!=TEXT("Plaques")&&
+        Test!=TEXT("PlaqueText")&&Test!=TEXT("RelicStudy")&&Test!=TEXT("Minimap")&&
+        Test!=TEXT("Neighbour")&&Test!=TEXT("WellGreetings")&&!CheckTitles);
     if(bSignsHidden!=Hide)
     {
         for(auto& Ref:Guides)if(auto* Guide=Ref.Get())Guide->SetActorHiddenInGame(Hide);
         bSignsHidden=Hide;
     }
     Nearby=INDEX_NONE;
-    if(bOptions||bMap||bHelp||Trade.Active()||Reading>=0)return;
+    if(GalataIndex>=0||bOptions||bMap||bHelp||Trade.Active()||Reading>=0)
+    {
+        AreaTime=5.f;
+        return;
+    }
     const auto P=ReviewPosition(V)*.01;
     const auto Eye=P+FVector(0.,0.,.8);
     const auto Look=PC->GetControlRotation().Vector();
-    int32 Zone=P.Y< -34.?20:P.X>26.?19:P.X< -113.?21:P.Y>143.?22:18;
+    int32 Zone=SitesCount+(P.Y< -34.?2:P.X>26.?1:P.X< -113.?3:P.Y>143.?4:0);
+    // The old north-portico catchment extended all the way to the sea.
+    if(P.Y<-102.&&P.X>8.)Zone=Gardens;
+    if(P.Y<-197.&&P.X>135.)Zone=CoastRoad;
+    if(P.Y<-340.&&P.X>403.)Zone=Landing;
+    if(bFirstHill)
+    {
+        // Indices follow campaign_guide.ADDITIONS. The original upper
+        // road, detailed grove and individual landmarks retain priority.
+        if(P.Y>=198.&&P.Y<=693.&&P.X>=-266.&&P.X<=-109.)Zone=Regions+3;
+        else if(P.Y>384.&&P.X>-100.)Zone=Regions+4;
+        else if(P.X>368.&&P.Y>=-339.&&P.Y<64.)Zone=Regions;
+        else if(P.X>=286.&&P.Y>=-249.&&P.Y<36.)Zone=Regions+1;
+        else if(P.X>=146.&&P.X<286.&&P.Y>=-66.&&P.Y<69.)Zone=Regions+2;
+        else if(P.X>114.&&P.Y>32.&&P.Y<136.)Zone=Regions+5;
+    }
+    // The chambers share their plan coordinates with the burial ground.
+    // A walking pawn's centre is 90 cm above the terrace at -12.42 m.
+    if(P.X>=164.&&P.X<=284.&&P.Y>=-222.&&P.Y<=-66.)
+    {
+        const bool WithinMap=P.X>=CryptX&&P.X<CryptX+CryptSpan&&P.Y>=CryptY&&P.Y<CryptY+CryptSpan;
+        Zone=WithinMap&&P.Z<-13. ? UnderGrove : BurialGrove;
+    }
     double Priority=1.e8;
     for(int32 I=0;I<SitesCount;I++)
     {
@@ -568,12 +927,41 @@ void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
                 Nearby=Relic;
         }
     }
-    if(PendingArea!=Zone){AreaDwell=0;PendingArea=Zone;}
-    if(Zone!=Area&&(Area==INDEX_NONE||bFlying||(AreaDwell+=Dt)>.24f))
+    // Keep the corner map current even when a full-size title would
+    // interrupt the walk. Only a sustained arrival can earn a chime.
+    if(PendingArea!=Zone)
     {
-        Area=Zone;AreaTime=0.f;AreaDwell=0.f;
+        AreaDwell=0.f;
+        PendingArea=Zone;
+        bEntryChecked=false;
+    }
+    AreaDwell+=FMath::Min(Dt,.125f);
+    if(Zone!=Area&&(Area==INDEX_NONE||bFlying||AreaDwell>.24f))
+    {
+        Area=Zone;
+        AreaTime=5.f;
     }
     AreaTime=FMath::Min(AreaTime+Dt,30.f);
+    if(bEntryChecked||AreaDwell<1.45f||Zone!=Area)return;
+    bEntryChecked=true;
+    if(IsGroveReview())
+    {
+        if(Zone==BurialGrove)bSawGroveArea=true;
+        if(Zone==UnderGrove)bSawCryptArea=true;
+    }
+    // Generic connecting streets appear only on the small map. Never
+    // queue a blocked announcement to play halfway through a visit.
+    if(Zone>=SitesCount&&Zone!=Gardens&&Zone!=Landing&&Zone!=BurialGrove&&Zone!=UnderGrove&&
+       !(bFirstHill&&Zone>=Regions&&Zone<Regions+5))return;
+    if(bInspect&&!CheckTitles)return;
+    if(Hide||bFlying||bInBackground||bFreeze||V->bFocus||Nearby>=0||Trade.bInReach||
+       ArrivalFade>0.f||NoticeSeconds>0.f||Intro>0.f||Time-LastDiscovery<32.f||
+       AnnouncedAreas.Contains(Zone))return;
+    AnnouncedAreas.Add(Zone);
+    LastDiscovery=Time;
+    AreaTime=0.f;
+    Acoustics->DiscoverPlace();
+    if(bInspect)DiscoveryAudit+=FString::Printf(TEXT("area.%d=%.4f\n"),Zone,Time);
 }
 bool ADistrictMode::UsePlaque(AVisitor* V,bool Open,bool Close,bool Pad)
 {
@@ -619,21 +1007,26 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
         const int32 Index=Mode->Reading;
         DrawRect(FLinearColor(.002f,.008f,.011f,.398f),0,0,W,H);
         DrawTexture(Papers[PT?ReadPT:ReadEN],Centre-512*K,H*.495f-222*K,1024*K,444*K,
-            (Index%2)*.5f,(Index/2)/9.f,.5f,1.f/9);
+            (Index%Columns)/float(Columns),(Index/Columns)/float(Rows),1.f/Columns,1.f/Rows);
         return;
     }
     if(Mode->bInspect&&Mode->bSignsHidden)return;
-    if(Mode->Area<0||Mode->Area>=Regions)return;
+    const bool Hill=Mode->IsFirstHill();
+    if(Mode->Area<0||Mode->Area>=Regions+(Hill?HillTitles:0))return;
     const float T=Mode->AreaTime;
-    const float Fade=FMath::SmoothStep(.08f,.57f,T)*(1.f-FMath::SmoothStep(2.86f,3.66f,T));
+    const float Fade=FMath::SmoothStep(0.f,.53f,T)*(1.f-FMath::SmoothStep(2.11f,2.96f,T));
     auto Title=[&](float Mid,float Top,float K,float Alpha)
     {
-        const float V=Mode->Area/float(Regions);
         const int32 Key=PT?PlacePT:PlaceEN;
+        const int32 TitleRows=Papers[Key]->GetSizeY()/120;
+        const int32 TitleColumns=Hill?2:1;
+        if(TitleRows<=0||Mode->Area>=TitleRows*TitleColumns)return;
+        const float TitleU=(Mode->Area/TitleRows)/float(TitleColumns);
+        const float V=(Mode->Area%TitleRows)/float(TitleRows);
         for(int32 I=2;I>=0;--I)
         {
             const FLinearColor Tint=I==0?FLinearColor(1,1,1,Alpha):FLinearColor(.002f,.006f,.009f,.84f*Alpha);
-            DrawTexture(Papers[Key],Mid-512*K+I*A,Top+I*2*A,1024*K,120*K,0,V,1,1.f/Regions,Tint);
+            DrawTexture(Papers[Key],Mid-512*K+I*A,Top+I*2*A,1024*K,120*K,TitleU,V,1.f/TitleColumns,1.f/TitleRows,Tint);
         }
     };
     if(!Mode->bFlying&&Fade>.001f&&Mode->Nearby<0&&!Mode->Trade.bInReach)
@@ -649,22 +1042,35 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
             for(float Y:{-1.f,1.f})DrawLine(Centre,Top+(108+7*Y)*K,Centre+Side*7*K,Top+108*K,FLinearColor(.973f,.681f,.289f,Fade),1.8f*A);
         }
     }
-    if(!Mode->bFlying&&T<3.55f&&Mode->Nearby<0)return;
+    // The grove crypt uses a separate plan. Surface routes would point
+    // through its walls. The chapter crypt has its own map in ChapterMap.
+    const bool Below=Mode->Area==UnderGrove;
+    const auto Goal=Mode->Chapter&&!Mode->bFlying&&!Below?StoryGuide::Resolve(*Mode):FStoryGoal{};
+    const bool Track=Goal.Spatial&&!Goal.Title.IsEmpty();
+    if(!Mode->bFlying&&T<2.96f&&Mode->Nearby<0&&!Track)return;
     const auto P=Mode->ReviewPosition(Pawn)*.01;
-    const float U=1623.f+float(P.X)*3.56f,V=380.f+float(P.Y)*3.56f;
-    const float Span=208.f,Side=202*A,Mid=W-173*A,Top=84*A;
+    auto Local=[Hill](double Px,double Py)
+    {
+        return Hill?ProjectHill(Px,Py,true):FVector2D(MapX+PixelsPerMetre*Px,MapY+PixelsPerMetre*Py);
+    };
+    const auto MapPoint=Local(P.X,P.Y);
+    const float U=float(MapPoint.X),V=float(MapPoint.Y);
+    const float ChartHeight=Hill?2048.f:1152.f;
+    const float Span=58.43f*(Hill?HillLocalScale:PixelsPerMetre),Side=202*A,Mid=W-173*A,Top=84*A;
     const float X=Mid-Side*.5f,R=Side/Span;
     const float Left=FMath::Clamp(U-.5f*Span,0.f,2048.f-Span);
-    const float Upper=FMath::Clamp(V-.5f*Span,0.f,1152.f-Span);
+    const float Upper=FMath::Clamp(V-.5f*Span,0.f,ChartHeight-Span);
     DrawRect(Dark,Mid-154*A,26*A,308*A,51*A);
     Title(Mid,26*A,.346f*A,1.f);
     DrawRect(Dark,X-6*A,Top-6*A,Side+12*A,Side+12*A);
     DrawRect(Brass,X-1.4f*A,Top-1.4f*A,Side+2.8f*A,Side+2.8f*A);
-    DrawTexture(Papers[Overview],X,Top,Side,Side,Left/2048,Upper/1152,Span/2048,Span/1152,FLinearColor(.863f,.901f,.878f,.96f));
-    for(int32 I=0;I<SitesCount;I++)
+    if(Below)DrawTexture(Papers[CryptPlan],X,Top,Side,Side,0,0,1,1);
+    else DrawTexture(Papers[Overview],X,Top,Side,Side,Left/2048,Upper/ChartHeight,Span/2048,Span/ChartHeight,FLinearColor(.863f,.901f,.878f,.96f));
+    for(int32 I=0;!Below&&I<SitesCount;I++)
     {
         const auto& D=Sites[I];
-        const float Dx=1623.f+3.56f*D.X-Left,Dy=380.f+3.56f*D.Y-Upper;
+        const auto Pin=Local(D.X,D.Y);
+        const float Dx=float(Pin.X)-Left,Dy=float(Pin.Y)-Upper;
         if(Dx<8||Dy<8||Dx>Span-8||Dy>Span-8)continue;
         const float Px=X+Dx*R,Py=Top+Dy*R;
         const float Q=I==Mode->Area?7.6f:6.f;
@@ -675,10 +1081,26 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
         }
         DrawRect(Dark,Px-2*A,Py-2*A,4*A,4*A);
     }
-    const float CX=X+(U-Left)*R,CY=Top+(V-Upper)*R;
-    if(U>=0&&U<=2048&&V>=0&&V<=1152)DrawTexture(Papers[Here],CX-23*A,CY-23*A,46*A,46*A,0,0,1,1,FLinearColor::White,BLEND_Translucent,1.f,false,float(Mode->bFlying?Mode->FlyFacing.Yaw:PlayerOwner->GetControlRotation().Yaw),FVector2D(.5,.5));
+    const float CX=Below?X+(float(P.X)-CryptX)*Side/CryptSpan:X+(U-Left)*R;
+    const float CY=Below?Top+(float(P.Y)-CryptY)*Side/CryptSpan:Top+(V-Upper)*R;
+    if(Track&&A>0)
+    {
+        const FVector2D Player((CX-X)/A,(CY-Top)/A);
+        // Both endpoints need the local chart's scale and north rotation.
+        const auto Target=Local(Goal.Target.X*.01,Goal.Target.Y*.01);
+        QuestMap::Bearing(*this,*Canvas,Goal,Player,(Target-MapPoint)*(R/A),X,Top,A);
+    }
+    const float Radius=(Below?14.f:23.f)*A;
+    if(CX>=X&&CX<=X+Side&&CY>=Top&&CY<=Top+Side)
+        DrawTexture(Papers[Here],CX-Radius,CY-Radius,2*Radius,2*Radius,0,0,1,1,FLinearColor::White,
+            BLEND_Translucent,1.f,false,float(Mode->bFlying?Mode->FlyFacing.Yaw:PlayerOwner->GetControlRotation().Yaw)
+                +(Hill&&!Below?33.5f:0.f),FVector2D(.5,.5));
     const float NorthX=X+21*A,NorthY=Top+32*A;
     DrawRect(Dark,X,Top,43*A,53*A);
-    for(float S:{-1.f,1.f})DrawLine(NorthX-7*A,NorthY-9*A,NorthX+(8+S*6)*A,NorthY+(10-S*4)*A,Brass,A*2.03f);
+    for(float S:{-1.f,1.f})
+    {
+        if(Hill&&!Below)DrawLine(NorthX,NorthY-9*A,NorthX+S*7*A,NorthY+11*A,Brass,A*2.03f);
+        else DrawLine(NorthX-7*A,NorthY-9*A,NorthX+(8+S*6)*A,NorthY+(10-S*4)*A,Brass,A*2.03f);
+    }
     if(auto* Font=GEngine->GetMediumFont())DrawText(TEXT("N"),Brass,X+9*A,Top+3*A,Font,1.46f*A);
 }

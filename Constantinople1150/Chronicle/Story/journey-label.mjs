@@ -6,6 +6,7 @@ import { Basket } from './basket.mjs';
 import { Quay } from './quay.mjs';
 import { Table } from './table.mjs';
 import { Knock } from './knock.mjs';
+import { Water, waterTitle } from './water.mjs';
 import { knockTitles } from './chapter-titles.mjs';
 import { copy as letters } from './knock-data.mjs';
 import { chapter as basket } from './basket-data.mjs';
@@ -91,6 +92,18 @@ const dispatch = {
     ...knockTitles
 };
 
+const waterSteps = {
+    arch: t('Under the portico', 'Sob o pórtico'),
+    clue: t('The hanging jar', 'A talha suspensa'),
+    lift: t('At the basin', 'Junto à bacia'),
+    terms: t('Leon’s account', 'A versão de Leão'),
+    carry: t('Fill the cup', 'Encher a caneca'),
+    repair: t('A witness at the spout', 'Uma testemunha na bica'),
+    return: t('A third journey', 'A terceira viagem'),
+    buy: t('A cup paid for', 'Caneca comprada'),
+    held: t('Carrying the cup', 'Levando a caneca')
+};
+
 function letterStep(knock) {
     if (knock.complete) return knock.post ? knock.describe().section : dispatch[knock.outcome.id];
     const { phase, to, result } = knock.state;
@@ -114,6 +127,14 @@ export function journeyLabel(saved, lang = 'en') {
         const b = new Basket({ quay: q, saved: row.basket });
         const incident = new Table({ basket: b, saved: row.table });
         const knock = new Knock({ table: incident, saved: row.knock });
+        // Validate even an absent enquiry against the ledger. A stray coin
+        // claim should never make an inconsistent slot look safe to open.
+        const water = new Water({ knock, saved: row.water });
+        if (water.ready && !game.duel && water.phase !== 'offer' && !water.complete) {
+            const key = water.phase === 'delivery' ?
+                (water.state.choice === 'carry' ? 'held' : water.state.choice) : water.phase;
+            return join(waterTitle, waterSteps[key]);
+        }
         if (knock.serialize()) return join(letters.title, letterStep(knock));
         // A reload returns an intervention to its preceding choice. Keep the
         // saved activity on the slot. Until the first reply, keep Zoe’s terms.

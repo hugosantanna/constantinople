@@ -1,0 +1,637 @@
+[
+  {
+    "id": "trade-seller",
+    "title": "At the bakery counter",
+    "pt": "No balcão da padaria",
+    "purpose": "Show when the player can ask about bread or place an order.",
+    "open": "Press M, then 3. Walk to the middle of the counter and face the seller.",
+    "check": "E and the bread seller’s role appear below the counter. Looking away clears the prompt.",
+    "sources": [
+      "Guide.cpp",
+      "Bakehouse.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": "TestCampaign",
+    "frame": 528
+  },
+  {
+    "id": "trade-grain",
+    "title": "The price of grain",
+    "pt": "O preço do trigo",
+    "purpose": "Let the seller explain why his loaves are smaller.",
+    "open": "At the bakery during the Blue Knot investigation, press E, then 2.",
+    "check": "The grain reply leaves the order available. Ask about the knot next or return after the verdict to ask about the delivery.",
+    "sources": [
+      "StreetStories.cpp",
+      "StreetTalk.cpp",
+      "StreetTalkDraw.cpp",
+      "CampaignProof.cpp"
+    ],
+    "shot": "TestCampaign",
+    "frame": 568
+  },
+  {
+    "id": "trade-queue",
+    "title": "Waiting for bread",
+    "pt": "Na fila do pão",
+    "purpose": "Let the buyer leave while another customer is being served.",
+    "open": "Choose the first reply to order a loaf while the counter is busy.",
+    "check": "Esc leaves the queue for free. A blocked approach prompts a return to the centre of the counter.",
+    "sources": [
+      "Guide.cpp",
+      "Bakehouse.cpp",
+      "CampaignProof.cpp"
+    ],
+    "shot": "TestCampaign",
+    "frame": 600
+  },
+  {
+    "id": "trade-exchange",
+    "title": "Cancelling a purchase",
+    "pt": "Cancelar a compra",
+    "purpose": "Give the buyer time to withdraw before the loaf changes hands.",
+    "open": "Stay in the queue until the seller turns to you. Press Esc before taking the loaf.",
+    "check": "The prompt changes to Cancel purchase. A cancelled sale leaves both the purse and bag unchanged.",
+    "sources": [
+      "Guide.cpp",
+      "Bakehouse.cpp",
+      "CampaignProof.cpp"
+    ],
+    "shot": "TestCampaign",
+    "frame": 912
+  },
+  {
+    "id": "trade-loaf",
+    "title": "Turn, stow or eat a loaf",
+    "pt": "Girar, guardar ou comer o pão",
+    "purpose": "Let the buyer inspect the bread and choose what to do with it.",
+    "open": "Accept the handoff. Move the mouse to turn the loaf, then press E to stow it or F to eat.",
+    "check": "Both hands frame the loaf above all three actions. Eating removes it from the bag.",
+    "sources": [
+      "Guide.cpp",
+      "Bakehouse.cpp",
+      "CampaignProof.cpp"
+    ],
+    "shot": "TestCampaign",
+    "frame": 952
+  },
+  {
+    "id": "trade-stowed",
+    "title": "Bread in the bag",
+    "pt": "Pão na bolsa",
+    "purpose": "Show how to bring back a loaf saved for later.",
+    "open": "Press E while examining the loaf and step clear of the counter. The BreadTrade route also records Carrying with -ShowUI.",
+    "check": "A brief Bread stowed message pairs I with Examine. Reopening the loaf costs no coin.",
+    "sources": [
+      "Guide.cpp",
+      "Bakehouse.cpp",
+      "TradeReview.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-empty-bag",
+    "title": "No bread left",
+    "pt": "Sem pão na bolsa",
+    "purpose": "Explain why there is no loaf to examine.",
+    "open": "Stand clear of other prompts and press I before buying or after eating.",
+    "check": "A brief message says the bag has no bread. The street remains in view.",
+    "sources": [
+      "Guide.cpp",
+      "Bakehouse.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-reopen",
+    "title": "Returning with bread",
+    "pt": "De volta com pão",
+    "purpose": "Let the seller help inspect a loaf already paid for.",
+    "open": "Stow a loaf, face the seller and press E again.",
+    "check": "The first reply offers to examine the loaf for free. In a direct bakery review the counter offers I for the same action.",
+    "sources": [
+      "StreetStories.cpp",
+      "StreetTalk.cpp",
+      "StreetTalkDraw.cpp",
+      "Bakehouse.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-empty-purse",
+    "title": "Questions with an empty purse",
+    "pt": "Perguntas sem moedas",
+    "purpose": "Keep the seller available after the last coin is spent.",
+    "open": "Buy and eat three loaves in one walk. Talk to the seller again.",
+    "check": "The seller mentions the empty purse. The remaining replies ask questions or end the conversation.",
+    "sources": [
+      "StreetStories.cpp",
+      "StreetTalk.cpp",
+      "StreetTalkDraw.cpp",
+      "Bakehouse.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-price-strip",
+    "title": "Bread price and purse",
+    "pt": "Preço do pão e saldo",
+    "purpose": "Show the direct purchase prompt in the bakery review.",
+    "open": "Run PackagedTest.ps1 -Route BreadTrade -ShowUI and inspect Prompt.",
+    "check": "The price stays at one coin. The purse shows the available balance beside the purchase key.",
+    "sources": [
+      "Guide.cpp",
+      "Bakehouse.cpp",
+      "TradeReview.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-no-coins-strip",
+    "title": "Empty purse at the counter",
+    "pt": "Bolsa vazia no balcão",
+    "purpose": "Explain why a fourth loaf is unavailable in the direct bakery review.",
+    "open": "Run PackagedTest.ps1 -Route BreadTrade -ShowUI through NoCoins.",
+    "check": "The empty purse message replaces the purchase key after the third sale.",
+    "sources": [
+      "Guide.cpp",
+      "Bakehouse.cpp",
+      "TradeReview.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-pottery",
+    "title": "Picking up a jug",
+    "pt": "Pegar uma jarra",
+    "purpose": "Identify a fragile piece of pottery within reach.",
+    "open": "Stand by the fruit stall and aim beside the jug, then at it. Use the Reach stop on MarketDay.",
+    "check": "The faint dot brightens when both camera and traveler have a clear view. E offers to pick up the jug.",
+    "sources": [
+      "Guide.cpp",
+      "RegiaProps.cpp",
+      "PotteryReview.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-carry",
+    "title": "Carrying and throwing",
+    "pt": "Carregar e arremessar",
+    "purpose": "Distinguish a gentle drop from a throw while holding an object.",
+    "open": "Press E or A to lift a jug. Use the Carry stop on MarketDay.",
+    "check": "E or A drops the jug. Left click or RT throws it. The strip stays visible while turning and clears on release.",
+    "sources": [
+      "Guide.cpp",
+      "RegiaProps.cpp",
+      "PotteryReview.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-push",
+    "title": "Pushing a heavy sack",
+    "pt": "Empurrar um saco pesado",
+    "purpose": "Show which cargo can be moved along the ground.",
+    "open": "Face a sack beside the stall. Use PackagedTest.ps1 -Route QuayTrade -ShowUI at Push.",
+    "check": "E offers Push beside the sack’s name. Pushing keeps the traveler’s hands free.",
+    "sources": [
+      "Guide.cpp",
+      "RegiaProps.cpp",
+      "PotteryReview.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-quay",
+    "title": "Throwing cargo into the water",
+    "pt": "Arremessar objetos na água",
+    "purpose": "Show the controls for handling loose cargo at the water’s edge.",
+    "open": "At Mangana lift the bucket and click to throw it into the water. The SeaDrop route shows the pickup at Pail.",
+    "check": "The bucket label gives way to Drop and Throw. The strip clears on release as the bucket floats. A thrown jug sinks.",
+    "sources": [
+      "Guide.cpp",
+      "RegiaProps.cpp",
+      "WaterReview.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-neighbour",
+    "title": "A greeting by the well",
+    "pt": "Saudação junto ao poço",
+    "purpose": "Show a short spoken greeting without a list of choices.",
+    "open": "Run Yard.ps1 -Shot Well -Frames 150. The walk greets Anna beside the tree.",
+    "check": "Anna’s name sits above one line of speech. The two lines stay clear of her face.",
+    "sources": [
+      "Guide.cpp",
+      "Passers.cpp",
+      "YardFilm.cpp"
+    ],
+    "shot": "Well",
+    "frame": 42
+  },
+  {
+    "id": "trade-discovery",
+    "title": "Entering a new neighbourhood",
+    "pt": "Chegada a um novo bairro",
+    "purpose": "Name a new area once the traveler has stopped long enough to recognise it.",
+    "open": "Walk into a new area and linger away from signs. The AreaRun route records this at Gardens.",
+    "check": "The large title fades, leaving the name on the corner map. A return to the same area skips the introduction.",
+    "sources": [
+      "Guide.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-senate",
+    "title": "The Senate House plaque",
+    "pt": "Placa do Senado",
+    "purpose": "Explain the evidence for the portico and what remains uncertain in 1150.",
+    "open": "Press M, then 6. Walk to the east side of the Augustaion and press E at the Senate House sign.",
+    "check": "The text fits inside the numbered panel. The E prompt below it changes to Close.",
+    "sources": [
+      "Guide.cpp",
+      "YardFilm.cpp"
+    ],
+    "shot": "Reading",
+    "frame": 32
+  },
+  {
+    "id": "trade-reliquary",
+    "title": "Examining the reliquary",
+    "pt": "Examinar o relicário",
+    "purpose": "Identify the small cross on the Holy Table in Hagia Sophia.",
+    "open": "Face the cross from the front of the sanctuary. Use PackagedTest.ps1 -Route RelicStudy -ShowUI at Approach.",
+    "check": "E offers to examine the reliquary. Looking away clears the prompt.",
+    "sources": [
+      "Guide.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-true-cross",
+    "title": "The True Cross",
+    "pt": "A Vera Cruz",
+    "purpose": "Distinguish the account of the feast from the reconstructed case.",
+    "open": "Press E at the reliquary. The RelicStudy route opens the same panel at Object and FromSide.",
+    "check": "The right-hand note leaves the cross visible. P changes the language and Esc returns to the sanctuary.",
+    "sources": [
+      "Guide.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-map",
+    "title": "City routes and guided views",
+    "pt": "Rotas da cidade e vistas guiadas",
+    "purpose": "Help visitors find Mangana and open the Galata tour from the district map.",
+    "open": "Press M in the street. Use the TestGalata walk for a map without an active quest.",
+    "check": "The blue route ends at B on the pier. The separate Galata card shows G beside the tower.",
+    "sources": [
+      "Guide.cpp",
+      "Galata.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "TestGalata",
+    "frame": 15
+  },
+  {
+    "id": "trade-bakery-map",
+    "title": "Selecting the bakery on the map",
+    "pt": "Selecionar a padaria no mapa",
+    "purpose": "Show which destination Enter will open while browsing the map.",
+    "open": "Ask Anna about the thread. Press M once the journal identifies the bakery.",
+    "check": "The marker lines up with row 3. The quest seal beside the bakery pin stays clear of the player arrow and the card identifies Enter and A.",
+    "sources": [
+      "Guide.cpp",
+      "StoryGuide.cpp",
+      "StoryHUD.cpp",
+      "CampaignProof.cpp"
+    ],
+    "shot": "TestCampaign",
+    "frame": 447
+  },
+  {
+    "id": "trade-golden-horn",
+    "title": "Across the Golden Horn",
+    "pt": "Do outro lado do Corno de Ouro",
+    "purpose": "Introduce the harbour fort and the later Genoese tower.",
+    "open": "Press M, then G. Use Left and Right to browse the guided views.",
+    "check": "The first note explains the two periods. The map credit and bottom controls stay clear of the skyline.",
+    "sources": [
+      "Guide.cpp",
+      "Galata.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "TestGalata",
+    "frame": 30
+  },
+  {
+    "id": "trade-byzantine-shore",
+    "title": "The Byzantine shore",
+    "pt": "A margem bizantina",
+    "purpose": "Compare the same shore with the later tower hidden.",
+    "open": "From the first Galata view, press T or the controller’s Y button.",
+    "check": "The camera stays fixed, the note describes the earlier shore and T now offers to show the tower.",
+    "sources": [
+      "Guide.cpp",
+      "Galata.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "TestGalata",
+    "frame": 69
+  },
+  {
+    "id": "trade-kastellion",
+    "title": "The Kastellion",
+    "pt": "O Kastellion",
+    "purpose": "Show where the harbour chain met the fort.",
+    "open": "In the first Galata view, hide the later tower with T and press Right once.",
+    "check": "The second note names the fort and explains which defences were imagined. The viewing controls remain available.",
+    "sources": [
+      "Guide.cpp",
+      "Galata.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "TestGalata",
+    "frame": 87
+  },
+  {
+    "id": "trade-windlass",
+    "title": "The harbour chain",
+    "pt": "A corrente do porto",
+    "purpose": "Explain how to lift the barrier from the windlass view.",
+    "open": "Press M, G and Right twice. The GalataChain route opens here with -ShowUI.",
+    "check": "The third note explains the mechanism. The C control offers Raise chain above the navigation strip.",
+    "sources": [
+      "Guide.cpp",
+      "Galata.cpp",
+      "HarbourChain.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-chain-motion",
+    "title": "Moving the harbour chain",
+    "pt": "Movimento da corrente do porto",
+    "purpose": "Show the direction and progress of the lift.",
+    "open": "Press C at the windlass. See Raise on the GalataChain route. Press C halfway through a lift to reverse it.",
+    "check": "The gold bar follows the links as they rise and fall. The action label switches as soon as the direction changes.",
+    "sources": [
+      "Guide.cpp",
+      "Galata.cpp",
+      "HarbourChain.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-chain-closed",
+    "title": "Closing the harbour",
+    "pt": "Fechamento do porto",
+    "purpose": "Show the closed barrier from a wider angle.",
+    "open": "Press C from the first Galata view and wait for the lift to finish. The GalataChain route records ClosedWide.",
+    "check": "The fifth note identifies the conjectural passage. A full bar and Lower chain confirm that it is closed.",
+    "sources": [
+      "Guide.cpp",
+      "Galata.cpp",
+      "HarbourChain.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-tower",
+    "title": "Galata Tower",
+    "pt": "Torre de Gálata",
+    "purpose": "Explain why a later landmark appears on the hill.",
+    "open": "Press M, G and Right three times. Compare Hill and EarlyHill on the GalataShow route.",
+    "check": "The fourth note distinguishes the tower from its restored roof. T replaces it with the earlier hillside and a new note.",
+    "sources": [
+      "Guide.cpp",
+      "Galata.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-mosaics",
+    "title": "Conjectural mosaics",
+    "pt": "Mosaicos hipotéticos",
+    "purpose": "Let visitors see which parts of the decoration are conjectural.",
+    "open": "Press K during a walk in Hagia Sophia, then press K again.",
+    "check": "A brief caption reports whether the conjectural mosaics are shown or hidden.",
+    "sources": [
+      "Guide.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-hold-time",
+    "title": "Pausing the time of day",
+    "pt": "Pausar o ciclo do dia",
+    "purpose": "Keep the current light while the walk continues.",
+    "open": "Press Shift and L together. Press the same keys again to resume.",
+    "check": "The caption names the current hour and changes between Time paused and Day and night cycle.",
+    "sources": [
+      "Guide.cpp",
+      "StreetHours.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-settings-reset",
+    "title": "Restoring display settings",
+    "pt": "Restaurar opções de exibição",
+    "purpose": "Confirm a reset in the street settings panel.",
+    "open": "On a test profile, press O and then R.",
+    "check": "The seven display rows return to their defaults. A brief confirmation appears below the panel.",
+    "sources": [
+      "Guide.cpp",
+      "Preferences.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-view-save",
+    "title": "Saving a viewpoint",
+    "pt": "Salvar uma vista",
+    "purpose": "Keep a street position, facing and time of day for a return visit.",
+    "open": "On clear ground press F5. Use the Save0 stop on the Bookmarks route.",
+    "check": "The confirmation offers F9. Unsafe ground and write failures each have their own warning.",
+    "sources": [
+      "Guide.cpp",
+      "Preferences.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-view-return",
+    "title": "Returning to a viewpoint",
+    "pt": "Voltar à vista salva",
+    "purpose": "Confirm that the previous viewpoint was restored.",
+    "open": "Save with F5, walk away and press F9. Use the Restore0 stop on the Bookmarks route.",
+    "check": "The view returns to the saved position and hour. Missing, outdated or obstructed views each give a distinct explanation.",
+    "sources": [
+      "Guide.cpp",
+      "Preferences.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-flight",
+    "title": "Free camera",
+    "pt": "Câmera livre",
+    "purpose": "Give a reviewer a reproducible camera position and lens.",
+    "open": "Press G on the street. Space and Ctrl change height, the wheel sets speed, C toggles collision and N pauses people.",
+    "check": "Position, angles, lens and speed fit on the panel. The Flight route shows Bakery in English and Dusk in Portuguese.",
+    "sources": [
+      "Flight.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-flight-land",
+    "title": "No clear floor below",
+    "pt": "Sem piso livre abaixo",
+    "purpose": "Explain why the traveler cannot land beneath the camera.",
+    "open": "Press G, fly over open water and press T.",
+    "check": "The warning appears below the flight controls. The camera stays airborne so the reviewer can try a clear street.",
+    "sources": [
+      "Flight.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-photo",
+    "title": "Photograph saved",
+    "pt": "Foto salva",
+    "purpose": "Tell the reviewer where the game saved a screenshot.",
+    "open": "Press F12 on foot or in flight with the guide visible.",
+    "check": "The message names the Views folder on success or reports a failed capture. It fades after the image is taken.",
+    "sources": [
+      "Flight.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-light-sun",
+    "title": "Light study · Sun",
+    "pt": "Estudo de luz · Sol",
+    "purpose": "Tune direct and ambient daylight against a live street view.",
+    "open": "Press F3 on the street. Use Up and Down to select a row and Left and Right to adjust it. See LightDesk at Approach.",
+    "check": "Seven sliders show their values. The scene remains visible beside the panel.",
+    "sources": [
+      "LightStudy.cpp",
+      "LightStudy.h",
+      "DistrictMode.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-light-air",
+    "title": "Light study · Air and fire",
+    "pt": "Estudo de luz · Ar e fogo",
+    "purpose": "Check haze, window glow and firelight after dark.",
+    "open": "From Sun, press Tab once. Use the Peel stop on LightDesk, then try L to check the night settings.",
+    "check": "The seven controls run from Haze to Sky tint. Changing the hour switches the label and values together.",
+    "sources": [
+      "LightStudy.cpp",
+      "LightStudy.h",
+      "DistrictMode.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-light-colour",
+    "title": "Light study · Colour",
+    "pt": "Estudo de luz · Cor",
+    "purpose": "Balance exposure, colour and contrast.",
+    "open": "From Sun, press Tab twice. Drag a slider or use the wheel. The LightDesk route shows Colour at Walkup.",
+    "check": "The highlight follows the selected row. The numeric value and preview change with the slider.",
+    "sources": [
+      "LightStudy.cpp",
+      "LightStudy.h",
+      "DistrictMode.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-light-camera",
+    "title": "Light study · Camera",
+    "pt": "Estudo de luz · Câmera",
+    "purpose": "Tune the shoulder view and its response to movement.",
+    "open": "Press V for a shoulder view and F3 to open the panel. Use Tab to reach Camera or see LightDesk at Counter.",
+    "check": "The panel shows arm length, shoulder offset and eye height along with four motion controls.",
+    "sources": [
+      "LightStudy.cpp",
+      "LightStudy.h",
+      "DistrictMode.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-light-before",
+    "title": "Comparing lighting changes",
+    "pt": "Comparar ajustes de luz",
+    "purpose": "Keep a reference while trying another lighting preset.",
+    "open": "In F3 press A to set the reference, G for late sun and Space to compare. Use D for midday or R to reset.",
+    "check": "A shows the fixed reference and locks the sliders. Space returns to editable B. Each reset confirms the change.",
+    "sources": [
+      "LightStudy.cpp",
+      "LightStudy.h",
+      "DistrictMode.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "trade-light-save",
+    "title": "Saving and loading light presets",
+    "pt": "Salvar e carregar ajustes de luz",
+    "purpose": "Keep a lighting setup in one of three local slots.",
+    "open": "In the live F3 view, select a spare slot with 1, 2 or 3. Press K to save, change a slider and press J to reload.",
+    "check": "The footer confirms each action, warns of an empty slot and asks for B if the reviewer tries to save while comparing.",
+    "sources": [
+      "LightStudy.cpp",
+      "LightStudy.h",
+      "DistrictMode.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  }
+]

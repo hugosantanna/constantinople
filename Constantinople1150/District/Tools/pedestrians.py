@@ -5,7 +5,7 @@ from tailor import *
 def merchant():
     a=Human(years=33,height=1.747,features={'nose-curve-convex':.29,'chin-width-incr':.18,'mouth-angles-up':.18})
     o=Outfit('SilkBuyer',a,skin=0,dye=0x294856,band=0xd8974d,lining=0x99816b,leather=0x653629,hair=0x3a241c)
-    o.exposed();o.brows();o.eyeset();o.hairline('curly')
+    o.exposed();o.brows();o.eyeset();o.hairline('curly');o.whiskers(0.)
     o.trunk(.525,True,True);o.sleeves();o.boots(.294)
     return o
 def carver():

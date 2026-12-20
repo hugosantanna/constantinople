@@ -73,6 +73,7 @@ class Human:
         self.bones=dict(zip(self.names,range(len(self.names))))
         self.real=ids
         self.height=height
+        self.years=years
         self.gender=gender
     def joint(self,key,end=False):
         return (self.T if end else self.H)[self.bones[key]]

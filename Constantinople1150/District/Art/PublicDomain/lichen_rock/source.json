@@ -1,0 +1,14 @@
+{
+  "source": "https://polyhaven.com/a/lichen_rock",
+  "license": "CC0 1.0",
+  "licenseURL": "https://polyhaven.com/license",
+  "authors": {
+    "Rico Cilliers": "All"
+  },
+  "dimensionsMM": [
+    2000,
+    2000
+  ],
+  "asset": "lichen_rock",
+  "type": "textures"
+}

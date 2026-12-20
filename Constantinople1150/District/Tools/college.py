@@ -15,11 +15,15 @@ def decorated_rim(p,w,z,high=1.,n=0):
         a.sub(x,.149,0,45.).box('RedBrick',0,0,.227*high,.211,.211,.209*high,.014,c=p.rng.uniform(.613,.861))
     a.box('Limestone',0,.103,.419*high,w+.381,.543,.141*high,.014,c=.914)
     a.box('Lead',0,.161,.555*high,w+.457,.654,.116*high,.021,c=.812)
-def archway(p,q,w,h,tall,thick=.954,open=True,rose=False,portal='College',m='OldBrick',inside=True):
+def archway(p,q,w,h,tall,thick=.954,open=True,rose=False,portal='College',m='OldBrick',inside=True,fittings=None):
     # One complete wall at a short end, based around a marble door. Positive
     # Y faces the exterior. The two leaves and their pulls share one mesh.
     width=2.846 if open else 2.603
-    opening(p,q,width,h,thick,open,portal,'Verde' if not rose else 'Pavonazzetto',False,external=True)
+    surface='Pavonazzetto' if rose else 'Verde'
+    if fittings is None:
+        opening(p,q,width,h,thick,open,portal,surface,False,external=True)
+    else:
+        fittings.portal(p,q,width,h,thick,open,portal,surface)
     p.box(m,0,0,h,width+.027,thick,tall-h+.017,c=.887)
     for s in [-1,1]:
         dx=(w-width)*.5
@@ -38,7 +42,7 @@ def archway(p,q,w,h,tall,thick=.954,open=True,rose=False,portal='College',m='Old
             f.box('OldBrick',s*(dx*.5-.476),.152,.181,.936,.418,tall-.083,.024)
             f.box('MarbleCut',s*(dx*.5-.476),.133,1.031,.997,.587,.197,.012,c=.921)
             blind_arch(f,-s*.128,.095,1.651,min(1.836,dx*.572),3.516,'OldBrick','Battered',1,False)
-            rosette(f,-s*.128,.183,3.715,.511,'Verde','Chalk')
+            (fittings.tablet if fittings else rosette)(f,-s*.128,.183,3.715,.511,'Verde','Chalk')
         if tall>8.791 and dx>3.29:blind_arch(f,-s*.097,.13,6.348,1.946,2.686,'RedBrick','Dark',2,True)
     if tall>7.876:
         bands(p,w,tall-.669,thick*.5,.506,1.17)
@@ -221,7 +225,7 @@ def hall(p,q,length=24.573,w=13.56,n=3,doors='Baptistery',wood=False):
     p.mesh.flush()
 
 
-def administrative(p,q,w=16.471,d=9.357,n=4,rise=1,mat='OldBrick',front=True,posts=None):
+def administrative(p,q,w=16.471,d=9.357,n=4,rise=1,mat='OldBrick',front=True,posts=None,bench=None):
     # A closed dwelling or school range. Long arcaded fronts and a tiled
     # gallery above. The elevation is meant to be seen from all four sides.
     H=4.681+3.481*rise
@@ -274,16 +278,16 @@ def administrative(p,q,w=16.471,d=9.357,n=4,rise=1,mat='OldBrick',front=True,pos
     a,b=inset(p,q,0,d*.5+3.112)
     if posts is None:posts=('Post2','Post1','Drum0','Post3','Brick1')[:n+1]
     assert len(posts)==n+1,(w,d,n,posts)
-    long_arcade(a,b,n,(w-.634)/n,3.556,.248,3.188,cover='TileShade',back=None,arches=False,m=12,posts=posts)
+    long_arcade(a,b,n,(w-.634)/n,3.556,.248,3.188,cover='TileShade',back=None,arches=False,m=12,posts=posts,lamps=bench is None)
     for j in range(n):
         if j==(n-1)//2:continue
         x=(w-.634)*((j+.5)/n-.5)
-        if j%3:sitting(a,b,x,-2.331,-.026)
+        if j%3:(bench or sitting)(a,b,x,-2.331,-.026)
         else:pots(a,x,-2.461,-.012,j%3,'Bloom',1.311,29+j)
     a.mesh.flush()
-def range_house(p,q,x,y,yaw,w,d,n,rise=1,mat='OldBrick',front=True,z=-.018,posts=None):
+def range_house(p,q,x,y,yaw,w,d,n,rise=1,mat='OldBrick',front=True,z=-.018,posts=None,bench=None):
     a,b=inset(p,q,x,y,z,yaw)
-    administrative(a,b,w,d,n,rise,mat,front,posts)
+    administrative(a,b,w,d,n,rise,mat,front,posts,bench)
     p.mesh.flush()
 def northern_paving():
     p,q=point_pair('NorthYards')

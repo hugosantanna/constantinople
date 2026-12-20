@@ -19,6 +19,7 @@ vertex=np.dtype([('pos','<3f'),('normal','<3f'),('uv','<2f'),('detail','<2f'),('
 world=json.loads((DATA/'world.json').read_text('utf8'))
 objects=world['meshes']
 areas={
+    'Piers':((0.,0.),34.,['PierFlight']),
     'Glass':((0.,0.),51.,['Witnesses','Smalt','GoldStudy']),
     'Vestibule':((-43.2705,33.),10.,['Offerings','DonorFlight']),
     'Well':((-172.,167.),30.,['HousePortrait','WellHouse']),
@@ -37,13 +38,23 @@ areas={
     'Crossing':((12.,-13.),21.,['RenewalFlight']),
     'NorthEnd':((18.,0.),40.,['RenewalFlight']),
     'Stoa':((-159.,126.),35.,['RenewalFlight']),
+    'Headland':((65.,-180.),134.,['HeadlandViews','HeadlandWalk','HouseHours','InnWalk','GardenWalk','ChapelYard','WineWalk']),
+    'NorthGate':((72.,-68.),45.,['HeadlandViews','HeadlandWalk']),
+    'UpperLane':((69.,-148.),51.,['HeadlandViews','HouseHours','WineWalk','GardenWalk','InnWalk']),
+    'Lookout':((73.,-239.),59.,['HeadlandViews','ChapelYard']),
+    'Galata':((-1310.,-1251.),943.,['Galata']),
+    'Mangana':((446.,-403.),81.,['ShoreViews','ShoreDusk','Boarding','TideWatch']),
+    'SeaRoad':((249.,-324.),163.,['ShoreViews','ShoreDusk','ManganaWalk']),
+    'Postern':((425.,-399.),44.,['ShoreViews','ShoreDusk']),
+    'Pier':((475.,-411.),38.,['ShoreViews','ShoreDusk','Boarding','TideWatch']),
     'Gallery':((-25.,0.),27.,['RenewalFlight']),
     'Chancel':((30.,6.),24.,['RenewalFlight']),
     'Porches':((-88.,-44.),30.,['PorchChecks','PorchFlight','College']),
     'Narthex':((-43.,0.),36.,['HallVaults']),
     'WestFront':((-49.,30.),32.,['LimeFlight','Plates']),
     'North':((-4.,-52.),39.,['College','Treasury']),
-    'Chalke':((37.,117.),37.,['Chalke','Senate']),
+    'Chalke':((43.,117.),46.,['Chalke','Senate','Council','Guards','PalaceFlight']),
+    'Palace':((54.,190.),63.,['Enclosure','Embassy','Garden','Audience','Porters','Lapidary','PalaceFlight']),
     'Writers':((-31.,58.),27.,['Font','Copyist','Clerks']),
     'Silk':((-39.,161.),29.,['Zeuxippos','Shuttles']),
     'Streets':((-209.,126.),32.,['Exchange','Beyond','Courts']),
@@ -283,6 +294,40 @@ def material(name):
         g=new(nt,'ShaderNodeMath',426,846);g.operation='ADD';g.use_clamp=True
         connect(nt,rough,g.inputs[0]);connect(nt,gloss.outputs[0],g.inputs[1])
         rough=g.outputs[0]
+    if r.get('patina'):
+        # Still-image analogue for salt and wetting. The Unreal graph also
+        # weighs projected rain, mould spores, normal response and spray.
+        coords=new(nt,'ShaderNodeUVMap',-1570,1590);coords.uv_map='Metres'
+        uv=product(nt,coords.outputs[0],(.417,.417,1.),-1360,1590)
+        off=new(nt,'ShaderNodeVectorMath',-1140,1590);off.operation='ADD'
+        connect(nt,uv,off.inputs[0]);connect(nt,(0.,.583,0.),off.inputs[1])
+        patina=image(nt,r['growth'],-942,1671,True)
+        connect(nt,off.outputs[0],patina.inputs[0])
+        colour=new(nt,'ShaderNodeSeparateColor',-627,1694)
+        connect(nt,patina.outputs[0],colour.inputs[0])
+        amount=new(nt,'ShaderNodeMath',-389,1683);amount.operation='MULTIPLY_ADD'
+        amount.use_clamp=True
+        connect(nt,colour.outputs[1],amount.inputs[0])
+        amount.inputs[1].default_value=3.17;amount.inputs[2].default_value=-2.329
+        specks=factor(nt,amount.outputs[0],.691 if r['patina']=='Wall' else .29,-167,1648)
+        mix=new(nt,'ShaderNodeMixRGB',135,1529)
+        connect(nt,specks,mix.inputs[0]);connect(nt,base,mix.inputs[1])
+        mix.inputs[2].default_value=(.053,.079,.018,1.)
+        geo=new(nt,'ShaderNodeNewGeometry',-1187,2134)
+        split=new(nt,'ShaderNodeSeparateXYZ',-952,2134)
+        connect(nt,geo.outputs['Position'],split.inputs[0])
+        wet=new(nt,'ShaderNodeMapRange',-649,2187)
+        connect(nt,split.outputs[2],wet.inputs[0])
+        wet.inputs[1].default_value=-34.13;wet.inputs[2].default_value=-33.54
+        wet.inputs[3].default_value=.364;wet.inputs[4].default_value=1.
+        base=product(nt,mix.outputs[0],wet.outputs[0],219,1362)
+        rough=factor(nt,rough,wet.outputs[0],352,1179)
+    if r.get('marine'):
+        P['Transmission Weight'].default_value=.432
+        P['IOR'].default_value=1.333
+        P['Coat Weight'].default_value=.269
+        P['Coat Roughness'].default_value=.082
+        mapped.inputs['Strength'].default_value=1.327
     connect(nt,base,P['Base Color'])
     connect(nt,rough,P['Roughness']);connect(nt,metal,P['Metallic'])
     if r.get('glow'):
@@ -322,6 +367,23 @@ def mesh(key):
     # Reverse the axis and leave the binary clockwise vertex order intact.
     coords=v['pos'].copy();coords[:,1]*=-1
     norms=v['normal'].copy();norms[:,1]*=-1
+    if key=='Propontis':
+        # Match t=0 of the six-component swell. The reference master stores
+        # a fixed surface. Animated water and refraction are judged in UE.
+        from water_material import COMPONENTS
+        fade=v['rgba'][:,3].astype('f')/255.
+        offset=np.zeros_like(coords)
+        for angle,wavelength,amplitude,phase in COMPONENTS:
+            a=radians(angle)
+            direction=np.asarray([cos(a),-sin(a)])
+            k=2*np.pi/wavelength
+            phi=(coords[:,:2]@direction)*k+phase
+            dy=(amplitude*fade*np.cos(phi))[:,None]*direction
+            offset[:,:2]+=.36*dy
+            offset[:,2]+=amplitude*fade*np.sin(phi)
+            norms[:,:2]-=k*dy
+        coords+=offset
+        norms/=np.linalg.norm(norms,axis=1,keepdims=True)
     corners=faces[:,:3].copy().ravel()
     m.vertices.add(verts);m.loops.add(3*tris);m.polygons.add(tris)
     m.vertices.foreach_set('co',coords.ravel())
@@ -343,6 +405,11 @@ def mesh(key):
     return m
 def category(name,rows):
     if objects[name]['proxy']:return '90  Ground and clearance'
+    if name.startswith(('GlassCarrier','MarketSkiff','LittleCoaster','CargoHatch')):return '51  Ships'
+    if name.startswith(('Propontis','PebbleBed','TideStones','ShellBed','MossClump')):return '52  Water and beach'
+    if name=='GalataTower':return '52  Genoese tower and later work'
+    if name.startswith('Kastellion'):return '51  Byzantine fort and chain'
+    if name.startswith(('Mangana','TimberPier','PierLoads','FishQuay','LowerWharf','Landing')):return '50  Landing'
     if name.startswith(('GardenHouse','HouseUpper','HouseLower','WeavingLodging','Domus','House_','Trades','CraftRoom')):return '10  Dwellings and shops'
     if name.startswith(('Fit_','Glazing','Spindle','Candel','Hanging','Polyk')):return '33  Lanterns and chains'
     if name.startswith(('Herb','Shade','Orchard','Sorrel','Twig','Bloom','Fern','Pillar','Spire','Nettle','Shrub','Green','Root')):return '40  Planting'
@@ -373,13 +440,25 @@ def build():
         obj=actor(name,shape,category(name,counts[name]),(x,y,z))
         obj.rotation_euler[2]=-radians(yaw);obj.scale=(sx,sy,sz)
         obj['placement']=index;obj['cull_metres']=float(limit)
-        if style=='Wick':
+        if style in ('Wick','DoorWick','HouseGlow'):
             obj['evening_wick']=True
+            obj['evening_room']=style=='HouseGlow'
             obj.hide_render=True
         if objects[name]['proxy']:
             obj.hide_render=True;obj.display_type='WIRE';obj.hide_select=True
         accepted.append(index)
         if len(accepted)%1500==0:log('linked',len(accepted),'objects',len(bpy.data.meshes),'meshes')
+    # Unreal spawns these objects on entering the level. Show their
+    # initial placements in Blender too, including the tavern tables.
+    for ware in world.get('wares',{}).get('places',()):
+        x,y,z=ware['at']
+        if (x-here[0])**2+(y-here[1])**2>radius**2:continue
+        name=world['wares']['types'][ware['kind']]['mesh']
+        if name not in objects:continue
+        piece=actor(name,mesh(name),'32  Loose goods',(x,y,z))
+        piece.rotation_euler[2]=-radians(ware['yaw'])
+        piece['store']=ware['group']
+        piece['ware']=ware['id']
     group('90  Ground and clearance').hide_viewport=True
     group('90  Ground and clearance').hide_render=True
     log('area',here,radius,len(accepted),'placements',len(bpy.data.meshes),'unique meshes',
@@ -397,9 +476,9 @@ def light():
     for i,(x,y,z,kind,watts,reach,temp) in enumerate(world['lights']):
         if dist(here,(x,y))>radius+6.:continue
         data=bpy.data.lights.new(f'{kind} {i:03d}','POINT')
-        data.energy=watts*(.716 if kind in ('Oil','Vesper') else .083)
-        data.color=(1.,.465,.164) if kind in ('Oil','Vesper') else (.686,.819,1.)
-        data.shadow_soft_size=.126 if kind in ('Oil','Vesper') else .986
+        data.energy=watts*(.716 if kind in ('Oil','Vesper','HouseLamp','DoorLamp') else .083)
+        data.color=(1.,.465,.164) if kind in ('Oil','Vesper','HouseLamp','DoorLamp') else (.686,.819,1.)
+        data.shadow_soft_size=.126 if kind in ('Oil','Vesper','HouseLamp','DoorLamp') else .986
         if hasattr(data,'use_shadow'):data.use_shadow=False
         data.use_custom_distance=True
         data.cutoff_distance=float(reach)*.01
@@ -422,11 +501,12 @@ def cameras():
             lens.sensor_fit='HORIZONTAL'
             lens.sensor_width=36
             lens.angle=radians(angles[0] if angles else 82.)
-            lens.display_size=.112;lens.clip_start=.03;lens.clip_end=510.
-            c=actor(label,lens,'01  Views',(x,y,z+1.699))
+            lens.display_size=.112;lens.clip_start=.03;lens.clip_end=6200. if route in ('Galata','PalaceFlight','LandmarkFlight','QuarterFlight') else 510.
+            c=actor(label,lens,'01  Views',(x,y,z+(1.71 if route=='Plates' else 1.699)))
             c.rotation_euler=direction(pitch,yaw).to_track_quat('-Z','Y').to_euler()
             c['UE_source_route']=route;c['UE_stop']=key
             c['UE_evening']=bool(night);c['UE_warp']=bool(warp)
+            c['UE_late']=len(angles)>1 and bool(angles[1])
             if not scene.camera:scene.camera=c
     if opt.render:scene.camera=bpy.data.objects[opt.render[0]]
     group('01  Views').hide_render=True
@@ -455,11 +535,18 @@ def render():
         assert c.type=='CAMERA'
         log('render',label)
         night=c['UE_evening']
+        late=c.get('UE_late',False)
         for obj in bpy.data.objects:
-            if obj.get('evening_wick'):obj.hide_render=not night
+            if obj.get('evening_wick'):obj.hide_render=not night or bool(late and obj.get('evening_room'))
         for data in bpy.data.lights:
             if 'baseline' not in data:data['baseline']=data.energy
-            data.energy=data['baseline']*(0. if not night and data.name.startswith('Vesper') else 1. if not night else .0091 if data.type=='SUN' else 1.624 if data.name.startswith(('Oil','Vesper')) else .081)
+            if not night:
+                gain=0. if data.name.startswith(('Vesper','HouseLamp','DoorLamp')) else 1.
+            elif data.name.startswith('HouseSky') or late and data.name.startswith('HouseLamp'):gain=0.
+            elif late and data.name.startswith('DoorLamp'):gain=.19*1.624
+            elif data.type=='SUN':gain=.0091
+            else:gain=1.624 if data.name.startswith(('Oil','Vesper','HouseLamp','DoorLamp')) else .081
+            data.energy=data['baseline']*gain
         sky.inputs[1].default_value=.063 if night else .563
         # Use a fixed exposure for each area and record the setting.
         exterior=label.endswith(('.Yard','.Gallery','.Doorpost','.Facade','.Balcony','.WalkUp','.View'))

@@ -1,4 +1,4 @@
-"""Validate the baked South Lane roster, waypoints and entry widths, read only.
+"""Validate the baked neighbourhood rosters, waypoints and entry widths, read only.
 
 Run python Tools/laneaudit.py after the complete bake. The grid represents
 reachable centres at street level. This checks waypoints and the segments
@@ -25,7 +25,7 @@ def decode(data):
     def read(fmt):
         return struct.unpack('<'+fmt,f.read(struct.calcsize('<'+fmt)))
     tok,n=read('ii')
-    assert tok in (115079,115080) and 0<n<=4096
+    assert tok in (115079,115080,115081) and 0<n<=4096
     crowd=[]
     for j in range(n):
         model,talk,day,count,yaw,pace,rest,stride,scale,pause,bound=read('4i7f')
@@ -45,15 +45,27 @@ def decode(data):
             assert ix not in marks and 1<=task<=6 and np.isfinite(heading)
             marks[ix]=(task,heading)
         crowd[idx].update(seed=seed,duty=duty,name=name,marks=marks)
-    if tok==115080:
-        nx,ny,x,y,u=read('2i3f')
-        assert 0<nx*ny<4_000_000 and 4.<u<20.
-        grid=np.frombuffer(f.read(nx*ny),'u1').reshape(ny,nx)
-        for q in (p for p in crowd if 'marks' in p):
-            i,j=np.rint((q['route'][:,:2]*100.-[x,y])/u).astype(int).T
-            assert np.all((i>1)&(j>1)&(i<nx-2)&(j<ny-2)) and np.all(grid[j,i])
-            assert np.max(abs((grid[j,i].astype(float)-152)*.005-q['route'][:,2]))<.21
-        print('Local ground',nx,ny,round(u,2),'cm')
+    if tok>=115080:
+        grids=read('i')[0] if tok==115081 else 1
+        assert 1<=grids<=64
+        residents={i for i,q in enumerate(crowd) if 'marks' in q}
+        for k in range(grids):
+            datum=read('f')[0]*.01 if tok==115081 else 0.
+            nx,ny,x,y,u=read('2i3f')
+            assert nx>0 and ny>0 and nx*ny<4_000_000 and 4.<u<20. and np.isfinite([datum,x,y]).all()
+            grid=np.frombuffer(f.read(nx*ny),'u1').reshape(ny,nx)
+            matched=set()
+            for index in residents:
+                route=crowd[index]['route']
+                i,j=np.rint((route[:,:2]*100.-[x,y])/u).astype(int).T
+                if not np.all((i>=32)&(j>=32)&(i<nx-32)&(j<ny-32)):continue
+                if not np.all(grid[j,i]):continue
+                if np.max(abs((grid[j,i].astype(float)-152)*.005+datum-route[:,2]))<.21:
+                    matched.add(index)
+            assert matched,('No routes on survey',k)
+            residents-=matched
+            print('Local ground',nx,ny,round(u,2),'cm at',round(datum,3),'m for',len(matched),'residents')
+        assert not residents,('Uncovered routes',sorted(residents))
     assert not f.read(1)
     return crowd
 

@@ -5,6 +5,7 @@ The binary output flips winding for Unreal, uses metres and keeps per-corner UVs
 """
 from pathlib import Path
 from collections import defaultdict,Counter
+from mesh_record import matches_piece
 from math import *
 import numpy as np
 import json,struct,hashlib,re,sys,os,random

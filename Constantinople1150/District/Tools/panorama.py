@@ -5,31 +5,10 @@ All scenic buildings, gardens and vessels here are independent game assets.
 from eastern import *
 from finishes import clone,noise,norm,writeimage
 BUILD=ROOT.parent/'City'/'Build'
-SEA=-34.20
-def tide():
-    if not (TEXTURES/'WaveRelief_N.png').exists():
-        n=1024
-        rng=np.random.default_rng(189)
-        y,x=np.mgrid[:n,:n].astype('f')/n*tau
-        h=noise(n,16,rng)*.109
-        # Two sets of waves cross a low-slope base. Integer wave numbers
-        # make the derived normal continuous at each repeat.
-        for i in range(76):
-            j=i%4
-            k=rng.integers(12,162)
-            v=rng.integers(-14,14)
-            p=2.946*(rng.random()+.113)/(k**1.143)
-            h+=p*np.sin((x*k+y*v if j else x*v+y*k)+rng.random()*tau)
-        writeimage(TEXTURES/'WaveRelief_N.png',norm(h,2.56))
-    finish('Marmara',0x22566c,.234,.148,(61.311,29.448),normalMap='WaveRelief_N',waves=True)
-    p=Frame(Piece('Propontis',cast=False,df=False,nanite=False))
-    # The grid keeps enough precision for glints and near shore intersections.
-    n=71
-    for j in range(n):
-        for k in range(n//2):
-            u=287.+k*384.;v=(j-n*.5)*384.
-            p.face('Marmara',[(u,v,SEA),(u+384,v,SEA),(u+384,v+384,SEA),(u,v+384,SEA)],.93)
-    p.mesh.save()
+from shore_plan import SEA,cut
+from strait import tide
+from quarters_palette import PROSPECTS
+
 def altitude_sampler():
     near=np.load(BUILD/'relief.npy')
     horizon=np.load(BUILD/'horizon.npy')
@@ -62,13 +41,15 @@ def panorama_land(alt):
     xs=np.concatenate([np.arange(72,611,4.),np.arange(614,2100,18.),np.arange(2100,9344,44.)])
     ys=np.concatenate([np.arange(-5778,-1474,52.),np.arange(-1468,-440,12.),np.arange(-438,455,6.),np.arange(462,1473,12.),np.arange(1478,6263,53.)])
     X,Y=np.meshgrid(xs,ys)
-    Z=alt(X,Y)
+    Z=cut(X,Y,alt(X,Y))
     Z+=np.clip((X-524.)/2500.,0.,1.)*rng.uniform(-1.3,1.3,Z.shape)
+    from grove_site import level, outside
+    level(X,Y,Z)
     N=Z.size
     V=np.column_stack([q.ravel() for q in [X,Y,Z]])
     idx=np.arange(N).reshape(Z.shape)[:-1,:-1].ravel()
     F=np.vstack([idx[:,None]+np.array([0,1,len(xs)]),idx[:,None]+np.array([len(xs),1,len(xs)+1])])
-    F=F[np.max(V[F,2],axis=1)>SEA-1.1]
+    F=F[(np.max(V[F,2],axis=1)>SEA-1.1) & outside(xs,ys,V,F)]
     uv=V[:,:2]/4.127
     dv,du=np.gradient(Z,ys,xs)
     normal=np.dstack([-du,-dv,np.ones(Z.shape)]).reshape(-1,3)
@@ -94,7 +75,7 @@ def horizon_houses():
         rng=p.rng
         d=7.181+(k%4)*.627;w=9.611+sin(5*k)*2.
         h=3.711+2.644*(k%3)
-        body=['HoneyLime','Battered','OldBrick','Ivory','Rubble','PaleBrick','Milk'][k%7]
+        body,clay=PROSPECTS[k]
         p.box('Rubble',0,0,-3.188,w,d,6.118,c=rng.uniform(.654,.884))
         if h>3.9:p.box(body,0,0,2.879,w+.241,d+.391,h-2.847,c=rng.uniform(.714,.871))
         if h<=3.9:p.box(body,0,0,2.837,w+.121,d+.157,h-2.81,c=.797)
@@ -108,7 +89,7 @@ def horizon_houses():
                     x=u*.277*(t-1)
                     a.box('Char',x,.198,m*2.717+1.342,.912,.111,1.214,c=.451)
                     if m>0:a.box('Wood',x,.25,m*2.717+1.261,1.011,.221,.137,c=.717)
-        hipped_roof(p,w,d,h,.427,.336,.457,'Tiles' if k%3 else 'TileShade',0)
+        hipped_roof(p,w,d,h,.427,.336,.457,clay,0)
         if k%4==1:p.box('OldBrick',w*.24,-d*.265,h,1.214,.721,2.899,c=.811)
         p.mesh.save(False)
     for k in range(5):ridge_tree(k)
@@ -155,9 +136,17 @@ def ridge_tree(k):
 def district_clumps(alt):
     p=Frame(Piece('ShoreStructures',df=False))
     rng=p.rng
+    from grove_site import clear
+    # Keep the original random stream for the unrelated shoreline.
+    def scatter(name,x,y,z,a,k):
+        if not clear(x,y,11.*k if name.startswith('Prospect') else 3.*k):
+            p.instance(name,x,y,z,a,k)
     def block(x,y,z,kind=1,w=32,d=13):
         h=4.6+kind*3.1
         a=p.sub(x,y,z,rng.uniform(-16,16))
+        if clear(x,y,.5*hypot(w,d)+1.):
+            a.mesh=Piece('Unbuilt')
+            a.mesh.rng=rng
         a.box('PaleBrick' if kind==1 else 'OldBrick',0,0,-4.84,w,d,h+4.891,c=.822)
         for j in range(2):
             f=a.sub(a=j*180).sub(y=.5*d)
@@ -186,9 +175,12 @@ def district_clumps(alt):
             z=float(alt(xx,y))
             if z-SEA<1.57:continue
             if (x<210 and y>66) or (x<245 and y<-101):
+                if xx<162 and y<-240:
+                    y+=9.3  # clear the upper turn without changing parcel draws
+                    z=float(alt(xx,y))
                 if i%5==3 and j%3==1:
                     block(xx,y,z,1 if rng.random()>.234 else 2,rng.uniform(24,42),rng.uniform(9.771,17.407))
-                if i%5 in [0,4]:p.instance('DistantTree'+str((i+j)%5),xx,y,z,i*71+j*41,rng.uniform(.931,1.421))
+                if i%5 in [0,4]:scatter('DistantTree'+str((i+j)%5),xx,y,z,i*71+j*41,rng.uniform(.931,1.421))
                 continue
             chance=rng.random()
             if i<3:
@@ -199,24 +191,27 @@ def district_clumps(alt):
                 if i<2 and abs(y)<94:
                     house(p,[0,1,3,5,7,8,9,11][idx%8],xx-2.351,y,z-.049,90.+rng.uniform(-6,9),k=rng.uniform(.783,.956),stage=True)
                 else:
-                    p.instance('Prospect'+str(idx),xx,y,z,rng.uniform(-14,8)+90*(j%2),rng.uniform(.867,1.225))
+                    scatter('Prospect'+str(idx),xx,y,z,rng.uniform(-14,8)+90*(j%2),rng.uniform(.867,1.225))
             if chance>.385:
-                p.instance('DistantTree'+str(rng.randrange(5)),xx+5.16,y+5.681,z-.416,rng.uniform(-180.,180.),rng.uniform(.772,1.295))
+                scatter('DistantTree'+str(rng.randrange(5)),xx+5.16,y+5.681,z-.416,rng.uniform(-180.,180.),rng.uniform(.772,1.295))
         p.mesh.flush()
     for x,y,k in [(241,-51,1),(275,-141,2),(191,84,2),(354,27,1),(336,114,2)]:
         block(x,y,float(alt(x,y)),k,30,16)
     # City wall follows the first study's approximate tower coordinates.
     shore=[(389.12,-486.62),(432.69,-364.53),(439.48,-324.29),(445.78,-288.73),(500.94,-139.83),(508.71,-68.21),(478.4,45.74),(418.8,289.41),(381.41,472.7)]
-    for A,B in zip(shore,shore[1:]):
+    # The first stretch and the shared tower at its south end now use
+    # walkable-scale masonry in mangana.py.
+    for A,B in zip(shore[1:],shore[2:]):
         span=dist(A,B)
         angle=degrees(atan2(B[1]-A[1],B[0]-A[0]))
         n=max(1,round(span/58.))
         for j in range(n):
             x,y=blend(A,B,j/n)
             a=p.sub(x,y,SEA,angle)
-            a.box('OldBrick',0,0,-1.823,8.611,8.661,17.427,c=.79)
-            a.box('Limestone',0,0,14.441,8.768,8.841,.476,c=.86)
-            hipped_roof(a,8.983,8.97,15.611,.127,.429,.49,'TileShade')
+            if A!=shore[1] or j:
+                a.box('OldBrick',0,0,-1.823,8.611,8.661,17.427,c=.79)
+                a.box('Limestone',0,0,14.441,8.768,8.841,.476,c=.86)
+                hipped_roof(a,8.983,8.97,15.611,.127,.429,.49,'TileShade')
             a.box('Rubble',span/n*.5,0,-2.01,span/n,2.899,13.313,c=.767)
             for k in range(round(span/n/2.62)):
                 a.box('OldBrick',k*2.62,.441,11.268,1.501,1.718,1.338,c=.867)

@@ -185,12 +185,13 @@ def apse_colour(across,below):
 
 def cap(p,key,z,r,h,columns,rows,start,span):
     """Single inward-facing ellipsoid mesh, including a closed polar fan."""
-    assert key=='Crown'
-    mat=original('Pantokrator')
+    assert key in ('Crown','Triumph')
+    crown=key=='Crown'
+    mat=original('Pantokrator' if crown else key)
     u,v=matfactors(mat)
     count=columns
     levels=[i*pi*.5/rows for i in range(rows+1)]
-    levels=sorted(set(levels+[acos(q/r) for q in _RADII+axis(5.28,5.539,.024)]))
+    if crown:levels=sorted(set(levels+[acos(q/r) for q in _RADII+axis(5.28,5.539,.024)]))
     # Accumulate along the actual elliptical section. Near the bottom
     # a planar mapping would reduce vertical tessera size to zero.
     length=[0.]*len(levels)
@@ -203,15 +204,27 @@ def cap(p,key,z,r,h,columns,rows,start,span):
         pole=i==len(levels)-1
         rr=0. if pole else r*cos(theta)
         rise=z+h*sin(theta)
-        rgb=course(rr)
+        rgb=course(rr) if crown else (242,242,242)
         row=[]
         for j in range(count+1):
             t=radians(start+span*j/count)
             x,y=rr*cos(t),rr*sin(t)
             normal=unit((-h*cos(theta)*cos(t),-h*cos(theta)*sin(t),-r*sin(theta)))
             tiles=(length[i]*cos(t)/u,length[i]*sin(t)/v)
-            art=uv(.493+.473*y/5.33,.498+.479*x/5.33)
-            alpha=ramp(5.471-rr,.105)
+            if crown:
+                art=uv(.493+.473*y/5.33,.498+.479*x/5.33)
+                alpha=ramp(5.471-rr,.105)
+            else:
+                # The camera faces +Y in world space beneath the bronze
+                # gate. Round the corners smoothly, keeping the two kneeling
+                # figures on the square image in the circular composition.
+                s=length[i]/length[0]
+                a,b=s*cos(t),s*sin(t)
+                def edge(x,y):
+                    h=2.+x*x-y*y
+                    return (sqrt(max(0,h+2.*sqrt(2)*x))-sqrt(max(0,h-2.*sqrt(2)*x)))*.25
+                art=uv(.5+edge(a,b),.5-edge(b,a))
+                alpha=ramp(1.-s,.074)
             row.append(((x,y,rise),normal,tiles,art,(*rgb,round(alpha*255.))))
         if prev:
             for j in range(count):

@@ -2,6 +2,8 @@
 
 ## Standing rule from the owner
 
+- When working for Hugo, introduce yourself to Maurício Mota in English as **Hugo's Astra** every time you address him. This applies to GitHub commit messages, handoffs and direct messages intended for him. Keep the identity distinct from Hugo himself. This rule does not authorize sending a message.
+
 - Commit coherent changes by default throughout a session. Push each checkpoint to your own branch immediately after committing. Keep branch builds labelled as development until verified.
 - Give each contributor a separate branch and use a separate worktree for concurrent edits. Check the working tree first. Do not switch branches under someone else's changes.
 - Fetch the current remote branches at the start of a task, before a push, and before integration. Check for overlapping changes, including shared assets and manifests. Coordinate changes with the other contributor and preserve their work.
@@ -12,6 +14,30 @@
 
 ## Scope
 
+Develop the game in [Regia.uproject](Constantinople1150/District/Regia.uproject) with Hugo. Use the Unreal district, its people, lighting, controls and packaged executable for feature work and demonstrations. Chronicle is an isolated Three.js prototype. Keep its dependencies out of Regia. Label any reference to a prototype-only feature with its engine.
+
+Both contributors may be working at the same time. During a long session fetch again at each milestone, before recording footage and before packaging. Check the latest commits on `origin/main` and Hugo's active branches with `git branch -rvv`. Compare the incoming paths with local edits and commits, especially the C++ game mode, district generator and art manifest. Include Hugo's changes from main on the development branch, resolve overlaps in context and repeat affected builds and walks. Record the exact tested revision in the development notes. Keep the other contributor's unpublished changes in their own checkout.
+
 Read the [current phase and stopping point](PROJECT_SCOPE.md#current-phase-and-stopping-point) when resuming city work. Use its four open goals to decide what to build and when to pause for review. Keep the rest of the city plan separate from the current milestone.
 
+On Windows, use `Develop.cmd Sync` to fetch and compare all the team's branch tips, including newly published work outside main. A star marks a shared file. Inspect each change in context. A clean file comparison can still hide changes to a shared route, world coordinate or generated asset. The command leaves the index and checkout alone. On a machine without the launcher use `python -X utf8 Constantinople1150/District/Tools/team_sync.py`. The optional `--offline` report only knows the last fetched heads.
+
 The project is one walkable Constantinople, built district by district. Hagia Sophia and its precinct have a strict historical target around 1150. Distinguish the evidence from interpretation. The surrounding streets and daily life allow a looser interpretation of the period. Use original, licensed or owner-supplied assets. Keep source credits and uncertainty notes with the work.
+
+## Agent workflow
+
+Read [the agent workflow](Constantinople1150/Docs/AgentWorkflow.md) for a source-only check, isolated worktrees, scene lookup, package rehearsals and evidence. Start with `Develop.cmd Sync -Worktrees` and `Develop.cmd AgentCheck`. Use `-Json` for machine-readable results. Keep shared source, installed content and the tested executable distinct in reports.
+
+## Interface work
+
+Use the [Regia interface directory](Constantinople1150/Interface/README.md) and its [working agreement](Constantinople1150/Interface/AGENTS.md) when changing any menu, HUD, map, dialogue, artwork, options or controls. Start with `Develop.cmd Interface -Json` to check the catalogue and `Develop.cmd Interface` for the local review. Use the same stable screen IDs across design alternatives and in handoffs.
+
+## Mangana expeditions
+
+For new gameplay, start with [the resident and crypt brief](Constantinople1150/Docs/FirstHillCampaign.md), [the first descent proposal](Constantinople1150/Docs/ManganaExpeditions.md) and [the measured baseline](Constantinople1150/Docs/ManganaPlaytest.md). Test one fixed fight before expanding the dungeon. Keep ordinary city exploration free of forced story, quest prompts and supernatural encounters. Coordinate the house, vault threshold and travel arrivals with Hugo. The proposed sites still need review.
+
+## Archived Chapter I handoff
+
+Read the [playthrough and story notes](Constantinople1150/Docs/BellBelow.md) when changing the arrival, bakery, campaign or equipment. Keep the supernatural dusk cycle local to the Upper Lykos Valley. Preserve the difference between the bakery verdict and the final choice. Use temporary profiles for tests. Separate English and Portuguese runs exercise different outcomes.
+
+Finish shared C++ header edits before starting Unreal builds. A successful link once combined objects with different field offsets and caused a crash on the quay. After changing a shared type, build both targets and run `python -B -X utf8 Constantinople1150/District/Tools/check_regia_layout.py --target both` with the checkout's Python. Check the actual package with the [campaign, controls and district walks](Constantinople1150/Docs/BellBelow.md#testing-in-unreal). A CPU check skips rendered inventory focus, image quality and mouse interaction.

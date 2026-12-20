@@ -3,6 +3,10 @@ Age, family and place of origin are not assigned by occupation or costume.
 """
 from pedestrians import *
 from dataclasses import dataclass
+# Choreographed seats and carrying tracks start from their authored pose.
+# New general-purpose Person roles share street conversation by default.
+CHOREOGRAPHED=frozenset(('BalePorter','WaterCarrier','DockCooper','YardSweep',
+                         'CourtyardElder','CourtyardGuest','LintelReader','LintelDyeworker'))
 @dataclass
 class Person:
     key:str
@@ -36,8 +40,9 @@ class Person:
             features[rng.choice(names)]=rng.uniform(.197,.478)
         a=Human('female' if self.portrait%2 else 'male',self.years,self.height,self.mass,self.muscle,self.form,features)
         o=Outfit(self.key,a,skin=self.portrait,dye=self.dye,band=self.trim,lining=self.hose,leather=self.shoe,hair=self.hair,eyes=self.eyes)
+        if o.cut.street and self.key not in CHOREOGRAPHED:o.rig.street_person=self.key
         o.exposed(self.rolled);o.brows();o.eyeset();o.hairline('veiled' if self.scarf else 'capped' if self.hat else self.cut)
-        if self.beard:o.whiskers(self.beard)
+        if self.beard or (o.cut.street and o.cut.male):o.whiskers(self.beard)
         o.trunk(self.hem,self.border,self.purse,not self.cloak)
         o.sleeves(self.rolled)
         o.boots(self.boot)

@@ -1,0 +1,330 @@
+# Capture the integrated game. Each process has its own scratch profile,
+# deterministic clock and new output directory, including repeated reviews.
+[CmdletBinding()]
+param(
+    [ValidateSet('Check','Arm','Talent','Train','Magic','Guard','Bow','Spell','Result','Duel','TestGear','TestMenu','TestAI','TestVisit','TestPad',
+        'Arrival','Nave','Gold','Senate','Chalke','Dusk','Map','Market','Well','Bakery','Pottery','City','Journal','TestKnot',
+        'Balance','Knot','Reading','TestBench','Study','Weaver','Triumph','Fitting','Headland','Court','TestGalata',
+        'TestHunt','Ferryman','Sentinel','Gryphon','Basilisk','Archer','Hound','Fare','Keeper','Lion',
+        'Landfall','TestArrival','TestReturning','Collection','TestCollection','TheBell','TestChapter','Valley','TestPause','TestWarnings','TestCampaign','TestInterface','TestLoadout','TestSteps','TestArchive','TestShowroom')]
+    [string]$Shot='Check',
+    [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group=('Yard'+(Get-Date -Format 'yyyyMMddHHmmss')),
+    [ValidateRange(1,5400)][int]$Frames=1,
+    [ValidateRange(1,3600)][int]$Step=1,
+    [ValidatePattern('^[0-9]{1,4}(_[0-9]{1,4}){0,255}\z')][string]$Samples,
+    [ValidatePattern('^[a-fA-F0-9]{90}\z')][string]$Style,
+    [ValidateLength(1,3800)][ValidatePattern('^[1-9][0-9]{0,3}@[A-Za-z0-9._]+@[a-z0-9._-]+\z')][string]$Steps,
+    [ValidateRange(640,7680)][int]$Width=1920,
+    [ValidateRange(360,4320)][int]$Height=1080,
+    [string]$Engine='C:\Program Files\Epic Games\UE_5.9',
+    [string]$Windows,
+    [ValidateSet('Player','Ringside','Contact')][string]$View='Player',
+    [switch]$Night,[switch]$Clean,[switch]$Mix,[switch]$Portuguese,[switch]$SystemFont,[switch]$LogicOnly,
+    [switch]$ThroughLauncher,[switch]$MeetAtWell,[switch]$FirstHill
+)
+$ErrorActionPreference='Stop'
+if($ThroughLauncher -and !$Windows){throw 'Use -ThroughLauncher with the packaged Windows directory.'}
+if($MeetAtWell -and $Shot -ne 'TestCampaign'){throw 'Use -MeetAtWell with TestCampaign.'}
+$quarries='Ferryman','Sentinel','Gryphon','Basilisk','Archer','Hound','Keeper','Lion'
+if($View -ne 'Player' -and $Shot -notin 'TestGear','Guard','Bow','Spell','Result','TestAI','Duel' -and $Shot -notin $quarries){
+    throw 'Select a fight or weapon trial for an alternate combat camera.'
+}
+if($Shot -in 'TestVisit','TestPad' -and $Frames -lt 360){$Frames=360}
+if($Shot -eq 'TestKnot' -and $Frames -lt 1190){$Frames=1190}
+if($Shot -eq 'Fare' -and $Frames -lt 60){$Frames=60}
+if($Shot -eq 'TestBench' -and $Frames -lt 420){$Frames=420}
+if($Shot -eq 'TestGalata' -and $Frames -lt 180){$Frames=180}
+if($Shot -eq 'TestHunt' -and $Frames -lt 666){$Frames=666}
+if($Shot -eq 'Landfall'){$Frames=1140}
+if($Shot -in 'TestArrival','TestReturning'){$Frames=300}
+if($Shot -eq 'Collection'){$Frames=1056}
+if($Shot -eq 'TestCollection'){$Frames=240}
+if($Shot -in 'TheBell','TestChapter'){$Frames=3600}
+if($Shot -eq 'Valley'){$Frames=870}
+if($Shot -eq 'TestPause' -and $Frames -ne 576){$Frames=456}
+if($Shot -eq 'TestWarnings'){
+    if(!$Windows -or !$Samples -or $ThroughLauncher -or $Night -or $Clean -or $Mix -or $LogicOnly -or $SystemFont){
+        throw 'Use TestWarnings with a packaged build and selected frames of the regular HUD.'
+    }
+    $Frames=402
+}
+if($Shot -eq 'TestInterface'){$Frames=924}
+if($Shot -eq 'TestLoadout'){$Frames=768}
+if($Shot -eq 'TestShowroom'){$Frames=420}
+if($Shot -eq 'TestArchive'){$Frames=1200}
+if($Shot -eq 'TestSteps'){
+    if(!$Windows -or !$Steps -or !$Samples -or $ThroughLauncher -or $Night -or $Clean -or $Mix -or $LogicOnly){
+        throw 'Use TestSteps with a packaged development build, a control sequence and selected frames.'
+    }
+    if($Steps.Split('@')[0] -cne "$Frames"){throw 'The rehearsal and requested frame counts differ.'}
+}elseif($Steps){throw 'Use -Steps only with TestSteps.'}
+if($Shot -eq 'TestCampaign'){
+    $Frames=if($FirstHill){1890}else{5400}
+    if(!$PSBoundParameters.ContainsKey('Step')){$Step=120}
+    if($Clean -or $Mix){throw 'The campaign test observes the normal HUD and uses separate scene clocks. Omit -Clean and -Mix.'}
+}
+if($Frames -gt 3600 -and $Shot -ne 'TestCampaign'){throw 'Only the continuous campaign test can exceed 3600 frames.'}
+if($LogicOnly -and ($Shot -notin 'TestChapter','Valley','TestPause','TestCampaign' -or !$Windows -or $Mix)){
+    throw 'Use -LogicOnly with a packaged -Windows build, TestCampaign, TestChapter, TestPause or Valley, and no audio mix.'
+}
+if($Shot -in $quarries -and $Frames -lt 150){$Frames=150}
+if($Shot -eq 'Fitting' -and $Frames -lt 150){$Frames=150}
+if($Shot -eq 'Headland' -and $Frames -lt 180){$Frames=180}
+if($Shot -eq 'Court' -and $Frames -lt 120){$Frames=120}
+if($Shot -eq 'Result' -and $Frames -lt 140){$Frames=140}
+if($Shot -in 'TestInterface','TestLoadout','TestArchive','TestShowroom' -and $Clean){throw 'The interface checks need the visible HUD.'}
+if($Style){
+    $stroke=[Convert]::ToInt32($Style.Substring(86,2),16)
+    if([Convert]::ToInt32($Style.Substring(84,2),16) -gt 175 -or $stroke -lt 65 -or $stroke -gt 180 -or
+       $Style.Substring(88,2) -notin '00','01'){throw 'Invalid interface shape settings.'}
+}
+if($Samples){
+    if($Shot -eq 'Check' -or $LogicOnly -or $PSBoundParameters.ContainsKey('Step')){
+        throw 'Use -Samples alone for selected frames of a rendered take.'
+    }
+    $lastSample=-1
+    foreach($index in $Samples.Split('_')){
+        if([int]$index -le $lastSample -or [int]$index -ge $Frames){
+            throw "Choose increasing sample frames between 0 and $($Frames-1)."
+        }
+        $lastSample=[int]$index
+    }
+}
+. "$PSScriptRoot/Activity.ps1"
+. "$PSScriptRoot/YardRun.ps1"
+$root=Split-Path -Parent $PSScriptRoot
+$activity=Get-DistrictEditorState
+# A packaged null renderer reads its own cooked content. It has its own
+# profile and never opens the live editor project or allocates a viewport.
+$packagedCPU=$Windows -and ($LogicOnly -or $Shot -eq 'Check')
+if(!$packagedCPU -and ($activity.Editing -or ($Shot -ne 'Check' -and $activity.Playing))){throw 'A district session is in use.'}
+$homeDir=Join-Path $root "Checks/Yard/$Group/$Shot"
+if(Test-Path -LiteralPath $homeDir){throw "Choose another -Group. Existing review at $homeDir"}
+$flags=@('-unattended','-UseFixedTimeStep','-fps=30','-NoSplash','-nopause','-NoCrashDialog','-NoAnalytics',
+    '-RenderOffscreen','-windowed',"-ResX=$Width","-ResY=$Height","-YardFilm=$Shot","-YardFrames=$Frames",
+    "-YardGroup=$Group","-YardStep=$Step",('-UserDir="'+$homeDir+'"'),('-abslog="'+$homeDir+'\Regia.log"'))
+if($Shot -eq 'Check' -or $LogicOnly){$flags+='-nullrhi'}
+if($View -ne 'Player'){$flags+="-YardView=$View"}
+if($Mix){$flags+=@('-ForceSound','-DeterministicAudio','-ReviewMix','-ini:Engine:[Audio]:UnfocusedVolumeMultiplier=1.0')}
+else{$flags+='-NoSound'}
+if($Night){$flags+='-YardNight'}
+if($Clean){$flags+='-YardClean'}
+if($Portuguese){$flags+=@('-PT','-YardPT')}
+if($MeetAtWell){$flags+='-MeetAtWell'}
+if($SystemFont){$flags+='-YardSystemFont'}
+if($Style){$flags+="-RegiaStyle=$Style"}
+if($Samples){$flags+="-YardSamples=$Samples"}
+if($Steps){$flags+="-YardSteps=$Steps"}
+if($Shot -eq 'TestWarnings'){$flags+='-NoYardSave'}
+if($Windows){
+    $cwd=(Resolve-Path -LiteralPath $Windows).Path
+    if($ThroughLauncher){
+        # Exercise the same packaged bootstrap as ChapterMenu.cmd. Preserve
+        # the scratch profile, fixed clock and all native result checks.
+        $game=Join-Path $cwd 'Regia.exe'
+        if($Shot -in 'Landfall','TestArrival','TestReturning','TestCampaign'){$flags+='-Arrival'}
+        if($Shot -eq 'TestPause'){$flags+='-DistrictWalk'}
+    }else{
+        $game=Join-Path $cwd 'Regia/Binaries/Win64/Regia-Win64-Shipping.exe'
+        if(!(Test-Path -LiteralPath $game)){$game=Join-Path $cwd 'Regia/Binaries/Win64/Regia.exe'}
+    }
+    $dest=Join-Path $homeDir "Saved/DistrictReview/Yard/$Group/$Shot"
+}else{
+    $cwd=$root
+    $game=Join-Path $Engine 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
+    $level=if($FirstHill){'FirstHill'}else{'HagiaSophia'}
+    if(!(Test-Path -LiteralPath "$root/Content/OldCity/$level.umap")){throw 'Import the district first.'}
+    $flags=@(('"'+$root+'\Regia.uproject"'),"/Game/OldCity/$level",'-game','-DDC=(InstalledEnginePak,Local)',
+        ('-LocalDataCachePath="'+$root+'\DerivedDataCache"'),'-NoZenAutoLaunch',('-ShaderWorkingDir="'+$root+'\Intermediate\Shaders"'),
+        '-NoP4','-NoLiveCoding','-NoAssetRegistryCache','-corelimit=6','-DisablePlugins=AndroidFileServer',
+        '-ini:Engine:[DevOptions.Shaders]:NumUnusedShaderCompilingThreads=7','-NoAsyncShaderCompile',
+        '-ini:Engine:[DevOptions.Shaders]:bAllowAsynchronousShaderCompiling=False')+$flags
+    $dest=Join-Path $root "Saved/DistrictReview/Yard/$Group/$Shot"
+}
+if(Test-Path -LiteralPath $dest){throw "Existing output at $dest"}
+New-Item -ItemType Directory -Path $homeDir | Out-Null
+$timer=[Diagnostics.Stopwatch]::StartNew()
+$target=if(!$Windows){'editor'}elseif($ThroughLauncher){'launcher'}else{'packaged'}
+$run=[ordered]@{
+    schema=1;status='pending';group=$Group;shot=$Shot;target=$target
+    started_utc=[datetime]::UtcNow.ToString('o');finished_utc=$null;duration_ms=$null;exit_code=$null;error=$null
+    renderer=if($flags -contains '-nullrhi'){'nullrhi'}else{'offscreen'}
+    language=if($Portuguese){'pt-BR'}else{'en'}
+    request=[ordered]@{
+        frames=$Frames;step=$Step;fps=30;width=$Width;height=$Height;view=$View
+        samples=$Samples;style=$Style;steps=$Steps
+        night=[bool]$Night;clean=[bool]$Clean;mix=[bool]$Mix;system_font=[bool]$SystemFont
+        logic_only=[bool]$LogicOnly;meet_at_well=[bool]$MeetAtWell
+        arrival=$flags -contains '-Arrival';district_walk=$flags -contains '-DistrictWalk'
+    }
+    build=Get-YardBuild $target $cwd $game
+    checkout=Get-YardCheckout $root
+    evidence=[ordered]@{result=$null;images_checked=0}
+}
+Write-YardRun $homeDir $run
+$failure='missing_executable'
+try{
+if(!(Test-Path -LiteralPath $game -PathType Leaf)){throw "Missing Unreal executable at $game"}
+$failure='arguments'
+if($Shot -eq 'TestCampaign' -and $run.build['level'] -and
+    ($FirstHill.IsPresent -ne ($run.build['level'] -ceq 'FirstHill'))){
+    throw 'Select the campaign for this package. Use -FirstHill only for the local First Hill case.'
+}
+$flags|Set-Content -LiteralPath "$homeDir/arguments.txt"
+$failure='launch'
+$p=Start-Process -FilePath $game -ArgumentList $flags -WorkingDirectory $cwd -PassThru -Wait -WindowStyle Hidden
+$p.Refresh()
+$run.exit_code=$p.ExitCode
+$failure=if($p.ExitCode){'engine_exit'}else{'missing_result'}
+$profileOutput=Join-Path $homeDir "Saved/DistrictReview/Yard/$Group/$Shot"
+if(Test-Path -LiteralPath $profileOutput){$dest=$profileOutput}
+if($p.ExitCode -or !(Test-Path -LiteralPath "$dest/result.txt")){
+    if(Test-Path -LiteralPath "$homeDir/Regia.log"){Get-Content -LiteralPath "$homeDir/Regia.log" -Tail 16}
+    throw "Unreal exited with $($p.ExitCode). Inspect $homeDir"
+}
+$failure='map'
+Assert-YardMap $run.build @(Get-Content -LiteralPath "$dest/result.txt" -Encoding UTF8)
+if($Shot -eq 'Check'){
+    $failure='evaluation'
+    Get-Content -LiteralPath "$dest/result.txt"|Select-String 'checks=|success=|fail|weapon |^court '
+    if(!(Select-String -LiteralPath "$dest/result.txt" -Pattern '^success=1' -Quiet)){throw 'Yard evaluation failed.'}
+}else{
+    $failure='incomplete'
+    if(!(Select-String -LiteralPath "$dest/result.txt" -Pattern '^complete=1' -Quiet)){
+        Get-Content -LiteralPath "$dest/result.txt" | Select-String -Pattern '^(FAILED|PASS campaign|campaign frame=)' | Select-Object -Last 5
+        throw "Take incomplete. Inspect $dest/result.txt."
+    }
+    $failure='camera'
+    if($View -ne 'Player' -and !(Select-String -LiteralPath "$dest/result.txt" -Pattern "^camera=$View$" -Quiet)){
+        throw "The game did not confirm the $View camera. Check the executable version."
+    }
+    $failure='native_checks'
+    if(Select-String -LiteralPath "$dest/result.txt" -Pattern '^FAILED' -Quiet){
+        Get-Content -LiteralPath "$dest/result.txt"|Select-String '^FAILED'
+        throw 'Unreal player control checks failed.'
+    }
+    # Older executables can produce an entire sequence of pictures and
+    # complete=1 for a shot they do not understand. Require the last
+    # observable game action, including the correct reward for each route.
+    $reward=if($Portuguese){'Knot'}else{'Balance'}
+    $lastAction=@{
+        TestVisit='359 on foot at Mangana'
+        TestGalata='178 resume the street'
+        TestHunt='663 leave hunt on foot'
+        Landfall='landfall'
+        TestArrival='arrival controls'
+        TestReturning='returning controls'
+        TestChapter='the bell below'
+        TestPause='pause controls'
+        TestWarnings='warning controls'
+        TestCampaign='campaign continuity'
+        TestInterface='interface controls'
+        TestLoadout='loadout controls'
+        TestShowroom='showroom controls'
+        TestArchive='archive controls'
+        TestSteps='rehearsal controls'
+        TheBell='the bell below'
+        Valley='valley cycle'
+        Collection='turntable 44'
+        TestCollection='gallery controls'
+        TestPad='353 return to walk'
+        TestBench='408 close on foot'
+        TestKnot="equipped=$reward"
+        Study='combat study'
+        Fitting='equipment focus'
+        Fare='fare fitting'
+        Result='bout review'
+        Court='palace court'
+        Duel='trainer duel'
+        Balance='3D evidence Balance'
+        Knot='3D evidence Knot'
+    }
+    if($Shot -in $quarries){$lastAction[$Shot]="hunt $Shot"}
+    if($Shot -eq 'TestCampaign'){
+        if($FirstHill){$lastAction[$Shot]='First Hill local case'}
+        $failure='guidance'
+        $proof=Get-Content -LiteralPath "$dest/result.txt"
+        $skipped=@($proof | Where-Object {$_ -like 'LOGIC ONLY *'})
+        if([bool]$LogicOnly -ne [bool]$skipped.Count){throw "Check the TestCampaign renderer evidence at $dest."}
+        $milestones=@($proof | ForEach-Object { if($_ -match '^PASS guidance frame=(\d+) '){$Matches[1]} })
+        if($proof -notcontains 'Guidance v1' -or ($milestones -join ',') -ne '301,330,393,405,448,558,570,1594,1650,1660'){
+            throw "Expected the ten live quest and dialogue checks. Inspect $dest."
+        }
+        $failure='campaign_route'
+        $start=if($MeetAtWell){'followed the marker without opening the journal'}else{'accepted the Blue Knot in the journal'}
+        if($proof -notcontains "PASS campaign frame=328 $start"){throw "Check which route started the bakery case in $dest."}
+    }
+    $failure='last_action'
+    if($lastAction.ContainsKey($Shot)){
+        $marker='PASS '+$lastAction[$Shot]
+        if((Get-Content -LiteralPath "$dest/result.txt") -notcontains $marker){
+            throw "Missing '$marker'. Check this executable supports $Shot and inspect $dest."
+        }
+    }
+    $failure='shot_checks'
+    if($Shot -eq 'Duel'){
+        $clock=Get-Content -LiteralPath "$dest/stamps.tsv" -Raw
+        if($clock.Trim() -notmatch '^Duel\t120\t(\d+)$'){throw "Check duel stamps in $dest"}
+        $Frames=[int]$Matches[1]
+        if($Frames -lt 145 -or $Frames -gt 2168){throw "Check rehearsal length $Frames"}
+        # PowerShell names ignore case. Keep this report separate from the validated -Steps input.
+        $duelTicks=@(Get-Content -LiteralPath "$dest/result.txt"|Where-Object {$_ -match '^\d+ '})
+        if($duelTicks.Count -ne $Frames -or $duelTicks[-69] -notmatch '^\d+ result ' -or $duelTicks[-70] -notmatch '^\d+ arena '){
+            throw "Duel score duration disagrees with capture in $dest"
+        }
+    }
+    if($Shot -eq 'Headland'){
+        $observations=Get-Content -LiteralPath "$dest/result.txt"
+        foreach($expected in 'frame=0 evening=0 late=0','frame=52 evening=1 late=0','frame=124 evening=1 late=1'){
+            if($observations -notcontains "REGIA film street $expected"){
+                throw "Missing street clock observation $expected. Check $dest."
+            }
+        }
+    }
+    if($Shot -eq 'Collection'){
+        $pieces=@(Get-Content -LiteralPath "$dest/result.txt"|Where-Object {$_ -match '^piece [0-9]+ [^ ]+ triangles=[1-9][0-9]* '})
+        if($pieces.Count -ne 44 -or @($pieces | ForEach-Object {($_ -split ' ')[2]} | Sort-Object -Unique).Count -ne 44){
+            throw 'Check individual collection meshes.'
+        }
+    }
+    if($Shot -in 'Landfall','TestArrival'){
+        $report=@(Get-Content -LiteralPath "$dest/result.txt")
+        if(@($report -match '^PASS \d+ calling \d+ ').Count -ne 6 -or !($report -match '^PASS \d+ read back equipment and origin') -or
+           !($report -match '^PASS \d+ on foot at the pier wearing the chosen kit')){
+            throw 'Check character selection, loadout and pier landing.'
+        }
+        if(!(Test-Path -LiteralPath "$dest/Arrival.wav") -or (Get-Item -LiteralPath "$dest/Arrival.wav").Length -lt 6400*$Frames){
+            throw 'Missing arrival audio or incomplete sample clock.'
+        }
+    }
+    $failure='interface_request'
+    if($Samples -or $Style){
+        $accepted=Get-Content -LiteralPath "$dest/result.txt"
+        if($Style -and $accepted -cnotcontains "UI style v1 $Style"){throw 'The build did not apply the requested style.'}
+        if($Samples -and $accepted -cnotcontains "UI samples v1 $Samples"){throw 'The build did not accept sparse captures.'}
+        if($Steps -and $accepted -cnotcontains "UI rehearsal v1 $Steps"){throw 'The build did not confirm the requested rehearsal.'}
+    }
+    $failure='frame'
+    if($Samples){$run.evidence.image_sha256=[ordered]@{}}
+    $wanted=if($Samples){$Samples.Split('_')}elseif(!$LogicOnly){for($i=0;$i -lt $Frames;$i+=$Step){$i}}
+    foreach($frame in $wanted){
+        $i=[int]$frame
+        $image=Join-Path $dest ('{0}_{1:D5}.png' -f $Shot,$i)
+        if(!(Test-Path -LiteralPath $image) -or (Get-Item -LiteralPath $image).Length -lt 2048){throw "Check $image"}
+        if($Samples){$run.evidence.image_sha256["$i"]=(Get-FileHash -LiteralPath $image -Algorithm SHA256).Hash.ToLowerInvariant()}
+        $run.evidence.images_checked++
+    }
+}
+if($Shot -in 'Check','TestPad','TestVisit','TestKnot','TestBench','TestGalata','TestHunt','TestPause','TestWarnings'){
+    # Compare all ordered events with the source, including actions
+    # before the final assertion that an older recording could still pass.
+    $failure='ordered_evidence'
+    & "$PSScriptRoot/YardEvidence.ps1" -Shot $Shot -Group $Group
+}
+$failure=$null
+}finally{
+    # Preserve the original native or audit error even if the disk fills up.
+    try{Complete-YardRun $homeDir $dest $run $timer $failure}
+    catch{Write-Warning 'Unable to finalize the Yard run receipt.' -WarningAction Continue}
+}
+Write-Output "Verified $dest"

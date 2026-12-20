@@ -73,8 +73,10 @@ namespace RegiaLight
         // Neutral reference for comparisons with the earlier light settings.
         {35,-71,21.5f,5530,.5357f,3.38f,1.f,6.1f,1.78f,1.61f,.824f,1.27f,.114f,.5f,
             -.79f,1,1,1,.675f,1,.27f,288,62,150,0,0,0,7.9f},
-        {26,41,.207f,10900,1.2f,.56f,1.1f,13,1.47f,1.41f,.063f,.102f,.241f,.7f,
-            -1.97f,.78f,.76f,.918f,.53f,1.013f,.38f,304,67,152,.77f,-4,3.3f,6.7f}
+        // Keep the stone and road edges readable in the gaps between
+        // warm lights. Let shadows retain reflected light from the sky.
+        {26,41,.426f,8750,1.62f,1.49f,1.22f,10,1.27f,1.29f,.083f,.126f,.196f,.55f,
+            -1.24f,.71f,.663f,.861f,.467f,1.004f,.29f,304,67,152,.77f,-4,3.3f,6.7f}
     };
     constexpr int32 Night=UE_ARRAY_COUNT(Profiles)-1;
 }
@@ -93,6 +95,7 @@ void FLightStudy::Preset(int32 Index)
 
 bool FLightStudy::Store(const FString& File) const
 {
+    if(File.IsEmpty())return false;
     using namespace RegiaLight;
     const auto Root=MakeShared<FJsonObject>();
     Root->SetNumberField(TEXT("schema"),1);
@@ -111,6 +114,7 @@ bool FLightStudy::Store(const FString& File) const
 }
 bool FLightStudy::Restore(const FString& File)
 {
+    if(File.IsEmpty())return false;
     using namespace RegiaLight;
     const int64 Bytes=IFileManager::Get().FileSize(*File);
     if(Bytes<30||Bytes>8192)return false;
@@ -138,13 +142,14 @@ void ADistrictMode::SetDaylight(bool Evening)
 {
     using S=FLightStudy;
     Study.bPending=true;
+    if(Celestial.bActive){IlluminateSky();return;}
     for(TActorIterator<ADirectionalLight> It(GetWorld());It;++It)
     {
         It->SetActorRotation(FRotator(-LightValue(S::Elevation),LightValue(S::Azimuth),0.));
         auto* Sun=CastChecked<UDirectionalLightComponent>(It->GetLightComponent());
         Sun->SetLightSourceAngle(LightValue(S::Width));
         Sun->SetTemperature(LightValue(S::Heat));
-        Sun->SetLightColor(Evening?FLinearColor(.52f,.71f,1.f):FLinearColor::White,false);
+        Sun->SetLightColor(FMath::Lerp(FLinearColor::White,FLinearColor(.52f,.71f,1.f),SkyDusk),false);
         Sun->SetIntensity(LightValue(S::Energy));
         Sun->SetIndirectLightingIntensity(LightValue(S::Bounce));
         Sun->SetVolumetricScatteringIntensity(LightValue(S::Beams));
@@ -159,7 +164,7 @@ void ADistrictMode::SetDaylight(bool Evening)
     for(TActorIterator<AExponentialHeightFog> It(GetWorld());It;++It)
     {
         auto* Fog=It->GetComponent();
-        Fog->SetFogInscatteringColor(Evening?FLinearColor(.0013f,.0022f,.0057f):FLinearColor(.202f,.284f,.353f));
+        Fog->SetFogInscatteringColor(FMath::Lerp(FLinearColor(.202f,.284f,.353f),FLinearColor(.0013f,.0022f,.0057f),SkyDusk));
         Fog->SetFogDensity(LightValue(S::Haze)*.001f);
         Fog->SetVolumetricFogExtinctionScale(LightValue(S::Air));
     }
@@ -172,7 +177,8 @@ void ADistrictMode::Grade(AVisitor* V,float Dt)
     if(!Study.bPending)return;
     Study.bPending=false;
     P.bOverride_AutoExposureSpeedUp=P.bOverride_AutoExposureSpeedDown=true;
-    P.AutoExposureSpeedUp=4.5f;P.AutoExposureSpeedDown=2.5f;
+    const bool FastClock=Test==TEXT("SkyFilm")||(Celestial.bActive&&Celestial.Speed()>=30);
+    P.AutoExposureSpeedUp=FastClock?12.f:4.5f;P.AutoExposureSpeedDown=FastClock?10.f:2.5f;
     P.bOverride_LocalExposureHighlightContrastScale=P.bOverride_LocalExposureShadowContrastScale=true;
     P.LocalExposureHighlightContrastScale=LightValue(S::Highlights);
     P.LocalExposureShadowContrastScale=LightValue(S::Shadows);
@@ -226,6 +232,7 @@ bool ADistrictMode::UseStudy(AVisitor* V,APlayerController* PC,float Dt)
         V->GetCharacterMovement()->StopMovementImmediately();
         if(S.bOpen){S.Snapshot=S.Work;S.Grab=INDEX_NONE;}
         else if(S.bCompare){S.bCompare=false;SetLight(bNight);}
+        SkyDesk();
         return true;
     }
     if(!S.bOpen)return false;
@@ -239,7 +246,7 @@ bool ADistrictMode::UseStudy(AVisitor* V,APlayerController* PC,float Dt)
     const bool Held=Mouse&&PC->IsInputKeyDown(EKeys::LeftMouseButton);
     X=(X-W*.026f)/A;Y=(Y-H*.5f)/A+DeskH*.5f;
     const bool Hit=Click&&X>=18&&X<DeskW-18;
-    if(Hit&&Y<60&&X>372){S.bOpen=false;S.bCompare=false;SetLight(bNight);return true;}
+    if(Hit&&Y<60&&X>372){S.bOpen=false;S.bCompare=false;SetLight(bNight);SkyDesk();return true;}
     if(Press(EKeys::L)||(Hit&&Y<62&&X>220))SetLight(!bNight);
     if(Press(EKeys::Tab))S.Page=(S.Page+1)%S.Pages;
     if(Hit&&Y>70&&Y<119)S.Page=FMath::Clamp(int32((X-17)/100),0,S.Pages-1);

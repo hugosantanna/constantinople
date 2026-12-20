@@ -14,6 +14,7 @@ from scipy.interpolate import PchipInterpolator
 
 from kit import LR, Pose, angle, atelier, between, ease, motion, unit, visitor
 import conversation
+import gaze
 import forearm
 import handles
 import mouth
@@ -95,7 +96,7 @@ def beat(t, start, on, off, end):
     return ease((t-start)/(on-start)) - ease((t-off)/(end-off))
 
 
-def expression(p, who, t, clip):
+def expression(p, who, t, clip, bearing=None):
     """Keep the facial performance separate from the jaw and neck silhouettes."""
     u = tau*t
     blink = beat(t, .253, .267, .274, .294) + beat(t, .804, .818, .823, .849)
@@ -258,11 +259,7 @@ def expression(p, who, t, clip):
         p.bone('crease'+s,delta=k*corner)
         p.bone('cheek'+s, delta=k*np.array([.0008*g,.0013,.0032])*(edge+.17*lid))
         p.bone('brow'+s, delta=k*np.array([.00021*g,.00028,.0034])*(arch*(1.+.24*g)+.086*sin(3*u+.61*g)))
-        p.bone('globe'+s, angle(aim+1.19*g) @ angle(look,'X'))
-        # As the upper rim rolls around the cornea, let it advance slightly
-        # over the convex eye rather than cut through the reflected glint.
-        p.bone('lid'+s, angle(-34.*lid-2.1*edge-.091*max(0.,-look),'X'),
-               delta=k*np.array([0.,.00132*min(1.,lid),0.]))
+        gaze.pose(p,clip,s,g,aim,look,lid,edge,bearing)
     drift = .00017*sin(3*u)*max(0.,jaw-.22)
     p.bone('chin',delta=p.rig.k*np.array([drift,-.0013*jaw,-.0039*jaw]))
     mouth.articulate(p,jaw,rounding,lift)

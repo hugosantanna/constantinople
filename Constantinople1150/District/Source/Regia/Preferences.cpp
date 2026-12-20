@@ -1,4 +1,5 @@
 #include "DistrictMode.h"
+#include "HillBoundary.h"
 #include "Engine/World.h"
 #include "Engine/Engine.h"
 #include "AudioDevice.h"
@@ -38,6 +39,7 @@ namespace RegiaGuide
 
     static TSharedPtr<FJsonObject> ReadLocal(const FString& Path)
     {
+        if(Path.IsEmpty())return {};
         const int64 Length=IFileManager::Get().FileSize(*Path);
         if(Length<=0||Length>4096)return {};
         FString Text;
@@ -51,6 +53,7 @@ namespace RegiaGuide
 
     static bool Store(const FString& Path,const TSharedRef<FJsonObject>& Page)
     {
+        if(Path.IsEmpty()||!IFileManager::Get().MakeDirectory(*FPaths::GetPath(Path),true))return false;
         FString Text;
         Page->SetNumberField(TEXT("schema"),115001);
         if(!FJsonSerializer::Serialize(Page,TJsonWriterFactory<>::Create(&Text)))return false;
@@ -62,9 +65,14 @@ namespace RegiaGuide
 
 FString ADistrictMode::LocalFile(const TCHAR* Name) const
 {
-    // An inspection must never change a visitor's preferences or saved view.
-    const FString Directory=bInspect?CaptureDir:FPaths::ProjectSavedDir()/TEXT("HagiaSophia");
-    return Directory/Name;
+    // Never fall back to a player's files from a capture or a worldless test.
+    if(!GetWorld()||!Name||!*Name)return {};
+    if(bInspect||bFilm)
+    {
+        const FString& Directory=bInspect?CaptureDir:FilmFolder;
+        return Directory.IsEmpty()?FString():Directory/Name;
+    }
+    return FPaths::ProjectSavedDir()/(bFirstHill?TEXT("FirstHill"):TEXT("HagiaSophia"))/Name;
 }
 
 void ADistrictMode::Notify(RegiaGuide::ENotice Which)
@@ -76,8 +84,10 @@ void ADistrictMode::Notify(RegiaGuide::ENotice Which)
 void ADistrictMode::ApplyPreferences(AVisitor* V)
 {
     using namespace RegiaGuide;
+    UWorld* World=GetWorld();
+    if(!V||!World)return;
     V->Sight->SetFieldOfView(Preferences.Get(Lens));
-    if(auto* Device=GetWorld()->GetAudioDeviceRaw())Device->SetTransientPrimaryVolume(Preferences.Get(Volume));
+    if(auto* Device=World->GetAudioDeviceRaw())Device->SetTransientPrimaryVolume(Preferences.Get(Volume));
     if(!bInspect)
     {
         GEngine->SetMaxFPS(bInBackground?15.f:Preferences.Get(Limit));
@@ -91,8 +101,18 @@ bool ADistrictMode::SavePreferences()
     using namespace RegiaGuide;
     const TSharedRef<FJsonObject> Page=MakeShared<FJsonObject>();
     for(int32 I=0;I<SettingCount;I++)Page->SetNumberField(Keys[I],Preferences.Values[I]);
+    Page->SetNumberField(TEXT("mousePercent"),Preferences.MousePercent);
+    Page->SetBoolField(TEXT("invertMouseY"),Preferences.InvertMouse);
     Page->SetBoolField(TEXT("portuguese"),bPortuguese);
-    if(Store(LocalFile(TEXT("Settings.json")),Page))return true;
+    if(bFilm&&FilmShot=="TestWarnings")
+    {
+        // Read-only in-memory fixture. Reject the changed value. Returning to the
+        // original sensitivity needs no write. Exercise the normal failure notice.
+        const bool Restored=Preferences.MousePercent==FPreferences{}.MousePercent;
+        FilmNotes+=Restored?TEXT("fixture preferences restored\n"):TEXT("fixture preferences refused\n");
+        if(Restored)return true;
+    }
+    else if(Store(LocalFile(TEXT("Settings.json")),Page))return true;
     Notify(ENotice::WriteFailed);
     return false;
 }
@@ -109,6 +129,18 @@ bool ADistrictMode::LoadPreferences()
         if(!Page->TryGetNumberField(Keys[I],Index)||!FMath::IsFinite(Index)||Index<0||Index>=Counts[I]||int32(Index)!=Index)return false;
         NewOptions.Values[I]=int32(Index);
     }
+    // Older settings used a single look multiplier for all three devices.
+    // Preserve its feel, then allow independent mouse and stick adjustments.
+    NewOptions.MousePercent=FMath::RoundToInt(NewOptions.Get(Speed)*100.f);
+    if(Page->HasField(TEXT("mousePercent")))
+    {
+        double Percent=0.;
+        if(!Page->TryGetNumberField(TEXT("mousePercent"),Percent)||!FMath::IsFinite(Percent)||
+           Percent<25.||Percent>300.||int32(Percent)!=Percent||int32(Percent)%5!=0)return false;
+        NewOptions.MousePercent=int32(Percent);
+    }
+    if(Page->HasField(TEXT("invertMouseY"))&&!Page->TryGetBoolField(TEXT("invertMouseY"),NewOptions.InvertMouse))
+        return false;
     bool PT=false;
     if(!Page->TryGetBoolField(TEXT("portuguese"),PT))return false;
     Preferences=NewOptions;
@@ -119,6 +151,8 @@ bool ADistrictMode::LoadPreferences()
 bool ADistrictMode::SaveSpot(AVisitor* V,APlayerController* PC)
 {
     using namespace RegiaGuide;
+    if(!GetWorld()||!V||!PC)return false;
+    if(BelowHill()){Notify(ENotice::Blocked);return false;}
     const auto Base=V->GetActorLocation()-FVector(0,0,V->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+2.);
     FVector Foot;
     if(!V->GetCharacterMovement()->IsMovingOnGround()||!FindLanding(V,Base,bNight,Foot,0.))
@@ -134,6 +168,8 @@ bool ADistrictMode::SaveSpot(AVisitor* V,APlayerController* PC)
     Page->SetNumberField(TEXT("pitch"),Turn.Pitch);
     Page->SetNumberField(TEXT("yaw"),Turn.Yaw);
     Page->SetBoolField(TEXT("night"),bNight);
+    Page->SetBoolField(TEXT("late"),bLateNight);
+    if(Celestial.bActive)Page->SetNumberField(TEXT("skySeconds"),Celestial.Frame.Seconds);
     const bool OK=Store(LocalFile(TEXT("View.json")),Page);
     Notify(OK?ENotice::Saved:ENotice::WriteFailed);
     Intro=0.f;
@@ -142,9 +178,11 @@ bool ADistrictMode::SaveSpot(AVisitor* V,APlayerController* PC)
 
 bool ADistrictMode::RestoreSpot(AVisitor* V,APlayerController* PC)
 {
+    if(BelowHill())return false;
     using namespace RegiaGuide;
+    if(!GetWorld()||!V||!PC)return false;
     const FString Path=LocalFile(TEXT("View.json"));
-    if(!IFileManager::Get().FileExists(*Path)){Notify(ENotice::Empty);return false;}
+    if(Path.IsEmpty()||!IFileManager::Get().FileExists(*Path)){Notify(ENotice::Empty);return false;}
     const auto Page=ReadLocal(Path);
     FVector P=FVector::ZeroVector,Foot;
     FRotator R=FRotator::ZeroRotator;
@@ -153,7 +191,8 @@ bool ADistrictMode::RestoreSpot(AVisitor* V,APlayerController* PC)
        ||!Page->TryGetNumberField(TEXT("y"),P.Y)||!Page->TryGetNumberField(TEXT("floor"),P.Z)
        ||!Page->TryGetNumberField(TEXT("pitch"),R.Pitch)||!Page->TryGetNumberField(TEXT("yaw"),R.Yaw)
        ||!Page->TryGetBoolField(TEXT("night"),Dusk)||P.ContainsNaN()||R.ContainsNaN()
-       ||P.X< -30500.||P.X>14200.||P.Y< -12600.||P.Y>24000.||P.Z< -1450.||P.Z>2750.
+       ||(bFirstHill?!RegiaHill::WalkableExtent(P):
+          (P.X< -30500.||P.X>52500.||P.Y< -48960.||P.Y>26800.||P.Z< -3420.||P.Z>2750.))
        ||R.Pitch< -82.1||R.Pitch>86.1||FMath::Abs(R.Yaw)>180.1)
     {
         Notify(ENotice::Obsolete);
@@ -162,7 +201,13 @@ bool ADistrictMode::RestoreSpot(AVisitor* V,APlayerController* PC)
     // Keep the view close to the player's mark. Wait for a passing person
     // if there is no space adjacent to it. Never relax collision tests.
     if(!FindLanding(V,P,Dusk,Foot,48.)){Notify(ENotice::Blocked);return false;}
-    if(bNight!=Dusk)SetLight(Dusk);
+    bool Late=false;
+    Page->TryGetBoolField(TEXT("late"),Late);
+    double Mark=0.;
+    if(Celestial.bActive&&Page->TryGetNumberField(TEXT("skySeconds"),Mark)&&
+        Mark>=0.&&Mark<RegiaSky::Period&&RegiaSky::Sample(Mark).Dark==Dusk&&RegiaSky::Sample(Mark).Quiet==(Dusk&&Late))
+        SeekSky(Mark);
+    else SetStreetHour(Dusk,Dusk&&Late);
     Go(V,PC,Foot+FVector(0,0,V->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+3.),R);
     V->Sight->SetFieldOfView(Preferences.Get(Lens));
     Intro=0.f;
@@ -186,11 +231,14 @@ bool ADistrictMode::TestPreferences(AVisitor* V)
         Preferences.Change(-1);
     }
     bPortuguese=!Original;
+    Preferences.MousePercent=165;
+    Preferences.InvertMouse=true;
     const auto Set=Preferences;
     if(!SavePreferences())return false;
     Preferences=Defaults;
     bPortuguese=Original;
     if(!LoadPreferences()||bPortuguese==Original)return false;
+    if(Preferences.MousePercent!=165||!Preferences.InvertMouse)return false;
     for(int32 I=0;I<SettingCount;I++)if(Set.Get(I)!=Preferences.Get(I))return false;
     const auto Invalid=MakeShared<FJsonObject>();
     Invalid->SetNumberField(Keys[0],999.);

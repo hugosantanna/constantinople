@@ -1,5 +1,13 @@
 # Constantinople 1150 · The first district
 
+## Pier to Hagia Sophia
+
+The [Mangana grove walk](Docs/ManganaGrove.md) connects the landing, a fictional burial lane, the upper market and the north approach to Hagia Sophia. Start the Windows game with `-ManganaPier` to walk in from the water. **M** opens the route map. **Y** visits the grove and returns. **L** changes the hour. This city build leaves the boat sequence and campaign on the separate story branch.
+
+## Development walk to the Bosporus
+
+Use the [Mangana route and review guide](Docs/Mangana.md) for the waterfront, water physics, new place names and camera checks. [Household life](Docs/Headland.md) covers the day and night cycle, doors, guest rooms and vacant properties. [Street parts](Docs/Housefronts.md) covers the modular building kit. The numbered builds below are earlier milestones.
+
 ## Walking through build 89
 
 | From the southwest vestibule | Above the north gallery |
@@ -52,7 +60,7 @@ Face the seller at the middle of the counter. Press **E** and let the previous c
 
 ![The traveller at the bakery door](Preview/DawnArch.png)
 
-The default view follows the traveller on foot. The corner plan shows your location after each title fades. Approach the bronze book stands to read about 18 sites and their historical uncertainties. Use Tab to hide them and the map together.
+The default view follows the traveller on foot. The corner plan shows your location after each title fades. Approach the bronze book stands to read about 18 sites and their historical uncertainties. Press F10 to hide the guides and the map together.
 
 Press **F3** to compare the light. Drag any of the 28 sliders. **R**, **D** and **G** set morning, midday and late afternoon. **L** changes day and night. **A** remembers the current version and **Space** toggles the comparison. Select a slot with **1**, **2** or **3**, then **K** to save or **J** to load. Press **F3** or **Esc** to return to the street.
 
@@ -71,11 +79,17 @@ Press **F3** to compare the light. Drag any of the 28 sliders. **R**, **D** and 
 | F | Eat while inspecting the loaf |
 | Hold right mouse | Look closely |
 | M, then a number | Travel to one of ten local landmarks |
-| L | Day or evening |
+| M, then G | Visit Galata. Press C there to raise or lower the harbour chain |
+| Y | Visit Mangana Grove on foot or return to the previous spot |
+| R | Return to the selected start at the current hour |
+| L | Cycle through evening, late night and morning |
+| Shift + L, U | Pause or resume the clock, change its speed |
+| T on foot | Toggle the torch |
 | F5 and F9 | Save and restore one viewpoint |
 | H, P, O | Help, language, settings |
-| Tab | Hide the guide |
-| Esc | Cancel an order, stow an item, close a menu or leave the district |
+| Tab | Open the campaign book or the local journal on First Hill |
+| F10 | Hide the guide |
+| Esc | Cancel an order, stow an item, close a menu or pause |
 
 ## Source checkout on Windows
 
@@ -142,7 +156,7 @@ The [aerial sketch](Open%20City.html) runs in a local browser beside City. Use t
 
 ## Inspecting the district
 
-Press **G** from the street. The camera starts at eye height. Look with the mouse, fly with **W A S D**, rise with **Space**, descend with **Ctrl** and change speed with the wheel. Hold **Shift** to cross the district quickly. Hold the right mouse button to study a detail. **N** pauses the residents, **L** changes the light, and **M** moves the camera to a map location. The character stays put.
+Press **G** from the street. The camera starts at eye height. Look with the mouse, fly with **W A S D**, rise with **Space**, descend with **Ctrl** and change speed with the wheel. Hold **Shift** for a 20× flight boost, limited to 50–240 m/s. Hold the right mouse button to study a detail. **N** pauses the residents, **L** changes the light, and **M** moves the camera to a map location. The character stays put.
 
 **C** turns on a 10 cm collision probe against the walking geometry. Decorative geometry, roofs and unfinished interiors may have no collision. Use **T** to land on clear ground below the camera or **G** to return. Use **Tab** for a clean image. **F12** saves a full viewport PNG plus a text file with the camera position in metres, angles and field of view. In a normal Windows installation, paste `%LOCALAPPDATA%\Regia\Saved\Views` in Explorer.
 

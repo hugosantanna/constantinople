@@ -14,6 +14,7 @@ from drape import reserve
 import forearm
 from kit import LR, Pose, angle, atelier, motion, unit
 from performance import arm, beat, expression, socket, torso
+from gaze import aim_at
 
 REPERTOIRE = {
     'anna': ('show_loaf','show_tape'),
@@ -194,9 +195,7 @@ def pose(o,name,t):
             support(p,s,g,at,axes,name=='show_board')
         else:
             pinch(p,s,g,at,axes,lift,name=='show_tablet')
-    expression(p,o.name,t,name)
-    for s,g in LR:
-        p.bone('globe'+s,angle(1.25*g-3.2*g*glance)@angle(-7.3*glance,'X'))
+    expression(p,o.name,t,name,aim_at(p,at,glance))
     return atelier.garment(p,t,idle=True).solve()
 
 

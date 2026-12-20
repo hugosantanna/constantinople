@@ -199,7 +199,7 @@ export function mapPage(app) {
         glyph: 'compass', id: 'follow', muted: !trail
       }),
       button(c.table.blind ? t('Walk back','Voltar a pé') :
-        c.basket.active ? t('Carry on foot','Levar a pé') : t('Visit now', 'Visitar agora'), () => app.jump(site), 'secondary', {
+        c.basket.active || c.carryingCup ? t('Carry on foot','Levar a pé') : t('Visit now', 'Visitar agora'), () => app.jump(site), 'secondary', {
         glyph: c.mustWalk ? 'lock' : 'arrow', id: 'visit', muted: !trail || c.mustWalk
       }))
     redraw()

@@ -98,11 +98,15 @@ def stall(p,q,x,y,yaw=0.,i=0,kind='grocer',awning=True):
         a.instance('OilTable',-.496,.511,0,limit=64.)
         a.instance('Tub',-.593,.521,.873,11,.724,limit=49.)
         a.instance('ReedGrapes',-.043,.511,.873,-33,.85,limit=45.)
-    b.box('Collision',-.498,.517,-.047,1.837,.671,1.053)
+    # The waterfront trestles and fish have their own Chaos hulls.
+    if kind!='landing':b.box('Collision',-.498,.517,-.047,1.837,.671,1.053)
     a.instance('PlankBox',.966,.556,.0,6.,.943,limit=68.)
     a.instance('ReedFruit' if i%2==0 else 'ReedGreen',.996,.512,.463,21,1.211,limit=54.)
     b.box('Collision',.966,.541,-.034,.753,.578,.791)
-    if i%3==1:
+    if kind=='landing':
+        a.instance('Tub',.866,-.651,.001,14.,.937,limit=46.)
+        b.drum('Collision',.866,-.651,-.091,.268,.467,n=9)
+    elif i%3==1:
         a.instance('Cooperage',-.382,-.737,0,64.,1.1,limit=63.)
         b.drum('Collision',-.382,-.737,-.054,.337,1.019,n=11)
     else:

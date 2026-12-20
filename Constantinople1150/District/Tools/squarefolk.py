@@ -99,14 +99,17 @@ def young(index):
     ][index]
     return Child(gender,height,mix,features)
 
-def players(index):
+def players(index,kit=None):
     a=young(index)
     skin,dye,trim,lining,hair,eyes,cut,hem,boot=[
         (1,0xad4832,0xeab563,0x553f32,0x432623,0x573924,'short',.468,.18),
         (0,0x3d7079,0xf1d5a6,0x794738,0x2f1c13,0x4e3427,'short',.579,.205),
         (2,0xc6893d,0x704433,0x5f6457,0x28201a,0x603318,'curly',.535,.16)
     ][index]
-    o=Outfit(PLAYERS[index],a,skin=skin,dye=dye,band=trim,lining=lining,
+    name=PLAYERS[index]
+    if kit:
+        name,dye,trim,hair=kit
+    o=Outfit(name,a,skin=skin,dye=dye,band=trim,lining=lining,
              hair=hair,eyes=eyes,leather=(0x573428,0x543527,0x67432f)[index])
     # Ear, temple, brow and hair scales follow the head rather than the
     # overall stature. The child landmark set has wider eyes and cranium.

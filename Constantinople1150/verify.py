@@ -49,18 +49,28 @@ def check_sources():
             compile(script.read_text('utf-8-sig'),str(script),'exec')
 
 def check_scene():
+    sys.path.insert(0,str(district/'Tools'))
+    from mesh_record import matches_piece
     folder=art/'Scene'
     scene=read(folder/'world.json')
     materials=scene['materials']
     for key,record in scene['meshes'].items():
         item=folder/(key+'.regia')
         check(item.is_file(),item)
+        if item.is_file():
+            fields=dict(record)
+            signature=fields.pop('hash')
+            check(matches_piece(key,fields,item.read_bytes(),signature),key+' stale mesh or collision data')
         for finish in record['materials']:
             check(not materials[finish].get('person'),key+' uses a skeletal-only material '+finish)
     for name,mat in materials.items():
-        for field in ('colorMap','normalMap','armMap','mosaic'):
+        for field in ('colorMap','normalMap','armMap','mosaic','growth'):
             if field in mat:
                 check((art/'Textures'/(mat[field]+'.png')).is_file(),name+' '+mat[field])
+        if mat.get('patina'):
+            check((art/'Textures'/'MossFace_N.png').is_file(),name+' moss relief')
+        for field,stem in mat.get('marine',{}).items():
+            check((art/'Textures'/(stem+'.png')).is_file(),name+' '+field)
     for row in scene['actors']:
         check(row[0] in scene['meshes'],row[0])
     people=scene['people']
@@ -72,7 +82,8 @@ def check_scene():
         check(token==115078 and count==len(people) and 0<first<count,'Resident clip count')
         households=[p['household'] for p in scene['parcels'] if p.get('household')]
         members=sum(len(q['members']) for q in households)
-        check(members==count-first and len(households)==15,'Roster and street plan disagree')
+        check(members==count-first and sum(h['profile']=='SouthLane' for h in households)==15,
+              'Roster and street plan disagree')
         for number,entry in enumerate(people):
             bones,stride=struct.unpack('<if',inp.read(8))
             check(bones==entry['bones'] and stride>0,entry['key']+' skeleton')
@@ -82,33 +93,47 @@ def check_scene():
                 inp.seek(28*keys*bones,1)
         check(inp.tell()==(folder/scene['motions']).stat().st_size,'Motion stream length')
     with (folder/'Visits.regiapath').open('rb') as inp:
-        check(struct.unpack('<2i',inp.read(8))==(115080,scene['population']),'Visit header')
+        token,count=struct.unpack('<2i',inp.read(8))
+        check(token in (115080,115081) and count==scene['population'],'Visit header')
     shop=scene['wares']
     check(len(shop['types'])==29 and len(shop['places'])>0,'Empty inventory')
     check(len({p['id'] for p in shop['places']})==len(shop['places']),'Repeated object id')
     for key,item in shop['types'].items():
         check(scene['meshes'][item['mesh']].get('convex'),key+' missing collision')
-    for cue in ['ClayBreak']+sorted({'Tap_'+item['sound'] for item in shop['types'].values()}):
-        check((art/'Sound'/(cue+'.wav')).is_file(),cue+' missing impact sound')
+    for cue in ['ClayBreak','WaterEntry','Discovery']+sorted({'Tap_'+item['sound'] for item in shop['types'].values()}):
+        check((art/'Sound'/(cue+'.wav')).is_file(),cue+' missing sound')
     for surface in ('Road','StepStone','WoodStep','Nave'):
         for variant in range(8):
             name=f'{surface}{variant}.wav'
             check((art/'Sound'/name).is_file(),name)
-    check(sum(a[-1]=='Interpretation' for a in scene['actors'])==18,'Guide stand count')
+    signs=sum(row.startswith('{') for row in (art.parent/'Source'/'Regia'/'GuideSites.inl').read_text('utf8').splitlines())
+    check(signs>=20 and sum(a[-1]=='Interpretation' for a in scene['actors'])==signs,'Guide stand count')
     check(sum(a[0].startswith('StoaSupport') for a in scene['actors'])==32,'Exposed portico supports')
     check(sum(a[-1]=='ShadeCloth' for a in scene['actors'])==12,'Awning count')
     check(sum(a[-1]=='LiveHearth' for a in scene['actors'])==1,'Oven flame')
-    # The optional portrait component hides a separate slot on the common
-    # rig. Its close-up uses exactly the same relief as the original seller.
+    # The optional portrait components hide the corresponding head slot.
+    # Every slot must match the relief and colour of its own actor.
     relief={k:q for k,q in scene['materials'].items() if q.get('relief')}
     heads={k:q for k,q in relief.items() if k.startswith('PortraitHead_')}
     expected={f'Portrait{i}_Near' for i in (0,2,4,6)}|{'Portrait0_Merchant_Near'}
-    check(relief.keys()-heads.keys()==expected,'Face charts')
-    check(set(heads)=={'PortraitHead_Portrait0_Merchant_Near'} and
-          all(relief.get(k.removeprefix('PortraitHead_'))==v for k,v in heads.items()),'Separate seller head material')
+    street={f'Portrait{i}_Street_Near' for i in range(8)}
+    check(relief.keys()-heads.keys()==expected|street,'Face charts')
+    check(all(relief.get(k,{}).get('streetRelief')=='StreetExpression01'
+              for k in street),'Street expression atlas')
+    slots={'BreadSeller':'Portrait0_Merchant_Near','Clerk':'Portrait0_Street_Near'}
+    cast={v['key']:set(v['materials']) for v in scene['people']}
+    check(set(heads)=={'PortraitHead_'+m for m in slots.values()} and
+          all({m,'PortraitHead_'+m}<=cast.get(actor,set()) and
+              relief[m]==heads['PortraitHead_'+m] for actor,m in slots.items()),
+          'Fitted seller and clerk head materials')
+    check(street<=set().union(*cast.values()),'Street portrait coverage')
+    check(all(k.endswith('_Street_Near') for k,q in materials.items() if q.get('streetRelief')),
+          'Street expression atlas on a dedicated task')
+    for suffix in ('M','N'):
+        check((art/'Textures'/('StreetExpression01_'+suffix+'.png')).is_file(),'Street expression '+suffix)
     for surface in ('Visage_N','Visage_M','Expression_N','Expression_M','MeseDrainage03','Fine_Marble_N','Fine_Grain_N','Fine_Mask','Mottling'):
         check((art/'Textures'/(surface+'.png')).is_file(),surface)
-    for page in ('Actions','KeysEN','KeysPT','SourcesEN','SourcesPT','PlanEN','PlanPT','Neighbourhood','AreaShade','ReadEN','ReadPT','PlaceEN','PlacePT'):
+    for page in ('Actions','KeysEN','KeysPT','SourcesEN','SourcesPT','GalataEN','GalataPT','PlanEN','PlanPT','Neighbourhood','AreaShade','ReadEN','ReadPT','PlaceEN','PlacePT'):
         check((art/'Guide'/(page+'.png')).is_file(),page)
     for key in ('Bread','BreadWalk','BreadTrade','Shoulder','BakeryFilm','Landmarks','Circuit','LightDesk','LightSweep','Plaques','PlaqueText','Minimap','MarketLight','StoneLight','Lantern','Sightline','Portrayal','WalkFilm','Witnesses','Smalt','AvatarRun','Flight','PorticoVault','CloakLight','RelicStudy','RenewalFlight','PorchFlight','PorchChecks','PierVaults','HallVaults','LimeFlight','CrownFlight','WellWalk','WellLane','WalkHouses','LaneWatch','Virgin','StudyLens'):
         path=district/'Saved'/'DistrictReview'/(key+'.json')
@@ -123,7 +148,7 @@ def check_scene():
     take=read(plan/'WalkFilm.json')['stops']
     check(take[0][7] and not any(q[7] or q[8]!=take[0][8] for q in take[1:]),'Cut in walk')
     for route in ('Plaques','PlaqueText'):
-        check(len(read(plan/(route+'.json'))['stops'])==18,route+' count')
+        check(len(read(plan/(route+'.json'))['stops'])==signs,route+' count')
     print(len(scene['meshes']),'models,',len(scene['actors']),'placements,',scene['population'],'residents.')
 if __name__=='__main__':
     check_sources()

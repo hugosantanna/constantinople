@@ -102,11 +102,14 @@ def origin(row):
     return Frame(None,*row['origin'])
 
 def lane_points(c,rows):
+    from headland_plan import WELL as north_well
     street=streetFrame(None)
-    well=pt(street,(-57.944,28.893))
+    upper=rows[0]['section']=='UpperWard'
+    well=north_well if upper else pt(street,(-57.944,28.893))
     entries=list(inhabitants(rows))
     doors={h['key']:pt(origin(row),h['at']['door']) for row,h,_,_ in entries}
-    positions=list(doors.values())+[pt(street,(-54.,3.8)),well]
+    market=(81.09,-160.) if upper else pt(street,(-54.,3.8))
+    positions=list(doors.values())+[market,well]
     nav=Routes(c,positions)
     assigned=[]
     details=[]
@@ -136,13 +139,16 @@ def lane_points(c,rows):
         if nav.free(call,call)<.31:call=target
         a=(number*2.4+1.76)%(2.*pi)
         water=tuple(well+np.array([math.cos(a),math.sin(a)])*1.677)
-        if nav.free(water,water)<.37:water=pt(street,(-56.3,28.67))
-        mx=rng.choice([-58.2,-53.78,-50.81,-48.52,-61.437,-55.118])
-        stall=pt(street,(mx,4.26))
-        if nav.free(stall,stall)<.36:stall=pt(street,(mx,3.057))
+        if nav.free(water,water)<.37:water=(62.21,-161.) if upper else pt(street,(-56.3,28.67))
+        if upper:
+            stall=(81.11,rng.choice([-156.47,-157.21,-158.32,-161.43,-162.58,-163.42]))
+        else:
+            mx=rng.choice([-58.2,-53.78,-50.81,-48.52,-61.437,-55.118])
+            stall=pt(street,(mx,4.26))
+            if nav.free(stall,stall)<.36:stall=pt(street,(mx,3.057))
         site={'home':(home,f.a+90,HOME),'work':(own,face,WORK),
               'well':(water,facing(water,well),WELL),
-              'market':(stall,street.a+88,MARKET),
+              'market':(stall,0. if upper else street.a+88,MARKET),
               'call':(call,origin(partner).a-90,CALL)}
         if 'yard' in h['at']:
             site['yard']=(aim('yard'),facing(aim('yard'),pt(f,h['yardCenter'])),YARD)
@@ -213,6 +219,7 @@ def lane_points(c,rows):
             j+=max(1,math.ceil(dist(xy,route[(i+1)%len(route)])/.826))
         starts=tasks.get(0)
         details.append(dict(house=h['key'],id=member['id'],name=member['name'],role=member['role'],
+                 district=row['section'],datum=0. if row['section']=='SouthLane' else float(f.z),
                  pace=member['pace'],scale=member['scale'],rhythm=member['rhythm'],
                  initial=(starts[1] if starts else None),delay=route[0][2]*rng.uniform(.42,.98),
                  schedule=refined,course=route,count=j,peer=k,seed=member['seed']))
@@ -221,7 +228,13 @@ def lane_points(c,rows):
     return details
 
 def populate(c,rows,first):
-    people=lane_points(c,rows)
+    # Keep markets, calls and wells local. The cast is still keyed by
+    # household address in inhabitants(), independent of the route graphs.
+    groups={}
+    for row in rows:
+        if row.get('household'):groups.setdefault(row['section'],[]).append(row)
+    records={r['id']:r for group in groups.values() for r in lane_points(c,group)}
+    people=[records[m['id']] for _,_,_,m in inhabitants(rows)]
     for i,r in enumerate(people):
         c.pathway(r['id'],first+i,r['course'],facing=r['initial'],day=False,delay=r['delay'],scale=r['scale'],pace=r['pace'])
         info=c.records[-1]
@@ -232,26 +245,34 @@ def populate(c,rows,first):
     return len(people)
 
 def local_ground(records):
-    """One compressed walking survey shared by the occupied lane. Row-major
-    cells store floor levels in 5 mm steps, with 0 reserved for obstructions.
-    Include a generous turn at every route boundary. The reach mask already
-    includes a swept body radius from bounds.topology. Fitted to one storey."""
+    """One surveyed floor per group of homes, with 5 mm cells in height.
+    Encode only local traffic, so a far-away district doesn't make the city
+    between them part of the passing graph. Zero marks an obstruction."""
     from struct import pack
-    paths=np.array([q[:2] for _,r in records for q in r['course']])
+    groups={}
+    for _,r in records:
+        groups.setdefault((r['district'],r['datum']),[]).extend(q[:2] for q in r['course'])
+    if not 1<=len(groups)<=64:raise ValueError('Invalid floor count')
+    data=bytearray(pack('<i',len(groups)))
     with np.load(OUT/'MapAll.npz') as m:
         zero=np.array([m['x'],m['y']])
         step=float(m['unit'])
-        size=np.array(m['z'].shape[::-1])
+        field,reach=m['z'],m['reach']
+    size=np.array(field.shape[::-1])
+    for (district,datum),points in sorted(groups.items()):
+        paths=np.array(points)
         lo=np.floor((paths.min(0)-5.4-zero)/step).astype(int).clip(0)
         hi=np.minimum(size,np.ceil((paths.max(0)+5.4-zero)/step).astype(int))
         region=np.s_[lo[1]:hi[1],lo[0]:hi[0]]
-        valid=m['reach'][region]
-        z=m['z'][region]
-    value=np.rint((np.where(valid,z,0.)-.004)*200.+152)
-    if value[valid].min()<1 or value[valid].max()>255:raise ValueError('Ground outside encodable height')
-    code=np.where(valid,value,0.).astype('u1')
-    assert code.size<4_000_000
-    return pack('<2i3f',*code.shape[::-1],*((zero+lo*step)*100.),step*100.)+code.tobytes()
+        valid=reach[region]
+        z=field[region]-datum
+        value=np.rint((np.where(valid,z,0.)-.004)*200.+152)
+        if not valid.any() or value[valid].min()<1 or value[valid].max()>255:
+            raise ValueError(('Ground outside encodable height',district))
+        code=np.where(valid,value,0.).astype('u1')
+        if code.size>=4_000_000:raise ValueError(('Walking grid too large',district))
+        data+=pack('<f2i3f',datum*100.,*code.shape[::-1],*((zero+lo*step)*100.),step*100.)+code.tobytes()
+    return data
 
 def timetable(records):
     from struct import pack

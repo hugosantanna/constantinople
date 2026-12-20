@@ -12,6 +12,11 @@ DIR=OUT/'Joins'
 INPUT=DIR/'Raw'
 MATCH=np.dtype([('a','i4'),('u','i4'),('b','i4'),('v','i4'),('area','f8')])
 CUT=np.dtype([('id','i4'),('pad','i4'),('xy','f8',(3,2))])
+def source_mesh(name):
+    """Return the original key for a numbered per-placement cut."""
+    root, _, number = name.rpartition('_Join')
+    return root if root and number.isdecimal() else name
+
 def tools():
     DIR.mkdir(parents=True,exist_ok=True)
     INPUT.mkdir(exist_ok=True)
@@ -57,7 +62,7 @@ def restore_raw(name,sig,info):
     stamps=json.loads(audit.read_text('utf8'))
     if stamps['raw']!=sig or digest(raw_bytes(name))!=stamps['output']:return False
     data=path.read_bytes()
-    if digest(json.dumps(info,sort_keys=True).encode()+data)!=sig:return False
+    if not matches_piece(name,info,data,sig):return False
     writebytes(DATA/(name+'.regia'),data)
     return True
 
@@ -202,7 +207,9 @@ def trim(meta,v,f,removals,exe):
         faces[-len(new):,:3]=offset+inv.reshape(-1,3)
     assert faces[:,:3].min()>=0 and faces[:,:3].max()<len(points)
     blob=struct.pack('<4i',115023,len(points),len(faces),len(meta['materials']))+points.tobytes()+faces.tobytes()
-    key=dict(meta,triangles=len(faces))
+    # Each variant can be assigned a separate finish after the join pass.
+    # Sharing this list silently invalidated the other placements' hashes.
+    key=dict(meta,materials=list(meta['materials']),triangles=len(faces))
     del key['hash']
     key['hash']=digest(json.dumps(key,sort_keys=True).encode()+blob)
     return blob,key

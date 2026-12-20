@@ -1,3 +1,14 @@
+# Run the three direct starts through the same paths as the desktop shortcuts.
+function Get-DistrictEntryOptions {
+    param([string]$Route)
+    switch ($Route) {
+        'Racecourse' { '-Hippodrome' }
+        'GroveLoop' { '-ManganaPier' }
+        'GroveDusk' { '-GroveNight' }
+        'CryptWalk' { '-ManganaGrove' }
+    }
+}
+
 # The read-only preview runs with its own content, binaries and project file.
 # Treat it as a game for GPU scheduling. Any other editor keeps its lock.
 function Get-DistrictEditorState {

@@ -4,6 +4,8 @@ The walking district uses original procedural architecture, animation, clothing,
 
 ## Architecture and surfaces
 
+- The [First Hill metalwork](Docs/FirstHillRelief.md) includes eight engraved channels redrawn from W. R. Lethaby and Harold Swainson, [The Church of Sancta Sophia, Constantinople (1894), fig. 69](https://www.gutenberg.org/files/66302/66302-h/images/p271.png), public domain. The bronze castings, silver fill, wear and surface maps are built by the project.
+
 - [South aisle](SouthAisleBay/Source/), [aisle end vaults](AisleVaults/Source/), [nave arcade](NaveArcade/Source/), [suspended lights](Furnishings/Lighting/Source/) and the [stone library](Library/) contain editable construction scripts. The district uses the pinned [exports](District/Art/Shared/) so these studies can develop independently. The central aisle export is from an earlier pass of the bay. The four end compartments share one original vault by reflection and rotation. The transverse returns and decorative scheme use analogy. [Additional stones](Library/marbles2.py) generate the cool grey marble, purple-veined marble and porphyry surfaces.
 - [Poly Haven](https://polyhaven.com/license) provided CC0 texture scans and vegetation models. Read the source.json files under [PublicDomain](District/Art/PublicDomain/) for the individual artist, asset, scale and license records. The four mosaic references in Apse, Imperial, RoyalLunette and Vestibule have their own photographer and rights records.
 - The [Chalkites](District/Art/Original/Chalkites.png?raw=true) above the Chalke gate is an interpretation of a possible subject and setting.
@@ -25,6 +27,8 @@ The walking district uses original procedural architecture, animation, clothing,
 
 ## Residents, audio and type
 
+- The [Mangana grove and public square](Docs/ManganaGrove.md) use original meshes, costumes, motions and procedural materials. [Grove effects](District/Tools/grove_sound.py) synthesize the door latch, footsteps, practice swords, breeze and vault ambience.
+- The two fictional speakers have [original English and Brazilian Portuguese dialogue](District/Tools/agora_voice.py). The 52 development clips were synthesized locally with [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) and [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx), using bm_george, bm_fable, pm_santa and pm_alex. The recipe verifies the model and voice file digests. The build carries the mixed speech and animation timings. Voice models, inference software and comparison imagery stay outside the package.
 - [MakeHuman / MPFB](District/Art/PublicDomain/Body/source.json) core geometry, rig, weights and targets, and [skin texture sources](District/Art/PublicDomain/Body/Portraits.json) are CC0 assets. The accompanying [license text](District/Art/PublicDomain/Body/LICENSE.md) distinguishes the data from the upstream software. The walkers use new garments and poses.
 - The [Freesound list](District/Art/Reference/Sound/manifest.txt) identifies CC0 recordings, authors and original pages. The audio tools mix and filter these and generate additional sounds for the district. Bakery sounds are synthesized.
 - The guide uses Source Sans 3 and Cormorant Garamond. Each family includes its [SIL Open Font License and original hashes](District/Art/Reference/Fonts/).

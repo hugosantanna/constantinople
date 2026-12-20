@@ -20,6 +20,8 @@ try {
     Invoke-SourceStep 'City/Source/relief.py'
     & ./District/Tools/Run.ps1 Bake -RefreshResidents
     Invoke-SourceStep 'District/Tools/groundcheck.py'
+    Invoke-SourceStep 'District/Tools/grove_check.py'
+    Invoke-SourceStep 'District/Tools/grove_crypt_check.py' -Arguments @('--patrols')
     Invoke-SourceStep 'District/Tools/gripcheck.py'
     Invoke-SourceStep 'District/Tools/sherdcheck.py'
     Invoke-SourceStep 'District/Tools/inlaycheck.py'
@@ -30,6 +32,9 @@ try {
     Invoke-SourceStep 'District/Tools/lightpaths.py'
     Invoke-SourceStep 'District/Tools/laneaudit.py'
     Invoke-SourceStep 'District/Tools/renewalcheck.py'
+    Invoke-SourceStep 'District/Tools/piercheck.py'
+    Invoke-SourceStep 'District/Tools/palacewalk.py'
+    Invoke-SourceStep 'District/Tools/galatacheck.py'
     Invoke-SourceStep 'District/Tools/postcheck.py' -Arguments @('--strict')
     if ($CheckCloth) { Invoke-SourceStep 'District/Tools/woolcheck.py' }
     Invoke-SourceStep 'verify.py' -Arguments @('--scene')

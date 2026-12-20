@@ -1,0 +1,103 @@
+# Working on Regia’s interface
+
+[Regia](../District/Regia.uproject) draws the interface through Unreal’s `AHUD` and `UCanvas`. Start with the player action and find the code that owns it. [Design](Design.md) gives the visual rules and reference dimensions. [Chronicle](../Chronicle/) is a separate Three.js prototype. Its browser interface, dependencies and saves stay in that project.
+
+## Find the owner
+
+Read [DistrictMode.cpp](../District/Source/Regia/DistrictMode.cpp) in two places. The mode routes input during the tick. `ADistrictHUD::DrawHUD` chooses what the player sees. A panel can suppress movement and consume a key without pausing the world.
+
+1. Pause handles input early unless a street conversation owns it. An open pause view or conversation draws exclusively.
+2. [ChapterRun](../District/Source/Regia/ChapterRun.cpp) can claim the frame for the book, local map or encounter. A street notice can draw and still let the rest of the street HUD run. During a fight it draws the Yard HUD first, then the chapter overlay. During exploration it can draw a marker without the street card.
+3. The open bakery journal takes priority over the Yard. During arrival, the register replaces the ordinary Yard view. The [Yard draw routine](../District/Source/Regia/Yard.cpp) chooses the collection, combat study, equipment menu or fight display.
+4. The remaining street branch checks inspection and clean-view flags, then the light study, flight indicators and illustrated guide. Street tracking also checks for open guides, trade, reading, flight, hidden signs and arrival fade. Preserve those guards when adding an overlay.
+
+### Trace a menu from the controller to the picture
+
+Use the shot names with `python -B atlas.py plan --shot TestPause` or select a screen ID in [Screens](Screens). A staged shot can set a profile, opponent or starting distance before the first frame. Read its setup when reproducing a picture by hand.
+
+| Start here | Follow the action | Review the result |
+| --- | --- | --- |
+| Esc or Menu from the street | [PauseMenu](../District/Source/Regia/PauseMenu.cpp) handles focus, Back, preview and confirmation. | [PauseDraw](../District/Source/Regia/PauseDraw.cpp) · `TestPause` and `TestWarnings`. Back from a child should restore the parent selection. |
+| Replay the voyage with `-Arrival` | [Arrival](../District/Source/Regia/Arrival.cpp) distinguishes retaining a traveller with K or gamepad Y from accepting a calling. Use a disposable returning profile. | [ArrivalDraw](../District/Source/Regia/ArrivalDraw.cpp) · `TestReturning`. Check the retained equipment and the highlighted calling separately. |
+| B or L3 on the street, then a tab | [YardMenu](../District/Source/Regia/YardMenu.cpp) owns navigation, selection, preview and activation. [YardKit](../District/Source/Regia/YardKit.cpp) supplies items and spells. [YardTrees](../District/Source/Regia/YardTrees.cpp) supplies builds and talents. | [YardMenuDraw](../District/Source/Regia/YardMenuDraw.cpp) · `TestLoadout` and `TestPad`. Check the current and proposed gear before applying either. |
+| F8 from equipment | [YardShowcase](../District/Source/Regia/YardShowcase.cpp) routes rotation and skips unearned reward pieces when browsing normally. `-YardGallery` enables the full list. | [YardCollectionDraw](../District/Source/Regia/YardCollectionDraw.cpp) · `TestCollection` for input, `Collection` for the full sequence. |
+| Gallery angles | [pieces.py](pieces.py) reads the native order, bilingual names and slots. Keep the item key stable in [collection.json](Screens/collection.json). | [rehearsal.py](rehearsal.py) checks each item key, sequence and positive triangle count before pairing frames 0, 6, 12 and 18 of its 24-frame turn. |
+| Training tab, then F or gamepad Y | [YardBattle](../District/Source/Regia/YardBattle.cpp) handles the bout. [YardHunt](../District/Source/Regia/YardHunt.cpp) defines quarry. In Duel, the right-hand Trainer arrows pick the opponent. The build list changes the player. | [YardHUD](../District/Source/Regia/YardHUD.cpp) · `Duel` and `TestHunt`. Check the countdown, status and result with both names visible. |
+| F7 during a bout | [YardStudioControl](../District/Source/Regia/YardStudioControl.cpp) handles the study. F7 again returns to the paused bout. | [YardStudioDraw](../District/Source/Regia/YardStudioDraw.cpp) · `TestBench`. Check both the study and the narrower pause display. |
+| Street conversation, J or Tab | [StreetTalk](../District/Source/Regia/StreetTalk.cpp) handles conversation. [YardJournal](../District/Source/Regia/YardJournal.cpp) owns the bakery note. [ChapterRun](../District/Source/Regia/ChapterRun.cpp) routes the chapter book. | [StreetTalkDraw](../District/Source/Regia/StreetTalkDraw.cpp), [YardJournalDraw](../District/Source/Regia/YardJournalDraw.cpp), [ChapterLedger](../District/Source/Regia/ChapterLedger.cpp) · `TestCampaign` and `TestArchive`. |
+| M or View | [Guide](../District/Source/Regia/Guide.cpp) handles street travel. G or clicking the inset opens the [Galata](../District/Source/Regia/Galata.cpp) survey and keeps the visitor parked. Inside the chapter, [ChapterRun](../District/Source/Regia/ChapterRun.cpp) routes the local map. | [StoryGuide](../District/Source/Regia/StoryGuide.cpp) and [ChapterMap](../District/Source/Regia/ChapterMap.cpp) · `TestInterface` and `TestChapter`. Check street, combat and optional crypt goals independently. |
+
+**Keep key meanings local.** Keys 1–4 select Yard tabs. In the spellbook click a numbered slot or use Left or Right from the spell list, then apply with E or gamepad X. In a fight 1–3 cast spells and 4–6 use draughts. On the street map destination indices 0–10 use 1–9, 0 and B in order. On a clear street B opens the Yard. On the crypt map T or gamepad X changes tracking during steps 3 and 5 while the side quest is unfinished and combat is inactive.
+
+**Scope an alternative design.** Use a separate style ID under [Variants](Variants). Follow [InterfaceStyle](../District/Source/Regia/InterfaceStyle.cpp) into [FPaint](../District/Source/Regia/YardMenuPaint.h) to see which roles a panel reads. Fixed pigments, printed pages and direct Canvas drawing need their own owners. A layout change needs matching hit regions and a rebuilt package. Compare the same state, language and viewport before attributing a difference to a style.
+
+### Change a printed page
+
+| Edit | Regenerate or inspect |
+| --- | --- |
+| [guide.py](../District/Tools/guide.py) supplies plan, destination order, keys, sources, walk introduction, settings, messages and action strips. | `District/Art/Guide/*.png`, [Destinations.inl](../District/Source/Regia/Destinations.inl) and [MapProjection.inl](../District/Source/Regia/MapProjection.inl). The printed pin is a point of interest. The landing uses coordinates from a validated walk stop. |
+| [places.py](../District/Tools/places.py) supplies site and area names, bilingual readings and the neighbourhood crop. [galata_guide.py](../District/Tools/galata_guide.py) supplies the harbour inset and sheets. | [GuideSites.inl](../District/Source/Regia/GuideSites.inl), `Place*`, `Read*`, `Neighbourhood`, `AreaShade` and `Galata*`. Preserve the order of the titles and the three-column reading grid. |
+| In checkouts with Mangana, `Tools/grove_map.py` draws the lower floor and stair from the crypt geometry. | `guide.py` includes `Art/Guide/CryptPlan.png` and the projection in `MapProjection.inl`. Check the transition between the corner map and the floor plan. |
+| In First Hill checkouts, `Tools/campaign_guide.py` draws the five replacement sheets during `campaign.py`. | `Checks/Campaign/Guide` contains `FHPlanEN`, `FHPlanPT`, `FHNeighbourhood`, `FHPlaceEN` and `FHPlacePT`. Check `HillMap.inl` and `HillBounds.inl` against the overlay. |
+| [Guide.cpp](../District/Source/Regia/Guide.cpp) owns `EPage`, the parallel list in `BeginPlay`, UV selection, hit tests and travel. | Check each map’s 23 page loads in order (22 before Mangana). The atlas can show 28 sheets because First Hill replaces five. Any missing page makes `DrawGuide` return false and exposes the simpler Canvas fallback. The live quest marks are painted separately from the printed plan. |
+
+The Python canvas draws at 2× and downsamples with Lanczos. [Run.ps1](../District/Tools/Run.ps1) runs `world.py` then `guide.py` for Bake. The `--quick` option skips the full plans. Rebuild affected C++ targets after changing generated includes. [install.py](../District/Tools/install.py) imports the PNGs into `/Game/Guide` as sRGB, non-streaming UI textures without mipmaps. Reimport and cook for a package. Keep edits in the generators and refresh the [source manifest](../SourceFiles.json) for changed inputs.
+
+**Changing a destination** involves both the picture and the hit regions. For a world point in centimetres the current plan coordinate is `(1124, 723) + 1.463 × (X, Y) / 100`. Read the generated constants. Row centres are `329 + 49 × index`. Pointer input undoes the centred 2048 × 1152 transform. Check the list, 32-unit pin radius, 23-unit quest seal radius and Galata inset. Update the destination count, key arrays and both quest offsets together. Keep `Visit` and `FindLanding` in charge of occupied or blocked destinations.
+
+## Add a live panel
+
+[YardMenuPaint.h](../District/Source/Regia/YardMenuPaint.h) owns `RegiaYardUI::FPaint`. It converts design positions to screen pixels, batches translucent triangles on the white texture and queues text. Each `Flush()` submits geometry first and labels second, then clears both queues. Flush the lower panel before adding a modal shade that must cover its labels.
+
+The following fragment fits a caption into a centred 1240 × 900 frame. It assumes a draw function with `AHUD& Hud`, `UCanvas& C` and a localized `FString Caption`.
+
+```cpp
+using namespace RegiaYardUI;
+if (!GEngine || !GEngine->GetMediumFont() || !GWhiteTexture || C.SizeX < 2 || C.SizeY < 2) return;
+const float K = FMath::Min(C.SizeX / 1240.f, C.SizeY / 900.f);
+FPaint P(Hud, C, K, (C.SizeX - 1240*K)*.5f, (C.SizeY - 900*K)*.5f);
+P.UseGuideType();
+P.FineLines = true;
+P.Plate(400, 786, 440, 62, Brass, Ink);
+P.Mid(Caption, 620, 817, 23, Ivory, 400);
+P.Flush();
+```
+
+- **Draw and measure together.** `Pigment` converts sRGB hex to linear colour. `Fade` multiplies alpha. `FineLines` feathers rules across one physical pixel. `Label`, `Mid` and `End` anchor left, centre and right at the optical line centre. A maximum width scales the run uniformly. `Paragraph` wraps on whitespace and fits the remainder into the last row. Check that the final row stays legible.
+- **Reuse the layout for input.** In [PauseDraw](../District/Source/Regia/PauseDraw.cpp) and [ChapterLedger](../District/Source/Regia/ChapterLedger.cpp) the same layout constructs boxes for drawing and hit testing. Use `(pointer − origin) / K`, including both offsets. Recompute after resizing. [StreetTalkDraw](../District/Source/Regia/StreetTalkDraw.cpp) excludes the clipped corners. [ArrivalDraw](../District/Source/Regia/ArrivalDraw.cpp) instead records screen rectangles each frame. [YardMenu](../District/Source/Regia/YardMenu.cpp) scans hits in reverse so the topmost target wins.
+- **Return control deliberately.** See [PauseMenu](../District/Source/Regia/PauseMenu.cpp) for device switching, dragging, restoring the cursor, waiting for release and flushing pressed keys. A click that dismisses a panel must not also trigger a strike. Keep the previous focus when backing out of a child page.
+
+### Fonts and language
+
+[YardMenuType.h](../District/Source/Regia/YardMenuType.h) opens the original variable faces using named instance 4 in each file. [Regia.Build.cs](../District/Source/Regia/Regia.Build.cs) enables `REGIA_YARD_FONTS`, links SlateCore and stages the two upright files and their SIL Open Font License 1.1 notices as UFS.
+
+| Family under `District/Art/Reference/Fonts` | Files and rights |
+| --- | --- |
+| Cormorant Garamond, Cormorant Project Authors | `CormorantGaramond[wght].ttf` for SemiBold headings. The generator also has `CormorantGaramond-Italic[wght].ttf`. [Sources and hashes](../District/Art/Reference/Fonts/CormorantGaramond/Source.txt) · [License](../District/Art/Reference/Fonts/CormorantGaramond/OFL.txt) |
+| Source Sans 3, Adobe | `SourceSans3[wght].ttf` for Medium body text. [Sources and hashes](../District/Art/Reference/Fonts/SourceSans3/Source.txt) · [License](../District/Art/Reference/Fonts/SourceSans3/OFL.txt) |
+
+`UseGuideType()` opts in. For a logical size of at least 29 use a factor of 1.16, otherwise 0.92. Round `size × K × factor`, clamp to 10–96 and multiply by 0.75 for points at 96 dpi. Measure and draw with the same Slate face. Missing faces, an unsuitable runtime cache or `-YardSystemFont` leave the engine medium font active. Live [combat](../District/Source/Regia/YardHUD.cpp) uses the engine font and opts in for the curtain. [Flight](../District/Source/Regia/Flight.cpp) and the [light study](../District/Source/Regia/LightStudy.cpp) draw directly on Canvas.
+
+Keep English and Brazilian Portuguese beside each other in the owning generator or C++ composer. Bind actions to stable indices or IDs across languages. Recompose open text on P, preserve the topic and invalidate old hover coordinates. Follow [YardCollectionDraw](../District/Source/Regia/YardCollectionDraw.cpp) for decimal commas. Changing a baked label requires both language exports.
+
+## First Hill
+
+The First Hill map uses the same numbered destinations. The illustrated plates, extra letter pins and hit rectangles come from [campaign_guide.py](../District/Tools/campaign_guide.py). M followed by C goes to the court above the cistern. A click on the C pin or its matching button takes the same path as the controller’s left shoulder. E or A at the doorway requests the separate level. Backspace or B cancels loading. R or View inside leads back to the stairs. The street map, street bookmarks and journal stay on the surface. F10 hides the prompt.
+
+The [waterworks journey](journeys.json) follows `first-hill-reservoir` from the C pin through each winch and back to the street. [HillInterior](../District/Source/Regia/HillInterior.cpp) handles streaming and movement. Its [overlay](../District/Source/Regia/HillInteriorHUD.cpp) draws the independent bridge diamonds, controls and carving description. See [Basilica Cistern](../Docs/BasilicaCistern.md) for the physical inspection routes.
+
+H on First Hill uses [HillHelp.h](../District/Source/Regia/HillHelp.h) for street, flight and cistern controls. The full city keeps the printed Keys pages. F4 opens the same mosaic credits on both maps. Test the [gamepad sequence](Rehearsals/waterworks.json) against the packaged level with `python -B atlas.py capture --windows $windows --map first-hill --shot Steps-waterworks --variant regia --lang en pt-BR`. It opens the map with View, travels with LB, tests help and D-pad settings below ground, walks away from the stair and uses View to return. The rehearsal clock waits for the room to load and unload. Keep a physical controller check for comfort and focus.
+
+## Follow a change back to player data
+
+Full-city visitor records live under `FPaths::ProjectSavedDir() / HagiaSophia`. First Hill uses the sibling `FirstHill` directory. The inspection path for settings and saved views points to the capture directory. Keep related files on the same test profile.
+
+| Task | Path from input to state |
+| --- | --- |
+| Add a street reply | Pair each `EReply` with both strings in [StreetStories](../District/Source/Regia/StreetStories.cpp). [StreetTalk](../District/Source/Regia/StreetTalk.cpp) handles selection and returns listening, leave, journal or bread. The exchange is transient. Only the relevant evidence choices call journal methods. Bread goes through the existing [transaction](../District/Source/Regia/Bakehouse.cpp). |
+| Change a quest hint | [StoryGuide](../District/Source/Regia/StoryGuide.cpp) resolves one read-only goal from the journal, chapter and residents. `Stop` indexes the printed plan. `Spatial` enables a world target in centimetres. [StoryHUD](../District/Source/Regia/StoryHUD.cpp) checks screen space and visibility, including a second ray 53 cm below a person’s marker. [ChapterMap](../District/Source/Regia/ChapterMap.h) shares local targets with gameplay. Its [drawing](../District/Source/Regia/ChapterMap.cpp) uses fighter feet minus chapter centre, with +X right and +Y down. |
+| Change a choice | [Journal text](../District/Source/Regia/YardJournalText.cpp) presents [BlueKnot.json state](../District/Source/Regia/YardJournal.cpp). At stage 6 [ChapterState](../District/Source/Regia/ChapterState.cpp) carries the verdict into `ChapterOne.json` as `Path`. The later step 7 decision writes `Choice`. The three optional names use separate bits. Preserve read-only warnings and backup recovery. |
+| Preview a purchase | `FYardMenu::Project` grants ownership on a copy and tries the equipment through [the same rules](../District/Source/Regia/YardProfile.cpp). `FYard::Change` applies the real command and reports failure or saves when enabled through [YardSave](../District/Source/Regia/YardSave.cpp). A second click within 0.36 s can equip owned gear. Spending needs its own command. Keep inspection, [collection](../District/Source/Regia/YardShowcase.cpp) and [combat study](../District/Source/Regia/YardStudioDraw.cpp) separate from `BronzeYard.json` changes. |
+| Add a preference | Keep [FPreferences](../District/Source/Regia/DistrictMode.h), [Preferences.cpp](../District/Source/Regia/Preferences.cpp), the printed 11 × 7 grid of 184 × 56 cells and any shared pause controls aligned. `Settings.json` stores table indices plus mouse percent, inversion and language. A pause drag previews the value and commits on release. Preserve prior indices and load defaults. `View.json` stores the saved street view separately. |
+
+Use temporary profiles for [packaged checks](../Docs/BellBelow.md#testing-in-unreal). [Yard.ps1](../District/Tools/Yard.ps1) provides `TestMenu`, `TestPad`, `TestPause` and `TestCampaign` with `-Portuguese` and `-SystemFont` variants. [StreetTalkTest](../District/Source/Regia/StreetTalkTest.cpp) exercises replies at 1280 × 720, 900 × 1050 and 2560 × 1080. Check the rendered result at those shapes too, including pointer edges, a language switch, Back and reopening. Follow the [shared-header checks](../../AGENTS.md) when changing a C++ type.

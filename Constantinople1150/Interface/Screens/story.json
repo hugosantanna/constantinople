@@ -1,0 +1,834 @@
+[
+  {
+    "id": "arrival-voyage",
+    "title": "Mangana Quay",
+    "pt": "Cais de Mangana",
+    "purpose": "Introduce the city and offer a shortcut to the quay.",
+    "open": "Start a new game and stay aboard the skiff.",
+    "check": "The sail, city name and year clear the horizon and the skip key stays visible.",
+    "sources": [
+      "ArrivalDraw.cpp",
+      "Arrival.cpp",
+      "ArrivalVoyage.cpp"
+    ],
+    "shot": "Landfall",
+    "frame": 105
+  },
+  {
+    "id": "arrival-clerk",
+    "title": "The quay clerk",
+    "pt": "O escrivão do cais",
+    "purpose": "Ask the passenger to supply the missing name in the register.",
+    "open": "Press Space aboard the skiff or let it dock.",
+    "check": "The clerk’s face stays clear above the question and the gold answer button.",
+    "sources": [
+      "ArrivalDraw.cpp",
+      "Arrival.cpp",
+      "ArrivalScribe.cpp"
+    ],
+    "shot": "Landfall",
+    "frame": 580
+  },
+  {
+    "id": "arrival-calling",
+    "title": "Choose a calling",
+    "pt": "Escolher um ofício",
+    "purpose": "Compare six callings before committing to a starting kit.",
+    "open": "At the clerk press Enter, browse with Up or Down and turn with Left or Right.",
+    "check": "All six rows fit beside the figure, with four stats and three spell labels on the right.",
+    "sources": [
+      "ArrivalDraw.cpp",
+      "Arrival.cpp"
+    ],
+    "shot": "Landfall",
+    "frame": 840
+  },
+  {
+    "id": "arrival-remembered",
+    "title": "Back on the skiff",
+    "pt": "De volta ao barco",
+    "purpose": "Remind returning visitors that their existing equipment is safe while browsing.",
+    "open": "Replay the voyage with a saved character and press Space.",
+    "check": "The clerk addresses a returning visitor and the prompt waits for a reply.",
+    "sources": [
+      "ArrivalDraw.cpp",
+      "Arrival.cpp",
+      "ArrivalTest.cpp"
+    ],
+    "shot": "TestReturning",
+    "frame": 14
+  },
+  {
+    "id": "arrival-returning",
+    "title": "Keep gear or change calling",
+    "pt": "Manter o equipamento ou trocar de ofício",
+    "purpose": "Explain which parts of a returning passenger’s kit a new calling replaces.",
+    "open": "Replay with -Arrival on a saved profile, then press Space and Enter.",
+    "check": "The gear warning fits above the controls and K and Enter have distinct actions.",
+    "sources": [
+      "ArrivalDraw.cpp",
+      "Arrival.cpp",
+      "ArrivalTest.cpp"
+    ],
+    "shot": "TestReturning",
+    "frame": 138
+  },
+  {
+    "id": "arrival-keep-pad",
+    "title": "Keep equipment with a controller",
+    "pt": "Manter equipamento com o controle",
+    "purpose": "Make the distinction between previewing and changing character gear explicit.",
+    "open": "Start a replay, advance to the register and browse a different calling with the D-pad.",
+    "check": "Y offers to keep the current gear. A offers to change calling. The hint leaves the bottom edge clear.",
+    "sources": [
+      "ArrivalDraw.cpp",
+      "Arrival.cpp",
+      "ArrivalTest.cpp"
+    ],
+    "shot": "TestReturning",
+    "frame": 96
+  },
+  {
+    "id": "arrival-welcome",
+    "title": "Step ashore",
+    "pt": "Desembarcar",
+    "purpose": "Connect the chosen calling to the linen note and the first street shortcuts.",
+    "open": "Choose a calling with Up or Down and press Enter.",
+    "check": "The clerk’s reply, blue thread clue and J and B shortcuts clear the landing button.",
+    "sources": [
+      "ArrivalDraw.cpp",
+      "Arrival.cpp"
+    ],
+    "shot": "Landfall",
+    "frame": 1000
+  },
+  {
+    "id": "knot-new-objective",
+    "title": "The Blue Knot begins",
+    "pt": "O nó azul no cais",
+    "purpose": "Point the new arrival toward the witnesses before the journal opens.",
+    "open": "Press Enter to step ashore and wait for the view to settle.",
+    "check": "The new quest seal, M and J hints and distant bearing stay clear of the talk prompt.",
+    "sources": [
+      "StoryHUD.cpp",
+      "StoryGuide.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": "TestCampaign",
+    "frame": 301
+  },
+  {
+    "id": "knot-offer-marker",
+    "title": "An offer at the well",
+    "pt": "Uma proposta no poço",
+    "purpose": "Find a witness before reading the note or accepting the quest.",
+    "open": "From the street press M and 0, then approach Anna without opening J.",
+    "check": "The exclamation mark and distance float above the witness, clear of her face, the quest card and the talk prompt.",
+    "sources": [
+      "StoryGuide.cpp",
+      "StoryHUD.cpp",
+      "Passers.cpp",
+      "StreetTalk.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "campaign-prologue",
+    "title": "The Blue Knot in the campaign book",
+    "pt": "O nó azul no livro da campanha",
+    "purpose": "Show the five prologue steps and the reward that unlocks Chapter I.",
+    "open": "On foot before the bakery verdict, press Tab.",
+    "check": "The prologue is in focus and the five steps fit above the journal button.",
+    "sources": [
+      "ChapterLedger.cpp",
+      "ChapterStory.cpp",
+      "ChapterRun.cpp"
+    ],
+    "shot": "TestChapter",
+    "frame": 2
+  },
+  {
+    "id": "campaign-locked",
+    "title": "Chapter I prerequisite",
+    "pt": "Requisito do capítulo I",
+    "purpose": "Explain why the bakery verdict must come before the journey to the valley.",
+    "open": "Before the verdict press Tab, then Up twice to select Chapter I.",
+    "check": "The prerequisite and locked steps are clear and the action opens the prologue.",
+    "sources": [
+      "ChapterLedger.cpp",
+      "ChapterStory.cpp",
+      "ChapterRun.cpp"
+    ],
+    "shot": "TestChapter",
+    "frame": 4
+  },
+  {
+    "id": "knot-note",
+    "title": "A note without a name",
+    "pt": "Um bilhete sem nome",
+    "purpose": "Let the player read the linen note and accept the case.",
+    "open": "Press J after landing and before talking at the well.",
+    "check": "The player’s remark sits between the linen clue and the objective above one answer.",
+    "sources": [
+      "YardJournalDraw.cpp",
+      "YardJournalText.cpp",
+      "YardJournal.cpp"
+    ],
+    "shot": "TestCampaign",
+    "frame": 307
+  },
+  {
+    "id": "knot-evidence",
+    "title": "The price of blue",
+    "pt": "O preço do azul",
+    "purpose": "Keep the witness instructions and current step together as evidence accumulates.",
+    "open": "Open J and press Enter to follow the thread.",
+    "check": "The first mark lights up and the travel hint fits below the quotation and objective.",
+    "sources": [
+      "YardJournalDraw.cpp",
+      "YardJournalText.cpp",
+      "YardJournal.cpp"
+    ],
+    "shot": "TestCampaign",
+    "frame": 315
+  },
+  {
+    "id": "knot-map",
+    "title": "The trail to the well",
+    "pt": "O caminho até o poço",
+    "purpose": "Connect the active objective to its destination on the illustrated map.",
+    "open": "Accept the note, close J and press M before travelling.",
+    "check": "The same seal marks the well row and pin, and the quest card leaves the player arrow clear.",
+    "sources": [
+      "Guide.cpp",
+      "StoryGuide.cpp",
+      "StoryHUD.cpp"
+    ],
+    "shot": "TestCampaign",
+    "frame": 329
+  },
+  {
+    "id": "knot-witness",
+    "title": "A witness at the well",
+    "pt": "Uma testemunha no poço",
+    "purpose": "Let Anna or Leontios distinguish a question about the thread from a personal one.",
+    "open": "After accepting the note, press M then 0, turn left and press E by the witness.",
+    "check": "The quest emblem, speaker and four numbered replies fit without covering the witness’s face.",
+    "sources": [
+      "StreetTalkDraw.cpp",
+      "StreetStories.cpp",
+      "StreetTalk.cpp"
+    ],
+    "shot": "TestCampaign",
+    "frame": 393
+  },
+  {
+    "id": "knot-witness-reply",
+    "title": "The second knot",
+    "pt": "O segundo nó",
+    "purpose": "Send the player to the bakery after the witness examines the thread.",
+    "open": "At the well, show the thread with 1 after accepting the note.",
+    "check": "The shorter reply list fits under the bakery clue and the first answer lets the player leave.",
+    "sources": [
+      "StreetTalkDraw.cpp",
+      "StreetStories.cpp",
+      "StreetTalk.cpp"
+    ],
+    "shot": "TestCampaign",
+    "frame": 411
+  },
+  {
+    "id": "knot-bakery",
+    "title": "The seller’s account",
+    "pt": "O relato do vendedor",
+    "purpose": "Offer a loaf for one coin alongside questions about the missing sack.",
+    "open": "After showing the thread, press M then 3, cross the middle arch, turn left and press E.",
+    "check": "The price is legible on the first reply and both questions and the exit stay distinct.",
+    "sources": [
+      "StreetTalkDraw.cpp",
+      "StreetStories.cpp",
+      "StreetTalk.cpp"
+    ],
+    "shot": "TestCampaign",
+    "frame": 558
+  },
+  {
+    "id": "knot-training",
+    "title": "Leon’s challenge",
+    "pt": "O desafio de Leão",
+    "purpose": "Direct the player to a duel or five successful defences in the Bronze Yard.",
+    "open": "Buy the loaf with 1, then press F while examining it and finish the meal.",
+    "check": "The defence requirement wraps above the training keys with no travel pin.",
+    "sources": [
+      "StoryHUD.cpp",
+      "StoryGuide.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": "TestCampaign",
+    "frame": 1030
+  },
+  {
+    "id": "knot-return",
+    "title": "Return with Leon’s seal",
+    "pt": "Volta com o selo de Leão",
+    "purpose": "Send the player back to the well with the evidence earned in training.",
+    "open": "Win the duel or drill, then press B to leave the yard.",
+    "check": "The return label and question mark stand out beside the route back to the well.",
+    "sources": [
+      "StoryHUD.cpp",
+      "StoryGuide.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": "TestCampaign",
+    "frame": 1612
+  },
+  {
+    "id": "knot-return-marker",
+    "title": "Bring back the seal",
+    "pt": "Devolva o selo",
+    "purpose": "Identify the witness who can conclude the investigation.",
+    "open": "After Leon’s trial, use M and 0 to visit the well. Approach the witness before pressing E.",
+    "check": "The question mark matches the return card and stays above the speaker while the talk prompt identifies them.",
+    "sources": [
+      "StoryGuide.cpp",
+      "StoryHUD.cpp",
+      "Passers.cpp",
+      "StreetTalk.cpp"
+    ],
+    "shot": "TestCampaign",
+    "frame": 1640
+  },
+  {
+    "id": "knot-seal-witness",
+    "title": "Who ate the bread?",
+    "pt": "Quem comeu o pão?",
+    "purpose": "Offer to review both accounts after the witness sees Leon’s seal.",
+    "open": "Return with M then 0, face the witness, press E and choose 1.",
+    "check": "The testimony and review action fit with the follow-up question and exit.",
+    "sources": [
+      "StreetTalkDraw.cpp",
+      "StreetStories.cpp",
+      "StreetTalk.cpp"
+    ],
+    "shot": "TestCampaign",
+    "frame": 1660
+  },
+  {
+    "id": "knot-verdict",
+    "title": "Whose name goes down?",
+    "pt": "Qual nome fica no livro?",
+    "purpose": "Compare Leon’s personal cost with Anna’s collection and the two seal rewards.",
+    "open": "After showing Leon’s seal, leave with Esc and open J.",
+    "check": "Each seal sits beside its own effect and only the selected verdict has a lit border.",
+    "sources": [
+      "YardJournalDraw.cpp",
+      "YardJournalText.cpp",
+      "YardJournal.cpp"
+    ],
+    "shot": "TestCampaign",
+    "frame": 1689
+  },
+  {
+    "id": "knot-confirm",
+    "title": "Seal the verdict",
+    "pt": "Confirmar a decisão",
+    "purpose": "Give the player a chance to reconsider before closing the bakery case.",
+    "open": "In the verdict use Left or Right and press Enter once.",
+    "check": "The selected card stays lit while the footer changes to cancel and seal the choice.",
+    "sources": [
+      "YardJournalDraw.cpp",
+      "YardJournalText.cpp",
+      "YardJournal.cpp"
+    ],
+    "shot": "TestCampaign",
+    "frame": 1695
+  },
+  {
+    "id": "knot-outcome",
+    "title": "The bakery verdict",
+    "pt": "O desfecho da padaria",
+    "purpose": "Record the settlement and explain where to equip the earned seal.",
+    "open": "After previewing a verdict, press Enter again.",
+    "check": "The five steps are checked and the seal on the cover matches the stated reward.",
+    "sources": [
+      "YardJournalDraw.cpp",
+      "YardJournalText.cpp",
+      "YardJournal.cpp"
+    ],
+    "shot": "TestCampaign",
+    "frame": 1702
+  },
+  {
+    "id": "campaign-unlocked",
+    "title": "Bells in the Upper Lykos Valley",
+    "pt": "Sinos no alto vale do Lico",
+    "purpose": "Hand the player from the closed bakery case to the campaign book.",
+    "open": "Close the completed journal with J and wait on the street.",
+    "check": "The unlock message and Chapter I objective both fit with the Tab shortcut visible.",
+    "sources": [
+      "ChapterRun.cpp",
+      "StoryGuide.cpp",
+      "StoryHUD.cpp"
+    ],
+    "shot": "TestCampaign",
+    "frame": 1708
+  },
+  {
+    "id": "knot-first-hill-ledger",
+    "title": "The settled bakery case",
+    "pt": "O caso da padaria resolvido",
+    "purpose": "Review the local verdict and its reward after returning from the Yard.",
+    "open": "Finish the bakery case in First Hill, return to the street and press Tab or RB and View.",
+    "check": "The journal shows the chosen verdict and earned seal. Every visible action works in First Hill.",
+    "sources": [
+      "YardJournal.cpp",
+      "YardJournalText.cpp",
+      "YardJournalDraw.cpp",
+      "CampaignProof.cpp"
+    ],
+    "shot": "TestCampaign",
+    "frame": 1836
+  },
+  {
+    "id": "knot-first-hill-street",
+    "title": "After the First Hill verdict",
+    "pt": "Após o veredito da Primeira Colina",
+    "purpose": "Check the street after completing the final local objective.",
+    "open": "In First Hill close the completed case with Tab and look back at the witness.",
+    "check": "The street is clear of stale quest markers and the awarded seal stays equipped.",
+    "sources": [
+      "Guide.cpp",
+      "StoryGuide.cpp",
+      "DistrictMode.cpp",
+      "CampaignProof.cpp"
+    ],
+    "shot": "TestCampaign",
+    "frame": 1888
+  },
+  {
+    "id": "campaign-chapter",
+    "title": "The Bell Below",
+    "pt": "O sino sob a igreja",
+    "purpose": "Show the next destination, seven chapter steps and what the decision will affect.",
+    "open": "After the bakery verdict press Tab on the street.",
+    "check": "The tracked chapter, current step and begin button stand apart from the optional quest.",
+    "sources": [
+      "ChapterLedger.cpp",
+      "ChapterStory.cpp",
+      "ChapterRun.cpp"
+    ],
+    "shot": "TestChapter",
+    "frame": 34
+  },
+  {
+    "id": "campaign-names",
+    "title": "Three stolen names",
+    "pt": "Três nomes roubados",
+    "purpose": "Let the player check each missing name and choose whether to track the search.",
+    "open": "With Chapter I selected in Tab, press Down once.",
+    "check": "Zoe, Petros and Myron each have a status, with separate track and travel controls.",
+    "sources": [
+      "ChapterLedger.cpp",
+      "ChapterStory.cpp",
+      "ChapterRun.cpp"
+    ],
+    "shot": "TestChapter",
+    "frame": 40
+  },
+  {
+    "id": "campaign-side-tracker",
+    "title": "Tracking the missing names",
+    "pt": "Busca pelos nomes roubados",
+    "purpose": "Show how to reopen the crypt from the street while the search is unfinished.",
+    "open": "After the verdict, press Tab, Down, T and Tab again.",
+    "check": "The blue side quest heading, valley destination and Tab shortcut fit together.",
+    "sources": [
+      "StoryHUD.cpp",
+      "StoryGuide.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": "TestChapter",
+    "frame": 43
+  },
+  {
+    "id": "valley-approach",
+    "title": "Upper Lykos Valley",
+    "pt": "Alto vale do Lico",
+    "purpose": "Guide the walk to Saint Thekla’s and introduce the local time control.",
+    "open": "Select Chapter I in Tab, press Enter and wait in the lane.",
+    "check": "Walking distance and the shortcuts for dusk and the map stay clear of the houses.",
+    "sources": [
+      "CryptHUD.cpp",
+      "StoryHUD.cpp",
+      "ChapterRun.cpp"
+    ],
+    "shot": "Valley",
+    "frame": 64
+  },
+  {
+    "id": "valley-map",
+    "title": "The road to Saint Thekla’s",
+    "pt": "A estrada até Santa Tecla",
+    "purpose": "Show the church entrance and the player’s facing along the valley road.",
+    "open": "Press M at the start of the valley walk.",
+    "check": "A gold route connects the player to the door between four houses and the legend fits.",
+    "sources": [
+      "ChapterMap.cpp",
+      "ChapterRun.cpp",
+      "ChapterStory.cpp"
+    ],
+    "shot": "TestChapter",
+    "frame": 62
+  },
+  {
+    "id": "valley-night",
+    "title": "The valley after dusk",
+    "pt": "O vale ao anoitecer",
+    "purpose": "Keep the church route visible as the households close and the dead fill the lane.",
+    "open": "In the valley press T, then hold W toward the church as night falls.",
+    "check": "The distance and direction remain readable against the procession and shuttered homes.",
+    "sources": [
+      "CryptHUD.cpp",
+      "StoryHUD.cpp",
+      "ChapterRun.cpp",
+      "ValleyHomes.cpp",
+      "ValleyDead.cpp"
+    ],
+    "shot": "TestChapter",
+    "frame": 310
+  },
+  {
+    "id": "valley-gate",
+    "title": "Enter Saint Thekla’s",
+    "pt": "Entrar em Santa Tecla",
+    "purpose": "Signal when the church door is close enough to use.",
+    "open": "Hold W toward the church until the E prompt appears.",
+    "check": "The action changes from walking distance to a single E prompt below the door.",
+    "sources": [
+      "CryptHUD.cpp",
+      "StoryHUD.cpp",
+      "ChapterRun.cpp"
+    ],
+    "shot": "TestChapter",
+    "frame": 471
+  },
+  {
+    "id": "chapter-conversation",
+    "title": "The missing cart",
+    "pt": "A carroça sumida",
+    "purpose": "Connect the bakery verdict to the boy’s account of the missing grain.",
+    "open": "Press E at Saint Thekla’s door and wait for the boy to speak.",
+    "check": "The chapter title, speaker and full account fit above the gold continue button.",
+    "sources": [
+      "CryptHUD.cpp",
+      "ChapterStory.cpp",
+      "ChapterRun.cpp"
+    ],
+    "shot": "TestChapter",
+    "frame": 484
+  },
+  {
+    "id": "nave-map",
+    "title": "Saint Thekla’s nave",
+    "pt": "Nave de Santa Tecla",
+    "purpose": "Orient the player inside the nave during its defence.",
+    "open": "Inside the church press Enter twice to begin the defence, then press M.",
+    "check": "Two rows of columns frame the player arrow and the legend reports combat without a route.",
+    "sources": [
+      "ChapterMap.cpp",
+      "ChapterRun.cpp",
+      "ChapterStory.cpp"
+    ],
+    "shot": "TestChapter",
+    "frame": 516
+  },
+  {
+    "id": "crypt-main-map",
+    "title": "The broken seal on the crypt map",
+    "pt": "O selo partido no mapa da cripta",
+    "purpose": "Point to the seal while keeping the three burial sites identifiable.",
+    "open": "After defending the nave press Enter to finish the crypt dialogue, then M.",
+    "check": "The gold marker points to the broken seal and all three names clear their tombs.",
+    "sources": [
+      "ChapterMap.cpp",
+      "ChapterRun.cpp",
+      "ChapterStory.cpp"
+    ],
+    "shot": "TestChapter",
+    "frame": 852
+  },
+  {
+    "id": "crypt-side-map",
+    "title": "Tracking a burial tag",
+    "pt": "Busca por uma placa funerária",
+    "purpose": "Switch the map route to the nearest missing name while retaining the main clue.",
+    "open": "In the crypt open M and press T before recovering a name.",
+    "check": "The blue route ends at Zoe, the gold seal stays visible and the legend switches quests.",
+    "sources": [
+      "ChapterMap.cpp",
+      "ChapterRun.cpp",
+      "ChapterStory.cpp"
+    ],
+    "shot": "TestChapter",
+    "frame": 862
+  },
+  {
+    "id": "crypt-side-tracker",
+    "title": "Follow a name",
+    "pt": "Seguir um nome",
+    "purpose": "Carry the selected burial tag from the map into the crypt itself.",
+    "open": "Select the names with T on the crypt map, then close it with M.",
+    "check": "The blue tracker shows zero of three and the live bearing agrees with the selected tag.",
+    "sources": [
+      "CryptHUD.cpp",
+      "ChapterRun.cpp",
+      "ChapterMap.cpp",
+      "StoryHUD.cpp"
+    ],
+    "shot": "TestChapter",
+    "frame": 887
+  },
+  {
+    "id": "crypt-name-restored",
+    "title": "A name restored",
+    "pt": "Um nome devolvido",
+    "purpose": "Acknowledge each returned name and point toward the next tag.",
+    "open": "Follow the blue marker to Zoe’s shroud and press E.",
+    "check": "Zoe’s notice clears the tracker, which advances to one of three beside the next bearing.",
+    "sources": [
+      "CryptHUD.cpp",
+      "ChapterRun.cpp",
+      "ChapterStory.cpp",
+      "StoryHUD.cpp"
+    ],
+    "shot": "TestChapter",
+    "frame": 940
+  },
+  {
+    "id": "crypt-main-tracker",
+    "title": "Back to the broken seal",
+    "pt": "De volta ao selo partido",
+    "purpose": "Resume the main investigation when the last burial tag is restored.",
+    "open": "Before inspecting the seal, return all three names with E at their shrouds.",
+    "check": "The final notice names all three people and the tracker switches back to the gold seal.",
+    "sources": [
+      "CryptHUD.cpp",
+      "ChapterRun.cpp",
+      "ChapterMap.cpp",
+      "StoryHUD.cpp"
+    ],
+    "shot": "TestChapter",
+    "frame": 1196
+  },
+  {
+    "id": "crypt-return",
+    "title": "Finish a return visit",
+    "pt": "Concluir a volta à cripta",
+    "purpose": "Offer a direct way back to the city after a separate visit for missing names.",
+    "open": "With names missing, enter the optional quest from Tab and press E at the last shroud.",
+    "check": "The return prompt replaces the bearing and no route points to a recovered name.",
+    "sources": [
+      "CryptHUD.cpp",
+      "StoryHUD.cpp",
+      "ChapterRun.cpp",
+      "ArchiveWalk.cpp"
+    ],
+    "shot": "TestArchive",
+    "frame": 672
+  },
+  {
+    "id": "chapter-token",
+    "title": "A token for wheat",
+    "pt": "Uma ficha de trigo",
+    "purpose": "Compare feeding the queue with giving the watch the evidence.",
+    "open": "Defeat the bell keeper, then use Left or Right to inspect the two options.",
+    "check": "Each card shows two consequences and the gold outline matches the selected answer.",
+    "sources": [
+      "CryptHUD.cpp",
+      "ChapterStory.cpp",
+      "ChapterRun.cpp"
+    ],
+    "shot": "TheBell",
+    "frame": 3175
+  },
+  {
+    "id": "chapter-epilogue",
+    "title": "Yesterday’s fare",
+    "pt": "A passagem de ontem",
+    "purpose": "Resolve the token choice and reveal who paid the passenger’s fare.",
+    "open": "Choose the token’s fate with Left or Right and confirm with Enter.",
+    "check": "The last two sentences stand apart from the outcome above the return button.",
+    "sources": [
+      "CryptHUD.cpp",
+      "ChapterStory.cpp",
+      "ChapterRun.cpp"
+    ],
+    "shot": "TheBell",
+    "frame": 3430
+  },
+  {
+    "id": "campaign-complete",
+    "title": "The chapter record",
+    "pt": "Registro do capítulo",
+    "purpose": "Preserve the chosen ending and offer a return to the valley.",
+    "open": "After the epilogue press Enter, then open Tab and select Chapter I.",
+    "check": "All seven steps are checked and the chosen outcome fits above the revisit button.",
+    "sources": [
+      "ChapterLedger.cpp",
+      "ChapterStory.cpp",
+      "ChapterRun.cpp"
+    ],
+    "shot": "TestChapter",
+    "frame": 3400
+  },
+  {
+    "id": "campaign-names-complete",
+    "title": "All three names restored",
+    "pt": "Os três nomes recuperados",
+    "purpose": "Close the optional quest once every shroud bears its name again.",
+    "open": "After returning all three tags, open Tab on the street and select the optional quest.",
+    "check": "All three names have check marks and the footer offers to close the book.",
+    "sources": [
+      "ChapterLedger.cpp",
+      "ChapterStory.cpp",
+      "ChapterRun.cpp"
+    ],
+    "shot": "TestChapter",
+    "frame": 3430
+  },
+  {
+    "id": "campaign-backup-restored",
+    "title": "Chapter backup restored",
+    "pt": "Cópia do capítulo restaurada",
+    "purpose": "Explain why progress is temporary after recovering a chapter backup.",
+    "open": "In a test profile with a matching bakery verdict and only ChapterOne.json.bak, open the street and press Tab.",
+    "check": "The restoration warning fits beside the objective heading on a narrow screen and above the controls on a wide screen.",
+    "sources": [
+      "ChapterState.cpp",
+      "ChapterRun.cpp",
+      "ChapterLedger.cpp",
+      "YardJournal.cpp",
+      "ArchiveWalk.cpp"
+    ],
+    "shot": "TestArchive",
+    "frame": 60
+  },
+  {
+    "id": "campaign-saving-unavailable",
+    "title": "Campaign saving unavailable",
+    "pt": "Progresso temporário na campanha",
+    "purpose": "Warn when the player can continue but new progress cannot be saved.",
+    "open": "Load a test profile with an unsupported journal version and no backup. Press Tab on the street.",
+    "check": "The temporary progress warning remains distinct from the objective and clears the navigation hints in both layouts.",
+    "sources": [
+      "ChapterState.cpp",
+      "ChapterLedger.cpp",
+      "ChapterRun.cpp",
+      "YardJournal.cpp",
+      "ArchiveWalk.cpp"
+    ],
+    "shot": "TestArchive",
+    "frame": 24
+  },
+  {
+    "id": "campaign-prologue-reward",
+    "title": "Prologue reward in the campaign book",
+    "pt": "Recompensa do prólogo no livro da campanha",
+    "purpose": "Review the permanent seal benefit after the bakery verdict.",
+    "open": "After the verdict, press Tab on the street and select the prologue at the bottom of the list.",
+    "check": "The five completed steps and result panel fit above the journal button. The benefit matches the awarded seal.",
+    "sources": [
+      "ChapterLedger.cpp",
+      "ChapterRun.cpp",
+      "YardJournal.cpp",
+      "YardJournalText.cpp",
+      "ArchiveWalk.cpp"
+    ],
+    "shot": "TestArchive",
+    "frame": 108
+  },
+  {
+    "id": "campaign-no-tracked-quest",
+    "title": "Untracked names after the ending",
+    "pt": "Nomes pendentes sem missão em foco",
+    "purpose": "Point players back to unfinished burial tags once the main story ends.",
+    "open": "Finish Chapter I with names still missing and side tracking off. Press Tab on the street.",
+    "check": "The empty tracking heading and optional quest reminder fit together while the chapter remains marked complete.",
+    "sources": [
+      "ChapterLedger.cpp",
+      "ChapterRun.cpp",
+      "ChapterState.cpp",
+      "ArchiveWalk.cpp"
+    ],
+    "shot": "TestArchive",
+    "frame": 144
+  },
+  {
+    "id": "campaign-return-crypt",
+    "title": "Resume the search for names",
+    "pt": "Retomar a busca pelos nomes",
+    "purpose": "Give players a direct return to the crypt with part of the optional quest complete.",
+    "open": "Restore one name, leave the crypt with B and press Tab. Select the optional quest.",
+    "check": "One name is checked and the tracking control sits beside the return to crypt action without crowding it.",
+    "sources": [
+      "ChapterLedger.cpp",
+      "ChapterRun.cpp",
+      "ChapterState.cpp",
+      "ChapterStory.cpp",
+      "ArchiveWalk.cpp"
+    ],
+    "shot": "TestArchive",
+    "frame": 276
+  },
+  {
+    "id": "valley-resident-reply",
+    "title": "A neighbour in the Upper Lykos Valley",
+    "pt": "Um vizinho no alto vale do Lico",
+    "purpose": "Keep a resident’s reply visible during free movement on the approach to the church.",
+    "open": "In daylight in the valley, approach a resident and press E when the talk prompt appears.",
+    "check": "The speaker and reply fit the notice near the top of the view while the location and action prompt stay legible.",
+    "sources": [
+      "ChapterRun.cpp",
+      "ValleyHomes.cpp",
+      "CryptHUD.cpp",
+      "ArchiveWalk.cpp"
+    ],
+    "shot": "TestArchive",
+    "frame": 864
+  },
+  {
+    "id": "crypt-return-map",
+    "title": "Crypt map after restoring all names",
+    "pt": "Mapa da cripta com todos os nomes devolvidos",
+    "purpose": "Show how to return to the street after finishing a separate visit for the burial tags.",
+    "open": "Return through the optional quest, press E at the final shroud, then open M before leaving.",
+    "check": "The legend asks the player to return to the city. The player arrow stays visible after the route clears.",
+    "sources": [
+      "ChapterMap.cpp",
+      "ChapterRun.cpp",
+      "ChapterState.cpp",
+      "ChapterStory.cpp",
+      "ArchiveWalk.cpp"
+    ],
+    "shot": "TestArchive",
+    "frame": 708
+  },
+  {
+    "id": "valley-revisit-map",
+    "title": "Valley map after the epilogue",
+    "pt": "Mapa do vale após o epílogo",
+    "purpose": "Show the valley as a place to revisit after the story is complete.",
+    "open": "After the epilogue, press Tab, select Chapter I, press Enter to revisit the valley and open M.",
+    "check": "The completed chapter text and inactive marker label fit in the legend. The player arrow stands alone on the lane.",
+    "sources": [
+      "ChapterMap.cpp",
+      "ChapterRun.cpp",
+      "ChapterLedger.cpp",
+      "ChapterStory.cpp",
+      "ArchiveWalk.cpp"
+    ],
+    "shot": "TestArchive",
+    "frame": 792
+  }
+]

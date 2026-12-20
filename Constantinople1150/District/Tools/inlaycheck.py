@@ -62,11 +62,26 @@ def audit(key,source,record,materials):
     x,y,z=v['pos'].astype('f8').T
     d={'ImperialWall':lambda:x+38.35+.5*1.781+.151,
        'SouthPorch':lambda:y-35.126+4.272-.575,
+       # The bronze gate has a shallow cap. Keep these design dimensions
+       # independent of the generator so a changed soffit fails the audit.
+       # Court datum -0.298 + spring 10.677 + arch 5.431 + drum 2.246.
+       'ChalkePiers':lambda:(np.sqrt(((x-47.8)**2+(y-138.07)**2)/5.431**2+((z-18.056)/2.731)**2)-1.)*5.431,
        'Chalke':lambda:y-138.07+12.071+.5*1.547,
        'Sanctuary':lambda:(np.sqrt(((x-apse.X)**2+y*y)/apse.R**2+((z-apse.BASE)/apse.H)**2)-1.)*apse.H,
        'Axial0':lambda:np.hypot(y,z-23.654)-(np.sqrt(15.762**2-13.958**2)-.074),
        'GreatDome':lambda:(np.sqrt((x*x+y*y)/16.037**2+((z-44.831)/10.709)**2)-1.)*16.037}
     if key=="Sanctuary":apse_measure(tri)
+    if key=='ChalkePiers':
+        # The panel must cover the full rise, down to the springing ring.
+        assert abs(min(z)-18.056)<.000025 and abs(max(z)-20.787)<.000025
+        # Looking straight up while walking from the church toward +Y,
+        # the top of the image is toward -Y and the right side toward -X.
+        u,vv=v['detail'].T
+        live=(v['rgba'][:,3]>225)
+        assert (y[live & (vv<.22)]<138.07).all()
+        assert (x[live & (u>.76)]<47.8).all()
+        for corner in [(.12,.84),(.88,.84),(.41,.11),(.61,.12)]:
+            assert np.min(np.linalg.norm(v['detail'][live]-corner,axis=1))<.025,corner
     deviation=np.max(np.abs(d[key]()))*1000.
     if key=='Axial0':
         assert (min(y)>-.0001 if source=='Gabriel' else max(y)<.0001),(source,min(y),max(y))
@@ -134,7 +149,7 @@ def audit(key,source,record,materials):
 def run(path):
     d=json.loads(path.read_text('utf8'))
     materials=d.get('materials') or d['surfaces']
-    for key,source in [('ImperialWall','RoyalLunette'),('SouthPorch','Vestibule'),('Chalke','Chalkites'),('Sanctuary','Apse'),('GreatDome','Pantokrator'),('Axial0','Gabriel'),('Axial0','Michael')]:
+    for key,source in [('ImperialWall','RoyalLunette'),('SouthPorch','Vestibule'),('Chalke','Chalkites'),('ChalkePiers','Triumph'),('Sanctuary','Apse'),('GreatDome','Pantokrator'),('Axial0','Gabriel'),('Axial0','Michael')]:
         audit(key,source,d['meshes'][key],materials)
 
 if __name__=='__main__':

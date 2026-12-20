@@ -1,0 +1,753 @@
+[
+  {
+    "id": "city-first-steps",
+    "title": "First steps on the Mese",
+    "pt": "Primeiros passos na Mese",
+    "purpose": "Introduce movement and the first quest while the street is still visible.",
+    "open": "Start a district walk and wait on the Mese.",
+    "check": "The four starting shortcuts fit below the quest card and leave the traveler visible.",
+    "sources": [
+      "Guide.cpp",
+      "DistrictMode.cpp",
+      "StoryHUD.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 12
+  },
+  {
+    "id": "city-help",
+    "title": "Explore the city",
+    "pt": "Explorar a cidade",
+    "purpose": "Help a new visitor find movement, camera and interaction keys.",
+    "open": "Press H on the street.",
+    "check": "Both columns align each key with its action and the F4 shortcut fits in the footer.",
+    "sources": [
+      "Guide.cpp",
+      "DistrictMode.cpp",
+      "HillHelp.h"
+    ],
+    "shot": "TestInterface",
+    "frame": 36
+  },
+  {
+    "id": "city-mosaic-sources",
+    "title": "The mosaics of Hagia Sophia",
+    "pt": "Os mosaicos de Santa Sofia",
+    "purpose": "Explain which figures survive and where the artists reconstructed missing details.",
+    "open": "Press H, then F4.",
+    "check": "The K hint, portrait names and credits fit above the H, P and Esc keys.",
+    "sources": [
+      "Guide.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 60
+  },
+  {
+    "id": "city-settings",
+    "title": "Street settings",
+    "pt": "Opções de exploração",
+    "purpose": "Let the player adjust the view while keeping the result in sight.",
+    "open": "Press O, then Down once.",
+    "check": "The second row highlights look speed and all seven values sit between their arrows.",
+    "sources": [
+      "Guide.cpp",
+      "Preferences.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 132
+  },
+  {
+    "id": "city-quest-map",
+    "title": "The well on the district map",
+    "pt": "O poço no mapa do bairro",
+    "purpose": "Connect the first quest to its destination and show how to travel there.",
+    "open": "Press M before taking the Blue Knot quest.",
+    "check": "The well row and pin share a badge, and the card shows 0, Enter and A.",
+    "sources": [
+      "Guide.cpp",
+      "StoryGuide.cpp",
+      "StoryHUD.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 168
+  },
+  {
+    "id": "city-plaque-prompt",
+    "title": "Reading a landmark",
+    "pt": "Como ler uma placa",
+    "purpose": "Show when a nearby historical plaque is within reach.",
+    "open": "Press M, then 1. Look left and down toward the plaque.",
+    "check": "The reading prompt stays above the lower edge and leaves the plaque in view.",
+    "sources": [
+      "Guide.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 204
+  },
+  {
+    "id": "city-hagia-sophia",
+    "title": "Hagia Sophia plaque",
+    "pt": "Placa de Santa Sofia",
+    "purpose": "Give the church’s history and explain the artistic choices behind the scene.",
+    "open": "Press M, then 1. Face the plaque and press E.",
+    "check": "The complete paragraph fits below the church name and the E close prompt remains readable.",
+    "sources": [
+      "Guide.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 228
+  },
+  {
+    "id": "city-well-minimap",
+    "title": "Lane by the well",
+    "pt": "Rua do poço",
+    "purpose": "Orient the player toward a nearby witness after travel.",
+    "open": "Press M, then 0, or press View and confirm the highlighted well with A.",
+    "check": "The local map keeps the quest badge clear of the player arrow and north mark.",
+    "sources": [
+      "Guide.cpp",
+      "StoryGuide.cpp",
+      "StoryHUD.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 300
+  },
+  {
+    "id": "city-neighbour-prompt",
+    "title": "Meeting Thekla",
+    "pt": "Encontro com Thekla",
+    "purpose": "Identify the person who will answer before the player starts a conversation.",
+    "open": "Press M, 0 and V. Turn about 150° left, walk 10 metres to the brick doorway and face Thekla.",
+    "check": "The E prompt names Thekla and leaves her face visible.",
+    "sources": [
+      "Guide.cpp",
+      "Passers.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 480
+  },
+  {
+    "id": "city-letter",
+    "title": "A letter from Thekla’s son",
+    "pt": "Uma carta do filho de Thekla",
+    "purpose": "Offer two questions and a polite way to end the conversation.",
+    "open": "Press M, 0 and V. Turn left toward the brick doorway, walk up to Thekla and press E.",
+    "check": "Thekla’s name and role fit beside the diamond, with three numbered replies in order.",
+    "sources": [
+      "StreetTalkDraw.cpp",
+      "StreetTalk.cpp",
+      "StreetStories.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 504
+  },
+  {
+    "id": "city-letter-answer",
+    "title": "The last line of the letter",
+    "pt": "A última linha da carta",
+    "purpose": "Follow up on a personal story without advancing the bakery case.",
+    "open": "Press M, 0 and V. Face Thekla by the brick doorway, press E and select 2.",
+    "check": "The blue cup quotation fits above the footer and the first of two replies is highlighted.",
+    "sources": [
+      "StreetTalkDraw.cpp",
+      "StreetStories.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 528
+  },
+  {
+    "id": "city-letter-sail",
+    "title": "The patched sail",
+    "pt": "A vela remendada",
+    "purpose": "Check the next reply without closing the conversation.",
+    "open": "Press 2 then 1 while speaking to Thekla.",
+    "check": "The second memory keeps both responses and the speaker name visible.",
+    "sources": [
+      "StreetTalk.cpp",
+      "StreetTalkDraw.cpp",
+      "StreetStories.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 576
+  },
+  {
+    "id": "city-bench-pad",
+    "title": "A neighbour on the bench",
+    "pt": "Um vizinho no banco",
+    "purpose": "Read a brief greeting with a controller.",
+    "open": "Face Loukas on the bench and press A on the controller once.",
+    "check": "The reply stays in the street and the prompt changes to a gamepad button.",
+    "sources": [
+      "Passers.cpp",
+      "Guide.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 768
+  },
+  {
+    "id": "city-bench-reply",
+    "title": "A second word with Loukas",
+    "pt": "Outra conversa com Loukas",
+    "purpose": "Let passersby continue a short exchange while the player stays on the street.",
+    "open": "Press M, 0 and V. Follow the lane east past Thekla. Face Loukas on the bench and press E twice or gamepad A twice.",
+    "check": "Loukas’s name sits above his second line and the entire reply fits in the small panel.",
+    "sources": [
+      "Guide.cpp",
+      "Passers.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 792
+  },
+  {
+    "id": "city-evening",
+    "title": "When the witnesses go home",
+    "pt": "Quando as testemunhas voltam para casa",
+    "purpose": "Tell the player when the witnesses will return to the well.",
+    "open": "During the day, press M, 0 and V. Walk down the lane to the bench and press L once.",
+    "check": "The evening banner clears the quest card and the card shows L to reach morning.",
+    "sources": [
+      "StreetHours.cpp",
+      "Guide.cpp",
+      "StoryGuide.cpp",
+      "StoryHUD.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 828
+  },
+  {
+    "id": "city-evening-map",
+    "title": "The well after dark",
+    "pt": "O poço ao anoitecer",
+    "purpose": "Explain why a witness is no longer outside.",
+    "open": "With the first quest available, switch to evening with L and open M.",
+    "check": "The well stays selected on the map and the card explains how to reach morning.",
+    "sources": [
+      "Guide.cpp",
+      "StoryGuide.cpp",
+      "StoryHUD.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 852
+  },
+  {
+    "id": "city-morning",
+    "title": "The lane wakes up",
+    "pt": "A rua desperta",
+    "purpose": "See the daytime target become available again.",
+    "open": "Press L again for late night, then L for morning near the bench.",
+    "check": "The time notice clears the card and the greeting prompt returns.",
+    "sources": [
+      "Guide.cpp",
+      "StoryGuide.cpp",
+      "Passers.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 900
+  },
+  {
+    "id": "city-first-hill-plan",
+    "title": "First Hill route map",
+    "pt": "Mapa da Primeira Colina",
+    "purpose": "Choose a numbered walk stop or a First Hill landmark.",
+    "open": "Start First Hill before accepting the first quest and press M.",
+    "check": "The quest card clears north and the upper market label. The well seal and the Y, G and C landmarks stay visible.",
+    "sources": [
+      "Guide.cpp",
+      "StoryGuide.cpp",
+      "StoryHUD.cpp",
+      "HillMap.inl",
+      "InterfaceSteps.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-west-track",
+    "title": "West track of the Hippodrome",
+    "pt": "Pista oeste do Hipódromo",
+    "purpose": "Orient the player after travel to the racecourse.",
+    "open": "On foot in First Hill press M and then G.",
+    "check": "The Hippodrome title enters cleanly above the track. The visitor faces along the west side.",
+    "sources": [
+      "Guide.cpp",
+      "Grove.cpp",
+      "HillMap.inl",
+      "InterfaceSteps.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-hill-bookmark",
+    "title": "Save a First Hill view",
+    "pt": "Salvar vista da Primeira Colina",
+    "purpose": "Confirm that the current view has been stored for this map.",
+    "open": "Use an isolated First Hill profile. Press M then G, wait for the arrival fade and press F5.",
+    "check": "The save strip offers F9 without hiding the track or quest marker.",
+    "sources": [
+      "Guide.cpp",
+      "Grove.cpp",
+      "Preferences.cpp",
+      "InterfaceSteps.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-mangana-grove",
+    "title": "Mangana Grove",
+    "pt": "Bosque de Mangana",
+    "purpose": "Verify the grove shortcut and the title on arrival.",
+    "open": "In First Hill press M then G. Open M again and press Y while on foot.",
+    "check": "The grove title clears the quest card. Repeat M then Y to return to the west track.",
+    "sources": [
+      "Guide.cpp",
+      "Grove.cpp",
+      "HillMap.inl",
+      "InterfaceSteps.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-hill-minimap",
+    "title": "First Hill neighbourhood",
+    "pt": "Bairro da Primeira Colina",
+    "purpose": "Check local north and the well bearing after changing destinations.",
+    "open": "In First Hill open M and press 3 before accepting the quest.",
+    "check": "The well marker points west on the north-up crop and clears the player arrow and north plaque.",
+    "sources": [
+      "Guide.cpp",
+      "HillMap.inl",
+      "StoryGuide.cpp",
+      "StoryHUD.cpp",
+      "InterfaceSteps.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-hill-restore",
+    "title": "Resume at the west track",
+    "pt": "Retorno à pista oeste",
+    "purpose": "Verify the saved west track position after another visit.",
+    "open": "In an isolated First Hill profile save on the west track with F5, visit M then 3 and press F9.",
+    "check": "The street view returns to the same track and facing with a restore notice.",
+    "sources": [
+      "Guide.cpp",
+      "Grove.cpp",
+      "Preferences.cpp",
+      "InterfaceSteps.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-track-bend-plan",
+    "title": "Hippodrome south bend on the map",
+    "pt": "Curva sul do Hipódromo no mapa",
+    "purpose": "Locate the southern turn and the three travel shortcuts on the First Hill plan.",
+    "open": "In First Hill press M then G, walk along the west track to the south bend, face back up the track and press M.",
+    "check": "The arrow stays on the southern bend, clear of the G pin. The grove, Hippodrome and cistern shortcuts remain readable.",
+    "sources": [
+      "Guide.cpp",
+      "DistrictMode.cpp",
+      "HillMap.inl",
+      "Grove.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-grove-homes",
+    "title": "The lane reopens",
+    "pt": "A rua volta a se abrir",
+    "purpose": "Find the grove houses on the local map as residents return to work.",
+    "open": "Press Y on the street, turn toward the houses and follow the lane. Cycle L to morning and wait for the doors to open.",
+    "check": "The grove name fits above the corner map. The arrow follows the lane and the open doorways remain visible.",
+    "sources": [
+      "Guide.cpp",
+      "Grove.cpp",
+      "DistrictMode.cpp",
+      "MapProjection.inl",
+      "HillMap.inl"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-grove-patrol",
+    "title": "The grove after nightfall",
+    "pt": "O bosque após o anoitecer",
+    "purpose": "Use the corner map to stay oriented as figures move through the dark lane.",
+    "open": "Press Y in daylight, turn back along the lane, then press L and wait in the street after the doors close.",
+    "check": "The grove name, north mark and visitor arrow stay legible above the dark lane. Passing figures leave the map unobstructed.",
+    "sources": [
+      "Guide.cpp",
+      "Grove.cpp",
+      "DistrictMode.cpp",
+      "MapProjection.inl",
+      "HillMap.inl"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-grove-threshold",
+    "title": "The crypt entrance at night",
+    "pt": "Entrada da cripta à noite",
+    "purpose": "Locate the stair entrance from the surface before descending.",
+    "open": "During the day press Y on foot, face the crypt entrance from the lane, then press L and let the grove title fade.",
+    "check": "The entrance stays in view beneath the surface map. The grove name remains visible until the descent.",
+    "sources": [
+      "Guide.cpp",
+      "Grove.cpp",
+      "DistrictMode.cpp",
+      "MapProjection.inl",
+      "HillMap.inl"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-crypt-east-aisle",
+    "title": "Mangana crypt floor plan",
+    "pt": "Planta da cripta de Mangana",
+    "purpose": "Read the underground floor plan from the first side aisle.",
+    "open": "In daylight press Y, approach the entrance and descend both flights. Take the left aisle and face its outer wall.",
+    "check": "The crypt title sits above the floor plan. The arrow points right in the right aisle, clear of street pins and quest markers.",
+    "sources": [
+      "Guide.cpp",
+      "Grove.cpp",
+      "DistrictMode.cpp",
+      "MapProjection.inl"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-crypt-west-aisle",
+    "title": "Opposite aisle at night",
+    "pt": "Corredor oposto à noite",
+    "purpose": "Check the opposite side of the crypt while the lamps are lit.",
+    "open": "Press Y, switch to evening with L and descend both flights. Take the right aisle and face its outer wall.",
+    "check": "The arrow points left in the left aisle. The fixed plan keeps the same orientation and the crypt title fits in both languages.",
+    "sources": [
+      "Guide.cpp",
+      "Grove.cpp",
+      "DistrictMode.cpp",
+      "MapProjection.inl"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-crypt-resurface",
+    "title": "Back above the crypt",
+    "pt": "De volta à superfície",
+    "purpose": "Confirm the map returns to the street as the visitor climbs out.",
+    "open": "From the Mangana crypt, climb both flights and walk through the exit into daylight.",
+    "check": "The street map and grove name return at the exit. The arrow faces back along the lane and the underground plan has cleared.",
+    "sources": [
+      "Guide.cpp",
+      "Grove.cpp",
+      "DistrictMode.cpp",
+      "MapProjection.inl",
+      "HillMap.inl"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-sky-speed",
+    "title": "The pace of the sky",
+    "pt": "Ritmo do céu",
+    "purpose": "Read the time of day and the active speed together.",
+    "open": "With the living sky running at normal speed in the morning, press U once on foot.",
+    "check": "The morning caption, cycle status and U 6x fit on one line above the street.",
+    "sources": [
+      "Guide.cpp",
+      "LivingSky.cpp",
+      "SkyOrbit.h",
+      "DistrictMode.cpp",
+      "StreetHours.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-forum-debate",
+    "title": "The debate in the Augustaion",
+    "pt": "O debate no Augustaion",
+    "purpose": "Follow the exchange between a monk and a teacher without interrupting them.",
+    "open": "In daylight press M then 6. Approach the speakers by the listeners and wait for the teacher to reply.",
+    "check": "The speaker label reads Teacher or Mestre. The reply fits beneath it and the listeners stay visible above the caption.",
+    "sources": [
+      "Guide.cpp",
+      "Passers.cpp",
+      "StreetScenes.inl",
+      "AgoraLines.inl",
+      "DistrictMode.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-map",
+    "title": "Basilica Cistern on First Hill",
+    "pt": "Cisterna da Basílica na Primeira Colina",
+    "purpose": "Show the two ways to select the street door.",
+    "open": "Open the First Hill map with M or View.",
+    "check": "The C pin and lower button lead to the same court. C and the left shoulder land outside the door.",
+    "sources": [
+      "Guide.cpp",
+      "HillMap.inl",
+      "HillInterior.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-door",
+    "title": "At the waterworks",
+    "pt": "Entrada da cisterna",
+    "purpose": "Make the street threshold visible before committing to entry.",
+    "open": "Use M then C. Approach the ring pulls in the court.",
+    "check": "E or A starts the load. Backspace or B turns back. Walk away to clear the prompt.",
+    "sources": [
+      "HillInterior.cpp",
+      "HillInteriorHUD.cpp",
+      "BasilicaSite.inl"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-loading",
+    "title": "A chance to turn back",
+    "pt": "Antes da descida",
+    "purpose": "See how to cancel the descent while the room loads.",
+    "open": "Press E or A at the cistern doors and watch the transition.",
+    "check": "The title sits below the ornament. Backspace / B and its translated hint fit beneath it.",
+    "sources": [
+      "HillInterior.cpp",
+      "HillInteriorHUD.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-first-wheel",
+    "title": "The first winch",
+    "pt": "O primeiro guincho",
+    "purpose": "Recognise a wheel that still turns.",
+    "open": "On a fresh visit, descend the stairs and take the right branch to the north winch.",
+    "check": "Two dark diamond centres sit above the objective. The turn prompt and R / View hint stay separate.",
+    "sources": [
+      "HillInteriorHUD.cpp",
+      "HillInterior.cpp",
+      "BasilicaSite.inl"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-one-leaf",
+    "title": "One half of the bridge",
+    "pt": "Metade da ponte",
+    "purpose": "Track the remaining winch after turning the first.",
+    "open": "Press E or A at the north winch before touching the south one.",
+    "check": "Only the left diamond turns gold. The turn prompt clears and the distance updates.",
+    "sources": [
+      "HillInteriorHUD.cpp",
+      "HillInterior.cpp",
+      "BasilicaSite.inl"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-wheel",
+    "title": "The two winches",
+    "pt": "Os dois guinchos",
+    "purpose": "Explain the remaining crossing and give a direction to the nearer winch.",
+    "open": "Turn the north winch, retrace the planks and take the south branch to the other wheel.",
+    "check": "Only the north diamond is gold. The prompt to turn the south winch sits clear of the shortcut back to the stairs.",
+    "sources": [
+      "HillInterior.cpp",
+      "HillInteriorHUD.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-lowering",
+    "title": "The bridge descends",
+    "pt": "A ponte está baixando",
+    "purpose": "Know when to wait for the second half to settle.",
+    "open": "At the south winch press E or A and read the objective as the second half moves.",
+    "check": "Both diamonds turn gold. The lowering message fits beside the distance and arrow.",
+    "sources": [
+      "HillInteriorHUD.cpp",
+      "HillInterior.cpp",
+      "BasilicaSite.inl"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-crossing",
+    "title": "Across the water",
+    "pt": "Travessia sobre a água",
+    "purpose": "Follow the new objective once both bridge leaves are down.",
+    "open": "Wait for both winches to finish and return to the near edge of the bridge.",
+    "check": "The instruction to examine the Medusa heads fits beside the distance in both languages.",
+    "sources": [
+      "HillInteriorHUD.cpp",
+      "HillInterior.cpp",
+      "BasilicaSite.inl"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-heads",
+    "title": "Beside the Medusa heads",
+    "pt": "Junto às cabeças de Medusa",
+    "purpose": "Find where to examine the reused stones.",
+    "open": "Cross the bridge and follow the arrow to the two carved heads.",
+    "check": "The examine prompt clears the R / View shortcut and leaves both heads in view.",
+    "sources": [
+      "HillInteriorHUD.cpp",
+      "HillInterior.cpp",
+      "BasilicaSite.inl"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-stone",
+    "title": "Medusa heads",
+    "pt": "Cabeças de Medusa",
+    "purpose": "Identify the reused stones without asserting their original purpose.",
+    "open": "Turn both wheels, cross the bridge and examine the two bases.",
+    "check": "The translated captions fit above the close prompt. Dismiss the panel or wait for it to fade.",
+    "sources": [
+      "HillInterior.cpp",
+      "HillInteriorHUD.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-stairs",
+    "title": "Return to the Mese",
+    "pt": "Sair para a Mese",
+    "purpose": "Locate the street exit after reading about the stones.",
+    "open": "Press R or View after examining the stones, or walk back to the top of the stairs.",
+    "check": "The stair objective and both gold diamonds remain. The exit prompt replaces the return shortcut.",
+    "sources": [
+      "HillInteriorHUD.cpp",
+      "HillInterior.cpp",
+      "BasilicaSite.inl"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-departure",
+    "title": "Leaving the reservoir",
+    "pt": "Saída da cisterna",
+    "purpose": "Signal the return to the street as the room unloads.",
+    "open": "Use E or A at the top landing and watch the transition.",
+    "check": "The return message sits below the ornament. The turn back prompt disappears.",
+    "sources": [
+      "HillInterior.cpp",
+      "HillInteriorHUD.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-return",
+    "title": "Back on the Mese",
+    "pt": "De volta à Mese",
+    "purpose": "Resume the same street after leaving the reservoir.",
+    "open": "After the transition look along the street and walk away from the court.",
+    "check": "The bridge objective has gone. Check the street time and torch against their settings before entry.",
+    "sources": [
+      "HillInterior.cpp",
+      "HillInteriorHUD.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-hill-flight-help",
+    "title": "Above First Hill",
+    "pt": "Vista aérea",
+    "purpose": "Find the way to land from the air.",
+    "open": "On First Hill close the map, press G on foot and open H.",
+    "check": "The flight controls show T to land and G to return. The mouse wheel adjusts speed.",
+    "sources": [
+      "HillHelp.h",
+      "Guide.cpp",
+      "Flight.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-help",
+    "title": "Help below the street",
+    "pt": "Ajuda no subsolo",
+    "purpose": "Find the controls that work inside the reservoir.",
+    "open": "Enter the cistern and open H. With help open, press View on the controller.",
+    "check": "The street map stays closed. The help explains the two diamonds and shows R or View to reach the stairs.",
+    "sources": [
+      "Guide.cpp",
+      "HillHelp.h",
+      "HillInterior.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-settings",
+    "title": "Adjust the view below ground",
+    "pt": "Ajustar a vista no subsolo",
+    "purpose": "Use the D-pad to change settings without triggering a street bookmark.",
+    "open": "Inside, close help, press X on the controller and press D-pad right once on the first setting.",
+    "check": "The lens reads 86° on a fresh profile. D-pad left restores 82°. The street map stays closed.",
+    "sources": [
+      "Guide.cpp",
+      "HillInterior.cpp",
+      "Preferences.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-return-view",
+    "title": "A shortcut to the landing",
+    "pt": "Atalho para a entrada",
+    "purpose": "Return to the stairs with the controller after walking away from the entrance.",
+    "open": "Close settings with B. Walk down the stair until the exit prompt clears. Press View.",
+    "check": "The street exit prompt reappears. The map stays closed and the bridge progress remains unchanged.",
+    "sources": [
+      "Guide.cpp",
+      "HillInterior.cpp",
+      "HillInteriorHUD.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  }
+]

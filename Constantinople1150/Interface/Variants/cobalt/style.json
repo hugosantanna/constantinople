@@ -1,0 +1,27 @@
+{
+  "id": "cobalt",
+  "title": "Cobalt",
+  "subtitle": "Blue glass and pale silver",
+  "description": "Test a cooler focus colour against the warm street. Brighter secondary text and simpler dividers should make night objectives easier to scan.",
+  "shape": {
+    "corners": 32,
+    "stroke": 132,
+    "flower": false
+  },
+  "palette": {
+    "Ivory": "f6f8ff",
+    "Gold": "a7deff",
+    "Honey": "64c7fd",
+    "Brass": "699ae0",
+    "Ink": "080f21",
+    "Slate": "172d57",
+    "Mist": "d3e3ff",
+    "Smoke": "a8bdd9",
+    "Edge": "6a96cd",
+    "Light": "e2f5ff",
+    "Up": "83edcd",
+    "Down": "ffa783",
+    "Azure": "87c0ff",
+    "Rose": "ff897e"
+  }
+}

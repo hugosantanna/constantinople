@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mangana · Constantinople 1150</title>
+<style>
+:root{color-scheme:dark;--page:#0d1e21;--paper:#f6ecd8;--gold:#e8bb79;--line:#736247;--quiet:#bbd0c6}
+*{box-sizing:border-box}
+body{color:var(--paper);background:var(--page);font:clamp(16px,1.32vw,19px)/1.55 "Segoe UI",sans-serif;margin:0}
+header,main,footer{margin:auto;width:min(1290px,92%)}
+header,nav,.row{display:flex;align-items:center}
+header{padding:19px 0;justify-content:space-between;border-bottom:1px solid var(--line)}
+header svg{width:35px;flex:none;margin-right:17px}
+.caps,header,button,.tag{font:bold 13px/1.4 "Segoe UI",sans-serif;color:var(--gold);text-transform:uppercase;letter-spacing:.185em}
+button{background:none;color:var(--quiet);cursor:pointer;padding:7px 10px;border:1px solid transparent}
+button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+a{color:var(--gold);text-underline-offset:4px}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--paper);outline-offset:4px}
+h1,h2{font:normal clamp(38px,4vw,60px)/1.05 Georgia,serif;margin:0 0 .36em;letter-spacing:-.035em}
+h1{font-size:clamp(58px,6vw,94px)}
+p{margin:.8em 0}
+.note,footer{color:var(--quiet);font-size:.93em}
+section{padding:clamp(32px,4.5vw,70px) 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:2fr 3fr;gap:5.4%;align-items:center}
+.caps{display:block;margin-bottom:20px}
+ol{counter-reset:place;list-style:none;margin:1em 0 0;padding:0}
+li{counter-increment:place;display:flex;align-items:center;gap:13px;margin:.45em 0}
+li:before{content:counter(place);display:inline-grid;place-items:center;min-width:1.75em;height:1.75em;border:1px solid var(--line);border-radius:50%;color:var(--gold);font-weight:600;font-size:.88em}
+img{width:100%;height:auto;display:block}
+figure{margin:0;min-width:0}
+figcaption{display:flex;justify-content:space-between;gap:12px;margin-top:12px;font-size:.83em;color:var(--quiet)}
+.compare{position:relative;--cut:54%;isolation:isolate}
+.compare .night{position:absolute;inset:0;clip-path:inset(0 0 0 var(--cut))}
+.compare input{cursor:ew-resize;position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0}
+.compare:focus-within{outline:2px solid var(--gold);outline-offset:6px}
+.compare:after,.handle{position:absolute;left:var(--cut);pointer-events:none;transform:translate(-50%,-50%);top:50%;background:var(--paper)}
+.compare:after{content:"";height:100%;width:2px}
+.handle{display:grid;place-items:center;z-index:2;width:37px;height:37px;border-radius:50%;color:var(--page);font:bold 21px/1 Georgia}
+.tag{position:absolute;top:12px;padding:6px 11px;background:#0d1e21dc;font-size:11px;color:var(--paper)}
+.left{left:12px}.right{right:12px}
+#hour{grid-template-columns:3fr 2fr}
+#visits{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 4%;align-items:start}
+#visits .intro{grid-column:1/-1}
+#visits h3{font:normal clamp(26px,2.25vw,34px)/1.12 Georgia,serif;margin:.7em 0 .33em;letter-spacing:-.02em}
+#visits p{margin:0}
+#visits article p{color:var(--quiet);font-size:.95em}
+video{display:block;width:100%;height:auto;aspect-ratio:16/9}
+kbd{display:inline-block;border:1px solid var(--line);min-width:1.69em;line-height:1.45;font-family:inherit;font-weight:600;border-radius:3px;text-align:center;padding:0 .25em;color:var(--gold)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:.55em 1em;margin:1.5em 0 0;align-items:baseline}
+dd{margin:0}
+footer{padding:28px 0 55px}
+@media(max-width:900px){
+ section,#hour,#visits{grid-template-columns:1fr;gap:24px}
+ #hour figure{order:2}
+ section p{max-width:46em}
+}
+@media(max-width:545px){
+ header{font-size:10px;letter-spacing:.13em}
+ header svg{width:25px;margin-right:10px}
+ button{font-size:12px;padding:6px 8px}
+ figcaption{flex-direction:column;gap:6px}
+ .tag{font-size:9px}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="row">
+<svg viewBox="-20 -20 40 40" fill="#e8bb79" aria-hidden="true"><path d="M0-20 3-7 14-14 7-3 20 0 7 3 14 14 3 7 0 20-3 7-14 14-7 3-20 0-7-3-14-14-3-7Z"/><circle r="4" fill="#0d1e21"/></svg>
+<span data-pt="Constantinopla &nbsp; / &nbsp; 1150">Constantinople &nbsp; / &nbsp; 1150</span>
+</div>
+<nav aria-label="Language / Idioma"><button lang="en" aria-pressed="true" type="button">EN</button><button lang="pt-BR" aria-pressed="false" type="button">PT</button></nav>
+</header>
+<main>
+<section>
+<div>
+<span class="caps" data-pt="Guia do passeio">Walking guide</span>
+<h1>Mangana</h1>
+<p data-pt="Saia do cais e siga até os tintureiros. Entre os ciprestes, há uma cripta a 477 m do desembarque. De lá, suba até o mercado e continue até Santa Sofia.">Walk inland from the pier to the dyers. The crypt lies among the cypresses, 477 m from the landing. From there, climb to the market and continue to Hagia Sophia.</p>
+<p class="note" data-pt="Na pasta Windows, clique duas vezes em um dos três atalhos numerados para começar.">In the Windows folder, double-click a numbered shortcut to start.</p>
+<ol>
+<li data-pt="Cais de Mangana">Mangana pier</li>
+<li data-pt="Bosque durante o dia">Grove in daylight</li>
+<li data-pt="Cripta à noite">Crypt at night</li>
+</ol>
+</div>
+<figure>
+<a href="Threshold.png"><img src="Threshold.png" alt="Figures emerging from the crypt / Vultos saindo da cripta"></a>
+<figcaption><span data-pt="A entrada da cripta ao anoitecer">The crypt entrance at dusk</span><span data-pt="Imagem do jogo">In-game view</span></figcaption>
+</figure>
+</section>
+<section id="hour">
+<figure>
+<div class="compare">
+<img src="Open.png" alt="House by day / Casa durante o dia">
+<img class="night" src="Shut.png" alt="House by night / Casa à noite">
+<span class="tag left" data-pt="Dia">Day</span><span class="tag right" data-pt="Noite">Night</span><span class="handle" aria-hidden="true">↔</span>
+<input type="range" min="0" max="100" value="54" aria-label="Daylight share / Parcela diurna">
+</div>
+<figcaption><span data-pt="Arraste a divisória ou use as setas para comparar.">Drag the divider or use the arrow keys to compare.</span></figcaption>
+</figure>
+<div>
+<span class="caps" data-pt="O bairro ao anoitecer">The neighbourhood at dusk</span>
+<h2 data-pt="Quando as portas se fecham">When the doors close</h2>
+<p data-pt="Use o atalho 2. De costas para a cripta, caminhe até as casas. Aperte L e acompanhe um morador até a porta. Aperte R para voltar à cripta e ver os mortos-vivos subirem a escada.">Use shortcut 2. Turn away from the crypt and walk to the houses. Press L and follow a resident to the door. Press R to return to the crypt and watch the undead climb the stairs.</p>
+<p class="note" data-pt="Em cerca de 23 segundos, as patrulhas se espalham pelas ruas. Aperte L mais duas vezes para ver o bairro despertar.">Allow about 23 seconds for the patrols to spread through the lanes. Press L twice more to see the neighbourhood wake up.</p>
+</div>
+</section>
+<section>
+<div>
+<span class="caps" data-pt="917 m a pé">917 m on foot</span>
+<h2 data-pt="Do cais a Santa Sofia">From pier to hill</h2>
+<p data-pt="No mapa, comece na margem direita. Siga a linha azul até o ponto 3 e a roxa até a cripta, no ponto 4. O circuito subterrâneo é opcional.">Start on the right edge of the map. Follow the blue line to point 3 and the purple line to the crypt at point 4. The underground circuit is optional.</p>
+<dl>
+<dt><kbd>M</kbd></dt><dd data-pt="Abrir o mapa">Open the map</dd>
+<dt><kbd>Y</kbd></dt><dd data-pt="Ir ao bosque ou voltar">Visit the grove or return</dd>
+<dt><kbd>L</kbd></dt><dd data-pt="Mudar a hora">Change the hour</dd>
+<dt><kbd>T</kbd></dt><dd data-pt="Acender ou apagar a tocha">Toggle the torch</dd>
+<dt><kbd>R</kbd></dt><dd data-pt="Voltar ao início escolhido">Return to the selected start</dd>
+<dt><kbd>P</kbd></dt><dd data-pt="Trocar o idioma do jogo">Switch game language</dd>
+</dl>
+<p class="note" data-pt="Na escada, o minimapa passa a mostrar a cripta. Siga a seta turquesa para sair.">On the stairs, the corner map switches to the crypt. Follow the turquoise arrow back to the street.</p>
+</div>
+<figure>
+<a id="plan" href="Mangana%20pier%20walk.png"><img src="Mangana%20pier%20walk.png" alt="Route map / Mapa do percurso"></a>
+<figcaption><span data-pt="Clique no mapa para ampliá-lo.">Click the map for full size.</span><a href="CryptPlan.png" data-pt="Mapa da cripta">Crypt plan</a><a href="Aisle.png" data-pt="Ver as câmaras subterrâneas">See the burial chambers</a></figcaption>
+</figure>
+</section>
+<!-- nearby visits -->
+<!-- cinema -->
+</main>
+<footer data-pt="Versão de desenvolvimento. O bosque, a cripta e os mortos-vivos são criações para o jogo. O passeio começa após o desembarque. Mota desenvolve a viagem de barco, o combate e a campanha em uma versão separada.">Development build. The grove, crypt and undead are fictional. This walk begins after disembarkation. Mota is developing the boat voyage, combat and campaign separately.</footer>
+<script>
+const labels=[...document.querySelectorAll('[data-pt]')];
+for(const node of labels)node.dataset.en=node.textContent;
+const options=document.querySelectorAll('nav button');
+const plan=document.querySelector('#plan');
+function change(language){
+ const pt=language==='pt-BR';
+ document.documentElement.lang=language;
+ document.title=pt?'Mangana · Constantinopla 1150':'Mangana · Constantinople 1150';
+ for(const button of options)button.setAttribute('aria-pressed',button.lang===language);
+ for(const node of labels)node.textContent=pt?node.dataset.pt:node.dataset.en;
+ plan.href=plan.querySelector('img').src=pt?'Percurso%20de%20Mangana.png':'Mangana%20pier%20walk.png';
+}
+options.forEach(b=>b.addEventListener('click',()=>change(b.lang)));
+const slider=document.querySelector('input');
+slider.addEventListener('input',()=>slider.parentElement.style.setProperty('--cut',slider.value+'%'));
+if(location.hash==='#pt')change('pt-BR');
+</script>
+</body>
+</html>

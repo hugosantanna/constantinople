@@ -350,11 +350,17 @@ def court_gate(p,q,big=True):
     bands(p,10.728,7.958,.435,1.661,1.2)
     if big:
         p.profile('RedBrick',[(-5.286,8.414),(5.286,8.414),(0,11.187)],.396,2.411)
-        for s in (-1,1):
-            p.beam('Chalk',(0,.801,11.177),(s*5.558,.801,8.323),.239,2.621)
-            p.beam('Lead',(0,.801,11.314),(s*5.8,.801,8.356),.168,2.906)
+        # One continuous XZ section through the ridge. The depth runs
+        # back over the brick gable, independent of the fascia thickness.
+        def rake(material,run,base,thickness,depth):
+            eave=base-run*(11.187-8.414)/5.286
+            p.profile(material,[(-run,eave),(0,base),(run,eave),
+                (run,eave+thickness),(0,base+thickness),(-run,eave+thickness)],.396,depth)
+        rake('Chalk',5.558,11.169,.247,2.621)
+        rake('Lead',5.713,11.404,.113,2.906)
         rosette(p,0,1.637,9.273,.771,'Chalk','RedMarble')
-        cross_finial(p,0,.869,11.254,1.54)
+        p.box('Bronze',0,.869,11.374,.481,.464,.223,.018)
+        cross_finial(p,0,.869,11.584,1.54)
     p.instance('SpindleLamp',0,.415,4.067,k=2.19,limit=79.)
     p.rod('Bronze',(0,.415,4.916),(0,.415,6.633),.014,n=8)
     lamp(p.pt(0,.424,4.422),'Oil',139.,595,2370)
@@ -397,7 +403,21 @@ def gateways():
         p.box('RedBrick',0,0,8.481,6.167,6.167,1.362)
         p.box('Cream',0,0,9.507,6.589,6.589,.269,.021)
         p.box('Lead',0,0,9.741,6.771,6.771,.167,.013)
+        # Each groin ends in a transverse arch. Carry the two exposed
+        # springers over the shared corner column and into the rear wall.
+        # Previously the bare vault stopped in mid air above the capital.
         vault(p,5.5,5.5,5.833,2.692,'Milk','Giallo',11)
+        for angle in (90*u,90+90*v):
+            f=p.sub(a=angle).sub(y=2.685)
+            f.spandrel('OldBrick',0,0,5.47,2.75,.501,8.633,32,c=.856,rise=2.62)
+            f.arch('Limestone',0,.019,5.467,2.703,.586,.219,n=33,rise=2.581)
+            f.voussoirs('RedBrick',0,.287,5.467,2.671,.163,.243,31,'Pavonazzetto',5,rise=2.563)
+            f.box('MarbleCut',0,.054,8.278,5.577,.689,.241,.015,c=.863)
+        p.box('Pavonazzetto',-u*2.75,-v*2.75,5.421,.995,.995,.256,.028,c=.911)
+        p.box('Chalk',-u*2.75,-v*2.75,5.657,.823,.823,.225,.021,c=.868)
+        for dx,dy in ((2.75*u,-2.75*v),(-2.75*u,2.75*v)):
+            p.box('Limestone',dx,dy,5.13,1.094,1.044,.349,.018,c=.824)
+            p.box('RedBrick',dx,dy,3.512,.811,.793,1.689,.018,c=.792)
         roundroof(p,3.029,0,9.832,top=.731,n=20)
     a.mesh.save();b.mesh.save()
 def precinct_routes():

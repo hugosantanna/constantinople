@@ -1,0 +1,72 @@
+#include "InterfaceStyle.h"
+#include "YardMenuPaint.h"
+
+namespace RegiaInterface
+{
+static bool bAlternative=false;
+
+bool Styled()
+{
+    return bAlternative;
+}
+
+// Wire format v1 is 14 sRGB triples, two percentages and a flag. Fixed
+// widths keep review commands shell-safe and independent of locale/files.
+bool ApplyStyle(const FString& Text)
+{
+    using namespace RegiaYardUI;
+    FTint* const Targets[]={&Ivory,&Gold,&Honey,&Brass,&Ink,&Slate,&Mist,&Smoke,&Edge,&Light,&Up,&Down,&Azure,&Rose};
+    constexpr int32 Count=UE_ARRAY_COUNT(Targets);
+    constexpr int32 End=Count*6;
+    if(Text.Len()!=End+6)return false;
+    for(TCHAR Char:Text)if(!FChar::IsHexDigit(Char))return false;
+    auto Byte=[&](int32 At){return FParse::HexDigit(Text[At])*16+FParse::HexDigit(Text[At+1]);};
+    const int32 Corner=Byte(End),Stroke=Byte(End+2),Flower=Byte(End+4);
+    if(Corner>175||Stroke<65||Stroke>180||Flower>1)return false;
+    // The first valid request sees the original native colours. Keep that
+    // reference across level reloads, including a return to the default wire.
+    static const TArray<FTint> Native=[&]()
+    {
+        TArray<FTint> Original;
+        for(const FTint* Colour:Targets)Original.Add(*Colour);
+        return Original;
+    }();
+    bAlternative=Corner!=100||Stroke!=100||Flower!=1;
+    for(int32 I=0;I<Count;++I)
+    {
+        const int32 At=I*6;
+        const uint32 RGB=(Byte(At)<<16)|(Byte(At+2)<<8)|Byte(At+4);
+        *Targets[I]=Pigment(RGB,Targets[I]->A);
+        if(*Targets[I]!=Native[I])bAlternative=true;
+    }
+    CornerScale=Corner*.01f;
+    StrokeScale=Stroke*.01f;
+    Ornament=Flower!=0;
+    return true;
+}
+
+bool ReadSamples(const FString& Text,int32 Length,TSet<int32>& Frames)
+{
+    if(Text.IsEmpty()||Text.Len()>1536)return false;
+    TArray<FString> Parts;
+    Text.ParseIntoArray(Parts,TEXT("_"),false);
+    if(Parts.IsEmpty()||Parts.Num()>256)return false;
+    TSet<int32> Chosen;
+    int32 Last=-1;
+    for(const FString& Part:Parts)
+    {
+        int32 Frame=0;
+        if(Part.IsEmpty()||Part.Len()>4)return false;
+        for(TCHAR Char:Part)
+        {
+            if(Char<TEXT('0')||Char>TEXT('9'))return false;
+            Frame=Frame*10+(Char-TEXT('0'));
+        }
+        if(Frame<=Last||Frame>=Length)return false;
+        Chosen.Add(Frame);
+        Last=Frame;
+    }
+    Frames=MoveTemp(Chosen);
+    return true;
+}
+}
