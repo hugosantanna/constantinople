@@ -9,6 +9,10 @@ When a Bell Vault change affects contact, feedback, timing, multi-target selecti
 
 To examine a loss from the balance report, [film the delayed controller](../../../Constantinople1150/Docs/BellVaultReview.md#inspect-a-late-defence). Check `delay` and `orders` against the action and damage. Report when the defence was requested separately from whether it took effect.
 
+## Check a rules change first
+
+For a short iteration on the simulation, run `Develop.cmd CheckVault -Name TestA` with a fresh name before editing the rules. Repeat with TestB after the change. Compare `Develop.cmd VaultBalance -Name TestB -Before TestA -VaultDelay 8 -Json` and repeat with delays 4 and 0. This commandlet runs the native simulation without a map. Its VaultOnly receipt is separate from a rendered take. Use the full checks and recorded input before reporting a playable build.
+
 ## Find the moment
 
 In PowerShell, set `$group` and `$shot` to an existing take. Choose TestVault for the longsword passage, VaultPack for a crowd or VaultSolo for one Keeper. Use a different focus for single targets.

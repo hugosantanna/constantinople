@@ -1,7 +1,11 @@
 """Bell Vault summaries must preserve deaths and refuse stale controls."""
+import json
+import tempfile
 import unittest
+from hashlib import sha256
+from pathlib import Path
 
-from vault_balance import KEYS, MODES, TARGETS, compare, parse
+from vault_balance import KEYS, MODES, TARGETS, compare, find_report, parse
 
 
 def example():
@@ -23,6 +27,32 @@ def delayed():
 
 
 class VaultBalance(unittest.TestCase):
+    def test_commandlet_name_is_explicit_and_separate(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            folder = root / 'Checks/Yard/Small/VaultOnly'
+            report = 'Saved/DistrictReview/VaultCheck/result.txt'
+            path = folder / report
+            path.parent.mkdir(parents=True)
+            path.write_text(example(), encoding='utf-8')
+            with self.assertRaises(ValueError):
+                find_report('Small', root)
+            receipt = dict(schema=1, group='Small', target='commandlet', status='passed',
+                           exit_code=0, result=report, result_sha256=sha256(path.read_bytes()).hexdigest())
+            (folder / 'run.json').write_text(json.dumps(receipt), encoding='utf-8-sig')
+            self.assertEqual(path, find_report('Small', root))
+            with self.assertRaises(ValueError):
+                find_report(None, root)
+            with self.assertRaises(ValueError):
+                find_report('../Small', root)
+            path.write_bytes(b'changed')
+            with self.assertRaises(ValueError):
+                find_report('Small', root)
+            path.write_text(example(), encoding='utf-8')
+            (folder.parent / 'Check').mkdir()
+            with self.assertRaises(ValueError):
+                find_report('Small', root)
+
     def test_same_policy_at_three_delays(self):
         for n in (0, 4, 8):
             table = compare(parse(delayed(), n))

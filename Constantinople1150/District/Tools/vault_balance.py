@@ -6,8 +6,33 @@ from dataclasses import asdict, dataclass
 import json
 import re
 import statistics
+from hashlib import sha256
+from pathlib import Path
 
-from yard_balance import find_report
+from yard_balance import GROUP, ROOT, find_report as find_full_report
+
+
+def find_report(group: str | None, root: Path = ROOT) -> Path:
+    """Explicit names can refer to a commandlet. Unnamed runs still select the full suite."""
+    if not group or not GROUP.fullmatch(group):
+        return find_full_report(group, root)
+    folder = root / 'Checks/Yard' / group / 'VaultOnly'
+    if not folder.exists():
+        return find_full_report(group, root)
+    if ((folder.parent / 'Check').exists() or
+            (root / 'Saved/DistrictReview/Yard' / group / 'Check').exists()):
+        raise ValueError(f'Name {group} also identifies a Yard check. Use separate group names.')
+    report = 'Saved/DistrictReview/VaultCheck/result.txt'
+    proof = folder / 'run.json'
+    path = folder / report
+    if not proof.is_file() or not path.is_file():
+        raise ValueError(f'Incomplete CheckVault report for {group}.')
+    run = json.loads(proof.read_text(encoding='utf-8-sig'))
+    if (not isinstance(run, dict) or run.get('schema') != 1 or run.get('target') != 'commandlet'
+            or run.get('group') != group or run.get('result') != report or run.get('exit_code') != 0
+            or run.get('status') != 'passed' or run.get('result_sha256') != sha256(path.read_bytes()).hexdigest()):
+        raise ValueError(f'Failed or changed CheckVault report for {group}.')
+    return path
 
 MODES = ('Passage', 'Solo', 'Pack')
 TARGETS = (6, 1, 8)

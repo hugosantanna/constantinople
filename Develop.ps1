@@ -4,7 +4,7 @@
 param(
     [Parameter(Position=0)]
     [ValidateSet('Menu','Shell','Doctor','Access','Sync','AgentCheck','CheckStoryText','CheckChapter','Interface','Verify','City','Study','Geometry','Master',
-                 'Import','Editor','Play','Yard','Hunt','Crossing','Vault','VaultBalance','Arrival','Chapter','Gallery','CheckYard','Balance','HuntBalance','Strikes','Film','Compile','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG',
+                 'Import','Editor','Play','Yard','Hunt','Crossing','Vault','VaultBalance','Arrival','Chapter','Gallery','CheckYard','CheckVault','Balance','HuntBalance','Strikes','Film','Compile','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG',
                   'RPG','Workshop','Story','Grade','Rehearse','Street','Basket','Playtest','Courier','Letters','Loom','Staff','WalkData','Faces','Water')]
     [string]$Action='Menu',
     [string]$Engine=$env:UE_5_9,
@@ -217,7 +217,7 @@ if ($Action -eq 'Menu') {
     $interactive=$true
 }
 $packagedCheck=$Action -eq 'CheckYard' -and $Windows
-if (!$packagedCheck -and $Action -in 'Import','Editor','Play','Yard','Hunt','Crossing','Arrival','Chapter','Gallery','CheckYard','Compile','Review','Build','Package' -and !$editorRoot) {
+if (!$packagedCheck -and $Action -in 'Import','Editor','Play','Yard','Hunt','Crossing','Arrival','Chapter','Gallery','CheckYard','CheckVault','Compile','Review','Build','Package' -and !$editorRoot) {
     throw 'Install UE 5.9 in Epic Games Launcher or pass -Engine with a complete UE 5.9 directory.'
 }
 $requiredMap=if($Action -eq 'CheckYard' -and $Map -eq 'first-hill'){'FirstHill'}else{'HagiaSophia'}
@@ -327,6 +327,11 @@ switch ($Action) {
     }
     'Review' { & "$district\Tools\Run.ps1" Review -Engine $editorRoot -Route $Route -GroundOnly:$GroundOnly -CheckCrowd }
     'Compile' { & "$district\Tools\Run.ps1" Build -Engine $editorRoot }
+    'CheckVault' {
+        if ($Windows) { throw 'Use CheckYard -Windows for packaged combat. CheckVault builds the editor module.' }
+        if (!$Name) { $Name='Vault'+(Get-Date -Format yyyyMMddHHmmss) }
+        & "$district\Tools\CheckVault.ps1" -Engine $editorRoot -Name $Name
+    }
     'CheckYard' {
         $review=@{Shot='Check';FirstHill=($Map -eq 'first-hill')}
         if($Windows){$review.Windows=$Windows}else{$review.Engine=$editorRoot}

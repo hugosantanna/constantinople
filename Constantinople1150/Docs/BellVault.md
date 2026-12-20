@@ -123,6 +123,28 @@ The trials use fixed time, simulated input and automated decisions. Remaining pl
 
 ## Contributor checks
 
+### Check the combat rules without loading a map
+
+With the Windows editor toolchain installed, give each attempt a new name. From the root of your worktree run
+
+~~~bat
+Develop.cmd CheckVault -Name GuardA
+Develop.cmd VaultBalance -Name GuardA -VaultDelay 8
+~~~
+
+Edit the weapon, opponent or timing, then compare with the same delay.
+
+~~~bat
+Develop.cmd CheckVault -Name GuardB
+Develop.cmd VaultBalance -Name GuardB -Before GuardA -VaultDelay 8 -Json
+~~~
+
+The command builds and verifies the editor module and runs the native `FDelve::Verify` suite in a commandlet. It includes 11 weapons in three encounters with decision delays of 0, 4 and 8 frames. The report and module digest live under `District/Checks/Yard/GuardA/VaultOnly`. The balance tool requires a matching name and report digest for this shorter run. Without a name it still reads the latest full Yard check.
+
+The first comparison reproduced all 99 trial rows and the totals of a First Hill development editor run. The commandlet does not load a district. Use **CheckYard**, a rendered combat take and the packaged walks for work on inputs, sound playback, rigging, map integration and presentation. A failed commandlet leaves its log for inspection. Do not reuse the same run name.
+
+### Review the combined game
+
 For a frame-by-frame review with the recorded audio, see [Reviewing a hit](BellVaultReview.md) and the [Regia combat review skill](../../.agents/skills/regia-combat-review/SKILL.md).
 
 From a checkout with a First Hill development package, pass its Windows directory to the launcher or rehearsal. Add -NoOpen for the command preview. The checks use fresh output groups.
