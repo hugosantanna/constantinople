@@ -44,7 +44,7 @@ void ADistrictMode::PrepareGrove()
     // stage their own arrival. Only the archived case defaults to the pier.
     bHippodromeStart=!bFilm&&bFirstHill&&(!bInspect||Test==TEXT("Racecourse"))&&
                       FParse::Param(FCommandLine::Get(),TEXT("Hippodrome"));
-    const bool AllowEntry=!bFilm&&!bHippodromeStart&&(!bInspect||IsGroveReview());
+    const bool AllowEntry=!bFilm&&!bHippodromeStart&&!bSophiaStart&&!bGeorgeStart&&(!bInspect||IsGroveReview());
     bGrovePier=AllowEntry&&FParse::Param(FCommandLine::Get(),TEXT("ManganaPier"));
     bGroveStart=AllowEntry&&!bGrovePier&&(FParse::Param(FCommandLine::Get(),TEXT("ManganaGrove"))||
                  FParse::Param(FCommandLine::Get(),TEXT("GroveNight")));

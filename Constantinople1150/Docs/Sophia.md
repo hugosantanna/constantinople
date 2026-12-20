@@ -38,8 +38,13 @@ python -B -X utf8 District/Tools/sophia_check.py --campaign
 
 ```powershell
 ./District/Tools/Run.ps1 Review -FirstHill -Route SophiaRoof
+./District/Tools/Run.ps1 Review -FirstHill -Route SophiaTrim
+./District/Tools/Run.ps1 Review -FirstHill -Route SophiaEntry
+./District/Tools/Run.ps1 Review -FirstHill -Route GeorgeEntry
 ./District/Tools/Run.ps1 Review -FirstHill -Route EastPorches -GroundOnly
 ```
 
 - **SophiaRoof** has 22 fixed optical views. Compare `NaveSpring` with `SealClose` along the same line. `CornerRoof`, `EastArch`, `ArchEaves` and `NorthEaves` show how the roof meets the openings. `PierVault` and `PierReverse` look through the same bore from opposite sides. `AisleRim` should show a stable marble soffit. The last three stops revisit the original west arches, east eaves and eastern cap reports.
+- **SophiaTrim** revisits eight close views of the mosaic ends, lead, marble plinth, pier rim and cross. Compare each pair of near views to catch a colour that disappears at a small change of angle.
+- In a First Hill package use `Regia.exe -HagiaSophia` to visit the narthex or `Regia.exe -StGeorge` for the monastery forecourt. Both start a walk without the archived arrival. **SophiaEntry** and **GeorgeEntry** check the initial position, floor and direction before walking to the next stop. They reject a fallback at the pier.
 - **EastPorches** walks between closed thresholds through the two shelters and past the apse. **WalkEast** and **Terrace** cover the adjoining routes. **Thresholds** exercises the west approach. Inspect at walking speed for flicker, sudden shifts in detail and contact with trim.

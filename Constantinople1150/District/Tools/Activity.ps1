@@ -1,8 +1,10 @@
-# Run the three direct starts through the same paths as the desktop shortcuts.
+# Run direct starts through the same paths as the desktop shortcuts.
 function Get-DistrictEntryOptions {
     param([string]$Route)
     switch ($Route) {
         'Racecourse' { '-Hippodrome' }
+        'SophiaEntry' { '-HagiaSophia' }
+        'GeorgeEntry' { '-StGeorge' }
         'GroveLoop' { '-ManganaPier' }
         'GroveDusk' { '-GroveNight' }
         'CryptWalk' { '-ManganaGrove' }

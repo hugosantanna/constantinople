@@ -66,6 +66,9 @@ def review():
         ('Mill',-55.,48.66,0.,105.,8.,89.),
         ('Grip',-58.68,51.26,0.,90.,-5.,78.),
         ('Casks',-63.39,52.02,0.,-124.,-4.,89.)))
+    sw.inspection('GeorgeEntry',[
+        sw.stop('Forecourt',*point(*church.WALK[0]),8.,BEARING,2.4),
+        sw.stop('WestDoor',*point(*church.WALK[1]),5.,BEARING,1.8,False)])
     tour('GeorgeWalk',court.COURT_WALK+church.WALK[1:])
     tour('VintageCycle',vineyard.AISLE+wine.PICK_UP[1:])
     tour('PressWalk',wine.PROCESS)

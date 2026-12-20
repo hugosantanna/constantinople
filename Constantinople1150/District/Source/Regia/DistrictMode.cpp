@@ -79,7 +79,8 @@ namespace RegiaSky
 static bool ArchitecturalView(const FString& Route)
 {
     return Route==TEXT("SkyCycle")||Route==TEXT("SkyFilm")||Route==TEXT("Plates")||Route==TEXT("LimeFlight")||
-        Route==TEXT("RepairFlight")||Route==TEXT("RoofFlight")||Route==TEXT("SophiaRoof")||Route==TEXT("FaceFlight")||Route==TEXT("PalaceFlight")||
+        Route==TEXT("RepairFlight")||Route==TEXT("RoofFlight")||Route==TEXT("SophiaRoof")||
+        Route==TEXT("SophiaTrim")||Route==TEXT("FaceFlight")||Route==TEXT("PalaceFlight")||
         Route==TEXT("GeorgeViews")||Route==TEXT("GeorgeDusk")||Route==TEXT("HarvestViews")||
         Route==TEXT("VigilViews")||Route==TEXT("PackViews")||
         Route==TEXT("WingViews")||Route==TEXT("WingDusk")||
@@ -184,10 +185,16 @@ void ADistrictMode::BeginPlay()
         // temporary tours add NoYardSave. Neither may reopen a resident save.
         const bool Walk=FParse::Param(Args,TEXT("DistrictWalk"));
         const bool OldCase=FParse::Param(Args,TEXT("Arrival"))||FParse::Param(Args,TEXT("ChapterOne"));
+        const bool NightStudy=FParse::Param(Args,TEXT("GroveNight"));
         const bool Landmark=FParse::Param(Args,TEXT("Hippodrome"))||FParse::Param(Args,TEXT("ManganaPier"))||
             FParse::Param(Args,TEXT("ManganaGrove"))||FParse::Param(Args,TEXT("Basilica"));
-        const bool NightStudy=FParse::Param(Args,TEXT("GroveNight"));
-        if(bInspect)bManganaHome=Test==TEXT("HomeWalk")||Test==TEXT("HomeDusk")||
+        if(!OldCase&&!NightStudy&&!Landmark)
+        {
+            bSophiaStart=(!bInspect||Test==TEXT("SophiaEntry"))&&FParse::Param(Args,TEXT("HagiaSophia"));
+            bGeorgeStart=!bSophiaStart&&(!bInspect||Test==TEXT("GeorgeEntry"))&&FParse::Param(Args,TEXT("StGeorge"));
+        }
+        if(bSophiaStart||bGeorgeStart)bHillTour=true;
+        else if(bInspect)bManganaHome=Test==TEXT("HomeWalk")||Test==TEXT("HomeDusk")||
             Test==TEXT("HomeViews")||Test==TEXT("HomeShoulder")||Test==TEXT("VigilViews");
         else if(!OldCase&&!NightStudy)
         {
@@ -450,6 +457,20 @@ void ADistrictMode::Go(AVisitor* V,APlayerController* PC,FVector Location,FRotat
     Last=Location;
     Distance=0.f;
 }
+bool ADistrictMode::StartChurchVisit(AVisitor* V,APlayerController* PC)
+{
+    // The narthex is also the first map destination. The monastery visit
+    // starts on the paving at the head of the existing GeorgeWalk approach.
+    if(bSophiaStart)return Visit(V,PC,0);
+    FVector Floor;
+    if(!bGeorgeStart||!FindLanding(V,ManganaSite::Court,bNight,Floor,86.))return false;
+    const double Height=V->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+    Go(V,PC,Floor+FVector(0.,0.,Height+3.),FRotator(8.,ManganaSite::CourtLook,0.));
+    Intro=0.f;
+    bSkipMouse=true;
+    return true;
+}
+
 bool ADistrictMode::StartAtHome(AVisitor* V,APlayerController* PC)
 {
     // ManganaHome.json uses metres at the upper floor. FindLanding queries
@@ -506,6 +527,11 @@ void ADistrictMode::ResetVisitor(AVisitor* V,APlayerController* PC)
     if(bManganaHome)
     {
         if(!StartAtHome(V,PC))Notify(RegiaGuide::ENotice::Blocked);
+        return;
+    }
+    if(bSophiaStart||bGeorgeStart)
+    {
+        if(!StartChurchVisit(V,PC))Notify(RegiaGuide::ENotice::Blocked);
         return;
     }
     if(bHippodromeStart)
@@ -691,6 +717,14 @@ void ADistrictMode::Tick(float Dt)
         else if(AtCistern)
         {
             if(!RoomVisit->Approach(*this,*V,*PC))Notify(RegiaGuide::ENotice::Blocked);
+        }
+        else if(bSophiaStart||bGeorgeStart)
+        {
+            if(!StartChurchVisit(V,PC))
+            {
+                if(bInspect){Finish(false,TEXT("Church landing unavailable"));return;}
+                Notify(RegiaGuide::ENotice::Blocked);
+            }
         }
         else if(bHippodromeStart)
         {
@@ -1210,7 +1244,17 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
         }
         if(W.Teleport)
         {
-            if(bManganaHome&&(Test==TEXT("HomeWalk")||Test==TEXT("HomeDusk")))
+            if(Test==TEXT("SophiaEntry")||Test==TEXT("GeorgeEntry"))
+            {
+                // Do not warp from a fallback start and hide a broken shortcut.
+                if(Leg!=0||!bHillTour||bManganaHome||Journal||Chapter||Arrival||
+                   (Test==TEXT("SophiaEntry")?!bSophiaStart:!bGeorgeStart)||
+                   FVector::Dist2D(Here,W.Point)>2.||FMath::Abs(V->Feet.Z-W.Point.Z)>7.||
+                   !PC->GetControlRotation().Equals(W.Rotation,.1))
+                {Finish(false,TEXT("Church tour spawn or orientation mismatch"));return;}
+                DiscoveryAudit+=TEXT("churchSpawn=1\n");
+            }
+            else if(bManganaHome&&(Test==TEXT("HomeWalk")||Test==TEXT("HomeDusk")))
             {
                 if(Leg!=0||FVector::Dist2D(Here,W.Point)>2.||FMath::Abs(V->Feet.Z-W.Point.Z)>7.)
                 {Finish(false,TEXT("Resident walk must begin upstairs without a warp"));return;}

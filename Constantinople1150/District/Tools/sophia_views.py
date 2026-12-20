@@ -7,6 +7,10 @@ from stonework import inspection, stop
 
 
 def inspections():
+    # The test must actually arrive by the guide shortcut before walking.
+    inspection('SophiaEntry',[
+        stop('Narthex',-45.099,0.,0.,0.,0.,2.4),
+        stop('Inside',-33.821,0.,0.,11.,0.,1.8,False)])
     inspection('EastPorches',[
         stop('Nicholas',45.155,-29.892,.022,11,-90,1.9),
         stop('NorthCourt',45.155,-26.384,.008,19,-90,1.6,False),
@@ -47,3 +51,17 @@ def inspections():
     ]
     inspection('SophiaRoof',[stop(label,x,y,round(z-1.699,5),pitch,yaw,1.35)+[fov]
                              for label,x,y,z,pitch,yaw,fov in poses])
+
+    # Saved route coordinates, already offset down by the camera height.
+    details=[
+        ('MosaicEnd',28.4855,-9.5725,21.35848,30.36633,6.99241,42),
+        ('AxialArch',28.86193,-9.05285,20.85083,69.34786,13.77996,42),
+        ('LeadCorner',39.62022,31.55167,21.04297,56.06676,-112.65285,42),
+        ('PierRim',-10.0929,-22.87001,6.23256,21.11997,170.02633,42),
+        ('MosaicSide',28.49379,-9.60825,21.3589,30.34253,6.39777,42),
+        ('AislePlinth',-3.30905,33.64761,-1.05417,-19.6153,75.37359,42),
+        ('Medallion',25.072,-25.89,20.7,23.68073,-.94532,36),
+        ('MedallionSide',24.12,-26.03,19.222,34.83476,3.7186,65),
+    ]
+    inspection('SophiaTrim',[stop(label,x,y,z,pitch,yaw,1.35)+[fov]
+                             for label,x,y,z,pitch,yaw,fov in details])
