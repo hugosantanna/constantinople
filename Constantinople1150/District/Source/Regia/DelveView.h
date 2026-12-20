@@ -12,6 +12,8 @@ struct FDelveEnemy
     const FYardFighter* Body=nullptr; // stable only for this draw
     int32 Id=0;
     float Radius=40.f,Height=190.f;
+    float Frozen=0.f; // remaining time before the locked pose releases
+    bool Primed=false; // a heavy requested now can connect while frozen
     bool Boss=false;
     // Incoming attack. Warning rises from 0 to 1 at contact.
     FName Threat; // cut, slam, lunge, arrow, storm, echo
@@ -22,7 +24,7 @@ struct FDelveEnemy
 struct FDelvePulse
 {
     // hit, crit, parry, guard, evade, heal, break, kill, swing, dodge,
-    // shot, cast, landing, ring, stagger, current, arc, iron, escape.
+    // shot, cast, landing, ring, stagger, current, arc, ice, thaw, shatter, iron, escape.
     // A break means an actual guard failed. Stagger means lost balance.
     FName Kind,Type; // Type is the resolved damage type or spell
     int32 Actor=0,Target=0,Serial=0;

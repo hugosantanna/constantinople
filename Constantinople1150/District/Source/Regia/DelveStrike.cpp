@@ -71,7 +71,7 @@ void FDelve::Contact()
         const float Stagger=(Maul?35:Long?30:Point?19:16)*(Heavy?2.66f:Finisher?2.14f:1.f);
         const FName Type=MagicHit?Item.Element:Item.Type;
         Hit(E,Type,Power+(MagicHit?Item.Magic*Tune.Power*.01f:0.f),S.Pierce,Stagger,
-            (E.Body.Feet-H.Feet).GetSafeNormal2D(),Counter||Finisher);
+            (E.Body.Feet-H.Feet).GetSafeNormal2D(),Counter||Finisher,Heavy?EHit::Heavy:EHit::Ordinary);
     }
     H.Chain=Heavy||Finisher?0:H.Chain+1;H.Combo=1.21f;
     if(Finisher)
@@ -170,7 +170,8 @@ void FDelve::Arrows(float Dt)
             const FName Type=Physical?FName("pierce"):G.Spells.FindChecked(S.Spell).Type;
             const bool Long=Physical&&S.Distance>510&&H.Has("needle");
             Hit(E,Type,S.Power*(Long?1.34f:1.f),Physical?H.Stats.Pierce:1.f,
-                Physical?(S.Weapon=="crossbow"?42:18):28,Heading,Long);
+                Physical?(S.Weapon=="crossbow"?42:18):28,Heading,Long,
+                S.Spell=="frost"?EHit::Shard:EHit::Ordinary);
             if(S.Spell=="spark"||S.Spell=="frost")
             {
                 // The first target conducts lightning, or bursts into frost.
@@ -185,7 +186,7 @@ void FDelve::Arrows(float Dt)
                         FVector::Dist2D(E.Body.Feet,NextFoe.Body.Feet)>(Arc?282:175)||
                         !DelveGround::Clear(V.Centre,E.Body.Feet,NextFoe.Body.Feet,4))continue;
                     Hit(NextFoe,Type,S.Power*(Arc?.80f:.52f),1.f,14,
-                        (NextFoe.Body.Feet-E.Body.Feet).GetSafeNormal2D());
+                        (NextFoe.Body.Feet-E.Body.Feet).GetSafeNormal2D(),false,EHit::Splash);
                     if(Arc)Charge.Struck.Add(NextFoe.Info.Id);
                     if(!--Left)break;
                 }
@@ -240,19 +241,41 @@ void FDelve::Water()
     }
 }
 
+void FDelve::Thaw(FDelveFoe& E,bool Cracked)
+{
+    auto& F=E.Body;
+    E.Info.Frozen=0;
+    E.Recovery=FMath::Max(.46f,E.Recovery);
+    F.Poise=0;
+    F.Draw=0;
+    // A held attack is spent. The next one must have its own full warning.
+    F.Action=FYardAction{};
+    Pulse(Cracked?"shatter":"thaw","frost",0,E.Info.Id,
+        F.Feet+FVector(0,0,E.Info.Height*.57f),0,F.Facing());
+}
+
 void FDelve::Hit(FDelveFoe& E,FName Type,float Raw,float Pierce,float Force,const FVector& Direction,
-    bool Critical,bool Dot)
+    bool Critical,EHit Source)
 {
     auto& F=E.Body;
     if(F.HP<=0)return;
     auto& H=G.Fighters[0];
+    const bool Dot=Source==EHit::Burn;
+    const bool Held=E.Info.Frozen>0;
+    const bool Smash=Held&&Source==EHit::Heavy;
+    // A direct shard locks immediately. A frost staff needs a chilled
+    // target. Splash only slows. The Keeper can still lose poise.
+    const bool Ice=Type=="frost"&&!E.Info.Boss&&E.FrostGate<=0&&!Held&&
+        (Source==EHit::Shard||(Source!=EHit::Splash&&H.Weapon()=="froststaff"&&
+            F.Effects.FindRef("frost")>0));
+    if(Smash){Raw*=1.35f;Critical=true;}
     const bool Element=Type=="fire"||Type=="frost"||Type=="shock";
     const float Armour=F.Stats.Armor*(1.f-Pierce);
     const float Reduction=Element?1.f-F.Stats.Resist:104.f/(104.f+Armour);
     const bool Brace=F.Guarding&&!Element&&FVector::DotProduct(Direction,F.Facing())<-.28;
     if(Brace&&H.Weapon()=="axe")Force*=2.2f;
-    if(!Dot)F.Poise+=Force;
-    const bool Broken=F.Poise>=F.Stats.Poise&&E.Flinch<=0;
+    if(!Dot&&!Held)F.Poise+=Force;
+    const bool Broken=!Held&&F.Poise>=F.Stats.Poise&&E.Flinch<=0;
     const float Guard=Brace&&!Broken?.36f:1.f;
     const float Multiplier=YardHunt::Scale(F.Creature,Type);
     const float Damage=FMath::Min(F.HP,FMath::Max(1.f,FMath::RoundToFloat(Raw*Guard*Reduction*Multiplier)));
@@ -264,7 +287,8 @@ void FDelve::Hit(FDelveFoe& E,FName Type,float Raw,float Pierce,float Force,cons
     {
         V.ComboTime=2.4f;V.BestCombo=FMath::Max(V.BestCombo,++V.Combo);
         F.LastHurt=G.Clock;
-        F.Impulse+=Direction*FMath::Min(410.f,Force*(E.Info.Boss?1.7f:Brace?2.5f:5.7f));
+        if(!Held||Smash)
+            F.Impulse+=Direction*FMath::Min(410.f,Force*(E.Info.Boss?1.7f:Brace?2.5f:5.7f));
         if(Type=="fire")
         {
             if(F.Effects.FindRef("burn")<=0)E.Burn=.68f;
@@ -272,6 +296,11 @@ void FDelve::Hit(FDelveFoe& E,FName Type,float Raw,float Pierce,float Force,cons
         }
         if(Type=="frost")F.Effects.Add("frost",3.f);
         if(Type=="shock")E.Recovery+=.155f;
+    }
+    if(Held&&(F.HP<=0||Smash))
+    {
+        Thaw(E,Smash);
+        if(Smash)H.Mana=FMath::Min(H.Stats.Mana,H.Mana+6.f);
     }
     if(F.HP<=0)
     {
@@ -282,6 +311,15 @@ void FDelve::Hit(FDelveFoe& E,FName Type,float Raw,float Pierce,float Force,cons
         ++V.Kills;--V.Alive;
         Pulse("kill",Type,0,E.Info.Id,Point,Damage,Direction);
         Impact(E.Info.Boss?.078f:.033f,E.Info.Boss?12.f:5.f);
+    }
+    else if(Ice)
+    {
+        E.Info.Frozen=.90f;
+        E.FrostGate=3.2f;
+        E.Info.Threat=NAME_None;E.Info.Warning=0;E.EchoDelay=0;
+        F.Guarding=false;F.Poise=0;F.Speed=0;
+        F.Impulse=F.Velocity=FVector::ZeroVector;
+        Pulse("ice",Type,0,E.Info.Id,Point,0,Direction);
     }
     else if(Broken&&!Dot)
     {

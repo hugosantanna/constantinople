@@ -116,7 +116,7 @@ struct FWorldMarks final : FPaint
         if(!Body||Body->HP<=0.f)return;
         const bool Focus=Enemy.Id==View.Focus;
         const bool Danger=!Enemy.Threat.IsNone();
-        const bool Stagger=Body->Action.Kind=="stagger"&&!Danger;
+        const bool Stagger=Body->Action.Kind=="stagger"&&!Danger&&Enemy.Frozen<=0;
         if(Enemy.Boss&&!Focus&&!Danger)return; // boss life is in the main HUD
         float X,Y;
         if(!Project(Body->Feet+FVector(0.,0.,Enemy.Height),X,Y))return;
@@ -150,6 +150,14 @@ struct FWorldMarks final : FPaint
                 // at every zoom and while this same foe is targeted.
                 for(float S:{-1.f,1.f})
                     Rect(S<0?L:U+Half*(1.f-Warning),V+R+1.f,Half*Warning,2.f,DangerColor);
+            }
+            else if(Enemy.Frozen>0)
+            {
+                Rect(L,V+R+1.f,Span*FMath::Clamp(Enemy.Frozen/.9f,0.f,1.f),2.6f,Pigment(0x83edff));
+            }
+            else if(const float Burn=Body->Effects.FindRef("burn");Burn>0)
+            {
+                Rect(L,V+R+1.f,Span*FMath::Clamp(Burn/4.01f,0.f,1.f),2.f,Pigment(0xff8e32));
             }
         }
         if(Focus)

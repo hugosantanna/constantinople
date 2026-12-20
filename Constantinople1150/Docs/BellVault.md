@@ -6,11 +6,11 @@ Unreal First Hill development playtest. One fixed chamber, eleven weapons, three
 
 Open **BellVault.cmd** beside the packaged Windows folder. Choose the longsword with Right twice. Press **F** to begin. Let the two hounds close, then sweep across both. Step out of the next red sector or time **Q** just before contact. After the fifth enemy, walk to the stairs on the left and press **F** for one iron. On the next run try the bell on the right. The Keeper faces you with whatever health, mana and flasks you have left. Win for two iron or lose the stake.
 
-For the longer route, start **BellVault.cmd -FromHome**. Walk downstairs and out past the counter. The [Vines Lane route](ManganaHome.md) passes two houses and runs through the cypresses to the burial garden. **Y** is a shortcut to the grove. Walk forward until the distance changes to the **E / A** prompt. Press **E** or gamepad **A** to practice, then keyboard **B** or Pause → Return to leave. Use **R** on the street for home. **Y** also reverses the grove shortcut if you used it.
+For the longer route, start **BellVault.cmd -FromHome**. Walk downstairs, go past the counter and use **E** at the shop door. Turn left onto [Vines Lane](ManganaHome.md). Pass the gardener and the widow, turn right along the parapet and go through the arch. Take the south stair at [St George](StGeorge.md#getting-there). To skip the walk, **Y** takes you to the underground approach. Walk forward until the distance changes to **E / A**. Press **E** or gamepad **A** to practice. Keyboard **B** or Pause → Return leaves you where you entered. **R** on the street takes you home. **Y** reverses the shortcut.
 
 Practice loads a temporary kit. The reported iron and equipment do not carry into the city. The launcher uses a private profile per invocation. There is no persistent loot, generated floor or mandatory quest in this test.
 
-Back upstairs, step back and left from the starting view. Near the bed, **E** or gamepad **A** lets you sleep until the next morning of [the street week](StreetWeek.md). Check the day shown on the prompt. The porch uses the same controls for the descent. Practising alone leaves the weekday unchanged.
+Back upstairs, step back and left from the starting view. Near the bed, **E** or gamepad **A** lets you sleep until the next morning of [the street week](StreetWeek.md). Check the day shown on the prompt. The vault landing uses the same controls for the descent. Practising alone leaves the weekday unchanged.
 
 ### When the bell cracks
 
@@ -21,6 +21,14 @@ At half health the Keeper starts ringing twice. The first blow is a slam or a st
 In **Pack**, choose the frost staff. Aim **Thunderhead** (2 on this kit) at the edge of the left channel as the hounds close. Watch the current run towards the archer. The other side stays quiet unless the blast reaches it too. Try **Spark** with a bow, this time striking an enemy whose feet are in the water. Shooting across the channel has no effect on it.
 
 The channels carry the resident's lightning for 1.3 seconds. An enemy crossing the lit section during that time takes a reduced shock. Each spell can hit a given enemy once, including the first impact and any chain. A pillar can interrupt the connection. Dry paving is safe from the travelling current. A direct spell can still hit there. In this prototype the Keeper's storm only threatens its marked area.
+
+### Ice and embers
+
+With the **Staff of rime**, strike the same foe twice while the staff still has mana. Or aim **Hoarfrost** straight at an attacker to interrupt its wind-up. The shard chills nearby bodies. Only the direct hit freezes them in place. The blue strip below the victim’s health drains in 0.9 seconds. Land a heavy strike in that window for 35% more damage and six mana back per frozen foe. The cost of an enchanted swing still applies. Ice cannot lock that enemy again for 3.2 seconds from the first freeze. The Keeper can be slowed but resists the lock.
+
+Watch for **Shatter** on the heavy control. Press **right mouse** or **RB** once as soon as the ice appears. You can queue it through the impact pause of a light strike or the recovery of a spell. The highlight checks the selected target, clear reach, stamina and the remaining time to contact, including the speed setting. If **Heavy** returns while the foe is still blue, you have time to move or guard but a fresh heavy would land too late. Another target, incoming damage or movement can still spoil the blow.
+
+Try **Firebrand** or the **Ember blade** on a target that will survive the first hit. Small flames and an orange strip show the remaining burn. A fresh hit renews the burn without postponing the next tick. Burn ticks leave the combo unchanged.
 
 ## Controls
 

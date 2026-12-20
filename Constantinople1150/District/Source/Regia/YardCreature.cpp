@@ -3,6 +3,7 @@
 #include "Yard.h"
 #include "Passers.h"
 #include "ProceduralMeshComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Components/PointLightComponent.h"
 
 void FYardCreature::Part(FName Name,const FTransform& Local,TFunctionRef<void(YardForge::FBench&)> Build)
@@ -36,11 +37,43 @@ void FYardCreature::Socket(FName Name,FVector Local)
     if(Markers)Markers->Add(Name,Root.TransformPosition(Local));
 }
 
+void FYardCreature::FrostTint(bool Active)
+{
+    if(Iced==Active)return;
+    Iced=Active;
+    // Each procedural piece has its own MID. Keep the original vertex
+    // tints and the individual lamp/eye glows, including a hound's fire.
+    for(auto& Pair:Pieces)if(auto* M=Pair.Value.Get())
+    {
+        for(int32 J=0;J<M->GetNumMaterials();++J)
+        {
+            auto* Mat=Cast<UMaterialInstanceDynamic>(M->GetMaterial(J));
+            if(!Mat)continue;
+            Mat->SetVectorParameterValue(TEXT("Pigment"),Active?
+                FLinearColor(.28f,2.25f,4.5f):FLinearColor::White);
+            if(!Active)continue;
+            FLinearColor Colour;
+            if(Mat->GetVectorParameterValue(FHashedMaterialParameterInfo(TEXT("Glow")),Colour))
+            {
+                WarmGlow.Add(Mat,Colour);
+                Mat->SetVectorParameterValue(TEXT("Glow"),FLinearColor(.096f,1.32f,2.48f));
+            }
+        }
+    }
+    if(!Active)
+    {
+        for(const auto& Pair:WarmGlow)if(auto* Mat=Pair.Key.Get())
+            Mat->SetVectorParameterValue(TEXT("Glow"),Pair.Value);
+        WarmGlow.Reset();
+    }
+}
+
 void FYardCreature::Release()
 {
     for(auto& Pair:Pieces)if(auto* M=Pair.Value.Get())M->DestroyComponent();
     if(auto* Key=Fill.Get())Key->DestroyComponent();
     Pieces.Reset();Owner.Reset();Fill.Reset();Markers=nullptr;
+    WarmGlow.Reset();Iced=false;
     Species=NAME_None;LastTime=-1.;Walk=Gait=Brace=0.;
 }
 

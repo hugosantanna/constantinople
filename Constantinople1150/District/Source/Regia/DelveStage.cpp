@@ -22,6 +22,7 @@ struct FDelveStage
     FDelveSound Sound;
     FDelveFX FX;
     TArray<FYardCreature> Creatures;
+    TArray<FDelveJoints> Joints;
     TMap<FName,FVector> Sockets;
     bool Failed=false;
     TArray<TWeakObjectPtr<UDirectionalLightComponent>> Outside;
@@ -299,14 +300,57 @@ void FDelve::Pose(APassers& Cast,float Dt)
         Set.Creatures.Pop();
     }
     Set.Creatures.SetNum(Foes.Num());
+    Set.Joints.SetNum(Foes.Num());
     for(int32 I=0;I<Foes.Num();++I)
     {
         auto& C=Set.Creatures[I];
         const auto& F=Foes[I].Body;
-        if(F.HP<=0&&G.Clock-F.LastHurt>1.52f){C.Release();continue;}
+        auto& J=Set.Joints[I];
+        if(F.HP<=0&&G.Clock-F.LastHurt>1.52f){C.Release();J.Held=false;continue;}
+        const bool Frozen=Foes[I].Info.Frozen>0;
+        if(Frozen&&J.Held&&C.Count())continue;
         C.Update(Cast,F.Creature,F,FVector::Dist2D(F.Feet,G.Fighters[0].Feet),Motion,Set.Sockets);
+        C.FrostTint(Frozen);
+        J={Set.Sockets.FindChecked("chest"),Set.Sockets.FindChecked("eyes"),
+            Set.Sockets.FindChecked("left"),Set.Sockets.FindChecked("right"),Frozen};
     }
-    Set.FX.Update(Cast,V,Motion);
+    Set.FX.Update(Cast,V,Set.Joints);
+    if(JointFrame>=0&&G.Arms)
+    {
+        const auto& H=G.Fighters[0];
+        const auto& A=H.Action;
+        auto Point=[&](FVector At)
+        {
+            const auto Delta=At-V.Centre;
+            JointRows.Appendf(TEXT(" %.2f %.2f %.2f"),Delta.X,Delta.Y,Delta.Z);
+        };
+        if((A.Kind=="light"||A.Kind=="heavy")&&!Ranged(H.Weapon()))
+        {
+            const bool Tracked=Foes.IsValidIndex(PoseTarget-1);
+            JointRows.Appendf(TEXT("blade %d %s %s %.4f %.4f %.4f %d"),
+                JointFrame,*H.Weapon().ToString(),*A.Kind.ToString(),A.Elapsed,A.Contact,A.Duration,
+                Tracked?PoseTarget:0);
+            Point(H.Feet);Point(G.Arms->Socket(0,"haft"));Point(G.Arms->Socket(0,"tip"));
+            Point(G.Arms->Socket(0,"left"));Point(G.Arms->Socket(0,"right"));
+            if(Tracked)
+            {
+                const auto& E=Foes[PoseTarget-1];
+                JointRows.Appendf(TEXT(" %.1f %.1f"),E.Info.Radius,E.Info.Height);
+                Point(E.Body.Feet);Point(Set.Joints[PoseTarget-1].Chest);Point(Set.Joints[PoseTarget-1].Head);
+            }
+            JointRows+=TEXT("\n");
+        }
+        for(const auto& E:Foes)
+        {
+            const float Burn=E.Body.Effects.FindRef("burn");
+            if((Burn<=0&&E.Info.Frozen<=0)||E.Body.HP<=0||V.Phase!=EDelvePhase::Fight)continue;
+            const auto& J=Set.Joints[E.Info.Id-1];
+            JointRows.Appendf(TEXT("status %d %d %.4f %.4f"),JointFrame,E.Info.Id,E.Info.Frozen,Burn);
+            Point(E.Body.Feet);Point(J.Chest);Point(J.Head);Point(J.Left);Point(J.Right);
+            JointRows+=TEXT("\n");
+        }
+        JointFrame=INDEX_NONE;
+    }
 }
 
 void FDelve::Draw(AHUD& Hud,UCanvas& Canvas) const

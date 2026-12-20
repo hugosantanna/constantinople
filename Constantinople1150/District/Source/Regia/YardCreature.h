@@ -6,6 +6,7 @@
 class APassers;
 struct FYardFighter;
 class UPointLightComponent;
+class UMaterialInstanceDynamic;
 
 // All authoring in local centimetres. X forward, Y to the fighter's right,
 // Z up. Feet at the origin. All rotations use Unreal coordinates.
@@ -28,6 +29,7 @@ struct FYardCreature
     // Build executes only the first time. The pose updates on every call.
     void Part(FName Name,const FTransform& Local,TFunctionRef<void(YardForge::FBench&)> Build);
     void Socket(FName Name,FVector Local);
+    void FrostTint(bool Active);
     void Update(APassers& Cast,FName Which,const FYardFighter& Fighter,double Range,float Dt,TMap<FName,FVector>& Output);
     void Release();
     int32 Count() const {return Pieces.Num();}
@@ -35,6 +37,8 @@ private:
     TMap<FName,TWeakObjectPtr<UProceduralMeshComponent>> Pieces;
     TWeakObjectPtr<APassers> Owner;
     TWeakObjectPtr<UPointLightComponent> Fill;
+    TMap<TWeakObjectPtr<UMaterialInstanceDynamic>,FLinearColor> WarmGlow;
+    bool Iced=false;
     FName Species;
     FTransform Root=FTransform::Identity;
     TMap<FName,FVector>* Markers=nullptr;

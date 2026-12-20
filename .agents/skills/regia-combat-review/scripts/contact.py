@@ -12,6 +12,8 @@ import re
 import struct
 import wave
 
+import joints
+
 
 FPS, RATE = 30, 32000
 SCENES = ("TestVault", "Vault", "VaultSolo", "VaultPack")
@@ -193,7 +195,8 @@ def inspect(runfile, focus="multi", occurrence=1, frame=None):
     evidence = dict(identity=identity, frame=frame, matches=found, focus=focus, frames=rows,
                     samples="_".join(map(str, selected)), missing=[f for f in selected if f not in images],
                     audio=mix, context=[dict(frame=f, **e) for f in range(mix["first"], mix["end"]) for e in events[f]],
-                    voices=voices(folder, mix, count), verified_samples=bool(run["request"].get("samples")))
+                    voices=voices(folder, mix, count), verified_samples=bool(run["request"].get("samples")),
+                    joints=joints.analyse(lines, states, frame))
     return evidence, images, audio
 
 
@@ -278,6 +281,7 @@ Bars show relative peak level across both channels. Listen for the impact agains
                f'<td>{event["amount"]:g}</td></tr>')
     yield """</tbody></table></div><p>Only hit, crit and guard count as damage. A kill repeats the finishing amount.
 Target zero can indicate the resident or an untargeted action. Several contacts can share one sound.</p>"""
+    yield from joints.panel(result["joints"], anchor)
     track = result["voices"]
     yield "<h2>Sound starts</h2>"
     if track is None:

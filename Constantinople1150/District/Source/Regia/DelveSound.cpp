@@ -10,7 +10,7 @@ namespace RegiaDelveSound
 {
 enum EVoice : uint8
 {
-    Incoming,Outgoing,Warning,BowShot,Spell,Motion,Evasion,Floor,Fall,Drink,Iron,Bell,End,Current,Count
+    Incoming,Outgoing,Warning,BowShot,Spell,Motion,Evasion,Floor,Fall,Drink,Iron,Bell,End,Current,Ice,Count
 };
 
 struct FSlot
@@ -182,8 +182,14 @@ struct FDirector
         const bool Contact=K=="hit"||K=="crit"||K=="guard"||K=="parry"||K=="break";
         if(K=="swing"||K=="shot"||K=="cast"||K=="landing"||
            ((Contact||K=="evade")&&E.Creature!="archer"))StopTell(P.Actor);
-        if(K=="kill"||K=="break"||K=="stagger")StopTell(P.Target);
+        if(K=="kill"||K=="break"||K=="stagger"||K=="ice")StopTell(P.Target);
         if(K=="stagger")return; // let the underlying hit play in its own material
+        if(K=="ice"||K=="shatter"||K=="thaw")
+        {
+            E.Kind=K;E.Spell="frost";E.Damage=0;
+            Queue(Ice,E,K=="shatter"?74:K=="ice"?54:30,K=="ice"?.043f:.014f,.148f);
+            return;
+        }
         if(K=="kill")
         {
             E.Kind="down";E.Actor=P.Target;E.Target=P.Actor;
@@ -294,7 +300,7 @@ struct FDirector
         // Independent cooldowns let a perfect parry cut through ordinary
         // hits. Share one transient window across the two sides so even
         // simultaneous blows resolve as two impacts, never a clipped pair.
-        constexpr float Interval[]={.079f,.071f,.122f,.083f,.138f,.107f,.119f,.152f,.21f,.39f,.264f,.86f,1.22f,.36f};
+        constexpr float Interval[]={.079f,.071f,.122f,.083f,.138f,.107f,.119f,.152f,.21f,.39f,.264f,.86f,1.22f,.36f,.139f};
         static_assert(UE_ARRAY_COUNT(Interval)==Count);
         for(int32 I=0;I<Count;++I)
             if(Slots[I].Until<Time)Slots[I].Priority=0;
@@ -357,7 +363,7 @@ struct FDirector
             const float Age=FMath::Max(0.f,V.Clock-P.Time);
             if(Age<=.181f)
             {
-                if(P.Kind=="kill"||P.Kind=="break"||P.Kind=="stagger")
+                if(P.Kind=="kill"||P.Kind=="break"||P.Kind=="stagger"||P.Kind=="ice")
                     Result.Interrupted.AddUnique(P.Target);
                 Handle(P,Age);
             }
@@ -546,6 +552,17 @@ bool FDelveSound::Verify(FString& Report)
     Out=Next(.01f);
     Check(Out.Num==1&&Out.Events[0].Kind=="impact"&&Out.Events[0].Spell=="spark"&&
         Out.Interrupted.Num()==1&&Out.Interrupted[0]==21);
+    Next(.41f);Add("tell","cut",22,0,.42f);Add("ice","frost",0,22);
+    Out=Next(.008f);
+    Check(Out.Num==0&&Out.Interrupted.Num()==1&&Out.Interrupted[0]==22);
+    Out=Next(.052f);
+    Check(Out.Num==1&&Out.Events[0].Kind=="ice"&&Dry(Out.Events[0]));
+    Next(.45f);Add("shatter","frost",0,21);Add("thaw","frost",0,22);
+    Next(.007f);Out=Next(.027f);
+    Check(Out.Num==1&&Out.Events[0].Kind=="shatter"&&Dry(Out.Events[0]));
+    Next(.49f);Add("thaw","frost",0,21);
+    Next(.007f);Out=Next(.027f);
+    Check(Out.Num==1&&Out.Events[0].Kind=="thaw"&&Dry(Out.Events[0]));
     Next(.35f);Add("cast","flame",0,21);Add("shot","flame",0,21);
     Out=Next(.01f);
     Check(Out.Num==1&&Out.Events[0].Kind=="cast"&&Out.Events[0].Spell=="flame");

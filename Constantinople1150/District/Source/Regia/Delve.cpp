@@ -159,7 +159,12 @@ void FDelve::End(EDelvePhase Result)
         V.Iron=2;
         Pulse("iron",NAME_None,0,0,H.Feet,2);
     }
-    for(auto& E:Foes)E.Info.Threat=NAME_None;
+    for(auto& E:Foes)
+    {
+        E.Info.Threat=NAME_None;
+        if(E.Info.Frozen>0)E.Body.Action=FYardAction{};
+        E.Info.Frozen=0;
+    }
 }
 
 void FDelve::Hint(const TCHAR* EN,const TCHAR* PT,float For)
@@ -297,6 +302,7 @@ void FDelve::Present()
     {
         const auto& B=E.Body;
         E.Info.Body=&B;
+        E.Info.Primed=CanShatter(E);
         V.Enemies.Add(E.Info);
         if(B.HP<=0)continue;
         const float Gap=FVector::Dist2D(B.Feet,G.Fighters[0].Feet);

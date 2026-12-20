@@ -40,6 +40,8 @@ Confirm the trace still matches. `TestVault` sends simulated controls before swi
 
 ## Decide what to change
 
+- For a rendered melee take, use **Weapon path** to inspect the actual shaft, tip and hands in the chamber. Gold is the selected frame. Trace one stroke through release using the table. The 3D gap measures the nearest head or chest socket. Inspect the image for shields, outstretched arms and low targets. A large gap alone is insufficient reason to change reach.
+- Compare `--focus ice` with `--focus shatter` or `--focus thaw`. Check the held creature’s ID and the first frame it moves. While locked, its five joints should remain planted. If the recording predates joint samples or was taken without rendering, report that the pose is unknown.
 - Check foot plants, weapon tip and nearest body against the active swing before increasing trails or hit pause. Compare a miss, a glancing shield and a clean hit. A second target should have its own reaction.
 - Check warning, release, contact, interruption and recovery against [the simulation](../../../Constantinople1150/District/Source/Regia/DelveStrike.cpp). Use the pillar, range limit and wrong side as controls. For magic compare a second eligible body with an adjacent unaffected one. Verify cost, cooldown, expiry and interruption separately.
 - Check the normal camera at full speed, then the tight view with several enemies. Look for danger hidden by the interface, bright effects that outlast their mechanic, doubled impact sounds and numbers obscuring the next attack. Use the [interface review](../../../Constantinople1150/Interface/README.md) when changing the HUD.

@@ -30,7 +30,7 @@ FDelveInput FDelve::Pilot(bool ReturnHome) const
         const auto& F=*E.Body;
         const float Gap=FVector::Dist2D(H.Feet,F.Feet);
         const float Rank=Gap+(DelveGround::Clear(V.Centre,H.Feet,F.Feet,10)?0:390)-
-            (E.Id==V.Focus?58.f:0.f);
+            (E.Id==V.Focus?58.f:0.f)-(E.Primed?245.f:0.f);
         if(Rank<Best){Best=Rank;Selected=&E;}
     }
     if(!Selected)return I;
@@ -78,6 +78,7 @@ FDelveInput FDelve::Pilot(bool ReturnHome) const
     }
     if(H.HP<H.Stats.HP*.55f&&V.Flasks>0&&V.Flask<=0&&Free)
     {I.Press="red";return I;}
+    if(Selected->Primed){I.Press="heavy";return I;}
     if(Shot&&Gap<306)I.Move=-Direction;
     if(!Shot&&Gap>H.Stats.Reach+38&&Gap<407&&Free)I.Move=Direction;
     if(A.Kind=="idle"&&!H.Guarding)
@@ -136,6 +137,9 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
     int32 Width=0,Height=0;
     PC.GetViewportSize(Width,Height);
     Play(I,1.f/30,Height?float(Width)/Height:16.f/9.f);
+    // Passers ticks after the game mode. Read the actual weapon and
+    // creature transforms there, after this input has been posed.
+    if(!GUsingNullRHI)JointFrame=Frame;
     const auto& H=G.Fighters[0];
     if(Frame<0)return;
     if(Frame==0)Note(!G.SaveEnabled&&G.ProfileFile.IsEmpty()&&V.Phase==EDelvePhase::Ready&&

@@ -34,6 +34,37 @@ bool FDelve::Advance(FYardFighter& F,float Dt)
     return false;
 }
 
+float FDelve::AttackTime(bool Heavy,bool Fast) const
+{
+    const auto& H=G.Fighters[0];
+    const float Base=H.Weapon()=="crossbow"?(Heavy?.50f:.305f):
+        FMath::Clamp((Heavy?.808f:.535f)/H.Stats.Speed,.29f,.96f);
+    return Base*(100.f/Tune.Speed)*(Fast?.79f:1.f);
+}
+
+namespace
+{
+    constexpr float HeavyContact=.51f;
+    constexpr float FollowThrough=.083f;
+}
+
+bool FDelve::CanShatter(const FDelveFoe& E) const
+{
+    if(E.Info.Frozen<=0||E.Body.HP<=0||V.Phase!=EDelvePhase::Fight)return false;
+    const auto& H=G.Fighters[0];
+    const auto& A=H.Action;
+    if(H.HP<=0||Keys.Block||Ranged(H.Weapon())||H.Stamina<H.Stats.Cost*1.2f)return false;
+    if(A.Kind!="idle"&&!(A.Fired&&(A.Kind=="light"||A.Kind=="cast")))return false;
+    // Leave a short, visible follow-through on the original hit. Conservatively
+    // price the wind-up at normal speed if a counter may expire before launch.
+    const float Wait=A.Kind=="idle"?0.f:FMath::Max(0.f,A.Contact+FollowThrough-A.Elapsed);
+    const float Wind=AttackTime(true,H.CounterTime>Wait+2*FixedStep)*HeavyContact;
+    const float Reach=H.Stats.Reach+(H.Weapon()=="spear"?102.f:19.f);
+    return E.Info.Frozen>Wait+Wind+2*FixedStep&&
+        FVector::Dist2D(H.Feet,E.Body.Feet)<=Reach+E.Info.Radius&&
+        DelveGround::Clear(V.Centre,H.Feet,E.Body.Feet,3);
+}
+
 bool FDelve::Request(FName Kind)
 {
     auto& H=G.Fighters[0];
@@ -106,10 +137,8 @@ bool FDelve::Request(FName Kind)
         // The crossbow pays most of its cycle after release. Other ranged
         // weapons draw while strafing. A light attack never costs stamina.
         const bool Cross=Id=="crossbow";
-        float Duration=Cross?(Heavy?.50f:.305f):FMath::Clamp((Heavy?.808f:.535f)/S.Speed,.29f,.96f);
-        Duration*=100.f/Tune.Speed;
-        if(Counter)Duration*=.79f;
-        const float ContactTime=Cross?(Heavy?.237f:.092f):Duration*(Heavy?.51f:Shot?.48f:.384f);
+        const float Duration=AttackTime(Heavy,Counter);
+        const float ContactTime=Cross?(Heavy?.237f:.092f):Duration*(Heavy?HeavyContact:Shot?.48f:.384f);
         Action(H,Kind,Duration,ContactTime,V.Aim);
         PoseTarget=Shot?INDEX_NONE:V.Focus;
         H.Action.Power=Tune.Power*.01f*(Heavy?1.73f:1.f)*(Counter?H.Has("riposte")?1.86f:1.53f:Finisher?1.51f:1.f);
@@ -141,8 +170,12 @@ void FDelve::Player(float Dt)
     if(Advance(H,Dt))Contact();
     const bool Shot=Ranged(H.Weapon());
     auto* Target=Find(Chase);
+    // Only a deliberate heavy can link out of a light or a cast. Use the
+    // same line of sight, contact clock and range as the highlighted prompt.
+    const auto* Frozen=Queue=="heavy"?Find(V.Focus):nullptr;
+    const bool Link=Frozen&&CanShatter(*Frozen);
     bool Chasing=false;
-    if(Follow&&Target)
+    if(Follow&&Target&&!Link)
     {
         V.Destination=Target->Body.Feet;
         const float Gap=FVector::Dist2D(H.Feet,V.Destination);
@@ -167,6 +200,7 @@ void FDelve::Player(float Dt)
     const bool Rolling=Dodge&&Request("dodge");
     if(Rolling){Queue=NAME_None;Follow=false;Chase=INDEX_NONE;}
     if(Keys.Block&&Recovery&&!Rolling)A=FYardAction{};
+    if(Link&&A.Fired&&A.Elapsed>=A.Contact+FollowThrough)A=FYardAction{};
     if(A.Kind=="idle")
     {
         if(H.Reload&&!Keys.Block&&Queue!="red"&&!G.Spells.Contains(Queue))

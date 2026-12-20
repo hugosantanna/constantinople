@@ -21,7 +21,7 @@ struct FDelveFoe
     FYardFighter Body;
     FDelveEnemy Info;
     int32 Pattern=0;
-    float Recovery=0,Flinch=0,EchoDelay=0,Burn=0;
+    float Recovery=0,Flinch=0,EchoDelay=0,Burn=0,FrostGate=0;
 };
 
 struct FDelveStage;
@@ -35,6 +35,7 @@ struct FDelve
     void Tick(APlayerController& PC,float Dt,float Aspect);
     void Play(const FDelveInput& Frame,float Dt,float Aspect=16.f/9.f);
     void Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,FString& Report);
+    const FString& JointReport() const{return JointRows;}
     void Suspend();
     bool CloseOverlay();
     void Pose(APassers& Cast,float Dt);
@@ -54,6 +55,8 @@ private:
     FDelveTuning Tune;
     TArray<FDelveFoe> Foes;
     TSharedPtr<FDelveStage> Stage;
+    int32 JointFrame=INDEX_NONE;
+    FString JointRows;
     FDelveInput Keys;
     FName Queue;
     int32 Chase=INDEX_NONE,PoseTarget=INDEX_NONE,Serial=0,Camera=0;
@@ -85,6 +88,8 @@ private:
     int32 Pick() const;
     void Aim();
     void Player(float Dt);
+    float AttackTime(bool Heavy,bool Fast) const;
+    bool CanShatter(const FDelveFoe& Enemy) const;
     bool Request(FName Kind);
     void Contact();
     void Magic(FName Spell);
@@ -93,8 +98,10 @@ private:
     void Launch(int32 Owner,FName Weapon,FName Spell,const FVector& At,FVector Heading,
         float Speed,float Power,float Size=9.f);
     void Arrows(float Dt);
+    enum class EHit : uint8 { Ordinary, Heavy, Shard, Splash, Burn };
     void Hit(FDelveFoe& Enemy,FName Type,float Raw,float Pierce,float Force,const FVector& Direction,
-        bool Critical=false,bool Dot=false);
+        bool Critical=false,EHit Source=EHit::Ordinary);
+    void Thaw(FDelveFoe& Enemy,bool Cracked);
     void Hurt(FDelveFoe& Source,FName Type,float Damage,bool Heavy,bool Circle=false,
         FVector HitDirection=FVector::ZeroVector);
     void Brain(FDelveFoe& Enemy,float Dt);

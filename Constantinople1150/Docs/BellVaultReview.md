@@ -10,6 +10,12 @@ Regia, Unreal First Hill. Start with the [playtest and control list](BellVault.m
 
 **One recording.** The reader uses the native 30 fps film timeline. The fight runs at 120 Hz and can pause briefly on contact. Consecutive film frames can show the same combat time. Use the displayed action and target IDs to compare takes. Select the same impact in both versions, even if a speed change moves it to a later frame. Check the full-speed scene before trusting a still. A machine check cannot tell whether the move feels good.
 
+## Inspect the joints
+
+The rendered film test writes local centimetres to the same checked result as the combat events. The [motion reader](../../.agents/skills/regia-combat-review/scripts/joints.py) groups weapon poses by their start on the simulation clock. In the **Weapon path** drawing, the resident’s feet and the victim’s footprint are fixed at the selected frame. Check the photographs to see where they were before and after the blow. Use the table to distinguish a tip that flies over the head from a short stroke that reaches the shield.
+
+For an ice lock, check the first and last frozen frames and the change in position of the feet, chest, eyes and both hands. These are the actual joints used by the effects. A natural thaw and a heavy shatter should both release the pose. Check the next warning for a full wind-up. A burn should travel with a moving victim. Missing pose evidence, including in a headless run, cannot establish that a pose is still.
+
 ## Visual study
 
 The linked [gameplay excerpt](https://x.com/Phavorism/status/2134289311159992364) shows [Meng To's Alderford](https://x.com/MengTo/status/2134258391199690925). Times are approximate within the 90-second clip. These are observations and experiments for our own chamber. No footage, models or runtime code from the reference are needed.

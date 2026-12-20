@@ -100,11 +100,19 @@ void FDelve::Brain(FDelveFoe& E,float Dt)
     if(F.Effects.FindRef("burn")>0&&(E.Burn-=Dt)<=0)
     {
         E.Burn=.79f;
-        Hit(E,"fire",4,1,0,F.Facing(),false,true);
+        Hit(E,"fire",4,1,0,F.Facing(),false,EHit::Burn);
         if(F.HP<=0)return;
     }
     E.Recovery=FMath::Max(0.f,E.Recovery-Dt);
     E.Flinch=FMath::Max(0.f,E.Flinch-Dt);
+    E.FrostGate=FMath::Max(0.f,E.FrostGate-Dt);
+    if(W.Frozen>0)
+    {
+        // Do not grant an extra step to a sub-microsecond float residue.
+        if(W.Frozen<=Dt+1.e-5f)Thaw(E,false);
+        else W.Frozen-=Dt;
+        return;
+    }
     if(G.Clock-F.LastHurt>1.2f)F.Poise=FMath::Max(0.f,F.Poise-Dt*23);
     if(W.Boss&&F.AwakenedAt<0&&F.HP<=F.Stats.HP*.5f)
     {
