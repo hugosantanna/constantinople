@@ -62,6 +62,7 @@
           <button class="primary" id="start"><span data-icon="play"></span>Begin review</button>
         </div>
       </div>
+      <div id="slots" hidden></div>
       <div id="active" aria-live="polite"></div><div id="cards"></div>
     </section>
     <section id="journeys" hidden></section>
@@ -103,6 +104,7 @@
     <aside id="inspector">
       <div id="journeyAction" hidden></div>
       <h2 id="detailTitle"></h2><div id="intro"></div>
+      <div id="angles" hidden></div>
       <section id="how"></section>
       <section id="test"></section>
       <section id="setup" hidden></section>
@@ -120,7 +122,7 @@
 </dialog>
 <dialog id="shortcuts" aria-label="Keyboard shortcuts">
   <div><h2>Keyboard shortcuts</h2><button class="icon" aria-label="Close shortcuts" id="closekeys"><span data-icon="close"></span></button></div>
-  <dl><dt>/</dt><dd>Search the index</dd><dt>← →</dt><dd>Previous or next screen</dd><dt>C</dt><dd>Change comparison layout</dd><dt>L</dt><dd>Switch language</dd><dt>F</dt><dd>Enlarge capture</dd><dt>1 / 2</dt><dd>Looks good or needs work</dd><dt>Esc</dt><dd>Return to previous view</dd><dt>?</dt><dd>Keyboard shortcuts</dd></dl>
+  <dl><dt>/</dt><dd>Search the index</dd><dt>← →</dt><dd>Previous or next screen</dd><dt>[ / ]</dt><dd>Turn an equipment model</dd><dt>C</dt><dd>Change comparison layout</dd><dt>L</dt><dd>Switch language</dd><dt>F</dt><dd>Enlarge capture</dd><dt>1 / 2</dt><dd>Looks good or needs work</dd><dt>Esc</dt><dd>Return to previous view</dd><dt>?</dt><dd>Keyboard shortcuts</dd></dl>
 </dialog>
 <input id="import" hidden type="file" accept="application/json,.json">
 <div id="notice" role="status" hidden></div>

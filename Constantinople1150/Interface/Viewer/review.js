@@ -24,6 +24,7 @@ const glyphs = {
     story:"M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14M5 9h4M5 12h4m6-3h4m-4 3h4",
     options:"M3 5h3m4 0h11M3 12h11m4 0h3M3 19h5m4 0h9M6 3h4v4H6zM14 10h4v4h-4zM8 17h4v4H8z",
     armoury:"M7 4 2 7l2 6 3-1-1 8q6 3 12 0l-1-8 3 1 2-6-5-3M7 4c2 4 8 4 10 0M7 16h10M12 8v7",
+    collection:"M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5zM12 3v18M5 9h14",
     combat:"M3 3l4 1 12 12-3 3L4 7zM14 20l6-6m-2 4 4 4M3 21l7-7m-6 0 6 6m4-10 6-6 1 3-5 5",
     trade:"M3 10h18l-3-7H6zM5 12v9h14v-9M9 21v-6h6v6M9 4l-1 6m7-6 1 6",
     picture:"M3 4h18v16H3zM3 16l5-6 5 6 3-3 5 5M16 8a1 1 0 1 0 2 0 1 1 0 1 0-2 0Z",
@@ -38,15 +39,17 @@ const variantNames = Object.keys(variants);
 const other = value => variantNames.find(v => v !== value) || value;
 const repo = "https://github.com/hugosantanna/constantinople";
 const v = {page:"screens", area:"all", filter:"all", a:"regia", b:other("regia"), lang:"en", mode:"grid", compare:"single", cut:50,
-    query:"", id:null, visible:rows, zoom:false};
+    query:"", id:null, visible:rows, zoom:false, slot:"all", angle:0};
+const angles=r=>r.piece?[0,90,180,270]:[0];
 const key = "regia.interface.review.v1";
 const local = {ok:true};
 const validNote = n => n && byId.has(n.id) && variantNames.includes(n.variant) && langs.includes(n.lang)
     && ["","good","issue"].includes(n.vote) && typeof n.note === "string" && n.note.length <= 5000
     && typeof n.image === "string" && /^(?:[a-f0-9]{64}|manual|missing)$/.test(n.image)
     && (n.commit==null || (typeof n.commit==="string" && /^[a-f0-9]{40}$/.test(n.commit)))
+    && (n.angle==null || angles(byId.get(n.id)).includes(n.angle))
     && typeof n.when === "string" && !isNaN(Date.parse(n.when));
-const noteKey = n => [n.id,n.variant,n.lang,n.image].join("/");
+const noteKey = n => [n.id,n.variant,n.lang,n.image].join("/")+(n.angle?"/"+n.angle:"");
 const notes = new Map();
 try {
     const stored = JSON.parse(localStorage.getItem(key) || "[]");
@@ -91,17 +94,26 @@ function options(id){
 options("variant"); options("a"); options("b");
 document.documentElement.style.setProperty("--ratio",size[0]+"/"+size[1]);
 $("resolution").textContent=size.join(" × ")+"  ·  "+format;
-const img = (r,variant=v.a,lang=v.lang) => r.views[variant+"/"+lang];
+const activeAngle=r=>r.piece && v.id===r.id && $("viewer").open ? v.angle : 0;
+const img = (r,variant=v.a,lang=v.lang,angle=activeAngle(r)) => r.views[variant+"/"+lang+(angle?"/"+angle:"")];
 const manual = r => !r.shot && !r.stop;
 const title = r => v.lang==="en"?r.title:r.pt;
-const label = r => r.shot ? r.shot+" · "+r.frame : r.stop ? r.stop.route+" · "+r.stop[v.lang] : "Manual playtest";
+const label = r => r.shot ? r.shot+" · "+(r.frame+activeAngle(r)/15)+(r.piece?" · "+activeAngle(r)+"°":"") :
+    r.stop ? r.stop.route+" · "+r.stop[v.lang] : "Manual playtest";
 const current = () => byId.get(v.id);
-function identity(r,variant=v.a,lang=v.lang){
-    const item=img(r,variant,lang);
-    return {id:r.id, variant, lang, image:item?.png || (manual(r) ? "manual" : "missing")};
+function identity(r,variant=v.a,lang=v.lang,angle=activeAngle(r)){
+    const item=img(r,variant,lang,angle);
+    return {id:r.id, variant, lang, image:item?.png || (manual(r) ? "manual" : "missing"),...(r.piece?{angle}:{})};
 }
-const review = r => notes.get(noteKey(identity(r)));
-const info = r => manual(r) ? "manual" : img(r) ? "ready" : "gap";
+const review = (r,angle=activeAngle(r)) => notes.get(noteKey(identity(r,v.a,v.lang,angle)));
+const info = r => manual(r) ? "manual" : angles(r).every(a=>img(r,v.a,v.lang,a)) ? "ready" : "gap";
+function verdictFor(r){
+    if(!r.piece)return review(r);
+    const marks=angles(r).map(a=>review(r,a)).filter(Boolean);
+    return marks.find(n=>n.vote==="issue") || (marks.length===4&&marks.every(n=>n.vote==="good")?
+         marks[0] : marks.length ? {vote:""} : null);
+}
+const slotText=p=>v.lang==="en"?p.slot_title:p.slot_pt;
 function family(name){
     return name==="all" ? "All screens" : byArea[name].title;
 }
@@ -110,25 +122,27 @@ function placeholder(r,variant=v.a){
     return `<div class="placeholder">${icon(manual(r) ? "keys":"picture")}<strong>${missing}</strong><small>${esc(variants[variant].title+" · "+label(r))}</small></div>`;
 }
 function card(r){
-    const item=img(r), verdict=review(r);
+    const item=img(r), verdict=verdictFor(r);
     const source=item?`<img loading="lazy" decoding="async" src="${esc(item.file)}" alt="">`:placeholder(r);
     const status=verdict?`<span class="label ${verdict.vote}" title="${verdict.vote==='good'?'Looks good':verdict.vote==='issue'?'Needs work':'Has a note'}">${icon(verdict.vote==="good"?"check":verdict.vote==="issue"?"flag":"note")}</span>`:"";
     return `<button class="tile" data-id="${r.id}" aria-label="View ${esc(title(r))}">
-      <span class="shot">${source}${status}</span>
+      <span class="shot">${source}${r.piece?`<span class="viewcount">${esc(slotText(r.piece))} · ${angles(r).filter(a=>img(r,v.a,v.lang,a)).length}/4</span>`:""}${status}</span>
       <span class="caption"><span class="number">${String(r.n).padStart(2,"0")}</span>
       <strong>${esc(title(r))}</strong><span class="visit">${icon("forward")}</span></span>
       <span class="more">${esc(r.purpose)}</span></button>`;
 }
 const norm = value=>value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-const indexed = new Map(rows.map(r=>[r.id,norm([r.id,r.title,r.pt,r.open,r.check,r.purpose,r.shot,r.stop?.route,...r.sources].join(" "))]));
+const indexed = new Map(rows.map(r=>[r.id,norm([r.id,r.title,r.pt,r.open,r.check,r.purpose,r.shot,r.stop?.route,
+    r.piece?.slot,r.piece?.slot_title,r.piece?.slot_pt,r.piece?.description,r.piece?.description_pt,...r.sources].join(" "))]));
 const filters={ready:"Captured",gap:"Capture pending",manual:"Manual",issue:"Needs work",good:"Looks good"};
 function fits(r,filter=v.filter){
-    return filter==="all" || filter===info(r) || review(r)?.vote===filter;
+    return filter==="all" || filter===info(r) || verdictFor(r)?.vote===filter;
 }
 function renderCards(){
     const words=norm(v.query).trim().split(/\s+/);
     const matches=rows.filter(r=>words.every(w=>indexed.get(r.id).includes(w)));
-    const group=matches.filter(r=>v.area==="all" || r.area===v.area);
+    const group=matches.filter(r=>(v.area==="all" || r.area===v.area) &&
+        (v.area!=="collection"||v.slot==="all"||r.piece?.slot===v.slot));
     const items=group.filter(r=>fits(r));
     v.visible=items;
     $("areas").innerHTML=["all",...Object.keys(byArea)].map(name=>{
@@ -138,7 +152,14 @@ function renderCards(){
     $("filters").innerHTML=Object.entries(filters).map(([key,name])=>
         `<button data-filter="${key}"><i class="dot ${key}"></i>${name}<span>${group.filter(r=>fits(r,key)).length}</span></button>`).join("");
     picked("areas","area",v.area);picked("filters","filter",v.filter);picked("mode","mode",v.mode);
-    const captured=group.filter(r=>img(r)).length;
+    const captured=group.filter(r=>info(r)==="ready").length;
+    $("slots").hidden=v.area!=="collection";
+    if(v.area==="collection"){
+        const categories=new Map(rows.filter(r=>r.piece).map(r=>[r.piece.slot,slotText(r.piece)]));
+        $("slots").innerHTML=[["all",v.lang==="en"?"All slots":"Todos"],...categories].map(([id,name])=>
+            `<button data-slot="${esc(id)}">${esc(name)}</button>`).join("");
+        picked("slots","slot",v.slot);
+    }
     $("eyebrow").textContent=`${variants[v.a].title}  ·  ${v.lang==="en"?"English":"Português"}  ·  ${captured} of ${group.length} captured`;
     $("title").textContent=v.query ? "Search results" : v.area==="all" ? "Interface atlas" : family(v.area);
     $("description").textContent=v.query ? `${items.length} matching screens` : v.area==="all" ?
@@ -192,14 +213,15 @@ $("b").onchange=e=>{
     if(v.b===v.a)v.a=other(v.b);
     detail();
 };
-choose("areas","area",area=>{v.area=area;renderCards();window.scrollTo(0,0);});
+choose("areas","area",area=>{v.area=area;v.slot="all";renderCards();window.scrollTo(0,0);});
+choose("slots","slot",slot=>{v.slot=slot;renderCards();});
 choose("filters","filter",f=>{v.filter=f===v.filter?"all":f;renderCards();window.scrollTo(0,0);});
 choose("mode","mode",mode=>{v.mode=mode;renderCards();});
 choose("langs","lang",setLanguage); choose("detailLang","lang",setLanguage);
 $("search").oninput=e=>{v.query=e.target.value;renderCards();window.scrollTo(0,0);};
 $("main").addEventListener("click",e=>{
     if(e.target.closest("[data-clear]")){
-        if(!v.visible.length){v.area="all";v.query=$("search").value="";}
+        if(!v.visible.length){v.area=v.slot="all";v.query=$("search").value="";}
         v.filter="all";renderCards();
     }
 });
@@ -231,11 +253,13 @@ function handoff(n,r){
     const reason=n.vote==="good"?"Looks good":n.vote==="issue"?"Needs work":"Review note";
     const build=n.commit ? "Regia "+n.commit : "No verified build attached";
     const capture=n.image.length===64 ? "PNG SHA-256 "+n.image : n.image==="manual"?"Manual playtest":"Capture pending";
-    const exact = img(r,n.variant,n.lang)?.png===n.image;
-    const location = r.stop ? r.stop.route+" · "+r.stop[n.lang] : r.shot ? r.shot+" · "+r.frame : "";
+    const angle=n.angle||0;
+    const exact = img(r,n.variant,n.lang,angle)?.png===n.image;
+    const location = r.stop ? r.stop.route+" · "+r.stop[n.lang] : r.shot ? r.shot+" · "+(r.frame+angle/15) : "";
     const generated=recipes(r);
     return [`${r.title} · ${r.id} · ${variants[n.variant].title} (${n.variant}) · ${n.lang}`,
         build, capture, [location,exact ? size.join(" × ") : ""].filter(Boolean).join(" · "),
+        r.piece ? `${r.piece.slot_title} · ${angle}° from the item's starting angle` : "",
         `Open with ${r.open}`,`Check ${r.check}`,setup(r),
         reason, n.note.trim() ? n.note.trim().split(/\r?\n/).map(line=>"> "+line).join("\n") : "",
         r.rehearsal ? `Controls in Rehearsals/${r.rehearsal}.json` : "",
@@ -244,7 +268,7 @@ function handoff(n,r){
         `Review Variants/${n.variant}/style.json and Screens/${r.area}.json under Constantinople1150/Interface.`,
         exact ? "Replay from the Interface directory with $windows set to the same development package." :
             "Check the original capture and viewport before comparing to a current run.",
-        replay(n,r), `index.html#screen/${r.id}/${n.variant}/${n.lang}`
+        replay(n,r), `index.html#screen/${r.id}/${n.variant}/${n.lang}${angle?"/"+angle:""}`
     ].filter(Boolean).join("\n");
 }
 $("copy").onclick=()=>{
@@ -303,6 +327,7 @@ function paint(){
     $("proof").innerHTML=evidence(r,v.a)+(split?evidence(r,v.b):"");
 }
 function setup(r){
+    if(r.piece)return "The turntable presents the full collection, including rewards. These views use the gallery mesh. Check its fit, movement and occlusion on the character in the game.";
     if(r.stop)return "The district inspection stages the camera at a named route stop. Repeat the interaction on foot.";
     if(r.rehearsal)return "Player input replay · "+r.shot+" at 30 Hz. The game checks every captured state before publication.";
     return system.fixtures?.[r.shot]||"";
@@ -325,6 +350,19 @@ function detail(){
     picked("detailLang","lang",v.lang);
     $("detailTitle").textContent=title(r);
     $("intro").textContent=r.purpose;
+    $("angles").hidden=!r.piece;
+    if(r.piece){
+        const p=r.piece;
+        $("intro").textContent=slotText(p)+" · "+(v.lang==="en"?p.description:p.description_pt);
+        $("angles").innerHTML=`<h3>Turntable · ${v.angle}°</h3><div class="turns" role="group" aria-label="Rotation from starting view">`+
+            angles(r).map(a=>{
+                const image=img(r,v.a,v.lang,a), verdict=review(r,a);
+                return `<button data-turn="${a}" aria-label="Rotate to ${a} degrees" title="${a}° · frame ${r.frame+a/15}">
+                    ${image?`<img src="${esc(image.file)}" alt="">`:`<span class="absent">—</span>`}
+                    <span>${a}°${verdict?`<i class="${verdict.vote}">●</i>`:""}</span></button>`;
+            }).join("")+`</div><small>Use [ and ] to turn. Notes follow each view.</small>`;
+        picked("angles","turn",String(v.angle));
+    }
     $("how").innerHTML=`<h3>How to open</h3><p>${esc(r.open)}</p>`;
     $("test").innerHTML=`<h3>What to check</h3><p>${esc(r.check)}</p>`;
     $("setup").hidden=!setup(r);
@@ -332,7 +370,7 @@ function detail(){
     const n=review(r);
     $("vote").dataset.value=n?.vote||"";
     picked("vote","vote",n?.vote||"");
-    $("memoTitle").textContent=`Notes · ${variants[v.a].title} · ${v.lang}`;
+    $("memoTitle").textContent=`Notes · ${variants[v.a].title} · ${v.lang}`+(r.piece?" · "+v.angle+"°":"");
     $("memo").value=n?.note||"";
     $("saved").textContent=local.ok?(n?"Saved on this device":"Stored locally"):"Export to keep your notes";
     const url=livePath(r);
@@ -350,11 +388,13 @@ function detail(){
     paint();
     if((v.page==="screens" || tour) && $("viewer").open){
         const route=tour ? "journey/"+tour.id : "screen";
-        try { history.replaceState(null,"",`#${route}/${r.id}/${v.a}/${v.lang}`); } catch {}
+        try { history.replaceState(null,"",`#${route}/${r.id}/${v.a}/${v.lang}${v.angle?"/"+v.angle:""}`); } catch {}
     }
 }
-function openScreen(id){
+function openScreen(id,angle){
     const r=byId.get(id); if(!r)return;
+    if(angle==null && v.filter==="issue" && r.piece)angle=verdictFor(r)?.angle;
+    v.angle=angles(r).includes(angle)?angle:0;
     v.id=id;
     if(!v.visible.includes(r))v.visible=rows;
     if(!$("viewer").open)$("viewer").showModal();
@@ -377,8 +417,16 @@ function leave(){
 function move(offset){
     const index=v.visible.indexOf(current());
     const n=v.visible.length;
-    if(n)openScreen(v.visible[(index+n+offset)%n].id);
+    if(n)openScreen(v.visible[(index+n+offset)%n].id,v.filter==="issue"?undefined:v.angle);
 }
+function turn(angle){
+    const r=current();
+    if(!r?.piece||!angles(r).includes(angle))return;
+    v.angle=angle;
+    detail();
+    $("angles").querySelector("[aria-pressed=true]")?.focus({preventScroll:true});
+}
+choose("angles","turn",angle=>turn(Number(angle)));
 choose("cards","id",openScreen);
 $("start").onclick=()=>{if(v.visible.length)openScreen((v.visible.find(r=>!review(r)&&img(r)) || v.visible[0]).id);};
 $("prev").onclick=()=>move(-1);$("next").onclick=()=>move(1);
@@ -499,12 +547,12 @@ function renderJourneys(){
       <p class="lead">Follow an interaction from one screen to the next. Use the arrows to step through Unreal captures. Individual scenes can use different saves or staged encounters. Later journeys reveal the ending.</p>
       <div class="tours">${cards.join("")}</div>`;
 }
-function startJourney(id,step){
+function startJourney(id,step,angle=0){
     const route=journeys.get(id);
     if(!route)return;
     v.tour=id;
     v.visible=route.steps.map(item=>byId.get(item.screen));
-    openScreen(v.visible.find(r=>r.id===step)?.id || v.visible[0].id);
+    openScreen(v.visible.find(r=>r.id===step)?.id || v.visible[0].id,angle);
 }
 $("journeys").onclick=e=>{
     const el=e.target.closest("[data-trip]");
@@ -521,11 +569,11 @@ function renderNotes(){
         <span class="good">${counts.good} approved</span><span class="issue">${counts.issue} need work</span><span>${counts.memo} notes</span>
       </div>` + (entries.length ? entries.map(n=>{
         const r=byId.get(n.id);
-        const old=identity(r,n.variant,n.lang).image!==n.image;
+        const old=identity(r,n.variant,n.lang,n.angle||0).image!==n.image;
         const vote=n.vote==="issue"?"Needs work":n.vote==="good"?"Looks good":"Note";
         return `<div class="session">
           <div><div class="smallhead">${esc(variants[n.variant].title)} · ${n.lang} · <span class="${n.vote}">${vote}</span></div>
-          <strong>${esc(n.lang==="en"?r.title:r.pt)}</strong>
+          <strong>${esc(n.lang==="en"?r.title:r.pt)}${r.piece?" · "+(n.angle||0)+"°":""}</strong>
           <p>${esc(r.id)} · ${new Date(n.when).toLocaleString()}${old?" · Previous capture":""}</p></div>
           <button class="outline" data-review="${esc(noteKey(n))}">${old?"View current screen":"Open screen"}</button>
           ${n.note ? `<p class="note">${esc(n.note)}</p>`:""}
@@ -544,7 +592,7 @@ function renderNotes(){
 }
 choose("notes","review",key=>{
     const n=notes.get(key); v.lang=n.lang; v.a=n.variant; v.b=other(v.a);
-    v.visible=rows;openScreen(n.id);
+    v.visible=rows;openScreen(n.id,n.angle||0);
 });
 choose("notes","copy",key=>{const n=notes.get(key);copy(handoff(n,byId.get(n.id)));});
 choose("notes","delete",key=>{
@@ -566,7 +614,7 @@ $("import").onchange=async e=>{
     }catch(error){notify(error.message);}
 };
 function route(){
-    const [page,id,variant,lang,next]=location.hash.slice(1).split("/");
+    const [page,id,variant,lang,next,last]=location.hash.slice(1).split("/");
     if($("viewer").open){zoom(false);$("viewer").close();}
     v.page=pages.includes(page)?page:"screens";
     if(page==="journey"&&journeys.has(id)){
@@ -574,14 +622,14 @@ function route(){
         if(variantNames.includes(lang))v.a=lang;
         v.b=other(v.a);
         if(langs.includes(next))v.lang=next;
-        render();startJourney(id,variant);return;
+        render();startJourney(id,variant,Number(last));return;
     }
     if(page==="screen"&&byId.has(id)){
         if(variantNames.includes(variant))v.a=variant;
         v.b=other(v.a);
         if(langs.includes(lang))v.lang=lang;
         v.area="all";v.filter="all";v.query=$("search").value="";
-        render();openScreen(id);return;
+        render();openScreen(id,Number(next));return;
     }
     render();window.scrollTo(0,0);
 }
@@ -595,6 +643,7 @@ document.addEventListener("keydown",e=>{
     if(k==="?"){$("keys").click();return;}
     if(k==="l"){setLanguage(v.lang==="en"?"pt-BR":"en");return;}
     if($("viewer").open){
+        if(k==="["||k==="]"){e.preventDefault();turn((v.angle+(k==="]"?90:270))%360);return;}
         if(k==="arrowright" || k==="arrowleft"){
             e.preventDefault();move(k==="arrowright"?1:-1);return;
         }

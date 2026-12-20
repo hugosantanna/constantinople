@@ -58,9 +58,23 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual({r["area"] for r in rows}, {f["id"] for f in system["families"]})
         jobs = cat.plan(system, rows)
         self.assertEqual({(j["shot"], n) for j in jobs for n in j["samples"]},
-                         {(r["shot"], r["frame"]) for r in rows if r["shot"]})
+                         {(r["shot"], frame) for r in rows if r["shot"] for _, frame in cat.exposures(r)})
         for lang in cat.LANGS:
             self.assertEqual({j["route"] for j in cat.route_plan(rows, lang)}, set(system["walks"]))
+
+    def test_turntable_requires_a_complete_native_mesh_ledger(self):
+        row = dict(SCREEN, shot="Collection", frame=72, piece={"id": "mace"})
+        self.assertEqual(cat.exposures(row), [(0, 72), (90, 78), (180, 84), (270, 90)])
+        lines = ["piece 0 sword triangles=40 extent=X=1", "piece 1 axe triangles=71 extent=X=2",
+                 "PASS turntable 2"]
+        self.assertEqual(rec.collection_ids(lines, 48), ["sword", "axe"])
+        self.assertEqual(rec.collection_ids([line.replace("axe", "Axe") for line in lines], 48), ["sword", "axe"])
+        for bad in (lines[1:], lines[:-1], [lines[0], lines[1].replace("axe", "sword"), lines[2]],
+                    [lines[0], lines[1].replace("=71", "=0"), lines[2]]):
+            with self.assertRaises(ValueError):
+                rec.collection_ids(bad, 48)
+        with self.assertRaises(ValueError):
+            rec.collection_ids(lines, 24)
 
     def test_style_byte_order_and_limits(self):
         rgb = b"".join(bytes([i, 192, 255]) for i in range(14))
@@ -494,6 +508,27 @@ class EvidenceTests(AtlasFixture):
 
 
 class ExportTests(AtlasFixture):
+    def test_turntable_is_pending_until_all_angles_are_present(self):
+        self.rows = [dict(self.rows[0], piece=dict(id="kite"))]
+        for lang in cat.LANGS:
+            frames = (12, 18, 24) if lang == "en" else (12, 18, 24, 30)
+            self.yard_run(lang, lang, frames=frames)
+            self.record(lang, lang)
+        self.cli("build", "--png", "--strict", ok=False)
+        self.cli("build", "--png")
+        file = self.work / "Review/review.json"
+        report = cat.read(file)
+        self.assertEqual(report["coverage"], {"regia/en": 0, "regia/pt-BR": 1})
+        self.assertNotIn("regia/en/270", report["rows"][0]["views"])
+        self.yard_run("full", "en", frames=(12, 18, 24, 30))
+        self.record("full", "en")
+        self.cli("build", "--strict", "--png")
+        report = cat.read(file)
+        self.assertEqual(report["coverage"], {"regia/en": 1, "regia/pt-BR": 1})
+        views = report["rows"][0]["views"]
+        self.assertEqual(len(views), 8)
+        self.assertEqual(len({entry["png"] for entry in views.values()}), 4)
+
     def test_refuse_reserved_foreign_and_incomplete_editions(self):
         notes = self.work / "Other/index.html"
         notes.parent.mkdir(parents=True)
@@ -532,6 +567,7 @@ class ExportTests(AtlasFixture):
         for view in [*pause.values(), *walk.values()]:
             self.assertEqual((view["commit"], view["binary"]), (REV, BINARY))
             self.assertEqual(len(view["proof"]), 64)
+            self.assertEqual(view["media_sha256"], view["png"])
             selected[view["file"]] = view["png"]
         self.assertEqual(len(selected), 3)
         page = (folder / "index.html").read_text("utf8")

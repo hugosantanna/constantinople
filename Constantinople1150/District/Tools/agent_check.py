@@ -59,6 +59,8 @@ SUITES = (
     Suite("interface-art", "artwork_test.py", "Check guide artwork and the development launcher inventory."),
     Suite("interface-book", "sourcebook_test.py", "Check code links, source snapshots and export safety."),
     Suite("interface-feedback", "feedback_test.py", "Check merged reviews, conflicting decisions and stale images."),
+    Suite("interface-pieces", "pieces_test.py", "Check gallery order, item labels, equipment slots and rotation frames."),
+    Suite("interface-illustrations", "illustrate_test.py", "Check exported previews against the native screen, frame, size and hashes."),
 )
 
 

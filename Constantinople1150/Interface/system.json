@@ -32,6 +32,11 @@
       "id": "trade",
       "title": "Street life & tools",
       "detail": "Follow street exchanges, special views and inspection tools."
+    },
+    {
+      "id": "collection",
+      "title": "Equipment gallery",
+      "detail": "Inspect items by slot. Each piece has four views rendered in Unreal, with separate notes for every angle."
     }
   ],
   "roles": {

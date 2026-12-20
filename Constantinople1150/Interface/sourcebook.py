@@ -40,6 +40,7 @@ AREAS = {
     "armoury": "Loadouts, gear, talents and collection",
     "city": "Street prompts, maps and printed guides",
     "combat": "Training, hunts and combat feedback",
+    "collection": "Equipment gallery in four views",
     "options": "Pause, controls and preferences",
     "story": "Arrival, investigations and chapter progression",
     "trade": "Street life, trade and inspection tools",
@@ -173,9 +174,9 @@ def optional_inputs(root, rows, scoped):
             for unit in units:
                 yield REGIA / (unit + ".cpp")
     for name in ("Design.md", "Implementation.md", "Rehearsals/README.md", "system.json", "stops.json",
-                 "atlas.py", "catalogue.py", "steps.py", "rehearsal.py", "publish.py", "artwork.py",
+                 "atlas.py", "catalogue.py", "steps.py", "rehearsal.py", "publish.py", "artwork.py", "pieces.py",
                  "Viewer/index.html", "Viewer/review.js", "Viewer/review.css",
-                 "Viewer/palette.js", "Viewer/palette.css", "feedback.py"):
+                 "Viewer/palette.js", "Viewer/palette.css", "feedback.py", "illustrate.py"):
         yield UI / name
     for name in ("ChapterMenu.cmd", "Package.ps1", "Run.ps1", "BuildStamp.ps1",
                  "Activity.ps1", "Yard.ps1", "YardRun.ps1", "InterfaceWalk.ps1"):
@@ -355,6 +356,9 @@ def markdown(book):
             names = f"{row['title']} · {row['pt']}"
             index.append(f"- [{key}]({page}#{key}) · {names}")
             capture = f"`{row['shot']}` frame {row['frame']}" if row["shot"] else "Manual walkthrough"
+            if row["area"] == "collection" and row["shot"] == "Collection":
+                capture = "`Collection` · " + " · ".join(
+                    f"{angle}° frame {row['frame'] + angle // 15}" for angle in (0, 90, 180, 270))
             if "rehearsal" in row:
                 step = row["rehearsal"]
                 route = files[(UI / "Rehearsals" / (step["id"] + ".json")).as_posix()]
@@ -532,6 +536,9 @@ def main(argv=None, repo=ROOT):
     cli.add_argument("--area", help="Catalogue stem, for example story")
     cli.add_argument("--screen", help="Exact screen ID")
     cli.add_argument("--journey", help="One complete player journey across multiple screen families")
+    cli.add_argument("--review", type=Path, help="Include verified images from a built review.json")
+    cli.add_argument("--variant", nargs="+", help="Review styles to illustrate (default regia)")
+    cli.add_argument("--lang", choices=["en", "pt-BR"], nargs="+", help="Image languages (default en)")
     cli.add_argument("--root", type=Path, default=repo, help="Read inputs from another repository checkout")
     cli.add_argument("--out", help="New book name under this checkout's Work/Interface (default Sourcebook)")
     cli.add_argument("--zip", action="store_true", help="Also save a verified ZIP beside the book")
@@ -541,6 +548,12 @@ def main(argv=None, repo=ROOT):
         root = args.root.resolve(strict=True)
         dest = destination(repo, args.out)
         book, payload = prepare(root, args.area, args.screen, args.journey)
+        if args.review:
+            import illustrate
+            illustrate.attach(book, payload, args.review, args.variant or ["regia"], args.lang or ["en"])
+            payload["book.json"] = (json.dumps(book, ensure_ascii=False, indent=2) + "\n").encode()
+        elif args.variant or args.lang:
+            raise ValueError("Choose a review.json with --review to include images.")
         archive = export(dest, payload, args.zip, root, book)
     except (OSError, ValueError) as exc:
         error = exc.strerror if isinstance(exc, OSError) else str(exc)
@@ -551,6 +564,8 @@ def main(argv=None, repo=ROOT):
         return 1
     index = (dest / "INDEX.md").relative_to(repo).as_posix()
     info = dict(ok=True, index=index, revision=book["revision"], screens=len(book["screens"]), files=len(book["files"]))
+    if args.review:
+        info["images"] = len(book["illustrations"])
     if archive:
         info.update(archive=archive[0].relative_to(repo).as_posix(), zip_sha256=archive[1])
     if args.json:

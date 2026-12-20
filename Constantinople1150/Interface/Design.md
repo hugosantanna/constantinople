@@ -44,6 +44,12 @@ For a reference frame of width `w` and height `h`, start with `min(viewportWidth
 
 **Inside the chapter.** Tab or RB + View opens the campaign book from the street. After the bakery verdict J also routes there. Travel to Upper Lykos starts in the book. M or View now opens a [local floor plan](../District/Source/Regia/ChapterMap.cpp) with an 800 × 510 drawing field, visitor heading and dotted bearing. Below 1.19 the legend moves under the plan and the frame changes from 1300 × 780 to 908 × 982. T or X switches tracking in the crypt at steps 3 and 5 while names remain and combat is inactive. The next optional marker follows the nearest unreturned tag.
 
+## Comparing an item with its fitting
+
+Keep the model at one scale through a turn. Preserve enough margin for the tip of a pole, the bowstring and the rim of a shield. At a quarter turn, look for missing thickness, intersecting layers and hidden handles. At a half turn, check the reverse surface and attachments. The first frame is the model’s authored orientation. Inspect grip direction, side of the body and overlap with adjacent pieces in the fitting view.
+
+Keep focus and slot labels stable as the piece changes. Include the name, equipment slot and item position in the reading order. The same object in English and Portuguese should occupy the same space. In a side-by-side review match the angle and state of the object before comparing text, finish or lighting.
+
 ## Reading and operating the controls
 
 - Use a short verb with the key. E or A speaks on the street. In a conversation, arrows, wheel and D-pad move focus, 1–4 choose directly, Enter or A replies and Esc or B leaves. In combat E bashes. Label the current context.

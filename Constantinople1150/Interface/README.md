@@ -6,6 +6,7 @@ Use this directory to design, implement and compare the interface of [Constantin
 | --- | --- |
 | Review the whole game | Open `index.html` in an extracted review ZIP or run `.\Develop.cmd Interface` from the repository root. |
 | Follow one player interaction | Start in **Journeys**. Use [journeys.json](journeys.json) for the ordered steps and hand a named route to another contributor. |
+| Inspect a weapon or garment | Open **Equipment gallery**, choose a slot and select a model. Turn it with **[** and **]**. |
 | Propose different colours and rules | Choose a base in **Design system**, then open **Palette workshop**. Download the JSON to keep the proposal. |
 | See every panel, how it opens and what to test | Browse [Screens](Screens) by task. Use the stable screen ID in a review or a change request. |
 | Understand the design | Read [Design](Design.md), then [system.json](system.json) for the roles, sizes, shots and fixture notes. |
@@ -28,6 +29,12 @@ The UI includes story spoilers. A screen proves its visible state. Check control
 ### Take a guided review
 
 In **Journeys**, open **From the skiff to the Mese** to see what the player learns at each step of the opening. Select **Jump to a step** to inspect a single moment. The arrows now follow the chosen interaction across screen families. **Next step** advances it. **Esc** returns to the journeys. A browser link like `index.html#journey/first-landing/arrival-clerk/regia/en` reopens that step. The order describes a player's path. Some captures stage individual encounters or profiles separately.
+
+### Review one piece of equipment
+
+Filter **Equipment gallery** by slot. The current collection has 44 items in 11 slots. Search in either language or enter a native key such as `piece-kite`. The 0°, 90°, 180° and 270° controls open corresponding frames in both panels. A link such as `index.html#screen/piece-kite/regia/en/180` opens the reverse view. The counter shows how many angles are present. The review keeps separate notes for each angle.
+
+Use the piece checklist to inspect geometry and the fitting screens to check placement on a character. Include both in a handoff about a visible seam, collision or misplaced strap. The real gallery turns continuously. In the review, compare the four recorded positions. A collection card counts as complete only when all four views are present.
 
 ### Try a variation
 
@@ -102,7 +109,11 @@ python -B sourcebook.py --out Reference --zip
 python -B sourcebook.py --area story --out Story --zip
 python -B sourcebook.py --journey first-landing --out Arrival --zip
 python -B sourcebook.py --screen inventory-hover --out Hover --zip --json
+python -B sourcebook.py --journey first-landing --review ..\..\Work\Interface\Review\review.json --variant regia --lang en pt-BR --out ArrivalViews --zip
+python -B sourcebook.py --screen piece-kite --review ..\..\Work\Interface\Review\review.json --variant regia cobalt --lang en --out ShieldViews --zip
 ```
+
+With `--review`, the exporter adds [an image index](illustrate.py) in `ILLUSTRATIONS.md`, local previews and their capture references. Open the named edition’s `INDEX.md` first. The exporter checks the screen definitions, viewport and image hashes. It stops if any requested image or angle is missing. Split large selections by journey or screen to stay under 64 MiB and 512 labelled views per illustrated book. Omit `--review` to share code and instructions before images are ready.
 
 Open `INDEX.md` for the full inventory, `CONTEXT.md` for the starting points and `book.json` for structured ownership, citations and hashes. The book links back to the actual editable files. Snapshots of code are plain text. It follows local includes, points generated declarations back to their recipes, and keeps an entire control sequence when one of its screens is selected. Review the original and exported hashes where a catalogue is excerpted or an engine installation example is omitted. Run `python -B verify.py` inside an extracted book to verify every member. Editions are immutable. Use a new output name when inputs change.
 
