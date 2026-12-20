@@ -4,12 +4,14 @@
 #include "DelveTrail.h"
 #include "DelveSurface.h"
 #include "DelveHUD.h"
+#include "DelveMarks.h"
 #include "YardCreature.h"
 
 bool FDelve::Verify(FString& Report)
 {
     bool Pass=DelveGround::Verify(Report);
     if(!FDelveTrail::Verify(Report))Pass=false;
+    if(!DelveMarks::Verify(Report))Pass=false;
     if(!FDelveSurface::Verify(Report))Pass=false;
     if(!FDelveSound::Verify(Report))Pass=false;
     int32 Count=0;
@@ -129,6 +131,22 @@ bool FDelve::Verify(FString& Report)
     StartCut(true);
     Expect(V.Combo==3&&Events("swing")==1&&D.Foes[3].Body.HP==D.Foes[3].Body.Stats.HP&&
         D.Foes[4].Body.HP==D.Foes[4].Body.Stats.HP,TEXT("cleave sector, range and one event per body"));
+    Expect(FDelveSequence::Steps(H)==0,TEXT("a heavy cleave scores hits without building a light sequence"));
+    Setup("longsword");
+    for(double Side:{-67.,67.})D.Spawn("sentinel",152,Side,1);
+    StartCut(false);
+    Expect(FDelveSequence::Steps(H)==1&&V.Combo==2,TEXT("one light on two bodies fills one diamond"));
+    StartCut(false);
+    Expect(FDelveSequence::Steps(H)==2&&!D.Finisher,TEXT("two lights prepare the next swing"));
+    StartCut(false);
+    Expect(D.Finisher&&!FDelveSequence::Steps(H),TEXT("the third light spends both diamonds"));
+    H.Chain=2;H.Combo=0;
+    Expect(!FDelveSequence::Steps(H),TEXT("a timed out chain cannot offer a finisher"));
+    for(FName Tool:{FName("sword"),FName("emberblade"),FName("froststaff")})
+    {
+        const float Price=FDelveSequence::EnchantCost(Game.Items.FindChecked(Tool));
+        Expect(Price==(Tool=="sword"?0.f:Tool=="emberblade"?8.f:9.f),TEXT("mana shown on the weapon per connection"));
+    }
     Setup("spear");
     D.Spawn("ferryman",116,0,1);D.Spawn("sentinel",208,0,1);
     V.Focus=2;StartCut(false);

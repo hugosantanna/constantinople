@@ -6,34 +6,125 @@ namespace DelveMarks
 {
 using namespace RegiaYardUI;
 
-// Rebuild the lanes from the fixed-step history. Nothing is kept across
-// worlds, pauses, retries, camera changes or a second local player's draw.
 struct FSlot
 {
     float X,Y,HalfW,HalfH;
     const FDelvePulse* Event=nullptr; // null for a stationary bar
+    bool EnemyBar=false;
     float At(float Age,float Ceiling)const
     {
         return Event?FMath::Max(Ceiling+HalfH,Y-Age*(104.f-24.f*Age)):Y;
     }
 };
 
-struct FWorldMarks final : FPaint
+struct FLanes
 {
-    const FDelveView& View;
+    FHistory& History;
     const float W,H,Ceiling,Floor;
-    const FTint Blood=Pigment(0xd74636),Hurt=Pigment(0xff9e8c),Mint=Pigment(0x88f4ba);
-    const FTint Dark=Pigment(0x060b10),Flare=Pigment(0xffcb55);
     TArray<FSlot,TInlineAllocator<32>> Taken;
-    float LastPlayerCrit=-1.f;
 
-    FWorldMarks(AHUD& Owner,UCanvas& Canvas,const FDelveView& State,float K,bool Narrow):
-        FPaint(Owner,Canvas,K,0,0),View(State),W(Canvas.SizeX/K),H(Canvas.SizeY/K),
-        Ceiling((State.Compact&&!State.Boss&&State.Phase==EDelvePhase::Fight&&State.Notice.IsEmpty()?28.f:
+    FLanes(const FDelveView& State,float Width,float Height,bool Narrow,FHistory& Previous):
+        History(Previous),W(Width),H(Height),
+        // The result panel flanks the fight. Leave the last blows in
+        // their lanes under the panel as the top bars disappear.
+        Ceiling((State.Phase==EDelvePhase::Won||State.Phase==EDelvePhase::Fallen?28.f:
+            State.Compact&&!State.Boss&&State.Phase==EDelvePhase::Fight&&State.Notice.IsEmpty()?28.f:
             State.Compact?(Narrow?149.f:94.f):Narrow?208.f:118.f)+
             (State.Notice.IsEmpty()&&!State.Enemies.ContainsByPredicate(
                 [](const FDelveEnemy& E){return E.Threat=="echo";})?0.f:44.f)),
         Floor(H-(State.Compact&&State.Phase==EDelvePhase::Fight?98.f:Narrow?210.f:146.f))
+    {
+        if(State.Clock<History.Clock||State.Pulses.IsEmpty())History.Lanes.Reset();
+        History.Clock=State.Clock;
+        History.Lanes.RemoveAll([&](const auto& Mark){return State.Clock-Mark.Born>=1.f;});
+    }
+
+    // Check only the remaining rise. A moving bar may now occupy the
+    // place a number was born after the number has cleared it completely.
+    bool Free(const FSlot& Slot,bool Birth)const
+    {
+        const float Age=Slot.Event?History.Clock-Slot.Event->Time:0.f;
+        for(const auto& Other:Taken)
+        {
+            // At birth, leave room for this bar to acquire focus or
+            // extend an attack warning. Do not spread the bars themselves.
+            const bool Warn=Birth&&Other.EnemyBar;
+            // The alert, break and frozen markers sit to the right.
+            // The left edge only has room for the focus brackets.
+            const float Full=Warn?FMath::Max(Other.HalfW,64.f):Other.HalfW;
+            const float Half=Slot.Event&&Other.EnemyBar&&Slot.X<Other.X?FMath::Min(46.f,Full):Full;
+            if(FMath::Abs(Slot.X-Other.X)>=Slot.HalfW+Half)continue;
+            const float Last=Other.Event?History.Clock-Other.Event->Time:0.f;
+            // Once placed the mark need only steer around the current
+            // silhouette. A distant obstruction may never approach it.
+            const float Span=FMath::Min(1.f-FMath::Max(Age,Last),Birth||Other.Event||!Slot.Event?1.f:.065f);
+            if(Span<=0.f)continue;
+            const float Gap=Slot.HalfH+(Warn?FMath::Max(14.f,Other.HalfH):Other.HalfH);
+            const float Start=Slot.At(Age,Ceiling)-Other.At(Last,Ceiling);
+            const float End=Slot.At(Age+Span,Ceiling)-Other.At(Last+Span,Ceiling);
+            if((Start<Gap||End<Gap)&&(Start>-Gap||End>-Gap))return false;
+        }
+        return true;
+    }
+
+    bool Place(FSlot& Slot)
+    {
+        const auto* E=Slot.Event;
+        auto* Saved=E?History.Lanes.FindByPredicate([&](const auto& Mark)
+            {return Mark.Serial==E->Serial&&Mark.Born==E->Time;}):nullptr;
+        const float X=Slot.X+(Saved?Saved->X:0.f),Y=Slot.Y+(Saved?Saved->Y:0.f);
+        const float FromX=Slot.X,FromY=Slot.Y;
+        const float Hand=E&&(E->Target==0||(E->Serial&1))?-1.f:1.f;
+        float Best=TNumericLimits<float>::Max();
+        FSlot Choice=Slot;
+        // Keep a chosen lane even after its neighbour vanishes. If an
+        // approaching icon would cross it, try small adjustments first.
+        auto Offset=[Saved](int32 Index,float Pitch)
+        {
+            const int32 Steps=(Index+1)/2;
+            const float Gap=Saved&&Steps<=16?Steps*4.f:(Steps-(Saved?16:0))*Pitch+(Saved?64.f:0.f);
+            return Index%2?-Gap:Gap;
+        };
+        const int32 Count=Saved?53:E?21:13;
+        for(int32 I=0;I<Count;++I)
+        {
+            const float Row=Offset(I,E?28.f:Slot.HalfH*2.f);
+            Slot.Y=FMath::Clamp(Y+Row,Ceiling+Slot.HalfH,Floor-Slot.HalfH);
+            const float Cost=FMath::Square(Slot.Y-Y)*(Slot.Y>Y?1.6f:1.f);
+            if(Cost>=Best)continue;
+            for(int32 J=0;J<(E?Count:1);++J)
+            {
+                Slot.X=FMath::Clamp(X-Offset(J,30.f)*Hand,Slot.HalfW+6.f,W-Slot.HalfW-6.f);
+                const float Score=Cost+FMath::Square(Slot.X-X);
+                if(Score+.1f>=Best||!Free(Slot,E&&!Saved))continue;
+                Choice=Slot;
+                Best=Score;
+                break;
+            }
+            if(Best==0.f)break;
+        }
+        if(Best==TNumericLimits<float>::Max())return false;
+        Slot=Choice;
+        Taken.Add(Slot);
+        if(E)
+        {
+            FHistory::FLane Lane{E->Serial,E->Time,Slot.X-FromX,Slot.Y-FromY};
+            if(Saved)*Saved=Lane;
+            else History.Lanes.Add(Lane);
+        }
+        return true;
+    }
+};
+
+struct FWorldMarks final : FPaint,FLanes
+{
+    const FDelveView& View;
+    const FTint Blood=Pigment(0xd74636),Hurt=Pigment(0xff9e8c),Mint=Pigment(0x88f4ba);
+    const FTint Dark=Pigment(0x060b10),Flare=Pigment(0xffcb55);
+    float LastPlayerCrit=-1.f;
+
+    FWorldMarks(AHUD& Owner,UCanvas& Canvas,const FDelveView& State,float K,bool Narrow,FHistory& Previous):
+        FPaint(Owner,Canvas,K,0,0),FLanes(State,Canvas.SizeX/K,Canvas.SizeY/K,Narrow,Previous),View(State)
     {
         UseGuideType();
         FineLines=true;
@@ -45,57 +136,6 @@ struct FWorldMarks final : FPaint
         X=float(P.X)/Scale;
         Y=float(P.Y)/Scale;
         return P.Z>0.&&X>=0&&X<W&&Y>=0&&Y<H;
-    }
-
-    // Oldest first. Test the whole shared lifetime, not just the current
-    // frame. Equal quadratic rises make relative travel linear until the
-    // leading mark hits the ceiling, after which the gap only shrinks.
-    bool Free(const FSlot& Slot)const
-    {
-        for(const auto& Other:Taken)
-        {
-            if(FMath::Abs(Slot.X-Other.X)>=Slot.HalfW+Other.HalfW)continue;
-            const float Lag=Other.Event&&Slot.Event?Slot.Event->Time-Other.Event->Time:0.f;
-            if(Lag>=1.f)continue;
-            const float Gap=Slot.HalfH+Other.HalfH;
-            const float Start=Slot.Y-Other.At(Lag,Ceiling);
-            const float End=Slot.At(1.f-Lag,Ceiling)-Other.At(1.f,Ceiling);
-            if((Start<Gap||End<Gap)&&(Start>-Gap||End>-Gap))return false;
-        }
-        return true;
-    }
-
-    bool Place(FSlot& Slot)
-    {
-        const float X=Slot.X,Y=Slot.Y;
-        const auto* E=Slot.Event;
-        const float Hand=E&&(E->Target==0||(E->Serial&1))?-1.f:1.f;
-        float Best=TNumericLimits<float>::Max();
-        FSlot Choice=Slot;
-        // Keep bars over their own heads. A caption can spread sideways,
-        // with the serial breaking ties between equally near lanes.
-        for(int32 I=0;I<(E?21:13);++I)
-        {
-            const float Row=(I%2?-1.f:1.f)*float((I+1)/2);
-            Slot.Y=FMath::Clamp(Y+Row*(E?28.f:Slot.HalfH*2.f),Ceiling+Slot.HalfH,Floor-Slot.HalfH);
-            const float Cost=FMath::Square(Slot.Y-Y)*(Slot.Y>Y?1.6f:1.f);
-            if(Cost>=Best)continue;
-            for(int32 J=0;J<(E?21:1);++J)
-            {
-                const float Lane=(J%2?1.f:-1.f)*float((J+1)/2);
-                Slot.X=FMath::Clamp(X+Lane*30.f*Hand,Slot.HalfW+6.f,W-Slot.HalfW-6.f);
-                const float Score=Cost+FMath::Square(Slot.X-X);
-                if(Score+.1f>=Best||!Free(Slot))continue;
-                Choice=Slot;
-                Best=Score;
-                break;
-            }
-            if(Best==0.f)break;
-        }
-        if(Best==TNumericLimits<float>::Max())return false;
-        Slot=Choice;
-        Taken.Add(Slot);
-        return true;
     }
 
     float Loss(int32 Id)const
@@ -221,7 +261,7 @@ struct FWorldMarks final : FPaint
         if(Y<Ceiling-38.f||Y>Floor+34.f)return;
         const float Half=Enemy.Boss?12.f:Focus?36.f:27.f;
         FSlot Slot{X,Y-13.f,Half+(Shatter?52.f:(Danger||Stagger)&&!Enemy.Boss?28.f:10.f),
-            Danger||Stagger||Shatter?14.f:Focus?10.f:7.f};
+            Danger||Stagger||Shatter?14.f:Focus?10.f:7.f,nullptr,!Enemy.Boss};
         if(!Place(Slot))return;
         const float U=Slot.X,V=Slot.Y;
         const float Warning=FMath::Clamp(Enemy.Warning,0.f,1.f);
@@ -306,7 +346,7 @@ struct FWorldMarks final : FPaint
     void Pulse(const FDelvePulse& E)
     {
         const float Age=View.Clock-E.Time;
-        if(Age<0.f)return;
+        if(Age<0.f||Age>=1.f)return;
         const bool Crit=E.Kind=="crit",Heal=E.Kind=="heal",Guard=E.Kind=="guard";
         const bool Hero=E.Target==0;
         const bool Impact=Crit||E.Kind=="hit";
@@ -388,9 +428,7 @@ struct FWorldMarks final : FPaint
             Slot.X=FMath::Clamp(X,Slot.HalfW+13.f,W-Slot.HalfW-13.f);
             Slot.Y=FMath::Clamp(Y,Ceiling+Slot.HalfH+6.f,Floor-Slot.HalfH-6.f);
         }
-        // Keep the spent event in the layout for the tail of the history.
-        // This prevents a younger neighbour reclaiming its lane as it fades.
-        if(!Place(Slot)||Age>=1.f)return;
+        if(!Place(Slot))return;
 
         const float A=E.Kind=="parry"?1.f-FMath::SmoothStep(.18f,.36f,Age):
             1.f-FMath::SmoothStep((Crit||Word)?.68f:.51f,1.f,Age);
@@ -398,6 +436,10 @@ struct FWorldMarks final : FPaint
         const float Kick=1.f-FMath::SmoothStep(.025f,.22f,Age);
         const float Size=Peak-(1.f-Kick)*(Primary?6.f:Word?2.f:Hero?1.f:3.f);
         const float U=Slot.X,V=Slot.At(Age,Ceiling);
+        if(History.Frame!=INDEX_NONE)
+            History.Rows.Appendf(TEXT("mark %d %d %s %d %.3f %.3f %.2f %.2f %.2f %.2f %.2f %.2f %.2f\n"),
+                History.Frame,E.Serial,*E.Kind.ToString(),E.Target,E.Amount,Age,
+                X*Scale,Y*Scale,U*Scale,V*Scale,Slot.HalfW*Scale,Slot.HalfH*Scale,A);
         const float R=.5f*Wide+7.f;
         const FTint Shade=Fade(Dark,A*.96f);
         if(Beyond)
@@ -484,14 +526,97 @@ struct FWorldMarks final : FPaint
     }
 };
 
-void Draw(AHUD& Hud,UCanvas& C,const FDelveView& V)
+bool Verify(FString& Report)
 {
+    FDelveView V;
+    V.Phase=EDelvePhase::Fight;
+    V.Pulses.SetNum(3);
+    for(int32 I=0;I<3;++I)V.Pulses[I].Serial=I+1;
+    int32 Checks=0;
+    bool OK=true;
+    auto Check=[&](bool Good){++Checks;OK&=Good;};
+    for(int32 Rate:{30,60,144})
+    {
+        FHistory Group;
+        bool Clear=true,Stable=true,Follow=true;
+        FSlot First{0,0,0,0};
+        for(int32 Frame=0;Frame<Rate;++Frame)
+        {
+            V.Clock=float(Frame)/Rate;
+            FLanes L(V,1351.f,760.f,false,Group);
+            const float Pan=40.f*V.Clock;
+            // The first mark must move aside. Do not reclaim the centre
+            // once the guard vanishes, even when the camera is moving.
+            if(V.Clock<.2f)L.Taken.Add(FSlot{624.f+Pan,300.f,36.f,68.f});
+            for(int32 I=0;I<3;++I)
+            {
+                FSlot S{624.f+Pan,300.f,32.f,21.f,&V.Pulses[I]};
+                Clear&=L.Place(S);
+                if(!I)
+                {
+                    if(!Frame)First=S;
+                    Follow&=FMath::IsNearlyEqual(S.X-Pan,First.X,.01f);
+                    Stable&=FMath::IsNearlyEqual(S.Y,First.Y,.01f);
+                }
+            }
+            for(int32 I=0;I<L.Taken.Num();++I)for(int32 J=0;J<I;++J)
+            {
+                const auto& A=L.Taken[I];
+                const auto& B=L.Taken[J];
+                Clear&=FMath::Abs(A.X-B.X)>=A.HalfW+B.HalfW-.01f||
+                    FMath::Abs(A.At(V.Clock,L.Ceiling)-B.At(V.Clock,L.Ceiling))>=A.HalfH+B.HalfH-.01f;
+            }
+        }
+        Check(Clear&&Group.Lanes.Num()==3);
+        Check(Follow&&First.X!=624.f);
+        Check(Stable);
+        V.Clock=1.f;
+        FLanes End(V,1351.f,760.f,false,Group);
+        Check(End.History.Lanes.IsEmpty());
+    }
+    // Another head can walk into the original impact point after the
+    // number has passed above it. No need to jump to another lane.
+    FHistory Solo;
+    V.Clock=0.f;
+    FLanes Start(V,1351.f,760.f,false,Solo);
+    FSlot A{616.f,364.f,27.f,21.f,&V.Pulses[0]};
+    Check(Start.Place(A));
+    V.Clock=.62f;
+    FLanes Later(V,1351.f,760.f,false,Solo);
+    Later.Taken.Add(FSlot{616.f,364.f,84.f,20.f});
+    Check(Later.Place(A)&&A.X==616.f&&A.Y==364.f&&Solo.Lanes.Num()==1);
+    V.Clock=0.f;
+    FLanes Restart(V,1351.f,760.f,false,Solo);
+    Check(Restart.History.Lanes.IsEmpty());
+    FSlot B{680.f,308.f,24.f,16.f,&V.Pulses[0]};
+    Restart.Taken.Add(FSlot{620.f,245.f,37.f,7.f,nullptr,true});
+    Check(Restart.Place(B));
+    V.Clock=.15f;
+    FLanes Warn(V,1351.f,760.f,false,Solo);
+    Warn.Taken.Add(FSlot{620.f,245.f,64.f,14.f,nullptr,true});
+    FSlot After{680.f,308.f,24.f,16.f,&V.Pulses[0]};
+    Check(Warn.Place(After)&&After.X==B.X&&After.Y==B.Y);
+    // The empty left side of the exclamation mark isn't an obstacle.
+    Check(Warn.Free(FSlot{546.f,245.f,25.f,17.f,&V.Pulses[1]},true));
+    Check(!Warn.Free(FSlot{559.f,245.f,25.f,17.f,&V.Pulses[1]},true));
+    Report+=FString::Printf(TEXT("%s vault floating damage checks=%d\n"),OK?TEXT("PASS"):TEXT("FAILED"),Checks);
+    return OK;
+}
+
+void Draw(AHUD& Hud,UCanvas& C,const FDelveView& V,FHistory& History)
+{
+    if(V.Phase==EDelvePhase::Ready||History.Size!=FIntPoint(C.SizeX,C.SizeY))
+    {
+        History.Lanes.Reset();
+        History.Size=FIntPoint(C.SizeX,C.SizeY);
+    }
     if(V.Help||V.Phase==EDelvePhase::Ready||!GEngine||!GEngine->GetMediumFont())return;
     if(V.Phase!=EDelvePhase::Fight&&V.Pulses.IsEmpty())return;
     if(C.SizeX<2||C.SizeY<2)return;
     // Keep in step with DelveHUD. Projected positions are physical pixels.
     const bool Narrow=C.SizeX<C.SizeY*1.28f;
     const float K=FMath::Min(C.SizeX/(Narrow?756.f:1160.f),C.SizeY/(Narrow?1000.f:760.f));
-    FWorldMarks(Hud,C,V,K,Narrow).Paint();
+    FWorldMarks(Hud,C,V,K,Narrow,History).Paint();
+    History.Frame=INDEX_NONE;
 }
 }

@@ -150,7 +150,7 @@ bool FDelve::Request(FName Kind)
         }
         if(Heavy){H.Stamina-=Cost;H.LastEffort=G.Clock;}
         Counter=H.CounterTime>0;
-        Finisher=!Heavy&&H.Chain==2&&H.Combo>0;
+        Finisher=!Heavy&&FDelveSequence::Steps(H)==2;
         H.CounterTime=0;
         // The crossbow pays most of its cycle after release. Other ranged
         // weapons draw while strafing. A light attack never costs stamina.

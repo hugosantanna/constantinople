@@ -21,6 +21,7 @@ struct FDelveStage
     FDelveHall Hall;
     FDelveSound Sound;
     FDelveFX FX;
+    DelveMarks::FHistory Marks;
     TArray<FYardCreature> Creatures;
     TArray<FDelveJoints> Joints;
     TMap<FName,FVector> Sockets;
@@ -416,6 +417,7 @@ void FDelve::Pose(APassers& Cast,float Dt)
         P.CatchPoint=Catch;
     }
     Set.FX.Update(Cast,V,Set.Joints);
+    Set.Marks.Frame=JointFrame;
     if(JointFrame>=0&&G.Arms)
     {
         const auto& H=G.Fighters[0];
@@ -484,10 +486,16 @@ void FDelve::Pose(APassers& Cast,float Dt)
     }
 }
 
+void FDelve::AppendRehearsal(FString& Report) const
+{
+    Report+=JointRows;
+    if(Stage)Report+=Stage->Marks.Rows;
+}
+
 void FDelve::Draw(AHUD& Hud,UCanvas& Canvas) const
 {
     if(Tune.Open){Tune.Draw(Hud,Canvas,V);return;}
-    DelveMarks::Draw(Hud,Canvas,V);
+    if(Stage)DelveMarks::Draw(Hud,Canvas,V,Stage->Marks);
     DelveHUD::Draw(Hud,Canvas,V);
 }
 

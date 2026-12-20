@@ -56,7 +56,7 @@ struct FDelve
     void Tick(APlayerController& PC,float Dt,float Aspect);
     void Play(const FDelveInput& Frame,float Dt,float Aspect=16.f/9.f);
     void Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,FString& Report);
-    const FString& JointReport() const{return JointRows;}
+    void AppendRehearsal(FString& Report) const;
     void Suspend();
     bool CloseOverlay();
     void Pose(APassers& Cast,float Dt);

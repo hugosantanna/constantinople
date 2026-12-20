@@ -57,7 +57,7 @@ void FDelve::Contact()
             if(Heavy)V.Pulses.Last().ShotKind=Count?FName("volley"):G.Shots.Last().Kind;
         }
         H.Reload=Cross;
-        H.Chain=Heavy||Finisher?0:H.Chain+1;H.Combo=1.85f;
+        H.Chain=Heavy||Finisher?0:H.Chain+1;H.Combo=FDelveSequence::Shot;
         return;
     }
     const bool Pole=Weapon=="staff"||Weapon=="froststaff";
@@ -83,8 +83,9 @@ void FDelve::Contact()
     Targets.Sort([](const FCandidate& L,const FCandidate& R){return L.Rank<R.Rank;});
     PoseTarget=Targets.IsEmpty()?INDEX_NONE:Foes[Targets[0].Index].Info.Id;
     if(!Targets.Num()){H.Chain=0;return;}
-    const bool MagicHit=Item.Magic>0&&H.Mana>=(Weapon=="emberblade"?8:9);
-    if(MagicHit){H.Mana-=Weapon=="emberblade"?8.f:9.f;H.LastSpell=G.Clock;}
+    const float Price=FDelveSequence::EnchantCost(Item);
+    const bool MagicHit=Price>0&&H.Mana>=Price;
+    if(MagicHit){H.Mana-=Price;H.LastSpell=G.Clock;}
     const int32 Limit=Heavy?8:Point?(Finisher?3:1):Maul?1:Long||Pole?4:2;
     for(int32 J=0;J<FMath::Min(Limit,Targets.Num());++J)
     {
@@ -98,7 +99,7 @@ void FDelve::Contact()
         Hit(E,Type,Power+(MagicHit?Item.Magic*Tune.Power*.01f:0.f),S.Pierce,Stagger,
             (E.Body.Feet-H.Feet).GetSafeNormal2D(),Counter||Finisher,Heavy?EHit::Heavy:EHit::Ordinary);
     }
-    H.Chain=Heavy||Finisher?0:H.Chain+1;H.Combo=1.21f;
+    H.Chain=Heavy||Finisher?0:H.Chain+1;H.Combo=FDelveSequence::Melee;
     if(Finisher)
     {
         H.Stamina=FMath::Min(S.Stamina,H.Stamina+9.f);

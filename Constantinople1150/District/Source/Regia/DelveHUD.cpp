@@ -184,12 +184,17 @@ struct FDelvePanel final : FPaint
         if(Id=="bow")return T(TEXT("Volley"),TEXT("Rajada"));
         if(Id=="longbow")return T(TEXT("Pierce"),TEXT("Perfurar"));
         if(Id=="crossbow")return T(TEXT("Breach"),TEXT("Romper"));
-        return T(TEXT("Heavy"),TEXT("Forte"));
+        if(Id=="spear")return T(TEXT("Thrust"),TEXT("Estocar"));
+        if(Id=="mace")return T(TEXT("Crush"),TEXT("Esmagar"));
+        if(Id=="axe")return T(TEXT("Split"),TEXT("Rachar"));
+        if(Id=="longsword")return T(TEXT("Cleave"),TEXT("Fender"));
+        if(Id=="staff"||Id=="froststaff")return T(TEXT("Sweep"),TEXT("Varrer"));
+        return T(TEXT("Slash"),TEXT("Cortar"));
     }
     const TCHAR* Technique()const
     {
         const FName Id=Hero.Weapon();
-        if(Id=="axe")return T(TEXT("Break a guard with a heavy cut."),TEXT("Um corte forte rompe a guarda."));
+        if(Id=="axe")return T(TEXT("Split a guard, then cut again."),TEXT("Rompa a guarda e corte de novo."));
         if(Id=="longsword")return T(TEXT("One light cut can hit four foes."),TEXT("O corte leve atinge até quatro."));
         if(Id=="mace")return T(TEXT("Stagger a single foe with light hits."),TEXT("Golpes leves desequilibram um alvo."));
         if(Id=="staff")return T(TEXT("A heavy sweep covers both flanks."),TEXT("O golpe forte cobre os dois lados."));
@@ -369,16 +374,40 @@ struct FDelvePanel final : FPaint
         }
         else Diamond(CX,Y+35,5,Smoke);
     }
+    void Sequence(float X,float Y,float Span,bool Compact)
+    {
+        const int32 Steps=FDelveSequence::Steps(Hero);
+        const bool Finish=Steps==2;
+        const FTint Flash=Pigment(0xffcb55);
+        // Two lights, then a powered third. The small diamonds count
+        // actions, including a single cut that reached four targets.
+        for(int32 I=0;I<2;++I)
+        {
+            const float At=Y+(I==0?7.f:-7.f);
+            Diamond(X,At,5.6f,Steps>I?Flash:Mist,1.18f);
+            Diamond(X,At,4.5f,Steps>I?Finish?Flash:Gold:Ink,1.18f);
+        }
+        const float Cost=Weapon?FDelveSequence::EnchantCost(*Weapon):0.f;
+        if(Cost>0.f)End(Amount(Cost),X+Span,Y,17,Hero.Mana>=Cost?Azure:Rose,19);
+        if(Steps&&Hero.CounterTime<=0)
+            Bar(X,Y+(Compact?19.f:46.f),Span,3,Ratio(Hero.Combo,Ranged()?FDelveSequence::Shot:FDelveSequence::Melee),
+                Finish?Flash:Gold);
+    }
     void Armament()
     {
         const float Riposte=Ratio(Hero.CounterTime,FDelveParry::Counter);
         const FTint ReturnColor=Pigment(0x88f4ba);
+        const bool Finish=FDelveSequence::Steps(Hero)==2;
+        const TCHAR* Tap=Pad?TEXT("RT"):T(TEXT("LMB"),TEXT("Esq."));
+        const FString Cue=Finish?FString::Printf(TEXT("%s  %s"),Tap,T(TEXT("Finish"),TEXT("Final"))):FString(Tap);
+        const FTint Highlight=Riposte>0?ReturnColor:Finish?Light:Gold;
         if(V.Compact)
         {
             const float LineY=H-88;
-            Plate(18,LineY,98,70,Riposte>0?ReturnColor:Edge,Fade(Ink,.8f),9);
-            Mid(Pad?TEXT("RT"):T(TEXT("LMB"),TEXT("Esq.")),67,LineY+14,17,Riposte>0?ReturnColor:Gold,82);
+            Plate(18,LineY,98,70,Riposte>0||Finish?Highlight:Edge,Fade(Ink,.8f),9);
+            Mid(Cue,67,LineY+14,17,Highlight,88);
             if(Weapon)FMark(*this,67,LineY+43,45).Item(Weapon->Id);
+            Sequence(31,LineY+43,72,true);
             if(Riposte>0)Bar(28,LineY+62,78,3,Riposte,ReturnColor);
             for(int32 I=0;I<3;++I)
             {
@@ -397,7 +426,7 @@ struct FDelvePanel final : FPaint
         }
         const float Y=H-120,First=L.First;
         Plate(18,Y,First-18+3*L.Pitch,102,Edge,Back,12);
-        Label(Pad?TEXT("RT"):T(TEXT("LMB"),TEXT("Esq.")),30,Y+21,18,Riposte>0?ReturnColor:Gold,44);
+        Label(Tap,30,Y+21,18,Highlight,44);
         if(Riposte>0)Bar(31,Y+90,First-45,3,Riposte,ReturnColor);
         if(Weapon)
         {
@@ -406,6 +435,7 @@ struct FDelvePanel final : FPaint
                 Mid(T(TEXT("Sword"),TEXT("Espada")),(First+18)*.5f,Y+78,18,Ivory,First-32);
             else Mid(Name(*Weapon),(First+18)*.5f,Y+78,18,Ivory,First-32);
         }
+        Sequence(34,Y+44,First-49,false);
         for(int32 I=0;I<3;++I)
         {
             const auto& Slot=L.Buttons[FLayout::FirstSpell+I];
@@ -417,25 +447,29 @@ struct FDelvePanel final : FPaint
     {
         const bool Aiming=!V.Sights.IsEmpty();
         const bool Loose=Aiming&&Hero.Draw>=1.f;
-        const bool Primed=Loose||ShatterReady();
-        const bool Lower=V.Parry.Reply(Hero)==FDelveParry::EReply::Lower;
+        const auto Reply=V.Parry.Reply(Hero);
+        const bool CanAnswer=Reply==FDelveParry::EReply::Strike&&!Ranged()&&!ShatterReady()&&
+            Hero.Stamina>=Hero.Stats.Cost*1.2f;
+        const bool Primed=Loose||ShatterReady()||CanAnswer;
+        const bool Lower=Reply==FDelveParry::EReply::Lower;
         const bool Parry=Lower||(V.Parry.Open()&&!V.Parry.Raised);
         const TCHAR* GuardName=Lower?T(TEXT("Release"),TEXT("Soltar")):
             Parry?T(TEXT("Parry"),TEXT("Aparar")):T(TEXT("Guard"),TEXT("Guarda"));
         const FTint ParryColor=Pigment(0x88f4ba);
-        const FTint Ice=Pigment(0x8eeeff);
+        const FTint PrimeColor=CanAnswer?ParryColor:Pigment(0x8eeeff);
         const bool Loading=Hero.Reload&&Hero.Action.Kind=="reload";
         const float LoadFraction=Loading?Hero.Action.Progress:0;
         const TCHAR* TechniqueName=Hero.Reload?T(TEXT("Reload"),TEXT("Recarga")):
+            CanAnswer?T(TEXT("Counter"),TEXT("Revidar")):
             Loose?T(TEXT("Release"),TEXT("Soltar")):Aiming?T(TEXT("Aim"),TEXT("Mirar")):Heavy();
         if(V.Compact)
         {
             const float PanelX=W-292,PanelY=H-88;
             Plate(PanelX,PanelY,274,70,Edge,Fade(Ink,.8f),10);
-            Label(Pad?TEXT("RB"):T(TEXT("RMB"),TEXT("Dir.")),PanelX+12,PanelY+18,17,Primed?Ice:Gold,53);
-            Label(TechniqueName,PanelX+68,PanelY+18,17,Primed?Ice:Hero.Reload?Mist:Ivory,76);
+            Label(Pad?TEXT("RB"):T(TEXT("RMB"),TEXT("Dir.")),PanelX+12,PanelY+18,17,Primed?PrimeColor:Gold,53);
+            Label(TechniqueName,PanelX+68,PanelY+18,17,Primed?PrimeColor:Hero.Reload?Mist:Ivory,76);
             if(Hero.Reload)Bar(PanelX+12,PanelY+29,124,3,LoadFraction,Up);
-            if(Aiming)Bar(PanelX+12,PanelY+29,124,3,Hero.Draw,Ice);
+            if(Aiming)Bar(PanelX+12,PanelY+29,124,3,Hero.Draw,PrimeColor);
             Label(Pad?TEXT("A"):T(TEXT("Space"),TEXT("Espaço")),PanelX+12,PanelY+50,17,Gold,53);
             Label(T(TEXT("Evade"),TEXT("Esquiva")),PanelX+68,PanelY+50,17,V.Evade>0?Mist:Ivory,76);
             if(V.Evade>0)Bar(PanelX+12,PanelY+61,124,3,1.f-Ratio(V.Evade,V.EvadeMax),Up);
@@ -453,8 +487,8 @@ struct FDelvePanel final : FPaint
             if(I==3)Chip(FLayout::Flask,true);
             const float A=Box.X+5,B=Box.CY(),Width=Box.Wide-10;
             const bool Empty=I==3&&V.Flasks<=0;
-            Label(Binding,A,B,18,I==0&&Primed?Ice:I==1&&Parry?ParryColor:Gold,57);
-            Label(Action,A+62,B,19,I==0&&Primed?Ice:I==1&&Parry?ParryColor:
+            Label(Binding,A,B,18,I==0&&Primed?PrimeColor:I==1&&Parry?ParryColor:Gold,57);
+            Label(Action,A+62,B,19,I==0&&Primed?PrimeColor:I==1&&Parry?ParryColor:
                 Empty||Delay>0?Mist:Ivory,Width-(I==3?105:62));
             if(I==3)
             {
@@ -462,7 +496,7 @@ struct FDelvePanel final : FPaint
                 End(FString::FromInt(V.Flasks),A+Width,B,19,Empty?Down:Ivory,18);
             }
             if(Delay>0&&!Empty)Bar(A+4,B+11,Width-8,3,1.f-Ratio(Delay,Total),I==3?Rose:Up);
-            if(I==0&&Aiming)Bar(A+4,B+11,Width-8,3,Hero.Draw,Ice);
+            if(I==0&&Aiming)Bar(A+4,B+11,Width-8,3,Hero.Draw,PrimeColor);
         };
         Cell(0,Pad?TEXT("RB"):T(TEXT("RMB"),TEXT("Dir.")),TechniqueName,Hero.Reload?1-LoadFraction:0.f,1.f);
         Cell(1,Pad?TEXT("LT"):TEXT("Q"),GuardName,0,0);

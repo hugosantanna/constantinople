@@ -308,7 +308,7 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         if(FScreenshotRequest::IsScreenshotRequested())return true;
         Acoustics->Close(FilmFolder);
         Write(TEXT("stamps.tsv"),FString::Printf(TEXT("%s\t120\t%d\n"),*Take,FilmLength));
-        if(Yard&&Yard->Vault)FilmNotes+=Yard->Vault->JointReport();
+        if(Yard&&Yard->Vault)Yard->Vault->AppendRehearsal(FilmNotes);
         Write(TEXT("result.txt"),FilmNotes+Acoustics->Report()+TEXT("complete=1\n"));
         UE_LOG(LogTemp,Display,TEXT("REGIA filmed %s frames=%d step=%d"),*Take,FilmLength,FilmStep);
         RequestEngineExit(TEXT("Yard film complete"));

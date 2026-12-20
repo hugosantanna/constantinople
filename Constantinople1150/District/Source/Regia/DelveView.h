@@ -68,6 +68,23 @@ struct FDelveParry
     }
 };
 
+// A light sequence belongs to the weapon, even when one sweep touches
+// several bodies. The larger score at the top counts individual hits
+// and spells on its own, longer timer.
+struct FDelveSequence
+{
+    static constexpr float Melee=1.21f,Shot=1.85f;
+    static int32 Steps(const FYardFighter& H)
+    {
+        return H.Combo>0.f?FMath::Clamp(H.Chain,0,2):0;
+    }
+    static float EnchantCost(const FYardItem& Item)
+    {
+        if(Item.Magic<=0)return 0.f;
+        return Item.Id=="emberblade"?8.f:9.f;
+    }
+};
+
 struct FDelveView
 {
     EDelveMode Mode=EDelveMode::Passage;

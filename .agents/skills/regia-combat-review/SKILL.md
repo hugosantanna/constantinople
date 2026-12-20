@@ -40,6 +40,22 @@ python -B $tool "$dir/$next/$shot/run.json" --frame $result.frame --html "$dir/$
 
 Confirm the trace still matches. `TestVault` sends simulated controls before switching to the pilot. It cannot demonstrate physical input latency. For a handoff, name the build, weapon, camera, actual control source and frame range, link the local evidence and state what remains unobserved. Keep reports and clips out of Git.
 
+## Check floating damage
+
+Use a recent rendered take with numbers on. Select a serial from the result and inspect its centre in physical pixels.
+
+~~~powershell
+$motion = '.agents/skills/regia-combat-review/scripts/marks.py'
+$trace = python -B $motion $report | ConvertFrom-Json
+$trace.largest | Format-Table
+if ($trace.largest.Count) {
+    $event = $trace.largest[0].serial
+    (python -B $motion $report --serial $event | ConvertFrom-Json).track
+}
+~~~
+
+`screen` is travel in a frame. `residual` subtracts the movement of the projected hit and the intended rise. Check the highest values against saved pictures with `contact.py --frame`. A HUD boundary can stop a number early. A large sideways jump when a bar disappears suggests a placement problem. A gap can mean a pause, a label leaving view or a busy part of the screen. Overlaps use the reserved boxes. Inspect the actual glyphs too. Missing pictures need a rendered replay with the surrounding frames selected.
+
 ## Decide what to change
 
 - For a rendered melee take, use **Weapon path** to inspect the actual shaft, tip and hands in the chamber. Gold is the selected frame. Trace one stroke through release using the table. The 3D gap measures the nearest head or chest socket. Inspect the image for shields, outstretched arms and low targets. A large gap alone is insufficient reason to change reach.
