@@ -156,6 +156,9 @@ def gait(names,ref,v,samples):
     assert np.all(pose[:,saddle,7]==1.)
     assert np.all(pose[:,cargo,7]==np.where(samples[:,-1]>0,1.,.0001))
     soles=[names.index(k+'4') for k in ('LH','LF','RH','RF')]
+    for first,last in [soles[:2],soles[2:]]:
+        distance=np.linalg.norm(centres[:,first]-centres[:,last],axis=-1)
+        assert distance.min()>11.5,distance.min()
     clear=ground(centres[:,soles])
     assert np.min(clear)>-.00001 and np.max(clear)<11.1
     contacts=np.abs(clear)<1.e-6
@@ -181,6 +184,31 @@ def gait(names,ref,v,samples):
     assert worst<.001,worst
     return dict(frames=len(samples),supports=int(contacts.sum(1).min()),
                 slipMm=round(10*worst,6),gripMm=round(10*float(error.max()),6))
+
+
+def departure(names,ref):
+    """Brake mid-step, wait for the delivery, unload and walk on again."""
+    path=loop(238,bend=1/180)
+    samples=np.vstack((np.repeat(path[:1],40,axis=0),path[:100],
+                       np.repeat(path[99:100],91,axis=0),path[100:],
+                       np.repeat(path[-1:],75,axis=0)))
+    samples[204:,-1]=0
+    pose=solve(ref,samples)
+    feet=[names.index(k+'4') for k in ('LH','LF','RH','RF')]
+    centres=world(samples,pose[:,feet,:3])
+    clear=centres[:,:,2]-centres[:,:,1]*samples[:,8,None]-centres[:,:,0]*samples[:,9,None]
+    support=np.abs(clear)<1.e-6
+    assert support.sum(1).min()>=2
+    fixed=support[1:]&support[:-1]
+    displacement=np.linalg.norm(np.diff(centres,axis=0),axis=-1)[fixed]
+    assert displacement.max()<.001,displacement.max()
+    assert np.allclose(pose[203,feet,:2],ref[feet,:2])
+    assert np.allclose(pose[-1,feet,:2],ref[feet,:2])
+    # During the stop the carrier releases his fish and the animal breathes.
+    assert pose[203,names.index('PackCatch'),7]==1. and pose[204,names.index('PackCatch'),7]<.001
+    for key in ('Poll','EarL','EarR','TailEnd'):
+        assert np.ptp(pose[180:230,names.index(key),3:7],axis=0).max()>.001
+    return dict(frames=len(samples),slipMm=round(float(displacement.max())*10,6))
 
 
 def campaign(folder,regenerate=False):
@@ -236,7 +264,7 @@ def campaign(folder,regenerate=False):
         info_key=f'{hz}Hz {turn:.5f}/cm'
         report[info_key]=gait(names,ref,v,samples)
     return dict(enabled=True,model=rec['key'],detail=rec['lods'],households=len(households),
-                driver=grip,gait=report)
+                driver=grip,gait=report,stops=departure(names,ref))
 
 
 if __name__=='__main__':
