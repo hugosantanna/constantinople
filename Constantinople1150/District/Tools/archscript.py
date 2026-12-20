@@ -229,7 +229,9 @@ def rim(p):
     # Solid marble backing at the two step changes behind the last letters.
     for sign in (-1,1):
         p.box('GoldVault',sign*6.739,.04,22.519,1.042,.08,.593)
-        p.box('GoldVault',sign*6.919,.039,23.084,.883,.078,.611)
+        # Carry the bed behind the rolled edge of the vine. Recess it
+        # just behind the lower step where the two faces overlap.
+        p.box('GoldVault',sign*6.902,.041,23.084,.917,.078,.611)
     # Garlands on the inner rim and at the east edge of the bema soffit.
     # The lip rolls from the apse face over the conch.
     def lower(u,v,n=False):

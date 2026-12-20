@@ -233,6 +233,10 @@ def high_lights():
         arc=[(side*x,SPRING+sqrt(max(0.,RADIUS**2-x*x)))
              for x in (RADIUS*cos(i*acos(11.1355/RADIUS)/36) for i in range(37))]
         p.profile('GoldVault',[(side*11.1355,23.459),(side*RADIUS,23.459)]+arc,-.912,.035)
+        # Wrap the edge of the gold skin onto the exposed brick return.
+        # Follow the same arch, seating the trim behind both facings.
+        edge=[(side*x,SPRING+sqrt(RADIUS**2-x*x)) for x in (11.1295,11.1675)]
+        p.profile('GoldVault',[(x,23.451) for x,h in edge]+edge[::-1],-.762,.326)
         p.box('PaleBrick',side*11.379,.235,23.311,.52,1.314,15.528)
         for j in range(4):p.box('Limestone',side*12.109,.549,25.911+j*3.309,2.272,.398,.249,.017)
     p.box('PaleBrick',0,0,38.666,29.551,1.322,1.784)
@@ -484,6 +488,52 @@ def west_lunette():
         a.box('RedBrick',0,0,23.207,.942,1.696,8.358,.017,c=.924)
         a.box('Lead',0,0,31.447,1.071,1.944,.214,.031)
     p.mesh.save()
+def apse_cornice(p):
+    # The circular courses turn into the reveal. Across the face of each
+    # jamb they step up to the straight bands of the bema piers. Mitre
+    # the risers in the same order as the stone, black fillet and coping.
+    scale=1.103
+    for m,z,h,ri,edge,offset,thickness,projection in [
+            ('GoldVault',22.232,.214,6.175,.404,0.,0.,0.),
+            ('Limestone',22.409,.149,6.099,.508,0.,.130,.036),
+            ('Black',22.538,.081,6.022,.548,.124,.056,.077),
+            ('MarbleCut',22.61,.115,5.973,.586,.173,.093,.173),
+            ('Proconnesian',22.711,.161,5.896,.635,.251,.146,.225),
+            ('GoldVault',22.86,.247,6.182,.385,0.,0.,0.)]:
+        ro=7.336
+        p.lathe(m,0,0,z,[(0.,ro),(h,ro),(h,ri+.031),(h-.019,ri),(.018,ri),(0.,ri+.032),(0.,ro)],
+                96,caps=False,smooth=False,a=0.,span=180.)
+        if m=='GoldVault':
+            turn=[(7.214,z),(7.214,z+h)]
+        else:
+            # Match bands() on the 4.127 m piers at |Y| = 9.321 m.
+            # Splay the last joint into the bevel of the straight slab.
+            join=9.321-4.127*.5-.074-(.684+scale*projection)*.5
+            b=22.673+offset*scale
+            top=b+thickness*scale
+            step=6.753-offset*scale
+            nose=step-thickness*scale
+            turn=[(step,z),(step,b),(join-.012,b),(join+.027,b+.003),
+                  (join+.027,top-.003),(join-.012,top),(nose,top),(nose,z+h)]
+        lip=[(ri+.031,z+h),(ri,z+h-.019),(ri,z+.018),(ri+.032,z)]
+        for s in (-1,1):
+            # Meet the step against its gold bed instead of running the
+            # raised coping through the top of the lower return.
+            back=.382 if m=='Proconnesian' else 0.
+            if back:
+                block=[*lip,(6.324,z),(6.324,z+h)]
+                p.profile(m,[(s*u,level) for u,level in block],-.5*back,back)
+            p.profile(m,[(s*u,level) for u,level in lip+turn],-.5*(edge+back),edge-back)
+    # Retain the lower impost. Seat it on a sloping corbel and carry
+    # the upper stone down to it instead of leaving an isolated shelf.
+    for s in (-1,1):
+        a=p.sub(s*6.655,0.,0.,-90*s)
+        a.profile('Giallo',[(s*v,h) for v,h in [
+            (.094,21.737),(.312,21.737),(.389,21.834),(.446,22.069),
+            (.446,22.118),(.094,22.118)]],0.,1.094)
+        p.box('MarbleCut',s*6.655,-.253,22.019,1.127,.398,.098,.013)
+        p.box('Giallo',s*6.664,-.244,22.378,1.107,.481,.338,.017)
+
 def east_apse():
     p,q=point_pair('Sanctuary',apse.X,0,0,-90)
     # Three principal faces. Two short returns meet the wall and the
@@ -495,11 +545,7 @@ def east_apse():
     # One semicircular cornice in front of the five wall facets. The
     # polygonal exterior has its own masonry and flashing.
     # The stepped lip and garland sit below the original sloping sills.
-    for m,z,h,ri in [('GoldVault',22.232,.214,6.175),('Limestone',22.409,.149,6.099),
-                     ('Black',22.538,.081,6.022),('MarbleCut',22.61,.115,5.973),
-                     ('Proconnesian',22.711,.161,5.896),('GoldVault',22.86,.247,6.182)]:
-        ro=7.336
-        p.lathe(m,0,0,z,[(0.,ro),(h,ro),(h,ri+.031),(h-.019,ri),(.018,ri),(0.,ri+.032),(0.,ro)],96,caps=False,smooth=False,a=0.,span=180.)
+    apse_cornice(p)
     from archscript import rim
     rim(p)
     # Floor across the curved end and high seating of the clergy.
@@ -513,9 +559,10 @@ def east_apse():
         p.ring('RedMarble',0,0,ht-.083,radius-.329,.047,38,6,a=0,span=180.)
         q.lathe('Collision',0,0,0,[(-.162,radius+.06),(ht,radius+.06),(ht,radius-.351),(-.146,radius-.351)],28,caps=False,a=0,span=180.)
     for s in [-1,1]:
-        p.box('RedBrick',s*7.21,.327,-.337,1.981,1.261,23.431)
+        p.box('RedBrick',s*7.21,.327,-.337,1.981,1.261,23.378)
         p.box('GoldVault',s*6.527,.246,5.06,.703,1.093,18.035)
-        bands(p.sub(6.649*s,.071,0,90*s),1.663,22.098,0,.723,1.046)
+        # Keep the patterned impost in sequence with the floor slabs.
+        bands(p.sub(s*6.652,-.207),1.139,22.098,0,.389,1.046)
         # The apse narrows inside the two broader bema returns.
         p.box('GoldVault',s*6.701,-.286,5.046,1.117,.102,18.031,.012)
         p.box('MarbleCut',s*6.687,-.288,.052,1.117,.105,5.01,.017)
