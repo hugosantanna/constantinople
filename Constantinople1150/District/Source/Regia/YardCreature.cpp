@@ -147,7 +147,9 @@ void FYardCreature::Update(APassers& Cast,FName Which,const FYardFighter& F,doub
     P.Hit=F.Menu?0.:(1.-FMath::SmoothStep(.02,.35,P.Time-F.LastHurt))*(1.-P.Down);
     P.Speed=F.Speed;
     const bool Upright=Which=="keeper"||Which=="sentinel"||Which=="ferryman"||Which=="archer";
-    const bool Seek=Upright&&(P.Time-LastTime>.16||(Dt<=0.f&&P.Time!=LastTime)||
+    const bool Coiled=Which=="basilisk";
+    const bool Plants=Upright||Coiled;
+    const bool Seek=Plants&&(P.Time-LastTime>.16||(Dt<=0.f&&P.Time!=LastTime)||
         (F.Feet-Motion.Root).Size2D()>99.);
     const bool Cut=LastTime<0.||LastTime>P.Time||Seek;
     P.Dt=(Cut||Dt<=0.f)?0.:FMath::Clamp(P.Time-LastTime,0.,.1);
@@ -162,14 +164,14 @@ void FYardCreature::Update(APassers& Cast,FName Which,const FYardFighter& F,doub
     P.Move=Walk;P.Guard=Brace;
     P.Forward=FMath::Clamp(F.Forward/FMath::Max(P.Speed,1.),-1.,1.);
     P.Strafe=FMath::Clamp(F.Strafe/FMath::Max(P.Speed,1.),-1.,1.);
-    if(Upright)
+    if(Plants)
     {
         Motion.Begin(P,F.Feet,F.Yaw,Step,Gait,Cut);
     }
     else Gait=FMath::Fmod(Gait+FMath::Min(410.,P.Speed)*P.Dt*YardForge::Tau/Step,YardForge::Tau);
     P.Stride=Gait;
-    if(Upright||Which=="hound"||Which=="gryphon"||Which=="lion")
-        Transition.Step(P,Which=="keeper"||Which=="archer",Cut);
+    if(Plants||Which=="hound"||Which=="gryphon"||Which=="lion")
+        Transition.Step(P,Coiled||Which=="keeper"||Which=="archer",Cut);
 
     Root=FTransform(FRotator(0.,F.Yaw,0.),F.Feet);
     Output.Reset();Markers=&Output;
