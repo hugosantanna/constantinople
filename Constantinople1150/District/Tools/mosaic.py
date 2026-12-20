@@ -293,7 +293,9 @@ def angel(p,cy,z,r,depth,thickness):
                 quad(p,mat,(previous[i],row[i],row[i+1],previous[i+1]))
             p.face('GoldVault',[last[0],last[1],back[1],back[0]])
             p.face('GoldVault',[previous[0][0],last[0],back[0],row[0][0]])
-            p.face('GoldVault',[row[-1][0],back[1],last[1],previous[-1][0]])
+            # The east end rises above the apse roof. Continue the brick
+            # facing there, keeping the archangels on the inner curve.
+            p.face('PaleBrick',[row[-1][0],back[1],last[1],previous[-1][0]])
         else:
             p.face('GoldVault',[row[0][0],row[-1][0],back[1],back[0]])
         previous=row;last=back
