@@ -3,6 +3,7 @@ import stonework as sw
 from campaign_walk import walk
 from monastery_site import point
 from monastery_lane import LANE
+from monastery_wing import ENTRY
 from monastery_vaults import DESCENT, LOWER
 from mangana_home import START, FLOOR, STEPS, UP, DOOR, FOOT, LANDING, STAIR_Y
 
@@ -19,9 +20,13 @@ def journey(p):
     route=[(key,*p.pt(x,y,z)) for key,x,y,z in interior()]
     route.append(('Apron',*p.pt(DOOR,5.417,-FLOOR)))
     route.extend((key,*point(x,y)) for key,x,y in LANE)
-    for label,x,y in (('Vintners',-34.,49.),('EastWalk',-34.,17.4),
-                      ('Orchard',-24.,17.4),('Stair',-16.,19.4)):
+    for label,x,y in (('Vintners',-34.,49.),('EastWalk',-34.,17.4)):
         route.append((label,*point(x,y)))
+    # Share the turn and porch with AbbeyDescent. The diagonal to the
+    # top step would clip the west jamb of the new south wing.
+    assert ENTRY[-1] == DESCENT[0]
+    route.extend((key,*point(*xyz)) for key,xyz in
+                 zip(('Orchard','Stair','Porch'),ENTRY[:-1],strict=True))
     route.extend((f'Flight{i}',*point(*xyz)) for i,xyz in enumerate(DESCENT))
     route.extend((f'Vault{i}',*point(*xyz)) for i,xyz in enumerate(LOWER[1:]))
     return route+[(f'Back{key}',*pos) for key,*pos in route[-2::-1]]
