@@ -202,6 +202,31 @@ def _head_joint(i,n,r,spring,border=False,center=0.):
         return path
     return cut
 
+def _head_bedding(p,w,depth,z,rise,n):
+    # One mortar bed runs through the shared springers. Follow the 17
+    # spandrel facets, turning 2 mm over the reveal to avoid a depth tie.
+    r=w/(2*n)
+    outer,inner=[],[]
+    # Recess the outer edge and both feet by 3 mm, clear of the stone
+    # extrados and the horizontal underside of the marble frame.
+    radius,height=r+.265,rise+.272
+    def point(x,h):return x,z+max(.003,h)
+    for i in range(n):
+        x=(2*i+1-n)*r
+        inner.extend(point(x-(r-.002)*cos(j*pi/17),(rise-.002)*sin(j*pi/17)) for j in range(18))
+        # Three facets per ordinary voussoir. Join the two outer curves
+        # at the impost axis, leaving the taller keystone proud of the bed.
+        if i:outer.append((x-r,z+height*sqrt(1-(r/radius)**2)))
+        for j in range(46):
+            dx=-radius*cos(j*pi/45)
+            if (i and dx<=-r) or (i<n-1 and dx>=r):continue
+            outer.append(point(x+dx,height*sin(j*pi/45)))
+    # Clear the brick by 3 mm on the octagon. On the shallower porch
+    # bring the bed up to 4 mm behind the projecting marble moulding.
+    front=max(depth*.5+.003,depth*.373+.007+.261*.5-.004)
+    back=depth*.5-.031
+    p.profile('Mortar',inner+outer[::-1],(front+back)*.5,front-back)
+
 def grille(p,w,h,rise,n=2,frame='Proconnesian',glass=None,border='RedBrick',dense=False,*,
            border_offset=0.,joined=False):
     # Each light has its own arched head. Opening at zero. The glazing bars
@@ -262,6 +287,7 @@ def real_window(p,w,depth,base,h,rise,n=2,wall='PaleBrick',frame='Chalk',top=10.
         if i:p.drum(frame,u-.5*w/n,0,base,.153,h,n=16)
     grille(p.sub(0,.221-depth*.5 if near else depth*.373,base),w,h,rise,n,frame,glass,border,dense,
            border_offset=border_offset,joined=joined)
+    if joined and border=='RedBrick':_head_bedding(p,w,depth,base+h,rise,n)
     p.box(frame,0,0,base-.174,w+.168,depth+.161,.198,.015)
     for j in range(n):
         x=w*((j+.5)/n-.5)
