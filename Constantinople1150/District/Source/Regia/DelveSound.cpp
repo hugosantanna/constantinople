@@ -1,0 +1,543 @@
+#include "DelveSound.h"
+#include "DelveView.h"
+#include "Yard.h"
+#include "YardAudio.h"
+
+// The vault produces contacts per target. The sound of a swing belongs
+// to the stroke: one leading material and one body fall can carry an
+// entire sweep. A blow received by the player has a separate priority.
+namespace RegiaDelveSound
+{
+enum EVoice : uint8
+{
+    Incoming,Outgoing,Warning,BowShot,Spell,Motion,Evasion,Floor,Fall,Drink,Iron,Bell,End,Count
+};
+
+struct FSlot
+{
+    FYardEvent Event;
+    float Ready=0.f,Due=0.f,Until=0.f;
+    int32 Priority=0;
+};
+
+static bool Bow(FName Id)
+{
+    return Id=="bow"||Id=="longbow"||Id=="crossbow";
+}
+
+static FName Magic(FName Id)
+{
+    if(Id=="fire")return "flame";
+    if(Id=="shock")return "spark";
+    if(Id=="spark"||Id=="flame"||Id=="frost"||Id=="storm"||Id=="ward"||Id=="mend")return Id;
+    return NAME_None;
+}
+
+// Keep the last material and weapon for a just-removed body. Never retain
+// the pointer from FDelveEnemy across a view update, or substitute the
+// nearest live foe for a different ID that died earlier in the sweep.
+struct FBody
+{
+    int32 Id=INDEX_NONE;
+    FName Creature,Weapon,Shield,Material,Action;
+    FVector Feet=FVector::ZeroVector;
+    bool Boss=false;
+
+    void Read(const FYard& Game,const FYardFighter& F,int32 Key,bool Leader)
+    {
+        Id=Key;Boss=Leader;
+        Creature=F.Creature;Weapon=F.Weapon();Shield=F.Shield();Feet=F.Feet;
+        Action=F.Action.Kind;
+        const auto* Item=Game.Items.Find(F.Gear.FindRef("torso"));
+        if(Item)Material=Item->Type;
+        else if(Creature=="sentinel")Material="plate";
+        else if(Creature=="keeper")Material="mail";
+        else Material=NAME_None;
+    }
+};
+
+struct FBatch
+{
+    static constexpr int32 Limit=3;
+    FYardEvent Events[Limit];
+    int32 Num=0;
+};
+
+struct FDirector
+{
+    FBody Hero,Bodies[8],Retired[8];
+    FSlot Slots[Count];
+    FName LastMagic;
+    int32 Seen=INDEX_NONE;
+    EDelvePhase Phase=EDelvePhase::Ready;
+    float Previous=-1.f,Time=0.f,Credit=3.f,Transient=0.f,LastCast=-5.f;
+    FVector Right=FVector::RightVector;
+
+    const FBody* Body(int32 Id) const
+    {
+        if(Id==0)return &Hero;
+        if(Id>0)for(const auto& B:Bodies)if(B.Id==Id)return &B;
+        if(Id>0)for(const auto& B:Retired)if(B.Id==Id)return &B;
+        return nullptr;
+    }
+
+    void Read(const FYard& Game,const FDelveView& V)
+    {
+        Hero.Read(Game,Game.Fighters[0],0,false);
+        Right=Game.View.Quaternion().GetRightVector().GetSafeNormal2D();
+        // Positive stable IDs also distinguish simultaneous preparations
+        // in FYardAudio's cancellation rules.
+        for(int32 I=0;I<8;++I)
+        {
+            Retired[I]=Bodies[I];
+            Bodies[I].Id=INDEX_NONE;
+        }
+        int32 N=0;
+        for(const auto& Target:V.Enemies)
+        {
+            if(N==8)break;
+            if(!Target.Body||Target.Id<=0)continue;
+            Bodies[N++].Read(Game,*Target.Body,Target.Id,Target.Boss);
+        }
+    }
+
+    FYardEvent Describe(const FDelvePulse& P) const
+    {
+        FYardEvent E;
+        const FBody* A=Body(P.Actor);
+        const FBody* B=Body(P.Target);
+        E.Actor=P.Actor;E.Target=P.Target;E.Seed=P.Serial;E.Clock=P.Time;
+        E.Type=P.Type;
+        E.Damage=FMath::Max(0.f,P.Amount);
+        if(A)
+        {
+            E.Weapon=A->Weapon;E.Creature=A->Creature;
+            E.Action=A->Action=="heavy"||A->Action=="bash"?A->Action:FName("light");
+        }
+        if(E.Weapon.IsNone())E.Weapon=P.Type=="crush"||P.Type=="slam"?"mace":
+            P.Type=="pierce"?"spear":P.Type=="arrow"?"bow":"sword";
+        if(B)
+        {
+            E.VictimCreature=B->Creature;
+            E.Material=B->Material;
+            E.Shield=B->Shield;
+        }
+
+        // The overhead lens can be several metres above the action.
+        // Measure the ground plane from the hero, using camera right for
+        // the stereo image. Incoming hits retain the attacker's bearing.
+        E.At=P.At;
+        const bool OnHero=P.Target==0&&P.Actor>0&&P.Kind!="landing";
+        FVector D=((OnHero&&A)?A->Feet:P.At)-Hero.Feet;
+        if(D.ContainsNaN())D=FVector::ZeroVector;
+        if(D.IsNearlyZero()&&!P.Direction.ContainsNaN())
+            D=P.Direction.GetSafeNormal2D()*(OnHero?-105.:24.);
+        const float Range=float(D.Size2D());
+        E.Pan=FMath::Clamp(float(FVector::DotProduct(D,Right))/FMath::Max(110.f,Range),-.93f,.93f);
+        E.Distance=FMath::Min(870.f,Range*.71f);
+        return E;
+    }
+
+    void Queue(EVoice Voice,const FYardEvent& E,int32 Priority,float Delay=0.f,float Life=.096f)
+    {
+        auto& S=Slots[Voice];
+        if(Time<S.Ready&&!(E.Kind=="parry"&&S.Event.Kind!="parry"))return;
+        if(S.Priority&&S.Until>=Time&&(Priority<S.Priority||
+           (Priority==S.Priority&&E.Damage<=S.Event.Damage)))return;
+        S.Event=E;S.Priority=Priority;S.Due=Time+Delay;S.Until=Time+Life;
+    }
+
+    void StopTell(int32 Id)
+    {
+        if(Slots[Warning].Event.Actor==Id)Slots[Warning].Priority=0;
+    }
+
+    void Handle(const FDelvePulse& P,float Age)
+    {
+        const auto K=P.Kind,T=P.Type;
+        auto E=Describe(P);
+        if(K=="tell")
+        {
+            if(P.Actor<=0)return;
+            E.Kind="wind";
+            E.Action=T=="storm"?"cast":T=="slam"||T=="lunge"?"heavy":"light";
+            if(T=="arrow"&&!Bow(E.Weapon))E.Weapon="bow";
+            if(T=="storm")E.Spell="storm";
+            const float Span=P.Amount>0.f?P.Amount:T=="slam"?.62f:T=="storm"?.83f:.36f;
+            if(Span-Age<.075f)return;
+            E.Contact=FMath::Min(2.4f,Span-Age);
+            E.Duration=E.Contact+.31f;
+            E.Damage=0;
+            const auto* A=Body(P.Actor);
+            const int32 Rank=(A&&A->Boss?91:72)+(T=="storm"?4:T=="slam"?2:0)-int32(E.Distance*.013f);
+            Queue(Warning,E,Rank,0.f,.055f);
+            return;
+        }
+
+        // Match the bus's cancellation of wind-ups that already started.
+        // Guard, parry and evade keep the attacker in Actor. An arrow can
+        // arrive during its archer's *next* draw, which should keep playing.
+        const bool Contact=K=="hit"||K=="crit"||K=="guard"||K=="parry"||K=="break";
+        if(K=="swing"||K=="shot"||K=="cast"||K=="landing"||
+           ((Contact||K=="evade")&&E.Creature!="archer"))StopTell(P.Actor);
+        if(K=="kill"||K=="break")StopTell(P.Target);
+        if(K=="kill")
+        {
+            E.Kind="down";E.Actor=P.Target;E.Target=P.Actor;
+            E.Creature=E.VictimCreature;E.VictimCreature=NAME_None;
+            const auto* Dead=Body(P.Target);
+            if(Dead)E.Weapon=Dead->Weapon;
+            // Let the contact speak first. In a pack the largest shell
+            // carries the fall without a separate scream for each kill.
+            Queue(Fall,E,P.Target==0?111:Dead&&Dead->Boss?90:61,.045f,.235f);
+            return;
+        }
+        if(Contact)
+        {
+            const bool Defence=K=="guard"||K=="parry"||K=="break";
+            E.Kind=K=="guard"?"block":Defence?K:FName("impact");
+            E.Critical=K=="crit";
+            if(!Defence)
+            {
+                E.Spell=Magic(T);
+                if(T=="shock"&&(E.Creature=="keeper"||
+                   (LastMagic=="storm"&&P.Actor==0&&Time-LastCast<1.27f)))E.Spell="storm";
+            }
+            const int32 Rank=K=="parry"?112:K=="break"?108:E.Critical?97:K=="guard"?89:84;
+            Queue(P.Target==0?Incoming:Outgoing,E,Rank+(P.Target==0?8:0));
+            return;
+        }
+        if(K=="landing")
+        {
+            E.Kind="impact";E.Material="stone";E.VictimCreature=NAME_None;
+            E.Spell=T=="shock"?FName("storm"):Magic(T);
+            E.Action="heavy";E.Distance+=183.f;
+            Queue(Floor,E,68,0.f,.081f);
+            return;
+        }
+        if(K=="swing")
+        {
+            E.Kind="swing";
+            Queue(Motion,E,P.Actor==0?64:49,0.f,.059f);
+            return;
+        }
+        if(K=="dodge"||K=="evade")
+        {
+            E.Kind=K=="dodge"?"dodge":"miss";
+            E.Spell=Magic(T);
+            if(K=="dodge")E.Material="stone";
+            Queue(Evasion,E,K=="dodge"?82:75,0.f,.075f);
+            return;
+        }
+        if(K=="heal"&&T=="red")
+        {
+            E.Kind="drink";E.Resource="red";
+            Queue(Drink,E,68,0.f,.23f);
+            return;
+        }
+        if(K=="shot"&&Bow(T))
+        {
+            E.Kind="fire";E.Weapon=T;
+            Queue(BowShot,E,P.Actor==0?79:73,0.f,.076f);
+            return;
+        }
+        if(K=="cast"||K=="shot"||K=="heal")
+        {
+            E.Spell=Magic(T);
+            if(E.Spell.IsNone())return;
+            if(P.Actor==0){LastCast=Time;LastMagic=E.Spell;}
+            E.Kind=T=="mend"?"heal":"cast";E.Action="cast";
+            // A spell and its projectile, or a mend and its health pulse,
+            // describe a single release even across two presentation ticks.
+            Queue(Spell,E,P.Actor==0?83:70);
+            return;
+        }
+        if(K=="ring")
+        {
+            // Use the Keeper's bronze toll at the entrance to the last room.
+            E.Kind="cast";E.Creature="keeper";E.Action="ring";
+            E.Distance=0.f;E.Pan*=.41f;
+            Queue(Bell,E,114,0.f,.26f);
+        }
+        else if(K=="iron")
+        {
+            // A handful of loose mail links, on the quieter preview bus.
+            E.Kind="fitting";E.Resource="gloves";
+            Queue(Iron,E,29,.072f,.27f);
+        }
+        else if(K=="escape")Finish(true,P.Serial);
+    }
+
+    void Finish(bool Success,int32 Seed)
+    {
+        FYardEvent E;
+        // A short ascending fifth at the exit. There is no yard crowd
+        // beneath the vault. A fall ends lower, after the body reaches stone.
+        E.Kind=Success?"learn":"lose";E.Seed=Seed;
+        E.Clock=Previous;
+        Queue(End,E,109,Success?0.f:.218f,.51f);
+    }
+
+    void Dispatch(FBatch& Batch)
+    {
+        // Independent cooldowns let a perfect parry cut through ordinary
+        // hits. Share one transient window across the two sides so even
+        // simultaneous blows resolve as two impacts, never a clipped pair.
+        constexpr float Interval[]={.079f,.071f,.122f,.083f,.138f,.107f,.119f,.152f,.21f,.39f,.264f,.86f,1.22f};
+        static_assert(UE_ARRAY_COUNT(Interval)==Count);
+        for(int32 I=0;I<Count;++I)
+            if(Slots[I].Until<Time)Slots[I].Priority=0;
+        auto& Slam=Slots[Floor];
+        if(Slam.Priority)
+        {
+            for(int32 I=Incoming;I<=Outgoing;++I)
+            {
+                const auto& S=Slots[I];
+                if((S.Priority||S.Ready>Time)&&S.Event.Actor==Slam.Event.Actor&&
+                    FMath::Abs(S.Event.Clock-Slam.Event.Clock)<.069f)Slam.Priority=0;
+            }
+        }
+        while(Batch.Num<FBatch::Limit)
+        {
+            int32 Best=INDEX_NONE;
+            for(int32 J=0;J<Count;++J)
+            {
+                const auto& S=Slots[J];
+                if(!S.Priority||Time<S.Due)continue;
+                if((J==Incoming||J==Outgoing||J==Floor)&&Time<Transient)continue;
+                if(Credit<1.f&&(S.Priority<106||Credit<0.f))continue;
+                if(Best==INDEX_NONE||S.Priority>Slots[Best].Priority)Best=J;
+            }
+            if(Best==INDEX_NONE)break;
+            auto& S=Slots[Best];
+            S.Priority=0;
+            if(Best==Warning)
+            {
+                S.Event.Contact-=Time-S.Due;
+                if(S.Event.Contact<.075f)continue;
+                S.Event.Duration=S.Event.Contact+.31f;
+            }
+            if(Best==Incoming||Best==Outgoing||Best==Floor)Transient=Time+.029f;
+            S.Ready=Time+Interval[Best];Credit-=1.f;
+            Batch.Events[Batch.Num++]=S.Event;
+        }
+    }
+
+    FBatch Step(const FYard& Game,const FDelveView& V,float Dt)
+    {
+        FBatch Result;
+        if(!FMath::IsFinite(V.Clock))return Result;
+        if(Previous>=0.f&&V.Clock<Previous-.001f)*this=FDirector{};
+        const bool Combat=V.Phase==EDelvePhase::Fight;
+        // Continue the short tail during a stopped result screen.
+        const float Elapsed=Previous<0.f?0.f:FMath::Max(V.Clock-Previous,Combat?0.f:Dt);
+        Time+=Elapsed;
+        Previous=V.Clock;
+        Credit=FMath::Min(3.f,Credit+Elapsed*13.f);
+        const bool Audible=Game.Sound&&Game.Active()&&Game.Page!="pause";
+        if(Audible)Read(Game,V);
+        for(const auto& P:V.Pulses)
+        {
+            if(P.Serial<=Seen)continue;
+            if(!FMath::IsFinite(P.Time)){Seen=P.Serial;continue;}
+            if(P.Time>V.Clock+.001f)break;
+            Seen=P.Serial;
+            if(!Audible||!FMath::IsFinite(P.Amount)||P.At.ContainsNaN())continue;
+            const float Age=FMath::Max(0.f,V.Clock-P.Time);
+            if(Age<=.181f)Handle(P,Age);
+        }
+        if(!Audible)
+        {
+            // Consume the serials while muted. No catch-up chorus when the
+            // player enables sound or returns from the pause menu.
+            for(auto& S:Slots)S=FSlot{};
+            Credit=3.f;Transient=Time;LastMagic=NAME_None;LastCast=-5.f;
+            Phase=V.Phase;
+            return Result;
+        }
+        if(!Combat)Slots[Warning].Priority=0;
+        if(V.Phase!=Phase)
+        {
+            if(V.Phase==EDelvePhase::Won)Finish(true,Seen);
+            if(V.Phase==EDelvePhase::Fallen)Finish(false,Seen);
+        }
+        Phase=V.Phase;
+        Dispatch(Result);
+        return Result;
+    }
+};
+}
+
+struct FDelveSoundState : RegiaDelveSound::FDirector
+{
+    TWeakPtr<FYardAudio> Bus;
+};
+
+void FDelveSound::Update(UWorld* World,FYard& Game,const FDelveView& V,float Dt)
+{
+    if(!Game.Audio||!FMath::IsFinite(Dt)||!FMath::IsFinite(V.Clock))return;
+    if(State&&State->Bus.Pin().Get()!=Game.Audio.Get())Release();
+    if(!State)
+    {
+        State=MakeShared<FDelveSoundState>();
+        State->Bus=Game.Audio;
+    }
+    if(V.Clock<State->Previous-.001f)Game.Audio->Release();
+    const float Delta=FMath::Clamp(Dt,0.f,.25f);
+    const auto Batch=State->Step(Game,V,Delta);
+    for(int32 I=0;I<Batch.Num;++I)Game.Audio->Play(World,Batch.Events[I]);
+    // The regular yard bus owns the heartbeat, stamina, low mana, device
+    // volume, voice limits, warm-up and native recording. Submit each event
+    // there once without adding it to the combat simulation's event list.
+    Game.Audio->Update(World,Game,Delta);
+}
+
+void FDelveSound::Release()
+{
+    if(State)
+    {
+        if(auto Bus=State->Bus.Pin())Bus->Release();
+        State.Reset();
+    }
+}
+
+// Run the production selector and dry native renderer without a world,
+// committing a hit or requesting a sound device.
+bool FDelveSound::Verify(FString& Report)
+{
+    using namespace RegiaDelveSound;
+    FYard Game;
+    Game.Page="arena";Game.Phase="fight";
+    auto& Hero=Game.Fighters[0];
+    Hero.Gear.Add("weapon","axe");
+    Hero.Gear.Add("shield","buckler");
+    Hero.Gear.Add("torso","mail");
+    Game.Items.Add("mail").Type="mail";
+    Game.Items.Add("lamellar").Type="plate";
+    FDelveView V;
+    V.Game=&Game;V.Phase=EDelvePhase::Fight;
+    FYardFighter Foes[8];
+    for(int32 I=0;I<8;++I)
+    {
+        Foes[I].Creature=I==7?"keeper":"sentinel";
+        Foes[I].Gear.Add("weapon","mace");
+        Foes[I].Gear.Add("torso","lamellar");
+        Foes[I].Feet=FVector(120,I==7?167:-163,0);
+        auto& Target=V.Enemies.AddDefaulted_GetRef();
+        Target.Id=21+I;Target.Body=&Foes[I];Target.Boss=I==7;
+    }
+    int32 Serial=0,Checks=0,Peak=0;
+    auto Add=[&](FName Kind,FName Type,int32 From,int32 To,float Amount=0.f)
+    {
+        auto& P=V.Pulses.AddDefaulted_GetRef();
+        P.Kind=Kind;P.Type=Type;P.Actor=From;P.Target=To;
+        P.At=To>=21&&To<=28?Foes[To-21].Feet:Hero.Feet;
+        P.Serial=Serial++;P.Time=V.Clock;P.Amount=Amount;
+    };
+    bool OK=true;
+    auto Check=[&](bool Condition)
+    {
+        ++Checks;
+        if(!Condition){OK=false;Report.Appendf(TEXT("FAILED Vault audio check %d\n"),Checks);}
+    };
+    FDirector Logic;
+    auto Next=[&](float Advance)
+    {
+        V.Clock+=Advance;
+        return Logic.Step(Game,V,Advance);
+    };
+    auto Dry=[&](const FYardEvent& E)
+    {
+        TArray<int16> PCM;
+        if(!FYardAudio::Render(E,3,PCM))return false;
+        bool Stereo=false;
+        int32 Max=0;
+        for(int32 I=0;I+1<PCM.Num();I+=2)
+        {
+            Stereo|=PCM[I]!=PCM[I+1];
+            Max=FMath::Max(Max,FMath::Max(FMath::Abs(int32(PCM[I])),FMath::Abs(int32(PCM[I+1]))));
+        }
+        Peak=FMath::Max(Peak,Max);
+        return Max>480&&Max<13000&&Stereo;
+    };
+    // Eight bodies struck, eight falls. The critical contact and the
+    // keeper's fall survive with distinct placement and stable IDs.
+    for(int32 I=0;I<8;++I)
+    {
+        Add(I==6?"crit":"hit","cut",0,21+I,18.f+I);
+        Add("kill","cut",0,21+I);
+    }
+    auto Out=Next(0.f);
+    const auto& Hit=Out.Events[0];
+    Check(Out.Num==1&&Hit.Kind=="impact"&&Hit.Target==27&&Hit.Material=="plate"&&Hit.Critical);
+    Check(Hit.Pan<0.f&&Hit.Weapon=="axe"&&Dry(Hit));
+    Check(Next(.02f).Num==0);
+    Out=Next(.04f);
+    Check(Out.Num==1&&Out.Events[0].Actor==28&&Out.Events[0].Kind=="down"&&
+        Out.Events[0].Creature=="keeper"&&Out.Events[0].Pan>0.f&&Dry(Out.Events[0]));
+    Check(Next(.33f).Num==0);
+
+    Add("tell","cut",21,0,.31f);
+    Add("tell","storm",28,0,.83f);
+    Out=Next(.01f);
+    Check(Out.Num==1&&Out.Events[0].Actor==28&&Out.Events[0].Kind=="wind"&&
+          Out.Events[0].Spell=="storm"&&FMath::Abs(Out.Events[0].Contact-.82f)<.0001f&&Dry(Out.Events[0]));
+    Add("hit","cut",21,0,9);
+    Add("guard","crush",22,0,11);
+    Add("parry","crush",28,0);
+    Out=Next(.01f);
+    Check(Out.Num==1&&Out.Events[0].Kind=="parry"&&Out.Events[0].Shield=="buckler"&&
+        Out.Events[0].Material=="mail"&&Dry(Out.Events[0]));
+
+    // A contact can supersede its own pending tell within a single update.
+    auto Respond=[&](FName Kind,FName Expected)
+    {
+        Next(.4f);Add("tell","cut",22,0,.42f);Add(Kind,"cut",22,0);
+        const auto Batch=Next(.01f);
+        Check(Batch.Num==1&&Batch.Events[0].Kind==Expected&&
+              Batch.Events[0].Actor==22&&Batch.Events[0].Target==0);
+    };
+    Respond("guard","block");
+    Respond("parry","parry");
+    Respond("evade","miss");
+    Next(.4f);Add("tell","slam",28,0,.6f);Add("parry","crush",22,0);
+    Out=Next(.01f);
+    Check(Out.Num==2&&Out.Events[0].Kind=="parry"&&Out.Events[0].Actor==22&&
+          Out.Events[1].Kind=="wind"&&Out.Events[1].Actor==28);
+
+    auto One=[&](FName Kind,FName Type,FName Expected)
+    {
+        Next(.4f);Add(Kind,Type,0,21);
+        const auto Batch=Next(.01f);
+        Check(Batch.Num==1&&Batch.Events[0].Kind==Expected&&Dry(Batch.Events[0]));
+    };
+    One("shot","crossbow","fire");
+    One("heal","red","drink");
+    One("cast","ward","cast");
+    One("ring",NAME_None,"cast");
+    One("landing","shock","impact");
+    One("dodge",NAME_None,"dodge");
+    Next(.35f);Add("cast","flame",0,21);Add("shot","flame",0,21);
+    Out=Next(.01f);
+    Check(Out.Num==1&&Out.Events[0].Kind=="cast"&&Out.Events[0].Spell=="flame");
+    Next(.35f);Add("cast","mend",0,0);Add("heal","mend",0,0);
+    Out=Next(.01f);
+    Check(Out.Num==1&&Out.Events[0].Kind=="heal");
+    Next(.35f);
+    Game.Sound=false;
+    Add("hit","pierce",21,0,40.f);
+    Check(Next(.01f).Num==0);
+    Game.Sound=true;Check(Next(.01f).Num==0);
+    Add("iron",NAME_None,0,0);
+    Check(Next(.01f).Num==0);
+    V.Phase=EDelvePhase::Offer;
+    Out=Logic.Step(Game,V,.083f);
+    Check(Out.Num==1&&Out.Events[0].Kind=="fitting"&&Dry(Out.Events[0]));
+    V.Phase=EDelvePhase::Won;
+    Add("escape",NAME_None,0,0);
+    Out=Next(.01f);
+    Check(Out.Num==1&&Out.Events[0].Kind=="learn"&&Next(.44f).Num==0);
+    Check(Game.Events.IsEmpty()&&Game.Sound&&Game.Serial==0);
+    Report.Appendf(TEXT("Vault audio checks=%d peak=%d passed=%d\n"),Checks,Peak,int32(OK));
+    return OK;
+}

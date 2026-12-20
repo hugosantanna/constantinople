@@ -34,6 +34,29 @@ The package passed editor and shipping layout checks on 118 linked objects each.
 
 On Veteran only Scout and Duelist beat the Keeper with this policy. Warden and Breaker both lost. That makes a useful comparison for learning to defend. Human balance, reaction time and enjoyment remain unmeasured.
 
+## First camera comparison
+
+Two additional **rendered** runs used the packaged Warden and Keeper rehearsal on the second training ground at 1600 × 900 and 30 fps. The player and ringside cameras returned identical action, health and distance rows for all 300 frames. Each produced 19 sampled images. The [hunt menu](../Interface/Screens/combat.json) test also passed 23 ordered actions in each language. These rehearsals use scripted input and muted sound.
+
+| Frames | What happened in the rehearsal | First change to try |
+| --- | --- | --- |
+| 18 to 32 | The opening light strike cost 23.3 health. | Check whether the chain and arm are readable with the attack label hidden. |
+| 62 to 89 | The heavy strike rose for 0.90 seconds. At frame 83 the bell overlapped the health bar and reached the upper edge of the player view. Its full shape remained visible from the side. | Test a little more vertical space in the existing [player camera](../District/Source/Regia/Yard.cpp). Avoid a zoom on every swing. |
+| 89 to 99 | The block cost 3.2 health. A sword counter landed one third of a second later. | Make the difference between a block and a timed parry clear by posture, contact sound and stamina. |
+| 230 to 264 | At frame 252 the spell bar covered part of the storm circle. Its near edge was below the screen. The strike cost 38.3 health. | Test the [spell bar](../District/Source/Regia/YardHUD.cpp) clear of the feet. Keep the [ground warning](../District/Source/Regia/YardEffects.cpp) and the [164 cm hit radius](../District/Source/Regia/YardStrike.cpp) aligned. |
+
+Test one change at a time against these frames. Keep damage values fixed until a player can read the cues. For a manual timing comparison, press **F7** with the Keeper selected and use the [combat study](BronzeYard.md#compare-a-strike-in-the-combat-study) to step through impact and compare penetration settings.
+
+To reproduce the paired views, set `$windows` to a packaged First Hill Windows folder and run from the repository root. Keep generated frames in local checks.
+
+```powershell
+$samples = '18_24_30_32_49_62_71_78_83_86_89_99_107_155_185_240_252_265_288'
+$run = 'Bell' + [guid]::NewGuid().ToString('N').Substring(0,8)
+foreach ($view in 'Player','Ringside') {
+    & .\Constantinople1150\District\Tools\Yard.ps1 -Windows $windows -FirstHill -Shot Keeper -Group ($run+$view) -Frames 300 -Samples $samples -View $view -Width 1600 -Height 900
+}
+```
+
 ## What has to change
 
 - **Space.** [Yard](../District/Source/Regia/Yard.h) holds two fighters. [Movement](../District/Source/Regia/YardTrainer.cpp) turns them toward one another and clamps them to a circle. [Strikes](../District/Source/Regia/YardStrike.cpp) check reach, facing and the other body. Keep that timing. Give fighters, projectiles, enemy navigation and the camera the same solid walls and cover. The [old story hall](../District/Source/Regia/CryptHall.cpp) has a non-colliding display mesh.
@@ -50,6 +73,8 @@ Choose historical walk, resident expedition or archived campaign before [initial
 The legacy night walk counted 20 spectral lane patrols and six in the vault. The daylight walk counted zero. All 16 households reopened in `GroveHours`. Keep this old test available. Historical and resident street tests should expect zero supernatural patrols, voices and footsteps at every hour. Keep civilian time and doors working. Only an explicit descent starts hostile play.
 
 ## Site check for Hugo
+
+Two home proposals share the same gameplay. The standalone house uses plot 309. [The two-storey alternative](https://github.com/hugosantanna/constantinople/blob/562fbab/Constantinople1150/Docs/FirstHillCampaign.md#the-player-lives-here) uses plot 308, with friends in a new shop downstairs. Neither requires a job or any association with the old Mese case. Give the home one stable save identifier and bind the bed, chest, landing and facing to the chosen site. Keep its map stop outside the entrance and off the lane. Verify both arrival and departure without needing a conversation, even when the street shops are shut.
 
 In the `ae0f185` First Hill overlay, the zero-based `Checks/Campaign/Courts.json` plot 309 has one storey. The estimated route runs from its door via `OrchardWalk` stops Vines3 through Vines0, then `WardWalk` Rear0 through Vault1. Joining those points gives 118.73 m. Plot 308 at `(238.45, −56.58, −12.89)` via Vines1 gives 99.36 m. Use the door coordinates in the [site request](ManganaExpeditions.md#space-to-agree-with-hugo) if indices change. The two outdoor walks passed separately. The door connection and an enterable house still need a walk.
 

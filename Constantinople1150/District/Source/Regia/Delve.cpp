@@ -1,0 +1,291 @@
+#include "Delve.h"
+#include "DelveGround.h"
+#include "YardHunt.h"
+
+namespace DelveKits
+{
+    struct FKit {FName Weapon,Build;};
+    static const FKit Rack[]={
+        {"sword","warden"},{"axe","warden"},{"longsword","breaker"},{"mace","warden"},
+        {"staff","lancer"},{"spear","lancer"},{"bow","scout"},{"longbow","scout"},
+        {"crossbow","scout"},{"emberblade","duelist"},{"froststaff","sage"}
+    };
+    static int32 Index(FName Id)
+    {
+        for(int32 I=0;I<UE_ARRAY_COUNT(Rack);++I)if(Rack[I].Weapon==Id)return I;
+        return 0;
+    }
+}
+
+FDelve::FDelve(FYard& Yard) : G(Yard) {}
+
+EDelveMode FDelve::Option(const FString& Text)
+{
+    if(Text.Equals(TEXT("Pack"),ESearchCase::IgnoreCase))return EDelveMode::Pack;
+    if(Text.Equals(TEXT("Solo"),ESearchCase::IgnoreCase))return EDelveMode::Solo;
+    return EDelveMode::Passage;
+}
+
+void FDelve::Begin(EDelveMode Mode,FName Weapon)
+{
+    G.Init();
+    G.SaveEnabled=false;G.ProfileFile.Reset();
+    G.Centre=FVector(0,0,-27600);
+    G.Menu.Reset();G.Page="arena";G.Phase="fight";
+    G.GalleryRequest=NAME_None;
+    G.Eye=FVector::ZeroVector;
+    Reset(Mode,Weapon);
+    Present();
+    Viewpoint(0,16.f/9.f);
+}
+
+void FDelve::Reset(EDelveMode Mode,FName Weapon)
+{
+    using namespace DelveKits;
+    const FKit& Kit=Rack[Index(Weapon)];
+    G.Profile.Locked=false;G.Profile.Mode="duel";
+    G.Profile.Owned.AddUnique(Kit.Weapon);
+    const bool Built=G.Trial(G.Profile,"build",Kit.Build)&&G.Trial(G.Profile,"equip",Kit.Weapon);
+    if(!Built)G.Trial(G.Profile,"build","warden");
+    G.Clock=G.Fraction=G.Range=G.FightSeconds=0;
+    G.Events.Reset();G.Shots.Reset();
+    V=FDelveView{};
+    V.Game=&G;V.Centre=G.Centre;V.Mode=Mode;V.Zoom=Zoom;
+    V.PT=G.Portuguese;V.Pad=G.UsingPad;
+    V.Pulses.Reserve(80);
+    Foes.Reset(8);
+    G.Fighters[0]=FYardFighter{};
+    G.Fighters[1]=FYardFighter{};
+    auto& H=G.Fighters[0];
+    static_cast<FYardProfile&>(H)=G.Profile;
+    H.Stats=G.Attributes(H);
+    H.Feet=V.Centre+FVector(-425,0,0);
+    H.HP=H.Stats.HP;H.Mana=H.Stats.Mana;H.Stamina=H.Stats.Stamina;
+    H.LastHurt=H.LastEffort=H.LastSpell=-10.f;
+    if(Mode==EDelveMode::Solo)Spawn("keeper",335,0,.72f,true);
+    else
+    {
+        // Pair a low, fast body with taller slow targets. The first two
+        // converge in time for a cleave. The archer can be flanked on either side.
+        Spawn("hound",87,-88,.55f);
+        Spawn("hound",135,95,.83f);
+        Spawn("sentinel",256,-135,1.22f);
+        Spawn("ferryman",395,160,1.72f);
+        Spawn("archer",635,-225,1.43f);
+        if(Mode==EDelveMode::Pack)
+        {
+            Spawn("sentinel",-220,-710,2.28f);
+            Spawn("hound",-94,720,1.8f);
+            Spawn("archer",690,332,3.4f);
+        }
+    }
+    Cancel();
+    Counter=Finisher=Stalled=false;
+    Slow=Shake=Message=StunGate=VisualStep=0;
+    Pivot=H.Feet+FVector(130,0,70);
+}
+
+void FDelve::Spawn(FName Kind,double X,double Y,float Grace,bool Boss)
+{
+    const auto* Q=YardHunt::Find(Kind);
+    check(Q);
+    auto& E=Foes.AddDefaulted_GetRef();
+    auto& F=E.Body;
+    YardHunt::Prepare(F,*Q,"regular");
+    F.Side=1;
+    F.Feet=V.Centre+FVector(X,Y,0);
+    F.Yaw=(G.Fighters[0].Feet-F.Feet).Rotation().Yaw;
+    F.LastHurt=-5;
+    auto& S=F.Stats;
+    const bool Dog=Kind=="hound",Bow=Kind=="archer",Iron=Kind=="sentinel";
+    S.HP=Boss?(V.Mode==EDelveMode::Solo?418.f:328.f):Dog?56.f:Bow?69.f:Iron?115.f:94.f;
+    S.Damage*=Boss?1.24f:Dog?.46f:Bow?.52f:.72f;
+    S.Poise=Boss?140.f:Iron?85.f:Dog?32.f:52.f;
+    S.Move*=Boss?1.14f:Dog?1.08f:1.05f;
+    F.HP=S.HP;F.Mana=S.Mana;F.Stamina=S.Stamina;
+    E.Info.Id=Foes.Num();E.Info.Boss=Boss;
+    E.Info.Height=Boss?234:Dog?109:Iron?205:190;
+    E.Info.Radius=Boss?54:Dog?39:Iron?45:37;
+    E.Recovery=Grace;
+    ++V.Alive;V.Boss|=Boss;
+}
+
+void FDelve::Start()
+{
+    if(V.Phase==EDelvePhase::Offer)
+    {
+        if(V.Near==1)
+        {
+            Pulse("escape",NAME_None,0,0,G.Fighters[0].Feet);
+            End(EDelvePhase::Won);
+        }
+        else if(V.Near==2)
+        {
+            V.Phase=EDelvePhase::Fight;V.Near=0;
+            Cancel();
+            // Ring from within arm's reach of the bell. A fresh adversary
+            // enters from across the room. Every cost of the first fight stands.
+            Spawn("keeper",285,120,1.22f,true);
+            Pulse("ring",NAME_None,0,0,V.Centre+FVector(945,320,0),0,FVector::ForwardVector,455);
+            Hint(TEXT("The Keeper wakes"),TEXT("A Guardiã desperta"),1.6f);
+        }
+        else Hint(TEXT("Walk to the stairs or the bell"),TEXT("Vá até a escada ou o sino"));
+        return;
+    }
+    if(V.Phase==EDelvePhase::Fight)return;
+    if(V.Phase!=EDelvePhase::Ready)Reset(V.Mode,G.Fighters[0].Weapon());
+    Cancel();V.Phase=EDelvePhase::Fight;
+}
+
+void FDelve::End(EDelvePhase Result)
+{
+    Cancel();V.Phase=Result;V.Focus=INDEX_NONE;
+    V.Notice.Reset();Message=0;
+    G.Shots.Reset();
+    auto& H=G.Fighters[0];
+    H.Guarding=false;
+    if(Result==EDelvePhase::Fallen)V.Iron=0;
+    else if(Result==EDelvePhase::Offer)
+    {
+        V.Iron=1;
+        Pulse("iron",NAME_None,0,0,H.Feet,1);
+    }
+    else if(V.Mode==EDelveMode::Passage&&V.Boss)
+    {
+        V.Iron=2;
+        Pulse("iron",NAME_None,0,0,H.Feet,2);
+    }
+    for(auto& E:Foes)E.Info.Threat=NAME_None;
+}
+
+void FDelve::Hint(const TCHAR* EN,const TCHAR* PT,float For)
+{
+    V.Notice=G.Portuguese?PT:EN;Message=For;
+}
+
+void FDelve::Pulse(FName Kind,FName Type,int32 Actor,int32 Target,const FVector& At,
+    float Amount,FVector Direction,float Reach,float HalfAngle)
+{
+    auto& P=V.Pulses.AddDefaulted_GetRef();
+    P.Serial=++Serial;P.Time=G.Clock;P.Kind=Kind;P.Type=Type;P.Actor=Actor;P.Target=Target;
+    P.At=At;P.Amount=Amount;P.Direction=Direction;P.Reach=Reach;P.HalfAngle=HalfAngle;
+}
+
+void FDelve::Impact(float Seconds,float Kick)
+{
+    // Simultaneous victims of a sweep share a single brief pause.
+    Slow=FMath::Max(Slow,Seconds);
+    Shake=FMath::Max(Shake,Kick);
+}
+
+FDelveFoe* FDelve::Find(int32 Id)
+{
+    return Foes.IsValidIndex(Id-1)&&Foes[Id-1].Body.HP>0?&Foes[Id-1]:nullptr;
+}
+
+void FDelve::Play(const FDelveInput& Frame,float Dt,float Aspect)
+{
+    using namespace DelveKits;
+    V.Pad=G.UsingPad=Frame.Pad;V.PT=G.Portuguese;
+    if(Frame.Help){V.Help=!V.Help;Cancel();}
+    VisualStep=0;
+    if(!V.Help)
+    {
+        if(Frame.Camera)Camera=(Camera+1)%3;
+        Zoom=FMath::Clamp(Zoom+.105f*Frame.Wheel,0.f,1.f);
+        if(V.Phase!=EDelvePhase::Fight&&V.Phase!=EDelvePhase::Offer&&(Frame.Weapon||Frame.Mode))
+        {
+            const int32 Count=UE_ARRAY_COUNT(Rack);
+            const int32 IndexNext=(Index(G.Fighters[0].Weapon())+Frame.Weapon+Count)%Count;
+            Reset(EDelveMode((int32(V.Mode)+Frame.Mode+3)%3),Rack[IndexNext].Weapon);
+            V.Phase=EDelvePhase::Ready;
+        }
+        if(Frame.Go)Start();
+        if(!Frame.Help)Listen(Frame);
+        // Discard long window stalls. Input is sampled even during hit stop
+        // and retained until the simulation can service it.
+        G.Fraction+=FMath::Clamp(Dt,0.f,.125f);
+        while(G.Fraction+1.e-7f>=FixedStep)
+        {
+            G.Fraction-=FixedStep;
+            if(Slow>0){Slow-=FixedStep;continue;}
+            Step(FixedStep);VisualStep+=FixedStep;
+        }
+        Viewpoint(VisualStep,Aspect);
+    }
+    Present();
+    Audio(Dt);
+}
+
+void FDelve::Step(float Dt)
+{
+    G.Clock+=Dt;
+    V.Clock=G.Clock;
+    if(Message>0&&(Message-=Dt)<=0)V.Notice.Reset();
+    if(V.ComboTime>0&&(V.ComboTime=FMath::Max(0.f,V.ComboTime-Dt))==0)V.Combo=0;
+    V.Pulses.RemoveAll([&](const FDelvePulse& P){return P.Time<V.Clock-1.25f;});
+    auto& H=G.Fighters[0];
+    H.Clock=G.Clock;
+    for(auto& E:Foes)E.Body.Clock=G.Clock;
+    if(V.Phase==EDelvePhase::Ready)return;
+    if(V.Phase==EDelvePhase::Fight||V.Phase==EDelvePhase::Offer)
+    {
+        Aim();
+        Player(Dt);
+        if(V.Phase==EDelvePhase::Fight)
+        {
+            V.Elapsed+=Dt;
+            G.FightSeconds=V.Elapsed;
+            Arrows(Dt);
+            for(auto& E:Foes)if(E.Body.HP>0&&H.HP>0)Brain(E,Dt);
+            Space();
+            if(H.HP<=0)End(EDelvePhase::Fallen);
+            else if(V.Alive<=0)End(V.Mode==EDelveMode::Passage&&!V.Boss?EDelvePhase::Offer:EDelvePhase::Won);
+        }
+        if(V.Phase==EDelvePhase::Offer)
+        {
+            const FVector Local=H.Feet-V.Centre;
+            V.Near=FVector::Dist2D(Local,FVector(945,-320,0))<180?1:
+                FVector::Dist2D(Local,FVector(945,320,0))<180?2:0;
+        }
+    }
+    else
+    {
+        H.Velocity=FVector::ZeroVector;H.Speed=0;
+        Advance(H,Dt);
+        for(auto& E:Foes)if(E.Body.HP>0)
+        {
+            E.Body.Speed=0;E.Body.Velocity=FVector::ZeroVector;Advance(E.Body,Dt);
+        }
+    }
+    for(auto& E:Foes)if(E.Body.HP<=0)Advance(E.Body,Dt);
+}
+
+void FDelve::Present()
+{
+    V.Enemies.Reset(Foes.Num());
+    auto& Other=G.Fighters[1];
+    const FYardFighter* Nearest=nullptr;
+    G.Range=MAX_flt;
+    for(auto& E:Foes)
+    {
+        const auto& B=E.Body;
+        E.Info.Body=&B;
+        V.Enemies.Add(E.Info);
+        if(B.HP<=0)continue;
+        const float Gap=FVector::Dist2D(B.Feet,G.Fighters[0].Feet);
+        if(Gap<G.Range){Nearest=&B;G.Range=Gap;}
+    }
+    // The existing arm solver needs the opposite root for low target
+    // alignment only. It never owns a second model in this arena.
+    if(Nearest)
+    {
+        Other.Creature=Nearest->Creature;Other.Feet=Nearest->Feet;
+        Other.Yaw=Nearest->Yaw;Other.HP=Nearest->HP;Other.Action=Nearest->Action;
+    }
+    else
+    {
+        Other.Creature=NAME_None;Other.HP=0;Other.Feet=G.Fighters[0].Feet+V.Aim*500;
+        G.Range=500;
+    }
+}

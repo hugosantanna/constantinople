@@ -1,0 +1,97 @@
+#pragma once
+#include "DelveView.h"
+
+// One frame of player intent. Native input, film and headless walks share
+// the same movement, aim, latency and action queue. All positions are world cm.
+struct FDelveInput
+{
+    FVector Move=FVector::ZeroVector,Stick=FVector::ZeroVector;
+    FVector Cursor=FVector::ZeroVector,Ray=FVector::DownVector;
+    FName Press;
+    bool Pointer=false,Pad=false,Hold=false,Block=false,Plant=false;
+    bool Go=false,Help=false,Camera=false;
+    int32 Weapon=0,Mode=0,Wheel=0;
+};
+
+struct FDelveFoe
+{
+    FYardFighter Body;
+    FDelveEnemy Info;
+    int32 Pattern=0;
+    float Recovery=0,Flinch=0,Enrage=0,Burn=0;
+};
+
+struct FDelveStage;
+
+// The Bell Vault never mutates street gear, journal, seals or the practice
+// purse. One instance belongs to one FYard. A run owns all rewards until exit.
+struct FDelve
+{
+    explicit FDelve(FYard& Yard);
+    void Begin(EDelveMode Mode,FName Weapon);
+    void Tick(APlayerController& PC,float Dt,float Aspect);
+    void Play(const FDelveInput& Frame,float Dt,float Aspect=16.f/9.f);
+    void Suspend();
+    void Pose(APassers& Cast,float Dt);
+    void Draw(AHUD& Hud,UCanvas& Canvas) const;
+    void Release();
+    static bool Verify(FString& Report);
+    const FDelveView& Read() const {return V;}
+    static EDelveMode Option(const FString& Text);
+
+private:
+    FYard& G;
+    FDelveView V;
+    TArray<FDelveFoe> Foes;
+    TSharedPtr<FDelveStage> Stage;
+    FDelveInput Keys;
+    FName Queue;
+    int32 Chase=INDEX_NONE,Serial=0,Camera=0;
+    bool Repeat=false,Ground=false,Stalled=false,WaitRelease=false;
+    bool Follow=false,Counter=false,Finisher=false;
+    float Buffer=0,Slow=0,Shake=0,Message=0,StunGate=0;
+    float Pitch=54,Zoom=.45f,VisualStep=0;
+    FVector Pivot=FVector::ZeroVector,FocusPoint=FVector::ZeroVector;
+    FVector2D LastPixel=FVector2D(-1,-1);
+    static constexpr float HeroSize=34.f;
+    static constexpr float FixedStep=1.f/120.f;
+
+    void Reset(EDelveMode Mode,FName Weapon);
+    void Spawn(FName Kind,double X,double Y,float Grace,bool Boss=false);
+    void Start();
+    void End(EDelvePhase Result);
+    void Step(float Dt);
+    void Present();
+    void Hint(const TCHAR* EN,const TCHAR* PT,float For=1.15f);
+    void Pulse(FName Kind,FName Type,int32 Actor,int32 Target,const FVector& At,
+        float Amount=0,FVector Direction=FVector::ForwardVector,float Reach=0,float HalfAngle=0);
+    void Impact(float Seconds,float Kick);
+    void Viewpoint(float Dt,float Aspect);
+    void Audio(float Dt);
+    void Input(APlayerController& PC,FDelveInput& Frame);
+    void Listen(const FDelveInput& Frame);
+    void Cancel();
+    FDelveFoe* Find(int32 Id);
+    int32 Pick() const;
+    void Aim();
+    void Player(float Dt);
+    bool Request(FName Kind);
+    void Contact();
+    void Magic(FName Spell);
+    void Launch(int32 Owner,FName Weapon,FName Spell,const FVector& At,FVector Heading,
+        float Speed,float Power,float Size=9.f);
+    void Arrows(float Dt);
+    void Hit(FDelveFoe& Enemy,FName Type,float Raw,float Pierce,float Force,const FVector& Direction,
+        bool Critical=false,bool Dot=false);
+    void Hurt(FDelveFoe& Source,FName Type,float Damage,bool Heavy,bool Circle=false);
+    void Brain(FDelveFoe& Enemy,float Dt);
+    void Warn(FDelveFoe& Enemy,FName Kind);
+    void Resolve(FDelveFoe& Enemy);
+    void Space();
+    void Move(FYardFighter& F,const FVector& Velocity,float Radius,float Dt);
+    static void Action(FYardFighter& F,FName Kind,float Duration,float Contact,FVector Heading);
+    static bool Advance(FYardFighter& F,float Dt);
+    static bool InArc(const FVector& From,const FVector& Direction,const FVector& At,
+        float Radius,float Reach,float HalfAngle);
+    static bool Ranged(FName Weapon);
+};

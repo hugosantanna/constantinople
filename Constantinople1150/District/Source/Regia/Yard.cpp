@@ -1,4 +1,5 @@
 #include "Yard.h"
+#include "Delve.h"
 #include "DistrictMode.h"
 #include "YardAudio.h"
 #include "YardArms.h"
@@ -174,7 +175,8 @@ void FYard::Start(ADistrictMode* Mode,AVisitor* V,APlayerController* PC)
     V->GetCharacterMovement()->StopMovementImmediately();
     Mode->Intro=0;Mode->bPhotograph=false;
     Portuguese=Mode->bPortuguese;
-    SaveEnabled=!Mode->bInspect&&!Mode->bFilm&&!TestOnly&&!FParse::Param(FCommandLine::Get(),TEXT("NoYardSave"));
+    SaveEnabled=!Mode->bInspect&&!Mode->bFilm&&!TestOnly&&!FParse::Param(FCommandLine::Get(),TEXT("NoYardSave"))
+        &&!FParse::Param(FCommandLine::Get(),TEXT("BellVault"));
     ProfileFile=SaveEnabled?Mode->LocalFile(TEXT("BronzeYard.json")):FString();
     if(ProfileFile.IsEmpty())SaveEnabled=false;
     LoadVisitor(Mode->SessionOutfit.Get(),Mode->Journal.Get());
@@ -225,6 +227,12 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
     int32 Width=0,Height=0;
     PC->GetViewportSize(Width,Height);
     const float Aspect=Height>0?float(Width)/Height:16.f/9.f;
+    if(Vault)
+    {
+        if(!ReturnRequested&&!Playback)Vault->Tick(*PC,Dt,Aspect);
+        if(ReturnRequested)ReturnToStreet(Mode,V,PC);
+        return true;
+    }
     const bool Background=!Mode->bFilm&&!FApp::HasFocus();
     if(Background)
     {
@@ -352,26 +360,7 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
     Pending=false;
     if(ReturnRequested)
     {
-        Release();Page="off";Mode->bPhotograph=OldPhotograph;
-        // A training light change must not reset the walk to the start of
-        // the evening, relight a sleeping house or lose a partial sunset.
-        if(Mode->Celestial.bActive&&OldSkySeconds>=0.)Mode->SeekSky(OldSkySeconds);
-        else
-        {
-            Mode->SetStreetHour(OldNight,OldLate);
-            Mode->HourSeconds=OldHourSeconds;
-            if(Mode->SkyDusk!=OldSkyDusk)
-            {
-                Mode->SkyDusk=OldSkyDusk;
-                Mode->RefreshStreetLighting();
-            }
-        }
-        Mode->TorchChoice=OldTorchChoice;
-        Mode->bPortuguese=Portuguese;
-        PC->SetShowMouseCursor(false);PC->SetInputMode(FInputModeGameOnly());PC->SetControlRotation(ParkLook);
-        V->bResetCamera=true;
-        if(Mode->Pedestrians.IsValid())Mode->Pedestrians->ShowTraveller(V->bShoulder);
-        UE_LOG(LogTemp,Display,TEXT("REGIA native Bronze Yard closed, walking resumed"));
+        ReturnToStreet(Mode,V,PC);
         return true;
     }
     if(!Playback)SetMenuCursor(Page=="menu");
@@ -380,6 +369,30 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
     UpdateCamera(Dt,Aspect);
     if(Audio&&Sound&&Page=="arena")Audio->Update(Mode->GetWorld(),*this,Dt);
     return true;
+}
+
+void FYard::ReturnToStreet(ADistrictMode* Mode,AVisitor* V,APlayerController* PC)
+{
+    Release();Page="off";Mode->bPhotograph=OldPhotograph;
+    // A training light change must not reset the walk to the start of
+    // the evening, relight a sleeping house or lose a partial sunset.
+    if(Mode->Celestial.bActive&&OldSkySeconds>=0.)Mode->SeekSky(OldSkySeconds);
+    else
+    {
+        Mode->SetStreetHour(OldNight,OldLate);
+        Mode->HourSeconds=OldHourSeconds;
+        if(Mode->SkyDusk!=OldSkyDusk)
+        {
+            Mode->SkyDusk=OldSkyDusk;
+            Mode->RefreshStreetLighting();
+        }
+    }
+    Mode->TorchChoice=OldTorchChoice;
+    Mode->bPortuguese=Portuguese;
+    PC->SetShowMouseCursor(false);PC->SetInputMode(FInputModeGameOnly());PC->SetControlRotation(ParkLook);
+    V->bResetCamera=true;
+    if(Mode->Pedestrians.IsValid())Mode->Pedestrians->ShowTraveller(V->bShoulder);
+    UE_LOG(LogTemp,Display,TEXT("REGIA native Bronze Yard closed, walking resumed"));
 }
 
 void FYard::UpdateCamera(float Dt,float Aspect)
@@ -493,6 +506,7 @@ bool FYard::Camera(FMinimalViewInfo& Out)const
 
 void FYard::Pose(APassers& Cast,float Dt)
 {
+    if(Vault){Vault->Pose(Cast,Dt);return;}
     if(Gallery){Cast.ShowTraveller(false);return;}
     if(Review){Review->Render(Cast,*this);return;}
     if(Arms)Arms->Update(Cast,*this,Page=="pause"||Page=="result"?0.f:Dt);
@@ -502,6 +516,7 @@ void FYard::Pose(APassers& Cast,float Dt)
 void FYard::Draw(AHUD& HUD,UCanvas& C)
 {
     if(Cinematic)return;
+    if(Vault){Vault->Draw(HUD,C);return;}
     if(Gallery){FCollectionDisplay::Draw(HUD,C,*this,Gallery->Collection,Gallery->Index,Gallery->AutoTurn);return;}
     if(Review){Review->Draw(HUD,C);return;}
     if(Page=="menu"){if(Menu)Menu->Draw(HUD,C,*this);}
@@ -510,6 +525,7 @@ void FYard::Draw(AHUD& HUD,UCanvas& C)
 
 void FYard::Release()
 {
+    if(Vault){Vault->Release();Vault.Reset();}
     if(Gallery){Gallery->Collection.Release();Gallery.Reset();}
     GalleryRequest=NAME_None;
     Review.Reset();

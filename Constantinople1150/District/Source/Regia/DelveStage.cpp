@@ -1,0 +1,202 @@
+#include "Delve.h"
+#include "DelveHall.h"
+#include "DelveHUD.h"
+#include "DelveMarks.h"
+#include "DelveSound.h"
+#include "DelveFX.h"
+#include "YardCreature.h"
+#include "YardArms.h"
+#include "YardAudio.h"
+#include "Passers.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "Misc/App.h"
+
+struct FDelveStage
+{
+    FDelveHall Hall;
+    FDelveSound Sound;
+    FDelveFX FX;
+    TArray<FYardCreature> Creatures;
+    TMap<FName,FVector> Sockets;
+    bool Failed=false;
+};
+
+void FDelve::Input(APlayerController& PC,FDelveInput& Frame)
+{
+    auto Held=[&](FKey K){return PC.IsInputKeyDown(K);};
+    auto Press=[&](FKey K){return PC.WasInputKeyJustPressed(K);};
+    auto Axis=[&](FKey Y,FKey X)
+    {
+        FVector Stick(PC.GetInputAnalogKeyState(Y),PC.GetInputAnalogKeyState(X),0);
+        const double Extent=Stick.Size2D();
+        return Extent<.21?FVector::ZeroVector:Stick.GetSafeNormal2D()*FMath::Min(1.,(Extent-.21)/.79);
+    };
+    Frame.Move=Axis(EKeys::Gamepad_LeftY,EKeys::Gamepad_LeftX);
+    Frame.Stick=Axis(EKeys::Gamepad_RightY,EKeys::Gamepad_RightX);
+    if(!Frame.Move.IsNearlyZero()||!Frame.Stick.IsNearlyZero())G.UsingPad=true;
+    for(const FKey& Key:{EKeys::Gamepad_FaceButton_Top,EKeys::Gamepad_FaceButton_Bottom,EKeys::Gamepad_FaceButton_Left,
+        EKeys::Gamepad_LeftTrigger,EKeys::Gamepad_RightTrigger,EKeys::Gamepad_LeftShoulder,EKeys::Gamepad_RightShoulder,
+        EKeys::Gamepad_RightThumbstick,EKeys::Gamepad_Special_Left,EKeys::Gamepad_DPad_Left,EKeys::Gamepad_DPad_Up,
+        EKeys::Gamepad_DPad_Right,EKeys::Gamepad_DPad_Down})
+        if(Press(Key))G.UsingPad=true;
+    const FVector Keyboard(int32(Held(EKeys::W))-int32(Held(EKeys::S)),int32(Held(EKeys::D))-int32(Held(EKeys::A)),0);
+    if(!Keyboard.IsNearlyZero()){G.UsingPad=false;Frame.Move=Keyboard.GetSafeNormal2D();}
+    for(const FKey& Key:{EKeys::LeftMouseButton,EKeys::RightMouseButton,EKeys::SpaceBar,EKeys::Q,EKeys::R,
+        EKeys::One,EKeys::Two,EKeys::Three,EKeys::F,EKeys::Enter,EKeys::Left,EKeys::Right,EKeys::Tab,
+        EKeys::F1,EKeys::P,EKeys::C,EKeys::M,EKeys::MouseScrollUp,EKeys::MouseScrollDown})
+        if(Press(Key))G.UsingPad=false;
+    float X=0,Y=0;
+    if(PC.GetMousePosition(X,Y))
+    {
+        const FVector2D Pixel(X,Y);
+        if(LastPixel.X>=0&&FVector2D::DistSquared(LastPixel,Pixel)>9)G.UsingPad=false;
+        LastPixel=Pixel;
+        FVector RayStart;
+        if(PC.DeprojectScreenPositionToWorld(X,Y,RayStart,Frame.Ray)&&Frame.Ray.Z<-.025)
+        {
+            Frame.Cursor=RayStart+Frame.Ray*((V.Centre.Z-RayStart.Z)/Frame.Ray.Z);
+            Frame.Pointer=true;
+        }
+    }
+    Frame.Pad=G.UsingPad;
+    Frame.Wheel=int32(Press(EKeys::MouseScrollUp))-int32(Press(EKeys::MouseScrollDown));
+    Frame.Camera=Press(EKeys::C)||Press(EKeys::Gamepad_RightThumbstick);
+    Frame.Help=Press(EKeys::F1)||Press(EKeys::Gamepad_Special_Left);
+    Frame.Go=Press(EKeys::F)||Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Top);
+    Frame.Weapon=int32(Press(EKeys::Right)||Press(EKeys::Gamepad_RightShoulder))-
+        int32(Press(EKeys::Left)||Press(EKeys::Gamepad_LeftShoulder));
+    Frame.Mode=Press(EKeys::Tab)||Press(EKeys::Gamepad_DPad_Down)?1:0;
+    Frame.Hold=Held(EKeys::LeftMouseButton)||Held(EKeys::Gamepad_RightTrigger);
+    Frame.Block=Held(EKeys::Q)||Held(EKeys::Gamepad_LeftTrigger);
+    Frame.Plant=Held(EKeys::LeftShift)||Held(EKeys::RightShift);
+    const auto& H=G.Fighters[0];
+    if(Press(EKeys::SpaceBar)||Press(EKeys::Gamepad_FaceButton_Bottom))Frame.Press="dodge";
+    else if(Press(EKeys::R)||Press(EKeys::Gamepad_FaceButton_Left))Frame.Press="red";
+    else if(Press(EKeys::One)||Press(EKeys::Gamepad_DPad_Left))Frame.Press=H.Spells[0];
+    else if(Press(EKeys::Two)||Press(EKeys::Gamepad_DPad_Up))Frame.Press=H.Spells[1];
+    else if(Press(EKeys::Three)||Press(EKeys::Gamepad_DPad_Right))Frame.Press=H.Spells[2];
+    else if(Press(EKeys::RightMouseButton)||Press(EKeys::Gamepad_RightShoulder))Frame.Press="heavy";
+    else if(Press(EKeys::LeftMouseButton)||Press(EKeys::Gamepad_RightTrigger))Frame.Press="light";
+    if(Press(EKeys::P))G.Portuguese=!G.Portuguese;
+    if(Press(EKeys::M))
+    {
+        G.Sound=!G.Sound;
+        if(!G.Sound&&G.Audio)G.Audio->Release();
+    }
+}
+
+void FDelve::Tick(APlayerController& PC,float Dt,float Aspect)
+{
+    if(!FApp::HasFocus())
+    {
+        if(!Stalled)
+        {
+            Suspend();Stalled=true;
+            if(G.Audio)G.Audio->Release();
+            if(V.Phase==EDelvePhase::Fight)V.Help=true;
+        }
+        return;
+    }
+    Stalled=false;
+    if(PC.WasInputKeyJustPressed(EKeys::B)||PC.WasInputKeyJustPressed(EKeys::F6))
+    {
+        G.Leave();
+        return;
+    }
+    FDelveInput Frame;
+    if(!G.Pending)Input(PC,Frame);
+    G.Pending=false;
+    if(WaitRelease)
+    {
+        WaitRelease=Frame.Hold||Frame.Block||PC.IsInputKeyDown(EKeys::RightMouseButton);
+        Frame.Press=NAME_None;Frame.Block=Frame.Hold=false;
+    }
+    // Keep GameAndUI active even when the gamepad hides the pointer.
+    // A physical mouse movement can then take over without a capture click.
+    if(!G.Cursor)
+    {
+        PC.SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false)
+            .SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
+        G.Cursor=true;
+    }
+    if(PC.bShowMouseCursor==Frame.Pad)PC.SetShowMouseCursor(!Frame.Pad);
+    Play(Frame,Dt,Aspect);
+}
+
+void FDelve::Viewpoint(float Dt,float Aspect)
+{
+    const auto& H=G.Fighters[0];
+    const float Gain=1.f-FMath::Exp(-9.f*Dt);
+    Pitch=FMath::Lerp(Pitch,Camera==1?41.f:Camera==2?66.f:54.f,Gain);
+    V.Zoom=FMath::Lerp(V.Zoom,Zoom,Gain);
+    const auto Look=(V.Aim*85.+H.Velocity.GetClampedToMaxSize(510.)*.133).GetClampedToMaxSize(130.);
+    FVector Desired=H.Feet+FVector(0,0,75);
+    if(V.Phase==EDelvePhase::Ready)Desired+=FVector(135,0,0);
+    else if(V.Phase==EDelvePhase::Offer)Desired+=FVector(122,0,0);
+    else Desired+=Look;
+    // Respect the cutaway. Limit the centre, not movement or aim.
+    const FVector Local=Desired-V.Centre;
+    Desired=V.Centre+FVector(FMath::Clamp(Local.X,-956.,886.),FMath::Clamp(Local.Y,-683.,683.),Local.Z);
+    Pivot=G.Eye.IsNearlyZero()?Desired:FMath::Lerp(Pivot,Desired,double(1.f-FMath::Exp(-13.f*Dt)));
+    G.View=FRotator(-Pitch,0.,0.);
+    const double Arm=FMath::Lerp(1930.,1125.,double(V.Zoom));
+    const float Widen=FMath::Clamp(Aspect/(16.f/9.f),1.f,1.54f);
+    G.Lens=FMath::RadiansToDegrees(2.f*FMath::Atan(FMath::Tan(FMath::DegreesToRadians(28.5f))*Widen));
+    Shake*=FMath::Exp(-19.f*Dt);
+    const auto Kick=FVector(FMath::Cos(V.Clock*81.),FMath::Sin(V.Clock*93.),.33*FMath::Sin(V.Clock*53.))*Shake;
+    G.Eye=Pivot-G.View.Vector()*Arm+Kick;
+}
+
+void FDelve::Audio(float Dt)
+{
+    if(!G.Audio||!G.Stage.IsValid())return;
+    if(!Stage)Stage=MakeShared<FDelveStage>();
+    Stage->Sound.Update(G.Stage.Get(),G,V,Dt);
+}
+
+void FDelve::Pose(APassers& Cast,float Dt)
+{
+    if(!Stage)Stage=MakeShared<FDelveStage>();
+    auto& Set=*Stage;
+    if(Set.Failed)return;
+    if(!Set.Hall.Ready()&&!Set.Hall.Begin(Cast,V.Centre))
+    {
+        Set.Failed=true;
+        UE_LOG(LogTemp,Error,TEXT("REGIA Bell Vault could not build the cutaway hall"));
+        G.Leave();
+        return;
+    }
+    const float Motion=FMath::Min(VisualStep,Dt);
+    Set.Hall.Update(G.Clock,V.Phase==EDelvePhase::Offer,V.Boss,V.Phase==EDelvePhase::Won);
+    if(G.Arms)G.Arms->Update(Cast,G,Motion);
+    while(Set.Creatures.Num()>Foes.Num())
+    {
+        Set.Creatures.Last().Release();
+        Set.Creatures.Pop();
+    }
+    Set.Creatures.SetNum(Foes.Num());
+    for(int32 I=0;I<Foes.Num();++I)
+    {
+        auto& C=Set.Creatures[I];
+        const auto& F=Foes[I].Body;
+        if(F.HP<=0&&G.Clock-F.LastHurt>1.52f){C.Release();continue;}
+        C.Update(Cast,F.Creature,F,FVector::Dist2D(F.Feet,G.Fighters[0].Feet),Motion,Set.Sockets);
+    }
+    Set.FX.Update(Cast,V,Motion);
+}
+
+void FDelve::Draw(AHUD& Hud,UCanvas& Canvas) const
+{
+    DelveMarks::Draw(Hud,Canvas,V);
+    DelveHUD::Draw(Hud,Canvas,V);
+}
+
+void FDelve::Release()
+{
+    if(Stage)
+    {
+        for(auto& C:Stage->Creatures)C.Release();
+        Stage->FX.Release();Stage->Hall.Release();Stage->Sound.Release();Stage.Reset();
+    }
+}

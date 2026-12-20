@@ -1,0 +1,229 @@
+#include "Delve.h"
+#include "DelveGround.h"
+
+void FDelve::Warn(FDelveFoe& E,FName Kind)
+{
+    auto& F=E.Body;
+    auto& W=E.Info;
+    const auto& H=G.Fighters[0];
+    const bool Bow=Kind=="arrow",Storm=Kind=="storm",Lunge=Kind=="lunge",Slam=Kind=="slam";
+    const bool Dog=F.Creature=="hound",Awake=F.AwakenedAt>=0;
+    W.Threat=Kind;W.Warning=0;
+    W.Target=H.Feet;
+    W.Aim=(H.Feet-F.Feet).GetSafeNormal2D();
+    if(W.Aim.IsNearlyZero())W.Aim=F.Facing();
+    W.Reach=Storm?(Awake?224:188):Bow?1630:Lunge?(Dog?278:335):
+        F.Stats.Reach+(Slam?37.f:0.f);
+    W.HalfAngle=Storm?180:Bow?0:Lunge?17:Slam?(W.Boss?116:80):Dog?46:58;
+    const float Base=Storm?1.07f:Bow?.82f:Lunge?.66f:Slam?.83f:Dog?.43f:.51f;
+    const float Contact=Base*(Awake?.87f:1.f)*(F.Effects.FindRef("frost")>0?1.24f:1.f);
+    Action(F,Storm?"cast":Slam||Lunge?"heavy":"light",Contact+(Slam?.495f:.34f),Contact,W.Aim);
+    if(Storm)F.Action.Spell="storm";
+    F.Action.Target=W.Target;
+    F.GuardTime=F.Draw=0;
+    Pulse("tell",Kind,W.Id,0,F.Feet,Contact,W.Aim,W.Reach,W.HalfAngle);
+    ++E.Pattern;
+}
+
+void FDelve::Resolve(FDelveFoe& E)
+{
+    auto& F=E.Body;
+    auto& W=E.Info;
+    const auto Kind=W.Threat;
+    const auto& H=G.Fighters[0];
+    const bool Boss=W.Boss,Storm=Kind=="storm",Slam=Kind=="slam",Lunge=Kind=="lunge";
+    W.Threat=NAME_None;
+    E.Recovery=(Boss?F.AwakenedAt>=0?.63f:.89f:Kind=="arrow"?2.32f:
+        F.Creature=="hound"?1.17f:1.41f)+.062f*((E.Pattern+W.Id)%4);
+    if(Kind=="arrow")
+    {
+        Launch(W.Id,"bow",NAME_None,F.Feet+FVector(0,0,108),W.Aim,885,F.Stats.Damage,10);
+        return;
+    }
+    if(Storm)
+    {
+        Pulse("landing","shock",W.Id,0,W.Target,0,W.Aim,W.Reach);
+        if(FVector::Dist2D(W.Target,H.Feet)<=W.Reach+HeroSize&&
+            DelveGround::Clear(V.Centre,W.Target,H.Feet,2))
+            Hurt(E,"shock",F.Stats.Damage*1.13f,true,true);
+        return;
+    }
+    const FName Type=F.Creature=="ferryman"?FName("pierce"):
+        F.Creature=="hound"?FName("cut"):FName("crush");
+    // Test the very same sector as the warning, before the forward follow-through.
+    const FVector From=F.Feet;
+    const bool Land=InArc(From,W.Aim,H.Feet,HeroSize,W.Reach,W.HalfAngle)&&
+        DelveGround::Clear(V.Centre,From,H.Feet,3);
+    Pulse("swing",Type,W.Id,0,From,Slam?2:1,W.Aim,W.Reach,W.HalfAngle);
+    if(Slam)
+    {
+        const FVector At=DelveGround::Move(V.Centre,From,W.Aim*(W.Reach*.63f),4);
+        Pulse("landing",Type,W.Id,0,At,0,W.Aim,97);
+    }
+    if(Lunge)F.Impulse+=W.Aim*(F.Creature=="hound"?1640:1080);
+    if(Land)Hurt(E,Type,F.Stats.Damage*(Slam?1.45f:Lunge?1.22f:1.f),Slam||Lunge);
+}
+
+void FDelve::Brain(FDelveFoe& E,float Dt)
+{
+    auto& F=E.Body;
+    auto& W=E.Info;
+    const auto& H=G.Fighters[0];
+    for(auto& Pair:F.Effects)Pair.Value=FMath::Max(0.f,Pair.Value-Dt);
+    if(F.Effects.FindRef("burn")>0&&(E.Burn-=Dt)<=0)
+    {
+        E.Burn=.79f;
+        Hit(E,"fire",4,1,0,F.Facing(),false,true);
+        if(F.HP<=0)return;
+    }
+    E.Recovery=FMath::Max(0.f,E.Recovery-Dt);
+    E.Flinch=FMath::Max(0.f,E.Flinch-Dt);
+    if(G.Clock-F.LastHurt>1.2f)F.Poise=FMath::Max(0.f,F.Poise-Dt*23);
+    if(W.Boss&&F.AwakenedAt<0&&F.HP<=F.Stats.HP*.5f)
+    {
+        F.AwakenedAt=G.Clock;
+        F.Stats.Move*=1.21f;F.Stats.Damage*=1.14f;F.Stats.Armor*=.72f;
+        E.Pattern=0;
+        Pulse("ring",NAME_None,W.Id,0,F.Feet,0,F.Facing(),330);
+        Hint(TEXT("The bell cracks  ·  Faster swings"),TEXT("O sino racha  ·  Golpes mais rápidos"),1.54f);
+    }
+    const bool Bow=F.Creature=="archer",Dog=F.Creature=="hound",Shield=F.Creature=="sentinel";
+    if(Advance(F,Dt))Resolve(E);
+    if(F.Action.Kind!="idle")
+    {
+        if(!W.Threat.IsNone())
+        {
+            W.Warning=FMath::Clamp(F.Action.Elapsed/F.Action.Contact,0.f,1.f);
+            if(Bow)F.Draw=W.Warning;
+        }
+        Move(F,FVector::ZeroVector,W.Radius,Dt);
+        return;
+    }
+
+    const FVector Toward=(H.Feet-F.Feet).GetSafeNormal2D();
+    const float Gap=FVector::Dist2D(H.Feet,F.Feet);
+    F.Yaw=FMath::FixedTurn(F.Yaw,float(Toward.Rotation().Yaw),Dt*(Dog?545.f:380.f));
+    const bool Sight=DelveGround::Clear(V.Centre,F.Feet,H.Feet,Bow?10:4);
+    const bool CanCast=W.Boss&&(E.Pattern%3==0||Gap>567);
+    const bool Thrust=(Dog||F.Creature=="ferryman")&&Gap>165&&Gap<(Dog?264:318);
+    const bool Close=Gap<F.Stats.Reach*(Dog?.80f:.89f);
+    // Limit overlapping committed attacks. Other enemies can still flank
+    // while the player reads the next danger. Never stack two arrow warnings.
+    bool Turn=true;
+    if(Sight&&E.Recovery<=0&&(Bow?Gap<1030:Close||CanCast||Thrust))
+    {
+        int32 Warnings=0;
+        for(const auto& Other:Foes)if(!Other.Info.Threat.IsNone()&&Other.Body.HP>0)
+        {
+            if((Bow&&Other.Info.Threat=="arrow")||Other.Body.Action.Elapsed<.215f)Turn=false;
+            ++Warnings;
+        }
+        if(Turn&&Warnings<2)
+        {
+            Warn(E,Bow?"arrow":CanCast?"storm":Thrust?"lunge":
+                !Dog&&(E.Pattern%2==1||Shield)?"slam":"cut");
+            Move(F,FVector::ZeroVector,W.Radius,Dt);
+            return;
+        }
+    }
+    F.Guarding=Shield&&Gap<268&&E.Recovery>.36f&&E.Flinch<=0&&Sight;
+    F.GuardTime=F.Guarding?F.GuardTime+Dt:0.f;
+    const FVector Across(-Toward.Y,Toward.X,0);
+    const float Side=W.Id%2?-1.f:1.f;
+    // Make room at the front line. A blocked archer always tries to
+    // restore sight before retreating. The flanking goal is inside the room.
+    FVector Goal=H.Feet;
+    float Rate=F.Stats.Move;
+    if(Bow&&Sight&&Gap<856)
+    {
+        if(Gap<445)Goal=F.Feet-Toward*192+Across*Side*125;
+        else if(E.Recovery>.66f){Goal=F.Feet+Across*Side*158;Rate*=.51f;}
+        else Goal=F.Feet;
+    }
+    else if(Sight&&Gap<353&&!W.Boss&&!Bow)
+    {
+        const auto Offset=H.Facing().RotateAngleAxis(Side*(Dog?37.:68.),FVector::UpVector);
+        Goal=H.Feet+Offset*(Dog?96.:138.);
+        if(Gap<120&&E.Recovery>.51f){Goal=F.Feet-Toward*56+Across*Side*36;Rate*=.38f;}
+        else if(Close)Rate*=.46f;
+    }
+    else if(Sight&&Close)Goal=F.Feet;
+    if(F.Guarding)Rate*=.66f;
+    if(F.Effects.FindRef("frost")>0)Rate*=.51f;
+    Goal=DelveGround::Constrain(V.Centre,Goal,W.Radius);
+    const float Travel=FVector::Dist2D(F.Feet,Goal);
+    const FVector Direction=Travel<4?FVector::ZeroVector:DelveGround::Steer(V.Centre,F.Feet,Goal,W.Radius);
+    Move(F,Direction*FMath::Min(Travel/Dt,Rate),W.Radius,Dt);
+}
+
+void FDelve::Hurt(FDelveFoe& E,FName Type,float Damage,bool Heavy,bool Circle)
+{
+    auto& H=G.Fighters[0];auto& F=E.Body;
+    const int32 Id=E.Info.Id;
+    const FVector Dir=(H.Feet-F.Feet).GetSafeNormal2D();
+    const FVector At=H.Feet+FVector(0,0,101);
+    if(H.Invulnerable>0)
+    {
+        Pulse("evade",Type,Id,0,At,0,Dir);
+        return;
+    }
+    const auto& S=H.Stats;
+    const bool Guard=H.Guarding&&!Circle&&FVector::DotProduct(H.Facing(),-Dir)>.18;
+    if(Guard&&H.GuardTime<=H.GuardWindow)
+    {
+        H.CounterTime=.96f;H.GuardWindow=0;
+        H.Stamina=FMath::Min(S.Stamina,H.Stamina+14);
+        if(F.HP>0&&F.Creature!="archer")
+        {
+            F.Impulse=-Dir*495;
+            E.Info.Threat=NAME_None;
+            Action(F,"stagger",.67f,0,F.Facing());E.Recovery=.94f;F.Poise=0;
+        }
+        Pulse("parry",Type,Id,0,At,0,Dir);
+        Impact(.061f,8.f);
+        Hint(TEXT("Parry  ·  Strike back"),TEXT("Aparo  ·  Contra-ataque"),.91f);
+        return;
+    }
+    const float GuardCost=S.GuardCost*(Heavy?29:16);
+    const bool Defended=Guard&&H.Stamina>=GuardCost;
+    if(Guard)
+    {
+        H.Stamina=FMath::Max(0.f,H.Stamina-GuardCost);
+        H.LastEffort=G.Clock;
+    }
+    if(Defended)Damage*=1.f-FMath::Clamp(S.Block,.32f,.92f);
+    if(H.Effects.FindRef("ward")>0)Damage*=H.Has("refuge")?.27f:.42f;
+    const float Armour=S.Armor*(1.f-F.Stats.Pierce);
+    Damage*=Circle?1.f-S.Resist:100.f/(100.f+Armour);
+    const float Loss=FMath::Min(H.HP,FMath::Max(1.f,FMath::RoundToFloat(Damage)));
+    H.HP-=Loss;H.LastHurt=G.Clock;
+    Pulse(Defended?"guard":"hit",Type,Id,0,At,Loss,Dir);
+    Impact(Defended?.016f:Heavy?.039f:.018f,Defended?2.f:Heavy?8.f:4.f);
+    if(H.HP<=0)
+    {
+        Action(H,"down",.85f,0,H.Facing());
+        Pulse("kill",Type,Id,0,At,Loss,Dir);
+        return;
+    }
+    if(Defended)return;
+    H.Impulse+=Dir*(Heavy?481.f:174.f);
+    if(F.Creature=="hound")H.Mana=FMath::Max(0.f,H.Mana-6.f);
+    if(F.Creature=="ferryman"&&Heavy)H.Impulse=-Dir*1390.f;
+    if(E.Info.Boss&&Heavy&&!Circle)
+    {
+        H.Effects.Add("silence",1.38f);
+        Hint(TEXT("Silenced by the bell"),TEXT("O sino silenciou você"),1.37f);
+    }
+    H.Poise+=Heavy?37.f:13.f;
+    const bool Break=Guard||H.Poise>=S.Poise;
+    if(Break&&StunGate<=0)
+    {
+        H.Poise=0;H.GuardDelay=.38f;
+        Action(H,"stagger",.325f,0,H.Facing());StunGate=1.48f;
+        Pulse("break",Type,Id,0,At,0,Dir);
+    }
+    else if(H.Action.Kind=="idle"&&StunGate<=0)
+    {
+        Action(H,"hit",.134f,0,H.Facing());StunGate=.42f;
+    }
+}

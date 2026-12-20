@@ -18,6 +18,7 @@ struct FYardAudio;
 struct FYardEffects;
 struct FYardReview;
 struct FYardShowcase;
+struct FDelve;
 
 // Native yard data. World distances, reaches and speeds use Unreal centimetres.
 // Clocks are seconds. Pierce, block, resist and progress are unit fractions.
@@ -219,6 +220,7 @@ struct FYard
     void Init();
     void Start(ADistrictMode* Mode,AVisitor* V,APlayerController* PC);
     bool Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt);
+    void ReturnToStreet(ADistrictMode* Mode,AVisitor* V,APlayerController* PC);
     void Draw(AHUD& HUD,UCanvas& Surface);
     void Pose(APassers& Cast,float Dt);
     bool Camera(FMinimalViewInfo& Out)const;
@@ -235,5 +237,6 @@ struct FYard
     TSharedPtr<FYardEffects> Visuals;
     TSharedPtr<FYardReview> Review;
     TSharedPtr<FYardShowcase> Gallery;
+    TSharedPtr<FDelve> Vault;
     FName GalleryRequest;
 };

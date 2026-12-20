@@ -1,0 +1,221 @@
+#include "Delve.h"
+#include "DelveGround.h"
+
+void FDelve::Cancel()
+{
+    Keys=FDelveInput{};
+    Ground=Repeat=Follow=false;
+    V.Moving=V.Pointer=false;V.Focus=Chase=INDEX_NONE;
+    Queue=NAME_None;Buffer=0;
+    G.Fighters[0].Guarding=false;G.Fighters[0].GuardTime=0;
+}
+
+void FDelve::Suspend()
+{
+    Cancel();WaitRelease=true;G.Fraction=VisualStep=0;
+}
+
+void FDelve::Listen(const FDelveInput& Frame)
+{
+    if(V.Phase!=EDelvePhase::Fight&&V.Phase!=EDelvePhase::Offer)return;
+    Keys=Frame;
+    Keys.Move.Z=Keys.Stick.Z=0;
+    Keys.Move=Keys.Move.GetClampedToMaxSize(1.);
+    V.Pointer=Frame.Pointer&&!Frame.Pad;
+    V.Cursor=Frame.Cursor;
+    const auto& H=G.Fighters[0];
+    const bool Manual=!Keys.Move.IsNearlyZero();
+    const bool Free=Keys.Plant||Manual||Frame.Pad;
+    const bool Tap=Frame.Press=="light";
+    const int32 Hover=Pick();
+    if(Free)
+    {
+        Ground=Follow=false;
+        Chase=INDEX_NONE;
+    }
+    if(!Frame.Hold)Repeat=false;
+    if(Tap)
+    {
+        Ground=Follow=Repeat=false;Chase=INDEX_NONE;
+        if(!Free&&V.Pointer&&(Hover==INDEX_NONE||V.Phase==EDelvePhase::Offer))
+        {
+            Ground=true;
+            Queue=NAME_None;Buffer=0;
+        }
+        else if(V.Phase==EDelvePhase::Fight)
+        {
+            Chase=Free?INDEX_NONE:Hover;
+            Repeat=true;Follow=Chase!=INDEX_NONE;
+        }
+    }
+    if(Ground&&(Frame.Hold||Tap)&&V.Pointer)
+        V.Destination=DelveGround::Constrain(V.Centre,V.Cursor,HeroSize);
+    if(V.Phase!=EDelvePhase::Fight)return;
+    if(Follow&&Repeat&&V.Pointer&&Hover!=INDEX_NONE)Chase=Hover;
+    if(!Frame.Press.IsNone()&&!(Tap&&Ground))
+    {
+        Queue=Frame.Press;
+        Buffer=.21f;
+        if(!Tap)
+        {
+            Follow=Ground=Repeat=false;Chase=INDEX_NONE;
+            if(Frame.Press=="heavy"&&!Free&&V.Pointer&&!Ranged(H.Weapon())&&Hover!=INDEX_NONE)
+            {
+                Chase=Hover;Follow=true;
+            }
+        }
+    }
+    if(Frame.Block)
+    {
+        Repeat=Follow=Ground=false;Chase=INDEX_NONE;
+        if(Queue=="light"||Queue=="heavy")Queue=NAME_None;
+    }
+}
+
+int32 FDelve::Pick() const
+{
+    // A click can land anywhere from a creature's feet to its head.
+    // Intersect the vertical silhouette, then favour the closest projected
+    // centre. The camera ray works unchanged at all three inclinations.
+    const auto& H=G.Fighters[0];
+    const bool Mouse=V.Pointer&&Keys.Ray.Z<-.01;
+    const bool Directed=!Keys.Stick.IsNearlyZero();
+    const FVector Stick=(Directed?Keys.Stick:Keys.Move).GetSafeNormal2D();
+    float Best=MAX_flt;
+    int32 Id=INDEX_NONE;
+    for(const auto& E:Foes)
+    {
+        const auto& F=E.Body;
+        if(F.HP<=0)continue;
+        const FVector Delta=F.Feet-H.Feet;
+        const float Range=Delta.Size2D();
+        float Score;
+        if(Mouse)
+        {
+            const FVector Offset=Keys.Cursor-F.Feet;
+            const FVector Slope=Keys.Ray/Keys.Ray.Z;
+            const double Height=FMath::Clamp(-FVector::DotProduct(Offset,Slope.GetSafeNormal2D())/
+                FMath::Max(.001,Slope.Size2D()),0.,double(E.Info.Height));
+            const float Miss=(Offset+Slope*Height).Size2D();
+            if(Miss>E.Info.Radius+17)continue;
+            Score=Miss+.053f*FMath::Abs(float(Height)-E.Info.Height*.48f)+Range*.009f;
+        }
+        else
+        {
+            const float Alignment=FVector::DotProduct(Delta.GetSafeNormal2D(),Stick);
+            if(Directed&&Alignment<.71f)continue;
+            if(!DelveGround::Clear(V.Centre,H.Feet,F.Feet,3.f))continue;
+            Score=Range-(Directed?775.f:110.f)*Alignment;
+        }
+        if(Score<Best){Best=Score;Id=E.Info.Id;}
+    }
+    return Id;
+}
+
+void FDelve::Aim()
+{
+    auto& H=G.Fighters[0];
+    if(Follow&&!Find(Chase))
+    {
+        Chase=INDEX_NONE;Follow=false;
+        if(Repeat&&Keys.Hold)
+        {
+            // Continue against a nearby neighbour after a kill, without
+            // charging across the room towards something off screen.
+            float Best=Ranged(H.Weapon())?820.f:335.f;
+            for(const auto& E:Foes)if(E.Body.HP>0)
+            {
+                const float Gap=FVector::Dist2D(H.Feet,E.Body.Feet);
+                if(Gap<Best&&DelveGround::Clear(V.Centre,H.Feet,E.Body.Feet,5))
+                {Best=Gap;Chase=E.Info.Id;Follow=true;}
+            }
+            Repeat=Follow;
+        }
+        else if(Queue=="light"||Queue=="heavy")Queue=NAME_None;
+    }
+    V.Focus=Follow?Chase:Pick();
+    auto* Target=Find(V.Focus);
+    if(Target)FocusPoint=Target->Body.Feet;
+    else if(V.Pointer)FocusPoint=V.Cursor;
+    else
+    {
+        const FVector Heading=Keys.Stick.IsNearlyZero()?Keys.Move:Keys.Stick;
+        FocusPoint=H.Feet+(Heading.IsNearlyZero()?H.Facing():Heading.GetSafeNormal2D())*455;
+    }
+    // Bias a near miss in the direction of the player's attack. Keep
+    // movement clicks literal, including clicks beyond an enemy.
+    if(!Target&&V.Pointer&&!Ground&&(!Queue.IsNone()||Repeat||Keys.Block))
+    {
+        const FVector Direction=(FocusPoint-H.Feet).GetSafeNormal2D();
+        const bool Shot=Ranged(H.Weapon())||G.Spells.Contains(Queue);
+        float Best=Shot?.970f:.86f;
+        for(auto& E:Foes)if(E.Body.HP>0)
+        {
+            const auto Relative=E.Body.Feet-H.Feet;
+            if(Relative.Size2D()>(Shot?1050:H.Stats.Reach+110))continue;
+            const float Dot=FVector::DotProduct(Direction,Relative.GetSafeNormal2D());
+            if(Dot>Best&&DelveGround::Clear(V.Centre,H.Feet,E.Body.Feet,4))
+            {
+                Best=Dot;V.Focus=E.Info.Id;FocusPoint=E.Body.Feet;
+            }
+        }
+    }
+    V.Aim=(FocusPoint-H.Feet).GetSafeNormal2D();
+    if(V.Aim.IsNearlyZero())V.Aim=H.Facing();
+}
+
+void FDelve::Move(FYardFighter& F,const FVector& Velocity,float Radius,float Dt)
+{
+    const FVector Last=F.Feet;
+    F.Feet=DelveGround::Move(V.Centre,Last,(Velocity+F.Impulse)*Dt,Radius);
+    F.Impulse*=FMath::Exp(-14.f*Dt);
+    F.Velocity=(F.Feet-Last)/Dt;
+    F.Speed=F.Velocity.Size2D();
+    const FVector Facing=F.Facing();
+    F.Forward=FVector::DotProduct(F.Velocity,Facing);
+    F.Strafe=FVector::DotProduct(F.Velocity,FVector(-Facing.Y,Facing.X,0));
+}
+
+void FDelve::Space()
+{
+    auto& H=G.Fighters[0];
+    // Keep commitment to a dodge. The roll can pass a body, never a pier.
+    for(int32 Pass=0;Pass<2;++Pass)
+    {
+        for(int32 I=0;I<Foes.Num();++I)
+        {
+            auto& A=Foes[I];
+            if(A.Body.HP<=0)continue;
+            auto Separate=[&](FYardFighter& Body,float Radius,float Ratio)
+            {
+                const auto Between=A.Body.Feet-Body.Feet;
+                const double Distance=Between.Size2D();
+                const double Overlap=A.Info.Radius+Radius+6.-Distance;
+                if(Overlap<=0)return;
+                const FVector Axis=Distance>.01?Between/Distance:FVector(0.,I%2?1.:-1.,0.);
+                A.Body.Feet=DelveGround::Move(V.Centre,A.Body.Feet,Axis*(Ratio*Overlap),A.Info.Radius);
+                Body.Feet=DelveGround::Move(V.Centre,Body.Feet,-Axis*((1.f-Ratio)*Overlap),Radius);
+            };
+            if(H.HP>0&&H.Action.Kind!="dodge")Separate(H,HeroSize,A.Info.Boss?.43f:.77f);
+            for(int32 J=0;J<I;++J)if(Foes[J].Body.HP>0)
+                Separate(Foes[J].Body,Foes[J].Info.Radius,.5f);
+        }
+    }
+}
+
+bool FDelve::InArc(const FVector& From,const FVector& Direction,const FVector& At,
+    float Radius,float Reach,float HalfAngle)
+{
+    const FVector Delta=At-From;
+    const double Distance=Delta.Size2D();
+    if(Distance>Reach+Radius)return false;
+    if(HalfAngle>=180||Distance<.01)return true;
+    const double Along=FVector::DotProduct(Direction,Delta);
+    const double Radians=FMath::DegreesToRadians(double(HalfAngle));
+    if(Along>=Distance*FMath::Cos(Radians))return true;
+    const double Across=FMath::Abs(Delta.X*Direction.Y-Delta.Y*Direction.X);
+    // Check the rounded corners, not an unbounded angle enlarged by radius.
+    const double T=FMath::Clamp(Along*FMath::Cos(Radians)+Across*FMath::Sin(Radians),0.,double(Reach));
+    return FMath::Square(Along-FMath::Cos(Radians)*T)+FMath::Square(Across-FMath::Sin(Radians)*T)
+        <=double(Radius)*Radius;
+}

@@ -1,0 +1,44 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "Yard.h"
+
+// Read-only view of a single fixed step. Distances are Unreal world cm.
+// Actor 0 is the player. Enemies carry positive, stable IDs for this fight.
+enum class EDelveMode : uint8 { Passage, Solo, Pack };
+enum class EDelvePhase : uint8 { Ready, Fight, Offer, Won, Fallen };
+struct FDelveEnemy
+{
+    const FYardFighter* Body=nullptr; // stable only for this draw
+    int32 Id=0;
+    float Radius=40.f,Height=190.f;
+    bool Boss=false;
+    // Incoming attack. Warning rises from 0 to 1 at contact.
+    FName Threat; // cut, slam, lunge, arrow, storm
+    float Warning=0.f,Reach=0.f,HalfAngle=0.f; // degrees. storm uses Reach as radius
+    FVector Aim=FVector::ForwardVector,Target=FVector::ZeroVector;
+};
+struct FDelvePulse
+{
+    // hit, crit, parry, guard, evade, heal, break, kill, swing, dodge,
+    // shot, cast, landing, ring, iron, escape. A kill is a separate effect.
+    FName Kind,Type; // Type is the resolved damage type or spell
+    int32 Actor=0,Target=0,Serial=0;
+    float Time=0,Amount=0,Reach=0,HalfAngle=0;
+    FVector At=FVector::ZeroVector,Direction=FVector::ForwardVector;
+};
+struct FDelveView
+{
+    EDelveMode Mode=EDelveMode::Passage;
+    EDelvePhase Phase=EDelvePhase::Ready;
+    const FYard* Game=nullptr; // hero = Game->Fighters[0]. Items, Spells, Builds, Shots.
+    TArray<FDelveEnemy> Enemies;
+    TArray<FDelvePulse> Pulses; // past 1.25 seconds, oldest first
+    FVector Centre=FVector::ZeroVector,Aim=FVector::ForwardVector,Cursor=FVector::ZeroVector;
+    FVector Destination=FVector::ZeroVector;
+    bool Moving=false,Pointer=false,Pad=false,PT=false,Boss=false,Help=false;
+    float Clock=0,Elapsed=0,Damage=0,BestHit=0,Zoom=0,ComboTime=0;
+    float Evade=0,EvadeMax=.65f,Flask=0,FlaskMax=5.f;
+    int32 Flasks=2,Focus=INDEX_NONE,Combo=0,BestCombo=0,Kills=0,Iron=0,Alive=0;
+    int32 Near=0; // 1 exit, 2 bell, 0 neither
+    FString Notice;
+};

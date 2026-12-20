@@ -65,7 +65,7 @@ void FChapterRun::Init(ADistrictMode& Mode)
             J.Compose(Mode.bPortuguese);
         }
     }
-    const bool Local=!Preview&&!FParse::Param(Args,TEXT("NoYardSave"));
+    const bool Local=!Preview&&!FParse::Param(Args,TEXT("NoYardSave"))&&!FParse::Param(Args,TEXT("BellVault"));
     State.Init(Local?Mode.LocalFile(TEXT("ChapterOne.json")):FString(),J);
 }
 

@@ -101,6 +101,12 @@ try {
         $Label -eq 'FirstHillDevelopment') -and (Test-Path -LiteralPath "$dst/Windows/RegiaBuild.json")){
         Copy-Item -LiteralPath "$PSScriptRoot/FirstHillMenu.cmd" -Destination "$dst/Play-Development.cmd"
         Copy-Item -LiteralPath "$PSScriptRoot/FirstHillMenu.ps1" -Destination "$dst/FirstHillMenu.ps1"
+        $stamp=Get-Content -LiteralPath "$dst/Windows/RegiaBuild.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+        if($stamp.schema -ne 1 -or $stamp.level -cne 'FirstHill' -or !$initialRevision -or
+            $stamp.git_commit -cne $initialRevision){throw 'Expected the current First Hill shipping stamp.'}
+        $marker=[ordered]@{schema=1;git_commit=$stamp.git_commit;shipping_sha256=$stamp.shipping_sha256}
+        Copy-Item -LiteralPath "$PSScriptRoot/BellVault.cmd","$PSScriptRoot/BellVault.ps1" -Destination $dst
+        [IO.File]::WriteAllText((Join-Path $dst 'BellVault.json'),($marker | ConvertTo-Json),[Text.UTF8Encoding]::new($false))
     }
     $files=Get-ChildItem -LiteralPath "$dst/Windows" -Recurse -File
     Write-Output "$($files.Count) files, $(($files|Measure-Object -Property Length -Sum).Sum) bytes. $((Get-Date)-$start)."
