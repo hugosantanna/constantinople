@@ -80,9 +80,15 @@ P.Flush();
 
 Keep English and Brazilian Portuguese beside each other in the owning generator or C++ composer. Bind actions to stable indices or IDs across languages. Recompose open text on P, preserve the topic and invalidate old hover coordinates. Follow [YardCollectionDraw](../District/Source/Regia/YardCollectionDraw.cpp) for decimal commas. Changing a baked label requires both language exports.
 
+## First Hill
+
+The First Hill map uses the same numbered destinations. The illustrated plates, extra letter pins and hit rectangles come from [campaign_guide.py](../District/Tools/campaign_guide.py). M followed by C goes to the court above the cistern. A click on the C pin or its matching button takes the same path as the controller’s left shoulder. E or A at the doorway requests the separate level. Backspace or B cancels loading. R or View inside leads back to the stairs. The street map, street bookmarks and journal stay on the surface. F10 hides the prompt.
+
+See the city screens `city-cistern-map`, `city-cistern-door`, `city-cistern-wheel` and `city-cistern-stone`. [HillInterior](../District/Source/Regia/HillInterior.cpp) owns the transition and puzzle. The [overlay](../District/Source/Regia/HillInteriorHUD.cpp) uses the shared guide face, hides during help, flight and options, and yields to the pause menu. [BasilicaCistern](../Docs/BasilicaCistern.md) describes the native inspection routes.
+
 ## Follow a change back to player data
 
-Local visitor records live under `FPaths::ProjectSavedDir() / HagiaSophia`. The inspection path for settings and saved views points to the capture directory. Keep related files on the same test profile.
+Full-city visitor records live under `FPaths::ProjectSavedDir() / HagiaSophia`. First Hill uses the sibling `FirstHill` directory. The inspection path for settings and saved views points to the capture directory. Keep related files on the same test profile.
 
 | Task | Path from input to state |
 | --- | --- |

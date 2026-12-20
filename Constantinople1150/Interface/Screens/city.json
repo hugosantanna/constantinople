@@ -247,5 +247,63 @@
     ],
     "shot": "TestInterface",
     "frame": 900
+  },
+  {
+    "id": "city-cistern-map",
+    "title": "Basilica Cistern on First Hill",
+    "pt": "Cisterna da Basílica na Primeira Colina",
+    "purpose": "Show the two ways to select the street door.",
+    "open": "Open the First Hill map with M or View.",
+    "check": "The C pin and lower button lead to the same court. C and the left shoulder land outside the door.",
+    "sources": [
+      "Guide.cpp",
+      "HillMap.inl",
+      "HillInterior.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-door",
+    "title": "At the waterworks",
+    "pt": "Entrada da cisterna",
+    "purpose": "Make the street threshold visible before committing to entry.",
+    "open": "Use M then C. Approach the ring pulls in the court.",
+    "check": "E or A starts the load. Backspace or B turns back. Walk away to clear the prompt.",
+    "sources": [
+      "HillInterior.cpp",
+      "HillInteriorHUD.cpp",
+      "BasilicaSite.inl"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-wheel",
+    "title": "The two winches",
+    "pt": "Os dois guinchos",
+    "purpose": "Explain the remaining crossing and give a direction to the nearer winch.",
+    "open": "Enter and follow one side aisle to the wheel.",
+    "check": "The corresponding diamond fills only once. The other winch stays available. R returns to the stairs.",
+    "sources": [
+      "HillInterior.cpp",
+      "HillInteriorHUD.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
+    "id": "city-cistern-stone",
+    "title": "Medusa heads",
+    "pt": "Cabeças de Medusa",
+    "purpose": "Identify the reused stones without asserting their original purpose.",
+    "open": "Turn both wheels, cross the bridge and examine the two bases.",
+    "check": "The translated captions fit above the close prompt. Dismiss the panel or wait for it to fade.",
+    "sources": [
+      "HillInterior.cpp",
+      "HillInteriorHUD.cpp"
+    ],
+    "shot": null,
+    "frame": null
   }
 ]
