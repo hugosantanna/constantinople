@@ -26,6 +26,10 @@ The project is one walkable Constantinople, built district by district. Hagia So
 
 Read [the agent workflow](Constantinople1150/Docs/AgentWorkflow.md) for a source-only check, isolated worktrees, scene lookup, package rehearsals and evidence. Start with `Develop.cmd Sync -Worktrees` and `Develop.cmd AgentCheck`. Use `-Json` for machine-readable results. Keep shared source, installed content and the tested executable distinct in reports.
 
+## Interface work
+
+Use the [Regia interface directory](Constantinople1150/Interface/README.md) and its [working agreement](Constantinople1150/Interface/AGENTS.md) when changing any menu, HUD, map, dialogue, artwork, options or controls. Start with `Develop.cmd Interface -Json` to check the catalogue and `Develop.cmd Interface` for the local review. Use the same stable screen IDs across design alternatives and in handoffs.
+
 ## Chapter I handoff
 
 Read the [playthrough and story notes](Constantinople1150/Docs/BellBelow.md) when changing the arrival, bakery, campaign or equipment. Keep the supernatural dusk cycle local to the Upper Lykos Valley. Preserve the difference between the bakery verdict and the final choice. Use temporary profiles for tests. Separate English and Portuguese runs exercise different outcomes.

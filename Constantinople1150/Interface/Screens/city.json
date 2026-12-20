@@ -1,0 +1,251 @@
+[
+  {
+    "id": "city-first-steps",
+    "title": "First steps on the Mese",
+    "pt": "Primeiros passos na Mese",
+    "purpose": "Introduce movement and the first quest while the street is still visible.",
+    "open": "Start a district walk and wait on the Mese.",
+    "check": "The four starting shortcuts fit below the quest card and leave the traveler visible.",
+    "sources": [
+      "Guide.cpp",
+      "DistrictMode.cpp",
+      "StoryHUD.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 12
+  },
+  {
+    "id": "city-help",
+    "title": "Explore the city",
+    "pt": "Explorar a cidade",
+    "purpose": "Help a new visitor find movement, camera and interaction keys.",
+    "open": "Press H on the street.",
+    "check": "Both columns align each key with its action and the F4 shortcut fits in the footer.",
+    "sources": [
+      "Guide.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 36
+  },
+  {
+    "id": "city-mosaic-sources",
+    "title": "The mosaics of Hagia Sophia",
+    "pt": "Os mosaicos de Santa Sofia",
+    "purpose": "Explain which figures survive and where the artists reconstructed missing details.",
+    "open": "Press H, then F4.",
+    "check": "The K hint, portrait names and credits fit above the H, P and Esc keys.",
+    "sources": [
+      "Guide.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 60
+  },
+  {
+    "id": "city-settings",
+    "title": "Street settings",
+    "pt": "Opções de exploração",
+    "purpose": "Let the player adjust the view while keeping the result in sight.",
+    "open": "Press O, then Down once.",
+    "check": "The second row highlights look speed and all seven values sit between their arrows.",
+    "sources": [
+      "Guide.cpp",
+      "Preferences.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 132
+  },
+  {
+    "id": "city-quest-map",
+    "title": "The well on the district map",
+    "pt": "O poço no mapa do bairro",
+    "purpose": "Connect the first quest to its destination and show how to travel there.",
+    "open": "Press M before taking the Blue Knot quest.",
+    "check": "The well row and pin share a badge, and the card shows 0, Enter and A.",
+    "sources": [
+      "Guide.cpp",
+      "StoryGuide.cpp",
+      "StoryHUD.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 168
+  },
+  {
+    "id": "city-plaque-prompt",
+    "title": "Reading a landmark",
+    "pt": "Como ler uma placa",
+    "purpose": "Show when a nearby historical plaque is within reach.",
+    "open": "Press M, then 1. Look left and down toward the plaque.",
+    "check": "The reading prompt stays above the lower edge and leaves the plaque in view.",
+    "sources": [
+      "Guide.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 204
+  },
+  {
+    "id": "city-hagia-sophia",
+    "title": "Hagia Sophia plaque",
+    "pt": "Placa de Santa Sofia",
+    "purpose": "Give the church’s history and explain the artistic choices behind the scene.",
+    "open": "Press M, then 1. Face the plaque and press E.",
+    "check": "The complete paragraph fits below the church name and the E close prompt remains readable.",
+    "sources": [
+      "Guide.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 228
+  },
+  {
+    "id": "city-well-minimap",
+    "title": "Lane by the well",
+    "pt": "Rua do poço",
+    "purpose": "Orient the player toward a nearby witness after travel.",
+    "open": "Press M, then 0, or press View and confirm the highlighted well with A.",
+    "check": "The local map keeps the quest badge clear of the player arrow and north mark.",
+    "sources": [
+      "Guide.cpp",
+      "StoryGuide.cpp",
+      "StoryHUD.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 300
+  },
+  {
+    "id": "city-neighbour-prompt",
+    "title": "Meeting Thekla",
+    "pt": "Encontro com Thekla",
+    "purpose": "Identify the person who will answer before the player starts a conversation.",
+    "open": "Press M, 0 and V. Turn about 150° left, walk 10 metres to the brick doorway and face Thekla.",
+    "check": "The E prompt names Thekla and leaves her face visible.",
+    "sources": [
+      "Guide.cpp",
+      "Passers.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 480
+  },
+  {
+    "id": "city-letter",
+    "title": "A letter from Thekla’s son",
+    "pt": "Uma carta do filho de Thekla",
+    "purpose": "Offer two questions and a polite way to end the conversation.",
+    "open": "Press M, 0 and V. Turn left toward the brick doorway, walk up to Thekla and press E.",
+    "check": "Thekla’s name and role fit beside the diamond, with three numbered replies in order.",
+    "sources": [
+      "StreetTalkDraw.cpp",
+      "StreetTalk.cpp",
+      "StreetStories.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 504
+  },
+  {
+    "id": "city-letter-answer",
+    "title": "The last line of the letter",
+    "pt": "A última linha da carta",
+    "purpose": "Follow up on a personal story without advancing the bakery case.",
+    "open": "Press M, 0 and V. Face Thekla by the brick doorway, press E and select 2.",
+    "check": "The blue cup quotation fits above the footer and the first of two replies is highlighted.",
+    "sources": [
+      "StreetTalkDraw.cpp",
+      "StreetStories.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 528
+  },
+  {
+    "id": "city-letter-sail",
+    "title": "The patched sail",
+    "pt": "A vela remendada",
+    "purpose": "Check the next reply without closing the conversation.",
+    "open": "Press 2 then 1 while speaking to Thekla.",
+    "check": "The second memory keeps both responses and the speaker name visible.",
+    "sources": [
+      "StreetTalk.cpp",
+      "StreetTalkDraw.cpp",
+      "StreetStories.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 576
+  },
+  {
+    "id": "city-bench-pad",
+    "title": "A neighbour on the bench",
+    "pt": "Um vizinho no banco",
+    "purpose": "Read a brief greeting with a controller.",
+    "open": "Face Loukas on the bench and press A on the controller once.",
+    "check": "The reply stays in the street and the prompt changes to a gamepad button.",
+    "sources": [
+      "Passers.cpp",
+      "Guide.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 768
+  },
+  {
+    "id": "city-bench-reply",
+    "title": "A second word with Loukas",
+    "pt": "Outra conversa com Loukas",
+    "purpose": "Let passersby continue a short exchange while the player stays on the street.",
+    "open": "Press M, 0 and V. Follow the lane east past Thekla. Face Loukas on the bench and press E twice or gamepad A twice.",
+    "check": "Loukas’s name sits above his second line and the entire reply fits in the small panel.",
+    "sources": [
+      "Guide.cpp",
+      "Passers.cpp",
+      "DistrictMode.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 792
+  },
+  {
+    "id": "city-evening",
+    "title": "When the witnesses go home",
+    "pt": "Quando as testemunhas voltam para casa",
+    "purpose": "Tell the player when the witnesses will return to the well.",
+    "open": "During the day, press M, 0 and V. Walk down the lane to the bench and press L once.",
+    "check": "The evening banner clears the quest card and the card shows L to reach morning.",
+    "sources": [
+      "StreetHours.cpp",
+      "Guide.cpp",
+      "StoryGuide.cpp",
+      "StoryHUD.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 828
+  },
+  {
+    "id": "city-evening-map",
+    "title": "The well after dark",
+    "pt": "O poço ao anoitecer",
+    "purpose": "Explain why a witness is no longer outside.",
+    "open": "With the first quest available, switch to evening with L and open M.",
+    "check": "The well stays selected on the map and the card explains how to reach morning.",
+    "sources": [
+      "Guide.cpp",
+      "StoryGuide.cpp",
+      "StoryHUD.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 852
+  },
+  {
+    "id": "city-morning",
+    "title": "The lane wakes up",
+    "pt": "A rua desperta",
+    "purpose": "See the daytime target become available again.",
+    "open": "Press L again for late night, then L for morning near the bench.",
+    "check": "The time notice clears the card and the greeting prompt returns.",
+    "sources": [
+      "Guide.cpp",
+      "StoryGuide.cpp",
+      "Passers.cpp"
+    ],
+    "shot": "TestInterface",
+    "frame": 900
+  }
+]

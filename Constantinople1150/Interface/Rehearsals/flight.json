@@ -1,0 +1,29 @@
+{
+  "id": "flight",
+  "title": "Look back at the landing and test the open water",
+  "frames": 312,
+  "keys": [
+    [10, "M", 1],
+    [18, "B", 1],
+    [50, "G", 1],
+    [65, "LeftShift", 13],
+    [66, "SpaceBar", 5],
+    [71, "W", 6],
+    [80, "Right", 57],
+    [106, "Down", 11],
+    [148, "F10", 1],
+    [170, "F10", 1],
+    [180, "F12", 1],
+    [260, "T", 1],
+    [300, "G", 1]
+  ],
+  "checks": [
+    [160, "guide.hidden"],
+    [210, "guide.photo"],
+    [282, "guide.blocked"]
+  ],
+  "screens": {
+    "trade-photo": 210,
+    "trade-flight-land": 282
+  }
+}

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file:; style-src 'unsafe-inline'; font-src 'self' file:; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Interface atlas · Constantinople 1150</title>
+<style>/* REVIEW_CSS */</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to screens</a>
+<header class="top">
+  <a class="brand" href="#screens" aria-label="Constantinople 1150, all screens">
+    <svg viewBox="0 0 64 64" class="seal" fill="none" stroke="currentColor" aria-hidden="true">
+      <circle cx="32" cy="32" r="27"/><circle cx="32" cy="32" r="30" stroke-dasharray="1 4"/>
+      <path d="M32 2 37 25 53 11 39 27 62 32 39 37 53 53 37 39 32 62 27 39 11 53 25 37 2 32 25 27 11 11 27 25Z" fill="currentColor" stroke="none"/>
+      <path d="M32 8 34 29 56 32 34 34 32 56 30 34 8 32 30 29Z" fill="#162324" stroke="none"/>
+      <circle cx="32" cy="32" r="3.5" fill="#101f22"/>
+    </svg>
+    <span>Constantinople <small>1150</small></span>
+  </a>
+  <nav id="tabs" aria-label="Atlas">
+    <a href="#screens" data-page="screens">Screens</a>
+    <a href="#system" data-page="system">Design system</a>
+    <a href="#library" data-page="library">Library</a>
+    <a href="#notes" data-page="notes">Review <span id="count">0</span></a>
+  </nav>
+  <div class="selectors">
+    <label class="select"><i id="swatch"></i><select aria-label="Design variant" id="variant"></select></label>
+    <div class="seg" aria-label="Game language" role="group" id="langs"><button data-lang="en">EN</button><button data-lang="pt-BR">PT</button></div>
+  </div>
+</header>
+<div id="layout">
+  <aside id="side">
+    <label class="search"><span data-icon="search"></span><input aria-label="Find screens by name, control or file" autocomplete="off" type="search" id="search" placeholder="Find a screen"><kbd>/</kbd></label>
+    <h2>Screen index</h2>
+    <nav id="areas" aria-label="Screen families"></nav>
+    <div class="rule"></div>
+    <h2>Coverage</h2>
+    <nav id="filters" aria-label="Screen filters"></nav>
+    <div class="sidebase">
+      <span>Unreal Engine · Regia</span>
+      <div id="resolution"></div>
+      <button id="keys"><span data-icon="keys"></span> Keyboard shortcuts</button>
+    </div>
+  </aside>
+  <main id="main" tabindex="-1">
+    <section id="screens">
+      <div class="heading">
+        <div>
+          <p class="overline" id="eyebrow"></p>
+          <h1 id="title">Interface atlas</h1>
+          <p id="description"></p>
+        </div>
+        <div class="toolbar">
+          <div class="seg" role="group" id="mode" aria-label="Screen layout">
+            <button data-mode="grid" title="Grid" aria-label="Grid"><span data-icon="grid"></span></button>
+            <button data-mode="list" title="List" aria-label="List"><span data-icon="list"></span></button>
+          </div>
+          <button class="primary" id="start"><span data-icon="play"></span>Begin review</button>
+        </div>
+      </div>
+      <div id="active" aria-live="polite"></div><div id="cards"></div>
+    </section>
+    <section id="system" hidden></section>
+    <section id="library" hidden></section>
+    <section id="notes" hidden></section>
+  </main>
+</div>
+<dialog id="viewer" aria-labelledby="detailTitle">
+  <div class="viewergrid">
+    <div class="vhead">
+      <button id="close" class="icon" aria-label="Return to index" title="Return to index · Esc"><span data-icon="back"></span></button>
+      <div id="crumb"></div>
+      <div id="cursor" aria-live="polite"></div>
+      <button id="prev" class="icon" aria-label="Previous screen" title="Previous screen · Left arrow"><span data-icon="left"></span></button>
+      <button id="next" class="icon" aria-label="Next screen" title="Next screen · Right arrow"><span data-icon="right"></span></button>
+    </div>
+    <div class="stage">
+      <div id="comparebar">
+        <label class="select"><select id="a" aria-label="First variant"></select></label>
+        <span id="paired"><span>vs</span><label class="select"><select id="b" aria-label="Second variant"></select></label></span>
+        <div class="seg" id="compare" role="group" aria-label="Comparison layout">
+          <button data-compare="single">Single</button><button data-compare="wipe">Wipe</button><button data-compare="pair">Side by side</button>
+        </div>
+        <div class="seg" id="detailLang" role="group" aria-label="Capture language">
+          <button data-lang="en">EN</button><button data-lang="pt-BR">PT</button>
+        </div>
+      </div>
+      <div id="canvas"></div>
+      <div class="vfoot">
+        <span id="sourceid"></span>
+        <button id="zoom" title="Enlarge the image · F"><span data-icon="expand"></span>Enlarge</button>
+      </div>
+    </div>
+    <aside id="inspector">
+      <h2 id="detailTitle"></h2><div id="intro"></div>
+      <section id="how"></section>
+      <section id="test"></section>
+      <section id="setup" hidden></section>
+      <div id="vote" role="group" aria-label="Review of first variant">
+        <button data-vote="good"><span data-icon="check"></span>Looks good</button>
+        <button data-vote="issue"><span data-icon="flag"></span>Needs work</button>
+      </div>
+      <label for="memo" id="memoTitle"></label>
+      <textarea id="memo" placeholder="What should change, and where?" rows="3" maxlength="5000"></textarea>
+      <div class="save"><span id="saved" aria-live="polite"></span><button id="copy">Copy handoff</button></div>
+      <details id="files" open><summary>Implementation</summary><div id="owners"></div></details>
+      <details><summary>Capture evidence</summary><div id="proof"></div></details>
+    </aside>
+  </div>
+</dialog>
+<dialog id="shortcuts" aria-label="Keyboard shortcuts">
+  <div><h2>Keyboard shortcuts</h2><button class="icon" aria-label="Close shortcuts" id="closekeys"><span data-icon="close"></span></button></div>
+  <dl><dt>/</dt><dd>Search the index</dd><dt>← →</dt><dd>Previous or next screen</dd><dt>C</dt><dd>Change comparison layout</dd><dt>L</dt><dd>Switch language</dd><dt>F</dt><dd>Enlarge capture</dd><dt>1 / 2</dt><dd>Looks good or needs work</dd><dt>Esc</dt><dd>Return to previous view</dd><dt>?</dt><dd>Keyboard shortcuts</dd></dl>
+</dialog>
+<input id="import" hidden type="file" accept="application/json,.json">
+<div id="notice" role="status" hidden></div>
+<script type="application/json" id="data"><!-- REVIEW_DATA --></script>
+<script>/* REVIEW_JS */</script>
+</body>
+</html>

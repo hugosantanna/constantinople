@@ -1,0 +1,759 @@
+[
+  {
+    "id": "inventory",
+    "title": "Inventory and equipment",
+    "pt": "Inventário e equipamento",
+    "purpose": "Review the current outfit, purse, resources and owned items.",
+    "open": "On foot, press B, then 1.",
+    "check": "All eight slots surround the figure and the three resource bars clear the page controls.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardMenuPaint.h",
+      "YardKit.cpp"
+    ],
+    "shot": "Arm",
+    "frame": 0
+  },
+  {
+    "id": "equipment-slots",
+    "title": "Body slot focus",
+    "pt": "Seleção de partes do corpo",
+    "purpose": "Find the equipped piece and see what each body slot accepts.",
+    "open": "As the Warden, press L3, then D-pad Right twice.",
+    "check": "The off-hand highlight, shield icon and lower caption agree, with room for the A prompt.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "TestPad",
+    "frame": 35
+  },
+  {
+    "id": "inventory-filters",
+    "title": "Inventory filters and pages",
+    "pt": "Filtros e páginas do inventário",
+    "purpose": "Narrow the list by category and browse the available pages.",
+    "open": "B, 1, click Armour, then the next page arrow.",
+    "check": "The active category is gold and the visible item range agrees with the paging arrows.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardKit.cpp",
+      "YardProfile.cpp"
+    ],
+    "shot": "TestLoadout",
+    "frame": 264
+  },
+  {
+    "id": "inventory-hover",
+    "title": "Quick item comparison",
+    "pt": "Comparação rápida de itens",
+    "purpose": "Compare a second item without changing the selected preview.",
+    "open": "As the Warden, press B, 1 and hover over the bearded axe.",
+    "check": "The comparison card shows higher axe damage and unchanged block while the sword stays selected.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardKit.cpp",
+      "YardProfile.cpp",
+      "ShowroomWalk.cpp"
+    ],
+    "shot": "TestShowroom",
+    "frame": 24
+  },
+  {
+    "id": "inventory-merchant",
+    "title": "Armoury merchant",
+    "pt": "Mercador do arsenal",
+    "purpose": "Try on stock and compare protection before spending coins.",
+    "open": "B, 1, click Merchant and select the lamellar coat.",
+    "check": "The price of 108 matches the Buy button and the preview keeps the current coat named.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardKit.cpp",
+      "YardProfile.cpp",
+      "Yard.cpp"
+    ],
+    "shot": "TestLoadout",
+    "frame": 60
+  },
+  {
+    "id": "inventory-purchased",
+    "title": "Purchased equipment",
+    "pt": "Equipamento comprado",
+    "purpose": "Choose whether to equip or resell the new purchase.",
+    "open": "With 160 coins, press B, 1, click Merchant, select the lamellar coat and press E.",
+    "check": "Owned shows 52 coins left and separate buttons for equipping or selling the coat for 64.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardKit.cpp",
+      "YardProfile.cpp",
+      "Yard.cpp"
+    ],
+    "shot": "TestLoadout",
+    "frame": 84
+  },
+  {
+    "id": "inventory-poor",
+    "title": "Insufficient coins",
+    "pt": "Moedas insuficientes",
+    "purpose": "Explain why a piece can be inspected while purchase is unavailable.",
+    "open": "After buying a lamellar coat with 160 coins, click Merchant and select the ridge helm.",
+    "check": "The purse shows 52 coins, the price of 62 is red and the Buy button is dim.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardKit.cpp",
+      "YardProfile.cpp",
+      "Yard.cpp"
+    ],
+    "shot": "TestLoadout",
+    "frame": 168
+  },
+  {
+    "id": "inventory-sale",
+    "title": "Sale confirmation",
+    "pt": "Confirmação de venda",
+    "purpose": "Review the pending sale before parting with a purchased item.",
+    "open": "B, 1, select an unequipped purchase under Owned and click Sell once.",
+    "check": "Confirm sale fits beside Equip and the purse stays unchanged until a second press.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardKit.cpp",
+      "YardProfile.cpp",
+      "Yard.cpp"
+    ],
+    "shot": "TestLoadout",
+    "frame": 120
+  },
+  {
+    "id": "inventory-empty-market",
+    "title": "Empty merchant category",
+    "pt": "Categoria vazia no mercador",
+    "purpose": "Return to all stock when the selected category has no items.",
+    "open": "B, 1, click Merchant and then Arms.",
+    "check": "The empty list offers Show all, the detail pane shows guidance and Inspect is dim.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardKit.cpp",
+      "YardProfile.cpp",
+      "Yard.cpp"
+    ],
+    "shot": "TestLoadout",
+    "frame": 192
+  },
+  {
+    "id": "weapon-comparison",
+    "title": "Two-handed weapon comparison",
+    "pt": "Comparação de armas de duas mãos",
+    "purpose": "See how a longer weapon changes reach, stamina use and shield availability.",
+    "open": "As the Warden, press B, 1 and select the leaf spear.",
+    "check": "The shield has a strike through it and the stow warning clears all six comparison rows.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardKit.cpp",
+      "YardProfile.cpp"
+    ],
+    "shot": "Arm",
+    "frame": 72
+  },
+  {
+    "id": "shield-blocked",
+    "title": "Off hand unavailable",
+    "pt": "Mão de apoio indisponível",
+    "purpose": "Explain why a two-handed weapon prevents equipping a shield.",
+    "open": "B, 1, select the leaf spear, press E, click Off hand and select a shield.",
+    "check": "The one-handed weapon hint fits above a disabled Equip button.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardKit.cpp",
+      "YardProfile.cpp"
+    ],
+    "shot": "TestLoadout",
+    "frame": 408
+  },
+  {
+    "id": "equipment-removed",
+    "title": "Empty equipment slot",
+    "pt": "Espaço de equipamento vazio",
+    "purpose": "Review the bare slot after taking off a piece.",
+    "open": "As the Warden, press B, 1, click Head and press E.",
+    "check": "The head is bare, its slot is empty and the iron cap offers Equip again.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardArms.cpp",
+      "YardProfile.cpp"
+    ],
+    "shot": "TestLoadout",
+    "frame": 300
+  },
+  {
+    "id": "equipment-next-bout",
+    "title": "Equipment for the next bout",
+    "pt": "Equipamento da próxima luta",
+    "purpose": "Show when gear changes will take effect during a paused fight.",
+    "open": "During a bout with the sword, press View, then D-pad Down.",
+    "check": "The axe preview leaves the next-bout notice readable below Restart bout.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "Yard.cpp"
+    ],
+    "shot": "TestPad",
+    "frame": 273
+  },
+  {
+    "id": "fitting-main-hand",
+    "title": "Main hand and enchantment",
+    "pt": "Mão principal e encantamento",
+    "purpose": "Inspect the fitted grip and read the extra elemental damage.",
+    "open": "B, 1, select the ember blade and press R.",
+    "check": "The hilt clears the controls and the fire bonus of 11 is visible above Equip.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardArms.cpp",
+      "YardKit.cpp"
+    ],
+    "shot": "Fitting",
+    "frame": 26
+  },
+  {
+    "id": "fitting-bow",
+    "title": "Bow inspection",
+    "pt": "Inspeção do arco",
+    "purpose": "Inspect the bow with the camera centred on the hand holding it.",
+    "open": "B, 1, select the recurve bow, press R and turn with A or D.",
+    "check": "The grip stays in view and the bowstring clears the comparison text.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardArms.cpp",
+      "YardKit.cpp"
+    ],
+    "shot": "TestLoadout",
+    "frame": 360
+  },
+  {
+    "id": "fitting-off-hand",
+    "title": "Shield comparison",
+    "pt": "Comparação de escudos",
+    "purpose": "Try a round shield against the equipped kite shield.",
+    "open": "As the Warden, press B, 1, click Off hand, press R and select the round shield.",
+    "check": "The round rim clears the side panels while the current item still names the kite shield.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardArms.cpp",
+      "YardPlate.cpp"
+    ],
+    "shot": "TestPad",
+    "frame": 55
+  },
+  {
+    "id": "fitting-head",
+    "title": "Head protection",
+    "pt": "Proteção da cabeça",
+    "purpose": "Inspect the fit of a hood or helm around the face.",
+    "open": "B, 1, click Head, select the iron cap and press R.",
+    "check": "The brow and crown stay visible between the head label and the full view control.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardArms.cpp",
+      "YardPlate.cpp"
+    ],
+    "shot": "Fitting",
+    "frame": 99
+  },
+  {
+    "id": "fitting-neck",
+    "title": "Neck seal",
+    "pt": "Selo no pescoço",
+    "purpose": "Inspect the pendant and the resources affected by a seal.",
+    "open": "B, 1, click Neck, select the tide seal, press R and equip it with E.",
+    "check": "The seal clears the weapon and shield, and health, mana and stamina each have two rows.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardArms.cpp",
+      "YardPlate.cpp"
+    ],
+    "shot": "Fitting",
+    "frame": 137
+  },
+  {
+    "id": "fitting-chest",
+    "title": "Chest armour",
+    "pt": "Armadura do tronco",
+    "purpose": "Check how a coat sits across the shoulders and waist.",
+    "open": "B, 1, click Chest, select the mail shirt and press R.",
+    "check": "The chest fills the central view and armour, resistance and load stay legible.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardArms.cpp",
+      "YardPlate.cpp"
+    ],
+    "shot": "Fitting",
+    "frame": 174
+  },
+  {
+    "id": "fitting-hands",
+    "title": "Wrist and forearm armour",
+    "pt": "Proteção dos pulsos e antebraços",
+    "purpose": "Compare bracers with wraps while carrying a shield.",
+    "open": "As the Warden, press B, 1, click Hands, select bow bracers and press R.",
+    "check": "The camera follows the exposed wrist and the attack speed bonus fits above the stats.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardArms.cpp",
+      "YardPlate.cpp"
+    ],
+    "shot": "Fitting",
+    "frame": 210
+  },
+  {
+    "id": "fitting-legs",
+    "title": "Leg armour",
+    "pt": "Armadura das pernas",
+    "purpose": "Review how leggings meet the tunic and boots.",
+    "open": "B, 1, click Legs, select mail leggings and press R.",
+    "check": "The knee and upper edge of the boots stay clear of the lower camera controls.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardArms.cpp",
+      "YardPlate.cpp"
+    ],
+    "shot": "Fitting",
+    "frame": 250
+  },
+  {
+    "id": "fitting-feet",
+    "title": "Boots and greaves",
+    "pt": "Botas e grevas",
+    "purpose": "Check the shoe profile and the fit around the shins.",
+    "open": "B, 1, click Feet, select the road boots and press R.",
+    "check": "The toe sits above the lower caption and the feet filter leaves Show all readable.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardArms.cpp",
+      "YardPlate.cpp"
+    ],
+    "shot": "Fitting",
+    "frame": 288
+  },
+  {
+    "id": "equipment-city-seal",
+    "title": "City reward seal",
+    "pt": "Selo conquistado na cidade",
+    "purpose": "Compare the seal earned at the bakery with the one currently worn.",
+    "open": "After the verdict, press B, 1 and select the starred seal at the end of Owned.",
+    "check": "Balance previews guard cost in English and Selo do nó previews regeneration in Portuguese.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardKit.cpp",
+      "CampaignProof.cpp",
+      "ChapterTest.cpp"
+    ],
+    "shot": "TestCampaign",
+    "frame": 1800
+  },
+  {
+    "id": "equipment-fare-seal",
+    "title": "Fare seal",
+    "pt": "Selo da passagem",
+    "purpose": "Inspect the reward for collecting the six creature stories.",
+    "open": "With six stories complete, press B, 1, click Neck, select the fare seal, press R and E.",
+    "check": "Resistance, 10 mana per parry and the reward source fit alongside the pendant.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardKit.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "Fare",
+    "frame": 50
+  },
+  {
+    "id": "spellbook",
+    "title": "Spellbook",
+    "pt": "Grimório",
+    "purpose": "Compare spell cost, cooldown and damage before choosing a battle key.",
+    "open": "As the Warden, press B, 2, select Thunderhead and click key 2.",
+    "check": "The six spells fit and the selected key still names Spark while Thunderhead shows damage.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardKit.cpp",
+      "YardProfile.cpp"
+    ],
+    "shot": "Magic",
+    "frame": 25
+  },
+  {
+    "id": "spell-healing",
+    "title": "Healing spell",
+    "pt": "Feitiço de cura",
+    "purpose": "Read how much health a healing spell restores with the current talents.",
+    "open": "B, 2, select Mend.",
+    "check": "The detail panel shows healing below cooldown and the battle keys remain visible.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardKit.cpp",
+      "YardProfile.cpp"
+    ],
+    "shot": "TestLoadout",
+    "frame": 480
+  },
+  {
+    "id": "spell-assigned",
+    "title": "Assigned spell",
+    "pt": "Feitiço atribuído",
+    "purpose": "Confirm the new binding on the list and the battle ribbon.",
+    "open": "As the Warden, press B, 2, select Thunderhead, click key 2 and press E.",
+    "check": "The key 2 badge and ribbon agree on Thunderhead and the Assigned button is dim.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardKit.cpp",
+      "YardProfile.cpp"
+    ],
+    "shot": "Magic",
+    "frame": 72
+  },
+  {
+    "id": "spell-swap",
+    "title": "Swap spells",
+    "pt": "Trocar feitiços",
+    "purpose": "Move a bound spell to an occupied direction while keeping both spells.",
+    "open": "As the Warden, press L3, RB, then D-pad Left.",
+    "check": "The ward shows duration, the target names Mend and the swap prompt fits both languages.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardKit.cpp",
+      "YardProfile.cpp"
+    ],
+    "shot": "TestPad",
+    "frame": 78
+  },
+  {
+    "id": "talents",
+    "title": "Talent trees",
+    "pt": "Árvores de talentos",
+    "purpose": "Plan a five-point build across three schools.",
+    "open": "As the Warden, press B, 3 and click Light step.",
+    "check": "Each school has five nodes and the learned, available and locked symbols match the legend.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardTrees.cpp",
+      "YardProfile.cpp"
+    ],
+    "shot": "Talent",
+    "frame": 24
+  },
+  {
+    "id": "talent-prerequisite",
+    "title": "Missing prerequisite",
+    "pt": "Pré-requisito pendente",
+    "purpose": "Find the earlier talent needed to unlock a branch.",
+    "open": "As the Warden, press B, 3 and click True flight.",
+    "check": "The requirement points to Light step and the Learn talent button is disabled.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardTrees.cpp",
+      "YardProfile.cpp"
+    ],
+    "shot": "TestLoadout",
+    "frame": 516
+  },
+  {
+    "id": "talent-unlocked",
+    "title": "Available branch",
+    "pt": "Ramo disponível",
+    "purpose": "See which branch becomes available after learning its first talent.",
+    "open": "As the Warden, press B, 3, select Light step, press E and click True flight.",
+    "check": "One point remains and the highlighted path leads to an enabled Learn talent button.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardTrees.cpp",
+      "YardProfile.cpp"
+    ],
+    "shot": "Talent",
+    "frame": 76
+  },
+  {
+    "id": "talent-refund",
+    "title": "Refund a talent",
+    "pt": "Recuperar um ponto",
+    "purpose": "Return a point from the end of a learned branch.",
+    "open": "As the Warden, press B, 3, learn Light step with E and then True flight with E.",
+    "check": "True flight is marked learned and Refund point remains active with zero points left.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardTrees.cpp",
+      "YardProfile.cpp"
+    ],
+    "shot": "Talent",
+    "frame": 109
+  },
+  {
+    "id": "talent-refund-blocked",
+    "title": "Dependent talent",
+    "pt": "Talento dependente",
+    "purpose": "See which talent to refund before removing its prerequisite.",
+    "open": "As the Warden, press L3, then RB twice.",
+    "check": "Firm grip names Shield wall as the dependency and the refund action is disabled.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardTrees.cpp",
+      "YardProfile.cpp"
+    ],
+    "shot": "TestPad",
+    "frame": 92
+  },
+  {
+    "id": "talent-no-points",
+    "title": "No unspent points",
+    "pt": "Sem pontos disponíveis",
+    "purpose": "Explain why another eligible talent cannot be learned.",
+    "open": "As the Warden, press B, 3, learn Light step and True flight with E, then select Second wind.",
+    "check": "The empty point markers agree with the warning and the disabled learning action.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardTrees.cpp",
+      "YardProfile.cpp"
+    ],
+    "shot": "TestLoadout",
+    "frame": 564
+  },
+  {
+    "id": "talent-reset",
+    "title": "Reset all talents",
+    "pt": "Zerar talentos",
+    "purpose": "Confirm a full refund before clearing the build.",
+    "open": "With learned talents, press B, 3 and activate Reset talents once.",
+    "check": "The refund question fits inside the button and Esc cancels while the tree stays intact.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardTrees.cpp",
+      "YardProfile.cpp"
+    ],
+    "shot": "TestLoadout",
+    "frame": 600
+  },
+  {
+    "id": "gallery-weapons",
+    "title": "Weapon gallery",
+    "pt": "Galeria de armas",
+    "purpose": "Inspect one weapon in isolation and read its base statistics.",
+    "open": "B, 1, select the double-edged sword and press F8.",
+    "check": "Base hit, pierce, weight and size fit above the blade and the item counter begins at one.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "TestCollection",
+    "frame": 35
+  },
+  {
+    "id": "gallery-rotation",
+    "title": "Gallery rotation and zoom",
+    "pt": "Giro e zoom da galeria",
+    "purpose": "Turn, tilt and enlarge an item to examine its surfaces.",
+    "open": "B, 1, select the bearded axe, press F8, then Space.",
+    "check": "The axe turns clear of both strips and the Space prompt changes to Pause.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "TestCollection",
+    "frame": 89
+  },
+  {
+    "id": "gallery-controller",
+    "title": "Gallery on a controller",
+    "pt": "Galeria com controle",
+    "purpose": "Browse the collection using the gamepad.",
+    "open": "As the Warden, press L3, then Menu and D-pad Right.",
+    "check": "The lower strip shows stick, trigger and face button controls with legible labels.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "TestCollection",
+    "frame": 73
+  },
+  {
+    "id": "gallery-shields",
+    "title": "Shield gallery",
+    "pt": "Galeria de escudos",
+    "purpose": "Check the shield face and its blocking value.",
+    "open": "B, 1, click Off hand, select the kite shield and press F8.",
+    "check": "The long rim sits between the strips and block reads 91% beside armour.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardKit.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 312
+  },
+  {
+    "id": "gallery-armour",
+    "title": "Armour gallery",
+    "pt": "Galeria de armaduras",
+    "purpose": "Compare a garment with an alternative for the same slot.",
+    "open": "B, 1, click Chest, select the mail shirt and press F8.",
+    "check": "Mail is compared with padded linen and the weight difference fits on one line.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardKit.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 456
+  },
+  {
+    "id": "gallery-seals",
+    "title": "Seal gallery",
+    "pt": "Galeria de selos",
+    "purpose": "Examine a pendant and read its effect.",
+    "open": "B, 1, click Neck, select the tide seal and press F8.",
+    "check": "The pendant is centred beneath weight and size, with the stamina effect in the lower strip.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardKit.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 768
+  },
+  {
+    "id": "gallery-flasks",
+    "title": "Flasks and cooldown",
+    "pt": "Frascos e recarga",
+    "purpose": "Review the three flasks and their shared cooldown.",
+    "open": "B, 1, select the double-edged sword, press F8 and tap Left seven times.",
+    "check": "Healing shows 48 and the cooldown uses 5.75 s in English and 5,75 s in Portuguese.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp"
+    ],
+    "shot": "Collection",
+    "frame": 888
+  },
+  {
+    "id": "gallery-ammunition",
+    "title": "Ammunition and cases",
+    "pt": "Munição e estojos",
+    "purpose": "Match arrows, bolts and their containers to the appropriate weapons.",
+    "open": "B, 1, select the double-edged sword, press F8 and tap Left.",
+    "check": "The selector wraps to the bolt case, identifies the crossbow and shows the case size.",
+    "sources": [
+      "YardCollectionDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollection.cpp",
+      "YardCapture.cpp"
+    ],
+    "shot": "TestCollection",
+    "frame": 49
+  },
+  {
+    "id": "bestiary-clue",
+    "title": "Bestiary story and seal",
+    "pt": "Relato e selo do bestiário",
+    "purpose": "Read the clue earned for a creature and track the six collected stories.",
+    "open": "Back on foot with a story earned, press B, 4, then H if needed and browse with [ or ].",
+    "check": "The collected count increases and the earned seal and clue fit above the camera controls.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardHunt.cpp",
+      "YardCapture.cpp",
+      "ShowroomWalk.cpp"
+    ],
+    "shot": "TestShowroom",
+    "frame": 168
+  },
+  {
+    "id": "inventory-leave-confirm",
+    "title": "Confirm leaving the Yard",
+    "pt": "Confirmar saída do Pátio",
+    "purpose": "Give the player time to cancel a return to the city from the equipment menu.",
+    "open": "Press B → 1 and click City once. Press Esc or wait three seconds.",
+    "check": "The exit question fits beside Esc and the city label returns after cancellation or timeout.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "Yard.cpp",
+      "ShowroomWalk.cpp"
+    ],
+    "shot": "TestShowroom",
+    "frame": 48
+  },
+  {
+    "id": "inventory-view-reset",
+    "title": "Reset the fitting camera",
+    "pt": "Restaurar a câmera de prova",
+    "purpose": "Return the character to the original angle and scale from the fitting view.",
+    "open": "Press B → 1, select a piece and press R. Turn with A, zoom with W and hover over the camera hint.",
+    "check": "The reset caption replaces the camera help. Clicking it restores the full figure and leaves the item selected.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "Yard.cpp",
+      "ShowroomWalk.cpp"
+    ],
+    "shot": "TestShowroom",
+    "frame": 96
+  },
+  {
+    "id": "inventory-class-shortcut",
+    "title": "Class shortcut above the character",
+    "pt": "Atalho de classe acima do personagem",
+    "purpose": "Move directly from the equipment preview to the available fighting classes.",
+    "open": "Press B → 1 and hover over the class name above the character. Click the name to open Training.",
+    "check": "The class prompt and arrow fit beside Inspect and Gallery, and the active class remains marked in Training.",
+    "sources": [
+      "YardMenuDraw.cpp",
+      "YardMenu.cpp",
+      "YardTrees.cpp",
+      "ShowroomWalk.cpp"
+    ],
+    "shot": "TestShowroom",
+    "frame": 132
+  }
+]

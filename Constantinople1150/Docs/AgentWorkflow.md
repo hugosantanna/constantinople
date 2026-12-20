@@ -2,6 +2,8 @@
 
 Work on the Unreal project in [District](../District/Regia.uproject). Start with [the owner's rules](../../AGENTS.md), [the city milestone](../../PROJECT_SCOPE.md#current-phase-and-stopping-point) and [local contributor notes](../AGENTS.md). Chapter I has a [playable route](BellBelow.md) and a [case ledger](TheBlueKnot.md). Chronicle is a separate Three.js experiment.
 
+For UI work, [the interface guide](../Interface/README.md) covers screen IDs, alternative designs, native capture and the offline reviewer. Run `.\Develop.cmd Interface -Json` to check the catalogue without starting the engine. Use `.\Develop.cmd Interface` to review locally available captures. An [implementation book](../Interface/README.md#give-an-agent-the-implementation) can be scoped to a screen or an area.
+
 ## One writer per checkout
 
 Run these commands from the repository root. Choose your own short branch name and a new directory. If you are extending a feature still outside main, agree on its published starting commit with the other person.

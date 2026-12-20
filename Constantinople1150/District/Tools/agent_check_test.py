@@ -60,12 +60,13 @@ class AgentCheckTests(unittest.TestCase):
         self.assertIn("-NoProfile", row["command"])
         self.assertNotIn(PRIVATE, json.dumps(row))
 
-    def test_missing_required_script_and_absent_optional_atlas(self):
+    def test_missing_required_including_interface_and_receipt_suites(self):
         self.present.return_value = False
         self.exists.return_value = False
-        self.assertEqual(self.check("interface")["status"], "skipped")
+        self.assertEqual(self.check("interface")["status"], "missing")
+        self.assertEqual(self.check("interface-steps")["status"], "missing")
         self.assertEqual(self.check("street-text")["status"], "missing")
-        self.assertEqual(self.check("yard-receipts", "pwsh")["status"], "skipped")
+        self.assertEqual(self.check("yard-receipts", "pwsh")["status"], "missing")
         self.exists.return_value = True
         self.assertEqual(self.check("yard-receipts", "pwsh")["status"], "missing")
         self.process.assert_not_called()

@@ -1,0 +1,170 @@
+{
+  "title": "Constantinople 1150",
+  "project": "Regia",
+  "version": 1,
+  "families": [
+    {
+      "id": "city",
+      "title": "City & wayfinding",
+      "detail": "Follow the street, the local map and the people who live here."
+    },
+    {
+      "id": "story",
+      "title": "Chapter I",
+      "detail": "Trace the journey from the passenger register to the church."
+    },
+    {
+      "id": "options",
+      "title": "Pause & controls",
+      "detail": "Check settings, input hints and every safe way back."
+    },
+    {
+      "id": "armoury",
+      "title": "Inventory & gallery",
+      "detail": "Compare equipment, inspect pieces, trade and spend talent points."
+    },
+    {
+      "id": "combat",
+      "title": "Combat & study",
+      "detail": "Read attacks, resources and results. Tune the training encounter."
+    },
+    {
+      "id": "trade",
+      "title": "Street life & tools",
+      "detail": "Follow street exchanges, special views and inspection tools."
+    }
+  ],
+  "roles": {
+    "Ivory": "Primary text",
+    "Gold": "Quest and focus",
+    "Honey": "Warm highlight",
+    "Brass": "Ornament and separators",
+    "Ink": "Dark backing",
+    "Slate": "Panel surface",
+    "Mist": "Secondary text",
+    "Smoke": "Subdued detail",
+    "Edge": "Translucent rule",
+    "Light": "Strong highlight",
+    "Up": "Gain",
+    "Down": "Loss",
+    "Azure": "Arcane and ability",
+    "Rose": "Danger"
+  },
+  "principles": [
+    [
+      "Know the next action",
+      "Name the current goal, place and control. Keep the actor, sightline and prompt visible together."
+    ],
+    [
+      "Show the consequence",
+      "Separate inspecting from equipping, spending and committing. Always show the way back."
+    ],
+    [
+      "Keep the world readable",
+      "Give only one modal panel input. Hide inactive overlays and keep critical feedback inside the safe frame."
+    ],
+    [
+      "Review both languages",
+      "Check names, accents, wrapping and controller prompts in English and Brazilian Portuguese. Read the screenshot, then test the input."
+    ]
+  ],
+  "type": [
+    [
+      "Display",
+      "Cormorant Garamond",
+      "Place names and large headings"
+    ],
+    [
+      "Reading",
+      "Source Sans 3",
+      "Controls, numbers and paragraphs"
+    ],
+    [
+      "Fallback",
+      "Unreal system font",
+      "Use -SystemFont for a fallback rehearsal"
+    ]
+  ],
+  "coverage": [
+    "Shared roles style the native Canvas painter. Printed guides, world lighting, original heraldry and some scripted pigments have separate sources.",
+    "A scripted frame shows one instant in a real rehearsal. Movement, pointer capture, controller feel, sound and save safety need playtesting."
+  ],
+  "fixtures": {
+    "TestReturning": "The returning visitor carries a starter kit in memory. No player save is loaded.",
+    "TestArchive": "The test supplies a chapter checkpoint, recovery flags and a low-health fighter. It checks the displayed states and real controls. File recovery and normal encounter balance need separate tests.",
+    "TestShowroom": "A test pointer operates the painted menu. Two seals and the first guardian’s defeat are supplied in memory. The game handles the transition and scoreboard.",
+    "TestWarnings": "The game starts on the skiff, simulates read-only settings and supplies a crypt checkpoint. The warnings use real menu controls. No disk error is induced.",
+    "TestChapter": "The chapter exercise starts near the bakery verdict. Use TestCampaign to check continuity from the skiff.",
+    "TheBell": "A staged chapter replay supplies its opening checkpoint.",
+    "Fare": "The fitting room stages the completed collection. The hunt tests verify the reward.",
+    "Fitting": "The fitting room cycles through staged equipment and camera positions.",
+    "Knot": "A completed bakery decision supplies the Blue Knot reward.",
+    "Balance": "A completed bakery decision supplies the Balance reward."
+  },
+  "viewports": [
+    [
+      1600,
+      900
+    ],
+    [
+      1280,
+      720
+    ],
+    [
+      1440,
+      900
+    ],
+    [
+      2560,
+      1080
+    ],
+    [
+      900,
+      1050
+    ]
+  ],
+  "shots": {
+    "TestCampaign": 5400,
+    "Well": 150,
+    "Reading": 120,
+    "Map": 99,
+    "TestChapter": 3600,
+    "TheBell": 3600,
+    "TestInterface": 924,
+    "TestLoadout": 768,
+    "TestShowroom": 420,
+    "TestWarnings": 402,
+    "TestArchive": 1200,
+    "TestPause": 576,
+    "TestBench": 420,
+    "TestPad": 360,
+    "Landfall": 1140,
+    "TestArrival": 300,
+    "TestReturning": 300,
+    "TestCollection": 240,
+    "TestHunt": 666,
+    "Valley": 870,
+    "Collection": 1056,
+    "TestGalata": 180,
+    "TestKnot": 1190,
+    "TestVisit": 360,
+    "TestGear": 660,
+    "TestAI": 150,
+    "TestMenu": 600,
+    "Fitting": 300,
+    "Fare": 60,
+    "Arm": 150,
+    "Train": 150,
+    "Magic": 150,
+    "Talent": 150,
+    "Guard": 150,
+    "Bow": 150,
+    "Spell": 240,
+    "Study": 120,
+    "Result": 140,
+    "Duel": 515,
+    "Keeper": 240,
+    "Ferryman": 240,
+    "Lion": 150
+  }
+}

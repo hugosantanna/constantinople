@@ -1,0 +1,47 @@
+{
+  "id": "trial",
+  "title": "Ask about the blue thread and take a receipt to Leon",
+  "frames": 1176,
+  "keys": [
+    [8, "V", 1],
+    [16, "M", 1],
+    [22, "Zero", 1],
+    [32, "S", 70],
+    [33, "A", 70],
+    [105, "Left", 24],
+    [138, "E", 1],
+    [150, "One", 1],
+    [162, "One", 1],
+    [174, "Escape", 1],
+    [198, "M", 1],
+    [204, "Three", 1],
+    [216, "W", 58],
+    [278, "A", 41],
+    [322, "Left", 4],
+    [334, "E", 1],
+    [354, "One", 1],
+    [958, "F", 1],
+    [1044, "B", 1],
+    [1050, "Four", 1],
+    [1056, "Right", 1],
+    [1062, "Right", 1],
+    [1068, "Right", 1],
+    [1074, "Enter", 1],
+    [1080, "F", 1],
+    [1104, "I", 1],
+    [1116, "Escape", 1],
+    [1152, "B", 1]
+  ],
+  "checks": [
+    [134, "story.offer"],
+    [192, "story.witness"],
+    [348, "trade.seller"],
+    [948, "trade.loaf"],
+    [1032, "story.receipt"],
+    [1140, "combat.trial-guidance"]
+  ],
+  "screens": {
+    "knot-offer-marker": 134,
+    "combat-trial-guidance": 1140
+  }
+}

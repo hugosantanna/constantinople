@@ -36,6 +36,7 @@ class Suite:
 SUITES = (
     Suite("yard-evidence", "YardEvidenceTest.ps1", "Compare the native exercise catalogue with YardEvidence.ps1."),
     Suite("yard-receipts", "YardRunTest.ps1", "Review the launch and failure records in YardRun.ps1."),
+    Suite("district-inspection", "InterfaceWalkTest.ps1", "Check isolated routes, locales and image evidence."),
     Suite("runner", "agent_check_test.py", "Check the offline runner, command list and report format."),
     Suite("sync", "team_sync_test.py", "Check branch, worktree and shared path handling in team_sync.py."),
     Suite("layout-reader", "check_regia_layout.py", "Check the CodeView reader against the synthetic objects.",
@@ -52,6 +53,10 @@ SUITES = (
     Suite("hunt-balance", "yard_hunt_balance_test.py", "Check the creature roster and hunt report reader."),
     Suite("strikes", "yard_strikes_test.py", "Check contact frames, health changes and weapon cues."),
     Suite("interface", "atlas.py", "Review the screen definitions and atlas diagnostics.", ("check", "--json")),
+    Suite("interface-publishing", "atlas_test.py", "Check styles, screenshot receipts and review archives."),
+    Suite("interface-steps", "steps_test.py", "Check input timing, receipts and peer selection."),
+    Suite("interface-art", "artwork_test.py", "Check guide artwork and the development launcher inventory."),
+    Suite("interface-book", "sourcebook_test.py", "Check code links, source snapshots and export safety."),
 )
 
 
@@ -61,7 +66,7 @@ def shell() -> str | None:
 
 def check(suite: Suite, root: Path, powershell: str | None, timeout: int) -> dict:
     start = perf_counter()
-    script = ATLAS if suite.name == "interface" else TOOLS / suite.script
+    script = (ATLAS.parent if suite.name.startswith("interface") else TOOLS) / suite.script
     ps = script.suffix == ".ps1"
     prefix = [powershell or "pwsh", "-NoProfile", "-NonInteractive", "-File"] if ps else [
         "python", "-B", "-E", "-S", "-X", "utf8"]
@@ -74,10 +79,6 @@ def check(suite: Suite, root: Path, powershell: str | None, timeout: int) -> dic
     if ps and not powershell:
         return result("skipped", "PowerShell is optional. Install pwsh to run this suite.")
     if not (root / script).is_file():
-        if script == ATLAS and not (root / script).exists():
-            return result("skipped", "This checkout has no interface atlas.")
-        if suite.name == "yard-receipts" and not (root / TOOLS / "YardRun.ps1").exists():
-            return result("skipped", "This checkout has no Yard receipt helper.")
         return result("missing", f"Restore {script.as_posix()} from the matching checkout.")
 
     # Keep the public report independent of workstation paths, environment and
