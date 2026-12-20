@@ -286,6 +286,7 @@ void FDelve::Player(float Dt)
         {
             H.Yaw=FMath::FixedTurn(H.Yaw,float(V.Aim.Rotation().Yaw),Dt*(Drawing?510.f:284.f));
             A.Heading=H.Facing();
+            if(!Shot&&A.Kind!="cast")PoseTarget=V.Focus;
         }
         if(Shot&&A.Kind!="cast")H.Draw=Drawn?1.f:FMath::Clamp(A.Elapsed/A.Contact,0.f,1.f);
     }

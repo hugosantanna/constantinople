@@ -134,6 +134,38 @@ bool FDelve::Verify(FString& Report)
     V.Focus=2;StartCut(false);
     Expect(V.Combo==1&&D.Foes[0].Body.HP==D.Foes[0].Body.Stats.HP&&
         D.Foes[1].Body.HP<D.Foes[1].Body.Stats.HP,TEXT("single thrust on selected target"));
+    // Two stationary hounds fit one mace arc. Only a light's primary
+    // target receives damage. Move the cursor or stick at different
+    // points on either side of the steering cutoff with feet planted.
+    for(bool Stick:{false,true})for(int32 Case=0;Case<3;++Case)
+    {
+        Setup("mace");
+        D.Spawn("hound",145,-40,3);D.Spawn("hound",145,40,3);
+        auto PointAt=[&](int32 Which,bool Press)
+        {
+            FDelveInput AimAt;
+            if(Press)AimAt.Press="light";
+            AimAt.Pad=Stick;AimAt.Pointer=!Stick;AimAt.Plant=true;
+            AimAt.Cursor=D.Foes[Which].Body.Feet;
+            if(Stick)AimAt.Stick=(AimAt.Cursor-H.Feet).GetSafeNormal2D();
+            D.Listen(AimAt);D.Aim();D.Player(FixedStep);
+        };
+        PointAt(0,true);
+        Expect(H.Action.Kind=="light"&&D.PoseTarget==1,TEXT("planted mace starts on the chosen body"));
+        const float AtContact=H.Action.Contact;
+        const bool Early=Case==0,Fled=Case==2;
+        for(int32 I=0;I<90&&H.Action.Elapsed<AtContact*(Early?.1f:.88f);++I)PointAt(0,false);
+        if(Fled)D.Foes[0].Body.Feet.X+=260.;
+        PointAt(1,false);
+        Expect(V.Focus==2&&D.PoseTarget==(Early?2:1),TEXT("the wrist accepts only an early change of target"));
+        for(int32 I=0;I<90&&!H.Action.Fired;++I)PointAt(1,false);
+        const int32 HitIndex=Early||Fled?1:0;
+        Expect(D.PoseTarget==HitIndex+1&&V.Combo==1&&
+            D.Foes[HitIndex].Body.HP<D.Foes[HitIndex].Body.Stats.HP&&
+            D.Foes[1-HitIndex].Body.HP==D.Foes[1-HitIndex].Body.Stats.HP,
+            Early?TEXT("early correction lands on the second hound"):Fled?
+            TEXT("a departing target yields to one still inside the arc"):TEXT("a late aim change cannot steal contact"));
+    }
     Setup("longsword");
     D.Spawn("hound",-84,0,1);D.Spawn("sentinel",143,0,1);
     V.Focus=2;
@@ -850,6 +882,25 @@ bool FDelve::Verify(FString& Report)
     D.Hit(D.Foes[0],"cut",30,0,48,V.Aim);
     Expect(Events("break")==1&&Events("stagger")==0&&D.Foes[0].Body.Action.Kind=="stagger",
         TEXT("axe breaks a braced shield"));
+    // The weapon, distance and facing are real. The sentinel holds guard
+    // for the opening contact so the first blow lands on a full shield.
+    for(FName Tool:{FName("axe"),FName("mace")})
+    for(bool Brace:{false,true})
+    {
+        Setup(Tool);
+        D.Spawn("sentinel",132,0,2);
+        auto& Iron=D.Foes[0].Body;
+        Iron.Guarding=Brace;
+        if(!Brace)Iron.Poise=Iron.Stats.Poise-8;
+        V.Focus=1;StartCut(true);
+        const bool Split=Brace&&Tool=="axe";
+        const float Pause=Iron.Action.Duration;
+        const float NextLight=H.Action.Duration-H.Action.Contact+D.AttackTime(false,false)*.384f;
+        Expect(Events("break")==int32(Brace)&&Events("stagger")==int32(!Brace)&&
+            Iron.Action.Kind=="stagger"&&!Iron.Guarding&&Iron.HP>0,TEXT("a heavy hit on a braced or open sentinel"));
+        Expect(Split?Pause>=NextLight+.11f&&Pause<=.81f:FMath::IsNearlyEqual(Pause,.56f),
+            TEXT("only splitting a shield with the axe buys a longer opening"));
+    }
     Setup("froststaff");D.Spawn("hound",166,0,1);
     D.Hit(D.Foes[0],"shock",22,1,65,V.Aim);
     Expect(Events("stagger")==1&&Events("break")==0&&D.Foes[0].Body.Action.Kind=="stagger",

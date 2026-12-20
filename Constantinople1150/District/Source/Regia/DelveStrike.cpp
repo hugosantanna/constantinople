@@ -74,7 +74,10 @@ void FDelve::Contact()
         if(E.Body.HP<=0||!InArc(H.Feet,A.Heading,E.Body.Feet,E.Info.Radius,Reach,Half)||
             !DelveGround::Clear(V.Centre,H.Feet,E.Body.Feet,3))continue;
         const FVector D=E.Body.Feet-H.Feet;
-        Targets.Add(FCandidate{I,E.Info.Id==V.Focus?-1.:
+        // The cursor may already be setting up the next blow. Honour
+        // the body the wrist committed to only while it is still in
+        // reach and visible. The remaining bodies rank by position.
+        Targets.Add(FCandidate{I,E.Info.Id==PoseTarget?-1.:
             D.Size2D()+140.*(1.-FVector::DotProduct(D.GetSafeNormal2D(),A.Heading))});
     }
     Targets.Sort([](const FCandidate& L,const FCandidate& R){return L.Rank<R.Rank;});
@@ -411,8 +414,11 @@ void FDelve::Hit(FDelveFoe& E,FName Type,float Raw,float Pierce,float Force,cons
     else if(Broken&&!Dot)
     {
         F.Poise=0;E.Flinch=E.Info.Boss?2.15f:1.14f;
-        Action(F,"stagger",E.Info.Boss?.48f:.56f,0,F.Facing());
-        E.Info.Threat=NAME_None;E.Recovery=.74f;
+        // The axe opens a raised shield long enough to answer with a
+        // deliberate light cut. A back hit or ordinary stagger cannot.
+        const bool Split=Brace&&Source==EHit::Heavy&&H.Weapon()=="axe"&&!E.Info.Boss;
+        Action(F,"stagger",E.Info.Boss?.48f:Split?.80f:.56f,0,F.Facing());
+        E.Info.Threat=NAME_None;E.Recovery=Split?.97f:.74f;
         Pulse(Brace?"break":"stagger",Type,0,E.Info.Id,Point,0,Direction);
     }
 }
