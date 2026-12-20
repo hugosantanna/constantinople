@@ -61,6 +61,17 @@ Try **Firebrand** or the **Ember blade** on a target that will survive the first
 
 Report the package revision, weapon, mode, input device, view and one repeatable moment. A useful observation names what you tried, what happened and which cue you needed earlier. Separate readable feedback from changes to the actual damage.
 
+## Measured playtest
+
+The First Hill Windows development package at `cbc7c444ec56590de98769e7b4dcd4c4571e0507` includes the St George south wing, the second toll, the resident's three blows, ice and conducting water. This is a baseline for comparison. Later work on the quay, church entry points and enemy movement has its own checks.
+
+- The packaged **Check** passed 275 vault checks. One automated player completed all 33 weapon and encounter combinations. Median combat time was 15.20 s in Passage, 9.15 s in Solo and 10.87 s in Pack. The simulation excludes impact pauses and the walk to the bell. Different targeting or timing by a person can change the result.
+- In **TestVault**, frame 125 dealt 34 and 48 with one swing. Total damage rose from 112 to 194 and one enemy staggered. The player took the bell at 319 and won with six kills and two iron at 561. In **VaultPack** the first shatter came at 109. A second target took 18 from that blow. The **VaultSolo** recurve bow run ended at frame 283.
+- **TestVaultDoor** covered 18 checks from the loft to practice and back, including the pause menu, map and sleep. Both languages passed **TestPause** and the older First Hill case. The [interface journey](../Interface/README.md#share-a-bilingual-bell-vault-run) captured 27 stages per language at 1600 × 900.
+- Thirteen ground tests passed with rendering off. They covered HomeWalk, HomeDusk, AbbeyDescent, SouthRange, GardenWalk, VintageCycle, PressWalk, CryptWalk, CryptNight, GroveHours, WardWalk, CisternWalk and CisternReturn. **CheckDoors** passed separately in the editor with eleven entrances. The packaged door collision test was added later.
+
+The trials use fixed time, simulated input and automated decisions. Remaining playtest questions include physical mouse and pad responsiveness, readable threats at tight zoom and whether the reward justifies risking the second fight. Keep iron and profile changes temporary for this comparison.
+
 ## Contributor checks
 
 For a frame-by-frame review with the recorded audio, see [Reviewing a hit](BellVaultReview.md) and the [Regia combat review skill](../../.agents/skills/regia-combat-review/SKILL.md).
@@ -76,9 +87,12 @@ $group = 'Vault' + (Get-Date -Format yyyyMMddHHmmss)
 & $yard -Windows $windows -FirstHill -Group $group -Shot TestVaultDoor -LogicOnly
 & $yard -Windows $windows -FirstHill -Group $group -Shot TestVault -Samples 0_20_58_97_142_313_425_680
 .\Develop.cmd VaultBalance -Name $group
+.\Develop.cmd VaultBalance -Name $group -VaultDelay 4
+.\Develop.cmd VaultBalance -Name $group -VaultDelay 8 -Json
 ~~~
 
 - **Check** runs [native mechanics and equipment tests](../District/Source/Regia/DelveCheck.cpp). Compare two groups with VaultBalance -Name NEW -Before OLD. Finish times come from an automated player and only compare those scenarios.
+- **VaultDelay** selects a second or third run of all 33 fights. The controller's inputs arrive four or eight frames late at 30 Hz, about 133 or 267 ms. The same delay applies to aim, movement, defence and the choice at the bell. Damage taken counts blocked damage that still costs health and ignores subsequent healing. Times compare wins only. Damage includes every run. Compare at the same delay and replay the worst losses before retuning. This tests how forgiving the controls are in a fixed scenario. It gives no estimate of hardware latency or player skill. Older reports support zero delay only.
 - **TestVaultDoor** sends simulated keys through the live resident, combat and pause controllers. Repeat with -Night and -Portuguese in a fresh group. Use HomeWalk and HomeDusk for the full walking route. Physical mouse capture, gamepad hardware and subjective timing still need a person.
 - **TestVault** selects a loadout and checks the UI using simulated input. After the start, [the automated player](../District/Source/Regia/DelveWalk.cpp) attacks and chooses the bell. VaultSolo and VaultPack are separate runs. See [the interface journey](../Interface/journeys.json) for the review frames and [fixture notes](../Interface/system.json) for the supplied input.
 - [Player](../District/Source/Regia/DelvePlayer.cpp), [targeting](../District/Source/Regia/DelveMotion.cpp), [opponents](../District/Source/Regia/DelveEnemies.cpp) and [contact](../District/Source/Regia/DelveStrike.cpp) use one simulation at 120 Hz. The HUD, effects, audio and recorder consume the same events. Change the gameplay first, then check that the warning, animation, damage and sound agree.

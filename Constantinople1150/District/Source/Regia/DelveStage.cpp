@@ -344,9 +344,21 @@ void FDelve::Pose(APassers& Cast,float Dt)
         }
         for(const auto& E:Foes)
         {
+            const auto& F=E.Body;
+            const auto& Swing=F.Action;
+            const auto& J=Set.Joints[E.Info.Id-1];
+            if(F.HP>0&&F.Creature!="archer"&&Swing.Contact>0&&
+                (Swing.Kind=="light"||Swing.Kind=="heavy"))
+            {
+                JointRows.Appendf(TEXT("incoming %d %d %s %s %.4f %.4f %.4f %.1f %.1f %.1f %.1f"),
+                    JointFrame,E.Info.Id,*F.Creature.ToString(),*Swing.Kind.ToString(),
+                    Swing.Elapsed,Swing.Contact,Swing.Duration,HeroSize,E.Info.Radius,E.Info.Reach,E.Info.HalfAngle);
+                Point(F.Feet);Point(J.Handle);Point(J.Tip);
+                Point(H.Feet);Point(G.Arms->Socket(0,"chest"));Point(G.Arms->Socket(0,"eyes"));
+                JointRows+=TEXT("\n");
+            }
             const float Burn=E.Body.Effects.FindRef("burn");
             if((Burn<=0&&E.Info.Frozen<=0)||E.Body.HP<=0||V.Phase!=EDelvePhase::Fight)continue;
-            const auto& J=Set.Joints[E.Info.Id-1];
             JointRows.Appendf(TEXT("status %d %d %.4f %.4f"),JointFrame,E.Info.Id,E.Info.Frozen,Burn);
             Point(E.Body.Feet);Point(J.Chest);Point(J.Head);Point(J.Left);Point(J.Right);
             JointRows+=TEXT("\n");

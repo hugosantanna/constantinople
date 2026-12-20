@@ -579,15 +579,24 @@ bool FDelve::Verify(FString& Report)
     // Play the same simple policy with every kit. Record incomplete or
     // lost runs too. A policy's win rate is a balance diagnostic.
     int32 Runs=0,Won=0;
+    // Feed the same policy older information by holding its inputs in a
+    // FIFO. One sample is one 30 Hz frame, including impact pauses. This
+    // probes forgiveness, not the speed of the hardware or a human player.
+    for(int32 Delay:{0,4,8})
     for(auto Mode:{EDelveMode::Passage,EDelveMode::Pack,EDelveMode::Solo})
     for(auto Weapon:Weapons)
     {
         D.Reset(Mode,Weapon);D.Play(Go,1.f/30);
         bool Bounded=true;
+        TArray<FDelveInput,TInlineAllocator<8>> Pending;
+        Pending.SetNum(Delay);
+        float Loss=0;
         int32 Contacts=0,Last=0,Swings=0,Spells=0,Parries=0;
         for(int32 I=0;I<1350&&V.Phase!=EDelvePhase::Won&&V.Phase!=EDelvePhase::Fallen;++I)
         {
-            D.Play(D.Pilot(false),1.f/30);
+            auto Orders=D.Pilot(false);
+            if(Delay>0)Swap(Orders,Pending[I%Delay]);
+            D.Play(Orders,1.f/30);
             auto Safe=[&](const FYardFighter& Body,float Radius)
             {
                 const auto P=DelveGround::Constrain(V.Centre,Body.Feet,Radius);
@@ -603,14 +612,17 @@ bool FDelve::Verify(FString& Report)
                 Swings+=!P.Actor&&(P.Kind=="swing"||P.Kind=="shot");
                 Spells+=!P.Actor&&P.Kind=="cast";
                 Parries+=P.Kind=="parry";
+                if(P.Actor&&!P.Target&&(P.Kind=="hit"||P.Kind=="guard"))Loss+=P.Amount;
             }
         }
-        ++Runs;Won+=V.Phase==EDelvePhase::Won;
         const auto Id=Weapon.ToString();
         const auto Trial=FString::Printf(TEXT("mode=%d weapon=%s"),int32(Mode),*Id);
-        Expect(Bounded&&V.Damage>0&&Contacts&&Swings&&V.Kills+V.Alive==D.Foes.Num(),Trial);
-        Report+=FString::Printf(TEXT("vault run %s phase=%d hp=%.0f time=%.2f damage=%.0f hits=%d kills=%d chain=%d parries=%d attacks=%d casts=%d\n"),
-            *Trial,int32(V.Phase),H.HP,V.Elapsed,V.Damage,Contacts,V.Kills,V.BestCombo,Parries,Swings,Spells);
+        if(!Delay){++Runs;Won+=V.Phase==EDelvePhase::Won;}
+        Expect(Bounded&&V.Damage>0&&Contacts&&Swings&&V.Kills+V.Alive==D.Foes.Num(),
+            FString::Printf(TEXT("%s delay=%d"),*Trial,Delay));
+        Report+=FString::Printf(TEXT("vault %s %s phase=%d hp=%.0f time=%.2f damage=%.0f hits=%d kills=%d chain=%d parries=%d attacks=%d casts=%d frames=%d taken=%.0f\n"),
+            Delay?TEXT("delayed"):TEXT("run"),*Trial,int32(V.Phase),H.HP,V.Elapsed,V.Damage,
+            Contacts,V.Kills,V.BestCombo,Parries,Swings,Spells,Delay,Loss);
     }
     Report+=FString::Printf(TEXT("Bell Vault checks=%d pass=%d live=%d won=%d\n"),Count,int32(Pass),Runs,Won);
     return Pass;

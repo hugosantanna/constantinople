@@ -95,6 +95,22 @@ def timeline(lines, count):
     return states, events
 
 
+def participants(lines, states):
+    # Enemies keep their ids until the end of a trial, including shots
+    # or falls that can reach the mix after the owner leaves the fight.
+    result = {}
+    for line in lines:
+        if not line.startswith("participant "):
+            continue
+        _, frame, actor, name = line.split()
+        frame, actor = int(frame), int(actor)
+        require(0 <= frame < len(states) and states[frame]["phase"] == 1 and actor > 0
+                and actor not in result and re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_]{0,63}", name),
+                "Invalid participant in combat recording")
+        result[actor] = name.casefold()
+    return result
+
+
 def matches(row, focus):
     hits = [e for e in row if e["kind"] in DAMAGE]
     outgoing = [e for e in hits if e["actor"] == 0 and e["target"] > 0]
@@ -199,7 +215,7 @@ def inspect(runfile, focus="multi", occurrence=1, frame=None):
                     samples="_".join(map(str, selected)), missing=[f for f in selected if f not in images],
                     audio=mix, context=[dict(frame=f, **e) for f in range(mix["first"], mix["end"]) for e in events[f]],
                     voices=voices(folder, mix, count), verified_samples=bool(run["request"].get("samples")),
-                    joints=joints.analyse(lines, states, frame))
+                    joints=joints.analyse(lines, states, frame), participants=participants(lines, states))
     return evidence, images, audio
 
 
@@ -238,7 +254,8 @@ def page(result, images, audio):
         return ' class="hot"' if f == anchor else ""
 
     def fighter(i):
-        return "Resident" if i == 0 else f"Foe {i}"
+        creature = result["participants"].get(i, "foe")
+        return "Resident" if i == 0 else f"{esc(creature.capitalize())} {i}"
 
     center = next(row for row in result["frames"] if row["frame"] == anchor)
     note = ("Image hashes matched the capture receipt." if result["verified_samples"] and images
@@ -294,8 +311,10 @@ Target zero can indicate the resident or an untargeted action. Several contacts 
     else:
         yield """<p>These cues entered the recorded mix. The offset is measured from the selected frame.
 Clip lengths are original lengths. Interruptions and the end of the recording can shorten playback.</p>
+<p>The weapon profile can differ from the sound. For example, the hound uses axe damage with
+its own jaw, paw and tooth sounds. Older recordings identify enemies by number only.</p>
 <div><table><thead><tr><th>Frame</th><th>Offset</th><th>Source</th><th>Sound</th>
-<th>Weapon</th><th>Spell</th><th>Length</th></tr></thead><tbody>"""
+<th>Weapon profile</th><th>Spell</th><th>Length</th></tr></thead><tbody>"""
         for cue in track["starts"]:
             f = cue["frame"]
             yield (f'<tr{style(f)}><td>{f}</td><td>{(f-anchor)*1000/FPS:+.0f} ms</td>'

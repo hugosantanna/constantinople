@@ -55,7 +55,7 @@ SUITES = (
     Suite("chapter-balance", "chapter_balance_test.py", "Check encounter totals and their report format."),
     Suite("chapter-studies", "chapter_studies_test.py", "Check image evidence, labels and relative paths."),
     Suite("yard-balance", "yard_balance_test.py", "Check duel pairing totals and the balance reader."),
-    Suite("vault-balance", "vault_balance_test.py", "Check the 33 Bell Vault trials and combat time comparisons."),
+    Suite("vault-balance", "vault_balance_test.py", "Check the Bell Vault trials, input delays and combat time comparisons."),
     Suite("hill-stations", "check_hill_routes_test.py", "Keep the Vines Lane and Mese workstations independent."),
     Suite("hunt-balance", "yard_hunt_balance_test.py", "Check the creature roster and hunt report reader."),
     Suite("strikes", "yard_strikes_test.py", "Check contact frames, health changes and weapon cues."),

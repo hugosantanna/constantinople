@@ -16,6 +16,12 @@ The rendered film test writes local centimetres to the same checked result as th
 
 For an ice lock, check the first and last frozen frames and the change in position of the feet, chest, eyes and both hands. These are the actual joints used by the effects. A natural thaw and a heavy shatter should both release the pose. Check the next warning for a full wind-up. A burn should travel with a moving victim. Missing pose evidence, including in a headless run, cannot establish that a pose is still.
 
+### Check the attacker too
+
+Use `--focus incoming` for the hit and `--focus guard` for a guarded blow. In a newer rendered take each hostile melee action has its own path. Compare travel from the first visible pose against the remaining sector and the distance between the two fighters. At impact inspect both the plan view and actual frame. The canine or pole can pass over the footprint without touching the chest. The action can also be interrupted before a pose is drawn.
+
+The **Source** column uses the participants recorded when each fight starts. The weapon column describes a profile. For example the hound uses the axe profile for damage and its own jaw and tooth sounds. An old take without participant rows can only identify that source by number. Effects and sounds can continue after a foe falls.
+
 ## Visual study
 
 The linked [gameplay excerpt](https://x.com/Phavorism/status/2134289311159992364) shows [Meng To's Alderford](https://x.com/MengTo/status/2134258391199690925). Times are approximate within the 90-second clip. These are observations and experiments for our own chamber. No footage, models or runtime code from the reference are needed.

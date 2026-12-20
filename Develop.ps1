@@ -25,6 +25,7 @@ param(
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$FromTake,
     [string]$Windows,
     [ValidateSet('Passage','Solo','Pack')][string]$VaultMode='Passage',
+    [ValidateSet('0','4','8')][string]$VaultDelay='0',
     [switch]$FromHome,
     [ValidateSet('sword','axe','longsword','mace','staff','spear','bow','longbow','crossbow','emberblade','froststaff')]
     [string]$VaultWeapon='sword',
@@ -369,7 +370,10 @@ switch ($Action) {
         }
         $report=@{Balance='yard_balance.py'; HuntBalance='yard_hunt_balance.py'; VaultBalance='vault_balance.py'; Strikes='yard_strikes.py'}[$Action]
         $params=@("$district\Tools\$report")
-        if($Json -and $Action -eq 'VaultBalance'){$params+='--json'}
+        if($Action -eq 'VaultBalance'){
+            if($Json){$params+='--json'}
+            $params+="--delay=$VaultDelay"
+        }
         if ($Name) { $params+="--group=$Name" }
         if ($Before) { $params+="--before=$Before" }
         Invoke-RegiaPython $params

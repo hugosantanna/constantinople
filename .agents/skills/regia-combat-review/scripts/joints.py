@@ -53,6 +53,45 @@ def footwork(lines, states, anchor):
     return [rows[f] for f in range(first, last + 1)]
 
 
+def hostile(lines, states, anchor):
+    """Group incoming strokes by actor and action start. A cast or a parry may interrupt one."""
+    poses = {}
+    for line in lines:
+        if not line.startswith("incoming "):
+            continue
+        words = line.split()
+        if len(words) != 30:
+            raise ValueError("Incomplete incoming strike")
+        frame, actor = map(int, words[1:3])
+        creature, action = (x.casefold() for x in words[3:5])
+        values = list(map(float, words[5:]))
+        elapsed, contact, duration, radius, body, reach, angle, *xyz = values
+        if (not 0 <= frame < len(states) or actor <= 0 or (frame, actor) in poses or
+                not all(math.isfinite(x) for x in values) or min(radius, body) <= 0 or
+                reach < 0 or not 0 <= angle <= 180 or action not in ("light", "heavy") or
+                not 0 <= elapsed <= duration or not 0 < contact <= duration):
+            raise ValueError(f"Invalid or duplicate enemy pose at frame {frame}")
+        feet, root, tip, target, chest, eyes = (triple(xyz, i) for i in range(0, 18, 3))
+        clearance = nearest(target[:2], root[:2], tip[:2]) - radius
+        poses[frame, actor] = dict(frame=frame, actor=actor, creature=creature, action=action,
+            start=states[frame]["clock"] - elapsed, ms=round(1000 * (elapsed - contact), 1),
+            feet=feet, root=root, tip=tip, target=target, radius=radius, body=body, reach=reach,
+            angle=angle, distance=round(math.dist(target[:2], feet[:2]), 1),
+            outside=round(max(0., clearance), 1),
+            gap=round(min(nearest(p, root, tip) for p in (chest, eyes)), 1))
+    incoming = []
+    for (frame, actor), marked in sorted(poses.items()):
+        if frame != anchor:
+            continue
+        path = [row for (_, source), row in sorted(poses.items()) if source == actor and
+                row["creature"] == marked["creature"] and row["action"] == marked["action"] and
+                abs(row["start"] - marked["start"]) <= .002]
+        for row in path:
+            row["travel"] = round(math.dist(row["feet"][:2], path[0]["feet"][:2]), 1)
+        incoming.append(path)
+    return incoming
+
+
 def analyse(lines, states, anchor):
     # Do not infer a pose from an old take, NullRHI or an untracked attack.
     blade, marks = {}, {}
@@ -113,7 +152,10 @@ def analyse(lines, states, anchor):
             drift = max(drift, *(math.dist(triple(values, j), triple(sample, j)) for j in range(2, 17, 3)))
         if frame <= anchor + 12 and end >= anchor - 6:
             spans.append(dict(actor=actor, kind=kind, first=frame, last=end, drift=round(drift, 2)))
-    return dict(swing=swing, statuses=spans, stride=footwork(lines, states, anchor))
+    result = dict(swing=swing, statuses=spans, stride=footwork(lines, states, anchor))
+    if incoming := hostile(lines, states, anchor):
+        result["incoming"] = incoming
+    return result
 
 
 def project(swing, mark):
@@ -135,11 +177,12 @@ def project(swing, mark):
                 f'stroke="{color}" stroke-width="1.4"/>')
 
     yield '<svg width="400" viewBox="0 0 404 365" style="max-width:100%;height:auto" role="img" '
-    yield 'aria-label="Overhead path of a single melee stroke, with the selected blade in gold">'
+    yield 'aria-label="Overhead path of a single melee stroke, with the selected position in gold">'
     yield '<rect width="404" height="365" rx="9" fill="#0d1c20"/>'
-    yield disk(focus["feet"], 34, "#a6dcdf")
+    hostile_swing = "creature" in focus
+    yield disk(focus["feet"], focus.get("body", 34), "#ed8969" if hostile_swing else "#a6dcdf")
     if "target" in focus:
-        yield disk(focus["target"], focus["radius"], "#ed8969")
+        yield disk(focus["target"], focus["radius"], "#a6dcdf" if hostile_swing else "#ed8969")
     path = " ".join(xy(row["tip"]) for row in swing)
     yield f'<polyline points="{path}" fill="none" stroke="#74abae" stroke-width="1.8"/>'
     for row in swing:
@@ -150,7 +193,8 @@ def project(swing, mark):
     path = xy(focus["root"]) + " " + xy(focus["tip"])
     yield f'<polyline points="{path}" stroke="#ffca77" stroke-width="4" stroke-linecap="round" fill="none"/>'
     for key in ("left", "right"):
-        yield disk(focus[key], 5, "#fcf5de")
+        if key in focus:
+            yield disk(focus[key], 5, "#fcf5de")
     yield disk(focus["tip"], 6, "#ffca77")
     yield (f'<path d="M18 334v6h{scale*100:.2f}v-6" fill="none" stroke="#d0dada"/>'
            '<text x="18" y="326" fill="#d0dada" font-size="13">1 m</text></svg>')
@@ -179,6 +223,28 @@ def panel(data, anchor):
             yield (f'<tr{flag}><td>{row["frame"]}</td><td>{row["ms"]:+.1f}</td><td>{row["reach"]}</td>'
                    f'<td>{row["tip"][2]-row["feet"][2]:.1f}</td><td>{row["actor"] or "–"}</td>'
                    f'<td>{row.get("gap", "–")}</td></tr>')
+        yield "</tbody></table></div></details>"
+    for path in data.get("incoming", []):
+        sample = next(row for row in path if row["frame"] == anchor)
+        label = html.escape(sample["creature"].capitalize())
+        yield f'<h2>Incoming · {label} {sample["actor"]}</h2><aside>'
+        yield from project(path, anchor)
+        yield (f'<div style="flex:1;min-width:min(100%,290px)"><b>Frame {anchor} · '
+               f'{sample["ms"]:+.1f} ms from contact</b>'
+               f'<p>The attacker moved {sample["travel"]} cm from its first recorded pose. '
+               f'The feet are {sample["distance"]} cm apart. The weapon axis is '
+               f'{sample["outside"]} cm outside the resident’s footprint in plan view.</p>'
+               '<p>Gold follows the weapon or the line from eyes to canine. Rust marks the attacker. '
+               'Blue marks the resident. A gap to the eyes or chest may reflect a low blow, shield '
+               'or the edge of a sweep. Compare the damage event and the actual image.</p></div></aside>')
+        yield ('<details><summary>Follow the incoming stroke in centimetres</summary><div><table><thead><tr>'
+               '<th>Frame</th><th>Time (ms)</th><th>Travel</th><th>Feet apart</th><th>Sector</th>'
+               '<th>Outside footprint</th><th>Socket gap</th></tr></thead><tbody>')
+        for row in path:
+            flag = ' class="hot"' if row["frame"] == anchor else ""
+            yield (f'<tr{flag}><td>{row["frame"]}</td><td>{row["ms"]:+.1f}</td><td>{row["travel"]}</td>'
+                   f'<td>{row["distance"]}</td><td>{row["reach"]}</td><td>{row["outside"]}</td>'
+                   f'<td>{row["gap"]}</td></tr>')
         yield "</tbody></table></div></details>"
     stride = data["stride"]
     if stride:

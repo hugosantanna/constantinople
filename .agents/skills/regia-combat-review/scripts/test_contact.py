@@ -83,6 +83,29 @@ class Review(unittest.TestCase):
         self.assertIn("Elemental effects", page)
         self.assertIn("<svg", page)
 
+    def test_incoming_paths_are_separate(self):
+        states = [dict(clock=t) for t in (.1, .2, .3, 1.2)]
+        def swing(frame, actor, elapsed, feet, tip, kind="hound"):
+            return (f"incoming {frame} {actor} {kind} heavy {elapsed} .2 .6 34 39 152 17 "
+                    f"{feet} 0 0 {feet} 0 103 {tip} 0 103 0 0 0 0 0 103 0 0 166")
+        first = swing(0, 2, .1, 280, 120)
+        hit = swing(1, 2, .2, 139, 12)
+        # Simultaneous swing from the other side, then a separate attack.
+        other = swing(1, 4, .2, -290, -144, "ferryman")
+        data = contact.joints.analyse([first, hit, other, swing(3, 2, .2, 300, 123)], states, 1)
+        dog, pole = data["incoming"]
+        self.assertEqual([p["frame"] for p in dog], [0, 1])
+        self.assertEqual((dog[-1]["travel"], dog[-1]["ms"], dog[-1]["outside"]), (141, 0, 0))
+        self.assertEqual((pole[0]["gap"], pole[0]["outside"]), (144, 110))
+        page = "".join(contact.joints.panel(data, 1))
+        self.assertIn("Incoming · Hound 2", page)
+        self.assertIn("Incoming · Ferryman 4", page)
+        self.assertEqual(page.count("<svg"), 2)
+        for bad in ([first, first], [hit + " 9"], [hit.replace("139", "nan")],
+                    [hit.replace("17 ", "222 ")], [swing(4, 1, .2, 44, 0)]):
+            with self.assertRaises(ValueError):
+                contact.joints.analyse(bad, states, 1)
+
     def test_foot_plant_and_repeated_pose(self):
         states = [dict(action="dodge") for _ in range(5)]
         line = "stride {} 4 {} 18 182 {} 0 0 1 11 7 2 14 6 6 8 2 {} 4 3"
@@ -124,6 +147,20 @@ class Review(unittest.TestCase):
         self.assertIn("+33 ms", page)
         mix = {"first": 2, "end": 3}
         self.assertEqual(contact.voices(track.parent, mix, 3)["starts"], starts[-1:])
+
+    def test_participants_use_creatures_independently_of_the_weapon(self):
+        lines = ["participant 1 1 Hound", "participant 1 2 Ferryman"]
+        states = [dict(phase=0), dict(phase=1)]
+        self.assertEqual(contact.participants(lines, states), {1: "hound", 2: "ferryman"})
+        data, images, audio = self.read()
+        data["participants"] = contact.participants(lines, states)
+        data["voices"] = dict(sha256="a" * 64, starts=[
+            dict(actor=1, frame=1, kind="impact", weapon="axe", spell="none", samples=14720)])
+        page = "".join(contact.page(data, images, audio))
+        self.assertIn("Hound 1</td><td>impact</td><td>axe", page)
+        for invalid in ("1 1 other", "0 4 guard", "2 3 archer", "1 3 <img>", "1 0 hound"):
+            with self.assertRaisesRegex(ValueError, "participant"):
+                contact.participants(lines + ["participant " + invalid], states)
 
     def test_missing_or_bad_cue_list(self):
         self.assertIsNone(self.read()[0]["voices"])

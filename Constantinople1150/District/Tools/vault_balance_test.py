@@ -11,7 +11,47 @@ def example():
     return '\n'.join(lines + ['Bell Vault checks=101 pass=1 live=33 won=33', 'success=1'])
 
 
+def delayed():
+    *rows, total, finished = example().splitlines()
+    lines = []
+    for offset in (0, 4, 8):
+        for row in rows:
+            if offset:
+                row = row.replace('vault run', 'vault delayed')
+            lines.append(f'{row} frames={offset} taken={offset * 10}')
+    return '\n'.join(lines + [total, finished])
+
+
 class VaultBalance(unittest.TestCase):
+    def test_same_policy_at_three_delays(self):
+        for n in (0, 4, 8):
+            table = compare(parse(delayed(), n))
+            self.assertEqual(len(table), 33)
+            self.assertTrue(all(t['frames'] == n and t['taken'] == n * 10 for t in table))
+        with self.assertRaisesRegex(ValueError, 'same input delay'):
+            compare(parse(delayed(), 8), parse(delayed(), 4))
+        with self.assertRaisesRegex(ValueError, 'No complete trials'):
+            parse(example(), 4)
+
+    def test_delayed_losses_are_independent(self):
+        lines = delayed().splitlines()
+        lines[33] = lines[33].replace('phase=3 hp=105', 'phase=4 hp=0').replace('kills=6', 'kills=3')
+        result = '\n'.join(lines)
+        self.assertEqual(parse(result, 4)[KEYS[0]].outcome, 'fell')
+        self.assertEqual(parse(result, 8)[KEYS[0]].outcome, 'won')
+        self.assertEqual(parse(result)[KEYS[0]].outcome, 'won')
+
+    def test_reject_missing_or_inconsistent_delay_controls(self):
+        lines = delayed().splitlines()
+        for altered in (lines[:33] + lines[34:], lines[:33] + lines[-2:],
+                        lines[:66] + lines[-2:], lines[:34] + lines[33:]):
+            with self.assertRaises(ValueError):
+                parse('\n'.join(altered))
+        for old, new in [('frames=4', 'frames=6'), ('taken=80', 'taken=-5'),
+                         ('vault delayed', 'vault run'), (' frames=0 taken=0', '')]:
+            with self.subTest(change=new), self.assertRaises(ValueError):
+                parse(delayed().replace(old, new, 1))
+
     def test_includes_three_modes_and_all_weapons(self):
         rows = parse(example())
         self.assertEqual(len(rows), 33)

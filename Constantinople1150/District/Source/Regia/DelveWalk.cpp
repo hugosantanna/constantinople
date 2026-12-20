@@ -158,6 +158,11 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
     if(Frame==Enter+1)Note(V.Phase==EDelvePhase::Fight&&V.Elapsed>0,TEXT("live fight"));
     if(Old!=V.Phase)
         Report+=FString::Printf(TEXT("phase %d %d kills=%d iron=%d\n"),Frame,int32(V.Phase),V.Kills,V.Iron);
+    // The equipped item can describe a damage profile. The sound engine
+    // uses the creature itself for a bite, a footfall or a warning call.
+    if(Old!=V.Phase&&V.Phase==EDelvePhase::Fight)
+        for(const auto& E:Foes)if(E.Body.HP>0)
+            Report+=FString::Printf(TEXT("participant %d %d %s\n"),Frame,E.Info.Id,*E.Body.Creature.ToString());
     for(const auto& P:V.Pulses)if(P.Serial>Before)
         Report+=FString::Printf(TEXT("event %d %d %s %s %d %d %.1f\n"),Frame,P.Serial,*P.Kind.ToString(),
             *P.Type.ToString(),P.Actor,P.Target,P.Amount);
