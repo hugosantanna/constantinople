@@ -7,9 +7,32 @@ import argparse
 import ast
 from collections import Counter
 import json
-from math import hypot
+from math import dist, hypot
 from pathlib import Path
 import struct
+
+
+def bakery_stations(records, friends=None):
+    """Bind repeated costumes to their own counter, regardless of actor order."""
+    # Only the generated Vines Lane cast can reuse the Mese costumes. Match
+    # the actual XYZ in metres so a duplicate seller at either till still fails.
+    home = {friend['key']: friend['at'] for friend in friends or ()}
+    if friends is not None:
+        assert len(friends) == 3 and set(home) == {'BreadSeller', 'BreadBuyer', 'Kneader'}
+    stations, resident = {}, {}
+    for key, point, flags, inside in records:
+        assert inside > 0, (key, point, 'outside First Hill')
+        lookup = stations
+        if key in home and dist([v * .01 for v in point], home[key]) < .001:
+            assert flags == 0, (key, 'wrong home shift')
+            lookup = resident
+        assert key not in lookup, ('duplicate station', key, point)
+        lookup[key] = (*point[:2], flags & 1, inside)
+    assert resident.keys() == home.keys(), ('missing home station', home.keys() - resident.keys())
+    assert {'Kneader', 'OvenHand', 'BreadSeller', 'BreadBuyer'} <= stations.keys()
+    assert not stations['BreadSeller'][2]
+    assert hypot(stations['BreadSeller'][0] + 13755, stations['BreadSeller'][1] - 13297) < 5
+    return len(stations), len(resident)
 
 
 def main():
@@ -46,7 +69,7 @@ def main():
 
     tag, count = take('2i')
     assert tag == 115081 and count == world['population']
-    rows, voices, stations, roles = [], {}, {}, Counter()
+    rows, voices, stations, roles = [], {}, [], Counter()
     for i in range(count):
         costume, expression, flags, n, *_ = take('4i7f')
         voice, part = (flags >> 2) & 63, flags >> 8
@@ -61,17 +84,17 @@ def main():
             assert n == 1 and voice not in voices
             voices[voice] = (x, y, flags & 1, inside)
         if expression == 2:
-            key = people[costume]
-            assert key not in stations
-            stations[key] = (x, y, flags & 1, inside)
+            assert n == 1
+            stations.append((people[costume], points[0][:3], flags, inside))
 
     assert set(voices) == set(range(1, 13)) and min(row[3] for row in voices.values()) > 0
-    assert {'Kneader', 'OvenHand', 'BreadSeller', 'BreadBuyer'} <= stations.keys()
-    assert min(row[3] for row in stations.values()) > 0
-    assert voices[5][2] and voices[6][2] and not stations['BreadSeller'][2]
+    house = args.scene.parent / 'ManganaHome.json'
+    friends = json.loads(house.read_text('utf8'))['friends'] if args.hill and house.is_file() else None
+    mese, loft = bakery_stations(stations, friends)
+    print('workstations', mese, 'in the original district,', loft, 'at Vines Lane')
+    assert voices[5][2] and voices[6][2]
     assert hypot(voices[5][0] + 16920, voices[5][1] - 15195) < 240
     assert hypot(voices[6][0] + 16920, voices[6][1] - 15195) < 240
-    assert hypot(stations['BreadSeller'][0] + 13755, stations['BreadSeller'][1] - 13297) < 5
     homes, = take('i')
     for k in range(homes):
         index, seed, duty, marks, size = take('5i')

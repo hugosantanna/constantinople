@@ -8,7 +8,7 @@ import os,sys,json,hashlib,time
 from collections import defaultdict
 root=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 sys.path.insert(0,str(root/'Tools'))
-from surface_policy import addressing
+from surface_policy import addressing, check_architecture
 from glass_pigment import field_join,lettering,INK,TINT
 lib=u.EditorAssetLibrary
 level=u.get_editor_subsystem(u.LevelEditorSubsystem)
@@ -34,9 +34,7 @@ for name,digest in world.get('interiors',{}).items():
     assert not set(models).intersection(part['meshes']),name
     models.update(part['meshes'])
     rooms[name]=part
-for name,mesh in models.items():
-    bad=[mat for mat in mesh['materials'] if world['materials'][mat].get('person')]
-    assert not bad,(name,'uses skeletal-only materials on architecture',bad)
+check_architecture(models,world['materials'])
 memo=root/'Saved'/'MaterialCache.json'
 cache=json.loads(memo.read_text(encoding='utf8')) if memo.exists() else {}
 MESHES=os.environ.get('REGIA_REIMPORT_MESHES')=='1'

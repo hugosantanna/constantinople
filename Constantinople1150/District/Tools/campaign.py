@@ -154,8 +154,8 @@ def build():
     for k in ('Landmark_Hippodrome','Landmark_Carceres','Landmark_Sphendone','Landmark_Spina'):
         assert world['meshes']['FH_'+k]['collision']
     assert all(a[0] in world['meshes'] for a in world['actors'])
-    missing={m for rec in world['meshes'].values() for m in rec['materials']}-world['materials'].keys()
-    assert not missing,sorted(missing)
+    from surface_policy import check_architecture
+    check_architecture(world['meshes'],world['materials'])
     assert hashlib.sha256(path.read_bytes()).hexdigest()==stamp
     from campaign_guide import build as guide
     guide(world)

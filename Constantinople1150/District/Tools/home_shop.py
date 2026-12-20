@@ -120,7 +120,9 @@ def loaf_sign(p):
 
 
 def street_front(p,q):
-    canopy(p,-1.475,3.29,2.861,4.508,1.221,'MadderWool','Flax',.427)
+    # Use the architectural red weave. MadderWool carries the character
+    # shader and cannot be assigned to the static fittings mesh.
+    canopy(p,-1.475,3.29,2.861,4.508,1.221,'Mulberry','Flax',.427)
     t=table(p.sub(z=-.119),q.sub(z=-.119),-1.442,3.699,1.012,3.586,.621)
     cloth_edge(t,-.157,.312,.001,2.377,.588,.463)
     for i in range(7):
@@ -140,7 +142,7 @@ def street_front(p,q):
 def runner(p):
     # Woven diamonds and a double key border lead from the landing to the bed.
     p.slab('Indigo',0,0,.013,4.697,1.599,.014,c=.842)
-    p.slab('MadderWool',0,0,.016,4.432,1.337,.006,c=.84)
+    p.slab('Mulberry',0,0,.016,4.432,1.337,.006,c=.84)
     for s in (-1,1):
         for y in (.599,.73):
             p.slab('Flax',0,s*y,.018,4.556,.022,.004,c=.899)
@@ -149,7 +151,7 @@ def runner(p):
             p.rod('MilkCloth',(s*2.323,y,.01),(s*(2.411+.022*cos(j*13)),y,.006),.0054,n=5)
     for j in range(7):
         x=(j-3)*.62
-        for i,(m,r) in enumerate((('Flax',.304),('Indigo',.254),('DullGold',.139),('MadderWool',.088))):
+        for i,(m,r) in enumerate((('Flax',.304),('Indigo',.254),('DullGold',.139),('Mulberry',.088))):
             z=.018+.0014*i
             p.face(m,[(x-r,0,z),(x,-r*1.62,z),(x+r,0,z),(x,r*1.62,z)],c=.797)
 
