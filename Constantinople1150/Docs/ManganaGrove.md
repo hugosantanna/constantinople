@@ -115,3 +115,35 @@ python -B -X utf8 District/Tools/grove_locator.py --review $records --output "$g
 ```
 
 For a standalone map after the bake, run `python -B -X utf8 District/Tools/grove_locator.py`. It draws the walking survey and the wider city outline at separate scales. The two languages use the same route coordinates. The full guide copies the corresponding Unreal renders without retouching. Launchers, generated maps, logs, screenshots and Unreal assets stay outside version control.
+
+## Full-city development check · 19 December 2026
+
+The Windows package uses game code from `ab25189` with the integrated 587-input scene. All three starts open `/Game/OldCity/HagiaSophia`. The pier start does not exclude the rest of the city from the package. This is the full exploration map with a compact itinerary. The smaller campaign map is under discussion.
+
+| Packaged check | Observation |
+| --- | --- |
+| GroveLoop and GroveDusk | Each reached 100 stops. The walking pawn covered 909.90 m along the 916.79 m survey, with 3.15 cm maximum floor error. Both visit-and-return checks passed. |
+| CryptWalk and CryptNight | Each completed 20 stops and 119.31 m with 2.22 cm maximum floor error. The lower map appeared on the underground circuits and stayed off on both surface walks. |
+| Four walking tests | Zero recorded airborne time, crowd contact frames or portrait gaps. These counters check the selected routes and the actor footprints. They cannot rule out every possible overlap with clothing or a weapon. |
+| GroveHours | The dusk checkpoint recorded 16 shut doors and zero outdoor householders. The separate porch timing test checked that residents cleared the door swings. The night count reached 20 lane figures and six in the vaults. The doors reopened at dawn and all 16 residents returned. |
+| CityLife and GalataChain | The five square and court views counted four dialogue cues and four practice contacts. The eight harbour views exercised lifting, lowering, reversal and return. |
+| SkyCycle and SkyFilm | The 20-stop sky inspection and the 600-frame time-lapse passed. The game’s hand torch is visible in the dark part of the film. |
+
+With the game running at a fixed 24 Hz, the crowd trace found another submitted actor within 24 m at 713 of 762 daytime samples and 696 of 762 evening samples. The longest sampled gap by distance was approximately 12 s on each walk. The separate line-of-sight estimates were 644 and 634 samples with at least one unobstructed actor point in frame. Vegetation, lighting and fog still affect what the player can see. Reproduce with the corresponding export and the ground-only records.
+
+```powershell
+foreach ($route in 'GroveLoop','GroveDusk') {
+    python -B -X utf8 District/Tools/city_audit_life.py --trace "$records/$route/crowd.csv"
+}
+foreach ($route in 'Enclosure','Embassy','Chalke','Senate','GardenWalk','WellWalk','BreadTrade','ManganaWalk','ManganaDusk') {
+    ./District/Tools/PackagedTest.ps1 -Folder $game -Label Mangana -Route $route -GroundOnly -CheckCrowd -Fps 30
+}
+```
+
+All nine additional ground checks completed. The Bosporus route returned to the upper streets, and the separate palace walks covered the Senate, gate and courts. Aerial comparisons still show abrupt edges and bare ground beyond the detailed neighbourhood. The full-city study needs more distant scenery at those edges. No campaign progression or quest save was tested on this city branch.
+
+A separate real-time run used the shoulder camera and a 60 fps cap at 1920 × 1080. It completed the same 100 stops with zero contact frames, airborne time or portrait gaps. On a Core i5-12400F and RTX 5080 the measured interval averaged 59.99 fps. The 95th percentile was 16.72 ms, the slowest measured frame 21.74 ms. The run was silent and offscreen. It measures the existing city walk on this machine. The proposed campaign area has no separate performance result.
+
+```powershell
+./District/Tools/PackagedTest.ps1 -Folder $game -Label ManganaTiming -Route GroveLoop -LiveTiming -Cap -Shoulder -Mute -Width 1920 -Height 1080 -CheckCrowd
+```
