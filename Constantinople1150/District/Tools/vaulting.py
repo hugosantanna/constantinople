@@ -233,6 +233,10 @@ def high_lights():
         arc=[(side*x,SPRING+sqrt(max(0.,RADIUS**2-x*x)))
              for x in (RADIUS*cos(i*acos(11.1355/RADIUS)/36) for i in range(37))]
         p.profile('GoldVault',[(side*11.1355,23.459),(side*RADIUS,23.459)]+arc,-.912,.035)
+        # Wrap the edge of the gold skin onto the exposed brick return.
+        # Follow the same arch, seating the trim behind both facings.
+        edge=[(side*x,SPRING+sqrt(RADIUS**2-x*x)) for x in (11.1295,11.1675)]
+        p.profile('GoldVault',[(x,23.451) for x,h in edge]+edge[::-1],-.762,.326)
         p.box('PaleBrick',side*11.379,.235,23.311,.52,1.314,15.528)
         for j in range(4):p.box('Limestone',side*12.109,.549,25.911+j*3.309,2.272,.398,.249,.017)
     p.box('PaleBrick',0,0,38.666,29.551,1.322,1.784)
