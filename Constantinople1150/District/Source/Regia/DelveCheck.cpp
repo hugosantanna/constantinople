@@ -1006,8 +1006,14 @@ bool FDelve::Verify(FString& Report)
         D.Play(Riposte,1.f/30);
         D.Hurt(D.Foes[0],"crush",27,true);
         Riposte.Press="heavy";D.Play(Riposte,FixedStep);Riposte.Press=NAME_None;
+        Expect(V.Parry.Reply(H)==FDelveParry::EReply::Lower,TEXT("a guarded counter asks to lower the shield"));
+        auto Next=V.Parry;
+        Next.Source=3;
+        Expect(Next.Reply(H)==FDelveParry::EReply::None,TEXT("an incoming blow keeps the warning"));
         if(Remain)for(int32 I=0;I<11;++I)D.Play(Riposte,1.f/30);
         Riposte.Block=false;D.Play(Riposte,.125f);
+        Expect(V.Parry.Reply(H)==(Remain?FDelveParry::EReply::Strike:FDelveParry::EReply::None),
+            Remain?TEXT("unused counter becomes available on release"):TEXT("spent counter loses the prompt"));
         Expect(Events("parry")==1&&(Remain?H.Action.Kind=="idle":
             H.Action.Kind=="heavy"&&D.Counter&&H.CounterTime==0),
             Remain?TEXT("a counter expires while the guard stays up"):TEXT("guard release spends one buffered counter"));

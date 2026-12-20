@@ -182,7 +182,7 @@
     "pt": "O terceiro golpe",
     "purpose": "Distinguish a finishing strike and a stagger from a guard break.",
     "open": "Hold attack for a third cut as the sentinel and ferryman come into reach.",
-    "check": "The blade drops from above. Both targets have their own critical number. Only the one that loses balance should show the stagger cue.",
+    "check": "The blade drops from above. Both targets have gold damage numbers. Only the first critical in the sweep has stars. Check the stagger reaction on the foe that loses balance.",
     "sources": [
       "DelveMarks.cpp",
       "DelveFX.cpp",
@@ -219,7 +219,7 @@
     "pt": "O instante de aparar",
     "purpose": "Time the guard against an incoming arrow in a crowd.",
     "open": "Stay in the archer’s line after blocking the sentinel. Wait for Q or LT to appear beside the resident.",
-    "check": "The gold shield fills before the green key appears. The lower guard binding should agree. Try a timely press in a separate run, then attack while the green counter is available.",
+    "check": "The gold shield fills before the green key appears. The lower guard binding should agree. Parry in a separate run. Wait for Release before lowering guard. The green ring switches to a strike when you can answer.",
     "sources": [
       "DelveHUD.cpp",
       "DelveMarks.cpp",

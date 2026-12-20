@@ -25,6 +25,7 @@ struct FWorldMarks final : FPaint
     const FTint Blood=Pigment(0xd74636),Hurt=Pigment(0xff9e8c),Mint=Pigment(0x88f4ba);
     const FTint Dark=Pigment(0x060b10),Flare=Pigment(0xffcb55);
     TArray<FSlot,TInlineAllocator<32>> Taken;
+    float LastPlayerCrit=-1.f;
 
     FWorldMarks(AHUD& Owner,UCanvas& Canvas,const FDelveView& State,float K,bool Narrow):
         FPaint(Owner,Canvas,K,0,0),View(State),W(Canvas.SizeX/K),H(Canvas.SizeY/K),
@@ -159,8 +160,9 @@ struct FWorldMarks final : FPaint
         const auto& Cue=View.Parry;
         const auto& Hitter=View.Game->Fighters[0];
         const float Return=Hitter.CounterTime;
-        const bool Reply=Cue.Source<=0&&Return>0&&Hitter.HP>0&&!Hitter.Reload&&
-            (Hitter.Action.Kind=="idle"||Hitter.Guarding);
+        const auto Step=Cue.Reply(Hitter);
+        const bool Reply=Step!=FDelveParry::EReply::None;
+        const bool Lower=Step==FDelveParry::EReply::Lower;
         if(Cue.Source<=0&&!Reply)return;
         // The waiting mark closes without showing a key. The key only
         // appears during a valid parry. A raised shield needs no second tap.
@@ -169,9 +171,17 @@ struct FWorldMarks final : FPaint
         const float Progress=Reply?FMath::Clamp(Return/FDelveParry::Counter,0.f,1.f):
             Now?1.f:FMath::Clamp((FDelveParry::Lead-Cue.Arrival)/
             (FDelveParry::Lead-Cue.Window),0.f,1.f);
-        const float U=FMath::Clamp(X+(X>W-128.f?-72.f:72.f),32.f,W-32.f);
+        const bool Flip=X>W-166.f;
+        const float U=FMath::Clamp(X+(Flip?-72.f:72.f),32.f,W-32.f);
         const float V=FMath::Clamp(Y+20.f,Ceiling+25.f,Floor-25.f);
         Taken.Add(FSlot{U,V,30.f,26.f});
+        if(Lower)
+        {
+            const float Centre=U+(Flip?-46.f:46.f);
+            Taken.Add(FSlot{Centre,V,40.f,19.f});
+            Cut(Centre-40.f,V-14.f,80.f,28.f,Fade(Dark,.96f),Fade(Dark,.82f),6.f);
+            Mid(View.PT?TEXT("Solte"):TEXT("Release"),Centre+(Flip?-5.f:5.f),V,17,Mint,58.f);
+        }
         Disk(U,V,21.f,Dark,Fade(Dark,.84f));
         Arc(U,V,18.f,-90,-90+360*Progress,Tone,2.2f);
         // Keep the reward in the same place as the Q prompt and remove
@@ -179,7 +189,8 @@ struct FWorldMarks final : FPaint
         // the message strip even when a parry interrupts a strike.
         if(Reply)
         {
-            Mid(View.Pad?TEXT("RT"):View.PT?TEXT("Esq."):TEXT("LMB"),U,V,16,Mint,31.f);
+            if(Lower)Mid(View.Pad?TEXT("LT"):TEXT("Q"),U,V,18,Mint,27.f);
+            else Mid(View.Pad?TEXT("RT"):View.PT?TEXT("Esq."):TEXT("LMB"),U,V,16,Mint,31.f);
             return;
         }
         if(Now&&!Cue.Raised)
@@ -358,9 +369,20 @@ struct FWorldMarks final : FPaint
         }
 
         const bool Word=!Impact&&!Heal;
-        const float Peak=Beyond?22.f:Crit?41.f:Word?24.f:28.f;
+        // The first critical owns the flourish. Subsequent victims of the
+        // same sweep keep a gold value without a second pair of flares.
+        const bool Primary=Crit&&(Hero||LastPlayerCrit!=E.Time);
+        if(Crit&&!Hero)LastPlayerCrit=E.Time;
+        const float Peak=Beyond?22.f:Primary?41.f:Crit?33.f:Word?24.f:28.f;
         const float Wide=FMath::Min(176.f,Measure(Text,Peak));
-        FSlot Slot{X,Y-10.f,Wide*.5f+(Crit?17.f:10.f),Crit?28.f:Word?16.f:17.f,&E};
+        FSlot Slot{X,Y-10.f,Wide*.5f+(Primary?17.f:10.f),Primary?28.f:Crit?21.f:Word?16.f:17.f,&E};
+        if(LossTaken&&!Beyond)
+        {
+            // The shield cue uses the other shoulder. Put health loss
+            // beside the resident instead of over the incoming blade.
+            Slot.X+=(X>W-166.f?1.f:-1.f)*(43.f+Slot.HalfW);
+            Slot.Y=Y+15.f;
+        }
         if(Beyond)
         {
             Slot.X=FMath::Clamp(X,Slot.HalfW+13.f,W-Slot.HalfW-13.f);
@@ -374,7 +396,7 @@ struct FWorldMarks final : FPaint
             1.f-FMath::SmoothStep((Crit||Word)?.68f:.51f,1.f,Age);
         if(A<=0.f)return;
         const float Kick=1.f-FMath::SmoothStep(.025f,.22f,Age);
-        const float Size=Peak-(1.f-Kick)*(Crit?6.f:Word?2.f:Hero?1.f:3.f);
+        const float Size=Peak-(1.f-Kick)*(Primary?6.f:Word?2.f:Hero?1.f:3.f);
         const float U=Slot.X,V=Slot.At(Age,Ceiling);
         const float R=.5f*Wide+7.f;
         const FTint Shade=Fade(Dark,A*.96f);
@@ -404,7 +426,7 @@ struct FWorldMarks final : FPaint
                 Tri({U-5.f,V+T-1.f},{U,V+T+3.f},{U+5.f,V+T-1.f},Rim);
             }
         }
-        if(Crit)
+        if(Primary)
         {
             const FTint Spark=Fade(Hero?Hurt:Flare,A);
             for(float S:{-1.f,1.f})

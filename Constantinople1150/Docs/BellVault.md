@@ -52,7 +52,9 @@ The hound and ferryman move into their long attacks before contact. Their direct
 
 Face the attacker. The small gold shield beside you closes as an attack approaches. When the **Q** or **LT** symbol appears, press and hold guard through contact. The raised shield replaces the key. It takes a timed press to parry. An early guard can still reduce damage, at a cost in stamina. Arrows use their actual direction of flight. The Keeper’s floor attacks require movement or a dodge.
 
-After a parry, release guard and attack before the green strip under your weapon runs out. You have 0.96 seconds. The green light-attack prompt beside the resident counts down while you are free to answer. A heavy attack also earns the bonus. If an enemy has raised its own shield, step around it or break its guard before committing to a long wind-up.
+After a parry, **release Q or LT**. While the shield is up the green ring says **Release**. Lower it and the ring shows the light attack. Either a light or heavy strike earns the counter bonus. Start your strike before the green strip under your weapon runs out. You have 0.96 seconds. A fresh incoming attack takes priority beside the resident. If an enemy has raised its own shield, step around it or break its guard before committing to a long wind-up.
+
+Try this in **Pack** with the sword. Parry the first hound, release guard and press **right mouse** or **RB** as the others enter the sweep. Watch for one large gold number with stars and smaller gold numbers for the other critical hits. Each belongs to a different target. A red loss beside your shoulder shows damage that got through. A parry stops one attack and leaves you vulnerable to the next.
 
 Try one tap as the longsword hits. A landed melee attack remembers one follow-up through the remaining recovery. A later tap replaces it. A guard, stagger or roll can interrupt it. A miss keeps the ordinary 210 ms buffer. Holding the button still repeats attacks.
 

@@ -51,11 +51,21 @@ struct FDelveSight
 
 struct FDelveParry
 {
+    enum class EReply : uint8 { None, Lower, Strike };
     static constexpr float Lead=.375f,Counter=.96f;
     int32 Source=INDEX_NONE;
     float Arrival=0,Window=0;
     bool Raised=false;
     bool Open()const{return Source>0&&Arrival<=Window;}
+    EReply Reply(const FYardFighter& Hero)const
+    {
+        // A second warning still has priority. A buffered counter only
+        // starts after guard is released, including through hit pause.
+        if(Source>0||Hero.CounterTime<=0||Hero.HP<=0||Hero.Reload||Hero.Action.Kind!="idle")
+            return EReply::None;
+        if(Hero.Guarding)return EReply::Lower;
+        return EReply::Strike;
+    }
 };
 
 struct FDelveView

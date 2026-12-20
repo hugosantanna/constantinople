@@ -341,7 +341,7 @@ struct FDelvePanel final : FPaint
         const float Remaining=Preview?0.f:Hero.Cooldowns.FindRef(Id);
         const bool Waiting=Art&&Remaining>0.f,Short=Art&&!Preview&&Hero.Mana<Art->Cost;
         const float CX=X+.5f*Span;
-        if(Pad)DPad(*this,Slot,X+16,Y+15,Gold,20);
+        if(Pad)DPad(*this,Slot,X+17,Y+16,Gold,26);
         else Mid(FString::FromInt(Slot+1),X+15,Y+15,20,Gold,20);
         if(Art)
         {
@@ -418,8 +418,10 @@ struct FDelvePanel final : FPaint
         const bool Aiming=!V.Sights.IsEmpty();
         const bool Loose=Aiming&&Hero.Draw>=1.f;
         const bool Primed=Loose||ShatterReady();
-        const bool Parry=V.Parry.Open()&&!V.Parry.Raised;
-        const TCHAR* GuardName=Parry?T(TEXT("Parry"),TEXT("Aparar")):T(TEXT("Guard"),TEXT("Guarda"));
+        const bool Lower=V.Parry.Reply(Hero)==FDelveParry::EReply::Lower;
+        const bool Parry=Lower||(V.Parry.Open()&&!V.Parry.Raised);
+        const TCHAR* GuardName=Lower?T(TEXT("Release"),TEXT("Soltar")):
+            Parry?T(TEXT("Parry"),TEXT("Aparar")):T(TEXT("Guard"),TEXT("Guarda"));
         const FTint ParryColor=Pigment(0x88f4ba);
         const FTint Ice=Pigment(0x8eeeff);
         const bool Loading=Hero.Reload&&Hero.Action.Kind=="reload";
@@ -646,7 +648,7 @@ struct FDelvePanel final : FPaint
             Label(Action,X+30,At,20,I?Ivory:Mist,Span*.44f-42);
             Mid(Keys,X+Span*.59f,At,19,Pad?Mist:Gold,Span*.27f);
             if(I==8)
-                for(int32 J=0;J<3;++J)DPad(*this,J,X+Span*.85f+(J-1)*39,At,Pad?Gold:Mist,22);
+                for(int32 J=0;J<3;++J)DPad(*this,J,X+Span*.85f+(J-1)*39,At,Pad?Gold:Mist,28);
             else Mid(Controller,X+Span*.85f,At,19,Pad?Gold:Mist,Span*.235f);
         };
         Row(0,T(TEXT("ACTION"),TEXT("AÇÃO")),T(TEXT("KEYBOARD / MOUSE"),TEXT("TECLADO / MOUSE")),T(TEXT("GAMEPAD"),TEXT("CONTROLE")));
