@@ -117,6 +117,8 @@ def build():
     DEST.mkdir(parents=True,exist_ok=True)
     sw.surfaces.update(world['materials'])
     report=dict(area=AREA,outline=RIM,base=stamp,original=len(world['actors']))
+    from hill_finish import register as surfaces
+    report['pathSurfaces']=surfaces(world)
     report['remap']=instances(world)
     report['houseBlocks']=blockers(world)
     from campaign_streets import streets
