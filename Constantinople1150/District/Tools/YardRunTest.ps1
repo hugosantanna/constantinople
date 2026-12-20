@@ -37,9 +37,24 @@ function Start-Process {
         if($fixture.fault -eq 'incomplete'){$lines=@('complete=0')}
         if($fixture.fault -eq 'evaluation'){$lines=@('checks=293','success=0')}
         if($fixture.fault -eq 'ordered_evidence'){$lines=@('checks=293','success=1')}
+        $snapshots=@(0)
+        if($fixture.fault -ne 'interface_request'){
+            foreach($argument in $ArgumentList){
+                if($argument -match '^-YardSamples=(.+)$'){
+                    $lines+="UI samples v1 $($Matches[1])"
+                    $snapshots=$Matches[1].Split('_')
+                }
+                if($argument -match '^-RegiaStyle=(.+)$'){$lines+="UI style v1 $($Matches[1])"}
+            }
+        }
+        if($fixture.shot -eq 'TestInterface'){$lines+='PASS interface controls'}
+        if($fixture.shot -eq 'TestLoadout'){$lines+='PASS loadout controls'}
         $lines | Set-Content -LiteralPath "$out/result.txt" -Encoding UTF8
         if($ArgumentList -notcontains '-nullrhi'){
-            [IO.File]::WriteAllBytes("$out/$($fixture.shot)_00000.png",[byte[]]::new(2048))
+            foreach($index in $snapshots){
+                $image='{0}_{1:D5}.png' -f $fixture.shot,[int]$index
+                [IO.File]::WriteAllBytes("$out/$image",[byte[]]::new(2048))
+            }
         }
     }
     $code=if($fixture.fault -eq 'engine_exit'){17}else{0}
@@ -98,6 +113,21 @@ try{
     Assert-YardRun ($unmarked.target -eq 'packaged' -and $unmarked.renderer -eq 'offscreen' -and $unmarked.language -eq 'pt-BR') 'Target or language.'
     Assert-YardRun ($unmarked.request.night -and $unmarked.request.system_font -and $unmarked.request.mix -and $unmarked.evidence.images_checked -eq 1) 'Requested flags or images.'
     Assert-YardRun ($unmarked.build.stamp -eq 'missing' -and $null -eq $unmarked.build.git_commit) 'Attributed unmarked game.'
+    $theme='afdb75'*14+'646401'
+    $sparse=Invoke-YardFixture TestInterface @{Samples='12_36_912';Style=$theme}
+    Assert-YardRun ($sparse.request.style -eq $theme -and $sparse.request.samples -eq '12_36_912' -and
+        $sparse.request.frames -eq 924 -and $sparse.evidence.images_checked -eq 3) 'Sparse city proof.'
+    $armour=Invoke-YardFixture TestLoadout @{Samples='0'}
+    Assert-YardRun ($armour.request.frames -eq 768 -and $armour.evidence.images_checked -eq 1) 'One sample at zero.'
+    [void](Invoke-YardFixture Arm @{Samples='0'} 'interface_request')
+    [void](Invoke-YardFixture Arm @{Style=$theme} 'interface_request')
+    foreach($bad in @(@{Samples='2_1'},@{Samples='0_0'},@{Samples='3'},@{Samples='0';Step=1},
+                      @{Samples='x'},@{Style='ab'},@{Style=('f'*90)})){
+        $rejected=$false
+        try{& $runner -Windows $package -Shot Arm -Frames 3 -Group Invalid @bad}catch{$rejected=$true}
+        Assert-YardRun ($rejected -and !(Test-Path -LiteralPath "$district/Checks/Yard/Invalid")) 'Unsafe sample or style reached Unreal.'
+        $cases++
+    }
     $stamp=@{schema=1;git_commit=('a'*40);shipping_sha256=(Get-FileHash -LiteralPath $binary).Hash}
     $stamp | ConvertTo-Json | Set-Content -LiteralPath $stampPath -Encoding UTF8
     $direct=Invoke-YardFixture TestChapter @{LogicOnly=$true}

@@ -1,0 +1,27 @@
+{
+  "id": "regia",
+  "title": "Regia",
+  "subtitle": "Lampblack and gilded leaf",
+  "description": "The current shared palette uses pine-green shadows and warm gold. Keep this reference unchanged when opening a new design branch.",
+  "shape": {
+    "corners": 100,
+    "stroke": 100,
+    "flower": true
+  },
+  "palette": {
+    "Ivory": "fff4dd",
+    "Gold": "f2cd8e",
+    "Honey": "e6b064",
+    "Brass": "a98049",
+    "Ink": "091517",
+    "Slate": "172d30",
+    "Mist": "b9caca",
+    "Smoke": "899e9b",
+    "Edge": "927547",
+    "Light": "ffedbc",
+    "Up": "87e5b8",
+    "Down": "f59c83",
+    "Azure": "88ceff",
+    "Rose": "e67458"
+  }
+}

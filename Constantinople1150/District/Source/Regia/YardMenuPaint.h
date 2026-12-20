@@ -31,20 +31,24 @@ static inline FTint Pigment(uint32 Hex,float Alpha=1.f)
 static inline FTint Fade(FTint C,float Alpha){C.A*=Alpha;return C;}
 static inline FTint Mix(FTint A,FTint B,float T){return A*(1-T)+B*T;}
 
-inline const FTint Ivory=Pigment(0xfff4dd);
-inline const FTint Gold=Pigment(0xf2cd8e);
-inline const FTint Honey=Pigment(0xe6b064);
-inline const FTint Brass=Pigment(0xa98049);
-inline const FTint Ink=Pigment(0x091517);
-inline const FTint Slate=Pigment(0x172d30);
-inline const FTint Mist=Pigment(0xb9caca);
-inline const FTint Smoke=Pigment(0x899e9b);
-inline const FTint Edge=Pigment(0x927547,.6f);
-inline const FTint Light=Pigment(0xffedbc);
-inline const FTint Up=Pigment(0x87e5b8);
-inline const FTint Down=Pigment(0xf59c83);
-inline const FTint Azure=Pigment(0x88ceff);
-inline const FTint Rose=Pigment(0xe67458);
+// Native defaults. A complete, validated preview style may be applied at
+// startup. Local pigments and the pre-rendered guide retain their own colours.
+inline FTint Ivory=Pigment(0xfff4dd);
+inline FTint Gold=Pigment(0xf2cd8e);
+inline FTint Honey=Pigment(0xe6b064);
+inline FTint Brass=Pigment(0xa98049);
+inline FTint Ink=Pigment(0x091517);
+inline FTint Slate=Pigment(0x172d30);
+inline FTint Mist=Pigment(0xb9caca);
+inline FTint Smoke=Pigment(0x899e9b);
+inline FTint Edge=Pigment(0x927547,.6f);
+inline FTint Light=Pigment(0xffedbc);
+inline FTint Up=Pigment(0x87e5b8);
+inline FTint Down=Pigment(0xf59c83);
+inline FTint Azure=Pigment(0x88ceff);
+inline FTint Rose=Pigment(0xe67458);
+inline float CornerScale=1.f,StrokeScale=1.f;
+inline bool Ornament=true;
 
 struct FPaint
 {
@@ -143,7 +147,7 @@ struct FPaint
     }
     void Cut(float X,float Y,float W,float H,FTint A,FTint B,float R=7)
     {
-        R=FMath::Min(R,FMath::Min(W,H)*.5f);
+        R=FMath::Min(R*CornerScale,FMath::Min(W,H)*.5f);
         if(H<=0||W<=0)return;
         const auto C=Mix(A,B,R/H),D=Mix(A,B,1-R/H);
         Quad({X+R,Y},{X+W-R,Y},{X+W,Y+R},{X,Y+R},A,A,C,C);
@@ -152,6 +156,7 @@ struct FPaint
     }
     void Plate(float X,float Y,float W,float H,FTint Border,FTint Body,float Corner=7,float Stroke=1.2f)
     {
+        Stroke*=StrokeScale;
         Cut(X,Y,W,H,Border,Border,Corner);
         Cut(X+Stroke,Y+Stroke,W-2*Stroke,H-2*Stroke,Mix(Body,Slate,.25f),Body,FMath::Max(0.f,Corner-.55f*Stroke));
     }
@@ -200,6 +205,7 @@ struct FPaint
     void FlowerRule(float X,float Y,float W)
     {
         Rule(X,Y,W,Brass);
+        if(!Ornament)return;
         Diamond(X+W*.5f,Y,9,Ink);
         Star(X+W*.5f,Y,8,Gold);
         Diamond(X+W*.5f-14,Y,2,Brass);

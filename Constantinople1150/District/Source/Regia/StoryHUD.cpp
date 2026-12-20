@@ -2,6 +2,7 @@
 #include "StoryGuide.h"
 #include "ChapterRun.h"
 #include "DistrictMode.h"
+#include "Passers.h"
 #include "YardMenuArt.h"
 #include "CollisionQueryParams.h"
 #include "Engine/World.h"
@@ -160,10 +161,11 @@ struct FTracker final : FPaint
         Label(Caption,X+43+Tab,Y,19,Ivory,Width-54-Tab);
     }
 
-    bool ClearSpace(const ADistrictMode* Mode,float X,float Y)const
+    bool ClearSpace(const ADistrictMode* Mode,float X,float Y,bool Small=false)const
     {
         // Y is the tip. The distance label occupies the top of the pin.
-        if(X<58||X>W-58||Y<89||Y>H-(Chapter?227.f:197.f))return false;
+        const float Above=Small?48.f:90.f;
+        if(X<58||X>W-58||Y<Above||Y>H-(Chapter?227.f:197.f))return false;
         if(Chapter)
         {
             if(X<610&&Y<253)return false; // CryptHUD heading
@@ -171,7 +173,7 @@ struct FTracker final : FPaint
         }
         else
         {
-            if((X<510&&Y<CardBottom+90)||(X>W-385&&Y<383))return false;
+            if((X<510&&Y<CardBottom+Above)||(X>W-385&&Y<293+Above))return false;
             if(Mode&&Mode->Area>=0&&Mode->AreaTime<2.96f&&Mode->Nearby<0&&
                FMath::Abs(X-.5f*W)<515&&Y>H*.30f&&Y<H*.43f+83)return false;
             if(Mode&&(Mode->GlassNotice>0||Mode->HourNotice>0)&&Y<H*.094f+142)return false;
@@ -201,14 +203,22 @@ struct FTracker final : FPaint
         {
             const auto At=Hud.Project(Goal.Target);
             const float X=float(At.X)/Scale,Y=float(At.Y)/Scale;
-            if(At.Z>0.&&ClearSpace(Mode,X,Y))
+            const bool Small=Goal.Person&&!Chapter&&!ClearSpace(Mode,X,Y);
+            if(At.Z>0.&&ClearSpace(Mode,X,Y,Small))
             {
                 // An elevated symbol can clear the top of a wall even while the
                 // resident's face is hidden. Check both rays from the real lens.
-                const FCollisionQueryParams Query(SCENE_QUERY_STAT(StorySight),false,Pawn);
+                FCollisionQueryParams Query(SCENE_QUERY_STAT(StorySight),false,Pawn);
+                if(Goal.Person&&Mode&&Mode->Pedestrians.IsValid())Query.AddIgnoredActor(Mode->Pedestrians.Get());
                 if(!World->LineTraceTestByChannel(Eye,Goal.Target,ECC_Visibility,Query)&&
-                   (!Goal.Person||!World->LineTraceTestByChannel(Eye,Goal.Target-FVector(0,0,53.),ECC_Visibility,Query)))
+                   (!Goal.Person||!World->LineTraceTestByChannel(Eye,Goal.Target-FVector(0,0,33.),ECC_Visibility,Query)))
                 {
+                    if(Small)
+                    {
+                        Seal(*this,Goal,X,Y-23,41);
+                        Diamond(X,Y-3,3.f,Accent,1.3f);
+                        return;
+                    }
                     const float Width=FMath::Clamp(Measure(Range,18)+20,54.f,103.f);
                     const float Size=Goal.Available||Goal.Return?49.f:39.f;
                     const float LabelY=Y-Size-16;

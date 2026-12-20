@@ -999,7 +999,9 @@ bool APassers::StoryTarget(bool AtCounter,bool Evening,FVector& Above,bool& Pers
     }
     if(!Neighbours.IsValidIndex(Best))return false;
     const auto& Target=Neighbours[Best];
-    Above=Target.Location+FVector(0.,0.,192.*Target.Scale+15.);
+    // Keep the seal just above the crown in a close first-person view.
+    // Projecting a fixed extra half metre pushed it into the quest card.
+    Above=Target.Location+FVector(0.,0.,(Target.bSeated?149.:179.)*Target.Scale+6.);
     Person=Target.bVisible&&!(Evening&&Target.bDay);
     return !Above.ContainsNaN();
 }

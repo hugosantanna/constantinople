@@ -13,6 +13,8 @@
 #include "ArrivalVoyage.h"
 #include "ChapterRun.h"
 #include "CampaignProof.h"
+#include "InterfaceWalk.h"
+#include "LoadoutWalk.h"
 #include "PauseMenu.h"
 #include "UpperLykos.h"
 #include "ValleyHomes.h"
@@ -342,7 +344,8 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
     // local to this offscreen world, including the return to city controls.
     const bool ArrivalTake=FilmShot=="Landfall"||FilmShot=="TestArrival";
     const bool StoryTake=FilmShot=="TestChapter"||FilmShot=="TheBell"||FilmShot=="Valley";
-    const bool Visit=Campaign||StoryTake||ArrivalTake||FilmShot=="TestPause"||FilmShot=="TestCollection"||FilmShot=="TestVisit"||FilmShot=="TestBench"||FilmShot=="TestPad"||
+    const bool Visit=Campaign||StoryTake||ArrivalTake||FilmShot=="TestInterface"||FilmShot=="TestLoadout"||
+        FilmShot=="TestPause"||FilmShot=="TestCollection"||FilmShot=="TestVisit"||FilmShot=="TestBench"||FilmShot=="TestPad"||
         FilmShot=="TestGalata"||FilmShot=="TestHunt";
     if(FilmShot=="Collection"&&Yard)
     {
@@ -350,6 +353,8 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         Yard->Gallery->Record(*Yard,*PC,FilmFrame,FilmNotes);
     }
     else if(FilmShot=="TestPause"){} // Input is injected before the simulation gate.
+    else if(FilmShot=="TestInterface")InterfaceWalk::Rehearse(*this,*V,*PC);
+    else if(FilmShot=="TestLoadout")LoadoutWalk::Rehearse(*this,*V,*PC);
     else if(Campaign)RegiaCampaign::Rehearse(*this,*V,*PC);
     else if(StoryTake&&Chapter)Chapter->Rehearse(*this,*PC);
     else if(ArrivalTake)RecordArrival(V,PC);
@@ -720,7 +725,7 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         }
     }
     else YardFilm(FilmShot,FilmFrame,V,PC);
-    if(FilmFrame>=0&&FilmFrame%FilmStep==0&&!GUsingNullRHI)
+    if(FilmFrame>=0&&!GUsingNullRHI&&(FilmSamples.IsEmpty()?FilmFrame%FilmStep==0:FilmSamples.Contains(FilmFrame)))
     {
         const FString Path=FilmFolder/FString::Printf(TEXT("%s_%05d.png"),*Take,FilmFrame);
         FScreenshotRequest::RequestScreenshot(Path,false,false,false);

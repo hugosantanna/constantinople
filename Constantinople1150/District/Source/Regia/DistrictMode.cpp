@@ -4,6 +4,7 @@
 #include "Arrival.h"
 #include "ChapterRun.h"
 #include "CampaignProof.h"
+#include "InterfaceStyle.h"
 #include "StreetTalk.h"
 #include "StoryGuide.h"
 #include "StoryHUD.h"
@@ -130,6 +131,17 @@ void ADistrictMode::BeginPlay()
     bInspect=FParse::Value(FCommandLine::Get(),TEXT("RegiaTest="),Test);
     FString Take;
     bFilm=!bInspect&&FParse::Value(FCommandLine::Get(),TEXT("YardFilm="),Take);
+    // A style is local to this process. Never bake it into player preferences.
+    FString UIStyle;
+    if(FParse::Value(FCommandLine::Get(),TEXT("RegiaStyle="),UIStyle))
+    {
+        if(!RegiaInterface::ApplyStyle(UIStyle))
+        {
+            RequestEngineExit(TEXT("Invalid Regia interface style"));
+            return;
+        }
+        if(bFilm)FilmNotes+=TEXT("UI style v1 ")+UIStyle+TEXT("\n");
+    }
     bOpenYard=!bInspect&&FParse::Param(FCommandLine::Get(),TEXT("BronzeYard"));
     if(bFilm)
     {
@@ -144,6 +156,16 @@ void ADistrictMode::BeginPlay()
         FParse::Value(FCommandLine::Get(),TEXT("YardStep="),FilmStep);
         FilmLength=FilmShot=="TestCampaign"?RegiaCampaign::Frames:FMath::Clamp(FilmLength,1,3600);
         FilmStep=FMath::Clamp(FilmStep,1,3600);
+        FString Samples;
+        if(FParse::Value(FCommandLine::Get(),TEXT("YardSamples="),Samples))
+        {
+            if(!RegiaInterface::ReadSamples(Samples,FilmLength,FilmSamples))
+            {
+                RequestEngineExit(TEXT("Invalid Yard sample frames"));
+                return;
+            }
+            FilmNotes+=TEXT("UI samples v1 ")+Samples+TEXT("\n");
+        }
         FString Group;
         if(FParse::Value(FCommandLine::Get(),TEXT("YardGroup="),Group)&&!ValidTestName(Group))
         {
@@ -446,7 +468,7 @@ void ADistrictMode::Tick(float Dt)
         PC->SetInputMode(FInputModeGameOnly());
         Intro=Test==TEXT("AreaRun")?0.f:8.f;
         if(!bInspect&&!bFilm)ApplyPreferences(V);
-        const bool StoryTake=bFilm&&(FilmShot=="TestCampaign"||FilmShot=="TheBell"||FilmShot=="TestChapter"||FilmShot=="Valley"||FilmShot=="TestPause");
+        const bool StoryTake=bFilm&&(FilmShot=="TestCampaign"||FilmShot=="TheBell"||FilmShot=="TestChapter"||FilmShot=="Valley"||FilmShot=="TestPause"||FilmShot=="TestInterface");
         const bool PreviewChapter=!bInspect&&!bFilm&&FParse::Param(FCommandLine::Get(),TEXT("ChapterOne"));
         if(StoryTake)bPortuguese=FParse::Param(FCommandLine::Get(),TEXT("YardPT"));
         if(!bInspect&&(!bFilm||StoryTake||FilmShot=="Landfall"||FilmShot=="TestArrival"||FilmShot=="TestVisit"||FilmShot=="TestGalata"||FilmShot=="TestHunt"||
@@ -552,7 +574,7 @@ void ADistrictMode::Tick(float Dt)
         {
             const bool Handled=Chapter->Tick(*this,*V,*PC,Dt,FreeHands&&!bPhotograph);
             if(bFilm&&FilmShot=="TestCampaign")RegiaCampaign::FilmAudio(*this);
-            else if(bFilm&&FilmShot!="TestPause")Chapter->FilmAudio(*this);
+            else if(bFilm&&FilmShot!="TestPause"&&FilmShot!="TestInterface")Chapter->FilmAudio(*this);
             if(Handled)return;
         }
         if(Journal&&!Yard&&!bInBackground)

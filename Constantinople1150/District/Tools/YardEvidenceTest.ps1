@@ -226,4 +226,23 @@ Test-YardReport TestPause ($pause -replace 'mouse=105','mouse=125') 'Invalid pau
 Test-YardReport TestPause ($pause -replace 'paused=1','paused=0') 'Invalid pause sample'
 Test-YardReport TestPause ($pause -replace 'time=4.20','time=4.00')
 Test-YardReport TestPause ($pause -replace 'f=230 .+ time=7\.53','f=230 open=1 paused=1 row=0 mouse=105 time=7.54') 'Time advanced'
+$extendedPause=@(
+    $pause -notmatch '^complete='
+    'PASS 456 resume isolated pause review'
+    'PASS 471 revisit nave from the ledger'
+    'menu f=490 open=1 paused=1 row=0 page=2 trigger=0 mouse=100 time=11.67'
+    'PASS 492 read chapter controls on gamepad'
+    'PASS 518 leave nave at the same checkpoint'
+    'PASS 558 training exit defaults to cancel'
+    'menu f=560 open=1 paused=1 row=0 page=4 trigger=0 mouse=100 time=12.47'
+    'PASS 573 confirm training exit to the street'
+    'complete=1'
+)
+Test-YardReport TestPause $extendedPause
+Test-YardReport TestPause ($extendedPause -notmatch '^PASS 412 ') -LogicOnly -Portuguese
+Test-YardReport TestPause ($extendedPause -notmatch '^PASS 492 ') 'chapter controls'
+Test-YardReport TestPause ($extendedPause -notmatch '^PASS 558 ') 'training exit defaults'
+Test-YardReport TestPause ($extendedPause -notmatch '^PASS 573 ') 'confirm training exit'
+Test-YardReport TestPause ($extendedPause -replace 'f=490 open=1 paused=1 row=0 page=2','f=490 open=1 paused=1 row=0 page=1') 'f=490'
+Test-YardReport TestPause ($extendedPause -replace 'f=560 open=1 paused=1 row=0','f=560 open=1 paused=1 row=1') 'f=560'
 Write-Output "PASS $script:Cases synthetic Yard evidence tests"

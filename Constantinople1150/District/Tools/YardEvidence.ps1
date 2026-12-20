@@ -148,6 +148,17 @@ if($Shot -eq 'Check'){
 # Check the two raw camera observations independently of the game's
 # expected column. A 125% stick setting must not scale the mouse.
 if($Shot -eq 'TestPause'){
+    # A review declares its length even if an old executable missed the
+    # extra actions. Standalone reports carry the clock and action numbers.
+    $extendedPause=if($PSCmdlet.ParameterSetName -eq 'Review'){
+        $flags -contains '-YardFrames=576'
+    }else{
+        @($lines -match '^(menu f=|PASS )(45[6-9]|4[6-9]\d|5\d\d) ').Count -gt 0
+    }
+    if($extendedPause){
+        Assert-YardLine '^menu f=490 open=1 paused=1 row=0 page=2 trigger=0 mouse=100 time=\d+\.\d+$'
+        Assert-YardLine '^menu f=560 open=1 paused=1 row=0 page=4 trigger=0 mouse=100 time=\d+\.\d+$'
+    }
     $probes=@($lines -match '^mouse ')
     if($probes.Count -ne 2){Stop-YardReview 'Expected two mouse observations.'}
     for($i=0;$i -lt 2;$i++){
@@ -212,6 +223,7 @@ $expected=@(
     foreach($action in $actions){
         $frame=$action.Groups[1].Value
         $label=$action.Groups[2].Value
+        if($Shot -eq 'TestPause' -and [int]$frame -ge 456){continue}
         if($Shot -eq 'TestPause' -and $frame -eq '412' -and $LogicOnly){continue}
         if($Shot -eq 'TestKnot'){"PASS frame=$frame expected=$label stage=$label"}
         else{"PASS $frame $label"}
@@ -222,6 +234,13 @@ $expected=@(
     if($Shot -eq 'TestPause'){
         'PASS 450 default mouse moves the camera'
         'PASS pause controls'
+        if($extendedPause){
+            foreach($action in $actions){
+                if([int]$action.Groups[1].Value -ge 456){
+                    "PASS $($action.Groups[1].Value) $($action.Groups[2].Value)"
+                }
+            }
+        }
     }
     if($Shot -eq 'TestKnot'){
         if($Portuguese){'PASS equipped=Knot'}else{'PASS equipped=Balance'}

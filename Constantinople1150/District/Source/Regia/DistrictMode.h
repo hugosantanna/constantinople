@@ -137,6 +137,7 @@ public:
     bool RecordYard(AVisitor* V,APlayerController* PC,float Dt);
     FName FilmShot;
     int32 FilmFrame=-120,FilmLength=0,FilmStep=1;
+    TSet<int32> FilmSamples;
     FString FilmFolder,FilmNotes;
     bool bFilm=false,bOpenYard=false;
     virtual void BeginPlay() override;

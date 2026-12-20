@@ -143,4 +143,33 @@ void FRegiaPause::Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerControll
     Key(436,EKeys::B);
     Expect(444,!G&&!Open&&!Mode.GetWorld()->IsPaused(),TEXT("return from training to the street"));
     if(F==452&&!Notes.Contains(TEXT("FAILED")))Notes+=TEXT("PASS pause controls\n");
+
+    // The optional 576-frame take continues from the same isolated checkpoint.
+    // Keep the original 456-frame film and its two camera probes unchanged.
+    if(F<456||Mode.FilmLength!=576)return;
+    Expect(456,!G&&!Open&&!C.Active&&C.State.Step==2&&C.State.File.IsEmpty()&&J.File.IsEmpty(),
+        TEXT("resume isolated pause review"));
+    Key(457,EKeys::Tab);Key(464,EKeys::Enter);
+    Expect(471,C.Active&&C.Talk&&G&&!G->SaveEnabled,TEXT("revisit nave from the ledger"));
+    Key(472,EKeys::Gamepad_Special_Right);
+    Key(477,EKeys::Gamepad_DPad_Down);Key(481,EKeys::Gamepad_DPad_Down);
+    Key(485,EKeys::Gamepad_FaceButton_Bottom);
+    Expect(492,Open&&PausedWorld&&Mode.GetWorld()->IsPaused()&&View.Page==2&&View.Chapter&&View.Pad,
+        TEXT("read chapter controls on gamepad"));
+    Key(495,EKeys::Gamepad_FaceButton_Right);
+    Key(499,EKeys::Gamepad_DPad_Down);Key(503,EKeys::Gamepad_FaceButton_Bottom);
+    Key(507,EKeys::Gamepad_DPad_Right);Key(511,EKeys::Gamepad_FaceButton_Bottom);
+    Expect(518,!Open&&!G&&!C.Active&&C.State.Step==2&&!Mode.GetWorld()->IsPaused(),
+        TEXT("leave nave at the same checkpoint"));
+
+    // Compare the training warning with the chapter warning at frame 282.
+    Key(519,EKeys::B);Key(527,EKeys::F);
+    Key(535,EKeys::Escape);
+    Key(540,EKeys::Down);Key(544,EKeys::Down);Key(548,EKeys::Down);Key(552,EKeys::Enter);
+    Expect(558,G&&G->Page=="arena"&&!G->SaveEnabled&&Open&&PausedWorld&&Mode.GetWorld()->IsPaused()&&
+        View.CanLeave&&!View.Chapter&&!View.Pad&&View.Page==4&&View.Row==0,
+        TEXT("training exit defaults to cancel"));
+    Key(561,EKeys::Right);Key(565,EKeys::Enter);
+    Expect(573,!Open&&!G&&!C.Active&&!PC.bShowMouseCursor&&!Mode.GetWorld()->IsPaused(),
+        TEXT("confirm training exit to the street"));
 }

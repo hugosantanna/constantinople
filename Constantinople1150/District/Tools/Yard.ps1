@@ -6,11 +6,13 @@ param(
         'Arrival','Nave','Gold','Senate','Chalke','Dusk','Map','Market','Well','Bakery','Pottery','City','Journal','TestKnot',
         'Balance','Knot','Reading','TestBench','Study','Weaver','Triumph','Fitting','Headland','Court','TestGalata',
         'TestHunt','Ferryman','Sentinel','Gryphon','Basilisk','Archer','Hound','Fare','Keeper','Lion',
-        'Landfall','TestArrival','Collection','TestCollection','TheBell','TestChapter','Valley','TestPause','TestCampaign')]
+        'Landfall','TestArrival','Collection','TestCollection','TheBell','TestChapter','Valley','TestPause','TestCampaign','TestInterface','TestLoadout')]
     [string]$Shot='Check',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group=('Yard'+(Get-Date -Format 'yyyyMMddHHmmss')),
     [ValidateRange(1,5400)][int]$Frames=1,
     [ValidateRange(1,3600)][int]$Step=1,
+    [ValidatePattern('^[0-9]{1,4}(_[0-9]{1,4}){0,255}\z')][string]$Samples,
+    [ValidatePattern('^[a-fA-F0-9]{90}\z')][string]$Style,
     [ValidateRange(640,7680)][int]$Width=1920,
     [ValidateRange(360,4320)][int]$Height=1080,
     [string]$Engine='C:\Program Files\Epic Games\UE_5.9',
@@ -38,7 +40,9 @@ if($Shot -eq 'Collection'){$Frames=1056}
 if($Shot -eq 'TestCollection'){$Frames=240}
 if($Shot -in 'TheBell','TestChapter'){$Frames=3600}
 if($Shot -eq 'Valley'){$Frames=870}
-if($Shot -eq 'TestPause'){$Frames=456}
+if($Shot -eq 'TestPause' -and $Frames -ne 576){$Frames=456}
+if($Shot -eq 'TestInterface'){$Frames=924}
+if($Shot -eq 'TestLoadout'){$Frames=768}
 if($Shot -eq 'TestCampaign'){
     $Frames=5400
     if(!$PSBoundParameters.ContainsKey('Step')){$Step=120}
@@ -53,6 +57,24 @@ if($Shot -eq 'Fitting' -and $Frames -lt 150){$Frames=150}
 if($Shot -eq 'Headland' -and $Frames -lt 180){$Frames=180}
 if($Shot -eq 'Court' -and $Frames -lt 120){$Frames=120}
 if($Shot -eq 'Result' -and $Frames -lt 140){$Frames=140}
+if($Shot -in 'TestInterface','TestLoadout' -and $Clean){throw 'The interface checks need the visible HUD.'}
+if($Style){
+    $stroke=[Convert]::ToInt32($Style.Substring(86,2),16)
+    if([Convert]::ToInt32($Style.Substring(84,2),16) -gt 175 -or $stroke -lt 65 -or $stroke -gt 180 -or
+       $Style.Substring(88,2) -notin '00','01'){throw 'Invalid interface shape settings.'}
+}
+if($Samples){
+    if($Shot -eq 'Check' -or $LogicOnly -or $PSBoundParameters.ContainsKey('Step')){
+        throw 'Use -Samples alone for selected frames of a rendered take.'
+    }
+    $lastSample=-1
+    foreach($index in $Samples.Split('_')){
+        if([int]$index -le $lastSample -or [int]$index -ge $Frames){
+            throw "Choose increasing sample frames between 0 and $($Frames-1)."
+        }
+        $lastSample=[int]$index
+    }
+}
 . "$PSScriptRoot/Activity.ps1"
 . "$PSScriptRoot/YardRun.ps1"
 $root=Split-Path -Parent $PSScriptRoot
@@ -75,6 +97,8 @@ if($Clean){$flags+='-YardClean'}
 if($Portuguese){$flags+=@('-PT','-YardPT')}
 if($MeetAtWell){$flags+='-MeetAtWell'}
 if($SystemFont){$flags+='-YardSystemFont'}
+if($Style){$flags+="-RegiaStyle=$Style"}
+if($Samples){$flags+="-YardSamples=$Samples"}
 if($Windows){
     $cwd=(Resolve-Path -LiteralPath $Windows).Path
     if($ThroughLauncher){
@@ -110,6 +134,7 @@ $run=[ordered]@{
     language=if($Portuguese){'pt-BR'}else{'en'}
     request=[ordered]@{
         frames=$Frames;step=$Step;fps=30;width=$Width;height=$Height;view=$View
+        samples=$Samples;style=$Style
         night=[bool]$Night;clean=[bool]$Clean;mix=[bool]$Mix;system_font=[bool]$SystemFont
         logic_only=[bool]$LogicOnly;meet_at_well=[bool]$MeetAtWell
         arrival=$flags -contains '-Arrival';district_walk=$flags -contains '-DistrictWalk'
@@ -167,6 +192,8 @@ if($Shot -eq 'Check'){
         TestChapter='the bell below'
         TestPause='pause controls'
         TestCampaign='campaign continuity'
+        TestInterface='interface controls'
+        TestLoadout='loadout controls'
         TheBell='the bell below'
         Valley='valley cycle'
         Collection='turntable 44'
@@ -239,8 +266,16 @@ if($Shot -eq 'Check'){
             throw 'Missing arrival audio or incomplete sample clock.'
         }
     }
+    $failure='interface_request'
+    if($Samples -or $Style){
+        $accepted=Get-Content -LiteralPath "$dest/result.txt"
+        if($Style -and $accepted -cnotcontains "UI style v1 $Style"){throw 'The build did not apply the requested style.'}
+        if($Samples -and $accepted -cnotcontains "UI samples v1 $Samples"){throw 'The build did not accept sparse captures.'}
+    }
     $failure='frame'
-    for($i=0;!$LogicOnly -and $i -lt $Frames;$i+=$Step){
+    $wanted=if($Samples){$Samples.Split('_')}elseif(!$LogicOnly){for($i=0;$i -lt $Frames;$i+=$Step){$i}}
+    foreach($frame in $wanted){
+        $i=[int]$frame
         $image=Join-Path $dest ('{0}_{1:D5}.png' -f $Shot,$i)
         if(!(Test-Path -LiteralPath $image) -or (Get-Item -LiteralPath $image).Length -lt 2048){throw "Check $image"}
         $run.evidence.images_checked++

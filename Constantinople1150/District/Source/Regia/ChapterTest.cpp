@@ -1,6 +1,7 @@
 #include "ChapterRun.h"
 #include "ChapterMap.h"
 #include "DistrictMode.h"
+#include "StoryGuide.h"
 #include "YardJournal.h"
 #include "ChapelNave.h"
 #include "CryptHall.h"
@@ -20,6 +21,7 @@ void FChapterRun::Rehearse(ADistrictMode& Mode,APlayerController& PC)
     auto& Notes=Mode.FilmNotes;
     auto& J=*Mode.Journal;
     const bool Movie=Mode.FilmShot=="TheBell",Valley=Mode.FilmShot=="Valley";
+    const bool InspectBook=Mode.FilmShot=="TestChapter";
     const bool PT=Mode.bPortuguese;
     auto Expect=[&](bool OK,const TCHAR* Event)
     {
@@ -40,7 +42,17 @@ void FChapterRun::Rehearse(ADistrictMode& Mode,APlayerController& PC)
             J.Compose(PT);
         }
     }
-    At(3,EKeys::J);
+    if(InspectBook)
+    {
+        // The locked chapter routes the reader back to the same live journal.
+        At(0,EKeys::Tab);
+        if(F==3)Expect(Book.Open&&Book.Focus==2&&!J.Open&&State.Step==0,TEXT("prologue tracked before verdict"));
+        At(3,EKeys::Right);
+        if(F==5)Expect(Book.Open&&Book.Focus==0&&State.Step==0,TEXT("chapter awaits prologue"));
+        At(5,EKeys::E);
+        if(F==8)Expect(J.Open&&!Book.Open&&J.Stage==5&&!J.Confirm,TEXT("locked chapter opens bakery journal"));
+    }
+    else At(3,EKeys::J);
     if(PT)At(7,EKeys::Right);
     At(11,EKeys::Enter);
     if(F==15)Expect(J.Confirm&&J.Stage==5,TEXT("consider bakery verdict"));
@@ -51,7 +63,40 @@ void FChapterRun::Rehearse(ADistrictMode& Mode,APlayerController& PC)
     if(F==34)Expect(Book.Open&&Book.Focus==0,TEXT("main campaign tracked"));
     At(36,EKeys::Gamepad_DPad_Down);
     if(F==40)Expect(Book.Open&&Book.Focus==1,TEXT("optional page is separate"));
-    At(44,EKeys::Gamepad_DPad_Up);
+    if(InspectBook)
+    {
+        At(40,EKeys::T);
+        At(42,EKeys::Tab);
+        if(F==44)
+        {
+            const auto Goal=StoryGuide::Resolve(Mode);
+            Expect(!Book.Open&&!J.Open&&!Active&&State.Step==1&&State.TracksSide&&Goal.Side&&
+                !Goal.Spatial&&!Goal.Hint.IsEmpty(),TEXT("optional street objective before travel"));
+        }
+        At(44,EKeys::Tab);
+        if(F==46)Expect(Book.Open&&Book.Focus==1,TEXT("book reopens on tracked names"));
+        At(46,EKeys::Gamepad_DPad_Up);
+
+        // Both map edges pause the countdown. Twelve ticks preserve the
+        // even-frame flask cadence once combat resumes.
+        At(510,EKeys::M);
+        if(F==516)Expect(Mode.bMap&&Fighting&&!Under&&State.Step==2&&Nave&&Mode.Yard&&
+            Mode.Yard->Phase=="ready"&&Kills==0,TEXT("nave plan during defence countdown"));
+        At(521,EKeys::M);
+        if(F==526)Expect(!Mode.bMap&&Fighting&&State.Step==2&&Mode.Yard&&
+            Mode.Yard->Phase=="ready"&&Kills==0,TEXT("nave defence resumes"));
+
+        // Keep the eight scenes and single return used by the audio audit.
+        At(3390,EKeys::Tab);
+        if(F==3400)Expect(!Active&&Book.Open&&Book.Focus==0&&State.Step==8&&State.Choice==(PT?2:1),
+            TEXT("completed chapter in the campaign book"));
+        At(3420,EKeys::Right);
+        if(F==3430)Expect(Book.Open&&Book.Focus==1&&State.SideDone&&State.Rescued==7&&!State.TracksSide,
+            TEXT("all three names recorded"));
+        At(3450,EKeys::Enter);
+        if(F==3460)Expect(!Book.Open&&!J.Open&&!Active&&!Mode.Yard,TEXT("completed quest closes to the street"));
+    }
+    else At(44,EKeys::Gamepad_DPad_Up);
     const int32 Start=Movie?80:49;
     At(Start,EKeys::Enter);
     if(F==Start+5)
