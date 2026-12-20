@@ -54,8 +54,8 @@ def above(record,poly,line):
         from monastery_rooms import CELLS, RANGE, TABLE, HALL
         for f,(x0,y0,x1,y1) in ((CELLS,RANGE),(TABLE,HALL)):
             corners=[(x0,y0),(x1,y0),(x1,y1),(x0,y1)]
-            poly([point(*f.pt(x,y)) for x,y in corners],'#dfbe8c','#754d3c')
-        path([CELLS.pt(x,1.04)[:2] for x in (RANGE[0],RANGE[2])],'#c79065',1.7)
+            poly([point(*f.pt(x,y,0.)) for x,y in corners],'#dfbe8c','#754d3c')
+        path([CELLS.pt(x,1.04,0.)[:2] for x in (RANGE[0],RANGE[2])],'#c79065',1.7)
     path([*(p[1:] for p in LANE),(-34.,17.4),(-16.,19.4),(-16.,22.)],'#efe3b2',1.63)
 
 

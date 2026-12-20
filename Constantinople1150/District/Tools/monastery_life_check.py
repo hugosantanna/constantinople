@@ -99,7 +99,7 @@ def hand_gap(name, left, skin, local):
     if name == cast.VOICE:
         if not left:
             return None  # The reader's right hand gestures towards the table.
-        t = skin-[0.,.625,1.045]
+        t = skin-[0.,plan.LECTERN[0]-plan.READER[0],1.045]
         return np.maximum(abs(t[:,:,:2])-[.444,.245],t[:,:,2,None]).max(axis=2)
     assert name == cast.COOKING
     if not left:
