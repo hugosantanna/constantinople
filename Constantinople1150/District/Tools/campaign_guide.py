@@ -11,7 +11,8 @@ from campaign_area import north, RIM, arena
 from campaign_lanes import TITLES,PORT,DYES,CLOSE,COURTS,paths
 from campaign_plan import read,shoreline
 from campaign_walk import market_link,ward_walk
-from grove_site import BOUNDS,X,Y
+from grove_site import X,Y
+from campaign_garden import canopy,SPRING
 from grove_houses import HOMES
 import guide
 from guide import Canvas,GOLD,LIGHT,INK,IVORY,MUTED
@@ -104,7 +105,8 @@ def base(world,info,local=False):
         line(r,'#5d6b5d',3.29)
     for h in info['houses']:
         poly(h,'#a09275','#595d4f')
-    poly(box(*BOUNDS).exterior.coords,'#253f37')
+    poly(canopy(),'#253f37')
+    g.disk(*at(*SPRING),max(3.,3.6*scale),'#69bfc4','#f1d59c',1.13)
     for outer,points in sorted(info['patch'],key=lambda p:not p[0]):
         poly(points,path if outer else earth)
     for k,lines in paths().items():

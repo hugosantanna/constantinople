@@ -6,7 +6,7 @@ The full city and First Hill are two maps in one Unreal project. First Hill uses
 
 | Work | Proposed owner | Integration check |
 | --- | --- | --- |
-| Streets and monuments | Hugo | Keep streets connected to Mangana, replace the continuous grove wall with a garden edge, and retain the original monuments. |
+| Streets and monuments | Hugo | Keep streets connected to Mangana, keep the five garden approaches open, and retain the original monuments. |
 | Campaign | Mota | Keep story, quest order, encounters, menus and choices together. Identify any actors and entrances the city should reserve. |
 | Handoff | Both | Test arrival, well, bakery, practice and the return to the street. Commit changes to shared input, save or travel rules with a reproducible route. |
 
@@ -15,6 +15,14 @@ The full city and First Hill are two maps in one Unreal project. First Hill uses
 * Coordinates are metres from the axis of the dome of Hagia Sophia. Convert to centimetres once in Unreal. The boat uses `FArrivalVoyage::Landing()`, which returns `Shore(19.84, 41.54, ArrivalWater::Deck)` at Mota’s revision `871b11b`. The [Mangana walk](ManganaGrove.md) projects the same position onto the actual deck.
 * The burial lane reaches the crypt at `(224, -123, -12.42)`. Two flights descend 6.48 m. The sixteen households and night patrol use the city clock. A quest that places its own actors here must coordinate with these ambient actors.
 * The arrival and Blue Knot investigation already exercise the pier, well, bakery and training. First Hill limits this compatibility route to the bakery verdict, inventory and return to free exploration. The full map retains the Upper Lykos chapter. Save the two levels in separate directories.
+
+### The Mangana edge
+
+First Hill removes the old garden enclosure, including its invisible collision. Only the short stair returns retain rails. Five walks cross the old seam through fruit trees, the public fountain, a hillside lane, vines and the low road. These routes and local houses are interpretations. The [Mangana complex](https://zenodo.org/records/12574168) provides evidence for terraces, gardens and water. The burial ground and nocturnal events are fictional.
+
+Run `campaign.py`, then `campaign_integrity.py` and `campaign_check.py --step .24` in District/Tools. With the initial 318 infill lots, no new house touched the 35 intersecting landmark reservations. The test compares 33 existing components at their original positions. A reservation can still be a bare footprint. The surface named `CisternGarden` belongs by the sea road at Kimyahane. The Basilica Cistern is a different site, beneath the area of `BasilicaApron` near the Milion.
+
+The ground survey reached all 14 test points, including the five garden walks, from the Mese. The 0.24 m grid estimated 745,775 m² of connected surface. Treat it as a coverage estimate. In Unreal use `OrchardWalk`, `OrchardDusk` and `GardenViews` alongside `WardWalk` and `WardNight`.
 
 ### Integration baseline
 

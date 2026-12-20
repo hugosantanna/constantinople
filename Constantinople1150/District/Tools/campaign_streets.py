@@ -71,8 +71,8 @@ def streets(world):
     import campaign_lanes as lanes
     import campaign_blocks as blocks
     areas=lanes.precincts()
-    lanes.streets(areas)
     homes,info=blocks.build(world,areas)
+    lanes.streets(areas)
     sw.emit(sw.OUT/'Campaign'/'Courts.json',
             dict(plots=[h.record() for h in homes],ways=lanes.paths(),courts=lanes.COURTS,summary=info))
     print('New wards',info)

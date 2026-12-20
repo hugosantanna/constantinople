@@ -43,6 +43,10 @@ def instances(world):
             for name,rec in source.items()}
     for row,inside,deep in zip(world['actors'],centre,safe):
         key=row[0]
+        # The original burial terrace lives in the full city. In First Hill
+        # only the neighbouring stairways and short garden returns need rails.
+        if key in ('GroveGardenWall','GroveGardenWallBody'):
+            continue
         if key in BATCHES or key in SOLID:
             assert row[1:8]==[0,0,0,0,1,1,1],key
             if key not in remap:

@@ -10,8 +10,7 @@ GROUND = {'Slopes','Peninsula','Sykai','QuarterLanes','QuarterSteps'}
 SOLID = {'Landmark_Hippodrome','Landmark_Sphendone','Landmark_Carceres',
          'Landmark_Spina','Landmark_Eirene','ShoreStructures'}
 WATER = {'Propontis','GoldenHorn','SouthSea'}
-OPENINGS = {'StreetEnd', 'StreetEndCollision', 'Landing', 'LandingCollision',
-            'GroveGardenWall', 'GroveGardenWallBody'}
+OPENINGS = {'StreetEnd', 'StreetEndCollision', 'Landing', 'LandingCollision'}
 BATCHES = GROUND | WATER | OPENINGS | {'PebbleBed','TideStones'}
 
 def planes(rim=RIM):
@@ -96,7 +95,6 @@ EAST_EXIT = -222.+8.5*156./27.
 def open_bay(v,f,name):
     from mason import Frame
     from shore_plan import shore,HIGH,YAW
-    from grove_site import RIGHT, REAR, Z
     from lanes import streetFrame
     if name.startswith('StreetEnd'):
         base=streetFrame(None).sub(MARKET_X,MARKET_Y)
@@ -105,9 +103,7 @@ def open_bay(v,f,name):
         # Clear the end parapet without slicing the yard's paving.
         base=Frame(None,*shore(-30.7,QUAY_EXIT),HIGH,YAW+90.)
         return opening(v,f,base,2.54,.76,.76,.003,2.48)
-    # A lane at the back of the cemetery and a stair from the craft court.
-    v,f=opening(v,f,Frame(None,GARDEN_EXIT,REAR,Z),1.90,1.,1.,1.,3.)
-    return opening(v,f,Frame(None,RIGHT,EAST_EXIT,Z,-90.),2.09,1.,1.,1.,3.)
+    raise ValueError(name)
 
 def opening(v,f,base,half,near,far,bottom,top):
     """Subtract the same oriented volume from a visible wall and its proxy."""

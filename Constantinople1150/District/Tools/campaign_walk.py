@@ -89,11 +89,35 @@ def ward_views():
     lane('Herbs',345.,-113.,116.)
     lane('Close',240.,-21.,188.)
     lane('Lamps',225.,-37.,-91.,4.,True)
-    shot('BackGate',224.,-60.,-12.48,-90.,1.,True)
+    shot('GardenFrame',224.,-60.,-12.48,-90.,1.,True)
     shot('Tombs',224.,-96.,-12.42,-90.,2.,True)
     shot('Stair',284.42,EAST_EXIT,-12.42,0.,-14.)
     lane('Ascent',319.,EAST_EXIT,180.,19.,True)
     sw.inspection('WardViews',views)
+
+
+def orchard_checks():
+    from campaign_lanes import garden_lanes
+    from district_land import ground_z
+    for night in (False,True):
+        stops=[]
+        for label,(_,road) in zip(('Hillside','Orchard','LowRoad','Basin','Vines'),garden_lanes(),strict=True):
+            lane=list(reversed(road)) if night else road
+            for i,(x,y) in enumerate(lane):
+                a,b=lane[i+1] if i+1<len(lane) else lane[i-1]
+                stops.append(sw.stop(f'{label}{i}',x,y,float(ground_z(x,y)),0.,
+                                     degrees(atan2(b-y,a-x)),.47,i==0,night))
+        sw.inspection('OrchardDusk' if night else 'OrchardWalk',stops)
+    views=[]
+    for name,x,y,pitch,yaw,night in (
+        ('Climb',148.,-159.,-2.,-59.,False),
+        ('Figs',166.,-223.,-2.,-30.,False),
+        ('Seats',205.,-58.,-8.,-124.,False),
+        ('Vines',256.,-53.,5.,-155.,True),
+        ('LowRoad',291.,-133.,7.,-105.,False),
+        ('Crypt',224.,-65.,3.,-90.,True)):
+        views.append(sw.stop(name,x,y,float(ground_z(x,y)),pitch,yaw,1.92,True,night)+[74])
+    sw.inspection('GardenViews',views)
 
 
 def bookmarks():
@@ -109,6 +133,7 @@ def bookmarks():
 
 def build():
     bookmarks()
+    orchard_checks()
     route=ward_walk()
     walk('WardWalk',route)
     walk('WardNight',list(reversed(route)),True)

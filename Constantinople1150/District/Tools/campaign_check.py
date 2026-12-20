@@ -74,6 +74,8 @@ def measure(world,step):
     total,ids,stats,_=cv.connectedComponentsWithStats(free.astype('uint8'),connectivity=4)
     labels={'market':(-171.,129.),'arch':(-214.,210.),'track':(-209.,242.),
             'return':(-190.,654.),'pier':(460.98,-427.45),'grove':(224.,-146.),
+            'orchard':(166.,-223.),'hillside':(143.,-124.),'basin':(205.,-58.),
+            'vines':(256.,-53.),'lowRoad':(291.,-133.),
             'church':(0.,0.),'bakery':(-141.62,128.72),'well':(-173.,153.56)}
     points={}
     for name,pt in labels.items():

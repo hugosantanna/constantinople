@@ -1,8 +1,8 @@
 """New public ways. The only edits to existing walls are in campaign_mesh."""
 
 import stonework as sw
-from campaign_mesh import EAST_EXIT, GARDEN_EXIT, QUAY_EXIT
-from grove_site import Z, REAR, RIGHT
+from campaign_mesh import EAST_EXIT, QUAY_EXIT
+from grove_site import Z
 from mason import Frame
 from shore_plan import HIGH, YAW, shore
 
@@ -71,26 +71,6 @@ def quay():
     q.mesh.save()
 
 
-def wicket():
-    p,q=pair('CypressGate')
-    a,b=p.sub(GARDEN_EXIT,REAR,Z),q.sub(GARDEN_EXIT,REAR,Z)
-    for s in (-1,1):
-        pier(a.sub(1.844*s,-.21),b.sub(1.844*s,-.21),.71,2.67)
-        a.box('OldDoor',s*1.441,-.261,-.14,.206,.308,2.74,c=.756)
-        for z in (.34,1.44,2.097):
-            a.box('Iron',1.446*s,-.258,z,.233,.344,.081,.006,c=.63)
-    # Three heavy timbers shelter the lintel. Leave a clear head above the walk.
-    for z,key,w in ((2.544,'OldDoor',.772),(2.805,'Rubble',.84),(2.989,'Bedrock',1.08)):
-        a.box(key,0,-.208,z,4.611,w,.234,.011,c=.78,grain=1)
-    b.box('Collision',0,-.211,2.535,4.5,1.,.741)
-    a.slab('Shady',0,-.217,.014,3.34,1.53,.241,c=.78)
-    b.slab('Collision',0,-.217,.017,3.34,1.53,.241)
-    oil(*a.pt(-1.74,1.14,0.),0.)
-    b.box('Collision',-1.74,1.14,-.12,.29,.29,3.197)
-    p.mesh.save()
-    q.mesh.save()
-
-
 def dyes():
     """The upper threshold meets the original terrace at the east gate."""
     p,q=pair('DyerStair')
@@ -131,4 +111,3 @@ def dyes():
 def build():
     quay()
     dyes()
-    wicket()

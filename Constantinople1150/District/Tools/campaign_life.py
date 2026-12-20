@@ -173,7 +173,7 @@ class Streets:
                 y=-61.+j*3.61
                 x=225.+side*(4.6+1.19*self.rng.random())+.6*np.sin(j)
                 pt=Point(x,y)
-                if len(self.houses.query(pt.buffer(1.69),predicate='intersects')) or any(
+                if pt.distance(self.roads)<2.01 or len(self.houses.query(pt.buffer(1.69),predicate='intersects')) or any(
                         pt.distance(r)<1.56 for r in self.occupied):
                     continue
                 z=float(ground_z(x,y))
@@ -268,6 +268,8 @@ def build(world,homes,areas):
     street=Streets(world,homes,areas)
     street.squares()
     street.furnish()
+    from campaign_garden import build as garden
+    garden(world,homes,areas,street)
     street.traffic()
     street.arena()
     street.shell.mesh.save()

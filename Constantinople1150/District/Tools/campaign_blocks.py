@@ -1,7 +1,7 @@
 """Refit the skyline study around new lanes, with doors at actual grade.
 
 All plots are fictional. Keep the registered landmark plots, the orchard,
-the cemetery walls and existing quay homes free of new buildings.
+the crypt structures and existing quay homes free of new buildings.
 """
 from collections import Counter
 from dataclasses import dataclass
@@ -53,10 +53,14 @@ class Home:
                     door=self.frame().pt(self.w*DOORS[self.kind],self.d*3.52,.04))
 
 
-def clearances(world):
+def clearances(world,garden=False):
     from campaign import footprint
     # Two original groups of terrace buildings are baked into ShoreStructures.
-    occupied=[reservation(),box(92.,-120.,138.,102.),box(141.,-68.,166.,-38.),
+    from grove_site import BOUNDS,UPPER,LEFT,FRONT
+    grove=reservation() if not garden else shp.union_all([
+        box(*BOUNDS).buffer(1.83),box(99.,UPPER-10.,LEFT,UPPER+10.),
+        box(213.,-307.,240.,FRONT)])
+    occupied=[grove,box(92.,-120.,138.,102.),box(141.,-68.,166.,-38.),
               box(333.,10.,375.,44.),box(314.,96.,358.,132.),box(169.,67.,213.,101.),
               box(282.,EAST_EXIT-3.,315.,EAST_EXIT+3.)]
     occupied.extend(Polygon(v['polygon']).buffer(.5)
@@ -70,6 +74,9 @@ def clearances(world):
 
 
 def plan(world,areas,old):
+    from campaign_lanes import precincts,garden_lanes
+    expanded=areas
+    areas=precincts(False)
     occupied=clearances(world)
     streets=shp.union_all([*areas.values(),LineString(WALK).buffer(2.),
                            LineString(GARDEN).buffer(1.7)])
@@ -115,7 +122,7 @@ def plan(world,areas,old):
                 for u in (-5.91,5.91):
                     try_plot(key,x+u,y+side*(d/2+5.81),180. if side==1 else 0.)
                     try_plot(key,x+side*(w/2+5.93),y+u,side*90.)
-    for key,streets0 in paths().items():
+    for key,streets0 in paths(False).items():
         for width,line in streets0:
             for p,q in pairwise(line):
                 vec=np.subtract(q,p)
@@ -133,8 +140,37 @@ def plan(world,areas,old):
     for _,x,y,z,a,*_ in old:
         key=PORT if x>381 else DYES if x>297 else CLOSE
         try_plot(key,x,y,a,False)
+    # Preserve the accepted plots and all their doors. Build smaller groups
+    # up to each slope, with winding approaches left between their eaves.
+    from grove_trees import TREES
+    stands=[Point(x,y).buffer(2.3) for k,x,y,*_ in world['actors']
+            if k in (*TREES,'OrchardBark','FigBark','GroveBeacon') and
+            103<x<322 and -301<y<-32]
+    occupied=clearances(world,garden=True)
+    streets=shp.union_all(list(expanded.values()))
+    restricted=shp.union_all([streets.buffer(.52),occupied,*stands,
+                              Point(201.,-64.).buffer(4.76)])
+    shp.prepare(restricted)
+    for width,line in garden_lanes():
+        for p,q in pairwise(line):
+            vec=np.subtract(q,p)
+            run=np.linalg.norm(vec)
+            direction=vec/run
+            face=degrees(atan2(direction[1],direction[0]))
+            for sign in (-1.,1.):
+                normal=np.array((-direction[1],direction[0]))*sign
+                for t in np.arange(2.9,run,3.52):
+                    xx,yy=p+t*direction+normal*(width*.5+5.62)
+                    try_plot(CLOSE,xx,yy,face+(180. if sign>0 else 0.))
+    # Attached workshops on the lower bank, with their gables facing up
+    # the hill. Keep gaps for the east stair and the registered hospice.
+    for y in (-238.,-226.,-215.,-203.,-191.,-155.,-144.,-132.,-111.,-98.,-86.):
+        for x in (308.,315.,321.):
+            if try_plot(DYES,x,y+rng.uniform(-1.6,1.6),90.):
+                break
     for home in lots:
         assert not occupied.intersects(home.envelope)
+        assert not streets.intersects(home.envelope)
     return lots
 
 
@@ -202,7 +238,7 @@ def build(world,areas):
         if k.startswith('DistantTree'):
             return not len(used.query(Point(x,y),predicate='dwithin',distance=2.25))
         if k in ('GroveGrass','GroveFern','GroveRush','GroveBramble'):
-            return not garden.contains(Point(x,y))
+            return not garden.contains(Point(x,y)) and not len(used.query(Point(x,y),predicate='dwithin',distance=.19))
         return True
     world['actors']=[row for row in world['actors'] if keep(row)]
     for name in {a[0] for a in old}:

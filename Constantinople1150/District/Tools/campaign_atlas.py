@@ -10,7 +10,8 @@ from campaign_plan import path, read, north, shoreline
 from campaign_mesh import load, EAST_EXIT
 from campaign_lanes import PORT, DYES, CLOSE, TITLES, paths
 from campaign_walk import ward_walk
-from grove_site import BOUNDS, X, Y
+from grove_site import X, Y
+from campaign_garden import canopy, SPRING
 from grove_crypt import floor, FLOOR, _START, _END, _TREAD, _LOWER, _COUNT
 from shapely.geometry import box
 
@@ -54,7 +55,7 @@ def atlas():
     keyholes={tuple(a[1:3]) for a in scene['actors'] if a[0].startswith(('QuarterHome','QuarterHill'))}
     houses=[a['footprint'] for a in read('Quarters')['lots'] if tuple(a['pose'][:2]) in keyholes]
     grove=read('Grove')
-    trees=[(*north(x,y),2.41*size) for k,x,y,z,a,size,*_ in scene['actors'] if k.startswith(('GroveCypress','GroveOak'))]
+    trees=[(*north(x,y),2.41*size) for k,x,y,z,a,size,*_ in scene['actors'] if k.startswith(('GroveCypress','GroveOak','YardSetCypress','FigBark','OrchardBark'))]
     items=['<svg xmlns="http://www.w3.org/2000/svg" width="1690" height="1490" viewBox="0 0 1690 1490">',
            '<title>First Hill • The quay, the dyers and the crypt</title>',
            '<style>text{font-family:Segoe UI,Arial,sans-serif;fill:#f3ecd9;font-weight:500}.place{font-size:25px;font-weight:600;paint-order:stroke;stroke:#142733;stroke-width:7px;stroke-linejoin:round}.tag{font-size:20px;letter-spacing:2px;fill:#bbd0ce}.big{font-size:32px;font-weight:700}.caption{font-size:23px;fill:#d2dedb}</style>',
@@ -75,7 +76,9 @@ def atlas():
         shape(path([shore(*xy) for xy in box(a,b,c,d).exterior.coords]),'#838372','#516561')
     draw([(389.12,-486.62),(432.69,-364.53),(439.48,-324.29),(445.78,-288.73),
           (500.94,-139.83),(508.71,-68.21),(478.,45.74),(418.8,289.41)],'#a6a58b',3.87)
-    shape(path(box(*BOUNDS).exterior.coords),'#203b36','#a5a78b',1.04)
+    shape(path(canopy()),'#203b36')
+    x,y=north(*SPRING)
+    put(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="3.58" fill="#6cbbca" stroke="#f0cd9c" stroke-width=".65"/>')
     for x,y,r in trees:
         put(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="{r:.1f}" fill="#3d6046" stroke="#6b9061" stroke-width=".26"/>')
     for h in HOMES:
@@ -126,7 +129,7 @@ def atlas():
     label(224,-23,298,1032,TITLES[CLOSE][0],True,key=CLOSE)
     label(224,-123,272,637,'Crypt entrance',True)
     label(224,-98,267,732,'Burial vaults',True)
-    label(224,-66,282,841,'Back gate',True)
+    label(*SPRING,282,841,'Garden fountain',True)
     label(297,EAST_EXIT,881,606,'52 steps')
     label(347,-107,901,1064,'Drying yards')
     put('<text x="1463" y="826" font-size="23" class="tag" style="font-style:italic">BOSPORUS</text>')
