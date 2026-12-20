@@ -46,6 +46,19 @@ LACQUER = {
     'Market': ((.79,.36,.22),(.56,.65,.30),(.22,.55,.61)),
     'Mese': ((.22,.40,.65),(.68,.36,.32),(.55,.67,.59)),
 }
+# Weights for dressed ashlar, salvaged stone and levelling courses on the
+# street storey. A shop plinth can use a different batch than the house.
+LOWER = {
+    'Porters': ('Bond','Rake','Rake','Ashlar','Rake'),
+    'Dyers': ('Bond','Ashlar','Rake','Bond','Rake'),
+    'Cypress': ('Rake','Bond','Rake','Ashlar','Rake'),
+    'Market': ('Ashlar','Rake','Bond','Rake','Bond'),
+    'Mese': ('Ashlar','Bond','Ashlar','Rake','Ashlar'),
+}
+STONE_TINT = {
+    'Porters': (.90,.96,1.), 'Dyers': (.98,.925,.93),
+    'Cypress': (.78,.84,.75), 'Market': (1.,.97,.89), 'Mese': (.985,.972,.998),
+}
 PAN_COLOUR = {
     'RosePans': (.94,1.,1.), 'UmberPans': (.52,.79,.91),
     'MarlPans': (.92,1.,.83), 'RussetPans': (.69,.54,.55),
@@ -53,7 +66,7 @@ PAN_COLOUR = {
     'BurntTiles': (.52,.64,.87),
 }
 assert set(PANS)==PAN_COLOUR.keys()
-RECIPES = {**dict.fromkeys(craft.WASH,1024), 'Rake':1024, 'Bond':1024,
+RECIPES = {**dict.fromkeys(craft.WASH,1024), 'Rake':1024, 'Bond':1024, 'Ashlar':1024,
            'Kiln':2048, 'Shutters':1024, 'Door':1024, 'DoorPlain':1024,
            'Screen':1024, 'Valance':1024}
 
@@ -63,7 +76,7 @@ def register():
     recipes={}
     for key,n in RECIPES.items():
         flags={}
-        if key in craft.WASH or key in ('Rake','Bond','Kiln'):
+        if key in craft.WASH or key in ('Rake','Bond','Ashlar','Kiln'):
             flags['weathered']=True
         if key=='Valance':
             flags['both']=True
@@ -152,6 +165,19 @@ class Surface:
 
     def scale(self,ids,repeat,phase):
         self.uv[ids]=self.v['detail'][ids]/repeat+phase
+
+    def stringers(self,faces):
+        # The narrow vertical faces of the storey beam and eaves wrap a
+        # whole house. Orient their timber with the span, as on the sills.
+        # Keep the undersides and vertical jambs on the original mapping.
+        size=np.ptp(self.p[self.f[faces,:3]],axis=1)
+        strip=(size[:,:2].max(1)>7.)&(size[:,2]>.12)&(size[:,2]<.23)
+        if strip.any():
+            ids=np.unique(self.f[faces[strip],:3])
+            along,down=self.v['detail'][ids].T
+            self.uv[ids,0]=-down/.48+self.salt
+            self.uv[ids,1]=along/1.81+self.salt
+            self.modified['Stringer']+=int(strip.sum())
 
     def plaster(self,faces):
         # A painted course belongs near a wall head. Keep it off the
@@ -278,11 +304,13 @@ class Surface:
                     span=np.ptp(self.p[self.f[faces,:3]],axis=1)
                     faces=faces[(span.max(1)>2.45)&(span[:,2]>.31)]
                 if len(faces):
-                    k='Bond' if old=='Blocks' or self.seed%3==0 else 'Rake'
-                    ids=self.set(faces,k)
+                    k=LOWER[self.ward][(self.seed//29)%5]
+                    ids=self.set(faces,k,STONE_TINT[self.ward])
                     self.scale(ids,(3.15,3.15),(self.salt,.12+self.salt*.69))
             elif self.generic and (old in ('Dark','Char','OldDoor','Wood','Cedar','Shutter')
                                    or old.endswith('Timber')):
+                if old=='Wood' or old.endswith('Timber'):
+                    self.stringers(faces)
                 self.panels(faces,old)
             elif self.name in SHUTTER and old.endswith('Timber'):
                 ids=self.set(faces,'Shutters',(.67,.82,.74))

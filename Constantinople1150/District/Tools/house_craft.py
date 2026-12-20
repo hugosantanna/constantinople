@@ -150,13 +150,15 @@ def masonry(key,n):
     """Hand bedded limestone courses with sunken lime and brick levelling."""
     rng = np.random.default_rng(seedfor('FH foundations '+key))
     x,y,g = _field(rng,n)
-    spec = FINISHES['mangana']._replace(wall='course' if key=='Bond' else 'spolia')
+    pattern = {'Bond':'course','Rake':'spolia','Ashlar':'ashlar'}[key]
+    spec = FINISHES['mangana']._replace(wall=pattern)
     cloud = .76*g(5)+.43*g(13)+.31*g(34)
     chips = .66*g(76)+.59*g(142)+.46*g(278)
     powder = .67*g(360)+.58*g(729)
-    shift = .0032*g(12)+.0012*g(41)+.0016*chips+.00072*powder
-    wx = x+shift+.0014*g(21)
-    wy = y+.0021*g(8)+.0015*g(33)-.0012*chips+.00061*powder
+    movement = {'Bond':.68,'Rake':.87,'Ashlar':.44}[key]
+    shift = .0032*g(12)+.0012*g(41)+.0013*chips+.00052*powder
+    wx = x+movement*(shift+.0014*g(21))
+    wy = y+movement*(.0021*g(8)+.0015*g(33)-.0012*chips+.00061*powder)
     rock, relief, bed = _masonry(rng,wx,wy,g,spec)
     # Keep a readable distinction between the set stone, fired brick
     # inserts and the pale, deeply raked mortar bed.
@@ -171,8 +173,33 @@ def masonry(key,n):
     deep = 4*bed*(1.-bed)
     tone = shade(tone,detail-19.*deep-12.*bed)
     h = .0018*cloud+.00068*chips+.00053*powder+.00075*grain-.002*cut+relief*1.62
-    return finish(tone,h,.74+.081*bed+.063*chips+.062*powder,
-                  26.*bed+46.*deep+18.*cut,(3.15,3.15))
+    rough = .74+.081*bed+.063*chips+.062*powder
+    cavity = 26.*bed+46.*deep+18.*cut
+    if key=='Ashlar':
+        # Fine diagonal tooling survives in patches on the dressed stones.
+        # Lime putty fills some joints and spreads beyond their margins.
+        drag = 108.*x+153.*y+.35*g(9)+.085*g(87)
+        comb = fade((.21-abs(fract(drag)-.5))*5.)
+        comb *= fade(.83*g(24)+.37*grain-.14)*(1.-bed)
+        shell = fade((g(191,258)+.21*powder-1.54)*2.5)*(1.-bed)
+        rag = fade((.98*g(8)+.61*g(21)+.29*g(97)+.52*bed-.93)*1.93)
+        tone = shade(tone+rgb((22.,16.,10.)),13.*shell-7.*comb)
+        tone = mix(tone,shade(rgb((200,191,166)),.63*detail),.74*rag)
+        h += .0007*shell-.0016*comb+(.0018-.73*relief)*rag
+        cavity *= 1.-.74*rag
+        rough += .049*rag-.047*shell
+    elif key=='Rake':
+        # Weathering interrupted by fragments of old lime. The porous
+        # mortar takes up more damp than the fired clay around it.
+        streaks = .62*g(19,5)+.47*g(61,11)
+        wet = fade(streaks+.29*cloud-.37)*(.7+.3*bed)
+        lime = fade(.87*g(6)+.65*g(21)+.23*chips+.12*powder-.87)
+        tone = mix(tone,rgb((76,86,71)),wet*.39)
+        tone = mix(tone,shade(rgb((190,183,161)),detail*.59),.72*lime)
+        h += (.0021-relief*.44)*lime
+        cavity *= 1.-.58*lime
+        rough -= .106*wet
+    return finish(tone,h,rough,cavity,(3.15,3.15))
 
 
 def clay(n):
@@ -380,7 +407,7 @@ def sail(n):
 def make(key,n):
     if key in WASH:
         return plaster(key,n)
-    if key in ('Bond','Rake'):
+    if key in ('Bond','Rake','Ashlar'):
         return masonry(key,n)
     if key=='Kiln':
         return clay(n)
