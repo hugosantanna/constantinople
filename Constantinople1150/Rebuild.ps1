@@ -30,6 +30,8 @@ try {
     Invoke-SourceStep 'District/Tools/windowcheck.py'
     Invoke-SourceStep 'District/Tools/squarecheck.py'
     Invoke-SourceStep 'District/Tools/lightpaths.py'
+    Invoke-SourceStep 'District/Tools/sophia_check.py'
+    Invoke-SourceStep 'District/Tools/footcheck.py' -Arguments @('EastPorches','WalkEast','Terrace','Thresholds')
     Invoke-SourceStep 'District/Tools/laneaudit.py'
     Invoke-SourceStep 'District/Tools/renewalcheck.py'
     Invoke-SourceStep 'District/Tools/piercheck.py'
