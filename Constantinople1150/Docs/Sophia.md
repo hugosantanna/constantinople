@@ -48,6 +48,24 @@ The original arch border let one red wedge disappear into the south wall. The 12
 
 The previous vault covered the capitals and cut across the screen. The new barrel springs behind the top lintel and rests on two ribs. The side arches fit the 2.624 m gaps between the piers in the model. The checks look both ways through each cell and test the bars, the two openings, the fronts of all 42 facing stones, the four masonry bearings and the underside of the vault. The clearance above the barrel is for the closed loft.
 
+### Clearance under the courtyard sills
+
+The original **Returns** inspection put **RearView** 2 mm from a limestone sill under a blind arch. The visible stone projected 388 mm past the old collision wall. The camera could retract into an unobstructed view while the visitor's shoulder entered the sill.
+
+The collision now follows the lower mouldings, projecting sills, stepped door frames and round shafts on the four exterior faces. The sills have continuous support down to the paving in collision. This keeps the visitor and camera from slipping under the lip. The visible stone is unchanged. **RearView** now faces the court from 468 mm in front of the sill. Use `-Shoulder -CheckCrowd` with **Returns** and **Through**. Include `--routes Returns Through` on the camera check.
+
+The geometry check samples the near wall on an 8 × 9 mm grid at local heights between 0.214 and 2.151 m. It also checks clearance across both door passages. A 3 mm tolerance covers small differences at bevels. The reverse test compares the collision with the most projecting point in a vertical strip, allowing 24 mm to either side for sloped edges. This catches a solid collision wall extending in front of the visible building.
+
+The south baptistery also needs a close pass through each portal. The two leaves on each door have raised rims, bosses, pulls and hinge barrels. In the room, follow the stepped jambs past the marble lining to the four diagonal niches and the apse. Circle the font and walk between the north porch piers. Their low chalk bands project up to 135.5 mm beyond the earlier collision. The repair follows the stepped marble and chalk profiles and uses the actual outline of the basin. It leaves the visible geometry and the open positions of the doors unchanged.
+
+`sophia_check.py` casts rays from the room in 0.2° steps. It tests the bronze and the door surrounds separately, then traces back toward the font. A separate sweep starts between each pier and its neighbouring column at three heights. Against the previous collision in `4293815`, these checks found exposed stone, bronze and font edges, plus failures at all four piers. The same tests on the repaired meshes pass. These are contact checks at walking height. They do not constrain the free-flight camera.
+
+### Daylight at the four upper vaults
+
+The blue, red and gold of a gallery medallion could turn almost black when framed at 36° from close up. The normal 82° view and the evening torch still showed the mosaic. Four soft lights approximate reflected daylight below the vaults, using the same schedule as the other window fills. Each has a 4.04 m radius centred at 19.4 m. The falloff ends 78 mm below the 23.518 m roof course. These are rendering aids. They add no lamp models or historical fixtures.
+
+Compare **Medallion** with **MedallionSide** in **SophiaTrim**. The first is a tight view of one arm. The second shows the entire cross. The geometry test checks the rays from each fill to the underside, and the game view checks the colour.
+
 ## Shadow check
 
 On the first approach above the northeast aisle in Unreal 5.9, dark polygons could persist on the lead domes and the barrel roof between them. It disappeared after moving the camera far away. With the same map and fixed sun, enabling Nanite detail-change invalidation cleared the patches at all four sampled points on the first capture. The project refreshes up to 128 flagged virtual shadow pages per frame as finer geometry arrives.

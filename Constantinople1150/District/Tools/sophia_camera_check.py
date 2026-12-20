@@ -81,7 +81,8 @@ def main():
     args=argparse.ArgumentParser(description=__doc__)
     args.add_argument('review',type=Path)
     args.add_argument('--campaign',action='store_true')
-    args.add_argument('--routes',nargs='+',choices=('Through','EastPorches','Thresholds'),
+    args.add_argument('--routes',nargs='+',choices=('Through','EastPorches','Thresholds','Font','Arcades','Ambo',
+                               'Bay','PierVaults','Returns','HallVaults','NaveStart'),
                       default=('Through','EastPorches','Thresholds'))
     params=args.parse_args()
     source=Path(__file__).resolve().parents[1]/'Config'/'DefaultEngine.ini'
