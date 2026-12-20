@@ -4,6 +4,13 @@
 // the renderer so the same sweep and curfew logic can be exercised offline.
 namespace RegiaHinge
 {
+    inline bool InPassage(double Side,double Out,double Z,double Width,double Height)
+    {
+        // The street is +Y. A pawn leaning on the outside of a barred
+        // door is still outside. The swept guard protects a straddling pawn.
+        return Side>=-Width*.5&&Side<=Width*.5&&Out>=-245.&&Out<0.&&Z>=-46.&&Z<Height;
+    }
+
     struct FMotion
     {
         float Travel=1.f,Delay=0.f;
@@ -19,15 +26,20 @@ namespace RegiaHinge
 
         void Curfew(bool Night,bool Occupied,float Stagger,float Dt)
         {
-            if(bBarred!=Night)
+            const bool Changed=bBarred!=Night;
+            if(Changed)
             {
                 bBarred=Night;
                 Delay=Stagger;
             }
-            if(Delay>0.f)
+            if(Changed||Delay>0.f)
             {
                 Delay-=Dt;
-                if(Delay>0.f)return;
+                if(Delay>0.f)
+                {
+                    if(Night&&Occupied)bOpen=true;
+                    return;
+                }
                 bOpen=!Night;
             }
             // Someone already inside can always leave. Recheck at night

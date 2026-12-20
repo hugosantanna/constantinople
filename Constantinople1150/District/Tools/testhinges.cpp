@@ -13,6 +13,12 @@ using namespace RegiaHinge;
 static void Day()
 {
     FMotion M;
+    assert(!InPassage(0.,41.7,3.,124.,223.)); // Street side at capsule contact.
+    assert(!InPassage(0.,0.,3.,124.,223.));
+    assert(!InPassage(87.,-108.,3.,124.,223.));
+    assert(!InPassage(0.,-247.,3.,124.,223.));
+    assert(!InPassage(0.,-90.,326.,124.,223.));
+    assert(InPassage(0.,-41.7,3.,124.,223.));
     assert(M.bOpen&&!M.bBarred&&M.Travel==1.f);
     M.Press();
     M.Travel=M.Next(.25f);
@@ -44,6 +50,12 @@ static void Day()
     M.Press();
     M.Curfew(false,false,.5f,1.f);
     assert(!M.bOpen);
+    M.Curfew(true,true,2.f,.01f);
+    assert(M.bOpen&&M.bBarred);
+    M.Curfew(true,false,2.f,2.f);
+    assert(!M.bOpen);
+    M.Curfew(false,false,0.f,.01f);
+    assert(M.bOpen&&!M.bBarred);
 }
 
 static int Sweep(double Width,double Radius)
