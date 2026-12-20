@@ -90,6 +90,21 @@ The measured instant is the actual damage event frame. Signed `contact_ms` refer
 
 The reader checks the Yard result hash, timeline, pulse owner, target role and corresponding blade. A chest mark must match the same posed chest point. Missing or older rows leave `missing_contact_serials` and unmeasured values. No spark or shield position is reconstructed. The optional checks use `python -B -m unittest discover -s $scripts -p test_strike.py`.
 
+## Measure a Sentinel shield
+
+For a chest-high guard with the regular `sword`, use the optional NumPy reader on a rendered Yard receipt. Omit `--serial` to select the first qualifying guard. Omit `--text` for JSON with the receipt identity, mesh source digest and closest points in shield-local centimetres.
+
+~~~powershell
+python -B "$scripts/board.py" $report --serial 86 --text
+python -B -m unittest discover -s $scripts -p test_board.py
+~~~
+
+The reader verifies the result hash and matches `blade`, `edge` and five-point `board` rows by swing, target and pulse. The shield origin, three 30 cm axes and weapon Y must be recorded. A pre-impact pulse of −1 belongs only to that swing. Missing approach or recovery samples stay unmeasured.
+
+Read `mesh_gap_cm` as unsigned blade-to-shield clearance at the sampled frame. `station_cm` runs from the hilt along the weapon axis. Bounds allow ±0.15 cm for coordinate rounding. An interval including zero leaves contact unresolved. This check cannot establish penetration depth, motion between samples or gameplay collision.
+
+`board_mesh.py` reproduces the blade and inlays plus the shield dish, relief, rim and rear fittings. It excludes the crossguard, hilt, hands, bodies and effects. A source digest pins the local `Blade`, `WatchShield` and `FBench` code. Review those functions and recheck the geometry before updating a stale pin. A matching checkout alone cannot identify the source compiled into a captured editor module.
+
 ## Check floating damage
 
 Use a recent rendered take with numbers on. Select a serial from the result and inspect its centre in physical pixels.
