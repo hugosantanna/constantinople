@@ -18,6 +18,12 @@ Run `BellVault.cmd -Mode Solo -Weapon longsword -CloseView`. The camera opens on
 
 Use the wheel to widen the frame and **F2** to change the angle. Omit `-CloseView` to open with the standard camera. The same options work after `Develop.cmd Vault` with `-VaultMode` and `-VaultWeapon`.
 
+### Compare the weight of a strike
+
+Start the Keeper duel with a longsword. Let the shoulders open before the heavy hit, watch where the blade stops, then check how quickly you can steer the next action. Repeat against a shield in Pack. For a timing comparison, press **F2** and set **Attack speed** to 115%. Try the light cut at its earlier speed. Leave **Pause on impact** alone. In that panel **R** restores the defaults. For the next pass change only **Weapon trails**. On a miss you should see the arc without a hit flash.
+
+At 100% speed the new light cut takes 15% longer with a longsword, axe or mace and 12% longer with other melee weapons than at `1551dcb`. Heavy cuts take 17% longer and quick counters take 6.5% longer. The ranged release clock is unchanged. During a Vault fight the resident moves about 6% more slowly, enemies move 7% more slowly and attack warnings last 8% longer. Street travel keeps its own pace.
+
 ### Arrive by water
 
 On a build with the riding routes, use `BellVault.cmd -FromPier -Weapon longsword`. Watch the crossing or skip it with **E** or **Space**. Approach the grey donkey and press **E** to ride home. Hold **Shift** to trot. Steering takes over from the automatic route. **F** follows the road again when you are near it. **Space** brakes. Press **E** to dismount where there is room. Once on foot, use **Y** for the underground approach and **E** at the vault. The bakery is a landmark on the ride home.
@@ -123,6 +129,25 @@ On defeat, **Last blows** lists the last three attacks that cost health in order
 Report the package revision, weapon, mode, input device, view and one repeatable moment. A useful observation names what you tried, what happened and which cue you needed earlier. Separate readable feedback from changes to the actual damage.
 
 ## Measured playtest
+
+### Clear the shield and carry into the next action
+
+The First Hill Windows development package at `6223d1e986eb96aba47fd5d3a4f3d70cadc62051` includes Fig Court through `e19a7de`. The game executable has SHA-256 prefix `1f8b1bf8274802ef`. Rehearse at 30 Hz with the default tuning. Compare the same zero-based frame in the earlier `10158e4` development package. Frame counts below include impact pause.
+
+| Drill | What to watch | Change in the packaged recording |
+| --- | --- | --- |
+| `VaultSolo -VaultWeapon longsword -VaultForce -VaultAngle Left` | Time the diagonal roll, land the light and load a heavy from the hips. | The light and heavy still dealt 40 and 70 at 75 and 105. Blade travel through the heavy stayed at 219° with 113° of shoulder turn. |
+| `VaultSolo -VaultWeapon sword -VaultCatch` | Follow the quick finish at 195. | The largest blade turn on the approach fell from 85.7° to 63.2°. The full [measured swing](../../.agents/skills/regia-combat-review/SKILL.md#measure-a-loaded-swing) grew from 163° to 174°. The hit still dealt 39. |
+| `VaultPack -VaultWeapon longsword -VaultBind` | Compare the stop at 69 with the breaking shield at 304. | The blade now catches the board on the way through. At 304 the change in weapon angle fell from 76.5° to 19.9°. The supporting elbow moved 12.1 cm relative to the shoulder, down from 46.9 cm. Listen for a single crack. Only frames 304–327 of the stereo capture changed. |
+| `TestVault` | At 131 follow both damage numbers. At 233 watch the transition to a spell. | The cut still dealt 34 to the Sentinel and 48 to the Ferryman. On the way out of a later cut, the blade turned 28.3° in the step to 233, down from 87.4°. |
+
+The two packages matched across all four sequences for 3,360 recorded combat states, 184 player orders and 332 events. Use [the axe and mace drills](BellVaultMotion.md#change-the-grip-before-the-shield-rises) for the separate problem of a shield appearing late. A paused image can show whether the axe head reaches the shield. Step through the preceding lift to check how the hand gets there.
+
+All 1,431 native combat checks passed. The 99 scripted outcomes matched `10158e4` across eleven weapons, three modes and three input delays. All 33 runs ended in victory at zero delay and again with four frames added. At eight frames (267 ms), the pilot lost Passage with a spear and Pack with a spear or longsword. Keep these as stress cases when changing timing. A scripted win rate cannot tell us whether a person enjoyed the fight.
+
+The 13 extra `VaultPack` drills sampled the image every 12 frames and recorded sockets at 30 Hz. These include a late guard on the staff return at 124–126 and an Ember blade cut that changes targets at 283. The consecutive frames reveal a jump on the return and a fire hit beyond the drawn edge. Keep the staff’s second hand on the shaft and check the distance between the burning edge and the struck archer.
+
+The same package completed 23 walking routes (531 stops, 3,464.38 m) and the door test, plus [FigWalk and CellarWalk](FigCourt.md#checks). The 58 day and evening views cover Fig Court, the harbour street and its workshops. The seven approach and riding trials passed. The return by boat and mount kept the earlier ride timing. In `RideHome`, watch for trees and buildings behind the parapet at `11_Terrace` and `12_Bend`. The Portuguese track rehearsal reached the end of the 894.66 m circuit. The interface review covered 28 states in English and Brazilian Portuguese at 1600 × 900. All controls here were simulated.
 
 ### Carry the blade or stop on the shield
 

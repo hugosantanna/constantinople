@@ -87,6 +87,21 @@ The revised close cut aims along a tangent to the raised decoration, clear of th
 
 In `VaultWeightF` (`fe8ce25c4184`) the recorded transforms and reconstructed sword and board triangles gave minimum separations of 3.20, 1.24, 0.26 and 15.65 cm at frames 304–307. Allow 0.15 cm for pose rounding. The closest point at 306 is on the upper ornament 32.46 cm along the blade. The spark-to-axis gap reads zero. The 1,066 event, control, cue and combat rows matched `VaultWeightE2`. This is evidence for one sword bind at 30 Hz. Check other angles, weapon heads and longer reaches separately.
 
+### Change the grip before the shield rises
+
+Use the [axe drill](BellVaultReview.md#step-inside-the-axe-head). Check the same two heavy attacks on a Sentinel. In the second attack the board first appeared with only 15.2 ms left before contact. Pulling the whole arm back at that instant left a 17.18 cm gap. Sliding the grip during the lift closed the gap in the rig test, but the hand jumped when the shield came up. The resident now draws the elbow in on approach, leaving room to meet either surface. The hand slides up the wood and the butt moves behind the palm. Keep the full length of the weapon.
+
+The earlier and revised editor takes used modules with SHA-256 prefixes `558fc25690b6` and `99136891aebd`. Both used `VaultPack -VaultWeapon axe`, the same 75 orders, 105 events and 570 combat states. These distances come from the sockets at 30 Hz.
+
+| Shield breach | Axe head to shield mark | Largest step of the right hand | Palm travel up the wood at contact |
+| --- | ---: | ---: | ---: |
+| Pulse 47, frame 180 | 8.16 → 1.45 cm | 40.49 → 19.93 cm | 13.12 cm |
+| Pulse 74, frame 290 | 24.47 → 1.53 cm | 50.94 → 24.93 cm | 27.83 cm |
+
+Measure adjacent hand positions in world space from ten frames before contact through four afterwards. The palm stayed within 0.01 cm of the shaft axis on both contact frames. In the second strike the spark moved from 6.47 cm off the axe head to the head itself. Neither spark drifted in the recorded follow-through. The regular light mace block on frame 221 stayed at 1.47 cm from its mark.
+
+Recheck the last possible guard at 24, 30 and 60 Hz. A shield that first appears on the exact contact frame can still force a large step. Look for a visible jump, especially on a turn. The two recordings show late warnings. They cannot establish smooth contact at every angle or frame rate.
+
 ## Rebuild a motion around a hit
 
 1. Start with the current [fight trace](BellVaultReview.md#inspect-the-joints). Read the commitment, last steerable tick, scheduled contact and recovery from the game. Pin the first actual defender. A new cursor target during recovery must leave the struck body alone.

@@ -53,6 +53,29 @@ class Sweeps(unittest.TestCase):
         self.assertIsNone(obs['shoulders_deg'])
         self.assertIsNone(obs['stance_deg'])
 
+    def test_one_pose_target_and_two_victims(self):
+        hit, = sweep.inspect(self.record(clip()))['contacts']
+        self.assertEqual(hit['targets'], [1])
+        self.assertEqual([(e['serial'], e['target'], e['creature'], e['amount'])
+                          for e in hit['outgoing_at_frame']], [(5, 1, 'keeper', 10), (6, 2, 'hound', 5)])
+
+    def test_coincident_damage_is_not_attributed_to_the_blade(self):
+        rows = clip(guard=True)
+        i = rows.index('event 3 6 hit cut 0 2 5')
+        rows[i:i+1] = ['event 3 6 hit fire 0 2 5', 'event 3 7 kill fire 0 2 5',
+                       'event 3 8 crit cut 1 0 9', 'event 3 9 hit cut 1 2 3']
+        hit, = sweep.inspect(self.record(rows))['contacts']
+        self.assertEqual((hit['serial'], hit['kind'], hit['amount']), (5, 'guard', 10))
+        self.assertEqual([(e['serial'], e['type']) for e in hit['outgoing_at_frame']], [(5, 'cut'), (6, 'fire')])
+
+    def test_peak_frames_bracket_impact_and_ignore_the_hold(self):
+        hit, = sweep.inspect(self.record(clip(20)))['contacts']
+        obs = hit['observed']
+        for side, frame in [('approach_peak', 2), ('departure_peak', 5)]:
+            self.assertEqual(obs[side]['frame'], frame)
+            self.assertEqual(obs[side]['blade_deg'], 45)
+            self.assertAlmostEqual(obs[side]['tip_cm'], 200*math.sin(math.pi/8), delta=.01)
+
     def test_root_translation_changes_world_tip_only(self):
         path = sweep.inspect(self.record(clip(20)))['contacts'][0]['observed']
         self.assertEqual((path['root_cm'], path['haft_cm']), (80, 0))

@@ -75,7 +75,11 @@ Run `python -B .agents/skills/regia-combat-review/scripts/sweep.py $report` on e
 
 The report considers one leading hit per swing. From a quarter of the way into the wind-up through 60% of the recovery, it finds the weapon directions farthest from the impact direction on either side. `blade_deg` sums the angles between consecutive three-dimensional haft-to-tip directions over that interval. It includes changes of direction and player turns. `tip_cm` removes translation. `world_tip_cm` retains the lunge. Check `stance_deg` and `shoulders_deg` alongside them. A short or interrupted stroke may have no complete interval. Sampling at 30 Hz misses motion between frames. These measurements cannot establish damage reach or force.
 
-Run `python -B -m unittest discover -s .agents/skills/regia-combat-review/scripts -p test_sweep.py` for checks on applied turns, moving roots, missed samples and impact pause.
+Read `approach_peak` and `departure_peak` beside the total turn. Each records the **end frame** of the largest angular step on that side, with the tip displacement for the same step. The approach includes the step into impact. Inspect the pair of frames before calling a wider arc smoother. At 30 Hz, a big change in direction can be spread over several frames or spent in one jump.
+
+`targets` lists the opponents used to pose the stroke. `outgoing_at_frame` lists each outgoing hit, critical and guard when the lead hit lands. Match serials to the lead and check the damage types. A burn or projectile may land in that frame too. In `TestVault` at `6223d1e`, frame 131 tracks the Sentinel alone and shows 34 and 48 on separate bodies.
+
+Run `python -B -m unittest discover -s .agents/skills/regia-combat-review/scripts -p test_sweep.py` for checks on applied turns, moving roots, missed samples, impact pause and simultaneous damage.
 
 ## Check a dodge
 
