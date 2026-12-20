@@ -10,7 +10,7 @@ class AVisitor;
 struct FRegiaDoors
 {
     void Init(ADistrictMode& Mode);
-    void Tick(ADistrictMode& Mode,const AVisitor& Visitor,float Dt);
+    void Tick(ADistrictMode& Mode,AVisitor& Visitor,float Dt);
     bool Action(ADistrictMode& Mode,const AVisitor& Visitor);
     FString GetHint(const ADistrictMode& Mode,const AVisitor& Visitor)const;
 
@@ -38,4 +38,9 @@ private:
     };
     TArray<FDoor> Doors;
     int32 Focus(const ADistrictMode& Mode,const AVisitor& Visitor)const;
+    struct FCheck;
+    TSharedPtr<FCheck> Check;
+    void PrepareCheck(const ADistrictMode& Mode);
+    void CheckDoors(ADistrictMode& Mode,AVisitor& Visitor,float Dt);
+    void RecordAction(int32 Index);
 };
