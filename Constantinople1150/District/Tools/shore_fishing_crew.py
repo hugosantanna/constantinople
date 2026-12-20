@@ -33,6 +33,7 @@ LEAD=(.293,.105,1.021)
 
 
 def equip(o):
+    body=len(o.rig.H)
     if o.name.endswith('Carrier'):
         moving=o.name=='FH_FishCarrier'
         extra(o,['Creel','BasketLoad'] if moving else ['Creel'])
@@ -65,13 +66,15 @@ def equip(o):
         if o.name.endswith('Mender'):
             extra(o,['Shuttle'])
             tool(o,'Shuttle',gear.shuttle)
+    # These root children use tool coordinates based at (0, 0, 0).
+    # Export a matching bind origin, including the inverse of the small
+    # costume-specific root translation. UE skins against this transform.
+    o.rig.offsets[body:]=-o.rig.H[0]
     return o
 
 
 def place(p,joint,r,where):
-    # Added tool joints have zero parent-relative bind offsets. The body
-    # root is a few millimetres off the floor, varying by costume.
-    p.bone(joint,r,where-p.J[0],True)
+    p.bone(joint,r,where,True)
 
 
 def bearer(o,t,walking):

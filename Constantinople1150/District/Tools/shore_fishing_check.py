@@ -46,6 +46,7 @@ def contact(record,clips):
     import squarecheck as sq
     name=record['key']
     bones,parents,ref,v=sq.model_data(record)
+    assert np.max(np.abs(ref[bones.index('fold_7')+1:]))<.00001,name
     xyz=v['corner']['xyz']
     worst=lift=0.
     for n in (0,2) if name.endswith(('Carrier','Driver')) else (0,):
@@ -58,7 +59,13 @@ def contact(record,clips):
             assert np.array_equal(r[:,i],r[:,j]) and np.array_equal(p[:,i],p[:,j])
             assert (v['bones'][:,0]==i).sum()>800
         if name.endswith('Driver'):
-            assert np.max(np.abs(pose('LeadGrip',[0.,-.06,0.])-[.293,.045,1.021]))<.00001
+            tail=np.array([.293,.045,1.021])
+            assert np.max(np.abs(pose('LeadGrip',[0.,-.06,0.])-tail))<.00001
+            lead=v[v['bones'][:,0]==bones.index('LeadGrip')]
+            tip=lead[lead['corner']['xyz'][:,1]<-.05999]
+            assert len(tip)>=7
+            points=sq.skin(tip,ref,r,p)
+            assert np.max(np.abs(points.mean(axis=1)-tail))<.00001
         feet=[]
         for s in ('_l','_r'):
             joints=[bones.index(k+s) for k in ('foot','ball')]
