@@ -54,6 +54,10 @@ The original arch border let one red wedge disappear into the south wall. The 12
 
 In a close view of the arches, horizontal bands of mortar ran across individual wedges. The seven window groups now use a fine-grained surface tinted to resemble fired clay on all 238 red blocks. Each face and return uses the same 0.62 m texture scale. The 49 cream inserts and the straight brick courses behind the arches keep their own finishes. The survey checks the colour as well as the material, so a missing tint also fails the test. The colour, joint width and pattern are reconstruction choices (**D**). Compare **ArchStone**, **ArchLight** and **ArchGrazing** with a complete three-light group in **ArchSouth**.
 
+The straight courses of the backing wall used to show through the radial joints between the finished stones. Each of the seven groups now has one mortar bed across the three arches. The bed projects 3 mm beyond the shell wall. At the upper porch it stops 4 mm behind the white moulding. A 2 mm lap covers the inside joint against the reveal. The curved outer edge stands back from the edges of the stones. These dimensions describe the digital model (**D**).
+
+The check follows 2,321 rays between the blocks, along the inner edges and over the shared capitals. On the earlier mesh, 2,122 reached brick and 199 reached the white trim of the porch. The corrected joints should show untinted mortar at the first set of points and leave the other 199 on the marble. Inspect **ArchStone** and **ArchGrazing** at full resolution to see the change.
+
 ### Marble screen on the courtyard
 
 [Dark and Kostenec, pp. 65–66](https://www.byzantium.ac.uk/wp-content/uploads/2018/06/BBBS-2011.pdf#page=65) describe the barrel vault, the two stone arches beneath it and two tiers of marble columns framing the entrance. [Lethaby and Swainson, p. 154](https://www.gutenberg.org/cache/epub/66302/pg66302-images.html#Page_154) report that the marble lattice was lost. The present model keeps the column centres, the lintels and the entrance route (**B/C** for the general arrangement). The four rectangular lattice panels, their 144 open cells, the segmental curve, side arches, lamp socket and patterned borders are proposed details (**D/E**).
@@ -125,6 +129,22 @@ python -B -X utf8 District/Tools/sophia_camera_check.py "District/Checks/$label/
 
 The game records the lens and visitor every half second and at each stop. The [camera check](../District/Tools/sophia_camera_check.py) uses matching exported geometry from the first stop onwards. It tests 63 points on the near plane, from the eye and from a point inside the visitor's upper torso. The `cameraHits` counter in the game counts occasions when obstacles shorten the camera arm. Pulling in to clear a wall is expected. The sample test cannot rule out clipping in intervening frames or from moving characters and does not apply to free flight.
 
+### Repeating the font circuit and window movements
+
+Run `sophia_views.py` as above. Use the two route folders separately so they do not replace the usual church walk. These tests use the same executable as the other packaged reviews.
+
+~~~powershell
+$label = 'FontCircuit'
+foreach ($walk in 'Through','EastPorches') {
+    ./District/Tools/PackagedTest.ps1 -Folder $windows -Label $label -Route $walk -RouteFolder Checks/Sophia/FontCircuit -Shoulder -Mute -Fps 30 -CheckCrowd -Width 1440 -Height 810
+}
+python -B -X utf8 District/Tools/sophia_camera_check.py "District/Checks/$label/Saved/DistrictReview" --campaign --routes Through EastPorches
+./District/Tools/PackagedTest.ps1 -Folder $windows -Label GrilleMotion -Route SophiaRoof -RouteFolder Checks/Sophia/GrilleMotion -Mute -Fps 24 -Width 1440 -Height 810
+~~~
+
+* **FontCircuit** uses two continuous walks of 41 and 18 stops. Enter from the north court, turn at the eastern seat, circle the font and leave by the west doors. Return through the other leaves. The four bronze pulls, projecting seats and narrow porch aisles should stay outside the visitor and the camera. The north arc widens to pass behind the resident. The first trial aimed a stop only 0.23 m from him. The player stopped as intended. Changing that path left the person, crowd avoidance and the stone collision in place.
+* **GrilleMotion** revisits a sill and a crossing in each of three high windows. Each set of twelve images begins with three settling views over 6.3 seconds. Follow positions 0 to 4, then compare positions 3 to 0 in reverse. Compare `ApseFoot0` with `ApseFoot0Back` for the same view after the movement. Check the edges where the white upright meets the darker sill. The views use small position and angle changes. A change in brightness across the whole picture can be exposure.
+
 ## Regression checks
 
 Start in `Constantinople1150` with the project environment active. Regenerate from the beginning for roof and window changes. Reusing the `North` stage skips the church itself.
@@ -154,3 +174,35 @@ python -B -X utf8 District/Tools/sophia_check.py --campaign
 - **SophiaTrim** revisits eight close views of the mosaic ends, lead, marble plinth, pier rim and cross. Compare each pair of near views to catch a colour that disappears at a small change of angle.
 - In a First Hill package use `Regia.exe -HagiaSophia` to visit the narthex or `Regia.exe -StGeorge` for the monastery forecourt. Both start a walk without the archived arrival. **SophiaEntry** and **GeorgeEntry** check the initial position, floor and direction before walking to the next stop. They reject a fallback at the pier.
 - **EastPorches** walks between closed thresholds through the two shelters and past the apse. **WalkEast** and **Terrace** cover the adjoining routes. **Thresholds** exercises the west approach. Inspect at walking speed for flicker, sudden shifts in detail and contact with trim.
+
+## Review of the two packaged walks
+
+On 20 December 2026 the game and generated scenes came from `62367e1`. The two later Hippodrome notes and the offline donkey test are separate. The First Hill and full city builds use distinct maps. The following distances include repeated paths.
+
+| Package | Ground routes | Stops | Distance | Additional shoulder passes | Other runs | Total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| First Hill | 59 | 1,199 | 9,280.64 m | 16 | 49 | 124 |
+| Full city | 31 | 652 | 4,892.51 m | 16 | 16 | 63 |
+
+The First Hill count includes five English and three Brazilian Portuguese checks of the archived chapter, with 233 assertions. Each shoulder set covers 864.52 m and 240 stops, with 222 images, 1,482 samples and 186,732 camera rays. Two samples on each map brush fern foliage in **Through** and **EastPorches**. Neither reached stone or a fitting. The ferns remain. Assertions and stills cover selected movements and sightlines. They cannot exclude defects at other camera positions.
+
+**Joined**, 1920 × 1080, 60 fps cap, one pass per package on the review PC. First Hill averaged 59.86 fps with 16.75 ms at the 95th percentile and a 45.93 ms worst frame. Full city averaged 59.94 fps with 16.75 ms and 29.95 ms respectively. Neither capped pass exceeded 50 ms. A separate uncapped First Hill pass at 1600 × 900 averaged 155.38 fps with 13 frames over 50 ms and a 121.98 ms peak. The cause of those stalls remains open.
+
+### Visual review of the repaired precinct
+
+These scores reflect this inspection in Blender, the Unreal editor and the two packages. They apply to the precinct around the church. The separate monastery and the rest of the town have different evidence.
+
+| Category | /10 | Basis and remaining limits |
+| --- | ---: | --- |
+| Historical fidelity | 8 | The building, adjoining baptistery and porches follow the evidence above. The glazing, repairs and appearance in 1150 are uncertain. |
+| Architecture | 9 | The roof and apse profiles read together in the raised and street views. The side arches have clear bearings. |
+| Geometry | 9 | The grille checks cover 810 joints. The same 2,321 joint rays reach marble or mortar around the courtyard openings. |
+| Materials | 8 | Pale marble, bronze and brick remain separate near the font. The high wall courses still repeat in oblique light. |
+| Close detail | 9 | The bevel ends, lattice, arch beds and cross hold up to paired near views. |
+| Lighting | 8 | The gallery mosaic keeps its colour from two sides. The four local fills represent an artistic lighting decision. |
+| Wear | 7 | The roofs still have fairly even colour over long runs. No new patina survey supports a more specific distribution. |
+| Storytelling | 8 | The passage from precinct to font is legible. Daily use of the small courtyard is only lightly represented. |
+| Consistency | 9 | Both maps use the same repaired openings. The daylight and silhouette tests ran on each. |
+| Immersion | 8 | Shoulder turns clear the hard surfaces checked. Two fern contacts remain. |
+| Stability | 9 | All 187 recorded package runs completed. This covers fixed routes and the stated logic checks. |
+| Runtime performance | 8 | Both capped passes held close to 60 fps. The uncapped run still showed occasional stalls. |

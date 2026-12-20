@@ -26,7 +26,7 @@ namespace RegiaDoorCheck
         FFileHelper::SaveStringToFile(Data,*(Folder/TEXT("result.txt")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
     }
 
-    enum EEntrance {Church,Shop,Home};
+    enum EEntrance {Church,Shop,Home,Cell};
     enum ECue {Close,ClosePad,Open,OpenPad,Obstruct,Resume,Shelter,WalkOut,Barred,Dawn};
     struct FStep
     {
@@ -44,16 +44,22 @@ namespace RegiaDoorCheck
         {Shop,180.,Open,TEXT("bakery open from street")},
         {Home,195.,Close,TEXT("one household shut")},
         {Home,-112.,OpenPad,TEXT("one household open from inside")},
-        {Home,-112.,Shelter,TEXT("dusk with eight barred and one occupied")},
+        {Home,-112.,Shelter,TEXT("dusk with one household occupied")},
         {Home,0.,WalkOut,TEXT("visitor walked out and the last door shut")},
         {Home,46.,Barred,TEXT("barred under street contact")},
-        {Home,195.,Dawn,TEXT("all nine reopened at dawn")}
+        {Home,195.,Dawn,TEXT("all doors reopened at dawn")},
+        {Cell,193.,ClosePad,TEXT("close a cell from the gallery")},
+        {Cell,-117.,Open,TEXT("open the cell from inside")},
+        {Cell,-117.,Shelter,TEXT("leave an exit for the late reader")},
+        {Cell,0.,WalkOut,TEXT("cross the sill before curfew latches")},
+        {Cell,47.,Barred,TEXT("barred on the gallery side")},
+        {Cell,193.,Dawn,TEXT("open the cells at dawn")}
     };
 }
 
 struct FRegiaDoors::FCheck
 {
-    int32 Actors[3]={INDEX_NONE,INDEX_NONE,INDEX_NONE};
+    int32 Actors[4]={INDEX_NONE,INDEX_NONE,INDEX_NONE,INDEX_NONE};
     int32 Step=0,Frames=0,HoldFrames=0,Sent=0,Received=0,Target=INDEX_NONE;
     float Time=0.f,Stopped=-1.f;
     FKey Held;
@@ -99,10 +105,10 @@ void FRegiaDoors::CheckDoors(ADistrictMode& M,AVisitor& V,float Dt)
     if(!P.bStarted)
     {
         if(!V.GetCharacterMovement()->IsMovingOnGround()||M.ArrivalFade>0.f)return;
-        if(Doors.Num()!=11)return Fail(TEXT("expected eleven entrances"));
+        if(Doors.Num()!=17)return Fail(TEXT("expected seventeen entrances"));
         M.bHoldTime=true;
         M.SetStreetHour(false,false);
-        int32 Homes=0;
+        int32 Homes=0,Cells=0;
         for(int32 I=0;I<Doors.Num();++I)
         {
             const FDoor& D=Doors[I];
@@ -111,6 +117,14 @@ void FRegiaDoors::CheckDoors(ADistrictMode& M,AVisitor& V,float Dt)
                 if(!D.Leaves[L].Part.IsValid())return Fail(TEXT("missing actor"));
             if(D.bDomestic)
             {
+                if(D.Leaves[0].Part->ActorHasTag(TEXT("CellLatch")))
+                {
+                    ++Cells;
+                    // Select the end cell away from the book room. The
+                    // other five must remain independent during the test.
+                    if(P.Actors[Cell]==INDEX_NONE||D.Centre.X>Doors[P.Actors[Cell]].Centre.X)P.Actors[Cell]=I;
+                    continue;
+                }
                 ++Homes;
                 // The eastern cooper shares a mesh with a second property.
                 // Test that its twin stays put when we work the latch.
@@ -123,7 +137,7 @@ void FRegiaDoors::CheckDoors(ADistrictMode& M,AVisitor& V,float Dt)
                 if(A->ActorHasTag(TEXT("BakeLeft"))||A->ActorHasTag(TEXT("BakeRight")))P.Actors[Shop]=I;
             }
         }
-        if(Homes!=9||P.Actors[Church]<0||P.Actors[Shop]<0)return Fail(TEXT("wrong actor tags"));
+        if(Homes!=9||Cells!=6||P.Actors[Church]<0||P.Actors[Shop]<0)return Fail(TEXT("wrong actor tags"));
         P.bStarted=true;
     }
     const int32 Target=P.Actors[Step.Entrance];
@@ -211,7 +225,7 @@ void FRegiaDoors::CheckDoors(ADistrictMode& M,AVisitor& V,float Dt)
             return Fail(TEXT("skipped motion"));
         if(!Passable(D,!Closed))return Fail(TEXT("wrong capsule collision"));
     }
-    if(Step.Entrance==Home)
+    if(Step.Entrance==Home||Step.Entrance==Cell)
     {
         for(const auto& Other:Doors)
         {
@@ -224,8 +238,8 @@ void FRegiaDoors::CheckDoors(ADistrictMode& M,AVisitor& V,float Dt)
     UE_LOG(LogTemp,Display,TEXT("REGIA CheckDoors step %d %s"),P.Step+1,Step.Name);
     if(++P.Step==UE_ARRAY_COUNT(Steps))
     {
-        UE_LOG(LogTemp,Display,TEXT("REGIA PASS CheckDoors 11 entrances, 13 leaves, %d routed actions"),P.Received);
-        SaveDoorResult(true,P.Step,P.Received,P.Sent,TEXT("11 entrances and 13 leaves"));
+        UE_LOG(LogTemp,Display,TEXT("REGIA PASS CheckDoors 17 entrances, 19 leaves, %d routed actions"),P.Received);
+        SaveDoorResult(true,P.Step,P.Received,P.Sent,TEXT("17 entrances and 19 leaves"));
         Check.Reset();
         RequestEngineExit(TEXT("CheckDoors passed"));
         return;

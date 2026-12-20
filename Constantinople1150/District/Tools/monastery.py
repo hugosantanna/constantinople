@@ -12,6 +12,7 @@ import monastery_garden as garden
 import monastery_wing as wing
 import monastery_terraces as terraces
 import monastery_vaults as vaults
+import monastery_rooms as life
 
 
 def views(name,rows,night=False):
@@ -24,6 +25,12 @@ def tour(name,path,night=False):
 
 
 def review():
+    views('LifeOutside',life.OVERVIEW)
+    views('LifeNight',life.OVERVIEW[1::2],True)
+    views('LifeInside',life.INSIDE)
+    views('LifeDusk',life.DUSK,True)
+    tour('CellWalk',life.cell_walk())
+    tour('MealWalk',life.TABLE_WALK)
     views('GeorgeViews',church.VIEWS)
     views('WingViews',wing.VIEWS)
     views('WingDusk',wing.VIEWS[1:7],True)
@@ -97,5 +104,16 @@ def build(world,street):
     role(street.visits,FRUIT)
     import monastery_people
     record['community']=monastery_people.build(street)
+    import monastery_residence as rooms
+    import monastery_cells as cells
+    import monastery_meal as meal
+    import monastery_weave as cloth
+    import monastery_brothers as brothers
+    cloth.register(world)
+    record['cells']=rooms.housing()
+    record['table']=rooms.refectory()
+    cells.build()
+    record['table'].update(meal.build())
+    record['brothers']=brothers.add(street)
     review()
     return record

@@ -48,6 +48,14 @@ def above(record,poly,line):
               (-66.4,47.5,-43.6,56.5),(-18.7,21.,-13.,43.)):
         rect(r,'#e0c698','#71533e')
     rect((-4.98,-4.98,4.98,4.98),'#c4a073','#754d3c')
+    if 'cells' in record and 'table' in record:
+        # Draw the same two footprints at both M-map scales. Leave the
+        # gate, the climb through the vines and the underground plan clear.
+        from monastery_rooms import CELLS, RANGE, TABLE, HALL
+        for f,(x0,y0,x1,y1) in ((CELLS,RANGE),(TABLE,HALL)):
+            corners=[(x0,y0),(x1,y0),(x1,y1),(x0,y1)]
+            poly([point(*f.pt(x,y)) for x,y in corners],'#dfbe8c','#754d3c')
+        path([CELLS.pt(x,1.04)[:2] for x in (RANGE[0],RANGE[2])],'#c79065',1.7)
     path([*(p[1:] for p in LANE),(-34.,17.4),(-16.,19.4),(-16.,22.)],'#efe3b2',1.63)
 
 

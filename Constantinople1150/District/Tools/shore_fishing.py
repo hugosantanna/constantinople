@@ -228,10 +228,24 @@ def install(world,source):
     names=tuple(selected.values())
     assert names[:4]==MODELS[:4]
     models,clips=library(sw.DATA,names)
+    # Splice the resident brothers at the same boundary. Keep the fishing
+    # model index specific to the shore, including the driver's identity.
+    crew_count=len(models)
+    abbey=world.get('monastery',{}).get('brothers')
+    if abbey:
+        from monastery_brothers import library as robe, MODELS as BROTHERS
+        ids=range(old+len(MODELS),old+len(MODELS)+len(BROTHERS))
+        assert set(ids)<=used
+        selected.update(zip(ids,BROTHERS,strict=True))
+        guests,tracks=robe(sw.DATA)
+        assert tuple(row['key'] for row in guests)==BROTHERS
+        abbey['models']={name:first+crew_count+i for i,name in enumerate(BROTHERS)}
+        models+=guests
+        clips+=tracks
     n=len(models)
     replacements={temp:first+k for k,temp in enumerate(selected)}
     def index(i):
-        assert 0<=i<old+len(MODELS)
+        assert 0<=i and (i<old or i in replacements)
         if i>=old:return replacements[i]
         return i+n if i>=first else i
     result=world['fishing']
@@ -247,6 +261,6 @@ def install(world,source):
     for k in sorted(keys):
         if k not in world['materials']:
             world['materials'][k]=sw.surfaces[k]
-    result.update(models={m['key']:first+j for j,m in enumerate(models)},
+    result.update(models={m['key']:first+j for j,m in enumerate(models[:crew_count])},
                   firstHousehold=first+n,motionSha256=sw.digest(merged))
     return result

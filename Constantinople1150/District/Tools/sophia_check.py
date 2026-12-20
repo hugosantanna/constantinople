@@ -594,6 +594,32 @@ def check_facing(house,world):
         if not .32<d.min()<.60:house.errors.append(('rear test position',float(d.min())))
 
 
+def bed_joints(radius,rise):
+    """Radial mortar at the true breaks between adjacent voussoirs."""
+    for light in (-1,0,1):
+        for j in range(1,15):
+            angle=j*pi/15
+            shared=(1 if j<8 else -1)*light<1
+            for t in np.linspace(.018,.224,9):
+                x=(radius+.026+t)*cos(angle)
+                z=(rise+.033+t)*sin(angle)
+                if shared and (abs(x)>radius-.014 or z<.370):
+                    continue
+                yield light*radius*2+x,z
+
+        # Between the curved frame and the first edge of the facing.
+        for j in range(1,16):
+            angle=j*pi/16
+            x=(radius+.011)*cos(angle)
+            z=(rise+.011)*sin(angle)
+            if abs(x)<radius-.020 and (light*x>0 or z>.27):
+                yield light*radius*2+x,z
+    # The two arches split above each shared springer on the capital.
+    for x in (-radius,radius):
+        for z in np.linspace(.37,.52,9):
+            yield x,z
+
+
 def baptistery(house,world):
     """Trace the southwest octagon and the upper porch as one assembly."""
     # This outbuilding is beyond the church probe's southern limit.
@@ -678,6 +704,33 @@ def baptistery(house,world):
         test.report['Joined springers']+=distance.size
         if np.ptp(distance,axis=1).max()>.0001:
             test.errors.append((label,'split springer above shared capital'))
+
+        # Inspect the recessed seams as well as the faces. A wall atlas
+        # behind a head prints horizontal courses through the radial joints.
+        porch=carrier=='PorchesOfOctagon'
+        x,z=np.array(list(bed_joints(radius,rise))).T
+        points=edge+np.outer(x,side)+np.outer(z,up)
+        allowed=['Mortar','Proconnesian'] if porch else ['Mortar']
+        hit=test.weather('Font arch mortar',points,-normal,allowed,.229,required=True)
+        if np.all(test.scene.names[hit['geomID']]==carrier):
+            ids=hit['primID']
+            slots=materials(carrier)[ids]
+            bed=np.array(world['meshes'][carrier]['materials'])[slots]=='Mortar'
+            # The white inner trim remains proud of the porch bed.
+            local=x-step*np.clip(np.rint(x/step),-1,1)
+            trim=porch & ((local/(radius+.050))**2+(z/(rise+.062))**2<1.)
+            if np.any(bed==trim):
+                test.errors.append((label,'mortar or inner trim',int((bed==trim).sum())))
+            if np.any(bed):
+                depth=.23-hit['tfar'][bed]
+                if np.any(abs(depth-(.024 if porch else .003))>.0005):
+                    test.errors.append((label,'misplaced mortar bed'))
+                colours,triangles=face_colours(carrier)
+                red,green,blue=colours[triangles[ids[bed]]].astype(float).reshape(-1,3).T
+                if np.any((green<.65*red)|(blue<.52*red)):
+                    test.errors.append((label,'clay tint in mortar'))
+        else:
+            test.errors.append((label,'wrong arch mesh'))
 
     for label,axis,sill in (('South',(0,1),6.274),('West',(-1,0),6.866),
                             ('North',(0,-1),6.274),('East',(1,0),6.866)):
