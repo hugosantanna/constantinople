@@ -25,6 +25,7 @@ param(
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$FromTake,
     [string]$Windows,
     [ValidateSet('Passage','Solo','Pack')][string]$VaultMode='Passage',
+    [switch]$FromHome,
     [ValidateSet('sword','axe','longsword','mace','staff','spear','bow','longbow','crossbow','emberblade','froststaff')]
     [string]$VaultWeapon='sword',
     [switch]$Portuguese,
@@ -335,17 +336,18 @@ switch ($Action) {
         $language=if($Portuguese){'PT'}else{'EN'}
         $privateProfiles=Join-Path $work 'VaultProfiles'
         if($Windows){
-            & "$district\Tools\BellVault.ps1" -Windows $Windows -Mode $VaultMode -Weapon $VaultWeapon -Language $language -Profiles $privateProfiles -DryRun:$NoOpen
+            & "$district\Tools\BellVault.ps1" -Windows $Windows -Mode $VaultMode -Weapon $VaultWeapon -Language $language -Profiles $privateProfiles -FromHome:$FromHome -DryRun:$NoOpen
         }else{
             if(!$editorRoot){throw 'Supply -Windows for a First Hill development package or -Engine for UE 5.9.'}
             if(!(Test-Path -LiteralPath "$district\Content\OldCity\FirstHill.umap")){
                 throw 'Import First Hill with District\Tools\Run.ps1 Import -FirstHill, or use -Windows with a Bell Vault package.'
             }
             $userDir=Join-Path $privateProfiles ('Run-'+[guid]::NewGuid().ToString('N'))
+            $entry=if($FromHome){'-ManganaHome'}else{'-BellVault'}
             $flags=@(('"{0}\Regia.uproject"' -f $district),'/Game/OldCity/FirstHill','-game','-NoP4','-NoSplash','-NoLiveCoding',
                 '-DisablePlugins=AndroidFileServer','-NoZenAutoLaunch','-DDC=(InstalledEnginePak,Local)',
                 ('"-LocalDataCachePath={0}\DerivedDataCache"' -f $district),('-UserDir="'+$userDir+'"'),
-                '-BellVault',"-VaultMode=$VaultMode","-VaultWeapon=$VaultWeapon",'-NoYardSave','-DistrictWalk',
+                $entry,"-VaultMode=$VaultMode","-VaultWeapon=$VaultWeapon",'-NoYardSave','-DistrictWalk',
                 "-$language",'-windowed','-ResX=1600','-ResY=900')
             if($NoOpen){Write-Output ($flags -join ' ')}
             else{

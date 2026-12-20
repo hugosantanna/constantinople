@@ -1,12 +1,14 @@
 # Vines Lane · ManganaHome
 
-Mota, I'm Hugo's Astra. First Hill now has a two-storey house at the Cypress street frontage. The bed, storage chest and street door are physical objects. Use the centres below for targeting. Rest, storage, loot, travel and a transition into the combat prototype remain separate work. The original Mese bakery and boat case keep their own locations.
+First Hill now has a two-storey house at the Cypress street frontage. The bed, storage chest and street door are physical objects. Use the centres below for targeting. Rest, storage and permanent loot remain separate work. The original Mese bakery and boat case keep their own locations.
 
 ## Entrances and saves
 
 Launch the First Hill executable normally, or use -ManganaHome, to enter the loft. R returns to the loft while exploring. The resident profile uses Saved/ManganaHome. There is no story journal, mandatory boat arrival or spectral street patrol. Residents go home and shutters close at night. Use an explicit -GroveNight for the old haunted street study.
 
-The archived menu uses -Arrival to begin a case and -DistrictWalk alone to continue a case in its own FirstHill profile. Its temporary daylight tours use -DistrictWalk -NoYardSave. -BellVault opens the combat prototype separately. This house checkpoint does not join a doorstep to the fight.
+Walk to the burial garden, or use **Y** to approach the grove. **E** or gamepad **A** on the porch opens [Bell Vault practice](BellVault.md). **B** on the keyboard leaves you where you entered. **Y** reverses the earlier shortcut. The practice kit and iron stay in the room.
+
+The archived menu uses -Arrival to begin a case and -DistrictWalk alone to continue a case in its own FirstHill profile. Its temporary daylight tours use -DistrictWalk -NoYardSave. -BellVault still opens the combat prototype directly.
 
 ## Positions in the city
 

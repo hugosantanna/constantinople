@@ -99,6 +99,10 @@
     "warnings": "The skiff exercise simulates read-only settings, then starts the First Hill case and a practice bout with temporary equipment. The warnings use real menu controls. No disk error is induced."
   },
   "fixtures": {
+    "TestVaultDoor": "An isolated First Hill resident uses simulated controller and keyboard input to travel to the grove, walk up to the door, fight, pause, leave, re-enter and return home. HomeWalk checks the longer route on foot.",
+    "TestVault": "The isolated practice room uses real selection inputs through frame 65, then a simulated player controls movement, spells, attacks, camera and bell choice. Hit points and rewards come from the fight.",
+    "VaultPack": "A simulated player uses the frost staff against eight opponents. Practice equipment and iron never enter the street profile.",
+    "VaultSolo": "A simulated player uses a bow against the Keeper with fresh resources. The Keeper after the bell is a separate encounter.",
     "TestReturning": "The returning visitor carries a starter kit in memory. No player save is loaded.",
     "TestArchive": "The test supplies a chapter checkpoint, recovery flags and a low-health fighter. It checks the displayed states and real controls. File recovery and normal encounter balance need separate tests.",
     "TestShowroom": "A test pointer operates the painted menu. Two seals and the first guardian’s defeat are supplied in memory. The game handles the transition and scoreboard.",
@@ -133,6 +137,10 @@
     ]
   ],
   "shots": {
+    "TestVaultDoor": 240,
+    "TestVault": 1080,
+    "VaultSolo": 840,
+    "VaultPack": 840,
     "TestCampaign": 5400,
     "Well": 150,
     "Reading": 120,

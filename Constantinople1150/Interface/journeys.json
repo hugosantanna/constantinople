@@ -1,5 +1,88 @@
 [
   {
+    "id": "first-hill-vault",
+    "title": "From Vines Lane to the Bell Vault",
+    "purpose": "Review the practice room from the resident’s point of view. Compare several independent runs, then return home.",
+    "steps": [
+      {
+        "screen": "vault-loft",
+        "action": "Begin upstairs. Check that the hint can be ignored when leaving the house on foot."
+      },
+      {
+        "screen": "vault-approach",
+        "action": "Press Y near the bed. Wait for the fade."
+      },
+      {
+        "screen": "vault-door",
+        "action": "Walk to the porch. Stop when the distance changes to E / A."
+      },
+      {
+        "screen": "vault-brief",
+        "action": "Press E on the porch or launch the Bell Vault directly."
+      },
+      {
+        "screen": "vault-longsword",
+        "action": "From the sword, press Right twice."
+      },
+      {
+        "screen": "vault-keys",
+        "action": "Use F1 or View. Press again to resume."
+      },
+      {
+        "screen": "vault-solo",
+        "action": "Close controls. Switch once with D-pad down."
+      },
+      {
+        "screen": "vault-pack",
+        "action": "From the Keeper, press Tab."
+      },
+      {
+        "screen": "vault-tune",
+        "action": "Return to Passage with Tab. Press F2 or L3. Increase attack speed once."
+      },
+      {
+        "screen": "vault-cleave",
+        "action": "In Passage, press F. Take the longsword into the first two hounds and swing through them."
+      },
+      {
+        "screen": "vault-guard",
+        "action": "Use the last strike of a chain or a heavy swing against the sentinel."
+      },
+      {
+        "screen": "vault-extraction",
+        "action": "Clear the five enemies. Walk up to the bell on the right."
+      },
+      {
+        "screen": "vault-keeper",
+        "action": "Press F or Y at the bell. Switch to the steep view with C or R3."
+      },
+      {
+        "screen": "vault-outcome",
+        "action": "Defeat the Keeper after ringing the bell."
+      },
+      {
+        "screen": "vault-frost",
+        "action": "Choose Pack, select the frost staff and begin. Use an area spell as the hounds close."
+      },
+      {
+        "screen": "vault-bow",
+        "action": "Choose Solo, select the bow and begin. Move across the Keeper’s line while firing."
+      },
+      {
+        "screen": "vault-pause",
+        "action": "Press Esc or Menu while fighting. Use Resume to return."
+      },
+      {
+        "screen": "vault-pad",
+        "action": "Leave with B on the keyboard. Press gamepad A outside the door."
+      },
+      {
+        "screen": "vault-return",
+        "action": "Leave the vault with B. Use Y again to return to the previous spot, or press R for home."
+      }
+    ]
+  },
+  {
     "id": "first-landing",
     "title": "From the skiff to Mangana Quay",
     "purpose": "Choose a calling and find the first lead on the street.",

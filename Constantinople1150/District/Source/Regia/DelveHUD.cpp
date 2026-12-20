@@ -99,6 +99,25 @@ static void Bell(FPaint& P,float X,float Y,float Size)
     M.Jewel(44,46,3,Light);
 }
 
+void Door(AHUD& Hud,UCanvas& C,bool PT,bool Home,int32 Metres,bool Ready)
+{
+    if(C.SizeX<=0||C.SizeY<=0||!GEngine||!GEngine->GetMediumFont()||!GWhiteTexture)return;
+    const float K=FMath::Min(C.SizeX/890.f,C.SizeY/870.f);
+    const float X=C.SizeX/K*.5f-225,Y=C.SizeY/K-167;
+    FPaint P(Hud,C,K,0,0);
+    P.UseGuideType();
+    P.Plate(X,Y,450,77,Ready?Gold:Brass,Fade(Ink,.93f),12);
+    Bell(P,X+41,Y+39,49);
+    P.Label(PT?TEXT("A cripta do sino"):TEXT("The Bell Vault"),X+80,Y+24,24,Ivory,230);
+    const TCHAR* Hint=Home?(PT?TEXT("Siga os ciprestes ou use o atalho"):TEXT("Follow the cypresses or take the shortcut")):
+        Ready?(PT?TEXT("Entrar para treinar"):TEXT("Enter for practice")):
+        (PT?TEXT("Vá até a porta da cripta"):TEXT("Walk up to the crypt door"));
+    P.Label(Hint,X+80,Y+53,18,Mist,273);
+    P.Mid(Home?FString(TEXT("Y")):Ready?FString(TEXT("E / A")):FString::Printf(TEXT("%d m"),Metres),
+        X+398,Y+39,22,Gold,78);
+    P.Flush();
+}
+
 struct FDelvePanel final : FPaint
 {
     const FLayout& L;

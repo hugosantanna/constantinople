@@ -17,7 +17,9 @@ Use this directory to design, implement and compare the interface of [Constantin
 
 ## Choose the world the player sees
 
-**Full city** covers the voyage, bakery case and Upper Lykos campaign. **First Hill** covers the shared arrival and local case through the verdict, reward and return to the street. Its street plan, landmarks, journal shortcuts, pause warnings and end of the case have separate checks. The historic Mangana crypt walk is distinct from the campaign in the Upper Lykos Valley.
+First Hill residents start at Vines Lane. Open **Journeys → From Vines Lane to the Bell Vault** for the [combat prototype](../Docs/BellVault.md). Use `python -B atlas.py plan --map first-hill --journey first-hill-vault` to list the frames. The review combines separate captures of the house route, passage, solo fight and crowd.
+
+For the archived campaign, **Full city** covers the voyage, bakery case and Upper Lykos campaign. **First Hill** covers the shared arrival and local case through the verdict, reward and return to the street. Its street plan, landmarks, journal shortcuts, pause warnings and end of the case have separate checks. The Mangana crypt walk is distinct from the campaign in the Upper Lykos Valley.
 
 Look for the map beside the style and language on the screen index. Notes and illustrated handoffs belong to that map. Select the correct edition before importing a reviewer’s file. In each edition the artwork library preserves reference sheets for both maps.
 

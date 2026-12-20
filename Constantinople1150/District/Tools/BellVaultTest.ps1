@@ -56,6 +56,17 @@ try {
     }
     $lower=& $play -Windows $windows -Profiles $profiles -VaultMode solo -VaultWeapon BOW -Language en -DryRun
     Assert-VaultFixture ($lower.Arguments.StartsWith('-BellVault -VaultMode=Solo -VaultWeapon=bow -NoYardSave -DistrictWalk -EN ')) 'command spelling'
+    foreach($flag in $null,$false,'true'){
+        if($null -ne $flag){$feature.resident_door=$flag}
+        Write-VaultFixture
+        $wrongHome=& $play -FromHome -Profiles $profiles -DryRun -Language EN
+        Assert-VaultFixture ($LASTEXITCODE -eq 1 -and !$wrongHome) 'older or invalid resident marker'
+    }
+    $feature.resident_door=$true
+    Write-VaultFixture
+    $resident=& $play -FromHome -Mode Pack -Weapon spear -Profiles $profiles -Language PT -DryRun
+    Assert-VaultFixture ($resident.Arguments.StartsWith('-ManganaHome -VaultMode=Pack -VaultWeapon=spear -NoYardSave -DistrictWalk -PT ') -and
+        !$resident.Arguments.Contains('-BellVault') -and $resident.UserDir -ne $lower.UserDir) 'resident doorstep and isolated session'
     foreach($bad in @(@{Mode='old'},@{Weapon='long sword'},@{Language='unknown'})){
         $refused=$false
         try{& $play @bad -Profiles $profiles -DryRun | Out-Null}catch [System.Management.Automation.ParameterBindingException]{$refused=$true}
@@ -69,6 +80,8 @@ try {
         $entry=& $cmd -DryRun -Profiles $profiles -Mode Pack -Language PT -Weapon axe
         Assert-VaultFixture ($LASTEXITCODE -eq 0 -and ($entry -join ' ') -match '-VaultMode=Pack -VaultWeapon=axe' -and
             ($entry -join ' ') -match '-DistrictWalk -PT') 'cmd handoff'
+        $entry=& $cmd -DryRun -FromHome -Profiles $profiles -Language EN
+        Assert-VaultFixture ($LASTEXITCODE -eq 0 -and ($entry -join ' ') -match '-ManganaHome -VaultMode=Passage') 'cmd resident'
     }
     foreach($wrong in 'HagiaSophia','firsthill',''){
         $build.level=$wrong

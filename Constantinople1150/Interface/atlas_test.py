@@ -61,6 +61,11 @@ class CatalogueTests(unittest.TestCase):
             self.assertEqual("GalataShow" in system["walks"], not hill)
             self.assertEqual("TrackViews" in system["walks"], hill)
             self.assertEqual("Steps-first-hill" in system["shots"], hill)
+            encounters = {"TestVaultDoor", "TestVault", "VaultPack", "VaultSolo"}
+            self.assertEqual(encounters.intersection(system["shots"]), encounters if hill else set())
+            self.assertEqual(encounters.intersection(system["fixtures"]), encounters if hill else set())
+            self.assertEqual("vault-loft" in books[label], hill)
+            self.assertEqual("vault-keeper" in books[label], hill)
             self.assertEqual("campaign-unlocked" in books[label], not hill)
             self.assertEqual("knot-first-hill-ledger" in books[label], hill)
             self.assertEqual(sum(r["area"] == "options" for r in cards), 15)

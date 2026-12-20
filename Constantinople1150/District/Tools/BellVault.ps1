@@ -7,6 +7,7 @@ param(
     [ValidateSet('Auto','EN','PT')][string]$Language='Auto',
     [string]$Windows,
     [string]$Profiles,
+    [switch]$FromHome,
     [switch]$DryRun
 )
 $ErrorActionPreference='Stop'
@@ -48,6 +49,9 @@ try {
     if($feature.git_commit -ne $build.git_commit -or $feature.shipping_sha256 -ne $build.shipping_sha256){
         throw (Get-BellVaultText 'BellVault.json belongs to a different build.' 'BellVault.json pertence a outra versão.')
     }
+    if($FromHome -and ($feature.resident_door -isnot [bool] -or !$feature.resident_door)){
+        throw (Get-BellVaultText 'This build predates the resident entrance.' 'Este pacote ainda não inclui o acesso pela casa.')
+    }
     if(!(Test-Path -LiteralPath $game -PathType Leaf) -or
        (Get-FileHash -LiteralPath $game -Algorithm SHA256).Hash -ne $build.shipping_sha256){
         throw (Get-BellVaultText 'The game file is missing or has changed.' 'O executável está ausente ou foi alterado.')
@@ -63,7 +67,8 @@ try {
     $locale=if($pt){'PT'}else{'EN'}
     $Mode=switch($Mode){'Solo'{'Solo'} 'Pack'{'Pack'} 'Passage'{'Passage'}}
     $Weapon=$Weapon.ToLowerInvariant()
-    $flags=@('-BellVault',"-VaultMode=$Mode","-VaultWeapon=$Weapon",'-NoYardSave','-DistrictWalk',
+    $entry=if($FromHome){'-ManganaHome'}else{'-BellVault'}
+    $flags=@($entry,"-VaultMode=$Mode","-VaultWeapon=$Weapon",'-NoYardSave','-DistrictWalk',
              "-$locale",('-UserDir="'+$userDir+'"'),'-windowed','-ResX=1600','-ResY=900')
     if($DryRun){
         [pscustomobject]@{

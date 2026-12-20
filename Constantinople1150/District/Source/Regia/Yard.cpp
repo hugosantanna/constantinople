@@ -175,11 +175,13 @@ void FYard::Start(ADistrictMode* Mode,AVisitor* V,APlayerController* PC)
     V->GetCharacterMovement()->StopMovementImmediately();
     Mode->Intro=0;Mode->bPhotograph=false;
     Portuguese=Mode->bPortuguese;
-    SaveEnabled=!Mode->bInspect&&!Mode->bFilm&&!TestOnly&&!FParse::Param(FCommandLine::Get(),TEXT("NoYardSave"))
+    SaveEnabled=!Vault&&!Mode->bInspect&&!Mode->bFilm&&!TestOnly&&!FParse::Param(FCommandLine::Get(),TEXT("NoYardSave"))
         &&!FParse::Param(FCommandLine::Get(),TEXT("BellVault"));
     ProfileFile=SaveEnabled?Mode->LocalFile(TEXT("BronzeYard.json")):FString();
     if(ProfileFile.IsEmpty())SaveEnabled=false;
-    LoadVisitor(Mode->SessionOutfit.Get(),Mode->Journal.Get());
+    // Temporary weapons, armour and spells belong to the run from the
+    // beginning. Do not load a saved build, a session outfit or its seals.
+    if(!Vault)LoadVisitor(Mode->SessionOutfit.Get(),Mode->Journal.Get());
     // A direct trip to training bypasses the district's normal profile read.
     if(Mode->Journal&&!Origin.IsNone())Mode->Journal->Calling=Origin;
     ReturnRequested=false;Cursor=false;

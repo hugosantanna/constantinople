@@ -2,6 +2,7 @@
 #include "HillInterior.h"
 #include "Yard.h"
 #include "Delve.h"
+#include "DelveDoor.h"
 #include "YardJournal.h"
 #include "Arrival.h"
 #include "ChapterRun.h"
@@ -196,6 +197,7 @@ void ADistrictMode::BeginPlay()
             return;
         }
         FilmShot=FName(*Take);
+        if(FilmShot=="TestVaultDoor"&&bFirstHill)bManganaHome=true;
         FParse::Value(FCommandLine::Get(),TEXT("YardFrames="),FilmLength);
         if(FilmShot=="TestCampaign")FilmStep=120;
         FParse::Value(FCommandLine::Get(),TEXT("YardStep="),FilmStep);
@@ -572,7 +574,8 @@ void ADistrictMode::Tick(float Dt)
             }
         }
     }
-    const bool PauseTake=bFilm&&(FilmShot=="TestPause"||FilmShot=="TestWarnings");
+    const bool DoorTake=bFilm&&FilmShot=="TestVaultDoor";
+    const bool PauseTake=bFilm&&(FilmShot=="TestPause"||FilmShot=="TestWarnings"||DoorTake);
     if(bInitial)
     {
         Last=V->GetActorLocation();bInitial=false;
@@ -648,7 +651,7 @@ void ADistrictMode::Tick(float Dt)
         if(PauseTake)
         {
             if(RecordYard(V,PC,Dt))return;
-            PauseMenu->Rehearse(*this,*V,*PC);
+            if(!DoorTake)PauseMenu->Rehearse(*this,*V,*PC);
         }
         if(PauseMenu->Handle(*this,*V,*PC))return;
     }
@@ -744,24 +747,28 @@ void ADistrictMode::Tick(float Dt)
         // B is the pier shortcut on the map. Give M priority when
         // opening the map and selecting the pier in the same frame.
         const bool YardKey=PC->WasInputKeyJustPressed(EKeys::B)&&!PC->WasInputKeyJustPressed(EKeys::M);
-        if(!BelowHill()&&(!Yard||!Yard->Active())&&!bInBackground&&(bOpenYard||YardKey||
+        const bool Descend=FreeHands&&(PC->WasInputKeyJustPressed(EKeys::E)||
+            PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom))&&FDelveDoor::Here(*this,*V);
+        if(!BelowHill()&&(!Yard||!Yard->Active())&&!bInBackground&&(bOpenYard||Descend||YardKey||
            PC->WasInputKeyJustPressed(EKeys::F6)||(PC->WasInputKeyJustPressed(EKeys::Gamepad_LeftThumbstick)&&
            !PC->IsInputKeyDown(EKeys::Gamepad_RightShoulder)))
            &&FreeHands&&Pedestrians.IsValid()&&Pedestrians->HasVisitor())
         {
-            const bool OpenVault=bOpenYard&&FParse::Param(FCommandLine::Get(),TEXT("BellVault"));
+            const bool OpenVault=Descend||(bOpenYard&&FParse::Param(FCommandLine::Get(),TEXT("BellVault")));
             const bool OpenCrossing=bOpenYard&&FParse::Param(FCommandLine::Get(),TEXT("YardCrossing"));
             const bool OpenGallery=bOpenYard&&FParse::Param(FCommandLine::Get(),TEXT("YardGallery"));
             const bool OpenHunt=OpenCrossing||(bOpenYard&&FParse::Param(FCommandLine::Get(),TEXT("YardHunt")));
             bOpenYard=false;
             Yard=MakeShared<FYard>();
+            if(OpenVault)Yard->Vault=MakeShared<FDelve>(*Yard);
             Yard->Start(this,V,PC);
             if(OpenVault)
             {
                 FString VaultMode,VaultWeapon;
                 FParse::Value(FCommandLine::Get(),TEXT("VaultMode="),VaultMode);
                 FParse::Value(FCommandLine::Get(),TEXT("VaultWeapon="),VaultWeapon);
-                Yard->Vault=MakeShared<FDelve>(*Yard);
+                Yard->UsingPad=Descend&&PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom);
+                Yard->TestOnly=DoorTake;
                 Yard->Vault->Begin(FDelve::Option(VaultMode),FName(*VaultWeapon));
                 UE_LOG(LogTemp,Display,TEXT("REGIA Bell Vault open mode=%d weapon=%s"),
                     int32(Yard->Vault->Read().Mode),*Yard->Fighters[0].Weapon().ToString());
@@ -1296,6 +1303,9 @@ void ADistrictHUD::DrawHUD()
     if(Mode->GalataIndex<0&&!Mode->bMap&&!Mode->bHelp&&!Mode->bOptions&&(Mode->bFlying||Mode->FlightNotice>0))DrawFlight(Mode);
     if(Mode->RoomVisit&&!Mode->bMap&&!Mode->bOptions&&!Mode->bHelp&&!Mode->bFlying&&
        Mode->Reading<0&&!Mode->Trade.Active()&&Mode->RoomVisit->Draw(*Mode,*this,*Canvas))return;
+    if(PlayerOwner)
+        if(const auto* V=Cast<AVisitor>(PlayerOwner->GetPawn()))
+            FDelveDoor::Guide(*Mode,*V,*this,*Canvas);
     if(DrawGuide(Mode))
     {
         if(Mode->GalataIndex<0&&Mode->Journal&&!Mode->bMap&&!Mode->bHelp&&!Mode->bOptions&&!Mode->bFlying&&

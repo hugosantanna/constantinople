@@ -82,6 +82,10 @@ Keep English and Brazilian Portuguese beside each other in the owning generator 
 
 ## First Hill
 
+**[Bell Vault](../Docs/BellVault.md)** has its own journey, `first-hill-vault`. [DelveDoor](../District/Source/Regia/DelveDoor.cpp) gates the resident shortcut, distance and porch input. [DistrictMode](../District/Source/Regia/DistrictMode.cpp) creates the isolated practice instance before the normal equipment loader. [DelveStage](../District/Source/Regia/DelveStage.cpp) owns the input device, pointer ray and camera. [DelveHUD](../District/Source/Regia/DelveHUD.cpp) maps each painted button to its action. [DelveMarks](../District/Source/Regia/DelveMarks.cpp) projects combat feedback from the same simulation pulses that drive sound and weapon effects.
+
+Use TestVaultDoor for actual transitions and pause behaviour. TestVault selects the longsword, exercises both overlay panels and runs the bell encounter. VaultPack and VaultSolo compare different starting kits. Direct launches and returns from the street are separate runs. Live timing edits apply to the next action and reset on leaving.
+
 The First Hill map uses the same numbered destinations. The illustrated plates, extra letter pins and hit rectangles come from [campaign_guide.py](../District/Tools/campaign_guide.py). M followed by C goes to the court above the cistern. A click on the C pin or its matching button takes the same path as the controller’s left shoulder. E or A at the doorway requests the separate level. Backspace or B cancels loading. R or View inside leads back to the stairs. The street map, street bookmarks and journal stay on the surface. F10 hides the prompt.
 
 The [waterworks journey](journeys.json) follows `first-hill-reservoir` from the C pin through each winch and back to the street. [HillInterior](../District/Source/Regia/HillInterior.cpp) handles streaming and movement. Its [overlay](../District/Source/Regia/HillInteriorHUD.cpp) draws the independent bridge diamonds, controls and carving description. See [Basilica Cistern](../Docs/BasilicaCistern.md) for the physical inspection routes.
