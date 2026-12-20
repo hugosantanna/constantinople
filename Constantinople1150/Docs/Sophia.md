@@ -40,6 +40,8 @@ The two sets of three lights looking over the apse and western narthex have rais
 
 The check traces both directions through the four inner triples and the nine front lights, checks 42 marble uprights and tests the roof edges at the west wall and the loft. A projected view through a deep reveal can still show the side of a stone frame.
 
+The original arch border let one red wedge disappear into the south wall. Only the outer rings of the 12 shell lights moved 6 mm outwards. The grilles kept their old seats. A ray through the middle of each of the 180 shell wedges and 135 porch wedges must now hit red or cream facing at least 4 mm proud of the local wall plane. This clearance is a rendering allowance.
+
 ## Shadow check
 
 On the first approach above the northeast aisle in Unreal 5.9, dark polygons could persist on the lead domes and the barrel roof between them. It disappeared after moving the camera far away. With the same map and fixed sun, enabling Nanite detail-change invalidation cleared the patches at all four sampled points on the first capture. The project refreshes up to 128 flagged virtual shadow pages per frame as finer geometry arrives.

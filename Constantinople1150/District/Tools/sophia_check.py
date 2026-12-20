@@ -414,6 +414,17 @@ def baptistery(house,world):
         test.report['Font uprights']+=len(distance)
         if bad.any():test.errors.append((label,'missing or buried uprights',int(bad.sum())))
 
+        # One sample per arch block, half-way between its radial joints.
+        # Count the outside surface only. A wall or a nearly flush trim
+        # must fail even if the grille below still admits daylight.
+        block,light=np.meshgrid(np.arange(15),np.arange(-1,2))
+        angle=(block.reshape(-1,1)+.5)*pi/15
+        x=offset+light.reshape(-1,1)*step+(.5*step+.148)*np.cos(angle)
+        z=7.718+(rise+.155)*np.sin(angle)
+        face=7.602 if carrier=='SouthOctagon' else 11.091
+        pts=base+side*x+up*z+normal*(face+.23)
+        test.weather('Font arch blocks',pts,-normal,['RedBrick','Cream'],.23-.004,required=True)
+
     for label,axis,sill in (('South',(0,1),6.274),('West',(-1,0),6.866),
                             ('North',(0,-1),6.274),('East',(1,0),6.866)):
         # On the north, continue through the second screen to the courtyard.
