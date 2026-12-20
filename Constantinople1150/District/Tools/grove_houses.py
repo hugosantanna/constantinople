@@ -175,7 +175,12 @@ def model(k):
         p.box(WOOD,side*4.42,.013,.431,.166,.134,spring-.399,c=.727)
         b.box('Collision',x,-depth*.5,-.123,4.5-.745,depth,spring+.123)
         # The porch shows a real recessed passage and paving.
-        p.box('AshWash',side*.74,-1.12,.004,.064,2.203,2.21,c=.481)
+        # Give the shadowed return a visible depth cue at an oblique angle.
+        # Match the narrower outside jamb instead of intruding on the route.
+        p.box('Blocks',side*.74,-1.12,.004,.064,2.203,2.21,c=(108,89,71))
+        for station in (-.78,-1.694):
+            p.box(WOOD,side*.692,station,.024,.074,.123,2.192,.006,.446,grain=3)
+        p.box(WOOD,side*.699,-1.118,.052,.055,2.112,.174,.005,.44,grain=2)
     p.box(wall,0,-(depth+2.244)*.5,-.14,1.49,depth-2.244,spring+.14,c=.46)
     p.box('Dark',0,-2.23,0,1.36,.046,2.2,c=.57)
     p.box(wall,0,-1.122,2.209,1.49,2.244,spring-2.209,c=tint)

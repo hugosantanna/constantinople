@@ -4,6 +4,7 @@ Run after baking. Pass --review with the directory containing GroveLoop/,
 GroveDusk/, CryptWalk/, CryptNight/ and GroveHours/ to check a game build.
 """
 import argparse
+import csv
 from itertools import pairwise
 import json
 from math import ceil, cos, dist, radians, sin
@@ -47,6 +48,90 @@ def check_undergrowth(actors, residents):
             for name,x,y,_,yaw,sx,sy,*rest in actors if name in extents]
     require(gaps and min(gaps) > .42, 'Undergrowth reaches a porch route')
     print('Smallest planting clearance along the household paths:', round(min(gaps),3), 'm')
+
+
+def check_banks(world):
+    # Use exported triangle heights. The street survey measures the lane
+    # above this slope and cannot establish whether a root meets the ground.
+    records = read(OUT / 'GroveBanks.json')
+    require({r[0] for r in records} == {'bridge','stairs'}, 'Missing planted approach')
+    path = LineString([p[1:3] for p in read(OUT / 'GroveLoop.json')['path']])
+    actors = {tuple(a[:8]) for a in world['actors']}
+    require(('Slopes',0.,0.,0.,0.,1.,1.,1.) in actors, 'Check relief coordinates')
+    file = DATA / 'Slopes.regia'
+    version,n,f,_ = np.fromfile(file, dtype='<i4', count=4)
+    require(version == 115023, 'Unknown relief mesh format')
+    v = np.fromfile(file, dtype=VERTEX, count=n, offset=16)['pos']
+    faces = np.fromfile(file, dtype='<i4', count=4*f, offset=16+n*VERTEX.itemsize)
+    tri = v[faces.reshape(-1,4)[:,:3]].astype(float)
+    lo, hi = tri.min(axis=1), tri.max(axis=1)
+    sample = (hi[:,0]>105) & (lo[:,0]<256) & (lo[:,1]<-185) & (hi[:,1]>-306)
+    tri, lo, hi = tri[sample], lo[sample,:2], hi[sample,:2]
+    margin, sinks, radius = [], [], {}
+    for _,key,x,y,z,yaw,scale in records:
+        parts = [key+'Bark', key+'Leaves'] if key in ('Fig','Orchard') else [key]
+        for model in parts:
+            placement = (model, *[round(p,5) for p in (x,y,z,yaw,scale,scale,scale)])
+            require(placement in actors, f'Missing plant on the approach at {x:.2f}, {y:.2f}')
+            if model not in radius:
+                mesh = DATA / (model+'.regia')
+                count = np.fromfile(mesh,dtype='<i4',count=2)[1]
+                pos = np.fromfile(mesh,dtype=VERTEX,count=count,offset=16)['pos']
+                radius[model] = np.linalg.norm(pos[:,:2],axis=1).max()
+            margin.append(path.distance(Point(x,y))-radius[model]*scale)
+        heights = []
+        for a,b,c in tri[((lo <= (x,y)) & (hi >= (x,y))).all(axis=1)]:
+            u,t = np.linalg.solve(np.column_stack((b-a,c-a))[:2], (x,y)-a[:2])
+            if u>=-1e-7 and t>=-1e-7 and u+t<=1.+1e-7:
+                heights.append(a[2]+u*(b[2]-a[2])+t*(c[2]-a[2]))
+        require(heights, f'No terrain under {key} at {x:.2f}, {y:.2f}')
+        sinks.append(max(heights)-z)
+    require(min(sinks) > .01 and max(sinks)<.54, 'Floating or buried verge vegetation')
+    require(min(margin) > 2.65, 'Approach plants overhang the path')
+    print('Verge plants',len(records),'minimum path clearance',round(min(margin),3),
+          'm, root depths',round(min(sinks),3),round(max(sinks),3),'m')
+
+
+APPROACHES = {
+    # Model, closes at night, walking route.
+    'Watch dyers bend': ('Clerk', False, True),
+    'Outer arch rounds': ('PalaceGuard', False, True),
+    'Inner arch rounds': ('GardenGuard', False, True),
+    'Water for the dyers': ('WaterCarrier', True, True),
+    'Resting bale carrier': ('BalePorter', True, False),
+    'Market stair watch': ('WatchCaptain', False, True),
+}
+
+
+def approach_ids():
+    names = [r['label'] for r in read(OUT / 'Neighbours.json')]
+    require(all(names.count(label) == 1 for label in APPROACHES), 'Missing or repeated road post')
+    return {label: names.index(label) for label in APPROACHES}
+
+
+def check_approaches(world, roster, survey, area):
+    walk = LineString([p[1:3] for p in read(OUT / 'GroveLoop.json')['path']])
+    others, margins = [], []
+    for name, index in approach_ids().items():
+        model, day, moving = APPROACHES[name]
+        actor = roster[index]
+        require(world['people'][actor['model']]['key'] == model and actor['day'] == int(day),
+                f'Wrong clothing or schedule for {name}')
+        require((index in world['watch']) == (model == 'Clerk'), f'Incorrect torch on {name}')
+        points = actor['route'][:, :3]
+        require((len(points) > 1) == moving, f'Wrong activity for {name}')
+        line = LineString(points[:, :2]) if moving else Point(points[0, :2])
+        require(line.distance(walk) > .90 and not line.intersects(area), f'{name} crosses the ward')
+        require(all(line.distance(other) > .90 for other in others), f'Crowded post at {name}')
+        others.append(line)
+        # Include the closing segment of the loop and inspect the whole
+        # path. A clear turn at either end cannot guarantee a clear arch.
+        for a,b in zip(points, np.roll(points,-1,axis=0)):
+            segment = np.linspace(a, b, 2+ceil(dist(a, b)/.046))
+            heights, free = survey.terrain(segment[:, :2])
+            require((free > .4) & (abs(heights-segment[:, 2]) < .04), f'Floor or parapet at {name}')
+        margins.append(line.distance(walk))
+    print('Nearest approach route to the player line:', round(min(margins), 3), 'm')
 
 
 def check_population(porch_test=None):
@@ -108,6 +193,8 @@ def check_population(porch_test=None):
         require(length/3.56 < 1.76 and resident['pause']+.47+3.56 < 5.03,
                 f'Resident {i} too fast or misses curfew')
     check_undergrowth(world['actors'], residents)
+    check_banks(world)
+    check_approaches(world, roster, street, area)
     if porch_test:
         import subprocess
         subprocess.run([porch_test.resolve()], input='\n'.join(courses)+'\n', text=True, check=True)
@@ -196,6 +283,26 @@ def check_walks():
     return lengths
 
 
+def check_rounds(directory, name):
+    posts = approach_ids()
+    positions = {i: [] for i in posts.values()}
+    with (directory / name / 'crowd.csv').open(encoding='utf-8-sig', newline='') as source:
+        for sample in csv.DictReader(source):
+            i = int(sample['visit'])
+            if i in positions and sample['visible'] == '1':
+                positions[i].append((float(sample['x']), float(sample['y'])))
+    for post,index in posts.items():
+        model, day, moving = APPROACHES[post]
+        path = positions[index]
+        if day and name == 'GroveDusk':
+            require(not path, f'{post} present after closing')
+            continue
+        require(len(path) > 1, f'Missing {post} in {name}')
+        if moving:
+            minimum = 1.8 if model == 'WatchCaptain' else 6.
+            require(np.linalg.norm(np.ptp(path, axis=0)) > minimum, f'{model} failed to walk in {name}')
+
+
 def check_review(directory, lengths):
     for name in [*lengths, 'GroveHours']:
         lines = (directory / name / 'result.txt').read_text(encoding='utf-8-sig').splitlines()
@@ -221,6 +328,7 @@ def check_review(directory, lengths):
             require(.9*length < float(result['metres']) < 1.1*length, f'Wrong distance for {name}')
         if name in ('GroveLoop', 'GroveDusk'):
             expect('groveRoundTrip', 1)
+            check_rounds(directory, name)
         if name == 'GroveLoop':
             expect('groveActiveHomes', 16)
             require(int(result['groveErrands']) >= 16, 'Missing work area return')

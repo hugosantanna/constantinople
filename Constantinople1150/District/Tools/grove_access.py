@@ -12,7 +12,7 @@ from grove_site import X, Y, Z, FRONT, LEFT, UPPER, TERRACE, junction
 from grove_paths import street, walks, branches
 from headland_plan import LEVEL
 from mason import Frame
-from stonework import Piece, lamp, emit, OUT, place
+from stonework import Piece, lamp, emit, OUT, place, stop
 
 N = 80
 WIDTH = 4.24
@@ -205,6 +205,18 @@ def enclosure(p,q):
             end=i*size
             f.box('Rubble',end,.21,-.62,.662,.701,h+.728,.014,.689)
             f.slab('Limestone',end,.211,h+.244,.79,.788,.147,.027,c=.733)
+
+
+def approach_views(night):
+    """Street-level inspection along the parapet and on the fourth rest."""
+    prefix = 'Night' if night else 'Day'
+    a,b,z = list(terraces())[4]
+    return [
+        stop(prefix+'Bend',263.,-327.32,-15.692,3.,165.,1.92,True,night)+[68],
+        stop(prefix+'Arch',*deck(6./N),1.,85.,2.24,True,night)+[69],
+        stop(prefix+'Walk',*deck(38./N),1.,95.,1.96,True,night)+[63],
+        stop(prefix+'Rest',(a+b)*.5+1.84,UPPER+.31,z-.005,-9.,-142.,2.38,True,night)+[65],
+    ]
 
 
 def journey():

@@ -179,8 +179,50 @@ def civic(c,models):
         shot('Guard',48.76,170.91,1.334,164.,1.,47.)])
 
 
+def approaches(c, models):
+    """Keep the road busy outside the two entrances, even through curfew."""
+    from grove_access import deck, N, terraces, UPPER
+    from shore_plan import ROAD
+    from streetscape import INDEX
+
+    def beat(label, model, points, pace, first, last, day=False):
+        # A single chord on the return would cut across the winding lane.
+        path = list(points)
+        path[0] = (*path[0], first)
+        path[-1] = (*path[-1], last)
+        c.pathway(label, model, path+path[-2:0:-1], day=day, pace=pace,
+                  scale=1., clearance=.34)
+
+    # The torch travels with the clerk. The guards' hands carry spears.
+    def dyers(x):
+        a,b = ROAD[5:7]
+        t = min(1., (x-a[0])/(b[0]-a[0]))
+        return x, a[1]+(b[1]-a[1])*t-3.32
+    beat('Watch dyers bend', INDEX['Clerk'], map(dyers,(235.,250.,261.)), 1.11, 2.7, 4.3)
+
+    def margin(begin, end, offset):
+        step = 1 if begin < end else -1
+        for i in range(begin, end+step, step):
+            x,y,_ = deck(i/N)
+            yield x+offset,y
+    beat('Outer arch rounds',models['PalaceGuard'],margin(7,32,-1.04),.957,4.11,2.36)
+    beat('Inner arch rounds',models['GardenGuard'],margin(70,43,-.97),.913,3.67,5.18)
+    beat('Water for the dyers',models['WaterCarrier'],margin(9,58,1.07),.861,7.11,4.63,day=True)
+
+    # Only the broad level rests have room to stand. Leave all 90 treads
+    # and the full turn into the lane unobstructed.
+    for i,(a,b,_) in enumerate(terraces()):
+        if i==4:
+            beat('Market stair watch',models['WatchCaptain'],
+                 [(a+.78,UPPER-1.12),(b-.76,UPPER-1.061)],.82,6.31,10.42)
+        if i==2:
+            c.fixed('Resting bale carrier',models['BalePorter'],(a+b)*.5,UPPER+1.12,
+                    -137.,day=True,scale=1.,pace=1.)
+
+
 def populate(c,models):
     civic(c,models)
     trades(c,models)
     grove(c,models)
+    approaches(c,models)
     assert len(c.records)==len(c.visits)
