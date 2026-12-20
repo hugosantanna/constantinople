@@ -91,9 +91,13 @@
     ]
   ],
   "coverage": [
-    "Shared roles style the native Canvas painter. Printed guides, world lighting, original heraldry and some scripted pigments have separate sources.",
+    "The shared palette reaches arrival, conversation, pause, live map overlays, journals, gear and combat panels. Printed maps, the harbour miniature, resource colours and world lighting keep their own artwork.",
     "A scripted frame shows one instant in a real rehearsal. Movement, pointer capture, controller feel, sound and save safety need playtesting."
   ],
+  "first_hill": {
+    "story": {"title": "The bakery case", "detail": "From the harbour register to the local verdict and the seal you earned."},
+    "warnings": "The skiff exercise simulates read-only settings, then starts the First Hill case and a practice bout. The warnings use real menu controls. No disk error is induced."
+  },
   "fixtures": {
     "TestReturning": "The returning visitor carries a starter kit in memory. No player save is loaded.",
     "TestArchive": "The test supplies a chapter checkpoint, recovery flags and a low-health fighter. It checks the displayed states and real controls. File recovery and normal encounter balance need separate tests.",

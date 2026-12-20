@@ -3,6 +3,13 @@
 
 namespace RegiaInterface
 {
+static bool bAlternative=false;
+
+bool Styled()
+{
+    return bAlternative;
+}
+
 // Wire format v1 is 14 sRGB triples, two percentages and a flag. Fixed
 // widths keep review commands shell-safe and independent of locale/files.
 bool ApplyStyle(const FString& Text)
@@ -16,11 +23,21 @@ bool ApplyStyle(const FString& Text)
     auto Byte=[&](int32 At){return FParse::HexDigit(Text[At])*16+FParse::HexDigit(Text[At+1]);};
     const int32 Corner=Byte(End),Stroke=Byte(End+2),Flower=Byte(End+4);
     if(Corner>175||Stroke<65||Stroke>180||Flower>1)return false;
+    // The first valid request sees the original native colours. Keep that
+    // reference across level reloads, including a return to the default wire.
+    static const TArray<FTint> Native=[&]()
+    {
+        TArray<FTint> Original;
+        for(const FTint* Colour:Targets)Original.Add(*Colour);
+        return Original;
+    }();
+    bAlternative=Corner!=100||Stroke!=100||Flower!=1;
     for(int32 I=0;I<Count;++I)
     {
         const int32 At=I*6;
         const uint32 RGB=(Byte(At)<<16)|(Byte(At+2)<<8)|Byte(At+4);
         *Targets[I]=Pigment(RGB,Targets[I]->A);
+        if(*Targets[I]!=Native[I])bAlternative=true;
     }
     CornerScale=Corner*.01f;
     StrokeScale=Stroke*.01f;

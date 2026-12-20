@@ -83,9 +83,8 @@ struct FPage : FPaint
                             TEXT("As ranhuras ficam acima da borda para que o arqueiro as encontre pelo tato."));
         }
 
-        // Equipment without a special effect has only a generated shop
-        // label in the inventory. Compare against a real alternative here.
-        if(Piece->Family!="armor"||Id=="bracers"||Id=="robe")return Piece->Description(PT);
+        // Use a real comparison when there is no authored effect.
+        if(!Piece->PlainArmour())return Piece->Description(PT);
         const FYardItem* Lightest=Piece;
         const FYardItem* Strongest=Piece;
         for(const auto& Pair:Game.Items)
@@ -96,7 +95,7 @@ struct FPage : FPaint
             if(Candidate.Armor>Strongest->Armor)Strongest=&Candidate;
         }
         const FYardItem* Other=Lightest==Piece?Strongest:Lightest;
-        if(Other==Piece)return Piece->Description(PT);
+        if(Other==Piece)return Game.Slots.FindChecked(Piece->Slot).Name(PT);
         const float Difference=Piece->Armor-Other->Armor;
         const FString Rating=(Difference>0?FString(TEXT("+")):FString())+Number(Difference);
         const FString Delta=Number(FMath::Abs(Piece->Weight-Other->Weight),2);

@@ -13,7 +13,6 @@ using namespace RegiaYardUI;
 
 static const FTint Blood=Pigment(0xdf5141),Water=Pigment(0x4095ef),Leaf=Pigment(0x4fca92);
 static const FTint Violet=Pigment(0xd0b8ff),Ice=Pigment(0x94e5ea);
-static const FTint Night=Pigment(0x040c10,.91f);
 static FTint Element(FName Id)
 {
     if(Id=="mend")return Up;
@@ -26,6 +25,7 @@ static FTint Element(FName Id)
 
 struct FPanel : FPaint
 {
+    const FTint Night=Fade(PanelTint(0x040c10,Ink),.91f);
     const FYard& Game;
     const FYardFighter& You;
     const FYardFighter& Foe;

@@ -96,7 +96,7 @@ namespace RegiaGuide::QuestMap
 
     static FTint Accent(const FStoryGoal& Goal)
     {
-        return Goal.Side?Pigment(0x96d3fd):Gold;
+        return Goal.Side?PanelTint(0x96d3fd,Azure):Gold;
     }
 
     static void Draw(AHUD& Hud,UCanvas& Canvas,const ADistrictMode& Mode,const FStoryGoal& Goal,
@@ -137,7 +137,7 @@ namespace RegiaGuide::QuestMap
         const float L=Hill?834.f:1518.f,Top=Hill?37.f:880.f;
         const float W=Hill?432.f:458.f,Height=Hill?188.f:232.f;
         P.Cut(L-3,Top-2,W+6,Height+7,Fade(Ink,.42f),Fade(Ink,.83f),14);
-        P.Plate(L,Top,W,Height,Brass,Pigment(0x102326),12,1.6f);
+        P.Plate(L,Top,W,Height,Brass,PanelTint(0x102326,Slate),12,1.6f);
         P.Gradient(L+12,Top+2,W-24,40,Fade(Rim,.09f),Fade(Rim,0));
         const float Heading=Top+(Hill?22.f:27.f);
         StoryHUD::Seal(P,Goal,L+29,Heading,34);
@@ -491,6 +491,11 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
 {
     using namespace RegiaGuide;
     if(Papers.Num()!=PageCount||Papers.Contains(nullptr))return false;
+    // Keep the printed maps intact. Only live focus, captions and backdrops
+    // take the alternative colours chosen in the interface workshop.
+    const bool Styled=RegiaInterface::Styled();
+    const auto Accent=Styled?RegiaYardUI::Gold:FLinearColor(1.f,.71f,.3f);
+    const auto Focus=Styled?RegiaYardUI::Light:FLinearColor(1.f,.82f,.37f);
     const float W=Canvas->SizeX,H=Canvas->SizeY;
     const float K=FMath::Min(W/2048.f,H/1152.f);
     const float X=(W-2048.f*K)*.5f,Y=(H-1152.f*K)*.5f;
@@ -510,7 +515,7 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
             DrawTexture(Papers[I],BX,BY,704*K,102*K,Mode->bBarrierUp?.5f:0.f,
                         1462.f/1564.f,.5f,102.f/1564.f);
             DrawRect(FLinearColor(.056f,.076f,.075f,.94f),BX+18*K,BY+88*K,668*K,5*K);
-            DrawRect(FLinearColor(.94f,.56f,.18f,1.f),BX+18*K,BY+88*K,
+            DrawRect(Styled?RegiaYardUI::Honey:FLinearColor(.94f,.56f,.18f,1.f),BX+18*K,BY+88*K,
                      668*K*float(Mode->BarrierPhase),5*K);
         }
         return true;
@@ -538,8 +543,10 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
                 float Wide=0,High=0;
                 GetTextSize(Caption,Wide,High,Type,1.62f*K);
                 const float Top=H*.094f;
-                DrawRect(FLinearColor(.008f,.018f,.021f,.96f*Fade),(W-Wide)*.5f-24.f*K,Top-13*K,Wide+48.f*K,High+26.f*K);
-                DrawText(Caption,FLinearColor(1.f,.897f,.672f,Fade),(W-Wide)*.5f,Top,Type,1.62f*K);
+                DrawRect(Styled?RegiaYardUI::Fade(RegiaYardUI::Ink,.96f*Fade):FLinearColor(.008f,.018f,.021f,.96f*Fade),
+                         (W-Wide)*.5f-24.f*K,Top-13*K,Wide+48.f*K,High+26.f*K);
+                DrawText(Caption,Styled?RegiaYardUI::Fade(Focus,Fade):FLinearColor(1.f,.897f,.672f,Fade),
+                         (W-Wide)*.5f,Top,Type,1.62f*K);
             }
         }
         if(Mode->NoticeSeconds<=0.f)return;
@@ -556,8 +563,8 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
         const float Left=W*.05f,Top=(H-910*A)*.5f;
         DrawTexture(Papers[Mode->bPortuguese?OptionsPT:Options],Left,Top,780*A,910*A,0,0,1,1);
         const int32 Row=Mode->Preferences.Row;
-        DrawRect(FLinearColor(1.f,.71f,.3f,.13f),Left+50*A,Top+(210+64*Row)*A,677*A,56*A);
-        DrawRect(FLinearColor(1.f,.71f,.3f),Left+51*A,Top+(217+64*Row)*A,4*A,42*A);
+        DrawRect(RegiaYardUI::Fade(Accent,.13f),Left+50*A,Top+(210+64*Row)*A,677*A,56*A);
+        DrawRect(Accent,Left+51*A,Top+(217+64*Row)*A,4*A,42*A);
         for(int32 I=0;I<SettingCount;I++)
         {
             const auto Index=Mode->Preferences.Values[I];
@@ -569,14 +576,14 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
     }
     if(Mode->bMap)
     {
-        DrawRect(FLinearColor(.006f,.016f,.018f),0,0,W,H);
+        DrawRect(Styled?RegiaYardUI::Ink:FLinearColor(.006f,.016f,.018f),0,0,W,H);
         DrawTexture(Papers[Mode->bPortuguese?MapPT:Map],X,Y,2048*K,1152*K,0,0,1,1);
         const bool Hill=Mode->IsFirstHill();
         if(Mode->bMapPad)
         {
-            DrawRect(FLinearColor(1.f,.82f,.37f),X+43*K,Y+(312+49*Mode->MapIndex)*K,6*K,34*K);
+            DrawRect(Focus,X+43*K,Y+(312+49*Mode->MapIndex)*K,6*K,34*K);
             const auto Pin=QuestMap::PinAt(Mode->MapIndex,Hill);
-            DrawRect(Hill?FLinearColor(1.f,.82f,.37f):FLinearColor(.095f,.23f,.215f),
+            DrawRect(Hill?Focus:(Styled?RegiaYardUI::Slate:FLinearColor(.095f,.23f,.215f)),
                      X+(Pin.X-17)*K,Y+(Pin.Y+24)*K,34*K,5*K);
         }
         if(PlayerOwner&&PlayerOwner->GetPawn())
@@ -615,7 +622,9 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
     {
         const bool PT=Mode->bPortuguese,Pad=Mode->Trade.bPad;
         const float A=FMath::Min(H/960.f,W/1450.f);
-        const FLinearColor Ink(.005f,.015f,.017f,.91f),Gold(.94f,.64f,.277f),Ivory(.98f,.919f,.79f);
+        const auto Ink=Styled?RegiaYardUI::Fade(RegiaYardUI::Ink,.91f):FLinearColor(.005f,.015f,.017f,.91f);
+        const auto Gold=Styled?RegiaYardUI::Gold:FLinearColor(.94f,.64f,.277f);
+        const auto Ivory=Styled?RegiaYardUI::Ivory:FLinearColor(.98f,.919f,.79f);
         auto* Font=GEngine->GetMediumFont();
         if(!Font)return true;
         auto Line=[&](const FString& Text,float X0,float Y0,float Width,float Size,FLinearColor Tint)
@@ -684,6 +693,9 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
         }
         else if(Meeting)
         {
+            // The greeting owns the lower strip. Time and mosaic changes
+            // still need their upper caption while the neighbour is in reach.
+            if(Mode->NoticeSeconds<=0.f)Notice();
             const float Centre=W*.5f;
             if(Reply.IsEmpty())
             {
@@ -734,7 +746,7 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode)
     DrawLocation(Mode);
     if(Mode->bHelp)
     {
-        DrawRect(FLinearColor(.002f,.009f,.012f,.51f),0,0,W,H);
+        DrawRect(Styled?RegiaYardUI::Fade(RegiaYardUI::Ink,.57f):FLinearColor(.002f,.009f,.012f,.51f),0,0,W,H);
         const float A=FMath::Min(W/1046.f,H/1040.f);
         const int32 Page=Mode->bSources?(Mode->bPortuguese?SourcesPT:SourcesEN):(Mode->bPortuguese?HelpPT:Help);
         DrawTexture(Papers[Page],(W-986*A)*.5f,(H-956*A)*.5f,986*A,956*A,0,0,1,1);

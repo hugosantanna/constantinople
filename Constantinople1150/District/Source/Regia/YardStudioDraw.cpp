@@ -96,8 +96,10 @@ void FYardReview::Draw(AHUD& HUD,UCanvas& C)const
         if(Hit)P.Diamond(L+D*E.Clock/3.f,V+54,6,E.Kind=="impact"?Rose:Azure);
     }
     P.Diamond(L+At,V+54,7,Accent);
-    P.Label(PT?TEXT("Espaço   Pausa      , / .   Quadro      Shift   Passo maior      Home   Início"):
-               TEXT("Space   Pause       , / .   Step       Shift   Larger step       Home   Start"),L,V+88,18,Mist,D-132);
+    const FString Transport=PT?(Playing?TEXT("Espaço   Pausa"):TEXT("Espaço   Retomar")):
+                               (Playing?TEXT("Space   Pause"):TEXT("Space   Resume"));
+    P.Label(Transport+(PT?TEXT("      , / .   Quadro      Shift   Passo maior      Home   Início"):
+                         TEXT("       , / .   Step       Shift   Larger step       Home   Start")),L,V+88,18,Mist,D-132);
     P.End(PT?TEXT("F7   Sair"):TEXT("F7   Exit"),X+Wide-23,V+88,19,Accent,115);
     const float Box=W-383;
     P.Cut(Box,25,347,61,Fade(Ink,.94f),Fade(Ink,.86f),8);

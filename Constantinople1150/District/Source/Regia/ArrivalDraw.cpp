@@ -55,18 +55,18 @@ static constexpr FAnswer Manifest[]={
 };
 static_assert(UE_ARRAY_COUNT(Manifest)==6);
 
-static const FTint Deep=Pigment(0x08111a);
-static const FTint Sea=Pigment(0x152e35);
-static const FTint Wax=Pigment(0x101e23);
-static const FTint Thread=Pigment(0x85cceb);
-static const FTint BrassEdge=Pigment(0xb58d53);
-static const FTint Linen=Pigment(0xfcecd2);
-static const FTint Paper=Pigment(0xc8d4d0);
-
 #define QUAY(En,Pt) (PT?TEXT(Pt):TEXT(En))
 
 struct FRegister final : FPaint
 {
+    const FTint Deep=PanelTint(0x08111a,Ink);
+    const FTint Sea=PanelTint(0x152e35,Slate);
+    const FTint Wax=PanelTint(0x101e23,Mix(Ink,Slate,.5f));
+    const FTint Thread=PanelTint(0x85cceb,Azure);
+    const FTint BrassEdge=PanelTint(0xb58d53,Brass);
+    const FTint Linen=PanelTint(0xfcecd2,Ivory);
+    const FTint Paper=PanelTint(0xc8d4d0,Mist);
+
     using FHotspot=TFunctionRef<bool(int32,float,float,float,float)>;
     const FYard& Game;
     FHotspot Hot;

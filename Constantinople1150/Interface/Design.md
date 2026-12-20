@@ -16,6 +16,18 @@ Use [Implementation](Implementation.md) for rendering, input and save ownership.
 
 The [variant selector](README.md) compares 14 shared sRGB colours used by [FPaint](../District/Source/Regia/YardMenuPaint.h). The illustrated guide and scene-specific pigments have their own sources. Compare each variant on a focused pause button, a light ledger page and a dark fight. Check the boundary between shared and local colours, especially the lettering on a focused reply.
 
+### What a variant changes
+
+| Surface | Live controls and emphasis | Keep stable during a palette comparison |
+| --- | --- | --- |
+| Landing, speech and pause | Ink, Slate and Ivory set reading contrast. Gold and Honey mark active choices. An underline distinguishes the active device in the key guide. | Harbour miniature, actor, camera and character pose |
+| Settings and map | Check the selected row, quest card, seal, active pin, time caption and map backdrop. | Engraved place names, map plates and icons in the printed guide |
+| Journal and ledger | Ivory also supplies the light page. Check dark Ink on that page and Mist against Slate. Read the verdict before confirming it. | The order of arguments and the two-step confirmation |
+| Gear and talents | A pending sale keeps its price and moves emphasis away from Equip. A refund marks the pending confirmation. A garment without an effect follows its actual ownership state. | Equipment models, earned rewards and comparison values |
+| Combat and exploration | Main and side accents use Gold and Azure. The dark field follows Ink. | Health, mana, stamina and the colours of elemental effects |
+
+For native implementation use `PanelTint(original, role)` at draw time. Local tints created before the launch options are read cannot follow the chosen variant. [InterfaceStyle.cpp](../District/Source/Regia/InterfaceStyle.cpp) treats an explicit Regia wire and an unstyled launch alike.
+
 Use **Cormorant Garamond** for display and **Source Sans 3** for reading. On panels that opt into the guide fonts, the change to display type happens at size **29** before scaling. The [pause home](../District/Source/Regia/PauseDraw.cpp) uses 59 for its heading, 27 for the scene and 32 or 35 for its actions. The [tracker](../District/Source/Regia/StoryHUD.cpp) uses 16 for category, 30 for title, 22 for action and 18 for hint. Give instructions in the action line and reserve the hint for a location, key or condition.
 
 The printed [city plan](../District/Tools/guide.py) has separate typesetting. Its title is 69 in English and 56 in Brazilian Portuguese, with 33-unit destination names. The longer translated title keeps the same margin. Shorten the copy or give it another line before shrinking a whole control.

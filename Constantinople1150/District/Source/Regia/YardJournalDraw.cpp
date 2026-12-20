@@ -8,16 +8,6 @@ namespace RegiaJournalArt
 {
 using namespace RegiaYardUI;
 
-static const FTint Indigo=Pigment(0x101933);
-static const FTint Velvet=Pigment(0x1a2949);
-static const FTint Silk=Pigment(0x344c7a);
-static const FTint Thread=Pigment(0xeab86b);
-static const FTint Ice=Pigment(0x9fcaf0);
-static const FTint Chalk=Pigment(0xc7d3e6);
-static const FTint Bound=Pigment(0x090f1e);
-static const FTint Wax=Pigment(0x963e34);
-static const FTint Wine=Pigment(0x531d28);
-
 #define REGIA_NOTE(En,Pt) (PT?TEXT(Pt):TEXT(En))
 
 // The renderer and input handler share a single layout. Hit testing works
@@ -48,6 +38,16 @@ struct FJournalLayout
 
 struct FFolio final : FPaint,FJournalLayout
 {
+    const FTint Indigo=PanelTint(0x101933,Ink);
+    const FTint Velvet=PanelTint(0x1a2949,Slate);
+    const FTint Silk=PanelTint(0x344c7a,Mix(Slate,Azure,.12f));
+    const FTint Thread=PanelTint(0xeab86b,Gold);
+    const FTint Ice=PanelTint(0x9fcaf0,Azure);
+    const FTint Chalk=PanelTint(0xc7d3e6,Mist);
+    const FTint Bound=PanelTint(0x090f1e,Mix(Ink,FTint::Black,.35f));
+    const FTint Wax=PanelTint(0x963e34,Mix(Ink,Rose,.25f));
+    const FTint Wine=PanelTint(0x531d28,Mix(Ink,Rose,.12f));
+
     const FYardJournal& Entry;
     const bool PT;
 

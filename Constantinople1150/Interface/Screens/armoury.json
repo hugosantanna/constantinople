@@ -86,7 +86,7 @@
     "pt": "Equipamento comprado",
     "purpose": "Choose whether to equip or resell the new purchase.",
     "open": "With 160 coins, press B, 1, click Merchant, select the lamellar coat and press E.",
-    "check": "Owned shows 52 coins left and separate buttons for equipping or selling the coat for 64.",
+    "check": "Owned shows 52 coins and the coat is in inventory. The detail panel shows its weight once, with a decimal comma in Portuguese. Equip and Sell for 64 are separate.",
     "sources": [
       "YardMenuDraw.cpp",
       "YardMenu.cpp",
@@ -120,7 +120,7 @@
     "pt": "Confirmação de venda",
     "purpose": "Review the pending sale before parting with a purchased item.",
     "open": "B, 1, select an unequipped purchase under Owned and click Sell once.",
-    "check": "Confirm sale fits beside Equip and the purse stays unchanged until a second press.",
+    "check": "The underlined confirmation keeps the price of 64 beside Equip. The purse stays at 52 until a second press.",
     "sources": [
       "YardMenuDraw.cpp",
       "YardMenu.cpp",

@@ -37,6 +37,15 @@ bool FYard::Verify(FString& Report)
     auto Run=[&](int32 Frames){for(int32 I=0;I<Frames;++I)G.Advance(1.f/60.f,false);};
     auto Found=[&](FName Kind){return G.Events.ContainsByPredicate([&](const FYardEvent& E){return E.Kind==Kind;});};
     Require(G.Items.Num()==37&&G.Slots.Num()==8&&G.Spells.Num()==6&&G.Talents.Num()==15,TEXT("catalogue"));
+    for(const auto& Entry:G.Items)
+    {
+        const auto& Item=Entry.Value;
+        const bool Effect=!Item.DetailEN.IsEmpty()&&!Item.DetailPT.IsEmpty();
+        Require(Effect||(Item.PlainArmour()&&!Item.Type.IsNone()&&G.Slots.Contains(Item.Slot)),
+                Item.EN+TEXT(" bilingual detail or armour summary"));
+    }
+    Require(G.Items.FindChecked("lamellar").PlainArmour()&&!G.Items.FindChecked("robe").PlainArmour()&&
+            !G.Items.FindChecked("bracers").PlainArmour(),TEXT("live armour ownership and authored effects"));
     for(const auto& Slot:G.Slots)
     {
         int32 Options=0;

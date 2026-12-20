@@ -80,6 +80,8 @@ class CollectionTests(unittest.TestCase):
             ("YardKit.cpp", 'Slot("charm"', 'Slot("neck"', "slots"),
             ("YardKit.cpp", 'TEXT("Espada de dois gumes")', 'TEXT("")', "Portuguese"),
             ("YardKit.cpp", 'Note("robe"', 'Other("robe"', "Note"),
+            ("Yard.h", "DetailPT.IsEmpty()", "true", "predicate"),
+            ("YardCollectionDraw.cpp", "!Piece->PlainArmour()", "true", "armour comparisons"),
             ("YardKit.cpp", 'Armor("boots"', 'Other("boots"', "inventory"),
             ("YardCollectionDraw.cpp", 'Id=="arrow")return T', 'Id=="other")return T', "Title"),
         ):
