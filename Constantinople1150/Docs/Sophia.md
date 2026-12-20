@@ -80,6 +80,20 @@ The 22 stills in **Details** include matching corners below the apse inscription
 
 The two 13-stop walks start inside the eastern aisles. Look along each sill, up through the five grilles and back towards the nave. Only the starting position in each walk uses a forced placement. The gallery openings and the upper porch are inspected by camera. These routes do not imply that those spaces are open for walking.
 
+### Shoulder camera
+
+With the same First Hill package, run these walks after the initial reviews. To check the full city, point `$windows` at its distribution, use a fresh label and omit `--campaign` from the Python command.
+
+~~~powershell
+$label = 'ChurchShoulder'
+foreach ($walk in 'Through','EastPorches','Thresholds') {
+    ./District/Tools/PackagedTest.ps1 -Folder $windows -Label $label -Route $walk -Shoulder -Mute -Fps 24 -CheckCrowd -Width 1440 -Height 810
+}
+python -B -X utf8 District/Tools/sophia_camera_check.py "District/Checks/$label/Saved/DistrictReview" --campaign
+~~~
+
+The game records the lens and visitor every half second and at each stop. The [camera check](../District/Tools/sophia_camera_check.py) uses matching exported geometry from the first stop onwards. It tests 63 points on the near plane, from the eye and from a point inside the visitor's upper torso. The `cameraHits` counter in the game counts occasions when obstacles shorten the camera arm. Pulling in to clear a wall is expected. The sample test cannot rule out clipping in intervening frames or from moving characters and does not apply to free flight.
+
 ## Regression checks
 
 Start in `Constantinople1150` with the project environment active. Regenerate from the beginning for roof and window changes. Reusing the `North` stage skips the church itself.
