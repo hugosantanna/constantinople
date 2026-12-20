@@ -255,6 +255,25 @@ static void VaultCuts(FActing& P,const FYardFigure& Figure,const FYardFighter& F
     if(!Spear&&Linked&&Staff)S.Grip.Y+=2.6*(LoadLeg+Carry);
 }
 
+static FStroke CounterTurn(FStroke Held,double Counter,double Limit)
+{
+    Held.Grip=Z(Counter).RotateVector(Held.Grip);
+    Held.Hips=Z(Counter).RotateVector(Held.Hips);
+    Held.Bearing-=Counter;
+    Held.Yaw=FMath::Clamp(Held.Yaw+Counter,-Limit,Limit);
+    return Held;
+}
+
+static void CarryBody(FActing& P,const FUpperBody& From,double Torso,double Arm)
+{
+    P.Tilt=FMath::Lerp(From.Tilt,P.Tilt,Torso);
+    P.Pivot=FMath::Lerp(From.Pivot,P.Pivot,Torso);
+    P.Shoulder=FMath::Lerp(From.Shoulder,P.Shoulder,Arm);
+    P.Spread=FMath::Lerp(From.Spread,P.Spread,Arm);
+    P.Brace=FMath::Lerp(From.Brace,P.Brace,Torso);
+    P.Blow=FMath::Lerp(From.Blow,P.Blow,Arm);
+}
+
 // A shield, hit or dodge can cancel a cut after it has already landed.
 // Start that response immediately. Let the sword hand finish its path
 // from the last visible grip instead of teleporting to a waiting guard.
@@ -272,14 +291,44 @@ static void Withdraw(FActing& P,FYardFigure& Figure,const FYardFighter& F)
     const bool Cutting=A.Kind=="light"||A.Kind=="heavy";
     const bool Same=History.Clock>=0.&&Elapsed>=0.&&Elapsed<.16&&
         F.Weapon()==History.Weapon&&FVector::Dist(F.Feet,History.Root)<120.;
-    if(!Same)History.Length=0.;
+    if(!Same){History.Length=0.;History.Pickup=false;}
+    else if(Cutting&&!A.Fired&&Figure.Footwork.Blend<.2&&
+        (!History.Cutting||A.Progress+.3<History.Progress))
+    {
+        History.From=History.Last;
+        History.Original=History.Facing;
+        History.Pickup=true;
+        History.Length=0.;
+    }
     else if(History.Cutting&&History.Progress<.97&&
         (!Cutting||(A.Kind!=History.Kind&&History.Progress<.85)))
     {
         History.From=History.Last;
         History.Original=History.Facing;
         History.Started=History.Clock;
+        History.Pickup=false;
         History.Length=A.Kind=="dodge"?.157:.174;
+    }
+    // Leave the visible guard or dodging pose without snapping through
+    // idle. Give a long shaft more of the available wind-up. During a
+    // large redirect lift the edge and turn first through the hips.
+    if(History.Pickup)
+    {
+        const double Turn=FMath::Clamp(double(FMath::FindDeltaAngleDegrees(
+            float(Facing),float(History.Original))),-63.,63.);
+        const double Twist=Ramp(FMath::Abs(Turn),8.,57.);
+        const double Span=F.Weapon()=="spear"?.86:P.Linked?.69+.16*Twist:.55+.19*Twist;
+        const double T=Cutting&&!A.Fired&&A.Contact>0.?FMath::Clamp(double(A.Elapsed/A.Contact)/Span,0.,1.):1.;
+        if(T>=1.)History.Pickup=false;
+        else
+        {
+            const auto& From=History.From;
+            const double U=T+.13*(T-Ease(T));
+            const double Counter=Turn*(P.Linked?.08:.26);
+            P.Stroke=Mix(CounterTurn(From.Stroke,Counter,68.),P.Stroke,U);
+            P.Stroke.Pitch+=FMath::Clamp(72.-P.Stroke.Pitch,0.,P.Linked?14.:28.)*Twist*4.*U*(1.-U);
+            CarryBody(P,From,U,U);
+        }
     }
     if(History.Length>0.)
     {
@@ -300,13 +349,9 @@ static void Withdraw(FActing& P,FYardFigure& Figure,const FYardFighter& F)
         else
         {
             const auto& From=History.From;
-            FStroke Held=From.Stroke;
             const double Counter=.42*FMath::Clamp(double(FMath::FindDeltaAngleDegrees(
                 float(Facing),float(History.Original))),-43.,43.);
-            Held.Grip=Z(Counter).RotateVector(Held.Grip);
-            Held.Hips=Z(Counter).RotateVector(Held.Hips);
-            Held.Bearing-=Counter;
-            Held.Yaw=FMath::Clamp(Held.Yaw+Counter,-74.,74.);
+            const auto Held=CounterTurn(From.Stroke,Counter,74.);
             const auto Hips=FMath::Lerp(Held.Hips,P.Stroke.Hips,A.Kind=="dodge"?Ramp(T,0.,.58):T);
             // Keep the tip above the shield while returning a long
             // shaft across the body. Both hands stay on one rigid axis.
@@ -315,12 +360,7 @@ static void Withdraw(FActing& P,FYardFigure& Figure,const FYardFighter& F)
             P.Stroke.Pitch+=FMath::Clamp(76.-P.Stroke.Pitch,0.,P.Linked?31.:17.)*
                 Lift*4.*U*(1.-U);
             P.Stroke.Hips=Hips;
-            P.Tilt=FMath::Lerp(From.Tilt,P.Tilt,T);
-            P.Pivot=FMath::Lerp(From.Pivot,P.Pivot,T);
-            P.Shoulder=FMath::Lerp(From.Shoulder,P.Shoulder,U);
-            P.Spread=FMath::Lerp(From.Spread,P.Spread,U);
-            P.Brace=FMath::Lerp(From.Brace,P.Brace,T);
-            P.Blow=FMath::Lerp(From.Blow,P.Blow,U);
+            CarryBody(P,From,T,U);
         }
     }
     History.Last={P.Stroke,P.Tilt,P.Pivot,P.Brace,P.Shoulder,P.Spread,P.Blow};

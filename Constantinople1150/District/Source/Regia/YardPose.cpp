@@ -357,12 +357,22 @@ struct FSolve
     void ContinueStep(const FYardFigure& Figure,const FYardFighter& F,float Dt)
     {
         if(!Figure.VaultPlayer||F.Menu||Figure.Seek||Figure.Turned||F.HP<=0.f||
-           Figure.Walk<=0.f||Figure.PreviousTime<0.||Figure.GuardImpact>=0.||Figure.BladeImpact>=0.||
+           Figure.PreviousTime<0.||Figure.GuardImpact>=0.||Figure.BladeImpact>=0.||
            (F.Feet-Figure.PreviousFooting).SizeSquared2D()>100.*100.)return;
         const auto& A=F.Action;
         const bool Walking=A.Kind=="idle"&&Figure.Footwork.Beat==INDEX_NONE;
+        const bool Hurt=(A.Kind=="stagger"||A.Kind=="hit")&&Figure.Footwork.Beat==INDEX_NONE;
+        // A lighter hit can still leave a foot in motion without
+        // the shoulder recoil or a normal walking cycle to carry it.
+        const bool Unsettled=Figure.Walk>0.f&&Figure.TravelGait<0.f;
+        const bool Rising=A.Kind=="dodge"&&Figure.Footwork.Beat==FDelveStride::Evade&&
+            (Figure.Footwork.Recoil>=0.f||Unsettled)&&A.Elapsed<.12f;
+        if(Figure.Walk<=0.f&&!Hurt&&!Rising)return;
         const double Time=FMath::Clamp(double(Dt),0.,.08);
-        if(!Walking)
+        // A broken stance interrupts the lunge. Keep the visible feet
+        // through the recoil and meet the escape step before its apex.
+        if(Rising)CatchUp=FMath::Min(1.,Time/(.12-A.Elapsed));
+        else if(!Walking&&!Hurt)
         {
             if((A.Kind!="light"&&A.Kind!="heavy"&&A.Kind!="cast")||A.Fired||
                 (Figure.PreviousStrike!="idle"&&
@@ -371,7 +381,7 @@ struct FSolve
             if(Left<=0.)return;
             CatchUp=FMath::Min(1.,Time/Left);
         }
-        MaxAdvance=Time*(Walking?840.:FMath::Lerp(370.,830.,Ramp(A.Elapsed,0.,.052)));
+        MaxAdvance=Time*(Rising?910.:Hurt?740.:Walking?840.:FMath::Lerp(370.,830.,Ramp(A.Elapsed,0.,.052)));
         PreviousAnkle[0]=Current(Id("foot_l"));
         PreviousAnkle[1]=Current(Id("foot_r"));
     }

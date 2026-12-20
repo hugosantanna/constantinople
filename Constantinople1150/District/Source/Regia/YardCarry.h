@@ -28,6 +28,6 @@ struct FWithdrawal
     FVector Root=FVector::ZeroVector;
     FName Weapon,Kind;
     double Clock=-1.,Facing=0.,Original=0.,Started=0.,Length=0.,Progress=0.;
-    bool Cutting=false;
+    bool Cutting=false,Pickup=false;
 };
 }

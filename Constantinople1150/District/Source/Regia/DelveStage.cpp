@@ -410,6 +410,7 @@ void FDelve::Pose(APassers& Cast,float Dt)
     // pose first. Neither uses a socket left over from the previous tick.
     if(G.Arms&&!Striking)PoseResident(FVector::ZeroVector);
     TOptional<FVector> GuardPoint;
+    FDelvePulse* Landed=nullptr;
     while(Set.Creatures.Num()>Foes.Num())
     {
         Set.Creatures.Last().Release();
@@ -440,7 +441,7 @@ void FDelve::Pose(APassers& Cast,float Dt)
         // Work in the heading the stroke will reach. Subtract just the
         // unspent lunge, then keep the bind fixed as the victim recoils.
         const FVector Mark=GuardPoint.IsSet()?GuardPoint.GetValue():Set.Joints[PoseTarget-1].Chest;
-        auto* Landed=Stroke.Fired?V.Pulses.FindByPredicate([&](const FDelvePulse& P){
+        Landed=Stroke.Fired?V.Pulses.FindByPredicate([&](const FDelvePulse& P){
             return P.Serial==V.Footwork.LeadPulse&&P.Actor==0&&P.Target==PoseTarget;}):nullptr;
         FVector Seat=FRotator(0.,Resident.Yaw-90.,0.).UnrotateVector(Mark-Resident.Feet);
         Seat.Y-=V.Footwork.Remaining;
@@ -540,6 +541,16 @@ void FDelve::Pose(APassers& Cast,float Dt)
                 Point(E.Body.Feet);Point(Set.Joints[PoseTarget-1].Chest);Point(Set.Joints[PoseTarget-1].Head);
             }
             JointRows+=TEXT("\n");
+            if(Landed&&Landed->CatchPoint.IsSet())
+            {
+                // The moving joint and the fixed spark have different
+                // lifetimes. Record both against the resolved strike.
+                JointRows.Appendf(TEXT("edge %d %d %d %s"),JointFrame,Landed->Serial,Landed->Target,
+                    GuardPoint.IsSet()?TEXT("shield"):TEXT("chest"));
+                Point(GuardPoint.IsSet()?GuardPoint.GetValue():Set.Joints[PoseTarget-1].Chest);
+                Point(Landed->CatchPoint.GetValue());
+                JointRows+=TEXT("\n");
+            }
         }
         for(const auto& E:Foes)
         {
