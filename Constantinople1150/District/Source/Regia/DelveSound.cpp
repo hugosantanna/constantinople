@@ -241,8 +241,12 @@ struct FDirector
         }
         if(Contact)
         {
-            const bool Defence=K=="guard"||K=="parry"||K=="break";
-            E.Kind=K=="guard"?"block":Defence?K:FName("impact");
+            // A lethal cut has a kill in place of the separate break
+            // event. Let its first impact own the board crack. On a
+            // surviving target both requests share one outgoing slot.
+            const bool Through=P.BrokeGuard&&P.Actor==0&&P.Time==StrokeAt&&!Stroke.IsNone();
+            const bool Defence=Through||K=="guard"||K=="parry"||K=="break";
+            E.Kind=Through?"break":K=="guard"?"block":Defence?K:FName("impact");
             E.Critical=K=="crit";
             // A cleave has one body and one recovery, even if it sweeps
             // through several opponents. Misses keep the empty air stroke.
@@ -268,7 +272,7 @@ struct FDirector
                 if(T=="shock"&&(E.Creature=="keeper"||
                    (LastMagic=="storm"&&P.Actor==0&&Time-LastCast<1.27f)))E.Spell="storm";
             }
-            const int32 Rank=K=="parry"?112:K=="break"?108:E.Critical?97:K=="guard"?89:84;
+            const int32 Rank=K=="parry"?112:E.Kind=="break"?108:E.Critical?97:K=="guard"?89:84;
             Queue(P.Target==0?Incoming:Outgoing,E,Rank+(P.Target==0?8:0));
             return;
         }
@@ -762,6 +766,21 @@ bool FDelveSound::Verify(FString& Report)
         const auto& Drop=Out.Events[0];
         Check(Out.Num==1&&Drop.Kind=="down"&&Drop.Actor==21&&
             (Drop.Resource=="vault_hound_fall")==(Victim==21)&&Dry(Drop));
+    }
+    Foes[2].Gear.Add("shield","roundshield");
+    V.Footwork.Beat=FDelveStride::Finish;
+    for(bool Lethal:{false,true})
+    {
+        Next(.41f);Add("swing","cut",0,0,1);
+        Add("crit","cut",0,23,7);
+        V.Pulses.Last().BrokeGuard=true;
+        Add(Lethal?"kill":"break","cut",0,23,Lethal?7.f:0.f);
+        Out=Next(.01f);
+        const auto& Crack=Out.Events[0];
+        Check(Out.Num==1&&Crack.Kind=="break"&&Crack.Target==23&&Crack.Shield=="roundshield"&&
+              Crack.Damage==7.f&&Crack.Resource=="vault_finish"&&Dry(Crack));
+        Out=Next(.06f);
+        Check(Lethal?(Out.Num==1&&Out.Events[0].Kind=="down"&&Out.Events[0].Actor==23):Out.Num==0);
     }
     Next(.35f);
     Game.Sound=false;

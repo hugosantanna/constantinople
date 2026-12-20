@@ -226,6 +226,11 @@ bool FDelve::Verify(FString& Report)
         for(auto& P:V.Pulses)Number+=P.Kind==Kind;
         return Number;
     };
+    const auto BrokeBoard=[&]()
+    {
+        return V.Pulses.ContainsByPredicate([&](const FDelvePulse& P){
+            return P.Serial==V.Footwork.LeadPulse&&P.BrokeGuard;});
+    };
     Setup("bow");
     D.Spawn("sentinel",513,0,2);D.Spawn("hound",-211,132,1);
     V.Focus=1;D.Keys.KeepAim=true;D.Aim();
@@ -247,6 +252,7 @@ bool FDelve::Verify(FString& Report)
         StartCut(false);
         Expect(V.Footwork.Contacts==2&&Events("guard")==1&&V.Footwork.Deflected==(Guarded==0),
             TEXT("only the committed target can reflect a cut"));
+        Expect(!BrokeBoard(),TEXT("a standing guard does not register as a breach"));
         auto& Uncovered=D.Foes[1-Guarded];
         // Rendering can first see the contact slightly late. The blade
         // and flash have to agree through every copy of that frame.
@@ -274,6 +280,18 @@ bool FDelve::Verify(FString& Report)
     StartCut(true);
     Expect(V.Footwork.Contacts==1&&!V.Footwork.Deflected&&Events("break")==1,
         TEXT("the axe follows the shaft through a broken guard"));
+    Expect(BrokeBoard(),TEXT("a broken board is the first point of contact for the axe"));
+    Setup("longsword");D.Spawn("sentinel",102,0,1);
+    D.Foes[0].Body.Guarding=true;
+    D.Foes[0].Body.Poise=D.Foes[0].Body.Stats.Poise-1.f;
+    D.Foes[0].Body.HP=1.f;
+    StartCut(false);
+    Expect(BrokeBoard()&&!V.Footwork.Deflected&&Events("kill")==1&&Events("break")==0,
+        TEXT("a lethal guard break keeps the board contact without a second damage pulse"));
+    Setup("longsword");D.Spawn("sentinel",102,0,1);
+    D.Foes[0].Body.Poise=D.Foes[0].Body.Stats.Poise-1.f;
+    StartCut(false);
+    Expect(!BrokeBoard()&&Events("stagger")==1,TEXT("an unguarded stagger keeps the body contact"));
     Setup("longsword");
     for(double Side:{-120.,0.,120.})D.Spawn("hound",109,Side,1);
     D.Spawn("hound",-115,0,1);D.Spawn("ferryman",317,0,1);

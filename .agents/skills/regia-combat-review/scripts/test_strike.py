@@ -33,6 +33,26 @@ def measure(rows, serial=None):
 
 
 class Strike(unittest.TestCase):
+    def test_broken_guard_needs_same_board_pulse_and_keeps_damage_kind(self):
+        rows = []
+        for row in fixture(guard=True):
+            if row.startswith('edge '):
+                f = row.split()[1]
+                rows.append(f'board {f} 6 1 0 0 10 30 0 10 0 30 10 0 0 40 0 30 10')
+            rows.append(row.replace('keeper', 'sentinel').replace(' guard ', ' crit ').replace(' shield ', ' breach '))
+        for kind in ('crit', 'hit'):
+            result = measure([r.replace(' crit ', f' {kind} ') for r in rows])
+            lead, = result['contacts']
+            self.assertEqual((lead['kind'], lead['target'], lead['samples']), (kind, 'breach', 4))
+            self.assertEqual(result['groups'][0]['target'], 'breach')
+        for old, new in [('board 1 6', 'board 1 5'), ('board 1 6 1', 'board 1 6 2'),
+                         ('board 2 ', 'missing 2 '), ('board 2 ', 'board 1 '),
+                         ('sentinel', 'keeper'), ('crit', 'guard'),
+                         ('board 1 6 1 0', 'board 1 6 1 nan'),
+                         ('edge 2 6 1 breach 150 0 10', 'edge 2 6 1 chest 40 0 10')]:
+            with self.subTest(old=old, new=new), self.assertRaises(ValueError):
+                measure([r.replace(old, new) for r in rows])
+
     def test_roles_and_weapons_stay_separate_in_a_mixed_take(self):
         lines = []
         for index, clip in enumerate((fixture(), fixture(guard=True), fixture('axe'))):

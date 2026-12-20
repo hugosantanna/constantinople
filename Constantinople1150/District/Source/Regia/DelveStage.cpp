@@ -527,7 +527,11 @@ void FDelve::Pose(APassers& Cast,float Dt)
     TOptional<FVector> GuardPoint;
     TOptional<FQuat> Board;
     FVector GuardAxes[4]{};
-    FDelvePulse* Landed=nullptr;
+    FDelvePulse* Landed=Striking&&Stroke.Fired?V.Pulses.FindByPredicate([&](const FDelvePulse& P){
+        return P.Serial==V.Footwork.LeadPulse&&P.Actor==0&&P.Target==PoseTarget;}):nullptr;
+    // A shield which buckles under the stroke is still in its path.
+    // Only a successful block reverses the direction of the edge.
+    const bool BoardContact=V.Footwork.Deflected||(Landed&&Landed->BrokeGuard);
     while(Set.Creatures.Num()>Foes.Num())
     {
         Set.Creatures.Last().Release();
@@ -551,13 +555,13 @@ void FDelve::Pose(APassers& Cast,float Dt)
             Set.Sockets.FindChecked("left"),Set.Sockets.FindChecked("right"),
             Set.Sockets.FindChecked(F.Creature=="hound"?"eyes":F.Creature=="keeper"?"weapon":"hand"),
             Set.Sockets.FindChecked("tip"),Frozen};
-        if(Striking&&I==PoseTarget-1&&(Stroke.Fired?V.Footwork.Deflected:F.Guarding))
+        if(Striking&&I==PoseTarget-1&&(Stroke.Fired?BoardContact:F.Guarding))
         {
             const auto Id=Resident.Weapon();
             const auto Slot=Id=="mace"||Id=="axe"?"block_head":YardForge::TwoHands(Id)?"block_pair":"block_edge";
             const auto* Block=Set.Sockets.Find(Slot);
             // An enchanted blow or a back strike can bypass the board.
-            // Once fired, the resolved guard owns the entire rebound.
+            // Once fired, follow the result even as the shield drops.
             const float Cost=FDelveSequence::EnchantCost(G.Items.FindChecked(Id));
             const bool Bypass=(Cost>0&&Resident.Mana>=Cost)||
                 (Id=="emberblade"&&Stroke.Kind=="heavy"&&Foes[I].Heat()>0)||
@@ -579,8 +583,6 @@ void FDelve::Pose(APassers& Cast,float Dt)
         // Work in the heading the stroke will reach. Subtract just the
         // unspent lunge, then keep the bind fixed as the victim recoils.
         const FVector Mark=GuardPoint.IsSet()?GuardPoint.GetValue():Set.Joints[PoseTarget-1].Chest;
-        Landed=Stroke.Fired?V.Pulses.FindByPredicate([&](const FDelvePulse& P){
-            return P.Serial==V.Footwork.LeadPulse&&P.Actor==0&&P.Target==PoseTarget;}):nullptr;
         FVector Seat=FRotator(0.,Resident.Yaw-90.,0.).UnrotateVector(Mark-Resident.Feet);
         Seat.Y-=V.Footwork.Remaining;
         if(Seat.ContainsNaN())Seat=FVector::ZeroVector;
@@ -704,7 +706,7 @@ void FDelve::Pose(APassers& Cast,float Dt)
                 // The moving joint and the fixed spark have different
                 // lifetimes. Record both against the resolved strike.
                 JointRows.Appendf(TEXT("edge %d %d %d %s"),JointFrame,Landed->Serial,Landed->Target,
-                    GuardPoint.IsSet()?TEXT("shield"):TEXT("chest"));
+                    !GuardPoint.IsSet()?TEXT("chest"):Landed->BrokeGuard?TEXT("breach"):TEXT("shield"));
                 Point(GuardPoint.IsSet()?GuardPoint.GetValue():Set.Joints[PoseTarget-1].Chest);
                 Point(Landed->CatchPoint.GetValue());
                 JointRows+=TEXT("\n");

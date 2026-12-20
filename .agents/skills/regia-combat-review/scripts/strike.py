@@ -50,8 +50,18 @@ def measure(lines, states, events, serial=None):
     actors = participants(lines, states)
     hits = leads(states, events)
     blades, tracks = {}, defaultdict(list)
+    boards, roles = {}, {}
     previous = -1
     for line in lines:
+        if line.startswith('board '):
+            fields = line.split()
+            require(len(fields) == 19, 'Expected five board landmarks')
+            frame, serial_id, owner = map(int, fields[1:4])
+            require(0 <= frame < len(states) and frame not in boards and
+                    all(math.isfinite(float(value)) for value in fields[4:]),
+                    f'Invalid or repeated board at {frame}')
+            boards[frame] = serial_id, owner
+            continue
         if line not in ('blade', 'edge') and not line.startswith(('blade ', 'edge ')):
             continue
         words = line.split()
@@ -71,14 +81,19 @@ def measure(lines, states, events, serial=None):
         when, event = hits[key]
         require(when <= f and event['target'] == foe and (not actors or foe in actors),
                 f'Wrong target or early edge for pulse {key}')
-        require(role == ('shield' if event['kind'] == 'guard' else 'chest'), f'Wrong target role at {f}')
+        if role == 'breach':
+            require(event['kind'] in ('hit', 'crit') and actors.get(foe) == 'sentinel'
+                    and boards.get(f) == (key, foe), f'Unconfirmed guard break at {f}')
+        else:
+            require(role == ('shield' if event['kind'] == 'guard' else 'chest'), f'Wrong target role at {f}')
+        require(roles.setdefault(key, role) == role, f'Changed target role on pulse {key}')
         require(when in blades and f in blades, f'Missing blade for pulse {key} at {f}')
         first, blade = blades[when], blades[f]
         require(first['actor'] == blade['actor'] == foe and first['weapon'] == blade['weapon']
                 and first['action'] == blade['action'] and abs(first['start'] - blade['start']) <= .002
                 and min(first['ms'], blade['ms']) >= -.1, f'Edge disagrees with fired lead blade at {f}')
         mark, flash = joints.triple(xyz, 0), joints.triple(xyz, 3)
-        require(role == 'shield' or mark == blade['chest'], f'Wrong posed chest at {f}')
+        require(role != 'chest' or mark == blade['chest'], f'Wrong posed chest at {f}')
         history = tracks[key]
         drift = None
         if history and history[0]['frame'] == when:
@@ -90,7 +105,7 @@ def measure(lines, states, events, serial=None):
     for key, history in tracks.items():
         f, event = hits[key]
         blade = blades[f]
-        role = 'shield' if event['kind'] == 'guard' else 'chest'
+        role = roles[key]
         initial = history[0] if history[0]['frame'] == f else None
         later = [row for row in history if row['drift_cm'] is not None]
         peak = max(later, key=lambda s: s['drift_cm'], default=None)

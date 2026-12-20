@@ -193,7 +193,7 @@ static void VaultCuts(FActing& P,FYardFigure& Figure,const FYardFighter& F,doubl
     // Give the first drawn guard its actual bind at common frame rates.
     // Compress just the outgoing curve. The next queued stroke keeps
     // the same entrance time and recovery.
-    const double Brace=Foot.Deflected&&Figure.StrikeGuard.IsSet()?
+    const double Brace=A.Fired&&Figure.StrikeGuard.IsSet()?
         FMath::Min(.28,.016/FMath::Max(.001,(A.Duration-A.Contact)*Set)):0.;
     const double Tail=FMath::Clamp((After/Set-Brace)/(1.-Brace),0.,1.);
     const double EaseIn=Ramp(Before,0.,Gather);

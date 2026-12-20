@@ -112,6 +112,8 @@ The measured instant is the actual damage event frame. Signed `contact_ms` refer
 - `drift_cm` is the greatest world displacement of the spark from the contact-frame spark over subsequent observed samples. One sample cannot establish a lock. A dash or JSON null indicates missing evidence.
 - `groups` keeps separate statistics by weapon and target role, with the serial of each largest gap. Use `--serial` to follow the recorded coordinates and distances. `gaps` counts missing samples through the final recorded one.
 
+The `edge` target is the first surface the weapon touches. A `shield` holds and turns the stroke back. A `breach` puts the spark on the Sentinel’s board but lets the swing carry on. Expect a hit or critical on that frame and a matching `board` row before each edge sample. A lethal breach can go straight to a kill. Keep those measurements separate from chest hits and successful blocks.
+
 The reader checks the Yard result hash, timeline, pulse owner, target role and corresponding blade. A chest mark must match the same posed chest point. Missing or older rows leave `missing_contact_serials` and unmeasured values. No spark or shield position is reconstructed. The optional checks use `python -B -m unittest discover -s $scripts -p test_strike.py`.
 
 ## Measure a Sentinel shield

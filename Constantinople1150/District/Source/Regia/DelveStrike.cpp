@@ -439,6 +439,7 @@ bool FDelve::Hit(FDelveFoe& E,FName Type,float Raw,float Pierce,float Force,cons
     F.HP-=Damage;
     const auto Point=F.Feet+FVector(0,0,E.Info.Height*.59f);
     Pulse(Brace&&!Broken?"guard":Critical?"crit":"hit",Type,0,E.Info.Id,Point,Damage,Direction);
+    V.Pulses.Last().BrokeGuard=Brace&&Broken;
     V.Damage+=Damage;V.BestHit=FMath::Max(V.BestHit,Damage);
     if(!Dot)
     {

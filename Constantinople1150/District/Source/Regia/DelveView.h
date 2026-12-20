@@ -43,6 +43,9 @@ struct FDelvePulse
     // Store the orientation at the same instant. A moving defender
     // must not rotate a rebounding blade as the board withdraws.
     TOptional<FQuat> StopBoard;
+    // A broken guard still takes the first contact on the board.
+    // The hand continues through it instead of recoiling.
+    bool BrokeGuard=false;
     // Only a surviving, unbraced melee contact loads the receiving rig.
     float MeleeLoad=0.f,FirstShown=-1.f;
     bool Caught()const{return Actor>0&&Target==0&&(Kind=="guard"||Kind=="parry");}
