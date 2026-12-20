@@ -66,8 +66,9 @@ struct Contact
 struct Hoof
 {
     V Plant{};
-    V Recovery{};
-    bool bLocked=false;
+    V Local{},Start{};
+    double Lift=0.,Raised=0.,Delay=0.;
+    bool bLocked=true;
 };
 
 struct Frame
@@ -85,7 +86,8 @@ struct Motion
     Hoof Feet[4]{};
     Frame Last{};
     double Clock=0., Phase=0., Walking=0., Curve=0.;
-    bool bReady=false;
+    double Stopped=1.,Departure=0.;
+    bool bReady=false,bMoving=false;
 
     V Map(int Bone,V P) const { return Pose[Bone].P+Pose[Bone].Rotation.Apply(P-Bind[Bone]); }
 
@@ -173,8 +175,11 @@ struct Motion
         }
     }
 
-    template<class Surface>
-    void Solve(Frame Now,V Hand,bool bLoaded,double Seconds,const Surface& Ground)
+    // Plant in world space and leave a motionless hoof there until it
+    // actually lifts. The first stride is shorter since all four hooves
+    // start under the body. At a stop, finish the airborne steps and only
+    // then square up the supporting legs, one small step at a time.
+    void Advance(Frame Now,double Seconds)
     {
         const V Delta=Now.Feet-Last.Feet;
         const double Distance=std::hypot(Delta.X,Delta.Y);
@@ -182,65 +187,121 @@ struct Motion
         const double Turned=std::abs(Rotation);
         if(!bReady||Distance>75.||Turned>1.5||std::abs(Delta.Z)>60.)
         {
-            Walking=0.;
-            Curve=0.;
-            for(Hoof& H:Feet)H=Hoof{};
+            Walking=Curve=0.;
+            bMoving=false;
+            Stopped=1.;
+            for(int I=0;I<4;++I)
+            {
+                Feet[I]=Hoof{};
+                Feet[I].Plant=Now.World(Bind[Legs+I*5+4]);
+            }
         }
         else if(Seconds>0.)
         {
-            // Convert a chord between two route samples back to arc length.
             const double Arc=Turned>1.e-7?Distance*(Turned*.5)/std::sin(Turned*.5):Distance;
             const double Travel=Arc>Turned*38.?Arc:Turned*38.;
             Curve+=((Travel>.001?Limit(Rotation/Travel,-.006,.006):0.)-Curve)*Unit(Seconds*10.);
-            Phase=Cycle(Phase+Travel/Stride);
             Walking+=(Unit(Travel/(Seconds*35.))-Walking)*Unit(Seconds*6.);
             if(Walking<.001)Walking=0.;
+            if(Travel>.4*Seconds)
+            {
+                if(!bMoving)
+                {
+                    Phase=.125;
+                    Departure=0.;
+                    bMoving=true;
+                }
+                // Ease from short steps to a full walk. Shorten the arc on
+                // bends so the trailing toe clears the leading heel.
+                const double Step=Travel*(1.+12.*std::abs(Curve))/Stride;
+                const double First=std::exp(-3.*Departure);
+                Departure+=Step;
+                Phase=Cycle(Phase+Step+.1875*(First-std::exp(-3.*Departure)));
+            }
+            else
+            {
+                if(bMoving)
+                {
+                    bMoving=false;
+                    Stopped=0.;
+                    for(int I=0;I<4;++I)
+                    {
+                        Hoof& H=Feet[I];
+                        H.Delay=H.bLocked?.21+.132*Cycle(Phase-I*.25)*4.:0.;
+                        H.Start=H.Local;
+                        H.Raised=H.Lift;
+                    }
+                }
+                Stopped+=Seconds;
+            }
         }
         Last=Now;
         Clock+=Seconds;
         bReady=true;
+    }
+
+    V HoofTarget(int I,Frame Now)
+    {
+        Hoof& H=Feet[I];
+        const V Rest=Bind[Legs+I*5+4];
+        V Target=Rest;
+        if(!bMoving)
+        {
+            const double U=Unit((Stopped-H.Delay)/.2);
+            const double Blend=U*U*(3.-2.*U);
+            Target=H.Start*(1.-Blend)+Rest*Blend;
+            const double Reach=Limit((H.Start-Rest).Size()*.024,0.,.49);
+            H.Lift=(1.-Blend)*H.Raised+Reach*std::pow(std::sin(U*Turn*.5),2.);
+            H.Plant=Now.World(Target);
+            H.bLocked=true;
+        }
+        else
+        {
+            // LH, LF, RH, RF touch down in succession. A 64 percent stance
+            // keeps at least two feet down throughout the walk.
+            const double Step=Cycle(Phase-I*.25+1.e-10);
+            const bool bStance=Step<Stance;
+            const double Gain=1./(1.+.5625*std::exp(-3.*Departure));
+            const double Lead=Limit(.42+Departure*1.8,.42,1.);
+            const double Length=Stride/(1.+12.*std::abs(Curve));
+            Target.Y+=Length*(Lead*Stance*.5+Gain*(bStance?-Step:1.-Step));
+            // Mid-arc placement keeps the forefeet out of the hindfeet's
+            // tracks during tight turns.
+            Target.X-=Curve*Rest.Y*(Target.Y-Rest.Y);
+            if(bStance)
+            {
+                if(!H.bLocked)H.Plant=Now.World(Target);
+                H.bLocked=true;
+                H.Lift=0.;
+                Target=Now.Local(H.Plant);
+                Target.X=Rest.X+Limit(Target.X-Rest.X,-18.,18.);
+                Target.Y=Rest.Y+Limit(Target.Y-Rest.Y,-45.,45.);
+            }
+            else
+            {
+                const double Span=I==1&&Departure<.09375?.125:1.-Stance;
+                const double U=Unit(1.-(1.-Step)/Span);
+                const double Blend=U*U*(3.-2.*U);
+                Target=Now.Local(H.Plant)*(1.-Blend)+Target*Blend;
+                H.Lift=(Span<.2?.43:1.)*std::pow(std::sin(U*Turn*.5),2.);
+                H.bLocked=false;
+            }
+        }
+        Target.Z=0.;
+        H.Local=Target;
+        return Target;
+    }
+
+    template<class Surface>
+    void Solve(Frame Now,V Hand,bool bLoaded,double Seconds,const Surface& Ground)
+    {
+        Advance(Now,Seconds);
         V P[4], N[4];
         double Swing[4]{};
         for(int I=0;I<4;++I)
         {
-            // LH, LF, RH, RF touch down in succession. More than half
-            // the cycle is in contact so there is never a flight phase.
-            const double Step=Cycle(Phase-I*.25+1.e-10);
-            const double U=Unit((Step-Stance)/(1.-Stance));
-            const double Blend=U*U*(3.-2.*U);
-            const bool bStance=Step<Stance;
-            const V Rest=Bind[Legs+I*5+4];
-            V Target=Rest;
-            Target.Y+=Stride*Walking*(bStance?Stance*.5-Step:Stance*(Blend-.5));
-            // In a turn the forefeet trace a different arc to the hindfeet.
-            // Aim for the centre of each arc before fixing the world contact.
-            Target.X-=Curve*Rest.Y*(Target.Y-Rest.Y);
-            Swing[I]=Walking*std::pow(std::sin(U*Turn*.5),2.);
-            Hoof& H=Feet[I];
-            if(bStance&&Walking>.95)
-            {
-                if(!H.bLocked)H.Plant=Now.World(Target);
-                H.bLocked=true;
-                const V Residual=Now.Local(H.Plant)-Target;
-                Target.X+=Limit(Residual.X,-12.,12.);
-                Target.Y+=Limit(Residual.Y,-11.,11.);
-            }
-            else
-            {
-                if(H.bLocked&&!bStance)
-                {
-                    H.Recovery=Now.Local(H.Plant)-Rest;
-                    H.Recovery.X-=Curve*Rest.Y*Stride*Stance*.5;
-                    H.Recovery.Y+=Stride*(Stance*.5+U*(1.-Stance));
-                }
-                H.bLocked=false;
-                if(!bStance)
-                {
-                    Target.X+=Limit(H.Recovery.X,-12.,12.)*(1.-Blend)*Walking;
-                    Target.Y+=Limit(H.Recovery.Y,-11.,11.)*(1.-Blend)*Walking;
-                }
-                else H.Recovery={};
-            }
+            const V Target=HoofTarget(I,Now);
+            Swing[I]=Feet[I].Lift;
             const Contact Hit=Ground(Now.World(Target));
             P[I]=Now.Local(Hit.Position);
             N[I]=Q::TurnAbout(Up,-Now.Yaw).Apply(Hit.Normal);
