@@ -223,6 +223,7 @@ static void VaultCuts(FActing& P,FYardFigure& Figure,const FYardFighter& F,doubl
     const double Close=Overhead&&Figure.OpposingCreature=="sentinel"?
         1.-Ramp(Figure.Gap-Foot.Remaining,111.,167.):0.;
     SeatEdge(Bind,Figure,F,Reverse,Drop,Close);
+    const bool HeadFirst=Heavy&&(Axe||Mace)&&Figure.OpposingCreature=="sentinel";
     if(Drop&&(Axe||Mace)&&Figure.StrikeGuard.IsSet())
     {
         // In a clinch a full-length grip would put the fist beyond
@@ -232,9 +233,17 @@ static void VaultCuts(FActing& P,FYardFigure& Figure,const FYardFighter& F,doubl
         const double Slide=FMath::Clamp(.98*(Bind.Grip-Shoulder).Size()-34.,0.,28.);
         P.ShortGrip=Slide*Beat(Phase,.09,.78,1.08,1.71);
     }
-    if(Overhead)
+    else if(HeadFirst&&Offset<0.)
     {
-        // Guide both hands to a moving board together. A live guard
+        // The board can come up in the last step. Carry the hand
+        // low and close on approach, then reach through an open guard.
+        const double Tight=1.-Ramp(Figure.Gap-Foot.Remaining,101.,129.);
+        P.ShortGrip=20.*Tight*Ramp(Phase,.14,.77);
+        Bind.Grip+=FVector(-17.25,-20.25,-15.75)*(Tight*Ramp(-Offset,.002,.048));
+    }
+    if(Overhead||HeadFirst)
+    {
+        // Guide the overhead stroke to a moving board. A live guard
         // gets the exact bind at contact. If lowered at the last instant,
         // let the edge continue past it for another 35 ms.
         auto& H=Figure.Withdrawal;
