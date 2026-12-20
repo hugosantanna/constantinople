@@ -145,11 +145,13 @@
     "pt": "Vários alvos em um golpe",
     "purpose": "Read damage over moving bodies and a warning on the floor.",
     "open": "In Passage, press F. Take the longsword into the first two hounds and swing through them.",
-    "check": "Numbers should rise from the impact, separate cleanly and leave the next attack warning legible. Compare with critical-only numbers in F2.",
+    "check": "Watch the trail follow the weapon tip. Numbers should rise from the impact, separate cleanly and leave the next attack warning legible. Compare with critical-only numbers in F2.",
     "sources": [
       "DelveHUD.cpp",
       "DelveMarks.cpp",
       "DelveFX.cpp",
+      "DelveTrail.cpp",
+      "YardArms.cpp",
       "DelveStrike.cpp",
       "DelvePlayer.cpp"
     ],

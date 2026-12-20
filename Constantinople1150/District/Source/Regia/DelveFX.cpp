@@ -1,7 +1,9 @@
 #include "DelveFX.h"
 #include "Delve.h"
 #include "DelveGround.h"
+#include "DelveTrail.h"
 #include "Passers.h"
+#include "YardArms.h"
 #include "YardForge.h"
 #include "Components/PointLightComponent.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -62,6 +64,7 @@ struct FBrush
     TArray<FVector> Vertices[Inks];
     FVector Origin=FVector::ZeroVector;
     FFlash Flash[2];
+    FDelveTrail Stroke;
 
     void Begin(FVector Centre)
     {
@@ -371,15 +374,46 @@ struct FBrush
         Shine(P,Ink,3.4);
     }
 
-    // Sweep in the attack plane. The leading edge is narrow and hot, the
-    // receding inner edge rolls out of the cut. All time comes from the sim.
+    // Keep the near edge on the rendered blade. The flare follows the
+    // weapon before contact and the short tail fades through recovery.
+    void Weapon(const FDelveView& V,const FYardFighter& Hero)
+    {
+        if(!V.Game->Arms){Stroke.Points.Reset();return;}
+        const auto& Arms=*V.Game->Arms;
+        Stroke.Sample(Hero,V.Clock,V.Centre,Arms.Socket(0,"haft"),Arms.Socket(0,"tip"));
+        if(Stroke.Points.Num()<2)return;
+        const bool Point=Stroke.Weapon=="spear";
+        const EInk Dye=Stroke.Weapon=="emberblade"?Honey:Stroke.Weapon=="froststaff"?Iris:Tide;
+        const double Blade=Point?6.:Stroke.Heavy?20.:13.;
+        const double FlashWidth=Stroke.Heavy?3.7:2.42;
+        for(int32 I=1;I<Stroke.Points.Num();++I)
+        {
+            const auto& A=Stroke.Points[I-1];
+            const auto& B=Stroke.Points[I];
+            const double Prev=Unit(1.-(V.Clock-A.At)/Stroke.Life);
+            const double Now=Unit(1.-(V.Clock-B.At)/Stroke.Life);
+            const double Travel=FVector::Distance(A.Tip,B.Tip);
+            const double Power=Unit(Travel/(FMath::Max(.001f,B.At-A.At)*545.));
+            if(Power<.08||Travel<.14)continue;
+            const FVector Start=A.Tip-A.Axis*(Blade*Prev*Power);
+            const FVector End=B.Tip-B.Axis*(Blade*Now*Power);
+            const FVector U=A.Tip-A.Axis*(FlashWidth*Prev*Power);
+            const FVector W=B.Tip-B.Axis*(FlashWidth*Now*Power);
+            if(!DelveGround::Clear(Origin,Start,End,1))continue;
+            Quad(Veil,A.Tip,B.Tip,End,Start);
+            Quad(Dye,A.Tip,B.Tip,W,U);
+            Chip(Now>.82?Flint:Dye,A.Tip,B.Tip,Power*Now*(Point?2.1:1.41));
+        }
+    }
+
+    // Enemy motions use their committed attack sector.
     void Swing(const FDelvePulse& E,double Age)
     {
         const bool Heavy=E.Type=="crush",Point=E.Type=="pierce";
         const double T=Age/(Heavy?.32:.255);
         if(T>=1.||E.Reach<1.f)return;
         const FVector D=Forward(E.Direction),R=Side(D);
-        const double S=(E.Serial&1)?1.:-1.,L=E.Reach;
+        const double S=1.,L=E.Reach;
         const EInk Team=E.Actor==0?Tide:Scarlet,Ink=Element(E.Type,Team);
         const double Fade=Unit((1.-T)*2.65);
         if(Point)
@@ -619,6 +653,7 @@ struct FBrush
             if(Active&&Danger(E,Hero.Feet))Warning=FMath::Max(Warning,Unit(E.Warning));
         }
         if(Active)Footprint(Hero.Feet,Warning>=0.,Warning,V.Clock);
+        Weapon(V,Hero);
         if(Active&&V.Moving)Destination(V.Destination,V.Destination-Hero.Feet,V.Clock);
         for(const auto& S:V.Game->Shots)Missile(S);
         // Reserve the beginning of each section for live hazards and weapons
@@ -631,7 +666,7 @@ struct FBrush
             const FName K=E.Kind;
             if(Pass==0)
             {
-                if(K=="swing")Swing(E,Age);
+                if(K=="swing"&&E.Actor>0)Swing(E,Age);
                 else if(K=="dodge")
                 {
                     FVector Feet=E.Actor==0?Hero.Feet:E.At;

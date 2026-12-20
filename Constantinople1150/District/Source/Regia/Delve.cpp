@@ -55,6 +55,7 @@ void FDelve::Reset(EDelveMode Mode,FName Weapon)
     V.PT=G.Portuguese;V.Pad=G.UsingPad;
     V.Pulses.Reserve(80);
     Foes.Reset(8);
+    PoseTarget=INDEX_NONE;
     G.Fighters[0]=FYardFighter{};
     G.Fighters[1]=FYardFighter{};
     auto& H=G.Fighters[0];
@@ -297,8 +298,24 @@ void FDelve::Present()
         const float Gap=FVector::Dist2D(B.Feet,G.Fighters[0].Feet);
         if(Gap<G.Range){Nearest=&B;G.Range=Gap;}
     }
-    // The existing arm solver needs the opposite root for low target
-    // alignment only. It never owns a second model in this arena.
+    // A close hound behind the player must not bend a cut aimed at a tall
+    // creature in front. Keep the struck body for the follow-through even
+    // when it dies on contact and aim assist immediately acquires a new foe.
+    const auto& Hero=G.Fighters[0];
+    const auto& A=Hero.Action;
+    if((A.Kind=="light"||A.Kind=="heavy")&&!Ranged(Hero.Weapon()))
+    {
+        Nearest=nullptr;
+        if(Foes.IsValidIndex(PoseTarget-1))
+        {
+            const auto& Intended=Foes[PoseTarget-1].Body;
+            const auto Delta=Intended.Feet-Hero.Feet;
+            if(A.Fired||((Intended.HP>0)&&FVector::DotProduct(A.Heading,Delta)>0&&
+                DelveGround::Clear(V.Centre,Hero.Feet,Intended.Feet,3)))
+                Nearest=&Intended;
+        }
+    }
+    // This root belongs to the arm solver only. It has no second model.
     if(Nearest)
     {
         Other.Creature=Nearest->Creature;Other.Feet=Nearest->Feet;

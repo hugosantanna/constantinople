@@ -56,7 +56,7 @@ private:
     TSharedPtr<FDelveStage> Stage;
     FDelveInput Keys;
     FName Queue;
-    int32 Chase=INDEX_NONE,Serial=0,Camera=0;
+    int32 Chase=INDEX_NONE,PoseTarget=INDEX_NONE,Serial=0,Camera=0;
     bool Repeat=false,Ground=false,Stalled=false,WaitRelease=false,MouseCaptured=false;
     bool Follow=false,Counter=false,Finisher=false;
     float Buffer=0,Slow=0,Shake=0,Message=0,StunGate=0;

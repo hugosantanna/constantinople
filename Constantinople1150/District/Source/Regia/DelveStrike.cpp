@@ -56,6 +56,7 @@ void FDelve::Contact()
             D.Size2D()+140.*(1.-FVector::DotProduct(D.GetSafeNormal2D(),A.Heading))});
     }
     Targets.Sort([](const FCandidate& L,const FCandidate& R){return L.Rank<R.Rank;});
+    PoseTarget=Targets.IsEmpty()?INDEX_NONE:Foes[Targets[0].Index].Info.Id;
     if(!Targets.Num()){H.Chain=0;return;}
     const bool MagicHit=Item.Magic>0&&H.Mana>=(Weapon=="emberblade"?8:9);
     if(MagicHit){H.Mana-=Weapon=="emberblade"?8.f:9.f;H.LastSpell=G.Clock;}

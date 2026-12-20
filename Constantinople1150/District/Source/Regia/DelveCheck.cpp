@@ -1,11 +1,13 @@
 #include "Delve.h"
 #include "DelveGround.h"
 #include "DelveSound.h"
+#include "DelveTrail.h"
 #include "DelveHUD.h"
 
 bool FDelve::Verify(FString& Report)
 {
     bool Pass=DelveGround::Verify(Report);
+    if(!FDelveTrail::Verify(Report))Pass=false;
     if(!FDelveSound::Verify(Report))Pass=false;
     int32 Count=0;
     auto Expect=[&](bool Good,FString What)
@@ -76,6 +78,14 @@ bool FDelve::Verify(FString& Report)
     V.Focus=2;StartCut(false);
     Expect(V.Combo==1&&D.Foes[0].Body.HP==D.Foes[0].Body.Stats.HP&&
         D.Foes[1].Body.HP<D.Foes[1].Body.Stats.HP,TEXT("single thrust on selected target"));
+    Setup("longsword");
+    D.Spawn("hound",-84,0,1);D.Spawn("sentinel",143,0,1);
+    V.Focus=2;
+    D.Request("light");D.Present();
+    Expect(Game.Fighters[1].Creature=="sentinel",TEXT("the front target sets arm height instead of a rear hound"));
+    D.Foes[1].Body.HP=1;H.Action.Fired=true;D.Contact();D.Present();
+    Expect(Game.Fighters[1].Creature=="sentinel"&&Game.Fighters[1].HP==0&&V.Alive==1,
+        TEXT("a killing blow finishes at the struck height"));
     Setup("spear");
     H.Feet+=FVector(-126,440,0);D.Spawn("hound",129,440,1);
     StartCut(true);
