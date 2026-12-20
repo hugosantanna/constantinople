@@ -203,3 +203,9 @@ The bird designs and all three surface channels are drawn procedurally by `Distr
 | South-west baptistery and square | For the proposed 1150 view use the [Dark and Kostenec survey, figs. 3–4](https://www.byzantium.ac.uk/wp-content/uploads/2018/06/BBBS-2011.pdf#page=61) and the porch assessment above. The upper blind recess where the outer wall meets the return roof was speculative (**E**). The revised junction omits it and retains the actual openings. The square’s corner springers and their transverse brick arches are a construction inference (**D**). |
 
 The references informed the forms. All newly modelled work uses original geometry. No photographs, drawings, logos or source text from these pages are distributed with it.
+
+### Regia development review · Augustaion and Hagia Sophia joints
+
+* D/E for the Augustaion west entrance. [The Byzantine Legacy, Augustaion](https://www.thebyzantinelegacy.com/augustaion) situates the court beside the Milion. The triangular gable, continuous lead ridge and bronze seat for a gilded cross are artistic choices. No matching 1150 elevation was identified. The open notch in the previous model resulted from rotating two rectangular sections.
+* C/D for the west arches as discussed above. [Byzantine architecture after 1204](https://human.libretexts.org/Courses/Prince_Georges_Community_College/Introduction_to_Art__Art_History_Part_2/06%3A_Medieval_Europe_and_Byzantine/6.06%3A_Byzantine) gives a possible 1230s date. Retaining the existing four arches for this repair leaves their presence in 1150 unresolved. The stepped bearings and lead flashing are model details.
+* D for the guard court marble bay divisions, corner roof falls, plaster outline and brick returns at the dome. These fit existing geometry. No new survey dimensions are implied.

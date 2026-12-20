@@ -165,10 +165,23 @@ def optional_inputs(root, rows, scoped):
     yield TOOLS / "install.py"
     if not scoped:
         yield UI / "journeys.json"
-    if not scoped or any("Guide.cpp" in row["sources"] for row in rows):
+    sources = {name for row in rows for name in row["sources"]}
+    if not scoped or sources & {"Guide.cpp", "HillMap.inl"}:
+        yield REGIA / "HillInterior.cpp"
         for recipe in ("guide.py", "places.py", "galata_guide.py", "grove_map.py", "grove_site.py",
-                       "campaign_guide.py", "campaign_area.py", "campaign_lanes.py"):
+                       "campaign_guide.py", "campaign_area.py", "campaign_lanes.py", "basilica_site.py"):
             yield TOOLS / recipe
+    if not scoped or sources & {"Passers.cpp", "StreetLife.cpp", "SquareVoices.inl", "StreetStories.cpp", "StreetTalk.cpp"}:
+        # Preserve the complete literal dialogue check, including the cast order.
+        for name in ("StreetLife.cpp", "SquareVoices.inl", "StreetStories.cpp", "StreetTalk.h"):
+            yield REGIA / name
+        for name in ("street_textcheck.py", "wardrobe.py", "routines.py", "square.py", "squarefolk.py"):
+            yield TOOLS / name
+    if not scoped or "StreetTalk.cpp" in sources:
+        for name in ("YardJournal.cpp", "YardJournalText.cpp", "Bakehouse.cpp"):
+            yield REGIA / name
+    if not scoped or "YardMenu.cpp" in sources:
+        yield REGIA / "Yard.cpp"
     if not scoped or any("HillInteriorHUD.cpp" in row["sources"] or "HillMap.inl" in row["sources"] for row in rows):
         for name in ("FirstHill.md", "FirstHillCampaign.md", "BasilicaCistern.md"):
             yield UI.parent / "Docs" / name
@@ -202,7 +215,8 @@ def optional_inputs(root, rows, scoped):
     for name in ("ChapterMenu.cmd", "Package.ps1", "HillPackage.ps1", "Run.ps1", "BuildStamp.ps1",
                  "Activity.ps1", "Yard.ps1", "YardRun.ps1", "InterfaceWalk.ps1"):
         yield TOOLS / name
-    for shot, unit in (("TestInterface", "InterfaceWalk"), ("TestLoadout", "LoadoutWalk"),
+    for shot, unit in (("TestCampaign", "CampaignProof"), ("TestInterface", "InterfaceWalk"),
+                       ("TestLoadout", "LoadoutWalk"),
                        ("TestWarnings", "PauseTest"), ("TestReturning", "ArrivalTest"),
                        ("TestArchive", "ArchiveWalk"), ("TestShowroom", "ShowroomWalk")):
         if not scoped or any(row["shot"] == shot for row in rows):
@@ -394,7 +408,19 @@ def markdown(book):
             cite = files[rel]
             line = f"L{row['lines'][0]}–L{row['lines'][1]}"
             origin = f"[`{rel}`](../{cite['snapshot']}) · {line} · `{cite['original_sha256'][:12]}`"
-            links = (f"[{s}](../{files[(REGIA/s).as_posix()]['snapshot']})" for s in row["sources"])
+            if row.get("map_fields"):
+                rules = (UI / "maps.json").as_posix()
+                fields = ", ".join(row["map_fields"])
+                origin += f" · First Hill {fields} in [`{rules}`](../{files[rules]['snapshot']}) under `hill_overrides.{key}`"
+            links = []
+            for source in row["sources"]:
+                path = (REGIA / source).as_posix()
+                item = files[path]
+                link = f"[{source}](../{item['snapshot']})"
+                edit = item["edit"]
+                if edit != path:
+                    link += f" (edit [{Path(edit).name}](../{files[edit]['snapshot']}))"
+                links.append(link)
             detail.extend([f"## {key}", "", f"**{names}**", "", row["purpose"], "",
                            f"- **Open** {row['open']}", f"- **Check** {row['check']}",
                            f"- **Capture** {capture}", "- **Code** " + " · ".join(links),

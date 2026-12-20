@@ -66,7 +66,9 @@ def great_arch(p,r,depth,step=0.):
     """Opening under the dome, central section. Local +Y points away from
     the nave. The narrow crown band ties into the pendentive surface.
     """
-    p.arch('GoldVault',0,0,SPRING,r,depth,1.668,n=62)
+    # Restrict gold to the intrados. The exposed outer ring is brick.
+    p.arch('GoldVault',0,0,SPRING,r,depth,.407,n=62)
+    p.arch('PaleBrick',0,0,SPRING,r+.402,depth+.008,1.266,n=62)
     for side in [-1,1]:
         b=p.sub(0,side*depth*.5,0,0 if side==1 else 180)
         b.arch('BlueSmalt',0,.032,SPRING,r-.059,.118,.179,n=63)
@@ -210,10 +212,23 @@ def high_lights():
     for side in [-1,1]:
         p.box('OldBrick',side*(r2+11.299)*.5,0,31.461,11.299-r2+.029,1.27,7.501)
         p.box('GoldVault',side*(r2+11.299)*.5,-.641,31.461,11.299-r2+.033,.073,7.483)
-        p.box('GoldVault',side*13.824,-.221,23.459,5.377,1.417,15.396)
+        # Return the wall in brick outside the arch. Keep the nave gold
+        # inside its circular opening, including the lower springing.
+        p.box('PaleBrick',side*13.824,-.216,23.459,5.377,1.407,15.396)
+        arc=[(side*x,SPRING+sqrt(max(0.,RADIUS**2-x*x)))
+             for x in (RADIUS*cos(i*acos(11.1355/RADIUS)/36) for i in range(37))]
+        p.profile('GoldVault',[(side*11.1355,23.459),(side*RADIUS,23.459)]+arc,-.912,.035)
         p.box('PaleBrick',side*11.379,.235,23.311,.52,1.314,15.528)
         for j in range(4):p.box('Limestone',side*12.109,.549,25.911+j*3.309,2.272,.398,.249,.017)
-    p.box('GoldVault',0,0,38.666,29.551,1.322,1.784)
+    p.box('PaleBrick',0,0,38.666,29.551,1.322,1.784)
+    p.box('GoldVault',0,-.652,38.666,10.414,.031,1.784)
+    # Close the two exposed shoulders above the load arch. Cut the lower
+    # edge to the extrados so the interior window heads remain clear.
+    outer=RADIUS+1.55
+    for side in (-1,1):
+        shoulder=[(side*x,SPRING+sqrt(outer**2-x*x))
+                  for x in (4.5+.25*i for i in range(35))]
+        p.profile('PaleBrick',shoulder+[(side*13.,40.641),(side*4.5,40.641)],-.734,.202)
     p.box('PaleBrick',0,.735,38.731,28.994,.21,1.796)
     p.arch('RedBrick',0,1.17,25.431,11.124,1.838,1.984,n=52,rise=12.576)
     shell.ringwork(p,0,2.163,25.431,11.118,12.588,.431,.619,'OldBrick')

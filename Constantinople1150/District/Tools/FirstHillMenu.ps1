@@ -5,11 +5,12 @@ param(
     [string]$Mode='Menu',
     [ValidateSet('Auto','EN','PT')][string]$Language='Auto',
     [ValidateRange(0,9999)][int]$CaseNumber=0,
-    [string]$Windows=(Join-Path $PSScriptRoot 'Windows'),
+    [string]$Windows,
     [string]$Profiles=(Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Constantinople1150/Development/FirstHill'),
     [switch]$DryRun
 )
 $ErrorActionPreference='Stop'
+if(!$Windows){$Windows=Join-Path $PSScriptRoot 'Windows'}
 $pt=$Language -eq 'PT' -or ($Language -eq 'Auto' -and [Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName -eq 'pt')
 $localeChosen=$Language -ne 'Auto'
 $profiles=$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Profiles)

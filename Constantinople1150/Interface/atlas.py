@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import sys
 
-from catalogue import HERE, DISTRICT, ID, LANGS, catalogue, plan, route_plan, require, save, read, wire
+from catalogue import HERE, DISTRICT, ID, LANGS, catalogue, plan, route_plan, check_baked, require, save, read, wire
 import rehearsal
 import map_scope
 
@@ -31,6 +31,9 @@ def parser():
         c.add_argument("--json", action="store_true")
         if action == "plan":
             selection(c)
+    commands.choices["check"].add_argument("--baked", nargs="?", type=Path, metavar="FOLDER",
+                                         const=DISTRICT / "Saved" / "DistrictReview",
+                                         help="Check both languages against local inspection route files")
     c = commands.add_parser("new", help="Copy a variant into a new independent directory")
     c.add_argument("name")
     c.add_argument("--from", dest="base", default="regia")
@@ -144,15 +147,22 @@ def main(argv=None):
                           routes=len(plan(system, rows)), walks=len(system["walks"]),
                           journeys=[j["id"] for j in system.get("journeys", [])],
                           sources=len({s for r in rows for s in r["sources"]}))
+            if args.baked:
+                report["rehearsals"] = len(system.get("rehearsals", {}))
+                report["baked"] = check_baked(args.baked, {lang: route_plan(rows, lang) for lang in LANGS})
             if args.json:
                 print(json.dumps(report))
             else:
                 print(f"PASS {len(rows)} screens, {report['scripted']} scripted, {len(manual)} manual, "
                       f"{len(styles)} styles and {report['sources']} linked sources")
+                if args.baked:
+                    print(f"PASS {report['baked']['samples']} named walk samples across both languages")
         elif args.action == "walk":
             require(all(v in styles for v in args.variant), f"Choose from {list(styles)}")
-            for lang in args.lang:
-                rehearsal.walk(route_plan(rows, lang, args.route), args, lang, styles)
+            plans = {lang: route_plan(rows, lang, args.route) for lang in args.lang}
+            check_baked(args.route_folder, plans, resume=args.resume, variants=args.variant)
+            for lang, jobs in plans.items():
+                rehearsal.walk(jobs, args, lang, styles)
         elif args.action in ("capture", "plan"):
             jobs = [] if args.journey and not any(r["shot"] for r in rows) and not any(
                 (args.area, args.shot, args.screen)) else plan(system, rows, area=args.area, shots=args.shot, ids=args.screen)

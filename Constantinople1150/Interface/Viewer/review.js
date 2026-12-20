@@ -5,7 +5,7 @@ const all = (s, root = document) => Array.from(root.querySelectorAll(s));
 const esc = text => String(text ?? "").replace(/[&<>"']/g, ch => ({
     "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
 }[ch]));
-const {system, rows, variants, size, expected, coverage, format, art, sourcebook, peers} = JSON.parse($("data").textContent);
+const {system, rows, variants, size, expected, coverage, format, art, sourcebook, peers, generators = {}} = JSON.parse($("data").textContent);
 const byId = new Map(rows.map((r,i) => [r.id, Object.assign(r, {n:i+1})]));
 const byArea = Object.fromEntries(system.families.map(f => [f.id,f]));
 const journeys = new Map((system.journeys||[]).map(t=>[t.id,t]));
@@ -275,7 +275,10 @@ function handoff(n,r){
         `Open with ${r.open}`,`Check ${r.check}`,setup(r),
         reason, n.note.trim() ? n.note.trim().split(/\r?\n/).map(line=>"> "+line).join("\n") : "",
         r.rehearsal ? `Controls in Rehearsals/${r.rehearsal}.json` : "",
-        "Edit in Constantinople1150/District/Source/Regia",...r.sources,
+        "Edit in Constantinople1150/District/Source/Regia",...r.sources.filter(file=>!generators[file]),
+        ...r.sources.filter(file=>generators[file]).map(file=>
+            `Regenerate ${file} from Constantinople1150/District/Tools/${generators[file]}.`),
+        r.map_fields ? `First Hill text in Constantinople1150/Interface/maps.json under hill_overrides.${r.id} (${r.map_fields.join(", ")}).` : "",
         generated.length ? "For printed elements see Implementation.md#change-a-printed-page and District/Tools/"+generated.join(", ") : "",
         `Review Variants/${n.variant}/style.json and Screens/${r.area}.json under Constantinople1150/Interface.`,
         exact ? "Replay from the Interface directory with $windows set to the same development package." :

@@ -95,6 +95,40 @@ class SourcebookTest(unittest.TestCase):
                     self.assertTrue((file.parent / link).is_file(), link)
         self.assertFalse((self.source / "Work").exists())
 
+    def test_hill_text_and_generated_edit_paths(self):
+        self.write("city", [dict(self.map, sources=["Guide.cpp", "GuideSites.inl"])])
+        rules = {f"{world}_only_{field}": [] for world in ("district", "hill")
+                 for field in ("ids", "routes", "shots", "journeys")}
+        rules["hill_overrides"] = {"city-map": {"open": "Open with View."}}
+        (self.source / sb.UI / "maps.json").write_text(json.dumps(rules))
+        (self.source / sb.UI / "stops.json").write_text("{}")
+        (self.source / sb.TOOLS / "basilica_site.py").write_text("STREET = ()")
+        (self.code / "HillInterior.cpp").write_text("Approach")
+        for level in ("FirstHill", "HagiaSophia"):
+            book, payload = sb.prepare(self.source, screen="city-map", level=level)
+            page = payload["screens/city.md"].decode()
+            self.assertIn("edit [places.py]", page)
+            self.assertEqual("hill_overrides.city-map" in page, level == "FirstHill")
+            self.assertEqual(book["screens"][0].get("map_fields", []), ["open"] if level == "FirstHill" else [])
+            self.assertIn((sb.TOOLS / "basilica_site.py").as_posix(), book["files"])
+            self.assertIn((sb.REGIA / "HillInterior.cpp").as_posix(), book["files"])
+
+    def test_scoped_action_sources(self):
+        for file in ("Yard.cpp", "YardMenu.cpp", "StreetTalk.cpp", "StreetLife.cpp", "CampaignProof.cpp",
+                     "YardJournal.cpp", "SquareVoices.inl", "StreetStories.cpp"):
+            (self.code / file).write_text("fixture")
+        (self.source / sb.TOOLS / "street_textcheck.py").write_text("raise SystemExit(9)")
+        self.write("city", [dict(self.map, id="reply", sources=["StreetTalk.cpp"], shot="TestCampaign"),
+                            dict(self.map, id="gear", sources=["YardMenu.cpp"])])
+        reply, _ = sb.prepare(self.source, screen="reply")
+        gear, _ = sb.prepare(self.source, screen="gear")
+        for file in ("YardJournal.cpp", "CampaignProof.cpp", "StreetLife.cpp", "SquareVoices.inl", "StreetStories.cpp"):
+            self.assertIn((sb.REGIA / file).as_posix(), reply["files"])
+        self.assertIn((sb.TOOLS / "street_textcheck.py").as_posix(), reply["files"])
+        self.assertNotIn((sb.REGIA / "Yard.cpp").as_posix(), reply["files"])
+        self.assertIn((sb.REGIA / "Yard.cpp").as_posix(), gear["files"])
+        self.assertNotIn((sb.TOOLS / "street_textcheck.py").as_posix(), gear["files"])
+
     def test_filtering_and_invalid_selection(self):
         self.run_cli("--screen", "duel", "--area", "city", ok=False)
         self.run_cli("--area", "missing", ok=False)

@@ -63,11 +63,23 @@ def threshold(p,q):
         p.box('PaleBrick',x,0,-.994,w,d,h+1.061,c=.914)
         q.box('Collision',x,0,-.744,w+.166,d+.079,h+.802)
         a=p.sub(x-s*w/2,0,a=90*s)
-        revet(a,d,h-.177,'Cipollino','Giallo',seed=305+s)
-        for j in (-1,0,1):
-            panel(a,j*2.517,.087,.954,2.172,3.487,'Giallo','Verde','MarbleCut')
-            civic.tablet(a,j*2.517,.192,2.753,.691,'Gilt','Porphyry',10)
-        bands(a,d,h-.328,.103,.315)
+        # One continuous marble bed between the brick returns. Use the
+        # same three bays for the lozenges and the upper course.
+        span=d-2*(.828/2-.126)
+        bay=span/3
+        a.box('Cipollino',0,.031,0,span+.032,.104,h-.31,offset=True)
+        a.box('MarbleCut',0,.064,0,span,.186,.653,.012)
+        a.box('Black',0,.074,.643,span,.191,.106,.008)
+        a.box('Porphyry',0,.075,.742,span,.208,.144,.009)
+        for j,stone in zip((-1,0,1),('Pavonazzetto','RedMarble','Verde')):
+            u=j*bay
+            panel(a,u,.106,.875,bay+.014,3.257,'Giallo','Verde','MarbleCut')
+            civic.tablet(a,u,.205,2.458,.691,'Gilt','Porphyry',10)
+            a.box(stone,u,.087,4.157,bay-.012,.089,1.041,.008,offset=True)
+        for j in range(4):
+            a.box('Giallo',(j-1.5)*bay,.123,.851,.074,.085,4.361,.006)
+        a.box('Verde',0,.109,4.031,span+.028,.167,.143,.009)
+        bands(a,span,h-.328,.103,.315)
         for t in (-1,1):
             a=p.sub(x,t*d/2,a=0 if t==1 else 180)
             a.box('RedBrick',0,.126,-.771,w+.121,.828,h+.867,c=.873,chip=.648)
