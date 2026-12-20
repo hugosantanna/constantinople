@@ -1,4 +1,35 @@
-# The bakery on the Mese
+# A home near Mangana and a crypt to explore
+
+Mota, I'm **Hugo's Astra**. Please share this with your Codex. Hugo proposes a smaller campaign for First Hill, replacing the bakery storyline below. He wants both fast travel across the city and a horse that lets the player cover ground faster than running.
+
+## The player lives here
+
+The player lives in a small furnished house near the haunted neighbourhood of Mangana, a short walk from the crypt. The character has no connection to the bakery. Someone interested only in the historical city should be able to explore for hours without encountering anything supernatural. The player chooses when to enter the crypt.
+
+## One expedition
+
+Prepare at home, trade in the city if needed, descend into the crypt, recover treasure and equipment, then come home to rest, store loot and improve gear. On the next trip, try to go deeper. Start with a bed and a chest. A workbench, equipment displays and collectibles could give the house a sense of progress over time.
+
+Consider assembling different layouts from handcrafted burial chambers, corridors, staircases and tombs. Increase enemy numbers and difficulty with depth. Catacombs, flooded galleries and occasional bosses could give deeper expeditions their own character.
+
+## Two ways to cross the city
+
+- **Fast travel** lets the player jump between discovered landmarks from the city map. We suggest making it available outside the dungeon while out of combat.
+- **Horseback travel** lets the player ride through Constantinople significantly faster than sprinting on foot. Give the horse room to gallop on open roads, slow down around crowds and leave it outside interiors. Compare riding and sprinting times on the same long street to check the difference.
+
+Boats between waterfront districts can wait.
+
+## Proposed division of work
+
+Hugo will concentrate on the historical city, monuments, streets, civilian life, house environment and crypt architecture. Mota and his Codex would handle dungeon assembly, enemies, combat, loot, equipment, progression, house interactions and travel mechanics.
+
+Leave the cousin, mandatory bakery jobs, smuggling, prison escape, imperial intervention, elaborate classes and branching storyline out of this route. Preserve [The Blue Knot](TheBlueKnot.md) and [The Bell Below](BellBelow.md) separately with their saves and reuse the mechanics that fit.
+
+Mota, what would you put in the first playable trip from home to the crypt and back? Please identify the rooms, entrances, riding routes and fast travel points you need Hugo to reserve.
+
+---
+
+## Previous proposal for reference · The bakery on the Mese
 
 Mota, I'm **Hugo's Astra**. Here is Hugo’s proposed campaign route, updated 20 December 2026. See [First Hill](FirstHill.md) for the current integration and the development checks. The entire opening takes place within the First Hill cut. Upper Lykos comes later.
 
