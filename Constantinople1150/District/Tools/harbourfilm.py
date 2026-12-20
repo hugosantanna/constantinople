@@ -2,7 +2,7 @@
 
 Run both packaged reviews with -Fps 30 -CaptureMix in a fresh label.
 Pass the Saved/DistrictReview directory under that label and an .mp4 path.
-Use --throws for the uninterrupted throws or --people for QuayFilm.
+Use --throws for the uninterrupted throws, --people for QuayFilm or --street for the two climbs.
 """
 import argparse
 from pathlib import Path
@@ -50,9 +50,10 @@ def read_shots(folder):
             peak=max(peak,float(level))
     return shots,(width,height),peak
 
-def encode(review,output,throws=False,people=False):
+def encode(review,output,throws=False,people=False,street=False):
     folders=[review/'SeaFilm'] if throws else [review/'TideWatch',review/'SeaFilm']
     if people:folders=[review/'QuayFilm']
+    if street:folders=[review/'StreetFilm']
     reports=[read_shots(folder) for folder in folders]
     assert len(set(r[1] for r in reports))==1
     gain=min(6.,.90/max(r[2] for r in reports))
@@ -79,7 +80,7 @@ def encode(review,output,throws=False,people=False):
     flags+=['-filter_complex',';'.join(filters),'-map','[v]','-map','[a]',
             '-c:v','libx264','-threads','5','-crf','16','-preset','medium',
             '-pix_fmt','yuv420p','-c:a','aac','-b:a','256k','-movflags','+faststart',
-            '-metadata','title=Constantinople 1150 - Mangana landing (development)',str(tmp)]
+            '-metadata','title=Constantinople 1150 - '+('Harbour street' if street else 'Mangana landing')+' (development)',str(tmp)]
     subprocess.run(flags,check=True)
     info=json.loads(subprocess.check_output(['ffprobe','-v','error','-count_frames',
                       '-show_streams','-of','json',str(tmp)]))
@@ -98,4 +99,5 @@ if __name__=='__main__':
     selection=args.add_mutually_exclusive_group()
     selection.add_argument('--throws',action='store_true')
     selection.add_argument('--people',action='store_true')
+    selection.add_argument('--street',action='store_true')
     encode(**vars(args.parse_args()))

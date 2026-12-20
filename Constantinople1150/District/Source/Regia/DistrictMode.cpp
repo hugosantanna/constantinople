@@ -77,6 +77,10 @@ namespace RegiaSky
 
 // The Flight regression drives the live controls and the pawn. These
 // photographic routes instead reproduce the logged F12 pose exactly.
+static bool HarbourTake(const FString& Route)
+{
+    return Route==TEXT("QuayFilm")||Route==TEXT("StreetFilm");
+}
 static bool ArchitecturalView(const FString& Route)
 {
     return Route==TEXT("SkyCycle")||Route==TEXT("SkyFilm")||Route==TEXT("Plates")||Route==TEXT("LimeFlight")||
@@ -1021,7 +1025,7 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
     if(RoomVisit&&Test.StartsWith(TEXT("Cistern")))Record+=RoomVisit->Report();
     if(IsGroveReview())
         Record+=FString::Printf(TEXT("groveArea=%d\ngroveBelow=%d\n"),int32(bSawGroveArea),int32(bSawCryptArea));
-    if(Test==TEXT("SeaDrop")||Test==TEXT("SeaFilm")||Test==TEXT("TideWatch")||Test==TEXT("QuayFilm"))Record+=TradeAudit;
+    if(Test==TEXT("SeaDrop")||Test==TEXT("SeaFilm")||Test==TEXT("TideWatch")||HarbourTake(Test))Record+=TradeAudit;
     if(Test==TEXT("SeaFilm"))
         Record+=FString::Printf(TEXT("framesPerSecond=30\nframes=%d\nleadIn=%.4f\n"),ProofFrame,FilmStart);
     if(Test==TEXT("BreadTrade"))
@@ -1041,7 +1045,7 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
     }
     if(Test==TEXT("WalkFilm"))
         Record+=FString::Printf(TEXT("framesPerSecond=30\nframes=%d\nleadIn=%.4f\norders=%d\ncoins=%d\nbread=%d\n"),ProofFrame,FilmStart,Trade.Orders,Trade.Coins,int32(Trade.bBread))+TradeAudit;
-    if(Test==TEXT("BakeryFilm")||Test==TEXT("WellFilm")||Test==TEXT("TideWatch")||Test==TEXT("QuayFilm"))Record+=TEXT("framesPerSecond=30\n");
+    if(Test==TEXT("BakeryFilm")||Test==TEXT("WellFilm")||Test==TEXT("TideWatch")||HarbourTake(Test))Record+=TEXT("framesPerSecond=30\n");
     Acoustics->Close(CaptureDir);
     Record+=Acoustics->Report();
     if(auto* C=Pedestrians.Get())
@@ -1116,7 +1120,7 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
         if(Leg>=UE_ARRAY_COUNT(At)){Finish(false,TEXT("Unknown pose"));return;}
         ProofTime=At[Leg];
     }
-    if(Test==TEXT("BakeryFilm")||Test==TEXT("WellFilm")||Test==TEXT("TideWatch")||Test==TEXT("QuayFilm"))
+    if(Test==TEXT("BakeryFilm")||Test==TEXT("WellFilm")||Test==TEXT("TideWatch")||HarbourTake(Test))
     {
         // Offscreen animation review. Fixed cameras at the same eye height
         // as the visitor. Advance the actual rig by one sample per image.
@@ -1128,7 +1132,7 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
         {
             Go(V,PC,W.Point+FVector(0.,0.,91.),W.Rotation);
             if(W.Dusk!=bNight)SetLight(W.Dusk);
-            if(Test==TEXT("QuayFilm"))TorchChoice=0;
+            if(HarbourTake(Test))TorchChoice=0;
             bApproach=true;
             ProofTime=0.f;
             ProofFrame=0;
@@ -1139,7 +1143,7 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
         {
             Finish(false,TEXT("Camera moved from ")+W.Label);return;
         }
-        if((Test==TEXT("TideWatch")||Test==TEXT("QuayFilm"))&&ProofFrame==0)
+        if((Test==TEXT("TideWatch")||HarbourTake(Test))&&ProofFrame==0)
             TradeAudit+=FString::Printf(TEXT("shot.%s=%.5f,%d\n"),*W.Label,Time-Dt,FMath::RoundToInt(W.Pause*30.f));
         ProofTime=ProofFrame/30.f;
         FScreenshotRequest::RequestScreenshot(CaptureDir/(W.Label+FString::Printf(TEXT("_%04d.png"),ProofFrame)),false,false,false);

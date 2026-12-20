@@ -65,7 +65,9 @@ class Streets:
     def add(self,key,kind,model,points,facing=None,sun=True,talk=False,
             clearance=.27,torch=False,practice=False):
         if torch:
-            self.torches.append(len(self.records))
+            # The bakery appends a three-person work scene directly to the
+            # roster. Equipment uses the runtime row, not the activity report.
+            self.torches.append(len(self.visits.visits))
         a=self.rng
         mid=self.models[model] if isinstance(model,str) else model
         self.visits.add(mid,points,facing,talk,sun,a.uniform(.87,1.115),

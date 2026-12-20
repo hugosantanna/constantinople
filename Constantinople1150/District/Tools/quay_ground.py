@@ -114,13 +114,18 @@ def water(p,q,b):
     for sign in (-1,1):
         f.box('Limestone',0.,.423*sign,.138,2.44,.167,.351,.028,.861)
         f.box('Limestone',sign*1.151,0.,.138,.136,.746,.353,.022,.827)
-    f.slab('AshWash',0.,0.,.383,2.182,.681,.041,c=(90,133,148))
+    f.slab('Water',0.,0.,.383,2.182,.681,.041)
     g.box('Collision',0.,0.,-.627,2.44,1.019,1.11)
     f.box('Rubble',-.586,.612,-.529,.743,.419,2.181,.016,c=.744)
     f.slab('Blocks',-.586,.612,1.79,.902,.578,.152,.021,c=.861)
     f.rod('Bronze',(-.586,.45,1.18),(-.586,.04,1.18),.043,n=12)
     f.rod('Bronze',(-.586,.05,1.18),(-.586,.05,1.077),.041,n=12)
     g.box('Collision',-.586,.612,-.312,.743,.418,2.106)
+    # Supply the trough through its bronze spout. Match the jet to the
+    # house-front sound and keep the little rings inside the stone basin.
+    r.rod('Water',(-.586,.05,1.082),(-.586,.05,.381),.018,n=7)
+    for j,rad in enumerate((.047,.112,.191,.264)):
+        r.ring('Water',-.586,.05,.384,rad,.005-.0005*j,21,5)
     vessel(r.sub(.515,-.419,.489,k=1.27),handles=2)
     # A small bed below the view corridor, not a tree in front of the dome.
     x,y=29.574,7.91
