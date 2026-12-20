@@ -24,16 +24,30 @@ DESIGNS={
  'FH_FishCarrier':Person('FH_FishCarrier',26,1.743,0,0x854437,.50,0x332117,0x42321f,
         trim=0xc5a55b,hat=0xc7ad7f,linen=True,rolled=True,beard=.271,muscle=.328),
  'FH_VineCarrier':Person('FH_VineCarrier',34,1.659,5,0x6b442e,.143,0x35261b,0x635030,
-        trim=0xd0a165,scarf=0x65836b,rolled=True,mass=.167,boot=.176)
+        trim=0xd0a165,scarf=0x65836b,rolled=True,mass=.167,boot=.176),
+ 'FH_FishDriver':Person('FH_FishDriver',47,1.728,2,0x415663,.427,0x453427,0x564125,
+        trim=0x9d673f,hat=0xbf945c,linen=True,rolled=True,beard=.76,mass=.18,muscle=.298)
 }
 MODELS=tuple(DESIGNS)
+LEAD=(.293,.105,1.021)
 
 
 def equip(o):
     if o.name.endswith('Carrier'):
-        extra(o,['Creel'])
+        moving=o.name=='FH_FishCarrier'
+        extra(o,['Creel','BasketLoad'] if moving else ['Creel'])
+        first=len(o.buffers)
         load='grapes' if o.name=='FH_VineCarrier' else 'fish'
         tool(o,'Creel',lambda f:gear.basket(f,load))
+        if moving:
+            # The load is independently hidden on the return leg in
+            # APassers::Pose. It has the creel's transform in all clips.
+            for m,_,w,*_ in o.buffers[first:]:
+                if m in ('HeldMackerel','HeldSilverFish','HeldFishEye','HeldFH_Gill'):
+                    w[:,-2:]=[0.,1.]
+    elif o.name=='FH_FishDriver':
+        extra(o,['LeadGrip'])
+        tool(o,'LeadGrip',gear.lead)
     elif o.name=='FH_FishSorter':
         extra(o,['Bonito'])
         tool(o,'Bonito',lambda f:gear.fish(f,.348,83.))
@@ -67,10 +81,23 @@ def bearer(o,t,walking):
         b+=V([.033*rest,.011*sin(a),-.039*rest+.01*cos(a)])
     r=angle(3.4*sin(a))@angle(2.7*cos(a),'Y')
     p.bone('Creel',r,b,True)
+    if o.name=='FH_FishCarrier':
+        p.bone('BasketLoad',r,b,True)
     for s,g in LR:
-        grip=b+r@V([g*.239,-.017,.254])
-        reach(p,s,g,grip,r@V([-.13*g,.99,.12]),r@V([g,.1,.21]),
-              curl=64.,thumb=46.,elbow=.2)
+        # Close the fingers across the handle, with the thumb beneath it.
+        grip=b+r@V([g*.255,-.007,.272])
+        reach(p,s,g,grip,r@V([-.91*g,.31,-.2]),r@V([.21*g,.07,1.]),
+              curl=84.,thumb=68.,elbow=.2)
+    return p.solve()
+
+
+def driver(o,t,walking):
+    p=motion(o.rig,t,'Walk' if walking else 'Idle',o.name)
+    p.errors=[]
+    p.targets={}
+    p.bone('LeadGrip',np.eye(3),V(LEAD),True)
+    reach(p,'_l',1,V(LEAD)+[.02,-.006,.015],[-.91,.31,-.2],[.21,.07,1.],
+          curl=87.,thumb=65.,elbow=.082)
     return p.solve()
 
 
@@ -132,9 +159,10 @@ def sort(o,t):
 
 def worker(name):
     o=equip(DESIGNS[name]())
-    if name.endswith('Carrier'):
-        play=lambda t:bearer(o,t,False)
-        walk=track(name+' walk',48,1.21,lambda t:bearer(o,t,True))
+    if name.endswith(('Carrier','Driver')):
+        action=driver if name.endswith('Driver') else bearer
+        play=lambda t:action(o,t,False)
+        walk=track(name+' walk',48,1.21,lambda t:action(o,t,True))
         seconds=5.37
     else:
         action,seconds={'FH_FishHauler':(haul,5.79),'FH_FishMender':(mend,4.83),

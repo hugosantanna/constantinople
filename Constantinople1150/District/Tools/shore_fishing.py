@@ -94,9 +94,9 @@ def bench(p,q):
     g.box('Collision',-.337,.554,.79,.718,.477,.078)
     f.box('Wood',-.676,.57,.863,.042,.464,.032,.004,c=.81)
     for i in range(3):
-        gear.fish(f.sub(-.5,.419+.105*i,.9-i*.002,79+2*i),.232,89,detail=i!=1)
+        gear.fish(f.sub(-.516,.419+.105*i,.89-i*.001,3+176*(i%2)),.232,89,detail=i!=1)
     # Secondary load under the table and a receiving basket in reach.
-    gear.basket(f.sub(.28,.585,.79,21))
+    gear.basket(f.sub(.258,.545,.79,88))
     gear.basket(f.sub(.185,.703,.009,-9),loaded=None)
     gear.basket(f.sub(-.321,.634,.009,12),light=True)
     # The returning porter faces two spare creels, clear of the arrival line.
@@ -113,9 +113,9 @@ def bench(p,q):
 def cameras():
     rows=(('FishingLanding',19.86,41.81,PIER,-13.,-69.,72.),
           ('FishingHeave',20.38,36.24,PIER,-16.,43.,62.),
-          ('FishingNeedle',20.41,39.16,PIER,-17.,44.,56.),
+          ('FishingNeedle',21.825,42.1,PIER,-15.,-83.,65.),
           ('FishingCreel',20.73,30.24,PIER,-9.,111.,63.),
-          ('FishingBoard',27.93,23.73,PAVING,-17.,77.,58.))
+          ('FishingBoard',29.99,24.68,PAVING,-16.,145.,65.))
     return [sw.stop(label,*point(x,y,z),pitch,YAW+yaw,3.4)+[fov]
             for label,x,y,z,pitch,yaw,fov in rows]
 
@@ -133,7 +133,8 @@ def build(street):
         struct.pack_into('<ff',route,20,1.,phase)
         struct.pack_into('<ff',route,32,1.,0.)
         role(street.visits,WORK)
-    street.add('Porters','catch','FH_FishCarrier',[point(*p) for p in CIRCUIT],sun=True,clearance=.44)
+    street.add('Porters','catch','FH_FishCarrier',[point(*p) for p in CIRCUIT],sun=True,clearance=.323)
+    struct.pack_into('<f',street.visits.visits[-1],36,CIRCUIT[0][3])
     for name,make in (('Net',sea_net),('Board',None)):
         p=Frame(sw.Piece('FH_Fishing'+name,df=False))
         if make:
@@ -219,16 +220,18 @@ def install(world,source):
     old=len(people)
     raw=(source/world['motions']).read_bytes()
     first,split=cast_boundary(raw,people)
-    # The vineyard may opt in to the shared basket choreography.
+    # Both the vineyard and the market route opt in independently.
     activity=json.loads((sw.DATA.parent/'Activity.json').read_bytes())
     used={r['model'] for r in activity['residents']}
-    names=MODELS if old+4 in used else MODELS[:4]
-    assert set(range(old,old+len(names)))<=used
+    selected={old+i:name for i,name in enumerate(MODELS) if old+i in used}
+    names=tuple(selected.values())
+    assert names[:4]==MODELS[:4]
     models,clips=library(sw.DATA,names)
     n=len(models)
+    replacements={temp:first+k for k,temp in enumerate(selected)}
     def index(i):
-        assert 0<=i<old+n
-        if i>=old:return first+(i-old)
+        assert 0<=i<old+len(MODELS)
+        if i>=old:return replacements[i]
         return i+n if i>=first else i
     result=world['fishing']
     result['visitsSha256']=remap(sw.DATA,world,index)

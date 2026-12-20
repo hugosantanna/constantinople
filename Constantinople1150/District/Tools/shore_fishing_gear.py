@@ -117,9 +117,9 @@ def grapes(f):
     # Dark fruit in the pile, individual berries with bloom on exposed bunches.
     f.drum('FH_Bloom',0,0,.151,.19,.036,24,c=.51)
     f.round('FH_Bloom',0,0,.164,.183,.105,n=16,c=.64)
-    for i in range(9):
+    for i in range(11):
         a=tau*i/7
-        x,y=(.139*cos(a),.139*sin(a)) if i<7 else ((.041,.031) if i==7 else (-.052,-.036))
+        x,y=(.139*cos(a),.139*sin(a)) if i<7 else ((.048,.044),(-.052,-.036),(.053,-.054),(-.051,.056))[i-7]
         b=f.sub(x,y,.207 if i<7 else .252,a*180/pi+31)
         for j in range(18):
             q=j*2.39996+i*.34
@@ -171,6 +171,16 @@ def working_net(f):
     net(f,edge,12,6,.0034,.0097)
     for u in (.25,.75):
         cork(f,edge(u,0.))
+
+
+def lead(f):
+    # The continuation to the animal begins 60 mm behind the grip centre.
+    tube(f,'Rope',[(.0,-.06,.0),(.0,.053,.0),(.0,.075,-.013),
+         (.004,.087,-.054),(.008,.08,-.122),(.012,.068,-.221),
+         (.02,.076,-.295),(.035,.112,-.34),(.044,.149,-.315),
+         (.039,.143,-.241),(.028,.111,-.154),(.012,.092,-.087)],.0088,7,.91)
+    for j in range(4):
+        f.drum('Rope',.012,.089,-.103+j*.009,.015,.007,n=8,c=.736)
 
 
 def shuttle(f):
