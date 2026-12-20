@@ -104,7 +104,8 @@ def interiors(world):
         hall=dict(meshes=sw.mesh_records,actors=sw.chunks,lights=sw.lights,details=details)
         assert all(a[0] in hall['meshes'] for a in hall['actors'])
         assert not set(hall['meshes']).intersection(world['meshes'])
-        assert not {m for rec in hall['meshes'].values() for m in rec['materials']}-world['materials'].keys()
+        from surface_policy import check_architecture
+        check_architecture(hall['meshes'],world['materials'])
         assert all(n.startswith('FH_Basilica') for n in hall['meshes'])
         path=sw.DATA/(LEVEL+'.json')
         sw.emit(path,hall)

@@ -4,6 +4,16 @@ OAK_MAPS = frozenset(('Panel_C','Panel_N','Panel_M'))
 TRIMS = ('End_VaultEnd_', 'End_EndArchBand_', 'End_NarthexVault_', 'Bay_VaultLight_')
 
 
+def check_architecture(meshes, materials):
+    """Reject missing or character-only surfaces before starting Unreal."""
+    for name, mesh in meshes.items():
+        for key in mesh['materials']:
+            if key not in materials:
+                raise ValueError(f'{name} references missing material {key}')
+            if materials[key].get('person'):
+                raise ValueError(f'{name} uses skeletal-only material {key} on architecture')
+
+
 def addressing(name, kind):
     """Return U and V address modes, force-residency and the importer revision."""
     # The legacy wood material is also called Panel. Its Diffuse, Normal
