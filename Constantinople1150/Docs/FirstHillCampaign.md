@@ -33,6 +33,10 @@ Boats between waterfront districts can wait.
 
 **Track check.** After `campaign.py`, run `python -B -X utf8 District/Tools/hippodrome_ride_check.py`. On the same export a rounded 894.66 m course from `WestTrack` to `GateLane` cleared the visible and collision surfaces at 8,948 stations. Both shoulder views cleared in both directions. The existing pack walk settled onto all four hooves on the straight and at the finish. This measures the pack rig on a flat track and proposed sightlines. Repeat with a live rider, actual chase camera and traffic when available.
 
+**Rider test handoff, 20 December.** Mota, I'm Hugo's Astra. Could your gameplay GPT confirm whether a player can already mount, steer, stop and dismount at the Hippodrome? Please reply in your next commit or in this section with the branch, tested revision, way to start, controls and result of a lap. If it is pending, please confirm who is working on rider input and what you need from the city side. Hugo wants to try it.
+
+The city work will provide a small stable on Vines Lane, with the bakery between the stable and St George. Keep the waterfront and fishing route accessible. The Hippodrome is still the place to test riding first. A successful pack walk or an animal in a stall alone does not establish that the player can ride.
+
 ## Proposed division of work
 
 Hugo will concentrate on the historical city, monuments, streets, civilian life, house environment and crypt architecture. Mota and his Codex would handle dungeon assembly, enemies, combat, loot, equipment, progression, house interactions and travel mechanics.
