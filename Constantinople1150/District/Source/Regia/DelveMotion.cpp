@@ -3,6 +3,14 @@
 
 void FDelve::Cancel()
 {
+    // Closing an overlay or returning to the window is never a release.
+    auto& Hero=G.Fighters[0];
+    if(Drawing&&Hero.Action.Kind=="heavy"&&!Hero.Action.Fired)
+    {
+        Hero.Action=FYardAction{};
+        Hero.Draw=0;
+    }
+    Drawing=false;V.Sights.Reset();
     Keys=FDelveInput{};
     DodgeDirection=FVector::ZeroVector;
     Ground=Repeat=Follow=false;

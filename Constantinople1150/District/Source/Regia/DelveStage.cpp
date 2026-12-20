@@ -120,6 +120,7 @@ void FDelve::Input(APlayerController& PC,FDelveInput& Frame)
         int32(Press(EKeys::Left)||Press(EKeys::Gamepad_LeftShoulder));
     Frame.Mode=Press(EKeys::Tab)||Press(EKeys::Gamepad_DPad_Down)?1:0;
     Frame.Hold=Held(EKeys::LeftMouseButton)||Held(EKeys::Gamepad_RightTrigger);
+    Frame.HeavyHeld=Held(EKeys::RightMouseButton)||Held(EKeys::Gamepad_RightShoulder);
     Frame.Block=Held(EKeys::Q)||Held(EKeys::Gamepad_LeftTrigger);
     Frame.Plant=Held(EKeys::LeftShift)||Held(EKeys::RightShift);
     const auto& H=G.Fighters[0];
@@ -185,8 +186,8 @@ void FDelve::Tick(APlayerController& PC,float Dt,float Aspect)
     G.Pending=false;
     if(WaitRelease)
     {
-        WaitRelease=Frame.Hold||Frame.Block||PC.IsInputKeyDown(EKeys::RightMouseButton);
-        Frame.Press=NAME_None;Frame.Block=Frame.Hold=false;
+        WaitRelease=Frame.Hold||Frame.Block||Frame.HeavyHeld;
+        Frame.Press=NAME_None;Frame.Block=Frame.Hold=Frame.HeavyHeld=false;
     }
     // Keep GameAndUI active even when the gamepad hides the pointer.
     // A physical mouse movement can then take over without a capture click.

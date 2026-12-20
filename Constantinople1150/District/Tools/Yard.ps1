@@ -22,6 +22,7 @@ param(
     [ValidateSet('sword','axe','longsword','mace','staff','spear','bow','longbow','crossbow','emberblade','froststaff')]
     [string]$VaultWeapon,
     [ValidateSet('0','4','8')][string]$VaultDelay='0',
+    [switch]$VaultDraw,
     [ValidateSet('Player','Ringside','Contact')][string]$View='Player',
     [switch]$Night,[switch]$Clean,[switch]$Mix,[switch]$Portuguese,[switch]$SystemFont,[switch]$LogicOnly,
     [switch]$ThroughLauncher,[switch]$MeetAtWell,[switch]$FirstHill
@@ -42,6 +43,9 @@ if($Shot -eq 'TestHunt' -and $Frames -lt 666){$Frames=666}
 $vault=$Shot -in 'Vault','VaultSolo','VaultPack','TestVault'
 if($VaultWeapon -and $Shot -notin 'Vault','VaultSolo','VaultPack'){throw 'Select a Vault film to change the weapon.'}
 if($VaultDelay -ne '0' -and $Shot -notin 'Vault','VaultSolo','VaultPack'){throw 'Use a Vault film to delay the pilot.'}
+if($VaultDraw -and ($Shot -ne 'VaultPack' -or $VaultWeapon -notin 'bow','longbow','crossbow' -or $VaultDelay -ne '0')){
+    throw 'Use VaultDraw on VaultPack with a bow, longbow or crossbow and zero delay.'
+}
 if($Shot -eq 'TestVault'){$Frames=1080}
 if($Shot -eq 'TestVaultDoor'){
     if(!$FirstHill -or $Clean){throw 'Use TestVaultDoor on First Hill with the HUD visible.'}
@@ -135,6 +139,7 @@ if($Shot -eq 'TestWarnings'){$flags+='-NoYardSave'}
 if($vault -or $Shot -eq 'TestVaultDoor'){$flags+='-NoYardSave'}
 if($VaultWeapon){$flags+="-VaultWeapon=$VaultWeapon"}
 if($VaultDelay -ne '0'){$flags+="-VaultDelay=$VaultDelay"}
+if($VaultDraw){$flags+='-VaultDraw'}
 if($Windows){
     $cwd=(Resolve-Path -LiteralPath $Windows).Path
     if($ThroughLauncher){
@@ -172,6 +177,7 @@ $run=[ordered]@{
     request=[ordered]@{
         frames=$Frames;step=$Step;fps=30;width=$Width;height=$Height;view=$View
         samples=$Samples;style=$Style;steps=$Steps;vault_delay=[int]$VaultDelay
+        vault_weapon=$VaultWeapon;vault_draw=[bool]$VaultDraw
         night=[bool]$Night;clean=[bool]$Clean;mix=[bool]$Mix;system_font=[bool]$SystemFont
         logic_only=[bool]$LogicOnly;meet_at_well=[bool]$MeetAtWell
         arrival=$flags -contains '-Arrival';district_walk=$flags -contains '-DistrictWalk'
@@ -278,6 +284,10 @@ if($Shot -eq 'Check'){
             throw 'Incomplete vault input and contact evidence.'
         }
         if($VaultWeapon -and $rows[0].Split(' ')[4] -ne $VaultWeapon){throw 'Wrong starting weapon.'}
+        if($VaultDraw -and ($log -notcontains 'PASS 50 vault held sight' -or
+            $log -notcontains 'PASS 55 vault released shot' -or !($log -match '^sight 50 [15] \d+ \d+ 1\.000$'))){
+            throw 'Check the held shoulder, live sight projection and release.'
+        }
         if($VaultDelay -ne '0' -and ($log -notcontains "vaultDelay=$VaultDelay" -or !($log -match '^order \d+ '))){
             throw 'The requested delayed controller was not recorded.'
         }

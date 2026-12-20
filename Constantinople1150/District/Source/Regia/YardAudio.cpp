@@ -510,6 +510,111 @@ class FTake
         return Stock.Shape==EFamily::Bow&&!(ActorVoice==EVoice::Archer&&E.Action=="bash");
     }
 
+    // A glove or nut scrapes the string. Recirculate that same short
+    // disturbance, darkening and damping it each time it returns.
+    void BowCord(float At,float Hz,float Gain)
+    {
+        float Line[320]={};
+        const int32 Period=FMath::Clamp(Frame(1.f/Hz),48,319);
+        const int32 First=Frame(At),N=FMath::Min(Frame(.134f),Left.Num()-First);
+        const float L=RightGain(-Pan),R=RightGain(Pan);
+        float Grain=0.f,Body=0.f,Return=0.f;
+        int32 Cursor=0;
+        for(int32 I=0;I<N;++I)
+        {
+            const float Drive=I<Period?Noise():0.f;
+            Grain+=.53f*(Drive-Grain);
+            Body+=.065f*(Grain-Body);
+            Return+=.75f*(Line[Cursor]-Return);
+            const float A=Grain-Body+.805f*Return;
+            Line[Cursor]=A;
+            if(++Cursor==Period)Cursor=0;
+            const float Y=Gain*A*Ease(I*.047f)*Ease((N-I)*.0024f);
+            Left[First+I]+=L*Y;
+            Right[First+I]+=R*Y;
+        }
+    }
+
+    // Short, uneven modes from a bending limb or the stock against a
+    // palm. Each dies in a few cycles, before the feather noise settles.
+    void BowWood(float At,float P,float Hz,float Gain)
+    {
+        const float H=Hz*Vary(.051f);
+        Ring(At,H,.153f*Gain,.0192f,P,.0023f);
+        Ring(At+.0008f,H*1.762f,-.114f*Gain,.0119f,P+.073f);
+        Ring(At+.0003f,H*3.134f,.079f*Gain,.0071f,P-.041f);
+        Rub(At,.029f,142,1860,.27f*Gain,P,.08f);
+        Rub(At,.071f,59,621,.53f*Gain,P,.12f);
+    }
+
+    void LooseArrow()
+    {
+        const bool Cross=E.Weapon=="crossbow",Long=E.Weapon=="longbow";
+        const bool Fan=E.Resource=="volley",Through=E.Resource=="piercing";
+        const float H=Cross?248.f:Long?147.f:196.f;
+        const float Travel=(Cross?.0093f:Long?.0183f:.0137f)*Vary(.11f);
+        // Cord slipping off the glove, then string and limbs taking the
+        // load back. The stock release starts on a short metal catch.
+        Rub(.0007f,.008f,1340,7900,Cross?.34f:.173f,Pan,.16f);
+        Rub(.002f,Travel+.011f,531,3550,.215f,Pan-.07f,.26f);
+        if(Cross)Ring(.0017f,1837*Vary(),.103f,.0048f,Pan);
+        else for(int32 I=0;I<3;++I)
+        {
+            const float Slip=.001f+Travel*(I+.31f*Rand())/3.f;
+            Rub(Slip,.0049f,1010,5740,.176f,Pan+.05f*Noise(),.08f);
+        }
+        BowCord(Travel*.63f,Stock.Pitch*Vary(.044f),Cross?.23f:.33f);
+        BowWood(Travel,Pan,H,Long?1.17f:1.06f);
+        BowWood(Travel+(Cross?.013f:.009f)*Vary(),Pan+.071f,H*1.31f,.58f);
+        Rub(Travel-.002f,.009f,1450,6580,.199f,Pan,.069f);
+        // The grip and the waist of the stave answer at different rates.
+        // A broad, damped pulse gives the hand some weight without a note.
+        Ring(Travel+.003f,(Long?104.f:Cross?133.f:118.f)*Vary(),.098f,.021f,Pan,.005f);
+        Rub(Travel+.005f,Long?.116f:.088f,43,335,.792f,Pan,.166f);
+        Arc(Travel,.089f,301,126,.293f,Pan,Pan-.056f,.096f);
+        if(Cross)
+        {
+            // Rail scrape, short bolt wake and the lock falling back.
+            Rub(.005f,.048f,650,4080,.21f,Pan,.18f);
+            Arc(.011f,.091f,3430,817,.17f,Pan,Pan+.12f,.19f);
+            const bool Breach=E.Resource=="breach";
+            const float Lock=(Breach?.059f:.028f)*Vary();
+            BowWood(Lock,Pan-.11f,Breach?217.f:353.f,Breach?.97f:.43f);
+            Rub(Lock,.008f,738,7750,Breach?.44f:.21f,Pan,.05f);
+            Ring(Lock,1343*Vary(),.088f,.0067f,Pan);
+            if(Breach)
+            {
+                Rub(Lock+.047f,.014f,750,5800,.28f,Pan+.084f,.043f);
+                Ring(Lock+.047f,902*Vary(),.105f,.009f,Pan+.084f);
+            }
+            return;
+        }
+        // One string even in a five-arrow fan. Each short wake spreads
+        // out from the same nock, with the outer feathers audible last.
+        if(Fan)
+        {
+            Arc(Travel,.089f,2920,1020,.163f,Pan,Pan,.15f);
+            for(int32 I=0;I<4;++I)
+            {
+                const float Flank=(I%2?1.f:-1.f)*(I<2?.52f:.91f);
+                const float At=(I<2?.032f:.101f)+(I%2)*.024f+.004f*Noise();
+                const float Span=.079f*Vary();
+                Arc(At,Span,(2840-I*219)*Vary(),623,
+                    .165f,Pan+.77f*Flank,Pan+Flank,.19f);
+                Rub(At+.003f,.063f,1230,4760,.092f,Pan+Flank,.126f);
+            }
+            return;
+        }
+        const float Span=Through?.272f:Long?.177f:.141f;
+        Arc(Travel,Span,Long?2150:2910,Long?406:883,.17f,Pan,Pan+.11f,Through?.24f:.13f);
+        Rub(Travel+.004f,Span*.85f,889,4930,.094f,Pan-.105f,.19f);
+        if(Long)
+        {
+            Rub(.016f,Span,78,481,Through?.467f:.265f,Pan,.19f);
+            Arc(.026f,Span,1180,261,Through?.171f:.098f,Pan,Pan-.14f,.29f);
+        }
+    }
+
     void Bow()
     {
         const bool Cross=E.Weapon=="crossbow";
@@ -534,59 +639,21 @@ class FTake
             }
             return;
         }
-        // Only a tagged release changes the string load or projectile wake.
-        const bool Fan=E.Resource=="volley",Through=E.Resource=="piercing";
-        Click(.002f,Pan,Cross?1.f:Through?.52f:.65f);
+        if(E.Actor==0&&Stock.Shape==EFamily::Bow){LooseArrow();return;}
+        Click(.002f,Pan,Cross?1.f:.65f);
         if(Cross)
         {
             Ring(.004f,1347,.114f,.028f,Pan);
             Rub(.007f,.092f,581,4527,.327f,Pan,.037f);
         }
         Weight(.002f,Pan,Stock.Weight,Cross?.71f:.43f);
-        const float Hz=Stock.Pitch*Vary(.035f)*(Fan?.91f:Through?.84f:1.f);
+        const float Hz=Stock.Pitch*Vary(.035f);
         for(int32 I=1;I<=8;++I)
         {
             const float Note=Hz*I*(1.f+.0017f*I*I);
             Ring(.003f,Note,(I%2?.167f:-.079f)/FMath::Sqrt(float(I)),Stock.Ring/(.8f+I*.16f),Pan,.00043f);
         }
         Arc(.003f,.129f,Hz*1.76f,Hz*.89f,.093f,Pan,Pan-.09f,.033f,false);
-        if(Fan)
-        {
-            // Five soft feather passes opening out from the same release.
-            Arc(.005f,.074f,3640,1220,.187f,Pan,Pan,.17f);
-            for(int32 I=0;I<4;++I)
-            {
-                const float Flank=(I%2?1.f:-1.f)*(I<2?.52f:.91f);
-                const float At=(I<2?.032f:.101f)+(I%2)*.024f+.004f*Noise();
-                Arc(At,.086f*Vary(),(3280-I*246)*Vary(),781,
-                    .23f,Pan+.77f*Flank,Pan+Flank,.19f);
-                Rub(At+.003f,.057f,1730,6400,.134f,Pan+Flank,.126f);
-            }
-            return;
-        }
-        if(Through)
-        {
-            // The long stave flexes under the hand. One sustained shaft
-            // sound leaves all intervening contacts to actual hits.
-            Ring(.012f,Hz*.82f,.174f,.134f,Pan,.016f);
-            Ring(.013f,Hz*2.31f,-.084f,.082f,Pan+.093f,.012f);
-            Arc(.005f,.274f,2810,415,.233f,Pan,Pan+.08f,.27f);
-            Arc(.019f,.284f,1390,285,.218f,Pan,Pan-.09f,.27f);
-            return;
-        }
-        if(E.Resource=="breach")
-        {
-            // Short bolt rush, the rolling nut taking up slack, then
-            // the small metal return. No advance claim of a shield break.
-            Arc(.003f,.081f,3790,964,.219f,Pan,Pan+.11f,.1f);
-            const float Lock=.052f*Vary();
-            Click(Lock,Pan-.08f,.93f);
-            Weight(Lock,Pan,1.19f,.72f);
-            Ring(Lock+.002f,457*Vary(),.159f,.019f,Pan);
-            Click(Lock+.051f,Pan+.066f,.73f);
-            Ring(Lock+.052f,1137*Vary(),.076f,.022f,Pan+.066f);
-            return;
-        }
         Arc(.006f,.161f,3470,1240,.208f,Pan,Pan+.13f,.14f);
         Rub(.019f,.146f,852,3340,.099f,Pan,.21f);
     }

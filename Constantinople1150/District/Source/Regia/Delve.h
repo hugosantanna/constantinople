@@ -9,7 +9,7 @@ struct FDelveInput
     FVector Move=FVector::ZeroVector,Stick=FVector::ZeroVector;
     FVector Cursor=FVector::ZeroVector,Ray=FVector::DownVector;
     FName Press;
-    bool Pointer=false,Pad=false,Hold=false,Block=false,Plant=false,KeepAim=false;
+    bool Pointer=false,Pad=false,Hold=false,HeavyHeld=false,Block=false,Plant=false,KeepAim=false;
     bool Go=false,Help=false,Camera=false;
     bool Adjust=false,Default=false;
     int32 Row=0,Nudge=0,PickRow=INDEX_NONE;
@@ -86,7 +86,7 @@ private:
     FName Queue;
     int32 Chase=INDEX_NONE,PoseTarget=INDEX_NONE,Serial=0,Camera=0;
     bool Repeat=false,Ground=false,Stalled=false,WaitRelease=false,MouseCaptured=false;
-    bool Follow=false,Counter=false,Finisher=false;
+    bool Follow=false,Counter=false,Finisher=false,Drawing=false;
     float Buffer=0,Slow=0,Shake=0,Message=0,StunGate=0;
     float Pitch=54,Zoom=.45f,VisualStep=0,FrameLift=0;
     float WalkAdvance=0,StepAdvance=0,StepLeft=0;
@@ -125,6 +125,7 @@ private:
     void Launch(int32 Owner,FName Weapon,FName Spell,const FVector& At,FVector Heading,
         float Speed,float Power,float Size=HeroArrowSize);
     float FirstImpact(const FYardShot& Shot,const FVector& Next,int32& Victim) const;
+    void Sight();
     void Arrows(float Dt);
     bool InFlight(FYardShot& Shot,const FVector& Next);
     enum class EHit : uint8 { Ordinary, Heavy, Shard, Splash, Burn };

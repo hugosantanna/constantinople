@@ -181,6 +181,103 @@ bool FDelve::Verify(FString& Report)
     D.Spawn("sentinel",150,0,2);D.Spawn("sentinel",300,0,2);
     StartCut(false);D.Arrows(.25f);
     Expect(Game.Shots.IsEmpty()&&V.Combo==1,TEXT("a quick longbow shot still stops on the first target"));
+    // Hold through the launch clock, turn, release and cancel through
+    // the same control frames as live play. A sight never resolves a hit.
+    auto Raise=[&]()
+    {
+        FDelveInput RaiseKeys;
+        RaiseKeys.Pad=RaiseKeys.HeavyHeld=true;RaiseKeys.Stick=FVector::ForwardVector;
+        RaiseKeys.Press="heavy";D.Play(RaiseKeys,FixedStep);RaiseKeys.Press=NAME_None;
+        return RaiseKeys;
+    };
+    for(const FName Weapon:{FName("bow"),FName("longbow"),FName("crossbow")})
+    for(int32 Rate:{15,30,60,144})
+    {
+        // The archer plants its feet for the last 660 ms before an attack.
+        Setup(Weapon);D.Spawn("archer",615,0,.64f);
+        auto Hold=Raise();
+        const auto Cost=H.Stats.Cost*1.2f;
+        const int32 ShotsExpected=Weapon=="bow"?5:1;
+        for(int32 Tick=0;Tick<Rate;++Tick)D.Play(Hold,1.f/Rate);
+        Expect(H.Action.Kind=="heavy"&&!H.Action.Fired&&H.Draw==1&&V.Sights.Num()==ShotsExpected&&
+            V.Sights[ShotsExpected/2].Hits.Num()==1&&V.Combo==0&&Game.Shots.IsEmpty()&&!H.Reload&&
+            FMath::IsNearlyEqual(H.Stamina,H.Stats.Stamina-Cost,.01f),
+            TEXT("keeping a shot drawn costs once and previews without firing or loading"));
+        Hold.Stick=FVector::RightVector;Hold.Move=-FVector::ForwardVector;
+        for(int32 Tick=0;Tick<3;++Tick)D.Play(Hold,.1f);
+        Expect(H.Feet.X<V.Centre.X-30&&H.Action.Heading.Y>.999&&V.Sights.Num()==ShotsExpected&&
+            V.Sights[ShotsExpected/2].Hits.IsEmpty(),TEXT("strafe and re-aim a drawn shot without a stale prediction"));
+        Hold.HeavyHeld=false;Hold.Move=FVector::ZeroVector;
+        D.Play(Hold,FixedStep);
+        Expect(Events("shot")==ShotsExpected&&Game.Shots.Num()==ShotsExpected&&H.Action.Fired&&
+            Game.Shots[ShotsExpected/2].Velocity.GetSafeNormal2D().Y>.999&&V.Sights.IsEmpty()&&
+            H.Reload==(Weapon=="crossbow"),TEXT("release fires once on the next step on the new heading"));
+        D.Play(Hold,.12f);
+        Expect(Events("shot")==ShotsExpected,TEXT("one release cannot repeat"));
+    }
+    for(int32 Stop=0;Stop<5;++Stop)
+    {
+        Setup("crossbow");D.Spawn("archer",630,0,4);
+        auto Held=Raise();
+        for(int32 I=0;I<5;++I)D.Play(Held,.1f);
+        Held.HeavyHeld=Stop==1;
+        if(Stop==0)Held.Block=true;
+        if(Stop==1){Held.Press="dodge";Held.Move=FVector::RightVector;}
+        if(Stop==2)D.Suspend();
+        if(Stop==3)Held.Help=true;
+        if(Stop==4)Held.Adjust=true;
+        D.Play(Held,FixedStep);
+        Expect(!D.Drawing&&!H.Reload&&V.Sights.IsEmpty()&&(Stop!=0||H.Guarding)&&
+            (Stop!=1||H.Action.Kind=="dodge"),TEXT("guard, evade and overlays safely lower the weapon"));
+        if(Stop>=3)D.CloseOverlay();
+        for(int32 I=0;I<9;++I)D.Play(FDelveInput{},.1f);
+        Expect(Events("shot")==0&&!H.Reload&&Game.Shots.IsEmpty(),TEXT("no delayed shot after cancellation"));
+    }
+    Setup("longbow");D.Spawn("archer",615,0,4);
+    {
+        const auto Assist=D.Tune.Aim;
+        D.Tune.Aim=0;
+        auto Hold=Raise();
+        Expect(V.Sights.Num()==1&&V.Sights[0].Hits.Num()==1,TEXT("initial stick line crosses the archer"));
+        for(int32 I=0;I<10;++I)D.Play(Hold,.1f);
+        Expect(V.Sights.Num()==1&&V.Sights[0].Hits.IsEmpty()&&
+            FMath::Abs(D.Foes[0].Body.Feet.Y-H.Feet.Y)>D.Foes[0].Info.Radius+HeroArrowSize,
+            TEXT("sidestepping out of the lane removes an archer from the sight"));
+        Hold.HeavyHeld=false;D.Play(Hold,FixedStep);D.Arrows(.51f);
+        Expect(V.Combo==0,TEXT("a dodged preview does not grant a homing hit"));
+        D.Tune.Aim=Assist;
+    }
+    Setup("longbow");D.Spawn("archer",615,0,.64f);
+    {
+        auto Hold=Raise();
+        for(int32 I=0;I<5;++I)D.Play(Hold,.12f);
+        // Place the bodies after drawing. Sentinels will otherwise close
+        // distance, spread out and brace themselves while the string pulls.
+        D.Foes.Reset();V.Alive=0;
+        for(double X:{475.,155.,635.,315.})D.Spawn("sentinel",X,0,4);
+        D.Present();
+        Expect(V.Sights.Num()==1&&V.Sights[0].Hits.Num()==3&&
+            V.Sights[0].Tip.X<H.Feet.X+475,TEXT("sight ends at the third body in distance order"));
+        auto& Shield=D.Foes[3].Body;
+        Shield.Guarding=true;Shield.Yaw=180;D.Present();
+        Expect(V.Sights.Num()==1&&V.Sights[0].Hits.Num()==2&&V.Sights[0].Shield,
+            TEXT("an intervening guard ends the piercing sight"));
+        Shield.Yaw=0;D.Present();
+        Expect(V.Sights.Num()==1&&!V.Sights[0].Shield&&V.Sights[0].Hits.Num()==3,
+            TEXT("a turned shield leaves the lane open"));
+        D.Foes[0].Body.HP=D.Foes[2].Body.HP=0;
+        H.Feet=V.Centre+FVector(-390,440,0);
+        D.Foes[1].Body.Feet=V.Centre+FVector(-220,440,0);
+        Shield.Feet=V.Centre+FVector(203,440,0);
+        D.Present();
+        Expect(V.Sights.Num()==1&&V.Sights[0].Hits.Num()==1&&
+            FMath::Abs(V.Sights[0].Tip.X-V.Centre.X+85+HeroArrowSize)<.01,
+            TEXT("the sight stops at the pillar with shaft clearance"));
+        Hold.HeavyHeld=false;D.Play(Hold,FixedStep);
+        D.Arrows(.43f);
+        Expect(V.Combo==1&&Shield.HP==Shield.Stats.HP&&Game.Shots.IsEmpty(),
+            TEXT("the released shot agrees with the covered target preview"));
+    }
     Setup("sword");
     D.Spawn("ferryman",130,0,1);
     H.Guarding=true;H.GuardTime=.09f;H.GuardWindow=.17f;

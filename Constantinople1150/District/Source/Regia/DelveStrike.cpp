@@ -2,6 +2,24 @@
 #include "DelveGround.h"
 #include "YardHunt.h"
 
+namespace
+{
+    constexpr int32 ThroughLimit=3;
+
+    int32 Spread(FName Weapon,bool Heavy)
+    {
+        return Heavy&&Weapon=="bow"?2:0;
+    }
+    FVector Bearing(FVector Heading,int32 Lane)
+    {
+        return Heading.RotateAngleAxis(12.f*Lane,FVector::UpVector);
+    }
+    bool Braced(const FYardFighter& Body,FVector Heading)
+    {
+        return Body.Guarding&&FVector::DotProduct(Heading,Body.Facing())<-.28;
+    }
+}
+
 void FDelve::Contact()
 {
     auto& H=G.Fighters[0];
@@ -26,11 +44,11 @@ void FDelve::Contact()
         const float Speed=Cross?2190.f:Weapon=="longbow"?1900.f:1560.f;
         // The recurve covers a fan. A drawn longbow rewards lining up
         // bodies. Windlass bolts trade that extra reach for guard pressure.
-        const int32 Count=Heavy&&Weapon=="bow"?2:0;
+        const int32 Count=Spread(Weapon,Heavy);
         const float Power=S.Damage*A.Power*(!Heavy?1.08f:Count?.345f:Cross?1.11f:1.02f);
         for(int32 I=-Count;I<=Count;++I)
         {
-            const FVector Aim=A.Heading.RotateAngleAxis(12.f*I,FVector::UpVector);
+            const FVector Aim=Bearing(A.Heading,I);
             Launch(0,Weapon,NAME_None,H.Feet+FVector(0,0,109),Aim,Speed,Power);
             if(Heavy&&Count==0)G.Shots.Last().Kind=Cross?"breach":"piercing";
             if(Heavy)V.Pulses.Last().ShotKind=Count?FName("volley"):G.Shots.Last().Kind;
@@ -169,6 +187,36 @@ float FDelve::FirstImpact(const FYardShot& S,const FVector& Next,int32& Victim) 
     return First;
 }
 
+void FDelve::Sight()
+{
+    V.Sights.Reset();
+    const auto& H=G.Fighters[0];
+    if(!Drawing||V.Phase!=EDelvePhase::Fight||H.Action.Kind!="heavy"||H.Action.Fired)return;
+    // Predict on the current positions. Running the real sweep without
+    // resolving damage avoids rolling crits or reserving targets at draw time.
+    const int32 Count=Spread(H.Weapon(),true);
+    for(int32 I=-Count;I<=Count;++I)
+    {
+        auto& Path=V.Sights.AddDefaulted_GetRef();
+        const auto Heading=Bearing(H.Action.Heading,I);
+        const auto End=H.Feet+Heading*H.Stats.Reach;
+        FYardShot Shot;
+        Shot.Owner=0;Shot.Position=H.Feet;Shot.Radius=HeroArrowSize;
+        for(;;)
+        {
+            int32 Victim;
+            const float T=FirstImpact(Shot,End,Victim);
+            Path.Tip=FMath::Lerp(Shot.Position,End,double(FMath::Min(1.f,T)));
+            if(Victim<=0)break;
+            Path.Hits.Add(Path.Tip);
+            Path.Shield=Braced(Foes[Victim-1].Body,Heading);
+            if(H.Weapon()!="longbow"||Path.Shield||Path.Hits.Num()>=ThroughLimit)break;
+            Shot.Passed.Add(Victim);
+            Shot.Position=Path.Tip;
+        }
+    }
+}
+
 bool FDelve::InFlight(FYardShot& S,const FVector& Next)
 {
     const auto& H=G.Fighters[0];
@@ -196,7 +244,7 @@ bool FDelve::InFlight(FYardShot& S,const FVector& Next)
             const bool Physical=S.Spell.IsNone();
             const FName Type=Physical?FName("pierce"):G.Spells.FindChecked(S.Spell).Type;
             const bool Long=Physical&&S.Distance>510&&H.Has("needle");
-            const bool Shield=E.Body.Guarding&&FVector::DotProduct(Heading,E.Body.Facing())<-.28;
+            const bool Shield=Braced(E.Body,Heading);
             const float Pierce=Breach?FMath::Max(H.Stats.Pierce,.71f):Physical?H.Stats.Pierce:1.f;
             const float Force=Breach?(Shield?108.f:71.f):Through?29.f:
                 Physical?(S.Weapon=="crossbow"?42.f:18.f):28.f;
@@ -225,7 +273,7 @@ bool FDelve::InFlight(FYardShot& S,const FVector& Next)
                 if(Arc)Conduct(MoveTemp(Charge),E.Body.Feet,0.f,S.Power*.56f);
             }
             Impact(Breach?.039f:Through?.021f:.013f,Breach?6.f:Through?3.8f:2.5f);
-            if(Through&&!Shield&&S.Passed.Num()<2&&S.Distance<Reach)
+            if(Through&&!Shield&&S.Passed.Num()<ThroughLimit-1&&S.Distance<Reach)
             {
                 S.Passed.Add(Victim);
                 S.Power*=.72f;

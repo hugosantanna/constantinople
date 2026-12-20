@@ -33,12 +33,22 @@ struct FDelvePulse
     float Time=0,Amount=0,Reach=0,HalfAngle=0,Inner=0;
     FVector At=FVector::ZeroVector,Direction=FVector::ForwardVector;
 };
+// A projection of the next shot against the room as it stands now.
+// A moving target can still step out of the way during flight.
+struct FDelveSight
+{
+    FVector Tip=FVector::ZeroVector;
+    TArray<FVector,TInlineAllocator<3>> Hits;
+    bool Shield=false;
+};
+
 struct FDelveView
 {
     EDelveMode Mode=EDelveMode::Passage;
     EDelvePhase Phase=EDelvePhase::Ready;
     const FYard* Game=nullptr; // hero = Game->Fighters[0]. Items, Spells, Builds, Shots.
     TArray<FDelveEnemy> Enemies;
+    TArray<FDelveSight,TInlineAllocator<5>> Sights;
     TArray<FDelveCurrent> Currents;
     TArray<FDelvePulse> Pulses; // past 1.25 seconds, oldest first
     FVector Centre=FVector::ZeroVector,Aim=FVector::ForwardVector,Cursor=FVector::ZeroVector;

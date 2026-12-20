@@ -302,6 +302,7 @@ void FDelve::Step(float Dt)
 
 void FDelve::Present()
 {
+    Sight();
     V.Enemies.Reset(Foes.Num());
     auto& Other=G.Fighters[1];
     const FYardFighter* Nearest=nullptr;

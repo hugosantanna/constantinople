@@ -142,6 +142,7 @@ bool FDelve::Request(FName Kind)
         const float Duration=AttackTime(Heavy,Counter);
         const float ContactTime=Cross?(Heavy?.237f:.092f):Duration*(Heavy?HeavyContact:Shot?.48f:.384f);
         Action(H,Kind,Duration,ContactTime,V.Aim);
+        Drawing=Shot&&Heavy&&Keys.HeavyHeld;
         PoseTarget=Shot?INDEX_NONE:V.Focus;
         V.Footwork.Begin(Shot?INDEX_NONE:Heavy?int32(FDelveStride::Heavy):Finisher?int32(FDelveStride::Finish):H.Chain);
         H.Action.Power=Tune.Power*.01f*(Heavy?1.73f:1.f)*(Counter?H.Has("riposte")?1.86f:1.53f:Finisher?1.51f:1.f);
@@ -170,8 +171,20 @@ void FDelve::Player(float Dt)
     if(G.Clock-H.LastHurt>5.5f&&V.Phase==EDelvePhase::Fight)
         H.HP=FMath::Min(S.HP,H.HP+Dt*S.HPRegen*.57f);
 
-    if(Advance(H,Dt))Contact();
     const bool Shot=Ranged(H.Weapon());
+    // A quick tap still uses the normal contact clock. A held draw can
+    // track and strafe, but cannot bank a free stamina refill. Lowering
+    // the bow to defend has priority over releasing on the same frame.
+    if(A.Kind!="heavy"||!Shot||A.Fired)Drawing=false;
+    if(Drawing&&!Keys.HeavyHeld&&!Keys.Block&&Queue!="dodge")Drawing=false;
+    const bool Drawn=Drawing&&A.Elapsed+Dt>=A.Contact;
+    if(Drawing)H.LastEffort=G.Clock;
+    if(Drawn)
+    {
+        A.Elapsed=A.Contact-.5f*Dt;
+        A.Progress=A.Elapsed/A.Duration;
+    }
+    else if(Advance(H,Dt))Contact();
     auto* Target=Find(Chase);
     // Only a deliberate heavy can link out of a light or a cast. Use the
     // same line of sight, contact clock and range as the highlighted prompt.
@@ -198,11 +211,12 @@ void FDelve::Player(float Dt)
     // Defend on contact, or roll through most recovery frames. The part of
     // a swing before the hit still commits the player to the direction.
     const bool Recovery=A.Fired&&A.Elapsed>=A.Contact+.042f&&A.Kind!="stagger";
-    const bool Dodge=Queue=="dodge"&&(Recovery||A.Kind=="idle"||A.Kind=="reload"||
+    const bool Dodge=Queue=="dodge"&&(Recovery||Drawing||A.Kind=="idle"||A.Kind=="reload"||
         (A.Kind=="hit"&&A.Progress>.42f));
     const bool Rolling=Dodge&&Request("dodge");
     if(Rolling){Queue=NAME_None;DodgeDirection=FVector::ZeroVector;Follow=false;Chase=INDEX_NONE;}
-    if(Keys.Block&&(Recovery||A.Kind=="reload")&&!Rolling)A=FYardAction{};
+    if(Keys.Block&&(Recovery||Drawing||A.Kind=="reload")&&!Rolling)A=FYardAction{};
+    if(Drawing&&A.Kind!="heavy"){Drawing=false;H.Draw=0;}
     if(Link&&A.Fired&&A.Elapsed>=A.Contact+FollowThrough)A=FYardAction{};
     if(A.Kind=="idle")
     {
@@ -248,12 +262,12 @@ void FDelve::Player(float Dt)
     {
         // A narrow early correction makes moving bodies hittable without
         // letting an attack teleport to a target behind the player.
-        if(A.Elapsed<A.Contact*.84f&&FVector::DotProduct(V.Aim,A.Heading)>.84)
+        if(Drawing||(A.Elapsed<A.Contact*.84f&&FVector::DotProduct(V.Aim,A.Heading)>.84))
         {
-            H.Yaw=FMath::FixedTurn(H.Yaw,float(V.Aim.Rotation().Yaw),Dt*284.f);
+            H.Yaw=FMath::FixedTurn(H.Yaw,float(V.Aim.Rotation().Yaw),Dt*(Drawing?510.f:284.f));
             A.Heading=H.Facing();
         }
-        if(Shot&&A.Kind!="cast")H.Draw=FMath::Clamp(A.Elapsed/A.Contact,0.f,1.f);
+        if(Shot&&A.Kind!="cast")H.Draw=Drawn?1.f:FMath::Clamp(A.Elapsed/A.Contact,0.f,1.f);
     }
 
     FVector Direction=Keys.Move;

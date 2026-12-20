@@ -113,6 +113,7 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
         Report+=FString::Printf(TEXT("%s %d vault %s\n"),OK?TEXT("PASS"):TEXT("FAILED"),Frame,Text);
     };
     const bool Controls=Shot=="TestVault";
+    const bool DrawTake=Shot=="VaultPack"&&FParse::Param(FCommandLine::Get(),TEXT("VaultDraw"));
     const int32 Enter=Controls?64:24;
     if(!Controls&&Frame==0)
     {
@@ -137,6 +138,18 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
         Input(PC,I);
     }
     else if(Frame==Enter)I.Go=true;
+    else if(DrawTake&&Frame>Enter&&Frame<=Enter+31)
+    {
+        // Exercise both edges of the actual shoulder binding. Steer the
+        // stick through the first group while the ordinary encounter runs.
+        const int32 Tick=Frame-Enter;
+        if(Tick==1||Tick==29)
+            PC.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Gamepad_RightShoulder,
+                Tick==1?IE_Pressed:IE_Released,Tick==1?1.f:0.f));
+        Input(PC,I);
+        I.Pad=true;I.Pointer=false;
+        I.Stick=FVector(1.,FMath::Lerp(.18,-.202,FMath::Clamp((Tick-3.)/15.,0.,1.)),0).GetSafeNormal2D();
+    }
     else if(Frame>Enter)I=FilmOrders.Submit(Pilot(false));
     if(FilmOrders.Pending.IsEmpty())
     {
@@ -171,6 +184,27 @@ void FDelve::Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,
     }
     // Simulated key events reach the player controller on its next input tick.
     if(Frame==Enter+1)Note(V.Phase==EDelvePhase::Fight&&V.Elapsed>0,TEXT("live fight"));
+    if(DrawTake&&Frame>Enter&&Frame<=Enter+31)
+    {
+        const int32 Expected=H.Weapon()=="bow"?5:1;
+        if(!V.Sights.IsEmpty())
+        {
+            int32 Bodies=0,Shields=0;
+            for(const auto& SightLine:V.Sights)
+            {
+                Bodies+=SightLine.Hits.Num();
+                Shields+=SightLine.Shield;
+            }
+            Report+=FString::Printf(TEXT("sight %d %d %d %d %.3f\n"),
+                Frame,V.Sights.Num(),Bodies,Shields,H.Draw);
+        }
+        int32 Released=0;
+        for(const auto& P:V.Pulses)if(!P.Actor&&P.Kind=="shot")++Released;
+        if(Frame==Enter+26)Note(I.HeavyHeld&&H.Draw==1&&V.Sights.Num()==Expected&&!Released,
+            TEXT("held sight"));
+        if(Frame==Enter+31)Note(!I.HeavyHeld&&V.Sights.IsEmpty()&&Released==Expected,
+            TEXT("released shot"));
+    }
     if(Old!=V.Phase)
         Report+=FString::Printf(TEXT("phase %d %d kills=%d iron=%d\n"),Frame,int32(V.Phase),V.Kills,V.Iron);
     // The equipped item can describe a damage profile. The sound engine

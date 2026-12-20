@@ -340,6 +340,33 @@ struct FBrush
         }
     }
 
+    void Sight(const FDelveSight& Path,const FYardFighter& Hero)
+    {
+        const FVector Floor=Up*3.5,P=Hero.Feet+Floor;
+        const FVector D=Forward(Path.Tip-Hero.Feet);
+        const double Distance=FVector::Dist2D(Hero.Feet,Path.Tip);
+        const bool Full=Hero.Draw>=1.f;
+        // Reserve bright marks for body intersections. Use the same cold
+        // hue as the movement cursor so a path never reads as enemy fire.
+        const auto Ink=Full?Tide:Ripple;
+        const double Width=1.85+1.1*Hero.Draw;
+        for(double At=44.;At+2.<Distance;At+=60.)
+            Line(Ink,P+D*At,P+D*FMath::Min(Distance,At+34.),Width);
+        if(Distance>58.)Tooth(Ink,P+D*Distance,D,17.);
+        for(int32 Index=0;Index<Path.Hits.Num();++Index)
+        {
+            const FVector Spot=Path.Hits[Index]+Floor+Up;
+            const bool Shield=Path.Shield&&Index==Path.Hits.Num()-1;
+            if(Shield)
+            {
+                const auto R=Side(D);
+                Line(Honey,Spot-R*22.,Spot+R*22.,5.);
+                for(double SideSign:{-1.,1.})
+                    Line(Honey,Spot+R*22.*SideSign,Spot-D*11.+R*16.*SideSign,3.2);
+            }
+            else Circle(Full?Flint:Tide,Spot,12.,3.1,12);
+        }
+    }
     void Missile(const FYardShot& S)
     {
         const FVector P=S.Position;
@@ -829,6 +856,7 @@ struct FBrush
             if(Active&&Danger(E,Hero.Feet))Warning=FMath::Max(Warning,Unit(E.Warning));
         }
         if(Active)Footprint(Hero.Feet,Warning>=0.,Warning,V.Clock);
+        if(Active)for(const auto& Path:V.Sights)Sight(Path,Hero);
         Weapons(V,Hero,Joints);
         if(Active&&V.Moving)Destination(V.Destination,V.Destination-Hero.Feet,V.Clock);
         for(const auto& S:V.Game->Shots)Missile(S);

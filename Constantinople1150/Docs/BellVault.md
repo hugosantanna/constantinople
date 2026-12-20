@@ -34,6 +34,10 @@ Try **Firebrand** or the **Ember blade** on a target that will survive the first
 
 Start in **Pack**. Move sideways until the hounds come between you and a slower enemy. Hold **Shift** to plant your feet, aim at the farthest body and use **right mouse** or **RB**. The weapon card previews its technique.
 
+**Tap** for a quick release. **Hold** to draw and take aim. The pale dashes follow the weapon as you turn and strafe. A circle shows the first point where the shaft would meet a body. A gold bar marks a braced shield. Each guide ends at stone, at the end of the weapon’s range or where the shot would stop. The sight updates as enemies move. A target can still sidestep the shot after it leaves the string.
+
+Release to fire when the blue meter fills. An earlier release finishes the normal draw first. Hold **Q** or **LT** to lower the weapon, or dodge out of the draw. Committing to the technique costs stamina once, even if you cancel. Stamina recovery waits until you lower the weapon. Guarding during a crossbow reload interrupts the winding motion. It starts over when you lower your guard.
+
 | Weapon | Technique | Try it against |
 | --- | --- | --- |
 | Recurve bow | **Volley** spreads five arrows. Each can hit a different target or catch the same foe up close. | Hounds approaching abreast |
@@ -53,7 +57,7 @@ The hound and ferryman now move into their long attacks before contact. Their di
 | Start, retry or use the bell or stairs | F or Enter | Y |
 | Move | WASD, click or hold on the ground | Left stick |
 | Aim and strike | Click a foe to pursue and hit. Hold to repeat. Shift plants your feet. | Right stick and RT |
-| Heavy strike or ranged technique | Right mouse | RB |
+| Heavy strike or ranged technique | Right mouse. Hold to aim a bow or crossbow. | RB. Hold to aim. |
 | Guard or time a parry | Q | LT |
 | Evade | Space | A |
 | Three spells | 1, 2, 3 | D-pad left, up, right |
@@ -61,6 +65,8 @@ The hound and ferryman now move into their long attacks before contact. Their di
 | View and zoom | C and the mouse wheel | R3 for angle |
 | Controls and tuning | F1 and F2 | View and L3 |
 | Pause | Esc | Menu |
+
+The right stick keeps the exact line through a body even if another enemy is closer. A narrow miss can pull towards a visible target. Set aim assistance to zero in **F2** for manual shots. When you queue a dodge during a swing you can let go of the movement key before the dodge begins. A counter pressed just before you release guard stays queued for up to 210 ms. Holding guard past a break keeps your weapon down until the guard recovers or you release the button.
 | Return to the street | B | Pause menu |
 | Portuguese or English, sound | P and M | Use keyboard |
 
@@ -109,5 +115,6 @@ $group = 'Vault' + (Get-Date -Format yyyyMMddHHmmss)
 - **VaultDelay** selects a second or third run of all 33 fights. The controller's inputs arrive four or eight frames late at 30 Hz, about 133 or 267 ms. The same delay applies to aim, movement, defence and the choice at the bell. Damage taken counts blocked damage that still costs health and ignores subsequent healing. Times compare wins only. Damage includes every run. Compare at the same delay and replay the worst losses before retuning. This tests how forgiving the controls are in a fixed scenario. It gives no estimate of hardware latency or player skill. Older reports support zero delay only.
 - **TestVaultDoor** sends simulated keys through the live resident, combat and pause controllers. Repeat with -Night and -Portuguese in a fresh group. Use HomeWalk and HomeDusk for the full walking route. Physical mouse capture, gamepad hardware and subjective timing still need a person.
 - **Spacing** in the JSON report counts 30 Hz controller frames in combat, including impact pauses. A frame is packed when three or more living enemies have their feet within 1.35 m of the resident. The peak records the most enemies inside that distance. The streak counts the longest uninterrupted stretch of packed frames. Pairs count incoming hits within six frames of the previous hit, including blocked hits that cost health. Use these to choose a passage to watch. Only a rendered take can show whether scenery, bodies or text obscure an attack.
+- To review shoulder input and the sight, use `Tools/Yard.ps1 -FirstHill -Shot VaultPack -Group AimReview -VaultWeapon longbow -VaultDraw` from the District folder. Supply a new group for each run. Try `bow` or `crossbow` as well. The take holds RB, steers across the pack, releases and returns to normal play. A `sight` row records frame, path count, projected body contacts, shields and draw fraction. Look for a charged sight at frame 50 and a single release by 55. Compare actual hits to the changing positions after release.
 - **TestVault** selects a loadout and checks the UI using simulated input. After the start, [the automated player](../District/Source/Regia/DelveWalk.cpp) attacks and chooses the bell. VaultSolo and VaultPack are separate runs. See [the interface journey](../Interface/journeys.json) for the review frames and [fixture notes](../Interface/system.json) for the supplied input.
 - [Player](../District/Source/Regia/DelvePlayer.cpp), [targeting](../District/Source/Regia/DelveMotion.cpp), [opponents](../District/Source/Regia/DelveEnemies.cpp) and [contact](../District/Source/Regia/DelveStrike.cpp) use one simulation at 120 Hz. The HUD, effects, audio and recorder consume the same events. Change the gameplay first, then check that the warning, animation, damage and sound agree.
