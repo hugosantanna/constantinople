@@ -648,11 +648,19 @@ for name,part in rooms.items():
     req(level.save_current_level(),'save interior '+name)
     info('interior saved '+name)
 prepare_level(target)
+ride_ready=False
 if people:
     ensemble=spawn(u.Passers,'Inhabitants')
     motions=world.get('motions','Motions.regiaanim')
     count=ensemble.cast_residents(people,str((layout if motions.startswith('FH_') else data)/motions),str(layout/'Visits.regiapath'))
     req(count==world['population'],'resident count mismatch')
+    if world.get('riding',{}).get('enabled'):
+        riding=world['riding']
+        path=layout/riding['file']
+        req(hashlib.sha256(path.read_bytes()).hexdigest()==riding['sha256'],'stale riding data')
+        req(ensemble.cast_riding(str(path)),'riding data mismatch')
+        ride_ready=True
+        info('fitted riding donkey, bakery and arena routes')
     if world.get('scenicPopulation'):
         scenic=world['scenicPopulation']
         courses=layout/scenic['file']
@@ -721,6 +729,7 @@ if first_hill:
     def checksum(path):
         return hashlib.sha256(path.read_bytes()).hexdigest()
     metadata=dict(map=checksum(root/'Content'/'OldCity'/'FirstHill.umap'),
+                  riding=ride_ready,
                   scene=checksum(layout/'world.json'),base=world['campaign']['source'],
                   interiors={k:dict(map=checksum(root/'Content'/'OldCity'/(k+'.umap')),
                                     scene=checksum(layout/(k+'.json'))) for k in rooms},

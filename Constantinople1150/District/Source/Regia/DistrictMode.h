@@ -126,6 +126,8 @@ public:
     TSharedPtr<FYard> Yard;
     TSharedPtr<FYardJournal> Journal;
     TSharedPtr<FArrival> Arrival;
+    TSharedPtr<struct FRide> Ride;
+    friend struct FRide;
     TSharedPtr<FChapterRun> Chapter;
     TSharedPtr<FHillInterior> RoomVisit;
     TSharedPtr<struct FRegiaDoors> Hinges;

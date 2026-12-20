@@ -27,6 +27,7 @@ public:
     void Open(ADistrictMode* Owner,bool Test,bool Capture);
     void Listen(const FVector& Listener,float Dt,bool Night);
     void Foot(const FVector& Location,float Speed,int32 Step);
+    void Hoof(const FVector& P,int32 Leg,float Trot,int32 Count);
     void Other(const FVector& Location,int32 Index);
     void Work(FName Cue,const FVector& Location,float Volume);
     UAudioComponent* Say(FName Cue,const FVector& Location);

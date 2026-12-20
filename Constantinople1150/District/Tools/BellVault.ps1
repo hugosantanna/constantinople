@@ -8,6 +8,8 @@ param(
     [string]$Windows,
     [string]$Profiles,
     [switch]$FromHome,
+    [switch]$FromPier,
+    [switch]$RideTrial,
     [switch]$DryRun
 )
 $ErrorActionPreference='Stop'
@@ -49,6 +51,12 @@ try {
     if($feature.git_commit -ne $build.git_commit -or $feature.shipping_sha256 -ne $build.shipping_sha256){
         throw (Get-BellVaultText 'BellVault.json belongs to a different build.' 'BellVault.json pertence a outra versão.')
     }
+    if(($FromHome -and ($FromPier -or $RideTrial)) -or ($FromPier -and $RideTrial)){
+        throw (Get-BellVaultText 'Choose one starting point.' 'Escolha um único ponto de partida.')
+    }
+    if(($FromPier -or $RideTrial) -and ($feature.riding -isnot [bool] -or !$feature.riding)){
+        throw (Get-BellVaultText 'This build has no riding routes.' 'Esta versão não inclui os percursos de montaria.')
+    }
     if($FromHome -and ($feature.resident_door -isnot [bool] -or !$feature.resident_door)){
         throw (Get-BellVaultText 'This build predates the resident entrance.' 'Este pacote ainda não inclui o acesso pela casa.')
     }
@@ -67,7 +75,7 @@ try {
     $locale=if($pt){'PT'}else{'EN'}
     $Mode=switch($Mode){'Solo'{'Solo'} 'Pack'{'Pack'} 'Passage'{'Passage'}}
     $Weapon=$Weapon.ToLowerInvariant()
-    $entry=if($FromHome){'-ManganaHome'}else{'-BellVault'}
+    $entry=if($FromPier){'-RideHome'}elseif($RideTrial){'-RideTrial'}elseif($FromHome){'-ManganaHome'}else{'-BellVault'}
     $flags=@($entry,"-VaultMode=$Mode","-VaultWeapon=$Weapon",'-NoYardSave','-DistrictWalk',
              "-$locale",('-UserDir="'+$userDir+'"'),'-windowed','-ResX=1600','-ResY=900')
     if($DryRun){

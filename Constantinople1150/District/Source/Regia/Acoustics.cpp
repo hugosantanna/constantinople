@@ -270,6 +270,22 @@ void URegiaAcoustics::Listen(const FVector& Listener,float Dt,bool Night)
     }
     Peak=FMath::Max(Peak,Active);
 }
+void URegiaAcoustics::Hoof(const FVector& P,int32 Leg,float Trot,int32 Count)
+{
+    if(!bActive)return;
+    // Small hard attack over the local surface recording. Keep wood on
+    // the landing stage, and break up the repeated diagonal pairs at speed.
+    const bool Front=(Leg&1)!=0;
+    const float Gain=(Front?.137f:.109f)*(.89f+.32f*Trot);
+    const float Pitch=Dice.FRandRange(.896f,1.039f)*(Front?1.11f:.93f);
+    const auto* Material=StepsByStone[Kind];
+    const FName Surface(*FString::Printf(TEXT("%s%d"),Material,(Count*3+Leg)%8));
+    if(auto* Sole=Wave(Surface))
+        UGameplayStatics::PlaySoundAtLocation(Mode,Sole,P,Gain*.54f,Pitch*1.28f,0.f,Near);
+    if(auto* Rim=Wave(Kind==3?TEXT("Tap_wood"):TEXT("Tap_clay")))
+        UGameplayStatics::PlaySoundAtLocation(Mode,Rim,P,Gain,Pitch*(Kind==3?1.23f:.76f),0.f,Near);
+}
+
 void URegiaAcoustics::Foot(const FVector& Location,float Speed,int32 Step)
 {
     if(!bActive)return;

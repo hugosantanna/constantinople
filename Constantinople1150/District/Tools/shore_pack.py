@@ -10,15 +10,15 @@ import shore_pack_art as art
 KEY='FH_PackDonkey'
 
 
-def library(folder):
+def library(folder,*,compose=art.model,name=KEY):
     if folder.resolve()==(sw.ART/'Scene').resolve():
         raise ValueError('The pack animal belongs to the campaign overlay')
-    animal=art.model()
+    animal=compose()
     bind=animal.bind
     src=list(animal.source())
     data=bytearray(struct.pack('<4i',115071,len(bind),len(src),4))
-    for i,(name,p) in enumerate(bind.items()):
-        data+=struct.pack('<32si3f',name.encode('ascii'),0 if i else -1,*p)
+    for i,(joint,p) in enumerate(bind.items()):
+        data+=struct.pack('<32si3f',joint.encode('ascii'),0 if i else -1,*p)
     # Preserve all lead rings on the low-poly variants. A reducer may
     # otherwise weld the last cut to a neighbour and drop the hand joint.
     assert src[-1][0]==art.LINE
@@ -39,8 +39,8 @@ def library(folder):
         counts.append([len(verts),len(triangles)])
         data+=struct.pack('<2i',*counts[-1])+verts.tobytes()+triangles.tobytes()
     code=sw.digest(bytes(data)+json.dumps(mats).encode())
-    sw.writebytes(folder/(KEY+'.person'),data)
-    rec=dict(key=KEY,hash=code,materials=mats,lods=counts,bones=len(bind))
+    sw.writebytes(folder/(name+'.person'),data)
+    rec=dict(key=name,hash=code,materials=mats,lods=counts,bones=len(bind))
     # APassers deserializes three resident clips before Lane households.
     # Supply two rest keys for each. FishPackMotion solves the live poses
     # from the path, the slopes and the hand, independently of clip time.
@@ -51,30 +51,38 @@ def library(folder):
     return rec,struct.pack('<if',len(bind),104.)+3*track
 
 
-def install(world):
-    """Call after shore_fishing.install(). No driver means no asset or remap."""
-    result=world.get('fishing',{})
-    if 'FH_FishDriver' not in result.get('models',{}):
-        return dict(enabled=False)
+def append(world,name,compose):
+    """Insert ahead of the contiguous household range, leaving all earlier
+    model numbers, including those assigned to the shore crew, in place.
+    """
+    result=world['fishing']
     people=world['people']
-    if any(m['key']==KEY for m in people):
-        raise ValueError('Pack already in the campaign library')
+    if any(m['key']==name for m in people):
+        raise ValueError(name+' already in the campaign library')
     if world['motions']!='FH_Fishing.regiaanim':
         raise ValueError('Install the fishing crew first')
     path=sw.DATA/world['motions']
     raw=path.read_bytes()
     first,split=shore_fishing.cast_boundary(raw,people)
     assert first==result['firstHousehold'] and sw.digest(raw)==result['motionSha256']
-    rec,track=library(sw.DATA)
+    rec,track=library(sw.DATA,compose=compose,name=name)
     result['visitsSha256']=shore_fishing.remap(sw.DATA,world,lambda i:i+(i>=first))
     people.insert(first,rec)
     merged=b''.join((struct.pack('<3i',115078,len(people),first+1),
                      memoryview(raw)[12:split],track,memoryview(raw)[split:]))
     sw.writebytes(path,merged)
     result.update(firstHousehold=first+1,motionSha256=sw.digest(merged))
-    for name in rec['materials']:
-        world['materials'].setdefault(name,sw.surfaces[name])
-    info=dict(enabled=True,model=first,driver=result['models']['FH_FishDriver'],
-              key=KEY,bones=rec['bones'],lods=rec['lods'],hash=rec['hash'])
+    for material in rec['materials']:
+        world['materials'].setdefault(material,sw.surfaces[material])
+    return dict(enabled=True,model=first,key=name,bones=rec['bones'],lods=rec['lods'],hash=rec['hash'])
+
+
+def install(world):
+    """Call after shore_fishing.install(). No driver means no asset or remap."""
+    result=world.get('fishing',{})
+    if 'FH_FishDriver' not in result.get('models',{}):
+        return dict(enabled=False)
+    info=append(world,KEY,art.model)
+    info['driver']=result['models']['FH_FishDriver']
     world['pack']=info
     return info

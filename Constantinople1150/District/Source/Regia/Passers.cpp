@@ -729,6 +729,7 @@ FString APassers::MotionReport() const
 
 #include "SquarePlay.inl"
 #include "StreetPassing.inl"
+#include "Riding.h"
 #include "ScenicCrowd.inl"
 #include "GrovePorch.h"
 #include "StreetScenes.inl"
@@ -826,6 +827,8 @@ void APassers::Move(FNeighbour& N,const FVector& Eye,bool Evening,float Dt)
             Priority=120.f;
         }
     }
+    if(const auto* District=GetWorld()->GetAuthGameMode<ADistrictMode>())
+        if(District->Ride)District->Ride->Pass(N,Dir,Side,Wanted,Priority);
     for(const auto& Other:Neighbours)
     {
         if(&N==&Other||FMath::Abs(Other.Location.Z-N.Location.Z)>150.)continue;

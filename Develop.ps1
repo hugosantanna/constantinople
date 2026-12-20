@@ -27,6 +27,8 @@ param(
     [ValidateSet('Passage','Solo','Pack')][string]$VaultMode='Passage',
     [ValidateSet('0','4','8')][string]$VaultDelay='0',
     [switch]$FromHome,
+    [switch]$FromPier,
+    [switch]$RideTrial,
     [ValidateSet('sword','axe','longsword','mace','staff','spear','bow','longbow','crossbow','emberblade','froststaff')]
     [string]$VaultWeapon='sword',
     [switch]$Portuguese,
@@ -339,17 +341,19 @@ switch ($Action) {
         & "$district\Tools\Yard.ps1" @review
     }
     'Vault' {
+        if(($FromHome -and ($FromPier -or $RideTrial)) -or ($FromPier -and $RideTrial)){throw 'Choose one starting point.'}
         $language=if($Portuguese){'PT'}else{'EN'}
         $privateProfiles=Join-Path $work 'VaultProfiles'
         if($Windows){
-            & "$district\Tools\BellVault.ps1" -Windows $Windows -Mode $VaultMode -Weapon $VaultWeapon -Language $language -Profiles $privateProfiles -FromHome:$FromHome -DryRun:$NoOpen
+            $start=@{FromHome=$FromHome;FromPier=$FromPier;RideTrial=$RideTrial}
+            & "$district\Tools\BellVault.ps1" -Windows $Windows -Mode $VaultMode -Weapon $VaultWeapon -Language $language -Profiles $privateProfiles @start -DryRun:$NoOpen
         }else{
             if(!$editorRoot){throw 'Supply -Windows for a First Hill development package or -Engine for UE 5.9.'}
             if(!(Test-Path -LiteralPath "$district\Content\OldCity\FirstHill.umap")){
                 throw 'Import First Hill with District\Tools\Run.ps1 Import -FirstHill, or use -Windows with a Bell Vault package.'
             }
             $userDir=Join-Path $privateProfiles ('Run-'+[guid]::NewGuid().ToString('N'))
-            $entry=if($FromHome){'-ManganaHome'}else{'-BellVault'}
+            $entry=if($FromPier){'-RideHome'}elseif($RideTrial){'-RideTrial'}elseif($FromHome){'-ManganaHome'}else{'-BellVault'}
             $flags=@(('"{0}\Regia.uproject"' -f $district),'/Game/OldCity/FirstHill','-game','-NoP4','-NoSplash','-NoLiveCoding',
                 '-DisablePlugins=AndroidFileServer','-NoZenAutoLaunch','-DDC=(InstalledEnginePak,Local)',
                 ('"-LocalDataCachePath={0}\DerivedDataCache"' -f $district),('-UserDir="'+$userDir+'"'),

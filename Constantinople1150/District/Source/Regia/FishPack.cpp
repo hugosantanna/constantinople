@@ -1,4 +1,5 @@
 #include "FishPack.h"
+#include "RidingMotion.h"
 #include "CollisionQueryParams.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -36,13 +37,13 @@ static bool ValidRig(const FReferenceSkeleton& Bones)
 }
 }
 
-bool FFishPack::Bind(const TArray<TObjectPtr<USkeletalMesh>>& Models)
+bool FFishPack::Bind(const TArray<TObjectPtr<USkeletalMesh>>& Models,bool bRiding)
 {
     if(Body.IsValid())Body->DestroyComponent();
     *this=FFishPack{};
     for(const auto& Model:Models)
     {
-        if(!Model||!Model->GetName().StartsWith(TEXT("P_FH_PackDonkey_")))continue;
+        if(!Model||!Model->GetName().StartsWith(bRiding?TEXT("P_FH_RidingDonkey_"):TEXT("P_FH_PackDonkey_")))continue;
         const FReferenceSkeleton& Bones=Model->GetRefSkeleton();
         if(!RegiaPack::ValidRig(Bones))
         {
@@ -59,7 +60,7 @@ bool FFishPack::Bind(const TArray<TObjectPtr<USkeletalMesh>>& Models)
 
 void FFishPack::Tick(AActor& Owner,const FVector& DriverFeet,float DriverYaw,float DriverScale,
                      const FVector& PackFeet,float PackYaw,bool bLoaded,bool bVisible,
-                     float Dt,float RangeCm)
+                     float Dt,float RangeCm,const RegiaPack::Riding* Tack)
 {
     if(!Asset.IsValid())return;
     UPoseableMeshComponent* Mesh=Body.Get();
@@ -114,7 +115,10 @@ void FFishPack::Tick(AActor& Owner,const FVector& DriverFeet,float DriverYaw,flo
     }
     Mesh->UpdateLODStatus();
     if(Mesh->BoneSpaceTransforms.Num()!=RegiaPack::Points)return;
-    const FVector Hand=DriverFeet+FRotator(0.,DriverYaw-90.,0.).RotateVector(
+    Motion.Trot=Tack?Tack->Trot:0.;
+    const FVector Hand=Tack?
+        PackFeet+Facing.RotateVector(FVector(29.+Tack->TurnInput*48.,202.,112.)):
+        DriverFeet+FRotator(0.,DriverYaw-90.,0.).RotateVector(
         FVector(29.3,4.5,102.1)*DriverScale);
     UWorld* World=Owner.GetWorld();
     const FCollisionObjectQueryParams Static(ECC_WorldStatic);
@@ -130,6 +134,7 @@ void FFishPack::Tick(AActor& Owner,const FVector& DriverFeet,float DriverYaw,flo
     };
     Motion.Solve({RegiaPack::Vector(PackFeet),FMath::DegreesToRadians(Facing.Yaw)},
                  RegiaPack::Vector(Hand),bLoaded,Pending,Ground);
+    if(Tack)Tack->Reins(Motion);
     Pending=0.f;
     for(int32 I=0;I<RegiaPack::Points;++I)
     {

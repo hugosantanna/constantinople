@@ -147,6 +147,7 @@ class APassers : public AActor
     GENERATED_BODY()
     friend struct FYardArms;
     friend struct FArrivalScribe;
+    friend struct FRide;
     friend struct FValleyHomes;
 public:
     APassers();
@@ -154,6 +155,8 @@ public:
     int32 CastResidents(const TArray<USkeletalMesh*>& People,const FString& Motions,const FString& Routes);
     UFUNCTION(BlueprintCallable, Category="Residents")
     int32 CastScenic(const FString& Courses);
+    UFUNCTION(BlueprintCallable, Category="Residents")
+    bool CastRiding(const FString& File);
     UFUNCTION(BlueprintCallable, Category="Residents")
     bool EquipTorches(UStaticMesh* Model,const TArray<int32>& Walkers);
     virtual void BeginPlay() override;
@@ -192,6 +195,7 @@ private:
     UPROPERTY() TArray<uint8> Animation;
     UPROPERTY() TArray<uint8> Visits;
     UPROPERTY() TArray<uint8> ScenicCourses;
+    UPROPERTY() TArray<uint8> RidingData;
     TSharedPtr<struct FRegiaScenic> Scenic;
     void StartScenic();
     void TickScenic(ADistrictMode* Mode,APlayerController* PC,const FVector& Eye,float Fov,
