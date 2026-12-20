@@ -105,6 +105,30 @@ def close_reviews():
     write('Details','SophiaRoof',[stop(label,x,y,z,pitch,yaw,wait)+[fov]
                                   for label,x,y,z,pitch,yaw,wait,fov in details])
 
+    # A second approach from the narrow court between the two buildings.
+    # The first twelve views inspect the screen and the barrel vault.
+    # The last four turn to the shared capitals on the south elevation.
+    court=[
+        ('ScreenFar',-29.182,36.068,1.578,-3.354253,90.0,1.94,False,110),
+        ('ScreenCourt',-29.182,36.423,0.405,18.16011,90.0,1.94,False,94),
+        ('ScreenWestArch',-34.371,36.284,2.053,6.669031,91.027283,1.94,False,65),
+        ('ScreenEastArch',-23.924,36.185,2.214,4.505257,90.0,1.94,False,58),
+        ('ScreenReturn',-23.898,41.335,0.431,63.287085,-92.320198,1.94,False,89),
+        ('ScreenVault',-29.424,42.459,0.0,57.62178,-68.715058,1.94,False,110),
+        ('ScreenHigh',-28.372,42.393,0.572,47.255198,-106.293207,1.94,False,104),
+        ('ScreenStreet',-31.672,36.256,0.0,17.825642,53.530397,1.94,False,95),
+        ('ScreenReveal',-34.262,41.704,0.0,62.248479,5.380507,1.94,False,94),
+        ('ScreenLantern',-31.927,41.787,1.52,26.91822,-1.464385,1.94,False,77),
+        ('ScreenEvening',-29.182,36.423,0.405,18.16011,90.0,1.94,True,94),
+        ('ScreenNight',-29.424,42.459,0.0,57.62178,-68.715058,1.94,True,110),
+        ('ArchSouth',-29.182,61.853,6.443,-12.304839,-90.0,1.94,False,76),
+        ('ArchLight',-27.903,60.592,6.468,-6.132278,-93.984836,1.94,False,55),
+        ('ArchStone',-27.855,59.312,6.752,-1.894241,-90.0,1.94,False,48),
+        ('ArchGrazing',-26.135,59.028,6.907,-5.774519,-160.086492,1.94,False,41),
+    ]
+    write('Court','SophiaRoof',[stop(label,x,y,z,pitch,yaw,wait,night=night)+[fov]
+                                for label,x,y,z,pitch,yaw,wait,night,fov in court])
+
     # Walk up to each lower east window from inside. Only the initial
     # placement warps. Each subsequent stop uses normal walking collision.
     for sign,side in [(-1,'North'),(1,'South')]:

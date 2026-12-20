@@ -70,12 +70,15 @@ $review = @{
     Mute = $true
 }
 ./District/Tools/PackagedTest.ps1 @review -Label ApseReview -Route SophiaRoof -RouteFolder Checks/Sophia/Details
+./District/Tools/PackagedTest.ps1 @review -Label CourtReview -Route SophiaRoof -RouteFolder Checks/Sophia/Court
 foreach ($side in 'North','South') {
     ./District/Tools/PackagedTest.ps1 @review -Label "Aisle$side" -Route EastPorches -RouteFolder "Checks/Sophia/$side"
 }
 ~~~
 
-The 22 stills include matching corners below the apse inscription, the lining of both high walls, the projecting sills over both low baptistery roofs and the twin screens of the northern porch. The two 13-stop walks start inside the eastern aisles. Look along each sill, up through the five grilles and back towards the nave. Only the starting position in each walk uses a forced placement. The gallery openings and the upper porch are inspected by camera. These routes do not imply that those spaces are open for walking.
+The 22 stills in **Details** include matching corners below the apse inscription, the lining of both high walls, the projecting sills over both low baptistery roofs and the twin screens of the northern porch. The 16 views in **Court** show the marble screen, the two side arches, the vault and the shared arch stones. Compare **ScreenCourt** with **ScreenEvening** and **ScreenVault** with **ScreenNight**. Follow the stone ring past the keystone in **ArchStone** and around the narrow joint in **ArchLight**.
+
+The two 13-stop walks start inside the eastern aisles. Look along each sill, up through the five grilles and back towards the nave. Only the starting position in each walk uses a forced placement. The gallery openings and the upper porch are inspected by camera. These routes do not imply that those spaces are open for walking.
 
 ## Regression checks
 
