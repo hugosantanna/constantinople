@@ -6,7 +6,9 @@ from pathlib import Path
 import numpy as np
 import stonework as sw
 from monastery_church import VIEWS, WALK, build
+from george_mosaic import PITCH
 from monastery_church_body import BAY, CORNERS, EDGE
+from monastery_church_stone import STONES
 from monastery_church_front import NARTHEX, NORTH_DOOR, PORTAL_HALF, WEST
 from monastery_site import NAOS, ORIGIN, point
 from sight import Probe, read_mesh
@@ -171,6 +173,15 @@ def audit(folder):
     used={k:v for k,v in meshes.items() if keep(k,v)}
     if 'FH_GeorgeChurchCrown' not in used:
         raise AssertionError('The chosen scene has no St George of Mangana church')
+    active={key for entry in used.values() for key in entry['materials']}
+    borrowed=active & {'Verde','Cipollino','Porphyry','RedMarble','Pavonazzetto','Proconnesian'}
+    expected=set(STONES)|set(PITCH)|{'FG_Portal','FG_Marble','FG_Paving','FG_Sectile'}
+    if borrowed or expected-active:
+        raise AssertionError(('Church surface regression',sorted(borrowed),sorted(expected-active)))
+    for key in sorted(set(STONES)|set(PITCH)):
+        if not all(materials[key][slot]==key+'_'+kind for slot,kind in
+                   (('colorMap','C'),('normalMap','N'),('armMap','M'))):
+            raise AssertionError(('Incomplete map set',key))
     for k,m in used.items():
         for key in m['materials']:
             if key not in materials:
@@ -182,7 +193,7 @@ def audit(folder):
         if len(t)!=m['triangles'] or t[:,:3].max()>=len(v) or t.min()<0:
             raise AssertionError(('Invalid mesh indices',k,len(v),len(t)))
     poses=[r for r in manifest['actors'] if r[0] in used]
-    report=dict(meshes=len(used),placements=len(poses),
+    report=dict(meshes=len(used),placements=len(poses),churchSurfaces=sorted(set(STONES)|set(PITCH)),
                 uniqueTriangles=sum(m['triangles'] for m in used.values()),
                 placedTriangles=sum(used[r[0]]['triangles'] for r in poses))
     for visual in (False,True):

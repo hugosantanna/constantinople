@@ -6,7 +6,7 @@ its dimensions in Z and all details above the support plan are conjectural.
 from math import cos, degrees, pi, sin, sqrt, tan, tau
 from mason import unit
 from monastery_craft import BRICK, STONE, WALL, hoop, star
-from george_mosaic import STARS as GOLD
+from george_mosaic import COBALT, STARS as GOLD
 from monastery_site import at, frame
 
 LEAD='Lead'
@@ -103,7 +103,7 @@ def roof_coving(f,r,spring,steps=32,rows=10,finish=GOLD):
             f.face(finish,pts,.96,[(x/1.66,y/1.66) for x,y,z in pts],[normal(p) for p in pts])
 
 
-def cap(p,r,z,h,m,inward=False,steps=64,rows=14,c=.96,span=tau):
+def cap(p,r,z,h,m,inward=False,steps=64,rows=14,c=.96,span=tau,band=0):
     """Oblate half ellipsoid with independent inner and outer shells."""
     def vertex(theta,a):
         return r*cos(theta)*cos(a),r*cos(theta)*sin(a),z+h*sin(theta)
@@ -124,8 +124,14 @@ def cap(p,r,z,h,m,inward=False,steps=64,rows=14,c=.96,span=tau):
             pts=[vertex(t,a) for t,a in uv]
             # Equidistant from the crown, so the crown mosaic is continuous.
             scale=r/vscale
-            p.face(m,pts,c,[(.5+cos(a)*scale*(pi*.5-t),.5+sin(a)*scale*(pi*.5-t)) for t,a in uv],
-                   [normal(t,a) for t,a in uv])
+            if j<band:
+                # One panel per upper light, or one per facet of the main apse.
+                tile=[(.5+(16 if span==tau else 18)*a/tau,2.*t*rows/(band*pi)) for t,a in uv]
+                finish=COBALT
+            else:
+                tile=[(.5+cos(a)*scale*(pi*.5-t),.5+sin(a)*scale*(pi*.5-t)) for t,a in uv]
+                finish=m
+            p.face(finish,pts,c,tile,[normal(t,a) for t,a in uv])
 
 
 def main_cross(p,q,z):
@@ -147,7 +153,7 @@ def crown(f,q,r,z,h,n,main):
     outer=r+.51 if main else r+.435
     roof=z+.133
     height=h+.235
-    cap(f,r,z,h,GOLD,True,n*4,17 if main else 11)
+    cap(f,r,z,h,GOLD,True,n*4,17 if main else 11,band=4 if main else 0)
     cap(f,outer,roof,height,LEAD,False,n*4,19 if main else 12)
     cap(q,outer,roof,height,'Collision',False,n*2,7)
     f.lathe(LEAD,0,0,z,[(-.08,r-.08),(-.061,outer+.08),(.028,outer+.14),
