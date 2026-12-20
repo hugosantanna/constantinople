@@ -8,6 +8,8 @@ const esc = text => String(text ?? "").replace(/[&<>"']/g, ch => ({
 const {system, rows, variants, size, expected, coverage, format, art, sourcebook, peers} = JSON.parse($("data").textContent);
 const byId = new Map(rows.map((r,i) => [r.id, Object.assign(r, {n:i+1})]));
 const byArea = Object.fromEntries(system.families.map(f => [f.id,f]));
+const journeys = new Map((system.journeys||[]).map(t=>[t.id,t]));
+const pages = ["screens","journeys","system","palette","library","notes"];
 const glyphs = {
     search:"M18 18l4 4M19 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0Z",
     grid:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
@@ -42,6 +44,7 @@ const local = {ok:true};
 const validNote = n => n && byId.has(n.id) && variantNames.includes(n.variant) && langs.includes(n.lang)
     && ["","good","issue"].includes(n.vote) && typeof n.note === "string" && n.note.length <= 5000
     && typeof n.image === "string" && /^(?:[a-f0-9]{64}|manual|missing)$/.test(n.image)
+    && (n.commit==null || (typeof n.commit==="string" && /^[a-f0-9]{40}$/.test(n.commit)))
     && typeof n.when === "string" && !isNaN(Date.parse(n.when));
 const noteKey = n => [n.id,n.variant,n.lang,n.image].join("/");
 const notes = new Map();
@@ -156,16 +159,18 @@ function topBar(){
     picked("langs","lang",v.lang);
     $("count").textContent=notes.size;
     for(const a of all("#tabs a")){
-        if(a.dataset.page===v.page)a.setAttribute("aria-current","page");
+        if(a.dataset.page===(v.page==="palette"?"system":v.page))a.setAttribute("aria-current","page");
         else a.removeAttribute("aria-current");
     }
-    for(const page of ["screens","system","library","notes"])$(page).hidden=v.page!==page;
+    for(const page of pages)$(page).hidden=v.page!==page;
     $("layout").classList.toggle("full",v.page!=="screens");
 }
 function render(){
     topBar();
     if(v.page==="screens")renderCards();
+    if(v.page==="journeys")renderJourneys();
     if(v.page==="system")renderSystem();
+    if(v.page==="palette")window.mountPalette($("workbench"),{system,variants});
     if(v.page==="library")renderLibrary();
     if(v.page==="notes")renderNotes();
 }
@@ -214,17 +219,32 @@ choose("vote","vote",value=>{
     picked("vote","vote",next);store();
 });
 $("memo").oninput=store;
-const srcBase=ref=>[repo,"blob",ref,"Constantinople1150/District/Source/Regia",""].join("/");
 const livePath=(r,variant=v.a)=>img(r,variant)?.commit;
+const recipes = r => r.sources.includes("Guide.cpp") ? ["guide.py","places.py","galata_guide.py"] : [];
+function replay(n,r){
+    const shape=size[0]===1600 && size[1]===900 ? "" : " --size "+size.join(" ");
+    const options=`--windows $windows --variant ${n.variant} --lang ${n.lang}`;
+    return r.stop ? `python -B atlas.py walk ${options} --route ${r.stop.route}` :
+        r.shot ? `python -B atlas.py capture ${options} --screen ${r.id}${shape}` : "";
+}
 function handoff(n,r){
     const reason=n.vote==="good"?"Looks good":n.vote==="issue"?"Needs work":"Review note";
     const build=n.commit ? "Regia "+n.commit : "No verified build attached";
     const capture=n.image.length===64 ? "PNG SHA-256 "+n.image : n.image==="manual"?"Manual playtest":"Capture pending";
-    return [`${r.title} · ${r.id} · ${variants[n.variant].title} · ${n.lang}`,
-        build,capture,`Open with ${r.open}`,`Check ${r.check}`,setup(r),reason,n.note.trim(),
+    const exact = img(r,n.variant,n.lang)?.png===n.image;
+    const location = r.stop ? r.stop.route+" · "+r.stop[n.lang] : r.shot ? r.shot+" · "+r.frame : "";
+    const generated=recipes(r);
+    return [`${r.title} · ${r.id} · ${variants[n.variant].title} (${n.variant}) · ${n.lang}`,
+        build, capture, [location,exact ? size.join(" × ") : ""].filter(Boolean).join(" · "),
+        `Open with ${r.open}`,`Check ${r.check}`,setup(r),
+        reason, n.note.trim() ? n.note.trim().split(/\r?\n/).map(line=>"> "+line).join("\n") : "",
         r.rehearsal ? `Controls in Rehearsals/${r.rehearsal}.json` : "",
         "Edit in Constantinople1150/District/Source/Regia",...r.sources,
-        `Review Variants/${n.variant}/style.json and Screens/${r.area}.json under Constantinople1150/Interface.`
+        generated.length ? "For printed elements see Implementation.md#change-a-printed-page and District/Tools/"+generated.join(", ") : "",
+        `Review Variants/${n.variant}/style.json and Screens/${r.area}.json under Constantinople1150/Interface.`,
+        exact ? "Replay from the Interface directory with $windows set to the same development package." :
+            "Check the original capture and viewport before comparing to a current run.",
+        replay(n,r), `index.html#screen/${r.id}/${n.variant}/${n.lang}`
     ].filter(Boolean).join("\n");
 }
 $("copy").onclick=()=>{
@@ -290,7 +310,16 @@ function setup(r){
 function detail(){
     const r=current();
     const idx=v.visible.indexOf(r);
-    $("crumb").innerHTML=`<span>${esc(family(r.area))}</span>${icon("right")}<strong>${esc(title(r))}</strong>`;
+    const tour=v.page==="journeys" && journeys.get(v.tour);
+    $("crumb").innerHTML=`<span>${esc(tour ? tour.title : family(r.area))}</span>${icon("right")}<strong>${esc(title(r))}</strong>`;
+    $("journeyAction").hidden=!tour;
+    if(tour){
+        const end=idx===tour.steps.length-1;
+        $("journeyAction").innerHTML=`<span class="smallhead">Step ${idx+1} · ${esc(tour.title)}</span>
+          <p>${esc(tour.steps[idx].action)}</p>
+          <button class="link">${end?"Finish journey":"Next step"} ${icon("right")}</button>`;
+        $("journeyAction").querySelector("button").onclick=()=>end?leave():move(1);
+    }
     $("cursor").textContent=`${idx+1} / ${v.visible.length}`;
     $("a").value=v.a;$("b").value=v.b;
     picked("detailLang","lang",v.lang);
@@ -307,14 +336,21 @@ function detail(){
     $("memo").value=n?.note||"";
     $("saved").textContent=local.ok?(n?"Saved on this device":"Stored locally"):"Export to keep your notes";
     const url=livePath(r);
-    const workspace=sourcebook?[sourcebook.folder,"source","Constantinople1150/District/Source/Regia",""].join("/"):"";
+    const owner=(file,folder)=>{
+        const path="Constantinople1150/District/"+folder+"/"+encodeURIComponent(file);
+        const local=sourcebook?`<a href="${sourcebook.folder}/source/${path}.txt" target="_blank" rel="noopener">${esc(file)}</a>`:esc(file);
+        const remote=url?`<a href="${repo}/blob/${url}/${path}" target="_blank" rel="noopener">GitHub ↗</a>`:"";
+        return `<div>${local}${remote}</div>`;
+    };
+    const generated=recipes(r);
     $("owners").innerHTML=(sourcebook?`<p>Local source book · ${esc(sourcebook.revision.slice(0,10))}</p>`:"")+
-       r.sources.map(file=>`<div>${sourcebook?`<a href="${workspace}${encodeURIComponent(file)}.txt" target="_blank" rel="noopener">${esc(file)}</a>`:esc(file)}
-       ${url?`<a href="${srcBase(url)}${encodeURIComponent(file)}" target="_blank" rel="noopener">GitHub ↗</a>`:""}</div>`).join("");
+       r.sources.map(file=>owner(file,"Source/Regia")).join("")+
+       (generated.length?"<p>Printed artwork</p>"+generated.map(file=>owner(file,"Tools")).join(""):"");
     $("inspector").scrollTop=0;
     paint();
-    if(v.page==="screens" && $("viewer").open){
-        try { history.replaceState(null,"",`#screen/${r.id}/${v.a}/${v.lang}`); } catch {}
+    if((v.page==="screens" || tour) && $("viewer").open){
+        const route=tour ? "journey/"+tour.id : "screen";
+        try { history.replaceState(null,"",`#${route}/${r.id}/${v.a}/${v.lang}`); } catch {}
     }
 }
 function openScreen(id){
@@ -332,9 +368,10 @@ function zoom(value){
 }
 function leave(){
     zoom(false);$("viewer").close();
-    if(location.hash.startsWith("#screen/")){try{history.replaceState(null,"","#"+v.page);}catch{}}
+    if(/^#(screen|journey)\//.test(location.hash)){try{history.replaceState(null,"","#"+v.page);}catch{}}
     render();
-    const tile=all(".tile").find(el=>el.dataset.id===v.id);
+    const tile=v.page==="journeys" ? all("[data-trip]").find(el=>el.dataset.trip===v.tour) :
+        v.page==="screens" ? all(".tile").find(el=>el.dataset.id===v.id) : null;
     if(tile){ tile.focus({preventScroll:true}); tile.scrollIntoView({block:"nearest"}); }
 }
 function move(offset){
@@ -370,7 +407,9 @@ function renderSystem(){
         ${langs.map(lang=>`<span>${lang} · ${coverage[key+"/"+lang]} / ${expected}</span>`).join("")}</div>`).join("");
     $("system").innerHTML=`<p class="overline">Regia · Native Canvas</p><h1>Design system</h1>
         <p class="lead">Choose a design to inspect the shared styles and the Unreal sources for each family.</p>
-        <div class="systemhead">${buttons}</div>
+        <div class="systemhead">${buttons}
+          <a class="primary" href="#palette">Palette workshop ${icon("right")}</a>
+        </div>
         <h2 class="sectionhead">${esc(st.subtitle)}</h2><p class="systemnote">${esc(st.description)}</p>
         <p class="systemnote"><code>Variants/${v.a}/style.json</code> · Corners ${st.shape.corners}% · Borders ${st.shape.stroke}% · ${st.shape.flower?"Decorated":"Plain"} rules</p>
         <div class="palette">${tokens}</div>
@@ -437,6 +476,40 @@ function renderLibrary(){
         nav.scrollLeft=current.offsetLeft-nav.clientWidth/2;
     }
 }
+function renderJourneys(){
+    const cards=[...journeys.values()].map((tour,i)=>{
+        const stack=tour.steps.map(step=>byId.get(step.screen));
+        const cover=stack.find(r=>img(r)), viewed=stack.filter(r=>review(r)).length;
+        const ready=stack.filter(r=>img(r)).length;
+        const order=String(i+1).padStart(2,"0");
+        return `<article class="tour">
+            <button data-trip="${tour.id}" aria-label="Open ${esc(tour.title)}">
+              <div class="tour-hero">${cover?`<img loading="lazy" alt="" src="${esc(img(cover).file)}">`:`<span>No images in this selection</span>`}
+                <b>${order}</b><span class="go">${icon("play")}</span></div>
+              <div class="tour-caption"><span class="smallhead">${tour.steps.length} steps · ${ready===stack.length?
+                (viewed===stack.length?"Reviewed":viewed ? viewed+" reviewed" : "Ready") : ready+" captured"}</span>
+                <h2>${esc(tour.title)}</h2><p>${esc(tour.purpose)}</p></div>
+            </button>
+            <details><summary>Jump to a step</summary><ol>${stack.map((r,index)=>`<li><button data-trip="${tour.id}" data-step="${r.id}">
+               ${esc(title(r))}${review(r)?.vote==="issue"?" · Needs work":!img(r)?" · Pending":""}</button></li>`).join("")}</ol></details>
+          </article>`;
+    });
+    $("journeys").innerHTML=`<p class="overline">${journeys.size} journeys · ${esc(variants[v.a].title)} · ${v.lang==="en"?"English":"Português"}</p>
+      <h1>Player journeys</h1>
+      <p class="lead">Follow an interaction from one screen to the next. Use the arrows to step through Unreal captures. Individual scenes can use different saves or staged encounters. Later journeys reveal the ending.</p>
+      <div class="tours">${cards.join("")}</div>`;
+}
+function startJourney(id,step){
+    const route=journeys.get(id);
+    if(!route)return;
+    v.tour=id;
+    v.visible=route.steps.map(item=>byId.get(item.screen));
+    openScreen(v.visible.find(r=>r.id===step)?.id || v.visible[0].id);
+}
+$("journeys").onclick=e=>{
+    const el=e.target.closest("[data-trip]");
+    if(el)startJourney(el.dataset.trip,el.dataset.step);
+};
 function renderNotes(){
     const entries=[...notes.values()].sort((a,b)=>b.when.localeCompare(a.when));
     const counts=entries.reduce((d,n)=>{d[n.vote || "memo"]++;return d;},{good:0,issue:0,memo:0});
@@ -493,9 +566,16 @@ $("import").onchange=async e=>{
     }catch(error){notify(error.message);}
 };
 function route(){
-    const [page,id,variant,lang]=location.hash.slice(1).split("/");
+    const [page,id,variant,lang,next]=location.hash.slice(1).split("/");
     if($("viewer").open){zoom(false);$("viewer").close();}
-    v.page=["system","notes","library"].includes(page)?page:"screens";
+    v.page=pages.includes(page)?page:"screens";
+    if(page==="journey"&&journeys.has(id)){
+        v.page="journeys";
+        if(variantNames.includes(lang))v.a=lang;
+        v.b=other(v.a);
+        if(langs.includes(next))v.lang=next;
+        render();startJourney(id,variant);return;
+    }
     if(page==="screen"&&byId.has(id)){
         if(variantNames.includes(variant))v.a=variant;
         v.b=other(v.a);

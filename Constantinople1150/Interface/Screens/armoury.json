@@ -393,7 +393,7 @@
     "title": "Spellbook",
     "pt": "Grimório",
     "purpose": "Compare spell cost, cooldown and damage before choosing a battle key.",
-    "open": "As the Warden, press B, 2, select Thunderhead and click key 2.",
+    "open": "As the Warden, press B, 2, select Thunderhead and click the second spell slot on screen.",
     "check": "The six spells fit and the selected key still names Spark while Thunderhead shows damage.",
     "sources": [
       "YardMenuDraw.cpp",
@@ -425,7 +425,7 @@
     "title": "Assigned spell",
     "pt": "Feitiço atribuído",
     "purpose": "Confirm the new binding on the list and the battle ribbon.",
-    "open": "As the Warden, press B, 2, select Thunderhead, click key 2 and press E.",
+    "open": "As the Warden, press B, 2, select Thunderhead, click the second spell slot on screen and press E.",
     "check": "The key 2 badge and ribbon agree on Thunderhead and the Assigned button is dim.",
     "sources": [
       "YardMenuDraw.cpp",

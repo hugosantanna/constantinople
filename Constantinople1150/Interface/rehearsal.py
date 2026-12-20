@@ -206,6 +206,8 @@ def walk(jobs, args, lang, styles):
         group = label(variant, lang)
         for job in jobs:
             route = safe_name(job["route"])
+            if already_seen(args, stamp, variant, lang, route, job["samples"]):
+                continue
             profile = safe_path(DISTRICT / "Checks" / "Interface", group, route)
             print(f"{group}  {route}  {len(job['samples'])} stops", flush=True)
             argv = [shell(), "-NoProfile", "-NonInteractive", "-File", str(TOOLS / "InterfaceWalk.ps1"),
@@ -226,7 +228,7 @@ def walk(jobs, args, lang, styles):
     require(not failed, f"Failed walks {', '.join(failed)}")
 
 
-def collect(system, styles, folders, size, *, revision=None):
+def collect(system, styles, folders, size, *, revision=None, binary=None):
     """Select the latest verified matching frame. Keep other revisions labelled."""
     chosen = {}
     for root in folders:
@@ -237,6 +239,8 @@ def collect(system, styles, folders, size, *, revision=None):
             if key not in styles or meta["style"] != styles[key]["wire"] or meta["size"] != list(size):
                 continue
             if revision and not meta["commit"].startswith(revision):
+                continue
+            if binary and meta["binary"] != binary:
                 continue
             if shot.startswith(steps.PREFIX):
                 recipe = system.get("rehearsals", {}).get(shot)
@@ -262,6 +266,27 @@ def collect(system, styles, folders, size, *, revision=None):
     return chosen
 
 
+def completed(system, styles, windows, size):
+    """Only skip proven images from this checkout's takes of this exact binary."""
+    stamp = read(windows / "RegiaBuild.json")
+    sha = digest(pack(windows))
+    require(stamp["schema"] == 1 and re.fullmatch("[0-9a-f]{40}", stamp["git_commit"])
+            and sha == stamp["shipping_sha256"], "Check the package before resuming")
+    images = collect(system, styles, [TAKES], size, revision=stamp["git_commit"], binary=sha)
+    return stamp, set(images)
+
+
+def already_seen(args, stamp, variant, lang, route, samples):
+    if not getattr(args, "resume", False):
+        return False
+    expected, done = args.resume
+    require(stamp == expected, "The package changed while resuming")
+    if not all((variant, lang, route, sample) in done for sample in samples):
+        return False
+    print(f"Verified earlier  {variant}  {lang}  {route}  {len(samples)} samples", flush=True)
+    return True
+
+
 def capture(jobs, args, styles):
     require(os.name == "nt", "Run native captures on the Windows machine")
     shipping = pack(args.windows)
@@ -275,6 +300,8 @@ def capture(jobs, args, styles):
             group = label(variant, lang)
             for job in jobs:
                 shot = job["shot"]
+                if already_seen(args, stamp, variant, lang, shot, job["samples"]):
+                    continue
                 code = job.get("steps")
                 folder = label(variant, lang) if code else group
                 print(f"{folder}  {shot}  {len(job['samples'])} frames", flush=True)

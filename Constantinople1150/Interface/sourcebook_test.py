@@ -51,6 +51,25 @@ class SourcebookTest(unittest.TestCase):
         self.assertEqual(message["ok"], ok)
         return message
 
+    def test_journey_keeps_player_order_and_relevant_catalogues(self):
+        key = self.map["id"]
+        steps = [dict(screen="duel", action="Finish a bout."), dict(screen=key, action="Check the map.")]
+        tour = dict(id="sparring", title="After the bout", purpose="Return to the city.", steps=steps)
+        other = dict(tour, id="other", steps=steps[::-1])
+        rel = sb.UI / "journeys.json"
+        (self.source / rel).write_text(json.dumps([other, tour]), "utf-8")
+        self.run_cli("--journey", "no-trip", ok=False)
+        self.run_cli("--journey", "sparring", "--area", "city", ok=False)
+        info = self.run_cli("--journey", "sparring")
+        self.assertEqual(info["screens"], 2)
+        book = json.loads((self.book / "book.json").read_text("utf-8"))
+        self.assertEqual([row["id"] for row in book["screens"]], ["duel", key])
+        self.assertEqual(book["journey"], tour)
+        file = book["files"][rel.as_posix()]
+        self.assertEqual(json.loads((self.book / file["snapshot"]).read_text("utf-8")), [tour])
+        index = (self.book / "INDEX.md").read_text("utf-8")
+        self.assertLess(index.index("Finish a bout."), index.index("Check the map."))
+
     def test_exact_sources_navigation_and_owners(self):
         info = self.run_cli()
         self.assertEqual(info["screens"], 2)

@@ -159,6 +159,11 @@ def optional_inputs(root, rows, scoped):
     yield REGIA / "InterfaceSteps.cpp"
     yield REGIA / "YardMenuType.h"
     yield TOOLS / "install.py"
+    if not scoped:
+        yield UI / "journeys.json"
+    if not scoped or any("Guide.cpp" in row["sources"] for row in rows):
+        for recipe in ("guide.py", "places.py", "galata_guide.py"):
+            yield TOOLS / recipe
     areas = {row["area"] for row in rows}
     for area, units in (
             ("armoury", ["YardSave", "YardPose", "YardForge", "YardForgeTools", "YardCreature"]),
@@ -169,7 +174,8 @@ def optional_inputs(root, rows, scoped):
                 yield REGIA / (unit + ".cpp")
     for name in ("Design.md", "Implementation.md", "Rehearsals/README.md", "system.json", "stops.json",
                  "atlas.py", "catalogue.py", "steps.py", "rehearsal.py", "publish.py", "artwork.py",
-                 "Viewer/index.html", "Viewer/review.js", "Viewer/review.css"):
+                 "Viewer/index.html", "Viewer/review.js", "Viewer/review.css",
+                 "Viewer/palette.js", "Viewer/palette.css", "feedback.py"):
         yield UI / name
     for name in ("ChapterMenu.cmd", "Package.ps1", "Run.ps1", "BuildStamp.ps1",
                  "Activity.ps1", "Yard.ps1", "YardRun.ps1", "InterfaceWalk.ps1"):
@@ -221,10 +227,12 @@ def cite_catalogue(text, rows):
     return None
 
 
-def snapshot(root, rows, scoped=False, catalogues=None):
+def snapshot(root, rows, scoped=False, catalogues=None, tour=None):
     pending = {REGIA / name for row in rows for name in row["sources"]}
     add_stops(root, rows)
     pending.update(p for p in set(optional_inputs(root, rows, scoped)) if safe(root, p).is_file())
+    if tour:
+        pending.add(UI / "journeys.json")
     routes = {row.get("stop", {}).get("route") or row["shot"] for row in rows}
     for route in safe(root, UI / "Rehearsals").glob("*.json"):
         if not TOKEN.fullmatch(route.stem) or route.is_reserved():
@@ -258,6 +266,11 @@ def snapshot(root, rows, scoped=False, catalogues=None):
                 subset = cite_catalogue(text, [row for row in rows if row["area"] == rel.stem])
                 if subset is not None:
                     data, form = subset, "selected objects"
+            elif rel == UI / "journeys.json" and tour:
+                if tour not in content:
+                    raise ValueError("Journey changed during export. Please retry.")
+                data = (json.dumps([tour], indent=2, ensure_ascii=False) + "\n").encode()
+                form = "selected journey"
             elif rel == UI / "stops.json":
                 selected = {r["id"]: r["stop"] for r in rows if "stop" in r}
                 if not isinstance(content, dict) or selected != {r["id"]: content[r["id"]] for r in rows if r["id"] in content}:
@@ -323,6 +336,13 @@ def markdown(book):
     for rel, item in files.items():
         if Path(rel).parent == UI and Path(rel).suffix == ".md":
             index.append(f"- [{Path(rel).stem}]({item['snapshot']})")
+    if "journey" in book:
+        tour = book["journey"]
+        areas = {r["id"]: r["area"] for r in rows}
+        index.extend(["", f"## {tour['title']}", "", tour["purpose"], ""])
+        for i, step in enumerate(tour["steps"], 1):
+            name = step["screen"]
+            index.append(f"{i}. [{name}](screens/{areas[name]}.md#{name}) · {step['action']}")
     index.extend(["", "## Screens", ""])
     pages = {"CONTEXT.md": context(files)}
     for area in sorted({r["area"] for r in rows}):
@@ -481,11 +501,27 @@ def export(dest, payload, zipped, root, book):
     return path, hashlib.sha256(data).hexdigest()
 
 
-def prepare(root, area=None, screen=None):
+def prepare(root, area=None, screen=None, journey=None):
     head = revision(root)
     rows, catalogues = catalogue(root, area, screen)
-    files, payload = snapshot(root, rows, bool(area or screen), catalogues)
+    tour = None
+    if journey:
+        if area or screen:
+            raise ValueError("Choose a journey on its own.")
+        from catalogue import check_journeys
+        tours = json.loads(read(root, UI / "journeys.json")[1])
+        by_id = {row["id"]: row for row in rows}
+        check_journeys(tours, by_id)
+        tour = next((j for j in tours if j["id"] == journey), None)
+        if not tour:
+            raise ValueError("Unknown journey ID. Check journeys.json.")
+        rows = [by_id[step["screen"]] for step in tour["steps"]]
+        names = {(UI / "Screens" / (row["area"] + ".json")).as_posix() for row in rows}
+        catalogues = {k: v for k, v in catalogues.items() if k in names}
+    files, payload = snapshot(root, rows, bool(area or screen or tour), catalogues, tour)
     book = dict(schema=2, revision=head, catalogues=catalogues, screens=rows, files=files)
+    if tour:
+        book["journey"] = tour
     payload.update(markdown(book))
     payload["book.json"] = (json.dumps(book, ensure_ascii=False, indent=2) + "\n").encode()
     return book, payload
@@ -495,6 +531,7 @@ def main(argv=None, repo=ROOT):
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--area", help="Catalogue stem, for example story")
     cli.add_argument("--screen", help="Exact screen ID")
+    cli.add_argument("--journey", help="One complete player journey across multiple screen families")
     cli.add_argument("--root", type=Path, default=repo, help="Read inputs from another repository checkout")
     cli.add_argument("--out", help="New book name under this checkout's Work/Interface (default Sourcebook)")
     cli.add_argument("--zip", action="store_true", help="Also save a verified ZIP beside the book")
@@ -503,7 +540,7 @@ def main(argv=None, repo=ROOT):
     try:
         root = args.root.resolve(strict=True)
         dest = destination(repo, args.out)
-        book, payload = prepare(root, args.area, args.screen)
+        book, payload = prepare(root, args.area, args.screen, args.journey)
         archive = export(dest, payload, args.zip, root, book)
     except (OSError, ValueError) as exc:
         error = exc.strerror if isinstance(exc, OSError) else str(exc)

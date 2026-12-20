@@ -22,7 +22,8 @@
   </a>
   <nav id="tabs" aria-label="Atlas">
     <a href="#screens" data-page="screens">Screens</a>
-    <a href="#system" data-page="system">Design system</a>
+    <a href="#journeys" data-page="journeys">Journeys</a>
+    <a href="#system" data-page="system"><span>Design<span class="longname"> system</span></span></a>
     <a href="#library" data-page="library">Library</a>
     <a href="#notes" data-page="notes">Review <span id="count">0</span></a>
   </nav>
@@ -63,7 +64,12 @@
       </div>
       <div id="active" aria-live="polite"></div><div id="cards"></div>
     </section>
+    <section id="journeys" hidden></section>
     <section id="system" hidden></section>
+    <section id="palette" hidden>
+      <a href="#system" class="link return-system">‹ Back to design system</a>
+      <div id="workbench"></div>
+    </section>
     <section id="library" hidden></section>
     <section id="notes" hidden></section>
   </main>
@@ -95,6 +101,7 @@
       </div>
     </div>
     <aside id="inspector">
+      <div id="journeyAction" hidden></div>
       <h2 id="detailTitle"></h2><div id="intro"></div>
       <section id="how"></section>
       <section id="test"></section>

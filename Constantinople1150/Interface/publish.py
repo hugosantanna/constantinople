@@ -133,8 +133,10 @@ def build(args, system, rows, variants):
             "format": "WebP preview" if encoder else "Original PNG"}
     template = HERE / "Viewer"
     html = (template / "index.html").read_text("utf-8")
-    html = (html.replace("/* REVIEW_CSS */", (template / "review.css").read_text("utf-8"))
-            .replace("/* REVIEW_JS */", (template / "review.js").read_text("utf-8"))
+    css = "\n".join((template / file).read_text("utf-8") for file in ("review.css", "palette.css"))
+    js = "\n".join((template / file).read_text("utf-8") for file in ("palette.js", "review.js"))
+    html = (html.replace("/* REVIEW_CSS */", css)
+            .replace("/* REVIEW_JS */", js)
             .replace("<!-- REVIEW_DATA -->", embed(data)))
     page = safe_path(destination, "index.html")
     page.write_text(html, encoding="utf-8")

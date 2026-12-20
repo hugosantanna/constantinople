@@ -211,4 +211,33 @@ summary{cursor:pointer;color:var(--paper);font-size:16px;font-weight:550}
  .shelf,.launchsheet{grid-template-columns:minmax(0,1fr);gap:18px}.prints{flex-direction:row;padding-bottom:8px}.print{flex:0 0 235px}
 }
 @media(max-width:580px){#tabs{gap:0;justify-content:space-between}#tabs a{font-size:14px;gap:4px}#count{min-width:18px}}
+.systemhead .primary{padding:10px 18px;min-height:48px;display:inline-flex;align-items:center;gap:10px}
+.systemhead .primary svg{height:18px}.return-system{display:inline-block;margin-bottom:23px}
+/* Related captures can also be inspected in player order. */
+#journeys>.lead{margin:12px 0 28px;color:var(--dull);font-size:17px;max-width:77ch;text-wrap:pretty}
+.tours{display:grid;gap:23px;grid-template-columns:repeat(auto-fit,minmax(min(335px,100%),1fr));align-items:start}
+.tour{min-width:0;overflow:hidden;border:1px solid var(--stroke);border-radius:8px;background:var(--deep)}
+.tour:focus-within,.tour:hover{border-color:var(--gilt)}
+.tour>button{display:block;text-align:left;width:100%;padding:0}
+.tour-hero{display:grid;place-items:center;position:relative;aspect-ratio:16/8;isolation:isolate;color:var(--dull);background:var(--panel)}
+.tour-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%;z-index:-1}
+.tour-hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 58%,rgba(6,14,17,.7))}
+.tour-hero b,.tour-hero .go{display:grid;place-items:center;position:absolute;bottom:10px;left:16px;color:var(--paper);font:600 36px/1 var(--serif)}
+.tour-hero .go{left:auto;right:16px;border-radius:50%;background:var(--gold);color:var(--night);width:38px;height:38px}
+.tour-hero .go svg{width:16px}
+.tour-caption{padding:18px 20px;min-height:156px;overflow-wrap:anywhere}
+.tour-caption h2{font-size:clamp(25px,2.1vw,31px);margin:5px 0 9px}
+.tour-caption p,.tour li{color:var(--dull)}
+.tour details{padding:11px 20px;border-top:1px solid var(--stroke);font-size:15px}
+.tour summary,.tour li button:hover{color:var(--gold);cursor:pointer}
+.tour ol{padding-left:20px}.tour li button{text-align:left;padding:5px 0;overflow-wrap:anywhere}
+#journeyAction{margin:0 0 19px;border-bottom:1px solid var(--border);padding-bottom:15px}
+#journeyAction p{margin:7px 0 9px;line-height:1.38;color:var(--paper)}
+#journeyAction button{display:inline-flex;align-items:center;gap:5px}
+#journeyAction svg{width:15px;height:15px}
+@media(max-width:1260px){.top{gap:22px}#tabs{gap:20px}}
+@media(min-width:901px) and (max-width:1020px){.brand .seal,.longname{display:none}.top{gap:16px}#tabs{gap:15px}}
+@media(max-width:900px){.top{gap:0}#tabs{gap:clamp(18px,5vw,36px)}}
+@media(max-width:580px){#tabs{gap:0;justify-content:space-between}.longname{display:none}}
+@media(max-width:365px){.brand{font-size:18px}.selectors{gap:4px}.top{padding-inline:8px}#tabs a{font-size:13px}#variant{max-width:91px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

@@ -63,18 +63,23 @@ def text_fields(item, fields, label):
 
 def wire(style):
     """Return the exact 45-byte startup payload understood by InterfaceStyle.cpp."""
-    name = style["id"]
-    require(ID.fullmatch(name) and len(name) <= 32, f"Invalid variant ID {name}")
+    require(isinstance(style, dict), "A style must be a JSON object")
+    name = style.get("id")
+    require(isinstance(name, str) and ID.fullmatch(name) and len(name) <= 32
+            and not re.fullmatch(r"con|prn|aux|nul|com[1-9]|lpt[1-9]", name),
+            "Choose a short lower-case variant ID usable as a Windows folder")
     text_fields(style, ["title", "subtitle", "description"], name)
+    for field in ("title", "subtitle", "description"):
+        require(all(c.isprintable() for c in style[field]), f"Use a single line of text for {name} {field}")
     require(set(style) == {"id", "title", "subtitle", "description", "shape", "palette"},
             f"Unknown or missing fields for {name}")
     colors = style["palette"]
-    require(set(colors) == set(ROLES), f"{name} needs all 14 existing colour roles")
+    require(isinstance(colors, dict) and set(colors) == set(ROLES), f"{name} needs all 14 existing colour roles")
     for role, color in colors.items():
         require(isinstance(color, str) and re.fullmatch(r"[a-f0-9A-F]{6}", color),
                 f"Use six sRGB hex digits for {name} {role}")
     shape = style["shape"]
-    require(set(shape) == {"corners", "stroke", "flower"}, f"Invalid shape fields in {name}")
+    require(isinstance(shape, dict) and set(shape) == {"corners", "stroke", "flower"}, f"Invalid shape fields in {name}")
     for key, low, high in (("corners", 0, 175), ("stroke", 65, 180)):
         require(type(shape[key]) is int and low <= shape[key] <= high,
                 f"{name} {key} must be a whole percentage between {low} and {high}")
@@ -120,6 +125,27 @@ def check_screen(row, system, seen, source=SOURCE):
     seen.add(key)
 
 
+def check_journeys(tours, screen_ids):
+    require(isinstance(tours, list) and tours, "Add a player journey")
+    seen = set()
+    for tour in tours:
+        require(isinstance(tour, dict) and set(tour) == {"id", "title", "purpose", "steps"},
+                "Expected a journey ID, title, purpose and steps")
+        text_fields(tour, ("id", "title", "purpose"), "journey")
+        name = tour["id"]
+        require(ID.fullmatch(name) and name not in seen, f"Invalid or repeated journey ID {name}")
+        seen.add(name)
+        steps = tour["steps"]
+        require(isinstance(steps, list) and len(steps) >= 2, f"Add steps to {name}")
+        visited = set()
+        for step in steps:
+            require(isinstance(step, dict) and set(step) == {"screen", "action"}, f"Check a step in {name}")
+            text_fields(step, ("screen", "action"), name)
+            key = step["screen"]
+            require(key in screen_ids and key not in visited, f"Unknown or repeated screen {key} in {name}")
+            visited.add(key)
+
+
 def catalogue():
     system = read(HERE / "system.json")
     require(system["version"] == 1 and set(system["roles"]) == set(ROLES), "Check system.json version and roles")
@@ -153,6 +179,8 @@ def catalogue():
     system["walks"] = sorted({s["route"] for s in stops.values()})
     from steps import attach
     attach(HERE / "Rehearsals", SOURCE, system, rows)
+    system["journeys"] = read(HERE / "journeys.json")
+    check_journeys(system["journeys"], seen)
     variants = {}
     for path in sorted((HERE / "Variants").glob("*/style.json")):
         style = read(path)

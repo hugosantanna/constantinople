@@ -119,7 +119,10 @@ class CatalogueTests(unittest.TestCase):
             system = ui / "system.json"
             stops = ui / "stops.json"
             style = ui / "Variants/regia/style.json"
-            files = {system: SYSTEM, screens: [SCREEN, dict(SCREEN, id="flight", shot=None, frame=None)],
+            pair = [dict(screen="city-pause", action="Pause."), dict(screen="flight", action="Look down.")]
+            tour = dict(id="pair", title="Meet the city", purpose="Explore controls.", steps=pair)
+            journeys = ui / "journeys.json"
+            files = {journeys: [tour], system: SYSTEM, screens: [SCREEN, dict(SCREEN, id="flight", shot=None, frame=None)],
                      stops: {"flight": STOP}, style: STYLE}
             for path, data in files.items():
                 cat.save(path, data)
@@ -129,6 +132,9 @@ class CatalogueTests(unittest.TestCase):
                                   (system, dict(SYSTEM, families=[dict(id="other")])),
                                   (system, dict(SYSTEM, shots={"Check": 576})),
                                   (screens, []), (screens, [SCREEN, SCREEN]),
+                                  (journeys, [tour, tour]), (journeys, [dict(tour, steps=pair * 2)]),
+                                  (journeys, [dict(tour, steps=[pair[0], dict(pair[1], screen="old")])]),
+                                  (journeys, [dict(tour, steps=[pair[0], dict(pair[1], action="")])]),
                                   (stops, {"missing": STOP}), (stops, {SCREEN["id"]: STOP}),
                                   (stops, {"flight": dict(STOP, route="TestPause")}),
                                   (stops, {"flight": dict(STOP, en="../outside")}),
@@ -248,6 +254,39 @@ class CommandTests(AtlasFixture):
         self.assertEqual(cat.read(path), saved)
         self.assertFalse(self.work.exists())
 
+    def test_review_import_and_existing_directory(self):
+        root = self.root / "Variants"
+        root.mkdir()
+        file = self.root / "first study.json"
+        draft = dict(STYLE, id="new-teal", title="Azul-petróleo")
+        cat.save(file, draft)
+        self.cli("import-style", str(file))
+        path = root / "new-teal/style.json"
+        self.assertEqual(cat.read(path), draft)
+        cat.save(file, dict(draft, title="Overwritten"))
+        self.cli("import-style", str(file), ok=False)
+        self.assertEqual(cat.read(path), draft)
+        (root / "empty").mkdir()
+        cat.save(file, dict(draft, id="empty"))
+        self.cli("import-style", str(file), ok=False)
+        self.assertFalse((root / "empty/style.json").exists())
+
+    def test_bad_import_never_creates_a_variant(self):
+        root = self.root / "Variants"
+        root.mkdir()
+        file = self.root / "sample.json"
+        draft = dict(STYLE, id="lapis")
+        cases = [dict(draft, id=k) for k in ("../escape", "regia", "con", "com1", "nul", [], None)]
+        cases += [None, [], {}, dict(draft, wire="00"), dict(draft, shape=42), dict(draft, palette=[]),
+                  dict(draft, description="unsafe\ncontrol"), dict(draft, shape=dict(draft["shape"], stroke=64))]
+        for bad in cases:
+            cat.save(file, bad)
+            self.cli("import-style", str(file), ok=False)
+        for bad in ('{"id":"other",' + json.dumps(draft)[1:], " " * 65537, "[" * 8000):
+            file.write_text(bad)
+            self.cli("import-style", str(file), ok=False)
+        self.assertEqual(list(root.iterdir()), [])
+
     def test_native_command_without_launch(self):
         job = dict(shot="TestPause", frames=576, samples=[0, 12, 42])
         with patch.object(rec, "shell", return_value="mock-shell"):
@@ -287,6 +326,38 @@ class CommandTests(AtlasFixture):
 
 
 class EvidenceTests(AtlasFixture):
+    def test_resume_skips_only_complete_verified_samples(self):
+        self.yard_run()
+        self.record()
+        rec.store_take(*self.inspect_walk(self.walk_run()[0]), library=self.library)
+        package = self.root / "Package"
+        package.mkdir()
+        file = package / "RegiaBuild.json"
+        stamp = dict(schema=1, git_commit=REV, shipping_sha256=BINARY)
+        cat.save(file, stamp)
+        with patch.object(rec, "TAKES", self.library), patch.object(rec, "pack", return_value="player"), \
+             patch.object(rec, "digest", side_effect=lambda path: BINARY if path == "player" else cat.digest(path)):
+            keys = rec.completed(SYSTEM, self.styles, package, SIZE)
+            self.assertEqual(len(keys[1]), 3)
+            self.assertEqual(rec.completed(SYSTEM, self.styles, package, (1280, 720))[1], set())
+            cat.save(file, dict(stamp, git_commit="0" * 40))
+            self.assertEqual(rec.completed(SYSTEM, self.styles, package, SIZE)[1], set())
+            cat.save(file, dict(stamp, shipping_sha256="1" * 64))
+            with self.assertRaises(ValueError):
+                rec.completed(SYSTEM, self.styles, package, SIZE)
+        self.assertEqual(rec.collect(SYSTEM, self.styles, [self.library], SIZE, binary="d" * 64), {})
+        args = type("Request", (), dict(resume=keys))()
+        def skip(*params):
+            with redirect_stdout(StringIO()):
+                return rec.already_seen(args, *params)
+        self.assertTrue(skip(stamp, "regia", "en", "TestPause", [12, 42]))
+        self.assertTrue(skip(stamp, "regia", "en", "Flight", ["Bakery"]))
+        self.assertFalse(skip(stamp, "regia", "en", "TestPause", [12, 43]))
+        self.assertFalse(skip(stamp, "regia", "pt-BR", "TestPause", [12]))
+        self.assertFalse(skip(stamp, "lapis", "en", "TestPause", [12]))
+        with self.assertRaises(ValueError):
+            skip({}, "regia", "en", "TestPause", [12])
+
     def test_capture_matches_the_requested_job_before_registration(self):
         self.yard_run()
         expected = dict(samples=[12, 42], size=list(SIZE), commit=REV, binary=BINARY)

@@ -58,6 +58,7 @@ SUITES = (
     Suite("interface-steps", "steps_test.py", "Check input timing, receipts and peer selection."),
     Suite("interface-art", "artwork_test.py", "Check guide artwork and the development launcher inventory."),
     Suite("interface-book", "sourcebook_test.py", "Check code links, source snapshots and export safety."),
+    Suite("interface-feedback", "feedback_test.py", "Check merged reviews, conflicting decisions and stale images."),
 )
 
 

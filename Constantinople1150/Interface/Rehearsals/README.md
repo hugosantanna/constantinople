@@ -6,7 +6,7 @@ A rehearsal records ordinary input on the Unreal player controller and checks th
 | --- | --- |
 | [trial](trial.json) | Walk to the well, ask about the thread, buy a loaf, show the receipt and follow the trainer’s instructions. |
 | [street](street.json) | Inspect street panels and the bakery, change preferences and return to exploration. |
-| [drills](drills.json) | Follow training and equipment decisions, including the result of a purchase with too little money. |
+| [drills](drills.json) | Review the hunt, pause a countdown, plan the next bout and try to use a health draught at full health. |
 | [flight](flight.json) | Check the flight controls, capture a local photograph and try to land where the walker cannot stand. |
 
 From the [Interface directory](../README.md), use the package directory in `$windows`.
@@ -28,6 +28,6 @@ python -B atlas.py build --edition Trial --source
 
 ## Read the evidence
 
-The runner records the requested view, style, recipe identity, player process result, native observations and sampled image hashes. A receipt lives under `District/Checks/Yard/<group>/<shot>`. Inspect `run.json` before the nested `result.txt` and captured PNGs. The reusable take is under `Work/Interface/Takes` at the repository root. An interruption can leave an incomplete group. Re-run in a fresh group and keep failures out of review.
+The runner records the requested view, style, recipe identity, player process result, native observations and sampled image hashes. A JSON input sequence uses the native shot `TestSteps`. Start with `District/Checks/Yard/<group>/TestSteps/run.json`, then inspect the nested `result.txt` and captured PNGs. The reusable take uses the recipe name, for example `Work/Interface/Takes/<group>/Steps-trial/take.json` at the repository root. An interruption can leave an incomplete group. Use `--resume` to replay missing routes in new groups.
 
 Keep the input and observed outcome together. If an approach misses a moving witness, inspect that frame and the previous successful state. Recheck district coordinates with the other contributor before changing the route. Keep validation strict even when an observation is awkward to reproduce.

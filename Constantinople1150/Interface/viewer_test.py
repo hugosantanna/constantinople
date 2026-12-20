@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import tempfile
 
-from catalogue import WORK
+from catalogue import WORK, wire
 
 def main():
     from playwright.sync_api import sync_playwright
@@ -48,6 +48,8 @@ def main():
             check(page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Horizontal overflow on " + name)
 
         page.goto(url)
+        page.evaluate("""() => Object.defineProperty(navigator,'clipboard',{
+            value:{writeText:async text=>{window.copied=text}},configurable:true})""")
         data = json.loads(page.locator("#data").text_content())
         count = len(data["rows"])
         if args.media:
@@ -72,6 +74,20 @@ def main():
         check(page.locator(".tile").count() == 1, "Wrong search result")
         page.click(".tile")
         check(page.locator("#viewer").is_visible(), "Viewer did not open")
+        active = next(r for r in data["rows"] if r["id"] == args.screen)
+        if data.get("sourcebook"):
+            location = args.page.resolve().parent
+            source = location / data["sourcebook"]["folder"] / "source/Constantinople1150/District"
+            names = {p for row in data["rows"] for p in row["sources"]}
+            for name in names:
+                check((source / "Source/Regia" / (name + ".txt")).is_file(), "Missing offline owner " + name)
+            files = page.locator('#owners a:not([href^="https:"])').evaluate_all("els=>els.map(el=>el.getAttribute('href'))")
+            count_files = len(active["sources"]) + (3 if "Guide.cpp" in active["sources"] else 0)
+            check(len(files) == count_files, "Not all owner links appear")
+            for name in files:
+                path = (location / name).resolve(strict=True)
+                check(path.is_relative_to(source) and path.stat().st_size, "Broken local source link " + name)
+            print(f"PASS {len(names)} linked source snapshots and {count_files} active screen links")
         proof("screen")
         page.click("#compare [data-compare=wipe]")
         slider = page.locator("#canvas input")
@@ -87,6 +103,13 @@ def main():
         check(page.locator("#inspector").is_visible(), "Escape did not leave zoom")
         page.click("#vote button[data-vote=issue]")
         page.fill("#memo", "Check wrapping <b>again</b>.")
+        page.click("#copy")
+        handoff = page.evaluate("window.copied")
+        check(args.screen in handoff and "Check wrapping <b>again</b>." in handoff, "Missing handoff context")
+        if active.get("shot") or active.get("stop"):
+            check("python -B atlas.py" in handoff and "--variant regia --lang en" in handoff, "Missing replay command")
+        if "Guide.cpp" in active["sources"]:
+            check("galata_guide.py" in handoff and "Guide.cpp" in handoff, "Missing print owner")
         page.click("#detailLang [data-lang='pt-BR']")
         check(not page.input_value("#memo"), "Note leaked between languages")
         page.click("#detailLang [data-lang='en']")
@@ -107,10 +130,62 @@ def main():
         page.wait_for_selector(".note")
         page.reload()
         page.wait_for_selector(".note")
+        page.click("[data-page=journeys]")
+        page.wait_for_selector(".tour")
+        trips = data["system"]["journeys"]
+        check(page.locator(".tour").count() == len(trips), "Missing journeys")
+        proof("journeys")
+        trip = trips[0]
+        page.click(".tour>button")
+        page.wait_for_selector("#journeyAction:not([hidden])")
+        check(trip["steps"][0]["action"] in page.locator("#journeyAction").inner_text(), "Wrong first step")
+        page.click("#journeyAction button")
+        page.wait_for_function("id=>location.hash.includes('/'+id+'/')", arg=trip["steps"][1]["screen"])
+        page.reload()
+        page.wait_for_selector("#viewer[open]")
+        check(trip["steps"][1]["action"] in page.locator("#journeyAction").inner_text(), "Journey link lost its step")
+        proof("journey")
+        page.keyboard.press("ArrowLeft")
+        check(trip["steps"][0]["action"] in page.locator("#journeyAction").inner_text(), "Journey navigation escaped")
+        page.click("#close")
+        page.wait_for_selector("#journeys:not([hidden])")
         page.click("[data-page=system]")
         page.click("#system [data-style=cobalt]")
         proof("system")
         check(page.locator(".color").count()==14 and page.input_value("#variant")=="cobalt", "Variant controls diverged")
+        page.click("a[href='#palette']")
+        page.wait_for_selector("#workbench h1")
+        check(page.locator("#workbench input[type=color]").count()==14, "Missing palette controls")
+        check(page.input_value("#workbench select")=="cobalt", "Initial study has the wrong base")
+        code = page.get_by_label("Gold hex")
+        code.fill("efcda5")
+        page.get_by_label("Stroke weight percent").fill("117")
+        ident = page.get_by_label("New ID")
+        ident.fill("regia")
+        save = page.get_by_role("button", name="Download JSON").first
+        check(save.is_disabled(), "Workshop would overwrite a baseline")
+        ident.fill("review-test")
+        page.get_by_label("Title", exact=True).fill("Harbour light")
+        proof("palette")
+        with page.expect_download() as pending:
+            save.click()
+        style_file = Path(scratch) / "review-test.json"
+        pending.value.save_as(style_file)
+        candidate = json.loads(style_file.read_text("utf-8"))
+        check(candidate["id"]=="review-test" and candidate["palette"]["Gold"].lower()=="efcda5"
+              and candidate["shape"]["stroke"]==117 and len(wire(candidate))==90, "Invalid native style export")
+        if args.shots:
+            # Keep the generated test data beside the screenshots, never in Variants.
+            (args.shots/"review-test.json").write_bytes(style_file.read_bytes())
+        page.click("[data-page=journeys]")
+        page.wait_for_selector("#journeys:not([hidden])")
+        page.goto(url+"#palette")
+        page.wait_for_selector("#workbench h1")
+        check(ident.input_value()=="review-test","Workshop draft disappeared when changing tabs")
+        ident.fill("test-other")
+        page.set_input_files("#workbench input[type=file]",style_file)
+        page.wait_for_function("()=>document.querySelector('#workbench input[id$=\"-id\"]').value==='review-test'")
+        print("PASS guided navigation, draft retention, style export, reimport and native encoding")
         page.click("[data-page=library]")
         page.wait_for_selector("#library h1")
         check(page.locator("#library .startup").count()==len(data["art"]["launcher"]["entries"]), "Launcher inventory mismatch")
@@ -139,7 +214,7 @@ def main():
         page.keyboard.press("ArrowRight")
         check(page.locator("#detailTitle").inner_text()!=old,"Next shortcut failed")
         page.click("#close")
-        for width,height in [(1280,720),(960,730),(768,1024),(390,844),(360,740)]:
+        for width,height in [(1280,720),(960,730),(768,1024),(390,844),(360,740),(320,640)]:
             page.set_viewport_size({"width":width,"height":height})
             page.goto(url+"#screen/"+args.screen+"/regia/en")
             page.wait_for_selector("#viewer[open]")
@@ -153,8 +228,14 @@ def main():
             proof("grid-"+str(width))
             page.click("[data-page=library]")
             proof("library-"+str(width))
+            page.click("[data-page=journeys]")
+            page.wait_for_selector(".tour")
+            proof("journeys-"+str(width))
+            page.goto(url+"#palette")
+            page.wait_for_selector("#workbench h1")
+            proof("palette-"+str(width))
         check(not logs, "Browser errors")
-        print(f"PASS {count} screens, search, compare, zoom, controls, notes, import/export and six sizes")
+        print(f"PASS {count} screens, search, compare, zoom, controls, notes, import/export and seven sizes")
         browser.close()
 
 if __name__=="__main__":

@@ -11,6 +11,25 @@ Read [DistrictMode.cpp](../District/Source/Regia/DistrictMode.cpp) in two places
 3. The open bakery journal takes priority over the Yard. During arrival, the register replaces the ordinary Yard view. The [Yard draw routine](../District/Source/Regia/Yard.cpp) chooses the collection, combat study, equipment menu or fight display.
 4. The remaining street branch checks inspection and clean-view flags, then the light study, flight indicators and illustrated guide. Street tracking also checks for open guides, trade, reading, flight, hidden signs and arrival fade. Preserve those guards when adding an overlay.
 
+### Trace a menu from the controller to the picture
+
+Use the shot names with `python -B atlas.py plan --shot TestPause` or select a screen ID in [Screens](Screens). A staged shot can set a profile, opponent or starting distance before the first frame. Read its setup when reproducing a picture by hand.
+
+| Start here | Follow the action | Review the result |
+| --- | --- | --- |
+| Esc or Menu from the street | [PauseMenu](../District/Source/Regia/PauseMenu.cpp) handles focus, Back, preview and confirmation. | [PauseDraw](../District/Source/Regia/PauseDraw.cpp) · `TestPause` and `TestWarnings`. Back from a child should restore the parent selection. |
+| Replay the voyage with `-Arrival` | [Arrival](../District/Source/Regia/Arrival.cpp) distinguishes retaining a traveller with K or gamepad Y from accepting a calling. Use a disposable returning profile. | [ArrivalDraw](../District/Source/Regia/ArrivalDraw.cpp) · `TestReturning`. Check the retained equipment and the highlighted calling separately. |
+| B or L3 on the street, then a tab | [YardMenu](../District/Source/Regia/YardMenu.cpp) owns navigation, selection, preview and activation. [YardKit](../District/Source/Regia/YardKit.cpp) supplies items and spells. [YardTrees](../District/Source/Regia/YardTrees.cpp) supplies builds and talents. | [YardMenuDraw](../District/Source/Regia/YardMenuDraw.cpp) · `TestLoadout` and `TestPad`. Check the current and proposed gear before applying either. |
+| F8 from equipment | [YardShowcase](../District/Source/Regia/YardShowcase.cpp) routes rotation and skips unearned reward pieces when browsing normally. `-YardGallery` enables the full list. | [YardCollectionDraw](../District/Source/Regia/YardCollectionDraw.cpp) · `TestCollection` for input, `Collection` for the full sequence. |
+| Training tab, then F or gamepad Y | [YardBattle](../District/Source/Regia/YardBattle.cpp) handles the bout. [YardHunt](../District/Source/Regia/YardHunt.cpp) defines quarry. In Duel, the right-hand Trainer arrows pick the opponent. The build list changes the player. | [YardHUD](../District/Source/Regia/YardHUD.cpp) · `Duel` and `TestHunt`. Check the countdown, status and result with both names visible. |
+| F7 during a bout | [YardStudioControl](../District/Source/Regia/YardStudioControl.cpp) handles the study. F7 again returns to the paused bout. | [YardStudioDraw](../District/Source/Regia/YardStudioDraw.cpp) · `TestBench`. Check both the study and the narrower pause display. |
+| Street conversation, J or Tab | [StreetTalk](../District/Source/Regia/StreetTalk.cpp) handles conversation. [YardJournal](../District/Source/Regia/YardJournal.cpp) owns the bakery note. [ChapterRun](../District/Source/Regia/ChapterRun.cpp) routes the chapter book. | [StreetTalkDraw](../District/Source/Regia/StreetTalkDraw.cpp), [YardJournalDraw](../District/Source/Regia/YardJournalDraw.cpp), [ChapterLedger](../District/Source/Regia/ChapterLedger.cpp) · `TestCampaign` and `TestArchive`. |
+| M or View | [Guide](../District/Source/Regia/Guide.cpp) handles street travel. G or clicking the inset opens the [Galata](../District/Source/Regia/Galata.cpp) survey and keeps the visitor parked. Inside the chapter, [ChapterRun](../District/Source/Regia/ChapterRun.cpp) routes the local map. | [StoryGuide](../District/Source/Regia/StoryGuide.cpp) and [ChapterMap](../District/Source/Regia/ChapterMap.cpp) · `TestInterface` and `TestChapter`. Check street, combat and optional crypt goals independently. |
+
+**Keep key meanings local.** Keys 1–4 select Yard tabs. In the spellbook click a numbered slot or use Left or Right from the spell list, then apply with E or gamepad X. In a fight 1–3 cast spells and 4–6 use draughts. On the street map destination indices 0–10 use 1–9, 0 and B in order. On a clear street B opens the Yard. On the crypt map T or gamepad X changes tracking during steps 3 and 5 while the side quest is unfinished and combat is inactive.
+
+**Scope an alternative design.** Use a separate style ID under [Variants](Variants). Follow [InterfaceStyle](../District/Source/Regia/InterfaceStyle.cpp) into [FPaint](../District/Source/Regia/YardMenuPaint.h) to see which roles a panel reads. Fixed pigments, printed pages and direct Canvas drawing need their own owners. A layout change needs matching hit regions and a rebuilt package. Compare the same state, language and viewport before attributing a difference to a style.
+
 ### Change a printed page
 
 | Edit | Regenerate or inspect |

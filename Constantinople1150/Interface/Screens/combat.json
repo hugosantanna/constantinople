@@ -4,7 +4,7 @@
     "title": "Duel setup",
     "pt": "Configuração do duelo",
     "purpose": "Choose a trainer, difficulty, match length and training ground.",
-    "open": "B → 4 → Duel → trainer arrows → difficulty → rounds → Y",
+    "open": "B → 4 → Duel → trainer arrows → difficulty → rounds → keyboard Y to switch courts",
     "check": "The selected trainer, three difficulty choices and 1, 3 and 5 round buttons fit in both languages.",
     "sources": [
       "YardMenuDraw.cpp",
@@ -208,7 +208,7 @@
     "title": "Parry timing",
     "pt": "Momento de aparar",
     "purpose": "Read the incoming blow and time the start of a guard.",
-    "open": "B → 4 → Duel → Breaker → F → tap X just before contact",
+    "open": "As the Warden, B → 4 → Duel → set Trainer to Breaker with the arrows → F → tap X just before contact",
     "check": "The two timing marks converge under the heavy strike cue while the parry label clears the spell row.",
     "sources": [
       "YardHUD.cpp",
@@ -239,7 +239,7 @@
     "title": "Broken guard",
     "pt": "Guarda rompida",
     "purpose": "Show when a heavy blow overwhelms the player’s guard.",
-    "open": "B → 4 → Duel → Breaker → F → hold X through repeated blows",
+    "open": "As the Warden, B → 4 → Duel → set Trainer to Breaker with the arrows → F → hold X through repeated blows",
     "check": "The broken guard notice clears the quick slots and the depleted stamina bar remains visible.",
     "sources": [
       "YardHUD.cpp",
@@ -271,7 +271,7 @@
     "title": "Bow draw and aim",
     "pt": "Mira e tensão do arco",
     "purpose": "Gauge draw strength while tracking a moving opponent.",
-    "open": "B → 4 → Scout → E → F → hold Z, then release",
+    "open": "B → 4 → Scout → E → 1 → equip Longbow with E → 4 → Duel → set Trainer to Lancer → F → hold Z, then release",
     "check": "The gold draw meter sits above the spells and the tightening sight stays on the opponent’s chest.",
     "sources": [
       "YardHUD.cpp",
@@ -303,7 +303,7 @@
     "title": "Spellcasting and cooldowns",
     "pt": "Conjuração e recarga",
     "purpose": "Time a spell while tracking enemy effects and mana use.",
-    "open": "B → 4 → Sage → E → F → cast 3, 1 and 2 in sequence",
+    "open": "B → 4 → Sage → E → Duel → set Trainer to Duelist → F → cast 3, 1 and 2 in sequence",
     "check": "The spell name fits the casting meter and the cooldown digits stay distinct from the spell costs.",
     "sources": [
       "YardHUD.cpp",

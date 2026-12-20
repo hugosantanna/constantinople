@@ -1,0 +1,560 @@
+[
+  {
+    "id": "first-landing",
+    "title": "From the skiff to the Mese",
+    "purpose": "Choose a calling and find the first lead on the street.",
+    "steps": [
+      {
+        "screen": "arrival-voyage",
+        "action": "Start a new voyage. From the skiff, watch the city come into view beyond the sail."
+      },
+      {
+        "screen": "arrival-clerk",
+        "action": "Let the skiff dock or press Space to skip the crossing. Read the clerk’s question."
+      },
+      {
+        "screen": "arrival-calling",
+        "action": "Press Enter. Browse the six callings with Up and Down, then turn the figure with Left and Right."
+      },
+      {
+        "screen": "arrival-welcome",
+        "action": "Choose the Duelist and press Enter. Read the clerk’s clue about a blue thread."
+      },
+      {
+        "screen": "knot-new-objective",
+        "action": "Press Enter to step ashore. Find the quest seal and the keys for the map and journal."
+      }
+    ]
+  },
+  {
+    "id": "sanctuary",
+    "title": "A closer look at Hagia Sophia",
+    "purpose": "Use the guide to compare the reconstruction with its sources.",
+    "steps": [
+      {
+        "screen": "city-first-steps",
+        "action": "Begin on the Mese before accepting the first quest. Give the street view a moment to settle."
+      },
+      {
+        "screen": "city-help",
+        "action": "Press H and find the guide keys for visiting places and reading historical notes."
+      },
+      {
+        "screen": "city-mosaic-sources",
+        "action": "Press F4 from Help. Look up which mosaics rely on surviving evidence and which are conjectural."
+      },
+      {
+        "screen": "city-quest-map",
+        "action": "Close the guide with Esc and press M. Locate Hagia Sophia at stop 1, above the marked well."
+      },
+      {
+        "screen": "city-plaque-prompt",
+        "action": "Press 1 to visit Hagia Sophia. Look down and left until the E prompt appears over the plaque."
+      },
+      {
+        "screen": "city-hagia-sophia",
+        "action": "Press E to read the plaque. Take a moment to compare the note with the building behind it."
+      },
+      {
+        "screen": "trade-mosaics",
+        "action": "Close the plaque with E. Look up inside the church and press K to hide the conjectural mosaics."
+      },
+      {
+        "screen": "trade-reliquary",
+        "action": "Press K to restore the mosaics. Approach the Holy Table from the front and face the small cross."
+      },
+      {
+        "screen": "trade-true-cross",
+        "action": "Press E and read the note beside the reliquary. Find the line about the shape of the case."
+      }
+    ]
+  },
+  {
+    "id": "well-lane",
+    "title": "A letter by the well",
+    "purpose": "Meet two neighbours and see how the lane changes between daylight and dusk.",
+    "steps": [
+      {
+        "screen": "city-well-minimap",
+        "action": "Before taking the first quest, press M and 0 by day. Find the well on the corner map."
+      },
+      {
+        "screen": "city-neighbour-prompt",
+        "action": "Press V for first person. Turn about 150° left and walk ten metres to Thekla at the brick doorway."
+      },
+      {
+        "screen": "city-letter",
+        "action": "Face Thekla and press E. Read her question about the letter from her son."
+      },
+      {
+        "screen": "city-letter-answer",
+        "action": "Choose reply 2 to read the last line of the letter. Look for the mention of a blue cup."
+      },
+      {
+        "screen": "city-letter-sail",
+        "action": "Choose reply 1 for Thekla’s memory of the sail. Notice how the replies change."
+      },
+      {
+        "screen": "city-bench-reply",
+        "action": "Leave with Esc. Follow the lane east to Loukas on the bench and press E twice for his second reply."
+      },
+      {
+        "screen": "city-evening",
+        "action": "Press L once beside the bench. Watch the neighbours leave as the lamps come on."
+      },
+      {
+        "screen": "city-evening-map",
+        "action": "Open M at dusk. Read the note at the well about finding the witnesses in the morning."
+      },
+      {
+        "screen": "city-morning",
+        "action": "Close the map with M. Press L for late night and L again for morning to see who returns."
+      }
+    ]
+  },
+  {
+    "id": "linen-note",
+    "title": "Follow the blue thread",
+    "purpose": "Trace the linen note from the well to the bakery door.",
+    "steps": [
+      {
+        "screen": "knot-note",
+        "action": "On the Mese after landing, press J before speaking to anyone at the well. Read the linen note."
+      },
+      {
+        "screen": "knot-evidence",
+        "action": "Press Enter to follow the thread. Check the first mark in the journal and the clue below it."
+      },
+      {
+        "screen": "knot-map",
+        "action": "Press J to close the journal, then M. Match the seal beside the well in the list to its map pin."
+      },
+      {
+        "screen": "knot-witness",
+        "action": "Press 0 to travel to the well. Turn left toward Anna, the cloth seller, and press E."
+      },
+      {
+        "screen": "knot-witness-reply",
+        "action": "Select reply 1 to show Anna the thread. Look for the difference between the two knots."
+      },
+      {
+        "screen": "trade-bakery-map",
+        "action": "Choose the first reply to leave for the bakery, then press M. The marker has moved to row 3."
+      },
+      {
+        "screen": "trade-seller",
+        "action": "Press 3. Walk straight through the middle arch, then turn left to face the bread seller."
+      }
+    ]
+  },
+  {
+    "id": "bread-order",
+    "title": "One coin for a loaf",
+    "purpose": "Ask about the grain, buy a loaf and find out how to examine it again.",
+    "steps": [
+      {
+        "screen": "knot-bakery",
+        "action": "After showing Anna the thread, face the seller at the Mese bakery and press E. Check the price."
+      },
+      {
+        "screen": "trade-grain",
+        "action": "Choose reply 2 to ask why the loaves are smaller. The seller still offers a loaf for one coin."
+      },
+      {
+        "screen": "trade-queue",
+        "action": "Choose reply 1 to order a loaf. The queue prompt appears only while another customer is being served."
+      },
+      {
+        "screen": "trade-exchange",
+        "action": "Wait for the seller to turn to you. Esc can still cancel the purchase before the handoff."
+      },
+      {
+        "screen": "trade-loaf",
+        "action": "Let the seller hand you the loaf. Move the mouse to turn it over and inspect the underside."
+      },
+      {
+        "screen": "trade-stowed",
+        "action": "Press E to stow the loaf and step clear of the counter. The separate bakery test shows the I reminder."
+      },
+      {
+        "screen": "trade-reopen",
+        "action": "Walk back to the seller and press E. The first reply now offers to inspect your own loaf for free."
+      },
+      {
+        "screen": "knot-training",
+        "action": "Choose reply 1 to bring the loaf back out, then press F to eat. Read the new task about Leon."
+      }
+    ]
+  },
+  {
+    "id": "leons-trial",
+    "title": "Five blows and a verdict",
+    "purpose": "Earn Leon’s testimony in the drill and decide what to tell the captain.",
+    "steps": [
+      {
+        "screen": "combat-drill-setup",
+        "action": "After buying the loaf, press B and 4 on the street. Choose Drill and read Leon’s condition."
+      },
+      {
+        "screen": "combat-drill",
+        "action": "Press F to start. Tap X just before each blow or dodge with Space. Watch the count climb to five."
+      },
+      {
+        "screen": "combat-drill-result",
+        "action": "Finish the fifth defence. Read what Leon tells you beside the drill results."
+      },
+      {
+        "screen": "knot-return",
+        "action": "Press B to leave the yard. Find the question mark pointing you back to the well."
+      },
+      {
+        "screen": "knot-return-marker",
+        "action": "Press M and 0, then approach the witness under the question mark. Check the name before speaking."
+      },
+      {
+        "screen": "knot-seal-witness",
+        "action": "Press E and choose reply 1 to show Leon’s seal. Read the witness’s account of the missing bread."
+      },
+      {
+        "screen": "knot-verdict",
+        "action": "Leave the conversation with Esc and open J. Read the consequences beside both seals."
+      },
+      {
+        "screen": "knot-confirm",
+        "action": "Use Left or Right to choose a verdict and press Enter once. Review it before making it final."
+      },
+      {
+        "screen": "knot-outcome",
+        "action": "When you are ready, press Enter again to commit the verdict. Find the reward on the journal cover."
+      },
+      {
+        "screen": "campaign-unlocked",
+        "action": "Close the journal with J. Watch for the new destination and the prompt to open the campaign."
+      }
+    ]
+  },
+  {
+    "id": "valley-bells",
+    "title": "Up the valley at dusk",
+    "purpose": "Find Saint Thekla’s, watch the doors close and prepare for the first defence.",
+    "steps": [
+      {
+        "screen": "campaign-chapter",
+        "action": "After the bakery verdict, press Tab on the street and select Chapter I. Read the destination."
+      },
+      {
+        "screen": "valley-approach",
+        "action": "Press Enter to travel. At the start of the lane, look for the marker above the church."
+      },
+      {
+        "screen": "valley-map",
+        "action": "Open M before moving. Trace the road from your arrow to the entrance of Saint Thekla’s."
+      },
+      {
+        "screen": "valley-night",
+        "action": "Close M. In daylight, press T to wait for dusk. Walk with W and watch the houses on both sides."
+      },
+      {
+        "screen": "valley-gate",
+        "action": "Continue up the lane until the door offers E. Stop close enough to read the prompt."
+      },
+      {
+        "screen": "chapter-conversation",
+        "action": "Press E at the gate. Read the boy’s account of the grain before answering him."
+      },
+      {
+        "screen": "combat-chapter-ready",
+        "action": "Press Enter through the boy’s two lines. Watch the countdown before the first attendant rises."
+      },
+      {
+        "screen": "nave-map",
+        "action": "Press M during the defence to locate yourself inside the nave. Close M when ready to fight."
+      }
+    ]
+  },
+  {
+    "id": "names-below",
+    "title": "The three names beneath the church",
+    "purpose": "Follow the optional blue trail, then return to the seal and finish the chapter.",
+    "steps": [
+      {
+        "screen": "crypt-main-map",
+        "action": "Win the nave defence. Advance the dialogue with Enter and open M in the crypt to find the gold seal."
+      },
+      {
+        "screen": "crypt-side-map",
+        "action": "With the crypt map open, press T to track the names. Find the blue route to Zoe’s shroud."
+      },
+      {
+        "screen": "crypt-side-tracker",
+        "action": "Close M and compare the blue bearing with the route you just saw. Start toward the first shroud."
+      },
+      {
+        "screen": "crypt-name-restored",
+        "action": "Press E at Zoe’s shroud. Look for her name and the next bearing beside the count."
+      },
+      {
+        "screen": "crypt-main-tracker",
+        "action": "Follow the marker to the other two shrouds. Press E at each and watch the gold seal return."
+      },
+      {
+        "screen": "combat-chapter-encounter",
+        "action": "At the broken seal press E, then Enter. Fight between the graves with Z and C and count the fallen."
+      },
+      {
+        "screen": "combat-chapter-keeper",
+        "action": "Defeat all five attendants, approach the bell and press E, then Enter. Watch for the silence warning."
+      },
+      {
+        "screen": "chapter-token",
+        "action": "Defeat the bell keeper. Use Left and Right to compare the consequences of each use of the token."
+      },
+      {
+        "screen": "chapter-epilogue",
+        "action": "Press Enter to confirm your choice. Read what happened to the queue and who paid your fare."
+      },
+      {
+        "screen": "campaign-complete",
+        "action": "Press Enter to return to the street. Open Tab and select Chapter I to see how your decision is recorded."
+      },
+      {
+        "screen": "campaign-names-complete",
+        "action": "Select the optional quest below Chapter I. Check that the record includes all three names."
+      }
+    ]
+  },
+  {
+    "id": "galata-harbour",
+    "title": "How the harbour closed",
+    "purpose": "Compare two skylines and operate the reconstructed chain across the Golden Horn.",
+    "steps": [
+      {
+        "screen": "trade-map",
+        "action": "Press M on the street. Find the Galata card beside the map. The example has no active quest marker."
+      },
+      {
+        "screen": "trade-golden-horn",
+        "action": "Press G while the map is open. Look for the fort at the water’s edge and the tower above it."
+      },
+      {
+        "screen": "trade-byzantine-shore",
+        "action": "Press T to hide the later tower. Compare the hillside from the same position across the water."
+      },
+      {
+        "screen": "trade-kastellion",
+        "action": "Press Right once to see the Kastellion. Read how the fort anchored one end of the chain."
+      },
+      {
+        "screen": "trade-windlass",
+        "action": "Press Right again for the windlass. Find the chain control above the row of viewing keys."
+      },
+      {
+        "screen": "trade-chain-motion",
+        "action": "Press C to lift the chain. Follow the gold bar as the links rise out of the water."
+      },
+      {
+        "screen": "trade-chain-closed",
+        "action": "Wait for the lift to finish. Press Right twice for the wide view of the closed passage."
+      },
+      {
+        "screen": "trade-tower",
+        "action": "Go Left to the hill and press T to restore the tower. Read the dates, then press Esc to resume the walk."
+      }
+    ]
+  },
+  {
+    "id": "mangana-quay",
+    "title": "A working day at Mangana",
+    "purpose": "Carry goods on the Mese, then visit the quay and see the coast from the air.",
+    "steps": [
+      {
+        "screen": "trade-pottery",
+        "action": "Find the grocer’s stall on the Mese. Move close to the table and centre the bright dot on the jug."
+      },
+      {
+        "screen": "trade-carry",
+        "action": "Press E to lift the jug. Turn away from the table and press E again to set it down in a clear spot."
+      },
+      {
+        "screen": "trade-push",
+        "action": "Press M, then B to visit Mangana. Face the sack by the fruit stall and press E to push it."
+      },
+      {
+        "screen": "trade-quay",
+        "action": "Find the bucket by the water. Press E to lift it, then click toward open water to see it float."
+      },
+      {
+        "screen": "trade-view-save",
+        "action": "On a test profile press F5 at the pier. The example saves a view inside the house by the well."
+      },
+      {
+        "screen": "trade-flight",
+        "action": "Press G on the street. Rise with Space and use WASD along the quay. The flight example starts elsewhere."
+      },
+      {
+        "screen": "trade-photo",
+        "action": "Frame the pier from above. Press F12 and look for the message naming the folder with the photograph."
+      },
+      {
+        "screen": "trade-view-return",
+        "action": "Press G to return, walk away and use F9. Your view returns to the pier. The example restores the house."
+      }
+    ]
+  },
+  {
+    "id": "camera-controls",
+    "title": "Set up the camera for a walk",
+    "purpose": "Use a spare profile to try the mouse controls, street display settings and light study.",
+    "steps": [
+      {
+        "screen": "pause-street",
+        "action": "On a test profile, close any street panels and press Esc. Find Resume and the controls below it."
+      },
+      {
+        "screen": "pause-controls",
+        "action": "Press Down and Enter. Try Right to raise sensitivity, then Down and Right to invert the vertical axis."
+      },
+      {
+        "screen": "pause-key-guide",
+        "action": "Press Esc to go back to Controls on the pause menu. Go down one row and press Enter for the key guide."
+      },
+      {
+        "screen": "city-settings",
+        "action": "Press Esc twice to resume. Open O and press Down once to find the look speed setting."
+      },
+      {
+        "screen": "trade-settings-reset",
+        "action": "Press R to restore the test profile’s default settings. Look for the confirmation below the controls."
+      },
+      {
+        "screen": "trade-light-sun",
+        "action": "Close O and press F3. Read the Sun controls beside the live street view."
+      },
+      {
+        "screen": "trade-light-camera",
+        "action": "Tap Tab three times for Camera. Try the arrow keys on arm length and shoulder offset."
+      },
+      {
+        "screen": "trade-light-before",
+        "action": "Press A to keep this view, then G for late sun. Use Space to compare the new light with the reference."
+      },
+      {
+        "screen": "trade-light-save",
+        "action": "Return to live B with Space. Pick a spare slot with 1, 2 or 3, press K, change a slider and reload with J."
+      }
+    ]
+  },
+  {
+    "id": "wardens-purse",
+    "title": "What can the Warden afford?",
+    "purpose": "Try a coat, review its resale price and check the cost of changing weapons.",
+    "steps": [
+      {
+        "screen": "inventory",
+        "action": "Use a fresh Warden with 160 coins. Press B, then 1, and find the mail shirt and kite shield."
+      },
+      {
+        "screen": "inventory-merchant",
+        "action": "Open Merchant and select the lamellar coat. Compare its protection and price with the mail shirt."
+      },
+      {
+        "screen": "inventory-purchased",
+        "action": "Press E to spend 108 coins. Find the coat under Owned and check the 52 coins left in the purse."
+      },
+      {
+        "screen": "inventory-sale",
+        "action": "Leave the coat unequipped. Click Sell once to see the offer of 64 coins and the confirmation."
+      },
+      {
+        "screen": "inventory-poor",
+        "action": "Press Esc to keep the coat. Return to Merchant and select the ridge helm to see why Buy is dim."
+      },
+      {
+        "screen": "weapon-comparison",
+        "action": "Return to Owned and select the leaf spear. Compare its reach with the sword and look at the shield slot."
+      },
+      {
+        "screen": "shield-blocked",
+        "action": "Equip the spear with E. Select a shield under Off hand and read the one-handed weapon requirement."
+      }
+    ]
+  },
+  {
+    "id": "armour-gallery",
+    "title": "A tour of the armoury",
+    "purpose": "Examine a weapon, its accessories and protective gear without changing the outfit.",
+    "steps": [
+      {
+        "screen": "gallery-weapons",
+        "action": "On foot press B, then 1. Select the double-edged sword and press F8 to see it on its own."
+      },
+      {
+        "screen": "gallery-ammunition",
+        "action": "Press Left once from the sword. The list wraps to the bolt case. Check which weapon uses it."
+      },
+      {
+        "screen": "gallery-rotation",
+        "action": "Press Right twice to reach the bearded axe. Tap Space to rotate it and use the wheel to zoom in."
+      },
+      {
+        "screen": "gallery-shields",
+        "action": "Close with Esc, select Off hand and the kite shield, then press F8. The next views are staged close-ups."
+      },
+      {
+        "screen": "gallery-armour",
+        "action": "Press Esc, choose Chest and select the mail shirt. Open F8 again to compare its weight with padded linen."
+      },
+      {
+        "screen": "gallery-seals",
+        "action": "Return with Esc. Under Neck select the tide seal and press F8 to examine its design up close."
+      }
+    ]
+  },
+  {
+    "id": "wardens-duel",
+    "title": "Prepare for a duel",
+    "purpose": "Set a spell, learn a talent and practise the timing of a counterattack.",
+    "steps": [
+      {
+        "screen": "spellbook",
+        "action": "Start as a Warden. Press B and 2, choose Thunderhead and click the second spell slot to compare it with Spark."
+      },
+      {
+        "screen": "spell-assigned",
+        "action": "Press E to assign Thunderhead. Check that the second slot on the battle ribbon shows the new spell."
+      },
+      {
+        "screen": "talent-prerequisite",
+        "action": "Press 3 and select True flight. Follow the locked path back to its prerequisite."
+      },
+      {
+        "screen": "talent-unlocked",
+        "action": "Select Light step and press E. Return to True flight and check that you have one point left."
+      },
+      {
+        "screen": "talent-refund",
+        "action": "Press E to learn True flight. Look for the option to refund that last point while the talent is selected."
+      },
+      {
+        "screen": "combat-training",
+        "action": "Press 4 and choose Duel. Select the Breaker as trainer and set one round. The examples use separate bouts."
+      },
+      {
+        "screen": "combat-duel-ready",
+        "action": "Press F and watch the opening countdown. Use the time to find both fighters’ health bars."
+      },
+      {
+        "screen": "combat-parry-window",
+        "action": "Move into range with W. As the Breaker swings, tap X just before the timing marks meet."
+      },
+      {
+        "screen": "combat-counter",
+        "action": "When the green counter cue appears, press C to strike while your opponent is off balance."
+      },
+      {
+        "screen": "combat-victory",
+        "action": "Win the duel to review your hit rate and reward. The example shows the Breaker beating a Scout."
+      }
+    ]
+  }
+]
