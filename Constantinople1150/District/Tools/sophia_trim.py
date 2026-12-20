@@ -5,12 +5,14 @@ and roof cameras in cd7d111. These are district coordinates, in metres.
 The signed axis is the direction towards the viewer. Test all matching
 faces, including those behind the first one hit by a visibility ray.
 """
-from collections import defaultdict
+from collections import Counter,defaultdict
 
 import numpy as np
+import shapely
 
 import joins
 import sight
+import vaultlights
 
 
 SAMPLES={
@@ -203,6 +205,79 @@ def depth_pairs(vertices,faces,slots,points,normal):
             if min(u,v,1.-u-v)>=-1.e-5 and abs(d)<=.055:
                 layers[int(slot[i]==slots[1])].append(d)
         yield layers
+
+
+def conch_bearings(world,lights,folder=sight.DATA):
+    """Check the two faces and full silhouette of the 35 curved grilles."""
+    stone=[]
+    for row in world['actors']:
+        name=row[0]
+        if joins.source_mesh(name) not in ('Axial0','Axial180','Sanctuary'):continue
+        v,f=sight.read_mesh(name,folder)
+        slot=np.array(world['meshes'][name]['materials'])[f[:,3]]
+        use=np.isin(slot,('Proconnesian','MarbleCut'))
+        tri=joins.posed(row,v['pos'][f[use,:3]].astype(float))
+        stone.append((tri,slot[use]))
+    assert stone,'Missing conch frames'
+    faces,slots=map(np.concatenate,zip(*stone))
+    errors=[]
+    total=Counter()
+    for base,d,u,width,height in lights:
+        kind='Axial' if base[2]>30. else 'Apse' if base[0]>38. else 'Corner'
+        _,_,_,depth,_,cols=vaultlights.FORM[kind]
+        r=width*.5
+        h=height-r
+        # Work in grille coordinates. The single-sided glass is 4 mm
+        # outside the front of the frame, parallel to both broad faces.
+        near=(np.abs(faces[:,0,2]-(base[2]+.5*height))<.5*height+.10)
+        local=(faces[near]-base)@np.array([u,[0.,0.,1.],-d]).T
+        low,high=local.min(1),local.max(1)
+        keep=((low>[-r-.020,-.01,-.006])&(high<[r+.020,height+.020,depth+.025])).all(1)
+        tri=local[keep]
+        marble=slots[near][keep]=='MarbleCut'
+        polys=shapely.polygons(tri[:,:,:2])
+        # Compare broad faces throughout the frame. A first-hit
+        # ray from the nave or roof can miss a coplanar second surface.
+        flat=np.ptp(tri[:,:,2],axis=1)<.000035
+        cut=np.flatnonzero(flat&marble)
+        frame=np.flatnonzero(flat&~marble)
+        assert len(cut) and len(frame),('Lost grille facing',base)
+        i,j=shapely.STRtree(polys[frame]).query(polys[cut])
+        a,b=cut[i],frame[j]
+        depths=tri[:,:,2].mean(1)
+        gap=np.abs(depths[a]-depths[b])
+        area=shapely.area(shapely.intersection(polys[a],polys[b]))
+        # Use a millimetre of depth clearance wherever the two types of
+        # marble cover more than 0.05 square millimetres of the same area.
+        bad=(gap<.001)&(area>.05e-6)
+        total['screens']+=1
+        if bad.any():
+            tie=round(float(gap[bad].min()*1000),3)
+            errors.append(('depth tie',base.round(3).tolist(),tie,int(bad.sum())))
+        # Require continuous bearing across each joint, staying 1 mm
+        # inside each 48 mm bar. Project all the bevels onto the same
+        # plane to find tips that only touch at the centre of the bar.
+        solid=shapely.union_all(polys[shapely.area(polys)>1.e-10],grid_size=.000005)
+        inner=r-.071
+
+        def bearing(label,x0,z0,x1,z1):
+            patch=shapely.box(x0,z0,x1,z1)
+            gap=shapely.area(shapely.difference(patch,solid,grid_size=.000005))
+            total[label]+=1
+            if gap>.05e-6:errors.append((label,base.round(3).tolist(),round(x0,3),round(gap*1.e6,3)))
+
+        for sign in (-1,1):
+            bearing('foot',sign*(r-.075),.001,sign*(r-.0008),.087)
+            bearing('spring',sign*(r-.067),h-.012,sign*(r-.003),h+.012)
+            for rise in (inner/3,inner*2/3):
+                x=sign*np.sqrt(inner**2-rise**2)
+                bearing('crossbar',x-.028,h+rise-.023,x+.028,h+rise+.023)
+        for x in np.linspace(-inner,inner,cols+1)[1:-1]:
+            z=h+np.sqrt(inner**2-x*x)
+            bearing('post',x-.023,z-.004,x+.023,z+.038)
+    assert total==Counter(screens=35,foot=70,spring=70,crossbar=140,post=115),total
+    assert not errors,('Conch frame contacts',Counter(e[0] for e in errors),errors[:4])
+    print('35 conch grilles checked on both faces and at 395 bearings.')
 
 
 def check(world,folder=sight.DATA):
