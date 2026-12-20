@@ -54,7 +54,7 @@ def curtain(p, w, h, index):
             sheet(p, mat, pts if sign > 0 else pts[::-1], .39)
 
 
-def bench(p, q, body, x, width, height, depth=.69, at=.374):
+def bench(p, q, body, x, width, height, depth=.69, at=.374, *, trestle=False):
     """A raised plank work surface with mortised rails and nail heads."""
     a, b = p.sub(x, at), q.sub(x, at)
     for i in range(3):
@@ -68,8 +68,9 @@ def bench(p, q, body, x, width, height, depth=.69, at=.374):
             b.rod('Iron', (leg, y, height-.012), (leg, y, height+.003), .013, n=7)
         a.box(WOOD, leg, 0, height-.149, .11, depth-.094, .093, c=.73, grain=2)
         if height > .69:
-            b.beam(WOOD, (leg, depth*.5-.086, .261),
-                   (leg-s*.408, depth*.5-.086, height-.156), .068, .074, c=.72)
+            brace = depth*.5-(.224 if trestle else .086)
+            b.beam(WOOD, (leg, brace, .172 if trestle else .261),
+                   (leg-s*.408, brace, height-.156), .068, .074, c=.72)
             b.box(WOOD, leg, 0, .141, .089, depth-.044, .068, c=.65, grain=2)
     for s in (-1, 1):
         y = s*(depth*.5-.051)
@@ -77,7 +78,19 @@ def bench(p, q, body, x, width, height, depth=.69, at=.374):
         for j in (-1, 1):
             b.rod('Pine', (j*(width*.5-.136), y, height-.112),
                   (j*(width*.5-.136), y+s*.036, height-.112), .014, n=7)
-    body.box('Collision', x, at, -.02, width-.041, depth-.018, height+.02)
+    if trestle:
+        # Recess the stretcher to make room for the worker's knees.
+        # Match the legs, rails and top separately on a walk-up table.
+        body.box('Collision',x,at,height-.156,width,depth,.156)
+        for side in (-1,1):
+            leg=x+side*(width*.5-.137)
+            for end in (-1,1):
+                body.box('Collision',leg,at+end*(depth*.5-.086),-.02,.094,.092,height-.049)
+            body.box('Collision',leg,at,.141,.089,depth-.044,.068)
+            body.beam('Collision',(leg,at+depth*.5-.224,.172),
+                      (leg-side*.408,at+depth*.5-.224,height-.156),.068,.074)
+    else:
+        body.box('Collision', x, at, -.02, width-.041, depth-.018, height+.02)
 
 
 def vessel(p, clay='Ware_Clay', handles=1):

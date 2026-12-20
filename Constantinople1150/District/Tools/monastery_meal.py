@@ -88,7 +88,12 @@ def lectern(p,r,q):
                          (.774,.101),(.824,.152),(.867,.143),(.874,.187),(.919,.182)],16)
     a.box(WOOD,0.,0.,.972,.888,.49,.073,.009,.889,grain=1)
     at(b,'Manuscript',.0,-.002,1.046,0.,1.137,limit=46.)
-    d.box('Collision',0.,0.,0.,.793,.51,1.298)
+    d.box('Collision',0.,0.,0.,.771,.603,.085)
+    d.drum('Collision',0.,0.,.085,.195,.157,n=16)
+    d.drum('Collision',0.,0.,.234,.11,.609,n=16)
+    d.drum('Collision',0.,0.,.84,.185,.139,n=16)
+    d.box('Collision',0.,0.,.969,.888,.49,.079)
+    d.box('Collision',0.,0.,1.042,.568,.411,.227)
     # Plain arms in the plaster behind the reader.
     f=p.sub(-4.037,-.348,0.,-90)
     f.box(TIMBER,0.,.057,1.886,.127,.11,1.751,.014,.816,grain=3)
@@ -189,7 +194,7 @@ def pantry(p,r,q):
         at(b,'ReedBasket',x,.291,2.201,18.,.89,limit=41.)
     at(b,'Ware_CookingPot',-.328,.296,2.196,45.,1.38,limit=41.)
     f,g,t=(v.sub(-6.668,-2.599) for v in (p,r,q))
-    bench(f,g,t,0.,2.796,.855,.829,0.)
+    bench(f,g,t,0.,2.796,.855,.829,0.,trestle=True)
     mortar=r.sub(*MORTAR,.856)
     mortar.lathe('TideLimestone',0.,0.,0.,[(0.,.112),(.017,.137),(.031,.127),
                   (.056,.114),(.128,.166),(.159,.183),(.17,.17),(.162,.146),
