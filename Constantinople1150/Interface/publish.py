@@ -141,8 +141,8 @@ def build(args, system, rows, variants):
             "format": "WebP preview" if encoder else "Original PNG"}
     template = HERE / "Viewer"
     html = (template / "index.html").read_text("utf-8")
-    css = "\n".join((template / file).read_text("utf-8") for file in ("review.css", "palette.css"))
-    js = "\n".join((template / file).read_text("utf-8") for file in ("palette.js", "review.js"))
+    css = "\n".join((template / file).read_text("utf-8") for file in ("review.css", "palette.css", "region.css"))
+    js = "\n".join((template / file).read_text("utf-8") for file in ("palette.js", "region.js", "review.js"))
     html = (html.replace("/* REVIEW_CSS */", css)
             .replace("/* REVIEW_JS */", js)
             .replace("<!-- REVIEW_DATA -->", embed(data)))

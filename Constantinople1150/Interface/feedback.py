@@ -91,6 +91,18 @@ def catalogue(root):
     return result
 
 
+def region(note, error):
+    """Keep source-relative rectangles with their individual PNG observations."""
+    if "region" not in note:
+        return ()
+    box = note["region"]
+    require(matches(PNG, note["image"]) and isinstance(box, dict) and set(box) == set("xywh"), error)
+    require(all(type(v) in (int, float) and 0 <= v <= 1 for v in box.values()), error)
+    x, y, w, h = (box[k] for k in "xywh")
+    require(x < x + w <= 1 and y < y + h <= 1, error)
+    return x, y, w, h
+
+
 def reports(exports):
     for number, data in enumerate(exports, 1):
         label = f"notes input {number}"
@@ -112,7 +124,7 @@ def reports(exports):
             except ValueError as exc:
                 raise Invalid(error) from exc
             yield ((n["id"], n["variant"], n["lang"], n.get("angle", 0), n["image"], n.get("commit")),
-                   (n["when"], n["vote"], n["note"]))
+                   (n["when"], n["vote"], n["note"], region(n, error)))
 
 
 def classify(key, rows, variants, local):
@@ -174,8 +186,13 @@ def consolidate(review, exports, local):
     for key, entries in groups.items():
         item = classify(key, rows, variants, local)
         item["conflict"] = key[:-1] in conflicts
-        item["reports"] = [dict(when=when, vote=vote, note=clean(note)) for when, vote, note in sorted(entries)]
-        decisions = {vote for _, vote, _ in entries}
+        item["reports"] = []
+        for when, vote, note, box in sorted(entries):
+            report = dict(when=when, vote=vote, note=clean(note))
+            if box:
+                report["region"] = dict(zip("xywh", box))
+            item["reports"].append(report)
+        decisions = {entry[1] for entry in entries}
         pending = {"unknown": "identify", "stale": "recheck",
                    "missing": "playtest" if "manual" in item["reasons"] else "capture"}
         item["action"] = pending.get(item["status"]) or (
@@ -206,6 +223,8 @@ def show(data):
             print(" ", ", ".join(x["sources"]), "·", x["open"], "·", x["check"])
         for n in x["reports"]:
             print(" ", n["vote"] or "note", n["when"], json.dumps(n["note"], ensure_ascii=False))
+            if "region" in n:
+                print("  Area in image fractions from top left", *(f"{k}={v}" for k, v in n["region"].items()))
 
 
 def main(argv=None, *, root=Path(__file__).resolve().parent):
