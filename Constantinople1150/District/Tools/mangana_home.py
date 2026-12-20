@@ -90,8 +90,7 @@ def shell(p,q):
             for x in (-3.72,-1.23,1.063,3.68):
                 p.box('Cedar',x,3.228,.01,.163,.128,3.09,.011,c=.79,grain=3)
                 p.box('Limestone',x,3.242,-.096,.251,.237,.481,.014,c=.79)
-    hipped_roof(p,9.44,6.44,EAVES,.493,.412,detail=2)
-    q.slab('Collision',0,0,EAVES+.132,10.4,7.37,.164)
+    hipped_roof(p,9.44,6.44,EAVES,.493,.412,detail=2,proxy=q)
     for j in range(8):
         p.box('Wood',-4.13+1.18*j,0.,EAVES-.211,.159,6.148,.201,.01,c=.78,grain=2)
     from hinged_doors import bakehouse

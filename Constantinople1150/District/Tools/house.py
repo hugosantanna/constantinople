@@ -222,7 +222,7 @@ def commodity(p,kind,x,y,side=1):
         for i in range(2):p.instance('PlankBox',x+(i-.5)*.82,y,.006,i*9,1.,limit=65)
         p.instance('OpenCrate',x-.357,y,.49,-6,.8,limit=51)
 
-def hipped_roof(p,w,d,h,over=.45,pitch=.414,end=.46,tiles='Tiles',detail=0):
+def hipped_roof(p,w,d,h,over=.45,pitch=.414,end=.46,tiles='Tiles',detail=0,proxy=None):
     width=w+over*2;depth=d+over*2
     q=p.sub(0,0,h)
     top=pitch*min(depth,width)*.5;hi=.14+top
@@ -231,6 +231,11 @@ def hipped_roof(p,w,d,h,over=.45,pitch=.414,end=.46,tiles='Tiles',detail=0):
     # visible timber ends keep the underside from reading as a paper sheet.
     eaves=[(-width*.5,-depth*.5,.14),(width*.5,-depth*.5,.14),(width*.5,depth*.5,.14),(-width*.5,depth*.5,.14)]
     ridge=[(-r,0,hi),(r,0,hi)]
+    # The underside carries the ceiling. Each pitch below is copied from
+    # the very same vertices so a walker can follow the roof to the ridge.
+    if proxy is not None:
+        body=proxy.sub(0,0,h)
+        body.box('Collision',0,0,-.03,width,depth,.17)
     q.box('Wood',0,0,-.03,width-.04,depth-.03,.167,.009,c=.69,grain=1)
     for k in range(4):
         a,b=eaves[k],eaves[(k+1)%4]
@@ -239,6 +244,8 @@ def hipped_roof(p,w,d,h,over=.45,pitch=.414,end=.46,tiles='Tiles',detail=0):
         basis=unit(minus(b,a));rise=unit(cross(unit(cross(minus(b,a),minus(points[2],b))),basis))
         uv=[(dot(minus(v,a),basis)/2.78,-dot(minus(v,a),rise)/2.78) for v in points]
         q.face(tiles,points,.97,uv)
+        if proxy is not None:
+            body.face('Collision',points)
         q.rod('RoofClay',a,ridge[0 if k in (0,3) else 1],.115,c=.84,n=11)
         q.beam('Cedar',plus(a,(0,0,-.105)),plus(b,(0,0,-.105)),.093,.174,c=.83)
         if detail and (k==2 or detail>=2):

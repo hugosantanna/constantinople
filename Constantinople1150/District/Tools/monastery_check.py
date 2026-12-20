@@ -84,6 +84,8 @@ def public_walks(world):
     from monastery_church import WALK
     from monastery_vine import PICK,AISLE
     from monastery_wine import PICK_UP,PROCESS
+    from monastery_wing import WALK as SOUTH_WALK, ENTRY, GHOST
+    from monastery_garden import PILGRIM,PARK,GARDEN_WALK
     from monastery_lane import LANE,sections
     from monastery_press import JACK,AXLE,FOLLOWER,OUTLET,JUG,LIFT,PITCH
     from monastery_site import PRESS
@@ -98,11 +100,63 @@ def public_walks(world):
     assert 3.3<(AXLE[0]-JACK[0])*travel/PITCH<3.4
     assert .34<OUTLET[2]-JUG[2]-.233<.36
     return dict(Font=COURT_WALK,Church=WALK,Vines=AISLE,Press=PROCESS,Cellar=PICK_UP,
-                Grapes=[p[:3] for p in PICK],
+                Grapes=[p[:3] for p in PICK],Garden=GARDEN_WALK,
+                SouthRange=SOUTH_WALK,Entrance=ENTRY,EndBay=GHOST,
+                Pilgrim=[p[:3] for p in PILGRIM],Orchard=[p[:3] for p in PARK],
                 Ramp=[tuple((a+b)*.5 for a,b in zip(u,v)) for u,v in sections()]+
                      [(-113.125,112.12,0.),(-102.,112.12,0.)]+[(x,y,0.) for _,x,y in LANE],
                 Treading=[(-50.01,54.95,0.),(-48.196,54.95,.866),(-46.34,54.95,.866)])
 
+
+def wing_windows(view):
+    """Each grille has five bars. Confirm the four gaps pass through the jambs."""
+    origins=[]
+    rays=[]
+    for parent,centres,width in (
+        (ORIGIN.sub(-18.112,31.55,0.,90.),(-8.6,-4.1,.7,5.94,9.16),1.12),
+        (ORIGIN.sub(-13.889,31.55,0.,90.),(-8.6,-4.1),1.12),
+        (ORIGIN.sub(0.,43.705),(-11.52,-7.12,-2.72,1.68,6.08,10.48),1.396),
+        (ORIGIN.sub(13.194,39.46,0.,90.),(-2.47,1.86),1.587)):
+        for centre in centres:
+            for dx in (-.276,-.092,.092,.276):
+                for sign in (-1,1):
+                    origins.append(parent.pt(centre+dx*width,-.484*sign,1.927))
+                    rays.append((-parent.s*sign,parent.c*sign,0.))
+    distances,ids=view.cast(np.asarray(origins),np.asarray(rays))
+    if distances.min()<.968:
+        j=distances.argmin()
+        raise ValueError(('blocked grille',origins[j],distances[j],view.names[ids[j]]))
+    return len(origins)
+
+def roofs(view,visual):
+    """Sample the four hip faces at the eaves, over the walk and at the ridge."""
+    from mangana_home import site,EAVES,FLOOR
+    from home_shop import FLUE_TOP,HEARTH
+    from monastery_site import PRESS
+    surfaces=[
+        (site().sub(z=FLOOR),9.44,6.44,EAVES,.493,.412),
+        (ORIGIN.sub(*PRESS),22.763,9.01,4.652,.398,.376),
+        *((ORIGIN.sub(-31.95,side*11.31),24.99,4.21,5.046,.498,.408) for side in (-1,1))]
+    count=0
+    for frame,w,d,h,over,pitch in surfaces:
+        w,d=w*.5+over,d*.5+over
+        r=max(.16,w-.92*min(w,d))
+        x,y=np.mgrid[-w+.2:w-.2:29j,-d+.2:d-.2:17j]
+        roof=h+.14+pitch*d*np.minimum((w-np.abs(x))/(w-r),1-np.abs(y)/d)
+        if not count:
+            # The oven passes through one pitch. Test the top of its cap.
+            chimney=(abs(x+3.588)<.535*HEARTH[4])&(abs(y-.497)<.5595*HEARTH[4])
+            assert chimney.any() and FLUE_TOP-np.max(roof[chimney])>.49
+            roof=np.where(chimney,FLUE_TOP,roof)
+        points=np.stack(frame.pt(x,y,roof),axis=-1)
+        drop,hit=view.cast(points+[0.,0.,.39],[0.,0.,-1.])
+        # Ridge caps project above the pitched surface only in the visible mesh.
+        err=np.abs(drop-.39)
+        j=np.unravel_index(np.argmax(err),err.shape)
+        if err[j]>(.16 if visual else .007):
+            raise ValueError(('roof',points[j],err[j],view.names[hit[j]]))
+        count+=int(drop.size)
+    return count
 
 def audit(folder):
     world=json.loads((folder/'world.json').read_bytes())
@@ -116,6 +170,8 @@ def audit(folder):
         probe=Probe(visual=visual,manifest=world,folder=folder,bounds=(bounds.min(axis=0),bounds.max(axis=0)))
         kind='visible' if visual else 'walkable'
         report[kind]={k:walk(probe,k,line,visual) for k,line in routes.items()}
+        if 'monastery' in world:report[kind+'HipRays']=roofs(probe,visual)
+        if visual and 'monastery' in world:report['wingLights']=wing_windows(probe)
         if visual:report['vaultRays']=vaults(probe)
     print(json.dumps(report,ensure_ascii=False))
     sw.emit(folder.parent/'FoundationCheck.json',report)

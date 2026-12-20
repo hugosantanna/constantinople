@@ -119,7 +119,7 @@ def splitwood(f,x,y,z,length,r,theta=0.,black=False):
             angle=p.rng.uniform(0.,pi)
             y=.926*r*cos(angle);z=.939*r*sin(angle)
             p.rod('HotCinder' if j%4 else 'Flame',(x,y,z),(x+.057,y-.007,z+.004),p.rng.uniform(.0017,.0064),c=p.rng.uniform(.701,1.),n=5,end=.508)
-def bread_oven(a,b):
+def bread_oven(a,b,neck=0.):
     x0,y0,h=OVEN
     f=a.sub(x0,y0);g=b.sub(x0,y0)
     # Roman-type raised hearth, with a storage arch in the substructure.
@@ -174,12 +174,12 @@ def bread_oven(a,b):
     for j in range(9):
         v=j/8.
         m.box('ArchBrick' if j in (1,2,6) else 'OldBrick',0,-.719,1.466+j*.111,3.351-2.227*v,1.841-.927*v,.117,.007,c=.642+.056*v,chip=.92,offset=True)
-    m.box('OldBrick',0,-.721,2.444,.904,.822,5.638,.016,c=.748)
-    m.box('Limestone',0,-.731,7.673,1.033,.941,.141,.018,c=.773)
-    m.box('ArchBrick',0,-.728,7.979,1.021,.927,.177,.017,c=.817)
+    m.box('OldBrick',0,-.721,2.444,.904,.822,5.638+neck,.016,c=.748)
+    m.box('Limestone',0,-.731,7.673+neck,1.033,.941,.141,.018,c=.773)
+    m.box('ArchBrick',0,-.728,7.979+neck,1.021,.927,.177,.017,c=.817)
     for i,s in product([-1,1],repeat=2):
-        m.box('Bedrock',.363*s,-.732+.329*i,8.147,.123,.128,.378,.011,c=.683)
-    m.box('RoofClay',0,-.721,8.518,1.119,1.07,.107,.014,c=.675)
+        m.box('Bedrock',.363*s,-.732+.329*i,8.147+neck,.123,.128,.378,.011,c=.683)
+    m.box('RoofClay',0,-.721,8.518+neck,1.119,1.07,.107,.014,c=.675)
     # A raked bed of charcoal and embers against the back and right side.
     bed=m.sub()
     for j in range(156):

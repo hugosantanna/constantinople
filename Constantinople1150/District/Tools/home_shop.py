@@ -10,6 +10,9 @@ from scholars import chest
 
 SELLER=(.187,.08)
 KNEADER=(-1.56,.08)
+HEARTH=(-3.016,.497,0.,-90.,.793)
+NECK=.63
+FLUE_TOP=HEARTH[4]*(OVEN[2]+8.625+NECK)
 
 
 def residents(p,street):
@@ -79,11 +82,14 @@ def counters(p,q):
             t.instance('BreadBatch'+str((i+j)%4),(i-4)*.346,.04*sin(i),.002,31*i,.91,26.)
     # The hearth uses the city's baked clay oven at shop scale. The flue
     # continues through the upstairs room and the tiled roof in one piece.
-    hearth=(-3.016,.497,0.,-90.,.793)
+    hearth=HEARTH
     a=p.sub(*hearth).sub(-OVEN[0],-OVEN[1])
     b=q.sub(*hearth).sub(-OVEN[0],-OVEN[1])
-    bread_oven(a,b)
-    q.box('Collision',-3.588,.497,UP-.1,.668,.718,4.4)
+    # Raise the pot vents above the uphill hip instead of burying the
+    # back of the vents in the ridge tiles.
+    bread_oven(a,b,neck=NECK)
+    q.box('Collision',-3.588,.497,UP-.1,.668,.718,FLUE_TOP-UP+.082)
+    q.slab('Collision',-3.588,.497,FLUE_TOP,1.07*hearth[4],1.119*hearth[4],.095)
     p.box('Cream',-3.588,.497,UP,.716,.777,3.114,.028,c=.9)
     for h in (.01,2.795):
         p.box('RedBrick',-3.588,.497,UP+h,.796,.877,.176,.021,c=.76)

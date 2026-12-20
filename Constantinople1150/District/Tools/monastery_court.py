@@ -148,8 +148,7 @@ def gallery(a,b,side):
         p.box(TIMBER,i,0.,4.788,.164,4.58,.267,.014,c=.794,grain=2)
     for x in (-8.,0.,8.):
         pendant(p,x,0,2.76,4.881,1.06,156,532)
-    q.slab('Collision',0.,0.,5.22,25.76,4.94,.302)
-    hipped_roof(p,24.99,4.21,5.046,.498,.408,tiles='WeatheredPans',detail=2)
+    hipped_roof(p,24.99,4.21,5.046,.498,.408,tiles='WeatheredPans',detail=2,proxy=q)
 
 
 def build():
