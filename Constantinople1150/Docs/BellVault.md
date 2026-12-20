@@ -40,6 +40,8 @@ At half health the Keeper starts ringing twice. The first blow is a slam or a st
 2. **Pack** starts against eight moving enemies. Compare a spear thrust at maximum range with a staff sweep surrounded by hounds. With a bow, strafe around a pillar and fire a volley. Hits must stop at stone.
 3. **Passage** tests the cost of a second fight. Once with each of the three camera angles, check whether the next threat, targeted body, floating damage and escape route are visible at the same time.
 4. **F2** pauses play. Try zero impact pause, then restore it with R. Change camera shake separately. Adjust warning time, damage or aim assistance for another run. Switch floating numbers between all, critical and incoming, and off. Changes last until you leave. Capture the sliders with your feedback.
+5. **Combat HUD** starts on Compact. Hover over a spell to see its name. Switch to Detailed for persistent names, time and extra control hints. Try both in the same fight.
+6. **Duel camera** starts on Both fighters. As you pull away from the Keeper, the camera eases out to show both of you. Try a dodge, then move back in. Select Player to follow your own movement and aim throughout. C and the wheel still control the viewing angle and zoom.
 
 Report the package revision, weapon, mode, input device, view and one repeatable moment. A useful observation names what you tried, what happened and which cue you needed earlier. Separate readable feedback from changes to the actual damage.
 

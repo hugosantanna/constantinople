@@ -144,7 +144,9 @@ void FDelve::Aim()
         }
         else if(Queue=="light"||Queue=="heavy")Queue=NAME_None;
     }
-    V.Focus=Follow?Chase:Pick();
+    const auto* Prior=Keys.KeepAim?Find(V.Focus):nullptr;
+    const bool Visible=Prior&&DelveGround::Clear(V.Centre,H.Feet,Prior->Body.Feet,3);
+    V.Focus=Follow?Chase:Visible?V.Focus:Pick();
     auto* Target=Find(V.Focus);
     if(Target)FocusPoint=Target->Body.Feet;
     else if(V.Pointer)FocusPoint=V.Cursor;

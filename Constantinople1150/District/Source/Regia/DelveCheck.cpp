@@ -45,8 +45,26 @@ bool FDelve::Verify(FString& Report)
     Expect(D.Tune.Open&&D.Tune.Speed==105&&At==Game.Clock,TEXT("adjust while frozen"));
     Modify.PickRow=7;Modify.Nudge=-1;D.Play(Modify,1.f/30);
     Expect(V.Numbers==1&&D.Tune.Focus==7,TEXT("critical number preference"));
+    const auto Less=D.Tune.Pick(810,760,401,530);
+    const auto More=D.Tune.Pick(1620,1520,1462,1150);
+    Expect(Less.Row==8&&Less.Side==-1&&More.Row==9&&More.Side==1&&
+        D.Tune.Pick(810,760,109,673).Row==FDelveTuning::Reset&&
+        D.Tune.Pick(810,760,660,673).Row==FDelveTuning::Done,TEXT("new rows and footer scale with the panel"));
+    Modify.PickRow=8;D.Play(Modify,1.f/30);
+    Expect(!V.Compact&&D.Tune.Focus==8&&At==Game.Clock,TEXT("detailed combat HUD without advancing time"));
+    Modify.PickRow=9;D.Play(Modify,1.f/30);
+    Expect(D.Tune.TrackBoss==0&&D.Tune.Focus==9&&At==Game.Clock,TEXT("choose fixed player framing"));
     Modify.Default=true;D.Play(Modify,1.f/30);
-    Expect(D.Tune.Speed==100&&V.Numbers==2&&D.CloseOverlay(),TEXT("restore session defaults"));
+    Expect(D.Tune.Speed==100&&V.Numbers==2&&V.Compact&&D.Tune.TrackBoss&&D.CloseOverlay(),TEXT("restore session defaults"));
+    V.Phase=EDelvePhase::Fight;
+    Expect(DelveHUD::Pick(V,1160,760,161,707)=="slot1"&&DelveHUD::Pick(V,1160,760,329,707)=="slot3"&&
+        DelveHUD::Pick(V,1160,760,410,707)=="red"&&DelveHUD::Pick(V,1160,760,1076,721)=="help"&&
+        DelveHUD::Pick(V,1160,760,246,648).IsNone(),TEXT("compact shortcuts leave the old upper strip free for aiming"));
+    Expect(DelveHUD::Pick(V,756,1000,245,946)=="slot2"&&DelveHUD::Pick(V,756,1000,410,946)=="red"&&
+        DelveHUD::Pick(V,756,1000,662,960)=="help",TEXT("narrow view separates combat buttons"));
+    V.Compact=false;
+    Expect(DelveHUD::Pick(V,1160,760,249,660)=="slot1"&&DelveHUD::Pick(V,1160,760,988,686)=="red"&&
+        DelveHUD::Pick(V,1160,760,817,725)=="help",TEXT("detailed button positions are preserved"));
     // Each fixture manipulates placement and timing only. Outcomes go
     // through the live resolver, including cover and stamina.
     auto Setup=[&](FName Weapon)
@@ -67,6 +85,12 @@ bool FDelve::Verify(FString& Report)
         for(auto& P:V.Pulses)Number+=P.Kind==Kind;
         return Number;
     };
+    Setup("bow");
+    D.Spawn("sentinel",513,0,2);D.Spawn("hound",-211,132,1);
+    V.Focus=1;D.Keys.KeepAim=true;D.Aim();
+    Expect(V.Focus==1&&D.FocusPoint==D.Foes[0].Body.Feet,TEXT("hover keeps a distant spell target"));
+    D.Foes[0].Body.HP=0;D.Aim();
+    Expect(V.Focus==2,TEXT("hover releases a fallen target"));
     Setup("longsword");
     for(double Side:{-120.,0.,120.})D.Spawn("hound",109,Side,1);
     D.Spawn("hound",-115,0,1);D.Spawn("ferryman",317,0,1);
@@ -332,6 +356,37 @@ bool FDelve::Verify(FString& Report)
         Expect(!Game.Eye.ContainsNaN()&&FVector::Dist(Initial,Game.Eye)>50&&Axis.Z<-.5&&Axis.X>0&&
             Game.Lens>57&&Game.Lens<104&&Game.Eye.Z>V.Centre.Z+490,TEXT("camera inclination and zoom"));
     }
+    // Project the two bodies, including the Keeper's crown. Check how
+    // much vertical space is left for interface and floor markings.
+    for(float Aspect:{4.f/3,16.f/9,21.f/9})
+    for(int32 Angle=0;Angle<3;++Angle)
+    for(float AtZoom:{0.f,.45f,1.f})
+    for(int32 Side:{-1,1})
+    {
+        D.Zoom=AtZoom;
+        D.Reset(EDelveMode::Solo,"bow");D.Start();D.Camera=Angle;
+        if(Side<0)Swap(H.Feet,D.Foes[0].Body.Feet);
+        for(int32 N=0;N<80;++N)D.Viewpoint(1.f/30,Aspect);
+        const auto UpAxis=Game.View.RotateVector(FVector::UpVector);
+        const auto Ahead=Game.View.Vector();
+        auto Fits=[&](FVector Spot,double Low=.115,double High=.87)
+        {
+            const auto To=Spot-Game.Eye;
+            const double Depth=FVector::DotProduct(To,Ahead);
+            const double Tangent=FMath::Tan(FMath::DegreesToRadians(.5*Game.Lens));
+            const double Y=.5-.5*Aspect*FVector::DotProduct(To,UpAxis)/(Depth*Tangent);
+            return Depth>0&&Y>Low&&Y<High;
+        };
+        const auto& Guardian=D.Foes[0];
+        Expect(Fits(H.Feet)&&Fits(H.Feet+FVector(0,0,192))&&Fits(Guardian.Body.Feet)&&
+            Fits(Guardian.Body.Feet+FVector(0,0,Guardian.Info.Height+26)),
+            FString::Printf(TEXT("ranged duel clear of HUD pitch=%d aspect=%.2f zoom=%.2f side=%d"),
+                Angle,Aspect,AtZoom,Side));
+        const auto Edge=H.Feet+FVector(-188.*Side,0.,0.);
+        Expect(Fits(Edge,.02,.99),FString::Printf(TEXT("storm escape visible pitch=%d aspect=%.2f zoom=%.2f side=%d"),
+            Angle,Aspect,AtZoom,Side));
+    }
+    D.Camera=0;D.Zoom=.45f;
     // Play the same simple policy with every kit. Record incomplete or
     // lost runs too. A policy's win rate is a balance diagnostic.
     int32 Runs=0,Won=0;

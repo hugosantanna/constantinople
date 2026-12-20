@@ -28,7 +28,10 @@ struct FWorldMarks final : FPaint
 
     FWorldMarks(AHUD& Owner,UCanvas& Canvas,const FDelveView& State,float K,bool Narrow):
         FPaint(Owner,Canvas,K,0,0),View(State),W(Canvas.SizeX/K),H(Canvas.SizeY/K),
-        Ceiling((Narrow?208.f:118.f)+(State.Notice.IsEmpty()?0.f:44.f)),Floor(H-(Narrow?210.f:146.f))
+        Ceiling((State.Compact?(Narrow?149.f:94.f):Narrow?208.f:118.f)+
+            (State.Notice.IsEmpty()&&!State.Enemies.ContainsByPredicate(
+                [](const FDelveEnemy& E){return E.Threat=="echo";})?0.f:44.f)),
+        Floor(H-(State.Compact&&State.Phase==EDelvePhase::Fight?98.f:Narrow?210.f:146.f))
     {
         UseGuideType();
         FineLines=true;
@@ -276,9 +279,23 @@ struct FWorldMarks final : FPaint
     {
         if(View.Phase==EDelvePhase::Fight)
         {
+            // Reserve the resident's body before distributing damage text.
+            // Leave a gap for the weapon arm, even in a tight group.
+            float X,Y;
+            if(View.Game&&Project(View.Game->Fighters[0].Feet+FVector(0,0,96),X,Y))
+                Taken.Add(FSlot{X,Y,34.f,48.f});
             for(const auto& E:View.Enemies)if(E.Id==View.Focus)Bar(E);
             for(const auto& E:View.Enemies)if(E.Id!=View.Focus&&!E.Threat.IsNone())Bar(E);
             for(const auto& E:View.Enemies)if(E.Id!=View.Focus&&E.Threat.IsNone())Bar(E);
+            // Keep a long break or guard caption off the Keeper's striking
+            // hand. Apply this after her overhead warning has found its slot.
+            for(const auto& E:View.Enemies)if(E.Boss&&E.Body&&E.Body->HP>0)
+            {
+                float BottomX,BottomY;
+                if(Project(E.Body->Feet+FVector(0,0,E.Height),X,Y)&&Project(E.Body->Feet,BottomX,BottomY))
+                    Taken.Add(FSlot{(X+BottomX)*.5f,(Y+BottomY)*.5f,
+                        39.f+.5f*FMath::Abs(X-BottomX),.5f*FMath::Abs(Y-BottomY)});
+            }
         }
         for(const auto& E:View.Pulses)Pulse(E);
         Flush();

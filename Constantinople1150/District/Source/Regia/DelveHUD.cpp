@@ -56,6 +56,13 @@ struct FLayout
         if(V.Phase==EDelvePhase::Offer)return;
         if(V.Phase==EDelvePhase::Fight)
         {
+            if(V.Compact)
+            {
+                for(int32 I=0;I<3;++I)Buttons[FirstSpell+I]={122.f+84*I,H-88,78,70,9};
+                Buttons[Flask]={374,H-88,72,70,9};
+                Buttons[Help]={W-134,H-52,111,29};
+                return;
+            }
             for(int32 I=0;I<3;++I)Buttons[FirstSpell+I]={First+I*Pitch+2,H-116,Pitch-4,94};
             Buttons[Flask]=Cell(3);
             Buttons[Help]={ActionX+7,H-50,110,30};
@@ -185,6 +192,22 @@ struct FDelvePanel final : FPaint
     }
     void Vitals()
     {
+        if(V.Compact)
+        {
+            Plate(18,17,243,73,Edge,Fade(Ink,.78f),10);
+            auto Meter=[&](const TCHAR* Key,float Y,float Value,float Cap,FTint Hue,float Weight)
+            {
+                const float Fraction=Ratio(Value,Cap);
+                Label(Key,29,Y,16,Ivory,59);
+                Bar(91,Y-Weight*.5f,118,Weight,Fraction,Hue);
+                if(Fraction<.22f)Diamond(216,Y,2.5f,Light);
+                End(Amount(Value),251,Y,17,Fraction<.22f?Light:Ivory,33);
+            };
+            Meter(T(TEXT("Health"),TEXT("Vida")),33,Hero.HP,Hero.Stats.HP,Pigment(0xe25141),9);
+            Meter(TEXT("Mana"),54,Hero.Mana,Hero.Stats.Mana,Pigment(0x4095ef),6);
+            Meter(T(TEXT("Stamina"),TEXT("Vigor")),74,Hero.Stamina,Hero.Stats.Stamina,Pigment(0x4fca92),6);
+            return;
+        }
         Plate(18,18,325,90,Edge,Back,12);
         const auto Row=[&](const TCHAR* Key,float Y,float Value,float Cap,FTint Colour,float Tall)
         {
@@ -201,6 +224,23 @@ struct FDelvePanel final : FPaint
     }
     void Score()
     {
+        if(V.Compact)
+        {
+            const float PanelX=W-252;
+            Plate(PanelX,17,234,73,Edge,Fade(Ink,.78f),10);
+            Label(TEXT("Combo"),PanelX+12,37,17,Gold,58);
+            End(FString::FromInt(V.Combo),PanelX+101,37,23,Light,40);
+            const float Life=Ratio(V.ComboTime,2.4f);
+            Bar(PanelX+12,50,89,3,Life,Life<.3f?Down:Honey);
+            Label(T(TEXT("Damage"),TEXT("Dano")),PanelX+12,71,16,Mist,57);
+            End(Amount(V.Damage),PanelX+101,71,17,Ivory,43);
+            Line(PanelX+112,27,PanelX+112,80,Edge);
+            Label(T(TEXT("Foes"),TEXT("Inimigos")),PanelX+124,37,17,Mist,64);
+            End(FString::FromInt(V.Alive),W-31,37,19,Ivory,31);
+            Label(T(TEXT("Iron"),TEXT("Ferro")),PanelX+124,70,17,Mist,64);
+            End(FString::FromInt(V.Iron),W-31,70,19,Gold,31);
+            return;
+        }
         const float X=W-286;
         Plate(X,18,268,90,V.Combo>1?Brass:Edge,Back,12);
         Label(TEXT("Combo"),X+15,41,19,Gold,78);
@@ -220,7 +260,17 @@ struct FDelvePanel final : FPaint
         const float X=W*.5f,Y=Narrow?119:18;
         const FYardFighter* Boss=nullptr;
         for(const auto& Enemy:V.Enemies)if(Enemy.Boss&&Enemy.Body){Boss=Enemy.Body;break;}
-        if(Boss&&V.Phase==EDelvePhase::Fight)
+        if(Boss&&V.Phase==EDelvePhase::Fight&&V.Compact)
+        {
+            const float PanelY=Narrow?96:17;
+            Plate(X-157,PanelY,314,48,Brass,Fade(Ink,.82f),10);
+            Bell(*this,X-137,PanelY+19,25);
+            Label(T(TEXT("Bell Keeper"),TEXT("Guardiã do Sino")),X-112,PanelY+17,22,Ivory,188);
+            End(Amount(Boss->HP),X+141,PanelY+18,20,Gold,62);
+            Bar(X-142,PanelY+34,284,7,Ratio(Boss->HP,Boss->Stats.HP),Pigment(0xdf5141));
+            for(int32 I=-1;I<=1;++I)Line(X+71*I,PanelY+33,X+71*I,PanelY+42,Fade(Ink,.75f),2);
+        }
+        else if(Boss&&V.Phase==EDelvePhase::Fight)
         {
             Plate(X-210,Y,420,78,Brass,Back,14);
             Bell(*this,X-177,Y+30,42);
@@ -234,7 +284,7 @@ struct FDelvePanel final : FPaint
             Plate(X-184,Y,368,63,Brass,Back,12);
             Mid(T(TEXT("Stairs or bell?"),TEXT("Escada ou sino?")),X,Y+31,32,Ivory,322);
         }
-        else
+        else if(!V.Compact)
         {
             Plate(X-200,Y,400,63,Edge,Back,12);
             Bell(*this,X-168,Y+32,38);
@@ -247,44 +297,71 @@ struct FDelvePanel final : FPaint
         for(const auto& Enemy:V.Enemies)if(Enemy.Threat=="echo"){Echo=true;break;}
         if(Echo||!V.Notice.IsEmpty())
         {
-            const float At=Narrow?209:119;
-            Cut(X-305,At,610,38,Back,Ink);
+            const float At=V.Compact?(Narrow?154:97):Narrow?209:119;
+            Cut(X-305,At,610,38,Fade(Ink,.82f),Fade(Ink,.72f));
             Mid(Echo?T(TEXT("Second toll  ·  Inside the blue ring or outside the red"),
                 TEXT("Segundo toque  ·  Dentro do azul ou fora do vermelho")):V.Notice,X,At+19,21,Light,578);
         }
     }
 
-    void Spell(int32 Slot,float X,float Y,float Span,bool Preview)
+    void Spell(int32 Slot,float X,float Y,float Span,bool Preview,bool Small=false)
     {
         const FName Id=Hero.Spells.IsValidIndex(Slot)?Hero.Spells[Slot]:NAME_None;
         const auto* Art=V.Game->Spells.Find(Id);
         const float Remaining=Preview?0.f:Hero.Cooldowns.FindRef(Id);
         const bool Waiting=Art&&Remaining>0.f,Short=Art&&!Preview&&Hero.Mana<Art->Cost;
         const float CX=X+.5f*Span;
-        if(Pad)DPad(*this,Slot,X+16,Y+17,Gold,20);
-        else Mid(FString::FromInt(Slot+1),X+15,Y+17,20,Gold,20);
+        if(Pad)DPad(*this,Slot,X+16,Y+15,Gold,20);
+        else Mid(FString::FromInt(Slot+1),X+15,Y+15,20,Gold,20);
         if(Art)
         {
             End(Amount(Art->Cost),X+Span-7,Y+17,17,Short?Down:Azure,26);
-            FMark(*this,CX,Y+35,44).Spell(Id);
+            const float Icon=Y+(Small?43:35);
+            FMark(*this,CX,Icon,Small?39:44).Spell(Id);
             if(Waiting)
             {
-                Disk(CX,Y+35,24,Ink,Fade(Ink,.85f));
-                Arc(CX,Y+35,22,-90,270,Edge,2);
-                Arc(CX,Y+35,22,-90,270-360*Ratio(Remaining,Art->Cooldown),Azure,3);
-                Mid(Amount(Remaining),CX,Y+35,23,Ivory,34);
+                Disk(CX,Icon,23,Ink,Fade(Ink,.85f));
+                Arc(CX,Icon,21,-90,270,Edge,2);
+                Arc(CX,Icon,21,-90,270-360*Ratio(Remaining,Art->Cooldown),Azure,3);
+                Mid(Amount(Remaining),CX,Icon,23,Ivory,34);
             }
             else if(Short)
             {
-                Disk(CX,Y+35,24,Fade(Ink,.58f),Fade(Ink,.53f));
-                Line(CX-14,Y+50,CX+14,Y+20,Down,2);
+                Disk(CX,Icon,23,Fade(Ink,.58f),Fade(Ink,.53f));
+                Line(CX-14,Icon+15,CX+14,Icon-15,Down,2);
             }
-            Mid(Name(*Art),CX,Y+75,18,Waiting||Short?Mist:Ivory,Span-8);
+            if(!Small)Mid(Name(*Art),CX,Y+75,18,Waiting||Short?Mist:Ivory,Span-8);
+            else if(Hot(FLayout::FirstSpell+Slot))
+            {
+                Plate(CX-82,Y-38,164,34,Brass,Back,6);
+                Mid(Name(*Art),CX,Y-21,18,Ivory,151);
+            }
         }
         else Diamond(CX,Y+35,5,Smoke);
     }
     void Armament()
     {
+        if(V.Compact)
+        {
+            const float LineY=H-88;
+            Plate(18,LineY,98,70,Edge,Fade(Ink,.8f),9);
+            Mid(Pad?TEXT("RT"):T(TEXT("LMB"),TEXT("Esq.")),67,LineY+14,17,Gold,82);
+            if(Weapon)FMark(*this,67,LineY+43,45).Item(Weapon->Id);
+            for(int32 I=0;I<3;++I)
+            {
+                const auto& Slot=L.Buttons[FLayout::FirstSpell+I];
+                Chip(FLayout::FirstSpell+I,true);
+                Spell(I,Slot.X,Slot.Y,Slot.Wide,false,true);
+            }
+            const auto& Bottle=L.Buttons[FLayout::Flask];
+            Chip(FLayout::Flask,true);
+            Label(Pad?TEXT("X"):TEXT("R"),Bottle.X+9,LineY+15,19,Gold,20);
+            End(FString::FromInt(V.Flasks),Bottle.X+62,LineY+15,19,V.Flasks?Ivory:Down,27);
+            FMark(*this,Bottle.CX(),LineY+41,38).Flask("red");
+            if(V.Flask>0&&V.Flasks)Bar(Bottle.X+7,LineY+62,58,3,1.f-Ratio(V.Flask,V.FlaskMax),Rose);
+            if(!V.Flasks)Line(Bottle.CX()-16,LineY+55,Bottle.CX()+16,LineY+27,Down,2);
+            return;
+        }
         const float Y=H-120,First=L.First;
         Plate(18,Y,First-18+3*L.Pitch,102,Edge,Back,12);
         Label(Pad?TEXT("RT"):T(TEXT("LMB"),TEXT("Esq.")),30,Y+21,18,Gold,44);
@@ -304,6 +381,21 @@ struct FDelvePanel final : FPaint
     }
     void Actions()
     {
+        if(V.Compact)
+        {
+            const float PanelX=W-292,PanelY=H-88;
+            Plate(PanelX,PanelY,274,70,Edge,Fade(Ink,.8f),10);
+            Label(Pad?TEXT("RB"):T(TEXT("RMB"),TEXT("Dir.")),PanelX+12,PanelY+18,17,Gold,53);
+            Label(Heavy(),PanelX+68,PanelY+18,17,Ivory,76);
+            Label(Pad?TEXT("A"):T(TEXT("Space"),TEXT("Espaço")),PanelX+12,PanelY+50,17,Gold,53);
+            Label(T(TEXT("Evade"),TEXT("Esquiva")),PanelX+68,PanelY+50,17,V.Evade>0?Mist:Ivory,76);
+            if(V.Evade>0)Bar(PanelX+12,PanelY+61,124,3,1.f-Ratio(V.Evade,V.EvadeMax),Up);
+            Line(PanelX+149,PanelY+10,PanelX+149,PanelY+60,Edge);
+            Label(Pad?TEXT("LT"):TEXT("Q"),PanelX+172,PanelY+18,17,Gold,28);
+            Label(T(TEXT("Guard"),TEXT("Guarda")),PanelX+198,PanelY+18,17,Ivory,69);
+            Button(FLayout::Help,HelpKey(),17);
+            return;
+        }
         const float X=L.ActionX,Y=L.ActionY,Span=W-X-18;
         Plate(X,Y,Span,H-Y-18,Edge,Back,12);
         const auto Cell=[&](int32 I,const TCHAR* Binding,const TCHAR* Action,float Delay,float Total)

@@ -37,6 +37,7 @@ struct FDelveView
     FVector Centre=FVector::ZeroVector,Aim=FVector::ForwardVector,Cursor=FVector::ZeroVector;
     FVector Destination=FVector::ZeroVector;
     bool Moving=false,Pointer=false,Pad=false,PT=false,Boss=false,Help=false;
+    bool Compact=true;
     float Clock=0,Elapsed=0,Damage=0,BestHit=0,Zoom=0,ComboTime=0;
     float Evade=0,EvadeMax=.65f,Flask=0,FlaskMax=5.f;
     int32 Flasks=2,Focus=INDEX_NONE,Combo=0,BestCombo=0,Kills=0,Iron=0,Alive=0;
