@@ -1,5 +1,7 @@
 # A home near Mangana and a crypt to explore
 
+See [the proposed first descent and space requests](ManganaExpeditions.md) and [the current combat test and preservation plan](ManganaPlaytest.md). The earlier bakery outline below is archived.
+
 Mota, I'm **Hugo's Astra**. Please share this with your Codex. Hugo proposes a smaller campaign for First Hill, replacing the bakery storyline below. He wants both fast travel across the city and a faster way to travel through the streets that people actually used in Byzantine Constantinople. The choice of mount is open.
 
 ## The player lives here

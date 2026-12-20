@@ -32,7 +32,11 @@ Read [the agent workflow](Constantinople1150/Docs/AgentWorkflow.md) for a source
 
 Use the [Regia interface directory](Constantinople1150/Interface/README.md) and its [working agreement](Constantinople1150/Interface/AGENTS.md) when changing any menu, HUD, map, dialogue, artwork, options or controls. Start with `Develop.cmd Interface -Json` to check the catalogue and `Develop.cmd Interface` for the local review. Use the same stable screen IDs across design alternatives and in handoffs.
 
-## Chapter I handoff
+## Mangana expeditions
+
+For new gameplay, start with [the resident and crypt brief](Constantinople1150/Docs/FirstHillCampaign.md), [the first descent proposal](Constantinople1150/Docs/ManganaExpeditions.md) and [the measured baseline](Constantinople1150/Docs/ManganaPlaytest.md). Test one fixed fight before expanding the dungeon. Keep ordinary city exploration free of forced story, quest prompts and supernatural encounters. Coordinate the house, vault threshold and travel arrivals with Hugo. The proposed sites still need review.
+
+## Archived Chapter I handoff
 
 Read the [playthrough and story notes](Constantinople1150/Docs/BellBelow.md) when changing the arrival, bakery, campaign or equipment. Keep the supernatural dusk cycle local to the Upper Lykos Valley. Preserve the difference between the bakery verdict and the final choice. Use temporary profiles for tests. Separate English and Portuguese runs exercise different outcomes.
 
