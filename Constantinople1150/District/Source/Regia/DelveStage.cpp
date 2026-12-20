@@ -5,6 +5,7 @@
 #include "DelveSound.h"
 #include "DelveFX.h"
 #include "YardCreature.h"
+#include "YardForge.h"
 #include "YardArms.h"
 #include "YardAudio.h"
 #include "Passers.h"
@@ -401,14 +402,14 @@ void FDelve::Pose(APassers& Cast,float Dt)
     const auto& Stroke=Resident.Action;
     const bool Striking=G.Arms&&(Stroke.Kind=="light"||Stroke.Kind=="heavy")&&
         !Ranged(Resident.Weapon())&&Foes.IsValidIndex(PoseTarget-1)&&!G.Fighters[1].Creature.IsNone();
-    const auto PoseResident=[&](const FVector& Seat)
+    const auto PoseResident=[&](const FVector& Seat,bool Braced)
     {
-        G.Arms->Update(Cast,G,Motion,Seat);
+        G.Arms->Update(Cast,G,Motion,Seat,Braced);
         G.Arms->TraceResident(Set.Silhouette&&Tune.Outline&&V.Phase==EDelvePhase::Fight);
     };
     // A defender supplies the guard. An attacker needs the victim's
     // pose first. Neither uses a socket left over from the previous tick.
-    if(G.Arms&&!Striking)PoseResident(FVector::ZeroVector);
+    if(G.Arms&&!Striking)PoseResident(FVector::ZeroVector,false);
     TOptional<FVector> GuardPoint;
     FDelvePulse* Landed=nullptr;
     while(Set.Creatures.Num()>Foes.Num())
@@ -434,7 +435,18 @@ void FDelve::Pose(APassers& Cast,float Dt)
             Set.Sockets.FindChecked(F.Creature=="hound"?"eyes":F.Creature=="keeper"?"weapon":"hand"),
             Set.Sockets.FindChecked("tip"),Frozen};
         if(Striking&&I==PoseTarget-1&&(Stroke.Fired?V.Footwork.Deflected:F.Guarding))
-            GuardPoint=Set.Sockets.FindChecked("shield");
+        {
+            const auto Id=Resident.Weapon();
+            const auto Slot=Id=="mace"||Id=="axe"?"block_head":YardForge::TwoHands(Id)?"block_pair":"block_edge";
+            const auto* Block=Set.Sockets.Find(Slot);
+            // An enchanted blow or a back strike can bypass the board.
+            // Once fired, the resolved guard owns the entire rebound.
+            const float Cost=FDelveSequence::EnchantCost(G.Items.FindChecked(Id));
+            const bool Bypass=(Cost>0&&Resident.Mana>=Cost)||
+                (Id=="emberblade"&&Stroke.Kind=="heavy"&&Foes[I].Heat()>0)||
+                FVector::DotProduct((F.Feet-Resident.Feet).GetSafeNormal2D(),F.Facing())>=-.28;
+            if(Stroke.Fired||!Bypass)GuardPoint=Block?*Block:Set.Sockets.FindChecked("shield");
+        }
     }
     if(Striking)
     {
@@ -451,7 +463,7 @@ void FDelve::Pose(APassers& Cast,float Dt)
             if(!Landed->StopLocal.IsSet())Landed->StopLocal=Seat;
             Seat=Landed->StopLocal.GetValue();
         }
-        PoseResident(Seat);
+        PoseResident(Seat,GuardPoint.IsSet());
         if(Landed&&!Landed->CatchPoint.IsSet())
         {
             const auto Haft=G.Arms->Socket(0,"haft"),Tip=G.Arms->Socket(0,"tip");

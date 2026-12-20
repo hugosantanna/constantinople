@@ -62,6 +62,7 @@ struct FYardFigure : FYardMotionHistory
     bool VaultPlayer=false;
     FDelveStride Footwork;
     FVector StrikeSeat=FVector::ZeroVector;
+    bool StrikeGuard=false;
     TMap<FName,FYardPiece> Pieces;
     TMap<FName,FVector> Sockets;
     FTransform Weapon=FTransform::Identity,Shield=FTransform::Identity;
@@ -76,7 +77,8 @@ struct FYardFigure : FYardMotionHistory
 
 struct FYardArms
 {
-    void Update(APassers& Cast,const FYard& Game,float Dt,const FVector& StrikeSeat=FVector::ZeroVector);
+    void Update(APassers& Cast,const FYard& Game,float Dt,const FVector& StrikeSeat=FVector::ZeroVector,
+                bool StrikeGuard=false);
     void TraceResident(bool Visible);
     void Release();
     FVector Socket(int32 Side,FName Slot) const;

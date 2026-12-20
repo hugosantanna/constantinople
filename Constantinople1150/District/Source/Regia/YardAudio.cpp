@@ -2518,6 +2518,19 @@ class FTake
             Right[I]=(R-LowR)*Fade;
             Peak=FMath::Max(Peak,FMath::Max(FMath::Abs(Left[I]),FMath::Abs(Right[I])));
         }
+        if(E.Kind=="down"&&E.Resource=="vault_hound_fall")
+        {
+            // The hit already voiced this hound. Ease the overlapping cry
+            // after measuring peak, restoring the original level before
+            // the first tiles strike the floor at 0.399 of the fall.
+            const int32 Hold=Frame(.224f),RiseTime=Frame(.354f);
+            const int32 End=FMath::Min(N,Hold+RiseTime);
+            for(int32 I=0;I<End;++I)
+            {
+                const float Level=.26f+.74f*Ease(float(I-Hold)/RiseTime);
+                Left[I]*=Level;Right[I]*=Level;
+            }
+        }
         const float Gain=1.f/(1.f+Far*((E.Kind=="wind"||E.Kind=="charge")?.076f:.117f));
         const float Force=E.Kind=="impact"?.86f+FMath::Clamp(E.Damage*.005f,0.f,.21f):Heavy?1.096f:1.f;
         const float Output=32766.f*Gain*Force*C.Peak/FMath::Max(.064f,Peak);

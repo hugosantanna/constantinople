@@ -757,7 +757,10 @@ static void ShieldArm(FYardCreature& C,const FAct& A,V Shoulder)
     const double Away=A.Deliver+.51*A.Chamber;
     V Hand(35.-21.*Away+7.*A.Sway-11.*A.Reel+8.6*A.Load,-54.-12.*Away-6.*A.Dodge,
            126.-4.*A.Pulse-9.*Away-14.*A.Reel-8.*A.Dodge+7.5*A.Load-4.9*A.Follow);
-    Hand=FMath::Lerp(Hand,V(53.,-14.4,135.),Raise);
+    // Tuck a raised shield in a clinch. The projecting boss should
+    // stay outside the resident's chest when the feet almost meet.
+    const double Tuck=1.-Ramp(A.Gap,94.,132.);
+    Hand=FMath::Lerp(Hand,V(53.-20.*Tuck,-14.4+6.*Tuck,135.),Raise);
     // The dished face and boss add another 29 cm beyond the fingers.
     Hand=FMath::Lerp(Hand,V(FMath::Clamp(A.Gap-49.,46.,93.),-5.2,121.),Push);
     Hand=FMath::Lerp(Hand,V(68.,-64.,57.),A.Kneel);
@@ -768,6 +771,16 @@ static void ShieldArm(FYardCreature& C,const FAct& A,V Shoulder)
     Arm(C,A,Shoulder,Hand,Face,-1.);
     C.Part("WatchShield",T(Face,Hand),WatchShield);
     C.Socket("shield",Hand+Face.GetAxisX()*28.);
+    // Three binds on the actual convex board. Keep the gilded boss
+    // separate for the weapon and spell effects that already use it.
+    auto OnBoard=[&](double Across,double High)
+    {
+        const double Rise=16.3-7.*(Across*Across+High*High)/(43.*43.)+.88;
+        return Hand+Face.RotateVector(V(Rise,Across,High));
+    };
+    C.Socket("block_edge",OnBoard(17.,9.));
+    C.Socket("block_pair",OnBoard(-18.,9.));
+    C.Socket("block_head",OnBoard(32.,-4.));
 }
 
 static void Animate(FYardCreature& C,const FCritterPose& P)

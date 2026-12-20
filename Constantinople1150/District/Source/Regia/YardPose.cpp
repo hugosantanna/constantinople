@@ -30,6 +30,7 @@ struct FGrip
     FQuat Turn;
     double Roll;
     double Close;
+    double Forearm=0.;
     void Towards(const FGrip& B,double U)
     {
         At+=(B.At-At)*U;
@@ -219,7 +220,7 @@ struct FSolve
     // The body never stretches to meet a point. Project onto the two-link
     // reach interval first, then locate the elbow or knee on its circle.
     void Chain(int32 Base,int32 Mid,int32 End,const FVector& Goal,const FVector& Pole,
-               const FQuat& EndRotation,double Twist=0.,bool IsLeg=false)
+               const FQuat& EndRotation,double Twist=0.,bool IsLeg=false,double Forearm=0.)
     {
         const auto Prev=Current(Parent(Base));
         const FVector Start=Prev.TransformPosition(Rest(Base).GetTranslation());
@@ -230,6 +231,15 @@ struct FSolve
         const double Along=(Reach*Reach+A*A-B*B)/(2.*Reach);
         FVector Side=FVector::VectorPlaneProject(Pole,D).GetSafeNormal(1.e-7,FVector::DownVector);
         if(!IsLeg)Side=FQuat(D,Twist*Rad).RotateVector(Side);
+        if(Forearm!=0.)
+        {
+            // Aim the forearm into the knuckles. Move around the existing
+            // elbow circle so neither the wrist nor the grip can drift.
+            const FVector Palm=EndRotation.RotateVector(V.GetSafeNormal());
+            const double Alignment=FVector::DotProduct(FVector::CrossProduct(Palm,Side),D);
+            const double Yield=.74-.44*FVector::DotProduct(D,Palm);
+            Side=FQuat(D,Alignment*Yield*Working).RotateVector(Side);
+        }
         const FVector Upper=D*Along+Side*FMath::Sqrt(FMath::Max(0.,A*A-Along*Along));
         const FVector Lower=D*Reach-Upper;
         FQuat R0,R1;
@@ -246,6 +256,15 @@ struct FSolve
             const FVector Target=FVector::CrossProduct(Upper,Lower).GetSafeNormal();
             R0=Basis(Upper,Target)*Basis(U,Source).Inverse();
             R1=Basis(Lower,Target)*Basis(V,Source).Inverse();
+            // Share pronation with the sleeve instead of taking the
+            // entire turn at the wrist. Both bone axes stay fixed.
+            if(Forearm!=0.)
+            {
+                const double Share=Forearm*Rad*Working;
+                const double Match=FVector::DotProduct(Upper.GetSafeNormal(),Lower.GetSafeNormal());
+                R0=R0*FQuat(U.GetSafeNormal(),Share*.35*Match);
+                R1=R1*FQuat(V.GetSafeNormal(),Share);
+            }
         }
         Local(Base).SetRotation((Prev.GetRotation().Inverse()*R0).GetNormalized());
         Local(Mid).SetRotation((R0.Inverse()*R1).GetNormalized());
@@ -288,7 +307,7 @@ struct FSolve
         const double G=Left?1.:-1.;
         const FTransform Hand=Contact(Left).Inverse()*FTransform(Grip.Turn,Grip.At);
         Chain(Upper,Lower,Wrist,Hand.GetTranslation(),LooseString?FMath::Lerp(FVector(-1.31,.08,-1.13),FVector(-1.1,-.76,1.14),Pull):
-            FVector(.72*G,-.68,-.91),Hand.GetRotation(),Grip.Roll);
+            FVector(.72*G,-.68,-.91),Hand.GetRotation(),Grip.Roll,false,Grip.Forearm);
         for(int32 I=0;I<15;++I)
         {
             const auto& Q=HandPose[Larger?1:0][I];
@@ -1542,6 +1561,50 @@ static void Actions(FSolve& K,const FActing& P,FYardFigure& Figure,const FYardFi
         Right.At+=K.Limit(Right,false);
         Left.At+=K.Limit(Left,true);
     }
+    // Only an active vault cut rolls the palms around the handle. Work
+    // in each grip frame after both reach constraints. Positive Y points
+    // through the knuckles and Z lies along the rigid shaft.
+    double LeadRoll=0.;
+    if(K.Working>0.)
+    {
+        auto Settle=[&](FGrip& Grip,bool Rear)
+        {
+            const FVector Arm=Grip.At-K.Current(K.Id(Rear?TEXT("upperarm_l"):TEXT("upperarm_r"))).GetLocation();
+            const FVector V=Grip.Turn.Inverse().RotateVector(Arm.GetSafeNormal());
+            const double Reach=Arm.Size();
+            const double Across=Ramp(.65-V.Y,0.,1.);
+            double Turn=0.;
+            if(Rear)
+            {
+                // Continue over the top on a close return. The positive
+                // denominator keeps the roll continuous beyond half a turn.
+                const double Arc=FMath::Atan2(-V.Y,.13+.5*(FMath::Sqrt(.025+V.X*V.X)-V.X))/Rad;
+                const double Inside=Ramp(-V.Y,-.51,.44);
+                const double Hook=111.*(1.-Ramp(Reach,14.,31.))+35.*Ramp(V.X,0.,.64);
+                Turn=(103.+Arc+Inside*Hook)*(1.-.40*Ramp(Reach,44.,58.));
+            }
+            else if(!P.Linked)
+            {
+                // Start the return before the hilt crosses the chest. Keep
+                // some roll at short reach when the hand faces back at us.
+                const double Cross=Beat(Reach,22.,32.,37.,46.);
+                const double Close=.60*Ramp(-V.Y,.50,.96);
+                Turn=((125.-11.*Cross)*Ramp(-V.Y,-.12-.43*Cross,.97)-58.*Ramp(V.X,-.18,.78))*
+                    FMath::Lerp(Close,1.,Ramp(Reach,16.,34.));
+            }
+            Grip.Forearm=Rear?34.:P.Linked?-28.-34.*Across:-23.;
+            if(P.Linked)Grip.Roll+=K.Working*(Rear?40.:-38.*Ramp(Reach,24.,43.))*Across;
+            Grip.Turn=Grip.Turn*Z(Turn*K.Working);
+            return Turn*K.Working;
+        };
+        LeadRoll=Settle(Right,false);
+        if(P.Linked)
+        {
+            Settle(Left,true);
+            Adjust(K,Right,Left);
+        }
+        else Right.At+=K.Limit(Right,false);
+    }
     const FTransform Lead=K.Arm(Right,false,P.Bow&&P.Drink<.005,P.Aim),Rear=K.Arm(Left,true,false);
     const auto& World=K.Mesh.GetComponentTransform();
     Figure.Left=Rear*World;
@@ -1572,7 +1635,8 @@ static void Actions(FSolve& K,const FActing& P,FYardFigure& Figure,const FYardFi
         // handle. Turn the edge with the fingers through load and release.
         const double Cut=Figure.Turned?1.-Ramp(Figure.BladeImpact,.13,.49):P.Blow;
         const double Angle=F.Menu&&!P.Linked?-79.:P.Linked?18.:36.-(Heavy?22.*Cut:0.);
-        Figure.Weapon=FTransform(Lead.GetRotation()*Z(-Angle),Lead.GetLocation())*World;
+        // Cancel only the palm roll to keep the authored cutting edge.
+        Figure.Weapon=FTransform(Lead.GetRotation()*Z(-Angle-LeadRoll),Lead.GetLocation())*World;
     }
 }
 }

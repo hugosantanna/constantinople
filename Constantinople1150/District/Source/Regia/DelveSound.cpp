@@ -409,6 +409,13 @@ struct FDirector
                 if(Best==Warning)S.Event.Duration=S.Event.Contact+.31f;
             }
             if(Best==Incoming||Best==Outgoing||Best==Floor)Transient=Time+.029f;
+            // A cleave can select different bodies for the audible hit
+            // and the fall. Only the same hound on this stroke overlaps.
+            auto& Drop=Slots[Fall];
+            if(Best==Outgoing&&S.Event.Kind=="impact"&&!S.Event.Resource.IsNone()&&
+               S.Event.VictimCreature=="hound"&&Drop.Priority&&
+               Drop.Event.Actor==S.Event.Target&&Drop.Event.Clock==S.Event.Clock)
+                Drop.Event.Resource="vault_hound_fall";
             S.Ready=Time+Interval[Best];Credit-=1.f;
             Batch.Events[Batch.Num++]=S.Event;
         }
@@ -722,6 +729,19 @@ bool FDelveSound::Verify(FString& Report)
     Out=Next(.01f);
     Check(Out.Num==1&&Out.Events[0].Resource.IsNone());
     Hero.Gear.Add("weapon","axe");Hero.Gear.Add("shield","buckler");
+    Foes[0].Creature=Foes[1].Creature="hound";
+    for(int32 Victim:{21,22})
+    {
+        Next(.41f);Add("swing","cut",0,0,2);
+        Add("hit","cut",0,21,30);Add("kill","cut",0,21,30);
+        if(Victim==22)Add("crit","cut",0,22,49);
+        Out=Next(.01f);
+        Check(Out.Num==1&&Out.Events[0].Kind=="impact"&&Out.Events[0].Target==Victim);
+        Out=Next(.06f);
+        const auto& Drop=Out.Events[0];
+        Check(Out.Num==1&&Drop.Kind=="down"&&Drop.Actor==21&&
+            (Drop.Resource=="vault_hound_fall")==(Victim==21)&&Dry(Drop));
+    }
     Next(.35f);
     Game.Sound=false;
     Add("hit","pierce",21,0,40.f);

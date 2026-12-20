@@ -49,6 +49,42 @@ static FStroke StrikeArc(const FStroke& Load,const FStroke& Contact,const FStrok
     return S;
 }
 
+// At a point-blank block, the shield can be nearer than an extended
+// arm. Fold the grip and catch it across the blade. For a weapon with
+// a striking head, put the head on the board and work back to the fist.
+static void CatchShield(FStroke& Bind,const FVector& Goal,FName Id,bool Heavy)
+{
+    const bool Long=YardForge::TwoHands(Id);
+    const double Distance=FMath::Max(Goal.Y,18.);
+    const FVector Aim(FMath::Clamp(Goal.X,-53.,41.),Distance,FMath::Clamp(Goal.Z,86.,159.));
+    const bool Head=Id=="mace"||Id=="axe";
+    const double Pull=Long?26.:43.-32.*Ramp(Distance,46.,103.);
+    const double Side=Long?FMath::Clamp(Aim.X+Pull,-19.,11.):FMath::Clamp(Aim.X-Pull,-57.,-16.);
+    const double Reach=FMath::Clamp(Distance-(Long?13.:21.),Long?29.:16.,Long?60.:52.);
+    FVector Grip(Side,Reach,Aim.Z-(Long?10.:5.));
+    if(Head)Grip=FVector(-46.,7.+.11*Distance,124.);
+    FVector Face=FVector::ZeroVector;
+    const bool Axe=Id=="axe";
+    // Rotate the axe beard with the fist as the shaft converges.
+    for(int32 Pass=0;Pass<(Axe?3:1);++Pass)
+    {
+        const auto Span=Aim-Grip-Face;
+        Bind.Bearing=FMath::Clamp(FMath::Atan2(Span.X,FMath::Max(3.,Span.Y))/Rad,-87.,87.);
+        Bind.Pitch=FMath::Clamp(FMath::Atan2(Span.Z,Span.Size2D())/Rad,-28.,29.);
+        if(Axe)
+        {
+            const auto Pose=Z(-Bind.Bearing)*X(Bind.Pitch-90.)*Z(Bind.Roll-(Heavy?14.:36.));
+            Face=Pose.GetAxisY()*19.;
+        }
+    }
+    if(Head)
+    {
+        const auto Axis=Z(-Bind.Bearing)*X(Bind.Pitch-90.);
+        Grip=Aim-Axis.GetAxisZ()*YardForge::Length(Id)-Face;
+    }
+    Bind.Grip=Grip;
+}
+
 // Use the pose the opponent is showing now. A sword crosses the near
 // surface of the chest on the way through. A mace or axe needs the head
 // of the weapon there. Pull the hand back in a clinch, never grow the
@@ -56,6 +92,11 @@ static FStroke StrikeArc(const FStroke& Load,const FStroke& Contact,const FStrok
 static void SeatEdge(FStroke& Bind,const FYardFigure& Figure,const FYardFighter& F,bool Reverse,bool Drop)
 {
     const auto& Goal=Figure.StrikeSeat;
+    if(Figure.StrikeGuard&&Goal.Y>8.&&Goal.Z>80.)
+    {
+        CatchShield(Bind,Goal,F.Weapon(),F.Action.Kind=="heavy");
+        return;
+    }
     if(Goal.Y<17.||Goal.Z<34.||Goal.Z>231.)return;
     const auto Id=F.Weapon();
     const bool Axe=Id=="axe",Mace=Id=="mace",Spear=Id=="spear",Long=YardForge::TwoHands(Id);
