@@ -43,6 +43,11 @@ try{
                               $walk.Arguments.Contains('-YardGallery') -eq ($mode -eq 'Gallery')) $mode
     }
     if($env:OS -eq 'Windows_NT'){
+        # The cmd shim may choose pwsh even when this suite runs on Windows PowerShell.
+        # Also exercise this host's -File handling with no explicit Windows path.
+        $hostName=if($PSVersionTable.PSEdition -eq 'Core'){'pwsh.exe'}else{'powershell.exe'}
+        $direct=& (Join-Path $PSHOME $hostName) -NoLogo -NoProfile -NonInteractive -File $play -DryRun -Profiles $records -Language EN -Mode GroveNight
+        Confirm-HillCondition ($LASTEXITCODE -eq 0 -and ($direct -join ' ') -match '-NoYardSave -GroveNight') 'direct -File launch plan'
         $entry=& $cmd -DryRun -Profiles $records -Language PT -Mode New
         Confirm-HillCondition ($LASTEXITCODE -eq 0 -and ($entry -join ' ') -match 'FirstHill' -and ($entry -join ' ') -match '-Arrival -PT') 'cmd launch plan'
     }
