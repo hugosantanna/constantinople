@@ -35,6 +35,9 @@ struct FDelvePulse
     // Set once by the articulated pose. The original combat point remains
     // unchanged for damage, audio, replays and the headless simulation.
     TOptional<FVector> CatchPoint;
+    // A parry can replace the attack with a stagger before the first pose.
+    FName InterruptedStroke;
+    TOptional<FVector> StopLocal;
     bool Caught()const{return Actor>0&&Target==0&&(Kind=="guard"||Kind=="parry");}
 };
 // A projection of the next shot against the room as it stands now.

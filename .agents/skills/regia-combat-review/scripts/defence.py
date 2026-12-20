@@ -8,6 +8,15 @@ import joints
 
 def read(lines, states, events, actors, first, end):
     cues, sights, catches = {}, {}, {}
+    # The attack may be replaced by a stagger before the contact frame
+    # can produce its own incoming row. Join across that boundary by ID.
+    tips = {}
+    for line in lines:
+        if line.startswith("incoming "):
+            words = line.split()
+            if len(words) != 30:
+                raise ValueError("Incomplete incoming strike")
+            tips[int(words[2]), int(words[1])] = tuple(map(float, words[18:21]))
     strikes = {event["serial"]: (f, event["actor"], event["kind"])
                for f, row in events.items() for event in row
                if event["kind"] in ("guard", "parry") and event["actor"] > 0 and event["target"] == 0}
@@ -58,7 +67,10 @@ def read(lines, states, events, actors, first, end):
             history = touch["samples"]
             if history and (history[-1]["frame"] >= f or history[-1]["age"] > age):
                 raise ValueError(f"Unordered catch samples at {f}")
+            previous = tips.get((source, f - 1)) if incoming else None
+            tips[source, f] = blade
             history.append(dict(frame=f, age=age, pin=pin, eyes=eyes, grip=grip, tip=tip, boss=boss,
+                tip_step=round(math.dist(previous, blade), 2) if previous else None,
                 height=round(chest[2]-feet[2], 2), guard_gap=None if distance is None else round(distance, 2),
                 incoming_gap=round(joints.nearest(pin, hilt, blade), 2) if incoming else None,
                 origin_gap=round(joints.nearest(origin, hilt, blade), 2) if incoming else None,
@@ -84,15 +96,16 @@ Raised shows the time still available on a held guard.</p>
         yield """<h2>Guard contact</h2><p>All distances are in cm. Compare the contact frame against recovery.
 Guard measures the flash to the shield boss or the held weapon axis.
 Incoming measures the opposing weapon axis, where available. Origin measures that axis
-from the simulation point on the resident. Drift tracks the flash in world space.</p>"""
+from the simulation point on the resident. Drift tracks the flash in world space.
+Tip travel measures the attacker's tooth or weapon tip since the previous frame.</p>"""
         for catch in data["catches"]:
             yield (f'<h3>{fighter(catch["actor"])} · {catch["kind"]} · {html.escape(catch["guard"])}</h3>'
                    '<div><table><thead><tr><th>Frame</th><th>Age</th><th>Chest height</th><th>Guard</th>'
-                   '<th>Incoming</th><th>Origin</th><th>Drift</th></tr></thead><tbody>')
+                   '<th>Incoming</th><th>Origin</th><th>Drift</th><th>Tip travel</th></tr></thead><tbody>')
             for s in catch["samples"]:
                 f = s["frame"]
                 yield f'<tr{style(f)}><td>{f}</td><td>{s["age"]*1000:.0f} ms</td>'
-                for name in ("height", "guard_gap", "incoming_gap", "origin_gap", "drift"):
+                for name in ("height", "guard_gap", "incoming_gap", "origin_gap", "drift", "tip_step"):
                     yield "<td>–</td>" if s[name] is None else f"<td>{s[name]:.1f}</td>"
                 yield "</tr>"
             yield "</tbody></table></div>"

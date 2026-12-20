@@ -1171,6 +1171,25 @@ static FToll Contact(double Gap,bool Heavy)
     return Strike;
 }
 
+static FToll MeetGuard(const FCritterPose& P,bool Heavy)
+{
+    FToll Strike=Contact(P.Gap,Heavy);
+    if(P.Stop.Stroke.IsNone())return Strike;
+    // Shorten the swing as the guard comes up. Aim the chain from
+    // the wrist and solve back from the visible striking lip. Neither
+    // the haft nor the seven pitches change length to make up a gap.
+    const V Mark=P.Stop.At;
+    auto Block=Contact(Mark.X+15.,Heavy);
+    const double Across=FMath::Clamp(FMath::Atan2(Mark.Y,Mark.X)/Deg,-24.,24.);
+    Block.HandleYaw+=Across;
+    Block.ChainYaw+=Across;
+    Block.BellYaw+=Across;
+    const V Offset=Block.Head()-Block.Hand+Block.Swing().RotateVector(Edge(Heavy?0.:1.));
+    const V Shoulder(6.,27.,154.);
+    Block.Hand=Shoulder+(Mark-Offset-Shoulder).GetClampedToMaxSize(70.);
+    return FToll::Mix(Strike,Block,P.Stop.Weight());
+}
+
 static FToll Swing(const FCritterPose& P,const FMotion& A)
 {
     const double Sway=Sn(P.Time*3.14)+3.14*A.Stride;
@@ -1183,7 +1202,7 @@ static FToll Swing(const FCritterPose& P,const FMotion& A)
     if(P.Action=="heavy"||P.Action=="light")
     {
         const bool Heavy=P.Action=="heavy";
-        FToll Strike=Contact(P.Gap,Heavy);
+        FToll Strike=MeetGuard(P,Heavy);
         const FToll Draw=Heavy?
             FToll{{-5.1,65.1,191.7},-19.,112.,-18.,-185.,-17.,-156.,-3.2}:
             FToll{{-6.1,81.1,139.4},101.,30.,108.,-23.,113.,-41.,-2.1};
@@ -1238,6 +1257,21 @@ static FToll Swing(const FCritterPose& P,const FMotion& A)
     Rest.HandleYaw+=18.9*A.Bash;
     Rest.ChainLift+=19.5*A.Recoil+9.4*A.Hit;
     Rest.BellLift+=28.41*A.Recoil;
+    if(P.Stop.Parried&&P.Action=="stagger")
+    {
+        // A successful parry replaces the attack in the same simulation
+        // step. Carry the wrist and bell through that instant, then let
+        // the chain recoil outside the body as the shoulder falls away.
+        const double Age=P.Stop.Age;
+        const double Bounce=Pulse(Age,.0,.063,.077,.217);
+        auto At=FToll::Mix(MeetGuard(P,P.Stop.Stroke=="heavy"),Rest,Ease(Age,.007,.231));
+        At.Hand+=V(-6.2,5.1,3.4)*Bounce;
+        At.HandleLift+=12.4*Bounce;
+        At.ChainYaw+=8.3*Bounce;
+        At.BellLift+=10.1*Bounce;
+        At.Bow-=1.1*Bounce;
+        return At;
+    }
     return Rest;
 }
 
@@ -1247,6 +1281,12 @@ static double Knell(const FCritterPose& P,const FMotion& A)
     // the inner wall of the sound bow. Both rebounds traverse the full
     // diameter, the second more slowly as energy leaves the bell.
     constexpr double Stop=24.3;
+    if(P.Stop.Parried&&P.Action=="stagger")
+    {
+        const double Age=P.Stop.Age;
+        return FMath::Lerp(Stop*Cs(Age*39.)*FMath::Exp(-Age*4.),1.71*Sn(P.Time*3.87)+
+            3.1*A.Shift+7.91*A.Recoil,Ease(Age,.082,.226));
+    }
     if(P.Action=="heavy"||P.Action=="light"||P.Action=="cast")
     {
         const double Default=P.Action=="cast"?1.47:P.Action=="heavy"?1.46/.92:1./.92;
@@ -1294,7 +1334,8 @@ static void Weapon(FYardCreature& C,const FCritterPose& P,const FMotion& A)
     const T BronzeAt(At.Swing(),Pin+At.LinkAxis(6)*Pitch);
     Part(C,"KeeperBell",BronzeAt,Bell);
     const double Tilt=Knell(P,A);
-    const double Side=P.Action=="light"?Ease(P.Before,.33,1.)*(1.-Ease(P.After,.32,1.)):0.;
+    const double Side=P.Action=="light"?Ease(P.Before,.33,1.)*(1.-Ease(P.After,.32,1.)):
+        P.Stop.Parried&&P.Stop.Stroke=="light"?1.-Ease(P.Stop.Age,.02,.18):0.;
     const T TongueAt=T(Turn(-Side*90.,Tilt),{.0,.0,9.43})*BronzeAt;
     Part(C,"KeeperClapper",TongueAt,Clapper);
     C.Socket("weapon",BronzeAt.TransformPosition({.0,.0,29.31}));
@@ -1346,4 +1387,37 @@ static void Animate(FYardCreature& C,const FCritterPose& P)
 void YardCreatures::Keeper(FYardCreature& C,const FCritterPose& P)
 {
     YardKeeper::Animate(C,P);
+}
+
+bool YardCreatures::CheckKeeperGuard(FString& Report)
+{
+    using namespace YardKeeper;
+    int32 Cases=0;
+    double Error=0.,Change=0.,Recovery=0.;
+    for(bool Heavy:{false,true})for(bool Shield:{false,true})
+    for(double Gap:{116.,137.,169.,198.})
+    {
+        FCritterPose P;
+        P.Action=Heavy?"heavy":"light";
+        P.Gap=Gap;P.Progress=P.Impact=.6;P.Before=1.;
+        const V At=Shield?V(Gap-68.,9.,124.):V(Gap-43.,-5.,146.);
+        P.Stop={P.Action,At,.0,false};
+        const auto In=Swing(P,FMotion(P));
+        P.Action="stagger";P.Progress=P.Before=0.;P.Stop.Parried=true;
+        const auto Out=Swing(P,FMotion(P));
+        const auto LipAt=Out.Head()+Out.Swing().RotateVector(Edge(Heavy?0.:1.));
+        if(LipAt.ContainsNaN())return false;
+        Error=FMath::Max(Error,V::Dist(At,LipAt));
+        Change=FMath::Max(Change,V::Dist(In.Hand,Out.Hand)+V::Dist(In.Head(),Out.Head()));
+        P.Stop.Age=.24;P.Progress=.24/.67;
+        const auto Settle=Swing(P,FMotion(P));
+        P.Stop=FCritterStop{};
+        const auto Rest=Swing(P,FMotion(P));
+        Recovery=FMath::Max(Recovery,V::Dist(Settle.Hand,Rest.Hand)+V::Dist(Settle.Head(),Rest.Head()));
+        ++Cases;
+    }
+    const bool OK=Error<.01&&Change<.01&&Recovery<.01;
+    Report+=FString::Printf(TEXT("%s Keeper contact poses=%d lip=%.2f change=%.2f rest=%.2f cm\n"),
+        OK?TEXT("PASS"):TEXT("FAILED"),Cases,Error,Change,Recovery);
+    return OK;
 }

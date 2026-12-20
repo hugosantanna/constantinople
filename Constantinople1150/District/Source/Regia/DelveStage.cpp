@@ -27,6 +27,37 @@ struct FDelveStage
     bool Failed=false;
     TArray<TWeakObjectPtr<UDirectionalLightComponent>> Outside;
 
+    static FCritterStop Meet(FYard& Game,FDelveView& View,const FDelveFoe& Enemy)
+    {
+        const auto& F=Enemy.Body;
+        if(!Game.Arms||F.Creature=="archer"||F.HP<=0)return {};
+        const auto& H=Game.Fighters[0];
+        const auto& A=F.Action;
+        FDelvePulse* Hit=nullptr;
+        for(int32 Index=View.Pulses.Num()-1;Index>=0;--Index)
+        {
+            auto& P=View.Pulses[Index];
+            if(View.Clock-P.Time>.24f)break;
+            if(P.Actor==Enemy.Info.Id&&P.Caught()){Hit=&P;break;}
+        }
+        if(!Hit&&(!H.Guarding||A.Fired||A.Contact-A.Elapsed>.19f||
+            Enemy.Info.Threat.IsNone()||FVector::DotProduct(H.Facing(),F.Feet-H.Feet)<=0.))return {};
+        const auto Stroke=Hit?Hit->InterruptedStroke:A.Kind;
+        if(Stroke!="heavy"&&Stroke!="light")return {};
+        const auto Local=[&]()
+        {
+            const auto Mark=!H.Shield().IsNone()?Game.Arms->Socket(0,"shield"):
+                FMath::Lerp(Game.Arms->Socket(0,"haft"),Game.Arms->Socket(0,"tip"),.22);
+            return FRotator(0,F.Yaw,0).UnrotateVector(Mark-F.Feet);
+        };
+        // Freeze the target in the attacker's frame on contact. Its centre
+        // of mass can retreat while the resident starts a different action.
+        const auto At=Hit&&Hit->StopLocal.IsSet()?Hit->StopLocal.GetValue():Local();
+        if(At.ContainsNaN()||At.X<24||At.X>217||FMath::Abs(At.Y)>76||At.Z<73||At.Z>190)return {};
+        if(Hit)Hit->StopLocal=At;
+        return {Stroke,At,Hit?View.Clock-Hit->Time:A.Elapsed-A.Contact,Hit&&Hit->Kind=="parry"};
+    }
+
     void Shelter(UWorld* World)
     {
         // The camera looks through the missing ceiling. Sun and moon
@@ -343,7 +374,8 @@ void FDelve::Pose(APassers& Cast,float Dt)
         if(F.HP<=0&&G.Clock-F.LastHurt>1.52f){C.Release();J.Held=false;continue;}
         const bool Frozen=Foes[I].Info.Frozen>0;
         if(Frozen&&J.Held&&C.Count())continue;
-        C.Update(Cast,F.Creature,F,FVector::Dist2D(F.Feet,G.Fighters[0].Feet),Motion,Set.Sockets);
+        C.Update(Cast,F.Creature,F,FVector::Dist2D(F.Feet,G.Fighters[0].Feet),Motion,Set.Sockets,
+            Ranged(G.Fighters[0].Weapon())?FCritterStop{}:FDelveStage::Meet(G,V,Foes[I]));
         C.FrostTint(Frozen);
         J={Set.Sockets.FindChecked("chest"),Set.Sockets.FindChecked("eyes"),
             Set.Sockets.FindChecked("left"),Set.Sockets.FindChecked("right"),

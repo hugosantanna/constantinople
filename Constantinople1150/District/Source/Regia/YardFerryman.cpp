@@ -630,8 +630,8 @@ static void Pose(FYardCreature& C,const FCritterPose& P)
     const double Sink=Ramp(P.Down,.01,.53), Fall=Ramp(P.Down,.37,.96);
     const double Life=1.-Ramp(P.Down,.03,.53);
     const double Move=P.Move*Life;
-    const bool Heavy=P.Action=="heavy",Bash=P.Action=="bash",Cast=P.Action=="cast";
-    const bool Attacking=Heavy||Bash||Cast||P.Action=="light";
+    const bool Heavy=P.SwingKind()=="heavy",Bash=P.Action=="bash",Cast=P.Action=="cast";
+    const bool Attacking=Heavy||Bash||Cast||P.SwingKind()=="light";
     const double Tension=Attacking?Life:0.;
     const double Wind=Tension*Ramp(P.Before,.0,.47)*(1.-Ramp(P.Before,.5,.92));
     const double Lunge=Tension*Ramp(P.Before,.48,.974)*(1.-Ramp(P.After,.036,.62));
@@ -709,8 +709,10 @@ static void Pose(FYardCreature& C,const FCritterPose& P)
         Steer(Wind,{14.57,35.71,98.12},{.22,-.34,.91},41.);
     else
         Steer(Wind,{-14.3,27.6,95.9},{.91,-.24,.31},45.);
-    const Vec Drive(14.43+(Heavy?31.57:20.19)*Far,24.31,Heavy?121.74:111.53);
-    const Vec Aim(Gap-(Heavy?18.2:14.3),Heavy?9.8:3.7,Heavy?142.75:119.43);
+    const double Stop=P.Stop.Weight();
+    const Vec Drive(14.43+(Heavy?31.57:20.19)*Far-Stop*13.,24.31,Heavy?121.74:111.53);
+    const Vec Natural(Gap-(Heavy?18.2:14.3),Heavy?9.8:3.7,Heavy?142.75:119.43);
+    const Vec Aim=Natural+(P.Stop.At-Natural).GetClampedToMaxSize(66.)*Stop;
     if(Bash)
         Steer(Lunge,{59.39,20.71,117.3},{.38,-.91,.22},42.);
     else if(Cast)

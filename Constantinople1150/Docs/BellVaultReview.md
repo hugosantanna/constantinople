@@ -42,6 +42,8 @@ In **Guard contact**, inspect the first sample. The origin is the simulation poi
 
 To compare a release from a gamepad and a mouse, use the same pack shot with `-VaultWeapon longbow -VaultDraw` and repeat in a second group with `-VaultMouse`. Choose frame 50. The **Held sight** table counts trajectories, predicted contacts and trajectories crossing a guard. Check which enemies actually took damage in the subsequent frames. Keep the same resolution and compare the frame of release as well as the final health changes.
 
+Read **Tip travel** on the exact parry frame. It joins the last attack sample to the defender's contact trace by attacker ID. A large jump can mean the stagger replaced the striking pose one frame too soon. Compare the approach, the pause, and the end of the recoil at normal speed. Fast weapons can move a long way between frames even with continuous motion.
+
 ## Inspect the joints
 
 The rendered film test writes local centimetres to the same checked result as the combat events. The [motion reader](../../.agents/skills/regia-combat-review/scripts/joints.py) groups weapon poses by their start on the simulation clock. In the **Weapon path** drawing, the resident’s feet and the victim’s footprint are fixed at the selected frame. Check the photographs to see where they were before and after the blow. Use the table to distinguish a tip that flies over the head from a short stroke that reaches the shield.

@@ -654,14 +654,19 @@ struct FMotion
         Step=P.Stride;
         Breath=Sn(2.78*Time+.38*Sn(Time*1.11))*Live;
         Look=Sn(.98*Time+.51*Sn(Time*2.04))*Live;
-        Heavy=P.Action=="heavy"?Live:0.;
-        Bite=P.Action=="light"||P.Action=="bash"?Live:Heavy;
+        Heavy=P.SwingKind()=="heavy"?Live:0.;
+        Bite=P.SwingKind()=="light"||P.Action=="bash"?Live:Heavy;
         Fire=P.Action=="cast"?Live:0.;
         const double Before=P.Before,After=P.After,Beat=Before+After;
-        const double Gap=FMath::Clamp(P.Gap>1.?P.Gap:168.,117.,168.);
+        const double Stop=P.Stop.Weight();
+        // Shorten the whole bound as a shield comes up. Moving the head
+        // alone would leave both shoulders travelling through the guard.
+        const double Gap=FMath::Lerp(FMath::Clamp(P.Gap>1.?P.Gap:168.,117.,168.),
+            FMath::Clamp(P.Stop.At.X+16.,90.,168.),Stop);
         Room=(Gap-117.)/51.;
         Guard=P.Guard*Live;
         Hurt=FMath::Max(P.Hit,P.Action=="stagger"?1.-Ease(P.Progress,.09,.92):0.)*Live;
+        if(P.Returning())Hurt*=Ease(P.Stop.Age,.024,.159);
         Flinch=(P.Action=="stagger"?Arc(P.Progress,.13,.4,.43,.93):0.)*Live;
         Evade=(P.Action=="dodge"?Arc(P.Progress,0.,.32,.53,1.):0.)*Live;
         Load=(Bite+Fire)*Arc(Before,.0,.37,.41,.78);
@@ -699,7 +704,9 @@ struct FMotion
         const double Twist=3.66*Sn(Time*1.61)*Live-8.92*Load+(9.3-15.91*Heavy)*Reach+14.41*Land+
               11.3*Hurt-10.4*Evade-62.*Roll;
         const FQuat Q=Tilt(PitchDeg,Turn,Twist);
-        const V Aim=V(Gap-16.,0.,112.+10.*Heavy)-Q.RotateVector(ToothPoint);
+        const V Mark(Gap-16.,FMath::Clamp(P.Stop.At.Y,-20.,20.)*Stop,
+            FMath::Lerp(112.+10.*Heavy,FMath::Clamp(P.Stop.At.Z,99.,129.),Stop));
+        const V Aim=Mark-Q.RotateVector(ToothPoint);
         const V Free(56.51+1.14*Breath+1.51*Look-14.51*Load+5.63*Blow-4.7*Evade-
                     8.88*Hurt+8.1*Land+6.31*Roll,
                     3.13*Look+3.84*Walk*Sn(Step)-7.11*Load-6.71*Hurt+13.3*Evade+20.4*Roll,

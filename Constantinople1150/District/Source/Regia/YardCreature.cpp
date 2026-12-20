@@ -77,7 +77,8 @@ void FYardCreature::Release()
     Species=NAME_None;LastTime=-1.;Walk=Gait=Brace=0.;
 }
 
-void FYardCreature::Update(APassers& Cast,FName Which,const FYardFighter& F,double Range,float Dt,TMap<FName,FVector>& Output)
+void FYardCreature::Update(APassers& Cast,FName Which,const FYardFighter& F,double Range,float Dt,
+    TMap<FName,FVector>& Output,const FCritterStop& Stop)
 {
     // This is a visual override only. Cache by the individual skin so a
     // chapter transition cannot reuse pieces of the ferryman or another dead.
@@ -92,6 +93,7 @@ void FYardCreature::Update(APassers& Cast,FName Which,const FYardFighter& F,doub
     }
     const auto& X=F.Action;
     FCritterPose P;
+    P.Stop=Stop;
     P.Action=X.Kind;P.Spell=X.Spell;
     P.Time=F.Clock;P.Gap=Range;
     P.HP=FMath::Clamp(double(F.HP)/FMath::Max(1.f,F.Stats.HP),0.,1.);
@@ -102,6 +104,13 @@ void FYardCreature::Update(APassers& Cast,FName Which,const FYardFighter& F,doub
     if(X.Contact>0.f&&X.Duration>0.f)P.Impact=FMath::Clamp(double(X.Contact)/X.Duration,.001,.999);
     P.Before=FMath::Min(1.,P.Progress/P.Impact);
     P.After=FMath::Max(0.,(P.Progress-P.Impact)/(1.-P.Impact));
+    // Keep the contact pose for the first instant of an interrupted
+    // stroke. The stagger still owns actual progress and movement.
+    if(P.Returning())
+    {
+        P.Before=1.;
+        P.After=FMath::Clamp(Stop.Age/.225,0.,1.);
+    }
     P.Down=X.Kind=="down"?FMath::SmoothStep(0.,.87,P.Progress):0.;
     P.Hit=F.Menu?0.:(1.-FMath::SmoothStep(.02,.35,P.Time-F.LastHurt))*(1.-P.Down);
     P.Speed=F.Speed;

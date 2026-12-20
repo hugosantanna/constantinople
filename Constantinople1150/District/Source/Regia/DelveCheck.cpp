@@ -4,6 +4,7 @@
 #include "DelveTrail.h"
 #include "DelveSurface.h"
 #include "DelveHUD.h"
+#include "YardCreature.h"
 
 bool FDelve::Verify(FString& Report)
 {
@@ -17,6 +18,7 @@ bool FDelve::Verify(FString& Report)
         ++Count;
         if(!Good){Pass=false;Report+=TEXT("FAILED vault ")+What+TEXT("\n");}
     };
+    Expect(YardCreatures::CheckKeeperGuard(Report),TEXT("the Keeper's bell meets and leaves a raised guard"));
     FYard Game;
     Game.TestOnly=true;
     FDelve D(Game);

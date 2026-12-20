@@ -8,6 +8,21 @@ struct FYardFighter;
 class UPointLightComponent;
 class UMaterialInstanceDynamic;
 
+// An optional visual contact in the attacker's frame. Never feeds damage
+// or range. Negative times approach a raised guard. Positive times release it.
+struct FCritterStop
+{
+    FName Stroke;
+    FVector At=FVector::ZeroVector;
+    double Age=0.;
+    bool Parried=false;
+
+    double Weight()const
+    {
+        return Stroke.IsNone()?0.:FMath::SmoothStep(-.172,-.016,Age)*(1.-FMath::SmoothStep(.035,.216,Age));
+    }
+};
+
 // All authoring in local centimetres. X forward, Y to the fighter's right,
 // Z up. Feet at the origin. All rotations use Unreal coordinates.
 struct FCritterPose
@@ -21,6 +36,9 @@ struct FCritterPose
     float Awaken=0.f; // seconds from a guardian's one nonlethal half-health transition, capped at one
     double Before=0.,After=0.; // Before reaches 1 at contact and stays. After 0 until contact, 1 at finish.
     double Guard=0.,Hit=0.,Down=0.; // smoothed guard 0..1, recent hit decays 1..0, death 0..1
+    FCritterStop Stop;
+    bool Returning()const{return Stop.Parried&&Action=="stagger";}
+    FName SwingKind()const{return Returning()?Stop.Stroke:Action;}
 };
 
 struct FYardCreature
@@ -30,7 +48,8 @@ struct FYardCreature
     void Part(FName Name,const FTransform& Local,TFunctionRef<void(YardForge::FBench&)> Build);
     void Socket(FName Name,FVector Local);
     void FrostTint(bool Active);
-    void Update(APassers& Cast,FName Which,const FYardFighter& Fighter,double Range,float Dt,TMap<FName,FVector>& Output);
+    void Update(APassers& Cast,FName Which,const FYardFighter& Fighter,double Range,float Dt,TMap<FName,FVector>& Output,
+        const FCritterStop& Stop=FCritterStop{});
     void Release();
     int32 Count() const {return Pieces.Num();}
 private:
@@ -54,5 +73,6 @@ namespace YardCreatures
     void Archer(FYardCreature& C,const FCritterPose& P);
     void Hound(FYardCreature& C,const FCritterPose& P);
     void Keeper(FYardCreature& C,const FCritterPose& P);
+    bool CheckKeeperGuard(FString& Report);
     void Lion(FYardCreature& C,const FCritterPose& P);
 }

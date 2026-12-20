@@ -596,8 +596,8 @@ struct FAct
     double Kneel,Spill,Settle,Pulse,Sway,Gap;
     explicit FAct(const FCritterPose& P)
     {
-        Heavy=P.Action=="heavy";
-        const bool Strike=Heavy||P.Action=="light";
+        Heavy=P.SwingKind()=="heavy";
+        const bool Strike=Heavy||P.SwingKind()=="light";
         const double Wind=Heavy?.56:.49;
         Chamber=Strike?Ramp(P.Before,0.,Wind)*(1.-Ramp(P.Before,Wind,1.)):0.;
         Deliver=Strike?Ramp(P.Before,Wind,1.)*(1.-Ramp(P.After,.09,.96)):0.;
@@ -701,10 +701,14 @@ static void MaceArm(FYardCreature& C,const FCritterPose& P,const FAct& A,V Shoul
     const double Extended=Ramp(Reach,114.,176.);
     // A short cut sweeps the opponent's near shoulder. Bring an overhead
     // blow closer to the centre line, catching the upper rim of a guard.
-    const double Az=A.Heavy?-45.+30.*Extended:-39.+16.*Extended;
-    const double Pitch=A.Heavy?-15.:-6.4;
+    const double Block=P.Stop.Weight();
+    const double Aim=FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(P.Stop.At.Y-48.,
+        FMath::Max(24.,P.Stop.At.X-24.))),-67.,-12.);
+    const double Az=FMath::Lerp(A.Heavy?-45.+30.*Extended:-39.+16.*Extended,Aim,Block);
+    const double Pitch=FMath::Lerp(A.Heavy?-15.:-6.4,A.Heavy?-24.:-12.,Block);
     const Q Impact=Turn(Az)*Tilt(90.-Pitch);
-    const V Catch(Reach-(A.Heavy?20.5:16.3),A.Heavy?7.6:15.8,A.Heavy?142.:124.5);
+    const V Natural(Reach-(A.Heavy?20.5:16.3),A.Heavy?7.6:15.8,A.Heavy?142.:124.5);
+    const V Catch=Natural+((P.Stop.At-Natural).GetClampedToMaxSize(65.)*Block);
     const V AtContact=Catch-Impact.GetAxisZ()*70.;
     V Hand(25.+6.3*A.Pulse+8.1*A.Sway-12.4*A.Brace,49.4+3.6*A.Sway+6.*A.Brace,
            112.5+2.41*A.Pulse+9.*A.Brace-4.*A.Walk);

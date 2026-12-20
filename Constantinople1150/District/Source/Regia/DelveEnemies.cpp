@@ -371,6 +371,7 @@ void FDelve::Hurt(FDelveFoe& E,FName Type,float Damage,bool Heavy,bool Circle,FV
     const bool Guard=H.Guarding&&!Circle&&FacesImpact(H.Facing(),Dir);
     if(Guard&&H.GuardTime<=H.GuardWindow)
     {
+        const FName Stroke=F.Action.Kind;
         H.CounterTime=FDelveParry::Counter;H.GuardWindow=0;
         H.Stamina=FMath::Min(S.Stamina,H.Stamina+14);
         if(F.HP>0&&F.Creature!="archer")
@@ -380,6 +381,7 @@ void FDelve::Hurt(FDelveFoe& E,FName Type,float Damage,bool Heavy,bool Circle,FV
             Action(F,"stagger",.67f,0,F.Facing());E.Recovery=.94f;F.Poise=0;
         }
         Pulse("parry",Type,Id,0,At,0,Dir);
+        V.Pulses.Last().InterruptedStroke=Stroke;
         Impact(.061f,8.f);
         return;
     }
@@ -397,6 +399,7 @@ void FDelve::Hurt(FDelveFoe& E,FName Type,float Damage,bool Heavy,bool Circle,FV
     const float Loss=FMath::Min(H.HP,FMath::Max(1.f,FMath::RoundToFloat(Damage)));
     H.HP-=Loss;H.LastHurt=G.Clock;
     Pulse(Defended?"guard":"hit",Type,Id,0,At,Loss,Dir);
+    if(Defended)V.Pulses.Last().InterruptedStroke=F.Action.Kind;
     Impact(Defended?.016f:Heavy?.039f:.018f,Defended?2.f:Heavy?8.f:4.f);
     if(H.HP<=0)
     {

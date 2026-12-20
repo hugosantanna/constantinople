@@ -74,6 +74,14 @@ class Review(unittest.TestCase):
         self.assertIn("Guard contact", page)
         self.assertIn("Sentinel 2", page)
 
+    def test_contact_after_an_interrupted_stroke(self):
+        rows = ["incoming 0 2 keeper heavy .80 .83 1.325 34 54 235 116 " + "0 "*6 + "10 0 100 " + "0 "*9,
+                "incoming 0 1 hound heavy .63 .66 1 34 39 152 17 " + "0 "*18,
+                "guardPose 1 6 2 0 kite " + "0 "*21 + "13 4 100 " + "0 "*6]
+        events = {1: [dict(serial=6, actor=2, target=0, kind="parry")]}
+        data = contact.defence.read(rows, [dict(weapon="sword")]*2, events, {2:"keeper"}, 0, 2)
+        self.assertEqual(data["catches"][0]["samples"][0]["tip_step"], 5)
+
     def test_pose_drift_and_archer(self):
         points = "0 0 0 0 0 110 0 0 160 8 0 100 60 0 100 30 0 100 30 2 70 30 2 115 0 0 100 30 0 "
         events = {0: [dict(serial=2, actor=2, target=0, kind="parry")]}
@@ -81,6 +89,7 @@ class Review(unittest.TestCase):
         info = contact.defence.read(lines, [dict(weapon="longsword")]*2, events, {2:"archer"}, 0, 2)
         rows = info["catches"][0]["samples"]
         self.assertEqual((rows[0]["guard_gap"], rows[1]["drift"], rows[1]["incoming_gap"]), (1, 3, None))
+        self.assertIsNone(rows[1]["tip_step"])
 
     def test_ranged_prediction_and_raised_window(self):
         rows = ["sight 0 5 4 2 .67", "parryCue 1 2 .075 .094 1 1"]
