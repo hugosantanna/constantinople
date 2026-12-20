@@ -20,6 +20,16 @@ The chapel centres in [eastern.py](../District/Tools/eastern.py) lie beside the 
 
 These working dimensions allow a view from the ten ground lights to the court. The corner returns close beyond the last grille. The apse, the round treasury, the ceremonial walk and the church floor remain on their existing axes.
 
+## Repairs visible at close range
+
+After the main openings were clear, matching Unreal views and closer geometry checks exposed three more defects.
+
+* The drum wall has 40 faces. A circular ledge directly above the window heads cast alternating dark wedges even with the roof watertight. The gold return now meets all forty flat shoulders below and the curved dome above. Look up between two ribs in `NaveSpring` and compare with `SealClose`.
+* On 49 of 131 arched grilles, the end of a marble bar met the surround along its centre while leaving one corner short. The inspection counted 270 exposed ends. Two further cuts sat behind a capital. The bars now extend to the far edge of the arch at their full width. The outer edge of each marble surround seats in the brickwork. The clear arch profiles, grid spacing and pane positions are unchanged.
+* On the shallow lead aprons, the two stone rails of each of twelve outlets broke through the roof behind the eave. The repair recesses the backs of the rails and leaves the outboard lip and lead channel visible. On the west return, the adjoining vestibule roof covers part of two outlets.
+
+The repeatable check casts 111,348 rays through seven large grilles from both sides, including the joint with the arch. It also checks 6,480 samples at the twelve outlets, first on the corner meshes, then with the adjoining roofs in place. The outlet check covers materials and placement. Water flow through the outlets is untested.
+
 ## Regression checks
 
 Start in `Constantinople1150` with the project environment active. Regenerate from the beginning for roof and window changes. Reusing the `North` stage skips the church itself.

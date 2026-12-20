@@ -295,6 +295,40 @@ def turret_slits(test):
             assert np.all(test.scene.names[i]=='UpperWesternWindows')
 
 
+def roof_drains(test):
+    """Cover the stone tails but leave the lined spout open past the eave."""
+    # The western roof laps over two outlets. Check the four corner
+    # assemblies independently as well as the visible face of the full roof.
+    corners={'CrownEN','CrownES','CrownWN','CrownWS'}
+    roof=sight.Probe(manifest=test.scene.world,filter=lambda name,meta:name in corners)
+    # Avoid the folded edge between the buried heel and the free outlet.
+    u,y=np.meshgrid(np.linspace(-.018,.018,5),
+                    np.r_[np.linspace(-.24,-.03,9),np.linspace(.22,.77,9)])
+    u,y=u.ravel(),y.ravel()
+    down=np.tile(np.array([0.,0.,-1.],'f'),(len(y),1))
+    for sx,ew in ((1,'E'),(-1,'W')):
+        for sy,ns in ((1,'S'),(-1,'N')):
+            crown='Crown'+ew+ns
+            for x,k in ((19.619,.911),(33.752,1.),(38.244,.829)):
+                for offset in (-.171,0.,.171):
+                    pts=np.column_stack((sx*x+k*(offset+u),sy*(36.19+k*y),np.full_like(u,26.)))
+                    stone=(y>0)&(offset!=0.)
+                    for scene in (roof,test.scene):
+                        hit=scene.engine.run(pts.astype('f'),down,output=True)
+                        test.report['Drain rails']+=len(y)
+                        names=scene.names[hit['geomID']]
+                        ok=names==crown
+                        if ew=='W' and x>38.:
+                            ok|=(names=='UpperWesternWindows')&(y<0)
+                        for name in np.unique(names[ok]):
+                            ids=np.flatnonzero(ok&(names==name))
+                            slots=scene.world['meshes'][name]['materials']
+                            seen=np.asarray(slots)[materials(name)[hit['primID'][ids]]]
+                            ok[ids]=seen==np.where(stone[ids],'Bedrock','Lead')
+                        if not np.all(ok):
+                            test.errors.append((crown,'drain',int((~ok).sum()),pts[~ok][0].round(4).tolist()))
+
+
 def exterior(test):
     lining=('GoldVault','End_EndGold','RedSmalt','BlueSmalt','Smalt')
     def face(lo,hi,z0,z1,x,y,dx,dy):
@@ -330,6 +364,7 @@ def main():
     lower(test)
     grille_seats(test)
     turret_slits(test)
+    roof_drains(test)
     exterior(test)
     for key,count in test.report.items():print(f'{key:22s} {count:8,d} rays')
     assert not test.errors,test.errors
