@@ -14,7 +14,7 @@ from campaign_area import REGION
 from campaign_life import sample
 from campaign_plan import read
 from fig_plan import TREES,HOUSES,SPURS,UPHILL,CROSS,EAST,ground
-from fig_lane import walks
+from fig_lane import views,walks
 from fig_routes import circuits,key
 from sight import Probe,read_mesh
 
@@ -177,6 +177,12 @@ def clearances(scene,visits,paths):
         checks[i]=trace(i,[(*p,ground(*p)) for p in route])
     for name,route in walks().items():
         checks[name]=trace(name,[p[1:] for p in route])
+    # Even stationary reviews place a live walking pawn at each camera.
+    # Catch an off-deck or airborne photo stop before opening Unreal.
+    cameras=list(views())
+    assert len({c[0] for c in cameras})==len(cameras)==12
+    for name,x,y,z,*_ in cameras:
+        checks[name]=trace(name,[(x,y,z)])
     doors=dict(entrances())
     assert len(doors)==14
     for name,line in doors.items():
