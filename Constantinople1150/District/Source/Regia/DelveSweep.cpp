@@ -7,6 +7,8 @@
 namespace RegiaDelveSweep
 {
 constexpr int32 MaxSpans=36;
+constexpr int32 FlameSpans=6;
+constexpr double FlameLife=.108;
 struct FWeaponEdge
 {
     FVector End,Shoulder,Heel;
@@ -58,6 +60,54 @@ struct FSlice
 {
     FVector Tip,Heel,Outer,Across,Middle,Inner,Seam;
 };
+
+// An enchanted cut can ignite a body just beyond the steel.
+// Peel a tapered flame off the swept edge towards the confirmed spark.
+// Its root burns away first. Nothing follows the recovering hand.
+static void Kindle(FVector Centre,FVector Source,FVector Along,FVector Target,double Age,
+                   bool Full,FDelveSweep::FEmit Emit)
+{
+    const auto Gap=Target-Source;
+    const double Length=Gap.Size();
+    if(Age<0.||Age>=FlameLife||Length<22.||Length>110.||Along.IsNearlyZero()||
+       !DelveGround::Clear(Centre,Source,Target,5.f))return;
+    const auto D=Gap/Length;
+    const auto Curl=(Along-D*(Along|D)).GetSafeNormal();
+    const auto Across=FVector::CrossProduct(D,Curl);
+    if(Across.IsNearlyZero())return;
+    const double Spent=Age/FlameLife;
+    const double Fade=1.-Spent*Spent;
+    const double Tail=FMath::SmoothStep(.07,1.,Spent);
+    const auto Bend=Curl*(Length*(.33-.11*Spent))+FVector::UpVector*(Length*.14);
+    const double Scale=FMath::Clamp(Length/59.,.63,1.23);
+    FVector Line[FlameSpans+1],Rim[FlameSpans+1],Core[FlameSpans+1];
+    for(int32 I=0;I<=FlameSpans;++I)
+    {
+        const double U=double(I)/FlameSpans;
+        const double T=Tail+(1.-Tail)*U;
+        Line[I]=Source+Gap*T+Bend*(4.*T*(1.-T));
+        const double Open=Fade*(.06+4.*U*(1.-U))*Scale;
+        Rim[I]=(Curl+Across*.42)*((19.-7.*U)*Open);
+        Core[I]=(Curl+Across*.42)*(Open*(Full?3.2:1.06));
+        if(!I)continue;
+        if(!DelveGround::Clear(Centre,Line[I-1],Line[I],6.f))return;
+        if(Full&&(!DelveGround::Clear(Centre,Line[I],Line[I]-Rim[I],3.f)||
+           !DelveGround::Clear(Centre,Line[I-1]-Rim[I-1],Line[I]-Rim[I],3.f)))return;
+    }
+    for(int32 I=1;I<=FlameSpans;++I)
+    {
+        const auto& A=Line[I-1];
+        const auto& B=Line[I];
+        Emit(FDelveSweep::Edge,A-Core[I-1],B-Core[I],B+Core[I],A+Core[I-1]);
+        if(!Full)continue;
+        Emit(FDelveSweep::Glass,A,B,B-Rim[I],A-Rim[I-1]);
+        // A cooler trailing lip and a crossing white core keep their
+        // shape when the edge turns almost parallel to the camera.
+        Emit(FDelveSweep::Ember,A-Rim[I-1]*.56,B-Rim[I]*.56,B-Rim[I]*.33,A-Rim[I-1]*.33);
+        const auto L=Across*(.63*Core[I-1].Size()),R=Across*(.63*Core[I].Size());
+        Emit(FDelveSweep::Silver,A-L,B-R,B+R,A+L);
+    }
+}
 }
 
 void FDelveSweep::Draw(const FDelveView& V,const FYardFighter& Hero,int32 Strength,FEmit Emit)
@@ -116,6 +166,7 @@ void FDelveSweep::Paint(const FDelveView& V,const FYardFighter& Hero,int32 Stren
     if(Poses.IsEmpty())
     {
         Leading=0;
+        Flame={};
         Weapon=Id;
         Start=Begin;
     }
@@ -150,15 +201,32 @@ void FDelveSweep::Paint(const FDelveView& V,const FYardFighter& Hero,int32 Stren
     // A miss retains its natural sweep. Only a resolved melee contact can
     // briefly brighten the sampled edge. Clash already owns the hit sparks.
     double Burst=0.,Hit=-1.;
-    if(Full&&A.Fired)for(int32 I=V.Pulses.Num()-1;I>=0;--I)
+    const FDelvePulse* Fire=nullptr;
+    bool FindRoot=false;
+    if((Full||Id=="emberblade")&&A.Fired)for(int32 I=V.Pulses.Num()-1;I>=0;--I)
     {
         const auto& P=V.Pulses[I];
         const double Age=V.Clock-P.Time;
         if(Age>.118||P.Time<Begin)break;
-        if(P.Serial!=V.Footwork.LeadPulse||P.Actor!=0||P.Target<=0||
+        if(Age<0.||P.Serial!=V.Footwork.LeadPulse||P.Actor!=0||P.Target<=0||
            (P.Kind!="hit"&&P.Kind!="crit"&&P.Kind!="guard"))continue;
         Hit=P.Time;
-        Burst=FMath::Square(1.-Age/.118);
+        if(Full)Burst=FMath::Square(1.-Age/.118);
+        if(Id=="emberblade"&&Age<FlameLife&&P.Type=="fire"&&P.Kind!="guard"&&
+           !P.BrokeGuard&&!P.SecondaryMelee&&P.CatchPoint.IsSet()&&!P.CatchPoint.GetValue().ContainsNaN())
+        {
+            if(Flame.Serial!=P.Serial)
+            {
+                // Decide once. An ordinary hit must not grow a flame
+                // after the hand has passed through the target.
+                Flame={};
+                Flame.Serial=P.Serial;
+                const auto Mark=P.CatchPoint.GetValue();
+                const auto Steel=FMath::ClosestPointOnSegment(Mark,Now.Root,Now.Tip);
+                FindRoot=Flame.Glancing=Age<.052&&FVector::DistSquared(Mark,Steel)>24.*24.;
+            }
+            if(Flame.Glancing)Fire=&P;
+        }
         break;
     }
 
@@ -178,7 +246,9 @@ void FDelveSweep::Paint(const FDelveView& V,const FYardFighter& Hero,int32 Stren
         EdgeAt[I-1].Speed=I==1?Speed:.5*(Old.Speed+Speed);
     }
     if(Dist[Last]<2.)return;
-    const int32 Extra=FMath::Clamp(int32(FMath::CeilToInt(Dist[Last]/8.))-Last,0,MaxSpans-Last);
+    const int32 Budget=MaxSpans-(Fire?FlameSpans:0);
+    const int32 Extra=FMath::Clamp(int32(FMath::CeilToInt(Dist[Last]/8.))-Last,0,Budget-Last);
+    double Nearest=110.*110.;
     const double Gain=FMath::SmoothStep(2.,30.,Dist[Last])*(Heavy?1.12:1.)*(Full?1.:.56);
     FSlice Prev{};
     bool Joined=false;
@@ -245,6 +315,20 @@ void FDelveSweep::Paint(const FDelveView& V,const FYardFighter& Hero,int32 Stren
                DelveGround::Clear(V.Centre,Prev.Tip,S.Tip,5.f)&&
                DelveGround::Clear(V.Centre,Prev.Heel,S.Heel,3.f))
             {
+                // Sample the visible curve. The closest bit of metal can
+                // precede the resolved hit when another foe takes the lead.
+                if(Fire&&FindRoot&&At>=Hit-.078)
+                {
+                    const auto Mark=Fire->CatchPoint.GetValue();
+                    const auto Point=FMath::ClosestPointOnSegment(Mark,Prev.Tip,S.Tip);
+                    const double Gap=FVector::DistSquared(Point,Mark);
+                    if(Gap<Nearest)
+                    {
+                        Nearest=Gap;
+                        Flame.Point=Point;
+                        Flame.Along=(S.Tip-Prev.Tip).GetSafeNormal();
+                    }
+                }
                 auto Band=[&](ELayer Ink,FVector A0,FVector B0,FVector W0,FVector& W1)
                 {
                     // A near-stationary point can rotate farther than it
@@ -270,6 +354,8 @@ void FDelveSweep::Paint(const FDelveView& V,const FYardFighter& Hero,int32 Stren
             Prev=S;
         }
     }
+    if(Fire&&!Flame.Along.IsNearlyZero())
+        Kindle(V.Centre,Flame.Point,Flame.Along,Fire->CatchPoint.GetValue(),V.Clock-Hit,Full,Emit);
 }
 
 // Follow the piece of metal that actually crossed the contact point. The
@@ -302,6 +388,7 @@ bool FDelveSweep::Verify(FString& Report)
     bool OK=true;
     double Width=0.;
     FVector End=FVector::ZeroVector;
+    FVector Gold=FVector::ZeroVector;
     auto Check=[&](bool Good){++Checks;OK&=Good;};
     FDelveSweep S;
     auto Step=[&](float At,double Angle,int32 Level=2)
@@ -311,7 +398,7 @@ bool FDelveSweep::Verify(FString& Report)
         const auto Root=H.Feet+FVector(20.,0.,118.);
         const FVector Z(FMath::Cos(Angle),FMath::Sin(Angle),0.),Y(-Z.Y,Z.X,0.);
         const auto Tip=Root+Z*YardForge::Length(H.Weapon())+(H.Weapon()=="axe"?Y*19.:FVector::ZeroVector);
-        Quads=Films=0;Width=0.;
+        Quads=Films=0;Width=0.;Gold=FVector::ZeroVector;
         S.Paint(V,H,Level,{Root,Tip,Y*30.,H.Feet,At},[&](ELayer Ink,const FVector& P,
             const FVector& Q,const FVector& R,const FVector& U)
         {
@@ -319,6 +406,7 @@ bool FDelveSweep::Verify(FString& Report)
             OK&=!P.ContainsNaN()&&!Q.ContainsNaN()&&!R.ContainsNaN()&&!U.ContainsNaN();
             if(Ink==Glass){++Films;End=Q;}
             if(Ink==Silver)Width=FVector::Distance(Q,R);
+            if(Ink==Edge)Gold=(Q+R)*.5;
         });
         OK&=Quads<=5*RegiaDelveSweep::MaxSpans;
     };
@@ -368,6 +456,57 @@ bool FDelveSweep::Verify(FString& Report)
     H.Gear.Add("weapon","sword");
     Step(.18f,.1);Step(.245f,.4);Check(Films>0);
     V.Phase=EDelvePhase::Fallen;Step(.25f,.48);Check(!Quads&&S.Poses.IsEmpty());
+
+    // The fire leaves one visible point on the old arc. Hold the same
+    // frame, advance the arm, then watch it die without following the tip.
+    V.Phase=EDelvePhase::Fight;
+    H.Gear.Add("weapon","emberblade");
+    const FVector Mark(164.,-62.,118.);
+    Pulse.CatchPoint=Mark;
+    Pulse.Type="fire";
+    auto Ignite=[&](int32 Level=2)
+    {
+        Step(.18f,-1.,Level);Step(.21f,-.54,Level);Step(.24f,.05,Level);
+        return Gold.Equals(Mark,.001);
+    };
+    Check(Ignite()&&S.Flame.Point.Y<-10.&&End.Equals(Mark,.001));
+    const auto Seed=S.Flame.Point;
+    const int32 Lit=Quads;
+    Step(.24f,.7);Check(Gold.Equals(Mark,.001)&&S.Flame.Point==Seed&&Lit==Quads);
+    Step(.28f,.92);Check(Gold.Equals(Mark,.001)&&S.Flame.Point==Seed);
+    Step(.36f,1.3);Check(!Gold.Equals(Mark,.001));
+    Check(Ignite(1)&&!Films&&Width==0.);
+    Check(!Ignite(0)&&!Quads);
+    Pulse.Kind="crit";Check(Ignite());
+    Pulse.Kind="guard";Check(!Ignite());
+    Pulse.Kind="hit";Pulse.BrokeGuard=true;Check(!Ignite());
+    Pulse.BrokeGuard=false;Pulse.SecondaryMelee=true;Check(!Ignite());
+    Pulse.SecondaryMelee=false;Pulse.Type="cut";Check(!Ignite());
+    Pulse.Type="fire";++V.Footwork.LeadPulse;Check(!Ignite());
+    V.Footwork.LeadPulse=Pulse.Serial;
+    Pulse.CatchPoint=FVector(104.,4.,118.);
+    Check(!Ignite()&&S.Flame.Along.IsNearlyZero());
+    Step(.275f,1.12);Check(S.Flame.Along.IsNearlyZero());
+    Pulse.CatchPoint=FVector(317.,-38.,118.);
+    Check(!Ignite()&&S.Flame.Along.IsNearlyZero());
+    Quads=0;
+    RegiaDelveSweep::Kindle(V.Centre,FVector(-50.,365.,118.),FVector::RightVector,
+        FVector(50.,365.,118.),0.,true,[&](ELayer,const FVector&,const FVector&,const FVector&,const FVector&){++Quads;});
+    Check(!Quads);
+    // The final sliver below the edge previously folded back across
+    // itself. Test both triangles as the tail overtakes the bend.
+    int32 Lips=0;
+    bool Unfolded=true;
+    RegiaDelveSweep::Kindle(V.Centre,FVector(106.49,9.41,118.),FVector(-.06646,.99779,0.),
+        FVector(56.09,50.91,80.),.10722,true,[&](ELayer Ink,const FVector& P,const FVector& Q,
+            const FVector& R,const FVector& U)
+    {
+        if(Ink==Ember)++Lips;
+        const auto Left=FVector::CrossProduct(Q-P,R-P);
+        const auto Right=FVector::CrossProduct(R-P,U-P);
+        Unfolded&=(Left|Right)>=0.;
+    });
+    Check(Lips==RegiaDelveSweep::FlameSpans&&Unfolded);
     Report+=FString::Printf(TEXT("%s vault player sweep checks=%d\n"),OK?TEXT("PASS"):TEXT("FAILED"),Checks);
     return OK;
 }

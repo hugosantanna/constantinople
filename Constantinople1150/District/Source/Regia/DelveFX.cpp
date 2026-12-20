@@ -486,7 +486,7 @@ struct FBrush
     {
         const auto Id=Hero.Weapon();
         const bool Fire=Id=="emberblade",Cold=Id=="froststaff";
-        const EInk Colours[]={Fire?Wash:Veil,Fire?Honey:Cold?Iris:Tide,Fire?Honey:Cold?Tide:Ripple,Flint};
+        const EInk Colours[]={Fire?Wash:Veil,Fire?Honey:Cold?Iris:Tide,Fire?Honey:Cold?Tide:Ripple,Flint,Scarlet};
         Stroke.Draw(V,Hero,V.Trails,[&](FDelveSweep::ELayer Band,const FVector& A,
             const FVector& B,const FVector& C,const FVector& D)
         {

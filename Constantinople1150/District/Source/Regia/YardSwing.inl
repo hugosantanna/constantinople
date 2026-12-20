@@ -475,6 +475,23 @@ static void VaultCuts(FActing& P,FYardFigure& Figure,const FYardFighter& F,doubl
     P.Shoulder=FMath::Clamp((Body.Elbow-28.)*.26,-5.,8.)*Weight;
     S.Swivel+=FMath::Clamp((Body.Elbow-29.)*.48,-12.,14.)*Weight*(1.-Drive);
     if(!Spear&&Linked&&Staff)S.Grip.Y+=2.6*(LoadLeg+Carry);
+    if(!Drop&&!Linked&&(Axe||Mace||Id=="sword")&&
+       Figure.StrikeSeat.Y>100.&&!Figure.StrikeGuard.IsSet())
+    {
+        // When the opponent steps out, drive off the trailing leg.
+        // Bring the hip and chest forward within the existing arm limits.
+        const auto& Goal=Figure.StrikeSeat;
+        const double Line=1.-Ramp(FMath::Abs(Goal.X),.33*Goal.Y,.72*Goal.Y);
+        const double Beyond=Goal.Size2D()-YardForge::Length(Id);
+        const double Reach=Ramp(Beyond,70.,98.)*Line;
+        const double Extend=Reach*Beat(Phase,.24,.947,1.10,1.84);
+        S.Hips.Y+=11.*Extend;
+        S.Hips.Z-=2.4*Extend;
+        S.Lean+=16.*Extend;
+        S.Grip.Y+=25.*Extend;
+        S.Grip.X+=FMath::Clamp(Goal.X*.24,-12.,12.)*Extend;
+        S.Grip.Z+=3.6*Extend;
+    }
     if(Inside>0.)
     {
         // Leave space for the second hand as the butt crosses the belt.
