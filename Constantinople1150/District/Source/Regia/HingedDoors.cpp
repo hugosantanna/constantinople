@@ -113,7 +113,7 @@ bool FRegiaDoors::FDoor::InPassage(const FVector& Feet)const
 {
     const FVector D=Feet-Centre;
     const double Out=D.Dot(FVector(-Along.Y,Along.X,0.));
-    return FMath::Abs(D.Z)<Height&&FMath::Abs(D.Dot(Along))<=Span*.5&&Out>=-245.&&Out<46.;
+    return RegiaHinge::InPassage(D.Dot(Along),Out,D.Z,Span,Height);
 }
 
 bool FRegiaDoors::FDoor::Clear(const ADistrictMode& Mode,const AVisitor& V,float Next)const
@@ -176,6 +176,7 @@ int32 FRegiaDoors::Focus(const ADistrictMode& Mode,const AVisitor& V)const
     for(int32 I=0;I<Doors.Num();++I)
     {
         const auto& Door=Doors[I];
+        if(Door.Motion.bBarred&&Door.Motion.Travel>0.f&&!Door.Motion.bWaiting)continue;
         const FVector To=Door.Centre-Feet;
         const double D=To.SizeSquared2D();
         if(D>=Best||FMath::Abs(To.Z)>68.||FMath::Abs(To.Dot(Door.Along))>Door.Span*Door.Count*.5+12.)continue;
