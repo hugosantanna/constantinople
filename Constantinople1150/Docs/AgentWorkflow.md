@@ -38,6 +38,19 @@ The offline comparison uses the last fetched remote heads. It includes local tra
 
 From a source-only checkout with Python 3.11 or later use `python -B -X utf8 Constantinople1150/District/Tools/agent_check.py --json`. It requires no Unreal installation or site packages. Missing PowerShell is an explicit skip. A failed suite includes a relative command and a next step. Rerun it alone for the full diagnostic. Keep text in the actual game sources and source data. The dialogue transcript, built guide images, world index and review outputs are derived views.
 
+## Verify incremental builds
+
+Copying a C++ source from another worktree can preserve a modification time older than the previous object. A successful incremental link can then run yesterday's behaviour. Keep the checkout stable during a build. Prefer applying a reviewed Git change. Check the compiler records before diagnosing a difference between the source and the package.
+
+```powershell
+python -B -X utf8 Constantinople1150/District/Tools/check_regia_sources.py --target both
+python -B -X utf8 Constantinople1150/District/Tools/check_regia_layout.py --target both
+```
+
+On Win64 with MSVC and embedded SHA-256 source records, add `-CheckSources` to `Run.ps1 -Task Build` to check the editor. On `Package.ps1`, combine `-CheckSources -CheckLayouts` to check the editor before cooking and both targets before stamping. This includes `-SkipEditor`. A stale source lists its affected objects. Recompile the affected translation units in this checkout, then run the checks again. Exit code 2 means the evidence is missing or unsupported. Keep a failed package separate and use a new development label for the next attempt.
+
+The [reader](../District/Tools/check_regia_sources.py) compares compiler-recorded module files, including inline files and shared headers. Its evidence excludes engine sources, compiler options, generated headers and cooked art. Layout checks address shared C++ types separately. Finish with the actual packaged route.
+
 ## Rehearse a development package
 
 Point `$windows` at the folder with the package's Regia.exe. Change the review name on each invocation.

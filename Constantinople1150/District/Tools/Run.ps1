@@ -23,7 +23,8 @@ param(
     [switch]$GroundOnly,
     [switch]$QuietView,
     [switch]$CaptureMix,
-    [switch]$Portuguese
+    [switch]$Portuguese,
+    [switch]$CheckSources
 )
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/Activity.ps1"
@@ -64,6 +65,10 @@ try {
         & "$Engine\Engine\Build\BatchFiles\Build.bat" RegiaEditor Win64 Development "-Project=$project" -WaitMutex -NoHotReloadFromIDE "-MaxParallelActions=$parallel" *> Checks/Compile.log
         Confirm-DistrictExit 'Checks/Compile.log'
         Get-Content Checks/Compile.log -Tail 8
+    }
+    if($CheckSources){
+        & python -B -X utf8 "$PSScriptRoot/check_regia_sources.py" --project $root --target development
+        if($LASTEXITCODE){throw 'Check the Regia editor objects before continuing.'}
     }
     if($Task -in 'Bake','All'){
         python -X utf8 Tools/world.py

@@ -6,7 +6,8 @@ param(
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Label='DistrictBuild',
     [switch]$SkipEditor,
     [switch]$CheckLayouts,
-    [switch]$Offline
+    [switch]$Offline,
+    [switch]$CheckSources
 )
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/Activity.ps1"
@@ -37,6 +38,11 @@ try {
     $log="Checks/Package-$Label.log"
     $initialRevision=Get-RegiaPackageRevision $project
     if(!$SkipEditor){ & "$PSScriptRoot/Run.ps1" Build -Engine $Engine }
+    if($CheckSources){
+        # A skipped editor build still supplies the module used by the cook.
+        & python -B -X utf8 "$PSScriptRoot/check_regia_sources.py" --project $project --target development
+        if($LASTEXITCODE){throw 'Check the Regia editor objects before cooking.'}
+    }
     $env:UE_LocalDataCachePath="$project\DerivedDataCache"
     [Environment]::SetEnvironmentVariable('UE-LocalDataCachePath',$env:UE_LocalDataCachePath,'Process')
     $jobs=if($Offline){2}else{4}
@@ -51,6 +57,10 @@ try {
     if($CheckLayouts){
         & python -B -X utf8 "$PSScriptRoot/check_regia_layout.py" --project $project --target both
         if($LASTEXITCODE){throw 'Check the linked Regia object layouts before using this archive.'}
+    }
+    if($CheckSources){
+        & python -B -X utf8 "$PSScriptRoot/check_regia_sources.py" --project $project --target both
+        if($LASTEXITCODE){throw 'Regia source checks failed. This archive remains unstamped.'}
     }
     if($Label.StartsWith('DistrictBuildDev',[System.StringComparison]::OrdinalIgnoreCase)){
         Copy-Item -LiteralPath "$PSScriptRoot/ChapterMenu.cmd" -Destination "$dst/Play-Development.cmd"

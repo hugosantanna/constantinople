@@ -41,6 +41,7 @@ SUITES = (
     Suite("sync", "team_sync_test.py", "Check branch, worktree and shared path handling in team_sync.py."),
     Suite("layout-reader", "check_regia_layout.py", "Check the CodeView reader against the synthetic objects.",
           ("--self-test",)),
+    Suite("source-reader", "check_regia_sources_test.py", "Check compiler source checksums against synthetic objects."),
     Suite("editor-selection", "editor_selection_test.py", "Check the mocked editor selection protocol."),
     Suite("scene-lookup", "scene_lookup_test.py", "Check actor grouping, bounds and recipe references.",
           ("LookupTest", "ReferenceTest")),
