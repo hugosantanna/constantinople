@@ -1,8 +1,9 @@
 """Track an unbroken trip from bed to the vault door and back to the loft."""
 import stonework as sw
 from campaign_walk import walk, ward_walk
+from campaign_lanes import VINES
 from district_land import ground_z
-from mangana_home import START, UP, DOOR, FOOT, LANDING, STAIR_Y
+from mangana_home import START, STEPS, UP, DOOR, FOOT, LANDING, STAIR_Y
 
 
 def interior():
@@ -10,12 +11,13 @@ def interior():
             ('Landing',-3.413,STAIR_Y,UP),('Head',LANDING,STAIR_Y,UP),
             ('Foot',FOOT,STAIR_Y,0.),('Turn',3.254,STAIR_Y,0.),
             ('Shop',3.254,.024,0.),('Company',DOOR,1.271,0.),
-            ('Door',DOOR,3.24,.014),('Step',DOOR,3.903,-.067)]
+            ('Door',DOOR,3.24,.014),*[(f'Step{i}',DOOR,y,z) for i,(y,z) in enumerate(STEPS)]]
 
 
 def journey(p):
     route=[(key,*p.pt(x,y,z)) for key,x,y,z in interior()]
-    for key,x,y in [('Apron',*p.pt(DOOR,5.417,0.)[:2]),('Vines1',237.,-62.),('Vines0',224.,-65.)]:
+    lane=[(f'Vines{i}',*VINES[i]) for i in range(3,-1,-1)]
+    for key,x,y in [('Apron',*p.pt(DOOR,5.417,0.)[:2]),('Lane',262.8,-51.3),*lane]:
         route.append((key,x,y,float(ground_z(x,y))))
     route.extend(row for row in ward_walk() if row[0].startswith(('Rear','InTrees','Vault')))
     return route+[(f'Back{key}',*pos) for key,*pos in route[-2::-1]]

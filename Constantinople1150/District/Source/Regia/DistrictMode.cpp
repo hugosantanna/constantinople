@@ -53,6 +53,11 @@
 #include "ShaderPipelineCache.h"
 #include "ContentStreaming.h"
 
+namespace ManganaSite
+{
+    #include "ManganaSite.inl"
+}
+
 namespace RegiaSky
 {
     // The same orbit at a variable rate. Give sunrise and sunset room to
@@ -421,11 +426,10 @@ bool ADistrictMode::StartAtHome(AVisitor* V,APlayerController* PC)
 {
     // ManganaHome.json uses metres at the upper floor. FindLanding queries
     // the actual proxy and keeps the visitor clear of the stair opening.
-    const FVector Loft(23754.378,-5354.671,-956.721);
     FVector Floor;
-    if(!FindLanding(V,Loft,bNight,Floor,46.))return false;
+    if(!FindLanding(V,ManganaSite::Loft,bNight,Floor,46.))return false;
     const double Height=V->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-    Go(V,PC,Floor+FVector(0.,0.,Height+3.),FRotator(-7.,9.386,0.));
+    Go(V,PC,Floor+FVector(0.,0.,Height+3.),FRotator(-7.,ManganaSite::Look,0.));
     Intro=0.f;
     bSkipMouse=true;
     return true;

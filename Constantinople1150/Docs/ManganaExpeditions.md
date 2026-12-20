@@ -43,7 +43,7 @@ All coordinates below are district metres relative to the dome axis. These are r
 
 | Need | Candidate and constraint |
 | --- | --- |
-| Home | Survey two-storey Cypress plot 308 on Vines Lane first. Its door is near `(238.45, −56.58, −12.89)`, roughly 99 m from the crypt along the sampled route. Reserve the ground floor for the bakery and friends. The upstairs room needs a bed, a chest and room to wake safely. Plot 309 is a one-storey fallback. Both shells were solid at the baseline. Leave the sixteen scheduled grove households intact. |
+| Home | Use the [Vines Lane house](ManganaHome.md) for the bakery and upstairs room. Its street door is near `(262.52, −46.41, −15.57)`, about 127 m along the walking route from the crypt. Leave plots 309 and 308 in place as neighbours. Keep the sixteen scheduled grove households intact. |
 | Threshold | Keep the public stair at `(224, −123.76, −12.42)`. Survey a side wall off `CryptWalk / InnerHall` near `(224, −98, −18.90)` for a deeper entrance. Preserve the public path, landmark views, both stair flights and the exit marker. |
 | First chamber | A dry, level floor with a pillar, a clear retreat lane and a doorway. Existing attacks and camera need room to turn. Mark the safe return position and facing on each side. Avoid placing a monster on the landing. |
 | Travel | Survey an off-lane arrival near `Vines3`, then reuse the pier and well as discovered map stops. Keep travel outside combat and underground rooms. Compare foot and mounted travel on the 182 m Porters road. Slow near people and dismount at doors. |
