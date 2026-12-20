@@ -99,6 +99,7 @@ void FRegiaDoors::Init(ADistrictMode& Mode)
     const int32 Orphans=Doors.RemoveAll([](const FDoor& D){return !D.bDomestic&&D.Count!=2;});
     if(Orphans)UE_LOG(LogTemp,Warning,TEXT("REGIA %d unpaired door leaves held open"),Orphans);
     UE_LOG(LogTemp,Display,TEXT("REGIA First Hill %d interactive doors, %d leaves"),Doors.Num(),Count-Orphans);
+    PrepareCheck(Mode);
 }
 
 void FRegiaDoors::FDoor::Pose(float Travel)
@@ -147,8 +148,9 @@ bool FRegiaDoors::FDoor::Clear(const ADistrictMode& Mode,const AVisitor& V,float
     return true;
 }
 
-void FRegiaDoors::Tick(ADistrictMode& Mode,const AVisitor& V,float Dt)
+void FRegiaDoors::Tick(ADistrictMode& Mode,AVisitor& V,float Dt)
 {
+    if(Check)CheckDoors(Mode,V,Dt);
     if(Dt<=0.f||RegiaHinge::Paused(Mode))return;
     const FVector Feet=RegiaHinge::Feet(V);
     const float Step=FMath::Min(Dt,.06f);
@@ -191,6 +193,7 @@ bool FRegiaDoors::Action(ADistrictMode& Mode,const AVisitor& V)
 {
     const int32 Index=Focus(Mode,V);
     if(Index==INDEX_NONE)return false;
+    if(Check)RecordAction(Index);
     Doors[Index].Motion.Press();
     return true;
 }
