@@ -45,7 +45,7 @@ def archway(p):
     p.slab('TideLimestone',0,-.04,.068,2.295,1.028,.171,.023,c=.829)
     for j in range(12):
         x=(j-5.5)*.161
-        p.box('OldDoor',x,.088,.067,.158,.146,1.792,.009,c=p.rng.uniform(.61,.96),grain=3)
+        p.box('OldDoor',x,.088,.067,.158,.146,1.792,.009,c=p.rng.uniform(.61,.96),grain=3,offset=True)
     p.arch('Bronze',0,.024,1.922,1.019,.137,.044,n=18,rise=.824)
     p.box('GroveVerdigris',0,.008,1.857,2.21,.186,.143,.021,c=.904)
     for j in range(15):
@@ -153,8 +153,10 @@ def pontoon():
             a,b=round(x/1.2),round(y/1.2)
             for i in (a-1,a):
                 for j in (b-1,b):grids[(i,j)]=True
-    for i in range(-55,-49):
-        for j in range(-21,-18):grids[(i,j)]=True
+    # Finish on the centre line of the aisle, one bay before the spolia.
+    # The earlier wide landing occluded the heads from a standing eye.
+    for i in (-53,-52):
+        for j in range(-19,-16):grids[(i,j)]=True
     for i in (-5,-4):
         for j in (-18,17):grids[(i,j)]=True
     # Clear the entire draw. No proxy should let the player walk on water.
@@ -186,7 +188,7 @@ def jetty(p,b):
             f.box('OldDoor',0,0,-.139,.126,1.205,.239,.011,c=.669,grain=2)
             # Occasional breaks for the mooring rings. Leave the view to
             # the two heads open, with a thin brass edging at foot level.
-            if v< -24. or (abs(v)>19. and abs(u+4.8)<1.5):continue
+            if (u< -61. and v< -20.3) or (abs(v)>19. and abs(u+4.8)<1.5):continue
             if (i+5*j)%9==3:
                 f.ring('Bronze',-.076,0,.119,.088,.021,12,5)
                 continue
@@ -210,7 +212,7 @@ def machines(p,b):
     leaf.slab('OldDoor',2.399,0.,-.021,4.801,2.36,.119,c=.71)
     for i in range(20):
         x=(i+.5)*.24
-        leaf.slab('FloorBoard',x,0,0,.233,2.399,.079,.008,c=leaf.rng.uniform(.691,.874),grain=2)
+        leaf.slab('FloorBoard',x,0,0,.233,2.399,.079,.008,c=leaf.rng.uniform(.691,.874),grain=2,offset=True)
         for s in (-1,1):
             leaf.drum('Bronze',x,s*.921,-.008,.031,.018,9,c=.957)
     for s in (-1,1):
@@ -269,20 +271,20 @@ def lighting(p):
                 (-3.51,20.21,DECK),(-3.51,-20.21,DECK),(-10.71,14.4,DECK),(-10.71,-14.4,DECK),
                 (-10.71,4.8,DECK),(-10.71,-4.8,DECK),(-31.2,1.08,DECK),(-34.68,-9.6,DECK),
                 (-43.2,-15.47,DECK),(-43.2,1.073,DECK),(-52.8,1.073,DECK),
-                (-53.89,-7.2,DECK),(-51.71,-19.2,DECK),(-55.2,-25.1,DECK),
-                (-58.83,-21.79,DECK),(-65.95,-21.79,DECK)):
+                (-53.89,-7.2,DECK),(-51.71,-19.2,DECK),(-55.2,-20.28,DECK),
+                (-58.46,-18.13,DECK),(-63.45,-18.11,DECK)):
         p.instance('FH_BasilicaLamps',x,y,z)
         sw.lamp(p.pt(x,y,z+1.58),'BasinLamp',657,834,2320)
     for x in range(-6,7):
         for y in (-2,-1,0,1,2):
             z=6.819+.418*cos(x+y)
             # Small variations make the far end legible in long views.
-            sw.lamp(p.pt(9.6*x,12.*y,z),'BasinAir',1187 if (x+2*y)%4 else 1924,1231,
+            sw.lamp(p.pt(9.6*x,12.*y,z),'BasinAir',764 if (x+2*y)%4 else 1158,1231,
                     9210 if (x+y)%3 else 3853)
     for x,y in ((4.8,9.6),(4.8,-9.6),(-43.2,4.8),(-57.6,-24.),(-2.4,16.8)):
-        sw.lamp(p.pt(x+1.01,y-.56,4.82),'BasinShaft',3912,976,11900)
+        sw.lamp(p.pt(x+1.01,y-.56,4.82),'BasinShaft',2740,976,10400)
     for x,y,_ in HEADS:
-        sw.lamp(p.pt(x+.677,y+1.834,1.731),'BasinRelief',298,394,2975)
+        sw.lamp(p.pt(x+.677,y+2.04,2.041),'BasinRelief',169,441,3620)
 
 
 def build_works():

@@ -22,13 +22,13 @@ INSIDE=(24.,0.,TOP)
 WHEELS=[(-4.8,-20.28,DECK),(-4.8,20.28,DECK)]
 HEADS=[(-64.8,-26.4,0),(-60.,-26.4,0)]
 EYE=(-2.4,16.8)
-GALLERY=(-62.4,-23.87,DECK)
+GALLERY=(-62.4,-21.71,DECK)
 # Both approaches reconnect at the near landing. The pair of 4.8 m leaves
 # occupies the gap between -14.4 and -24. No plank spans the water here.
 GAP=(-14.4,-24.)
 CARDINALS=[[(4.8,0.),(4.8,19.2*s),(-9.6,19.2*s),(-9.6,0.)] for s in (-1,1)]
 WAYS=[[(14.4,0.),(-14.4,0.)],*CARDINALS,
-      [(-24.,0.),(-52.8,0.),(-52.8,-24.),(-62.4,-24.)],
+      [(-24.,0.),(-52.8,0.),(-52.8,-19.2),(-62.4,-19.2),(-62.4,-21.6)],
       [(-33.6,0.),(-33.6,-14.4),(-52.8,-14.4)]]
 STAIR=[(22.8,TOP),(14.4,DECK)]
 # Stored coordinates are at the feet. All barriers and structures use the

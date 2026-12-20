@@ -8,6 +8,7 @@ import os,sys,json,hashlib,time
 from collections import defaultdict
 root=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 sys.path.insert(0,str(root/'Tools'))
+from surface_policy import addressing
 from glass_pigment import field_join,lettering,INK,TINT
 lib=u.EditorAssetLibrary
 level=u.get_editor_subsystem(u.LevelEditorSubsystem)
@@ -96,12 +97,8 @@ def texture(name,kind):
     if name in textures:return textures[name]
     ident=texfolder+name
     path=root/'Art'/'Textures'/(name+'.png')
-    panel=name.startswith('Panel_')
-    trim=name.startswith(('End_VaultEnd_','End_EndArchBand_','End_NarthexVault_','Bay_VaultLight_'))
-    # Budget about 34 MiB for the BC1 colour mip chains of the four
-    # close vaults. Keep normal and packed maps distance streamed.
-    painted=trim and kind=='Color'
-    sig=stamp(path)+'_'+kind+('06' if painted or panel else '05' if trim else '03')
+    x,y,pinned,version=addressing(name,kind)
+    sig=stamp(path)+'_'+kind+version
     if not SURFACES and cache.get(ident)==sig and lib.does_asset_exist(ident):
         textures[name]=lib.load_asset(ident)
         return textures[name]
@@ -114,12 +111,12 @@ def texture(name,kind):
         setprops(obj,compression_settings=u.TextureCompressionSettings.TC_MASKS,srgb=False)
     else:
         setprops(obj,compression_settings=u.TextureCompressionSettings.TC_DEFAULT,srgb=True)
-    # Keep the small figure set resident. Fast travel from the market
-    # must not put an upsampled low mip on the entire sanctuary.
-    if panel or painted:setprops(obj,never_stream=True)
-    if trim or panel:
-        address=u.TextureAddress.TA_WRAP if name=='Panel_SilverVine_C' else u.TextureAddress.TA_CLAMP
-        setprops(obj,address_x=address,address_y=u.TextureAddress.TA_CLAMP)
+    # Reimport preserves previous address modes unless explicitly reset.
+    # Only the painted plates and the close vault colours stay resident.
+    addr={'wrap':u.TextureAddress.TA_WRAP,'clamp':u.TextureAddress.TA_CLAMP}
+    setprops(obj,address_x=addr[x],address_y=addr[y],never_stream=pinned)
+    req(obj.get_editor_property('address_x')==addr[x] and
+        obj.get_editor_property('address_y')==addr[y],'Texture addressing '+name)
     save(obj)
     textures[name]=obj
     cache[ident]=sig;savecache()

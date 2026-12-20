@@ -5,7 +5,7 @@ const FVector Landing(-12702.47126,8373.44237,-1298.00000);
 const FVector StepFoot(-13678.05635,8634.84960,-1658.00000);
 const FVector NorthWheel(-16009.22267,7159.94364,-1658.00000);
 const FVector SouthWheel(-14959.45262,11077.73879,-1658.00000);
-const FVector Heads(-21665.87146,8303.97397,-1658.00000);
+const FVector Heads(-21609.96655,8512.61395,-1658.00000);
 const FVector Gap(-16875.27083,9491.54064,-1658.00000);
 const FVector Beyond(-17454.82633,9646.83207,-1658.00000);
 constexpr double Heading=165.000;

@@ -11,7 +11,7 @@ import numpy as np
 import stonework as sw
 from campaign import DEST
 from campaign_life import sample
-from basilica_site import CENTRE,LEVEL,register,SITE,STEP
+from basilica_site import CENTRE,LEVEL,register,SITE,STEP,GALLERY,HEADS
 from sight import Probe
 
 
@@ -56,6 +56,7 @@ def route(street,hall):
     lower,_=road.cast(path+[0.,0.,.71],[0,0,-1.])
     assert upper.min()>4. and lower.min()>2.,'Street geometry crosses the walk'
     clearance=[]
+    carvingSight=[]
     for visual in (False,True):
         trace=Probe(visual,manifest=hall,folder=DEST)
         for h in (.48,1.01,1.72):
@@ -70,6 +71,16 @@ def route(street,hall):
             err=abs(.61-d)
             assert err.max()<.191,(err.max(),path[err.argmax()])
         else:
+            # The last deck must leave both carved faces visible from the
+            # examine point. Test a grid of sight lines at standing eye level.
+            eye=np.array(SITE.pt(GALLERY[0],GALLERY[1],GALLERY[2]+1.65))
+            for i,(x,y,z) in enumerate(HEADS):
+                targets=np.array([SITE.pt(x+dx,y+.63,z+dz) for dx in np.linspace(-.39,.39,11)
+                                  for dz in np.linspace(.72,1.42,11)])
+                d,k=trace.cast(eye,targets-eye)
+                visible=int(np.count_nonzero((trace.names[k]==f'FH_BasilicaGorgon{i}')&(d<=1.)))
+                assert visible>=110,('Hidden carving',i,visible)
+                carvingSight.append(visible)
             # Probe either side of the 3 mm joint running along the centre
             # of the boardwalk. A vertical ray through a seam sees water.
             offsets=np.asarray([[.037,.047],[-.042,.038],[.023,-.046],[-.037,-.022]])
@@ -77,7 +88,7 @@ def route(street,hall):
             d,k=trace.cast(origins,[0.,0.,-1.])
             err=abs(.61-d).min(1)
             assert err.max()<.191,(err.max(),path[err.argmax()])
-    return dict(samples=len(path),clearance=clearance,roof=float(up.min()))
+    return dict(samples=len(path),clearance=clearance,carvingRaysOf121=carvingSight,roof=float(up.min()))
 
 
 def check():
