@@ -336,6 +336,19 @@ def material(name):
             connect(nt,product(nt,glow,tex.outputs[0],-129,832),P['Emission Color'])
         else:P['Emission Color'].default_value=tuple(r['glow'])+(1.,)
         P['Emission Strength'].default_value=13. if r.get('sunGlass') else 1.8
+    if r.get('sunGlass') and not r.get('both'):
+        # Cycles still shades the back of a viewport-culled diffuser.
+        # Match the inward face in the game and keep the grille visible
+        # to an exterior camera looking through the back of the glass.
+        side=new(nt,'ShaderNodeNewGeometry',490,685)
+        transparent=new(nt,'ShaderNodeBsdfTransparent',855,49)
+        mix=new(nt,'ShaderNodeMixShader',1080,240)
+        output=nt.nodes.get('Material Output')
+        output.location=(1315,240)
+        connect(nt,side.outputs['Backfacing'],mix.inputs[0])
+        connect(nt,shader.outputs[0],mix.inputs[1])
+        connect(nt,transparent.outputs[0],mix.inputs[2])
+        connect(nt,mix.outputs[0],output.inputs['Surface'])
     if r.get('foliage'):
         P['Subsurface Weight'].default_value=.047
         P['Subsurface Scale'].default_value=.016
