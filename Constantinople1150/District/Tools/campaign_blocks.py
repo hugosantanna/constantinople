@@ -168,9 +168,6 @@ def plan(world,areas,old):
         for x in (308.,315.,321.):
             if try_plot(DYES,x,y+rng.uniform(-1.6,1.6),90.):
                 break
-    # Refit only the surveyed court plot after the seeded street layout is complete.
-    from mangana_home import reserve
-    reserve(lots,restricted)
     for home in lots:
         assert not occupied.intersects(home.envelope)
         assert not streets.intersects(home.envelope)
@@ -209,13 +206,9 @@ def prototypes(lots):
 
 
 def construct(lots):
-    from mangana_home import site
-    bakery=site(lots)
     types=prototypes(lots)
     body=Frame(sw.Piece('FH_WardHouses','Proxy'))
     for home in lots:
-        if home is bakery:
-            continue  # Furnished after the street schedules. Leave the door and staircase clear.
         family=WASH[home.ward] if home.kind in (0,3,5,7) else ''
         names=types[home.levels,home.kind,family]
         for name,limit in zip(names,(0.,95.)):
@@ -238,11 +231,7 @@ def build(world,areas):
     lots=plan(world,areas,old)
     used=shp.STRtree([*areas.values(),*[h.envelope for h in lots]])
     garden=shp.union_all([LineString(GARDEN).buffer(1.14),LineString(WALK).buffer(1.43)])
-    from mangana_home import site,clear_sill
-    bakery=site(lots)
     def keep(row):
-        if clear_sill(bakery,row):
-            return False
         k,x,y=row[:3]
         if k.startswith('Prospect'):
             return False

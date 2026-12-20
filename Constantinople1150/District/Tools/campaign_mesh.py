@@ -10,7 +10,8 @@ GROUND = {'Slopes','Peninsula','Sykai','QuarterLanes','QuarterSteps'}
 SOLID = {'Landmark_Hippodrome','Landmark_Sphendone','Landmark_Carceres',
          'Landmark_Spina','Landmark_Eirene','ShoreStructures'}
 WATER = {'Propontis','GoldenHorn','SouthSea'}
-OPENINGS = {'StreetEnd', 'StreetEndCollision', 'Landing', 'LandingCollision'}
+OPENINGS = {'StreetEnd', 'StreetEndCollision', 'Landing', 'LandingCollision',
+            'SeaGrade07', 'SeaGrade07Collision'}
 BATCHES = GROUND | WATER | OPENINGS | {'PebbleBed','TideStones'}
 
 def planes(rim=RIM):
@@ -96,6 +97,9 @@ def open_bay(v,f,name):
     from mason import Frame
     from shore_plan import shore,HIGH,YAW
     from lanes import streetFrame
+    if name.startswith('SeaGrade07'):
+        from monastery_site import quay_bay
+        return opening(v,f,quay_bay(),2.87,.56,.52,.82,3.02)
     if name.startswith('StreetEnd'):
         base=streetFrame(None).sub(MARKET_X,MARKET_Y)
         return opening(v,f,base,1.57,1.02,.91,.28,3.04)
@@ -143,6 +147,9 @@ def rebuild(source,name,rec):
             v,f=cut(v,f,((-2600,-2600),(4100,-2600),(4100,3900),(-2600,3900)))
         else:
             v,f=cut(v,f)
+    if name in ('Slopes','QuarterLanes'):
+        from monastery_site import excavate
+        v,f=excavate(v,f,opening)
     if name in OPENINGS:
         v,f=open_bay(v,f,name)
     if not len(f):

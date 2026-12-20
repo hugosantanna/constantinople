@@ -31,6 +31,7 @@ def footprint(row,rec):
                     for u,v in ((lo[0],lo[1]),(hi[0],lo[1]),(hi[0],hi[1]),(lo[0],hi[1]))])
 
 def instances(world):
+    from monastery_site import replace_plot
     source=world['meshes']
     remap={}
     keep=[]
@@ -45,7 +46,7 @@ def instances(world):
         key=row[0]
         # The original burial terrace lives in the full city. In First Hill
         # only the neighbouring stairways and short garden returns need rails.
-        if key in ('GroveGardenWall','GroveGardenWallBody'):
+        if key in ('GroveGardenWall','GroveGardenWallBody') or replace_plot(row):
             continue
         if key in BATCHES or key in SOLID:
             assert row[1:8]==[0,0,0,0,1,1,1],key
@@ -119,6 +120,8 @@ def build():
     report=dict(area=AREA,outline=RIM,base=stamp,original=len(world['actors']))
     from hill_finish import register as surfaces
     report['pathSurfaces']=surfaces(world)
+    from mangana_finishes import register as abbey_materials
+    report['abbeyFinishes']=abbey_materials(world)
     report['remap']=instances(world)
     report['houseBlocks']=blockers(world)
     from campaign_streets import streets
@@ -131,6 +134,9 @@ def build():
     interiors(world)
     report['residents']=residents(SOURCE,world,extra,watch)
     report['scenery']=scenery(SOURCE,world)
+    import shore_fishing
+    report['fishing']=shore_fishing.install(world,SOURCE)
+    report['residents']['sha256']=report['fishing']['visitsSha256']
     from guardians import hall
     report['guardians']=hall(world,SOURCE)
     from civic_relief import fittings,finishes

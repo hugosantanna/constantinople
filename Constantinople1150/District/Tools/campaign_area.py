@@ -6,10 +6,10 @@ original city coordinates for the voyage landing, church and Hippodrome.
 from math import cos, radians, sin
 from shapely.geometry import Polygon
 
-RIM = ((-330, -30), (30, -520), (540, -520), (580, -135), (460, 485),
+RIM = ((-330, -30), (30, -520), (175, -645), (305, -645), (540, -520), (580, -135), (460, 485),
        (360, 670), (235, 740), (-195, 740), (-270, 650), (-330, 200))
 REGION = Polygon(RIM)
-AREA = 940_000
+AREA = 980_000  # Retain the 94 ha study and include the northern Mangana terraces.
 assert REGION.is_valid and REGION.equals(REGION.convex_hull) and REGION.area == AREA
 
 def north(x, y, *_):

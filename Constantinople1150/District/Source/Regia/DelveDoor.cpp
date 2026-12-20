@@ -9,9 +9,13 @@
 
 namespace RegiaVaultDoor
 {
-    // Match home_walk.journey and the final Vault stop in ward_walk.
-    static const FVector Step(22400.,-12376.,-1242.);
     #include "ManganaSite.inl"
+    static FVector LandingOffset(const FVector& Foot)
+    {
+        // Positive local Y points into the doorway. Use the same bearing
+        // as the vault model and the shortcut from the resident's loft.
+        return FRotator(0.,VaultLook-90.,0.).UnrotateVector(Foot-VaultStep);
+    }
     static FVector Feet(const AVisitor& V){return V.GetActorLocation()-FVector(0.,0.,90.);}
 }
 
@@ -21,8 +25,8 @@ bool FDelveDoor::Here(const ADistrictMode& M,const AVisitor& V)
     if(!M.bManganaHome||M.bInspect||M.Yard||M.bPhotograph||M.bFlying||M.BelowHill()||
         M.bMap||M.bOptions||M.bHelp||M.Study.bOpen||M.GalataIndex>=0||M.Conversation||
         M.Reading>=0||M.Trade.Active()||M.ArrivalFade>0||!V.GetCharacterMovement()->IsMovingOnGround())return false;
-    const FVector D=Feet(V)-Step;
-    // Face the street side of the porch. Exclude both side walls, the roof
+    const FVector D=LandingOffset(Feet(V));
+    // Use only the inside landing. Exclude both side walls, the roof
     // and the rear path so a blind interaction cannot bypass the walk.
     return FMath::Abs(D.Z)<68.&&FMath::Abs(D.X)<153.&&D.Y>=-243.&&D.Y<=91.;
 }
@@ -35,7 +39,7 @@ void FDelveDoor::Guide(const ADistrictMode& M,const AVisitor& V,AHUD& Owner,UCan
         M.ArrivalFade>0||M.NoticeSeconds>0)return;
     const FVector Foot=Feet(V);
     const bool Home=FVector::Dist(Foot,Loft)<285.&&FMath::Abs(Foot.Z-Loft.Z)<42.&&!M.bGroveReturn;
-    const FVector Delta=Foot-Step;
+    const FVector Delta=LandingOffset(Foot);
     if(!Home&&(Delta.Y>95.||Delta.Size2D()>1310.||FMath::Abs(Delta.Z)>150.))return;
     DelveHUD::Door(Owner,Canvas,M.bPortuguese,Home,FMath::Max(1,FMath::RoundToInt(Delta.Size2D()*.01)),Here(M,V));
 }
@@ -67,7 +71,7 @@ void FDelveDoor::Rehearse(ADistrictMode& M,AVisitor& V,APlayerController& PC)
     Check(0,M.bManganaHome&&Alone&&!M.ByBed(V)&&M.bNight==Dusk&&FVector::Dist(Feet(V),Loft)<15.&&
         PC.GetControlRotation().Equals(FRotator(-7.,Look,0.),.2)&&!Here(M,V),TEXT("resident loft"));
     Key(4,EKeys::Y);
-    Check(19,M.bGroveReturn&&!Here(M,V)&&FVector::Dist2D(Feet(V),Step)<1050.,TEXT("grove approach"));
+    Check(19,M.bGroveReturn&&!Here(M,V)&&FVector::Dist2D(Feet(V),VaultStep)<1050.,TEXT("grove approach"));
     Key(21,EKeys::LeftShift,50);Key(21,EKeys::W,50);
     Check(78,Here(M,V)&&!M.ByBed(V)&&!G,TEXT("porch on foot"));
     Key(80,EKeys::E);
@@ -93,7 +97,7 @@ void FDelveDoor::Rehearse(ADistrictMode& M,AVisitor& V,APlayerController& PC)
         FVector::Dist(G->Park,V.GetActorLocation())<3.&&G->OldNight==M.bNight&&
         (G->OldSkySeconds<0.||FMath::Abs(G->OldSkySeconds-M.Celestial.Frame.Seconds)<.01),TEXT("resume at anchor"));
     Key(184,EKeys::B);
-    Check(191,Here(M,V)&&!G&&!PC.bShowMouseCursor&&PC.GetControlRotation().Equals(FRotator(-1.,88.,0.),.2)&&
+    Check(191,Here(M,V)&&!G&&!PC.bShowMouseCursor&&PC.GetControlRotation().Equals(FRotator(-1.,VaultLook,0.),.2)&&
         Alone&&M.bNight==Dusk,TEXT("street camera and position"));
     Key(195,EKeys::Gamepad_FaceButton_Bottom);
     Check(202,View&&View->Pad&&!PC.bShowMouseCursor&&View->Phase==EDelvePhase::Ready&&View->Damage==0,

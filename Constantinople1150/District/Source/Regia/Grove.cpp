@@ -9,6 +9,7 @@
 
 namespace RegiaGrove
 {
+    #include "ManganaSite.inl"
     static const FVector Porch(22400.,-12300.,-1242.);
     // ArrivalVoyage::Landing uses Shore(19.84,41.54,-32.92) in metres.
     // FindLanding projects the deck datum to the physical surface.
@@ -267,8 +268,10 @@ bool ADistrictMode::CheckGroveVisit(AVisitor* V,APlayerController* PC,const FVec
 
 bool ADistrictMode::VisitGrove(AVisitor* V,APlayerController* PC,bool Pier,bool Return)
 {
-    const FVector Base=Return?GroveReturnSpot:Pier?RegiaGrove::Pier:RegiaGrove::Approach;
-    const FRotator Aim=Return?GroveReturnAim:Pier?RegiaGrove::PierFacing:FRotator(-1.,88.,0.);
+    const FVector Base=Return?GroveReturnSpot:Pier?RegiaGrove::Pier:
+        bManganaHome?RegiaGrove::VaultApproach:RegiaGrove::Approach;
+    const FRotator Aim=Return?GroveReturnAim:Pier?RegiaGrove::PierFacing:
+        FRotator(-1.,bManganaHome?RegiaGrove::VaultLook:88.,0.);
     FVector Foot;
     if(!FindLanding(V,Base,bNight,Foot,Return?186.:114.))return false;
     if(!Return&&!Pier)

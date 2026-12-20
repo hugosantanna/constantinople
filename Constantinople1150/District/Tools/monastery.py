@@ -1,0 +1,53 @@
+"""Compose St George in the First Hill cut. The full city is left intact."""
+import stonework as sw
+from campaign_walk import walk
+from monastery_site import point, BEARING, facts
+import monastery_craft as craft
+import monastery_church as church
+import monastery_lane as lane
+import monastery_terraces as terraces
+import monastery_vaults as vaults
+
+
+def views(name,rows,night=False):
+    sw.inspection(name,[sw.stop(label,*point(x,y,z),pitch,BEARING+yaw,2.7,True,night)+[fov]
+                        for label,x,y,z,yaw,pitch,fov in rows])
+
+
+def tour(name,path,night=False):
+    walk(name,[(f'{name}{i}',*point(*pt)) for i,pt in enumerate(path)],night)
+
+
+def review():
+    views('GeorgeViews',church.VIEWS)
+    views('GeorgeDusk',church.VIEWS[2:6],True)
+    views('AbbeyViews',(
+        ('Overlook',-103.,-48.,40.,29.,-22.,77.),
+        ('Sea',46.,-24.,19.,155.,-8.,74.),
+        ('Baker',-102.,99.,0.,96.,2.,78.),
+        ('Steps',-101.,103.,0.,-95.,4.,80.),
+        ('Turn',-97.,64.,0.,-26.,6.,83.),
+        ('Outside',-47.,59.58,0.,-8.,5.,81.),
+        ('Porters',-34.,59.88,0.,-90.,10.,85.),
+        ('South',-34.,26.,0.,-41.,12.,83.),
+        ('Court',-27.,-5.,0.,12.,25.,77.)))
+    views('VaultViews',(
+        ('Stair',-16.,21.2,0.,90.,-23.,83.),
+        ('Lower',-10.,40.31,-7.5,-16.,7.,88.),
+        ('CrossVault',0.,37.31,-7.5,-100.,16.,85.),
+        ('Pier',-2.55,4.,-6.,-65.,12.,89.),
+        ('Door',-2.55,-6.91,-6.,-90.,1.,81.),
+        ('Tank',-75.34,8.21,-3.35,-51.,6.,78.)))
+    tour('GeorgeWalk',church.WALK)
+    tour('GardenTank',vaults.WATER_WALK)
+    tour('AbbeyLane',[tuple((a+b)*.5 for a,b in zip(u,v)) for u,v in lane.sections()]
+         +[(-113.125,112.12,0.),(-102.,112.12,0.)]+[(x,y,0.) for _,x,y in lane.LANE])
+
+
+def build(world,street):
+    craft.register()
+    record=facts()
+    record.update(terraces=terraces.build(),vaults=vaults.build(),
+                  church=church.build(world),lane=lane.build())
+    review()
+    return record

@@ -16,6 +16,12 @@ The east and west control points are the register's [northern structure](https:/
 * **Terraces, B–D.** [Psellos, VI.185–187](https://sourcebooks.fordham.edu/basis/psellus-chrono06.asp) describes a costly, often altered establishment with running water, cloisters, flowers and shade. The [study of the monastery and gardens](https://journals.lub.lu.se/sjbmgs/article/download/23553/20875#page=7) and [Asgari’s report, pp. 44–45](https://ukaas.ktb.gov.tr/Eklenti/130204%2C02arastirmapdf.pdf?0=#page=49) inform the change of level, recesses and water work. Height, masonry rhythm, parapets and the approach across the fall of the land are conjectural. The 98 ha design perimeter includes sea and steep terrain.
 * **Gameplay, E.** The abandoned wing, access stair and Bell Vault are inventions. The rest of the monastery remains in use. This does not assign a supernatural history to a real religious foundation.
 
+## Getting there
+
+In the First Hill resident game the baker works downstairs. Go out of the shop, turn left and pass the gardener and the widow. Follow the lane to the right along the parapet, then turn through the arch. Take the south wing stair to the old vault or cross the court for the church. A side incline from the seventh leg of the coastal road connects the same neighbourhood to the landing. The bakery, houses, incline and walking route are invented. This shifts the resident's starting point without moving the historical Mese, requiring a particular quest or removing the earlier grove demonstration.
+
+Use **E** or **A** on the controller to operate a door. The three large thresholds are represented by the bronze church pair, the bakery pair and the vault interaction. The last one starts the optional Bell Vault encounter. The nine domestic doors lead to entrance recesses. They are barred at curfew, with safe exit from inside. In the resident game **Y** takes you to the approach in the undercroft and brings you back. The dedicated grove study keeps its original destination.
+
 ## Development checks
 
 Run `python -X utf8 -B District/Tools/monastery_check.py --isolated` with a complete source district. It exports the two terraces to a disposable checks folder, probes the visible treads and the collision inclines separately, and tests 467,712 upward rays under the covered areas. Omit the switch for the First Hill overlay after assembly. Use the church-specific check separately. Candidate floors, proxies and rays alone cannot establish how the game feels in motion.

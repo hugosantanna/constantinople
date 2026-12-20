@@ -1,9 +1,10 @@
 """Track an unbroken trip from bed to the vault door and back to the loft."""
 import stonework as sw
-from campaign_walk import walk, ward_walk
-from campaign_lanes import VINES
-from district_land import ground_z
-from mangana_home import START, STEPS, UP, DOOR, FOOT, LANDING, STAIR_Y
+from campaign_walk import walk
+from monastery_site import point
+from monastery_lane import LANE
+from monastery_vaults import DESCENT, LOWER
+from mangana_home import START, FLOOR, STEPS, UP, DOOR, FOOT, LANDING, STAIR_Y
 
 
 def interior():
@@ -16,10 +17,13 @@ def interior():
 
 def journey(p):
     route=[(key,*p.pt(x,y,z)) for key,x,y,z in interior()]
-    lane=[(f'Vines{i}',*VINES[i]) for i in range(3,-1,-1)]
-    for key,x,y in [('Apron',*p.pt(DOOR,5.417,0.)[:2]),('Lane',262.8,-51.3),*lane]:
-        route.append((key,x,y,float(ground_z(x,y))))
-    route.extend(row for row in ward_walk() if row[0].startswith(('Rear','InTrees','Vault')))
+    route.append(('Apron',*p.pt(DOOR,5.417,-FLOOR)))
+    route.extend((key,*point(x,y)) for key,x,y in LANE)
+    for label,x,y in (('Vintners',-34.,49.),('EastWalk',-34.,17.4),
+                      ('Orchard',-24.,17.4),('Stair',-16.,19.4)):
+        route.append((label,*point(x,y)))
+    route.extend((f'Flight{i}',*point(*xyz)) for i,xyz in enumerate(DESCENT))
+    route.extend((f'Vault{i}',*point(*xyz)) for i,xyz in enumerate(LOWER[1:]))
     return route+[(f'Back{key}',*pos) for key,*pos in route[-2::-1]]
 
 
@@ -45,7 +49,7 @@ def checks(p):
             ('Rest',-2.748,-.264,UP,19.,-10.,83,True)):
         a,b,c=p.pt(x,y,z or 0.)
         if z is None:
-            c=float(ground_z(a,b))
+            c=p.pt(x,y,-FLOOR)[2]
         views.append(sw.stop(name,a,b,c,pitch,p.a+yaw,2.7,True,night)+[fov])
     sw.inspection('HomeViews',views)
     sw.inspection('HomeShoulder',[v for v in views if v[0] in ('Start','Flight','Bakery','Street','Rest')])

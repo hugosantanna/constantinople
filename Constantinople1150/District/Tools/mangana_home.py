@@ -1,17 +1,11 @@
 """A fictional Vines Lane household in the First Hill overlay. All units are metres."""
-from math import atan2, degrees, dist
-
-from shapely.geometry import Polygon
-
 import stonework as sw
-from campaign_lanes import VINES
-from district_land import ground_z
-from house import hardware, hipped_roof
-from mason import Frame
+from house import hipped_roof
+from monastery_site import ORIGIN, point
+from monastery_lane import BAKERY, PLOTS
 
-CENTRE = (264., -42.7)
-PREVIOUS = (263.09, -36.31)
-NEIGHBOURS = ((251.9185883, -46.9399386), (238.6864566, -52.5850988))
+CENTRE=point(*BAKERY[:2])[:2]
+NEIGHBOURS=tuple(point(x,y)[:2] for x,y,_,_ in PLOTS[:2])
 FLOOR = .324
 STEPS = ((3.91, -.112), (4.451, -.235))
 UP = 3.2
@@ -26,44 +20,9 @@ BED = (3.44, 1.49, UP)
 CHEST = (1.05, 2.42, UP)
 
 
-def surveyed(lots,centre):
-    homes=[h for h in lots if dist((h.x,h.y),centre)<.01]
-    if len(homes)!=1 or homes[0].ward!='Cypress' or not homes[0].front:
-        raise ValueError(f'Re-survey Vines Lane at {centre}')
-    return homes[0]
-
-
-def reserve(lots,restricted):
-    # Turn one court frontage toward Vines. Preserve both adjacent homes and
-    # prevent a later street revision from quietly shifting the player's house.
-    h=surveyed(lots,PREVIOUS)
-    assert (h.kind,h.levels)==(3,1)
-    (ax,ay),(bx,by)=VINES[3:5]
-    h.angle=180.+degrees(atan2(by-ay,bx-ax))
-    h.x,h.y=CENTRE
-    h.kind,h.levels,h.w,h.d=5,2,9.48/9.,6.46/7.
-    f=h.frame()
-    h.z=float(ground_z(*f.pt(DOOR,3.95,0.)[:2]))+.009
-    h.envelope=Polygon([f.pt(x,y,0.)[:2] for x,y in
-                        ((-5.64,-3.9),(5.64,-3.9),(5.64,4.93),(-5.64,4.93))])
-    assert not restricted.intersects(h.envelope)
-    assert all(o is h or not h.envelope.intersects(o.envelope) for o in lots)
-
-
-def site(lots):
-    h=surveyed(lots,CENTRE)
-    if not (h.ward=='Cypress' and h.front and h.kind==5 and h.levels==2
-            and abs(h.w*9.-9.48)<.02 and abs(h.d*7.-6.46)<.02):
-        raise ValueError('Unexpected house frontage')
-    return h
-
-
-def clear_sill(h,actor):
-    if actor[0] not in ('GroveGrass','GroveBramble','GroveRush','GroveFern'):
-        return False
-    p=h.frame()
-    x,y=actor[1]-h.x,actor[2]-h.y
-    return abs(p.c*x+p.s*y-DOOR)<1.38 and 3.2<p.c*y-p.s*x<5.24
+def site():
+    x,y,yaw=BAKERY
+    return ORIGIN.sub(x,y,0.,yaw)
 
 
 def block(p,q,m,x,y,z,w,d,h):
@@ -135,14 +94,8 @@ def shell(p,q):
     q.slab('Collision',0,0,EAVES+.132,10.4,7.37,.164)
     for j in range(8):
         p.box('Wood',-4.13+1.18*j,0.,EAVES-.211,.159,6.148,.201,.01,c=.78,grain=2)
-    # Open leaves sit just outside the path of the traveller.
-    for s in (-1,1):
-        x=DOOR+s*.937
-        p.box('Cedar',x,3.103,0,.105,.417,2.52,.008,c=.68,grain=3)
-        a=p.sub(x,3.349,.069,90.-s*11.)
-        hardware(a,.424,0,0,.847,2.371,'PeelWood')
-        a.instance('RingPull',.703,.045,1.068,limit=30.)
-        q.sub(x,3.349,0.,90.-s*11.).box('Collision',.424,0,0,.86,.122,2.45)
+    from hinged_doors import bakehouse
+    bakehouse(p,DOOR)
     p.slab('Bedrock',DOOR,3.241,.014,2.19,.824,.217,.012,c=.97)
     q.slab('Collision',DOOR,3.241,.014,2.19,.824,.217)
     for y,z in STEPS:
@@ -198,32 +151,28 @@ def stair(p,q):
 
 
 def neighbours(street):
-    from quarters_plan import DOORS
     doors=[]
-    for centre,model,side in zip(NEIGHBOURS,('Gardener','Widow'),(1.,-1.),strict=True):
-        h=surveyed(street.lots,centre)
-        f=h.frame(street.shell.mesh)
-        u=DOORS[h.kind]*h.w
-        x,y,_=f.pt(u+.82*side,4.56*h.d+1.08,0.)
-        pt=(x,y,float(ground_z(x,y))+.016)
-        street.add(h.ward,'neighbour',model,[pt],h.angle+90.+side*27.,sun=True)
+    for (x,y,yaw,k),model,side in zip(PLOTS[:2],('Gardener','Widow'),(1.,-1.),strict=True):
+        f=ORIGIN.sub(x,y,0.,yaw,mesh=street.shell.mesh)
+        pt=f.pt(.96*side,6.4,.016)
+        street.add('Mangana','neighbour',model,[pt],f.a+90.+side*27.,sun=True)
         # A warm oil dish on a small shelf marks each occupied house at dusk.
-        lamp=f.sub(u+1.36*side,3.5*h.d,1.82)
+        lamp=f.sub(1.36*side,3.52,1.82)
         lamp.slab('Wood',0.,.135,0.,.354,.373,.063,.005,c=.76)
         lamp.instance('LampDish',0.,.176,.002,0.,.814,33.)
         sw.lamp(lamp.pt(0.,.407,.247),'Oil',48,321,2210)
-        doors.append(dict(door=h.record()['door'],at=pt,model=model))
+        doors.append(dict(door=f.pt(0.,3.52,0.),at=pt,model=model))
     return doors
 
 
 def build(home,street):
-    p=home.frame(sw.Piece('FH_ManganaHome')).sub(z=FLOOR)
-    q=home.frame(sw.Piece('FH_ManganaHomeBody','Proxy')).sub(z=FLOOR)
+    p=home.sub(mesh=sw.Piece('FH_ManganaHome')).sub(z=FLOOR)
+    q=home.sub(mesh=sw.Piece('FH_ManganaHomeBody','Proxy')).sub(z=FLOOR)
     shell(p,q)
     stair(p,q)
     p.mesh.save()
     from home_shop import fit
-    r=home.frame(sw.Piece('FH_ManganaFittings',df=False)).sub(z=FLOOR)
+    r=home.sub(mesh=sw.Piece('FH_ManganaFittings',df=False)).sub(z=FLOOR)
     doors=neighbours(street)
     friends=fit(r,q,street)
     r.mesh.save()

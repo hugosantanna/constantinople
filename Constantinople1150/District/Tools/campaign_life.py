@@ -272,8 +272,12 @@ def build(world,homes,areas):
     garden(world,homes,areas,street)
     street.traffic()
     street.arena()
+    import shore_fishing
+    import monastery
     import mangana_home
-    mangana_home.build(mangana_home.site(homes),street)
+    shore_fishing.build(street)
+    world['monastery']=monastery.build(world,street)
+    mangana_home.build(mangana_home.site(),street)
     street.shell.mesh.save()
     street.solid.mesh.save()
     counts=dict(day=len(street.records),night=sum(not r['day'] for r in street.records),

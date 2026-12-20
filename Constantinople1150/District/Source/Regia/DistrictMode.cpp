@@ -3,6 +3,7 @@
 #include "Yard.h"
 #include "Delve.h"
 #include "DelveDoor.h"
+#include "HingedDoors.h"
 #include "YardJournal.h"
 #include "Arrival.h"
 #include "ChapterRun.h"
@@ -339,6 +340,11 @@ void ADistrictMode::BeginPlay()
         GroveDark=32.f;
     }
     StepGrove(0.f,FVector::ZeroVector);
+    if(bFirstHill)
+    {
+        Hinges=MakeShared<FRegiaDoors>();
+        Hinges->Init(*this);
+    }
     if(bInspect)
     {
         if(!ValidTestName(Test))
@@ -535,11 +541,13 @@ void ADistrictMode::Move(AVisitor* V,APlayerController* PC,float Dt)
         return;
     }
     const bool Carrying=Market.IsValid()&&Market->Holding();
-    if((Press(EKeys::E)||Press(EKeys::Gamepad_FaceButton_Bottom))&&ByBed(*V))
+    const bool Use=Press(EKeys::E)||Press(EKeys::Gamepad_FaceButton_Bottom);
+    if(Use&&ByBed(*V))
     {
         SleepAtHome(*V);
         return;
     }
+    if(Use&&!Carrying&&Hinges&&Hinges->Action(*this,*V))return;
     if(!BelowHill()&&!Carrying&&Nearby<0&&Reading<0&&(!Market.IsValid()||!Market->HasFocus())&&
        (Press(EKeys::E)||Press(EKeys::Gamepad_FaceButton_Bottom))&&Pedestrians.IsValid())
     {
@@ -707,6 +715,7 @@ void ADistrictMode::Tick(float Dt)
     if(!bInspect&&!bFilm&&!Conversation&&!Yard&&(!Journal||!Journal->Open)&&(!Chapter||!Chapter->Book.Open)&&!bHoldTime&&!bInBackground&&
        !bFreeze&&!bPhotograph&&!Study.bOpen&&!bMap&&!bOptions&&!bHelp)
         AdvanceHour(Dt);
+    if(Hinges&&!bInBackground)Hinges->Tick(*this,*V,Dt);
     NoticeSeconds=FMath::Max(0.f,NoticeSeconds-Dt);
     ArrivalFade=FMath::Max(0.f,ArrivalFade-Dt);
     RelicView=FMath::FInterpConstantTo(RelicView,Reading==Relic?1.f:0.f,FMath::Min(Dt,.083f),2.f);
@@ -1358,7 +1367,12 @@ void ADistrictHUD::DrawHUD()
             if(Mode->ByBed(*V)&&!Mode->bSignsHidden)
                 ActionHint(FString(Mode->bPortuguese?TEXT("Dormir até amanhã  ·  "):TEXT("Sleep until tomorrow  ·  "))+
                            Mode->Celestial.Weekday(1));
-            else FDelveDoor::Guide(*Mode,*V,*this,*Canvas);
+            else if(!Mode->bSignsHidden)
+            {
+                const FString DoorHint=Mode->Hinges?Mode->Hinges->GetHint(*Mode,*V):FString();
+                if(!DoorHint.IsEmpty())ActionHint(DoorHint);
+                else FDelveDoor::Guide(*Mode,*V,*this,*Canvas);
+            }
         }
     if(DrawGuide(Mode))
     {
