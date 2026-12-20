@@ -1,18 +1,8 @@
 #pragma once
-#include "CoreMinimal.h"
+#include "YardCarry.h"
 
-// Native Wayfarer tracks. Time in seconds, coordinates in centimetres,
-// angles in degrees. The two hands share one rigid shaft. A second roll
-// controls the trailing palm without twisting the weapon.
 namespace YardMotion
 {
-struct FStroke
-{
-    double T;
-    FVector Grip;
-    double Bearing,Pitch,Roll,Swivel,RearRoll,RearSwivel,Yaw,Lean;
-    FVector Hips;
-};
 inline const FStroke Free={0.,{-25.8,41.3,117.2},17.,57.,1.,13.,0.,0.,-8.,6.,{-1.3,1.4,-5.1}};
 inline const FStroke Pair={0.,{-7.8,51.2,128.7},-45.,50.,-78.,6.,-3.,-29.,4.,5.,{0.,1.8,-6.1}};
 inline const FStroke Quick[]={

@@ -970,6 +970,10 @@ struct FMotion
         Contact=P.Returning()?1.-Ease(P.Stop.Age,.007,.164):
             Swing?Ease(P.Before,.56,.985)*(1.-Recover):0.;
         Return=Swing?Pulse(P.After,0.,.18,.24,.94):0.;
+        // A seated blow checks the forward roll of the shoulder. Keep
+        // the weight on the front leg while the wrist rolls off the rim.
+        if(Swing&&P.Stop.Stroke==P.Action&&!P.Stop.Parried)
+            Return*=1.-.87*Pulse(P.Stop.Age,.0,.048,.134,.232);
         Recoil=P.Action=="stagger"?Pulse(U,.018,.19,.32,.91):0.;
         Load=Swing?Pulse(P.Before,.03,.39,.47,.82):Spell?Pulse(P.Before,.0,.3,.4,.68):0.;
         Plant=Swing?Pulse(P.Before,.39,.61,.63,.84):0.;
@@ -1211,9 +1215,18 @@ static FToll MeetGuard(const FCritterPose& P,bool Heavy)
     Block.HandleYaw+=Across;
     Block.ChainYaw+=Across;
     Block.BellYaw+=Across;
+    // In a clinch lead with the elbow and keep the haft outboard.
+    // This lets the chain double back from its pivot without dragging
+    // the pauldron away from the collar to keep a straight handle.
+    const FToll Tuck{V::ZeroVector,98.+Across,Heavy?25.:-8.,(Heavy?-64.:-67.)+Across,
+        Heavy?-50.:-25.,(Heavy?-62.:-66.)+Across,Heavy?-60.:-26.,.0};
+    Block=FToll::Mix(Tuck,Block,Ease(Mark.X,49.,139.));
     const V Offset=Block.Head()-Block.Hand+Block.Swing().RotateVector(Edge(Heavy?0.:1.));
     const V Shoulder(6.,27.,154.);
     Block.Hand=Shoulder+(Mark-Offset-Shoulder).GetClampedToMaxSize(70.);
+    // Keep the contact fixed in the attacker's frame. Swing releases
+    // the hand and bell together, including on an interrupted slam.
+    if(P.Stop.Age>=0.&&(P.Stop.Stroke==P.Action||P.Returning()))return Block;
     return FToll::Mix(Strike,Block,P.Stop.Weight());
 }
 
@@ -1260,6 +1273,30 @@ static FToll Swing(const FCritterPose& P,const FMotion& A)
         FToll At=FToll::Mix(FToll::Mix(Strike,Lower,Overshoot),Rest,Ease(R,.25,1.));
         At.ChainLift-=10.31*Pulse(R,.21,.42,.44,.81);
         At.BellLift-=19.11*Pulse(R,.28,.48,.51,.89);
+        // Gather the low chain on the weapon side, clear of the
+        // opponent's shins, before the elbow settles at rest.
+        const double Gather=Heavy?Pulse(R,.31,.484,.61,.88):Pulse(R,.48,.64,.68,.88);
+        At.HandleYaw+=(Heavy?35.:16.)*Gather;
+        At.Hand.Y+=(Heavy?16.:11.)*Gather;
+        if(P.Stop.Stroke==P.Action&&!P.Stop.Parried&&P.Stop.Age>=0.)
+        {
+            // The event can arrive partway through a simulation tick.
+            // Seat the lip on that tick, then turn the haft outwards
+            // and let the lower links spill over the defender's flank.
+            const double Age=P.Stop.Age;
+            const double Roll=Pulse(Age,.007,.102,.144,.234);
+            At=FToll::Mix(Strike,At,Ease(Age,.01,.234));
+            At.Hand+=V(1.,8.,12.)*Roll;
+            At.HandleYaw+=13.*Roll;
+            At.ChainYaw+=(Heavy?44.:61.)*Roll;
+            At.BellYaw+=(Heavy?48.:70.)*Roll;
+            At.ChainLift-=(Heavy?13.:26.)*Roll;
+            At.BellLift-=6.*Roll;
+            At.Bow-=3.4*Roll;
+            // Let the hand take up the force before allowing the lip
+            // to cross the plane of the shield.
+            At.Hand.X-=(Heavy?21.:24.)*Pulse(Age,.007,.06,.062,.134);
+        }
         return At;
     }
     if(P.Action=="cast")
@@ -1292,7 +1329,9 @@ static FToll Swing(const FCritterPose& P,const FMotion& A)
         const double Age=P.Stop.Age;
         const double Bounce=Pulse(Age,.0,.063,.077,.217);
         auto At=FToll::Mix(MeetGuard(P,P.Stop.Stroke=="heavy"),Rest,Ease(Age,.007,.231));
-        At.Hand+=V(-6.2,5.1,3.4)*Bounce;
+        const double Short=1.-Ease(P.Stop.At.X,52.,94.);
+        At.Hand+=V(-9.2-8.*Short,5.1+6.*Short,3.4)*Bounce;
+        At.HandleYaw+=11.*Short*Bounce;
         At.HandleLift+=12.4*Bounce;
         At.ChainYaw+=8.3*Bounce;
         At.BellLift+=10.1*Bounce;
@@ -1319,7 +1358,9 @@ static double Knell(const FCritterPose& P,const FMotion& A)
         const double Default=P.Action=="cast"?1.47:P.Action=="heavy"?1.46/.92:1./.92;
         const double Total=P.Duration>0.f?double(P.Duration):Default;
         const double Left=P.Duration>0.f?1.-P.Impact:P.Action=="cast"?.24:P.Action=="heavy"?.425:.575;
-        const double Time=Total*Left*P.After;
+        // Resolve may land partway through a tick. Keep the tongue on
+        // the sound bow with the lip for the first frame of a block.
+        const double Time=P.Stop.Stroke==P.Action&&P.Stop.Age==0.?0.:Total*Left*P.After;
         const double Draw=FMath::Max(0.,(P.Before-.74)/.26);
         if(Time<=0.)return -11.1*Pulse(P.Before,.11,.46,.64,.91)+Stop*Draw*Draw;
         if(Time<=.21)
@@ -1475,6 +1516,31 @@ bool YardCreatures::CheckKeeperGuard(FString& Report)
         Recovery=FMath::Max(Recovery,V::Dist(Settle.Hand,Rest.Hand)+V::Dist(Settle.Head(),Rest.Head()));
         ++Cases;
     }
+    // A close guard can arrive partway through a tick. Hold at the
+    // shield boss, clear the defender and rejoin before the stop expires.
+    double Clearance=1.e6;
+    for(bool Heavy:{false,true})
+    {
+        FCritterPose Held;
+        Held.Action=Heavy?"heavy":"light";Held.Gap=96.;Held.Before=1.;
+        Held.Stop={Held.Action,{46.56,9.57,124.1},.0,false};
+        for(int32 I=0;I<=29;++I)
+        {
+            Held.Stop.Age=I/120.;
+            Held.After=(Held.Stop.Age+.0029)/(Heavy?.495:.34);
+            const auto At=Swing(Held,FMotion(Held));
+            const V Tip=At.Head()+At.Swing().RotateVector(Edge(LipSide(Held)));
+            if(Tip.ContainsNaN())return false;
+            if(!I)Error=FMath::Max(Error,V::Dist(Tip,Held.Stop.At));
+            Clearance=FMath::Min(Clearance,(Tip-V(Held.Gap,.0,.0)).Size2D());
+            if(I==29)
+            {
+                Held.Stop=FCritterStop{};
+                const auto Free=Swing(Held,FMotion(Held));
+                Recovery=FMath::Max(Recovery,V::Dist(At.Hand,Free.Hand)+V::Dist(At.Head(),Free.Head()));
+            }
+        }
+    }
     // Reproduce the interrupted slam. The old chain finishes past a
     // full turn. Comparing its two endpoints cannot detect a long spin.
     FCritterPose Slam;
@@ -1496,8 +1562,9 @@ bool YardCreatures::CheckKeeperGuard(FString& Report)
     Toll.ContinueFrom(Blow,1.);
     BodyChange=FMath::Max(BodyChange,V::Dist(Toll.Face.GetTranslation(),Blow.Face.GetTranslation())+
         V::Dist(Toll.Hip,Blow.Hip));
-    const bool OK=Error<.01&&Change<.01&&Recovery<.01&&BodyChange<.01&&
+    const bool OK=Error<.01&&Change<.01&&Recovery<.01&&BodyChange<.01&&Clearance>=34.&&
         Travel<1.5*V::Dist(Low.Head(),Rising.Head());
+    Report+=FString::Printf(TEXT("Keeper close guard spacing %.2f cm\n"),Clearance);
     Report+=FString::Printf(TEXT("Keeper head and hip continuity %.2f cm\n"),BodyChange);
     Report+=FString::Printf(TEXT("Keeper return %.2f cm over %.2f cm\n"),Travel,V::Dist(Low.Head(),Rising.Head()));
     Report+=FString::Printf(TEXT("%s Keeper contact poses=%d lip=%.2f change=%.2f rest=%.2f cm\n"),

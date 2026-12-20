@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "UObject/WeakObjectPtr.h"
 #include "DelveStride.h"
+#include "YardCarry.h"
 
 class APassers;
 class UPoseableMeshComponent;
@@ -40,10 +41,15 @@ struct FYardPiece
 // a second copy of either resident.
 struct FYardMotionHistory
 {
+    FVector TravelAxis=FVector::ZeroVector;
+    float TravelGait=-1.f,TravelCycle=0.f;
+    FVector ToeHold[2]{FVector::ZeroVector,FVector::ZeroVector};
+    bool Planted[2]{};
     float Gait=0.f,Walk=0.f,Run=0.f,Guard=0.f;
     double PreviousPhase=0.,PreviousTime=-1.,Stride=0.,CheckedGap=0.;
     FVector PreviousFooting=FVector::ZeroVector;
     FName PreviousStrike;
+    YardMotion::FWithdrawal Withdrawal;
 };
 
 struct FYardFigure : FYardMotionHistory
