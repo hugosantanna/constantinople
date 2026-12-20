@@ -43,7 +43,23 @@ FDelveInput FDelve::Pilot(bool ReturnHome) const
     for(const auto& E:V.Enemies)
     {
         if(E.Threat.IsNone()||!E.Body||E.Body->HP<=0)continue;
-        if(E.Threat=="storm")
+        if(E.Threat=="echo")
+        {
+            // Once clear, hold the safe side until the second toll. Driving
+            // back toward the Keeper too early crosses the ring a second time.
+            if(E.Warning<.24f)continue;
+            if(!InField(V.Centre,E,H.Feet))
+            {
+                if(Shot||Gap>H.Stats.Reach+22)return I;
+                continue;
+            }
+            const auto Away=(H.Feet-E.Target).GetSafeNormal2D();
+            const double Range=FVector::Dist2D(H.Feet,E.Target);
+            I.Move=Range<(E.Inner+E.Reach)*.5?-Away:Away;
+            if(E.Warning>.58f&&V.Evade<=.05f&&Free&&H.Stamina>=17)I.Press="dodge";
+            return I;
+        }
+        else if(E.Threat=="storm")
         {
             if(E.Warning>.37f&&FVector::Dist2D(H.Feet,E.Target)<E.Reach+64)
             {

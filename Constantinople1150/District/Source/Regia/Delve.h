@@ -9,7 +9,7 @@ struct FDelveInput
     FVector Move=FVector::ZeroVector,Stick=FVector::ZeroVector;
     FVector Cursor=FVector::ZeroVector,Ray=FVector::DownVector;
     FName Press;
-    bool Pointer=false,Pad=false,Hold=false,Block=false,Plant=false;
+    bool Pointer=false,Pad=false,Hold=false,Block=false,Plant=false,KeepAim=false;
     bool Go=false,Help=false,Camera=false;
     bool Adjust=false,Default=false;
     int32 Row=0,Nudge=0,PickRow=INDEX_NONE;
@@ -21,7 +21,7 @@ struct FDelveFoe
     FYardFighter Body;
     FDelveEnemy Info;
     int32 Pattern=0;
-    float Recovery=0,Flinch=0,Enrage=0,Burn=0;
+    float Recovery=0,Flinch=0,EchoDelay=0,Burn=0;
 };
 
 struct FDelveStage;
@@ -46,6 +46,7 @@ struct FDelve
     static constexpr float HeroSize=34.f;
     static bool InArc(const FVector& From,const FVector& Direction,const FVector& At,
         float Radius,float Reach,float HalfAngle);
+    static bool InField(FVector Centre,const FDelveEnemy& Field,FVector Feet);
 
 private:
     FYard& G;
@@ -55,11 +56,11 @@ private:
     TSharedPtr<FDelveStage> Stage;
     FDelveInput Keys;
     FName Queue;
-    int32 Chase=INDEX_NONE,Serial=0,Camera=0;
+    int32 Chase=INDEX_NONE,PoseTarget=INDEX_NONE,Serial=0,Camera=0;
     bool Repeat=false,Ground=false,Stalled=false,WaitRelease=false,MouseCaptured=false;
     bool Follow=false,Counter=false,Finisher=false;
     float Buffer=0,Slow=0,Shake=0,Message=0,StunGate=0;
-    float Pitch=54,Zoom=.45f,VisualStep=0;
+    float Pitch=54,Zoom=.45f,VisualStep=0,FrameLift=0;
     FVector Pivot=FVector::ZeroVector,FocusPoint=FVector::ZeroVector;
     FVector2D LastPixel=FVector2D(-1,-1);
     static constexpr float FixedStep=1.f/120.f;
@@ -72,7 +73,7 @@ private:
     void Present();
     void Hint(const TCHAR* EN,const TCHAR* PT,float For=1.15f);
     void Pulse(FName Kind,FName Type,int32 Actor,int32 Target,const FVector& At,
-        float Amount=0,FVector Direction=FVector::ForwardVector,float Reach=0,float HalfAngle=0);
+        float Amount=0,FVector Direction=FVector::ForwardVector,float Reach=0,float HalfAngle=0,float Inner=0);
     void Impact(float Seconds,float Kick);
     void Viewpoint(float Dt,float Aspect);
     void Audio(float Dt);
@@ -87,6 +88,8 @@ private:
     bool Request(FName Kind);
     void Contact();
     void Magic(FName Spell);
+    void Conduct(FDelveCurrent&& Charge,FVector At,float Radius,float Power);
+    void Water();
     void Launch(int32 Owner,FName Weapon,FName Spell,const FVector& At,FVector Heading,
         float Speed,float Power,float Size=9.f);
     void Arrows(float Dt);

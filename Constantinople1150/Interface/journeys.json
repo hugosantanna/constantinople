@@ -57,8 +57,16 @@
         "action": "Press F or Y at the bell. Switch to the steep view with C or R3."
       },
       {
+        "screen": "vault-echo",
+        "action": "At half health, let the Keeper finish a slam or cast a storm. Move into the centre before the second toll."
+      },
+      {
         "screen": "vault-outcome",
         "action": "Defeat the Keeper after ringing the bell."
+      },
+      {
+        "screen": "vault-current",
+        "action": "Choose Pack with the frost staff. Aim Thunderhead at the hounds by the left channel."
       },
       {
         "screen": "vault-frost",
@@ -79,6 +87,10 @@
       {
         "screen": "vault-return",
         "action": "Leave the vault with B. Use Y again to return to the previous spot, or press R for home."
+      },
+      {
+        "screen": "vault-bed",
+        "action": "From the loft facing the stairs, move back and left to the bed. Read the next weekday, then use E or gamepad A."
       }
     ]
   },

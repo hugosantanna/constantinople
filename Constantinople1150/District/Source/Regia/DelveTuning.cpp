@@ -19,7 +19,9 @@ static const FKnob Options[]={
     {&FDelveTuning::Aim,0,160,10,TEXT("Aim assist"),TEXT("Auxílio de mira")},
     {&FDelveTuning::Stop,0,180,10,TEXT("Pause on impact"),TEXT("Pausa no impacto")},
     {&FDelveTuning::Shake,0,150,10,TEXT("Camera shake"),TEXT("Tremor da câmera")},
-    {&FDelveTuning::Digits,0,2,1,TEXT("Damage numbers"),TEXT("Números de dano")}
+    {&FDelveTuning::Digits,0,2,1,TEXT("Damage numbers"),TEXT("Números de dano")},
+    {&FDelveTuning::Compact,0,1,1,TEXT("Combat HUD"),TEXT("Interface de combate")},
+    {&FDelveTuning::TrackBoss,0,1,1,TEXT("Duel camera"),TEXT("Câmera do duelo")}
 };
 static_assert(UE_ARRAY_COUNT(Options)==FDelveTuning::Count);
 
@@ -31,13 +33,13 @@ struct FLayout
         Size=FMath::Min(Width/810.f,Height/760.f);
         W=Width/Size;H=Height/Size;L=(W-754)*.5f;T=(H-704)*.5f;
     }
-    float Y(int32 I) const{return T+150+I*55.f;}
+    float Y(int32 I) const{return T+142+I*45.f;}
     FDelveTuning::FCell At(float X,float V)const
     {
         X=X/Size-L;V/=Size;
         if(X<22||X>732)return {};
         for(int32 I=0;I<FDelveTuning::Count;++I)
-            if(FMath::Abs(V-Y(I))<24.f)return {I,X<344?0:X<402?-1:X>=674?1:0};
+            if(FMath::Abs(V-Y(I))<22.f)return {I,X<344?0:X<402?-1:X>=674?1:0};
         if(V<T+618||V>T+673)return {};
         if(X<=346)return {FDelveTuning::Reset,0};
         if(X>=365)return {FDelveTuning::Done,0};
@@ -90,7 +92,7 @@ void FDelveTuning::Draw(AHUD& Hud,UCanvas& Canvas,const FDelveView& V)const
         const int32 Value=this->*Knob.Field;
         const float At=L.Y(I);
         const bool Active=Focus==I;
-        if(Active)P.Cut(X+20,At-25,714,50,Fade(Brass,.31f),Fade(Brass,.23f),7);
+        if(Active)P.Cut(X+20,At-22,714,44,Fade(Brass,.31f),Fade(Brass,.23f),7);
         if(Active)P.Diamond(X+36,At,4,Light);
         P.Label(T(Knob.EN,Knob.PT),X+54,At,22,Active?Ivory:Mist,282);
         for(int32 D:{-1,1})
@@ -103,7 +105,11 @@ void FDelveTuning::Draw(AHUD& Hud,UCanvas& Canvas,const FDelveView& V)const
             P.Line(Mid-8,At,Mid+8,At,Tint,2);
             if(D>0)P.Line(Mid,At-8,Mid,At+8,Tint,2);
         }
-        if(I==Count-1)
+        if(Knob.Field==&FDelveTuning::Compact)
+            P.Mid(Value?T(TEXT("Compact"),TEXT("Compacta")):T(TEXT("Detailed"),TEXT("Detalhada")),X+538,At,20,Ivory,252);
+        else if(Knob.Field==&FDelveTuning::TrackBoss)
+            P.Mid(Value?T(TEXT("Both fighters"),TEXT("Ambos")):T(TEXT("Player"),TEXT("Jogador")),X+538,At,20,Ivory,252);
+        else if(Knob.Field==&FDelveTuning::Digits)
         {
             const auto* Label=Value==2?T(TEXT("All"),TEXT("Todos")):Value==1?
                 T(TEXT("Critical and incoming"),TEXT("Críticos e dano sofrido")):T(TEXT("Off"),TEXT("Desligados"));

@@ -10,7 +10,7 @@ namespace RegiaDelveSound
 {
 enum EVoice : uint8
 {
-    Incoming,Outgoing,Warning,BowShot,Spell,Motion,Evasion,Floor,Fall,Drink,Iron,Bell,End,Count
+    Incoming,Outgoing,Warning,BowShot,Spell,Motion,Evasion,Floor,Fall,Drink,Iron,Bell,End,Current,Count
 };
 
 struct FSlot
@@ -60,6 +60,7 @@ struct FBatch
 {
     static constexpr int32 Limit=3;
     FYardEvent Events[Limit];
+    TArray<int32,TInlineAllocator<8>> Interrupted;
     int32 Num=0;
 };
 
@@ -160,16 +161,17 @@ struct FDirector
         {
             if(P.Actor<=0)return;
             E.Kind="wind";
-            E.Action=T=="storm"?"cast":T=="slam"||T=="lunge"?"heavy":"light";
+            const bool Bell=T=="storm"||T=="echo";
+            E.Action=Bell?"cast":T=="slam"||T=="lunge"?"heavy":"light";
             if(T=="arrow"&&!Bow(E.Weapon))E.Weapon="bow";
-            if(T=="storm")E.Spell="storm";
-            const float Span=P.Amount>0.f?P.Amount:T=="slam"?.62f:T=="storm"?.83f:.36f;
+            if(Bell)E.Spell="storm";
+            const float Span=P.Amount>0.f?P.Amount:T=="slam"?.62f:Bell?.83f:.36f;
             if(Span-Age<.075f)return;
             E.Contact=FMath::Min(2.4f,Span-Age);
             E.Duration=E.Contact+.31f;
             E.Damage=0;
             const auto* A=Body(P.Actor);
-            const int32 Rank=(A&&A->Boss?91:72)+(T=="storm"?4:T=="slam"?2:0)-int32(E.Distance*.013f);
+            const int32 Rank=(A&&A->Boss?91:72)+(Bell?4:T=="slam"?2:0)-int32(E.Distance*.013f);
             Queue(Warning,E,Rank,0.f,.055f);
             return;
         }
@@ -180,7 +182,8 @@ struct FDirector
         const bool Contact=K=="hit"||K=="crit"||K=="guard"||K=="parry"||K=="break";
         if(K=="swing"||K=="shot"||K=="cast"||K=="landing"||
            ((Contact||K=="evade")&&E.Creature!="archer"))StopTell(P.Actor);
-        if(K=="kill"||K=="break")StopTell(P.Target);
+        if(K=="kill"||K=="break"||K=="stagger")StopTell(P.Target);
+        if(K=="stagger")return; // let the underlying hit play in its own material
         if(K=="kill")
         {
             E.Kind="down";E.Actor=P.Target;E.Target=P.Actor;
@@ -207,10 +210,18 @@ struct FDirector
             Queue(P.Target==0?Incoming:Outgoing,E,Rank+(P.Target==0?8:0));
             return;
         }
+        if(K=="current")
+        {
+            // One receding crackle after the main transient, even when
+            // both banks conduct. Keep the incoming warning above it.
+            E.Kind="rill";E.Spell="spark";E.Damage=0;
+            Queue(Current,E,37,.064f,.29f);
+            return;
+        }
         if(K=="landing")
         {
             E.Kind="impact";E.Material="stone";E.VictimCreature=NAME_None;
-            E.Spell=T=="shock"?FName("storm"):Magic(T);
+            E.Spell=T=="shock"||T=="echo"?FName("storm"):Magic(T);
             E.Action="heavy";E.Distance+=183.f;
             Queue(Floor,E,68,0.f,.081f);
             return;
@@ -283,7 +294,7 @@ struct FDirector
         // Independent cooldowns let a perfect parry cut through ordinary
         // hits. Share one transient window across the two sides so even
         // simultaneous blows resolve as two impacts, never a clipped pair.
-        constexpr float Interval[]={.079f,.071f,.122f,.083f,.138f,.107f,.119f,.152f,.21f,.39f,.264f,.86f,1.22f};
+        constexpr float Interval[]={.079f,.071f,.122f,.083f,.138f,.107f,.119f,.152f,.21f,.39f,.264f,.86f,1.22f,.36f};
         static_assert(UE_ARRAY_COUNT(Interval)==Count);
         for(int32 I=0;I<Count;++I)
             if(Slots[I].Until<Time)Slots[I].Priority=0;
@@ -344,7 +355,12 @@ struct FDirector
             Seen=P.Serial;
             if(!Audible||!FMath::IsFinite(P.Amount)||P.At.ContainsNaN())continue;
             const float Age=FMath::Max(0.f,V.Clock-P.Time);
-            if(Age<=.181f)Handle(P,Age);
+            if(Age<=.181f)
+            {
+                if(P.Kind=="kill"||P.Kind=="break"||P.Kind=="stagger")
+                    Result.Interrupted.AddUnique(P.Target);
+                Handle(P,Age);
+            }
         }
         if(!Audible)
         {
@@ -385,6 +401,7 @@ void FDelveSound::Update(UWorld* World,FYard& Game,const FDelveView& V,float Dt)
     if(V.Clock<State->Previous-.001f)Game.Audio->Release();
     const float Delta=FMath::Clamp(Dt,0.f,.25f);
     const auto Batch=State->Step(Game,V,Delta);
+    for(int32 Actor:Batch.Interrupted)Game.Audio->InterruptWind(Actor);
     for(int32 I=0;I<Batch.Num;++I)Game.Audio->Play(World,Batch.Events[I]);
     // The regular yard bus owns the heartbeat, stamina, low mana, device
     // volume, voice limits, warm-up and native recording. Submit each event
@@ -489,6 +506,10 @@ bool FDelveSound::Verify(FString& Report)
     Check(Out.Num==1&&Out.Events[0].Kind=="parry"&&Out.Events[0].Shield=="buckler"&&
         Out.Events[0].Material=="mail"&&Dry(Out.Events[0]));
 
+    Next(.33f);Add("tell","echo",28,0,1.01f);
+    Out=Next(.01f);
+    Check(Out.Num==1&&Out.Events[0].Actor==28&&Out.Events[0].Kind=="wind"&&
+          Out.Events[0].Spell=="storm"&&FMath::Abs(Out.Events[0].Contact-1.f)<.0001f&&Dry(Out.Events[0]));
     // A contact can supersede its own pending tell within a single update.
     auto Respond=[&](FName Kind,FName Expected)
     {
@@ -516,7 +537,15 @@ bool FDelveSound::Verify(FString& Report)
     One("cast","ward","cast");
     One("ring",NAME_None,"cast");
     One("landing","shock","impact");
+    Next(.4f);Add("current","shock",0,0,1.3f);Add("current","shock",0,0,1.3f);
+    Check(Next(.012f).Num==0);
+    Out=Next(.08f);
+    Check(Out.Num==1&&Out.Events[0].Kind=="rill"&&Dry(Out.Events[0])&&Next(.08f).Num==0);
     One("dodge",NAME_None,"dodge");
+    Next(.4f);Add("tell","cut",21,0,.42f);Add("hit","shock",0,21,21);Add("stagger","shock",0,21);
+    Out=Next(.01f);
+    Check(Out.Num==1&&Out.Events[0].Kind=="impact"&&Out.Events[0].Spell=="spark"&&
+        Out.Interrupted.Num()==1&&Out.Interrupted[0]==21);
     Next(.35f);Add("cast","flame",0,21);Add("shot","flame",0,21);
     Out=Next(.01f);
     Check(Out.Num==1&&Out.Events[0].Kind=="cast"&&Out.Events[0].Spell=="flame");

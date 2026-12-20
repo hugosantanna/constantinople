@@ -288,6 +288,7 @@ void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fig
     if(Weapon=="axe")LocalTip.Y=19.;
     if(Launcher)LocalTip=Cross?FVector(0.,42.,3.11):FVector(-2.13,10.,5.36);
     const FVector Tip=Figure.Weapon.TransformPosition(LocalTip);
+    Figure.Sockets.Add("haft",Figure.Weapon.GetLocation());
     Figure.Sockets.Add("tip",Tip);
     Figure.Sockets.Add("muzzle",Launcher?Figure.Weapon.TransformPosition(Nock+FVector(0.,YardForge::Length(Dart),0.)):Tip);
     Figure.Sockets.Add("hand",YardForge::Bow(Weapon)?Figure.Right.GetLocation():Figure.Left.GetLocation());

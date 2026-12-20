@@ -28,7 +28,10 @@ struct FWorldMarks final : FPaint
 
     FWorldMarks(AHUD& Owner,UCanvas& Canvas,const FDelveView& State,float K,bool Narrow):
         FPaint(Owner,Canvas,K,0,0),View(State),W(Canvas.SizeX/K),H(Canvas.SizeY/K),
-        Ceiling((Narrow?208.f:118.f)+(State.Notice.IsEmpty()?0.f:44.f)),Floor(H-(Narrow?210.f:146.f))
+        Ceiling((State.Compact?(Narrow?149.f:94.f):Narrow?208.f:118.f)+
+            (State.Notice.IsEmpty()&&!State.Enemies.ContainsByPredicate(
+                [](const FDelveEnemy& E){return E.Threat=="echo";})?0.f:44.f)),
+        Floor(H-(State.Compact&&State.Phase==EDelvePhase::Fight?98.f:Narrow?210.f:146.f))
     {
         UseGuideType();
         FineLines=true;
@@ -112,12 +115,13 @@ struct FWorldMarks final : FPaint
         if(!Body||Body->HP<=0.f)return;
         const bool Focus=Enemy.Id==View.Focus;
         const bool Danger=!Enemy.Threat.IsNone();
+        const bool Stagger=Body->Action.Kind=="stagger"&&!Danger;
         if(Enemy.Boss&&!Focus&&!Danger)return; // boss life is in the main HUD
         float X,Y;
         if(!Project(Body->Feet+FVector(0.,0.,Enemy.Height),X,Y))return;
         if(Y<Ceiling-38.f||Y>Floor+34.f)return;
         const float Half=Enemy.Boss?12.f:Focus?36.f:27.f;
-        FSlot Slot{X,Y-13.f,Half+(Danger&&!Enemy.Boss?28.f:10.f),Danger?14.f:Focus?10.f:7.f};
+        FSlot Slot{X,Y-13.f,Half+((Danger||Stagger)&&!Enemy.Boss?28.f:10.f),Danger||Stagger?14.f:Focus?10.f:7.f};
         if(!Place(Slot))return;
         const float U=Slot.X,V=Slot.Y;
         const float Warning=FMath::Clamp(Enemy.Warning,0.f,1.f);
@@ -157,6 +161,18 @@ struct FWorldMarks final : FPaint
                     Line(A,V,A-S*5.f,V+T*6.f,Dark,4.4f);
                     Line(A,V,A-S*5.f,V+T*6.f,Light,2.1f);
                 }
+            }
+        }
+        if(Stagger&&!Enemy.Boss)
+        {
+            // Three little sparks settle as the creature recovers its footing.
+            const float A=U+Half+16.f;
+            const float T=FMath::Clamp(Body->Action.Progress,0.f,1.f);
+            Disk(A,V,11.f,Dark,Fade(Dark,.48f));
+            for(int32 I=0;I<3;++I)
+            {
+                const float Angle=I*(2.f*PI/3.f)+T*3.8f;
+                Diamond(A+6.f*FMath::Cos(Angle),V+5.f*FMath::Sin(Angle),2.3f,Flare,1.23f);
             }
         }
         if(Danger)
@@ -201,6 +217,13 @@ struct FWorldMarks final : FPaint
             Text=View.PT?TEXT("Guarda rompida"):TEXT("Guard broken");
             Color=Hero?Hurt:Flare;
         }
+        else if(E.Kind=="stagger")
+        {
+            if(!Hero&&!View.Enemies.ContainsByPredicate([&](const FDelveEnemy& F)
+                {return F.Id==E.Target&&F.Boss;}))return;
+            Text=View.PT?TEXT("Desequilíbrio"):TEXT("Staggered");
+            Color=Hero?Hurt:Flare;
+        }
         else if(Impact||Heal)
         {
             if(E.Amount<=0.f)return;
@@ -213,8 +236,13 @@ struct FWorldMarks final : FPaint
         }
         else return; // never label an unopposed roll or double-count a killing blow
 
-        float X,Y;
-        if(!Project(E.At,X,Y)||Y<Ceiling-28.f||Y>Floor+46.f)return;
+        const auto Screen=Surface.Project(E.At,true);
+        if(Screen.Z<=0.)return;
+        const float X=float(Screen.X)/Scale,Y=float(Screen.Y)/Scale;
+        const bool Beyond=X<0||X>W||Y<Ceiling-28.f||Y>Floor+46.f;
+        // Missiles and conducted shocks can hit beyond the camera. Keep a
+        // small directional number inside the free strip at the screen edge.
+        if(Beyond&&(!Impact||Hero))return;
         if(View.Numbers&&(Heal||Impact||Guard)&&E.Amount>0.f)
         {
             if(Guard)Text+=TEXT(" ");
@@ -224,9 +252,14 @@ struct FWorldMarks final : FPaint
         }
 
         const bool Word=!Impact&&!Heal;
-        const float Peak=Crit?41.f:Word?24.f:28.f;
+        const float Peak=Beyond?22.f:Crit?41.f:Word?24.f:28.f;
         const float Wide=FMath::Min(176.f,Measure(Text,Peak));
         FSlot Slot{X,Y-10.f,Wide*.5f+(Crit?17.f:10.f),Crit?28.f:Word?16.f:17.f,&E};
+        if(Beyond)
+        {
+            Slot.X=FMath::Clamp(X,Slot.HalfW+13.f,W-Slot.HalfW-13.f);
+            Slot.Y=FMath::Clamp(Y,Ceiling+Slot.HalfH+6.f,Floor-Slot.HalfH-6.f);
+        }
         // Keep the spent event in the layout for the tail of the history.
         // This prevents a younger neighbour reclaiming its lane as it fades.
         if(!Place(Slot)||Age>=1.f)return;
@@ -237,7 +270,14 @@ struct FWorldMarks final : FPaint
         const float U=Slot.X,V=Slot.At(Age,Ceiling);
         const float R=.5f*Wide+7.f;
         const FTint Shade=Fade(Dark,A*.96f);
-        if(Kick>.01f&&Y>Ceiling&&Y<Floor&&FMath::Abs(U-X)>R)
+        if(Beyond)
+        {
+            const FVector2D D=FVector2D(X-U,Y-V).GetSafeNormal();
+            const FVector2D Right(-D.Y,D.X);
+            const auto Tip=FVector2D(U,V)+D*(FMath::Abs(D.X)*R+18.);
+            Tri(Tip,Tip-D*7.+Right*5.,Tip-D*7.-Right*5.,Fade(Color,A));
+        }
+        else if(Kick>.01f&&Y>Ceiling&&Y<Floor&&FMath::Abs(U-X)>R)
         {
             const float L=U+(U<X?R:-R);
             Triangle({X,Y},{L,V-1.4f},{L,V+1.4f},Fade(Color,A*Kick),Fade(Color,0),Fade(Color,0));
@@ -276,9 +316,23 @@ struct FWorldMarks final : FPaint
     {
         if(View.Phase==EDelvePhase::Fight)
         {
+            // Reserve the resident's body before distributing damage text.
+            // Leave a gap for the weapon arm, even in a tight group.
+            float X,Y;
+            if(View.Game&&Project(View.Game->Fighters[0].Feet+FVector(0,0,96),X,Y))
+                Taken.Add(FSlot{X,Y,34.f,48.f});
             for(const auto& E:View.Enemies)if(E.Id==View.Focus)Bar(E);
             for(const auto& E:View.Enemies)if(E.Id!=View.Focus&&!E.Threat.IsNone())Bar(E);
             for(const auto& E:View.Enemies)if(E.Id!=View.Focus&&E.Threat.IsNone())Bar(E);
+            // Keep a long break or guard caption off the Keeper's striking
+            // hand. Apply this after her overhead warning has found its slot.
+            for(const auto& E:View.Enemies)if(E.Boss&&E.Body&&E.Body->HP>0)
+            {
+                float BottomX,BottomY;
+                if(Project(E.Body->Feet+FVector(0,0,E.Height),X,Y)&&Project(E.Body->Feet,BottomX,BottomY))
+                    Taken.Add(FSlot{(X+BottomX)*.5f,(Y+BottomY)*.5f,
+                        39.f+.5f*FMath::Abs(X-BottomX),.5f*FMath::Abs(Y-BottomY)});
+            }
         }
         for(const auto& E:View.Pulses)Pulse(E);
         Flush();

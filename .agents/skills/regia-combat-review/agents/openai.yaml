@@ -1,0 +1,4 @@
+interface:
+  display_name: "Regia Combat Review"
+  short_description: "Inspect Unreal combat contact, recovery and feedback"
+  default_prompt: "Use $regia-combat-review to review the first multi-target strike in a Bell Vault recording and identify any gap between gameplay and feedback."

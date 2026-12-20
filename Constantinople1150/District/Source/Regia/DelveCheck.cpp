@@ -1,11 +1,13 @@
 #include "Delve.h"
 #include "DelveGround.h"
 #include "DelveSound.h"
+#include "DelveTrail.h"
 #include "DelveHUD.h"
 
 bool FDelve::Verify(FString& Report)
 {
     bool Pass=DelveGround::Verify(Report);
+    if(!FDelveTrail::Verify(Report))Pass=false;
     if(!FDelveSound::Verify(Report))Pass=false;
     int32 Count=0;
     auto Expect=[&](bool Good,FString What)
@@ -43,8 +45,26 @@ bool FDelve::Verify(FString& Report)
     Expect(D.Tune.Open&&D.Tune.Speed==105&&At==Game.Clock,TEXT("adjust while frozen"));
     Modify.PickRow=7;Modify.Nudge=-1;D.Play(Modify,1.f/30);
     Expect(V.Numbers==1&&D.Tune.Focus==7,TEXT("critical number preference"));
+    const auto Less=D.Tune.Pick(810,760,401,530);
+    const auto More=D.Tune.Pick(1620,1520,1462,1150);
+    Expect(Less.Row==8&&Less.Side==-1&&More.Row==9&&More.Side==1&&
+        D.Tune.Pick(810,760,109,673).Row==FDelveTuning::Reset&&
+        D.Tune.Pick(810,760,660,673).Row==FDelveTuning::Done,TEXT("new rows and footer scale with the panel"));
+    Modify.PickRow=8;D.Play(Modify,1.f/30);
+    Expect(!V.Compact&&D.Tune.Focus==8&&At==Game.Clock,TEXT("detailed combat HUD without advancing time"));
+    Modify.PickRow=9;D.Play(Modify,1.f/30);
+    Expect(D.Tune.TrackBoss==0&&D.Tune.Focus==9&&At==Game.Clock,TEXT("choose fixed player framing"));
     Modify.Default=true;D.Play(Modify,1.f/30);
-    Expect(D.Tune.Speed==100&&V.Numbers==2&&D.CloseOverlay(),TEXT("restore session defaults"));
+    Expect(D.Tune.Speed==100&&V.Numbers==2&&V.Compact&&D.Tune.TrackBoss&&D.CloseOverlay(),TEXT("restore session defaults"));
+    V.Phase=EDelvePhase::Fight;
+    Expect(DelveHUD::Pick(V,1160,760,161,707)=="slot1"&&DelveHUD::Pick(V,1160,760,329,707)=="slot3"&&
+        DelveHUD::Pick(V,1160,760,410,707)=="red"&&DelveHUD::Pick(V,1160,760,1076,721)=="help"&&
+        DelveHUD::Pick(V,1160,760,246,648).IsNone(),TEXT("compact shortcuts leave the old upper strip free for aiming"));
+    Expect(DelveHUD::Pick(V,756,1000,245,946)=="slot2"&&DelveHUD::Pick(V,756,1000,410,946)=="red"&&
+        DelveHUD::Pick(V,756,1000,662,960)=="help",TEXT("narrow view separates combat buttons"));
+    V.Compact=false;
+    Expect(DelveHUD::Pick(V,1160,760,249,660)=="slot1"&&DelveHUD::Pick(V,1160,760,988,686)=="red"&&
+        DelveHUD::Pick(V,1160,760,817,725)=="help",TEXT("detailed button positions are preserved"));
     // Each fixture manipulates placement and timing only. Outcomes go
     // through the live resolver, including cover and stamina.
     auto Setup=[&](FName Weapon)
@@ -65,6 +85,12 @@ bool FDelve::Verify(FString& Report)
         for(auto& P:V.Pulses)Number+=P.Kind==Kind;
         return Number;
     };
+    Setup("bow");
+    D.Spawn("sentinel",513,0,2);D.Spawn("hound",-211,132,1);
+    V.Focus=1;D.Keys.KeepAim=true;D.Aim();
+    Expect(V.Focus==1&&D.FocusPoint==D.Foes[0].Body.Feet,TEXT("hover keeps a distant spell target"));
+    D.Foes[0].Body.HP=0;D.Aim();
+    Expect(V.Focus==2,TEXT("hover releases a fallen target"));
     Setup("longsword");
     for(double Side:{-120.,0.,120.})D.Spawn("hound",109,Side,1);
     D.Spawn("hound",-115,0,1);D.Spawn("ferryman",317,0,1);
@@ -76,6 +102,14 @@ bool FDelve::Verify(FString& Report)
     V.Focus=2;StartCut(false);
     Expect(V.Combo==1&&D.Foes[0].Body.HP==D.Foes[0].Body.Stats.HP&&
         D.Foes[1].Body.HP<D.Foes[1].Body.Stats.HP,TEXT("single thrust on selected target"));
+    Setup("longsword");
+    D.Spawn("hound",-84,0,1);D.Spawn("sentinel",143,0,1);
+    V.Focus=2;
+    D.Request("light");D.Present();
+    Expect(Game.Fighters[1].Creature=="sentinel",TEXT("the front target sets arm height instead of a rear hound"));
+    D.Foes[1].Body.HP=1;H.Action.Fired=true;D.Contact();D.Present();
+    Expect(Game.Fighters[1].Creature=="sentinel"&&Game.Fighters[1].HP==0&&V.Alive==1,
+        TEXT("a killing blow finishes at the struck height"));
     Setup("spear");
     H.Feet+=FVector(-126,440,0);D.Spawn("hound",129,440,1);
     StartCut(true);
@@ -140,6 +174,59 @@ bool FDelve::Verify(FString& Report)
     Expect(D.Request("storm"),TEXT("aimed storm"));
     D.Contact();
     Expect(V.Combo==2&&Events("landing")==1,TEXT("area spell"));
+    Expect(V.Currents.Num()==1&&Events("current")==2,TEXT("a centred storm touches both separate channels"));
+    {
+        using namespace DelveWater;
+        Expect(Wet(FVector(To+Radius,Lane(1),0),1)&&!Wet(FVector(To+Radius+.1,Lane(1),0),1)&&
+            Width(To)==Radius&&Width(To+Radius)==0&&
+            !Wet(FVector(From-Radius,Lane(0)+Radius,0),0),TEXT("wet capsule ends match the drawn drains"));
+        Expect(Wet(FVector(0,Lane(0)+Radius,0),0)&&!Wet(FVector(0,Lane(0)+Radius+.1,0),0)&&
+            !Wet(FVector::ZeroVector,0)&&!Wet(FVector::ZeroVector,1),TEXT("dry middle and exact waterline"));
+        Setup("froststaff");
+        D.Spawn("sentinel",224,Lane(0),4);
+        D.Spawn("ferryman",-440,Lane(0),4);
+        D.Spawn("ferryman",-440,Lane(1),4);
+        D.Spawn("ferryman",-231,-67,4);
+        D.FocusPoint=V.Centre+FVector(224,Lane(0),0);
+        Expect(D.Request("storm"),TEXT("cast on the left watercourse"));
+        D.Contact();
+        const float ManaAfter=H.Mana,DirectHP=D.Foes[0].Body.HP;
+        auto Flow=[&](float Age){V.Clock=Game.Clock=Age;D.Water();};
+        Flow(.15f);
+        Expect(V.Combo==1&&V.Currents.Num()==1&&Events("current")==1&&Events("arc")==0&&DirectHP>0,
+            TEXT("water does not hit ahead of the advancing spark"));
+        Flow(.41f);
+        Expect(V.Combo==2&&D.Foes[0].Body.HP==DirectHP&&Events("arc")==1&&
+            D.Foes[1].Body.HP<D.Foes[1].Body.Stats.HP&&D.Foes[2].Body.HP==D.Foes[2].Body.Stats.HP&&
+            D.Foes[3].Body.HP==D.Foes[3].Body.Stats.HP,TEXT("dry gap, other side and direct victim are protected"));
+        D.Foes[3].Body.Feet.Y=V.Centre.Y+Lane(0);
+        Flow(.64f);Flow(.65f);
+        D.Foes[3].Body.Feet.Y=V.Centre.Y;Flow(.67f);
+        D.Foes[3].Body.Feet.Y=V.Centre.Y+Lane(0);Flow(.72f);
+        Expect(V.Combo==3&&Events("arc")==2&&H.Mana==ManaAfter&&
+            ManaAfter==H.Stats.Mana-Game.Spells.FindChecked("storm").Cost,
+            TEXT("a late arrival takes one jolt even on re-entry, with one mana debit"));
+        D.Foes[2].Body.Feet.Y=V.Centre.Y+Lane(0);
+        Flow(Lifetime);
+        Expect(V.Currents.IsEmpty()&&V.Combo==3,TEXT("electricity expires on the boundary"));
+        D.Conduct(FDelveCurrent{},V.Centre+FVector(0,-568,0),268,23);
+        Expect(V.Currents.IsEmpty(),TEXT("a pier blocks the connection from outside the channel"));
+        Setup("bow");
+        H.Feet=V.Centre+FVector(-510,Lane(1),0);
+        D.Spawn("sentinel",0,Lane(1),4);D.Spawn("sentinel",201,Lane(1),4);
+        D.Spawn("sentinel",584,Lane(1),4);
+        Expect(D.Request("spark"),TEXT("aim a bolt down a channel"));
+        D.Contact();D.Arrows(.36f);
+        Expect(V.Combo==2&&V.Currents.Num()==1&&Events("arc")==0,TEXT("wet direct and chained victims"));
+        Flow(.42f);
+        Expect(V.Combo==3&&Events("arc")==1&&D.Foes[2].Body.HP<D.Foes[2].Body.Stats.HP,
+            TEXT("current extends past the chain without repeating its hits"));
+        D.End(EDelvePhase::Offer);
+        Expect(V.Currents.IsEmpty(),TEXT("carry no charged ground into the next fight"));
+        Setup("bow");D.Spawn("sentinel",200,0,4);D.Spawn("hound",200,Lane(1),4);
+        D.Request("spark");D.Contact();D.Arrows(.21f);
+        Expect(V.Combo==2&&V.Currents.IsEmpty(),TEXT("only a wet primary impact charges the water"));
+    }
     Setup("emberblade");
     D.Spawn("ferryman",147,0,3);StartCut(false);
     Expect(D.Foes[0].Body.Effects.FindRef("burn")>0&&H.Mana==H.Stats.Mana-8,TEXT("fire on contact"));
@@ -154,6 +241,62 @@ bool FDelve::Verify(FString& Report)
     Keeper.Body.HP=Keeper.Body.Stats.HP*.46f;
     D.Brain(Keeper,FixedStep);D.Brain(Keeper,FixedStep);
     Expect(Keeper.Body.AwakenedAt>=0&&Events("ring")==1,TEXT("guardian awakens once"));
+    // The second toll keeps the first impact point. Only the annulus hits,
+    // including a character whose footprint just touches the marked edge.
+    Setup("sword");D.Spawn("keeper",170,0,0,true);
+    auto& Bell=D.Foes[0];
+    Bell.Body.AwakenedAt=0;
+    D.Warn(Bell,"storm");
+    const FVector Locked=Bell.Info.Target;
+    H.Feet=Locked+FVector(-308,0,0);
+    for(int32 I=0;I<170&&Bell.Info.Threat!="echo";++I)D.Brain(Bell,FixedStep);
+    Expect(Bell.Info.Threat=="echo"&&Bell.Info.Target==Locked&&H.HP==H.Stats.HP&&
+        Bell.Info.Inner>HeroSize&&Bell.Info.Reach>Bell.Info.Inner+2*HeroSize,
+        TEXT("a missed awakened storm leaves one delayed echo at the original impact"));
+    auto InRing=[&](double X){return InField(V.Centre,Bell.Info,Locked+FVector(X,0,0));};
+    Expect(!InRing(0)&&!InRing(Bell.Info.Inner-HeroSize-1)&&InRing(Bell.Info.Inner-HeroSize)&&
+        InRing(Bell.Info.Reach+HeroSize)&&!InRing(Bell.Info.Reach+HeroSize+1),
+        TEXT("second toll respects both edges of the resident footprint"));
+    FDelveEnemy Shade=Bell.Info;Shade.Target=Locked+FVector(-160,440,0);
+    Expect(!InField(V.Centre,Shade,Locked+FVector(160,440,0))&&
+        InField(V.Centre,Shade,Locked+FVector(-160,760,0)),TEXT("column casts a shadow in the echo"));
+    H.Guarding=true;H.GuardWindow=.2f;
+    for(int32 I=0;I<155;++I)D.Brain(Bell,FixedStep);
+    Expect(Events("hit")==1&&Events("parry")==0&&Events("landing")==2&&
+        Bell.Info.Threat.IsNone()&&Bell.EchoDelay<=0&&H.HP<H.Stats.HP,
+        TEXT("an echo bypasses a shield and never repeats itself"));
+    auto Second=[&](bool Parry)
+    {
+        Setup("sword");D.Spawn("keeper",149,0,0,true);
+        auto& E=D.Foes[0];E.Body.AwakenedAt=0;
+        D.Warn(E,"slam");
+        H.Guarding=Parry;H.GuardWindow=.17f;H.GuardTime=.045f;
+        if(!Parry)H.Feet=V.Centre+FVector(560,0,0);
+        for(int32 I=0;I<117;++I)D.Brain(E,FixedStep);
+    };
+    Second(true);
+    Expect(Events("parry")==1&&Events("tell")==1&&D.Foes[0].EchoDelay<=0&&
+        D.Foes[0].Body.Action.Kind=="stagger",TEXT("a timed parry silences the second toll"));
+    Second(false);
+    Expect(D.Foes[0].Info.Threat=="echo"&&Events("tell")==2,TEXT("a missed slam still rings twice"));
+    H.Feet=D.Foes[0].Info.Target+FVector(0,-309,0);
+    D.Hit(D.Foes[0],"crush",37,1,220,V.Aim);
+    for(int32 I=0;I<138;++I)D.Brain(D.Foes[0],FixedStep);
+    Expect(Events("stagger")==1&&Events("break")==0&&Events("landing")==1&&H.HP==H.Stats.HP,
+        TEXT("poise break cancels a pending ring"));
+    Setup("axe");D.Spawn("sentinel",146,0,1);
+    D.Foes[0].Body.Guarding=true;
+    D.Hit(D.Foes[0],"cut",30,0,48,V.Aim);
+    Expect(Events("break")==1&&Events("stagger")==0&&D.Foes[0].Body.Action.Kind=="stagger",
+        TEXT("axe breaks a braced shield"));
+    Setup("froststaff");D.Spawn("hound",166,0,1);
+    D.Hit(D.Foes[0],"shock",22,1,65,V.Aim);
+    Expect(Events("stagger")==1&&Events("break")==0&&D.Foes[0].Body.Action.Kind=="stagger",
+        TEXT("an unguarded stagger cannot claim a shield break"));
+    Second(false);
+    H.Feet=V.Centre;
+    for(int32 I=0;I<125;++I)D.Brain(D.Foes[0],FixedStep);
+    Expect(Events("landing")==2&&H.HP==H.Stats.HP,TEXT("stepping into the quiet centre avoids the toll"));
     D.Reset(EDelveMode::Passage,"sword");
     FDelveInput Go;Go.Go=true;D.Play(Go,1.f/60);
     const auto Treasure=[&]()
@@ -275,6 +418,37 @@ bool FDelve::Verify(FString& Report)
         Expect(!Game.Eye.ContainsNaN()&&FVector::Dist(Initial,Game.Eye)>50&&Axis.Z<-.5&&Axis.X>0&&
             Game.Lens>57&&Game.Lens<104&&Game.Eye.Z>V.Centre.Z+490,TEXT("camera inclination and zoom"));
     }
+    // Project the two bodies, including the Keeper's crown. Check how
+    // much vertical space is left for interface and floor markings.
+    for(float Aspect:{4.f/3,16.f/9,21.f/9})
+    for(int32 Angle=0;Angle<3;++Angle)
+    for(float AtZoom:{0.f,.45f,1.f})
+    for(int32 Side:{-1,1})
+    {
+        D.Zoom=AtZoom;
+        D.Reset(EDelveMode::Solo,"bow");D.Start();D.Camera=Angle;
+        if(Side<0)Swap(H.Feet,D.Foes[0].Body.Feet);
+        for(int32 N=0;N<80;++N)D.Viewpoint(1.f/30,Aspect);
+        const auto UpAxis=Game.View.RotateVector(FVector::UpVector);
+        const auto Ahead=Game.View.Vector();
+        auto Fits=[&](FVector Spot,double Low=.115,double High=.87)
+        {
+            const auto To=Spot-Game.Eye;
+            const double Depth=FVector::DotProduct(To,Ahead);
+            const double Tangent=FMath::Tan(FMath::DegreesToRadians(.5*Game.Lens));
+            const double Y=.5-.5*Aspect*FVector::DotProduct(To,UpAxis)/(Depth*Tangent);
+            return Depth>0&&Y>Low&&Y<High;
+        };
+        const auto& Guardian=D.Foes[0];
+        Expect(Fits(H.Feet)&&Fits(H.Feet+FVector(0,0,192))&&Fits(Guardian.Body.Feet)&&
+            Fits(Guardian.Body.Feet+FVector(0,0,Guardian.Info.Height+26)),
+            FString::Printf(TEXT("ranged duel clear of HUD pitch=%d aspect=%.2f zoom=%.2f side=%d"),
+                Angle,Aspect,AtZoom,Side));
+        const auto Edge=H.Feet+FVector(-188.*Side,0.,0.);
+        Expect(Fits(Edge,.02,.99),FString::Printf(TEXT("storm escape visible pitch=%d aspect=%.2f zoom=%.2f side=%d"),
+            Angle,Aspect,AtZoom,Side));
+    }
+    D.Camera=0;D.Zoom=.45f;
     // Play the same simple policy with every kit. Record incomplete or
     // lost runs too. A policy's win rate is a balance diagnostic.
     int32 Runs=0,Won=0;

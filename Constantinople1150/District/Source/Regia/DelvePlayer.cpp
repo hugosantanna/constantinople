@@ -111,6 +111,7 @@ bool FDelve::Request(FName Kind)
         if(Counter)Duration*=.79f;
         const float ContactTime=Cross?(Heavy?.237f:.092f):Duration*(Heavy?.51f:Shot?.48f:.384f);
         Action(H,Kind,Duration,ContactTime,V.Aim);
+        PoseTarget=Shot?INDEX_NONE:V.Focus;
         H.Action.Power=Tune.Power*.01f*(Heavy?1.73f:1.f)*(Counter?H.Has("riposte")?1.86f:1.53f:Finisher?1.51f:1.f);
         H.Action.Target=FocusPoint;
         H.Draw=0;

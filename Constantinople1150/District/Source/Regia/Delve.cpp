@@ -52,9 +52,11 @@ void FDelve::Reset(EDelveMode Mode,FName Weapon)
     V=FDelveView{};
     V.Game=&G;V.Centre=G.Centre;V.Mode=Mode;V.Zoom=Zoom;
     V.Numbers=Tune.Digits;
+    V.Compact=Tune.Compact!=0;FrameLift=0;
     V.PT=G.Portuguese;V.Pad=G.UsingPad;
     V.Pulses.Reserve(80);
     Foes.Reset(8);
+    PoseTarget=INDEX_NONE;
     G.Fighters[0]=FYardFighter{};
     G.Fighters[1]=FYardFighter{};
     auto& H=G.Fighters[0];
@@ -141,6 +143,7 @@ void FDelve::Start()
 void FDelve::End(EDelvePhase Result)
 {
     Cancel();V.Phase=Result;V.Focus=INDEX_NONE;
+    V.Currents.Reset();
     V.Notice.Reset();Message=0;
     G.Shots.Reset();
     auto& H=G.Fighters[0];
@@ -165,11 +168,11 @@ void FDelve::Hint(const TCHAR* EN,const TCHAR* PT,float For)
 }
 
 void FDelve::Pulse(FName Kind,FName Type,int32 Actor,int32 Target,const FVector& At,
-    float Amount,FVector Direction,float Reach,float HalfAngle)
+    float Amount,FVector Direction,float Reach,float HalfAngle,float Inner)
 {
     auto& P=V.Pulses.AddDefaulted_GetRef();
     P.Serial=++Serial;P.Time=G.Clock;P.Kind=Kind;P.Type=Type;P.Actor=Actor;P.Target=Target;
-    P.At=At;P.Amount=Amount;P.Direction=Direction;P.Reach=Reach;P.HalfAngle=HalfAngle;
+    P.At=At;P.Amount=Amount;P.Direction=Direction;P.Reach=Reach;P.HalfAngle=HalfAngle;P.Inner=Inner;
 }
 
 void FDelve::Impact(float Seconds,float Kick)
@@ -198,6 +201,7 @@ void FDelve::Play(const FDelveInput& Frame,float Dt,float Aspect)
         VisualStep=0;
         Tune.Change(Frame.Row,Frame.Nudge,Frame.PickRow,Frame.Default);
         V.Numbers=Tune.Digits;
+        V.Compact=Tune.Compact!=0;
         return;
     }
     if(Frame.Help){V.Help=!V.Help;Cancel();}
@@ -258,6 +262,7 @@ void FDelve::Step(float Dt)
             V.Elapsed+=Dt;
             G.FightSeconds=V.Elapsed;
             Arrows(Dt);
+            if(H.HP>0&&!V.Currents.IsEmpty())Water();
             for(auto& E:Foes)if(E.Body.HP>0&&H.HP>0)Brain(E,Dt);
             Space();
             if(H.HP<=0)End(EDelvePhase::Fallen);
@@ -297,8 +302,24 @@ void FDelve::Present()
         const float Gap=FVector::Dist2D(B.Feet,G.Fighters[0].Feet);
         if(Gap<G.Range){Nearest=&B;G.Range=Gap;}
     }
-    // The existing arm solver needs the opposite root for low target
-    // alignment only. It never owns a second model in this arena.
+    // A close hound behind the player must not bend a cut aimed at a tall
+    // creature in front. Keep the struck body for the follow-through even
+    // when it dies on contact and aim assist immediately acquires a new foe.
+    const auto& Hero=G.Fighters[0];
+    const auto& A=Hero.Action;
+    if((A.Kind=="light"||A.Kind=="heavy")&&!Ranged(Hero.Weapon()))
+    {
+        Nearest=nullptr;
+        if(Foes.IsValidIndex(PoseTarget-1))
+        {
+            const auto& Intended=Foes[PoseTarget-1].Body;
+            const auto Delta=Intended.Feet-Hero.Feet;
+            if(A.Fired||((Intended.HP>0)&&FVector::DotProduct(A.Heading,Delta)>0&&
+                DelveGround::Clear(V.Centre,Hero.Feet,Intended.Feet,3)))
+                Nearest=&Intended;
+        }
+    }
+    // This root belongs to the arm solver only. It has no second model.
     if(Nearest)
     {
         Other.Creature=Nearest->Creature;Other.Feet=Nearest->Feet;

@@ -1,6 +1,15 @@
 #include "Delve.h"
 #include "DelveGround.h"
 
+// Test the same footprint at warning and at release. A column can shield a
+// body even when the whole character falls within the radial danger band.
+bool FDelve::InField(FVector Centre,const FDelveEnemy& Field,FVector Feet)
+{
+    const double Gap=FVector::Dist2D(Field.Target,Feet);
+    return Gap+HeroSize>=Field.Inner&&Gap<=Field.Reach+HeroSize&&
+        DelveGround::Clear(Centre,Field.Target,Feet,2);
+}
+
 void FDelve::Warn(FDelveFoe& E,FName Kind)
 {
     auto& F=E.Body;
@@ -8,7 +17,18 @@ void FDelve::Warn(FDelveFoe& E,FName Kind)
     const auto& H=G.Fighters[0];
     const bool Bow=Kind=="arrow",Storm=Kind=="storm",Lunge=Kind=="lunge",Slam=Kind=="slam";
     const bool Dog=F.Creature=="hound",Awake=F.AwakenedAt>=0;
-    W.Threat=Kind;W.Warning=0;
+    W.Threat=Kind;W.Warning=0;W.Inner=0;
+    if(Kind=="echo")
+    {
+        // W.Target is the original impact, even if the Keeper is pushed or
+        // the resident darts behind her. Keep the attack pattern unchanged.
+        W.Inner=208;W.Reach=469;W.HalfAngle=180;
+        const float Contact=1.01f*(F.Effects.FindRef("frost")>0?1.24f:1.f)*Tune.Wind*.01f;
+        Action(F,"cast",Contact+.39f,Contact,W.Aim);
+        F.Action.Spell="storm";F.Action.Power=Tune.Force*.01f;F.Action.Target=W.Target;
+        Pulse("tell",Kind,W.Id,0,W.Target,Contact,W.Aim,W.Reach,W.HalfAngle,W.Inner);
+        return;
+    }
     W.Target=H.Feet;
     W.Aim=(H.Feet-F.Feet).GetSafeNormal2D();
     if(W.Aim.IsNearlyZero())W.Aim=F.Facing();
@@ -41,12 +61,13 @@ void FDelve::Resolve(FDelveFoe& E)
         Launch(W.Id,"bow",NAME_None,F.Feet+FVector(0,0,108),W.Aim,885,F.Stats.Damage*F.Action.Power,10);
         return;
     }
-    if(Storm)
+    if(Storm||Kind=="echo")
     {
-        Pulse("landing","shock",W.Id,0,W.Target,0,W.Aim,W.Reach);
-        if(FVector::Dist2D(W.Target,H.Feet)<=W.Reach+HeroSize&&
-            DelveGround::Clear(V.Centre,W.Target,H.Feet,2))
-            Hurt(E,"shock",F.Stats.Damage*F.Action.Power*1.13f,true,true);
+        Pulse("landing",Storm?"shock":"echo",W.Id,0,W.Target,0,W.Aim,W.Reach,W.HalfAngle,W.Inner);
+        if(InField(V.Centre,W,H.Feet))
+            Hurt(E,"shock",F.Stats.Damage*F.Action.Power*(Storm?1.13f:.92f),true,true,
+                (H.Feet-W.Target).GetSafeNormal2D());
+        if(Storm&&Boss&&F.AwakenedAt>=0&&H.HP>0)E.EchoDelay=.16f;
         return;
     }
     const FName Type=F.Creature=="ferryman"?FName("pierce"):
@@ -59,10 +80,15 @@ void FDelve::Resolve(FDelveFoe& E)
     if(Slam)
     {
         const FVector At=DelveGround::Move(V.Centre,From,W.Aim*(W.Reach*.63f),4);
+        W.Target=At;
         Pulse("landing",Type,W.Id,0,At,0,W.Aim,97);
     }
     if(Lunge)F.Impulse+=W.Aim*(F.Creature=="hound"?1640:1080);
     if(Land)Hurt(E,Type,F.Stats.Damage*F.Action.Power*(Slam?1.45f:Lunge?1.22f:1.f),Slam||Lunge);
+    if(Slam&&Boss&&F.AwakenedAt>=0&&F.Action.Kind!="stagger"&&H.HP>0)
+    {
+        E.EchoDelay=.16f;
+    }
 }
 
 void FDelve::Brain(FDelveFoe& E,float Dt)
@@ -84,11 +110,18 @@ void FDelve::Brain(FDelveFoe& E,float Dt)
     {
         F.AwakenedAt=G.Clock;
         F.Stats.Move*=1.21f;F.Stats.Damage*=1.14f;F.Stats.Armor*=.72f;
-        E.Pattern=0;
+        E.Pattern=1;
         Pulse("ring",NAME_None,W.Id,0,F.Feet,0,F.Facing(),330);
-        Hint(TEXT("The bell cracks  ·  Faster swings"),TEXT("O sino racha  ·  Golpes mais rápidos"),1.54f);
+        Hint(TEXT("The cracked bell rings twice"),TEXT("O sino rachado toca duas vezes"),1.54f);
     }
     const bool Bow=F.Creature=="archer",Dog=F.Creature=="hound",Shield=F.Creature=="sentinel";
+    if(E.EchoDelay>0)
+    {
+        // Leave a few frames of follow-through. Stagger during that time
+        // cancels the second toll just like a break during the visible cast.
+        if(F.Action.Kind=="stagger")E.EchoDelay=0;
+        else if((E.EchoDelay-=Dt)<=0)Warn(E,"echo");
+    }
     if(Advance(F,Dt))Resolve(E);
     if(F.Action.Kind!="idle")
     {
@@ -223,7 +256,7 @@ void FDelve::Hurt(FDelveFoe& E,FName Type,float Damage,bool Heavy,bool Circle,FV
     {
         H.Poise=0;H.GuardDelay=.38f;
         Action(H,"stagger",.325f,0,H.Facing());StunGate=1.48f;
-        Pulse("break",Type,Id,0,At,0,Dir);
+        Pulse(Guard?"break":"stagger",Type,Id,0,At,0,Dir);
     }
     else if(H.Action.Kind=="idle"&&StunGate<=0)
     {

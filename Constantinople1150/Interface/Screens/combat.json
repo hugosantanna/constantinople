@@ -129,7 +129,7 @@
     "pt": "Ajustes de combate",
     "purpose": "Change the timing and impact of an attack, then resume the same run.",
     "open": "Return to Passage with Tab. Press F2 or L3. Increase attack speed once.",
-    "check": "The selected row reads 105%. Change a few values, reset with R, then resume. No enemy should move while this panel is open.",
+    "check": "The selected row reads 105%. Switch Combat HUD to Detailed and Duel camera to Player independently. Reset with R, then resume. No enemy should move while this panel is open.",
     "sources": [
       "DelveTuning.cpp",
       "DelveStage.cpp",
@@ -145,11 +145,13 @@
     "pt": "Vários alvos em um golpe",
     "purpose": "Read damage over moving bodies and a warning on the floor.",
     "open": "In Passage, press F. Take the longsword into the first two hounds and swing through them.",
-    "check": "Numbers should rise from the impact, separate cleanly and leave the next attack warning legible. Compare with critical-only numbers in F2.",
+    "check": "Watch the trail follow the weapon tip. Numbers should rise and separate around the resident. Check the next floor warning in Compact and Detailed, then try critical and incoming numbers in F2.",
     "sources": [
       "DelveHUD.cpp",
       "DelveMarks.cpp",
       "DelveFX.cpp",
+      "DelveTrail.cpp",
+      "YardArms.cpp",
       "DelveStrike.cpp",
       "DelvePlayer.cpp"
     ],
@@ -208,6 +210,23 @@
     "frame": 425
   },
   {
+    "id": "vault-echo",
+    "title": "The second toll",
+    "pt": "Segundo toque",
+    "purpose": "Identify the safe centre and the far side of the ring while the Keeper prepares a second attack.",
+    "open": "At half health, let the Keeper finish a slam or cast a storm. Move into the centre before the second toll.",
+    "check": "The blue edge encloses clear floor. The red rim and outward arrows show danger. The cue must disappear on an interruption and the footprint must only flash in danger.",
+    "sources": [
+      "DelveHUD.cpp",
+      "DelveMarks.cpp",
+      "DelveFX.cpp",
+      "DelveEnemies.cpp",
+      "DelveSound.cpp"
+    ],
+    "shot": "TestVault",
+    "frame": 482
+  },
+  {
     "id": "vault-outcome",
     "title": "The iron won",
     "pt": "O ferro conquistado",
@@ -221,6 +240,25 @@
     ],
     "shot": "TestVault",
     "frame": 680
+  },
+  {
+    "id": "vault-current",
+    "title": "Lightning in the channel",
+    "pt": "Raio no canal",
+    "purpose": "Read an active watercourse and its limits during a fight.",
+    "open": "Choose Pack with the frost staff. Aim Thunderhead at the hounds by the left channel.",
+    "check": "Follow the current towards the archer. Look for a delay before the second hit. Check that the dry paving and the other channel stay clear of electricity.",
+    "sources": [
+      "DelveHall.cpp",
+      "DelveFX.cpp",
+      "DelveStrike.cpp",
+      "DelveView.h",
+      "DelveWater.h",
+      "DelveSound.cpp",
+      "YardAudio.cpp"
+    ],
+    "shot": "VaultPack",
+    "frame": 43
   },
   {
     "id": "vault-frost",
@@ -246,7 +284,7 @@
     "pt": "Arco contra a Guardiã",
     "purpose": "Track a single moving opponent at range.",
     "open": "Choose Solo, select the bow and begin. Move across the Keeper’s line while firing.",
-    "check": "The focused target and projectile trace stay visible while strafing. Compare a normal arrow with the heavy volley.",
+    "check": "Check the Keeper’s head below the boss bar and both fighters’ feet while strafing. Compare Player and Both fighters in F2, then compare an arrow with the heavy volley.",
     "sources": [
       "DelveHUD.cpp",
       "DelveMarks.cpp",
@@ -306,6 +344,23 @@
     ],
     "shot": "TestVaultDoor",
     "frame": 235
+  },
+  {
+    "id": "vault-bed",
+    "title": "Rest after the descent",
+    "pt": "Descanso após a descida",
+    "purpose": "Use the loft for rest while keeping the porch interaction distinct.",
+    "open": "From the loft facing the stairs, move back and left to the bed. Read the next weekday, then use E or gamepad A.",
+    "check": "The bed prompt replaces the grove shortcut. A morning passes once, the prompt shows the following day and no combat screen opens.",
+    "sources": [
+      "DelveDoor.cpp",
+      "DistrictMode.cpp",
+      "LivingSky.cpp",
+      "CityWeek.h",
+      "ManganaSite.inl"
+    ],
+    "shot": "TestVaultDoor",
+    "frame": 270
   },
   {
     "id": "combat-training",

@@ -10,6 +10,18 @@ For the longer route, start **BellVault.cmd -FromHome**. Walk downstairs and out
 
 Practice loads a temporary kit. The reported iron and equipment do not carry into the city. The launcher uses a private profile per invocation. There is no persistent loot, generated floor or mandatory quest in this test.
 
+Back upstairs, step back and left from the starting view. Near the bed, **E** or gamepad **A** lets you sleep until the next morning of [the street week](StreetWeek.md). Check the day shown on the prompt. The porch uses the same controls for the descent. Practising alone leaves the weekday unchanged.
+
+### When the bell cracks
+
+At half health the Keeper starts ringing twice. The first blow is a slam or a storm on a marked spot. On the return, move into the blue centre, get beyond the red rim or put a column between your feet and the point of impact. Watch the circle around your boots. If it pulses red, part of your body is still in danger. The second toll passes through a raised shield. A timed parry against the original slam or a poise break during the cast can stop it entirely.
+
+### Use the water
+
+In **Pack**, choose the frost staff. Aim **Thunderhead** (2 on this kit) at the edge of the left channel as the hounds close. Watch the current run towards the archer. The other side stays quiet unless the blast reaches it too. Try **Spark** with a bow, this time striking an enemy whose feet are in the water. Shooting across the channel has no effect on it.
+
+The channels carry the resident's lightning for 1.3 seconds. An enemy crossing the lit section during that time takes a reduced shock. Each spell can hit a given enemy once, including the first impact and any chain. A pillar can interrupt the connection. Dry paving is safe from the travelling current. A direct spell can still hit there. In this prototype the Keeper's storm only threatens its marked area.
+
 ## Controls
 
 | Action | Keyboard and mouse | Gamepad |
@@ -36,10 +48,14 @@ Practice loads a temporary kit. The reported iron and equipment do not carry int
 2. **Pack** starts against eight moving enemies. Compare a spear thrust at maximum range with a staff sweep surrounded by hounds. With a bow, strafe around a pillar and fire a volley. Hits must stop at stone.
 3. **Passage** tests the cost of a second fight. Once with each of the three camera angles, check whether the next threat, targeted body, floating damage and escape route are visible at the same time.
 4. **F2** pauses play. Try zero impact pause, then restore it with R. Change camera shake separately. Adjust warning time, damage or aim assistance for another run. Switch floating numbers between all, critical and incoming, and off. Changes last until you leave. Capture the sliders with your feedback.
+5. **Combat HUD** starts on Compact. Hover over a spell to see its name. Switch to Detailed for persistent names, time and extra control hints. Try both in the same fight.
+6. **Duel camera** starts on Both fighters. As you pull away from the Keeper, the camera eases out to show both of you. Try a dodge, then move back in. Select Player to follow your own movement and aim throughout. C and the wheel still control the viewing angle and zoom.
 
 Report the package revision, weapon, mode, input device, view and one repeatable moment. A useful observation names what you tried, what happened and which cue you needed earlier. Separate readable feedback from changes to the actual damage.
 
 ## Contributor checks
+
+For a frame-by-frame review with the recorded audio, see [Reviewing a hit](BellVaultReview.md) and the [Regia combat review skill](../../.agents/skills/regia-combat-review/SKILL.md).
 
 From a checkout with a First Hill development package, pass its Windows directory to the launcher or rehearsal. Add -NoOpen for the command preview. The checks use fresh output groups.
 

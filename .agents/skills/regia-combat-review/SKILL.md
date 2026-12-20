@@ -1,0 +1,46 @@
+---
+name: regia-combat-review
+description: Review Bell Vault combat in Regia using recorded Unreal events, images and native audio. Use for weapon contact, attack timing, spell behavior, damage numbers and combat feel in Constantinople.
+---
+
+# Regia Combat Review
+
+When a Bell Vault change affects contact, feedback, timing, multi-target selection or a spell, check the [actual playtest](../../../Constantinople1150/Docs/BellVault.md). Work from the repo root in the intended worktree. Look for a matching local recording first. A development package identifies the tested revision. An editor recording identifies an editor module and a checkout, which may differ.
+
+## Find the moment
+
+In PowerShell, set `$group` and `$shot` to an existing take. Choose TestVault for the longsword passage, VaultPack for a crowd or VaultSolo for one Keeper. Use a different focus for single targets.
+
+~~~powershell
+$tool = '.agents/skills/regia-combat-review/scripts/contact.py'
+$dir = 'Constantinople1150/District/Checks/Yard'
+$report = "$dir/$group/$shot/run.json"
+$result = python -B $tool $report --focus multi | ConvertFrom-Json
+$result | Select-Object identity,frame,matches,missing,samples
+$result.context | Where-Object frame -eq $result.frame
+~~~
+
+- Select by `--focus incoming`, `--focus outgoing`, `--focus parry`, `--focus tell`, `--occurrence 2` or `--frame N`. Multi means the same **frame** contains outgoing damage on distinct targets. Use the event sequence to distinguish a single swing from independent projectiles or a burn tick.
+- The tool checks the recorded report digest, ordered events and per-frame change in total damage. Hit, crit and guard record actual loss. Kill repeats the final amount. A simultaneous kill and hit should produce one damage value for that enemy. The native mix may intentionally group a sweep into one sound.
+- To inspect images and sound, repeat the command with `--html "$dir/$group/$shot/contact.html"` and a new output name. The page is self-contained. Inspect the two poses leading to contact, the frame itself and recovery. A missing frame stays missing. Peak level includes ambience and other voices. Listen rather than inferring sync from the tallest bar.
+
+Compare **Events** to **Sound starts** in the page. The second table comes from `Yard.tsv`, written when a cue enters the native recording. A single swing can have two damage events, one impact sound and a later fall. A cancelled wind-up may play for less than its listed duration. Neither table measures speaker latency. If there is no timing file, the reader leaves this section empty. Use `--focus current` to inspect a channel lighting up and `--focus arc` to inspect a later conducted hit.
+
+## Capture only the gap
+
+If needed, use the [native recorder](../../../Constantinople1150/District/Tools/Yard.ps1) with an idle editor and game. Pass the Windows directory of a First Hill development build. For a new moment, run the same shot with `-LogicOnly` first, then read its result. Keep the same package, weapon override, language, resolution and duration across the pair.
+
+~~~powershell
+$next = 'Contact' + (Get-Date -Format yyyyMMddHHmmss)
+& .\Constantinople1150\District\Tools\Yard.ps1 -Windows $windows -FirstHill -Group $next -Shot $shot -Samples $result.samples
+python -B $tool "$dir/$next/$shot/run.json" --frame $result.frame --html "$dir/$next/$shot/contact.html"
+~~~
+
+Confirm the trace still matches. `TestVault` sends simulated controls before switching to the pilot. It cannot demonstrate physical input latency. For a handoff, name the build, weapon, camera, actual control source and frame range, link the local evidence and state what remains unobserved. Keep reports and clips out of Git.
+
+## Decide what to change
+
+- Check foot plants, weapon tip and nearest body against the active swing before increasing trails or hit pause. Compare a miss, a glancing shield and a clean hit. A second target should have its own reaction.
+- Check warning, release, contact, interruption and recovery against [the simulation](../../../Constantinople1150/District/Source/Regia/DelveStrike.cpp). Use the pillar, range limit and wrong side as controls. For magic compare a second eligible body with an adjacent unaffected one. Verify cost, cooldown, expiry and interruption separately.
+- Check the normal camera at full speed, then the tight view with several enemies. Look for danger hidden by the interface, bright effects that outlast their mechanic, doubled impact sounds and numbers obscuring the next attack. Use the [interface review](../../../Constantinople1150/Interface/README.md) when changing the HUD.
+- Change one cause and repeat that moment. If the timing changes, compare equivalent actions from the two traces. An identical frame number can show a different action.

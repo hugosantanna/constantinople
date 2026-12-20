@@ -147,6 +147,7 @@ static FCue Cue(const FYardEvent& E)
     if(K=="dodge") return {.38f,.146f,3};
     if(K=="step") return {.21f,.092f,1};
     if(K=="cast") return {E.Spell=="storm"?1.41f:1.06f,.213f,4};
+    if(K=="rill") return {1.12f,.128f,2};
     if(K=="heal") return {1.07f,.156f,4};
     if(K=="drink") return {.61f,.157f,3};
     if(K=="out") return {.41f,.126f,4};
@@ -1719,6 +1720,23 @@ class FTake
     void Action()
     {
         const auto K=E.Kind;
+        if(K=="rill")
+        {
+            // Water travelling over the stone bed, interrupted by short
+            // discharges. Decay into small bubbles before the light is gone.
+            Arc(.002f,.84f,742.f,231.f,.32f,Pan,Pan*.47f,.14f);
+            Rub(.032f,.91f,509.f,2831.f,.28f,Pan,.19f);
+            for(int32 J=0;J<8;++J)
+            {
+                const float At=.045f+.103f*J+.035f*Rand();
+                const float P=Pan*.77f+.19f*Noise();
+                const float Weighting=1.f-.084f*J;
+                Scatter(At,.086f,P,.83f*Weighting,9,.91f);
+                Arc(At,.047f,2730.f,611.f,.24f*Weighting,P,P+.04f,.08f);
+            }
+            Bubbles(.044f,.92f,Pan,.87f,24);
+            return;
+        }
         if(K=="equip"||K=="fitting")
         {
             if(const auto* Item=Fitting(E.Resource))
@@ -2017,6 +2035,21 @@ void FYardAudio::Release()
     ListenAt=-1.f;QuietUntil=0.f;
     Pulse=Air=Reserve=0.f;
     bLowMana=false;
+}
+
+void FYardAudio::InterruptWind(int32 Actor)
+{
+    // The original wind-up can already be playing when a group is
+    // staggered. Stop all interrupted voices even if just one impact
+    // wins the mix, preserving any arrow that has already been fired.
+    for(int32 I=Playing.Num()-1;I>=0;--I)
+    {
+        const auto& S=Playing[I];
+        if(S.Actor!=Actor||S.Kind!="wind")continue;
+        if(auto* A=S.Component.Get())A->FadeOut(.012f,0.f);
+        Playing.RemoveAtSwap(I,1,EAllowShrinking::No);
+    }
+    for(auto& S:Pending)if(S.Actor==Actor&&S.Kind=="wind")S.Fade=Rate*12/1000;
 }
 
 void FYardAudio::Play(UWorld* World,const FYardEvent& Event)
