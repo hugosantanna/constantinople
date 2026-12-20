@@ -593,20 +593,28 @@ struct FAct
 {
     bool Heavy;
     double Chamber,Deliver,Follow,Drive,Cast,Reel,Flinch,Dodge,Brace,Walk;
-    double Kneel,Spill,Settle,Pulse,Sway,Gap;
+    double Kneel,Spill,Settle,Pulse,Sway,Gap,Load,Step,Spring;
     explicit FAct(const FCritterPose& P)
     {
         Heavy=P.SwingKind()=="heavy";
         const bool Strike=Heavy||P.SwingKind()=="light";
-        const double Wind=Heavy?.56:.49;
-        Chamber=Strike?Ramp(P.Before,0.,Wind)*(1.-Ramp(P.Before,Wind,1.)):0.;
-        Deliver=Strike?Ramp(P.Before,Wind,1.)*(1.-Ramp(P.After,.09,.96)):0.;
-        Follow=Strike?Ramp(P.After,0.,.18)*(1.-Ramp(P.After,.18,.69)):0.;
+        // Set the shield foot, turn the cuirass, then let the mace overtake
+        // the elbow. The club is still travelling at the instant of contact.
+        const double Wind=Heavy?.55:.44;
+        const double U=FMath::Clamp((P.Before-Wind)/(1.-Wind),0.,1.);
+        const double Sweep=U*U*(1.76-.76*U);
+        Chamber=Strike?Ramp(P.Before,0.,Wind)*(1.-Sweep):0.;
+        Deliver=Strike?Sweep*(1.-Ramp(P.After,.09,.96)):0.;
+        Follow=Strike?(1.-FMath::Square(1.-FMath::Min(1.,P.After/.21)))*(1.-Ramp(P.After,.21,.59)):0.;
+        Spring=Strike?Ramp(P.After,.21,.45)*(1.-Ramp(P.After,.49,.9))*P.StrokeWeight():0.;
+        Load=Strike?Ramp(P.Before,.0,.34)*(1.-Ramp(P.Before,.41,.79))*P.StrokeWeight():0.;
+        Step=Strike?(Ramp(P.Before,.39,.58)*(1.-Ramp(P.Before,.62,.86))+
+             .73*Ramp(P.After,.24,.49)*(1.-Ramp(P.After,.51,.79)))*P.StrokeWeight():0.;
         Chamber*=P.StrokeWeight();Deliver*=P.StrokeWeight();Follow*=P.StrokeWeight();
         Drive=P.Action=="bash"?Ramp(P.Before,.08,1.)*(1.-Ramp(P.After,.05,.86)):0.;
         Cast=P.Action=="cast"?Ramp(P.Before,0.,.82)*(1.-Ramp(P.After,.08,.94)):0.;
         Reel=P.Action=="stagger"?Ramp(P.Progress,0.,.19)*(1.-Ramp(P.Progress,.27,.92)):0.;
-        Flinch=FMath::Max(P.Action=="hit"?Sin(UE_DOUBLE_PI*P.Progress):0.,Sin(UE_DOUBLE_PI*P.Hit));
+        Flinch=FMath::Max(P.Action=="hit"?Sin(UE_DOUBLE_PI*P.Progress):0.,P.Hit);
         Dodge=P.Action=="dodge"?Sin(UE_DOUBLE_PI*P.Progress):0.;
         Brace=P.Guard*(1.-Deliver)*(1.-Chamber);
         Kneel=Ramp(P.Down,.015,.49);
@@ -621,17 +629,21 @@ struct FAct
 static void Legs(FYardCreature& C,const FCritterPose& P,const FAct& A,V Hip,Q Waist,double Side)
 {
     const bool R=Side>0.;
-    const double Phase=P.Stride+(R?0.:UE_DOUBLE_PI);
-    const double Reach=Cos(Phase)*A.Walk*28.;
-    const double Pass=FMath::Max(0.,-Sin(Phase));
+    const double Phase=FMath::Frac(P.Stride/Tau+(R?0.:.5));
+    const double PassTime=FMath::Max(0.,Phase*2.-1.);
+    const double Reach=(.25-Phase+Ramp(PassTime,0.,1.))*FUndeadMotion::Cycle(142.,P.Strafe)*A.Walk;
+    const double Pass=Sin(UE_DOUBLE_PI*PassTime);
     const double Lift=Pass*Pass*A.Walk;
+    const double Step=R?0.:A.Step*(1.-A.Walk);
     const V Socket=Hip+Waist.RotateVector({0.,Side*13.,2.});
-    const double Stance=12.5+7.*A.Brace+9.*A.Drive+4.*A.Deliver-8.*A.Walk;
-    V Foot={-Side*Stance+Reach*P.Forward,Side*(18.8+5.4*A.Dodge)+Reach*P.Strafe,
-            10.+Lift*(11.2+4.*A.Dodge)};
+    const double Bank=FMath::Abs(P.Strafe)*A.Walk;
+    const double Stance=12.5+7.*A.Brace+9.*A.Drive+(R?0.:8.9*A.Deliver)-8.*A.Walk+8.5*Bank;
+    V Foot={-Side*Stance+Reach*P.Forward,Side*(18.8+5.4*A.Dodge+6.2*Bank)+
+            FMath::Clamp(Reach*P.Strafe,-26.,26.),10.+Lift*(11.2+4.*A.Dodge)+4.24*Step};
     Foot=FMath::Lerp(Foot,V(-11.+Side*5.,Side*41.,10.),A.Kneel);
-    const double Yaw=Side*(R?17.:7.)+Side*106.*A.Kneel;
-    const Q Sole=Turn(Yaw)*Tilt(14.*Lift*Cos(Phase));
+    double Yaw=Side*(R?17.:7.)+Side*106.*A.Kneel;
+    C.Motion.Plant(R,FMath::Max(Lift,Step),A.Kneel,Foot,Yaw);
+    const Q Sole=Turn(Yaw)*Tilt((18.1-32.7*PassTime)*Lift*P.Forward);
     const V Goal=(V(31.3+Side*3.,Side*26.5,13.5)-Socket).GetSafeNormal();
     const V Pole=FMath::Lerp(V(1.,Side*.18,-.24),Goal,A.Kneel);
     const V Knee=Hinge(Socket,Foot,Pole,48.,49.,14.52);
@@ -717,15 +729,17 @@ static void MaceArm(FYardCreature& C,const FCritterPose& P,const FAct& A,V Shoul
     Hand=FMath::Lerp(Hand,V(45.,44.,179.),A.Cast);
     const V Wind=A.Heavy?V(-4.,46.,206.):V(-7.,71.,152.);
     Hand=Hand*(1.-Load-Strike)+Wind*Load+AtContact*Strike;
-    Hand+=V(-5.,-.8,5.)*A.Follow;
+    const double Blocked=Block*A.Follow;
+    Hand+=V(2.1,-2.8,A.Heavy?-7.8:-2.1)*A.Follow+V(-8.,3.4,11.)*Blocked+
+          V(-4.9,3.,3.3)*A.Spring;
     Hand=FMath::Lerp(Hand,V(12.,54.,70.),A.Kneel);
     Hand=FMath::Lerp(Hand,V(48.,48.,11.+2.83*A.Settle),A.Spill);
     const double Hilt=1.-Load-Strike;
     double Bearing=(22.+6.*A.Pulse+9.*A.Reel)*Hilt+(A.Heavy?1.:119.)*Load+Az*Strike;
     double Elevation=(66.+2.2*Sin(P.Time*1.72)+7.1*A.Brace-32.*A.Cast)*Hilt+
         (A.Heavy?143.:19.)*Load+Pitch*Strike;
-    Bearing-=11.7*A.Follow;
-    Elevation+=A.Heavy?9.*A.Follow:4.1*A.Follow;
+    Bearing-=(A.Heavy?7.4:16.6)*A.Follow-8.1*Blocked;
+    Elevation+=(A.Heavy?-11.2:-3.6)*A.Follow+19.7*Blocked+5.3*A.Spring;
     Bearing=FMath::Lerp(Bearing,48.,A.Kneel);
     Elevation=FMath::Lerp(Elevation,36.,A.Kneel);
     Elevation=FMath::Lerp(Elevation,3.6+4.6*A.Settle,A.Spill);
@@ -741,8 +755,8 @@ static void ShieldArm(FYardCreature& C,const FAct& A,V Shoulder)
     const double Raise=A.Brace;
     const double Push=A.Drive;
     const double Away=A.Deliver+.51*A.Chamber;
-    V Hand(35.-21.*Away+7.*A.Sway-11.*A.Reel,-54.-12.*Away-6.*A.Dodge,
-           126.-4.*A.Pulse-9.*Away-14.*A.Reel-8.*A.Dodge);
+    V Hand(35.-21.*Away+7.*A.Sway-11.*A.Reel+8.6*A.Load,-54.-12.*Away-6.*A.Dodge,
+           126.-4.*A.Pulse-9.*Away-14.*A.Reel-8.*A.Dodge+7.5*A.Load-4.9*A.Follow);
     Hand=FMath::Lerp(Hand,V(53.,-14.4,135.),Raise);
     // The dished face and boss add another 29 cm beyond the fingers.
     Hand=FMath::Lerp(Hand,V(FMath::Clamp(A.Gap-49.,46.,93.),-5.2,121.),Push);
@@ -762,15 +776,18 @@ static void Animate(FYardCreature& C,const FCritterPose& P)
     const double Wind=A.Chamber,Land=A.Deliver;
     const double Drive=Land+A.Drive;
     const double Lift=1.81*A.Pulse+1.64*A.Walk*Cos(2.*P.Stride);
-    V Hip(.4+3.1*Drive-3.4*A.Reel,A.Sway*3.61,101.+Lift-4.*A.Walk-5.*A.Brace-13.*A.Dodge-7.*Drive);
+    V Hip(.4+5.4*Drive-4.8*A.Reel-4.2*A.Load+1.76*A.Follow-2.62*A.Flinch,
+          A.Sway*3.61+3.03*A.Load-3.09*Drive+1.1*A.Flinch,
+          101.+Lift-4.*A.Walk-5.*A.Brace-13.*A.Dodge-7.*Drive-4.8*A.Load-
+          2.7*A.Follow-5.1*A.Reel-1.27*A.Flinch);
     Hip=FMath::Lerp(Hip,V(-4.,-3.,39.),A.Kneel);
     Hip=FMath::Lerp(Hip,V(-4.,-2.,26.+2.*A.Settle),A.Spill);
-    const Q Waist=Turn(2.5*A.Pulse+4.11*A.Sway-5.3*Land+7.*A.Drive);
     const double Alive=1.-A.Kneel;
+    const Q Waist=Turn(Alive*(2.5*A.Pulse+4.11*A.Sway-8.3*Land+7.*A.Drive+7.21*A.Load-4.1*A.Follow));
     const double Twist=Alive*(3.+2.7*A.Pulse-7.2*A.Sway+(A.Heavy?12.:28.)*Wind-
-        (A.Heavy?11.:24.)*Land+13.*A.Drive+9.*A.Flinch);
+        (A.Heavy?11.:24.)*Land+13.*A.Drive+9.*A.Flinch-7.41*A.Follow+3.93*A.Spring);
     const double Lean=FMath::Lerp(3.+2.6*A.Pulse+1.8*A.Walk-9.6*Wind+
-        12.*Drive-17.*A.Reel-6.*A.Flinch+14.*A.Dodge+4.*A.Brace,19.,A.Kneel);
+        12.*Drive-17.*A.Reel-6.*A.Flinch+14.*A.Dodge+4.*A.Brace+5.38*A.Follow-2.41*A.Spring,19.,A.Kneel);
     const Q Body=Turn(Twist)*Tilt(FMath::Lerp(Lean,73.-5.*A.Settle,A.Spill))*
         Roll((3.3*A.Sway+7.7*A.Flinch-11.*A.Reel-7.1*A.Dodge)*Alive+5.*A.Spill);
     const V Spine=Hip+Body.RotateVector(V(0.,0.,15.83+1.45*A.Pulse*Alive));

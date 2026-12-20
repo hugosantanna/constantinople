@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "UObject/WeakObjectPtr.h"
 #include "YardForgeTools.h"
+#include "YardUndeadMotion.h"
 
 class APassers;
 struct FYardFighter;
@@ -50,7 +51,7 @@ struct FCritterTransition
 {
     FCritterPose Last,From;
     bool Active=false;
-    void Step(FCritterPose& P,bool Bell,bool Cut);
+    void Step(FCritterPose& P,bool WholeBody,bool Cut);
 };
 
 struct FYardCreature
@@ -65,6 +66,7 @@ struct FYardCreature
     void Release();
     int32 Count() const {return Pieces.Num();}
     const FCritterPose& Outgoing()const{return Transition.From;}
+    FUndeadMotion Motion;
 private:
     FCritterTransition Transition;
     TMap<FName,TWeakObjectPtr<UProceduralMeshComponent>> Pieces;

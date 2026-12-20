@@ -74,28 +74,32 @@ void FYardCreature::Release()
     if(auto* Key=Fill.Get())Key->DestroyComponent();
     Pieces.Reset();Owner.Reset();Fill.Reset();Markers=nullptr;
     WarmGlow.Reset();Iced=false;
+    Motion=FUndeadMotion{};
+    Transition=FCritterTransition{};
     Species=NAME_None;LastTime=-1.;Walk=Gait=Brace=0.;
 }
 
-void FCritterTransition::Step(FCritterPose& P,bool Bell,bool Cut)
+void FCritterTransition::Step(FCritterPose& P,bool WholeBody,bool Cut)
 {
     // The second toll can follow another cast or a slam before the
     // Keeper's chain has settled. The action name alone misses a recast.
     const bool Changed=Last.Action!=P.Action||P.Progress+.0001<Last.Progress;
     if(Cut||Changed)
     {
-        const bool Striking=Last.Action=="heavy"||Last.Action=="light"||(Bell&&Last.Action=="cast");
-        const bool Interrupt=P.Action=="stagger"||P.Action=="down"||(Bell&&P.Action=="cast");
+        const bool Striking=Last.Action=="heavy"||Last.Action=="light"||
+            (WholeBody&&(Last.Action=="cast"||Last.Action=="draw"));
+        const bool Interrupt=P.Action=="stagger"||P.Action=="down"||P.Action=="hit"||
+            (WholeBody&&P.Action=="cast");
         Active=!Cut&&Striking&&Interrupt&&!P.Returning();
         if(Active)From=Last;
     }
     Last=P;
     if(!Active)return;
     const double Age=P.Time-From.Time;
-    const double Span=Bell?.178:.145;
+    const double Span=WholeBody?.178:.145;
     if(Age<0.||Age>=Span){Active=false;return;}
     P.Carry=1.-FMath::SmoothStep(0.,Span,Age);
-    if(!Bell)
+    if(!WholeBody)
     {
         P.Leaving=From.Action;
         P.Before=From.Before;P.After=From.After;
@@ -142,7 +146,10 @@ void FYardCreature::Update(APassers& Cast,FName Which,const FYardFighter& F,doub
     P.Down=X.Kind=="down"?FMath::SmoothStep(0.,.87,P.Progress):0.;
     P.Hit=F.Menu?0.:(1.-FMath::SmoothStep(.02,.35,P.Time-F.LastHurt))*(1.-P.Down);
     P.Speed=F.Speed;
-    const bool Cut=LastTime<0.||LastTime>P.Time;
+    const bool Upright=Which=="keeper"||Which=="sentinel"||Which=="ferryman"||Which=="archer";
+    const bool Seek=Upright&&(P.Time-LastTime>.16||(Dt<=0.f&&P.Time!=LastTime)||
+        (F.Feet-Motion.Root).Size2D()>99.);
+    const bool Cut=LastTime<0.||LastTime>P.Time||Seek;
     P.Dt=(Cut||Dt<=0.f)?0.:FMath::Clamp(P.Time-LastTime,0.,.1);
     LastTime=P.Time;
     const double Travel=FMath::Clamp(P.Speed/155.,0.,1.);
@@ -152,12 +159,17 @@ void FYardCreature::Update(APassers& Cast,FName Which,const FYardFighter& F,doub
     if(Cut)Gait=0.;
     const double Step=Crypt?96.:Which=="gryphon"?164.:Which=="sentinel"||Which=="keeper"?142.:
         Which=="hound"?132.:Which=="lion"?178.:128.;
-    Gait=FMath::Fmod(Gait+FMath::Min(410.,P.Speed)*P.Dt*YardForge::Tau/Step,YardForge::Tau);
-    P.Stride=Gait;P.Move=Walk;P.Guard=Brace;
+    P.Move=Walk;P.Guard=Brace;
     P.Forward=FMath::Clamp(F.Forward/FMath::Max(P.Speed,1.),-1.,1.);
     P.Strafe=FMath::Clamp(F.Strafe/FMath::Max(P.Speed,1.),-1.,1.);
-    if(Which=="keeper"||Which=="sentinel"||Which=="ferryman"||Which=="hound")
-        Transition.Step(P,Which=="keeper",Cut);
+    if(Upright)
+    {
+        Motion.Begin(P,F.Feet,F.Yaw,Step,Gait,Cut);
+    }
+    else Gait=FMath::Fmod(Gait+FMath::Min(410.,P.Speed)*P.Dt*YardForge::Tau/Step,YardForge::Tau);
+    P.Stride=Gait;
+    if(Upright||Which=="hound"||Which=="gryphon"||Which=="lion")
+        Transition.Step(P,Which=="keeper"||Which=="archer",Cut);
 
     Root=FTransform(FRotator(0.,F.Yaw,0.),F.Feet);
     Output.Reset();Markers=&Output;

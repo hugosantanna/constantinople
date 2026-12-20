@@ -633,10 +633,17 @@ static void Pose(FYardCreature& C,const FCritterPose& P)
     const bool Heavy=P.SwingKind()=="heavy",Bash=P.Action=="bash",Cast=P.Action=="cast";
     const bool Attacking=Heavy||Bash||Cast||P.SwingKind()=="light";
     const double Tension=Attacking?Life*P.StrokeWeight():0.;
-    const double Wind=Tension*Ramp(P.Before,.0,.47)*(1.-Ramp(P.Before,.5,.92));
-    const double Lunge=Tension*Ramp(P.Before,.48,.974)*(1.-Ramp(P.After,.036,.62));
+    const double Load=Tension*Ramp(P.Before,.01,.35)*(1.-Ramp(P.Before,.43,.79));
+    const double Wind=Tension*Ramp(P.Before,.0,.46)*(1.-Ramp(P.Before,.53,.92));
+    // The rear hand pushes after the front foot sets. The pole reaches
+    // its mark on the contact tick and the shoulder carries past it.
+    const double Thrust=FMath::Clamp((P.Before-(Heavy?.42:.49))/(Heavy?.58:.51),0.,1.);
+    const double Lunge=Tension*Thrust*Thrust*(1.89-.89*Thrust)*(1.-Ramp(P.After,.018,.66));
     const double Return=Tension*Ramp(P.After,.07,.4)*(1.-Ramp(P.After,.43,1.));
-    const double Hit=Life*FMath::Max(P.Hit,P.Action=="stagger"?FMath::Sin(P.Progress*UE_DOUBLE_PI):.0);
+    const double Follow=Tension*Ramp(P.After,0.,.143)*(1.-Ramp(P.After,.17,.43));
+    const double Check=Follow*P.Stop.Weight();
+    const double Hit=Life*FMath::Max(P.Hit,P.Action=="stagger"?
+        Ramp(P.Progress,.015,.18)*(1.-Ramp(P.Progress,.29,.9)):.0);
     const double Slip=P.Action=="dodge"?Life*FMath::Sin(P.Progress*UE_DOUBLE_PI):0.;
     const double Guard=P.Guard*Life*(1.-.93*FMath::Max(Wind,Lunge));
     const double Turn=P.Strafe<0.?-1.:1.;
@@ -645,21 +652,22 @@ static void Pose(FYardCreature& C,const FCritterPose& P)
     const double Roll=FMath::Cos(2.*P.Stride);
     const double Drag=Move*P.Forward;
 
-    Vec Hip(-1.9+7.7*Lunge-5.62*Wind-3.52*Hit,
-            1.48*List*Life+2.94*Pace*Move+6.8*Turn*Slip,
+    Vec Hip(-1.9+8.9*Lunge-6.92*Wind-4.9*Hit+2.1*Follow-3.64*Check,
+            1.48*List*Life-2.94*Pace*Move+6.8*Turn*Slip+3.42*Load-2.93*Lunge+2.17*Hit,
             88.61+1.18*Tide*Life-Move*(4.38-2.71*Roll)-4.68*Lunge-3.43*Wind-
-            9.8*Slip-3.1*Hit-3.04*Guard-3.22*Weak);
+            9.8*Slip-5.1*Hit-3.04*Guard-3.22*Weak-2.36*Load-1.89*Follow);
     // Knees take the first impact. The body then pitches forward over
     // the planted knees, drawing the heels out behind it.
     const double Kneel=Degree*(-27.+102.*Fall),KneeX=9.-13.2*Fall;
     const double Splay=5.+5.*Fall,ThighRun=FMath::Sqrt(42.45*42.45-Splay*Splay);
     Hip=FMath::Lerp(Hip,Vec(KneeX+ThighRun*FMath::Sin(Kneel),3.+3.*Fall,
                            7.41+ThighRun*FMath::Cos(Kneel)),Sink);
-    const double PelvisYaw=Life*6.1+Move*Step*6.31-Wind*8.+Lunge*7.;
+    const double PelvisYaw=Life*6.1+Move*Step*6.31-Wind*8.-Load*5.1+Lunge*9.+Follow*2.7;
     const Rot WaistRot=Bend(0.,PelvisYaw,Move*Pace*1.89);
     const Joint Pelvis(WaistRot,Hip);
     const double Lean=Life*(9.53+1.57*List)+3.22*Weak+3.11*Drag+10.12*Lunge-
-        (Heavy?12.73:5.7)*Wind+5.21*Return-16.03*Hit+9.11*Slip+4.72*Guard+5.31*Sink+75.19*Fall;
+        (Heavy?12.73:5.7)*Wind+5.21*Return-16.03*Hit+9.11*Slip+4.72*Guard+5.31*Sink+75.19*Fall+
+        4.51*Follow-6.1*Check;
     const double Yaw=Life*(19.+1.89*Tide)+Move*Step*6.45-(Heavy?32.:17.)*Wind+
         (Bash?-8.:16.)*Lunge+13.71*Return+8.11*Hit+5.9*Guard-5.2*Fall;
     const double Cant=-2.89*Life+4.18*Move*Pace+8.81*Hit+21.34*Turn*Slip-7.2*Wind+7.*Return+1.4*Fall;
@@ -678,7 +686,7 @@ static void Pose(FYardCreature& C,const FCritterPose& P)
     C.Part("ferryJaw",Joint(Gaze*Bend(Open),Head.TransformPosition({.09,0.,-.93})),Jaw);
     C.Socket("head",Face);
 
-    const double Swing=Move*Step*16.+Wind*6.84-Return*13.8+Hit*17.9;
+    const double Swing=Move*Step*16.+Wind*6.84-Return*13.8+Hit*17.9+8.24*Follow-5.17*Load;
     C.Part("ferryCoin",Joint(Bend(Swing-16.1-72.*Fall,21.,5.71*List*Life),
                             Pelvis.TransformPosition({12.4,12.99,1.45})),Tally);
     C.Part("ferryWrack",Joint(Bend(-12.7+Swing*.8-74.*Fall,-21.,-11.21*Life),
@@ -720,6 +728,8 @@ static void Pose(FYardCreature& C,const FCritterPose& P)
     else
         Steer(Lunge,Drive,Aim-Drive,Heavy?35.2+3.18*Far:37.31+4.88*Far);
     Steer(Return*.77,{8.91,31.87,98.8},{.85,-.48,.12},40.);
+    Rear+=Vec(1.79*Follow-8.1*Check,4.1*Check,-1.17*Follow+4.81*Check);
+    Axis+=Vec(0.,-.035*Follow+.11*Check,-.059*Follow+.14*Check);
     Steer(Hit*.88,{6.2,28.52,97.2},{.67,-.34,.51},39.);
     Steer(Sink,{-1.,27.2,63.2},{.88,.02,.29},38.);
     Steer(Fall,{53.54,38.72,4.46},{1.,.06,.0},38.);
@@ -764,21 +774,27 @@ static void Pose(FYardCreature& C,const FCritterPose& P)
         const double SwingPhase=FMath::Max(0.,2.*Phase-1.);
         const double LiftFoot=FMath::Sin(SwingPhase*UE_DOUBLE_PI);
         const double Heel=LiftFoot*LiftFoot*Move;
-        const double Blend=Ramp(Move,.0,.86);
-        const double FootRun=Blend*(32.-128.*Phase+128.*Ramp(SwingPhase,0.,1.));
-        const double Lead=-S*14.72*(1.-Blend)+FootRun*P.Forward;
-        const double Side=S*(12.12+Blend*7.66*FMath::Abs(P.Strafe))+FootRun*P.Strafe*.43;
-        Vec Ankle(Lead+(Right?-3.8:7.84)*Lunge,Side+S*3.1*Guard,8.+11.23*Heel);
+        const double Blend=Move;
+        const double FootRun=Blend*FUndeadMotion::Cycle(128.,P.Strafe)*(.25-Phase+Ramp(SwingPhase,0.,1.));
+        const double Bank=Blend*FMath::Abs(P.Strafe);
+        const double Lead=-S*(14.72*(1.-Blend)+11.43*Bank)+FootRun*P.Forward;
+        const double Side=S*(12.12+Bank*10.2)+FMath::Clamp(FootRun*P.Strafe,-23.8,23.8);
+        const double Plant=Right?0.:Tension*(1.-Blend)*(
+            Ramp(P.Before,.28,.52)*(1.-Ramp(P.Before,.57,.86))+
+            .77*Ramp(P.After,.07,.29)*(1.-Ramp(P.After,.41,.71)));
+        Vec Ankle(Lead+(Right?0.:10.64)*Lunge,Side+S*3.1*Guard,8.+11.23*Heel+4.31*Plant);
         const Vec Fold(KneeX,3.+3.*Fall+(9.31+Splay)*S,7.41);
         Ankle=FMath::Lerp(Ankle,Fold+Vec(-41.466,0.,.59),Sink);
+        double ToeYaw=S*(14.73+13.55*Guard+25.91*Sink)+5.81*Life;
+        C.Motion.Plant(Right,FMath::Max(Heel,Plant),Sink,Ankle,ToeYaw);
         const Vec Pivot=Pelvis.TransformPosition({0.,S*9.31,0.});
         const Vec Hint=FMath::Lerp(Vec(1.,S*.34,0.),(Fold-Pivot).GetSafeNormal(),Sink);
         const Vec Knee=Hinge(Pivot,Ankle,Hint,42.45,41.47);
         C.Part(Right?"ferryRLeg":"ferryLLeg",Segment(Pivot,Knee,Vec::CrossProduct(Knee-Pivot,Y),42.45),Thigh);
         C.Part(Right?"ferryRShin":"ferryLShin",Segment(Knee,Ankle,Vec::CrossProduct(Ankle-Knee,Y),41.47),
                [S](FBench& B){Shin(B,S);});
-        C.Part(Right?"ferryRBoot":"ferryLBoot",Joint(Bend(Heel*(8.91-9.66*Step*S)*(1.-Sink),
-               S*(14.73+13.55*Guard+25.91*Sink)+5.81*Life),Ankle),Shoe);
+        C.Part(Right?"ferryRBoot":"ferryLBoot",Joint(Bend(Heel*(18.2-32.*SwingPhase)*
+               P.Forward*(1.-Sink),ToeYaw),Ankle),Shoe);
 
         const double Lift=FMath::Max(0.,Knee.X-Hip.X);
         const double Sway=Rock*Move*S*.94+List*.73*Life;

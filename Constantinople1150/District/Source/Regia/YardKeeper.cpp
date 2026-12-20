@@ -941,14 +941,16 @@ static void Lamp(FBench& B)
 struct FMotion
 {
     double Walk,Stride,Shift,Breath,Hit,Duck,Recoil,Brace,TurnSide,Fury,Wind,Contact,Return,Cast,Bash,Heavy;
-    double Falling,Sink,Fold,Release,DeathTime,Awaken;
+    double Falling,Sink,Fold,Release,DeathTime,Awaken,Load,Plant,RecoverFoot;
     V Hip;
     Q Pelvis;
     T Trunk,Face;
 
     explicit FMotion(const FCritterPose& P)
     {
-        DeathTime=P.Action=="down"?P.Progress*(P.Duration>0.f?double(P.Duration):1.54):0.;
+        // The final bow takes 1.16 authored seconds. The Vault's shorter
+        // defeat clock must still place the bell and the supporting palm.
+        DeathTime=P.Action=="down"?P.Progress*(P.Duration>0.f?FMath::Max(1.16,double(P.Duration)):1.54):0.;
         Sink=Ease(DeathTime,.035,.61);
         Fold=Ease(DeathTime,.42,1.16);
         Release=Ease(DeathTime,.22,.89);
@@ -959,41 +961,48 @@ struct FMotion
         const bool Shove=P.Action=="bash";
         const double U=P.Progress;
         const double Recover=Ease(P.After,.07,1.);
-        Heavy=P.Action=="heavy"?1.:0.;
+        Heavy=P.SwingKind()=="heavy"?1.:0.;
         Cast=Spell?Ease(P.Before,0.,.85)*(1.-Recover):0.;
         Bash=Shove?Ease(P.Before,.22,1.)*(1.-Recover):0.;
         Wind=Swing?Pulse(P.Before,.0,.53,.59,.95):0.;
-        Contact=Swing?Ease(P.Before,.57,.98)*(1.-Recover):0.;
+        // Keep the loaded shoulder over the lead knee when the guard
+        // catches the bell. The chain reverses before the hips unload.
+        Contact=P.Returning()?1.-Ease(P.Stop.Age,.007,.164):
+            Swing?Ease(P.Before,.56,.985)*(1.-Recover):0.;
         Return=Swing?Pulse(P.After,0.,.18,.24,.94):0.;
-        Recoil=P.Action=="stagger"?Pulse(U,.0,.19,.32,1.):0.;
+        Recoil=P.Action=="stagger"?Pulse(U,.018,.19,.32,.91):0.;
+        Load=Swing?Pulse(P.Before,.03,.39,.47,.82):Spell?Pulse(P.Before,.0,.3,.4,.68):0.;
+        Plant=Swing?Pulse(P.Before,.39,.61,.63,.84):0.;
+        RecoverFoot=P.Returning()?Pulse(P.Stop.Age,.019,.069,.083,.17):
+            Swing?Pulse(P.After,.18,.48,.52,.81):0.;
         const double Busy=FMath::Max(FMath::Max(Contact,Wind),FMath::Max(Cast,Bash));
         Hit=P.Hit*Still*(1.-.73*Busy);
         Duck=P.Action=="dodge"?Pulse(U,.0,.23,.56,1.):0.;
         Brace=P.Guard*Still*(1.-Busy);
         TurnSide=P.Strafe<-.02?-1.:1.;
-        Walk=Ease(P.Move,.0,.81)*Still;
+        Walk=P.Move*Still;
         Stride=Walk*Sn(P.Stride);
         Shift=Walk*Cs(P.Stride);
         Breath=Sn(P.Time*2.14)*Still;
         Awaken=P.HP<=.5?P.Awaken:0.;
         Fury=Ease(Awaken,.04,.421);
         const double Weight=Walk*(5.16+1.94*Cs(2.*P.Stride));
-        Hip=V(1.27*Stride+6.71*Contact+4.61*Bash-6.78*Wind-3.91*Hit-3.1*Recoil,
-               -2.01*Shift+2.1*Contact+.81*Breath+4.91*Duck*TurnSide,
+        Hip=V(1.27*Stride+7.41*Contact+4.61*Bash-6.78*Wind-3.91*Hit-4.7*Recoil+2.4*Return,
+               3.46*Stride-3.37*Contact+.81*Breath+4.91*Duck*TurnSide+3.76*Load+1.97*Recoil,
                99.61-Weight+1.12*Breath-4.47*Contact-5.41*Wind-3.31*Bash-2.91*Brace-
-               3.09*Hit-3.19*Recoil-10.71*Duck-1.97*Fury);
+               3.09*Hit-5.12*Recoil-10.71*Duck-1.97*Fury-2.1*Load-1.36*Return);
         // The thigh pivots about the planted kneecap as he bows. Let the
         // hips rise a little as the torso goes over the supporting arm.
         Hip=FMath::Lerp(Hip,V(-14.91+4.*Fold,.61*Fold,
             55.09+2.01*Fold+.69*Pulse(DeathTime,.61,.7,.75,.92)),Sink);
         const double List=Cs(P.Time*1.71)*Still;
-        Pelvis=Turn(Still*(5.+3.11*Shift)+8.31*Wind-14.33*Contact+8.71*Bash,
-                    2.75*Contact+1.96*Sink,1.61*Stride);
+        Pelvis=Turn(Still*(5.+3.11*Shift)+8.31*Wind-14.33*Contact+8.71*Bash+4.82*Load-4.12*Return,
+                    2.75*Contact+1.96*Sink,1.61*Stride+2.6*Load-2.23*Contact);
         const double Lean=5.12+.9*List+3.4*Walk*P.Forward+13.5*Contact+10.64*Return+
             15.11*Bash-9.81*Hit-11.64*Recoil+8.1*Duck+3.94*Brace+
-            1.13*Fury-6.36*Wind*Heavy-6.31*Cast;
+            1.13*Fury-6.36*Wind*Heavy-6.31*Cast+4.1*Load+2.14*Plant;
         const double Twist=13.6*Still+1.12*Breath+4.41*Shift+23.1*Wind-
-            40.08*Contact-8.41*Return+17.2*Bash-6.74*Hit-9.4*Cast+4.73*Brace;
+            40.08*Contact-10.54*Return+17.2*Bash-8.14*Hit-9.4*Cast+4.73*Brace+8.3*Recoil;
         const double Roll=1.56*List+8.41*Hit+6.91*Recoil+Duck*17.44*TurnSide+
             7.31*Wind*Heavy-3.84*Contact-3.37*Bash+2.27*Stride;
         Trunk=T(Turn(Twist+5.14*Fold,FMath::Lerp(Lean,72.21,Fold)+4.26*Pulse(DeathTime,.37,.6,.64,.9),
@@ -1004,6 +1013,22 @@ struct FMotion
                      17.*Cast+9.33*Contact+9.74*Duck+8.12*Sink+60.*Fold,
                      -4.01*Still+1.47*Breath+4.14*Stride+11.41*Hit+13.4*TurnSide*Duck+6.01*Fold);
         Face=T(Look,Centre);
+    }
+
+    // A slam may turn directly into a second toll. Match the outgoing
+    // trunk and planted leg before solving the arms to the carried chain.
+    void ContinueFrom(const FMotion& A,double Amount)
+    {
+        auto Blend=[&](double& Value,double Before){Value=FMath::Lerp(Value,Before,Amount);};
+        Blend(Wind,A.Wind);Blend(Contact,A.Contact);Blend(Return,A.Return);Blend(Cast,A.Cast);
+        Blend(Heavy,A.Heavy);Blend(Brace,A.Brace);Blend(Hit,A.Hit);Blend(Recoil,A.Recoil);
+        Blend(Load,A.Load);Blend(Plant,A.Plant);Blend(RecoverFoot,A.RecoverFoot);
+        Blend(Stride,A.Stride);Blend(Shift,A.Shift);Blend(Walk,A.Walk);Blend(Breath,A.Breath);
+        Hip=FMath::Lerp(Hip,A.Hip,Amount);
+        Pelvis=Q::Slerp(Pelvis,A.Pelvis,Amount);
+        Trunk=T(Q::Slerp(Trunk.GetRotation(),A.Trunk.GetRotation(),Amount),Hip);
+        Face=T(Q::Slerp(Face.GetRotation(),A.Face.GetRotation(),Amount),
+               Trunk.TransformPosition({2.73,0.,84.61}));
     }
 };
 
@@ -1070,23 +1095,25 @@ static void Leg(FYardCreature& C,const FCritterPose& P,const FMotion& A,double S
     const double Cycle=FMath::Frac(P.Stride/Tau+(S>0.?.0:.5));
     const double Return=FMath::Clamp((Cycle-.514)/.486,0.,1.);
     const double Transfer=Sn(.5*Tau*Return);
-    const double Travel=142.*(.257-Cycle+Ease(Return))*A.Walk;
+    const double Travel=FUndeadMotion::Cycle(142.,P.Strafe)*(.257-Cycle+Ease(Return))*A.Walk;
     const double Side=FMath::Clamp(P.Strafe,-1.,1.);
     const double Fore=FMath::Clamp(P.Forward,-1.,1.);
     const double Swing=Transfer*Transfer*A.Walk;
     const double Bank=FMath::Abs(Side)*A.Walk;
     const double Straddle=19.1+3.9*Bank+4.97*A.Duck;
-    const double Track=FMath::Clamp(Travel*Side,-20.3,20.3);
-    const double Run=FMath::Lerp(-S*(13.14+7.41*A.Contact+3.*A.Wind+4.2*A.Bash),
+    const double Track=FMath::Clamp(Travel*Side,-27.4,27.4);
+    const double Run=FMath::Lerp(-S*(13.14+(S<0.?9.64*A.Contact:0.)+4.2*A.Bash),
                                   -S*15.21*FMath::Abs(Side),A.Walk);
-    const double Yaw=S*(13.7-8.83*A.Walk)+4.6*A.Shift*Side;
+    double Yaw=S*(13.7-8.83*A.Walk)+4.6*A.Shift*Side;
+    const double Lift=S<0.?(A.Plant+.81*A.RecoverFoot)*(1.-A.Walk):0.;
     const V Seat=A.Hip+A.Pelvis.RotateVector({.0,12.71*S,.0});
     const double TurnFoot=FMath::Lerp((21.6-36.9*Return)*Transfer*A.Walk*Fore,66.3,A.Sink);
     const double Cosine=Cs(TurnFoot*Deg),Sine=Sn(TurnFoot*Deg);
     const double Contact=FMath::Max(9.51*Cosine+FMath::Max(20.74*Sine,-10.48*Sine),
                                     6.02*Cosine+22.65*Sine)+.26;
-    const V Ankle(FMath::Lerp(Run+Travel*Fore,-36.91,A.Sink),
-                  FMath::Lerp(S*Straddle+Track,S*19.71,A.Sink),Contact+10.63*Swing);
+    V Ankle(FMath::Lerp(Run+Travel*Fore,-36.91,A.Sink),
+            FMath::Lerp(S*Straddle+Track,S*19.71,A.Sink),Contact+10.63*Swing+5.6*Lift);
+    C.Motion.Plant(S>0.,FMath::Max(Swing,Lift),A.Sink,Ankle,Yaw);
     const V Kneel(9.51,S*18.31,12.52);
     const V Pole=FMath::Lerp(V(1.,S*(.19+.16*A.Brace),.38),(Kneel-Seat)/49.4,Ease(A.Sink,.46,1.));
     const V KneeAt=FMath::Lerp(Joint(Seat,Ankle,Pole,49.4,47.8),Kneel,Ease(A.Sink,.97,1.));
@@ -1402,7 +1429,8 @@ static void Beacon(FYardCreature& C,const FCritterPose& P,const FMotion& A)
 
 static void Animate(FYardCreature& C,const FCritterPose& P)
 {
-    const FMotion A(P);
+    FMotion A(P);
+    if(P.Carry>0.)A.ContinueFrom(FMotion(C.Outgoing()),P.Carry);
     Upper(C,A);
     Leg(C,P,A,-1.);
     Leg(C,P,A,1.);
@@ -1420,7 +1448,7 @@ bool YardCreatures::CheckKeeperGuard(FString& Report)
 {
     using namespace YardKeeper;
     int32 Cases=0;
-    double Error=0.,Change=0.,Recovery=0.;
+    double Error=0.,Change=0.,Recovery=0.,BodyChange=0.;
     for(bool Heavy:{false,true})for(bool Shield:{false,true})
     for(double Gap:{116.,137.,169.,198.})
     {
@@ -1429,9 +1457,13 @@ bool YardCreatures::CheckKeeperGuard(FString& Report)
         P.Gap=Gap;P.Progress=P.Impact=.6;P.Before=1.;
         const V At=Shield?V(Gap-68.,9.,124.):V(Gap-43.,-5.,146.);
         P.Stop={P.Action,At,.0,false};
-        const auto In=Swing(P,FMotion(P));
+        const FMotion Strike(P);
+        const auto In=Swing(P,Strike);
         P.Action="stagger";P.Progress=P.Before=0.;P.Stop.Parried=true;
-        const auto Out=Swing(P,FMotion(P));
+        const FMotion Catch(P);
+        const auto Out=Swing(P,Catch);
+        BodyChange=FMath::Max(BodyChange,V::Dist(Strike.Face.GetTranslation(),Catch.Face.GetTranslation())+
+            V::Dist(Strike.Hip,Catch.Hip));
         const auto LipAt=Out.Head()+Out.Swing().RotateVector(Edge(Heavy?0.:1.));
         if(LipAt.ContainsNaN())return false;
         Error=FMath::Max(Error,V::Dist(At,LipAt));
@@ -1459,7 +1491,14 @@ bool YardCreatures::CheckKeeperGuard(FString& Report)
         Travel+=V::Dist(Prior,Next);
         Prior=Next;
     }
-    const bool OK=Error<.01&&Change<.01&&Recovery<.01&&Travel<1.5*V::Dist(Low.Head(),Rising.Head());
+    FMotion Toll(Echo);
+    const FMotion Blow(Slam);
+    Toll.ContinueFrom(Blow,1.);
+    BodyChange=FMath::Max(BodyChange,V::Dist(Toll.Face.GetTranslation(),Blow.Face.GetTranslation())+
+        V::Dist(Toll.Hip,Blow.Hip));
+    const bool OK=Error<.01&&Change<.01&&Recovery<.01&&BodyChange<.01&&
+        Travel<1.5*V::Dist(Low.Head(),Rising.Head());
+    Report+=FString::Printf(TEXT("Keeper head and hip continuity %.2f cm\n"),BodyChange);
     Report+=FString::Printf(TEXT("Keeper return %.2f cm over %.2f cm\n"),Travel,V::Dist(Low.Head(),Rising.Head()));
     Report+=FString::Printf(TEXT("%s Keeper contact poses=%d lip=%.2f change=%.2f rest=%.2f cm\n"),
         OK?TEXT("PASS"):TEXT("FAILED"),Cases,Error,Change,Recovery);
