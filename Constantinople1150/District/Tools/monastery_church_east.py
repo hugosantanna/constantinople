@@ -54,7 +54,8 @@ def shell(f,q,g,r,h,rise,depth,facets,light_width,pattern,cladding):
     # behind their corners to keep the spring sealed when seen from below.
     for t,m,w,z,colour in ((f,GOLD,r,h,.96),(f,LEAD,roof+.067,h+.056,.91),
                            (q,'Collision',roof+.067,h+.056,1.)):
-        cap(t,w,z,rise+(.0 if m==GOLD else .443),m,m==GOLD,facets*4,11,colour,span=pi)
+        cap(t,w,z,rise+(.0 if m==GOLD else .443),m,m==GOLD,facets*4,11,colour,
+            span=pi,band=2 if m==GOLD and facets==9 else 0)
     f.lathe('LeadStone',0,0,h,[(-.106,r-.06),(-.047,roof+.096),(.049,roof+.152),
                             (.089,roof+.121),(.084,r-.05)],facets*5,span=180.,caps=False)
     f.lathe(STONE,0,0,h,[(-.195,r-.03),(-.162,r-.074),(-.06,r-.081),

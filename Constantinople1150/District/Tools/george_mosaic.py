@@ -14,13 +14,14 @@ import stonework as sw
 
 STARS='GeorgeStars'
 PATRON='GeorgePatron'
-PITCH={STARS:1.65, PATRON:2.25}
+COBALT='GeorgeCobalt'
+PITCH={STARS:1.65, PATRON:2.25, COBALT:1.75}
 
 
 def register(world):
     from district_surfaces import material
     module=sys.modules[__name__]
-    for key,px in ((STARS,1024),(PATRON,2048)):
+    for key,px in ((STARS,1024),(PATRON,2048),(COBALT,1024)):
         material(module,key,key,px)
         world['materials'][key]=sw.surfaces[key]
     return list(PITCH)
@@ -87,6 +88,56 @@ def heaven(d):
                 d.disc(c,x+r*cos(a),y+r*sin(a),w,h,45*i)
         d.disc(0x295a54,x,y,27)
         d.disc(0xf5cd79,x,y,15)
+
+
+
+def cobalt(d):
+    """Sixteen panels over the windows with a star in a pointed oval."""
+    lapis=0x163270
+    rim=0x0c224f
+    sky=0x2b6297
+    ochre=0xcf9142
+    gilt=0xf2cf7d
+    pearl=0xfdf1d0
+    blue=0x5091b0
+    # Continue the fine borders without a hard discontinuity in U.
+    for s in (1,-1):
+        def y(v):
+            return 512+s*(512-v)
+        for z,w,c in ((19,38,rim),(52,31,ochre),(48,17,gilt),
+                      (83,28,sky),(116,17,pearl),(139,12,rim)):
+            d.line(c,w,(-3,y(z)),(1027,y(z)))
+        for j in range(24):
+            d.disc(pearl,21+42.667*j,y(82),8.)
+        for j in (0,512,1024):
+            d.line(sky,29,(j-256,512),(j-149,y(310),j-48,y(321),j,y(189)),
+                   (j+48,y(321),j+149,y(310),j+256,512))
+            d.line(blue,9,(j-256,512),(j-149,y(310),j-48,y(321),j,y(189)),
+                   (j+48,y(321),j+149,y(310),j+256,512))
+        for i in (-1,1):
+            d.poly(gilt,(512+i*211,y(344)),(512+i*327,y(195)),(512+i*327,y(301)))
+            d.poly(pearl,(512+i*254,y(321)),(512+i*413,y(257)),(512+i*381,y(301)))
+    for x in (0,512,1024):
+        if x==512:
+            for w,h,c in ((183,295,rim),(169,276,ochre),(159,261,gilt),
+                          (147,242,lapis),(132,215,sky),(113,192,rim)):
+                d.disc(c,x,512,w,h)
+            for j in range(28):
+                a=tau*j/28
+                d.disc(pearl,x+138*cos(a),512+227*sin(a),7.)
+            for k,c in ((1.,gilt),(.69,ochre),(.48,pearl)):
+                d.poly(c,*[(x+k*r*131*cos(tau*j/16),512+k*r*222*sin(tau*j/16))
+                            for j in range(16) for r in [1 if j%2==0 else .313]])
+            d.disc(0x865042,x,512,19,33)
+        else:
+            for j in range(8):
+                a=j*tau/8
+                for w,h,c in ((56,24,blue),(44,14,pearl)):
+                    d.disc(c,x+89*cos(a),512+119*sin(a),w,h,45*j)
+            d.disc(ochre,x,512,44,59)
+            d.disc(gilt,x,512,39,48)
+            d.disc(lapis,x,512,25,34)
+            d.disc(pearl,x,512,12,15)
 
 
 def epigraphy(d,x,y,text):
@@ -312,9 +363,10 @@ def make(key,size):
     the entire plate. The reflective gold layer stops at the lime joint.
     """
     side=PITCH[key]
-    n=144 if key==STARS else 253
-    d=Design(size,0xdfad56 if key==STARS else 0xe0af5b)
-    (heaven if key==STARS else patron)(d)
+    n,base,paint={STARS:(144,0xdfad56,heaven),PATRON:(253,0xe0af5b,patron),
+                  COBALT:(159,0x183778,cobalt)}[key]
+    d=Design(size,base)
+    paint(d)
     rng=np.random.default_rng(7243+n)
     detail=rng.uniform(-1,1,(n,n,6)).astype('f4')
     colour=np.empty_like(d.plate)
@@ -348,7 +400,7 @@ def make(key,size):
             au*=face>1.
         base=val*(1.+.069*t+.047*l+.022*grain)[:,:,None]
         base+=(8.9*s)[:,:,None]
-        colour[chunk]=np.clip(base*(1.-.76*mix[:,:,None])+np.array([85,65,46])*.76*mix[:,:,None],0.,255.)
+        colour[chunk]=np.clip(base*(1.-.76*mix[:,:,None])+np.array([41,51,73] if key==COBALT else [85,65,46])*.76*mix[:,:,None],0.,255.)
         cavity[chunk]=mix*61.+bevel*11.
         rough[chunk]=.504-.176*au+.085*w+.30*mix+.025*grain
         metal[chunk]=au*(.744+.15*l)*(1.-mix)
