@@ -12,6 +12,18 @@ Practice loads a temporary kit. The reported iron and equipment do not carry int
 
 Back upstairs, step back and left from the starting view. Near the bed, **E** or gamepad **A** lets you sleep until the next morning of [the street week](StreetWeek.md). Check the day shown on the prompt. The vault landing uses the same controls for the descent. Practising alone leaves the weekday unchanged.
 
+### Try the roll and cleave from the recording
+
+Run `BellVault.cmd -Mode Solo -Weapon longsword -CloseView`. The camera opens on **Left diagonal** at the usual pitch with five steps of zoom. Press **F**. Approach the Keeper, watch for the red circle to settle and roll diagonally toward the free side. Tap a light attack as the boots come down. When the light cut lands, aim at the Keeper and press the right mouse button for the heavy follow-up. Watch the hips, blade and first flinch. Try the same inputs with the sword. The game waits for your own inputs throughout.
+
+Use the wheel to widen the frame and **F2** to change the angle. Omit `-CloseView` to open with the standard camera. The same options work after `Develop.cmd Vault` with `-VaultMode` and `-VaultWeapon`.
+
+### Arrive by water
+
+On a build with the riding routes, use `BellVault.cmd -FromPier -Weapon longsword`. Watch the crossing or skip it with **E** or **Space**. Approach the grey donkey and press **E** to ride home. Hold **Shift** to trot. Steering takes over from the automatic route. **F** follows the road again when you are near it. **Space** brakes. Press **E** to dismount where there is room. Once on foot, use **Y** for the underground approach and **E** at the vault. The bakery is a landmark on the ride home.
+
+For the track alone, use `BellVault.cmd -RideTrial`. Press **E** to mount, then hold **W** or follow the route with **F**. Choose only one of `-FromHome`, `-FromPier` and `-RideTrial` per visit.
+
 ### When the bell cracks
 
 At half health the Keeper starts ringing twice. The first blow is a slam or a storm on a marked spot. On the return, move into the blue centre, get beyond the red rim or put a column between your feet and the point of impact. Watch the circle around your boots. If it pulses red, part of your body is still in danger. The second toll passes through a raised shield. A timed parry against the original slam or a poise break during the cast can stop it entirely.
@@ -104,7 +116,7 @@ When a hit knocks you off balance, look for **Space** or **A** beside your chara
 6. **Combat camera** starts on Adaptive. A fighter at arm’s length shortens the lead in melee. Turning to the other shoulder leaves the room steadier. The view eases out as you pull away from the Keeper. In a crowd, hold a bow or crossbow to look farther along the line of fire. A quick tap keeps your usual framing. Select Player to keep the view centred on the resident as you aim.
    For a clearer view of the weapon hand, try **Left diagonal** or **Right diagonal**. These two views keep adaptive framing and turn the view by 22 degrees. The room turns while the action is paused. W and forward on the left stick still move up the screen. Aim with the right stick or point at the body you want. C and the wheel control pitch and zoom in all four views. R in the panel resets all combat settings.
 7. **Player outline in crowds** changes the strength of the silhouette when something blocks the camera. Test the lowest angle with the Keeper between you and the lens. Blue traces the covered parts of the body and gear. A warm edge points forward. Try 0 and 100 on the same swing. The default is 80.
-8. **Weapon trails** starts on Full. The bright line follows the moving edge. A landed blow lights the leading edge briefly. Soft keeps a shorter, finer stroke. Off leaves impact sparks and incoming warnings visible. The Player camera stays steady on outgoing contact. Set camera shake to zero to turn off camera kicks.
+8. **Weapon trails** starts on Full. The bright line follows the moving edge. A landed blow lights the leading edge briefly. On a heavy hit, watch for a fan of sparks travelling with the blade at the first point of contact. Compare a clean hit with a block and a miss. Soft keeps a shorter, finer stroke. Off leaves the basic impact sparks and incoming warnings visible. The Player camera stays steady on outgoing contact. Set camera shake to zero to turn off camera kicks.
 
 On defeat, **Last blows** lists the last three attacks that cost health in order, with the fatal one highlighted. It shows the loss after armour and blocking, capped at the remaining life. The advice comes from the actual state at impact. A flank, a late block, a break from low stamina and a strike during wind-up call for different responses. Press F1 or View to check the bindings. A retry clears this history.
 

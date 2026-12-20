@@ -29,6 +29,7 @@ param(
     [switch]$FromHome,
     [switch]$FromPier,
     [switch]$RideTrial,
+    [switch]$CloseView,
     [ValidateSet('sword','axe','longsword','mace','staff','spear','bow','longbow','crossbow','emberblade','froststaff')]
     [string]$VaultWeapon='sword',
     [switch]$Portuguese,
@@ -345,7 +346,7 @@ switch ($Action) {
         $language=if($Portuguese){'PT'}else{'EN'}
         $privateProfiles=Join-Path $work 'VaultProfiles'
         if($Windows){
-            $start=@{FromHome=$FromHome;FromPier=$FromPier;RideTrial=$RideTrial}
+            $start=@{FromHome=$FromHome;FromPier=$FromPier;RideTrial=$RideTrial;CloseView=$CloseView}
             & "$district\Tools\BellVault.ps1" -Windows $Windows -Mode $VaultMode -Weapon $VaultWeapon -Language $language -Profiles $privateProfiles @start -DryRun:$NoOpen
         }else{
             if(!$editorRoot){throw 'Supply -Windows for a First Hill development package or -Engine for UE 5.9.'}
@@ -359,6 +360,7 @@ switch ($Action) {
                 ('"-LocalDataCachePath={0}\DerivedDataCache"' -f $district),('-UserDir="'+$userDir+'"'),
                 $entry,"-VaultMode=$VaultMode","-VaultWeapon=$VaultWeapon",'-NoYardSave','-DistrictWalk',
                 "-$language",'-windowed','-ResX=1600','-ResY=900')
+            if($CloseView){$flags+='-VaultCloseView'}
             if($NoOpen){Write-Output ($flags -join ' ')}
             else{
                 New-Item -ItemType Directory -Path $userDir -ErrorAction Stop|Out-Null

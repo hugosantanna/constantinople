@@ -32,10 +32,10 @@ static const FPaint Paint[Inks]={
     {324,{.82f,.046f,.009f},.21f,0.f},
     {140,{.15f,.73f,.9f},.24f,0.f},
     {688,{1.f,.048f,.014f},1.f,4.f},
-    {556,{1.f,.397f,.048f},1.f,6.4f},
-    {536,{.035f,.69f,1.f},1.f,3.35f},
-    {388,{.86f,.93f,1.f},1.f,9.1f},
-    {536,{.44f,.23f,1.f},1.f,5.1f},
+    {570,{1.f,.397f,.048f},1.f,6.4f},
+    {550,{.035f,.69f,1.f},1.f,3.35f},
+    {402,{.86f,.93f,1.f},1.f,9.1f},
+    {550,{.44f,.23f,1.f},1.f,5.1f},
     {112,{.08f,1.f,.43f},1.f,3.85f},
     {348,{.22f,.63f,.69f},1.f,.65f}};
 
@@ -69,6 +69,9 @@ struct FBrush
     FVector Origin=FVector::ZeroVector;
     FFlash Flash[2];
     FDelveSweep Stroke;
+    int32 ShardSerial=INDEX_NONE;
+    float ShardTime=0.f;
+    FVector ShardVelocity=FVector::ZeroVector;
     TArray<FDelveTrail> Opponents;
 
     void Begin(FVector Centre)
@@ -596,6 +599,61 @@ struct FBrush
         }
         Shine(C,Mint,3.2*F);
     }
+    // On the leading heavy hit throw a short fan of chips along the
+    // incoming edge. Save the direction at contact, before the two hands
+    // carry the blade down or draw it back from a board.
+    void Shavings(const FDelveView& V,const FYardFighter& Hero)
+    {
+        const int32 Lead=V.Footwork.LeadPulse;
+        if(V.Trails<2||Lead==INDEX_NONE||Hero.Action.Kind!="heavy"||!Hero.Action.Fired)
+        {
+            ShardSerial=INDEX_NONE;
+            return;
+        }
+        const auto* E=V.Pulses.FindByPredicate([Lead](const FDelvePulse& P){return P.Serial==Lead;});
+        if(!E||E->Actor||E->Target<=0||!E->CatchPoint.IsSet()||
+           (E->Kind!="hit"&&E->Kind!="crit"&&E->Kind!="guard"))return;
+        const double Age=double(V.Clock)-E->Time;
+        if(Age<0.||Age>=.168)return;
+        const auto P=E->CatchPoint.GetValue();
+        if(ShardSerial!=Lead||ShardTime!=E->Time)
+        {
+            ShardSerial=Lead;
+            ShardTime=E->Time;
+            ShardVelocity=Age<.061?Stroke.VelocityAt(P):FVector::ZeroVector;
+        }
+        const double Force=FMath::SmoothStep(82.,680.,ShardVelocity.Size());
+        if(Force<.04)return;
+        const auto Axis=ShardVelocity.GetSafeNormal();
+        const auto Tangent=FVector::CrossProduct(Axis,FMath::Abs(Axis.Z)<.92?Up:Forward(E->Direction)).GetSafeNormal();
+        const auto Away=FVector::CrossProduct(Tangent,Axis);
+        const bool Stop=E->Kind=="guard";
+        const auto Push=Forward(E->Direction)*(Stop?-.51:.32);
+        const auto Ink=Stop?Tide:Element(E->Type,Honey);
+        for(int32 I=0;I<7;++I)
+        {
+            const double A=I*2.39996+Lead*1.17;
+            const double H=.5+.5*FMath::Sin(I*8.13+Lead*.45);
+            const double Life=.094+.074*H;
+            if(Age>=Life)continue;
+            const double Fade=Force*(1.-FMath::Square(Age/Life));
+            const auto Spray=Tangent*FMath::Cos(A)+Away*FMath::Sin(A);
+            // Part of a downward burst skims off the armour. Let the
+            // hotter fragments clear the silhouette before they cool.
+            const double Lift=.24+FMath::Max(0.,-Axis.Z)*(I%2?.91:.28);
+            const auto D=(Axis*.84+Spray*(.56+.67*H)+Push+Up*Lift).GetSafeNormal();
+            const auto Speed=D*((802.+H*322.)*(.55+.45*Force));
+            // A bright sliver at first contact separates into individual
+            // sparks. Let the initial glint travel with the head of each chip.
+            const double T=Age+.043;
+            auto At=[&](double U){return P+Speed*U-Up*(490.*U*U);};
+            const auto Head=At(T),Tail=At(FMath::Max(0.,T-(.041+.027*H)*Fade));
+            if(Head.Z<Origin.Z+3.||!DelveGround::Clear(Origin,P,Head,3.f))continue;
+            Chip(Ink,Tail,FMath::Lerp(Tail,Head,.84),3.9*Fade);
+            Chip(Flint,FMath::Lerp(Tail,Head,.51),Head,2.2*Fade);
+        }
+    }
+
     void Clash(const FDelvePulse& E,double Age)
     {
         const bool Parry=E.Kind=="parry",Stop=E.Kind=="guard",Break=E.Kind=="break";
@@ -984,6 +1042,7 @@ struct FBrush
             else if(K=="hit"||K=="crit"||K=="parry"||K=="guard"||K=="break"||
                     K=="kill"||K=="evade"||K=="iron")Clash(E,Age);
         }
+        Shavings(V,Hero);
     }
 };
 }

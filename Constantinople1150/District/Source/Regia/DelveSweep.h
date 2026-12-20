@@ -11,6 +11,7 @@ struct FDelveSweep
     enum ELayer : uint8 { Glass,Edge,Wire,Silver };
     using FEmit=TFunctionRef<void(ELayer,const FVector&,const FVector&,const FVector&,const FVector&)>;
     void Draw(const FDelveView& V,const FYardFighter& Hero,int32 Strength,FEmit Emit);
+    FVector VelocityAt(const FVector& Contact)const;
     static bool Verify(FString& Report);
 private:
     struct FPose

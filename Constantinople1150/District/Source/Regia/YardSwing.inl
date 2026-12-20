@@ -404,6 +404,24 @@ static void VaultCuts(FActing& P,const FYardFigure& Figure,const FYardFighter& F
     S.Lean+=-(Drop?9.:3.)*WindUp+(Drop?5.:4.)*SweepOut;
     P.Tilt+=Lead*(4.9*WindUp-4.4*SweepOut);
     P.Shoulder+=3.8*WindUp-3.2*SweepOut;
+    // On an open heavy, let the hips lead the edge out over the knee.
+    // Start after first visible contact. Leave the point and shield binds alone.
+    if(Heavy&&OpenCut&&Offset>0.)
+    {
+        const double Arc=Beat(After,.058,.465,.508,.975)*Force;
+        const double Belt=Beat(After,.041,.343,.43,.88)*Force;
+        const double Pull=Arc*(Mace?.67:Axe?.78:Staff?.88:1.);
+        const bool Covered=!Linked&&!F.Shield().IsNone();
+        S.Bearing+=(Covered?18.:Linked?41.:32.)*Pull;
+        S.Pitch+=(Linked?10.:Covered?3.:6.)*Pull;
+        S.Grip+=FVector(Linked?10.:Covered?0.:6.,Covered?5.:-8.,3.)*Pull;
+        if(Covered)P.Brace-=3.5*Arc;
+        S.Hips+=FVector(3.,2.,-1.)*Belt;
+        const double Ribs=15.*Arc;
+        S.Yaw-=Ribs;
+        P.Pivot+=.34*Ribs-10.*Belt;
+        P.Tilt-=2.3*Arc;
+    }
     if(!Linked&&!Drop)
         S.Grip.Y+=(Reverse?5.:8.)*Beat(After,0.,Set*.47,Set*.61,Set*1.3)*Force;
     if(!Linked&&!F.Shield().IsNone())

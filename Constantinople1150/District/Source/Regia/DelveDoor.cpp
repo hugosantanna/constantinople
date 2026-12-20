@@ -75,8 +75,15 @@ void FDelveDoor::Rehearse(ADistrictMode& M,AVisitor& V,APlayerController& PC)
     Key(21,EKeys::LeftShift,50);Key(21,EKeys::W,50);
     Check(78,Here(M,V)&&!M.ByBed(V)&&!G,TEXT("vault landing on foot"));
     Key(80,EKeys::E);
+    bool CameraReady=true;
+    if(F==85||F==202)
+    {
+        const bool Close=FParse::Param(FCommandLine::Get(),TEXT("VaultCloseView"));
+        CameraReady=View&&G->View.Yaw==(Close?22.:0.)&&FMath::IsNearlyEqual(View->Zoom,Close?.975f:.45f,1.e-6f);
+        if(View)M.FilmNotes+=FString::Printf(TEXT("door camera %d yaw=%.1f zoom=%.3f\n"),F,G->View.Yaw,View->Zoom);
+    }
     Check(85,View&&View->Phase==EDelvePhase::Ready&&View->Alive==5&&!G->Playback&&!G->SaveEnabled&&
-        G->ProfileFile.IsEmpty()&&G->Seals.IsEmpty()&&Alone,TEXT("isolated practice"));
+        G->ProfileFile.IsEmpty()&&G->Seals.IsEmpty()&&Alone&&CameraReady,TEXT("isolated practice"));
     Key(87,EKeys::Right);Key(90,EKeys::Right);Key(94,EKeys::Gamepad_RightThumbstick);
     Check(101,View&&View->Pad&&G->Fighters[0].Weapon()=="longsword"&&G->View.Pitch>-51.,TEXT("weapon and view"));
     Key(102,EKeys::F2);Key(105,EKeys::Escape);
@@ -100,7 +107,8 @@ void FDelveDoor::Rehearse(ADistrictMode& M,AVisitor& V,APlayerController& PC)
     Check(191,Here(M,V)&&!G&&!PC.bShowMouseCursor&&PC.GetControlRotation().Equals(FRotator(-1.,VaultLook,0.),.2)&&
         Alone&&M.bNight==Dusk,TEXT("street camera and position"));
     Key(195,EKeys::Gamepad_FaceButton_Bottom);
-    Check(202,View&&View->Pad&&!PC.bShowMouseCursor&&View->Phase==EDelvePhase::Ready&&View->Damage==0,
+    Check(202,View&&View->Pad&&!PC.bShowMouseCursor&&View->Phase==EDelvePhase::Ready&&View->Damage==0&&
+        CameraReady,
         TEXT("gamepad descent and fresh run"));
     Key(207,EKeys::B);
     Key(210,EKeys::M);

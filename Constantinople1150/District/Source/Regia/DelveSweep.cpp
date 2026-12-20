@@ -272,6 +272,24 @@ void FDelveSweep::Paint(const FDelveView& V,const FYardFighter& Hero,int32 Stren
     }
 }
 
+// Follow the piece of metal that actually crossed the contact point. The
+// hand and tip can move in opposite directions when the grip turns over.
+FVector FDelveSweep::VelocityAt(const FVector& Contact)const
+{
+    if(Poses.Num()<2||Contact.ContainsNaN())return FVector::ZeroVector;
+    const auto& Last=Poses.Last();
+    int32 K=Poses.Num()-2;
+    while(K>0&&Last.Time-Poses[K].Time<.016f)--K;
+    const auto& Prior=Poses[K];
+    const double Delta=Last.Time-Prior.Time;
+    if(Delta<.001||Delta>.095)return FVector::ZeroVector;
+    const auto Axis=Last.Tip-Last.Root;
+    const double U=FMath::Clamp(((Contact-Last.Root)|Axis)/FMath::Max(1.,Axis.SizeSquared()),0.,1.);
+    const auto End=Last.Root+Axis*U;
+    if(FVector::DistSquared(Contact,End)>27.*27.)return FVector::ZeroVector;
+    return (End-FMath::Lerp(Prior.Root,Prior.Tip,U))/Delta;
+}
+
 bool FDelveSweep::Verify(FString& Report)
 {
     FDelveView V;
@@ -308,6 +326,10 @@ bool FDelveSweep::Verify(FString& Report)
     Step(.175f,-1.1);Check(!Quads);
     Step(.24f,.1);Check(Films>=10&&Quads==Films*5&&Width>0.);
     const auto Before=End;
+    const auto Speed=S.VelocityAt(Before);
+    Check(Speed.Size()>900.&&Speed.Y>0.&&FMath::Abs(Speed.Z)<.01);
+    Check(S.VelocityAt(Before+FVector(0.,0.,75.)).SizeSquared()==0.);
+    Check(S.VelocityAt(H.Feet+FVector(20.,0.,118.)).SizeSquared()<.01);
     const int32 Spans=Films;
     const double Plain=Width;
     Step(.24f,.7);Check(End.Equals(Before,.0001)&&Films==Spans);
@@ -330,6 +352,7 @@ bool FDelveSweep::Verify(FString& Report)
     }
     Step(.3f,.7);Step(.34f,.92);
     A.Kind="dodge";Step(.35f,.8);Check(!Quads&&S.Poses.IsEmpty());
+    Check(S.VelocityAt(Before).SizeSquared()==0.);
     H.Gear.Add("weapon","sword");
     A.Kind="heavy";
     for(int32 I=0;I<=120;++I)Step(.07f+I/480.f,-1.3+.021*I);

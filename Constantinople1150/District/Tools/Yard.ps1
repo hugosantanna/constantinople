@@ -28,6 +28,7 @@ param(
     [switch]$VaultFall,
     [switch]$VaultRecover,
     [switch]$VaultForce,
+    [switch]$VaultCloseView,
     [ValidateSet('Player','Ringside','Contact')][string]$View='Player',
     [switch]$Night,[switch]$Clean,[switch]$Mix,[switch]$Portuguese,[switch]$SystemFont,[switch]$LogicOnly,
     [switch]$ThroughLauncher,[switch]$MeetAtWell,[switch]$FirstHill
@@ -70,6 +71,7 @@ if($VaultForce -and ($Shot -ne 'VaultSolo' -or $VaultWeapon -notin 'sword','long
     throw 'Use VaultForce with sword or longsword in VaultSolo without delayed input or VaultCatch.'
 }
 if($Shot -eq 'TestVault'){$Frames=1080}
+if($VaultCloseView -and $Shot -ne 'TestVaultDoor'){throw 'Use VaultCloseView on the First Hill doorway rehearsal.'}
 if($Shot -eq 'TestVaultDoor'){
     if(!$FirstHill -or $Clean){throw 'Use TestVaultDoor on First Hill with the HUD visible.'}
     # Preserve short doorway takes when explicitly requested. The normal
@@ -170,6 +172,7 @@ if($VaultAngle){$flags+="-VaultAngle=$VaultAngle"}
 if($VaultFall){$flags+='-VaultFall'}
 if($VaultRecover){$flags+='-VaultRecover'}
 if($VaultForce){$flags+='-VaultForce'}
+if($VaultCloseView){$flags+='-VaultCloseView'}
 if($Windows){
     $cwd=(Resolve-Path -LiteralPath $Windows).Path
     if($ThroughLauncher){
@@ -213,6 +216,7 @@ $run=[ordered]@{
         vault_fall=[bool]$VaultFall
         vault_recover=[bool]$VaultRecover
         vault_force=[bool]$VaultForce
+        vault_close_view=[bool]$VaultCloseView
         night=[bool]$Night;clean=[bool]$Clean;mix=[bool]$Mix;system_font=[bool]$SystemFont
         logic_only=[bool]$LogicOnly;meet_at_well=[bool]$MeetAtWell
         arrival=$flags -contains '-Arrival';district_walk=$flags -contains '-DistrictWalk'
@@ -303,6 +307,10 @@ if($Shot -eq 'Check'){
     if($Shot -in $quarries){$lastAction[$Shot]="hunt $Shot"}
     if($Shot -eq 'TestVaultDoor'){
         $proof=Get-Content -LiteralPath "$dest/result.txt" -Encoding UTF8
+        if($VaultCloseView -and ($proof -notcontains 'door camera 85 yaw=22.0 zoom=0.975' -or
+            $proof -notcontains 'door camera 202 yaw=22.0 zoom=0.975')){
+            throw 'Check the close view on keyboard and controller entry.'
+        }
         $milestones=@($proof|ForEach-Object {if($_ -match '^PASS (\d+) door '){$Matches[1]}})
         $expected='0,19,78,85,101,110,124,158,168,180,191,202,213,235'
         if($Frames -eq 360){$expected+=',270,280,310,350'}

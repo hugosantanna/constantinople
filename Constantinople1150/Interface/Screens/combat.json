@@ -146,7 +146,7 @@
     "pt": "Vários alvos em um golpe",
     "purpose": "Read damage over moving bodies and a warning on the floor.",
     "open": "In Passage, press F. Take the longsword into the first two hounds and swing through them.",
-    "check": "Follow the bright leading edge through both hounds. The two damage numbers must separate around the resident without covering the next warning. Compare Full, Soft and Off in F2. With trails off, verify the same damage, sparks and floor warnings.",
+    "check": "Follow the bright leading edge through both hounds. The two damage numbers must separate around the resident without covering the next warning. Compare Full, Soft and Off in F2. With trails off, check that basic sparks, damage and floor warnings remain. A heavy hit on Full also throws a short spray along the blade.",
     "sources": [
       "DelveHUD.cpp",
       "DelveMarks.cpp",

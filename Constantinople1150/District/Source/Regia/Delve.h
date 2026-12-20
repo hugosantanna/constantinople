@@ -71,7 +71,7 @@ struct FCritterReaction;
 struct FDelve
 {
     explicit FDelve(FYard& Yard);
-    void Begin(EDelveMode Mode,FName Weapon);
+    void Begin(EDelveMode Mode,FName Weapon,bool CloseView=false);
     void Tick(APlayerController& PC,float Dt,float Aspect);
     void Play(const FDelveInput& Frame,float Dt,float Aspect=16.f/9.f);
     void Rehearse(APlayerController& PC,FName Shot,int32 Frame,int32 Length,FString& Report);
@@ -112,7 +112,8 @@ private:
     bool WaitLight=false,WaitHeavy=false,WaitGuard=false,ReleaseDraw=false;
     bool Follow=false,Counter=false,Finisher=false,Drawing=false;
     float Buffer=0,Slow=0,Shake=0,Message=0,StunGate=0;
-    float Pitch=54,Zoom=.45f,VisualStep=0,FrameLift=0;
+    static constexpr float StandardZoom=.45f,ZoomStep=.105f;
+    float Pitch=54,Zoom=StandardZoom,VisualStep=0,FrameLift=0;
     float SightAge=0,FlightTime=0;
     FVector SightEnd=FVector::ZeroVector;
     float WalkAdvance=0,StepAdvance=0,StepLeft=0;

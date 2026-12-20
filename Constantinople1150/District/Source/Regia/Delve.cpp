@@ -26,7 +26,7 @@ EDelveMode FDelve::Option(const FString& Text)
     return EDelveMode::Passage;
 }
 
-void FDelve::Begin(EDelveMode Mode,FName Weapon)
+void FDelve::Begin(EDelveMode Mode,FName Weapon,bool CloseView)
 {
     G.Init();
     G.SaveEnabled=false;G.ProfileFile.Reset();
@@ -34,6 +34,13 @@ void FDelve::Begin(EDelveMode Mode,FName Weapon)
     G.Menu.Reset();G.Page="arena";G.Phase="fight";
     G.GalleryRequest=NAME_None;
     G.Eye=FVector::ZeroVector;
+    // Match the five wheel ticks and left diagonal of the roll and cleave
+    // recording. The player keeps control, including the normal F2 and zoom.
+    if(CloseView)
+    {
+        Tune.TrackAction=2;
+        Zoom=FMath::Min(1.f,StandardZoom+5.f*ZoomStep);
+    }
     Reset(Mode,Weapon);
     Present();
     Viewpoint(0,16.f/9.f);
@@ -224,7 +231,7 @@ void FDelve::Play(const FDelveInput& Frame,float Dt,float Aspect)
     if(!V.Help)
     {
         if(Frame.Camera)Camera=(Camera+1)%3;
-        Zoom=FMath::Clamp(Zoom+.105f*Frame.Wheel,0.f,1.f);
+        Zoom=FMath::Clamp(Zoom+ZoomStep*Frame.Wheel,0.f,1.f);
         if(V.Phase!=EDelvePhase::Fight&&V.Phase!=EDelvePhase::Offer&&(Frame.Weapon||Frame.Mode))
         {
             const int32 Count=UE_ARRAY_COUNT(Rack);

@@ -10,6 +10,7 @@ param(
     [switch]$FromHome,
     [switch]$FromPier,
     [switch]$RideTrial,
+    [switch]$CloseView,
     [switch]$DryRun
 )
 $ErrorActionPreference='Stop'
@@ -57,6 +58,9 @@ try {
     if(($FromPier -or $RideTrial) -and ($feature.riding -isnot [bool] -or !$feature.riding)){
         throw (Get-BellVaultText 'This build has no riding routes.' 'Esta versão não inclui os percursos de montaria.')
     }
+    if($CloseView -and ($feature.close_view -isnot [bool] -or !$feature.close_view)){
+        throw (Get-BellVaultText 'This build has no close view shortcut.' 'Esta versão não inclui o atalho de câmera próxima.')
+    }
     if($FromHome -and ($feature.resident_door -isnot [bool] -or !$feature.resident_door)){
         throw (Get-BellVaultText 'This build predates the resident entrance.' 'Este pacote ainda não inclui o acesso pela casa.')
     }
@@ -78,6 +82,7 @@ try {
     $entry=if($FromPier){'-RideHome'}elseif($RideTrial){'-RideTrial'}elseif($FromHome){'-ManganaHome'}else{'-BellVault'}
     $flags=@($entry,"-VaultMode=$Mode","-VaultWeapon=$Weapon",'-NoYardSave','-DistrictWalk',
              "-$locale",('-UserDir="'+$userDir+'"'),'-windowed','-ResX=1600','-ResY=900')
+    if($CloseView){$flags+='-VaultCloseView'}
     if($DryRun){
         [pscustomobject]@{
             Level=$build.level;Mode=$Mode;Weapon=$Weapon;Language=$locale

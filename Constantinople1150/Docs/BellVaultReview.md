@@ -24,6 +24,10 @@ For a quick control check replace `-Step 1 -Width 1280 -Height 720` with `-Logic
 
 The rehearsal zooms in, approaches the Keeper and rolls diagonally after the first warning. It queues a light during the roll and a heavy after contact. Check the five `vault force` lines in order. The first two identify input and queueing. The opener line follows the light contact, when the heavy button is pressed. Read the actual damage from `event` rows. The heavy must land and the resident must return to idle before normal play resumes. Review at full speed first, then step through the hips, grip, heel catch and edge in slow motion.
 
+To play the same starting angle yourself, use `BellVault.cmd -Mode Solo -Weapon longsword -CloseView` beside the Windows folder. Compare with a rendered `-VaultForce -VaultAngle Left` take. The shortcut loads just the camera, weapon and encounter. You control when to start, roll and attack.
+
+Test the same view through the street entrance with `Tools/Yard.ps1 -Windows $windows -FirstHill -Shot TestVaultDoor -Group DoorClose -VaultCloseView -LogicOnly` from the district folder. Use a new group for a repeat. Check `door camera` at frames 85 and 202. Both entries must start at 22 degrees and 0.975 zoom. Repeat without `-VaultCloseView` for 0 degrees and 0.450 zoom. The street camera should return to its original direction after each exit.
+
 ## Inspect a late defence
 
 Use the [balance report](BellVault.md#contributor-checks) to find the loadout that changed. Record an automated fight with the same weapon, mode and delay. A 16:9 take at 30 Hz matches the test viewport. Choose a new group for each attempt.

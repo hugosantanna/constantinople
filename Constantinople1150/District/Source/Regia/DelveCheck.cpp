@@ -96,11 +96,30 @@ bool FDelve::Verify(FString& Report)
         Arm.Step(Again,true,true);
         Expect(!Arm.Active&&Again.Carry==0.,TEXT("a new run has no old motion"));
     }
+    {
+        auto Room=MakeUnique<FYard>();
+        Room->TestOnly=true;
+        FDelve Near(*Room);
+        Near.Begin(EDelveMode::Solo,"longsword",true);
+        Expect(Room->View.Yaw==22.&&FMath::IsNearlyEqual(Near.V.Zoom,.975f,1.e-6f),
+            TEXT("close view opens on the left at five wheel steps"));
+        Expect(Near.V.Phase==EDelvePhase::Ready&&Near.V.Alive==1&&Room->Fighters[0].Weapon()=="longsword"&&
+            !Room->SaveEnabled&&Near.V.Trails==2,TEXT("close view starts with the duel waiting and full trails"));
+        FDelveInput Away;Away.Wheel=-1;
+        Near.Play(Away,1.f/30);
+        Expect(Near.V.Zoom<.975f&&Near.V.Phase==EDelvePhase::Ready&&Near.V.Damage==0,
+            TEXT("wheel still works before entry with no scripted combat"));
+        FDelveInput Fight;Fight.Go=true;
+        Near.Play(Fight,1.f/30);
+        Expect(Near.V.Phase==EDelvePhase::Fight&&Near.V.Elapsed>0.f&&Near.Tune.TrackAction==2,
+            TEXT("only start the close duel on player input"));
+    }
     FYard Game;
     Game.TestOnly=true;
     FDelve D(Game);
     D.Begin(EDelveMode::Passage,"sword");
     auto& H=Game.Fighters[0];auto& V=D.V;
+    Expect(Game.View.Yaw==0.&&V.Zoom==.45f&&D.Tune.TrackAction==1,TEXT("standard view stays independent"));
     Expect(!Game.SaveEnabled&&Game.ProfileFile.IsEmpty()&&H.Weapon()=="sword"&&H.Shield()=="kite"
         &&V.Alive==5&&V.Phase==EDelvePhase::Ready,TEXT("isolated starter"));
     FDelveInput Input;
