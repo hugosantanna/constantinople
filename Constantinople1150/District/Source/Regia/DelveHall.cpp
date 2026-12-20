@@ -18,14 +18,13 @@ constexpr uint32 Pearl=0xf5e5c7,Ash=0xa1a6a8,Teal=0x668985,Wine=0x9c6156,
     Slate=0x59616c,Shadow=0x30333b,Ochre=0xeabb73,White=0xffffff;
 
 // UV0 follows the physical repeats in Tools/finishes.py.
-enum EFinish : uint8 { Stone,Marble,Brick,Clay,Oak,Bronze,Gilt,Ember,Sky,Water,Count };
+enum EFinish : uint8 { Stone,Marble,Brick,Clay,Oak,Bronze,Gilt,Ember,Sky,Count };
 struct FSwatch {const TCHAR* Name;double Width,Height;};
 constexpr FSwatch Swatches[]={
     {TEXT("MI_Limestone"),153,153},{TEXT("MI_MarbleCut"),120,120},
     {TEXT("MI_OldBrick"),452,452},{TEXT("MI_ArchBrick"),62,62},
     {TEXT("MI_OldDoor"),180,230},{TEXT("MI_Bronze"),73,73},{TEXT("MI_Gilt"),70,70},
-    {TEXT("M_Stone_Glow_Shell"),90,90},{TEXT("M_Stone_Glow_Shell"),90,90},
-    {TEXT("M_Stone_Shell_Glass"),90,90}
+    {TEXT("M_Stone_Glow_Shell"),90,90},{TEXT("M_Stone_Glow_Shell"),90,90}
 };
 static_assert(UE_ARRAY_COUNT(Swatches)==Count);
 
@@ -334,7 +333,7 @@ void FStonework::Landing(const FPanel& F,bool Exit)
 void FStonework::Channel(int32 Index)
 {
     // A film of water between inlaid bronze lips. The regular gutter ends
-    // in two round drains. Keep the broken stone and glass below foot cues.
+    // in two round drains. The moving surface lives in FDelveSurface.
     using namespace DelveWater;
     constexpr double Mid=(To+From)*.5,Extent=(To-From)*.5;
     const FVector Bank(0,Lane(Index),0);
@@ -347,7 +346,7 @@ void FStonework::Channel(int32 Index)
         const double A=From+24.+48.*J;
         for(int32 K=-1;K<=1;++K)
         {
-            const uint32 Colours[]={0x4f736b,0x5b7773,0x4c6c67,0x66847a,0x567273};
+            const uint32 Colours[]={0x626961,0x595e57,0x515d5a,0x697669,0x64645a};
             Plane(Marble,Colours[Stream.RandRange(0,4)],Bank+X*A+Y*(36.*K)+Z*.11,X*23.43,Y*17.57,Z);
         }
         for(double Sign:{-1.,1.})
@@ -357,18 +356,6 @@ void FStonework::Channel(int32 Index)
             if(J%4==1)Plane(Bronze,Ochre,Rim+Z*.28,(X+Y)*1.73,(X-Y)*1.73,Z);
         }
     }
-    // A low oblique relief breaks the long reflection. The surface is
-    // translucent so the mortar bed remains visible all the way across.
-    auto Eddy=[&](int32 J,int32 K)
-    {
-        return Bank+X*(From+J*16.)+Y*(K*18.)+
-            Z*(.245+.074*FMath::Sin(.71*J+K)*FMath::Cos(K-.38*J));
-    };
-    for(int32 J=0;J<78;++J)for(int32 K=-3;K<3;++K)
-    {
-        const auto A=Eddy(J,K),B=Eddy(J+1,K),D=Eddy(J,K+1),E=Eddy(J+1,K+1);
-        Face(Water,White,Z,A,B,E);Face(Water,White,Z,A,E,D);
-    }
     for(double Sign:{-1.,1.})
     {
         Plane(Bronze,Ochre,C+Y*(Sign*(Radius+.86))+Z*.54,X*Extent,Y*1.18,Z);
@@ -376,7 +363,6 @@ void FStonework::Channel(int32 Index)
         const FPanel End(Bank+X*(Sign<0?From:To),Y,X);
         const double Start=Sign<0?Pi:0.;
         Arc(End.Move(0.,0.,.09),Marble,0x536f68,0.,Radius,Start,Pi,22);
-        Arc(End.Move(0.,0.,.26),Water,White,0.,Radius,Start,Pi,22);
         Arc(End.Move(0.,0.,.18),Stone,0x707174,Radius,Radius+9.41,Start,Pi,22);
         Arc(End.Move(0.,0.,.54),Bronze,Ochre,Radius-.32,Radius+2.04,Start,Pi,22);
         Arc(End.Move(0.,0.,.34),Bronze,Ash,Radius+8.33,Radius+9.41,Start,Pi,22);
@@ -738,7 +724,7 @@ bool FDelveHall::Begin(AActor& Owner,const FVector& Centre)
             Release();
             return false;
         }
-        if(I==Sky||I==Ember||I==Bronze||I==Gilt||I==Water)
+        if(I==Sky||I==Ember||I==Bronze||I==Gilt)
         {
             auto* Finish=UMaterialInstanceDynamic::Create(Surface,Mesh);
             if(I==Sky||I==Ember)
@@ -747,13 +733,6 @@ bool FDelveHall::Begin(AActor& Owner,const FVector& Centre)
                 Finish->SetVectorParameterValue(TEXT("Glow"),I==Ember?
                     FLinearColor(6.2f,1.91f,.24f):FLinearColor(.23f,.62f,.74f));
                 if(I==Sky)Daylight=Finish;
-            }
-            else if(I==Water)
-            {
-                Finish->SetScalarParameterValue(TEXT("Clarity"),.49f);
-                Finish->SetVectorParameterValue(TEXT("Pigment"),FLinearColor(.032f,.158f,.177f));
-                Finish->SetScalarParameterValue(TEXT("Roughness"),.13f);
-                Finish->SetScalarParameterValue(TEXT("Metallic"),.19f);
             }
             else
             {

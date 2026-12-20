@@ -28,7 +28,8 @@ struct FWorldMarks final : FPaint
 
     FWorldMarks(AHUD& Owner,UCanvas& Canvas,const FDelveView& State,float K,bool Narrow):
         FPaint(Owner,Canvas,K,0,0),View(State),W(Canvas.SizeX/K),H(Canvas.SizeY/K),
-        Ceiling((State.Compact?(Narrow?149.f:94.f):Narrow?208.f:118.f)+
+        Ceiling((State.Compact&&!State.Boss&&State.Phase==EDelvePhase::Fight&&State.Notice.IsEmpty()?28.f:
+            State.Compact?(Narrow?149.f:94.f):Narrow?208.f:118.f)+
             (State.Notice.IsEmpty()&&!State.Enemies.ContainsByPredicate(
                 [](const FDelveEnemy& E){return E.Threat=="echo";})?0.f:44.f)),
         Floor(H-(State.Compact&&State.Phase==EDelvePhase::Fight?98.f:Narrow?210.f:146.f))
@@ -274,8 +275,9 @@ struct FWorldMarks final : FPaint
         {
             const FVector2D D=FVector2D(X-U,Y-V).GetSafeNormal();
             const FVector2D Right(-D.Y,D.X);
-            const auto Tip=FVector2D(U,V)+D*(FMath::Abs(D.X)*R+18.);
-            Tri(Tip,Tip-D*7.+Right*5.,Tip-D*7.-Right*5.,Fade(Color,A));
+            const auto Tip=FVector2D(U,V)+D*(FMath::Abs(D.X)*R+21.);
+            Tri(Tip+D*2.6,Tip-D*10.+Right*8.,Tip-D*10.-Right*8.,Shade);
+            Tri(Tip,Tip-D*8.+Right*5.,Tip-D*8.-Right*5.,Fade(Color,A));
         }
         else if(Kick>.01f&&Y>Ceiling&&Y<Floor&&FMath::Abs(U-X)>R)
         {
@@ -283,7 +285,7 @@ struct FWorldMarks final : FPaint
             Triangle({X,Y},{L,V-1.4f},{L,V+1.4f},Fade(Color,A*Kick),Fade(Color,0),Fade(Color,0));
         }
         Disk(U,V,R+3.f,Shade,Fade(Dark,0),18,(Slot.HalfH-1.f)/(R+3.f));
-        if(Word||LossTaken)
+        if(Word||LossTaken||Beyond)
         {
             const float T=Crit?21.f:13.f;
             const FTint Base=LossTaken?Pigment(0x4d131b):Dark;
@@ -316,6 +318,13 @@ struct FWorldMarks final : FPaint
     {
         if(View.Phase==EDelvePhase::Fight)
         {
+            // With no banner, use the gap between the HUD corners. Pushing
+            // all bars past the score used to cover tall enemies' faces.
+            if(Ceiling<94.f)
+            {
+                Taken.Add(FSlot{132.f,48.f,134.f,47.f});
+                Taken.Add(FSlot{W-128.f,48.f,130.f,47.f});
+            }
             // Reserve the resident's body before distributing damage text.
             // Leave a gap for the weapon arm, even in a tight group.
             float X,Y;

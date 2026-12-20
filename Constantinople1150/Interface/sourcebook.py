@@ -185,7 +185,7 @@ def optional_inputs(root, rows, scoped):
     if not scoped or any(source.startswith("Delve") for source in sources):
         for unit in ("Delve", "DelveWalk", "DelveStage", "DelveDoor", "DelveMotion", "DelvePlayer",
                      "DelveStrike", "DelveEnemies", "DelveSound", "DelveFX", "DelveMarks", "DelveHUD",
-                     "DelveTuning", "DelveGround", "DelveCheck", "DelveHall", "DelveTrail",
+                     "DelveTuning", "DelveGround", "DelveCheck", "DelveHall", "DelveTrail", "DelveSurface",
                      "Yard", "YardArms", "YardPose", "YardCapture", "YardAudio"):
             yield REGIA / (unit + ".cpp")
         yield UI.parent / "Docs/ManganaHome.md"
