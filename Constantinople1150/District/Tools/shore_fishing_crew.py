@@ -82,7 +82,9 @@ def bearer(o,t,walking):
     p=motion(o.rig,t,'Walk' if walking else 'Idle',o.name)
     p.errors=[]
     p.targets={}
-    b=V([.014*sin(a),.382,1.038*o.k])
+    # Carry at belt height. The coat, veil and belt protrude by different
+    # amounts when the wearer sets the load against a hip.
+    b=V([.014*sin(a),.41 if o.name=='FH_VineCarrier' else .43,.918*o.k])
     if walking:
         b+=V([.019*sin(a+.23),.01*cos(2*a),-.015-.018*cos(2*a-.45)])
     else:
@@ -95,8 +97,8 @@ def bearer(o,t,walking):
     for s,g in LR:
         # Close the fingers across the handle, with the thumb beneath it.
         grip=b+r@V([g*.255,-.011,.269])
-        reach(p,s,g,grip,r@V([-.79*g,.48,-.22]),r@V([.21*g,.08,1.]),
-              curl=85.,thumb=41.,elbow=2.1)
+        reach(p,s,g,grip,r@V([-.58*g,.68,-.18]),r@V([.15*g,.08,1.]),
+              curl=85.,thumb=41.,elbow=-.125,lower=.415)
     return p.solve()
 
 
@@ -105,8 +107,8 @@ def driver(o,t,walking):
     p.errors=[]
     p.targets={}
     place(p,'LeadGrip',np.eye(3),V(LEAD))
-    reach(p,'_l',1,V(LEAD)+[.021,-.015,.015],[-.6,.69,-.38],[.26,.13,1.],
-          curl=91.,thumb=39.,elbow=2.39)
+    reach(p,'_l',1,V(LEAD)+[.021,-.015,.015],[-.51,.86,-.26],[.15,.08,1.],
+          curl=91.,thumb=39.,elbow=-.15,lower=.38)
     return p.solve()
 
 
