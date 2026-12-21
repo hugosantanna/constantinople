@@ -13,19 +13,24 @@ The grip origin is the right palm. The point is at +105.2 cm on Z. The guard spa
 
 One 4096² UV atlas serves both lengths and all three detail levels. The full, medium and distant meshes contain 14,288, 4,696 and 1,560 triangles respectively. Each export has one material slot. Only the texture for base colour uses sRGB. The packed ORM channels are ambient occlusion, roughness and metallic, in that order. Use the DirectX tangent normal in Unreal and the OpenGL normal in Blender and glTF.
 
-## Regeneration
+## Export and import
 
-Run from the District directory. Use the project's Python with NumPy, OpenCV, Pillow and Shapely. Set `$blender` to the Blender 5.3 executable. Pick a new output directory to preserve hand edits.
+Run from the District directory with the project's Python, NumPy, Shapely and Pillow. Set `$blender` to the Blender 5.3 executable. Pick a new output directory to protect earlier edits.
 
 ```powershell
-$dir = 'Checks/RosetteBuild'
-python -B -X utf8 Tools/Longsword/check_shape.py
-python -B -X utf8 Tools/Longsword/surface.py "$dir/Textures"
-& $blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P Tools/Longsword/studio.py -- $dir
-& $blender -b --factory-startup --disable-autoexec --python-exit-code 1 "$dir/Rosette.blend" -P Tools/Longsword/export.py -- "$dir/Delivery"
-Copy-Item "$dir/Textures/T_Rosette_NormalDX.png" "$dir/Delivery/Textures"
-& $blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P Tools/Longsword/check_delivery.py -- "$dir/Delivery"
-& $blender -b --factory-startup --disable-autoexec --python-exit-code 1 "$dir/Rosette.blend" -P Tools/Longsword/render.py -- --scene Regia --out "$dir/Stills"
+python -B -X utf8 Tools/Longsword/build.py Checks/RosetteUE --blender $blender --probe
 ```
 
+The command reads the packed master, writes two self-contained GLBs under `Delivery` and verifies the contents of `Rosette-Unreal.zip`. Follow the [Unreal instructions](Import.md) to build or check the six editor assets. The optional axis probe is outside the archive. Set `REGIA_ROSETTE_PROBE` to the full path to `AxisCheck.fbx` only for an isolated test import. Its centre should be (10, −20, 30) cm.
+
+* Use `--master` to export an edited copy. Retain the scene names, collection order, identity transforms, material, packed 4K maps and attachment guides. Update all three detail levels.
+* Use `--rebuild` in a fresh folder to make a new master from the Python geometry and procedural finishes. This additionally requires OpenCV.
+* Add `--stills` for all fourteen Cycles views. Add `--optix` to use a compatible GPU.
+
 Check the silhouette in frame 4, edge in frame 5 and fuller transition in frame 6. Frame 3 shows the flower and frame 7 the guard shoulders. The exporter triangulates temporary copies, excludes lights, guides and studio props, and records local sockets, bounds and hashes in `Rosette.json`. The round-trip check opens all six FBX and both self-contained GLB files in empty scenes. Leave exports and generated editor assets outside version control.
+
+After installing from `Checks/RosetteUE/Delivery` and verifying the saved assets in a new Regia editor session, run `python -B -X utf8 Tools/Longsword/pack_native.py` from District. It checks the stored source fingerprints and assembles the six native editor files alongside the portable sources in `Checks/RosetteUE/Rosette-UE5.9.zip`.
+
+## Development checks
+
+The master at `4df153764ac320fdac3f57d478118a62c99cecb6` passed the shape checks and Blender 5.3 round trip. Unreal 5.9 loaded the six assets in Regia. A new editor process verified the material inputs, original texture and mesh hashes stored at import, both bounds, five sockets per variant, the three LODs, two UV channels, section indices and normals. The development editor build and both source and object layout checks passed. This checks the art handoff. A gameplay change still needs hand pose, inventory, combat trail and packaged tests.
