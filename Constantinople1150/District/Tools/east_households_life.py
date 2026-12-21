@@ -142,8 +142,10 @@ def add(lanes,street):
          (335.4,350.21),(340.48,351.81),(342.47,353.92),
          (342.86,364.88),(338.48,364.61),(319.71,360.62),
          on(11,-.19,2.641)],(7.267,6.392),.957)
+    # Carry the cuttings up the western side so visitors can turn into
+    # Herb Row and follow the upper lane without stepping into the load.
     run('cuttings to the upper landing','GardenMatron',[on(48,-.19,1.571),
-         (292.31,301.2),(293.54,304.41),(295.92,315.21),(297.98,329.15),
+         (292.31,301.2),(292.36,304.41),(294.56,315.21),(296.84,329.15),
          (297.9,336.87),on(9,-.02,2.692)],(9.47,10.161),.811)
     # Keep to the inside of the bend. Pause beside the hanging samples
     # so the porter's bale clears the cloth and the porch stays open.

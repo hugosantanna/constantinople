@@ -63,6 +63,34 @@ def porters_bend(raw):
             raise ValueError(f'Porters {job} runs into {other}')
 
 
+def visitor_spaces(raw,folder):
+    """Clear the herb fork, bema stop, and still cameras of moving jobs."""
+    # Use the baked waypoints, including the last leg back home. Keep the
+    # whole path when a visit spans floors for a conservative lower bound.
+    jobs=[]
+    for i,_,p,flags in visits(raw):
+        xyz=p[:,:3].astype(float)*.01
+        line=Point(xyz[0,:2]) if len(p)==1 else LineString(np.vstack([xyz,xyz[:1]])[:,:2])
+        margin=float(p[:,4].max())*.01+(.398 if flags&2 else 0.)
+        jobs.append((i,line,margin,xyz[:,2].min(),xyz[:,2].max()))
+    for route,keys in [('EastHerbRow',[0]),('EastUpperLane',[0]),('NeaBema',[-1]),
+            ('EastViews',['Sluice']),('EastCourtViews',['GuardRoom']),
+            ('EastHouseViews',['StaffRoad','Stores','EasternWay','Ridgeway'])]:
+        rows=json.loads((folder/(route+'.json')).read_bytes())['stops']
+        for key in keys:
+            if isinstance(key,int):
+                row=rows[key]
+            else:
+                row,=[s for s in rows if s[0]==key]
+            name,x,y,z=row[:4]
+            eye=Point(x,y)
+            free,other=min((line.distance(eye)-span,j) for j,line,span,lo,hi in jobs
+                           if lo-2.1<=z<=hi+2.1)
+            print(f'{route} {name}  {free:.3f} m after margin against {other}')
+            if free<.68:
+                raise ValueError(f'Visitor too close to visit {other} at {route} {name}')
+
+
 def check(raw,people):
     # Bind the report to the serialized values. Never assume the task order
     # or the offsets from a previous release still apply.
@@ -120,3 +148,4 @@ if __name__=='__main__':
     stream=(scene/'Visits.regiapath').read_bytes()
     check(stream,rows)
     porters_bend(stream)
+    visitor_spaces(stream,scene.parents[2]/'Saved/DistrictReview')

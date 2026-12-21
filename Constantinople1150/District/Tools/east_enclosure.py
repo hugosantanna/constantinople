@@ -258,7 +258,7 @@ def walks():
 CAMERAS={
     'GuardGate':((6.972,515.967,FIRST+1.679),(8.,Y,FIRST+3.26),83),
     'LowerWall':((95.72,474.096,16.3),(47.7,526.143,-4.8),82),
-    'GuardRoom':((12.383,Y-.469,RAMPART+1.676),(3.,Y+.288,RAMPART+1.795),81),
+    'GuardRoom':((12.383,Y-1.249,RAMPART+1.676),(3.,Y+.288,RAMPART+1.795),81),
     'FromTheWall':((66.341,Y+.233,RAMPART+1.682),(13.,552.,-1.701),78),
     'DownTheStair':((66.551,FOOT,RAMPART+1.666),(83.419,FOOT,STAIR+1.12),79),
     'GardenPostern':((90.,538.,SECOND+1.683),(90.,Y,SECOND+5.146),77),

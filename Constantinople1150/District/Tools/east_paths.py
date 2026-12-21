@@ -202,7 +202,12 @@ def write():
             # test movement and camera settling, without emitting an image.
             capture=j in (0,len(points)-1) or j%23==0
             label=('View' if capture else '_Step')+('%03d'%j)
-            stops.append(sw.stop(label,x,y,z,3.,yaw,.721 if capture else .183,j==0,
+            pause=.721 if capture else .183
+            # This is also the initial photograph of the city approach, with
+            # both the dome and the Chalke entering the first streaming view.
+            if name=='FirstHillToSea' and not j:
+                pause=3.24
+            stops.append(sw.stop(label,x,y,z,3.,yaw,pause,j==0,
                                  name in ('FromBoukoleon','GardenWatch','LampsLane')))
         sw.inspection(name,stops)
     # Each first point must be reached by the normal named game entry.
