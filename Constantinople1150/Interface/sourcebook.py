@@ -76,7 +76,10 @@ def read(root, relative):
         text = visible.decode("utf-8-sig")
     except UnicodeDecodeError:
         raise ValueError(f"Expected UTF-8 source {relative.as_posix()}") from None
-    if (re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", text) or PRIVATE.search(text)
+    # PalaceBoot observes the map's internal Unreal package name. Accept only
+    # this exact literal in its native owner, never an arbitrary path prefix.
+    scan = text.replace('TEXT("/OldCity/FirstHill")', '') if relative == REGIA / "PalaceBoot.h" else text
+    if (re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", text) or PRIVATE.search(scan)
             or (relative.suffix == ".json" and PRIVATE.search(json.dumps(json.loads(text), ensure_ascii=False)))
             or text.startswith("version https://git-lfs.github.com/")):
         raise ValueError(f"Cannot export binary, pointer or private content in {relative.as_posix()}")
