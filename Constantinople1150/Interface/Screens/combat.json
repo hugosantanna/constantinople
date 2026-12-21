@@ -1739,5 +1739,162 @@
     ],
     "shot": "TestLoadout",
     "frame": 684
+  },
+  {
+    "id": "models-hero",
+    "title": "Fighter and timeline",
+    "pt": "Personagem e linha do tempo",
+    "purpose": "Review a single combatant on the real game clock.",
+    "open": "Launch the model review and select Warden → Vault cleave.",
+    "check": "Check that the sword, grip and feet stay visible and the frame ID is readable. Step across the first contact and back.",
+    "sources": [
+      "YardModelsDraw.cpp",
+      "YardModels.cpp",
+      "DelvePlayer.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "TestModels",
+    "frame": 7
+  },
+  {
+    "id": "models-grip",
+    "title": "Weapon in hand",
+    "pt": "Arma na mão",
+    "purpose": "Inspect the hand and hilt under load.",
+    "open": "Warden → Double-edged sword → Heavy strike → F",
+    "check": "Check that the close view follows the haft during the cut and the marker does not jump when paused.",
+    "sources": [
+      "YardModelsDraw.cpp",
+      "YardModelsStage.cpp",
+      "YardPose.cpp",
+      "YardArms.cpp"
+    ],
+    "shot": "TestModels",
+    "frame": 331
+  },
+  {
+    "id": "models-catalogue",
+    "title": "Equipment from a take",
+    "pt": "Itens durante a análise",
+    "purpose": "Compare the equipped weapon with its isolated geometry.",
+    "open": "Choose Breaker, pause Advance, then press F8.",
+    "check": "The turntable opens on the longsword. Cycle to the next weapon and press Back. The earlier character, grip camera and frame should return.",
+    "sources": [
+      "YardModelsDraw.cpp",
+      "YardShowcase.cpp",
+      "YardCollectionDraw.cpp",
+      "YardModelsControl.cpp"
+    ],
+    "shot": "TestModels",
+    "frame": 554
+  },
+  {
+    "id": "models-cast",
+    "title": "Cast selection",
+    "pt": "Escolha de modelo",
+    "purpose": "Switch between class kits, Leon, quarry, guardians, the crypt dead and residents.",
+    "open": "Open the cast using Tab or the actor’s name.",
+    "check": "The current row and hovered row remain distinct. Paging updates the targets. Back closes the list without changing the selected actor.",
+    "sources": [
+      "YardModelsDraw.cpp",
+      "YardModelsUI.h",
+      "YardModelsControl.cpp"
+    ],
+    "shot": "TestModels",
+    "frame": 574
+  },
+  {
+    "id": "models-boss",
+    "title": "Keeper’s second toll",
+    "pt": "Segundo toque da Guardiã",
+    "purpose": "Inspect an actual expedition follow-up on the Keeper rig.",
+    "open": "Bell Keeper → Double toll",
+    "check": "The cast is listed under the crypt boss. Check the two contact marks and the swing of the bell on the second.",
+    "sources": [
+      "YardModelsDraw.cpp",
+      "DelveEnemies.cpp",
+      "CryptThreats.cpp",
+      "YardKeeper.cpp"
+    ],
+    "shot": "TestModels",
+    "frame": 247
+  },
+  {
+    "id": "models-awake",
+    "title": "Awakened guardian",
+    "pt": "Guardião desperto",
+    "purpose": "Compare the Porphyry Lion before and after its plates lift.",
+    "open": "Choose Porphyry Lion II → Heavy strike.",
+    "check": "The phase label and ID distinguish this rig state from the first. Check the plates, claws and floor clearance at contact.",
+    "sources": [
+      "YardModelsDraw.cpp",
+      "YardHunt.cpp",
+      "YardLion.cpp",
+      "YardModelsStage.cpp"
+    ],
+    "shot": "TestModels",
+    "frame": 199
+  },
+  {
+    "id": "models-rise",
+    "title": "Crypt dead rising",
+    "pt": "Morto da cripta se erguendo",
+    "purpose": "Review one of the three undercroft skins rising from the floor.",
+    "open": "Crypt dead 01 → Rise",
+    "check": "Check that the head, shoulders and shroud stay clear of the timeline. Rewind to compare with the dormant pose.",
+    "sources": [
+      "YardModelsDraw.cpp",
+      "CryptMotion.cpp",
+      "CryptDead.cpp",
+      "YardCreature.cpp"
+    ],
+    "shot": "TestModels",
+    "frame": 211
+  },
+  {
+    "id": "models-roll",
+    "title": "Vault roll",
+    "pt": "Rolamento da cripta",
+    "purpose": "Check the rolling body, weapon and footwork from the side.",
+    "open": "Breaker → Vault roll → orbit to the side",
+    "check": "Compare the tuck, blade clearance and landing at one-eighth speed. Stop the motion and rotate the camera without changing the frame ID.",
+    "sources": [
+      "YardModelsDraw.cpp",
+      "DelvePlayer.cpp",
+      "YardPose.cpp",
+      "DelveTumble.inl"
+    ],
+    "shot": "TestModels",
+    "frame": 463
+  },
+  {
+    "id": "models-resident",
+    "title": "City actor tracks",
+    "pt": "Animações dos moradores",
+    "purpose": "Sample a resident’s cooked track independently of the street.",
+    "open": "Open the cast and choose a city role. Select Talk where available.",
+    "check": "Check the role, track and frame on the selected map. When a role is absent the rehearsal names the actual available replacement.",
+    "sources": [
+      "YardModelsDraw.cpp",
+      "Passers.cpp",
+      "YardModelsStage.cpp"
+    ],
+    "shot": "TestModels",
+    "frame": 295
+  },
+  {
+    "id": "models-quit",
+    "title": "Leave the gallery",
+    "pt": "Sair da galeria",
+    "purpose": "Close the separate review without changing a resident’s profile.",
+    "open": "Escape on the model stage",
+    "check": "The exit prompt starts on Stay. Back returns to the same take.",
+    "sources": [
+      "YardModelsDraw.cpp",
+      "YardModelsControl.cpp",
+      "YardModelsWalk.cpp"
+    ],
+    "shot": "TestModels",
+    "frame": 592
   }
 ]

@@ -1,5 +1,6 @@
 #include "StoryHUD.h"
 #include "Folio.h"
+#include "IronSpeech.inl"
 #include "StoryGuide.h"
 #include "ChapterRun.h"
 #include "DistrictMode.h"
@@ -35,6 +36,40 @@ void Seal(FPaint& P,const FStoryGoal& Goal,float X,float Y,float Size)
     const FTint Enamel=Folio::On()?(Goal.Side?Pigment(0x134761):
         Goal.Return||Goal.Available?Pigment(0x802418):Folio::Lapis):Tints.Enamel;
     FMark M(P,X,Y,Size);
+    if(Folio::Iron())
+    {
+        // One silhouette and one state mark must still read at minimap scale.
+        // Circles belong to people, diamonds to destinations and evidence.
+        if(Goal.Person)
+        {
+            M.Dot(50,50,49,Slate,Ground,24);
+            M.Arc(50,50,42,0,360,Accent,4,24);
+        }
+        else
+        {
+            P.Diamond(X,Y,.52f*Size,Ground);
+            P.Diamond(X,Y,.465f*Size,Accent);
+            P.Diamond(X,Y,.405f*Size,Ground);
+        }
+        if(Goal.Return)
+        {
+            M.Arc(50,40,11,185,402,Light,7,16);
+            M.L(58,47,50,55,Light,7);
+            M.L(50,55,50,59,Light,7);
+            M.Dot(50,69,4.7f,Light,Light,10);
+        }
+        else if(Goal.Available)
+        {
+            M.Q(44,28,56,28,53,57,47,57,Light,Accent);
+            M.Dot(50,68,5,Light,Light,10);
+        }
+        else
+        {
+            M.Sun(50,50,22,Accent);
+            M.Jewel(50,50,5,Light);
+        }
+        return;
+    }
     M.Dot(50,52,60,Ground,Fade(Ground,0),20);
     if(Goal.Person)
     {
@@ -105,8 +140,48 @@ struct FTracker final : FPaint,FStoryTints
         return {Text,{}};
     }
 
+    void Objective()
+    {
+        // Pair shortcuts with the words that follow them. Prefer a group
+        // separator when two lines fit at full size.
+        constexpr float X=24,Y=22,Max=384;
+        const FLines Action=Split(Goal.Action,Max,22);
+        FLines Hint=Split(Goal.Hint,Max,19);
+        if(Hint.Count()==2)
+        {
+            float Best=Max;
+            for(int32 I=1;I<Goal.Hint.Len()-1;++I)
+            {
+                if(Goal.Hint[I]!=TEXT('·'))continue;
+                const FString A=Goal.Hint.Left(I).TrimEnd();
+                const FString B=Goal.Hint.Mid(I+1).TrimStart();
+                const float Longest=FMath::Max(Measure(A,19),Measure(B,19));
+                if(Longest<=Best){Best=Longest;Hint={A,B};}
+            }
+        }
+        const TCHAR* Kind=Goal.Side?(PT?TEXT("MISSÃO SECUNDÁRIA"):TEXT("SIDE QUEST")):
+            (PT?TEXT("MISSÃO PRINCIPAL"):TEXT("MAIN QUEST"));
+        FString State=Kind;
+        if(Goal.Return)State+=PT?TEXT("   ·   VOLTAR"):TEXT("   ·   RETURN");
+        else if(Goal.Available)State+=PT?TEXT("   ·   NOVA"):TEXT("   ·   NEW");
+        float Width=FMath::Max(Measure(State,17),Measure(Goal.Title,30))+46;
+        Width=FMath::Max(Width,FMath::Max(Measure(Action.First,22),Measure(Action.Second,22)));
+        Width=FMath::Clamp(FMath::Max(Width,FMath::Max(Measure(Hint.First,19),Measure(Hint.Second,19))),229.f,Max);
+        const float Body=Y+65,Tail=Body+Action.Count()*26+(Hint.Count()?5.f:0.f);
+        CardBottom=Tail+Hint.Count()*22+20;
+        IronSpeech::Tracker(*this,X,Y,Width,CardBottom-Y-20);
+        Seal(*this,Goal,X+17,Y+28,37);
+        Label(State,X+46,Y+10,17,Mist,Width-46);
+        Label(Goal.Title,X+46,Y+38,30,Accent,Width-46);
+        Label(Action.First,X,Body+13,22,Ivory,Width);
+        Label(Action.Second,X,Body+39,22,Ivory,Width);
+        Label(Hint.First,X,Tail+11,19,Silk,Width);
+        Label(Hint.Second,X,Tail+33,19,Silk,Width);
+    }
+
     void Card()
     {
+        if(Folio::Iron()){Objective();return;}
         constexpr float X=26,Y=23,Width=428,Inset=20,TextWidth=Width-2*Inset;
         const auto Action=Split(Goal.Action,TextWidth,22);
         const auto Hint=Split(Goal.Hint,TextWidth,18);
@@ -186,7 +261,14 @@ struct FTracker final : FPaint,FStoryTints
         const float Desired=.5f*W+float(Direction.X)*145.f-.5f*Width;
         const float X=FMath::Clamp(Desired,Chapter?566.f:468.f,W-390.f-Width);
         constexpr float Y=42;
-        if(Folio::On())
+        if(Folio::Iron())
+        {
+            const auto Field=Fade(Ground,.88f),Clear=Fade(Ground,0);
+            Gradient(X-8,Y-18,12,36,Clear,Field,true);
+            Rect(X+4,Y-18,Width-8,36,Field);
+            Gradient(X+Width-4,Y-18,12,36,Field,Clear,true);
+        }
+        else if(Folio::On())
         {
             Rect(X,Y-19,Width,38,Fade(Folio::Indigo,.93f));
             Rect(X,Y+18,Width,1,Accent);
@@ -262,7 +344,9 @@ struct FTracker final : FPaint,FStoryTints
                     const float Width=FMath::Clamp(Measure(Range,18)+20,54.f,103.f);
                     const float Size=Goal.Available||Goal.Return?49.f:39.f;
                     const float LabelY=Y-Size-16;
-                    if(Folio::On())
+                    if(Folio::Iron())
+                        Rect(X-.5f*Width,LabelY-13,Width,26,Fade(Ground,.9f));
+                    else if(Folio::On())
                     {
                         Rect(X-.5f*Width,LabelY-13,Width,26,Folio::Indigo);
                         Folio::Border(*this,X-.5f*Width,LabelY-13,Width,26,Fade(Accent,.82f));
@@ -286,7 +370,8 @@ void Draw(AHUD& H,UCanvas& C,const FStoryGoal& Goal,bool PT,bool MarkerOnly)
 {
     if(Goal.Title.IsEmpty()||(MarkerOnly&&!Goal.Spatial)||!GEngine||!GEngine->GetMediumFont()||
        !GWhiteTexture||C.SizeX<2||C.SizeY<2)return;
-    const float K=FMath::Min(C.SizeX/1380.f,C.SizeY/960.f);
+    const float K=Folio::Iron()?FMath::Min(C.SizeX/1270.f,C.SizeY/906.f):
+        FMath::Min(C.SizeX/1380.f,C.SizeY/960.f);
     FTracker Tracker(H,C,Goal,PT,MarkerOnly,K);
     if(!MarkerOnly)Tracker.Card();
     if(Goal.Spatial)Tracker.Marker();

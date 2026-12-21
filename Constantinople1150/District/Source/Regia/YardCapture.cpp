@@ -9,6 +9,7 @@
 #include "YardArms.h"
 #include "YardJournal.h"
 #include "YardStudio.h"
+#include "YardModels.h"
 #include "ProceduralMeshComponent.h"
 #include "YardMenu.h"
 #include "YardAudio.h"
@@ -326,7 +327,7 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
     {
         FApp::SetUseFixedTimeStep(true);FApp::SetFixedDeltaTime(1./30.);
         if(FilmShot=="Duel")FilmLength=FMath::Max(1,RegiaYardFilm::DuelLength(FilmNotes));
-        if(MenuTake||Duel||VaultTake||FilmShot=="Study"||FilmShot=="Collection"||FilmShot=="TestShowroom")
+        if(MenuTake||Duel||VaultTake||FilmShot=="TestModels"||FilmShot=="Study"||FilmShot=="Collection"||FilmShot=="TestShowroom")
         {
             Yard=MakeShared<FYard>();Yard->Playback=true;
             Yard->Start(this,V,PC);
@@ -377,6 +378,8 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         Yard->Vault->Rehearse(*PC,FilmShot,FilmFrame,FilmLength,FilmNotes);
         if(Yard->Audio)Yard->Audio->Capture(FilmFrame,FilmLength,FilmFolder);
     }
+    else if(FilmShot=="TestModels"&&Yard&&Yard->Models)
+        Yard->Models->Record(*Yard,*PC,FilmFrame,FilmNotes);
     else if(FilmShot=="Collection"&&Yard)
     {
         if(!Yard->Gallery)Yard->Gallery=MakeShared<FYardShowcase>();

@@ -1,4 +1,6 @@
 #include "DistrictMode.h"
+#include "InterfaceStyle.h"
+#include "GalataPanel.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
@@ -73,38 +75,46 @@ void ADistrictMode::GalataInput(AVisitor* V,APlayerController* PC)
     PC->GetViewportSize(W,H);
     const float K=FMath::Min(W/2048.f,H/1152.f);
     bool Hit=K>0.f&&Press(EKeys::LeftMouseButton)&&PC->GetMousePosition(X,Y);
-    const bool Lever=Hit&&FMath::Abs(X-W*.5f)<352.f*K&&Y>=H-226.f*K&&Y<H-124.f*K;
+    namespace Strip=RegiaGuide::Skyline;
+    const bool Iron=RegiaInterface::IronActive();
+    const int32 Control=Iron&&Hit?Strip::FLayout(W,H).Pick(X,Y,bBarrierReady):INDEX_NONE;
+    const bool Lever=Iron?Control==Strip::Lever:
+        Hit&&FMath::Abs(X-W*.5f)<352.f*K&&Y>=H-226.f*K&&Y<H-124.f*K;
     if(Press(EKeys::C)||Press(EKeys::Gamepad_RightShoulder)||Lever)
     {
         PullBarrier(V,PC);
         return;
     }
-    if(Hit)
+    if(Hit&&!Iron)
     {
         X=(X-W*.5f)/K+704.f;
         Y=(Y-H)/K+110.f;
         Hit=Y>=0.f&&Y<78.f&&X>=0.f&&X<1408.f;
     }
-    if(Press(EKeys::G)||Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right)||
-       Press(EKeys::M)||Press(EKeys::Gamepad_Special_Left)||(Hit&&X>=1090))
+    auto Clicked=[&](int32 Id,float Left,float Right)
+    {
+        return Iron?Control==Id:Hit&&X>=Left&&X<Right;
+    };
+    if(Press(EKeys::G)||Press(EKeys::Escape)||(Iron&&Press(EKeys::RightMouseButton))||Press(EKeys::Gamepad_FaceButton_Right)||
+       Press(EKeys::M)||Press(EKeys::Gamepad_Special_Left)||Clicked(Strip::Close,1090,1408))
     {
         bMap=Press(EKeys::M)||Press(EKeys::Gamepad_Special_Left);
         GalataView(V,PC,INDEX_NONE);
         return;
     }
-    if(Press(EKeys::P)||(Hit&&X>=825&&X<1090))
+    if(Press(EKeys::P)||Clicked(Strip::Language,825,1090))
     {
         bPortuguese=!bPortuguese;
         SavePreferences();
     }
-    if(Press(EKeys::T)||Press(EKeys::Gamepad_FaceButton_Top)||(Hit&&X>=234&&X<649))
+    if(Press(EKeys::T)||Press(EKeys::Gamepad_FaceButton_Top)||Clicked(Strip::Tower,234,649))
         GalataTower(!bLaterTower);
     if(Press(EKeys::U))ChangeSkySpeed();
-    if(Press(EKeys::L)||Press(EKeys::Gamepad_FaceButton_Left)||(Hit&&X>=649&&X<825))
+    if(Press(EKeys::L)||Press(EKeys::Gamepad_FaceButton_Left)||Clicked(Strip::Hour,649,825))
         ChangeHour(PC->IsInputKeyDown(EKeys::LeftShift)||PC->IsInputKeyDown(EKeys::RightShift));
-    const bool Back=Press(EKeys::Left)||Press(EKeys::Gamepad_DPad_Left)||Press(EKeys::MouseScrollUp)||(Hit&&X<67);
+    const bool Back=Press(EKeys::Left)||Press(EKeys::Gamepad_DPad_Left)||Press(EKeys::MouseScrollUp)||Clicked(Strip::Earlier,0,67);
     const bool Next=Press(EKeys::Right)||Press(EKeys::Gamepad_DPad_Right)||Press(EKeys::MouseScrollDown)||
-                    Press(EKeys::Gamepad_FaceButton_Bottom)||(Hit&&X>=67&&X<234);
+                    Press(EKeys::Gamepad_FaceButton_Bottom)||Clicked(Strip::Later,67,234);
     if(Next!=Back)GalataView(V,PC,GalataIndex+(Back?GalataSurvey::Count-1:1));
 }
 

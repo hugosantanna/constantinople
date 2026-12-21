@@ -111,6 +111,7 @@ private:
     bool CheckWithdrawal();
     static bool VerifyExpedition(FString& Report);
     friend bool CryptThreats::Verify(FString&);
+    friend struct FYardModels;
     FDelveTuning Tune;
     TArray<FDelveFoe> Foes;
     TSharedPtr<FDelveStage> Stage;

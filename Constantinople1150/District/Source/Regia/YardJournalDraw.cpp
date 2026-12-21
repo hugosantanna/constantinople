@@ -1,6 +1,7 @@
 #include "YardJournal.h"
 #include "YardMenuArt.h"
 #include "Folio.h"
+#include "GameFramework/PlayerController.h"
 
 // An invented pocket journal for the visitor. The square remains visible to
 // the left. All copy, decisions and the irreversible story state live in the
@@ -431,8 +432,101 @@ struct FFolio final : FPaint,FJournalLayout
         Controls();
         Flush();
     }
+    void Alternatives()
+    {
+        // A click only inspects a reply. Enter / A owns both confirmation
+        // steps. Hover must not revoke or silently change a pending verdict.
+        int32 Over=INDEX_NONE;
+        float PX=0,PY=0;
+        auto* PC=Hud.GetOwningPlayerController();
+        if(PC&&PC->bShowMouseCursor&&PC->GetMousePosition(PX,PY))
+            Over=Entry.ChoiceAt(PX,PY,Surface.SizeX,Surface.SizeY);
+        const float TopY=ChoiceTop(),Span=ChoiceWidth();
+        if(Entry.Confirm&&Entry.Choices.IsValidIndex(Entry.Focus))
+        {
+            const FString Prompt=FString(REGIA_NOTE("Confirm","Confirmar"))+TEXT("   ·   ")+Entry.Choices[Entry.Focus];
+            Label(Prompt,A,TopY-24,21,Gold,Space);
+        }
+        for(int32 I=0;I<Count;++I)
+        {
+            const bool Selected=Entry.Focus==I;
+            const float U=ChoiceLeft(I);
+            Rect(U,TopY,Span,ChoiceHeight,Fade(Slate,.76f));
+            Folio::Row(*this,U,TopY,Span,ChoiceHeight,Selected,Over==I);
+            const auto Tone=Selected?Light:Ivory;
+            if(Count>1)
+            {
+                const FString KeyName=Entry.Pad?FString(I==0?TEXT("<"):TEXT(">")):FString::FromInt(I+1);
+                Mid(KeyName,U+26,TopY+35,22,Tone,22);
+            }
+            const float Inset=Count>1?49.f:21.f;
+            Folio::TextBlock(*this,Entry.Choices[I],U+Inset,TopY+5,Span-Inset-15,58,24,Tone);
+            Rect(U+17,TopY+67,Span-34,1,Fade(Edge,.76f));
+            if(Entry.Details.IsValidIndex(I))
+                Folio::TextBlock(*this,Entry.Details[I],U+19,TopY+73,Span-34,67,20,Selected?Ivory:Mist);
+        }
+    }
+
+    void Case()
+    {
+        // Keep a clear view of the witness. The next move and route are on
+        // the same two lines for every investigation stage and both verdicts.
+        Gradient(X-128,Y,128,Tall,Fade(Ink,0),Fade(Ink,.36f),true);
+        Folio::Stone(*this,X,Y,Wide,Tall,.986f);
+        Rect(X,Y,1,Tall,Fade(Edge,.58f));
+        const int32 Steps=Entry.Marks.Num();
+        const int32 Done=FMath::Clamp(Entry.Stage-1,0,Steps);
+        const bool Closed=Entry.Stage>=6;
+        const bool Deciding=Entry.Stage==5;
+        Label(Deciding?REGIA_NOTE("VERDICT","VEREDITO"):
+            Closed?REGIA_NOTE("PROLOGUE COMPLETE","PRÓLOGO CONCLUÍDO"):
+            REGIA_NOTE("PROLOGUE","PRÓLOGO"),A,Y+39,19,Closed?Up:Gold,Space-120);
+        End(FString::Printf(TEXT("%d / %d"),Done,Steps),A+Space,Y+39,19,Mist,114);
+        Label(Entry.Title,A,Y+84,46,Ivory,Space);
+        const float Pitch=(Space+10)/FMath::Max(1,Steps);
+        for(int32 I=0;I<Steps;++I)
+        {
+            const bool Active=I+1==Entry.Stage;
+            const float U=A+I*Pitch;
+            Rect(U,Y+122,Pitch-10,Active?3.f:2.f,I<Done?Up:Active?Gold:Edge);
+            Mid(Entry.Marks[I],U+(Pitch-10)*.5f,Y+145,19,Active?Light:I<Done?Mist:Smoke,Pitch-12);
+        }
+        Label(Entry.Chapter,A,Y+196,31,Gold,Space);
+        Folio::TextBlock(*this,Entry.Goal,A,Y+223,Space,65,25,Ivory,0,false);
+        Folio::TextBlock(*this,Entry.Hint,A,Y+294,Space,66,21,Entry.Writable?Mist:Down,0,false);
+        Rect(A,Y+368,Space,1,Fade(Edge,.78f));
+
+        const FString Aside=Entry.FirstThought(PT);
+        const float Stop=Y+(Count?(Entry.Confirm?565.f:594.f):Closed?573.f:616.f);
+        const bool Quoted=!Entry.Line.IsEmpty();
+        if(Quoted)
+        {
+            Label(Entry.Voice.ToUpper(),A,Y+399,18.5f,Gold,Space);
+            const FString Words=TEXT("“")+Entry.Line+TEXT("”");
+            Folio::TextBlock(*this,Words,A,Y+421,Space,62,23,Ivory,0,false);
+        }
+        const float Start=Y+(Quoted?488.f:395.f);
+        Folio::TextBlock(*this,Entry.Body,A,Start,Space,Stop-Start-(Aside.IsEmpty()?0:31),20.5f,Mist,0,false);
+        if(!Aside.IsEmpty())Label(Aside,A,Stop-10,20,Ivory,Space);
+        if(Closed&&!Entry.Reward().IsNone())
+        {
+            // The verdict unlocks a charm, it does not equip it. Match the
+            // neck bonuses in YardProfile.cpp only when describing wear.
+            const auto Effect=Entry.Reward()=="balance"?
+                REGIA_NOTE("When worn   ·   +12 poise and 15% lower guard cost",
+                    "Ao equipar   ·   +12 de firmeza e custo de guarda 15% menor"):
+                REGIA_NOTE("When worn   ·   +2 mana and +3 stamina per second",
+                    "Ao equipar   ·   +2 de mana e +3 de vigor por segundo");
+            Label(Effect,A,Y+600,21,Up,Space);
+        }
+        if(Count)Alternatives();
+        Controls();
+        Flush();
+    }
+
     void Page()
     {
+        if(Folio::Iron()){Case();return;}
         if(Folio::On()){LinenNote();return;}
         Stitch();
         Cover();
@@ -448,9 +542,15 @@ struct FFolio final : FPaint,FJournalLayout
         const float Remaining=FMath::Clamp(Entry.Flash,0.f,5.f);
         const float In=FMath::SmoothStep(0.f,.3f,5-Remaining);
         const float Out=FMath::SmoothStep(0.f,.48f,Remaining);
-        const float Width=FMath::Min(W*.38f,520.f);
+        const bool Dark=Folio::Iron();
+        const float Width=FMath::Min(W*(Dark?.40f:.38f),520.f);
         const float U=W-Width-34+16*(1-In),V=48;
-        if(Folio::On())
+        if(Dark)
+        {
+            Gradient(U,V,Width,114,Fade(Ink,.95f),Fade(Ink,.76f),true);
+            Rect(U,V,3,114,Entry.Stage>=6?Up:Gold);
+        }
+        else if(Folio::On())
         {
             Gradient(U,V,Width,116,Folio::Indigo,Fade(Folio::Indigo,.91f),true);
             Rect(U,V,Width,2,Gold);
@@ -466,9 +566,10 @@ struct FFolio final : FPaint,FJournalLayout
         }
         const auto Title=Entry.Chapter.IsEmpty()?Entry.Title:Entry.Chapter;
         const float Button=Entry.Pad?75.f:30.f;
-        Label(Title,U+106,V+27,22,Gold,Width-141-Button);
+        const float Offset=Dark?21.f:106.f;
+        Label(Title,U+Offset,V+27,22,Gold,Width-Offset-35-Button);
         Key(U+Width-18-Button,V+26,Button,Entry.Pad?TEXT("RB + L3"):TEXT("J"),Light);
-        Prose(Entry.Goal,U+106,V+43,Width-123,65,19.5f,Ivory,3);
+        Prose(Entry.Goal,U+Offset,V+43,Width-Offset-17,65,19.5f,Ivory,3);
         const float Alpha=In*Out;
         for(auto& Triad:Triangles.TriangleList)
         {
@@ -483,6 +584,8 @@ struct FFolio final : FPaint,FJournalLayout
 
 static float Fit(int32 PixelsX,int32 PixelsY)
 {
+    if(Folio::Iron()&&PixelsX<PixelsY*1.18f)
+        return FMath::Min(PixelsY/927.f,PixelsX/975.f);
     return FMath::Min(PixelsY/900.f,PixelsX/1240.f);
 }
 

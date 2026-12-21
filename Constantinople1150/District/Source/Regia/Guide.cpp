@@ -5,6 +5,8 @@
 #include "StoryHUD.h"
 #include "YardMenuPaint.h"
 #include "Folio.h"
+#include "CityPrompt.h"
+#include "GalataPanel.h"
 #include "CryptResident.h"
 #include "DaphneVisit.h"
 #include "HillHelp.h"
@@ -157,6 +159,23 @@ namespace RegiaGuide::QuestMap
         const float L=Hill?834.f:1518.f,Top=Hill?37.f:880.f;
         const float W=Hill?432.f:458.f,Height=Hill?188.f:232.f;
         P.Cut(L-3,Top-2,W+6,Height+7,Fade(Ink,.42f),Fade(Ink,.83f),14);
+        if(Folio::Iron())
+        {
+            Folio::Stone(P,L,Top,W,Height,.98f);
+            P.Rect(L+1,Top+10,2,Height-20,Goal.Side?Azure:Folio::Wax);
+            const auto State=Goal.Available?(PT?TEXT("NOVA MISSÃO"):TEXT("NEW QUEST")):
+                Goal.Return?(PT?TEXT("RETORNO"):TEXT("RETURN")):
+                Goal.Side?(PT?TEXT("SECUNDÁRIA"):TEXT("SIDE QUEST")):(PT?TEXT("EM FOCO"):TEXT("TRACKED"));
+            const float Body=Hill?84.f:100.f;
+            P.Label(State,L+21,Top+(Hill?22.f:27.f),19,Rim,W*.44f);
+            P.End(Prompt,L+W-20,Top+(Hill?22.f:27.f),20,Mist,W*.48f);
+            P.Label(Goal.Title,L+20,Top+(Hill?52.f:61.f),Hill?30.f:34.f,Ivory,W-39);
+            P.Rect(L+20,Top+Body-10,W-40,1,Edge);
+            Folio::TextBlock(P,Goal.Action,L+20,Top+Body,W-40,Hill?48.f:58.f,Hill?22.f:25.f,Ivory,0,false);
+            Folio::TextBlock(P,Goal.Hint,L+20,Top+Body+(Hill?49.f:60.f),W-40,Hill?44.f:57.f,Hill?20.f:22.f,Mist,0,false);
+            P.Flush();
+            return;
+        }
         if(Folio::On())
         {
             P.Gradient(L,Top,W,Height,Folio::Indigo,Pigment(0x0a1123));
@@ -212,6 +231,7 @@ namespace RegiaGuide::QuestMap
 }
 
 #include "FolioMap.inl"
+#include "IronGuide.inl"
 
 // TestInterface calls this once. Exercise the real layout functions and
 // affine inverses after each resize without visiting a stop or writing a save.
@@ -260,6 +280,33 @@ bool InterfaceWalk::VerifyFieldControls(FString& Notes)
                 if(Plan.Hill||!I)Match(Spot.X,Spot.Y,Sheet::Grove+I);
             }
             Expect(Plan.Pick(-1,-1)==INDEX_NONE&&Plan.Pick(W+1,H+1)==INDEX_NONE);
+        }
+        if(RegiaYardUI::Folio::Iron())
+        {
+            const RegiaGuide::Street::FHelp Help(W,H);
+            for(int32 I=0;I<RegiaGuide::Street::FHelp::Count;++I)
+            {
+                const auto B=Help.Footer(I);
+                for(float D:{.01f,.5f,.99f})
+                {
+                    const float X=Help.X+(B.X+D*B.W)*Help.K,Y=Help.Y+(B.Y+D*B.H)*Help.K;
+                    Expect(X>=0&&X<W&&Y>=0&&Y<H&&Help.Pick(X,Y)==I);
+                }
+                Expect(Help.Pick(Help.X+(B.X+B.W+1)*Help.K,Help.Y+(B.Y+B.H*.5f)*Help.K)==INDEX_NONE);
+            }
+            namespace Strip=RegiaGuide::Skyline;
+            const Strip::FLayout Band(W,H);
+            for(int32 I=0;I<Strip::Count;++I)
+            {
+                const auto B=Band.Box(I);
+                for(float D:{.01f,.5f,.99f})
+                {
+                    const float X=(B.X+D*B.W)*Band.K,Y=(B.Y+D*B.H)*Band.K;
+                    Expect(X>=0&&X<W&&Y>=0&&Y<H&&Band.Pick(X,Y,true)==I);
+                    Expect(Band.Pick(X,Y,false)==(I==Strip::Lever?INDEX_NONE:I));
+                }
+                Expect(Band.Pick((B.X+B.W+1)*Band.K,(B.Y+B.H*.5f)*Band.K,true)==INDEX_NONE);
+            }
         }
         const Panel::FLayout Layout(W,H);
         auto Check=[&](Panel::FBox B,int32 Id,int32 Step=0)
@@ -356,7 +403,7 @@ bool ADistrictMode::Visit(AVisitor* V,APlayerController* PC,int32 Index)
 
 void ADistrictMode::UpdateCursor(APlayerController* PC)
 {
-    const bool Show=bMap||bOptions||Study.bOpen||GalataIndex>=0;
+    const bool Show=bMap||bOptions||Study.bOpen||GalataIndex>=0||(bHelp&&RegiaInterface::IronActive());
     if(bCursorVisible==Show)return;
     bCursorVisible=Show;
     PC->SetShowMouseCursor(Show);
@@ -373,13 +420,25 @@ void ADistrictMode::UpdateCursor(APlayerController* PC)
 bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
 {
     auto Press=[PC](const FKey& K){return PC->WasInputKeyJustPressed(K);};
-    if(Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right)||
+    using HelpPanel=RegiaGuide::Street::FHelp;
+    const bool GuideOpen=bHelp&&RegiaInterface::IronActive();
+    int32 HelpAction=INDEX_NONE;
+    if(GuideOpen&&bCursorVisible&&Press(EKeys::LeftMouseButton))
+    {
+        float U=0,VPos=0;
+        int32 SX=0,SY=0;
+        PC->GetViewportSize(SX,SY);
+        if(PC->GetMousePosition(U,VPos))HelpAction=HelpPanel(SX,SY).Pick(U,VPos);
+        if(HelpAction==HelpPanel::Page){bSources=!bSources;return true;}
+    }
+    if(Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right)||HelpAction==HelpPanel::Close||
+        (GuideOpen&&Press(EKeys::RightMouseButton))||
         (bMap&&RegiaYardUI::Folio::On()&&Press(EKeys::RightMouseButton)))
     {
         if(bMap||bHelp||bOptions){bMap=bHelp=bOptions=false;Intro=0;}
         return true;
     }
-    if(Press(EKeys::P)){bPortuguese=!bPortuguese;SavePreferences();}
+    if(Press(EKeys::P)||HelpAction==HelpPanel::Language){bPortuguese=!bPortuguese;SavePreferences();}
     if(Press(EKeys::K)&&!bMap&&!bOptions)
     {
         if(GlassSetting(!bShowInferred))
@@ -390,7 +449,7 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
         return true;
     }
     if(Press(EKeys::F10)||(!Chapter&&Press(EKeys::Tab))){bPhotograph=!bPhotograph;bMap=bHelp=bOptions=false;return true;}
-    if(Press(EKeys::O)||Press(EKeys::F2)||Press(EKeys::Gamepad_FaceButton_Left))
+    if(Press(EKeys::O)||Press(EKeys::F2)||Press(EKeys::Gamepad_FaceButton_Left)||HelpAction==HelpPanel::Options)
     {
         bOptions=!bOptions;bMap=bHelp=bPhotograph=false;Intro=NoticeSeconds=0;
         if(bOptions)
@@ -486,7 +545,11 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
                 City::Focus(*this,City::Sections[(City::Selected(*this)/4+(LB||Press(EKeys::PageUp)?2:1))%3]);
             else if(Up||Press(EKeys::Up))City::Focus(*this,City::Selected(*this)-1);
             else if(Down||Press(EKeys::Down))City::Focus(*this,City::Selected(*this)+1);
-            else if(Hover&&Point.Id>=0&&Point.Id<City::Rows)City::Focus(*this,Point.Id);
+            // Moving to the shared slider crosses several rows. Keep the
+            // selected control stable until the player commits to a new row.
+            else if(Point.Id>=0&&Point.Id<City::Rows&&(RegiaYardUI::Folio::Iron()?
+                (Click||Press(EKeys::MouseScrollUp)||Press(EKeys::MouseScrollDown)):Hover))
+                City::Focus(*this,Point.Id);
             int32 Delta=Click?Point.Step:0;
             if(Action==City::Gauge)
             {
@@ -716,8 +779,11 @@ void ADistrictHUD::DayName(const FLivingSky& Clock,float X,float MidY,float Heig
     GetTextSize(Latin,L,H,Face,1.f);
     GetTextSize(Greek,G,B,Face,.76f);
     const float S=FMath::Min(Height/FMath::Max(1.f,H),Width/FMath::Max(1.f,L+G));
-    DrawText(Latin,FLinearColor(1.f,.796f,.425f,Alpha),X,MidY-.5f*H*S,Face,S);
-    DrawText(Greek,FLinearColor(.768f,.862f,.834f,Alpha),X+L*S,MidY-.44f*B*S,Face,.76f*S);
+    const bool Iron=RegiaInterface::IronActive();
+    DrawText(Latin,Iron?RegiaYardUI::Fade(RegiaYardUI::Gold,Alpha):FLinearColor(1.f,.796f,.425f,Alpha),
+             X,MidY-.5f*H*S,Face,S);
+    DrawText(Greek,Iron?RegiaYardUI::Fade(RegiaYardUI::Mist,Alpha):FLinearColor(.768f,.862f,.834f,Alpha),
+             X+L*S,MidY-.44f*B*S,Face,.76f*S);
 }
 
 void ADistrictHUD::WeekStrip(const FLivingSky& Clock,float X,float MidY,float Height,float Width,float Alpha)
@@ -731,7 +797,8 @@ void ADistrictHUD::WeekStrip(const FLivingSky& Clock,float X,float MidY,float He
         const bool RestPair=I>=RegiaWeek::Saturday-RegiaWeek::Monday;
         const float Mid=X+(float(I)+.5f)*Step;
         const FLinearColor Ink(.012f,.031f,.036f,Alpha);
-        const FLinearColor Tint=RestPair?FLinearColor(1.f,.695f,.24f,Alpha):FLinearColor(.72f,.862f,.843f,Alpha);
+        const FLinearColor Tint=RegiaInterface::IronActive()?RegiaYardUI::Fade(RestPair?RegiaYardUI::Gold:RegiaYardUI::Mist,Alpha):
+            RestPair?FLinearColor(1.f,.695f,.24f,Alpha):FLinearColor(.72f,.862f,.843f,Alpha);
         float TW=0.f,TH=0.f;
         GetTextSize(Name,TW,TH,Face,1.f);
         const float S=FMath::Min(Height/FMath::Max(1.f,TH),Step*.72f/FMath::Max(1.f,TW));
@@ -748,6 +815,9 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode,const FString& PrimaryAction)
     // Keep the printed maps intact. Only live focus, captions and backdrops
     // take the alternative colours chosen in the interface workshop.
     const bool Styled=RegiaInterface::Styled();
+    const bool Iron=RegiaInterface::IronActive()&&GEngine&&GEngine->GetMediumFont()&&Canvas->SizeX>1&&Canvas->SizeY>1;
+    float HoverX=-1,HoverY=-1;
+    if(Iron&&(Mode->GalataIndex>=0||Mode->bHelp)&&PlayerOwner)PlayerOwner->GetMousePosition(HoverX,HoverY);
     const auto Accent=Styled?RegiaYardUI::Gold:FLinearColor(1.f,.71f,.3f);
     const auto Focus=Styled?RegiaYardUI::Light:FLinearColor(1.f,.82f,.37f);
     const float W=Canvas->SizeX,H=Canvas->SizeY;
@@ -755,6 +825,11 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode,const FString& PrimaryAction)
     const float X=(W-2048.f*K)*.5f,Y=(H-1152.f*K)*.5f;
     if(Mode->GalataIndex>=0)
     {
+        if(Iron)
+        {
+            Street::Galata(*this,*Canvas,*Mode,HoverX,HoverY);
+            return true;
+        }
         // Two sets of notes, two control strips and the site attribution.
         const int32 I=Mode->bPortuguese?GalataPT:GalataEN;
         const int32 Early=Mode->bLaterTower?0:1;
@@ -799,7 +874,27 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode,const FString& PrimaryAction)
                 Caption=(Sunday?(PT?TEXT("Domingo de descanso"):TEXT("Weekend · Rest day")):
                     (PT?TEXT("Fim de semana"):TEXT("Weekend")))+FString(TEXT("   ·   "))+Caption;
             }
-            if(auto* Type=GEngine->GetMediumFont())
+            if(Iron)
+            {
+                namespace UI=RegiaYardUI;
+                const bool ClockNotice=Mode->HourNotice>0.f;
+                const float Unit=FMath::Min(W/1210.f,H/914.f);
+                const float Top=Mode->bFlying?H-209.f*Unit:46*Unit;
+                UI::FPaint Board(*this,*Canvas,Unit,W*.5f,Top);
+                Board.UseGuideType();
+                const float Span=FMath::Clamp(Board.Measure(Caption,21)+35.f,ClockNotice?610.f:221.f,811.f);
+                const float Side=Span*.5f;
+                RegiaStreetUI::Strip(Board,-Side,0,Span,ClockNotice?106.f:53.f,Fade);
+                Board.Mid(Caption,0,ClockNotice?79.f:26.f,21,UI::Fade(UI::Ivory,Fade),Span-19);
+                if(ClockNotice)Board.Rect(16-Side,52,Span-32,1,UI::Fade(UI::Edge,Fade));
+                Board.Flush();
+                if(ClockNotice)
+                {
+                    DayName(Mode->Celestial,W*.5f+(18-Side)*Unit,Top+27*Unit,25*Unit,(Side-28)*Unit,Fade);
+                    WeekStrip(Mode->Celestial,W*.5f+12*Unit,Top+27*Unit,18*Unit,(Side-30)*Unit,Fade);
+                }
+            }
+            else if(auto* Type=GEngine->GetMediumFont())
             {
                 const bool ClockNotice=Mode->HourNotice>0.f;
                 const float Base=ClockNotice?1.42f:1.62f;
@@ -827,6 +922,11 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode,const FString& PrimaryAction)
         const int32 Index=int32(Mode->Message)*2+int32(Mode->bPortuguese);
         const float A=FMath::Min(W/800.f,H/1096.f);
         const float Alpha=FMath::Min(1.f,Mode->NoticeSeconds*3.6f);
+        if(Iron)
+        {
+            Street::Notice(*this,*Canvas,*Mode,Alpha);
+            return;
+        }
         if(Mode->Message==ENotice::GearTemporary)
         {
             using namespace RegiaYardUI;
@@ -1020,6 +1120,11 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode,const FString& PrimaryAction)
             };
             FString Caption;
             for(const auto& L:Names)if(L.K==Object->Key){Caption=PT?L.Pt:L.En;break;}
+            if(Iron)
+            {
+                Street::Market(*this,*Canvas,Held,Object->Lift,PadKeys,Caption,PT);
+                return true;
+            }
             const float Centre=W*.5f,Left=Centre-204.f*A,Top=H-118.f*A;
             DrawRect(Ink,Left,Top,408*A,55*A);
             DrawRect(Gold,Left,Top,2*A,55*A);
@@ -1050,6 +1155,11 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode,const FString& PrimaryAction)
             // The greeting owns the lower strip. Time and mosaic changes
             // still need their upper caption while the neighbour is in reach.
             if(Mode->NoticeSeconds<=0.f)Notice();
+            if(Iron)
+            {
+                Street::Greeting(*this,*Canvas,Resident,Reply,GreetPad,PT);
+                return true;
+            }
             const float Centre=W*.5f;
             if(Reply.IsEmpty())
             {
@@ -1070,6 +1180,11 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode,const FString& PrimaryAction)
         }
         else if(OpenRelic)
         {
+            if(Iron)
+            {
+                Street::Inscription(*this,*Canvas,ADistrictMode::Relic,PT,Pad);
+                return true;
+            }
             const float Left=.66f*W,Top=H*.49f-128.f*A;
             DrawRect(Ink,Left,Top,438*A,256*A);
             DrawRect(Gold,Left,Top,2*A,256*A);
@@ -1088,6 +1203,12 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode,const FString& PrimaryAction)
         }
         else
         {
+            if(Iron)
+            {
+                RegiaStreetUI::Prompt(*this,*Canvas,{Pad?TEXT("A"):TEXT("E"),
+                    PT?TEXT("Observar o relicário"):TEXT("Examine the reliquary")});
+                return true;
+            }
             const float Left=W*.5f-176*A,Top=H-118*A;
             DrawRect(Ink,Left,Top,352*A,53*A);
             DrawRect(Gold,Left,Top,2*A,53*A);
@@ -1101,6 +1222,11 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode,const FString& PrimaryAction)
     if(Mode->bHelp)
     {
         DrawRect(Styled?RegiaYardUI::Fade(RegiaYardUI::Ink,.57f):FLinearColor(.002f,.009f,.012f,.51f),0,0,W,H);
+        if(Iron)
+        {
+            Street::HelpOverlay(*this,*Canvas,*Mode,HoverX,HoverY);
+            return true;
+        }
         if(Mode->IsFirstHill()&&!Mode->bSources)
         {
             RegiaHillHelp::Draw(*this,*Canvas,Mode->bPortuguese,Mode->BelowHill(),Mode->bFlying);
@@ -1112,9 +1238,13 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode,const FString& PrimaryAction)
     }
     else if(Mode->Intro>0&&Mode->NoticeSeconds<=0.f&&Mode->Reading==INDEX_NONE&&Mode->Nearby==INDEX_NONE&&!Mode->Trade.Active())
     {
-        const float A=FMath::Min(H/1190.f,W/875.f);
-        DrawTexture(Papers[Mode->bPortuguese?StartPT:Start],W*.03f,H-225*A,756*A,174*A,0,0,1,1,
-            FLinearColor(1,1,1,FMath::Min(1.f,2.f*Mode->Intro)));
+        if(Iron)Street::Opening(*this,*Canvas,*Mode);
+        else
+        {
+            const float A=FMath::Min(H/1190.f,W/875.f);
+            DrawTexture(Papers[Mode->bPortuguese?StartPT:Start],W*.03f,H-225*A,756*A,174*A,0,0,1,1,
+                FLinearColor(1,1,1,FMath::Min(1.f,2.f*Mode->Intro)));
+        }
     }
     if(!Mode->bFlying&&!Mode->bHelp&&Mode->NoticeSeconds<=0.f)
     {
@@ -1130,7 +1260,8 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode,const FString& PrimaryAction)
             if(T.Reminder>0.f)Key=T.Miss>0.f?9:T.bBread?12:8;
             else if(T.bInReach)Key=T.bBread?7:T.Coins<=0?3:T.Coins-1;
         }
-        if(Key!=INDEX_NONE)
+        if(Key!=INDEX_NONE&&Iron)Street::Counter(*this,*Canvas,T,Key,Mode->bPortuguese);
+        else if(Key!=INDEX_NONE)
         {
             const int32 I=14*(2*int32(T.bPad)+int32(Mode->bPortuguese))+Key;
             const float A=FMath::Min(W/1010.f,H/1012.f);
@@ -1163,6 +1294,7 @@ namespace RegiaGuide
     static constexpr int32 George=Regions+6,VinesLane=Regions+7,SouthWing=Regions+8;
     static constexpr int32 GardenCistern=Regions+9,Undercroft=Regions+10,WineHouse=Regions+11;
     static_assert(HillTitles==12);
+    static_assert(UE_ARRAY_COUNT(Street::Titles)==Regions+HillTitles&&UE_ARRAY_COUNT(Street::Inscriptions)==SitesCount);
     static int32 AbbeyZone(const FVector& World,int32 Default)
     {
         const auto P=FRotator(0.,AbbeyBearing,0.).UnrotateVector(World-FVector(AbbeyX,AbbeyY,AbbeyZ));
@@ -1342,11 +1474,18 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
     const float A=FMath::Min(W/1500.f,H/1080.f);
     const bool PT=Mode->bPortuguese;
     const float Centre=W*.5f;
-    const FLinearColor Brass(.851f,.581f,.272f),Dark(.005f,.016f,.02f,.913f);
+    const bool Iron=RegiaInterface::IronActive();
+    const FLinearColor Brass=Iron?RegiaYardUI::Gold:FLinearColor(.851f,.581f,.272f);
+    const FLinearColor Dark=Iron?RegiaYardUI::Fade(RegiaYardUI::Ink,.923f):FLinearColor(.005f,.016f,.02f,.913f);
     if(Mode->Reading>=0&&Mode->Reading<SitesCount)
     {
         const float K=FMath::Min(W/1140.f,H/997.f);
         const int32 Index=Mode->Reading;
+        if(RegiaInterface::IronActive()&&GEngine&&GEngine->GetMediumFont())
+        {
+            Street::Inscription(*this,*Canvas,Index,PT,Mode->Trade.bPad);
+            return;
+        }
         DrawRect(FLinearColor(.002f,.008f,.011f,.398f),0,0,W,H);
         DrawTexture(Papers[PT?ReadPT:ReadEN],Centre-512*K,H*.495f-222*K,1024*K,444*K,
             (Index%Columns)/float(Columns),(Index/Columns)/float(Rows),1.f/Columns,1.f/Rows);
@@ -1380,7 +1519,8 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
         DrawTexture(Papers[AreaShade],Centre-684*K,Top-87*K,1368*K,292*K,0,0,1,1,
             FLinearColor(.003f,.008f,.012f,Fade*.57f));
         Title(Centre,Top,K,Fade);
-        for(float Side:{-1.f,1.f})
+        if(Iron)DrawRect(RegiaYardUI::Fade(RegiaYardUI::Mist,Fade*.65f),Centre-111*K,Top+107*K,222*K,FMath::Max(1.f,1.3f*A));
+        else for(float Side:{-1.f,1.f})
         {
             DrawLine(Centre+Side*16*K,Top+108*K,Centre+Side*138*K,Top+108*K,FLinearColor(.85f,.54f,.229f,Fade),1.52f*A);
             for(float Y:{-1.f,1.f})DrawLine(Centre,Top+(108+7*Y)*K,Centre+Side*7*K,Top+108*K,FLinearColor(.973f,.681f,.289f,Fade),1.8f*A);
@@ -1410,7 +1550,7 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
     DrawRect(Dark,Mid-154*A,26*A,308*A,51*A);
     Title(Mid,26*A,.346f*A,1.f);
     DrawRect(Dark,X-6*A,Top-6*A,Side+12*A,Side+12*A);
-    DrawRect(Brass,X-1.4f*A,Top-1.4f*A,Side+2.8f*A,Side+2.8f*A);
+    DrawRect(Iron?RegiaYardUI::Edge:Brass,X-1.4f*A,Top-1.4f*A,Side+2.8f*A,Side+2.8f*A);
     if(Below)DrawTexture(Papers[CryptPlan],X,Top,Side,Side,0,0,1,1);
     else DrawTexture(UnderAbbey?AbbeyPlans[2].Get():Papers[Overview].Get(),X,Top,Side,Side,
                      Left/ChartWidth,Upper/ChartHeight,Span/ChartWidth,Span/ChartHeight,FLinearColor(.863f,.901f,.878f,.96f));

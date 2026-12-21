@@ -7,6 +7,7 @@
 #include "YardHUD.h"
 #include "YardJournal.h"
 #include "YardStudio.h"
+#include "YardModels.h"
 #include "YardMenu.h"
 #include "InterfaceStyle.h"
 #include "YardShowcase.h"
@@ -177,13 +178,15 @@ void FYard::Start(ADistrictMode* Mode,AVisitor* V,APlayerController* PC)
     V->GetCharacterMovement()->StopMovementImmediately();
     Mode->Intro=0;Mode->bPhotograph=false;
     Portuguese=Mode->bPortuguese;
-    SaveEnabled=!Vault&&!Mode->bInspect&&!Mode->bFilm&&!TestOnly&&!FParse::Param(FCommandLine::Get(),TEXT("NoYardSave"))
+    const bool Reviewing=!Vault&&!Mode->bInspect&&
+        (Mode->bFilm?Mode->FilmShot=="TestModels":FParse::Param(FCommandLine::Get(),TEXT("RegiaModels")));
+    SaveEnabled=!Reviewing&&!Vault&&!Mode->bInspect&&!Mode->bFilm&&!TestOnly&&!FParse::Param(FCommandLine::Get(),TEXT("NoYardSave"))
         &&!FParse::Param(FCommandLine::Get(),TEXT("BellVault"));
     ProfileFile=SaveEnabled?Mode->LocalFile(TEXT("BronzeYard.json")):FString();
     if(ProfileFile.IsEmpty())SaveEnabled=false;
     // Temporary weapons, armour and spells belong to the run from the
     // beginning. Do not load a saved build, a session outfit or its seals.
-    if(!Vault)LoadVisitor(Mode->SessionOutfit.Get(),Mode->Journal.Get());
+    if(!Vault&&!Reviewing)LoadVisitor(Mode->SessionOutfit.Get(),Mode->Journal.Get());
     // A direct trip to training bypasses the district's normal profile read.
     if(Mode->Journal&&!Origin.IsNone())Mode->Journal->Calling=Origin;
     ReturnRequested=false;Cursor=false;
@@ -200,6 +203,12 @@ void FYard::Start(ADistrictMode* Mode,AVisitor* V,APlayerController* PC)
     Eye=FVector::ZeroVector;
     OpenMenu("gear");
     UpdateCamera(0,16.f/9.f);
+    if(Reviewing)
+    {
+        Sound=false;
+        Models=MakeShared<FYardModels>();
+        Models->Start(*this);
+    }
     UE_LOG(LogTemp,Display,TEXT("REGIA native Bronze Yard open at %s"),*Centre.ToString());
 }
 
@@ -253,6 +262,7 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
             if(Audio)Audio->Release();
         }
         if(Review)Review->Playing=false;
+        if(Models)Models->Suspend();
         return true;
     }
     auto SetMenuCursor=[&](bool Visible)
@@ -264,6 +274,12 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
                 .SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
         else PC->SetInputMode(FInputModeGameOnly());
     };
+    if(Models)
+    {
+        SetMenuCursor(true);
+        Models->Tick(*this,*PC,Dt);
+        return true;
+    }
     if(!Playback&&!GalleryRequest.IsNone()&&!Gallery&&Page=="menu"&&Tab=="gear")
     {
         // -YardGallery can enter before the inventory's first input tick.
@@ -549,6 +565,7 @@ bool FYard::Camera(FMinimalViewInfo& Out)const
 {
     if(!Active())return false;
     if(Gallery&&Gallery->Collection.Camera(Out))return true;
+    if(Models)return Models->Camera(Out);
     if(Review)return Review->Test.Camera(Out);
     Out.Location=Eye;Out.Rotation=View;Out.FOV=Lens;
     if(Vault)
@@ -565,6 +582,7 @@ void FYard::Pose(APassers& Cast,float Dt)
 {
     if(Vault){Vault->Pose(Cast,Dt);return;}
     if(Gallery){Cast.ShowTraveller(false);return;}
+    if(Models){Models->Render(Cast,*this);return;}
     if(Review){Review->Render(Cast,*this);return;}
     if(Arms)Arms->Update(Cast,*this,Page=="pause"||Page=="result"?0.f:Dt);
     if(Visuals)Visuals->Update(Cast,*this,Dt);
@@ -575,6 +593,7 @@ void FYard::Draw(AHUD& HUD,UCanvas& C)
     if(Cinematic)return;
     if(Vault){Vault->Draw(HUD,C);return;}
     if(Gallery){FCollectionDisplay::Draw(HUD,C,*this,Gallery->Collection,Gallery->Index,Gallery->AutoTurn);return;}
+    if(Models){Models->Draw(HUD,C,*this);return;}
     if(Review){Review->Draw(HUD,C);return;}
     if(Page=="menu"){if(Menu)Menu->Draw(HUD,C,*this);}
     else FYardHUD::Draw(HUD,C,*this);
@@ -585,6 +604,7 @@ void FYard::Release()
     if(Vault){Vault->Release();Vault.Reset();}
     if(Gallery){Gallery->Collection.Release();Gallery.Reset();}
     GalleryRequest=NAME_None;
+    Models.Reset();
     Review.Reset();
     if(Visuals)Visuals->Release();
     if(Arms)Arms->Release();

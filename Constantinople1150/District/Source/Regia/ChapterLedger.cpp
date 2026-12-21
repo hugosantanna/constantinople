@@ -26,16 +26,20 @@ struct FArea
 // button over a different action.
 struct FLayout
 {
-    const bool Narrow;
+    const bool Narrow,Dark;
     const float Height,K,Width,OX,OY,Seam,Nav,Span,PageX,PageY,PageW;
 
     FLayout(int32 W,int32 H):
-        Narrow(W<H*1.13f),Height(Narrow?1176.f:900.f),
+        Narrow(W<H*1.13f),Dark(Folio::Iron()),Height(Narrow?1176.f:900.f),
         K(FMath::Min(W/(Narrow?774.f:1120.f),H/Height)),
         Width(FMath::Min(W/K,Narrow?1090.f:1460.f)),
         OX(.5f*(W-Width*K)),OY(.5f*(H-Height*K)),
-        Seam(Width*.398f),Nav(53.f),Span(Narrow?Width-2*Nav:Seam-Nav-29.f),
-        PageX(Narrow?31.f:Seam+7.f),PageY(Narrow?312.f:36.f),PageW(Width-PageX-31.f){}
+        // In Iron the current task gets the wide left field. The queue sits
+        // at the right edge, or above it on a tall display.
+        Seam(Width*(Dark?.637f:.398f)),Nav(Dark&&!Narrow?Seam+23.f:53.f),
+        Span(Narrow?Width-2*Nav:Dark?Width-Nav-48.f:Seam-Nav-29.f),
+        PageX(Narrow||Dark?31.f:Seam+7.f),PageY(Narrow?312.f:36.f),
+        PageW(Dark&&!Narrow?Seam-PageX-7.f:Width-PageX-31.f){}
 
     FArea Box(int32 Id,bool Toggle)const
     {
@@ -44,6 +48,7 @@ struct FLayout
         {
             const float Pitch=(Span+10.f)/NumQuests;
             if(Narrow)return {Nav+Pitch*Id,103,Pitch-10,104};
+            if(Dark)return {Nav,163.f+101*Id,Span,92};
             return {Nav,176.f+118*Id,Span,106};
         }
         const float X=PageX+39,Y=PageY+730,W=PageW-78;
@@ -232,6 +237,22 @@ struct FBook final : FPaint
     {
         const auto& L=Layout;
         const float A=L.PageX,B=L.PageY,C=L.PageW;
+        if(L.Dark)
+        {
+            Folio::Shade(*this,.58f);
+            Folio::Stone(*this,21,25,L.Width-42,L.Height-50,.986f);
+            if(L.Narrow)
+            {
+                Rect(21,25,L.Width-42,284,Fade(Ink,.53f));
+                Rect(43,309,L.Width-86,1,Fade(Edge,.65f));
+            }
+            else
+            {
+                Rect(L.Seam,25,L.Width-L.Seam-21,L.Height-50,Fade(Ink,.66f));
+                Rect(L.Seam,58,1,L.Height-116,Fade(Edge,.52f));
+            }
+            return;
+        }
         if(Folio::On())
         {
             Folio::Shade(*this,.59f);
@@ -299,18 +320,25 @@ struct FBook final : FPaint
                 Diamond(B.X,B.Y+B.H*.5f,6,Light,1.55f);
             }
         }
-        if(!Small)Badge(Id,B.X+44,B.Y+52,64);
-        const float U=B.X+(Small?14:87),R=B.X+B.W-15,Room=R-U;
+        if(!Small&&!Layout.Dark)Badge(Id,B.X+44,B.Y+52,64);
+        const float U=B.X+(Small?14:Layout.Dark?18:87),R=B.X+B.W-15,Room=R-U;
         const TCHAR* Kind=Id==Main?LEDGER("MAIN QUEST","MISSÃO PRINCIPAL"):
             Id==Side?LEDGER("OPTIONAL","OPCIONAL"):LEDGER("PROLOGUE","PRÓLOGO");
         Label(Kind,U,B.Y+20,17,Selected?Gold:Mist,Room-48);
         End(FString::Printf(TEXT("%d / %d"),Made,Count),R,B.Y+20,17.5f,Complete?Up:Ivory,44);
-        Label(Title(Id),U,B.Y+47,Small?25.f:30.f,Ivory,Room);
+        Label(Title(Id),U,B.Y+47,Small?25.f:30.f,Layout.Dark&&Locked(Id)?Mist:Ivory,Room);
         const bool Following=Current==Id;
         const TCHAR* Status=Locked(Id)?LEDGER("Locked","Bloqueada"):Complete?
             (Id==Knot?LEDGER("Complete","Concluído"):LEDGER("Complete","Concluída")):
             Following?LEDGER("Tracked","Em foco"):Made>0?LEDGER("In progress","Em andamento"):
             LEDGER("Available","Disponível");
+        if(Layout.Dark)
+        {
+            const auto C=Complete?Up:Following?(Id==Side?Azure:Gold):Mist;
+            if(Following)Diamond(U+6,B.Y+74,5,C);
+            Label(Status,U+(Following?19:0),B.Y+74,18,C,Room-22);
+            return;
+        }
         if(Following)Star(U+7,B.Y+76,7,Gold);
         Label(Status,U+(Following?20:0),B.Y+76,18,Following?Gold:Complete?Up:Mist,Room-22);
         const float Pitch=(Room+4)/Count;
@@ -329,7 +357,15 @@ struct FBook final : FPaint
         {
             Label(LEDGER("Campaign","Campanha"),U,65,39,Ivory,Room*.39f);
             Mid(Pad?LEDGER("D-pad to browse","Direcional para navegar"):
-                LEDGER("Arrows to browse","Setas para navegar"),U+Room*.54f,66,19,Mist,Room*.3f);
+                LEDGER("Arrows to browse","Setas para navegar"),U+Room*.54f,L.Dark&&!Pad?51:66,19,Mist,Room*.3f);
+            if(L.Dark&&!Pad)
+                Mid(PT?TEXT("P    English"):TEXT("P    Português"),U+Room*.54f,77,18,Gold,Room*.3f);
+        }
+        else if(L.Dark)
+        {
+            Label(LEDGER("QUESTS","MISSÕES"),U,69,19,Gold,Room);
+            Label(LEDGER("Campaign","Campanha"),U,112,42,Ivory,Room);
+            Rect(U,146,Room,1,Edge);
         }
         else
         {
@@ -348,7 +384,7 @@ struct FBook final : FPaint
         }
         for(int32 I=0;I<NumQuests;++I)Tab(I);
         const bool Temporary=!State.Writable||!Journal.Writable;
-        const float V=L.Narrow?232.f:565.f;
+        const float V=L.Narrow?232.f:L.Dark?514.f:565.f;
         const bool All=State.Step>=LastStep&&State.SideDone;
         const bool Context=Folio::On()&&Current==Quest;
         const auto Heading=Context?(Quest==Knot&&!Journal.Voice.IsEmpty()?Journal.Voice.ToUpper():
@@ -356,8 +392,9 @@ struct FBook final : FPaint
             All?LEDGER("COMPLETE","CONCLUÍDA"):
             Current==INDEX_NONE?LEDGER("NO QUEST TRACKED","NENHUMA MISSÃO EM FOCO"):
             LEDGER("TRACKED OBJECTIVE","OBJETIVO EM FOCO");
-        Star(U+11,V,11,Gold);
-        Label(Heading,U+33,V,18,Gold,Temporary&&L.Narrow?Room*.47f-33:Room-33);
+        const float Offset=L.Dark?0.f:33.f;
+        if(!L.Dark)Star(U+11,V,11,Gold);
+        Label(Heading,U+Offset,V,18,Gold,Temporary&&L.Narrow?Room*.47f-Offset:Room-Offset);
         FString Text=All?FString(LEDGER("Chapter closed. All three names restored.",
                                             "Capítulo concluído e três nomes recuperados.")):
             Current==INDEX_NONE?FString(LEDGER("Select the optional quest to return for the missing names.",
@@ -374,7 +411,8 @@ struct FBook final : FPaint
             if(Quest==Side)Text=LEDGER("Three cut cords. Each tag belongs to someone buried beneath the church.",
                 "Três cordões cortados. Cada placa pertence a alguém sepultado sob a igreja.");
         }
-        Block(Text,U,V+13,Room,L.Narrow?54.f:94.f,L.Narrow?20.f:22.f,Ivory);
+        if(L.Dark)Folio::TextBlock(*this,Text,U,V+18,Room,L.Narrow?50.f:116.f,20.5f,Mist,0,false);
+        else Block(Text,U,V+13,Room,L.Narrow?54.f:94.f,L.Narrow?20.f:22.f,Ivory);
         if(Temporary)
         {
             const FString Notice=State.Recovered?
@@ -382,6 +420,7 @@ struct FBook final : FPaint
                 LEDGER("Saving unavailable. Progress is temporary.",
                        "Não foi possível salvar. O progresso é temporário.");
             if(L.Narrow)End(Notice,U+Room,V,17,Down,Room*.5f);
+            else if(L.Dark)Folio::TextBlock(*this,Notice,U,656,Room,44,18,Down);
             else Label(Notice,U,687,18,Down,Room);
         }
         if(!L.Narrow)
@@ -408,6 +447,9 @@ struct FBook final : FPaint
         {
             if(Journal.Stage==3)return LEDGER("Bronze Yard   ·   Leon","Pátio de Bronze   ·   Leão");
             if(Journal.Stage==2)return LEDGER("Mese bakery   ·   Bread seller","Padaria da Mese   ·   Vendedor de pão");
+            if(Layout.Dark&&Journal.Stage==5)return Journal.Meeting=="Anna"?
+                LEDGER("At the well   ·   Anna","No poço   ·   Anna"):
+                LEDGER("At the well   ·   Leontios","No poço   ·   Leontios");
             if(Journal.Stage>=5)return LEDGER("The baker’s case","O caso do padeiro");
             return LEDGER("At the well   ·   Anna or Leontios","No poço   ·   Anna ou Leontios");
         }
@@ -433,6 +475,27 @@ struct FBook final : FPaint
         }
         return Count==0?LEDGER("Find the three shrouds","Encontre as três mortalhas"):
             LEDGER("Two names remain","Faltam dois nomes");
+    }
+
+    void QuestDetail()
+    {
+        const bool Complete=Done(Quest)==Total(Quest);
+        const bool Following=Quest==Current;
+        const auto Tint=Quest==Side?Azure:Gold;
+        const auto Group=Quest==Main?LEDGER("MAIN QUEST","MISSÃO PRINCIPAL"):
+            Quest==Side?LEDGER("OPTIONAL","OPCIONAL"):LEDGER("PROLOGUE","PRÓLOGO");
+        const auto Status=Locked(Quest)?LEDGER("Locked","Bloqueada"):
+            Complete?(Quest==Knot?LEDGER("Complete","Concluído"):LEDGER("Complete","Concluída")):
+            Following?LEDGER("Tracked","Em foco"):Done(Quest)>0?LEDGER("In progress","Em andamento"):
+            LEDGER("Available","Disponível");
+        Label(Group,X,Y+36,19,Tint,W*.58f);
+        End(Status,X+W,Y+36,20,Complete?Up:Following?Tint:Mist,W*.40f);
+        Label(Title(Quest),X,Y+85,48,Ivory,W);
+        Label(Dest(),X,Y+132,22,Mist,W);
+        Rect(X,Y+159,W,1,Fade(Edge,.77f));
+        if(Following)Diamond(X+7,Y+198,6,Tint);
+        Label(NextTask(),X+(Following?24:0),Y+198,31,Tint,W-24);
+        Folio::TextBlock(*this,Objective(Quest),X,Y+226,W,72,23,Ivory,0,false);
     }
 
     void Illumination()
@@ -464,6 +527,7 @@ struct FBook final : FPaint
 
     void Heading()
     {
+        if(Layout.Dark){QuestDetail();return;}
         if(Folio::On()){Illumination();return;}
         const bool Finish=Done(Quest)==Total(Quest);
         FString Kind=Locked(Quest)?LEDGER("REQUIRES THE PROLOGUE","REQUER O PRÓLOGO"):
@@ -504,6 +568,42 @@ struct FBook final : FPaint
     void Progress()
     {
         const int32 Count=Total(Quest),Made=Done(Quest);
+        if(Layout.Dark)
+        {
+            const auto Tint=Quest==Side?Azure:Gold;
+            Label(Quest==Side?LEDGER("BURIAL TAGS","PLACAS FUNERÁRIAS"):LEDGER("PROGRESS","PROGRESSO"),
+                X,Y+312,18,Mist,W-92);
+            End(FString::Printf(TEXT("%d / %d"),Made,Count),X+W,Y+312,19,Mist,86);
+            Rect(X,Y+333,W,1,Fade(Edge,.7f));
+            const float Step=235.f/Count;
+            for(int32 I=0;I<Count;++I)
+            {
+                const float V=Y+338+(I+.5f)*Step;
+                const bool Recorded=Quest==Side?(State.Rescued&(1<<I))!=0:I<Made;
+                const bool Active=Quest!=Side&&I==Made&&!Locked(Quest);
+                if(Active)Gradient(X,V-15,W,30,Fade(Tint,.1f),Fade(Tint,0),true);
+                if(Recorded)
+                {
+                    Line(X+9,V,X+14,V+5,Up,1.8f);
+                    Line(X+14,V+5,X+23,V-5,Up,1.8f);
+                }
+                else
+                {
+                    Diamond(X+16,V,7,Active?Tint:Smoke);
+                    if(!Active)Diamond(X+16,V,5,Slate);
+                }
+                const FString Name=Quest==Side?ChapterStory::NameTag(I,PT):
+                    Quest==Main?ChapterStory::Title(I+1,PT):
+                    Journal.Marks.IsValidIndex(I)?Journal.Marks[I]:FString::FromInt(I+1);
+                Label(Name,X+37,V,Quest==Side?27.f:21.f,Active?Light:Recorded?Mist:Smoke,
+                    Quest==Side?W*.47f:W-(Active?148:41));
+                if(Quest==Side)
+                    End(Recorded?LEDGER("Name restored","Nome devolvido"):LEDGER("Missing tag","Sem placa"),
+                        X+W,V,20,Recorded?Up:Tint,W*.42f);
+                else if(Active)End(LEDGER("Current","Atual"),X+W,V,18,Tint,99);
+            }
+            return;
+        }
         const float TopY=Y+(Folio::On()?323:274);
         Label(Quest==Side?LEDGER("BURIAL TAGS","PLACAS FUNERÁRIAS"):LEDGER("STEPS","ETAPAS"),
               X,TopY,18,Wine,W-99);
@@ -556,7 +656,8 @@ struct FBook final : FPaint
         const bool Complete=Done(Quest)==Total(Quest);
         const float V=Y+580;
         const auto Frame=Fade(Russet,.76f);
-        if(Folio::On())
+        if(Layout.Dark)Rect(X,V,W,1,Fade(Edge,.7f));
+        else if(Folio::On())
         {
             Rect(X,V,W,126,Fade(Folio::Sepia,.069f));
             Rect(X,V,4,126,Complete?Folio::Verdigris:Folio::Wax);
@@ -587,6 +688,13 @@ struct FBook final : FPaint
                                          "Sua decisão no poço terá consequências na igreja.");
         else Detail=LEDGER("Decide the fate of the wheat and uncover a lead for the next chapter.",
                            "Decida o destino do trigo e descubra uma pista para o próximo capítulo.");
+        if(Layout.Dark)
+        {
+            Label(Complete?LEDGER("RESULT","RESULTADO"):LEDGER("WHAT’S AT STAKE","O QUE ESTÁ EM JOGO"),
+                X,V+28,18,Complete?Up:Gold,W);
+            Folio::TextBlock(*this,Detail,X,V+47,W,85,21,Ivory,0,false);
+            return;
+        }
         Label(Complete?LEDGER("RESULT","RESULTADO"):LEDGER("WHAT’S AT STAKE","O QUE ESTÁ EM JOGO"),
               X+20,V+25,18,Wine,W-40);
         Block(Detail,X+20,V+39,W-40,76,21,Pen);
@@ -633,7 +741,7 @@ struct FBook final : FPaint
                 LEDGER("Track quest","Pôr em foco"));
         const int32 Result=Action(State,Quest);
         const TCHAR* LabelText=Result==2?LEDGER("Read The Blue Knot","Ler O nó azul"):
-            Result==1?LEDGER("Close book","Fechar livro"):
+            Result==1?(Layout.Dark?LEDGER("Return to the street","Voltar à rua"):LEDGER("Close book","Fechar livro")):
             Result==5&&State.Step==1?LEDGER("Travel to the valley","Ir ao vale"):
             Result==5&&State.Step==2?LEDGER("Defend the nave","Defender a nave"):
             Result==5?LEDGER("Return to the crypt","Voltar à cripta"):

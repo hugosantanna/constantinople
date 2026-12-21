@@ -4,6 +4,7 @@
 #include "YardMenuPaint.h"
 #include "YardMenuArt.h"
 #include "YardMenu.h"
+#include "IronHUD.h"
 
 // The in-world display borrows the arsenal's bronze edges, enamel and
 // legible book hand. The life, mana and stamina tracks read left to right.
@@ -661,14 +662,19 @@ struct FPanel : FPaint
         Mid(PT?TEXT("P   English"):TEXT("P   Português"),MidX,Footer+340,16,Mist);
     }
 
+#include "IronArena.inl"
     void Paint()
     {
         if(Game.Page=="pause"||Game.Page=="result"){Curtain();Flush();return;}
         if(Game.Page!="arena")return;
-        TopLine();
-        Vitals();
-        Spells();
-        Potions();
+        if(Folio::Iron())IronArena();
+        else
+        {
+            TopLine();
+            Vitals();
+            Spells();
+            Potions();
+        }
         if(Game.Phase=="fight"){Tell();Focus();Hits();}
         else if(Game.ChapterCombat&&Game.Phase=="ready")ChapterReady();
         else if(!Game.ChapterCombat&&(Game.Phase=="ready"||Game.Phase=="finish"))RoundBanner();
@@ -683,6 +689,6 @@ void FYardHUD::Draw(AHUD& HUD,UCanvas& Canvas,const FYard& Game)
     const bool Folio=RegiaInterface::FolioActive();
     const bool Book=Folio&&(Game.Page=="pause"||Game.Page=="result");
     const float K=Book?FolioBout::FLayout(Canvas.SizeX,Canvas.SizeY).Unit:
-        FMath::Min(Canvas.SizeX/1410.f,Canvas.SizeY/855.f);
+        FMath::Min(Canvas.SizeX/(RegiaInterface::IronActive()?1160.f:1410.f),Canvas.SizeY/855.f);
     RegiaYardDisplay::FPanel(HUD,Canvas,Game,K).Paint();
 }

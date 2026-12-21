@@ -1,0 +1,95 @@
+    void IronArena()
+    {
+        UseGuideType();FineLines=true;
+        // The training bar has three spells and a group of three flasks.
+        // Daphne uses a smaller bar with a single heal and different keys.
+        const float Y=H-84,X=MidX;
+        Gradient(0,H-184,W,184,Fade(Ink,0),Fade(Ink,.82f));
+        Gradient(0,0,W,118,Fade(Ink,.71f),Fade(Ink,0));
+        const bool Bow=You.Weapon()=="bow"||You.Weapon()=="longbow";
+        const float Pause=You.Cooldowns.FindRef("flask");
+        const FName Keys[]={"red","blue","green"};
+        for(int32 I=0;I<6;++I)
+        {
+            const bool Bottle=I>=3;
+            const float U=X+(I-2.5f)*84+(Bottle?4.f:-4.f);
+            const FName Id=Bottle?Keys[I-3]:You.Spells.IsValidIndex(I)?You.Spells[I]:NAME_None;
+            const auto* S=Bottle?nullptr:Game.Spells.Find(Id);
+            const int32 Count=Bottle?You.Stock.FindRef(Id):0;
+            const float Time=Bottle?Pause:You.Cooldowns.FindRef(Id);
+            const bool Low=Bottle?!Count:!S||You.Mana<S->Cost;
+            const bool Cast=S&&You.Action.Spell==Id&&!You.Action.Fired;
+            Gradient(U-39,Y-33,78,68,Cast?Pigment(0x51382a):Fade(Slate,.9f),Fade(Ink,.94f));
+            Folio::Border(*this,U-39,Y-33,78,68,Cast?Gold:Edge,Cast?1.8f:1.f);
+            if(Bottle)FMark(*this,U,Y+3,42).Flask(Id);
+            else if(S)FMark(*this,U,Y+3,39).Spell(Id);
+            if(Low||Time>0)Disk(U,Y+3,24,Fade(Ink,.92f),Fade(Ink,.6f),18);
+            if(Time>0&&S)
+            {
+                Arc(U,Y+3,20,-90,270-360*Ratio(Time,S->Cooldown),Azure,2.1f);
+                Mid(Amount(Time),U,Y+3,20,Light,32);
+            }
+            if(Low)Line(U-13,Y+15,U+13,Y-8,Down,1.7f);
+            if(Game.UsingPad&&I<=3)DPad(*this,I,U-25,Y-18,Gold,21);
+            else Mid(Game.UsingPad?FString(I==4?TEXT("X"):TEXT("B")):FString::FromInt(I+1),
+                U-26,Y-19,17.5f,Gold,21);
+            if(Bottle||S)
+            {
+                const auto Mark=Bottle?FString::FromInt(Count):Amount(S->Cost);
+                End(Mark,U+34,Y-19,16.5f,Low?Down:Bottle?Ivory:Azure,22);
+            }
+        }
+        IronHUD::Stamina(*this,X-253,Y-45,506,You.Stamina,You.Stats.Stamina);
+        if(Pause>0)
+        {
+            Rect(X+7,Y-71,246,24,Fade(Ink,.97f));
+            Mid(T(TEXT("Flasks in "),TEXT("Poções em "))+Amount(Pause)+TEXT(" s"),X+130,Y-60,16,Gold,230);
+        }
+        IronHUD::Basin(*this,X-323,Y-4,108,You.HP,You.Stats.HP,false,PT?TEXT("Vida"):TEXT("Health"),RecentLoss(0));
+        IronHUD::Basin(*this,X+323,Y-4,108,You.Mana,You.Stats.Mana,true,TEXT("Mana"));
+        const FString Defence=Game.UsingPad?T(TEXT("    RB Heavy    LT Guard    LB Bash    A Dodge"),TEXT("    RB Forte    LT Guarda    LB Empurrar    A Esquiva")):
+            T(TEXT("    C Heavy    X Guard    E Bash    Space Dodge"),TEXT("    C Forte    X Guarda    E Empurrar    Espaço Esquiva"));
+        const FString Tap=Game.UsingPad?FString(TEXT("RT ")):FString(TEXT("Z "));
+        const auto Attack=Tap+(Bow?T(TEXT("Hold to draw"),TEXT("Segure para puxar")):T(TEXT("Strike"),TEXT("Golpe")));
+        Halo(Attack+Defence,X,H-27,16.5f,Ivory,530);
+        const float Wing=FMath::Min(X-423,285.f);
+        Label(Weapon(You),24,H-74,20,Ivory,Wing);
+        Label(RangeText(),24,H-45,17,Mist,Wing*.39f);
+        End(T(TEXT("Stamina "),TEXT("Vigor "))+Amount(You.Stamina),24+Wing,H-45,17,Up,Wing*.60f);
+        End(Game.UsingPad?T(TEXT("Menu   Pause"),TEXT("Menu   Pausa")):
+            T(TEXT("Esc   Pause"),TEXT("Esc   Pausa")),W-24,H-45,17,Ivory,Wing);
+        if(!Game.ChapterCombat)End(Game.UsingPad?T(TEXT("View   Gear"),TEXT("View   Itens")):
+            T(TEXT("I   Gear    K   Talents"),TEXT("I   Itens    K   Talentos")),W-24,H-74,17,Mist,Wing);
+        Effects(You,20,H-222,false);
+
+        const auto Kind=Game.Crossing()?T(TEXT("Crossing"),TEXT("Travessia")):Game.Hunting()?T(TEXT("Hunt"),TEXT("Caçada")):
+            Game.Profile.Mode=="dummy"?T(TEXT("Target"),TEXT("Alvo")):Game.Profile.Mode=="drill"?T(TEXT("Drill"),TEXT("Exercício")):
+            T(TEXT("Duel"),TEXT("Duelo"));
+        const float Rail=FMath::Min(X-263,325.f);
+        Label(Title(),24,30,22,Ivory,Rail);
+        if(!Game.ChapterCombat)
+        {
+            const auto Match=FString::Printf(TEXT("   ·   %d / %d     %d – %d"),Game.Round,FMath::Max(1,Game.ContestLength()),Game.Score[0],Game.Score[1]);
+            Label(Kind+Match,24,58,18,Gold,Rail);
+        }
+        if(Game.Profile.Mode=="drill")Label(T(TEXT("Parry or dodge   "),TEXT("Apare ou esquive   "))+
+            FString::Printf(TEXT("%d / 5"),Game.Passes),24,86,17,Light,Rail);
+        End(Game.Sound?T(TEXT("M   Sound on"),TEXT("M   Som ligado")):
+            T(TEXT("M   Sound off"),TEXT("M   Som desligado")),W-24,29,16.5f,Mist,Rail);
+        End(Game.UsingPad?T(TEXT("R3   Swap shoulder"),TEXT("R3   Trocar lado")):
+            T(TEXT("P   PT     Q   Camera"),TEXT("P   EN     Q   Câmera")),W-24,55,16.5f,Mist,Rail);
+        if(!Game.ChapterCombat)
+            End(Game.UsingPad?T(TEXT("L3   Exit"),TEXT("L3   Sair")):
+                T(TEXT("T   Light     B   Exit"),TEXT("T   Luz     B   Sair")),W-24,81,16,Mist,Rail);
+        Halo(Trainer(),X,29,24,Ivory,352);
+        Gauge(X-209,49,418,10,Pigment(0xca3727),Ratio(Foe.HP,Foe.Stats.HP),RecentLoss(1));
+        Gauge(X-142,69,284,3,Leaf,Ratio(Foe.Stamina,Foe.Stats.Stamina));
+        Halo(Amount(Foe.HP),X+197,29,18,Ivory,41);
+        if(YardHunt::Guardian(Foe.Creature))
+        {
+            Diamond(X,54,8,Ink);
+            Diamond(X,54,6,Foe.Creature=="lion"?Ice:Gold);
+            if(Foe.AwakenedAt<0.f)Diamond(X,54,4,Ink);
+        }
+        Effects(Foe,MidX,96,true);
+    }

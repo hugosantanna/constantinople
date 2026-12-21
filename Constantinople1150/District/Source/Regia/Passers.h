@@ -147,6 +147,7 @@ class APassers : public AActor
 {
     GENERATED_BODY()
     friend struct FYardArms;
+    friend struct FYardModelStage;
     friend struct FArrivalScribe;
     friend class UBoukoleonFleet;
     friend struct FRide;

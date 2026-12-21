@@ -131,7 +131,7 @@ namespace RegiaCollection
         // A softly lit falloff behind the object. The last bands extend
         // beyond an ultrawide viewport, even at the smallest zoom.
         YardForge::FBench B;
-        const uint32 Dye=RegiaInterface::FolioActive()?0x525d8b:0x4b707c;
+        const uint32 Dye=RegiaInterface::IronActive()?0x646564:RegiaInterface::FolioActive()?0x525d8b:0x4b707c;
         auto Span=[](double T){return T*(255.+1800.*FMath::Pow(T*T,4.));};
         B.Grid(YardForge::EFinish::Cloth,49,65,false,[&](int32 I,int32 J)->YardForge::FPoint
         {

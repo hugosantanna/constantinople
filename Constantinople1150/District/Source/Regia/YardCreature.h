@@ -83,6 +83,7 @@ struct FYardCreature
     const FCritterPose& Outgoing()const{return Transition.From;}
     FUndeadMotion Motion;
 private:
+    friend struct FYardModelStage;
     FCritterTransition Transition;
     TMap<FName,TWeakObjectPtr<UProceduralMeshComponent>> Pieces;
     TWeakObjectPtr<APassers> Owner;

@@ -3,6 +3,21 @@
     void Lesson(const FYardItem& D,const FString& LineText,bool Talent)
     {
         const float X=R+.5f*Inside;
+        if(Folio::Iron())
+        {
+            Label(LineText,R,140,18,Folio::Foil,Inside);
+            const float S=FMath::Min(105.f,Inside*.30f);
+            const float Centre=R+S*.5f;
+            Disk(Centre,222,S*.54f,Slate,Fade(Ink,.65f),30);
+            Arc(Centre,222,S*.5f,0,360,Edge,1.f,36);
+            if(Talent)FMark(*this,Centre,222,S*.85f).Talent(D.Id);
+            else FMark(*this,Centre,222,S*.91f).Spell(D.Id);
+            Folio::TextBlock(*this,D.Name(Portuguese),R+S+21,167,Inside-S-21,110,33,Ivory);
+            Rule(R,292,Inside,Folio::Ruling);
+            Folio::TextBlock(*this,D.Description(Portuguese),R,306,Inside,92,21,Mist);
+            Rule(R,416,Inside,Folio::Ruling);
+            return;
+        }
         Mid(LineText,X,139,19,Folio::Rubric,Inside-6);
         const float Y=222;
         Folio::Band(*this,R,Y,Inside,Folio::Ruling,.91f);

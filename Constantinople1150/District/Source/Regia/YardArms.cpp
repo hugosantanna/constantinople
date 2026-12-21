@@ -351,7 +351,7 @@ void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fig
     }
 }
 
-void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt,const FVector& StrikeSeat,TOptional<FQuat> StrikeGuard)
+void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt,const FVector& StrikeSeat,TOptional<FQuat> StrikeGuard,int32 OnlySide)
 {
     if(!Game.Active()){Release();return;}
     if(Home.Get()!=&Cast)
@@ -385,14 +385,15 @@ void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt,const FVector& 
     {
         auto& Figure=Figures[Side];
         const auto& Fighter=Game.Fighters[Side];
-        const bool Hide=Game.ChapterInsert||(Side==1&&(Game.Vault||Game.Fighters[0].Menu||Game.Page=="chapter"));
+        const bool Excluded=OnlySide!=INDEX_NONE&&OnlySide!=Side;
+        const bool Hide=Excluded||Game.ChapterInsert||(Side==1&&(Game.Vault||Game.Fighters[0].Menu||Game.Page=="chapter"));
         const bool Monster=(Side==0&&Preview)||(Side==1&&Live);
         if(Hide||Monster)
         {
             if(auto* Body=Figure.Body.Get())Body->SetVisibility(false);
             if(auto* Key=Figure.Fill.Get())Key->SetVisibility(false);
             for(auto& Pair:Figure.Pieces)if(auto* Mesh=Pair.Value.Mesh.Get())Mesh->SetVisibility(false);
-            if(Monster)
+            if(Monster&&!Excluded)
             {
                 if(!Creature)Creature=MakeShared<FYardCreature>();
                 Creature->Update(Cast,Preview?Game.Profile.Quarry:Fighter.Creature,Fighter,

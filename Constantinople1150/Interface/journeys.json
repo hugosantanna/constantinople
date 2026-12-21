@@ -1017,5 +1017,52 @@
         "action": "Cycle L back to morning. Return to the crossing and climb both flights. Walk out until the surface map and grove name return."
       }
     ]
+  },
+  {
+    "id": "model-review",
+    "title": "From a fitted weapon to a boss attack",
+    "purpose": "Compare meshes, grips, motion and contact on an isolated 120 Hz clock.",
+    "steps": [
+      {
+        "screen": "models-hero",
+        "action": "Start the isolated review and pause the Warden’s cleave near its first contact."
+      },
+      {
+        "screen": "models-grip",
+        "action": "Switch to Heavy strike and press F. Step forward and back over the release."
+      },
+      {
+        "screen": "models-catalogue",
+        "action": "Select Breaker and the advance clip. Pause it, then use F8 to compare the longsword and mace."
+      },
+      {
+        "screen": "models-cast",
+        "action": "Back out to the original pose and press Tab. Select a different actor using the focus row."
+      },
+      {
+        "screen": "models-boss",
+        "action": "Select the Keeper’s Double toll. Move the playhead to the second marker."
+      },
+      {
+        "screen": "models-awake",
+        "action": "Choose Porphyry Lion II and check the lifted plates against the ordinary Lion."
+      },
+      {
+        "screen": "models-rise",
+        "action": "Choose a crypt dead skin and follow the transition from floor to standing."
+      },
+      {
+        "screen": "models-roll",
+        "action": "Return to Breaker with the longsword. Pick Vault roll and orbit to a side view."
+      },
+      {
+        "screen": "models-resident",
+        "action": "Choose a city actor and examine the available tracks. Record the displayed ID."
+      },
+      {
+        "screen": "models-quit",
+        "action": "Press Escape and cancel once. Open the prompt again to exit the isolated review."
+      }
+    ]
   }
 ]

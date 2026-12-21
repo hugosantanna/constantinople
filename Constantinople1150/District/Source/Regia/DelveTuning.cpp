@@ -2,6 +2,7 @@
 #include "DelveView.h"
 #include "YardMenuArt.h"
 #include "Folio.h"
+#include "IronSettings.inl"
 
 namespace RegiaDelveTuning
 {
@@ -30,36 +31,73 @@ static_assert(UE_ARRAY_COUNT(Options)==FDelveTuning::Count);
 
 struct FLayout
 {
+    using FBox=RegiaYardUI::IronSettings::FRect;
+    bool Dark,Restricted;
     float Size,W,H,L,T,Extra;
-    FLayout(int32 Width,int32 Height)
+    FLayout(int32 Width,int32 Height,bool Expedition)
     {
+        Dark=RegiaYardUI::Folio::Iron();
+        Restricted=Dark&&Expedition;
         Size=FMath::Min(Width/810.f,Height/760.f);
         W=Width/Size;H=Height/Size;
-        Extra=RegiaYardUI::Folio::On()&&W>=1070?FMath::Min(321.f,W-810):0.f;
-        L=(W-754+Extra)*.5f;T=(H-704)*.5f;
+        Extra=!Dark&&RegiaYardUI::Folio::On()&&W>=1070?FMath::Min(321.f,W-810):0.f;
+        L=Dark?FMath::Min(W*.04f,(W-754)*.5f):(W-754+Extra)*.5f;
+        T=(H-PanelHeight())*.5f;
     }
-    float Y(int32 I) const{return T+139+I*40.f;}
+    float PanelHeight()const{return Restricted?640.f:704.f;}
+    float Y(int32 I)const
+    {
+        if(Restricted)return T+211+(I-FDelveTuning::FirstDisplay)*43.f;
+        if(Dark&&I<FDelveTuning::FirstDisplay)return T+125+I*36.f;
+        return T+139+I*40.f;
+    }
+    FBox Row(int32 I)const
+    {
+        const float Height=Restricted?42.f:Dark&&I<FDelveTuning::FirstDisplay?34.f:40.f;
+        return {L+20,Y(I)-.5f*Height,714,Height};
+    }
+    FBox Arrow(int32 I,int32 D)const
+    {
+        const auto B=Row(I);
+        return {L+(D<0?350.f:680.f),B.Y+2,46,B.H-4};
+    }
+    FBox Footer(int32 Id)const
+    {
+        const float B=T+PanelHeight()-85;
+        return Id==FDelveTuning::Reset?FBox{L+23,B,322,53}:FBox{L+365,B,366,53};
+    }
     FDelveTuning::FCell At(float X,float V)const
     {
-        X=X/Size-L;V/=Size;
-        if(X<20||X>=734)return {};
-        for(int32 I=0;I<FDelveTuning::Count;++I)
+        X/=Size;V/=Size;
+        for(int32 I=Restricted?FDelveTuning::FirstDisplay:0;I<FDelveTuning::Count;++I)
         {
-            const float D=V-Y(I);
-            if(D< -20||D>=20)continue;
-            if(D>=-18&&D<18)
-            {
-                if(X>=350&&X<396)return {I,-1};
-                if(X>=680&&X<726)return {I,1};
-            }
+            if(!Row(I).Has(X,V))continue;
+            for(const int32 D:{-1,1})if(Arrow(I,D).Has(X,V))return {I,D};
             return {I,0};
         }
-        if(V<T+619||V>=T+672)return {};
-        if(X>=23&&X<345)return {FDelveTuning::Reset,0};
-        if(X>=365&&X<731)return {FDelveTuning::Done,0};
+        for(const int32 Id:{FDelveTuning::Reset,FDelveTuning::Done})if(Footer(Id).Has(X,V))return {Id,0};
         return {};
     }
 };
+
+static FString Reading(const FDelveTuning& State,const FKnob& Knob,bool Portuguese)
+{
+    const auto T=[&](const TCHAR* EN,const TCHAR* PT){return Portuguese?PT:EN;};
+    const int32 Value=State.*Knob.Field;
+    if(Knob.Field==&FDelveTuning::Compact)
+        return Value?T(TEXT("Compact"),TEXT("Compacta")):T(TEXT("Detailed"),TEXT("Detalhada"));
+    if(Knob.Field==&FDelveTuning::TrackAction)
+        return Value==3?T(TEXT("Right diagonal"),TEXT("Diagonal direita")):
+            Value==2?T(TEXT("Left diagonal"),TEXT("Diagonal esquerda")):
+            Value==1?T(TEXT("Adaptive"),TEXT("Adaptável")):T(TEXT("Player"),TEXT("Jogador"));
+    if(Knob.Field==&FDelveTuning::Trails)
+        return Value==2?T(TEXT("Full"),TEXT("Intensos")):Value==1?
+            T(TEXT("Soft"),TEXT("Suaves")):T(TEXT("Off"),TEXT("Desligados"));
+    if(Knob.Field==&FDelveTuning::Digits)
+        return Value==2?T(TEXT("All"),TEXT("Todos")):Value==1?
+            T(TEXT("Critical and incoming"),TEXT("Críticos e dano sofrido")):T(TEXT("Off"),TEXT("Desligados"));
+    return FString::Printf(TEXT("%d%%"),Value);
+}
 }
 
 void FDelveTuning::Change(int32 Row,int32 Direction,int32 Selected,bool Restore)
@@ -83,7 +121,7 @@ void FDelveTuning::Change(int32 Row,int32 Direction,int32 Selected,bool Restore)
 
 FDelveTuning::FCell FDelveTuning::Pick(int32 Width,int32 Height,float X,float Y)
 {
-    Hover=Width>0&&Height>0?RegiaDelveTuning::FLayout(Width,Height).At(X,Y):FCell{};
+    Hover=Width>0&&Height>0?RegiaDelveTuning::FLayout(Width,Height,Expedition).At(X,Y):FCell{};
     if(Expedition&&Hover.Row<FirstDisplay)Hover={};
     return Hover;
 }
@@ -92,7 +130,7 @@ void FDelveTuning::Draw(AHUD& Hud,UCanvas& Canvas,const FDelveView& V)const
 {
     using namespace RegiaYardUI;
     if(Canvas.SizeX<=0||Canvas.SizeY<=0||!GEngine||!GEngine->GetMediumFont()||!GWhiteTexture)return;
-    const RegiaDelveTuning::FLayout L(Canvas.SizeX,Canvas.SizeY);
+    const RegiaDelveTuning::FLayout L(Canvas.SizeX,Canvas.SizeY,Expedition);
     const float X=L.L,Y=L.T;
     FPaint P(Hud,Canvas,L.Size,0,0);
     P.UseGuideType();P.FineLines=true;
@@ -100,7 +138,7 @@ void FDelveTuning::Draw(AHUD& Hud,UCanvas& Canvas,const FDelveView& V)const
     const bool Book=Folio::On();
     if(Book)
     {
-        Folio::Shade(P,.61f);
+        Folio::Shade(P,L.Dark?.16f:.61f);
         const int32 Row=FMath::Clamp(Focus,Expedition?FirstDisplay:0,Count-1);
         const auto& Selected=RegiaDelveTuning::Options[Row];
         const int32 Current=this->*Selected.Field;
@@ -121,6 +159,80 @@ void FDelveTuning::Draw(AHUD& Hud,UCanvas& Canvas,const FDelveView& V)const
         static_assert(UE_ARRAY_COUNT(Notes)==Count);
         const TCHAR* Device=V.Pad?T(TEXT("D-pad to select and adjust"),TEXT("Selecione e ajuste com o direcional")):
             T(TEXT("Arrows or mouse wheel to adjust"),TEXT("Ajuste com as setas ou a roda do mouse"));
+        if(L.Dark)
+        {
+            // Compare the camera and silhouettes against the frozen encounter.
+            // In an expedition the five training rules share one lock notice.
+            const FDelveTuning Defaults;
+            const int32 First=Expedition?FirstDisplay:0;
+            const float Height=L.PanelHeight();
+            Folio::Book(P,X,Y,754,Height);
+            P.Label(Expedition?T(TEXT("Combat display"),TEXT("Visão de combate")):
+                T(TEXT("Combat tuning"),TEXT("Ajustes de combate")),X+26,Y+32,35,Ivory,384);
+            P.End(T(TEXT("Paused   ·   This visit only"),TEXT("Pausa   ·   Só nesta visita")),X+727,Y+32,20,Gold,300);
+            if(Expedition)
+            {
+                P.Rect(X+20,Y+67,714,82,Fade(Slate,.86f));
+                P.Label(T(TEXT("Practice only"),TEXT("Só no treino")),X+33,Y+89,20,Gold,683);
+                Folio::TextBlock(P,T(TEXT("Attack speed, damage dealt and taken, enemy warnings and aim assist stay fixed."),
+                    TEXT("Velocidade de ataque, dano causado e sofrido, avisos e auxílio de mira ficam fixos.")),
+                    X+33,Y+100,685,44,19,Mist);
+            }
+            const auto Heading=[&](float At,bool Rules)
+            {
+                const bool Focused=Rules==(Row<FirstDisplay);
+                P.Label(Rules?T(TEXT("PRACTICE RULES"),TEXT("REGRAS DE TREINO")):
+                    T(TEXT("DISPLAY & FEEDBACK"),TEXT("VISÃO E IMPACTO")),
+                    X+26,At,18,Focused?Gold:Smoke,301);
+                if(Focused)
+                    P.End(FString(T(TEXT("Default   "),TEXT("Padrão   ")))+
+                        RegiaDelveTuning::Reading(Defaults,Selected,V.PT),X+727,At,19,Mist,388);
+            };
+            if(!Expedition)Heading(Y+94,true);
+            Heading(Y+(Expedition?171:302),false);
+            Folio::TextBlock(P,Notes[Row],X+26,Y+(Expedition?497.f:52.f),702,
+                Expedition?47.f:29.f,19.5f,Ivory);
+            for(int32 I=First;I<Count;++I)
+            {
+                const auto& Knob=RegiaDelveTuning::Options[I];
+                const auto B=L.Row(I);
+                const bool Active=I==Row;
+                const int32 Value=this->*Knob.Field;
+                Folio::Row(P,B.X,B.Y,B.W,B.H,Active,!V.Pad&&Hover.Row==I&&!Hover.Side);
+                if(Active)P.Diamond(B.X+14,B.CY(),3.5f,Light,1.35f);
+                P.Label(T(Knob.EN,Knob.PT),B.X+29,B.CY(),21,Active?Light:Mist,286);
+                const auto A=L.Arrow(I,-1),Z=L.Arrow(I,1);
+                for(const int32 D:{-1,1})
+                    IronSettings::Step(P,D<0?A:Z,D,Active,!V.Pad&&Hover.Row==I&&Hover.Side==D,
+                        D<0?Value>Knob.Min:Value<Knob.Max);
+                const FString Text=RegiaDelveTuning::Reading(*this,Knob,V.PT);
+                const int32 Segments=(Knob.Max-Knob.Min)/Knob.Step;
+                if(Segments<=3)P.Mid(Text,(A.CX()+Z.CX())*.5f,B.CY(),20,Active?Light:Ivory,Z.X-A.X-A.W-12);
+                else
+                {
+                    // These steps show progression. Arrows, wheel or d-pad
+                    // change a value one step at a time.
+                    const float Pitch=(Z.X-A.X-A.W-111.f)/Segments;
+                    for(int32 J=0;J<Segments;++J)
+                        P.Rect(A.X+A.W+16+J*Pitch,B.CY()-3,Pitch-2,6,
+                            Value>Knob.Min+J*Knob.Step?(Active?Gold:Mist):Edge);
+                    P.End(Text,Z.X-16,B.CY(),21,Active?Light:Ivory,72);
+                }
+            }
+            for(const int32 Id:{Reset,Done})
+            {
+                const auto B=L.Footer(Id);
+                const bool Resume=Id==Done;
+                const FTint Dye=Folio::Button(P,B.X,B.Y,B.W,B.H,!V.Pad&&Hover.Row==Id,true,Resume);
+                const auto Key=Resume?(V.Pad?TEXT("B"):TEXT("F2")):(V.Pad?TEXT("X"):TEXT("R"));
+                const auto Action=Resume?T(TEXT("Resume"),TEXT("Continuar")):
+                    T(TEXT("Reset this visit"),TEXT("Redefinir nesta visita"));
+                P.Mid(FString(Key)+TEXT("    ")+Action,B.CX(),B.CY(),22,Dye,B.W-19);
+            }
+            P.Mid(Device,X+377,Y+Height-16,18,Mist,686);
+            P.Flush();
+            return;
+        }
         const TCHAR* Scope=Expedition?T(TEXT("Expedition   ·   Visit only"),TEXT("Expedição   ·   Só nesta visita")):
             T(TEXT("Practice   ·   Visit only"),TEXT("Treino   ·   Só nesta visita"));
         Folio::Book(P,X-L.Extra,Y,754+L.Extra,704);
@@ -203,26 +315,11 @@ void FDelveTuning::Draw(AHUD& Hud,UCanvas& Canvas,const FDelveView& V)const
             P.Line(Mid-8,At,Mid+8,At,Tint,2);
             if(D>0)P.Line(Mid,At-8,Mid,At+8,Tint,2);
         }
-        if(Knob.Field==&FDelveTuning::Compact)
-            P.Mid(Value?T(TEXT("Compact"),TEXT("Compacta")):T(TEXT("Detailed"),TEXT("Detalhada")),X+538,At,20,Ivory,252);
-        else if(Knob.Field==&FDelveTuning::TrackAction)
+        if(Knob.Field==&FDelveTuning::Compact||Knob.Field==&FDelveTuning::TrackAction||
+           Knob.Field==&FDelveTuning::Trails||Knob.Field==&FDelveTuning::Digits)
         {
-            const auto* Label=Value==3?T(TEXT("Right diagonal"),TEXT("Diagonal direita")):
-                Value==2?T(TEXT("Left diagonal"),TEXT("Diagonal esquerda")):
-                Value==1?T(TEXT("Adaptive"),TEXT("Adaptável")):T(TEXT("Player"),TEXT("Jogador"));
-            P.Mid(Label,X+538,At,20,Ivory,252);
-        }
-        else if(Knob.Field==&FDelveTuning::Trails)
-        {
-            const auto* Label=Value==2?T(TEXT("Full"),TEXT("Intensos")):Value==1?
-                T(TEXT("Soft"),TEXT("Suaves")):T(TEXT("Off"),TEXT("Desligados"));
-            P.Mid(Label,X+538,At,22,Active?Light:Ivory,252);
-        }
-        else if(Knob.Field==&FDelveTuning::Digits)
-        {
-            const auto* Label=Value==2?T(TEXT("All"),TEXT("Todos")):Value==1?
-                T(TEXT("Critical and incoming"),TEXT("Críticos e dano sofrido")):T(TEXT("Off"),TEXT("Desligados"));
-            P.Mid(Label,X+538,At,20,Ivory,252);
+            const bool Trail=Knob.Field==&FDelveTuning::Trails;
+            P.Mid(RegiaDelveTuning::Reading(*this,Knob,V.PT),X+538,At,Trail?22.f:20.f,Trail&&Active?Light:Ivory,252);
         }
         else
         {

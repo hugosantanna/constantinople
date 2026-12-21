@@ -127,7 +127,7 @@ struct FPage : FPaint
         const float End=Board.Tall?Board.Nav-154.f:Centre-Span*.12f;
         const float R=Board.Heading();
         // Tool marks sit outside the fitted object, even on the narrow layout.
-        for(float Side:{-1.f,1.f})for(float EndY:{-1.f,1.f})
+        if(!Folio::Iron())for(float Side:{-1.f,1.f})for(float EndY:{-1.f,1.f})
         {
             const float U=Side<0?LeftEdge:RightEdge,V=EndY<0?R+27:H-Board.Footer()-27;
             const float K=-Side,J=-EndY;
@@ -141,15 +141,16 @@ struct FPage : FPaint
         Gradient(0,0,W,R,Folio::Indigo,Fade(Folio::Indigo,.89f));
         Folio::Band(*this,LeftEdge,R-3,Span,Folio::Foil,.83f);
         const float Y=Board.Tall?41.f:49.f;
-        if(!Folio::Roundel(*this,Id,LeftEdge+38,Y,72))
+        if(!Folio::Iron()&&!Folio::Roundel(*this,Id,LeftEdge+38,Y,72))
         {
             FMark Mark(*this,LeftEdge+38,Y,59);
             if(Piece)Mark.Item(Id,Piece->Slot,Piece->Type);
             else if(Flask())Mark.Flask(Id);
             else Mark.Bow(Bolt()?"crossbow":"bow");
         }
-        const float X=LeftEdge+90;
-        Label(FString(T(TEXT("ARMOURY"),TEXT("ARSENAL")))+TEXT("     /     ")+Slot().ToUpper(),
+        const float X=LeftEdge+(Folio::Iron()?0.f:90.f);
+        const FString KeyText=Folio::Iron()?TEXT("    /    ")+Id.ToString().ToLower():FString();
+        Label(FString(T(TEXT("ARMOURY"),TEXT("ARSENAL")))+TEXT("     /     ")+Slot().ToUpper()+KeyText,
               X,Y-20,17.5f,Gold,End-X-8);
         Label(Title(),X,Y+14,38,Ivory,End-X-8);
         for(int32 Key:{FolioTurntable::Previous,FolioTurntable::Next})
@@ -172,7 +173,8 @@ struct FPage : FPaint
         const float Stop=Start+Wide*(Cursor+.5f)/FMath::Max(1,Count);
         Rule(Start,Y,Wide,Edge);
         Rule(Start,Y,Stop-Start,Gold);
-        Diamond(Stop,Y,4.5f,Folio::Foil);
+        if(Folio::Iron())Rect(Stop-2,Y-3,4,6,Folio::Wax);
+        else Diamond(Stop,Y,4.5f,Folio::Foil);
     }
 
     void IlluminatedControls()
@@ -202,7 +204,7 @@ struct FPage : FPaint
         {
             const int32 Key=I+FolioTurntable::Detail;
             const auto B=Board.Region(Key);
-            const auto C=Folio::Button(*this,B.X,B.Y,B.W,B.H,Hot(Key),true,Key==FolioTurntable::Back);
+            const auto C=Folio::Button(*this,B.X,B.Y,B.W,B.H,Hot(Key),true,!Folio::Iron()&&Key==FolioTurntable::Back);
             const auto& K=Commands[I];
             const FString Prompt=FString(K.Key)+TEXT("    ")+K.Action;
             if(Measure(Prompt,19)<=B.W-19)Mid(Prompt,B.CX(),B.CY(),19,C,B.W-14);

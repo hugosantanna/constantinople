@@ -53,19 +53,28 @@ struct FLoadoutProbe
                 Key(At+4,EKeys::Left);
         };
 
+        const bool Grid=RegiaInterface::IronActive();
         Key(8,EKeys::B);Key(16,EKeys::One);
-        Merchant(26);Key(48,EKeys::Down);Key(66,EKeys::E);
-        Taps(88,EKeys::Right,4);Key(100,EKeys::Enter);Key(124,EKeys::Escape);
+        Merchant(26);Key(48,Grid?EKeys::Right:EKeys::Down);Key(66,EKeys::E);
+        if(Grid){Key(88,EKeys::V);Taps(91,EKeys::Right,3);}
+        else Taps(88,EKeys::Right,4);
+        Key(100,EKeys::Enter);Key(124,EKeys::Escape);
         Key(135,EKeys::One);Merchant(139);
         Key(172,EKeys::Left);Key(175,EKeys::Right);Key(178,EKeys::Enter);
 
         Key(196,EKeys::One);Key(200,EKeys::Left);Taps(203,EKeys::Right,3);
-        Key(212,EKeys::Enter);Taps(216,EKeys::Down,12);
-        Key(268,EKeys::One);Key(272,EKeys::Right);Taps(275,EKeys::Up,2);
+        Key(212,EKeys::Enter);
+        if(Grid){Taps(216,EKeys::Down,3);Key(231,EKeys::End);}
+        else Taps(216,EKeys::Down,12);
+        Key(268,EKeys::One);Key(272,Grid?EKeys::V:EKeys::Right);Taps(275,EKeys::Up,2);
         Key(281,EKeys::Enter);Key(286,EKeys::E);Key(304,EKeys::E);
-        Key(308,EKeys::One);Taps(312,EKeys::Down,6);Key(331,EKeys::R);
+        Key(308,EKeys::One);
+        if(Grid){Key(312,EKeys::Down);Taps(315,EKeys::Right,2);}
+        else Taps(312,EKeys::Down,6);
+        Key(331,EKeys::R);
         Key(335,EKeys::D,6);Key(364,EKeys::Escape);Key(368,EKeys::A,6);
-        Key(377,EKeys::Up);Key(381,EKeys::E);Taps(385,EKeys::Right,2);
+        Key(377,Grid?EKeys::Left:EKeys::Up);Key(381,EKeys::E);
+        Key(385,Grid?EKeys::V:EKeys::Right);Key(388,EKeys::Right);
         Key(392,EKeys::Enter);Key(410,EKeys::E);
         Key(416,EKeys::Four);Key(424,EKeys::E);
 
@@ -164,8 +173,8 @@ struct FLoadoutProbe
             !P.Owned.Contains("ridge"),TEXT("unaffordable ridge helm"));
         Check(192,M->Tab=="gear"&&M->Market&&M->Filter=="weapon"&&M->Entries.IsEmpty()&&
             M->Selected.IsNone()&&M->Focus.Index==1&&M->Focus.Op=="filter"&&Bought,TEXT("empty arms market"));
-        Check(264,Chosen("gear","boots")&&!M->Market&&M->Filter=="armor"&&M->First>0&&
-            M->First+M->PageRows==M->Entries.Num()&&M->Entries.Contains("lamellar"),TEXT("last owned armour page"));
+        Check(264,Chosen("gear","boots")&&!M->Market&&M->Filter=="armor"&&
+            M->First==M->LastStart()&&M->Entries.Last()=="boots"&&M->Entries.Contains("lamellar"),TEXT("last owned armour page"));
         Check(300,Chosen("gear","helm")&&M->Socket=="head"&&M->Restored&&P.Gear.FindRef("head").IsNone()&&
             Model.Gear.FindRef("head").IsNone()&&P.Owned.Contains("helm"),TEXT("iron cap off on both model and profile"));
         Check(360,Chosen("gear","bow")&&M->FocusedPiece()&&Model.Weapon()=="bow"&&Model.Shield().IsNone()&&

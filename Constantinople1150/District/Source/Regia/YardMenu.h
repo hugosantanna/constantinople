@@ -52,7 +52,11 @@ private:
         bool Contains(float U,float V)const{return U>=X&&V>=Y&&U<X+W&&V<Y+H;}
     };
     FName Tab,Selected,Filter,Socket;
+    static constexpr int32 Columns=4,Rows=4;
     int32 First=0,PageRows=7,SpellSlot=0;
+    bool Grid()const;
+    int32 LastStart()const;
+    bool MatchSocket(const FYard& Game);
     bool Market=false,Keyboard=false,Controller=false,Dragging=false,Restored=false;
     float PointerX=-1,PointerY=-1,Scale=1,OffsetX=0,OffsetY=0;
     float MouseX=-1,MouseY=-1,Repeat=0,ConfirmTime=0;

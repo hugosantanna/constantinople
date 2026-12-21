@@ -1,6 +1,8 @@
 #include "StreetTalkDraw.h"
 #include "YardMenuArt.h"
 #include "Folio.h"
+#include "IronSpeech.inl"
+#include "ChapterStory.h"
 
 namespace RegiaStreetTalk
 {
@@ -63,22 +65,25 @@ struct FLayout
     }
 
     FLayout(const FStreetTalkView& View,int32 Width,int32 Height):
-        Stacked(Width<Height*1.17f),Count(FMath::Min(View.Choices.Num(),4)),
-        K(FMath::Min(Width/(Stacked?650.f:1030.f),Height/(Stacked?1040.f:760.f))),
-        W(FMath::Min(Width/K-(Stacked?38.f:60.f),Stacked?900.f:1190.f)),
-        Left((Width-K*W)*.5f),ReplyX(Stacked?21.f:W*.472f+17),
+        Stacked(Width<Height*(Folio::Iron()?1.24f:1.17f)),Count(FMath::Min(View.Choices.Num(),4)),
+        K(Folio::Iron()?FMath::Min(Width/(Stacked?698.f:1110.f),Height/(Stacked?1100.f:866.f)):
+            FMath::Min(Width/(Stacked?650.f:1030.f),Height/(Stacked?1040.f:760.f))),
+        W(Folio::Iron()?FMath::Min(Width/K-(Stacked?44.f:80.f),Stacked?840.f:1090.f):
+            FMath::Min(Width/K-(Stacked?38.f:60.f),Stacked?900.f:1190.f)),
+        Left((Width-K*W)*.5f),ReplyX(Stacked?21.f:W*(Folio::Iron()?.435f:.472f)+17),
         ReplyW(W-ReplyX-21),SpeechW((Stacked?W:ReplyX-14)-58),
         SpeechRows(Rows(View.Line,SpeechSize,SpeechW*.94f,6,K))
     {
+        const bool Iron=Folio::Iron();
         float ListH=0;
         for(int32 I=0;I<Count;++I)
         {
             const int32 N=Rows(View.Choices[I],ReplySize,ReplyW-ReplyInset,2,K);
-            const float Size=N==1?45.f:62.f;
+            const float Size=N==1?(Iron?43.f:45.f):62.f;
             Replies[I]={ReplyX,ListH,ReplyW,Size,N};
-            ListH+=Size+(I+1<Count?Gap:0);
+            ListH+=Size+(I+1<Count?(Iron?3.f:Gap):0);
         }
-        const float SpeechH=55+SpeechRows*27.f;
+        const float SpeechH=(Iron?46.f:55.f)+SpeechRows*27.f;
         const float Inner=Stacked?SpeechH+ListH+17:FMath::Max(SpeechH,ListH);
         SpeechY=18+(Stacked?0:(Inner-SpeechH)*.5f);
         const float Start=18+(Stacked?SpeechH+17:(Inner-ListH)*.5f);
@@ -146,6 +151,14 @@ struct FConversation final : FPaint
     void Frame()
     {
         const float W=L.W,H=L.H;
+        if(Folio::Iron())
+        {
+            IronSpeech::Dialogue(*this,0,0,W,H);
+            if(!L.Stacked)
+                Gradient(L.ReplyX-16,18,1,H-Footer-18,Fade(Mist,.16f),Fade(Mist,.04f));
+            Rect(21,H-Footer+9,W-42,1,Fade(Mist,.17f));
+            return;
+        }
         if(Folio::On())
         {
             Folio::Book(*this,0,0,W,H);
@@ -177,6 +190,14 @@ struct FConversation final : FPaint
     void Identity()
     {
         const float X=29,Y=L.SpeechY+18;
+        if(Folio::Iron())
+        {
+            const bool QuestLine=L.Stacked&&View.Quest;
+            IronSpeech::Voice(*this,View.Speaker,View.Role,X,Y,L.SpeechW-(QuestLine?146.f:0.f));
+            if(QuestLine)End(ChapterStory::Title(0,View.PT),X+L.SpeechW,Y+3,20,Azure,137);
+            Passage(View.Line,X,L.SpeechY+46+L.SpeechRows*13.5f,L.SpeechW,L.SpeechRows,SpeechSize,Ivory);
+            return;
+        }
         if(Folio::On())
         {
             if(View.Quest)
@@ -231,6 +252,16 @@ struct FConversation final : FPaint
     {
         const FReply& B=L.Replies[I];
         const bool Hot=I==FMath::Clamp(View.Focus,0,L.Count-1);
+        if(Folio::Iron())
+        {
+            const float X=B.X+23,Y=B.Y+.5f*B.H;
+            Folio::Row(*this,B.X,B.Y,B.W,B.H,Hot,false);
+            if(Hot)IronSpeech::Next(*this,B.X+B.W-16,Y,Light);
+            if(View.Pad&&!Hot)Rect(X-4,Y,8,1.5f,Smoke);
+            else Mid(View.Pad?FString(TEXT("A")):FString::FromInt(I+1),X,Y,20,Hot?Light:Gold,24);
+            Passage(View.Choices[I],B.X+44,Y,B.W-ReplyInset,B.Lines,ReplySize,Hot?Light:Ivory);
+            return;
+        }
         if(Folio::On())
         {
             const float X=B.X+28,Y=B.Y+.5f*B.H;
@@ -272,11 +303,12 @@ struct FConversation final : FPaint
     {
         const bool PT=View.PT,Pad=View.Pad;
         const float Y=L.H-21;
-        const float Space=FMath::Min(177.f,(L.W-38)/4);
+        const bool Iron=Folio::Iron();
+        const float Space=FMath::Min(Iron?162.f:177.f,(L.W-38)/4);
         auto Hint=[&](int32 I,const TCHAR* Key,const TCHAR* Text,bool Direction=false)
         {
             const float Start=L.W-20-(4-I)*Space;
-            const float Cap=Direction&&Pad?54.f:FMath::Max(28.f,Measure(Key,18)+15);
+            const float Cap=Direction&&Pad?54.f:FMath::Max(28.f,Measure(Key,18)+(Iron?6.f:15.f));
             const float Words=FMath::Min(Measure(Text,19),Space-Cap-15);
             const float X=Start+(Space-Cap-Words-8)*.5f;
             if(Direction&&Pad)
@@ -286,12 +318,14 @@ struct FConversation final : FPaint
             }
             else
             {
-                Plate(X,Y-12,Cap,24,Brass,Night,4);
+                if(!Iron)Plate(X,Y-12,Cap,24,Brass,Night,4);
                 Mid(Key,X+.5f*Cap,Y,18,Gold,Cap-6);
             }
             Label(Text,X+Cap+8,Y,19,Mist,Words);
         };
-        if(!L.Stacked&&View.Quest)
+        if(Iron&&View.Quest&&!L.Stacked)
+            Label(ChapterStory::Title(0,PT),29,Y,20,Azure,L.W-4*Space-67);
+        else if(!L.Stacked&&View.Quest)
             Label(PT?TEXT("MISSÃO"):TEXT("QUEST"),29,Y,18,Gold,L.W-4*Space-67);
         if(L.Count>1)Hint(0,PT?TEXT("Setas"):TEXT("Arrows"),PT?TEXT("Escolher"):TEXT("Choose"),true);
         if(L.Count>0)Hint(1,Pad?TEXT("A"):TEXT("Enter"),PT?TEXT("Responder"):TEXT("Reply"));

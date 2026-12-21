@@ -1,4 +1,5 @@
 #include "DistrictMode.h"
+#include "CityPrompt.h"
 #include "PalaceBoot.h"
 #include "HillInterior.h"
 #include "Yard.h"
@@ -198,7 +199,8 @@ void ADistrictMode::BeginPlay()
         if(bFilm)FilmNotes+=TEXT("UI style v1 ")+UIStyle+TEXT("\n");
     }
     bOpenYard=!bInspect&&(FParse::Param(FCommandLine::Get(),TEXT("BronzeYard"))||
-        (!bFilm&&FParse::Param(FCommandLine::Get(),TEXT("BellVault"))));
+        (!bFilm&&(FParse::Param(FCommandLine::Get(),TEXT("BellVault"))||
+            FParse::Param(FCommandLine::Get(),TEXT("RegiaModels")))));
     if(bFirstHill&&!bFilm&&!bOpenYard)
     {
         const TCHAR* Args=FCommandLine::Get();
@@ -322,7 +324,7 @@ void ADistrictMode::BeginPlay()
     }
     if(!bInspect)
     {
-        if(!bFilm||FilmShot!="TestWarnings")LoadPreferences();
+        if((!bFilm||FilmShot!="TestWarnings")&&!FParse::Param(FCommandLine::Get(),TEXT("RegiaModels")))LoadPreferences();
         if(FParse::Param(FCommandLine::Get(),TEXT("PT")))bPortuguese=true;
         if(FParse::Param(FCommandLine::Get(),TEXT("EN")))bPortuguese=false;
     }
@@ -584,6 +586,11 @@ void ADistrictMode::SleepAtHome(AVisitor& V)
 
 void ADistrictHUD::ActionHint(const FString& Text)
 {
+    if(RegiaInterface::IronActive())
+    {
+        RegiaStreetUI::Prompt(*this,*Canvas,{TEXT("E / A"),Text},{},{},FString(),63);
+        return;
+    }
     auto* Face=GEngine->GetMediumFont();
     if(!Face)return;
     float W=0.f,H=0.f;
@@ -762,7 +769,8 @@ void ADistrictMode::Tick(float Dt)
             PauseTake||FilmShot=="TestInterface"||FilmShot=="TestSteps"||FilmShot=="TestArchive");
         const bool PreviewChapter=!bFirstHill&&!bInspect&&!bFilm&&FParse::Param(FCommandLine::Get(),TEXT("ChapterOne"));
         if(StoryTake)bPortuguese=FParse::Param(FCommandLine::Get(),TEXT("YardPT"));
-        if(!bManganaHome&&!bHillTour&&!bInspect&&(!bFilm||StoryTake||FilmShot=="Landfall"||FilmShot=="TestArrival"||FilmShot=="TestReturning"||FilmShot=="TestVisit"||FilmShot=="TestGalata"||FilmShot=="TestHunt"||
+        if(!bManganaHome&&!bHillTour&&!bInspect&&!FParse::Param(FCommandLine::Get(),TEXT("RegiaModels"))&&
+           (!bFilm||StoryTake||FilmShot=="Landfall"||FilmShot=="TestArrival"||FilmShot=="TestReturning"||FilmShot=="TestVisit"||FilmShot=="TestGalata"||FilmShot=="TestHunt"||
            FilmShot=="Journal"||FilmShot=="TestKnot"||FilmShot=="Balance"||FilmShot=="Knot"))
         {
             Journal=MakeShared<FYardJournal>();

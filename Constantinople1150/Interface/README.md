@@ -6,6 +6,7 @@ Use this directory to design, implement and compare the interface of [Constantin
 | --- | --- |
 | Review the whole game | Open `index.html` in an extracted review ZIP. From the repository root use `.\Develop.cmd Interface` for the full city or `.\Develop.cmd Interface -Map first-hill` for First Hill. |
 | Follow one player interaction | Start in **Journeys**. Use [journeys.json](journeys.json) for the ordered steps and hand a named route to another contributor. |
+| Inspect a character in motion | Open [Model review](../Docs/ModelReview.md). Use **Tab** for the cast, **M** for motions and **F** for hand or head detail. Compare the `model-review` journey. |
 | Inspect a weapon or garment | Open **Equipment gallery**, choose a slot and select a model. Turn it with **[** and **]**. |
 | Propose different colours and rules | Choose a base in **Design system**, then open **Palette workshop**. Download the JSON to keep the proposal. |
 | See every panel, how it opens and what to test | Browse [Screens](Screens) by task. Use the stable screen ID in a review or a change request. |

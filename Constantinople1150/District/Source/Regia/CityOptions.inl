@@ -1,3 +1,5 @@
+#include "IronSettings.inl"
+
 // City settings in the Folio variant. Owned by Guide.cpp. The seven original
 // indices are the file format, not the reading order. Mouse speed and inversion
 // live in that same file and a city reset has always affected all nine.
@@ -15,37 +17,59 @@ struct FControl
 {
     int32 Id=INDEX_NONE,Step=0;
 };
-struct FBox
-{
-    float X,Y,W,H;
-    bool Inside(float U,float V)const{return U>=X&&V>=Y&&U<X+W&&V<Y+H;}
-};
+using FBox=IronSettings::FRect;
 struct FLayout
 {
     float K,L,T;
-    explicit FLayout(float W,float H):K(FMath::Min(W/856.f,H/1032.f)),
-        L(FMath::Min(W*.05f,(W-780*K)*.5f)),T((H-992*K)*.5f){}
-    static FBox Row(int32 I){return {32,150.f+55*I+(I/4)*50,716,53};}
-    static FBox Arrow(int32 I,int32 D){return {D<0?473.f:699.f,Row(I).Y+3,47,47};}
-    static FBox Title(int32 I){return {32,104.f+270*I,716,42};}
+    explicit FLayout(float W,float H):K(Folio::Iron()?FMath::Min(W/900.f,H/954.f):FMath::Min(W/856.f,H/1032.f)),
+        L(FMath::Min(W*(Folio::Iron()?.038f:.05f),(W-780*K)*.5f)),T((H-(Folio::Iron()?920:992)*K)*.5f){}
+    static FBox Row(int32 I)
+    {
+        if(Folio::Iron())return {32,181.f+49*I+(I/4)*14,716,46};
+        return {32,150.f+55*I+(I/4)*50,716,53};
+    }
+    static FBox Arrow(int32 I,int32 D)
+    {
+        if(Folio::Iron())return {D<0?470.f:702.f,Row(I).Y+2,42,42};
+        return {D<0?473.f:699.f,Row(I).Y+3,47,47};
+    }
+    static FBox Title(int32 I)
+    {
+        if(Folio::Iron())return {32.f+242*I,118,232,46};
+        return {32,104.f+270*I,716,42};
+    }
     static FBox Footer(int32 Id)
     {
+        if(Folio::Iron())
+        {
+            if(Id==Language)return {550,17,198,45};
+            if(Id==Reset)return {32,812,346,54};
+            return {390,812,358,54};
+        }
         if(Id==Language)return {593,33,153,49};
         if(Id==Reset)return {34,897,346,61};
         return {394,897,352,61};
     }
-    static FBox Track(){return {54,789,671,26};}
-    float Fraction(float U)const{return K>0?FMath::Clamp(((U-L)/K-64.f)/651.f,0.f,1.f):0.f;}
+    static FBox Track()
+    {
+        if(Folio::Iron())return {54,702,671,31};
+        return {54,789,671,26};
+    }
+    float Fraction(float U)const
+    {
+        const auto B=Track();
+        return K>0?FMath::Clamp(((U-L)/K-B.X-10)/(B.W-20),0.f,1.f):0.f;
+    }
     FControl Pick(float U,float V)const
     {
         if(K<=0)return {};
         const float X=(U-L)/K,Y=(V-T)/K;
-        if(Track().Inside(X,Y))return {Gauge,0};
+        if(Track().Has(X,Y))return {Gauge,0};
         for(int32 I=0;I<Rows;++I)
-            if(Row(I).Inside(X,Y))return {I,Arrow(I,-1).Inside(X,Y)?-1:Arrow(I,1).Inside(X,Y)?1:0};
-        for(int32 I=0;I<3;++I)if(Title(I).Inside(X,Y))return {Camera+I,0};
+            if(Row(I).Has(X,Y))return {I,Arrow(I,-1).Has(X,Y)?-1:Arrow(I,1).Has(X,Y)?1:0};
+        for(int32 I=0;I<3;++I)if(Title(I).Has(X,Y))return {Camera+I,0};
         for(int32 Id:{int32(Reset),int32(Close),int32(Language)})
-            if(Footer(Id).Inside(X,Y))return {Id,0};
+            if(Footer(Id).Has(X,Y))return {Id,0};
         return {};
     }
 };
@@ -149,23 +173,76 @@ static void Draw(AHUD& HUD,UCanvas& Canvas,ADistrictMode& M)
     float PX=0,PY=0;
     if(!Pad&&M.GetWorld())
         if(auto* PC=M.GetWorld()->GetFirstPlayerController();PC&&PC->GetMousePosition(PX,PY))Hot=Frame.Pick(PX,PY);
-    Folio::Book(P,0,0,780,992);
-    Folio::Bookmark(P,39,-3,47,92,Folio::Wax);
-    Folio::Seal(P,62.5f,49,28);
-    P.Label(SET_CITY("City settings","Opções da cidade"),108,38,42,Ivory,452);
     const bool Error=M.OptionsWrite==EOptionsWrite::Failed;
     const bool Restored=M.Message==ENotice::Reset&&M.NoticeSeconds>0;
     const auto Status=Error?SET_CITY("Not saved   ·   Changes apply this session","Falha ao salvar   ·   Só nesta sessão"):
         Restored?SET_CITY("All nine defaults restored and saved","Nove padrões restaurados e salvos"):
         M.OptionsWrite==EOptionsWrite::Saved?SET_CITY("Saved   ·   Changes apply immediately","Salvo   ·   Alterações imediatas"):
         SET_CITY("Changes save automatically","Alterações salvas automaticamente");
-    P.Label(Status,109,84,20,Error?Down:Gold,463);
     const auto Button=[&](int32 Key,const FString& Text)
     {
         const auto B=FLayout::Footer(Key);
         const auto Dye=Folio::Button(P,B.X,B.Y,B.W,B.H,Hot.Id==Key,true,Key==Close);
         P.Mid(Text,B.X+.5f*B.W,B.Y+.5f*B.H,Key==Language?20:23,Dye,B.W-24);
     };
+    if(Folio::Iron())
+    {
+        // The exposed scene is the preview for view, exposure and detail.
+        // Hover is a separate cue. Crossing other rows on the way to the
+        // shared range control must not change the selected setting.
+        P.UseGuideType();
+        P.FineLines=true;
+        const float Left=-Frame.L/Frame.K,Top=-Frame.T/Frame.K,H=Canvas.SizeY/Frame.K;
+        P.Gradient(Left,Top,780-Left,H,Fade(Ink,.99f),Fade(Ink,.94f),true);
+        P.Rect(780,Top,1,H,Edge);
+        P.Gradient(781,Top,52,H,Fade(Ink,.43f),Fade(Ink,0),true);
+        P.Label(SET_CITY("City settings","Opções da cidade"),32,39,41,Ivory,493);
+        P.Label(Status,34,84,21,Error?Down:M.OptionsWrite==EOptionsWrite::Saved?Up:Mist,463);
+        P.End(Pad?SET_CITY("LB / RB   Group","LB / RB   Grupo"):
+            SET_CITY("PgUp / PgDn   Group","PgUp / PgDn   Grupo"),748,84,20,Gold,231);
+        Button(Language,SET_CITY("P    Português","P    English"));
+        for(int32 I=0;I<3;++I)
+            IronSettings::Tab(P,FLayout::Title(I),I==0?SET_CITY("View & controls","Visão e controles"):
+                I==1?SET_CITY("Picture","Imagem"):SET_CITY("Sound","Som"),I==Current/4,Hot.Id==Camera+I);
+        for(int32 I=0;I<Rows;++I)
+        {
+            const int32 Key=Order[I];
+            const auto B=FLayout::Row(I);
+            const bool Active=I==Current;
+            Folio::Row(P,B.X,B.Y,B.W,B.H,Active,Hot.Id==I&&!Hot.Step);
+            if(Active)P.Diamond(B.X+16,B.CY(),4,Light,1.25f);
+            P.Label(TitleOf(Key,PT),B.X+31,B.CY(),24,Active?Light:Ivory,388);
+            const auto A=FLayout::Arrow(I,-1),Z=FLayout::Arrow(I,1);
+            P.Mid(Value(Set,Key,PT),(A.CX()+Z.CX())*.5f,B.CY(),24,Active?Light:Mist,Z.X-A.X-A.W-12);
+            for(int32 D:{-1,1})
+            {
+                const int32 Next=Position(Set,Key)+D;
+                IronSettings::Step(P,D<0?A:Z,D,Active,Hot.Id==I&&Hot.Step==D,Next>=0&&Next<Count(Set,Key));
+            }
+        }
+        const FPreferences Defaults;
+        P.Rect(32,656,716,144,Fade(Slate,.87f));
+        P.Label(TitleOf(Id,PT),54,679,22,Ivory,406);
+        P.End(FString(SET_CITY("Default   ","Padrão   "))+Value(Defaults,Id,PT),725,679,21,Gold,250);
+        const float N=Count(Set,Id)-1;
+        IronSettings::Track(P,FLayout::Track(),10,Position(Set,Id)/N,Position(Defaults,Id)/N,true,Hot.Id==Gauge);
+        Folio::TextBlock(P,Explain(Id,PT),54,737,671,55,21,Mist);
+        Button(Reset,Pad?SET_CITY("Y    Reset all nine","Y    Redefinir os nove"):
+            SET_CITY("R    Reset all nine","R    Redefinir os nove"));
+        Button(Close,Pad?SET_CITY("A    Resume","A    Voltar ao jogo"):
+            SET_CITY("Enter    Resume","Enter    Voltar ao jogo"));
+        P.Mid(Pad?SET_CITY("D-pad   Choose and adjust      ·      B   Back","Direcional   Escolher e ajustar      ·      B   Voltar"):
+            SET_CITY("Click a row to select     ·     Arrows to adjust     ·     Esc   Back",
+                "Clique para selecionar     ·     Setas para ajustar     ·     Esc   Voltar"),
+            390,892,20,Mist,710);
+        P.Flush();
+        return;
+    }
+    Folio::Book(P,0,0,780,992);
+    Folio::Bookmark(P,39,-3,47,92,Folio::Wax);
+    Folio::Seal(P,62.5f,49,28);
+    P.Label(SET_CITY("City settings","Opções da cidade"),108,38,42,Ivory,452);
+    P.Label(Status,109,84,20,Error?Down:Gold,463);
     Button(Language,SET_CITY("P    Português","P    English"));
     for(int32 I=0;I<3;++I)
     {

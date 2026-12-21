@@ -85,7 +85,7 @@ bool FYardShowcase::Tick(FYard& Game,APlayerController& PC,float Dt)
             Index=(Index+Delta+Count)%Count;
             const FName Id=Collection.Items()[Index];
             const auto* Piece=Game.Items.Find(Id);
-            if(!Piece||Piece->Price>=0||Game.Profile.Owned.Contains(Id)||
+            if(!Piece||Piece->Price>=0||Game.Profile.Owned.Contains(Id)||Game.Models||
                FParse::Param(FCommandLine::Get(),TEXT("YardGallery")))break;
         }
         const bool Turning=AutoTurn;

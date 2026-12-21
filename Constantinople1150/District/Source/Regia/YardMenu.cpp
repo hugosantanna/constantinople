@@ -1,4 +1,5 @@
 #include "YardMenu.h"
+#include "InterfaceStyle.h"
 #include "Yard.h"
 #include "YardAudio.h"
 #include "Misc/ScopeExit.h"
@@ -129,6 +130,28 @@ bool FYardMenu::Project(const FYard& Game,FYardProfile& Out)const
     return false;
 }
 
+bool FYardMenu::Grid()const
+{
+    return Tab=="gear"&&RegiaInterface::IronActive();
+}
+
+int32 FYardMenu::LastStart()const
+{
+    const int32 Count=Entries.Num();
+    const int32 Align=Grid()?Columns:1;
+    return FMath::Max(0,((Count+Align-1)/Align)*Align-PageRows);
+}
+
+bool FYardMenu::MatchSocket(const FYard& Game)
+{
+    const auto* Piece=Game.Items.Find(Selected);
+    if(!Piece)return false;
+    const FTarget To{"socket",Piece->Slot};
+    if(!Hits.ContainsByPredicate([To](const FHit& H){return H.Target==To;}))return false;
+    Focus=To;
+    return true;
+}
+
 void FYardMenu::Select(FYard& Game,FName Id)
 {
     Selected=Id;
@@ -138,8 +161,10 @@ void FYardMenu::Select(FYard& Game,FName Id)
     const int32 At=Entries.IndexOfByKey(Id);
     if(At!=INDEX_NONE)
     {
-        if(At<First)First=At;
-        if(At>=First+PageRows)First=At-PageRows+1;
+        const int32 Stride=Grid()?Columns:1;
+        const int32 Row=At-At%Stride;
+        if(At<First)First=Row;
+        if(At>=First+PageRows)First=Row-PageRows+Stride;
     }
     Focus=Id.IsNone()?FTarget{"filter",NAME_None,1}:FTarget{"pick",Id};
     FYardProfile Preview;
@@ -150,6 +175,7 @@ void FYardMenu::Select(FYard& Game,FName Id)
 void FYardMenu::Refresh(FYard& Game,FName Prefer)
 {
     Entries.Reset();
+    PageRows=Grid()?Columns*Rows:7;
     const auto& P=Game.Profile;
     if(Tab=="gear")
     {
@@ -178,7 +204,7 @@ void FYardMenu::Refresh(FYard& Game,FName Prefer)
         if(Prefer.IsNone()&&P.Spells.IsValidIndex(SpellSlot))Prefer=P.Spells[SpellSlot];
     }
     if(Tab=="talents")for(const auto& Pair:Game.Talents)Entries.Add(Pair.Key);
-    First=FMath::Clamp(First,0,FMath::Max(0,Entries.Num()-PageRows));
+    First=FMath::Clamp(First,0,LastStart());
     Select(Game,Entries.Contains(Prefer)?Prefer:Entries.IsEmpty()?NAME_None:Entries[0]);
 }
 
@@ -257,7 +283,21 @@ void FYardMenu::Activate(FYard& Game,FTarget T)
     }
     if(T.Op=="scroll")
     {
-        First=FMath::Clamp(First+T.Index,0,FMath::Max(0,Entries.Num()-PageRows));
+        if(Grid())
+        {
+            const int32 Step=FMath::Abs(T.Index)==1?T.Index*Columns:T.Index;
+            First=FMath::Clamp(First+Step,0,LastStart());
+            // An explicit page change must never leave E/X pointing at an
+            // invisible item. Preserve the column where the new row allows.
+            const int32 At=Entries.IndexOfByKey(Selected);
+            if(At>=0&&(At<First||At>=First+PageRows))
+            {
+                const int32 Row=At<First?First:First+PageRows-Columns;
+                Select(Game,Entries[FMath::Min(Row+At%Columns,Entries.Num()-1)]);
+            }
+            else if(At>=0)Focus={"pick",Selected};
+        }
+        else First=FMath::Clamp(First+T.Index,0,LastStart());
         return;
     }
     if(T.Op=="filter"||T.Op=="market"||T.Op=="socket")
@@ -341,6 +381,26 @@ void FYardMenu::Navigate(FYard& Game,int32 DX,int32 DY)
         else Focus=T;
         return true;
     };
+    if(Grid()&&Focus.Op=="pick")
+    {
+        const int32 At=Entries.IndexOfByKey(Selected);
+        if(At>=0)
+        {
+            const int32 Col=At%Columns;
+            const int32 Next=At+DX+DY*Columns;
+            if(Entries.IsValidIndex(Next)&&Col+DX>=0&&Col+DX<Columns)
+            {
+                Select(Game,Entries[Next]);
+                return;
+            }
+            if(DY>0&&At-Col+Columns<Entries.Num())
+            {
+                Select(Game,Entries.Last());
+                return;
+            }
+            if(DY<0&&Aim({"filter",Filter}))return;
+        }
+    }
     // Use the actual slot of the highlighted object. A nearest-centre search
     // alone can point at a filter or a different limb when the list scrolls.
     if(Focus.Op=="pick"&&Focus.Index==0&&DX)
@@ -377,7 +437,7 @@ void FYardMenu::Navigate(FYard& Game,int32 DX,int32 DY)
             (Focus.Op=="difficulty"&&Focus.Id=="easy")||(Focus.Op=="rounds"&&Focus.Index==1)||
             Focus.Op=="site")&&Aim({"pick",Selected}))return;
     }
-    if(Tab!="talents"&&Focus.Op=="pick"&&DY!=0)
+    if(!Grid()&&Tab!="talents"&&Focus.Op=="pick"&&DY!=0)
     {
         const int32 Next=Entries.IndexOfByKey(Selected)+DY;
         if(Entries.IsValidIndex(Next)){Select(Game,Entries[Next]);return;}
@@ -422,6 +482,28 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
     DoubleClick=FMath::Max(0.f,DoubleClick-Dt);
     ConfirmTime=FMath::Max(0.f,ConfirmTime-Dt);
     if(ConfirmTime==0)Confirm={};
+    if(Grid()&&!Entries.IsEmpty())
+    {
+        if(Press(EKeys::V)||Press(EKeys::Gamepad_RightTrigger))
+        {
+            Controller=Game.UsingPad=Press(EKeys::Gamepad_RightTrigger);
+            Keyboard=true;
+            Confirm={};
+            if(Focus.Op=="socket")Select(Game,Selected);
+            else MatchSocket(Game);
+            return true;
+        }
+        if(Press(EKeys::Home)||Press(EKeys::End)||Press(EKeys::PageUp)||Press(EKeys::PageDown))
+        {
+            Controller=Game.UsingPad=false;
+            Keyboard=true;
+            const int32 At=Entries.IndexOfByKey(Selected);
+            const int32 Next=Press(EKeys::Home)?0:Press(EKeys::End)?Entries.Num()-1:
+                FMath::Clamp(At+(Press(EKeys::PageDown)?PageRows:-PageRows),0,Entries.Num()-1);
+            Select(Game,Entries[Next]);
+            return true;
+        }
+    }
     if(Tab=="gear"&&(Press(EKeys::F8)||Press(EKeys::Gamepad_Special_Right)))
     {
         Controller=Game.UsingPad=Press(EKeys::Gamepad_Special_Right);
@@ -605,7 +687,8 @@ void FYardMenu::TestPad(APlayerController& PC,const FYard* Game,int32 Frame,FStr
     Check(5,!Game,TEXT("on foot"));
     Key(8,EKeys::Gamepad_LeftThumbstick);
     Check(18,Focused("pick","sword")&&Game->UsingPad&&Game->Cursor,TEXT("pad inventory"));
-    Key(22,EKeys::Gamepad_DPad_Right);
+    const bool GridUI=RegiaInterface::IronActive();
+    Key(22,GridUI?EKeys::Gamepad_RightTrigger:EKeys::Gamepad_DPad_Right);
     Check(27,Focused("socket","weapon"),TEXT("weapon anchor"));
     Key(30,EKeys::Gamepad_DPad_Right);
     Check(35,Focused("socket","shield"),TEXT("off hand anchor"));
@@ -620,7 +703,7 @@ void FYardMenu::TestPad(APlayerController& PC,const FYard* Game,int32 Frame,FStr
         PC.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Gamepad_RightX,IE_Axis,V));
         PC.InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Gamepad_RightY,IE_Axis,V));
     }
-    Key(47,EKeys::Gamepad_DPad_Up);
+    Key(47,GridUI?EKeys::Gamepad_DPad_Left:EKeys::Gamepad_DPad_Up);
     Check(49,Panel&&Panel->Inspecting&&Game->PreviewYaw>1.f&&Game->PreviewZoom>1.004f&&
         Game->LookSide==1.f,TEXT("right stick turns and zooms the inspection camera"));
     Check(53,Focused("pick","roundshield")&&Game->Profile.Gear.FindRef("shield")=="kite"&&
@@ -678,7 +761,7 @@ void FYardMenu::TestPad(APlayerController& PC,const FYard* Game,int32 Frame,FStr
     // play must preserve the spent mana, current equipment and flasks.
     Key(258,EKeys::Gamepad_Special_Left);
     Check(264,Panel&&Game->HasKept&&Game->Kept[0].Mana<Game->Kept[0].Stats.Mana&&Released,TEXT("keep bout"));
-    Key(268,EKeys::Gamepad_DPad_Down);
+    Key(268,GridUI?EKeys::Gamepad_DPad_Right:EKeys::Gamepad_DPad_Down);
     Check(273,Focused("pick","axe")&&Visitor->Weapon()=="axe"&&Game->Profile.Gear.FindRef("weapon")=="sword",
         TEXT("inspect bearded axe"));
     Key(276,EKeys::Gamepad_FaceButton_Left);
@@ -831,7 +914,16 @@ bool FYardMenu::Verify(FString& Report)
         {431,409,99,105,{"socket","weapon"}},
         {1019,452,99,105,{"socket","shield"}},
         {1200,687,370,54,{"action",NAME_None}}};
-    M.Navigate(G,1,0);
+    if(M.Grid())
+    {
+        M.Navigate(G,1,0);
+        if(M.Selected!="axe")return Bad(TEXT("first row neighbour"));
+        M.Navigate(G,0,1);
+        if(M.Selected!="spear")return Bad(TEXT("same column neighbour"));
+        M.Navigate(G,0,-1);M.Navigate(G,-1,0);
+        if(M.Selected!=Weapon||!M.MatchSocket(G))return Bad(TEXT("weapon to slot shortcut"));
+    }
+    else M.Navigate(G,1,0);
     if(M.Focus.Op!="socket"||M.Focus.Id!="weapon")return Bad(TEXT("selection to matching body part"));
     M.Navigate(G,1,0);
     if(M.Focus.Id!="shield")return Bad(TEXT("matching hand slots"));
@@ -842,7 +934,16 @@ bool FYardMenu::Verify(FString& Report)
     if(!M.Entries.IsEmpty()||M.Focus.Op!="filter"||M.Focus.Index!=1)return Bad(TEXT("empty merchant focus"));
     Do("tab","gear");
     const FName Shield=P.Gear.FindRef("shield");
-    for(int32 I=0;I<M.PageRows;++I)M.Navigate(G,0,1);
+    for(int32 I=0;I<(M.Grid()?Rows:M.PageRows);++I)M.Navigate(G,0,1);
+    if(M.Grid())
+    {
+        if(M.First%Columns||M.Entries.IndexOfByKey(M.Selected)!=M.PageRows)
+            return Bad(TEXT("row-aligned scroll"));
+        Do("scroll",NAME_None,-1);
+        if(M.First||M.Entries.IndexOfByKey(M.Selected)!=M.PageRows-Columns)
+            return Bad(TEXT("visible wheel selection"));
+        M.Navigate(G,0,1);
+    }
     if(M.First==0||P.Gear.FindRef("weapon")!=Weapon||P.Gear.FindRef("shield")!=Shield)return Bad(TEXT("scroll preview"));
     Do("socket","weapon");
     Do("pick","spear");

@@ -286,7 +286,7 @@ bool FRegiaPause::Handle(ADistrictMode& Mode,AVisitor& Visitor,APlayerController
 
 bool FRegiaPause::Verify(FString& Notes)
 {
-    bool OK=true;
+    bool OK=FRegiaPauseView::VerifyTargets(Notes);
     FRegiaPause Test;
     for(bool Resident:{false,true})for(bool Available:{false,true})
     {

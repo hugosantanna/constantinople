@@ -1,5 +1,7 @@
 #include "PauseMenu.h"
 #include "Folio.h"
+#include "DistrictMode.h"
+#include "IronSettings.inl"
 #include "InterfaceStyle.h"
 #include "YardMenuArt.h"
 
@@ -7,38 +9,54 @@ namespace RegiaPauseArt
 {
 using namespace RegiaYardUI;
 
-struct FBox
-{
-    float X,Y,W,H;
-    float CX()const{return X+.5f*W;}
-    float CY()const{return Y+.5f*H;}
-    bool Has(float U,float V)const{return U>=X&&U<X+W&&V>=Y&&V<Y+H;}
-};
+using FBox=IronSettings::FRect;
 
 // Rebuild from the current viewport on both paths. No last-frame hit map,
 // even when the first input after resizing is a click or a drag.
 struct FLayout
 {
     const int32 Page;
-    const bool Narrow,Guide,Spread;
+    const bool Narrow,Guide,Spread,Dark;
     const float W,H,K,OX,OY,X,Span;
 
     FLayout(int32 Width,int32 Height,int32 Screen):
         Page(Screen),Narrow(Width<Height*1.19f),Guide(Page==2),Spread(Page==0||Page>=3),
-        W(Narrow?760.f:Guide?1350.f:1224.f),
-        H(Narrow?(Guide?1340.f:1060.f):(Guide?886.f:832.f)),
-        K(FMath::Min(Width/W,Height/H)),OX((Width-W*K)*.5f),OY((Height-H*K)*.5f),
-        X(Narrow?62.f:Spread?554.f:Folio::On()&&Page==1?55.f:76.f),
-        Span(Folio::On()&&Page==1&&!Narrow?688.f:W-X-(Narrow?62.f:76.f)){}
+        Dark(Folio::Iron()),
+        W(Dark&&!Guide?(Page==0?516.f:Page>=3?692.f:Narrow?790.f:1280.f):
+            Narrow?760.f:Guide?(Dark?1320.f:1350.f):1224.f),
+        H(Dark&&!Guide?(Page==0?808.f:Page>=3?522.f:Narrow?1030.f:806.f):
+            Narrow?(Guide?(Dark?1194.f:1340.f):1060.f):(Guide?886.f:832.f)),
+        K(FMath::Min(Width/(Dark&&Page==0?688.f:W),
+            Height/(Dark&&Page>=3?810.f:H))),
+        OX(Dark&&Page==0?FMath::Min(Width*.04f,(Width-W*K)*.5f):(Width-W*K)*.5f),
+        OY((Height-H*K)*.5f),
+        X(Dark&&!Guide?(Page==0?37.f:Page==1&&Narrow?43.f:48.f):
+            Narrow?62.f:Spread?554.f:Folio::On()&&Page==1?55.f:76.f),
+        Span(Dark&&!Guide?(Page==1&&!Narrow?742.f:W-X*2):
+            Folio::On()&&Page==1&&!Narrow?688.f:W-X-(Narrow?62.f:76.f)){}
 
     FBox Section(int32 I)const
     {
+        if(Dark)
+        {
+            const float Half=(Span-10)*.5f;
+            return {X+(I?Half+10:0.f),109,Half,46};
+        }
         return {X,Narrow?(I?402.f:99.f):(I?382.f:112.f),Span,36.f};
     }
 
     int32 Rows()const{return Page==0?5:Page==1?7:Guide?1:2;}
     FBox Box(int32 I)const
     {
+        if(Dark&&!Guide)
+        {
+            if(Page==0)return {X,182.f+69*I+(I>=3?23.f:0.f),Span,60};
+            if(Page==1&&I<5)
+                return {X,(Narrow?170.f:174.f)+I*(Narrow?86.f:69.f)+(I>=3?(Narrow?12.f:18.f):0.f),
+                    Span,Narrow?80.f:64.f};
+            const float Half=(Span-16)*.5f;
+            return {X+(I==(Page==1?5:0)?0.f:Half+16),Page==1?(Narrow?802.f:596.f):320.f,Half,60};
+        }
         if(Page==0)return {X,(Narrow?329.f:249.f)+I*(Narrow?99.f:81.f)+(I>=3?12:0),
                            Span,Narrow?85.f:68.f};
         if(Folio::On()&&Page==1)
@@ -58,6 +76,8 @@ struct FLayout
     FBox Track(int32 I)const
     {
         const FBox B=Box(I);
+        if(Dark)return Narrow?FBox{B.X+34,B.Y+39,B.W-68,35}:
+            FBox{B.X+337,B.Y+12,B.W-448,B.H-24};
         if(Folio::On())return Narrow?FBox{B.X+34,B.Y+42,B.W-68,34}:
             FBox{B.X+322,B.Y+11,B.W-436,B.H-22};
         return Narrow?FBox{B.X+34,B.Y+55,B.W-68,48}:
@@ -466,8 +486,11 @@ struct FMenu final : FPaint
         Button(6,SettingName(6));
     }
 
+#include "IronPause.inl"
+
     void Frame()
     {
+        if(L.Dark){IronFrame();return;}
         if(Folio::On()){IlluminatedFrame();return;}
         Rect(-Left/Scale,-Top/Scale,Surface.SizeX/Scale,Surface.SizeY/Scale,Fade(Deep,.68f));
         Cut(14,21,L.W-28,L.H-32,Fade(Deep,.6f),Fade(Deep,.75f),25);
@@ -546,6 +569,7 @@ struct FMenu final : FPaint
 
     void Button(int32 Id,const FString& Text,bool Alert=false)
     {
+        if(L.Dark){IronAction(Id,Text,Alert);return;}
         if(Folio::On()){FolioAction(Id,Text,Alert);return;}
         const FBox B=L.Box(Id);
         const bool Main=L.Page==0,Locked=Main&&Id==3&&!View.CanLeave;
@@ -572,10 +596,13 @@ struct FMenu final : FPaint
 
     void Home()
     {
-        const float Y=L.Narrow?209:111;
-        Mid(PAUSE_TX("Paused","Pausa"),Centre,Y,59,Ivory,L.Span);
-        Mid(View.Scene,Centre,Y+60,27,Gold,L.Span-25);
-        FlowerRule(L.X+34,Y+101,L.Span-68);
+        if(!L.Dark)
+        {
+            const float Y=L.Narrow?209:111;
+            Mid(PAUSE_TX("Paused","Pausa"),Centre,Y,59,Ivory,L.Span);
+            Mid(View.Scene,Centre,Y+60,27,Gold,L.Span-25);
+            FlowerRule(L.X+34,Y+101,L.Span-68);
+        }
         Button(0,PAUSE_TX("Resume","Continuar"));
         Button(1,PAUSE_TX("Controls & settings","Controles e ajustes"));
         Button(2,PAUSE_TX("Key guide","Guia de comandos"));
@@ -584,20 +611,16 @@ struct FMenu final : FPaint
         Button(4,PAUSE_TX("Quit game","Sair do jogo"));
     }
 
-    void Confirm()
+    const TCHAR* ConfirmationTitle()const
     {
-        const bool Quit=L.Page==3;
-        const float Y=L.Narrow?376:239;
-        Disk(Centre,Y-97,38,Garnet,Deep,32);
-        Arc(Centre,Y-97,37,0,360,Bronze,1.5f,38);
-        Icon(Quit?4:3,Centre,Y-97,Light);
-        Mid(Quit?PAUSE_TX("Quit the game?","Sair do jogo?"):
+        return L.Page==3?PAUSE_TX("Quit the game?","Sair do jogo?"):
             View.Palace?PAUSE_TX("Return to workshop?","Voltar à oficina?"):View.Expedition?
-            PAUSE_TX("Return home?","Voltar para casa?"):PAUSE_TX("Return to the street?","Voltar à rua?"),
-            Centre,Y,47,Ivory,L.Span);
-        Mid(View.Scene,Centre,Y+57,25,Gold,L.Span-20);
-        FlowerRule(L.X+33,Y+97,L.Span-66);
-        const FString Note=View.Expedition?
+            PAUSE_TX("Return home?","Voltar para casa?"):PAUSE_TX("Return to the street?","Voltar à rua?");
+    }
+
+    const TCHAR* Consequence()const
+    {
+        return View.Expedition?
             (View.Banked?PAUSE_TX("Your loot is safe in the home chest.","Seu saque está guardado no baú de casa."):
             PAUSE_TX("You will lose everything in your satchel. Your home chest and weapons are safe.",
                      "Você perderá todo o saque da bolsa. Seu baú e suas armas estão a salvo.")):
@@ -615,11 +638,31 @@ struct FMenu final : FPaint
                      "Ao voltar, a luta em andamento recomeça. As prévias de equipamento são temporárias."):
             PAUSE_TX("The game will close. Any changes made in preview are temporary.",
                      "O jogo será fechado. As alterações feitas na prévia são temporárias.");
-        Paragraph(Note,Centre,Y+151,L.Span-48,27,Mist,3,true);
+    }
+
+    void ConfirmationActions()
+    {
+        const bool Quit=L.Page==3;
         Button(0,PAUSE_TX("Cancel","Cancelar"));
         Button(1,Quit?PAUSE_TX("Quit game","Sair do jogo"):
             View.Palace?PAUSE_TX("To workshop","À oficina"):View.Expedition?
             PAUSE_TX("Return home","Voltar para casa"):PAUSE_TX("Leave","Voltar à rua"),true);
+    }
+
+    void Confirm()
+    {
+        if(L.Dark){IronConfirm();return;}
+        const bool Quit=L.Page==3;
+        const float Y=L.Narrow?376:239;
+        Disk(Centre,Y-97,38,Garnet,Deep,32);
+        Arc(Centre,Y-97,37,0,360,Bronze,1.5f,38);
+        Icon(Quit?4:3,Centre,Y-97,Light);
+        Mid(ConfirmationTitle(),
+            Centre,Y,47,Ivory,L.Span);
+        Mid(View.Scene,Centre,Y+57,25,Gold,L.Span-20);
+        FlowerRule(L.X+33,Y+97,L.Span-66);
+        Paragraph(Consequence(),Centre,Y+151,L.Span-48,27,Mist,3,true);
+        ConfirmationActions();
     }
 
     void Setting(int32 Id,const FString& Name,int32 Value,int32 Min,int32 Max)
@@ -657,6 +700,7 @@ struct FMenu final : FPaint
 
     void Settings()
     {
+        if(L.Dark){IronControls();return;}
         if(Folio::On()){FolioSettings();return;}
         Mid(PAUSE_TX("Controls & settings","Controles e ajustes"),Centre,89,45,Ivory,L.Span-40);
         FlowerRule(L.X,131,L.Span);
@@ -673,8 +717,8 @@ struct FMenu final : FPaint
     {
         const float W=L.Narrow?L.Span:(L.Span-44)*.5f;
         const float X=L.X+(Combat&&!L.Narrow?W+44:0);
-        const float Y=L.Narrow?(Combat?645:138):164;
-        const float Step=L.Narrow?44.f:47.f;
+        const float Y=L.Narrow?(Combat?(L.Dark?571:645):138):164;
+        const float Step=L.Narrow?(L.Dark?38.f:44.f):47.f;
         const float Keys=X+.609f*W,Pad=X+.88f*W;
         const bool Home=Folio::On()&&!View.Expedition&&(View.HasChest||View.ChestUnavailable);
         Label(!Combat?PAUSE_TX("Exploration","Exploração"):Home?PAUSE_TX("Home & travel","Casa e viagens"):
@@ -825,7 +869,13 @@ struct FMenu final : FPaint
 
     void Guide()
     {
-        Mid(PAUSE_TX("Key guide","Guia de comandos"),Centre,83,43,Ivory,L.Span);
+        if(L.Dark)
+        {
+            Label(PAUSE_TX("Key guide","Guia de comandos"),L.X,77,42,Ivory,L.Span*.52f);
+            End(View.Scene,L.X+L.Span,79,22,Mist,L.Span*.44f);
+            Rect(L.X,111,L.Span,1,Edge);
+        }
+        else Mid(PAUSE_TX("Key guide","Guia de comandos"),Centre,83,43,Ivory,L.Span);
         if(!L.Narrow)Line(Centre,144,Centre,666,Edge);
         Bindings(false);
         Bindings(true);
@@ -834,6 +884,7 @@ struct FMenu final : FPaint
 
     void Footer()
     {
+        if(L.Dark&&!L.Guide){IronFooter();return;}
         const bool Pad=View.Pad;
         const bool Slider=L.Page==1&&View.Row<5&&View.Row!=1;
         if(Folio::On()&&L.Page==1)
@@ -939,4 +990,61 @@ void FRegiaPauseView::Draw(AHUD& Hud,UCanvas& Canvas)const
     else Menu.Confirm();
     Menu.Footer();
     Menu.Flush();
+}
+
+// Runs in the native controls check without needing a renderer. Use the same
+// view across resizes, keeping no pixel coordinates from a previous frame.
+bool FRegiaPauseView::VerifyTargets(FString& Notes)
+{
+    FRegiaPauseView Probe;
+    int32 Checks=0,Misses=0;
+    const FIntPoint Sizes[]={{640,360},{800,600},{960,1080},{1024,768},{1070,900},{1071,900},
+        {1170,900},{1280,720},{1366,768},{1440,900},{1920,1080},{2560,1080},{3840,2160}};
+    for(const auto Size:Sizes)for(int32 PageId=0;PageId<5;++PageId)
+    {
+        const int32 W=Size.X,H=Size.Y;
+        Probe.Page=PageId;
+        const RegiaPauseArt::FLayout L(W,H,PageId);
+        auto Expect=[&](bool OK)
+        {
+            ++Checks;
+            if(!OK&&++Misses<=3)
+                Notes+=FString::Printf(TEXT("pause control %d missed at %dx%d page %d\n"),Checks,W,H,PageId);
+        };
+        auto Sample=[&](const RegiaPauseArt::FBox& B,int32 Expected)
+        {
+            for(const float S:{.02f,.5f,.98f})for(const float T:{.02f,.5f,.98f})
+            {
+                const float X=L.OX+L.K*(B.X+S*B.W),Y=L.OY+L.K*(B.Y+T*B.H);
+                float Part=0.f;
+                Expect(X>=0&&X<W&&Y>=0&&Y<H&&Probe.Hit(W,H,X,Y,Part)==Expected);
+                if(PageId!=1||Expected==1||Expected>=5)Expect(Part<0.f);
+            }
+        };
+        Probe.CanLeave=true;
+        for(int32 I=0;I<L.Rows();++I)Sample(L.Box(I),I);
+        if(PageId==0)
+        {
+            Probe.CanLeave=false;
+            Sample(L.Box(3),INDEX_NONE);
+        }
+        float Fraction=0.f;
+        Expect(Probe.Hit(W,H,-2,-2,Fraction)==INDEX_NONE&&Probe.Hit(W,H,W+1,H+1,Fraction)==INDEX_NONE);
+        if(PageId!=1)continue;
+        if(RegiaYardUI::Folio::On())for(const int32 I:{0,3})Sample(L.Section(I),I);
+        for(const int32 I:{0,2,3,4})
+        {
+            const auto Track=L.Track(I);
+            for(int32 J=0;J<=55;++J)
+            {
+                const float X=L.OX+L.K*(Track.X+Track.W*J/55.f),Y=L.OY+L.K*Track.CY();
+                Expect(Probe.Hit(W,H,X,Y,Fraction)==I&&FMath::RoundToInt(Fraction*55)==J);
+                Expect(FMath::RoundToInt(Probe.FractionForDrag(W,H,X,I)*55)==J);
+            }
+            Expect(Probe.FractionForDrag(W,H,-1,I)==0&&Probe.FractionForDrag(W,H,W+1,I)==1);
+        }
+        Expect(Probe.FractionForDrag(W,H,W*.5f,1)<0.f);
+    }
+    Notes+=FString::Printf(TEXT("%s pause targets %d checks, %d missed\n"),Misses?TEXT("FAILED"):TEXT("PASS"),Checks,Misses);
+    return Misses==0;
 }

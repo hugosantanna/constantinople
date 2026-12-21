@@ -180,6 +180,12 @@ def optional_inputs(root, rows, scoped):
     if not scoped or "StreetTalk.cpp" in sources:
         for name in ("YardJournal.cpp", "YardJournalText.cpp", "Bakehouse.cpp"):
             yield REGIA / name
+    if not scoped or any(source.startswith("YardModels") for source in sources):
+        yield UI.parent / "Docs/ModelReview.md"
+        for unit in ("YardModels", "YardModelsStage", "YardModelsControl", "YardModelsDraw", "YardModelsWalk",
+                     "Yard", "YardCapture", "YardArms", "YardPose", "YardCreature", "YardShowcase",
+                     "YardBattle", "YardHunt", "YardProfile", "YardTrees", "YardKit"):
+            yield REGIA / (unit + ".cpp")
     if not scoped or "YardMenu.cpp" in sources:
         yield REGIA / "Yard.cpp"
     palace = any(row["id"].startswith("daphne-") for row in rows)

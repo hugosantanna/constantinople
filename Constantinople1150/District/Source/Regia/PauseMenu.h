@@ -24,6 +24,7 @@ struct FRegiaPauseView
     void Draw(AHUD& Hud,UCanvas& Canvas)const;
     int32 Hit(int32 Width,int32 Height,float X,float Y,float& Fraction)const;
     float FractionForDrag(int32 Width,int32 Height,float X,int32 Index)const;
+    static bool VerifyTargets(FString& Notes);
 };
 
 struct FRegiaPause

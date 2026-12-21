@@ -18,6 +18,7 @@ struct FYardAudio;
 struct FYardEffects;
 struct FYardReview;
 struct FYardShowcase;
+struct FYardModels;
 struct FDelve;
 
 // Native yard data. World distances, reaches and speeds use Unreal centimetres.
@@ -242,4 +243,5 @@ struct FYard
     TSharedPtr<FYardShowcase> Gallery;
     TSharedPtr<FDelve> Vault;
     FName GalleryRequest;
+    TSharedPtr<FYardModels> Models;
 };
