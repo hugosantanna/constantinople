@@ -42,7 +42,7 @@ The quiet places matter. Give a court enough time to fall silent before the watc
 * Descend to the [Chrysotriklinos and Pharos](EastGold.md), or take the garden stair to the [Nea and Mesokepion](EastNea.md). The water clock, five domes, imagery and forms of worship have different levels of evidence. The building notes distinguish these individually.
 * The final two long rooms frame the descent. The inlaid eight-point star on the terrace turns the visitor from the palace grid onto the axis of the great stair. Its purpose is to make the turn legible without a marker. Look for the reading lodge above the harbour and the service stair from Marmara street 3069. These rooms, fittings, patterns and gates are design choices. Refer to [the harbour note](PalaceShore.md) for archaeological limits on the waterfront itself.
 
-From the [Porphyra](EastPorphyra.md), use the sea windows to pick out the harbour. Continue to the [lion and bull](EastLion.md) and find the sail makers beside the [curtain wall](EastShore.md). Follow the strip of pale paving past the timber and rigging. It ends at the stair back to the battlements.
+From the [Porphyra](EastPorphyra.md), look for sails beyond the tiled roofs. Descend to the [imperial landing](PalaceShore.md#the-traffic-below-the-palace) to watch the smaller boats come alongside. Continue to the [lion and bull](EastLion.md) and find the sail makers beside the [curtain wall](EastShore.md). Follow the strip of pale paving past the timber and rigging. It ends at the stair back to the battlements.
 
 Turn west to find the [workshops on the slope](EastWestHill.md). The wheelwright, weavers and sail makers occupy three rows between the Hippodrome and the palace. Follow a gardener past the sorting bench into the [west vineyard](EastWestWood.md). These workshops and planting beds fill the gap between two existing streets. They are a suggestion for the life of the district.
 
@@ -68,10 +68,8 @@ The [people who work here](EastTalk.md) can point out a route in ordinary conver
 4. Choose the district's materials, planting, distinctive sounds and signs of wear. Put dirt in the joints, shadows behind reveals and real chipped edges at eye level. Share unseen structure and repeated parts. Judge the close result under moving light.
 5. Test the paths as a person. Follow somebody going to work. Take a second way back. Find the ordinary doors as well as the impressive ones. Repeat at dusk. Inspect the seams between separately built areas from street height and above.
 
-## Acceptance for this pass
+## What has been walked
 
-The district map initially records **2 of 11** landmarks accessible, rounded to 18 percent. Its overlay also contains 106 domestic plots. Boukoleon and the harbour have separate entries in the Marmara group. The website counts, domestic plots, accessible interiors and play checks measure different things. Keep each result explicit.
+The [Windows walk and district map](EastVisit.md) take East Gardens from **2 of 11** to **11 of 11** listed sites reached on foot. The two Boukoleon entries belong to the Marmara group. The household survey covers [106 plots](EastHouseholds.md). These are separate measures. Check the handoff for the rooms that open, the ones that stay closed and the limits of the historical evidence.
 
-Require walkable joins across the neighbourhood, including the seafront, gardens, active palace, damaged wing and dungeon threshold. Check collision in both directions, clear entrances, resident routines, changes after dark, visible horizons, performance and the return to the existing First Hill streets. Record which spaces have interiors, which are exterior studies and which remain blocked. Pin labels must preserve uncertainty. Update the website from verified results.
-
-This brief records design intent. Use the build evidence to determine what is playable in a particular revision.
+After any change, repeat the walks through the seafront, gardens, active palace, damaged wing and dungeon threshold. Check collision in both directions, door clearance, resident routines, closing time, the horizon, performance and the way back to the earlier First Hill streets. Keep the uncertainty on each map entry and update the public count only from verified results.

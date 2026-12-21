@@ -25,6 +25,6 @@ python -X utf8 ../verify.py --scene
 & ./Tools/JointWalk.ps1 -Suite Palace -ListOnly
 ```
 
-`GateCrossing` and `GateLamps` each plan 109.04 m through the doors and back. `Enclosure` and `EnclosureDusk` share 48 stops and a planned 454.15 m round trip from the church to the throne. Only the first stop places the visitor. Measure the distance actually walked in the package.
+`GateCrossing` and `GateLamps` each plan 109.04 m through the doors and back. `Enclosure` and `EnclosureDusk` share 49 stops including the start, with 48 walking legs and a planned 454.15 m round trip from the church to the throne. Only the first stop places the visitor. The [packaged walks](EastVisit.md#reach-and-return) recorded 451.54 m by day and 450.95 m at dusk.
 
 After importing and packaging, run `Tools/JointWalk.ps1 -Windows <distribution> -Suite Palace` with the Windows directory of the tested build. The suite checks the longer route at eye level by day and over the shoulder at dusk. For rendered views repeat with `Tools/PackagedTest.ps1`, adding `-Shoulder` for the chase camera. Inspect the return under the bronze leaves, both stair flights, camera clearance and the side room. The optional [Court shot](BronzeYardFilm.md) checks paving on its last frame.

@@ -2,6 +2,18 @@
 
 This is a First Hill development study for the surface city. Street and waterfront work stays separate from the dungeon run.
 
+## The traffic below the palace
+
+Stand near the marble stair. Look out through the moles and watch for two rowing boats. The larger one carries a steward and a guard. Both enter to the east, turn parallel to the landing, hold their oars still at the quay and leave by the western lane. Watch the end of the wake when a boat slows. Farther out a fisher and a net mender drift around their mooring. The launch at the foot of the palace stays tied up.
+
+Six hulls and fourteen crew make up this part of the [harbour scene](../District/Tools/boukoleon_ships.py). The [sailing table](../District/Tools/boukoleon_ships_routes.py) has a 204-second daytime circuit for the packet boat and the pilot, with an 80-second offset. Each stays alongside for 17 seconds. A coaster and a merchant ship turn outside the harbour approaches. The [game](../District/Source/Regia/BoukoleonFleet.cpp) slows the traffic to 72 percent of daytime speed in the evening and 45 percent after dark. Look for the lamps as you go down the stair. The [gulls](EastSeabirds.md) follow the water by day.
+
+These six vessels are scenery. They carry no player service between districts. Their construction, jobs, routes, quantities, colours, animations and hours are artistic choices for the game. The evidence below addresses the setting and the stonework.
+
+### Check the harbour
+
+The [ship checks](../District/Tools/boukoleon_ships_check.py) measure the passages, boat and oar clearances, crew positions and water surface against the current export. They check that the seated crew stay out of the street roster. Run a First Hill game inspection of **BoukoleonEntry** with **-BoukoleonTest** and a separate log in the development editor. Pass that log to the checker with **--log**. Nine samples cover arrival, the stop, departure, night lighting, leaving the visible area and the return. For the appearance of the fleet use ordinary **EastHarbourViews** and **EastNight** without the inspection flag.
+
 ## Texture pass
 
 [Six surface recipes](../District/Tools/marmara_stone.py) produce an sRGB base colour, a tangent normal and a linear occlusion, roughness and metal mask for each finish. Five sets are 2048 px square. The carved band uses 1024 px. The support walls use alternating stone and brick beds. Individual [projecting blocks](../District/Tools/palatine_dress.py) use a separate limestone surface with local UV offsets, broken outlines and varied depth. Simple proxies keep feet off the bevels. Each large face shares one mesh with its neighbours.

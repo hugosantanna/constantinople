@@ -1,5 +1,11 @@
 # Constantinople 1150 · The first district
 
+## East Gardens and the Great Palace
+
+The [First Hill walk](Docs/EastVisit.md) connects the Chalke, the occupied palace, the older wing of Daphne, the working gardens and Boukoleon harbour. Start in **Play East Gardens** with **1 - East Gardens**. For the palace forecourt, the ruins or the harbour use shortcuts **2**, **3** or **4**. The [Windows visit instructions](District/Tools/PalaceLoading/README.md#packaged-first-hill-visits) explain how to install them beside a verified development build.
+
+Look for the bronze wheel by the water tank. Speak to the household staff, follow a delivery to its destination and take the same street after dark. The [district brief](Docs/EastGardens.md) explains our use of historical evidence and the inventions behind this working neighbourhood. The [field report](Docs/EastVisit.md#what-the-markers-mean) lists the accessible sites and the rooms that remain closed.
+
 ## Pier to Hagia Sophia
 
 The [Mangana grove walk](Docs/ManganaGrove.md) connects the landing, a fictional burial lane, the upper market and the north approach to Hagia Sophia. Start the Windows game with `-ManganaPier` to walk in from the water. **M** opens the route map. **Y** visits the grove and returns. **L** changes the hour. This city build leaves the boat sequence and campaign on the separate story branch.
