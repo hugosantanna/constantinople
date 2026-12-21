@@ -2,6 +2,10 @@
 
 ## Current phase and stopping point
 
+**21 December 2026 · [East Gardens and the Great Palace](Constantinople1150/Docs/EastGardens.md)**
+
+Develop the whole playable neighbourhood around the palace, from its inhabited lanes and garden courts through the partly disused wing of Daphne to the imperial landing. Make this district recognisable by its own work, planting, materials, sounds and changes after dark. Keep the existing city connections open and leave the dungeon interior to its separate workstream. This is the current focus within the palace goal below.
+
 **Owner’s direction · 19 December 2026 · Windows build 89 baseline**
 
 Expand the walkable district **toward the Black Sea**, add the **Chalke** and the **Great Imperial Palace**, and **fix the Senate House**. These four goals define where to stop for now. Keep the existing Hagia Sophia district connected and playable throughout.
