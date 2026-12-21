@@ -44,6 +44,10 @@ def lids(v):
         z += np.r_[-.62*np.ones(15),.52*np.ones(13)]*ease((X-17.)/7.)*ease((46.-X)/7.)
         z[len(up):] += .82*np.exp(-((X[len(up):]-40.)/4.7)**2)
         z[len(up):] += .61*np.exp(-((X[len(up):]-19.)/3.9)**2)-.66*np.exp(-((X[len(up):]-30.)/5.6)**2)
+        # Droop toward the outer corner. Round the bottom lid under the iris.
+        z-=.81*ease((X-36.)/9.)
+        z[len(up):]-=.66*np.exp(-((X[len(up):]-34.)/5.9)**2)
+        z[:len(up)]+=.82*np.exp(-((X[:len(up)]-28.)/8.5)**2)
         radius = np.maximum(0.,1.-((X-31.15)/GLOBE[0])**2-(z/GLOBE[2])**2)
         y = np.maximum(GLOBE[1]*np.sqrt(radius)+.31, 10.52-.26*(X-14.5))
         y += .44*ease((6.-np.hypot(X-31.15,z))/3.8)
@@ -109,6 +113,12 @@ def anatomy():
     out[:,0] -= 3.1*np.sign(x)*ear*ease((-z-15.)/32.)
     out[:,1] += 1.5*ear*ease((-z-27.)/17.)
     out[:,2] += ear*(1.14+2.1*ease((z+26.)/26.))
+    out[:,0] += 3.*np.sign(x)*ear*ease((-z-31.)/15.)
+    out[:,1] += 1.4*ear*ease((-z-27.)/13.)
+    out[:,1] += .86*f*np.exp(-((uv+9.)/3.4)**2)
+    out[:,1] -= .72*f*np.exp(-((uv+14.)/1.94)**2)
+    out[:,2] -= .93*ease((y-31.)/9.)*np.exp(-((z+42.)/11.)**2-(x/11.)**2)
+    out[:,0] -= .78*np.tanh(x/8.)*front*np.exp(-((z+38.)/12.)**2-(x/20.)**2)
     # Raise the lower lip at the slit without closing its inner contour.
     xx = x+3.
     out[:,2] += .66*ease((y-25.)/4.)*ease((-z-71.54)/.73)*np.exp(-((z+72.)/2.35)**2-(xx/21.)**4)

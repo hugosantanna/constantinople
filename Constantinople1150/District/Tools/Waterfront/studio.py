@@ -73,9 +73,9 @@ def studio(scene,origin):
     scene.view_settings.look='AgX - Base Contrast'
     scene.view_settings.exposure=-.889
     for name, pos, watts, size, rgb in [
-            ('Doorway',(.91,1.43,.73),61,1.58,(1.,.975,.96)),
-            ('Bounce',(-1.45,1.25,.31),18,1.62,(.96,.99,1.)),
-            ('Courtyard',(-.75,-1.22,1.25),24,1.38,(1.,.95,.89)),
+            ('Doorway',(.89,1.64,.57),55,1.39,(1.,.963,.917)),
+            ('Bounce',(-1.45,1.25,.33),25,1.62,(.96,.99,1.)),
+            ('Courtyard',(-.75,-1.22,1.25),17,1.27,(1.,.95,.89)),
             ('Eye light',(.31,1.25,.31),3.8,.157,(1.,1.,1.))]:
         data=bpy.data.lights.new(name,'AREA')
         data.energy=watts
@@ -85,18 +85,20 @@ def studio(scene,origin):
         lamp=bpy.data.objects.new(name,data)
         scene.collection.objects.link(lamp)
         lamp.location=Vector(pos)+Vector(origin)
-        lamp.visible_glossy=name=='Eye light'
+        lamp.visible_glossy=name in ('Eye light','Courtyard','Doorway')
         orient(lamp,origin)
     # Three panes of one window seen in glossy surfaces. They are outside
     # the camera rays. The highlights move with the viewer and the globes.
     window=bpy.data.materials.new('Window reflection')
     tree=window.node_tree
     emitter=tree.nodes.new('ShaderNodeEmission')
-    emitter.inputs['Strength'].default_value=17.
+    emitter.inputs['Strength'].default_value=83.
     tree.links.new(emitter.outputs[0],tree.nodes['Material Output'].inputs[0])
     for x,width,h in [(.118,.047,.14),(.199,.083,.14),(.299,.073,.096)]:
         bpy.ops.mesh.primitive_plane_add(size=1.,location=Vector(origin)+Vector((x,.89,.208)))
         pane=bpy.context.object
+        pane.location.x-=.092
+        pane.location.z-=.075
         pane.name='Window pane'
         pane.scale=(width,h,1)
         orient(pane,origin)
@@ -133,7 +135,8 @@ def cycles(scene,quality,device):
     scene.cycles.samples=quality
     scene.cycles.max_bounces=6
     scene.cycles.use_denoising=True
-    scene.cycles.adaptive_threshold=.012
+    scene.cycles.adaptive_threshold=.008
+    scene.render.filter_size=1.05
     if device!='CPU':
         prefs=bpy.context.preferences.addons['cycles'].preferences
         prefs.compute_device_type=device
@@ -161,9 +164,9 @@ def strands(origin):
             m=surface(name,(.041,.016,.008))
             tree=m.node_tree
             hair=tree.nodes.new('ShaderNodeBsdfHairPrincipled')
-            hair.inputs['Roughness'].default_value=.253
-            hair.inputs['Radial Roughness'].default_value=.39
-            hair.inputs['Random Roughness'].default_value=.16
+            hair.inputs['Roughness'].default_value=.235
+            hair.inputs['Radial Roughness'].default_value=.314
+            hair.inputs['Random Roughness'].default_value=.24
             info=tree.nodes.new('ShaderNodeHairInfo')
             ramp=tree.nodes.new('ShaderNodeValToRGB')
             tree.nodes.remove(tree.nodes['Principled BSDF'])
@@ -174,11 +177,29 @@ def strands(origin):
             tree.links.new(hair.outputs[0],tree.nodes['Material Output'].inputs[0])
             fair=name in ('Beard','Moustache')
             gradient=ramp.color_ramp
-            gradient.elements[0].color=(.019,.008,.0023,1.) if fair else (.004,.0017,.001,1.)
-            gradient.elements[1].color=(.68,.56,.43,1.) if fair else (.09,.043,.016,1.)
-            gradient.elements.new(.62).color=(.098,.047,.017,1.) if fair else (.034,.014,.006,1.)
-            gradient.elements.new(.935).color=(.247,.148,.054,1.) if fair else (.058,.023,.01,1.)
+            gradient.elements[0].color=(.004,.0018,.001,1.)
+            gradient.elements[1].color=(.87,.756,.619,1.) if fair else (.19,.096,.043,1.)
+            gradient.elements.new(.62).color=(.034,.014,.006,1.) if fair else (.025,.01,.005,1.)
+            gradient.elements.new(.915).color=(.122,.057,.017,1.) if fair else (.051,.022,.011,1.)
+            if fair:
+                gradient.elements.new(.944 if name=='Beard' else .975).color=(.18,.093,.034,1.)
+                gradient.elements.new(.959 if name=='Beard' else .992).color=(.62,.533,.44,1.)
             data.materials.append(m)
+            if name in ('Curls','Beard','Moustache','Brows'):
+                # Distinct silver and copper guard hairs catch the window
+                # above the shadowed undercoat. Keep their real strand paths.
+                rng=np.random.default_rng(1616+len(name))
+                pick=rng.random(hairs)
+                grey={'Curls':.0038,'Beard':.048,'Moustache':.036,'Brows':.016}[name]
+                masks=pick<grey
+                shades=surface(name+' · silver',(.47,.375,.269),.29)
+                shades.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value=.48
+                data.materials.append(shades)
+                indices=data.attributes.new('material_index','INT','CURVE')
+                indices.data.foreach_set('value',masks.astype('i'))
+                radius[masks]*=1.33
+                width=data.attributes['radius']
+                width.data.foreach_set('value',(radius*.001).ravel())
 
 
 def build(opt):
@@ -197,6 +218,8 @@ def build(opt):
         strands(origin)
     if opt.body:
         import dressing
+        import expression
+        expression.sculpt(head,a)
         rig=dressing.costume(STUDY,head,mesh,surface)
     studio(scene,origin)
     if opt.body:
@@ -221,6 +244,7 @@ def build(opt):
         ev.loop_triangles.foreach_get('vertices',ids.ravel())
         np.savez(STUDY/'surface.npz',p=(p-origin)*1e3,n=n,tri=ids,uv=uv[tri])
     cycles(scene,opt.samples,opt.device)
+    scene.cycles.use_denoising=not opt.raw
     scene.render.resolution_x=opt.size*3//4
     scene.render.resolution_y=opt.size
     folder=STUDY/opt.label
@@ -246,6 +270,7 @@ if __name__=='__main__':
     parser.add_argument('--device',default='OPTIX')
     parser.add_argument('--save',action='store_true')
     parser.add_argument('--capture',action='store_true')
+    parser.add_argument('--raw',action='store_true')
     parser.add_argument('--skin',action='store_true')
     parser.add_argument('--groom',action='store_true')
     parser.add_argument('--body',action='store_true')

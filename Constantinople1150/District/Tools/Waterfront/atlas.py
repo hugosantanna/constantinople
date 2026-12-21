@@ -53,13 +53,13 @@ def photograph(name, cam, features):
                      [(630,626),(679,600),(708,590),(748,594),(788,613),(812,637),
                       (774,642),(726,646),(677,642)]]:
             cv2.fillPoly(mask,[np.array(path,dtype='i')],1)
-        dilated=cv2.dilate(mask,np.ones((5,5),'uint8'))
+        dilated=cv2.dilate(mask,np.ones((11,9),'uint8'))
         for j in range(3):
             rgb[:,:,j]=cv2.inpaint(rgb[:,:,j],dilated,8.,cv2.INPAINT_NS)
         # Fine hairs below the hairline are replaced with actual flyaways.
         j,i=np.mgrid[:SIZE[1],:SIZE[0]]
-        weight=ease((j-149.)/79.)*ease((332.-j)/42.)*ease((141.-abs(i-552.))/40.)
-        rgb+=weight[:,:,None]*(rgb[336+(j%47),i]-rgb)
+        weight=ease((j-145.)/62.)*ease((342.-j)/65.)*ease((162.-abs(i-552.))/55.)
+        rgb+=weight[:,:,None]*(rgb[352+np.abs((j%83)-41),i]-rgb)
     return rgb,flow
 
 
@@ -153,6 +153,10 @@ def bake(size):
         orbit=np.hypot((ax-31.)/18.,(z+1.)/7.)
         inner=ease((-y+5.)/5.)*ease((1.14-orbit)/.16)
         col=col*(1-inner[:,None])+np.array([.55,.268,.213])*inner[:,None]
+        # Remove the reflection at the edge of the eyelid. It would stretch
+        # down over the eye during a blink, staying fixed as the lights move.
+        lid=ease((1.19-orbit)/.46)*ease(y/10.)*ease((z-.027*x+1.5)/2.5)
+        col+=lid[:,None]*(np.array([.694,.424,.306])-col)*.84
         lip=ease((29.-ax)/6.)*ease((-z-62.)/6.)*ease((z+89.)/7.)
         mouth=lip*(idx[0]>size*.67)*(idx[1]>size*.648)
         col=col*(1-mouth[:,None])+np.array([.205,.049,.046])*mouth[:,None]
@@ -162,7 +166,7 @@ def bake(size):
         col+=shade[:,None]*(np.array([.315,.181,.108])-col)*.51
         # Lower lip and the warm lower waterline.
         vermilion=np.exp(-((x+3.)/19.)**4-((z+77.)/6.)**4)*ease((y-16.)/9.)
-        col*=1.+np.array([.006,-.055,-.015])*vermilion[:,None]
+        col*=1.+np.array([-.071,-.132,-.077])*vermilion[:,None]
         # Soft shadow of the root bed, including the unseen rear of the head.
         root=ease((-y-96.)/17.)*ease((z+66.)/24.)
         root=np.maximum(root,ease((z-76.)/14.)*ease((-y+17.)/22.))
@@ -173,9 +177,13 @@ def bake(size):
         # A low, rose-tinted capillary line under the lower lid.
         orbit=np.exp(-((ax-31.)/15.)**4-((z-.027*x+5.9)/1.73)**2)*ease(y/6.)
         col*=1.+orbit[:,None]*np.array([.055,-.073,-.051])
+        cheek=np.exp(-((ax-42.)/26.)**2-((z+27.)/16.)**2)*ease((y+16.)/24.)
+        ridge=np.exp(-((x/15.)**2+((z+25.)/23.)**2))*ease(y/23.)
+        col*=1.+np.array([.003,-.064,-.058])*(cheek+.96*ridge)[:,None]
+        col*=np.array([1.,.983,.954])
         out[idx]=np.clip(col,0.,1.)
         nose=np.exp(-((x/19.)**2+((z+28.)/28.)**2))*ease(y/23.)
-        rough[idx]=.536-.085*nose+.117*shade-.033*lip-.127*orbit
+        rough[idx]=.548-.049*nose+.117*shade-.022*lip-.078*orbit+.088*lid
     # Extend the baked borders for filtering at chart seams.
     near=distance_transform_edt(~mask,return_distances=False,return_indices=True)
     out=out[tuple(near)]
@@ -185,7 +193,8 @@ def bake(size):
     rng=np.random.default_rng(1150)
     grain=rng.normal(size=rough.shape).astype('f')
     grain-=cv2.GaussianBlur(grain,(0,0),.82)
-    relief=.5+1.37*high+.04*grain
+    out+=high[:,:,None]*.48
+    relief=.5+1.64*high+.052*grain
     rough=rough-.31*high-.015*grain
     directory=STUDY/'Textures'
     directory.mkdir(exist_ok=True)

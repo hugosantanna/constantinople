@@ -24,13 +24,13 @@ def skin(m,path):
             bump=tree.nodes.new('ShaderNodeBump')
             bump.location=(35,-150)
             bump.inputs['Distance'].default_value=.00032
-            bump.inputs['Strength'].default_value=.53
+            bump.inputs['Strength'].default_value=.71
             tree.links.new(tex.outputs[0],bump.inputs['Height'])
             tree.links.new(bump.outputs[0],shader.inputs[channel])
         else:
             tree.links.new(tex.outputs[0],shader.inputs[channel])
     shader.inputs['IOR'].default_value=1.414
-    shader.inputs['Subsurface Weight'].default_value=.365
+    shader.inputs['Subsurface Weight'].default_value=.315
     shader.inputs['Subsurface Scale'].default_value=.00155
     shader.inputs['Subsurface Radius'].default_value=(1.,.48,.29)
     return m
@@ -71,11 +71,11 @@ def irismap():
         bundle=rng.normal(size=strands)
         index=(u/(2*math.pi)+.01*np.sin(8.*u+2*r)+.001*np.sin(46*u-21*r))*strands
         colour+=np.interp(index,np.arange(strands),bundle,period=strands)*[.17,.16,.105,.07][i]
-    col=np.array([.095,.033,.007])*(1.+colour[:,:,None])
+    col=np.array([.089,.028,.0043])*(1.+colour[:,:,None])
     col+=np.array([.037,.015,.005])*np.exp(-((r[:,:,None]-.53)/.07)**2)
     col*=1.-.68*ease((r-.77)/.17)[:,:,None]
     col*=.94+.126*rng.normal(size=r.shape)[:,:,None]
-    col*=1.-.47*ease((z+.29)/.83)[:,:,None]
+    col*=1.-.74*ease((z+.44)/.76)[:,:,None]
     pupil=ease((.308+.013*colour-r)/.034)[:,:,None]
     col=col*(1.-pupil)+np.array([.0018,.0011,.001])*pupil
     return paint('Chestnut iris',col)
@@ -96,7 +96,9 @@ def sclera_map():
         path=rng.uniform(-9.,6.)+.35*np.sin(x*rng.uniform(.7,1.89)+j)+.19*np.sin(x*3.+j)
         path+=x*rng.uniform(-.29,.29)
         veins+=np.exp(-((z-path)/rng.uniform(.025,.095))**2)*fall((r-rng.uniform(6.,13.))/.89)
-    rgb=np.array([.453,.348,.296])*shade[:,:,None]
+    rgb=np.array([.397,.285,.232])*shade[:,:,None]
+    rgb*=1.-.27*fall((ax-8.)/1.3)[:,:,None]
+    rgb*=1.-.34*fall((-z-3.8)/.68)[:,:,None]
     rgb+=(.068*stain+.088*veins)[:,:,None]*[1.,-.31,-.31]
     return paint('Sclera and limbus',rgb)
 
@@ -142,7 +144,7 @@ def eyes(a,mesh,surface,clay=None):
     tex.location=(-380,165)
     t.links.new(tex.outputs[0],t.nodes['Principled BSDF'].inputs[0])
     t.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value=.13
-    glass=surface('Cornea',(1.,1.,1.),.024)
+    glass=surface('Cornea',(1.,1.,1.),.014)
     tree=glass.node_tree
     bsdf=tree.nodes['Principled BSDF']
     bsdf.inputs['Transmission Weight'].default_value=1.
@@ -161,6 +163,7 @@ def eyes(a,mesh,surface,clay=None):
     tree.links.new(mix.outputs[0],tree.nodes['Material Output'].inputs['Surface'])
     tear=surface('Caruncle',(.36,.105,.077),.21)
     for j,eye in enumerate(a['eyes']):
+        eye=eye+[0.,0.,-.00015]
         suffix=('.L','.R')[j]
         ang=np.arange(112)[None,:]*(2*math.pi/112)
         x,z=np.cos(ang),np.sin(ang)
@@ -184,9 +187,9 @@ def eyes(a,mesh,surface,clay=None):
             dome=boundary-.035+2.33*(1.-(r/6.05)**2)
             ring(mesh,'Cornea'+suffix,eye,np.stack((r*x,dome,r*z),2),glass)
         bpy.ops.mesh.primitive_uv_sphere_add(segments=32,ring_count=18,
-            location=eye+[(-1 if j==0 else 1)*.01433,.00891,-.00407])
+            location=eye+[(-1 if j==0 else 1)*.01412,.01021,-.00393])
         node=bpy.context.object
-        node.scale=(.00232,.00108,.00084)
+        node.scale=(.00256,.00119,.00105)
         node.name='Canthus'+suffix
         node.data.materials.append(clay or tear)
         bpy.ops.object.shade_smooth()

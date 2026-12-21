@@ -64,7 +64,7 @@ class Groom:
         # and clump size. Turn the temple curls over the ear, toward the nape.
         size=min(len(p),69800)
         p,n=p[:size],n[:size]
-        groups=size//99
+        groups=size//118
         _,idx=cKDTree(p[:groups]).query(p)
         origin,N=p[idx],n[idx]
         x,y,z=origin.T
@@ -100,8 +100,8 @@ class Groom:
         H+=.51*curl[:,None]*(np.sin(angle+.41)-np.sin(phase[:,None]+.41))
         H=np.maximum(H,1.7*ease(U/.18))-.48-(D**2+E**2)/187.
         smooth=p[:,None,:]+A[:,None,:]*D[:,:,None]+B[:,None,:]*E[:,:,None]+N[:,None,:]*H[:,:,None]
-        smooth+=(origin-p)[:,None,:]*.786*ease(U/.48)[:,:,None]
-        smooth+=rng.normal(size=smooth.shape)*(.086+.103*U[:,:,None])
+        smooth+=(origin-p)[:,None,:]*.839*ease(U/.48)[:,:,None]
+        smooth+=rng.normal(size=smooth.shape)*(.05+.071*U[:,:,None])
         smooth[:,:,2]-=2.8*U**2
         # An exclusion volume follows the sloping auricle on both sides.
         sx,sy,sz=smooth.transpose(2,0,1)
@@ -115,11 +115,11 @@ class Groom:
             q=roots[:,None,:].repeat(23,axis=1)
             u=np.linspace(0.,1.,23)[None,:]*rng.uniform(.66,1.12,(len(q),1))
             a=6.2*u+rng.normal(0.,.43,(len(q),1))
-            q[:,:,0]+=11.*np.sin(a)*u+u*rng.normal(-2.,3.,(len(q),1))
-            q[:,:,2]-=u*(28.+4.2*np.sin(a+.9))
-            q[:,:,1]+=ease(u/.57)*(12.8+2.41*np.cos(a+1.4))
-            q[:,:,1]+=np.sin(u*2.82)*rng.uniform(3.,10.,(len(q),1))
-            self.save('Forelock',q,.032)
+            q[:,:,0]+=-12.*np.sin(a)*u+u*rng.normal(6.,2.,(len(q),1))
+            q[:,:,2]-=u*(24.8+9.2*np.sin(a+2.6))
+            q[:,:,1]+=ease(u/.49)*(16.1+3.5*np.cos(a+1.4))
+            q[:,:,1]+=np.sin(u*2.82)*rng.uniform(3.,8.,(len(q),1))
+            self.save('Forelock',q,.037)
 
     def beard(self,p,n):
         rng=self.rng
@@ -150,7 +150,8 @@ class Groom:
         rng=self.rng
         moustache=key=='Moustache'
         count=len(p)
-        j=cKDTree(p[:max(2,count//17)]).query(p)[1]
+        guides=p[:max(2,count//24)]
+        j=cKDTree(guides).query(p)[1]
         def common():
             return rng.normal(size=count)[j]
         side=np.tanh((p[:,0]+2.7)/4.7)
@@ -159,13 +160,13 @@ class Groom:
         sideburn=ease((-y-20.)/33.)
         if moustache:
             flow=np.stack((side*.67,.01+.05*common(),-.79-.31*abs(side)),axis=1)
-            length=(10.7+3.*ease((abs(x)-12.)/9.))*(.58+.45*ease((abs(x)-1.5)/9.))
+            length=(9.74+2.65*ease((abs(x)-12.)/9.))*(.58+.45*ease((abs(x)-1.5)/9.))
             curl=.59
         else:
             flow=np.stack((-.29*side+.14*common(),.32+.25*sideburn+.06*common(),-.93+0.*side),axis=1)
-            length=4.4+25.*jaw+1.8*sideburn
-            curl=1.92
-        tangent=unitrow(flow+n*((.17 if moustache else .29)+.085*common())[:,None]+.149*rng.normal(size=p.shape))
+            length=5.+22.5*jaw+2.*sideburn
+            curl=2.39
+        tangent=unitrow(flow+n*((.15 if moustache else .21)+.06*common())[:,None]+.092*rng.normal(size=p.shape))
         A=unitrow(np.cross(n,tangent))
         B=unitrow(np.cross(tangent,A))
         t=np.linspace(0.,1.,21)[None,:]
@@ -179,15 +180,16 @@ class Groom:
         strands=p[:,None,:]+tangent[:,None,:]*(u*length[:,None])[:,:,None]
         strands+=n[:,None,:]*(lift-.32)[:,:,None]
         strands+=A[:,None,:]*radial[:,:,None]+B[:,None,:]*depth[:,:,None]
-        strands+=.117*rng.normal(size=strands.shape)*t[:,:,None]
-        self.save(key,strands,.05 if moustache else .05)
+        strands+=.49*(guides[j]-p)[:,None,:]*ease(u/.44)[:,:,None]
+        strands+=.078*rng.normal(size=strands.shape)*t[:,:,None]
+        self.save(key,strands,.053 if moustache else .063)
 
     def brows(self,p,n):
         rng=self.rng
         x,y,z=p.T
         ax=abs(x)
         level=field(ax,[(3.,11.),(11.,14.3),(22.,16.7),(32.,17.3),(43.,14.8),(57.,6.4),(63.,3.)])
-        level+=np.sign(x)*.83
+        level+=1.46+np.sign(x)*.82
         thick=2.1+2.43*ease((53.-ax)/32.)
         keep=(ax>4.)&(ax<57.)&(y>-4.)&(n[:,1]>.25)
         keep&=rng.random(len(x))<np.exp(-((z-level)/thick)**2)*ease((ax-3.)/11.)
