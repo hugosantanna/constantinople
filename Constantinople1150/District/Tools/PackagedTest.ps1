@@ -83,6 +83,13 @@ try {
     if($FilmProof){$flags+='-FilmProof'}
     if($GroundOnly){$flags+=@('-nullrhi','-corelimit=4')}
     $flags+=@(Get-DistrictEntryOptions -Route $Route)
+    # The four temporary visits must finish their startup record before
+    # the test exits. An old record from a previous run never matches.
+    $ticket=$null
+    if($flags -like '-PalaceVisit=*'){
+        $ticket=[Guid]::NewGuid().ToString('N')
+        $flags+="-PalaceBoot=$ticket"
+    }
     if($CheckCrowd){$flags+='-CheckCrowd'}
     if($Shoulder){$flags+='-Shoulder'}
     if($SimpleCrowd){$flags+='-SimpleCrowd'}
@@ -103,6 +110,12 @@ try {
     $p.Refresh()
     $time=(Get-Date)-$start
     $record=Get-Item -LiteralPath $output -ErrorAction SilentlyContinue
+    if($ticket){
+        $pulse=Join-Path $test 'Saved\PalaceStart.txt'
+        if(!(Test-Path -LiteralPath $pulse) -or [IO.File]::ReadAllText($pulse) -cne "$ticket 6"){
+            throw "The game did not finish its startup card for $Route"
+        }
+    }
     $meta=[ordered]@{exe=$game;started=$start.ToString('s');seconds=$time.TotalSeconds;exit=$p.ExitCode;options=$flags}
     $meta | ConvertTo-Json | Set-Content -LiteralPath "$test\$Route-launch.json" -Encoding UTF8
     if(!$record -or $record.LastWriteTime -lt $start){throw "No result from this run, exit $($p.ExitCode). Check $target and Windows game logs."}

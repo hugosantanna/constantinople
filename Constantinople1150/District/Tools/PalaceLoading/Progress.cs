@@ -14,11 +14,25 @@ namespace Regia.PalaceLoading
         public bool Ended { get; private set; }
         public bool Attached { get; private set; }
         readonly string ticket;
+        readonly string pulse;
 
         public Progress(string token)
         {
             if (String.IsNullOrWhiteSpace(token)) throw new ArgumentException("Missing launch token");
             ticket = "-PalaceLoad=" + token;
+            pulse = token + " ";
+        }
+
+        // The shipping shortcut writes one complete record per milestone.
+        // Catch up after a slow first poll. Reject old or incomplete writes.
+        public void ReadPulse(string line)
+        {
+            if (Ended || line.Length != pulse.Length + 1 || !line.StartsWith(pulse, StringComparison.Ordinal)) return;
+            int step = line[pulse.Length] - '0';
+            if (step < 1 || step > 6) return;
+            Attached = true;
+            if (step == 6) Ended = true;
+            else Reach((Step)step);
         }
 
         void Reach(Step step)
@@ -69,6 +83,23 @@ namespace Regia.PalaceLoading
         long position;
         string partial = "";
         public LogTail(string path) { file = path; }
+
+        public void PollPulse(Progress state)
+        {
+            if (state.Ended) return;
+            try
+            {
+                using (var stream = new FileStream(file, FileMode.Open, FileAccess.Read,
+                    FileShare.ReadWrite | FileShare.Delete))
+                {
+                    byte[] bytes = new byte[35];
+                    int count = stream.Read(bytes, 0, bytes.Length);
+                    if (count == 34) state.ReadPulse(Encoding.ASCII.GetString(bytes, 0, count));
+                }
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
 
         public void Poll(Progress state)
         {

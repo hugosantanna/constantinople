@@ -1,4 +1,5 @@
 #include "DistrictMode.h"
+#include "PalaceBoot.h"
 #include "HillInterior.h"
 #include "Yard.h"
 #include "Delve.h"
@@ -122,7 +123,7 @@ static bool ValidTestName(const FString& S)
     return true;
 }
 
-IMPLEMENT_PRIMARY_GAME_MODULE(FDefaultGameModuleImpl, Regia, "Regia");
+IMPLEMENT_PRIMARY_GAME_MODULE(FRegiaGameModule, Regia, "Regia");
 
 AVisitor::AVisitor()
 {

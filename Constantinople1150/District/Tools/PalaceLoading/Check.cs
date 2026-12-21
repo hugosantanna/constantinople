@@ -158,16 +158,60 @@ namespace Regia.PalaceLoading
             Console.WriteLine("PASS | " + route + " | shortcut settings and English/Portuguese paint");
         }
 
+        static void PulseChecks(string folder)
+        {
+            string token = Guid.NewGuid().ToString("N");
+            var state = new Progress(token);
+            string path = Path.Combine(folder, "Pulse-" + token + ".txt");
+            var tail = new LogTail(path);
+            try
+            {
+                foreach (string record in new [] {Guid.NewGuid().ToString("N") + " 6", token + " ", token + " 7", token + " 66"})
+                {
+                    File.WriteAllText(path, record, Encoding.ASCII);
+                    tail.PollPulse(state);
+                    Expect(!state.Attached && !state.Ended, "Foreign or malformed ticket");
+                }
+                foreach (int step in new [] {1, 2, 3, 4, 5, 2, 6, 1})
+                {
+                    File.WriteAllText(path, token + " " + step, Encoding.ASCII);
+                    tail.PollPulse(state);
+                    Expect(state.Attached, "Missing build record");
+                    if (!state.Ended) Expect((int)state.Stage >= step && step < 6, "Boot milestone");
+                    if (state.Stage == Step.FirstView && step == 2) Expect(!state.Ended, "Premature close");
+                }
+                Expect(state.Ended && state.Stage == Step.FirstView, "A later map reopened the card");
+                var shortStart = new Progress(token);
+                shortStart.ReadPulse(token + " 6");
+                Expect(shortStart.Finished(.2), "The first poll missed an unusually fast boot");
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+            Console.WriteLine("PASS | packaged startup ticket, partial writes, fast launch, single close");
+        }
+
         public static int Main(string[] args)
         {
             string root = AppDomain.CurrentDomain.BaseDirectory;
             string qa = Path.Combine(root, "Check");
             Directory.CreateDirectory(qa);
             LogChecks(qa);
+            PulseChecks(qa);
             if (args.Length > 0 && args[0] != "-") Replay(qa, args[0], true);
             if (args.Length > 1 && args[1] != "-") Replay(qa, args[1], false);
             foreach (var route in new [] {"Descent", "Sanctuary", "Tribunal", "Gardens", "Court", "OldWing", "Boukoleon"})
+            {
                 Review(root, qa, route);
+                string site = Launch.Destination(route);
+                if (args.Length > 2 && site != null)
+                {
+                    var game = new Launch(root, route, args[2]);
+                    Expect(game.Packed && game.Log.EndsWith(@"game-" + route + @"\Saved\PalaceStart.txt"), "Wrong shipping profile");
+                    string flags = game.Game.Arguments;
+                    Expect(flags.Contains("-NoYardSave ") && flags.Contains("-PalaceVisit=" + site + " ")
+                        && !flags.Contains("-TrialPortrait") && flags.EndsWith("-PalaceBoot=" + game.Token),
+                        "Check the isolated package walk");
+                }
+            }
             return 0;
         }
     }

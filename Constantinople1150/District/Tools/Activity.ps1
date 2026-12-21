@@ -8,6 +8,10 @@ function Get-DistrictEntryOptions {
         'GroveLoop' { '-ManganaPier' }
         'GroveDusk' { '-GroveNight' }
         'CryptWalk' { '-ManganaGrove' }
+        'GardensEntry'   { '-FirstHill','-NoYardSave','-PalaceVisit=Gardens' }
+        'TribunalEntry'  { '-FirstHill','-NoYardSave','-PalaceVisit=Tribunal' }
+        'DaphneEntry'    { '-FirstHill','-NoYardSave','-PalaceVisit=Daphne' }
+        'BoukoleonEntry' { '-FirstHill','-NoYardSave','-PalaceVisit=Boukoleon' }
     }
 }
 

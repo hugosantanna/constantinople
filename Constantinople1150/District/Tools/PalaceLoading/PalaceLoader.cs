@@ -10,7 +10,7 @@ namespace Regia.PalaceLoading
     sealed class Launch
     {
         public readonly string Palace, Route, Log;
-        public readonly bool Pt;
+        public readonly bool Pt, Packed;
         public readonly string Token = Guid.NewGuid().ToString("N");
         public readonly ProcessStartInfo Game;
 
@@ -26,13 +26,35 @@ namespace Regia.PalaceLoading
             }
         }
 
-        public Launch(string directory, string route)
+        public Launch(string directory, string route, string package = null)
         {
             string destination = Destination(route);
             if (destination == null && route != "Descent" && route != "Sanctuary" && route != "Tribunal")
                 throw new ArgumentException("Open a palace shortcut in Play.");
             Route = route;
             Palace = Path.GetFullPath(Path.Combine(directory, ".."));
+            if (package != null)
+            {
+                if (destination == null || !Path.IsPathRooted(package))
+                    throw new InvalidDataException("Check the East Gardens shortcut.");
+                string root = Path.GetFullPath(package);
+                string exe = Path.Combine(root, @"Regia\Binaries\Win64\Regia-Win64-Shipping.exe");
+                if (!File.Exists(exe) || !File.Exists(Path.Combine(root, "RegiaBuild.json")))
+                    throw new FileNotFoundException("The First Hill development build is unavailable.", exe);
+                string test = Path.Combine(Palace, "TestProfiles", "game-" + route);
+                string saved = Path.Combine(test, "Saved");
+                Directory.CreateDirectory(saved);
+                Packed = true;
+                Pt = false;
+                Log = Path.Combine(saved, "PalaceStart.txt");
+                Game = new ProcessStartInfo(exe, "-FirstHill -NoSplash -NoYardSave -Shoulder -EN -RegiaCap" +
+                    " -windowed -ResX=1600 -ResY=900 -PalaceVisit=" + destination +
+                    " -UserDir=\"" + test + "\" -PalaceBoot=" + Token)
+                {
+                    UseShellExecute = false, WorkingDirectory = root
+                };
+                return;
+            }
             string source = destination == null ? route : "Tribunal";
             var fields = File.ReadAllLines(Path.Combine(directory, source + ".txt"));
             if (fields.Length != 3 || !String.Equals(Path.GetFileName(fields[0]), "UnrealEditor.exe",
@@ -129,7 +151,8 @@ namespace Regia.PalaceLoading
         {
             if (game == null || game.HasExited) { Close(); return; }
             double elapsed = clock.Elapsed.TotalSeconds;
-            log.Poll(state);
+            if (launch.Packed) log.PollPulse(state);
+            else log.Poll(state);
             if (state.Finished(elapsed)) { Close(); return; }
 
             // Stay over our own game only. Alt-Tab must leave other applications alone.
@@ -187,7 +210,8 @@ namespace Regia.PalaceLoading
             Application.EnableVisualStyles();
             try
             {
-                var start = new Launch(AppDomain.CurrentDomain.BaseDirectory, args.Length == 1 ? args[0] : "");
+                var start = new Launch(AppDomain.CurrentDomain.BaseDirectory,
+                    args.Length == 1 || args.Length == 2 ? args[0] : "", args.Length == 2 ? args[1] : null);
                 // An accidental second double-click during loading must not start another editor.
                 bool first;
                 using (var only = new System.Threading.Mutex(false, @"Local\RegiaPalaceLoading", out first))

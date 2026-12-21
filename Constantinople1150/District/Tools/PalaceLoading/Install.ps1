@@ -6,7 +6,8 @@ param(
     [string]$CompletedLog = '-',
     [string]$CancelledLog = '-',
     [switch]$Install,
-    [switch]$EastGardens
+    [switch]$EastGardens,
+    [string]$Package
 )
 $ErrorActionPreference = 'Stop'
 $palace = (Get-Item -LiteralPath $UpperPalace).FullName
@@ -60,7 +61,15 @@ $source = @('Card.cs','Progress.cs','PalaceLoader.cs') | ForEach-Object {Join-Pa
 $options = @('/nologo','/optimize+','/warnaserror+','/codepage:65001')
 & $compiler @options /target:exe /main:Regia.PalaceLoading.Check "/out:$checks" @source (Join-Path $PSScriptRoot 'Check.cs')
 if($LASTEXITCODE){throw 'Check compilation failed'}
-& $checks $CompletedLog $CancelledLog
+$inputs = @($CompletedLog,$CancelledLog)
+if($Package){
+    $Package=(Get-Item -LiteralPath $Package).FullName
+    $stamp=Get-Content -LiteralPath "$Package\RegiaBuild.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+    if($stamp.level -cne 'FirstHill'){throw 'Choose a tested First Hill package.'}
+    $inputs+=$Package
+    $EastGardens=$true
+}
+& $checks @inputs
 if($LASTEXITCODE){throw 'Offline checks failed'}
 & $compiler @options /target:winexe "/out:$binary" @source
 if($LASTEXITCODE){throw 'Launcher compilation failed'}
@@ -92,6 +101,13 @@ if($EastGardens){
     # Only install these after testing the four matching native entry points.
     $newWalks=Join-Path $palace 'Walk East Gardens'
     $base=($records | Where-Object Id -eq 'Tribunal').Direct
+    $icon=$base.IconLocation
+    $suffix=''
+    if($Package){
+        $newWalks=Join-Path $palace 'Play East Gardens'
+        $icon=(Join-Path $Package 'Regia.exe')+',0'
+        $suffix=' "'+$Package+'"'
+    }
     $entries=[ordered]@{
         Gardens='1 - East Gardens'
         Court='2 - Great Palace'
@@ -101,22 +117,23 @@ if($EastGardens){
     [void][IO.Directory]::CreateDirectory($newWalks)
     foreach($key in $entries.Keys){
         $name=Join-Path $newWalks ($entries[$key]+'.lnk')
+        $arguments=$key+$suffix
         if(Test-Path -LiteralPath $name){
             $existing=$ws.CreateShortcut($name)
-            if($existing.TargetPath -ne $binary -or $existing.Arguments -ne $key){
+            if($existing.TargetPath -ne $binary -or $existing.Arguments -ne $arguments){
                 throw "Leaving an unrelated shortcut in place at $name"
             }
         }else{
             $link=$ws.CreateShortcut($name)
             $link.TargetPath=$binary
-            $link.Arguments=$key
+            $link.Arguments=$arguments
             $link.WorkingDirectory=$loader
-            $link.IconLocation=$base.IconLocation
+            $link.IconLocation=$icon
             $link.Description='First Hill development walk. Arrive on foot with a separate test profile.'
             $link.Save()
         }
         $check=$ws.CreateShortcut($name)
-        if($check.TargetPath -ne $binary -or $check.Arguments -ne $key){throw "Check $name"}
+        if($check.TargetPath -ne $binary -or $check.Arguments -ne $arguments){throw "Check $name"}
         Write-Output "Verified $name"
     }
 }

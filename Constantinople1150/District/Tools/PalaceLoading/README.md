@@ -8,6 +8,12 @@ The six stages follow startup, the engine, First Hill, buildings, the street pop
 * **×** dismisses the card. It never terminates the child process. A missing session log dismisses the card after 20 seconds. A stalled startup with an attached log has a ten-minute cutoff.
 * A unique `-PalaceLoad` value on each command line keeps an earlier session's log from reporting a false start. The helper reads only that profile's normal `Saved/Logs/Regia.log`. The lock blocks duplicate launches while the helper is visible.
 
+## Packaged First Hill visits
+
+After verifying a package, use `-Install -Package <path-to-Windows>` for the four shortcuts in `UpperPalace/Play East Gardens`. The visitor wears the standard game outfit. Separate `game-` profiles and `-NoYardSave` keep the resident save out of these visits. Keep the editor walks available for private portrait tests.
+
+The packaged game has no ordinary editor log. A unique ticket enables a 34-byte record in the temporary profile's `Saved/PalaceStart.txt`. It records game module startup, the First Hill request, world initialization, actor initialization, map load and the engine's end-of-startup signal. The last event closes the card and detaches all listeners. The initial four named entry checks in `PackagedTest.ps1` require the matching final record. No later streaming, travel or visit can restart the card.
+
 ## Install or review on Windows
 
 Use PowerShell at the repository root. The existing local `UpperPalace/Play` shortcuts must launch the First Hill editor game with separate `editor-Descent`, `editor-Tribunal` and `editor-Sanctuary` profiles. The script verifies the target and exact profile before saving the originals. Review the shortcuts first on a new workstation.
