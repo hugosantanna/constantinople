@@ -161,6 +161,16 @@ try{
         $cases++
         Assert-YardRun $rejected "Accepted invalid $bad city track."
     }
+    . "$district/Tools/Activity.ps1"
+    foreach($entry in 'Gardens','Tribunal','Daphne','Boukoleon'){
+        $labels=@(Get-DistrictEntryOptions -Route ($entry+'Entry'))
+        $cases++
+        Assert-YardRun (($labels -join ' ') -ceq "-NoYardSave -PalaceVisit=$entry") "Temporary visit $entry."
+    }
+    foreach($journey in 'HomeWalk','DaphneCircuit','DaphneThreshold','GeorgeWalk','ApolloAnswer'){
+        $cases++
+        Assert-YardRun (!(Get-DistrictEntryOptions -Route $journey)) "Visit flag leaked into $journey."
+    }
     $unmarked=Invoke-YardFixture Arm @{Portuguese=$true;Night=$true;SystemFont=$true;Mix=$true}
     Assert-YardRun ($unmarked.target -eq 'packaged' -and $unmarked.renderer -eq 'offscreen' -and $unmarked.language -eq 'pt-BR') 'Target or language.'
     Assert-YardRun ($unmarked.request.night -and $unmarked.request.system_font -and $unmarked.request.mix -and $unmarked.evidence.images_checked -eq 1) 'Requested flags or images.'
