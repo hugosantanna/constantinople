@@ -12,15 +12,27 @@ void BoutPage(bool Pause,bool WrongMode)
     const FString Difficulty=D?D->Name(PT):FString();
     const auto& Record=Game.Record[0];
     Folio::Shade(*this,.42f);
-    Folio::Book(*this,X,Y,980,620);
-    Folio::Print(*this,Folio::EPlate::Marmara,X+9,Y+8,601,203,.58f,.58f,.64f);
-    Gradient(X+9,Y+8,601,203,Fade(Folio::Indigo,.51f),Folio::Indigo);
-    Folio::Bookmark(*this,LeftX,Y,58,98,Folio::Wax);
-    const FName Subject=Pause?FName("yard"):Won&&!Drawn?FName("victory"):Drawn?FName("balance"):FName("defeat");
-    if(!Folio::Roundel(*this,Subject,LeftX+29,Y+46,65))Folio::Seal(*this,LeftX+29,Y+46,30);
-    Label(Title().ToUpper(),LeftX+79,Y+32,19,Gold,272);
+    const bool Iron=Folio::Iron();
+    if(Iron)
+    {
+        Folio::Stone(*this,X,Y,980,620,.955f);
+        Gradient(X,Y,610,200,Fade(Prize,.088f),Fade(Prize,0));
+        Rect(X+610,Y+26,1,568,Folio::Ruling);
+        Rect(LeftX,Y+108,55,2,Prize);
+    }
+    else
+    {
+        Folio::Book(*this,X,Y,980,620);
+        Folio::Print(*this,Folio::EPlate::Marmara,X+9,Y+8,601,203,.58f,.58f,.64f);
+        Gradient(X+9,Y+8,601,203,Fade(Folio::Indigo,.51f),Folio::Indigo);
+        Folio::Bookmark(*this,LeftX,Y,58,98,Folio::Wax);
+        const FName Subject=Pause?FName("yard"):Won&&!Drawn?FName("victory"):Drawn?FName("balance"):FName("defeat");
+        if(!Folio::Roundel(*this,Subject,LeftX+29,Y+46,65))Folio::Seal(*this,LeftX+29,Y+46,30);
+    }
+    const float HeadingX=Iron?LeftX:LeftX+79;
+    Label(Title().ToUpper(),HeadingX,Y+32,19,Gold,Iron?351:272);
     End(Difficulty,EdgeX,Y+32,19,Ivory,167);
-    Label(Heading,LeftX+79,Y+80,53,Ivory,454);
+    Label(Heading,HeadingX,Iron?Y+76:Y+80,53,Ivory,Iron?528:454);
     const float CX=X+311;
     const auto Badge=[&](float U,FName Item)
     {
@@ -37,7 +49,7 @@ void BoutPage(bool Pause,bool WrongMode)
     Mid(FString::Printf(TEXT("%d    /    %d"),Game.Score[0],Game.Score[1]),CX,Y+150,35,Prize,115);
     Folio::Band(*this,LeftX,Y+199,EdgeX-LeftX,Folio::Foil,.9f);
 
-    Folio::Leaf(*this,X+17,Y+211,585,390);
+    if(!Iron)Folio::Leaf(*this,X+17,Y+211,585,390);
     const int32 Attempts=Record.Landed+Record.Missed+Record.Deflected;
     const FString ScoreLine=T(TEXT("Time in combat"),TEXT("Tempo em combate"));
     Label(ScoreLine,LeftX+12,Y+247,22,Folio::Script,300);
@@ -84,6 +96,7 @@ void BoutPage(bool Pause,bool WrongMode)
     if(Pause)FMark(*this,LeftX+32,Y+397,46).Item(You.Weapon());
     else FMark(*this,LeftX+32,Y+397,43).Coin();
     Label(Note,LeftX+68,Y+396,24,Folio::Rubric,EdgeX-LeftX-78);
+    if(Iron)Rule(LeftX+12,Y+436,EdgeX-LeftX-26,Folio::Ruling);
     Label(Pause?T(TEXT("WHEN YOU RETURN"),TEXT("AO VOLTAR")):T(TEXT("FIELD NOTES"),TEXT("ANOTAÇÕES")),
           LeftX+12,Y+465,18,Folio::Sepia,476);
     Folio::TextBlock(*this,Advice,LeftX+12,Y+485,EdgeX-LeftX-25,87,23,Folio::Script,0.f,false);

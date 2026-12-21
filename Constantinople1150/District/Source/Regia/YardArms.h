@@ -59,6 +59,7 @@ struct FYardFigure : FYardMotionHistory
     int32 Costume=INDEX_NONE;
     FYardMantle Mantle;
     bool TightCamera=false;
+    float DisplayArm=0.f; // Menu-only shield clearance. Never feeds combat.
     bool VaultPlayer=false;
     FDelveStride Footwork;
     FVector StrikeSeat=FVector::ZeroVector;

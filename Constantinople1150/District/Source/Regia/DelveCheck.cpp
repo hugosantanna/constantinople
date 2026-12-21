@@ -8,6 +8,7 @@
 #include "DelveSweep.h"
 #include "DelveSurface.h"
 #include "DelveHUD.h"
+#include "InterfaceStyle.h"
 #include "DelveMarks.h"
 #include "YardCreature.h"
 
@@ -206,14 +207,23 @@ bool FDelve::Verify(FString& Report)
         Game.View.Yaw==0.&&D.Tune.Outline==80&&D.Tune.Trails==2&&D.CloseOverlay(),
         TEXT("restore session defaults"));
     V.Phase=EDelvePhase::Fight;
-    Expect(DelveHUD::Pick(V,1160,760,161,707)=="slot1"&&DelveHUD::Pick(V,1160,760,329,707)=="slot3"&&
-        DelveHUD::Pick(V,1160,760,410,707)=="red"&&DelveHUD::Pick(V,1160,760,1076,721)=="help"&&
-        DelveHUD::Pick(V,1160,760,246,648).IsNone(),TEXT("compact shortcuts leave the old upper strip free for aiming"));
-    Expect(DelveHUD::Pick(V,756,1000,245,946)=="slot2"&&DelveHUD::Pick(V,756,1000,410,946)=="red"&&
-        DelveHUD::Pick(V,756,1000,662,960)=="help",TEXT("narrow view separates combat buttons"));
-    V.Compact=false;
-    Expect(DelveHUD::Pick(V,1160,760,249,660)=="slot1"&&DelveHUD::Pick(V,1160,760,988,686)=="red"&&
-        DelveHUD::Pick(V,1160,760,817,725)=="help",TEXT("detailed button positions are preserved"));
+    if(RegiaInterface::IronActive())
+    {
+        Expect(DelveHUD::VerifyIronRail(V,Report),TEXT("compact action strip follows actual hit regions"));
+        V.Compact=false;
+        Expect(DelveHUD::VerifyIronRail(V,Report),TEXT("detailed action strip follows actual hit regions"));
+    }
+    else
+    {
+        Expect(DelveHUD::Pick(V,1160,760,161,707)=="slot1"&&DelveHUD::Pick(V,1160,760,329,707)=="slot3"&&
+            DelveHUD::Pick(V,1160,760,410,707)=="red"&&DelveHUD::Pick(V,1160,760,1076,721)=="help"&&
+            DelveHUD::Pick(V,1160,760,246,648).IsNone(),TEXT("compact shortcuts leave the old upper strip free for aiming"));
+        Expect(DelveHUD::Pick(V,756,1000,245,946)=="slot2"&&DelveHUD::Pick(V,756,1000,410,946)=="red"&&
+            DelveHUD::Pick(V,756,1000,662,960)=="help",TEXT("narrow view separates combat buttons"));
+        V.Compact=false;
+        Expect(DelveHUD::Pick(V,1160,760,249,660)=="slot1"&&DelveHUD::Pick(V,1160,760,988,686)=="red"&&
+            DelveHUD::Pick(V,1160,760,817,725)=="help",TEXT("detailed button positions are preserved"));
+    }
     // Each fixture manipulates placement and timing only. Outcomes go
     // through the live resolver, including cover and stamina.
     auto Setup=[&](FName Weapon)

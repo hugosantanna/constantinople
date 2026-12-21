@@ -261,7 +261,7 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
             Input[0]=FYardIntent{};
             if(Audio)Audio->Release();
         }
-        if(Review)Review->Playing=false;
+        if(Review){Review->Playing=false;Review->Drag=INDEX_NONE;}
         if(Models)Models->Suspend();
         return true;
     }
@@ -302,32 +302,38 @@ bool FYard::Tick(ADistrictMode* Mode,AVisitor* V,APlayerController* PC,float Dt)
         UpdateCamera(0.f,Aspect);
         if(!ReturnRequested)return true;
     }
-    if(!Playback&&!Pending&&Press(EKeys::F7)&&!Review)
+    const bool StudioUI=RegiaInterface::IronActive();
+    const bool PadStudy=StudioUI&&Page=="menu"&&Tab=="train"&&Press(EKeys::Gamepad_Special_Right);
+    if(!Playback&&!Pending&&!Review&&(Press(EKeys::F7)||PadStudy))
     {
         Review=MakeShared<FYardReview>();
         Review->StudyFile=Mode->LocalFile(TEXT("YardStudy.json"));
         Review->Start(*this);Review->Aim(Aspect);
         if(Audio)Audio->Release();
-        PC->SetShowMouseCursor(false);
-        PC->SetInputMode(FInputModeGameOnly());
-        Cursor=false;
+        Review->Test.UsingPad=PadStudy;
+        SetMenuCursor(StudioUI);
+        PC->SetShowMouseCursor(StudioUI&&!PadStudy);
         return true;
     }
     if(Review)
     {
-        if(Press(EKeys::F7)||Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right)||
-           Press(EKeys::B)||Press(EKeys::F6))
-        {
-            Review.Reset();Pending=true;
-            Input[0]=FYardIntent{};
-            if(Page=="arena")Page="pause";
-            if(Press(EKeys::B)||Press(EKeys::F6))Leave();
-        }
-        else
+        const bool ToStreet=Press(EKeys::B)||Press(EKeys::F6);
+        const bool ExitStudy=ToStreet||Press(EKeys::F7)||Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right);
+        if(!ExitStudy)
         {
             Review->Tick(*PC,Dt,Aspect,Background);
-            return true;
+            if(!Review->ExitRequested)return true;
         }
+        if(StudioUI)
+        {
+            UsingPad=Review->Test.UsingPad;
+            PC->SetShowMouseCursor(Cursor);
+            PC->FlushPressedKeys();
+        }
+        Review.Reset();Pending=true;
+        Input[0]=FYardIntent{};
+        if(Page=="arena")Page="pause";
+        if(ToStreet)Leave();
     }
     // One active input scheme for the yard, training and supply prompts.
     // Ignore analogue drift and the cursor warp when the menu first opens.
@@ -566,7 +572,7 @@ bool FYard::Camera(FMinimalViewInfo& Out)const
     if(!Active())return false;
     if(Gallery&&Gallery->Collection.Camera(Out))return true;
     if(Models)return Models->Camera(Out);
-    if(Review)return Review->Test.Camera(Out);
+    if(Review)return Review->Camera(Out);
     Out.Location=Eye;Out.Rotation=View;Out.FOV=Lens;
     if(Vault)
     {

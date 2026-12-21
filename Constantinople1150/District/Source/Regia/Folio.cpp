@@ -470,7 +470,7 @@ void TextBlock(FPaint& P,const FString& S,float X,float Y,float W,float H,float 
         if((Size+3)*Lines.Num()-3<=H||Size<=Min)break;
         Size=FMath::Max(Min,Size-1);
     }
-    const float Step=FMath::Min(Size+3,H/FMath::Max(1,Lines.Num()));
+    const float Step=FMath::Min(Iron()&&Size>=29.f?Size*1.35f:Size+3,H/FMath::Max(1,Lines.Num()));
     const float Y0=Y+(VCenter?(H-(Lines.Num()-1)*Step)*.5f:Step*.5f);
     for(int32 I=0;I<Lines.Num();++I)P.Label(Lines[I],X+Align*W,Y0+I*Step,FMath::Min(Size,Step),Colour,W,Align);
 }

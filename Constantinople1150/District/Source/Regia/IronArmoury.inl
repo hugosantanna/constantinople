@@ -161,6 +161,20 @@
         Label(Detail,A,266,19,Smoke,Room);
         Label(D.Name(Portuguese),R,316,30,Ivory,Inside);
         FString Desc=D.Description(Portuguese);
-        if(D.PlainArmour())Desc=Element(D.Type)+YARD("   ·   Armour ","   ·   Armadura ")+Number(D.Armor);
+        if(D.PlainArmour())
+        {
+            // Weight affects recovery even when the base armour stays similar.
+            // Take both values from the real fighter, including active talents.
+            const auto Range=[&](float Before,float After)
+            {
+                return Number(Before,1)+(Trying&&FMath::Abs(After-Before)>.05f?
+                    FString(TEXT(" → "))+Number(After,1):FString());
+            };
+            Label(YARD("Poise","Equilíbrio"),R,343,18,Mist,Inside*.54f);
+            End(Range(Now.Poise,Then.Poise),EndX,343,18,Ivory,Inside*.45f);
+            Label(YARD("Stamina recovery","Recuperação de vigor"),R,364,18,Mist,Inside*.54f);
+            End(Range(Now.StaminaRegen,Then.StaminaRegen)+TEXT(" /s"),EndX,364,18,Ivory,Inside*.45f);
+            return;
+        }
         Folio::TextBlock(*this,Desc,R,332,Inside,42,18.5f,Mist);
     }

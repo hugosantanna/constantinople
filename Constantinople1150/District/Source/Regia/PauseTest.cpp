@@ -1,4 +1,5 @@
 #include "PauseMenu.h"
+#include "InterfaceStyle.h"
 #include "Arrival.h"
 #include "ChapterRun.h"
 #include "DistrictMode.h"
@@ -273,7 +274,8 @@ void FRegiaPause::Rehearse(ADistrictMode& Mode,AVisitor& Visitor,APlayerControll
     // Controller focus uses the painted inventory's targets.
     if(!GUsingNullRHI)
     {
-        Key(402,EKeys::Gamepad_DPad_Down);
+        // The axe follows the sword across the first grid row or down the list.
+        Key(402,RegiaInterface::IronActive()?EKeys::Gamepad_DPad_Right:EKeys::Gamepad_DPad_Down);
         Key(407,EKeys::Gamepad_FaceButton_Left);
         Expect(412,G&&G->Profile.Gear.FindRef("weapon")=="axe",TEXT("stage a weapon change"));
     }

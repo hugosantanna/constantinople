@@ -30,6 +30,7 @@ struct FYardMenu
     FolioBout::FFocus Bout;
     FVector2D WalkPointer{-1.,-1.};
     void InspectCamera(const FYard& Game,float Dt,FVector& Target,float& Height,float& Azimuth);
+    FName PreviewPart(const FYard& Game)const;
     bool FocusedPiece()const{return Inspecting&&CloseBlend>.9f;}
     static bool Verify(FString& Report);
     void StageShot(FYard& Game,FName Shot,int32 Frame);

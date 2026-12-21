@@ -1,5 +1,7 @@
 #include "YardStudio.h"
 #include "YardHunt.h"
+#include "IronStudio.h"
+#include "InterfaceStyle.h"
 #include "GameFramework/PlayerController.h"
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonSerializer.h"
@@ -67,24 +69,105 @@ void FYardReview::File(bool Saving)
            IO.Move(*Path,*Temp,true);
     }
     else if(!Path.IsEmpty())OK=IO.FileSize(*Path)>0&&IO.FileSize(*Path)<=8192&&FFileHelper::LoadFileToString(Data,*Path)&&Read(Data);
+    FileError=!OK;
     if(OK)Message=Saving?(Test.Portuguese?TEXT("Estudo salvo"):TEXT("Study saved")):
         (Test.Portuguese?TEXT("Estudo aplicado"):TEXT("Study loaded"));
     else Message=Test.Portuguese?TEXT("Confira YardStudy.json"):TEXT("Check YardStudy.json");
     FlashTime=2.4f;
 }
 
+void FYardReview::IronInput(APlayerController& PC,bool Fast)
+{
+    namespace UI=IronStudio;
+    const auto Press=[&](FKey K){return PC.WasInputKeyJustPressed(K);};
+    const bool Pad=Press(EKeys::Gamepad_DPad_Up)||Press(EKeys::Gamepad_DPad_Down)||
+        Press(EKeys::Gamepad_DPad_Left)||Press(EKeys::Gamepad_DPad_Right)||
+        Press(EKeys::Gamepad_RightShoulder)||Press(EKeys::Gamepad_LeftShoulder)||
+        Press(EKeys::Gamepad_FaceButton_Bottom)||Press(EKeys::Gamepad_FaceButton_Left)||
+        Press(EKeys::Gamepad_FaceButton_Top)||Press(EKeys::Gamepad_LeftThumbstick)||
+        Press(EKeys::Gamepad_RightThumbstick)||Press(EKeys::Gamepad_RightTrigger)||
+        Press(EKeys::Gamepad_Special_Right)||Press(EKeys::Gamepad_Special_Left);
+    const bool Key=Press(EKeys::Up)||Press(EKeys::Down)||Press(EKeys::Left)||Press(EKeys::Right)||
+        Press(EKeys::SpaceBar)||Press(EKeys::Tab)||Press(EKeys::R)||Press(EKeys::S)||Press(EKeys::L)||
+        Press(EKeys::J)||Press(EKeys::Home)||Press(EKeys::Comma)||Press(EKeys::Period);
+    int32 SX=0,SY=0;
+    PC.GetViewportSize(SX,SY);
+    const UI::FLayout Layout(SX,SY);
+    float X=0,Y=0;
+    const bool Probe=WalkPointer.X>=0.&&!Test.SaveEnabled;
+    const bool Mouse=Probe||(!Test.Playback&&PC.GetMousePosition(X,Y));
+    if(Probe){X=float(WalkPointer.X);Y=float(WalkPointer.Y);}
+    const FVector2D Here(X,Y);
+    const bool Moved=Mouse&&LastPointer.X>=0.&&FVector2D::DistSquared(LastPointer,Here)>1.;
+    LastPointer=Mouse?Here:FVector2D(-1.,-1.);
+    const int32 Wheel=int32(Press(EKeys::MouseScrollUp))-int32(Press(EKeys::MouseScrollDown));
+    const bool Click=Press(EKeys::LeftMouseButton);
+    if(Pad)Test.UsingPad=true;
+    else if(Key||Click||Wheel||Moved)Test.UsingPad=false;
+    if(!Test.Playback&&PC.bShowMouseCursor==Test.UsingPad)PC.SetShowMouseCursor(!Test.UsingPad);
+
+    // Keyboard focus survives a stationary pointer. Only a press or scroll
+    // selects a row. Dragging can continue outside the original track.
+    if(!Mouse||Pad||Key||(!Click&&!PC.IsInputKeyDown(EKeys::LeftMouseButton)))Drag=INDEX_NONE;
+    const bool Point=Mouse&&!Pad&&!Key&&!Test.UsingPad&&
+        (Probe||Click||Moved||Wheel||Hover!=INDEX_NONE||Drag!=INDEX_NONE);
+    Hover=Point?Layout.Pick(X,Y):INDEX_NONE;
+    const int32 Hit=Click?Hover:INDEX_NONE;
+    if(Press(EKeys::RightMouseButton)||Hit==UI::Back){ExitRequested=true;return;}
+    if(Hit>=0&&Hit<Count)Selected=Hit;
+    if(Hit==UI::Timeline||Hit==UI::Value)Drag=Hit;
+
+    if(Drag==UI::Timeline)
+    {
+        Playing=false;Fraction=0;
+        const int32 To=FMath::RoundToInt(Layout.Unit(UI::Timeline,X)*LastFrame);
+        if(Frame!=To)Seek(To);
+    }
+    else if(Drag==UI::Value)
+    {
+        const auto& S=Options[Selected];
+        const float Desired=S.Low+Layout.Unit(UI::Value,X)*(S.High-S.Low);
+        Cycle(Selected,FMath::RoundToInt((Desired-Values[Selected])/S.Step));
+    }
+    else if(Wheel&&Hover==UI::Timeline)
+    {
+        Playing=false;Fraction=0;Seek(Frame+Wheel*(Fast?12:1));
+    }
+    else if(Hit==UI::Less||Hit==UI::More||
+            (Wheel&&((Hover>=0&&Hover<Count)||(Hover>=UI::Less&&Hover<=UI::More))))
+    {
+        if(Hover>=0&&Hover<Count)Selected=Hover;
+        const int32 Steps=Hit==UI::Less?-1:Hit==UI::More?1:Wheel;
+        Cycle(Selected,Steps*(Fast&&Selected>Reply?5:1));
+    }
+    else if((Hit==UI::BankA&&Second)||(Hit==UI::BankB&&!Second))Swap();
+    else if(Hit==UI::Reset||Press(EKeys::Gamepad_FaceButton_Top)){Defaults();Seek(Frame);}
+    else if((Hit==UI::Save||Press(EKeys::Gamepad_Special_Left))&&!StudyFile.IsEmpty())File(true);
+    else if((Hit==UI::Load||Press(EKeys::Gamepad_Special_Right))&&!StudyFile.IsEmpty())File(false);
+    else if(Hit==UI::Play)Playing=!Playing;
+    else if(Hit==UI::Beginning||Hit==UI::Previous||Hit==UI::Next||Press(EKeys::Gamepad_LeftThumbstick))
+    {
+        Playing=false;Fraction=0;
+        Seek(Hit==UI::Previous||Hit==UI::Next?Frame+(Hit==UI::Next?1:-1)*(Fast?12:1):0);
+    }
+    else if(Hit==UI::Contact||Press(EKeys::J)||Press(EKeys::Gamepad_RightThumbstick))NextContact();
+}
+
 void FYardReview::Tick(APlayerController& PC,float Dt,float Aspect,bool Background)
 {
     FlashTime=FMath::Max(0.f,FlashTime-Dt);
     PoseDt=0;
-    if(Background){Playing=false;return;}
+    if(Background){Playing=false;Hover=Drag=INDEX_NONE;return;}
     auto Press=[&](FKey K){return PC.WasInputKeyJustPressed(K);};
-    const bool Shift=PC.IsInputKeyDown(EKeys::LeftShift)||PC.IsInputKeyDown(EKeys::RightShift);
+    const bool Iron=RegiaInterface::IronActive();
+    const bool Shift=PC.IsInputKeyDown(EKeys::LeftShift)||PC.IsInputKeyDown(EKeys::RightShift)||
+        (Iron&&PC.IsInputKeyDown(EKeys::Gamepad_RightTrigger));
+    if(Iron){IronInput(PC,Shift);if(ExitRequested)return;}
     if(Press(EKeys::SpaceBar)||Press(EKeys::Gamepad_FaceButton_Bottom))Playing=!Playing;
     if(Press(EKeys::Tab)||Press(EKeys::Gamepad_FaceButton_Left))Swap();
     if(Press(EKeys::R)){Defaults();Seek(Frame);}
-    if(Press(EKeys::S))File(true);
-    if(Press(EKeys::L))File(false);
+    if(Press(EKeys::S)&&(!Iron||!StudyFile.IsEmpty()))File(true);
+    if(Press(EKeys::L)&&(!Iron||!StudyFile.IsEmpty()))File(false);
     if(Press(EKeys::Up)||Press(EKeys::Gamepad_DPad_Up))Selected=(Selected+Count-1)%Count;
     if(Press(EKeys::Down)||Press(EKeys::Gamepad_DPad_Down))Selected=(Selected+1)%Count;
     const int32 Amount=Shift&&Selected>Reply?5:1;
@@ -109,6 +192,35 @@ void FYardReview::Tick(APlayerController& PC,float Dt,float Aspect,bool Backgrou
 
 bool FYardReview::Verify(FString& Report)
 {
+    if(RegiaInterface::IronActive())
+    {
+        // Pick against a freshly sized board. Small viewports must expose
+        // all controls and allow every tick / step without rounding drift.
+        const FIntPoint Sizes[]={{960,1080},{960,720},{1024,768},{1280,720},{1280,800},
+            {1366,768},{1440,900},{1600,900},{1920,1080},{1920,1200},{2560,1080},{2560,1440},{3440,1440}};
+        for(const auto& Size:Sizes)
+        {
+            const IronStudio::FLayout L(Size.X,Size.Y);
+            for(int32 Id=0;Id<IronStudio::ActionCount;++Id)
+            {
+                const auto B=L.Box(Id);
+                if(B.X<0||B.Y<0||B.X+B.W>L.W||B.Y+B.H>L.H||
+                   L.Pick(B.CX()*L.K,B.CY()*L.K)!=Id)return false;
+            }
+            for(int32 I=0;I<=LastFrame;++I)
+            {
+                const float X=L.Position(IronStudio::Timeline,float(I)/LastFrame)*L.K;
+                if(FMath::RoundToInt(L.Unit(IronStudio::Timeline,X)*LastFrame)!=I)return false;
+            }
+            for(const auto& S:Options)for(float V=S.Low;V<=S.High;V+=S.Step)
+            {
+                const float X=L.Position(IronStudio::Value,(V-S.Low)/(S.High-S.Low))*L.K;
+                const float RoundTrip=S.Low+L.Unit(IronStudio::Value,X)*(S.High-S.Low);
+                if(!FMath::IsNearlyEqual(V,RoundTrip,.001f))return false;
+            }
+        }
+        Report+=TEXT("Study controls, tick scrub and slider steps passed at 13 sizes.\n");
+    }
     FYard Live;
     Live.SaveEnabled=false;Live.Sound=false;Live.Init();Live.SetSite(0);Live.Fight();
     const float Original=Live.Fighters[0].Stamina;
@@ -117,6 +229,14 @@ bool FYardReview::Verify(FString& Report)
     const float Struck=R.Test.Fighters[1].HP;
     Report+=FString::Printf(TEXT("Study target %.2f / %.2f at %d\n"),Struck,R.Test.Fighters[1].Stats.HP,R.Frame);
     if(Struck>=R.Test.Fighters[1].Stats.HP||R.Test.SaveEnabled||R.Test.Sound)return false;
+    if(RegiaInterface::IronActive())
+    {
+        if(R.Contacts.IsEmpty())return false;
+        const int32 HitAt=R.Contacts[0].Frame;
+        R.Seek(0);R.NextContact();
+        if(R.Frame!=HitAt||R.Playing||R.Contacts.IsEmpty()||R.Contacts.Last().Frame!=HitAt)return false;
+        Report+=FString::Printf(TEXT("Study jumped to first contact F%03d.\n"),HitAt);
+    }
     R.Seek(12);R.Seek(149);
     if(R.Test.Fighters[1].HP!=Struck)return false;
     R.Cycle(Pierce,7);

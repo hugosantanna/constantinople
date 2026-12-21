@@ -62,6 +62,16 @@ void FYardModels::Record(FYard& Live,APlayerController& PC,int32 Step,FString& N
     if(Step<FirstControl)
     {
         const int32 Index=Step/Span,BeatIndex=Step%Span;
+        const bool Fitting=Index>=27&&Index<38;
+        const auto WeaponView=[&]()
+        {
+            Focus=1;
+            // A blade seen end-on hides its length. Let the string and
+            // both hands read in profile, with a higher view of the bolt.
+            Orbit=Held()=="crossbow"?52.f:Held()=="bow"||Held()=="longbow"?67.f:96.f;
+            Pitch=Held()=="crossbow"?22.f:8.f;
+            Cut=true;
+        };
         if(BeatIndex==0)
         {
             static const FName CombatMotions[]={
@@ -93,21 +103,28 @@ void FYardModels::Record(FYard& Live,APlayerController& PC,int32 Step,FString& N
             {
                 Select(0,"heavy");
                 Refit(Index-27);
-                Focus=(Index-27)%2==0?1:3;
+                Focus=3;
                 Check(Weapons.Num()==11&&Held()==FYardCollection::Items()[Index-27],TEXT("real weapon fitting"));
             }
             else if(Index==38)Select(1,"roll");
             else Select(14,"awaken");
-            Orbit=Index==38?86.f:32.f;
+            if(Fitting)Orbit=34.f;
+            else if(Index==38)Orbit=86.f;
             if(Index==0)Check(Subjects.Num()>=20&&Safe(),TEXT("combat cast and read-only review profile"));
         }
         const int32 At=Contacts.IsEmpty()?Last()/3:Contacts.Last();
         if(BeatIndex==0)Seek(FMath::Max(0,At-22));
-        if(BeatIndex==4)Seek(At);
+        if(BeatIndex==4)
+        {
+            Check(CheckFrame(false),Fitting?TEXT("off hand in frame"):TEXT("windup in frame"));
+            if(Fitting)WeaponView();
+            Seek(At);
+        }
         if(BeatIndex==8)
         {
             Probe=Detail;
             const auto& S=Samples[Frame];
+            Check(CheckFrame(false),Fitting?TEXT("whole weapon in frame"):TEXT("model in frame"));
             bool Correct=Ready&&Posed==Frame&&Rendered==Actor().Id&&Safe();
             if(Neighbour())Correct&=Parts>0&&Mesh.StartsWith(TEXT("P_"));
             if(Person())Correct&=Held()==S.Body.Weapon()&&S.Body.Build==Actor().Rig;
@@ -126,10 +143,28 @@ void FYardModels::Record(FYard& Live,APlayerController& PC,int32 Step,FString& N
             Notes+=FString::Printf(TEXT("%s model shot=%d %s rig=%s parts=%d action=%s contacts=%d tip=%s\n"),
                 Correct?TEXT("PASS"):TEXT("FAILED"),Step-1,*Code(),*Mesh,Parts,*S.Body.Action.Kind.ToString(),
                 Contacts.Num(),*Detail.ToString());
-            Seek(At-1);
+            if(Fitting){Select(6,"idle");Seek(0);}
+            else Seek(At-1);
         }
-        if(BeatIndex==9)Seek(At);
-        if(BeatIndex==11)Check(Ready&&Posed==At&&Detail.Equals(Probe,.015),TEXT("repeatable model socket"));
+        if(BeatIndex==9)
+        {
+            if(Fitting)
+            {
+                // Force an intervening pose on the other side of the rig
+                // before rebuilding the same fitting by a different seek.
+                Check(Ready&&Rendered=="leon",TEXT("intervening trainer"));
+                Select(0,"heavy");Refit(Index-27);
+                WeaponView();
+                Seek((Contacts.IsEmpty()?Last()/3:Contacts.Last())-1);
+            }
+            else Seek(At);
+        }
+        if(BeatIndex==10&&Fitting)Seek(At);
+        if(BeatIndex==11)
+        {
+            Check(Ready&&Posed==At&&Detail.Equals(Probe,.015),TEXT("repeatable model socket"));
+            Check(CheckFrame(true),TEXT("repeatable framing"));
+        }
         Tick(Live,PC,0.f);
         return;
     }

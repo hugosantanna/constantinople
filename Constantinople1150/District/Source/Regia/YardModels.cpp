@@ -56,7 +56,12 @@ FString FYardModels::Group(bool PT)const
     default:break;
     }
     if(RegiaModelTakes::Special(Motion()))return PT?TEXT("CHEFE DA CRIPTA"):TEXT("CRYPT BOSS");
-    if(YardHunt::Guardian(Actor().Rig))return PT?TEXT("GUARDIÃO   /   FASE I"):TEXT("GUARDIAN   /   PHASE I");
+    if(YardHunt::Guardian(Actor().Rig))
+    {
+        if(Motion()=="awaken"&&Samples[Frame].Body.AwakenedAt>=0.f)
+            return PT?TEXT("GUARDIÃO   /   FASE II"):TEXT("GUARDIAN   /   PHASE II");
+        return PT?TEXT("GUARDIÃO   /   FASE I"):TEXT("GUARDIAN   /   PHASE I");
+    }
     return PT?TEXT("CAÇADA"):TEXT("HUNT");
 }
 
@@ -65,7 +70,7 @@ bool FYardModels::BossSequence()const{return RegiaModelTakes::Special(Motion());
 FString FYardModels::Code()const
 {
     const FString Gear=Held().IsNone()?FString():TEXT("/")+Held().ToString();
-    return FString::Printf(TEXT("%s%s/%s  #%03d"),*Actor().Id.ToString(),*Gear,*Motion().ToString(),Frame);
+    return FString::Printf(TEXT("%s%s/%s  #%03d"),*Actor().Id.ToString(),*Gear,*Motion().ToString(),Frame).ToLower();
 }
 
 FString FYardModels::Beat(bool PT)const

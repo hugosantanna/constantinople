@@ -21,12 +21,20 @@ struct FRegion
     }
 };
 
-// Keep the weapon order and all eleven rows in view even in a tall window.
+// Keep the weapon order and all eleven choices visible even in a tall window.
 // A row is a preview. Only the two distinct actions can change the profile.
 struct FLayout
 {
     enum { Equip=FCryptProfile::WeaponCount, Improve, Back, Count };
     static constexpr float Margin=45,Height=790;
+    static constexpr int32 Rows=4;
+    static int32 Across(int32 I,int32 Step)
+    {
+        constexpr int32 Slots=FCryptProfile::WeaponCount;
+        const int32 Columns=(Slots+Rows-1)/Rows;
+        const int32 To=((I/Rows+Step+Columns)%Columns)*Rows+I%Rows;
+        return FMath::Min(Slots-1,To);
+    }
     const bool Narrow;
     const float Width,K,Left,Top,ListW,PageX,PageW;
     FRegion Boxes[Count]{};
@@ -34,11 +42,15 @@ struct FLayout
     FLayout(int32 SX,int32 SY):
         Narrow(SX<1.21f*SY),Width(Folio::On()?(Narrow?862.f:SX>=1.48f*SY?1320.f:1120.f):(Narrow?834.f:1148.f)),
         K(FMath::Min(SX/Width,SY/Height)),Left((SX-Width*K)*.5f),Top((SY-Height*K)*.5f),
-        ListW(Folio::On()?(Narrow?278.f:346.f):(Narrow?285.f:405.f)),
-        PageX((Width==1320.f?250.f:Margin)+ListW+(Folio::On()?52.f:36.f)),PageW(Width-PageX-Margin)
+        ListW(Folio::Iron()?(Narrow?336.f:Width==1320.f?568.f:470.f):Folio::On()?(Narrow?278.f:346.f):(Narrow?285.f:405.f)),
+        PageX((Width==1320.f&&!Folio::Iron()?250.f:Margin)+ListW+(Folio::On()?52.f:36.f)),PageW(Width-PageX-Margin)
     {
+        const float Step=(ListW+8.f)/3.f;
         for(int32 I=0;I<FCryptProfile::WeaponCount;++I)
-            Boxes[I]={Width==1320.f?250.f:Margin,176.f+43*I,ListW,39};
+        {
+            if(Folio::Iron())Boxes[I]={Margin+(I/Rows)*Step,166.f+(I%Rows)*122.f,Step-8,115};
+            else Boxes[I]={Width==1320.f?250.f:Margin,176.f+43*I,ListW,39};
+        }
         const float Half=(PageW-12)*.5f;
         Boxes[Equip]={PageX,590,Half,55,9};
         Boxes[Improve]={PageX+Half+12,590,Half,55,9};
@@ -77,6 +89,8 @@ struct FPanel final : FPaint
 
     const TCHAR* T(const TCHAR* EN,const TCHAR* BR)const{return PT?BR:EN;}
 
+    #include "IronChest.inl"
+
     // A rack, an illuminated margin and a single costing sheet. Only the
     // existing profile commands below may equip or spend. The two samples
     // used to describe a fitting never leave this draw call.
@@ -101,51 +115,63 @@ struct FPanel final : FPaint
             Folio::Seal(*this,Start*.5f,82,31);
         }
         Folio::Leaf(*this,X-23,24,W-X-1,630);
-        Label(T(TEXT("MANGANA   /   ARMS"),TEXT("MANGANA   /   ARMAS")),Start,55,18,Gold,Span-38);
-        Label(T(TEXT("Home chest"),TEXT("Baú de casa")),Start-2,94,48,Ivory,Span-34);
-        Folio::Bookmark(*this,Start+Span-25,18,22,65,Folio::Wax);
-        Diamond(Start+Span-14,48,5,Light,1.45f);
-        Rect(Start,125,Span,1,Brass);
-        const float EdgeX=Start+Span;
-        Label(T(TEXT("Weapons"),TEXT("Armas")),Start,150,22,Gold,Span*.45f);
-        if(Pad)
+        if(Folio::Iron())IronRack(NewWeapons);
+        else
         {
-            DPad(*this,1,EdgeX-44,150,Gold);
-            DPad(*this,3,EdgeX-13,150,Gold);
-        }
-        else End(T(TEXT("W / S   ·   Wheel"),TEXT("W / S   ·   Roda")),EdgeX,150,18,Mist,Span*.52f);
-        for(int32 I=0;I<FCryptProfile::WeaponCount;++I)
-        {
-            const auto& B=L.Boxes[I];
-            const bool Selected=I==Focus,InHand=I==Home.Equipped;
-            const int32 Level=Home.Ranks[I];
-            const float CY=B.CY();
-            const FTint TextColor=Folio::Row(*this,B.X,B.Y,B.W,B.H,Selected,Hover==I);
-            const FName Rack=CryptLoot::Weapon(I);
-            if(Rack!="sword"||!Folio::Roundel(*this,"swordkite",B.X+26,CY,34))
-                FMark(*this,B.X+26,CY,34).Item(Rack);
-            const bool Fresh=Level==1&&(NewWeapons&(1u<<I));
-            const float Tag=InHand?(PT?59.f:77.f):Fresh?52.f:Level?58.f:33.f;
-            Label(CryptLoot::Label(I,PT),B.X+49,CY,22,!Selected&&!Level?Mist:TextColor,B.W-51-Tag);
-            if(InHand)End(T(TEXT("In hand"),TEXT("Em uso")),EdgeX-7,CY,18,Up,Tag-8);
-            else if(!Level)Lock(EdgeX-17,CY,Selected?Light:Smoke);
-            else if(Fresh)End(T(TEXT("New"),TEXT("Nova")),EdgeX-6,CY,18,Light,Tag-7);
-            else for(int32 N=0;N<FCryptProfile::MaxRank;++N)
+            Label(T(TEXT("MANGANA   /   ARMS"),TEXT("MANGANA   /   ARMAS")),Start,55,18,Gold,Span-38);
+            Label(T(TEXT("Home chest"),TEXT("Baú de casa")),Start-2,94,48,Ivory,Span-34);
+            Folio::Bookmark(*this,Start+Span-25,18,22,65,Folio::Wax);
+            Diamond(Start+Span-14,48,5,Light,1.45f);
+            Rect(Start,125,Span,1,Brass);
+            const float EdgeX=Start+Span;
+            Label(T(TEXT("Weapons"),TEXT("Armas")),Start,150,22,Gold,Span*.45f);
+            if(Pad)
             {
-                const float U=EdgeX-11-12*(FCryptProfile::MaxRank-1-N);
-                Diamond(U,CY,4.5f,Gold,1.3f);
-                if(N>=Level)Diamond(U,CY,3,Folio::Indigo,1.3f);
+                DPad(*this,1,EdgeX-44,150,Gold);
+                DPad(*this,3,EdgeX-13,150,Gold);
+            }
+            else End(T(TEXT("W / S   ·   Wheel"),TEXT("W / S   ·   Roda")),EdgeX,150,18,Mist,Span*.52f);
+            for(int32 I=0;I<FCryptProfile::WeaponCount;++I)
+            {
+                const auto& B=L.Boxes[I];
+                const bool Selected=I==Focus,InHand=I==Home.Equipped;
+                const int32 Level=Home.Ranks[I];
+                const float CY=B.CY();
+                const FTint TextColor=Folio::Row(*this,B.X,B.Y,B.W,B.H,Selected,Hover==I);
+                const FName Rack=CryptLoot::Weapon(I);
+                if(Rack!="sword"||!Folio::Roundel(*this,"swordkite",B.X+26,CY,34))
+                    FMark(*this,B.X+26,CY,34).Item(Rack);
+                const bool Fresh=Level==1&&(NewWeapons&(1u<<I));
+                const float Tag=InHand?(PT?59.f:77.f):Fresh?52.f:Level?58.f:33.f;
+                Label(CryptLoot::Label(I,PT),B.X+49,CY,22,!Selected&&!Level?Mist:TextColor,B.W-51-Tag);
+                if(InHand)End(T(TEXT("In hand"),TEXT("Em uso")),EdgeX-7,CY,18,Up,Tag-8);
+                else if(!Level)Lock(EdgeX-17,CY,Selected?Light:Smoke);
+                else if(Fresh)End(T(TEXT("New"),TEXT("Nova")),EdgeX-6,CY,18,Light,Tag-7);
+                else for(int32 N=0;N<FCryptProfile::MaxRank;++N)
+                {
+                    const float U=EdgeX-11-12*(FCryptProfile::MaxRank-1-N);
+                    Diamond(U,CY,4.5f,Gold,1.3f);
+                    if(N>=Level)Diamond(U,CY,3,Folio::Indigo,1.3f);
+                }
             }
         }
 
         const float Radius=L.Narrow?50.f:61.f,NameX=X+2*Radius+18,Space=X+R-NameX;
-        Disk(X+Radius,109,Radius+3,Folio::Script,Folio::Indigo,52);
-        Arc(X+Radius,109,Radius-2,0,360,Gold,1.65f,54);
-        Arc(X+Radius,109,Radius-7,0,360,Edge,1,54);
+        if(Folio::Iron())Disk(X+Radius,109,Radius+12,Fade(Mist,.15f),Fade(Mist,0),32);
+        else
+        {
+            Disk(X+Radius,109,Radius+3,Folio::Script,Folio::Indigo,52);
+            Arc(X+Radius,109,Radius-2,0,360,Gold,1.65f,54);
+            Arc(X+Radius,109,Radius-7,0,360,Edge,1,54);
+        }
         if(!Folio::Roundel(*this,Id=="sword"?FName("swordkite"):Id,X+Radius,109,1.81f*Radius))
         {
             FMark(*this,X+Radius,109,1.63f*Radius).Item(Id);
-            if(Id=="sword")FMark(*this,X+Radius*1.42f,124,Radius).Shield("kite");
+            if(Id=="sword")
+            {
+                FMark ShieldIcon(*this,X+Radius*1.42f,124,Radius);
+                if(Folio::Iron())ShieldIcon.Item("kite");else ShieldIcon.Shield("kite");
+            }
         }
         const FString Badge=Held?T(TEXT("EQUIPPED"),TEXT("EM USO")):
             Rank?T(TEXT("PREVIEW"),TEXT("PRÉVIA")):T(TEXT("LOCKED"),TEXT("BLOQUEADA"));
@@ -214,7 +240,7 @@ struct FPanel final : FPaint
             const int32 Rest=Have-Spend;
             const auto Prefix=T(TEXT("Need"),Rest==-1?TEXT("Falta"):TEXT("Faltam"));
             End(Rest<0?FString::Printf(TEXT("%s %d"),Prefix,-Rest):Num(Rest),X+R-5,Y,22,
-                Rest<0?Folio::Rubric:Spend?Folio::Verdigris:Folio::Sepia,.275f*R);
+                Rest<0?(Folio::Iron()?Down:Folio::Rubric):Spend?Folio::Verdigris:Folio::Sepia,.275f*R);
             Rect(X,Y+18,R,1,Folio::Ruling);
         };
         Stock("ingot",402,T(TEXT("Iron"),TEXT("Ferro")),Home.Chest.Iron,Price.Iron);
@@ -454,6 +480,42 @@ struct FPanel final : FPaint
 };
 }
 
+bool FCryptChest::VerifyLayout(FString& Report)
+{
+    using namespace RegiaChestUI;
+    if(!Folio::Iron())return true;
+    // Exercise the exact pointer conversion and the partial bottom row.
+    int32 Count=0;
+    bool Ok=FLayout::Across(0,1)==4&&FLayout::Across(4,1)==8&&
+        FLayout::Across(8,1)==0&&FLayout::Across(0,-1)==8&&
+        FLayout::Across(7,1)==10&&FLayout::Across(10,-1)==6;
+    const FIntPoint Views[]={{960,1080},{1024,768},{1024,846},{1024,847},{1280,720},
+        {1440,900},{1600,900},{1920,1080},{2560,1080},{3440,1440},{5120,1440}};
+    for(const auto& Size:Views)
+    {
+        const FLayout L(Size.X,Size.Y);
+        const auto Probe=[&](float X,float Y,int32 Expected)
+        {
+            ++Count;
+            if(L.Hit(L.Left+X*L.K,L.Top+Y*L.K)!=Expected)Ok=false;
+        };
+        for(int32 I=0;I<FLayout::Count;++I)
+        {
+            const auto B=L.Boxes[I];
+            if(B.X<0||B.Y<0||B.W<=0||B.H<=0||B.X+B.W>L.Width||B.Y+B.H>L.Height)Ok=false;
+            const float U=B.X+B.W*.5f,V=B.CY();
+            for(float A:{B.X+.25f,U,B.X+B.W-.25f})
+                for(float D:{B.Y+.25f,V,B.Y+B.H-.25f})Probe(A,D,I);
+            Probe(B.X-.25f,V,INDEX_NONE);Probe(B.X+B.W+.25f,V,INDEX_NONE);
+            Probe(U,B.Y-.25f,INDEX_NONE);Probe(U,B.Y+B.H+.25f,INDEX_NONE);
+        }
+        const auto& Last=L.Boxes[FCryptProfile::WeaponCount-1];
+        Probe(Last.X+Last.W*.5f,Last.CY()+122.f,INDEX_NONE);
+    }
+    Report+=FString::Printf(TEXT("%s iron chest regions %d\n"),Ok?TEXT("PASS"):TEXT("FAILED"),Count);
+    return Ok;
+}
+
 void FCryptChest::Show(const FCryptProfile& Home)
 {
     Open=true;
@@ -481,18 +543,20 @@ ECryptChestCommand FCryptChest::Tick(APlayerController& PC,const FCryptProfile& 
     const bool Accept=Press(EKeys::Gamepad_FaceButton_Bottom),Upgrade=Press(EKeys::Gamepad_FaceButton_Top);
     const int32 Stick=int32(Press(EKeys::Gamepad_DPad_Down))-int32(Press(EKeys::Gamepad_DPad_Up));
     const int32 Keys=int32(Press(EKeys::Down)||Press(EKeys::S))-int32(Press(EKeys::Up)||Press(EKeys::W));
+    const int32 PadX=Folio::Iron()?int32(Press(EKeys::Gamepad_DPad_Right))-int32(Press(EKeys::Gamepad_DPad_Left)):0;
+    const int32 KeyX=Folio::Iron()?int32(Press(EKeys::D)||Press(EKeys::Right))-int32(Press(EKeys::A)||Press(EKeys::Left)):0;
     const int32 Wheel=int32(Press(EKeys::MouseScrollDown))-int32(Press(EKeys::MouseScrollUp));
     float X=0,Y=0;
     const bool Mouse=PC.GetMousePosition(X,Y);
     const bool Moved=Mouse&&LastMouse.X>=0&&FVector2D::DistSquared(LastMouse,FVector2D(X,Y))>1.;
     if(Mouse)LastMouse=FVector2D(X,Y);
-    if(Stick||Accept||Upgrade)Pad=true;
-    else if(Click||Wheel||Keys||Moved||Press(EKeys::Enter)||Press(EKeys::F))Pad=false;
+    if(Stick||PadX||Accept||Upgrade)Pad=true;
+    else if(Click||Wheel||Keys||KeyX||Moved||Press(EKeys::Enter)||Press(EKeys::F))Pad=false;
     if(PC.bShowMouseCursor==Pad)PC.SetShowMouseCursor(!Pad);
 
     int32 SX=0,SY=0;
     PC.GetViewportSize(SX,SY);
-    if(!Mouse||Pad||Keys||Wheel||Press(EKeys::P)||SX<2||SY<2)Hover=INDEX_NONE;
+    if(!Mouse||Pad||Keys||KeyX||Wheel||Press(EKeys::P)||SX<2||SY<2)Hover=INDEX_NONE;
     else if(Click||Moved||Hover!=INDEX_NONE)Hover=FLayout(SX,SY).Hit(X,Y);
     if(Click&&Hover==FLayout::Back)return Command::Close;
 
@@ -500,6 +564,11 @@ ECryptChestCommand FCryptChest::Tick(APlayerController& PC,const FCryptProfile& 
     if(Click&&Hover>=0&&Hover<FCryptProfile::WeaponCount)
     {
         Selected=Hover;
+        return Command::None;
+    }
+    if(PadX||KeyX)
+    {
+        Selected=FLayout::Across(Selected,PadX?PadX:KeyX);
         return Command::None;
     }
     const int32 Step=Stick?Stick:Keys?Keys:Wheel;

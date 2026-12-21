@@ -233,7 +233,7 @@ void FDelvePanel::CryptOffer()
             const auto Trim=Near?Gold:Stairs?Azure:Coffer?Rose:Up;
             Rect(X,Y,Span,Near?4:2,Trim);
             if(Near)Folio::Border(*this,X,Y,Span,Card.Tall,Trim,2);
-            else Diamond(Card.CX(),Y,5,Trim);
+            else if(!Folio::Iron())Diamond(Card.CX(),Y,5,Trim);
         }
         else Plate(X,Y,Span,Card.Tall,Near?Gold:Edge,Back,Card.Corner,Near?2.4f:1.f);
         const float TitleY=Y+(Narrow?28:20);
@@ -278,7 +278,8 @@ void FDelvePanel::CryptOffer()
                 Coffer?Destination:T(TEXT("Ring the bell"),TEXT("Tocar o sino"));
             const auto& Go=L.Buttons[FLayout::Go];
             const bool On=Hot(FLayout::Go);
-            if(Folio::On())Plate(Go.X,Go.Y,Go.Wide,Go.Tall,On?Light:Gold,On?Folio::Wax:Folio::Rubric,Go.Corner);
+            if(Folio::Iron())Folio::Button(*this,Go.X,Go.Y,Go.Wide,Go.Tall,On,true,true);
+            else if(Folio::On())Plate(Go.X,Go.Y,Go.Wide,Go.Tall,On?Light:Gold,On?Folio::Wax:Folio::Rubric,Go.Corner);
             else Cut(Go.X,Go.Y,Go.Wide,Go.Tall,On?Ivory:Light,On?Gold:Honey,Go.Corner);
             Mid(FString::Printf(TEXT("%s   ·   %s"),Pad?TEXT("Y"):TEXT("F"),Use),
                 Go.CX(),Go.CY(),20,Folio::On()?Ivory:Ink,Go.Wide-20);

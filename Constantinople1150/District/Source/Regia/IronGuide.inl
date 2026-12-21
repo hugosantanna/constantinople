@@ -237,7 +237,7 @@ static void Galata(AHUD& Hud,UCanvas& Canvas,const ADistrictMode& M,float MouseX
 
 struct FHelp
 {
-    enum : int32 { Page, Options, Language, Close, Count };
+    enum : int32 { Page, Options, Language, Close, Count, Glass=Count };
     static constexpr float W=1132.f,H=846.f;
     const float K,X,Y;
     FHelp(float SX,float SY):K(FMath::Min(SX/(W+77),SY/(H+60))),X((SX-K*W)*.5f),Y((SY-K*H)*.5f){}
@@ -245,16 +245,18 @@ struct FHelp
     {
         return {40.f+266.f*I,755.f,254.f,54.f};
     }
-    int32 Pick(float PX,float PY)const
+    static Skyline::FBox Figures(){return {40,626,1052,78};}
+    int32 Pick(float PX,float PY,bool Source=false)const
     {
         if(K<=0)return INDEX_NONE;
+        if(Source&&Figures().Contains((PX-X)/K,(PY-Y)/K))return Glass;
         for(int32 I=0;I<Count;++I)
             if(Footer(I).Contains((PX-X)/K,(PY-Y)/K))return I;
         return INDEX_NONE;
     }
 };
 
-static void Credits(FPaint& P,const ADistrictMode& M)
+static void Credits(FPaint& P,const ADistrictMode& M,bool Hover)
 {
     const bool PT=M.bPortuguese;
     const auto First=PT?
@@ -279,10 +281,12 @@ static void Credits(FPaint& P,const ADistrictMode& M)
     Section(600,177,PT?TEXT("O que é hipotético"):TEXT("Conjectural details"),Third);
     Section(600,399,PT?TEXT("Imagens e fontes"):TEXT("Images and sources"),Fourth);
     P.Rect(51,604,1028,1,Edge);
-    Badge(P,TEXT("K"),52,665,41,22);
+    const auto Figures=FHelp::Figures();
+    Folio::Button(P,Figures.X,Figures.Y,Figures.W,Figures.H,Hover);
+    Badge(P,TEXT("K"),66,665,41,22);
     P.Label(M.bShowInferred?(PT?TEXT("Ocultar as figuras mais incertas"):TEXT("Hide the more uncertain figures")):
-        (PT?TEXT("Mostrar as figuras mais incertas"):TEXT("Show the more uncertain figures")),113,665,24,Ivory,652);
-    P.End(M.bShowInferred?(PT?TEXT("Visíveis"):TEXT("Shown")):(PT?TEXT("Ocultas"):TEXT("Hidden")),1077,665,22,Mist,282);
+        (PT?TEXT("Mostrar as figuras mais incertas"):TEXT("Show the more uncertain figures")),129,665,24,Ivory,652);
+    P.End(M.bShowInferred?(PT?TEXT("Visíveis"):TEXT("Shown")):(PT?TEXT("Ocultas"):TEXT("Hidden")),1068,665,22,Mist,282);
 }
 
 static void Keys(FPaint& P,const ADistrictMode& M)
@@ -386,7 +390,7 @@ static void HelpOverlay(AHUD& Hud,UCanvas& Canvas,const ADistrictMode& M,float M
     const bool PT=M.bPortuguese,Source=M.bSources;
     const FHelp L(Canvas.SizeX,Canvas.SizeY);
     if(L.K<=0)return;
-    const int32 Hot=L.Pick(MouseX,MouseY);
+    const int32 Hot=L.Pick(MouseX,MouseY,Source);
     FPaint P(Hud,Canvas,L.K,L.X,L.Y);
     P.UseGuideType();
     Folio::Stone(P,0,0,L.W,L.H,.985f);
@@ -399,7 +403,7 @@ static void HelpOverlay(AHUD& Hud,UCanvas& Canvas,const ADistrictMode& M,float M
         M.IsFirstHill()?(PT?TEXT("PRIMEIRA COLINA"):TEXT("FIRST HILL")):(PT?TEXT("SANTA SOFIA"):TEXT("HAGIA SOPHIA")),
         1078,86,20,Mist,274);
     P.Rect(51,130,1028,1,Edge);
-    if(Source)Credits(P,M);else Keys(P,M);
+    if(Source)Credits(P,M,Hot==FHelp::Glass);else Keys(P,M);
     for(int32 I=0;I<FHelp::Count;++I)
     {
         const auto B=L.Footer(I);

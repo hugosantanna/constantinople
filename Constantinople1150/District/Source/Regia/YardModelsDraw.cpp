@@ -225,7 +225,7 @@ struct FBar : FPaint
             Rect(B.X,B.Y,B.W,B.H,Hot(Id)?Hover:Selected?Lift:Fade(Lift,.36f));
             if(Selected)Rect(B.X,B.Y,4,B.H,Bright);
             Label(Entry.Name(PT),B.X+16,B.Centre(),22,Selected?Bone:Pale,B.W*.59f-21);
-            End(Entry.Id.ToString(),B.X+B.W-13,B.Centre(),17,Selected?Bone:Metal,B.W*.41f-12);
+            End(Entry.Id.ToString().ToLower(),B.X+B.W-13,B.Centre(),17,Selected?Bone:Metal,B.W*.41f-12);
         }
         if(D.Count()>8){Arrow(PrevPage,-1);Arrow(NextPage,1);}
         Mid(FString::Printf(TEXT("%02d    /    %02d"),D.Row+1,D.Count()),S.Mid(),S.Y+536,19,Metal,210);

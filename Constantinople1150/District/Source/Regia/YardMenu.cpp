@@ -17,12 +17,18 @@ void FYardMenu::Reset()
 // Follow the actual fitted item. A missing socket during the first pose
 // uses a height above this actor's feet, never the world origin. Damping
 // keeps the camera steady against the idle breathing and equipment changes.
+FName FYardMenu::PreviewPart(const FYard& Game)const
+{
+    if(Keyboard&&Focus.Op=="socket")return Focus.Id;
+    const auto* Piece=Game.Items.Find(Selected);
+    return Piece?Piece->Slot:NAME_None;
+}
+
 void FYardMenu::InspectCamera(const FYard& Game,float Dt,FVector& Target,float& Height,float& Azimuth)
 {
     if(!Inspecting&&CloseBlend<=0.f)return;
     const auto& Actor=Game.Fighters[0];
-    const auto* Piece=Game.Items.Find(Selected);
-    const FName Part=Keyboard&&Focus.Op=="socket"?Focus.Id:Piece?Piece->Slot:NAME_None;
+    const FName Part=PreviewPart(Game);
     const float Step=Dt>0.f?1.f-FMath::Exp(-12.f*Dt):1.f;
     if(Inspecting)
     {

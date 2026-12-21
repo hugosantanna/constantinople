@@ -76,6 +76,40 @@ struct FYardModelStage
     TArray<RegiaModelLight::FLight> Lights;
     TArray<RegiaModelLight::FMoment> History;
     int32 Take=INDEX_NONE,Costume=INDEX_NONE;
+    TArray<FVector> Silhouette,InHand;
+    FVector ProbeEye=FVector::ZeroVector;
+    float ProbeLens=0.f;
+
+    // Use each live section in its posed orientation. BoundsScale on the
+    // traveller is a culling allowance, not the extent of this silhouette.
+    void Include(UProceduralMeshComponent& Piece,bool Held=false)
+    {
+        if(!Piece.IsVisible())return;
+        const auto& World=Piece.GetComponentTransform();
+        for(int32 I=0;I<Piece.GetNumSections();++I)
+        {
+            const auto* Section=Piece.GetProcMeshSection(I);
+            if(!Section||!Section->bSectionVisible||!Section->SectionLocalBox.IsValid)continue;
+            const auto& Box=Section->SectionLocalBox;
+            for(int32 J=0;J<8;++J)
+            {
+                const FVector Corner(J&1?Box.Min.X:Box.Max.X,J&2?Box.Min.Y:Box.Max.Y,J&4?Box.Min.Z:Box.Max.Z);
+                const FVector Point=World.TransformPosition(Corner);
+                Silhouette.Add(Point);
+                if(Held)InHand.Add(Point);
+            }
+        }
+    }
+
+    void Person(UPoseableMeshComponent& Body,FVector Head)
+    {
+        Silhouette.Add(Head+FVector(0.,0.,17.));
+        for(const FName Joint:{FName("hand_r"),FName("hand_l"),FName("foot_r"),FName("foot_l")})
+        {
+            const int32 Bone=Body.GetBoneIndex(Joint);
+            if(Bone!=INDEX_NONE)Silhouette.Add(Body.GetBoneTransform(Bone).GetLocation()-FVector(0.,0.,9.));
+        }
+    }
 
     ~FYardModelStage()
     {
@@ -116,7 +150,8 @@ struct FYardModelStage
             Lamp->RegisterComponent();
             Lights.Add({Offset,Lamp});
         };
-        Add({233.,-176.,241.},181.f,178.f,83.f,{1.f,.864f,.77f},true,false);
+        // Avoid clipping the red channel on the lighter resident faces.
+        Add({233.,-176.,241.},181.f,178.f,72.f,{.93f,.89f,.83f},true,false);
         Add({142.,226.,64.},148.f,229.f,28.f,{.67f,.81f,1.f},false,false);
         Add({-208.,57.,132.},69.f,217.f,51.f,{.79f,.88f,1.f},false,false);
         Add({281.,0.,88.},301.f,297.f,31.f,{.86f,.91f,1.f},false,true);
@@ -223,6 +258,7 @@ struct FYardModelStage
         }
         Body->RefreshBoneTransforms();
         Desk.Head=Body->GetBoneTransform(R.Head).GetLocation();
+        Person(*Body,Desk.Head);
         Desk.Detail=Body->DoesSocketExist("hand_r")?Body->GetSocketLocation("hand_r"):
             Desk.Test.Centre+FVector(0.,0.,115.);
         Desk.Parts=R.Joints;
@@ -315,19 +351,31 @@ struct FYardModelStage
         {
             if(!Fig.Body.IsValid()||!Fig.Body->IsVisible()||!Cast.Models.IsValidIndex(Fig.Costume))return;
             Fig.Body->SetLightingChannels(false,true,false);
-            for(const auto& Pair:Fig.Pieces)if(auto* Piece=Pair.Value.Mesh.Get())Piece->SetLightingChannels(false,true,false);
+            for(const auto& Pair:Fig.Pieces)if(auto* Piece=Pair.Value.Mesh.Get())
+            {
+                Piece->SetLightingChannels(false,true,false);
+                Include(*Piece,Pair.Key=="weapon"||Pair.Key=="missile");
+            }
             Desk.Parts=Fig.Body->BoneSpaceTransforms.Num();
             Desk.Mesh=Cast.Models[Fig.Costume]->GetName();
             Desk.Detail=Arms.Socket(Desk.Side,"haft");
             Desk.Support=Arms.Socket(Desk.Side,YardForge::Bow(Desk.Held())?"right":"left");
             Desk.Head=Arms.Socket(Desk.Side,"eyes");
+            Person(*Fig.Body.Get(),Desk.Head);
+            InHand.Add(Desk.Detail);
+            InHand.Add(Arms.Socket(Desk.Side,YardForge::Bow(Desk.Held())?"left":"right"));
+            if(YardForge::TwoHands(Desk.Held())||YardForge::Launcher(Desk.Held()))InHand.Add(Desk.Support);
             const auto* Equipped=Fig.Pieces.Find("weapon");
             Desk.Ready=Equipped&&Equipped->Id==Desk.Held()&&Equipped->Mesh.IsValid()&&
                 Equipped->Mesh->IsVisible()&&Arms.CreatureParts()==0;
         }
         else if(auto* C=Arms.Creature.Get())
         {
-            for(const auto& Pair:C->Pieces)if(auto* Piece=Pair.Value.Get())Piece->SetLightingChannels(false,true,false);
+            for(const auto& Pair:C->Pieces)if(auto* Piece=Pair.Value.Get())
+            {
+                Piece->SetLightingChannels(false,true,false);
+                Include(*Piece);
+            }
             Desk.Parts=C->Count();
             Desk.Mesh=C->Species.ToString();
             Desk.Head=Arms.Socket(1,"head");
@@ -361,7 +409,8 @@ void FYardModels::Render(APassers& Cast,FYard& Live)
     if(!Ready||Posed!=Frame)
     {
         Ready=false;
-        Head=Detail=FVector::ZeroVector;
+        Head=Detail=Support=FVector::ZeroVector;
+        Stage->Silhouette.Reset();Stage->InHand.Reset();
         Mesh.Reset();Parts=0;
         if(Neighbour()){Cast.ShowTraveller(false);Stage->Street(Cast,*this);}
         else Stage->Pose(Cast,*Live.Arms,*this);
@@ -383,7 +432,8 @@ void FYardModels::Render(APassers& Cast,FYard& Live)
 
 void FYardModels::ResetView()
 {
-    Orbit=34.f;Pitch=8.f;Zoom=1.f;Focus=0;Cut=true;
+    Orbit=Person()?(YardForge::TwoHands(Held())?65.f:50.f):34.f;
+    Pitch=8.f;Zoom=1.f;Focus=0;Cut=true;
 }
 
 void FYardModels::Aim(FYard& Live)
@@ -394,24 +444,103 @@ void FYardModels::Aim(FYard& Live)
     const bool Fall=Motion()=="down"||Motion()=="sleep"||Motion()=="rise";
     const bool WeaponArc=Motion()=="light"||Motion()=="heavy"||Motion()=="chain"||Motion()=="cleave";
     const bool Pole=Held()=="spear"||Held()=="staff"||Held()=="froststaff"||Held()=="longsword";
+    const bool Reach=Person()&&(Pole||YardForge::Bow(Held()));
     const bool Wide=Id=="gryphon"||Id=="lion"||Id=="basilisk"||Id=="hound";
     const bool Tall=Id=="keeper"||Id=="sentinel"||Id=="ferryman";
-    const double Z=Id=="gryphon"?135.:Id=="hound"?65.:Id=="lion"?81.:Id=="keeper"?115.:Tall?102.:91.;
-    const double Margin=Id=="gryphon"?219.:Tall?164.:Wide?146.:WeaponArc?(Pole?184.:160.):144.;
-    const double Width=Id=="gryphon"?275.:Wide?192.:Tall?175.:WeaponArc&&Pole?204.:Motion()=="roll"||Fall?151.:125.;
+    const double Z=Id=="gryphon"?135.:Id=="hound"?65.:Id=="lion"||Id=="keeper"?115.:
+        Reach||Id=="basilisk"?108.:Tall?102.:91.;
+    const double Margin=Id=="gryphon"?219.:Id=="lion"?214.:Id=="keeper"?202.:Id=="basilisk"?186.:
+        Tall?170.:Wide?146.:Reach?194.:WeaponArc?178.:154.;
+    const double Width=Id=="gryphon"?245.:Wide?175.:Tall?160.:WeaponArc&&Pole?198.:Motion()=="roll"||Fall?151.:125.;
     FVector Pivot=Root+FVector(0.,0.,Z);
     if(Fall&&Ready)Pivot.Z=Root.Z+FMath::Clamp((Head.Z-Root.Z)*.56,50.,Z);
+    if(Motion()=="roll"&&F.Action.Kind=="dodge")
+    {
+        // Follow the tuck without chasing the head round the somersault.
+        const double P=F.Action.Progress;
+        const double Tuck=FMath::SmoothStep(.07,.32,P)*(1.-FMath::SmoothStep(.69,.94,P));
+        Pivot.Z=Root.Z+FMath::Lerp(Z,56.,Tuck);
+    }
     if(Focus&&Ready)Pivot=Focus==2?Head:Focus==3?Support:Detail;
-    // The control strip sits below the optical centre. Shift the entire
-    // frustum down so the projected floor leaves space for the timeline.
-    const double Radius=(Focus?(Focus==2?39.:52.):FMath::Max(Margin,Width/Aspect))/Zoom;
-    const double Distance=Focus?410.:815.;
+    const bool Grip=Focus==1&&Person();
+    double Radius=Focus?(Focus==2?39.:52.):FMath::Max(Margin,Width/Aspect);
+    const double Distance=Focus?(Grip?512.:410.):815.;
     const double Bearing=BossSequence()?180.:0.;
     const FVector Back=FRotator(Pitch,Bearing+Orbit,0.).Vector();
     Live.View=Test.View=(-Back).Rotation();
-    const auto Up=FRotationMatrix(Test.View).GetUnitAxis(EAxis::Z);
+    const FRotationMatrix Basis(Test.View);
+    const auto Up=Basis.GetUnitAxis(EAxis::Z);
+    const auto Right=Basis.GetUnitAxis(EAxis::Y);
+
+    if(Stage&&Ready&&Posed==Frame&&(!Focus||Grip))
+    {
+        const auto& Points=Grip?Stage->InHand:Stage->Silhouette;
+        if(Grip&&!Points.IsEmpty())
+        {
+            FBox Box(ForceInit);
+            for(const auto& P:Points)Box+=P;
+            Pivot=Box.GetCenter();
+        }
+        // The launcher, weapons and boss plates can extend well beyond
+        // the body at contact. Intersect the allowed camera shifts in
+        // perspective, leaving both the top bar and the timeline clear.
+        // Keep the take's resting lens and aim whenever they already fit.
+        constexpr double Above=.69,Below=.46;
+        double Low=-1.e9,High=1.e9,Nearest=1.,WidthNeeded=0.;
+        for(const auto& P:Points)
+        {
+            const auto D=P-Pivot;
+            const double Depth=FMath::Max(.01,1.-FVector::DotProduct(D,Back)/Distance);
+            Nearest=FMath::Min(Nearest,Depth);
+            WidthNeeded=FMath::Max(WidthNeeded,FMath::Abs(FVector::DotProduct(D,Right))/(.88*Aspect*Depth));
+            const double Y=FVector::DotProduct(D,Up);
+            Low=FMath::Max(Low,Y-Above*Radius*Depth);
+            High=FMath::Min(High,Y+Below*Radius*Depth);
+        }
+        // Every corner gains at least Nearest times the extra radius.
+        const double Extra=FMath::Max3(0.,WidthNeeded-Radius,(Low-High)/((Above+Below)*Nearest));
+        Radius+=Extra;
+        Low-=Above*Extra*Nearest;
+        High+=Below*Extra*Nearest;
+        const double Offset=FMath::Clamp(-Radius*.118,Low,FMath::Max(Low,High));
+        Pivot+=Up*(Offset+Radius*.118);
+        // Start on the whole drawn item. As the user magnifies it, draw
+        // the grip back to the centre instead of cropping away the hand.
+        if(Grip)Pivot=FMath::Lerp(Pivot,Detail,FMath::Clamp((double(Zoom)-1.)/1.4,0.,1.));
+    }
+    Radius/=Zoom;
     Live.Eye=Test.Eye=Pivot+Back*Distance-Up*(Radius*.118);
     Live.Lens=Test.Lens=float(FMath::RadiansToDegrees(2.*FMath::Atan(Radius*Aspect/Distance)));
+}
+
+bool FYardModels::CheckFrame(bool RepeatView)
+{
+    if(!Stage||!Ready||Posed!=Frame||Test.Lens<=0.f)return false;
+    // Independent projection through the actual final camera. Require
+    // the correct actor's original geometry even after a backwards seek.
+    const double Slope=FMath::Tan(FMath::DegreesToRadians(.5*Test.Lens));
+    const auto Visible=[&](const FVector& Point)
+    {
+        const FVector View=Test.View.UnrotateVector(Point-Test.Eye);
+        const double HalfWidth=View.X*Slope;
+        const double Height=View.Z*Aspect;
+        return View.X>10.&&FMath::Abs(View.Y)<.89*HalfWidth&&
+            Height>-.47*HalfWidth&&Height<.70*HalfWidth;
+    };
+    if(Focus==3)
+    {
+        if(!Person()||!Visible(Support))return false;
+    }
+    else
+    {
+        const auto& Points=Focus==1?Stage->InHand:Stage->Silhouette;
+        if(Points.IsEmpty()||(Focus==1&&Points.Num()<8))return false;
+        for(const auto& Point:Points)if(!Visible(Point))return false;
+    }
+    if(RepeatView)return Stage->ProbeEye.Equals(Test.Eye,.025)&&FMath::Abs(Stage->ProbeLens-Test.Lens)<.005f;
+    Stage->ProbeEye=Test.Eye;
+    Stage->ProbeLens=Test.Lens;
+    return true;
 }
 
 bool FYardModels::Camera(FMinimalViewInfo& Out)const
@@ -424,7 +553,7 @@ bool FYardModels::Camera(FMinimalViewInfo& Out)const
     auto& Grade=Out.PostProcessSettings;
     Grade.bOverride_AutoExposureMethod=true;Grade.AutoExposureMethod=AEM_Manual;
     Grade.bOverride_AutoExposureApplyPhysicalCameraExposure=true;Grade.AutoExposureApplyPhysicalCameraExposure=false;
-    Grade.bOverride_AutoExposureBias=true;Grade.AutoExposureBias=-.72f;
+    Grade.bOverride_AutoExposureBias=true;Grade.AutoExposureBias=-.97f;
     Grade.bOverride_LocalExposureHighlightContrastScale=true;
     Grade.bOverride_LocalExposureShadowContrastScale=true;
     Grade.LocalExposureHighlightContrastScale=Grade.LocalExposureShadowContrastScale=1.f;

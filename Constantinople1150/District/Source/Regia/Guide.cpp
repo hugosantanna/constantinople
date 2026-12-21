@@ -294,6 +294,12 @@ bool InterfaceWalk::VerifyFieldControls(FString& Notes)
                 }
                 Expect(Help.Pick(Help.X+(B.X+B.W+1)*Help.K,Help.Y+(B.Y+B.H*.5f)*Help.K)==INDEX_NONE);
             }
+            const auto Figures=Help.Figures();
+            for(float D:{.01f,.5f,.99f})
+            {
+                const float X=Help.X+(Figures.X+D*Figures.W)*Help.K,Y=Help.Y+(Figures.Y+D*Figures.H)*Help.K;
+                Expect(Help.Pick(X,Y,true)==RegiaGuide::Street::FHelp::Glass&&Help.Pick(X,Y,false)==INDEX_NONE);
+            }
             namespace Strip=RegiaGuide::Skyline;
             const Strip::FLayout Band(W,H);
             for(int32 I=0;I<Strip::Count;++I)
@@ -428,7 +434,7 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
         float U=0,VPos=0;
         int32 SX=0,SY=0;
         PC->GetViewportSize(SX,SY);
-        if(PC->GetMousePosition(U,VPos))HelpAction=HelpPanel(SX,SY).Pick(U,VPos);
+        if(PC->GetMousePosition(U,VPos))HelpAction=HelpPanel(SX,SY).Pick(U,VPos,bSources);
         if(HelpAction==HelpPanel::Page){bSources=!bSources;return true;}
     }
     if(Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right)||HelpAction==HelpPanel::Close||
@@ -439,7 +445,7 @@ bool ADistrictMode::UseGuide(AVisitor* V,APlayerController* PC)
         return true;
     }
     if(Press(EKeys::P)||HelpAction==HelpPanel::Language){bPortuguese=!bPortuguese;SavePreferences();}
-    if(Press(EKeys::K)&&!bMap&&!bOptions)
+    if((Press(EKeys::K)||HelpAction==HelpPanel::Glass)&&!bMap&&!bOptions)
     {
         if(GlassSetting(!bShowInferred))
         {

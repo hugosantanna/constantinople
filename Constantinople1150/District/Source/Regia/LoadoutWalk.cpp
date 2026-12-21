@@ -4,6 +4,7 @@
 #include "YardMenu.h"
 #include "InterfaceStyle.h"
 #include "YardStudio.h"
+#include "IronStudio.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
 #include "InputKeyEventArgs.h"
@@ -116,7 +117,39 @@ struct FLoadoutProbe
 
         Key(616,EKeys::Four);Key(624,EKeys::F7);Key(652,EKeys::SpaceBar);
         Key(658,EKeys::Down);Key(662,EKeys::Right);
-        Key(700,EKeys::F7);Key(738,EKeys::B);
+        if(Grid)
+        {
+            if(F>=685&&F<=699&&G&&G->Review)
+            {
+                int32 SX=0,SY=0;
+                PC.GetViewportSize(SX,SY);
+                const IronStudio::FLayout UI(SX,SY);
+                auto& Stage=*G->Review;
+                const auto Point=[&](int32 At,int32 Id)
+                {
+                    if(F==At)
+                    {
+                        const auto B=UI.Box(Id);
+                        const float X=Id==IronStudio::Timeline?UI.Position(Id,96.f/FYardReview::LastFrame):B.CX();
+                        Stage.WalkPointer=FVector2D(X*UI.K,B.CY()*UI.K);
+                    }
+                    Key(At,EKeys::LeftMouseButton);
+                };
+                Point(685,IronStudio::Timeline);Point(690,IronStudio::Next);Point(697,IronStudio::Back);
+                if(F==694)
+                {
+                    const bool Good=!Stage.Playing&&Stage.Frame==97&&Stage.Values[FYardReview::Reply]==1;
+                    Notes+=Good?TEXT("PASS studio scrub and single step\n"):TEXT("FAILED studio scrub and single step\n");
+                }
+            }
+            // Reopen from Training on a pad and return with B.
+            Key(704,EKeys::Gamepad_Special_Right);
+            if(F==708)Notes+=G&&G->Review&&G->Review->Test.UsingPad?
+                TEXT("PASS studio controller entry\n"):TEXT("FAILED studio controller entry\n");
+            Key(712,EKeys::Gamepad_FaceButton_Right);
+        }
+        else Key(700,EKeys::F7);
+        Key(738,EKeys::B);
 
         const bool PT=FParse::Param(FCommandLine::Get(),TEXT("YardPT"))||FParse::Param(FCommandLine::Get(),TEXT("PT"));
         if(F==756)
@@ -197,7 +230,7 @@ struct FLoadoutProbe
         Check(612,Spent&&M->Confirm.Op.IsNone()&&M->Tab=="talents",TEXT("cancel reset keeps both skills"));
 
         const bool Isolated=Desk&&Desk->Test.TestOnly&&!Desk->Test.SaveEnabled&&Desk->Test.Portuguese==PT&&
-            Desk->Frame>0&&M->Tab=="train"&&!G->Cursor&&Warden&&Bought&&Spent;
+            Desk->Frame>0&&M->Tab=="train"&&G->Cursor==Grid&&Warden&&Bought&&Spent;
         Check(648,Isolated&&Desk->Playing&&Desk->Selected==FYardReview::Move&&Desk->Values[FYardReview::Reply]==0,
             TEXT("open study from training"));
         Check(684,Isolated&&!Desk->Playing&&Desk->Selected==FYardReview::Reply&&Desk->Values[FYardReview::Reply]==1,

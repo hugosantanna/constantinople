@@ -1,5 +1,7 @@
 #include "YardArms.h"
 #include "Yard.h"
+#include "YardMenu.h"
+#include "InterfaceStyle.h"
 #include "YardForge.h"
 #include "YardCreature.h"
 #include "Delve.h"
@@ -403,6 +405,11 @@ void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt,const FVector& 
         }
         if(!Start(Cast,Figure,Fighter))continue;
         auto* Body=Figure.Body.Get();
+        const bool Fitting=Fighter.Menu&&Side==0&&Game.Page=="menu"&&Game.Menu&&RegiaInterface::IronActive();
+        const FName Part=Fitting&&Game.Tab=="gear"?Game.Menu->PreviewPart(Game):NAME_None;
+        const float OpenArm=Part=="torso"||Part=="legs"||Part=="hands"||Part=="charm"?1.f:0.f;
+        Figure.DisplayArm=!Fitting||Dt<=0.f?OpenArm:
+            FMath::FInterpConstantTo(Figure.DisplayArm,OpenArm,Dt,5.5f);
         Figure.VaultPlayer=Side==0&&Game.Vault.IsValid();
         Figure.StrikeSeat=Figure.VaultPlayer?StrikeSeat:FVector::ZeroVector;
         Figure.StrikeGuard=Figure.VaultPlayer?StrikeGuard:TOptional<FQuat>{};
@@ -414,8 +421,10 @@ void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt,const FVector& 
         if(auto* Key=Figure.Fill.Get())
         {
             Key->SetVisibility(true);
-            Key->SetWorldLocation(Carrier.TransformPosition(FVector(81.,132.,174.)));
-            Key->SetIntensity(Fighter.Menu?8.f:1.7f);
+            // Lift the face under a helmet. Channel 1 illuminates the
+            // fittings without washing out the paving behind the subject.
+            Key->SetWorldLocation(Carrier.TransformPosition(Fitting?FVector(-48.,123.,157.):FVector(81.,132.,174.)));
+            Key->SetIntensity(Fitting?42.f:Fighter.Menu?8.f:1.7f);
         }
         const auto& Rig=Cast.Rigs[Figure.Costume];
         if(Body->BoneSpaceTransforms.Num()!=Rig.Joints)continue;

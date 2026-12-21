@@ -155,6 +155,8 @@ struct FPanel final : FPaint
 
     const TCHAR* T(const TCHAR* EN,const TCHAR* BR)const{return PT?BR:EN;}
 
+    #include "IronWinch.inl"
+
     void Frontispiece()
     {
         Folio::Shade(*this);
@@ -231,7 +233,18 @@ struct FPanel final : FPaint
 
     void Portico()
     {
-        for(int32 I=0;I<3;++I)
+        if(Folio::Iron())
+        {
+            for(int32 I=0;I<3;++I)
+            {
+                const auto B=Board.Lever(I);
+                const auto Wall=I==S.Selected?Pigment(0x2d2020):Pigment(0x1c1b1b);
+                Gradient(B.X,191,B.W,271,Wall,Ink);
+                Rect(B.CX()-1,253,2,190,Fade(Smoke,.2f));
+                Rect(B.X,461,B.W,1,I==S.Selected?Folio::Wax:Edge);
+            }
+        }
+        else for(int32 I=0;I<3;++I)
         {
             const auto B=Board.Lever(I);
             const float U=B.CX(),R=FMath::Min(103.f,.5f*B.W-8);
@@ -261,8 +274,16 @@ struct FPanel final : FPaint
             }
             if(Focus)Disk(U,349,90,Fade(Gold,.25f),Fade(Gold,0),32,1.13f);
         }
-        Gradient(56,221,W-112,20,Brass,Pigment(0x543425));
-        Rect(56,222,W-112,2,Honey);
+        if(Folio::Iron())
+        {
+            Gradient(48,224,W-96,15,Pigment(0x555152),Ink);
+            Rect(48,225,W-96,1,Smoke);
+        }
+        else
+        {
+            Gradient(56,221,W-112,20,Brass,Pigment(0x543425));
+            Rect(56,222,W-112,2,Honey);
+        }
         for(int32 I=0;I<3;++I)
         {
             const auto B=Board.Lever(I);
@@ -339,14 +360,20 @@ struct FPanel final : FPaint
         Arc(X,Y+2,27,0,360,Raised?Brass:Edge,1.5f);
         Mid(FString::FromInt(S.Weight[I]),X,Y+2,36,Raised?Ink:Ivory,50);
         for(float D:{-33.f,33.f})Disk(X+D,Y+2,2.5f,Gold,Brass,8);
-        if(Focus)Diamond(X,465,6,Gold,1.35f);
+        if(Focus&&!Folio::Iron())Diamond(X,465,6,Gold,1.35f);
     }
 
     void Lever(int32 I,float X,float Span)
     {
         const bool Raised=S.Raised(I),Focus=I==S.Selected;
         const auto B=Board.Lever(I);
-        if(Focus)Cut(B.X,B.Y,B.W,B.H,Light,Honey,B.Corner);
+        if(Folio::Iron())
+        {
+            Plate(B.X,B.Y,B.W,B.H,Hover==I?Light:Focus?Folio::Foil:Edge,Focus?Pigment(0x41201f):Slate,
+                B.Corner,Focus||Hover==I?1.9f:1.f);
+            if(Focus)Rect(B.X+1,B.Y+1,4,B.H-2,Folio::Wax);
+        }
+        else if(Focus)Cut(B.X,B.Y,B.W,B.H,Light,Honey,B.Corner);
         else Plate(B.X,B.Y,B.W,B.H,Hover==I?Light:Raised?Brass:Edge,Field,B.Corner);
         const float Grip=X+43,Tip=Raised?493.f:539.f;
         Cut(Grip-22,488,44,58,Ink,Field,10);
@@ -354,9 +381,9 @@ struct FPanel final : FPaint
         Line(Grip-11,516,Grip+9,Tip-1,Light,3);
         Disk(Grip-11,517,7,Honey,Brass);
         Disk(Grip+9,Tip,9,Raised?Light:Rose,Raised?Brass:Wood);
-        Label(FString::Printf(TEXT("%s %d"),T(TEXT("Lever"),TEXT("Alavanca")),I+1),X+81,501,20,Focus?Ink:Mist,Span-96);
+        Label(FString::Printf(TEXT("%s %d"),T(TEXT("Lever"),TEXT("Alavanca")),I+1),X+81,501,20,Focus&&!Folio::Iron()?Ink:Mist,Span-96);
         Label(Raised?T(TEXT("Raised"),TEXT("Erguida")):T(TEXT("Lowered"),TEXT("Baixada")),
-            X+81,531,24,Focus?Ink:Raised?Gold:Ivory,Span-96);
+            X+81,531,24,Focus&&!Folio::Iron()?Ink:Raised?Gold:Ivory,Span-96);
     }
 
     void Puzzle()
@@ -450,7 +477,9 @@ struct FPanel final : FPaint
                 const int32 ActionId=Primary+I-1;
                 const auto B=Board.Key(ActionId);
                 const bool Hot=Hover==ActionId;
-                Plate(B.X,B.Y,B.W,B.H,Hot?Light:I==1?Brass:Edge,Hot?Folio::Lapis:Field,B.Corner,Hot?2:1);
+                if(Folio::Iron()&&I==1)
+                    Plate(B.X,B.Y,B.W,B.H,Hot?Light:Pigment(0xb7574b),Hot?Pigment(0x84261f):Pigment(0x611a16),B.Corner,Hot?2:1);
+                else Plate(B.X,B.Y,B.W,B.H,Hot?Light:I==1?Brass:Edge,Hot?Folio::Lapis:Field,B.Corner,Hot?2:1);
             }
             if(I==0)
             {
@@ -470,9 +499,9 @@ struct FPanel final : FPaint
             }
             else
             {
-                if(I==1)Cut(X,667,Keys,32,Light,Honey,5);
+                if(I==1&&!Folio::Iron())Cut(X,667,Keys,32,Light,Honey,5);
                 else Plate(X,667,Keys,32,Brass,Slate,5);
-                Mid(Key,X+Keys*.5f,683,18,I==1?Ink:Gold,Keys-6);
+                Mid(Key,X+Keys*.5f,683,18,I==1&&!Folio::Iron()?Ink:Gold,Keys-6);
             }
             Label(Action,X+Keys+10,683,20,Ivory,Words);
         }
@@ -485,10 +514,13 @@ void Draw(AHUD& Hud,UCanvas& Canvas,const DaphneWinch::FState& State,bool Portug
     const FBoard Board(Canvas.SizeX,Canvas.SizeY,CornerScale);
     const float W=Board.W;
     FPanel Page(Hud,Canvas,State,Portuguese,Pad,Board,Hover);
-    if(Folio::On())Page.Frontispiece();else Page.Heading();
+    if(Folio::Iron())Page.IronHeading();
+    else if(Folio::On())Page.Frontispiece();
+    else Page.Heading();
     if(Page.Solved)
     {
-        if(Folio::On()){Page.Portal(0);Page.Portal(1);}
+        if(Folio::Iron()){Page.IronGate(0);Page.IronGate(1);}
+        else if(Folio::On()){Page.Portal(0);Page.Portal(1);}
         else {Page.Path(0);Page.Path(1);}
         const auto Key=Pad?TEXT("A"):TEXT("E");
         Page.Mid(Portuguese?FString::Printf(TEXT("Ao chegar ao ponto indicado, aperte %s para lutar."),Key):

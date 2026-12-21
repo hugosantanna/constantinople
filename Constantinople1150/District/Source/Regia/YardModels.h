@@ -91,6 +91,7 @@ struct FYardModels
     void Choose(FYard& Live,APlayerController& PC,int32 Command);
 
 private:
+    bool CheckFrame(bool RepeatView);
     void Loadout();
     void Motions();
     void Rehearse();

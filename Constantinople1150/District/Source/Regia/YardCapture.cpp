@@ -516,7 +516,9 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         Desk.Values[FYardReview::Angle]=-74.f+48.f*FMath::SmoothStep(100.f,177.f,float(F));
         Desk.Seek(F<60?F:F<101?90:F-11);
         Desk.Playing=F<60||F>=101;
-        Desk.Aim(16.f/9.f);
+        int32 StageW=0,StageH=0;
+        PC->GetViewportSize(StageW,StageH);
+        Desk.Aim(StageW>0&&StageH>0?float(StageW)/StageH:16.f/9.f);
         if(FilmFrame==FilmLength-1)FilmNotes+=TEXT("PASS combat study\n");
     }
     else if(FilmShot=="TestPad")FYardMenu::TestPad(*PC,Yard.Get(),FilmFrame,FilmNotes);

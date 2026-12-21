@@ -7,6 +7,7 @@
 #include "RegiaProps.h"
 #include "DistrictMode.h"
 #include "YardMenuArt.h"
+#include "Folio.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -213,6 +214,68 @@ void FCryptResident::Guide(AHUD& Hud,UCanvas& Canvas,const AVisitor& V,bool PT,b
     const int32 Metres=FMath::Max(1,Step.Metres);
     const bool ByChest=Home&&RegiaResidentSite::ByChest(V);
     const bool Prompt=Ready||ByChest||!Step.Nearby;
+    if(Folio::Iron())
+    {
+        // Keep the centre clear while walking. Only the on-site prompts
+        // show the interaction key. The arrow follows the current staircase.
+        const float Span=Home?484.f:510.f;
+        const float Left=22,Right=Left+Span-20,Wide=Span-40;
+        const float Height=Home&&Run?159.f:89.f;
+        const float Top=Canvas.SizeY/K-Height-24;
+        const auto Shade=Fade(Ink,.78f);
+        P.Gradient(Left,Top,Span,Height,Fade(Ink,.97f),Shade,true);
+        P.Rect(Left,Top,2,Height,Prompt?Gold:Folio::Ruling);
+        if(Home&&Run)
+        {
+            const FName Weapon=CryptLoot::Weapon(Run->Read().Equipped);
+            FMark(P,Left+44,Top+34,51).Item(Weapon);
+            P.Label(T(TEXT("EQUIPPED"),TEXT("EM USO")),Left+83,Top+19,15,Gold,Wide-80);
+            P.Label(CryptLoot::Label(Run->Read().Equipped,PT),Left+83,Top+45,24,Ivory,Wide-80);
+            P.Rect(Left+20,Top+64,Wide,1,Folio::Ruling);
+            const auto Row=[&](int32 I,const TCHAR* Label,const TCHAR* Keys)
+            {
+                P.Label(Label,Left+21,Top+82+29*I,19,Ivory,Wide*.52f);
+                P.End(Keys,Right,Top+82+29*I,18,Mist,Wide*.47f);
+            };
+            Row(0,T(TEXT("Home chest"),TEXT("Baú de casa")),ByChest?TEXT("E   /   A"):
+                T(TEXT("I   /   D-pad up"),TEXT("I   /   Direcional cima")));
+            Row(1,T(TEXT("The Bell Vault"),TEXT("Cripta do sino")),T(TEXT("Y   /   View then RB"),TEXT("Y   /   View e RB")));
+            Row(2,T(TEXT("Palace of Daphne"),TEXT("Palácio de Dafne")),
+                T(TEXT("J   /   RB + D-pad up"),TEXT("J   /   RB + Direcional cima")));
+        }
+        else if(Run)
+        {
+            const float CX=Left+40,CY=Top+45;
+            if(!Prompt)
+            {
+                const auto Ray=FRotator(0,V.GetControlRotation().Yaw,0).UnrotateVector(Delta).GetSafeNormal2D();
+                const float DX=Ray.Y,DY=-Ray.X;
+                for(float Side:{-1.f,1.f})
+                    P.Line(CX+16*DX,CY+16*DY,CX-8*DX+11*Side*DY,CY-8*DY-11*Side*DX,Gold,3);
+                P.Line(CX+16*DX,CY+16*DY,CX-17*DX,CY-17*DY,Gold,3);
+            }
+            else P.Diamond(CX,CY,7,Gold);
+            P.Label(Destination,Left+78,Top+28,26,Ivory,Span-196);
+            P.End(Ready?FString(TEXT("E   /   A")):FString::Printf(TEXT("%d m"),Metres),Right,Top+28,20,Gold,86);
+            const FString Cue=UnderPalace?Step.Hint:Ready?
+                T(TEXT("Descend with your equipped weapon"),TEXT("Desça com a arma equipada")):Step.Hint;
+            P.Label(Cue,Left+78,Top+60,19,Mist,Span-98);
+        }
+        else
+        {
+            Folio::TextBlock(P,T(TEXT("Reopen the game once the profile is available."),
+                TEXT("Reabra o jogo quando o perfil estiver disponível.")),Left+20,Top+7,Wide,75,20,Ivory);
+        }
+        if(Message!=EMessage::None)
+        {
+            const bool Warn=Message==EMessage::WriteFailure||!Run;
+            P.Gradient(Left,Top-74,Span,68,Fade(Ink,.97f),Shade,true);
+            P.Rect(Left,Top-74,2,68,Warn?Down:Gold);
+            Folio::TextBlock(P,Notice(PT),Left+20,Top-72,Wide,64,20,Warn?Down:Ivory);
+        }
+        P.Flush();
+        return;
+    }
     P.Plate(X,Y,610,Home&&Run?117:89,Prompt?Gold:Brass,Fade(Ink,.94f),12);
     if(Prompt)
     {

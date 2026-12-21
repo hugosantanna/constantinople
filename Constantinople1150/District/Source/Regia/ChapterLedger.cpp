@@ -335,8 +335,8 @@ struct FBook final : FPaint
         if(Layout.Dark)
         {
             const auto C=Complete?Up:Following?(Id==Side?Azure:Gold):Mist;
-            if(Following)Diamond(U+6,B.Y+74,5,C);
-            Label(Status,U+(Following?19:0),B.Y+74,18,C,Room-22);
+            if(Following)Diamond(U+6,B.Y+80,5,C);
+            Label(Status,U+(Following?19:0),B.Y+80,18,C,Room-22);
             return;
         }
         if(Following)Star(U+7,B.Y+76,7,Gold);
