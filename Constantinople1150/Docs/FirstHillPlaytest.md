@@ -6,7 +6,7 @@ The portable visitor edition has **Visit the Milion.txt** beside **Regia.exe**. 
 
 Press **H** for the controls in your current view or **Esc** and select **Key guide** to compare walking and flying. In flight, **T** lands at a suitable spot and **G** returns to takeoff. On the open map **G** goes to the Hippodrome.
 
-To verify the portable start, run `Tools/PackagedTest.ps1` with the portable Windows folder, `-RouteFolder Tools -Route MilionEntry -ShowUI -Mute` and a fresh label. Inspect the strip at the Mese and the unobstructed view at the Augustaion. Repeat with `-ShowHelp` and `-ShowKeyGuide` separately. The latter renders the native pause guide on the walk without taking input. Check English and `-Portuguese` at wide and narrow sizes.
+To verify the portable start, run `Tools/PackagedTest.ps1` with the portable Windows folder, `-RouteFolder Tools -Route MilionEntry -ShowUI -Mute` and a fresh label. Inspect the strip at the Mese and the unobstructed view at the Augustaion. Repeat with `-ShowHelp` and `-ShowKeyGuide` separately. The latter renders the native pause guide once the opening strip expires. The interface atlas records the welcome on the Mese and the key guide at the Augustaion. Check English and `-Portuguese` at wide and narrow sizes.
 
 ## Start on foot
 

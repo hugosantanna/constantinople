@@ -28,6 +28,7 @@
     "Steps-waterworks"
   ],
   "hill_only_routes": [
+    "MilionEntry",
     "TrackViews",
     "CisternViews"
   ],

@@ -1647,7 +1647,7 @@ void ADistrictHUD::DrawHUD()
     auto* Mode=Cast<ADistrictMode>(GetWorld()->GetAuthGameMode());
     // The inspection route owns the camera. Preview the native pause page
     // without grabbing input or pausing its walk between landmarks.
-    if(Mode&&Mode->bPreviewUI&&Mode->IsMilionWalk()&&
+    if(Mode&&Mode->bPreviewUI&&Mode->IsMilionWalk()&&Mode->Intro<=0.f&&
        Canvas&&GEngine&&FParse::Param(FCommandLine::Get(),TEXT("PreviewKeyGuide")))
     {
         FRegiaPauseView Preview;
