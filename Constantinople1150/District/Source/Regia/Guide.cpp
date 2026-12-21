@@ -21,6 +21,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "UnrealClient.h"
+#include "VisitorDistricts.h"
 
 namespace RegiaGuide
 {
@@ -60,6 +61,92 @@ namespace RegiaGuide
     enum EPage : uint8 { Map,MapPT,Help,HelpPT,Start,StartPT,Here,Options,OptionsPT,Values,Captions,Actions,Overview,PlaceEN,PlacePT,ReadEN,ReadPT,AreaShade,SourcesEN,SourcesPT,GalataEN,GalataPT,CryptPlan,PageCount };
     // The first eight bilingual notices share the printed message atlas.
     static_assert(SettingCount==7&&int32(ENotice::GearTemporary)==8&&int32(ENotice::Count)==9);
+}
+
+namespace RegiaGuide::Districts
+{
+    using namespace RegiaYardUI;
+    using RegiaAtlas::FRegion;
+
+    static const FRegion* Current(const FVector& Metres,bool Hill)
+    {
+        // The printed atlas is north up. The district model uses church axes.
+        return RegiaAtlas::Locate({HillCos*Metres.X-HillSin*Metres.Y,
+                                   HillSin*Metres.X+HillCos*Metres.Y},Hill);
+    }
+
+    static void DrawPlan(AHUD& Hud,UCanvas& Canvas,const FVector& Metres,bool Hill,bool PT,
+                         float K,float X,float Y)
+    {
+        if(K<=0)return;
+        const FRegion* Region=Current(Metres,Hill);
+        const FTint Colour=Region?Pigment(Region->Colour):Gold;
+        FPaint P(Hud,Canvas,K,X,Y);
+        P.UseGuideType();
+        P.FineLines=true;
+        // The wider city study uses an unrotated street detail for travel.
+        // Only the First Hill plate fits the atlas contours in their entirety.
+        if(Hill&&Region)
+        {
+            auto At=[](int32 I)
+            {
+                const auto& V=RegiaAtlas::Vertices[I];
+                return FPoint(HillMapX+V.East*HillMapScale,HillMapY+V.South*HillMapScale);
+            };
+            for(const auto& Ring:RegiaAtlas::Outlines)
+            {
+                if(!Ring.Hill||&RegiaAtlas::Labels[Ring.Region]!=Region)continue;
+                for(int32 I=Ring.FirstIndex;I<Ring.FirstIndex+Ring.IndexCount;I+=3)
+                {
+                    const auto* Indices=RegiaAtlas::Faces+I;
+                    P.Tri(At(Indices[0]),At(Indices[1]),At(Indices[2]),Fade(Colour,.115f));
+                }
+                FPoint A=At(Ring.Start+Ring.Count-1);
+                for(int32 I=0;I<Ring.Count;++I)
+                {
+                    const FPoint B=At(Ring.Start+I);
+                    P.Line(A.X,A.Y,B.X,B.Y,Fade(Colour,.91f),2.4f);
+                    A=B;
+                }
+            }
+        }
+        // Keep the printed title for standalone plates. The game uses the
+        // space between the date and the rule for the live district name.
+        P.Rect(47,111,558,Hill?89:102,Pigment(0x122224));
+        P.Diamond(77,157,10,Colour,1.48f);
+        P.Diamond(77,157,4,Ink,1.48f);
+        P.Label(Region?Region->Name(PT):(PT?TEXT("Constantinopla"):TEXT("Constantinople")),
+                102,155,57,Ivory,472);
+        P.Flush();
+    }
+
+    // Keep the neighbourhood chart at its original size and position.
+    // A named landmark can appear independently below the chart.
+    static void DrawName(AHUD& Hud,UCanvas& Canvas,const FRegion& Region,bool PT,float Mid,float A)
+    {
+        const FString Text=Region.Name(PT);
+        const float MaxWidth=284*A,Middle=49*A;
+        const auto Colour=Pigment(Region.Colour);
+        Hud.DrawRect(Colour,Mid-105*A,74*A,210*A,2*A);
+#if REGIA_YARD_FONTS
+        if(const auto* Type=FGuideType::Get())
+        {
+            const float Size=Type->Points(29*A,false);
+            const auto Dim=Type->Extent(Text,Size,false);
+            const float Fit=FMath::Min(1.f,MaxWidth/FMath::Max(1.f,float(Dim.X)));
+            Type->Draw(Canvas,Text,Ivory,FMath::RoundToFloat(Mid-.5f*float(Dim.X)*Fit),
+                       FMath::RoundToFloat(Middle-.5f*float(Dim.Y)*Fit),Size,false,Fit);
+            return;
+        }
+#endif
+        if(auto* Font=GEngine->GetMediumFont())
+        {
+            float TW=0,TH=0;
+            Hud.GetTextSize(Text,TW,TH,Font,1.f);
+            const float Scale=FMath::Min(MaxWidth/FMath::Max(1.f,TW),30*A/FMath::Max(1.f,TH));
+            Hud.DrawText(Text,Ivory,Mid-.5f*TW*Scale,Middle-.5f*TH*Scale,Font,Scale);
+        }
+    }
 }
 
 namespace RegiaGuide::QuestMap
@@ -689,6 +776,9 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode,const FString& PrimaryAction)
         auto* Sheet=ResidentMap?AbbeyPlans[Mode->bPortuguese?1:0].Get():Papers[Mode->bPortuguese?MapPT:Map].Get();
         DrawTexture(Sheet,X,Y,2048*K,1152*K,0,0,1,1);
         const bool Hill=Mode->IsFirstHill();
+        if(PlayerOwner&&PlayerOwner->GetPawn())
+            Districts::DrawPlan(*this,*Canvas,Mode->ReviewPosition(PlayerOwner->GetPawn())*.01,
+                                Hill,Mode->bPortuguese,K,X,Y);
         if(Hill&&GEngine&&GEngine->GetMediumFont())
         {
             // The First Hill legend reserves the band below its title.
@@ -1185,7 +1275,21 @@ void ADistrictHUD::DrawLocation(ADistrictMode* Mode)
     const float Left=FMath::Clamp(U-.5f*Span,0.f,ChartWidth-Span);
     const float Upper=FMath::Clamp(V-.5f*Span,0.f,ChartHeight-Span);
     DrawRect(Dark,Mid-154*A,26*A,308*A,51*A);
-    Title(Mid,26*A,.346f*A,1.f);
+    const auto* Region=Below||UnderAbbey?nullptr:Districts::Current(P,Hill);
+    if(Region)
+    {
+        Districts::DrawName(*this,*Canvas,*Region,PT,Mid,A);
+        // Ignore the old broad street captions, including the blanket
+        // First Hill title. Keep local landmarks, workplaces and the abbey.
+        const bool Specific=Mode->Area<SitesCount||Mode->Area==Gardens||Mode->Area==Landing||
+            Mode->Area==BurialGrove||(Hill&&Mode->Area>=Regions&&Mode->Area!=Regions+5);
+        if(Specific)
+        {
+            DrawRect(Dark,Mid-154*A,293*A,308*A,48*A);
+            Title(Mid,293*A,.318f*A,1.f);
+        }
+    }
+    else Title(Mid,26*A,.346f*A,1.f);
     DrawRect(Dark,X-6*A,Top-6*A,Side+12*A,Side+12*A);
     DrawRect(Brass,X-1.4f*A,Top-1.4f*A,Side+2.8f*A,Side+2.8f*A);
     if(Below)DrawTexture(Papers[CryptPlan],X,Top,Side,Side,0,0,1,1);

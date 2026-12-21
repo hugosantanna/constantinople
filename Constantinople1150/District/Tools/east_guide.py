@@ -275,7 +275,8 @@ def labels(g, pt, project, palace):
         (gate, 880,757, 'Lower gate','Porta inferior'),
         (east['gold']['centres'][0], 880,804, 'Chrysotriklinos','Salão Dourado'),
         (east['magnaura']['hall'], 1460,738, 'Magnaura','Magnaura'),
-        (east['orchards']['fruit'][1], 1412,798, 'East Gardens','Jardins do Leste'),
+        # Keep the orchard marker fixed. Leave room before the fast travel cards.
+        (east['orchards']['fruit'][1], 1368 if pt else 1412,798, 'Palace Complex','Complexo Palaciano'),
         (east['nea']['centre'], 1388,857, 'Nea Ekklesia','Nea Ekklesia'),
         (east['gold']['centres'][1], 1366,915, 'Pharos chapel','Capela do Farol'),
         (PORPHYRA, 1314,974, 'Porphyra','Pórfira'),
