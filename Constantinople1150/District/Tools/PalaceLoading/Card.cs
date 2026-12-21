@@ -11,14 +11,13 @@ namespace Regia.PalaceLoading
     sealed class Card : IDisposable
     {
         public static readonly Size Full = new Size(664, 330);
-        public static readonly Size Strip = new Size(430, 68);
         public static readonly Rectangle CloseBox = new Rectangle(614, 10, 40, 40);
         static readonly Color Ink = Color.FromArgb(9, 21, 23), Slate = Color.FromArgb(31, 57, 59),
             Brass = Color.FromArgb(169, 128, 73), Gold = Color.FromArgb(242, 205, 142),
             Ivory = Color.FromArgb(255,244,221), Mist = Color.FromArgb(185,202,202);
         readonly string[] stages;
         readonly string title;
-        readonly bool pt;
+        readonly bool pt, direct;
         readonly Bitmap backdrop;
         readonly Font large = new Font("Georgia", 38, FontStyle.Regular, GraphicsUnit.Pixel);
         readonly Font text = new Font("Segoe UI", 18, FontStyle.Regular, GraphicsUnit.Pixel);
@@ -29,6 +28,7 @@ namespace Regia.PalaceLoading
         public Card(string route, bool portuguese, string palace)
         {
             pt = portuguese;
+            direct = Launch.Destination(route) != null;
             stages = pt
                 ? new [] {"Iniciando o jogo", "Preparando o motor gráfico", "Carregando a Primeira Colina",
                     "Preparando os edifícios", "Povoando as ruas", "Preparando a primeira vista"}
@@ -37,6 +37,18 @@ namespace Regia.PalaceLoading
             string photo;
             switch (route)
             {
+                case "Gardens":
+                    title = pt ? "Jardins do Oriente" : "East Gardens";
+                    photo = @"Marmara\Pictures\Gardens.png"; break;
+                case "Court":
+                    title = pt ? "Pátio imperial" : "Imperial court";
+                    photo = @"Marmara\Pictures\Court.png"; break;
+                case "OldWing":
+                    title = pt ? "A ala de Dafne" : "The Daphne wing";
+                    photo = @"Marmara\Pictures\OldWing.png"; break;
+                case "Boukoleon":
+                    title = pt ? "Porto de Bucoleão" : "Boukoleon harbour";
+                    photo = @"Marmara\Pictures\Boukoleon.png"; break;
                 case "Descent":
                     title = pt ? "A descida de Dafne" : "The Daphne descent";
                     photo = @"Pictures\Daphne-Entrance.jpg"; break;
@@ -138,48 +150,22 @@ namespace Regia.PalaceLoading
 
         public void Paint(Graphics g, Progress p, double seconds, float scale)
         {
+            if (p.Finished(seconds)) return;
             var original = g.Save();
             g.ScaleTransform(scale, scale);
             g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            bool compact = p.Stage == Step.Playing;
-            Size size = compact ? Strip : Full;
-            string textures = pt ? "Texturas iniciadas" : "Texture jobs started";
-            if (compact)
-            {
-                g.Clear(Ink);
-                bool prompt = seconds - p.Entered < 5;
-                bool active = p.ShowActivity(seconds);
-                if (prompt)
-                {
-                    using (var p1 = new Pen(Brass)) g.DrawRectangle(p1, 18, 16, 42, 31);
-                    Write(g, "F9", label, Gold, 29, 22);
-                    Write(g, title, text, Ivory, 73, 19);
-                }
-                else
-                {
-                    Mark(g, 30, 31);
-                    Write(g, textures + "   " + p.TextureJobs, text, Ivory, 56, 18);
-                }
-                Write(g, prompt ? (pt ? "Pronto" : "Ready") : TimeSpan.FromSeconds(seconds).ToString(@"mm\:ss"),
-                    small, Mist, 381, 23, true);
-                Write(g, "×", text, Ivory, 397, 18);
-                Rail(g, 0, 64, size.Width, 4, 1, active ? 0 : 1, seconds);
-            }
-            else
-            {
-                g.DrawImage(backdrop, 0, 0, size.Width, size.Height);
-                int stage = (int)p.Stage;
-                Write(g, stages[stage], text, Ivory, 30, 222);
-                Write(g, TimeSpan.FromSeconds(seconds).ToString(@"mm\:ss"), clock, Gold, 634, 224, true);
-                Rail(g, 32, 260, 602, 6, stages.Length, stage, seconds);
-                Write(g, String.Format(pt ? "Etapa {0} de {1}" : "Stage {0} of {1}", stage + 1, stages.Length),
-                    small, Mist, 30, 280);
-                string detail = pt ? "Use F9 quando puder se mover" : "Press F9 once you can move";
-                if (p.ShowActivity(seconds)) detail = textures + "   " + p.TextureJobs;
-                if (!p.Attached && seconds > 20) detail = pt ? "Aguardando o registro do jogo" : "Waiting for the game log";
-                Write(g, detail, small, Mist, 634, 280, true);
-            }
+            Size size = Full;
+            g.DrawImage(backdrop, 0, 0, size.Width, size.Height);
+            int stage = (int)p.Stage;
+            Write(g, stages[stage], text, Ivory, 30, 222);
+            Write(g, TimeSpan.FromSeconds(seconds).ToString(@"mm\:ss"), clock, Gold, 634, 224, true);
+            Rail(g, 32, 260, 602, 6, stages.Length, stage, seconds);
+            Write(g, String.Format(pt ? "Etapa {0} de {1}" : "Stage {0} of {1}", stage + 1, stages.Length),
+                small, Mist, 30, 280);
+            string note = direct ? (pt ? "Passeio livre" : "Free exploration") :
+                (pt ? "Use F9 quando puder se mover" : "Press F9 once you can move");
+            Write(g, note, small, Mist, 634, 280, true);
             using (var frame = new Pen(Brass, 1)) g.DrawRectangle(frame, 0, 0, size.Width - 1, size.Height - 1);
             g.Restore(original);
         }

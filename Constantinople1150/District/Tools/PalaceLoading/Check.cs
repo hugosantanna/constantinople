@@ -14,6 +14,7 @@ namespace Regia.PalaceLoading
         const string Map = "LogLoad: LoadMap: /Game/OldCity/FirstHill?Name=Player";
         const string Visit = "LogTemp: Display: REGIA visitor at X=1 Y=2 Z=3";
         const string Texture = "LogTexture: Display: Building texture TwoD: /Game/Surfaces/A";
+        const string Initialized = "LogInit: Display: Engine is initialized. Leaving FEngineLoop::Init()";
 
         static void Expect(bool ok, string message)
         {
@@ -27,36 +28,38 @@ namespace Regia.PalaceLoading
             var tail = new LogTail(path);
             try
             {
-                tail.Poll(state, 0);
+                tail.Poll(state);
                 File.WriteAllText(path, Command.Replace(Key, "old") + "\n" + Map + "\n" + Visit + "\n");
-                tail.Poll(state, 1);
+                tail.Poll(state);
                 Expect(!state.Attached && state.Stage == Step.Start, "Missing or stale session");
                 File.WriteAllText(path, Command + "\r\n" + Map.Substring(0, 11));
-                tail.Poll(state, 2);
+                tail.Poll(state);
                 Expect(state.Stage == Step.Engine, "Partial line");
                 File.AppendAllText(path, Map.Substring(11) + "\r\n" + Texture + "\r\n");
-                tail.Poll(state, 3);
-                tail.Poll(state, 4);
-                Expect(state.Stage == Step.Hill && state.TextureJobs == 1, "Duplicate texture or missing map");
+                tail.Poll(state);
+                tail.Poll(state);
+                Expect(state.Stage == Step.Hill && !state.Ended, "Missing map");
                 File.AppendAllText(path, "LogLoad: Took 9 seconds to LoadMap(/Game/OldCity/FirstHill)\n" + Map + "\n");
-                tail.Poll(state, 5);
+                tail.Poll(state);
                 Expect(state.Stage == Step.FirstView && !state.Finished(6), "Early readiness or backward stage");
-                File.AppendAllText(path, Visit + "\n");
-                tail.Poll(state, 7);
-                Expect(state.Stage == Step.Playing && !state.Finished(8) && state.Finished(13), "Warm handoff");
-                state.Read(Texture, 10);
-                Expect(!state.Finished(13) && state.Finished(18), "Texture handoff");
+                File.AppendAllText(path, Initialized + "\n");
+                tail.Poll(state);
+                Expect(state.Ended && state.Finished(7), "Still visible after initialization");
+                File.AppendAllText(path, Visit + "\n" + Texture + "\n" + Map + "\n");
+                tail.Poll(state);
+                Expect(state.Finished(8), "In-game events reopened startup");
                 var cancelled = new Progress(Key);
-                cancelled.Read(Command, 0);
-                cancelled.Read("LogCore: Engine exit requested (reason: Window closed during preload)", 1);
-                cancelled.Read(Visit, 2);
-                Expect(cancelled.Finished(2) && cancelled.Stage != Step.Playing, "Cancelled run");
+                cancelled.Read(Command);
+                cancelled.Read("LogCore: Engine exit requested (reason: Window closed during preload)");
+                cancelled.Read(Visit);
+                Expect(cancelled.Finished(2) && cancelled.Stage == Step.Engine, "Cancelled run");
                 var warm = new Progress(Key);
-                warm.Read(Command, 0);
-                warm.Read(Visit, 1);
-                Expect(warm.Stage == Step.Playing && warm.Finished(7), "Cached run without texture work");
-                Expect(new Progress(Key).Finished(601), "Log unavailable watchdog");
-                Console.WriteLine("PASS | stale log, split writes, monotonic steps, activity, cached start, cancellation, timeout");
+                warm.Read(Command);
+                Expect(warm.Finished(601) && !warm.Finished(21), "Attached watchdog");
+                warm.Read(Visit);
+                Expect(warm.Ended && warm.Finished(1), "Cached run without timing records");
+                Expect(new Progress(Key).Finished(21), "Log unavailable watchdog");
+                Console.WriteLine("PASS | stale log, split writes, monotonic steps, early close, cached start, cancellation, timeout");
             }
             finally { if (File.Exists(path)) File.Delete(path); }
         }
@@ -64,11 +67,11 @@ namespace Regia.PalaceLoading
         static void Replay(string folder, string path, bool success)
         {
             var p = new Progress(Key);
-            var stages = new bool[7];
+            var stages = new bool[Enum.GetValues(typeof(Step)).Length];
             string temporary = Path.Combine(folder, "replay-" + Guid.NewGuid().ToString("N") + ".log");
             var tail = new LogTail(temporary);
             var state = new Progress(Key);
-            int n = 0, first = 0, textures = 0;
+            int n = 0, closed = 0, first = 0, visitor = 0;
             try
             {
                 using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.ReadWrite))
@@ -81,31 +84,37 @@ namespace Regia.PalaceLoading
                         bool command = line.Contains("LogInit: Command Line:") || line.Contains("Metadata set : commandline=");
                         if (command) line += " -PalaceLoad=" + Key;
                         writer.WriteLine(line);
-                        p.Read(line, ++n);
-                        if (!p.Stopped && line.Contains("LogTexture: Display: Building texture ")) textures++;
+                        n++;
+                        p.Read(line);
+                        if (p.Ended && closed == 0) closed = n;
                         stages[(int)p.Stage] = true;
-                        if (p.Stage == Step.Playing && first == 0) first = n;
-                        if (n % 47 == 0 || command || n == first || p.Stopped && !state.Stopped)
+                        if (line.Contains(Initialized) && first == 0) first = n;
+                        if (line.Contains("REGIA visitor at ") && visitor == 0) visitor = n;
+                        if (n % 47 == 0 || command || n == first || n == closed || n == visitor)
                         {
                             writer.Flush();
-                            tail.Poll(state, n);
-                            Expect(state.Stage == p.Stage && state.Stopped == p.Stopped, "Live log diverged at " + n);
+                            tail.Poll(state);
+                            Expect(state.Stage == p.Stage && state.Ended == p.Ended, "Live log diverged at " + n);
                         }
                     }
                 }
-                tail.Poll(state, n);
-                Expect(state.TextureJobs == textures && state.Stopped == p.Stopped, "Lost texture or exit message");
+                tail.Poll(state);
+                Expect(state.Ended && p.Ended, "Missing startup or exit message");
             }
             finally { if (File.Exists(temporary)) File.Delete(temporary); }
-            Expect(p.Attached && ((first > 0) == success), "Unexpected readiness in " + path);
-            if (success) Expect(Array.TrueForAll(stages, b => b), "Missing stage");
-            else Expect(p.Stopped, "Missing exit");
-            Console.WriteLine("PASS | {0} | visitor line {1} | texture starts {2}", Path.GetFileName(path), first, p.TextureJobs);
+            Expect(p.Attached && ((visitor > 0) == success), "Unexpected readiness in " + path);
+            if (success)
+            {
+                Expect(Array.TrueForAll(stages, b => b), "Missing stage");
+                Expect(closed <= visitor && (first == 0 || closed <= first), "Still present after startup");
+            }
+            Console.WriteLine("PASS | {0} | closed at {1} | visitor at {2}", Path.GetFileName(path), closed, visitor);
         }
 
         static void Draw(string folder, Card card, Progress p, double seconds, string name, float scale)
         {
-            Size size = p.Stage == Step.Playing ? Card.Strip : Card.Full;
+            Expect(!p.Ended, "Attempt to paint while playing");
+            Size size = Card.Full;
             using (var image = new Bitmap((int)Math.Ceiling(size.Width * scale), (int)Math.Ceiling(size.Height * scale)))
             {
                 using (Graphics g = Graphics.FromImage(image)) card.Paint(g, p, seconds, scale);
@@ -118,24 +127,33 @@ namespace Regia.PalaceLoading
             var start = new Launch(directory, route);
             Expect(start.Game.Arguments.EndsWith("-PalaceLoad=" + start.Token), "Missing token");
             Expect(start.Log.EndsWith(@"editor-" + route + @"\Saved\Logs\Regia.log"), "Wrong profile");
+            if (Launch.Destination(route) != null)
+            {
+                string flags = start.Game.Arguments;
+                Expect(flags.Contains(" -PalaceVisit=" + Launch.Destination(route) + " ") &&
+                    !flags.Contains(" -HagiaSophia ") && flags.Contains(" -NoYardSave ") &&
+                    flags.Contains("editor-" + route + "\""), "Wrong walk, destination or save profile");
+                bool portrait = File.Exists(Path.Combine(start.Game.WorkingDirectory, "Saved", "TrialPortrait.ini"));
+                Expect(flags.Contains(" -TrialPortrait ") == portrait, "Check local portrait option");
+            }
             foreach (bool pt in new [] {false, true})
             using (var card = new Card(route, pt, start.Palace))
             {
                 string id = route + (pt ? "-pt" : "-en");
                 var p = new Progress(Key);
-                p.Read(Command, 1);
-                p.Read(Map, 18);
-                p.Read("LogLoad: Game class is 'DistrictMode'", 39);
+                p.Read(Command);
+                p.Read(Map);
+                p.Read("LogLoad: Game class is 'DistrictMode'");
                 Draw(folder, card, p, 43, id, pt ? 1.25f : 1f);
                 if (route != "Descent") continue;
-                p.Read("LogWorld: Bringing World /Game/OldCity/FirstHill.FirstHill up for play", 50);
-                p.Read("LogLoad: Took 45.86 seconds to LoadMap(/Game/OldCity/FirstHill)", 64);
-                for (int i = 0; i < 21; i++) p.Read(Texture, 68);
+                p.Read("LogWorld: Bringing World /Game/OldCity/FirstHill.FirstHill up for play");
+                p.Read("LogLoad: Took 45.86 seconds to LoadMap(/Game/OldCity/FirstHill)");
+                for (int i = 0; i < 21; i++) p.Read(Texture);
                 Draw(folder, card, p, 71, id + "-view", 1);
-                p.Read(Visit, 77);
-                Draw(folder, card, p, 78, id + "-ready", 1);
-                p.Read(Texture, 84);
-                Draw(folder, card, p, 85, id + "-activity", 1);
+                p.Read(Initialized);
+                p.Read(Visit);
+                p.Read(Texture);
+                Expect(p.Ended, "Should stay closed");
             }
             Console.WriteLine("PASS | " + route + " | shortcut settings and English/Portuguese paint");
         }
@@ -148,7 +166,8 @@ namespace Regia.PalaceLoading
             LogChecks(qa);
             if (args.Length > 0 && args[0] != "-") Replay(qa, args[0], true);
             if (args.Length > 1 && args[1] != "-") Replay(qa, args[1], false);
-            foreach (var route in new [] {"Descent", "Sanctuary", "Tribunal"}) Review(root, qa, route);
+            foreach (var route in new [] {"Descent", "Sanctuary", "Tribunal", "Gardens", "Court", "OldWing", "Boukoleon"})
+                Review(root, qa, route);
             return 0;
         }
     }

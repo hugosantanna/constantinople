@@ -1,21 +1,18 @@
-// These are startup milestones, not a fraction of bytes or seconds.
-// The visitor's first tick is later than LoadMap, even on a warm launch.
+// These six milestones belong entirely to startup. Stop at the end of
+// engine initialization, before the visitor's first playable tick.
 using System;
 using System.IO;
 using System.Text;
 
 namespace Regia.PalaceLoading
 {
-    enum Step { Start, Engine, Hill, Buildings, Streets, FirstView, Playing }
+    enum Step { Start, Engine, Hill, Buildings, Streets, FirstView }
 
     sealed class Progress
     {
         public Step Stage { get; private set; }
-        public int TextureJobs { get; private set; }
-        public bool Stopped { get; private set; }
+        public bool Ended { get; private set; }
         public bool Attached { get; private set; }
-        public double LastTexture { get; private set; }
-        public double Entered { get; private set; }
         readonly string ticket;
 
         public Progress(string token)
@@ -29,8 +26,9 @@ namespace Regia.PalaceLoading
             if (step > Stage) Stage = step;
         }
 
-        public void Read(string line, double seconds)
+        public void Read(string line)
         {
+            if (Ended) return;
             if (!Attached)
             {
                 if (!(line.Contains("LogInit: Command Line:") || line.Contains("Metadata set : commandline="))
@@ -39,11 +37,15 @@ namespace Regia.PalaceLoading
                 Reach(Step.Engine);
                 return;
             }
-            if (Stopped) return;
-            if (line.Contains("LogCore: Engine exit requested") || line.Contains("LogExit: Exiting")
+            // Close even if the visitor message is delayed. Keep that message
+            // as a fallback for builds that suppress initialization timings.
+            if (line.Contains("LogInit: Display: Engine is initialized. Leaving FEngineLoop::Init()")
+                || line.Contains("LogLoad: (Engine Initialization) Total time:")
+                || line.Contains("LogTemp: Display: REGIA visitor at ")
+                || line.Contains("LogCore: Engine exit requested") || line.Contains("LogExit: Exiting")
                 || line.Contains("Fatal error:") || line.Contains("LogExit: Preparing to exit"))
             {
-                Stopped = true;
+                Ended = true;
                 return;
             }
             if (line.Contains("LogLoad: LoadMap: /Game/OldCity/FirstHill")) Reach(Step.Hill);
@@ -51,29 +53,11 @@ namespace Regia.PalaceLoading
             else if (line.Contains("LogWorld: Bringing World /Game/OldCity/FirstHill.")) Reach(Step.Streets);
             else if (line.Contains("LogLoad: Took ") && line.Contains("LoadMap(/Game/OldCity/FirstHill)"))
                 Reach(Step.FirstView);
-            else if (line.Contains("LogTemp: Display: REGIA visitor at ") && Stage != Step.Playing)
-            {
-                Entered = seconds;
-                Reach(Step.Playing);
-            }
-            else if (line.Contains("LogTexture: Display: Building texture "))
-            {
-                LastTexture = seconds;
-                TextureJobs++;
-            }
         }
 
-        // Texture lines report work starting, not completion. Silence only
-        // retires the unobtrusive activity strip. Never announce "all loaded".
-        public bool ShowActivity(double seconds)
-        {
-            return TextureJobs > 0 && seconds - LastTexture < 7;
-        }
         public bool Finished(double seconds)
         {
-            if (Stopped || seconds > 600) return true;
-            return Stage == Step.Playing && seconds - Entered > 5 &&
-                (!ShowActivity(seconds) || seconds - Entered > 180);
+            return Ended || seconds >= (Attached ? 600 : 20);
         }
     }
 
@@ -86,8 +70,9 @@ namespace Regia.PalaceLoading
         string partial = "";
         public LogTail(string path) { file = path; }
 
-        public void Poll(Progress state, double seconds)
+        public void Poll(Progress state)
         {
+            if (state.Ended) return;
             try
             {
                 using (var stream = new FileStream(file, FileMode.Open, FileAccess.Read,
@@ -106,7 +91,8 @@ namespace Regia.PalaceLoading
                     int start = 0, end;
                     while ((end = block.IndexOf('\n', start)) >= 0)
                     {
-                        state.Read(block.Substring(start, end - start), seconds);
+                        state.Read(block.Substring(start, end - start));
+                        if (state.Ended) return;
                         start = end + 1;
                     }
                     partial = block.Length - start < 32768 ? block.Substring(start) : "";

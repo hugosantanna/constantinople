@@ -5,7 +5,8 @@ param(
     [Parameter(Mandatory)][string]$UpperPalace,
     [string]$CompletedLog = '-',
     [string]$CancelledLog = '-',
-    [switch]$Install
+    [switch]$Install,
+    [switch]$EastGardens
 )
 $ErrorActionPreference = 'Stop'
 $palace = (Get-Item -LiteralPath $UpperPalace).FullName
@@ -84,4 +85,38 @@ foreach($r in $records){
     $check = $ws.CreateShortcut($r.Path)
     if($check.TargetPath -ne $binary -or $check.Arguments -ne $r.Id){throw "Failed to verify $($r.Path)"}
     Write-Output "Installed $($r.Path)"
+}
+
+if($EastGardens){
+    # Keep the old three bookmark profiles and their shortcuts intact.
+    # Only install these after testing the four matching native entry points.
+    $newWalks=Join-Path $palace 'Walk East Gardens'
+    $base=($records | Where-Object Id -eq 'Tribunal').Direct
+    $entries=[ordered]@{
+        Gardens='1 - East Gardens'
+        Court='2 - Great Palace'
+        OldWing='3 - Daphne ruins'
+        Boukoleon='4 - Boukoleon harbour'
+    }
+    [void][IO.Directory]::CreateDirectory($newWalks)
+    foreach($key in $entries.Keys){
+        $name=Join-Path $newWalks ($entries[$key]+'.lnk')
+        if(Test-Path -LiteralPath $name){
+            $existing=$ws.CreateShortcut($name)
+            if($existing.TargetPath -ne $binary -or $existing.Arguments -ne $key){
+                throw "Leaving an unrelated shortcut in place at $name"
+            }
+        }else{
+            $link=$ws.CreateShortcut($name)
+            $link.TargetPath=$binary
+            $link.Arguments=$key
+            $link.WorkingDirectory=$loader
+            $link.IconLocation=$base.IconLocation
+            $link.Description='First Hill development walk. Arrive on foot with a separate test profile.'
+            $link.Save()
+        }
+        $check=$ws.CreateShortcut($name)
+        if($check.TargetPath -ne $binary -or $check.Arguments -ne $key){throw "Check $name"}
+        Write-Output "Verified $name"
+    }
 }

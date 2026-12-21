@@ -2,7 +2,7 @@
 
 For Mota’s procedural dungeon work, see [the asset guide and proposed first run](DaphneExpeditions.md) and the [12-room reference](Daphne1150.json).
 
-For the Windows development visit, open a shortcut in `UpperPalace/Play`. The [loading bar](../District/Tools/PalaceLoading/README.md) tracks the game through the first visitor tick. When the small **F9** reminder appears, press F9 on foot with the map closed to reach the chosen location. Background texture work can continue as you walk.
+The four Windows development walks in `UpperPalace/Walk East Gardens` start on foot in the fruit garden, the Tribunal, the old Daphne wing or the imperial harbour. Each has a separate temporary profile. The [loading bar](../District/Tools/PalaceLoading/README.md) closes at engine initialization. The older three bookmarks under `UpperPalace/Play` still use **F9** on foot with the map closed.
 
 This is a First Hill development overlay. A visit starts in the existing palace guard court. Cross the little gate at the garden end of its west wall, then turn into the Tribunal. Listen for the fountain. The desks face a busy court during the day. At dusk the clerks leave, two lights move along the portico and office steps, and the garden patrol remains.
 

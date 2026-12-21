@@ -1,12 +1,11 @@
 # First Hill palace startup
 
-`palace-startup` is a Windows companion to the three private palace development shortcuts. It can draw before Regia creates a viewport. The packaged menu, native HUD, saves and game inputs are unchanged.
+`palace-startup` is a Windows companion to the private palace development walks. It can draw before Regia creates a viewport. The packaged menu, native HUD, saves and game inputs are unchanged.
 
-The card follows game startup, engine initialization, First Hill, DistrictMode, population and the first view. A solid segment marks a stage passed. The moving highlight only identifies the current stage. Elapsed time runs independently. The game can accept input while texture work continues.
+The six stages follow startup, the engine, First Hill, buildings, the street population and preparation of the first view. A solid segment marks a stage passed. The moving highlight identifies the current stage. Elapsed time runs independently.
 
-* When `DistrictMode.cpp` reports `REGIA visitor at`, the card shrinks to a five-second **F9** reminder. F9 still uses the existing bookmark on foot with the map closed.
-* The smaller strip counts texture jobs started. It retires after seven seconds without more jobs or after three minutes of play. The log gives no total or completion time for background work.
-* **×** dismisses the card. It never terminates the child process. An exit before the visitor tick closes the card without showing Ready. A missing log cannot hold the window open beyond ten minutes.
+* The card closes at the end of engine initialization. Builds which suppress the timing messages fall back to the first visitor log line. Later texture streaming, level changes and gameplay cannot reopen the card.
+* **×** dismisses the card. It never terminates the child process. A missing session log dismisses the card after 20 seconds. A stalled startup with an attached log has a ten-minute cutoff.
 * A unique `-PalaceLoad` value on each command line keeps an earlier session's log from reporting a false start. The helper reads only that profile's normal `Saved/Logs/Regia.log`. The lock blocks duplicate launches while the helper is visible.
 
 ## Install or review on Windows
@@ -19,12 +18,14 @@ $script = './Constantinople1150/District/Tools/PalaceLoading/Install.ps1'
 & $script -UpperPalace $palace -Install
 ```
 
+For a build that supports `-PalaceVisit`, add `-EastGardens` to install the four direct development walks under `UpperPalace/Walk East Gardens`. They use separate editor profiles with `-NoYardSave`. The four entries are Gardens, Tribunal, Daphne and Boukoleon. Each starts on the pavement through the normal floor and pedestrian clearance check. No bookmark is needed. When a private `Saved/TrialPortrait.ini` is installed in the project, the direct walks also select the local visitor. The original three bookmarks and their profiles stay separate and still use F9.
+
 The script uses the Windows .NET Framework compiler. It runs the offline checks before installing the links. To prepare and check without replacing shortcuts, omit `-Install`. Optional `-CompletedLog` and `-CancelledLog` accept a normal and an interrupted First Hill session. Replays insert the launch token into local temporary copies of the recorded command lines. No game starts. The paint checks use existing palace gallery images when available and fall back to the dark panel when absent.
 
 The generated helper, local settings, review images and direct launch shortcuts stay under `UpperPalace/Loading`. Open `Loading/Originals` to bypass the card. To revert, restore those three shortcuts to `Play`. No game files need to change.
 
 ## Evidence
 
-The offline checks covered the development trace from 21 December 2026 with 711 texture requests, a cancellation during preload, stale logs, split writes, cache hits, missing logs, a late texture job, three destinations and English and Brazilian Portuguese layouts. The static review under `Loading/Check` uses example stage and elapsed values. It is an offline rendering of the helper.
+The offline checks covered the development trace from 21 December 2026, cancellation during preload, stale logs, split writes, cache hits, missing logs, in-game texture activity, seven destinations and English and Brazilian Portuguese layouts. The successful trace ended the card at line 4440, before the first visitor event at 4606. The static review under `Loading/Check` uses example stage and elapsed values. It is an offline rendering of the helper.
 
 Live Windows checks remain open. Verify the card appears before the first frame, stays behind other apps on Alt-Tab, leaves keyboard focus in the game, permits a real F9 jump at each destination and dismisses without closing the game. Startup speed with the helper remains unmeasured.
