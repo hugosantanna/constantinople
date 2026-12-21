@@ -26,7 +26,7 @@ EDelveMode FDelve::Option(const FString& Text)
     return EDelveMode::Passage;
 }
 
-void FDelve::Begin(EDelveMode Mode,FName Weapon)
+void FDelve::Begin(EDelveMode Mode,FName Weapon,bool CloseView)
 {
     G.Init();
     G.SaveEnabled=false;G.ProfileFile.Reset();
@@ -34,6 +34,13 @@ void FDelve::Begin(EDelveMode Mode,FName Weapon)
     G.Menu.Reset();G.Page="arena";G.Phase="fight";
     G.GalleryRequest=NAME_None;
     G.Eye=FVector::ZeroVector;
+    // Match the five wheel ticks and left diagonal of the roll and cleave
+    // recording. The player keeps control, including the normal F2 and zoom.
+    if(CloseView)
+    {
+        Tune.TrackAction=2;
+        Zoom=FMath::Min(1.f,StandardZoom+5.f*ZoomStep);
+    }
     Reset(Mode,Weapon);
     Present();
     Viewpoint(0,16.f/9.f);
@@ -52,6 +59,7 @@ void FDelve::Reset(EDelveMode Mode,FName Weapon)
     V=FDelveView{};
     V.Game=&G;V.Centre=G.Centre;V.Mode=Mode;V.Zoom=Zoom;
     V.Numbers=Tune.Digits;
+    V.Trails=Tune.Trails;
     V.Compact=Tune.Compact!=0;FrameLift=0;
     V.PT=G.Portuguese;V.Pad=G.UsingPad;
     V.Pulses.Reserve(80);
@@ -63,6 +71,7 @@ void FDelve::Reset(EDelveMode Mode,FName Weapon)
     static_cast<FYardProfile&>(H)=G.Profile;
     H.Stats=G.Attributes(H);
     H.Feet=V.Centre+FVector(-425,0,0);
+    V.Footwork.Turn.Facing=H.Yaw;
     H.HP=H.Stats.HP;H.Mana=H.Stats.Mana;H.Stamina=H.Stats.Stamina;
     H.LastHurt=H.LastEffort=H.LastSpell=-10.f;
     if(Mode==EDelveMode::Solo)Spawn("keeper",335,0,.72f,true);
@@ -83,9 +92,10 @@ void FDelve::Reset(EDelveMode Mode,FName Weapon)
         }
     }
     Cancel();
-    Counter=Finisher=Stalled=false;
+    Counter=Finisher=Stalled=WaitLight=WaitHeavy=WaitGuard=false;
     Slow=Shake=Message=StunGate=VisualStep=0;
     Pivot=H.Feet+FVector(130,0,70);
+    LookAhead=FVector::ZeroVector;
 }
 
 void FDelve::Spawn(FName Kind,double X,double Y,float Grace,bool Boss)
@@ -142,7 +152,9 @@ void FDelve::Start()
 
 void FDelve::End(EDelvePhase Result)
 {
-    Cancel();V.Phase=Result;V.Focus=INDEX_NONE;
+    // The last hit may also end the fight. Give it the same time in
+    // frame as a hit on the first target.
+    Cancel(Result!=EDelvePhase::Fallen&&FlightTime>0);V.Phase=Result;V.Focus=INDEX_NONE;
     V.Currents.Reset();
     V.Notice.Reset();Message=0;
     G.Shots.Reset();
@@ -204,9 +216,14 @@ void FDelve::Play(const FDelveInput& Frame,float Dt,float Aspect)
     if(Tune.Open)
     {
         VisualStep=0;
+        const float Before=Tune.Bearing();
         Tune.Change(Frame.Row,Frame.Nudge,Frame.PickRow,Frame.Default);
         V.Numbers=Tune.Digits;
+        V.Trails=Tune.Trails;
         V.Compact=Tune.Compact!=0;
+        // Show the chosen side while paused. The next input already
+        // has the right axes and the mouse ray starts in this view.
+        if(Before!=Tune.Bearing())Viewpoint(0.f,Aspect);
         return;
     }
     if(Frame.Help){V.Help=!V.Help;Cancel();}
@@ -214,7 +231,7 @@ void FDelve::Play(const FDelveInput& Frame,float Dt,float Aspect)
     if(!V.Help)
     {
         if(Frame.Camera)Camera=(Camera+1)%3;
-        Zoom=FMath::Clamp(Zoom+.105f*Frame.Wheel,0.f,1.f);
+        Zoom=FMath::Clamp(Zoom+ZoomStep*Frame.Wheel,0.f,1.f);
         if(V.Phase!=EDelvePhase::Fight&&V.Phase!=EDelvePhase::Offer&&(Frame.Weapon||Frame.Mode))
         {
             const int32 Count=UE_ARRAY_COUNT(Rack);
@@ -281,6 +298,34 @@ void FDelve::Step(float Dt)
                 V.Footwork.Land(FVector::DotProduct(A.Heading,H.Feet-Before)-WalkAdvance,StepAdvance,StepLeft);
             else V.Footwork.Begin(INDEX_NONE);
         }
+        {
+            const auto& A=H.Action;
+            auto& Stepper=V.Footwork;
+            const bool Strike=A.Kind=="light"||A.Kind=="heavy";
+            const bool Melee=Strike&&!Ranged(H.Weapon());
+            const bool Chain=Melee&&A.Fired&&A.Kind=="light"&&
+                (Queue=="light"||(Repeat&&Keys.Hold&&Queue.IsNone()))&&!Keys.Block;
+            const float Return=A.Elapsed-A.Contact;
+            float Goal=H.Yaw;
+            if(Melee&&A.Fired&&Return>.048f&&V.Focus!=INDEX_NONE&&V.Focus!=PoseTarget&&
+                (Chain||Queue=="heavy"||Keys.Hold))
+            {
+                // Only turn after the edge has left the victim. Keep the
+                // last part for the next step in case the order changes.
+                const float Next=float(V.Aim.Rotation().Yaw);
+                const float Lead=FMath::SmoothStep(.048f,.194f,Return);
+                Goal+=FMath::Clamp(FMath::FindDeltaAngleDegrees(Goal,Next),-104.f,104.f)*Lead;
+            }
+            if(Melee&&A.Fired)
+            {
+                if(Chain)Stepper.Prepare=FDelveSequence::Steps(H);
+                Stepper.Blend=FMath::FInterpConstantTo(Stepper.Blend,Chain?1.f:0.f,Dt,13.f);
+                if(Stepper.Blend<=0.f)Stepper.Prepare=INDEX_NONE;
+            }
+            const bool Plant=A.Kind!="dodge"&&H.HP>0;
+            const float Deadline=(Strike||A.Kind=="cast")&&!A.Fired?A.Contact-A.Elapsed:0.f;
+            Stepper.Turn.Track(Goal,Deadline,Dt,Plant);
+        }
         if(V.Phase==EDelvePhase::Offer)
         {
             const FVector Local=H.Feet-V.Centre;
@@ -302,6 +347,12 @@ void FDelve::Step(float Dt)
 
 void FDelve::Present()
 {
+    Sight();
+    ReadParry();
+    const auto& PlayerBody=G.Fighters[0];
+    V.CanRecover=V.Phase==EDelvePhase::Fight&&PlayerBody.HP>0&&PlayerBody.Action.Kind=="stagger"&&
+        V.Evade<=0&&PlayerBody.Stamina>=EvadeCost();
+    V.RollQueued=V.CanRecover&&Queue=="dodge"&&Buffer>0;
     V.Enemies.Reset(Foes.Num());
     auto& Other=G.Fighters[1];
     const FYardFighter* Nearest=nullptr;
@@ -311,6 +362,7 @@ void FDelve::Present()
         const auto& B=E.Body;
         E.Info.Body=&B;
         E.Info.Primed=CanShatter(E);
+        E.Info.Lit=CanFlare(E);
         V.Enemies.Add(E.Info);
         if(B.HP<=0)continue;
         const float Gap=FVector::Dist2D(B.Feet,G.Fighters[0].Feet);
@@ -332,6 +384,12 @@ void FDelve::Present()
                 DelveGround::Clear(V.Centre,Hero.Feet,Intended.Feet,3)))
                 Nearest=&Intended;
         }
+    }
+    else if(const auto* Stop=V.LastCatch())
+    {
+        // Give the arm solver the attacker who actually met the guard.
+        // An arrow may have travelled from the far end of the chamber.
+        if(auto* Enemy=Find(Stop->Actor);Enemy&&Enemy->Body.Creature!="archer")Nearest=&Enemy->Body;
     }
     // This root belongs to the arm solver only. It has no second model.
     if(Nearest)

@@ -2790,6 +2790,11 @@
   "sha256": "7c26741d2d37844c2f66c5866f9d23ef9091284f83542e8978a8b0d6fbf01b14"
  },
  {
+  "file": "District/Source/Regia/DelveMotionSet.inl",
+  "size": 11457,
+  "sha256": "3dc58ed94debaad4ad126ad3cabe4cd4d2d33c4ede80d802a489923b5ac733d5"
+ },
+ {
   "file": "Library/Swatches/bigio.jpg",
   "size": 73398,
   "sha256": "84c91ce9e3059090c6ed3ca7ac25f9b6cb583b8c63b2f30a570862a68e359f3a"
@@ -2948,5 +2953,10 @@
   "file": "Library/Swatches/white_marble_close.jpg",
   "size": 44360,
   "sha256": "d848d56d5bc49d881e84713fb66cf319b03c8abdc20918b5062e60d9ad9ffc90"
+ },
+ {
+  "file": "MotionLab/sources.json",
+  "size": 920,
+  "sha256": "fe01afe4dafde1f6cfc573c9b6474c239337c1cfa78e800e3d7adad999a5d9cd"
  }
 ]

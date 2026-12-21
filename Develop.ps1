@@ -4,7 +4,7 @@
 param(
     [Parameter(Position=0)]
     [ValidateSet('Menu','Shell','Doctor','Access','Sync','AgentCheck','CheckStoryText','CheckChapter','Interface','Verify','City','Study','Geometry','Master',
-                 'Import','Editor','Play','Yard','Hunt','Crossing','Vault','VaultBalance','Arrival','Chapter','Gallery','CheckYard','Balance','HuntBalance','Strikes','Film','Compile','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG',
+                 'Import','Editor','Play','Yard','Hunt','Crossing','Vault','VaultBalance','Arrival','Chapter','Gallery','CheckYard','CheckVault','Balance','HuntBalance','Strikes','Film','Compile','Review','Build','Package','Code','Lab','PrepareRPG','CheckRPG',
                   'RPG','Workshop','Story','Grade','Rehearse','Street','Basket','Playtest','Courier','Letters','Loom','Staff','WalkData','Faces','Water')]
     [string]$Action='Menu',
     [string]$Engine=$env:UE_5_9,
@@ -27,6 +27,9 @@ param(
     [ValidateSet('Passage','Solo','Pack')][string]$VaultMode='Passage',
     [ValidateSet('0','4','8')][string]$VaultDelay='0',
     [switch]$FromHome,
+    [switch]$FromPier,
+    [switch]$RideTrial,
+    [switch]$CloseView,
     [ValidateSet('sword','axe','longsword','mace','staff','spear','bow','longbow','crossbow','emberblade','froststaff')]
     [string]$VaultWeapon='sword',
     [switch]$Portuguese,
@@ -217,7 +220,7 @@ if ($Action -eq 'Menu') {
     $interactive=$true
 }
 $packagedCheck=$Action -eq 'CheckYard' -and $Windows
-if (!$packagedCheck -and $Action -in 'Import','Editor','Play','Yard','Hunt','Crossing','Arrival','Chapter','Gallery','CheckYard','Compile','Review','Build','Package' -and !$editorRoot) {
+if (!$packagedCheck -and $Action -in 'Import','Editor','Play','Yard','Hunt','Crossing','Arrival','Chapter','Gallery','CheckYard','CheckVault','Compile','Review','Build','Package' -and !$editorRoot) {
     throw 'Install UE 5.9 in Epic Games Launcher or pass -Engine with a complete UE 5.9 directory.'
 }
 $requiredMap=if($Action -eq 'CheckYard' -and $Map -eq 'first-hill'){'FirstHill'}else{'HagiaSophia'}
@@ -327,6 +330,11 @@ switch ($Action) {
     }
     'Review' { & "$district\Tools\Run.ps1" Review -Engine $editorRoot -Route $Route -GroundOnly:$GroundOnly -CheckCrowd }
     'Compile' { & "$district\Tools\Run.ps1" Build -Engine $editorRoot }
+    'CheckVault' {
+        if ($Windows) { throw 'Use CheckYard -Windows for packaged combat. CheckVault builds the editor module.' }
+        if (!$Name) { $Name='Vault'+(Get-Date -Format yyyyMMddHHmmss) }
+        & "$district\Tools\CheckVault.ps1" -Engine $editorRoot -Name $Name
+    }
     'CheckYard' {
         $review=@{Shot='Check';FirstHill=($Map -eq 'first-hill')}
         if($Windows){$review.Windows=$Windows}else{$review.Engine=$editorRoot}
@@ -334,22 +342,25 @@ switch ($Action) {
         & "$district\Tools\Yard.ps1" @review
     }
     'Vault' {
+        if(($FromHome -and ($FromPier -or $RideTrial)) -or ($FromPier -and $RideTrial)){throw 'Choose one starting point.'}
         $language=if($Portuguese){'PT'}else{'EN'}
         $privateProfiles=Join-Path $work 'VaultProfiles'
         if($Windows){
-            & "$district\Tools\BellVault.ps1" -Windows $Windows -Mode $VaultMode -Weapon $VaultWeapon -Language $language -Profiles $privateProfiles -FromHome:$FromHome -DryRun:$NoOpen
+            $start=@{FromHome=$FromHome;FromPier=$FromPier;RideTrial=$RideTrial;CloseView=$CloseView}
+            & "$district\Tools\BellVault.ps1" -Windows $Windows -Mode $VaultMode -Weapon $VaultWeapon -Language $language -Profiles $privateProfiles @start -DryRun:$NoOpen
         }else{
             if(!$editorRoot){throw 'Supply -Windows for a First Hill development package or -Engine for UE 5.9.'}
             if(!(Test-Path -LiteralPath "$district\Content\OldCity\FirstHill.umap")){
                 throw 'Import First Hill with District\Tools\Run.ps1 Import -FirstHill, or use -Windows with a Bell Vault package.'
             }
             $userDir=Join-Path $privateProfiles ('Run-'+[guid]::NewGuid().ToString('N'))
-            $entry=if($FromHome){'-ManganaHome'}else{'-BellVault'}
+            $entry=if($FromPier){'-RideHome'}elseif($RideTrial){'-RideTrial'}elseif($FromHome){'-ManganaHome'}else{'-BellVault'}
             $flags=@(('"{0}\Regia.uproject"' -f $district),'/Game/OldCity/FirstHill','-game','-NoP4','-NoSplash','-NoLiveCoding',
                 '-DisablePlugins=AndroidFileServer','-NoZenAutoLaunch','-DDC=(InstalledEnginePak,Local)',
                 ('"-LocalDataCachePath={0}\DerivedDataCache"' -f $district),('-UserDir="'+$userDir+'"'),
                 $entry,"-VaultMode=$VaultMode","-VaultWeapon=$VaultWeapon",'-NoYardSave','-DistrictWalk',
                 "-$language",'-windowed','-ResX=1600','-ResY=900')
+            if($CloseView){$flags+='-VaultCloseView'}
             if($NoOpen){Write-Output ($flags -join ' ')}
             else{
                 New-Item -ItemType Directory -Path $userDir -ErrorAction Stop|Out-Null

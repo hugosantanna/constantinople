@@ -379,7 +379,7 @@ void FStonework::Channel(int32 Index)
 void FStonework::Pavement()
 {
     // An opaque cutaway beneath the raised room also hides the map below.
-    Plane(Stone,0x141321,{0.,0.,-188.},X*4600.,Y*4200.,Z);
+    Plane(Stone,0x141321,{0.,0.,-188.},X*6400.,Y*6400.,Z);
     Plane(Stone,0x505057,{0.,0.,-1.62},X*1225.,Y*977.,Z);
     Paving(-1080.,810.,-816.,-204.,8);
     Paving(-1080.,810.,204.,816.,8);
@@ -627,7 +627,9 @@ void FStonework::Galleries()
     // Side aisles are open in plan so the high camera can see the lids.
     for(double Side:{-1.,1.})
     {
-        const FPanel Wall({0.,Side*1088.,0.},-X*Side);
+        // A low diagonal looks across the side lamps. Keep even the
+        // flame tips clear of the warning strip along the last paving.
+        const FPanel Wall({0.,Side*1126.,0.},-X*Side);
         Box(Wall.Move(0.,-27.,71.),Stone,Slate,2370.,44.,164.);
         for(int32 I=-2;I<=2;++I)
         {

@@ -159,10 +159,20 @@ static void Tile(FBench& B,V At,V Normal,V Headward,double Length,double Width,
     }
 }
 
-static void Trunk(FBench& B)
+// The last rib and the loin overlap under the hackles. The rear can
+// tuck under the ribs during collection and open out on the push-off.
+static void Loin(FBench& B)
 {
     Skin(B,{{-57.,4.,.8,1.,Soot},{-55.,3.,9.,12.,Smoke},{-50.,2.,15.,17.,Char},
         {-43.,.4,18.,20.,Smoke},{-36.,.1,18.4,20.2,Char},{-27.,1.4,15.7,17.4,Brindle},
+        {-21.,1.6,14.7,16.8,Soot},{-16.,1.,12.,14.,Char},{-11.,1.,.6,.8,Soot}},
+        F::Leather,32,.01,.115);
+    Tile(B,{-29.,0.,19.4},{-.18,0.,1.},{1.,.06,0.},8.03,6.68,2.9,0,true);
+}
+
+static void Trunk(FBench& B)
+{
+    Skin(B,{{-32.,1.,.8,1.,Soot},{-27.,1.4,13.8,15.5,Smoke},
         {-21.,1.6,14.4,16.7,Soot},{-13.,.5,15.6,18.8,Char},{-6.,-.6,18.4,21.5,Smoke},
         {3.,-1.8,21.7,24.8,Char},{13.,-2.8,23.8,27.6,Soot},{23.,-2.5,24.1,28.5,Char},
         {32.,-2.,21.,27.,Brindle},{39.,-2.,16.7,22.,Fawn},{44.,1.,10.,14.,Brindle},
@@ -207,7 +217,7 @@ static void Trunk(FBench& B)
         }
     }
     // Glazed pot sherds rising through the singed dorsal fur.
-    for(int32 I=0;I<8;++I)
+    for(int32 I=1;I<8;++I)
     {
         const double X=-29.+8.6*I;
         const double Z=19.4+1.*I;
@@ -642,8 +652,8 @@ struct FMotion
 {
     double Time,Down,Live,Step,Breath,Look,Guard,Hurt,Evade,Walk;
     double Heavy,Bite,Fire,Load,Reach,Room,Lift,Land,Blow,Air,Show,Open,Flinch;
-    double Sink,Roll,Rest,Shift;
-    FTransform Body,HeadPose;
+    double Sink,Roll,Rest,Shift,Stride,Spring,Drive,Gather;
+    FTransform Body,Pelvis,HeadPose;
     const V ToothPoint=V(28.84,0.,-15.31);
 
     explicit FMotion(const FCritterPose& P)
@@ -654,41 +664,64 @@ struct FMotion
         Step=P.Stride;
         Breath=Sn(2.78*Time+.38*Sn(Time*1.11))*Live;
         Look=Sn(.98*Time+.51*Sn(Time*2.04))*Live;
-        Heavy=P.Action=="heavy"?Live:0.;
-        Bite=P.Action=="light"||P.Action=="bash"?Live:Heavy;
+        Heavy=P.SwingKind()=="heavy"?Live:0.;
+        Bite=P.SwingKind()=="light"||P.Action=="bash"?Live:Heavy;
+        Heavy*=P.StrokeWeight();Bite*=P.StrokeWeight();
         Fire=P.Action=="cast"?Live:0.;
         const double Before=P.Before,After=P.After,Beat=Before+After;
-        const double Gap=FMath::Clamp(P.Gap>1.?P.Gap:168.,117.,168.);
+        const double Stop=P.Stop.Weight();
+        // Shorten the whole bound as a shield comes up. Moving the head
+        // alone would leave both shoulders travelling through the guard.
+        const double Gap=FMath::Lerp(FMath::Clamp(P.Gap>1.?P.Gap:168.,117.,168.),
+            FMath::Clamp(P.Stop.At.X+16.,90.,168.),Stop);
         Room=(Gap-117.)/51.;
         Guard=P.Guard*Live;
         Hurt=FMath::Max(P.Hit,P.Action=="stagger"?1.-Ease(P.Progress,.09,.92):0.)*Live;
+        if(P.Returning())Hurt*=Ease(P.Stop.Age,.024,.159);
+        if(!P.Leaving.IsNone())Hurt*=1.-P.Carry;
         Flinch=(P.Action=="stagger"?Arc(P.Progress,.13,.4,.43,.93):0.)*Live;
         Evade=(P.Action=="dodge"?Arc(P.Progress,0.,.32,.53,1.):0.)*Live;
-        Load=(Bite+Fire)*Arc(Before,.0,.37,.41,.78);
+        // The hindquarters start to open as the Vault lunge begins
+        // moving the root at 48% of the warning. Keep the jaw on its own
+        // contact clock, including short bounds into a raised shield.
+        Load=(Bite+Fire)*Arc(Before,.0,.35,.43,.73);
+        Drive=Bite*Arc(Before,.38,.595,.62,.97);
+        Gather=Bite*Arc(After,.32,.57,.59,.97);
         Reach=Bite*Ease(Before,.39,1.)*(1.-Ease(After,.067,.79));
         Show=(Bite+Fire)*Arc(Beat,.0,.52,1.26,1.91);
         Blow=Fire*Arc(Beat,.42,.98,1.34,1.91);
-        Air=(Heavy+(Bite-Heavy)*(.27+.54*Room))*Arc(Beat,.52,.87,.94,1.31);
+        Spring=Heavy+(Bite-Heavy)*FMath::Max(.24,.27+.54*Room);
+        Air=Spring*Arc(Beat,.465,.786,.789,1.26);
         Lift=Air+.76*Evade;
         Land=Bite*Arc(After,.08,.33,.41,.73);
-        Walk=P.Move*(1.-.91*Show)*(1.-.76*Evade)*Live;
+        const double Ground=(1.-Show)*(1.-.85*Evade)*Live;
+        Walk=P.Move*Ground;
+        Stride=Ease(P.Move,0.,.34)*Ground;
         Open=Bite*Arc(Before,.14,.68,.79,1.);
-        const double Pace=Walk*Sn(2.*Step+.38);
+        // Each diagonal takes weight just after touching down. The
+        // shoulders meet the floor before the rump on the way back in.
+        const double Pace=-Walk*Cs(2.*Step-1.63);
         // The wrists buckle first, then the shoulder meets the paving.
         // P.Down itself eases over the first 87% of the 1.54 s action.
         Sink=.45*Ease(Down,.04,.443)+.55*Ease(Down,.49,.797);
         Roll=Ease(Down,.31,.85);
         Rest=Arc(Down,.31,.443,.446,.56);
-        Shift=(12.1+40.8*Room)*Reach-11.8*Load-6.6*Hurt-4.3*Guard-5.4*Evade;
-        const double Nod=-5.3*Load-6.1*Guard+7.3*Reach+3.6*Lift-6.6*Land+1.67*Pace+
+        Shift=(12.1+40.8*Room)*Reach-14.7*Load-6.6*Hurt-4.3*Guard-5.4*Evade-
+              4.2*Gather+2.8*Drive;
+        const double Nod=-5.3*Load-6.1*Guard+7.3*Reach+2.6*Lift+4.8*Drive-8.8*Land+1.67*Pace+
                          4.2*Hurt-5.7*Flinch+4.1*Blow-2.13*Sink-7.61*Rest;
-        const double Yaw=1.52*Look+4.2*Walk*Sn(Step)-5.74*Load+4.1*Land-5.6*Hurt+6.6*Roll;
+        const double Yaw=1.52*Look+4.2*Walk*Sn(Step)-8.4*Load+6.3*Land-2.7*Gather-5.6*Hurt+6.6*Roll;
         const double Rock=2.63*Walk*Cs(Step)+5.16*Hurt+4.3*Guard+8.8*Load-4.1*Land
                           -15.4*Evade-46.*Roll;
-        const double Heave=78.+.94*Breath+3.11*Pace-11.73*Load+10.13*Reach+10.71*Lift-
-            8.44*Land+6.1*Bite*Arc(After,.36,.52,.57,.77)-6.1*Guard-4.7*Hurt-4.31*Flinch-1.9*Blow-45.3*Sink-2.1*Rest+1.44*Arc(Down,.81,.89,.9,1.);
+        const double Heave=78.+.94*Breath+3.11*Pace-14.2*Load+6.4*Reach+14.1*Lift-
+            10.3*Land+3.7*Gather-6.1*Guard-4.7*Hurt-4.31*Flinch-1.9*Blow-45.3*Sink-2.1*Rest+1.44*Arc(Down,.81,.89,.9,1.);
         Body=FTransform(Tilt(Nod,Yaw,Rock),
-            V(Shift+3.33*Blow-6.4*Sink,2.08*Walk*Cs(Step)+10.6*Evade-4.2*Hurt-6.4*Roll,Heave));
+            V(Shift+3.33*Blow-6.4*Sink,2.08*Walk*Cs(Step)+10.6*Evade-4.2*Hurt-6.4*Roll,Heave)+P.Reaction.Shift(3.1));
+
+        const V Pivot(-21.,0.,1.6);
+        const FQuat Fold=Tilt(9.6*Load-9.8*Drive+9.4*Reach-7.8*Land+4.2*Gather-3.1*Pace,
+            -6.2*Walk*Sn(Step-.39)+7.6*Load-5.8*Land,4.1*Walk*Cs(Step-.35)-6.4*Load+5.3*Land);
+        Pelvis=FTransform(Fold,Pivot-Fold.RotateVector(Pivot))*Body;
 
         // Solve for the upper canine instead of guessing a head offset.
         // A short jaw closure on contact leaves time to see the wind-up.
@@ -699,14 +732,16 @@ struct FMotion
         const double Twist=3.66*Sn(Time*1.61)*Live-8.92*Load+(9.3-15.91*Heavy)*Reach+14.41*Land+
               11.3*Hurt-10.4*Evade-62.*Roll;
         const FQuat Q=Tilt(PitchDeg,Turn,Twist);
-        const V Aim=V(Gap-16.,0.,112.+10.*Heavy)-Q.RotateVector(ToothPoint);
+        const V Mark(Gap-16.,FMath::Clamp(P.Stop.At.Y,-20.,20.)*Stop,
+            FMath::Lerp(112.+10.*Heavy,FMath::Clamp(P.Stop.At.Z,99.,129.),Stop));
+        const V Aim=Mark-Q.RotateVector(ToothPoint);
         const V Free(56.51+1.14*Breath+1.51*Look-14.51*Load+5.63*Blow-4.7*Evade-
                     8.88*Hurt+8.1*Land+6.31*Roll,
                     3.13*Look+3.84*Walk*Sn(Step)-7.11*Load-6.71*Hurt+13.3*Evade+20.4*Roll,
                     103.1+1.73*Breath+3.4*Pace-23.1*Load+10.31*Lift-24.31*Land-23.1*Guard+
                     7.43*Hurt-12.51*Flinch+5.21*Blow-72.51*Sink-10.34*Rest+3.6*Arc(Down,.81,.88,.89,1.));
         const V Pull=V(7.3,0.,23.1)*(Reach*Land);
-        HeadPose=FTransform(Q,FMath::Lerp(Free,Aim,Reach)-Pull);
+        HeadPose=FTransform(Q,FMath::Lerp(Free+P.Reaction.Shift(6.7),Aim,Reach)-Pull);
     }
 };
 
@@ -723,8 +758,10 @@ static V Trot(const FCritterPose& P,const FMotion& M,double S,bool Fore)
     const double Flight=FMath::Max(0.,(U-Stance)/(1.-Stance));
     const double Travel=.5*Stance-U+Ease(Flight,0.,1.);
     const double Lift=.5-.5*Cs(Tau*Flight);
+    // Distance, not the smoothed animation speed, sets the length
+    // travelled under a planted pad. Only lift shortens at a slow walk.
     return V(132.*Travel*P.Forward,132.*Travel*P.Strafe+2.81*S*Lift,
-             (Fore?20.4:14.3)*Lift)*M.Walk;
+             (Fore?20.4:14.3)*Lift*(.62+.38*P.Move))*M.Stride;
 }
 
 static V Bend(V A,V End,double H,double L,double Direction,double S)
@@ -743,43 +780,55 @@ static void Limb(FYardCreature& C,const FCritterPose& P,const FMotion& M,double 
 {
     const bool Right=S>0.;
     const V Travel=Trot(P,M,S,Fore);
-    const double Reach=M.Reach,Spring=M.Lift;
+    const double Reach=M.Reach;
+    const double Release=Fore?.405+.034*S:.475-.01*S;
+    const double Crest=Fore?.722+.031*S:.844-.036*S;
+    const double Catch=Fore?1.26-.031*S:1.292+.037*S;
+    const double Spring=M.Spring*Arc(P.Before+P.After,Release,Crest,Crest,Catch)+.76*M.Evade;
     const double Fold=Fore?.64*Ease(M.Down,.08,.443)+.36*Ease(M.Down,.47,.79):Ease(M.Down,.17,.78);
     const double Yaw=5.41*S+M.Roll*(Fore?41.:52.)+M.Guard*7.1*S;
-    // The recovery is a second, smaller hop. Stagger the four lifts so
-    // each pad can return to its starting mark without a backward slide.
-    const double Start=Fore?.316+.047*S:.297-.036*S;
-    const double End=Fore?.822+.069*S:.749-.076*S;
-    const double Bound=M.Bite*Ease(P.Before,.51+.037*S,.91)*(1.-Ease(P.After,Start,End));
-    const double Return=M.Bite*Arc(P.After,Start,Start+.19,End-.19,End);
-    V Shoulder=M.Body.TransformPosition(Fore?
-        V(33.+.31*Travel.X+4.1*Reach,16.41*S+.16*Travel.Y,-1.91):
-        V(-38.+.13*Travel.X,14.1*S+.08*Travel.Y,1.36));
+    // Reach with one forepaw, then the other. Bring opposite pairs
+    // home on separate beats so the supporting feet stay under load.
+    const double Start=Fore?.455+.119*S:.499-.141*S;
+    const double End=Fore?.837+.101*S:.821-.112*S;
+    const double Bound=M.Bite*Ease(P.Before,Release,Fore?.854:.969)*(1.-Ease(P.After,Start,End));
+    const double Return=M.Bite*Arc(P.After,Start,Start+.45*(End-Start),End-.46*(End-Start),End);
+    V Shoulder=Fore?
+        M.Body.TransformPosition({33.+.31*Travel.X+4.1*Reach-3.8*M.Load+2.8*Spring,
+            16.41*S+.29*Travel.Y+2.5*S*P.Strafe*P.Strafe*M.Stride,-1.91-2.4*M.Land+1.3*Spring-4.8*Reach}):
+        M.Pelvis.TransformPosition({-38.+.13*Travel.X-3.6*M.Drive,14.1*S+.08*Travel.Y,1.36});
     if(!Fore)Shoulder.Z+=2.63*M.Roll;
     // The planted elbow folds back. The stifle folds forward with the
     // calcaneus maintained behind the hind pad, even while crouching.
-    const double Up=(Fore?26.4:19.1)*Spring+Travel.Z+(Fore?17.81:11.16)*Return;
+    const double Up=(Fore?28.1:22.4)*Spring+Travel.Z+(Fore?14.9:11.16)*Return;
+    // Aim in the air, then catch on fixed marks. A moving target or
+    // the expiry of a shield stop cannot tow a planted foot sideways.
+    const double Extension=(M.Room-.45)*Bound*Spring;
     V Pad=Fore?
-        V(34.6+3.6*S+Bound*(21.1+M.Room*41.1+4.*S)+8.1*M.Guard+7.1*M.Blow,
-          (18.81+6.31*Bound+6.11*M.Guard+6.71*M.Blow)*S+14.2*M.Evade,
+        V(34.6+3.6*S+Bound*(36.1+2.1*S)-7.6*Spring+32.*Extension,
+          (18.81+6.31*Bound+2.1*Spring)*S+14.2*M.Evade,
           7.32+Up+5.6*Spring*S):
-        V(-43.1-3.71*S+Bound*(21.31*M.Room-4.41)-7.71*Spring,
-          (16.6+2.71*M.Guard+4.2*M.Blow)*S+11.3*M.Evade,
+        V(-43.1-3.71*S+Bound*22.4-4.2*Spring+19.*Extension,
+          (16.6+2.7*Spring)*S+11.3*M.Evade,
           7.32+Up-3.23*Spring*S);
     const double Across=P.Strafe*P.Strafe;
-    const double Spread=(Fore?17.51:19.81)*Across*S;
+    const double Spread=(Fore?18.1:21.5)*Across*S;
     const double Lengthen=((Fore?6.53:-6.53)+(Fore?-3.6:3.71)*S)*(1.-Across);
-    Pad+=V(Travel.X+Lengthen*M.Walk,Travel.Y+Spread*M.Walk,0.);
+    Pad+=V(Travel.X+Lengthen*M.Stride,Travel.Y+Spread*M.Stride,0.);
     const V Rest=Fore?V(49.1+7.8*S,39.4+26.6*S,8.11):V(-30.7-8.1*S,40.3+28.*S,8.21);
     Pad=FMath::Lerp(Pad,Rest,Fold);
     const double PitchDeg=Travel.Z*.046*FMath::Clamp(Travel.X,-22.,16.)-(Fore?14.1:21.9)*Spring-(Fore?16.4:9.11)*Return;
-    const double X=Fore?-4.81-.12*Travel.X-6.11*Spring:-12.7-.19*Travel.X-4.13*M.Load-8.77*Spring;
-    const double Z=Fore?12.4-2.72*M.Load-2.4*Spring:21.31-4.61*M.Load-6.7*Spring;
+    const double X=Fore?-4.81-.12*Travel.X-6.11*Spring:
+        -12.7-.19*Travel.X-4.13*M.Load-4.6*Spring+2.8*Reach;
+    const double Z=Fore?12.4-2.72*M.Load-2.4*Spring-2.6*M.Land+1.8*Reach:
+        21.31-4.61*M.Load-4.8*Spring+2.6*M.Drive-2.9*M.Land;
     const V Ankle=Pad+FMath::Lerp(V(X,-1.3*S,Z),Fore?V(-7.1,-10.8,4.1):V(-18.2,-14.1,3.8),Fold);
     const double A=Fore?34.:36.,L=Fore?33.:38.;
-    const V Ground=Fore?V(11.1+4.*S,18.1+26.1*S,13.4):V(-16.3,16.1+24.4*S,16.8);
-    V Joint=FMath::Lerp(Bend(Shoulder,Ankle,A,L,Fore?1.:-1.,S),Ground,Fold);
-    if(Fore)Joint.Z=FMath::Lerp(Joint.Z,10.4,M.Rest);
+    const V Ground=Fore?V(15.+4.*S,14.+22.*S,16.-3.*S):V(-25.7-5.9*S,9.2+18.2*S,20.-3.2*S);
+    // Keep the elbow with its shoulder until the chest has caught up
+    // with the folding wrists. Otherwise it stretches down to the floor.
+    V Joint=FMath::Lerp(Bend(Shoulder,Ankle,A,L,Fore?1.:-1.,S),Ground,Ease(M.Down,.26,.78));
+    if(Fore)Joint.Z=FMath::Lerp(Joint.Z,FMath::Max(10.4,Shoulder.Z-30.2),M.Rest);
     else Joint.Z+=2.36*M.Roll;
     C.Part(Fore?(Right?"RShoulder":"LShoulder"):(Right?"RHaunch":"LHaunch"),
            Span(Shoulder,Joint,A),[S,Fore](FBench& B){Upper(B,S,Fore);});
@@ -795,14 +844,16 @@ static void Limb(FYardCreature& C,const FCritterPose& P,const FMotion& M,double 
 static void Tail(FYardCreature& C,const FMotion& M)
 {
     static const FName Keys[]={"BrushI","BrushII","BrushIII","BrushIV","BrushV","BrushVI","BrushVII"};
-    V Base=M.Body.TransformPosition({-51.,0.,9.7});
+    V Base=M.Pelvis.TransformPosition({-51.,0.,9.7});
     for(int32 I=0;I<7;++I)
     {
         const double U=I/6.;
         const double Wave=Sn(M.Time*2.36-2.17*U)*M.Live;
         const double TrotSwing=Sn(M.Step-2.16*U)*M.Walk;
+        const double Whip=M.Drive*(1.-U)+M.Reach*U;
         const double ArcDeg=-24.-44.1*Sn(UE_DOUBLE_PI*U)+61.4*U*U+7.6*Wave+
-            M.Show*(43.1+17.6*U)+M.Walk*31.4+9.3*TrotSwing-16.4*M.Hurt;
+            M.Show*(43.1+17.6*U)+M.Walk*31.4+9.3*TrotSwing-16.4*M.Hurt-
+            25.3*Whip+16.1*M.Land*(1.-U)+11.2*M.Gather*U;
         const double Turn=180.+17.4*M.Look+(11.3+28.4*U)*Wave+16.4*TrotSwing-25.3*M.Reach;
         const double Ground=FMath::Atan2((I==6?7.44:11.43)-Base.Z,I==6?24.4:16.6)/Deg;
         const double Lift=FMath::Max(Ground,FMath::Lerp(ArcDeg,-44.+52.*U,M.Sink));
@@ -825,6 +876,7 @@ void YardCreatures::Hound(FYardCreature& C,const FCritterPose& P)
     const FTransform Mandible=FTransform(Tilt(-Gape),{4.,0.,-5.61})*HeadPose;
     const FTransform Mouth=FTransform(Tilt(1.61*Pant+6.1*M.Blow),{.64,0.,1.21})*Mandible;
     C.Part("Ribs",M.Body,Trunk);
+    C.Part("Loin",M.Pelvis,Loin);
     FTransform Neck=Span(Throat,HeadPose.GetLocation(),32.);
     Neck.SetRotation(Neck.GetRotation()*Tilt(0.,0.,-56.*M.Roll));
     C.Part("Hackles",Neck,Mane);

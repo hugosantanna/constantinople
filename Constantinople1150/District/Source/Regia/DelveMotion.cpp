@@ -1,9 +1,20 @@
 #include "Delve.h"
 #include "DelveGround.h"
 
-void FDelve::Cancel()
+void FDelve::Cancel(bool KeepLanding)
 {
+    // Closing an overlay or returning to the window is never a release.
+    auto& Hero=G.Fighters[0];
+    if(Drawing&&Hero.Action.Kind=="heavy"&&!Hero.Action.Fired)
+    {
+        Hero.Action=FYardAction{};
+        Hero.Draw=0;
+    }
+    Drawing=ReleaseDraw=false;V.Sights.Reset();
+    if(!KeepLanding)SightAge=FlightTime=0;
+    else FlightTime=FMath::Max(FlightTime,.28f);
     Keys=FDelveInput{};
+    DodgeDirection=FVector::ZeroVector;
     Ground=Repeat=Follow=false;
     V.Moving=V.Pointer=false;V.Focus=Chase=INDEX_NONE;
     Queue=NAME_None;Buffer=0;
@@ -12,12 +23,23 @@ void FDelve::Cancel()
 
 void FDelve::Suspend()
 {
-    Cancel();WaitRelease=true;G.Fraction=VisualStep=0;
+    WaitLight|=Keys.Hold;WaitHeavy|=Keys.HeavyHeld;WaitGuard|=Keys.Block;
+    Cancel();G.Fraction=VisualStep=0;
 }
 
-void FDelve::Listen(const FDelveInput& Frame)
+void FDelve::Listen(FDelveInput Frame)
 {
     if(V.Phase!=EDelvePhase::Fight&&V.Phase!=EDelvePhase::Offer)return;
+    // Suppress only stale holds. New controls, including a fresh press
+    // of the same button after a release in the menu, work straight away.
+    if(!Frame.Hold||Frame.Press=="light")WaitLight=false;
+    if(!Frame.HeavyHeld||Frame.Press=="heavy")WaitHeavy=false;
+    if(!Frame.Block||Frame.GuardPressed)WaitGuard=false;
+    if(WaitLight)Frame.Hold=false;
+    if(WaitHeavy)Frame.HeavyHeld=false;
+    if(WaitGuard)Frame.Block=false;
+    // A release can fall between two simulation steps or in hit stop.
+    if(Drawing&&!Frame.HeavyHeld)ReleaseDraw=true;
     Keys=Frame;
     Keys.Move.Z=Keys.Stick.Z=0;
     Keys.Move=Keys.Move.GetClampedToMaxSize(1.);
@@ -68,7 +90,19 @@ void FDelve::Listen(const FDelveInput& Frame)
     if(!Frame.Press.IsNone()&&!(Tap&&Ground))
     {
         Queue=Frame.Press;
+        DodgeDirection=Queue=="dodge"?Keys.Move.GetSafeNormal2D():FVector::ZeroVector;
         Buffer=.21f;
+        // One deliberate beat after a landed melee strike. A slow weapon
+        // can have more than 210 ms of recovery left. Keep the latest tap
+        // until the first free step without advancing the attack clock.
+        const auto& A=H.Action;
+        // Catch one attack request as the shoulder leaves the ground.
+        // Spend it at the end of the roll. Do not cancel the landing.
+        if((Tap||Queue=="heavy")&&A.Kind=="dodge"&&A.Progress>=.55f)
+            Buffer=FMath::Max(Buffer,A.Duration-A.Elapsed+2*FixedStep);
+        if((Tap||Queue=="heavy")&&!Ranged(H.Weapon())&&A.Fired&&
+            (A.Kind=="light"||A.Kind=="heavy")&&PoseTarget!=INDEX_NONE)
+            Buffer=FMath::Max(Buffer,A.Duration-A.Elapsed+2*FixedStep);
         if(!Tap)
         {
             Follow=Ground=false;Chase=INDEX_NONE;
@@ -81,12 +115,14 @@ void FDelve::Listen(const FDelveInput& Frame)
     if(Frame.Block)
     {
         Follow=Ground=false;Chase=INDEX_NONE;
-        if(Queue=="light"||Queue=="heavy")Queue=NAME_None;
+        // A parry opens a brief overlap between the counter and guard buttons.
+        if(H.CounterTime<=0&&(Queue=="light"||Queue=="heavy"))Queue=NAME_None;
     }
 }
 
-int32 FDelve::Pick() const
+int32 FDelve::Pick(bool* DirectShot) const
 {
+    if(DirectShot)*DirectShot=false;
     // A click can land anywhere from a creature's feet to its head.
     // Intersect the vertical silhouette, then favour the closest projected
     // centre. The camera ray works unchanged at all three inclinations.
@@ -94,6 +130,23 @@ int32 FDelve::Pick() const
     const bool Mouse=V.Pointer&&Keys.Ray.Z<-.01;
     const bool Directed=!Keys.Stick.IsNearlyZero();
     const FVector Stick=(Directed?Keys.Stick:Keys.Move).GetSafeNormal2D();
+    const bool Shaft=!Mouse&&Directed&&Ranged(H.Weapon())&&!Keys.Block&&
+        !G.Spells.Contains(Keys.Press)&&!G.Spells.Contains(Queue);
+    if(Shaft)
+    {
+        // A precise stick line takes precedence over proximity. Use the
+        // actual missile width, range and ordering against stone and bodies.
+        FYardShot Shot;
+        Shot.Owner=0;Shot.Position=H.Feet;Shot.Radius=HeroArrowSize;
+        int32 First;
+        FirstImpact(Shot,H.Feet+Stick*H.Stats.Reach,First);
+        if(First>0)
+        {
+            if(DirectShot)*DirectShot=true;
+            return First;
+        }
+        if(Tune.Aim<=0)return INDEX_NONE;
+    }
     float Best=MAX_flt;
     int32 Id=INDEX_NONE;
     for(const auto& E:Foes)
@@ -116,13 +169,21 @@ int32 FDelve::Pick() const
         else
         {
             const float Alignment=FVector::DotProduct(Delta.GetSafeNormal2D(),Stick);
-            if(Directed&&Alignment<1.f-.0029f*Tune.Aim)continue;
-            if(!DelveGround::Clear(V.Centre,H.Feet,F.Feet,3.f))continue;
+            if(Shaft&&Range>H.Stats.Reach+E.Info.Radius+HeroArrowSize)continue;
+            if(Directed&&Alignment<1.f-(Shaft?.00025f:.0029f)*Tune.Aim)continue;
+            if(!DelveGround::Clear(V.Centre,H.Feet,F.Feet,Shaft?HeroArrowSize:3.f))continue;
             Score=Range-(Directed?775.f:110.f)*Alignment;
         }
         if(Score<Best){Best=Score;Id=E.Info.Id;}
     }
     return Id;
+}
+
+FVector FDelve::GuardHeading() const
+{
+    // Raising the shield must not widen the target cone and turn
+    // a deliberately placed guard towards another creature.
+    return !V.Pointer&&!Keys.Stick.IsNearlyZero()?Keys.Stick.GetSafeNormal2D():V.Aim;
 }
 
 void FDelve::Aim()
@@ -148,9 +209,11 @@ void FDelve::Aim()
     }
     const auto* Prior=Keys.KeepAim?Find(V.Focus):nullptr;
     const bool Visible=Prior&&DelveGround::Clear(V.Centre,H.Feet,Prior->Body.Feet,3);
-    V.Focus=Follow?Chase:Visible?V.Focus:Pick();
+    bool DirectShot=false;
+    V.Focus=Follow?Chase:Visible?V.Focus:Pick(&DirectShot);
     auto* Target=Find(V.Focus);
-    if(Target)FocusPoint=Target->Body.Feet;
+    if(DirectShot)FocusPoint=H.Feet+Keys.Stick.GetSafeNormal2D()*H.Stats.Reach;
+    else if(Target)FocusPoint=Target->Body.Feet;
     else if(V.Pointer)FocusPoint=V.Cursor;
     else
     {
@@ -177,6 +240,7 @@ void FDelve::Aim()
     }
     V.Aim=(FocusPoint-H.Feet).GetSafeNormal2D();
     if(V.Aim.IsNearlyZero())V.Aim=H.Facing();
+    if(Keys.Block)V.Aim=GuardHeading();
 }
 
 void FDelve::Move(FYardFighter& F,const FVector& Velocity,float Radius,float Dt)

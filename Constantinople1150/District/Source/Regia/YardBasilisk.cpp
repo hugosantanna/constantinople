@@ -421,14 +421,16 @@ static void Taste(FBench& B)
 struct FMotion
 {
     double Time=0.,Step=0.,Live=1.,Down=0.,Breath=0.,Travel=0.,Sway=0.,Reel=0.;
-    double Gather=0.,Snap=0.,Flare=0.,Spread=0.,Open=0.,Heat=0.,TasteAir=0.;
-    double Drive=0.,Over=0.,FangPitch=0.;
+    double Gather=0.,Flare=0.,Spread=0.,Open=0.,Heat=0.,TasteAir=0.;
+    double Drive=0.,Pulse=0.,Release=0.,Settle=0.,Trail=0.;
+    FVector Direction;
     FTransform Head=FTransform::Identity;
     FTransform Tooth[2];
 
     explicit FMotion(const FCritterPose& P)
     {
         Time=P.Time;Step=P.Stride;
+        Direction=FVector(P.Forward,P.Strafe,0.);
         Down=P.Down;Live=1.-Down;
         const bool Heavy=P.Action=="heavy",Bite=P.Action=="light"||Heavy||P.Action=="bash";
         const bool Cast=P.Action=="cast";
@@ -440,13 +442,20 @@ struct FMotion
         Reel=FMath::Max(P.Hit*.86,Stun)*Live;
         const double Dart=P.Action=="dodge"?Sweep(U,.0,.33,.5,1.):0.;
         Gather=(Bite||Cast)?Sweep(L,0.,.52,Heavy?.64:.59,1.):0.;
-        Snap=Bite?Ease(L,Heavy?.626:.466,.997)*(1.-Ease(R,.06,.79)):0.;
+        const double Snap=Bite?Ease(L,Heavy?.626:.466,.997)*(1.-Ease(R,.06,.79)):0.;
         Heat=Cast?Ease(L,.04,.88)*(1.-Ease(R,.27,.94)):0.;
         const double Spit=Cast?Ease(L,.66,1.)*(1.-Ease(R,.09,.87)):0.;
         Drive=Snap*(Heavy?1.:.83)+.36*Spit;
-        Over=Heavy?Gather:Cast?Heat*.65:0.;
+        const double Over=Heavy?Gather:Cast?Heat*.65:0.;
+        // The base of the S opens first. The hood and throat catch up
+        // after contact and the smaller recoil runs down to the spur.
+        Pulse=Bite?Sweep(L+R,Heavy?.40:.31,Heavy?.76:.65,.79,1.11):
+            Cast?Sweep(L+R,.35,.74,.81,1.06):0.;
+        Release=(Bite?1.:Cast?.65:0.)*Sweep(R,.0,.19,.21,.56);
+        Settle=(Bite?1.:Cast?.65:0.)*Sweep(R,.23,.56,.61,.97);
+        Trail=FMath::Lerp(4.,23.,Ease(P.Gap,119.,178.))*Snap;
         Flare=FMath::Max(Heat,Gather);
-        Spread=FMath::Clamp(.789+.042*Breath+.211*Flare+.16*P.Guard-.39*Snap-.12*Travel-.29*Reel,.21,1.)*Live;
+        Spread=FMath::Clamp(.789+.042*Breath+.211*Flare+.16*P.Guard-.39*Snap-.12*Travel-.29*Reel-.14*Release+.085*Settle,.21,1.)*Live;
         const double Lift=Bite?Ease(L,.15,.77)*(1.-Ease(R,.0,.54)):0.;
         const double Close=Bite?Ease(L,.83,.99)*(1.-Ease(R,.08,.48)):0.;
         const double Look=Time-3.87*FMath::FloorToDouble(Time/3.87);
@@ -454,7 +463,7 @@ struct FMotion
         TasteAir=Sweep(Look,.52,.83,1.12,1.39)*(1.-Reel)*(1.-Retract)*Live;
         Open=(2.9+1.72*Breath+3.8*TasteAir+Heat*38.+Lift*(Heavy?43.:32.)-Close*(Heavy?27.:21.)+
               12.*Reel)*Live+10.*Down;
-        FangPitch=-62.+77.*Lift+64.*Heat+22.*Reel*(1.-Snap);
+        const double FangPitch=-62.+77.*Lift+64.*Heat+22.*Reel*(1.-Snap);
         const double Flick=2.*Sin(Step+.6)*Travel;
         const double Pitch=-8.+2.21*Breath+8.*Gather+12.*Over-12.*Spit+17.*Reel-3.5*Travel+5.6*Heat;
         const double Yaw=4.11*Sway+7.2*Gather-17.2*Reel-11.*Travel*P.Strafe+Flick;
@@ -473,10 +482,39 @@ struct FMotion
         const FVector Tip=Q.RotateVector(Tooth[1].TransformPosition(Needle(1.)));
         const double Goal=FMath::Clamp(P.Gap,119.,178.)-16.;
         Nose=FMath::Lerp(Nose,FVector(Goal-Tip.X,0.,(Heavy?121.:116.)-Tip.Z),Snap);
+        if(Bite)
+        {
+            // Carry the bite through its target instead of stopping at
+            // full extension. The offset vanishes on the contact frame.
+            const double Pass=(L-1.)*P.Impact+R*(1.-P.Impact);
+            Nose+=FVector(42.,Heavy?-48.:-82.,Heavy?-121.:-68.)*
+                (Pass*(1.-Ease(FMath::Abs(Pass),0.,.085)));
+        }
+        Nose+=FVector(0.,-4.8,-7.8)*Release+FVector(-5.3,2.7,2.4)*Settle;
         const double Fall=Ease(Down,.02,.91);
         Nose=FMath::Lerp(Nose,FVector(43.,44.,43.),Fall);
         Nose.Z+=7.8*Sweep(Down,.62,.83,.87,1.);
         Head=FTransform(Q,Nose);
+    }
+
+    // Recover from the actual pose of an interrupted bite or fire cast.
+    // The mesh, sockets and ornaments all use this same blended frame.
+    void Recover(const FMotion& From,double Weight)
+    {
+        auto Mix=[Weight](double& A,double B){A=FMath::Lerp(A,B,Weight);};
+        Direction=FMath::Lerp(Direction,From.Direction,Weight);
+        Mix(Time,From.Time);Mix(Live,From.Live);Mix(Down,From.Down);
+        Step+=FMath::FindDeltaAngleRadians(Step,From.Step)*Weight;
+        Mix(Breath,From.Breath);Mix(Travel,From.Travel);Mix(Sway,From.Sway);
+        Mix(Reel,From.Reel);Mix(Gather,From.Gather);
+        Mix(Flare,From.Flare);Mix(Spread,From.Spread);Mix(Open,From.Open);
+        Mix(Heat,From.Heat);Mix(TasteAir,From.TasteAir);Mix(Drive,From.Drive);
+        Mix(Pulse,From.Pulse);Mix(Release,From.Release);Mix(Settle,From.Settle);
+        Mix(Trail,From.Trail);
+        Head=FTransform(FQuat::Slerp(Head.GetRotation(),From.Head.GetRotation(),Weight),
+            FMath::Lerp(Head.GetLocation(),From.Head.GetLocation(),Weight));
+        for(int32 I=0;I<2;++I)Tooth[I].SetRotation(
+            FQuat::Slerp(Tooth[I].GetRotation(),From.Tooth[I].GetRotation(),Weight));
     }
 };
 
@@ -485,19 +523,64 @@ struct FMotion
 static FVector Coil(const FMotion& M,double T)
 {
     const double R=81.-41.*Ease(T,.37,1.);
-    const double Drag=Sin(M.Step-T*7.71)*M.Travel;
-    const double Wave=Sin(2.8*M.Time-5.7*T)*M.Live;
+    // Keep resting ripples out of the two load-bearing runs.
+    // The spur and neck continue to undulate freely.
+    const double Free=1.-Ease(T,.03,.27)*(1.-Ease(T,.66,1.));
+    const double Drag=Sin(M.Step-T*7.71)*M.Travel*Free;
+    const double Wave=Sin(2.8*M.Time-5.7*T)*M.Live*Free;
     const double A=1.5*UE_DOUBLE_PI-5.72*(1.-T)+.14*Wave*(1.-T)+.08*Drag;
     const double Curl=Ease(1.-T,.77,1.);
     const double Slide=Ease(T,.38,1.);
-    const double Radius=R+4.6*Drag+1.65*Wave+8.5*M.Gather*(1.-Slide);
-    const double X=-29.+Radius*Cos(A)+15.6*M.Drive*Slide+4.1*M.Breath*Slide;
-    const double Y=4.+Radius*Sin(A)+5.8*M.Sway*Slide+8.*M.Drive*Slide;
+    const double Radius=R+3.8*Drag+1.65*Wave+
+        (6.9*M.Gather-4.1*M.Pulse+3.1*M.Settle)*(1.-Slide);
+    const double X=-29.+Radius*Cos(A)+15.6*M.Drive*Slide+4.1*M.Breath*Slide*Free;
+    const double Y=4.+Radius*Sin(A)+5.8*M.Sway*Slide*Free+8.*M.Drive*Slide;
     const double H=Width(FMath::Clamp(FMath::FloorToInt(T*Coils+.5),0,Coils));
-    const double Lift=Curl*(14.+9.4*Wave+11.*M.Drive+7.3*M.Gather)*M.Live;
+    const double Lift=Curl*(14.+9.4*Wave+8.4*M.Drive+7.3*M.Gather+8.3*M.Release)*M.Live;
     const double Rise=Slide*Slide*Slide*(7.3+5.*M.Drive+3.*M.Gather);
     return {X,Y,.91*H+1.3+Lift+Rise};
 }
+
+// Alternate the pressure between two broad runs of belly scutes.
+// Both supports use the same world-space grip as the upright rigs.
+// A turn releases one side at a time. Interpolate their corrections
+// along the coil so the neighbouring scale rings stay joined.
+struct FSupport
+{
+    FVector Pivot,At;
+    FQuat Twist;
+
+    FSupport(FYardCreature& C,const FMotion& M,double T,bool Second)
+    {
+        Pivot=At=Coil(M,T);
+        // Sidewinding trades the load twice per stride. Match the
+        // displacement of the supporting scales to the root's travel.
+        const double Phase=2.*M.Step/Tau+(Second?.5:0.);
+        const double U=Phase-FMath::FloorToDouble(Phase);
+        const double Fly=FMath::Max(0.,(U-.48)/.52);
+        const double Weight=Ease(M.Travel,.025,.32);
+        const double Lift=(.5-.5*Cos(Tau*Fly))*Weight;
+        const double Length=.5*FUndeadMotion::Cycle(128.,M.Direction.Y)*FMath::Clamp(M.Travel,.39,1.);
+        At+=M.Direction*(Length*(.24-U+Ease(Fly))*Weight);
+        At.Z+=5.3*Lift;
+        double Yaw=0.;
+        // While travelling the stride already accounts for ground
+        // speed. Hand the anchor to the pivot solver as we slow down.
+        C.Motion.Plant(Second,FMath::Max(Lift,.4*Weight),M.Down,At,Yaw);
+        // The rear support is almost a metre from the pivot. Follow
+        // its held angle around the root. Limit the twist on a sudden
+        // reversal to keep the middle of the coil from folding over.
+        Twist=Arc(0.,FMath::Clamp(Yaw,-23.,23.));
+        const double Lock=Ease(FMath::Abs(Yaw),1.,7.)*(1.-Weight);
+        const FVector Held=Twist.RotateVector(Pivot);
+        At.X=FMath::Lerp(At.X,Held.X,Lock);
+        At.Y=FMath::Lerp(At.Y,Held.Y,Lock);
+    }
+    FVector Apply(FVector Point)const
+    {
+        return At+Twist.RotateVector(Point-Pivot);
+    }
+};
 
 static void Segment(FYardCreature& C,int32 K,FVector A,FVector D)
 {
@@ -516,12 +599,20 @@ static void Segment(FYardCreature& C,int32 K,FVector A,FVector D)
 
 static void Spine(FYardCreature& C,const FMotion& M)
 {
-    FVector Base=Coil(M,0.);
-    const double Curl=16.+12.*M.Sway+19.*M.Flare;
+    constexpr double Front=4./Coils,Back=9./Coils;
+    const FSupport A(C,M,Front,false),Bend(C,M,Back,true);
+    auto Rest=[&](double T)
+    {
+        const FVector Point=Coil(M,T);
+        const FVector Held=FMath::Lerp(A.Apply(Point),Bend.Apply(Point),Ease(T,Front,Back));
+        return FMath::Lerp(Held,Point,Ease(T,Back,1.)*.68);
+    };
+    FVector Base=Rest(0.);
+    const double Curl=16.+12.*M.Sway+19.*M.Flare-14.*M.Pulse+17.*M.Settle;
     C.Part("TailSpur",FTransform(Arc(Curl,227.+20.*M.Breath),Base),Barb);
     for(int32 K=0;K<Coils;++K)
     {
-        const FVector B=Coil(M,(K+1)/double(Coils));
+        const FVector B=Rest((K+1)/double(Coils));
         Segment(C,K,Base,B);
         Base=B;
     }
@@ -529,10 +620,12 @@ static void Spine(FYardCreature& C,const FMotion& M)
     // straighten without a large stretch at the skull or a pinched base.
     const FVector End=M.Head.GetLocation();
     const double Fold=Ease(M.Down,.02,.91);
-    const FVector P1=FMath::Lerp(FVector(60.+12.*M.Drive+6.*M.Gather,
-        -16.+6.*M.Sway+7.*M.Travel*Sin(M.Step-1.4),56.-12.*M.Gather-4.2*M.Drive),FVector(67.,-27.,49.),Fold);
-    const FVector P2=FMath::Lerp(FVector(-66.-14.*M.Gather+107.*M.Drive-7.*M.Reel,
-        6.6-8.*M.Sway+19.*M.Gather+9.*M.Travel*Sin(M.Step-.72),139.-11.*M.Gather-21.*M.Drive),FVector(-53.,52.,54.),Fold);
+    const FVector P1=FMath::Lerp(FVector(60.+12.*M.Drive+15.4*M.Pulse-8.3*M.Gather,
+        -16.+6.*M.Sway+7.*M.Travel*Sin(M.Step-1.4)-7.*M.Release,
+        56.-17.*M.Gather-4.2*M.Drive+8.2*M.Pulse-4.7*M.Settle),FVector(67.,-27.,49.),Fold);
+    const FVector P2=FMath::Lerp(FVector(-66.-19.*M.Gather+107.*M.Drive-7.*M.Reel+12.8*M.Release,
+        6.6-8.*M.Sway+23.*M.Gather+9.*M.Travel*Sin(M.Step-.72)-11.*M.Pulse,
+        139.-14.*M.Gather-21.*M.Drive-9.6*M.Release+4.8*M.Settle),FVector(-53.,52.,54.),Fold);
     constexpr int32 Steps=48;
     FVector Path[Steps+1];
     double ArcLength[Steps+1];
@@ -560,7 +653,12 @@ static void Spine(FYardCreature& C,const FMotion& M)
 void YardCreatures::Basilisk(FYardCreature& C,const FCritterPose& P)
 {
     using namespace YardBasilisk;
-    const FMotion M(P);
+    FMotion M(P);
+    if(P.Carry>0.)
+    {
+        const double Weight=P.Carry*(P.Action=="cast"?1.-Ease(P.Before,.0,.73):1.);
+        M.Recover(FMotion(C.Outgoing()),Weight);
+    }
     Spine(C,M);
     C.Part("Skull",M.Head,Upper);
     C.Part("Gular",FTransform(Arc(-M.Open),{.24,0.,-5.33},
@@ -588,8 +686,9 @@ void YardCreatures::Basilisk(FYardCreature& C,const FCritterPose& P)
             C.Socket("weapon",Blade.GetLocation());
         }
         const double Furled=1.-M.Spread;
-        const double Trail=FMath::Lerp(4.,23.,Ease(P.Gap,119.,178.));
-        const FQuat Fan=Arc(-6.+6.*M.Flare-Trail*M.Snap+28.*M.Down,S*(4.+43.*Furled),-S*6.*Furled);
+        const double Fold=8.1*M.Release-4.9*M.Settle;
+        const FQuat Fan=Arc(-6.+6.*M.Flare-M.Trail+28.*M.Down-Fold,
+            S*(4.+43.*Furled)+4.7*M.Pulse,-S*(6.*Furled+Fold));
         const FTransform Joint(Fan,{-2.,S*4.,3.2+8.4*M.Down},FVector(1.,.49+.51*M.Spread,1.-.59*M.Down));
         C.Part(Right?"RightHood":"LeftHood",Joint*M.Head,[S](FBench& B){Hood(B,S);});
     }

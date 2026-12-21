@@ -332,6 +332,7 @@ void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
     const bool Carry=CarryBlend>0.f&&T.Grip==0.f&&T.Engage==0.f&&!Mode->bFlying;
     if(Mode->Ride&&Mode->Ride->OnBoat())
     {
+        Traveller.StreetMotion.Reset();
         Wool.ready=false;
         Extinguish(Traveller);
         ShowTraveller(false);
@@ -448,6 +449,18 @@ void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
         if(I==Rig.Neck&&T.Grip>.79f)Pose.SetScale3D(FVector3f(.0001f));
         Figure->BoneSpaceTransforms[I]=FTransform(Pose);
     }
+    if(!Seated&&!bStudy&&Pawn->bShoulder&&Pawn->bBody&&!Pawn->bFocus&&!Mode->bFlying&&!Lit&&!Carry&&!Held&&
+       !T.Active()&&T.Close<=0.f&&T.Grip<=0.f&&T.Engage<=0.f&&Pawn->GetCharacterMovement()->IsMovingOnGround())
+    {
+        const auto Aim=Pawn->GetControlRotation().GetNormalized();
+        const float Delta=FMath::FindDeltaAngleDegrees(Pawn->Yaw,float(Aim.Yaw));
+        const float Attend=1.f-FMath::SmoothStep(76.f,132.f,FMath::Abs(Delta));
+        const float Look=FMath::Clamp(Delta,-55.f,55.f)*Attend;
+        const float Pitch=FMath::Clamp(float(Aim.Pitch),-29.f,25.f)*Attend;
+        Traveller.StreetMotion.Pose(Figure->BoneSpaceTransforms,Carrier,Time,Pawn->Yaw,
+                                   Pawn->Gait,Pawn->Walking,Pawn->Running,1.f,Look,Pitch);
+    }
+    else Traveller.StreetMotion.Reset();
     if(Carry)PoseCarry(Figure,Rig,Carrier,Pawn,Held);
     if(Lit)
     {

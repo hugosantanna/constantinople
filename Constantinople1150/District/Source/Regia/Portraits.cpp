@@ -415,7 +415,13 @@ void APassers::PosePortrait(FNeighbour& N)
         else if(T<6.f)Key=6.18f+2.55f*(T-5.6f);
         else Key=FMath::Min((T-6.f)*1.06f,3.f);
     }
-    else if(N.Home.Speaking>0.f)Key=FMath::Clamp(4.6f-N.Home.Speaking,0.f,4.6f);
+    // A modal conversation renews Speaking every tick. Play the welcome
+    // once, then use the idle tail for as long as the visitor stays.
+    else if(N.Listening.Rise>0.f)
+    {
+        const float Age=N.Listening.Age;
+        Key=Age<=4.6f?Age:4.6f+FMath::Fmod(Age-4.6f,2.6f);
+    }
     else Key=4.6f+2.6f*FMath::Frac(Time*.365f);
     Face->SetPosition(Key,false);
 }

@@ -50,13 +50,15 @@ For a reference frame of width `w` and height `h`, start with `min(viewportWidth
 
 ## Bell Vault combat
 
+**F2 · Combat camera** has four positions. Player stays centred on the resident. Adaptive starts square to the hall and frames the action. Left diagonal and Right diagonal keep that framing from either side. Flip between the two while the Keeper is preparing a blow. Both shoulders and the weapon should read with the combat panel closed. Check a sidestep with each view. Movement and stick aim stay aligned with the screen. A floor click stays attached to the selected paving stone as the camera moves.
+
 The Vines Lane prompt uses the same bronze bell as the room and the right branch of the exit choice. The left branch uses a staircase. Preserve the icons and verbs as well as the colour difference. Keep the vault descent optional. Hide the prompt outside the loft and final approach, during a conversation, behind another menu or in photograph mode.
 
 At rest, one card explains the stake, the next shows the actual loadout and a third lists controls. The E or A prompt outside becomes F or Y inside. In a fight the centre of the screen belongs to the player's feet, the next enemy strike and damage at the point of contact.
 
 Compact puts the three resource bars at upper left. The opposite corner holds combo, total damage, enemies left and iron. Reserve the upper centre for the Keeper and urgent warnings. Leave the lower centre open for a retreat. A spell shows its cost, binding and icon, then a cooldown arc when spent. Hover for the name. Detailed keeps the names, elapsed time and longer input reminders visible. Keep the binding and action together in both layouts. The health numbers and shortcut keys must survive the smallest supported window.
 
-Watch the bow duel from each camera angle. Both fighters gradually share the frame as they separate. In a close fight, the view should follow the resident again without a jump. Use F2 to switch to player framing and compare how much of the opponent's head, striking arm and warning are visible. Floating values should separate from the bodies. An incoming hit must be readable even with three outgoing hits on the same frame.
+Watch the bow duel from each camera angle. Both fighters gradually share the frame as they separate. In a close fight, the view should follow the resident again without a jump. Use F2 to switch to player framing and compare how much of the opponent's head, striking arm and warning are visible. Floating values should separate from the bodies. An incoming hit must be readable even with three outgoing hits on the same frame. In Pack, hold a longbow on the hounds. The camera should ease along the shaft and let you read the furthest impact. Sidestepping enemies should never pull a stationary cursor back and forth. Compare Adaptive and Player with the same zoom.
 
 Match the rectangles in [the combat HUD](../District/Source/Regia/DelveHUD.cpp) to the pointer targets. At an aspect ratio below 1.28 the briefing stacks. The tuning panel uses its own [layout and hit tests](../District/Source/Regia/DelveTuning.cpp). Compare both languages, the narrow window and a wide view on one build. Check critical numbers, incoming hits and shield breaks on the same crowded frame.
 

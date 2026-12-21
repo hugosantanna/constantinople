@@ -909,7 +909,8 @@ void ADistrictMode::Tick(float Dt)
                 FParse::Value(FCommandLine::Get(),TEXT("VaultWeapon="),VaultWeapon);
                 Yard->UsingPad=Descend&&PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom);
                 Yard->TestOnly=DoorTake;
-                Yard->Vault->Begin(FDelve::Option(VaultMode),FName(*VaultWeapon));
+                Yard->Vault->Begin(FDelve::Option(VaultMode),FName(*VaultWeapon),
+                    FParse::Param(FCommandLine::Get(),TEXT("VaultCloseView")));
                 UE_LOG(LogTemp,Display,TEXT("REGIA Bell Vault open mode=%d weapon=%s"),
                     int32(Yard->Vault->Read().Mode),*Yard->Fighters[0].Weapon().ToString());
             }

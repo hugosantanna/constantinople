@@ -1,5 +1,6 @@
 #include "DelveHUD.h"
 #include "DelveView.h"
+#include "YardHunt.h"
 #include "YardMenuArt.h"
 
 // Screen furniture only. Projected bars, targets and impacts live in DelveMarks.
@@ -167,11 +168,49 @@ struct FDelvePanel final : FPaint
         return T(TEXT("The Bell Vault"),TEXT("A cripta do sino"));
     }
     const FString& Name(const FYardItem& Item)const{return PT?Item.PT:Item.EN;}
+    bool FlareReady()const
+    {
+        return V.Enemies.ContainsByPredicate([&](const FDelveEnemy& E){return E.Id==V.Focus&&E.Lit;});
+    }
+    bool ShatterReady()const
+    {
+        return V.Enemies.ContainsByPredicate([&](const FDelveEnemy& E){return E.Id==V.Focus&&E.Primed;});
+    }
+    bool Ranged()const
+    {
+        const FName Id=Hero.Weapon();
+        return Id=="bow"||Id=="longbow"||Id=="crossbow";
+    }
     const TCHAR* Heavy()const
     {
-        if(V.Enemies.ContainsByPredicate([&](const FDelveEnemy& E){return E.Id==V.Focus&&E.Primed;}))
+        if(ShatterReady())
             return T(TEXT("Shatter"),TEXT("Quebrar"));
-        return Weapon&&Weapon->Family=="bow"?T(TEXT("Volley"),TEXT("Rajada")):T(TEXT("Heavy"),TEXT("Forte"));
+        if(FlareReady())return T(TEXT("Flare"),TEXT("Explodir"));
+        const FName Id=Hero.Weapon();
+        if(Id=="bow")return T(TEXT("Volley"),TEXT("Rajada"));
+        if(Id=="longbow")return T(TEXT("Pierce"),TEXT("Perfurar"));
+        if(Id=="crossbow")return T(TEXT("Breach"),TEXT("Romper"));
+        if(Id=="spear")return T(TEXT("Thrust"),TEXT("Estocar"));
+        if(Id=="mace")return T(TEXT("Crush"),TEXT("Esmagar"));
+        if(Id=="axe")return T(TEXT("Split"),TEXT("Rachar"));
+        if(Id=="longsword")return T(TEXT("Cleave"),TEXT("Fender"));
+        if(Id=="staff"||Id=="froststaff")return T(TEXT("Sweep"),TEXT("Varrer"));
+        return T(TEXT("Slash"),TEXT("Cortar"));
+    }
+    const TCHAR* Technique()const
+    {
+        const FName Id=Hero.Weapon();
+        if(Id=="axe")return T(TEXT("Split a guard, then cut again."),TEXT("Rompa a guarda e corte de novo."));
+        if(Id=="longsword")return T(TEXT("One light cut can hit four foes."),TEXT("O corte leve atinge até quatro."));
+        if(Id=="mace")return T(TEXT("Stagger a single foe with light hits."),TEXT("Golpes leves desequilibram um alvo."));
+        if(Id=="staff")return T(TEXT("A heavy sweep covers both flanks."),TEXT("O golpe forte cobre os dois lados."));
+        if(Id=="spear")return T(TEXT("Keep your distance for more damage."),TEXT("Mantenha distância para ferir mais."));
+        if(Id=="bow")return T(TEXT("Loose a fan of five arrows."),TEXT("Dispare cinco flechas em leque."));
+        if(Id=="longbow")return T(TEXT("Pierce up to three foes in a line."),TEXT("Perfure até três alvos em linha."));
+        if(Id=="crossbow")return T(TEXT("Breach a guard, then reload."),TEXT("Rompa a guarda e recarregue."));
+        if(Id=="emberblade")return T(TEXT("Ignite for 8 mana. Strike heavy to flare."),TEXT("Ateie fogo por 8 de mana. Golpe forte para explodir."));
+        if(Id=="froststaff")return T(TEXT("Two hits freeze. A heavy hit shatters."),TEXT("Dois golpes congelam. Um forte quebra."));
+        return T(TEXT("Time a parry, then strike back."),TEXT("Apare o golpe e contra-ataque."));
     }
     FString Time()const
     {
@@ -313,7 +352,7 @@ struct FDelvePanel final : FPaint
         const float Remaining=Preview?0.f:Hero.Cooldowns.FindRef(Id);
         const bool Waiting=Art&&Remaining>0.f,Short=Art&&!Preview&&Hero.Mana<Art->Cost;
         const float CX=X+.5f*Span;
-        if(Pad)DPad(*this,Slot,X+16,Y+15,Gold,20);
+        if(Pad)DPad(*this,Slot,X+17,Y+16,Gold,26);
         else Mid(FString::FromInt(Slot+1),X+15,Y+15,20,Gold,20);
         if(Art)
         {
@@ -341,14 +380,41 @@ struct FDelvePanel final : FPaint
         }
         else Diamond(CX,Y+35,5,Smoke);
     }
+    void Sequence(float X,float Y,float Span,bool Compact)
+    {
+        const int32 Steps=FDelveSequence::Steps(Hero);
+        const bool Finish=Steps==2;
+        const FTint Flash=Pigment(0xffcb55);
+        // Two lights, then a powered third. The small diamonds count
+        // actions, including a single cut that reached four targets.
+        for(int32 I=0;I<2;++I)
+        {
+            const float At=Y+(I==0?7.f:-7.f);
+            Diamond(X,At,5.6f,Steps>I?Flash:Mist,1.18f);
+            Diamond(X,At,4.5f,Steps>I?Finish?Flash:Gold:Ink,1.18f);
+        }
+        const float Cost=Weapon?FDelveSequence::EnchantCost(*Weapon):0.f;
+        if(Cost>0.f)End(Amount(Cost),X+Span,Y,17,Hero.Mana>=Cost?Azure:Rose,19);
+        if(Steps&&Hero.CounterTime<=0)
+            Bar(X,Y+(Compact?19.f:46.f),Span,3,Ratio(Hero.Combo,Ranged()?FDelveSequence::Shot:FDelveSequence::Melee),
+                Finish?Flash:Gold);
+    }
     void Armament()
     {
+        const float Riposte=Ratio(Hero.CounterTime,FDelveParry::Counter);
+        const FTint ReturnColor=Pigment(0x88f4ba);
+        const bool Finish=FDelveSequence::Steps(Hero)==2;
+        const TCHAR* Tap=Pad?TEXT("RT"):T(TEXT("LMB"),TEXT("Esq."));
+        const FString Cue=Finish?FString::Printf(TEXT("%s  %s"),Tap,T(TEXT("Finish"),TEXT("Final"))):FString(Tap);
+        const FTint Highlight=Riposte>0?ReturnColor:Finish?Light:Gold;
         if(V.Compact)
         {
             const float LineY=H-88;
-            Plate(18,LineY,98,70,Edge,Fade(Ink,.8f),9);
-            Mid(Pad?TEXT("RT"):T(TEXT("LMB"),TEXT("Esq.")),67,LineY+14,17,Gold,82);
+            Plate(18,LineY,98,70,Riposte>0||Finish?Highlight:Edge,Fade(Ink,.8f),9);
+            Mid(Cue,67,LineY+14,17,Highlight,88);
             if(Weapon)FMark(*this,67,LineY+43,45).Item(Weapon->Id);
+            Sequence(31,LineY+43,72,true);
+            if(Riposte>0)Bar(28,LineY+62,78,3,Riposte,ReturnColor);
             for(int32 I=0;I<3;++I)
             {
                 const auto& Slot=L.Buttons[FLayout::FirstSpell+I];
@@ -366,7 +432,8 @@ struct FDelvePanel final : FPaint
         }
         const float Y=H-120,First=L.First;
         Plate(18,Y,First-18+3*L.Pitch,102,Edge,Back,12);
-        Label(Pad?TEXT("RT"):T(TEXT("LMB"),TEXT("Esq.")),30,Y+21,18,Gold,44);
+        Label(Tap,30,Y+21,18,Highlight,44);
+        if(Riposte>0)Bar(31,Y+90,First-45,3,Riposte,ReturnColor);
         if(Weapon)
         {
             FMark(*this,18+(First-18)*.59f,Y+36,57).Item(Weapon->Id);
@@ -374,6 +441,7 @@ struct FDelvePanel final : FPaint
                 Mid(T(TEXT("Sword"),TEXT("Espada")),(First+18)*.5f,Y+78,18,Ivory,First-32);
             else Mid(Name(*Weapon),(First+18)*.5f,Y+78,18,Ivory,First-32);
         }
+        Sequence(34,Y+44,First-49,false);
         for(int32 I=0;I<3;++I)
         {
             const auto& Slot=L.Buttons[FLayout::FirstSpell+I];
@@ -383,18 +451,39 @@ struct FDelvePanel final : FPaint
     }
     void Actions()
     {
+        const bool Aiming=!V.Sights.IsEmpty();
+        const bool Loose=Aiming&&Hero.Draw>=1.f;
+        const auto Reply=V.Parry.Reply(Hero);
+        const bool Flare=FlareReady();
+        const bool CanAnswer=Reply==FDelveParry::EReply::Strike&&!Ranged()&&!ShatterReady()&&!Flare&&
+            Hero.Stamina>=Hero.Stats.Cost*1.2f;
+        const bool Primed=Loose||ShatterReady()||CanAnswer||Flare;
+        const bool Lower=Reply==FDelveParry::EReply::Lower;
+        const bool Parry=Lower||(V.Parry.Open()&&!V.Parry.Raised);
+        const TCHAR* GuardName=Lower?T(TEXT("Release"),TEXT("Soltar")):
+            Parry?T(TEXT("Parry"),TEXT("Aparar")):T(TEXT("Guard"),TEXT("Guarda"));
+        const FTint ParryColor=Pigment(0x88f4ba);
+        const FTint PrimeColor=CanAnswer?ParryColor:Flare?Pigment(0xffab61):Pigment(0x8eeeff);
+        const bool Loading=Hero.Reload&&Hero.Action.Kind=="reload";
+        const float LoadFraction=Loading?Hero.Action.Progress:0;
+        const TCHAR* TechniqueName=Hero.Reload?T(TEXT("Reload"),TEXT("Recarga")):
+            CanAnswer?T(TEXT("Counter"),TEXT("Revidar")):
+            Loose?T(TEXT("Release"),TEXT("Soltar")):Aiming?T(TEXT("Aim"),TEXT("Mirar")):Heavy();
+        const TCHAR* RollName=V.CanRecover?T(TEXT("Recover"),TEXT("Reagir")):T(TEXT("Roll"),TEXT("Rolar"));
         if(V.Compact)
         {
             const float PanelX=W-292,PanelY=H-88;
             Plate(PanelX,PanelY,274,70,Edge,Fade(Ink,.8f),10);
-            Label(Pad?TEXT("RB"):T(TEXT("RMB"),TEXT("Dir.")),PanelX+12,PanelY+18,17,Gold,53);
-            Label(Heavy(),PanelX+68,PanelY+18,17,Ivory,76);
+            Label(Pad?TEXT("RB"):T(TEXT("RMB"),TEXT("Dir.")),PanelX+12,PanelY+18,17,Primed?PrimeColor:Gold,53);
+            Label(TechniqueName,PanelX+68,PanelY+18,17,Primed?PrimeColor:Hero.Reload?Mist:Ivory,76);
+            if(Hero.Reload)Bar(PanelX+12,PanelY+29,124,3,LoadFraction,Up);
+            if(Aiming)Bar(PanelX+12,PanelY+29,124,3,Hero.Draw,PrimeColor);
             Label(Pad?TEXT("A"):T(TEXT("Space"),TEXT("Espaço")),PanelX+12,PanelY+50,17,Gold,53);
-            Label(T(TEXT("Evade"),TEXT("Esquiva")),PanelX+68,PanelY+50,17,V.Evade>0?Mist:Ivory,76);
+            Label(RollName,PanelX+68,PanelY+50,17,V.CanRecover?Gold:V.Evade>0?Mist:Ivory,76);
             if(V.Evade>0)Bar(PanelX+12,PanelY+61,124,3,1.f-Ratio(V.Evade,V.EvadeMax),Up);
             Line(PanelX+149,PanelY+10,PanelX+149,PanelY+60,Edge);
-            Label(Pad?TEXT("LT"):TEXT("Q"),PanelX+172,PanelY+18,17,Gold,28);
-            Label(T(TEXT("Guard"),TEXT("Guarda")),PanelX+198,PanelY+18,17,Ivory,69);
+            Label(Pad?TEXT("LT"):TEXT("Q"),PanelX+172,PanelY+18,17,Parry?ParryColor:Gold,28);
+            Label(GuardName,PanelX+198,PanelY+18,17,Parry?ParryColor:Ivory,69);
             Button(FLayout::Help,HelpKey(),17);
             return;
         }
@@ -406,18 +495,20 @@ struct FDelvePanel final : FPaint
             if(I==3)Chip(FLayout::Flask,true);
             const float A=Box.X+5,B=Box.CY(),Width=Box.Wide-10;
             const bool Empty=I==3&&V.Flasks<=0;
-            Label(Binding,A,B,18,Gold,57);
-            Label(Action,A+62,B,19,Empty||Delay>0?Mist:Ivory,Width-(I==3?105:62));
+            Label(Binding,A,B,18,I==0&&Primed?PrimeColor:I==1&&Parry?ParryColor:Gold,57);
+            Label(Action,A+62,B,19,I==0&&Primed?PrimeColor:I==1&&Parry?ParryColor:
+                Empty||Delay>0?Mist:Ivory,Width-(I==3?105:62));
             if(I==3)
             {
                 FMark(*this,A+Width-30,B,22).Flask("red");
                 End(FString::FromInt(V.Flasks),A+Width,B,19,Empty?Down:Ivory,18);
             }
             if(Delay>0&&!Empty)Bar(A+4,B+11,Width-8,3,1.f-Ratio(Delay,Total),I==3?Rose:Up);
+            if(I==0&&Aiming)Bar(A+4,B+11,Width-8,3,Hero.Draw,PrimeColor);
         };
-        Cell(0,Pad?TEXT("RB"):T(TEXT("RMB"),TEXT("Dir.")),Heavy(),0,0);
-        Cell(1,Pad?TEXT("LT"):TEXT("Q"),T(TEXT("Guard"),TEXT("Guarda")),0,0);
-        Cell(2,Pad?TEXT("A"):T(TEXT("Space"),TEXT("Espaço")),T(TEXT("Evade"),TEXT("Esquiva")),V.Evade,V.EvadeMax);
+        Cell(0,Pad?TEXT("RB"):T(TEXT("RMB"),TEXT("Dir.")),TechniqueName,Hero.Reload?1-LoadFraction:0.f,1.f);
+        Cell(1,Pad?TEXT("LT"):TEXT("Q"),GuardName,0,0);
+        Cell(2,Pad?TEXT("A"):T(TEXT("Space"),TEXT("Espaço")),RollName,V.Evade,V.EvadeMax);
         Cell(3,Pad?TEXT("X"):TEXT("R"),T(TEXT("Heal"),TEXT("Cura")),V.Flask,V.FlaskMax);
         Rule(X+12,H-51,Span-24);
         Button(FLayout::Help,HelpKey());
@@ -472,7 +563,10 @@ struct FDelvePanel final : FPaint
         FlowerRule(X+21,Y+104,Span-42);
         if(Ready)
         {
-            const TCHAR* Brief=V.Mode==EDelveMode::Passage&&Hero.Weapon()=="froststaff"?
+            const TCHAR* Brief=V.Mode==EDelveMode::Pack&&Hero.Weapon()=="emberblade"?
+                T(TEXT("Light a foe with one cut. Use Flare on the same foe to spend the fire and hit up to two more beyond your blade."),
+                  TEXT("Incendeie com um corte. Use Explodir no mesmo alvo para consumir o fogo e atingir até mais dois além da lâmina.")):
+                V.Mode==EDelveMode::Passage&&Hero.Weapon()=="froststaff"?
                 T(TEXT("Freeze a foe with Hoarfrost or two icy staff hits. Land a heavy strike before the blue bar runs out to shatter the ice."),
                   TEXT("Congele com Geada ou dois golpes de gelo do bastão. Use um golpe forte antes que a barra azul acabe para quebrar o gelo.")):
                 V.Mode==EDelveMode::Passage?
@@ -535,7 +629,8 @@ struct FDelvePanel final : FPaint
         if(Weapon)
         {
             FMark(*this,X+60,Y+81,76).Item(Weapon->Id);
-            Label(Name(*Weapon),X+116,Y+80,27,Ivory,Span-142);
+            Label(Name(*Weapon),X+116,Y+69,26,Ivory,Span-141);
+            Label(Technique(),X+116,Y+101,17.5f,Mist,Span-137);
         }
         Rule(X+18,Y+124,Span-36);
         const float Cell=(Span-46)/3;
@@ -558,12 +653,99 @@ struct FDelvePanel final : FPaint
         Button(FLayout::Language,PT?TEXT("P  English"):TEXT("P  Português"));
         Button(FLayout::City,Pad?T(TEXT("City via menu"),TEXT("Cidade no menu")):T(TEXT("B  City"),TEXT("B  Cidade")));
     }
+    const TCHAR* WoundName(const FDelveWound& Injury)const
+    {
+        const FName Stroke=Injury.Stroke;
+        if(Stroke=="echo")return T(TEXT("Second toll"),TEXT("Segundo toque"));
+        if(Stroke=="storm")return T(TEXT("Storm"),TEXT("Tormenta"));
+        if(Stroke=="arrow")return T(TEXT("Arrow"),TEXT("Flecha"));
+        if(Stroke=="slam")return T(TEXT("Slam"),TEXT("Pancada"));
+        if(Injury.Creature=="hound")return T(TEXT("Bite"),TEXT("Mordida"));
+        if(Injury.Creature=="ferryman")return T(TEXT("Hook"),TEXT("Gancho"));
+        if(Stroke=="lunge")return T(TEXT("Lunge"),TEXT("Investida"));
+        return T(TEXT("Strike"),TEXT("Ataque"));
+    }
+
+    const TCHAR* Advice(const FDelveWound& Final)const
+    {
+        using EOpening=FDelveWound::EOpening;
+        switch(Final.Opening)
+        {
+        case EOpening::Echo:
+            return T(TEXT("The second toll passes through a guard. Stand inside the blue centre or behind a column."),
+                TEXT("O segundo toque atravessa a guarda. Fique no centro azul ou atrás de uma coluna."));
+        case EOpening::Storm:
+            return T(TEXT("A shield cannot stop the storm. Step outside the circle before the lines meet."),
+                TEXT("O escudo não detém a tormenta. Saia do círculo antes que as linhas se encontrem."));
+        case EOpening::Flank:
+            return T(TEXT("The blow came around your guard. Turn to face the attack or dodge sideways."),
+                TEXT("O golpe veio por fora da guarda. Vire-se para a ameaça ou esquive-se de lado."));
+        case EOpening::Drained:
+            return T(TEXT("You ran out of stamina to block. Back away and lower your guard between attacks."),
+                TEXT("Faltou vigor para bloquear. Recue e baixe a guarda entre ataques."));
+        case EOpening::Chip:
+            return T(TEXT("You blocked, but some damage got through. At low health, dodge or time a parry."),
+                TEXT("O bloqueio só reduziu o dano. Com pouca vida, esquive-se ou apare no último instante."));
+        case EOpening::Windup:
+            return T(TEXT("You were winding up. Guard first, then take the opening after the enemy strikes."),
+                TEXT("Você preparava um ataque. Defenda primeiro e aproveite a abertura após o golpe."));
+        case EOpening::Flask:
+            return T(TEXT("You were drinking. Put a column between you and the threat before using a flask."),
+                TEXT("Você bebia uma poção. Abrigue-se atrás de uma coluna antes de usar o frasco."));
+        case EOpening::Stagger:
+            return T(TEXT("You were off balance. Leave the group before the next blow can stagger you."),
+                TEXT("Você perdeu o equilíbrio. Afaste-se do grupo antes que outro golpe o desequilibre."));
+        case EOpening::Escape:
+            return Pad?T(TEXT("You were off balance. Aim the left stick and tap A while staggered to dodge clear."),
+                TEXT("Você perdeu o equilíbrio. Aponte o analógico esquerdo e aperte A para se esquivar.")):
+                T(TEXT("You were off balance. Hold a direction and tap Space while staggered to dodge clear."),
+                    TEXT("Você perdeu o equilíbrio. Segure uma direção e aperte Espaço para se esquivar."));
+        default:
+            if(Final.Stroke=="arrow")return T(TEXT("Watch for a line across the floor. Sidestep or get behind a column."),
+                TEXT("Observe a linha no chão. Dê um passo de lado ou fique atrás de uma coluna."));
+            return T(TEXT("Step out of the marked arc or raise your guard when the shield turns green."),
+                TEXT("Saia do arco marcado ou levante a guarda quando o escudo ficar verde."));
+        }
+    }
+
+    void LastBlows()
+    {
+        // Replace the control key only after a defeat. The short layout
+        // between panels also leaves every retry and help button live.
+        const float Width=Narrow?L.PageW:420.f,X=Narrow?L.PageX:W-Width-32;
+        const float Y=Narrow?L.SummaryY+292.f:H-310.f;
+        const auto& Final=V.Wounds.Last();
+        const int32 Count=V.Wounds.Num();
+        Plate(X,Y,Width,272,Edge,Back,12);
+        const float InsetX=X+22,OuterX=X+Width-22;
+        Label(T(TEXT("Last blows"),TEXT("Últimos golpes")),InsetX,Y+28,27,Ivory,Width-161);
+        End(T(TEXT("Health lost"),TEXT("Vida perdida")),OuterX,Y+28,18,Mist,120);
+        Rule(InsetX,Y+52,Width-44);
+        for(int32 I=0;I<Count;++I)
+        {
+            const auto& Injury=V.Wounds[I];
+            const auto* Source=YardHunt::Find(Injury.Creature);
+            const bool Lethal=I==Count-1;
+            const float Row=Y+99+(I-.5f*(Count-1))*31;
+            if(Lethal)Cut(X+12,Row-15,Width-24,30,Fade(Down,.28f),Fade(Down,.12f),4.f);
+            const float Title=(Width-94)*.6f;
+            Label(Source?Source->Name(PT):FString(TEXT("?")),InsetX,Row,19,Lethal?Ivory:Mist,Title-6);
+            Label(WoundName(Injury),InsetX+Title,Row,18,Lethal?Gold:Mist,Width-Title-98);
+            End(Injury.Loss<.5f?TEXT("<1"):FString::FromInt(FMath::RoundToInt(Injury.Loss)),
+                OuterX,Row,21,Lethal?Down:Ivory,47);
+        }
+        Rule(InsetX,Y+151,Width-44);
+        Label(T(TEXT("NEXT ATTEMPT"),TEXT("PRÓXIMA TENTATIVA")),InsetX,Y+172,16,Gold,Width-44);
+        Paragraph(Advice(Final),InsetX,Y+199,Width-44,19,Ivory,3);
+    }
+
     void Briefing()
     {
         // Wide screens keep a single folio on the left. Stack the two leaves
         // above and below the preview on a narrow screen, clear of the hero.
         Summary(L.PageX,L.SummaryY,L.PageW);
         Loadout(L.PageX,L.LoadoutY,L.PageW);
+        if(V.Phase==EDelvePhase::Fallen&&!V.Wounds.IsEmpty()){LastBlows();return;}
         if(Narrow)return;
         const float A=W-362,B=H-292;
         Plate(A,B,330,254,Edge,Back,12);
@@ -576,9 +758,9 @@ struct FDelvePanel final : FPaint
         Hint(0,T(TEXT("Move"),TEXT("Mover")),Pad?T(TEXT("Left stick"),TEXT("Analógico esq.")):T(TEXT("WASD or click"),TEXT("WASD ou clique")));
         Hint(1,T(TEXT("Aim"),TEXT("Mirar")),Pad?T(TEXT("Right stick"),TEXT("Analógico dir.")):TEXT("Mouse"));
         Hint(2,T(TEXT("Strike"),TEXT("Atacar")),Pad?TEXT("RT"):T(TEXT("Left mouse"),TEXT("Botão esq.")));
-        Hint(3,Heavy(),Pad?TEXT("RB"):T(TEXT("Right mouse"),TEXT("Botão dir.")));
+        Hint(3,Ranged()?T(TEXT("Hold to aim"),TEXT("Segure e mire")):Heavy(),Pad?TEXT("RB"):T(TEXT("Right mouse"),TEXT("Botão dir.")));
         Hint(4,T(TEXT("Guard"),TEXT("Guarda")),Pad?TEXT("LT"):TEXT("Q"));
-        Hint(5,T(TEXT("Evade"),TEXT("Esquiva")),Pad?TEXT("A"):T(TEXT("Space"),TEXT("Espaço")));
+        Hint(5,T(TEXT("Roll"),TEXT("Rolar")),Pad?TEXT("A"):T(TEXT("Space"),TEXT("Espaço")));
         Hint(6,T(TEXT("Heal"),TEXT("Cura")),Pad?TEXT("X"):TEXT("R"));
     }
 
@@ -598,7 +780,7 @@ struct FDelvePanel final : FPaint
             Label(Action,X+30,At,20,I?Ivory:Mist,Span*.44f-42);
             Mid(Keys,X+Span*.59f,At,19,Pad?Mist:Gold,Span*.27f);
             if(I==8)
-                for(int32 J=0;J<3;++J)DPad(*this,J,X+Span*.85f+(J-1)*39,At,Pad?Gold:Mist,22);
+                for(int32 J=0;J<3;++J)DPad(*this,J,X+Span*.85f+(J-1)*39,At,Pad?Gold:Mist,28);
             else Mid(Controller,X+Span*.85f,At,19,Pad?Gold:Mist,Span*.235f);
         };
         Row(0,T(TEXT("ACTION"),TEXT("AÇÃO")),T(TEXT("KEYBOARD / MOUSE"),TEXT("TECLADO / MOUSE")),T(TEXT("GAMEPAD"),TEXT("CONTROLE")));
@@ -606,9 +788,10 @@ struct FDelvePanel final : FPaint
         Row(2,T(TEXT("Aim"),TEXT("Mirar")),TEXT("Mouse"),T(TEXT("Right stick"),TEXT("Analógico dir.")));
         Row(3,T(TEXT("Strike · hold to repeat"),TEXT("Atacar · segure para repetir")),T(TEXT("Left mouse"),TEXT("Botão esq.")),TEXT("RT"));
         Row(4,T(TEXT("Plant feet"),TEXT("Firmar os pés")),TEXT("Shift"),TEXT("—"));
-        Row(5,T(TEXT("Heavy strike / volley"),TEXT("Golpe forte / rajada")),T(TEXT("Right mouse"),TEXT("Botão dir.")),TEXT("RB"));
-        Row(6,T(TEXT("Guard · time it to parry"),TEXT("Guarda · apare no impacto")),TEXT("Q"),TEXT("LT"));
-        Row(7,T(TEXT("Evade"),TEXT("Esquiva")),T(TEXT("Space"),TEXT("Espaço")),TEXT("A"));
+        Row(5,Ranged()?T(TEXT("Hold to aim · release to fire"),TEXT("Segure para mirar e solte")):
+            T(TEXT("Heavy strike / weapon skill"),TEXT("Golpe forte / técnica")),T(TEXT("Right mouse"),TEXT("Botão dir.")),TEXT("RB"));
+        Row(6,T(TEXT("Guard · parry on green"),TEXT("Guarda · apare no verde")),TEXT("Q"),TEXT("LT"));
+        Row(7,T(TEXT("Roll or recover"),TEXT("Rolar ou reagir")),T(TEXT("Space"),TEXT("Espaço")),TEXT("A"));
         Row(8,T(TEXT("Cast a spell"),TEXT("Lançar feitiço")),TEXT("1   2   3"),TEXT(""));
         Row(9,T(TEXT("Healing draught"),TEXT("Poção de cura")),TEXT("R"),TEXT("X"));
         Row(10,T(TEXT("Weapon before a fight"),TEXT("Arma antes da luta")),T(TEXT("Left / Right arrows"),TEXT("Setas esq. / dir.")),TEXT("LB  /  RB"));

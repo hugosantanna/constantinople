@@ -6,8 +6,33 @@ from dataclasses import asdict, dataclass
 import json
 import re
 import statistics
+from hashlib import sha256
+from pathlib import Path
 
-from yard_balance import find_report
+from yard_balance import GROUP, ROOT, find_report as find_full_report
+
+
+def find_report(group: str | None, root: Path = ROOT) -> Path:
+    """Explicit names can refer to a commandlet. Unnamed runs still select the full suite."""
+    if not group or not GROUP.fullmatch(group):
+        return find_full_report(group, root)
+    folder = root / 'Checks/Yard' / group / 'VaultOnly'
+    if not folder.exists():
+        return find_full_report(group, root)
+    if ((folder.parent / 'Check').exists() or
+            (root / 'Saved/DistrictReview/Yard' / group / 'Check').exists()):
+        raise ValueError(f'Name {group} also identifies a Yard check. Use separate group names.')
+    report = 'Saved/DistrictReview/VaultCheck/result.txt'
+    proof = folder / 'run.json'
+    path = folder / report
+    if not proof.is_file() or not path.is_file():
+        raise ValueError(f'Incomplete CheckVault report for {group}.')
+    run = json.loads(proof.read_text(encoding='utf-8-sig'))
+    if (not isinstance(run, dict) or run.get('schema') != 1 or run.get('target') != 'commandlet'
+            or run.get('group') != group or run.get('result') != report or run.get('exit_code') != 0
+            or run.get('status') != 'passed' or run.get('result_sha256') != sha256(path.read_bytes()).hexdigest()):
+        raise ValueError(f'Failed or changed CheckVault report for {group}.')
+    return path
 
 MODES = ('Passage', 'Solo', 'Pack')
 TARGETS = (6, 1, 8)
@@ -16,9 +41,18 @@ WEAPONS = ('sword', 'axe', 'longsword', 'mace', 'staff', 'spear', 'bow', 'longbo
 RUN = re.compile(r'vault (run|delayed) mode=([012]) weapon=(\w+) phase=([1234]) hp=(\d+) '
                  r'time=(\d{1,2}\.\d{2}) damage=(\d+) hits=(\d+) kills=(\d+) '
                  r'chain=(\d+) parries=(\d+) attacks=(\d+) casts=(\d+)'
-                 r'(?: frames=([048]) taken=(\d+))?')
+                 r'(?: frames=([048]) taken=(\d+)(?: combat=(\d+) packed=(\d+) streak=(\d+) peak=(\d+) pairs=(\d+))?)?')
 TOTAL = re.compile(r'Bell Vault checks=([1-9]\d*) pass=1 live=(\d+) won=(\d+)')
 KEYS = tuple((mode, weapon) for weapon in WEAPONS for mode in MODES)
+
+
+@dataclass(frozen=True)
+class Pressure:
+    combat: int
+    packed: int
+    streak: int
+    peak: int
+    pairs: int
 
 
 @dataclass(frozen=True)
@@ -35,6 +69,7 @@ class Trial:
     casts: int
     frames: int = 0
     taken: int | None = None
+    spacing: Pressure | None = None
 
 
 def parse(text: str, delay: int = 0) -> dict[tuple[str, str], Trial]:
@@ -57,15 +92,23 @@ def parse(text: str, delay: int = 0) -> dict[tuple[str, str], Trial]:
         match = RUN.fullmatch(line.casefold())
         if not match:
             raise ValueError(f'Malformed trial {line!r}.')
-        tag, mode, weapon, phase, hp, seconds, *rest, frames, taken = match.groups()
+        tag, mode, weapon, phase, hp, seconds, *rest = match.groups()
+        *counts, frames, taken = rest[:9]
+        spacing = None
+        if rest[9] is not None:
+            spacing = Pressure(*map(int, rest[9:]))
+            if (not 0 < spacing.combat <= 1350 or not 0 <= spacing.streak <= spacing.packed <= spacing.combat
+                    or (spacing.peak >= 3) != bool(spacing.packed) or bool(spacing.streak) != bool(spacing.packed)
+                    or spacing.peak > TARGETS[int(mode)] or spacing.pairs > int(taken)):
+                raise ValueError('Inconsistent spacing controls.')
         offset = int(frames or 0)
         if (tag == 'delayed') != bool(offset):
             raise ValueError('Inconsistent delay in trial.')
         rows = groups[offset]
         key = MODES[int(mode)], weapon
         trial = Trial({'1': 'timed out', '2': 'at bell', '3': 'won', '4': 'fell'}[phase],
-                      float(seconds), int(hp), *map(int, rest), offset,
-                      int(taken) if taken is not None else None)
+                      float(seconds), int(hp), *map(int, counts), offset,
+                      int(taken) if taken is not None else None, spacing)
         if (key in rows or key not in KEYS or not 0 < trial.seconds <= 45.01
                 or not 0 < trial.chain <= trial.contacts or not trial.attacks or not trial.damage
                 or trial.kills > TARGETS[int(mode)] or trial.kills > trial.contacts
@@ -79,10 +122,12 @@ def parse(text: str, delay: int = 0) -> dict[tuple[str, str], Trial]:
     instant = groups[0]
     if instant.keys() != set(KEYS) or total != (len(KEYS), sum(t.outcome == 'won' for t in instant.values())):
         raise ValueError('Expected all 33 distinct trials and matching native victory totals.')
-    modern = groups[4] or groups[8] or any(t.taken is not None for t in instant.values())
+    modern = bool(groups[4] or groups[8]) or any(t.taken is not None for t in instant.values())
     if modern and (any(rows.keys() != set(KEYS) for rows in groups.values()) or
                    any(t.taken is None for t in instant.values())):
         raise ValueError('Expected all 33 trials at each input delay.')
+    if len({t.spacing is None for rows in groups.values() for t in rows.values()}) > 1:
+        raise ValueError('Incomplete spacing controls.')
     if not groups.get(delay):
         raise ValueError(f'No complete trials with {delay} delayed frames in this capture.')
     return groups[delay]
@@ -126,7 +171,16 @@ def describe(rows, before=None):
         typical = f'{statistics.median(wins):.2f}s median' if wins else 'no successful times'
         losses = [rows[mode, weapon].taken for weapon in WEAPONS]
         cost = f'    median damage taken {statistics.median(losses)}' if None not in losses else ''
-        print(f'{mode:<10} {len(wins):>2}/{len(WEAPONS)} won    {typical}{cost}')
+        pressure = [rows[mode, weapon].spacing for weapon in WEAPONS]
+        crowded = ''
+        if None not in pressure and mode != 'Solo':
+            fraction = statistics.median(100 * p.packed / p.combat for p in pressure)
+            crowded = f'    median crowded {fraction:.1f}%'
+            longest = max(p.streak for p in pressure)
+            if longest:
+                kits = ', '.join(w for w, p in zip(WEAPONS, pressure) if p.streak == longest)
+                crowded += f'    longest stretch {longest / 30:.2f}s ({kits})'
+        print(f'{mode:<10} {len(wins):>2}/{len(WEAPONS)} won    {typical}{cost}{crowded}')
     print('Time counts combat steps and excludes impact pauses and the walk to the bell.')
     if before is not None:
         print('Signed changes in seconds compare wins only. Negative means faster.')

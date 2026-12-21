@@ -21,6 +21,15 @@ param(
     [string]$Windows,
     [ValidateSet('sword','axe','longsword','mace','staff','spear','bow','longbow','crossbow','emberblade','froststaff')]
     [string]$VaultWeapon,
+    [ValidateSet('0','4','8')][string]$VaultDelay='0',
+    [switch]$VaultDraw,[switch]$VaultMouse,[switch]$VaultCatch,
+    [switch]$VaultNoOutline,
+    [ValidateSet('Left','Right')][string]$VaultAngle,
+    [switch]$VaultFall,
+    [switch]$VaultRecover,
+    [switch]$VaultForce,
+    [switch]$VaultBind,
+    [switch]$VaultCloseView,
     [ValidateSet('Player','Ringside','Contact')][string]$View='Player',
     [switch]$Night,[switch]$Clean,[switch]$Mix,[switch]$Portuguese,[switch]$SystemFont,[switch]$LogicOnly,
     [switch]$ThroughLauncher,[switch]$MeetAtWell,[switch]$FirstHill
@@ -40,7 +49,35 @@ if($Shot -eq 'TestGalata' -and $Frames -lt 180){$Frames=180}
 if($Shot -eq 'TestHunt' -and $Frames -lt 666){$Frames=666}
 $vault=$Shot -in 'Vault','VaultSolo','VaultPack','TestVault'
 if($VaultWeapon -and $Shot -notin 'Vault','VaultSolo','VaultPack'){throw 'Select a Vault film to change the weapon.'}
+if($VaultDelay -ne '0' -and $Shot -notin 'Vault','VaultSolo','VaultPack'){throw 'Use a Vault film to delay the pilot.'}
+if($VaultDraw -and ($Shot -ne 'VaultPack' -or $VaultWeapon -notin 'bow','longbow','crossbow' -or $VaultDelay -ne '0')){
+    throw 'Use VaultDraw on VaultPack with a bow, longbow or crossbow and zero delay.'
+}
+if($VaultMouse -and (!$VaultDraw -or $LogicOnly)){throw 'VaultMouse needs a rendered VaultDraw take.'}
+if($VaultNoOutline -and ($Shot -notin 'Vault','VaultSolo','VaultPack' -or $LogicOnly)){
+    throw 'Disable the outline on a rendered Vault, VaultSolo or VaultPack take.'
+}
+if($VaultAngle -and ($Shot -notin 'Vault','VaultSolo','VaultPack' -or $LogicOnly)){
+    throw 'Choose a diagonal on a rendered Vault, VaultSolo or VaultPack take.'
+}
+if(($VaultFall -or $VaultRecover) -and ($Shot -ne 'VaultPack' -or $VaultWeapon -ne 'sword' -or
+    $VaultDelay -ne '0' -or $VaultCatch -or ($VaultFall -and $VaultRecover))){
+    throw 'Choose either VaultFall or VaultRecover for a sword in VaultPack without delayed input or VaultCatch.'
+}
+if($VaultCatch -and ($Shot -notin 'VaultPack','VaultSolo' -or $VaultWeapon -notin 'sword','longsword' -or $VaultDelay -ne '0')){
+    throw 'Use VaultCatch with sword or longsword in VaultPack or VaultSolo, with zero delay.'
+}
+if($VaultForce -and ($Shot -ne 'VaultSolo' -or $VaultWeapon -notin 'sword','longsword' -or
+    $VaultDelay -ne '0' -or $VaultCatch)){
+    throw 'Use VaultForce with sword or longsword in VaultSolo without delayed input or VaultCatch.'
+}
+if($VaultBind -and ($Shot -ne 'VaultPack' -or $VaultWeapon -ne 'longsword' -or $VaultDelay -ne '0' -or $VaultCatch)){
+    throw 'Use VaultBind in VaultPack with a longsword and no VaultCatch or input delay.'
+}
 if($Shot -eq 'TestVault'){$Frames=1080}
+if($VaultCloseView -and $Shot -notin 'TestVaultDoor','Vault','VaultPack','VaultSolo'){
+    throw 'Use VaultCloseView for the doorway rehearsal or a Vault, VaultPack or VaultSolo take.'
+}
 if($Shot -eq 'TestVaultDoor'){
     if(!$FirstHill -or $Clean){throw 'Use TestVaultDoor on First Hill with the HUD visible.'}
     # Preserve short doorway takes when explicitly requested. The normal
@@ -132,6 +169,17 @@ if($Steps){$flags+="-YardSteps=$Steps"}
 if($Shot -eq 'TestWarnings'){$flags+='-NoYardSave'}
 if($vault -or $Shot -eq 'TestVaultDoor'){$flags+='-NoYardSave'}
 if($VaultWeapon){$flags+="-VaultWeapon=$VaultWeapon"}
+if($VaultDelay -ne '0'){$flags+="-VaultDelay=$VaultDelay"}
+if($VaultDraw){$flags+='-VaultDraw'}
+if($VaultMouse){$flags+='-VaultMouse'}
+if($VaultCatch){$flags+='-VaultCatch'}
+if($VaultNoOutline){$flags+='-VaultNoOutline'}
+if($VaultAngle){$flags+="-VaultAngle=$VaultAngle"}
+if($VaultFall){$flags+='-VaultFall'}
+if($VaultRecover){$flags+='-VaultRecover'}
+if($VaultForce){$flags+='-VaultForce'}
+if($VaultBind){$flags+='-VaultBind'}
+if($VaultCloseView){$flags+='-VaultCloseView'}
 if($Windows){
     $cwd=(Resolve-Path -LiteralPath $Windows).Path
     if($ThroughLauncher){
@@ -168,7 +216,15 @@ $run=[ordered]@{
     language=if($Portuguese){'pt-BR'}else{'en'}
     request=[ordered]@{
         frames=$Frames;step=$Step;fps=30;width=$Width;height=$Height;view=$View
-        samples=$Samples;style=$Style;steps=$Steps
+        samples=$Samples;style=$Style;steps=$Steps;vault_delay=[int]$VaultDelay
+        vault_weapon=$VaultWeapon;vault_draw=[bool]$VaultDraw;vault_mouse=[bool]$VaultMouse
+        vault_catch=[bool]$VaultCatch;vault_no_outline=[bool]$VaultNoOutline
+        vault_angle=$VaultAngle
+        vault_fall=[bool]$VaultFall
+        vault_recover=[bool]$VaultRecover
+        vault_force=[bool]$VaultForce
+        vault_bind=[bool]$VaultBind
+        vault_close_view=[bool]$VaultCloseView
         night=[bool]$Night;clean=[bool]$Clean;mix=[bool]$Mix;system_font=[bool]$SystemFont
         logic_only=[bool]$LogicOnly;meet_at_well=[bool]$MeetAtWell
         arrival=$flags -contains '-Arrival';district_walk=$flags -contains '-DistrictWalk'
@@ -259,6 +315,10 @@ if($Shot -eq 'Check'){
     if($Shot -in $quarries){$lastAction[$Shot]="hunt $Shot"}
     if($Shot -eq 'TestVaultDoor'){
         $proof=Get-Content -LiteralPath "$dest/result.txt" -Encoding UTF8
+        if($VaultCloseView -and ($proof -notcontains 'door camera 85 yaw=22.0 zoom=0.975' -or
+            $proof -notcontains 'door camera 202 yaw=22.0 zoom=0.975')){
+            throw 'Check the close view on keyboard and controller entry.'
+        }
         $milestones=@($proof|ForEach-Object {if($_ -match '^PASS (\d+) door '){$Matches[1]}})
         $expected='0,19,78,85,101,110,124,158,168,180,191,202,213,235'
         if($Frames -eq 360){$expected+=',270,280,310,350'}
@@ -275,9 +335,52 @@ if($Shot -eq 'Check'){
             throw 'Incomplete vault input and contact evidence.'
         }
         if($VaultWeapon -and $rows[0].Split(' ')[4] -ne $VaultWeapon){throw 'Wrong starting weapon.'}
+        if($VaultNoOutline -and $log -notcontains 'vaultOutline=0'){throw 'Missing outline override.'}
+        $opening=@($log -cmatch '^vaultStartCamera')
+        if($VaultCloseView){
+            if($opening.Count -ne 1 -or $opening[0] -cne 'vaultStartCamera yaw=22.0 zoom=0.975'){
+                throw 'Check the starting view against the close combat shortcut.'
+            }
+        }elseif($opening.Count){throw 'Unexpected close camera on a standard recording.'}
+        if($VaultAngle -and $log -notcontains "vaultAngle=$VaultAngle"){throw 'Missing diagonal camera selection.'}
+        if($VaultFall -and (!($log -match '^PASS \d+ vault last blows$') -or @($log -match '^wound ').Count -ne 3)){
+            throw 'Missing last blows from the crowd.'
+        }
+        if($VaultRecover -and (!($log -match '^PASS \d+ vault buffer a roll$') -or
+            !($log -match '^PASS \d+ vault roll through the follow-up cut$') -or
+            !($log -match '^PASS \d+ vault land clear with the roll recharging$') -or
+            !($log -match '^PASS \d+ vault recovery played$'))){
+            throw 'Missing a queued recovery, evasion or landing after the overhead blow.'
+        }
+        if($VaultDraw -and ($log -notcontains 'PASS 50 vault held sight' -or
+            $log -notcontains 'PASS 55 vault released shot' -or !($log -match '^sight 50 [15] \d+ \d+ 1\.000$'))){
+            throw 'Check the held shoulder, live sight projection and release.'
+        }
+        if($VaultCatch -and (!($log -match '^PASS \d+ vault Q raised$') -or
+            !($log -match '^PASS \d+ vault counter overlap$') -or !($log -match '^PASS \d+ vault riposte out of guard$') -or
+            !($log -match '^event \d+ \d+ parry \w+ \d+ 0 ') -or !($log -match '^PASS \d+ vault counter struck the attacker$') -or
+            (!$LogicOnly -and !($log -match '^guardPose \d+ ')))){
+            throw 'Check the parry cue, raised guard and riposte.'
+        }
+        if($VaultBind -and (!($log -match '^PASS \d+ vault commit to the Sentinel$') -or
+            !($log -match '^PASS \d+ vault heavy met the shield$') -or
+            (!$LogicOnly -and (!($log -match '^board \d+ [1-9]\d* ') -or !($log -match '^support \d+ '))))){
+            throw 'Check the longsword overhead and the shield that caught it.'
+        }
+        if($VaultForce){
+            $beats=@($log | ForEach-Object {if($_ -match '^PASS \d+ vault force (.+)$'){$Matches[1]}})
+            if(($beats -join ',') -ne 'diagonal roll,buffered cut,opener landed,heavy landed,full recovery' -or
+                ($rows -notmatch ' -54\.0$')){
+                throw 'Check the fixed view, roll, buffered opener, heavy contact and recovery.'
+            }
+        }
+        if($VaultDelay -ne '0' -and ($log -notcontains "vaultDelay=$VaultDelay" -or !($log -match '^order \d+ '))){
+            throw 'The requested delayed controller was not recorded.'
+        }
         if($Shot -eq 'TestVault'){
             $milestones=@($log|ForEach-Object {if($_ -match '^PASS (\d+) vault '){$Matches[1]}})
-            if(($milestones -join ',') -ne '0,12,20,39,47,55,58,63,65' -or
+            if(($milestones -join ',') -ne '0,12,20,39,47,55,58,59,63,65' -or
+                $log -notcontains 'PASS 59 vault controller soft trails' -or
                 !($log -match '^phase \d+ 2 kills=5 iron=1$') -or !($log -match '^phase \d+ 3 kills=6 iron=2$')){
                 throw 'Check the vault controls, room reward and Keeper result.'
             }

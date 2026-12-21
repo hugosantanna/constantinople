@@ -2,6 +2,36 @@
 #include "DelveGround.h"
 #include "YardHunt.h"
 
+namespace
+{
+    constexpr int32 ThroughLimit=3;
+
+    int32 Spread(FName Weapon,bool Heavy)
+    {
+        return Heavy&&Weapon=="bow"?2:0;
+    }
+    FVector Bearing(FVector Heading,int32 Lane)
+    {
+        return Heading.RotateAngleAxis(12.f*Lane,FVector::UpVector);
+    }
+    bool Braced(const FYardFighter& Body,FVector Heading)
+    {
+        return Body.Guarding&&FVector::DotProduct(Heading,Body.Facing())<-.28;
+    }
+}
+
+int32 FDelveFoe::Heat()const
+{
+    // Think in whole remaining ticks. A fire that would go out before
+    // its next tick is spent, even if its last visual sparks are alive.
+    // Brain removes expired fire before ticking, then resets the timer
+    // without carrying a fractional frame. Count those steps exactly.
+    const int32 End=FMath::CeilToInt(Body.Effects.FindRef("burn")/FDelve::FixedStep);
+    const int32 Next=FMath::Max(1,FMath::CeilToInt(Burn/FDelve::FixedStep));
+    const int32 Span=FMath::CeilToInt(TickSpan/FDelve::FixedStep);
+    return Next<End?1+(End-1-Next)/Span:0;
+}
+
 void FDelve::Contact()
 {
     auto& H=G.Fighters[0];
@@ -24,18 +54,22 @@ void FDelve::Contact()
     {
         const bool Cross=Weapon=="crossbow";
         const float Speed=Cross?2190.f:Weapon=="longbow"?1900.f:1560.f;
-        // A narrow three-bolt fan for the windlass, five for the recurve.
-        // Each arrow collides independently. A close enemy can catch several.
-        const int32 Count=Heavy?(Weapon=="bow"?2:1):0;
-        const float Power=S.Damage*A.Power*(Heavy?(Count==2?.345f:.48f):1.08f);
+        // Keep the lane in view long enough to read the last contact.
+        if(Heavy&&SightAge>.10f)
+            FlightTime=.25f+FVector::Dist2D(SightEnd,H.Feet)/Speed;
+        // The recurve covers a fan. A drawn longbow rewards lining up
+        // bodies. Windlass bolts trade that extra reach for guard pressure.
+        const int32 Count=Spread(Weapon,Heavy);
+        const float Power=S.Damage*A.Power*(!Heavy?1.08f:Count?.345f:Cross?1.11f:1.02f);
         for(int32 I=-Count;I<=Count;++I)
         {
-            const float Spread=Weapon=="longbow"?8.f:12.f;
-            const FVector Aim=A.Heading.RotateAngleAxis(Spread*I,FVector::UpVector);
+            const FVector Aim=Bearing(A.Heading,I);
             Launch(0,Weapon,NAME_None,H.Feet+FVector(0,0,109),Aim,Speed,Power);
+            if(Heavy&&Count==0)G.Shots.Last().Kind=Cross?"breach":"piercing";
+            if(Heavy)V.Pulses.Last().ShotKind=Count?FName("volley"):G.Shots.Last().Kind;
         }
         H.Reload=Cross;
-        H.Chain=Heavy||Finisher?0:H.Chain+1;H.Combo=1.85f;
+        H.Chain=Heavy||Finisher?0:H.Chain+1;H.Combo=FDelveSequence::Shot;
         return;
     }
     const bool Pole=Weapon=="staff"||Weapon=="froststaff";
@@ -52,15 +86,28 @@ void FDelve::Contact()
         if(E.Body.HP<=0||!InArc(H.Feet,A.Heading,E.Body.Feet,E.Info.Radius,Reach,Half)||
             !DelveGround::Clear(V.Centre,H.Feet,E.Body.Feet,3))continue;
         const FVector D=E.Body.Feet-H.Feet;
-        Targets.Add(FCandidate{I,E.Info.Id==V.Focus?-1.:
+        // The cursor may already be setting up the next blow. Honour
+        // the body the wrist committed to only while it is still in
+        // reach and visible. The remaining bodies rank by position.
+        Targets.Add(FCandidate{I,E.Info.Id==PoseTarget?-1.:
             D.Size2D()+140.*(1.-FVector::DotProduct(D.GetSafeNormal2D(),A.Heading))});
     }
     Targets.Sort([](const FCandidate& L,const FCandidate& R){return L.Rank<R.Rank;});
     PoseTarget=Targets.IsEmpty()?INDEX_NONE:Foes[Targets[0].Index].Info.Id;
     if(!Targets.Num()){H.Chain=0;return;}
-    const bool MagicHit=Item.Magic>0&&H.Mana>=(Weapon=="emberblade"?8:9);
-    if(MagicHit){H.Mana-=Weapon=="emberblade"?8.f:9.f;H.LastSpell=G.Clock;}
+    auto& Lead=Foes[Targets[0].Index];
+    const int32 Ticks=Heavy&&Weapon=="emberblade"&&Lead.Info.Frozen<=0?Lead.Heat():0;
+    const float Heat=Ticks*FDelveFoe::TickHeat;
+    if(Ticks)
+    {
+        Lead.Body.Effects.Remove("burn");
+        Lead.Burn=0.f;
+    }
+    const float Price=FDelveSequence::EnchantCost(Item);
+    const bool MagicHit=!Ticks&&Price>0&&H.Mana>=Price;
+    if(MagicHit){H.Mana-=Price;H.LastSpell=G.Clock;}
     const int32 Limit=Heavy?8:Point?(Finisher?3:1):Maul?1:Long||Pole?4:2;
+    V.Footwork.Contacts=FMath::Min(Limit,Targets.Num());
     for(int32 J=0;J<FMath::Min(Limit,Targets.Num());++J)
     {
         auto& E=Foes[Targets[J].Index];
@@ -69,17 +116,63 @@ void FDelve::Contact()
         const float Inside=Point?(Distance<115?.89f:Distance>=158?1.18f:1.f):1.f;
         const float Power=S.Damage*A.Power*Inside*Edge;
         const float Stagger=(Maul?35:Long?30:Point?19:16)*(Heavy?2.66f:Finisher?2.14f:1.f);
-        const FName Type=MagicHit?Item.Element:Item.Type;
-        Hit(E,Type,Power+(MagicHit?Item.Magic*Tune.Power*.01f:0.f),S.Pierce,Stagger,
-            (E.Body.Feet-H.Feet).GetSafeNormal2D(),Counter||Finisher,Heavy?EHit::Heavy:EHit::Ordinary);
+        const bool Lit=Ticks&&J==0;
+        const FName Type=Lit||MagicHit?Item.Element:Item.Type;
+        const float Added=Lit?Heat:MagicHit?Item.Magic*Tune.Power*.01f:0.f;
+        const int32 Start=V.Pulses.Num();
+        const bool Caught=Hit(E,Type,Power+Added,S.Pierce,Stagger,(E.Body.Feet-H.Feet).GetSafeNormal2D(),
+            Counter||Finisher||Lit,Lit?EHit::Flare:Heavy?EHit::Heavy:EHit::Ordinary);
+        if(V.Pulses.IsValidIndex(Start))V.Pulses[Start].SecondaryMelee=J>0;
+        // The contact already carries its own direction and clock. A
+        // broken stance, ice or a fall owns the full body without this beat.
+        if(!Caught&&E.Body.HP>0&&E.Info.Frozen<=0&&E.Body.Action.Kind!="stagger"&&V.Pulses.IsValidIndex(Start))
+            V.Pulses[Start].MeleeLoad=Edge*(Heavy?1.f:Counter||Finisher?.74f:.5f);
+        // A secondary shield cannot reverse an already landed cut.
+        if(J==0)
+        {
+            V.Footwork.Deflected=Caught;
+            // Record the specific contact before a stagger, kill or flare
+            // adds more events for the same target at the same time.
+            if(V.Pulses.IsValidIndex(Start))V.Footwork.LeadPulse=V.Pulses[Start].Serial;
+        }
     }
-    H.Chain=Heavy||Finisher?0:H.Chain+1;H.Combo=1.21f;
+    if(Ticks)
+    {
+        // Pay once at ignition. A heavy on the marked body spends its
+        // remaining burn instead of igniting the pack a second time.
+        // Count each sword victim once, even if the leading hit kills.
+        constexpr float Radius=FDelveFoe::FlareReach;
+        const FVector From=Lead.Body.Feet;
+        const FVector Core=From+FVector(0,0,Lead.Info.Height*.53f);
+        Pulse("flare","fire",0,Lead.Info.Id,Core,Heat,A.Heading,Radius);
+        TArray<FCandidate,TInlineAllocator<8>> Nearby;
+        for(int32 I=0;I<Foes.Num();++I)
+        {
+            const auto& F=Foes[I].Body;
+            if(F.HP<=0||Targets.ContainsByPredicate([I](const auto& T){return T.Index==I;}))continue;
+            const double Gap=FVector::DistSquared2D(From,F.Feet);
+            if(Gap<=FMath::Square(Radius)&&DelveGround::Clear(V.Centre,From,F.Feet,6))
+                Nearby.Add(FCandidate{I,Gap});
+        }
+        Nearby.Sort([](const FCandidate& L,const FCandidate& R)
+            {return L.Rank==R.Rank?L.Index<R.Index:L.Rank<R.Rank;});
+        for(int32 I=0;I<FMath::Min(2,Nearby.Num());++I)
+        {
+            auto& E=Foes[Nearby[I].Index];
+            const FVector Path=E.Body.Feet+FVector(0,0,E.Info.Height*.53f)-Core;
+            Pulse("cinder","fire",0,E.Info.Id,Core,Heat,Path.GetSafeNormal(),float(Path.Size()));
+            const float Strength=FDelveFoe::Cinder(float(Path.Size2D()));
+            Hit(E,"fire",Heat*Strength,1.f,12.f,Path.GetSafeNormal2D(),false,EHit::Flare);
+        }
+    }
+    H.Chain=Heavy||Finisher?0:H.Chain+1;H.Combo=FDelveSequence::Melee;
     if(Finisher)
     {
         H.Stamina=FMath::Min(S.Stamina,H.Stamina+9.f);
         H.Mana=FMath::Min(S.Mana,H.Mana+5.f);
     }
-    Impact(Counter?.061f:Heavy?.052f:Finisher?.044f:.016f,Heavy?9.f:Finisher?7.f:2.7f);
+    // One tangible stop on the leading edge, never one pause per victim.
+    Impact(Counter?.081f:Heavy?.072f:Finisher?.056f:.032f,Heavy?9.f:Finisher?7.f:2.7f);
 }
 
 void FDelve::Magic(FName Spell)
@@ -129,39 +222,95 @@ void FDelve::Launch(int32 Owner,FName Weapon,FName Spell,const FVector& At,FVect
     Pulse("shot",Spell.IsNone()?Weapon:Spell,Owner,Owner?0:V.Focus,At,Power,Heading);
 }
 
+bool FDelve::Incoming(FVector Centre,FVector From,FVector Heading,float Reach,float Radius,FVector Feet)
+{
+    if(Reach<=0||Heading.IsNearlyZero())return false;
+    const FVector To=From+Heading.GetSafeNormal2D()*Reach;
+    const float Enter=DelveGround::BodyTime(From,To,Feet,HeroSize+Radius);
+    return Enter<=1.f&&Enter<DelveGround::WallTime(Centre,From,To,Radius);
+}
+
 void FDelve::Arrows(float Dt)
 {
-    const auto& H=G.Fighters[0];
     for(int32 I=G.Shots.Num()-1;I>=0;--I)
     {
         auto& S=G.Shots[I];
         S.Age+=Dt;
-        const FVector Next=S.Position+S.Velocity*Dt;
-        const FVector Heading=S.Velocity.GetSafeNormal2D();
-        const float Reach=S.Owner?1630.f:S.Spell.IsNone()?H.Stats.Reach:1350.f;
-        float First=DelveGround::WallTime(V.Centre,S.Position,Next,S.Radius);
-        int32 Victim=INDEX_NONE;
-        if(!S.Owner)
+        if(!InFlight(S,S.Position+S.Velocity*Dt))G.Shots.RemoveAt(I);
+    }
+}
+
+float FDelve::FirstImpact(const FYardShot& S,const FVector& Next,int32& Victim) const
+{
+    float First=DelveGround::WallTime(V.Centre,S.Position,Next,S.Radius);
+    Victim=INDEX_NONE;
+    if(!S.Owner)
+    {
+        for(const auto& E:Foes)if(E.Body.HP>0)
         {
-            for(const auto& E:Foes)if(E.Body.HP>0)
-            {
-                const float T=DelveGround::BodyTime(S.Position,Next,E.Body.Feet,E.Info.Radius+S.Radius);
-                if(T<First){First=T;Victim=E.Info.Id;}
-            }
+            if(S.Passed.Contains(E.Info.Id))continue;
+            const float T=DelveGround::BodyTime(S.Position,Next,E.Body.Feet,E.Info.Radius+S.Radius);
+            if(T<First){First=T;Victim=E.Info.Id;}
         }
-        else
+    }
+    else
+    {
+        const float T=DelveGround::BodyTime(S.Position,Next,G.Fighters[0].Feet,HeroSize+S.Radius);
+        if(T<First){First=T;Victim=0;}
+    }
+    return First;
+}
+
+void FDelve::Sight()
+{
+    V.Sights.Reset();
+    const auto& H=G.Fighters[0];
+    if(!Drawing||V.Phase!=EDelvePhase::Fight||H.Action.Kind!="heavy"||H.Action.Fired)return;
+    // Predict on the current positions. Running the real sweep without
+    // resolving damage avoids rolling crits or reserving targets at draw time.
+    const int32 Count=Spread(H.Weapon(),true);
+    for(int32 I=-Count;I<=Count;++I)
+    {
+        auto& Path=V.Sights.AddDefaulted_GetRef();
+        const auto Heading=Bearing(H.Action.Heading,I);
+        const auto End=H.Feet+Heading*H.Stats.Reach;
+        FYardShot Shot;
+        Shot.Owner=0;Shot.Position=H.Feet;Shot.Radius=HeroArrowSize;
+        for(;;)
         {
-            const float T=DelveGround::BodyTime(S.Position,Next,H.Feet,HeroSize+S.Radius);
-            if(T<First){First=T;Victim=0;}
+            int32 Victim;
+            const float T=FirstImpact(Shot,End,Victim);
+            Path.Tip=FMath::Lerp(Shot.Position,End,double(FMath::Min(1.f,T)));
+            if(Victim<=0)break;
+            Path.Hits.Add(Path.Tip);
+            Path.Shield=Braced(Foes[Victim-1].Body,Heading);
+            if(H.Weapon()!="longbow"||Path.Shield||Path.Hits.Num()>=ThroughLimit)break;
+            Shot.Passed.Add(Victim);
+            Shot.Position=Path.Tip;
         }
+    }
+}
+
+bool FDelve::InFlight(FYardShot& S,const FVector& Next)
+{
+    const auto& H=G.Fighters[0];
+    const FVector Heading=S.Velocity.GetSafeNormal2D();
+    const float Reach=S.Owner?ArcherRange:S.Spell.IsNone()?H.Stats.Reach:1350.f;
+    const bool Through=S.Kind=="piercing",Breach=S.Kind=="breach";
+    // Sweep the remainder of this same step after each penetration.
+    // Re-test stone and closest body every time, including overlapping foes.
+    for(;;)
+    {
+        int32 Victim;
+        const float First=FirstImpact(S,Next,Victim);
         const auto Previous=S.Position;
         S.Position=FMath::Lerp(Previous,Next,double(FMath::Min(1.f,First)));
         S.Distance+=FVector::Dist2D(Previous,S.Position);
-        if(S.Distance<Reach&&First>1)continue;
+        if(S.Distance<Reach&&First>1)return true;
         if(S.Distance<=Reach&&Victim==0)
         {
             // An arrow already in flight survives the archer, until room clear.
-            if(Foes.IsValidIndex(S.Owner-1)&&H.HP>0)Hurt(Foes[S.Owner-1],"pierce",S.Power,false,false,Heading);
+            if(Foes.IsValidIndex(S.Owner-1)&&H.HP>0)Hurt(Foes[S.Owner-1],"pierce",S.Power,false,false,Heading,"arrow");
         }
         else if(S.Distance<=Reach&&Victim>0)
         {
@@ -169,8 +318,11 @@ void FDelve::Arrows(float Dt)
             const bool Physical=S.Spell.IsNone();
             const FName Type=Physical?FName("pierce"):G.Spells.FindChecked(S.Spell).Type;
             const bool Long=Physical&&S.Distance>510&&H.Has("needle");
-            Hit(E,Type,S.Power*(Long?1.34f:1.f),Physical?H.Stats.Pierce:1.f,
-                Physical?(S.Weapon=="crossbow"?42:18):28,Heading,Long,
+            const bool Shield=Braced(E.Body,Heading);
+            const float Pierce=Breach?FMath::Max(H.Stats.Pierce,.71f):Physical?H.Stats.Pierce:1.f;
+            const float Force=Breach?(Shield?108.f:71.f):Through?29.f:
+                Physical?(S.Weapon=="crossbow"?42.f:18.f):28.f;
+            Hit(E,Type,S.Power*(Long?1.34f:1.f),Pierce,Force,Heading,Long,
                 S.Spell=="frost"?EHit::Shard:EHit::Ordinary);
             if(S.Spell=="spark"||S.Spell=="frost")
             {
@@ -194,9 +346,15 @@ void FDelve::Arrows(float Dt)
                 // can feed the channel, even if a later jump lands there.
                 if(Arc)Conduct(MoveTemp(Charge),E.Body.Feet,0.f,S.Power*.56f);
             }
-            Impact(.013f,2.5f);
+            Impact(Breach?.039f:Through?.021f:.013f,Breach?6.f:Through?3.8f:2.5f);
+            if(Through&&!Shield&&S.Passed.Num()<ThroughLimit-1&&S.Distance<Reach)
+            {
+                S.Passed.Add(Victim);
+                S.Power*=.72f;
+                continue;
+            }
         }
-        G.Shots.RemoveAt(I);
+        return false;
     }
 }
 
@@ -254,11 +412,11 @@ void FDelve::Thaw(FDelveFoe& E,bool Cracked)
         F.Feet+FVector(0,0,E.Info.Height*.57f),0,F.Facing());
 }
 
-void FDelve::Hit(FDelveFoe& E,FName Type,float Raw,float Pierce,float Force,const FVector& Direction,
+bool FDelve::Hit(FDelveFoe& E,FName Type,float Raw,float Pierce,float Force,const FVector& Direction,
     bool Critical,EHit Source)
 {
     auto& F=E.Body;
-    if(F.HP<=0)return;
+    if(F.HP<=0)return false;
     auto& H=G.Fighters[0];
     const bool Dot=Source==EHit::Burn;
     const bool Held=E.Info.Frozen>0;
@@ -282,6 +440,7 @@ void FDelve::Hit(FDelveFoe& E,FName Type,float Raw,float Pierce,float Force,cons
     F.HP-=Damage;
     const auto Point=F.Feet+FVector(0,0,E.Info.Height*.59f);
     Pulse(Brace&&!Broken?"guard":Critical?"crit":"hit",Type,0,E.Info.Id,Point,Damage,Direction);
+    V.Pulses.Last().BrokeGuard=Brace&&Broken;
     V.Damage+=Damage;V.BestHit=FMath::Max(V.BestHit,Damage);
     if(!Dot)
     {
@@ -289,9 +448,9 @@ void FDelve::Hit(FDelveFoe& E,FName Type,float Raw,float Pierce,float Force,cons
         F.LastHurt=G.Clock;
         if(!Held||Smash)
             F.Impulse+=Direction*FMath::Min(410.f,Force*(E.Info.Boss?1.7f:Brace?2.5f:5.7f));
-        if(Type=="fire")
+        if(Type=="fire"&&Source!=EHit::Flare)
         {
-            if(F.Effects.FindRef("burn")<=0)E.Burn=.68f;
+            if(F.Effects.FindRef("burn")<=0)E.Burn=FDelveFoe::FirstTick;
             F.Effects.Add("burn",4.01f);
         }
         if(Type=="frost")F.Effects.Add("frost",3.f);
@@ -324,8 +483,12 @@ void FDelve::Hit(FDelveFoe& E,FName Type,float Raw,float Pierce,float Force,cons
     else if(Broken&&!Dot)
     {
         F.Poise=0;E.Flinch=E.Info.Boss?2.15f:1.14f;
-        Action(F,"stagger",E.Info.Boss?.48f:.56f,0,F.Facing());
-        E.Info.Threat=NAME_None;E.Recovery=.74f;
+        // The axe opens a raised shield long enough to answer with a
+        // deliberate light cut. A back hit or ordinary stagger cannot.
+        const bool Split=Brace&&Source==EHit::Heavy&&H.Weapon()=="axe"&&!E.Info.Boss;
+        Action(F,"stagger",E.Info.Boss?.48f:Split?.93f:.56f,0,F.Facing());
+        E.Info.Threat=NAME_None;E.Recovery=Split?1.10f:.74f;
         Pulse(Brace?"break":"stagger",Type,0,E.Info.Id,Point,0,Direction);
     }
+    return Brace&&!Broken;
 }

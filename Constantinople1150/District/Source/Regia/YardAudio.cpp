@@ -123,10 +123,33 @@ struct FCue
     int32 Priority;
 };
 
+// The vault tags only a committed melee gesture. Reuse the regular
+// recording and interruptible wind voices without changing duel cues.
+static bool VaultBeat(FName Key)
+{
+    return !Key.IsNone()&&(Key=="vault_open"||Key=="vault_reverse"||
+        Key=="vault_finish"||Key=="vault_heavy"||Key=="vault_guard"||Key=="vault_haft");
+}
+
+constexpr float VaultOverlap=.072f;
+constexpr float RollTail=.121f;
+
+static float VaultRelease(const FYardEvent& E)
+{
+    const float Set=E.Weapon=="spear"?.24f:E.Action=="heavy"?.436f:
+        E.Resource=="vault_finish"?.407f:.373f;
+    return FMath::Clamp(Recovery(E)*Set,.079f,.273f);
+}
+
 static FCue Cue(const FYardEvent& E)
 {
     const auto K=E.Kind;
     const float Contact=E.Contact>0.f?E.Contact:E.Duration;
+    if(K=="wind"&&VaultBeat(E.Resource))
+        return {FMath::Clamp(Contact,.04f,.86f)+VaultOverlap,E.Action=="heavy"?.119f:.091f,3};
+    if(K=="dodge"&&E.Resource=="vault_roll")
+        return {FMath::Clamp(Contact,.04f,.92f)+RollTail,.151f,3};
+    if(K=="swing"&&VaultBeat(E.Resource))return {VaultRelease(E)+.125f,.113f,3};
     if(K=="wind"||K=="charge"||K=="reload")
     {
         const float Span=K=="charge"&&E.Action=="draw"?(E.Weapon=="longbow"?1.13f:.76f):
@@ -179,6 +202,7 @@ class FTake
     uint32 State;
     float Pan,Side,Far;
     bool Heavy;
+    int32 Skip=0;
     TArray<float> Left,Right;
 
     float Noise()
@@ -400,7 +424,7 @@ class FTake
     void Sole(float At,float P,float Amount)
     {
         const float Pitch=Vary(.095f);
-        const bool Stone=E.Material=="stone";
+        const bool Stone=E.Material=="stone"||E.Resource=="vault_roll";
         Ring(At,115*Pitch,.134f*Amount,.027f,P,.0028f);
         Ring(At+.009f,263*Pitch,-.061f*Amount,.019f,P,.0023f);
         Rub(At,.078f,108,Stone?1480:1000,.47f*Amount,P,.05f);
@@ -510,6 +534,111 @@ class FTake
         return Stock.Shape==EFamily::Bow&&!(ActorVoice==EVoice::Archer&&E.Action=="bash");
     }
 
+    // A glove or nut scrapes the string. Recirculate that same short
+    // disturbance, darkening and damping it each time it returns.
+    void BowCord(float At,float Hz,float Gain)
+    {
+        float Line[320]={};
+        const int32 Period=FMath::Clamp(Frame(1.f/Hz),48,319);
+        const int32 First=Frame(At),N=FMath::Min(Frame(.134f),Left.Num()-First);
+        const float L=RightGain(-Pan),R=RightGain(Pan);
+        float Grain=0.f,Body=0.f,Return=0.f;
+        int32 Cursor=0;
+        for(int32 I=0;I<N;++I)
+        {
+            const float Drive=I<Period?Noise():0.f;
+            Grain+=.53f*(Drive-Grain);
+            Body+=.065f*(Grain-Body);
+            Return+=.75f*(Line[Cursor]-Return);
+            const float A=Grain-Body+.805f*Return;
+            Line[Cursor]=A;
+            if(++Cursor==Period)Cursor=0;
+            const float Y=Gain*A*Ease(I*.047f)*Ease((N-I)*.0024f);
+            Left[First+I]+=L*Y;
+            Right[First+I]+=R*Y;
+        }
+    }
+
+    // Short, uneven modes from a bending limb or the stock against a
+    // palm. Each dies in a few cycles, before the feather noise settles.
+    void BowWood(float At,float P,float Hz,float Gain)
+    {
+        const float H=Hz*Vary(.051f);
+        Ring(At,H,.153f*Gain,.0192f,P,.0023f);
+        Ring(At+.0008f,H*1.762f,-.114f*Gain,.0119f,P+.073f);
+        Ring(At+.0003f,H*3.134f,.079f*Gain,.0071f,P-.041f);
+        Rub(At,.029f,142,1860,.27f*Gain,P,.08f);
+        Rub(At,.071f,59,621,.53f*Gain,P,.12f);
+    }
+
+    void LooseArrow()
+    {
+        const bool Cross=E.Weapon=="crossbow",Long=E.Weapon=="longbow";
+        const bool Fan=E.Resource=="volley",Through=E.Resource=="piercing";
+        const float H=Cross?248.f:Long?147.f:196.f;
+        const float Travel=(Cross?.0093f:Long?.0183f:.0137f)*Vary(.11f);
+        // Cord slipping off the glove, then string and limbs taking the
+        // load back. The stock release starts on a short metal catch.
+        Rub(.0007f,.008f,1340,7900,Cross?.34f:.173f,Pan,.16f);
+        Rub(.002f,Travel+.011f,531,3550,.215f,Pan-.07f,.26f);
+        if(Cross)Ring(.0017f,1837*Vary(),.103f,.0048f,Pan);
+        else for(int32 I=0;I<3;++I)
+        {
+            const float Slip=.001f+Travel*(I+.31f*Rand())/3.f;
+            Rub(Slip,.0049f,1010,5740,.176f,Pan+.05f*Noise(),.08f);
+        }
+        BowCord(Travel*.63f,Stock.Pitch*Vary(.044f),Cross?.23f:.33f);
+        BowWood(Travel,Pan,H,Long?1.17f:1.06f);
+        BowWood(Travel+(Cross?.013f:.009f)*Vary(),Pan+.071f,H*1.31f,.58f);
+        Rub(Travel-.002f,.009f,1450,6580,.199f,Pan,.069f);
+        // The grip and the waist of the stave answer at different rates.
+        // A broad, damped pulse gives the hand some weight without a note.
+        Ring(Travel+.003f,(Long?104.f:Cross?133.f:118.f)*Vary(),.098f,.021f,Pan,.005f);
+        Rub(Travel+.005f,Long?.116f:.088f,43,335,.792f,Pan,.166f);
+        Arc(Travel,.089f,301,126,.293f,Pan,Pan-.056f,.096f);
+        if(Cross)
+        {
+            // Rail scrape, short bolt wake and the lock falling back.
+            Rub(.005f,.048f,650,4080,.21f,Pan,.18f);
+            Arc(.011f,.091f,3430,817,.17f,Pan,Pan+.12f,.19f);
+            const bool Breach=E.Resource=="breach";
+            const float Lock=(Breach?.059f:.028f)*Vary();
+            BowWood(Lock,Pan-.11f,Breach?217.f:353.f,Breach?.97f:.43f);
+            Rub(Lock,.008f,738,7750,Breach?.44f:.21f,Pan,.05f);
+            Ring(Lock,1343*Vary(),.088f,.0067f,Pan);
+            if(Breach)
+            {
+                Rub(Lock+.047f,.014f,750,5800,.28f,Pan+.084f,.043f);
+                Ring(Lock+.047f,902*Vary(),.105f,.009f,Pan+.084f);
+            }
+            return;
+        }
+        // One string even in a five-arrow fan. Each short wake spreads
+        // out from the same nock, with the outer feathers audible last.
+        if(Fan)
+        {
+            Arc(Travel,.089f,2920,1020,.163f,Pan,Pan,.15f);
+            for(int32 I=0;I<4;++I)
+            {
+                const float Flank=(I%2?1.f:-1.f)*(I<2?.52f:.91f);
+                const float At=(I<2?.032f:.101f)+(I%2)*.024f+.004f*Noise();
+                const float Span=.079f*Vary();
+                Arc(At,Span,(2840-I*219)*Vary(),623,
+                    .165f,Pan+.77f*Flank,Pan+Flank,.19f);
+                Rub(At+.003f,.063f,1230,4760,.092f,Pan+Flank,.126f);
+            }
+            return;
+        }
+        const float Span=Through?.272f:Long?.177f:.141f;
+        Arc(Travel,Span,Long?2150:2910,Long?406:883,.17f,Pan,Pan+.11f,Through?.24f:.13f);
+        Rub(Travel+.004f,Span*.85f,889,4930,.094f,Pan-.105f,.19f);
+        if(Long)
+        {
+            Rub(.016f,Span,78,481,Through?.467f:.265f,Pan,.19f);
+            Arc(.026f,Span,1180,261,Through?.171f:.098f,Pan,Pan-.14f,.29f);
+        }
+    }
+
     void Bow()
     {
         const bool Cross=E.Weapon=="crossbow";
@@ -534,6 +663,7 @@ class FTake
             }
             return;
         }
+        if(E.Actor==0&&Stock.Shape==EFamily::Bow){LooseArrow();return;}
         Click(.002f,Pan,Cross?1.f:.65f);
         if(Cross)
         {
@@ -1183,7 +1313,7 @@ class FTake
         }
     }
 
-    void Wound(float At,float Span,float P,float Gain)
+    void Wound(float At,float Span,float P,float Gain,bool DampShell=false)
     {
         if(TargetVoice==EVoice::Keeper)
         {
@@ -1195,7 +1325,8 @@ class FTake
             Mane(At,.61f*Span,P,.151f,.64f*Gain);
             Roar(At,Span,P,.81f*Gain,true);
         }
-        else if(TargetVoice==EVoice::Sentinel)Shell(At,P,1.54f*Gain,.164f);
+        else if(TargetVoice==EVoice::Sentinel)
+            Shell(At,P,1.54f*Gain,DampShell?(Heavy?.069f:.086f):.164f);
         else if(TargetVoice==EVoice::Ferryman)Drown(At,Span,P,Gain,true);
         else if(TargetVoice==EVoice::Gryphon)Cry(At,Span,P,.78f*Gain,true);
         else if(TargetVoice==EVoice::Archer)
@@ -1285,14 +1416,527 @@ class FTake
         Weight(.618f*T,Pan+.059f,1.81f,1.12f);
     }
 
+    // Load the hilt near the shoulder. Sleeve and forearm move first,
+    // followed by the tip. All landmarks use the accepted draw clock.
+    void VaultDraw()
+    {
+        const bool Point=Stock.Shape==EFamily::Spear,Edge=Stock.Shape==EFamily::Edge;
+        const bool Reverse=E.Resource=="vault_reverse",End=E.Resource=="vault_finish";
+        const bool Pole=Stock.Shape==EFamily::Shaft,Mace=Stock.Shape==EFamily::Mace;
+        const bool Drop=Heavy||End;
+        const float Span=C.Duration-VaultOverlap,Dir=Reverse?-1.f:1.f;
+        const float Reach=Point?.087f:Drop?.49f:.58f;
+        const float From=Pan+Dir*Reach,To=Pan-Dir*Reach*.32f;
+        const float At=Span*(Point?.23f:Drop?.278f:.161f);
+        const float Air=Span-At+FMath::Min(.048f,Span*.19f);
+        const float Crest=(Span*(Point?.854f:Heavy?.856f:Reverse?.942f:.808f)-At)/Air;
+        const float Speed=Stock.Speed*Vary(.088f)*(Heavy?.81f:End?1.1f:Reverse?1.06f:1.f);
+        const float Lift=FMath::Min(.194f,Span*.59f);
+        Leather(.001f,Lift,From,Point||Pole?1.83f:1.46f);
+        if(Edge)Ring(.071f*Span,Stock.Pitch*1.86f*Vary(),.036f,.019f,From,.004f);
+        else Ring(.146f*Span,Stock.Pitch*.66f*Vary(),.067f,.014f,From,.0024f);
+        for(int32 I=0;I<5;++I)
+        {
+            const float T=(.041f+.066f*I+.027f*Noise())*Span;
+            Rub(T,.019f*Vary(.41f),372,1360*Vary(.27f),.22f*Vary(.41f),From,.19f);
+        }
+        if(Drop)
+        {
+            Rub(.012f,Span*.62f,108,835,.317f,From,.34f);
+            Arc(.01f,Span*.41f,268,637,.324f,Pan,From,.63f);
+        }
+
+        // Pressure crosses the body just ahead of the rising edge. A spear
+        // drives forward while the broad head of a mace pulls a low wake.
+        Arc(At*.52f,Air+At*.48f,298*Speed,108*Speed,Point?.78f:1.45f,From,To,Crest);
+        Rub(At*.64f,Air+At*.36f,52,337*Speed,Point?.92f:1.66f,Pan,Crest*.95f);
+        Arc(At,Air,608*Speed,163*Speed,Point?.39f:.68f,From,To,Crest);
+        if(Edge)
+        {
+            Arc(At,Air,1830*Speed,697*Speed,.229f,From,To,Crest);
+            Arc(At,Air,882*Speed,3681*Speed,End?.186f:.149f,From,To,Crest+.046f);
+            Rub(At+Air*.35f,Air*.65f,1189,6360,.109f,To,.43f);
+            if(E.Weapon=="longsword")Arc(At,Air,357,83,1.23f,From,To,Crest*.85f);
+        }
+        else if(Point||Pole)
+        {
+            const float Grip=At+Air*Crest*.38f;
+            Arc(Grip,Span-Grip,Point?3270:1400,592,Point?.23f:.29f,From,To,.43f);
+            Rub(Grip,.76f*Air,374,1867,.283f,To,.339f);
+            if(Pole)Arc(At+Air*.17f,Air*.83f,862,266,.535f,From,To,.58f);
+        }
+        else
+        {
+            Arc(At,Air,388*Speed,106*Speed,Mace?2.03f:1.63f,From,To,Crest*.88f);
+            Arc(At,Air,1250,346,Mace?.192f:.346f,From,To,Crest);
+            if(!Mace)Rub(At+Air*.25f,Air*.73f,512,2490,.19f,To,.51f);
+        }
+        // Carry the low-speed cloth and a little of the wake into the
+        // actual contact tick. The bus releases this sound on interruption.
+        Arc(At+Air*.34f,Air*.66f+.04f,708*Speed,247,.28f,Pan,To,.36f);
+        Leather(At+Air*.32f,Air*.62f,To,.846f);
+        if(End)C.Peak*=1.119f;
+        else if(Reverse)C.Peak*=Point?.94f:.84f;
+    }
+
+    // A diagonal roll across stone. Keep the heel, shoulder, cloth and
+    // receiving sole in the same voice through the change of support.
+    void VaultRoll()
+    {
+        const float T=C.Duration-RollTail;
+        const bool Mail=E.Material=="mail",Plate=E.Material=="plate";
+        const bool Bow=Stock.Shape==EFamily::Bow,Shield=!E.Shield.IsNone();
+        const float Load=(Plate?1.21f:Mail?1.08f:.92f)*FMath::Sqrt(Stock.Weight);
+        const float Pitch=Vary(.085f)/FMath::Sqrt(Load);
+        const float From=-Pan*.76f,Across=.079f-.23f*Pan,To=Pan*.77f;
+        const float Shoulder=.35f*T,Back=.49f*T,Hip=.63f*T,Foot=.75f*T;
+        Leather(.003f,.227f*T,From,1.04f);
+        Rub(.034f*T,.245f*T,99,627,E.Type=="recover"?.31f:.197f,From,.58f);
+        Sole(.153f*T,From,.69f);
+        Rub(.166f*T,T*.139f,323,1910,.225f,From,.49f);
+        Arc(.203f*T,.312f*T,865,216,.341f,From,Across,.369f);
+        Rub(.296f*T,.036f,335,2800,.241f,Across,.197f);
+
+        Ring(Shoulder,81.f*Pitch,.254f,.027f,Across,.004f);
+        Ring(Shoulder+.006f,157.f*Pitch,-.108f,.023f,Across,.004f);
+        Rub(Shoulder,.113f,58,434,1.15f*Load,Across,.079f);
+        Rub(Shoulder,.041f,201,1460,.285f,Across,.132f);
+        Leather(Shoulder-.015f,.34f*T,Across,1.36f);
+        // Coarse folds scrape in succession as the back crosses. A case
+        // or a board knocks softly against the strap on the far hip.
+        Arc(Shoulder+.035f,.241f*T,1374.f,511.f,.148f,Across,To,.43f);
+        Rub(Back-.052f,.16f,62,286,.413f*Load,Pan*.08f,.41f);
+        for(int32 I=0;I<10;++I)
+        {
+            const float U=(I+.82f*Rand())*.1f,At=Shoulder+(Hip-Shoulder)*U;
+            const float P=Across*(1.f-U)+To*U;
+            Rub(At,.027f*Vary(.43f),357,1790*Vary(.237f),.213f*Vary(.38f),P,.158f);
+            if((Mail||Plate)&&I%2==1)
+            {
+                Ring(At,(Mail?2108.f:779.f)*Vary(.21f),.066f,.013f,P,.0011f);
+                Ring(At+.002f,(Mail?3971.f:1521.f)*Vary(.18f),.039f,.011f,P);
+            }
+        }
+        if(Shield||Bow)
+        {
+            Ring(Hip-.022f,(Bow?491.f:244.f)*Vary(),.107f,.014f,To);
+            Ring(Hip-.019f,(Bow?997.f:521.f)*Vary(),-.072f,.009f,To);
+            Rub(Hip-.018f,.039f,175,1330,.427f,To,.19f);
+            if(Bow)Scatter(Hip-.009f,.051f,To,.429f,6,.52f);
+        }
+        Rub(Hip,.087f,71,448,.59f*Load,To,.096f);
+        Sole(Foot,To,1.02f);
+        Ring(.84f*T,161*Pitch,-.091f,.021f,To,.004f);
+        Rub(.817f*T,.103f,63,463,.69f,To,.128f);
+        Leather(.862f*T,.118f,To,1.06f);
+        VaultRoom();
+    }
+
+    // Carry the stopped weapon into the arm. The edge has already struck
+    // before the load reaches the body. Leave room for the target voice.
+    void VaultBrace()
+    {
+        const bool End=E.Resource=="vault_finish",Point=Stock.Shape==EFamily::Spear;
+        const float Lift=VaultRelease(E),Scale=FMath::Sqrt(Stock.Weight);
+        const float Mass=(Heavy?1.29f:End?1.128f:.96f)*(Point?.81f:Scale);
+        const bool Reverse=E.Resource=="vault_reverse";
+        const float At=(Heavy?.014f:.009f)*Scale;
+        const float Sideways=(Point?.065f:.347f)*(Reverse?1.f:-1.f);
+        const float Away=Pan*.67f+Sideways;
+        const float Hz=(Heavy?82.f:103.f)*Vary(.097f)/Scale;
+        Ring(At,Hz,.262f*Mass,.027f*Scale,Pan,.007f);
+        Ring(At+.009f,Hz*1.376f,-.143f*Mass,.021f,Away,.004f);
+        Rub(At,.173f*Scale,47,228,1.296f*Mass,Pan,.229f);
+        Arc(.008f,Lift+.051f,347,113,.668f*Mass,Pan,Away,.229f);
+        if(Reverse&&!Point)
+        {
+            Arc(.005f,Lift,892,266,.53f,Pan,Away,.36f);
+            Rub(.013f,.93f*Lift,153,1480,.273f,Away,.327f);
+        }
+        Leather(.32f*Lift,Lift*.862f,Away,1.13f*Mass);
+    }
+
+    // A single release after the catch. An unopposed swing carries on
+    // further, without a knock, a victim or a false confirmation cue.
+    void VaultReturn(bool Free)
+    {
+        const bool Point=Stock.Shape==EFamily::Spear;
+        const float Dir=E.Resource=="vault_reverse"?-1.f:1.f;
+        const float Start=Free?0.f:Heavy?.023f:.014f;
+        const bool Player=E.Actor==0;
+        const float Span=(Player?VaultRelease(E)+.043f:Heavy?.202f:.151f)*Vary(.119f);
+        const float Pull=(Point?.09f:Free?.52f:Player?.346f:.26f)*Dir;
+        const float From=Pan*.65f,To=From-Pull;
+        Arc(Start,Span,706,172,Free?.721f:.389f,From,To,Free?.19f:.29f);
+        Rub(Start,.86f*Span,57,521,Free?.84f:.536f,To,.27f);
+        Leather(Start+Span*.43f,Span*.72f,To,Free?1.21f:1.08f);
+        if(!Free&&E.Kind=="impact")
+        {
+            const float Lift=Start+Span*.44f;
+            if(Stock.Shape==EFamily::Edge)
+            {
+                Arc(Lift,.103f,2139,1360,.139f,From,To,.278f);
+                Ring(Lift,Stock.Pitch*2.88f*Vary(),.043f,.051f,To,.009f);
+            }
+            else if(Stock.Shape==EFamily::Axe||Stock.Shape==EFamily::Mace)
+            {
+                Rub(Lift,.091f,99,734,.624f,To,.11f);
+                Ring(Lift,193*Vary(.24f),.104f,.023f,To,.0021f);
+            }
+        }
+        if(Free)C.Peak*=.61f;
+    }
+
+    // Cloth takes the load after the initial edge. A short low impulse
+    // and a rougher reflection mark the hand reaching full extension.
+    void VaultLoad(bool Metal)
+    {
+        const bool Finish=E.Resource=="vault_finish";
+        const float Scale=FMath::Sqrt(Stock.Weight)*(Heavy?1.19f:1.f);
+        const float Main=(Heavy?.014f:.007f)*Vary(.16f);
+        const float Mass=(Heavy?1.24f:Finish?1.13f:.92f)*Vary(.064f);
+        const float Hz=Vary(.135f)*(Metal?117.f:91.f)/Scale;
+        Ring(Main,Hz,.217f*Mass,.029f*Scale,Pan,.0051f);
+        Ring(Main+.004f,Hz*1.47f,-.132f*Mass,.016f*Scale,Pan,.0031f);
+        Rub(Main,.146f*Scale,47,371,.872f*Mass,Pan,.156f);
+        Rub(.002f,.038f,239,Metal?3720:1840,.251f*Mass,Pan,.092f);
+        if(E.Kind=="impact")
+        {
+            const float Contact=Main+.009f*Vary(.36f);
+            if(Stock.Shape==EFamily::Edge)
+            {
+                const float Rake=(Heavy?.11f:.061f)*Vary(.213f);
+                const float Tip=Pan+(E.Resource=="vault_reverse"?.235f:-.235f);
+                Arc(.002f,Rake,Metal?3503:2920,803,.213f,Pan,Tip,.16f);
+                Rub(Contact,Rake,643,Metal?6582:3320,.174f,Tip,.23f);
+                if(!Metal)Scatter(Contact,Rake*.86f,Tip,.653f,6,.466f);
+                if(E.Weapon=="longsword")
+                {
+                    Ring(.006f,292*Vary(),.147f,.019f,Pan);
+                    Rub(.017f,.079f,92,757,.451f,Tip,.114f);
+                }
+            }
+            else if(Stock.Shape==EFamily::Axe)
+            {
+                Rub(.004f,.042f,334,1920,.403f,Pan,.11f);
+                Scatter(Contact,.043f,Pan,.637f,7,.49f);
+            }
+            else if(Stock.Shape==EFamily::Spear)
+            {
+                Rub(.002f,.019f,1458,9750,.491f,Pan,.11f);
+                Rub(Contact,.087f,350,1982,.332f,Pan,.159f);
+                Rub(Contact+.067f,.065f,909,5643,.178f,Pan,.19f);
+            }
+            else if(Stock.Shape==EFamily::Mace)
+            {
+                Ring(.006f,76*Vary(),.304f,.028f,Pan,.0031f);
+                Rub(.006f,.077f,92,574,.933f,Pan,.147f);
+            }
+            else
+            {
+                Ring(.003f,449*Vary(),.209f,.02f,Pan);
+                Ring(.005f,1197*Vary(),.147f,.014f,Pan);
+                Scatter(Contact,.042f,Pan,.772f,6,.408f);
+            }
+        }
+        if(E.Critical)
+        {
+            Rub(.007f,.034f,1380,7510,.371f,Pan,.11f);
+            Scatter(.018f,.084f,Pan,.826f,7,1.08f);
+            Ring(.016f,2103*Vary(),.089f,.041f,Pan);
+        }
+        if(!E.Spell.IsNone())
+        {
+            if(E.Spell=="frost")
+            {
+                Crystals(.021f,Pan,.109f,.658f,5);
+                Scatter(.012f,.097f,Pan,.697f,8,1.16f);
+            }
+            else
+            {
+                Scatter(.016f,.146f,Pan,1.024f,15,.83f);
+                Rub(.021f,.193f,219,1410,.378f,Pan,.149f);
+            }
+        }
+    }
+
+    // Four unequal paths between the stone piers. An orthogonal
+    // reflection mixes them on each return, with more loss in the
+    // longer paths and in the top end. The tail stays in this voice.
+    void VaultRoom()
+    {
+        constexpr int32 A=631,B=821,D=997,J=1249;
+        TArray<float> Storage;
+        Storage.SetNumZeroed(A+B+D+J);
+        float* Path=Storage.GetData();
+        const bool Bell=ActorVoice==EVoice::Keeper||TargetVoice==EVoice::Keeper;
+        const float Gain=Bell?.182f:.237f;
+        const bool Iron=Heavy&&E.Actor==0&&E.Kind=="impact"&&(E.Material=="plate"||E.Material=="mail");
+        float WarmL=0.f,WarmR=0.f,LowL=0.f,LowR=0.f;
+        const float RateIn=1.f/Frame((Heavy?.017f:.011f)*Vary(.164f));
+        const float RateOut=1.f/Frame(Heavy?.157f:.119f);
+        float W=0.f,X=0.f,Y=0.f,Z=0.f;
+        int32 I0=0,I1=A,I2=A+B,I3=A+B+D;
+        for(int32 I=0;I<Left.Num();++I)
+        {
+            // Hard treble reaches the listener first. Pressure builds
+            // more slowly as load transfers into the arm and clothing.
+            WarmL+=.268f*(Left[I]-WarmL);WarmR+=.268f*(Right[I]-WarmR);
+            const float Onset=1.f-Ease(I*RateIn);
+            const float Pressure=(Iron?.367f:.29f)*Onset;
+            const float Lift=.927f+.164f*Ease(I*RateOut)+(Iron?.126f*Onset:0.f);
+            Left[I]=Lift*(Left[I]-Pressure*WarmL);
+            Right[I]=Lift*(Right[I]-Pressure*WarmR);
+            // Keep very low movement out of the reflected field.
+            LowL+=.021f*(Left[I]-LowL);LowR+=.021f*(Right[I]-LowR);
+            const float P=Left[I]-LowL,Q=Right[I]-LowR;
+            W+=.546f*(Path[I0]-W);X+=.514f*(Path[I1]-X);
+            Y+=.507f*(Path[I2]-Y);Z+=.493f*(Path[I3]-Z);
+            const float Sum=.5f*(W+X+Y+Z);
+            Path[I0]=P+.855f*(Sum-W);
+            Path[I1]=Q+.819f*(Sum-X);
+            Path[I2]=-.91f*Q+.779f*(Sum-Y);
+            Path[I3]=.87f*P+.734f*(Sum-Z);
+            Left[I]+=Gain*(.26f*W+.83f*X-.57f*Y+.34f*Z);
+            Right[I]+=Gain*(.77f*W-.32f*X+.43f*Y+.64f*Z);
+            if(++I0==A)I0=0;
+            if(++I1==A+B)I1=A;
+            if(++I2==A+B+D)I2=A+B;
+            if(++I3==A+B+D+J)I3=A+B+D;
+        }
+    }
+
+    // Iron boss, boards and the hand behind them stop the weapon in
+    // sequence. Reserve the two bright partials for an actual parry.
+    void VaultGuard()
+    {
+        const bool Metal=E.Shield=="buckler",Kite=E.Shield=="kite";
+        const bool Bare=E.Shield.IsNone(),Clear=E.Kind=="parry";
+        const bool Haft=E.Resource=="vault_haft";
+        const float Base=(Metal?272.f:Kite?122.f:Haft?369.f:Bare?491.f:191.f)*Vary(.057f);
+        const float Pitch=(Metal?963.f:Kite?466.f:Haft?789.f:Bare?1334.f:704.f)*Vary(.068f);
+        const float Away=Pan*.73f+Side*.23f;
+        C.Peak*=Metal?.746f:Kite?.772f:.819f;
+        VaultLoad(true);
+        if(ActorVoice==EVoice::Keeper)
+        {
+            Toll(.004f,Pan,.181f,Clear?.236f:.183f);
+            Links(.021f,.136f,Pan,Away,.617f);
+        }
+        if(ActorVoice==EVoice::Hound)
+        {
+            Tiles(.009f,Pan,.636f);
+            Rub(.004f,.067f,243,2240,.517f,Pan,.071f);
+        }
+        if(ActorVoice==EVoice::Sentinel)Shell(.009f,Away,.47f,.041f);
+        if(ActorVoice==EVoice::Ferryman)Leather(.013f,.089f,Away,1.42f);
+        Rub(.001f,.015f,715,Haft?4300:8370,Metal||Bare?.437f:.298f,Pan,.073f);
+        Ring(.002f,Base,Kite?.312f:.247f,Metal?.032f:.024f,Pan);
+        Ring(.002f,Base*1.71f,-.159f,.016f,Pan);
+        Ring(.002f,Pitch,Metal?.239f:.162f,Metal?.081f:.027f,Pan);
+        Ring(.003f,Pitch*1.036f,-.096f,Metal?.062f:.022f,Away);
+        Ring(.003f,Pitch*2.33f,.128f,.024f,Pan);
+        if(Metal)
+        {
+            // A light cup of iron rings at the rim and chokes in the hand.
+            Ring(.005f,Pitch*1.59f,.15f,.049f,Away);
+            Scatter(.007f,.047f,Pan,.431f,5,1.08f);
+        }
+        else if(Bare)
+        {
+            // The crossing of two edges slides. A wooden haft catches
+            // with a second, lower knock and is drawn straight back.
+            if(Haft)
+            {
+                Ring(.017f,223*Vary(),.28f,.019f,Away);
+                Rub(.015f,.071f,154,1534,.586f,Away,.064f);
+                Scatter(.018f,.044f,Pan,.62f,5,.44f);
+            }
+            else Arc(.002f,.127f,3620,907,.302f,Pan,Away,.259f);
+        }
+        else
+        {
+            Rub(.009f,.051f,180,Kite?1036:1671,.72f,Pan,.065f);
+            Scatter(.01f,.057f,Pan,.731f,6,Kite?.433f:.59f);
+            // Larger boards answer through their straps. The small round
+            // shield returns more of the blow through its metal boss.
+            if(Kite)Leather(.038f,.134f,Away,1.89f);
+            else Ring(.013f,Pitch*1.21f,.141f,.042f,Away);
+        }
+        if(Clear)
+        {
+            Arc(.007f,.113f,1460,3902,.241f,Pan,Away,.37f);
+            Ring(.012f,1803,.116f,.109f,Away);
+            Ring(.015f,2701,.087f,.083f,Pan);
+            Scatter(.012f,.097f,Away,.64f,8);
+        }
+        else if(E.Kind=="break")
+        {
+            Scatter(.014f,.141f,Away,1.12f,15,Metal?.97f:.685f);
+            Rub(.071f,.107f,85,1840,.674f,Away,.063f);
+            Ring(.075f,115*Vary(),.264f,.024f,Away);
+            if(TargetVoice!=EVoice::Person)Wound(.097f,.313f,Away,.78f,true);
+            else Breath(.09f,.273f,Away,E.Target,.47f,true);
+        }
+        else Arc(.012f,.075f,1895,529,Kite||Haft?.141f:.237f,Pan,Away,.18f);
+        Leather(.017f,.087f,Away,1.3f);
+        VaultReturn(false);
+    }
+
+    // Player melee contacts. A single voice carries the first edge,
+    // resistance and short wall returns. Strike still owns the victim.
+    void HandStrike(bool Plate,bool Hard)
+    {
+        const bool Edge=Stock.Shape==EFamily::Edge,Point=Stock.Shape==EFamily::Spear;
+        const bool Chop=Stock.Shape==EFamily::Axe,Blunt=Stock.Shape==EFamily::Mace;
+        const float Load=FMath::Sqrt(Stock.Weight)*(Heavy?1.23f:1.f);
+        const float Stop=(Heavy?.0132f:.0048f)*Vary(.18f);
+        const float Back=Pan+(Chop?-.123f:.102f);
+        const float Body=(Blunt?98.f:Point?194.f:Chop?142.f:170.f)*Vary(.092f)/Load;
+        const bool Hide=E.Material=="leather";
+        C.Peak*=.872f;
+        // Pressure against padding. The heavier weapon stays in contact
+        // longer while the first iron tick remains at the hit marker.
+        Rub(.0012f,.007f,853,Hard?8730:4410,Hard?.442f:.185f,Pan,.095f);
+        Rub(.002f,.024f,255,Blunt?1100:2450,.396f,Pan,.069f);
+        Ring(Stop,Body,.184f,.018f*Load,Pan,.0026f);
+        Ring(Stop+.001f,Body*1.83f,-.117f,.009f*Load,Back);
+        Rub(Stop,.051f*Load,64,731/Load,.797f,Pan,.065f);
+        Rub(Stop+.002f,.095f*Load,36,284,.889f,Back,.12f);
+
+        if(Edge)
+        {
+            // A glancing edge scrapes sideways and lifts off the surface.
+            const float Hz=Stock.Pitch*Vary(.062f);
+            const float Span=(Heavy?.136f:.073f)*Vary(.13f);
+            const float Lift=Pan-(Heavy?.33f:.21f);
+            Arc(.001f,Span,Hard?3230:2050,781,.178f,Pan,Lift,.112f);
+            Rub(.003f,Span,769,Hard?5890:3910,.159f,Back,.24f);
+            for(int32 I=0;I<5;++I)
+            {
+                constexpr float Mode[]={1.22f,1.286f,2.76f,4.91f,7.12f};
+                const float Amp=(Hard?.106f:.052f)*Vary(.23f)/(1.f+.15f*I);
+                Ring(.0025f,Hz*Mode[I],I%2?-Amp:Amp,(Hard?.052f:.019f)/(1.f+.18f*I),Pan);
+            }
+            if(Hard)Arc(.021f,Span,1289,3990,.137f,Pan,Lift,.57f);
+        }
+        else if(Point)
+        {
+            // A pin of iron, the shaft flex and cloth sliding back.
+            Rub(.001f,.017f,1810,7310,.439f,Pan,.092f);
+            Ring(.002f,1633*Vary(),Hard?.123f:.061f,.015f,Pan);
+            Ring(.008f,389*Vary(),-.112f,.023f,Back);
+            const float Pull=(Heavy?.124f:.073f)*Vary(.14f);
+            Arc(Pull,.072f,841,2470,.138f,Back,Pan-.11f,.34f);
+            Leather(Pull,.081f,Back,1.29f);
+        }
+        else if(Chop)
+        {
+            // A wedge bites, arrests and pulls the haft after it.
+            Rub(.002f,.032f,1130,4690,.323f,Pan,.11f);
+            Ring(.003f,768*Vary(),.137f,Hard?.03f:.013f,Pan);
+            const float Halt=Stop+(Heavy?.038f:.017f)*Vary();
+            Ring(Halt,323*Vary(),.134f,.014f,Back);
+            Rub(Halt,.042f,117,2950,.531f,Back,.036f);
+            Scatter(Halt,.051f,Back,.777f,Heavy?7:4,.51f);
+        }
+        else if(Stock.Shape==EFamily::Shaft)
+        {
+            // A wrapped shaft flexes against its lower grip.
+            Ring(.002f,391*Vary(),.198f,.015f,Pan);
+            Ring(.004f,825*Vary(),-.164f,.013f,Pan);
+            Rub(.002f,.039f,459,2230,.411f,Pan,.059f);
+            Leather(Stop+.017f,.094f,Back,1.61f);
+        }
+        else
+        {
+            // The mace first compresses the coat and then seats the head.
+            Ring(.004f,361*Vary(),.163f,.024f,Pan);
+            Ring(.004f,1284*Vary(),-.103f,.017f,Pan);
+            Rub(.002f,.047f,73,1981,.486f,Pan,.05f);
+            Rub(Stop+.016f,.098f*Load,38,475,.894f,Back,.113f);
+            Ring(Stop+.012f,117*Vary(),.127f,.018f,Back);
+            if(Heavy)Ring(.027f,678*Vary(),Hard?.123f:.048f,.022f,Back);
+        }
+
+        if(Hard)
+        {
+            // Stiff plates answer together. Loose links take up the slack.
+            Ring(.003f,(Plate?483:1131)*Vary(.114f),.141f,Plate?.039f:.012f,Pan);
+            Ring(.005f,(Plate?1395:2120)*Vary(.131f),-.112f,.015f,Back);
+        }
+        else
+        {
+            Ring(Stop+.004f,486*Vary(.16f),.103f,.006f,Back);
+            Leather(Stop,Hide?.11f:.089f,Back,Hide?.93f:.64f);
+        }
+        // The teeth of an edge catch rings or seams in quick succession.
+        // On a softer target, hear a duller fracture beneath the cloth.
+        const int32 N=(Hard?(Plate?6:10):4)+(Heavy?2:0);
+        const float Span=(Hard?(Plate?.063f:.139f):Hide?.086f:.048f)*Load;
+        for(int32 I=0;I<N;++I)
+        {
+            const float T=(I+.42f*Rand())/N;
+            const float At=Stop+Span*T*T,P=Back-.243f*T;
+            const float Hz=(Hard?(Plate?1760.f:2670.f):Hide?804.f:593.f)*Vary(.38f);
+            const float Gain=Vary(.29f)*(1.f-.62f*T)*(Hard?.92f:Hide?.77f:.66f);
+            Ring(At,Hz,.094f*Gain,Hard?.021f:.0038f,P,.00024f);
+            Rub(At,.009f*Vary(.33f),Hz*.38f,Hz*2.93f,.25f*Gain,P,.069f);
+        }
+        if(Heavy)Rub(.028f,.125f,81,723,.418f,Pan,.126f);
+
+        if(VaultBeat(E.Resource))return; // VaultRoom also carries the release and victim.
+        const int32 A=Frame(.0263f),B=Frame(.0377f),End=FMath::Min(Frame(.31f),Left.Num());
+        float L=0.f,R=0.f;
+        for(int32 I=A;I<End;++I)
+        {
+            L+=.38f*(Right[I-A]+(I>=B?.46f*Left[I-B]:0.f)-L);
+            R+=.41f*((I>=B?Left[I-B]:0.f)-.41f*Right[I-A]-R);
+            Left[I]+=.191f*L;
+            Right[I]+=.196f*R;
+        }
+    }
+
+    void VaultImpact()
+    {
+        const bool Plate=E.Material=="plate",Metal=Plate||E.Material=="mail";
+        HandStrike(Plate,Metal);
+        C.Peak*=.947f;
+        VaultLoad(Metal);
+        VaultReturn(false);
+        const float Time=(Heavy?.046f:.031f)*Vary(.32f);
+        const float Span=(Heavy?.296f:.203f)*Vary(.17f);
+        if(TargetVoice!=EVoice::Person)Wound(Time,Span,Pan,Heavy?.91f:.68f,true);
+        else Breath(Time,Span,Pan,E.Target,Metal?.29f:.49f,true);
+        // Friction drops to separate contacts as the edge comes
+        // free. The last small movements belong to the victim.
+        const float Slip=(Heavy?.168f:.117f)*Vary(.19f);
+        for(int32 I=0;I<6;++I)
+        {
+            const float T=(I+.83f*Rand())/6.f;
+            const float Place=Pan+.216f*Noise();
+            const float At=.053f+Slip*T;
+            const float Hz=(Metal?1721.f:514.f)*Vary(.43f);
+            const float Dust=(1.f-.68f*T)*Vary(.317f);
+            Rub(At,.027f*Vary(.42f),Hz*.47f,Hz*2.46f,.161f*Dust,Place,.12f);
+            Ring(At,Hz,.046f*Dust,Metal?.031f:.007f,Place,.0015f);
+        }
+        VaultBrace();
+        VaultRoom();
+    }
+
     void Strike()
     {
         const bool Arrow=IsArrow();
         const bool Plate=E.Material=="plate",Hard=Plate||E.Material=="mail";
         const bool Ground=E.Material=="stone"||E.Material=="wood";
         const float Mass=(Heavy||E.Critical)?Stock.Weight*1.28f:Stock.Weight;
-        Weight(.002f,Pan,Mass,Arrow?.7f:1.f);
-        if(Hard)
+        const bool Hand=E.Actor==0&&E.Creature.IsNone()&&E.Spell.IsNone()&&!Ground&&
+            (E.Action=="light"||E.Action=="heavy")&&
+            (E.Weapon=="sword"||E.Weapon=="longsword"||E.Weapon=="axe"||E.Weapon=="spear"||E.Weapon=="mace");
+        if(Hand)HandStrike(Plate,Hard);
+        else Weight(.002f,Pan,Mass,Arrow?.7f:1.f);
+        if(Hard&&!Hand)
         {
             const float Note=Vary(.037f)*(Plate?412.f:792.f);
             constexpr float Ratios[]={1.f,1.39f,2.71f,3.89f,5.46f,8.4f};
@@ -1307,7 +1951,7 @@ class FTake
             Ring(.002f,E.Material=="stone"?1068.f:346.f,.196f,.03f,Pan);
         }
         else if(TargetVoice!=EVoice::Person)
-            Wound(.017f,Heavy||E.Critical?.38f:.241f,Pan,Heavy?.98f:.76f);
+            Wound(.017f,Heavy||E.Critical?.38f:.241f,Pan,Heavy?.98f:.76f,Hand);
         else
         {
             Breath(.026f,E.Critical||Heavy?.34f:.22f,Pan,E.Target,Hard?.33f:.53f,true);
@@ -1322,7 +1966,7 @@ class FTake
             Arc(.006f,.194f,239,170,.087f,Pan,Pan+.05f,.061f,false);
             Rub(.005f,.034f,1260,6100,.278f,Pan);
         }
-        else
+        else if(!Hand)
         {
             Resonance(.003f,Pan,Hard||Ground?.137f:.076f,Hard||Ground?.84f:.28f);
             if(Stock.Shape==EFamily::Edge||Stock.Shape==EFamily::Spear||Stock.Shape==EFamily::Axe)
@@ -1723,6 +2367,14 @@ class FTake
     void Action()
     {
         const auto K=E.Kind;
+        if(K=="dodge"&&E.Resource=="vault_roll"){VaultRoll();return;}
+        if(VaultBeat(E.Resource))
+        {
+            if(K=="wind"){VaultDraw();return;}
+            if(K=="swing"){VaultReturn(true);return;}
+            if(K=="block"||K=="parry"||K=="break"){VaultGuard();VaultRoom();return;}
+            if(K=="impact"){VaultImpact();return;}
+        }
         if(K=="ice")
         {
             // A rapid cold intake, then a cluster of fine cracks. Give
@@ -1969,14 +2621,29 @@ class FTake
             Right[I]=(R-LowR)*Fade;
             Peak=FMath::Max(Peak,FMath::Max(FMath::Abs(Left[I]),FMath::Abs(Right[I])));
         }
+        if(E.Kind=="down"&&E.Resource=="vault_hound_fall")
+        {
+            // The hit already voiced this hound. Ease the overlapping cry
+            // after measuring peak, restoring the original level before
+            // the first tiles strike the floor at 0.399 of the fall.
+            const int32 Hold=Frame(.224f),RiseTime=Frame(.354f);
+            const int32 End=FMath::Min(N,Hold+RiseTime);
+            for(int32 I=0;I<End;++I)
+            {
+                const float Level=.26f+.74f*Ease(float(I-Hold)/RiseTime);
+                Left[I]*=Level;Right[I]*=Level;
+            }
+        }
         const float Gain=1.f/(1.f+Far*((E.Kind=="wind"||E.Kind=="charge")?.076f:.117f));
         const float Force=E.Kind=="impact"?.86f+FMath::Clamp(E.Damage*.005f,0.f,.21f):Heavy?1.096f:1.f;
         const float Output=32766.f*Gain*Force*C.Peak/FMath::Max(.064f,Peak);
-        PCM.SetNumUninitialized(N*2);
-        for(int32 I=0;I<N;++I)
+        PCM.SetNumUninitialized((N-Skip)*2);
+        for(int32 I=Skip;I<N;++I)
         {
-            PCM[2*I]=int16(FMath::RoundToInt(Left[I]*Output));
-            PCM[2*I+1]=int16(FMath::RoundToInt(Right[I]*Output));
+            const int32 Sample=I-Skip;
+            const float Scale=Skip&&Sample<64?Output*Ease(Sample/64.f):Output;
+            PCM[2*Sample]=int16(FMath::RoundToInt(Left[I]*Scale));
+            PCM[2*Sample+1]=int16(FMath::RoundToInt(Right[I]*Scale));
         }
     }
 
@@ -1993,7 +2660,14 @@ public:
         Side=E.Actor?-1.f:1.f;
         Far=Local?0.f:FMath::Clamp(E.Distance*.01f-1.2f,0.f,70.f);
         Heavy=E.Action=="heavy"&&K!="awaken";
-        Left.SetNumZeroed(Frame(C.Duration));
+        // A solved pose can already be partway through a draw or roll.
+        // Keep the physical gesture at its original speed, then skip its
+        // elapsed samples, including time spent waiting on a busy frame.
+        const bool Follow=(K=="wind"&&VaultBeat(E.Resource))||(K=="dodge"&&E.Resource=="vault_roll");
+        if(Follow&&FMath::IsFinite(E.Duration-E.Contact))
+            Skip=Frame(FMath::Clamp(E.Duration-E.Contact,0.f,.29f));
+        Left.SetNumZeroed(Frame(C.Duration)+Skip);
+        C.Duration+=float(Skip)/Rate;
         Right.SetNumZeroed(Left.Num());
     }
     void Perform(TArray<int16>& Samples) {Action();Mix(Samples);}
@@ -2068,19 +2742,22 @@ void FYardAudio::InterruptWind(int32 Actor)
     // The original wind-up can already be playing when a group is
     // staggered. Stop all interrupted voices even if just one impact
     // wins the mix, preserving any arrow that has already been fired.
+    // A stagger can also interrupt a vault roll before the landing foot.
     for(int32 I=Playing.Num()-1;I>=0;--I)
     {
         const auto& S=Playing[I];
-        if(S.Actor!=Actor||S.Kind!="wind")continue;
+        if(S.Actor!=Actor||(S.Kind!="wind"&&S.Kind!="vault_roll"))continue;
         if(auto* A=S.Component.Get())A->FadeOut(.012f,0.f);
         Playing.RemoveAtSwap(I,1,EAllowShrinking::No);
     }
-    for(auto& S:Pending)if(S.Actor==Actor&&S.Kind=="wind")S.Fade=Rate*12/1000;
+    for(auto& S:Pending)
+        if(S.Actor==Actor&&(S.Kind=="wind"||S.Kind=="vault_roll"))S.Fade=Rate*12/1000;
 }
 
 void FYardAudio::Play(UWorld* World,const FYardEvent& Event)
 {
     const auto Kind=Event.Kind;
+    const auto Voice=Kind=="dodge"&&Event.Resource=="vault_roll"?Event.Resource:Kind;
     if(Kind=="pause"){Release();return;}
     if(Kind=="equip"||Kind=="start")ListenAt=-1.f;
     const bool Live=World&&World->GetAudioDeviceRaw();
@@ -2143,7 +2820,7 @@ void FYardAudio::Play(UWorld* World,const FYardEvent& Event)
         {
             const float Gain=1.f/(1.f+.06f*Pending.Num());
             auto& S=Pending.AddDefaulted_GetRef();
-            S.Gain=Gain;S.Kind=Event.Kind;S.Actor=Event.Actor;S.Priority=Shape.Priority;
+            S.Gain=Gain;S.Kind=Voice;S.Actor=Event.Actor;S.Priority=Shape.Priority;
             if(Live)S.PCM=PCM;else S.PCM=MoveTemp(PCM);
             FilmEvents.Appendf(TEXT("%d\t%s\t%d\t%s\t%s\t%d\n"),FilmFrame,*Kind.ToString(),S.Actor,
                 *Event.Weapon.ToString(),*Event.Spell.ToString(),S.PCM.Num()/2);
@@ -2164,7 +2841,7 @@ void FYardAudio::Play(UWorld* World,const FYardEvent& Event)
         A->StopDelayed(Shape.Duration+.078f);
         auto& Sound=Playing.AddDefaulted_GetRef();
         Sound.Component=A;
-        Sound.Kind=Kind;
+        Sound.Kind=Voice;
         Sound.Actor=Event.Actor;
         Sound.Priority=Shape.Priority;
         Sound.Remaining=Shape.Duration+.16f;

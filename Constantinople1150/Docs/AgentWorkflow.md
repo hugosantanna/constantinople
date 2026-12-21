@@ -67,6 +67,23 @@ CheckChapter runs the native evaluation, pause, valley clock, chapter and two co
 
 Package.ps1 emits Windows/RegiaBuild.json only when the same Git revision has a clean District tree and source manifest before and after packaging. A verified stamp matches the inner shipping executable to its recorded SHA-256. It does not certify ignored art, the cook, or the provenance of a copied stamp. The runner's own checkout is recorded separately. Never infer the source revision of a copied build from the branch you happen to be on.
 
+## Retire the First Hill cook after a packaged check
+
+A clean First Hill package with a fresh label records a pending CookReceipt.json beside Windows. Package.ps1 fingerprints its private staging project and binds it to the stamped shipping executable. By default the first successful PackagedTest.ps1 or PackagedRide.ps1 run releases that staging space. For a release that needs several checks, name them at packaging time.
+
+~~~powershell
+$tools = '.\Constantinople1150\District\Tools'
+$base = Join-Path $PWD 'Work\Packages'
+& "$tools\Package.ps1" -FirstHill -CampaignRoot $base -Label Hill01 -CookRoutes CheckDoors,RideHome
+$windows = Join-Path $base 'Hill01\Windows'
+& "$tools\PackagedTest.ps1" -Folder $windows -Route CheckDoors -GroundOnly -Mute -Label Hill01Doors
+& "$tools\PackagedRide.ps1" -Folder $windows -Route RideHome -Label Hill01Ride
+~~~
+
+Only Hill01-Cook is eligible. Windows, the shared shader cache, source project, saves and other releases stay in place. The receipt keeps the revision, shipping and cook digests, file count, logical bytes and successful route result hashes. It covers only the named checks. An unstamped package, a failed check, a changed tree or a link needs review. Leave older unregistered cooks alone until reviewed. Never reuse a failed label.
+
+Run District/Tools/CookReceiptTest.ps1 to check this behavior with tiny temporary files, without Unreal.
+
 ## Inspect the scene without changing it
 
 Run in `Constantinople1150/District` after a world bake. Supply `--world` for another bake. The tool reports its digest, so comparisons can use the same input.
