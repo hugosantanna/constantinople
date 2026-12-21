@@ -153,9 +153,10 @@ def build():
     import justinian_rider
     report['justinian']=justinian_rider.build(world,SOURCE)
     report['fittings']=fittings(world)
-    import first_hill_garden, first_hill_horizon
+    import first_hill_garden, first_hill_horizon, west_coast
     report['garden']=first_hill_garden.build(world)
     report['horizon']=first_hill_horizon.build(world)
+    report['westCoast']=west_coast.build(world)
     world['actors'].extend(sw.chunks)
     world['meshes'].update(sw.mesh_records)
     from house_surfaces import dress
