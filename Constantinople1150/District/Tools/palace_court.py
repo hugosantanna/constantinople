@@ -9,6 +9,7 @@ import stonework as sw
 from palace_mason import pair, floor, frame, shaft, lantern, wall, tiles, garden, rail, flight
 from house import hipped_roof
 from courtcloth import hanging
+from palatine_dress import dress, frieze
 
 COURT=-.34
 
@@ -20,7 +21,7 @@ def postern(p,q):
     b=q.sub(20.492,241.54,0,90)
     r.slab('Verde',0,.35,.009,2.81,1.385,.216,.008)
     b.slab('Collision',0,.35,.004,2.81,1.385,.216)
-    frame(r,0,0,.004,2.526,2.994,thick=.944)
+    frame(r,0,0,.004,2.526,2.994,m='PalatineVein',thick=.944)
     for sign in (-1,1):
         b.box('Collision',sign*1.412,0,-.122,.31,1.,3.29)
         r.box('Porphyry',sign*1.619,.452,.115,.28,.234,3.05,.014)
@@ -74,7 +75,7 @@ def register_desk(p,q):
 def office(p,q):
     # The weight of the desk canopy rests on a painted brick screen and
     # two columns. The open side looks down the messenger lane.
-    wall(p,q,18.36,230.16,8.5,.48,4.849,a=90)
+    wall(p,q,18.36,230.16,8.5,.48,4.849,a=90,m='PalatineBond')
     for s in (-1,1):
         y=230.16+s*3.67
         shaft(p,q,12.37,y,0,4.22,.232,'Cipollino')
@@ -114,9 +115,16 @@ def vestibule():
         for y in (239.89,243.37):
             p.slab('Verde',14.84 if y<240 else 13.08,y,.012,9.32 if y<240 else 13.07,.12,.07)
         office(p,q)
-        wall(p,q,7.03,224.24,26.02,.53,3.73)
+        wall(p,q,7.03,224.24,26.02,.53,3.73,m='PalatineBond')
+        dress(p,7.03,224.505,.47,25.98,.74,key='north office')
+        dress(p,7.03,224.552,.01,25.98,.302,1,1.14,.035,'north foot',.73)
+        frieze(p,7.03,224.505,3.09,25.96)
         for y in (244.24,):
-            wall(p,q,7.13,y,25.91,.47,1.84)
+            wall(p,q,7.13,y,25.91,.47,1.84,m='PalatineBond')
+            t=p.sub(7.13,y,a=180)
+            dress(t,0,.235,.47,25.88,.688,key='office garden')
+            dress(t,0,.282,.01,25.88,.302,1,1.14,.035,'garden foot',.73)
+            frieze(t,0,.235,1.247,25.87,.313)
         for x,y,r,tr,num in [(1.,237.55,1.747,'Fig',1),(4.34,228.014,1.03,'GroveCypressLean',2),
                              (-2.74,226.12,1.36,'Fig',3),(12.25,237.37,1.18,'GroveCypressHigh',4)]:
             garden(p,q,x,y,r,tr,scale=1.05 if tr=='Fig' else .91,num=num)
@@ -144,7 +152,7 @@ def basin(p,q):
     t.drum('GroveRainPool',0,0,.281,3.1,.153,n=24)
     for j in range(16):
         a=t.sub(a=22.5*j)
-        a.box('MarbleCut',0,3.091,.249,1.291,.27,.321,.019,c=.93)
+        a.box('PalatineVein',0,3.091,.249,1.291,.27,.321,.019,c=.93)
         a.box('Giallo',0,3.091,.566,1.33,.32,.084,.014)
         a.box('RedMarble',0,3.231,.329,.841,.023,.15,.012,c=.786)
     q.drum('Collision',-46,222,0,3.59,.63,n=16)
@@ -181,7 +189,18 @@ def square():
         basin(p,q)
         # Both sides of the gate show the full height of the stone reveals.
         for y,d in ((213.06,26.58),(242.65,14.2)):
-            wall(p,q,-7.63,y,d,1.013,5.8,a=90.)
+            wall(p,q,-7.63,y,d,1.013,5.8,a=90.,m='PalatineBond')
+            for yaw in (-90.,90.):
+                face=p.sub(-7.63,y,a=yaw)
+                dress(face,0,.5065,.471,d-.038,1.398,4,key='Tribunal')
+                dress(face,0,.5535,.01,d-.038,.302,1,1.14,.035,'Tribunal foot',.73)
+                frieze(face,0,.5065,5.17,d-.09)
+            # Continue the courses around the two exposed ends beside the curtains.
+            inward=1 if y<231.31 else -1
+            reveal=p.sub(-7.63,y+inward*d*.5,a=0 if inward>0 else 180)
+            dress(reveal,0,0,.471,1.01,1.398,4,key='Tribunal return')
+            dress(reveal,0,.047,.01,1.084,.302,1,1.14,.035,'return foot',.73)
+            frieze(reveal,0,0,5.17,.99)
         # A foot entry on the Hippodrome side uses the old unbuilt lane.
         for start,end in [(197.,219.71),(224.28,249.5)]:
             rail(p,q,-93.64,start,-93.64,end,h=1.11,base=-.86)
