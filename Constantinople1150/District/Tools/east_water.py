@@ -13,7 +13,8 @@ import stonework as sw
 
 ORIGIN = (176.50, 386., -13.60)
 BED = 3.06
-PAD = (-1.71, .10, .0)
+# Keep the gardener outside the district's 52 cm walking margin at the spindle.
+PAD = (-1.74, .10, .0)
 AXLE = (-1.052, .248, 1.408)
 LIFT = .2208
 WHEEL = .136
@@ -198,7 +199,8 @@ def _board(p):
         p.box('Bronze',s*.381,0.,.035,.067,.736,.015,.004,.82)
         for y in (-.29,0.,.29):
             p.drum('UmberBronze',s*.383,y,.046,.016,.009,7,.80)
-    p.box('Iron',.483,0.,.009,.159,.15,.033,.004,.86)
+    # Reach the original plunger after moving the board three centimetres west.
+    p.box('Iron',.498,0.,.009,.189,.15,.033,.004,.86)
 
 
 def _fork(p,q):

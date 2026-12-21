@@ -77,6 +77,15 @@ function New-FirstHillPackageSource {
     foreach($cue in 'ApolloLow','ApolloMid','ApolloHigh','ApolloChord'){
         $sounds[$cue]=$true
     }
+    # east_sounds.py generates exactly these cues for the First Hill walk.
+    foreach($cue in @(
+        'LoopEastRill','LoopEastFall','LoopEastLap','EastDrop','EastDrip',
+        'EastFinch','EastThrush','EastChirp','EastTrill','EastGullA',
+        'EastGullB','EastTow','EastFender','EastRigging','EastSpall',
+        'EastSluice','EastLatch'
+    )){
+        $sounds[$cue]=$true
+    }
     foreach($key in $sounds.Keys){
         $record=$stamps.sounds.$key
         $wav=Join-Path $Source "Art/Sound/$key.wav"
