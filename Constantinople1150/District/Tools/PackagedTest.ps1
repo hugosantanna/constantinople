@@ -88,7 +88,7 @@ try {
     $ticket=$null
     if($flags -like '-PalaceVisit=*'){
         $ticket=[Guid]::NewGuid().ToString('N')
-        $flags+="-PalaceBoot=$ticket"
+        $flags+=@('-FirstHill',"-PalaceBoot=$ticket")
     }
     if($CheckCrowd){$flags+='-CheckCrowd'}
     if($Shoulder){$flags+='-Shoulder'}

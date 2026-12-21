@@ -5,13 +5,14 @@ function Get-DistrictEntryOptions {
         'Racecourse' { '-Hippodrome' }
         'SophiaEntry' { '-HagiaSophia' }
         'GeorgeEntry' { '-StGeorge' }
+        # The first stop checks the named arrival before the walk can move.
+        'GardensEntry'   { '-NoYardSave'; '-PalaceVisit=Gardens' }
+        'TribunalEntry'  { '-NoYardSave'; '-PalaceVisit=Tribunal' }
+        'BoukoleonEntry' { '-NoYardSave'; '-PalaceVisit=Boukoleon' }
+        'DaphneEntry'    { '-NoYardSave'; '-PalaceVisit=Daphne' }
         'GroveLoop' { '-ManganaPier' }
         'GroveDusk' { '-GroveNight' }
         'CryptWalk' { '-ManganaGrove' }
-        'GardensEntry'   { '-FirstHill','-NoYardSave','-PalaceVisit=Gardens' }
-        'TribunalEntry'  { '-FirstHill','-NoYardSave','-PalaceVisit=Tribunal' }
-        'DaphneEntry'    { '-FirstHill','-NoYardSave','-PalaceVisit=Daphne' }
-        'BoukoleonEntry' { '-FirstHill','-NoYardSave','-PalaceVisit=Boukoleon' }
     }
 }
 
