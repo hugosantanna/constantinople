@@ -166,7 +166,11 @@ def seated(index):
     piping and the belt seam. The rear folds rest on the seat. There is no
     standing hem passing through the board and no change in shoe height.
     """
-    o=SEATED_PEOPLE[index]()
+    return fit_bench(SEATED_PEOPLE[index](),index)
+
+
+def fit_bench(o,index):
+    """Drape a dressed figure over a plank at DECK in its own frame."""
     k=o.k
     shift=hip_offset(o)
     mid=o.a.joint('pelvis')[2]
