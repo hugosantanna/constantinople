@@ -42,6 +42,16 @@ def transcode(infile, out, ffmpeg, cache=None):
     return actual
 
 
+def journey_filters(system, rows):
+    """Keep filters in native order and omit categories with no stops."""
+    areas = {row["area"] for row in rows}
+    subset = dict(system, families=[f for f in system["families"] if f["id"] in areas])
+    if "pieces" in system:
+        seen = {row["piece"]["id"] for row in rows if row.get("piece")}
+        subset["pieces"] = [key for key in system["pieces"] if key in seen]
+    return subset
+
+
 def build(args, system, rows, variants):
     safe_name(args.edition)
     require(args.edition.lower() not in {"profiles", "takes", "sourcebook"}, "Reserved edition name")
@@ -136,6 +146,8 @@ def build(args, system, rows, variants):
                 shutil.copyfile(infile, safe_path(destination, file))
                 files.add(file)
             embedded.append(use)
+    if getattr(args, "journey", None):
+        system = journey_filters(system, rows)
     data = {"system": system, "rows": rows, "variants": variants, "size": list(args.size),
             "coverage": coverage, "expected": expected, "fonts": embedded, "art": references,
             "sourcebook": context, "peers": sorted(peers), "generators": sourcebook.OWNERS,

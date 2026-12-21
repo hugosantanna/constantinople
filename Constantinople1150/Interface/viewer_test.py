@@ -9,7 +9,7 @@ import tempfile
 from catalogue import WORK, wire
 
 def main():
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import expect, sync_playwright
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("page", type=Path, nargs="?", default=WORK / "Review" / "index.html")
     parser.add_argument("--screen", default="city-quest-map")
@@ -174,13 +174,13 @@ def main():
         other_map = "FirstHill" if level == "HagiaSophia" else "HagiaSophia"
         page.set_input_files("#import", {"name":"wrong.json", "mimeType":"application/json",
                                            "buffer":json.dumps(dict(doc, level=other_map)).encode()})
-        page.wait_for_function("()=>document.getElementById('notice').textContent.includes('Choose review notes for')")
+        expect(page.locator("#notice")).to_contain_text("Choose review notes for")
         check(not page.locator(".note").count(), "Imported a review from another map")
         if marked:
             bad = dict(doc, notes=[dict(doc["notes"][0], region=dict(box, x=1))])
             page.set_input_files("#import", {"name":"bad.json", "mimeType":"application/json",
                                               "buffer":json.dumps(bad).encode()})
-            page.wait_for_function("()=>document.getElementById('notice').textContent.includes('Choose a Regia review')")
+            expect(page.locator("#notice")).to_contain_text("Choose a Regia review")
             check(not page.locator(".note").count(), "Invalid region accepted")
         page.set_input_files("#import", saved)
         page.wait_for_selector(".note")
@@ -203,7 +203,7 @@ def main():
         page.wait_for_selector("#journeyAction:not([hidden])")
         check(trip["steps"][0]["action"] in page.locator("#journeyAction").inner_text(), "Wrong first step")
         page.click("#journeyAction button")
-        page.wait_for_function("id=>location.hash.includes('/'+id+'/')", arg=trip["steps"][1]["screen"])
+        page.wait_for_url("**/" + trip["steps"][1]["screen"] + "/**")
         page.reload()
         page.wait_for_selector("#viewer[open]")
         check(trip["steps"][1]["action"] in page.locator("#journeyAction").inner_text(), "Journey link lost its step")
@@ -247,7 +247,7 @@ def main():
         check(ident.input_value()=="review-test","Workshop draft disappeared when changing tabs")
         ident.fill("test-other")
         page.set_input_files("#workbench input[type=file]",style_file)
-        page.wait_for_function("()=>document.querySelector('#workbench input[id$=\"-id\"]').value==='review-test'")
+        expect(ident).to_have_value("review-test")
         print("PASS guided navigation, draft retention, style export, reimport and native encoding")
         page.click("[data-page=library]")
         page.wait_for_selector("#library h1")
@@ -276,11 +276,19 @@ def main():
             check(page.locator(".savedlines li").count()==8, "Notice labels missing")
             proof("notices")
         page.click("[data-page=screens]")
-        if data["system"].get("pieces"):
+        rows = data["rows"]
+        areas = {row["area"] for row in rows}
+        tabs = set(page.locator("#areas [data-area]").evaluate_all("els=>els.map(el=>el.dataset.area)"))
+        check(tabs == areas | {"all"}, "Missing or empty categories")
+        equipment = {row["piece"]["id"]: row["piece"] for row in rows if row.get("piece")}
+        check(set(data["system"].get("pieces", [])) == set(equipment), "Wrong equipment filters")
+        if equipment:
             page.click("#areas [data-area=collection]")
-            check(page.locator(".tile").count()==44, "Missing equipment")
+            check(page.locator(".tile").count()==len(equipment), "Missing equipment")
+        if "kite" in equipment:
             page.click("#slots [data-slot=shield]")
-            check(page.locator(".tile").count()==3, "Shield slot is incomplete")
+            shields = sum(piece["slot"] == "shield" for piece in equipment.values())
+            check(page.locator(".tile").count()==shields, "Shield slot is incomplete")
             proof("collection")
             page.click(".tile[data-id=piece-kite]")
             page.click("[data-turn='180']")
@@ -307,9 +315,10 @@ def main():
             page.click("#close")
             page.click("#filters [data-filter=issue]")
             print("PASS slot filtering, four gallery angles, separate reviews, handoffs and links")
-        page.click("#areas [data-area=armoury]")
+        area = "armoury" if sum(r["area"]=="armoury" for r in rows) >= 2 else "all"
+        page.click(f"#areas [data-area={area}]")
         page.click("#mode [data-mode=grid]")
-        manual = [r for r in data["rows"] if r["area"]=="armoury" and not r.get("stop") and not r["shot"]]
+        manual = [r for r in rows if (area=="all" or r["area"]==area) and not r.get("stop") and not r["shot"]]
         if manual:
             page.click("#filters [data-filter=manual]")
             page.wait_for_selector(".tile")

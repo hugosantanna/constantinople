@@ -358,6 +358,9 @@ struct FMenu final : FPaint
             (View.Banked?PAUSE_TX("Your loot is safe in the home chest.","Seu saque está guardado no baú de casa."):
             PAUSE_TX("You will lose everything in your satchel. Your home chest and weapons are safe.",
                      "Você perderá todo o saque da bolsa. Seu baú e suas armas estão a salvo.")):
+            View.HasChest?
+            PAUSE_TX("Your chest, weapon and upgrades are saved. The workshop winch resets when you quit.",
+                     "Seu baú, sua arma e melhorias ficam salvos. O guincho reinicia ao sair."):
             View.Chapter?
             PAUSE_TX("Completed objectives carry over. Any unfinished fight starts again when you return.",
                      "Os objetivos concluídos ficam registrados. Ao voltar, a luta em andamento recomeça."):
@@ -487,7 +490,8 @@ struct FMenu final : FPaint
                 Entry(PAUSE_TX("Equip","Equipar"),TEXT("Enter"),TEXT("A"));
                 Entry(PAUSE_TX("Forge / improve","Forjar / melhorar"),TEXT("F"),TEXT("Y"));
                 Entry(PAUSE_TX("Close chest","Fechar baú"),TEXT("Esc"),TEXT("B"));
-                Entry(PAUSE_TX("Bell Vault / Daphne","Cripta / Dafne"),TEXT("Y / J"),PAUSE_TX("RB / RB + Up","RB / RB + Cima"));
+                Entry(PAUSE_TX("Bell Vault shortcut","Atalho à cripta"),TEXT("Y"),PAUSE_TX("View then RB","View e RB"));
+                Entry(PAUSE_TX("Daphne shortcut","Atalho para Dafne"),TEXT("J"),PAUSE_TX("RB + D-pad up","RB + Dir. cima"));
                 Entry(PAUSE_TX("Enter the crypt","Entrar na cripta"),TEXT("E"),TEXT("A"));
                 Entry(PAUSE_TX("Practice yard","Pátio de treino"),TEXT("B"),TEXT("L3"));
             }

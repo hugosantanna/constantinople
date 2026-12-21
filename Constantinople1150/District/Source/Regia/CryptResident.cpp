@@ -213,7 +213,7 @@ void FCryptResident::Guide(AHUD& Hud,UCanvas& Canvas,const AVisitor& V,bool PT,b
     const int32 Metres=FMath::Max(1,Step.Metres);
     const bool ByChest=Home&&RegiaResidentSite::ByChest(V);
     const bool Prompt=Ready||ByChest||!Step.Nearby;
-    P.Plate(X,Y,610,89,Prompt?Gold:Brass,Fade(Ink,.94f),12);
+    P.Plate(X,Y,610,Home&&Run?117:89,Prompt?Gold:Brass,Fade(Ink,.94f),12);
     if(Prompt)
     {
         P.Diamond(X+45,Y+44,22,Brass);
@@ -236,15 +236,17 @@ void FCryptResident::Guide(AHUD& Hud,UCanvas& Canvas,const AVisitor& V,bool PT,b
         Ready?TEXT("E / A"):FString::Printf(TEXT("%d m"),Metres);
     if(Run)P.End(Use,X+583,Y+27,22,Gold,198);
     FString Hint=UnderPalace?Step.Hint:
-        Home?T(TEXT("Y  Bell Vault   ·   J  Daphne"),TEXT("Y  Cripta   ·   J  Dafne")):
+        Home?T(TEXT("Bell Vault   ·   Key Y  /  View then RB"),TEXT("Cripta   ·   Tecla Y  /  View e RB")):
         Ready?T(TEXT("Descend with your equipped weapon"),TEXT("Descer com a arma equipada")):Step.Hint;
     if(Home&&Run)
     {
         const auto& H=Run->Read();
-        P.End(CryptLoot::Label(H.Equipped,PT),X+583,Y+61,19,Light,226);
+        P.End(CryptLoot::Label(H.Equipped,PT),X+583,Y+61,19,Light,196);
+        P.Label(T(TEXT("Daphne   ·   Key J  /  Hold RB + D-pad up"),
+            TEXT("Dafne   ·   Tecla J  /  Segure RB + Direcional cima")),X+88,Y+91,19,Mist,490);
     }
     if(!Run)Hint=T(TEXT("Reopen the game once the profile is available."),TEXT("Reabra o jogo quando o perfil estiver disponível."));
-    P.Label(Hint,X+88,Y+61,19,Mist,Home&&Run?300:486);
+    P.Label(Hint,X+88,Y+61,19,Mist,Home&&Run?333:486);
     if(Message!=EMessage::None)
     {
         const bool Error=Message==EMessage::WriteFailure||!Run;

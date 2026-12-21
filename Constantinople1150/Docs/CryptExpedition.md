@@ -9,7 +9,7 @@ See the [playtest and balance report](CryptExpeditionReview.md) for the tested r
 ## Play a first run
 
 1. Open **CryptExpedition.cmd** beside the development package’s Windows folder. Use **I** upstairs to open the chest. Choose the sword and shield or the two-handed longsword with **↑ / ↓** and **Enter**. Close with **Esc**.
-2. Follow the arrow [through the bakery and orchard to St George](ManganaHome.md#positions-in-the-city). It points to the next turn and shows distance left along the walk. For the shortcut, press **Y** then walk ahead with **W**. At the door press **E**. **F** begins combat.
+2. Follow the arrow [through the bakery and orchard to St George](ManganaHome.md#positions-in-the-city). It points to the next turn and shows distance left along the walk. For the shortcut, press **Y** on the keyboard then walk ahead with **W**. On a controller open the map with **View**, press **RB** and walk ahead with the left stick. At the door press **E**. **F** begins combat.
 3. Face the first Sentinel. Click the enemy to approach and attack. Hold the left mouse button to continue. Catch a blow with **Q**, release guard and counter. A right click commits a heavy strike. Roll clear with **Space**.
 4. When the room is clear, its finds go into your satchel. Press **Tab** to compare the next two fights, health and rewards. Close the map, walk to a lit mark and press **F**. On your first trip try the stairs. Read the deposit and press **F** again to return upstairs.
 5. Press **I** at home. **F** spends the material cost shown on the selected weapon. **Enter** equips it. The first iron pays for either starter weapon’s first upgrade. Take it back down to test the difference.
@@ -40,6 +40,7 @@ Death, quitting during a descent, or abandoning the fight loses all **unbanked**
 | Move selection in the chest | W / S, arrows or wheel | D-pad up / down |
 | Equip · forge | Enter · F | A · Y |
 | Close chest | Esc, I or right click | B |
+| Shortcut to St George | Y | View, then RB on the map |
 | Enter the crypt | E | A |
 | Start, use a door or return after the result | F or Enter | Y |
 | Move · aim | WASD or click ground · mouse | Left stick · right stick |

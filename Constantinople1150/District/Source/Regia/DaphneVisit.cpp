@@ -202,7 +202,8 @@ bool FDaphneVisit::Guide(const FVector& Feet,bool PT,FVector& Target,int32& Metr
     {
         Name=T(TEXT("Daphne workshop"),TEXT("Oficina de Dafne"));
         Hint=!Ready?T(TEXT("Follow the stairs to the leather workshop"),TEXT("Desça até a oficina de couro")):
-            Stage==EStage::Landing?T(TEXT("New descent   ·   J  Home chest"),TEXT("Nova descida   ·   J  Baú de casa")):
+            Stage==EStage::Landing?T(TEXT("New descent   ·   Home  J / RB + D-pad up"),
+                TEXT("Nova descida   ·   Casa  J / RB + Direcional cima")):
             T(TEXT("Start a descent or walk on to explore"),TEXT("Inicie a descida ou siga explorando"));
     }
     return true;
