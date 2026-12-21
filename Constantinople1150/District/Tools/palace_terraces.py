@@ -121,7 +121,8 @@ def east():
         floor(p,q,-43,4,322.5,325,z=-.018,base=-2.314)
         floor(p,q,13,16,322.5,325,z=-.018,base=-2.421)
         rail(p,q,-6,250.3,15.7,250.3,h=1.24,base=-1.5)
-        rail(p,q,15.7,250.3,15.7,324.87,h=1.137,base=-2.78)
+        for y0,y1 in ((250.3,271.88),(277.92,324.87)):
+            rail(p,q,15.7,y0,15.7,y1,h=1.137,base=-2.78)
         rail(p,q,-42.94,324.739,3.9,324.739,h=1.122,base=-2.431)
         rail(p,q,13.08,324.739,15.985,324.739,h=1.122,base=-2.46)
         for i,y in enumerate([257.54,266.95,282.43,294.36,307.74]):
@@ -178,8 +179,11 @@ def lower():
         floor(p,q,-43,-24,349,355,material='PaleFlags',base=-2.846)
         floor(p,q,-43,-24,325,333,material='PaleFlags',base=-2.04)
         floor(p,q,-43,-42,333,349,material='PaleFlags',base=-2.74)
-        rail(p,q,15.72,325.,15.72,371.71,h=1.161,base=-5.32)
-        rail(p,q,-43,371.69,15.95,371.69,h=1.,base=-3.248)
+        for y0,y1 in ((325.,356.9),(363.9,371.71)):
+            rail(p,q,15.72,y0,15.72,y1,h=1.161,base=-5.32)
+        # The grove stair lands between two of the existing piers.
+        rail(p,q,-43,371.69,-14.6,371.69,h=1.,base=-3.248)
+        rail(p,q,-10.4,371.69,15.95,371.69,h=1.,base=-3.248)
         revetment(p,q)
         tiles(p,8.85,12.043,325,339,1.53,1.92,m='Limestone')
         tiles(p,8.85,12.043,345,369.94,1.53,1.91,m='Limestone')
