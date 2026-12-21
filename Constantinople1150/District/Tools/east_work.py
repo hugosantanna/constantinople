@@ -172,12 +172,13 @@ def programme(post,go):
     go('Porphyra','keep the outer door','PalaceGuard',RESIDENTS['threshold'],watch=True)
     go('Porphyra','bring linen from the rail','Attendant',RESIDENTS['linenKeeper'])
 
-    import east_seawall, east_ropeyard, east_hawsers, east_westhill, east_banquet
+    import east_seawall, east_ropeyard, east_hawsers, east_westhill, east_banquet, east_bread
     east_seawall.programme(post,go)
     east_ropeyard.programme(post,go)
     east_hawsers.programme(post,go)
     east_westhill.programme(post,go)
     east_banquet.programme(post,go)
+    east_bread.programme(post,go)
 
 
 def orders():
@@ -187,7 +188,7 @@ def orders():
         rows.append(dict(key=ward,kind=task,model=rig,points=[(x,y,z,0.)],facing=facing,
                          sun=not watch,talk=talk,work=work,practice=drill,torch=False))
 
-    def go(ward,task,rig,line,watch=False,lamp=False):
+    def go(ward,task,rig,line,watch=False,lamp=False,clearance=.298):
         assert len(line)>1
         n=len(rows)
         outward=[(*pt[:3],(3.41+(n%5)*.89 if i==0 else 6.83+(n%7)*.499 if i==len(line)-1 else 0.))
@@ -195,7 +196,7 @@ def orders():
         points=outward+outward[-2:0:-1]
         assert not lamp or rig in ('Clerk','Wayfarer')
         rows.append(dict(key=ward,kind=task,model=rig,points=points,facing=None,sun=not(watch or lamp),
-                         torch=lamp,work=False,talk=False,practice=False))
+                         torch=lamp,work=False,talk=False,practice=False,clearance=clearance))
 
     programme(post,go)
     assert len(rows)==len({r['kind'] for r in rows})
@@ -216,7 +217,8 @@ def add(world,street):
     try:
         for item in orders():
             worker=item.pop('work')
-            street.add(**item,clearance=.298)
+            item.setdefault('clearance',.298)
+            street.add(**item)
             street.records[-1]['rig']=item['model']
             raw=street.visits.visits[-1]
             if worker:

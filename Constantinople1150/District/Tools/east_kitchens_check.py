@@ -20,6 +20,7 @@ def shell(scene,folder):
     keys=('Terraces','Lanes','Bakehouse','Arcade','Greengrocer','House',
           'Press','Store','Crossing','ReceptionStair')
     expected={f'FH_Kitchen{name}{end}':1 for name in keys for end in ('','Body')}
+    expected.update(FH_PalaceRations=1,FH_PalaceRationsBody=1)
     expected['FH_KitchenDraught']=2
     counts=Counter(r[0] for r in scene['actors'] if r[0] in expected)
     assert counts==expected,counts
@@ -52,6 +53,11 @@ def staff(records,raw):
     assert len(rows)==len({r['task'] for r in rows})==30
     assert sum(len(r['points'])>1 for r in rows)==14
     assert sum(r['day'] for r in rows)==25
+    lane=[r for r in records if r['ward']=='Bread lane']
+    assert len(lane)==8 and all(r['day'] for r in lane)
+    assert sum(len(r['points'])>1 for r in lane)==3
+    rows.extend(lane)
+    assert len({r['task'] for r in rows})==len(rows)
     tag,n=struct.unpack_from('<ii',raw)
     assert tag in (115075,115081)
     index={}
@@ -135,6 +141,9 @@ def check(scene,folder,activity,visits):
     n=sum(walk(probe,k,sample(route),.436) for k,route in routes.items())
     n+=sum(walk(probe,k,sample(route),.518) for k,route in people.items())
     n+=sum(walk(probe,k,pts) for k,pts in widths(routes))
+    # Leave a full shoulder of clearance at both sides of the service road.
+    west=next(pts for name,pts in widths(routes) if name=='West')
+    n+=walk(probe,'Rations',west[(west[:,0]>=19.) & (west[:,0]<=54.)],.436)
     print('Palace kitchens',len(routes),'walks,',len(people),'workers,',n,'ground and headroom checks')
 
 

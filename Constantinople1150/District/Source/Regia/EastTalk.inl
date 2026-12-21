@@ -488,4 +488,38 @@ constexpr FEastDuty EastDuties[]={
         {TEXT("I light the far end first and work towards the door."),TEXT("Começo lá no fundo e venho acendendo as luzes até a porta.")},
         {TEXT("It takes longer to put them all out."),TEXT("Apagar todas as luzes dá mais trabalho.")}
     }},
+
+    // Bread lane
+    {4276,26241,18,EastHearth,{TEXT("Basket carrier"),TEXT("Cestos")}, { // bring wrapped rations from the bakehouse
+        {TEXT("Leave me one hand free for the cloth. The loaves are still hot."),TEXT("Deixa uma mão livre pro pano. Os pães ainda estão quentes.")},
+        {TEXT("See the ear of wheat across the road? That’s my stop."),TEXT("Viu a espiga do outro lado da rua? É lá que eu entrego.")}
+    }},
+    {4048,28156,18,EastHearth,{TEXT("Wine carrier"),TEXT("Vinho")}, { // take wine to the stair
+        {TEXT("Who put the supper room at the top of those stairs?"),TEXT("Quem foi que pôs a sala da ceia lá no alto da escada?")},
+        {TEXT("On the way down the jars weigh next to nothing."),TEXT("Na descida, os jarros quase não pesam.")}
+    }},
+    {3251,26690,18,EastHearth,{TEXT("Water carrier"),TEXT("Água")}, { // fetch water from the cart
+        {TEXT("A little water for the dough. A whole jug for the baker."),TEXT("Um pouco de água pra massa. Uma jarra inteira pro padeiro.")},
+        {TEXT("Take a turn by the oven and you’ll see why."),TEXT("Fica um pouco perto do forno que você vai entender.")}
+    }},
+    {4359,28269,18,EastHearth,{TEXT("Bread counter"),TEXT("Balcão de pães")}, { // divide bread by the stair
+        {TEXT("Three for the stair. Two for the guard who missed the bell."),TEXT("Três pra levar lá em cima. Dois pro guarda que perdeu o toque.")},
+        {TEXT("I put the split ones aside for the broth."),TEXT("Separo os rachados pra pôr no caldo.")}
+    }},
+    {4461,28004,18,EastHearth,{TEXT("Supper list"),TEXT("Conta da ceia")}, { // weigh a portion for the table
+        {TEXT("Mine has a good crust. Feel how light it is."),TEXT("O meu tem uma casca boa. Sente como é leve.")},
+        {TEXT("My sister wants the end piece. She always does."),TEXT("Minha irmã quer a ponta. Como sempre.")}
+    }},
+    {2799,26829,18,EastHearth,{TEXT("Firewood"),TEXT("Lenha")}, { // inspect the fuel stack
+        {TEXT("The dry wood’s on top. Listen to the sound it makes."),TEXT("A lenha seca fica em cima. Ouve o som que ela faz.")},
+        {TEXT("I’d trade half that cart for a dry roof in winter."),TEXT("No inverno eu trocava meia carroça por um teto sem goteira.")}
+    }},
+    {3039,27884,18,EastHearth,{TEXT("Supper guest"),TEXT("Convidado")}, { // save a place at supper
+        {TEXT("I’m saving the window seat. You can hear the whole street."),TEXT("Guardei o lugar da janela. Dá pra ouvir a rua inteira.")},
+        {TEXT("That’s how I know when the bread is ready."),TEXT("É assim que eu sei quando o pão fica pronto.")}
+    }},
+    {3174,27888,18,EastHearth,{TEXT("On the steps"),TEXT("Na escada")}, { // ask after the evening loaf
+        {TEXT("He says he saved me a seat. Last time it was a sack."),TEXT("Ele disse que guardou um lugar pra mim. Da outra vez era um saco.")},
+        {TEXT("If he comes up with the bread, I’ll forgive him."),TEXT("Se ele subir com o pão, eu perdoo.")}
+    }},
 };

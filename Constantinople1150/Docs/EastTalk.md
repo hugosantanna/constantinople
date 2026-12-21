@@ -6,6 +6,7 @@ A good direction is something the speaker would have a reason to know. The net m
 
 * At the imperial landing, stop by the bench under the awning. The two passengers are waiting for different people. Ask one and then the other.
 * At the water garden find the gardener on the circuit between the beds. Find the turning wheel on the dry bank and try the gate. The water stops at night.
+* On the kitchen street, look for a stalk of wheat carved on a board opposite the ovens. A carrier takes wrapped bread across the street. Walk the other way with the wine and speak to both supper guests at the steps. Ask each twice. Find the window seat upstairs, then return after dark when the counter is unattended.
 * Walk the service side of the Nineteen Couches. The cook points out the distinction between the hatch and the door. Ask the steward about the rings overhead.
 * At the vineyard, take the path of the gardener who heads downhill from the stalls. At dusk, return by the sail loft or the guard stair and listen to the lamp tenders.
 
