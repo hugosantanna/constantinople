@@ -557,25 +557,30 @@ def lighting(a):
 def bakery():
     from finishes import clone
     from wearing import paving_finish
+    import mese_bakery
     paving_finish()
     bread_stock()
     clone('WhiteDust','Spatter',[1.99,1.955,1.841],rough=.974)
     finish('CharcoalRed',0x94351b,.87,glow=[.472,.038,.0031])
+    mese_bakery.materials()
     provisions()
     p,q=yardframe('Bakehouse')
     a=p.sub(*LOT);b=q.sub(*LOT)
     bake_shell(a,b)
-    bread_oven(a,b)
+    # This bakery's own oven; bread_oven stays as it was for Vines Lane.
+    mese_bakery.oven(a,b)
     lighting(a)
     p.mesh.save()
     a=a.sub(mesh=Piece('BakeryTables',df=False))
     sell_bread(a,b)
     dough_board(a,b)
     workday(a,b)
+    mese_bakery.gear(a,b)
     a.mesh.save(limit=56.)
     q.mesh.save()
     bread_views()
     walking_bread()
+    mese_bakery.views()
 
 
 def workday(a,b):
