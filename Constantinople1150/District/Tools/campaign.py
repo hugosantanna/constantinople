@@ -161,6 +161,8 @@ def build():
     world['meshes'].update(sw.mesh_records)
     from house_surfaces import dress
     report['houseFinishes']=dress(world)
+    from first_hill_fronts import build as street_fronts
+    report['streetFronts']=street_fronts(world)
     from historic_masonry import register as masonry
     overrides=world['surfaceOverrides']=masonry(world)
     report['wallFinishes']=dict(models=len(overrides),slots=sum(map(len,overrides.values())))
@@ -181,6 +183,8 @@ def build():
     assert hashlib.sha256(path.read_bytes()).hexdigest()==stamp
     from campaign_guide import build as guide
     guide(world)
+    from street_review import views as street_views
+    street_views()
     sw.emit(DEST/'world.json',world)
     sw.emit(DEST.parent/'Cut.json',report)
     print(json.dumps(report,ensure_ascii=False,indent=1))
