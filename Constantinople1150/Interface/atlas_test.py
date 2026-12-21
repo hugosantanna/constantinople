@@ -326,10 +326,12 @@ class DaphneTests(AtlasFixture):
         events = ("palace stair", "walked down to workshop", "winch unlatched", "winch balanced",
                   "route selected", "landmark on foot", "palace briefing and patrol", "banked at stairs",
                   "safe workshop landing", "workshop chest saved")
-        if shot == "DaphneCoffer":
-            events += ("home travel controls", "home quit confirmation", "ready to leave again")
         lines = ["UI map v1 FirstHill", f"daphne seed={seed} rich={int(risk)} retreat=0 load=0"]
         lines += [f"PASS {i * 50} crypt {event}" for i, event in enumerate(events, 1)]
+        if shot == "DaphneCoffer":
+            # Replay the home menu delays relative to the synthetic deposit at 500.
+            lines += ["PASS 541 crypt guardian bell required at forge", "PASS 590 crypt home travel controls",
+                      "PASS 630 crypt home quit confirmation", "PASS 661 crypt ready to leave again"]
         lines += [f"daphne landmark 300 room={room}", "PASS expedition walk"]
         plan = daphne.propose(shot, [*lines, "complete=1"])
         path, result, run = self.yard_run(shot, frames=plan["samples"], shot="TestExpedition")
@@ -346,16 +348,17 @@ class DaphneTests(AtlasFixture):
         _, result, run, screens = self.visit(shot)
         lines = result.read_text("utf-8-sig").splitlines()
         meta = dict(shot=shot, daphne=daphne.verify(shot, run["request"], lines))
-        for key, at in (("daphne-home-controls", 550), ("daphne-home-quit", 600)):
+        for key, at, end in (("daphne-forge-bell", 541, 9), ("daphne-home-controls", 590, 12),
+                             ("daphne-home-quit", 630, 12)):
             self.assertEqual(screens[str(at)], key)
-            for offset in (-1, 0, 12, 13):
-                self.assertEqual(daphne.matches(meta, key, at + offset), 0 <= offset <= 12)
-        for marker, substitute in (("550", None), ("600", None), ("650", None),
-                                   ("550", "499"), ("600", "549"), ("650", "599")):
-            altered = [line.replace("PASS " + marker, "PASS " + (substitute or marker)) for line in lines
-                       if substitute or not line.startswith("PASS " + marker + " ")]
-            with self.subTest(marker=marker, substitute=substitute), self.assertRaises(ValueError):
-                daphne.propose(shot, altered)
+            for offset in range(-1, end + 2):
+                self.assertEqual(daphne.matches(meta, key, at + offset), 0 <= offset <= end)
+        for marker, previous in ((541, 500), (590, 541), (630, 590), (661, 630)):
+            missing = [line for line in lines if not line.startswith(f"PASS {marker} ")]
+            early = [line.replace(f"PASS {marker} ", f"PASS {previous - 1} ") for line in lines]
+            for altered in (missing, early):
+                with self.subTest(marker=marker), self.assertRaises(ValueError):
+                    daphne.propose(shot, altered)
 
     def test_palace_receipts_are_distinct_from_each_other_and_the_bell_vault(self):
         system = dict(level="FirstHill", shots=dict.fromkeys(daphne.ROUTES, 2160), daphne={})

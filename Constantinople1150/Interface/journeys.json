@@ -41,6 +41,10 @@
         "action": "Return with J, then open the home chest and compare its receipt with the Coffer reward."
       },
       {
+        "screen": "daphne-forge-bell",
+        "action": "Move up twice to the Staff of rime. Check the material cost, the missing guardian bell and the unchanged chest after trying to forge it."
+      },
+      {
         "screen": "daphne-home-controls",
         "action": "Close the chest and pause at home. In the key guide, compare the keyboard and controller shortcuts for Bell Vault and Daphne."
       },
