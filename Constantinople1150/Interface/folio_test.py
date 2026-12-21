@@ -24,7 +24,7 @@ class FolioContract(unittest.TestCase):
             self.assertIn("[switch]$Folio", commands)
             self.assertIn("if($Folio){$flags+='-RegiaFolio'}", commands)
 
-    def test_roundels_cover_the_live_equipment_spells_and_callings(self):
+    def test_roundels_cover_the_live_equipment_spells_talents_and_callings(self):
         source = DISTRICT / "Source/Regia"
         kit = (source / "YardKit.cpp").read_text("utf8")
         people = (source / "ArrivalDraw.cpp").read_text("utf8")
@@ -34,7 +34,11 @@ class FolioContract(unittest.TestCase):
         gear = set(re.findall(r'\b(?:Weapon|Armor|Art)\("(\w+)"', kit))
         self.assertEqual(6, len(roles))
         self.assertEqual(43, len(gear))
-        symbols = roles | gear | {"swordkite", "ingot", "silver", "amber", "trophy"}
+        lessons = (source / "YardTrees.cpp").read_text("utf8")
+        studies = re.findall(r'Study\("(\w+)","(\w+)"', lessons)
+        emblems = {symbol for pair in studies for symbol in pair}
+        self.assertEqual(18, len(emblems))
+        symbols = roles | gear | emblems | {"swordkite", "ingot", "silver", "amber", "trophy"}
         marks = re.findall(r'\{"(\w+)",EPlate::(\w+),(\d+),(\d+),(\d+)\}', code)
         self.assertEqual(symbols, {m[0] for m in marks})
         self.assertEqual(len(symbols), len(marks))

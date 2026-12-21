@@ -15,7 +15,7 @@ public class Regia : ModuleRules
         }
         // Keep illustrations independent of level packages. The same
         // lossless inputs are available in the editor and staged builds.
-        foreach(string Page in new string[]{"Marmara","Guard","Catacomb","Bell","Knot","Names","Trades","Steel","Bows","Crests","Coats","Strides","Seals","Invocations","Stores"})
+        foreach(string Page in new string[]{"Marmara","Guard","Catacomb","Bell","Knot","Names","Trades","Steel","Bows","Crests","Coats","Strides","Seals","Invocations","Stores","Mastery","Zephyr","Mysteries"})
             RuntimeDependencies.Add("$(ProjectDir)/Art/Folio/" + Page + ".png", StagedFileType.NonUFS);
         if(Target.bBuildEditor)
         {

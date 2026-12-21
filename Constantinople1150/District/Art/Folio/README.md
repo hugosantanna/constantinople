@@ -85,3 +85,27 @@ Wide horizontal 3:2 aspect image (1536 by 1024) showing six discrete round medie
 ### [Stores](Stores.png)
 
 Wide horizontal 3:2 aspect image (1536 by 1024) showing six discrete round medieval Byzantine insignia in a perfectly geometric 3 column, 2 row grid. Place each medallion precisely at the center of its own 512 by 512 imaginary square cell, the circles are exactly the same diameter about 416 pixels each. No lines or grid visible, no other ornament outside the six disks. Thin burnished golden rim on each, interior dark pure lapis blue, plain dark midnight indigo ground behind all. Breathing room around each medallion, top and bottom margin. These are deliberately iconic, strongly readable silhouettes and monumental graphic shapes for display at only 60 pixels per disc. Use crisp, broad, simple silhouettes and strong values while rewardingly well-painted and detailed at full size. Each subject entirely contained in its circle with NO overlap, nothing clipped. No figures or hands, no pictorial scenery, no text, no symbols or lettering. No repeated objects from one disc to another. Inventory materials and two worn items. Top left: a pair of russet leather archery forearm bracers with brown cross lacing. Top middle: a single empty grey chainmail glove with individual fingers, held straight up, leather cuff. Top right: a stack of three heavy dark wrought iron ingots with bright steel edges, ingot bars, not stones. Lower left: a small pile of brilliant silver coins with simple hammered texture and absolutely no writing. Lower middle: one chunky translucent bright honey-coloured piece of amber. Lower right: a large ancient bronze bell, ornate arched suspension ears, a single split in its rim and a clapper. No lettering anywhere.
+
+## The three schools
+
+Each school has five illustrated talents and one device for the heading. These emblems depict fictional player abilities. Each sheet used our own [Steel](Steel.png) as a guide to the size and position of the medallions. We supplied the following shared direction followed by the sheet prompt.
+
+> Use our own attached painting ONLY as an exact template for the positions and dimensions of the SIX roundels. A wide, landscape 1536 by 1024 sheet. Do not copy the weapons. REPLACE all six emblems. Reproduce the six antique gold leaf rims precisely, two rows of three, evenly spaced at centres 256/768/1280 across and 256/768 down. Leave nearly black midnight indigo between disks. Inside each rim show ONE ICON, a memorable single bold silhouette with space all around it. Richly crafted gold leaf, subtle tooling, crosshatching, hair-fine dark contour, luminous strokes of egg tempera on hand-tooled colour, done by a virtuoso illuminator of Byzantine Constantinople circa 1150. Museum quality. Very readable at small scale. Objects completely inside their own roundel with 15 percent margin to spare, the primary motif occupies about 70 percent of each disk. No text, runes, numerals, borders crossing the rim or extraneous detail.
+
+### [Mastery](Mastery.png)
+
+In reading order, `iron`, `wall`, `wedge`, `riposte`, `sunder`, `steel`.
+
+> Series of SIX distinct martial virtues, each disk filled deep wine red garnet ground inside its gold rim, glowing pale silver steel and gold objects with black contours, spare touches of vermilion. Top row left to right: a mailed fist tightly gripping a golden sword HILT with no extended blade, three overlapping round metal shields in a wall, head of a triangular heavy wedge splitting a block. Bottom row: two silver swords crossing with one flaring impact spark, two broken silver chain links bursting apart, a powerful Byzantine steel helmet and red horsehair crest seen in profile, martial heraldry.
+
+### [Zephyr](Zephyr.png)
+
+In reading order, `step`, `fletch`, `breath`, `needle`, `slip`, `wind`.
+
+> Series of SIX distinct archer and wind motifs, all on luminous deep dark malachite GREEN disks inside their golden rims, pearl white, silver and gold symbols with a little turquoise and red for accents. Top row left to right: winged boot, gold arrow flying to the upper right trailing fine white lines, stylised profile of a bearded wind god blowing a small gust of pearly wind. Bottom row: a single slender sharp gold arrow driven through the glowing centre of a circular archery target, an elegant curling flying band of ivory silk twirling in an S, a peregrine falcon with raised wings about to pounce.
+
+### [Mysteries](Mysteries.png)
+
+In reading order, `ink`, `focus`, `shell`, `echo`, `refuge`, `veil`.
+
+> Series of SIX distinct holy and mystical motifs, intensely deep blue-purple disks inside gold rims like the violet dye of imperial robes, luminous antique gold with pearl white and a few rich crimson accents. Top row left to right: a gold and black inkpot with a white feather pen, a single luminous open eye with rays of gold, a brilliant opalescent scallop reflecting light. Bottom row: a flame with three pointed petals of red fire, sky-blue ice crystal and gold lightning emerging from a single base, a white dove sheltered beneath a gold vaulted arch with a vermilion roof, a single seven-pointed glowing white star hanging above an illuminated open codex with abstract gold markings.

@@ -519,6 +519,7 @@ struct FMark
     }
     void Talent(FName Id)
     {
+        if(Folio::On()&&Folio::Roundel(P,Id,U(50),V(50),100*K))return;
         if(Id=="iron"||Id=="steel")Sword("sword");
         else if(Id=="wall")Shield("kite");
         else if(Id=="wedge"||Id=="sunder")Pole(Id);

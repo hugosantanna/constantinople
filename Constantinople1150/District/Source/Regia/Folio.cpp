@@ -17,7 +17,7 @@ UTexture2D* Illustration(EPlate Id,float Diameter=0.f)
 {
     static constexpr const TCHAR* Names[]={
         TEXT("Marmara"),TEXT("Guard"),TEXT("Catacomb"),TEXT("Bell"),TEXT("Knot"),TEXT("Names"),
-        TEXT("Trades"),TEXT("Steel"),TEXT("Bows"),TEXT("Crests"),TEXT("Coats"),TEXT("Strides"),TEXT("Seals"),TEXT("Invocations"),TEXT("Stores")
+        TEXT("Trades"),TEXT("Steel"),TEXT("Bows"),TEXT("Crests"),TEXT("Coats"),TEXT("Strides"),TEXT("Seals"),TEXT("Invocations"),TEXT("Stores"),TEXT("Mastery"),TEXT("Zephyr"),TEXT("Mysteries")
     };
     static_assert(UE_ARRAY_COUNT(Names)==int32(EPlate::Count));
     struct FPage { FTextureHandle Image,Small,Medium; bool Tried=false; };
@@ -187,6 +187,24 @@ bool Roundel(FPaint& P,FName Subject,float X,float Y,float Diameter)
         {"silver",EPlate::Stores,258,755,234},
         {"amber",EPlate::Stores,763,755,234},
         {"trophy",EPlate::Stores,1269,755,234},
+        {"iron",EPlate::Mastery,254,255,238},
+        {"wall",EPlate::Mastery,766,255,238},
+        {"wedge",EPlate::Mastery,1278,255,238},
+        {"riposte",EPlate::Mastery,254,762,238},
+        {"sunder",EPlate::Mastery,766,762,238},
+        {"steel",EPlate::Mastery,1278,762,238},
+        {"step",EPlate::Zephyr,254,255,238},
+        {"fletch",EPlate::Zephyr,766,255,238},
+        {"breath",EPlate::Zephyr,1278,255,238},
+        {"needle",EPlate::Zephyr,254,762,238},
+        {"slip",EPlate::Zephyr,766,762,238},
+        {"wind",EPlate::Zephyr,1278,762,238},
+        {"ink",EPlate::Mysteries,254,255,238},
+        {"focus",EPlate::Mysteries,766,255,238},
+        {"shell",EPlate::Mysteries,1278,255,238},
+        {"echo",EPlate::Mysteries,254,762,238},
+        {"refuge",EPlate::Mysteries,766,762,238},
+        {"veil",EPlate::Mysteries,1278,762,238},
     };
     const FPrint* Mark=nullptr;
     for(const auto& Figure:Figures)

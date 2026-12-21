@@ -65,6 +65,16 @@
   "sha256": "ee59a02b6ada0a56a48c55efd514463044ffbb4c88ab0f421fd6df31c1ae3834"
  },
  {
+  "file": "District/Art/Folio/Mastery.png",
+  "size": 3147561,
+  "sha256": "bc4ae70547c7120322087112fe0f939e7a01b3b178056eafebcdbc15db8bd305"
+ },
+ {
+  "file": "District/Art/Folio/Mysteries.png",
+  "size": 3113206,
+  "sha256": "cc855d9b0162356ee5d6f6f2777b6f47d205682fc34d92154f6e41eb8d2e2a8e"
+ },
+ {
   "file": "District/Art/Folio/Names.png",
   "size": 3587017,
   "sha256": "853ef50fcf6db5f358c1d2a0d1bc7ddafde9020ac945383be30ec6753e411541"
@@ -93,6 +103,11 @@
   "file": "District/Art/Folio/Trades.png",
   "size": 3261326,
   "sha256": "d1fc7efd69bd6dd00bad2dc4d850afcb393af107ae21166731d6b5d062770f09"
+ },
+ {
+  "file": "District/Art/Folio/Zephyr.png",
+  "size": 2893928,
+  "sha256": "4b9060686c3c4df8d433dcee66ff2f6241579c831e1cbca04a43d7d56c4fcff1"
  },
  {
   "file": "District/Art/Inlays/Alexander/source.jpg",

@@ -18,7 +18,7 @@ inline const FTint Lapis=Pigment(0x243b64);
 inline const FTint Foil=Pigment(0xe7b968);
 inline const FTint Ruling=Pigment(0x78532d,.42f);
 
-enum class EPlate : uint8 { Marmara, Guard, Catacomb, Bell, Knot, Names, Trades, Steel, Bows, Crests, Coats, Strides, Seals, Invocations, Stores, Count };
+enum class EPlate : uint8 { Marmara, Guard, Catacomb, Bell, Knot, Names, Trades, Steel, Bows, Crests, Coats, Strides, Seals, Invocations, Stores, Mastery, Zephyr, Mysteries, Count };
 // Use a focal point in the original image. Crop to fit without ever stretching.
 // Missing optional art may lose a picture, never its caption or controls.
 bool Print(FPaint& P,EPlate Subject,float X,float Y,float W,float H,float U=.5f,float V=.5f,float Opacity=1.f);

@@ -1265,7 +1265,10 @@ struct FPanel final : FPaint
             Nodes.Add(FNode{&Talent,X+Sign*Dist,292.f+(Talent.Tier-1)*160.f,Learned,Ready});
         }
         Disk(X,444,Width*.47f,Fade(C,.052f),Fade(C,0),16,1.44f);
-        Mid(School(Id).ToUpper()+TEXT("   ·   ")+Number(Known)+TEXT("/")+Number(Nodes.Num()),X,203,23,C,Width-20);
+        const FString Legend=School(Id).ToUpper()+TEXT("   ·   ")+Number(Known)+TEXT("/")+Number(Nodes.Num());
+        const float Caption=FMath::Min(Measure(Legend,23),Width-69);
+        const bool Badge=Folio::On()&&Folio::Roundel(*this,Id,X-Caption*.5f-6,203,38);
+        Mid(Legend,X+(Badge?24.f:0),203,23,C,Width-(Badge?69:20));
         Rule(X-Width*.41f,227,Width*.82f,Fade(C,.55f));
         for(const auto& N:Nodes)
         {
@@ -1304,7 +1307,7 @@ struct FPanel final : FPaint
                 for(int32 I=0;I<4;++I)Arc(X0,Y0,46,I*90.f-31,I*90.f+31,Gold,2.1f,6);
                 for(int32 J:{-1,1})Diamond(X0+J*46,Y0,4,Light);
             }
-            FMark(*this,X0,Y0,59).Talent(Key);
+            FMark(*this,X0,Y0,Folio::On()?70:59).Talent(Key);
             if(N.Learned)
             {
                 Disk(X0+29,Y0+27,12,Slate,Ink,8);
