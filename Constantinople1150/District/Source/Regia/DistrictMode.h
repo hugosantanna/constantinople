@@ -252,6 +252,8 @@ public:
     static constexpr int32 ReviewBuild=89;
     bool IsFirstHill() const{return bFirstHill;}
     bool IsManganaHome() const{return bManganaHome;}
+    bool IsMilionWalk() const{return TourStart==TEXT("Milion");}
+    static constexpr float MilionIntroSeconds=7.f;
     FString LocalFile(const TCHAR* Name) const;
     bool bFlying=false,bFlyCollide=false,bFreeze=false,bFast=false;
     FVector FlyVelocity=FVector::ZeroVector;

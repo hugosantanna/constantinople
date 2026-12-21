@@ -426,7 +426,9 @@ struct FMenu final : FPaint
         const float Y=L.Narrow?(Combat?645:138):164;
         const float Step=L.Narrow?44.f:47.f;
         const float Keys=X+.609f*W,Pad=X+.88f*W;
-        Label(Combat?PAUSE_TX("Combat","Combate"):PAUSE_TX("Exploration","Exploração"),X,Y,30,Gold,W*.411f);
+        const auto Heading=View.MilionWalk?(Combat?PAUSE_TX("Free flight","Voo livre"):PAUSE_TX("On foot","A pé")):
+            (Combat?PAUSE_TX("Combat","Combate"):PAUSE_TX("Exploration","Exploração"));
+        Label(Heading,X,Y,30,Gold,W*.411f);
         Mid(PAUSE_TX("Keys / mouse","Teclas / mouse"),Keys,Y,21,View.Pad?Ash:Gold,W*.295f);
         Mid(PAUSE_TX("Gamepad","Controle"),Pad,Y,21,View.Pad?Gold:Ash,W*.214f);
         Line(X,Y+25,X+W,Y+25,Bronze);
@@ -451,6 +453,38 @@ struct FMenu final : FPaint
             else Mid(ButtonName,Pad,B,22,Color,W*.219f);
             ++Index;
         };
+        // The portable visit has no campaign book or journal. G on the street is
+        // different from G while the map is open. Flight has no pad bindings.
+        if(View.MilionWalk)
+        {
+            if(Combat)
+            {
+                Entry(PAUSE_TX("Fly / return","Voar / voltar"),TEXT("G"),TEXT("—"));
+                Entry(PAUSE_TX("Move","Mover"),TEXT("W A S D"),TEXT("—"));
+                Entry(PAUSE_TX("Look","Olhar"),TEXT("Mouse"),TEXT("—"));
+                Entry(PAUSE_TX("Rise","Subir"),PAUSE_TX("Space","Espaço"),TEXT("—"));
+                Entry(PAUSE_TX("Descend","Descer"),TEXT("Ctrl"),TEXT("—"));
+                Entry(PAUSE_TX("Fly faster","Acelerar"),TEXT("Shift"),TEXT("—"));
+                Entry(PAUSE_TX("Adjust speed","Ajustar velocidade"),PAUSE_TX("Wheel","Roda"),TEXT("—"));
+                Entry(PAUSE_TX("Land here","Pousar aqui"),TEXT("T"),TEXT("—"));
+                Entry(PAUSE_TX("Change time","Mudar a hora"),TEXT("L"),TEXT("—"));
+                Entry(PAUSE_TX("Flight help","Ajuda de voo"),TEXT("H"),TEXT("—"));
+            }
+            else
+            {
+                Entry(PAUSE_TX("Walk","Andar"),TEXT("W A S D"),TEXT("LS"));
+                Entry(PAUSE_TX("Look","Olhar"),TEXT("Mouse"),TEXT("RS"));
+                Entry(PAUSE_TX("Run","Correr"),TEXT("Shift"),TEXT("LB"));
+                Entry(PAUSE_TX("Interact","Interagir"),TEXT("E"),TEXT("A"));
+                Entry(PAUSE_TX("Change camera","Mudar câmera"),TEXT("V"),TEXT("R3"));
+                Entry(PAUSE_TX("City map","Mapa da cidade"),TEXT("M"),TEXT("View"));
+                Entry(PAUSE_TX("Start free flight","Iniciar voo livre"),TEXT("G"),TEXT("—"));
+                Entry(PAUSE_TX("Language","Idioma"),TEXT("P"),TEXT("—"));
+                Entry(PAUSE_TX("Street help","Ajuda na rua"),TEXT("H"),TEXT("—"));
+                Entry(PAUSE_TX("Pause","Pausa"),TEXT("Esc"),TEXT("Menu"));
+            }
+            return;
+        }
         if(View.Expedition&&Combat)
         {
             Entry(PAUSE_TX("Light attack","Ataque leve"),PAUSE_TX("Left click","Clique esq."),TEXT("RT"));
@@ -593,6 +627,13 @@ struct FMenu final : FPaint
         const float Y=L.H-67;
         if(L.Guide)
         {
+            if(View.MilionWalk)
+            {
+                Mid(PAUSE_TX("On the map    G    Hippodrome     ·     C    Basilica Cistern",
+                             "No mapa    G    Hipódromo     ·     C    Cisterna da Basílica"),Centre,Y-6,22,Gold,L.Span-20);
+                Mid(PAUSE_TX("R3   ·   Press the right stick","R3   ·   Pressione o analógico direito"),Centre,Y+22,22,Mist,L.Span-20);
+                return;
+            }
             const bool ShowCistern=View.FirstHill&&!View.Cistern&&!View.Chapter;
             if(ShowCistern)
                 Mid(PAUSE_TX("On the map    C / LB    Basilica Cistern entrance",

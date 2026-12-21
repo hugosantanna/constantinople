@@ -15,6 +15,21 @@
     "frame": 12
   },
   {
+    "id": "city-milion-welcome",
+    "title": "Welcome to the Milion",
+    "pt": "Boas-vindas ao Milion",
+    "purpose": "Introduce the six street shortcuts before the visitor passes under the arch.",
+    "open": "Start the portable walk facing the Milion. For a fixed view use MilionEntry with ShowUI.",
+    "check": "The six controls appear once, with G highlighted. Walk immediately. Check the two rows in a narrow window, the fade and the clear view after R.",
+    "sources": [
+      "DistrictMode.cpp",
+      "Guide.cpp",
+      "HillHelp.h"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
     "id": "city-help",
     "title": "Explore the city",
     "pt": "Explorar a cidade",

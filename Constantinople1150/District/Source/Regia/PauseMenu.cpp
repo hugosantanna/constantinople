@@ -44,6 +44,14 @@ namespace RegiaPause
     }
 }
 
+void FRegiaPauseView::SetStreet(const ADistrictMode& Mode)
+{
+    FirstHill=Mode.IsFirstHill();
+    Cistern=Mode.BelowHill();
+    HasChest=Mode.CryptHome.IsValid()&&!Mode.Yard&&!Cistern;
+    MilionWalk=Mode.IsMilionWalk()&&!Mode.Yard&&!Cistern;
+}
+
 void FRegiaPause::Pull(const ADistrictMode& Mode)
 {
     const auto& Pref=Mode.Preferences;
@@ -155,8 +163,7 @@ bool FRegiaPause::Handle(ADistrictMode& Mode,AVisitor& Visitor,APlayerController
         if(Mode.Yard&&!Landing)Mode.Yard->Input[0]=FYardIntent{};
         if(Mode.Yard&&Mode.Yard->Vault)Mode.Yard->Vault->Suspend();
         View.Chapter=InChapter;
-        View.FirstHill=Mode.IsFirstHill();View.Cistern=Mode.BelowHill();
-        View.HasChest=Mode.CryptHome.IsValid()&&!Mode.Yard&&!View.Cistern;
+        View.SetStreet(Mode);
         if(Mode.Yard&&Mode.Yard->Vault)
         {
             const auto& State=Mode.Yard->Vault->Read();

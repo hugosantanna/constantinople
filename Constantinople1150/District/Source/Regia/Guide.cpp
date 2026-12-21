@@ -1001,7 +1001,7 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode,const FString& PrimaryAction)
         DrawRect(Styled?RegiaYardUI::Fade(RegiaYardUI::Ink,.57f):FLinearColor(.002f,.009f,.012f,.51f),0,0,W,H);
         if(Mode->IsFirstHill()&&!Mode->bSources)
         {
-            RegiaHillHelp::Draw(*this,*Canvas,Mode->bPortuguese,Mode->BelowHill(),Mode->bFlying);
+            RegiaHillHelp::Draw(*this,*Canvas,Mode->bPortuguese,Mode->BelowHill(),Mode->bFlying,Mode->IsMilionWalk());
             return true;
         }
         const float A=FMath::Min(W/1046.f,H/1040.f);
@@ -1010,9 +1010,19 @@ bool ADistrictHUD::DrawGuide(ADistrictMode* Mode,const FString& PrimaryAction)
     }
     else if(Mode->Intro>0&&Mode->NoticeSeconds<=0.f&&Mode->Reading==INDEX_NONE&&Mode->Nearby==INDEX_NONE&&!Mode->Trade.Active())
     {
-        const float A=FMath::Min(H/1190.f,W/875.f);
-        DrawTexture(Papers[Mode->bPortuguese?StartPT:Start],W*.03f,H-225*A,756*A,174*A,0,0,1,1,
-            FLinearColor(1,1,1,FMath::Min(1.f,2.f*Mode->Intro)));
+        if(Mode->IsMilionWalk())
+        {
+            // Context actions and dialogue own the lower edge whenever they are available.
+            if(!Mode->bFlying&&!Mode->Trade.bInReach&&Mode->Trade.Reminder<=0.f&&
+               Mode->FlightNotice<=0.f&&Mode->ArrivalFade<=0.f&&!Mode->bSignsHidden)
+                RegiaHillHelp::Welcome(*this,*Canvas,Mode->bPortuguese,Mode->Intro,ADistrictMode::MilionIntroSeconds);
+        }
+        else
+        {
+            const float A=FMath::Min(H/1190.f,W/875.f);
+            DrawTexture(Papers[Mode->bPortuguese?StartPT:Start],W*.03f,H-225*A,756*A,174*A,0,0,1,1,
+                FLinearColor(1,1,1,FMath::Min(1.f,2.f*Mode->Intro)));
+        }
     }
     if(!Mode->bFlying&&!Mode->bHelp&&Mode->NoticeSeconds<=0.f)
     {
@@ -1121,7 +1131,7 @@ void ADistrictMode::FindSite(AVisitor* V,APlayerController* PC,float Dt)
     const bool CheckSluice=bPreviewUI&&Test==TEXT("SluiceWalk");
     const bool Hide=GalataIndex>=0||bPhotograph||Study.bOpen||(bInspect&&!bFlying&&Test!=TEXT("Plaques")&&
         Test!=TEXT("PlaqueText")&&Test!=TEXT("RelicStudy")&&Test!=TEXT("Minimap")&&
-        Test!=TEXT("Neighbour")&&Test!=TEXT("WellGreetings")&&!CheckTitles&&!CheckSluice);
+        Test!=TEXT("Neighbour")&&Test!=TEXT("WellGreetings")&&!CheckTitles&&!CheckSluice&&!(bPreviewUI&&Test==TEXT("MilionEntry")));
     if(bSignsHidden!=Hide)
     {
         for(auto& Ref:Guides)if(auto* Guide=Ref.Get())Guide->SetActorHiddenInGame(Hide);

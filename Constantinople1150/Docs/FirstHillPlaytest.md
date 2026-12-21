@@ -1,5 +1,13 @@
 # Playtest First Hill on Windows
 
+## Start at the Milion
+
+The portable visitor edition has **Visit the Milion.txt** beside **Regia.exe**. Double-click the executable or start an ordinary First Hill package with `-Milion`. You appear on the Mese facing the arch. A short strip at the bottom introduces **WASD** to walk, **Shift** to run, **E** to interact, **G** for free flight, **M** for the map and **H** for help. You can move immediately. It fades out after seven seconds and stays gone on your return with **R**.
+
+Press **H** for the controls in your current view or **Esc** and select **Key guide** to compare walking and flying. In flight, **T** lands at a suitable spot and **G** returns to takeoff. On the open map **G** goes to the Hippodrome.
+
+To verify the portable start, run `Tools/PackagedTest.ps1` with the portable Windows folder, `-RouteFolder Tools -Route MilionEntry -ShowUI -Mute` and a fresh label. Inspect the strip at the Mese and the unobstructed view at the Augustaion. Repeat with `-ShowHelp` and `-ShowKeyGuide` separately. The latter renders the native pause guide on the walk without taking input. Check English and `-Portuguese` at wide and narrow sizes.
+
 ## Start on foot
 
 Double-click **Windows/Regia.exe** in a First Hill package. The resident starts above a bakery on [Vines Lane](ManganaHome.md). Walk down to the shop, leave through the front doors and turn left. Two homes face the lane before the bend to [St George](StGeorge.md#getting-there). Try **E** or gamepad **A** at the doors. **R** brings you home during free exploration.

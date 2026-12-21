@@ -842,6 +842,8 @@ void ADistrictMode::Tick(float Dt)
                 if(bInspect){Finish(false,TEXT("Landmark landing unavailable"));return;}
                 Notify(RegiaGuide::ENotice::Blocked);
             }
+            // Arm only at first spawn. R also calls StartLandmarkVisit and must not replay the tip.
+            else if(IsMilionWalk()&&!bFilm&&(!bInspect||bPreviewUI))Intro=MilionIntroSeconds;
         }
         else if(bHippodromeStart)
         {
@@ -901,7 +903,12 @@ void ADistrictMode::Tick(float Dt)
     ArrivalFade=FMath::Max(0.f,ArrivalFade-Dt);
     RelicView=FMath::FInterpConstantTo(RelicView,Reading==Relic?1.f:0.f,FMath::Min(Dt,.083f),2.f);
     Grade(V,Dt);
-    Intro=FMath::Max(0.f,Intro-Dt);
+    // Keep the visitor's reading time through slow startup frames or an Alt-Tab.
+    if(Intro>0.f)
+    {
+        const float Step=IsMilionWalk()?(bInBackground?0.f:FMath::Min(Dt,.1f)):Dt;
+        Intro=FMath::Max(0.f,Intro-Step);
+    }
     GlassNotice=FMath::Max(0.f,GlassNotice-Dt);
     FlightNotice=FMath::Max(0.f,FlightNotice-Dt);
     if(!ViewFile.IsEmpty()&&!bViewPending&&!FScreenshotRequest::IsScreenshotRequested())
@@ -1638,6 +1645,18 @@ void ADistrictHUD::DrawHUD()
 {
     Super::DrawHUD();
     auto* Mode=Cast<ADistrictMode>(GetWorld()->GetAuthGameMode());
+    // The inspection route owns the camera. Preview the native pause page
+    // without grabbing input or pausing its walk between landmarks.
+    if(Mode&&Mode->bPreviewUI&&Mode->IsMilionWalk()&&
+       Canvas&&GEngine&&FParse::Param(FCommandLine::Get(),TEXT("PreviewKeyGuide")))
+    {
+        FRegiaPauseView Preview;
+        Preview.Page=2;
+        Preview.PT=Mode->bPortuguese;
+        Preview.SetStreet(*Mode);
+        Preview.Draw(*this,*Canvas);
+        return;
+    }
     if(Mode&&Mode->PauseMenu&&Mode->PauseMenu->Open&&Canvas&&GEngine)
     {
         Mode->PauseMenu->View.Draw(*this,*Canvas);
@@ -1727,7 +1746,7 @@ void ADistrictHUD::DrawHUD()
             TArray<FString>{TEXT("W A S D   Walk       Mouse or arrows   Look"),TEXT("Shift   Run        Ctrl   Walk slowly"),TEXT("Right mouse + wheel   Zoom       L   Lighting"),TEXT("R   Return to start      F10   Hide text"),TEXT("P   Português      H / Esc   Close help")};
         for(int32 I=0;I<Rows.Num();I++)Line(Rows[I],X+27*K,Y+(93+I*40)*K,1.12f,Ivory);
     }
-    else if(Mode->Intro>0.f)
+    else if(Mode->Intro>0.f&&!Mode->IsMilionWalk())
     {
         DrawRect(FLinearColor(.012f,.008f,.005f,.72f),31*K,H-110*K,365*K,81*K);
         DrawRect(Gold,31*K,H-110*K,2.2f*K,81*K);

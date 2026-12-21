@@ -9,7 +9,7 @@ param(
     [int]$Width=1920,[int]$Height=1080,[int]$Fps=30,
     [switch]$LiveTiming,[switch]$Mute,[switch]$Direct,[switch]$Portuguese,
     [switch]$ShowUI,[switch]$Cap,[switch]$ShowMap,[switch]$ShowHelp,[switch]$ShowSources,
-    [switch]$GroundOnly,[switch]$CaptureMix,[switch]$CheckCrowd,[switch]$ShowOptions,
+    [switch]$GroundOnly,[switch]$CaptureMix,[switch]$CheckCrowd,[switch]$ShowOptions,[switch]$ShowKeyGuide,
     [switch]$SimpleCrowd,[switch]$StreamPortraits,[switch]$Shoulder,
     [ValidateRange(0,600)][int]$PortraitDelayFrames=0,
     [switch]$QuietView,[switch]$BackgroundFilm,[switch]$FilmProof,
@@ -29,6 +29,12 @@ if($LightProfile){
 $activity=Get-DistrictEditorState
 Push-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
 try {
+    if($ShowKeyGuide){
+        if($Route -ne 'MilionEntry' -or $ShowOptions -or $ShowHelp -or $ShowMap -or $ShowSources){
+            throw 'Preview the key guide on MilionEntry with the other panels closed.'
+        }
+        $ShowUI=$true
+    }
     $filmSky=$PSBoundParameters.ContainsKey('SkySeconds')
     $dateSky=$PSBoundParameters.ContainsKey('LunarDay')
     if($filmSky -and ($Route -notin 'WalkFilm','StreetFilm','QuayFilm' -or $LightProfile -or $RecordLight -or $GroundOnly)){
@@ -111,6 +117,7 @@ try {
     if($Portuguese){$flags+='-PT'}
     if($ShowUI -or $ShowMap -or $ShowHelp -or $ShowSources -or $ShowOptions){$flags+='-PreviewUI'}
     if($ShowOptions){$flags+='-PreviewOptions'}
+    if($ShowKeyGuide){$flags+='-PreviewKeyGuide'}
     if($ShowMap){$flags+='-PreviewMap'}
     if($ShowHelp){$flags+='-PreviewHelp'}
     if($ShowSources){$flags+='-PreviewSources'}
