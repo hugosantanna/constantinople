@@ -171,6 +171,7 @@ bool ADistrictMode::SaveSpot(AVisitor* V,APlayerController* PC)
     Page->SetBoolField(TEXT("night"),bNight);
     Page->SetBoolField(TEXT("late"),bLateNight);
     Page->SetNumberField(TEXT("weekday"),Celestial.Week.Day);
+    Page->SetNumberField(TEXT("lunarDay"),Celestial.Week.LunarDay);
     if(Celestial.bActive)Page->SetNumberField(TEXT("skySeconds"),Celestial.Frame.Seconds);
     const bool OK=Store(LocalFile(TEXT("View.json")),Page);
     Notify(OK?ENotice::Saved:ENotice::WriteFailed);
@@ -208,6 +209,10 @@ bool ADistrictMode::RestoreSpot(AVisitor* V,APlayerController* PC)
     double SavedDay=0.;
     if(Page->TryGetNumberField(TEXT("weekday"),SavedDay)&&SavedDay>=0.&&SavedDay<double(RegiaWeek::Count)&&
        SavedDay==int32(SavedDay))Celestial.Week.Restore(int32(SavedDay));
+    // A pre-lunar bookmark has no phase. Keep the current lunar date.
+    double LunarDay=0.;
+    if(Page->TryGetNumberField(TEXT("lunarDay"),LunarDay)&&LunarDay>=0.&&LunarDay<double(RegiaSky::LunarDays)&&
+       LunarDay==int32(LunarDay))Celestial.Week.RestoreMoon(int32(LunarDay));
     double Mark=0.;
     if(Celestial.bActive&&Page->TryGetNumberField(TEXT("skySeconds"),Mark)&&
         Mark>=0.&&Mark<RegiaSky::Period&&RegiaSky::Sample(Mark).Dark==Dusk&&RegiaSky::Sample(Mark).Quiet==(Dusk&&Late))

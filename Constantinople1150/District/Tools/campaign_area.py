@@ -7,9 +7,9 @@ from math import cos, radians, sin
 from shapely.geometry import Polygon
 
 RIM = ((-330, -30), (30, -520), (175, -645), (305, -645), (540, -520), (580, -135), (460, 485),
-       (360, 670), (235, 740), (-195, 740), (-270, 650), (-330, 200))
+       (360, 670), (235, 740), (-20, 870), (-80, 870), (-195, 740), (-270, 650), (-330, 200))
 REGION = Polygon(RIM)
-AREA = 980_000  # Retain the 94 ha study and include the northern Mangana terraces.
+AREA = 1_011_850  # Preserve Mangana and add 31,850 m² around the palace harbour.
 assert REGION.is_valid and REGION.equals(REGION.convex_hull) and REGION.area == AREA
 
 def north(x, y, *_):

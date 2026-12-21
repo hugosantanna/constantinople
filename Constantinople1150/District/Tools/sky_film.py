@@ -30,6 +30,32 @@ def sightline():
     print(f'Local proxy sample from {eye}. {sky:.1%} open rays, {dome} on GreatDome, nearest hit {nearest:.2f} m.')
     require(.36<sky<.86 and dome>100 and nearest>2.,'The Milion camera needs a new visual review.')
 
+def lunar_motion(rows,seconds,steps):
+    """Measure motion against the stars, excluding the daily sky rotation."""
+    date=np.array([int(r['lunarDay']) for r in rows])
+    dawn=np.diff(seconds)<0.
+    require(np.all((date>=0)&(date<354)) and dawn.sum()==1,'missing lunar date or dawn')
+    require(np.array_equal(np.diff(date)%354,dawn),'lunar date must advance once at dawn')
+    # One complete solar day advances the Moon by about 12 degrees. Rotate
+    # around the city's celestial pole by the observed solar hour angle.
+    pitch=np.radians([float(r['moonAltitude']) for r in rows])
+    yaw=np.radians([float(r['moonYaw']) for r in rows])
+    rays=np.stack((np.cos(pitch)*np.cos(yaw),np.cos(pitch)*np.sin(yaw),np.sin(pitch)),axis=1)
+    lat,north=np.radians((41.008,-123.5))
+    pole=np.array([np.cos(lat)*np.cos(north),np.cos(lat)*np.sin(north),np.sin(lat)])
+    t=(seconds[:,None]-360.)*math.tau/1200.
+    h=t-.08*np.sin(t)
+    inertial=rays*np.cos(h)+np.cross(rays,pole)*np.sin(h)+pole*(rays@pole)[:,None]*(1.-np.cos(h))
+    apparent=np.degrees(np.arccos(np.clip(inertial[0]@inertial[-1],-1.,1.)))
+    require(11.75<apparent<12.6,'incorrect lunar motion over one solar day')
+    chords=np.degrees(np.linalg.norm(np.diff(inertial,axis=0),axis=1))
+    require(np.all((chords>.004*steps[:-1]-.001)&(chords<.017*steps[:-1]+.001)),'lunar direction jump')
+    # Compare adjacent frames, including dawn. Rewinding a film is a cut
+    # between two dates in the lunar calendar.
+    require(np.all(np.abs(np.diff(np.degrees(pitch)))<.25*steps[:-1]+.003),'moonAltitude jump')
+    lux=np.array([float(r['moonLux']) for r in rows])
+    require(np.all(np.abs(np.diff(lux))<.033*steps[:-1]+.001),'moonlight jump')
+
 def check(path,images,movie):
     result=dict(row.split('=',1) for row in (path/'result.txt').read_text('utf8').splitlines() if '=' in row)
     require(result['passed']=='1' and int(result['skyChecks'])>=24009,'incomplete engine take')
@@ -42,7 +68,12 @@ def check(path,images,movie):
     seconds=np.array([float(row['seconds']) for row in rows])
     steps=np.mod(np.roll(seconds,-1)-seconds,1200.)
     require(steps.min()>0. and steps.max()<2.*1200./count and abs(steps.sum()-1200.)<.01,'orbit or loop seam')
-    for key,limit in (('sunAltitude',.25),('moonAltitude',.25),('dusk',.04),('stars',.06)):
+    fields=[('sunAltitude',.25),('dusk',.04),('stars',.06)]
+    if 'lunarDay' in rows[0]:
+        lunar_motion(rows,seconds,steps)
+    else:
+        fields.append(('moonAltitude',.25))  # archived takes with a fixed lunar date
+    for key,limit in fields:
         v=np.array([float(row[key]) for row in rows])
         require(np.all(np.abs(v-np.roll(v,1))<limit*np.roll(steps,1)+.003),key+' jump')
     for key,cutoff in (('night',720.),('late',1020.)):

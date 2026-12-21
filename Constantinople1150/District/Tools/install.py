@@ -560,7 +560,8 @@ for name,r in models.items():
 commit()
 info('all static meshes ready')
 people=[]
-for rec in world.get('people',[]):
+trial=world.get('trialCostume') if os.environ.get('REGIA_TRIAL_COSTUME')=='1' else None
+for rec in world.get('people',[])+([trial] if trial else []):
     key=rec['key']
     name='P_'+key+'_'+rec['hash'][:12]+'_01'
     obj=lookup('/Game/People/'+name)
@@ -573,7 +574,8 @@ for rec in world.get('people',[]):
         req(rig,'skeleton '+key)
         save(rig)
         save(obj)
-    people.append(obj)
+    if rec is trial:trial_mesh=obj
+    else:people.append(obj)
 if people:info('resident assets ready '+str(len(people)))
 
 def prepare_level(target):
@@ -674,6 +676,7 @@ if people:
     motions=world.get('motions','Motions.regiaanim')
     count=ensemble.cast_residents(people,str((layout if motions.startswith('FH_') else data)/motions),str(layout/'Visits.regiapath'))
     req(count==world['population'],'resident count mismatch')
+    if trial:req(ensemble.cast_trial(trial_mesh),'traveller costume mismatch')
     if world.get('riding',{}).get('enabled'):
         riding=world['riding']
         path=layout/riding['file']

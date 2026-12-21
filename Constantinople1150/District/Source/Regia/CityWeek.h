@@ -12,22 +12,36 @@ namespace RegiaWeek
     struct FWeek
     {
         int Day=Monday;
+        int LunarDay=0;
         constexpr bool Restore(int Value)
         {
             if(Value<0||Value>=Count)return false;
             Day=Value;
             return true;
         }
+        constexpr bool RestoreMoon(int Value)
+        {
+            if(Value<0||Value>=RegiaSky::LunarDays)return false;
+            LunarDay=Value;
+            return true;
+        }
         constexpr void Advance(int Days=1)
         {
             Day=(Day+(Days%Count)+Count)%Count;
+            constexpr int N=RegiaSky::LunarDays;
+            LunarDay=(LunarDay+(Days%N)+N)%N;
+        }
+        RegiaSky::FFrame At(double Seconds)const
+        {
+            return RegiaSky::Sample(RegiaSky::Wrap(Seconds),LunarDay);
         }
         // Called on forward elapsed time only. Reframing a camera or
         // restoring a saved light state must not advance the fishermen.
         bool CrossDawn(double Seconds)
         {
             if(Seconds<RegiaSky::Period||!std::isfinite(Seconds))return false;
-            Advance(int(std::fmod(std::floor(Seconds/RegiaSky::Period),double(Count))));
+            constexpr int Span=Count*RegiaSky::LunarDays;
+            Advance(int(std::fmod(std::floor(Seconds/RegiaSky::Period),double(Span))));
             return true;
         }
 

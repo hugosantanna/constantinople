@@ -26,13 +26,15 @@ def read(path):
 
 
 def terrain(source,folder):
-    """Recreate the two shaft cuts from the original peninsula, before mesh cleanup."""
+    """Recreate the shore and both shaft cuts before mesh cleanup."""
+    from marmara_site import cutback
     from campaign_mesh import load,cut,opening
     from mason import Frame
     from palace_ground import WELLS
     wells=((-20.4,351.3,-4.,354.5),(-53.6,325.6,-50.4,342.))
     assert WELLS==wells
     v,f=cut(*load(source/'Peninsula.regia'))
+    cutback(v)
     for x0,y0,x1,y1 in wells:
         centre=Frame(None,.5*(x0+x1),.5*(y0+y1),0.)
         depth=.5*(y1-y0)

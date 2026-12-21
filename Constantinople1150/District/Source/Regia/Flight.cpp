@@ -170,8 +170,9 @@ void ADistrictMode::DescribeView(APlayerController* PC)
     if(bFirstHill)Note+=TEXT("level=FirstHill\n");
     Note+=FString::Printf(TEXT("weekday=%d\n"),Celestial.Week.Day);
     if(Celestial.bActive)
-        Note+=FString::Printf(TEXT("skySeconds=%.6f\nskySpeed=%d\nskyHeld=%d\n"),
-            Celestial.Frame.Seconds,Celestial.Speed(),int32(bHoldTime||bFreeze||bPhotograph));
+        Note+=FString::Printf(TEXT("skySeconds=%.6f\nskySpeed=%d\nskyHeld=%d\nlunarDay=%d\nmoonLit=%.6f\neclipse=%.6f\n"),
+            Celestial.Frame.Seconds,Celestial.Speed(),int32(bHoldTime||bFreeze||bPhotograph),
+            Celestial.Week.LunarDay,Celestial.Frame.Illuminated,Celestial.Frame.Eclipse);
     if(!FFileHelper::SaveStringToFile(Note,*(ViewFile+TEXT(".txt")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
         UE_LOG(LogTemp,Warning,TEXT("Failed to save review coordinates."));
 }

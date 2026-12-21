@@ -65,6 +65,11 @@ namespace ManganaSite
 
 namespace RegiaSky
 {
+    static bool Stills(const FString& Route)
+    {
+        return Route==TEXT("SkyCycle")||Route==TEXT("SkyEclipse");
+    }
+
     // The same orbit at a variable rate. Give sunrise and sunset room to
     // breathe, with matching speeds across each street-hour boundary.
     static double FilmTime(int32 Index,int32 Frames)
@@ -84,7 +89,7 @@ static bool HarbourTake(const FString& Route)
 }
 static bool ArchitecturalView(const FString& Route)
 {
-    return Route==TEXT("SkyCycle")||Route==TEXT("SkyFilm")||Route==TEXT("Plates")||Route==TEXT("LimeFlight")||
+    return RegiaSky::Stills(Route)||Route==TEXT("SkyFilm")||Route==TEXT("Plates")||Route==TEXT("LimeFlight")||
         Route==TEXT("RepairFlight")||Route==TEXT("RoofFlight")||Route==TEXT("SophiaRoof")||
         Route==TEXT("SophiaTrim")||Route==TEXT("FaceFlight")||Route==TEXT("PalaceFlight")||
         Route==TEXT("GeorgeViews")||Route==TEXT("GeorgeDusk")||Route==TEXT("HarvestViews")||
@@ -786,7 +791,7 @@ void ADistrictMode::Tick(float Dt)
             }
         }
         if((Test==TEXT("HouseHours")||Test==TEXT("ShoreHours"))&&!CheckStreetClock()){Finish(false,TEXT("House clock validation failed"));return;}
-        if((Test==TEXT("SkyCycle")||Test==TEXT("SkyFilm"))&&!CheckSky()){Finish(false,TEXT("Sky cycle validation failed"));return;}
+        if((RegiaSky::Stills(Test)||Test==TEXT("SkyFilm"))&&!CheckSky()){Finish(false,TEXT("Sky cycle validation failed"));return;}
         if(Test==TEXT("VintageCycle")&&(!Vintage||!Vintage->CheckCycle()))
         {Finish(false,TEXT("Wine press joint or bowl validation failed"));return;}
         if(Test==TEXT("LightDesk")&&!TestStudy()){Finish(false,TEXT("Study validation failed"));return;}
@@ -1061,7 +1066,7 @@ void ADistrictMode::Finish(bool bOK,const FString& Comment)
     if(Test==TEXT("LightDesk"))Record+=FString::Printf(TEXT("lightChecks=%d\n"),StudyChecks);
     if(Test==TEXT("Flight"))Record+=FString::Printf(TEXT("flightChecks=%d\n"),FlightChecks);
     if(ArchitecturalView(Test))Record+=TEXT("aerial=1\n");
-    if(Test==TEXT("SkyCycle")||Test==TEXT("SkyFilm"))
+    if(RegiaSky::Stills(Test)||Test==TEXT("SkyFilm"))
     {
         if(Test==TEXT("SkyFilm"))Record+=FString::Printf(TEXT("framesPerSecond=%d\nframes=%d\n"),
             FMath::RoundToInt32(1./FApp::GetFixedDeltaTime()),ProofFrame);
@@ -1194,9 +1199,12 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
                    FApp::GetFixedDeltaTime()<1./121.||FApp::GetFixedDeltaTime()>1./14.)
                 {Finish(false,TEXT("SkyFilm requires one 5-60 second fixed-step take"));return;}
                 ProofFrame=0;
+                // The film opens just before the chosen day's dawn. Advance
+                // through the seam once, preserving the Moon's continuity.
+                Celestial.Week.Advance(-1);
                 SeekSky(RegiaSky::FilmTime(0,1));
             }
-            else if(Test==TEXT("SkyCycle"))
+            else if(RegiaSky::Stills(Test))
             {
                 if(!CaptureSky(W)){Finish(false,TEXT("Sky mismatch at ")+W.Label);return;}
             }
@@ -1219,7 +1227,9 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
         {
             if((Wait+=Dt)<5.4f)return;
             const int32 Frames=FMath::RoundToInt32(W.Pause/FApp::GetFixedDeltaTime());
-            SeekSky(RegiaSky::FilmTime(ProofFrame,Frames),false);
+            const double FilmSecond=RegiaSky::FilmTime(ProofFrame,Frames);
+            const bool AcrossDawn=ProofFrame>0&&FilmSecond<Celestial.Frame.Seconds;
+            SeekSky(FilmSecond+(AcrossDawn?RegiaSky::Period:0.),false);
             FWaypoint Shot=W;
             Shot.Label+=FString::Printf(TEXT("_%04d"),ProofFrame);
             if(!CaptureSky(Shot)){Finish(false,TEXT("Sky mismatch at ")+Shot.Label);return;}
@@ -1312,9 +1322,10 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
             }
             else if(Loading)
             {
-                const int32 SavedDay=Celestial.Week.Day;
+                const auto SavedDate=Celestial.Week;
                 Celestial.Week.Advance(2);
-                if(!RestoreSpot(V,PC)||Celestial.Week.Day!=SavedDay||bNight!=W.Dusk||bLateNight!=W.Late||!PC->GetControlRotation().Equals(W.Rotation,.05))
+                if(!RestoreSpot(V,PC)||Celestial.Week.Day!=SavedDate.Day||Celestial.Week.LunarDay!=SavedDate.LunarDay||
+                   bNight!=W.Dusk||bLateNight!=W.Late||!PC->GetControlRotation().Equals(W.Rotation,.05))
                 {
                     Finish(false,FString::Printf(TEXT("Restore failed at %s message %d"),*W.Label,int32(Message)));return;
                 }

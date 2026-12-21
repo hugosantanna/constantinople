@@ -11,6 +11,9 @@ GROUND = {'Slopes','Peninsula','Sykai','QuarterLanes','QuarterSteps'}
 SOLID = {'Landmark_Hippodrome','Landmark_Sphendone','Landmark_Carceres',
          'Landmark_Spina','Landmark_Eirene','ShoreStructures'}
 WATER = {'Propontis','GoldenHorn','SouthSea'}
+# The dense coastal water ends here. Extend the surface to the atmospheric
+# horizon from these same edges in first_hill_horizon.py.
+SEA_RIM = ((-2600,-2600),(4100,-2600),(4100,3900),(-2600,3900))
 OPENINGS = {'StreetEnd', 'StreetEndCollision', 'Landing', 'LandingCollision',
             'SeaGrade07', 'SeaGrade07Collision','LowerWharf','LowerWharfCollision'}
 OPENINGS.update(name+suffix for name in GRADES for suffix in ('','Collision'))
@@ -160,9 +163,12 @@ def rebuild(source,name,rec):
     if name in BATCHES:
         # Water is a backdrop. Keep a low-cost horizon beyond the dry rim.
         if name in WATER:
-            v,f=cut(v,f,((-2600,-2600),(4100,-2600),(4100,3900),(-2600,3900)))
+            v,f=cut(v,f,SEA_RIM)
         else:
             v,f=cut(v,f)
+    if name in ('Peninsula','Slopes'):
+        from marmara_site import cutback
+        cutback(v)
     if name in ('Slopes','QuarterLanes'):
         from monastery_site import excavate
         v,f=excavate(v,f,opening)

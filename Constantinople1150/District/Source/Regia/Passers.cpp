@@ -59,6 +59,7 @@ int32 APassers::CastResidents(const TArray<USkeletalMesh*>& People,const FString
 {
 #if WITH_EDITOR
     Models.Reset();
+    TrialCostume=nullptr;
     for(auto* Member:People)if(Member)Models.Add(Member);
     if(Models.IsEmpty() || !FFileHelper::LoadFileToArray(Animation,*Motions) ||
         !FFileHelper::LoadFileToArray(Visits,*Routes) || !Decode())return 0;
@@ -68,6 +69,28 @@ int32 APassers::CastResidents(const TArray<USkeletalMesh*>& People,const FString
     return Count;
 #else
     return 0;
+#endif
+}
+bool APassers::CastTrial(USkeletalMesh* Coat)
+{
+#if WITH_EDITOR
+    // This additional garment has its own skin sections but shares every
+    // motion track, including the saddle, bread and moving cloth joints.
+    if(!Coat||!Models.IsValidIndex(Traveller.Costume)||!Models[Traveller.Costume])return false;
+    const auto& Original=Models[Traveller.Costume]->GetRefSkeleton();
+    const auto& Fitted=Coat->GetRefSkeleton();
+    if(Fitted.GetNum()!=Original.GetNum())return false;
+    for(int32 I=0;I<Original.GetNum();++I)
+    {
+        if(Original.GetBoneName(I)!=Fitted.GetBoneName(I)||
+           Original.GetParentIndex(I)!=Fitted.GetParentIndex(I)||
+           !Original.GetRefBonePose()[I].Equals(Fitted.GetRefBonePose()[I]))return false;
+    }
+    TrialCostume=Coat;
+    MarkPackageDirty();
+    return true;
+#else
+    return false;
 #endif
 }
 bool APassers::Decode()
@@ -369,7 +392,9 @@ void APassers::SpawnFigure(FNeighbour& N)
     Body->SetCastShadow(true);
     Body->SetBoundsScale(N.WorkStation==2?2.42f:1.23f);
     Body->SetWorldTransform(FTransform(FRotator(0.,N.Heading-90.,0.),N.Location,FVector(N.Scale)));
-    Body->SetSkinnedAssetAndUpdate(Models[N.Costume]);
+    // Some porters share the base rig. The local casting is player-only.
+    const bool Trial=&N==&Traveller&&TravellerLook.bRequested&&TrialCostume;
+    Body->SetSkinnedAssetAndUpdate(Trial?TrialCostume.Get():Models[N.Costume].Get());
     Body->RegisterComponent();
     // Schedule individual poses from the crowd manager. Keep components
     // registered for rendering but avoid ticking each skeleton separately.

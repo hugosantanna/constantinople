@@ -65,8 +65,9 @@ struct FRegiaPortrait
     FSoftObjectPath Blueprint,Expression;
     TArray<FSoftObjectPath> Frames,Finishes;
     TSharedPtr<struct FStreamableHandle> Loading;
-    bool bSeller=false,bSynchronous=false,bRequested=false;
-    void Prepare(bool AtCounter,bool Synchronous);
+    bool bSeller=false,bTraveller=false,bSynchronous=false,bRequested=false;
+    const TCHAR* Label()const{return bTraveller?TEXT("traveller"):bSeller?TEXT("seller"):TEXT("cloth buyer");}
+    void Prepare(bool AtCounter,bool Synchronous,bool Player=false);
     void Request();
     bool Ready() const;
 };
@@ -155,6 +156,8 @@ public:
     UFUNCTION(BlueprintCallable, Category="Residents")
     int32 CastResidents(const TArray<USkeletalMesh*>& People,const FString& Motions,const FString& Routes);
     UFUNCTION(BlueprintCallable, Category="Residents")
+    bool CastTrial(USkeletalMesh* Coat);
+    UFUNCTION(BlueprintCallable, Category="Residents")
     int32 CastScenic(const FString& Courses);
     UFUNCTION(BlueprintCallable, Category="Residents")
     bool CastRiding(const FString& File);
@@ -193,6 +196,7 @@ public:
     float Nearest=1000000.f;
 private:
     UPROPERTY() TArray<TObjectPtr<USkeletalMesh>> Models;
+    UPROPERTY() TObjectPtr<USkeletalMesh> TrialCostume;
     UPROPERTY() TArray<uint8> Animation;
     UPROPERTY() TArray<uint8> Visits;
     UPROPERTY() TArray<uint8> ScenicCourses;
@@ -250,7 +254,7 @@ private:
     void Work(FNeighbour& N,ADistrictMode* Mode,const FVector& Eye,float Dt);
     bool Decode();
     void SpawnFigure(FNeighbour& Person);
-    FRegiaPortrait CounterLook,LaneLook;
+    FRegiaPortrait CounterLook,LaneLook,TravellerLook;
     int32 PortraitDelayFrames=0,CounterShows=0,LaneShows=0;
     int32 WaitingPoses=0,MissingPoses=0;
     void RemovePortrait(FNeighbour& N);

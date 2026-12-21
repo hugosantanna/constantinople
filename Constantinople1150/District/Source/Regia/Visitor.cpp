@@ -68,6 +68,22 @@ void AVisitor::CalcCamera(float Dt,FMinimalViewInfo& Out)
     Out.Rotation=R;
     Out.Location=Eye;
     if(!Crowd||!Crowd->HasVisitor())return;
+    if(Mode->bInspect&&Mode->ReviewDirectory().EndsWith(TEXT("/TravellerStudy"))&&bShoulder)
+    {
+        // A fixed lens in the Tribunal. The route turns the actor in the
+        // same light, then widens the view to the clasp, hem and boots.
+        const bool Full=Out.FOV>64.f;
+        const bool Coat=Out.FOV>37.f;
+        const FVector Aim=Feet+FVector(3.,0.,Full?85.:Coat?137.:155.);
+        const double Reach=Full?278.:Coat?154.:149.;
+        Out.Location=Aim+FRotator(0.,4.,0.).Vector()*Reach+FVector(0.,0.,Full?41.:5.);
+        Out.Rotation=(Aim-Out.Location).Rotation();
+        Arm=float(Reach);
+        bBody=true;
+        bResetCamera=false;
+        Crowd->ShowTraveller(true);
+        return;
+    }
     // One continuous sweep covers the shoulder offset as well as the
     // extension. The proxy never sits behind a wall, even on a turn.
     const FRotator Flat(0.,R.Yaw,0.);
@@ -297,6 +313,7 @@ float APassers::WalkingStride() const
 void APassers::ShowTraveller(bool Show,bool OutfitView)
 {
     if(StreetKit&&(!Show||!OutfitView))StreetKit->Hide();
+    if(!Show&&Traveller.Portrait.IsValid())RemovePortrait(Traveller);
     if(auto* Body=Traveller.Body.Get())
     {
         if(bVisitorVisible!=Show)
@@ -473,6 +490,17 @@ void APassers::PlayVisitor(AVisitor* Pawn,ADistrictMode* Mode,float Dt)
     if(Seated)Mode->Ride->Seat(*Figure);
     Drape(Figure,Carrier,Rig,Dt,Pawn->Running);
     Figure->RefreshBoneTransforms();
+    if(TravellerLook.bRequested)
+    {
+        // Eye view can keep both arms active. Honour the same neck cull
+        // used by the torch and meal poses, including camera transitions.
+        const bool Head=bVisitorVisible&&Figure->BoneSpaceTransforms.IsValidIndex(Rig.Neck)&&
+            Figure->BoneSpaceTransforms[Rig.Neck].GetScale3D().Z>.5;
+        const float Range=Mode->bFlying?float(FVector::Dist(Mode->FlyEye,Figure->GetSocketLocation(TEXT("head")))):
+            Pawn->Arm;
+        PortraitRange(Traveller,Head,Range,Range);
+        if(Traveller.Portrait.IsValid())PosePortrait(Traveller);
+    }
     // Read the final pose, including the visitor's carry and torch adjustments.
     // A normal walk with no selected identity keeps the original silhouette.
     if(Mode->StreetGear.IsEmpty())
