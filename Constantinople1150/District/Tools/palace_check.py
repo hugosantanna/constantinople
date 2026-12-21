@@ -253,6 +253,41 @@ def lighting(scene,charts):
     return result
 
 
+def daphne_openings(scene,folder):
+    """Cast the lintel and both jambs onto the plane of each wall cut."""
+    from palace_daphne import LEVEL
+    from shapely.geometry import Polygon, box
+    from shapely.ops import unary_union
+    layouts={
+        'FH_DaphneThreshold':[(6.,342.,2.553,3.072,1),(0.,342.,2.553,3.072,1),
+            (-24.,337.,2.336,2.89,1),(-24.,342.,2.52,3.18,1),(-24.,347.,2.2,2.88,1)],
+        'FH_DaphneOratories':[(-4.,339.,2.514,2.879,0),(-8.,335.,2.211,2.789,1),
+            (-20.,331.,2.263,2.697,0),(-11.,331.,2.279,2.675,0)]}
+    checked=0
+    for key,openings in layouts.items():
+        v,f=sight.read_mesh(key,folder)
+        vertices=v['pos'][f[:,:3]].astype(float)
+        materials=np.array(scene['meshes'][key]['materials'])[f[:,3]]
+        for x,y,w,h,axis in openings:
+            local=vertices-(x,y,LEVEL)
+            backing='OldBrick' if x==-24. else 'DaphnePlaster'
+            # Restrict the comparison to the reveal. Trim beyond it may
+            # legitimately touch masonry on other sides of the wall.
+            for a,t,uv,bounds in [(axis,s*w*.5,(1-axis,2),(-.4,0.,.4,h)) for s in (-1,1)]+[
+                    (2,h,(axis,1-axis),(-w*.5,-.4,w*.5,.4))]:
+                def face(material,plane):
+                    use=(materials==material)&(np.abs(local[:,:,a]-plane)<.00004).all(axis=1)
+                    triangles=local[use][:,:,uv]
+                    return unary_union([Polygon(q) for q in triangles]).intersection(box(*bounds))
+                wall=face(backing,t)
+                marble=face('MarbleCut',t-math.copysign(.010,t))
+                assert wall.area>.5 and marble.area>.5,(key,x,y,a,t,'missing reveal')
+                overlap=wall.intersection(face('MarbleCut',t)).area
+                assert overlap<.00001,(key,x,y,a,t,'shared marble and masonry',overlap)
+                checked+=1
+    return checked
+
+
 def inspect(scene,activity,folder):
     parts=hardware(scene)
     charts=stops(parts)
@@ -265,6 +300,7 @@ def inspect(scene,activity,folder):
     for a in opened['actors']:
         a[3]+=TRAVEL.get(a[-1],0.)
     result=dict(actors=len(parts),routes=len(charts),workers=len(workers))
+    result['daphneReveals']=daphne_openings(scene,folder)
     result['lightRanges']=lighting(scene,charts)
     for visible in (False,True):
         key='visual' if visible else 'collision'
