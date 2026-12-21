@@ -172,11 +172,12 @@ def programme(post,go):
     go('Porphyra','keep the outer door','PalaceGuard',RESIDENTS['threshold'],watch=True)
     go('Porphyra','bring linen from the rail','Attendant',RESIDENTS['linenKeeper'])
 
-    import east_seawall, east_ropeyard, east_hawsers, east_westhill
+    import east_seawall, east_ropeyard, east_hawsers, east_westhill, east_banquet
     east_seawall.programme(post,go)
     east_ropeyard.programme(post,go)
     east_hawsers.programme(post,go)
     east_westhill.programme(post,go)
+    east_banquet.programme(post,go)
 
 
 def orders():

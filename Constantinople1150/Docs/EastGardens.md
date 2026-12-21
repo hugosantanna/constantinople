@@ -14,7 +14,8 @@ Use Elysium as the art direction for light, shade and repose. The inhabitants ar
 | --- | --- | --- |
 | Chalke, offices and Tribunal | Oil lamps, ironwork, the sound of steps under a gate, scribes and guards | Come in by the court and take the passage behind the offices |
 | Magnaura and the eastern galleries | Tall secular reception rooms, filtered light, worn side galleries | See how an impressive entrance looks from the servants’ approach |
-| Daphne and the Nineteen Couches | Uneven repairs, bare stone, a dry channel and deep ivy | Find the abandoned wing and recognise its dungeon entrance from the surface |
+| [Nineteen Couches](EastBanquet.md) | A feast being prepared in an aging hall, wine, table linen and a heavy service hoist | Follow the service lane into the dining room and return by the public doors |
+| Daphne | Uneven repairs, bare stone, a dry channel and deep ivy | Find the abandoned wing and recognise its dungeon entrance from the surface |
 | Mosaic peristyle and Sigma | Old figured paving, a rhythm of columns, a semicircle around water | Follow the repaired edge of the court to the tool bench, then walk the shaded arcade |
 | Households and garden staff | Fruit trees, bundled herbs, warm limewash, patched shutters and timber | Find a counter, follow a carrier through the houses and double back after closing |
 | Chrysotriklinos, Pharos and Nea | Carefully controlled views, small pools of gilded light, marble inlay | Compare the scale of a throne room, a chapel and a church from inside |
@@ -44,6 +45,10 @@ The quiet places matter. Give a court enough time to fall silent before the watc
 From the [Porphyra](EastPorphyra.md), use the sea windows to pick out the harbour. Continue to the [lion and bull](EastLion.md) and find the sail makers beside the [curtain wall](EastShore.md). Follow the strip of pale paving past the timber and rigging. It ends at the stair back to the battlements.
 
 Turn west to find the [workshops on the slope](EastWestHill.md). The wheelwright, weavers and sail makers occupy three rows between the Hippodrome and the palace. Follow a gardener past the sorting bench into the [west vineyard](EastWestWood.md). These workshops and planting beds fill the gap between two existing streets. They are a suggestion for the life of the district.
+
+## A district speaks for itself
+
+The [people who work here](EastTalk.md) can point out a route in ordinary conversation. Look for two passengers waiting together under the red awning. Ask the steward why the court refuses to weigh wet wool, find the old floor with a mosaic mason or let the gardener show you which side of the channel to stand on. These are short fictional encounters. The player can walk away at any time.
 
 ## How to build a district
 

@@ -14,6 +14,7 @@ from east_ropeyard import CAMERAS as REPAIRS
 from east_hawsers import CAMERAS as LANES
 from east_westhill import CAMERAS as HILL
 from east_westwood import CAMERAS as WOOD
+from east_banquet import CAMERAS as FEAST
 from marmara_site import world as coast
 import stonework as sw
 
@@ -124,12 +125,14 @@ def write():
     groups={'EastViews':GARDENS,'EastCourtViews':PALACE,'EastHouseViews':SERVICES,
             'EastHarbourViews':list(shores()),
             'WestHillViews':[(name,*pose) for part in (HILL,WOOD) for name,pose in part.items()],
+            'BanquetViews':[(name,*pose) for name,pose in FEAST.items()],
             'MarmaraViews':[(name,*pose) for part in (TOWERS,REPAIRS,LANES) for name,pose in part.items()]}
     table={name:(eye,aim,angle) for group in groups.values() for name,eye,aim,angle in group}
     assert len(table)==sum(map(len,groups.values()))
     groups['EastNight']=list(select(table,
         'SouthHill Pool Vines GardenArcade SpringCourt Sigma Spouts LowerGallery Ovens '
         'Casks FlowerSellers Reception GuardGate GuardRoom Nea ThroneHall Chapel Arms Silks Reading '
+        'BanquetEntry BanquetHoist '
         'PurpleOuterCourt PurpleBedchamber PurpleSea Stair Harbour HarbourLion Flank Sea '
         'RiggingLoft TowerBench WesternHoist HillWheelwright HillLongStair HillSailmakers WestwoodGrapes'))
     for route,shots in groups.items():
