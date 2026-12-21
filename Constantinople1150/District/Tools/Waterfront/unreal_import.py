@@ -145,12 +145,21 @@ def maps(meta):
             kind='MASKS'
         else:
             setprops(texture,compression_settings=u.TextureCompressionSettings.TC_DEFAULT,srgb=True)
+        # The face can be the first thing shown on a camera cut. Keep these
+        # four maps resident while the district streams in behind the visitor.
+        if key in ('Face','Roughness','Chestnut_iris','Sclera_and_limbus'):
+            setprops(texture,never_stream=True)
         textures[key]=(save(texture),kind)
     return textures
 
 
-def material(slot,textures):
-    obj=tools.create_asset('M_'+slot.replace(' ','_'),dest+'/Materials',u.Material,u.MaterialFactoryNew())
+def material(slot,textures,existing=None):
+    if existing is None:
+        obj=tools.create_asset('M_'+slot.replace(' ','_'),dest+'/Materials',u.Material,u.MaterialFactoryNew())
+    else:
+        obj=existing
+        require(obj.get_path_name().startswith(dest+'/Materials/M_'+slot+'.'),'Unexpected material path')
+        edit.delete_all_material_expressions(obj)
     require(obj,'No material for '+slot)
     def expr(kind,**settings):
         node=edit.create_material_expression(obj,getattr(u,'MaterialExpression'+kind),-520,0)
@@ -181,9 +190,12 @@ def material(slot,textures):
     if slot in ('DarkHair','SilverHair'):
         setprops(obj,shading_model=u.MaterialShadingModel.MSM_HAIR,two_sided=True)
         edit.set_base_material_usage(obj,u.MaterialUsage.MATUSAGE_HAIR_STRANDS,True)
-        plug([.101,.047,.019] if slot=='DarkHair' else [.535,.424,.307],'BASE_COLOR')
-        plug(.345,'ROUGHNESS')
-        plug(.42,'SPECULAR')
+        # The city sky and bronze yard put a much stronger grazing highlight
+        # on a bundle of strands than the soft lights in the review room.
+        dark=slot=='DarkHair'
+        plug([.041,.016,.006] if dark else [.243,.179,.117],'BASE_COLOR')
+        plug(.526 if dark else .463,'ROUGHNESS')
+        plug(.097 if dark else .173,'SPECULAR')
     else:
         edit.set_base_material_usage(obj,u.MaterialUsage.MATUSAGE_SKELETAL_MESH,True)
         edit.set_base_material_usage(obj,u.MaterialUsage.MATUSAGE_MORPH_TARGETS,True)
@@ -198,11 +210,11 @@ def material(slot,textures):
         elif slot=='Skin':
             setprops(obj,shading_model=u.MaterialShadingModel.MSM_SUBSURFACE)
             skin=tex('Face')
-            plug(skin,'BASE_COLOR')
+            plug(mul(skin,[.861,.896,.92]),'BASE_COLOR')
             plug((tex('Roughness'),'R'),'ROUGHNESS')
             plug(mul(skin,[.898,.553,.39]),'SUBSURFACE_COLOR')
             plug(.884,'OPACITY')
-            plug(.325,'SPECULAR')
+            plug(.247,'SPECULAR')
         elif slot in ('Hands','Nails','CopperThin'):
             vertex=expr('VertexColor')
             plug(vertex if slot=='CopperThin' else mul(vertex,[1.34,1.16,1.05]),'BASE_COLOR')
@@ -328,11 +340,37 @@ def assemble(mesh,clips,groups):
     return bp
 
 
+def relight(meta):
+    # Explicit opt-in for an existing generated study. Rebuild only the
+    # portrait surfaces. The rig, clothing, clips and bindings stay intact.
+    previous=project/'Saved'/'Waterfront'/(label+'.json')
+    require(install and previous.is_file(),'Expected an installed local actor')
+    receipt=json.loads(previous.read_text(encoding='utf8'))
+    require(receipt['folder']==dest and receipt['saved'] and receipt['source_sha256']==meta['source_sha256'],
+            'The installed actor belongs to a different scene')
+    slots=('Skin','DarkHair','SilverHair')
+    keys=('Face','Roughness','Chestnut_iris','Sclera_and_limbus')
+    assets={key:lib.load_asset(dest+'/Textures/'+key) for key in keys}
+    surfaces={slot:lib.load_asset(dest+'/Materials/M_'+slot) for slot in slots}
+    require(all(isinstance(t,u.Texture2D) for t in assets.values()),'Missing portrait maps')
+    require(all(isinstance(m,u.Material) for m in surfaces.values()),'Missing portrait surfaces')
+    textures={}
+    for key,asset in assets.items():
+        setprops(asset,never_stream=True)
+        textures[key]=(save(asset),'MASKS' if key=='Roughness' else 'COLOR')
+    for name in slots:
+        material(name,textures,surfaces[name])
+    log('Restored portrait maps and rebuilt skin and hair',label)
+
+
 def run():
-    require(not lib.does_directory_exist(dest),'Use a new REGIA_PASS. Folder exists '+dest)
     meta=json.loads((source/'handoff.json').read_text(encoding='utf8'))
     for file,expected in meta['sha256'].items():
         require(hashlib.sha256((source/file).read_bytes()).hexdigest()==expected,file)
+    if os.environ.get('REGIA_RELIGHT')=='1':
+        relight(meta)
+        return
+    require(not lib.does_directory_exist(dest),'Use a new REGIA_PASS. Folder exists '+dest)
     log('Import',label,'install',install)
     mesh,clips=character(meta)
     hair_materials=surfaces(mesh,meta)
