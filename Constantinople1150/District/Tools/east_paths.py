@@ -209,7 +209,7 @@ def write():
     # Keep it independent from the placing controls used in the long walks.
     for entry,point,pitch,yaw,walk in (
         ('Gardens',(148.,405.,-13.6),3.,78.,(148.,411.)),
-        ('Tribunal',(27.76,233.84,-.343),4.,90.,(27.76,241.54)),
+        ('Tribunal',(-46.,231.3,-.343),4.,90.,(-46.,241.50)),
         ('Boukoleon',sea.world(0.,11.,sea.QUAY),9.,-122.5,sea.world(0.,7.)[:2]),
         ('Daphne',(9.76,342.,-.76),4.,180.,(-2.,342.))
     ):

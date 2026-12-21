@@ -530,7 +530,7 @@ bool ADistrictMode::StartLandmarkVisit(AVisitor* V,APlayerController* PC)
         if(PalaceStart==TEXT("Gardens"))
         {Target=FVector(14800.,40500.,-1360.);Look=FRotator(3.,78.,0.);}
         else if(PalaceStart==TEXT("Tribunal"))
-        {Target=FVector(2776.,23384.,-34.3);Look=FRotator(4.,90.,0.);}
+        {Target=FVector(-4600.,23130.,-34.3);Look=FRotator(4.,90.,0.);}
         else if(PalaceStart==TEXT("Boukoleon"))
         {Target=FVector(5757.979,75455.849,-3280.);Look=FRotator(9.,-122.5,0.);}
         else if(PalaceStart==TEXT("Daphne"))

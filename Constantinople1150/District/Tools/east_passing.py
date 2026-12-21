@@ -39,6 +39,30 @@ def visits(raw):
         pos+=44+20*n
 
 
+def porters_bend(raw):
+    """Keep the two errands out of the crossing on the way to the landing."""
+    routes={}
+    for i,_,points,flags in visits(raw):
+        xy=points[:,:2].astype(float)*.01
+        path=Point(xy[0]) if len(xy)==1 else LineString(np.vstack([xy,xy[:1]]))
+        # Include the pivot offset and extra space around a seated neighbour.
+        span=float(points[:,4].max())*.01+(.398 if flags&2 else 0.)
+        routes[i]=path,span,xy,points[:,3]
+    for job,corner in (('watch',(393.18818,-242.96024)),('errand',(394.81182,-245.03976))):
+        # Resolve original bends, even if an earlier household changes the cast.
+        i,=[j for j,(_,_,u,_) in routes.items() if np.min(np.linalg.norm(u-corner,axis=1))<.002]
+        path,span,xy,holds=routes[i]
+        n=len(xy)
+        if (path.length<40. or n%2 or np.count_nonzero(holds)!=2 or
+                holds[0]<=0. or holds[n//2]<=0. or not np.array_equal(xy[1:n//2],xy[-1:n//2:-1])):
+            raise ValueError('Porters route lost a stop or its return '+job)
+        remaining,other=min((path.distance(q)-span-r,j) for j,(q,r,_,_) in routes.items() if j!=i)
+        print(f'Porters {job} {i}  {path.length*.5:.3f} m each way  '
+              f'{remaining:.3f} m after margins against {other}')
+        if remaining<.54:
+            raise ValueError(f'Porters {job} runs into {other}')
+
+
 def check(raw,people):
     # Bind the report to the serialized values. Never assume the task order
     # or the offsets from a previous release still apply.
@@ -93,4 +117,6 @@ if __name__=='__main__':
     parser.add_argument('scene',type=Path)
     scene=parser.parse_args().scene
     rows=json.loads((scene.parent/'EastHouseholds.json').read_bytes())['people']
-    check((scene/'Visits.regiapath').read_bytes(),rows)
+    stream=(scene/'Visits.regiapath').read_bytes()
+    check(stream,rows)
+    porters_bend(stream)
