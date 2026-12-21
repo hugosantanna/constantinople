@@ -37,7 +37,7 @@ try{
         Confirm-HillCondition ($walk.UserDir -eq (Join-Path $records 'Survey') -and $walk.Arguments.Contains('-DistrictWalk -NoYardSave') -and $walk.Arguments.Contains('-PT ')) $mode
         if($mode -ne 'Survey'){Confirm-HillCondition ($walk.Arguments.Contains("-$mode ")) "$mode entry"}
     }
-    foreach($pose in 'warden/axe/heavy #118','keeper/toll@290','city-cloth/talk  #237','lion-2/heavy@106','city-cloth/talk #237:head-left34'){
+    foreach($pose in 'warden/axe/heavy #118','keeper/toll@290','city-cloth/talk  #237','lion-2/heavy@106','city-cloth/talk #237:head-left34','warden/longsword/heavy@020:hands-right34'){
         $review=& $play -DryRun -Profiles $records -Language EN -Mode Models -Pose $pose
         $wire=$pose -replace ' *#','@'
         Confirm-HillCondition ($review.Arguments.Contains("-NoYardSave -BronzeYard -RegiaModels -RegiaPose=$wire ") -and

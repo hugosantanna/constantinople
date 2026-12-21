@@ -81,6 +81,7 @@ struct FYardModelStage
     TArray<RegiaModelLight::FMoment> History;
     int32 Take=INDEX_NONE,Costume=INDEX_NONE;
     TArray<FVector> Silhouette,InHand;
+    FVector Palm=FVector::ZeroVector;
     FVector ProbeEye=FVector::ZeroVector;
     float ProbeLens=0.f;
 
@@ -386,7 +387,8 @@ struct FYardModelStage
             Desk.Head=Arms.Socket(Desk.Side,"eyes");
             Person(*Fig.Body.Get(),Desk.Head);
             InHand.Add(Desk.Detail);
-            InHand.Add(Arms.Socket(Desk.Side,YardForge::Bow(Desk.Held())?"left":"right"));
+            Palm=Arms.Socket(Desk.Side,YardForge::Bow(Desk.Held())?"left":"right");
+            InHand.Add(Palm);
             if(YardForge::TwoHands(Desk.Held())||YardForge::Launcher(Desk.Held()))InHand.Add(Desk.Support);
             const auto* Equipped=Fig.Pieces.Find("weapon");
             Desk.Ready=Equipped&&Equipped->Id==Desk.Held()&&Equipped->Mesh.IsValid()&&
@@ -503,6 +505,17 @@ void FYardModels::Aim(FYard& Live)
     const auto Up=Basis.GetUnitAxis(EAxis::Z);
     const auto Right=Basis.GetUnitAxis(EAxis::Y);
 
+    const bool Hands=Focus==RegiaModelView::BothHands&&Stage&&Ready&&Posed==Frame&&Person();
+    if(Hands)
+    {
+        // The blade can travel outside this view. Keep the palm centres
+        // and knuckles in the clear area above the timeline. A sphere
+        // around the pair keeps the lens stable when the wrists turn.
+        Pivot=(Stage->Palm+Support)*.5;
+        const double Reach=FVector::Distance(Stage->Palm,Support)*.5+9.;
+        const double Room=FMath::Min(.83*Aspect,Live.Cinematic?.82:.54);
+        Radius=Reach/(Room*FMath::Max(.5,1.-Reach/Distance));
+    }
     if(Stage&&Ready&&Posed==Frame&&(!Focus||Grip))
     {
         const auto& Points=Grip?Stage->InHand:Stage->Silhouette;
@@ -540,7 +553,7 @@ void FYardModels::Aim(FYard& Live)
         if(Grip)Pivot=FMath::Lerp(Pivot,Detail,FMath::Clamp((double(Zoom)-1.)/1.4,0.,1.));
     }
     Radius/=Zoom;
-    Live.Eye=Test.Eye=Pivot+Back*Distance-Up*(Radius*.118);
+    Live.Eye=Test.Eye=Pivot+Back*Distance-Up*(Hands&&Live.Cinematic?0.:Radius*.118);
     Live.Lens=Test.Lens=float(FMath::RadiansToDegrees(2.*FMath::Atan(Radius*Aspect/Distance)));
 }
 
@@ -558,9 +571,10 @@ bool FYardModels::CheckFrame(bool RepeatView)
         return View.X>10.&&FMath::Abs(View.Y)<.89*HalfWidth&&
             Height>-.47*HalfWidth&&Height<.70*HalfWidth;
     };
-    if(Focus==3)
+    if(Focus>=3)
     {
         if(!Person()||!Visible(Support))return false;
+        if(Focus==RegiaModelView::BothHands&&!Visible(Stage->Palm))return false;
     }
     else
     {

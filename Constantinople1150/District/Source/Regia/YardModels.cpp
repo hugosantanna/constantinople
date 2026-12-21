@@ -102,7 +102,7 @@ bool FYardModels::OpenPose(const FString& Address)
     if(ActorIndex==INDEX_NONE)return false;
     const auto Role=Subjects[ActorIndex].Role;
     if((Role==ERole::Player||Role==ERole::Trainer)!=(Keys.Num()==3))return false;
-    if(ViewFocus==3&&Keys.Num()!=3)return false;
+    if(ViewFocus>=3&&Keys.Num()!=3)return false;
     Playing=false;
     Select(ActorIndex);
     if(Person())
@@ -177,7 +177,7 @@ void FYardModels::Select(int32 Index,FName Preferred)
     ResetView();
     if(Kept!=INDEX_NONE)
     {
-        Focus=Target==3&&!Person()?0:Target;
+        Focus=Target>=3&&!Person()?0:Target;
         RegiaModelView::Apply(*this,Kept);
     }
     Motions();
