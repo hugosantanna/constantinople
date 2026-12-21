@@ -34,6 +34,21 @@ Check the silhouette in frame 4, edge in frame 5 and fuller transition in frame 
 
 After installing from `Checks/RosetteUE/Delivery` and verifying the saved assets in a new Regia editor session, run `python -B -X utf8 Tools/Longsword/pack_native.py` from District. It checks the stored source fingerprints and assembles the six native editor files alongside the portable sources in `Checks/RosetteUE/Rosette-UE5.9.zip`.
 
+## Compare the installed meshes
+
+With the editor closed, set `$editor` to UnrealEditor-Cmd.exe and `$project` to the absolute path of a UE 5.9 project containing the native kit. Run from District. The command uses a separate offscreen editor, transient actors in the engine's Entry map and the source folder next to the installed assets. It saves only the images. Keep the ten PNGs in a fresh folder for each revision.
+
+```powershell
+$script = (Resolve-Path Tools/Longsword/render_unreal.py).Path
+$env:REGIA_ROSETTE_RENDERS = Join-Path $pwd 'Checks/RosetteUE/Unreal'
+$flags = @('-RenderOffscreen', '-NoTextureStreaming', '-d3d11', '-sm5', '-unattended',
+           '-NoSound', '-NoP4', '-NoSplash', '-NoLiveCoding', '-DisablePlugins=AndroidFileServer,ModelContextProtocol',
+           '-ini:Engine:[/Script/EngineSettings.GameMapsSettings]:EditorStartupMap=/Engine/Maps/Entry')
+& $editor $project "-ExecutePythonScript=$script" @flags
+```
+
+Check the log for `ROSETTE RENDER SUCCESS`. Compare `Reference-Hilt`, `Reference-LOD1` and `Reference-LOD2` at the same size. In `Regia-Comparison` the reference mesh is above the Regia mesh. The right palms, guards and points align. The left hand moves 15.1 cm and the pommel moves 16.25 cm. These are editor views under controlled light. The in-game character and animation are separate tests.
+
 ## Development checks
 
 The master at `4df153764ac320fdac3f57d478118a62c99cecb6` passed the shape checks and Blender 5.3 round trip. Unreal 5.9 loaded the six assets in Regia. A new editor process verified the material inputs, original texture and mesh hashes stored at import, both bounds, five sockets per variant, the three LODs, two UV channels, section indices and normals. The development editor build and both source and object layout checks passed. This checks the art handoff. A gameplay change still needs hand pose, inventory, combat trail and packaged tests.
