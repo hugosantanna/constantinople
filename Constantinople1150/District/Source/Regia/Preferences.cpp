@@ -12,6 +12,7 @@
 #include "Misc/Paths.h"
 #include "Misc/FileHelper.h"
 #include "Dom/JsonObject.h"
+#include "Dom/JsonValue.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 
@@ -106,7 +107,10 @@ void ADistrictMode::SaveDiscoveries() const
     TArray<FString> Keys=SeenLandmarks.Array();
     Keys.Sort();
     const TSharedRef<FJsonObject> Page=MakeShared<FJsonObject>();
-    Page->SetStringArrayField(TEXT("seen"),Keys);
+    TArray<TSharedPtr<FJsonValue>> Values;
+    Values.Reserve(Keys.Num());
+    for(const FString& Key:Keys)Values.Add(MakeShared<FJsonValueString>(Key));
+    Page->SetArrayField(TEXT("seen"),MoveTemp(Values));
     if(!RegiaGuide::Store(DiscoveryFile,Page))
         UE_LOG(LogTemp,Warning,TEXT("REGIA unable to save landmarks in the visitor profile"));
 }
