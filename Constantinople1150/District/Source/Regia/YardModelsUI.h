@@ -7,9 +7,9 @@ namespace RegiaModelUI
     enum EButton : int32
     {
         PrevActor,Actors,NextActor,Weapons,Objects,Help,Language,Leave,
-        PrevClip,Motions,NextClip,Timeline,Play,Previous,Next,Replay,Speed,Detail,Reset,
+        PrevClip,Motions,NextClip,Timeline,Play,Previous,Next,Replay,Speed,Detail,Reset,Angle,
         Dismiss,PrevPage,NextPage,Cancel,Confirm,FirstRow,EndRows=FirstRow+8,
-        Orbit,SwapLeft,SwapRight
+        Orbit,SwapLeft,SwapRight,AngleBack
     };
     struct FBox2
     {
@@ -69,6 +69,7 @@ namespace RegiaModelUI
             Boxes[Motions]={L+46,Footer+7,249,45};
             Boxes[NextClip]={L+299,Footer+7,42,45};
             Boxes[Timeline]={L,Footer+54,Span,27};
+            Boxes[Angle]={R-196,Footer-50,196,40};
             const float B=Footer+87;
             const float Available=Span-106;
             const auto Add=[&](int32 Id,float X,float Size){Boxes[Id]={L+X,B,Size,45};};

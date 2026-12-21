@@ -1,4 +1,5 @@
 #include "YardModels.h"
+#include "YardModelsView.h"
 #include "Misc/CommandLine.h"
 #include "YardArms.h"
 #include "YardCreature.h"
@@ -59,7 +60,7 @@ namespace RegiaModelLight
     const FRegiaTrack& Track(const FRegiaRig& Rig,FName Id)
     {
         if(Id=="walk")return Rig.Walk;
-        if(Id=="talk")return Rig.Talk;
+        if(Id=="talk"||Id=="run")return Rig.Talk;
         if(Id=="offer")return Rig.Offer;
         if(Id=="setdown")return Rig.SetDown;
         if(Id=="examine")return Rig.Examine;
@@ -164,9 +165,13 @@ struct FYardModelStage
         const FVector Feet=Desk.Neighbour()?Desk.Test.Centre:Desk.Samples[Desk.Frame].Body.Feet;
         const FRotator Bearing(0.,Desk.Test.View.Yaw,0.);
         if(auto* Sweep=Wall.Get())Sweep->SetWorldLocationAndRotation(Feet,Bearing);
+        // Keep the three subject lights fixed between named views. The
+        // fourth lamp washes only the moving backdrop.
+        const bool Fixed=RegiaModelView::Current(Desk)!=INDEX_NONE;
         for(auto& Entry:Lights)if(auto* Lamp=Entry.Lamp.Get())
         {
-            const auto R=FRotator(0.,Bearing.Yaw+180.,0.).RotateVector(Entry.Offset);
+            const auto R=Fixed&&Lamp->LightingChannels.bChannel1?Entry.Offset:
+                FRotator(0.,Bearing.Yaw+180.,0.).RotateVector(Entry.Offset);
             Lamp->SetWorldLocationAndRotation(Feet+FVector(0.,0.,102.)+R,(-R).Rotation());
         }
     }
@@ -180,7 +185,8 @@ struct FYardModelStage
         TArray<FYardModels::FSubject> Locals;
         for(int32 I=0;I<Cast.Models.Num();++I)
         {
-            if(!Cast.Models[I]||!Cast.Rigs.IsValidIndex(I)||I==Cast.Traveller.Costume)continue;
+            if(!Cast.Models[I]||!Cast.Rigs.IsValidIndex(I))continue;
+            const bool Hero=I==Cast.Traveller.Costume;
             const auto& Rig=Cast.Rigs[I];
             const auto Name=Cast.Models[I]->GetName();
             if(!Name.StartsWith(TEXT("P_"))||Rig.Joints<=0||Rig.Head==INDEX_NONE)continue;
@@ -188,7 +194,7 @@ struct FYardModelStage
             int32 Under=0;
             if(Role.FindChar(TEXT('_'),Under))Role.LeftInline(Under);
             if(Role.IsEmpty())continue;
-            const auto Id=FName(*(TEXT("city-")+Role.ToLower()));
+            const auto Id=Hero?FName("wayfarer"):FName(*(TEXT("city-")+Role.ToLower()));
             if(Locals.ContainsByPredicate([&](const FYardModels::FSubject& S){return S.Id==Id;}))continue;
             struct FIdentity {const TCHAR* Role;const TCHAR* EN;const TCHAR* PT;};
             static const FIdentity Names[]={
@@ -205,6 +211,7 @@ struct FYardModelStage
             };
             FString EN=Role,PT=Role;
             for(const auto& Match:Names)if(Role==Match.Role){EN=Match.EN;PT=Match.PT;break;}
+            if(Hero){EN=TEXT("Wayfarer");PT=TEXT("Viajante");}
             FYardModels::FSubject Subject{{Id,EN,PT},FYardModels::ERole::Resident,Id,I};
             const auto Add=[&](FName Key,const TCHAR* English,const TCHAR* Local)
             {
@@ -214,7 +221,9 @@ struct FYardModelStage
             };
             Add("idle",TEXT("Idle"),TEXT("Repouso"));
             Add("walk",TEXT("Walk"),TEXT("Caminhada"));
-            Add("talk",TEXT("Talk"),TEXT("Conversa"));
+            // The second track on the playable rig is the running gait.
+            if(Hero)Add("run",TEXT("Run"),TEXT("Corrida"));
+            else Add("talk",TEXT("Talk"),TEXT("Conversa"));
             Add("work",TEXT("Work"),TEXT("Trabalho"));
             Add("fetch",TEXT("Fetch"),TEXT("Buscar"));
             Add("offer",TEXT("Offer"),TEXT("Oferecer"));
@@ -259,6 +268,8 @@ struct FYardModelStage
         }
         Body->RefreshBoneTransforms();
         Desk.Head=Body->GetBoneTransform(R.Head).GetLocation();
+        if(Body->DoesSocketExist("globe_l")&&Body->DoesSocketExist("globe_r"))
+            Desk.Head=(Body->GetSocketLocation("globe_l")+Body->GetSocketLocation("globe_r"))*.5;
         Person(*Body,Desk.Head);
         Desk.Detail=Body->DoesSocketExist("hand_r")?Body->GetSocketLocation("hand_r"):
             Desk.Test.Centre+FVector(0.,0.,115.);

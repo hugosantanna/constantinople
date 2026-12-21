@@ -1,4 +1,5 @@
 #include "YardModelsUI.h"
+#include "YardModelsView.h"
 #include "YardShowcase.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
@@ -89,10 +90,13 @@ void FYardModels::Choose(FYard& Live,APlayerController& PC,int32 Command)
     }
     if(Command==UI::Replay){Playing=true;Seek(0);}
     if(Command==UI::Reset)ResetView();
+    if(Command==UI::Angle||Command==UI::AngleBack)RegiaModelView::Turn(*this,Command==UI::Angle?1:-1);
     if(Command==UI::Detail)
     {
+        const int32 Kept=RegiaModelView::Current(*this);
         Focus=(Focus+1)%(Person()?4:3);
         Zoom=1.f;Cut=true;
+        if(Kept!=INDEX_NONE)RegiaModelView::Apply(*this,Kept);
     }
     if(Command==UI::Objects)
     {
@@ -139,10 +143,14 @@ void FYardModels::Tick(FYard& Live,APlayerController& PC,float Dt)
     };
     const float Turn=Stick(EKeys::Gamepad_RightX),Tilt=Stick(EKeys::Gamepad_RightY);
     const float Push=Stick(EKeys::Gamepad_RightTriggerAxis)-Stick(EKeys::Gamepad_LeftTriggerAxis);
-    const int32 Gear=FMath::RoundToInt(Stick(EKeys::Gamepad_LeftY));
-    const bool Swap=Gear&&Gear!=StickWeapon;
-    StickWeapon=Gear;
-    const bool Pad=Turn||Tilt||Push||Swap||
+    // One flick per push. Up and down change the weapon, sideways the angle.
+    const float FlickX=Stick(EKeys::Gamepad_LeftX),FlickY=Stick(EKeys::Gamepad_LeftY);
+    const bool Sideways=FMath::Abs(FlickX)>FMath::Abs(FlickY);
+    const int32 Gear=Sideways?0:FMath::RoundToInt(FlickY),Step=Sideways?FMath::RoundToInt(FlickX):0;
+    const int32 Flick=Gear+2*Step;
+    const bool Swap=Gear&&Flick!=StickWeapon,Turned=Step&&Flick!=StickWeapon;
+    StickWeapon=Flick;
+    const bool Pad=Turn||Tilt||Push||Swap||Turned||
         Press(EKeys::Gamepad_DPad_Up)||Press(EKeys::Gamepad_DPad_Down)||
         Press(EKeys::Gamepad_DPad_Left)||Press(EKeys::Gamepad_DPad_Right)||
         Press(EKeys::Gamepad_LeftShoulder)||Press(EKeys::Gamepad_RightShoulder)||
@@ -163,7 +171,7 @@ void FYardModels::Tick(FYard& Live,APlayerController& PC,float Dt)
     else if(Click||Wheel||Press(EKeys::RightMouseButton)||Delta.SizeSquared()>1.)Live.UsingPad=false;
     else for(const auto& K:{EKeys::Left,EKeys::Right,EKeys::Up,EKeys::Down,EKeys::Tab,EKeys::Escape,EKeys::Enter,
             EKeys::Home,EKeys::SpaceBar,EKeys::Comma,EKeys::Period,EKeys::One,EKeys::F1,EKeys::F8,EKeys::M,EKeys::P,
-            EKeys::W,EKeys::A,EKeys::S,EKeys::D,EKeys::F,EKeys::R,EKeys::Q,EKeys::E,EKeys::V,EKeys::LeftBracket,EKeys::RightBracket})
+            EKeys::W,EKeys::A,EKeys::S,EKeys::D,EKeys::F,EKeys::R,EKeys::Q,EKeys::E,EKeys::V,EKeys::C,EKeys::LeftBracket,EKeys::RightBracket})
         if(Press(K)){Live.UsingPad=false;break;}
     if(!Live.Playback&&PC.bShowMouseCursor==Live.UsingPad)PC.SetShowMouseCursor(!Live.UsingPad);
     Hover=!Live.UsingPad&&Mouse?Board.Pick(X,Y):INDEX_NONE;
@@ -230,6 +238,8 @@ void FYardModels::Tick(FYard& Live,APlayerController& PC,float Dt)
     else if(Press(EKeys::Home)||Press(EKeys::Gamepad_FaceButton_Left))Button=UI::Replay;
     else if(Press(EKeys::F)||Press(EKeys::Gamepad_RightThumbstick))Button=UI::Detail;
     else if(Press(EKeys::R))Button=UI::Reset;
+    else if(Press(EKeys::C)||Turned)
+        Button=Step<0||Down(EKeys::LeftShift)||Down(EKeys::RightShift)?UI::AngleBack:UI::Angle;
     else if(Tapped||(Key&&Repeat<=0))
     {
         Button=Key>0||Press(EKeys::Period)||Press(EKeys::Gamepad_RightShoulder)?UI::Next:UI::Previous;

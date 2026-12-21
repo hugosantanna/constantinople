@@ -4,6 +4,10 @@ Launch the native development build with `-RegiaModels -NoYardSave` and a separa
 
 ## First review
 
+For a face study in the **portrait development build**, press **Left** once from the Warden to see the Wayfarer in street clothes. This is the playable body without the combat kit. The street rig stores Run in the slot other residents use for Talk. Press **F** twice for the head, then **C** for the front, three-quarter and profile views. These are stage angles. A character can still turn their head. The three lights stay on the same sides of the stage at named angles. A free orbit brings the lights with the camera.
+
+Na versão de desenvolvimento, pressione **Esquerda** a partir do primeiro modelo para ver o Viajante sem a armadura. Pressione **F** duas vezes para ver a cabeça e **C** para alternar entre os ângulos fixos. Use **Shift+C** para voltar.
+
 1. Pause with **Space**. Drag the playhead to a triangle. Comma and period move one sample in either direction. The counter is zero-based at 120 samples per second. A triangle records an actual release, contact or incoming hit. Spells can release before the projectile lands.
 2. Press **F** to inspect the grip, then again for the head. Human fighters also have an off-hand view. Drag the stage to orbit, use the wheel to zoom and **R** to reframe. Checking the side and reverse angles helps expose a loose hand or an edge passing through a shoulder.
 3. Open **M**, select a clip and press **Home** to replay. Compare the real dungeon roll and heavy cut with the Bronze Yard attacks. When paused, changing a motion selects its first contact or a representative sample if there is no contact.
@@ -24,6 +28,7 @@ Launch the native development build with `-RegiaModels -NoYardSave` and a separa
 | Orbit and tilt | Drag, or A and D plus W and S | Right stick |
 | Zoom | Wheel or square brackets | LT and RT |
 | Cycle full view and detail | F or focus button | Right stick click |
+| Next or previous fixed angle | C, Shift+C or angle button | Flick left stick sideways |
 | Equipment gallery | F8 or Gear | View |
 | Language | P or EN / PT | Left stick click |
 | Help | F1 | Menu |
@@ -39,9 +44,10 @@ The First Hill development launcher accepts the printed code after `-Pose`. Incl
 .\Play-Development.cmd -Mode Models -Iron -Pose "warden/axe/heavy #118"
 .\Play-Development.cmd -Mode Models -Iron -Pose "keeper/toll #290"
 .\Play-Development.cmd -Mode Models -Iron -Pose "city-cloth/talk #237"
+.\Play-Development.cmd -Mode Models -Iron -Pose "wayfarer/idle #000:head-right34"
 ```
 
-The equivalent native argument is `-RegiaPose=warden/axe/heavy@118` alongside `-RegiaModels`. The viewer pauses at that sample in a fresh full-body view. Orbit, zoom and framing remain local. If an address is unavailable in this build, the stage displays a warning and opens the default Warden take. A bad address never resolves to a nearby frame.
+The equivalent native argument is `-RegiaPose=warden/axe/heavy@118` alongside `-RegiaModels`. Plain addresses open paused in a fresh full-body view. The optional suffix saves a named view such as `:head-front`. Targets are `full`, `grip`, `head` and, for fighters only, `off`. Directions are `front`, `right34`, `right`, `back`, `left` and `left34`. Free orbit, tilt and zoom drop the suffix. Change actors to compare at the same named angle. Press **R** for the original framing. If an address is unavailable in this build, the stage displays a warning and opens the default Warden take. A bad address never resolves to a nearby frame.
 
 ### What to report
 
@@ -81,8 +87,12 @@ Repeat for `district` with the corresponding package. [TestModels](../District/S
 | 456–479 | Dungeon roll and Lion awakening |
 | 480–599 | Controls and transitions |
 
+For the Wayfarer compare ticks 482, 488 and 493. Check the upper ear rim, beard roots and lid contact with the globe. Tick 548 shows the named grip view. Use the updated launcher with this development build. Older builds do not understand the camera suffix.
+
 A catalogue check validates names, owners and sample indices. Inspect the actual rendered images in both languages. Check pointer edges and physical controller comfort separately from the simulated input. Keep recordings, resident files and personal feedback local.
 
 ## Reference decisions
+
+The [character creation study](https://opengame.io/gui?set=cathedral-stair-duel&screen=knight-character-creation) keeps camera choices near the model. The [outfit showcase](https://opengame.io/gui?set=crownstage-arena&screen=contestant-outfit-showcase) keeps a label next to each view. Here the angle control sits at the edge of the stage, and the selected angle travels with the take code. Both studies informed layout only.
 
 The [OpenGame reference practice](../Interface/References.md) applies to this screen. The [object inspection study](https://opengame.io/gui?set=the-geometry-of-sleep&screen=object-inspect) suggested making the working detail reachable from the whole. The [weapon inspection study](https://opengame.io/gui?set=rivet-rodeo&screen=inventory-weapon-inspect) suggested reserving open space around a moving edge. The [Bellgrave options](https://opengame.io/gui?set=bellgrave-hunt&screen=gameplay-options) and [skill tree](https://opengame.io/gui?set=bellgrave-hunt&screen=skill-tree) suggested a single active control and a restrained dark field. Regia uses its own stage, game meshes, fonts and controls. Keep third-party images out of the package and repository.
