@@ -70,9 +70,12 @@ def wall(p,q,x,y,length,depth,h,z=0.,m='OldBrick',a=0.,base=-.43):
     f,b=p.sub(x,y,z,a),q.sub(x,y,z,a)
     f.box(m,0,0,base,length,depth,h-base,.012,c=.897,chip=.94)
     b.box('Collision',0,0,base,length,depth,h-base)
-    for level,t,finish in ((-.12,.47,'Blocks'),(.32,.13,'Limestone'),(h-.18,.20,'Cream')):
+    facing=m=='PalatineBond'
+    for level,t,finish in ((-.12,.47,'PalatineBlock' if facing else 'Blocks'),
+                           (.32,.13,'PalatineVein' if facing else 'Limestone'),
+                           (h-.18,.20,'PalatineVein' if facing else 'Cream')):
         f.box(finish,0,0,level,length+.006,depth+.094,t,.015,c=.871)
-    if h>=3.85:
+    if h>=3.85 and not facing:
         for level in [1.98,h-.89]:
             f.box('PaleBrick',0,0,level,length+.004,depth+.023,.142,.009,c=.88)
 

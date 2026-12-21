@@ -35,7 +35,8 @@ def architecture(world):
 
 def build(world,sound_folder):
     import palace_finishes, palace_vault_finish, palace_lyre, palace_routes, palace_views
-    surfaces=[f.register(world) for f in (palace_finishes,palace_vault_finish)]
+    import marmara_stone
+    surfaces=[f.register(world) for f in (palace_finishes,palace_vault_finish,marmara_stone)]
     report=architecture(world)
     report['finishes']=surfaces
     report['sound']=palace_lyre.generate(sound_folder)

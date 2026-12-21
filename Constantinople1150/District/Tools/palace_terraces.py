@@ -6,6 +6,7 @@ available for the lower precinct.
 """
 from palace_mason import pair, floor, tiles, flight, wall, shaft, garden, rail, foliage, lantern
 from palace_stoa import band
+from palatine_dress import dress, frieze
 
 
 def shelter(p,q,x,y,yaw=0,depth=3.55,level=0):
@@ -152,15 +153,18 @@ def revetment(p,q):
     """Blind arches and brick repairs under the southern viewpoint."""
     for x in range(-40,16,5):
         t=p.sub(x,371.981)
-        t.box('Blocks',0,0,-5.29,.736,.661,5.518,.026,c=.854)
+        t.box('PalatineBlock',0,0,-5.29,.736,.661,5.518,.026,c=.74)
+        dress(t,0,.3305,-5.23,.705,3.18,9,depth=.073,key='southern abutment')
+        dress(t,0,.3305,-1.72,.705,1.59,4,depth=.056,key='southern crown')
         t.box('PaleBrick',0,0,-2.01,1.009,.811,.267,.017)
         if x>=15:break
         t.box('OldBrick',2.5,.017,-4.967,4.393,.17,4.74)
-        t.box('Rubble',2.5,.079,-4.929,4.13,.166,2.589,c=.556)
+        t.box('PalatineBond',2.5,.079,-4.929,4.13,.166,2.589,c=.68)
         t.spandrel('ArchBrick',2.5,.16,-2.211,2.146,.126,-.361,rise=1.368)
         t.voussoirs('PaleBrick',2.5,.21,-2.211,2.146,.197,.246,15,'RedBrick',3,rise=1.368)
         t.box('Blocks',2.5,.1,-.418,4.969,.316,.265,.016)
-        t.box('MarbleCut',2.5,.13,-.169,4.985,.366,.116,.016)
+        t.box('PalatineVein',2.5,.13,-.169,4.985,.366,.116,.016)
+        frieze(t,2.5,.258,-.399,4.13,.207)
     q.box('Collision',-12.5,372.161,-5.384,56.,.338,5.434)
 
 
