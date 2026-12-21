@@ -180,26 +180,30 @@
         const bool TryingOn=Trying&&!Menu.Restored;
         const bool More=Menu.ShowFigures;
         const bool Weapon=D.Slot=="weapon",Shield=D.Slot=="shield",Seal=D.Slot=="charm";
-        const bool Stow=Weapon&&TryingOn&&!Profile.Gear.FindRef("shield").IsNone()&&D.Hands==2;
+        const auto* BeforeWeapon=Weapon?Game.Items.Find(Profile.Gear.FindRef("weapon")):nullptr;
+        const auto* AfterWeapon=Weapon&&TryingOn?&D:BeforeWeapon;
+        const bool Enchanted=BeforeWeapon&&BeforeWeapon->Magic>0;
+        const bool NewEffect=AfterWeapon&&AfterWeapon->Magic>0&&BeforeWeapon!=AfterWeapon;
+        const int32 Limit=(More?8:Weapon?5:4)+int32(Enchanted)+int32(NewEffect);
         const bool Magic=D.Id=="robe"||Profile.Gear.FindRef("torso")=="robe";
-        const float RowHeight=FMath::Min(More?32.f:43.f,Available/(More?9.f:5.f));
+        const float RowHeight=FMath::Min(More?32.f:43.f,Available/(Limit+1.f));
         const float EdgeX=X+Width,MiddleX=X+Width*.67f;
         const float Caption=More&&Stack?17.5f:19.f;
         const float Body=More?(Stack?18.5f:20.f):Stack?21.f:23.f;
         const auto& After=TryingOn?Then:Now;
         Label(More?YARD("Character","Personagem"):YARD("Total","Total"),X,Start,Caption,Smoke,Width*.4f);
         End(YARD("Now","Atual"),TryingOn?MiddleX:EdgeX,Start,Caption,Smoke,Width*.23f);
-        if(TryingOn)End(YARD("If worn","Se usar"),EdgeX,Start,Caption,Gold,Width*.26f);
+        if(TryingOn)End(YARD("Preview","Prévia"),EdgeX,Start,Caption,Gold,Width*.26f);
         Rect(X,Start+.5f*RowHeight,Width,1,Fade(Ivory,.25f));
 
         int32 Row=0;
         auto Pair=[&](const TCHAR* Word,float Before,float Proposed,int32 Digits=0,
-            const TCHAR* Unit=TEXT(""),bool Lower=false)
+            const TCHAR* Unit=TEXT(""),bool Lower=false,bool Bonus=false)
         {
-            if(Row>=(More?8:4))return;
+            if(Row>=Limit)return;
             const float Y=Start+RowHeight*(++Row)+3;
-            const auto From=Number(Before,Digits)+Unit;
-            const auto To=Number(Proposed,Digits)+Unit;
+            const auto From=(Bonus&&Before>0.f?TEXT("+"):TEXT(""))+Number(Before,Digits)+Unit;
+            const auto To=(Bonus&&Proposed>0.f?TEXT("+"):TEXT(""))+Number(Proposed,Digits)+Unit;
             const bool Changed=TryingOn&&From!=To;
             Label(Word,X,Y,Body,Mist,Width*.425f);
             End(From,TryingOn?MiddleX:EdgeX,Y,Body,TryingOn?Smoke:Ivory,Width*.245f);
@@ -232,12 +236,20 @@
         if(Weapon)
         {
             Pair(YARD("Damage","Dano"),Now.Damage,After.Damage,1);
+            // A charged hit has a separate elemental component. A physical
+            // damage total would hide both its mana cost and enemy resistance.
+            auto Infusion=[&](const FYardItem* Art)
+            {
+                const auto Text=Element(Art->Element)+TEXT(" · ")+Number(Art->ManaOnHit())+TEXT(" mana");
+                Pair(*Text,BeforeWeapon==Art?Art->Magic:0.f,AfterWeapon==Art?Art->Magic:0.f,0,TEXT(""),false,true);
+            };
+            if(Enchanted)Infusion(BeforeWeapon);
+            if(NewEffect)Infusion(AfterWeapon);
             Pair(YARD("Reach","Alcance"),Now.Reach*.01f,After.Reach*.01f,2,TEXT(" m"));
             Speed();
-            auto Cost=[&](){Pair(YARD("Stamina cost","Custo de vigor"),Now.Cost,After.Cost,1,TEXT(""),true);};
-            if(Stow)Block();else Cost();
+            Pair(YARD("Stamina cost","Custo de vigor"),Now.Cost,After.Cost,1,TEXT(""),true);
+            Block();
             Pair(YARD("Penetration","Perfuração"),Now.Pierce*100,After.Pierce*100,0,TEXT("%"));
-            if(Stow)Cost();else Block();
             Armour();
             if(After.SpellPower!=Now.SpellPower)
                 Pair(YARD("Spell power","Poder mágico"),Now.SpellPower*100,After.SpellPower*100,0,TEXT("%"));
@@ -285,12 +297,18 @@
     void FitControl(float X,float Y,float Span,const FString& NameText,const FString& Key,FTarget T,bool Danger=false)
     {
         const bool Hot=Target(X,Y-25,Span,50,T);
-        const auto Ground=Danger?(Hot?Pigment(0xffb6a2):Down):Hot?Light:Gold;
-        Rect(X,Y-25,Span,50,Ground);
-        const float Cap=FMath::Max(26.f,Measure(Key,18)+12.f);
-        Rect(X+12,Y-14,Cap,28,Fade(Ink,.90f));
-        Mid(Key,X+12+Cap*.5f,Y,18,Light,Cap-5);
-        Label(NameText,X+26+Cap,Y,23,Ink,Span-Cap-42);
+        // The key is a small gold inlay. The taper points in the same
+        // direction as the selected slot, without covering the courtyard.
+        const auto Metal=Danger?Down:Hot?Ivory:Gold;
+        const auto Enamel=Danger?Pigment(0x612c2a):Hot?Pigment(0x31536a):Pigment(0x203c52);
+        const float Cap=FMath::Max(34.f,Measure(Key,19)+18.f);
+        Gradient(X,Y-25,Span,50,Enamel,Fade(Enamel,.23f),true);
+        for(int32 Sign:{-1,1})
+            Gradient(X,Y+Sign*24,Span,1.3f,Metal,Fade(Metal,.09f),true);
+        Rect(X,Y-24,Cap+8,48,Metal);
+        Tri({X+Cap+8,Y-24},{X+Cap+15,Y},{X+Cap+8,Y+24},Metal);
+        Mid(Key,X+6+Cap*.5f,Y,19,Ink,Cap-3);
+        Label(NameText,X+Cap+29,Y,24,Hot?Ivory:Metal,Span-Cap-34);
     }
 
     void FitVerdict(const Wardrobe::FLayout& A)
@@ -374,11 +392,22 @@
         else if(Stow){Message=YARD("Stows ","Guarda ")+Name(Game.Items,Profile.Gear.FindRef("shield"));Hue=Gold;}
         else if(!Menu.ReturnShield.IsNone())Message=YARD("Then try ","Depois, teste ")+Name(Game.Items,Menu.ReturnShield);
         else if(!Worn&&!Trying&&!Menu.Restored){Message=YARD("Exceeds your load limit","Excede o limite de carga");Hue=Down;}
-        else if(Preview&&!Current.IsNone())Message=YARD("Wearing ","Em uso  ")+Name(Game.Items,Current);
+        else if(Preview&&!Current.IsNone())Message=YARD("Equipped   ·   ","Em uso   ·   ")+Name(Game.Items,Current);
         else if(Menu.Restored)Message=YARD("Slot now empty","Espaço livre");
         else if(MidBout())Message=YARD("For the next bout","Para a próxima luta");
         else if(Game.Feedback>0&&Worn)Message=YARD("Equipped","Equipado");
         const float ActionY=Base-56;
+        if(Worn&&D.Slot=="weapon"&&!Profile.Locked)
+        {
+            // This target is above Equip and uses a different key. A
+            // quick second press on Equip cannot start or replace a bout.
+            const FString Go=MidBout()?YARD("Set up next bout","Preparar próxima luta"):
+                Profile.Mode=="dummy"?YARD("Start practice","Iniciar prática"):
+                Profile.Mode=="drill"?YARD("Start drill","Iniciar exercício"):
+                Profile.Mode=="hunt"?YARD("Start hunt","Iniciar caçada"):YARD("Start duel","Iniciar duelo");
+            FitControl(X,ActionY-53,Space,Go,Pad?TEXT("View"):TEXT("F"),{"prepare",NAME_None});
+            Message.Reset();
+        }
         if(!Message.IsEmpty())Label(Message,X,ActionY-49,Small?19.5f:21.5f,Hue,Space);
         const bool Ready=Allowed||(Blocked&&!Profile.Locked)||Selling;
         if(Ready)
@@ -398,9 +427,9 @@
         }
         else
         {
-            const FString Suggest=Pad?YARD("D-pad left or right to try a weapon","Use o direcional para testar outra arma"):
+            const FString Suggest=Pad?YARD("←  →    Try a weapon","←  →    Testar uma arma"):
                 YARD("←  →    Try another weapon","←  →    Testar outra arma");
-            Label(Suggest,X,ActionY,21.5f,Gold,Space);
+            Label(Suggest,X,ActionY,20,Mist,Space);
         }
         if(Salable)
         {
@@ -421,6 +450,7 @@
     void FitShelf(const Wardrobe::FLayout& A)
     {
         const bool Shop=Menu.Market;
+        const bool Groups=Menu.Socket=="weapon"&&Menu.ReturnShield.IsNone();
         const int32 Count=Menu.Entries.Num();
         const float M=A.Margin(),Y=A.Foot();
         const float Start=M+(A.Stacked?182.f:224.f);
@@ -429,10 +459,12 @@
         const float TextSize=A.Stacked?18.5f:20.f;
         // A single named row of compatible gear. The account stays on
         // screen through the transaction. Never draw empty item wells.
-        FMark(*this,M+12,Y+48,26).Coin();
-        Label(Number(Profile.Coins)+YARD(" coins"," moedas"),M+34,Y+47,22,Ivory,Start-M-43);
-        FitLink(M,Y+99,Start-M-15,Shop?YARD("My gear","Meus itens"):YARD("Merchant","Mercador"),
+        FMark(*this,M+12,Y+35,26).Coin();
+        Label(Number(Profile.Coins)+YARD(" coins"," moedas"),M+34,Y+34,22,Ivory,Start-M-43);
+        FitLink(M,Y+80,Start-M-15,Shop?YARD("My gear","Meus itens"):YARD("Merchant","Mercador"),
             Menu.Controller?TEXT("LT"):TEXT("Q"),{"market",NAME_None,Shop?0:1},Shop,false,TextSize);
+        if(Groups)FitLink(M,Y+124,Start-M-15,YARD("Next type","Próximo tipo"),
+            Menu.Controller?TEXT("Y"):TEXT("PgDn"),{"family",NAME_None,-1},false,false,TextSize);
         if(!Count)return;
         const float Pitch=FMath::Min(Space/Count,Shop?212.f:Count>7?113.f:173.f);
         const float FirstX=Start+.5f*(Space-Pitch*Count);
@@ -470,25 +502,109 @@
         // Pointer labels belong to the shelf. The actor, comparison and
         // action all keep referring to the selected piece until clicked.
         const bool Hovered=!UnderPointer.IsNone()&&UnderPointer!=Menu.Selected;
+        if(Groups)
+        {
+            const TCHAR* Titles[]={YARD("One hand","Uma mão"),YARD("Two hands","Duas mãos"),
+                YARD("Ranged","À distância"),YARD("Arcane","Arcano")};
+            int32 First=0;
+            while(First<Count)
+            {
+                const auto Category=[&](int32 Index){return Wardrobe::Family(Game.Items.FindChecked(Menu.Entries[Index]));};
+                const auto Group=Category(First);
+                int32 Tail=First+1;
+                while(Tail<Count&&Category(Tail)==Group)++Tail;
+                const float Begin=FirstX+First*Pitch,Length=(Tail-First)*Pitch;
+                const bool Current=Wardrobe::Family(Game.Items.FindChecked(Menu.Selected))==Group;
+                const bool Over=Target(Begin,Y+1,Length,36,{"family",NAME_None,Group});
+                const bool Pointed=Hovered&&Wardrobe::Family(Game.Items.FindChecked(UnderPointer))==Group;
+                const FString Title=Pointed?Name(Game.Items,UnderPointer):FString(Titles[Group]);
+                Mid(Title,Begin+.5f*Length,Y+21,TextSize,Pointed||Over?Light:Current?Gold:Mist,Length-14);
+                if(Over)Rect(Begin+10,Y+35,Length-20,1.3f,Gold);
+                if(First>0)Gradient(Begin,Y+13,1,112,Fade(Mist,.25f),Fade(Mist,0));
+                First=Tail;
+            }
+            return;
+        }
         const FString Caption=Hovered?Name(Game.Items,UnderPointer):Subject;
         const float MiddleX=FirstX+Pitch*Count*.5f;
         Mid(Caption,MiddleX,Y+22,20,Hovered?Light:Mist,Space-56);
-        if(Count>1&&!Hovered)
+    }
+
+    // Project the two melee radii onto the paving. Only the far arcs are
+    // visible between the boot silhouette and the columns. Never shrink a
+    // bow's range to fit the screen or draw one arc on top of another.
+    void ReachMarks(const Wardrobe::FLayout& A)
+    {
+        if(!Trying||Menu.Socket!="weapon"||Menu.Inspecting||Menu.CloseBlend>.02f||
+            Menu.Restored||!Menu.Confirm.Op.IsNone()||Menu.Market)return;
+        const auto* Current=Game.Items.Find(Profile.Gear.FindRef("weapon"));
+        const auto* Trial=Game.Items.Find(Menu.Selected);
+        if(!Trial||!Current||Trial->Family=="bow"||Current->Family=="bow"||
+            FMath::IsNearlyEqual(Now.Reach,Then.Reach))return;
+        const FVector Floor=Game.Fighters[0].Feet+FVector(0.,0.,1.);
+        const FVector Away=Game.View.Vector().GetSafeNormal2D();
+        const FVector Across=FVector::CrossProduct(FVector::UpVector,Away);
+        const float Width=A.Stacked?.5f*(W-A.LeftWidth()-2*A.Margin()):.5f*W-A.Margin()-FitDetailWidth();
+        const float Start=114.f*Game.PreviewZoom,EndX=Width-23.f,MiddleMark=.5f*(Start+EndX);
+        if(EndX-Start<90.f)return;
+        const auto At=[&](float Radius,float Angle)
         {
-            const float D=.5f*FMath::Min(Measure(Caption,20),Space-56)+14.f;
+            const FVector P=Floor+(Away*FMath::Cos(Angle)+Across*FMath::Sin(Angle))*Radius;
+            const FVector Pos=Hud.Project(P);
+            return FPoint((Pos.X-Left)/Scale,(Pos.Y-Top)/Scale);
+        };
+        const auto From=At(Now.Reach,0),To=At(Then.Reach,0);
+        if(FMath::Abs(From.Y-To.Y)<10||FMath::Max(From.Y,To.Y)>A.Divider()-100)return;
+        const auto Mark=[&](float Radius,bool Proposed)
+        {
+            const auto Colour=Proposed?Gold:Ivory;
             for(int32 Sign:{-1,1})
             {
-                const float U=MiddleX+Sign*(D+4);
-                const bool Hot=Target(U-17,Y+3,34,34,{"scroll",NAME_None,Sign});
-                Line(MiddleX+Sign*D,Y+17,MiddleX+Sign*(D+5),Y+22,Hot?Gold:Mist,1.5f);
-                Line(MiddleX+Sign*D,Y+27,MiddleX+Sign*(D+5),Y+22,Hot?Gold:Mist,1.5f);
+                FPoint Last=At(Radius,0);
+                bool Labelled=false;
+                for(int32 I=1;I<=72;++I)
+                {
+                    const FPoint Next=At(Radius,Sign*I*.017453293f);
+                    const float D=FMath::Abs(float(Next.X)-A.StageX());
+                    if(D>EndX||Next.Y>A.Divider()-72)break;
+                    if(D>Start)
+                    {
+                        const float Alpha=FMath::Clamp(FMath::Min(D-Start,EndX-D)/26.f,0.f,1.f);
+                        Line(Last.X,Last.Y,Next.X,Next.Y,Fade(Ink,Alpha*.92f),4.f);
+                        Line(Last.X,Last.Y,Next.X,Next.Y,Fade(Colour,Alpha),Proposed?2.3f:1.3f);
+                        if(!Labelled&&D>=MiddleMark)
+                        {
+                            Labelled=true;
+                            const float X=Next.X,Y=Next.Y;
+                            Diamond(X,Y,6,Ink);
+                            Diamond(X,Y,4,Colour);
+                            if(Sign==(Proposed?1:-1))
+                            {
+                                const auto Value=Number(Radius*.01f,2)+TEXT(" m");
+                                const float V=Y+(float(Proposed?To.Y:From.Y)<float(Proposed?From.Y:To.Y)?-17.f:17.f);
+                                MidReach(Value,X,V,Colour);
+                            }
+                        }
+                    }
+                    Last=Next;
+                }
             }
-        }
+        };
+        Mark(Now.Reach,false);
+        Mark(Then.Reach,true);
+    }
+
+    void MidReach(const FString& Value,float X,float Y,FTint Colour)
+    {
+        Mid(Value,X+1,Y+1,18.5f,Ink,87);
+        Mid(Value,X-1,Y-1,18.5f,Ink,87);
+        Mid(Value,X,Y,18.5f,Colour,87);
     }
 
     void DressingRoom(const Wardrobe::FLayout& A)
     {
         FitBackground(A);
+        ReachMarks(A);
         FitHeader(A.Margin(),A.Stacked);
         WornList(A);
         FitVerdict(A);

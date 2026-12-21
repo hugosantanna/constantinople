@@ -59,7 +59,7 @@
             {"classes",NAME_None});
     }
 
-    void Practice()
+    void ShadedStage()
     {
         const float PX=FMath::Max(0.f,Left/Scale),PY=FMath::Max(0.f,Top/Scale);
         const float M=W*.044f,U=W-M,Span=FitDetailWidth(),X=U-Span;
@@ -75,6 +75,12 @@
         FitHeader(M,false);
         Menu.List={M,185,Span,507,{}};
         Menu.Stage={M+Span,98,X-M-Span,711,{}};
+    }
+
+    void Practice()
+    {
+        ShadedStage();
+        const float M=W*.044f,U=W-M,Span=FitDetailWidth(),X=U-Span;
         const bool Pad=Menu.Controller;
         if(Menu.ShowClasses){Presets(M,U,Span);return;}
         const bool Duel=Profile.Mode=="duel",Drill=Profile.Mode=="drill",Dummy=Profile.Mode=="dummy";

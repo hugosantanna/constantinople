@@ -33,8 +33,16 @@
         const auto Empty=Fade(Ink,0);
         Gradient(0,0,W,150,Fade(Ink,.89f),Empty);
         Gradient(0,H-245,W,245,Empty,Fade(Ink,.94f));
-        Gradient(0,H-202,Mar+Span+55,202,Empty,Fade(Ink,.63f));
-        Gradient(W-Mar-Span-55,H-202,Mar+Span+55,202,Empty,Fade(Ink,.63f));
+        // The light paving needs local shade, without a hard rectangle
+        // through the middle of a fighter when the camera turns.
+        for(int32 Sign:{-1,1})
+        {
+            const float EdgeX=Sign<0?0.f:W;
+            const float Inner=EdgeX-Sign*(Mar+Span+12),EndX=Inner-Sign*103;
+            const auto Base=Fade(Ink,.64f);
+            Gradient(FMath::Min(EdgeX,Inner),H-212,Mar+Span+12,212,Empty,Base);
+            Quad({Inner,H-212},{EndX,H-212},{EndX,H},{Inner,H},Empty,Empty,Empty,Base);
+        }
 
         const float LineX=MidX-208;
         Label(Trainer(),LineX,36,23,Ivory,318);
@@ -60,6 +68,15 @@
             Label(Round+FString::Printf(TEXT("      %d   –   %d"),Game.Score[0],Game.Score[1]),Mar,37,22,Ivory,Wing);
         }
         End((Pad?TEXT("Menu   "):TEXT("Esc   "))+T(TEXT("Pause"),TEXT("Pausa")),W-Mar,37,19.5f,Ivory,Wing);
+        if(Game.Profile.Mode=="dummy"||Game.Profile.Mode=="drill")
+        {
+            if(Game.Profile.Mode=="dummy")
+                Label(Pad?T(TEXT("RT   Strike       RB   Heavy       LB   Bash"),TEXT("RT   Golpe       RB   Forte       LB   Empurrar")):
+                    T(TEXT("Z   Strike       C   Heavy       E   Bash"),TEXT("Z   Golpe       C   Forte       E   Empurrar")),
+                    Mar,37,20,Ivory,Wing);
+            Label(Pad?T(TEXT("LT   Guard       A   Dodge"),TEXT("LT   Guarda       A   Esquiva")):
+                T(TEXT("X   Guard       Space   Dodge"),TEXT("X   Guarda       Espaço   Esquiva")),Mar,74,20,Ivory,Wing);
+        }
 
         const float HP=H-152,St=H-100,Base=H-42;
         const float EdgeX=Mar+Span;
@@ -70,12 +87,12 @@
         Label(T(TEXT("Health"),TEXT("Vida")),Mar,HP,21,Ivory,Span*.4f);
         End(Amount(You.HP),EdgeX,HP,23,Ivory,Span*.28f);
         YardTrack(Mar,HP+16,Span,9,Blood,Ratio(You.HP,You.Stats.HP),RecentLoss(0));
-        Label(T(TEXT("Stamina"),TEXT("Vigor")),Mar,St,21,Ivory,Span*.32f);
-        if(Broken||Defend)
+        Label(T(TEXT("Stamina"),TEXT("Vigor")),Mar,St,21,Broken&&Low?Down:Ivory,Span*.32f);
+        if(Defend&&!WardrobeMelee())
         {
-            const auto State=Broken?Stagger(You):You.GuardWindow>0?T(TEXT("Parry"),TEXT("Aparar")):
+            const auto State=You.GuardWindow>0?T(TEXT("Parrying"),TEXT("Aparando")):
                 T(TEXT("Guard"),TEXT("Guarda"));
-            Mid(State,Mar+Span*.54f,St,21.5f,Broken?Down:Azure,Span*.49f);
+            Mid(State,Mar+Span*.54f,St,21.5f,Azure,Span*.49f);
         }
         End(Amount(You.Stamina),EdgeX,St,23,Low?Down:Ivory,Span*.19f);
         YardTrack(Mar,St+16,Span,7,Leaf,Ratio(You.Stamina,You.Stats.Stamina));
@@ -131,26 +148,92 @@
             Halo(RangeText(),MidX,H-47,21,Ivory,Gap*1.4f);
     }
 
-    // The timing marks close on the actual anticipated instant of contact.
+    // Use contact time only for physical melee. The contact on a bow is
+    // the release of the arrow, and magic and bashes cannot be parried.
+    bool WardrobeMelee()const
+    {
+        const auto& Attack=Foe.Action;
+        const auto* WeaponData=Game.Items.Find(Foe.Weapon());
+        return !Attack.Fired&&(Attack.Kind=="light"||Attack.Kind=="heavy")&&
+            Attack.Spell.IsNone()&&Attack.Contact>0.f&&WeaponData&&WeaponData->Family!="bow";
+    }
+
+    bool WardrobeResponse(bool Status)
+    {
+        const bool Hurt=You.Action.Kind=="stagger"||You.Action.Kind=="break";
+        if(Hurt)
+        {
+            WardrobeTell(GuardBroke(You)?T(TEXT("Your guard broke"),TEXT("Sua guarda foi rompida")):
+                T(TEXT("You lost balance"),TEXT("Você se desequilibrou")),Down,false,Status);
+            return true;
+        }
+        for(int32 I=Game.Events.Num()-1;I>=0;--I)
+        {
+            const auto& Event=Game.Events[I];
+            if(Game.Clock-Event.Clock>.55f)break;
+            if(Event.Kind!="parry"||Event.Target!=0)continue;
+            WardrobeTell(You.CounterTime>0?T(TEXT("Parried   ·   Counter now"),TEXT("Aparou   ·   Contra-ataque")):
+                T(TEXT("Parried"),TEXT("Aparou")),Up,false,Status);
+            return true;
+        }
+        return false;
+    }
+
+    // The timing marks close on the anticipated instant of contact.
     // Keep them above the opponent and inside the safe area when circling.
     void WardrobeTell(const FString& S,FTint Hue,bool Incoming,bool Status)
     {
         const auto Point=Hud.Project(Foe.Feet+FVector(0.,0.,191.));
-        const float Width=FMath::Max(161.f,Measure(S,22.f)+49.f);
-        const float X=Point.Z>0?FMath::Clamp(float(Point.X)/Scale,Width, W-Width):MidX;
+        const auto& Attack=Foe.Action;
+        const bool Melee=Incoming&&WardrobeMelee();
+        const float Window=FYardFighter::ParrySeconds(You.Shield());
+        const bool Free=You.Action.Kind=="move"||You.Action.Kind=="idle";
+        const bool Raised=You.Guarding&&You.GuardWindow>0.f;
+        const bool InTime=Melee&&Attack.Contact-Attack.Elapsed<=Window;
+        // Report the actual stance. No prediction that the weapons will
+        // connect, and no instruction to tap guard while recovering.
+        const bool Ready=InTime&&Free&&You.GuardDelay<=0.f&&You.Stamina>3.f&&!You.Reload&&
+            FVector::DotProduct(You.Facing(),(Foe.Feet-You.Feet).GetSafeNormal2D())>.33;
+        const auto Stance=Raised?T(TEXT("Parrying"),TEXT("Aparando")):
+            You.Guarding?T(TEXT("Guard"),TEXT("Guarda")):
+            (Game.UsingPad?TEXT("LT  "):TEXT("X  "))+T(TEXT("Parry"),TEXT("Aparar"));
+        const bool Show=Melee&&(You.Guarding||Ready);
+        const float Width=FMath::Max(Melee?277.f:166.f,Measure(S,22.f)+57.f);
+        const float X=Point.Z>0?FMath::Clamp(float(Point.X)/Scale,Width*.5f+18,W-Width*.5f-18):MidX;
         const float MinY=Status?135.f:112.f;
         const float Y=Point.Z>0?FMath::Clamp(float(Point.Y)/Scale-31.f,MinY,H*.34f):MinY;
-        Gradient(X-Width*.5f,Y-19,Width*.5f,38,Fade(Ink,.13f),Fade(Ink,.97f),true);
-        Gradient(X,Y-19,Width*.5f,38,Fade(Ink,.97f),Fade(Ink,.13f),true);
-        Halo(S,X,Y,22,Hue,Width-25);
+        const float Band=Width*.5f;
+        Gradient(X-Band-23,Y-19,54,38,Fade(Ink,0),Fade(Ink,.92f),true);
+        Rect(X-Band+31,Y-19,Width-62,38,Fade(Ink,.92f));
+        Gradient(X+Band-31,Y-19,54,38,Fade(Ink,.92f),Fade(Ink,0),true);
+        if(Show)
+        {
+            Halo(S,X-Band*.5f,Y,21.5f,Hue,Band-12);
+            Diamond(X,Y,3,Smoke);
+            Halo(Stance,X+Band*.5f,Y,21.5f,Azure,Band-15);
+        }
+        else Halo(S,X,Y,22,Hue,Width-25);
         if(!Incoming)return;
-        const float D=(1-Progress(Foe.Action))*.5f*Width;
+        const float D=(1-Progress(Attack))*Band;
+        const auto PointColour=Show&&(Raised||Ready)?Azure:Hue;
         for(int32 Sign:{-1,1})
         {
             const float Tip=X+Sign*D;
-            Line(X+Sign*.5f*Width,Y+18,X,Y+18,Ink,4.8f);
-            Line(X+Sign*.5f*Width,Y+18,Tip,Y+18,Hue,2.4f);
-            Tri({Tip,Y+18},{Tip+Sign*9,Y+13},{Tip+Sign*9,Y+23},Hue);
+            Line(X+Sign*Band,Y+18,X,Y+18,Ink,5.8f);
+            if(Melee)
+            {
+                const float Start=X+Sign*Band*Ratio(Window,Attack.Contact);
+                Line(X,Y+18,Start,Y+18,Fade(Azure,.62f),3.f);
+                Line(Start,Y+14,Start,Y+22,Azure,1.5f);
+            }
+            Line(X+Sign*Band,Y+18,Tip,Y+18,PointColour,2.5f);
+            Tri({Tip,Y+18},{Tip+Sign*10,Y+12},{Tip+Sign*10,Y+24},PointColour);
+        }
+        if(Melee)
+        {
+            Diamond(X,Y+18,8,Ink);
+            if(Show&&(Raised||Ready))Star(X,Y+18,10,Azure);
+            else {Diamond(X,Y+18,6,Azure);Diamond(X,Y+18,4,Ink);}
         }
     }
 
@@ -177,7 +260,7 @@
         Label(Title(),X,Y+78,23,Gold,Span-110);
         End(Time,EndX,Y+78,22,Mist,105);
         Label(Heading,X,Y+141,62,Ivory,Span);
-        const auto Against=T(TEXT("Against   "),TEXT("Contra   "))+Trainer();
+        const auto Against=Game.Profile.Mode=="dummy"?Trainer():T(TEXT("Against   "),TEXT("Contra   "))+Trainer();
         Label(Against,X,Y+208,23,Mist,Span-110);
         if(Game.Profile.Mode=="drill")
             End(FString::Printf(TEXT("%d / 5"),Game.Passes),EndX,Y+208,26,Tint,102);
@@ -202,6 +285,7 @@
                     TEXT("O nó azul     View e LB. Escolha duelo ou exercício.")):
                     T(TEXT("The Blue Knot     I, then 4. Choose a duel or drill."),
                       TEXT("O nó azul     I e 4. Escolha duelo ou exercício.")),X,Y+374,Span,21,Gold,2);
+            else Label(T(TEXT("During combat"),TEXT("Em combate")),X,Y+391,20,Mist,Span);
             const auto Strike=You.Weapon()=="bow"||You.Weapon()=="longbow"?
                 T(TEXT("Hold to draw"),TEXT("Segure para puxar")):T(TEXT("Strike"),TEXT("Golpe"));
             const auto Help=[&](float U,float V,const TCHAR* Key,const FString& Verb)
@@ -210,9 +294,9 @@
                 Label(Key,U,Y+V,20,Gold,83);
                 Label(Verb,U+K+13,Y+V,20,Ivory,Span*.5f-K-24);
             };
-            Help(X,444,Pad?TEXT("RT"):TEXT("Z"),Strike);
+            Help(X,444,Pad?TEXT("RT"):PT?TEXT("Z / M1"):TEXT("Z / LMB"),Strike);
             Help(X+Span*.52f,444,Pad?TEXT("RB"):TEXT("C"),T(TEXT("Heavy"),TEXT("Forte")));
-            Help(X,481,Pad?TEXT("LT"):TEXT("X"),T(TEXT("Guard"),TEXT("Guarda")));
+            Help(X,481,Pad?TEXT("LT"):PT?TEXT("X / M2"):TEXT("X / RMB"),T(TEXT("Guard"),TEXT("Guarda")));
             Help(X+Span*.52f,481,Pad?TEXT("LB"):TEXT("E"),T(TEXT("Bash"),TEXT("Empurrar")));
             Help(X,518,Pad?TEXT("A"):PT?TEXT("Espaço"):TEXT("Space"),T(TEXT("Dodge"),TEXT("Esquiva")));
             Help(X+Span*.52f,518,Pad?TEXT("R3"):TEXT("Q"),T(TEXT("Shoulder"),TEXT("Ombro")));

@@ -33,6 +33,7 @@ struct FYardItem
     FString Name(bool Portuguese)const{return Portuguese?PT:EN;}
     FString Description(bool Portuguese)const{return Portuguese?DetailPT:DetailEN;}
     bool PlainArmour()const{return Family=="armor"&&DetailEN.IsEmpty()&&DetailPT.IsEmpty();}
+    float ManaOnHit()const{return Magic<=0.f?0.f:Id=="froststaff"?9.f:8.f;}
 };
 struct FYardTalent : FYardItem
 {

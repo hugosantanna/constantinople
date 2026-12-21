@@ -93,7 +93,7 @@ struct FLoadoutProbe
         }
         Key(286,EKeys::E);Key(304,EKeys::E);
         Key(308,EKeys::One);
-        if(Fitting)Taps(312,EKeys::Right,6);
+        if(Fitting)Taps(312,EKeys::PageDown,2);
         else if(Grid){Key(312,EKeys::Down);Taps(315,EKeys::Right,2);}
         else Taps(312,EKeys::Down,6);
         Key(331,EKeys::R);

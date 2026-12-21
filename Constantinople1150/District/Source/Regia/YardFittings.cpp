@@ -1,6 +1,7 @@
 #include "YardMenu.h"
 #include "InterfaceStyle.h"
 #include "Yard.h"
+#include "WardrobeGroups.h"
 
 // Worn names always come from Profile. Selected is the one explicit trial
 // on the actor. Moving the pointer never changes that trial or its command.
@@ -35,6 +36,10 @@ void FYardMenu::FitSlot(FYard& Game,FName Part,FName Prefer)
         else if(D.Slot==Socket&&(Owned||D.Price>0)&&(ReturnShield.IsNone()||D.Hands==1))
             Entries.Add(D.Id);
     }
+    if(Socket=="weapon"&&ReturnShield.IsNone())Entries.StableSort([&](FName A,FName B)
+    {
+        return Wardrobe::Family(Game.Items.FindChecked(A))<Wardrobe::Family(Game.Items.FindChecked(B));
+    });
     PageRows=Entries.Num();
     if(!Entries.Contains(Prefer))Prefer=P.Gear.FindRef(Socket);
     Select(Game,Entries.Contains(Prefer)?Prefer:Entries.IsEmpty()?NAME_None:Entries[0]);
@@ -63,6 +68,13 @@ bool FYardMenu::FitAction(FYard& Game,FTarget T)
     const auto* Item=Game.Items.Find(Selected);
     auto Current=[&](){return Item?Item->Slot:Socket;};
     auto Cancel=[&](){Confirm={};Focus={"pick",Selected};};
+    if(T.Op=="prepare")
+    {
+        if(!Confirm.Op.IsNone()||!Item||P.Locked||Selected!=P.Gear.FindRef("weapon"))return true;
+        if(Game.HasKept&&Game.FromMenu!="result")Switch(Game,"train");
+        else Activate(Game,{"fight",NAME_None});
+        return true;
+    }
     if(T.Op=="cancel"){Cancel();return true;}
     if(T.Op=="close"&&!Confirm.Op.IsNone()){Cancel();return true;}
     if(T.Op=="close"&&Inspecting)return false;
@@ -94,6 +106,23 @@ bool FYardMenu::FitAction(FYard& Game,FTarget T)
         Market=false;
         ReturnShield=NAME_None;
         FitSlot(Game,T.Id);
+        return true;
+    }
+    if(T.Op=="family")
+    {
+        if(Socket!="weapon"||!ReturnShield.IsNone()||Entries.IsEmpty())return true;
+        int32 Group=T.Index;
+        if(Group<0)
+        {
+            if(!Item)return true;
+            const int32 Direction=Group==-2?-1:1;
+            Group=(Wardrobe::Family(*Item)+Wardrobe::FamilyCount+Direction)%Wardrobe::FamilyCount;
+        }
+        for(const auto Id:Entries)if(Wardrobe::Family(Game.Items.FindChecked(Id))==Group)
+        {
+            Select(Game,Id);
+            break;
+        }
         return true;
     }
     if(T.Op=="scroll"){BrowseFittings(Game,T.Index>0?1:-1,0);return true;}
@@ -169,6 +198,11 @@ bool FYardMenu::CheckFittings(FYard& Game,FString& Report)
     auto Act=[&](){Activate(Game,{"action",NAME_None});};
     auto Pick=[&](FName Id){Activate(Game,{"pick",Id});};
     if(Selected!="sword"||Socket!="weapon"||Entries.Num()!=11)return Fail(TEXT("initial weapon shelf"));
+    for(const FName Expected:{"longsword","bow","emberblade","sword"})
+    {
+        Activate(Game,{"family",NAME_None,-1});
+        if(Selected!=Expected||P.Gear.FindRef("weapon")!="sword")return Fail(TEXT("weapon type shortcuts"));
+    }
     TSet<FName> Seen;
     for(int32 I=0;I<8;++I)
     {

@@ -5,6 +5,7 @@
 #include "YardMenuArt.h"
 #include "Folio.h"
 #include "WardrobeLayout.h"
+#include "WardrobeGroups.h"
 
 namespace RegiaYardUI
 {
@@ -223,6 +224,7 @@ struct FPanel final : FPaint
     #include "IronArmoury.inl"
     #include "WardrobePaint.inl"
     #include "WardrobeTraining.inl"
+    #include "WardrobeLessons.inl"
     void Header()
     {
         if(Folio::Iron()){IronTabs();return;}
@@ -1323,6 +1325,7 @@ struct FPanel final : FPaint
     };
     void Tree(FName Id,float X,float Width)
     {
+        const bool Fitted=RegiaInterface::WardrobeActive();
         const FTint C=Folio::Iron()?Ivory:SchoolColor(Id);
         const float Dist=Width*.234f;
         TArray<FNode,TInlineAllocator<5>> Nodes;
@@ -1348,7 +1351,8 @@ struct FPanel final : FPaint
         {
             const auto* From=Nodes.FindByPredicate([&N](const FNode& A){return A.Talent->Id==N.Talent->Parent;});
             if(!From)continue;
-            const FTint Path=Folio::Iron()?(N.Learned?Pigment(0xe4523f):From->Learned?Folio::Foil:Edge):
+            const FTint Path=Fitted?(N.Learned?Up:From->Learned?Gold:Edge):
+                Folio::Iron()?(N.Learned?Pigment(0xe4523f):From->Learned?Folio::Foil:Edge):
                 Fade(C,N.Learned?.92f:From->Learned?.51f:.19f);
             const float Thickness=N.Learned?3.2f:1.8f;
             const float Joint=N.Y-(Folio::On()?68.f:75.f);
@@ -1364,7 +1368,15 @@ struct FPanel final : FPaint
             const bool Active=Menu.Selected==Key;
             const float A=N.X-Dist+3,B=N.Y-(Folio::On()?57.f:46.f),Wide=2*Dist-6,Tall=Folio::On()?137.f:111.f;
             const bool Hot=Target(A,B,Wide,Tall,{"pick",Key});
-            if(Folio::Iron())
+            if(Fitted)
+            {
+                if(Active||Hot)
+                {
+                    Gradient(A,B,Wide,Tall,Fade(Ink,0),Fade(Hot?Ivory:Gold,.12f));
+                    Rect(A,B+Tall-2,Wide,2,Hot?Ivory:Gold);
+                }
+            }
+            else if(Folio::Iron())
             {
                 if(Active||Hot)
                 {
@@ -1384,11 +1396,11 @@ struct FPanel final : FPaint
             }
             const auto Colour=Active||Hot?Light:N.Learned?C:N.Ready?Mist:Smoke;
             const float X0=N.X,Y0=N.Y-(Folio::On()?8.f:0.f);
-            if(Active||Hot||N.Learned)Disk(X0,Y0,65,Fade(Folio::Iron()?Folio::Wax:C,Active?.27f:.15f),Fade(C,0),18);
+            if(Active||Hot||N.Learned)Disk(X0,Y0,65,Fade(Fitted?Gold:Folio::Iron()?Folio::Wax:C,Active?.27f:.15f),Fade(C,0),18);
             Disk(X0,Y0,40,Slate,Ink,12);
             const auto Rim=Folio::On()?(N.Learned?Up:N.Ready?Gold:Smoke):N.Learned?C:Fade(Colour,.76f);
             Arc(X0,Y0,40,0,360,Rim,N.Learned?3.4f:1.5f,Folio::On()?32:12);
-            if((Active||Hot)&&Folio::Iron())Arc(X0,Y0,44,0,360,Hot?Light:Folio::Wax,2.2f,40);
+            if((Active||Hot)&&Folio::Iron()&&!Fitted)Arc(X0,Y0,44,0,360,Hot?Light:Folio::Wax,2.2f,40);
             else if(Active||Hot)
             {
                 for(int32 I=0;I<4;++I)Arc(X0,Y0,46,I*90.f-31,I*90.f+31,Gold,2.1f,6);
@@ -1459,6 +1471,7 @@ struct FPanel final : FPaint
             const auto* D=Game.Talents.Find(Key);
             return D&&D->Parent==T->Id;
         });
+        if(RegiaInterface::WardrobeActive()){SkillNote(*T,Parent,Child);return;}
         if(Folio::On()){TrainingNote(*T,Parent,Child);return;}
         const bool Known=Profile.Talents.Contains(T->Id);
         const bool NeedsParent=Parent&&!Profile.Talents.Contains(Parent->Id);
@@ -1501,9 +1514,11 @@ struct FPanel final : FPaint
             Flush();
             return;
         }
-        if(RegiaInterface::WardrobeActive()&&Menu.Tab=="train")
+        if(RegiaInterface::WardrobeActive())
         {
-            Practice();
+            if(Menu.Tab=="spells")SpellLesson();
+            else if(Menu.Tab=="talents")SkillLesson();
+            else Practice();
             Flush();
             return;
         }

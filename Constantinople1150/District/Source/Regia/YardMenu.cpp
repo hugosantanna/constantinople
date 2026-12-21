@@ -1,5 +1,6 @@
 #include "YardMenu.h"
 #include "InterfaceStyle.h"
+#include "WardrobeLayout.h"
 #include "Yard.h"
 #include "YardAudio.h"
 #include "Misc/ScopeExit.h"
@@ -255,7 +256,32 @@ void FYardMenu::Activate(FYard& Game,FTarget T)
         Refresh(Game);
         return;
     }
-    if(T.Op=="action")T=Command(Game);
+    const bool Skills=RegiaInterface::WardrobeActive()&&Tab=="talents";
+    if(Skills&&Confirm.Op=="reset"&&(T.Op=="reset"||T.Op=="close"))
+    {
+        Confirm={};
+        Focus={"pick",Selected};
+        return;
+    }
+    if(T.Op=="action")T=Skills&&Confirm.Op=="reset"?Confirm:Command(Game);
+    if(Skills&&!Game.Profile.Locked&&(T.Op=="learn"||T.Op=="refund"))
+    {
+        // Follow the prerequisite first. A separate press spends the point.
+        if(const auto* Talent=Game.Talents.Find(T.Id))
+        {
+            const auto& Learned=Game.Profile.Talents;
+            if(T.Op=="learn"&&!Talent->Parent.IsNone()&&!Learned.Contains(Talent->Parent))
+            {
+                Select(Game,Talent->Parent);
+                return;
+            }
+            if(T.Op=="refund")for(const auto Id:Learned)
+            {
+                const auto* Skill=Game.Talents.Find(Id);
+                if(Skill&&Skill->Parent==T.Id){Select(Game,Id);return;}
+            }
+        }
+    }
     if(T.Op=="sell"||T.Op=="reset"||T.Op=="leave")
     {
         if(!(Confirm==T)){Confirm=T;ConfirmTime=3.f;Focus=T;return;}
@@ -341,7 +367,12 @@ void FYardMenu::Activate(FYard& Game,FTarget T)
         Refresh(Game);
         return;
     }
-    if(T.Op=="slot"){SpellSlot=T.Index;Focus=T;return;}
+    if(T.Op=="slot")
+    {
+        SpellSlot=T.Index;
+        Focus=RegiaInterface::WardrobeActive()?FTarget{"pick",Selected}:T;
+        return;
+    }
     const FTarget Control=T;
     if(T.Op=="cycle"&&Game.Hunting())
     {
@@ -385,6 +416,12 @@ void FYardMenu::Navigate(FYard& Game,int32 DX,int32 DY)
     // never accept a pending sale, leave request or skill reset.
     Confirm={};
     if(Fitting()){BrowseFittings(Game,DX,DY);return;}
+    if(Tab=="spells"&&RegiaInterface::WardrobeActive()&&!Entries.IsEmpty())
+    {
+        if(DX)SpellSlot=(SpellSlot+DX+3)%3;
+        else if(DY)Select(Game,Entries[(Entries.IndexOfByKey(Selected)+DY+Entries.Num())%Entries.Num()]);
+        return;
+    }
     if(Tab=="train"&&RegiaInterface::WardrobeActive())
     {
         if(ShowClasses)
@@ -543,9 +580,16 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
     DoubleClick=FMath::Max(0.f,DoubleClick-Dt);
     TradePause=FMath::Max(0.f,TradePause-Dt);
     ConfirmTime=FMath::Max(0.f,ConfirmTime-Dt);
+    if(RegiaInterface::WardrobeActive()&&Confirm.Op=="reset")ConfirmTime=3.f;
     if(ConfirmTime==0&&!(Fitting()&&Confirm.Op=="sell"))Confirm={};
     if(Fitting())
     {
+        if(Press(EKeys::F)||Press(EKeys::Gamepad_Special_Left))
+        {
+            Controller=Game.UsingPad=Press(EKeys::Gamepad_Special_Left);
+            Activate(Game,{"prepare",NAME_None});
+            return true;
+        }
         if(Press(EKeys::V)||Press(EKeys::Gamepad_RightTrigger))
         {
             Controller=Game.UsingPad=Press(EKeys::Gamepad_RightTrigger);
@@ -558,6 +602,14 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
             Controller=Game.UsingPad=Press(EKeys::Gamepad_LeftTrigger);
             Keyboard=true;
             Activate(Game,{"market",NAME_None,Market?0:1});
+            return true;
+        }
+        if(Socket=="weapon"&&ReturnShield.IsNone()&&
+            (Press(EKeys::PageDown)||Press(EKeys::PageUp)||Press(EKeys::Gamepad_FaceButton_Top)))
+        {
+            Controller=Game.UsingPad=Press(EKeys::Gamepad_FaceButton_Top);
+            Keyboard=true;
+            Activate(Game,{"family",NAME_None,Press(EKeys::PageUp)?-2:-1});
             return true;
         }
         if(Press(EKeys::Delete)||Press(EKeys::Gamepad_FaceButton_Top))
@@ -605,7 +657,8 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
     }
     if(Press(EKeys::Escape)||Press(EKeys::Gamepad_FaceButton_Right)||Press(EKeys::RightMouseButton))
     {
-        if(Fitting()&&!Confirm.Op.IsNone())Activate(Game,{"cancel",NAME_None});
+        if(RegiaInterface::WardrobeActive()&&Confirm.Op=="reset")Activate(Game,{"close",NAME_None});
+        else if(Fitting()&&!Confirm.Op.IsNone())Activate(Game,{"cancel",NAME_None});
         else if(!Confirm.Op.IsNone())Confirm={};
         else Activate(Game,{"close",NAME_None});
         return true;
@@ -620,7 +673,8 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
     if(Tab=="train"&&ShowClasses&&RegiaInterface::WardrobeActive()&&
         (Press(EKeys::H)||Press(EKeys::C)||Press(EKeys::LeftBracket)||Press(EKeys::RightBracket)||
          Press(EKeys::F)||Press(EKeys::Gamepad_FaceButton_Top)))return true;
-    if((Press(EKeys::F)&&(!Fitting()||Confirm.Op.IsNone()))||(!Fitting()&&Press(EKeys::Gamepad_FaceButton_Top)))
+    if((!RegiaInterface::WardrobeActive()||Tab=="train")&&
+        (Press(EKeys::F)||Press(EKeys::Gamepad_FaceButton_Top)))
     {
         Activate(Game,{"fight",NAME_None});
         return true;
@@ -731,6 +785,8 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
         Keyboard=true;
         Activate(Game,{"action",NAME_None});
     }
+    else if(RegiaInterface::WardrobeActive()&&Confirm.Op=="reset"&&
+        (Press(EKeys::E)||Press(EKeys::Gamepad_FaceButton_Left)))Activate(Game,{"action",NAME_None});
     else if(Press(EKeys::E)||Press(EKeys::Gamepad_FaceButton_Left))
         Activate(Game,Tab=="train"&&RegiaInterface::WardrobeActive()&&!ShowClasses?Focus:Command(Game));
     else if(Press(EKeys::Enter)||Press(EKeys::Gamepad_FaceButton_Bottom))
@@ -823,8 +879,26 @@ void FYardMenu::TestPad(APlayerController& PC,const FYard* Game,int32 Frame,FStr
     Check(56,Panel&&Panel->Inspecting&&FMath::Abs(Game->PreviewYaw)<.5f&&
         FMath::Abs(Game->PreviewZoom-1.f)<.004f,TEXT("right stick returns the orbit"));
     Key(57,EKeys::Gamepad_FaceButton_Left);
-    Check(59,Panel&&Panel->Inspecting&&Panel->CloseBlend>.95f&&FMath::Abs(Panel->CloseSize-164.f)<2.f&&
-        FVector::DotProduct(Game->View.Vector(),(Visitor->Feet+Panel->ClosePivot-Game->Eye).GetSafeNormal())>.998,
+    bool Centred=false;
+    if(Frame==59&&Panel&&Visitor)
+    {
+        const FVector Pivot=Visitor->Feet+Panel->ClosePivot;
+        if(Fitted)
+        {
+            // The stacked camera deliberately looks to one side. Verify
+            // the fitted shield in the same screen units as the live actor.
+            int32 SX=0,SY=0;
+            PC.GetViewportSize(SX,SY);
+            const Wardrobe::FLayout Layout(SX,SY);
+            const FVector2D Aim(Panel->OffsetX+Layout.StageX()*Panel->Scale,
+                                Panel->OffsetY+Layout.StageY()*Panel->Scale);
+            FVector2D At=FVector2D::ZeroVector;
+            Centred=PC.ProjectWorldLocationToScreen(Pivot,At)&&FVector2D::Distance(Aim,At)<24.f*Panel->Scale;
+            if(!Centred)Report+=FString::Printf(TEXT("shield projection %s on %s\n"),*At.ToString(),*Aim.ToString());
+        }
+        else Centred=FVector::DotProduct(Game->View.Vector(),(Pivot-Game->Eye).GetSafeNormal())>.998;
+    }
+    Check(59,Panel&&Panel->Inspecting&&Panel->CloseBlend>.95f&&FMath::Abs(Panel->CloseSize-164.f)<2.f&&Centred,
         TEXT("inspect fitted shield in orbit"));
     Key(61,EKeys::Gamepad_FaceButton_Right);
     Check(62,Panel&&Game->Profile.Gear.FindRef("shield")=="roundshield"&&Game->Profile.Coins==160,
@@ -898,6 +972,9 @@ void FYardMenu::TestPad(APlayerController& PC,const FYard* Game,int32 Frame,FStr
     Check(320,Panel&&!Game->UsingPad&&!Panel->Controller&&Panel->Tab=="spells",TEXT("desktop prompts"));
     Key(325,EKeys::Gamepad_LeftShoulder);
     Check(333,Focused("pick","axe")&&Game->UsingPad,TEXT("pad prompts"));
+    if(Fitted)Key(334,EKeys::Gamepad_FaceButton_Top);
+    Check(338,Focused("pick",Fitted?"longsword":"axe")&&Game->Profile.Gear.FindRef("weapon")=="axe",
+        TEXT("keep the axe equipped while browsing"));
     Key(340,EKeys::Gamepad_LeftThumbstick);
     Check(353,!Game&&!PC.bShowMouseCursor,TEXT("return to walk"));
 }
@@ -1105,10 +1182,18 @@ bool FYardMenu::Verify(FString& Report)
     }
 
     Do("tab","talents");
-    Do("reset");Do("reset");
+    if(RegiaInterface::WardrobeActive())
+    {
+        const int32 Before=P.Talents.Num();
+        Do("reset");Do("reset");
+        if(!M.Confirm.Op.IsNone()||P.Talents.Num()!=Before)return Bad(TEXT("cancel repeat refund"));
+        Do("reset");Do("action");
+    }
+    else {Do("reset");Do("reset");}
     if(P.Points!=5||P.Talents.Num()!=0)return Bad(TEXT("full refund"));
     Do("pick","fletch");Do("action");
     if(P.Points!=5)return Bad(TEXT("prerequisite"));
+    if(RegiaInterface::WardrobeActive()&&M.Selected!="step")return Bad(TEXT("show previous talent"));
     Do("pick","step");Do("action");
     Do("pick","fletch");Do("action");
     Do("pick","step");Do("action");

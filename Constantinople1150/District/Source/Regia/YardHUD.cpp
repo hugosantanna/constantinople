@@ -305,15 +305,20 @@ struct FPanel : FPaint
         return FMath::Clamp(Action.Elapsed/FMath::Max(.001f,End),0.f,1.f);
     }
 
-    FString Stagger(const FYardFighter& F)const
+    bool GuardBroke(const FYardFighter& F)const
     {
         for(int32 I=Game.Events.Num()-1;I>=0;--I)
         {
             const auto& Event=Game.Events[I];
             if(Game.Clock-Event.Clock>F.Action.Elapsed+.015f)break;
-            if(Event.Target==F.Side&&Event.Kind=="break")
-                return T(TEXT("Guard broken"),TEXT("Guarda rompida"));
+            if(Event.Target==F.Side&&Event.Kind=="break")return true;
         }
+        return false;
+    }
+
+    FString Stagger(const FYardFighter& F)const
+    {
+        if(GuardBroke(F))return T(TEXT("Guard broken"),TEXT("Guarda rompida"));
         return T(TEXT("Off balance"),TEXT("Em desequilíbrio"));
     }
 
@@ -325,6 +330,7 @@ struct FPanel : FPaint
         const bool Incoming=!A.Fired&&(K=="heavy"||K=="light"||K=="bash"||K=="attack"||
             K=="draw"||K=="shoot"||K=="charge"||K=="cast"||K=="fire");
         const bool Open=You.CounterTime>0;
+        if(WardrobeBout()&&!Incoming&&WardrobeResponse(!Foe.Effects.IsEmpty()))return;
         FString S;
         FTint Color=Gold;
         if(Incoming)
@@ -452,7 +458,7 @@ struct FPanel : FPaint
             if(Caption||Game.Feedback>0.f||Age>.75f)continue;
             // The fighter's state is already printed on the correct side.
             // Preserve damage, edge flashes and distinct combat events.
-            if(WardrobeBout()&&E.Kind=="break")continue;
+            if(WardrobeBout()&&(E.Kind=="break"||(E.Kind=="parry"&&E.Target==0)))continue;
             FString LineText;
             FTint Tone=Ivory;
             if(E.Kind=="block")LineText=T(TEXT("Blocked"),TEXT("Bloqueio"));

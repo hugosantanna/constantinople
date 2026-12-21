@@ -191,6 +191,7 @@ def optional_inputs(root, rows, scoped):
             yield REGIA / (unit + ".cpp")
     if not scoped or "YardMenu.cpp" in sources:
         yield REGIA / "Yard.cpp"
+        yield REGIA / "YardFittings.cpp"
     palace = any(row["id"].startswith("daphne-") for row in rows)
     expedition = palace or any(row["id"].startswith("expedition-") for row in rows)
     if not scoped or expedition or any(source.startswith("Delve") for source in sources):
