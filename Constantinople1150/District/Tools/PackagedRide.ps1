@@ -65,7 +65,8 @@ if(!$p.WaitForExit(1000*$(if($Photos){1200}else{420}))){
 }
 $p.Refresh()
 $record=Get-Item -LiteralPath "$target\result.txt" -ErrorAction SilentlyContinue
-[ordered]@{exe=$exe;started=$start.ToString('s');seconds=((Get-Date)-$start).TotalSeconds;
+[ordered]@{exe=$exe;commit=$stamp.git_commit;shipping_sha256=$stamp.shipping_sha256
+          started=$start.ToString('s');seconds=((Get-Date)-$start).TotalSeconds;
           exit=$p.ExitCode;options=$flags} | ConvertTo-Json | Set-Content -LiteralPath "$test\$Route-launch.json" -Encoding UTF8
 if(!$record -or $record.LastWriteTime -lt $start){throw "No new receipt from $Route, exit $($p.ExitCode)"}
 $text=Get-Content -LiteralPath $record.FullName -Raw

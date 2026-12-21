@@ -1190,7 +1190,10 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
                !Pedestrians.IsValid()||!Pedestrians->CheckBakehouses(Route[0].Point)||
                FVector::Dist2D(V->GetActorLocation(),Route[0].Point)>36.)
             {Finish(false,TEXT("Resident return, counter, or curfew mismatch"));return;}
-            DiscoveryAudit+=TEXT("homeReturn=1\nhomeWorkers=3\nresidentSpectres=0\n");
+            // The last pose settles for several frames. Emit one receipt
+            // while continuing to check the street and counter every tick.
+            if(!DiscoveryAudit.Contains(TEXT("homeReturn=")))
+                DiscoveryAudit+=TEXT("homeReturn=1\nhomeWorkers=3\nresidentSpectres=0\n");
         }
         if(Test.StartsWith(TEXT("Cistern"))&&(!RoomVisit||!RoomVisit->Passed(Test)))
         {Finish(false,TEXT("Cistern streaming or mechanism checks incomplete"));return;}
