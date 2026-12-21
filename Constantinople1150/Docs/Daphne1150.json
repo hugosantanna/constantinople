@@ -1,0 +1,97 @@
+{
+  "kind": "Daphne authored reference",
+  "revision": "3c3ebd9be3102d87bc7b01202d0bd497eb40055c",
+  "source": {
+    "url": "https://donjon.bin.sh/d20/dungeon/",
+    "name": "Undercroft",
+    "seed": "1150",
+    "roomCount": 12,
+    "adaptedDescriptions": [3,8,9,12]
+  },
+  "coordinates": {
+    "units": "metres",
+    "axes": ["east","south","up"],
+    "bounds": ["west","north","east","south"],
+    "serviceFloor": -9.4,
+    "sanctuaryFloor": -17.86,
+    "serviceDoorWidth": 2.32
+  },
+  "rooms": [
+    {"id":1,"name":"Reservoir","bounds":[-46,320,-21,339],"paving":null},
+    {"id":2,"name":"Dial","bounds":[-41,308,-29,317],"paving":"DaphnePaving"},
+    {"id":3,"name":"Watchers","bounds":[-68,343,-55,356],"paving":"MarbleCut"},
+    {"id":4,"name":"Fracture","bounds":[-17,327,-6,337],"paving":"PaleFlags"},
+    {"id":5,"name":"Winch","bounds":[-49,343,-40,354],"paving":"PaleFlags"},
+    {"id":6,"name":"Rack","bounds":[-49,357,-41,364],"paving":"PaleFlags"},
+    {"id":7,"name":"Coffer","bounds":[-61,359,-52,366],"paving":"PaleFlags"},
+    {"id":8,"name":"Veins","bounds":[-61,311.5,-48,325.6],"paving":"DaphneHex"},
+    {"id":9,"name":"Hearth","bounds":[-65,329,-55,340],"paving":"PaleFlags"},
+    {"id":10,"name":"Settling","bounds":[-73,314,-64,324],"paving":"PaleFlags"},
+    {"id":11,"name":"Outfall","bounds":[-79,336,-71,351],"paving":"PaleFlags"},
+    {"id":12,"name":"Leathers","bounds":[-37,342,-20.4,358],"paving":"DaphneHex"}
+  ],
+  "passages": [
+    {"from":8,"to":1,"exit":"E","along":323},
+    {"from":2,"to":1,"exit":"S","along":-35},
+    {"from":1,"to":12,"exit":"S","along":-28},
+    {"from":1,"to":4,"exit":"E","along":332},
+    {"from":5,"to":12,"exit":"E","along":346},
+    {"from":5,"to":6,"exit":"S","along":-45},
+    {"from":7,"to":6,"exit":"E","along":362},
+    {"from":3,"to":7,"exit":"S","along":-57.5},
+    {"from":3,"to":5,"exit":"E","along":348},
+    {"from":9,"to":3,"exit":"S","along":-60},
+    {"from":8,"to":9,"exit":"S","along":-58.8},
+    {"from":10,"to":8,"exit":"E","along":318},
+    {"from":11,"to":3,"exit":"E","along":347},
+    {"from":11,"to":9,"exit":"E","along":338}
+  ],
+  "connections": [
+    {"room":12,"exit":"E","along":352.9,"leadsTo":"Daphne stair","surface":[-4,352.9,-0.76],"steps":48},
+    {"room":8,"exit":"S","along":-52,"leadsTo":"West court stair","surface":[-52,342,0.2],"steps":52},
+    {
+      "room": 4,
+      "exit": "E",
+      "along": 332,
+      "leadsTo": "Open gallery and east stair",
+      "foot": [29.74,310.8,-17.86],
+      "steps": 48
+    },
+    {
+      "room": 2,
+      "exit": "E",
+      "along": 314,
+      "leadsTo": "West stair and locked grille",
+      "foot": [-4.9,314,-17.86],
+      "steps": 48
+    }
+  ],
+  "reservoirWalksXY": [
+    [[-46,323],[-35,323],[-35,332],[-28,332],[-21,332]],
+    [[-35,320],[-35,323]],
+    [[-28,332],[-28,339]],
+    [[-39.7,323],[-39.7,332],[-35,332]]
+  ],
+  "sceneryXY": {
+    "hearth": [-56,334.1],
+    "veins": [-54.97,313.69],
+    "dial": [-35,312.14],
+    "coffin": [-64.78,344.84],
+    "winch": [-42.47,351.215],
+    "strongbox": [-59.347,364.873]
+  },
+  "anchors": {
+    "DaphneSeal": [-37.45,341,-0.76],
+    "DaphneGrille": [-24,347,-0.76],
+    "ApolloGrille": [-2.18,314,-17.86],
+    "ApolloLyre": [6.19,314,-17.86],
+    "ApolloLow": [23,310.78,-17.86],
+    "ApolloMid": [19.78,314,-17.86],
+    "ApolloHigh": [23,317.22,-17.86],
+    "HekateOne": [21.85148,313.5206,-13.92384],
+    "HekateTwo": [23.9583056,313.245926,-13.79532],
+    "HekateThree": [23.1510739,315.2531076,-14.07072]
+  },
+  "bowlsInOrder": ["ApolloLow","ApolloMid","ApolloHigh"],
+  "answerCue": "ApolloChord"
+}
