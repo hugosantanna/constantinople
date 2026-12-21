@@ -79,7 +79,9 @@ if($ExpeditionWalk){
 if($expedition){
     if(!$FirstHill -or $Clean){throw 'Expedition walks require First Hill with the HUD visible.'}
     if($Mix -and (!$ExpeditionAudio -or $LogicOnly)){throw 'For a city track use -Mix with -ExpeditionAudio on a rendered expedition.'}
-    if($Frames -eq 1){$Frames=2160}
+    # The southern approach and three foes take longer than the Bell Vault.
+    # Leave time for the return, guardian requirement, controls and quit card.
+    if($Frames -eq 1){$Frames=if($DaphneSeed){2700}else{2160}}
     if($Frames -lt 600 -or $Frames -gt 3600){throw 'Use 600 to 3600 frames for an expedition.'}
     if(!$LogicOnly -and !$Samples -and !$PSBoundParameters.ContainsKey('Step')){$Step=30}
 }

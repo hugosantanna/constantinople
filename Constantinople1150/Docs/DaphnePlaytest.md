@@ -55,7 +55,7 @@ For 1150 raise the left and right weights to reach 8. For 1151 raise the middle 
 Use [Yard.ps1](../District/Tools/Yard.ps1) in the District directory. Each group below owns an isolated profile. A reload runs in a different process and copies both reviewed slots. Use a new group name for a repeat. An editor build needs the imported First Hill level. For a package, add **-Windows** with the path to the package’s Windows directory. Remove **-LogicOnly** for rendered evidence.
 
 ~~~powershell
-$walk = @{ FirstHill=$true; LogicOnly=$true; Frames=2160; DaphneSeed=1150 }
+$walk = @{ FirstHill=$true; LogicOnly=$true; Frames=2700; DaphneSeed=1150 }
 .\Tools\Yard.ps1 @walk -Group PalaceWest -Shot TestExpedition
 .\Tools\Yard.ps1 @walk -Group PalaceWest -Shot TestExpeditionLoad
 $walk.DaphneSeed = 1151
@@ -75,7 +75,7 @@ After all five **packaged** takes, run `python -B -X utf8 Tools/daphne_receipt.p
 For a rendered take, use both audio switches. For example, run this from **District** with a new group name.
 
 ~~~powershell
-.\Tools\Yard.ps1 -FirstHill -Group PalaceFilm -Shot TestExpedition -Frames 2160 -Step 1 -DaphneSeed 1151 -DaphneRisk -ExpeditionAudio -Mix
+.\Tools\Yard.ps1 -FirstHill -Group PalaceFilm -Shot TestExpedition -Frames 2700 -Step 1 -DaphneSeed 1151 -DaphneRisk -ExpeditionAudio -Mix
 ~~~
 
 Add **-Windows** for a packaged game. Use **-Samples** instead of **-Step 1** for a smaller set of images. Both options keep the full audio timeline.
