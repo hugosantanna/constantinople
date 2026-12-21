@@ -85,8 +85,17 @@ def parse(text, crypt=None):
     lines = text.strip().splitlines()
     if len(lines) < 4 or lines[0] != 'Regia Bell Vault commandlet':
         raise ValueError('Expected a completed crypt commandlet report.')
+    # An unlabelled sweep is the original rehearsal. Experiments must
+    # identify themselves even when a result is copied without its receipt.
+    pilot = 'baseline'
+    if lines[1].startswith('crypt pilot '):
+        pilot = lines.pop(1).removeprefix('crypt pilot ')
+        if pilot not in ('nokite', 'earlyguard') or len(lines) < 4:
+            raise ValueError('Invalid crypt pilot report.')
+    if crypt is not None and (not isinstance(crypt, dict) or crypt.get('pilot', 'baseline') != pilot):
+        raise ValueError('The crypt pilot does not match its receipt.')
     # A failed exported sweep can still tell us exactly which door stalled.
-    rows = [room(line) for line in lines[1:-2]]
+    rows = [dict(room(line), pilot=pilot) for line in lines[1:-2]]
     if lines[-1] != 'success=1':
         raise ValueError('The crypt commandlet did not finish successfully.')
     missing, floors = plan(rows, crypt)
@@ -162,7 +171,7 @@ def summarize(rows, totals):
         group['deposits_by_rank'] = {
             str(rank): sum(r['stage'] == 'bank' and r['route'] == route and r['rank'] == rank for r in rows)
             for rank in RANKS}
-    return dict(delay=rows[0]['delay'], totals=totals, overall=stats(rows), routes=routes,
+    return dict(delay=rows[0]['delay'], pilot=rows[0]['pilot'], totals=totals, overall=stats(rows), routes=routes,
                 weapons=by('weapon'), ranks=by('rank'), boss_floors=by('floor', True),
                 rank4_minus_rank1=dict(matched_clears=len(matched), **delta))
 
@@ -192,7 +201,8 @@ def read(*, name=None, result=None, root=ROOT):
 def describe(summary):
     t = summary['totals']
     label = summary['group'] or 'Detached report (receipt unchecked)'
-    print(f"{label}   input delay {summary['delay']} frames at 30 Hz   {t['deposits']}/{t['runs']} banked   "
+    print(f"{label}   pilot {summary['pilot']}   input delay {summary['delay']} frames at 30 Hz   "
+          f"{t['deposits']}/{t['runs']} banked   "
           f"deaths {t['losses']}   {t['rooms']} rooms")
     print('Medians include defeats. Pressure counts seconds with at least one attack warning.')
     print('Group           Rooms  Deaths  Banks   Time s  Pressure s  HP lost  Enemy HP')

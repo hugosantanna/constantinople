@@ -19,6 +19,20 @@ bool FDelve::BalanceCrypt(FString& Report)
         Report+=TEXT("FAILED crypt sweep expects 1..20 seeds, positive serials, 1..10 floors and a 0, 4 or 8 frame delay\n");
         return false;
     }
+    FString Tactic=TEXT("baseline");
+    FParse::Value(Args,TEXT("CryptPilot="),Tactic,false);
+    Tactic.ToLowerInline();
+    EPilot Policy=EPilot::Baseline;
+    if(Tactic==TEXT("nokite"))Policy=EPilot::NoKite;
+    else if(Tactic==TEXT("earlyguard"))Policy=EPilot::EarlyGuard;
+    else if(Tactic!=TEXT("baseline"))
+    {
+        Report+=TEXT("FAILED unknown crypt pilot\n");
+        return false;
+    }
+    // Old reports and ordinary recordings remain byte-for-byte comparable.
+    if(Policy!=EPilot::Baseline)Report+=TEXT("crypt pilot ")+Tactic+TEXT("\n");
+
     FString List=TEXT("sword+longsword");
     FParse::Value(Args,TEXT("CryptWeapons="),List,false);
     TArray<int32> Kits;
@@ -117,7 +131,7 @@ bool FDelve::BalanceCrypt(FString& Report)
             while(Vw.Phase==EDelvePhase::Fight&&Frames<120*Hz&&Quiet<25*Hz)
             {
                 const float Before=Vw.Damage;
-                D.Play(Orders.Submit(D.Pilot(false,Station)),Dt);
+                D.Play(Orders.Submit(D.Pilot(false,Station,Policy)),Dt);
                 ++Frames;
                 Quiet=Vw.Damage>Before?0:Quiet+1;
                 int32 Tells=0;

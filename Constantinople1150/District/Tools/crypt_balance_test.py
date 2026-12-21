@@ -49,6 +49,26 @@ class CryptBalance(unittest.TestCase):
         self.assertEqual(lost['boss_floors'], {})
         self.assertIsNone(lost['rank4_minus_rank1']['seconds'])
 
+    def test_legacy_and_alternate_pilots(self):
+        settings = dict(first=1, count=1, floors=1, weapons='sword', delay=4)
+        original = example()
+        self.assertEqual(balance.summarize(*balance.parse(original, settings))['pilot'], 'baseline')
+
+        def label(name):
+            return original.replace('commandlet\n', f'commandlet\ncrypt pilot {name}\n')
+
+        for pilot in ('nokite', 'earlyguard'):
+            chosen = settings | dict(pilot=pilot)
+            for receipt in (chosen, None):
+                self.assertEqual(balance.summarize(*balance.parse(label(pilot), receipt))['pilot'], pilot)
+            with self.assertRaisesRegex(ValueError, 'pilot'):
+                balance.parse(original, chosen)
+            with self.assertRaisesRegex(ValueError, 'pilot'):
+                balance.parse(label(pilot), settings)
+        for invalid in ('unknown', '', 'baseline', 'earlyguard\ncrypt pilot nokite'):
+            with self.assertRaises(ValueError):
+                balance.parse(label(invalid))
+
     def test_progression_and_trial_coverage(self):
         lines = example().splitlines()
         for variant in (lines[:1] + lines[2:], lines[:2] + lines[3:], lines[:3] + lines[1:],

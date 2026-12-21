@@ -149,7 +149,9 @@ private:
     void Audio(float Dt);
     void Input(APlayerController& PC,FDelveInput& Frame);
     void Listen(FDelveInput Frame);
-    FDelveInput Pilot(bool ReturnHome,int32 Station=0) const;
+    // Only the optional commandlet sweep varies the player's input policy.
+    enum class EPilot : uint8 { Baseline,NoKite,EarlyGuard };
+    FDelveInput Pilot(bool ReturnHome,int32 Station=0,EPilot Policy=EPilot::Baseline) const;
     friend struct FCryptResident;
     void Cancel(bool KeepLanding=false);
     FDelveFoe* Find(int32 Id);

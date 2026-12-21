@@ -96,7 +96,15 @@ $check = '.\Constantinople1150\District\Tools\CheckVault.ps1'
 & $check -Engine $engine -Name BeforeLate -CryptBalance -CryptSeeds 3 -CryptFloors 5 -CryptWeapons all -CryptDelay 8
 ~~~
 
-Read the checked summary with [crypt_balance.py](../District/Tools/crypt_balance.py). Pass **--name BeforeNormal** or **--name BeforeLate**. Use **--json** for automation.
+For a controlled comparison, repeat the late run with only one decision changed. **NoKite** removes the automatic retreat inside 306 cm for projectile weapons. The pilot can still dodge area attacks. **EarlyGuard** raises guard at 40% of an incoming melee warning, compared with 72% for **Baseline**. It still checks the attack arc. Neither switch changes the player controls, enemy timing, damage or the filmed rehearsals.
+
+~~~powershell
+$trial = @{ Engine=$engine; CryptBalance=$true; CryptSeeds=3; CryptFloors=5; CryptWeapons='all'; CryptDelay=8 }
+& $check @trial -Name LateWithoutRetreat -CryptPilot NoKite
+& $check @trial -Name LateWithGuard -CryptPilot EarlyGuard
+~~~
+
+Read the checked summary with [crypt_balance.py](../District/Tools/crypt_balance.py). Pass **--name BeforeNormal** or **--name BeforeLate**. Use **--json** for automation. The pilot is recorded in the receipt. Alternate runs also name it in the native report. Reports from before this option use the baseline.
 
 Each **crypt balance** row records one room. Health and flasks are sampled just before using the exit. This includes any drink started while a killing shot was still in flight. Compare the same departure, route, weapon, rank and depth before and after a change. A normal defeat is a result. A blocked route, failed deposit, invalid transition or stalled fight fails the batch. The **CryptBalance** subfolder keeps these receipts separate from **VaultOnly** practice checks.
 

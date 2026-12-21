@@ -5,12 +5,14 @@ param(
     [Parameter(Mandatory=$true)][ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Name,
     [switch]$CryptBalance,
     [ValidateSet(0,4,8)][int]$CryptDelay=0,
+    [ValidateSet('Baseline','NoKite','EarlyGuard')][string]$CryptPilot='Baseline',
     [ValidateRange(1,20)][int]$CryptSeeds=2,
     [ValidateRange(1,2147483628)][int]$CryptFirstSeed=1,
     [ValidateRange(1,10)][int]$CryptFloors=3,
     [ValidatePattern('^[A-Za-z0-9_]+([+][A-Za-z0-9_]+)*$')][string]$CryptWeapons='sword+longsword'
 )
 $ErrorActionPreference='Stop'
+if(!$CryptBalance -and $PSBoundParameters.ContainsKey('CryptPilot')){throw 'Use CryptPilot with CryptBalance.'}
 $district=Split-Path $PSScriptRoot -Parent
 . "$PSScriptRoot/YardRun.ps1"
 $suite=if($CryptBalance){'CryptBalance'}else{'VaultOnly'}
@@ -38,7 +40,7 @@ $run=[ordered]@{
     build_ms=$clock.ElapsedMilliseconds; test_ms=$null
 }
 if($CryptBalance){
-    $run.crypt=[ordered]@{first=$CryptFirstSeed; count=$CryptSeeds; floors=$CryptFloors; weapons=$CryptWeapons; delay=$CryptDelay}
+    $run.crypt=[ordered]@{first=$CryptFirstSeed; count=$CryptSeeds; floors=$CryptFloors; weapons=$CryptWeapons; delay=$CryptDelay; pilot=$CryptPilot.ToLowerInvariant()}
 }
 function Write-VaultCheckResult {
     $run|ConvertTo-Json -Depth 5|Set-Content -LiteralPath "$root/run.json" -Encoding utf8
@@ -53,7 +55,7 @@ try {
         ('-UserDir="'+$root+'"'),('-abslog="'+$log+'"'))
     if($CryptBalance){
         $flags+=@('-CryptBalance',"-CryptDelay=$CryptDelay","-CryptSeeds=$CryptSeeds","-CryptFirstSeed=$CryptFirstSeed",
-            "-CryptFloors=$CryptFloors","-CryptWeapons=$CryptWeapons")
+            "-CryptFloors=$CryptFloors","-CryptWeapons=$CryptWeapons","-CryptPilot=$CryptPilot")
     }
     $process=Start-Process -FilePath $game -ArgumentList $flags -WindowStyle Hidden -Wait -PassThru
     $run.exit_code=$process.ExitCode
@@ -67,6 +69,13 @@ try {
     }
     if($CryptBalance -and !(Select-String -LiteralPath $path -Pattern '^PASS crypt sweep ' -Quiet)){
         throw 'The editor ran the wrong suite. Rebuild the editor module.'
+    }
+    if($CryptBalance){
+        $policy=@(Get-Content -LiteralPath $path | Where-Object {$_ -cmatch '^crypt pilot '})
+        if(($CryptPilot -eq 'Baseline' -and $policy.Count) -or
+           ($CryptPilot -ne 'Baseline' -and ($policy.Count -ne 1 -or $policy[0] -cne "crypt pilot $($run.crypt.pilot)"))){
+            throw 'Requested pilot does not match the commandlet output.'
+        }
     }
     if($run.build.editor_module_sha256 -ne (Get-YardDigest "$district/Binaries/Win64/UnrealEditor-Regia.dll")){
         throw 'The editor module changed during the check.'
