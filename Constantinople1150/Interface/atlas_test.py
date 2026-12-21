@@ -326,6 +326,8 @@ class DaphneTests(AtlasFixture):
         events = ("palace stair", "walked down to workshop", "winch unlatched", "winch balanced",
                   "route selected", "landmark on foot", "palace briefing and patrol", "banked at stairs",
                   "safe workshop landing", "workshop chest saved")
+        if shot == "DaphneCoffer":
+            events += ("home travel controls", "home quit confirmation", "ready to leave again")
         lines = ["UI map v1 FirstHill", f"daphne seed={seed} rich={int(risk)} retreat=0 load=0"]
         lines += [f"PASS {i * 50} crypt {event}" for i, event in enumerate(events, 1)]
         lines += [f"daphne landmark 300 room={room}", "PASS expedition walk"]
@@ -338,6 +340,22 @@ class DaphneTests(AtlasFixture):
         run["evidence"]["result_sha256"] = cat.digest(result)
         cat.save(path, run)
         return path, result, run, {str(frame): key for key, frame in plan["candidates"].items()}
+
+    def test_coffer_home_pages_follow_the_deposit_and_close_before_resuming(self):
+        shot = "DaphneCoffer"
+        _, result, run, screens = self.visit(shot)
+        lines = result.read_text("utf-8-sig").splitlines()
+        meta = dict(shot=shot, daphne=daphne.verify(shot, run["request"], lines))
+        for key, at in (("daphne-home-controls", 550), ("daphne-home-quit", 600)):
+            self.assertEqual(screens[str(at)], key)
+            for offset in (-1, 0, 12, 13):
+                self.assertEqual(daphne.matches(meta, key, at + offset), 0 <= offset <= 12)
+        for marker, substitute in (("550", None), ("600", None), ("650", None),
+                                   ("550", "499"), ("600", "549"), ("650", "599")):
+            altered = [line.replace("PASS " + marker, "PASS " + (substitute or marker)) for line in lines
+                       if substitute or not line.startswith("PASS " + marker + " ")]
+            with self.subTest(marker=marker, substitute=substitute), self.assertRaises(ValueError):
+                daphne.propose(shot, altered)
 
     def test_palace_receipts_are_distinct_from_each_other_and_the_bell_vault(self):
         system = dict(level="FirstHill", shots=dict.fromkeys(daphne.ROUTES, 2160), daphne={})
