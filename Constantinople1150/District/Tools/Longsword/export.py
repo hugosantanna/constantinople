@@ -99,16 +99,17 @@ def write_fbx(obj,path):
     portable_fbx(path)
 
 
-def write_glb(obj,path):
+def write_glb(obj,path,webp=False):
     assert bpy.context.selected_objects==[obj]
+    options={'export_image_format':'WEBP','export_image_quality':87} if webp else {}
     result=bpy.ops.export_scene.gltf(filepath=str(path),export_format='GLB',
         use_selection=True,export_animations=False,export_skins=False,export_morph=False,
         export_cameras=False,export_lights=False,export_texcoords=True,
-        export_normals=True,export_tangents=True,export_materials='EXPORT',export_yup=True)
+        export_normals=True,export_tangents=True,export_materials='EXPORT',export_yup=True,**options)
     assert result=={'FINISHED'} and path.is_file(),path
 
 
-def main(out, skip_glb, probe):
+def main(out, skip_glb, probe, viewer=False):
     out.mkdir(exist_ok=True,parents=True)
     info={'units':'centimetres','material':'M_Rosette','variants':{}}
     scene_names=['Regia','Reference']
@@ -144,6 +145,11 @@ def main(out, skip_glb, probe):
             dst=out/(name+'.fbx')
             write_fbx(obj,dst)
             if not skip_glb and not lod: write_glb(obj,out/(name+'.glb'))
+            if viewer and not lod and variant=='Reference':
+                # Only the orbit viewer uses a WebP copy of the shared atlas.
+                orbit=out.parent/'Orbit'
+                orbit.mkdir(exist_ok=True)
+                write_glb(obj,orbit/'Light.glb',webp=True)
             data={'file':dst.name,'sha256':hashlib.sha256(dst.read_bytes()).hexdigest(),
                   'triangles':len(obj.data.polygons),'vertices':len(vertex),'bounds_cm':bounds}
             print('PASS',name,data['triangles'],'triangles, bounds cm',bounds,flush=True)
@@ -169,5 +175,8 @@ if __name__=='__main__':
     parser.add_argument('output',type=Path)
     parser.add_argument('--skip-glb',action='store_true')
     parser.add_argument('--probe',action='store_true')
+    parser.add_argument('--viewer',action='store_true')
     args=parser.parse_args(sys.argv[sys.argv.index('--')+1:])
-    main(args.output.resolve(),args.skip_glb,args.probe)
+    if args.skip_glb and args.viewer:
+        parser.error('--viewer requires the GLB files')
+    main(args.output.resolve(),args.skip_glb,args.probe,args.viewer)

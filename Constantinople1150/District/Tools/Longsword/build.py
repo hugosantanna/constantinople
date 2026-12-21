@@ -76,6 +76,8 @@ def main(args):
         run([*python, 'surface.py', out / 'Textures'])
         run([*cmd, '-P', 'studio.py', '--', out])
     options = ['--probe'] if args.probe else []
+    if args.viewer:
+        options.append('--viewer')
     start = digest(master)
     run([*cmd, master, '-P', 'export.py', '--', folder, *options])
     files = write_package(master, folder)
@@ -86,10 +88,17 @@ def main(args):
     if digest(master) != start:
         raise RuntimeError('The source changed during export')
     package(folder, files)
+    device = ['--optix'] if args.optix else []
     if args.stills:
         for scene in ('Regia', 'Reference'):
             run([*cmd, master, '-P', 'render.py', '--', '--scene', scene, '--out', out / 'Stills',
-                 '--width', args.width, '--samples', args.samples, *(['--optix'] if args.optix else [])])
+                 '--width', args.width, '--samples', args.samples, *device])
+    if args.viewer:
+        from orbit import write
+        if not args.stills:
+            run([*cmd, master, '-P', 'render.py', '--', '--scene', 'Reference', '--out', out / 'Orbit',
+                 '--width', 1134, '--samples', 23, '--frames', 1, *device])
+        write(out, out / ('Stills' if args.stills else 'Orbit') / 'Reference-1-Frompommel.png')
 
 
 if __name__ == '__main__':
@@ -102,6 +111,7 @@ if __name__ == '__main__':
     parser.add_argument('--threads', type=int, default=4)
     parser.add_argument('--probe', action='store_true', help='Add an axis test outside the delivery')
     parser.add_argument('--stills', action='store_true', help='Render each camera in both scenes')
+    parser.add_argument('--viewer', action='store_true', help='Build an offline 3D viewer for both grips')
     parser.add_argument('--width', type=int, default=2048)
     parser.add_argument('--samples', type=int, default=64)
     parser.add_argument('--optix', action='store_true')

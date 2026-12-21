@@ -26,6 +26,9 @@ The command reads the packed master, writes two self-contained GLBs under `Deliv
 * Use `--master` to export an edited copy. Retain the scene names, collection order, identity transforms, material, packed 4K maps and attachment guides. Update all three detail levels.
 * Use `--rebuild` in a fresh folder to make a new master from the Python geometry and procedural finishes. This additionally requires OpenCV.
 * Add `--stills` for all fourteen Cycles views. Add `--optix` to use a compatible GPU.
+* Add `--viewer` to build `Rosette-3D.html`. Open the file in a browser with WebGL 2. Both meshes and a WebP version of the 4K atlas are embedded. The viewer uses its own studio lighting. A Cycles still appears when WebGL is unavailable.
+
+In the viewer, switch **Reference** and **Regia** with **Hands** selected to see the two palm centres from the export. The labels track the sockets while you orbit. Drag to rotate, scroll to zoom and Shift-drag to pan. On touchscreens, pinch or pan with two fingers. With the canvas focused, use 1–6 for the cameras, arrows to orbit, + and − to zoom and Home to frame the selected view.
 
 Check the silhouette in frame 4, edge in frame 5 and fuller transition in frame 6. Frame 3 shows the flower and frame 7 the guard shoulders. The exporter triangulates temporary copies, excludes lights, guides and studio props, and records local sockets, bounds and hashes in `Rosette.json`. The round-trip check opens all six FBX and both self-contained GLB files in empty scenes. Leave exports and generated editor assets outside version control.
 
