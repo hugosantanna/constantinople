@@ -12,14 +12,17 @@ from sight import Probe
 
 def run():
     world=json.loads((DATA/'world.json').read_text('utf8'))
-    _,tri=mesh('SouthPorch','Panel_Vestibule',world['meshes']['SouthPorch'])
+    _,field=mesh('SouthPorch','Panel_Vestibule',world['meshes']['SouthPorch'])
+    _,heads=mesh('SouthPorch','Panel_Emperors',world['meshes']['SouthPorch'])
+    tri=np.concatenate((field,heads))
     xyz=tri['pos'].astype('f8')
     target=xyz.mean(axis=1)
     weight=np.linalg.norm(np.cross(xyz[:,1]-xyz[:,0],xyz[:,2]-xyz[:,0]),axis=1)
-    ink=tri['detail'][:,0,1]<0
-    art=(tri['rgba'][:,:,3].mean(1)>185)&~ink
+    ink=tri['detail'][:,0,1]==-1.
+    art=(tri['rgba'][:,:,3].mean(1)>185)&(tri['detail'][:,0,1]>=0.)
     shoes=art&(target[:,2]<6.69)
-    groups={'figures':art,'feet':shoes,'titles':ink}
+    groups={'figures':art,'feet':shoes,'titles':ink,
+            'donors':np.arange(len(tri))>=len(field)}
     for name,group in groups.items():
         assert weight[group].sum()>0,name
     stops=json.loads((TESTS/'Offerings.json').read_text('utf8'))['stops']

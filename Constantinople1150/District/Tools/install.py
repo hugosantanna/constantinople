@@ -235,6 +235,7 @@ def makeparent(label,r):
     metal=scalar('Metallic',0.)
     normal=None
     glass=r.get('colorMap')=='Smalt_C'
+    offering=r.get('mosaic')=='Panel_Vestibule_C'
     texUV=expr('TextureCoordinate',0,u_tiling=2.034,v_tiling=2.034) if glass else None
     if r.get('colorMap'):
         color=sample('Color','Albedo',r['colorMap'],texUV)
@@ -259,10 +260,13 @@ def makeparent(label,r):
             base,rough,normal=make_water(globals(),r,base,rough,normal,v)
     if r.get('armMap'):
         mask=sample('Masks','Properties',r['armMap'],texUV)
-        plug((mask,'R'),'AMBIENT_OCCLUSION')
+        if not offering:plug((mask,'R'),'AMBIENT_OCCLUSION')
         rough=mul((mask,'G'),rough)
         metal=mul((mask,'B'),metal)
-    if r.get('mosaic'):
+    if offering:
+        import donor_field
+        base,normal,rough,metal=donor_field.build(globals(),r,v)
+    elif r.get('mosaic'):
         # The image only changes pigment on the glass. One continuous
         # normal, dirt response and gloss cross the entire lining.
         coords=expr('TextureCoordinate',0,coordinate_index=1)
@@ -477,6 +481,16 @@ def use(name,r):
         if lettering(r):
             label+='_Bishop01'
             sig+='-bishop01'
+    if r.get('colorMap')=='DonorGlass_C':
+        # UV0 follows the small, individually sloped cuts in this plate.
+        # Unlike the repeating ground it must be sampled at unit scale.
+        label+='_PortraitGlass01'
+        sig+='-portraitglass01'
+    if r.get('mosaic')=='Panel_Vestibule_C':
+        import donor_field
+        variant=donor_field.signature()
+        label+='_Offering'+variant
+        sig+='-offering'+variant
     if r.get('marine'):
         label+='_Strait03'
         sig+='-strait03'

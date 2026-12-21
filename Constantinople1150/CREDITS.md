@@ -15,7 +15,7 @@ The walking district uses original procedural architecture, animation, clothing,
 
 | Location | Open the painting |
 | --- | --- |
-| Southwest vestibule and Imperial Door | [Justinian and Constantine](District/Art/Original/Vestibule.png?raw=true) · [Emperor before Christ](District/Art/Original/RoyalLunette.png?raw=true) |
+| Southwest vestibule and Imperial Door | [Justinian and Constantine](District/Art/Original/Vestibule.png?raw=true) · [Imperial portraits](District/Art/Original/Emperors.png?raw=true) · [Portrait source notes](District/Art/Original/Prompts/Emperors.md) · [Emperor before Christ](District/Art/Original/RoyalLunette.png?raw=true) |
 | Apse and arch | [Virgin and Child](District/Art/Original/Theotokos.png?raw=true) · [Gabriel](District/Art/Original/Gabriel.png?raw=true) · [Michael](District/Art/Original/ArchangelMichael.png?raw=true) |
 | Dome and pendentives | [Christ Pantokrator](District/Art/Original/Pantokrator.png?raw=true) · [Six-winged figure](District/Art/Original/Hexapterygon.png?raw=true) |
 | Window walls | [North wall](District/Art/Original/NorthWitnesses.png?raw=true) · [Patriarchs](District/Art/Original/Patriarchs.png?raw=true) · [Alexandrian bishops](District/Art/Original/Alexandrians.png?raw=true) · [South wall](District/Art/Original/SouthWitnesses.png?raw=true) · [Southern bishops](District/Art/Original/SouthernBishops.png?raw=true) |
