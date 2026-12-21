@@ -141,6 +141,7 @@ public:
     friend struct FCryptResident;
     friend struct FDaphneVisit;
     friend struct FRegiaDoors;
+    friend struct FEastWater;
     bool BelowHill() const;
     friend struct FChapterRun;
     TSharedPtr<FRegiaPause> PauseMenu;

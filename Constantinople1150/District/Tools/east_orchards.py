@@ -43,7 +43,7 @@ def pergola(p,q,x,y,z,n=4,a=0.,width=5.18,d=4.89):
                 t.box('PalaceOak',0.,v,h+.173,width+.933,.195,.204,.021,c=.809,grain=1)
             if s<0 and i%2==0:
                 lantern(t,0.,v,h+.21,.479,.741,power=129,reach=603)
-            if i<n:
+            if i<n and not (a==90. and s>0 and i==1):
                 overgrown(t,u+s*.254,v+.52*d,h+.382,yaw=-s*90.,
                           scale=.809+(i%3)*.068,variant=(i+int(s))%3)
         t.box('Cedar',u,0.,h,.267,length+.998,.184,.017,c=.814,grain=2)

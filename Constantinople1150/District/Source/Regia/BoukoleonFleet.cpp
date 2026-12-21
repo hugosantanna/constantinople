@@ -1,5 +1,6 @@
 #include "BoukoleonFleet.h"
 #include "BoukoleonCourse.h"
+#include "EastSeabirds.h"
 #include "DistrictMode.h"
 #include "Passers.h"
 #include "Components/PointLightComponent.h"
@@ -99,6 +100,7 @@ namespace Boukoleon
 
 struct FBoukoleonWatch
 {
+    FEastSeabirds Gulls;
     Boukoleon::FCraft Fleet[Boukoleon::Count];
     Boukoleon::FHand Crew[Boukoleon::People];
     TWeakObjectPtr<APassers> Cast;
@@ -128,6 +130,7 @@ void UBoukoleonFleet::OnWorldBeginPlay(UWorld& InWorld)
         Hulls.Add(FName(Plan.Name),I);
         if(Plan.Marks)Trails.Add(FName(*(FString(Plan.Name)+TEXT("Foam"))),I);
     }
+    FEastSeabirds Birds;
     int32 Found=0,Wakes=0;
     for(TActorIterator<AStaticMeshActor> It(&InWorld);It;++It)
     {
@@ -135,7 +138,7 @@ void UBoukoleonFleet::OnWorldBeginPlay(UWorld& InWorld)
         {
             const auto* Hull=Hulls.Find(Tag);
             const auto* Trail=Trails.Find(Tag);
-            if(!Hull&&!Trail)continue;
+            if(!Hull&&!Trail){Birds.Bind(Tag,It->GetStaticMeshComponent());continue;}
             auto* Part=It->GetStaticMeshComponent();
             if(!Part||!Part->GetStaticMesh())continue;
             if(!Watch)Watch=MakeShared<FBoukoleonWatch>();
@@ -156,6 +159,8 @@ void UBoukoleonFleet::OnWorldBeginPlay(UWorld& InWorld)
         if(Check)UE_LOG(LogTemp,Error,TEXT("REGIA BoukoleonTest FAIL missing hulls"));
         return;
     }
+    Watch->Gulls=Birds;
+    if(Check)UE_LOG(LogTemp,Display,TEXT("REGIA EastSeabirds complete=%d"),int32(Watch->Gulls.Complete()));
     for(TActorIterator<APassers> It(&InWorld);It;++It){Watch->Cast=*It;break;}
     if(Found!=Hulls.Num()||Wakes!=Trails.Num()||!Watch->Cast.IsValid())
         UE_LOG(LogTemp,Warning,TEXT("REGIA incomplete Boukoleon harbour %d hulls %d wakes"),Found,Wakes);
@@ -290,6 +295,7 @@ void UBoukoleonFleet::Tick(float DeltaTime)
     const double Rate=Mode&&Mode->bLateNight?.45:Mode&&Mode->bNight?.72:1.;
     Watch->Travel+=DeltaTime*Rate;
     Watch->Seconds+=DeltaTime;
+    Watch->Gulls.Tick(Mode,Eye,Watch->Seconds);
     double Travel=Watch->Travel;
     float Dusk=Mode?FMath::Max(Mode->SkyDusk,Mode->bNight?1.f:0.f):0.f;
 

@@ -193,9 +193,6 @@ def approach(p,q):
     with sea.station('PromenadeEdge') as (f,g):
         for i,j in ((-129.975,back(WEST)[0]),(back(EAST)[0],129.975)):
             rail(f,g,i,CUT+.218,j,CUT+.218,sea.TERRACE)
-        for side in (-1,1):
-            x=129.784*side
-            rail(f,g,x,CUT+.218,x,-30.,sea.TERRACE)
     # Coming from the court the old street is to the right. The first and
     # last treads are short. A shallow wedge follows the road to its edge.
     travel(p,q,(WEST,708.27,LAND),(-38.,708.27,-22.546),4.172,base=-27.156)

@@ -55,7 +55,7 @@ bool FEastWater::BoardPressed(APassers* Crowd)
 
 bool FEastWater::CanReach(const ADistrictMode& M,const AVisitor& V)const
 {
-    if(!Mounted[Spindle].IsValid()||M.bInspect||M.bFilm||M.bFreeze||M.bPhotograph||
+    if(!Mounted[Spindle].IsValid()||(M.bInspect&&M.Test!=TEXT("SluiceWalk"))||M.bFilm||M.bFreeze||M.bPhotograph||
        M.bFlying||M.Yard||M.Conversation||M.bMap||M.bHelp||M.bOptions||M.Study.bOpen||
        M.GalataIndex>=0||M.Reading>=0||M.BelowHill()||M.Trade.Active()||M.ArrivalFade>0.f||
        (M.Market.IsValid()&&(M.Market->Holding()||M.Market->HasFocus()))||!V.GetCharacterMovement()->IsMovingOnGround())return false;
@@ -92,6 +92,31 @@ bool FEastWater::Action(ADistrictMode& M,const AVisitor& V)
     Manual=bCalling?0.f:10.f;
     Call(M,!bCalling);
     return true;
+}
+
+// Five on-foot stops at the real handle. Observe the worker's treadle,
+// interrupt this visit, reopen by hand, allow the timed run to drain,
+// then verify the night latch. Use the same reach and action path as E.
+bool FEastWater::Review(ADistrictMode& M,const AVisitor& V,int32 Stop)
+{
+    for(const auto& Part:Mounted)if(!Part.IsValid())return false;
+    const double Rise=Mounted[Blade]->GetActorLocation().Z-Rest[Blade].GetLocation().Z;
+    const bool Flowing=bCalling&&Wet>.999f&&FMath::Abs(Rise-22.08)<.02&&
+                       !Mounted[Spills]->IsHidden()&&!Mounted[Rills]->IsHidden();
+    const bool Empty=!bCalling&&Wet==0.f&&FMath::Abs(Rise)<.02&&
+                     Mounted[Spills]->IsHidden()&&Mounted[Rills]->IsHidden();
+    UE_LOG(LogTemp,Display,TEXT("REGIA sluice stop=%d foot=%d manual=%.2f lift=%.2f wet=%.2f night=%d"),
+           Stop,int32(bAtBoard),Manual,Rise,Wet,int32(M.bNight));
+    if(Hint(M,V).IsEmpty())return false;
+    switch(Stop)
+    {
+    case 0:return bAtBoard&&Flowing&&Action(M,V)&&!bCalling&&bReleased;
+    case 1:return Empty&&Action(M,V)&&bCalling&&Manual>9.99f;
+    case 2:return Flowing&&Manual>0.f;
+    case 3:return Empty&&Manual==0.f;
+    case 4:return M.bNight&&Empty&&Action(M,V)&&Manual==0.f&&!bCalling;
+    default:return false;
+    }
 }
 
 void FEastWater::Tick(ADistrictMode& M,const AVisitor& V,float Dt)

@@ -146,8 +146,8 @@ def east():
             t.box('Giallo',0,0,5.014,1.493,1.282,.064,.013)
             t.rod('Bronze',(0,.12,3.271),(0,1.167,3.271),.032)
             lantern(t,0,.998,3.263,.381,1.15,'Flask',119)
-        for y in (314.61,319.31):
-            garden(p,q,14.18,y,1.089,None,z=-.023 if y<315 else 0.)
+        for x,y in ((10.63,314.61),(14.18,319.31)):
+            garden(p,q,x,y,1.089,None,z=-.023 if y<315 else 0.)
 
 
 def revetment(p,q):
