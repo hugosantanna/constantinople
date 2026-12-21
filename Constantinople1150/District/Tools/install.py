@@ -582,7 +582,15 @@ def prepare_level(target):
     if lib.does_asset_exist(target):
         req(level.load_level(target),'load study')
         prior=[a for a in actors.get_all_level_actors() if a.actor_has_tag('Regia')]
-        if prior:req(actors.destroy_actors(prior),'remove previous generated actors')
+        if prior:
+            req(actors.destroy_actors(prior),'remove previous generated actors')
+            if first_hill and target=='/Game/OldCity/FirstHill':
+                # This import may finish in one editor tick. Let the old
+                # city components go before assembling the replacement.
+                prior.clear()
+                u.CityFabric.finish_construction()
+                u.collect_garbage()
+                info('released previous First Hill component references')
     else:
         req(level.new_level(target),'new level')
 def tag(a,name,extra=''):
