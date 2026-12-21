@@ -6,6 +6,7 @@
 #include "DelveDoor.h"
 #include "CryptResident.h"
 #include "HingedDoors.h"
+#include "FirstHillFrontages.h"
 #include "Vintage.h"
 #include "EastWater.h"
 #include "YardJournal.h"
@@ -1481,7 +1482,12 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
                 return;
             }
         }
-        if(Blinds!=8||Bars!=8){Finish(false,TEXT("Incomplete harbour counters"));return;}
+        if(Blinds!=FirstHillFrontages::Counters||Bars!=FirstHillFrontages::Counters)
+        {
+            Finish(false,FString::Printf(TEXT("Expected %d First Hill counter pairs, saw %d blinds and %d bars"),
+                FirstHillFrontages::Counters,Blinds,Bars));
+            return;
+        }
         UE_LOG(LogTemp,Display,TEXT("REGIA counter check %s blinds=%d bars=%d closed=%d reopened=%d"),
                *W.Label,Blinds,Bars,HillClosed,HillReopened);
     }
