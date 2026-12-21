@@ -97,10 +97,21 @@ def curtain(p,q,L):
             p.box(STONE,x,s*2.054,6.606,.424,.185,.135,c=.779)
     # Inner edge is a lane above the old beach, level even where the
     # underlying terrain falls away at the foot of the wall.
-    floor(p,q,-.34,n+.34,-11.73,-1.993,YARD,'TideSetts',-1.681)
-    for i in range(2):
-        p.slab('TidePaleFlags',n*.5,-9.665+i*.276,YARD+.007,
-               n-1.49,.152,.04,c=.777 if i else .866)
+    # The fibre carrier's street turns twice across the apron at the
+    # western end of the rope yard. Split the kerb into two smaller rises.
+    if L.key==(1,1):
+        edge=12.685
+        floor(p,q,-.34,edge,-11.73,-8.266,YARD-.052,'TideSetts',-1.681)
+        floor(p,q,-.34,edge,-8.266,-1.993,YARD,'TideSetts',-1.681)
+        floor(p,q,edge,n+.34,-11.73,-1.993,YARD,'TideSetts',-1.681)
+        ribbons=((.745,edge,YARD-.052),(edge,n-.745,YARD))
+    else:
+        floor(p,q,-.34,n+.34,-11.73,-1.993,YARD,'TideSetts',-1.681)
+        ribbons=((.745,n-.745,YARD),)
+    for left,right,level in ribbons:
+        for i in range(2):
+            p.slab('TidePaleFlags',(left+right)*.5,-9.665+i*.276,level+.007,
+                   right-left,.152,.04,c=.777 if i else .866)
     raised(p,q,4.45,n-4.45,1.838)
     if L.key in STEPS:
         a,b,sign=L.stair()
@@ -201,8 +212,8 @@ def strongpoint(p,q,closing=0,shelter=False):
             t.box(STONE,(j-3.5)*1.122,.117,8.529,.334,.436,.358,.034,c=.782)
     # Take the lane round each foundation, including the triangular joins
     # of the angled paving. The low band hides a cut in the original cliff.
-    p.drum(DRY,0.,-6.792,.431,5.182,YARD-.441,n=24,c=.808)
-    q.drum(HIT,0.,-6.792,.439,5.15,YARD-.449,n=24)
+    p.drum(DRY,0.,-6.792,.431,5.182,YARD-.491,n=24,c=.808)
+    q.drum(HIT,0.,-6.792,.439,5.15,YARD-.499,n=24)
     for s in (-1.,1.):
         u=4.525*s
         p.box(WET,u,3.13,-1.32,.231,2.962,3.42,c=.83)
