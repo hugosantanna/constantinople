@@ -42,7 +42,7 @@ def parser():
     c = commands.add_parser("play", help="Launch a native Windows preview with a new isolated profile")
     c.add_argument("--windows", type=Path, required=True)
     c.add_argument("--variant", default="regia")
-    c.add_argument("--entry", choices=["walk", "arrival", "inventory", "gallery", "valley"], default="walk")
+    c.add_argument("--entry", choices=["walk", "arrival", "inventory", "gallery", "valley", "expedition"], default="walk")
     c.add_argument("--lang", choices=LANGS, default="en")
     resolution(c)
     c = commands.add_parser("capture", help="Run a stamped Windows build and register its confirmed images")
@@ -128,6 +128,8 @@ def main(argv=None):
             rows = map_scope.apply(system, rows, read(HERE / "maps.json"), args.level)
             if args.action == "play" and args.level == "FirstHill":
                 require(args.entry != "valley", "The valley is part of the full district package")
+            if args.action == "play" and args.entry == "expedition":
+                require(args.level == "FirstHill", "Expeditions require a First Hill package")
         if getattr(args, "journey", None):
             tour = next((j for j in system["journeys"] if j["id"] == args.journey), None)
             require(tour, "Choose a journey ID in journeys.json")
@@ -176,7 +178,8 @@ def main(argv=None):
                 print(json.dumps(jobs))
             else:
                 for job in jobs:
-                    print(f"{job['shot']:16}  {job['frames']:4} ticks    {job['samples']}")
+                    samples = "prepare home chest without rendering" if job.get("logic_only") else job["samples"]
+                    print(f"{job['shot']:16}  {job['frames']:4} ticks    {samples}")
                 if args.journey:
                     for lang in LANGS:
                         for job in route_plan(rows, lang):

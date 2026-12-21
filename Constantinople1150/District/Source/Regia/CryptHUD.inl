@@ -85,7 +85,7 @@ void FDelvePanel::CryptStatus()
 
 // Repeat the three silhouettes over their actual room positions and in
 // the matching destination cards. The bell is shared with practice.
-static void StationSign(FPaint& P,int32 Station,float X,float Y,float Size)
+void StationSign(FPaint& P,int32 Station,float X,float Y,float Size)
 {
     if(Station==2){Bell(P,X,Y,Size);return;}
     FMark M(P,X,Y,Size);

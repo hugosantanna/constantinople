@@ -15,7 +15,7 @@ struct FCryptResident::FReplay
 {
     FCryptProfile Before;
     FKey Release;
-    int32 Cleared=0,Wait=0,Result=0,Home=0;
+    int32 Cleared=0,Wait=0,ChoiceAt=0,Result=0,Home=0;
     bool Done=false;
 };
 
@@ -85,11 +85,23 @@ void FCryptResident::Rehearse(ADistrictMode& M,AVisitor& V,APlayerController& PC
     if(F==158)Check(M.PauseMenu->Open&&M.PauseMenu->View.Expedition,TEXT("pause in the crypt"));
     if(F==160)Tap(EKeys::Escape);
     if(F==170)Tap(Loading?EKeys::Gamepad_FaceButton_Top:EKeys::F);
-    if(F<171)return;
-    if(F==171)Check(D&&D->V.Phase==EDelvePhase::Fight,TEXT("first encounter"));
+    // The controller consumes a simulated press on its next input pass.
+    // Give it the release frame too before the pilot takes over again.
+    if(F<172)return;
+    if(F==172)Check(D&&D->V.Phase==EDelvePhase::Fight,TEXT("first encounter"));
     if(D)
     {
         auto& S=D->V;
+        if(T.ChoiceAt)
+        {
+            if(F==T.ChoiceAt+1)return;
+            if(S.Phase==EDelvePhase::Offer)
+            {
+                if(F==T.ChoiceAt+2)Check(false,TEXT("door command consumed"));
+                return;
+            }
+            T.ChoiceAt=0;
+        }
         if(S.Phase==EDelvePhase::Won||S.Phase==EDelvePhase::Fallen)
         {
             Game->Playback=false;
@@ -126,7 +138,7 @@ void FCryptResident::Rehearse(ADistrictMode& M,AVisitor& V,APlayerController& PC
             {
                 Check(S.Near==Choice,TEXT("reach chosen station"));
                 Log+=FString::Printf(TEXT("crypt choice %d station=%d\n"),F,Choice);
-                T.Wait=0;
+                T.Wait=0;T.ChoiceAt=F;
                 Game->Playback=false;
                 Tap(Loading?EKeys::Gamepad_FaceButton_Top:EKeys::F);
                 return;

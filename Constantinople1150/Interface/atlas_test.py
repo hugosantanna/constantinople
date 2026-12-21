@@ -6,6 +6,7 @@ from hashlib import sha256
 from io import StringIO
 import json
 from pathlib import Path
+from types import SimpleNamespace
 import struct
 import subprocess
 import tempfile
@@ -61,7 +62,8 @@ class CatalogueTests(unittest.TestCase):
             self.assertEqual("GalataShow" in system["walks"], not hill)
             self.assertEqual("TrackViews" in system["walks"], hill)
             self.assertEqual("Steps-first-hill" in system["shots"], hill)
-            encounters = {"TestVaultDoor", "TestVault", "VaultPack", "VaultSolo"}
+            encounters = {"TestVaultDoor", "TestVault", "VaultPack", "VaultSolo",
+                          "TestExpedition", "TestExpeditionLoad"}
             self.assertEqual(encounters.intersection(system["shots"]), encounters if hill else set())
             self.assertEqual(encounters.intersection(system["fixtures"]), encounters if hill else set())
             self.assertEqual("vault-loft" in books[label], hill)
@@ -69,6 +71,9 @@ class CatalogueTests(unittest.TestCase):
             self.assertEqual("vault-keeper" in books[label], hill)
             self.assertEqual("vault-echo" in books[label], hill)
             self.assertEqual("vault-current" in books[label], hill)
+            self.assertEqual("first-hill-expedition" in {j["id"] for j in system["journeys"]}, hill)
+            for screen in ("expedition-chest", "expedition-offer", "expedition-reload", "expedition-protected"):
+                self.assertEqual(screen in books[label], hill)
             for screen in ("vault-return-cut", "vault-finish", "vault-guard", "vault-parry", "vault-evade", "vault-shatter"):
                 self.assertEqual(screen in books[label], hill)
             self.assertEqual("campaign-unlocked" in books[label], not hill)
@@ -374,6 +379,65 @@ class CommandTests(AtlasFixture):
                                    "-Width": "1600", "-Height": "900", "-Shot": "TestPause"}.items():
                     self.assertEqual(args[args.index(key) + 1], value)
                 self.assertEqual("-Portuguese" in args, lang == "pt-BR")
+
+    def test_expedition_preview_uses_a_fresh_first_hill_profile(self):
+        args = ["play", "--windows", str(self.root), "--entry", "expedition", "--lang", "pt-BR"]
+        with patch.object(rec, "os") as host, patch.object(rec, "WORK", self.work), \
+             patch.object(rec, "pack", return_value="Regia.exe"), patch.object(rec.subprocess, "Popen") as launch:
+            host.name = "nt"
+            cat.save(self.root / "RegiaBuild.json", self.stamp)
+            self.cli(*args, ok=False)
+            launch.assert_not_called()
+            cat.save(self.root / "RegiaBuild.json", dict(self.stamp, level="FirstHill"))
+            self.cli(*args)
+            cmd = launch.call_args.args[0]
+            self.assertTrue({"-ManganaHome", "-Expedition", "-NoYardSave", "-DistrictWalk", "-PT"} <= set(cmd))
+            profile = next(Path(arg.split("=", 1)[1]) for arg in cmd if arg.startswith("-UserDir="))
+            self.assertEqual(profile.parent, self.work / "Profiles")
+            self.assertTrue(profile.is_dir())
+
+    def test_expedition_reload_needs_a_passed_walk_in_the_same_group(self):
+        system = dict(shots={"TestExpedition": 2000, "TestExpeditionLoad": 2160})
+        rows = [dict(SCREEN, id="load", shot="TestExpeditionLoad"), dict(SCREEN, shot="TestExpedition")]
+        both = cat.plan(system, rows)
+        self.assertEqual([job["shot"] for job in both], ["TestExpedition", "TestExpeditionLoad"])
+        first, load = cat.plan(system, rows, ids=["load"])
+        self.assertEqual(first, dict(shot="TestExpedition", frames=2000, samples=[], logic_only=True))
+        stamp = dict(self.stamp, schema=1, level="FirstHill")
+        cat.save(self.root / "RegiaBuild.json", stamp)
+        args = SimpleNamespace(windows=self.root, level="FirstHill", variant=["regia"], lang=["pt-BR"],
+                               size=SIZE, resume=False, keep_going=False)
+        with patch.object(rec, "os") as host, patch.object(rec, "shell", return_value="pwsh"), \
+             patch.object(rec, "pack"), patch.object(rec, "digest", return_value=BINARY), \
+             patch.object(rec.subprocess, "run") as run, patch.object(rec, "record", return_value=1) as record, \
+             redirect_stdout(StringIO()):
+            host.name = "nt"
+            self.assertEqual(rec.pending_jobs(both, args, stamp, "regia", "pt-BR"), both)
+            seen = {("regia", "pt-BR", "TestExpedition", 12)}
+            args.resume = stamp, seen
+            self.assertEqual(rec.pending_jobs(both, args, stamp, "regia", "pt-BR"), [first, load])
+            run.return_value.returncode = 0
+            rec.capture([first, load], args, self.styles)
+            seed, reload = [call.args[0] for call in run.call_args_list]
+            self.assertEqual(seed[seed.index("-Group")+1], reload[reload.index("-Group")+1])
+            self.assertTrue({"-FirstHill", "-LogicOnly", "-Portuguese", "TestExpedition"} <= set(seed))
+            self.assertNotIn("-Samples", seed)
+            self.assertTrue({"-FirstHill", "-Portuguese", "-Samples", "12", "TestExpeditionLoad"} <= set(reload))
+            self.assertNotIn("-LogicOnly", reload)
+            record.assert_called_once()
+            self.assertEqual(record.call_args.args[1], "TestExpeditionLoad")
+            seen.add(("regia", "pt-BR", "TestExpeditionLoad", 12))
+            self.assertEqual(rec.pending_jobs([first, load], args, stamp, "regia", "pt-BR"), [])
+            seen.clear()
+            run.reset_mock()
+            run.return_value.returncode = 1
+            args.keep_going = True
+            cat.save(self.yard / "group/TestExpedition/run.json", dict(status="failed"))
+            with patch.object(rec, "YARD", self.yard), patch.object(rec, "label", return_value="group"), \
+                 redirect_stderr(StringIO()), self.assertRaisesRegex(ValueError, "group/TestExpedition"):
+                rec.capture([first, load], args, self.styles)
+            run.assert_called_once()
+            record.assert_called_once()
 
     def bake(self, route, labels):
         marks = [[label, 1, 2, 3, 0., 0., .8, True, False] for label in labels]

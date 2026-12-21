@@ -182,7 +182,8 @@ def optional_inputs(root, rows, scoped):
             yield REGIA / name
     if not scoped or "YardMenu.cpp" in sources:
         yield REGIA / "Yard.cpp"
-    if not scoped or any(source.startswith("Delve") for source in sources):
+    expedition = any(row["id"].startswith("expedition-") for row in rows)
+    if not scoped or expedition or any(source.startswith("Delve") for source in sources):
         for unit in ("Delve", "DelveWalk", "DelveStage", "DelveDoor", "DelveMotion", "DelvePlayer",
                      "DelveStrike", "DelveEnemies", "DelveSound", "DelveFX", "DelveMarks", "DelveHUD",
                      "DelveTuning", "DelveGround", "DelveCheck", "DelveHall", "DelveTrail", "DelveSurface",
@@ -193,6 +194,13 @@ def optional_inputs(root, rows, scoped):
         yield TOOLS / "home_walk.py"
         yield TOOLS / "BellVault.ps1"
         yield TOOLS / "vault_balance.py"
+    if not scoped or expedition:
+        for unit in ("CryptResident", "CryptChest", "CryptWalk", "CryptRun", "CryptStore", "CryptLoot",
+                     "CryptLayout", "CryptThreats", "CryptCheck", "DelveExpedition"):
+            yield REGIA / (unit + ".cpp")
+        yield UI.parent / "Docs/ManganaExpeditions.md"
+        yield TOOLS / "CryptExpedition.cmd"
+        yield TOOLS / "BellVault.cmd"
     if not scoped or any("HillInteriorHUD.cpp" in row["sources"] or "HillMap.inl" in row["sources"] for row in rows):
         for name in ("FirstHill.md", "FirstHillCampaign.md", "BasilicaCistern.md"):
             yield UI.parent / "Docs" / name

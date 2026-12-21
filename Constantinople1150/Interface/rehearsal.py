@@ -55,9 +55,15 @@ def command(job, windows, group, style, lang, size, *, level="HagiaSophia"):
     shot = "TestSteps" if job.get("steps") else safe_name(job["shot"])
     args = [shell(), "-NoProfile", "-NonInteractive", "-File", str(TOOLS / "Yard.ps1"),
             "-Windows", str(windows.resolve()), "-Group", safe_name(group), "-Shot", shot,
-            "-Frames", str(job["frames"]), "-Samples", "_".join(map(str, job["samples"])),
+            "-Frames", str(job["frames"]),
             "-Style", style["wire"], "-Width", str(size[0]), "-Height", str(size[1])]
     require(lang in LANGS, "Use en or pt-BR")
+    if job.get("logic_only"):
+        require(shot == "TestExpedition" and level == "FirstHill" and not job["samples"],
+                "Only an expedition setup can run without images")
+        args.append("-LogicOnly")
+    else:
+        args.extend(("-Samples", "_".join(map(str, job["samples"]))))
     if level == "FirstHill":
         args.append("-FirstHill")
     if lang == "pt-BR":
@@ -317,6 +323,16 @@ def already_seen(args, stamp, variant, lang, route, samples):
     return True
 
 
+def pending_jobs(jobs, args, stamp, variant, lang):
+    pending = {job["shot"]: job for job in jobs if not job.get("logic_only")
+               and not already_seen(args, stamp, variant, lang, job["shot"], job["samples"])}
+    if "TestExpeditionLoad" in pending and "TestExpedition" not in pending:
+        # A resumed screenshot does not supply the two saves in the new group.
+        first = next(job for job in jobs if job["shot"] == "TestExpedition")
+        pending["TestExpedition"] = dict(first, samples=[], logic_only=True)
+    return [pending[job["shot"]] for job in jobs if job["shot"] in pending]
+
+
 def capture(jobs, args, styles):
     require(os.name == "nt", "Run native captures on the Windows machine")
     shipping = pack(args.windows)
@@ -329,17 +345,20 @@ def capture(jobs, args, styles):
         style = styles[variant]
         for lang in args.lang:
             group = label(variant, lang)
-            for job in jobs:
+            for job in pending_jobs(jobs, args, stamp, variant, lang):
                 shot = job["shot"]
-                if already_seen(args, stamp, variant, lang, shot, job["samples"]):
+                if shot == "TestExpeditionLoad" and group + "/TestExpedition" in failures:
                     continue
                 code = job.get("steps")
                 folder = label(variant, lang) if code else group
-                print(f"{folder}  {shot}  {len(job['samples'])} frames", flush=True)
+                detail = "prepare home chest" if job.get("logic_only") else f"{len(job['samples'])} frames"
+                print(f"{folder}  {shot}  {detail}", flush=True)
                 result = subprocess.run(command(job, args.windows, folder, style, lang, args.size, level=args.level),
                                         stdin=subprocess.DEVNULL)
                 try:
                     require(result.returncode == 0, f"Unreal check failed for {shot}")
+                    if job.get("logic_only"):
+                        continue
                     expected = dict(samples=job["samples"], size=args.size, commit=stamp["git_commit"], binary=sha)
                     recipe = None
                     if code:
@@ -363,7 +382,8 @@ def play(args, styles):
     profile = WORK / "Profiles" / label(variant["id"], args.lang)
     profile.mkdir(parents=True)
     options = {"walk": ["-DistrictWalk"], "arrival": ["-Arrival"], "inventory": ["-BronzeYard"],
-               "gallery": ["-BronzeYard", "-YardGallery"], "valley": ["-ChapterOne", "-NoYardSave", "-DistrictWalk"]}
+               "gallery": ["-BronzeYard", "-YardGallery"], "valley": ["-ChapterOne", "-NoYardSave", "-DistrictWalk"],
+               "expedition": ["-ManganaHome", "-Expedition", "-NoYardSave", "-DistrictWalk"]}
     cmd = [str(exe), *options[args.entry], "-RegiaStyle=" + variant["wire"], "-UserDir=" + str(profile),
            "-windowed", f"-ResX={args.size[0]}", f"-ResY={args.size[1]}"]
     if args.lang == "pt-BR":
