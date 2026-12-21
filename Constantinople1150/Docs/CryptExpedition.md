@@ -68,9 +68,12 @@ $yard = '.\Constantinople1150\District\Tools\Yard.ps1'
 $group = 'Expedition' + (Get-Date -Format yyyyMMddHHmmss)
 & $yard -Windows $windows -FirstHill -Group $group -Shot TestExpedition -LogicOnly
 & $yard -Windows $windows -FirstHill -Group $group -Shot TestExpeditionLoad -LogicOnly
+python -B -X utf8 Constantinople1150/District/Tools/crypt_receipt.py --group $group --json
 ~~~
 
 TestExpedition walks from the house via the shortcut and the final approach, equips a longsword, takes the treasure route, clears a boss, enters floor two, deposits and upgrades. TestExpeditionLoad copies just the two test slots from that successful take into a new review profile. It checks the saved weapon and chest, earns new loot and dies in the next fight. The controller injects ordinary keys into the street and the menus. A combat pilot issues movement, aim and attack orders. It cannot measure physical input latency.
+
+The receipt check reads the two disposable profiles and their reports. It compares the final satchel and weapon drop with the deposit, checks the one-iron forge cost, then verifies the previous slot and all banked values after death. For a custom **-YardRoot** pass the same directory to **--yard-root**. The checker expects version 1 and the two scripted departures. Keep personal saves outside this test.
 
 To check the whole 283 m walk add **-ExpeditionWalk** to the first take above. The longer take uses the street guide for steering, ordinary movement keys and physical stairs. Use the normal shortcut for the [interface gallery](../Interface/README.md#review-the-expedition-and-its-saved-chest) so the frame numbers line up. The walking guide can recover from small deviations along the surveyed path. It hides far from the route and does not plan a path from every street in the city.
 
@@ -87,6 +90,8 @@ $check = '.\Constantinople1150\District\Tools\CheckVault.ps1'
 & $check -Engine $engine -Name BeforeNormal -CryptBalance -CryptSeeds 3 -CryptFloors 5 -CryptWeapons all
 & $check -Engine $engine -Name BeforeLate -CryptBalance -CryptSeeds 3 -CryptFloors 5 -CryptWeapons all -CryptDelay 8
 ~~~
+
+Read the checked summary with [crypt_balance.py](../District/Tools/crypt_balance.py). Pass **--name BeforeNormal** or **--name BeforeLate**. Use **--json** for automation.
 
 Each **crypt balance** row records one room. Compare the same departure, route, weapon, rank and depth before and after a change. A normal defeat is a result. A blocked route, failed deposit, invalid transition or stalled fight fails the batch. The **CryptBalance** subfolder keeps these receipts separate from **VaultOnly** practice checks.
 
