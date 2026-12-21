@@ -2,12 +2,19 @@
 # prevents a partial result from ever masquerading as the full Yard check.
 param(
     [Parameter(Mandatory=$true)][string]$Engine,
-    [Parameter(Mandatory=$true)][ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Name
+    [Parameter(Mandatory=$true)][ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Name,
+    [switch]$CryptBalance,
+    [ValidateSet(0,4,8)][int]$CryptDelay=0,
+    [ValidateRange(1,20)][int]$CryptSeeds=2,
+    [ValidateRange(1,2147483628)][int]$CryptFirstSeed=1,
+    [ValidateRange(1,10)][int]$CryptFloors=3,
+    [ValidatePattern('^[A-Za-z0-9_]+([+][A-Za-z0-9_]+)*$')][string]$CryptWeapons='sword+longsword'
 )
 $ErrorActionPreference='Stop'
 $district=Split-Path $PSScriptRoot -Parent
 . "$PSScriptRoot/YardRun.ps1"
-$root=Join-Path $district "Checks/Yard/$Name/VaultOnly"
+$suite=if($CryptBalance){'CryptBalance'}else{'VaultOnly'}
+$root=Join-Path $district "Checks/Yard/$Name/$suite"
 $log=Join-Path $root 'Regia.log'
 $game=Join-Path $Engine 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
 $report='Saved/DistrictReview/VaultCheck/result.txt'
@@ -30,6 +37,9 @@ $run=[ordered]@{
     result=$report; result_sha256=$null; exit_code=$null
     build_ms=$clock.ElapsedMilliseconds; test_ms=$null
 }
+if($CryptBalance){
+    $run.crypt=[ordered]@{first=$CryptFirstSeed; count=$CryptSeeds; floors=$CryptFloors; weapons=$CryptWeapons; delay=$CryptDelay}
+}
 function Write-VaultCheckResult {
     $run|ConvertTo-Json -Depth 5|Set-Content -LiteralPath "$root/run.json" -Encoding utf8
 }
@@ -41,15 +51,22 @@ try {
         '-DisablePlugins=AndroidFileServer','-NoLiveCoding','-NoAssetRegistryCache',
         '-NoSplash','-NoPause','-NoCrashDialog','-NoAnalytics','-NoP4','-NoShaderCompile',
         ('-UserDir="'+$root+'"'),('-abslog="'+$log+'"'))
+    if($CryptBalance){
+        $flags+=@('-CryptBalance',"-CryptDelay=$CryptDelay","-CryptSeeds=$CryptSeeds","-CryptFirstSeed=$CryptFirstSeed",
+            "-CryptFloors=$CryptFloors","-CryptWeapons=$CryptWeapons")
+    }
     $process=Start-Process -FilePath $game -ArgumentList $flags -WindowStyle Hidden -Wait -PassThru
     $run.exit_code=$process.ExitCode
     $run.result_sha256=Get-YardDigest $path
     if($run.result_sha256){
-        Get-Content -LiteralPath $path|Select-String '^FAILED|^PASS vault|^Bell Vault checks=|^success='
+        Get-Content -LiteralPath $path|Select-String '^FAILED|^PASS vault|^Bell Vault checks=|^PASS crypt sweep|^success='
     }
     if($run.exit_code -ne 0 -or !$run.result_sha256 -or
         !(Select-String -LiteralPath $path -Pattern '^success=1$' -Quiet)){
         throw "Inspect $log and $path."
+    }
+    if($CryptBalance -and !(Select-String -LiteralPath $path -Pattern '^PASS crypt sweep ' -Quiet)){
+        throw 'The editor ran the wrong suite. Rebuild the editor module.'
     }
     if($run.build.editor_module_sha256 -ne (Get-YardDigest "$district/Binaries/Win64/UnrealEditor-Regia.dll")){
         throw 'The editor module changed during the check.'
@@ -61,4 +78,4 @@ try {
     Write-VaultCheckResult
 }
 Write-Output "VaultCheck $Name passed in $($run.test_ms) ms after $($run.build_ms) ms of build and verification."
-Write-Output "Develop.cmd VaultBalance -Name $Name -VaultDelay 8"
+if($CryptBalance){Write-Output $path}else{Write-Output "Develop.cmd VaultBalance -Name $Name -VaultDelay 8"}

@@ -23,6 +23,7 @@ void FDelve::Cancel(bool KeepLanding)
 
 void FDelve::Suspend()
 {
+    if(Withdraw>0){Withdraw=Message=0;V.Notice.Reset();}
     WaitLight|=Keys.Hold;WaitHeavy|=Keys.HeavyHeld;WaitGuard|=Keys.Block;
     Cancel();G.Fraction=VisualStep=0;
 }
@@ -80,7 +81,7 @@ void FDelve::Listen(FDelveInput Frame)
         }
     }
     if(Ground&&(Frame.Hold||Tap)&&V.Pointer)
-        V.Destination=DelveGround::Constrain(V.Centre,V.Cursor,HeroSize);
+        V.Destination=DelveGround::Constrain(V.Centre,V.Cursor,HeroSize,V.Room.Layout);
     if(V.Phase!=EDelvePhase::Fight)return;
     if(Repeat&&Frame.Hold&&V.Pointer&&Hover!=INDEX_NONE&&!Free&&!Frame.Block&&
         (Queue.IsNone()||Queue=="light"))
@@ -171,7 +172,7 @@ int32 FDelve::Pick(bool* DirectShot) const
             const float Alignment=FVector::DotProduct(Delta.GetSafeNormal2D(),Stick);
             if(Shaft&&Range>H.Stats.Reach+E.Info.Radius+HeroArrowSize)continue;
             if(Directed&&Alignment<1.f-(Shaft?.00025f:.0029f)*Tune.Aim)continue;
-            if(!DelveGround::Clear(V.Centre,H.Feet,F.Feet,Shaft?HeroArrowSize:3.f))continue;
+            if(!DelveGround::Clear(V.Centre,H.Feet,F.Feet,Shaft?HeroArrowSize:3.f,V.Room.Layout))continue;
             Score=Range-(Directed?775.f:110.f)*Alignment;
         }
         if(Score<Best){Best=Score;Id=E.Info.Id;}
@@ -200,7 +201,7 @@ void FDelve::Aim()
             for(const auto& E:Foes)if(E.Body.HP>0)
             {
                 const float Gap=FVector::Dist2D(H.Feet,E.Body.Feet);
-                if(Gap<Best&&DelveGround::Clear(V.Centre,H.Feet,E.Body.Feet,5))
+                if(Gap<Best&&DelveGround::Clear(V.Centre,H.Feet,E.Body.Feet,5,V.Room.Layout))
                 {Best=Gap;Chase=E.Info.Id;Follow=true;}
             }
             Repeat=Follow;
@@ -208,7 +209,7 @@ void FDelve::Aim()
         else if(Queue=="light"||Queue=="heavy")Queue=NAME_None;
     }
     const auto* Prior=Keys.KeepAim?Find(V.Focus):nullptr;
-    const bool Visible=Prior&&DelveGround::Clear(V.Centre,H.Feet,Prior->Body.Feet,3);
+    const bool Visible=Prior&&DelveGround::Clear(V.Centre,H.Feet,Prior->Body.Feet,3,V.Room.Layout);
     bool DirectShot=false;
     V.Focus=Follow?Chase:Visible?V.Focus:Pick(&DirectShot);
     auto* Target=Find(V.Focus);
@@ -232,7 +233,7 @@ void FDelve::Aim()
             const auto Relative=E.Body.Feet-H.Feet;
             if(Relative.Size2D()>(Shot?1050:H.Stats.Reach+110))continue;
             const float Dot=FVector::DotProduct(Direction,Relative.GetSafeNormal2D());
-            if(Dot>Best&&DelveGround::Clear(V.Centre,H.Feet,E.Body.Feet,4))
+            if(Dot>Best&&DelveGround::Clear(V.Centre,H.Feet,E.Body.Feet,4,V.Room.Layout))
             {
                 Best=Dot;V.Focus=E.Info.Id;FocusPoint=E.Body.Feet;
             }
@@ -246,7 +247,7 @@ void FDelve::Aim()
 void FDelve::Move(FYardFighter& F,const FVector& Velocity,float Radius,float Dt)
 {
     const FVector Last=F.Feet;
-    F.Feet=DelveGround::Move(V.Centre,Last,(Velocity+F.Impulse)*Dt,Radius);
+    F.Feet=DelveGround::Move(V.Centre,Last,(Velocity+F.Impulse)*Dt,Radius,V.Room.Layout);
     F.Impulse*=FMath::Exp(-14.f*Dt);
     F.Velocity=(F.Feet-Last)/Dt;
     F.Speed=F.Velocity.Size2D();
@@ -277,8 +278,8 @@ void FDelve::Space()
                 const double Overlap=A.Info.Radius+Radius+6.-Distance;
                 if(Overlap<=0)return;
                 const FVector Axis=Distance>.01?Between/Distance:FVector(0.,I%2?1.:-1.,0.);
-                if(Ratio>0)A.Body.Feet=DelveGround::Move(V.Centre,A.Body.Feet,Axis*(Ratio*Overlap),A.Info.Radius);
-                if(Ratio<1)Body.Feet=DelveGround::Move(V.Centre,Body.Feet,-Axis*((1.f-Ratio)*Overlap),Radius);
+                if(Ratio>0)A.Body.Feet=DelveGround::Move(V.Centre,A.Body.Feet,Axis*(Ratio*Overlap),A.Info.Radius,V.Room.Layout);
+                if(Ratio<1)Body.Feet=DelveGround::Move(V.Centre,Body.Feet,-Axis*((1.f-Ratio)*Overlap),Radius,V.Room.Layout);
             };
             if(H.HP>0&&H.Action.Kind!="dodge")Separate(H,HeroSize,A.Info.Boss?.43f:.77f,false);
             for(int32 J=0;J<I;++J)if(Foes[J].Body.HP>0)

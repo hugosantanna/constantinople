@@ -336,7 +336,7 @@ struct FMenu final : FPaint
         Button(0,PAUSE_TX("Resume","Continuar"));
         Button(1,PAUSE_TX("Controls & settings","Controles e ajustes"));
         Button(2,PAUSE_TX("Key guide","Guia de comandos"));
-        Button(3,PAUSE_TX("Return to the street","Voltar à rua"));
+        Button(3,View.Expedition?PAUSE_TX("Return home","Voltar para casa"):PAUSE_TX("Return to the street","Voltar à rua"));
         Button(4,PAUSE_TX("Quit game","Sair do jogo"));
     }
 
@@ -347,11 +347,19 @@ struct FMenu final : FPaint
         Disk(Centre,Y-97,38,Garnet,Deep,32);
         Arc(Centre,Y-97,37,0,360,Bronze,1.5f,38);
         Icon(Quit?4:3,Centre,Y-97,Light);
-        Mid(Quit?PAUSE_TX("Quit the game?","Sair do jogo?"):PAUSE_TX("Return to the street?","Voltar à rua?"),
+        Mid(Quit?PAUSE_TX("Quit the game?","Sair do jogo?"):View.Expedition?
+            PAUSE_TX("Return home?","Voltar para casa?"):PAUSE_TX("Return to the street?","Voltar à rua?"),
             Centre,Y,47,Ivory,L.Span);
         Mid(View.Scene,Centre,Y+57,25,Gold,L.Span-20);
         FlowerRule(L.X+33,Y+97,L.Span-66);
-        const FString Note=View.Chapter?
+        const FString Note=View.Expedition?
+            (View.Banked?PAUSE_TX("Your loot is safe in the home chest.","Seu saque está guardado no baú de casa."):
+            PAUSE_TX("You will lose everything in your satchel. Your home chest and weapons are safe.",
+                     "Você perderá todo o saque da bolsa. Seu baú e suas armas estão a salvo.")):
+            View.HasChest?
+            PAUSE_TX("Your home chest, equipped weapon and upgrades are saved.",
+                     "Seu baú, sua arma equipada e as melhorias ficam salvos."):
+            View.Chapter?
             PAUSE_TX("Completed objectives carry over. Any unfinished fight starts again when you return.",
                      "Os objetivos concluídos ficam registrados. Ao voltar, a luta em andamento recomeça."):
             View.CanLeave?
@@ -361,7 +369,8 @@ struct FMenu final : FPaint
                      "O jogo será fechado. As alterações feitas na prévia são temporárias.");
         Paragraph(Note,Centre,Y+151,L.Span-48,27,Mist,3,true);
         Button(0,PAUSE_TX("Cancel","Cancelar"));
-        Button(1,Quit?PAUSE_TX("Quit game","Sair do jogo"):PAUSE_TX("Leave","Voltar à rua"),true);
+        Button(1,Quit?PAUSE_TX("Quit game","Sair do jogo"):View.Expedition?
+            PAUSE_TX("Return home","Voltar para casa"):PAUSE_TX("Leave","Voltar à rua"),true);
     }
 
     void Setting(int32 Id,const FString& Name,int32 Value,int32 Min,int32 Max)
@@ -442,6 +451,59 @@ struct FMenu final : FPaint
             else Mid(ButtonName,Pad,B,22,Color,W*.219f);
             ++Index;
         };
+        if(View.Expedition&&Combat)
+        {
+            Entry(PAUSE_TX("Light attack","Ataque leve"),PAUSE_TX("Left click","Clique esq."),TEXT("RT"));
+            Entry(PAUSE_TX("Heavy / draw","Forte / puxar"),PAUSE_TX("Right click","Clique dir."),TEXT("RB"));
+            Entry(PAUSE_TX("Guard / parry","Bloquear / aparar"),TEXT("Q"),TEXT("LT"));
+            Entry(PAUSE_TX("Roll","Rolar"),PAUSE_TX("Space","Espaço"),TEXT("A"));
+            Entry(PAUSE_TX("Spells","Feitiços"),TEXT("1  /  2  /  3"),TEXT(""),3);
+            Entry(PAUSE_TX("Flask","Frasco"),TEXT("R"),TEXT("X"));
+            Entry(PAUSE_TX("Hold ground","Ficar parado"),TEXT("Shift"),TEXT("LB"));
+            Entry(PAUSE_TX("Begin / use door","Iniciar / usar porta"),TEXT("F / Enter"),TEXT("Y"));
+            Entry(PAUSE_TX("Combat help","Ajuda de combate"),TEXT("F1"),TEXT("View"));
+            Entry(PAUSE_TX("Display options","Opções de tela"),TEXT("F2"),TEXT("L3"));
+            return;
+        }
+        if(View.Expedition)
+        {
+            Entry(PAUSE_TX("Move","Mover"),TEXT("W A S D"),TEXT("LS"));
+            Entry(PAUSE_TX("Aim","Mirar"),TEXT("Mouse"),TEXT("RS"));
+            Entry(PAUSE_TX("Change camera","Mudar câmera"),TEXT("C"),TEXT("R3"));
+            Entry(PAUSE_TX("Zoom","Zoom"),PAUSE_TX("Wheel","Roda"),TEXT("—"));
+            Entry(PAUSE_TX("Sound","Som"),TEXT("M"),TEXT("—"));
+            Entry(PAUSE_TX("Language","Idioma"),TEXT("P"),TEXT("—"));
+            Entry(PAUSE_TX("Pause","Pausa"),TEXT("Esc"),TEXT("Menu"));
+            Entry(PAUSE_TX("Floor map","Mapa do andar"),TEXT("Tab"),TEXT(""),1);
+            Entry(PAUSE_TX("Abandon loot","Deixar saque"),TEXT("B  × 2"),TEXT("Menu"));
+            return;
+        }
+        if(View.HasChest)
+        {
+            if(Combat)
+            {
+                Entry(PAUSE_TX("Home chest","Baú de casa"),TEXT("I"),PAUSE_TX("D-pad up","Dir. cima"));
+                Entry(PAUSE_TX("Select a weapon","Selecionar arma"),TEXT("W / S"),PAUSE_TX("D-pad","Direcional"));
+                Entry(PAUSE_TX("Equip","Equipar"),TEXT("Enter"),TEXT("A"));
+                Entry(PAUSE_TX("Forge / improve","Forjar / melhorar"),TEXT("F"),TEXT("Y"));
+                Entry(PAUSE_TX("Close chest","Fechar baú"),TEXT("Esc"),TEXT("B"));
+                Entry(PAUSE_TX("Bell Vault shortcut","Atalho à cripta"),TEXT("Y"),PAUSE_TX("View then RB","View e RB"));
+                Entry(PAUSE_TX("Enter the crypt","Entrar na cripta"),TEXT("E"),TEXT("A"));
+                Entry(PAUSE_TX("Practice yard","Pátio de treino"),TEXT("B"),TEXT("L3"));
+            }
+            else
+            {
+                Entry(PAUSE_TX("Move","Mover"),TEXT("W A S D"),TEXT("LS"));
+                Entry(PAUSE_TX("Look","Olhar"),TEXT("Mouse"),TEXT("RS"));
+                Entry(PAUSE_TX("City map","Mapa da cidade"),TEXT("M"),TEXT("View"));
+                Entry(PAUSE_TX("Run","Correr"),TEXT("Shift"),TEXT("LB"));
+                Entry(PAUSE_TX("Use / talk","Usar / conversar"),TEXT("E"),TEXT("A"));
+                Entry(PAUSE_TX("Change camera","Mudar câmera"),TEXT("V"),TEXT("R3"));
+                Entry(PAUSE_TX("Return home","Voltar para casa"),TEXT("R"),TEXT("—"));
+                Entry(PAUSE_TX("Language","Idioma"),TEXT("P"),TEXT("—"));
+            }
+            return;
+        }
         if(Combat)
         {
             Entry(PAUSE_TX("Light attack","Ataque leve"),PAUSE_TX("Z / Left click","Z / Clique esq."),TEXT("RT"));

@@ -1,5 +1,104 @@
 [
   {
+    "id": "first-hill-expedition",
+    "title": "A descent from Vines Lane",
+    "purpose": "Follow the longsword from the upstairs chest to a successful return. Reopen the saved chest in a second run and compare what survives a defeat.",
+    "steps": [
+      {
+        "screen": "expedition-loft",
+        "action": "Start an expedition at home. Find the chest prompt beside the travel shortcut."
+      },
+      {
+        "screen": "expedition-chest",
+        "action": "Press I in the loft. Check the sword, the locked weapons and the empty stores."
+      },
+      {
+        "screen": "expedition-equipped",
+        "action": "Move down to the longsword and press Enter. Check the equipped mark before closing the chest."
+      },
+      {
+        "screen": "expedition-approach",
+        "action": "Press Y and follow the arrow to the entrance."
+      },
+      {
+        "screen": "expedition-door",
+        "action": "Walk up to the door until E or gamepad A appears."
+      },
+      {
+        "screen": "expedition-brief",
+        "action": "Enter the vault. Read what you stand to lose and how to keep your finds."
+      },
+      {
+        "screen": "expedition-map",
+        "action": "Press Tab. Locate the Sentinel on the paused map and check that the exits are sealed."
+      },
+      {
+        "screen": "expedition-display",
+        "action": "Open F2 from the map and check which display settings are available."
+      },
+      {
+        "screen": "expedition-pause",
+        "action": "Close the settings with Esc. Press Esc again to pause and find the way home."
+      },
+      {
+        "screen": "expedition-fight",
+        "action": "Resume, then press F to fight the Hollow Sentinel. Check your footing and the room count."
+      },
+      {
+        "screen": "expedition-offer",
+        "action": "Defeat the Sentinel. Compare the room reward with the satchel and the three ways onward."
+      },
+      {
+        "screen": "expedition-routes",
+        "action": "Open the map again. Review the two fights, forecast rewards and healing before choosing."
+      },
+      {
+        "screen": "expedition-coffer",
+        "action": "Approach the central coffer. Check the harder fight and the cost in healing before continuing."
+      },
+      {
+        "screen": "expedition-boss",
+        "action": "Use the coffer. Fight through the remaining rooms of the first floor to face its guardian."
+      },
+      {
+        "screen": "expedition-prize",
+        "action": "Match the weapon in the satchel to the coffer preview. Notice it still needs to be brought home."
+      },
+      {
+        "screen": "expedition-stairs",
+        "action": "Ring the bell after the guardian falls. Clear the first room on floor two and approach the stairs."
+      },
+      {
+        "screen": "expedition-stored",
+        "action": "Take the stairs and compare the deposited finds with the satchel you carried."
+      },
+      {
+        "screen": "expedition-forge",
+        "action": "Return home with F. Open the chest and compare the longsword upgrade with the stored materials."
+      },
+      {
+        "screen": "expedition-improved",
+        "action": "Press F once in the chest to improve the longsword. Check the new rank and the iron balance."
+      },
+      {
+        "screen": "expedition-homecoming",
+        "action": "Close the rack and walk up to the chest. Reopen it with E or gamepad A."
+      },
+      {
+        "screen": "expedition-reload",
+        "action": "Start the second take from the saved chest. Use D-pad up to inspect the weapon and trophy."
+      },
+      {
+        "screen": "expedition-fallen",
+        "action": "Clear one room, ring the bell and let the next enemy defeat you."
+      },
+      {
+        "screen": "expedition-protected",
+        "action": "Return home and reopen the chest. Compare its contents with the start of this second descent."
+      }
+    ]
+  },
+  {
     "id": "first-hill-vault",
     "title": "From Vines Lane to the Bell Vault",
     "purpose": "Review the practice room from the resident’s point of view. Compare several independent runs, then return home.",

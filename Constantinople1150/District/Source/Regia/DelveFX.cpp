@@ -67,6 +67,7 @@ struct FBrush
 {
     TArray<FVector> Vertices[Inks];
     FVector Origin=FVector::ZeroVector;
+    int32 Plan=0;
     FFlash Flash[2];
     FDelveSweep Stroke;
     int32 ShardSerial=INDEX_NONE;
@@ -164,12 +165,12 @@ struct FBrush
     // chord would cut across the curved face of a pier, trim just that span.
     double ClipSpan(FVector A,FVector B,FVector U,FVector V,float Pad)const
     {
-        if(DelveGround::Clear(Origin,A+U,B+V,Pad))return 1.;
+        if(DelveGround::Clear(Origin,A+U,B+V,Pad,Plan))return 1.;
         double Lo=0.,Hi=1.;
         for(int32 I=0;I<5;++I)
         {
             const double Mid=.5*(Lo+Hi);
-            if(DelveGround::Clear(Origin,A+U*Mid,B+V*Mid,Pad))Lo=Mid;
+            if(DelveGround::Clear(Origin,A+U*Mid,B+V*Mid,Pad,Plan))Lo=Mid;
             else Hi=Mid;
         }
         return Lo;
@@ -178,7 +179,7 @@ struct FBrush
     {
         constexpr float Shaft=FDelve::ArrowSize,Margin=Shaft+FDelve::HeroSize;
         const FVector End=P+D*Range,R=Side(D);
-        const float Wall=DelveGround::WallTime(Origin,P,End,Shaft);
+        const float Wall=DelveGround::WallTime(Origin,P,End,Shaft,Plan);
         const float Hit=DelveGround::BodyTime(P,End,Feet,Margin);
         const double Travel=Range*Unit(Wall);
         // Measure sideways from the actual flight line, including in narrow
@@ -189,8 +190,8 @@ struct FBrush
         {
             const FVector C=P+D*(Travel*I/N);
             const FVector X=R*Margin;
-            const FVector A=-X*Unit(DelveGround::WallTime(Origin,C,C-X,3));
-            const FVector B=X*Unit(DelveGround::WallTime(Origin,C,C+X,3));
+            const FVector A=-X*Unit(DelveGround::WallTime(Origin,C,C-X,3,Plan));
+            const FVector B=X*Unit(DelveGround::WallTime(Origin,C,C+X,3,Plan));
             if(I>0)
             {
                 const double U=ClipSpan(Last,C,L,A,2.6f),V=ClipSpan(Last,C,H,B,2.6f);
@@ -229,7 +230,7 @@ struct FBrush
         for(int32 I=0;I<=Steps;++I)
         {
             const FVector D=Radial(Tau*I/Steps);
-            const double Far=Outer*Unit(DelveGround::WallTime(Origin,P,P+D*Outer,2));
+            const double Far=Outer*Unit(DelveGround::WallTime(Origin,P,P+D*Outer,2,Plan));
             if(I&&Limit>Inner&&Far>Inner)
             {
                 const double Clip=ClipSpan(P,P,Last*Limit,D*Far,.12f);
@@ -273,7 +274,7 @@ struct FBrush
         if(E.Threat=="echo")
         {
             Band(E.Target,E.Inner,E.Reach,W);
-            return FDelve::InField(Origin,E,Feet);
+            return FDelve::InField(Origin,E,Feet,Plan);
         }
         const bool Storm=E.Threat=="storm";
         const FVector Source=Storm?E.Target:E.Body->Feet;
@@ -293,7 +294,7 @@ struct FBrush
         {
             const double T=A*(2.*I/N-1.);
             const FVector Dir=D*FMath::Cos(T)+R*FMath::Sin(T);
-            const double Far=Range*Unit(DelveGround::WallTime(Origin,P,P+Dir*Range,Pad));
+            const double Far=Range*Unit(DelveGround::WallTime(Origin,P,P+Dir*Range,Pad,Plan));
             if(I>0)
             {
                 const double K=ClipSpan(P,P,Last*Limit,Dir*Far,.1f);
@@ -315,18 +316,18 @@ struct FBrush
             const double T=A*(2.*(I+.5)/Teeth-1.);
             const FVector Dir=D*FMath::Cos(T)+R*FMath::Sin(T);
             const FVector End=P+Up*.44+Dir*(Range-Width-2.);
-            if(DelveGround::Clear(Origin,P,End,10))
+            if(DelveGround::Clear(Origin,P,End,10,Plan))
                 Tooth(W>.82?Honey:Scarlet,End,Dir,FMath::Min(Range*.17,11.+W*9.));
         }
         if(Storm)for(int32 I=0;I<4;++I)
         {
             const FVector Out=Radial(Tau*.25*I+.56*W);
             const FVector A0=P+Out*(Range*.31)+Up*.53;
-            if(DelveGround::Clear(Origin,P,A0,3))Chip(Iris,A0,A0-Out*(.22*Range),1.45+W);
+            if(DelveGround::Clear(Origin,P,A0,3,Plan))Chip(Iris,A0,A0-Out*(.22*Range),1.45+W);
         }
-        if(Storm)return FDelve::InField(Origin,E,Feet);
+        if(Storm)return FDelve::InField(Origin,E,Feet,Plan);
         const bool Overlap=FDelve::InArc(Source,E.Aim,Feet,FDelve::HeroSize,E.Reach,E.HalfAngle);
-        return Overlap&&DelveGround::Clear(Origin,Source,Feet,Pad);
+        return Overlap&&DelveGround::Clear(Origin,Source,Feet,Pad,Plan);
     }
 
     // The outer edge stays on the hero's collider. Bright inward beats show
@@ -392,8 +393,8 @@ struct FBrush
             const FVector Sideways=FVector::VectorPlaneProject(Seat-P,D);
             const double Blend=1.-FMath::SmoothStep(36.,142.,double(S.Distance));
             const FVector Start=P+Sideways*Blend;
-            if(Sideways.SizeSquared()<71.*71.&&DelveGround::Clear(Origin,P,Start,2.)&&
-               DelveGround::Clear(Origin,Seat,Start,2.))
+            if(Sideways.SizeSquared()<71.*71.&&DelveGround::Clear(Origin,P,Start,2.,Plan)&&
+               DelveGround::Clear(Origin,Seat,Start,2.,Plan))
             {
                 Exposed=FVector::DotProduct(P-Seat,D);
                 if(Exposed<=.5)
@@ -475,7 +476,7 @@ struct FBrush
             const FVector End=B.Tip-B.Axis*(Blade*Now*Power);
             const FVector U=A.Tip-A.Axis*(FlashWidth*Prev*Power);
             const FVector W=B.Tip-B.Axis*(FlashWidth*Now*Power);
-            if(!DelveGround::Clear(Origin,Start,End,1))continue;
+            if(!DelveGround::Clear(Origin,Start,End,1,Plan))continue;
             Quad(Veil,A.Tip,B.Tip,End,Start);
             Quad(Dye,A.Tip,B.Tip,W,U);
             Chip(Now>.82&&!Fang?Flint:Dye,A.Tip,B.Tip,Power*Now*(Fang?1.12:Point?2.1:1.41));
@@ -504,7 +505,7 @@ struct FBrush
                 Path.Points.Reset();
                 continue;
             }
-            Path.Sample(*E.Body,V.Clock,V.Centre,J.Handle,J.Tip);
+            Path.Sample(*E.Body,V.Clock,V.Centre,J.Handle,J.Tip,Plan);
             Ribbon(V,Path);
         }
     }
@@ -565,7 +566,21 @@ struct FBrush
         const double Fade=Unit((1.-T)*1.65),R=E.Reach*(1.-(1.-T)*(1.-T));
         const FVector P=E.At+Up*3.8;
         const EInk Ink=Bell?Honey:Element(E.Type,E.Actor==0?Tide:Scarlet);
-        Circle(Ink,P,R,(Bell?4.:6.)*Fade,40);
+        if(Bell||Plan==0)Circle(Ink,P,R,(Bell?4.:6.)*Fade,40);
+        else
+        {
+            const double Inner=FMath::Max(.025,R-6.*Fade);
+            FVector D=Radial(0.);
+            bool Visible=DelveGround::Clear(Origin,P,P+D*R,2,Plan);
+            for(int32 J=1;J<=40;++J)
+            {
+                const FVector Next=Radial(Tau*J/40.);
+                const bool Clear=DelveGround::Clear(Origin,P,P+Next*R,2,Plan);
+                if(Clear&&Visible)Quad(Ink,P+D*Inner,P+D*R,P+Next*R,P+Next*Inner);
+                D=Next;
+                Visible=Clear;
+            }
+        }
         if(Bell)
         {
             Circle(Honey,P+Up*(4.+T*21.),R*.82,1.43*Fade);
@@ -577,6 +592,7 @@ struct FBrush
             const FVector D=Radial(A);
             const double H=(Bell?17.:53.)*(.73+.28*FMath::Sin(31.7*J))*Fade;
             const FVector Start=P+D*R;
+            if(!Bell&&Plan!=0&&!DelveGround::Clear(Origin,P,Start,2,Plan))continue;
             Chip(J%3?Ink:Flint,Start,Start+Up*H-D*(H*.35),Fade*(Bell?1.75:3.44));
         }
         Shine(P+Up*35.,Ink,6.34*Fade*Fade);
@@ -652,7 +668,7 @@ struct FBrush
             const double T=Age+.043;
             auto At=[&](double U){return P+Speed*U-Up*(490.*U*U);};
             const auto Head=At(T),Tail=At(FMath::Max(0.,T-(.041+.027*H)*Fade));
-            if(Head.Z<Origin.Z+3.||!DelveGround::Clear(Origin,P,Head,3.f))continue;
+            if(Head.Z<Origin.Z+3.||!DelveGround::Clear(Origin,P,Head,3.f,Plan))continue;
             Chip(Ink,Tail,FMath::Lerp(Tail,Head,.84),3.9*Fade);
             Chip(Flint,FMath::Lerp(Tail,Head,.51),Head,2.2*Fade);
         }
@@ -995,6 +1011,7 @@ struct FBrush
 
     void Draw(const FDelveView& V,TConstArrayView<FDelveJoints> Joints)
     {
+        Plan=V.Room.Layout;
         Begin(V.Centre);
         const auto& Hero=V.Game->Fighters[0];
         const bool Active=V.Phase==EDelvePhase::Fight;

@@ -2,6 +2,8 @@
 
 Unreal First Hill development playtest. One fixed chamber, eleven weapons, three ways to fight. The supernatural chamber and its occupants are fictional. They have no bearing on the reconstruction of the city or on the archived case.
 
+For the house, generated floors and persistent equipment, see [Crypt Expedition](CryptExpedition.md). This page covers the practice controls.
+
 ## First run
 
 Open **BellVault.cmd** beside the packaged Windows folder. Choose the longsword with Right twice. Press **F** to begin. Let the two hounds close, then sweep across both. Step out of the next red sector or time **Q** just before contact. After the fifth enemy, walk to the stairs on the left and press **F** for one iron. On the next run try the bell on the right. The Keeper faces you with whatever health, mana and flasks you have left. Win for two iron or lose the stake.

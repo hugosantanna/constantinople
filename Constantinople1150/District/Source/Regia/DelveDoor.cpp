@@ -1,4 +1,5 @@
 #include "DelveDoor.h"
+#include "CryptResident.h"
 #include "Delve.h"
 #include "DelveHUD.h"
 #include "DistrictMode.h"
@@ -40,6 +41,11 @@ void FDelveDoor::Guide(const ADistrictMode& M,const AVisitor& V,AHUD& Owner,UCan
     const FVector Foot=Feet(V);
     const bool Home=FVector::Dist(Foot,Loft)<285.&&FMath::Abs(Foot.Z-Loft.Z)<42.&&!M.bGroveReturn;
     const FVector Delta=LandingOffset(Foot);
+    if(M.CryptHome)
+    {
+        M.CryptHome->Guide(Owner,Canvas,V,M.bPortuguese,FCryptResident::AtHome(V),Here(M,V));
+        return;
+    }
     if(!Home&&(Delta.Y>95.||Delta.Size2D()>1310.||FMath::Abs(Delta.Z)>150.))return;
     DelveHUD::Door(Owner,Canvas,M.bPortuguese,Home,FMath::Max(1,FMath::RoundToInt(Delta.Size2D()*.01)),Here(M,V));
 }

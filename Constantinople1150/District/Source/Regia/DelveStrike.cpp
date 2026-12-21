@@ -84,7 +84,7 @@ void FDelve::Contact()
     {
         const auto& E=Foes[I];
         if(E.Body.HP<=0||!InArc(H.Feet,A.Heading,E.Body.Feet,E.Info.Radius,Reach,Half)||
-            !DelveGround::Clear(V.Centre,H.Feet,E.Body.Feet,3))continue;
+            !DelveGround::Clear(V.Centre,H.Feet,E.Body.Feet,3,V.Room.Layout))continue;
         const FVector D=E.Body.Feet-H.Feet;
         // The cursor may already be setting up the next blow. Honour
         // the body the wrist committed to only while it is still in
@@ -94,7 +94,13 @@ void FDelve::Contact()
     }
     Targets.Sort([](const FCandidate& L,const FCandidate& R){return L.Rank<R.Rank;});
     PoseTarget=Targets.IsEmpty()?INDEX_NONE:Foes[Targets[0].Index].Info.Id;
-    if(!Targets.Num()){H.Chain=0;return;}
+    if(!Targets.Num())
+    {
+        H.Chain=0;
+        if(Heavy&&RankRecovery<1.f)
+            H.Action.Duration=A.Contact+(A.Duration-A.Contact)*RankRecovery;
+        return;
+    }
     auto& Lead=Foes[Targets[0].Index];
     const int32 Ticks=Heavy&&Weapon=="emberblade"&&Lead.Info.Frozen<=0?Lead.Heat():0;
     const float Heat=Ticks*FDelveFoe::TickHeat;
@@ -151,7 +157,7 @@ void FDelve::Contact()
             const auto& F=Foes[I].Body;
             if(F.HP<=0||Targets.ContainsByPredicate([I](const auto& T){return T.Index==I;}))continue;
             const double Gap=FVector::DistSquared2D(From,F.Feet);
-            if(Gap<=FMath::Square(Radius)&&DelveGround::Clear(V.Centre,From,F.Feet,6))
+            if(Gap<=FMath::Square(Radius)&&DelveGround::Clear(V.Centre,From,F.Feet,6,V.Room.Layout))
                 Nearby.Add(FCandidate{I,Gap});
         }
         Nearby.Sort([](const FCandidate& L,const FCandidate& R)
@@ -194,14 +200,14 @@ void FDelve::Magic(FName Spell)
     const float Power=Art.Damage*H.Stats.SpellPower*Tune.Power*.01f;
     if(Spell=="storm")
     {
-        const float T=DelveGround::WallTime(V.Centre,H.Feet,A.Target,4);
+        const float T=DelveGround::WallTime(V.Centre,H.Feet,A.Target,4,V.Room.Layout);
         const FVector At=FMath::Lerp(H.Feet,A.Target,double(FMath::Clamp(T-.008f,0.f,1.f)));
         Pulse("landing","shock",0,0,At,0,FVector::ForwardVector,268);
         FDelveCurrent Charge;
         for(auto& E:Foes)
         {
             if(E.Body.HP<=0||FVector::Dist2D(At,E.Body.Feet)>268+E.Info.Radius||
-                !DelveGround::Clear(V.Centre,At,E.Body.Feet,1))continue;
+                !DelveGround::Clear(V.Centre,At,E.Body.Feet,1,V.Room.Layout))continue;
             auto Heading=(E.Body.Feet-At).GetSafeNormal2D();
             Hit(E,"shock",Power,1.f,69.f,Heading.IsNearlyZero()?A.Heading:Heading);
             Charge.Struck.Add(E.Info.Id);
@@ -222,12 +228,12 @@ void FDelve::Launch(int32 Owner,FName Weapon,FName Spell,const FVector& At,FVect
     Pulse("shot",Spell.IsNone()?Weapon:Spell,Owner,Owner?0:V.Focus,At,Power,Heading);
 }
 
-bool FDelve::Incoming(FVector Centre,FVector From,FVector Heading,float Reach,float Radius,FVector Feet)
+bool FDelve::Incoming(FVector Centre,FVector From,FVector Heading,float Reach,float Radius,FVector Feet,int32 Layout)
 {
     if(Reach<=0||Heading.IsNearlyZero())return false;
     const FVector To=From+Heading.GetSafeNormal2D()*Reach;
     const float Enter=DelveGround::BodyTime(From,To,Feet,HeroSize+Radius);
-    return Enter<=1.f&&Enter<DelveGround::WallTime(Centre,From,To,Radius);
+    return Enter<=1.f&&Enter<DelveGround::WallTime(Centre,From,To,Radius,Layout);
 }
 
 void FDelve::Arrows(float Dt)
@@ -242,7 +248,7 @@ void FDelve::Arrows(float Dt)
 
 float FDelve::FirstImpact(const FYardShot& S,const FVector& Next,int32& Victim) const
 {
-    float First=DelveGround::WallTime(V.Centre,S.Position,Next,S.Radius);
+    float First=DelveGround::WallTime(V.Centre,S.Position,Next,S.Radius,V.Room.Layout);
     Victim=INDEX_NONE;
     if(!S.Owner)
     {
@@ -336,7 +342,7 @@ bool FDelve::InFlight(FYardShot& S,const FVector& Next)
                 {
                     if(&NextFoe==&E||NextFoe.Body.HP<=0||
                         FVector::Dist2D(E.Body.Feet,NextFoe.Body.Feet)>(Arc?282:175)||
-                        !DelveGround::Clear(V.Centre,E.Body.Feet,NextFoe.Body.Feet,4))continue;
+                        !DelveGround::Clear(V.Centre,E.Body.Feet,NextFoe.Body.Feet,4,V.Room.Layout))continue;
                     Hit(NextFoe,Type,S.Power*(Arc?.80f:.52f),1.f,14,
                         (NextFoe.Body.Feet-E.Body.Feet).GetSafeNormal2D(),false,EHit::Splash);
                     if(Arc)Charge.Struck.Add(NextFoe.Info.Id);
@@ -368,7 +374,7 @@ void FDelve::Conduct(FDelveCurrent&& Charge,FVector At,float Radius,float Power)
         const bool Touch=Radius>0?FVector::DistSquared2D(Local,Point)<=FMath::Square(double(Radius)):
             DelveWater::Wet(Local,I);
         if(!Touch||
-            !DelveGround::Clear(V.Centre,At,V.Centre+Point,2))continue;
+            !DelveGround::Clear(V.Centre,At,V.Centre+Point,2,V.Room.Layout))continue;
         Charge.Entry[I]=Point;Charge.Live[I]=true;
         Pulse("current","shock",0,0,V.Centre+Point,DelveWater::Lifetime);
     }
@@ -391,7 +397,7 @@ void FDelve::Water()
             // Both lanes are convex and entirely clear of the two shafts.
             // Keep this check if a future room adds cover inside the water.
             const FVector Entry=V.Centre+C.Entry[I];
-            if(!DelveGround::Clear(V.Centre,Entry,E.Body.Feet,2))continue;
+            if(!DelveGround::Clear(V.Centre,Entry,E.Body.Feet,2,V.Room.Layout))continue;
             C.Struck.Add(E.Info.Id);
             Pulse("arc","shock",0,E.Info.Id,E.Body.Feet);
             Hit(E,"shock",C.Power,1.f,14.f,(Foot-C.Entry[I]).GetSafeNormal2D());
@@ -426,6 +432,7 @@ bool FDelve::Hit(FDelveFoe& E,FName Type,float Raw,float Pierce,float Force,cons
     const bool Ice=Type=="frost"&&!E.Info.Boss&&E.FrostGate<=0&&!Held&&
         (Source==EHit::Shard||(Source!=EHit::Splash&&H.Weapon()=="froststaff"&&
             F.Effects.FindRef("frost")>0));
+    Raw*=RankPower;
     if(Smash){Raw*=1.35f;Critical=true;}
     const bool Element=Type=="fire"||Type=="frost"||Type=="shock";
     const float Armour=F.Stats.Armor*(1.f-Pierce);

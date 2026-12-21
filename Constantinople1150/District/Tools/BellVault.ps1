@@ -8,6 +8,7 @@ param(
     [string]$Windows,
     [string]$Profiles,
     [switch]$FromHome,
+    [switch]$Expedition,
     [switch]$FromPier,
     [switch]$RideTrial,
     [switch]$CloseView,
@@ -52,6 +53,15 @@ try {
     if($feature.git_commit -ne $build.git_commit -or $feature.shipping_sha256 -ne $build.shipping_sha256){
         throw (Get-BellVaultText 'BellVault.json belongs to a different build.' 'BellVault.json pertence a outra versão.')
     }
+    if($Expedition){
+        if($FromPier -or $RideTrial -or $PSBoundParameters.ContainsKey('Weapon') -or $PSBoundParameters.ContainsKey('Mode')){
+            throw (Get-BellVaultText 'Select weapons at the home chest for expeditions.' 'Selecione as armas no baú de casa para expedições.')
+        }
+        if($feature.expedition -isnot [bool] -or !$feature.expedition){
+            throw (Get-BellVaultText 'This build predates saved expeditions.' 'Este pacote ainda não inclui expedições salvas.')
+        }
+        $FromHome=$true
+    }
     if(($FromHome -and ($FromPier -or $RideTrial)) -or ($FromPier -and $RideTrial)){
         throw (Get-BellVaultText 'Choose one starting point.' 'Escolha um único ponto de partida.')
     }
@@ -74,24 +84,32 @@ try {
     }
     $base=$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Profiles)
     if($base -match '["\r\n]'){throw (Get-BellVaultText 'Invalid profile folder.' 'Pasta de perfil inválida.')}
-    # Always isolate preferences and logs, including simultaneous sessions.
-    $userDir=Join-Path $base ('Run-'+[guid]::NewGuid().ToString('N'))
+    # Only explicit expeditions reuse a profile. The game holds a per-profile
+    # lease so a second window cannot spend or overwrite the same deposit.
+    $userDir=if($Expedition){Join-Path $base 'Resident'}else{Join-Path $base ('Run-'+[guid]::NewGuid().ToString('N'))}
     $locale=if($pt){'PT'}else{'EN'}
     $Mode=switch($Mode){'Solo'{'Solo'} 'Pack'{'Pack'} 'Passage'{'Passage'}}
     $Weapon=$Weapon.ToLowerInvariant()
     $entry=if($FromPier){'-RideHome'}elseif($RideTrial){'-RideTrial'}elseif($FromHome){'-ManganaHome'}else{'-BellVault'}
-    $flags=@($entry,"-VaultMode=$Mode","-VaultWeapon=$Weapon",'-NoYardSave','-DistrictWalk',
-             "-$locale",('-UserDir="'+$userDir+'"'),'-windowed','-ResX=1600','-ResY=900')
+    if($Expedition){
+        $flags=@($entry,'-Expedition')
+    }else{
+        $flags=@($entry,"-VaultMode=$Mode","-VaultWeapon=$Weapon")
+    }
+    $flags+=@('-NoYardSave','-DistrictWalk',"-$locale",('-UserDir="'+$userDir+'"'),'-windowed','-ResX=1600','-ResY=900')
     if($CloseView){$flags+='-VaultCloseView'}
     if($DryRun){
         [pscustomobject]@{
-            Level=$build.level;Mode=$Mode;Weapon=$Weapon;Language=$locale
+            Level=$build.level;Mode=if($Expedition){'Expedition'}else{$Mode}
+            Weapon=if($Expedition){'Chest'}else{$Weapon};Language=$locale
             Commit=$build.git_commit;ShippingSHA256=$build.shipping_sha256.ToLowerInvariant()
             Executable=$game;UserDir=$userDir;Arguments=($flags -join ' ')
         }
         return
     }
-    New-Item -ItemType Directory -Path $userDir -ErrorAction Stop | Out-Null
+    if(!$Expedition -or !(Test-Path -LiteralPath $userDir -PathType Container)){
+        New-Item -ItemType Directory -Path $userDir -ErrorAction Stop | Out-Null
+    }
     Write-Host (Get-BellVaultText 'Opening Bell Vault  |  Development build' 'Abrindo Bell Vault  |  Versão de desenvolvimento')
     Start-Process -FilePath $game -WorkingDirectory $folder.FullName -ArgumentList $flags
 }catch{

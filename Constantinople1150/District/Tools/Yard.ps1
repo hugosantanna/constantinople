@@ -6,7 +6,7 @@ param(
         'Arrival','Nave','Gold','Senate','Chalke','Dusk','Map','Market','Well','Bakery','Pottery','City','Journal','TestKnot',
         'Balance','Knot','Reading','TestBench','Study','Weaver','Triumph','Fitting','Headland','Court','TestGalata',
         'TestHunt','Ferryman','Sentinel','Gryphon','Basilisk','Archer','Hound','Fare','Keeper','Lion',
-        'TestVault','TestVaultDoor','Vault','VaultSolo','VaultPack',
+        'TestVault','TestVaultDoor','TestExpedition','TestExpeditionLoad','Vault','VaultSolo','VaultPack',
         'Landfall','TestArrival','TestReturning','Collection','TestCollection','TheBell','TestChapter','Valley','TestPause','TestWarnings','TestCampaign','TestInterface','TestLoadout','TestSteps','TestArchive','TestShowroom')]
     [string]$Shot='Check',
     [ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group=('Yard'+(Get-Date -Format 'yyyyMMddHHmmss')),
@@ -19,6 +19,7 @@ param(
     [ValidateRange(360,4320)][int]$Height=1080,
     [string]$Engine='C:\Program Files\Epic Games\UE_5.9',
     [string]$Windows,
+    [string]$YardRoot,
     [ValidateSet('sword','axe','longsword','mace','staff','spear','bow','longbow','crossbow','emberblade','froststaff')]
     [string]$VaultWeapon,
     [ValidateSet('0','4','8')][string]$VaultDelay='0',
@@ -30,6 +31,8 @@ param(
     [switch]$VaultForce,
     [switch]$VaultBind,
     [switch]$VaultCloseView,
+    [switch]$ExpeditionWalk,
+    [switch]$ExpeditionAudio,
     [ValidateSet('Player','Ringside','Contact')][string]$View='Player',
     [switch]$Night,[switch]$Clean,[switch]$Mix,[switch]$Portuguese,[switch]$SystemFont,[switch]$LogicOnly,
     [switch]$ThroughLauncher,[switch]$MeetAtWell,[switch]$FirstHill
@@ -48,6 +51,19 @@ if($Shot -eq 'TestBench' -and $Frames -lt 420){$Frames=420}
 if($Shot -eq 'TestGalata' -and $Frames -lt 180){$Frames=180}
 if($Shot -eq 'TestHunt' -and $Frames -lt 666){$Frames=666}
 $vault=$Shot -in 'Vault','VaultSolo','VaultPack','TestVault'
+$expedition=$Shot -in 'TestExpedition','TestExpeditionLoad'
+if($ExpeditionAudio -and !$expedition){throw 'ExpeditionAudio requires an expedition take.'}
+if($ExpeditionWalk){
+    if(!$expedition){throw 'Use ExpeditionWalk with TestExpedition or TestExpeditionLoad.'}
+    if($Frames -eq 1){$Frames=3600}
+    if($Frames -ne 3600){throw 'Allow 3600 frames to walk the streets on foot.'}
+}
+if($expedition){
+    if(!$FirstHill -or $Clean -or $Mix){throw 'Expedition walks require First Hill with the HUD visible and no mix.'}
+    if($Frames -eq 1){$Frames=2160}
+    if($Frames -lt 600 -or $Frames -gt 3600){throw 'Use 600 to 3600 frames for an expedition.'}
+    if(!$LogicOnly -and !$Samples -and !$PSBoundParameters.ContainsKey('Step')){$Step=30}
+}
 if($VaultWeapon -and $Shot -notin 'Vault','VaultSolo','VaultPack'){throw 'Select a Vault film to change the weapon.'}
 if($VaultDelay -ne '0' -and $Shot -notin 'Vault','VaultSolo','VaultPack'){throw 'Use a Vault film to delay the pilot.'}
 if($VaultDraw -and ($Shot -ne 'VaultPack' -or $VaultWeapon -notin 'bow','longbow','crossbow' -or $VaultDelay -ne '0')){
@@ -75,7 +91,7 @@ if($VaultBind -and ($Shot -ne 'VaultPack' -or $VaultWeapon -ne 'longsword' -or $
     throw 'Use VaultBind in VaultPack with a longsword and no VaultCatch or input delay.'
 }
 if($Shot -eq 'TestVault'){$Frames=1080}
-if($VaultCloseView -and $Shot -notin 'TestVaultDoor','Vault','VaultPack','VaultSolo'){
+if($VaultCloseView -and !$expedition -and $Shot -notin 'TestVaultDoor','Vault','VaultPack','VaultSolo'){
     throw 'Use VaultCloseView for the doorway rehearsal or a Vault, VaultPack or VaultSolo take.'
 }
 if($Shot -eq 'TestVaultDoor'){
@@ -115,7 +131,7 @@ if($Shot -eq 'TestCampaign'){
     if($Clean -or $Mix){throw 'The campaign test observes the normal HUD and uses separate scene clocks. Omit -Clean and -Mix.'}
 }
 if($Frames -gt 3600 -and $Shot -ne 'TestCampaign'){throw 'Only the continuous campaign test can exceed 3600 frames.'}
-if($LogicOnly -and ((!$vault -and $Shot -ne 'TestVaultDoor' -and ($Shot -notin 'TestChapter','Valley','TestPause','TestCampaign' -or !$Windows)) -or $Mix)){
+if($LogicOnly -and ((!$vault -and !$expedition -and $Shot -ne 'TestVaultDoor' -and ($Shot -notin 'TestChapter','Valley','TestPause','TestCampaign' -or !$Windows)) -or $Mix)){
     throw 'Use -LogicOnly with a Vault take or packaged TestCampaign, TestChapter, TestPause or Valley, and no audio mix.'
 }
 if($Shot -in $quarries -and $Frames -lt 150){$Frames=150}
@@ -149,7 +165,12 @@ $activity=Get-DistrictEditorState
 # profile and never opens the live editor project or allocates a viewport.
 $packagedCPU=$Windows -and ($LogicOnly -or $Shot -eq 'Check')
 if(!$packagedCPU -and ($activity.Editing -or ($Shot -ne 'Check' -and $activity.Playing))){throw 'A district session is in use.'}
-$homeDir=Join-Path $root "Checks/Yard/$Group/$Shot"
+# The project and its build identity stay in the original checkout. Only the
+# recordings and their isolated game profiles can move to a larger volume.
+if(!$YardRoot){$YardRoot=Join-Path $root 'Checks/Yard'}
+$YardRoot=$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($YardRoot)
+if($YardRoot -match '["\r\n]'){throw 'Invalid recording directory.'}
+$homeDir=Join-Path $YardRoot "$Group/$Shot"
 if(Test-Path -LiteralPath $homeDir){throw "Choose another -Group. Existing review at $homeDir"}
 $flags=@('-unattended','-UseFixedTimeStep','-fps=30','-NoSplash','-nopause','-NoCrashDialog','-NoAnalytics',
     '-RenderOffscreen','-windowed',"-ResX=$Width","-ResY=$Height","-YardFilm=$Shot","-YardFrames=$Frames",
@@ -167,7 +188,7 @@ if($Style){$flags+="-RegiaStyle=$Style"}
 if($Samples){$flags+="-YardSamples=$Samples"}
 if($Steps){$flags+="-YardSteps=$Steps"}
 if($Shot -eq 'TestWarnings'){$flags+='-NoYardSave'}
-if($vault -or $Shot -eq 'TestVaultDoor'){$flags+='-NoYardSave'}
+if($vault -or $expedition -or $Shot -eq 'TestVaultDoor'){$flags+='-NoYardSave'}
 if($VaultWeapon){$flags+="-VaultWeapon=$VaultWeapon"}
 if($VaultDelay -ne '0'){$flags+="-VaultDelay=$VaultDelay"}
 if($VaultDraw){$flags+='-VaultDraw'}
@@ -180,6 +201,8 @@ if($VaultRecover){$flags+='-VaultRecover'}
 if($VaultForce){$flags+='-VaultForce'}
 if($VaultBind){$flags+='-VaultBind'}
 if($VaultCloseView){$flags+='-VaultCloseView'}
+if($ExpeditionWalk){$flags+='-ExpeditionWalk'}
+if($ExpeditionAudio){$flags+='-ExpeditionAudio'}
 if($Windows){
     $cwd=(Resolve-Path -LiteralPath $Windows).Path
     if($ThroughLauncher){
@@ -206,7 +229,27 @@ if($Windows){
     $dest=Join-Path $root "Saved/DistrictReview/Yard/$Group/$Shot"
 }
 if(Test-Path -LiteralPath $dest){throw "Existing output at $dest"}
+if($Shot -eq 'TestExpeditionLoad'){
+    # Never let a film open the live resident profile. Carry the two small
+    # banked saves into a separate process and leave the first take intact.
+    $source=Join-Path $YardRoot "$Group/TestExpedition"
+    $report=Join-Path $source 'run.json'
+    if(!(Test-Path -LiteralPath $report -PathType Leaf)){throw 'Run TestExpedition first in this group.'}
+    $previous=Get-Content -LiteralPath $report -Raw -Encoding utf8|ConvertFrom-Json
+    if($previous.status -cne 'passed' -or $previous.shot -cne 'TestExpedition' -or $previous.group -cne $Group){
+        throw 'TestExpeditionLoad requires a successful TestExpedition in this group.'
+    }
+    $saves=foreach($slot in 'ChestA.sav','ChestB.sav'){
+        $file=Get-Item -LiteralPath (Join-Path $source "Saved/ManganaExpeditions/$slot")
+        if($file.PSIsContainer -or !$file.Length -or $file.Length -gt 65536 -or $file.LinkType){throw 'Invalid expedition test save.'}
+        $file
+    }
+}
 New-Item -ItemType Directory -Path $homeDir | Out-Null
+if($Shot -eq 'TestExpeditionLoad'){
+    $targetDir=New-Item -ItemType Directory -Path (Join-Path $homeDir 'Saved/ManganaExpeditions') -Force
+    foreach($file in $saves){Copy-Item -LiteralPath $file.FullName -Destination $targetDir.FullName}
+}
 $timer=[Diagnostics.Stopwatch]::StartNew()
 $target=if(!$Windows){'editor'}elseif($ThroughLauncher){'launcher'}else{'packaged'}
 $run=[ordered]@{
@@ -225,6 +268,8 @@ $run=[ordered]@{
         vault_force=[bool]$VaultForce
         vault_bind=[bool]$VaultBind
         vault_close_view=[bool]$VaultCloseView
+        expedition_walk=[bool]$ExpeditionWalk
+        expedition_audio=[bool]$ExpeditionAudio
         night=[bool]$Night;clean=[bool]$Clean;mix=[bool]$Mix;system_font=[bool]$SystemFont
         logic_only=[bool]$LogicOnly;meet_at_well=[bool]$MeetAtWell
         arrival=$flags -contains '-Arrival';district_walk=$flags -contains '-DistrictWalk'
@@ -284,6 +329,8 @@ if($Shot -eq 'Check'){
         TestGalata='178 resume the street'
         TestHunt='663 leave hunt on foot'
         TestVaultDoor='vault doorstep'
+        TestExpedition='expedition walk'
+        TestExpeditionLoad='expedition walk'
         Landfall='landfall'
         TestArrival='arrival controls'
         TestReturning='returning controls'
@@ -311,6 +358,47 @@ if($Shot -eq 'Check'){
         Duel='trainer duel'
         Balance='3D evidence Balance'
         Knot='3D evidence Knot'
+    }
+    if($expedition){
+        $proof=Get-Content -LiteralPath "$dest/result.txt" -Encoding UTF8
+        $expected=@('resident upstairs','landing on foot','briefing and fitted weapon','first encounter',
+            'room loot at risk','loft after expedition','ready to leave again',
+            'map before descent','preview doors safely','resume at doors','use physical chest')
+        if($ExpeditionWalk){$expected+='loft to crypt without shortcut'}else{$expected+='south wing'}
+        if($Shot -eq 'TestExpeditionLoad'){
+            $expected+=@('saved rank and trophies','saved boss weapon','lost satchel','chest protected after death')
+        }else{
+            $expected+=@('boss weapon at risk','banked at stairs','forge paid once')
+            if(!($proof -match '^crypt room \d+ floor=1 .*boss=1 ') -or
+               !($proof -match '^crypt room \d+ floor=1 .*treasure=1 ') -or
+               !($proof -match '^crypt room \d+ floor=2 ') -or
+               (($proof -match '^crypt choice ' -replace '^.*station=','') -join ',') -notmatch '^3,(2,)+1$'){
+                throw 'Check the coffer, guardian, next floor and stairs in the expedition report.'
+            }
+        }
+        if($ExpeditionAudio){
+            $failure='expedition audio'
+            $wave=Get-Item -LiteralPath "$dest/Yard.wav"
+            $events=@(Import-Csv -LiteralPath "$dest/Yard.tsv" -Delimiter ([char]9))
+            if($wave.Length -ne 44+4*[Math]::Round($Frames*32000.0/30.0)){
+                throw 'The vault audio is shorter or longer than the review.'
+            }
+            # One pickup per unhurried clear, one sound per onward choice.
+            # A death is never entitled to a deposit cue.
+            $counts=@{crypt_pack=@($proof -match '^crypt room ').Count
+                crypt_bell=@($proof -match '^crypt choice .+ station=2$').Count
+                crypt_coffer=@($proof -match '^crypt choice .+ station=3$').Count
+                crypt_bank=@($proof -match '^crypt choice .+ station=1$').Count}
+            foreach($kind in $counts.Keys){
+                $seen=@($events|Where-Object {$_.kind -eq $kind}).Count
+                if($seen -ne $counts[$kind]){throw "Expected $($counts[$kind]) $kind sounds. Heard $seen."}
+            }
+            $run.evidence.crypt_sound=$counts
+            $run.evidence.crypt_wave_sha256=(Get-FileHash -LiteralPath $wave.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+        }
+        foreach($action in $expected){
+            if(!($proof -match ('^PASS \d+ crypt '+[regex]::Escape($action)+'$'))){throw "Missing expedition action $action"}
+        }
     }
     if($Shot -in $quarries){$lastAction[$Shot]="hunt $Shot"}
     if($Shot -eq 'TestVaultDoor'){
@@ -468,7 +556,7 @@ if($Shot -in 'Check','TestPad','TestVisit','TestKnot','TestBench','TestGalata','
     # Compare all ordered events with the source, including actions
     # before the final assertion that an older recording could still pass.
     $failure='ordered_evidence'
-    & "$PSScriptRoot/YardEvidence.ps1" -Shot $Shot -Group $Group
+    & "$PSScriptRoot/YardEvidence.ps1" -Shot $Shot -Group $Group -YardRoot $YardRoot
 }
 $failure=$null
 }finally{

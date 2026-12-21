@@ -315,12 +315,21 @@ def plan(system, rows, *, area=None, shots=None, ids=None):
         if shot and (not shots or shot in shots):
             groups[shot].update(frame for _, frame in exposures(row))
     require(groups, "This selection contains no scripted screens. Follow the manual instructions.")
+    if "TestExpeditionLoad" in groups:
+        # Yard restores the chest from a successful first walk in this same group.
+        # Group both takes together even for a reordered or reload-only selection.
+        groups["TestExpedition"] = groups.pop("TestExpedition", set())
+        groups["TestExpeditionLoad"] = groups.pop("TestExpeditionLoad")
     for shot, selected in groups.items():
         require(len(selected) <= 256, f"Split {shot} into smaller selections")
     jobs = []
     for shot, selected in groups.items():
         job = {"shot": shot, "frames": system["shots"][shot], "samples": sorted(selected)}
-        require(0 <= min(selected) and max(selected) < job["frames"], f"Check sampled frames in {shot}")
+        if selected:
+            require(0 <= min(selected) and max(selected) < job["frames"], f"Check sampled frames in {shot}")
+        else:
+            require(shot == "TestExpedition", f"Missing frames in {shot}")
+            job["logic_only"] = True
         if shot in system.get("rehearsals", {}):
             job["steps"] = system["rehearsals"][shot]["steps"]
         jobs.append(job)

@@ -1,5 +1,7 @@
 #include "Delve.h"
 #include "DelveGround.h"
+#include "CryptStore.h"
+#include "CryptRoute.h"
 #include "DelveGesture.h"
 #include "DelveSound.h"
 #include "DelveTrail.h"
@@ -12,6 +14,12 @@
 bool FDelve::Verify(FString& Report)
 {
     bool Pass=DelveGround::Verify(Report);
+    if(!CryptLoot::Verify(Report))Pass=false;
+    if(!CryptStore::Verify(Report))Pass=false;
+    if(!CryptRoute::Verify(Report))Pass=false;
+    if(!FCryptRun::Verify(Report))Pass=false;
+    if(!CryptThreats::Verify(Report))Pass=false;
+    if(!VerifyExpedition(Report))Pass=false;
     if(!FDelveTrail::Verify(Report))Pass=false;
     if(!FDelveSweep::Verify(Report))Pass=false;
     if(!DelveMarks::Verify(Report))Pass=false;

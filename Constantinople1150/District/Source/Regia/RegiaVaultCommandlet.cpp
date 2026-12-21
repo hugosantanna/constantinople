@@ -3,6 +3,8 @@
 #include "HAL/FileManager.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 
 URegiaVaultCommandlet::URegiaVaultCommandlet(const FObjectInitializer& ObjectInitializer)
     : Super(ObjectInitializer)
@@ -26,7 +28,8 @@ int32 URegiaVaultCommandlet::Main(const FString& Params)
         return 2;
     }
     FString Report=TEXT("Regia Bell Vault commandlet\n");
-    const bool Passed=FDelve::Verify(Report);
+    const bool Passed=FParse::Param(FCommandLine::Get(),TEXT("CryptBalance"))?
+        FDelve::BalanceCrypt(Report):FDelve::Verify(Report);
     Report+=Passed?TEXT("success=1\n"):TEXT("success=0\n");
     if(!FFileHelper::SaveStringToFile(Report,*Result,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
     {

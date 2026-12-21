@@ -19,6 +19,8 @@ Use this directory to design, implement and compare the interface of [Constantin
 
 First Hill residents start at Vines Lane. Open **Journeys → From Vines Lane to the Bell Vault** for the [combat prototype](../Docs/BellVault.md). Use `python -B atlas.py plan --map first-hill --journey first-hill-vault` to list the frames. The review combines separate captures of the house route, passage, solo fight and crowd.
 
+Open **Journeys → A descent from Vines Lane** for [saved expeditions](../Docs/CryptExpedition.md). Equip a longsword upstairs, collect your first finds and take the stairs back home. The second run reopens the improved chest and checks what survives a defeat. Both runs use isolated test profiles.
+
 For the archived campaign, **Full city** covers the voyage, bakery case and Upper Lykos campaign. **First Hill** covers the shared arrival and local case through the verdict, reward and return to the street. Its street plan, landmarks, journal shortcuts, pause warnings and end of the case have separate checks. The Mangana crypt walk is distinct from the campaign in the Upper Lykos Valley.
 
 Look for the map beside the style and language on the screen index. Notes and illustrated handoffs belong to that map. Select the correct edition before importing a reviewer’s file. In each edition the artwork library preserves reference sheets for both maps.
@@ -153,6 +155,20 @@ python -B ..\..\Work\Interface\VaultReview\verify.py
 ```
 
 Keep FFmpeg on PATH for the portable edition. The 54 images at 1600 × 900 fit in a single bilingual book as WebP previews. The lossless PNG edition of this route exceeded the book limit. To inspect fine edges, build a separate gallery with `--png` and a fresh edition name. The original captures remain available in both cases.
+
+### Review the expedition and its saved chest
+
+Use a First Hill development package with expeditions enabled. Set `$windows` to its Windows folder. The interactive preview starts in the loft with a fresh profile. Close it before starting the capture.
+
+```powershell
+python -B atlas.py play --windows $windows --map first-hill --entry expedition
+python -B atlas.py plan --map first-hill --journey first-hill-expedition
+python -B atlas.py capture --windows $windows --map first-hill --journey first-hill-expedition --lang en pt-BR --resume
+python -B atlas.py build --map first-hill --journey first-hill-expedition --edition CryptGallery --strict --zip --source
+python -B sourcebook.py --map first-hill --journey first-hill-expedition --out ExpeditionReview --zip
+```
+
+Each style and language gets its own group. `TestExpedition` saves the chest and improves the longsword. `TestExpeditionLoad` opens a copy of both save slots from that successful run. A reload-only selection or a partial resume prepares the chest without rendering if the first run needs no new images. A complete resume skips both runs. The gallery opens from **Work/Interface/CryptGallery/index.html**. Choose **Journeys → A descent from Vines Lane**. The arrow keys step through the trip. The source book also works without images. Use **--commit** with the package revision to exclude older screenshots from a gallery.
 
 ## Combine independent reviews
 

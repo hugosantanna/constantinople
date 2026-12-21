@@ -4,6 +4,10 @@
 
 The [Mangana grove walk](Docs/ManganaGrove.md) connects the landing, a fictional burial lane, the upper market and the north approach to Hagia Sophia. Start the Windows game with `-ManganaPier` to walk in from the water. **M** opens the route map. **Y** visits the grove and returns. **L** changes the hour. This city build leaves the boat sequence and campaign on the separate story branch.
 
+## First Hill development playtest
+
+[Home to the Bell Vault](Docs/CryptExpedition.md) starts in a loft on Vines Lane. Open **CryptExpedition.cmd** beside the Windows folder of a First Hill development package with expeditions enabled. Take a weapon from the chest, follow the guide to St George and use the stairs after a clear to keep what you found. [Review a playthrough](Interface/README.md#review-the-expedition-and-its-saved-chest) to compare the English and Portuguese screens.
+
 ## Development walk to the Bosporus
 
 Use the [Mangana route and review guide](Docs/Mangana.md) for the waterfront, water physics, new place names and camera checks. [Household life](Docs/Headland.md) covers the day and night cycle, doors, guest rooms and vacant properties. [Street parts](Docs/Housefronts.md) covers the modular building kit. The numbered builds below are earlier milestones.

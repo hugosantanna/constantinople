@@ -156,6 +156,13 @@ bool FRegiaPause::Handle(ADistrictMode& Mode,AVisitor& Visitor,APlayerController
         if(Mode.Yard&&Mode.Yard->Vault)Mode.Yard->Vault->Suspend();
         View.Chapter=InChapter;
         View.FirstHill=Mode.IsFirstHill();View.Cistern=Mode.BelowHill();
+        View.HasChest=Mode.CryptHome.IsValid()&&!Mode.Yard&&!View.Cistern;
+        if(Mode.Yard&&Mode.Yard->Vault)
+        {
+            const auto& State=Mode.Yard->Vault->Read();
+            View.Expedition=State.Expedition;
+            View.Banked=State.Phase==EDelvePhase::Won;
+        }
         View.CanLeave=InChapter||(!Landing&&Mode.Yard.IsValid());
         if(Landing)View.Scene=View.PT?TEXT("Porto de Mangana"):TEXT("Mangana Harbour");
         else if(InChapter&&Mode.Chapter->Outside)View.Scene=View.PT?TEXT("Alto vale do Lico"):TEXT("Upper Lykos Valley");

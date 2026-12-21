@@ -7,6 +7,7 @@
 param(
     [Parameter(Mandatory)][ValidateSet('Check','TestPad','TestVisit','TestBench','TestKnot','TestGalata','TestHunt','TestPause','TestWarnings')][string]$Shot,
     [Parameter(Mandatory,ParameterSetName='Review')][ValidatePattern('^[A-Za-z0-9_-]+$')][string]$Group,
+    [Parameter(ParameterSetName='Review')][string]$YardRoot,
     [Parameter(Mandatory,ParameterSetName='File')][string]$ResultFile,
     [Parameter(Mandatory,ParameterSetName='Report')][AllowEmptyCollection()][string[]]$Report,
     [Parameter(ParameterSetName='File')][Parameter(ParameterSetName='Report')][switch]$Portuguese,
@@ -18,7 +19,10 @@ $ErrorActionPreference='Stop'
 if(!$District){$District=Split-Path -Parent $PSScriptRoot}
 if($AllowPreMangana -and $Shot -ne 'TestVisit'){throw '-AllowPreMangana applies to TestVisit only.'}
 if($PSCmdlet.ParameterSetName -eq 'Review'){
-    $folder=Join-Path $District "Checks/Yard/$Group/$Shot"
+    # Arguments follow the disposable profile. Source catalogues and the
+    # editor's fallback Saved folder still belong to the original project.
+    if(!$YardRoot){$YardRoot=Join-Path $District 'Checks/Yard'}
+    $folder=Join-Path $YardRoot "$Group/$Shot"
     $flags=@(Get-Content -LiteralPath "$folder/arguments.txt")
     if($flags -notcontains "-YardFilm=$Shot" -or $flags -notcontains "-YardGroup=$Group"){
         throw "Capture arguments disagree with $Group/$Shot."

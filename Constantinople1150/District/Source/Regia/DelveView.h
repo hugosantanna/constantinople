@@ -3,6 +3,8 @@
 #include "Yard.h"
 #include "DelveWater.h"
 #include "DelveStride.h"
+#include "CryptLayout.h"
+#include "CryptLoot.h"
 
 // Read-only view of a single fixed step. Distances are Unreal world cm.
 // Actor 0 is the player. Enemies carry positive, stable IDs for this fight.
@@ -158,7 +160,11 @@ struct FDelveView
     float Clock=0,Elapsed=0,Damage=0,BestHit=0,Zoom=0,ComboTime=0;
     float Evade=0,EvadeMax=.76f,Flask=0,FlaskMax=5.f;
     int32 Flasks=2,Focus=INDEX_NONE,Combo=0,BestCombo=0,Kills=0,Iron=0,Alive=0;
-    int32 Near=0; // 1 exit, 2 bell, 0 neither
+    int32 Near=0; // 1 exit, 2 bell, 3 treasure, 0 none
+    bool Expedition=false,SaveFailed=false;
+    FCryptRoom Room;
+    FCryptSatchel Pack;
+    FCryptLoot Found;
     FName Hover;
     int32 Numbers=2; // 0 off, 1 critical and incoming, 2 all
     int32 Trails=2; // 0 off, 1 soft, 2 full

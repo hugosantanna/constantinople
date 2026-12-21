@@ -18,6 +18,8 @@
     "pause-quit-chapter"
   ],
   "hill_only_shots": [
+    "TestExpedition",
+    "TestExpeditionLoad",
     "TestVaultDoor",
     "TestVault",
     "VaultPack",
@@ -59,6 +61,7 @@
     "galata-harbour"
   ],
   "hill_only_journeys": [
+    "first-hill-expedition",
     "first-hill-vault",
     "first-hill-trial",
     "first-hill-walk",

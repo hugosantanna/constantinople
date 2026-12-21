@@ -4,6 +4,7 @@
 #include "Yard.h"
 #include "Delve.h"
 #include "DelveDoor.h"
+#include "CryptResident.h"
 #include "YardHunt.h"
 #include "YardArms.h"
 #include "YardJournal.h"
@@ -366,7 +367,7 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
     const bool ArrivalTake=FilmShot=="Landfall"||FilmShot=="TestArrival"||FilmShot=="TestReturning";
     const bool StoryTake=FilmShot=="TestChapter"||FilmShot=="TheBell"||FilmShot=="Valley";
     const bool PauseTake=FilmShot=="TestPause"||FilmShot=="TestWarnings";
-    const bool Visit=Campaign||StoryTake||ArrivalTake||FilmShot=="TestVaultDoor"||FilmShot=="TestInterface"||FilmShot=="TestLoadout"||FilmShot=="TestSteps"||FilmShot=="TestArchive"||
+    const bool Visit=Campaign||StoryTake||ArrivalTake||FilmShot=="TestVaultDoor"||FCryptResident::Film(FilmShot)||FilmShot=="TestInterface"||FilmShot=="TestLoadout"||FilmShot=="TestSteps"||FilmShot=="TestArchive"||
         PauseTake||FilmShot=="TestCollection"||FilmShot=="TestVisit"||FilmShot=="TestBench"||FilmShot=="TestPad"||
         FilmShot=="TestGalata"||FilmShot=="TestHunt";
     if(VaultTake&&Yard&&Yard->Vault)
@@ -380,6 +381,7 @@ bool ADistrictMode::RecordYard(AVisitor* V,APlayerController* PC,float Dt)
         Yard->Gallery->Record(*Yard,*PC,FilmFrame,FilmNotes);
     }
     else if(FilmShot=="TestVaultDoor")FDelveDoor::Rehearse(*this,*V,*PC);
+    else if(FCryptResident::Film(FilmShot)&&CryptHome)CryptHome->Rehearse(*this,*V,*PC);
     else if(PauseTake){} // Input is injected before the simulation gate.
     else if(FilmShot=="TestInterface")InterfaceWalk::Rehearse(*this,*V,*PC);
     else if(FilmShot=="TestArchive")ArchiveWalk::Rehearse(*this,*V,*PC);

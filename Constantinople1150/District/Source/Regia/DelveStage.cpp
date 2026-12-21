@@ -1,6 +1,7 @@
 #include "Delve.h"
 #include "DelveHall.h"
 #include "DelveHUD.h"
+#include "CryptMap.h"
 #include "DelveMarks.h"
 #include "DelveSound.h"
 #include "DelveFX.h"
@@ -182,6 +183,16 @@ void FDelve::Input(APlayerController& PC,FDelveInput& Frame)
         return;
     }
     if(!Held(EKeys::LeftMouseButton))MouseCaptured=false;
+    if(RouteOpen)
+    {
+        Frame.Mode=Press(EKeys::Tab)||Press(EKeys::Gamepad_DPad_Down)||Press(EKeys::Gamepad_FaceButton_Right)?1:0;
+        Frame.Help=Press(EKeys::F1)||Press(EKeys::Gamepad_Special_Left);
+        Frame.Hold=Held(EKeys::LeftMouseButton)||Held(EKeys::Gamepad_RightTrigger);
+        Frame.HeavyHeld=Held(EKeys::RightMouseButton)||Held(EKeys::Gamepad_RightShoulder);
+        Frame.Block=Held(EKeys::Q)||Held(EKeys::Gamepad_LeftTrigger);
+        if(Press(EKeys::P))G.Portuguese=!G.Portuguese;
+        return;
+    }
     if(HasMouse&&!Frame.Pad)V.Hover=DelveHUD::Pick(V,Width,Height,X,Y);
     Frame.Camera=Press(EKeys::C)||Press(EKeys::Gamepad_RightThumbstick);
     Frame.Help=Press(EKeys::F1)||Press(EKeys::Gamepad_Special_Left);
@@ -193,7 +204,7 @@ void FDelve::Input(APlayerController& PC,FDelveInput& Frame)
     Frame.HeavyHeld=Held(EKeys::RightMouseButton)||Held(EKeys::Gamepad_RightShoulder);
     Frame.Block=Held(EKeys::Q)||Held(EKeys::Gamepad_LeftTrigger);
     Frame.GuardPressed=Press(EKeys::Q)||Press(EKeys::Gamepad_LeftTrigger);
-    Frame.Plant=Held(EKeys::LeftShift)||Held(EKeys::RightShift);
+    Frame.Plant=Held(EKeys::LeftShift)||Held(EKeys::RightShift)||(V.Expedition&&Held(EKeys::Gamepad_LeftShoulder));
     const auto& H=G.Fighters[0];
     if(Press(EKeys::SpaceBar)||Press(EKeys::Gamepad_FaceButton_Bottom))Frame.Press="dodge";
     else if(Press(EKeys::R)||Press(EKeys::Gamepad_FaceButton_Left))Frame.Press="red";
@@ -213,7 +224,7 @@ void FDelve::Input(APlayerController& PC,FDelveInput& Frame)
         else if(Key=="go")Frame.Go=true;
         else if(Key=="help")Frame.Help=true;
         else if(Key=="lang")G.Portuguese=!G.Portuguese;
-        else if(Key=="city")G.Leave();
+        else if(Key=="city"&&CheckWithdrawal())G.Leave();
         else if(Key=="red")Frame.Press="red";
         else if(Key=="slot1"||Key=="slot2"||Key=="slot3")
             Frame.Press=H.Spells[Key=="slot1"?0:Key=="slot2"?1:2];
@@ -241,14 +252,16 @@ void FDelve::Tick(APlayerController& PC,float Dt,float Aspect)
         {
             Suspend();Stalled=true;
             if(G.Audio)G.Audio->Release();
-            if(V.Phase==EDelvePhase::Fight)V.Help=true;
+            if(V.Phase==EDelvePhase::Fight&&!RouteOpen&&!Tune.Open)V.Help=true;
         }
         return;
     }
     Stalled=false;
+    Withdraw=FMath::Max(0.f,Withdraw-Dt);
     if(PC.WasInputKeyJustPressed(EKeys::B)||PC.WasInputKeyJustPressed(EKeys::F6))
     {
-        G.Leave();
+        if(V.Expedition&&CloseOverlay())return;
+        if(CheckWithdrawal())G.Leave();
         return;
     }
     FDelveInput Frame;
@@ -493,7 +506,7 @@ void FDelve::Pose(APassers& Cast,float Dt)
     if(Set.Failed)return;
     if(!Set.Hall.Ready())
     {
-        if(!Set.Hall.Begin(Cast,V.Centre))
+        if(!Set.Hall.Begin(Cast,V.Centre,V.Expedition?&V.Room:nullptr))
         {
             Set.Failed=true;
             UE_LOG(LogTemp,Error,TEXT("REGIA Bell Vault could not build the cutaway hall"));
@@ -753,6 +766,7 @@ void FDelve::AppendRehearsal(FString& Report) const
 
 void FDelve::Draw(AHUD& Hud,UCanvas& Canvas) const
 {
+    if(RouteOpen){CryptMap::Draw(Hud,Canvas,V);return;}
     if(Tune.Open){Tune.Draw(Hud,Canvas,V);return;}
     if(Stage)DelveMarks::Draw(Hud,Canvas,V,Stage->Marks);
     DelveHUD::Draw(Hud,Canvas,V);

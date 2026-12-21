@@ -1,4 +1,5 @@
 #include "DelveHall.h"
+#include "CryptLayout.h"
 #include "DelveWater.h"
 
 #include "Components/PointLightComponent.h"
@@ -28,6 +29,31 @@ constexpr FSwatch Swatches[]={
 };
 static_assert(UE_ARRAY_COUNT(Swatches)==Count);
 
+// The pavement and the light well carry the floor's colour. The exit,
+// coffer and bell retain their own colours on every floor.
+enum EGallery : int32 { Watchers,Veins,Hearth,Leathers };
+struct FPalette
+{
+    uint32 Field,Vein,StoneTint;
+    FLinearColor Key,Fill,Oil;
+
+    uint32 Flag(uint32 Colour)const
+    {
+        auto Channel=[&](int32 Shift)
+        {
+            const uint32 Value=(Colour>>Shift)&255u;
+            return (Value*((StoneTint>>Shift)&255u)/255u)<<Shift;
+        };
+        return Channel(16)|Channel(8)|Channel(0);
+    }
+};
+const FPalette Palettes[]={
+    {0x496373,0xb9ad88,0xfff7f0,{.64f,.76f,1.f},{.68f,.70f,.98f},{1.f,.56f,.21f}},
+    {0x385e60,0x91b7a5,0xd4f3f0,{.43f,.86f,.93f},{.39f,.63f,1.f},{.48f,.84f,.88f}},
+    {0x695546,0xcf9964,0xf5e0c8,{.92f,.73f,.54f},{.49f,.57f,.88f},{1.f,.34f,.09f}},
+    {0x724452,0xc7a073,0xffe3dc,{.85f,.69f,.88f},{.63f,.56f,1.f},{1.f,.42f,.17f}}
+};
+
 struct FPanel
 {
     FVector At,U,V,N;
@@ -42,6 +68,21 @@ struct FStonework
 {
     FProcMeshSection Parts[Count];
     FRandomStream Damage{115043};
+    const FCryptRoom* Chamber;
+    const FPalette* Style;
+    TArray<FVector> Columns;
+
+    FStonework(const FCryptRoom* Room,int32 Theme)
+        :Chamber(Room),Style(Room?&Palettes[Theme]:nullptr)
+    {
+        if(Room)
+        {
+            Columns=CryptLayout::Pillars(Room->Layout);
+            Damage.Initialize(int32(Room->Seed));
+        }
+        else Columns={{0.,-440.,0.},{0.,440.,0.}};
+    }
+
     double Dice(double Low,double High){return Low+(High-Low)*Damage.FRand();}
 
     void Face(EFinish M,uint32 Dye,FVector Out,FVector A,FVector B,FVector C,const FVector* D=nullptr)
@@ -63,11 +104,14 @@ struct FStonework
             Vertex.Normal=Normal;
             Vertex.Tangent=FProcMeshTangent(U,false);
             float Level=1.f;
-            if(M==Stone&&P.Z==0.&&FMath::Abs(P.X)<190.)
+            if(M==Stone&&P.Z==0.)
             {
                 // Accumulated grime at the roots of the fallen shafts.
-                const double D=FMath::Abs(P.Y)-440.;
-                Level=float(FMath::Clamp(.4+(FMath::Sqrt(P.X*P.X+D*D)-65.)*.007,.4,1.));
+                for(const FVector& Foot:Columns)
+                {
+                    const double D=FVector::DistSquared2D(P,Foot);
+                    if(D<152.*152.)Level=float(FMath::Clamp(.4+(FMath::Sqrt(D)-65.)*.007,.4,1.));
+                }
             }
             Vertex.Color=(Tint*Level).ToFColor(false);
             Vertex.UV0=FVector2D((P|U)/Swatches[M].Width,(P|V)/Swatches[M].Height);
@@ -143,13 +187,23 @@ struct FStonework
     void Landing(const FPanel& F,bool Exit);
     void Pavement();
     void Channel(int32 Index);
-    void Column(double Side);
+    void Column(FVector At);
     void Portal(const FPanel& F,double Radius,double Spring);
     void Burial(const FPanel& F,bool Intact,int32 Candles);
     void ExitDoor(const FPanel& F);
     void Toll(const FPanel& F);
     void Sconce(const FPanel& F);
     void Galleries();
+    void InlaidWalk(double Start,double End);
+    void Roundel();
+    void CofferMark(const FPanel& F);
+    void CofferDoor(const FPanel& F);
+    void Chapel(const FPanel& F,int32 Bay);
+    void Landmark(const FPanel& F,int32 Place);
+    void Watch(const FPanel& F,int32 Place);
+    void Assay(const FPanel& F,int32 Place);
+    void Smithy(const FPanel& F,int32 Place);
+    void Tannery(const FPanel& F,int32 Place);
 };
 
 void FStonework::Paving(double A,double B,double C,double D,int32 Rows)
@@ -172,7 +226,8 @@ void FStonework::Paving(double A,double B,double C,double D,int32 Rows)
             const FVector Flags[]={{L+W,Low,0},{R-E,Low,0},{R,Low+E,0},{R,High-S,0},
                 {R-S,High,0},{L+N,High,0},{L,High-N,0},{L,Low+W,0}};
             const FVector Mid((L+R)*.5,(Low+High)*.5,0.);
-            const uint32 Dye=Wash[Damage.RandRange(0,int32(UE_ARRAY_COUNT(Wash))-1)];
+            uint32 Dye=Wash[Damage.RandRange(0,int32(UE_ARRAY_COUNT(Wash))-1)];
+            if(Style)Dye=Style->Flag(Dye);
             auto Toe=[&](FVector P){return P+(P-Mid).GetSafeNormal()*.39-Z*.94;};
             // A few flags split diagonally. Expose the actual bed along
             // a tapered joint instead of drawing a crack over intact stone.
@@ -383,18 +438,34 @@ void FStonework::Pavement()
     Plane(Stone,0x505057,{0.,0.,-1.62},X*1225.,Y*977.,Z);
     Paving(-1080.,810.,-816.,-204.,8);
     Paving(-1080.,810.,204.,816.,8);
-    Paving(-1080.,-204.,-204.,204.,5);
-    Paving(204.,810.,-204.,204.,5);
+    if(Chamber)
+    {
+        InlaidWalk(-1080.,-204.);
+        InlaidWalk(204.,810.);
+    }
+    else
+    {
+        Paving(-1080.,-204.,-204.,204.,5);
+        Paving(204.,810.,-204.,204.,5);
+    }
     Paving(810.,1080.,-816.,-455.,5);
-    Paving(810.,1080.,-185.,185.,5);
+    if(Chamber)
+    {
+        Paving(810.,1080.,-185.,-135.,1);
+        Paving(810.,1080.,135.,185.,1);
+        CofferMark({CryptLayout::Station(3),Y,X});
+    }
+    else Paving(810.,1080.,-185.,185.,5);
     Paving(810.,1080.,455.,816.,5);
-    Garland();
+    if(Chamber)Roundel();
+    else Garland();
     Channel(0);Channel(1);
     for(double Side:{-1.,1.})
     {
         Plait({{0.,Side*867.,0.},X,-Y},27);
         Plait({{Side*1125.,0.,0.},Y,X},20);
-        Landing({{945.,Side*320.,0.},Y,X},Side<0.);
+        const FVector At=Chamber?CryptLayout::Station(Side<0.?1:2):FVector(945.,Side*320.,0.);
+        Landing({At,Y,X},Side<0.);
         for(double End:{-1.,1.})
         {
             const FPanel Corner({End*1125.,Side*867.,-.23},Y,X);
@@ -413,18 +484,19 @@ void FStonework::Pavement()
     }
 }
 
-void FStonework::Column(double Side)
+void FStonework::Column(FVector At)
 {
     // Stay below the grazing sightline from a 41 degree camera. At the
     // furthest visible feet the centre of a character clears both fractures.
-    const FVector At(0.,Side*440.,0.);
+    const double Side=At.Y<0.?-1.:1.;
     const FPanel F(At,Y,X);
     auto Course=[&](double Low,double High,double R,double R2,uint32 Dye)
     {
         Tube(Marble,Dye,At+Z*Low,At+Z*High,R,R2,32,false);
     };
-    Course(-1.,5.,85.,85.,0x68686a);
-    Course(5.,8.,85.,79.,Pearl);
+    constexpr double Radius=CryptLayout::PillarRadius;
+    Course(-1.,5.,Radius,Radius,0x68686a);
+    Course(5.,8.,Radius,79.,Pearl);
     Arc(F.Move(0.,0.,8.),Stone,0x8e8d86,68.,79.,0.,Tau,32);
     Course(7.7,12.,69.,67.,0x636063);
     Course(12.,16.,67.,61.,Pearl);
@@ -437,7 +509,8 @@ void FStonework::Column(double Side)
         const double A=I*Pi/12.;
         if(Damage.FRand()<.13f)continue;
         const FVector U=F.Ray(A),V=F.Ray(A+Pi*.5),Mid=At+U*55.+Z*16.23;
-        Quad(Marble,I%2?Teal:Wine,Z,Mid-U*4.8,Mid+V*6.,Mid+U*4.8,Mid-V*6.);
+        const uint32 Hue=Style?(I%2?Style->Field:Style->Vein):(I%2?Teal:Wine);
+        Quad(Marble,Hue,Z,Mid-U*4.8,Mid+V*6.,Mid+U*4.8,Mid-V*6.);
     }
     // Fluted stumps with individual broken ridges and raw aggregate caps.
     const FVector Heart=At+Z*39.;
@@ -622,8 +695,17 @@ void FStonework::Sconce(const FPanel& F)
     }
 }
 
+#include "CryptHall.inl"
+#include "CryptLandmarks.inl"
+
 void FStonework::Galleries()
 {
+    // Exchange the two end exhibits, then stagger their matching side
+    // bays between the entrance and the crossing. Keep all three exits.
+    auto Place=[&](double Side)
+    {
+        return (Side<0.?0:1)^(Chamber?int32(Chamber->Seed&1u):0);
+    };
     // Side aisles are open in plan so the high camera can see the lids.
     for(double Side:{-1.,1.})
     {
@@ -634,9 +716,12 @@ void FStonework::Galleries()
         for(int32 I=-2;I<=2;++I)
         {
             const FPanel Bay=Wall.Move(I*460.,0.);
-            const double H=I?298.:346.;
+            const bool Display=Chamber&&I==(Place(Side)==int32((Chamber->Seed>>1)&1u)?0:int32(Side));
+            const double H=Chamber&&!Display&&Chamber->Theme==Hearth?Dice(113.,202.):I?298.:346.;
             Box(Bay.Move(0.,H*.5-28.,-38.),Brick,0xb5afa8,459.,H+56.,76.);
-            Burial(Bay,I!=(Side>0.?1:-2),I==0?3:I%2?0:1);
+            if(Display)Landmark(Bay,2+Place(Side));
+            else if(Chamber)Chapel(Bay,I);
+            else Burial(Bay,I!=(Side>0.?1:-2),I==0?3:I%2?0:1);
             if(I==2)continue;
             const FPanel Pier=Bay.Move(230.,0.);
             Box(Pier.Move(0.,135.,33.),Brick,Ash,83.,309.,104.);
@@ -655,7 +740,8 @@ void FStonework::Galleries()
     {
         const FPanel Bay=Wall.Move(811.*Side,0.,31.);
         Box(Bay.Move(0.,137.,-14.),Brick,0x978f87,480.,345.,29.);
-        Burial(Bay,Side<0.,2);
+        if(Chamber)Landmark(Bay.Move(-Side*48.,0.),Place(Side));
+        else Burial(Bay,Side<0.,2);
         for(double U:{174.,476.})
         {
             const auto Pillar=Wall.Move(Side*U,0.,55.);
@@ -668,14 +754,15 @@ void FStonework::Galleries()
     }
     // Small central blind arcade between the two full-height portals.
     Box(Wall.Move(0.,167.,23.),Brick,Ash,272.,395.,48.);
-    Burial(Wall.Move(0.,0.,49.),true,0);
+    if(Chamber)CofferDoor(Wall.Move(0.,0.,49.));
+    else Burial(Wall.Move(0.,0.,49.),true,0);
     const auto Door=Wall.Move(-320.,0.,88.);
     Box(Door.Move(0.,185.,-43.),Brick,0xc9c1ac,304.,409.,86.);
     ExitDoor(Door);
     Toll(Wall.Move(320.,0.));
 }
 
-enum class ELight : uint8 { Key,Fill,Oil,Door,Bell };
+enum class ELight : uint8 { Key,Fill,Oil,Door,Bell,Coffer };
 struct FPool
 {
     FVector At;
@@ -690,22 +777,29 @@ const FPool Pools[]={
     {{ 264.,-842.,173.}, 30.f, 704.f,ELight::Oil},
     {{ 235., 855.,165.}, 30.f, 690.f,ELight::Oil},
     {{1029.,-320.,211.}, 49.f, 633.f,ELight::Door},
-    {{1034., 320.,193.}, 54.f, 630.f,ELight::Bell}
+    {{1034., 320.,193.}, 54.f, 630.f,ELight::Bell},
+    {{1112.,   0.,155.}, 39.f, 383.f,ELight::Coffer}
 };
+
+int32 PoolCount(int32 Theme)
+{
+    return int32(UE_ARRAY_COUNT(Pools))-(Theme==INDEX_NONE?1:0);
+}
 }
 
-bool FDelveHall::Begin(AActor& Owner,const FVector& Centre)
+bool FDelveHall::Begin(AActor& Owner,const FVector& Centre,const FCryptRoom* Room)
 {
     using namespace RegiaDelveHall;
-    if(Ready()&&Hall->GetOwner()==&Owner&&Hall->GetComponentLocation().Equals(Centre,.01))return true;
+    if(!Room&&Theme==INDEX_NONE&&Ready()&&Hall->GetOwner()==&Owner&&
+       Hall->GetComponentLocation().Equals(Centre,.01))return true;
     Release();
     if(!Owner.GetWorld()||Centre.ContainsNaN())return false;
 
-    FStonework Room;
-    Room.Pavement();
-    Room.Column(-1.);
-    Room.Column(1.);
-    Room.Galleries();
+    if(Room)Theme=FMath::Clamp(Room->Theme,0,int32(UE_ARRAY_COUNT(Palettes))-1);
+    FStonework Mason(Room,Theme);
+    Mason.Pavement();
+    for(const auto& At:Mason.Columns)Mason.Column(At);
+    Mason.Galleries();
     auto* Mesh=NewObject<UProceduralMeshComponent>(&Owner,NAME_None,RF_Transient);
     Hall=Mesh;
     Mesh->SetMobility(EComponentMobility::Movable);
@@ -744,14 +838,15 @@ bool FDelveHall::Begin(AActor& Owner,const FVector& Centre)
             }
             Surface=Finish;
         }
-        Mesh->SetProcMeshSection(I,Room.Parts[I]);
+        Mesh->SetProcMeshSection(I,Mason.Parts[I]);
         Mesh->SetMaterial(I,Surface);
-        Room.Parts[I].Reset();
+        Mason.Parts[I].Reset();
     }
     Mesh->RegisterComponent();
 
-    for(const auto& Pool:Pools)
+    for(int32 I=0;I<PoolCount(Theme);++I)
     {
+        const auto& Pool=Pools[I];
         auto* Light=NewObject<UPointLightComponent>(&Owner,NAME_None,RF_Transient);
         Light->SetMobility(EComponentMobility::Movable);
         Light->SetWorldLocation(Centre+Pool.At);
@@ -765,8 +860,11 @@ bool FDelveHall::Begin(AActor& Owner,const FVector& Centre)
         Light->SetSpecularScale(High?.14f:.58f);
         Light->SetIndirectLightingIntensity(0.f);
         Light->SetVolumetricScatteringIntensity(.02f);
-        Light->SetLightColor(High?FLinearColor(.53f,.69f,1.f):Pool.Kind==ELight::Door?
-            FLinearColor(.51f,1.f,.94f):FLinearColor(1.f,.48f,.18f),false);
+        const FLinearColor Oil=Mason.Style?Mason.Style->Oil:FLinearColor(1.f,.48f,.18f);
+        Light->SetLightColor(High?FLinearColor(.53f,.69f,1.f):
+            Pool.Kind==ELight::Door?FLinearColor(.51f,1.f,.94f):
+            Pool.Kind==ELight::Coffer?FLinearColor(.8f,.46f,1.f):
+            Pool.Kind==ELight::Bell?FLinearColor(1.f,.48f,.18f):Oil,false);
         Light->RegisterComponent();
         Lights.Emplace(Light);
     }
@@ -779,7 +877,10 @@ void FDelveHall::Update(float Time,bool Choice,bool Boss,bool Won)
 {
     using namespace RegiaDelveHall;
     if(!Ready()||!FMath::IsFinite(Time))return;
-    const int32 State=Won?3:Boss?2:Choice?1:0;
+    const FPalette* Style=Theme==INDEX_NONE?nullptr:&Palettes[Theme];
+    // The Keeper may still be the last foe when all three paths reopen.
+    const bool AtOffer=Choice&&(!Boss||Style);
+    const int32 State=Won?3:AtOffer?1:Boss?2:0;
     const bool Changed=State!=LastState;
     if(Changed)
     {
@@ -797,12 +898,14 @@ void FDelveHall::Update(float Time,bool Choice,bool Boss,bool Won)
         {
         case ELight::Key:
             if(!Changed)continue;
-            Light->SetLightColor(State==3?FLinearColor(.87f,.86f,.77f):FLinearColor(.53f,.69f,1.f),false);
+            Light->SetLightColor(State==3?FLinearColor(.87f,.86f,.77f):
+                Style?Style->Key:FLinearColor(.53f,.69f,1.f),false);
             Factor=State==3?1.18f:1.f;
             break;
         case ELight::Fill:
             if(!Changed)continue;
-            Light->SetLightColor(State==2?FLinearColor(.87f,.43f,.35f):FLinearColor(.49f,.69f,1.f),false);
+            Light->SetLightColor(State==2?FLinearColor(.87f,.43f,.35f):
+                Style?Style->Fill:FLinearColor(.49f,.69f,1.f),false);
             break;
         case ELight::Door:
             if(!Changed)continue;
@@ -810,6 +913,9 @@ void FDelveHall::Update(float Time,bool Choice,bool Boss,bool Won)
             break;
         case ELight::Bell:
             Factor=Wick*(State==1?1.41f+.08f*FMath::Sin(Time*2.8f):State==2?1.2f:.84f);
+            break;
+        case ELight::Coffer:
+            Factor=State==1?1.52f+.12f*FMath::Sin(Time*2.2f):.48f;
             break;
         case ELight::Oil:
             Factor=Wick;
@@ -824,7 +930,7 @@ bool FDelveHall::Ready() const
 {
     const auto* Mesh=Hall.Get();
     if(!Mesh||!Mesh->IsRegistered()||Mesh->GetNumSections()!=RegiaDelveHall::Count||
-       !Daylight.IsValid()||Lights.Num()!=int32(UE_ARRAY_COUNT(RegiaDelveHall::Pools)))return false;
+       !Daylight.IsValid()||Lights.Num()!=RegiaDelveHall::PoolCount(Theme))return false;
     for(const auto& Light:Lights)if(!Light.IsValid()||!Light->IsRegistered())return false;
     return true;
 }
@@ -836,5 +942,6 @@ void FDelveHall::Release()
     Daylight.Reset();
     if(auto* Mesh=Hall.Get())Mesh->DestroyComponent();
     Hall.Reset();
+    Theme=INDEX_NONE;
     LastState=INDEX_NONE;
 }

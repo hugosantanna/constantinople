@@ -1,5 +1,385 @@
 [
   {
+    "id": "expedition-loft",
+    "title": "The chest in the loft",
+    "pt": "O baú no sótão",
+    "purpose": "Locate the resident’s equipment and an optional way to reach the vault.",
+    "open": "Start First Hill with -Expedition in a fresh review profile.",
+    "check": "Read the chest control, the Y shortcut and the equipped weapon together. Approach the chest to use E or gamepad A. Leave the loft to follow the street guide.",
+    "sources": [
+      "CryptResident.cpp",
+      "DelveDoor.cpp",
+      "DistrictMode.cpp",
+      "CryptWalk.cpp",
+      "CryptRoute.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 2
+  },
+  {
+    "id": "expedition-chest",
+    "title": "An empty home chest",
+    "pt": "Baú de casa vazio",
+    "purpose": "Compare the starting weapon with the equipment available to unlock.",
+    "open": "At the loft, press I to open the chest.",
+    "check": "The equipped sword has a shield. The longsword is available and the remaining rows show locks. Read the cost and shortage alongside the empty stores.",
+    "sources": [
+      "CryptChest.cpp",
+      "CryptResident.cpp",
+      "CryptLoot.cpp",
+      "CryptWalk.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 12
+  },
+  {
+    "id": "expedition-equipped",
+    "title": "The longsword for this descent",
+    "pt": "A espada longa para a descida",
+    "purpose": "Tell which weapon will go into the crypt.",
+    "open": "Select the second weapon with Down and equip it with Enter.",
+    "check": "The equipped mark follows the longsword. Check its rank, missed-swing recovery and upgrade cost. Equipping spends no iron.",
+    "sources": [
+      "CryptChest.cpp",
+      "CryptRun.cpp",
+      "CryptLoot.cpp",
+      "CryptStore.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 29
+  },
+  {
+    "id": "expedition-approach",
+    "title": "The last turn",
+    "pt": "A última curva",
+    "purpose": "Find the crypt entrance after the shortcut.",
+    "open": "Close the chest and press Y. Follow the arrow along the underground gallery.",
+    "check": "The arrow and remaining walking distance lead toward the door before the short-range action appears.",
+    "sources": [
+      "CryptResident.cpp",
+      "CryptRoute.cpp",
+      "DelveDoor.cpp",
+      "CryptWalk.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 77
+  },
+  {
+    "id": "expedition-door",
+    "title": "The expedition threshold",
+    "pt": "Entrada da expedição",
+    "purpose": "Check the last voluntary step before entering the vault.",
+    "open": "Close the chest, press Y and walk from the landing to the crypt door.",
+    "check": "E and gamepad A replace the distance at the door. The prompt describes the equipped weapon. Walk back to restore the bearing.",
+    "sources": [
+      "DelveDoor.cpp",
+      "CryptResident.cpp",
+      "DistrictMode.cpp",
+      "CryptWalk.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 125
+  },
+  {
+    "id": "expedition-brief",
+    "title": "The cost of a descent",
+    "pt": "O risco da descida",
+    "purpose": "Identify the first foe and what survives a defeat before committing.",
+    "open": "Enter with E and stop at the briefing.",
+    "check": "The first room names the Hollow Sentinel. Check the empty satchel, flasks, longsword, spells and return rule. The practice arrows and mode switch are absent.",
+    "sources": [
+      "DelveHUD.cpp",
+      "CryptHUD.inl",
+      "DelveStage.cpp",
+      "CryptThreats.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 133
+  },
+  {
+    "id": "expedition-map",
+    "title": "Inside the first chamber",
+    "pt": "Na primeira sala",
+    "purpose": "Read the room and see what lies beyond the sealed doors.",
+    "open": "At the briefing, open the map with Tab or D-pad down.",
+    "check": "Find the player, enemy, solid cover and both routes. Check that doors stay sealed before the fight. The map pauses the room.",
+    "sources": [
+      "CryptMap.cpp",
+      "DelveStage.cpp",
+      "CryptLayout.cpp",
+      "CryptLoot.cpp",
+      "CryptThreats.cpp",
+      "CryptChoice.h"
+    ],
+    "shot": "TestExpedition",
+    "frame": 140
+  },
+  {
+    "id": "expedition-display",
+    "title": "Expedition display settings",
+    "pt": "Ajustes visuais da expedição",
+    "purpose": "Distinguish the display controls from settings reserved for practice.",
+    "open": "Try Right and Tab at the briefing. Open F2 or press L3.",
+    "check": "Practice settings are labelled and skipped by focus. The HUD and camera remain adjustable. Back restores the same weapon and encounter.",
+    "sources": [
+      "DelveTuning.cpp",
+      "DelveStage.cpp",
+      "Delve.cpp",
+      "CryptWalk.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 144
+  },
+  {
+    "id": "expedition-pause",
+    "title": "Pause in the Bell Vault",
+    "pt": "Pausa na cripta do sino",
+    "purpose": "Identify the current location and the way back home.",
+    "open": "Leave display settings with Esc. Press Esc again or press Menu.",
+    "check": "The vault name and Return home fit. Resume has initial focus. During a live descent, inspect the loss warning and cancel before returning to combat.",
+    "sources": [
+      "PauseMenu.cpp",
+      "PauseDraw.cpp",
+      "DistrictMode.cpp",
+      "CryptWalk.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 158
+  },
+  {
+    "id": "expedition-fight",
+    "title": "The Hollow Sentinel",
+    "pt": "A Sentinela Vazia",
+    "purpose": "Read the first opponent and the expedition’s resources without losing sight of the fight.",
+    "open": "Resume the briefing and press F, Enter or gamepad Y to begin.",
+    "check": "Check the floor, room, remaining enemy, satchel and healing controls. The upper panels leave the weapon and first attack warning visible.",
+    "sources": [
+      "DelveHUD.cpp",
+      "CryptHUD.inl",
+      "DelveMarks.cpp",
+      "CryptThreats.cpp",
+      "DelveStage.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 220
+  },
+  {
+    "id": "expedition-offer",
+    "title": "A satchel at risk",
+    "pt": "A bolsa em risco",
+    "purpose": "Distinguish this room’s reward from the total at stake.",
+    "open": "After defeating the Sentinel, stop short of the three exits.",
+    "check": "Each card shows a single amount for that door. Compare each fight, health change, boss weapon and material reward with the map. All three symbols match the marks in the hall. Only a nearby exit can be used.",
+    "sources": [
+      "CryptHUD.inl",
+      "DelveHUD.cpp",
+      "Delve.cpp",
+      "CryptLoot.cpp",
+      "CryptHall.inl",
+      "CryptChoice.h"
+    ],
+    "shot": "TestExpedition",
+    "frame": 244
+  },
+  {
+    "id": "expedition-routes",
+    "title": "Choose the next fight",
+    "pt": "Escolha a próxima luta",
+    "purpose": "Compare projected health, enemies and rewards without spending or collecting anything.",
+    "open": "Clear a room, then press Tab or D-pad down before walking to an exit.",
+    "check": "The map shows the three open exits. Compare the coffer and bell forecasts with the satchel. Close the map and take the coffer to check its promise.",
+    "sources": [
+      "CryptMap.cpp",
+      "DelveStage.cpp",
+      "CryptLayout.cpp",
+      "CryptLoot.cpp",
+      "CryptThreats.cpp",
+      "CryptChoice.h"
+    ],
+    "shot": "TestExpedition",
+    "frame": 251
+  },
+  {
+    "id": "expedition-coffer",
+    "title": "A harder route",
+    "pt": "Um caminho mais difícil",
+    "purpose": "Weigh extra treasure against a tougher fight without healing.",
+    "open": "Approach the coffer in the centre of the hall.",
+    "check": "Only the coffer shows an active command. Compare its risk with the bell’s healing and the safe return at the stairs. Check F or gamepad Y before using it.",
+    "sources": [
+      "CryptHUD.inl",
+      "DelveHUD.cpp",
+      "DelveExpedition.cpp",
+      "CryptLayout.cpp",
+      "CryptChoice.h"
+    ],
+    "shot": "TestExpedition",
+    "frame": 331
+  },
+  {
+    "id": "expedition-boss",
+    "title": "The first guardian",
+    "pt": "A primeira guardiã",
+    "purpose": "Recognise a guardian fight and the loot brought from earlier rooms.",
+    "open": "Use the coffer and clear any intervening room to meet the Bell Keeper.",
+    "check": "The guardian’s name, health and warning remain legible with the room counter on the last room of the floor. The satchel still lists the finds from earlier fights.",
+    "sources": [
+      "DelveHUD.cpp",
+      "CryptHUD.inl",
+      "CryptThreats.cpp",
+      "DelveMarks.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 395
+  },
+  {
+    "id": "expedition-prize",
+    "title": "The guardian’s weapon",
+    "pt": "A arma do guardião",
+    "purpose": "Distinguish a weapon in the satchel from a permanent addition to the home chest.",
+    "open": "Defeat the guardian in the treasure room. Stop before taking another door.",
+    "check": "The weapon matches the coffer forecast. Read the instruction to take the stairs and the exact health gain at the bell. The fourth satchel row stays clear of the banner. Continuing puts the weapon at risk.",
+    "sources": [
+      "CryptHUD.inl",
+      "CryptLoot.cpp",
+      "Delve.cpp",
+      "CryptWalk.cpp",
+      "CryptChoice.h"
+    ],
+    "shot": "TestExpedition",
+    "frame": 624
+  },
+  {
+    "id": "expedition-stairs",
+    "title": "The way home",
+    "pt": "O caminho de casa",
+    "purpose": "Check the consequences before storing the satchel.",
+    "open": "After defeating the Keeper, ring the bell. Win the first fight on floor two and walk to the left stairs.",
+    "check": "The stairs alone offer the return action. Read the second floor, the bell trophy and the at-risk materials before pressing F or gamepad Y.",
+    "sources": [
+      "CryptHUD.inl",
+      "DelveHUD.cpp",
+      "DelveExpedition.cpp",
+      "CryptLoot.cpp",
+      "CryptChoice.h"
+    ],
+    "shot": "TestExpedition",
+    "frame": 810
+  },
+  {
+    "id": "expedition-stored",
+    "title": "Saved at the stairs",
+    "pt": "Tesouros guardados",
+    "purpose": "Verify what was committed to the home chest.",
+    "open": "Use the stairs after clearing a room on floor two.",
+    "check": "The result reports the entire satchel as stored. Compare it with the previous total. The main action returns home. A failed save must keep the exit choice open for a retry.",
+    "sources": [
+      "CryptHUD.inl",
+      "DelveHUD.cpp",
+      "CryptRun.cpp",
+      "CryptStore.cpp",
+      "DelveExpedition.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 831
+  },
+  {
+    "id": "expedition-forge",
+    "title": "Before the first improvement",
+    "pt": "Antes da primeira melhoria",
+    "purpose": "Preview the cost against the deposited stock.",
+    "open": "Return upstairs and open the home chest with I.",
+    "check": "Find the new weapon from the coffer. The longsword remains equipped. Check the trophy, deposit and one-iron price before improving it.",
+    "sources": [
+      "CryptResident.cpp",
+      "CryptChest.cpp",
+      "CryptLoot.cpp",
+      "CryptRun.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 884
+  },
+  {
+    "id": "expedition-improved",
+    "title": "A fitted longsword",
+    "pt": "Espada longa aprimorada",
+    "purpose": "Check the first improvement and the updated balance.",
+    "open": "Use F or gamepad Y once with the longsword selected in the chest.",
+    "check": "The longsword reaches rank two. Stored iron falls by one. Compare the next improvement and the earlier deposit with the new balance.",
+    "sources": [
+      "CryptChest.cpp",
+      "CryptResident.cpp",
+      "CryptRun.cpp",
+      "CryptStore.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 921
+  },
+  {
+    "id": "expedition-homecoming",
+    "title": "Back beside the chest",
+    "pt": "De volta ao baú",
+    "purpose": "See how the interaction changes near the physical chest.",
+    "open": "Close the weapon rack and walk toward the upstairs chest after the first return.",
+    "check": "The E and gamepad A prompt appears beside the chest. Reopen it and confirm the weapon stayed equipped. The bed has a separate action.",
+    "sources": [
+      "CryptResident.cpp",
+      "CryptChest.cpp",
+      "DistrictMode.cpp",
+      "CryptWalk.cpp"
+    ],
+    "shot": "TestExpedition",
+    "frame": 984
+  },
+  {
+    "id": "expedition-reload",
+    "title": "The saved chest on gamepad",
+    "pt": "O baú salvo no controle",
+    "purpose": "Check continuity in a second process before risking a new satchel.",
+    "open": "Run TestExpeditionLoad with the saved result of TestExpedition and use D-pad up in the loft.",
+    "check": "The rank-two longsword is equipped. Look for the newly unlocked weapon and one trophy. Compare the best floor, receipt and remaining materials.",
+    "sources": [
+      "CryptChest.cpp",
+      "CryptStore.cpp",
+      "CryptResident.cpp",
+      "CryptWalk.cpp"
+    ],
+    "shot": "TestExpeditionLoad",
+    "frame": 12
+  },
+  {
+    "id": "expedition-fallen",
+    "title": "The lost satchel",
+    "pt": "A bolsa perdida",
+    "purpose": "Separate the last wounds and the lost finds from the equipment kept at home.",
+    "open": "On the second descent win one fight, ring the bell and allow the next enemy to strike you down.",
+    "check": "The result names the lost finds and protects the home chest. Check the last blows and the Return home control together in a narrow window.",
+    "sources": [
+      "CryptHUD.inl",
+      "DelveHUD.cpp",
+      "Delve.cpp",
+      "CryptWalk.cpp"
+    ],
+    "shot": "TestExpeditionLoad",
+    "frame": 745
+  },
+  {
+    "id": "expedition-protected",
+    "title": "Home after a defeat",
+    "pt": "De volta após a derrota",
+    "purpose": "Compare the protected chest with its contents before the second descent.",
+    "open": "Return home after the defeat and open the chest again.",
+    "check": "The fitted longsword, trophy, last deposit and material counts match the start of this second run. The lost satchel adds nothing.",
+    "sources": [
+      "CryptChest.cpp",
+      "CryptResident.cpp",
+      "CryptStore.cpp",
+      "CryptWalk.cpp"
+    ],
+    "shot": "TestExpeditionLoad",
+    "frame": 833
+  },
+  {
     "id": "vault-loft",
     "title": "Vines Lane loft",
     "pt": "Sótão da Rua das Videiras",

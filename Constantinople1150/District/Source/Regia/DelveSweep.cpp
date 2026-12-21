@@ -65,12 +65,12 @@ struct FSlice
 // Peel a tapered flame off the swept edge towards the confirmed spark.
 // Its root burns away first. Nothing follows the recovering hand.
 static void Kindle(FVector Centre,FVector Source,FVector Along,FVector Target,double Age,
-                   bool Full,FDelveSweep::FEmit Emit)
+                   bool Full,FDelveSweep::FEmit Emit,int32 Layout=0)
 {
     const auto Gap=Target-Source;
     const double Length=Gap.Size();
     if(Age<0.||Age>=FlameLife||Length<22.||Length>110.||Along.IsNearlyZero()||
-       !DelveGround::Clear(Centre,Source,Target,5.f))return;
+       !DelveGround::Clear(Centre,Source,Target,5.f,Layout))return;
     const auto D=Gap/Length;
     const auto Curl=(Along-D*(Along|D)).GetSafeNormal();
     const auto Across=FVector::CrossProduct(D,Curl);
@@ -90,9 +90,9 @@ static void Kindle(FVector Centre,FVector Source,FVector Along,FVector Target,do
         Rim[I]=(Curl+Across*.42)*((19.-7.*U)*Open);
         Core[I]=(Curl+Across*.42)*(Open*(Full?3.2:1.06));
         if(!I)continue;
-        if(!DelveGround::Clear(Centre,Line[I-1],Line[I],6.f))return;
-        if(Full&&(!DelveGround::Clear(Centre,Line[I],Line[I]-Rim[I],3.f)||
-           !DelveGround::Clear(Centre,Line[I-1]-Rim[I-1],Line[I]-Rim[I],3.f)))return;
+        if(!DelveGround::Clear(Centre,Line[I-1],Line[I],6.f,Layout))return;
+        if(Full&&(!DelveGround::Clear(Centre,Line[I],Line[I]-Rim[I],3.f,Layout)||
+           !DelveGround::Clear(Centre,Line[I-1]-Rim[I-1],Line[I]-Rim[I],3.f,Layout)))return;
     }
     for(int32 I=1;I<=FlameSpans;++I)
     {
@@ -136,7 +136,7 @@ void FDelveSweep::Paint(const FDelveView& V,const FYardFighter& Hero,int32 Stren
        A.Contact<=0.f||YardForge::Launcher(Id)||YardForge::Length(Id)<18.||
        Now.Root.ContainsNaN()||Now.Tip.ContainsNaN()||Now.Y.ContainsNaN()||Now.Feet.ContainsNaN()||
        FMath::Abs(Now.Y.Size()-30.)>.5||FVector::DistSquared(Now.Feet,Now.Root)>280.*280.||
-       !DelveGround::Clear(V.Centre,Now.Feet,Now.Root,2.f))
+       !DelveGround::Clear(V.Centre,Now.Feet,Now.Root,2.f,V.Room.Layout))
     {
         Poses.Reset();
         return;
@@ -308,12 +308,12 @@ void FDelveSweep::Paint(const FDelveView& V,const FYardFighter& Hero,int32 Stren
             S.Seam=S.Inner*.53;
             // The translucent leaf and every filament stop together at a
             // wall or column. Never connect disjoint samples across a pier.
-            const bool Safe=DelveGround::Clear(V.Centre,Grip,S.Tip,5.f)&&
-                DelveGround::Clear(V.Centre,S.Tip,S.Heel,3.f);
+            const bool Safe=DelveGround::Clear(V.Centre,Grip,S.Tip,5.f,V.Room.Layout)&&
+                DelveGround::Clear(V.Centre,S.Tip,S.Heel,3.f,V.Room.Layout);
             if(Safe&&Joined&&(S.Tip-Prev.Tip).SizeSquared()>.008&&
                S.Outer.SizeSquared()+Prev.Outer.SizeSquared()>.0025&&
-               DelveGround::Clear(V.Centre,Prev.Tip,S.Tip,5.f)&&
-               DelveGround::Clear(V.Centre,Prev.Heel,S.Heel,3.f))
+               DelveGround::Clear(V.Centre,Prev.Tip,S.Tip,5.f,V.Room.Layout)&&
+               DelveGround::Clear(V.Centre,Prev.Heel,S.Heel,3.f,V.Room.Layout))
             {
                 // Sample the visible curve. The closest bit of metal can
                 // precede the resolved hit when another foe takes the lead.
@@ -355,7 +355,7 @@ void FDelveSweep::Paint(const FDelveView& V,const FYardFighter& Hero,int32 Stren
         }
     }
     if(Fire&&!Flame.Along.IsNearlyZero())
-        Kindle(V.Centre,Flame.Point,Flame.Along,Fire->CatchPoint.GetValue(),V.Clock-Hit,Full,Emit);
+        Kindle(V.Centre,Flame.Point,Flame.Along,Fire->CatchPoint.GetValue(),V.Clock-Hit,Full,Emit,V.Room.Layout);
 }
 
 // Follow the piece of metal that actually crossed the contact point. The
