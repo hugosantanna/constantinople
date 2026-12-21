@@ -126,6 +126,8 @@ def build():
     report['houseBlocks']=blockers(world)
     from campaign_streets import streets
     extra,watch=streets(world)
+    import upper_palace
+    report['upperPalace']=upper_palace.build(world,SOURCE.parent/'Sound')
     from campaign_walk import build as routes
     routes()
     from metal_stock import register as metals

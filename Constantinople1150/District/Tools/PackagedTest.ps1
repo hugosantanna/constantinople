@@ -109,7 +109,7 @@ try {
     $data=Get-Content -LiteralPath $output -Raw
     Write-Output $data
     Write-Output "Wall time $time. Exit $($p.ExitCode)."
-    if($p.ExitCode -ne 0 -or $data -notmatch '(?m)^passed=1'){throw 'Walk did not complete'}
+    if($p.ExitCode -ne 0 -or $data -notmatch '(?m)^passed=1\r?$'){throw 'Walk did not complete'}
     if($RecordLight -or $LightProfile){
         $applied=Get-Item -LiteralPath "$target\$Route\AppliedLight.json" -ErrorAction SilentlyContinue
         if(!$applied -or $applied.LastWriteTime -lt $start){throw 'The game did not confirm the lighting. Check the package version.'}
@@ -133,4 +133,7 @@ try {
         python -X utf8 Tools/measure.py $Route "$target\$Route\frames.csv"
         if($LASTEXITCODE){throw 'Unable to read frame times'}
     }
+    . "$PSScriptRoot/CookReceipt.ps1"
+    try {Complete-RegiaCook -Windows $root -Route $Route -Started $start -Result $record.FullName -ExitCode $p.ExitCode}
+    catch {Write-Warning "Check the private cook and its receipt. $_"}
 } finally { Pop-Location }

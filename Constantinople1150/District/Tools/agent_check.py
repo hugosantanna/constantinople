@@ -38,6 +38,7 @@ SUITES = (
     Suite("yard-receipts", "YardRunTest.ps1", "Review the launch and failure records in YardRun.ps1."),
     Suite("district-inspection", "InterfaceWalkTest.ps1", "Check isolated routes, locales and image evidence."),
     Suite("first-hill-menu", "FirstHillMenuTest.ps1", "Check First Hill modes, private profiles and the package stamp."),
+    Suite("private-cook", "CookReceiptTest.ps1", "Check the First Hill cook receipt and preservation safeguards."),
     Suite("vault-launcher", "BellVaultTest.ps1", "Check Bell Vault loadouts, isolated sessions and build stamps."),
     Suite("runner", "agent_check_test.py", "Check the offline runner, command list and report format."),
     Suite("sync", "team_sync_test.py", "Check branch, worktree and shared path handling in team_sync.py."),

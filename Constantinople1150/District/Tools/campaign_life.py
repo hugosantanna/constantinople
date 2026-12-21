@@ -288,6 +288,11 @@ def build(world,homes,areas):
     world['harbourStreet']=quay_street.build(world,street)
     import fig_lane
     world['figCourt']=fig_lane.build(street)
+    # Append before Activity.json and the fishing cast remap. Both the
+    # inspection record and the packed roster then keep identical indices.
+    import palace_life
+    palace=palace_life.add(world,street.visits.visits,street.torches)
+    street.records.extend(palace['residents'])
     street.shell.mesh.save()
     street.solid.mesh.save()
     counts=dict(day=len(street.records),night=sum(not r['day'] for r in street.records),

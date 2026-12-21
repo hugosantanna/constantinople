@@ -28,7 +28,7 @@ COURT = (
 )
 SERVICE = ('NorthPerimeter', 'NorthService', 'ClerksGarden', 'CourtyardOfClerks',
            'SouthClergy', 'CourtsWest', 'ReadingHouses')
-PALACE = ('CourtRanges', 'WatchRoom', 'CourtsOfPalace', 'PalaceEnclosure')
+PALACE = ('CourtRanges', 'WatchRoom', 'CourtsOfPalace', 'PalaceEnclosure', 'FH_PalaceEnclosure')
 CRYPT = ('GroveCryptEntry', 'GroveCryptFlight', 'GroveCryptVaults')
 
 

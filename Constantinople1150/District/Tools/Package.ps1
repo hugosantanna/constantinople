@@ -9,7 +9,8 @@ param(
     [switch]$Offline,
     [switch]$CheckSources,
     [switch]$FirstHill,
-    [string]$CampaignRoot
+    [string]$CampaignRoot,
+    [ValidatePattern('^[A-Za-z0-9_-]+\z')][string[]]$CookRoutes=@()
 )
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/Activity.ps1"
@@ -30,6 +31,7 @@ if($FirstHill){
     if(!$PSBoundParameters.ContainsKey('Label')){$Label='FirstHillDevelopment'}
     $buildRoot=$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($CampaignRoot)
 }else{
+    if($CookRoutes.Count){throw 'CookRoutes applies to -FirstHill packages only.'}
     if($CampaignRoot){throw 'CampaignRoot applies to -FirstHill packages only.'}
     $buildRoot=Get-DistrictBuildRoot $project
 }
@@ -55,6 +57,7 @@ $map='/Game/OldCity/HagiaSophia'
 if($FirstHill){
     $map='/Game/OldCity/FirstHill'
     $privateSource=Join-Path $buildRoot ($Label+'-Cook/District')
+    $newCook=!(Test-Path -LiteralPath (Split-Path -Parent $privateSource))
     New-FirstHillPackageSource -Source $project -Destination $privateSource
     $imported=Get-Content -LiteralPath (Join-Path $project 'Checks/Campaign/Imported.json') -Raw | ConvertFrom-Json
     $rooms=$imported.interiors
@@ -118,4 +121,10 @@ try {
     [Environment]::SetEnvironmentVariable('UE-LocalDataCachePath',$oldDDC,'Process')
     $env:UE_LocalDataCachePath=$oldCache
     Pop-Location
+}
+
+if($FirstHill -and $newCook -and $initialRevision -and (Test-Path -LiteralPath "$dst/Windows/RegiaBuild.json")){
+    . "$PSScriptRoot/CookReceipt.ps1"
+    try {Register-RegiaCook -Windows "$dst/Windows" -PrivateSource $privateSource -Routes $CookRoutes}
+    catch {Write-Warning "Cook retained for manual review. $_"}
 }

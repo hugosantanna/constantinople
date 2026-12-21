@@ -1483,6 +1483,11 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
     {
         Finish(false,FString::Printf(TEXT("Save failed at %s message %d"),*W.Label,int32(Message)));return;
     }
+    if((Test==TEXT("DaphneCircuit")||Test==TEXT("DaphneDusk")||Test==TEXT("ApolloAnswer"))&&
+       (!Hinges||!Hinges->ReviewDaphne(*this,*V,W.Label)))
+    {
+        Finish(false,TEXT("Daphne mechanism or clearance failed at ")+W.Label);return;
+    }
     if(RoomVisit&&Test.StartsWith(TEXT("Cistern"))&&!RoomVisit->Review(*this,*V,*PC,W))
     {
         Finish(false,TEXT("Cistern interaction failed at ")+W.Label);return;
