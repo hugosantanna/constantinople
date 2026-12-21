@@ -273,6 +273,9 @@ def optional_inputs(root, rows, scoped):
     for variant in safe(root, UI / "Variants").glob("*"):
         if SLUG.fullmatch(variant.name):
             yield UI / "Variants" / variant.name / "style.json"
+            keys = UI / "Variants" / variant.name / "rehearsals.json"
+            if safe(root, keys).is_file():
+                yield keys
 
 
 def add_stops(root, rows):

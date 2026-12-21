@@ -30,6 +30,31 @@ class SequenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             steps.vocabulary("")
 
+    def test_layout_keys_keep_original_observations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "Rehearsals"
+            variant = Path(tmp) / "Variants" / "study"
+            cat.save(folder / "ride.json", DEMO)
+            cat.save(variant / "style.json", dict(STYLE, id="study"))
+            cat.save(variant / "rehearsals.json", {"ride": [[10, "A", "D"], [20, "F10", None]]})
+            rows = [dict(id="street", area="city", shot=None)]
+            system = dict(shots={}, walks=[])
+            steps.attach(folder, cat.SOURCE, system, rows)
+            job = cat.plan(system, rows)[0]
+            recipe = system["rehearsals"]["Steps-ride"]
+            another = steps.for_style(recipe, "study")
+            self.assertEqual(steps.for_style(recipe, "iron")["steps"], WIRE)
+            self.assertEqual(job["steps"], WIRE)
+            self.assertEqual(job["variant_steps"]["study"], "60@0.G.1_10.W.6_10.D.2@28.guide.hidden")
+            self.assertEqual(another["sha256"], steps.identity(job["variant_steps"]["study"]))
+            self.assertEqual(another["checks"], DEMO["checks"])
+
+    def test_layout_changes_reject_stale_unsafe_or_ambiguous_input(self):
+        for edits in ([[10, "B", None]], [[0, "G", "Console"]], [[10, "A", "W"]],
+                      [[10, "A", "D"], [10, "A", None]], {"checks": []}, [[False, "G", None]]):
+            with self.subTest(edits=edits), self.assertRaises(ValueError):
+                steps.inputs(DEMO, edits, *self.vocab)
+
     def test_pad_names_do_not_split_key_rows(self):
         keys = [[1, "GamepadSpecialLeft", 1], [7, "GamepadDPadRight", 1]]
         wire = steps.encode(dict(DEMO, keys=keys), *self.vocab)
@@ -96,6 +121,17 @@ class ReceiptTests(AtlasFixture):
         self.assertEqual(len(rehearsal.collect(system, self.styles, [self.library], SIZE, revision=REV)), 1)
         system["rehearsals"]["Steps-ride"]["sha256"] = steps.identity(WIRE.replace("10.A", "10.D"))
         self.assertFalse(rehearsal.collect(system, self.styles, [self.library], SIZE))
+
+    def test_collect_requires_the_keys_for_this_layout(self):
+        self.fixture()
+        self.assertEqual(self.accept(), 1)
+        canonical = dict(self.recipe, steps=WIRE.replace("10.A", "10.D"))
+        canonical["sha256"] = steps.identity(canonical["steps"])
+        system = dict(shots={"Steps-ride": 60}, rehearsals={"Steps-ride": canonical})
+        canonical["variants"] = {"another": self.recipe}
+        self.assertFalse(rehearsal.collect(system, self.styles, [self.library], SIZE))
+        canonical["variants"]["regia"] = self.recipe
+        self.assertEqual(len(rehearsal.collect(system, self.styles, [self.library], SIZE)), 1)
 
     def test_changed_observation_rejected_even_with_new_result_hash(self):
         base, native, run = self.fixture()
