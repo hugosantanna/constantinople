@@ -140,6 +140,8 @@ def build():
     report['fishing']=shore_fishing.install(world,SOURCE)
     import riding
     report['riding']=riding.install(world,SOURCE)
+    import traveller_trial
+    report['traveller']=traveller_trial.build(world,SOURCE)
     import shore_pack
     report['pack']=shore_pack.install(world)
     report['residents']['sha256']=report['fishing']['visitsSha256']
@@ -149,6 +151,9 @@ def build():
     import justinian_rider
     report['justinian']=justinian_rider.build(world,SOURCE)
     report['fittings']=fittings(world)
+    import first_hill_garden, first_hill_horizon
+    report['garden']=first_hill_garden.build(world)
+    report['horizon']=first_hill_horizon.build(world)
     world['actors'].extend(sw.chunks)
     world['meshes'].update(sw.mesh_records)
     from house_surfaces import dress

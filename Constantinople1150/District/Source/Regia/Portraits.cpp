@@ -16,9 +16,31 @@
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/App.h"
 #include "Misc/PackageName.h"
+#include "Misc/Paths.h"
 
 namespace
 {
+#if WITH_EDITOR
+// Development players can share an already assembled local portrait
+// library. Mount only the two optional subtrees in the -game process.
+// Neither the editor import nor a cook sees these directories.
+void TravellerLibrary(const FConfigFile& Local)
+{
+    FString Library;
+    if(!Local.GetString(TEXT("District.Portraits"),TEXT("Library"),Library)||Library.IsEmpty()||
+       FPaths::IsRelative(Library))return;
+    FPaths::NormalizeDirectoryName(Library);
+    for(const TCHAR* Folder:{TEXT("MetaHumans"),TEXT("Bakehouse")})
+    {
+        const FString Root=FString(TEXT("/Game/"))+Folder+TEXT("/");
+        const FString Path=Library/Folder;
+        if(FPaths::DirectoryExists(FPaths::ProjectContentDir()/Folder)||
+           FPackageName::MountPointExists(Root)||!FPaths::DirectoryExists(Path))continue;
+        FPackageName::RegisterMountPoint(Root,Path+TEXT("/"));
+    }
+}
+#endif
+
 FSoftObjectPath LocalAsset(const FString& Package,bool Class=false)
 {
     if(!Package.StartsWith(TEXT("/Game/"))||!FPackageName::IsValidLongPackageName(Package)||
@@ -78,27 +100,44 @@ void WearFrames(AActor* Actor,USkeletalMeshComponent* Face,const FRegiaPortrait&
 }
 }
 
-void FRegiaPortrait::Prepare(bool AtCounter,bool Synchronous)
+void FRegiaPortrait::Prepare(bool AtCounter,bool Synchronous,bool Player)
 {
     bSeller=AtCounter;
+    bTraveller=Player;
     bSynchronous=Synchronous;
-    const FString Key=AtCounter?TEXT("Seller"):TEXT("ClothBuyer");
-    const auto Setting=[&Key](const TCHAR* Suffix)
+    const FString Key=Player?TEXT("Traveller"):AtCounter?TEXT("Seller"):TEXT("ClothBuyer");
+    FConfigFile Local;
+#if WITH_EDITOR
+    if(Player&&!IsRunningCommandlet()&&FParse::Param(FCommandLine::Get(),TEXT("game")))
+    {
+        // The development launch may use an isolated save profile.
+        const FString Path=FPaths::ProjectDir()/TEXT("Saved/TrialPortrait.ini");
+        if(FPaths::FileExists(Path))
+        {
+            Local.Read(Path);
+            TravellerLibrary(Local);
+        }
+    }
+#endif
+    const auto Setting=[&Key,&Local](const TCHAR* Suffix)
     {
         FString Value;
-        GConfig->GetString(TEXT("District.Portraits"),*(Key+Suffix),Value,GGameIni);
+        if(!Local.GetString(TEXT("District.Portraits"),*(Key+Suffix),Value))
+            GConfig->GetString(TEXT("District.Portraits"),*(Key+Suffix),Value,GGameIni);
         return Value;
     };
     Blueprint=LocalAsset(Setting(TEXT("Class")),true);
     if(Blueprint.IsNull())return;
 
-    const FString Look=TEXT("/Game/Bakehouse/Finishes/")+Key+TEXT("/MI_Face_Skin_Baked_LOD");
+    FString Folder=Player?Setting(TEXT("Finishes")):FString();
+    if(Folder.IsEmpty())Folder=TEXT("/Game/Bakehouse/Finishes/")+Key;
+    const FString Look=Folder+TEXT("/MI_Face_Skin_Baked_LOD");
     for(const TCHAR* L:{TEXT("0"),TEXT("1"),TEXT("2"),TEXT("3"),TEXT("4"),TEXT("5to7")})
     {
         const auto Mat=LocalAsset(Look+L+TEXT("_VT"));
         if(!Mat.IsNull())Finishes.Add(Mat);
     }
-    const FString Stem=Setting(TEXT("Frames"));
+    const FString Stem=Player?FString():Setting(TEXT("Frames"));
     if(!Stem.IsEmpty())for(const TCHAR* Name:{TEXT("Acetate"),TEXT("Hardware"),TEXT("Optical")})
     {
         const auto Item=LocalAsset(Stem+Name);
@@ -122,7 +161,7 @@ void FRegiaPortrait::Request()
     if(bSynchronous)Loading=Stream.RequestSyncLoad(Assets);
     else Loading=Stream.RequestAsyncLoad(Assets);
     UE_LOG(LogTemp,Display,TEXT("REGIA portrait request %s assets=%d synchronous=%d"),
-        bSeller?TEXT("seller"):TEXT("cloth buyer"),Assets.Num(),int(bSynchronous));
+        Label(),Assets.Num(),int(bSynchronous));
 }
 
 bool FRegiaPortrait::Ready()const
@@ -143,6 +182,17 @@ void APassers::PreparePortraits()
         PortraitDelayFrames=FMath::Clamp(PortraitDelayFrames,0,600);
     CounterLook.Prepare(true,Sync);
     LaneLook.Prepare(false,Sync);
+    if(FParse::Param(FCommandLine::Get(),TEXT("TrialPortrait")))
+    {
+        if(TrialCostume&&HasVisitor())
+        {
+            TravellerLook.Prepare(false,Sync,true);
+            TravellerLook.Request();
+        }
+        if(!TravellerLook.bRequested)
+            UE_LOG(LogTemp,Warning,TEXT("REGIA traveller using standard costume, coat=%d face=%d finishes=%d"),
+                int(TrialCostume!=nullptr),int(!TravellerLook.Blueprint.IsNull()),TravellerLook.Finishes.Num());
+    }
 }
 
 void APassers::DressPortrait(FNeighbour& N,const FRegiaPortrait& Set)
@@ -209,6 +259,15 @@ void APassers::DressPortrait(FNeighbour& N,const FRegiaPortrait& Set)
             {
                 if(auto* Skin=Face->CreateDynamicMaterialInstance(I,Finish))
                 {
+                    if(Set.bTraveller)
+                    {
+                        // A small linear lift preserves the original colour
+                        // map, scattering, stubble, normals and fine detail.
+                        const FName Tint(TEXT("Basecolor Global Multiply Post-Bake"));
+                        const auto Pigment=Skin->K2_GetVectorParameterValue(Tint);
+                        if(Pigment.R>0.f&&Pigment.G>0.f&&Pigment.B>0.f)
+                            Skin->SetVectorParameterValue(Tint,Pigment*FLinearColor(1.10f,1.15f,1.14f,1.f));
+                    }
                     N.Collars.Add(Skin);
                     ++Matched;
                 }
@@ -233,6 +292,7 @@ void APassers::DressPortrait(FNeighbour& N,const FRegiaPortrait& Set)
         N.bExpression=true;
     }
     Face->SetCastShadow(true);
+    if(Set.bTraveller)Face->SetLightingChannels(true,true,false);
     Face->SetBoundsScale(1.48f);
     Face->AddTickPrerequisiteActor(this);
     WearFrames(Actor,Face,Set);
@@ -266,7 +326,7 @@ void APassers::DressPortrait(FNeighbour& N,const FRegiaPortrait& Set)
         }
     }
     const FVector Pivot=Face->GetComponentTransform().GetRelativeTransform(Actor->GetActorTransform()).TransformPosition(Bind.GetLocation());
-    const double Size=Set.bSeller?.973:.941;
+    const double Size=Set.bSeller?.973:Set.bTraveller?.961:.941;
     const FVector Fit=Set.bSeller?FVector(0.,-.44,-1.43):FVector(0.,-.43,-1.31);
     N.PortraitOffset=FTransform(FQuat::Identity,Fit-Pivot*Size,FVector(Size));
     // Request the pipelines for the final dynamic skin and the grooms.
@@ -285,7 +345,7 @@ void APassers::DressPortrait(FNeighbour& N,const FRegiaPortrait& Set)
     N.NextPose=-1.f;
     N.PortraitLevel=INDEX_NONE;
     UE_LOG(LogTemp,Display,TEXT("REGIA portrait %s fitted finishes=%d frames=%d moving=%d"),
-        Set.bSeller?TEXT("seller"):TEXT("cloth buyer"),Matched,Set.Frames.Num(),int(N.bExpression));
+        Set.Label(),Matched,Set.Frames.Num(),int(N.bExpression));
 }
 
 void APassers::RemovePortrait(FNeighbour& N)
@@ -303,7 +363,7 @@ void APassers::RemovePortrait(FNeighbour& N)
 void APassers::PortraitRange(FNeighbour& N,bool Visible,float Range,float Distance)
 {
     const float Size=FMath::Min(Range,Distance);
-    auto& Set=N.WorkStation==3?CounterLook:LaneLook;
+    auto& Set=&N==&Traveller?TravellerLook:N.WorkStation==3?CounterLook:LaneLook;
     if(Visible&&(Range<3700.f||Size<1560.f))Set.Request();
     auto* Slot=N.Portrait.Get();
     if((Slot&&(!Slot->GetChildActor()||!N.Face.IsValid()))||(!Slot&&N.bPortraitVisible))
@@ -319,7 +379,8 @@ void APassers::PortraitRange(FNeighbour& N,bool Visible,float Range,float Distan
     if(!Slot&&Size<1100.f)DressPortrait(N,Set);
     Slot=N.Portrait.Get();
     if(!Slot||!Slot->GetChildActor())return;
-    const int32 Target=Size<235.f?0:Size<418.f?1:Size<680.f?2:3;
+    const int32 Target=Set.bTraveller?(Size<410.f?0:Size<655.f?1:Size<900.f?2:3):
+        (Size<235.f?0:Size<418.f?1:Size<680.f?2:3);
     if(Target!=N.PortraitLevel)
     {
         if(auto* Sync=Slot->GetChildActor()->FindComponentByClass<ULODSyncComponent>())
@@ -365,7 +426,13 @@ void APassers::PortraitRange(FNeighbour& N,bool Visible,float Range,float Distan
     Actor->SetActorHiddenInGame(false);
     N.bPortraitVisible=true;
     N.NextPose=-1.f;
-    if(Set.bSeller)++CounterShows;
+    if(Set.bTraveller)
+    {
+        TInlineComponentArray<UGroomComponent*> Grooms(Actor);
+        UE_LOG(LogTemp,Display,TEXT("REGIA portrait traveller visible lod=%d grooms=%d finishes=%d moving=%d"),
+            N.PortraitLevel,Grooms.Num(),N.Collars.Num(),int(N.bExpression));
+    }
+    else if(Set.bSeller)++CounterShows;
     else ++LaneShows;
 }
 
@@ -403,7 +470,14 @@ void APassers::PosePortrait(FNeighbour& N)
     const bool AtCounter=N.WorkStation==3;
     const float T=N.Rest*10.8f;
     float Key=0.f;
-    if(AtCounter)
+    if(&N==&Traveller)
+    {
+        // The quiet end of the fitted clip has a small glance and blink.
+        // Leave the speaking performance with the person at the stall.
+        const float Cycle=FMath::Fmod(Time+.6f*FMath::Sin(Time*.39f),3.97f);
+        Key=4.84f+FMath::Min(Cycle,2.33f);
+    }
+    else if(AtCounter)
     {
         // Smile on first contact, glance down during the transfer, then
         // settle while counting the coin. The smaller smile is the thanks.
