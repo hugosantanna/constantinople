@@ -172,7 +172,7 @@ Each style and language gets its own group. `TestExpedition` saves the chest and
 
 ### Compare the two Daphne paths
 
-Open **Journeys → Two paths beneath Daphne** in the First Hill review. The first visitor balances the winch on seed 1150 and follows the three statues to the Watchers. A second visitor uses seed 1151, chooses the Coffer and returns to the workshop. Compare the promised reward with the deposit upstairs. In the final two screens, check both travel shortcuts in the key guide and read what happens to the chest and winch when quitting. The [source book](sourcebook.py) includes the puzzle, palace walk, room fixtures, pause menu and save logic.
+Open **Journeys → Two paths beneath Daphne** in the First Hill review. The first visitor balances the winch on seed 1150 and follows the three statues to the Watchers. A second visitor uses seed 1151, chooses the Coffer and returns to the workshop. Compare the promised reward with the deposit upstairs. Select the Staff of rime and check that the missing guardian bell keeps the forge locked and all materials safe. In the final two screens, check both travel shortcuts in the key guide and read what happens to the chest and winch when quitting. The [source book](sourcebook.py) includes the puzzle, palace walk, room fixtures, pause menu and save logic.
 
 ```powershell
 python -B atlas.py plan --map first-hill --journey first-hill-daphne

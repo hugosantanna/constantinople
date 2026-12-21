@@ -22,6 +22,7 @@ STOPS = {
     "daphne-coffer": ("DaphneCoffer", "landmark on foot", -18, -1),
     "daphne-landing": ("DaphneCoffer", "safe workshop landing", 0, 32),
     "daphne-deposit": ("DaphneCoffer", "workshop chest saved", 0, 20),
+    "daphne-forge-bell": ("DaphneCoffer", "guardian bell required at forge", 0, 9),
     "daphne-home-controls": ("DaphneCoffer", "home travel controls", 0, 12),
     "daphne-home-quit": ("DaphneCoffer", "home quit confirmation", 0, 12),
 }
@@ -49,7 +50,8 @@ def observations(shot, lines):
               "route selected", "landmark on foot", "palace briefing and patrol", "banked at stairs",
               "safe workshop landing", "workshop chest saved")
     if shot == "DaphneCoffer":
-        events += ("home travel controls", "home quit confirmation", "ready to leave again")
+        events += ("guardian bell required at forge", "home travel controls", "home quit confirmation",
+                   "ready to leave again")
     for event in events:
         pattern = re.compile(r"PASS (\d+) crypt " + re.escape(event))
         matches = [int(m[1]) for line in lines if (m := pattern.fullmatch(line))]

@@ -143,6 +143,22 @@
     "frame": null
   },
   {
+    "id": "daphne-forge-bell",
+    "title": "A guardian’s bell for the Staff of rime",
+    "pt": "Um sino de guardião para o Bastão de geada",
+    "purpose": "Check why the first forging stays locked when the chest holds enough materials.",
+    "open": "From the longsword, press Up or D-pad up twice to select the Staff of rime. Try F or gamepad Y once.",
+    "check": "Stored covers the cost of two iron, three silver and one amber. Bells shows zero. The disabled action reads Need a bell or Falta um sino. Compare Stored with Last deposit. All goods remain intact and the longsword stays equipped.",
+    "sources": [
+      "CryptChest.cpp",
+      "CryptLoot.cpp",
+      "CryptStore.cpp",
+      "DaphneWalk.cpp"
+    ],
+    "shot": null,
+    "frame": null
+  },
+  {
     "id": "daphne-home-controls",
     "title": "Travel shortcuts at home",
     "pt": "Atalhos de viagem em casa",
