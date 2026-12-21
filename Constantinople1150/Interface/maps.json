@@ -18,6 +18,8 @@
     "pause-quit-chapter"
   ],
   "hill_only_shots": [
+    "DaphneWatchers",
+    "DaphneCoffer",
     "TestExpedition",
     "TestExpeditionLoad",
     "TestVaultDoor",
@@ -32,18 +34,6 @@
     "CisternViews"
   ],
   "hill_only_ids": [
-    "daphne-stair",
-    "daphne-workshop",
-    "daphne-winch",
-    "daphne-routes",
-    "daphne-watchers",
-    "daphne-risk",
-    "daphne-coffer",
-    "daphne-landing",
-    "daphne-deposit",
-    "daphne-forge-bell",
-    "daphne-home-controls",
-    "daphne-home-quit",
     "city-first-hill-plan",
     "city-west-track",
     "city-hill-bookmark",

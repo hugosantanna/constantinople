@@ -14,23 +14,23 @@
       },
       {
         "screen": "daphne-winch",
-        "action": "Open the winch. Select levers and toggle weights until the raised total equals the target."
+        "action": "Open the winch. Raise the weights marked 3 and 5 to reach the target of 8."
       },
       {
         "screen": "daphne-routes",
-        "action": "Compare Watchers and the weapon rack. Keep Watchers selected and confirm with Enter or gamepad A."
+        "action": "Choose Watchers. Check the Hollow Sentinel and the forecast of 1 iron and 2 silver before confirming."
       },
       {
         "screen": "daphne-watchers",
-        "action": "Walk to the statues. Check the option to retreat, then press E to face one sentinel."
+        "action": "Follow the west route to the three statues. Check the option to retreat, then press E to face the sentinel."
       },
       {
         "screen": "daphne-risk",
-        "action": "Start a separate run with seed 1151. Balance the winch, select Coffer and read the clue before confirming."
+        "action": "Start seed 1151. Raise 7 and 4 to reach 11. Select Coffer and check the Hook and bow patrol and its reward."
       },
       {
         "screen": "daphne-coffer",
-        "action": "Find the coffer beyond the weapon rack. Face the patrol, clear the room and take the stairs to secure the finds."
+        "action": "Follow the south route to the bronze lock. Defeat the three foes and take the stairs to secure the finds."
       },
       {
         "screen": "daphne-landing",
@@ -38,11 +38,11 @@
       },
       {
         "screen": "daphne-deposit",
-        "action": "Return with J, then open the home chest and compare its receipt with the Coffer reward."
+        "action": "Return with J. Check that the chest received 2 iron, 4 silver and 1 amber from the Coffer fight."
       },
       {
         "screen": "daphne-forge-bell",
-        "action": "Move up twice to the Staff of rime. Check the material cost, the missing guardian bell and the unchanged chest after trying to forge it."
+        "action": "Move up twice to the Staff of rime. The first forging requires a guardian bell. Try F and check that the materials stay in the chest."
       },
       {
         "screen": "daphne-home-controls",

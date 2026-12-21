@@ -12,8 +12,8 @@
       "CryptResident.cpp",
       "DaphneWalk.cpp"
     ],
-    "shot": null,
-    "frame": null
+    "shot": "DaphneWatchers",
+    "frame": 69
   },
   {
     "id": "daphne-workshop",
@@ -27,8 +27,8 @@
       "DaphneTrail.cpp",
       "CryptResident.cpp"
     ],
-    "shot": null,
-    "frame": null
+    "shot": "DaphneWatchers",
+    "frame": 624
   },
   {
     "id": "daphne-winch",
@@ -36,15 +36,15 @@
     "pt": "Equilibre o guincho",
     "purpose": "Read the target and change a weight without losing track of the raised total.",
     "open": "Use E or gamepad A at the rope drum. Move with Left and Right or the D-pad. E, Enter or gamepad A toggles a weight.",
-    "check": "Seed 1150 and three weights are visible. Check the raised total, the target and the shortfall. Raise an extra weight, then lower it. P switches languages without resetting the puzzle.",
+    "check": "Seed 1150 shows weights 3, 6 and 5 with a target of 8. Raise 3 and 6 to check the excess, lower 6, then raise 5. P switches languages without resetting the puzzle.",
     "sources": [
       "DaphnePanel.cpp",
       "DaphneWinch.h",
       "DaphneVisit.cpp",
       "DaphneSound.cpp"
     ],
-    "shot": null,
-    "frame": null
+    "shot": "DaphneWatchers",
+    "frame": 1050
   },
   {
     "id": "daphne-routes",
@@ -52,63 +52,68 @@
     "pt": "Escolha uma rota",
     "purpose": "Compare the two landmarks, patrol sizes and rewards offered by seed 1150.",
     "open": "Balance the winch, then leave the initial selection on Watchers.",
-    "check": "Watchers has one sentinel and the clue Three statues. The weapon rack offers a fight against three foes. Compare loot and focus before confirming. Esc or gamepad B closes the panel.",
+    "check": "Watchers is selected. Check Three statues, the Hollow Sentinel (Sentinela Vazia), 1 foe and the forecast of 1 iron and 2 silver. Compare the three foes at the weapon rack before confirming.",
     "sources": [
       "DaphnePanel.cpp",
       "DaphneWinch.h",
       "DaphneVisit.cpp",
+      "CryptChoice.h",
+      "CryptThreats.cpp",
+      "YardHunt.cpp",
       "CryptLoot.cpp"
     ],
-    "shot": null,
-    "frame": null
+    "shot": "DaphneWatchers",
+    "frame": 1153
   },
   {
     "id": "daphne-watchers",
     "title": "The three Watchers",
     "pt": "Os três vigias",
     "purpose": "Check the landmark against the clue on the sheltered path.",
-    "open": "On seed 1150 follow the Watchers guide to the statues around the iron coffin.",
-    "check": "At the statues the action changes to Face the sentinel. Check the retreat hint before committing. Walking up to the landmark alone starts no combat.",
+    "open": "On seed 1150 follow the west route to the three statues around the iron coffin.",
+    "check": "At the statues the action changes to Face the sentinel. Check the retreat hint. Press E or gamepad A to face the Hollow Sentinel. Taking the stairs after victory stores 1 iron and 2 silver.",
     "sources": [
       "DaphneVisit.cpp",
       "DaphneTrail.cpp",
       "CryptResident.cpp",
       "DaphneWalk.cpp"
     ],
-    "shot": null,
-    "frame": null
+    "shot": "DaphneWatchers",
+    "frame": 1542
   },
   {
     "id": "daphne-risk",
     "title": "The Coffer route",
     "pt": "A rota do cofre",
     "purpose": "Compare the changed clue and reward for the riskier choice on a second seed.",
-    "open": "Begin a fresh review on seed 1151. Balance the winch again and move Right to select Coffer.",
-    "check": "The focus moves to the Coffer with the bronze lock. Read the three foes and the iron, silver and amber promised on victory. Check the other choice is still available.",
+    "open": "Start seed 1151 in a fresh profile. Raise the 7 and 4 weights to reach 11, then move Right to select Coffer.",
+    "check": "The bronze lock marks the Coffer. Check Hook and bow (Gancho e arco), 3 foes and the forecast of 2 iron, 4 silver and 1 amber. The sheltered route remains available.",
     "sources": [
       "DaphnePanel.cpp",
       "DaphneWinch.h",
       "DaphneVisit.cpp",
+      "CryptChoice.h",
+      "CryptThreats.cpp",
       "CryptLoot.cpp"
     ],
-    "shot": null,
-    "frame": null
+    "shot": "DaphneCoffer",
+    "frame": 1153
   },
   {
     "id": "daphne-coffer",
     "title": "The bronze lock",
     "pt": "A fechadura de bronze",
     "purpose": "Trace the second choice to a different encounter entrance.",
-    "open": "Follow the guide past the weapon rack to the coffer with iron bands and a bronze lock.",
-    "check": "At the destination the action changes to Face the patrol. The retreat hint remains available and the first fight has three foes.",
+    "open": "Follow the south route past the weapon rack to the coffer with iron bands and a bronze lock.",
+    "check": "At the bronze lock the action changes to Face the patrol. The retreat hint remains available. Confirm that Hook and bow opens with three foes.",
     "sources": [
       "DaphneVisit.cpp",
       "DaphneTrail.cpp",
       "CryptResident.cpp",
       "DaphneWalk.cpp"
     ],
-    "shot": null,
-    "frame": null
+    "shot": "DaphneCoffer",
+    "frame": 1622
   },
   {
     "id": "daphne-landing",
@@ -123,8 +128,8 @@
       "DelveExpedition.cpp",
       "DaphneWalk.cpp"
     ],
-    "shot": null,
-    "frame": null
+    "shot": "DaphneCoffer",
+    "frame": 1998
   },
   {
     "id": "daphne-deposit",
@@ -132,31 +137,31 @@
     "pt": "O depósito do palácio",
     "purpose": "Compare the Coffer reward with the receipt upstairs.",
     "open": "Use J at the safe workshop landing, then open the chest with I or D-pad up.",
-    "check": "The longsword is still equipped. Check one safe return and a deposit of two iron, two to four silver and one amber against the Coffer preview.",
+    "check": "The longsword is still equipped. Check one safe return and zero bells. Last deposit and Stored both show the Coffer reward of 2 iron, 4 silver and 1 amber.",
     "sources": [
       "CryptChest.cpp",
       "CryptStore.cpp",
       "CryptResident.cpp",
       "DaphneWalk.cpp"
     ],
-    "shot": null,
-    "frame": null
+    "shot": "DaphneCoffer",
+    "frame": 2059
   },
   {
     "id": "daphne-forge-bell",
     "title": "A guardian’s bell for the Staff of rime",
     "pt": "Um sino de guardião para o Bastão de geada",
-    "purpose": "Check why the first forging stays locked when the chest holds enough materials.",
+    "purpose": "A guardian bell in the home chest allows the first forging of either enchanted weapon. The bell stays in the chest.",
     "open": "From the longsword, press Up or D-pad up twice to select the Staff of rime. Try F or gamepad Y once.",
-    "check": "Stored covers the cost of two iron, three silver and one amber. Bells shows zero. The disabled action reads Need a bell or Falta um sino. Compare Stored with Last deposit. All goods remain intact and the longsword stays equipped.",
+    "check": "The staff costs 2 iron, 3 silver and 1 amber. The chest can cover the price but holds no bell. Check the disabled Need a bell or Falta um sino action. Stored still shows 2 iron, 4 silver and 1 amber, and the longsword stays equipped.",
     "sources": [
       "CryptChest.cpp",
       "CryptLoot.cpp",
       "CryptStore.cpp",
       "DaphneWalk.cpp"
     ],
-    "shot": null,
-    "frame": null
+    "shot": "DaphneCoffer",
+    "frame": 2100
   },
   {
     "id": "daphne-home-controls",
@@ -171,8 +176,8 @@
       "DaphneVisit.cpp",
       "DaphneWalk.cpp"
     ],
-    "shot": null,
-    "frame": null
+    "shot": "DaphneCoffer",
+    "frame": 2149
   },
   {
     "id": "daphne-home-quit",
@@ -187,8 +192,8 @@
       "CryptStore.cpp",
       "DaphneWalk.cpp"
     ],
-    "shot": null,
-    "frame": null
+    "shot": "DaphneCoffer",
+    "frame": 2189
   },
   {
     "id": "expedition-loft",

@@ -84,14 +84,14 @@ Keep English and Brazilian Portuguese beside each other in the owning generator 
 
 **[Daphne](../Docs/DaphneExpeditions.md)** follows `first-hill-daphne`. [DaphneVisit](../District/Source/Regia/DaphneVisit.cpp) handles the J shortcut, workshop and return landing. [DaphneTrail](../District/Source/Regia/DaphneTrail.cpp) supplies the bearing. [DaphnePanel](../District/Source/Regia/DaphnePanel.cpp) draws `daphne-winch` and `daphne-routes` from the same [weights and clues](../District/Source/Regia/DaphneWinch.h) that [DaphneWalk](../District/Source/Regia/DaphneWalk.cpp) exercises.
 
-| Atlas shot | Yard take | Landmark |
-| --- | --- | --- |
-| `DaphneWatchers` | `TestExpedition -DaphneSeed 1150` | Three statues in room 3 |
-| `DaphneCoffer` | `TestExpedition -DaphneSeed 1151 -DaphneRisk` | Bronze lock in room 7 |
+| Atlas shot | Yard take | Landmark and patrol | Reward |
+| --- | --- | --- | --- |
+| `DaphneWatchers` | `TestExpedition -DaphneSeed 1150 -Frames 2700` | Three statues in room 3, Hollow Sentinel | 1 iron, 2 silver |
+| `DaphneCoffer` | `TestExpedition -DaphneSeed 1151 -DaphneRisk -Frames 2700` | Bronze lock in room 7, Hook and bow | 2 iron, 4 silver, 1 amber |
 
-Use separate Yard groups. Run `python -B daphne.py DaphneWatchers $result` with the path to that walk’s `result.txt`. Repeat with `DaphneCoffer` and its own result. The [planner](daphne.py) proposes samples near successful native observations. Check the visible prompt before the pilot presses E or Enter. Inspect both languages before filling in each manual card’s `shot` and `frame` in [combat.json](Screens/combat.json). Keep the Daphne IDs limited to First Hill in [maps.json](maps.json).
+Use separate Yard groups. Run `python -B daphne.py DaphneWatchers $result` with the path to that walk’s `result.txt`. Repeat with `DaphneCoffer` and its own result. The [planner](daphne.py) suggests frames inside the native observation windows. Compare them with `python -B atlas.py plan --map first-hill --journey first-hill-daphne` and check both languages before adjusting [combat.json](Screens/combat.json). The home quit prompt occurs after tick 2160 in the south walk. Keep the ordinary Bell Vault takes at 2160.
 
-The atlas sends both seeds through the packaged runner. For an existing rendered group with the requested style and samples, use `python -B atlas.py register $group --map first-hill --variant regia --lang en --shot DaphneWatchers` with the matching group, language and atlas shot. Registration checks the verified build stamp, native seed and route, image hashes and event timing. A retreat, reload or ordinary Bell Vault walk cannot supply a Daphne image.
+For an existing packaged group rendered with the requested style and samples, use `python -B atlas.py register $group --map first-hill --variant regia --lang en --shot DaphneWatchers` with the matching group, language and atlas shot. If Yard used `-YardRoot`, pass the same directory with `--yard-root`. Registration checks the verified build stamp, native seed and route, image hashes and event timing. Editor logs can guide frame selection. Only verified packaged captures supply preview images.
 
 **[Bell Vault](../Docs/BellVault.md)** has its own journey, `first-hill-vault`. [DelveDoor](../District/Source/Regia/DelveDoor.cpp) gates the resident shortcut, distance and vault input. [DistrictMode](../District/Source/Regia/DistrictMode.cpp) creates the isolated practice instance before the normal equipment loader. [DelveStage](../District/Source/Regia/DelveStage.cpp) owns the input device, pointer ray and camera. [DelveHUD](../District/Source/Regia/DelveHUD.cpp) maps each painted button to its action. [DelveMarks](../District/Source/Regia/DelveMarks.cpp) projects combat feedback from the same simulation pulses that drive sound and weapon effects.
 
