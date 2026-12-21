@@ -56,3 +56,19 @@ if ($LASTEXITCODE) { throw 'Actor review failed' }
 ```
 
 Use `Package.ps1` here for the standalone development build. Set `-Engine` to the engine root and `-Destination` to a fresh folder with space for the cook and staged game. The script checks both sets of linked objects, selects this one generated actor for cooking, and records the clean source revision. Keep generated assets and games local. In a clean checkout without the actor, the district keeps its existing player.
+
+## Review the same revision
+
+Open **Review.cmd** next to the packed file and expand **Portrait** in the Blender sidebar with N. Pick a fitted camera and raise Reference to compare the features. Use the ten face controls, the reset button and the idle or walk range. Save a copy of edits. Export the copy again to test a different geometry in Unreal.
+
+The gallery uses the original captures. It can run from disk. Its first tab offers a draggable comparison, zoom and reference download. The last tab shows the player in the real district. Create the gallery with the variables above after the editor check and a rendered `TravellerStreet` walk with `-Shoulder`. Set `$street` to that walk's capture directory and `$log` to its Unreal log.
+
+```powershell
+$render = @('-b','--factory-startup','--disable-autoexec','--python-exit-code','1',$path,'-P',"$tools/tour.py",'--')
+blender @render --folder Compare --size 1376 --samples 120 --raw --photo --views ProfileLeft ThreeQuarterLeft Front ThreeQuarterRight ProfileRight
+blender @render --folder Stills --size 1280 --samples 56 --views Boots Stitches Full Dress Side Back Belt Hand Step Clay Shoulder Reverse Nape Bust SideLight Quay Study Detail Glance
+blender @render --folder Motion --size 960 --samples 24 --turn 180 --ffmpeg ffmpeg --shots Orbit Costume Idle Walk
+python -B -X utf8 "$tools/gallery.py" $street --log $log --scene (Split-Path $path) --actor "Saved/Waterfront/$env:REGIA_VIEW"
+```
+
+FFmpeg and ffprobe must be installed together. A stopped sequence resumes when the scene and render settings still match. Existing stills are kept. Pass only missing camera names on a resumed run. Use a fresh output folder for a changed study.
