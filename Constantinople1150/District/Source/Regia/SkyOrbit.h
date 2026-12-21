@@ -56,6 +56,15 @@ namespace RegiaSky
         // The phase starts at conjunction. A full Moon has Phase=.5.
         int PhaseIndex()const {return int(Phase*8.f+.5f)%8;}
         bool Totality()const {return Eclipse>=1.353f&&Eclipse<=1.647f;}
+
+        // Stars is the bounded twilight visibility used by the city lights.
+        // Only the sky material gets the extra contrast. Let detail return
+        // as the Moon sets or enters shadow, and ease it in after sunset.
+        float StarRadiance()const
+        {
+            const float Moonlight=MoonGain*MoonDim;
+            return Stars*(1.f+Stars*(1.45f-.90f*Moonlight));
+        }
     };
 
     inline void LunarOrbit(FFrame& F,double DaysFromTotality)

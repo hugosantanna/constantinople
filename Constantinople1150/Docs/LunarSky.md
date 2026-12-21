@@ -8,6 +8,14 @@ Press **U** to see the current phase and change speed. The phase also appears in
 
 The Moon rises at a different hour each day. Its lit face follows the direction of the Sun. The same apparent angle sets direct lunar light on roofs, streets and water. At a quarter Moon, the default directional light is about one eighth of the full value when high in the dark sky. The first and last slivers taper away at conjunction. The eclipse has its own shadow and reduces direct moonlight to 4.5% during totality. The ambient sky light dims by up to 18% on dark nights. Lamps keep their normal hours.
 
+## Seeing the stars
+
+From the first evening, the Moon moves roughly 2.2° against the star field in five real minutes at normal speed (seconds 760–1060). By the following evening the shift is about 12.3°. The enlarged lunar disc spans just over 4°, so that first shift looks small. The [harvest sky](HarvestStars.md) repeats its stellar season while the lunar calendar advances.
+
+The stars fade in through twilight. Once dark, the stellar layer receives 1.55 times its original intensity under a bright full Moon, rising smoothly to 2.45 times under a moonless sky. The phase, altitude and eclipse shadow control the transition. These are artistic settings for legibility. Haze, cloud cover and the local glow around the Moon still affect what the player sees. The `stars` column in a sky capture measures twilight visibility. `starRadiance` records the separate gain sent to the sky material.
+
+## Reference light levels
+
 These examples use the default night preset. The values are calculated at the light source. Weather, materials, terrain and exposure affect the picture. Use `-LunarDay=N -SkySeconds=T -HoldSky` to revisit a sample with the live sky.
 
 | Sample | Day N | Second T | Pitch | Game yaw | Direct lux |

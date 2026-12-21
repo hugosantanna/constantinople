@@ -12,7 +12,8 @@ static bool MatchesLunarFrame(const FLivingSky& Sky,float FullStrength)
     const auto& F=Sky.Frame;
     const auto Light=Sky.Material->K2_GetVectorParameterValue(TEXT("EveningLight"));
     const auto Turn=Sky.Material->K2_GetVectorParameterValue(TEXT("CelestialTurn"));
-    return FMath::IsNearlyEqual(Light.A,F.MoonDim,1.e-5f)&&FMath::IsNearlyEqual(Turn.A,F.Eclipse,1.e-5f)&&
+    return FMath::IsNearlyEqual(Light.B,F.StarRadiance(),1.e-5f)&&FMath::IsNearlyEqual(Light.G,F.Dusk,1.e-5f)&&
+        FMath::IsNearlyEqual(Light.A,F.MoonDim,1.e-5f)&&FMath::IsNearlyEqual(Turn.A,F.Eclipse,1.e-5f)&&
         FMath::IsNearlyEqual(Sky.Lunar->Intensity,FullStrength*F.MoonGain*F.MoonDim,1.e-5f);
 }
 
@@ -65,17 +66,23 @@ bool ADistrictMode::CheckSky()
               Sky.Lunar->ForwardShadingPriority>Sky.Solar->ForwardShadingPriority,
               TEXT("full moon over the water")))return false;
     const float BrightFill=Sky.Fill->Intensity;
+    const float FullMoonStars=Sky.Frame.StarRadiance();
+    if(!Check(FullMoonStars>1.f,TEXT("constellations still visible in moonlight")))return false;
     if(!Check(LunarView(9,1140.)&&Sky.Frame.PhaseIndex()==6&&Sky.Lunar->Intensity>.06f*FullStrength&&
               Sky.Lunar->Intensity<.19f*FullStrength,TEXT("quarter moon before dawn")))return false;
     if(!Check(LunarView(17,820.)&&Sky.Frame.PhaseIndex()==0&&Sky.Lunar->Intensity==0.f&&
               Sky.Fill->Intensity>.81f*BrightFill&&Sky.Fill->Intensity<.83f*BrightFill,
               TEXT("new moon below the horizon")))return false;
+    const float DarkSkyStars=Sky.Frame.StarRadiance();
+    if(!Check(DarkSkyStars>FullMoonStars,TEXT("more starlight without moonlight")))return false;
     if(!Check(LunarView(2,724.)&&Sky.Frame.Eclipse>1.178f&&!Sky.Frame.Totality()&&Sky.Frame.MoonDim>.15f,
               TEXT("eclipse ingress")))return false;
     if(!Check(LunarView(2,786.)&&Sky.Frame.Totality()&&FMath::Abs(Sky.Frame.Moon.Altitude-21.888)<.04&&
               FMath::Abs(Sky.Frame.Moon.Yaw+7.145)<.04&&Sky.Lunar->Intensity<.05f*FullStrength&&
               Sky.Fill->Intensity>.81f*BrightFill&&Sky.Fill->Intensity<.84f*BrightFill,
               TEXT("1150 eclipse direction and light")))return false;
+    if(!Check(Sky.Frame.StarRadiance()>FullMoonStars&&Sky.Frame.StarRadiance()<DarkSkyStars,
+              TEXT("starlight during totality")))return false;
     if(!Check(LunarView(2,852.)&&Sky.Frame.Eclipse<1.822f&&!Sky.Frame.Totality()&&Sky.Frame.MoonDim>.15f,
               TEXT("eclipse egress")))return false;
     if(!Check(LunarView(2,990.)&&Sky.Frame.Eclipse==0.f&&Sky.Frame.MoonDim>.98f,
@@ -127,7 +134,7 @@ bool ADistrictMode::CheckSky()
     SkyDesk();
     if(!Check(Sky.bActive&&Sky.Dome->IsVisible()&&Sky.Frame.Seconds==692.,TEXT("leave desk")))return false;
     HourNotice=0.f;
-    Sky.Log=TEXT("view,seconds,sunAltitude,sunYaw,sunLux,moonAltitude,moonYaw,moonLux,dusk,twilight,stars,night,late,lunarDay,illuminated,moonDim,eclipse,moonGain,skyFill\n");
+    Sky.Log=TEXT("view,seconds,sunAltitude,sunYaw,sunLux,moonAltitude,moonYaw,moonLux,dusk,twilight,stars,night,late,lunarDay,illuminated,moonDim,eclipse,moonGain,skyFill,starRadiance\n");
     return true;
 }
 
@@ -158,12 +165,11 @@ bool ADistrictMode::CaptureSky(const FWaypoint& Point)
     };
     if((F.SunGain>0.f&&!Aligned(F.Sun,Sky.Solar.Get()))||(F.MoonGain>0.f&&!Aligned(F.Moon,Sky.Lunar.Get())))return false;
     const auto Flags=Sky.Material->K2_GetVectorParameterValue(TEXT("EveningLight"));
-    if(!FMath::IsNearlyEqual(Flags.B,F.Stars)||!FMath::IsNearlyEqual(Flags.G,F.Dusk))return false;
     if(!MatchesLunarFrame(Sky,Study.Read(FLightStudy::Energy,true)))return false;
-    Sky.Log+=FString::Printf(TEXT("%s,%.3f,%.5f,%.5f,%.6f,%.5f,%.5f,%.6f,%.6f,%.6f,%.6f,%d,%d,%d,%.6f,%.6f,%.6f,%.6f,%.6f\n"),
+    Sky.Log+=FString::Printf(TEXT("%s,%.3f,%.5f,%.5f,%.6f,%.5f,%.5f,%.6f,%.6f,%.6f,%.6f,%d,%d,%d,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f\n"),
         *Point.Label,F.Seconds,F.Sun.Altitude,F.Sun.Yaw,Sky.Solar->Intensity,
         F.Moon.Altitude,F.Moon.Yaw,Sky.Lunar->Intensity,F.Dusk,F.Twilight,F.Stars,int32(bNight),int32(bLateNight),
-        Sky.Week.LunarDay,F.Illuminated,F.MoonDim,F.Eclipse,F.MoonGain,Sky.Fill->Intensity);
+        Sky.Week.LunarDay,F.Illuminated,F.MoonDim,F.Eclipse,F.MoonGain,Sky.Fill->Intensity,Flags.B);
     ++Sky.Shots;
     return true;
 }

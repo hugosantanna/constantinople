@@ -281,7 +281,7 @@ void ADistrictMode::IlluminateSky()
     Surface->SetVectorParameterValue(TEXT("SolarDisc"),SolarDirection);
     // A waning moon can still be visible when its directional light is off.
     Surface->SetVectorParameterValue(TEXT("LunarDisc"),Direction(LunarRay));
-    Surface->SetVectorParameterValue(TEXT("EveningLight"),FLinearColor(F.Twilight,F.Dusk,F.Stars,F.MoonDim));
+    Surface->SetVectorParameterValue(TEXT("EveningLight"),FLinearColor(F.Twilight,F.Dusk,F.StarRadiance(),F.MoonDim));
     Surface->SetVectorParameterValue(TEXT("CelestialTurn"),FLinearColor(
         float(std::sin(F.HourAngle)),float(std::cos(F.HourAngle)),float(F.Seconds/RegiaSky::Period),F.Eclipse));
     Study.bPending=true;
