@@ -37,9 +37,15 @@ bool FDelve::Advance(FYardFighter& F,float Dt)
 float FDelve::AttackTime(bool Heavy,bool Fast) const
 {
     const auto& H=G.Fighters[0];
-    const float Base=H.Weapon()=="crossbow"?(Heavy?.50f:.305f):
+    const FName Tool=H.Weapon();
+    const float Base=Tool=="crossbow"?(Heavy?.50f:.305f):
         FMath::Clamp((Heavy?.808f:.535f)/H.Stats.Speed,.29f,.96f);
-    return Base*(100.f/Tune.Speed)*(Fast?.79f:1.f);
+    // Spend more time on the load and the finish than a quick parry answer.
+    // Keep the contact fractions, the ranged release clock and the shared
+    // speed control in step with the pose and the elemental follow-up cues.
+    const bool Weight=Tool=="longsword"||Tool=="axe"||Tool=="mace";
+    const float Span=Ranged(Tool)?1.f:Fast?1.065f:Heavy?1.17f:Weight?1.15f:1.12f;
+    return Base*Span*(100.f/Tune.Speed)*(Fast?.79f:1.f);
 }
 
 namespace
@@ -48,9 +54,34 @@ namespace
     constexpr float FollowThrough=.083f;
 }
 
+float FDelve::GuardWindow() const
+{
+    const FName Shield=G.Fighters[0].Shield();
+    return Shield=="buckler"?.215f:Shield.IsNone()?.122f:.174f;
+}
+
+bool FDelve::Recovering(const FYardAction& A,float Later)
+{
+    return A.Fired&&A.Elapsed+Later>=A.Contact+.042f&&A.Kind!="stagger";
+}
+
 bool FDelve::CanShatter(const FDelveFoe& E) const
 {
-    if(E.Info.Frozen<=0||E.Body.HP<=0||V.Phase!=EDelvePhase::Fight)return false;
+    return E.Info.Frozen>0&&CanLink(E,E.Info.Frozen);
+}
+
+bool FDelve::CanFlare(const FDelveFoe& E) const
+{
+    if(E.Info.Frozen>0||G.Fighters[0].Weapon()!="emberblade")return false;
+    // One last ember can burn out before the blade arrives. Price
+    // the cue against the last actual tick, not the invisible tail.
+    const int32 Ticks=E.Heat();
+    return Ticks>0&&CanLink(E,E.Burn+(Ticks-1)*FDelveFoe::TickSpan);
+}
+
+bool FDelve::CanLink(const FDelveFoe& E,float Left) const
+{
+    if(E.Body.HP<=0||V.Phase!=EDelvePhase::Fight)return false;
     const auto& H=G.Fighters[0];
     const auto& A=H.Action;
     if(H.HP<=0||Keys.Block||Ranged(H.Weapon())||H.Stamina<H.Stats.Cost*1.2f)return false;
@@ -60,9 +91,14 @@ bool FDelve::CanShatter(const FDelveFoe& E) const
     const float Wait=A.Kind=="idle"?0.f:FMath::Max(0.f,A.Contact+FollowThrough-A.Elapsed);
     const float Wind=AttackTime(true,H.CounterTime>Wait+2*FixedStep)*HeavyContact;
     const float Reach=H.Stats.Reach+(H.Weapon()=="spear"?102.f:19.f);
-    return E.Info.Frozen>Wait+Wind+2*FixedStep&&
+    return Left>Wait+Wind+2*FixedStep&&
         FVector::Dist2D(H.Feet,E.Body.Feet)<=Reach+E.Info.Radius&&
         DelveGround::Clear(V.Centre,H.Feet,E.Body.Feet,3);
+}
+
+float FDelve::EvadeCost() const
+{
+    return G.Fighters[0].Has("slip")?12.f:17.f;
 }
 
 bool FDelve::Request(FName Kind)
@@ -74,19 +110,24 @@ bool FDelve::Request(FName Kind)
     if(Kind=="dodge")
     {
         if(V.Evade>0)return false;
-        const float Cost=H.Has("slip")?12.f:17.f;
+        const float Cost=EvadeCost();
         if(H.Stamina<Cost)
         {
             Hint(TEXT("Recover stamina"),TEXT("Recupere o vigor"),.63f);
             return false;
         }
-        const FVector Heading=Keys.Move.IsNearlyZero()?V.Aim:Keys.Move.GetSafeNormal2D();
-        H.Stamina-=Cost;H.LastEffort=G.Clock;H.Invulnerable=.255f;
+        const FVector Heading=Queue=="dodge"&&!DodgeDirection.IsNearlyZero()?DodgeDirection:
+            Keys.Move.IsNearlyZero()?V.Aim:Keys.Move.GetSafeNormal2D();
+        const bool Rising=H.Action.Kind=="stagger";
+        const float Recoil=Rising?H.Action.Progress:-1.f;
+        H.Stamina-=Cost;H.LastEffort=G.Clock;H.Invulnerable=FDelveStride::Protection;
         H.Impulse=FVector::ZeroVector;H.GuardDelay=.15f;
         Action(H,"dodge",FDelveStride::EvadeTime,0,Heading);
-        V.Footwork.Begin(FDelveStride::Evade);
+        V.Footwork.Begin(FDelveStride::Evade,Recoil);
         V.Evade=V.EvadeMax;
-        Pulse("dodge",NAME_None,0,0,H.Feet,0,Heading,225);
+        Pulse("dodge",Rising?FName("recover"):NAME_None,0,0,H.Feet,0,Heading,FDelveStride::EvadeDistance);
+        V.Roll.Serial=Serial;
+        V.Roll.Count=0;
     }
     else if(Kind=="red")
     {
@@ -133,7 +174,7 @@ bool FDelve::Request(FName Kind)
         }
         if(Heavy){H.Stamina-=Cost;H.LastEffort=G.Clock;}
         Counter=H.CounterTime>0;
-        Finisher=!Heavy&&H.Chain==2&&H.Combo>0;
+        Finisher=!Heavy&&FDelveSequence::Steps(H)==2;
         H.CounterTime=0;
         // The crossbow pays most of its cycle after release. Other ranged
         // weapons draw while strafing. A light attack never costs stamina.
@@ -141,6 +182,7 @@ bool FDelve::Request(FName Kind)
         const float Duration=AttackTime(Heavy,Counter);
         const float ContactTime=Cross?(Heavy?.237f:.092f):Duration*(Heavy?HeavyContact:Shot?.48f:.384f);
         Action(H,Kind,Duration,ContactTime,V.Aim);
+        Drawing=Shot&&Heavy&&Keys.HeavyHeld;ReleaseDraw=false;
         PoseTarget=Shot?INDEX_NONE:V.Focus;
         V.Footwork.Begin(Shot?INDEX_NONE:Heavy?int32(FDelveStride::Heavy):Finisher?int32(FDelveStride::Finish):H.Chain);
         H.Action.Power=Tune.Power*.01f*(Heavy?1.73f:1.f)*(Counter?H.Has("riposte")?1.86f:1.53f:Finisher?1.51f:1.f);
@@ -169,13 +211,29 @@ void FDelve::Player(float Dt)
     if(G.Clock-H.LastHurt>5.5f&&V.Phase==EDelvePhase::Fight)
         H.HP=FMath::Min(S.HP,H.HP+Dt*S.HPRegen*.57f);
 
-    if(Advance(H,Dt))Contact();
     const bool Shot=Ranged(H.Weapon());
+    // A quick tap still uses the normal contact clock. A held draw can
+    // track and strafe, but cannot bank a free stamina refill. Lowering
+    // the bow to defend has priority over releasing on the same frame.
+    if(A.Kind!="heavy"||!Shot||A.Fired)Drawing=false;
+    if(Drawing&&ReleaseDraw&&!Keys.Block)
+    {
+        // An unaffordable dodge cannot hold the string beyond release.
+        Drawing=Queue=="dodge"&&Buffer>Dt&&V.Evade<=0&&H.Stamina>=EvadeCost();
+    }
+    const bool Drawn=Drawing&&A.Elapsed+Dt>=A.Contact;
+    if(Drawing)H.LastEffort=G.Clock;
+    if(Drawn)
+    {
+        A.Elapsed=A.Contact-.5f*Dt;
+        A.Progress=A.Elapsed/A.Duration;
+    }
+    else if(Advance(H,Dt))Contact();
     auto* Target=Find(Chase);
     // Only a deliberate heavy can link out of a light or a cast. Use the
     // same line of sight, contact clock and range as the highlighted prompt.
-    const auto* Frozen=Queue=="heavy"?Find(V.Focus):nullptr;
-    const bool Link=Frozen&&CanShatter(*Frozen);
+    const auto* Marked=Queue=="heavy"?Find(V.Focus):nullptr;
+    const bool Link=Marked&&(CanShatter(*Marked)||CanFlare(*Marked));
     bool Chasing=false;
     if(Follow&&Target&&!Link)
     {
@@ -196,12 +254,17 @@ void FDelve::Player(float Dt)
     }
     // Defend on contact, or roll through most recovery frames. The part of
     // a swing before the hit still commits the player to the direction.
-    const bool Recovery=A.Fired&&A.Elapsed>=A.Contact+.042f&&A.Kind!="stagger";
-    const bool Dodge=Queue=="dodge"&&(Recovery||A.Kind=="idle"||A.Kind=="reload"||
+    const bool Recovery=Recovering(A);
+    // The first part of a recoil always plays. One directional dodge
+    // can then carry the resident out of the next swing. Keep the same
+    // stamina price, cooldown and invulnerability as a standing roll.
+    const bool Rise=A.Kind=="stagger"&&A.Elapsed+1.e-6f>=RecoveryStart;
+    const bool Dodge=Queue=="dodge"&&(Rise||Recovery||Drawing||A.Kind=="idle"||A.Kind=="reload"||
         (A.Kind=="hit"&&A.Progress>.42f));
     const bool Rolling=Dodge&&Request("dodge");
-    if(Rolling){Queue=NAME_None;Follow=false;Chase=INDEX_NONE;}
-    if(Keys.Block&&Recovery&&!Rolling)A=FYardAction{};
+    if(Rolling){Queue=NAME_None;DodgeDirection=FVector::ZeroVector;Follow=false;Chase=INDEX_NONE;}
+    if(Keys.Block&&(Recovery||Drawing||A.Kind=="reload")&&!Rolling)A=FYardAction{};
+    if(Drawing&&A.Kind!="heavy"){Drawing=false;H.Draw=0;}
     if(Link&&A.Fired&&A.Elapsed>=A.Contact+FollowThrough)A=FYardAction{};
     if(A.Kind=="idle")
     {
@@ -209,14 +272,20 @@ void FDelve::Player(float Dt)
         {
             Action(H,"reload",63.5f/Tune.Speed,0,H.Facing());
         }
-        else if(Keys.Block&&H.GuardDelay<=0)
+        else if(Keys.Block)
         {
-            if(!H.Guarding)
+            // Guard still owns this input during its lockout. A held
+            // attack may resume only after the player lowers the guard.
+            if(H.GuardDelay>0){H.Guarding=false;H.GuardTime=0;}
+            else
             {
-                H.GuardTime=0;
-                H.GuardWindow=H.Shield()=="buckler"?.215f:H.Shield().IsNone()?.122f:.174f;
+                if(!H.Guarding)
+                {
+                    H.GuardTime=0;
+                    H.GuardWindow=GuardWindow();
+                }
+                H.Guarding=true;H.GuardTime+=Dt;
             }
-            H.Guarding=true;H.GuardTime+=Dt;
         }
         else
         {
@@ -241,12 +310,13 @@ void FDelve::Player(float Dt)
     {
         // A narrow early correction makes moving bodies hittable without
         // letting an attack teleport to a target behind the player.
-        if(A.Elapsed<A.Contact*.84f&&FVector::DotProduct(V.Aim,A.Heading)>.84)
+        if(Drawing||(A.Elapsed<A.Contact*.84f&&FVector::DotProduct(V.Aim,A.Heading)>.84))
         {
-            H.Yaw=FMath::FixedTurn(H.Yaw,float(V.Aim.Rotation().Yaw),Dt*284.f);
+            H.Yaw=FMath::FixedTurn(H.Yaw,float(V.Aim.Rotation().Yaw),Dt*(Drawing?510.f:284.f));
             A.Heading=H.Facing();
+            if(!Shot&&A.Kind!="cast")PoseTarget=V.Focus;
         }
-        if(Shot&&A.Kind!="cast")H.Draw=FMath::Clamp(A.Elapsed/A.Contact,0.f,1.f);
+        if(Shot&&A.Kind!="cast")H.Draw=Drawn?1.f:FMath::Clamp(A.Elapsed/A.Contact,0.f,1.f);
     }
 
     FVector Direction=Keys.Move;
@@ -260,15 +330,16 @@ void FDelve::Player(float Dt)
     const float Speed=H.Guarding?.57f:A.Kind=="reload"?.78f:A.Kind=="drink"?.51f:
         A.Kind=="stagger"?.07f:A.Kind=="hit"?.44f:A.Kind=="cast"?.64f:
         A.Kind=="idle"?1.f:Shot?.74f:Recovery?.91f:.48f;
-    FVector Velocity=Direction*S.Move*1.46f*Speed;
+    // Ease combat foot speed without slowing aim, cameras or city travel.
+    const float Pace=V.Phase==EDelvePhase::Fight?1.37f:1.46f;
+    FVector Velocity=Direction*S.Move*Pace*Speed;
     if(V.Moving)Velocity=Velocity.GetClampedToMaxSize(FVector::Dist2D(H.Feet,V.Destination)/Dt);
     WalkAdvance=StepAdvance=StepLeft=0;
     if(A.Kind=="dodge")
     {
-        const float Push=FDelveStride::EvadeSpeed(A.Progress);
-        Velocity=A.Heading*Push;
-        StepAdvance=Push*Dt;
-        StepLeft=FDelveStride::EvadeLeft(FMath::Min(1.f,A.Progress+Dt/A.Duration));
+        StepLeft=FDelveStride::EvadeLeft(A.Progress+Dt/A.Duration);
+        StepAdvance=FDelveStride::EvadeLeft(A.Progress)-StepLeft;
+        Velocity=A.Heading*(StepAdvance/Dt);
     }
     else if(!Shot&&!Keys.Plant&&(A.Kind=="light"||A.Kind=="heavy")&&!A.Fired)
     {
@@ -279,5 +350,7 @@ void FDelve::Player(float Dt)
         StepLeft=.5f*Lunge*(1.f+FMath::Cos(PI*A.Elapsed/A.Contact));
         Velocity+=A.Heading*Push;
     }
+    const FVector StepFrom=H.Feet;
     Move(H,Velocity,HeroSize,Dt);
+    if(A.Kind=="dodge"&&A.Duration>0.f)V.Roll.Track(StepFrom,H.Feet,A.Progress,Dt/A.Duration);
 }

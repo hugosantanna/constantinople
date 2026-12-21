@@ -10,6 +10,27 @@ import contact
 
 
 class Review(unittest.TestCase):
+    def test_opening_view_can_be_reproduced_in_play(self):
+        cue = "vaultStartCamera yaw=22.0 zoom=0.975"
+        self.assertFalse(contact.close_view({}, "VaultPack", []))
+        for shot in ("Vault", "VaultSolo", "VaultPack"):
+            self.assertTrue(contact.close_view({"vault_close_view": True}, shot, [cue, "vaultAngle=right"]))
+
+    def test_reject_wrong_or_unverified_opening_view(self):
+        cue = "vaultStartCamera yaw=22.0 zoom=0.975"
+        for flag, lines in ((True, []), (True, [cue, cue]), (True, [cue[:-1]+"6"]),
+                            (True, [cue.replace("22.0", "-22.0")]), (False, [cue]), ("false", [])):
+            with self.assertRaises(ValueError):
+                contact.close_view({"vault_close_view": flag}, "VaultSolo", lines)
+        with self.assertRaises(ValueError):
+            contact.close_view({"vault_close_view": True}, "TestVault", [cue])
+
+    def test_recovery_is_the_residents_escape_from_stagger(self):
+        step = dict(kind="dodge", actor=0, type="recover")
+        self.assertTrue(contact.matches([step], "recovery"))
+        for other in (dict(step, type="none"), dict(step, actor=2), dict(step, kind="evade")):
+            self.assertFalse(contact.matches([other], "recovery"))
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -41,6 +62,29 @@ class Review(unittest.TestCase):
         self.name.write_text(json.dumps(self.run), encoding="utf-8-sig")
         return contact.inspect(self.name, **kwargs)
 
+    def test_lethal_blow_and_last_three(self):
+        def hit(n, kind, loss):
+            return dict(actor=2, target=0, serial=n, kind=kind, amount=loss)
+
+        names = {2: "keeper"}
+        phases = [dict(clock=1.02, hp=20), dict(clock=2.02, hp=14), dict(clock=3., hp=0, phase=4)]
+        events = {0: [hit(1, "hit", 20)], 1: [hit(2, "guard", 6)],
+                  2: [hit(3, "hit", 14), hit(4, "kill", 14)]}
+        rows = ["wound 1 Keeper cut 20 0", "wound 2 keeper slam 6 5", "wound 3 keeper Echo 14 2"]
+        self.assertTrue(contact.matches(events[2], "defeat"))
+        self.assertFalse(contact.matches(events[1], "defeat"))
+        report = contact.wounds(rows, phases, events, names, True)
+        self.assertEqual([w["loss"] for w in report], [20, 6, 14])
+        self.assertEqual(report[-1]["opening"], "echo")
+        for altered in (rows[:-1], rows+[rows[-1]], rows[::-1],
+                        rows[:2]+["wound 3 archer echo 14 2"], rows[:2]+["wound 3 keeper echo 20 2"],
+                        rows[:2]+["wound 3 keeper echo 14 5"], rows[:2]+["wound 1 keeper echo 14 2"]):
+            with self.assertRaises(ValueError):
+                contact.wounds(altered, phases, events, names, True)
+        events[2].pop()
+        with self.assertRaises(ValueError):
+            contact.wounds(rows, phases, events, names, True)
+
     def test_contacts_and_native_audio(self):
         record, images, audio = self.read()
         self.assertEqual(record["joints"], dict(swing=[], statuses=[], stride=[]))
@@ -57,6 +101,74 @@ class Review(unittest.TestCase):
             self.read(frame=0, occurrence=2)
         with self.assertRaisesRegex(ValueError, "Only 1"):
             self.read(occurrence=2)
+
+    def test_warning_and_contact_in_native_window(self):
+        points = "0 0 0 0 0 110 0 0 160 8 0 100 60 0 100 30 0 100 30 2 70 30 2 115 0 0 100 30 0 100"
+        self.rows += ["participant 0 2 Sentinel", "parryCue 0 2 .125 .122 0 0",
+                      "parryCue 1 2 .09 .122 1 0", "guardPose 2 4 2 0 kite " + points]
+        self.result.write_text("\n".join(self.rows), encoding="utf-8")
+        self.run["evidence"]["result_sha256"] = sha256(self.result.read_bytes()).hexdigest()
+        record, images, audio = self.read(focus="guard")
+        feedback = record["feedback"]
+        self.assertEqual([s["status"] for s in feedback["parry"]], ["warning", "open"])
+        row = feedback["catches"][0]["samples"][0]
+        self.assertEqual((row["guard_gap"], row["incoming_gap"], row["drift"]), (0, 2, 0))
+        self.assertGreater(row["origin_gap"], 30)
+        page = "".join(contact.page(record, images, audio))
+        self.assertIn("Guard contact", page)
+        self.assertIn("Sentinel 2", page)
+
+    def test_contact_after_an_interrupted_stroke(self):
+        rows = ["incoming 0 2 keeper heavy .80 .83 1.325 34 54 235 116 " + "0 "*6 + "10 0 100 " + "0 "*9,
+                "incoming 0 1 hound heavy .63 .66 1 34 39 152 17 " + "0 "*18,
+                "guardPose 1 6 2 0 kite " + "0 "*21 + "13 4 100 " + "0 "*6]
+        events = {1: [dict(serial=6, actor=2, target=0, kind="parry")]}
+        data = contact.defence.read(rows, [dict(weapon="sword")]*2, events, {2:"keeper"}, 0, 2)
+        self.assertEqual(data["catches"][0]["samples"][0]["tip_step"], 5)
+
+    def test_pose_drift_and_archer(self):
+        points = "0 0 0 0 0 110 0 0 160 8 0 100 60 0 100 30 0 100 30 2 70 30 2 115 0 0 100 30 0 "
+        events = {0: [dict(serial=2, actor=2, target=0, kind="parry")]}
+        lines = ["guardPose 0 2 2 0 None " + points + "99", "guardPose 1 2 2 .033 None " + points + "102"]
+        info = contact.defence.read(lines, [dict(weapon="longsword")]*2, events, {2:"archer"}, 0, 2)
+        rows = info["catches"][0]["samples"]
+        self.assertEqual((rows[0]["guard_gap"], rows[1]["drift"], rows[1]["incoming_gap"]), (1, 3, None))
+        self.assertIsNone(rows[1]["tip_step"])
+
+    def test_ranged_prediction_and_raised_window(self):
+        rows = ["sight 0 5 4 2 .67", "parryCue 1 2 .075 .094 1 1"]
+        info = contact.defence.read(rows, [None]*2, {}, {}, 0, 2)
+        self.assertEqual(info["parry"][0]["status"], "raised")
+        self.assertEqual(info["aim"][0]["contacts"], 4)
+        self.assertIn("Held sight", "".join(contact.defence.panel(info, str, str)))
+        for bad in ["sight 0 1 0 2 .59", "sight 0 1 1 0 nan", "parryCue 1 2 .2 .122 1 0",
+                    "parryCue 0 2 .075 .105 1 2", "guardPose 1 22 1 .03 None " + "0 "*30]:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                contact.defence.read([bad], [None]*2, {}, {}, 0, 2)
+
+    def test_received_orders_and_delay(self):
+        lines = ["vaultDelay=4", "order 5 None 1 0 0", "order 6 Heavy 0 0 0"]
+        states = [{"action": "idle"}] * 7
+        window = {"first": 5, "end": 7}
+        entries = contact.orders(lines, states, 4, window)
+        self.assertEqual(entries[0]["decided"], 1)
+        self.assertTrue(entries[0]["guard"])
+        self.assertEqual(entries[1]["press"], "heavy")
+        self.assertEqual(entries[1]["action"], "idle")
+        self.assertFalse(entries[1]["guard"])
+        self.assertEqual(contact.orders([], states, 0, window), [])
+        for trace, offset in [(lines, 0), (lines, 8), (lines + lines[-1:], 4), (lines[:1], 4),
+                              (lines + ["order 7 dodge 0 0 0"], 4), ([], 4), (lines[1:], False)]:
+            with self.subTest(lines=trace), self.assertRaises(ValueError):
+                contact.orders(trace, states, offset, window)
+
+    def test_controller_table(self):
+        self.rows.insert(1, "order 1 light 0 1 0")
+        self.result.write_text("\n".join(self.rows), encoding="utf-8")
+        self.run["evidence"]["result_sha256"] = sha256(self.result.read_bytes()).hexdigest()
+        page = "".join(contact.page(*self.read()))
+        self.assertIn("Simulated input", page)
+        self.assertIn("repeat</td><td>light", page)
 
     def test_measured_stroke_and_frozen_joints(self):
         # First target is 20 cm beyond the tip. The blade is parallel to

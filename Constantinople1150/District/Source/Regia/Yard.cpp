@@ -508,6 +508,7 @@ bool FYard::Camera(FMinimalViewInfo& Out)const
         auto& P=Out.PostProcessSettings;
         P.bOverride_MotionBlurAmount=true;P.MotionBlurAmount=0;
         P.bOverride_VignetteIntensity=true;P.VignetteIntensity=.47f;
+        Vault->Outline(Out);
     }
     return true;
 }

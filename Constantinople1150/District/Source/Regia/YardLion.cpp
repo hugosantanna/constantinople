@@ -841,7 +841,7 @@ struct FAct
 {
     double Down,Live,Room,Gap,Walk,Rage,Beat,Guard,Blow,Evade,Hop;
     double Light,Heavy,Load,Sweep,Rear,Slam,Land,Draw,Roar,Flare,JawOpen;
-    double Knees,Fall,Settle;
+    double Knees,Fall,Settle,Drive,Jar,Recoil;
     T Body,Neck,Mask;
 
     explicit FAct(const FCritterPose& P)
@@ -851,8 +851,8 @@ struct FAct
         Live=1.-Down;
         Gap=FMath::Clamp(P.Gap>0.?P.Gap:210.,139.,212.);
         Room=(Gap-139.)/73.;
-        Light=P.Action=="light"||P.Action=="bash"?Live:0.;
-        Heavy=P.Action=="heavy"?Live:0.;
+        Light=P.SwingKind()=="light"||P.Action=="bash"?Live*P.StrokeWeight():0.;
+        Heavy=P.SwingKind()=="heavy"?Live*P.StrokeWeight():0.;
         const double Cast=P.Action=="cast"?Live:0.;
         const double Latch=Ease(.073,.441,P.Awaken);
         const double Click=Rise(P.Awaken,.372,.451,.452,.613);
@@ -861,10 +861,15 @@ struct FAct
         Beat=Sn(P.Time*2.26-.4)*Live+.23*Sn(P.Time*5.3)*Rage;
         Walk=Ease(0.,.34,P.Move)*Live*(1.-Ease(0.,.2,Down));
         Guard=P.Guard*Live;
-        Blow=(P.Action=="stagger"?FMath::Max(P.Hit,Rise(P.Progress,0.,.16,.29,.97)):P.Hit)*Live;
+        Blow=(P.Action=="stagger"?FMath::Max(P.Hit,(1.-P.Carry)*Rise(P.Progress,0.,.16,.29,.97)):P.Hit)*Live;
         Evade=P.Action=="dodge"?Rise(P.Progress,.0,.21,.63,1.)*Live:0.;
         Hop=P.Action=="dodge"?Rise(P.Progress,.14,.43,.45,.81)*Live:0.;
         Load=(Light*Rise(U,0.,.43,.48,.91)+Heavy*Rise(U,0.,.29,.31,.58))*(1.-Ease(0.,.1,R));
+        // Lock the hind hocks to lever up the brass chest. The carriage
+        // checks at contact, then the heavy collar swings past its stop.
+        Drive=Heavy*Rise(U,.24,.463,.49,.719);
+        Jar=Heavy*Rise(R,.022,.187,.211,.47)+Light*Rise(R,0.,.12,.15,.41);
+        Recoil=Heavy*Rise(R,.31,.536,.59,.954)+Light*Rise(R,.22,.45,.49,.807);
         Sweep=Light*Ease(.47,.986,U)*(1.-Ease(.12,.71,R));
         Rear=Heavy*Rise(U,.29,.66,.75,.99);
         Slam=Heavy*Ease(.73,1.,U)*(1.-Ease(.25,.79,R));
@@ -877,7 +882,8 @@ struct FAct
         const double Exhale=Cast*Ease(.81,1.,U)*(1.-Ease(.24,.71,R));
         const double Snarl=Light*Ease(.17,.81,U)*(1.-Ease(.1,.59,R));
         Walk*=1.-FMath::Max(FMath::Max(FMath::Max(Load,Sweep),FMath::Max(Rear,Slam)),FMath::Max(Draw,Roar));
-        JawOpen=FMath::Clamp(5.6+1.8*Beat+4.1*Rage-2.*Guard+14.7*Snarl+
+        Walk*=1.-.93*Evade;
+        JawOpen=FMath::Clamp(5.6+1.8*Beat+4.1*Rage-2.*Guard+14.7*Snarl-5.4*Jar+3.2*Recoil+
             20.1*Rear+8.1*Slam+30.2*Roar+4.2*Exhale+10.1*Blow+16.*Cry*Live,2.,42.);
         JawOpen=FMath::Lerp(JawOpen,8.4,Ease(0.,.62,Down))+17.*Rise(Down,.04,.2,.36,.74);
 
@@ -889,15 +895,20 @@ struct FAct
         const double Rock=Rise(Down,.36,.412,.426,.51);
         const double Rebound=Heavy*Rise(R,.296,.368,.392,.519);
         const double Strut=Sn(P.Stride-.36)*Walk;
-        const double Bob=Cs(2.*P.Stride-.21)*Walk;
-        const double Pitch=-1.1*Walk+.87*Bob+.33*Beat-4.*Guard+4.1*Blow+
+        const double Bob=-Cs(2.*P.Stride-1.53)*Walk;
+        const double Pitch=-1.1*Walk+1.34*Bob+.33*Beat-4.*Guard+4.1*Blow+
+            3.2*Drive-2.7*Jar+2.4*Recoil+
             7.*Hop-6.8*Load+6.4*Sweep+34.*Rear+12.*Slam-24.*Land+5.*Draw-4.6*Exhale+1.9*Rebound;
-        const double Yaw=2.*Strut-6.4*Guard+4.8*Blow+10.41*Light*Load-9.6*Sweep;
-        const double Roll=1.74*Strut+6.3*Guard-9.38*Evade+8.*Blow+7.82*Light*Load+8.3*Sweep;
-        const V Post(-3.7*Guard-9.1*Blow-6.*Evade-12.4*Load+(-8.+38.7*Room)*Sweep-
+        const double Yaw=2.8*Strut-6.4*Guard+4.8*Blow+12.3*Light*Load-11.7*Sweep-
+            5.4*Jar*Light+3.6*Recoil*Light;
+        const double Roll=2.41*Strut+6.3*Guard-9.38*Evade+8.*Blow+7.82*Light*Load+
+            8.3*Sweep-3.6*Drive+4.7*Jar*Heavy-3.2*Recoil;
+        const V Post(-3.7*Guard-9.1*Blow-6.*Evade-14.7*Load+(-8.+38.7*Room)*Sweep-
+            4.2*Drive+3.6*Jar-5.2*Recoil-
             22.1*Rear+(-18.+55.4*Room)*Slam+(32.-23.*Room)*Land-9.*Draw+11.4*Exhale,
             2.43*Strut-6.61*Guard-4.21*Blow+12.4*Evade-11.*Light*Load-16.4*Sweep,
-            .67*Beat+3.16*Bob-5.41*Walk-9.4*Guard-6.7*Blow-9.1*Evade+
+            .67*Beat+3.83*Bob-5.41*Walk-9.4*Guard-6.7*Blow-9.1*Evade+
+            4.5*Drive-3.1*Jar+3.8*Recoil+
             24.8*Hop-10.3*Load+4.3*Sweep+30.7*Rear+17.7*Slam-37.1*Land-4.11*Draw-
             7.4*Exhale-2.73*Rage+3.63*Rebound);
         const V Shift(5.7*Knees-8.6*Fall,-7.8*Knees-37.4*Fall,
@@ -907,6 +918,7 @@ struct FAct
                Post+Shift);
         const double Look=Sn(P.Time*.86)*Live*(1.-P.Move)*(1.-Roar);
         const double Nod=.82*Beat-1.1*Bob-4.4*Guard+8.7*Blow-7.1*Load+7.7*Sweep+
+            3.9*Drive-5.3*Jar+3.6*Recoil+
             13.4*Rear+10.1*Slam-21.*Land+17.6*Draw-1.72*Exhale+4.1*Cry*Live;
         const double Turn=1.21*Look-Yaw*.28+12.4*Blow-3.61*Evade+11.4*Sweep;
         const double Lean=Roll*.71+Look-6.2*Blow+5.4*Load;
@@ -917,6 +929,7 @@ struct FAct
                      Lean+8.31*Knees+72.6*Fall-7.1*Settle),
             FMath::Lerp(NeckBase,V(42.,-69.1,65.2+3.7*Settle),Fall));
         const double Aim=-2.+.73*Beat-.41*Bob-1.8*Guard+8.9*Blow-3.6*Load-
+            4.1*Drive+3.8*Jar-4.9*Recoil-
             3.6*Sweep-19.1*Rear+4.4*Slam-13.*Land+22.4*Draw+9.6*Roar-2.61*Exhale+7.6*Cry*Live;
         const V HeadAt=Neck.TransformPosition({22.+2.4*Exhale-3.4*Sweep,-3.8*Sweep,4.+.28*Beat});
         Mask=T(Angle(Aim-15.*Knees+13.1*Fall,Turn-7.*Knees+3.6*Fall,
@@ -966,16 +979,19 @@ static void Leg(FYardCreature& C,const FCritterPose& P,const FAct& A,double S,bo
     const double Spring=A.Heavy*Rise(R,Start,Start+(End-Start)*.44,End-(End-Start)*.42,End);
     const double StepOut=(Fore?22.4:24.3)*S*Across;
     const double Length=(Fore?7.31-4.1*S:-7.31+4.1*S)*(1.-Across);
-    const double Pounce=A.Hop*(Fore?17.7+4.*S:13.1-3.6*S);
+    const double Lead=(Fore?1.:-1.)*S;
+    const double Bound=P.Action=="dodge"?Rise(P.Progress,.09+.041*Lead,.411+.048*Lead,
+        .466+.048*Lead,.89+.047*Lead)*A.Live:0.;
+    const double Pounce=Bound*(Fore?17.7+4.*S:13.1-3.6*S);
     const double Tilt=Travel.Z*.039*FMath::Clamp(Travel.X,-23.,17.);
-    double Pitch=Tilt-11.*A.Hop;
-    double Yaw=(Fore?5.9:6.6)*S+4.4*A.Guard*S-15.6*A.Evade;
+    double Pitch=Tilt-11.*Bound;
+    double Yaw=(Fore?5.9:6.6)*S+4.4*A.Guard*S-15.6*Bound;
     double Roll=0.;
     V Pad=V(Fore?49.6+4.1*S:-71.3-4.1*S,S*(Fore?31.7:28.1),Sole)+
-        Travel+V(Length*A.Walk,StepOut*A.Walk+8.73*A.Evade,Pounce);
+        Travel+V(Length*A.Walk,StepOut*A.Walk+8.73*Bound,Pounce);
     V Root=A.Body.TransformPosition(Fore?
-        V(45.7+Travel.X*.32,23.3*S+Travel.Y*.17,9.61):
-        V(-64.4+Travel.X*.23,20.3*S+Travel.Y*.15,4.31));
+        V(45.7+Travel.X*.32,23.3*S+Travel.Y*.27,9.61-3.6*A.Jar+2.8*A.Recoil):
+        V(-64.4+Travel.X*.23-3.1*A.Drive,20.3*S+Travel.Y*.21,4.31+3.3*A.Drive-3.1*A.Load));
     if(!Fore&&!Right)Root.Z+=9.8*A.Fall;
     double Lift=0.;
     const int32 Finger=Right?1:2;
@@ -1010,7 +1026,9 @@ static void Leg(FYardCreature& C,const FCritterPose& P,const FAct& A,double S,bo
             V(72.6,-308.1,-79.)*Cut;
         const V SlamAt=V(A.Gap-15.-4.2*(Right?1.:0.),Right?34.6:0.,Right?117.1:130.4)+
             V(111.,0.,-314.2)*Thrust;
-        Pad+=V((29.+44.3*A.Room)*Advance,6.6*S*Advance,20.6*Spring);
+        // The swing can still adapt to range in the air. During
+        // recovery the pads bear weight on fixed, staggered marks.
+        Pad+=V(48.6*Advance,6.6*S*Advance,20.6*Spring);
         const V Claw=Grip.RotateVector(Talon(Finger));
         Pad=Pad*(1.-Lift)+V(75.,85.3,123.4)*(Wind-Hook)+
             V(96.+3.1*S,52.3*S,175.4+5.8*S)*Power+
@@ -1022,8 +1040,8 @@ static void Leg(FYardCreature& C,const FCritterPose& P,const FAct& A,double S,bo
     }
     else
     {
-        const double Kick=A.Heavy*Rise(U,.709,.827,.889,1.);
-        Pad+=V(Advance*(15.6*A.Room-3.2),0.,13.2*Spring+16.4*Kick);
+        const double Kick=A.Heavy*Rise(U+R,.693+.033*S,.818+.034*S,.851+.034*S,1.042+.036*S);
+        Pad+=V(5.7*Advance-8.2*Kick,2.6*S*Kick,13.2*Spring+16.4*Kick);
         Pitch+=-16.1*Spring-10.1*Kick;
     }
 
@@ -1038,15 +1056,15 @@ static void Leg(FYardCreature& C,const FCritterPose& P,const FAct& A,double S,bo
     Pad.Z=FMath::Max(Pad.Z,Sole+FMath::Max(0.,-Sn(Pitch*Rad))*22.1+
         FMath::Abs(Sn(Roll*Rad))*14.61);
     const T Shoe(Angle(Pitch,Yaw,Roll),Pad);
-    const V Hock=Fore?V(-6.61-.14*Travel.X,-1.1*S,19.6-2.4*A.Load):
-        V(-17.4-.17*Travel.X-5.1*A.Rear,-1.41*S,26.7-6.1*A.Load);
+    const V Hock=Fore?V(-6.61-.14*Travel.X,-1.1*S,19.6-2.4*A.Load-2.6*A.Jar):
+        V(-17.4-.17*Travel.X-5.1*A.Rear+4.1*A.Drive,-1.41*S,26.7-6.1*A.Load+4.3*A.Drive);
     const V Flex=FMath::Lerp(Hock,Shoe.GetRotation().RotateVector({-20.3,0.,5.1}),Lift);
     const V Ankle=Pad+FMath::Lerp(Flex,Fore?V(-16.3,-12.6,4.6):V(-9.2,-26.1,5.4),Rest);
     const double Top=Fore?43.:48.,Bottom=Fore?47.:48.;
     const V Bent=Elbow(Root,Ankle,Top,Bottom,Fore,S,FMath::Max(Lift,A.Slam));
-    const V Floor=Fore?V(26.1+10.*S,-23.+6.*S,32.+10.*S):
+    const V Floor=Fore?V(28.1+12.*S,-20.+9.*S,32.+10.*S):
         V(-34.5-12.5*S,-27.5+9.5*S,31.5+7.5*S);
-    const V Kneel=Fore?FMath::Lerp(Bent,V(32.+3.6*S,27.6*S,19.+1.3*S),A.Knees):Bent;
+    const V Kneel=Fore?FMath::Lerp(Bent,V(35.+4.1*S,23.7*S,25.7+1.3*S),A.Knees):Bent;
     const V Joint=FMath::Lerp(Kneel,Floor,A.Fall);
 
     const T Proximal=Between(Root,Joint,Top,true),Distal=Between(Joint,Ankle,Bottom,!Fore);
@@ -1067,7 +1085,7 @@ static void Leg(FYardCreature& C,const FCritterPose& P,const FAct& A,double S,bo
     const V Claw=Shoe.TransformPosition(Talon(Finger));
     C.Socket(Right?"right":"left",Pad);
     C.Socket(Right?"pawR":"pawL",Claw);
-    if(Right!=(P.Action=="heavy"))
+    if(Right!=(P.SwingKind()=="heavy"))
     {
         C.Socket("tip",Claw);
         C.Socket("weapon",Ankle);
@@ -1085,11 +1103,13 @@ static void Tail(FYardCreature& C,const FCritterPose& P,const FAct& A)
         const double Wave=Sn(1.96*P.Time-3.6*U)*A.Live;
         const double Lash=Sn(4.1*P.Time-6.7*U)*A.Rage;
         const double Swing=Sn(P.Stride-2.51*U)*A.Walk;
-        const double Sweep=31.7*A.Sweep-14.6*A.Load+21.4*A.Evade;
+        const double Sweep=31.7*A.Sweep-14.6*A.Load+21.4*A.Evade-
+            14.8*A.Jar*(1.-U)-9.1*A.Recoil*U;
         const double Yaw=184.+106.*Ease(.0,.93,U)+15.3*Wave+4.*Lash+
             9.*Swing+Sweep*U+7.5*A.Guard-34.3*A.Roar;
         const double Pitch=-32.-28.7*Sn(UE_DOUBLE_PI*1.41*U)+
-            67.4*Ease(.34,.92,U)+9.6*Wave+4.8*Lash+6.6*Swing+23.1*A.Roar+20.*A.Rear;
+            67.4*Ease(.34,.92,U)+9.6*Wave+4.8*Lash+6.6*Swing+23.1*A.Roar+20.*A.Rear+
+            15.3*A.Jar*(1.-U)+11.7*A.Recoil*U;
         // Bring the tip down last. The final section is longer because
         // it carries a pointed brush of carved leaves around the core.
         const double Drop=Ease(.21+.41*U,.723+.207*U,A.Down);
@@ -1112,7 +1132,7 @@ static void Face(FYardCreature& C,const FCritterPose& P,const FAct& A)
     C.Part("Cranium",Mask,Head);
     C.Part("Ruff",Neck,Collar);
     C.Part("Inner",Neck,[](FBench& B){Mane(B,0);});
-    const T Fringe=T(Angle(2.21*A.Beat,0.,3.6*A.Flare),V::ZeroVector)*Neck;
+    const T Fringe=T(Angle(2.21*A.Beat+4.5*A.Jar-3.4*A.Recoil,0.,3.6*A.Flare),V::ZeroVector)*Neck;
     C.Part("Middle",Fringe,[](FBench& B){Mane(B,1);});
 
     const double Blink=P.Time/4.17-FMath::FloorToDouble(P.Time/4.17);
@@ -1121,10 +1141,11 @@ static void Face(FYardCreature& C,const FCritterPose& P,const FAct& A)
     for(double S:{-1.,1.})
     {
         const double Ripple=Sn(P.Time*3.17+S*1.26)*A.Live;
-        const double Spread=A.Flare+.046*Ripple+.11*A.Rear-.067*A.Load;
+        const double Spread=A.Flare+.046*Ripple+.11*A.Rear-.067*A.Load+.27*A.Jar-.12*A.Recoil;
         const V Mount(.51*A.Beat,7.4*S*Spread,5.6*Spread);
         const V Scale(1.,1.+.138*Spread-.084*A.Fall,1.+.052*Spread-.082*A.Fall);
-        const T Fan=T(Angle(.86*Ripple,-S*8.1*Spread,S*1.47*Spread),Mount,Scale)*Neck;
+        const T Fan=T(Angle(.86*Ripple+6.7*A.Jar-4.1*A.Recoil,-S*8.1*Spread,S*1.47*Spread),
+            Mount,Scale)*Neck;
         C.Part(S>0.?"WingR":"WingL",Fan,[S](FBench& B){Mane(B,2,S);});
         C.Socket(S>0.?"maneR":"maneL",Fan.TransformPosition({9.1,46.4*S,10.6}));
         const T Glaze=T(Angle(-3.,S*13.,S*16.),EyeAt(S))*Mask;

@@ -21,7 +21,9 @@ static const FKnob Options[]={
     {&FDelveTuning::Shake,0,150,10,TEXT("Camera shake"),TEXT("Tremor da câmera")},
     {&FDelveTuning::Digits,0,2,1,TEXT("Damage numbers"),TEXT("Números de dano")},
     {&FDelveTuning::Compact,0,1,1,TEXT("Combat HUD"),TEXT("Interface de combate")},
-    {&FDelveTuning::TrackBoss,0,1,1,TEXT("Duel camera"),TEXT("Câmera do duelo")}
+    {&FDelveTuning::TrackAction,0,3,1,TEXT("Combat camera"),TEXT("Câmera de combate")},
+    {&FDelveTuning::Outline,0,100,10,TEXT("Player outline in crowds"),TEXT("Contorno na multidão")},
+    {&FDelveTuning::Trails,0,2,1,TEXT("Weapon trails"),TEXT("Rastros das armas")}
 };
 static_assert(UE_ARRAY_COUNT(Options)==FDelveTuning::Count);
 
@@ -33,13 +35,13 @@ struct FLayout
         Size=FMath::Min(Width/810.f,Height/760.f);
         W=Width/Size;H=Height/Size;L=(W-754)*.5f;T=(H-704)*.5f;
     }
-    float Y(int32 I) const{return T+142+I*45.f;}
+    float Y(int32 I) const{return T+139+I*40.f;}
     FDelveTuning::FCell At(float X,float V)const
     {
         X=X/Size-L;V/=Size;
         if(X<22||X>732)return {};
         for(int32 I=0;I<FDelveTuning::Count;++I)
-            if(FMath::Abs(V-Y(I))<22.f)return {I,X<344?0:X<402?-1:X>=674?1:0};
+            if(FMath::Abs(V-Y(I))<20.f)return {I,X<344?0:X<402?-1:X>=674?1:0};
         if(V<T+618||V>T+673)return {};
         if(X<=346)return {FDelveTuning::Reset,0};
         if(X>=365)return {FDelveTuning::Done,0};
@@ -83,8 +85,10 @@ void FDelveTuning::Draw(AHUD& Hud,UCanvas& Canvas,const FDelveView& V)const
     P.Plate(X,Y,754,704,Brass,Fade(Ink,.97f),16,2);
     P.Label(T(TEXT("Combat tuning"),TEXT("Ajustes de combate")),X+33,Y+44,38,Ivory,489);
     P.End(T(TEXT("PAUSED"),TEXT("PAUSA")),X+719,Y+43,18,Gold,144);
-    P.Label(T(TEXT("Change the next attack. These settings last until you leave the vault."),
-        TEXT("Ajuste o próximo ataque. As mudanças duram até você sair da cripta.")),X+34,Y+85,20,Mist,684);
+    P.Label(V.Pad?T(TEXT("D-pad to select and adjust"),TEXT("Use o direcional para selecionar e ajustar")):
+        T(TEXT("Arrow keys or mouse wheel to adjust"),TEXT("Use as setas ou a roda do mouse para ajustar")),
+        X+34,Y+85,20,Mist,407);
+    P.End(T(TEXT("Settings last for this visit"),TEXT("Ajustes só nesta visita")),X+719,Y+85,20,Gold,255);
     P.FlowerRule(X+25,Y+112,704);
     for(int32 I=0;I<Count;++I)
     {
@@ -92,7 +96,7 @@ void FDelveTuning::Draw(AHUD& Hud,UCanvas& Canvas,const FDelveView& V)const
         const int32 Value=this->*Knob.Field;
         const float At=L.Y(I);
         const bool Active=Focus==I;
-        if(Active)P.Cut(X+20,At-22,714,44,Fade(Brass,.31f),Fade(Brass,.23f),7);
+        if(Active)P.Cut(X+20,At-20,714,40,Fade(Brass,.31f),Fade(Brass,.23f),7);
         if(Active)P.Diamond(X+36,At,4,Light);
         P.Label(T(Knob.EN,Knob.PT),X+54,At,22,Active?Ivory:Mist,282);
         for(int32 D:{-1,1})
@@ -101,14 +105,25 @@ void FDelveTuning::Draw(AHUD& Hud,UCanvas& Canvas,const FDelveView& V)const
             const bool Hot=!V.Pad&&Hover.Row==I&&Hover.Side==D;
             const bool Disabled=D<0?Value<=Knob.Min:Value>=Knob.Max;
             const auto Tint=Disabled?Edge:Hot?Ink:Gold;
-            P.Plate(Mid-23,At-20,46,40,Disabled?Edge:Brass,Hot&&!Disabled?Light:Slate,5);
+            P.Plate(Mid-23,At-18,46,36,Disabled?Edge:Brass,Hot&&!Disabled?Light:Slate,5);
             P.Line(Mid-8,At,Mid+8,At,Tint,2);
             if(D>0)P.Line(Mid,At-8,Mid,At+8,Tint,2);
         }
         if(Knob.Field==&FDelveTuning::Compact)
             P.Mid(Value?T(TEXT("Compact"),TEXT("Compacta")):T(TEXT("Detailed"),TEXT("Detalhada")),X+538,At,20,Ivory,252);
-        else if(Knob.Field==&FDelveTuning::TrackBoss)
-            P.Mid(Value?T(TEXT("Both fighters"),TEXT("Ambos")):T(TEXT("Player"),TEXT("Jogador")),X+538,At,20,Ivory,252);
+        else if(Knob.Field==&FDelveTuning::TrackAction)
+        {
+            const auto* Label=Value==3?T(TEXT("Right diagonal"),TEXT("Diagonal direita")):
+                Value==2?T(TEXT("Left diagonal"),TEXT("Diagonal esquerda")):
+                Value==1?T(TEXT("Adaptive"),TEXT("Adaptável")):T(TEXT("Player"),TEXT("Jogador"));
+            P.Mid(Label,X+538,At,20,Ivory,252);
+        }
+        else if(Knob.Field==&FDelveTuning::Trails)
+        {
+            const auto* Label=Value==2?T(TEXT("Full"),TEXT("Intensos")):Value==1?
+                T(TEXT("Soft"),TEXT("Suaves")):T(TEXT("Off"),TEXT("Desligados"));
+            P.Mid(Label,X+538,At,22,Active?Light:Ivory,252);
+        }
         else if(Knob.Field==&FDelveTuning::Digits)
         {
             const auto* Label=Value==2?T(TEXT("All"),TEXT("Todos")):Value==1?
@@ -124,13 +139,11 @@ void FDelveTuning::Draw(AHUD& Hud,UCanvas& Canvas,const FDelveView& V)const
             P.End(FString::Printf(TEXT("%d%%"),Value),X+661,At,21,Ivory,70);
         }
     }
-    P.Rule(X+27,Y+573,700);
-    P.Mid(V.Pad?T(TEXT("D-pad to select and adjust"),TEXT("Use o direcional para selecionar e ajustar")):
-        T(TEXT("Arrow keys or mouse wheel to adjust"),TEXT("Use as setas ou a roda do mouse para ajustar")),
-        X+377,Y+596,19,Mist,692);
-    P.Plate(X+23,Y+619,322,53,Brass,Hover.Row==Reset?Brass:Slate,8);
+    P.Rule(X+27,Y+609,700);
+    const bool HotDone=!V.Pad&&Hover.Row==Done;
+    P.Plate(X+23,Y+619,322,53,Brass,!V.Pad&&Hover.Row==Reset?Brass:Slate,8);
     P.Mid((V.Pad?FString(TEXT("X    ")):FString(TEXT("R    ")))+T(TEXT("Defaults"),TEXT("Restaurar")),X+184,Y+645,22,Ivory,290);
-    P.Cut(X+365,Y+619,366,53,Hover.Row==Done?Ivory:Light,Hover.Row==Done?Gold:Honey,8);
+    P.Cut(X+365,Y+619,366,53,HotDone?Ivory:Light,HotDone?Gold:Honey,8);
     P.Mid((V.Pad?FString(TEXT("B    ")):FString(TEXT("F2    ")))+T(TEXT("Resume"),TEXT("Continuar")),X+548,Y+645,22,Ink,330);
     P.Flush();
 }

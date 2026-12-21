@@ -611,7 +611,7 @@ struct FBeat
 {
     double T,Live,Down,Walk,Step,Breath,Rest,Guard,Stun,Evade,Flare;
     double Heavy,Strike,Cast,Shove,Draw,Throw,Drop,Leap,Settle,Sweep,Rear;
-    double Duck,Stretch,Roll;
+    double Duck,Stretch,Roll,Stride,Drive,Bank,Check;
     FTransform Spine;
 
     explicit FBeat(const FCritterPose& P)
@@ -622,34 +622,44 @@ struct FBeat
         Step=P.Stride;
         Breath=Sn(T*2.56+.78*Sn(.83*T))*Live;
         Rest=Sn(1.12*T+.33*Sn(1.93*T))*Live;
-        Heavy=P.Action=="heavy"?Live:0.;
-        Strike=P.Action=="light"?Live:Heavy;
+        Heavy=P.SwingKind()=="heavy"?Live*P.StrokeWeight():0.;
+        Strike=P.SwingKind()=="light"?Live*P.StrokeWeight():Heavy;
         Cast=P.Action=="cast"?Live:0.;
         Shove=P.Action=="bash"?Live:0.;
         Guard=P.Guard*Live;
-        Stun=FMath::Max(P.Hit,P.Action=="stagger"?1.-Ease(P.Progress,.12,1.):0.)*Live;
+        Stun=FMath::Max(P.Hit,P.Action=="stagger"?(1.-Ease(P.Progress,.12,1.))*(1.-P.Carry):0.)*Live;
         Evade=P.Action=="dodge"?Window(P.Progress,0.,.33,.52,1.)*Live:0.;
         const double Gesture=Strike+Cast+Shove;
         Draw=Gesture*Window(P.Before,0.,.46,.49,.88);
         Throw=Gesture*Ease(P.Before,.5,.98)*(1.-Ease(P.After,.04,.55));
         Drop=Gesture*Window(P.After,.0,.23,.28,.81);
-        Leap=Heavy*Ease(P.Before,.43,.78)*(1.-Ease(P.Before+P.After,.79,1.075))+Evade;
-        Settle=Heavy*Window(P.After,.0,.14,.21,.51)+Down*Window(Down,.62,.82,.84,1.);
+        // A short planted rake pivots over the left forefoot. For a
+        // pounce drive through the hips, flare the wings over the apex
+        // and catch on the free forefoot before the talon comes home.
+        Drive=Heavy*Window(P.Before,.37,.628,.64,.89);
+        Leap=Heavy*Window(P.Before+P.After,.465,.753,.765,1.126)+Evade;
+        Settle=Heavy*Window(P.After,.045,.22,.242,.56)+Down*Window(Down,.62,.82,.84,1.);
+        Check=Strike*Window(P.After,.25,.503,.52,.94);
+        Bank=Strike*(.84*Draw-.61*Throw-.43*Drop+.25*Check);
         Sweep=Strike*Ease(P.Before,.038,.591)*(1.-Ease(P.After,.19,.87));
         Rear=Cast*Ease(P.Before,.07,.66)*(1.-Ease(P.After,.0,.67));
         Flare=FMath::Clamp(.48*Draw+.36*Throw+.58*Leap+.62*Rear+.16*Guard+.24*Stun,0.,1.);
-        Walk=P.Move*(1.-.88*Sweep)*(1.-.58*Rear)*(1.-.8*Evade)*Live;
+        const double Ground=(1.-Sweep)*(1.-.78*Rear)*(1.-Evade)*Live;
+        Walk=P.Move*Ground;
+        Stride=Ease(P.Move,0.,.34)*Ground;
         // Compression before takeoff, then a second, shorter compression
         // as both shoulders absorb the landing.
         Duck=.67*Guard+.56*Draw+.45*Drop+.71*Settle+.42*Evade;
         const double Room=P.Gap>1.?FMath::Clamp((P.Gap-126.)/54.,-.38,1.):1.;
         Stretch=Throw*Room;
-        Roll=2.8*Sn(Step)*Walk+4.8*Sweep-5.5*Draw-7.1*Stun-12.6*Down;
-        const double Nod=-4.74*Duck+7.4*Sweep+8.6*Leap+6.7*Rear-2.16*Walk*Cs(2.*Step)-3.2*Down;
-        Spine=FTransform(Tilt(Nod,1.12*Rest+5.1*Sweep-8.1*Draw,Roll),
-            FVector(19.6*Stretch-12.1*Draw-8.1*Stun-7.*Guard-5.*Evade-1.7*Down,
-                    3.2*Walk*Sn(Step)-6.1*Sweep+11.4*Down,
-                    104.+1.2*Breath+2.9*Walk*Sn(2.*Step)-14.7*Duck+19.2*Leap+4.1*Rear-59.*Down));
+        Roll=3.5*Sn(Step)*Walk+4.8*Sweep-5.5*Draw-7.1*Stun-12.6*Down-5.8*Bank;
+        const double Nod=-(4.74+.86*Strike)*Duck+6.3*Sweep+7.2*Leap+6.7*Rear-2.16*Walk*Cs(2.*Step)-
+                         3.2*Down+4.6*Drive-4.7*Settle*Heavy+2.1*Check;
+        Spine=FTransform(Tilt(Nod,1.12*Rest+5.1*Sweep-8.1*Draw-5.2*Bank,Roll),
+            FVector(19.6*Stretch-15.3*Draw-8.1*Stun-7.*Guard-5.*Evade-1.7*Down+3.8*Drive-3.2*Check,
+                    3.2*Walk*Sn(Step)-6.1*Sweep+11.4*Down-5.6*Bank,
+                    104.+1.2*Breath-3.4*Walk*Cs(2.*Step-1.61)-(14.7+1.4*Strike)*Duck+20.4*Leap+
+                    4.1*Rear-59.*Down+3.6*Check));
     }
 };
 
@@ -672,12 +682,19 @@ static FVector Pace(const FCritterPose& P,const FBeat& M,bool Front,double S)
     // ground speed. The opposite fore and hind feet share most of a beat.
     const double Phase=M.Step/Tau+(S>0.?0.:.5)+(Front?0.:.437);
     const double U=Phase-FMath::FloorToDouble(Phase);
-    const double Fly=FMath::Max(0.,(U-.524)/.476);
-    const double Push=U<=.524?.262-U:-.262*Cs(UE_DOUBLE_PI*Fly);
+    // Cut support time when stepping across. The return arc starts
+    // and ends at stance velocity in both axes, including a backstep.
+    const double Side=P.Strafe*P.Strafe;
+    const double Support=.438-.175*Side;
+    const double Fly=FMath::Max(0.,(U-Support)/(1.-Support));
+    const double Push=164.*(.5*Support-U+Ease(Fly));
     const double Up=.5-.5*Cs(Tau*Fly);
-    const double Walk=M.Walk*(Front&&S>0.?1.-M.Sweep:1.);
-    return FVector(164.*Push*P.Forward,114.*Push*P.Strafe+3.*S*Up,
-                   (Front?17.2:13.1)*Up)*Walk;
+    // The long rear-facing talon needs a clear lane as the hind toes
+    // swing forward underneath the flank. Keep the offset constant
+    // throughout support to preserve ground speed.
+    const double Set=(Front?9.6-5.4*S:-9.6+5.31*S)*(1.-Side);
+    return FVector(Set+Push*P.Forward,Push*P.Strafe+S*(4.*Up+(Front?21.6:22.3)*Side),
+                   (Front?20.4:15.3)*Up*(.62+.38*P.Move))*M.Stride;
 }
 
 static void Legs(FYardCreature& C,const FCritterPose& P,const FBeat& M,double S)
@@ -686,24 +703,33 @@ static void Legs(FYardCreature& C,const FCritterPose& P,const FBeat& M,double S)
     const double D=M.Down;
     // Front. The striking hand follows a high outside arc on the way up
     // and checks at the other fighter's near shoulder on the way down.
-    const FVector A=M.Spine.TransformPosition({34.,S*23.5,2.});
-    FVector Paw=FVector(49.+S*5.4+20.*D+10.*M.Guard,27.4*S+9.42*S*D,
-                        12.78+16.*M.Leap)+Pace(P,M,true,S);
-    double Pitch=0.,Yaw=5.35*S,Roll=0.;
+    const FVector Advance=Pace(P,M,true,S);
+    const FVector A=M.Spine.TransformPosition({34.+.37*Advance.X+4.1*M.Throw,
+        S*23.5+.22*Advance.Y,2.-3.7*M.Settle+3.*S*M.Bank});
+    const double Kneel=Window(D,.02,.23,.26,.58);
+    const double Slide=Ease(D,.033,.561);
+    FVector Paw=FVector(49.+S*5.4+20.*Slide,27.4*S+9.42*S*Slide,
+                        12.78+16.*M.Leap+7.5*Kneel)+Advance;
+    double Pitch=Advance.Z*.031*FMath::Clamp(Advance.X,-19.,17.),Yaw=5.35*S,Roll=0.;
     if(Right)
     {
         const double Power=M.Heavy;
         const double Lift=Window(P.Before,.11,.65,.68,.966)*M.Strike;
         const double Reach=M.Throw*M.Strike;
         const double Follow=M.Drop*M.Strike;
-        Pitch=(18.+13.*Lift-34.*Follow)*M.Sweep;
+        Pitch+=(18.+13.*Lift-34.*Follow)*M.Sweep;
         Yaw+=(-17.62*Reach+26.6*Lift-18.8*Follow)*M.Sweep;
         Roll=-26.*Lift+11.2*Reach+13.*Follow;
         // Keep the metacarpus forward of the shoulder through the rise.
         // Pulling it inward forces the elbow to flip at the top of a rake.
         const FVector Wind(67.+14.3*Lift,31.+29.4*Lift,76.+53.2*Lift+21.*Power);
         const double GoalX=FMath::Clamp(P.Gap>1.?P.Gap-18.:174.,84.,174.);
-        const FVector Aim(GoalX,8.9,116.+8.*Power);
+        // Rake across the mark while the shoulder checks against the
+        // opposite wing. Pass is zero at the authored claw contact.
+        const double Phase=(P.Before-1.)*.57+P.After*.43;
+        const double Pass=Phase*(1.-Ease(FMath::Abs(Phase),0.,.093));
+        const FVector Aim=FVector(GoalX,8.9,116.+8.*Power)+
+            FVector(55.,-175.+58.*Power,-82.-102.*Power)*Pass;
         const FVector Palm=Aim-Tilt(Pitch,Yaw,Roll).RotateVector({29.44,0,-12.56});
         const FVector Strike=FMath::Lerp(Wind,Palm,Reach);
         const FVector Low(75.+23.*M.Stretch,-6.7,54.-20.*Power);
@@ -711,10 +737,14 @@ static void Legs(FYardCreature& C,const FCritterPose& P,const FBeat& M,double S)
     }
     else
     {
-        Paw+=FVector(23.*M.Stretch+11.2*M.Rear,-11.7*M.Guard,13.8*M.Heavy*M.Draw+18.9*M.Leap+11.6*M.Rear);
+        const double Lead=M.Heavy*Ease(P.Before,.43,.88)*(1.-Ease(P.After,.32,.84));
+        const double Reset=M.Heavy*Window(P.After,.32,.55,.56,.84);
+        Paw+=FVector(21.*Lead+11.2*M.Rear,-5.4*Lead,
+            18.9*M.Leap+11.6*M.Rear+13.1*Reset+6.*M.Drive);
+        Pitch-=15.*M.Leap+9.7*Reset;
     }
-    const double Kneel=Ease(D,.36,.8);
-    const FVector Elbow=FMath::Lerp(Joint(A,Paw,54.,53.,1.,S),FVector(8.,39.*S,16.2),Kneel);
+    const double Fold=Ease(D,.36,.8);
+    const FVector Elbow=FMath::Lerp(Joint(A,Paw,54.,53.,1.,S),FVector(17.6+4.7*S,39.*S,16.2),Fold);
     const FTransform Foot(Tilt(Pitch,Yaw,Roll),Paw);
     C.Part(Right?"RightScapula":"LeftScapula",Link(A,Elbow,54.),[S](FBench& B){Shoulder(B,S);});
     C.Part(Right?"RightUlna":"LeftUlna",Link(Elbow,Paw,53.),Arm);
@@ -729,18 +759,21 @@ static void Legs(FYardCreature& C,const FCritterPose& P,const FBeat& M,double S)
         C.Socket("clawR",Foot.TransformPosition({26.44, 6.1*2.27,-12.56}));
     }
     // Rear. The hock sits above and behind the weight-bearing pads.
-    const FVector Hip=M.Spine.TransformPosition({-57.,S*19.3,1.});
     const FVector Step=Pace(P,M,false,S);
-    const FVector Pads=FVector(-62.-5.31*S-12.*M.Stretch+14.*D,(22.8+19.*D+3.8*M.Guard)*S,
-                               10.49+11.6*M.Leap)+Step;
+    const FVector Hip=M.Spine.TransformPosition({-57.+.18*Step.X-3.4*M.Drive,
+        S*19.3+.14*Step.Y,1.-3.2*M.Draw+2.5*M.Settle});
+    const double Kick=M.Heavy*Window(P.Before+P.After,.51+.023*S,.852,.87,1.247-.041*S);
+    const FVector Pads=FVector(-62.-5.31*S-13.6*Kick+14.*Slide,(22.8+19.*Slide+2.9*Kick)*S,
+                               10.49+21.4*Kick+11.6*M.Evade+8.6*Kneel)+Step;
     const FVector Heel=Pads+FVector(-18.-Step.X*.21-6.*M.Draw-12.8*D,-1.42*S,
-                                   32.-6.9*M.Duck-15.1*D-4.3*M.Leap);
-    const FVector Folded(-31.,38.7*S,17.9+FMath::Max(.0,Hip.Z-52.)*.82);
-    const FVector Knee=FMath::Lerp(Joint(Hip,Heel,45.,46.,-1.,S),Folded,Kneel);
+                                   32.-6.9*M.Duck-15.1*D-4.3*M.Leap+3.1*M.Drive);
+    const FVector Folded(-35.4,34.1*S,21.4+FMath::Max(.0,Hip.Z-52.)*.82);
+    const FVector Knee=FMath::Lerp(Joint(Hip,Heel,45.,46.,-1.,S),Folded,Fold);
     C.Part(Right?"RightThigh":"LeftThigh",Link(Hip,Knee,45.),[S](FBench& B){Haunch(B,S);});
     C.Part(Right?"RightCalf":"LeftCalf",Link(Knee,Heel,46.),Calf);
     C.Part(Right?"RightHock":"LeftHock",Link(Heel,Pads,36.),Hock);
-    C.Part(Right?"RightPad":"LeftPad",FTransform(Tilt(0.,S*(5.+18.*D)),Pads),Pad);
+    const double Curl=Step.Z*.037*FMath::Clamp(Step.X,-19.,17.)-19.1*Kick;
+    C.Part(Right?"RightPad":"LeftPad",FTransform(Tilt(Curl,S*(5.+18.*D)),Pads),Pad);
 }
 
 static void Wings(FYardCreature& C,const FCritterPose& P,const FBeat& M,double S)
@@ -751,20 +784,27 @@ static void Wings(FYardCreature& C,const FCritterPose& P,const FBeat& M,double S
     const double Trail=Sn(M.T*3.62-.69-.16*S)*M.Live;
     const double Lift=Window(P.Before,.28,.67,.75,1.)*(M.Strike+M.Cast);
     const double Fold=Ease(D,.12,.97);
-    // The downstroke follows the hand by a fraction of a beat. The outer
-    // flights continue sweeping after the elbow has started to recover.
-    const double Dive=M.Strike*Ease(P.Before,.77,1.)*(1.-Ease(P.After,.12,.61));
+    // The short rake answers with the far wing. The heavy downstroke
+    // drives takeoff. The primaries trail the wrist on both reversals.
+    const double Phase=P.Before+P.After;
+    const double Dive=M.Strike*Window(Phase,.71-.21*M.Heavy,.977-.137*M.Heavy,
+        1.07-.18*M.Heavy,1.63-.16*M.Heavy);
+    const double TrailBeat=M.Strike*Window(Phase,.79-.18*M.Heavy,1.06-.105*M.Heavy,
+        1.17-.17*M.Heavy,1.79-.14*M.Heavy);
+    const double Flex=TrailBeat-Dive;
+    const double Counter=S*M.Bank;
     const double Fan=19.+13.*M.Flare+15.*M.Guard+13.*M.Rear+11.*Lift+2.21*Beat;
     const double Spread=23.+2.67*M.Breath+2.3*Beat+42.*Dive+17.*M.Guard+
-                        26.*M.Evade-14.*Lift+8.*M.Rear+39.*Fold;
+                        26.*M.Evade-14.*Lift+8.*M.Rear+39.*Fold+8.1*Counter-8.*M.Check;
     const double Pitch=-7.+3.17*Beat+3.43*M.Walk*Sn(2.*M.Step)+12.*Dive-
-                       11.*Lift+7.6*M.Stun-3.8*S*M.Sweep+3.2*Fold;
+                       11.*Lift+7.6*M.Stun-3.8*S*M.Sweep+3.2*Fold+5.3*M.Drive-5.8*M.Settle;
     const FVector Root=M.Spine.TransformPosition({24.,21.7*S,22.});
     const FQuat Q=Tilt(Pitch,-S*Fan,-S*Spread);
     const FTransform Base(Q,Root);
     const double Drag=6.*M.Walk*Sn(M.Step-.28)+6.4*Trail+9.1*M.Stun;
-    const FTransform Bend(Tilt(1.8+4.1*Dive+Drag*.47+9.*Fold,-S*(16.+12.*M.Flare+7.*M.Guard),
-                               S*(3.2*M.Rest+5.5*Trail+2.4*M.Guard-26.*Fold)),{-18.,17.*S,51.});
+    const FTransform Bend(Tilt(1.8+4.1*TrailBeat+Drag*.47+9.*Fold+8.1*Flex,
+                               -S*(16.+12.*M.Flare+7.*M.Guard-6.4*Flex),
+                               S*(3.2*M.Rest+5.5*Trail+2.4*M.Guard-26.*Fold-24.*Flex)),{-18.,17.*S,51.});
     C.Part(Right?"RightFold":"LeftFold",Base,[S](FBench& B){WingRoot(B,S);});
     C.Part(Right?"RightFlight":"LeftFlight",Bend*Base,[S](FBench& B){WingFan(B,S);});
     C.Socket(Right?"cuffR":"cuffL",(Bend*Base).TransformPosition({14.,7.*S,22.}));
@@ -780,7 +820,7 @@ static void Tail(FYardCreature& C,const FBeat& M)
         const double U=I/6.,W=M.T*2.47-3.12*U;
         const double Wave=Sn(W)*M.Live,Trail=Sn(W+1.1)*M.Live;
         const double Curl=-32.-21.*Sn(UE_DOUBLE_PI*U)+87.*U*U+16.*Wave+
-                          17.3*M.Flare+12.1*M.Walk*Sn(M.Step-U*2.);
+                          17.3*M.Flare+12.1*M.Walk*Sn(M.Step-U*2.)-21.4*M.Leap+13.7*M.Settle*U;
         const double Yaw=186.+12.1*M.Rest+49.*Wave*U-39.*M.Sweep+27.*M.Guard+82.*U*M.Down;
         double Pitch=FMath::Lerp(Curl,-18.+24.*U,M.Down);
         // The tuft can brush the ground. Limit its trajectory before it

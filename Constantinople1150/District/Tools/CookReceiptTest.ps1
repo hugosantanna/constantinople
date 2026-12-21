@@ -38,9 +38,12 @@ function New-Sample([string]$Label,[string[]]$Routes=@(),[switch]$Legacy){
 }
 function Test-Pass($Sample,[string]$Route='Garden',[string]$Data='passed=1',[int]$Code=0,[switch]$Stale){
     $result=Join-Path $scratch "Checks/$Route/result.txt"
-    $when=Get-Date
+    # NTFS can round a write just before Get-Date. Put fixture times on
+    # opposite sides of the check and keep the real freshness guard exact.
+    $when=(Get-Date).AddSeconds(1)
     Write-Sample $result $Data
-    if($Stale){[IO.File]::SetLastWriteTime($result,$when.AddHours(-1))}
+    $finished=if($Stale){$when.AddHours(-1)}else{$when.AddSeconds(1)}
+    [IO.File]::SetLastWriteTime($result,$finished)
     Complete-RegiaCook $Sample.Windows $Route $when $result $Code
 }
 function Assert-Refused($Sample,[string]$Reason){

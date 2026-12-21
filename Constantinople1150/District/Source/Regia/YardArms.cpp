@@ -206,7 +206,21 @@ void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fig
             const FName Pack=Cross?FName("boltpack"):Weapon=="longbow"?FName("longpack"):FName("bowpack");
             Gear("quiver",Pack,Mount*Chest,!Figure.TightCamera);
         }
-        else Gear("quiver",Cross?FName("boltcase"):FName("bowcase"),Mount*Joint("pelvis"));
+        else
+        {
+            if(Figure.VaultPlayer&&!Fighter.Menu&&Act.Kind=="dodge")
+            {
+                // The belt loop pivots. Let the case trail out along the
+                // roll axis instead of pinning its fletching under the hip.
+                const double U=FMath::SmoothStep(.11,.39,double(Act.Progress))-
+                    FMath::SmoothStep(.73,.967,double(Act.Progress));
+                const FVector Pivot(-20.,-4.,0.);
+                const auto Swing=FQuat(FVector::UpVector,-60.*U*UE_DOUBLE_PI/180.)*
+                    FQuat(FVector::ForwardVector,-34.*U*UE_DOUBLE_PI/180.);
+                Mount=Mount*FTransform(Swing,Pivot-Swing.RotateVector(Pivot));
+            }
+            Gear("quiver",Cross?FName("boltcase"):FName("bowcase"),Mount*Joint("pelvis"));
+        }
     }
     else Gear("quiver",NAME_None,FTransform::Identity);
     auto Frame=[&](FName Start,FName End)
@@ -300,6 +314,15 @@ void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fig
         Figure.Shield.TransformPosition(FVector(0.,Cover=="buckler"?17.5:20.2,0.)));
     Figure.Sockets.Add("chest",Chest.TransformPosition(FVector(0.,11.,10.)));
     Figure.Sockets.Add("eyes",Joint("head").TransformPosition(FVector(0.,10.,1.8)));
+    if(Figure.VaultPlayer)
+    {
+        Figure.Sockets.Add("blade_y",Figure.Weapon.TransformPosition(FVector(0.,30.,0.)));
+        Figure.Sockets.Add("pelvis",Joint("pelvis").GetLocation());
+        Figure.Sockets.Add("shoulder_l",Joint("upperarm_l").GetLocation());
+        Figure.Sockets.Add("shoulder_r",Joint("upperarm_r").GetLocation());
+        Figure.Sockets.Add("elbow_r",Joint("lowerarm_r").GetLocation());
+        Figure.Sockets.Add("elbow_l",Joint("lowerarm_l").GetLocation());
+    }
     if(Figure.Footwork.Beat!=INDEX_NONE)
     {
         Figure.Sockets.Add("ankle_l",Joint("foot_l").GetLocation());
@@ -328,7 +351,7 @@ void FYardArms::Dress(APassers& Cast,FYardFigure& Figure,const FYardFighter& Fig
     }
 }
 
-void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt)
+void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt,const FVector& StrikeSeat,TOptional<FQuat> StrikeGuard)
 {
     if(!Game.Active()){Release();return;}
     if(Home.Get()!=&Cast)
@@ -379,7 +402,12 @@ void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt)
         }
         if(!Start(Cast,Figure,Fighter))continue;
         auto* Body=Figure.Body.Get();
-        const FTransform Carrier(FRotator(0.,Fighter.Yaw-90.,0.),Fighter.Feet);
+        Figure.VaultPlayer=Side==0&&Game.Vault.IsValid();
+        Figure.StrikeSeat=Figure.VaultPlayer?StrikeSeat:FVector::ZeroVector;
+        Figure.StrikeGuard=Figure.VaultPlayer?StrikeGuard:TOptional<FQuat>{};
+        Figure.Footwork=Figure.VaultPlayer?Game.Vault->Read().Footwork:FDelveStride{};
+        const double Facing=Figure.VaultPlayer?Figure.Footwork.Turn.Facing:Fighter.Yaw;
+        const FTransform Carrier(FRotator(0.,Facing-90.,0.),Fighter.Feet);
         Body->SetVisibility(true);
         Body->SetWorldTransform(Carrier);
         if(auto* Key=Figure.Fill.Get())
@@ -393,7 +421,6 @@ void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt)
         // Match reactions to the authoritative hit, including a successful
         // parry that has already replaced the attacker's action with stagger.
         const auto& Other=Game.Fighters[1-Side];
-        Figure.Footwork=Side==0&&Game.Vault?Game.Vault->Read().Footwork:FDelveStride{};
         Figure.Seek=Game.TestOnly&&!Game.Vault&&Dt<=0.f;
         if(Figure.Seek)Figure.CheckedGap=0.;
         Figure.Gap=FVector::Dist2D(Fighter.Feet,Other.Feet);
@@ -418,13 +445,29 @@ void FYardArms::Update(APassers& Cast,const FYard& Game,float Dt)
             Figure.BindKind=Event.Action;
             Figure.OpposingShield=Event.Shield;
         }
+        // The Vault keeps a separate event history. Feed the native shield
+        // give and two-handed deflection without replaying a Yard event.
+        if(Side==0&&Game.Vault)
+            if(const auto* Stop=Game.Vault->Read().LastCatch())
+                Figure.GuardImpact=Game.Clock-Stop->Time;
         if(Figure.BladeImpact<0.)Figure.CheckedGap=0.;
         else if(Figure.CheckedGap<=0.)Figure.CheckedGap=Figure.Gap;
         Pose(Figure,Fighter,*Cast.Models[Figure.Costume],Rig,Dt);
-        if(Side==0)Cast.Drape(Body,Carrier,Rig,Dt,Figure.Run);
+        if(Figure.VaultPlayer&&!Fighter.Menu&&Fighter.Action.Kind=="dodge")Cast.Wool.ready=false;
+        else if(Side==0)Cast.Drape(Body,Carrier,Rig,Dt,Figure.Run);
         Body->RefreshBoneTransforms();
         Dress(Cast,Figure,Fighter);
     }
+}
+
+void FYardArms::TraceResident(bool Visible)
+{
+    // These are the same components driven by Pose and Dress. Nothing in
+    // the street, the monster rigs or the luminous trails writes this mask.
+    auto& Figure=Figures[0];
+    if(auto* Body=Figure.Body.Get())Body->SetRenderCustomDepth(Visible);
+    for(auto& Pair:Figure.Pieces)
+        if(auto* Mesh=Pair.Value.Mesh.Get())Mesh->SetRenderCustomDepth(Visible&&Mesh->IsVisible());
 }
 
 FVector FYardArms::Socket(int32 Side,FName Slot) const

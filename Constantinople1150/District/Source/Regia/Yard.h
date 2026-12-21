@@ -115,6 +115,9 @@ struct FYardShot
     FName Weapon,Spell,Kind;
     FVector Position=FVector::ZeroVector,Velocity=FVector::ZeroVector;
     float Age=0,Power=1,Radius=6,Distance=0,Gravity=0;
+    // A piercing shaft can leave two living bodies behind it. Keep the
+    // ids on the projectile so simultaneous arrows remain independent.
+    TArray<int32,TInlineAllocator<2>> Passed;
 };
 
 struct FYardIntent

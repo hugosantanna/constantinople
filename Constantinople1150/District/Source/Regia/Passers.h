@@ -4,6 +4,7 @@
 #include "Wool.h"
 #include "QuayDay.h"
 #include "FishPack.h"
+#include "StreetMotion.h"
 #include "Passers.generated.h"
 
 class UPoseableMeshComponent;
@@ -31,6 +32,7 @@ enum class EStreetJob : uint8
 struct FRegiaRig
 {
     EQuayTrade Occupation=EQuayTrade::None;
+    bool bListeningRig=false;
     EStreetJob Job=EStreetJob::None;
     static EStreetJob JobFor(const FString& Asset);
     float Stride=0;
@@ -93,6 +95,12 @@ struct FNeighbour
     FVector Offset=FVector::ZeroVector;
     FVector Detour=FVector::ZeroVector;
     FHousehold Home;
+    FStreetMotion StreetMotion;
+    // Visual response only. The dialogue timer can be renewed every frame.
+    struct FListening
+    {
+        float Rise=0.f,Age=0.f,Clock=0.f,Yaw=0.f,Pitch=0.f,Interest=0.f;
+    } Listening;
     TArray<FVector> Course;
     TArray<float> Wait;
     TArray<float> Margins;

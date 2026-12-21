@@ -710,7 +710,8 @@ static void Streamer(FBench& B,int32 Side)
 // to reach for a spare. Carry this across the attack to reload transition.
 struct FBeat
 {
-    double Draw,Aim,Pull,Loose,Fetch,Load,Cast,Throw,Bash,Drive,Duck,Flinch,Down;
+    double Draw,Aim,Pull,Loose,Fetch,Load,Cast,Throw,Bash,Drive,Duck,Flinch,Down,Set,Release;
+    double Kick,Anchor,Slip,Uncurl;
     bool Fired,Loading;
     explicit FBeat(const FCritterPose& P)
     {
@@ -725,8 +726,14 @@ struct FBeat
         Pull=Draw*(1.-Loose);
         const double Raise=FMath::Lerp(FMath::Min(1.,Draw/.94),Ease(Draw,0.,.91),.58);
         Aim=Raise*(Shot?1.-Ease(After,.17,1.):1.);
+        Set=Beat(Draw,.03,.31,.41,.91)*(Shot?1.-Ease(After,.0,.05):1.);
+        Release=Shot?Beat(After,.0,.17,.22,.62):0.;
         Load=Loading?U:0.;
         Fetch=Loading?1.-Ease(U,.51,1.):Shot?Ease(After,.24,1.):0.;
+        Kick=Loose*(1.-Ease(After,.16,.58));
+        Anchor=Draw*(Fired?Aim:1.);
+        Slip=Fired?4.*Fetch*(1.-Fetch):0.;
+        Uncurl=Loose*Ease(After,0.,.25)*(1.-Fetch);
         Cast=P.Action=="cast"?Ease(Before,0.,.52)*(1.-Ease(After,.24,1.)):0.;
         Throw=Cast*Ease(Before,.46,1.)*(1.-Ease(After,.16,.85));
         Bash=P.Action=="bash"?Ease(Before,0.,.65)*(1.-Ease(After,.22,1.)):0.;
@@ -735,11 +742,22 @@ struct FBeat
         Flinch=FMath::Max(P.Hit,P.Action=="stagger"?Beat(U,0.,.2,.33,1.):0.)*
                (1.-Drive)*(1.-.97*Ease(Aim,.21,.96))*(1.-.91*Throw);
     }
+    void Interrupt(const FBeat& Previous,double Weight)
+    {
+        auto Keep=[&](double& Value,double Old){Value=FMath::Lerp(Value,Old,Weight);};
+        Keep(Draw,Previous.Draw);Keep(Aim,Previous.Aim);Keep(Pull,Previous.Pull);
+        Keep(Loose,Previous.Loose);Keep(Fetch,Previous.Fetch);Keep(Set,Previous.Set);
+        Keep(Cast,Previous.Cast);Keep(Throw,Previous.Throw);Keep(Release,Previous.Release);
+        Keep(Kick,Previous.Kick);Keep(Anchor,Previous.Anchor);Keep(Slip,Previous.Slip);
+        Keep(Uncurl,Previous.Uncurl);
+        Keep(Flinch,Previous.Flinch);
+    }
 };
 
 static void Animate(FYardCreature& C,const FCritterPose& P)
 {
-    const FBeat A(P);
+    FBeat A(P);
+    if(P.Carry>0.)A.Interrupt(FBeat(C.Outgoing()),P.Carry);
     const double Down=A.Down,Live=1.-Down;
     const double Pace=P.Move*Live,Swing=Pace*Sn(P.Stride),Pump=Pace*Cs(2.*P.Stride);
     const double Air=Live*(.63*Sn(P.Time*2.5)+.22*Cs(P.Time*5.03));
@@ -751,17 +769,22 @@ static void Animate(FYardCreature& C,const FCritterPose& P)
     const double Advance=Push-85.;
     const double SideStep=P.Strafe*A.Duck;
     const double Sag=1.-P.HP;
-    V Hips(1.63*Swing+1.03*Air-7.*A.Duck-4.7*A.Flinch+A.Drive*(8.+.57*Advance)-2.*A.Bash,
-           -7.69*A.Aim+1.84*Swing+8.3*SideStep-3.32*A.Cast,
-           88.3+Air-1.64*Pump-1.72*Pace-14.*A.Duck-5.1*A.Flinch-3.4*A.Drive-2.1*Sag);
+    V Hips(1.63*Swing+1.03*Air-7.*A.Duck-4.7*A.Flinch+A.Drive*(8.+.57*Advance)-2.*A.Bash-
+           3.35*A.Set-1.88*A.Release,
+           -7.69*A.Aim-2.73*Swing+8.3*SideStep-3.32*A.Cast+2.4*A.Set+1.53*A.Release,
+           88.3+Air-1.64*Pump-1.72*Pace-14.*A.Duck-5.1*A.Flinch-3.4*A.Drive-2.1*Sag-
+           3.34*A.Set-1.12*A.Release);
     Hips=FMath::Lerp(Hips,V(-11.,-4.,50.2),Ease(Down,0.,.73));
     const double Turn=FMath::Lerp(18.+37.*A.Aim+4.1*Swing*SwayWeight-30.*A.Throw+25.*A.Drive+
-        19.*A.Flinch+12.*A.Duck+7.*P.Guard+1.27*Air,8.,Down);
+        19.*A.Flinch+12.*A.Duck+7.*P.Guard+1.27*Air+6.21*A.Set+3.87*A.Release,8.,Down);
     const double Lean=FMath::Lerp(6.3+(2.4*Pace+4.1*Sag)*SwayWeight-4.6*A.Aim+8.6*A.Throw+
-        (6.8+.39*Advance)*A.Drive+15.*A.Duck-19.*A.Flinch-.77*Air,114.,Ease(Down,.32,1.));
-    const Q Waist=Attitude(FMath::Lerp(17.+8.*A.Aim+4.*Swing,4.,Down),3.*A.Duck+46.*Ease(Down,.27,1.));
+        (6.8+.39*Advance)*A.Drive+15.*A.Duck-19.*A.Flinch-.77*Air+3.2*A.Set-2.9*A.Release,
+        114.,Ease(Down,.32,1.));
+    const Q Waist=Attitude(FMath::Lerp(17.+8.*A.Aim+4.*Swing+5.6*A.Set-4.1*A.Flinch,4.,Down),
+                           3.*A.Duck+46.*Ease(Down,.27,1.));
     const T Belt(Waist,Hips);
-    const Q Body=Attitude(Turn,Lean,1.9*Swing*SwayWeight-6.*A.Flinch+4.1*A.Duck+2.2*A.Throw-4.*Down);
+    const Q Body=P.Reaction.Bend(Attitude(Turn,Lean,1.9*Swing*SwayWeight-6.*A.Flinch+4.1*A.Duck+2.2*A.Throw-4.*Down),
+                                  5.8*(1.-A.Aim));
     const T Spine(Body,Hips);
     C.Part("tunic",Spine,Coat);
     C.Part("belt",Belt,Girdle);
@@ -796,18 +819,26 @@ static void Animate(FYardCreature& C,const FCritterPose& P)
     for(int32 S:{-1,1})
     {
         const bool Left=S<0;
-        const double K=double(S),Phase=K*Sn(P.Stride),Sweep=K*Cs(P.Stride);
-        const double Lift=FMath::Max(0.,Phase)*Pace;
+        // A narrow retreat still needs a full stationary support phase.
+        // Open the heels into two lanes when slipping across the target.
+        const double K=double(S),Phase=FMath::Frac(P.Stride/Tau+(Left?0.:.5));
+        const double SwingTime=FMath::Max(0.,2.*Phase-1.);
+        const double Reach=(.25-Phase+Ease(SwingTime))*FUndeadMotion::Cycle(128.,P.Strafe)*Pace;
+        const double Lift=FMath::Square(Sn(UE_DOUBLE_PI*SwingTime))*Pace;
+        const double Bank=FMath::Abs(P.Strafe)*Pace;
+        const double Set=Left?(1.-Pace)*(A.Set+.8*A.Bash*(1.-A.Drive)):0.;
         const V Hip=Belt.TransformPosition({.22,K*8.74,0.});
-        V Ankle(-K*(20.-15.1*Pace)-24.*P.Forward*Pace*Sweep,
-            K*(17.1-4.*Pace)-16.*P.Strafe*Pace*Sweep,8.2+9.97*Lift);
+        V Ankle(-K*(20.-15.1*Pace+9.5*Bank)+P.Forward*Reach,
+            K*(17.1-4.*Pace+9.3*Bank)+FMath::Clamp(P.Strafe*Reach,-23.4,23.4),
+            8.2+9.97*Lift+3.98*Set);
         Ankle.X+=Left?(5.2+.34*Advance)*A.Drive:-.92*A.Drive;
         const double Fall=Ease(Down,0.,.81);
         Ankle=FMath::Lerp(Ankle,V(Left?-43.1:-48.,K*20.71-4.,9.27),Fall);
+        double Yaw=FMath::Lerp((Left?-8.:41.)*(1.-Pace*.74)+15.*P.Strafe*Pace,K*126.,Fall);
+        C.Motion.Plant(!Left,FMath::Max(Set,Lift),Fall,Ankle,Yaw);
         const V Pole(1.,K*(.48+.44*A.Duck)*(1.-Fall),.06);
         const V Knee=Hinge(Hip,Ankle,Pole,44.7,43.);
-        const Q Toe=Attitude(FMath::Lerp((Left?-8.:41.)*(1.-Pace*.74)+15.*P.Strafe*Pace,
-                                            K*126.,Fall),-16.*Lift*Sweep-5.92*Fall);
+        const Q Toe=Attitude(Yaw,(16.8-32.1*SwingTime)*Lift*P.Forward-5.92*Fall);
         C.Part(Left?"leftBoot":"rightBoot",T(Toe,Ankle),Boot);
         C.Part(Left?"leftShin":"rightShin",Joint(Ankle,Knee,43.),Shin);
         const Q Cap=Attitude(K*(15.+6.*A.Duck),-9.+5.*Lift+8.*Fall);
@@ -834,7 +865,7 @@ static void Animate(FYardCreature& C,const FCritterPose& P)
 
     // Track the charge independently of the string. Let the hand finish
     // behind the jaw while the limbs spring forward after release.
-    const double Kick=A.Loose*(1.-Ease(P.After,.16,.58));
+    const double Kick=A.Kick;
     V GripAt=Hips+V(43.16+1.13*Swing,-8.14-1.36*Air,18.72+.76*Air-2.6*Pump);
     GripAt=FMath::Lerp(GripAt,Hips+V(77.82+1.16*Kick,14.56,55.44+1.16*Kick),A.Aim);
     GripAt.X+=22.7*A.Aim*(1.-A.Aim);
@@ -855,7 +886,7 @@ static void Animate(FYardCreature& C,const FCritterPose& P)
     C.Part("bowHand",Hold,BowFist);
 
     const V Nock=Hold.TransformPosition(StringPoint(A.Pull));
-    const V Anchor=Hold.TransformPosition(StringPoint(A.Draw*(A.Fired?A.Aim:1.)));
+    const V Anchor=Hold.TransformPosition(StringPoint(A.Anchor));
     const V Pick=Spare+CaseAxis.RotateVector(V(0.,0.,52.))*Ease(A.Load,0.,.53);
     const V Fletch=FMath::Lerp(Anchor,Pick,A.Fetch);
     const Q Stored=CaseAxis*Q(V::RightVector,90.*Degree);
@@ -868,7 +899,7 @@ static void Animate(FYardCreature& C,const FCritterPose& P)
 
     const double Release=A.Loose*(1.-A.Fetch);
     V Hand=Fletch+V(-8.91,5.42,2.61)*Release;
-    if(A.Fired)Hand+=V(7.8,5.1,1.74)*(4.*A.Fetch*(1.-A.Fetch));
+    Hand+=V(7.8,5.1,1.74)*A.Slip;
     Hand=FMath::Lerp(Hand,Hips+V(26.,18.,37.),A.Cast);
     Hand=FMath::Lerp(Hand,Hips+V(68.,10.,48.),A.Throw);
     Hand=FMath::Lerp(Hand,Hips+V(19.,21.,33.),A.Bash);
@@ -882,8 +913,7 @@ static void Animate(FYardCreature& C,const FCritterPose& P)
     Wrist=Q::Slerp(Wrist,Attitude(19.,0.,6.),Down);
     const T StringHand(Wrist,Hand);
     C.Part("drawHand",StringHand,Palm);
-    const double Uncurl=A.Loose*Ease(P.After,0.,.25)*(1.-A.Fetch);
-    const double Open=FMath::Max(A.Cast,FMath::Max(.73*Uncurl,.53*Down));
+    const double Open=FMath::Max(A.Cast,FMath::Max(.73*A.Uncurl,.53*Down));
     Fingers(C,StringHand,Open);
     const V Spell=StringHand.TransformPosition({6.16,-.87,1.3});
     const double Spark=.024+A.Cast*(.89+.27*Sn(21.*P.Time)+.51*A.Throw)*(1.-Ease(P.After,0.,.29));
@@ -927,5 +957,18 @@ static void Animate(FYardCreature& C,const FCritterPose& P)
 
 void YardCreatures::Archer(FYardCreature& C,const FCritterPose& P)
 {
-    YardArcher::Animate(C,P);
+    // The crossing has an explicit reload. The Vault goes straight to
+    // idle with the fingers in the quiver. Finish that pickup on the rig's
+    // own clock, yielding immediately to an attack or an interruption.
+    auto& Start=C.Motion.FetchAt;
+    FCritterPose Draw=P;
+    if((P.Action=="light"||P.Action=="heavy")&&P.After>0.)
+        Start=P.Time+(1.-P.Progress)*P.Duration;
+    else if(Start>=0.&&(P.Action=="idle"||P.Action=="move")&&P.Time-Start<.41)
+    {
+        Draw.Action="reload";
+        Draw.Progress=FMath::Clamp((P.Time-Start)/.41,0.,1.);
+    }
+    else Start=-1.;
+    YardArcher::Animate(C,Draw);
 }

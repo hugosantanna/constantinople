@@ -69,7 +69,7 @@ class CatalogueTests(unittest.TestCase):
             self.assertEqual("vault-keeper" in books[label], hill)
             self.assertEqual("vault-echo" in books[label], hill)
             self.assertEqual("vault-current" in books[label], hill)
-            for screen in ("vault-return-cut", "vault-finish", "vault-guard", "vault-evade", "vault-shatter"):
+            for screen in ("vault-return-cut", "vault-finish", "vault-guard", "vault-parry", "vault-evade", "vault-shatter"):
                 self.assertEqual(screen in books[label], hill)
             self.assertEqual("campaign-unlocked" in books[label], not hill)
             self.assertEqual("knot-first-hill-ledger" in books[label], hill)

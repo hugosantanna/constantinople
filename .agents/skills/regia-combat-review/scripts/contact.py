@@ -12,6 +12,7 @@ import re
 import struct
 import wave
 
+import defence
 import joints
 
 
@@ -30,6 +31,17 @@ def local(root, relative):
     path = (root / relative).resolve()
     require(path.is_relative_to(root), "Evidence must stay in the selected run")
     return path
+
+
+def close_view(request, shot, lines):
+    """Check the launch position before any pilot input or angle override."""
+    close = request.get("vault_close_view", False)
+    require(type(close) is bool and (not close or shot in ("Vault", "VaultSolo", "VaultPack")),
+            "Invalid close view request")
+    found = [line for line in lines if line.startswith("vaultStartCamera")]
+    require(found == (["vaultStartCamera yaw=22.0 zoom=0.975"] if close else []),
+            "Starting camera disagrees with receipt")
+    return close
 
 
 def receipt(path):
@@ -62,7 +74,9 @@ def receipt(path):
     identity = dict(group=group, shot=shot, target=run["target"], renderer=run["renderer"],
                     revision=revision, binary=binary, origin=origin, language=run["language"],
                     size=[request["width"], request["height"]], result=sha256(data).hexdigest())
-    return run, identity, report.parent, data.decode("utf-8-sig").splitlines()
+    lines = data.decode("utf-8-sig").splitlines()
+    identity["close_view"] = close_view(request, shot, lines)
+    return run, identity, report.parent, lines
 
 
 def timeline(lines, count):
@@ -111,6 +125,30 @@ def participants(lines, states):
     return result
 
 
+def orders(lines, states, requested, mix):
+    """Show the decisions delivered to Play, including changes to held buttons."""
+    stamps = [line for line in lines if line.startswith("vaultDelay=")]
+    require(type(requested) is int and requested in (0, 4, 8) and
+            (not requested and not stamps or stamps == [f"vaultDelay={requested}"]),
+            "Input delay disagrees with receipt")
+    last, rows = -1, []
+    for line in lines:
+        if not line.startswith("order "):
+            continue
+        match = re.fullmatch(r"order (\d+) ([A-Za-z][A-Za-z0-9_]{0,63}) ([01]) ([01]) ([01])", line)
+        require(match, "Invalid controller decision")
+        f, press, guard, repeat, go = match.groups()
+        f = int(f)
+        require(last < f < len(states) and f >= requested, "Decision outside controller timeline")
+        last = f
+        if mix["first"] <= f < mix["end"]:
+            rows.append(dict(frame=f, decided=f-requested, press=press.casefold(),
+                             guard=guard == "1", repeat=repeat == "1", use=go == "1",
+                             action=states[f]["action"]))
+    require(not requested or last >= 0, "Missing delayed decisions")
+    return rows
+
+
 def matches(row, focus):
     hits = [e for e in row if e["kind"] in DAMAGE]
     outgoing = [e for e in hits if e["actor"] == 0 and e["target"] > 0]
@@ -120,7 +158,43 @@ def matches(row, focus):
         return bool(outgoing)
     if focus == "incoming":
         return any(e["actor"] > 0 and e["target"] == 0 for e in hits)
+    if focus == "recovery":
+        return any(e["actor"] == 0 and e["kind"] == "dodge" and e["type"] == "recover" for e in row)
+    if focus == "defeat":
+        return any(e["actor"] > 0 and e["target"] == 0 and e["kind"] == "kill" for e in row)
     return any(e["kind"] == focus for e in row)
+
+
+def wounds(lines, states, events, names, requested=False):
+    """Reconcile the defeat panel with the damage events, excluding duplicate kill amounts."""
+    rows = [line.split() for line in lines if line.startswith("wound ")]
+    if not rows and not requested:
+        return []
+    reasons = ("open", "storm", "echo", "flank", "drained", "chip", "windup", "flask", "stagger", "escape")
+    incoming = [(f, e) for f, contacts in events.items() for e in contacts if
+                e["target"] == 0 and e["actor"] > 0 and e["kind"] in DAMAGE and e["amount"] > 0][-3:]
+    require(len(rows) == len(incoming) and rows and (not requested or len(rows) == 3),
+            "Missing or extra wounds in defeat report")
+    result = []
+    for entry, (f, hit) in zip(rows, incoming):
+        _, stamp, creature, action, lost, index = entry
+        reason = int(index)
+        require(0 <= reason < len(reasons) and (reasons[reason] == "chip") == (hit["kind"] == "guard"),
+                "Guard result disagrees with last blows")
+        require(names.get(hit["actor"]) == creature.casefold() and
+                action.casefold() in {"cut", "lunge", "slam", "storm", "echo", "arrow"},
+                "Unknown blow or incorrect attacker")
+        require(abs(hit["amount"] - float(lost)) <= .056 and
+                -.0011 <= states[f]["clock"] - float(stamp) <= 1/FPS + .0011,
+                "Time or health lost disagrees with impact")
+        result.append(dict(frame=f, attacker=creature.casefold(), stroke=action.casefold(),
+                           loss=float(lost), opening=reasons[reason]))
+    frame, last = incoming[-1]
+    require(states[frame]["hp"] == 0 and states[-1]["phase"] == 4 and
+            any(e["kind"] == "kill" and e["target"] == 0 and e["actor"] == last["actor"]
+                and e["serial"] > last["serial"] and e["amount"] == last["amount"] for e in events[frame]),
+            "The last wound was not the lethal hit")
+    return result
 
 
 def sound(folder, frame, count):
@@ -211,11 +285,15 @@ def inspect(runfile, focus="multi", occurrence=1, frame=None):
             images[f] = data
         rows.append(dict(**states[f], image=sha256(data).hexdigest() if data else None))
     mix, audio = sound(folder, frame, count)
+    delay = run["request"].get("vault_delay", 0)
     evidence = dict(identity=identity, frame=frame, matches=found, focus=focus, frames=rows,
                     samples="_".join(map(str, selected)), missing=[f for f in selected if f not in images],
+                    delay=delay, orders=orders(lines, states, delay, mix),
                     audio=mix, context=[dict(frame=f, **e) for f in range(mix["first"], mix["end"]) for e in events[f]],
                     voices=voices(folder, mix, count), verified_samples=bool(run["request"].get("samples")),
                     joints=joints.analyse(lines, states, frame), participants=participants(lines, states))
+    evidence["feedback"] = defence.read(lines, states, events, evidence["participants"], mix["first"], mix["end"])
+    evidence["wounds"] = wounds(lines, states, events, evidence["participants"], run["request"].get("vault_fall"))
     return evidence, images, audio
 
 
@@ -285,6 +363,27 @@ def page(result, images, audio):
     yield "</section>"
     if result["missing"]:
         yield f'<p>Capture the missing evidence with <code>-Samples {result["samples"]}</code> in a new group.</p>'
+    if result.get("wounds"):
+        yield '<h2>Last blows</h2><div><table><thead><tr><th>Frame</th><th>Attacker</th><th>Attack</th><th>Health lost</th><th>Opening</th></tr></thead><tbody>'
+        for entry in result["wounds"]:
+            yield (f'<tr><td>{entry["frame"]}</td><td>{esc(entry["attacker"])}</td><td>{esc(entry["stroke"])}</td>'
+                   f'<td>{entry["loss"]:g}</td><td>{esc(entry["opening"])}</td></tr>')
+        yield '</tbody></table></div>'
+    if result["orders"] or result["delay"]:
+        delay = result["delay"]
+        yield (f'<h2>Simulated input</h2><p>{delay} frames of delay ({1000 * delay / FPS:.0f} ms). '
+               'A request can wait in the queue or fail. Action is the current animation state after this frame.</p>')
+        if result["orders"]:
+            yield ('<div><table><thead><tr><th>Decided</th><th>Received</th><th>Press</th>'
+                   '<th>Held</th><th>Action</th></tr></thead><tbody>')
+            for entry in result["orders"]:
+                press = "use" if entry["use"] else entry["press"]
+                held = " + ".join(k for k in ("guard", "repeat") if entry[k]) or "–"
+                yield (f'<tr{style(entry["frame"])}><td>{entry["decided"]}</td><td>{entry["frame"]}</td>'
+                       f'<td>{esc(press)}</td><td>{held}</td><td>{esc(entry["action"])}</td></tr>')
+            yield "</tbody></table></div>"
+        else:
+            yield "<p>No new presses or changes to held buttons in the audio window.</p>"
     yield f'<h2>Native mix</h2><aside><audio controls preload="none" src="{uri(audio,"audio/wav")}"></audio><span class="meter">'
     maximum = max(max(mix["peak"]), 1 / 32768)
     for f, peak in enumerate(mix["peak"], mix["first"]):
@@ -301,6 +400,7 @@ Bars show relative peak level across both channels. Listen for the impact agains
                f'<td>{event["amount"]:g}</td></tr>')
     yield """</tbody></table></div><p>Only hit, crit and guard count as damage. A kill repeats the finishing amount.
 Target zero can indicate the resident or an untargeted action. Several contacts can share one sound.</p>"""
+    yield from defence.panel(result["feedback"], fighter, style)
     yield from joints.panel(result["joints"], anchor)
     track = result["voices"]
     yield "<h2>Sound starts</h2>"
@@ -332,7 +432,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run", type=Path, help="Yard run.json captured with TestVault, Vault, VaultPack or VaultSolo")
     select = parser.add_mutually_exclusive_group()
-    select.add_argument("--focus", default="multi", help="multi, incoming, outgoing, or an event name such as parry")
+    select.add_argument("--focus", default="multi", help="multi, incoming, outgoing, defeat, recovery or an event name such as parry")
     select.add_argument("--frame", type=int)
     parser.add_argument("--occurrence", type=int, default=1, help="One-based match number (by frame)")
     parser.add_argument("--html", type=Path, help="New offline comparison file")

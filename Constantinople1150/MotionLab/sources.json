@@ -1,0 +1,19 @@
+{
+  "collection": "CMU Graphics Lab Motion Capture Database",
+  "source": "https://mocap.cs.cmu.edu/",
+  "catalogue": [
+    "https://mocap.cs.cmu.edu/search.php?subjectnumber=2",
+    "https://mocap.cs.cmu.edu/search.php?subjectnumber=79",
+    "https://mocap.cs.cmu.edu/search.php?subjectnumber=80"
+  ],
+  "conversion": "Bruce Hahne (cgspeed), CMU BVH conversion",
+  "mirror": "https://raw.githubusercontent.com/una-dinosauria/cmu-mocap",
+  "revision": "09a07f54f3bbb58797325f009282d0b2048a2871",
+  "sha256": {
+    "02_07": "40999E80D85823B2A10F0D1175065D86543D22CD115BAD759D3C10DDF712C6DE",
+    "02_08": "6B0E2DFC0D3F5085851952673C295057E3586961EC91A78F8EA52EC7B2BA85DA",
+    "02_09": "A3A4B23537931C50B6A0F4FB7F15382FE15D4CF5E4520A8DC2E6020E9EB5D009",
+    "79_01": "397E7883DCCC8037EEC1183B93B91CC0527AB28060B840C0D4996632B237721F",
+    "80_71": "B59EBAEB2C08170147B237E4EF56FD51780966DCF3B530A3144D6721C435AE0D"
+  }
+}

@@ -1,0 +1,8 @@
+# Offline authoring only. Install the PyTorch wheel for your platform first.
+numpy==1.26.4
+scipy==1.15.3
+mujoco==3.4.0
+mink==1.1.0
+qpsolvers==4.14.0
+daqp==0.12.1
+torch==2.10.0

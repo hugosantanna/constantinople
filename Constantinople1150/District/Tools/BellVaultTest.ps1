@@ -67,6 +67,38 @@ try {
     $resident=& $play -FromHome -Mode Pack -Weapon spear -Profiles $profiles -Language PT -DryRun
     Assert-VaultFixture ($resident.Arguments.StartsWith('-ManganaHome -VaultMode=Pack -VaultWeapon=spear -NoYardSave -DistrictWalk -PT ') -and
         !$resident.Arguments.Contains('-BellVault') -and $resident.UserDir -ne $lower.UserDir) 'resident doorstep and isolated session'
+    foreach($flag in $null,$false,'true'){
+        if($null -ne $flag){$feature.riding=$flag}
+        Write-VaultFixture
+        foreach($start in @(@{FromPier=$true},@{RideTrial=$true})){
+            $value=& $play @start -Profiles $profiles -DryRun -Language PT
+            Assert-VaultFixture ($LASTEXITCODE -eq 1 -and !$value) 'missing or invalid riding marker'
+        }
+    }
+    $feature.riding=$true
+    Write-VaultFixture
+    foreach($start in @(@{FromHome=$true;FromPier=$true},@{FromPier=$true;RideTrial=$true},@{RideTrial=$true;FromHome=$true})){
+        $value=& $play @start -Profiles $profiles -DryRun -Language EN
+        Assert-VaultFixture ($LASTEXITCODE -eq 1 -and !$value) 'conflicting destinations'
+    }
+    $boat=& $play -FromPier -Mode Solo -Weapon longsword -Profiles $profiles -Language EN -DryRun
+    $track=& $play -RideTrial -Profiles $profiles -Language PT -DryRun
+    Assert-VaultFixture ($boat.Arguments.StartsWith('-RideHome -VaultMode=Solo -VaultWeapon=longsword -NoYardSave -DistrictWalk -EN ')) 'landing and duel'
+    Assert-VaultFixture ($track.Arguments.StartsWith('-RideTrial -VaultMode=Passage -VaultWeapon=sword -NoYardSave -DistrictWalk -PT ') -and
+        $track.UserDir -ne $boat.UserDir) 'Hippodrome and separate profiles'
+    foreach($flag in $null,$false,'true'){
+        if($null -ne $flag){$feature.close_view=$flag}
+        Write-VaultFixture
+        $value=& $play -CloseView -Profiles $profiles -DryRun -Language PT
+        Assert-VaultFixture ($LASTEXITCODE -eq 1 -and !$value) 'missing or invalid close view marker'
+    }
+    $feature.close_view=$true
+    Write-VaultFixture
+    $near=& $play -Mode Solo -Weapon longsword -CloseView -Profiles $profiles -Language EN -DryRun
+    $regular=& $play -Mode Solo -Weapon longsword -Profiles $profiles -Language EN -DryRun
+    Assert-VaultFixture ($near.Arguments.EndsWith(' -VaultCloseView') -and
+        !$near.Arguments.Contains('-VaultForce') -and !$regular.Arguments.Contains('-VaultCloseView') -and
+        $near.Arguments.Replace($near.UserDir,$regular.UserDir) -eq "$($regular.Arguments) -VaultCloseView") 'close view only changes the starting camera'
     foreach($bad in @(@{Mode='old'},@{Weapon='long sword'},@{Language='unknown'})){
         $refused=$false
         try{& $play @bad -Profiles $profiles -DryRun | Out-Null}catch [System.Management.Automation.ParameterBindingException]{$refused=$true}

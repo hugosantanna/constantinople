@@ -59,7 +59,8 @@ if($FirstHill){
     $privateSource=Join-Path $buildRoot ($Label+'-Cook/District')
     $newCook=!(Test-Path -LiteralPath (Split-Path -Parent $privateSource))
     New-FirstHillPackageSource -Source $project -Destination $privateSource
-    $rooms=(Get-Content -LiteralPath (Join-Path $project 'Checks/Campaign/Imported.json') -Raw | ConvertFrom-Json).interiors
+    $imported=Get-Content -LiteralPath (Join-Path $project 'Checks/Campaign/Imported.json') -Raw | ConvertFrom-Json
+    $rooms=$imported.interiors
     foreach($name in ($rooms.PSObject.Properties.Name | Sort-Object)){
         if($name -notmatch '^FH_[A-Za-z0-9_]+$'){throw "Invalid interior $name"}
         $map+="+/Game/OldCity/$name"
@@ -108,6 +109,8 @@ try {
         if($stamp.schema -ne 1 -or $stamp.level -cne 'FirstHill' -or !$initialRevision -or
             $stamp.git_commit -cne $initialRevision){throw 'Expected the current First Hill shipping stamp.'}
         $marker=[ordered]@{schema=1;git_commit=$stamp.git_commit;shipping_sha256=$stamp.shipping_sha256;resident_door=$true}
+        $marker.riding=$imported.riding -is [bool] -and $imported.riding
+        $marker.close_view=$true
         Copy-Item -LiteralPath "$PSScriptRoot/BellVault.cmd","$PSScriptRoot/BellVault.ps1" -Destination $dst
         [IO.File]::WriteAllText((Join-Path $dst 'BellVault.json'),($marker | ConvertTo-Json),[Text.UTF8Encoding]::new($false))
     }
