@@ -21,6 +21,17 @@ namespace Regia.PalaceLoading
             if (!ok) throw new InvalidOperationException(message);
         }
 
+        static void OrderChecks()
+        {
+            Expect(CardOrder.Flags == 0x13, "Window order must preserve focus, size and position");
+            Expect(!CardOrder.Change(false, false, false).HasValue &&
+                !CardOrder.Change(true, true, false).HasValue, "Redundant window order changes");
+            Expect(CardOrder.Change(false, true, false) == new IntPtr(-1), "Show over own game");
+            Expect(CardOrder.Change(true, false, false) == new IntPtr(1), "Leave other apps uncovered");
+            Expect(CardOrder.Change(true, false, true) == new IntPtr(-2), "Allow switching to the card");
+            Console.WriteLine("PASS | window ordering policy and non-activating flags (offline)");
+        }
+
         static void LogChecks(string folder)
         {
             var state = new Progress(Key);
@@ -58,7 +69,13 @@ namespace Regia.PalaceLoading
                 Expect(warm.Finished(601) && !warm.Finished(21), "Attached watchdog");
                 warm.Read(Visit);
                 Expect(warm.Ended && warm.Finished(1), "Cached run without timing records");
-                Expect(new Progress(Key).Finished(21), "Log unavailable watchdog");
+                var editor = new Progress(Key);
+                editor.Read(Command);
+                editor.Read("LogLoad: Took 9 seconds to LoadMap(/Game/OldCity/FirstHill)");
+                Expect(editor.Stage == Step.FirstView && !editor.Finished(10) &&
+                    !editor.Finished(599.9) && editor.Finished(600), "Editor first-view watchdog");
+                var missing = new Progress(Key);
+                Expect(!missing.Finished(19.9) && missing.Finished(20), "Log unavailable watchdog");
                 Console.WriteLine("PASS | stale log, split writes, monotonic steps, early close, cached start, cancellation, timeout");
             }
             finally { if (File.Exists(path)) File.Delete(path); }
@@ -125,7 +142,8 @@ namespace Regia.PalaceLoading
         static void Review(string directory, string folder, string route)
         {
             var start = new Launch(directory, route);
-            Expect(start.Game.Arguments.EndsWith("-PalaceLoad=" + start.Token), "Missing token");
+            Expect(!start.Packed && start.Game.Arguments.EndsWith("-PalaceLoad=" + start.Token) &&
+                !start.Game.Arguments.Contains("-PalaceBoot="), "Wrong editor launch mode");
             Expect(start.Log.EndsWith(@"editor-" + route + @"\Saved\Logs\Regia.log"), "Wrong profile");
             if (Launch.Destination(route) != null)
             {
@@ -169,24 +187,47 @@ namespace Regia.PalaceLoading
                 foreach (string record in new [] {Guid.NewGuid().ToString("N") + " 6", token + " ", token + " 7", token + " 66"})
                 {
                     File.WriteAllText(path, record, Encoding.ASCII);
-                    tail.PollPulse(state);
+                    tail.PollPulse(state, 1);
                     Expect(!state.Attached && !state.Ended, "Foreign or malformed ticket");
                 }
                 foreach (int step in new [] {1, 2, 3, 4, 5, 2, 6, 1})
                 {
                     File.WriteAllText(path, token + " " + step, Encoding.ASCII);
-                    tail.PollPulse(state);
+                    tail.PollPulse(state, 2);
                     Expect(state.Attached, "Missing build record");
                     if (!state.Ended) Expect((int)state.Stage >= step && step < 6, "Boot milestone");
                     if (state.Stage == Step.FirstView && step == 2) Expect(!state.Ended, "Premature close");
                 }
                 Expect(state.Ended && state.Stage == Step.FirstView, "A later map reopened the card");
                 var shortStart = new Progress(token);
-                shortStart.ReadPulse(token + " 6");
+                shortStart.ReadPulse(token + " 6", .2);
                 Expect(shortStart.Finished(.2), "The first poll missed an unusually fast boot");
+
+                var stalled = new Progress(token);
+                stalled.ReadPulse(token + " 4", 1);
+                stalled.ReadPulse(Guid.NewGuid().ToString("N") + " 5", 2);
+                Expect(!stalled.Finished(599.9) && stalled.Finished(600), "Premature package timeout");
+
+                // A stale step 5 can be reread until exit, overwritten by an
+                // incomplete ticket, or lost altogether. None may reset the clock.
+                var missed = new Progress(token);
+                File.WriteAllText(path, token + " 5", Encoding.ASCII);
+                tail.PollPulse(missed, 103);
+                tail.PollPulse(missed, 106);
+                File.WriteAllText(path, token + " 3", Encoding.ASCII);
+                tail.PollPulse(missed, 107);
+                File.WriteAllText(path, token + " ", Encoding.ASCII);
+                tail.PollPulse(missed, 107.5);
+                File.Delete(path);
+                tail.PollPulse(missed, 107.9);
+                Expect(missed.Stage == Step.FirstView && !missed.Finished(107.9) && missed.Finished(108),
+                    "Missing final ticket must dismiss five seconds after the first package map load");
+                var nearEnd = new Progress(token);
+                nearEnd.ReadPulse(token + " 5", 598);
+                Expect(!nearEnd.Finished(599) && nearEnd.Finished(600), "Final grace extended watchdog");
             }
             finally { if (File.Exists(path)) File.Delete(path); }
-            Console.WriteLine("PASS | packaged startup ticket, partial writes, fast launch, single close");
+            Console.WriteLine("PASS | packaged startup ticket, partial writes, fast launch, missing final ticket, single close");
         }
 
         public static int Main(string[] args)
@@ -194,22 +235,32 @@ namespace Regia.PalaceLoading
             string root = AppDomain.CurrentDomain.BaseDirectory;
             string qa = Path.Combine(root, "Check");
             Directory.CreateDirectory(qa);
+            OrderChecks();
             LogChecks(qa);
             PulseChecks(qa);
             if (args.Length > 0 && args[0] != "-") Replay(qa, args[0], true);
             if (args.Length > 1 && args[1] != "-") Replay(qa, args[1], false);
-            foreach (var route in new [] {"Descent", "Sanctuary", "Tribunal", "Gardens", "Court", "OldWing", "Boukoleon"})
+            string[] routes = {"Descent", "Sanctuary", "Tribunal", "Gardens", "Court", "OldWing", "Boukoleon"};
+            string[] sites = {null, null, null, "Gardens", "Tribunal", "Daphne", "Boukoleon"};
+            for (int i = 0; i < routes.Length; ++i)
             {
+                string route = routes[i], site = sites[i];
+                Expect(Launch.Destination(route) == site, "Wrong arrival for " + route);
                 Review(root, qa, route);
-                string site = Launch.Destination(route);
                 if (args.Length > 2 && site != null)
                 {
                     var game = new Launch(root, route, args[2]);
                     Expect(game.Packed && game.Log.EndsWith(@"game-" + route + @"\Saved\PalaceStart.txt"), "Wrong shipping profile");
+                    string package = Path.GetFullPath(args[2]);
+                    Expect(game.Game.WorkingDirectory == package && game.Game.FileName ==
+                        Path.Combine(package, @"Regia\Binaries\Win64\Regia-Win64-Shipping.exe"), "Wrong package root");
                     string flags = game.Game.Arguments;
+                    string profile = Path.Combine(game.Palace, "TestProfiles", "game-" + route);
                     Expect(flags.Contains("-NoYardSave ") && flags.Contains("-PalaceVisit=" + site + " ")
+                        && flags.Contains(" -UserDir=\"" + profile + "\" ") && !flags.Contains("-PalaceLoad=")
                         && !flags.Contains("-TrialPortrait") && flags.EndsWith("-PalaceBoot=" + game.Token),
                         "Check the isolated package walk");
+                    Console.WriteLine("PASS | " + route + " | packaged arrival " + site + " and isolated profile");
                 }
             }
             return 0;

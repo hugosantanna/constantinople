@@ -15,6 +15,8 @@ namespace Regia.PalaceLoading
         public bool Attached { get; private set; }
         readonly string ticket;
         readonly string pulse;
+        double? packedViewAt;
+        const double FinalTicketGrace = 5.0;
 
         public Progress(string token)
         {
@@ -25,14 +27,20 @@ namespace Regia.PalaceLoading
 
         // The shipping shortcut writes one complete record per milestone.
         // Catch up after a slow first poll. Reject old or incomplete writes.
-        public void ReadPulse(string line)
+        public void ReadPulse(string line, double seconds)
         {
             if (Ended || line.Length != pulse.Length + 1 || !line.StartsWith(pulse, StringComparison.Ordinal)) return;
             int step = line[pulse.Length] - '0';
             if (step < 1 || step > 6) return;
             Attached = true;
             if (step == 6) Ended = true;
-            else Reach((Step)step);
+            else
+            {
+                // Polling rereads the same record. Only the first valid
+                // packaged map-load ticket starts the final grace period.
+                if (step == (int)Step.FirstView && !packedViewAt.HasValue) packedViewAt = seconds;
+                Reach((Step)step);
+            }
         }
 
         void Reach(Step step)
@@ -71,7 +79,8 @@ namespace Regia.PalaceLoading
 
         public bool Finished(double seconds)
         {
-            return Ended || seconds >= (Attached ? 600 : 20);
+            return Ended || seconds >= (Attached ? 600 : 20) ||
+                (packedViewAt.HasValue && seconds - packedViewAt.Value >= FinalTicketGrace);
         }
     }
 
@@ -84,7 +93,7 @@ namespace Regia.PalaceLoading
         string partial = "";
         public LogTail(string path) { file = path; }
 
-        public void PollPulse(Progress state)
+        public void PollPulse(Progress state, double seconds)
         {
             if (state.Ended) return;
             try
@@ -94,7 +103,7 @@ namespace Regia.PalaceLoading
                 {
                     byte[] bytes = new byte[35];
                     int count = stream.Read(bytes, 0, bytes.Length);
-                    if (count == 34) state.ReadPulse(Encoding.ASCII.GetString(bytes, 0, count));
+                    if (count == 34) state.ReadPulse(Encoding.ASCII.GetString(bytes, 0, count), seconds);
                 }
             }
             catch (IOException) { }

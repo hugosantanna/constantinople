@@ -87,11 +87,33 @@ namespace Regia.PalaceLoading
         }
     }
 
+    // Changing Form.TopMost may also activate a window. Keep this decision
+    // independent of WinForms so the offline tests can exercise Alt-Tab.
+    static class CardOrder
+    {
+        const uint SWP_NOSIZE = 1, SWP_NOMOVE = 2, SWP_NOACTIVATE = 0x10;
+        public const uint Flags = SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE;
+        static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
+        static readonly IntPtr HWND_NOTOPMOST = new IntPtr(-2);
+        static readonly IntPtr HWND_BOTTOM = new IntPtr(1);
+
+        public static IntPtr? Change(bool raised, bool inGame, bool cardActive)
+        {
+            if (raised == inGame) return null;
+            if (inGame) return HWND_TOPMOST;
+            // NOTOPMOST still covers ordinary windows. Use it only when the
+            // user has specifically switched back to the card itself.
+            return cardActive ? HWND_NOTOPMOST : HWND_BOTTOM;
+        }
+    }
+
     sealed class LoadingWindow : Form
     {
         [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
         [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+        [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr window, IntPtr after,
+            int x, int y, int width, int height, uint flags);
 
         readonly Launch launch;
         readonly Card card;
@@ -100,6 +122,7 @@ namespace Regia.PalaceLoading
         readonly Stopwatch clock = new Stopwatch();
         readonly Timer timer = new Timer { Interval = 160 };
         Process game;
+        bool raised;
         float scale;
         Rectangle area;
 
@@ -151,17 +174,19 @@ namespace Regia.PalaceLoading
         {
             if (game == null || game.HasExited) { Close(); return; }
             double elapsed = clock.Elapsed.TotalSeconds;
-            if (launch.Packed) log.PollPulse(state);
+            if (launch.Packed) log.PollPulse(state, elapsed);
             else log.Poll(state);
             if (state.Finished(elapsed)) { Close(); return; }
 
             // Stay over our own game only. Alt-Tab must leave other applications alone.
             IntPtr front = GetForegroundWindow();
             uint pid;
-            GetWindowThreadProcessId(front, out pid);
-            bool inGame = pid == game.Id;
-            if (TopMost != inGame) TopMost = inGame;
-            if (WindowState == FormWindowState.Minimized) return;
+            bool minimized = WindowState == FormWindowState.Minimized;
+            bool inGame = !minimized && GetWindowThreadProcessId(front, out pid) != 0 && pid == game.Id;
+            var after = CardOrder.Change(raised, inGame, front == Handle);
+            if (after.HasValue && SetWindowPos(Handle, after.Value, 0, 0, 0, 0, CardOrder.Flags))
+                raised = inGame;
+            if (minimized) return;
             var bounds = inGame ? Screen.FromHandle(front).WorkingArea : area;
             if (bounds != area) Place(bounds);
             Invalidate();
