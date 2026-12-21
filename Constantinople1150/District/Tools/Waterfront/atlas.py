@@ -1,0 +1,182 @@
+"""Bake the portrait photographs in object space on the evaluated Blender cage.
+
+The material is fixed on the mesh. Each texel gets a visibility test from its
+source camera. No camera projection is needed at render or export time.
+"""
+import argparse
+import json
+import cv2
+import numpy as np
+from scipy.interpolate import RBFInterpolator
+from scipy.ndimage import distance_transform_edt
+from cameras import PHOTOS, SIZE, basis, marks, project
+from form import STUDY, SOURCE, anatomy, ease, unitrow
+from sight import rtcore_scene, TriangleMesh
+
+cv2.setNumThreads(5)
+
+
+def sample(image, xy):
+    # Chunk maps to stay below the OpenCV dimension limit.
+    return np.vstack([cv2.remap(image,t[:,None].astype('f'),None,cv2.INTER_LINEAR,
+                               borderMode=cv2.BORDER_REPLICATE).reshape(len(t),-1)
+                      for t in np.array_split(xy,len(xy)//28000+1)])
+
+
+def photograph(name, cam, features):
+    raw = cv2.imread(str(SOURCE/(name+'.png')))
+    assert raw.shape == (SIZE[1],SIZE[0],3)
+    rgb = raw[:,:,::-1].astype('f')/255.
+    # Suppress the broad cast from the large window. Keep local creases,
+    # chromatic detail, skin and lip variation. Avoid amplifying dark hair.
+    g = rgb[:,:,1]
+    light = cv2.GaussianBlur(g,(0,0),31.)
+    gain = np.clip((.57/np.maximum(light,.21))**.69,.82,1.215)
+    rgb *= gain[:,:,None]
+    # Align each photograph's observed feature locations to the *same* 3D
+    # points. Correct only the residual lens and generation discrepancies.
+    obs = np.array([t or (0.,0.) for t in PHOTOS[name]])
+    ok = obs[:,0]>0
+    src = project(features[ok],cam)
+    bounds=np.array([[0,0],[0,1447],[1085,0],[1085,1447],[540,50],[540,1380]])
+    offsets=RBFInterpolator(np.vstack((src,bounds)),np.vstack((obs[ok]-src,0.*bounds)),
+                            kernel='thin_plate_spline',smoothing=725.)
+    j,i=np.mgrid[:1448:5,:1086:5]
+    flow=offsets(np.column_stack((i.flatten(),j.flatten()))).reshape(*j.shape,2)
+    flow=cv2.resize(flow.astype('f'),SIZE,interpolation=cv2.INTER_CUBIC)
+    # Erase sclera and iris from the skin sampling region. Lids remain part
+    # of the head. Globes, iris, pupil and wet rims are separate 3D surfaces.
+    if name=='Front':
+        mask=np.zeros(g.shape,'uint8')
+        for path in [[(300,622),(335,596),(382,583),(413,586),(451,603),(478,626),
+                      (419,638),(375,639),(335,634)],
+                     [(630,626),(679,600),(708,590),(748,594),(788,613),(812,637),
+                      (774,642),(726,646),(677,642)]]:
+            cv2.fillPoly(mask,[np.array(path,dtype='i')],1)
+        dilated=cv2.dilate(mask,np.ones((9,9),'uint8'))>0
+        nearest=distance_transform_edt(dilated,return_distances=False,return_indices=True)
+        rgb[dilated]=rgb[tuple(nearest[:,dilated])]
+    return rgb,flow
+
+
+def scene_for(v,f):
+    scene=rtcore_scene.EmbreeScene()
+    shape=TriangleMesh(scene,np.ascontiguousarray(v,'f'),np.ascontiguousarray(f,'i'))
+    return scene,shape
+
+
+def texels(data,size):
+    uv=data['uv'].reshape(-1,2)
+    v=np.column_stack((uv,np.zeros(len(uv))))
+    scene,shape=scene_for(v,np.arange(len(v)).reshape(-1,3))
+    tri=data['tri']
+    for start in range(0,size,64):
+        yy,xx=np.mgrid[start:min(size,start+64),:size].reshape(2,-1)
+        src=np.column_stack(((xx+.5)/size,1.-(yy+.5)/size,np.ones(len(xx)))).astype('f')
+        rays=np.zeros_like(src)
+        rays[:,2]=-1.
+        h=scene.run(src,rays,output=True)
+        ok=h['geomID']>=0
+        if not ok.any():
+            continue
+        f=tri[h['primID'][ok]]
+        u,v=h['u'][ok],h['v'][ok]
+        w=np.stack((1.-u-v,u,v),axis=1)
+        p,n=(np.einsum('ij,ijk->ik',w,data[field][f]) for field in ('p','n'))
+        yield (yy[ok],xx[ok]),p,unitrow(n)
+
+
+def bake(size):
+    params=json.loads((STUDY/'views.json').read_text())
+    a,origin=anatomy()
+    features=marks((a.V-origin)*1000.)
+    views={name:photograph(name,cam,features) for name,cam in params.items()}
+    with np.load(STUDY/'surface.npz') as archive:
+        data=dict(archive)
+    scene,shape=scene_for(data['p'],data['tri'])
+    out=np.zeros((size,size,3),'f')
+    mask=np.zeros(out.shape[:2],bool)
+    rough=np.zeros(out.shape[:2],'f')
+    for idx,p,n in texels(data,size):
+        mask[idx]=True
+        x,y,z=p.T
+        ax=abs(x)
+        # Occlusion-safe fallbacks on neck, interior mouth and under hair.
+        col=np.broadcast_to([.724,.486,.364],p.shape).copy()
+        weight=np.ones(len(x))*.002
+        col*=weight[:,None]
+        side=ease((ax-38.)/28.)+ease((-y-4.)/43.)
+        side=np.minimum(side,1.)
+        far=ease((-y-26.)/34.)
+        for name,cam in params.items():
+            yaw,pitch,d=cam[:3]
+            eye=basis(yaw,pitch)[2]*d
+            if name=='Front':
+                strength=1.-side
+            else:
+                strength=side*(far if 'Profile' in name else 1.-far)*(x*yaw>0.)
+            direction=unitrow(eye-p)
+            angle=ease((np.sum(n*direction,axis=1)-.045)/.44)
+            strength=strength*angle*ease((z+121.)/28.)*ease((y+149.)/42.)
+            select=np.where(strength>.00005)[0]
+            if not len(select):
+                continue
+            hits=scene.run(np.ascontiguousarray(p[select]+.11*n[select],'f'),
+                           np.ascontiguousarray(direction[select],'f'))
+            select=select[hits<0]
+            if not len(select):
+                continue
+            image,flow=views[name]
+            xy=project(p[select],cam)
+            xy+=sample(flow,xy)
+            rgb=sample(image,xy)
+            edge=ease(np.minimum(xy,np.asarray(SIZE)-1.-xy).min(1)/18.)
+            contrib=strength[select]*edge
+            col[select]+=rgb*contrib[:,None]
+            weight[select]+=contrib
+        col/=weight[:,None]
+        # Roll into the neck below the jaw. The reference crops do not
+        # cover the nape, the underside of the jaw or the collar opening.
+        coverage=ease((z+120.)/24.)*ease((y+148.)/36.)
+        nape=np.array([.711,.462,.342])+.012*np.sin(z*.27+y*.11)[:,None]
+        col=nape+coverage[:,None]*(col-nape)
+        # Soft skin in the orbit, inside the mouth and behind the groom.
+        orbit=np.hypot((ax-31.)/18.,(z+1.)/7.)
+        inner=ease((-y+5.)/5.)*ease((1.14-orbit)/.16)
+        col=col*(1-inner[:,None])+np.array([.55,.268,.213])*inner[:,None]
+        lip=ease((29.-ax)/6.)*ease((-z-62.)/6.)*ease((z+89.)/7.)
+        mouth=lip*ease((23.-y)/7.)
+        col=col*(1-mouth[:,None])+np.array([.205,.049,.046])*mouth[:,None]
+        beard=ease((-z-32.)/22.)*ease((y+68.)/14.)*(1-lip)
+        scalp=ease((z-64.)/21.)+ease((-y-98.)/25.)*ease((z+71.)/16.)
+        shade=ease((.41-col[:,1])/.24)*np.maximum(beard,ease(scalp))
+        col+=shade[:,None]*(np.array([.315,.181,.108])-col)*.51
+        # Lower lip and the warm lower waterline.
+        vermilion=np.exp(-((x+3.)/19.)**4-((z+77.)/6.)**4)*ease((y-16.)/9.)
+        col*=1.+np.array([.032,-.136,-.057])*vermilion[:,None]
+        out[idx]=np.clip(col,0.,1.)
+        nose=np.exp(-((x/19.)**2+((z+28.)/28.)**2))*ease(y/23.)
+        rough[idx]=.493-.097*nose+.117*shade-.065*lip
+    # Extend the baked borders for filtering at chart seams.
+    near=distance_transform_edt(~mask,return_distances=False,return_indices=True)
+    out=out[tuple(near)]
+    rough=rough[tuple(near)]
+    g=out[:,:,1]
+    high=g-cv2.GaussianBlur(g,(0,0),size/820.)
+    rng=np.random.default_rng(1150)
+    grain=rng.normal(size=rough.shape).astype('f')
+    grain-=cv2.GaussianBlur(grain,(0,0),.82)
+    relief=.5+1.37*high+.04*grain
+    rough=rough-.31*high-.015*grain
+    directory=STUDY/'Textures'
+    directory.mkdir(exist_ok=True)
+    for name,pixels in [('Face',out[:,:,::-1]),('Height',relief),('Roughness',rough)]:
+        path=directory/(name+'.png')
+        assert cv2.imwrite(str(path),np.clip(pixels*255.+.5,0.,255.).astype('uint8'))
+    print('Atlas:',size,'square,',mask.sum(),'mapped texels')
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--size',type=int,default=4096)
+    bake(parser.parse_args().size)
