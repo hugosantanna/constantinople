@@ -1,4 +1,5 @@
 #include "CryptRun.h"
+#include "CryptLayout.h"
 
 bool FCryptRun::Commit(FCryptProfile& Change)
 {
@@ -78,8 +79,10 @@ bool FCryptRun::Verify(FString& Report)
     OK&=!Run.Depart(0,true)&&Run.Depart(1150,true);
     auto Palace=Run.Start();
     const uint32 Replay=Run.Seed();
-    OK&=Palace.PalaceSeed==1150&&Palace.TreasureEntry&&
-        CryptLoot::Collect(Palace,Replay,1,0,false,true);
+    const auto Room=CryptLayout::Make(Replay,1,0,1);
+    OK&=Palace.PalaceSeed==1150&&Palace.TreasureEntry&&!Room.Boss&&Room.Treasure&&
+        CryptLoot::Collect(Palace,Room.Seed,Room.Depth,Room.Index,Room.Boss,Room.Treasure)&&
+        Palace.Carried.Iron==2&&Palace.Carried.Amber==1;
     Run.Return();
     OK&=Run.Depart(1150,true)&&Run.Seed()==Replay&&Run.Start().Serial!=Palace.Serial&&!Run.Secure(Palace);
     Palace.Serial=Run.Start().Serial;

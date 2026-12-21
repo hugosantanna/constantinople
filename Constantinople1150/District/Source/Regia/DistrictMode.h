@@ -138,6 +138,7 @@ public:
     friend struct FDelveDoor;
     TSharedPtr<struct FCryptResident> CryptHome;
     friend struct FCryptResident;
+    friend struct FDaphneVisit;
     friend struct FRegiaDoors;
     bool BelowHill() const;
     friend struct FChapterRun;

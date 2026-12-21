@@ -908,8 +908,9 @@ void ADistrictMode::Tick(float Dt)
         // B is the pier shortcut on the map. Give M priority when
         // opening the map and selecting the pier in the same frame.
         const bool YardKey=PC->WasInputKeyJustPressed(EKeys::B)&&!PC->WasInputKeyJustPressed(EKeys::M);
+        const bool PalaceDoor=CryptHome&&CryptHome->PalaceDoor(*this,*V);
         const bool Descend=FreeHands&&(PC->WasInputKeyJustPressed(EKeys::E)||
-            PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom))&&FDelveDoor::Here(*this,*V);
+            PC->WasInputKeyJustPressed(EKeys::Gamepad_FaceButton_Bottom))&&(PalaceDoor||FDelveDoor::Here(*this,*V));
         if(!BelowHill()&&(!Yard||!Yard->Active())&&!bInBackground&&(bOpenYard||Descend||YardKey||
            PC->WasInputKeyJustPressed(EKeys::F6)||(PC->WasInputKeyJustPressed(EKeys::Gamepad_LeftThumbstick)&&
            !PC->IsInputKeyDown(EKeys::Gamepad_RightShoulder)))
@@ -920,7 +921,7 @@ void ADistrictMode::Tick(float Dt)
             const bool OpenGallery=bOpenYard&&FParse::Param(FCommandLine::Get(),TEXT("YardGallery"));
             const bool OpenHunt=OpenCrossing||(bOpenYard&&FParse::Param(FCommandLine::Get(),TEXT("YardHunt")));
             bOpenYard=false;
-            if(Descend&&CryptHome&&!CryptHome->Depart())return;
+            if(Descend&&CryptHome&&!CryptHome->Depart(PalaceDoor))return;
             Yard=MakeShared<FYard>();
             if(OpenVault)Yard->Vault=MakeShared<FDelve>(*Yard);
             Yard->Start(this,V,PC);
@@ -1509,7 +1510,7 @@ void ADistrictHUD::DrawHUD()
         Mode->PauseMenu->View.Draw(*this,*Canvas);
         return;
     }
-    if(Mode&&Mode->CryptHome&&Mode->CryptHome->Chest.Open&&Canvas&&GEngine)
+    if(Mode&&Mode->CryptHome&&Mode->CryptHome->MenuOpen()&&Canvas&&GEngine)
     {
         Mode->CryptHome->Draw(*this,*Canvas,Mode->bPortuguese);
         return;

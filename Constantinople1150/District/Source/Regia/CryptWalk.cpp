@@ -35,6 +35,12 @@ void FCryptResident::Rehearse(ADistrictMode& M,AVisitor& V,APlayerController& PC
     const bool Loading=M.FilmShot=="TestExpeditionLoad";
     if(F==-110)M.SetLight(FParse::Param(FCommandLine::Get(),TEXT("YardNight")));
     if(F<0)return;
+    int32 PalaceSeed=0;
+    if(FParse::Value(FCommandLine::Get(),TEXT("DaphneSeed="),PalaceSeed)&&PalaceSeed>0)
+    {
+        WalkPalace(M,V,PC,PalaceSeed);
+        return;
+    }
     if(!Replay)Replay=MakeShared<FReplay>();
     auto& T=*Replay;
     auto& Log=M.FilmNotes;

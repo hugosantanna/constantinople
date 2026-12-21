@@ -161,6 +161,7 @@ bool FRegiaPause::Handle(ADistrictMode& Mode,AVisitor& Visitor,APlayerController
         {
             const auto& State=Mode.Yard->Vault->Read();
             View.Expedition=State.Expedition;
+            View.Palace=State.Pack.PalaceSeed!=0;
             View.Banked=State.Phase==EDelvePhase::Won;
         }
         View.CanLeave=InChapter||(!Landing&&Mode.Yard.IsValid());
@@ -168,6 +169,7 @@ bool FRegiaPause::Handle(ADistrictMode& Mode,AVisitor& Visitor,APlayerController
         else if(InChapter&&Mode.Chapter->Outside)View.Scene=View.PT?TEXT("Alto vale do Lico"):TEXT("Upper Lykos Valley");
         else if(InChapter&&Mode.Chapter->Under)View.Scene=View.PT?TEXT("Cripta de Santa Tecla"):TEXT("Saint Thekla’s crypt");
         else if(InChapter)View.Scene=View.PT?TEXT("Santa Tecla"):TEXT("Saint Thekla’s");
+        else if(View.Palace)View.Scene=View.PT?TEXT("Sob Dafne"):TEXT("Beneath Daphne");
         else if(Mode.Yard&&Mode.Yard->Vault)View.Scene=View.PT?TEXT("A cripta do sino"):TEXT("The Bell Vault");
         else if(Mode.Yard)View.Scene=View.PT?TEXT("Pátio de Bronze"):TEXT("The Bronze Yard");
         else if(View.Cistern)View.Scene=View.PT?TEXT("Cisterna da Basílica"):TEXT("Basilica Cistern");

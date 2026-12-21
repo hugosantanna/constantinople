@@ -1,6 +1,9 @@
 #include "CryptResident.h"
 #include "CryptStore.h"
 #include "CryptRoute.h"
+#include "DaphneVisit.h"
+#include "DaphneSound.h"
+#include "Acoustics.h"
 #include "RegiaProps.h"
 #include "DistrictMode.h"
 #include "YardMenuArt.h"
@@ -35,6 +38,7 @@ FCryptResident::FCryptResident()
     }
     if(Result==CryptStore::ELoad::Recovered)Tell(EMessage::Restored);
     Run=MakeShared<FCryptRun>(Home,&CryptStore::Save);
+    Palace=MakeShared<FDaphneVisit>();
 }
 
 bool FCryptResident::AtHome(const AVisitor& V)
@@ -84,10 +88,20 @@ FString FCryptResident::Notice(bool PT)const
     }
 }
 
-bool FCryptResident::Depart()
+bool FCryptResident::MenuOpen()const
 {
-    if(!Run)return false;
-    if(Run->Depart())
+    return Chest.Open||(Palace&&Palace->Open);
+}
+
+bool FCryptResident::PalaceDoor(const ADistrictMode& M,const AVisitor& V)const
+{
+    return Palace&&Palace->AtDoor(V)&&FDaphneVisit::Free(M);
+}
+
+bool FCryptResident::Depart(bool FromPalace)
+{
+    if(!Run||(FromPalace&&(!Palace||Palace->Winch.Choice<0)))return false;
+    if(Run->Depart(FromPalace?Palace->Winch.Seed:0,FromPalace&&Palace->Winch.Choice==1))
     {
         Tell(EMessage::None);
         return true;
@@ -101,17 +115,30 @@ void FCryptResident::Return(ADistrictMode& M,AVisitor& V,APlayerController& PC)
     if(!Run||!Run->Away())return;
     Chest.NewWeapons=Run->Secured()?Run->Start().FoundMask:0;
     Tell(Run->Secured()?EMessage::Secured:EMessage::Lost);
+    const bool Workshop=Palace&&Run->Start().PalaceSeed!=0;
+    const bool Secured=Run->Secured();
     Run->Return();
+    if(Workshop)
+    {
+        if(Palace->Travel(M,V,PC,FDaphneVisit::EStop::Workshop))
+        {
+            DaphneSound::Play(M.Acoustics,V.GetActorLocation(),
+                Secured?DaphneSound::ECue::Return:DaphneSound::ECue::Retreat);
+            return;
+        }
+        Palace->Stage=FDaphneVisit::EStage::Idle;
+    }
     if(!M.StartAtHome(&V,&PC))M.Notify(RegiaGuide::ENotice::Blocked);
 }
 
 bool FCryptResident::Handle(ADistrictMode& M,AVisitor& V,APlayerController& PC,float Dt)
 {
-    if(!Run||M.Yard||M.bInBackground)return Chest.Open;
+    if(!Run||M.Yard||M.bInBackground)return MenuOpen();
     if(Remaining>0&&(Remaining-=Dt)<=0)Message=EMessage::None;
     const auto Press=[&](FKey Key){return PC.WasInputKeyJustPressed(Key);};
     if(!Chest.Open)
     {
+        if(Palace&&Palace->Handle(M,V,PC,Run->Read().Serial))return true;
         // Walking all the way back from the south wing also completes the
         // shortcut. Y from the loft should head back out on the next trip.
         if(M.bGroveReturn&&!M.BelowHill()&&!M.bFlying&&AtHome(V))M.bGroveReturn=false;
@@ -162,6 +189,7 @@ bool FCryptResident::Handle(ADistrictMode& M,AVisitor& V,APlayerController& PC,f
 
 void FCryptResident::Draw(AHUD& Hud,UCanvas& Canvas,bool PT)
 {
+    if(Palace&&Palace->Open){Palace->Draw(Hud,Canvas,PT);return;}
     if(Run)Chest.Draw(Hud,Canvas,Run->Read(),PT,Notice(PT));
 }
 
@@ -175,7 +203,11 @@ void FCryptResident::Guide(AHUD& Hud,UCanvas& Canvas,const AVisitor& V,bool PT,b
     P.UseGuideType();P.FineLines=true;
     const auto T=[&](const TCHAR* EN,const TCHAR* BR){return PT?BR:EN;};
     const auto Feet=RegiaResidentSite::Feet(V);
-    const auto Step=CryptRoute::Guide(Feet,PT);
+    auto Step=CryptRoute::Guide(Feet,PT);
+    FString Destination=T(TEXT("The Bell Vault"),TEXT("A cripta do sino"));
+    const bool UnderPalace=Palace&&!Home&&!Ready&&Palace->Guide(Feet,PT,Step.Target,Step.Metres,Ready,
+        Destination,Step.Hint);
+    if(UnderPalace)Step.Nearby=true;
     if(!Home&&!Ready&&!Step.Nearby)return;
     const auto Delta=Step.Target-Feet;
     const int32 Metres=FMath::Max(1,Step.Metres);
@@ -198,12 +230,13 @@ void FCryptResident::Guide(AHUD& Hud,UCanvas& Canvas,const AVisitor& V,bool PT,b
             P.Line(CX+17*DX,CY+17*DY,CX-12*DX+14*Side*DY,CY-12*DY-14*Side*DX,Gold,3);
         P.Line(CX+16*DX,CY+16*DY,CX-20*DX,CY-20*DY,Gold,3);
     }
-    P.Label(Home?T(TEXT("Home chest"),TEXT("Baú de casa")):T(TEXT("The Bell Vault"),TEXT("A cripta do sino")),
+    P.Label(Home?T(TEXT("Home chest"),TEXT("Baú de casa")):*Destination,
         X+88,Y+27,25,Ivory,300);
     const FString Use=ByChest?TEXT("E / A"):Home?T(TEXT("I / D-pad up"),TEXT("I / Direcional cima")):
         Ready?TEXT("E / A"):FString::Printf(TEXT("%d m"),Metres);
     if(Run)P.End(Use,X+583,Y+27,22,Gold,198);
-    FString Hint=Home?T(TEXT("Walk to the crypt   ·   Y   Shortcut"),TEXT("Vá à cripta   ·   Y   Atalho")):
+    FString Hint=UnderPalace?Step.Hint:
+        Home?T(TEXT("Y  Bell Vault   ·   J  Daphne"),TEXT("Y  Cripta   ·   J  Dafne")):
         Ready?T(TEXT("Descend with your equipped weapon"),TEXT("Descer com a arma equipada")):Step.Hint;
     if(Home&&Run)
     {

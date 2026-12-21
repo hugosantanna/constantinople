@@ -1,0 +1,288 @@
+#include "CryptResident.h"
+#include "DaphneVisit.h"
+#include "CryptStore.h"
+#include "Delve.h"
+#include "DistrictMode.h"
+#include "PauseMenu.h"
+#include "YardAudio.h"
+#include "Components/CapsuleComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "InputKeyEventArgs.h"
+#include "Misc/CommandLine.h"
+#include "Misc/ScopeExit.h"
+
+// Invoked only for an isolated TestExpedition take. Use the ordinary input
+// queue, including the public J shortcut. Once on the stair, the pilot must
+// reach the workshop, capstan and chosen landmark under character movement.
+struct FCryptResident::FPalaceReplay
+{
+    FCryptProfile Before;
+    FKey Release;
+    TSharedPtr<FYardAudio> Track;
+    FVector Last=FVector::ZeroVector;
+    int32 Ready=0,Wait=0,Next=0,Cleared=0,Offer=0,Result=0,Back=0,Panel=0;
+    double Metres=0.;
+    bool Start=false,Moving=false,Rich=false,Retreat=false,Record=false,Done=false;
+    bool SawStair=false,SawWorkshop=false,SawWinch=false,SawGoal=false,Returned=false;
+};
+
+void FCryptResident::WalkPalace(ADistrictMode& M,AVisitor& V,APlayerController& PC,int32 Seed)
+{
+    using EStage=FDaphneVisit::EStage;
+    using EStop=FDaphneVisit::EStop;
+    if(!PalaceReplay)PalaceReplay=MakeShared<FPalaceReplay>();
+    auto& T=*PalaceReplay;
+    const int32 F=M.FilmFrame;
+    auto& Log=M.FilmNotes;
+    const bool Load=M.FilmShot=="TestExpeditionLoad";
+    const auto Check=[&](bool OK,const TCHAR* Label)
+    {
+        Log+=FString::Printf(TEXT("%s %d crypt %s\n"),OK?TEXT("PASS"):TEXT("FAILED"),F,Label);
+    };
+    if(!Run||!Palace){if(!F)Check(false,TEXT("palace profile readable"));return;}
+    auto& P=*Palace;
+    const auto& Home=Run->Read();
+    const auto Feet=V.GetActorLocation()-FVector(0.,0.,V.GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+    if(!F)
+    {
+        T.Before=Home;
+        T.Rich=FParse::Param(FCommandLine::Get(),TEXT("DaphneRisk"));
+        T.Retreat=FParse::Param(FCommandLine::Get(),TEXT("DaphneRetreat"));
+        T.Record=FParse::Param(FCommandLine::Get(),TEXT("ExpeditionAudio"));
+        Check(AtHome(V)&&!M.Yard&&!M.Chapter&&!M.Journal&&!M.SessionOutfit,TEXT("resident upstairs"));
+        if(Load)Check(Home.Returns==1&&Home.BestFloor==1&&Home.Equipped==1&&Home.Receipt==Home.Chest&&
+            !Home.Chest.Empty()&&Home.Chest.Iron==(T.Rich?2:1)&&Home.Chest.Amber==int32(T.Rich),TEXT("palace chest reloaded"));
+        else Check(Home==FCryptProfile{},TEXT("fresh chest"));
+        FString Why;
+        const bool Good=DaphneTrail::Verify(Why);
+        if(!Good)Log+=Why+TEXT("\n");
+        Check(Good,TEXT("palace trail graph"));
+        Log+=FString::Printf(TEXT("daphne seed=%d rich=%d retreat=%d load=%d\n"),Seed,int32(T.Rich),int32(T.Retreat),int32(Load));
+    }
+    if(T.Record&&!T.Track&&M.Yard)T.Track=M.Yard->Audio;
+    ON_SCOPE_EXIT
+    {
+        if(T.Track)T.Track->Capture(M.FilmFrame,M.FilmLength,M.FilmFolder);
+    };
+    if(F==M.FilmLength-1)
+    {
+        if(!T.Done)Log+=FString::Printf(TEXT("FAILED daphne unfinished at=%s stage=%d frames=%d\n"),
+            *Feet.ToString(),int32(P.Stage),F);
+        Log+=T.Done&&!Log.Contains(TEXT("FAILED"))?TEXT("PASS expedition walk\n"):TEXT("FAILED expedition walk\n");
+        return;
+    }
+    const auto Send=[&](FKey Key,bool Down)
+    {
+        PC.InputKey(FInputKeyEventArgs::CreateSimulated(Key,Down?IE_Pressed:IE_Released,Down?1.f:0.f));
+    };
+    if(T.Release.IsValid()){Send(T.Release,false);T.Release=FKey();}
+    const auto Tap=[&](FKey K){Send(K,true);T.Release=K;};
+    if(F==5)Tap(EKeys::I);
+    if(F==12)Check(Chest.Open&&Chest.Selected==Home.Equipped,TEXT("home chest available"));
+    if(F==16&&!Load)Tap(EKeys::Down);
+    if(F==22&&!Load)Tap(EKeys::Enter);
+    if(F==29)Check(Chest.Open&&Home.Equipped==1,TEXT("equipped at home"));
+    if(F==36)Tap(EKeys::Escape);
+    if(F==50)Tap(EKeys::J);
+    if(F<62||T.Done)return;
+    auto* G=M.Yard.Get();
+    auto* D=G?G->Vault.Get():nullptr;
+    if(D)
+    {
+        auto& S=D->V;
+        if(!T.Ready)
+        {
+            T.Ready=F;
+            const auto Room=CryptLayout::Make(S.Pack.LayoutSeed(),1,0,int32(T.Rich));
+            Check(T.SawStair&&T.SawWorkshop&&T.SawWinch&&T.SawGoal&&T.Metres>42.&&
+                S.Expedition&&S.Phase==EDelvePhase::Ready&&G->Fighters[0].Weapon()=="longsword"&&
+                S.Pack.PalaceSeed==uint32(Seed)&&S.Pack.TreasureEntry==T.Rich&&S.Room.Seed==Room.Seed&&
+                S.Room.Treasure==T.Rich&&S.Alive==(T.Rich?3:1)&&!G->SaveEnabled&&Run->Away()&&
+                Home.Serial==T.Before.Serial+1,TEXT("palace briefing and patrol"));
+            Log+=FString::Printf(TEXT("daphne fight %d metres=%.2f layout=%d foes=%d rooms=%d\n"),
+                F,T.Metres,S.Room.Layout,S.Alive,S.Room.Count);
+        }
+        if(F==T.Ready+15)Tap(EKeys::Tab);
+        if(F==T.Ready+22)Check(D->RouteOpen,TEXT("map before descent"));
+        if(F==T.Ready+28)Tap(EKeys::Escape);
+        if(F==T.Ready+35)Tap(EKeys::Escape);
+        if(F==T.Ready+41)Check(M.PauseMenu->Open&&M.PauseMenu->View.Palace,TEXT("workshop pause"));
+        if(F==T.Ready+46)Tap(EKeys::Escape);
+        if(F==T.Ready+53)Tap(EKeys::F);
+        if(F<T.Ready+55)return;
+        if(F==T.Ready+55)Check(S.Phase==EDelvePhase::Fight,TEXT("first encounter"));
+        if(S.Phase==EDelvePhase::Won||S.Phase==EDelvePhase::Fallen)
+        {
+            G->Playback=false;
+            if(!T.Result)
+            {
+                T.Result=F;
+                if(Load)
+                    Check(S.Phase==EDelvePhase::Fallen&&T.Cleared==1&&!S.Pack.Carried.Empty()&&
+                        !Run->Secured()&&Home.Chest==T.Before.Chest,TEXT("lost satchel"));
+                else
+                    Check(!T.Retreat&&S.Phase==EDelvePhase::Won&&Home.Chest==S.Pack.Carried&&Home.Returns==1&&
+                        Home.Receipt==Home.Chest&&T.Cleared==1&&Run->Secured(),TEXT("banked at stairs"));
+            }
+            if(F==T.Result+32)Tap(EKeys::F);
+            return;
+        }
+        if(F<T.Next)return;
+        if(S.Phase!=EDelvePhase::Fight&&S.Phase!=EDelvePhase::Offer)return;
+        const int32 Station=Load?2:1;
+        G->Playback=true;
+        auto Frame=Load&&T.Cleared&&S.Phase==EDelvePhase::Fight?FDelveInput{}:D->Pilot(false,Station);
+        if(S.Phase==EDelvePhase::Offer)
+        {
+            if(!T.Offer)
+            {
+                T.Offer=F;
+                ++T.Cleared;
+                Check(!Run->Secured()&&Home.Chest==T.Before.Chest&&S.Pack.Carried.Iron==(T.Rich?2:1)&&
+                    S.Pack.Carried.Amber==int32(T.Rich)&&S.Kills==(T.Rich?3:1),TEXT("room loot at risk"));
+                Log+=FString::Printf(TEXT("crypt room %d floor=%d slot=%d count=%d layout=%d theme=%d boss=%d treasure=%d kills=%d hp=%.1f iron=%d silver=%d amber=%d bells=%d\n"),
+                    F,S.Room.Depth,S.Room.Index,S.Room.Count,S.Room.Layout,S.Room.Theme,int32(S.Room.Boss),
+                    int32(S.Room.Treasure),S.Kills,G->Fighters[0].HP,S.Pack.Carried.Iron,S.Pack.Carried.Silver,
+                    S.Pack.Carried.Amber,S.Pack.Carried.Trophies);
+            }
+            if(T.Retreat&&F>=T.Offer+28)
+            {
+                G->Playback=false;
+                if(F==T.Offer+28||F==T.Offer+43)Tap(EKeys::B);
+                if(F==T.Offer+35)Check(Run->Away()&&!Run->Secured(),TEXT("retreat confirmation"));
+                return;
+            }
+            if(F<T.Offer+36)Frame={};
+            if(Frame.Go)
+            {
+                Check(S.Near==Station,TEXT("reach chosen station"));
+                Log+=FString::Printf(TEXT("crypt choice %d station=%d\n"),F,Station);
+                G->Playback=false;T.Next=F+2;Tap(EKeys::F);
+                return;
+            }
+        }
+        int32 W=0,H=0;
+        PC.GetViewportSize(W,H);
+        D->Play(Frame,1.f/30,H?float(W)/H:16.f/9.f);
+        return;
+    }
+    if(T.Ready)
+    {
+        if(!T.Back)T.Back=F;
+        const int32 At=F-T.Back;
+        if(At==12)
+        {
+            T.Returned=P.Stage==EStage::Landing&&DaphneTrail::Guide(Feet,EStop::Workshop).Arrived&&
+                !Run->Away()&&!M.Yard&&!MenuOpen();
+            Check(T.Returned,TEXT("safe workshop landing"));
+        }
+        if(At==45)Tap(EKeys::J);
+        if(At==57)Check(AtHome(V)&&P.Stage==EStage::Idle,TEXT("loft after expedition"));
+        if(At==61)Tap(EKeys::I);
+        if(At==77)
+        {
+            FCryptProfile Saved;
+            Check(Chest.Open&&Chest.Selected==1&&CryptStore::Load(Saved)==CryptStore::ELoad::Loaded&&Saved==Home&&
+                Home.Equipped==1&&Home.Serial==T.Before.Serial+1,TEXT("workshop chest saved"));
+            if(T.Retreat||Load)
+                Check(Home.Chest==T.Before.Chest&&Home.Receipt==T.Before.Receipt&&Home.Returns==T.Before.Returns&&
+                    Home.LastDeposit==T.Before.LastDeposit&&Home.BestFloor==T.Before.BestFloor,
+                    T.Retreat?TEXT("chest protected after retreat"):TEXT("chest protected after death"));
+        }
+        if(At==98)Tap(EKeys::Escape);
+        if(At==105)
+        {
+            T.Done=T.Returned&&AtHome(V)&&!MenuOpen()&&!M.PauseMenu->Open&&!M.Yard;
+            Check(T.Done,TEXT("ready to leave again"));
+        }
+        return;
+    }
+    if(F==62)
+    {
+        T.SawStair=P.Stage==EStage::Workshop&&DaphneTrail::Guide(Feet,EStop::Stair).Arrived;
+        Check(T.SawStair,TEXT("palace stair"));
+    }
+    if(F<T.Next)return;
+    if(P.Open)
+    {
+        auto& S=P.Winch;
+        T.SawWinch=true;
+        if(!T.Panel)
+        {
+            T.Panel=F;
+            Check(S.Seed==uint32(Seed)&&S.Total()==0&&!S.Solved()&&Home.Serial==T.Before.Serial,TEXT("winch unlatched"));
+            Log+=FString::Printf(TEXT("daphne puzzle %d goal=%d weights=%d,%d,%d\n"),F,S.Goal,S.Weight[0],S.Weight[1],S.Weight[2]);
+            T.Next=F+24;
+            return;
+        }
+        if(!S.Solved())
+        {
+            const int Lever=S.NextLever();
+            if(S.Selected==Lever)Tap(EKeys::E);
+            else Tap(EKeys::Right);
+            T.Next=F+14;
+        }
+        else if(!T.Start)
+        {
+            T.Start=true;
+            Check(S.Total()==S.Goal&&S.Choice<0&&S.Selected==0,TEXT("winch balanced"));
+            if(T.Rich)Tap(EKeys::Right);
+            T.Next=F+35;
+        }
+        else
+        {
+            Check(S.Selected==int32(T.Rich),TEXT("route selected"));
+            Tap(EKeys::Enter);
+            T.Next=F+8;
+        }
+        return;
+    }
+    if(P.Stage==EStage::Idle||P.Stage==EStage::Landing)return;
+    const auto Goal=P.Destination();
+    const auto Step=DaphneTrail::Guide(Feet,Goal);
+    const auto Aim=Step.Target-Feet;
+    if(T.Moving)
+    {
+        const double Delta=FVector::Dist2D(Feet,T.Last);
+        if(Delta>40.)Check(false,TEXT("unbroken palace walk"));
+        T.Metres+=Delta*.01;
+    }
+    T.Last=Feet;
+    if((F-62)%90==0)Log+=FString::Printf(TEXT("daphne path %d stop=%d at=%s target=%s left=%d\n"),
+        F,int32(Goal),*Feet.ToString(),*Step.Target.ToString(),Step.Metres);
+    if(!Step.Arrived)
+    {
+        if(!Step.Visible){if(F%90==0)Check(false,TEXT("palace guide visible"));return;}
+        PC.SetControlRotation(FRotator(Aim.Z<-15.?-23.:-9.,Aim.Rotation().Yaw,0.));
+        if(!T.Moving){Send(EKeys::W,true);T.Moving=true;}
+        return;
+    }
+    if(T.Moving)
+    {
+        Send(EKeys::W,false);T.Moving=false;
+        T.Next=F+9;
+        return;
+    }
+    if(!T.Wait)
+    {
+        T.Wait=F;
+        const double Yaw=Goal==EStop::Workshop?180.:Goal==EStop::Watchers?-90.:Goal==EStop::Coffer?90.:0.;
+        PC.SetControlRotation(FRotator(-9.,Yaw,0.));
+        T.Next=F+20;
+        return;
+    }
+    T.Wait=0;
+    if(Goal==EStop::Workshop)
+    {
+        T.SawWorkshop=true;
+        Check(T.Metres>23.&&T.Metres<45.,TEXT("walked down to workshop"));
+    }
+    else if(Goal!=EStop::Winch)
+    {
+        T.SawGoal=PalaceDoor(M,V)&&P.Winch.Choice==int32(T.Rich)&&!Run->Away();
+        Check(T.SawGoal,TEXT("landmark on foot"));
+        Log+=FString::Printf(TEXT("daphne landmark %d room=%d\n"),F,P.Winch.Route(P.Winch.Choice));
+    }
+    Tap(EKeys::E);
+    T.Next=F+5;
+}

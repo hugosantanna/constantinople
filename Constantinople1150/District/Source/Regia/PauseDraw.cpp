@@ -336,7 +336,8 @@ struct FMenu final : FPaint
         Button(0,PAUSE_TX("Resume","Continuar"));
         Button(1,PAUSE_TX("Controls & settings","Controles e ajustes"));
         Button(2,PAUSE_TX("Key guide","Guia de comandos"));
-        Button(3,View.Expedition?PAUSE_TX("Return home","Voltar para casa"):PAUSE_TX("Return to the street","Voltar à rua"));
+        Button(3,View.Palace?PAUSE_TX("Return to workshop","Voltar à oficina"):
+            View.Expedition?PAUSE_TX("Return home","Voltar para casa"):PAUSE_TX("Return to the street","Voltar à rua"));
         Button(4,PAUSE_TX("Quit game","Sair do jogo"));
     }
 
@@ -347,7 +348,8 @@ struct FMenu final : FPaint
         Disk(Centre,Y-97,38,Garnet,Deep,32);
         Arc(Centre,Y-97,37,0,360,Bronze,1.5f,38);
         Icon(Quit?4:3,Centre,Y-97,Light);
-        Mid(Quit?PAUSE_TX("Quit the game?","Sair do jogo?"):View.Expedition?
+        Mid(Quit?PAUSE_TX("Quit the game?","Sair do jogo?"):
+            View.Palace?PAUSE_TX("Return to workshop?","Voltar à oficina?"):View.Expedition?
             PAUSE_TX("Return home?","Voltar para casa?"):PAUSE_TX("Return to the street?","Voltar à rua?"),
             Centre,Y,47,Ivory,L.Span);
         Mid(View.Scene,Centre,Y+57,25,Gold,L.Span-20);
@@ -366,7 +368,8 @@ struct FMenu final : FPaint
                      "O jogo será fechado. As alterações feitas na prévia são temporárias.");
         Paragraph(Note,Centre,Y+151,L.Span-48,27,Mist,3,true);
         Button(0,PAUSE_TX("Cancel","Cancelar"));
-        Button(1,Quit?PAUSE_TX("Quit game","Sair do jogo"):View.Expedition?
+        Button(1,Quit?PAUSE_TX("Quit game","Sair do jogo"):
+            View.Palace?PAUSE_TX("To workshop","À oficina"):View.Expedition?
             PAUSE_TX("Return home","Voltar para casa"):PAUSE_TX("Leave","Voltar à rua"),true);
     }
 
@@ -484,7 +487,7 @@ struct FMenu final : FPaint
                 Entry(PAUSE_TX("Equip","Equipar"),TEXT("Enter"),TEXT("A"));
                 Entry(PAUSE_TX("Forge / improve","Forjar / melhorar"),TEXT("F"),TEXT("Y"));
                 Entry(PAUSE_TX("Close chest","Fechar baú"),TEXT("Esc"),TEXT("B"));
-                Entry(PAUSE_TX("Map · south wing","Mapa · ala sul"),TEXT("Y"),TEXT("RB"));
+                Entry(PAUSE_TX("Bell Vault / Daphne","Cripta / Dafne"),TEXT("Y / J"),PAUSE_TX("RB / RB + Up","RB / RB + Cima"));
                 Entry(PAUSE_TX("Enter the crypt","Entrar na cripta"),TEXT("E"),TEXT("A"));
                 Entry(PAUSE_TX("Practice yard","Pátio de treino"),TEXT("B"),TEXT("L3"));
             }

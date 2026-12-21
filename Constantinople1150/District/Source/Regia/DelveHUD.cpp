@@ -197,6 +197,7 @@ struct FDelvePanel final : FPaint
     {
         if(V.Mode==EDelveMode::Solo)return T(TEXT("Bell Keeper"),TEXT("Guardiã do Sino"));
         if(V.Mode==EDelveMode::Pack)return T(TEXT("The Crowd"),TEXT("A multidão"));
+        if(V.Pack.PalaceSeed)return T(TEXT("Beneath Daphne"),TEXT("Sob Dafne"));
         return T(TEXT("The Bell Vault"),TEXT("A cripta do sino"));
     }
     const FString& Name(const FYardItem& Item)const{return PT?Item.PT:Item.EN;}
@@ -723,6 +724,7 @@ struct FDelvePanel final : FPaint
             Diamond(Start.X+Start.Wide-17,Start.CY(),4,Ink,1.7f);
         }
         const TCHAR* Begin=V.Phase==EDelvePhase::Ready?T(TEXT("Begin"),TEXT("Começar")):
+            V.Pack.PalaceSeed?T(TEXT("To workshop"),TEXT("À oficina")):
             V.Expedition?T(TEXT("Return home"),TEXT("Voltar para casa")):T(TEXT("Try again"),TEXT("Tentar de novo"));
         Mid(Pad?TEXT("Y"):TEXT("F  /  Enter"),Start.X+Start.Wide*.25f,Start.CY(),22,Ink,Start.Wide*.32f);
         const float Split=Start.X+Start.Wide*.45f;
@@ -896,6 +898,7 @@ struct FDelvePanel final : FPaint
         Row(18,T(TEXT("Pause"),TEXT("Pausar")),TEXT("Esc"),TEXT("Menu"));
         const bool Abandon=V.Expedition&&(V.Phase==EDelvePhase::Fight||V.Phase==EDelvePhase::Offer);
         const TCHAR* Leave=Abandon?T(TEXT("Leave · lose all finds"),TEXT("Sair · perder os achados")):
+            V.Pack.PalaceSeed?T(TEXT("To workshop"),TEXT("À oficina")):
             V.Expedition?T(TEXT("Return home"),TEXT("Voltar para casa")):
                 T(TEXT("Return to the city"),TEXT("Voltar à cidade"));
         Row(19,Leave,Abandon?T(TEXT("B twice"),TEXT("B duas vezes")):TEXT("B"),

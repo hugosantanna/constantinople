@@ -197,7 +197,8 @@ struct FPage final : FPaint
         const float X=Narrow?400:510,Y=Narrow?224:141,Span=W-43-X;
         Plate(X,Y,Span,Narrow?238:117,Clear&&V.Near==1?Light:Edge,Ink,11);
         DelveHUD::StationSign(*this,1,X+33,Y+34,45);
-        Label(T(TEXT("Stairs · Return home"),TEXT("Escada · Voltar para casa")),X+64,Y+32,27,Azure,Span-82);
+        Label(V.Pack.PalaceSeed?T(TEXT("Stairs · Workshop"),TEXT("Escada · Oficina")):
+            T(TEXT("Stairs · Return home"),TEXT("Escada · Voltar para casa")),X+64,Y+32,27,Azure,Span-82);
         const int32 Finds=CryptLoot::DropCount(V.Pack);
         FString Action=T(TEXT("Store your finds in the home chest."),TEXT("Guarde os achados no baú de casa."));
         if(Finds)Action=FString::Printf(TEXT("%s  ·  %s"),T(TEXT("Weapons"),TEXT("Armas")),
