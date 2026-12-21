@@ -21,6 +21,8 @@ RECIPES = {
     'MilionBronze': (512, (1.17, 1.17)),
     'MilionCasting': (512, (1.39, 1.39)),
     'MilionGilding': (512, (1.24, 1.24)),
+    'MilionRoofLead': (1024, (2.4, 3.0)),
+    'MilionRoofGold': (1024, (2.0, 2.4)),
     'MilionGlass': (256, (.647, .647)),
     'MilionAmber': (256, (.647, .647)),
 }
@@ -42,12 +44,63 @@ def rgb(a):
     return np.clip(a, 0, 255).astype('u1')
 
 
+def rolled(n, across, rng, down=None):
+    # Cubic filtering needs two wrapped samples at each end. With only
+    # one, the extrapolation at the tile boundary leaves a visible line in
+    # roughness, especially across long strips of patinated bronze.
+    import cv2
+    down = down or across
+    assert n % across == n % down == 0
+    a = rng.standard_normal((down, across), dtype='f')
+    w, h = 2*(n // across), 2*(n // down)
+    b = cv2.resize(np.pad(a, 2, 'wrap'), (n + 2*w, n + 2*h),
+                   interpolation=cv2.INTER_CUBIC)
+    return b[h:h+n, w:w+n]
+
+
+def roof_sheets(n, gilt, rng, u, v, s, f, grit):
+    """Hand-worked sheet metal. V falls towards the eaves.
+
+    The mesh supplies the folds, independent sheet offsets and light fall.
+    Keep the broad weathering close in value so mineral trails, small dents
+    and exposed substrate never read as a repeated emblem across the roof.
+    """
+    run = .52*rolled(n, 64, rng, 8) + .30*rolled(n, 128, rng, 16) + .23*rolled(n, 256, rng, 32)
+    hammer = .46*rolled(n, 64, rng) + .33*f + .21*rolled(n, 256, rng)
+    film = .21*u + .18*v + .39*s + .38*run + .38*hammer + .089*grit
+    wear = np.clip(.48 + .54*film, 0, 1)
+    # Oxidation breaks into fine, interrupted streaks. Only a few small
+    # areas of the gilding expose the duller, darker copper below.
+    freckle = np.clip(1.58*(film + .14*f + .132*grit - .94), 0, 1)
+    pits = np.clip((-grit + .48*f - 2.15)*.89, 0, 1)
+    if gilt:
+        clean, worn, dark = [215, 164, 85], [183, 137, 72], [120, 83, 53]
+        rough = .315 + .158*wear + .085*freckle
+        metal = .947 - .096*wear - .29*freckle
+    else:
+        clean, worn, dark = [114, 119, 120], [139, 140, 134], [89, 93, 91]
+        rough = .465 + .183*wear + .075*freckle
+        metal = .57 - .365*wear - .087*freckle
+    base = np.array(clean, 'f') + wear[..., None]*(np.array(worn, 'f') - np.array(clean, 'f'))
+    base += freckle[..., None]*(np.array(dark, 'f') - base)
+    base += (3.4*run + 2.3*grit + 3.4*hammer - 16*pits)[..., None]
+    # Slight unevenness under specular light. Preserve smooth silhouettes
+    # and relatively still highlights on the long approaches from the Mese.
+    height = .89*v + .44*s + .198*hammer + .036*grit + .082*run - .069*pits
+    normal = norm(height, .64 if gilt else .81)
+    orm = pack(.985 - .118*pits - .038*freckle,
+               rough + .028*hammer + .024*run + .051*pits, metal - .086*pits)
+    return base, normal, orm
+
+
 def make(name, n):
     rng = np.random.default_rng(seedfor(name))
     lane = np.arange(n, dtype='f') / n
     x, y = lane[None, :], lane[:, None]
-    u, v = noise(n, 4, rng), noise(n, 8, rng)
-    s, f = noise(n, 32, rng), noise(n, 128, rng)
+    grain = rolled if name in ('MilionRoofGold', 'MilionRoofLead', 'MilionBronze',
+                               'MilionCasting', 'MilionGilding') else noise
+    u, v = grain(n, 4, rng), grain(n, 8, rng)
+    s, f = grain(n, 32, rng), grain(n, 128, rng)
     grit = rng.standard_normal((n, n), dtype='f')
 
     if name in ('MilionMarble', 'MilionRoad', 'MilionFlutes', 'MilionPier'):
@@ -98,6 +151,8 @@ def make(name, n):
         rough = (.687 if pavement else .492 if fluted else .572) + .063 * tooth + .17 * pits + .053 * f + .211 * drip
         orm = pack(.977 - .213 * pits - .053 * thread, rough, np.zeros_like(u))
         normal = norm(height, .669 if pavement else .512 if name == 'MilionPier' else .341)
+    elif name in ('MilionRoofLead', 'MilionRoofGold'):
+        base, normal, orm = roof_sheets(n, name == 'MilionRoofGold', rng, u, v, s, f, grit)
     elif name in ('MilionBronze', 'MilionGilding', 'MilionCasting'):
         gilt, cast = name == 'MilionGilding', name == 'MilionCasting'
         copper = np.array([213, 161, 77] if gilt else [151, 101, 64], 'f')

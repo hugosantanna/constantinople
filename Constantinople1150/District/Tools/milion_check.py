@@ -93,6 +93,21 @@ def memory_material(module, key, label, size):
     color, normals, masks, repeat = module.make(key, size)
     for image in (color, normals, masks):
         assert image.dtype == np.uint8 and image.shape == (size, size, 3)
+        if key in ('MilionRoofLead', 'MilionRoofGold', 'MilionGilding',
+                   'MilionBronze', 'MilionCasting'):
+            # The tiling boundary should behave like an ordinary sampling
+            # step in the interior, including the metal and roughness maps.
+            for axis in (0, 1):
+                x = image.astype('f')
+                step = np.abs(x - np.roll(x, 1, axis=axis))
+                border = np.take(step, 0, axis=axis).mean()
+                assert border < 1.5 * step.mean() + .06, (key, axis, border)
+    if key in ('MilionRoofLead', 'MilionRoofGold'):
+        # PBR detail in the folds and fine pits, no high-contrast stains
+        # as large as the original roof tile. The 1.17 m bronze recipe
+        # had a red-channel standard deviation of 31 digital levels.
+        assert np.std(color[:, :, 0]) < 16
+        assert size >= 1024 and min(repeat) >= 2.
     assert normals[:, :, 2].min() >= 127 and np.ptp(masks[:, :, 1]) > 12
     assert np.ptp(color[:, :, 0]) > 22
     maps(label, 1., 1., repeat)
