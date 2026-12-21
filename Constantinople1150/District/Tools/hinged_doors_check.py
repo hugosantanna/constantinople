@@ -58,6 +58,28 @@ def axis(degrees):
     return np.array([cos(radians(degrees)), sin(radians(degrees)), 0.])
 
 
+def check_frontages(world):
+    """The city walk must test the current district, including its eastern streets."""
+    source = Path(__file__).resolve().parents[1]/'Source/Regia/FirstHillFrontages.h'
+    native = {k: int(v) for k, v in
+              re.findall(r'constexpr\s+int\s+(\w+)\s*=\s*(\d+)\s*;', source.read_text('utf8'))}
+    types = world['eastHouseholds']['types']
+    actors = world['actors']
+    street = Counter(r[-1] for r in actors)
+    blinds, bars = (Counter(tuple(r[1:8]) for r in actors if r[-1] == tag)
+                     for tag in ('QuayBlind', 'QuayBar'))
+    assert blinds == bars and all(n == 1 for n in blinds.values()), 'Unpaired or doubled blind'
+    assert all(not r[-2] for r in actors if r[-1] in ('QuayBlind', 'QuayBar')), 'Fixed counter'
+    landing = sum(r[0] == 'FH_BoukoleonStoreBlind' and r[-1] == 'QuayBlind' for r in actors)
+    expected = dict(AbbeyHomes=street['AbbeyLatch'], MonasteryCells=street['CellLatch'],
+                    QuayRooms=street['StreetLatch']-types['room'], EastRooms=types['room'],
+                    QuayCounters=street['QuayBlind']-types['counter']-landing,
+                    EastCounters=types['counter'], BoukoleonCounters=landing)
+    assert native == expected, ('First Hill frontage counts need review', native, expected)
+    print('First Hill', 2+sum(street[t] for t in ('AbbeyLatch', 'CellLatch', 'StreetLatch')),
+          'entrances and', len(blinds), 'counter pairs')
+
+
 def audit(world):
     specs = mounts()
     moving = [r for r in world['actors'] if r[-1] in specs]
@@ -95,7 +117,8 @@ def audit(world):
         else:
             pairs.append((style, seam, along, clear))
     assert len(singles) == 23+rooms and len(pairs) == 4
-    print('Nine houses, six cells and eight workshops, minimum opening %.3f m' % min(singles))
+    print('%d houses, %d cells and %d street doors (%d east), minimum opening %.3f m' %
+          (len(homes), len(cells), len(shops), rooms, min(singles)))
     for first, second, required in (('GeorgeNorth', 'GeorgeSouth', 3.), ('BakeLeft', 'BakeRight', 1.6)):
         (_, a, u, left), (_, b, v, right) = [r for r in pairs if r[0] in (first, second)]
         assert np.allclose(a, b, atol=.0025, rtol=0.) and u.dot(v) < -.999, (first, second, a, b)
@@ -111,6 +134,7 @@ if __name__ == '__main__':
         sw.DATA = args.scene.parent
         world = json.loads(args.scene.read_bytes())
         sw.mesh_records.update(world['meshes'])
+        check_frontages(world)
         audit(world)
     else:
         with tempfile.TemporaryDirectory(prefix='RegiaDoorCheck_') as folder:

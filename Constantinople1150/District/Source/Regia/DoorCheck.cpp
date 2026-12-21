@@ -5,6 +5,7 @@
 #include "Components/CapsuleComponent.h"
 #include "CoreGlobals.h"
 #include "DistrictMode.h"
+#include "FirstHillFrontages.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -107,7 +108,9 @@ void FRegiaDoors::CheckDoors(ADistrictMode& M,AVisitor& V,float Dt)
     if(!P.bStarted)
     {
         if(!V.GetCharacterMovement()->IsMovingOnGround()||M.ArrivalFade>0.f)return;
-        if(Doors.Num()!=25)return Fail(TEXT("expected 25 First Hill entrances"));
+        if(Doors.Num()!=FirstHillFrontages::Entrances)
+            return Fail(*FString::Printf(TEXT("expected %d First Hill entrances, found %d"),
+                FirstHillFrontages::Entrances,Doors.Num()));
         M.bHoldTime=true;
         M.SetStreetHour(false,false);
         int32 Homes=0,Cells=0,Shops=0;
@@ -148,7 +151,10 @@ void FRegiaDoors::CheckDoors(ADistrictMode& M,AVisitor& V,float Dt)
                 if(A->ActorHasTag(TEXT("BakeLeft"))||A->ActorHasTag(TEXT("BakeRight")))P.Actors[Shop]=I;
             }
         }
-        if(Homes!=9||Cells!=6||Shops!=8||P.Actors[Church]<0||P.Actors[Shop]<0)return Fail(TEXT("wrong actor tags"));
+        if(Homes!=FirstHillFrontages::AbbeyHomes||Cells!=FirstHillFrontages::MonasteryCells||
+           Shops!=FirstHillFrontages::StreetDoors||P.Actors[Church]<0||P.Actors[Shop]<0)
+            return Fail(*FString::Printf(TEXT("wrong door tags, homes=%d cells=%d street=%d church=%d bakery=%d"),
+                Homes,Cells,Shops,int32(P.Actors[Church]>=0),int32(P.Actors[Shop]>=0)));
         P.bStarted=true;
     }
     const int32 Target=P.Actors[Step.Entrance];
