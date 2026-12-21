@@ -37,7 +37,7 @@ def shores():
         ('WestEntry',(-65.779,-3.04,3.059),(-66.,-19.,3.71),77),
         ('Shade',(36.16,6.815,3.03),(36.79,2.184,2.52),63),
         ('West',(-22,13.5,4.3),(-59,0,9),72),
-        ('Quay',(-24.41,7.709,3.083),(-3.135,5.205,3.58),74),
+        ('Quay',(-24.41,9.,3.083),(-3.135,5.205,3.58),74),
         ('Harbour',(-38,142,81),(-.5,11,4),78),
         ('Moles',(95,81,47),(-5.5,10,8),73),
         ('Packet',(27.64,9.,3.21),(38,13.6,1.468),68),
@@ -101,13 +101,13 @@ PALACE=[
 SERVICES=[
     ('FoodYards',(26.,355.,37.),(57.,289.,-1.),76),
     ('Ovens',(38.,274.9,1.865),(38.,256.187,2.427),77),
-    ('Bread',(38.,259.,1.861),(39.76,253.5,1.534),76),
+    ('Bread',(39.,259.,1.861),(39.76,253.5,1.534),76),
     ('StaffRoad',(54.,274.02,1.85),(24.,274.9,2.149),74),
     ('Delivery',(98.29,260.2,-6.127),(78.,260.2,1.861),78),
     ('Herbs',(49.6,291.2,1.862),(65.,291.2,1.984),76),
     ('Casks',(32.475,342.547,.929),(33.99,348.,.358),73),
     ('Stores',(99.78,315.9,-7.289),(78.,317.,-2.12),77),
-    ('FlowerSellers',(263.22,318.211,-18.60),(258.355,310.13,-18.697),76),
+    ('FlowerSellers',(263.22,317.141,-18.60),(258.355,310.13,-18.697),76),
     ('Tapers',(259.607,296.63,-18.60),(254.821,291.822,-18.749),78),
     ('Pergola',(241.263,381.706,-19.25),(241.127,399.646,-18.77),71),
     ('OrchardDescent',(216.51,364.,-11.926),(254.,364.,-20.38),72),
@@ -143,6 +143,9 @@ def write():
             # Allow a few seconds at cuts between distant terraces, particularly
             # across the bright street and the shaded work rooms.
             hold=5.2 if not stops else 3.35
+            if route=='EastHarbourViews':
+                # Preserve the first bird's landing and the passing boats.
+                hold=2.92 if name=='Post' else 2.05
             stops.append(sw.stop(name,x,y,z-1.699,pitch,yaw,hold,True,route=='EastNight')+[angle])
         sw.inspection(route,stops)
     return {name:len(group) for name,group in groups.items()}

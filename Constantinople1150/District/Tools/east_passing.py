@@ -75,7 +75,9 @@ def visitor_spaces(raw,folder):
         jobs.append((i,line,margin,xyz[:,2].min(),xyz[:,2].max()))
     for route,keys in [('EastHerbRow',[0]),('EastUpperLane',[0]),('NeaBema',[-1]),
             ('EastViews',['Sluice']),('EastCourtViews',['GuardRoom']),
-            ('EastHouseViews',['StaffRoad','Stores','EasternWay','Ridgeway'])]:
+            ('EastHouseViews',['StaffRoad','Stores','EasternWay','Ridgeway','Bread','FlowerSellers']),
+            ('EastHarbourViews',['Quay']),
+            ('WestHillViews',['HillWheelwright','HillFruit','HillGarden','WestwoodGrapes'])]:
         rows=json.loads((folder/(route+'.json')).read_bytes())['stops']
         for key in keys:
             if isinstance(key,int):

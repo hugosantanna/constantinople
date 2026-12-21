@@ -20,7 +20,7 @@ from east_westwood_plants import OLIVE, MEADOW, BRUSH, botanical_models, rooted
 from east_westwood_vines import PLOTS, PITCH, EDGE, PICKING, build_rows
 
 CAMERAS={
-    'WestwoodGrapes':((-47.1,568.25,-9.009),(-64.66,573.17,-8.152),65),
+    'WestwoodGrapes':((-47.1,566.996,-8.948),(-64.66,573.17,-8.152),65),
     'WestwoodArbour':((-71.68,576.64,-8.139),(-61.2,571.8,-8.178),70),
     'WestwoodSorting':((-53.669,565.051,-8.41),(-56.018,566.556,-9.012),65),
     'WestwoodYoke':((-108.743,648.615,-10.89),(-108.447,646.288,-11.511),67),
