@@ -16,5 +16,15 @@ namespace DaphneTrail
         bool Visible=false;
     };
     FStep Guide(const FVector& Feet,EStop Target);
+
+    struct FLine {FVector A,B;};
+    struct FPlan
+    {
+        TArray<FLine> Passages;
+        TArray<FLine> Route;
+    };
+    // Both sets of lines use world cm. Off trail both are cleared.
+    // At the destination the map remains available with an empty route.
+    bool Plan(const FVector& Feet,EStop Target,FPlan& Out);
     bool Verify(FString& Reason);
 }

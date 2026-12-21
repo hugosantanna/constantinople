@@ -88,10 +88,23 @@ FVector Point(EStop Stop)
     return At[int32(Stop)<=Coffer?int32(Stop):Stair];
 }
 
-FStep Guide(const FVector& Feet,EStop Target)
+static const FPassageMap& Network()
 {
     static const FPassageMap Paths;
-    const int32 Goal=int32(Target);
+    return Paths;
+}
+
+struct FProjection
+{
+    int32 End=INDEX_NONE;
+    FVector On=FVector::ZeroVector;
+    double Gap=0.,Left=0.;
+};
+
+// Both the steering arrow and the inset start from this same point on
+// the walk. Only the arrow anticipates the next turn.
+static FProjection Project(const FVector& Feet,int32 Goal,const FPassageMap& Paths)
+{
     if(Goal>Coffer)return {};
     double Best=1.e9,Gap=0.,Left=0.;
     int32 End=INDEX_NONE;
@@ -116,6 +129,49 @@ FStep Guide(const FVector& Feet,EStop Target)
         Gap=FMath::Sqrt(Side);
         Best=Score;
     }
+    return {End,On,Gap,Left};
+}
+
+bool Plan(const FVector& Feet,EStop Target,FPlan& Out)
+{
+    FVector Cursor=Feet;
+    Out.Passages.Reset();
+    Out.Route.Reset();
+    const auto& Paths=Network();
+    const int32 Goal=int32(Target);
+    const auto Start=Project(Cursor,Goal,Paths);
+    if(Start.End==INDEX_NONE)return false;
+
+    // Ignore sub-centimetre joins and vertical foot offsets on the
+    // inset. Carry the last emitted endpoint through every skipped join.
+    auto Join=[&](const FVector& B)
+    {
+        if(FVector::DistSquared2D(Cursor,B)<1.)return;
+        Out.Route.Add(FLine{Cursor,B});
+        Cursor=B;
+    };
+    int32 End=Start.End;
+    if(FVector::DistSquared2D(Start.On,At[End])>=1.)Join(Start.On);
+    for(int32 I=0;I<Count&&End!=INDEX_NONE;++I)
+    {
+        Join(At[End]);
+        if(End==Goal)
+        {
+            Out.Passages.Reserve(int32(UE_ARRAY_COUNT(Links)));
+            for(const auto& [A,B]:Links)Out.Passages.Add(FLine{At[A],At[B]});
+            return true;
+        }
+        End=Paths.Next[End][Goal];
+    }
+    Out.Route.Reset();
+    return false;
+}
+
+FStep Guide(const FVector& Feet,EStop Target)
+{
+    const auto& Paths=Network();
+    const int32 Goal=int32(Target);
+    auto [End,On,Gap,Left]=Project(Feet,Goal,Paths);
     if(End==INDEX_NONE)return {};
     const bool Arrived=FVector::DistSquared2D(Feet,At[Goal])<=135.*135.&&FMath::Abs(Feet.Z-At[Goal].Z)<=45.;
     // Rejoin first if away from the walk. Keep a short lookahead and
@@ -136,7 +192,7 @@ FStep Guide(const FVector& Feet,EStop Target)
     }
     const FVector Aim=Gap>95.?Feet+(On-Feet).GetClampedToMaxSize(185.):
         On+(At[End]-On).GetClampedToMaxSize(185.);
-    return {Arrived?At[Goal]:Aim,FMath::RoundToInt((Left+Gap)*.01),Arrived,true};
+    return {Arrived?At[Goal]:Aim,int32(FMath::RoundToInt((Left+Gap)*.01)),Arrived,true};
 }
 
 bool Verify(FString& Reason)
@@ -149,6 +205,7 @@ bool Verify(FString& Reason)
     if(Guide(FVector::ZeroVector,EStop::Workshop).Visible||
        Guide(At[Winch]+FVector(0.,0.,360.),EStop::Winch).Arrived)
         return Fail(TEXT("wrong level"),Stair,Winch);
+    FPlan Map;
     for(const auto& [A,B]:Links)
     {
         const auto V=At[B]-At[A];
@@ -161,8 +218,13 @@ bool Verify(FString& Reason)
             const auto Step=Guide(Here,EStop::Workshop);
             if(!Step.Visible||FVector::Dist2D(Here,Step.Target)>220.)
                 return Fail(TEXT("rejoin"),A,B);
+            if(!Plan(Here,EStop::Workshop,Map)||Map.Route.IsEmpty()||
+               FVector::Dist(Map.Route[0].A,Here)>.001||FVector::Dist(Map.Route[0].B,At[A]+V*.5)>.001)
+                return Fail(TEXT("map projection"),A,B);
         }
     }
+    if(Plan(FVector::ZeroVector,EStop::Workshop,Map)||!Map.Passages.IsEmpty()||!Map.Route.IsEmpty())
+        return Fail(TEXT("stale map"),Stair,Workshop);
 
     // Rehearse every pair in both directions and both approaches from
     // above. Check which doorway was actually crossed on the two branches.
@@ -170,6 +232,19 @@ bool Verify(FString& Reason)
     for(int32 To=Stair;To<=Coffer;++To)
     {
         FVector Here=At[From];
+        if(!Plan(Here,EStop(To),Map)||Map.Passages.Num()!=int32(UE_ARRAY_COUNT(Links)))
+            return Fail(TEXT("map passages"),From,To);
+        FVector Cursor=Here;
+        double Length=0.;
+        for(const auto& Line:Map.Route)
+        {
+            if(FVector::Dist(Cursor,Line.A)>.001||FVector::DistSquared2D(Line.A,Line.B)<1.)
+                return Fail(TEXT("broken map route"),From,To);
+            Length+=FVector::Dist(Line.A,Line.B);
+            Cursor=Line.B;
+        }
+        if(FVector::Dist(Cursor,At[To])>.001||FMath::RoundToInt(Length*.01)!=Guide(Here,EStop(To)).Metres)
+            return Fail(TEXT("map destination or distance"),From,To);
         bool Done=false,ViaRack=false,ViaWatch=false;
         for(int32 J=0;J<800;++J)
         {
