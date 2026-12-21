@@ -350,7 +350,7 @@ def return_wall(p,q,b,x,y,turn,length,h,coat,plinth,trim,levels,obstruction):
                     g.box('Iron',.213,.047,hz,.432,.022,.036,c=.721)
 
 
-def build(p,q,b,lot,roofs):
+def build(p,q,b,lot,roofs,*,dress_room=None):
     k=lot.finish
     low,upper,foot,tile,paint=finishes(lot)
     p,q,b=(lot.frame(f.mesh) for f in (p,q,b))
@@ -429,5 +429,5 @@ def build(p,q,b,lot,roofs):
     roof(p,q,b,lot,h)
     if not special:
         from quay_trades import furnish
-        furnish(p,q,b,lot)
+        furnish(p,q,b,lot,dress_room=dress_room)
     return h

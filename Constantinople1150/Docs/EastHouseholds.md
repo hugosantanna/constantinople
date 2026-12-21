@@ -60,4 +60,16 @@ python -B Tools/check_hill_routes.py Checks/Campaign/Scene --hill
 
 [The local checker](../District/Tools/east_households_checks.py) reads the packed visits, matches watch equipment, and samples collision under the door swing, along the ramp into each room, around every approach and through all ten crossings and 38 links. The unmodified city-scale house blockers must stay absent from all 19 open interiors. Check activity around the bakery and other existing appointments with the second command.
 
-Use `EastHomes` for 14 street views, `EastHours` for day, evening and reopening from the same five positions, `EastDoors` for the 19 latches, and `EastRooms` for eleven workroom views. A CPU clearance test cannot establish whether the imported leaf moves or whether a character's hand meets a counter. Inspect those in the running game, including a return at dusk.
+Use `EastHomes` for 14 street views, `EastHours` for day, evening and reopening from the same five positions, and `EastDoors` for the 19 latches. Compare `EastRooms/Bench19` with `EastBenches/Trade19` for a wide view and a closer look past the ceramic painter. Both sets use the same 19 address numbers. Inspect the door swing and the worker’s hands in the running game, including a return at dusk.
+
+## Reading a workshop from the threshold
+
+The stock on the back table tells you who works here. Watch a colour sample become a design in another room. Find stones beside an upright cutter, then look for an unfinished vine panel above it. At the scales, six small boards show different strengths of the pigments under them. In the next craft room, reed brushes and a row of painted dishes show where the colour goes. These arrangements are fictional and the room numbers are production addresses.
+
+| Address group | Distinguishing features |
+| --- | --- |
+| [1, 2, 19, 22, 82](../District/Tools/east_crafts.py) | Stone and glass strips, pigments, ceramic blanks, hanging oil lamps and stoppered jars |
+| [9, 33, 48, 54, 61, 70, 76, 87](../District/Tools/east_garden_work.py) | Wrapped roots, drying fruit, pruning blades, honey, fig weights, nursery trellises, seed boxes and a sorting sieve |
+| [11, 16, 30, 45, 52, 72](../District/Tools/east_loom_work.py) | Wick lengths, drapes, basket liners, a canopy edge, carrying slings and sacks |
+
+The East household passes its own stock into the shared carpenter’s frame. The quayside keeps its original default goods. The new pieces use the existing trim meshes and materials. `east_households_checks.py` checks each display against the rear beam and the worker’s aisle, compares local vertex positions and checks the exported trim faces.

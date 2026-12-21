@@ -50,12 +50,23 @@ def review(lanes,summary):
             doors.append(sw.stop('Entry'+str(a.u),*a.at(.16,1.367,-.011),
                                  0.,a.yaw-90.,1.85)+[78.])
     sw.inspection('EastDoors',doors)
-    interiors=[]
-    for i in (1,2,11,19,22,30,45,54,61,70,87):
-        a=lanes.homes[i]
+    interiors,detail=[],[]
+    for a in lanes.homes:
+        if a.opening!='room':
+            continue
+        i=a.u
         interiors.append(sw.stop('Bench'+str(i),*a.at(-.172,-1.118),-5.,
-                                 a.yaw-86.,2.35)+[87.])
+                                 a.yaw-86.,3.12)+[87.])
+        # Look past a worker's shoulder. Preserve the matching doorway
+        # view above to see the differences in silhouette at street scale.
+        side=1 if i in (1,11,30,45,52,70,87) else -1
+        x=side*1.796
+        yaw=degrees(atan2(.802-3.364,-x))
+        detail.append(sw.stop('Trade'+str(i),*a.at(x,-a.depth+3.364),
+                              -7.,a.yaw+yaw,3.38)+[63.])
+    assert len(detail)==types['room']
     sw.inspection('EastRooms',interiors)
+    sw.inspection('EastBenches',detail)
 
 
 def check_roster(world,raw,rows):
@@ -184,6 +195,49 @@ def doors(probe,world,lanes):
     return data
 
 
+def check_trades(scene,world,lanes):
+    """Rebuild the stock alone. Preserve the aisle and the loom operator."""
+    from east_households_rooms import kit
+    from east_crafts import dress, TOP
+    from sight import read_mesh
+    from hashlib import sha256
+    sw.surfaces.update(world['materials'])
+    seen=set()
+    before=len(sw.chunks),len(sw.lights)
+    for a in lanes.homes:
+        if a.opening!='room':
+            continue
+        _,detail,_=kit('FH_TrialWork'+str(a.u))
+        palette=dress(detail.sub(y=a.depth),a)
+        detail.mesh.flush()
+        (verts,faces),=detail.mesh.batches
+        xyz=verts['pos']
+        mark=sha256(xyz.tobytes()).digest()
+        assert mark not in seen and np.isfinite(xyz).all(),a.service
+        seen.add(mark)
+        x,y,z=xyz.T
+        assert y.min()>.20 and z.max()<2.77 and z.min()>=0.,a.service
+        if a.work in ('wool','wind','linen'):
+            assert palette and np.abs(x).max()<a.width/2-.4,a.service
+            assert y.max()<1.40 and (np.abs(x[z<2.28])>1.24).all(),a.service
+        else:
+            assert z.min()>=TOP-.001 and np.abs(x).max()<1.38 and y.max()<1.186,a.service
+    assert len(seen)==world['eastHouseholds']['types']['room']
+    assert (len(sw.chunks),len(sw.lights))==before
+    # Check the actual exported corners, including the deep cuts on loaves.
+    checked=0
+    for name,model in world['meshes'].items():
+        if not (name.startswith('FH_EastHouse') and name.endswith('Trim')):
+            continue
+        v,f=read_mesh(name,scene)
+        tri=v['pos'][f[:,:3]]
+        normal=np.cross(tri[:,2]-tri[:,0],tri[:,1]-tri[:,0])
+        assert ((normal*v['normal'][f[:,0]]).sum(axis=1)>=-6.e-7).all(),name
+        checked+=len(tri)
+    assert checked
+    print('Trade displays',len(seen),'distinct shapes. Interior and shop trim',checked,'triangles')
+
+
 def check(scene):
     """Use collision from the actual overlay, including adjacent teams' work."""
     from sight import Probe
@@ -196,6 +250,7 @@ def check(scene):
     check_roster(world,(scene/'Visits.regiapath').read_bytes(),report['people'])
     if world['eastHouseholds']!=report['summary']:
         raise ValueError('The East report belongs to a different campaign')
+    check_trades(scene,world,lanes)
     paths=walks()
     check_passing(paths,report['people'])
     probe=Probe(False,bounds=((145.,270.,-42.),(392.,659.,-12.)),manifest=world,folder=scene)
