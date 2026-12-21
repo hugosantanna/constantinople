@@ -191,6 +191,41 @@ struct FDirector
         Queue(Preparation,E,62,0.f,.049f);
     }
 
+    // The room keeps its visual pulses after the door opens. Require the
+    // transition as well as the receipt so a rebuilt stage cannot re-award
+    // a bag, or announce a bank when a write failed. A new hall starts on
+    // a fresh clock and director. Never occupy the Keeper's bell slot.
+    void Expedition(const FDelvePulse& P,const FDelveView& V,float Dt)
+    {
+        if(V.Help||V.SaveFailed)return;
+        FYardEvent E;
+        E.Target=0;E.Seed=P.Serial;E.Clock=P.Time;
+        if(P.Kind=="iron")
+        {
+            if(Phase!=EDelvePhase::Fight||V.Phase!=EDelvePhase::Offer||V.Found.Iron<=0)return;
+            E.Kind="crypt_pack";
+            if(V.Found.Trophies>0)E.Resource="trophy";
+            else if(V.Found.Amber>0)E.Resource="amber";
+            // The final guardian's shell, bell or stone hits at 0.61,
+            // 0.9 and 1.18 s. Settle its trophy after the last of these.
+            const float Delay=V.Found.Trophies>0&&Slots[Fall].Priority?1.28f:.24f;
+            Slots[Iron]=FSlot{}; // A fast clear can beat the entry cooldown.
+            Queue(Iron,E,29,Delay,Delay+.3f);
+        }
+        else if(P.Kind=="escape")
+        {
+            if(Phase!=EDelvePhase::Offer||V.Phase!=EDelvePhase::Won)return;
+            E.Kind="crypt_bank";
+            Queue(End,E,109,0.f,.32f);
+        }
+        else if(Phase==EDelvePhase::Ready&&V.Phase==EDelvePhase::Fight&&
+            P.Time==0.f&&V.Clock<=Dt+.001f&&(V.Room.Index>0||V.Room.Depth>1))
+        {
+            E.Kind=V.Room.Treasure?"crypt_coffer":"crypt_bell";
+            Queue(Iron,E,47,0.f,.09f);
+        }
+    }
+
     void Handle(const FDelvePulse& P,float Age,const FYardAction& Pose)
     {
         const auto K=P.Kind,T=P.Type;
@@ -444,8 +479,11 @@ struct FDirector
         if(!FMath::IsFinite(V.Clock))return Result;
         if(Previous>=0.f&&V.Clock<Previous-.001f)*this=FDirector{};
         const bool Combat=V.Phase==EDelvePhase::Fight;
-        // Continue the short tail during a stopped result screen.
-        const float Elapsed=Previous<0.f?0.f:FMath::Max(V.Clock-Previous,Combat?0.f:Dt);
+        // On the expedition offer use presentation time alone. Taking
+        // the larger of it and each quantized simulation step would play
+        // the bag early above 120 Hz, on top of the last hit.
+        const bool Offer=V.Expedition&&V.Phase==EDelvePhase::Offer;
+        const float Elapsed=Previous<0.f?0.f:Offer?Dt:FMath::Max(V.Clock-Previous,Combat?0.f:Dt);
         Time+=Elapsed;
         Previous=V.Clock;
         Credit=FMath::Min(3.f,Credit+Elapsed*13.f);
@@ -466,7 +504,9 @@ struct FDirector
                 if(P.Kind=="flare"||P.Kind=="arc"||P.Kind=="landing")Stroke=NAME_None;
                 if(P.Kind=="kill"||P.Kind=="break"||P.Kind=="stagger"||P.Kind=="ice")
                     Result.Interrupted.AddUnique(P.Target);
-                Handle(P,Age,Game.Fighters[0].Action);
+                if(V.Expedition&&P.Actor==0&&(P.Kind=="iron"||P.Kind=="escape"||P.Kind=="ring"))
+                    Expedition(P,V,Dt);
+                else Handle(P,Age,Game.Fighters[0].Action);
             }
         }
         if(!Audible)
@@ -479,9 +519,12 @@ struct FDirector
             return Result;
         }
         if(!Combat)Slots[Warning].Priority=0;
+        if(V.Expedition&&Slots[Iron].Priority&&(V.Help||V.Phase!=EDelvePhase::Offer)&&
+            Slots[Iron].Event.Kind=="crypt_pack")
+            Slots[Iron].Priority=0;
         if(V.Phase!=Phase)
         {
-            if(V.Phase==EDelvePhase::Won)Finish(true,Seen);
+            if(V.Phase==EDelvePhase::Won&&!V.Expedition)Finish(true,Seen);
             if(V.Phase==EDelvePhase::Fallen)Finish(false,Seen);
         }
         Phase=V.Phase;
@@ -796,6 +839,59 @@ bool FDelveSound::Verify(FString& Report)
     Add("escape",NAME_None,0,0);
     Out=Next(.01f);
     Check(Out.Num==1&&Out.Events[0].Kind=="learn"&&Next(.44f).Num==0);
+
+    // Expedition receipts are one-shot, even with retained pulses. The
+    // entrance bell does not reserve the enemy's warning or attack slot.
+    V.Expedition=true;
+    auto Hall=[&](bool Treasure)
+    {
+        Logic=FDirector{};V.Pulses.Reset();V.Clock=0.f;V.Phase=EDelvePhase::Fight;
+        V.Room.Index=1;V.Room.Treasure=Treasure;
+        Add("ring",NAME_None,0,0);
+        if(!Treasure)Add("heal","rest",0,0,16.f);
+        return Next(.016f);
+    };
+    for(bool Treasure:{false,true})
+    {
+        Out=Hall(Treasure);
+        Check(Out.Num==1&&Out.Events[0].Kind==(Treasure?"crypt_coffer":"crypt_bell")&&Dry(Out.Events[0]));
+        Check(Next(0.f).Num==0&&Next(.02f).Num==0&&FDirector{}.Step(Game,V,.02f).Num==0);
+        Add("ring",NAME_None,28,0);
+        Out=Next(.01f);
+        Check(Out.Num==1&&Out.Events[0].Kind=="cast"&&Out.Events[0].Creature=="keeper");
+        Next(.42f);
+        V.Found.Iron=2;V.Found.Amber=1;V.Found.Trophies=Treasure?0:1;
+        V.Phase=EDelvePhase::Offer;Add("iron",NAME_None,0,0,2.f);
+        Check(Next(.01f).Num==0&&Next(.21f).Num==0);
+        Out=Next(.045f);
+        const auto& Bag=Out.Events[0];
+        Check(Out.Num==1&&Bag.Kind=="crypt_pack"&&Bag.Resource==(Treasure?"amber":"trophy")&&Dry(Bag));
+        Check(Next(.4f).Num==0&&FDirector{}.Step(Game,V,.01f).Num==0);
+        V.SaveFailed=true;Check(Next(.01f).Num==0);
+        V.SaveFailed=false;V.Phase=EDelvePhase::Won;Add("escape",NAME_None,0,0);
+        Out=Next(.01f);
+        Check(Out.Num==1&&Out.Events[0].Kind=="crypt_bank"&&Dry(Out.Events[0]));
+        Check(Next(.01f).Num==0&&FDirector{}.Step(Game,V,.01f).Num==0);
+    }
+    // With a live guardian fall, the trophy follows the last shell
+    // impact. Let the original visual pulse expire before that cue.
+    Hall(false);Next(.36f);
+    V.Found.Trophies=1;V.Phase=EDelvePhase::Offer;
+    Add("kill","cut",0,28);Add("iron",NAME_None,0,0,2.f);
+    Check(Next(.01f).Num==0);
+    Out=Next(.09f);Check(Out.Num==1&&Out.Events[0].Kind=="down");
+    V.Pulses.Reset();
+    for(int32 I=0;I<5;++I)Check(Next(.23f).Num==0);
+    Out=Next(.06f);Check(Out.Num==1&&Out.Events[0].Kind=="crypt_pack");
+    Game.Page="pause";Check(Hall(false).Num==0);
+    Game.Page="arena";Check(Next(.01f).Num==0);
+    V.Phase=EDelvePhase::Offer;Add("iron",NAME_None,0,0,2.f);
+    Check(Next(.01f).Num==0);
+    V.Help=true;Check(Next(.28f).Num==0);
+    V.Help=false;Check(Next(.01f).Num==0);
+    Game.Sound=false;V.Phase=EDelvePhase::Won;Add("escape",NAME_None,0,0);
+    Check(Next(.01f).Num==0);
+    Game.Sound=true;Check(Next(.01f).Num==0);
     Check(Game.Events.IsEmpty()&&Game.Sound&&Game.Serial==0);
     Report.Appendf(TEXT("Vault audio checks=%d peak=%d passed=%d\n"),Checks,Peak,int32(OK));
     return OK;
