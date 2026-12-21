@@ -218,27 +218,43 @@ void ADistrictMode::BeginPlay()
             bSophiaStart=(!bInspect||Test==TEXT("SophiaEntry"))&&FParse::Param(Args,TEXT("HagiaSophia"));
             bGeorgeStart=!bSophiaStart&&(!bInspect||Test==TEXT("GeorgeEntry"))&&FParse::Param(Args,TEXT("StGeorge"));
         }
-        // Named palace walks have no campaign save and never replace a home,
-        // story, rehearsal or another landmark entry.
-        if(!OldCase&&!NightStudy&&!Landmark&&!bSophiaStart&&!bGeorgeStart&&
-           !FParse::Param(Args,TEXT("ManganaHome"))&&!FParse::Param(Args,TEXT("Expedition"))&&
-           !FParse::Param(Args,TEXT("RideTrial"))&&!FParse::Param(Args,TEXT("RideHome"))&&
-           FParse::Param(Args,TEXT("NoYardSave")))
+        // A named walk never replaces an explicit story, home or trial.
+        const bool FreeEntry=!OldCase&&!NightStudy&&!Landmark&&!bSophiaStart&&!bGeorgeStart&&
+            !FParse::Param(Args,TEXT("ManganaHome"))&&!FParse::Param(Args,TEXT("Expedition"))&&
+            !FParse::Param(Args,TEXT("RideTrial"))&&!FParse::Param(Args,TEXT("RideHome"))&&
+            !FParse::Param(Args,TEXT("CheckDoors"));
+        const bool NoSave=FParse::Param(Args,TEXT("NoYardSave"));
+        if(FreeEntry&&NoSave)
         {
             FString Entry;
             if(FParse::Value(Args,TEXT("PalaceVisit="),Entry)&&
                (Entry==TEXT("Gardens")||Entry==TEXT("Tribunal")||Entry==TEXT("Boukoleon")||Entry==TEXT("Daphne"))&&
                (!bInspect||Test==Entry+TEXT("Entry")))
-                PalaceStart=Entry;
+                TourStart=Entry;
         }
-        if(bSophiaStart||bGeorgeStart||!PalaceStart.IsEmpty())bHillTour=true;
+        if(FreeEntry&&TourStart.IsEmpty()&&(!bInspect||Test==TEXT("MilionEntry")))
+        {
+            bool Milion=FParse::Param(Args,TEXT("Milion"));
+#if PLATFORM_WINDOWS && !WITH_EDITOR
+            // Only the portable walk ships these instructions beside Regia.exe.
+            // This keeps the same binaries and leaves the bakery default
+            // in every ordinary distribution. The file contains no commands.
+            if(!Milion&&!Walk&&!NoSave)
+            {
+                const FString Guide=FPaths::RootDir()/TEXT("Visit the Milion.txt");
+                Milion=IFileManager::Get().FileExists(*Guide);
+            }
+#endif
+            if(Milion)TourStart=TEXT("Milion");
+        }
+        if(bSophiaStart||bGeorgeStart||!TourStart.IsEmpty())bHillTour=true;
         else if(bInspect)bManganaHome=Test==TEXT("HomeWalk")||Test==TEXT("HomeDusk")||
             Test==TEXT("HomeViews")||Test==TEXT("HomeShoulder")||Test==TEXT("VigilViews");
         else if(!OldCase&&!NightStudy)
         {
             bManganaHome=!Landmark&&(!Walk||FParse::Param(Args,TEXT("ManganaHome"))||FParse::Param(Args,TEXT("Expedition"))||
                 FParse::Param(Args,TEXT("RideHome"))||FParse::Param(Args,TEXT("RideTrial")));
-            bHillTour=!bManganaHome&&(Landmark||FParse::Param(Args,TEXT("NoYardSave")));
+            bHillTour=!bManganaHome&&(Landmark||NoSave);
         }
     }
     if(bFilm)
@@ -528,17 +544,19 @@ bool ADistrictMode::StartLandmarkVisit(AVisitor* V,APlayerController* PC)
     FVector Floor;
     FVector Target=ManganaSite::Court;
     FRotator Look(8.,ManganaSite::CourtLook,0.);
-    if(!PalaceStart.IsEmpty())
+    if(!TourStart.IsEmpty())
     {
-        // Garden fruit walk, north Tribunal, marble landing and old wing.
-        // Same walking clearance, live crowd and floor checks as map travel.
-        if(PalaceStart==TEXT("Gardens"))
+        // Face through the Milion along the Mese. Leave enough room to see
+        // the arch and approach the discovery radius on foot.
+        if(TourStart==TEXT("Milion"))
+        {Target=FVector(-14600.,11790.,-46.);Look=FRotator(11.,-6.,0.);}
+        else if(TourStart==TEXT("Gardens"))
         {Target=FVector(14800.,40500.,-1360.);Look=FRotator(3.,78.,0.);}
-        else if(PalaceStart==TEXT("Tribunal"))
+        else if(TourStart==TEXT("Tribunal"))
         {Target=FVector(-4600.,23130.,-34.3);Look=FRotator(4.,90.,0.);}
-        else if(PalaceStart==TEXT("Boukoleon"))
+        else if(TourStart==TEXT("Boukoleon"))
         {Target=FVector(5757.979,75455.849,-3280.);Look=FRotator(9.,-122.5,0.);}
-        else if(PalaceStart==TEXT("Daphne"))
+        else if(TourStart==TEXT("Daphne"))
         {Target=FVector(976.,34200.,-76.);Look=FRotator(4.,180.,0.);}
         else return false;
     }
@@ -609,7 +627,7 @@ void ADistrictMode::ResetVisitor(AVisitor* V,APlayerController* PC)
         if(!StartAtHome(V,PC))Notify(RegiaGuide::ENotice::Blocked);
         return;
     }
-    if(bSophiaStart||bGeorgeStart||!PalaceStart.IsEmpty())
+    if(bSophiaStart||bGeorgeStart||!TourStart.IsEmpty())
     {
         if(!StartLandmarkVisit(V,PC))Notify(RegiaGuide::ENotice::Blocked);
         return;
@@ -817,7 +835,7 @@ void ADistrictMode::Tick(float Dt)
         {
             if(!RoomVisit->Approach(*this,*V,*PC))Notify(RegiaGuide::ENotice::Blocked);
         }
-        else if(bSophiaStart||bGeorgeStart||!PalaceStart.IsEmpty())
+        else if(bSophiaStart||bGeorgeStart||!TourStart.IsEmpty())
         {
             if(!StartLandmarkVisit(V,PC))
             {
@@ -1391,15 +1409,15 @@ void ADistrictMode::Inspect(AVisitor* V,APlayerController* PC,float Dt)
         }
         if(W.Teleport)
         {
-            if(Test==TEXT("GardensEntry")||Test==TEXT("TribunalEntry")||
+            if(Test==TEXT("MilionEntry")||Test==TEXT("GardensEntry")||Test==TEXT("TribunalEntry")||
                Test==TEXT("BoukoleonEntry")||Test==TEXT("DaphneEntry"))
             {
-                if(Leg!=0||PalaceStart.IsEmpty()||Test!=PalaceStart+TEXT("Entry")||
+                if(Leg!=0||TourStart.IsEmpty()||Test!=TourStart+TEXT("Entry")||
                    !bHillTour||bManganaHome||Journal||Chapter||Arrival||
                    FVector::Dist2D(Here,W.Point)>2.||FMath::Abs(V->Feet.Z-W.Point.Z)>7.||
                    !PC->GetControlRotation().Equals(W.Rotation,.1))
-                {Finish(false,TEXT("Palace tour spawn or orientation mismatch"));return;}
-                DiscoveryAudit+=TEXT("palaceSpawn=1\n");
+                {Finish(false,TEXT("Walking tour spawn or orientation mismatch"));return;}
+                DiscoveryAudit+=Test==TEXT("MilionEntry")?TEXT("milionSpawn=1\n"):TEXT("palaceSpawn=1\n");
             }
             else if(Test==TEXT("SophiaEntry")||Test==TEXT("GeorgeEntry"))
             {

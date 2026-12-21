@@ -74,6 +74,7 @@ FString ADistrictMode::LocalFile(const TCHAR* Name) const
         return Directory.IsEmpty()?FString():Directory/Name;
     }
     if(bManganaHome)return FPaths::ProjectSavedDir()/TEXT("ManganaHome")/Name;
+    if(TourStart==TEXT("Milion"))return FPaths::ProjectSavedDir()/TEXT("MilionWalk")/Name;
     return FPaths::ProjectSavedDir()/(bFirstHill?TEXT("FirstHill"):TEXT("HagiaSophia"))/Name;
 }
 
