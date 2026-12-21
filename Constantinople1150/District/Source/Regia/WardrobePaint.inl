@@ -156,7 +156,7 @@
             }
         }
         const float CY=A.Divider()-(A.Stacked?28.f:39.f);
-        const bool Compare=Trying&&!Menu.Restored&&Number(Now.Weight,1)!=Number(Then.Weight,1);
+        const bool Compare=Trying&&!Menu.Restored&&Menu.Confirm.Op!="sell"&&Number(Now.Weight,1)!=Number(Then.Weight,1);
         const auto Load=Number(Now.Weight,1)+(Compare?TEXT(" → ")+Number(Then.Weight,1):FString())+
             TEXT(" / ")+Number(Now.Capacity)+TEXT(" kg");
         const float Total=FMath::Max(1.f,Now.Capacity);
@@ -191,7 +191,7 @@
         const float Caption=More&&Stack?17.5f:19.f;
         const float Body=More?(Stack?18.5f:20.f):Stack?21.f:23.f;
         const auto& After=TryingOn?Then:Now;
-        Label(More?YARD("Character","Personagem"):YARD("Total","Total"),X,Start,Caption,Smoke,Width*.4f);
+        Label(YARD("Character","Personagem"),X,Start,Caption,Smoke,Width*.4f);
         End(YARD("Now","Atual"),TryingOn?MiddleX:EdgeX,Start,Caption,Smoke,Width*.23f);
         if(TryingOn)End(YARD("Preview","Prévia"),EdgeX,Start,Caption,Gold,Width*.26f);
         Rect(X,Start+.5f*RowHeight,Width,1,Fade(Ivory,.25f));
@@ -317,7 +317,7 @@
         const float Gap=Small?54.f:0.f;
         const float Space=Small?(W-2*A.Margin()-Gap)*.5f:FitDetailWidth();
         const float X=Small?A.Margin():W-A.Margin()-Space;
-        const float Y=Small?A.Divider()+31:133.f;
+        const float Y=Small?A.Divider()+25:133.f;
         const float Base=A.Foot()-37;
         const auto* Item=Game.Items.Find(Menu.Selected);
         const bool Pad=Menu.Controller;
@@ -344,7 +344,7 @@
         const bool Selling=Salable&&Menu.Confirm==FTarget{"sell",D.Id};
         const bool Preview=Trying&&!Menu.Restored;
         const bool Expanded=Menu.ShowFigures&&!Selling;
-        const FString Status=Selling?YARD("Confirm sale","Confirmar venda"):
+        const FString Status=Selling?YARD("Merchant's offer","Oferta do mercador"):
             Buying?YARD("For sale","À venda"):Worn?YARD("Equipped","Em uso"):
             Menu.LastPurchase==D.Id?YARD("Bought · In pack","Comprado · Na bolsa"):
             D.Price<0?YARD("Earned","Conquistado"):D.Price==0?YARD("Yard loan","Empréstimo"):YARD("In pack","Na bolsa");
@@ -356,25 +356,57 @@
         const float EffectY=Y+(Small?84.f:103.f);
         if(Selling)
         {
-            Paragraph(YARD("Sell for ","Vender por ")+Number(Refund)+
-                YARD(" coins? Buying it back costs "," moedas? A recompra custa ")+Number(Cost)+TEXT("."),
-                X,EffectY,Space,21.5f,Ivory,2);
+            Paragraph(YARD("Selling returns this item to the merchant. Your equipment stays the same.",
+                "O item volta para o mercador. Seu equipamento continua o mesmo."),X,EffectY,Space,20.5f,Mist,2);
         }
         else if(Small||!Expanded)
         {
             FString Note=D.Description(Portuguese);
-            if(Note.IsEmpty())Note=Number(D.Armor)+YARD(" armour"," de armadura");
+            if(Note.IsEmpty())Note=YARD("Item armour   ","Armadura da peça   ")+Number(D.Armor);
             Paragraph(Note,X,EffectY,Space,Small?20.5f:22.f,Mist,Small?2:3);
         }
         const float StatsX=Small?X+Space+Gap:X;
         const float StatsY=Small?Y:Y+(Expanded?103.f:186.f);
         const float Reserved=Small?Base+16:Base-160;
-        if(!Selling)FitTotals(D,StatsX,StatsY,Space,Reserved-StatsY,Small);
+        if(Selling||(Blocked&&!Expanded))
+        {
+            // There is no outfit to compare until the player has chosen a
+            // one-handed weapon. Show the shield itself, never the spear's
+            // block rating or an invented replacement weapon.
+            const float Step=Small?39.f:44.f;
+            auto Row=[&](int32 Index,const TCHAR* Word,const FString& Value,FTint Tint)
+            {
+                const float At=StatsY+Index*Step;
+                Label(Word,StatsX,At,21.5f,Mist,Space*.63f);
+                End(Value,StatsX+Space,At,22,Tint,Space*.36f);
+            };
+            Label(Selling?YARD("Coins","Moedas"):YARD("Shield alone","Apenas o escudo"),
+                StatsX,StatsY,19,Smoke,Space);
+            Rect(StatsX,StatsY+Step*.5f,Space,1,Fade(Ivory,.25f));
+            if(Selling)
+            {
+                Row(1,YARD("In your purse","Na bolsa"),Number(Profile.Coins),Ivory);
+                Row(2,YARD("Merchant pays","Você recebe"),TEXT("+")+Number(Other.Coins-Profile.Coins),Up);
+                Rect(StatsX,StatsY+Step*2.5f,Space,1,Fade(Ivory,.25f));
+                Row(3,YARD("After sale","Após a venda"),Number(Other.Coins),Gold);
+                Row(5,YARD("Buyback price","Preço de recompra"),Number(Cost),Ivory);
+            }
+            else
+            {
+                Row(1,YARD("Block","Bloqueio"),Number(D.Block*100)+TEXT("%"),Ivory);
+                Row(2,YARD("Parry window","Tempo de aparo"),Number(1000.f*FYardFighter::ParrySeconds(D.Id))+TEXT(" ms"),Ivory);
+                Row(3,YARD("Armour","Armadura"),Number(D.Armor),Ivory);
+                Paragraph(YARD("Choose a weapon first. You can then try this shield.",
+                    "Escolha uma arma. Depois, você pode testar este escudo."),
+                    StatsX,StatsY+Step*4.4f,Space,20,Mist,2);
+            }
+        }
+        else FitTotals(D,StatsX,StatsY,Space,Reserved-StatsY,Small);
 
         FString Message;
         auto Hue=Mist;
         if(Profile.Locked){Message=YARD("Equipment locked during this bout","Equipamento bloqueado na luta");Hue=Down;}
-        else if(Selling)Message=Number(Profile.Coins)+TEXT(" → ")+Number(Other.Coins)+YARD(" coins"," moedas");
+        else if(Selling)Message=YARD("Sell for ","Vender por ")+Number(Other.Coins-Profile.Coins)+YARD(" coins?"," moedas?");
         else if(Blocked)
         {
             Message=Name(Game.Items,Profile.Gear.FindRef("weapon"))+YARD(" needs both hands"," ocupa as duas mãos");
@@ -622,7 +654,7 @@
         const bool Warning=Game.ProfileReadOnly;
         const FString Tag=Warning?YARD("Changes for this visit only","Alterações só nesta visita"):
             MidBout()?YARD("Next bout only","Só na próxima luta"):
-            Menu.Inspecting?YARD("Inspecting","Examinando"):Preview?YARD("Trying on","Provando"):TEXT("");
+            Menu.Inspecting?YARD("Inspecting","Examinando"):Preview?YARD("Preview","Prévia"):TEXT("");
         if(!Tag.IsEmpty())
         {
             const float Span=FMath::Min(Measure(Tag,20)+43.f,Space);

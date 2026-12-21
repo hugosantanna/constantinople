@@ -63,8 +63,8 @@
             if(Pad)DPad(*this,J,X+24,Y,J==N?Gold:Mist);
             else FitKey(X+24,Y,Number(J+1),J==N?Gold:Mist);
             Label(Name(Game.Spells,From),X+54,Y,21,From==To?Mist:Ivory,Col-11);
-            if(From!=To)Label(Name(Game.Spells,To),X+54+Col,Y,21,Gold,Col-2);
-            else Label(TEXT("—"),X+54+Col,Y,19,Smoke,Col-2);
+            // Keep an unchanged spell visible. A dash reads as an empty key.
+            Label(Name(Game.Spells,To),X+54+Col,Y,21,From!=To?Gold:Smoke,Col-2);
         }
         if(Profile.Locked||!Filled)Label(YARD("Spells locked during the bout","Feitiços bloqueados na luta"),
             X,767,21,Mist,Span);
@@ -126,7 +126,7 @@
         if(!Profile.Talents.IsEmpty()&&!Profile.Locked)
         {
             FitLink(R,711,Inside,Resetting?YARD("Cancel","Cancelar"):YARD("Refund all points","Devolver todos os pontos"),
-                Resetting?(Menu.Controller?TEXT("B"):TEXT("Esc")):TEXT(""),Reset,false,false,21);
+                Resetting?(Menu.Controller?TEXT("B"):TEXT("Esc")):(Menu.Controller?TEXT("Y"):TEXT("Del")),Reset,false,false,21);
             Mid(YARD("Refunds are free","Devolução sem custo"),Centre,765,19,Smoke,Inside);
         }
     }

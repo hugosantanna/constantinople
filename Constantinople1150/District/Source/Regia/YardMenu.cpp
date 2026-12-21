@@ -663,6 +663,14 @@ bool FYardMenu::Input(APlayerController& PC,FYard& Game,float Dt)
         else Activate(Game,{"close",NAME_None});
         return true;
     }
+    if(Tab=="talents"&&RegiaInterface::WardrobeActive()&&
+       (Press(EKeys::Delete)||Press(EKeys::Gamepad_FaceButton_Top)))
+    {
+        Controller=Game.UsingPad=Press(EKeys::Gamepad_FaceButton_Top);
+        Keyboard=true;
+        if(!Game.Profile.Locked&&!Game.Profile.Talents.IsEmpty())Activate(Game,{"reset",NAME_None});
+        return true;
+    }
     if(Tab=="train"&&RegiaInterface::WardrobeActive()&&(Press(EKeys::V)||Press(EKeys::Gamepad_RightTrigger)))
     {
         Keyboard=true;

@@ -19,7 +19,7 @@ struct FLayout
     float LeftWidth()const{return Stacked?Width*.36f:FMath::Clamp(Width*.244f,300.f,410.f);}
     float Margin()const{return Width*(Stacked?.039f:.044f);}
     float Foot()const{return Height-157.f;}
-    float Divider()const{return Stacked?Foot()-304.f:Foot();}
+    float Divider()const{return Stacked?Foot()-326.f:Foot();}
     float StageX()const{return Stacked?.5f*(Width+Margin()+LeftWidth()):.5f*Width;}
     float StageY()const{return Stacked?.5f*(Divider()+74.f):420.f;}
 };

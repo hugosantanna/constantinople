@@ -138,7 +138,26 @@ struct FLoadoutProbe
         Key(520,EKeys::Three);Key(524,EKeys::Right);Key(528,EKeys::E);
         Flight(532);Key(540,EKeys::E);Key(544,EKeys::Right);
         Key(568,EKeys::Down);Taps(572,EKeys::Right,3);
+        // The primary link visits a prerequisite. Refund is below it.
+        if(Fitting)Key(581,EKeys::Down);
         Key(584,EKeys::Enter);Key(604,EKeys::Escape);
+        if(Fitting&&M)
+        {
+            // First exercise the shortcut twice, then click twice at the
+            // original link. Neither should activate the separate refund.
+            Key(565,EKeys::Delete);Key(567,EKeys::Delete);
+            if(F==566)Notes+=M->Confirm.Op=="reset"?
+                TEXT("PASS talent refund shortcut\n"):TEXT("FAILED talent refund shortcut\n");
+            if(F==605)
+            {
+                const auto* R=M->Hits.FindByPredicate([](const FYardMenu::FHit& Hit){return Hit.Target.Op=="reset";});
+                if(R)M->WalkPointer={M->OffsetX+(R->X+R->W*.5f)*M->Scale,M->OffsetY+(R->Y+R->H*.5f)*M->Scale};
+            }
+            Key(606,EKeys::LeftMouseButton);Key(610,EKeys::LeftMouseButton);
+            if(F==608)Notes+=M->Confirm.Op=="reset"?
+                TEXT("PASS pointer refund prompt\n"):TEXT("FAILED pointer refund prompt\n");
+            if(F==613)M->WalkPointer={-1.,-1.};
+        }
 
         Key(616,EKeys::Four);Key(624,EKeys::F7);Key(652,EKeys::SpaceBar);
         Key(658,EKeys::Down);Key(662,EKeys::Right);
