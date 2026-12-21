@@ -91,20 +91,30 @@ def walks():
     from east_households_plan import LINKS
     from east_households_lanes import Lanes
     from east_households_life import along
+    from east_households_courts import yard
     lanes = Lanes(*survey())
+    portico = yard('portico')
     # The first point on each approach is a street head, never a spawn
     # inside a private building or beyond the shared city border.
     routes = {
         'EastHerbRow': ((293.421,304.49),(301.9,306.5),(325.84,318.72),
                         (326.,315.8),(327.8,299.5),(328.4,293.9),(330.57,294.1)),
         'EastUpperLane': LINKS[1][1],
-        'EastStudio': ((300.934,356.48),(300.5,366.1),*LINKS[33][1]),
+        # Take the public side of the paving past the deliveries. The porter
+        # uses the inner side of this same opening beside the cloth bench.
+        'EastStudio': ((300.934,356.48),(300.5,366.1),(299.5,379.2),
+                       (305.83,375.32),(319.46,375.54),(323.47,381.92),
+                       (322.61,385.14),(322.07,388.5),(327.,390.8),(332.1,391.3)),
         'EastLoaves': ((291.062,399.506),(299.4,401.7),(305.1,403.7),
-                       (321.8,411.7),(318.5,424.7),(317.2,430.9),(319.,431.3)),
-        'EastWreaths': ((264.641,451.447),(316.1,459.3),(344.,466.9),
-                        (352.3,469.2),(353.61,461.84),(354.58,463.09)),
-        'EastFruitWalk': ((277.9,479.6),(284.3,489.),(282.3,496.8),
-                          (286.2,505.4),(294.3,511.5),*LINKS[34][1]),
+                       (320.33,410.58),(322.27,412.02),(318.94,424.79),
+                       (317.65,430.69),(319.,431.13)),
+        'EastWreaths': ((264.641,451.447),(283.5,453.86),(316.1,459.3),
+                        (344.,466.9),(352.51,469.19),(353.55,462.06),(354.24,463.09)),
+        'EastFruitWalk': ((277.9,479.6),(284.3,489.),(281.8,496.9),
+                          (285.92,505.79),(294.51,512.21),(297.63,507.33),
+                          (304.19,511.36),portico.pt(-3.12,.67,0.)[:2],
+                          portico.pt(.02,.364,0.)[:2],(318.97,512.71),
+                          (325.57,509.54),(330.47,507.54)),
         'EastNursery': ((239.981,499.943),(254.2,506.9),*LINKS[35][1]),
         'EastWaterWalk': ((220.612,538.006),*LINKS[36][1]),
         'EastFigWalk': ((203.22,572.207),(216.2,577.7),*LINKS[37][1],

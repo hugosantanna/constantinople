@@ -116,7 +116,9 @@ def walks():
         NeaOrchard=lane((130.56,491.03),(145.45,491.03),(166.,491.03),(166.,476.55)),
         NeaCrossing=nave((0.,-14.76),(0.,-11.54),(0.,0.),(0.,11.52),(0.,16.52)),
         NeaBema=nave((0.,0.),(3.55,0.),(3.84,0.,.134),(4.211,0.,.268),(6.117,0.,.268)),
-        NeaNorthAisle=nave((-14.,-6.84),(8.12,-6.84)),
+        # Approach the north candle stand beside the attendant. The centre
+        # of this bay is the daytime candle-tending post.
+        NeaNorthAisle=nave((-14.,-6.84),(8.12,-7.78)),
         NeaSouthAisle=nave((-14.,6.84),(8.12,6.84)),
         NeaSaints=nave((-24.,-11.54),(18.,-11.54)),
         NeaLowerPortico=nave((-24.,11.42),(-14.45,11.42),(-13.4,10.716),

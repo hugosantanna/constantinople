@@ -85,14 +85,18 @@ def add(lanes,street):
         appointment(task,model,p,a,True)
         appointment('listen to '+task,other,q,a+180.)
 
-    def run(task,model,turns,pauses,speed,watch=False):
+    def run(task,model,turns,pauses,speed,clearance=None,*,watch=False):
+        # More room to step aside at the three broad crossings. On the
+        # narrower porches keep the shorter sidestep clear of the posts.
+        if clearance is None:
+            clearance=.241 if watch else .224
         points=along(lanes,turns)
         path=[(*p,pauses[0] if k==0 else pauses[1] if k==len(points)-1 else 0.)
               for k,p in enumerate(points)]
         # Every turn appears on the return course. Native motion closes the
         # circuit back onto its first point, so neither end is doubled.
         street.add(ZONE,task,model,path+path[-2:0:-1],
-                   sun=not watch,torch=watch,clearance=.241 if watch else .224)
+                   sun=not watch,torch=watch,clearance=clearance)
         row=street.visits.visits[-1]
         struct.pack_into('<f',row,20,speed)
         struct.pack_into('<ff',row,32,1.,pauses[0])
@@ -141,38 +145,40 @@ def add(lanes,street):
     run('cuttings to the upper landing','GardenMatron',[on(48,-.19,1.571),
          (292.31,301.2),(293.54,304.41),(295.92,315.21),(297.98,329.15),
          (297.9,336.87),on(9,-.02,2.692)],(9.47,10.161),.811)
+    # Keep to the inside of the bend. Pause beside the hanging samples
+    # so the porter's bale clears the cloth and the porch stays open.
     run('samples to the covered studio','BalePorter',[on(1,.12,2.763),
-         (300.91,381.8),(300.78,378.83),(306.12,375.62),(317.4,375.89),
-         (319.49,376.98),(323.08,382.87),yard_at('studio',.063,1.097)],
+         (300.91,381.8),(300.93,379.44),(306.26,376.4),(317.4,376.51),
+         (318.83,376.57),(322.43,382.13),yard_at('studio',3.82,.17)],
          (6.95,8.86),.923)
     run('thread for the pattern cloth','Spinner',[on(33,.147,2.769),
          (352.21,419.5),(354.59,419.1),on(15,.133,1.459)],(10.21,7.906),.882)
     run('bread for the basket makers','Cook',[on(30,.131,2.674),
-         (314.36,441.7),(316.91,431.9),on(29,.151,1.438)],(5.44,10.25),.854)
+         (314.36,441.7),(316.91,432.34),on(29,.719,1.438)],(5.44,10.25),.854)
     run('water to the wash vines','WaterCarrier',[on(99,.047,.823),
          (296.64,437.11),(299.1,437.74),(301.714,428.54),(304.76,424.31),
          (303.73,415.44)],(7.4,8.461),.823)
     run('roses for the procession','Gardener',[on(100,-.101,1.662),
          (340.51,441.8),(350.164,442.917),(360.84,437.977),
-         (355.113,452.413),(353.619,461.84),(354.611,463.099)],(8.41,11.611),.875)
+         (355.69,452.413),(354.47,461.59)],(8.41,11.611),.875)
     run('a measure of herbs','Guest',[on(82,-.117,2.747),
-         (332.98,464.4),(340.6,466.23),(343.23,466.54),
-         on(32,.101,1.448)],(4.384,7.153),.907)
+         (332.98,463.02),(340.6,465.02),(343.23,465.57),
+         on(32,.101,1.448)],(4.384,7.153),.907,clearance=.55)
     run('cord for the vines','Gardener',[on(88,.152,1.491),
          (253.7,470.47),(249.8,478.11),(248.31,481.41),
          on(89,.08,1.443)],(9.06,12.292),.873)
 
     # The long lane opens into the fruit arcade in two directions.
     run('first harvest to the portico','BalePorter',[on(105,.194,1.629),
-         (274.,497.18),(276.28,497.91),(282.33,496.81),(286.31,505.34),
-         (294.31,511.39),(297.71,506.99),(304.53,510.75),
-         yard_at('portico',-3.096,-.616)],(8.133,11.277),.847)
+         (274.,497.18),(276.28,497.91),(282.55,496.15),(286.73,505.07),
+         (294.15,510.77),(297.23,506.11),(304.72,510.41),
+         yard_at('portico',-3.096,-.265)],(8.133,11.277),.847,clearance=.55)
     run('orchard receipts','Courier',[on(83,-.011,1.619),
          (302.22,534.57),(309.31,538.23),(311.8,538.93),
          on(84,-.164,1.391)],(4.653,6.845),1.094)
     run('delivery from the store orchard','Guest',[on(104,-.143,.948),
-         (330.83,499.446),(333.38,500.39),(330.94,508.16),
-         (325.741,510.07),(319.14,513.17),yard_at('portico',2.874,.992)],
+         (330.83,499.446),(333.38,500.39),(331.23,508.48),
+         (325.94,510.49),(319.18,513.64),yard_at('portico',2.874,.992)],
          (6.218,7.83),.889)
     run('seed order to the kitchen plot','CourierClerk',[on(76,.314,2.682),
          (235.65,503.78),(240.2,499.78),(253.84,506.77),(248.78,517.98),
@@ -203,23 +209,23 @@ def add(lanes,street):
 
     # Continuous low-key watch. The native street clock lights the brands,
     # rolls the shop covers and closes the shutters independently.
-    for name,model,course,wait,speed in WATCH:
-        run(name,model,course,wait,speed,True)
+    for course in WATCH:
+        run(*course,watch=True)
     street.rng=saved
 
 
 WATCH = (
     ('herb row watch','Clerk',((330.508,282.249),(328.611,299.349),
      (326.83,315.85),(329.547,319.396),(344.72,327.534)),(6.993,4.717),.849),
-    ('oil rounds','Wayfarer',((301.41,356.714),(319.791,361.381),
+    ('oil rounds','Wayfarer',((301.91,356.714),(319.791,361.381),
      (337.03,365.179),(342.748,365.812)),(5.038,10.813),.917),
-    ('studio keeper','Clerk',((335.941,389.162),(331.765,391.347),
-     (326.64,409.113),(324.53,410.61),(321.637,411.617),
-     (318.21,424.57),(314.031,444.726),(311.937,455.37)),(7.354,6.142),.796),
+    ('studio keeper','Clerk',((334.11,389.35),(333.28,391.87),
+     (326.64,409.113),(324.53,410.61),(321.28,411.32),
+     (317.94,424.57),(314.031,444.726),(311.937,455.37)),(7.354,6.142),.796,.55),
     ('watch from the drying loft','Wayfarer',((365.79,423.21),(361.508,437.25),
-     (355.143,452.14),(352.49,468.804)),(6.74,4.221),.906),
-    ('close the fruit walk','Clerk',((267.48,451.44),(282.31,454.129),
-     (280.736,467.496),(277.51,479.54),(292.141,480.661),
+     (354.61,452.14),(351.53,467.88)),(6.74,4.221),.906),
+    ('close the fruit walk','Clerk',((267.48,452.73),(282.31,454.88),
+     (280.736,467.496),(277.51,478.46),(292.141,480.661),
      (305.825,481.677),(314.766,481.84)),(4.841,8.061),.81),
     ('seed store watch','Wayfarer',((250.228,504.357),(263.894,511.782),
      (287.366,526.37),(297.14,532.711),(317.439,542.127)),(8.324,7.94),.878),
