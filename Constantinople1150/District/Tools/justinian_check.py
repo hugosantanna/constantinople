@@ -1,4 +1,5 @@
 """Verify the Augustaion statue against the uncut city and Claude's cast."""
+from hashlib import sha256
 import json
 
 import numpy as np
@@ -8,6 +9,24 @@ import justinian_rider as rider
 from mesh_record import matches_piece
 
 
+def unchanged_pose():
+    """Check the approved pose independently of the renderer and C export.
+
+    Hash the positions from version B outside the head in workshop metres.
+    The headdress changed vertex order and the artist rebaked the patina.
+    Sorting XYZ records keeps the test independent of both changes.
+    """
+    with np.load(rider.SOURCE,allow_pickle=False) as data:
+        v=data['v']
+    x,y,z=v.T
+    head=(z>2.33)&(x>-.228)&(x<.13)&(np.abs(y)<.22)
+    other=v[~head]
+    assert len(other)==154534
+    positions=other[np.lexsort(other.T)].astype('<f4')
+    assert sha256(positions.tobytes()).hexdigest()==(
+        '4821a76780e5ebe013d1c24786c2a33755b050efa3b0c72104cd4a849be82e68')
+
+
 def pose(points):
     # Resolve the game's geographic east independently from the exporter.
     angle=np.deg2rad(-33.5)
@@ -15,7 +34,7 @@ def pose(points):
     right=np.array([-east[1],east[0],0.])
     offset=points-(-56.786,104.72,36.345)
     forward,side,z=offset@east,offset@right,offset[:,2]
-    assert np.isclose(z.max(),6.524267,atol=.0001)
+    assert np.isclose(z.max(),6.402007,atol=.0001)
     for front in (-1,1):
         for flank in (-1,1):
             hoof=(forward*front>.41)&(side*flank>.058)&(z<1.1)
@@ -55,7 +74,7 @@ def verify(world,source,original,generated):
     base,slots,faces=rider.column(original/(old+'.regia'),original_record)
     assert np.array_equal(v[:len(base)],base) and np.array_equal(f[:len(faces)],faces)
     assert mesh['materials']==slots+[rider.FINISH]
-    assert mesh['triangles']==len(f)==len(faces)+353906
+    assert mesh['triangles']==len(f)==len(faces)+362482
     assert (f[len(faces):,3]==len(slots)).all()
     finish=world['materials'][rider.FINISH]
     assert finish['castPatina'] and tuple(finish['color'])==rider.RANGE
@@ -63,6 +82,7 @@ def verify(world,source,original,generated):
     assert rider.FINISH not in world['surfaceOverrides'][name]
     cast=v[len(base):]
     pos,normals,uv,ids,rgba=rider.cast()
+    unchanged_pose()
     for field,values in [('pos',pos),('normal',normals),('uv',uv),('detail',uv),('rgba',rgba)]:
         assert np.isfinite(cast[field]).all()
         assert np.array_equal(cast[field],values.astype(cast[field].dtype)),field
@@ -75,12 +95,12 @@ def verify(world,source,original,generated):
     keep=np.einsum('ij,ij->i',area,area)>1e-16
     assert np.array_equal(f[len(faces):,:3]-len(base),ids[keep])
     volume=np.einsum('ij,ij->',a[keep]-rider.SOCKET,area[keep])/6./(2.37**3)
-    assert np.isclose(volume,-.91735317,atol=.00001)
+    assert np.isclose(volume,-.91473258,atol=.00001)
     t=cast['uv'][ids[keep]]
     x,y=t[:,1]-t[:,0],t[:,2]-t[:,0]
     assert np.abs(x[:,0]*y[:,1]-x[:,1]*y[:,0]).min()>1.e-17
     pose(cast['pos'])
-    print('One helmeted Justinian facing east, three planted hooves, original column and stairs')
+    print('Justinian C, coin helmet, approved pose facing east, three planted hooves, original column and stairs')
 
 
 if __name__=='__main__':
