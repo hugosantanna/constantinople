@@ -8,6 +8,7 @@ param(
     [string]$Windows,
     [string]$Profiles=(Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Constantinople1150/Development/FirstHill'),
     [string]$Pose,
+    [switch]$OriginalTraveller,
     [switch]$Folio,
     [switch]$Iron,
     [switch]$DryRun
@@ -221,6 +222,7 @@ try{
             }
         }
     }
+    if($OriginalTraveller){$flags+='-OriginalTraveller'}
     $savedDir=Join-Path $userDir 'Saved'
     $local=Join-Path $savedDir 'FirstHill'
     foreach($path in $userDir,$savedDir,$local){Assert-FirstHillPath $path}

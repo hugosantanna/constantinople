@@ -49,6 +49,12 @@ try{
         catch{$rejected=$_.Exception.Message.Contains('Use -Mode Models')}
         Confirm-HillCondition $rejected 'invalid model address'
     }
+    $blade='warden/longsword/heavy@020:full-right34'
+    $current=& $play -DryRun -Profiles $records -Mode Models -Pose $blade
+    $original=& $play -DryRun -Profiles $records -Mode Models -Pose $blade -OriginalTraveller
+    Confirm-HillCondition ($current.Arguments.Contains("-RegiaPose=$blade ") -and
+        $original.Arguments.Replace(' -OriginalTraveller','') -eq $current.Arguments -and
+        $original.Arguments.Contains(' -OriginalTraveller ')) 'same longsword pose on both travellers'
     foreach($mode in 'Training','Gallery'){
         $walk=& $play -DryRun -Profiles $records -Language EN -Mode $mode
         Confirm-HillCondition ($walk.Arguments.Contains('-NoYardSave -BronzeYard ') -and

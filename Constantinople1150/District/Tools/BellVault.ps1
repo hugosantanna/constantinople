@@ -13,6 +13,7 @@ param(
     [switch]$FromPier,
     [switch]$RideTrial,
     [switch]$CloseView,
+    [switch]$OriginalTraveller,
     [switch]$Folio,
     [switch]$Iron,
     [switch]$Opening,
@@ -130,6 +131,7 @@ try {
     if($locale -ne 'Saved'){$flags+="-$locale"}
     $flags+=@(('-UserDir="'+$userDir+'"'),'-windowed','-ResX=1600','-ResY=900')
     if($CloseView){$flags+='-VaultCloseView'}
+    if($OriginalTraveller){$flags+='-OriginalTraveller'}
     if($Folio){$flags+='-RegiaFolio'}
     elseif($Iron){$flags+='-RegiaIron'}
     if($DryRun){

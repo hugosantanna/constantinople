@@ -9,6 +9,7 @@ param(
     [switch]$Offline,
     [switch]$CheckSources,
     [switch]$FirstHill,
+    [switch]$Waterfront,
     [string]$CampaignRoot,
     [ValidatePattern('^[A-Za-z0-9_-]+\z')][string[]]$CookRoutes=@()
 )
@@ -17,6 +18,10 @@ $ErrorActionPreference='Stop'
 . "$PSScriptRoot/BuildStamp.ps1"
 $activity=Get-DistrictEditorState
 $project=(Split-Path -Parent $PSScriptRoot)
+if($Waterfront -and !$FirstHill){throw 'Use -Waterfront on a private First Hill development package.'}
+if($Waterfront -and !(Test-Path -LiteralPath "$project/Content/WaterfrontDev/Resident_1150/BP_Waterfront.uasset" -PathType Leaf)){
+    throw 'Install the Resident_1150 actor before selecting -Waterfront.'
+}
 function Get-DistrictBuildRoot([string]$ProjectDirectory) {
     $base=Split-Path -Parent $ProjectDirectory
     $layout=Join-Path $base 'LocalBuildPath.txt'
@@ -79,8 +84,12 @@ try {
     $jobs=if($Offline){2}else{4}
     $cookFlags=if($Offline){'-nullrhi -corelimit=4 -ini:Engine:[DevOptions.Shaders]:NumUnusedShaderCompilingThreads=10'}else{'-corelimit=5 -ini:Engine:[DevOptions.Shaders]:NumUnusedShaderCompilingThreads=8'}
     $cookFlags+=' -DisablePlugins=AndroidFileServer'
+    # The development actor is loaded by class path and has no hard
+    # reference from the level. Keep it out of regular campaign cooks.
+    $extraContent=@()
+    if($Waterfront){$extraContent+="-CookDir=$project\Content\WaterfrontDev\Resident_1150"}
     $start=Get-Date
-    & "$Engine/Engine/Build/BatchFiles/RunUAT.bat" BuildCookRun "-project=$project\Regia.uproject" -noP4 -utf8output -unattended -installed -nocompileeditor -skipbuildeditor -platform=Win64 -clientconfig=Shipping -build -cook "-map=$map" -stage -pak -iostore -compressed -archive "-archivedirectory=$dst" -NoZenStore -prereqs -nodebuginfo "-UbtArgs=-MaxParallelActions=$jobs" "-AdditionalCookerOptions=-DDC=(InstalledEnginePak,Local) -NoSound $cookFlags" *> $log
+    & "$Engine/Engine/Build/BatchFiles/RunUAT.bat" BuildCookRun "-project=$project\Regia.uproject" -noP4 -utf8output -unattended -installed -nocompileeditor -skipbuildeditor -platform=Win64 -clientconfig=Shipping -build -cook "-map=$map" @extraContent -stage -pak -iostore -compressed -archive "-archivedirectory=$dst" -NoZenStore -prereqs -nodebuginfo "-UbtArgs=-MaxParallelActions=$jobs" "-AdditionalCookerOptions=-DDC=(InstalledEnginePak,Local) -NoSound $cookFlags" *> $log
     $code=$LASTEXITCODE
     Get-Content $log -Tail 12
     if($code){throw "Packaging failed. See $log"}
