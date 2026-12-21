@@ -2145,6 +2145,36 @@
   "sha256": "c16e261e9e53779f4789285c591fdcc91ebd822baf2afceb3db4ff3cf2b5b3e7"
  },
  {
+  "file": "District/Art/Shared/Stables/Civilian/Landing.blend",
+  "size": 11074601,
+  "sha256": "db4ac20ccf95507ad84cfadfe312b17c868075d3a37152b05ee0bd99dbfb57bc"
+ },
+ {
+  "file": "District/Art/Shared/Stables/Civilian/Landing.npz",
+  "size": 10540109,
+  "sha256": "e431c41b65402dcec718ae898e524fe8b2db85a90a829301c20bea87962809e5"
+ },
+ {
+  "file": "District/Art/Shared/Stables/Civilian/Market.blend",
+  "size": 1588629,
+  "sha256": "78fe707c0785bf6c8e3668a46e6124dc55a74c136e665ac4a5167ef33cc23466"
+ },
+ {
+  "file": "District/Art/Shared/Stables/Civilian/Market.npz",
+  "size": 1414508,
+  "sha256": "beba5c0d3fafcb161df3e423f12006668b3e1c9bd2b4f68f925f31707dff49d5"
+ },
+ {
+  "file": "District/Art/Shared/Stables/Imperial/Imperial.blend",
+  "size": 11308614,
+  "sha256": "a058a5b8bf4e886fea4e1046da76ff6c6a0b947c9bd4fea4db3cf0b03d7a1391"
+ },
+ {
+  "file": "District/Art/Shared/Stables/Imperial/Imperial.npz",
+  "size": 11190352,
+  "sha256": "ca184f7786deae607ce55278a6c57779bf37b458b438e99733cd55b88698c822"
+ },
+ {
   "file": "District/Art/Shared/Vault2/Vault2_BaseColor.png",
   "size": 37876352,
   "sha256": "9888ae98706d7e099ec51baf6aab781866c828f3a662d6005e2205f924efeeeb"
