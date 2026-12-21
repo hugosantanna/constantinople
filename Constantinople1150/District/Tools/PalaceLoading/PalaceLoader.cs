@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Windows.Forms;
 
 namespace Regia.PalaceLoading
@@ -97,6 +98,12 @@ namespace Regia.PalaceLoading
         static readonly IntPtr HWND_NOTOPMOST = new IntPtr(-2);
         static readonly IntPtr HWND_BOTTOM = new IntPtr(1);
 
+        public static bool CanCover(string windowClass, IntPtr owner)
+        {
+            // Native message boxes and owned Slate dialogs share the game PID.
+            return owner == IntPtr.Zero && String.Equals(windowClass, "UnrealWindow", StringComparison.Ordinal);
+        }
+
         public static IntPtr? Change(bool raised, bool inGame, bool cardActive)
         {
             if (raised == inGame) return null;
@@ -111,6 +118,11 @@ namespace Regia.PalaceLoading
     {
         [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        static extern int GetClassName(IntPtr window, StringBuilder name, int capacity);
+        [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr window, uint command);
+        [DllImport("user32.dll")] static extern bool IsWindowEnabled(IntPtr window);
+        const uint GW_OWNER = 4;
         [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
         [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr window, IntPtr after,
             int x, int y, int width, int height, uint flags);
@@ -121,6 +133,7 @@ namespace Regia.PalaceLoading
         readonly Progress state;
         readonly Stopwatch clock = new Stopwatch();
         readonly Timer timer = new Timer { Interval = 160 };
+        readonly StringBuilder windowClass = new StringBuilder(64);
         Process game;
         bool raised;
         float scale;
@@ -182,7 +195,11 @@ namespace Regia.PalaceLoading
             IntPtr front = GetForegroundWindow();
             uint pid;
             bool minimized = WindowState == FormWindowState.Minimized;
-            bool inGame = !minimized && GetWindowThreadProcessId(front, out pid) != 0 && pid == game.Id;
+            bool inGame = !minimized && front != IntPtr.Zero &&
+                GetWindowThreadProcessId(front, out pid) != 0 && pid == game.Id &&
+                IsWindowEnabled(front) && GetClassName(front, windowClass, windowClass.Capacity) > 0 &&
+                CardOrder.CanCover(windowClass.ToString(), GetWindow(front, GW_OWNER)) &&
+                GetForegroundWindow() == front;
             var after = CardOrder.Change(raised, inGame, front == Handle);
             if (after.HasValue && SetWindowPos(Handle, after.Value, 0, 0, 0, 0, CardOrder.Flags))
                 raised = inGame;

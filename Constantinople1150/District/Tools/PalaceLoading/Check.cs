@@ -29,7 +29,15 @@ namespace Regia.PalaceLoading
             Expect(CardOrder.Change(false, true, false) == new IntPtr(-1), "Show over own game");
             Expect(CardOrder.Change(true, false, false) == new IntPtr(1), "Leave other apps uncovered");
             Expect(CardOrder.Change(true, false, true) == new IntPtr(-2), "Allow switching to the card");
-            Console.WriteLine("PASS | window ordering policy and non-activating flags (offline)");
+            Expect(CardOrder.CanCover("UnrealWindow", IntPtr.Zero), "Unowned game viewport");
+            Expect(!CardOrder.CanCover("UnrealWindow", new IntPtr(42)), "Owned Slate window");
+            Expect(!CardOrder.CanCover("#32770", IntPtr.Zero) &&
+                !CardOrder.CanCover("#32770", new IntPtr(42)), "Keep native dialogs visible");
+            Expect(!CardOrder.CanCover("", IntPtr.Zero) && !CardOrder.CanCover("Splash", IntPtr.Zero),
+                "Unexpected foreground window");
+            Expect(CardOrder.Change(true, CardOrder.CanCover("#32770", IntPtr.Zero), false) == new IntPtr(1),
+                "Demote immediately when a game dialog replaces the viewport");
+            Console.WriteLine("PASS | non-activating window order, native dialogs and owned windows (offline)");
         }
 
         static void LogChecks(string folder)

@@ -4,7 +4,7 @@
 
 The six stages follow startup, the engine, First Hill, buildings, the street population and preparation of the first view. A solid segment marks a stage passed. The moving highlight identifies the current stage. Elapsed time runs independently.
 
-* The card normally closes at the end of engine initialization. Editor builds which suppress timing messages fall back to the first visitor log line. Later texture streaming, level changes and gameplay cannot reopen the card.
+* The editor card normally closes at the end of engine initialization. Editor builds which suppress timing messages fall back to the first visitor log line. Packaged visits allow a brief initial view check. Later texture streaming, level changes and gameplay cannot reopen the card.
 * **×** dismisses the card. Closing it leaves the child process running. The helper requests a position above the game only when that game has foreground focus. It uses non-activating window changes and drops behind other applications on Alt-Tab.
 * A unique `-PalaceLoad` value on each editor command line keeps an earlier session's log from reporting a false start. The helper reads only that profile's normal `Saved/Logs/Regia.log`. The lock blocks duplicate launches while the helper is visible.
 * A missing launch signal dismisses the card after 20 seconds. Once attached, both modes have a ten-minute limit from launch. The editor keeps that limit even after logging map load.
@@ -13,7 +13,11 @@ The six stages follow startup, the engine, First Hill, buildings, the street pop
 
 After verifying a package, use `-Install -Package <path-to-Windows>` for the four shortcuts in `UpperPalace/Play East Gardens`. The visitor wears the standard game outfit. Separate `game-` profiles and `-NoYardSave` keep the resident save out of these visits. Keep the editor walks available for private portrait tests.
 
-The packaged game has no ordinary editor log. A unique `-PalaceBoot` ticket enables a 34-byte record in the temporary profile's `Saved/PalaceStart.txt`. It records game module startup, the First Hill request, world initialization, actor initialization, map load and the engine's end-of-startup signal. Stage 6 dismisses the card on the next poll. If the final write is missed, the card dismisses five seconds after observing the first valid stage 5 for this launch. Repeated, partial or missing records cannot extend the deadline. The helper never waits on the game thread. This fallback dismisses the card only. The four named entry checks in `PackagedTest.ps1` still require the matching final record.
+The packaged game has no ordinary editor log. A unique `-PalaceBoot` ticket enables a 34-byte record in the temporary profile's `Saved/PalaceStart.txt`. It records game module startup, the First Hill request, world initialization, actor initialization, map load and the first view handoff. Stage 6 dismisses the card on the next poll. If the final write is missed, the card dismisses five seconds after observing the first valid stage 5 for this launch. Repeated, partial or missing records cannot extend the deadline. The helper never waits on the game thread. This fallback dismisses the card only. The four named entry checks in `PackagedTest.ps1` still require the matching final record.
+
+On the four interactive visits the game runs normally while the helper observes the first view. Input releases the card without consuming the event. Otherwise it waits for 68 draws, at least 750 ms and 350 ms without a 2 MiB change in streaming allocation. The observer releases on world change or after 2.75 seconds at the next frame boundary. This is an estimate. Some detail can still appear later. The helper only raises itself above the enabled, unowned game window.
+
+Headless checks skip the observer. For a timed offscreen entry with `-LiveTiming`, compare the matching ticket in `Saved/PalaceView.txt` and `Saved/PalaceStart.txt`. The former gives the release reason, number of draws, elapsed seconds and seconds since the last substantial allocation change.
 
 ## Install or review on Windows
 
