@@ -141,7 +141,7 @@ bool FRegiaPause::Handle(ADistrictMode& Mode,AVisitor& Visitor,APlayerController
     }
     if(!Open)
     {
-        const bool Opening=StartAtHome&&(!Mode.bFilm||Mode.FilmFrame>=-8);
+        const bool Opening=StartAtHome;
         if(Mode.bInBackground)return StartAtHome;
         if(!Esc&&!Menu&&!Opening)return false;
         if(Esc&&Mode.Yard&&Mode.Yard->Vault&&Mode.Yard->Vault->CloseOverlay())

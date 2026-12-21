@@ -36,6 +36,11 @@ void Welcome()
         FString(PAUSE_TX("Deepest floor  ","Andar mais fundo  "))+FString::FromInt(View.BestFloor):
         FString(PAUSE_TX("First expedition","Primeira expedição"));
     Label(Rank+TEXT("   ·   ")+Best,Col,623,19,Mist,W-86);
+    if(View.SaveError)
+    {
+        Label(PAUSE_TX("Could not save settings","Não foi possível salvar os ajustes"),X,670,19,Down,W);
+        return;
+    }
     Label(View.Pad?PAUSE_TX("D-pad up   Chest      RB + Up   Daphne","Direcional cima   Baú      RB + cima   Dafne"):
         PAUSE_TX("I   Home chest         J   Palace of Daphne","I   Baú de casa         J   Palácio de Dafne"),X,670,19,Ivory,W);
 }

@@ -295,7 +295,14 @@ void AVisitor::CalcCamera(float Dt,FMinimalViewInfo& Out)
     // Frame the resident beyond the title column without moving the
     // camera through a wall or changing the player's aim or field of view.
     if(Mode->PauseMenu&&Mode->PauseMenu->Open&&Mode->PauseMenu->View.Opening&&Far&&!Near)
-        Out.OffCenterProjectionOffset.X=-.64;
+    {
+        int32 Width=0,Height=0;
+        if(auto* Local=Cast<APlayerController>(GetController()))Local->GetViewportSize(Width,Height);
+        // The action column occupies more of a portrait viewport. Shift
+        // the optical centre further so the shoulders clear the choices.
+        const double Aspect=Height>0?double(Width)/Height:16./9.;
+        Out.OffCenterProjectionOffset.X=-.64-FMath::Clamp((1.4-Aspect)*.92,0.,.48);
+    }
     // The torch and the bread can keep the arms visible in eye view.
     // Cull the loose pieces on the same frame that the lens comes close.
     Crowd->ShowTraveller(bBody||Crowd->TorchInHand(),Far&&!Near&&T.Grip<=.01f);
