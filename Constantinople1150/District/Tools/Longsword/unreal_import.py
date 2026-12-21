@@ -40,6 +40,13 @@ def log(text):
     u.log('ROSETTE ' + str(text))
 
 
+def finish_compilation(kind):
+    # A newly opened editor can return the 32-pixel fallback until the first
+    # platform build finishes, even when all 4096 source pixels are present.
+    world = u.get_editor_subsystem(u.UnrealEditorSubsystem).get_editor_world()
+    u.SystemLibrary.execute_console_command(world, 'Editor.Async' + kind + 'CompilationFinishAll')
+
+
 def load(name):
     obj = ASSETS.load_asset(DEST + '/' + name)
     check(obj, name)
@@ -78,7 +85,10 @@ def maps(data):
         check(tex.get_editor_property('srgb') == colour, name)
         check(tex.get_editor_property('compression_settings') == compression, name)
         check(not tex.get_editor_property('flip_green_channel'), name)
-        check((tex.blueprint_get_size_x(), tex.blueprint_get_size_y()) == (4096, 4096), name)
+        if (tex.blueprint_get_size_x(), tex.blueprint_get_size_y()) != (4096, 4096):
+            finish_compilation('Texture')
+        size = (tex.blueprint_get_size_x(), tex.blueprint_get_size_y())
+        check(size == (4096, 4096), (name, size))
         textures[key] = tex
     return textures
 
@@ -99,7 +109,8 @@ def material(textures, fingerprint):
             check(EDIT.connect_material_property(nodes[key], pin, target), prop)
         # NullRHI can persist and inspect the graph. Shaders compile in a rendered editor.
         if '-nullrhi' not in u.SystemLibrary.get_command_line().lower():
-            EDIT.recompile_material(mat)
+            errors = EDIT.recompile_material(mat)
+            check(not errors, list(errors))
         save(mat, fingerprint)
     check(ASSETS.get_metadata_tag(mat, 'RosetteSourceSHA256') == fingerprint, mat.get_name())
     for key, pin, prop in CHANNELS:
@@ -176,6 +187,8 @@ def new_mesh(record, mat):
 
 def verify_mesh(mesh, record, mat):
     name = mesh.get_name()
+    if VERIFY and '-nullrhi' not in u.SystemLibrary.get_command_line().lower():
+        finish_compilation('StaticMesh')
     check(ASSETS.get_metadata_tag(mesh, 'RosetteSourceSHA256') == record['lods'][0]['sha256'], name)
     check(mesh.get_num_lods() == 3, name + ' detail count')
     check(mesh.get_editor_property('allow_cpu_access'), name + ' CPU access')
